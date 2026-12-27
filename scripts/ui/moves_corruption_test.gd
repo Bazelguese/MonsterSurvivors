@@ -184,10 +184,13 @@ func _run() -> void:
 	_check_data()
 	_label.text = "Mosse nuove"
 	await _test_contagion()
+	await _test_contagion_passes()
 	await _test_blight()
 	await _test_blight_runs()
 	await _test_bloodlust()
 	await _test_wither()
+	await _test_wither_corrupted()
+	await _test_grave_burst()
 	await _test_wither_elite()
 	_label.text = "Alterazioni"
 	await _test_grave_triangle()
@@ -213,7 +216,7 @@ func _check_data() -> void:
 		if move == BLOODLUST:
 			_check(tag, "non colpisce nessuno: nessuno stato (il prezzo è del domatore)", move.element_state() == TypeData.ElementState.NONE and move.effect == TechniqueData.Effect.SQUAD_BOOST, "")
 		else:
-			_check(tag, "lascia il corrotto (lo stato della Corruzione)", move.element_state() == TypeData.ElementState.CORRUPTED, "")
+			_check(tag, "lascia il corrotto" if move == MIASMA else "lascia solo il segno, non il corrotto", move.leaves_element_state == (move == MIASMA), "")
 		var entry: MoveEntry = _row(TASSO, move.display_name)
 		var where: String = ("livello %d" % row[2]) if row[2] > 0 else ("obiettivo %s" % MoveEntry.Goal.keys()[row[3]])
 		_check(tag, "la riga della lista del tasso (%s) è collegata al file" % where, entry != null and entry.move == move and (entry.level == row[2] if row[2] > 0 else entry.goal == row[3] and MovesSystem.COUNTED_GOALS.has(entry.goal)), "")
@@ -247,8 +250,8 @@ func _chain_spots(origin: Vector2, count: int) -> Array:
 	return spots
 
 
-# Contagion: il corrotto parte dal nemico più vicino al tasso e salta ai
-# vicini; ognuno preso fa il danno della mossa e resta corrotto.
+# Contagion: parte dal nemico più vicino al tasso e salta ai vicini; ognuno prende
+# il danno della mossa e tutti gli stati che aveva il primo, a metà.
 func _test_contagion() -> void:
 	var tag: String = "Contagion"
 	var live: TechniqueData = _live(CONTAGION)
@@ -268,16 +271,42 @@ func _test_contagion() -> void:
 	for k: int in spots.size():
 		expected.append(k <= live.chain_jumps)
 	_check(tag, "salta %d volte ai vicini (entro %s): i primi %d prendono %s di danno, l'ultimo niente (%s)" % [live.chain_jumps, _num(live.chain_range), live.chain_jumps + 1, _num(live.damage), str(taken)], taken == expected and is_equal_approx(_hp_at(spots[spots.size() - 1]), ENEMY_HP), "")
-	var corrupted: bool = true
-	for k: int in live.chain_jumps + 1:
+	_check(tag, "se il primo non ha niente addosso, nessuno prende stati", spots.all(func(p: Vector2) -> bool: return horde._status[_find(p)] == 0), "")
+	_check(tag, "a schermo i salti da un nemico all'altro (%d)" % (_links[0].size() / 2 if not _links.is_empty() else 0), _links.size() == 1 and (_links[0] as PackedVector2Array).size() == live.chain_jumps * 2, "")
+
+
+# Il primo ha addosso tre stati: i vicini li prendono tutti a metà, e lui li tiene.
+func _test_contagion_passes() -> void:
+	var tag: String = "Contagion"
+	var live: TechniqueData = _live(CONTAGION)
+	await _clear_field()
+	var origin: Vector2 = _caster()
+	var spots: Array = _chain_spots(origin, live.chain_jumps + 2)
+	for p: Vector2 in spots:
+		_place(p, ENEMY_HP)
+	await get_tree().process_frame
+	var first: int = _find(spots[0])
+	var states: AttackInfo = AttackInfo.new(0.0, null, false)
+	states.leaves_mark = false
+	states.burn_damage_per_second = 8.0
+	states.burn_seconds = 5.0
+	states.armor_break_bonus = 0.4
+	states.armor_break_seconds = 6.0
+	states.stun_seconds = 2.0
+	horde._apply_attack_states(first, states)
+	_launch(live, origin)
+	var ok: bool = true
+	for k: int in range(1, live.chain_jumps + 1):
 		var i: int = _find(spots[k])
-		corrupted = corrupted and i != -1 and horde._status[i] & Horde.STATUS_CORRUPTED != 0 and absf(horde._corrupt_left[i] - live.corrupt_seconds) <= SECONDS_TOLERANCE
-	_check(tag, "tutti quelli presi restano corrotti %s s (quello della Corruzione: %s s); l'ultimo no" % [_num(live.corrupt_seconds), _num(live.type.state_seconds)], corrupted and horde._status[_find(spots[spots.size() - 1])] == 0, "")
-	_check(tag, "a schermo i salti del corrotto da un nemico all'altro (%d)" % (_links[0].size() / 2 if not _links.is_empty() else 0), _links.size() == 1 and (_links[0] as PackedVector2Array).size() == live.chain_jumps * 2, "")
+		ok = ok and is_equal_approx(horde._burn_dps[i], 4.0) and absf(horde._burn_left[i] - 5.0) <= SECONDS_TOLERANCE
+		ok = ok and is_equal_approx(horde._armor_bonus[i], 0.2) and absf(horde._armor_left[i] - 6.0) <= SECONDS_TOLERANCE
+		ok = ok and absf(horde._stun_left[i] - 1.0) <= SECONDS_TOLERANCE
+	_check(tag, "il primo brucia, è stordito e ha l'armatura rotta: i %d vicini prendono tutto a metà (forza, o tempo per lo stordito)" % live.chain_jumps, ok, "")
+	_check(tag, "lui i suoi li tiene interi, e quello oltre i salti non prende niente", is_equal_approx(horde._burn_dps[first], 8.0) and is_equal_approx(horde._armor_bonus[first], 0.4) and horde._status[_find(spots[spots.size() - 1])] == 0, "")
 
 
-# Blight: un'area che resta dove si mira; chi è dentro prende tanto danno, è
-# corrotto e corre più in fretta finché ci sta (il prezzo).
+# Blight: un'area che resta dove si mira; chi è dentro prende tanto danno, il
+# segno, e corre più in fretta finché ci sta (il prezzo).
 func _test_blight() -> void:
 	var tag: String = "Blight"
 	var live: TechniqueData = _live(BLIGHT)
@@ -294,11 +323,11 @@ func _test_blight() -> void:
 	var hits: Array = _technique_areas(live)
 	_check(tag, "un cerchio di raggio %s dove si mira, che resta a terra %s s" % [_num(live.radius), _num(live.duration)], hits.size() == 1 and hits[0][0] == TechniqueData.Shape.CIRCLE and absf(hits[0][3] - live.radius) <= SIZE_TOLERANCE and _grounds.size() == 1 and absf(_grounds[0][4] - live.duration) <= SECONDS_TOLERANCE, "%d colpi, %d a terra" % [hits.size(), _grounds.size()])
 	inside = _find(center)
-	_check(tag, "chi è dentro: %s di danno, corrotto, e corre il %d%% più in fretta" % [_num(live.damage), roundi(live.haste_fraction * 100.0)], inside != -1 and absf(ENEMY_HP - horde._hp[inside] - live.damage) <= DAMAGE_TOLERANCE and horde._status[inside] & Horde.STATUS_CORRUPTED != 0 and is_equal_approx(horde.haste_of(inside), live.haste_fraction), "corre %s" % (_num(horde.haste_of(inside)) if inside != -1 else "?"))
+	_check(tag, "al lancio chi è dentro prende solo il primo scatto (%s), non è corrotto, e corre il %d%% più in fretta" % [_num(live.damage_per_second * CombatSystem.BURN_TICK), roundi(live.haste_fraction * 100.0)], inside != -1 and absf(ENEMY_HP - horde._hp[inside] - live.damage_per_second * CombatSystem.BURN_TICK) <= DAMAGE_TOLERANCE and horde._status[inside] & Horde.STATUS_CORRUPTED == 0 and is_equal_approx(horde.haste_of(inside), live.haste_fraction), "corre %s" % (_num(horde.haste_of(inside)) if inside != -1 else "?"))
 	var after_launch: float = horde._hp[inside]
 	await _wait(WAIT_TICKS)
 	inside = _find(center)
-	_check(tag, "finché resta dentro: %s al secondo a scatti (corrotto: x%s) e corre ancora" % [_num(live.damage_per_second), _num(horde._corrupted_taken)], inside != -1 and horde._hp[inside] < after_launch - live.damage_per_second * WAIT_TICKS * 0.5 and horde.haste_of(inside) > 0.0, "%s" % _num(after_launch - horde._hp[inside]) if inside != -1 else "")
+	_check(tag, "finché resta dentro: %s al secondo a scatti e corre ancora" % _num(live.damage_per_second), inside != -1 and horde._hp[inside] < after_launch - live.damage_per_second * WAIT_TICKS * 0.5 and horde.haste_of(inside) > 0.0, "%s" % _num(after_launch - horde._hp[inside]) if inside != -1 else "")
 	_check(tag, "chi è fuori: niente", is_equal_approx(_hp_at(outside), ENEMY_HP) and horde._status[_find(outside)] == 0 and is_zero_approx(horde.haste_of(_find(outside))), "")
 	# Esce dall'area: dopo poco non corre più.
 	horde._pos[inside] = outside + SIDE * 2.0
@@ -404,10 +433,48 @@ func _test_wither() -> void:
 	_capturing = false
 	var i: int = _find(target)
 	var expected: float = live.damage + horde._kind_max_hp[horde._type[i]] * live.max_hp_damage if i != -1 else 0.0
-	_check(tag, "il più vicino al punto mirato perde %s + il %d%% della vita massima (%s), ed è corrotto" % [_num(live.damage), roundi(live.max_hp_damage * 100.0), _num(expected)], i != -1 and absf(ENEMY_HP - horde._hp[i] - expected) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CORRUPTED != 0, "%s" % _num(ENEMY_HP - horde._hp[i]) if i != -1 else "")
+	_check(tag, "il più vicino al punto mirato perde %s + il %d%% della vita massima (%s), senza corrotto" % [_num(live.damage), roundi(live.max_hp_damage * 100.0), _num(expected)], i != -1 and absf(ENEMY_HP - horde._hp[i] - expected) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CORRUPTED == 0, "%s" % _num(ENEMY_HP - horde._hp[i]) if i != -1 else "")
 	_check(tag, "l'altro, anche se dentro il cerchio, niente", is_equal_approx(_hp_at(next), ENEMY_HP), "")
 	_check(tag, "senza il suo Scambio il domatore non paga niente", _life_costs.is_empty(), "")
 	_check_volumes(tag)
+
+
+func _corrupt(i: int) -> void:
+	var taint: AttackInfo = AttackInfo.new(0.0, null, false)
+	taint.leaves_mark = false
+	taint.corrupt_seconds = 30.0
+	horde._apply_attack_states(i, taint)
+
+
+# Wither su un corrotto: la fetta è più grande.
+func _test_wither_corrupted() -> void:
+	var live: TechniqueData = _live(WITHER)
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	_corrupt(_place(center, ENEMY_HP))
+	await get_tree().process_frame
+	_launch(live, _caster())
+	var expected: float = (live.damage + ENEMY_HP * live.max_hp_damage * live.life_share_corrupted) * (1.0 + horde._corrupted_bonus)
+	_check("Wither", "su un corrotto toglie il %d%% della vita invece del %d%% (più il +%d%% che c'è per tutti)" % [roundi(live.max_hp_damage * live.life_share_corrupted * 100.0), roundi(live.max_hp_damage * 100.0), roundi(horde._corrupted_bonus * 100.0)], absf(ENEMY_HP - _hp_at(center) - expected) <= DAMAGE_TOLERANCE, "%s, atteso %s" % [_num(ENEMY_HP - _hp_at(center)), _num(expected)])
+
+
+# Grave Burst su un corrotto e uno no: il primo prende di più e torna normale.
+func _test_grave_burst() -> void:
+	var live: TechniqueData = _live(GRAVE_BURST)
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	var clean: Vector2 = center + SIDE * 0.9
+	var near: Vector2 = center + SIDE * (live.radius + 1.5)
+	_corrupt(_place(center, ENEMY_HP))
+	_place(clean, live.damage * 0.5)
+	_place(near, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(live, _caster())
+	var expected: float = live.damage * (1.0 + live.strong_bonus) * (1.0 + horde._corrupted_bonus)
+	var i: int = _find(center)
+	_check("Grave Burst", "un corrotto prende %s invece di %s, e il corrotto finisce" % [_num(expected), _num(live.damage)], i != -1 and absf(ENEMY_HP - horde._hp[i] - expected) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CORRUPTED == 0, _num(ENEMY_HP - _hp_at(center)))
+	await _wait(WAIT_SHORT)
+	_check("Grave Burst", "chi muore non corrompe più i vicini", _find(clean) == -1 and horde._status[_find(near)] == 0, "")
 
 
 # Wither su un élite: la parte della vita massima è più piccola.
@@ -429,7 +496,7 @@ func _test_wither_elite() -> void:
 # --- 3. Le alterazioni ------------------------------------------------------------
 
 # Grave Burst con la Forma del colpo su un punto: tre colpi più piccoli a
-# triangolo attorno al punto, ognuno col danno della mossa, che corrompono.
+# triangolo attorno al punto, ognuno col danno della mossa.
 func _test_grave_triangle() -> void:
 	var tag: String = "Grave Burst, tre colpi a triangolo"
 	var split: TechniqueData = _live(GRAVE_BURST, [&"point_strike_shape"])
@@ -451,8 +518,8 @@ func _test_grave_triangle() -> void:
 	var each: bool = true
 	for point: Vector2 in points:
 		var i: int = _find(point)
-		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - GRAVE_BURST.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CORRUPTED != 0
-	_check(tag, "ogni punta prende lo stesso danno (%s) e corrompe; nessuno corre (senza lo Scambio)" % _num(GRAVE_BURST.damage), each and points.size() == 3 and Array(points).all(func(p: Vector2) -> bool: return is_zero_approx(horde.haste_of(_find(p)))), "")
+		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - GRAVE_BURST.damage) <= DAMAGE_TOLERANCE
+	_check(tag, "ogni punta prende lo stesso danno (%s); nessuno corre (senza lo Scambio)" % _num(GRAVE_BURST.damage), each and points.size() == 3 and Array(points).all(func(p: Vector2) -> bool: return is_zero_approx(horde.haste_of(_find(p)))), "")
 
 
 # Grave Burst col suo Scambio: danno doppio, ma chi sopravvive corre più in fretta.
@@ -474,7 +541,7 @@ func _test_grave_trade() -> void:
 	_launch(trade, origin)
 	i = _find(center)
 	_check(tag, "con: danno doppio (%s), e chi sopravvive corre il %d%% più in fretta per %s s" % [_num(GRAVE_BURST.damage * 2.0), roundi(trade.haste_fraction * 100.0), _num(trade.haste_seconds)], i != -1 and absf(ENEMY_HP - horde._hp[i] - GRAVE_BURST.damage * 2.0) <= DAMAGE_TOLERANCE and is_equal_approx(horde.haste_of(i), trade.haste_fraction) and absf(horde._haste_left[i] - trade.haste_seconds) <= SECONDS_TOLERANCE, "")
-	_check(tag, "stesso raggio e stesso corrotto; solo danno e prezzo cambiano", is_equal_approx(trade.radius, GRAVE_BURST.radius) and horde._status[i] & Horde.STATUS_CORRUPTED != 0 and TechniqueInfo.describe(trade).contains("chi sopravvive corre"), TechniqueInfo.describe(trade))
+	_check(tag, "stesso raggio; solo danno e prezzo cambiano", is_equal_approx(trade.radius, GRAVE_BURST.radius) and TechniqueInfo.describe(trade).contains("chi sopravvive corre"), TechniqueInfo.describe(trade))
 	await _wait(trade.haste_seconds + WAIT_SHORT)
 	_check(tag, "passati %s s non corre più" % _num(trade.haste_seconds), is_zero_approx(horde.haste_of(_find(center))), "")
 
@@ -564,7 +631,7 @@ func _test_blight_follows() -> void:
 	var late: Array = _areas.slice(mark).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).technique == follow)
 	_check(tag, "spostato il tasso, l'area va con lui: gli scatti dopo (%d) sono tutti nel posto nuovo" % late.size(), late.size() >= 1 and late.all(func(h: Array) -> bool: return (h[1] as Vector2).distance_to(center + shift) <= SIZE_TOLERANCE), "")
 	var i: int = _find(center + shift)
-	_check(tag, "chi è dove è arrivata è corrotto e corre (il prezzo va con lei)", i != -1 and horde._status[i] & Horde.STATUS_CORRUPTED != 0 and horde.haste_of(i) > 0.0, "")
+	_check(tag, "chi è dove è arrivata è ferito e corre (il prezzo va con lei)", i != -1 and horde._hp[i] < ENEMY_HP and horde.haste_of(i) > 0.0, "")
 	_caster_shift = Vector2.ZERO
 
 
@@ -580,7 +647,7 @@ func _test_blight_trade() -> void:
 	await get_tree().process_frame
 	_launch(live, origin)
 	var i: int = _find(center)
-	_check(tag, "danno metà al lancio (%s) e al secondo (%s); corrotto ma non corre" % [_num(BLIGHT.damage * 0.5), _num(BLIGHT.damage_per_second * 0.5)], i != -1 and absf(ENEMY_HP - horde._hp[i] - BLIGHT.damage * 0.5) <= DAMAGE_TOLERANCE and is_equal_approx(live.damage_per_second, BLIGHT.damage_per_second * 0.5) and horde._status[i] & Horde.STATUS_CORRUPTED != 0 and is_zero_approx(horde.haste_of(i)), "")
+	_check(tag, "danno metà al secondo (%s), e chi è dentro non corre" % _num(BLIGHT.damage_per_second * 0.5), i != -1 and absf(ENEMY_HP - horde._hp[i] - BLIGHT.damage_per_second * 0.5 * CombatSystem.BURN_TICK) <= DAMAGE_TOLERANCE and is_equal_approx(live.damage_per_second, BLIGHT.damage_per_second * 0.5) and is_zero_approx(horde.haste_of(i)), "")
 	var ratio: float = await _walk_ratio(live)
 	_check(tag, "chi cammina dentro va come chi cammina fuori (%s)" % _num(ratio), absf(ratio - 1.0) <= SPEED_TOLERANCE and is_equal_approx(live.radius, BLIGHT.radius), "")
 
@@ -605,12 +672,11 @@ func _test_contagion_split() -> void:
 		_place(p, ENEMY_HP)
 	await get_tree().process_frame
 	_launch(split, origin)
-	hit = spots.map(func(p: Vector2) -> bool: return absf(ENEMY_HP - _hp_at(p) - plain.damage) <= DAMAGE_TOLERANCE and horde._status[_find(p)] & Horde.STATUS_CORRUPTED != 0)
-	_check(tag, "con: due catene dal primo, una per parte, tutti presi una volta e corrotti (%s)" % str(hit), hit.all(func(h: bool) -> bool: return h), "")
+	hit = spots.map(func(p: Vector2) -> bool: return absf(ENEMY_HP - _hp_at(p) - plain.damage) <= DAMAGE_TOLERANCE)
+	_check(tag, "con: due catene dal primo, una per parte, tutti presi una volta (%s)" % str(hit), hit.all(func(h: bool) -> bool: return h), "")
 
 
-# Contagion col suo Finale: a ogni salto, il nemico da cui il corrotto parte
-# prende un colpo (è già corrotto: prende di più, come da tutta la squadra).
+# Contagion col suo Finale: a ogni salto, il nemico da cui parte prende un colpo.
 func _test_contagion_finale() -> void:
 	var tag: String = "Contagion, chi lascia prende un colpo"
 	var live: TechniqueData = _live(CONTAGION, [&"contagion_finale"])
@@ -621,7 +687,7 @@ func _test_contagion_finale() -> void:
 		_place(p, ENEMY_HP)
 	await get_tree().process_frame
 	_launch(live, origin)
-	var extra: float = live.damage * live.chain_source_hit * horde._corrupted_taken
+	var extra: float = live.damage * live.chain_source_hit
 	var ok: bool = true
 	var got: PackedStringArray = PackedStringArray()
 	for k: int in spots.size():
@@ -630,7 +696,7 @@ func _test_contagion_finale() -> void:
 			expected = live.damage + (extra if k < live.chain_jumps else 0.0)
 		got.append(_num(ENEMY_HP - _hp_at(spots[k])))
 		ok = ok and absf(ENEMY_HP - _hp_at(spots[k]) - expected) <= DAMAGE_TOLERANCE
-	_check(tag, "chi il corrotto lascia prende %s in più (%s x%s da corrotto); l'ultimo preso no, quello oltre niente (%s)" % [_num(extra), _num(live.damage * live.chain_source_hit), _num(horde._corrupted_taken), ", ".join(got)], ok, "")
+	_check(tag, "chi lascia saltando prende %s in più; l'ultimo preso no, quello oltre niente (%s)" % [_num(extra), ", ".join(got)], ok, "")
 	_check(tag, "stessi salti e stesso danno a salto", live.chain_jumps == CONTAGION.chain_jumps and is_equal_approx(live.damage, CONTAGION.damage) and TechniqueInfo.describe(live).contains("prende un colpo"), "")
 
 

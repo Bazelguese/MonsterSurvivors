@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/body/backlash.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/backlash_burst.tres" id="burst"]
+[ext_resource type="Resource" path="res://data/vfx/backlash.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="own_backlash_trade_0"]
+script = ExtResource("alt_change")
+property = &"shield_share"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_backlash_trade_1"]
+script = ExtResource("alt_change")
+property = &"damage"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_backlash_trade"]
+script = ExtResource("alt_data")
+id = &"backlash_trade"
+family = 4
+short_name = "scudo a metà, torna il doppio"
+text = "Lo scudo è la metà, ma restituisce il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_backlash_trade_0"), SubResource("own_backlash_trade_1")])
+
+[resource]
+script = ExtResource("1")
+trains = 7
+display_name = "Backlash"
+type = ExtResource("2")
+cooldown = 12.0
+move_kind = 3
+gesture = 14
+body_part = 6
+alterations = Array[ExtResource("alt_data")]([SubResource("own_backlash_trade")])
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+shape = 3
+vfx_sheet = ExtResource("vfx_own")
+effect = 4
+duration = 7.0
+shield_share = 0.2
+ally_target = 3
+damage = 26.0
+pays_back = true
+payback_radius = 3.5
+payback_sheet = ExtResource("burst")
+leaves_element_state = false
+duel = ExtResource("duel_version")
+character = ExtResource("character")

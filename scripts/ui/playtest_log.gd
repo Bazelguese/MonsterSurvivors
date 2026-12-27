@@ -309,7 +309,9 @@ func on_goal_reached(monster: int, entry: MoveEntry) -> void:
 ## Da collegare al segnale signature_drop_picked della schermata
 ## dell'evoluzione: la firma nuova prende il posto di una mossa di catalogo.
 func on_signature_drop_picked(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
-	if _running and signature != null and dropped != null:
+	if _running and signature != null and dropped == signature:
+		_moves_replaced.append("%s (firma) non entra, tiene quelle che ha (%s, %s)" % [signature.display_name, _monster_name(monster), _clock(_now())])
+	elif _running and signature != null and dropped != null:
 		_moves_replaced.append("%s (firma) al posto di %s (%s, %s)%s" % [signature.display_name, dropped.display_name, _monster_name(monster), _clock(_now()), _lost_upgrades(monster, dropped)])
 
 

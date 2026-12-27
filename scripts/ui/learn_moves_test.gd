@@ -22,7 +22,7 @@ extends Node
 ## 4. più mosse in attesa dello stesso mostro nella stessa pausa
 ##    (dell'evoluzione), poi la firma che arriva coi posti pieni: nella
 ##    schermata dell'evoluzione si sceglie chi lascia il posto (le firme no,
-##    Esc torna alle passive);
+##    Esc torna alla strada);
 ## 5. niente doppioni: livelli persi e ripresi non ripropongono niente;
 ## 6. alla pausa del patto: la proposta prima delle offerte; il reclutato
 ##    (talpa al livello 9 al posto della talpa) sceglie le sue 2 mosse d'inizio
@@ -275,15 +275,11 @@ func _test_level_up_pause() -> bool:
 	var cards_ok: bool = cards.size() == 4
 	for k: int in mini(cards.size(), turtle_moves.size()):
 		var signature: bool = _turtle_data.is_signature(turtle_moves[k])
-		cards_ok = cards_ok and cards[k].contains(("◆ %s" if signature else "%s") % turtle_moves[k].display_name) and (cards[k].contains("non si toglie") == signature)
-	_check(group, "tasto 2: una carta per posto, le firme col rombo", _screen.shown_page() == "sostituisci" and cards_ok and _screen.replaceable_positions() == PackedInt32Array([2, 3]), " / ".join(cards))
+		cards_ok = cards_ok and cards[k].contains(("◆ %s" if signature else "%s") % turtle_moves[k].display_name) and cards[k].contains("Lascia il posto")
+	_check(group, "tasto 2: una carta per posto, le firme col rombo; con due firme può lasciare il posto anche una di loro", _screen.shown_page() == "sostituisci" and cards_ok and _screen.replaceable_positions() == PackedInt32Array([0, 1, 2, 3]), " / ".join(cards))
 	if _pose == 2:
 		print("Posa: quale mossa lascia il posto a Chomp.")
 		return false
-	refusals = _refusals
-	await _key(KEY_1)
-	await _click_at(_screen.click_point(1))
-	_check(group, "una firma non si sceglie (tasto 1 e clic sulla seconda)", _refusals == refusals + 2 and _screen.shown_page() == "sostituisci" and _eq(_squad.moves_of(_turtle), turtle_moves), "rifiuti %d" % (_refusals - refusals))
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
 	_check(group, "Esc torna alla proposta", _screen.shown_page() == "proposta" and _eq(_squad.moves_of(_turtle), turtle_moves), _screen.shown_page())
@@ -315,13 +311,14 @@ func _test_evolution_refuse() -> void:
 	var tail_sweep: TechniqueData = _move(_ferret_data, "Tail Sweep")
 	var hot_breath: TechniqueData = _move(_ferret_data, "Hot Breath")
 	var before: Array[TechniqueData] = _squad.moves_of(_ferret)
+	var passive: PassiveData = _squad._passives[_ferret]
 	var opens: int = _learning_opens
 	_levels.add_levels(_ferret, 5)
 	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
 	await _wait(SETTLE)
 	# Dal passo M20 Hot Breath (livello 3) ha il suo file: viene prima.
 	_check(group, "furetto al livello 6: alla pausa dell'evoluzione, \"%s può imparare Hot Breath\" (livello 3)" % _ferret_data.name_at(0), opened and _evolution_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Hot Breath" % _ferret_data.name_at(0), _screen.shown_title())
-	_check(group, "sotto c'è la schermata dell'evoluzione", _evolution_screen.shown_page() == "passive", _evolution_screen.shown_page())
+	_check(group, "sotto c'è la schermata dell'evoluzione", _evolution_screen.shown_page() == "strada", _evolution_screen.shown_page())
 	await _key(KEY_3)
 	await _until(func() -> bool: return _screen.shown_title().ends_with("Tail Sweep"))
 	await _wait(SETTLE)
@@ -332,8 +329,9 @@ func _test_evolution_refuse() -> void:
 	_check(group, "la proposta si chiude, resta l'evoluzione", _screen.shown_page() == "" and _evolution_open, "")
 	await _wait(SETTLE)
 	await _key(KEY_1)
-	await _until(func() -> bool: return not _evolution_open)
-	_check(group, "la passiva (tasto 1): il furetto evolve, nessuna firma a questo stadio", not _evolution_open and _eq(_squad.moves_of(_ferret), before), _names(_squad.moves_of(_ferret)))
+	await _wait(SETTLE)
+	_check(group, "scelta la strada (tasto 1): il furetto evolve, nessuna firma a questo stadio", not _evolution_open and _squad._stage[_ferret] == 1 and _eq(_squad.moves_of(_ferret), before), "%s, %s" % [_evolution_screen.shown_page(), _names(_squad.moves_of(_ferret))])
+	_check(group, "e tiene la sua passiva", passive != null and _squad._passives[_ferret] == passive, "")
 	# La pausa dopo non la ripropone.
 	await _key(KEY_L)
 	await _until(func() -> bool: return _level_up_open)
@@ -377,33 +375,32 @@ func _test_signature_full() -> bool:
 	await _click_at(_screen.click_point(2))
 	await _frames(3)
 	_check(group, "clic su Rifiuta: Battering Ram rifiutata, la proposta si chiude", _screen.shown_page() == "" and _eq(_moves.refused_moves(_mole), [ram]) and _eq(_squad.moves_of(_mole), expected), _names(_moves.refused_moves(_mole)))
-	# La schermata dell'evoluzione: la passiva, poi la firma coi posti pieni.
+	# La schermata dell'evoluzione: la strada, poi la firma coi posti pieni.
+	var passive: PassiveData = _squad._passives[_mole]
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)
 	var cards: PackedStringArray = _evolution_screen.shown_cards()
-	_check(group, "dopo la passiva: \"Firma nuova: Undermine\", quale mossa lascia il posto", _evolution_open and _evolution_screen.shown_page() == "firma" and cards[0].contains("Firma nuova: Undermine") and cards.size() == 5, " / ".join(cards))
-	_check(group, "una carta per posto, la firma Fault Line col rombo e non si sceglie", cards.size() == 5 and cards[1].contains("◆ Fault Line") and cards[1].contains("non si toglie") and _evolution_screen.signature_choices() == PackedInt32Array([1, 2, 3]), " / ".join(cards))
+	_check(group, "dopo la strada: \"Firma nuova: Undermine\", quale mossa lascia il posto", _evolution_open and _evolution_screen.shown_page() == "firma" and cards[0].contains("Firma nuova: Undermine") and cards.size() == 5, " / ".join(cards))
+	_check(group, "una carta per posto, la firma Fault Line col rombo", cards.size() == 5 and cards[1].contains("◆ Fault Line") and cards[1].contains("Lascia il posto") and _evolution_screen.signature_choices() == PackedInt32Array([0, 1, 2, 3]), " / ".join(cards))
 	if _pose == 3:
 		print("Posa: la firma Undermine coi posti pieni.")
 		return false
-	var refusals: int = _refusals
-	await _key(KEY_1)
-	await _click_at(_evolution_screen.click_point(0))
-	_check(group, "la firma non si sceglie (tasto 1 e clic)", _refusals == refusals + 2 and _evolution_screen.shown_page() == "firma" and _evolution_open, "rifiuti %d" % (_refusals - refusals))
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
-	_check(group, "Esc torna alle passive", _evolution_screen.shown_page() == "passive" and _evolution_open, _evolution_screen.shown_page())
+	_check(group, "Esc torna alla strada", _evolution_screen.shown_page() == "strada" and _evolution_screen.shown_cards().size() == 4 and _evolution_open, _evolution_screen.shown_page())
+	await _key(KEY_ESCAPE)
+	await _wait(SETTLE)
+	_check(group, "Esc ancora: si resta alla strada", _evolution_screen.shown_page() == "strada" and _evolution_open, _evolution_screen.shown_page())
 	await _click_at(_evolution_screen.click_point(1))
 	await _wait(SETTLE)
-	_check(group, "clic sulla seconda passiva: di nuovo la firma", _evolution_screen.shown_page() == "firma", _evolution_screen.shown_page())
+	_check(group, "clic sulla seconda strada: di nuovo la firma", _evolution_screen.shown_page() == "firma", _evolution_screen.shown_page())
 	await _click_at(_evolution_screen.click_point(3))
 	await _until(func() -> bool: return not _evolution_open)
 	await _frames(3)
 	expected[3] = undermine
-	var passive: PassiveData = _mole_data.passives_at(1)[1]
 	_check(group, "clic su Rend: Undermine prende il suo posto, come firma (%s)" % _names(expected), _eq(_squad.moves_of(_mole), expected) and _squad.signatures_of(_mole).has(undermine) and not _squad.moves_of(_mole).has(rend), _names(_squad.moves_of(_mole)))
-	_check(group, "la passiva scelta è la seconda", _squad._passives[_mole] == passive, "")
+	_check(group, "la passiva è rimasta la sua", passive != null and _squad._passives[_mole] == passive, "")
 	var report: String = _log._build_report(true, 10.0)
 	_check(group, "registro di playtest: la firma al posto di Rend", report.contains("Undermine (firma) al posto di Rend (%s" % _mole_data.name_at(0)), report)
 	return true
@@ -413,15 +410,15 @@ func _test_signature_full() -> bool:
 
 func _test_no_duplicates() -> void:
 	var group: String = "doppioni"
-	var chomp: TechniqueData = _move(_ferret_data, "Chomp")
+	var fan: TechniqueData = _move(_ferret_data, "Fan the Flames")
 	var lava_flow: TechniqueData = _move(_ferret_data, "Lava Flow")
 	_levels.add_levels(_ferret, 5)
 	await _frames(3)
-	_check(group, "furetto al livello 11: Lava Flow (9) e Chomp (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, chomp]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "furetto al livello 11: Lava Flow (9) e Fan the Flames (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
 	_levels.remove_levels(_ferret, 8)
 	_levels.add_levels(_ferret, 8)
 	await _frames(3)
-	_check(group, "livelli persi e ripresi: niente di nuovo, Lava Flow e Chomp una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, chomp]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "livelli persi e ripresi: niente di nuovo, Lava Flow e Fan the Flames una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
 	_check(group, "la talpa (livello 9) e la tartaruga non hanno niente in attesa", _moves.pending_moves(_mole).is_empty() and _moves.pending_moves(_turtle).is_empty() and _screen.shown_page() == "", "")
 
 
@@ -434,7 +431,7 @@ func _test_pact_and_recruit() -> void:
 	var reserve: ReserveSystem = $Main/Reserve
 	reserve._places = 0
 	reserve._announce()
-	var chomp: TechniqueData = _move(_ferret_data, "Chomp")
+	var fan: TechniqueData = _move(_ferret_data, "Fan the Flames")
 	var ferret_before: Array[TechniqueData] = _squad.moves_of(_ferret)
 	# Un élite della linea della talpa, sconfitto accanto al domatore.
 	var kind_index: int = -1
@@ -479,14 +476,14 @@ func _test_pact_and_recruit() -> void:
 	# Dal passo M20 prima Lava Flow (livello 9, ha il suo file): rifiutata.
 	_check(group, "E apre il patto e sopra la proposta: \"%s può imparare Lava Flow\"" % _ferret_data.name_at(1), opened and _pact_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Lava Flow" % _ferret_data.name_at(1), _screen.shown_title())
 	await _key(KEY_3)
-	await _until(func() -> bool: return _screen.shown_title().ends_with("Chomp"))
+	await _until(func() -> bool: return _screen.shown_title().ends_with("Fan the Flames"))
 	await _wait(SETTLE)
-	_check(group, "rifiutata Lava Flow, poi \"%s può imparare Chomp\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Chomp" % _ferret_data.name_at(1) and _learning_opens == opens + 1, _screen.shown_title())
+	_check(group, "rifiutata Lava Flow, poi \"%s può imparare Fan the Flames\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Fan the Flames" % _ferret_data.name_at(1) and _learning_opens == opens + 1, _screen.shown_title())
 	await _click_at(_screen.click_point(0))
 	await _frames(3)
 	var expected: Array[TechniqueData] = ferret_before.duplicate()
-	expected.append(chomp)
-	_check(group, "clic su Impara: il furetto impara Chomp", _eq(_squad.moves_of(_ferret), expected) and _screen.shown_page() == "", _names(_squad.moves_of(_ferret)))
+	expected.append(fan)
+	_check(group, "clic su Impara: il furetto impara Fan the Flames", _eq(_squad.moves_of(_ferret), expected) and _screen.shown_page() == "", _names(_squad.moves_of(_ferret)))
 	await _until(func() -> bool: return _pact_screen.shown_page() == "offerte")
 	await _wait(SETTLE)
 	_check(group, "poi le offerte del patto", _pact_screen.shown_page() == "offerte", _pact_screen.shown_page())
@@ -525,12 +522,13 @@ func _test_pact_and_recruit() -> void:
 	await _frames(3)
 	recruit_moves.append(rend)
 	_check(group, "impara Rend; Crystal Shower e Battering Ram aspettano", _eq(_squad.moves_of(_mole), recruit_moves) and _eq(_moves.pending_moves(_mole), [shower, ram]) and _screen.shown_page() == "", _names(_squad.moves_of(_mole)))
-	# La firma Undermine coi posti pieni: lascia il posto la prima di catalogo.
+	# La strada, poi la firma Undermine coi posti pieni: lascia il posto la prima di catalogo.
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)
 	var choices: PackedInt32Array = _evolution_screen.signature_choices()
-	_check(group, "evoluzione del reclutato: posti pieni, si sceglie chi lascia il posto a Undermine", _evolution_screen.shown_page() == "firma" and choices.size() == 3, _evolution_screen.shown_page())
+	_check(group, "evoluzione del reclutato: posti pieni, si sceglie chi lascia il posto a Undermine", _evolution_screen.shown_page() == "firma" and choices.size() == 4, _evolution_screen.shown_page())
+	choices = choices.slice(1)
 	if not choices.is_empty():
 		await _key(KEYS_MONSTER[choices[0]])
 	await _until(func() -> bool: return not _evolution_open)
@@ -572,6 +570,9 @@ func _test_goals() -> void:
 	var level_config: MonsterLevelsConfig = _levels.config.duplicate() as MonsterLevelsConfig
 	level_config.xp_per_enemy = 0.0
 	_levels.config = level_config
+	# Due conti che dal passo N7 nessun mostro usa: si provano lo stesso.
+	GoalSamples.give_thunderhead(_roster("lemure.tres"))
+	GoalSamples.give_coup_de_grace(_roster("tartaruga_cyborg.tres"))
 	for data: MonsterData in _select.roster.monsters:
 		for entry: MoveEntry in data.goal_moves:
 			if MovesSystem.COUNTED_GOALS.has(entry.goal):
@@ -627,7 +628,7 @@ func _test_goals() -> void:
 	_kill_all()
 	await _frames(3)
 
-	# Furetto: morti mentre bruciano (la bruciatura è sua) e bruciature cresciute.
+	# Furetto: morti mentre bruciano (la bruciatura è sua).
 	points = _place(5)
 	for k: int in 3:
 		_hit(points[k], _burn(slot_a, false))
@@ -636,14 +637,7 @@ func _test_goals() -> void:
 	_hit(points[3], _kill(-1, null))
 	await _frames(3)
 	_check(group, "morto mentre brucia (fuoco del furetto, colpo di nessuno): conta; quello che bruciava per la talpa no", _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 1, "%d" % _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING))
-	for k: int in 3:
-		_hit(points[1], _burn(slot_a, true))
-	await _frames(2)
-	_check(group, "bruciatura cresciuta 3 volte: l'HUD mostra la più vicina a finire, \"Bruciature cresciute 3/%d → Fan the Flames\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.BURN_GROWN) == 3 and _hud.shown_goal(slot_a) == "Bruciature cresciute 3/%d → Fan the Flames" % GOAL_TEST, _hud.shown_goal(slot_a))
-	_hit(points[2], _burn(slot_b, true))
-	_hit(points[2], _burn(slot_a, true))
-	await _frames(2)
-	_check(group, "fatta crescere dalla talpa non conta; dal furetto sì: raggiunto, e l'HUD passa a \"Morti nel fuoco 1/%d\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.BURN_GROWN) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.BURN_GROWN)) and _hud.shown_goal(slot_a) == "Morti nel fuoco 1/%d → Wildfire" % GOAL_TEST, _hud.shown_goal(slot_a))
+	_check(group, "l'HUD mostra la più vicina a finire, \"Morti nel fuoco 1/%d → Wildfire\"" % GOAL_TEST, _hud.shown_goal(slot_a) == "Morti nel fuoco 1/%d → Wildfire" % GOAL_TEST, _hud.shown_goal(slot_a))
 	_hit(points[1], _kill(-1, null))
 	_hit(points[2], _kill(-1, null))
 	_hit(points[4], _kill(-1, null))
@@ -654,10 +648,10 @@ func _test_goals() -> void:
 	_hit(points[0], _kill(slot_b, null))
 	await _frames(3)
 	# Resta l'ardore al massimo (Powder Keg, dal passo M12): l'HUD passa a quello.
-	# Fan the Flames e Wildfire hanno il loro file dal passo M20: in attesa.
-	var fan: TechniqueData = _goal_entry(furetto, MoveEntry.Goal.BURN_GROWN).move
+	# Wildfire ha il suo file dal passo M20: in attesa. (Fan the Flames dal passo
+	# N7 si impara al livello 11.)
 	var wildfire: TechniqueData = _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING).move
-	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, Fan the Flames e Wildfire in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and fan != null and wildfire != null and _eq(_moves.pending_moves(slot_a), [fan, wildfire]) and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, "%s | %s" % [_names(_moves.pending_moves(slot_a)), _hud.shown_goal(slot_a)])
+	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto e in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and wildfire != null and _eq(_moves.pending_moves(slot_a), [wildfire]) and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, "%s | %s" % [_names(_moves.pending_moves(slot_a)), _hud.shown_goal(slot_a)])
 	_kill_all()
 	await _frames(3)
 

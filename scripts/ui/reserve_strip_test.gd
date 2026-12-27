@@ -46,7 +46,7 @@ func _run() -> void:
 	var rows: PackedStringArray = _strip.shown()["rows"]
 	_check("due mostri in riserva, due medaglie e nessun posto vuoto", rows.size() == 2 and _strip.shown()["places"] == 2, str(rows))
 	_check("chi è a terra lo dice", rows[0].contains("Scintillo") and rows[0].contains("A TERRA"), str(rows))
-	_check("l'altro ha livello e vita", rows[1].contains("Liv. 1") and rows[1].contains("55/55"), str(rows))
+	_check("l'altro ha livello e vita", rows[1].contains("Liv. 1") and rows[1].contains("56/56"), str(rows))
 	_check("l'anello della vita: vuoto per chi è a terra, pieno per l'altro", is_zero_approx(_strip.shown()["shares"][0]) and is_equal_approx(_strip.shown()["shares"][1], 1.0), str(_strip.shown()["shares"]))
 	_check("il cambio è pronto, e l'arco è pieno", _strip.shown()["head"].contains("PRONTO") and is_equal_approx(_strip.shown()["swap_share"], 1.0), _strip.shown()["head"])
 	_levels.add_levels(_reserve.reserve()[1], 2)

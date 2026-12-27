@@ -87,7 +87,7 @@ Gli stati restano quelli del gioco. Cambia che alcuni **crescono** e che le moss
 | Sbilanciato (Terra) | La prossima mossa riempie lo Squilibrio anche senza debolezza | Come oggi |
 | Indebolito (Natura) | I suoi colpi fanno il 60% del danno | Come oggi |
 | Confuso (Aria) | Metà dei colpi del suo prossimo attacco li prende lui | Come oggi |
-| Carico (Fulmine) | Ogni colpo della squadra consuma una carica e fa una scarica da 15 | Fino a **3** cariche (oggi una, da 20). I colpi di una raffica contano uno per uno |
+| Carico (Fulmine) | Ogni colpo della squadra consuma una carica e fa una scarica da 15. **Nello stesso giro ognuna è più forte di quella prima** (dal 2026-12-27): la seconda fa il doppio, la terza il triplo, fino a cinque volte. Il foglietto del boss dice quanto farà la prossima | Fino a **3** cariche (oggi una, da 20). I colpi di una raffica contano uno per uno |
 | Armatura rotta (Metallo) | La squadra gli fa il 25% di danno in più | Come oggi |
 | Corrotto (Corruzione) | Prende e fa il 30% di danno in più | Come oggi |
 | Stordito, terrorizzato | Salta il suo prossimo attacco | Vale il limite degli attacchi persi, qui sotto |
@@ -157,60 +157,70 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Fuoco: accumulare la bruciatura e farla scoppiare
 
+*Riviste col passo N7 (2026-12-27). "Il segno" senza danno: lascia l'elemento sul boss, o fa scattare la reazione con quello che c'è già, ma non riempie lo Squilibrio. Tutte tranne Blaze Trail servono solo ad attaccare: nel turno del boss la voce resta nel menu, spenta.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Flare | L | Spinge | Danno 20 e uno strato. Se il boss bruciava già, ridà 5 Focus |
-| Hot Breath | L | Prepara | Danno 12 e **due strati** |
-| Fan the Flames | L | Prepara | Danno 5 e **raddoppia gli strati** (almeno uno in più) |
-| Flame Lance | L | Spinge | Danno 18, trapassa. +50% se il boss ha l'armatura rotta |
-| Blaze Trail | M | Prepara | Danno 22 e uno strato; la scia ne aggiunge un altro all'inizio dei tuoi prossimi 2 turni |
-| Lava Flow | M | Prepara | Danno 15, poi resta 3 turni da 10. Finché c'è, la bruciatura non si spegne |
-| Wildfire | P | Prepara | Danno 20, poi resta 3 turni e si allarga: 10, 20, 30 |
+| Flare | L | Spinge | Danno 20 e il segno, senza bruciatura. Se il boss brucia già, ridà 5 Focus |
+| Hot Breath | L | Prepara | Danno 12 e uno strato |
+| Fan the Flames | L | Prepara | Nessun danno: **raddoppia gli strati** (almeno uno in più). Se il boss non brucia non si può lanciare |
+| Flame Lance | L | Spinge | Danno 18 e il segno. +50% se il boss ha l'armatura rotta. La resistenza conta (prima no) |
+| Blaze Trail | M | Prepara | Al lancio solo il segno. La striscia fa 14 all'inizio dei prossimi 2 turni del boss. È l'unica del Fuoco che si usa anche in difesa |
+| Lava Flow | M | Prepara | Al lancio solo il segno, poi resta 3 turni da 10. Finché c'è, la bruciatura non si spegne |
+| Wildfire | P | Prepara | Al lancio solo il segno, poi resta 3 turni e si allarga: 10, 20, 30 |
 | Powder Keg | P | Chiude | Al lancio niente. Finché è lì la bruciatura non si spegne. All'inizio del tuo turno dopo scoppia: danno 40, **consuma la bruciatura** e fa +11 per strato. Se il boss è a terra lo prende prima di rialzarsi. Vale come una mossa: segno, reazione, Squilibrio; se lo manda a terra, ci resta per tutto il tuo turno e salta il suo |
 
 ### Acqua: rallentare, curare, ridare ciò che si è perso
 
+*Riviste col passo N7 (2026-12-27). Sea Spray, Bubble Guard ed Ebb Tide si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Water Jet | L | Spinge | Danno 18, trapassa. +50% se il boss era già rallentato |
-| Sea Spray | L | Prepara | Danno 8. Il rallentato dura 2 turni del boss, e intanto ogni intervento dà 4 Focus in più |
-| Ripple | L | Spinge | Danno 12 adesso e altri 12 all'inizio del tuo turno dopo, quando l'anello torna |
+| Water Jet | L | Spinge | Danno 18 e il segno. +50% se il boss era già rallentato. La resistenza conta (prima no) |
+| Sea Spray | L | Prepara | Nessun danno né segno: rallentato per 2 turni del boss |
+| Ripple | L | Spinge | Danno 14 e un segno che vale per **due reazioni**, la seconda a metà (sui foglietti del boss: "segno: Acqua ×2") |
 | Rogue Wave | M | Spinge | Danno 28 e spinta. Se il boss era già rallentato la spinta vale doppio |
 | Downpour | M | Spinge | Due gocce da 8 adesso, e due all'inizio dei tuoi prossimi 2 turni |
 | Bubble Guard | L | Prepara | Bolla su chi scegli: annulla il prossimo colpo |
-| Hot Spring | M | Prepara | Cura chi scegli del 15% (rialza un KO), poi tutta la squadra e il domatore del 5% all'inizio dei tuoi prossimi 2 turni |
-| Ebb Tide | P | Chiude | Il tempo torna indietro: domatore e mostri recuperano **tutta la vita persa nell'ultimo turno del boss**; chi è andato KO in quel turno si rialza |
+| Hot Spring | M | Prepara | Cura tutti del 6% adesso e all'inizio dei tuoi prossimi 2 turni. Non rialza |
+| Ebb Tide | P | Spinge | Il tempo torna indietro: domatore e mostri recuperano **tutta la vita persa nell'ultimo turno del boss**; chi è andato KO in quel turno si rialza con un quarto della vita e agisce dal giro dopo. Non chiude più |
 
 ### Terra: riempire lo Squilibrio e colpire chi è a terra
 
+*Riviste col passo N7 (2026-12-27). Tremor e Rampart si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Tremor | L | Prepara | Danno 8 e spinta |
+| Tremor | L | Prepara | Danno 8 e il boss è sbilanciato: la prossima mossa di un compagno gli fa fare un passo verso la caduta. In difesa: −40% |
 | Boulder Toss | M | Chiude | Danno 28. Se il boss è a terra, +80% |
-| Ground Pound | M | Chiude | Danno 20, +8 per ogni colpo già nella barra dello Squilibrio. Barra non consumata |
-| Sinkhole | M | Prepara | Danno 15, poi resta 2 turni da 8. Finché c'è, all'inizio di ogni tuo turno il boss torna sbilanciato |
+| Ground Pound | M | Spinge | Danno 20, +8 per ogni colpo già nella barra dello Squilibrio. Barra non consumata |
+| Sinkhole | M | Prepara | Danno 15, poi resta 2 turni da 8. Se il boss cade finché c'è, a terra prende il 25% di danno in più |
 | Crystal Shower | M | Prepara | 4 cristalli da 7 che restano conficcati. La prima volta che il boss va a terra scoppiano: 12 l'uno |
 | Upheaval | P | Prepara | Danno 45. Lo sbilanciato vale per le prossime **3 mosse** invece di una |
-| Rampart | L | Prepara | Barriera da 20 |
+| Rampart | L | Prepara | Barriera da 20. Un colpo la consuma **prima** degli scudi |
 
 ### Natura: cose che restano e crescono
+
+*Riviste col passo N7 (2026-12-27). Spore Burst e Honeypot si usano anche in difesa; le altre solo per attaccare.*
 
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
 | Spore Burst | L | Prepara | Danno 8. L'indebolito è più forte: i colpi del boss fanno il 40% del danno |
 | Fairy Ring | L | Prepara | Nessun danno al lancio; resta 4 turni da 4 e ogni volta lo indebolisce di nuovo |
-| Puffball | L | Prepara | Trappola: 3 funghi, il boss ne pesta uno a ogni attacco. Ognuno 8 danni e indebolito |
+| Puffball | L | Prepara | 3 funghi: a ogni attacco il boss ne pesta uno, 8 danni, e quell'attacco fa il 20% in meno |
 | Bramble Patch | M | Prepara | Danno 10, poi resta 3 turni da 10. Ogni altra mossa di Natura lo allunga di un turno, fino a 6 |
-| Thorn Volley | M | Chiude | 5 spine da 6, **più una per ogni cosa che resta sul boss** (al massimo 9) |
+| Thorn Volley | M | Spinge | 5 spine da 6, **più una per ogni cosa che resta sul boss** (al massimo 9) |
 | Flytrap | M | Prepara | Trappola: al prossimo attacco si chiude, 25 danni e quell'attacco è perso. Poi si riapre: al turno dopo ancora 15 danni, senza fermarlo |
 | Honeypot | M | Prepara | Provoca: il prossimo attacco va su chi l'ha lanciata, che prende metà danno. Se resta in piedi, il miele cura la squadra e il domatore del 10% |
 | Sproutlings | P | Prepara | 3 germogli per 3 turni, 6 danni l'uno. A ogni turno ne nasce un altro, fino a 5 |
 
 ### Aria: ritmo, colpi in più, confusione
 
+*Riviste col passo N7 (2026-12-27). Slipstream e Second Wind si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Wind Shear | L | Spinge | Danno 16, trapassa. Colpisce **due volte** se il boss ha almeno 2 stati diversi |
+| Wind Shear | L | Spinge | Danno 16. I tagli sono **due** se il boss ha almeno 2 stati diversi |
 | Sirocco | L | Prepara | Danno 8. Il confuso vale per i prossimi **2 attacchi** |
 | Slipstream | M | Prepara | Danno 24. Il prossimo mostro ad agire paga 10 Focus in meno |
 | Headwind | M | Spinge | Danno 24 e spinta. Il prossimo attacco del boss perde l'ultimo colpo (mai l'unico) |
@@ -221,18 +231,22 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Fulmine: cariche, scariche, Focus
 
+*Riviste col passo N7 (2026-12-27). Static Pulse e Quick Charge si usano anche in difesa; le altre solo per attaccare. A caricare il boss è solo Ball Lightning.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Skybolt | L | Spinge | Danno 20, una carica. Se fa scattare una scarica, ridà 5 Focus |
+| Skybolt | L | Spinge | Danno 20. Se fa scattare una scarica, ridà 5 Focus |
 | Ball Lightning | L | Prepara | Danno 5 e **tre cariche** |
-| Static Pulse | L | Prepara | Danno 10, una carica. Nel prossimo turno del boss ogni tuo intervento gli dà una scossa da 12 |
+| Static Pulse | L | Prepara | Danno 10. Nel prossimo turno del boss ogni tuo intervento gli dà una scossa da 12 |
 | Flash Step | M | Spinge | Danno 26. +50% se è la **prima azione** del tuo turno |
 | Forked Lightning | M | Chiude | Salta da uno stato all'altro: 10 a colpo |
 | Thunderhead | P | Spinge | 3 fulmini da 10 adesso, e 3 all'inizio dei tuoi prossimi 2 turni. Ognuno può far scattare una scarica |
 | Quick Charge | M | Prepara | Fino alla fine del giro dopo le mosse di tutta la squadra costano 8 in meno. Al lancio, chi riposa torna subito |
-| Overclock | P | Prepara | La prossima mossa della squadra parte **due volte**; la seconda è gratis |
+| Overclock | P | Prepara | La prossima mossa della squadra parte **due volte**; la seconda è gratis e vale metà (di più con tanta Affinità) |
 
 ### Metallo: rompere l'armatura, poi un colpo solo
+
+*Riviste col passo N7 (2026-12-27). Bayonet Charge, Ironclad e Hedgehog si usano anche in difesa; le altre solo per attaccare. A rompere l'armatura del boss sono solo Can Opener e Caltrops.*
 
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
@@ -242,10 +256,12 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Railshot | M | Chiude | Danno 26, trapassa. +60% se il boss aveva l'armatura rotta |
 | Tripwire | M | Prepara | Trappola: al prossimo attacco 20 danni, più 10 per ogni colpo di quell'attacco |
 | Ironclad | M | Prepara | Chi scegli prende metà danno per 2 turni del boss |
-| Hedgehog | P | Prepara | Barriera da 25. Ogni colpo che assorbe costa al boss 10 danni e gli rompe l'armatura |
+| Hedgehog | P | Prepara | Barriera da 25. Ogni colpo che assorbe costa al boss 10 danni |
 | Coup de Grâce | P | Chiude | Danno 45. Se il boss ha meno di un quarto della vita, ×2,5 |
 
 ### Corruzione: tanto danno, e un prezzo
+
+*Riviste col passo N7 (2026-12-27). Miasma, Shadow Brood e Bloodlust si usano anche in difesa; le altre solo per attaccare. A corrompere il boss è solo Miasma.*
 
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
@@ -259,20 +275,25 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Corpo: prendono l'elemento del mostro
 
+*Riviste col passo N7 (2026-12-27). In difesa si usano solo Wing Buffet, Tangle e Backlash; lo stato del suo elemento lo lascia solo Evil Eye.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Whiplash (coda) | L | Spinge | Danno 16. +60% se è l'**ultima azione** del tuo turno: arriva con la punta |
+| Whiplash (coda) | L | Chiude | Danno 16: colpisce con la punta. Vuole il boss **spiazzato** da un altro mostro |
 | Flurry (artigli) | L | Spinge | 4 graffi da 5 |
-| Evil Eye (occhi) | L | Prepara | Danno 10. Lo stato dura un giro in più; bruciatura e carico ne mettono due |
-| Wing Buffet (ali) | L | Prepara | Danno 10 e spinta |
-| Tangle (tentacoli) | L | Prepara | Danno 6, stordisce. Non lascia lo stato dell'elemento |
+| Evil Eye (occhi) | L | Prepara | Niente danno. Lascia lo stato del suo elemento, e tutti gli stati del boss durano un giro in più |
+| Wing Buffet (ali) | L | Prepara | Niente danno: una spinta (un colpo di Squilibrio, una volta per giro) |
+| Tangle (tentacoli) | L | Prepara | Niente danno: il prossimo attacco del boss fa **metà**. Non lascia lo stato |
 | Chomp (morso) | M | Chiude | Danno 26. +60% se il boss aveva già lo stato di questo elemento |
+| Latch On (Morso) | M | Prepara | Niente danno: gli resta attaccato. Nel turno del boss tutti i suoi attacchi fanno il **25% in meno**, ma chi lo tiene non può intervenire. Lascia il boss logorato |
+| Feast (morso) | M | Spinge | Danno 24. Se il boss è a terra **+100%**, e chi sta peggio fra chi morde e il domatore recupera il 12% della vita. Non si usa in difesa |
 | Rend (artigli) | M | Chiude | Danno 22 e riapre le ferite: bruciatura e mosse che restano fanno **subito** un turno di danno, senza accorciarsi |
-| Tail Sweep (coda) | M | Spinge | 2 colpi da 13 e spinta |
+| Tail Sweep (coda) | M | Spinge | 2 colpi da 13, uno all'andata e uno al ritorno |
 | Feather Dart (ali) | M | Spinge | Danno 20, trapassa; la piuma torna all'inizio del tuo turno dopo e ne fa altri 14 |
 | Eye Beam (occhi) | M | Chiude | Danno 18, trapassa. +7 per ogni stato diverso che il boss ha addosso |
 | Battering Ram (guscio) | M | Spinge | Danno 26 e spinta. +30% se il mostro ha la vita sopra i tre quarti |
-| Grapple (tentacoli) | M | Prepara | Danno 14, scoperto. Provoca: il prossimo attacco va su chi l'ha lanciata |
+| Backlash (guscio) | M | Spinge | Uno scudo del 20% su un alleato, fino alla fine del turno del boss. All'inizio del tuo turno dopo restituisce quello che ha fermato: fino a **34** danni, in proporzione. È un colpo vero: segno e Squilibrio. **In difesa:** lo stesso scudo su chi è nel mirino, e il ritorno arriva subito alla fine dell'attacco |
+| Grapple (tentacoli) | M | Prepara | Niente danno: scoperto e un colpo di Squilibrio. Provoca: il prossimo attacco va su chi l'ha lanciata |
 
 ### Le firme
 
@@ -286,7 +307,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Talpa | Undermine | P | Chiude | Danno 40, **+7 per tacca di carica**, che si spende. Se il boss è a terra, un altro ×1,1 |
 | Lumaca | Unfurl | M | Chiude | Danno 10, **+13 per rovo strappato**. Con almeno 3 rovi fa anche spinta |
 | Lumaca | Frond Fan | M | Prepara | 5 foglie da 5; **+3 rovi** |
-| Colibrì | Wing Frenzy | L | Prepara | Battito al massimo. Nessun danno |
+| Colibrì | Wing Frenzy | L | Prepara | Battito al massimo, e il prossimo Heartpiercer lo usa **senza spenderlo**. Nessun danno |
 | Colibrì | Heartpiercer | P | Chiude | Danno 40, trapassa, **+10 per tacca di battito**, che si spende. +35% se il boss è confuso o stordito |
 | Lemure | Blow a Fuse | M | Chiude | Danno 12, **+14 per tacca di batteria**, che si svuota. Con almeno 3 tacche lascia due cariche |
 | Lemure | Stormcatcher | P | Prepara | 2 fulmini da 12 adesso e 2 all'inizio dei tuoi prossimi 2 turni; ogni gruppo dà +1 batteria |
@@ -295,9 +316,23 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Tasso | Third Eye | L | Prepara | Terrorizza (salta un attacco), senza danno. +2 fame |
 | Tasso | Ravage | P | Chiude | Danno 40, **+11 per tacca di fame**, che si azzera. Lascia un corrotto normale, anche al posto di quello di Miasma che non finisce |
 
+### Comuni: le sa chiunque (passo N6, 2026-12-27)
+
+Non sono fra le 90: con loro le mosse del gioco sono 97. Regole e numeri dell'orda in `DESIGN.md`, "Le sette mosse comuni".
+
+| Mossa | Peso | Ruolo | Nel duello |
+| --- | --- | --- | --- |
+| Assalto | L | Spinge | Un colpo del suo elemento: lascia il segno, non lo stato |
+| Stuzzica | L | Prepara (logorato) | Niente danno: lo stato del suo elemento, con uno strato, una carica o un giro in più. Niente Squilibrio |
+| Incoraggia | M | Prepara (distratto) | La prossima mossa del compagno scelto fa +40% |
+| Lecca ferite | M | Prepara (distratto) | Cura il 25% a chi si sceglie; se è a terra lo rialza |
+| Riparo | L | Prepara (distratto) | Scudo del 25% a chi si sceglie, fino alla fine del turno del boss |
+| Spallata | L | Prepara (spiazzato) | Una tacca di Squilibrio anche senza debolezza, una volta per giro |
+| Buca | M | Prepara (spiazzato) | Il prossimo attacco del boss fa −40%. Se Spallata ce lo spinge, scatta subito e dà una tacca in più. Una per mostro |
+
 ### Tre esempi di giro
 
-- **Da solo, in tre giri.** Il furetto usa Hot Breath (2 strati), al giro dopo Fan the Flames (4 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 44, dopo che la bruciatura ha già fatto 60 danni per conto suo. In tutto 70 Focus. Con Blaze Trail al posto di Hot Breath gli strati arrivano a 5, per 10 Focus in più.
+- **Da solo, in tre giri.** Il furetto usa Hot Breath (1 strato), al giro dopo Fan the Flames (2 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 22. In tutto 70 Focus. Se un compagno fa bruciare il boss con una mossa sua, gli strati salgono prima.
 - **Aiutarsi.** Il lemure lancia Ball Lightning (3 cariche), il colibrì Needlestorm: tre dei sei aghi fanno scattare una scarica. L'ordine lo hai scelto tu: prima il lemure, poi il colibrì.
 - **Aspettare il boss.** La tartaruga mette Bear Trap; il boss attacca, resta all'amo e perde l'attacco; al giro dopo Clamp Down ×2,2 sull'armatura rotta. In quel turno il boss è in guardia, quindi un'altra tagliola lo ferirebbe senza fermarlo.
 
@@ -307,7 +342,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 ┌─ Scintillo ── ardore ◆◆◆◇◇ ──────────────────────────────────────────────┐
 │ 1  Attacco base    ★ Fuoco   gratis   10   +6 Focus, +1 ardore            │
 │ 2  Flare           ★ Fuoco     15     24   ridà 5 Focus: brucia già       │
-│ 3  Fan the Flames  ★ Fuoco     15      6   bruciatura da 2 a 4            │
+│ 3  Fan the Flames  ★ Fuoco     15     --   bruciatura da 2 a 4            │
 │ 4  Powder Keg      ★ Fuoco     40     --   riposa: torna al prossimo giro │
 │ 5  Flèche          ★ Fuoco     40     86   CHIUDE! consuma 3 ardore       │
 └───────────────────────────────────────────────────────────────────────────┘

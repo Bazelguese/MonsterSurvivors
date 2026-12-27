@@ -64,6 +64,14 @@ func fell(fighter: int) -> void:
 	_rested[fighter] = 0
 
 
+## È appena entrato dalla riserva: rientra adesso, se il premio del round c'è ancora. Se
+## resta fermo, rientra nel prossimo.
+func entered(fighter: int) -> void:
+	_standing[fighter] = 1
+	_rested[fighter] = 1
+	_emit()
+
+
 func _emit() -> void:
 	duel.returning_changed.emit(returning())
 
@@ -100,7 +108,7 @@ func preparations(fighter: int) -> int:
 	var prepared: Array[DuelOpeningData] = duel._moves.prepared
 	for i: int in prepared.size():
 		others += int(i != fighter and prepared[i] != null)
-	return others
+	return others + duel._moves.prepared_gone.size()
 
 
 ## Quanto vale ogni preparazione in più (0 = la classe non le conta).

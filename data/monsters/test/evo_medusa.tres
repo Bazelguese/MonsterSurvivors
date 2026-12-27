@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
-[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://c3u86uvrnuv4s" path="res://art/sprites/medusa_ciclope_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://ctm442pem6y63" path="res://art/sprites/medusa_ciclope_2.png" id="7"]
@@ -13,22 +12,6 @@
 
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
-
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Veleno urticante"
-description = "I nemici paralizzati prendono più danno da tutta la squadra."
-effect = 3
-bonus = 0.3
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Occhio vigile"
-description = "Più nemici ci sono vicino al domatore, più spesso pulsa."
-effect = 4
-bonus = 0.06
-count = 10
-radius = 4.0
 
 [sub_resource type="Resource" id="sig_stage_1_1"]
 script = ExtResource("move_entry")
@@ -46,17 +29,6 @@ sprite_size = 1.1
 sprite_faces_right = true
 behavior = 8
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Fare materno"
-description = "Quando il domatore prende danno, scatta verso chi l'ha colpito ferendo chi incontra (al massimo ogni qualche secondo)."
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Gemmazione"
-description = "Ogni tanto lascia a terra una sfera che rallenta e, quando scoppia, paralizza."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
@@ -67,7 +39,6 @@ script = ExtResource("2")
 display_name = "Efirella"
 sprite = ExtResource("7")
 sprite_size = 1.6
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 0
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 2
@@ -75,16 +46,6 @@ evolution_feat = 3
 feat_technique = ExtResource("tech_1")
 evolution_count = 5
 fallback_level = 30
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Ritorno veloce"
-description = "Quando torna polipo per salvare il domatore, ricresce il doppio più in fretta."
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Abbraccio"
-description = "Quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessuno può colpirlo."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")
@@ -95,7 +56,6 @@ script = ExtResource("2")
 display_name = "Ciclomeda"
 sprite = ExtResource("8")
 sprite_size = 2.2
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 0
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 1

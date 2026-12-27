@@ -45,9 +45,9 @@ const GESTURES: Array[TechniqueData.Gesture] = [
 ## Lo stato che ogni mossa lascia: quello del suo elemento (passo M19); Rend
 ## e Flurry qui sono in mano alla talpa, coi suoi artigli di Terra.
 const STATES: Array[TypeData.ElementState] = [
-	TypeData.ElementState.BURN, TypeData.ElementState.BURN, TypeData.ElementState.SLOW,
-	TypeData.ElementState.SLOW, TypeData.ElementState.SLOW, TypeData.ElementState.UNBALANCED,
-	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED,
+	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
+	TypeData.ElementState.SLOW, TypeData.ElementState.NONE, TypeData.ElementState.UNBALANCED,
+	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
 ]
 const TALPA_PATH: String = "res://data/monsters/talpa_geode.tres"
 const TASSO_PATH: String = "res://data/monsters/tasso_occhi.tres"
@@ -196,7 +196,7 @@ func _check_data() -> void:
 			_check(tag, "il gesto è uno di quelli del suo elemento (%s)" % move.type.display_name, move.type.gestures.has(move.gesture), str(move.type.gestures))
 			# Lo stato del suo elemento.
 			var own: TypeData.ElementState = move.element_state()
-			_check(tag, "lascia lo stato del suo elemento (%s)" % _state_name(own), STATES[k] == own and own != TypeData.ElementState.NONE, "stato dell'elemento %d" % own)
+			_check(tag, "lascia lo stato del suo elemento (%s)" % _state_name(own), STATES[k] == own and (own != TypeData.ElementState.NONE) == move.leaves_element_state, "stato dell'elemento %d" % own)
 		# Il nome è quello di una riga delle liste dei mostri (gruppo d'inizio,
 		# livello o obiettivo), che non ha ancora un file o ha proprio questo.
 		var row: Array = rows.get(move.display_name, [])
@@ -247,11 +247,16 @@ func _test_area_move(k: int) -> void:
 	_check_shape(tag, live, origin, launch)
 	var attack: AttackInfo = launch[4]
 	_check(tag, "elemento del colpo: %s" % live.type.display_name, attack.attack_type == live.type and attack.attack_type == _expected_type(move), attack.attack_type.display_name if attack.attack_type != null else "-")
-	_check(tag, "il colpo è della mossa e lascia il segno", attack.technique == live and attack.leaves_mark and attack.can_react, "")
+	_check(tag, "il colpo è della mossa e lascia il segno", attack.technique == live and attack.leaves_mark == move.leaves_mark and attack.can_react == move.leaves_mark, "")
 	# Danno: dentro esattamente quello della mossa, fuori niente.
 	var damage_ok: bool = true
-	for hp: float in inside_hp:
-		damage_ok = damage_ok and absf(ENEMY_HP - hp - move.damage) <= DAMAGE_TOLERANCE
+	for n: int in inside_hp.size():
+		# Flame Lance: più danno per ogni nemico già attraversato (sono messi in fila).
+		var due: float = move.damage * (1.0 + minf(move.pierce_growth * n, move.pierce_growth_max))
+		# Water Jet: più danno a chi è fermo (questi sono inchiodati).
+		if move.strong_against == TechniqueData.Strong.HELD:
+			due *= 1.0 + move.strong_bonus
+		damage_ok = damage_ok and absf(ENEMY_HP - inside_hp[n] - due) <= DAMAGE_TOLERANCE
 	_check(tag, "%d dentro: %s di danno ognuno" % [inside.size(), _num(move.damage)], damage_ok, _hp_list(inside_hp))
 	var untouched: bool = true
 	for hp: float in outside_hp:
@@ -345,11 +350,9 @@ func _test_flurry(k: int, fragile: bool) -> void:
 	_check(tag, "i graffi si vedono sul nemico preso, uno per graffio", on_target == scratches and _shown.size() == scratches, "%d su %d" % [on_target, _shown.size()])
 	var claws: VfxVolume = _library_volume(move.vfx_sheet)
 	_check(tag, "effetto a schermo: %s, uno per graffio" % (claws.resource_path.get_file() if claws != null else "-"), claws != null and _volumes.count(claws) == scratches, _volume_names())
-	# Lo stato degli artigli di Terra (lo sbilanciato): il primo graffio lo
-	# lascia, e i graffi dopo non lo fanno scattare (solo il colpo di lancio
-	# di una tecnica manda a terra chi è sbilanciato).
+	# Dal passo N7 i graffi lasciano solo il segno.
 	var hit_one: int = _find(origin + (second if fragile else first))
-	_check(tag, "stato: lo sbilanciato degli artigli di Terra, che i graffi dopo il primo non fanno scattare", hit_one != -1 and _state_of(hit_one, live) == "ok" and horde._state[hit_one] != Horde.STATE_DOWNED, _state_of(hit_one, live) if hit_one != -1 else "non trovato")
+	_check(tag, "stato: nessuno, solo il segno, e nessuno va a terra", hit_one != -1 and _state_of(hit_one, live) == "ok" and horde._state[hit_one] != Horde.STATE_DOWNED, _state_of(hit_one, live) if hit_one != -1 else "non trovato")
 
 
 # --- Le pose --------------------------------------------------------------------

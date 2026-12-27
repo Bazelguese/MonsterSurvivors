@@ -163,12 +163,9 @@ func _ask_passive() -> void:
 	passives_asked.emit(_open_id, _kinds[_open_id], _offer, passive_choices(_kinds[_open_id]))
 
 
-## Tutte le passive della linea di un élite, stadio per stadio.
+## Tutte le passive della linea di un élite: le due normali e quella nascosta.
 static func passive_choices(kind: EnemyData) -> Array[PassiveData]:
-	var list: Array[PassiveData] = []
-	for stage: int in kind.monster.stages.size():
-		list.append_array(kind.monster.passives_at(stage))
-	return list
+	return kind.monster.all_passives()
 
 
 ## Da collegare al segnale passive_picked della schermata.

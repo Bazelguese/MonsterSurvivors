@@ -94,7 +94,7 @@ func _ready() -> void:
 	_log.on_tamer_saved(1, 0, 0.5)
 	report = _log.report_so_far()
 	_check("il salvataggio della medusa", report.contains("Salvataggi della medusa: Ciclomeda salva il domatore a 5:12 e torna Gocciolo (stadio 1), ricresce con il 50% delle condizioni"), _line(report, "Salvataggi"))
-	# Ricresce fino allo stadio 3 e salva di nuovo (con Ritorno veloce).
+	# Ricresce fino allo stadio 3 e salva di nuovo.
 	_log.on_monster_names_changed(PackedStringArray(["Ciottolo", "Ciclomeda", "Ferruga"]))
 	_log.on_run_clock_changed(400.0, 600.0)
 	_log.on_monster_names_changed(PackedStringArray(["Ciottolo", "Gocciolo", "Ferruga"]))

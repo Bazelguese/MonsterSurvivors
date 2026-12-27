@@ -39,7 +39,7 @@ func _paint() -> void:
 	var x: float = low.position.x + 18.0
 	if state.stagger_max > 0:
 		x += (_title(Vector2(x, y + 8.0), "A TERRA!" + (" " + ClassData.percent(state.downed_bonus) if state.downed_bonus > 0.0 else ""), 24, GOLD) if state.down else _small(Vector2(x, y + 7.0), "Squilibrio", 19, CREAM)) + 20.0
-		_notches(Vector2(x, y), state.stagger_max if state.down else state.stagger, state.stagger_max, 8.0, GOLD)
+		_notches(Vector2(x, y), state.stagger_max if state.down else state.stagger, state.stagger_max, 8.0, GOLD, Color(INK, 0.85), CREAM, 0.0 if state.down else state.stagger_part)
 	x = low.end.x - 16.0
 	for k: int in range(state.boss.types.size() - 1, -1, -1):
 		var type: TypeData = state.boss.types[k]

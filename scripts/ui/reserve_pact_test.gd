@@ -158,7 +158,7 @@ func _close_choices() -> void:
 	for k: int in 20:
 		await _frames(2)
 		if evolution._current >= 0:
-			evolution.on_passive_picked(0)
+			evolution.on_confirmed()
 		if moves.is_open():
 			moves.on_refuse_chosen()
 

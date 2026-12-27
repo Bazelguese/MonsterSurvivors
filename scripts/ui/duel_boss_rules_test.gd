@@ -121,7 +121,7 @@ func _check_charge() -> void:
 func _check_promises() -> void:
 	var wrong: int = 0
 	var tried: int = 0
-	for move: TechniqueData in _all_moves():
+	for move: TechniqueData in _helping_moves():
 		var path: String = move.resource_path.trim_prefix("res://data/moves/").trim_suffix(".tres")
 		for target: int in [0, 1, 2]:
 			_duel_with("lombrico", [_fighter(TALPA, [path], 3), _fighter(TARTARUGA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])], 2)

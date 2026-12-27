@@ -12,6 +12,10 @@ const Glow = DuelSparks.Kind
 const CALL_COLOR: Color = DuelStage.ORDER_COLOR
 
 var stage: DuelStage
+## Il cambio che si sta mostrando: chi entra, a che stadio, al posto di chi (-1 = nessuno).
+var _slot: int = -1
+var _comer: DuelFighter
+var _comer_stage: int = 1
 
 
 func _init(director: DuelStage) -> void:
@@ -37,7 +41,78 @@ func play(order: DuelOrderData, target: int, element: TypeData, giver: int, can_
 			stage.later(config.order_call, _rally.bind(can_act, after))
 		Kind.SAME_ELEMENT:
 			stage.later(config.order_call, _pass_on.bind(giver, can_act, element.color if element != null else CALL_COLOR, after))
+		Kind.SWAP:
+			stage.later(config.order_call, _change.bind(after))
+		Kind.PROTECT:
+			stage.later(config.order_call, _shelter.bind(target, after))
 	stage.occupy(seconds)
+
+
+# --- Il cambio con la riserva ---
+
+## Sta per arrivare l'ordine "Cambia": al posto slot entra comer.
+func expect(slot: int, comer: DuelFighter, comer_stage: int) -> void:
+	_slot = slot
+	_comer = comer
+	_comer_stage = comer_stage
+
+
+## Il cambio è fatto: se la scena non è arrivata a mostrarlo, chi entra è già al suo posto.
+func arrive() -> void:
+	if _slot < 0:
+		return
+	var figure: DuelFigure = stage.figure_of(_slot)
+	if _comer != null:
+		stage.dress_fighter(_slot, _comer, _comer_stage)
+	figure.home = stage.own_place(_slot)
+	figure.snap_home()
+	figure.appear(true, 0.0)
+	_slot = -1
+	_comer = null
+
+
+# Chi esce corre dal domatore e svanisce accanto a lui (se è a terra svanisce dov'è); da lì
+# parte chi entra, che salta al suo posto nella luce del suo elemento.
+func _change(seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var slot: int = _slot
+	if _comer == null:
+		return
+	var figure: DuelFigure = stage.figure_of(slot)
+	var place: Vector3 = stage.own_place(slot)
+	var tamer: DuelFigure = stage.figure_of(DuelStage.TAMER)
+	var beside: Vector3 = tamer.home.lerp(place, config.swap_beside)
+	var leave: float = seconds * config.swap_leave_share
+	var enter: float = seconds * config.swap_enter_share
+	stage.look(config.pushed(config.leaning(place), config.rescue_push), config.close_seconds)
+	if stage.can_move(slot):
+		figure.home = beside
+		figure.hop_home(figure.side * 0.18, leave)
+		stage.sparks().flash(Glow.DRAW, beside + Vector3.UP * figure.side * 0.4, CALL_COLOR, figure.side * 1.2, leave)
+	else:
+		stage.sparks().flash(Glow.DRAW, figure.home + Vector3.UP * figure.side * 0.25, CALL_COLOR, figure.side * 1.6, leave)
+	stage.later(leave * 0.45, figure.appear.bind(false, leave * 0.5))
+	stage.later(leave, func() -> void:
+		# Il cambio può essere già finito (arrive), se nessuno aspettava la scena.
+		if _comer == null:
+			return
+		stage.dress_fighter(slot, _comer, _comer_stage)
+		var type: TypeData = _comer.monster.primary_type
+		var color: Color = type.color if type != null else CALL_COLOR
+		_comer = null
+		figure.home = beside
+		figure.snap_home()
+		figure.set_tint(Color.WHITE)
+		figure.home = place
+		figure.appear(true, enter * 0.35)
+		figure.hop_home(figure.side * 0.45, enter)
+		stage.sparks().flash(Glow.HALO, beside + Vector3.UP * figure.side * 0.5, color, figure.side * 1.3, enter)
+		stage.later(enter, func() -> void:
+			stage.kick_ground(place)
+			figure.flash(0.0, color)
+			stage.quake(config.boss_shake)
+			stage.sparks().flash(Glow.RING, figure.middle(), color, figure.side * 1.9, 0.45)
+			stage.sparks().flash(Glow.BEAM, place, color, figure.side * 1.7, 0.5)))
 
 
 # Il domatore alza la mano, la camera gli va addosso.
@@ -96,6 +171,17 @@ func spent(fighter: int) -> void:
 	var figure: DuelFigure = stage.figure_of(fighter)
 	stage.sparks().flash(Glow.RING, figure.middle(), CALL_COLOR, figure.side * 1.7, 0.45)
 	stage.sparks().flash(Glow.RING, stage.figure_of(DuelStage.TAMER).middle(), CALL_COLOR, stage.figure_of(DuelStage.TAMER).side * 1.4, 0.45)
+
+
+# Angelo custode: la luce dello scudo si chiude su chi sarà salvato (0 = il domatore).
+func _shelter(target: int, seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var figure: DuelFigure = stage.figure_of(DuelStage.TAMER if target == 0 else target - 1)
+	if target > 0:
+		stage.look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
+		figure.set_tint(Color.WHITE)
+	stage.sparks().flash(Glow.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, seconds)
+	stage.sparks().flash(Glow.RING, figure.middle(), DuelStage.SHIELD_COLOR, figure.side * 1.8, seconds * 0.6, seconds * 0.3)
 
 
 # Punta il debole: la camera corre sul boss e il mirino gli si chiude addosso.

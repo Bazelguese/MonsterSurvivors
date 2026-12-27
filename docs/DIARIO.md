@@ -5328,6 +5328,69 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Rimetti la crescita". Ogni stadio cresce attorno ai piedi dentro il riquadro fisso (0,68 / 0,9 / 1,08, le proporzioni di prima); oltre 1,11 l'attacco dello stadio 3 uscirebbe dai bordi. L'impaginazione resta la stessa.
 - Aperto: il giudizio di Davide sulla pagina.
 
+## 2026-12-26 — Il sistema nuovo di mosse, statistiche e crescita: passo N1, i documenti
+
+- Fatto: le decisioni prese con Davide il 25 e 26 dicembre sono nel progetto. Le regole in `DESIGN.md` ("Mosse, statistiche e crescita: il sistema nuovo"), le schede di mosse e mostri in `docs/nuovo_sistema/`, l'ordine dei lavori in `PIANO_NUOVO_SISTEMA.md`. Nel gioco non cambia niente.
+- Deciso da Davide: approvati tutti e sette i passi ("Massì fai tutto"); dopo vengono curva dei livelli, archetipi, passive rifatte e mosse con due scheletri.
+- Prossimo: N2 e N3, statistiche e crescita nell'orda.
+
+## 2026-12-26 — Il sistema nuovo, passi N2 e N3: statistiche e crescita
+
+- Fatto: nell'orda ogni mostro ha dieci statistiche da 10 a 100 (500 punti in tutto), compresa l'Affinità, che rende più forti o più lunghi gli stati, le cure, gli scudi e le reazioni. A ogni livello sale tutto di 1, di 3 la sua indole e di 3 quello che allena ogni mossa che porta. Evolvendo si sceglie una strada fra tre, che dà 25 punti a due statistiche.
+- Si legge nel gioco: indole e statistiche forti sul poster della scelta, "allena ..." accanto a ogni mossa, i dieci valori nella scheda (Tab), la pagina della strada coi numeri prima e dopo.
+- Tasto di prova nuovo: Maiusc+L, un livello a tutti i mostri.
+- Scelte di Claude: chi salta uno stadio (il Colosso) per quello saltato prende la strada della sua indole; la medusa che ricresce non sceglie di nuovo; i segni copiati dai colpi legati hanno Affinità media; le carte statistica danno 10 punti e c'è anche quella dell'Affinità. Il sistema si spegne con un file solo.
+- Da sapere: chi segue sempre la stessa statistica arriva molto in alto (la Velocità di movimento del furetto a 295 al livello 14, circa 3,5 volte la media). È materia della curva dei livelli.
+- Verificato: prova nuova `test_growth` (66 controlli), brughiera in 43 gruppi, carte, patto, evoluzione, mosse, reazioni, colpi legati, duello; schermate guardate una per una. Partita automatica nell'arena e nella brughiera senza errori.
+- Aperto: il giudizio di Davide sui due furetti, prima di N4 (le statistiche nel duello). Al duello arrivano per ora solo Potenza, Vita e le due difese, come prima, ma coi valori nuovi.
+
+## 2026-12-26 — Sistema nuovo, passo N4: le dieci statistiche nel duello e in difesa
+
+- Deciso da Davide: provati i due furetti di N3, "Si sente, vai avanti".
+- Fatto: le statistiche che nel duello non contavano adesso contano, nel tuo turno e in quello del boss (tabella in `DESIGN.md`, "Le dieci statistiche"). Affinità: stati, cure, scudi, protezioni e reazioni più forti. Velocità d'attacco: da 1 a 4 colpi base, e chi ha già agito aiuta con più forza. Ricarica: la mossa pesante riposa due, uno o nessun giro. Area: tacche di Squilibrio a metà e un pezzo della protezione che resta. Portata: aperture sfruttate meglio, e il boss la punta meno. Velocità di movimento: chi apre il giro è più forte, e il primo attacco del turno contro di lui è di striscio. Tutto sta in `scripts/systems/duel_stats.gd`.
+- Nella schermata: le carte dicono i numeri veri del mostro, e perché ("apre il giro: +67%", "2 colpi", "di fila: −40%", "Forza al 68%", "di striscio: −30%"); la barra dello Squilibrio mostra la tacca a metà.
+- Il duello di prova (tasto B) usa mostri veri di livello 14.
+- Equilibrio: con le statistiche i duelli duravano il 30% in meno e non cadeva quasi nessuno. Il boss ha 1,25 volte la vita, 2 tacche in più e colpisce i mostri 1,6 volte più forte: durata e vittorie sono tornate quelle di prima, contro tutti e quattro i boss e con tre squadre vere prese da partite automatiche.
+- Scelte di Claude, da confermare: tutti i numeri; i colpi base in più fanno il 35% del danno; la medusa che torna polipo perde i punti dei due stadi ma non quelli della strada; lo scudo che annulla un colpo, con tanta Affinità, assorbe anche un po' di vita.
+- Aperto: il giudizio di Davide. Il prossimo passo è N5, le regole uguali per tutte.
+
+## 2026-12-26 — Sistema nuovo, passo N5: le regole uguali per tutte
+
+- Deciso da Davide: provato N4, "Si sente, vai avanti".
+- Fatto, nell'orda: sugli élite tutto quello che non è danno vale metà. Prima uno stordimento valeva intero e una spinta non li muoveva; ora stanno fermi metà del tempo e arretrano di metà. Due scudi sul domatore non si sommano: conta il più forte, poi torna l'altro.
+- Fatto, nel duello: con Overclock la seconda volta vale metà (di più con tanta Affinità). Hot Spring non rialza più chi è a terra; Ebb Tide sì, solo chi è caduto nell'ultimo turno del boss. Chi si rialza ha un quarto della vita e agisce dal giro dopo. Scudi e protezioni: conta il più forte.
+- Fatto, nelle schermate: con due firme una può lasciare il posto; l'ultima no. All'evoluzione coi posti pieni può uscire la firma vecchia, o si può tenere tutto com'è ("Tieni queste"). Le carte dicono fino a quanto cresce quello che cresce.
+- Scelte di Claude, da confermare: sono scritte in corsivo in `DESIGN.md`, "Regole uguali per tutte le mosse".
+- Aperto: finché non arrivano Lecca ferite (N6) e Gill Tide, nel duello rialzano solo Ebb Tide e l'ordine Soccorri. Il Focus restituito da Flare e Skybolt nell'orda arriva con le mosse riviste (N7).
+
+## 2026-12-27 — Sistema nuovo, passo N6: le sette mosse comuni
+
+- Deciso da Davide: provato N5, "Si sente, vai avanti".
+- Fatto: Assalto, Stuzzica, Incoraggia, Lecca ferite, Riparo, Spallata e Buca, nell'orda e nel duello, ognuna col suo disegno in tutti e due (tabella in `DESIGN.md`, "Le sette mosse comuni"). Le impara qualunque mostro: Assalto e Stuzzica si scelgono all'inizio, le altre escono dalle carte dal livello 3 e dal 6.
+- Novità: mosse che si mirano su un alleato (il più vicino al mouse, domatore compreso), uno scudo sui mostri con la sua striscia chiara sotto la barretta, mosse senza elemento (color crema).
+- Schermate: con sei mosse d'inizio la scelta della squadra le mette su tre colonne, e servono due tasti in più, T e Y (G è del guardaroba). Nel patto e nell'offerta della brughiera le sei fasce sono più basse; la frase del duello si legge sul poster, per la mossa guardata.
+- Per provarle: nel duello di prova il tasto M cambia squadra; in partita Maiusc+F9 insegna una mossa comune che nessuno ha.
+- Trovato e corretto strada facendo: nel duello, quando scattava la Buca, l'attacco del boss partiva subito e non si vedeva niente.
+- Scelte di Claude, da confermare: tutti i numeri; Stuzzica e Spallata tengono i colpi legati; i tasti T e Y; le sei comuni senza un intervento loro usano quello di riserva fino a N7.
+- Unito il ramo principale: G ora è del guardaroba del domatore, quindi la sesta mossa d'inizio sta su Y, e le classi stanno in fila col guardaroba.
+- Verificato: mosse comuni 72 su 72; le prove di orda, duello, schermate e brughiera (43 gruppi) passano; sul canyon provati mira, mosse, squadra e oggetti. Con le squadre di prima il duello dura quanto prima, contro tutti e quattro i boss. Una squadra fatta quasi solo di mosse comuni vince lo stesso ma ci mette circa metà tempo in più (10-11 giri invece di 6-7).
+- Nel canyon il controllo dello scatto oltre una roccia falliva già prima di N6: pretendeva numeri identici fino all'ultima cifra. Ora ammette solo quel rumore; il punto d'arrivo era giusto.
+- Aperto: il giudizio di Davide. Il prossimo passo è N7, le mosse riviste.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Fuoco riviste
+
+- Deciso da Davide: provato N6, "Si sente, vai avanti". N7 si fa un elemento alla volta, aspettando il suo giudizio dopo ognuno.
+- Fatto: le otto mosse di Fuoco funzionano come nelle schede (`nuovo_sistema/mosse_di_fuoco.md`), nell'orda e nel duello. A far bruciare è Hot Breath; Fan the Flames fa crescere la bruciatura che c'è già e non fa danno; Flare ridà Focus se chi prende brucia; Flame Lance si scalda lungo la fila; Blaze Trail lascia una striscia che scotta; Lava Flow scorre e non lascia spegnere il fuoco; Powder Keg scoppia dopo un secondo; Wildfire si allarga con chi ci cade.
+- Nel duello Blaze Trail, Lava Flow e Wildfire non colpiscono subito: lasciano il segno (o fanno scattare la reazione) e fanno danno nei turni dopo. In difesa resta solo Blaze Trail: le altre nel turno del boss si leggono ma sono spente. Lo stesso vale per le sei mosse comuni che non sono interventi (resta Riparo).
+- Il furetto impara Fan the Flames al livello 11 al posto di Chomp, quindi non ha più l'obiettivo "bruciature cresciute".
+- Scelte di Claude, da confermare: tutti i numeri; il Focus che torna da Flare è sempre almeno uno in meno di quanto è costata; con un boss che non brucia Fan the Flames non si può lanciare.
+- Per le prove: gli interventi tolti sono da parte in `data/duel/help_samples/`, così i pezzi degli interventi si controllano ancora tutti.
+- Trovato guardando i filmati e corretto: con Area alta, Hot Breath mostrava per un attimo palle di fuoco enormi (succedeva già prima); quando Wildfire si allargava ingigantiva anche le fiamme e ne sovrapponeva tante. Ora un effetto più largo sparge i suoi disegni e non li ingigantisce (`tallest_per_length` e `lasting_body_max` in `volume_effects.tres`).
+- La colata di Lava Flow avanza sempre dello stesso pezzo a ogni scatto, a qualunque fps, e la lista del Focus dice chi prende davvero quando la mossa si chiude, non tutta la linea.
+- Verificato: Fuoco e morso 121 su 121; colpi legati, orda, duello (tutte le coreografie, interventi, schermate), quattro boss, brughiera (43 gruppi), canyon (mira, mosse, squadra e oggetti, 144). Il duello con mostri di livello 12 dura 8, 7 e 5 giri con 2, 3 e 4 mostri, e si vince quasi sempre. Le otto mosse guardate filmate, nell'orda e nel duello. Il controllo della telecamera a Focus riaperto (`test_burst_exit`) ogni tanto sbaglia di un centesimo di schermo, secondo dove si trova il lemure: succedeva già prima.
+- Da tenere d'occhio: con meno mosse da usare in difesa, una delle tre squadre vere salvate (furetto, colibrì, tartaruga e tasso) ora vince contro Rampasso, Squalo e Sfinge il 50%, il 65% e l'80% delle volte invece del 100% (20 duelli a boss, giocati da soli). Le altre due sono uguali a prima. La forza del boss si rimisura a N7 finito, perché anche gli altri elementi perderanno mosse di difesa.
+- Aperto: il giudizio di Davide sul Fuoco. Poi l'Acqua.
+
 ## 2026-12-27 — Set del domatore, P1: i temi Corvi e Abissi
 
 - Deciso da Davide: ogni set diventa un tema da tre ("3 set corvo, 3 abissali"), e restano pezzi di equipaggiamento, non personaggi diversi: sotto si riconosce il domatore. Elenco e passi P1-P6 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
@@ -5602,6 +5665,115 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_questions` 58, più da soli, prima schermata, scena d'avvio, preparazione degli shader e suono dell'allarme.
 - Giudizio di Davide: "Suona bene". La regia del lago (R1-R4) è finita. Aperto: gli fps del lago sul suo PC non sono misurati.
 
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse d'Acqua riviste
+
+- Deciso da Davide: "Continua smettila di chiedermelo". N7 va avanti elemento dopo elemento senza fermarsi; il giudizio lo dà quando gli va.
+- Fatto: le otto mosse d'Acqua funzionano come nelle schede (`nuovo_sistema/mosse_di_acqua.md`), nell'orda e nel duello. A rallentare è solo Sea Spray, che non fa più danno e lascia quasi fermi; Water Jet punisce chi è rallentato o fermo; Rogue Wave ammucchia tutti nello stesso punto; Ripple lascia un segno che vale per due reazioni; Downpour è una nuvola che segue un nemico; Bubble Guard si mette su chi si vuole, anche un mostro; Hot Spring cura anche i mostri ed Ebb Tide ridà la vita anche a loro.
+- Nuovo nel duello: il foglietto "segno: Acqua ×2" accanto al boss. Ebb Tide non chiude più.
+- La nuvola di Downpour ha un disegno suo; quello di prima riempiva tutto il pavimento.
+- Scelte di Claude, da confermare: tutti i numeri; la Forma di Downpour, che era "una striscia", con la nuvola che segue non aveva più senso: ora sono due nuvole più piccole.
+- Da guardare quando si rifà la curva dei livelli: una medusa cresciuta tutta in Area allarga le sue mosse fino a tre volte.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Terra riviste
+
+- Fatto: le mosse di Terra funzionano come nelle schede (`nuovo_sistema/mosse_di_terra.md`), nell'orda e nel duello. A sbilanciare sono solo Tremor e Upheaval (che ora fa cadere tre volte). Boulder Toss fa il triplo a chi sta nel mezzo, e mentre si mira si vede il cerchio piccolo; Ground Pound fa più male se il salto è lungo; Sinkhole tiene a terra chi ci è caduto dentro; i cristalli di Crystal Shower restano addosso e scoppiano quando il nemico cade.
+- Nel duello Ground Pound non chiude più, spinge. Il muro di Rampart si consuma prima degli scudi.
+- Un difetto corretto: Crystal Shower nell'orda usava il disegno enorme del duello, perché i due fogli avevano lo stesso nome. Ora i cristalli sono piccoli, come erano stati disegnati.
+- Corretta anche una prova del duello (vita dei mostri) che si fermava a metà senza dirlo.
+- Scelte di Claude, da confermare: tutti i numeri. I cristalli conficcati per ora non si vedono addosso al nemico, si vede solo lo scoppio.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Natura riviste
+
+- Fatto: le mosse di Natura funzionano come nelle schede (`nuovo_sistema/mosse_di_natura.md`), nell'orda e nel duello. I rovi di Bramble Patch pungono solo chi si muove, e ogni altra mossa di Natura li fa durare di più; Thorn Volley ha una spina in più per ogni trappola, zona, muro o creatura della squadra; Fairy Ring indebolisce solo chi è dentro, e ogni mostro ne tiene uno; Flytrap tiene chiuso chi morde; a indebolire sono solo Spore Burst e Fairy Ring.
+- Nel duello Thorn Volley non chiude più, spinge. I funghi di Puffball rendono più debole l'attacco in cui scoppiano, invece di indebolire il boss.
+- Corretto: un colpo che lascia solo il segno scriveva un "1" di danno che non c'era.
+- Scelte di Claude, da confermare: tutti i numeri.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse d'Aria riviste
+
+- Fatto: le mosse d'Aria funzionano come nelle schede (`nuovo_sistema/mosse_di_aria.md`). Headwind adesso è un vento che resta 3,5 secondi: chi viene avanti è quasi fermo e si ferisce; Dust Devil fa più male quanti più nemici ha dentro; Slipstream, se passa sul domatore, lo porta via con sé e intanto nessuno lo colpisce (lo dice anche la mira: "Porta via il domatore"); Wind Shear dà due tagli a chi ha due stati; Downdraft fa quasi il doppio a un confuso, e la confusione finisce; gli aghi di Needlestorm, se lì attorno non c'è più nessuno, vanno al più vicino al domatore; con Second Wind corre anche il domatore. A confondere è solo Sirocco.
+- Nel duello solo Slipstream e Second Wind si usano in difesa, e Wind Shear non ignora più la resistenza.
+- Scelte di Claude, da confermare: tutti i numeri; Slipstream lascia il domatore un passo prima di dove si ferma il mostro.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Fulmine riviste
+
+- Fatto: le mosse di Fulmine funzionano come nelle schede (`nuovo_sistema/mosse_di_fulmine.md`). Con Overclock la mossa dopo parte due volte davvero, e la seconda vale metà (di più con tanta Affinità); se la mossa protegge o potenzia, dura una volta e mezza. Il carico di Ball Lightning dà due scariche, ed è l'unica che carica. Skybolt su un nemico carico ridà 5 Focus; dopo Static Pulse il mostro resta elettrico 4 secondi; Forked Lightning non conta i salti su chi ha già uno stato; Flash Step fa +60% se apre la raffica e passa rocce e acqua; Quick Charge non accelera sé stessa.
+- Nel duello solo Static Pulse e Quick Charge si usano in difesa, e a caricare il boss è solo Ball Lightning.
+- Corretto: la prova delle classi nell'orda (`test_class_rules`) sbagliava da quando Ground Pound cresce con la lunghezza del salto; ora usa un'altra mossa.
+- Scelte di Claude, da confermare: tutti i numeri; con Overclock uno scatto la seconda volta torna indietro lungo la stessa linea.
+
+## 2026-12-27 — Passo N7: le mosse di Metallo
+
+- A rompere l'armatura sono solo Can Opener e i triboli di Caltrops (finché ci si sta sopra). Railshot fa +50% a chi ce l'ha rotta. Bayonet Charge si ferma sul primo élite e gli fa x2,5. Tripwire aspetta mezzo secondo prima di far uscire le lame. Ironclad si dà a chi si vuole.
+- Nel duello: solo Bayonet Charge, Ironclad e Hedgehog restano anche mosse da difesa.
+- Numeri scelti da Claude (x2,5, +50%, mezzo secondo): segnaposto. Prossimo: la Corruzione.
+
+## 2026-12-27 — Passo N7: le mosse di Corruzione
+
+- A corrompere è solo Miasma. Contagion passa ai vicini tutti gli stati del primo nemico, a metà (metà forza, o metà tempo per quelli che bloccano). Grave Burst fa +60% ai corrotti e consuma il corrotto; chi muore non corrompe più i vicini (codice tolto). Wither toglie x1,5 ai corrotti. Blight non colpisce più al lancio. Le creature di Shadow Brood restano mezzo secondo in più per ogni nemico finito, al massimo 6.
+- Nel duello: solo Miasma, Shadow Brood e Bloodlust restano anche mosse da difesa.
+- Numeri scelti da Claude, segnaposto. Prossime: le mosse di corpo.
+
+## 2026-12-27 — Passo N7: le mosse di corpo
+
+- La piuma torna indietro, la coda fa due giri, Rend riapre le ferite, Evil Eye raddoppia tutti gli stati (al massimo 12 s), Eye Beam ignora la resistenza. Wing Buffet, Tangle, Grapple ed Evil Eye non fanno più danno. Lo stato del proprio elemento lo lascia solo Evil Eye.
+- Nel duello: Tangle dimezza il prossimo attacco del boss; Whiplash chiude; solo Wing Buffet e Tangle restano anche mosse da difesa.
+- L'occhio di Evil Eye nell'orda era gigantesco: ora è grande come un mostro. La piuma piantata lascia un segno a terra finché non torna.
+- Numeri scelti da Claude, segnaposto. Prossime: le firme degli otto.
+
+## 2026-12-27 — Passo N7: le firme degli otto
+
+- Riposte risponde più forte se il domatore è appena stato colpito; la crepa di Fault Line si riapre quando la talpa riemerge; Wing Frenzy tiene il battito al massimo per 4 secondi; Ravage salta addosso a chi è terrorizzato.
+- La mira delle firme che spendono una riserva dice quanto farebbero adesso, e il colpo fa davvero quel danno (lo controlla la prova). Unfurl accende i rovi, Clamp Down scrive "x4" su chi è all'amo, Third Eye avvisa della fame.
+- Nel duello Heartpiercer dopo Wing Frenzy non spende il battito.
+- Prova nuova: `scenes/tests/test_signatures.tscn`. Numeri scelti da Claude, segnaposto. Prossimo: le liste di chi impara cosa.
+
+## 2026-12-27 — Passo N7: chi impara cosa, e Latch On
+
+- Gli elenchi degli otto mostri ora sono quelli delle schede. Nuovi: Grapple alla medusa (stadio 3), Evil Eye alla lumaca (livello 11), Rend (livello 9) e Tail Sweep (stadio 2) alla tartaruga, Eye Beam (stadio 2) e Latch On (stadio 3) al tasso. Tolti: Thunderhead al lemure, Bayonet Charge e Coup de Grâce alla tartaruga.
+- I due livelli "da decidere" (Evil Eye della lumaca, Rend della tartaruga) li ha scelti Claude.
+- Latch On è una mossa nuova, l'unica delle schede che serviva a uno degli otto e non c'era: ora le mosse sono 98.
+- Lemure e tartaruga hanno un solo obiettivo invece di due. Prossimo: la forza del boss e la prova generale.
+
+## 2026-12-27 — Sistema nuovo: unito il ramo principale (scheletri, interfaccia nuova, canyon K4a)
+
+- La prima schermata nuova (I6) mostra le sei mosse d'inizio (tasti Q E R F T Y), l'indole del mostro e cosa allena ogni mossa. Le due mosse comuni si raccontano solo quando le si guarda, se no la colonna non ci sta.
+- Il bivacco: con le frasi più lunghe il nome in alto si fa più piccolo. Accorciate le frasi di Bramble Patch, Needlestorm e Forked Lightning.
+- Corretti due conti dell'anteprima dei colpi legati: Hot Spring cura e basta, quindi non prende nessuno; Forked Lightning conta anche gli stati che lasciano le mosse prima di lei nella coda.
+
+## 2026-12-27 — Passo N7 finito: il boss rimisurato e la prova generale
+
+- Rifatte le misure del duello con le mosse nuove, 2, 3 e 4 mostri contro i quattro boss (tabella in `DESIGN.md`): scegliendo bene si vince l'85-100% delle volte, quasi come prima. Nessun numero del boss è cambiato.
+- Passate tutte le prove di orda, duello e brughiera e quattro gruppi del canyon. Tre partite automatiche nella brughiera (tutte con lo Specialista) fino alla tana, tre giganti abbattuti, nessun errore.
+- Corretto il giocatore automatico: conosceva solo quattro tasti delle mosse d'inizio e poteva fermarsi alla prima schermata. Corretta anche la prova delle scene di difesa, che girava a vuoto con un mostro che non può più difendere.
+- Noto: un controllo di `test_burst_exit --only=reopen` a volte sbaglia, anche sul ramo principale da solo.
+- Aperto: il giudizio di Davide sulle mosse. Poi, con lui: curva dei livelli, archetipi, passive, mosse a due scheletri.
+
+## 2026-12-27 — Gli archetipi: dieci modi di giocare trovati nelle mosse (proposta, da decidere)
+
+- Davide ha scelto di fare gli archetipi prima della curva dei livelli. Trovati dieci piani di squadra nelle mosse che ci sono già, con chi prepara, chi fa crescere e chi incassa: sono nella wiki, sezione "Archetipi". Nomi, giudizi e pezzi mancanti sono proposte di Claude, niente è cambiato nel gioco.
+- Misurati nel duello (livello 12, quattro boss) contro mosse a caso degli stessi mostri: "Un colpo solo" e "Il miscuglio" guadagnano, "Mille colpi" (29-70% di vittorie contro 76%) e "La catena" (0-46% contro 78%) perdono. Con le scariche a 45 invece di 15 "Mille colpi" seguito in ordine va al 95%; alla catena non basta alzare il danno delle reazioni (62% con 130 invece di 20).
+- `test_duel_balance` ha due opzioni nuove: `--team=mostro:mossa+mossa;...` (una squadra decisa) e `--plan=mossa,mossa/mossa,...` (l'ordine da seguire, un giro per ogni "/").
+- Aperto: il giudizio di Davide sui dieci archetipi. Nell'orda non sono stati misurati.
+
+## 2026-12-27 — Archetipi approvati, e i pezzi che mancano (proposta)
+
+- Davide ha approvato i dieci archetipi ("Sì, archetipi ok").
+- Corretta la misura di prima: "La catena" andava male per colpa della squadra scelta, non del piano. Con medusa, tasso e lumaca vince sempre, in 6,5 giri contro 9,2 con mosse a caso. "Mille colpi" va invece peggio del caso con tre squadre diverse, e "Il muro che morde" è lento con due (15,7 giri contro 7,4 con la seconda).
+- Provate delle bozze in una copia del gioco, solo nel duello. Scariche che crescono nello stesso giro (il doppio, il triplo, fino a cinque volte): dal 29% all'82% e dal 26% al 53%. Scudi che restituiscono quello che fermano: da 15,7 a 9,2 giri col doppio, 7,2 col quadruplo (nella prova valeva per tutti gli scudi). Una mossa più forte per ogni reazione: mezzo giro, scartata. Un morso più forte su chi è a terra: nel duello non cambia quasi niente.
+- Nella wiki le schede di due mosse nuove: Backlash (Difesa e Colpo) e Feast (Colpo e Cura). Nel gioco non è cambiato niente.
+- Aperto: il sì di Davide sui pezzi. Due idee (Terra viva e Patto di sangue) aspettano il rifacimento delle passive.
+
+## 2026-12-27 — I quattro pezzi degli archetipi nel gioco
+
+- Davide ha detto "Sì, tutti e quattro". Nel gioco, in orda, duello e difesa: scariche che crescono nello stesso giro (solo duello), Backlash, Feast, Powder Keg che nell'orda si prende il fuoco. Le mosse sono 100.
+- Diverso dalla proposta: la tartaruga impara Backlash al livello 4 invece che dall'inizio (le sue sei mosse d'inizio sono piene) e Feast al livello 8 invece che al 6, come il tasso.
+- Scelte di Claude: un colpo fermato torna una volta sola anche con due scudi; il foglietto del boss dice quanto farà la prossima scarica; Backlash restituito nel duello lascia il segno e conta per lo Squilibrio.
+- Misurato nel duello, livello 12, quattro boss: "Mille colpi" seguendo il piano 84%, 54% e 100% con tre squadre (le prime due erano al 29% e 26%); il Muro con Backlash al posto di Riparo su tartaruga e talpa 98% in 11,5 giri (prima 90% in 15,7). Feast nel duello non fa vincere prima (8,4 giri contro 7,8). Nell'orda niente è misurato.
+- Le schede in `nuovo_sistema/` sono state ricopiate dalla wiki, che dopo N7 era più avanti; c'è un file nuovo, `archetipi.md`.
+- Corretta la prova `test_link_focus`: toglieva le creature in campo dopo la mira e prima del colpo, e Thorn Volley conta proprio quelle. Il gioco era giusto.
+- Aperto: il giudizio di Davide sulle due mosse. Poi le passive.
+
 ## 2026-12-27 — Interfaccia: scritte che si coprivano, e la proposta per le schermate che mancano
 
 - Davide ha chiesto una pagina con tutte le schermate da commentare, poi: "partiamo dalle tue note".
@@ -5796,3 +5968,34 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Grillo, seconda prova dello stadio 3: tenuta (zampe spinose, cresta di fiamme sul collare). Davide aggiunge le ali nell'editor di Midjourney (prompt per la zona nella scheda); poi Claude riaccende le punte delle mandibole sullo sprite.
 - Grillo, stadio 3 scelto: ali aggiunte da Davide nell'editor di Midjourney. Colori del resto riportati a quelli di prima (l'editor li aveva spostati), punte delle mandibole riaccese e riflesso dell'occhio corretto in `tools/sprite_retouch.json`. La linea 37 ha i tre sprite; resta fuori dal gioco finché Davide non decide.
 - Sesto giro, linea 38 (Acqua): Davide ha scelto la canocchia fra anguilla, tardigrado e canocchia. Corpo blu con clave corallo; allo stadio 3 bolle luminose attorno alle clave e coda a ventaglio. Scheda e tre prompt in `docs/LINEE_EVOLUTIVE.md` (si parte dallo stadio 1). Da tenere lontana da Clawitzer: niente chele.
+## 2026-12-27 — Le passive da rifare (proposta, da decidere)
+
+- I quattro pezzi degli archetipi approvati da Davide giocando ("Si sente, vai avanti"). Unito il ramo principale (le scene di ingresso del boss).
+- Guardate le 48 passive di oggi: nel duello non funziona nessuna, a ogni evoluzione si perde quella di prima, 17 sono solo un numero più grande e 10 lavorano da sole (giudizio di Claude, non misurato).
+- Proposta nella wiki, sezione "Passive": una per mostro che dura tutta la partita e cresce a ogni evoluzione; tre possibili per linea, una solo sua e due comuni; cinque tipi, sette regole, sei esempi completi. Niente è cambiato nel gioco.
+- Aperto: il sì di Davide. Cambierebbe la decisione del 2 dicembre (due per stadio, sei in tutto) e il premio della creatura rara.
+- Davide: "le vorrei come le abilità su Pokémon, qualcuna peculiare, qualcuna comune". Rifatta la proposta: una sola per mostro, tenuta per tutta la partita e senza crescita; tre possibili per linea, due normali e una nascosta che porta solo la creatura rara. Scritte 16 passive per gli otto mostri, 5 peculiari e 11 comuni, con le regole di orda, duello e difesa. Nomi, numeri e abbinamenti sono di Claude, niente è misurato né nel gioco.
+- Davide: "mi piacciono ma le vedo ancora molto legate a dei numeri", vuole un parco ampio che tocchi più meccaniche. Rifatta la sezione: 61 passive che cambiano una regola, 45 comuni in dieci gruppi (entrare e uscire, stati, debolezze, reazioni, a terra, cose sul campo, raffica e ordine, difesa, domatore e compagni, Focus e All-Out) e 16 peculiari, due per linea. Nella wiki ognuna ha i pulsanti Tieni e Via e si copiano le scelte. Le 16 di prima sono sostituite. Proposte di Claude, niente misurato né nel gioco.
+- Davide: "può mai avere senso uno che continua a spammare stati da morto?" e "hai un intero catalogo di giochi di successo da cui prendere spunto". Aveva ragione: nel duello avevo fatto valere il KO come "uscire". Letti gli elenchi di Pokémon, Temtem, Aethermancer, Monster Sanctuary e Cassette Beasts, e ripassate tutte una per una. Regole nuove: chi è a terra non attiva niente, cadere non è mai un vantaggio, è un gesto che quell'animale farebbe davvero, la stessa idea in orda e duello. Adesso sono 66 (50 comuni, 16 peculiari); nella wiki c'è cosa è stato tolto o rifatto e da quale gioco viene lo spunto.
+- Deciso da Davide: "Sì, cambio nel duello". Il domatore può cambiare un mostro con la riserva spendendo una delle tre azioni. Scritte le regole nella wiki (pagina "Cambiare mostro nel duello") e il piano in tre passi, `docs/PIANO_CAMBIO_DUELLO.md`; aggiornate le passive di entrata e uscita. Niente è costruito.
+- Aperto: quali passive tenere, poi chi le ha; il suo ok per costruire il cambio.
+
+## 2026-12-27 — Il cambio con la riserva nel duello (C1-C3, "Costruisci il cambio")
+
+- **Fatto**: nel duello il domatore ha l'ordine "Cambia". Si sceglie chi entra e al posto di chi, costa una delle tre azioni e chi entra può agire subito. Chi esce corre dal domatore e svanisce, chi entra gli salta davanti nella luce del suo elemento. La riserva si legge sotto le caselle della squadra. Il duello di prova (tasto B) ha due mostri in riserva, Drusore e Tifoclo.
+- **Equilibrio**: col cambio e basta il duello era più facile (chi non interveniva mai vinceva il 34-65% invece del 10-37%, e i KO quasi sparivano). Ora il boss colpisce i mostri un po' più forte per ogni mostro in piedi in riserva, e la difficoltà è tornata quella di prima (tabella in `DESIGN.md`). Scelta di Claude.
+- I giocatori automatici sanno cambiare. Partita automatica intera con lo Stratega: due cambi nel duello, coi tasti, e vittoria al giro 5; col Cacciatore il bot non ne ha avuto bisogno.
+- Approvato da Davide giocando ("Si sente, vai avanti").
+- Passive: nella wiki la proposta di quali tre dare a ognuno degli otto mostri (pagina "Chi ha quale passiva"): due normali e una nascosta, 9 peculiari e 15 comuni, ognuna usata una volta. Scelta di Claude guardando le mosse che imparano; niente misurato né nel gioco.
+- Aperto: il sì di Davide su quelle tre a testa, poi si costruiscono.
+
+## 2026-12-27 — Le 24 passive nuove nel gioco ("Sì, costruiscile")
+
+- **Fatto** (`docs/PIANO_PASSIVE.md`, P1-P6): ogni mostro ha una passiva sola per tutta la partita, fra le due normali della sua linea; la terza, nascosta, la porta solo la creatura rara. Le 48 di prima non ci sono più. Le 24 nuove funzionano nell'orda e nel duello, dove prima non ne funzionava nessuna. L'evoluzione ora chiede solo la strada di crescita.
+- **Nell'orda si vede**: sulla carta della mira ("Arriva con Fioretto e parte da lì", "Parte da qui, di nascosto", "parte due volte"), nella lista del Focus ("dorme", "12 vita", la voce "Protegge" della medusa, tasto B), nella pagina Squadra della pausa.
+- Cambiata costruendo: Custode. Il tempo fermo non si vedeva; ora le cose della squadra vicine alla lumaca, quando stanno per finire, ricominciano da capo una volta sola (dura comunque il doppio al massimo).
+- **Verificato**: prova nuova `test_passives_horde` (60 controlli) e `test_duel_passives` (155); tutte le prove di mosse, evoluzione, patto, riserva, brughiera e duello toccate; senza passive l'orda dà le stesse impronte di prima; tre partite automatiche intere fino al duello o a 28 minuti (arena con 4 e 3 mostri, brughiera con 2), senza errori. Nel duello la difficoltà non cambia: chi gioca bene vince il 93-100% con le passive e il 95-98% senza (60 duelli per caso, 3 e 4 mostri). Ognuna da sola, con un bot che interviene a caso: dal 65% (Provocatore; la tartaruga senza passiva fa 73%) al 100% (le tre della lumaca). Rimbalzo, Debito di sangue, Ne vado ghiotto, Pesca a strascico, Niente sprechi, Angelo custode e Fuori tiro il bot non le fa scattare mai, quindi quanto pesano non è misurato: le loro regole sono provate a parte.
+- Visto per strada, corretto: la prova degli effetti non sapeva che i Campi al lancio non colpiscono (rossa da N7); `test_link_focus` puliva un elenco che non c'è più. Visto e non toccato: `test_burst_exit` ogni tanto sbaglia di un decimillesimo (già noto); `strongest_enemy_position` dell'orda non la usa più nessuno nel gioco.
+- Canyon (gruppi base, mira, squadra, mosse, balzi, cose posate): 99 controlli su 100. Quello rosso, "nessuno passa di là senza un salto", esce secondo il caso: accanto allo spigolo in (-35,19, -28,23) `MapShape.stepped` taglia l'angolo e un passo da 0,18 ne fa 0,32. Mappa e codice sono quelli del ramo principale; giocando è uno scivolone di 0,3 unità. Non toccato: da guardare con K4b.
+- **Tasti di prova**: Maiusc+P nella partita e P nel duello di prova passano tutti i mostri alla passiva dopo, nascosta compresa.
+- Aperto: il giudizio di Davide giocando; i numeri sono segnaposto. Poi, con lui: mosse a due scheletri, curva dei livelli, gli altri 28 mostri.

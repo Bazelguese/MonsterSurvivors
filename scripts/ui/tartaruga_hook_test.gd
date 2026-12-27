@@ -7,8 +7,7 @@ extends CanvasLayer
 ## 1. i dati: Bear Trap mette all'amo e scatta più forte su chi lo è, rompe
 ##    l'armatura (niente sanguinamento); Clamp Down fa danno enorme su chi è
 ##    all'amo e non più il doppio su chi è a terra; Caltrops (trappola di
-##    catalogo) non mette all'amo; la passiva Esca nelle tagliole al posto di
-##    Carica e tagliola; l'obiettivo "all'amo morsi da Clamp Down" si conta;
+##    catalogo) non mette all'amo; l'obiettivo "all'amo morsi da Clamp Down" si conta;
 ##    le righe della lista del Focus;
 ## 2. Bear Trap su un nemico: lo inchioda, gli rompe l'armatura e lo mette
 ##    all'amo (per i secondi della mossa, poi passa), e lo shader lo sa
@@ -114,9 +113,8 @@ func _ready() -> void:
 		elif arg.begins_with("--pose="):
 			_pose = arg.trim_prefix("--pose=").to_int()
 	_data = squad_members[TARTARUGA]
-	for entry: MoveEntry in _data.goal_moves:
-		if entry.goal == MoveEntry.Goal.HOOKED_CLAMP_BITES:
-			_goal_entry = entry
+	# Dal passo N7 la tartaruga non impara più Coup de Grâce: il conto dei morsi resta.
+	_goal_entry = GoalSamples.give_coup_de_grace(_data)
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -205,8 +203,6 @@ func _test_data() -> void:
 	_check(group, "Clamp Down: danno enorme su chi è all'amo (x%.1f, più di Bear Trap), non mette all'amo" % CLAMP_DOWN.hooked_damage_multiplier, CLAMP_DOWN.hooked_damage_multiplier > BEAR_TRAP.hooked_damage_multiplier and CLAMP_DOWN.hook_seconds == 0.0, "")
 	_check(group, "Clamp Down non fa più il doppio su chi è a terra", is_equal_approx(CLAMP_DOWN.downed_damage_multiplier, 1.0), "x%.1f" % CLAMP_DOWN.downed_damage_multiplier)
 	_check(group, "Caltrops (trappola di catalogo) e Can Opener non mettono all'amo", CALTROPS.hook_seconds == 0.0 and CAN_OPENER.hook_seconds == 0.0 and is_equal_approx(CALTROPS.hooked_damage_multiplier, 1.0), "")
-	var lure: PassiveData = _data.stages[1].passives[0]
-	_check(group, "stadio 2: Esca nelle tagliole al posto di Carica e tagliola (attira entro %.1f)" % lure.radius, lure.display_name == "Esca nelle tagliole" and lure.effect == PassiveData.Effect.TRAP_LURE and lure.radius > 0.0, lure.display_name)
 	_check(group, "l'obiettivo \"%d %s\" → %s si conta, coi morsi di Clamp Down (Coup de Grâce ha il suo file dal passo M27)" % [_goal_entry.goal_count if _goal_entry != null else 0, _goal_entry.goal_text if _goal_entry != null else "?", _goal_entry.planned_name if _goal_entry != null else "?"], _goal_entry != null and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.HOOKED_CLAMP_BITES) and _goal_entry.goal_techniques == ([CLAMP_DOWN] as Array[TechniqueData]) and _goal_entry.planned_name == "Coup de Grâce" and _goal_entry.exists(), "")
 	_check(group, "la Luce esca mette all'amo per %.1f s dopo la luce" % horde.states_config.lure_hook_seconds, horde.states_config.lure_hook_seconds > 0.0, "")
 	var trap_text: String = TechniqueInfo.describe(BEAR_TRAP)
@@ -441,7 +437,7 @@ func _test_lure() -> void:
 	var reached: Array = _goals.slice(goals_before)
 	_check(group, "l'obiettivo è raggiunto (%d morsi all'amo) → Coup de Grâce" % GOAL_TEST, moves.goal_count(TARTARUGA, MoveEntry.Goal.HOOKED_CLAMP_BITES) == GOAL_TEST and reached.size() == 1 and reached[0][1] == TARTARUGA and reached[0][2] == _goal_entry, "%d morsi" % moves.goal_count(TARTARUGA, MoveEntry.Goal.HOOKED_CLAMP_BITES))
 	# Dal passo M27 Coup de Grâce ha il suo file: va in attesa della pausa, una volta.
-	_check(group, "Coup de Grâce va in attesa della prossima pausa, una volta", moves.pending_moves(TARTARUGA).size() == 1 and moves.pending_moves(TARTARUGA)[0] == _goal_entry.move, "%d in attesa" % moves.pending_moves(TARTARUGA).size())
+	_check(group, "Coup de Grâce va in attesa della prossima pausa, una volta", moves.pending_moves(TARTARUGA).count(_goal_entry.move) == 1, "%d in attesa" % moves.pending_moves(TARTARUGA).size())
 	_check(group, "l'HUD non dice più i morsi all'amo", not hud.shown_goal(TARTARUGA).contains("amo"), "HUD: \"%s\"" % hud.shown_goal(TARTARUGA))
 
 
@@ -504,7 +500,7 @@ func _check(group: String, what: String, ok: bool, detail: String) -> void:
 
 
 # Come nel gioco: il sistema Evoluzione apre l'evoluzione allo stadio stage
-# (1 = il secondo) e si sceglie la prima passiva; poi la prova la toglie.
+# (1 = il secondo) e la si conferma.
 func _evolve_to(stage: int) -> void:
 	_offered = false
 	evolution.on_monster_level_changed(TARTARUGA, _data.stages[stage].evolution_level, 0.0, 1.0)
@@ -513,9 +509,8 @@ func _evolve_to(stage: int) -> void:
 		await _wait(0.05)
 		waited += 0.05
 	_check("evoluzione", "l'evoluzione allo stadio %d parte" % (stage + 1), _offered, "")
-	evolution.on_passive_picked(0)
+	evolution.on_confirmed()
 	await _wait(0.3)
-	squad.set_passive(TARTARUGA, null)
 	if stage == 2:
 		squad._check_timer[TARTARUGA] = LURE_OFF
 

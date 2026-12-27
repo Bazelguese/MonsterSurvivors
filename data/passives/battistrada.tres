@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Battistrada"
+description = "Se la sua mossa lo sposta, chi lo segue in coda arriva con lui e lancia da lì."
+duel_text = "se attacca da vicino, per chi agisce subito dopo il boss è spiazzato."
+effect = 5
+duel_opening = ExtResource("2")

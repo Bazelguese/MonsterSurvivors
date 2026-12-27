@@ -42,6 +42,10 @@ const LAST_LOOK: float = 0.03
 var _monsters: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 var _powers: PackedFloat32Array = PackedFloat32Array()
+## Le dieci statistiche di ogni mostro, come le manda la Squadra (scala nuova).
+var _values: Dictionary[int, PackedFloat32Array] = {}
+## La passiva di ogni mostro, come le manda la Squadra.
+var _passives: Array[PassiveData] = []
 ## Le tecniche della squadra e a quale mostro appartengono, come le manda la Squadra.
 var _techniques: Array[TechniqueData] = []
 var _technique_slots: PackedInt32Array = PackedInt32Array()
@@ -61,9 +65,10 @@ var _down: Dictionary = {}
 var _line_shares: Dictionary = {}
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
-## (vuoto = tutti). Nel duello
-## entra solo lui, nell'ordine dei posti.
+## (vuoto = tutti), nell'ordine dei posti, e chi in riserva: nel duello può entrare
+## con un cambio.
 var _field: PackedInt32Array = PackedInt32Array()
+var _reserve: PackedInt32Array = PackedInt32Array()
 
 
 # Chi del campo è andato via da solo (i passaggi della brughiera): per il duello c'è.
@@ -76,8 +81,9 @@ func on_away_changed(monster: int) -> void:
 
 
 ## Da collegare al segnale field_changed della riserva.
-func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = field
+	_reserve = reserve
 var _focus: float = 0.0
 var _charge: float = 0.0
 var _boss_life: float = 1.0
@@ -158,6 +164,16 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 ## Da collegare al segnale power_multipliers_changed della squadra.
 func on_power_multipliers_changed(multipliers: PackedFloat32Array) -> void:
 	_powers = multipliers.duplicate()
+
+
+## Da collegare al segnale monster_values_changed della squadra: le dieci statistiche.
+func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void:
+	_values[monster] = values.duplicate()
+
+
+## Da collegare al segnale passives_changed della squadra.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passives = passives.duplicate()
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto).
@@ -334,30 +350,13 @@ func snapshot() -> DuelSetup:
 	if team.is_empty():
 		team = PackedInt32Array(range(_monsters.size()))
 	for i: int in team:
-		if i >= _monsters.size() or _monsters[i] == null:
-			continue
-		var fighter: DuelFighter = DuelFighter.new()
-		fighter.monster = _monsters[i]
-		fighter.stage = clampi((_stages[i] if i < _stages.size() else 0) + 1, 1, 3)
-		fighter.power_multiplier = _powers[i] if i < _powers.size() else 1.0
-		var moves: Array[TechniqueData] = []
-		var factors: PackedFloat32Array = PackedFloat32Array()
-		for k: int in _techniques.size():
-			if k < _technique_slots.size() and _technique_slots[k] == i:
-				moves.append(_techniques[k])
-				factors.append(_damage_factor(k))
-		fighter.moves = moves
-		fighter.move_damage_factors = factors
-		fighter.line_share = _line_shares.get(i, 0.0) as float
-		# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
-		# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
-		if _vitals.has(i):
-			var vitals: Array = _vitals[i]
-			fighter.max_life = vitals[0]
-			fighter.defense_cut = vitals[1]
-			fighter.magic_cut = vitals[2]
-			fighter.life = 0.0 if _down.has(i) else (_life.get(i, -1.0) as float)
-		fighters.append(fighter)
+		if i < _monsters.size() and _monsters[i] != null:
+			fighters.append(_fighter_of(i))
+	var outside: Array[DuelFighter] = []
+	for i: int in _reserve:
+		if i < _monsters.size() and _monsters[i] != null and not team.has(i):
+			outside.append(_fighter_of(i))
+	setup.reserve = outside
 	setup.fighters = fighters
 	setup.tamer_hp = _tamer_hp
 	setup.tamer_max_hp = _tamer_max_hp
@@ -382,6 +381,34 @@ func snapshot() -> DuelSetup:
 	setup.relic_freed = _freed
 	setup.relic_pack = _pack
 	return setup
+
+
+# Il mostro i com'è adesso.
+func _fighter_of(i: int) -> DuelFighter:
+	var fighter: DuelFighter = DuelFighter.new()
+	fighter.monster = _monsters[i]
+	fighter.stage = clampi((_stages[i] if i < _stages.size() else 0) + 1, 1, 3)
+	fighter.power_multiplier = _powers[i] if i < _powers.size() else 1.0
+	fighter.values = _values.get(i, PackedFloat32Array())
+	var moves: Array[TechniqueData] = []
+	var factors: PackedFloat32Array = PackedFloat32Array()
+	for k: int in _techniques.size():
+		if k < _technique_slots.size() and _technique_slots[k] == i:
+			moves.append(_techniques[k])
+			factors.append(_damage_factor(k))
+	fighter.moves = moves
+	fighter.move_damage_factors = factors
+	fighter.passive = _passives[i] if i < _passives.size() else null
+	fighter.line_share = _line_shares.get(i, 0.0) as float
+	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
+	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
+	if _vitals.has(i):
+		var vitals: Array = _vitals[i]
+		fighter.max_life = vitals[0]
+		fighter.defense_cut = vitals[1]
+		fighter.magic_cut = vitals[2]
+		fighter.life = 0.0 if _down.has(i) else (_life.get(i, -1.0) as float)
+	return fighter
 
 
 # Di quanto i potenziamenti presi in partita alzano il danno della tecnica k.

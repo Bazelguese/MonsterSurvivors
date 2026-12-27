@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_honeypot_trade_0"),
 
 [resource]
 script = ExtResource("1")
+trains = 6
 display_name = "Honeypot"
 type = ExtResource("2")
 cooldown = 14.0

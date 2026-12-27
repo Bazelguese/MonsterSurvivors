@@ -177,10 +177,10 @@ func _run() -> void:
 	var full: Array[TechniqueData] = start.duplicate()
 	full.append(STORMCATCHER)
 	_check("firme", "stadio 3: arriva Stormcatcher nel quarto posto (%s)" % _names_of(full), _has_moves(LEMURE, full) and _data.stage_signature_moves(2) == ([STORMCATCHER] as Array[TechniqueData]), _moves_text(LEMURE))
-	squad.set_passive(LEMURE, null)
 	await _test_stormcatcher()
 	await _test_stormcatcher_empty()
-	var eye: PassiveData = _data.stages[2].passives[1]
+	var eye: PassiveData = _data.passives[0]
+	_check("dati", "la prima passiva è Occhio della tempesta (gli altri +%.0f%%)" % (eye.bonus * 100.0), eye.effect == PassiveData.Effect.STORM_EYE and eye.bonus > 0.0, eye.display_name)
 	await _test_storm_eye(eye, false)
 	await _test_storm_eye(eye, true)
 	_report()
@@ -503,8 +503,8 @@ func _test_storm_eye(p: PassiveData, with: bool) -> void:
 # --- L'evoluzione ------------------------------------------------------------------
 
 # Come nel gioco: il sistema Evoluzione offre lo stadio (allo stadio 2 con la
-# riserva del livello, allo stadio 3 col primo All-Out dopo il livello), si
-# sceglie la prima passiva e poi la prova la toglie.
+# riserva del livello, allo stadio 3 col primo All-Out dopo il livello) e la
+# si conferma. Il lemure qui entra senza passiva: la mette la prova.
 func _evolve_to(stage: int) -> void:
 	_offered = false
 	if stage == 1:
@@ -517,9 +517,8 @@ func _evolve_to(stage: int) -> void:
 		await _wait(0.05)
 		waited += 0.05
 	_check("firme", "l'evoluzione allo stadio %d parte" % (stage + 1), _offered, "")
-	evolution.on_passive_picked(0)
+	evolution.on_confirmed()
 	await _wait(0.3)
-	squad.set_passive(LEMURE, null)
 
 
 # --- Per guardare ------------------------------------------------------------------

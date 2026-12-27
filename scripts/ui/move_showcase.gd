@@ -16,13 +16,15 @@ const ROSTER: RosterData = preload("res://data/config/roster.tres")
 const UPGRADES: MoveUpgradesConfig = preload("res://data/config/move_upgrades.tres")
 const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const MOVES_DIR: String = "res://data/moves"
-const GROUPS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures"]
+const GROUPS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "common", "signatures"]
 const GESTURE_NAMES: PackedStringArray = ["", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
 const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli"]
 const FRAME_SIZE: Vector2i = Vector2i(480, 270)
 ## Dov'è chi lancia rispetto al domatore, e quanto lontano mira al massimo.
 const CASTER_AT: Vector2 = Vector2(2.4, 0.9)
 const AIM_FAR: float = 5.0
+## Dov'è il compagno rispetto a chi lancia, per le mosse che aiutano un mostro.
+const MATE_AT: Vector2 = Vector2(2.6, -0.6)
 ## I nemici camminano piano: il gruppo resta dov'è la mossa.
 const CROWD_PACE: float = 0.25
 const CROWD: int = 16
@@ -125,7 +127,7 @@ func _learners(move: TechniqueData) -> Array:
 		for stage: int in monster.stages.size():
 			if monster.stage_signature_moves(stage).has(move):
 				list.append(row.merged({"how": "firma", "when": "stadio %d" % (stage + 1)}))
-		for pair: Array in [["inizio", monster.start_moves], ["livello", monster.level_moves], ["obiettivo", monster.goal_moves]]:
+		for pair: Array in [["inizio", monster.start_moves], ["livello", monster.level_moves], ["stadio", monster.stage_moves], ["obiettivo", monster.goal_moves]]:
 			for entry: MoveEntry in pair[1]:
 				if entry.move == move:
 					var when: String = ""
@@ -174,9 +176,15 @@ func _record_horde(path: String) -> void:
 	var select: Node = game.get_node("SquadSelect")
 	var team: Array[MonsterData] = [monster]
 	var passives: Array[PassiveData] = [null]
+	var starts: Array = [[move]]
+	if move.ally_target == TechniqueData.AllyTarget.MATE:
+		# Serve un compagno da aiutare.
+		team.append(ROSTER.monsters[1])
+		passives.append(null)
+		starts.append([])
 	select.emit_signal("class_chosen", ROSTER.classes[0])
 	select.emit_signal("passives_chosen", passives)
-	select.emit_signal("start_moves_chosen", [[move]])
+	select.emit_signal("start_moves_chosen", starts)
 	select.emit_signal("squad_chosen", team)
 	_hide_ui(game)
 	await _frames_pass(3)
@@ -210,6 +218,10 @@ func _record_horde(path: String) -> void:
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			# La gittata dei dati, senza la Portata del mostro: resta inquadrata.
 			b = from + Vector2(minf(live.attack_range, move.attack_range), 0.0)
+	if live.helps_ally():
+		# Un alleato: il compagno se la mossa vuole un mostro, se no il domatore.
+		a = from + MATE_AT if live.ally_target == TechniqueData.AllyTarget.MATE else center
+		b = a
 	_crowd(horde, from + Vector2(clampf(reach * (1.0 if live.shape == TechniqueData.Shape.CIRCLE else 0.6), 1.6, 5.5), 0.0) if live.shape != TechniqueData.Shape.NO_AIM else from, center, live)
 	# Fermo al suo posto e senza attacco base: nel filmato si vede solo la mossa.
 	squad.set("_launch_timer", 0.0)
@@ -235,9 +247,11 @@ func _put(squad: Node, at: Vector2) -> void:
 	for property: String in ["_world_positions", "_hold_position"]:
 		var list: PackedVector2Array = squad.get(property)
 		list[0] = at
+		for k: int in range(1, list.size()):
+			list[k] = at + MATE_AT
 		squad.set(property, list)
 	var timers: PackedFloat32Array = squad.get("_attack_timer")
-	timers[0] = 99.0
+	timers.fill(99.0)
 	squad.set("_attack_timer", timers)
 	_hold(squad, 1)
 
@@ -245,6 +259,8 @@ func _put(squad: Node, at: Vector2) -> void:
 func _hold(squad: Node, value: int) -> void:
 	var held: PackedByteArray = squad.get("_held")
 	held[0] = value
+	for k: int in range(1, held.size()):
+		held[k] = 1
 	squad.set("_held", held)
 
 
@@ -267,7 +283,7 @@ func _fill_line(squad: Node, monster: MonsterData) -> void:
 
 
 func _seconds_of(move: TechniqueData) -> float:
-	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds
+	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds + move.return_seconds
 	return clampf(1.7 + tail, 1.7, 4.0)
 
 
@@ -287,6 +303,11 @@ func _crowd(horde: Node, at: Vector2, tamer: Vector2, move: TechniqueData) -> vo
 		var life: PackedFloat32Array = horde.get("_hp")
 		life[i] = 400.0 if k % 2 == 0 else maxf(move.damage * 0.8, 4.0)
 		horde.set("_hp", life)
+		# Fan the Flames e Flare: chi le prende brucia già, se no non si vede cosa fanno.
+		if move.only_grows_burn or move.burning_focus > 0.0:
+			life[i] = 400.0
+			horde.set("_hp", life)
+			horde.call("_apply_burn", i, 2.0, 6.0, false)
 
 
 # --- Il duello --------------------------------------------------------------------
@@ -317,6 +338,9 @@ func _record_duel(path: String) -> void:
 	if move.duel.effect_of(DuelMoveEffect.Kind.REWIND) != null:
 		# Vita persa nell'ultimo turno del boss: domatore, poi i mostri.
 		duel._life_lost = PackedFloat32Array([30.0, 25.0, 25.0, 25.0])
+	if move.only_grows_burn:
+		duel._states.apply(TypeData.ElementState.BURN)
+		duel._offer()
 	duel.on_action_chosen(1)
 	if not started.is_empty():
 		duel.on_support_target_chosen(maxi((started[-1] as PackedByteArray).find(1), 0))
@@ -371,6 +395,7 @@ func _fighter(monster: MonsterData, move: TechniqueData) -> DuelFighter:
 	var held: TechniqueData = move.duplicate() as TechniqueData
 	held.origin = move
 	held.type = move.element_in(monster, 2)
+	held.effect = move.effect_from(monster.zone)
 	fighter.moves = [held]
 	fighter.power_multiplier = 2.0
 	# Col battito alto il colibrì aggiunge un attacco base: qui confonderebbe.
@@ -389,6 +414,7 @@ func _hide_ui(root: Node) -> void:
 
 
 func _frames_pass(count: int) -> void:
+	RenderingServer.render_loop_enabled = false
 	for k: int in count:
 		await get_tree().process_frame
 
@@ -396,6 +422,8 @@ func _frames_pass(count: int) -> void:
 func _grab(seconds: float) -> void:
 	var left: float = seconds
 	while left > 0.0:
+		# Si disegna solo mentre si filma: il resto passa molto più in fretta.
+		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		_frames.append(get_viewport().get_texture().get_image())
 		await get_tree().process_frame

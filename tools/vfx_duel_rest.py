@@ -12,6 +12,7 @@ from vfx_duel import CHEST, Hit, clamp01, gash, join, lightning, oval, pop, spra
 from vfx_duel_areas import Area, chain, ellipse, limbs, slab
 from vfx_duel_far import COOL, HOT, MUZZLE, Shot, bow, coil, flame, local, mix, puffs, stream
 from vfx_lines import capsule, star, zigzag
+from vfx_moves import scute
 from vfx_volume import Emitter
 
 TALL = {"SIZE": (200, 196), "ORIGIN": (100, 184)}
@@ -1088,11 +1089,52 @@ REST_HITS = {
     "signatures/undermine": ("undermine_hit", UndermineHit, "PRESS"),
 }
 # Gli altri momenti: campo della versione da duello -> mossa -> disegno.
+class BacklashHit(Hit):
+    """Backlash: le piastre del guscio, cariche di quello che hanno fermato, tornano addosso al boss una dopo l'altra e scoppiano tutte insieme."""
+
+    BITE = 0.2
+    SECONDS = 0.85
+    PREVIEW = "plain"
+    # Da dove arriva ogni piastra e dove si pianta.
+    PLATES = ((-88, -58, -20, -74), (-94, -20, -26, -46), (-80, -96, -2, -84), (-90, 0, -14, -26), (-70, -34, 4, -56), (-96, -74, -16, -60))
+
+    def draw(self, frame):
+        u, alpha = self.after(), self.shown()
+        for n, (x0, y0, x1, y1) in enumerate(self.PLATES):
+            late = 0.018 * n
+            k = clamp01((self.t - late) / (self.BITE - 0.03)) ** 1.6
+            if k <= 0.0:
+                continue
+            x, y = x0 + (x1 - x0) * k, y0 + (y1 - y0) * k
+            fly = 0.0
+            if u > 0.12:
+                # Poi rimbalzano via.
+                fly = clamp01((u - 0.12) / 0.4)
+                x += (-26 - 7 * n) * ease_out(fly)
+                y += 10 * n % 17 - 34 * math.sin(fly * 2.4)
+            show = min(alpha, 1.0, (1.0 - fly) * 1.8)
+            size = 14.0 if n % 2 else 17.0
+            if k < 1.0:
+                capsule(frame, x - (x1 - x0) * 0.3, y - (y1 - y0) * 0.3, x, y, 3.4, 4, MAIN, 0.8 * k)
+                capsule(frame, x - (x1 - x0) * 0.2, y - (y1 - y0) * 0.2, x, y, 1.4, 7, MAIN, k)
+            scute(frame, x, y, size, size * 0.85, 0.5 * n + k * 3.0 + fly * 5.0, (1, 3, 6), show)
+        if u >= 0.0:
+            k = clamp01(u / 0.3)
+            oval(frame, -4, CHEST, 14 + 38 * ease_out(k), 16 + 42 * ease_out(k), 6.0 * (1.0 - k), 5, MAIN, 1.0 - k)
+        for x, y in ((-16, CHEST - 18), (-20, CHEST + 14), (2, CHEST)):
+            pop(frame, x, y, u, 24, 40.0, 0.16)
+
+    @staticmethod
+    def particles():
+        return join(spray(641, 34, -8, 52, (70, 200), (-30, 180), BacklashHit.BITE, side=50), spray(642, 18, -10, 50, (40, 120), (30, 150), BacklashHit.BITE, GRIT, GREY, (3, 4, 5), side=-30, life=(0.35, 0.65), size=(1, 2)))
+
+
 REST_MOMENTS = {
     "again_sheet": {
         "fire/blaze_trail": ("blaze_again_hit", BlazeAgainHit, None),
         "signatures/fleche": ("fleche_again_hit", FlecheAgainHit, None),
         "signatures/riposte": ("riposte_again_hit", RiposteAgainHit, None),
+        "body/backlash": ("backlash_hit", BacklashHit, None),
     },
     "lay_sheet": {"fire/powder_keg": ("keg_lay_hit", KegLayHit, None)},
     "answer_sheet": {"metal/caltrops": ("caltrops_prick_hit", CaltropsPrickHit, None), "signatures/riposte": ("riposte_hit", RiposteHit, None)},

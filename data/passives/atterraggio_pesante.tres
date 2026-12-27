@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Atterraggio pesante"
+description = "Quando entra in campo sbilancia i nemici vicini: la prossima mossa li stende."
+duel_text = "all'inizio, e ogni volta che entra, il boss resta sbilanciato."
+effect = 11
+radius = 5.0

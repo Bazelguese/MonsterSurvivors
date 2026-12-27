@@ -331,7 +331,8 @@ func _test_tangle() -> void:
 	var layout: Array = _cone_layout(move, o)
 	await _place(layout[0] + layout[1])
 	await _launch(move, o, o, o + AIM * move.attack_range)
-	_check_hits(layout[0].size(), move.damage, move.type)
+	_check_hits(layout[0].size(), 0.0, null)
+	_check("né danno né segno", move.damage == 0.0 and not move.leaves_mark and layout[0].size() > 0 and _horde._mark[_enemies[0]] == 0, "")
 	var stunned: int = 0
 	var free: int = 0
 	for k: int in _enemies.size():
@@ -446,7 +447,8 @@ func _check_hits(inside: int, damage: float, element: TypeData) -> void:
 			spared += 1
 	_check("misure: presi i %d dentro l'area, danno %.1f a testa" % [inside, damage], right == inside, str(lost))
 	_check("misure: nessun danno ai %d appena fuori" % (lost.size() - inside), spared == lost.size() - inside, str(lost))
-	_check_marks(inside, element)
+	if element != null:
+		_check_marks(inside, element)
 
 
 # Il segno dell'elemento sui primi count nemici.
@@ -467,13 +469,18 @@ func _check_state(count: int, move: TechniqueData) -> void:
 	var bit: int = Horde._state_bit(state)
 	var seconds: float = move.type.state_seconds
 	var right: int = 0
+	if state == TypeData.ElementState.NONE:
+		for k: int in count:
+			right += 1 if _horde._status[_enemies[k]] == 0 else 0
+		_check("stato: nessuno, lascia il segno e basta", right == count, "%d su %d" % [right, count])
+		return
 	var detail: PackedStringArray = PackedStringArray()
 	for k: int in count:
 		var i: int = _enemies[k]
 		var left: float = _state_left(i, state)
 		var ok: bool = bit != 0 and _horde._status[i] == bit and left <= seconds + 0.0001 and left >= seconds - 1.0
 		if state == TypeData.ElementState.WEAKENED:
-			ok = ok and is_equal_approx(_horde._weaken_factor[i], 1.0 - move.type.state_amount)
+			ok = ok and is_equal_approx(_horde._weaken_factor[i], 1.0 - (move.weaken_fraction if move.weaken_fraction > 0.0 else move.type.state_amount))
 		if ok:
 			right += 1
 		else:

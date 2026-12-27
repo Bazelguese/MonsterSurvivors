@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_puffball_finale_0")
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Puffball"
 type = ExtResource("2")
 cooldown = 9.0
@@ -45,5 +46,6 @@ max_active = 6
 trap_count = 3
 trap_spread = 1.6
 burst_radius = 1.8
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

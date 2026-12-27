@@ -283,13 +283,12 @@ static func _arrival_check(test: CanyonGameTest, squad: Squad, shape: MapShape) 
 			"%d arrivi, %d dentro un ostacolo, al più a %.3f" % [landed, wrong, worst])
 
 
-# La talpa con Riemersione e la carica piena salta un ostacolo: in volo si vede, e il salto
-# non le dà né lo Spuntone né un punto per l'obiettivo. Atterrata torna sotto, e alla prima
-# fermata vera esce come sempre.
+# La talpa con la carica piena salta un ostacolo: in volo si vede, e il salto non le dà né
+# lo Spuntone né un punto per l'obiettivo. Atterrata torna sotto, e alla prima fermata vera
+# esce come sempre: conta per l'obiettivo, senza Spuntone.
 static func _mole_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
 	# Dallo stadio 2 ha la carica sotto terra.
 	CanyonChecksSquad._put_line(squad, 0, load(CanyonChecksSquad.LINES % "talpa_geode") as MonsterData, 1)
-	var resurface: PassiveData = CanyonChecksMoves._passive_of("talpa_geode", PassiveData.Effect.RESURFACE)
 	var told: Dictionary[String, int] = {"spuntoni": 0, "obiettivo": 0}
 	var under: Array[bool] = []
 	var spike: Callable = func(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, _attack: AttackInfo) -> void: told["spuntoni"] += 1
@@ -302,7 +301,6 @@ static func _mole_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> 
 	var worst := PackedStringArray()
 	var spots: PackedVector2Array = CanyonChecksMoves._spots(shape)
 	for spot: Vector2 in spots:
-		squad.set_passive(0, resurface)
 		var from: Vector2 = shape.nearest_free(spot, false)
 		var to: Vector2 = spot + from.direction_to(spot) * CanyonChecksSquad.ENEMY_AWAY
 		await CanyonChecksMoves._stand(test, squad, 0, from)
@@ -335,14 +333,14 @@ static func _mole_check(test: CanyonGameTest, squad: Squad, shape: MapShape) -> 
 		squad._hold_position[0] = squad._world_positions[0]
 		await CanyonChecksSquad._frame(test)
 		squad._held[0] = 0
-		var normal: bool = told["spuntoni"] == 1 and told["obiettivo"] == 1 and under == ([false, true, false] as Array[bool])
+		var normal: bool = told["spuntoni"] == 0 and told["obiettivo"] == 1 and under == ([false, true, false] as Array[bool])
 		good += int(flown > 0 and hidden == 0 and quiet and normal)
 		if flown == 0 or hidden > 0 or not quiet or not normal:
 			worst.append("%s: in volo %d fotogrammi, %d nascosta, in volo %s, alla fermata %s, sotto %s" % [spot, flown, hidden, gained, told, under])
 	squad.base_area_attack_fired.disconnect(spike)
 	squad.burrow_full_surfaced.disconnect(count)
 	squad.burrow_changed.disconnect(note)
-	test._check("la talpa che salta un ostacolo si vede, e il salto non le dà niente", resurface != null and not spots.is_empty() and good == spots.size(),
+	test._check("la talpa che salta un ostacolo si vede, e il salto non le dà niente", not spots.is_empty() and good == spots.size(),
 			"%d su %d %s" % [good, spots.size(), "; ".join(worst)])
 
 
