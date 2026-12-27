@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PadroneModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/padrone_model_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = 1.9
+light_from = Vector3(-0.6, 0.75, 0.45)
+tone_dark = Vector3(0.3, 0.27, 0.42)
+tone_middle = Vector3(0.72, 0.66, 0.8)
+tone_light = Vector3(1.22, 1.12, 1.08)
+steps = Vector4(0.25, 0.6, 0.55, 0.92)
+rim_color = Vector3(0.62, 0.52, 1)
+rim_strength = 2.0
+rim_from = 0.35
+eye_boost = Vector3(1.6, 1, 1)

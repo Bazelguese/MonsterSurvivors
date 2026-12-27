@@ -5609,3 +5609,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
+
+## 2026-12-27 — Il Padrone, passo P1: il corpo intero
+
+- Fatto: la faccia adesso è pelle vera strappata (rughe, ciglia, nei, capelli, orecchie), senza sangue; la sciarpa resta, era del suo padrone. Corpo intero in piedi e a quattro zampe, due sculture con le stesse 41 ossa, 5.470 e 5.418 triangoli. Sta fermo respirando: la testa scatta, le mandibole tremano, la faccia appesa dondola. Forno `tools/padrone_model.py`, vetrina `scenes/tests/test_padrone_model.tscn`, video `docs/bozze/padrone/padrone_corpo.mp4`. Gli attrezzi di prova di `docs/bozze/padrone/attrezzi/` sono diventati il forno e sono stati tolti.
+- Verificato: il forno non trova niente che buchi la stoffa in 7 pose forti e nel respiro; due sfornate danno file identici; vetrina 18 controlli su 18 con lo schermo finto; giro completo guardato in tutte e due le posizioni.
+- Aperto: il giudizio di Davide; gli fps sul suo PC non misurati. Mancano tutti i movimenti (P2), e il passaggio da in piedi a quattro zampe per ora è un cambio secco. Nel gioco non è cambiato niente.
