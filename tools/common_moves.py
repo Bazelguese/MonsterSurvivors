@@ -62,7 +62,7 @@ MOVES = {
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, effetti
-# (genere e campi), intervento (stile, frase, pezzi) o None = quello di riserva.
+# (genere e campi), intervento (stile, frase, pezzi) o None = non si usa in difesa.
 LIGHT, MEDIUM = 0, 1
 PREPARE, PUSH = 0, 1
 DUEL = {
@@ -172,6 +172,8 @@ def duel_file(key):
         out.append('effects = Array[ExtResource("3")]([%s])' % ", ".join(f'SubResource("effect_{k + 1}")' for k in range(len(effects))))
     if help_ is not None:
         out.append('intervention = SubResource("iv")')
+    else:
+        out.append("attack_only = true")
     return path, "\n".join(out + [line for line in lines if not line.startswith("opening")]) + "\n"
 
 

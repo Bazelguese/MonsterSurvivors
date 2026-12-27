@@ -853,6 +853,38 @@ const ALLY_NONE: int = -2
 ## parte prende chain_source_hit volte il danno della mossa (0 = niente).
 @export var chain_source_hit: float = 0.0
 
+@export_group("Le mosse riviste (passo N7)")
+## Un Campo: al lancio non c'è un colpo a parte, ma solo il primo scatto
+## dell'area che resta (damage_per_second). damage nel file è 0.
+@export var no_launch_hit: bool = false
+## Flare: se chi prende brucia già, torna tanto Focus. Una volta per lancio,
+## e sempre meno di quello che è costata. Se intanto finisce uno che bruciava
+## torna burning_focus_kill volte tanto.
+@export var burning_focus: float = 0.0
+@export var burning_focus_kill: float = 1.0
+## Flame Lance: il danno cresce di pierce_growth per ogni nemico già
+## attraversato, fino a pierce_growth_max in tutto (0.75 = +75%).
+@export var pierce_growth: float = 0.0
+@export var pierce_growth_max: float = 0.0
+## Fan the Flames: fa crescere la bruciatura di chi brucia già, e su chi non
+## brucia non fa niente.
+@export var only_grows_burn: bool = false
+## Lava Flow: a chi ci sta sopra e brucia già restano sempre almeno tanti
+## secondi di bruciatura, quindi non si spegne finché non esce.
+@export var burn_hold_seconds: float = 0.0
+## Lava Flow: la linea scorre in avanti a tante unità al secondo di gioco
+## invece di comparire tutta insieme (0 = no). Quando arriva in fondo, con
+## flow_pool si raccoglie in un cerchio di raggio flow_pool volte la larghezza.
+@export var flow_speed: float = 0.0
+@export var flow_pool: float = 0.0
+## Wildfire: il cerchio cresce di catch_growth per ogni nemico che cade lì
+## dentro, fino a catch_growth_max in tutto (1 = il doppio).
+@export var catch_growth: float = 0.0
+@export var catch_growth_max: float = 0.0
+## Powder Keg: se un'altra mossa del suo elemento tocca la carica prima del
+## tempo, scoppia subito.
+@export var sparks_early: bool = false
+
 @export_group("Mosse comuni")
 ## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).
 @export var owner_element: bool = false
@@ -1016,6 +1048,7 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 			# Solo il colpo di una tecnica di Fuoco fa crescere la bruciatura.
 			attack.burn_grows = true
 			attack.burn_growth_steps = maxi(burn_growth_steps, 1)
+			attack.only_grows_burn = only_grows_burn
 		TypeData.ElementState.SLOW:
 			attack.slow_fraction = MonsterStatsConfig.stronger_share((slow_fraction if slow_fraction > 0.0 else amount) * stronger, affinity)
 			attack.slow_seconds = (slow_seconds if slow_seconds > 0.0 else seconds) * longer
@@ -1034,6 +1067,7 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
+	attack.burn_hold_seconds = burn_hold_seconds * affinity_time
 
 
 ## Se al lancio colpisce qualcuno: scudi, potenziamenti, trappole, evocazioni,

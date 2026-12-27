@@ -184,4 +184,6 @@ streak_per_speed = 0.35
 streak_max = 7.0
 shadow_height = 5.0
 floor_height = 0.06
+tallest_per_length = 1.5
+lasting_body_max = 1.4
 windup_clear_radius = 3.0

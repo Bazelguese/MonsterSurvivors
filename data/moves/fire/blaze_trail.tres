@@ -33,7 +33,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_blaze_trail_trade_0
 script = ExtResource("alt_change")
 property = &"trail_flash"
 mode = 3
-amount = 1.0
+amount = 8.0
 
 [sub_resource type="Resource" id="own_blaze_trail_finale"]
 script = ExtResource("alt_data")
@@ -59,11 +59,11 @@ vfx_sheet = ExtResource("vfx_own")
 attack_range = 9.0
 width = 1.2
 effect = 10
-damage = 12.0
-duration = 3.0
-damage_per_second = 4.0
+damage = 0.0
+duration = 5.0
+damage_per_second = 7.0
 dash_speed = 40.0
-burn_damage_per_second = 3.0
-burn_seconds = 3.0
+leaves_element_state = false
+no_launch_hit = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

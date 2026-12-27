@@ -5,6 +5,7 @@ extends LinksTest
 ## campo e due in riserva. Con -- --quit-at-end fa i controlli e si chiude; senza, si
 ## gioca come sempre coi colpi legati accesi.
 
+const WILDFIRE: TechniqueData = preload("res://data/moves/fire/wildfire.tres")
 const LAVA_FLOW: TechniqueData = preload("res://data/moves/fire/lava_flow.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
@@ -768,29 +769,30 @@ func _check_recall() -> void:
 
 # Meno danno, solo per quel lancio.
 func _check_damage() -> void:
-	# Lava Flow alla medusa: non ha un contatore che le cambi il danno.
+	# Wildfire alla medusa: non ha un contatore che le cambi il danno. Al lancio fa
+	# il primo scatto della sua area.
 	_give(0, [SKYBOLT, FLARE])
-	_give(1, [LAVA_FLOW])
+	_give(1, [WILDFIRE])
 	_give(2, [NEEDLESTORM])
 	_give(3, [SIROCCO])
 	_enemies(_ring(_at(6.0), 3))
-	var hit: float = _live(LAVA_FLOW).damage
-	var burn: float = _live(LAVA_FLOW).damage_per_second
+	var hit: float = _live(WILDFIRE).damage
+	var burn: float = _live(WILDFIRE).damage_per_second
 	var strike: float = 0.0  # il primo colpo senza gemma, coi bonus di classe
 	for id: MoveGemData.Id in [GEM.NONE, GEM.STUBBORN, GEM.RELAY]:
 		var share: float = {GEM.NONE: 1.0, GEM.STUBBORN: 0.75, GEM.RELAY: 0.5}[id]
-		_gem(LAVA_FLOW, id)
+		_gem(WILDFIRE, id)
 		await _open()
-		_confirm([LAVA_FLOW, SKYBOLT])
+		_confirm([WILDFIRE, SKYBOLT])
 		await _fire()
 		_check(_near(_numbers[0].damage, hit * share) and _near(_numbers[0].dps, burn * share), "danno e danno al secondo per %s" % share, _numbers[0])
-		var strikes: Array = _damages.filter(func(line: Dictionary) -> bool: return line.live == _live(LAVA_FLOW))
+		var strikes: Array = _damages.filter(func(line: Dictionary) -> bool: return line.live == _live(WILDFIRE))
 		var struck: float = strikes[0].damage if not strikes.is_empty() else -1.0
 		if id == GEM.NONE:
 			strike = struck
 		_check(strike > 0.0 and _near(struck, strike * share), "il colpo che arriva per %s" % share, [struck, strike])
 		_check(_near(_numbers[1].damage, _live(SKYBOLT).damage), "la mossa dopo fa il suo danno intero")
-		_check(_live(LAVA_FLOW).damage == hit and _live(LAVA_FLOW).damage_per_second == burn, "finito il lancio ha il danno di prima")
+		_check(_live(WILDFIRE).damage == hit and _live(WILDFIRE).damage_per_second == burn, "finito il lancio ha il danno di prima")
 	# Testarda paga anche dove il suo carattere varrebbe comunque.
 	_gem(FLARE, GEM.STUBBORN)
 	await _open()
@@ -859,10 +861,12 @@ func _check_shown_numbers() -> void:
 		var presented: float = _cut_in.shown_numbers(0)["damage"]
 		await _fire()
 		var real: Dictionary = _numbers[0]
-		var words: Array = ["Danno %s" % TechniqueInfo._number(real.damage), "ricarica %s s" % TechniqueInfo._number(real.left)]
+		var words: Array = ["ricarica %s s" % TechniqueInfo._number(real.left)]
+		if real.damage > 0.0:
+			words.append("Danno %s" % TechniqueInfo._number(real.damage))
 		if real.dps > 0.0:
 			words.append("%s al secondo" % TechniqueInfo._number(real.dps))
-		_check(words.all(func(word: String) -> bool: return listed.has(word) and aimed.has(word)) and _near(presented, real.damage), "%s con %s: lista, mira e presentazione scrivono i numeri del lancio" % [move.display_name, _gem_file(case[2]).display_name], [words, listed, aimed, presented])
+		_check(words.all(func(word: String) -> bool: return listed.has(word) and aimed.has(word)) and _near(presented, real.damage if real.damage > 0.0 else real.dps), "%s con %s: lista, mira e presentazione scrivono i numeri del lancio" % [move.display_name, _gem_file(case[2]).display_name], [words, listed, aimed, presented])
 
 
 # Le gemme vere arrivano alla raffica del passo L4.

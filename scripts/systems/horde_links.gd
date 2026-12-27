@@ -386,6 +386,7 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.can_react = attack.can_react
 	along.burn_grows = attack.burn_grows
 	along.burn_growth_steps = attack.burn_growth_steps
+	along.focus_back = attack.focus_back
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null
 	along.max_hp_share = attack.max_hp_share
@@ -695,7 +696,10 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
 		if shot.strikes:
-			for strike: Array in _would_strike(big, from, points[0], points[1]):
+			var end: Vector2 = points[1]
+			if big.flow_speed > 0.0:
+				end = _flow_end(big, points[0], end, links_config.grace_seconds if shot.last else forecast.interval)
+			for strike: Array in _would_strike(big, from, points[0], end):
 				_rehearse(shot, strike[0], strike[1])
 		var broken: bool = not _went_wide(shot) and _settle_chain(shot)
 		reach.append(_strike_now.struck.size())
@@ -761,6 +765,18 @@ func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 				_strike_now.struck[i] = Vector2i(_mark[i], _link[i])
 	_pin_struck(shot, _strike_now)
 	_bind(direct, center, not shot.ran)
+
+
+# Una colata (Lava Flow) scorre: la mossa si chiude settle_seconds dopo aver
+# preso il primo, o quando parte la prossima. Risponde fin dove arriva per allora.
+func _flow_end(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) -> Vector2:
+	var tick: float = CombatSystem.BURN_TICK
+	var time: float = tick
+	while time < seconds and a.distance_to(b) > move.flow_speed * time:
+		if not _in_area(TechniqueData.Shape.LINE, a, a.move_toward(b, move.flow_speed * time), move.width).is_empty():
+			break
+		time += tick
+	return a.move_toward(b, move.flow_speed * maxf(minf(time + links_config.settle_seconds, seconds), tick))
 
 
 # I colpi di lancio della mossa (già cresciuta) da a a b, col mostro in from:

@@ -326,11 +326,11 @@ Niente colpo critico, niente "numero di colpi" come statistica, niente nemici ch
 
 ### Regole uguali per tutte le mosse
 
-*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; le sette comuni sono arrivate con N6, quelle riviste arrivano con N7.*
+*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; le sette comuni sono arrivate con N6; quelle riviste arrivano con N7, un elemento alla volta: fatto il Fuoco (2026-12-27).*
 
 1. Quello che cresce ha un massimo, scritto sulla carta.
 2. La seconda volta vale metà (di più con tanta Affinità di chi la dà). Oggi vale per Overclock nel duello.
-3. Il Focus torna una volta sola per lancio, e meno del costo.
+3. Il Focus torna una volta sola per lancio, e meno del costo. *Nel gioco: Flare, nell'orda e nel duello.*
 4. Uno stato vale chiunque l'abbia messo.
 5. Le protezioni non si sommano: conta la più forte. Quando finisce torna a contare l'altra, se dura ancora. *Scelta di Claude: rifare la stessa mossa rinnova lo scudo, non ne mette un secondo; un potenziamento più debole non toglie quello in corso.*
 

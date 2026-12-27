@@ -23,4 +23,5 @@ act = 5
 text = "Una trappola: il boss ci cade quando attacca, e quell'attacco è più debole. Con Spallata ci cade subito."
 note = "al prossimo attacco: −{cut}% · con Spallata ci cade subito"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
 trigger_sheet = ExtResource("trigger")

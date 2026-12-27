@@ -172,7 +172,13 @@ func can(fighter: int) -> bool:
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
 func is_able(fighter: int) -> bool:
-	return duel._targetable(fighter) and not duel._setup.fighters[fighter].moves.is_empty()
+	return duel._targetable(fighter) and duel._setup.fighters[fighter].moves.any(func(move: TechniqueData) -> bool: return not _is_attack_only(move))
+
+
+# Vero se la mossa serve solo ad attaccare: nel turno del boss resta spenta.
+func _is_attack_only(move: TechniqueData) -> bool:
+	var version: DuelMoveData = moves.version_of(move)
+	return version != null and version.attack_only
 
 
 func of_move(move: TechniqueData) -> DuelIntervention:
@@ -199,6 +205,13 @@ func rows(fighter: int) -> Array[Row]:
 		var row: Row = Row.new()
 		row.title = list[k].display_name
 		row.element = made.element
+		if _is_attack_only(list[k]):
+			row.text = "Serve ad attaccare: nel turno del boss non si usa."
+			row.reason = blocked(made)
+			row.outcome = predict(Plan.new())
+			row.usable = false
+			out.append(row)
+			continue
 		row.style = made.data.style
 		row.text = made.data.text
 		row.halved = duel.help_factor(fighter) < 1.0 and _has_numbers(made)
@@ -233,6 +246,8 @@ func _has_numbers(made: Plan) -> bool:
 
 ## Perché l'intervento non si può usare (vuoto = si può).
 func blocked(made: Plan) -> String:
+	if _is_attack_only(made.move):
+		return "non in difesa"
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.TAMER_COST and duel._tamer_hp <= roundi(duel._tamer_max_hp * part.amount):
 			return "il domatore non può pagare il prezzo"

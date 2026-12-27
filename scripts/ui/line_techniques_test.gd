@@ -998,6 +998,10 @@ func _check_burn(check: Dictionary, attack: AttackInfo, notes: PackedStringArray
 	var technique: TechniqueData = check.tech
 	var ended: int = _burn_ends - int(check.burn_ends)
 	notes.append("bruciatura %.1f al s per %.1f s; fiamme a terra: %d scatti; bruciature finite dopo: %d" % [attack.burn_damage_per_second if attack != null else 0.0, attack.burn_seconds if attack != null else 0.0, check.ground, ended])
+	if technique.element_state() != TypeData.ElementState.BURN:
+		# Blaze Trail dal passo N7: la striscia scotta, ma non lascia la bruciatura.
+		_expect(attack != null and is_zero_approx(attack.burn_damage_per_second), "il colpo dà una bruciatura che non ha", problems)
+		return
 	_expect(attack != null and is_equal_approx(attack.burn_damage_per_second, technique.burn_damage_per_second) and attack.burn_seconds > 0.0, "il colpo non dà la bruciatura", problems)
 	_expect(check.ground > 0, "niente fiamme a terra (o senza bruciatura)", problems)
 	_expect(ended > 0, "nessuna bruciatura arrivata sui nemici", problems)

@@ -190,11 +190,22 @@ const FLURRY_LOOKUPS: int = 8
 ## fanno rivedere ogni volta che sono cresciute di questa quota della loro
 ## misura di partenza (solo da vedere: il danno segue la misura vera).
 const GROW_SHOW_STEP: float = 0.15
+## Passo N7. Quanto in fretta il cerchio di Wildfire raggiunge la misura nuova
+## (parti della misura di partenza al secondo); ogni quante unità si vede
+## avanzare la colata, e quanto prima della punta si ferma il suo pezzo vecchio;
+## il margine di chi è toccato da un'area.
+const CATCH_GROW_SPEED: float = 1.0
+const FLOW_SHOW_STEP: float = 1.2
+const FLOW_SEAM: float = 1.0
+const COVER_MARGIN: float = 0.3
 ## Le aree che seguono il mostro (Forma dell'area che resta) si fanno
 ## rivedere dove sono ogni tanti secondi, e ogni volta restano a vista un po'
 ## di più, perché non ci siano buchi (solo da vedere).
 const FOLLOW_SHOW_SECONDS: float = 0.4
 const FOLLOW_SHOW_OVERLAP: float = 1.5
+## Lo stesso per un'area ferma che si allarga coi caduti (Wildfire): di più, se no
+## il terreno lampeggia fra un disegno e l'altro.
+const CATCH_SHOW_OVERLAP: float = 3.0
 ## Le braci di Wildfire stanno su una spirale dentro questa quota del raggio
 ## dell'area che si spegne (come i cristalli: angolo d'oro).
 const EMBER_SPREAD: float = 0.8
@@ -251,6 +262,8 @@ var _field: PackedInt32Array = PackedInt32Array()
 # scia della lumaca). Ogni voce: [a, b, misura, colpo di uno scatto, secondi
 # rimasti, secondi dall'ultimo scatto, tipo, forma, secondi fra due scatti].
 var _burns: Array = []
+# Passo N7: le cariche che scoppiano prima se le tocca il fuoco (voci di _leaps).
+var _kegs: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
@@ -360,6 +373,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	area_damage_requested.connect(_spark_kegs)
 
 
 func _process(delta: float) -> void:
@@ -529,6 +543,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# Passo M24: Bramble Patch con la sua Forma, un anello vuoto al centro.
 				if technique.ring_hole > 0.0 and shape == TechniqueData.Shape.CIRCLE:
 					hit.inner_radius = size * technique.ring_hole
+				# Lava Flow: scorre, quindi colpisce man mano che avanza.
+				if technique.flow_speed > 0.0 and shape == TechniqueData.Shape.LINE:
+					_start_flow(technique, pieces[k], pieces[k + 1], size, hit, burn_seconds)
+					continue
 				area_damage_requested.emit(shape, pieces[k], pieces[k + 1], size, hit)
 				var group: int = _new_group()
 				# L'area a terra: una, o i cerchi in fila dell'anello (passo M24).
@@ -540,7 +558,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 						# Passo M24: con la Forma dell'area che resta seguono la lumaca.
 						if technique.follows_caster:
 							_follow_bramble(bramble, monster, origin)
-					elif technique.area_growth > 0.0 or technique.follows_caster or technique.embers > 0 or technique.close_hit > 0.0 or technique.finale_traps > 0:
+					elif technique.area_growth > 0.0 or technique.catch_growth > 0.0 or technique.follows_caster or technique.embers > 0 or technique.close_hit > 0.0 or technique.finale_traps > 0:
 						# Passo M20: l'area che si allarga o si allunga, che segue il
 						# mostro, che lascia le braci. Passo M22: che si richiude
 						# colpendo chi è ancora dentro (Sinkhole). Passo M24: che
@@ -772,6 +790,15 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 		attack.prey_bonus = passive.bonus
 		attack.prey_count = passive.count
 	attack.pass_radius = technique.passes_state
+	# Passo N7: un Campo al lancio fa solo il primo scatto della sua area.
+	if technique.no_launch_hit:
+		attack.damage = technique.damage_per_second * BURN_TICK * damage_scale
+	attack.pierce_growth = technique.pierce_growth
+	attack.pierce_growth_max = technique.pierce_growth_max
+	if technique.burning_focus > 0.0:
+		attack.focus_back = AttackInfo.FocusBack.new()
+		attack.focus_back.amount = technique.burning_focus
+		attack.focus_back.kill_factor = technique.burning_focus_kill
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
@@ -904,6 +931,7 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 ## reazioni né il danno nel tempo). Dominio minerale e Raggio dal sottosuolo:
 ## chi muore per la tecnica passa terrore o corruzione ai vicini.
 func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	_feed_living(positions)
 	# Passo M28: i nemici uccisi dalla squadra mentre dura Bloodlust.
 	_count_bloodlust_kills(sources)
 	var heal: float = 0.0
@@ -1952,6 +1980,21 @@ class LivingArea:
 	var ember_seconds: float = 0.0
 	## Passo M22: il colpo di quando si richiude (Sinkhole; null = niente).
 	var close_attack: AttackInfo
+	## Passo N7. Wildfire: quanti ne sono caduti dentro, quanto cresce per
+	## ognuno e fino a quanto. growth_now: la crescita di adesso, che la
+	## insegue piano.
+	var caught: int = 0
+	var catch_growth: float = 0.0
+	var catch_max: float = 0.0
+	var growth_now: float = 0.0
+	## Lava Flow: a che velocità scorre (0 = no), fin dove è arrivata, fin dove
+	## aveva colpito, il colpo di chi raggiunge adesso (che fa reagire) e
+	## quanto è larga la pozza in fondo.
+	var flow: float = 0.0
+	var reach: float = 0.0
+	var struck: float = 0.0
+	var front: AttackInfo
+	var pool: float = 0.0
 	## Passo M24: le vesce che lascia quando sparisce (Fairy Ring): quante, la
 	## mossa (raggio in cui scattano, nube, durata) e il colpo della nube.
 	var finale_traps: int = 0
@@ -1969,6 +2012,9 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.can_react = attack.can_react
 	copy.burn_grows = attack.burn_grows
 	copy.burn_growth_steps = attack.burn_growth_steps
+	copy.focus_back = attack.focus_back
+	copy.pierce_growth = attack.pierce_growth
+	copy.pierce_growth_max = attack.pierce_growth_max
 	copy.counts_struck = attack.counts_struck
 	return copy
 
@@ -1995,7 +2041,10 @@ func _strike_pieces(technique: TechniqueData, shape: TechniqueData.Shape, origin
 		# Passo M22: Boulder Toss col suo Finale rimbalza più avanti.
 		_bounce(technique, shape, origin, a, pieces[k], size, hit)
 		if technique.fuse_seconds > 0.0 and shape == TechniqueData.Shape.CIRCLE:
-			_leaps.append([technique.fuse_seconds, pieces[k], size, hit, fire, technique.type.color, _landing_vfx(technique)])
+			var fuse: Array = [technique.fuse_seconds, pieces[k], size, hit, fire, technique.type.color, _landing_vfx(technique)]
+			_leaps.append(fuse)
+			if technique.sparks_early:
+				_kegs.append(fuse)
 			continue
 		area_damage_requested.emit(shape, pieces[k], pieces[k + 1], size, hit)
 		if not fire.is_empty():
@@ -2093,6 +2142,8 @@ func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector
 	area.total = seconds
 	area.left = seconds
 	area.growth = technique.area_growth
+	area.catch_growth = technique.catch_growth
+	area.catch_max = technique.catch_growth_max
 	area.element = technique.type
 	area.vfx = technique.vfx
 	area.sheet = technique.vfx_sheet
@@ -2113,12 +2164,105 @@ func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector
 	area.shown = _living_extent(area)
 	_living.append(area)
 	var color: Color = area.element.color if area.element != null else Color.WHITE
-	if area.monster >= 0 or area.follows_tamer:
+	if area.monster >= 0 or area.follows_tamer or area.catch_growth > 0.0:
 		area.show_left = FOLLOW_SHOW_SECONDS
-		ground_area_started.emit(shape, a, b, size, minf(FOLLOW_SHOW_SECONDS * FOLLOW_SHOW_OVERLAP, seconds), color, area.vfx, area.sheet)
+		ground_area_started.emit(shape, a, b, size, minf(FOLLOW_SHOW_SECONDS * (CATCH_SHOW_OVERLAP if area.catch_growth > 0.0 else FOLLOW_SHOW_OVERLAP), seconds), color, area.vfx, area.sheet)
 	else:
 		ground_area_started.emit(shape, a, b, size, seconds, color, area.vfx, area.sheet)
 	return area
+
+
+# Lava Flow: comincia una colata da a a b, larga width. hit è il colpo di chi
+# raggiunge (fa reagire); chi ci resta sopra prende gli scatti normali.
+func _start_flow(technique: TechniqueData, a: Vector2, b: Vector2, width: float, hit: AttackInfo, seconds: float) -> void:
+	if seconds <= 0.0 or a.is_equal_approx(b):
+		return
+	var area: LivingArea = LivingArea.new()
+	area.shape = TechniqueData.Shape.LINE
+	area.start_a = a
+	area.start_b = b
+	area.a = a
+	area.b = a
+	area.start_size = width
+	area.size = width
+	area.attack = hit.with_damage(hit.damage)
+	area.front = hit
+	area.total = seconds
+	area.left = seconds
+	area.flow = technique.flow_speed
+	area.pool = technique.flow_pool
+	area.element = technique.type
+	area.vfx = technique.vfx
+	area.sheet = technique.vfx_sheet
+	area.embers = technique.embers
+	area.ember_size = technique.ember_size
+	area.ember_seconds = technique.ember_seconds
+	_living.append(area)
+	_flow_on(area, BURN_TICK)
+
+
+# La colata avanza di sim_delta secondi: scotta chi ha sotto e, davanti, chi
+# raggiunge adesso. In fondo si raccoglie nella pozza, se ce l'ha.
+func _flow_on(area: LivingArea, sim_delta: float) -> void:
+	var full: float = area.start_a.distance_to(area.start_b)
+	var direction: Vector2 = (area.start_b - area.start_a) / full
+	var arrived: bool = area.reach >= full
+	area.reach = minf(area.reach + area.flow * sim_delta, full)
+	area.b = area.start_a + direction * area.reach
+	area.tick += sim_delta
+	while area.tick >= BURN_TICK:
+		area.tick -= BURN_TICK
+		# Il pezzo vecchio si ferma un po' prima, se no chi sta a cavallo
+		# prenderebbe due scatti insieme.
+		var old: float = area.struck if area.struck >= full else area.struck - FLOW_SEAM
+		if old > 0.0:
+			area_damage_requested.emit(area.shape, area.a, area.a + direction * old, area.size, area.attack)
+		if area.struck < full:
+			# Sempre un pezzo intero, non fin dove è arrivata in questo fotogramma:
+			# così prende gli stessi nemici a qualunque fps, e la mira può dirli.
+			var front: float = minf(area.struck + area.flow * BURN_TICK, full)
+			area_damage_requested.emit(area.shape, area.a + direction * area.struck, area.a + direction * front, area.size, _piece(area.front))
+			area.struck = front
+	var color: Color = area.element.color if area.element != null else Color.WHITE
+	if area.reach - area.shown >= FLOW_SHOW_STEP or (area.reach >= full and area.shown < full):
+		ground_area_started.emit(area.shape, area.a + direction * area.shown, area.b, area.size, maxf(area.left, 0.0), color, area.vfx, area.sheet)
+		area.shown = area.reach
+	if area.pool > 0.0 and not arrived and area.reach >= full and area.left > 0.0:
+		_add_burn([area.b, area.b, area.size * area.pool, area.attack, area.left, 0.0, area.element, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
+
+
+# Wildfire: chi cade dentro il cerchio lo fa crescere.
+func _feed_living(positions: PackedVector2Array) -> void:
+	for area: LivingArea in _living:
+		if area.catch_growth <= 0.0:
+			continue
+		for point: Vector2 in positions:
+			if _covers(area.shape, area.a, area.b, area.size, point):
+				area.caught += 1
+
+
+# Powder Keg con la sua alterazione: un'altra mossa del suo elemento che tocca
+# la carica la fa scoppiare al prossimo fotogramma. La carica stessa no.
+func _spark_kegs(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	var k: int = 0
+	while k < _kegs.size():
+		var keg: Array = _kegs[k]
+		var charge: AttackInfo = keg[3]
+		if keg[0] <= 0.0:
+			_kegs.remove_at(k)
+			continue
+		if attack.technique != null and attack.technique != charge.technique and attack.attack_type == charge.attack_type and _covers(shape, a, b, size, keg[1]):
+			keg[0] = 0.0
+		k += 1
+
+
+# Se il punto è dentro l'area (stesse misure di area_damage_requested), con un
+# margine piccolo.
+static func _covers(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, point: Vector2) -> bool:
+	if shape == TechniqueData.Shape.CONE:
+		var way: Vector2 = point - a
+		return way.length() <= a.distance_to(b) + COVER_MARGIN and (way.length() <= COVER_MARGIN or absf((b - a).angle_to(way)) <= deg_to_rad(size) * 0.5)
+	return _touches(PackedVector2Array([point]), COVER_MARGIN, shape, a, b, size)
 
 
 # Quanto è grande adesso un'area (cerchio: raggio; linea: lunghezza).
@@ -2133,7 +2277,18 @@ func _update_living(sim_delta: float) -> void:
 	while k < _living.size():
 		var area: LivingArea = _living[k]
 		area.left -= sim_delta
+		if area.flow > 0.0:
+			_flow_on(area, sim_delta)
+			if area.left <= 0.0:
+				_living.remove_at(k)
+				_drop_embers(area)
+			else:
+				k += 1
+			continue
 		var grown: float = 1.0 + area.growth * clampf(1.0 - area.left / area.total, 0.0, 1.0)
+		if area.catch_growth > 0.0:
+			area.growth_now = move_toward(area.growth_now, minf(area.caught * area.catch_growth, area.catch_max), CATCH_GROW_SPEED * sim_delta)
+			grown += area.growth_now
 		var shift: Vector2 = Vector2.ZERO
 		if area.follows_tamer:
 			shift = _tamer_pos - area.anchor
@@ -2165,12 +2320,14 @@ func _update_living(sim_delta: float) -> void:
 # prima) o il cerchio nuovo, ogni volta che è cresciuta di GROW_SHOW_STEP.
 func _show_living(area: LivingArea, sim_delta: float) -> void:
 	var color: Color = area.element.color if area.element != null else Color.WHITE
-	if area.monster >= 0 or area.follows_tamer:
+	# Anche Wildfire: se ogni crescita aggiungesse il suo fuoco sopra gli altri, alla
+	# fine sarebbe un muro di fiamme.
+	if area.monster >= 0 or area.follows_tamer or area.catch_growth > 0.0:
 		area.show_left -= sim_delta
 		if area.show_left <= 0.0:
 			area.show_left += FOLLOW_SHOW_SECONDS
 			area.shown = _living_extent(area)
-			ground_area_started.emit(area.shape, area.a, area.b, area.size, minf(FOLLOW_SHOW_SECONDS * FOLLOW_SHOW_OVERLAP, area.left), color, area.vfx, area.sheet)
+			ground_area_started.emit(area.shape, area.a, area.b, area.size, minf(FOLLOW_SHOW_SECONDS * (CATCH_SHOW_OVERLAP if area.catch_growth > 0.0 else FOLLOW_SHOW_OVERLAP), area.left), color, area.vfx, area.sheet)
 		return
 	var extent: float = _living_extent(area)
 	var start: float = area.start_a.distance_to(area.start_b) if area.shape == TechniqueData.Shape.LINE else area.start_size
@@ -3550,7 +3707,7 @@ func _renew_near(points: PackedVector2Array, reach: float) -> void:
 		if _touches(points, reach, area.shape, area.a, area.b, area.size):
 			area.left = area.total
 			area.shown = area.start_a.distance_to(area.start_b) if area.shape == TechniqueData.Shape.LINE else area.start_size
-			if area.monster < 0 and not area.follows_tamer:
+			if area.monster < 0 and not area.follows_tamer and area.catch_growth <= 0.0:
 				ground_area_started.emit(area.shape, area.start_a, area.start_b, area.start_size, area.total, area.element.color if area.element != null else Color.WHITE, area.vfx, area.sheet)
 	for trap: Array in _traps:
 		var technique: TechniqueData = trap[4]

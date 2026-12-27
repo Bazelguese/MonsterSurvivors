@@ -37,6 +37,7 @@ var _costs: PackedFloat32Array = []
 var _damages: PackedInt32Array = []
 var _usable: PackedByteArray = []
 var _notes: PackedStringArray = []
+var _reactions: PackedStringArray = []
 var _closes: PackedByteArray = []
 ## Segnali: nome -> elenco di argomenti.
 var _events: Dictionary = {}
@@ -175,6 +176,7 @@ func _record(...args: Array) -> void:
 			_costs = args[3]
 			_damages = args[4]
 			_usable = args[6]
+			_reactions = args[7]
 			_notes = args[8]
 		"hit_incoming":
 			_rings.append(args[1])
@@ -681,9 +683,9 @@ const CLOSE: int = DuelMoveData.Role.CLOSE
 
 ## Mossa -> [peso, ruolo, danno al lancio su un boss neutro e senza stati].
 const TABLE: Dictionary = {
-	"fire/flare": [L, PUSH, 20], "fire/hot_breath": [L, PREP, 12], "fire/fan_the_flames": [L, PREP, 5],
-	"fire/flame_lance": [L, PUSH, 18], "fire/blaze_trail": [M, PREP, 22], "fire/lava_flow": [M, PREP, 15],
-	"fire/wildfire": [P, PREP, 20], "fire/powder_keg": [P, CLOSE, 0],
+	"fire/flare": [L, PUSH, 20], "fire/hot_breath": [L, PREP, 12], "fire/fan_the_flames": [L, PREP, 0],
+	"fire/flame_lance": [L, PUSH, 18], "fire/blaze_trail": [M, PREP, 0], "fire/lava_flow": [M, PREP, 0],
+	"fire/wildfire": [P, PREP, 0], "fire/powder_keg": [P, CLOSE, 0],
 	"signatures/riposte": [L, PREP, 14], "signatures/fleche": [P, CLOSE, 40],
 	"water/water_jet": [L, PUSH, 18], "water/sea_spray": [L, PREP, 8], "water/ripple": [L, PUSH, 12],
 	"water/rogue_wave": [M, PUSH, 28], "water/downpour": [M, PUSH, 16], "water/bubble_guard": [L, PREP, 0],
@@ -768,6 +770,8 @@ func _check_table() -> void:
 		# Tutti feriti, e una vita persa da riprendere: nessuna mossa è sprecata.
 		_duel._tamer_hp = 50
 		_duel._life_lost = PackedFloat32Array([10.0, 0.0, 0.0, 0.0])
+		if path == "fire/fan_the_flames":
+			_states().apply(S.BURN)
 		_row(0)
 		var ok: bool = move.duel.weight == want[0] and move.duel.role == want[1] and is_equal_approx(_costs[1], CONFIG.weight_costs[want[0]]) and _usable[1] == 1
 		var note: String = _notes[1]
@@ -809,46 +813,61 @@ func _resisting(element: TypeData) -> Array[TypeData]:
 func _check_fire() -> void:
 	_with(FURETTO, ["fire/flare", "fire/hot_breath", "fire/fan_the_flames", "fire/flame_lance"], 0.0, 1, ["fire/hot_breath"])
 	_use(1, 1)
-	_same(_states().count(S.BURN), 2, "Hot Breath: due strati")
+	_same(_states().count(S.BURN), 1, "Hot Breath: uno strato")
 	var focus: float = _duel._focus
 	_use(0, 1)
-	_check(_states().count(S.BURN) == 3 and is_equal_approx(_duel._focus, focus - 15.0 + 5.0), "Flare su un boss che brucia: uno strato e 5 Focus indietro")
+	_check(_states().count(S.BURN) == 1 and is_equal_approx(_duel._focus, focus - 15.0 + 5.0), "Flare su un boss che brucia: 5 Focus indietro, e nessuno strato in più")
+	_with(FURETTO, ["fire/flare", "fire/flame_lance"])
+	focus = _duel._focus
+	_use(0, 1)
+	_check(_states().count(S.BURN) == 0 and is_equal_approx(_duel._focus, focus - 15.0) and _duel._mark == load("res://data/types/fire.tres"), "Flare su un boss che non brucia: niente Focus, niente bruciatura, resta il segno")
 	_with(FURETTO, ["fire/fan_the_flames", "fire/flame_lance"], 0.0, 1, ["fire/hot_breath"])
 	_use(1, 1)
+	_states().apply(S.BURN, 1)
+	var hp: int = _duel._boss_hp
 	_row(0)
 	_check(_notes[1].contains("da 2 a 4"), "Fan the Flames: la riga dice da quanti a quanti (%s)" % _notes[1])
 	_use(0, 1)
-	_same(_states().count(S.BURN), 4, "Fan the Flames: raddoppia gli strati")
+	_same([_states().count(S.BURN), hp - _duel._boss_hp], [4, 0], "Fan the Flames: raddoppia gli strati e non fa danno")
 	_with(FURETTO, ["fire/fan_the_flames", "fire/flame_lance"])
-	_use(0, 1)
-	_same(_states().count(S.BURN), 1, "Fan the Flames: senza bruciatura ne mette uno")
+	_row(0)
+	_check(_usable[1] == 0 and _notes[1].begins_with("il boss non brucia"), "Fan the Flames: se non brucia non si può lanciare, e dice perché (%s)" % _notes[1])
 	_with(FURETTO, ["fire/flame_lance"])
 	_states().apply(S.ARMOR_BROKEN)
 	_same(_use(0, 1), 34, "Flame Lance: con l'armatura rotta +50% (e il +25% per tutti)")
 	_new_duel([_fighter(FURETTO, 1, ["fire/flame_lance", "fire/flare"])], 100.0, _resisting(load("res://data/types/fire.tres")))
 	_row(0)
-	_check(_damages[1] == 18 and _damages[2] == 10, "Flame Lance trapassa la resistenza, Flare no (%d, %d)" % [_damages[1], _damages[2]])
+	_check(_damages[1] == 9 and _damages[2] == 10, "la resistenza conta anche per Flame Lance (%d, %d)" % [_damages[1], _damages[2]])
+	var ticks: PackedInt32Array = []
+	for case: Array in [["fire/blaze_trail", [14, 14, 0], "Blaze Trail: 14 all'inizio dei prossimi 2 turni del boss"], ["fire/lava_flow", [10, 10, 10, 0], "Lava Flow: 10 a turno per 3 turni"], ["fire/wildfire", [10, 20, 30, 0], "Wildfire: 10, 20, 30"]]:
+		_with(FURETTO, [case[0]])
+		_same(_use(0, 1), 0, "%s: al lancio nessun colpo" % case[0])
+		_check(_states().count(S.BURN) == 0 and _duel._stagger == 0 and _duel._mark == load("res://data/types/fire.tres"), "lascia il segno, senza bruciatura né Squilibrio")
+		ticks = []
+		for k: int in (case[1] as Array).size():
+			ticks.append(_only_ticks())
+			_finish_round()
+		_same(ticks, PackedInt32Array(case[1]), case[2])
 	_with(FURETTO, ["fire/blaze_trail"])
 	_use(0, 1)
 	_same(_duel._lines.value(0), 2, "Blaze Trail: +2 ardore")
-	_next_round()
-	_same(_states().count(S.BURN), 2, "Blaze Trail: la scia aggiunge uno strato")
-	_next_round()
-	_same(_states().count(S.BURN), 3, "e un altro il turno dopo")
-	_with(FURETTO, ["fire/lava_flow"])
+	_with(FURETTO, ["fire/lava_flow"], 0.0, 1, ["fire/hot_breath"])
+	_use(1, 1)
 	_use(0, 1)
-	var ticks: PackedInt32Array = []
+	ticks = []
 	for k: int in 6:
 		ticks.append(_only_ticks())
 		_finish_round()
-	_same(ticks, PackedInt32Array([16, 16, 16, 6, 6, 0]), "Lava Flow: 10 a turno per 3 turni, e la bruciatura aspetta a spegnersi")
-	_with(FURETTO, ["fire/wildfire"])
+	_same(ticks, PackedInt32Array([16, 16, 16, 6, 6, 0]), "Lava Flow: finché c'è, la bruciatura aspetta a spegnersi")
+	# Senza colpire, una mossa che lascia il segno fa scattare la reazione che c'è.
+	_with(FURETTO, ["fire/blaze_trail"], 0.0, 1, ["air/wind_shear"])
+	_duel.chart.reactions = CHART.reactions
+	_use(1, 1)
+	_row(0)
+	_check(not _reactions[1].is_empty(), "Blaze Trail sul segno dell'Aria: la riga promette la reazione (%s)" % _reactions[1])
+	var before: int = _count("reaction_triggered")
 	_use(0, 1)
-	ticks = []
-	for k: int in 4:
-		ticks.append(_only_ticks())
-		_finish_round()
-	_same(ticks, PackedInt32Array([16, 26, 30, 0]), "Wildfire: 10, 20, 30, più la bruciatura dei primi due turni")
+	_same(_count("reaction_triggered"), before + 1, "e scatta")
 	_check_powder_keg()
 	_with(FURETTO, ["signatures/riposte"])
 	_use(0, 1)
@@ -871,7 +890,7 @@ func _check_powder_keg() -> void:
 	_row(0)
 	_check(_closes[1] == 1, "Powder Keg con la bruciatura: la riga si accende (%s)" % _notes[1])
 	_same(_use(0, 1), 0, "Powder Keg: al lancio niente")
-	_same(_next_round(), 12 + 62, "Powder Keg: la bruciatura fa 12, poi lo scoppio 40 + 11 per strato")
+	_same(_next_round(), 6 + 51, "Powder Keg: la bruciatura fa 6, poi lo scoppio 40 + 11 per strato")
 	_same(_states().count(S.BURN), 0, "Powder Keg: la bruciatura è consumata")
 	_check(_duel.is_resting(0, 1), "Powder Keg: riposa")
 	# Lo manda a terra scoppiando: ci resta per tutto il turno e salta il suo.
@@ -1327,6 +1346,7 @@ func _check_body() -> void:
 	_same(_duel._lines.value(0), 1, "e la fame cala di 1")
 	_with(FURETTO, ["body/rend", "fire/lava_flow"], 0.0, 1, ["fire/lava_flow"])
 	_use(1, 1)
+	_states().apply(S.BURN, 1)
 	_same(_use(0, 1), 22 + 6 + 10, "Rend: bruciatura e lava fanno subito un turno")
 	_check(_duel._moves.placed[0].turns == 3 and _states().burn_turns == 2, "senza accorciarsi")
 	_with(MEDUSA, ["body/tail_sweep", "body/feather_dart"])

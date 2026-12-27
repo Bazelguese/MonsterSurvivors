@@ -656,6 +656,8 @@ func wasted_reason(fighter: int, data: DuelMoveData) -> String:
 		return "nessuna vita da riprendere"
 	if data.effect_of(Kind.REPEAT) != null and repeat_ready:
 		return "la prossima mossa è già doppia"
+	if data.state_doubles and not data.strikes() and not states.has(TypeData.ElementState.BURN):
+		return "il boss non brucia"
 	if not data.strikes() and _sets_trap(data) and _traps_full() and _own_trap(fighter, data.effect_of(Kind.TRAP)) == null:
 		return "già %d trappole in campo" % traps_armed()
 	# Una mossa che serve solo a riempire la meccanica, già piena.
@@ -711,6 +713,10 @@ func run(fighter: int, choice: int, target: int) -> void:
 	else:
 		_announce_close(fighter, choice, forecast(fighter, choice, data))
 		duel.support_resolved.emit(fighter, choice, _support_family(data))
+		if data.leaves_mark:
+			# Con "Stesso elemento" non scatta la reazione.
+			duel._mark_or_react(duel._orders.element_of(move, data), not duel._orders.changes_element(data))
+			duel.emit_boss_hp()
 	if duel.is_over():
 		return
 	_grow_lingers(move.type)
@@ -892,7 +898,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 			var own: TypeData = duel._orders.element_of(duel._setup.fighters[fighter].moves[choice - 1], data)
 			var state: int = effect.tick_state if effect.tick_state != TypeData.ElementState.NONE else own.element_state
 			if state != TypeData.ElementState.NONE:
-				states.apply(state, effect.tick_amount, effect.longer, 0, 0.0, power)
+				states.apply(state, _state_amount(data, 0) if data.state_doubles else effect.tick_amount, effect.longer, 0, 0.0, power)
 			duel._emit_states()
 		Kind.SOAK:
 			duel._help.give_brief_soak(target, effect.amount * power)

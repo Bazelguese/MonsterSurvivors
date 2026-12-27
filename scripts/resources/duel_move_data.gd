@@ -78,6 +78,10 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Il colpo arriva all'inizio del turno dopo, con le condizioni di allora.
 @export var delayed: bool = false
 
+## Per una mossa che non colpisce subito: lascia lo stesso il segno del suo elemento,
+## o fa scattare la reazione con quello che c'è già. Niente Squilibrio né stato.
+@export var leaves_mark: bool = false
+
 @export_group("Stato")
 ## Lascia lo stato del suo elemento (solo se colpisce).
 @export var leaves_state: bool = true
@@ -105,6 +109,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Il secondo uso della mossa: come aiuta chi il boss sta per colpire. Vuoto =
 ## quello di riserva (duel.tres).
 @export var intervention: DuelIntervention
+## Non si usa in difesa: nel turno del boss la sua voce resta spenta.
+@export var attack_only: bool = false
 
 
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).

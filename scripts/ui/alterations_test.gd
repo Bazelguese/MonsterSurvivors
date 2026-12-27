@@ -27,8 +27,8 @@ extends CanvasLayer
 ## 6. Pallini del colore della famiglia (un rombo nella lista del Focus, un
 ##    quadratino nell'HUD);
 ##    la Raffica di Flare nel colpo vero del combattimento.
-## 7. Nel mondo, con nemici messi a mano: Flare fa crescere la bruciatura di
-##    due passi, Whiplash colpisce solo con la punta, Sea Spray rallenta il doppio.
+## 7. Nel mondo, con nemici messi a mano: Flare che finisce chi brucia ridà il
+##    doppio del Focus, Whiplash colpisce solo con la punta, Sea Spray rallenta il doppio.
 ## 8. Forma e Finale nella squadra (passo M20; il resto di Forma, Finale e
 ##    Scia è in test_moves_fire_bite): Chomp col Finale del colpo singolo
 ##    forte (se uccide la ricarica si dimezza, se no no), con la sua Forma e
@@ -383,7 +383,7 @@ func _test_data() -> void:
 	var flare_all: PackedStringArray = PackedStringArray()
 	for alteration: MoveAlterationData in families.alterations_for(FLARE):
 		flare_all.append("%s%s" % [alteration.id, "" if alteration.in_game else " (non ancora)"])
-	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
+	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, Focus doppio se finisce chi brucia (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
 	var shape: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_shape")
 	# (Dal passo M28 anche Grave Burst li accende: si prova con una sua copia
 	# che non li accende per sé, senza gesture_alterations_ready.)
@@ -589,7 +589,7 @@ func _test_dots_and_combat() -> void:
 	card_applied.emit(CardData.upgrade_card(FLARE, &"damage", TALPA))
 	_send(FLARE, &"point_strike_burst", TALPA)
 	_send(FLARE, &"flare_stronger", TALPA)
-	_check(group, "Flare: danno 1, area doppia in raffica, bruciatura di due passi (%s)" % str(_taken(flare)), _taken(flare).size() == 3, "")
+	_check(group, "Flare: danno 1, area doppia in raffica, Focus doppio (%s)" % str(_taken(flare)), _taken(flare).size() == 3, "")
 	_check(group, "HUD: sotto Flare tre gruppi da un pallino (\"%s\")" % hud.shown_upgrades(flare), hud.shown_upgrades(flare) == "1 1 1", "")
 	var burst: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_burst")
 	var stronger: MoveAlterationData = rules.alteration_of(FLARE, &"flare_stronger")
@@ -599,7 +599,7 @@ func _test_dots_and_combat() -> void:
 	wheel._cursor = squad.moves_of(TALPA).find(FLARE)
 	var shown: Dictionary = wheel.shown()
 	var footer: String = shown.footer
-	_check(group, "lista del Focus: i pallini di Flare e in fondo \"%s\"" % footer, (shown.upgrades as PackedStringArray)[wheel._cursor] == "1 1 1" and footer.contains("Danno 1/3") and footer.contains("Area doppia in raffica") and footer.contains("Bruciatura +2 passi"), str(shown.upgrades))
+	_check(group, "lista del Focus: i pallini di Flare e in fondo \"%s\"" % footer, (shown.upgrades as PackedStringArray)[wheel._cursor] == "1 1 1" and footer.contains("Danno 1/3") and footer.contains("Area doppia in raffica") and footer.contains("Focus doppio se finisce chi brucia"), str(shown.upgrades))
 	wheel.on_focus_changed(false)
 	# La Raffica di Flare arriva al combattimento: con un'altra tecnica di
 	# Fuoco il colpo è grande il doppio, con una d'Acqua no.
@@ -624,16 +624,21 @@ func _test_world() -> void:
 	var away: Vector2 = _away_from_tamer(TALPA)
 	var side: Vector2 = away.orthogonal()
 	var origin: Vector2 = squad._world_positions[TALPA]
-	# Flare: Gocciolo senza alterazione, Ciottolo con la bruciatura di due passi.
+	# Flare: Gocciolo senza alterazione, Ciottolo col Focus doppio se finisce chi brucia.
 	var spots: PackedVector2Array = PackedVector2Array([origin + away * WORLD_GAP, origin + away * WORLD_GAP + side * WORLD_GAP])
 	var burning: PackedInt32Array = _place(spots)
 	var plain: int = _slot_of(MEDUSA, FLARE)
 	var strong: int = _slot_of(TALPA, FLARE)
-	for n: int in 2:
-		combat.on_technique_launched(plain, _techniques[plain], squad._world_positions[MEDUSA], spots[0], spots[0])
-		combat.on_technique_launched(strong, _techniques[strong], origin, spots[1], spots[1])
-		await _wait(0.05)
-	_check(group, "Flare due volte: senza alterazione la bruciatura cresce di un passo (%d), con Stato più forte di due (%d)" % [horde._burn_steps[burning[0]], horde._burn_steps[burning[1]]], horde._burn_steps[burning[0]] == 1 and horde._burn_steps[burning[1]] == 2, "")
+	for i: int in burning:
+		horde._apply_burn(i, 0.1, 3.0, false)
+		horde._hp[i] = 1.0
+	var back: PackedFloat32Array = PackedFloat32Array()
+	var listen: Callable = func(amount: float) -> void: back.append(amount)
+	horde.focus_returned.connect(listen)
+	combat.on_technique_launched(plain, _techniques[plain], squad._world_positions[MEDUSA], spots[0], spots[0])
+	combat.on_technique_launched(strong, _techniques[strong], origin, spots[1], spots[1])
+	horde.focus_returned.disconnect(listen)
+	_check(group, "Flare finisce uno che brucia: senza alterazione torna il suo Focus, con lei il doppio (%s)" % str(back), back == PackedFloat32Array([FLARE.burning_focus, FLARE.burning_focus * 2.0]), "")
 	await _clear()
 	# Whiplash: prima colpisce tutta la linea, con lo Scambio solo la punta
 	# (e la linea è lunga il doppio).

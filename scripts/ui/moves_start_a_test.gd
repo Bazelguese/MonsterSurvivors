@@ -45,7 +45,7 @@ const GESTURES: Array[TechniqueData.Gesture] = [
 ## Lo stato che ogni mossa lascia: quello del suo elemento (passo M19); Rend
 ## e Flurry qui sono in mano alla talpa, coi suoi artigli di Terra.
 const STATES: Array[TypeData.ElementState] = [
-	TypeData.ElementState.BURN, TypeData.ElementState.BURN, TypeData.ElementState.SLOW,
+	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.SLOW,
 	TypeData.ElementState.SLOW, TypeData.ElementState.SLOW, TypeData.ElementState.UNBALANCED,
 	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED,
 ]
@@ -196,7 +196,7 @@ func _check_data() -> void:
 			_check(tag, "il gesto è uno di quelli del suo elemento (%s)" % move.type.display_name, move.type.gestures.has(move.gesture), str(move.type.gestures))
 			# Lo stato del suo elemento.
 			var own: TypeData.ElementState = move.element_state()
-			_check(tag, "lascia lo stato del suo elemento (%s)" % _state_name(own), STATES[k] == own and own != TypeData.ElementState.NONE, "stato dell'elemento %d" % own)
+			_check(tag, "lascia lo stato del suo elemento (%s)" % _state_name(own), STATES[k] == own and (own != TypeData.ElementState.NONE) == move.leaves_element_state, "stato dell'elemento %d" % own)
 		# Il nome è quello di una riga delle liste dei mostri (gruppo d'inizio,
 		# livello o obiettivo), che non ha ancora un file o ha proprio questo.
 		var row: Array = rows.get(move.display_name, [])
@@ -250,8 +250,10 @@ func _test_area_move(k: int) -> void:
 	_check(tag, "il colpo è della mossa e lascia il segno", attack.technique == live and attack.leaves_mark and attack.can_react, "")
 	# Danno: dentro esattamente quello della mossa, fuori niente.
 	var damage_ok: bool = true
-	for hp: float in inside_hp:
-		damage_ok = damage_ok and absf(ENEMY_HP - hp - move.damage) <= DAMAGE_TOLERANCE
+	for n: int in inside_hp.size():
+		# Flame Lance: più danno per ogni nemico già attraversato (sono messi in fila).
+		var due: float = move.damage * (1.0 + minf(move.pierce_growth * n, move.pierce_growth_max))
+		damage_ok = damage_ok and absf(ENEMY_HP - inside_hp[n] - due) <= DAMAGE_TOLERANCE
 	_check(tag, "%d dentro: %s di danno ognuno" % [inside.size(), _num(move.damage)], damage_ok, _hp_list(inside_hp))
 	var untouched: bool = true
 	for hp: float in outside_hp:

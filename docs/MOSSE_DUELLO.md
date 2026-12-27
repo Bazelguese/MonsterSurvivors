@@ -157,15 +157,17 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Fuoco: accumulare la bruciatura e farla scoppiare
 
+*Riviste col passo N7 (2026-12-27). "Il segno" senza danno: lascia l'elemento sul boss, o fa scattare la reazione con quello che c'è già, ma non riempie lo Squilibrio. Tutte tranne Blaze Trail servono solo ad attaccare: nel turno del boss la voce resta nel menu, spenta.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Flare | L | Spinge | Danno 20 e uno strato. Se il boss bruciava già, ridà 5 Focus |
-| Hot Breath | L | Prepara | Danno 12 e **due strati** |
-| Fan the Flames | L | Prepara | Danno 5 e **raddoppia gli strati** (almeno uno in più) |
-| Flame Lance | L | Spinge | Danno 18, trapassa. +50% se il boss ha l'armatura rotta |
-| Blaze Trail | M | Prepara | Danno 22 e uno strato; la scia ne aggiunge un altro all'inizio dei tuoi prossimi 2 turni |
-| Lava Flow | M | Prepara | Danno 15, poi resta 3 turni da 10. Finché c'è, la bruciatura non si spegne |
-| Wildfire | P | Prepara | Danno 20, poi resta 3 turni e si allarga: 10, 20, 30 |
+| Flare | L | Spinge | Danno 20 e il segno, senza bruciatura. Se il boss brucia già, ridà 5 Focus |
+| Hot Breath | L | Prepara | Danno 12 e uno strato |
+| Fan the Flames | L | Prepara | Nessun danno: **raddoppia gli strati** (almeno uno in più). Se il boss non brucia non si può lanciare |
+| Flame Lance | L | Spinge | Danno 18 e il segno. +50% se il boss ha l'armatura rotta. La resistenza conta (prima no) |
+| Blaze Trail | M | Prepara | Al lancio solo il segno. La striscia fa 14 all'inizio dei prossimi 2 turni del boss. È l'unica del Fuoco che si usa anche in difesa |
+| Lava Flow | M | Prepara | Al lancio solo il segno, poi resta 3 turni da 10. Finché c'è, la bruciatura non si spegne |
+| Wildfire | P | Prepara | Al lancio solo il segno, poi resta 3 turni e si allarga: 10, 20, 30 |
 | Powder Keg | P | Chiude | Al lancio niente. Finché è lì la bruciatura non si spegne. All'inizio del tuo turno dopo scoppia: danno 40, **consuma la bruciatura** e fa +11 per strato. Se il boss è a terra lo prende prima di rialzarsi. Vale come una mossa: segno, reazione, Squilibrio; se lo manda a terra, ci resta per tutto il tuo turno e salta il suo |
 
 ### Acqua: rallentare, curare, ridare ciò che si è perso
@@ -311,7 +313,7 @@ Non sono fra le 90: con loro le mosse del gioco sono 97. Regole e numeri dell'or
 
 ### Tre esempi di giro
 
-- **Da solo, in tre giri.** Il furetto usa Hot Breath (2 strati), al giro dopo Fan the Flames (4 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 44, dopo che la bruciatura ha già fatto 60 danni per conto suo. In tutto 70 Focus. Con Blaze Trail al posto di Hot Breath gli strati arrivano a 5, per 10 Focus in più.
+- **Da solo, in tre giri.** Il furetto usa Hot Breath (1 strato), al giro dopo Fan the Flames (2 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 22. In tutto 70 Focus. Se un compagno fa bruciare il boss con una mossa sua, gli strati salgono prima.
 - **Aiutarsi.** Il lemure lancia Ball Lightning (3 cariche), il colibrì Needlestorm: tre dei sei aghi fanno scattare una scarica. L'ordine lo hai scelto tu: prima il lemure, poi il colibrì.
 - **Aspettare il boss.** La tartaruga mette Bear Trap; il boss attacca, resta all'amo e perde l'attacco; al giro dopo Clamp Down ×2,2 sull'armatura rotta. In quel turno il boss è in guardia, quindi un'altra tagliola lo ferirebbe senza fermarlo.
 
@@ -321,7 +323,7 @@ Non sono fra le 90: con loro le mosse del gioco sono 97. Regole e numeri dell'or
 ┌─ Scintillo ── ardore ◆◆◆◇◇ ──────────────────────────────────────────────┐
 │ 1  Attacco base    ★ Fuoco   gratis   10   +6 Focus, +1 ardore            │
 │ 2  Flare           ★ Fuoco     15     24   ridà 5 Focus: brucia già       │
-│ 3  Fan the Flames  ★ Fuoco     15      6   bruciatura da 2 a 4            │
+│ 3  Fan the Flames  ★ Fuoco     15     --   bruciatura da 2 a 4            │
 │ 4  Powder Keg      ★ Fuoco     40     --   riposa: torna al prossimo giro │
 │ 5  Flèche          ★ Fuoco     40     86   CHIUDE! consuma 3 ardore       │
 └───────────────────────────────────────────────────────────────────────────┘

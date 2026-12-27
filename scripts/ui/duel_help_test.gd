@@ -117,6 +117,25 @@ func _check_reading() -> void:
 		if await _to_help():
 			_check("%s: al secondo attacco lui non c'è più" % who, _hud.state.fighter != helper)
 			_reads("%s: e si legge ancora" % who, "è intervenuto", "squad")
+	# Le mosse che servono solo ad attaccare restano nel menu, spente, e dicono
+	# perché; chi ha solo quelle non viene chiamato (passo N7).
+	var plain: DuelSetup = _squad(3)
+	for i: int in 3:
+		var kept: Array[TechniqueData] = [load("res://data/moves/fire/flare.tres"), load("res://data/moves/fire/hot_breath.tres")]
+		if i > 0:
+			kept.append(load("res://data/moves/fire/blaze_trail.tres"))
+		plain.fighters[i].moves = kept
+	await _open(plain)
+	await _to_help()
+	_check("solo mosse d'attacco: non viene chiamato", Array(_hud.state.can_act) == [0, 1, 1])
+	for row: int in range(1, _rows.size()):
+		while _hud.state.cursor != row:
+			_press(&"move_down")
+		await _settle(12)
+		_check("%s: %s" % [_hud.state.names[row], "si usa anche in difesa" if row == 3 else "non si usa in difesa, e resta spenta"], _rows[row].usable == (row == 3), _rows[row].reason)
+		_read_card(_hud.state.names[row], row)
+		if row < 3:
+			_reads("%s: il motivo" % _hud.state.names[row], "non in difesa", "fan")
 	# L'attacco speciale si annuncia.
 	await _open(_squad(3))
 	_duel.special_warned.emit(_duel.boss.special, true)
@@ -202,6 +221,7 @@ func _check_stats() -> void:
 func _read_all(values: PackedFloat32Array, how: String) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
+	files = _spread(files)
 	var read: int = 0
 	for start: int in range(0, files.size(), 4):
 		var setup: DuelSetup = _squad(2)
@@ -209,7 +229,7 @@ func _read_all(values: PackedFloat32Array, how: String) -> void:
 			setup.fighters[i].moves = setup.fighters[i].moves.duplicate()
 		var some: Array[TechniqueData] = []
 		for k: int in mini(4, files.size() - start):
-			some.append(load(files[start + k]) as TechniqueData)
+			some.append(DuelHelpSamples.with_help(load(files[start + k])))
 		setup.fighters[0].moves = some
 		setup.fighters[0].values = values
 		await _open(setup)
@@ -322,6 +342,7 @@ func _check_places(who: String) -> void:
 func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
+	files = _spread(files)
 	_check("ci sono tutte le mosse", files.size() == 97, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
@@ -329,7 +350,7 @@ func _check_all_moves() -> void:
 			var some: Array[TechniqueData] = []
 			for k: int in 4:
 				if start + i * 4 + k < files.size():
-					some.append(load(files[start + i * 4 + k]) as TechniqueData)
+					some.append(DuelHelpSamples.with_help(load(files[start + i * 4 + k])))
 			setup.fighters[i].moves = some
 		await _open(setup)
 		await _to_help()
@@ -519,7 +540,7 @@ func _squad(count: int) -> DuelSetup:
 		fighter.power_multiplier = 2.0
 		var moves: Array[TechniqueData] = []
 		for file: String in MOVES[i]:
-			moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+			moves.append(DuelHelpSamples.move(file))
 		fighter.moves = moves
 		fighters.append(fighter)
 	setup.fighters = fighters
@@ -569,6 +590,26 @@ func _to_help() -> bool:
 			elif _hud.state.is_choosing():
 				_press(&"pick_1")
 	return false
+
+
+# Le mosse che servono solo ad attaccare, una ogni quattro: chi ha solo quelle non
+# viene chiamato a intervenire.
+func _spread(files: PackedStringArray) -> PackedStringArray:
+	var help: PackedStringArray = []
+	var attack: PackedStringArray = []
+	for file: String in files:
+		(attack if DuelHelpSamples.with_help(load(file)).duel.attack_only else help).append(file)
+	var out: PackedStringArray = []
+	var a: int = 0
+	var h: int = 0
+	while out.size() < files.size():
+		if a < attack.size() and (out.size() % 4 == 3 or h == help.size()):
+			out.append(attack[a])
+			a += 1
+		else:
+			out.append(help[h])
+			h += 1
+	return out
 
 
 func _moves_in(folder: String, out: PackedStringArray) -> void:

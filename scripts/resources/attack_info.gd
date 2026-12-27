@@ -59,6 +59,16 @@ var burn_seconds: float = 0.0
 var burn_grows: bool = false
 ## Di quanti passi cresce (alterazione Stato più forte di Flare: 2).
 var burn_growth_steps: int = 1
+## Fan the Flames: cresce e basta, chi non brucia non prende niente.
+var only_grows_burn: bool = false
+## Lava Flow: a chi brucia già restano almeno tanti secondi (0 = niente).
+var burn_hold_seconds: float = 0.0
+## Flare: il Focus che torna se prende chi brucia (null = niente). È lo stesso
+## oggetto in tutti i pezzi del lancio, così torna una volta sola.
+var focus_back: FocusBack
+## Flame Lance: più danno per ogni nemico già attraversato, fino a un massimo.
+var pierce_growth: float = 0.0
+var pierce_growth_max: float = 0.0
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0
@@ -209,6 +219,20 @@ var execute_elite_below: float = 0.0
 var weakest_target: bool = false
 
 
+## Quanto Focus torna da un lancio, e quanto ne è già tornato.
+class FocusBack:
+	var amount: float = 0.0
+	## Quante volte tanto se ha finito chi bruciava.
+	var kill_factor: float = 1.0
+	var given: float = 0.0
+
+	## Quello che manca, segnandolo come dato.
+	func take(killed: bool) -> float:
+		var due: float = maxf(amount * (kill_factor if killed else 1.0) - given, 0.0)
+		given += due
+		return due
+
+
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
 	damage = p_damage
 	attack_type = p_attack_type
@@ -228,6 +252,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.stun_seconds = stun_seconds
 	copy.burn_damage_per_second = burn_damage_per_second
 	copy.burn_seconds = burn_seconds
+	copy.burn_hold_seconds = burn_hold_seconds
+	copy.only_grows_burn = only_grows_burn
 	copy.terror_seconds = terror_seconds
 	copy.unbalance_seconds = unbalance_seconds
 	copy.weaken_fraction = weaken_fraction

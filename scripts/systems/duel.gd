@@ -1272,8 +1272,8 @@ func _offer() -> void:
 	var openings: Array[DuelOpeningData] = []
 	for choice: int in _choice_count(_actor):
 		var element: TypeData = _choice_element(fighter, choice)
-		var hits_boss: bool = _choice_hits_boss(fighter, choice)
 		var data: DuelMoveData = _version(fighter, choice)
+		var hits_boss: bool = _choice_hits_boss(fighter, choice) or (data != null and data.leaves_mark)
 		var cast: DuelMoves.Cast = _moves.forecast(_actor, choice, data) if data != null else null
 		var usable: bool = _usable(fighter, choice)
 		names.append(_choice_name(fighter, choice))

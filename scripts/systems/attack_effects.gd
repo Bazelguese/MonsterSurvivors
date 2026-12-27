@@ -317,7 +317,7 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			else:
 				# Passo M26: un colpo che arriva dopo ma non brucia (Downdraft
 				# col suo Scambio) mostra un piccolo vortice al posto della miccia.
-				var fuse: Sheet = Sheet.FLAMES if technique.element_state() == TypeData.ElementState.BURN else Sheet.VORTEX
+				var fuse: Sheet = Sheet.FLAMES if technique.type.element_state == TypeData.ElementState.BURN else Sheet.VORTEX
 				_circle(fuse, point, size * config.fuse_flame_scale, color, technique.fuse_seconds)
 		return
 	# Le Forme del passo M20: tre colpi a triangolo, tre linee a ventaglio
@@ -422,6 +422,10 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 		_:
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
+			# Un Campo (passo N7) al lancio non colpisce: si vede solo l'area che
+			# resta, che manda il combattimento (il fantasma della mira la mostra).
+			if technique.no_launch_hit and not ghost:
+				return
 			var vfx: TechniqueData.Vfx = _launch_vfx(technique)
 			if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
 				vfx = TechniqueData.Vfx.BURST

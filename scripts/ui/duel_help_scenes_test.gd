@@ -60,7 +60,12 @@ func _check_moves(part: Vector2i) -> void:
 		var count: int = 2 + n % 3
 		var who: int = n % count
 		# Ogni bersaglio a turno, domatore compreso: anche chi aiuta sé stesso.
-		await _play(load(files[n]) as TechniqueData, count, who, (n / count) % (count + 1) - 1)
+		# Chi serve solo ad attaccare non interviene (passo N7); gli interventi tolti
+		# da parte si guardano ancora, perché provano i pezzi delle scene.
+		var move: TechniqueData = DuelHelpSamples.with_help(load(files[n]))
+		if move.duel.attack_only:
+			continue
+		await _play(move, count, who, (n / count) % (count + 1) - 1)
 
 
 ## Quello che si è visto di un attacco.
@@ -392,7 +397,7 @@ func _film_one(folder: String, title: String, who: int, on: int) -> void:
 	RenderingServer.render_loop_enabled = _movie and special
 	var plain: bool = title.begins_with("attack")
 	if not special and not plain:
-		setup.fighters[who].moves = [load("res://data/moves/%s.tres" % title) as TechniqueData] as Array[TechniqueData]
+		setup.fighters[who].moves = [DuelHelpSamples.move(title)] as Array[TechniqueData]
 	await _open(setup)
 	var file: String = folder.path_join(title.replace("/", "_"))
 	if special:

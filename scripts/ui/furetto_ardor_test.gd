@@ -6,8 +6,7 @@ extends CanvasLayer
 ## 1. all'inizio: l'ardore c'è, vuoto, e si vede nell'HUD e nella scheda del
 ##    furetto nella lista del Focus; le descrizioni delle mosse;
 ## 2. l'obiettivo "ardore al massimo 5 volte" (Powder Keg) contato dal sistema
-##    Mosse col segnale dell'ardore, una volta per ogni arrivo al massimo, e
-##    "bruciatura che cresce 5 volte" (Fan the Flames), contato dal passo M7;
+##    Mosse col segnale dell'ardore, una volta per ogni arrivo al massimo;
 ## 3. la stoccata a segno accende l'ardore, una volta per stoccata anche se
 ##    trapassa più nemici;
 ## 4. da fermo si spegne piano: niente per i primi secondi, poi a velocità
@@ -62,8 +61,6 @@ const KILL_DAMAGE: float = 10000000.0
 const THRUST_FIRST: float = 0.9
 const THRUST_STEP: float = 0.6
 ## Flame Lance per l'obiettivo: i nemici in fila a tanto dal furetto e fra loro.
-const LANCE_FIRST: float = 3.0
-const LANCE_STEP: float = 1.5
 ## Flèche: il punto mirato, a tanto dal furetto.
 const LEAP_DISTANCE: float = 5.0
 
@@ -212,15 +209,14 @@ func _test_start() -> void:
 # --- 2. Gli obiettivi ------------------------------------------------------------
 
 # Powder Keg: ogni arrivo al massimo conta 1 (restarci no); dopo 5 l'obiettivo
-# è raggiunto e Powder Keg (dal passo M20 ha il suo file) va in attesa. Fan the
-# Flames: le bruciature che crescono coi colpi di Flame Lance.
+# è raggiunto e Powder Keg (dal passo M20 ha il suo file) va in attesa.
 func _test_goals() -> void:
 	var group: String = "obiettivi"
 	_current = group
 	var keg: MoveEntry = _goal_row(MoveEntry.Goal.ARDOR_MAXED)
-	var fan: MoveEntry = _goal_row(MoveEntry.Goal.BURN_GROWN)
-	_check(group, "le righe della lista: %s %d → %s, %s %d → %s" % [keg.goal_text if keg != null else "?", keg.goal_count if keg != null else 0, keg.planned_name if keg != null else "?", fan.goal_text if fan != null else "?", fan.goal_count if fan != null else 0, fan.planned_name if fan != null else "?"], keg != null and fan != null and keg.planned_name == "Powder Keg" and fan.planned_name == "Fan the Flames" and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.ARDOR_MAXED) and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.BURN_GROWN), "")
-	if keg == null or fan == null:
+	_check(group, "la riga della lista: %s %d → %s" % [keg.goal_text if keg != null else "?", keg.goal_count if keg != null else 0, keg.planned_name if keg != null else "?"], keg != null and keg.planned_name == "Powder Keg" and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.ARDOR_MAXED), "")
+	_check(group, "far crescere la bruciatura non è più un obiettivo suo (passo N7)", _goal_row(MoveEntry.Goal.BURN_GROWN) == null, "")
+	if keg == null:
 		return
 	var maxed_from: int = _maxed.size()
 	for k: int in keg.goal_count - 1:
@@ -244,35 +240,6 @@ func _test_goals() -> void:
 	squad._gain_ardor(FURETTO, _data.ardor_max)
 	_check(group, "un altro arrivo al massimo non lo raggiunge di nuovo", _goals.slice(reached_from).size() == 1, "")
 	squad._set_ardor(FURETTO, 0.0)
-	# Fan the Flames: tre nemici in fila, Flame Lance li trapassa tre volte.
-	# La prima mette la bruciatura, le altre due la fanno crescere: 6 ≥ 5 (il
-	# conto si ferma a 5). Il furetto sta fermo per tutte e tre: da libero
-	# scatterebbe in mezzo alla fila (il gruppo più fitto), lasciandosi alle
-	# spalle il primo nemico.
-	var lance: int = _slot_of_move(FURETTO, FLAME_LANCE)
-	_kill_all()
-	await _wait(0.3)
-	await _wait_free([FURETTO])
-	var origin: Vector2 = squad._world_positions[FURETTO]
-	var row: PackedVector2Array = PackedVector2Array()
-	for k: int in 3:
-		row.append(origin + Vector2(LANCE_FIRST + LANCE_STEP * k, 0.0))
-	_place(row)
-	_stand_still(FURETTO, true)
-	var struck_from: int = _struck.size()
-	var grown: Array = []
-	for cast: int in 3:
-		await _wait_free([FURETTO])
-		var at: Vector2 = squad._world_positions[FURETTO]
-		_cast(lance, at, at + Vector2(FLAME_LANCE.attack_range, 0.0))
-		await _wait_launch(lance)
-		await _wait(0.2)
-		grown.append(moves.goal_count(FURETTO, MoveEntry.Goal.BURN_GROWN))
-	_stand_still(FURETTO, false)
-	var pierced: Array = _struck.slice(struck_from).filter(func(s: Array) -> bool: return s[2] == FURETTO and s[3] != null and s[3].source_file() == FLAME_LANCE).map(func(s: Array) -> int: return s[1])
-	_check(group, "Fan the Flames: ognuna delle tre lance trapassa tutti e 3 i nemici in fila", pierced == [3, 3, 3], "presi %s" % str(pierced))
-	var fan_reached: Array = _goals.slice(reached_from).filter(func(g: Array) -> bool: return g[0] == FURETTO and g[1] == fan)
-	_check(group, "Fan the Flames: la prima lancia accende 3 bruciature (0 cresciute), la seconda le fa crescere (3), la terza raggiunge %d (contato dal passo M7)" % fan.goal_count, grown == [0, 3, fan.goal_count] and fan_reached.size() == 1, "conti %s, raggiunto %d volte" % [str(grown), fan_reached.size()])
 	_kill_all()
 	await _wait(0.3)
 
@@ -365,8 +332,9 @@ func _test_dashes() -> void:
 			var used: Array = _used.filter(func(u: Array) -> bool: return u[0] == launch[2] and u[1] == slot)
 			_check(group, "%s: danno x%.2f, area uguale" % [tag, multiplier], used.size() == 1 and _near(used[0][2], multiplier) and is_equal_approx(used[0][3], 1.0), str(used.map(func(u: Array) -> String: return "x%.3f, x%.3f" % [u[2], u[3]])))
 			var hits: Array = _areas.filter(func(h: Array) -> bool: return h[0] >= launch[2] and (h[4] as AttackInfo).technique == technique)
+			var base: float = technique.damage_per_second * CombatSystem.BURN_TICK if technique.no_launch_hit else technique.damage
 			var size: float = technique.radius if technique.shape != TechniqueData.Shape.LINE else technique.width
-			_check(group, "%s: il colpo fa %.2f (base %.2f), misura %.2f" % [tag, technique.damage * multiplier, technique.damage, size], hits.size() == 1 and _near((hits[0][4] as AttackInfo).damage, technique.damage * multiplier) and _near(hits[0][3], size), str(hits.map(func(h: Array) -> String: return "%.2f, %.2f" % [(h[4] as AttackInfo).damage, h[3]])))
+			_check(group, "%s: il colpo fa %.2f (base %.2f), misura %.2f" % [tag, base * multiplier, base, size], hits.size() == 1 and _near((hits[0][4] as AttackInfo).damage, base * multiplier) and _near(hits[0][3], size), str(hits.map(func(h: Array) -> String: return "%.2f, %.2f" % [(h[4] as AttackInfo).damage, h[3]])))
 			if not hits.is_empty():
 				damages.append((hits[0][4] as AttackInfo).damage)
 			var gain: float = _data.ardor_per_dash if Squad._moves_monster(move) else 0.0

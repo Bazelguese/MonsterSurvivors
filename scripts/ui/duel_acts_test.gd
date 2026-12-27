@@ -350,7 +350,7 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 		if not close or (move.duel.hit_sheet != null and name_of == "area_shown") or (shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE):
 			continue
 		if DuelStageConfig.is_dash(move):
-			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved")[0][1]
+			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved" or other[0] == "support_resolved")[0][1]
 			_check("%s: la scia parte col mostro" % title, resolved - (event[1] as float) > CONFIG.numbers_of(act).travel * 0.5, "%.2f prima" % (resolved - (event[1] as float)))
 		else:
 			_check("%s: il disegno sta fra il mostro e il boss" % title, a.distance_to(boss_at) < 4.5, "%.1f" % a.distance_to(boss_at))
@@ -550,10 +550,11 @@ func _check_lone() -> void:
 	await _pause(1.0)
 	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
 	# Anche se a finirlo è una trappola, a scena ferma: prima si vede il colpo.
+	# Una trappola che ferisce: la Buca no.
 	await _open(3, null)
 	for title: String in moves:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
-			if effect.kind == DuelMoveEffect.Kind.TRAP and (_duel.get("_moves") as DuelMoves).placed.is_empty():
+			if effect.kind == DuelMoveEffect.Kind.TRAP and effect.damage > 0.0 and (_duel.get("_moves") as DuelMoves).placed.is_empty():
 				_place(moves[title], effect)
 	_play(0)
 	for k: int in 2:
@@ -671,7 +672,7 @@ func _check_hits() -> void:
 		var boss: DuelFigure = _stage.boss_figure()
 		_check("%s: è grande come il boss, non come un mostro" % title, tall > boss.side * 0.4, "%.1f contro %.1f" % [tall, boss.side])
 		_play(1)
-		await _wait_for("support_resolved" if title in NO_DAMAGE else "action_resolved")
+		await _wait_for("support_resolved" if title in NO_DAMAGE or data.leaves_mark or title == "fire/fan_the_flames" else "action_resolved")
 		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == data.hit_sheet)
 		_check("%s: si vede una volta, addosso al boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(boss.home.x, boss.home.z)) < 1.6, "%d volte" % shown.size())
 		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) else 0), "%d" % _count("technique_shown"))
@@ -1115,6 +1116,10 @@ func _open(count: int, move: TechniqueData) -> void:
 	lost.resize(count + 1)
 	lost.fill(5.0)
 	_duel.set("_life_lost", lost)
+	# Fan the Flames fa solo crescere il fuoco che c'è già.
+	if move != null and move.only_grows_burn:
+		_duel._states.apply(TypeData.ElementState.BURN)
+		_duel._offer()
 	await get_tree().process_frame
 	_events.clear()
 

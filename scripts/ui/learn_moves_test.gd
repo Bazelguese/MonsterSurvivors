@@ -415,15 +415,15 @@ func _test_signature_full() -> bool:
 
 func _test_no_duplicates() -> void:
 	var group: String = "doppioni"
-	var chomp: TechniqueData = _move(_ferret_data, "Chomp")
+	var fan: TechniqueData = _move(_ferret_data, "Fan the Flames")
 	var lava_flow: TechniqueData = _move(_ferret_data, "Lava Flow")
 	_levels.add_levels(_ferret, 5)
 	await _frames(3)
-	_check(group, "furetto al livello 11: Lava Flow (9) e Chomp (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, chomp]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "furetto al livello 11: Lava Flow (9) e Fan the Flames (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
 	_levels.remove_levels(_ferret, 8)
 	_levels.add_levels(_ferret, 8)
 	await _frames(3)
-	_check(group, "livelli persi e ripresi: niente di nuovo, Lava Flow e Chomp una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, chomp]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "livelli persi e ripresi: niente di nuovo, Lava Flow e Fan the Flames una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
 	_check(group, "la talpa (livello 9) e la tartaruga non hanno niente in attesa", _moves.pending_moves(_mole).is_empty() and _moves.pending_moves(_turtle).is_empty() and _screen.shown_page() == "", "")
 
 
@@ -436,7 +436,7 @@ func _test_pact_and_recruit() -> void:
 	var reserve: ReserveSystem = $Main/Reserve
 	reserve._places = 0
 	reserve._announce()
-	var chomp: TechniqueData = _move(_ferret_data, "Chomp")
+	var fan: TechniqueData = _move(_ferret_data, "Fan the Flames")
 	var ferret_before: Array[TechniqueData] = _squad.moves_of(_ferret)
 	# Un élite della linea della talpa, sconfitto accanto al domatore.
 	var kind_index: int = -1
@@ -481,14 +481,14 @@ func _test_pact_and_recruit() -> void:
 	# Dal passo M20 prima Lava Flow (livello 9, ha il suo file): rifiutata.
 	_check(group, "E apre il patto e sopra la proposta: \"%s può imparare Lava Flow\"" % _ferret_data.name_at(1), opened and _pact_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Lava Flow" % _ferret_data.name_at(1), _screen.shown_title())
 	await _key(KEY_3)
-	await _until(func() -> bool: return _screen.shown_title().ends_with("Chomp"))
+	await _until(func() -> bool: return _screen.shown_title().ends_with("Fan the Flames"))
 	await _wait(SETTLE)
-	_check(group, "rifiutata Lava Flow, poi \"%s può imparare Chomp\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Chomp" % _ferret_data.name_at(1) and _learning_opens == opens + 1, _screen.shown_title())
+	_check(group, "rifiutata Lava Flow, poi \"%s può imparare Fan the Flames\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Fan the Flames" % _ferret_data.name_at(1) and _learning_opens == opens + 1, _screen.shown_title())
 	await _click_at(_screen.click_point(0))
 	await _frames(3)
 	var expected: Array[TechniqueData] = ferret_before.duplicate()
-	expected.append(chomp)
-	_check(group, "clic su Impara: il furetto impara Chomp", _eq(_squad.moves_of(_ferret), expected) and _screen.shown_page() == "", _names(_squad.moves_of(_ferret)))
+	expected.append(fan)
+	_check(group, "clic su Impara: il furetto impara Fan the Flames", _eq(_squad.moves_of(_ferret), expected) and _screen.shown_page() == "", _names(_squad.moves_of(_ferret)))
 	await _until(func() -> bool: return _pact_screen.shown_page() == "offerte")
 	await _wait(SETTLE)
 	_check(group, "poi le offerte del patto", _pact_screen.shown_page() == "offerte", _pact_screen.shown_page())
@@ -632,7 +632,7 @@ func _test_goals() -> void:
 	_kill_all()
 	await _frames(3)
 
-	# Furetto: morti mentre bruciano (la bruciatura è sua) e bruciature cresciute.
+	# Furetto: morti mentre bruciano (la bruciatura è sua).
 	points = _place(5)
 	for k: int in 3:
 		_hit(points[k], _burn(slot_a, false))
@@ -641,14 +641,7 @@ func _test_goals() -> void:
 	_hit(points[3], _kill(-1, null))
 	await _frames(3)
 	_check(group, "morto mentre brucia (fuoco del furetto, colpo di nessuno): conta; quello che bruciava per la talpa no", _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 1, "%d" % _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING))
-	for k: int in 3:
-		_hit(points[1], _burn(slot_a, true))
-	await _frames(2)
-	_check(group, "bruciatura cresciuta 3 volte: l'HUD mostra la più vicina a finire, \"Bruciature cresciute 3/%d → Fan the Flames\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.BURN_GROWN) == 3 and _hud.shown_goal(slot_a) == "Bruciature cresciute 3/%d → Fan the Flames" % GOAL_TEST, _hud.shown_goal(slot_a))
-	_hit(points[2], _burn(slot_b, true))
-	_hit(points[2], _burn(slot_a, true))
-	await _frames(2)
-	_check(group, "fatta crescere dalla talpa non conta; dal furetto sì: raggiunto, e l'HUD passa a \"Morti nel fuoco 1/%d\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.BURN_GROWN) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.BURN_GROWN)) and _hud.shown_goal(slot_a) == "Morti nel fuoco 1/%d → Wildfire" % GOAL_TEST, _hud.shown_goal(slot_a))
+	_check(group, "l'HUD mostra la più vicina a finire, \"Morti nel fuoco 1/%d → Wildfire\"" % GOAL_TEST, _hud.shown_goal(slot_a) == "Morti nel fuoco 1/%d → Wildfire" % GOAL_TEST, _hud.shown_goal(slot_a))
 	_hit(points[1], _kill(-1, null))
 	_hit(points[2], _kill(-1, null))
 	_hit(points[4], _kill(-1, null))
@@ -659,10 +652,10 @@ func _test_goals() -> void:
 	_hit(points[0], _kill(slot_b, null))
 	await _frames(3)
 	# Resta l'ardore al massimo (Powder Keg, dal passo M12): l'HUD passa a quello.
-	# Fan the Flames e Wildfire hanno il loro file dal passo M20: in attesa.
-	var fan: TechniqueData = _goal_entry(furetto, MoveEntry.Goal.BURN_GROWN).move
+	# Wildfire ha il suo file dal passo M20: in attesa. (Fan the Flames dal passo
+	# N7 si impara al livello 11.)
 	var wildfire: TechniqueData = _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING).move
-	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, Fan the Flames e Wildfire in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and fan != null and wildfire != null and _eq(_moves.pending_moves(slot_a), [fan, wildfire]) and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, "%s | %s" % [_names(_moves.pending_moves(slot_a)), _hud.shown_goal(slot_a)])
+	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto e in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and wildfire != null and _eq(_moves.pending_moves(slot_a), [wildfire]) and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, "%s | %s" % [_names(_moves.pending_moves(slot_a)), _hud.shown_goal(slot_a)])
 	_kill_all()
 	await _frames(3)
 

@@ -5211,3 +5211,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: mosse comuni 72 su 72; le prove di orda, duello, schermate e brughiera (43 gruppi) passano; sul canyon provati mira, mosse, squadra e oggetti. Con le squadre di prima il duello dura quanto prima, contro tutti e quattro i boss. Una squadra fatta quasi solo di mosse comuni vince lo stesso ma ci mette circa metà tempo in più (10-11 giri invece di 6-7).
 - Nel canyon il controllo dello scatto oltre una roccia falliva già prima di N6: pretendeva numeri identici fino all'ultima cifra. Ora ammette solo quel rumore; il punto d'arrivo era giusto.
 - Aperto: il giudizio di Davide. Il prossimo passo è N7, le mosse riviste.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Fuoco riviste
+
+- Deciso da Davide: provato N6, "Si sente, vai avanti". N7 si fa un elemento alla volta, aspettando il suo giudizio dopo ognuno.
+- Fatto: le otto mosse di Fuoco funzionano come nelle schede (`nuovo_sistema/mosse_di_fuoco.md`), nell'orda e nel duello. A far bruciare è Hot Breath; Fan the Flames fa crescere la bruciatura che c'è già e non fa danno; Flare ridà Focus se chi prende brucia; Flame Lance si scalda lungo la fila; Blaze Trail lascia una striscia che scotta; Lava Flow scorre e non lascia spegnere il fuoco; Powder Keg scoppia dopo un secondo; Wildfire si allarga con chi ci cade.
+- Nel duello Blaze Trail, Lava Flow e Wildfire non colpiscono subito: lasciano il segno (o fanno scattare la reazione) e fanno danno nei turni dopo. In difesa resta solo Blaze Trail: le altre nel turno del boss si leggono ma sono spente. Lo stesso vale per le sei mosse comuni che non sono interventi (resta Riparo).
+- Il furetto impara Fan the Flames al livello 11 al posto di Chomp, quindi non ha più l'obiettivo "bruciature cresciute".
+- Scelte di Claude, da confermare: tutti i numeri; il Focus che torna da Flare è sempre almeno uno in meno di quanto è costata; con un boss che non brucia Fan the Flames non si può lanciare.
+- Per le prove: gli interventi tolti sono da parte in `data/duel/help_samples/`, così i pezzi degli interventi si controllano ancora tutti.
+- Trovato guardando i filmati e corretto: con Area alta, Hot Breath mostrava per un attimo palle di fuoco enormi (succedeva già prima); quando Wildfire si allargava ingigantiva anche le fiamme e ne sovrapponeva tante. Ora un effetto più largo sparge i suoi disegni e non li ingigantisce (`tallest_per_length` e `lasting_body_max` in `volume_effects.tres`).
+- La colata di Lava Flow avanza sempre dello stesso pezzo a ogni scatto, a qualunque fps, e la lista del Focus dice chi prende davvero quando la mossa si chiude, non tutta la linea.
+- Verificato: Fuoco e morso 121 su 121; colpi legati, orda, duello (tutte le coreografie, interventi, schermate), quattro boss, brughiera (43 gruppi). Il duello con mostri di livello 12 dura 8, 7 e 5 giri con 2, 3 e 4 mostri, e si vince quasi sempre. Le otto mosse guardate filmate, nell'orda e nel duello. Il controllo della telecamera a Focus riaperto (`test_burst_exit`) ogni tanto sbaglia di un centesimo di schermo, secondo dove si trova il lemure: succedeva già prima.
+- Aperto: il giudizio di Davide sul Fuoco. Poi l'Acqua.

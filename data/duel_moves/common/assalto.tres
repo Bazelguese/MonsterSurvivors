@@ -15,5 +15,6 @@ text = "Un colpo secco del suo elemento: gli lascia il segno, non lo stato."
 note = "lascia il segno, non lo stato"
 damage = 18.0
 leaves_state = false
+attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 0

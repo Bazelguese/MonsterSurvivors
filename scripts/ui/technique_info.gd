@@ -32,6 +32,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
 		parts.append("%s al secondo" % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
+	if technique.no_launch_hit:
+		parts.append("resta %s s" % _number(technique.duration))
 	if technique.by_zone:
 		parts.append("solo il nemico più vicino: da vicino gli corre addosso, da lontano tira")
 	elif technique.owner_element and technique.damage <= 0.0:
@@ -132,7 +134,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	var element_state: TypeData.ElementState = technique.element_state()
 	if element != null and technique.leaves_element_state:
 		element_state = element.element_state
-	var state: String = STATE_WORDS.get(element_state, "")
+	var state: String = STATE_WORDS.get(element_state, "") if not technique.only_grows_burn else ""
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
 	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:
@@ -187,7 +189,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
 	# Solo per chi brucia: Stuzzica lascia lo stato di chi la usa.
 	var burns: TypeData = element if element != null else technique.type
-	if technique.burn_growth_steps > 1 and burns != null and burns.element_state == TypeData.ElementState.BURN:
+	if technique.only_grows_burn:
+		parts.append("fa crescere di %d passi la bruciatura di chi brucia già (fino a %d); su chi non brucia, niente" % [technique.burn_growth_steps, STATES_CONFIG.burn_max_steps])
+	elif technique.burn_growth_steps > 1 and burns != null and burns.element_state == TypeData.ElementState.BURN:
 		parts.append("la bruciatura cresce di %d passi (fino a %d)" % [technique.burn_growth_steps, STATES_CONFIG.burn_max_steps])
 	if technique.split_strikes > 1:
 		match technique.effect:
@@ -201,6 +205,21 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("%d linee a ventaglio" % technique.fan_lines)
 	if technique.area_growth > 0.0:
 		parts.append("%s fino a x%s" % ["si allunga" if technique.shape == TechniqueData.Shape.LINE else "si allarga", _number(1.0 + technique.area_growth)])
+	# Le mosse riviste (passo N7).
+	if technique.burning_focus > 0.0:
+		parts.append("se prende chi brucia già torna %s Focus%s" % [_number(technique.burning_focus), "" if technique.burning_focus_kill <= 1.0 else ", %s se lo finisce" % _number(technique.burning_focus * technique.burning_focus_kill)])
+	if technique.pierce_growth > 0.0:
+		parts.append("+%d%% di danno per ogni nemico attraversato (fino a +%d%%)" % [roundi(technique.pierce_growth * 100.0), roundi(technique.pierce_growth_max * 100.0)])
+	if technique.flow_speed > 0.0:
+		parts.append("scorre piano in avanti")
+	if technique.flow_pool > 0.0:
+		parts.append("in fondo si raccoglie in una pozza")
+	if technique.burn_hold_seconds > 0.0:
+		parts.append("a chi ci sta sopra la bruciatura non si spegne")
+	if technique.catch_growth > 0.0:
+		parts.append("si allarga a ogni nemico che ci cade dentro (fino a x%s)" % _number(1.0 + technique.catch_growth_max))
+	if technique.sparks_early:
+		parts.append("un'altra mossa del suo elemento la fa scoppiare subito")
 	if technique.follows_caster:
 		parts.append("segue il mostro")
 	if technique.finale_fire > 0.0:
@@ -364,6 +383,8 @@ static func duel_line(technique: TechniqueData) -> String:
 ## va dove c'è posto, come sul poster della scelta della squadra.
 static func help_line(technique: TechniqueData) -> String:
 	var data: DuelMoveData = technique.duel if technique.duel != null else technique.source_file().duel
+	if DUEL_CONFIG.interventions and data != null and data.attack_only:
+		return "Se attacca il boss: non si usa in difesa."
 	if not DUEL_CONFIG.interventions or data == null or data.intervention == null:
 		return ""
 	return "Se attacca il boss, %s: %s" % [data.intervention.style_name().to_lower(), data.intervention.text]

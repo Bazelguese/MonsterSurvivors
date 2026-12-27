@@ -415,6 +415,8 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	_adding_shown = strength
 	if volume.ground != null:
 		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
+	# Un'area che resta e si allarga sparge i suoi disegni, non li ingigantisce.
+	var stature: float = _stature(scale, across) if not lasting else minf(_stature(scale, across), config.lasting_body_max)
 	if volume.body != null:
 		if volume.body_spots.is_empty():
 			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2.ZERO, across, across, direction, row, seconds, delay, 0.0, flags))
@@ -423,7 +425,7 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 			var late: float = volume.body_delays[k] if k < volume.body_delays.size() else 0.0
 			var phase: float = volume.body_phases[k] if k < volume.body_phases.size() else 0.0
 			var offset: Vector2 = direction * (spot.x * scale) + sideways * (spot.y * across)
-			lasts = maxf(lasts, _add_layer(volume.body, at, offset, across * spot.z, across * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
+			lasts = maxf(lasts, _add_layer(volume.body, at, offset, stature * spot.z, stature * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
 	if volume.flier != null:
 		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
@@ -444,6 +446,13 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	_e_strength[e] = strength
 	if volume.light_strength > 0.0:
 		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume, strength)
+
+
+# Quanto si ingrandisce ciò che sta in piedi o vola: segue la larghezza, ma non
+# oltre tallest_per_length volte la lunghezza. Un cono aperto dalla statistica Area
+# è largo il triplo: le palle di fuoco no.
+func _stature(scale: float, across: float) -> float:
+	return minf(across, scale * config.tallest_per_length)
 
 
 # Mette in corso un foglio (a terra o in piedi). Risponde per quanto dura.
@@ -484,7 +493,8 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 	var lasts: float = 0.0
 	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
 	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
-	var up: Vector3 = Vector3.UP * across
+	var stature: float = _stature(scale, across)
+	var up: Vector3 = Vector3.UP * stature
 	for k: int in volume.flier_starts.size():
 		var start: Vector3 = volume.flier_starts[k]
 		var push: Vector3 = volume.flier_velocities[k]
@@ -496,7 +506,7 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 			duration = _add_layer(volume.flier, at, Vector2(from.x, from.z), scale * size, across * size, direction, row, maxf(seconds - volume.flier_delays[k], 0.0), late,
 					volume.flier_phases[k], flags | LAYER_FLIES | LAYER_SPANS)
 		else:
-			duration = _add_layer(volume.flier, at, Vector2(from.x, from.z), across * size, across * size, direction, row, volume.flier_lives[k], late,
+			duration = _add_layer(volume.flier, at, Vector2(from.x, from.z), stature * size, stature * size, direction, row, volume.flier_lives[k], late,
 					volume.flier_phases[k], LAYER_LASTS | LAYER_FLIES)
 		if duration <= 0.0:
 			continue
@@ -521,7 +531,8 @@ func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, directio
 	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
 	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
 	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
-	var up: Vector3 = Vector3.UP * across
+	var stature: float = _stature(scale, across)
+	var up: Vector3 = Vector3.UP * stature
 	for k: int in volume.kinds.size():
 		if share < 1.0 and fposmod(k * GOLDEN, 1.0) >= share:
 			continue
@@ -537,7 +548,7 @@ func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, directio
 		_p_life[i] = volume.lives[k]
 		_p_max[i] = volume.lives[k]
 		_p_size[i] = volume.sizes[k]
-		_p_pixel[i] = across / PIXELS_PER_UNIT
+		_p_pixel[i] = stature / PIXELS_PER_UNIT
 		_p_look[i] = row + volume.ramps[k] * RAMP_SHIFT
 		_p_step[i] = volume.steps[k]
 		_p_flags[i] = volume.flags[k]

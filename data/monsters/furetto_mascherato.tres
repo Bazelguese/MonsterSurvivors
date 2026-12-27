@@ -13,7 +13,6 @@
 [ext_resource type="Resource" path="res://data/moves/signatures/fleche.tres" id="tech_4"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
-[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="m1_3"]
 
 [ext_resource type="Resource" path="res://data/moves/fire/flame_lance.tres" id="m3_flame_lance"]
 [ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="m3_flare"]
@@ -93,8 +92,8 @@ level = 9
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("m1_1")
-move = ExtResource("m1_3")
-planned_name = "Chomp"
+move = ExtResource("m20_fan_the_flames")
+planned_name = "Fan the Flames"
 level = 11
 
 [sub_resource type="Resource" id="goal_1"]
@@ -104,14 +103,6 @@ planned_name = "Powder Keg"
 goal = 1
 goal_count = 5
 goal_text = "volte con l'ardore al massimo"
-
-[sub_resource type="Resource" id="goal_2"]
-script = ExtResource("m1_1")
-move = ExtResource("m20_fan_the_flames")
-planned_name = "Fan the Flames"
-goal = 2
-goal_count = 5
-goal_text = "volte che la bruciatura cresce su un nemico"
 
 [sub_resource type="Resource" id="goal_3"]
 script = ExtResource("m1_1")
@@ -246,6 +237,6 @@ ardor_glow_strength = 0.9
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
-goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_3")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

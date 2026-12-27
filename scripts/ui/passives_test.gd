@@ -273,16 +273,16 @@ func _test_duelist(m: int, p: PassiveData) -> void:
 	squad.set_passive(m, p)
 	await _wait_ready([first, other])
 	var round_a: Dictionary = await _focus_round([first, other])
-	_check_damage(p, "prima della raffica, con la passiva", round_a, first, _techniques[first].damage * (1.0 + p.bonus))
+	_check_damage(p, "prima della raffica, con la passiva", round_a, first, _launch_damage(first) * (1.0 + p.bonus))
 	_check_damage(p, "la tecnica di un altro mostro, seconda", round_a, other, _techniques[other].damage)
 	await _wait_ready([second, other])
 	var round_b: Dictionary = await _focus_round([other, second])
 	_check_damage(p, "la tecnica di un altro mostro, prima: niente bonus", round_b, other, _techniques[other].damage)
-	_check_damage(p, "seconda della raffica: niente bonus", round_b, second, _techniques[second].damage)
+	_check_damage(p, "seconda della raffica: niente bonus", round_b, second, _launch_damage(second))
 	squad.set_passive(m, null)
 	await _wait_ready([first, other])
 	var round_c: Dictionary = await _focus_round([first, other])
-	_check_damage(p, "prima della raffica, senza la passiva", round_c, first, _techniques[first].damage)
+	_check_damage(p, "prima della raffica, senza la passiva", round_c, first, _launch_damage(first))
 
 
 # Passo ardente: lo scatto verso il domatore lascia una scia di fuoco lungo il
@@ -774,6 +774,12 @@ func _check(p: PassiveData, what: String, ok: bool, detail: String) -> void:
 	print("  [%s] %s (%s)" % ["ok" if ok else "NO", what, detail])
 	if not ok:
 		_failures.append("%s: %s (%s)" % [p.display_name, what, detail])
+
+
+# Il danno del lancio di una tecnica: per un Campo è il primo scatto (passo N7).
+func _launch_damage(slot: int) -> float:
+	var technique: TechniqueData = _techniques[slot]
+	return technique.damage_per_second * CombatSystem.BURN_TICK if technique.no_launch_hit else technique.damage
 
 
 func _check_damage(p: PassiveData, what: String, launches: Dictionary, slot: int, expected: float) -> void:

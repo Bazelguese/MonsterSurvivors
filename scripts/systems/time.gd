@@ -151,6 +151,7 @@ func _process(delta: float) -> void:
 	_update_scene(delta)
 	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
 	# restare al rallentatore non riempie la barra.
+	_give_returned()
 	var before: float = focus
 	focus = minf(focus + config.focus_regen_per_second * _regen_share * delta * sim_speed, config.focus_max)
 	if focus != before:
@@ -176,6 +177,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	# Passo M33b: le tecniche partite (in testa alla coda) non tornano più.
 	while _paid.size() > _queue_size:
+		_last_paid = _paid[0]
 		_forget_paid(0)
 	if _burst_lock and _queue_size == 0:
 		_reopen_left = config.focus_reopen_delay
@@ -371,6 +373,23 @@ func _forget_paid(place: int) -> void:
 func on_focus_granted(amount: float) -> void:
 	focus = clampf(focus + amount, 0.0, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale focus_returned dell'orda (Flare): torna un po' di
+## Focus, sempre meno di quanto è costata la mossa. Si aspetta il fotogramma
+## dopo, quando si sa cosa era stato pagato.
+func on_focus_returned(amount: float) -> void:
+	_returned += amount
+
+
+func _give_returned() -> void:
+	if _returned <= 0.0:
+		return
+	var back: float = minf(_returned, _last_paid - 1.0)
+	_returned = 0.0
+	if back > 0.0:
+		_last_paid -= back
+		on_focus_granted(back)
 
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: ogni nemico mandato a
@@ -586,6 +605,9 @@ var _discount_share: float = 0.0
 # Quanto è costata ognuna delle tecniche in coda (in ordine): se una torna
 # indietro si restituisce quello, anche se intanto lo sconto è finito.
 var _paid: PackedFloat32Array = PackedFloat32Array()
+# Quanto è costata l'ultima tecnica partita, e il Focus che deve ancora tornare.
+var _last_paid: float = 0.0
+var _returned: float = 0.0
 # Colpi legati: quanto ognuna ha fatto risparmiare a quella dopo (Staffetta), e
 # il prezzo annunciato per la prossima (technique_priced).
 var _saved: PackedFloat32Array = PackedFloat32Array()

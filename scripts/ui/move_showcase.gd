@@ -303,6 +303,11 @@ func _crowd(horde: Node, at: Vector2, tamer: Vector2, move: TechniqueData) -> vo
 		var life: PackedFloat32Array = horde.get("_hp")
 		life[i] = 400.0 if k % 2 == 0 else maxf(move.damage * 0.8, 4.0)
 		horde.set("_hp", life)
+		# Fan the Flames e Flare: chi le prende brucia già, se no non si vede cosa fanno.
+		if move.only_grows_burn or move.burning_focus > 0.0:
+			life[i] = 400.0
+			horde.set("_hp", life)
+			horde.call("_apply_burn", i, 2.0, 6.0, false)
 
 
 # --- Il duello --------------------------------------------------------------------
@@ -333,6 +338,9 @@ func _record_duel(path: String) -> void:
 	if move.duel.effect_of(DuelMoveEffect.Kind.REWIND) != null:
 		# Vita persa nell'ultimo turno del boss: domatore, poi i mostri.
 		duel._life_lost = PackedFloat32Array([30.0, 25.0, 25.0, 25.0])
+	if move.only_grows_burn:
+		duel._states.apply(TypeData.ElementState.BURN)
+		duel._offer()
 	duel.on_action_chosen(1)
 	if not started.is_empty():
 		duel.on_support_target_chosen(maxi((started[-1] as PackedByteArray).find(1), 0))

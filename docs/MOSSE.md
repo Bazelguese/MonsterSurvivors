@@ -160,17 +160,19 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 
 #### Fuoco (approvato da Davide il 2026-12-03)
 
+*Riviste col passo N7 (2026-12-27): a far bruciare i nemici sono solo Hot Breath e Fan the Flames (che fa crescere la bruciatura che c'è). Le altre lasciano il segno del Fuoco. Schede in `nuovo_sistema/mosse_di_fuoco.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
+| 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira. Se chi la prende brucia già, ridà un po' di Focus | Leggera | nuova |
 | 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
 | 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa da Flèche del furetto, che resta lì e consuma l'ardore |
-| 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
-| 5 | **Lava Flow** | Colata lavica | Linea lunga | Una linea di fuoco che resta a terra e brucia chi ci passa | Media | dal codice (Colata) |
-| 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
-| 7 | **Hot Breath** | Fiato rovente | Cono | Un soffio di fiamme corto davanti a sé | Leggera | nuova |
-| 8 | **Fan the Flames** | Soffiare sul fuoco | Cono | Quasi niente danno, ma la bruciatura dei nemici nel cono cresce di molto | Leggera (forte di effetto) | nuova |
-| 9 | **Wildfire** | Rogo | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
+| 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea senza ferire e lascia una striscia di fuoco che brucia chi ci passa | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
+| 5 | **Lava Flow** | Colata lavica | Linea lunga | Scorre piano in avanti e resta a terra; a chi ci sta sopra la bruciatura non si spegne | Media | dal codice (Colata) |
+| 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto che trapassa la fila: +15% di danno per ogni nemico già attraversato, al massimo +75% | Leggera | nuova |
+| 7 | **Hot Breath** | Fiato rovente | Cono | Un soffio corto: poco danno, ma fa bruciare tutti | Leggera | nuova |
+| 8 | **Fan the Flames** | Soffiare sul fuoco | Cono | Niente danno: a chi brucia già la bruciatura cresce di due passi | Leggera (forte di effetto) | nuova |
+| 9 | **Wildfire** | Rogo | Area che resta | Un cerchio di fuoco che resta e si allarga ogni volta che un nemico ci cade dentro, al massimo del doppio | Pesante | nuova |
 
 La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) passa al catalogo dell'**Acqua** (Davide, 2026-12-03): il Fuoco non protegge.
 
@@ -381,7 +383,7 @@ Sei famiglie. La regola "un effetto principale e al massimo uno stato" (sezione 
 | Famiglia | Cosa cambia | Esempi su mosse dei cataloghi |
 | --- | --- | --- |
 | **Forma** | Cambia la mira | Flame Lance diventa tre lance a ventaglio; Hot Breath diventa un cerchio attorno al mostro |
-| **Stato più forte** (era "Stato in più": ogni mossa di catalogo lascia già lo stato del suo elemento; Davide, 2026-12-04) | Lo stato della mossa dura di più o cresce di più | Flare: su chi brucia già, la bruciatura cresce di due passi |
+| **Stato più forte** (era "Stato in più": ogni mossa di catalogo lascia già lo stato del suo elemento; Davide, 2026-12-04) | Lo stato della mossa dura di più o cresce di più | Sea Spray: rallenta il doppio |
 | **Finale** | Alla fine succede qualcos'altro | Boulder Toss si spacca in tre sassi; Rolling Stone, quando si ferma, lascia una voragine |
 | **Scia** | Lascia qualcosa lungo il percorso | Slipstream lascia una scia di vento che confonde; Bayonet Charge lascia triboli |
 | **Scambio** | Dà una cosa e ne toglie un'altra | Powder Keg molto più grande ma con ricarica doppia; Ripple con area metà ma danno doppio |
@@ -427,14 +429,14 @@ Una per mossa (due se la sostituzione toglie un'alterazione del gesto). Si fanno
 
 | Mossa | Gesto | Alterazione propria |
 | --- | --- | --- |
-| Flare | Colpo su un punto | **Stato più forte:** su chi brucia già, la bruciatura cresce di due passi invece di uno |
-| Powder Keg | Colpo su un punto | **Finale:** dopo lo scoppio lascia fuoco a terra |
+| Flare | Colpo su un punto | **Focus:** se finisce un nemico che brucia, il Focus che torna è il doppio |
+| Powder Keg | Colpo su un punto | **Finale:** se un'altra mossa di Fuoco la colpisce prima del tempo, scoppia subito |
 | Hot Hop | Salto su un punto | **Scia:** lascia fuoco a terra all'andata e al ritorno |
 | Blaze Trail | Scatto in linea | Lascia già una scia: al posto della Scia del gesto ne ha due sue. **Scambio:** la scia dura il doppio, lo scatto è lungo metà. **Finale:** quando arriva, la scia si accende tutta insieme e colpisce chi ci sta sopra |
-| Lava Flow | Linea lunga | **Forma:** la colata si allunga piano finché dura |
+| Lava Flow | Linea lunga | **Forma:** dove finisce, la lava si raccoglie in una pozza larga |
 | Flame Lance | Linea lunga | **Finale:** in fondo alla linea si pianta a terra e brucia lì |
 | Hot Breath | Cono | **Scambio:** soffia per 2 secondi nella stessa direzione, ma ogni colpo fa meno danno |
-| Fan the Flames | Cono | **Scambio:** non fa danno, ma la bruciatura cresce di tre passi |
+| Fan the Flames | Cono | **Scambio:** la bruciatura cresce di tre passi invece di due, ma arriva più vicino |
 | Wildfire | Area che resta | **Finale:** quando si spegne lascia braci, piccole fiamme sparse che durano ancora un po' |
 
 **Acqua** (Davide, 2026-12-04). Niente pozze che restano (l'Acqua non ha "area che resta"), niente Focus al domatore (è Fioritura), niente nemici che tornano dov'erano (è Ritorno), niente danno restituito (è Parry del Metallo), e Downpour resta senza cura del domatore.

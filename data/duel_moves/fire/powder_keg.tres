@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/keg_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/vfx/keg_lay_hit.tres" id="lay"]
 [ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
@@ -15,26 +13,6 @@ consumes = true
 text_on = "consuma la bruciatura ×{n}"
 text_off = "più forte se brucia"
 
-[sub_resource type="Resource" id="iv_part_1"]
-script = ExtResource("iv_p")
-kind = 2
-amount = 25.0
-
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-amount = 0.45
-
-[sub_resource type="Resource" id="iv_part_3"]
-script = ExtResource("iv_p")
-kind = 18
-amount = 10.0
-
-[sub_resource type="Resource" id="iv"]
-script = ExtResource("iv_i")
-style = 1
-text = "Gli scoppia in faccia: danno 25, −45%. Chi interviene perde 10 di vita."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
-
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -42,10 +20,11 @@ role = 2
 opening = ExtResource("opening")
 text = "Scoppia all'inizio del tuo turno dopo. Quando chiude consuma tutta la bruciatura."
 note = "scoppia al tuo prossimo turno"
+leaves_state = false
 damage = 40.0
 delayed = true
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
-intervention = SubResource("iv")
+attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 0
 hit_beats = PackedFloat32Array(0.12)

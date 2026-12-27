@@ -9,30 +9,18 @@
 
 [sub_resource type="Resource" id="own_powder_keg_finale_0"]
 script = ExtResource("alt_change")
-property = &"finale_fire"
+property = &"sparks_early"
 mode = 3
-amount = 0.8
-
-[sub_resource type="Resource" id="own_powder_keg_finale_1"]
-script = ExtResource("alt_change")
-property = &"duration"
-mode = 3
-amount = 3.0
-
-[sub_resource type="Resource" id="own_powder_keg_finale_2"]
-script = ExtResource("alt_change")
-property = &"damage_per_second"
-mode = 3
-amount = 5.0
+amount = 1.0
 
 [sub_resource type="Resource" id="own_powder_keg_finale"]
 script = ExtResource("alt_data")
 id = &"powder_keg_finale"
 family = 2
-short_name = "fuoco a terra dopo lo scoppio"
-text = "Dopo lo scoppio lascia fuoco a terra."
+short_name = "scoppia prima col fuoco"
+text = "Se un'altra mossa di Fuoco colpisce la carica prima del tempo, scoppia subito."
 in_game = true
-changes = Array[ExtResource("alt_change")]([SubResource("own_powder_keg_finale_0"), SubResource("own_powder_keg_finale_1"), SubResource("own_powder_keg_finale_2")])
+changes = Array[ExtResource("alt_change")]([SubResource("own_powder_keg_finale_0")])
 
 [resource]
 script = ExtResource("1")
@@ -49,9 +37,8 @@ attack_range = 9.0
 radius = 3.5
 vfx = 5
 effect = 0
-damage = 30.0
+damage = 42.0
 fuse_seconds = 1.0
-burn_damage_per_second = 4.0
-burn_seconds = 4.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

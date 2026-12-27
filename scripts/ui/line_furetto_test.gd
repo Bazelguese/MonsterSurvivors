@@ -42,7 +42,8 @@ const PROBE_MIN_DISTANCE: float = 5.0
 const PROBE_SPACING: float = 3.0
 ## Le mosse che la prova usa (i file).
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
-const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
+## Dal passo N7 è l'unica delle sue che mette la bruciatura.
+const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
 const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
 const FLECHE: TechniqueData = preload("res://data/moves/signatures/fleche.tres")
 
@@ -122,7 +123,7 @@ func _ready() -> void:
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
 	# Le mosse d'inizio del furetto: Blaze Trail e Tail Sweep (vedi sopra).
-	squad.set_start_moves(FERRET, [BLAZE_TRAIL, TAIL_SWEEP] as Array[TechniqueData])
+	squad.set_start_moves(FERRET, [HOT_BREATH, TAIL_SWEEP] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2)
 	_spawn_left = spawn_every
@@ -152,7 +153,7 @@ func _run() -> void:
 	var stage_3: StageData = _data.stages[2]
 
 	_current = "stadio 2"
-	var start: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, TAIL_SWEEP]
+	var start: Array[TechniqueData] = [RIPOSTE, HOT_BREATH, TAIL_SWEEP]
 	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	print("Stadio 2: %s" % stage_2.display_name)
 	await _evolve(1, stage_2.passives[0])
@@ -167,7 +168,7 @@ func _run() -> void:
 	print("Stadio 3: %s" % stage_3.display_name)
 	await _evolve(2, stage_3.passives[0])
 	var leap: int = _slot_of_move(FERRET, FLECHE)
-	var full: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, TAIL_SWEEP, FLECHE]
+	var full: Array[TechniqueData] = [RIPOSTE, HOT_BREATH, TAIL_SWEEP, FLECHE]
 	_check("stadio 3", "arriva la firma Flèche nel quarto posto: %s" % _names_of(full), _has_moves(FERRET, full) and _data.stage_signature_moves(2) == ([FLECHE] as Array[TechniqueData]), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > FERRET and _names[FERRET] == stage_3.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_leap(leap)
@@ -342,7 +343,7 @@ func _test_live_ember(p: PassiveData) -> void:
 # passiva scade dopo i suoi secondi.
 func _test_eternal_burn(p: PassiveData) -> void:
 	_current = p.display_name
-	var slot: int = _slot_of_move(FERRET, BLAZE_TRAIL)
+	var slot: int = _slot_of_move(FERRET, HOT_BREATH)
 	var technique: TechniqueData = _techniques[slot]
 	for with: bool in [false, true]:
 		squad.set_passive(FERRET, p if with else null)
@@ -354,15 +355,7 @@ func _test_eternal_burn(p: PassiveData) -> void:
 		var hit: Array = _launch_hits.get(slot, [])
 		var expected: float = INF if with else technique.burn_seconds
 		var attack: AttackInfo = hit[0] if not hit.is_empty() else null
-		_check(p.display_name, "%s: il colpo dello scatto brucia per %s" % [tag, "sempre" if with else "%.1f s" % expected], attack != null and (is_inf(attack.burn_seconds) if with else _near(attack.burn_seconds, expected)), "secondi: %s" % (str(attack.burn_seconds) if attack != null else "nessun colpo"))
-		# Anche il fuoco a terra (le sue copie del colpo).
-		await _wait(technique.duration + 0.5)
-		var ground_ok: bool = false
-		for id: int in _ticks:
-			var tick: Array = _ticks[id]
-			if tick[0] >= start and tick[5] == technique.source_file():
-				ground_ok = is_inf(tick[6]) if with else _near(tick[6], expected)
-		_check(p.display_name, "%s: anche il fuoco a terra brucia per %s" % [tag, "sempre" if with else "%.1f s" % expected], ground_ok, "")
+		_check(p.display_name, "%s: il colpo brucia per %s" % [tag, "sempre" if with else "%.1f s" % expected], attack != null and (is_inf(attack.burn_seconds) if with else _near(attack.burn_seconds, expected)), "secondi: %s" % (str(attack.burn_seconds) if attack != null else "nessun colpo"))
 		# Lascia passare il tempo in cui le bruciature normali scadono.
 		await _wait(technique.burn_seconds + 3.0)
 		var expired: int = _burn_ends_by(FERRET, start, false).size()
@@ -412,7 +405,7 @@ func _test_heroic_moment(p: PassiveData) -> void:
 # vita massima. Le bruciature degli altri, o senza la passiva, niente.
 func _test_punishment(p: PassiveData) -> void:
 	_current = p.display_name
-	var line: int = _slot_of_move(FERRET, BLAZE_TRAIL)
+	var line: int = _slot_of_move(FERRET, HOT_BREATH)
 	var technique: TechniqueData = _techniques[line]
 	squad.set_passive(FERRET, p)
 	# Una bruciatura senza autore attorno al domatore, che non è del furetto:

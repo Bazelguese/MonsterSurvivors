@@ -21,3 +21,4 @@ act = 6
 text = "Cura chi scegli, sé stesso compreso. Se è a terra, lo rialza."
 note = "cura {heal}% chi scegli, o lo rialza"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true

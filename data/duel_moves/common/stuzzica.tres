@@ -21,5 +21,6 @@ act = 3
 text = "Niente danno: gli lascia lo stato del suo elemento, più lungo del solito."
 note = "niente danno: lascia il suo stato, più lungo"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 3

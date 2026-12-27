@@ -90,6 +90,9 @@ signal enemies_confused(count: int, source: int)
 signal enemies_charged(count: int, source: int)
 signal enemies_trapped(count: int, source: int)
 signal burns_grown(count: int, source: int)
+## Flare ha preso qualcuno che bruciava: torna tanto Focus (il Tempo lo tiene
+## sotto a quello che è costata).
+signal focus_returned(amount: float)
 ## Dei nemici all'amo (l'esca della tartaruga, passo M15; lo erano già prima
 ## del colpo) hanno preso il danno di una tecnica: quanti, chi l'ha lanciata e
 ## quale (quella in campo della squadra). Serve all'obiettivo "all'amo morsi
@@ -405,6 +408,11 @@ var _confused_now: int = 0
 var _charged_now: int = 0
 var _trapped_now: int = 0
 var _burns_grown_now: int = 0
+# Il colpo in corso (Flare): ha preso chi bruciava, e l'ha finito.
+var _burning_struck: bool = false
+var _burning_killed: bool = false
+# Il colpo in corso (Flame Lance): quanti ne ha già attraversati prima di ognuno.
+var _pierced_before: Dictionary[int, int] = {}
 # Quanti nemici all'amo ha preso il colpo in corso, e con quale tecnica
 # (obiettivo "all'amo morsi da Clamp Down", vedi _report_goal_counts).
 var _hooked_struck_now: int = 0
@@ -1261,6 +1269,10 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Mira lontana: più lontano dal colibrì, più danno.
 	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
 		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
+	# Flame Lance: si scalda a ogni nemico che attraversa.
+	if attack.pierce_growth > 0.0:
+		damage *= 1.0 + minf(attack.pierce_growth * float(_pierced_before.get(i, 0)), attack.pierce_growth_max)
+	var burning: bool = attack.focus_back != null and _status[i] & STATUS_BURN != 0
 	# Whiplash: la punta della frustata fa più danno.
 	if attack.tip_multiplier != 1.0 and _pos[i].distance_to(attack.tip_origin) >= attack.tip_start:
 		damage *= attack.tip_multiplier
@@ -1295,6 +1307,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
 	if deals_damage and attack.execute_below > 0.0 and _hp[i] > 0.0 and _freeze_left[i] <= 0.0:
 		_try_execute(i, attack)
+	if burning:
+		_burning_struck = true
+		_burning_killed = _burning_killed or _hp[i] <= 0.0
 	if _hp[i] <= 0.0:
 		return knocked
 	_apply_attack_states(i, attack)
@@ -1725,7 +1740,10 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 			_stunned_now += 1
 	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
 		_apply_armor_break(i, attack.armor_break_bonus, attack.armor_break_seconds)
-	if attack.burn_seconds > 0.0 and attack.burn_damage_per_second > 0.0:
+	var burns_already: bool = _status[i] & STATUS_BURN != 0
+	if attack.burn_hold_seconds > 0.0 and burns_already:
+		_burn_left[i] = maxf(_burn_left[i], attack.burn_hold_seconds)
+	if attack.burn_seconds > 0.0 and attack.burn_damage_per_second > 0.0 and (burns_already or not attack.only_grows_burn):
 		_apply_burn(i, attack.burn_damage_per_second, attack.burn_seconds, attack.burn_grows, attack.burn_growth_steps)
 	var status: int = _status[i]
 	var updated: int = status
@@ -2072,6 +2090,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var struck: int = 0
 	_terrified_now = 0
 	_stunned_now = 0
+	_burning_struck = false
+	_burning_killed = false
+	if attack.pierce_growth > 0.0:
+		_count_pierced(shape, a, direction, length, size, half_angle)
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
 	for i: int in _count:
@@ -2144,8 +2166,24 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_hit_cause = KILL_HIT
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
+	if _burning_struck and attack.focus_back != null:
+		var back: float = attack.focus_back.take(_burning_killed)
+		if back > 0.0:
+			focus_returned.emit(back)
 	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
 	_echo_reactions(reacting, shape, a, b, size, attack)
+
+
+# Flame Lance: per ogni nemico dentro la linea, quanti ne incontra prima.
+func _count_pierced(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> void:
+	_pierced_before.clear()
+	var met: Array[Vector2] = []
+	for i: int in _count:
+		if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
+			met.append(Vector2((_pos[i] - a).dot(direction), i))
+	met.sort()
+	for k: int in met.size():
+		_pierced_before[int(met[k].y)] = k
 
 
 # Se il nemico i tocca l'area (stessa regola della mira).
