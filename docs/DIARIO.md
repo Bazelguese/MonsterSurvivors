@@ -5544,3 +5544,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
+
+## 2026-12-27 — Gli scheletri delle altre linee, gruppo 1
+
+- Deciso da Davide: "Vanno benissimo, ora devi fare anche gli altri", "Tutte le 28 linee", quattro alla volta con un video dopo ogni gruppo. Non sono nel gioco: si guardano nella vetrina.
+- Fatto: ossa e 21 movimenti per i 12 disegni di falena (Lumarva, Crisalume, Nefalena), scarabeo (Bracolo, Fornacio, Gigliofuso), barracuda (Bobinotto, Silurago, Rotaiodonte) e sfinge (Scolpino, Arenigma, Erosfinge). Sei tipi di corpo nuovi, che serviranno anche ai prossimi.
+- La vetrina ora ha 36 mostri, si caricano quando servono; frecce per cambiare mostro e linea.
+- Verificato: i controlli della vetrina passano per tutti e 36 (zampe non stirate, niente sotto terra, piedi che non scivolano, da fermo la figura di sempre); ogni movimento dei 12 nuovi guardato a fotogrammi su fondo verde, per i buchi e i bordi squadrati.
+- Aperto: il giudizio di Davide sul video; poi il gruppo 2 (coniglio, leone, lombrico, squalo).

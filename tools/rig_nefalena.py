@@ -57,8 +57,8 @@ def build_parts(src):
     wipe(src, [(58, 84), (69, 84), (69, 95), (58, 95)], [(48, 86), (55, 86), (55, 91), (48, 91)], [(4, 92), (12, 92), (12, 99), (4, 99)], [(40, 160), (50, 160), (50, 170), (40, 170)], [(186, 157), (194, 157), (194, 164), (186, 164)])
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     parts = []
-    for name, bones, shape, root in (("wing_r", ["wr1", "wr2"], WING_R, [(104, 142), (108, 112), (126, 100), (142, 112), (142, 160), (118, 164)]), ("wing_l", ["wl1", "wl2"], WING_L, [(52, 104), (72, 104), (84, 124), (84, 158), (64, 160), (56, 130)])):
-        wing = new(name, bones).reach(smooth_shape(root), outlined=False)
+    for name, bones, shape, root in (("wing_r", ["wr1", "wr2"], WING_R, [(104, 142), (108, 112), (126, 100), (142, 112), (142, 160), (118, 164)]), ("wing_l", ["wl1", "wl2"], WING_L, [(52, 104), (72, 102), (88, 118), (97, 138), (95, 156), (86, 166), (72, 158), (56, 130)])):
+        wing = new(name, bones).reach(smooth_shape(root), like=lambda c: ~dark(c) & (c.max(-1) > 0.3))
         wing.take_like(src, shape, lambda c: ~dark(c))
         parts.append(wing)
     af = new("arm_far", ["af1", "af2", "af3"]).reach(smooth_shape([(64, 134), (62, 116), (72, 106), (82, 116), (80, 136), (72, 146)]))

@@ -143,3 +143,25 @@ Misurato sul lavoro mio: il furetto circa 20 minuti, motore compreso; i tre di S
 - Per ogni disegno: da fermo ha la forma e i colori di oggi, solo più nitido; i piedi a terra non scivolano; niente zampe stirate, niente parti sotto terra; ogni movimento guardato fotogramma per fotogramma.
 - Le prove del duello di oggi passano tutte, con le ossa accese e spente, e `test_duel_balance` dà gli stessi risultati.
 - Il gate della fase 3 (i 24 disegni sembrano della stessa mano) resta com'è: le ossa non lo risolvono.
+
+## 11. Le altre 28 linee (deciso da Davide il 2026-12-27)
+
+"Vanno benissimo, ora devi fare anche gli altri", e alla domanda quali: "Tutte le 28 linee". Sono 84 disegni. Non sono ancora nel gioco: per ora si guardano muovere nella vetrina (`scenes/tests/test_rig.tscn`), e le loro ossa saranno già pronte quando ci entreranno.
+
+Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo ogni gruppo un video, e si aspetta il giudizio di Davide.
+
+| Gruppo | Linee | Stato |
+|---|---|---|
+| 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27**, aspetta il giudizio |
+| 2 | coniglio, leone, lombrico, squalo | |
+| 3-7 | le altre venti (`docs/LINEE_EVOLUTIVE.md`, sezioni 17-36) | l'ordine si decide strada facendo |
+
+Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
+
+- `rig_wings.py`: le ali di chi non ci vola (sfingi, uomo-falena).
+- `rig_worm.py`: chi si trascina come un bruco, e la fiamma in testa.
+- `rig_post.py`: chi sta piantato in piedi e dondola (il bozzolo).
+- `rig_biped.py`: in piedi su due gambe con due braccia.
+- `rig_bug.py`: sei zampe, tre per volta, e la palla coi piedini.
+- `rig_fish.py`: chi nuota nell'aria, con l'onda dalla testa alla coda, la bocca e gli anelli di corrente.
+

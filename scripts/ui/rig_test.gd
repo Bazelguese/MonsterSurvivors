@@ -3,9 +3,9 @@ extends Node3D
 ## all'altro nella radura del duello. A sinistra il disegno intero, mosso coi conti veri del gioco
 ## (DuelFigure nel duello; quando si sposta, il saltello o il galleggiamento della partita). A
 ## destra le ossa.
-## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
+## Tasti: frecce destra e sinistra (o Tab) il mostro dopo e quello prima, su e giu' la linea; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
 ## Gli umori: V stanco, B paura, N pronto, J esulta, K trionfa, L trasale.
-## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso, 14 Gocciolo, 15 Efirella, 16 Piumetea, 17 Spillino, 18 Tifoclo, 19 Uncinella, 20 Selvalla, 21 Voltino, 22 Ampero, 23 Lampuro); --tour il giro da
+## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST, tre stadi per linea nel secondo giro) o il nome del suo scheletro (--who=falena_3); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --moods solo gli umori); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
@@ -166,6 +166,9 @@ func _cast(who: int) -> void:
 	add_child(_new)
 	_new.setup(_picture, SIDE, _middle, not _rig.flipped, STAGE)
 	_new.wear(_rig, _picture, not _rig.flipped)
+	# L'ombra parte da ogni zampa, come nel duello.
+	_old.stand_on(Footing.none() if _rig.floats else Footing.of_picture(_picture, not _rig.flipped))
+	_new.root(_picture, not _rig.flipped, _rig.floats)
 	_look()
 	_start(Move.STAND)
 
@@ -181,7 +184,7 @@ func _build_words() -> void:
 	layer.add_child(_title)
 	for i: int in 2:
 		var label: Label = Label.new()
-		label.text = ["OGGI", "CON LE OSSA"][i]
+		label.text = ["SENZA OSSA", "CON LE OSSA"][i]
 		label.name = ["Old", "New"][i]
 		label.add_theme_font_size_override(&"font_size", 28)
 		label.add_theme_constant_override(&"outline_size", 10)
