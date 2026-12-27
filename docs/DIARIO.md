@@ -5314,6 +5314,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
 
+## 2026-12-27 — Registro del domatore: misure fisse, radura e attacco al clic
+- Chiesto da Davide: "le grandezze cambiano" a ogni clic, uno sfondo da gioco, l'animazione d'attacco cliccando.
+- Fatto: il riquadro del mostro è sempre quadrato e grande uguale (dipende solo dalla finestra) e dentro tutti i mostri e gli stadi hanno la stessa scala, quella della camera che filma le ossa; nome e stadio su una riga, tasti degli stadi e caselle dell'elenco alti uguali; frecce del mostro prima e dopo accanto al nome. Sfondo: la radura del duello fotografata da Godot (`test_duel_scenery.tscn -- --shot`), dietro l'apparecchio e dentro il riquadro.
+- Fatto: `tools/dex_idle/` registra anche l'attacco (`hit` di `RigData.roles`: morso, sferzata...) con lo stesso riquadro (ora 1,6 volte il disegno); clic sul mostro, A o Invio lo fanno attaccare, poi torna fermo. Le linee senza ossa fanno uno scatto. Animazioni compresse con `method=5` (con 6 ci voleva un minuto l'una).
+- Verificato con Playwright a 1280x700, 1280x900, 1600x1080 e 420x860: una sola misura per finestra, tutto dentro lo schermo, nessun errore; nessun fotogramma tocca i bordi.
+- Davide: "Rimetti la crescita". Ogni stadio cresce attorno ai piedi dentro il riquadro fisso (0,68 / 0,9 / 1,08, le proporzioni di prima); oltre 1,11 l'attacco dello stadio 3 uscirebbe dai bordi. L'impaginazione resta la stessa.
+- Aperto: il giudizio di Davide sulla pagina.
+
 ## 2026-12-27 — Set del domatore, P1: i temi Corvi e Abissi
 
 - Deciso da Davide: ogni set diventa un tema da tre ("3 set corvo, 3 abissali"), e restano pezzi di equipaggiamento, non personaggi diversi: sotto si riconosce il domatore. Elenco e passi P1-P6 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
