@@ -46,6 +46,16 @@ func faces_right() -> bool:
 	return data.sprite_faces_right if data.stages.is_empty() else data.stages[_stage()].sprite_faces_right
 
 
+## Il suo scheletro (null = non ce l'ha).
+func rig() -> RigData:
+	return data.rig_at(_stage())
+
+
+## Quanta vita ha, da 0 a 1.
+func life_share() -> float:
+	return life / maxf(max_life, 1.0)
+
+
 # --- Cosa se ne legge ----------------------------------------------------------------------
 
 ## Sulla testa: elemento e livello, o perché non sta attorno al fuoco.

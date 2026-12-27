@@ -901,6 +901,8 @@ script = ExtResource("duel_announce")
 [connection signal="life_changed" from="MonsterHealth" to="Squad" method="on_monster_life_changed"]
 [connection signal="monster_damaged" from="MonsterHealth" to="Squad" method="on_monster_damaged"]
 [connection signal="bones_toggled" from="BonesKey" to="Squad" method="on_bones_toggled"]
+[connection signal="bones_toggled" from="BonesKey" to="SquadSelect" method="on_bones_toggled"]
+[connection signal="bones_toggled" from="BonesKey" to="CampMenu" method="on_bones_toggled"]
 [connection signal="monster_revived" from="MonsterHealth" to="Squad" method="on_monster_revived"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="TechniqueWheel" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="TechniqueWheel" method="on_monster_revived"]

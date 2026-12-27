@@ -6,7 +6,7 @@ extends Node
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --tour             il giro della pagina, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 47
+const EXPECTED: int = 54
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
@@ -57,6 +57,7 @@ func _run() -> void:
 		await _real()
 		await _keys()
 		await _mouse()
+		await _bones()
 		await _seats()
 		_page_reads()
 		_page_fits()
@@ -74,6 +75,11 @@ func _start() -> void:
 	# Il Cacciatore si prova vestito dal guardaroba.
 	if _class == 2:
 		SquadSelect._look.put_all(($Main/SquadSelect as SquadSelect).wardrobe.sets[5])
+	var first: SunsetStage = ($Main/SquadSelect as SquadSelect).stage()
+	await _key(KEY_F6)
+	var off: bool = not first._has_bones and not _camp.stage()._bones
+	await _key(KEY_F6)
+	_check(off and first._has_bones and _camp.stage()._bones, "F6, nella prima schermata, spegne e riaccende le ossa in tutti i menu")
 	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
 	await _frames(40)
@@ -220,6 +226,69 @@ func _mouse() -> void:
 	await _frames(30)
 
 
+# --- Le ossa --------------------------------------------------------------------------------------
+
+func _bones() -> void:
+	# Due a terra (uno galleggiava), uno con poca vita.
+	_fake([0, 2, 1, 5, 7, 3], [2, 1, 1, 2, 0, 2], 4, 1, [1, 2])
+	_camp.on_monster_life_changed(3, 20.0, 98.0)
+	_pause._show_squad()
+	await _frames(30)
+	var stage: CampStage = _camp.stage()
+	var wrong: PackedStringArray = PackedStringArray()
+	var stiff: PackedStringArray = PackedStringArray()
+	var before: Array[PackedVector2Array] = []
+	for k: int in 6:
+		var figure: RigFigure = stage.figure(k)
+		var monster: CampMonster = _camp.shown()[k]
+		if figure.body == null or figure.body.data != monster.rig() or figure.layers != 0:
+			wrong.append(monster.display_name)
+			before.append(PackedVector2Array())
+			continue
+		before.append(_joints(figure.body))
+	await _frames(25)
+	for k: int in 6:
+		if stage.figure(k).body != null and (_stirred(before[k], _joints(stage.figure(k).body)) < 1.0) != _camp.shown()[k].is_down:
+			stiff.append(_camp.shown()[k].display_name)
+	_check(wrong.is_empty(), "ognuno ha le ossa del suo stadio, e il disegno intero non si vede", wrong)
+	_check(stiff.is_empty(), "chi è in piedi respira, chi è a terra sta fermo", stiff)
+	var high: PackedStringArray = PackedStringArray()
+	for k: int in [1, 2]:
+		var body: RigBody = stage.figure(k).body
+		if body.clip != stage.figure(k).move_name("fall") or stage.body_of(k).size.y > stage._sheet_part(k, 0.92) or body.lowest_point() < -8.0:
+			high.append("%s %s %s" % [_camp.shown()[k].display_name, body.clip, body.reach()])
+	_check(high.is_empty(), "chi è a terra è crollato, e il suo nome scende con lui", high)
+	_check(stage.figure(3).is_tired() and not stage.figure(0).is_tired() and not stage.figure(1).is_tired(), "chi ha poca vita sta curvo")
+	_camp.look_at_one(3)
+	await _frames(6)
+	_check(stage.figure(3).body.clip == stage.figure(3).move_name("hop"), "chi viene davanti salta con le sue zampe", stage.figure(3).body.clip)
+	await _frames(40)
+	var shown: Array[bool] = []
+	for turn: int in 2:
+		# Le squadre finte non sentono i segnali: qui il tasto non arriva (quello vero si prova all'inizio).
+		_camp.on_bones_toggled()
+		await _frames(2)
+		shown.append(range(6).all(func(k: int) -> bool: return (stage.figure(k).body == null) == (turn == 0) and stage.figure(k).layers == (1 if turn == 0 else 0)))
+	_check(shown[0] and shown[1], "si può tornare ai disegni interi, e di nuovo alle ossa", shown)
+	_pause.back()
+	await _frames(30)
+
+
+# Di quanti pixel si è mosso l'osso che si è mosso di più.
+func _stirred(before: PackedVector2Array, now: PackedVector2Array) -> float:
+	var most: float = 0.0
+	for i: int in now.size():
+		most = maxf(most, now[i].distance_to(before[i]))
+	return most
+
+
+func _joints(body: RigBody) -> PackedVector2Array:
+	var all: PackedVector2Array = PackedVector2Array()
+	for i: int in body.get_bone_count():
+		all.append(body.moved(i))
+	return all
+
+
 # --- Il bivacco -----------------------------------------------------------------------------------
 
 # Tutte le linee, in tutti gli stadi e in ogni posto: i nomi non si coprono, i musi si vedono.
@@ -289,7 +358,7 @@ func _sheet_of(k: int) -> Rect2:
 	var stage: CampStage = _camp.stage()
 	var figure: DuelFigure = stage.figure(k)
 	var view: Basis = stage.config.shot.view()
-	var feet: Vector3 = figure.feet + Vector3.UP * (figure.lift + figure.hover)
+	var feet: Vector3 = figure.feet + Vector3.UP * (figure.lift + stage.hover_of(k))
 	var low: Vector2 = stage._on_sheet(feet - view.x * figure.side * 0.5)
 	return Rect2(low, stage._on_sheet(feet + view.x * figure.side * 0.5 + view.y * figure.side) - low).abs()
 

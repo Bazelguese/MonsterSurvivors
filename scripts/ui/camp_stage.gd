@@ -2,7 +2,7 @@ class_name CampStage
 extends TextureRect
 ## Il bivacco della pagina Squadra: la radura di notte col falò, i mostri in campo attorno al fuoco,
 ## quelli in riserva fuori dalla luce, il domatore in piedi. Chi si guarda viene davanti con un
-## balzo e chi c'era torna al suo posto. Un mondo a parte, che disegna e si muove solo mentre la
+## balzo e chi c'era torna al suo posto. I mostri hanno le ossa (RigFigure), come nel duello. Un mondo a parte, che disegna e si muove solo mentre la
 ## pagina è aperta. Non sa niente della partita: riceve i CampMonster da CampMenu.
 
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
@@ -11,6 +11,8 @@ const FILTER: PackedScene = preload("res://scenes/hd2d_filter.tscn")
 const BELLY_UP: float = 172.0
 ## Quanto è largo un corpo nel suo disegno, e fin dove arriva in altezza.
 const BODY: Vector2 = Vector2(0.72, 0.92)
+## Di quanto ognuno comincia a respirare dopo quello prima, in secondi: insieme sembrerebbero uno solo.
+const BREATH_APART: float = 0.77
 
 @export var config: CampConfig
 
@@ -20,7 +22,12 @@ var _camera: Camera3D
 var _scenery: DuelScenery
 var _fire: CampFire
 var _tamer: DuelTamer
-var _figures: Array[DuelFigure] = []
+var _figures: Array[RigFigure] = []
+## Lo scheletro che ognuno ha addosso, e quanto è alto chi è steso, in parti del suo disegno.
+var _worn: Array[RigData] = []
+var _lying: PackedFloat32Array = PackedFloat32Array()
+## --no-bones: le foto si possono rifare anche col disegno intero.
+var _bones: bool = not OS.get_cmdline_user_args().has("--no-bones")
 var _monsters: Array[CampMonster] = []
 var _seats: PackedVector3Array = PackedVector3Array()
 var _looked: int = -1
@@ -89,11 +96,13 @@ func open(monsters: Array[CampMonster], looked: int) -> void:
 	_world.size = _sharp_size()
 	_seats = _seats_of(monsters)
 	while _figures.size() < monsters.size():
-		var figure: DuelFigure = DuelFigure.new()
+		var figure: RigFigure = RigFigure.new()
 		_world.add_child(figure)
 		figure.setup(null, 1.0, Vector3.ZERO, false, config.clearing)
 		figure.face(maxf(config.shot.tilt, 0.0), config.shot.turn)
 		_figures.append(figure)
+		_worn.append(null)
+		_lying.append(0.0)
 	for k: int in _figures.size():
 		_figures[k].visible = k < monsters.size()
 		if k < monsters.size():
@@ -114,6 +123,14 @@ func look(looked: int) -> void:
 			_figures[k].hop_home(config.hop_height, config.hop_seconds)
 
 
+## Tutti con le ossa, o tutti col disegno intero.
+func on_bones_toggled() -> void:
+	_bones = not _bones
+	if _running:
+		for k: int in _monsters.size():
+			_stand(k)
+
+
 ## Da chiamare a pagina svanita: da qui non disegna più.
 func stop() -> void:
 	_set_running(false)
@@ -128,11 +145,16 @@ func body_of(k: int) -> Rect2:
 	var figure: DuelFigure = _figures[k]
 	var up: Vector3 = config.shot.view().y
 	var aside: Vector3 = config.shot.view().x
-	var feet: Vector3 = figure.feet + Vector3.UP * (figure.lift + figure.hover)
-	var tall: float = figure.side * (BODY.y if not _monsters[k].is_down else minf(_lying_ink(_monsters[k].picture) + 0.04, BODY.y))
+	var feet: Vector3 = figure.feet + Vector3.UP * (figure.lift + hover_of(k))
+	var tall: float = figure.side * (BODY.y if not _monsters[k].is_down else minf(_lying[k] + 0.04, BODY.y))
 	var low: Vector2 = _on_sheet(feet - aside * figure.side * BODY.x * 0.5)
 	var high: Vector2 = _on_sheet(feet + aside * figure.side * BODY.x * 0.5 + up * tall)
 	return Rect2(low, high - low).abs()
+
+
+## Quanto sta sospeso da terra: chi ha le ossa lo fa nei suoi movimenti.
+func hover_of(k: int) -> float:
+	return config.hover if _monsters[k].floats() and not _monsters[k].is_down else 0.0
 
 
 ## Se sta al suo posto, e non in mezzo a un balzo.
@@ -151,8 +173,13 @@ func monster_at(point: Vector2) -> int:
 
 # --- Per le prove --------------------------------------------------------------------------
 
-func figure(k: int) -> DuelFigure:
+func figure(k: int) -> RigFigure:
 	return _figures[k]
+
+
+## Quanti pixel del foglio fa una parte del disegno di k, in altezza.
+func _sheet_part(k: int, share: float) -> float:
+	return absf(_on_sheet(_figures[k].feet + config.shot.view().y * _figures[k].side * share).y - _on_sheet(_figures[k].feet).y)
 
 
 func scenery() -> DuelScenery:
@@ -187,21 +214,33 @@ func _place_of(k: int) -> Vector3:
 # Subito al suo posto, senza balzi.
 func _stand(k: int) -> void:
 	var monster: CampMonster = _monsters[k]
-	var figure: DuelFigure = _figures[k]
+	var figure: RigFigure = _figures[k]
 	figure.home = _place_of(k)
 	figure.snap_home()
-	figure.fallen = 1.0 if monster.is_down else 0.0
-	figure.hover = config.hover if monster.floats() and not monster.is_down else 0.0
 	figure.shown = config.away_shown if monster.where == CampMonster.Where.AWAY else 1.0
 	_dress(k, 0.0)
+	figure.lie(monster.is_down, k * BREATH_APART)
+	figure.hover = hover_of(k) if figure.body == null else 0.0
+	if monster.is_down:
+		_lying[k] = _lying_ink(monster.picture) if figure.body == null else figure.body.reach().end.y / figure.body.data.picture_size
+	# Chi ha poca vita sta curvo, come quando combatte.
+	var weary: float = config.clearing.tired_strength if monster.life_share() <= config.clearing.tired_life and not monster.is_down else 0.0
+	figure.tire(weary)
+	figure.tired = weary
 
 
 # Il disegno girato verso il fuoco, e la luce del posto in cui sta.
 func _dress(k: int, seconds: float) -> void:
 	var monster: CampMonster = _monsters[k]
-	var figure: DuelFigure = _figures[k]
+	var figure: RigFigure = _figures[k]
 	var right: bool = (config.fire_at - figure.home).dot(config.shot.view().x) > 0.0
 	figure.show_sprite(monster.picture, config.heights[mini(monster.stage, config.heights.size() - 1)], right != monster.faces_right())
+	var rig: RigData = monster.rig() if _bones else null
+	if rig != _worn[k]:
+		_worn[k] = rig
+		figure.wear(rig, monster.picture, right != monster.faces_right())
+	elif rig != null:
+		figure.turn_round(right)
 	if monster.is_down:
 		_lay(figure, monster.picture, right != monster.faces_right())
 	var dark: bool = monster.where != CampMonster.Where.FIELD and k != _looked
