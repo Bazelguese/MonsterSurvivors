@@ -35,9 +35,15 @@ const ASLEEP: StringName = &"asleep"
 const WAKE: StringName = &"wake"
 const WALK: StringName = &"walk"
 const ROAR: StringName = &"roar"
-const EMERGE: StringName = &"emerge"
+## Solo nella scena in cui entra nella tana: esce piano (una mano, poi le altre, poi il corpo), abbassa il
+## volto fino a un uomo, dà l'ordine.
+const ARISE: StringName = &"arise"
+const BOW: StringName = &"bow"
+const COMMAND: StringName = &"command"
 const FALL: StringName = &"fall"
 const DOWNED: StringName = &"downed"
+## A terra, creduto finito: il volto torna su di scatto.
+const STIR: StringName = &"stir"
 const RISE: StringName = &"rise"
 const SPLIT: StringName = &"split"
 const DIE: StringName = &"die"
@@ -557,7 +563,7 @@ func shade(what: StringName, value: Variant) -> void:
 
 func _start(id: StringName, blend: float = -1.0) -> void:
 	# Chi si alza o ricomincia ad agire non è più a terra; chi ha aperto la faccia la tiene aperta.
-	if id != DOWNED and id != FALL and id != HIT:
+	if id != DOWNED and id != FALL and id != HIT and id != STIR:
 		_down = false
 	if current_movement() == SPLIT and _at >= config.strike_at[SPLIT]:
 		_face_open = true

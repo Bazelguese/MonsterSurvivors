@@ -414,6 +414,62 @@ def run(t):
     return solve(run_body(t))
 
 
+# --- Cammina piano: solo nella scena d'ingresso della tana ---------------------------------------
+WALK_SECONDS = 1.24
+WALK_SPEED = 1.15           # la stessa di walk_speed in data/config/tamer_model.tres
+WALK_SHARE = .62            # quanta parte del giro un piede resta a terra: due piedi insieme, mai in volo
+WALK_LAND = .34
+
+
+def walk_foot(t):
+    """Il piede sinistro lungo il giro: (avanti, punta in su, staccato da terra)."""
+    t = t % 1.0
+    pace = WALK_SPEED * WALK_SECONDS
+    if t <= WALK_SHARE:
+        k = t / WALK_SHARE
+        return np.array((WALK_LAND - pace * t, 14 * (1 - smooth(0, .20, k)) - 38 * smooth(.62, 1.0, k), 0))
+    k = (t - WALK_SHARE) / (1 - WALK_SHARE)
+    leave = WALK_LAND - pace * WALK_SHARE
+    return np.array((leave + (WALK_LAND - leave) * smooth(-.06, 1.02, k), -38 + 52 * smooth(0, .85, k), .055 * np.sin(np.pi * k) ** 1.2))
+
+
+def walk(t):
+    """Avanza a passi lunghi e lenti, il guantone pronto: guarda avanti, non si volta."""
+    a = t * 2 * np.pi
+    beat = np.cos(2 * (a - np.pi * WALK_SHARE))
+    step, late, load = np.cos(a - .15), np.cos(a - .55), np.sin(a + .5)
+    feet = {}
+    for side, phase in (("L", 0), ("R", .5)):
+        z, pitch, lift = walk_foot(t + phase)
+        feet["foot" + side] = ((.095 if side == "L" else -.095), z, pitch, 8, lift)
+    return solve(Body(hips=(.022 * load, .866 - .012 * beat, 0), hips_turn=(2, -5 * step, 2.4 * load), spine=(3, 4 * step, -2 * load), chest=(1, 6 * late, -1.2 * load),
+                      neck=(4, -3 * late, 0), head=(4 - .8 * beat, -2 * late, .8 * load), armL=(4 - 11 * step, 7, 30 - 5 * step, 18, 10), armR=(-3 + 13 * step, 6, 20 + 5 * step, 8, 12),
+                      cloth=(4, 0, 3), tails=(-12,), reach=(0,), **feet))
+
+
+# --- Verso la sciarpa ---------------------------------------------------------------------------
+STOOP_SECONDS = 3.4
+SNATCHED_AT = 1.75          # qui gliela strappano via; lo sa anche data/config/zones_entrance.tres
+
+
+def stoop(t):
+    """Si china e allunga il guantone verso la stoffa; quella sparisce di colpo, lui ritrae la mano e resta
+    chinato a guardare la terra. Poi si raddrizza piano."""
+    s = t * STOOP_SECONDS
+    guard = idle_body(0)
+    lean = guard.but(hips=(-.010, .700, .010), hips_turn=(12, -14, 0), spine=(17, 5, 0), chest=(13, 6, 0), neck=(4, 2, 0), head=(10, 1, 0),
+                     footL=(.150, .260, 0, 8, 0), footR=(-.150, -.240, -26, 26, 0), armL=(46, 2, 22, 14, 0), armR=(-10, 6, 34, 8, 12), hold=(.075, .70, .60, .9))
+    near = lean.but(hips=(-.005, .672, .045), spine=(20, 4, 0), hold=(.055, .60, .70, 1))
+    back = guard.but(hips=(-.020, .742, -.060), hips_turn=(4, -12, 1), spine=(7, 6, 1), chest=(4, 10, 1), neck=(9, 0, 0), head=(17, -2, 0),
+                     footL=(.150, .260, 0, 8, 0), footR=(-.150, -.240, -14, 26, 0), armL=(30, 4, 86, 30, 12), armR=(-12, 8, 40, 8, 12))
+    b = through(s, [(0, guard), (.75, lean), (1.45, near), (SNATCHED_AT, near.plus(hips=(0, -.004, .012))), (SNATCHED_AT + .16, back), (SNATCHED_AT + .28, back.plus(hips=(0, -.006, -.008))),
+                    (2.65, back.plus(hips=(0, .010, .010), head=(3, 0, 0))), (STOOP_SECONDS, guard)])
+    b["hold"][3] = float(np.clip(b["hold"][3], 0, 1))
+    b["footL"][4] = .035 * np.sin(np.pi * np.clip((s - .10) / .45, 0, 1)) + .030 * np.sin(np.pi * np.clip((s - 2.80) / .45, 0, 1))
+    b["footR"][4] = .030 * np.sin(np.pi * np.clip((s - .30) / .40, 0, 1)) + .025 * np.sin(np.pi * np.clip((s - 2.95) / .40, 0, 1))
+    return solve(b)
+
+
 # --- Frenata ----------------------------------------------------------------------------------
 STOP_SECONDS = .50
 
@@ -631,4 +687,6 @@ CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SE
          "stop": (stop, STOP_SECONDS, False, False), "order": (order, ORDER_SECONDS, False, False), "hit": (hit, HIT_SECONDS, False, False),
          "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False), "saddled": (saddled, SADDLED_SECONDS, True, False),
          "guard": (facing, FACING_SECONDS, True, False), "ready": (ready, READY_SECONDS, False, False), "win": (win, WIN_SECONDS, False, False),
-         "after": (after, AFTER_SECONDS, True, False)}
+         "after": (after, AFTER_SECONDS, True, False),
+         # Nella scena d'ingresso della tana.
+         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False)}

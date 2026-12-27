@@ -48,6 +48,11 @@ var _down: PackedByteArray = PackedByteArray()
 var _field: PackedInt32Array = PackedInt32Array()
 
 
+## Da collegare al segnale staged_changed dell'ingresso nella tana: nella scena non si vedono.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
+
+
 ## Da collegare al segnale field_changed della riserva: niente barrette per chi
 ## è fuori.
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:

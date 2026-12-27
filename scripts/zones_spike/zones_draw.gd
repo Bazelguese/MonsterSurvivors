@@ -32,6 +32,8 @@ signal boss_drawn(boss: BossData)
 @export var with_quarter: bool = true
 ## Per provarne uno: questo boss, o quello di --boss=<nome del file in data/bosses/> (vuoto = a sorte).
 @export var only_boss: BossData
+## Per le prove: quale tana, coi luoghi scelti (--lair=0..2; -1 = la prima).
+@export var only_lair: int = -1
 ## Per provare un quarto: la sua regola (ZonesQuarterData.Kind), o con --quarter=; -1 = a sorte.
 @export var only_quarter: int = -1
 ## Per le prove: il primo dei due passaggi è di questo tipo (ZonesPassageData.Kind; -1 = a caso).
@@ -74,6 +76,8 @@ func _ready() -> void:
 			with_quarter = only_quarter >= 0
 		elif arg.begins_with("--passage="):
 			only_passage = ["tunnel", "boulder", "ledge"].find(arg.trim_prefix("--passage="))
+		elif arg.begins_with("--lair="):
+			only_lair = int(arg.trim_prefix("--lair="))
 		elif arg.begins_with("--boss="):
 			only_boss = load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss=")) as BossData
 		elif arg == "--quarter-near":
@@ -151,7 +155,7 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 	taken.resize(mini(config.armies.size(), taken.size()))
 	if not only_places.is_empty():
 		drawn.start = config.starts[0]
-		drawn.lair = config.lairs[0]
+		drawn.lair = config.lairs[maxi(only_lair, 0)]
 		taken.assign(Array(only_places).map(func(k: int) -> StrongholdData: return config.places[k]))
 	taken.sort_custom(func(a: StrongholdData, b: StrongholdData) -> bool: return drawn.start.distance_to(a.center) < drawn.start.distance_to(b.center))
 	_be_fair(guardians, monsters, rng, taken.size())
