@@ -109,6 +109,8 @@ func _check_wearing() -> void:
 		_check("%s: da fermo fa il movimento da fermo" % _name(fighter), figure.body.clip == figure.move_name("stand"))
 		_check("%s: il corpo è alto quanto il disegno" % _name(fighter), is_equal_approx(figure.body.global_basis.y.length(), figure.side), "%.2f e %.2f" % [figure.body.global_basis.y.length(), figure.side])
 		_check("%s: guarda il boss" % _name(fighter), _looks_at_boss(figure))
+		var flat: bool = _footing(figure) == Footing.none()
+		_check("%s: l'ombra parte da dove poggia, o è staccata se sta sospeso" % _name(fighter), flat == _monster.stages[fighter].floats)
 		figure.paint(&"gone", 0.5)
 		var skin: ShaderMaterial = figure.get("_skin")
 		var shade: ShaderMaterial = figure.get("_shade")
@@ -213,6 +215,7 @@ func _check_down() -> void:
 		await _pause(1.6)
 		var lying: float = figure.body.clip_time
 		_check("%s: a terra resta nell'ultima posa" % _name(fighter), figure.body.clip == figure.move_name("fall") and is_equal_approx(lying, figure.body.clip_seconds(figure.body.clip)))
+		_check("%s: a terra l'ombra parte da dove è steso" % _name(fighter), _footing(figure) == Footing.of_fallen(figure.body, figure.is_mirrored()) and _footing(figure) != Footing.none())
 		figure.recoil(Vector3.LEFT * 0.3)
 		figure.gather(0.2, 0.2)
 		await _pause(0.2)
@@ -224,6 +227,9 @@ func _check_down() -> void:
 		_check("%s: si rialza" % _name(fighter), figure.body.clip == figure.move_name("rise"))
 		await _pause(1.5)
 		_check("%s: e torna fermo" % _name(fighter), figure.body.clip == figure.move_name("stand"))
+		var shade: ShaderMaterial = figure.get("_shade")
+		_check("%s: e l'ombra torna quella di prima, sotto di lui" % _name(fighter), (_footing(figure) == Footing.none()) == _monster.stages[fighter].floats
+				and (shade.get_shader_parameter(&"footing_at") as Vector3).distance_to(figure.feet) < 0.01 and shade.get_shader_parameter(&"footing_share") == 1.0)
 
 
 # Gli umori (passo SK4): si mettono sopra al movimento da fermo e muovono le ossa, non la figura.
@@ -470,6 +476,10 @@ func _open_with(setup: DuelSetup, bones: bool = true) -> void:
 
 func _name(fighter: int) -> String:
 	return _monster.stages[fighter].display_name
+
+
+func _footing(figure: RigFigure) -> PackedFloat32Array:
+	return (figure.get("_shade") as ShaderMaterial).get_shader_parameter(&"footing")
 
 
 func _figure(fighter: int) -> RigFigure:

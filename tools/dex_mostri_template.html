@@ -16,8 +16,8 @@
  --gold:#e8c25e;--good:#7fd38f;--bad:#ef7a6a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pixelify Sans",system-ui,sans-serif;overflow-x:clip;
- background-image:radial-gradient(light-dark(#d6d0bd,#12292b) 1px,transparent 1.5px);background-size:12px 12px}
+body{margin:0;background:#140f2a;color:var(--ink);font:16px/1.5 "Pixelify Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+ background-image:linear-gradient(rgba(12,8,30,.35),rgba(12,8,30,.7)),url(backdrop.jpg);background-size:cover;background-position:center 70%;background-attachment:fixed}
 button,input{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:clamp(10px,3vw,28px) clamp(8px,2.5vw,24px) 28px}
 .loading{padding:24px;font-family:Silkscreen,monospace;color:var(--scr-dim)}
@@ -59,7 +59,7 @@ button,input{font:inherit;color:inherit}
 .grille{display:flex;gap:6px;justify-content:flex-end;padding:8px 10px 0}
 .grille i{display:block;width:6px;height:28px;background:var(--shell-lo);box-shadow:inset 2px 2px 0 var(--shell-dk)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.foot{font-size:13px;color:light-dark(#4b5a57,#8aa5a0);margin:14px 4px 0;max-width:72ch}
+.foot{font-size:13px;color:#c9c2e6;margin:14px 4px 0;max-width:72ch;text-shadow:1px 1px 0 #0b0820}
 
 /* elenco */
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -73,49 +73,57 @@ button,input{font:inherit;color:inherit}
 .chip.z[aria-pressed=true]{--c:var(--gold)}
 .sep{width:6px}
 .list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.entry{display:grid;grid-template-columns:auto 64px minmax(0,1fr);align-items:center;gap:10px;width:100%;text-align:left;border:0;cursor:pointer;
+.entry{display:grid;grid-template-columns:auto 64px minmax(0,1fr);align-items:center;gap:10px;width:100%;height:84px;overflow:hidden;text-align:left;border:0;cursor:pointer;
  padding:6px 10px 6px 8px;background:var(--scr2);box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
 .entry:hover{background:#18302f}
 .entry.sel{background:#1d3b39;box-shadow:inset 0 0 0 3px var(--gold)}
 .entry .no{font-family:Silkscreen,monospace;font-size:13px;color:var(--scr-dim);width:3ch}
 .entry img{width:64px;height:64px;image-rendering:pixelated}
-.entry b{display:block;font-weight:600;font-size:15px;line-height:1.2}
-.entry .els{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.entry b{font-weight:600;font-size:15px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.entry .els{display:flex;gap:4px;margin-top:3px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
 .tag{font-size:12px;padding:1px 6px;background:var(--c);color:var(--t)}
 .tag.dim{background:transparent;color:var(--scr-dim);padding:1px 0}
 .empty{color:var(--scr-dim);padding:20px 4px}
 
 /* scheda */
 .card{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-@media(min-width:820px){.card{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.stagecol{position:sticky;top:0;align-self:start}}
-.chead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+@media(min-width:820px){.card{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.stagecol{position:sticky;top:0;align-self:start}
+ .card .stage{width:min(100%,380px,calc(clamp(430px,66vh,660px) - 250px))}}
+.chead{display:flex;align-items:center;gap:10px;height:40px;overflow:hidden;white-space:nowrap}
+.chead .step{margin-left:auto;display:flex;gap:6px;flex:none}
+.chead .step button{width:38px;height:38px;border:0;cursor:pointer;background:var(--scr2);color:var(--scr-dim);font-size:13px;box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.chead .step button:hover{color:var(--gold)}
 .chead .no{font-family:Silkscreen,monospace;color:var(--gold);font-size:18px}
-.chead h2{margin:0;font:600 clamp(24px,3.4vw,34px)/1.05 "Pixelify Sans",sans-serif}
-.sname{font-family:Silkscreen,monospace;font-size:14px;color:var(--scr-dim);margin:2px 0 0}
-.stage{position:relative;aspect-ratio:1;max-width:400px;margin:10px auto 0;display:grid;place-items:center;
- background:radial-gradient(circle at 50% 62%,#1d3836 0 38%,transparent 62%)}
-.shadow{position:absolute;left:50%;bottom:14%;width:46%;height:7%;background:rgba(0,0,0,.55);border-radius:50%;transform:translateX(-50%);animation:sh 1.6s steps(1) infinite}
-.mon{position:relative;width:78%;height:78%;object-fit:contain;image-rendering:pixelated;transform-origin:50% 88%;animation:bob 1.6s steps(1) infinite}
-.mon.s1{width:58%;height:58%}.mon.s3{width:92%;height:92%}
+.chead h2{margin:0;font:600 clamp(22px,3vw,30px)/40px "Pixelify Sans",sans-serif;overflow:hidden;text-overflow:ellipsis}
+.sname{font-family:Silkscreen,monospace;font-size:14px;line-height:20px;height:20px;color:var(--scr-dim);margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Il riquadro del mostro: sempre quadrato e grande uguale, qualunque mostro e stadio.
+   Dentro, la stessa "finestra" della camera che ha filmato le ossa: il disegno intero occupa 1/room del
+   lato (--r), centrato, coi piedi all'81%; le animazioni occupano tutto il riquadro.
+   Ogni stadio cresce attorno ai piedi di --g (GROW): stadio 3 al massimo 1,11, se no l'attacco esce. */
+.stage{--k:6px;--r:.625;position:relative;display:block;width:min(100%,380px);aspect-ratio:1;margin:10px auto 0;padding:0;border:0;overflow:hidden;cursor:pointer;
+ background:#1b1438 url(stage.jpg) center/cover;box-shadow:inset 0 0 0 3px #0b0820}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,transparent 45%,rgba(8,5,22,.55) 100%)}
+.shadow{position:absolute;left:50%;top:calc(50% + var(--r)*50% - 3%);width:calc(var(--r)*60%*var(--g,1));height:6%;background:rgba(5,3,15,.6);border-radius:50%;transform:translateX(-50%)}
+.mon{position:absolute;image-rendering:pixelated;object-fit:contain;scale:var(--g,1)}
+.mon.still{left:calc(50% - var(--r)*50%);top:calc(50% - var(--r)*50%);width:calc(var(--r)*100%);height:calc(var(--r)*100%);transform-origin:50% 100%;animation:bob 1.6s steps(1) infinite}
+.mon.anim{inset:0;width:100%;height:100%;image-rendering:auto;transform-origin:50% calc(50% + var(--r)*50%)}
 @keyframes bob{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(-1.5%) scale(1,1.01)}50%{transform:translateY(-3%) scale(.99,1.02)}75%{transform:translateY(-1.5%) scale(1,1.01)}}
-@keyframes sh{0%{transform:translateX(-50%) scale(1)}25%{transform:translateX(-50%) scale(.95)}50%{transform:translateX(-50%) scale(.9)}75%{transform:translateX(-50%) scale(.95)}}
-.mon.flash{animation:flash .45s steps(3) 1,bob 1.6s steps(1) .45s infinite}
-/* il movimento "fermo" con le ossa: l'animazione si muove da sola, e il riquadro è 1,3 volte il disegno */
-.mon.anim{width:101%;height:101%;animation:none;image-rendering:auto}.mon.anim.s1{width:75%;height:75%}.mon.anim.s3{width:120%;height:120%}
-.mon.anim.flash{animation:flash .45s steps(3) 1}
-.stage.boned .shadow{animation:none}
+.mon.flash{animation:flash .45s steps(3) 1}
+.mon.still.flash{animation:flash .45s steps(3) 1,bob 1.6s steps(1) .45s infinite}
+/* lo scatto di chi non ha ancora le ossa: si carica, balza avanti (guarda a sinistra) e torna */
+.mon.still.lunge{animation:lunge .5s steps(5) 1}
+@keyframes lunge{0%{transform:none}20%{transform:translateX(4%) scale(1.04,.94)}45%{transform:translateX(-14%) scale(.96,1.04);filter:brightness(1.6)}70%{transform:translateX(-6%)}100%{transform:none}}
+.hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:1;font:700 11px/1 Silkscreen,monospace;color:#f3e7ff;background:rgba(11,8,32,.75);padding:5px 8px;white-space:nowrap}
+.stage:hover .hint,.stage:focus-visible .hint{background:var(--brass);color:#2b2008}
 .badge.bn{border-color:#c79a3c;color:var(--gold)}
 @keyframes flash{0%{filter:brightness(4) saturate(0)}50%{filter:brightness(2.2)}100%{filter:none}}
 .stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.stages button{border:0;cursor:pointer;padding:6px 4px 8px;background:var(--scr2);color:var(--scr-ink);display:grid;justify-items:center;gap:2px;min-height:44px;
+.stages button{border:0;cursor:pointer;padding:6px 4px 8px;background:var(--scr2);color:var(--scr-ink);display:grid;grid-template-rows:56px 2.4em 1.2em;justify-items:center;align-items:start;gap:2px;height:126px;overflow:hidden;
  box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
 .stages button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--gold);background:#1d3b39}
 .stages img{width:56px;height:56px;image-rendering:pixelated}
 .stages span{font-size:12px;color:var(--scr-dim);text-align:center;line-height:1.2}
-.stages b{font-size:13px;font-weight:600;text-align:center;line-height:1.2}
-.navrow{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
-.navrow button{border:0;cursor:pointer;min-height:44px;padding:6px 12px;background:var(--scr2);color:var(--scr-dim);font-family:Silkscreen,monospace;font-size:13px;
- box-shadow:inset 2px 2px 0 var(--scr-line),inset -2px -2px 0 #050b0c}
+.stages b{font-size:13px;font-weight:600;text-align:center;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .info h3{font:700 13px/1.2 Silkscreen,monospace;color:var(--gold);margin:18px 0 8px;letter-spacing:.02em}
 .info h3:first-child{margin-top:4px}
 .info p{margin:0 0 8px;max-width:68ch}
@@ -186,7 +194,7 @@ button,input{font:inherit;color:inherit}
  .screen{height:62vh}
  .statb{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 1.5em;font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){.mon,.shadow{animation:none!important}.led{transition:none}}
+@media(prefers-reduced-motion:reduce){.mon{animation:none!important}.led{transition:none}}
 </style>
 </head>
 <body>
@@ -221,12 +229,12 @@ button,input{font:inherit;color:inherit}
    </div>
    <div class="ab">
     <button class="b" data-k="b" aria-label="B: indietro">B</button>
-    <button class="a" data-k="a" aria-label="A: apri">A</button>
+    <button class="a" data-k="a" aria-label="A: apri, o attacca nella scheda">A</button>
    </div>
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Le 8 linee già nel gioco (dalla 1 alla 8) si muovono col loro scheletro, nel movimento da fermo del duello, e mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Le 8 linee già nel gioco (dalla 1 alla 8) si muovono col loro scheletro, da ferme e nell'attacco, come nel duello, e mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -313,11 +321,32 @@ function gameInfo(L){
  return h;
 }
 
+const ROOM=1.6;
+// Quanto è grande ogni stadio (lo stadio 2 è la misura di riferimento).
+const GROW={1:.68,2:.9,3:1.08};
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const idleSrc=(L,st)=>L.idle&&L.idle.includes(st)&&!still()?`idle/${L.sprite}_${st}.webp`:`sprites/${L.sprite}_${st}.png`;
+// L'attacco: il filmato si scarica una volta e si fa ripartire da capo a ogni clic (un indirizzo nuovo
+// per ogni volta); finito, torna il movimento da fermo. Chi non ha le ossa fa uno scatto.
+const ATK=new Map();let atkTimer=0,atkUrl='';
+async function attack(){
+ const L=byN(S.n),st=S.stage,m=$('mon');if(!L||!m)return;
+ if(!(L.attack&&L.attack[st])||still()){m.classList.remove('lunge','flash');void m.offsetWidth;m.classList.add('lunge');return}
+ const key=`attack/${L.sprite}_${st}.webp`;
+ if(!ATK.has(key))ATK.set(key,fetch(key).then(r=>r.ok?r.blob():null).catch(()=>null));
+ const blob=await ATK.get(key);if(!blob||S.n!==L.n||S.stage!==st)return;
+ clearTimeout(atkTimer);if(atkUrl)URL.revokeObjectURL(atkUrl);
+ atkUrl=URL.createObjectURL(blob);const mon=$('mon');mon.classList.remove('flash');mon.src=atkUrl;
+ atkTimer=setTimeout(()=>{const n=$('mon');if(n&&S.n===L.n&&S.stage===st)n.src=idleSrc(L,st);URL.revokeObjectURL(atkUrl);atkUrl=''},L.attack[st]);
+}
+
 function renderCard(){
+ clearTimeout(atkTimer);
  const L=byN(S.n);if(!L)return;
  const st=S.stage, nm=L.names[st-1]||`Stadio ${st}`;
  const {weak,res}=matchup(L.els);
- const boned=L.idle&&L.idle.includes(st)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const boned=L.idle&&L.idle.includes(st)&&!still();
+ const hit=L.attack&&L.attack[st]&&!still();
  const status=(L.idle?'<span class="badge bn">Si muove con le ossa</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
  const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img src="sprites/${esc(L.sprite)}_${k}.png" alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
  let info=`<h3>In breve</h3><div class="meta">${L.els.map(tag).join('')}${L.zone?`<span class="badge">${esc(L.zone)}</span>`:''}${status}</div>`;
@@ -335,10 +364,9 @@ function renderCard(){
   if(L.facts.length)info+=`<h3>Come si comporta</h3><dl class="facts">${L.facts.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd>`).join('')}</dl>`;
  }
  $('v-card').innerHTML=`<div class="card"><div class="stagecol">
-  <div class="chead"><span class="no">${String(L.n).padStart(2,'0')}</span><h2>${esc(L.name)}</h2></div><p class="sname">${L.names[st-1]?esc(nm)+' · stadio '+st:'Stadio '+st}</p>
-  <div class="stage${boned?' boned':''}"><span class="shadow"></span><img class="mon s${st}${boned?' anim':''}" id="mon" src="${boned?'idle':'sprites'}/${esc(L.sprite)}_${st}.${boned?'webp':'png'}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"></div>
+  <div class="chead"><span class="no">${String(L.n).padStart(2,'0')}</span><h2 title="${esc(L.name)}">${esc(L.name)}</h2><span class="step"><button data-step="-1" aria-label="Mostro precedente">▲</button><button data-step="1" aria-label="Mostro successivo">▼</button></span></div><p class="sname">${L.names[st-1]?esc(nm)+' · stadio '+st:'Stadio '+st}</p>
+  <button class="stage px" id="stage" data-attack="1" style="--r:${1/(L.room||ROOM)};--g:${GROW[st]}" aria-label="Fai attaccare ${esc(nm)}"><span class="shadow"></span><img class="mon ${boned?'anim':'still'}" id="mon" src="${idleSrc(L,st)}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"><span class="hint">▶ ${hit?'Clicca: attacco':'Clicca: scatto'}</span></button>
   <div class="stages" role="group" aria-label="Stadi">${stages}</div>
-  <div class="navrow"><button data-step="-1" aria-label="Mostro precedente">◀ prec.</button><button data-step="1" aria-label="Mostro successivo">succ. ▶</button></div>
   </div><div class="info">${info}</div></div>`;
  leds(L.els);
 }
@@ -406,7 +434,7 @@ function press(k){
  }else if(S.view==='card'){
   if(k==='left')setStage(S.stage-1);else if(k==='right')setStage(S.stage+1);
   else if(k==='up')stepLine(-1);else if(k==='down')stepLine(1);
-  else if(k==='b')setView('list');else if(k==='a')setStage(S.stage%3+1);
+  else if(k==='b')setView('list');else if(k==='a')attack();
  }else{
   let [a,d]=S.cell;
   if(k==='left')a--;else if(k==='right')a++;else if(k==='up')d--;else if(k==='down')d++;else if(k==='b'){setView('list');return}
@@ -423,6 +451,7 @@ function bind(){
   else if(t.dataset.el){const e2=t.dataset.el;S.els=S.els.includes(e2)?S.els.filter(x=>x!==e2):[...S.els,e2];S.sel=0;renderFilters();renderList();snap()}
   else if(t.dataset.zone){S.zone=S.zone===t.dataset.zone?'':t.dataset.zone;S.sel=0;renderFilters();renderList();snap()}
   else if(t.dataset.stage)setStage(+t.dataset.stage);
+  else if(t.dataset.attack)attack();
   else if(t.dataset.step)stepLine(+t.dataset.step);
   else if(t.dataset.cell){S.cell=t.dataset.cell.split(',').map(Number);renderTypes();snap()}
   else if(t.dataset.rx){const [a,b]=t.dataset.rx.split('|');S.cell=[T.order.indexOf(a),T.order.indexOf(b)];renderTypes();$('v-types').scrollTop=0;snap()}

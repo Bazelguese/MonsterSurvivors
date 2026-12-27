@@ -3,7 +3,7 @@ extends Node3D
 ## La vetrina della mappa (docs/PIANO_MAPPE.md, passo M0):
 ## scenes/tests/test_map_view.tscn. Il canyon da solo, senza gioco, con una
 ## camera sua, coi numeri di quella della partita (data/config/camera.tres e
-## free_camera.tres), e il filtro HD-2D.
+## free_camera_wide.tres), e il filtro HD-2D.
 ## Aperta senza opzioni si gira a mano: WASD sposta il punto guardato (fin dove il
 ## domatore può stare: sulla linea su cui ci si ferma scivola, non la passa), 1/2/3
 ## l'atmosfera, F la vista (classica, Focus, rincorsa), Q/E tenuti premuti girano la

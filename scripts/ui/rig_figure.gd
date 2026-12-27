@@ -79,11 +79,30 @@ func wear(rig: RigData, picture: Texture2D, mirrored: bool) -> void:
 	body.clip_ended.connect(_on_clip_ended)
 	_grip_at = Vector2(0.5 + (-_hold_at.x if mirrored else _hold_at.x), 0.5 - _hold_at.y)
 	_grip_bone = body.bone_near(_grip_at)
-	body.play(move_name("fall" if _down else "stand"), 0.0, INF if _down else 0.0)
+	_take_pose()
 	_last_feet = Vector3.INF
 	_gestures.clear()
 	_resting = 0.0 if _down else 1.0
 	pose()
+
+
+# Ferma dov'è: in piedi o stesa.
+func _take_pose() -> void:
+	body.play(move_name("fall" if _down else "stand"), 0.0, INF if _down else 0.0)
+
+
+## L'ombra parte da dove poggia, in piedi e stesa (Footing). Da chiamare appena vestita (wear): per sapere
+## dove poggia da stesa ci si mette un attimo. Chi sta sospeso (floats) in piedi non poggia.
+func root(picture: Texture2D, mirrored: bool, floats: bool) -> void:
+	var standing: PackedFloat32Array = Footing.none() if floats else Footing.of_picture(picture, mirrored)
+	var lying: PackedFloat32Array = Footing.none()
+	if body != null:
+		if not Footing.knows(body):
+			body.play(move_name("fall"), 0.0, INF)
+			body.move_on(STEP)
+		lying = Footing.of_fallen(body, is_mirrored())
+		_take_pose()
+	stand_on(standing, lying)
 
 
 ## Da che parte guarda (vero = a destra).
