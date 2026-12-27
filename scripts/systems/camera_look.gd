@@ -4,7 +4,7 @@ extends Node
 ## si gioca il cursore è nascosto e ogni movimento gira la camera; quando c'è
 ## da scegliere (Focus, carte, patto, squadra...) il cursore torna.
 ## - T (camera_style): cambia maniera, mouse sempre o solo col tasto destro;
-## - Esc (camera_release): libera il cursore; un clic lo riprende.
+## - Esc apre la pausa (PauseMenu), che lo libera.
 
 ## Il mouse si è mosso di tanti pixel mentre girava la camera.
 signal looked(pixels: Vector2)
@@ -15,7 +15,7 @@ signal style_changed(hold: bool)
 
 var _hold: bool = false
 var _held: bool = false  # tasto destro premuto
-var _released: bool = false  # cursore liberato con Esc
+var _pace: float = 1.0  # quanto gira in fretta (Opzioni)
 var _choosing: bool = true  # finché il Tempo non dice che si gioca
 var _looking: bool = false
 
@@ -31,27 +31,33 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if _looking:
-			looked.emit((event as InputEventMouseMotion).relative)
+			looked.emit((event as InputEventMouseMotion).relative * _pace)
 	elif event is InputEventMouseButton:
 		var click: InputEventMouseButton = event
 		if click.button_index == MOUSE_BUTTON_RIGHT:
 			_held = click.pressed
-		elif click.pressed:
-			_released = false
-		_refresh()
+			_refresh()
 	elif not _choosing and event.is_action_pressed(&"camera_style"):
 		_hold = not _hold
-		_released = false
 		style_changed.emit(_hold)
-		_refresh()
-	elif not _choosing and event.is_action_pressed(&"camera_release"):
-		_released = true
 		_refresh()
 
 
 ## Da collegare al segnale choosing_changed del sistema Tempo.
 func on_choosing_changed(active: bool) -> void:
 	_choosing = active
+	# Lasciato o premuto mentre c'era una schermata, che si tiene i clic.
+	_held = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	_refresh()
+
+
+## Da collegare ai segnali look_speed_changed e look_hold_changed delle Opzioni.
+func on_look_speed_changed(factor: float) -> void:
+	_pace = factor
+
+
+func on_look_hold_changed(hold: bool) -> void:
+	_hold = hold
 	_refresh()
 
 
@@ -61,7 +67,7 @@ func is_looking() -> bool:
 
 
 func _refresh() -> void:
-	_looking = not _choosing and (_held if _hold else not _released)
+	_looking = not _choosing and (_held or not _hold)
 	var wanted: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if _looking else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != wanted:
 		Input.mouse_mode = wanted

@@ -204,6 +204,7 @@ evolution_feat = 6
 script = ExtResource("1")
 display_name = "Demonasso"
 role = "La bestia che sbrana"
+pitch = "più ha fame più fa male, ma da molto affamato lascia il suo posto per inseguirli."
 primary_type = ExtResource("5")
 zone = 1
 behavior = 1

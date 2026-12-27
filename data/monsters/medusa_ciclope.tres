@@ -204,6 +204,7 @@ feat_technique = ExtResource("tech_3")
 script = ExtResource("1")
 display_name = "Gocciolo"
 role = "Guardiana che paralizza"
+pitch = "manda onde tutto attorno a sé e, da grande, torna polipo per salvarti la vita."
 primary_type = ExtResource("5")
 zone = 0
 behavior = 8

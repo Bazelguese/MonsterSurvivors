@@ -50,7 +50,7 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
 	var first: int = KEY_1 + _half * 4
-	for code: int in [KEY_X, first, first + 1, first + 2, first + 3, KEY_ENTER]:
+	for code: int in [KEY_X, first, first + 1, first + 2, first + 3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code as Key)
 	await _frames(20)
 	# Nessuno combatte: un livello aprirebbe la scelta delle carte, che ferma il gioco.

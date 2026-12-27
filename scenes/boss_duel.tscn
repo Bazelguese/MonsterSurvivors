@@ -16,6 +16,8 @@
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="Resource" path="res://data/config/duel_hud.tres" id="hud_numbers"]
 [ext_resource type="Script" path="res://scripts/ui/duel_cut.gd" id="cut"]
+[ext_resource type="Script" path="res://scripts/systems/settings.gd" id="settings"]
+[ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
 
 [node name="BossDuel" type="Node3D"]
 
@@ -77,6 +79,10 @@ script = ExtResource("fps")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 music_on_start = false
+
+[node name="Settings" type="Node" parent="."]
+script = ExtResource("settings")
+config = ExtResource("settings_data")
 
 [connection signal="duel_started" from="DuelSystem" to="Ui/DuelCut" method="on_duel_started"]
 [connection signal="duel_started" from="DuelSystem" to="DuelStage" method="on_duel_started"]
@@ -300,3 +306,5 @@ music_on_start = false
 [connection signal="preparations_changed" from="DuelSystem" to="Ui/DuelHud" method="on_preparations_changed"]
 [connection signal="returning_changed" from="DuelSystem" to="Ui/DuelHud" method="on_returning_changed"]
 [connection signal="downed_bonus_changed" from="DuelSystem" to="Ui/DuelHud" method="on_downed_bonus_changed"]
+[connection signal="volumes_changed" from="Settings" to="Sounds" method="on_volumes_changed"]
+[connection signal="shake_share_changed" from="Settings" to="DuelStage" method="on_shake_share_changed"]

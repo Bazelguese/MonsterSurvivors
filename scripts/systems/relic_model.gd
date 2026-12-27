@@ -62,6 +62,30 @@ func hold(degrees: float) -> void:
 		_model.rotation_degrees.y = degrees
 
 
+## Da dove lo si appende: la sua cima, se sta in mezzo; se no (una sedia, una sella) due punti, la
+## cima e quello più lontano da lei fra i punti alti.
+func hooks() -> PackedVector3Array:
+	var points: PackedVector3Array = _mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var box: AABB = bounds()
+	var most: float = maxf(box.size.y, maxf(box.size.x, box.size.z))
+	var first: Vector3 = Vector3(0.0, -INF, 0.0)
+	for point: Vector3 in points:
+		if point.y > first.y:
+			first = point
+	var aside: Callable = func(from: Vector3, to: Vector3) -> float: return Vector2(from.x - to.x, from.z - to.z).length()
+	if aside.call(first, box.get_center()) < most * 0.2:
+		return PackedVector3Array([first])
+	var second: Vector3 = first
+	for point: Vector3 in points:
+		if point.y >= box.end.y - most * 0.4 and aside.call(point, first) > aside.call(second, first):
+			second = point
+	return PackedVector3Array([first, second])
+
+
+func bounds() -> AABB:
+	return _mesh.mesh.get_aabb()
+
+
 func triangles() -> int:
 	var count: int = 0
 	for surface: int in _mesh.mesh.get_surface_count():

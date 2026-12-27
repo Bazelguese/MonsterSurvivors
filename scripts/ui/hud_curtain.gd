@@ -6,13 +6,16 @@ extends Node
 ## Un pezzo dell'interfaccia (un CanvasLayer) si mette da sé, in _ready, nel gruppo
 ## IN_BURST (via nella raffica) e, se non serve nemmeno per scegliere, in IN_FOCUS.
 ## Chi ha solo una parte da nascondere (Hud, ZonesGiantHud, ReserveStrip) ci pensa da solo.
+## Quando la pausa copre lo schermo se ne vanno tutti, anche quelli: stanno nel gruppo IN_MENU.
 
 const IN_FOCUS: StringName = &"hidden_in_focus"
 const IN_BURST: StringName = &"hidden_in_burst"
+const IN_MENU: StringName = &"hidden_in_menu"
 const FADE_SECONDS: float = 0.2
 
 var _focus: bool = false
 var _camera_busy: bool = false
+var _menu: bool = false
 var _tints: Dictionary[CanvasLayer, CanvasModulate] = {}
 
 
@@ -52,8 +55,16 @@ func on_view_mode_changed(mode: int) -> void:
 	_start()
 
 
+## Da collegare al segnale menu_shown_changed della pausa.
+func on_menu_shown_changed(shown: bool) -> void:
+	_menu = shown
+	_start()
+
+
 ## Adesso questo pezzo deve stare via?
 func is_hidden(layer: CanvasLayer) -> bool:
+	if _menu:
+		return true
 	if _focus:
 		return layer.is_in_group(IN_FOCUS)
 	return _camera_busy and layer.is_in_group(IN_BURST)
@@ -63,7 +74,7 @@ func is_hidden(layer: CanvasLayer) -> bool:
 func _start() -> void:
 	if not is_inside_tree():
 		return
-	for group: StringName in [IN_FOCUS, IN_BURST]:
+	for group: StringName in [IN_FOCUS, IN_BURST, IN_MENU]:
 		for node: Node in get_tree().get_nodes_in_group(group):
 			var layer: CanvasLayer = node as CanvasLayer
 			if layer != null and not _tints.has(layer):

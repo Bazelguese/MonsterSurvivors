@@ -1,0 +1,107 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:Teko;src:url(Teko-Variable.ttf);font-weight:300 700}
+@font-face{font-family:Raj;src:url(Rajdhani-Bold.ttf)}
+body{margin:0;background:#0a0b13}svg{display:block}.p{image-rendering:pixelated}</style><svg id=s width=1920 height=1080 viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg><script>
+const W='#fdfaf2',GOLD='#ffd04a',GREEN='#73eb8c',LAIR='#db2980',FIRE='#ff4838',WATER='#4080ff',EARTH='#ffb84f',NAT='#5fe86a',AIR='#8fdcff',BOLT='#ffd83a',MET='#b9c6dc',COR='#f26ab8';
+let o='',defs='',gid=0;const mc=document.createElement('canvas').getContext('2d');const tw=(t,sz)=>{mc.font=`700 ${sz*1.12}px Teko`;return mc.measureText(t).width+t.length};const rw=(t,sz)=>{mc.font=`${sz}px Raj`;return mc.measureText(t).width+t.length*.6};
+const add=x=>o+=x;
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+// titolo in corsivo (Teko) e scritta piccola (Rajdhani)
+function T(x,y,t,sz,c=W,a='start',op=1,out=1){add(`<g transform="translate(${x},${y}) skewX(-12)" opacity="${op}"><text font-family=Teko font-weight=700 font-size="${sz*1.12}" text-anchor=${a} letter-spacing=1 fill="${c}" ${out?`stroke="#0b0c14" stroke-width="${Math.max(3,sz/9)}" paint-order=stroke stroke-linejoin=round`:''}>${esc(t)}</text></g>`)}
+function R(x,y,t,sz,c=W,a='start',op=1,out=1){add(`<text x=${x} y=${y} font-family=Raj font-size="${sz}" text-anchor=${a} letter-spacing=.6 opacity=${op} fill="${c}" ${out?'stroke="#0b0c14" stroke-width=5 paint-order=stroke stroke-linejoin=round':''}>${esc(t)}</text>`)}
+function grad(a,b,vert=1){const i='g'+gid++;defs+=`<linearGradient id=${i} x1=0 y1=0 x2=${vert?0:1} y2=${vert?1:0}><stop stop-color="${a}"/><stop offset=1 stop-color="${b}"/></linearGradient>`;return `url(#${i})`}
+function mix(c,d,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(c),B=p(d);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')}
+const dark=(c,k)=>mix(c,'#0b0c14',k),lite=(c,k)=>mix(c,'#ffffff',k);
+const P=(x,y,w,h,k)=>`${x+k},${y} ${x+w+k},${y} ${x+w-k},${y+h} ${x-k},${y+h}`;
+function panel(x,y,w,h,c,{on=0,k=Math.min(h*.18,26),op=1,f=0}={}){
+ if(on)add(`<polygon points="${P(x,y,w,h,k)}" fill=none stroke="${c}" stroke-opacity=.3 stroke-width=20 />`);
+ add(`<polygon points="${P(x,y,w,h,k)}" fill="${f||grad(dark(c,.62),dark(c,.18),0)}" opacity=${op} stroke="${on?W:c}" stroke-opacity=${on?1:.65} stroke-width=${on?4:1.5} />`)}
+function plate(x,y,w,h,c,op=.93,k=14){add(`<polygon points="${P(x,y,w,h,k)}" fill="#0b0d16" opacity=${op} /><line x1=${x-k} y1=${y+h} x2=${x+w-k} y2=${y+h} stroke="${c}" stroke-width=4 />`)}
+function key(x,y,t,sz=38,c='#10121c'){const w=Math.max(sz,t.length*sz*.42+14);add(`<polygon points="${P(x-w/2,y-sz/2,w,sz,sz*.12)}" fill="${W}"/>`);T(x-1,y+sz*.33,t,sz*.82,c,'middle',1,0);return w}
+function img(f,x,y,w,op=1,x2='',cls='p'){add(`<image class=${cls} href="${f}" x=${x} y=${y} width=${w} height=${w} opacity=${op} ${x2} />`)}
+function bg(f,op=1,bl=0){add(`<image href="${f}" width=1920 height=1080 ${bl?'filter="url(#bl)"':''}/>`);if(op<1)add(`<rect width=1920 height=1080 fill="#070810" opacity=${1-op} />`)}
+defs+='<filter id=bl><feGaussianBlur stdDeviation=5 /></filter><filter id=stk x="-20%" y="-20%" width="140%" height="140%"><feMorphology in=SourceAlpha operator=dilate radius=5 result=a /><feFlood flood-color="#fdfaf2"/><feComposite in2=a operator=in /><feMerge><feMergeNode/><feMergeNode in=SourceGraphic /></feMerge></filter>';
+defs+='<pattern id=dots width=12 height=12 patternUnits=userSpaceOnUse><circle cx=3 cy=3 r=1.7 fill="#000" opacity=.13 /></pattern>';
+function arc(cx,cy,r,a0,a1){const p=a=>[cx-Math.cos(a*Math.PI/180)*r,cy-Math.sin(a*Math.PI/180)*r];const[A,B]=[p(a0),p(a1)];return `M${A} A${r},${r} 0 0 1 ${B}`}
+function gauge(r,sh,c,w=20){add(`<path d="${arc(1920,1080,r,5,85)}" fill=none stroke="#000" stroke-width=${w+4} /><path d="${arc(1920,1080,r,5,85)}" fill=none stroke="#fff" stroke-opacity=.13 stroke-width=${w} /><path d="${arc(1920,1080,r,5,5+80*sh)}" fill=none stroke="${c}" stroke-width=${w} />`)}
+function dial(life,foc){add(`<circle cx=1920 cy=1080 r=238 fill="#080a12" fill-opacity=.86 stroke="#bdd6f5" stroke-width=3 />`);gauge(216,life/100,'#59cc73');gauge(188,foc/100,'#59d1ff');
+ R(1902,973,'DOMATORE',16,'#8cff99','end');T(1854,1010,life,42,'#8cff99','end');T(1902,1010,'/100',21,'#8cff99','end');R(1902,1028,'FOCUS',16,'#7fdcff','end');T(1854,1067,foc,42,'#7fdcff','end');T(1902,1067,'/100',21,'#7fdcff','end')}
+function reserve(){add(`<circle cx=0 cy=1080 r=238 fill="#080a12" fill-opacity=.86 stroke="#bdd6f5" stroke-width=3 />`);
+ add(`<circle cx=62 cy=948 r=46 fill="#223" stroke="#59cc73" stroke-width=5 />`);img('lemure_1.png',22,908,80);R(62,1008,'Liv. 6',15,W,'middle');add(`<circle cx=134 cy=1022 r=42 fill=none stroke="#889" stroke-width=2 stroke-dasharray="9 7"/>`);R(134,1028,'vuoto',17,'#aab','middle')}
+const SQ=[['Scintillo','furetto_1.png',FIRE,'62/70',.88,'Ardore',.6,'Liv. 7'],['Gocciolo','medusa_1.png',WATER,'55/55',1,'',0,'Liv. 6'],['Ciottolo','talpa_1.png',EARTH,'41/70',.58,'',0,'Liv. 6']];
+function strip(){SQ.forEach((m,i)=>{const x=440+i*352,y=936;panel(x,y,336,100,m[2],{k:5,f:dark(m[2],.55),op:.94});img(m[1],x+8,y+14,68);T(x+84,y+34,(i+1)+'  '+m[0].toUpperCase(),29);
+ add(`<rect x=${x+86} y=${y+44} width=186 height=9 fill="#000" opacity=.6 /><rect x=${x+86} y=${y+44} width=${186*m[4]} height=9 fill="#8cff99"/>`);R(x+280,y+54,m[3],17,'#8cff99');R(x+10,y+94,m[7],15);
+ for(let n=0;n<3;n++)add(`<polygon points="${P(x+88+n*62,y+72,54,20,3)}" fill="${n==2&&i<2?'#0008':m[2]}" stroke="#fff" stroke-opacity=.5 />`)});
+ add(`<rect x=440 y=1050 width=1040 height=7 fill="#000" opacity=.7 /><rect x=440 y=1050 width=610 height=7 fill="${GOLD}"/>`);R(1494,1060,'Livello 9',17)}
+function radar(){add(`<circle cx=150 cy=158 r=112 fill="#080a12" fill-opacity=.8 stroke="#bdd6f5" stroke-width=3 /><circle cx=150 cy=158 r=56 fill=none stroke="#fff" opacity=.2 /><polygon points="92,112 208,112 178,180 122,180" fill="#fff" fill-opacity=.12 stroke="#fff" stroke-opacity=.6 />`);
+ for(let i=0;i<90;i++){const a=i*2.4,r=30+(i*37%70);add(`<rect x=${150+Math.cos(a)*r} y=${158+Math.sin(a)*r*.9} width=3 height=3 fill="#ba8cff"/>`)}
+ [[262,150,COR],[79,245,NAT],[150,46,'#867080']].forEach(d=>add(`<circle cx=${d[0]} cy=${d[1]} r=9 fill="${d[2]}" stroke="#000" stroke-width=2 />`));add('<circle cx=150 cy=158 r=5 fill="#fff"/>');R(150,298,'Nemici 84',17,W,'middle')}
+function clock(t){T(1896,64,t,46,W,'end')}
+function allout(sh,ready){const x=1640,y=776,w=258,h=50;plate(x,y,w,h,GOLD,.9,8);add(`<polygon points="${P(x+4,y+5,(w-8)*sh,h-10,7)}" fill="${ready?GOLD:dark(GOLD,.35)}"/>`);key(x+30,y+25,'Q',34);T(x+60,y+37,'ALL-OUT',33,ready?'#14100a':W,'start',1,ready?0:1);T(x+w-14,y+37,ready?'!':Math.round(sh*100),33,ready?'#14100a':GOLD,'end',1,ready?0:1)}
+function card(y,c,t,s,tm,op=1){add(`<g opacity=${op}>`);plate(1478,y,420,78,c,.9,10);add(`<polygon points="${P(1478,y,10,78,10)}" fill="${c}"/>`);T(1512,y+36,t,30);R(1506,y+64,s,20,lite(c,.6));if(tm)T(1882,y+38,tm,32,GOLD,'end');add('</g>')}
+function poster(c,name,tag,lines,pic,size=520,pix=1,px=80,py=150){add(`<polygon points="0,0 634,0 826,1080 0,1080" fill="${grad(c,dark(c,.45))}"/><polygon points="0,0 634,0 826,1080 0,1080" fill="url(#dots)"/><polygon points="630,0 642,0 834,1080 822,1080" fill="${W}"/>`);
+ if(pic)img(pic,px,py,size,1,'filter="url(#stk)"',pix?'p':'q');
+ add(`<g transform="rotate(-6 96 720)">`);T(98,722,name.toUpperCase(),name.length>14?74:name.length>12?82:name.length>9?100:118);add('</g>');
+ if(tag){add(`<g transform="rotate(-6 96 760)"><polygon points="${P(104,744,tag.length*12.2+44,42,6)}" fill="#0b0c14"/>`);R(126,772,tag,22,W,'start',1,0);add('</g>')}
+ lines.forEach((l,i)=>R(90,838+i*34,l,23))}
+function tabs(on){const N=['Mappa','Squadra','Cimeli','Opzioni'];key(748,62,'Q',36);N.forEach((n,i)=>{const x=794+i*204;panel(x,34,182,56,i==on?GOLD:'#8a93a8',{on:i==on,k:9,f:i==on?GOLD:'#1a1d2a'});T(x+91,75,n,36,i==on?'#14100a':'#c5ccda','middle',1,i!=on)});key(1636,62,'E',36);key(1730,62,'Esc',36);R(1766,70,'Riprendi',23)}
+const foot=t=>{let x=880;t.forEach(([k,l])=>{const w=key(x,1046,k,32);R(x+w/2+12,1054,l,21,'#d5dae6');x+=w+l.length*11.2+58})};
+const sheets={
+1(){bg('ostacolo_50_1_prima.jpg');radar();clock('6:42');
+ const c=NAT;plate(620,20,680,84,c,.92,18);add(`<polygon points="${P(620,20,12,84,18)}" fill="${c}"/>`);T(668,64,'Fonte calda',42);T(1276,66,'612',52,lite(c,.35),'end');R(1172,58,'nemici',19,'#cfd6e4','end');add(`<rect x=660 y=78 width=604 height=9 fill="#fff" opacity=.16 /><rect x=660 y=78 width=462 height=9 fill="${c}"/><rect x=780 y=73 width=4 height=19 fill="#fff"/>`);
+ add(`<polygon points="${P(690,112,540,38,7)}" fill="#0b0d16" opacity=.85 />`);R(960,138,'Le pozze eruttano a turno: chi c\'è sopra vola',22,'#ffe59a','middle',1,0);
+ card(92,COR,'Una colonna di 120','Va a rinforzare Quercia folgorata');card(182,GOLD,'La grande carica','Raggiungi il campo a est','41 s');
+ key(828,898,'1-3',32);R(866,906,'Sali su un mostro per correre',22);
+ allout(.64,0);reserve();strip();dial(86,72)},
+2(){bg('gigante_3_si_sveglia.jpg');radar();clock('14:20');
+ plate(550,14,820,66,LAIR,.92,14);T(584,60,'Rampasso corrotto',38);for(let i=0;i<10;i++)add(`<polygon points="${P(936+i*37,34,31,24,5)}" fill="${i<4?GOLD:'#2b2433'}" stroke="#000"/>`);add('<rect x=1116 y=28 width=4 height=36 fill="#fff"/>');
+ card(92,'#ff8c26','Zampata','Esci dal cerchio!');
+ allout(1,1);reserve();strip();dial(64,91)},
+3(){bg('ora_1_campo.jpg',.16,1);
+ poster(COR,'Quercia folgorata','Corruzione · 700 nemici',['Premio: Cura','Ostacolo: Rovi corrotti. Li rompe Scintillo (Fuoco)','Ogni 20 secondi cade un fulmine:','porta l\'orda sotto l\'albero'],null);
+ // il luogo in grande
+ add(`<g transform="translate(330,360)" stroke="${W}" stroke-width=9 stroke-linejoin=round stroke-linecap=round><path d="M-36,170 L-22,20 L-120,-60 L-98,-78 L-14,-26 L-34,-150 L-4,-154 L14,-40 L98,-112 L116,-92 L30,8 L48,170 Z" fill="#241a2e"/><path d="M40,-210 L-14,-100 L22,-96 L-20,-6 L78,-126 L38,-128 L82,-210 Z" fill="${GOLD}"/></g>`);
+ tabs(0);
+ const X=884,Y=112,K=880/710,m=(x,y)=>[X+(x-605)*K*1.0,Y+(y-181)*K];
+ add(`<rect x=${X} y=${Y} width=880 height=880 fill="#131a1c"/>`);
+ for(let i=0;i<46;i++){const a=(i*197)%860+10,b=(i*331)%860+10,r=18+i*13%22;add(`<circle cx=${X+a} cy=${Y+b} r=${r} fill="#93a89a" opacity=.07 />`)}
+ const L=(p,c='#77776c',op=.6)=>add(`<polyline points="${p.map(q=>m(...q)).join(' ')}" fill=none stroke="${c}" stroke-width=7 opacity=${op} stroke-linejoin=round />`);
+ L([[680,265],[778,402],[960,425],[1153,414],[1240,265]]);L([[960,272],[960,425],[967,552],[960,663],[967,775]]);L([[778,402],[668,533],[845,569],[967,552],[1082,564],[1252,549],[1153,414]]);L([[845,569],[747,686],[967,775]]);L([[967,775],[1183,694]],GREEN,.8);L([[1183,694],[1082,564]]);
+ [[668,533],[967,552],[1252,549]].forEach(p=>{const q=m(...p);add(`<circle cx=${q[0]} cy=${q[1]} r=36 fill="#fff" fill-opacity=.05 stroke="#9fa8a8" stroke-opacity=.45 stroke-width=2 />`)});
+ const S=(x,y,n,name,c,sel,dy=-70)=>{const q=m(x,y);if(sel)add(`<circle cx=${q[0]} cy=${q[1]} r=70 fill=none stroke="${W}" stroke-width=5 />`);add(`<circle cx=${q[0]} cy=${q[1]} r=54 fill="${dark(c,.6)}" stroke="${c}" stroke-width=5 />`);T(q[0],q[1]+15,n,n.length>4?28:44,W,'middle');T(q[0],q[1]+dy-(sel?16:0),name,30,lite(c,.4),'middle')};
+ S(778,402,'600','Cerchio di pietre',MET);S(1153,414,'700','Quercia folgorata',COR,1);S(747,686,'612','Fonte calda',NAT);S(967,775,'650','Grande nido',AIR);S(1183,694,'libera','Cresta di ferro',GREEN);
+ const l=m(960,250);add(`<polygon points="${l[0]},${l[1]-34} ${l[0]+34},${l[1]} ${l[0]},${l[1]+34} ${l[0]-34},${l[1]}" fill="${dark(LAIR,.45)}" stroke="${LAIR}" stroke-width=5 />`);T(l[0],l[1]+14,'?',38,W,'middle');T(l[0]+48,l[1]+2,'Tana del boss',30,lite(LAIR,.45));R(l[0]+44,l[1]+26,'libera ancora 1 roccaforte',19,'#dfe3ec');
+ const ic={c:(x,y)=>`<path d="M${x-15},${y+11} l-3,-22 l9,8 l9,-13 l9,13 l9,-8 l-3,22 z" fill="#ff8a75"`,f:(x,y)=>`<path d="M${x-16},${y-13} l34,13 l-34,13 l9,-13 z" fill="#ffe29a"`,s:(x,y)=>`<path d="M${x-11},${y+15} v-20 q11,-22 22,0 v20 z" fill="#b8d4ff"`,v:(x,y)=>`<path d="M${x-14},${y+13} v-14 a14,14 0 0 1 28,0 v14 h-8 v-14 a6,6 0 0 0 -12,0 v14 z" fill="#b7f0a0"`,h:(x,y)=>`<path d="M${x},${y+16} l-17,-17 q-3,-14 8,-14 q7,0 9,7 q2,-7 9,-7 q11,0 8,14 z" fill="${COR}"`};
+ const I=(t,x,y)=>add(ic[t](x,y)+' stroke="#000" stroke-width=4 paint-order=stroke />');
+ [['c',1040,350],['c',645,438],['c',1152,800],['f',796,521],['f',664,640],['f',1076,676],['s',1196,290],['s',918,684],['s',1278,676],['s',1022,470],['h',886,622],['h',1185,602],['v',1276,352],['v',660,740]].forEach(p=>I(p[0],...m(p[1],p[2])));
+ const e=m(1050,505);add(`<circle cx=${e[0]} cy=${e[1]} r=34 fill="#2a2208" stroke="${GOLD}" stroke-width=5 />`);[0,1,2].forEach(i=>add(`<path d="M${e[0]-18+i*12},${e[1]-14} l12,14 l-12,14" fill=none stroke="${GOLD}" stroke-width=6 />`));T(e[0]+44,e[1]+4,'La grande carica',28,GOLD);
+ const u=m(940,470);add(`<polygon points="${u[0]},${u[1]-22} ${u[0]+14},${u[1]+13} ${u[0]},${u[1]+5} ${u[0]-14},${u[1]+13}" fill="${W}" stroke="#000" stroke-width=3 />`);
+ // colonna a destra: simboli e quanti ne restano
+ [['f','3'],['c','3'],['h','2'],['s','4'],['v','2']].forEach((q,i)=>{I(q[0],1802,150+i*84);T(1832,163+i*84,q[1],36);R(1786,188+i*84,['Branchi','Élite','Vene','Pietre','Vai tu!'][i],18,'#c5ccda')});
+ foot([['A D','Guarda un altro luogo'],['M','Chiudi']]);R(1764,1054,'Codice K7RX2M',20,'#9aa3b5','end')},
+4(){bg('ora_1_campo.jpg',.16,1);poster(FIRE,'Scintillo','Fuoco · Livello 7 · 62/70',['Forte: Natura, Aria, Metallo. Debole: Acqua, Terra','Passiva: Duellista','Se la sua mossa è la prima della raffica, fa più danno'],'furetto_1.png');tabs(1);
+ const M=[['Blaze Trail','Valanga','scatto · brucia','12','7 s',2],['Flame Lance','Gancio','linea · brucia','10','6 s',1],['Riposte','Firma','contrattacco','10','10 s',0]];
+ M.forEach((q,i)=>{const x=794+i*28,y=128+i*150;panel(x,y,1000,134,FIRE,{k:20,f:grad(dark(FIRE,.68),dark(FIRE,.25),0)});T(x+50,y+58,q[0],50);add(`<polygon points="${P(x+70+tw(q[0],50),y+24,rw(q[1],19)+32,32,5)}" fill="#0b0c14"/>`);R(x+86+tw(q[0],50),y+47,q[1],19,GOLD,'start',1,0);R(x+42,y+92,q[2],22,lite(FIRE,.75));
+  for(let n=0;n<4;n++)add(`<polygon points="${P(x+42+n*34,y+106,26,9,3)}" fill="${n<q[5]?GOLD:'#0006'}"/>`);
+  add(`<polygon points="${P(x+716,y+16,236,102,16)}" fill="${W}"/>`);R(x+738,y+54,'Danno',21,'#555b6b','start',1,0);T(x+940,y+58,q[3],38,'#1a2f66','end',1,0);R(x+728,y+100,'Ricarica',21,'#555b6b','start',1,0);T(x+930,y+104,q[4],38,'#1a2f66','end',1,0)});
+ panel(882,578,1000,64,'#7a8296',{k:10,f:'#161926'});R(916,618,'Posto libero: impara una mossa al livello 8, o con 40 nemici bruciati (27)',22,'#d5dae6');
+ R(888,704,'Chi guardi',22,'#aeb6c6');
+ [['Scintillo','furetto_1.png',FIRE],['Gocciolo','medusa_1.png',WATER],['Ciottolo','talpa_1.png',EARTH],['Voltino','lemure_1.png',BOLT]].forEach((q,i)=>{const x=884+i*248;panel(x,724,226,100,q[2],{on:!i,k:14,f:i?dark(q[2],.6):q[2]});img(q[1],x+8,734,80);T(x+94,770,q[0],31);R(x+88,800,i==3?'riserva':'in campo',18,lite(q[2],.7))});
+ foot([['A D','Un altro mostro'],['Esc','Riprendi']])},
+5(){bg('ora_1_campo.jpg',.16,1);poster('#5b6fa8','Pausa','6:42 · Specialista',['Roccaforti libere: 1 di 5','Livello 9 · 1240 nemici battuti'],'tamer_bare_face.png',420,1,110,170);tabs(3);
+ const S=(i,n,v,c=GOLD)=>{const x=800+i*13,y=132+i*82;panel(x,y,1000,68,'#8a93a8',{k:11,on:i==0,f:i?'#171a27':'#2a2f42'});T(x+36,y+48,n,36);if(typeof v=='number'){for(let k=0;k<10;k++)add(`<polygon points="${P(x+610+k*33,y+20,25,28,5)}" fill="${k<v?c:'#0008'}"/>`)}else T(x+950,y+48,v,34,GOLD,'end')};
+ S(0,'Musica',6);S(1,'Effetti',8);S(2,'Schermo intero','Sì');S(3,'Velocità della telecamera',5,'#7fdcff');S(4,'La telecamera gira','sempre');S(5,'Tremolio dello schermo',7,'#7fdcff');
+ [['Ricomincia','stessa squadra'],['Cambia squadra','torna alla scelta'],['Esci dal gioco','']].forEach((q,i)=>{const x=896+i*318;panel(x,690,296,96,'#ff6b5a',{k:15,f:grad('#3a1518','#7a2a28',0)});T(x+34,q[1]?734:750,q[0],32);if(q[1])R(x+26,764,q[1],19,'#ffc9c0')});
+ R(904,832,'Questi tre chiedono sempre conferma',20,'#aeb6c6');foot([['W S','Scegli'],['A D','Cambia'],['Esc','Riprendi']])},
+7(){bg('ora_1_campo.jpg',.16,1);poster('#8ccaff','Coda di cometa','Focus',['La terza mossa di una raffica, se colpisce,','si ripete a metà danno.','Nel duello: la terza mossa del giro si ripete','a metà danno. In due mostri, la seconda.'],'comet_photo.png',420,0,110,150);tabs(2);
+ [['Coda di cometa','comet','#8ccaff','Cerchio di pietre'],['Campanella','bell','#ffd666','Fonte calda'],['Seme testardo','seed','#9ee66b','Grande nido']].forEach((q,i)=>{const x=800+i*344,y=140;panel(x,y,308,330,q[2],{on:!i,k:26,f:grad(dark(q[2],i?.72:.55),dark(q[2],i?.4:.1))});img(q[1]+'_photo.png',x+58,y+26,190,1,'','q');T(x+134,y+262,q[0],36,W,'middle');R(x+126,y+294,q[3],19,W,'middle',.85)});
+ [0,1].forEach(i=>{const x=876+i*344;add(`<polygon points="${P(x,520,308,120,12)}" fill="#121522" stroke="#8a93a8" stroke-width=2 stroke-dasharray="12 9"/>`);T(x+154,582,i?'Un altare ti aspetta':'Ancora vuoto',30,i?GOLD:'#aeb6c6','middle');R(x+148,612,i?'Quercia folgorata':'batti un guardiano',19,'#aeb6c6','middle')});
+ foot([['A D','Un altro cimelio'],['Esc','Riprendi']])},
+6(){add('<rect width=1920 height=1080 fill="#0a0b13"/>');poster(FIRE,'Scintillo','Fuoco · Duellista incendiario',['Forte: Natura, Aria, Metallo. Debole: Acqua, Terra','Firma: Riposte','Rompe i Rovi: 2 sulla mappa'],'furetto_1.png');
+ T(1852,128,'Il primo mostro',104,GOLD,'end');
+ ['1  Mostro','2  Passiva e mosse','3  Classe'].forEach((n,i)=>{const w=[190,310,190][i],x=[1100,1310,1640][i];panel(x,160,w,44,i?'#8a93a8':GOLD,{k:7,f:i?'#1a1d2a':GOLD});T(x+w/2,193,n,28,i?'#aeb6c6':'#14100a','middle',1,0)});
+ [['Scintillo','furetto_1.png',FIRE,'Fuoco'],['Gocciolo','medusa_1.png',WATER,'Acqua'],['Ciottolo','talpa_1.png',EARTH,'Terra'],['Germolo','lumaca_1.png',NAT,'Natura'],['Piumetea','colibri_1.png',AIR,'Aria'],['Voltino','lemure_1.png',BOLT,'Fulmine'],['Ferruga','tartaruga_1.png',MET,'Metallo'],['Demonasso','tasso_1.png',COR,'Corruzione']].forEach((q,i)=>{const r=i>>2,x=(r?838:782)+(i%4)*262,y=250+r*312;panel(x,y,234,286,q[2],{on:!i,k:25,f:i?grad(dark(q[2],.7),dark(q[2],.35)):q[2]});img(q[1],x+30,y+22,176);T(x+22,y+58,i+1,46,W,'start',.6,0);T(x+116,y+238,q[0],q[0].length>8?38:44,W,'middle');R(x+106,y+266,q[3],20,W,'middle',.9)});
+ panel(1560,910,290,86,GOLD,{k:15,on:1,f:grad(dark(GOLD,.3),GOLD,0)});T(1590,968,'Invio',30,'#fff6d8');T(1690,970,'Avanti',46);
+ key(900,956,'P',34);R(930,964,'Prove: arena, canyon, duello',21,'#8f98aa')}};
+const n=new URLSearchParams(location.search).get('n')||1;Promise.all([document.fonts.load('700 40px Teko'),document.fonts.load('40px Raj')]).then(()=>{sheets[n]();document.getElementById('s').innerHTML='<defs>'+defs+'</defs>'+o;});
+</script>

@@ -38,6 +38,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _obstacles: ZonesObstacles = $Main/ZonesObstacles
 @onready var _moor_horde: ZonesHorde = $Main/Horde
+@onready var _hud: Hud = $Main/Hud
 
 ## Dentro gira attorno al centro: a che parte del raggio, e quanto avanti guarda.
 const CIRCLE_SHARE: float = 0.5
@@ -63,6 +64,11 @@ const ERRAND_PATIENCE: float = 60.0
 const GIANT_CIRCLE: float = 8.0
 const PAW_KEEP: float = 1.5
 
+## Oltre questi avvisi in fila la partita automatica dice quali sono.
+const LONG_QUEUE: int = 4
+var _most_waiting: int = 0
+var _most_notices: int = 0
+var _hud_clashes: int = 0
 var _lair_after: int = 99
 var _sleepy: bool = false
 var _giant_focus: float = -1.0
@@ -150,6 +156,7 @@ func _choose_squad() -> void:
 
 func _ready() -> void:
 	super()
+	get_tree().process_frame.connect(_watch_hud)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--lair-after="):
 			_lair_after = int(arg.trim_prefix("--lair-after="))
@@ -691,6 +698,7 @@ func _report() -> void:
 	_log("TEMPORALE  sotto %.0f s, fulmini %d, sul domatore %d" % [_storm_under + (_run_clock - _storm_from if _storm_from < INF else 0.0), _storm_bolts, _storm_hits])
 	_log("QUARTO  dentro %.0f s; Focus dai fiori %.0f; scottature: domatore %d, mostri %d; caduti nel tempo %d; salti del Fulmine %d" % [_quarter_seconds + (_run_clock - _quarter_from if _quarter_from < INF else 0.0), _flower_focus, _burns.x, _burns.y, _burns.z, _jumps])
 	_log("ATTIVITÀ  finite %d, l'ultima a %.0f s; boss con vita x%.2f, anelli x%.2f; creature del branco %d" % [_errands_done, _last_errand, $Main/DuelGate.snapshot().boss_life_multiplier, $Main/DuelGate.snapshot().ring_ease, $Main/Summons.fighting()])
+	_log("INTERFACCIA  avvisi insieme al massimo %d, in fila al massimo %d, zone che si toccano %d volte" % [_most_notices, _most_waiting, _hud_clashes])
 	_log("LUOGHI  nemici colpiti %d, danno al domatore %.0f, echi del Cerchio %d, campane %d, pozze chiuse %d" % [_place_hits, _place_hurt, _echoes, _bells, _dried])
 
 
@@ -721,6 +729,23 @@ func _aim_screen_point(slot: int) -> Vector2:
 	_aim_note = "sulla zampa"
 	var on_screen: Vector2 = get_viewport().get_camera_3d().unproject_position(TerrainData.ground(_tamer.terrain, paw))
 	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
+
+
+# Le zone dello schermo: quanto è lunga la fila degli avvisi, e se due zone si toccano.
+func _watch_hud() -> void:
+	var notices: HudNotices = _hud.piece(HudMessage.Zone.NOTICE)
+	if notices.waiting() > _most_waiting:
+		_most_waiting = notices.waiting()
+		if _most_waiting > LONG_QUEUE:
+			_log("INTERFACCIA  in fila %d avvisi: %s" % [_most_waiting, " | ".join(notices.waiting_titles())])
+	_most_notices = maxi(_most_notices, notices.shown().size())
+	var rects: Array[Rect2] = [notices.frame(), _hud.all_out_badge().frame()]
+	for zone: HudMessage.Zone in [HudMessage.Zone.CENTER, HudMessage.Zone.PROMPT, HudMessage.Zone.CONDITION]:
+		rects.append(_hud.piece(zone).frame())
+	for a: int in rects.size():
+		for b: int in range(a + 1, rects.size()):
+			if rects[a].has_area() and rects[b].has_area() and rects[a].intersects(rects[b]):
+				_hud_clashes += 1
 
 
 # Quanto è durato davvero ogni fotogramma (solo i conti: senza schermo non si disegna).

@@ -4,11 +4,12 @@ extends CanvasLayer
 ## comincia a giocare e ogni volta che si cambia maniera, poi sparisce.
 
 const TEXTS: Dictionary = {
-	false: "Muovi il mouse per girare la telecamera  ·  T: solo col tasto destro  ·  Esc: libera il cursore",
-	true: "Tieni premuto il tasto destro per girare la telecamera  ·  T: muovi il mouse e basta",
+	false: "Muovi il mouse per girare la telecamera  ·  T: solo col tasto destro  ·  Esc: pausa",
+	true: "Tieni premuto il tasto destro per girare la telecamera  ·  T: muovi il mouse e basta  ·  Esc: pausa",
 }
 const TEXT_SIZE: int = 20
-const TOP: float = 120.0
+## In basso, sopra il tasto e le caselle dei mostri: in alto c'è quello che succede.
+const UP: float = 274.0
 const LAYER: int = 50  # come l'HUD: sopra il filtro, che altrimenti la sfoca
 
 @export var config: FreeCameraConfig
@@ -16,15 +17,18 @@ const LAYER: int = 50  # come l'HUD: sopra il filtro, che altrimenti la sfoca
 var _label: Label
 var _left: float = 0.0
 var _seen: bool = false
+var _hold: bool = false
 
 
 func _ready() -> void:
 	layer = LAYER
+	_hold = config.hold_to_turn
 	add_to_group(HudCurtain.IN_FOCUS)
 	add_to_group(HudCurtain.IN_BURST)
 	_label = Label.new()
-	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_label.offset_top = TOP
+	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_label.offset_top = -UP
+	_label.offset_bottom = -UP + 30.0
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ElectricUi.dress_label(_label, TEXT_SIZE, Color.WHITE)
@@ -38,6 +42,13 @@ func _process(delta: float) -> void:
 	_left -= delta
 	_label.modulate.a = clampf(_left, 0.0, 1.0)
 	_label.visible = _left > 0.0
+
+
+## Da collegare al segnale look_hold_changed delle Opzioni: la maniera scelta. Non fa comparire
+## la scritta, ma se si legge già (arriva dopo, quando si riparte con R) la corregge.
+func on_look_hold_changed(hold: bool) -> void:
+	_hold = hold
+	_label.text = TEXTS[hold]
 
 
 ## Da collegare al segnale style_changed di CameraLook.
@@ -56,4 +67,4 @@ func on_choosing_changed(active: bool) -> void:
 		_label.visible = false
 	elif not _seen:
 		_seen = true
-		on_style_changed(config.hold_to_turn)
+		on_style_changed(_hold)

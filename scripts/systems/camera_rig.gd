@@ -133,6 +133,7 @@ var _fitted_punch: float = 0.0
 var _just_landed: bool = false
 var _shake: float = 0.0
 var _shake_left: float = 0.0
+var _shake_share: float = 1.0  # quanta ne vuole il giocatore (Opzioni)
 var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
@@ -496,6 +497,12 @@ func on_shaken(amount: float) -> void:
 		_shake_left = config.shake_seconds * 2.0
 
 
+## Da collegare al segnale shake_share_changed delle Opzioni. Mai più di 1: accanto alle rocce
+## il margine della telecamera è misurato sulla scossa intera.
+func on_shake_share_changed(share: float) -> void:
+	_shake_share = clampf(share, 0.0, 1.0)
+
+
 # --- Inquadrature -----------------------------------------------------------
 
 # [dove guarda rispetto al domatore, inclinazione, distanza] per il modo attuale.
@@ -765,7 +772,7 @@ func _apply() -> void:
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
-		var amount: float = _shake * minf(fade, 1.0)
+		var amount: float = _shake * minf(fade, 1.0) * _shake_share
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
 	var punch: float = minf(_fitted_punch, _punch) if _stays_above_rocks() else _punch
 	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))

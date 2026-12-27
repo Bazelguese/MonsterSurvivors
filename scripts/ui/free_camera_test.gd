@@ -48,7 +48,7 @@ func _run() -> void:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	await _frames(5)
 	_check("scelta della squadra: il cursore c'è", not _look.is_looking())
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
+	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
 	await _frames(10)
 	_check("in partita il mouse gira la camera", _look.is_looking())
@@ -210,10 +210,9 @@ func _style_checks() -> void:
 	await _key(KEY_T)
 	_check("T ancora: torna il mouse e basta", _look.is_looking())
 	await _key(KEY_ESCAPE)
-	_check("Esc libera il cursore", not _look.is_looking())
-	await _button(MOUSE_BUTTON_LEFT, true)
-	await _button(MOUSE_BUTTON_LEFT, false)
-	_check("un clic lo riprende", _look.is_looking())
+	_check("Esc apre la pausa e libera il cursore", not _look.is_looking() and _time.sim_speed == 0.0)
+	await _key(KEY_ESCAPE)
+	_check("Esc ancora: si torna a girare", _look.is_looking() and _time.sim_speed == 1.0)
 
 
 func _focus_checks() -> void:
