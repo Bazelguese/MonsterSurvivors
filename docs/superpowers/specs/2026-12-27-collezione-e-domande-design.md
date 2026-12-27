@@ -53,7 +53,7 @@ Domande (una volta sola) → sciarpa del suo colore e tre mostri fra cui sceglie
 
 ## 1b. La regia delle domande: il lago (approvata)
 
-**Stato: approvata da Davide il 2026-12-27 ("Sì, col riflesso"). Fatto R1 lo stesso giorno (giudizio: "Ok bello"), poi la ripresa unica con dentro R2 e il riflesso (giudizio: "Sì, fai i mostri"), poi i tre mostri sull'acqua (giudizio: "Sì, fai musica e suoni"), poi musica e suoni, che aspettano il suo giudizio.** Giudizio suo sulla prima versione: *"Buona base ma serve più pathos, più ambiente più cinema"*. Testi, punti e sciarpe restano quelli di sopra: cambia dove succede e come si guarda. Bozza e sorgenti in `docs/bozze/domande/`.
+**Stato: approvata da Davide il 2026-12-27 ("Sì, col riflesso"). Fatto R1 lo stesso giorno (giudizio: "Ok bello"), poi la ripresa unica con dentro R2 e il riflesso (giudizio: "Sì, fai i mostri"), poi i tre mostri sull'acqua (giudizio: "Sì, fai musica e suoni"), poi musica e suoni (giudizio: "Suona bene"). La regia è finita.** Giudizio suo sulla prima versione: *"Buona base ma serve più pathos, più ambiente più cinema"*. Testi, punti e sciarpe restano quelli di sopra: cambia dove succede e come si guarda. Bozza e sorgenti in `docs/bozze/domande/`.
 
 `[D]` **Una ripresa sola** (Davide, 2026-12-27, dopo R1): *"vorrei che fosse sempre un piano sequenza, il passaggio in nero non è necessario fintanto che è nel lago, anzi, ne approfitterei per giocare con movimenti di camera, regia, cose speciali, d'effetto"*. Il nero resta solo quando si arriva al lago e quando si parte. Il percorso, `[C]`:
 
