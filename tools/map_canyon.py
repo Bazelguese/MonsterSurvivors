@@ -64,9 +64,10 @@ MAX_MOUTH_WIDTH = 14.0
 BORDER_WATER_MARGIN = 1.6
 
 # La camera gira tutto attorno: da ogni punto in cui ci si ferma lungo il bordo, in ogni
-# direzione e in ogni vista (tools/map_view.py), l'occhio deve stare sopra terreno e
-# rocce (dove sta basso lo alza il gioco, purche' sotto non ci sia niente di piu' alto di
-# MAX_FIELD_OBSTACLE), e nessuno sguardo deve arrivare alla fine del terreno.
+# direzione e in ogni vista per cui il contorno e' disegnato (CONTOUR_TILTS, tools/map_view.py),
+# l'occhio deve stare sopra terreno e rocce (dove sta basso lo alza il gioco, purche' sotto non
+# ci sia niente di piu' alto di MAX_FIELD_OBSTACLE). Piu' in basso di quelle il gioco lo alza e
+# basta. E da nessuna vista del gioco uno sguardo deve arrivare alla fine del terreno.
 ROOT = Path(__file__).resolve().parent.parent
 FREE_CAMERA = ROOT / "data/config/free_camera_wide.tres"
 # Il sole e' quello delle ombre che mostri e nemici fanno a terra: da sinistra e da dietro.

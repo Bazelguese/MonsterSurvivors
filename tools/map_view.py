@@ -166,8 +166,9 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS, t
     # Il Focus riaperto subito dopo la raffica: dall'ultimo colpo la camera va dritta sul mostro
     # scelto. Nel Focus lo sguardo e' libero, quindi lungo la strada si conta libero.
     # Altri tre passaggi possibili non hanno viste loro. Dalla vista normale alla mira la camera si
-    # fa piu' inclinata e piu' vicina: provato col mostro a 9 dal domatore, l'occhio resta almeno
-    # 4,66 sopra la roccia, contro 1,5 di margine. Dalla raffica alla mira (46 gradi):
+    # fa piu' inclinata e piu' vicina: provato col mostro a 9 dal domatore, partendo da 35 gradi
+    # l'occhio resta almeno 4,5 sopra la roccia, contro 1,5 di margine; partendo da 20 il gioco lo
+    # alza, al piu' di 1,76, e non guarda piu' ripido di 28 gradi. Dalla raffica alla mira (46 gradi):
     # alle stesse distanze sta sempre piu' in alto e piu' inclinata del mouse dopo la raffica e
     # dopo la mira, che si guardano gia'. Dalla rincorsa al Focus non si va: se la mossa si perde
     # prima di partire il Focus si riapre dopo focus_reopen_delay (0,9 s), quando la sosta della

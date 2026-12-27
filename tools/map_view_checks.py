@@ -97,15 +97,19 @@ def check_eye(build, recipe):
     La seconda e' per la camera di oggi, che il giocatore inclina anche di meno e di piu' (deciso
     da Davide il 2026-12-27, sapendo che contro il bordo la camera si alza): da ogni vista, dove
     il gioco alza l'occhio, da lassu' non deve guardare piu' ripido della vista normale piu'
-    ripida del contorno."""
+    ripida del contorno. Per queste viste che l'occhio resti fuori dalla roccia non lo prova piu'
+    il forno da solo: lo fa il gioco a ogni fotogramma (camera_rig.gd, _least_rise), e lo guardano
+    i controlli del canyon ("l'occhio sta sempre sopra il tetto")."""
     try:
         stops, drawn, told = rim_views(build, recipe, CONTOUR_TILTS)
         _, played, _ = rim_views(build, recipe)
     except CannotLook as problem:
         return False, str(problem)
     rocks = rim_rocks(build)
-    drawn_ok, drawn_lines, count = _eye_as_drawn(build, recipe, stops, drawn, rocks)
-    played_ok, played_line = _eye_as_played(build, recipe, stops, played)
+    # Quanto si alza davvero lo dice il pavimento dell'occhio del gioco, con tutte le rocce.
+    floor = eye_floor(roof(build), build.cell, recipe.EYE_FLOOR_FALL)
+    drawn_ok, drawn_lines, count = _eye_as_drawn(build, recipe, stops, drawn, rocks, floor)
+    played_ok, played_line = _eye_as_played(build, recipe, stops, played, floor)
     least, most = CONTOUR_TILTS["tilt_min"], CONTOUR_TILTS["tilt_max"]
     missing = "" if rocks else "manca la roccia al bordo, si e' guardato solo il terreno; "
     return drawn_ok and played_ok and bool(rocks), (
@@ -114,15 +118,13 @@ def check_eye(build, recipe):
         f"per cui il contorno e' disegnato; " + "; ".join(drawn_lines + [played_line]))
 
 
-def _eye_as_drawn(build, recipe, stops, probes, rocks):
+def _eye_as_drawn(build, recipe, stops, probes, rocks, floor):
     """La prova con cui il contorno e' stato approvato (check_eye). Restituisce se passa, le
     righe da dire e quante prove ha fatto."""
     # Parete bassa e massi non contano: li' la camera la alza il gioco.
     top = roof(build, rocks)
     roofs = {shake: shaken(top, build.cell, shake) for shake in {view.shake for _, view, *_ in probes}}
     margin, tallest = recipe.EYE_MARGIN, recipe.MAX_FIELD_OBSTACLE
-    # Quanto si alza davvero lo dice il pavimento dell'occhio del gioco, con tutte le rocce.
-    floor = eye_floor(roof(build), build.cell, recipe.EYE_FLOOR_FALL)
     # Per ogni famiglia: prove, sbagliate, e la peggiore (di quanto, e dove).
     count, bad, worst = {True: 0, False: 0}, {True: 0, False: 0}, {True: None, False: None}
     inside, lift, swing, eased = 0, 0.0, 0.0, 0
@@ -161,12 +163,11 @@ def _eye_as_drawn(build, recipe, stops, probes, rocks):
     return not any(bad.values()), lines, sum(count.values())
 
 
-def _eye_as_played(build, recipe, stops, probes):
+def _eye_as_played(build, recipe, stops, probes, floor):
     """La prova per la camera di oggi (check_eye): dove il gioco alza l'occhio sopra il pavimento
     dell'occhio, da lassu' guarda lo stesso punto con un'inclinazione che non passa quella della
     vista normale piu' ripida del contorno. Restituisce se passa e la riga da dire."""
     margin, steepest = recipe.EYE_MARGIN, CONTOUR_TILTS["tilt_max"]
-    floor = eye_floor(roof(build), build.cell, recipe.EYE_FLOOR_FALL)
     count, raised, bad, lift, worst = 0, 0, 0, 0.0, None
     for screen, view, turn, _, eyes in probes:
         rise = margin + height_at(floor, build.rect, build.cell, eyes[:, 0], eyes[:, 2]) - eyes[:, 1]
