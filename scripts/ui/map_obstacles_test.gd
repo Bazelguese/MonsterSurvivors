@@ -2,12 +2,13 @@ extends Node
 ## Controlli del passo K3a di docs/PIANO_CANYON.md: le domande sugli ostacoli dentro la
 ## mappa (MapShape: is_free, nearest_free, stepped, reached, shot_end), rifatte qui a forza
 ## bruta, e quelle sul bordo, che con l'indice dei pezzi rispondono come prima. In più il
-## pavimento dell'occhio (eye_floor_at), del passo K3b.
+## pavimento dell'occhio (eye_floor_at), del passo K3b, e le domande svelte per l'orda, del
+## passo K4a: i segni della griglia (blocks) e la griglia delle strade (routes).
 ## scenes/tests/test_map_obstacles.tscn, anche senza schermo. Con -- --quit-at-end si
 ## chiude da sola.
 
 ## Quanti sono i controlli: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = 51
+const EXPECTED_CHECKS: int = 65
 const SHAPE: String = "res://data/maps/canyon_shape.tres"
 const RULE_POINTS: int = 20000
 const BLOCKED_POINTS: int = 2000
@@ -36,6 +37,13 @@ const MOST_SLOWER: float = 2.0
 const PAST_EDGE: float = 5.0
 ## Le tabelle della forma sono a 16 bit: due letture della stessa quota differiscono al più di tanto.
 const ROUNDING: float = 0.002
+## I segni della griglia: su quanti punti si guardano, e da quanto lontano da ogni ostacolo una
+## cella non può più essere segnata.
+const MARK_POINTS: int = 100000
+const MARK_REACH: float = 0.75
+const MARK_SEED: int = 20261225
+## Quante caselle della griglia delle strade devono dire come is_free al loro centro, almeno.
+const ROUTES_ALIKE: float = 0.99
 
 var _shape: MapShape
 var _line: PackedVector2Array
@@ -60,6 +68,10 @@ func _ready() -> void:
 	_without_grid()
 	_eye_floor()
 	_no_eye_floor()
+	_marks()
+	_no_marks()
+	_routes()
+	_no_routes()
 	_same_as_before("il contorno del canyon")
 	_cost()
 	# Lo stesso con un bordo di pochi lati lunghi, dove una casella ne tocca quasi tutti.
@@ -471,6 +483,34 @@ func _cost() -> void:
 		print("     %s oltre la linea: %.1f us (walked senza indice %.1f us)" % [question, now, before])
 		_check("%s: col contorno infittito %.1f us invece di %.1f (al più %.0f volte)" % [question, dense, now, MOST_SLOWER],
 				dense <= now * MOST_SLOWER)
+	_cost_of_horde_questions(from, to)
+
+
+# Quanto costano le domande che farà l'orda. Si stampa e basta: dipende dalla macchina.
+func _cost_of_horde_questions(on_line: PackedVector2Array, beyond: PackedVector2Array) -> void:
+	# Passi liberi in campo aperto, e passi contro la riva del torrente.
+	var open_from := PackedVector2Array()
+	var open_to := PackedVector2Array()
+	var bank_from := PackedVector2Array()
+	var bank_to := PackedVector2Array()
+	var banks: Array[Transform2D] = _bank_places()
+	for i: int in TIMED_POINTS:
+		var way := Vector2.from_angle(i * 2.4)
+		open_from.append(_shape.start + way * (i % 20) * 0.1)
+		open_to.append(open_from[i] + way * 0.04)
+		var place: Transform2D = banks[i % banks.size()]
+		var bank: Vector2 = place.origin + place.y * (_to_water(place.origin) - _shape.water_room)
+		bank_from.append(_shape.nearest_free(bank, false))
+		bank_to.append(bank_from[i] + (place.x + place.y).normalized() * 0.04)
+	var idle: float = _timed(func(_i: int) -> void: pass)
+	print("     giro a vuoto della misura: %.2f us, già tolto dai numeri qui sotto" % idle)
+	for asked: Array in [["libero, in campo aperto", open_from, open_to], ["contro la riva", bank_from, bank_to],
+			["oltre la linea del bordo", on_line, beyond]]:
+		var from: PackedVector2Array = asked[1]
+		var to: PackedVector2Array = asked[2]
+		var step: float = _timed(func(i: int) -> void: _shape.stepped(from[i], to[i], false)) - idle
+		var read: float = _timed(func(i: int) -> void: _shape.blocks(to[i], false)) - idle
+		print("     passo %s: stepped %.2f us, blocks %.2f us" % [asked[0], step, read])
 
 
 # ---------------------------------------------------------------------------
@@ -590,7 +630,135 @@ func _eye_floor_by_hand(image: Image, p: Vector2) -> float:
 
 
 # ---------------------------------------------------------------------------
+# Le domande svelte per l'orda
+
+
+# I segni della griglia non sono mai ottimisti: dove blocks dice "passa pure" ci si può
+# stare davvero, su una griglia fitta, a caso, e negli angoli di ogni cella senza segno.
+func _marks() -> void:
+	_check("il canyon ha i segni di roccia e acqua", _shape.has_marks())
+	var dice := RandomNumberGenerator.new()
+	dice.seed = MARK_SEED
+	var area: Rect2 = _shape.bounds().grow(AROUND)
+	var points: PackedVector2Array = _grid(area, MARK_POINTS)
+	for i: int in MARK_POINTS:
+		points.append(area.position + Vector2(dice.randf(), dice.randf()) * area.size)
+	var size: Vector2i = _shape.grid_size()
+	for i: int in size.x * size.y:
+		var center: Vector2 = _shape.rect.position + Vector2(i % size.x, i / size.x) * _shape.cell
+		if not _shape.blocks(center, false):
+			for corner: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2.ONE]:
+				points.append(center + corner * _shape.cell * 0.4999)
+	for floats: bool in [false, true]:
+		var free: int = 0
+		var optimist: int = 0
+		var far: int = 0
+		var shy: int = 0
+		for p: Vector2 in points:
+			var marked: bool = _shape.blocks(p, floats)
+			if _shape.is_free(p, floats):
+				free += 1
+				if marked and _is_far_from_all(p, floats):
+					shy += 1
+				far += int(not marked)
+			elif not marked:
+				optimist += 1
+		_check("blocks (%s) non dice mai libero dove non si sta: %d punti, %d liberi, %d sbagliati" % [
+				_who(floats), points.size(), free, optimist], optimist == 0 and free > 0 and free < points.size())
+		_check("blocks (%s) è falso a %.2f da ogni ostacolo: %d segnati per niente (%d punti senza segno)" % [
+				_who(floats), MARK_REACH, shy, far], shy == 0 and far > 0)
+	var wet: int = 0
+	var wrong: int = 0
+	for obstacle: MapObstacle in _of_kind(MapObstacle.Kind.WATER):
+		for p: Vector2 in _along(obstacle.points, 1.0):
+			if _is_in_line(p) and _distance(p, _line) > MARK_REACH and _from_fords(p) > _shape.ford_width * 0.5:
+				wet += 1
+				wrong += int(not _shape.blocks(p, false) or _shape.blocks(p, true))
+	_check("in mezzo all'acqua blocks ferma solo chi cammina (%d punti, %d sbagliati)" % [wet, wrong], wet > 0 and wrong == 0)
+	wrong = 0
+	for p: Vector2 in [_shape.rect.position - Vector2.ONE, _shape.rect.end + Vector2.ONE, Vector2(NAN, 0.0), Vector2(0.0, INF)]:
+		wrong += int(not _shape.blocks(p, false) or not _shape.blocks(p, true))
+	_check("fuori dalla mappa, o senza numero, blocks è vero (%d sbagliati)" % wrong, wrong == 0)
+
+
+# Una forma che non sa dove sono rocce e acqua non dice mai "passa pure".
+func _no_marks() -> void:
+	var bare := MapShape.new()
+	_check("una forma senza immagini non ha segni, e blocks è vero dappertutto",
+			not bare.has_marks() and bare.blocks(Vector2(3.0, -4.0), false) and bare.blocks(Vector2(3.0, -4.0), true))
+	# Una sfornata vecchia: solo dentro e fuori.
+	var size: Vector2i = _shape.grid_size()
+	var bytes: PackedByteArray = _shape.walk_image.get_image().get_data()
+	for i: int in bytes.size():
+		bytes[i] = int(bytes[i] == MapShape.OUTSIDE)
+	var old: MapShape = _shape.duplicate()
+	old.walk_image = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_R8, bytes))
+	_check("una griglia vecchia, senza rocce né acqua, non ha segni: blocks è vero, il bordo risponde come prima",
+			not old.has_marks() and old.blocks(_shape.start, false) and not old.is_outside(_shape.start)
+			and old.is_outside(_shape.rect.position))
+
+
+# La griglia delle strade dice al centro di ogni casella quello che dice is_free.
+func _routes() -> void:
+	_check("il canyon ha la griglia delle strade", _shape.has_routes())
+	if not _shape.has_routes():
+		return
+	var size: Vector2i = _shape.route_size()
+	var routes: PackedByteArray = _shape.routes()
+	var lost: int = 0
+	for i: int in routes.size():
+		lost += int(_shape.route_index(_shape.route_point(i)) != i)
+	var side: float = _shape.route_cell()
+	var corner: Vector2 = _shape.route_origin()
+	_check("ogni casella delle strade ritrova il suo numero (%d x %d da %.1f, %d perse), e fuori non ce n'è" % [
+			size.x, size.y, side, lost], routes.size() == size.x * size.y and routes.size() > 0 and lost == 0
+			and _shape.route_point(0).is_equal_approx(corner + Vector2.ONE * side * 0.5)
+			and _shape.route_index(corner - Vector2.ONE * 0.01) == -1
+			and _shape.route_index(corner + Vector2(size) * side + Vector2.ONE * 0.01) == -1
+			and _shape.route_index(Vector2(NAN, 0.0)) == -1)
+	for floats: bool in [false, true]:
+		var shut: int = MapShape.ROUTE_NO_FLOAT if floats else MapShape.ROUTE_NO_WALK
+		var alike: int = 0
+		var open: int = 0
+		var wrong: int = 0
+		for i: int in routes.size():
+			var is_open: bool = routes[i] & shut == 0
+			var free: bool = _shape.is_free(_shape.route_point(i), floats)
+			alike += int(is_open == free)
+			open += int(is_open)
+			wrong += int(is_open and not free)
+		_check("strade (%s): %d caselle aperte, %.2f%% come is_free, %d aperte col centro non libero" % [
+				_who(floats), open, 100.0 * alike / routes.size(), wrong],
+				open > 0 and wrong == 0 and alike >= routes.size() * ROUTES_ALIKE)
+
+
+func _no_routes() -> void:
+	var bare := MapShape.new()
+	_check("una forma senza la sua immagine non ha strade",
+			not bare.has_routes() and bare.routes().is_empty() and bare.route_index(Vector2.ZERO) == -1
+			and bare.route_size() == Vector2i.ZERO)
+
+
+# ---------------------------------------------------------------------------
 # Gli attrezzi
+
+
+# Vero se un punto sta a più di MARK_REACH da dove non si può stare, misurato dalle forme.
+func _is_far_from_all(p: Vector2, floats: bool) -> bool:
+	for obstacle: MapObstacle in _shape.obstacles:
+		var line: PackedVector2Array = obstacle.points.duplicate()
+		if obstacle.closed:
+			line.append(line[0])
+		var room: float = 0.0
+		if obstacle.kind == MapObstacle.Kind.ROCK:
+			room = _shape.rock_room
+		elif obstacle.kind == MapObstacle.Kind.WATER:
+			if floats or _from_fords(p) < _shape.ford_width * 0.5 - MARK_REACH:
+				continue
+			room = _shape.water_room
+		if _distance(p, line) - obstacle.radius - room < MARK_REACH:
+			return false
+	return true
 
 
 # Un punto senza numero non è uguale nemmeno a sé stesso.

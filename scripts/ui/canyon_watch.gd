@@ -1,14 +1,15 @@
 extends Node
 ## Il sorvegliante della partita automatica nel canyon (passo K3a, compito 8): a ogni
 ## fotogramma guarda che nessuno stia dove non può stare. Domatore, mostri in campo (anche a
-## terra; non quelli in volo), creature evocate, trappole, esche, oggetti e fiori. I nemici
-## no: gli ostacoli li imparano al passo K4.
+## terra; non quelli in volo), creature evocate, trappole, esche, oggetti e fiori, e dal
+## passo K4a nemici ed élite, ognuno secondo il suo genere (non chi è per aria; di un élite
+## battuto si guarda il corpo steso, che il domatore deve poter raggiungere).
 ## Guarda e basta: non tocca la partita. Alla chiusura scrive, per ogni genere, quante volte
 ## ha guardato, quante volte era sbagliato e il caso peggiore. Zero volte guardato = non si
 ## è visto niente, quindi non dice niente.
 ## Scrive anche i salti dei mostri e quanto il domatore resta fermo coi tasti premuti.
 
-const KINDS: PackedStringArray = ["domatore", "mostri", "mostri a terra", "creature evocate", "trappole", "esche", "oggetti", "fiori"]
+const KINDS: PackedStringArray = ["domatore", "mostri", "mostri a terra", "creature evocate", "trappole", "esche", "oggetti", "fiori", "nemici", "élite"]
 ## Sotto questo passo (unità al fotogramma) il domatore che spinge è fermo.
 const STILL: float = 0.001
 ## Da quanti secondi fermo coi tasti premuti si scrive.
@@ -17,6 +18,7 @@ const STUCK_SECONDS: float = 1.0
 @onready var _tamer: Tamer = $"../Main/Tamer"
 @onready var _squad: Squad = $"../Main/Squad"
 @onready var _combat: CombatSystem = $"../Main/CombatSystem"
+@onready var _horde: Horde = $"../Main/Horde"
 @onready var _summons: SummonSystem = $"../Main/Summons"
 @onready var _pickups: Pickups = $"../Main/Pickups"
 @onready var _time: TimeSystem = $"../Main/TimeSystem"
@@ -29,6 +31,7 @@ var _worst := PackedStringArray()
 var _frames: int = 0
 var _seconds: float = 0.0  # di gioco che scorre
 var _flying: int = 0
+var _enemies_flying: int = 0
 var _held_off: int = 0  # volte in cui il posto voluto da un mostro non era libero
 var _leaping := PackedByteArray()
 var _leaps: int = 0
@@ -79,6 +82,7 @@ func _process(delta: float) -> void:
 		_look(6, at, false, "")
 	for flower: Array in _pickups._flowers:
 		_look(7, flower[1], false, "")
+	_look_horde()
 	_look_stuck(tamer, delta)
 
 
@@ -91,6 +95,21 @@ func _look(kind: int, at: Vector2, floats: bool, who: String) -> void:
 	if depth >= _deepest[kind]:
 		_deepest[kind] = depth
 		_worst[kind] = "%s %s, dentro di %.3f, al fotogramma %d" % [who, at, depth, _frames]
+
+
+# I nemici, con la domanda esatta, a ogni fotogramma.
+func _look_horde() -> void:
+	for i: int in _horde._count:
+		if _horde._is_defeated_elite(i):
+			if _horde._defeat_left[i] > 0.0:
+				_look(9, _horde._lying_center(i), false, "%s, battuto" % _horde.enemy_types[_horde._type[i]].display_name)
+			continue
+		if _horde._hp[i] <= 0.0:
+			continue
+		if _horde._is_airborne(i):
+			_enemies_flying += 1
+			continue
+		_look(9 if _horde._elite_id[i] >= 0 else 8, _horde._pos[i], _horde._floats(i), _horde.enemy_types[_horde._type[i]].display_name)
 
 
 # La partita automatica cammina dritta: contro un ostacolo resta a spingere.
@@ -119,6 +138,7 @@ func _exit_tree() -> void:
 		var mark: String = "NO" if _wrong[kind] > 0 else ("ok" if _seen[kind] > 0 else "--")
 		print("[%s] %s: guardati %d, su un punto non libero %d %s" % [mark, KINDS[kind], _seen[kind], _wrong[kind], _worst[kind]])
 	print("  mostri in volo %d volte; posto occupato da un ostacolo %d volte; salti oltre un ostacolo %d" % [_flying, _held_off, _leaps])
+	print("  nemici per aria %d volte" % _enemies_flying)
 	print("  domatore fermo contro un ostacolo coi tasti premuti: %.1f secondi in tutto, il più lungo %.1f in %s" % [_stuck_total, _stuck_longest, _stuck_at])
 	# L'ultima riga dice tutto: se comincia con [NO] qualcuno stava dove non può.
 	print("Nessuno dentro: 0 sbagliati" if _total() == 0 else "[NO] QUALCUNO DENTRO: %d sbagliati" % _total())
