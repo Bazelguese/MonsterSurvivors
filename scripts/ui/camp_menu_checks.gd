@@ -69,7 +69,7 @@ func _start() -> void:
 	# Il Cacciatore si prova vestito dal guardaroba.
 	if _class == 2:
 		SquadSelect._look.put_all(($Main/SquadSelect as SquadSelect).wardrobe.sets[5])
-	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER]:
+	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
 	await _frames(40)
 	_tamer.hp_changed.connect(func(hp: int, max_hp: int) -> void:

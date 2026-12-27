@@ -190,6 +190,7 @@ evolution_level = 12
 script = ExtResource("1")
 display_name = "Germolo"
 role = "Seminatrice di rovi"
+pitch = "la scia che lascia punge chi ci passa, e più resta a terra più cresce."
 primary_type = ExtResource("5")
 zone = 1
 behavior = 6

@@ -198,6 +198,7 @@ item_color = Color(0.75, 0.9, 1, 1)
 script = ExtResource("1")
 display_name = "Ciottolo"
 role = "Imboscata dal sottosuolo"
+pitch = "fa spuntare punte di pietra sotto i nemici; quando cresce attacca da sotto terra."
 primary_type = ExtResource("5")
 zone = 2
 behavior = 2

@@ -71,7 +71,7 @@ func _run() -> void:
 
 func _start() -> void:
 	await _frames(5)
-	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER]:
+	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
 	await _frames(40)
 	_config = _war.config

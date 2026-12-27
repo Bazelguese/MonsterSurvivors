@@ -593,6 +593,8 @@ func _choose_squad() -> void:
 		await _key(KEY_1 + index)
 		await _wait(0.35)
 	await _wait(0.4)
+	await _key(KEY_ENTER)
+	await _wait(0.4)
 	for m: int in picked.size():
 		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "smart"
 		await _choose_start_moves(picked[m], spec.strip_edges())
@@ -603,6 +605,8 @@ func _choose_squad() -> void:
 		for move: TechniqueData in _select.moves_for(index):
 			names.append(move.display_name)
 		moves.append("%s: %s" % [roster.monsters[index].name_at(0), ", ".join(names)])
+	await _key(KEY_ENTER)
+	await _wait(0.4)
 	await _key(KEY_ENTER)
 	var chosen: PackedStringArray = PackedStringArray()
 	for index: int in picked:

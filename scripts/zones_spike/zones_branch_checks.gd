@@ -65,7 +65,7 @@ func _run() -> void:
 
 func _start() -> void:
 	await _frames(5)
-	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER]:
+	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
 	await _frames(40)
 	_tamer.hp_changed.connect(func(hp: int, max_hp: int) -> void:

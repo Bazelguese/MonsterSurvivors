@@ -5223,3 +5223,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Unito il ramo principale (guardaroba del domatore): pausa, mappa e bivacco lo mostrano coi vestiti scelti.
 - Verificato: la prova nuova (41 controlli; più di mille rami, da zero a sette cimeli: nomi e cimeli non si coprono mai), pausa (69, tre classi), mappa (48), squadra (46), guardaroba, cimeli in 3D, e le altre 99 prove di brughiera, schermo, Focus e duello.
 - Aperto: il giudizio di Davide giocando, e gli fps della pagina sul suo PC. Il prossimo è I6, la prima schermata, col suo ok.
+
+## 2026-12-27 — Interfaccia, passo I6: la prima schermata
+
+- Giudizio di Davide su I5: "Va bene, fai I6".
+- Fatto: prima della partita non c'è più la pagina con le caselle ma il tramonto del bozzetto 8, con gli otto mostri in fila in ombra e quello guardato in luce. Tre passi: chi viene con te, la passiva e le mosse, la tua classe (coi tre domatori veri, vestiti come nel guardaroba). Invio va avanti, Esc indietro; chi ricomincia con C ritrova tutto e con tre Invio parte. Le prove si aprono con P; B, M, N e V funzionano anche senza.
+- In arena e canyon è la stessa, col primo passo ripetuto fino a riempire la squadra.
+- Scelte di Claude: un tasto diretto porta al suo passo (1-8, Q E R F, Z X C), così chi sa già cosa vuole fa "1, Z, Invio"; la passiva si cambia anche da tastiera (W e S: prima solo col mouse); guardando il Cacciatore nessuno esce dalla squadra finché non si parte. La frase su come combatte ogni mostro è nuova (nel bozzetto c'era): l'ha scritta Claude dalle schede di `docs/MOSTRI.md`, campo `pitch`.
+- Come è fatto: `CLAUDE.md`, "La prima schermata"; piano in `docs/superpowers/plans/2026-12-27-interfaccia-i6-prima-schermata.md`.
+- Visto nelle foto e corretto: i pini finivano sotto le scritte (dove si scrive ora è buio); come una mossa aiuta contro il boss era scritto due volte.
+- Verificato: la prova rifatta (66 controlli: di ogni mostro, mossa e classe si legge tutto, ci sta e niente si copre, coi tasti e col mouse), le 95 del giro solito (`test_burst_exit` sbaglia i soliti due controlli, come prima), squadra offerta con le tre classi, colpi legati, riserva, suoni, colline e tre partite automatiche brevi (arena, canyon, brughiera). Le prove che scelgono la squadra coi tasti ora premono tre Invio.
+- Aperto: il giudizio di Davide giocando, e gli fps sul suo PC. L'ultimo passo è I7, la prova generale, col suo ok.
