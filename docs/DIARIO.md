@@ -5498,3 +5498,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Costo: prepararli prende 2-4 ms a mostro, uno per fotogramma; aprire il bivacco 10-20 ms invece di 4-7; muovere gli otto della prima schermata 0,4 ms a fotogramma.
 - Verificato: `test_camp_menu` (54, con le tre classi) e `test_squad_screen` (73, compreso che nessuno esca dalla sua immagine); altre 30 prove di menu, squadra, ossa e duello; tre partite automatiche brevi coi menu aperti ogni 15 secondi (arena, canyon, brughiera). Tutte a posto; guardato in foto e filmato prima e dopo.
 - Aperto: il giudizio di Davide e gli fps sul suo PC, giocando e nei menu.
+
+## 2026-12-27 — L'ombra del bivacco
+
+- Davide: "Unisci la PR 167", poi "Sistema l'ombra" (nel bivacco era staccata dai piedi).
+- Causa: il gioco faceva poggiare tutta la figura sulla riga più bassa del disegno, ma le zampe lontane sono disegnate più in alto, quindi per l'ombra erano sospese.
+- Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
+- Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
+- Aperto: nel duello e nella partita le ombre sono rimaste come prima; se piace, lì si può fare lo stesso.

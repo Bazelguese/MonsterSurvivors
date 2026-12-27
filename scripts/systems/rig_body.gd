@@ -249,6 +249,15 @@ func lowest_point() -> float:
 func reach() -> Rect2:
 	var low: Vector2 = Vector2(INF, INF)
 	var high: Vector2 = -low
+	for at: Vector2 in places():
+		low = low.min(at)
+		high = high.max(at)
+	return Rect2(low, high - low)
+
+
+## Dove sta adesso ogni punto della figura, in pixel dal punto fra i suoi piedi (y + = in su). Lento.
+func places() -> PackedVector2Array:
+	var all: PackedVector2Array = PackedVector2Array()
 	for n: int in data.points.size():
 		var rest: Vector2 = _flip(Vector2(data.points[n].x, data.points[n].y))
 		var at: Vector2 = Vector2.ZERO
@@ -256,9 +265,8 @@ func reach() -> Rect2:
 			var i: int = data.point_bones[j]
 			if data.point_weights[j] > 0.0:
 				at += data.point_weights[j] * (_at[i] + ((rest - _pivots[i]) * _size[i]).rotated(deg_to_rad(_angle[i])))
-		low = low.min(at)
-		high = high.max(at)
-	return Rect2(low, high - low)
+		all.append(at)
+	return all
 
 
 # --- Costruzione ---
