@@ -1,0 +1,145 @@
+# Gli scheletri: i mostri si muovono davvero
+
+*Progetto e piano a passi, 2026-12-26. **Approvato da Davide il 2026-12-26 per le 8 linee del gioco ("Parti dalle 8 linee").** Un passo alla volta: fatto SK1, corretto dopo il suo primo giudizio ("molto bello, ma ci sono zone vuote e squadrate"), SK2 ("Vai con SK2") SK3a ("Vai con SK3a"), SK3b ("Vai con SK3b") e SK3c ("Vai con SK3c"): le 8 linee sono complete nel duello; si aspetta il giudizio su SK3b e SK3c. Le richieste sono sue; quello che ha scelto Claude è segnato **(scelta mia)**. I numeri sono segnaposto.*
+
+## 1. A cosa serve
+
+Parole di Davide (2026-12-26): animare i mostri "quasi da dargli uno scheletro e non dei movimenti generici sull'intera immagine". Dopo la prova sul furetto (`scenes/tests/test_rig_furetto.tscn`): **"Fai il piano per tutti"**.
+
+**È riuscito se** ogni mostro si muove come l'animale che è: la talpa pesa, la medusa pulsa, la lumaca striscia. Con le scritte coperte si capisce chi sta attaccando.
+
+**Non deve succedere** che:
+
+- un mostro si strappi o mostri un buco mentre si muove;
+- il disegno cambi: da fermo deve restare quello di oggi, solo più nitido;
+- il duello o la partita rallentino, o cambino i tempi dei colpi.
+
+**Non cambia:** danni, tempi, tasti, equilibrio, effetti delle mosse. È tutto da vedere.
+
+## 2. La decisione che viene prima: i disegni
+
+**I disegni giusti ora sono nel gioco** (entrati nel ramo principale il 2026-12-26 con le PR 154 e 156, dopo la scrittura di questo piano). Stavano nel ramo `claude/kind-mayer-bw7ono` ("Linee evolutive mostri", aggiornato da Davide il 2026-12-26). La prima versione di questo piano guardava quelli vecchi; Davide: "stai ancora guardando i disegni sbagliati".
+
+Delle 8 linee del gioco, lì **15 disegni su 24 sono diversi**:
+
+- **Forma nuova, 4:** Mascardo, Fioretto, Ampero, Tifoclo.
+- **Colori o ritocchi, 11:** Ciottolo, Drusore, Efirella, Uncinella, Selvalla, Piumetea, Ferruga, Elmuga, Fortezzuga, Tessonasso, Rampasso.
+- **Uguali, 9.** Fra questi Scintillo, quindi la prova resta valida, e i tre di SK1.
+
+**La condizione per cominciare SK2 è soddisfatta:** i disegni nuovi delle 8 linee e i loro occhi rossi (`data/config/eyes.tres`) sono nel ramo principale dal 2026-12-26.
+
+**Uno scheletro vale per un disegno solo.** Se cambia la **forma**, taglio e ossa si rifanno. Se cambiano **solo i colori** basta risfornare.
+
+Sui disegni nuovi: **15 si tagliano bene, 8 vogliono attenzione, 1 conviene rifarlo prima**, cioè **Spillino**. Il corpo è minuscolo, becco e coda riempiono il riquadro, e ha due ali dove il design ne vuole quattro. Serve solo a SK3.
+
+- **Gli originali sono molto più nitidi** (2000 pixel contro 256): le ossa si tagliano da lì **(scelta mia)**, rifacendo sopra le correzioni di colore di `tools/sprite_retouch.json`.
+- **Scavino e Drusore hanno quasi la stessa sagoma:** stesso taglio, ossa una volta sola.
+- **Gocciolo guarda a destra**, gli altri 23 a sinistra: il gioco lo sa già.
+- A Ferruga, Elmuga e Ciottolo si vedono tre zampe: la quarta la disegna il forno, quando serve per camminare.
+
+**Le altre 28 linee.** In quel ramo le linee disegnate sono 36, cioè 108 disegni. Nel gioco ne esistono 8. Questo piano copre quelle; le altre avranno le ossa quando entrano nel gioco. Farle tutte adesso sarebbero altri 84 disegni, 21-42 ore di lavoro mio con la stima della sezione dei tempi. **Da confermare da Davide.**
+
+## 3. I 24 disegni, per tipo di scheletro
+
+![I mostri divisi per tipo di scheletro](bozze/scheletri/famiglie.jpg)
+
+Quattro scheletri di base. Chi sta nello stesso gruppo riusa i movimenti, con pesi e tempi suoi.
+
+| Gruppo | Chi | Come si muove |
+| --- | --- | --- |
+| **Quattro zampe** (11) | Tutto il furetto, talpa 2 e 3, tutta la tartaruga, tasso 1 e 2, lemure 2 | Le zampe si alternano. Il furetto balza, la tartaruga trascina il peso, il tasso carica |
+| **Sospesi** (5) | Tutto il colibrì, medusa 2 e 3 | Il colibrì batte le ali e punta il becco; la medusa si stringe e si allarga, i tentacoli seguono in ritardo |
+| **Strisciano o saltellano** (4) | Tutta la lumaca, medusa 1 | Un'onda percorre il corpo e i piedini a foglia la seguono; le antenne arrivano dopo; la medusa piccola salta sulla ventosa |
+| **Seduti o in piedi** (4) | Talpa 1, lemure 1 e 3, tasso 3 | Busto, braccia e coda. Ciottolo dondola sulle zampone, Voltino saltella sulla coda, Rampasso cammina su due zampe |
+
+## 4. Cosa sa fare ogni mostro
+
+Il duello ha già sei modi di giocare una mossa: ogni scheletro li deve avere tutti, più il resto.
+
+| Momento | Cosa si vede |
+| --- | --- |
+| Fermo | Respira, sbatte gli occhi, la coda o i tentacoli si muovono |
+| Si sposta | Cammina, corre, vola o striscia |
+| Assalto, salto | Si carica, parte, **colpisce col corpo**: morso, artigli, becco, testata |
+| Tiro, dal cielo | Si raccoglie e lancia dalla bocca, dal becco o dall'occhio; o guarda in alto e chiama il colpo |
+| Posa, sostegno | Posa la trappola a terra; o si raddrizza e aiuta un compagno |
+| Colpito, a terra, si rialza | Incassa, cede sulle zampe, si rimette su |
+| Umori | Contento, spaventato, stanco, teso (oggi li fa l'immagine intera) |
+
+La parte che colpisce è quella della linea **(scelta mia)**: maschera e denti per il furetto, occhio e tentacoli per la medusa, trivella e artigli per la talpa, felce per la lumaca, becco per il colibrì, coda per il lemure, mascella per la tartaruga, artigli e bocca per il tasso.
+
+Le 90 mosse **non** avranno 90 animazioni: ognuna usa il gesto del suo modo di giocarsi, fatto dal corpo di chi la lancia. Una firma può averne uno suo, se guardandola serve **(scelta mia)**.
+
+## 5. Le strade considerate
+
+1. **Scheletro sul disegno di oggi. Proposta.** È la prova del furetto. Tiene i disegni, e ogni mostro può entrare da solo: chi non ha ancora le ossa resta com'è. Limite: restano di profilo, non si girano verso la camera.
+2. **Mostri in 3D, come il domatore.** Si girerebbero davvero. Ma sono 24 modelli da fare da zero al posto dei disegni, e cambia l'aspetto del gioco: è un altro progetto. Se Davide lo vuole, va detto **prima** di cominciare, perché questo lavoro si butterebbe.
+3. **Fotogrammi disegnati uno per uno.** Con le immagini generate è difficile tenere lo stesso mostro uguale da un fotogramma all'altro, e ogni movimento nuovo vorrebbe disegni nuovi.
+
+## 6. I passi
+
+Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
+
+- **SK1, i tre difficili.** Scavino, Ciclomeda e Germolo nella scena di confronto, con quattro movimenti ciascuno. Servono a scoprire subito se il metodo regge dove il furetto non diceva niente: pixel grossi, cristalli rigidi, tentacoli, corpo che striscia. Il forno impara a lavorare da una ricetta per mostro. **Il gioco non cambia. Se qui non convince, ci si ferma.**
+  **Fatto il 2026-12-26.** Cosa si è scoperto:
+  - Il metodo regge sui tre difficili. Da fermi i pezzi ricomposti differiscono dal disegno per lo 0,05% dei pixel al massimo.
+  - I pixel grossi, tagliati dagli originali, restano netti anche girati. Le parti nuove si disegnano con gli stessi quadretti.
+  - **Scavino e Germolo nella partita saranno un problema:** lì i mostri vanno a 6 unità al secondo, e col passo di adesso ne fanno molto meno di una. Prima di SK5-SK6 va deciso come tengono il passo del domatore (un galoppo, sotto terra, rotolando nel guscio...). Nel duello non serve.
+- **SK2, il furetto nel duello vero.** I suoi tre stadi, tutti i momenti della sezione 4 tranne gli umori. È il primo che entra nel gioco. Si prova col tasto B.
+  **Fatto il 2026-12-26.** Cosa si è scoperto:
+  - Il metodo regge nel duello: i colpi arrivano negli stessi istanti di prima, e tutte le prove del duello passano con le ossa accese e spente.
+  - I movimenti sono scritti una volta sola per i tre stadi (`tools/rig_moves.py`); ogni stadio dice quanto valgono per il suo corpo (`GAINS`) e come sta in piedi (`STANCE`). Mascardo è disegnato in pieno balzo: da fermo le zampe gli vengono messe a terra.
+  - I puntini bianchi rimasti nel ritaglio di certi disegni si tolgono uno per uno, mai a rettangoli: lasciavano buchi squadrati.
+  - Movimenti in più rispetto alla tabella: la schivata e il balzo di festa o di ritorno, che il duello chiedeva già.
+- **SK3, gli altri sette nel duello**, in tre volte: **a)** talpa, tartaruga, tasso (fatto il 2026-12-26); **b)** medusa e colibrì (fatto il 2026-12-26); **c)** lumaca e lemure (fatto il 2026-12-26).
+  - **Spillino ha le ossa sul disegno di oggi**, con le due ali che ha: Davide ha detto "Vai con SK3b" senza un disegno nuovo. Se lo ridisegna si rifà il suo taglio, i movimenti restano.
+  - Medusa e colibrì stanno sospesi dentro i loro movimenti (nel duello la figura della squadra non lo fa da sé) e toccano terra solo quando cadono.
+  - La medusa che salva torna Gocciolo a duello aperto: il suo scheletro si carica all'inizio, così non scatta.
+- **SK4, gli umori e la prova generale del duello**, con 2, 3 e 4 mostri: gioia, paura, stanchezza, interventi. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
+  - Sei movimenti in più per ognuno dei 24 disegni, uno per famiglia di corpi (`tools/rig_moods.py`). Tre durano finché serve: **stanco** (sotto un terzo di vita: testa bassa, palpebre a metà, ansima), **impaurito** (il boss lo punta: raccolto, trema, occhi aperti), **pronto** (può intervenire: basso e teso). Tre durano un attimo: **esulta**, **trionfa** (due salti), **trasale**.
+  - Quelli che durano si mettono sopra al movimento da fermo e si fanno da parte quando il mostro agisce: in un attacco ci mette tutto. Chi è stanco e impaurito mostra tutt'e due le cose.
+  - Quanto salta, quanto si sposta e quando lo decide ancora il regista: posti, tempi e camera del duello non cambiano. Con F6 tornano gli umori di prima, che piegavano l'immagine intera.
+  - Gli interventi non chiedevano movimenti nuovi: usano balzo, incitamento, schiva e colpo incassato, che le ossa avevano già.
+- **SK5, il furetto nella partita.** Visto da lontano e in mezzo all'orda. **Qui si decide se vale la pena per gli altri**, guardando la differenza e gli fps. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
+  - Corre con un movimento nuovo, il galoppo: a 6 unità al secondo il passo di prima non bastava. Quale passo usa (cammina, corre, galoppa) lo decide la sua velocità vera, così i piedi non pattinano.
+  - Morde, si slancia, trasale, è stanco sotto un terzo di vita, cade e si rialza con le ossa; il contorno rosso, l'ombra, la sella e la sagoma del canyon seguono la posa.
+  - F6 le spegne e le riaccende anche nella partita, per confrontare.
+- **SK6, gli altri sette nella partita.** **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
+  - Nessuno dei sette teneva il passo del domatore (6 unità al secondo) coi movimenti del duello: ognuno ha un **passo veloce** suo. Galoppano tartarughe, Demonasso, Tessonasso e Ampero; Rampasso e Lampuro corrono su due zampe; Ciottolo si lancia sulle zampone davanti; Gocciolo e Voltino rimbalzano; le meduse nuotano inclinate; i colibrì volano stesi in avanti.
+  - **Scavino e Drusore seguono mezzi sepolti** (scelto da Davide): nuotano nella terra con testa e cristalli fuori, un bordo di zolle nasconde dove entrano nel terreno; fermi, escono. È solo da vedere, nessuna regola cambia. **In sella galoppano fuori dalla terra**, se no le gambe del domatore finirebbero sotto.
+  - **Germolo, Uncinella e Selvalla scivolano sulla bava** (scelto da Davide): distesi, occhi al vento, e dietro una striscia lucida che si asciuga. Quando combattono la striscia sta sotto i loro rovi, che c'erano già: si vede soprattutto in sella.
+  - Balzi del polipo, di Lampuro e quelli oltre gli ostacoli hanno il loro movimento.
+  - I corpi sono quasi piatti e ogni mostro della squadra sta un filo più avanti del precedente: se no, passandosi addosso, le zampe di uno finivano in mezzo all'altro.
+- **Dopo il piano, i menu** (chiesti da Davide, 2026-12-27): prima schermata e bivacco. Fatto, aspetta il suo giudizio.
+
+**Fuori dal piano:**
+
+- **I boss.** Un'altra sessione ha proposto di sostituirli tutti con uno in 3D (PR 152, da approvare). Fare ora le loro ossa rischia di essere lavoro perso.
+- **L'orda.** Sono centinaia di nemici disegnati in un colpo solo: uno scheletro a testa non è possibile. Si potrebbero dare loro pochi fotogrammi presi dagli scheletri. È un progetto a parte, dopo SK6 e dopo aver misurato.
+- Gli élite (li disegna l'orda), le 8 linee a due elementi, i ritratti delle schermate.
+
+## 7. Come è fatto, in breve
+
+- **Una ricetta per disegno** nel forno (`tools/`): dove si taglia, dove stanno le ossa, quanto è pesante. Il forno scrive `art/rig/` e `data/rig/`; i movimenti stanno per gruppo. Per cambiare un movimento si cambia la ricetta.
+- **Le parti nascoste** (interno della bocca, attacchi delle zampe, palpebre) le disegna il forno coi colori del mostro. Ogni taglio va guardato ingrandito. **Mai zone vuote o squadrate** (Davide, 2026-12-26, dopo il primo video di SK1): ogni pezzo continua sotto quelli che lo coprono con parti vere del disegno (copiate, specchiate, in ombra) e finisce col suo contorno; gli occhi stanno dietro il bordo, con la palpebra in mezzo. Il controllo da fermo non basta: prima di consegnare un mostro si fanno i fogli in movimento su sfondo verde (`test_rig.tscn -- --who=N --sheet=<cartella> --plain --big`) e si passano a `python3 tools/rig_holes.py <fogli>`, che elenca buchi, pezzetti staccati e schegge.
+- **Nel duello** la figura con le ossa è una `DuelFigure` come le altre. Il regista continua a chiedere le stesse cose (`strike`, `leap`, `cast`, `place`, `recoil`, `fall`...): risponde il corpo invece dell'immagine. Posti, camera e momento del colpo restano quelli.
+- **Il collegamento è un dato** dello stadio del mostro (`rig` di `StageData`); vuoto = come oggi. Un interruttore spegne tutte le ossa, per confrontare: **F6 nel duello**, `bones` in `duel_stage.tres`, `--no-bones` nelle prove.
+- **Nella partita** è più delicato: sopra ogni mostro ci sono altri strati che seguono il disegno (contorno, ardore, battito, fame, scavo, salvataggio, sagoma nel canyon, ombra). Vanno portati tutti sulle ossa: per questo viene dopo.
+
+## 8. Rischi
+
+- **I pixel grossi.** Una parte girata ha i pixel storti rispetto al resto. Visto in SK1: ingrandendo si nota, in movimento secondo me no. Giudica Davide.
+- **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato, nemmeno dopo SK2**: serve il PC di Davide, a SK2 e a SK5. **SK5:** nella partita un mostro con le ossa costa circa 0,06 millesimi di secondo in più a fotogramma nei conti; il disegno resta da misurare sul PC di Davide.
+- **La memoria.** I pezzi di un mostro occupano 2-8 MB sulla scheda video (62 MB i dodici disegni di oggi). **Risolto a SK3a:** nei dati del mostro c'è solo il nome del file, e si carica quando si apre il duello: al massimo quattro mostri, circa 25 MB. Leggerne uno costa circa un decimo di secondo su questa macchina: quello in cui la medusa cambia a duello aperto è già pronto dall'inizio (SK3b); a SK5 va rivisto, perché serviranno anche nella partita. **SK5:** nella partita si carica lo stadio che si vede, e quello dopo si legge in sottofondo, così all'evoluzione il gioco non si ferma (da circa 100 millesimi di secondo a 5).
+- **Mostri misti.** Risolto a SK3c: nel duello hanno le ossa tutti e 24 i disegni.
+- **Altre sessioni sullo stesso codice.** Anche il boss in 3D tocca il duello. Qui si toccano solo le figure della squadra.
+
+## 9. Quanto ci vuole
+
+Misurato sul lavoro mio: il furetto circa 20 minuti, motore compreso; i tre di SK1 circa 20 minuti in tutto, video compreso, ma con quattro movimenti ciascuno. Per il duello i momenti sono di più (sezione 4). Stima: **10-20 minuti a disegno, quindi 4-8 ore di lavoro mio per il duello intero**, più i tuoi giudizi fra un passo e l'altro. Spillino da rifare non è contato.
+
+## 10. Come si controlla
+
+- Per ogni disegno: da fermo ha la forma e i colori di oggi, solo più nitido; i piedi a terra non scivolano; niente zampe stirate, niente parti sotto terra; ogni movimento guardato fotogramma per fotogramma.
+- Le prove del duello di oggi passano tutte, con le ossa accese e spente, e `test_duel_balance` dà gli stessi risultati.
+- Il gate della fase 3 (i 24 disegni sembrano della stessa mano) resta com'è: le ossa non lo risolvono.
