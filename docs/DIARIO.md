@@ -5645,3 +5645,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatti due bozzetti nuovi, sempre senza toccare il gioco (`docs/bozze/interfaccia/15_mentre_giochi/`): D, il taglio (forme piatte tagliate storte, come il taglio coi musi dell'All-Out); E, la vernice (pennellate). In tutti e due il colore dietro al muso è la vita, che si svuota. Provati in roccaforte, col gigante e nel Focus.
 - Visto disegnando: le lettere col contorno nero spesso sono la firma dei giochi da telefono; niente contorni, niente bagliori, niente sfumature.
 - Aperto: quale sceglie Davide (Claude consiglia D).
+
+## 2026-12-27 — Studio del layout mentre si gioca, terzo giro: la fusione
+
+- D ed E non hanno convinto Davide: "cerca di fare una fusione tra persona e queen domain" (Persona 5 e Queen's Domain, di Freshly Baked Games, uscito a ottobre 2026). Guardate le schermate ufficiali di tutti e due su Steam; non se ne copia nessun disegno.
+- Cosa si prende. Da Persona: pezzi storti e strappati, bianco e nero netti, musi che escono dal riquadro, numeri grandi inclinati, avvisi detti da un muso. Da Queen's Domain: oggetti scolpiti a pixel grossi invece di riquadri, rosso e giallo puri, punte a lama, gemme per ciò che si conta, il disco di pietra.
+- Fatti tre bozzetti F (roccaforte, gigante, Focus) in `docs/bozze/interfaccia/15_mentre_giochi/`. Nel gioco non è cambiato niente.
+- Il carattere è Grenze corsivo nero (licenza libera OFL), parente del Grenze Gotisch dei menu.
+- Aperto: il giudizio di Davide. Poi progetto scritto e passi.
