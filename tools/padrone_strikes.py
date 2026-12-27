@@ -139,7 +139,7 @@ def sweep_up(q):
         stride(a, t, SWEEP_AT, lead, far, 1.15, 1.05, .22)
         h = a.hands[near]
         x, over = np.clip(swing, 0, 1), np.clip((swing - 1) / .75, 0, 1)
-        wide, round_, mid, end = V(s * 3.05, 2.70, -.20), V(s * 3.10, 1.25, 2.60), V(s * .20, 1.02, 3.75), V(-s * .80, 1.18, 3.25)
+        wide, round_, mid, end = V(s * 2.95, 3.45, -.10), V(s * 3.10, 1.25, 2.60), V(s * .20, 1.02, 3.75), V(-s * .80, 1.18, 3.25)
         at = wide * (1 - x) ** 2 + 2 * x * (1 - x) * round_ + mid * x * x + (end - mid) * over
         h.reach(key(t, 0, 0, .40, 1) * (1 - off), at + V(s * .9, .1, .3) * np.sin(np.pi * off), (s, .55, -.5), V(s, -.05, .25) * (1 - x) + V(-s * .50, -.15, 1) * x * (1 - over) + V(-s, -.1, .5) * over, V(0, .55, -.8) * (1 - x) + V(s * .80, .65, .3) * x)
         h.curl = 6 * load - 14 * np.sin(np.pi * x) + 12 * over
@@ -311,7 +311,7 @@ def sweep_down(q):
         dash = np.sin(np.pi * key(t, SWEEP_AT - DASH, 0, SWEEP_AT + .04, 1))
         paw(a, far, REST_HANDS[far] + V(-s * .22, 0, .75) * lead + V(-s * .10, .40, .10) * dash, bend=26 * dash)
         up, x, over = key(t, 0, 0, .40, 1), np.clip(swing, 0, 1), np.clip((swing - 1) / .7, 0, 1)
-        wide, round_, mid, end = V(s * 2.55, 2.30, .95), V(s * 2.90, .95, 3.10), V(s * .15, .95, 3.90), V(-s * .50, 1.05, 3.75)
+        wide, round_, mid, end = V(s * 2.45, 3.75, .10), V(s * 2.90, .95, 3.10), V(s * .15, .95, 3.90), V(-s * .50, 1.05, 3.75)
         at = wide * (1 - x) ** 2 + 2 * x * (1 - x) * round_ + mid * x * x + (end - mid) * over
         at = (REST_HANDS[near] * (1 - up) + at * up) * (1 - off) + REST_HANDS[near] * off + V(s * .45, .40, .15) * np.sin(np.pi * off)
         turned = up * (1 - off)

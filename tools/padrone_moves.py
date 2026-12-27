@@ -48,9 +48,9 @@ def rest_up(a, t, share=1.):
     """Come sta in piedi: storto, le braccia che penzolano, la testa troppo pesante che se lo porta dietro."""
     b, sway = np.sin(t * 1.571) * share, np.sin(t * .785) * share
     late = np.sin(t * .785 - .6) * share
-    a.move = a.move + V(.045 * sway, -.03 + .018 * b, .012 * np.sin(t * 1.571 + .7) * share)
-    a.hips, a.spine, a.chest = (0, 1.0 * sway, -.8 * sway), (1.2 + .8 * b, 0, 1.4 * share - 1.0 * sway), (1.0 - 1.5 * b, 1.2 * sway, 2.0 * share + .5 * sway)
-    a.neck1, a.neck2, a.head = (1.0 * b, 0, -1.5 * share + .8 * late), (1.0 * np.sin(t * 1.571 - .5) * share, 0, -1.5 * share + 1.0 * late), (-1.4 * np.sin(t * 1.571 - .9) * share, 0, -4 * share + 1.2 * late)
+    a.move = a.move + V(.045 * sway, -.03 - .20 * share + .018 * b, .012 * np.sin(t * 1.571 + .7) * share)
+    a.hips, a.spine, a.chest = (0, 1.0 * sway, -.8 * sway), (1.2 + 2 * share + .8 * b, 0, 1.4 * share - 1.0 * sway), (1.0 + 5 * share - 1.5 * b, 1.2 * sway, 2.0 * share + .5 * sway)
+    a.neck1, a.neck2, a.head = (4 * share + 1.0 * b, 0, -1.5 * share + .8 * late), (3 * share + 1.0 * np.sin(t * 1.571 - .5) * share, 0, -1.5 * share + 1.0 * late), (-8 * share - 1.4 * np.sin(t * 1.571 - .9) * share, 0, -4 * share + 1.2 * late)
     a.jaw = 1.8 + 1.5 * b
     for q, s in BOTH:
         h = a.hands[q]
@@ -122,7 +122,7 @@ def walking(t):
 
 def order(t):
     """Dà l'ordine, come faceva lui: il braccio lunghissimo si alza e indica. Aspetta. Nessuno arriva, e la mano cala piano. 6 secondi."""
-    a = rest_up(Act(), t, key(t, 0, 1, .5, .3, 5.2, .3, 6, 1))
+    a = rest_up(Act(), t, key(t, 0, 1, .5, .85, 5.2, .85, 6, 1))
     up = key(t, .3, 0, 1.25, 1, 4.2, 1, 5.4, 0)
     jab = ring(t - 1.25, 11, 5)
     tired = key(t, 1.8, 0, 4.2, 1)
@@ -159,7 +159,7 @@ def held(hand, on, pose, s=1, off=(0, 0, 0), pole=(1, -.35, -.3)):
 
 def smoothing(t):
     """Si liscia la faccia di lui, piano, col palmo. 5 secondi."""
-    a = rest_up(Act(), t, key(t, 0, 1, .6, .35, 4.3, .35, 5, 1))
+    a = rest_up(Act(), t, key(t, 0, 1, .6, .85, 4.3, .85, 5, 1))
     up, close = key(t, .2, 0, 1.15, 1, 3.95, 1, 5.0, 0), key(t, 1.0, 0, 1.4, 1, 3.7, 1, 4.05, 0)
     stroke = key(t, 1.35, 0, 2.25, 1, 2.65, 0, 3.65, 1)       # due carezze, dall'alto in basso
     away = key(t, 2.25, 0, 2.42, 1, 2.65, 0)
@@ -286,7 +286,7 @@ def tearing(t):
     drop = key(t, 1.96, 0, SWAP_AT, 1) ** 1.6
     loose = key(t, 2.02, 0, 2.18, 1)      # le mani la lasciano
     z = np.sin(t * 25) * strain
-    a.move = a.move + V(.03 * z, .04 * freeze - .16 * strain - .42 * drop, -.06 * strain - .55 * drop)
+    a.move = a.move + V(.03 * z, .04 * freeze - .16 * strain - .42 * drop, -.06 * strain - .27 * drop)
     a.hips = (3 * strain + 13 * drop, 2 * z, 0)
     a.spine = more(a.spine, (-4 * freeze + 7 * strain - 4 * rip * (1 - drop) + 18 * drop, 3 * z, 0))
     a.chest = more(a.chest, (-4 * freeze + 6 * strain - 5 * rip * (1 - drop) + 16 * drop, 3 * z, 0))
@@ -354,7 +354,7 @@ def landing(t):
     calm = key(t, 3.0, 0, 3.8, 1)
     heave = np.sin(t * 9) * low * (1 - start)
     rest_down(a, t - 3.8, calm)
-    a.move = a.move + V(0, -.38 * start - .52 * low - .10 * hit - .10 * roar + .03 * heave, .40 * start - .14 * low + .16 * roar)
+    a.move = a.move + V(0, -.38 * start - .52 * low - .10 * hit - .10 * roar + .03 * heave, .26 * start - .14 * low + .16 * roar)
     a.hips = (-7 * start + 3 * low - 2 * roar, 0, 0)
     a.spine = more(a.spine, (-5 * start + 5 * low + 2 * heave - 2 * roar, 0, 0))
     a.chest = more(a.chest, (-3 * start + 5 * low + 2 * heave + 3 * roar, 0, 0))

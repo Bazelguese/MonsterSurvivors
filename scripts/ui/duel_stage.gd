@@ -635,7 +635,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 	var boss: Rect2 = shot.seen(_alarm.place(), _boss.side, 0.84)
 	var eyes: Rect2 = _boss.eyes_zone(boss)
 	for i: int in range(TAMER, _fighters.size()):
-		var body: Rect2 = _seen_in(shot, i)
+		var body: Rect2 = seen_in(shot, i)
 		if i == star or i == partner or not body.has_area():
 			continue
 		var nearer: bool = shot.depth_of(place_of(i)) < maxf(shot.depth_of(place_of(star)), _numbers.too_near)
@@ -646,7 +646,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 
 
 # Il corpo di una figura in un'inquadratura; il domatore è più stretto del suo disegno.
-func _seen_in(shot: DuelShot, who: int) -> Rect2:
+func seen_in(shot: DuelShot, who: int) -> Rect2:
 	return shot.seen(place_of(who), figure_of(who).side, 0.42 if who == TAMER else 0.84)
 
 
@@ -907,6 +907,11 @@ func eyes_boxes() -> Array[Rect2]:
 
 func eyes_seen(shot: DuelShot, feet: Vector3, degrees: float) -> Rect2:
 	return _boss.eyes_seen(shot, feet, degrees, get_viewport().get_visible_rect().size)
+
+
+## Quanto è largo lo schermo rispetto a quanto è alto.
+func screen_shape() -> float:
+	return get_viewport().get_visible_rect().size.aspect()
 
 
 ## Le cose rimandate non si fanno più.
@@ -1638,7 +1643,7 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
-	var shot: DuelShot = _numbers.wide_shot if _is_wide() else blow_on(_target) if _boss.body().blow_room > 1.0 and _boss.hits_by_hand() else shot_on(_numbers.defense_shot, _target)
+	var shot: DuelShot = _numbers.wide_shot if _is_wide() else blow_views(_target)[-1]
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)
@@ -1658,10 +1663,18 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 	var frame: Rect2 = Rect2(-DuelStageConfig.FRAME_SIDE * 1.3, -1.0, DuelStageConfig.FRAME_SIDE * 2.6, 2.0)
 	var aside: Array[int] = _aside.duplicate()
 	for i: int in range(TAMER, _fighters.size()):
-		var body: Rect2 = _seen_in(shot, i)
+		var body: Rect2 = seen_in(shot, i)
 		if i != aimed and i != partner and not aside.has(i) and body.has_area() and body.intersection(frame).get_area() < body.get_area() * 0.5:
 			aside.append(i)
 	_show_only(EVERYONE, _numbers.show_seconds, aside)
+
+
+## Da dove si guarderà un attacco su aimed: di fianco, e (l'ultima) mentre il colpo parte. Chi si butta addosso con
+## tutto il corpo si guarda di fianco dall'inizio.
+func blow_views(aimed: int) -> Array[DuelShot]:
+	if _boss.body().blow_room > 1.0 and _boss.hits_by_hand():
+		return [blow_on(aimed)]
+	return [blow_on(aimed), shot_on(_numbers.defense_shot, aimed)]
 
 
 ## I colpi su aimed, visti di fianco. Mai più da vicino, nemmeno per i mostri

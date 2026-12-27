@@ -649,9 +649,10 @@ func _gaze_speakers() -> void:
 		_body().watch(_stage.figure_of(who))
 		for k: int in 600:
 			await get_tree().process_frame
-			if k > 60 and him.gaze() >= 1.0:
+			# Se si stava lisciando o grattando, si aspetta che torni a guardare.
+			if k > 60 and him.gaze() >= 1.0 and him.current_movement() == BossModel.IDLE and him.position_in_movement() > 0.5:
 				break
-		_check("nel turno del giocatore guarda chi ha la parola (%d)" % who, him.gaze() >= 1.0 and _astray(him) < STARE, "%.0f gradi, %s" % [_astray(him), him.current_movement()])
+		_check("nel turno del giocatore guarda chi ha la parola (%d)" % who, him.gaze() >= 1.0 and _astray(him) < STARE, "%.0f gradi, %s, guarda %s, vuole %s, è in %s" % [_astray(him), him.current_movement(), him.gaze_way(), him.gaze_wanted(), him.position_in_movement()])
 
 
 func _astray(him: PadroneFighter) -> float:
