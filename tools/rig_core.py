@@ -437,6 +437,27 @@ def rotated(img, center, degrees):
     return np.asarray(pic, dtype=np.float32) / 255.0
 
 
+def around(img, center, ring, covered, turns=(180, 150, -150, 120, -120, 90, -90, 60, -60, 30, -30)):
+    """Una cosa tonda (una ruota di fiamme, un ventaglio) intera anche dov'e' coperta: li' si mettono i suoi stessi pezzi, presi
+    piu' avanti lungo il giro. ring = dove si vede lei, covered = dove le sta davanti qualcos'altro."""
+    x, y = grid()
+    out = img.copy()
+    out[..., 3] *= ring
+    left = covered & ~ring
+    for turn in turns:
+        a = np.deg2rad(turn)
+        dx, dy = x - center[0], y - center[1]
+        sx = np.round((center[0] + dx * np.cos(a) - dy * np.sin(a)) * RES).astype(int)
+        sy = np.round((center[1] + dx * np.sin(a) + dy * np.cos(a)) * RES).astype(int)
+        inside = (sx >= 0) & (sy >= 0) & (sx < SIDE) & (sy < SIDE)
+        sx, sy = np.clip(sx, 0, SIDE - 1), np.clip(sy, 0, SIDE - 1)
+        good = left & (~inside | ~covered[sy, sx])
+        out[good] = img[sy, sx][good]
+        out[..., 3][good] *= (ring[sy, sx] & inside)[good]
+        left &= ~good
+    return out
+
+
 def curve(points, steps=8):
     """Una linea morbida che passa per i punti."""
     p = [np.array(q, float) for q in points]

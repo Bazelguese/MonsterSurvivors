@@ -5752,3 +5752,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
 - Da filmare: `test_tamer_model.tscn -- --moves=14`.
 - Giudizio di Davide sul video prima/dopo: "Va bene".
+
+## 2026-12-27 — Gli scheletri delle altre linee: gruppo 4
+
+- Fatto ("Vai col gruppo 4"): cavalluccio, cervo, scoiattolo e clamidosauro, tre stadi ciascuno. Ora nella vetrina i mostri con le ossa sono 72. Nel gioco non cambia niente: queste linee non ci sono ancora.
+- Ognuno ha i suoi 21 movimenti, scritti dalla sua scheda (`docs/PIANO_SCHELETRI.md`, sezione 11, dice in una riga chi è ognuno).
+- Il sole di Solecorsa e il collare di Sventolo sono interi anche dov'erano coperti dalla testa: così possono girare e chiudersi senza mostrare buchi.
+- Trovato guardando i fogli: la protezione "niente sotto terra" annullava le accucciate di cinque mostri nuovi. Corretta; i controlli non lo vedevano.
+- Corretta una palpebra di Facciala (gruppo 3), che non si chiudeva.
+- Prove: la vetrina passa per tutti e 72. Risfornando tutto, i file dei 60 di prima escono identici.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).

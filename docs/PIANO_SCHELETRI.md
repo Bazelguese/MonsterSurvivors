@@ -155,7 +155,8 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27** (Davide: "Vai col gruppo 2") |
 | 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
 | 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
-| 4-7 | le altre sedici (`docs/LINEE_EVOLUTIVE.md`, sezioni 21-36) | l'ordine si decide strada facendo |
+| 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4"); aspetta il suo giudizio |
+| 5-7 | le altre dodici | l'ordine si decide strada facendo |
 
 Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
 
@@ -178,6 +179,16 @@ Aggiunti col gruppo 3:
 - `rig_bat.py`: `stilts`, due falci rigide usate come stampelle da chi ancora non vola (Pipiferro).
 - In `rig_core.py`: `dust` (toglie i granelli staccati dal disegno, prima di tagliare) e `CRUMBS` nella ricetta (li toglie dai pezzi già tagliati).
 - **Due pezzi dello stesso colore che si toccano** (la lana di nuca e dorso di Batuffoco): vicino al taglio il pezzo davanti segue l'osso di quello dietro, così si piega e non si apre una riga dritta.
+
+Aggiunti col gruppo 4 (ogni mostro ha il suo file di gesti; chi è e come si muove sta nella prima riga di ognuno):
+
+- **Cavalluccio:** Galoppino (`rig_seahorse_spring.py`) è una molla, si carica sulla coda arricciata; Frondimare (`rig_seahorse_disguise.py`) fa finta di essere un'alga; Algiardino (`rig_seahorse_garden.py`) è un giardino che respira, le fronde arrivano dopo di lui.
+- **Cervo** (parti comuni in `rig_deer.py`): Muschietto (`rig_deer_fawn.py`) è un cerbiatto incerto sulle zampe; Cervolto (`rig_deer_bolt.py`) scatta a zig-zag, e le corna si caricano, partono e ricrescono; Ramofolgore (`rig_deer_king.py`) è un re lento, col muschio che dondola in ritardo e i fulmini che si accendono fra i rami.
+- **Scoiattolo:** Scossetto (`rig_squirrel_battery.py`) si carica strusciandosi, si gonfia e galoppa rotolando; Planello (`rig_squirrel_cape.py`) è un acrobata col mantello; Cumulone (`rig_squirrel_cloud.py`) è un temporale assonnato, un osso per ogni cumulo.
+- **Clamidosauro:** Collarino (`rig_lizard_shy.py`) ha paura di tutto e si nasconde nel collare; Sventolo (`rig_lizard_show.py`) gira a collare chiuso e poi lo spalanca di colpo; Solecorsa (`rig_lizard_sun.py`) è un velocista che non sta mai fermo, e il sole gli gira attorno alla testa.
+- In `rig_core.py`: `around`, una cosa tonda (il sole, il collare) resa intera anche dov'è coperta, coi suoi stessi spicchi: così può girare e chiudersi.
+- In `rig_four.py`: `tumble` (in capriola, o da steso, le zampe girano col corpo; va insieme a `front` e `back`); `lid_…` da solo chiude l'occhio.
+- In `rig_float.py`: `EVEN`, da usare in `both` per ciò che deve crescere o sparire restando delle stesse proporzioni (un lampo spento: `-0.985`); `off_ground` alza anche i piedi che seguono il corpo, e **chi ha le zampe gli passa `legs=r.legs`**: senza, ogni accucciata veniva annullata in silenzio (trovato guardando i fogli, i controlli non lo vedono). Non guarda le ossa che cominciano per `w`, `fan` o `lid`.
 
 ## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
 
