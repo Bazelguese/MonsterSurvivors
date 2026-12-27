@@ -8,7 +8,7 @@ Per ogni scelta: cosa ho deciso, e cosa costa se ho sbagliato. **[TUA]** vuol di
 
 **Da te servono soprattutto tre cose:** gli fps col canyon pieno di nemici, se la pressione vicino al torrente ti basta (punto 1), e se il giro dei nemici ti sembra naturale o troppo squadrato (punto 3).
 
-1. **Vicino al torrente la partita è più calma che sulle colline.** Col torrente alle spalle i nemici arrivano da meno parti, e quelli dell'altra riva devono fare il giro. In tre partite di cinque minuti, col domatore fermo contro l'acqua lontano dai guadi, a schermo c'erano in media 9 nemici contro i 13 delle colline: due terzi. Altrove è quasi uguale: camminando l'84%, alla partenza il 94%, contro il bordo e accanto ai guadi fra il 91% e il 114%. La regola delle nascite l'hai approvata tu (al più una volta e mezza la strada dritta) e non l'ho toccata.
+1. **Vicino al torrente la partita è più calma che sulle colline.** Col torrente alle spalle i nemici arrivano da meno parti, e quelli dell'altra riva devono fare il giro. In tre partite di cinque minuti, col domatore fermo contro l'acqua lontano dai guadi, a schermo c'erano in media 9 nemici contro i 13 delle colline: due terzi. Altrove è quasi uguale: camminando l'81%, alla partenza il 94%, contro il bordo e accanto ai guadi fra il 91% e il 114%. La regola delle nascite l'hai approvata tu (al più una volta e mezza la strada dritta) e non l'ho toccata.
    *Se è troppo calmo:* si può allungare il giro permesso, o far nascere più nemici quando sei contro l'acqua. **[TUA]**
 
 2. **Da due lati soli, a volte.** Contro il torrente chi cammina arriva da due lati soltanto in 18 casi su 100 (152 su 840 fra posti e versi della telecamera). Succede solo dove la regola non ne permette di più. Il piano diceva "almeno tre lati": ho fatto vincere la tua regola. Chi fluttua arriva sempre da almeno tre. **[TUA]**
@@ -21,7 +21,7 @@ Per ogni scelta: cosa ho deciso, e cosa costa se ho sbagliato. **[TUA]** vuol di
 5. **L'élite di metallo non carica se ha meno di una unità di strada.** Prima restava fermo più di un secondo, con a terra un segno che non si leggeva. Ora prova l'altra mossa, oppure cammina per fare il giro. Quindi, se stai fermo subito dietro una roccia o dall'altra parte dell'acqua, aspetta spesso. Appena sopra quella misura la carica parte e il segno è piccolissimo: l'ho visto.
    *È un numero solo:* `min_charge_run`. **[TUA]**
 
-6. **Chi cade sull'acqua va alla riva più vicina, anche se è quella di là.** Se batti l'élite nella metà lontana del torrente, per il patto devi passare dal guado. **[TUA]**
+6. **Chi cade sull'acqua va alla riva più vicina, anche se è quella di là.** Se batti l'élite nella metà lontana del torrente, per il patto devi passare dal guado. Dei nemici comuni a riva ci vanno i piedi: il corpo steso può sporgere un po' sull'acqua. Costo: si può vedere un nemico mezzo sull'acqua; in cambio il computer lavora meno quando ne cadono tanti insieme. **[TUA]**
 
 7. **Il cartello "SCONFITTO" non sta sempre sopra il corpo.** Se hai girato la telecamera, cartello e "E · Patto" compaiono spostati di circa un corpo, e il corpo può sembrare mezzo sull'acqua. Il patto si fa lo stesso. **C'era già, in tutto il gioco, non solo qui:** l'ho visto adesso guardando le foto. Non l'ho corretto. **[TUA: quando sistemarlo]**
 
@@ -42,7 +42,8 @@ Per ogni scelta: cosa ho deciso, e cosa costa se ho sbagliato. **[TUA]** vuol di
 15. **Il salto dell'élite passa sopra la pietra di mezza unità, 0,45 nel punto peggiore.** È lo stesso conto dei balzi dei tuoi mostri, che non volevo cambiare. Costo: nessuno che si veda.
 16. **Gli spintoni della folla vicino a un ostacolo sono accorciati.** Senza, un mucchio fitto poteva lanciare un nemico di là dalla parete (229 in una prova). Costo: vicino agli ostacoli la calca si scioglie più piano (vedi il mucchio, nelle misure).
 17. **I controlli del canyon si lanciano a gruppi**, e la copia ferma della telecamera vecchia non c'è più. Costo: un cambio della telecamera uguale in tutte le mappe quel confronto non lo vede; lo vedono le prove della telecamera.
-18. **La brughiera e l'arena non cambiano in niente:** senza mappa l'orda dà gli stessi numeri di prima, cifra per cifra.
+18. **La brughiera e l'arena non cambiano in niente:** senza mappa l'orda dà gli stessi numeri di prima, cifra per cifra. Ora lo controlla uno strumento che resta nel progetto, da lanciare ogni volta che si toccano i nemici.
+19. **Quando corri, i nemici ti nascono anche davanti come da fermo.** Prima il conto del giro guardava dov'eri un attimo prima, e scartava per sbaglio da 7 a 10 punti buoni su 100 fra quelli davanti a te. Ora nessuno. Costo: nessuno che si veda; in media a schermo ce ne sono quanti prima.
 
 ## Le misure
 
@@ -65,12 +66,15 @@ Per ogni scelta: cosa ho deciso, e cosa costa se ho sbagliato. **[TUA]** vuol di
 
 A questo si aggiunge la ricerca della strada, circa 0,5-0,6 mentre ti muovi. In parecchi casi oggi costa meno di prima perché per strada ho reso più svelta la regola della folla.
 
+**Quanto sono sicuri questi numeri:** lo stesso programma, lanciato due volte, può cambiare anche del 10%; una prima serie di misure, presa mentre la macchina faceva altro, l'ho scartata. Valgono come ordine di grandezza, non al centesimo. La misura delle nascite da due lati (punto 2) è più vecchia delle altre: non l'ho rifatta.
+
 - **Obiettivi del piano: raggiunti in questa prova.** Con 300 al massimo +0,15 (limite 0,6); con 2000 al massimo +19% (limite 25%).
-- **Non raggiunto se resti fermo un minuto con 1000 o 2000 nemici.** Quelli rimasti sull'altra riva, lontani, si ammassano in un angolo del bordo: in un quadretto largo una unità ce n'erano 43 con 1000 nemici e 282 con 2000. Lì il lavoro sale: con 2000 da 8,5 a 16,8, e quando ti rimetti a correre a quasi 30, cioè il gioco scatterebbe. **Con 300 nemici, il massimo delle ondate, il mucchio non si forma**; per arrivarci devi premere F2 tante volte. Non ho toccato niente: va corretto prima della mappa grande.
+- **Non raggiunto se resti fermo un minuto con 1000 o 2000 nemici.** Quelli rimasti sull'altra riva, lontani, si ammassano in un angolo del bordo: in un quadretto largo una unità ce n'erano 43 con 1000 nemici e 282 con 2000. Lì il lavoro sale: con 2000, rispetto a prima di K4a, da 8,5 a 16,8, e quando ti rimetti a correre a quasi 30, cioè il gioco scatterebbe. **Con 300 nemici, il massimo delle ondate, il mucchio non si forma**; per arrivarci devi premere F2 tante volte. Non ho toccato niente: è il primo lavoro di K4b.
+- **Fermo un minuto al primo guado con 400 e 600 nemici** (tre prove per numero): il mucchio non si forma, al più 5 e 6 nemici in un quadretto. Il lavoro però sale: con 400 da 2,5 a 2,9 (+17%), con 600 da 3,6 a 4,6 (+27%, appena oltre il 25% che mi ero dato come limite per 2000). È un millesimo in più su 16,7. Per questo in "Come provarla" al guado chiedo due F2 e non tre.
 - **La ricerca della strada** doveva stare sotto 1,5 in ogni fotogramma. A macchina tranquilla ci è rimasta in 84 prove su 85; a macchina disturbata una prova su cinque ha avuto almeno un fotogramma sopra. Nelle misure fatte durante il lavoro era circa una su quattro, anche con 300 nemici: il "con 300 mai" che ti avevo scritto era sbagliato. I picchi vengono dalla macchina, non dalla ricerca.
 - **Maelstrom sulla riva** con 300 nemici: +0,13 mentre tira. In campo aperto +0,09.
 - **Blocchi della Fusione appoggiati alla parete:** uno costa +0,2, cinque insieme +0,8.
-- **Tanti nemici che fluttuano mandati a terra sull'acqua nello stesso istante** pesano su quel solo fotogramma: circa 6 millesimi per 35 nemici, 13 per 100. Se senti uno scatto lì, dimmelo. Si può alleggerire.
+- **Tanti nemici che fluttuano mandati a terra sull'acqua nello stesso istante** pesano su quel solo fotogramma: circa 4,5 millesimi per 35 nemici e 9 per 100. Prima di quest'ultima correzione erano 5,5 e 12. Se senti uno scatto lì, dimmelo.
 
 **Quanti nemici a schermo**, in media, in tre partite automatiche di cinque minuti per posto:
 
@@ -81,9 +85,13 @@ A questo si aggiunge la ricerca della strada, circa 0,5-0,6 mentre ti muovi. In 
 | Fermo contro il bordo | 11,9 | 11,0 | 109% |
 | Fermo accanto al primo guado | 12,9 | 14,1 | 91% |
 | Fermo accanto al secondo guado | 14,8 | 13,0 | 114% |
-| Che cammina | 10,4 | 12,4 | 84% |
+| Che cammina | 10,4 | 12,8 | 81% |
+
+La riga "che cammina" l'ho rifatta dopo la correzione del punto 19: prima era 84%, e la differenza sta nelle colline, dove non è cambiato niente. È il caso.
 
 Il limite che mi ero dato era il 75%: contro il torrente non ci arriva. **Dopo cinque minuti nessun nemico era rimasto a più di 40 unità da te**, in nessuna delle partite: chi resta indietro il giro lo fa davvero.
+
+**I controlli sulle sagome chiare** (domatore e mostri dietro la roccia) segnavano errori di uno o due pixel. Ho trovato perché: erano sbagliati i controlli, non il gioco. Nelle foto restava un puntino bianco di un altro sistema, e un pixel cade proprio sul bordo della figura. Li ho corretti e ora passano tutti.
 
 ## Cosa si vede nelle foto
 
@@ -117,7 +125,7 @@ Questi passi li ho fatti coi tasti nella partita vera, partendo da F5, e guardat
 | Cosa fare | Cosa dovresti vedere |
 |---|---|
 | Tieni **D** per 4 secondi: arrivi contro il torrente. Premi **F2** due volte (200 nemici) e aspetta 5 secondi | Quelli che fluttuano ti arrivano dritti sopra l'acqua. Gli altri arrivano dalla tua riva. Nessuno cammina nell'acqua |
-| Ricomincia. **S** per 2 secondi, poi **D** per 4: il guado, più chiaro, è davanti a te a destra. **F2** due volte, aspetta 8 secondi | Chi sta dall'altra parte passa dal guado, in fila |
+| Ricomincia. **S** per 2 secondi, poi **D** per 4: il guado, più chiaro, è davanti a te a destra. **F2** due volte, aspetta 8 secondi | Chi sta dall'altra parte passa solo dal guado, tutti stretti lì |
 | Ricomincia. **S** per 2 secondi, **D** per 7 (passi il guado), **W** per 6, **D** per 2, **W** per 1: sei contro la parete bassa. **F2** due volte, aspetta 7 secondi | Quelli dall'altra parte non attraversano la pietra: girano dalle due punte |
 
 Per gli élite serve aspettare: il primo arriva a 3:00, e il suo elemento è a caso. Questi li ho visti funzionare mettendoli io nel posto giusto, non aspettandoli:
@@ -126,6 +134,8 @@ Per gli élite serve aspettare: il primo arriva a 3:00, e il suo elemento è a c
 - **Metallo:** mettiti a qualche passo dalla parete, dall'altra parte. La striscia rossa si ferma alla pietra, e anche lui.
 - **Acqua o Aria** (fluttuano): battilo mentre è sul torrente. Scivola a riva; vai lì e premi **E**.
 
-**Gli fps:** premi **F1** per leggerli. In mezzo al campo premi **F2** tre volte (300 nemici) e scrivimi il numero; poi rifallo fermo accanto al guado.
+**Gli fps:** premi **F1** per leggerli. In mezzo al campo premi **F2** tre volte (300 nemici), leggi subito il numero e scrivimelo. Poi **R**, vai al guado come sopra, premi **F2** due volte e leggilo di nuovo. Non restare fermo lì a lungo: ti circondano e perdi, e con tanti nemici il gioco lavora sempre di più.
+
+Questo passo non l'ho fatto io: qui non posso misurare gli fps del tuo PC. E negli altri passi il domatore lo curavo di continuo, quindi a te può andare peggio: se cadi, **R**.
 
 **C** torna alla schermata della squadra del canyon. Per la brughiera: **C**, poi **V**.
