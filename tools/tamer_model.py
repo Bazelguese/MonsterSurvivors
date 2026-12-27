@@ -48,6 +48,7 @@ INK = np.array([8, 8, 10], float)
 EDGE = (226, 214, 190)     # il bordo chiaro dei ritratti
 # Questo colore si accende da solo nell'ombra (il gioco non lo scurisce).
 EMBER = np.array([255, 190, 84], float)
+GLOWS = [EMBER]
 
 # --- Le forme --------------------------------------------------------------------------------
 def ring(center, rx, rz, n, start=0.0, square=1.0):
@@ -84,15 +85,14 @@ def blend(levels, x):
 BODY = [(0.90, {"hips": 1}), (1.00, {"hips": .4, "spine": .6}), (1.10, {"spine": 1}), (1.22, {"chest": 1})]
 
 
-def build():
-    m = Model(bones(), DENSITY, ATLAS)
-
-    # Gambe e stivali.
+def legs(m, thigh=1.0):
+    """Gambe, stivali e piedi. Le suole stanno a terra: i movimenti li misurano su questi piedi.
+    thigh = quanto è grossa la coscia (sotto un mantello chiuso dietro è più magra, se no lo buca)."""
     for side in "LR":
         f = (lambda p: p) if side == "L" else (lambda p: p * (-1, 1, 1))
         flip = side == "R"
-        leg = [ring((0.070, 0.93, -0.003), .062, .072, 8, 22.5), ring((0.084, 0.80, 0.003), .068, .076, 8, 22.5),
-               ring((0.099, 0.64, 0.008), .072, .080, 8, 22.5), ring((0.106, 0.52, 0.018), .070, .080, 8, 22.5),
+        leg = [ring((0.070, 0.93, -0.003), .062 * thigh, .072 * thigh, 8, 22.5), ring((0.084, 0.80, 0.003), .068 * thigh, .076 * thigh, 8, 22.5),
+               ring((0.099, 0.64, 0.008), .072 * thigh, .080 * thigh, 8, 22.5), ring((0.106, 0.52, 0.018), .070, .080, 8, 22.5),
                ring((0.108, 0.44, 0.012), .068, .074, 8, 22.5), ring((0.110, 0.36, 0.0), .066, .070, 8, 22.5)]
         w = [(0.40, {"shin" + side: 1}), (0.475, {"shin" + side: .5, "thigh" + side: .5}), (0.55, {"thigh" + side: 1}),
              (0.84, {"thigh" + side: 1}), (0.95, {"hips": .7, "thigh" + side: .3})]
@@ -112,16 +112,23 @@ def build():
             cap = np.array([foot[r], np.repeat(foot[r].mean(axis=0)[None], 7, 0)])
             m.sheet("cap", cap, lambda r, c: {"foot" + side: 1}, True, flip != toe, paint="toe" if toe else "sole")
 
-    # Il corpo sotto il cappotto: camicia, cintura.
-    trunk = [ring((0, 1.41, -0.005), .070, .066, 8, 22.5), ring((0, 1.34, 0.0), .135, .092, 8, 22.5), ring((0, 1.24, 0.008), .160, .112, 8, 22.5),
+
+def trunk(m):
+    """Il corpo sotto il cappotto: camicia, cintura."""
+    shirt = [ring((0, 1.41, -0.005), .070, .066, 8, 22.5), ring((0, 1.34, 0.0), .135, .092, 8, 22.5), ring((0, 1.24, 0.008), .160, .112, 8, 22.5),
              ring((0, 1.12, 0.004), .134, .098, 8, 22.5), ring((0, 1.00, 0.0), .132, .102, 8, 22.5), ring((0, 0.90, 0.0), .146, .112, 8, 22.5), ring((0, 0.82, 0.0), .10, .085, 8, 22.5)]
-    m.sheet("trunk", trunk, lambda r, c: blend(BODY, trunk[r][c, 1]), True, density=.8, paint="shirt")
+    m.sheet("trunk", shirt, lambda r, c: blend(BODY, shirt[r][c, 1]), True, density=.8, paint="shirt")
     belt = [ring((0, 1.005, 0.0), .150, .114, 10, 18), ring((0, 0.940, 0.0), .160, .122, 10, 18)]
     m.sheet("belt", belt, lambda r, c: {"hips": .6, "spine": .4}, True, paint="belt")
     box(m, (0.0, 0.972, 0.128), (.034, .036, .016), {"hips": .6, "spine": .4}, "buckle", density=1.6)
     box(m, (0.118, 0.925, 0.098), (.042, .052, .030), {"hips": .7, "coatL00": .3}, "pouch", turn=38)
     box(m, (-0.112, 0.915, 0.102), (.036, .044, .028), {"hips": .7, "coatR00": .3}, "pouch", turn=-36)
 
+
+def build():
+    m = Model(bones(), DENSITY, ATLAS)
+    legs(m)
+    trunk(m)
     coat(m)
     sleeves(m)
     scarf(m)
@@ -222,45 +229,72 @@ def coat(m):
         m.sheet("lapel" + side, lapel, lambda r, c: blend(BODY, lapel[r, c, 1]), False, not left, paint="lapel")
 
 
+def along(d):
+    """Un punto lungo il braccio sinistro in riposo: d = quanto è lontano dalla spalla."""
+    return SHOULDER + ARM * d
+
+
+def sided(side):
+    """Il braccio destro è il sinistro allo specchio."""
+    return (lambda p: p) if side == "L" else (lambda p: p * (-1, 1, 1))
+
+
+def cuffed(m, name, side, spots, weights, paint, density=1.0, n=8):
+    """Un tubo attorno al braccio: spots = (quanto lontano dalla spalla, larghezza, spessore)."""
+    f = sided(side)
+    g = np.array([f(r) for r in tube(ARM, [(along(d), a, b) for d, a, b in spots], n, 180.0 / n)])
+    m.sheet(name, g, lambda r, c: weights(spots[r][0]), True, side == "R", density=density, paint=paint)
+
+
+SLEEVE = [(-.030, .040, .060), (.015, .070, .080), (.08, .074, .080), (.17, .066, .070), (.255, .062, .067), (.30, .066, .070)]
+
+
+def sleeve(m, side, spots, paint="sleeve"):
+    levels = [(-0.02, {"chest": .7, "arm" + side: .3}), (0.05, {"arm" + side: 1}), (UPPER - .05, {"arm" + side: 1}), (UPPER + .05, {"fore" + side: 1})]
+    cuffed(m, "sleeve" + side, side, spots, lambda d: blend(levels, d), paint)
+
+
+def cuff(m):
+    """Il polsino rivoltato della manica destra."""
+    cuffed(m, "cuff", "R", [(.410, .064, .068), (.400, .084, .088), (.488, .080, .084), (.488, .056, .058)], lambda d: {"foreR": 1}, "cuff")
+
+
+def gauntlet(m):
+    """Il guantone da falconiere: largo al gomito, tre placche."""
+    cuffed(m, "gauntlet", "L", [(.325, .070, .074), (.305, .104, .108), (.390, .094, .098), (.392, .086, .090), (.450, .076, .080), (.452, .070, .074), (.525, .056, .060)],
+           lambda d: blend([(.27, {"armL": .25, "foreL": .75}), (.34, {"foreL": 1})], d), "gauntlet", 1.25)
+
+
+INWARD = np.cross(ARM, (0, 0, 1))  # il palmo guarda la coscia
+
+
+def hand(m, side, k=1.0, paint=None):
+    """La mano: palmo e dita in due pezzi, più il pollice."""
+    f, flip = sided(side), side == "R"
+    paint = paint or "glove" + side
+    w = {"hand" + side: 1}
+    curl = [(UPPER + FORE - .01, .030, .044, 0), (UPPER + FORE + .035, .034 * k, .054 * k, 0), (UPPER + FORE + .085, .032 * k, .056 * k, .006),
+            (UPPER + FORE + .130, .026 * k, .050 * k, .024), (UPPER + FORE + .165, .020 * k, .040 * k, .050)]
+    g = tube(ARM, [(along(d) + INWARD * bend, a, b) for d, a, b, bend in curl], 6, 30)
+    g = np.concatenate([g, np.repeat(g[-1].mean(axis=0)[None, None], 6, 1)])
+    g = np.array([f(r) for r in g])
+    m.sheet("hand" + side, g, lambda r, c: w, True, flip, density=1.3, paint=paint)
+    way = ARM * .72 + np.array((0, 0, .62)) + INWARD * .25
+    way /= np.linalg.norm(way)
+    root = along(UPPER + FORE + .022) + np.array((0, 0, .034))
+    g = tube(way, [(root, .022, .020), (root + way * .045 * k, .021, .019), (root + way * .085 * k, .010, .010)], 4, 45, (0.3, 0.2, -1))
+    g = np.array([f(r) for r in np.concatenate([g, np.repeat(g[-1].mean(axis=0)[None, None] + way * .006, 4, 1)])])
+    m.sheet("thumb" + side, g, lambda r, c: w, True, flip, density=1.2, paint=paint)
+
+
 def sleeves(m):
-    at = lambda d: SHOULDER + ARM * d
-    for side in "LR":
-        f = (lambda p: p) if side == "L" else (lambda p: p * (-1, 1, 1))
-        flip = side == "R"
-        along = [(-0.02, {"chest": .7, "arm" + side: .3}), (0.05, {"arm" + side: 1}), (UPPER - .05, {"arm" + side: 1}),
-                 (UPPER + .05, {"fore" + side: 1})]
-        spots = [(-.030, .040, .060), (.015, .070, .080), (.08, .074, .080), (.17, .066, .070), (.255, .062, .067), (.30, .066, .070)]
-        # Destra: manica lunga col polsino rivoltato. Sinistra: finisce nel guantone.
-        spots += [(.38, .062, .066), (.440, .066, .070)] if side == "R" else [(.345, .062, .066)]
-        g = np.array([f(r) for r in tube(ARM, [(at(d), a, b) for d, a, b in spots], 8, 22.5)])
-        m.sheet("sleeve" + side, g, lambda r, c, s=spots, w=along: blend(w, s[r][0]), True, flip, paint="sleeve")
-        if side == "R":
-            spots = [(.410, .064, .068), (.400, .084, .088), (.488, .080, .084), (.488, .056, .058)]
-            g = np.array([f(r) for r in tube(ARM, [(at(d), a, b) for d, a, b in spots], 8, 22.5)])
-            m.sheet("cuff", g, lambda r, c: {"foreR": 1}, True, flip, paint="cuff")
-            glove = [(.470, .050, .052), (.520, .044, .046)]
-        else:
-            # Il guantone da falconiere: largo al gomito, tre placche.
-            spots = [(.325, .070, .074), (.305, .104, .108), (.390, .094, .098), (.392, .086, .090), (.450, .076, .080), (.452, .070, .074), (.525, .056, .060)]
-            g = np.array([f(r) for r in tube(ARM, [(at(d), a, b) for d, a, b in spots], 8, 22.5)])
-            m.sheet("gauntlet", g, lambda r, c, s=spots: blend([(.27, {"armL": .25, "foreL": .75}), (.34, {"foreL": 1})], s[r][0]), True, flip, density=1.25, paint="gauntlet")
-            glove = [(.505, .050, .052), (.528, .046, .048)]
-        # La mano: palmo e dita in due pezzi, più il pollice.
-        k = 1.12 if side == "L" else 1.0
-        hand = {"hand" + side: 1}
-        inward = np.cross(ARM, (0, 0, 1))  # il palmo guarda la coscia
-        curl = [(UPPER + FORE - .01, .030, .044, 0), (UPPER + FORE + .035, .034 * k, .054 * k, 0), (UPPER + FORE + .085, .032 * k, .056 * k, .006),
-                (UPPER + FORE + .130, .026 * k, .050 * k, .024), (UPPER + FORE + .165, .020 * k, .040 * k, .050)]
-        g = tube(ARM, [(at(d) + inward * bend, a, b) for d, a, b, bend in curl], 6, 30)
-        g = np.concatenate([g, np.repeat(g[-1].mean(axis=0)[None, None], 6, 1)])
-        g = np.array([f(r) for r in g])
-        m.sheet("hand" + side, g, lambda r, c, w=hand: w, True, flip, density=1.3, paint="glove" + side)
-        way = ARM * .72 + np.array((0, 0, .62)) + inward * .25
-        way /= np.linalg.norm(way)
-        root = at(UPPER + FORE + .022) + np.array((0, 0, .034))
-        g = tube(way, [(root, .022, .020), (root + way * .045 * k, .021, .019), (root + way * .085 * k, .010, .010)], 4, 45, (0.3, 0.2, -1))
-        g = np.array([f(r) for r in np.concatenate([g, np.repeat(g[-1].mean(axis=0)[None, None] + way * .006, 4, 1)])])
-        m.sheet("thumb" + side, g, lambda r, c, w=hand: w, True, flip, density=1.2, paint="glove" + side)
+    # Destra: manica lunga col polsino rivoltato. Sinistra: finisce nel guantone.
+    sleeve(m, "L", SLEEVE + [(.345, .062, .066)])
+    gauntlet(m)
+    hand(m, "L", 1.12)
+    sleeve(m, "R", SLEEVE + [(.38, .062, .066), (.440, .066, .070)])
+    cuff(m)
+    hand(m, "R")
 
 
 def scarf(m):
@@ -458,8 +492,8 @@ def hair(m):
 
 
 # --- Il tessuto ------------------------------------------------------------------------------
-def paint(m):
-    return paint_model(m, PAINTERS, [EMBER])
+def paint(m, directions=72):
+    return paint_model(m, PAINTERS, GLOWS, directions)
 
 
 def folds(p, along, seed, sharp=2.2):
@@ -739,9 +773,7 @@ def paint_face(t):
     # La cicatrice: dalla fronte alla guancia, attraverso l'occhio sinistro.
     scar = front & (y > 1.548) & (y < 1.660) & (np.abs(x - .036 - (1.600 - y) * .20) < .0022) & ~slit
     out = line(SKIN[4] * shadow, out, scar, .7)
-    # La barba di qualche giorno.
-    stubble = front & (y < 1.556) & (noise(q * 160, 142) > .52)
-    return line(SKIN[0], out, stubble, .45)
+    return out
 
 
 PAINTERS = dict(pants=paint_pants, boot=paint_boot, foot=paint_foot, sole=lambda t: np.tile(LEATHER[0], (len(t["u"]), 1)), toe=lambda t: shade(t, LEATHER, .36 + t["lit"] * .36), shirt=paint_shirt, belt=paint_belt,
@@ -843,14 +875,15 @@ def sheet_of(m, texture, path):
 FACE = 256           # lato del ritratto, in pixel
 
 
-def portrait(m, texture):
+def portrait(m, texture, tall=.70, middle=1.545):
     """Il busto di tre quarti, per le caselle e i riquadri del duello: grande, poi rimpicciolito,
-    col fondo trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella."""
+    col fondo trasparente e un filo chiaro attorno, perché lo scuro non si perda nella casella.
+    tall e middle: quanto mondo si vede e a che altezza sta il centro."""
     big = 4
     empty = (255, 0, 255)
     p = portrait_pose()
     p.move("hips", 0, -m.posed(p)[SOLID(m), 1].min())
-    img = snapshot(m, texture, p, 38, 4, FACE * big, FACE * big, .70, 1.545, back=empty)
+    img = snapshot(m, texture, p, 38, 4, FACE * big, FACE * big, tall, middle, back=empty)
     solid = np.any(img != np.array(empty, np.uint8), 2)
     return Image.fromarray(edged(img, solid, FACE, EDGE), "RGBA")
 

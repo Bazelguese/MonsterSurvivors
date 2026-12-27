@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TamerSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/face_healed.png" id="face"]
+
+[resource]
+script = ExtResource("1")
+title = "Risanato"
+phrase = "Mezza maschera bianca. Dietro, solo buio."
+color = Color(0.788, 0.753, 0.675, 1)
+face = ExtResource("face")
+of_class = false
+head_file = "res://data/tamer/pieces/head_healed.tres"
+hands_file = "res://data/tamer/pieces/hands_healed.tres"
+dress_file = "res://data/tamer/pieces/dress_healed.tres"

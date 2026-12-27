@@ -57,7 +57,7 @@ func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 
 ## Da ZonesOffers: la squadra è al completo, nell'ordine in cui è arrivata.
 func on_squad_ready(monsters: Array[MonsterData], passives: Array[PassiveData], moves: Array) -> void:
-	class_chosen.emit(roster.classes[_picked_class])
+	_announce_class(roster.classes[_picked_class])
 	_send(monsters, passives, moves)
 
 
