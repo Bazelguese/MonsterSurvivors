@@ -5683,6 +5683,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
 
+## 2026-12-27 — Prova delle carte gemma: il controllo "solo su quella mossa"
+
+- Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
+- Aperto: niente.
+
 ## 2026-12-27 — Il cappotto e la sciarpa quando ordina di lato correndo
 
 - Il difetto: correndo e ordinando di lato (busto girato di 80 gradi) le cosce bucavano il cappotto e la schiena la sciarpa, ma solo in certi momenti del passo; la prova passava perché ne guardava uno solo.
@@ -5692,4 +5697,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Negli altri movimenti il cappotto è identico a prima; la sciarpa si sposta in media di meno di un centimetro.
 - Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
 - Da filmare: `test_tamer_model.tscn -- --moves=14`.
-- Aperto: il giudizio di Davide sul video (il cappotto, in quel gesto, è cambiato).
+- Giudizio di Davide sul video prima/dopo: "Va bene".
