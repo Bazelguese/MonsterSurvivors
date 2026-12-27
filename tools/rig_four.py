@@ -65,6 +65,8 @@ class Four:
         self.names = list(at)
         self.pivot = at["body"]
         self.feet = [f for f in FEET + ("mn", "mf") if f + "3" in at]      # mn, mf = quelle di mezzo, per chi ne ha sei
+        self.legs = [(f + "1", f + "2", f + "3") for f in self.feet]
+        self.soles = {f: at[f + "3"] for f in self.feet}
         self.joints = {f: at.get(f + "1", at[f + "3"]) for f in self.feet}
         pair = lambda a, b: (self.joints[a] + self.joints[b]) / 2
         self.hip = np.array(hip, float) if hip else pair("hn", "hf")
@@ -103,7 +105,9 @@ def later(text, dt):
 
 def follow(shares, how, lag=0.012):
     """Un pezzo dopo l'altro: shares = {osso: quanto vale 1}, dalla radice alla punta; ognuno parte un attimo dopo quello prima.
-    how e' una riga di momenti, una funzione del giro o un numero fermo."""
+    how e' una riga di momenti (o piu' d'una, in un elenco), una funzione del giro o un numero fermo."""
+    if isinstance(how, list):
+        return layers(*(follow(shares, one, lag) for one in how))
     if np.isscalar(how) and not isinstance(how, str):
         return {bone: share * how for bone, share in shares.items()}
     if callable(how):
@@ -133,13 +137,13 @@ def book(r):
 def act(r, s, beats=None, loop=False, **how):
     """Un movimento. Il corpo: x, y; rear = si impenna (perno dietro); kneel = cede davanti (stesso perno); dive = si pianta
     davanti e alza il sedere; roll = rotola (gradi, + = in avanti); front, back = quanto le zampe seguono il corpo invece di stare
-    piantate (0-1); puff = gonfio, squash = schiacciato. La testa: head = gradi, + = il muso scende; reach, nod = avanti, in giu'.
+    piantate (0-1); tumble = chi fa una capriola o si stende: le zampe girano col corpo invece di restargli sotto (0-1); puff = gonfio, squash = schiacciato. La testa: head = gradi, + = il muso scende; reach, nod = avanti, in giu'.
     lid = tutti gli occhi; ears; tail = la coda intera (gradi, + = in su), wag = quanto scodinzola, wags = volte al secondo.
-    I piedi: fn_x, fn_y, fn_g (il giro)... Ogni altro nome e' un osso: jaw, crest, ruff_lungo."""
+    I piedi: fn_x, fn_y, fn_g (il giro)... Ogni altro nome e' un osso: jaw, crest, ruff_lungo; lid_near = quell'occhio solo."""
     c = lambda name, base=0.0: curve(s, how.pop(name, base), loop)
     n = len(c("", 0.0))
     up, low, over, roll = c("rear"), c("kneel"), c("dive"), c("roll")
-    front, back = c("front"), c("back")
+    front, back, tumble = c("front"), c("back"), c("tumble")
     turn = low + over - up + roll
     hx, hy = r.turned(r.hip, low - up)
     sx, sy = r.turned(r.shoulder, over)
@@ -167,17 +171,19 @@ def act(r, s, beats=None, loop=False, **how):
             t[f"{name}.lungo"] = lid
     for foot in r.feet:
         share = front if foot[0] == "f" else back
-        dx, dy = r.turned(r.joints[foot], turn)
+        near, sole = r.turned(r.joints[foot], turn), r.turned(r.soles[foot], turn)
+        dx, dy = (a + tumble * (b - a) for a, b in zip(near, sole))
         t[f"{foot}.x"] = share * (dx + t["body.x"]) + c(foot + "_x")
         t[f"{foot}.y"] = np.maximum(share * (dy + t["body.y"]) + c(foot + "_y"), 0.0)
         t[f"{foot}.giro"] = share * turn + c(foot + "_g")
     for name in list(how):
         bone, _, channel = name.rpartition("_")
-        key = f"{bone}.{channel}" if channel in CHANNELS and bone else f"{name}.giro"
+        key = f"{bone}.{channel}" if channel in CHANNELS and bone else f"{name}.lungo" if name.startswith("lid") else f"{name}.giro"
         assert key.split(".")[0] in r.names, f"osso che non c'e': {name}"
         t[key] = t.get(key, 0.0) + curve(s, how[name], loop)
     alive = set(r.names) | set(r.feet) | {"drill"}
     clip = {"seconds": s, "loop": loop, "tracks": {k: v for k, v in t.items() if k.split(".")[0] in alive}}
+    clip["carried"] = {foot: front if foot[0] == "f" else back for foot in r.feet}      # quanto il piede segue il corpo
     if beats is not None:
         clip["beats"] = beats
     return clip
@@ -207,6 +213,10 @@ def rise(r, lying, s, leave=(0.14, 0.5), **how):
             made["tracks"][name] = made["tracks"].get(name, 0.0) + keys(s, [(0, v), (leave[0], v), (leave[1], 0.06 * v), (leave[1] + 0.12, 0), (s, 0)])
     for foot in r.feet:
         made["tracks"][f"{foot}.y"] = np.maximum(made["tracks"][f"{foot}.y"], 0.0)
+        # Finche' e' a terra le zampe seguono il corpo come quando e' caduto.
+        share = lying.get("carried", {}).get(foot, 0.0)
+        share = float(np.asarray(share).reshape(-1)[-1])
+        made["carried"][foot] = np.maximum(made["carried"][foot], keys(s, [(0, share), (leave[0], share), (leave[1], 0), (s, 0)]))
     return made
 
 

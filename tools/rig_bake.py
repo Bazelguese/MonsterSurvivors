@@ -14,7 +14,8 @@ RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciot
            "efirella", "gocciolo", "piumetea", "spillino", "tifoclo", "uncinella", "selvalla", "voltino", "ampero", "lampuro",
            "lumarva", "crisalume", "nefalena", "bracolo", "fornacio", "gigliofuso", "bobinotto", "silurago", "rotaiodonte", "sfinge", "nemesia", "sfinge_vento",
            "corteccino", "ghignello", "ghignaspina", "gemmaleo", "soffileo", "tarassaleone", "lombrillo", "vetrolombro", "folgoverme", "martellotto", "turbomaglio", "incudone",
-           "batuffoco", "falovello", "pomicorno", "sassorpio", "magnetorpio", "scavatorpio", "pipiferro", "aquilaccio", "facciala", "rosetto", "branchiolo", "eternotl"]
+           "batuffoco", "falovello", "pomicorno", "sassorpio", "magnetorpio", "scavatorpio", "pipiferro", "aquilaccio", "facciala", "rosetto", "branchiolo", "eternotl",
+           "galoppino", "frondimare", "algiardino", "muschietto", "cervolto", "ramofolgore", "scossetto", "planello", "cumulone", "collarino", "sventolo", "solecorsa"]
 
 
 def main():

@@ -78,6 +78,18 @@ const CAST: Array[Dictionary] = [
 	{"name": "Rosetto", "rig": "axolotl_1", "picture": "axolotl_1", "pace": 1.1, "tall": 1.0},
 	{"name": "Branchiolo", "rig": "axolotl_2", "picture": "axolotl_2", "pace": 1.0, "tall": 1.6},
 	{"name": "Eternotl", "rig": "axolotl_3", "picture": "axolotl_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Galoppino", "rig": "cavalluccio_1", "picture": "cavalluccio_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Frondimare", "rig": "cavalluccio_2", "picture": "cavalluccio_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Algiardino", "rig": "cavalluccio_3", "picture": "cavalluccio_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Muschietto", "rig": "cervo_1", "picture": "cervo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Cervolto", "rig": "cervo_2", "picture": "cervo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Ramofolgore", "rig": "cervo_3", "picture": "cervo_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Scossetto", "rig": "scoiattolo_1", "picture": "scoiattolo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Planello", "rig": "scoiattolo_2", "picture": "scoiattolo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Cumulone", "rig": "scoiattolo_3", "picture": "scoiattolo_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Collarino", "rig": "clamidosauro_1", "picture": "clamidosauro_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Sventolo", "rig": "clamidosauro_2", "picture": "clamidosauro_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Solecorsa", "rig": "clamidosauro_3", "picture": "clamidosauro_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]

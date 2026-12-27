@@ -5990,3 +5990,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Canyon (gruppi base, mira, squadra, mosse, balzi, cose posate): 99 controlli su 100. Quello rosso, "nessuno passa di là senza un salto", esce secondo il caso: accanto allo spigolo in (-35,19, -28,23) `MapShape.stepped` taglia l'angolo e un passo da 0,18 ne fa 0,32. Mappa e codice sono quelli del ramo principale; giocando è uno scivolone di 0,3 unità. Non toccato: da guardare con K4b.
 - **Tasti di prova**: Maiusc+P nella partita e P nel duello di prova passano tutti i mostri alla passiva dopo, nascosta compresa.
 - Aperto: il giudizio di Davide giocando; i numeri sono segnaposto. Poi, con lui: mosse a due scheletri, curva dei livelli, gli altri 28 mostri.
+
+## 2026-12-27 — Gli scheletri delle altre linee: gruppo 4
+
+- Fatto ("Vai col gruppo 4"): cavalluccio, cervo, scoiattolo e clamidosauro, tre stadi ciascuno. Ora nella vetrina i mostri con le ossa sono 72. Nel gioco non cambia niente: queste linee non ci sono ancora.
+- Ognuno ha i suoi 21 movimenti, scritti dalla sua scheda (`docs/PIANO_SCHELETRI.md`, sezione 11, dice in una riga chi è ognuno).
+- Il sole di Solecorsa e il collare di Sventolo sono interi anche dov'erano coperti dalla testa: così possono girare e chiudersi senza mostrare buchi.
+- Trovato guardando i fogli: la protezione "niente sotto terra" annullava le accucciate di cinque mostri nuovi. Corretta; i controlli non lo vedevano.
+- Corretta una palpebra di Facciala (gruppo 3), che non si chiudeva.
+- Prove: la vetrina passa per tutti e 72. Risfornando tutto, i file dei 60 di prima escono identici.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
