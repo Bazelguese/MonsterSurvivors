@@ -8,6 +8,8 @@ Chiesti da Davide il 2026-12-26, dopo i primi sei (`docs/PROGETTI_BOSS.md`), che
 
 **Stato: i due scelti sono ancora bozze.** Nomi, storie, posti, elementi e regole sono proposte di Claude. Le figure sono bozze in 3D fotografate nella radura del duello; nel gioco non è cambiato niente. I primi sei restano da parte com'erano.
 
+**Dopo questi:** altri sei senza sangue, chiesti il 2026-12-27, sono in `docs/PROGETTI_BOSS_TERZA_SERIE.md`.
+
 Tavole in `docs/bozze/boss_inquieti/` (`insieme.jpg` li mostra tutti dalla stessa camera).
 
 ## La differenza, scritta come regola

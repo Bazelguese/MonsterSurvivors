@@ -5193,3 +5193,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Pesa meno del previsto: 3.740 triangoli col corpo, 8.990 col volto (il tetto finora era 5.000). Restano da misurare gli fps sul PC di Davide.
 - Scelte di Claude: i segni di pelle chiara sono gli stessi del filmato; nel volto le pupille sono due maschere rosse; anche il volto si gira piano verso chi guarda.
 - Aperto: il giudizio di Davide. Poi C2, i movimenti.
+
+## 2026-12-27 — Altri sei boss senza sangue, terza serie
+- Chiesti da Davide ("Riprendere lo studio e la progettazione di altri boss design"): nuovi, senza sangue, dalle 13 immagini di prima. Dei quattro scartati non andava che erano troppo semplici da vedere, già visti e brutti in 3D.
+- Fatto: `docs/PROGETTI_BOSS_TERZA_SERIE.md` con Il Telo, La Tavolata, Il Gregge, La Ruota, La Matrioska e La Voliera; tavole in `docs/bozze/boss_terza_serie/`, fotografate nella radura in quattro pose. Nel gioco non è cambiato niente.
+- Regole di questa serie: niente persone modellate, tante cose che si muovono come una sola, una sagoma diversa per ognuno, metà vita che cambia la sagoma. Per ogni boss c'è una ricerca veloce su cosa esiste già.
+- Aperto: quali tenere. Il corpo del Coro (C1) aspetta ancora il giudizio di Davide, e C2 non parte prima.
