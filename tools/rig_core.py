@@ -75,6 +75,7 @@ class Part:
         self.grow = GROW
         self.outlined = True
         self.keeps = False    # il suo contorno resta suo (occhi, denti, bocca)
+        self.exact = False    # solo quello che gli da' la ricetta: niente briciole di contorno dei vicini (una ventola che gira)
         self.ink_reach = None # quanto contorno si prende attorno (None = quello della ricetta)
         self.like = None      # quali dei suoi colori usare per la parte nascosta
 
@@ -271,6 +272,10 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
         owner = share_spurs(parts, owner, line, ink, spur)
     if tidy:
         owner = sweep_up(parts, owner, line)
+    for k, part in enumerate(parts):
+        if part.exact:
+            stray = (owner == k) & (part.real[..., 3] <= 0.5)
+            owner[stray] = settle(np.where(owner == k, -1, owner), whole)[stray]
     images = []
     for k, part in enumerate(parts):
         if hidden(part.name):

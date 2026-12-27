@@ -125,3 +125,65 @@ def flicker(made, bones=("flame1", "flame2"), much=1.0, out=("cade", "si_rialza"
             old = np.interp(at, np.linspace(0, 1, len(old)), old)
             t[name] = old * live + much * value * (0.3 + 0.7 * live) + ((-0.55 if name.endswith("lungo") else 0.0) * (1 - live))
     return made
+
+
+def slump(made, flat=0.26, wide=0.08, head=(12.0, -10.0)):
+    """Chi non ha un davanti da far cadere si affloscia: il corpo si schiaccia, la testa scivola avanti e giu'.
+    Le ossa del corpo sono sdraiate: largo e' l'altezza. head = (gradi, pixel)."""
+    for title, points in (("cade", [(0, 0), (0.12, -0.3), (0.42, 1.12), (0.58, 0.9), (0.72, 1), (1, 1)]), ("si_rialza", [(0, 1), (0.2, 1), (0.55, -0.2), (0.75, 0.08), (0.9, 0), (1, 0)])):
+        clip = made[title]
+        t, n = clip["tracks"], int(round(clip["seconds"] * RATE)) + 1
+        u = np.linspace(0, 1, n)
+        down = np.interp(u, *zip(*points))
+        for name, value in (("body.largo", -flat * down), ("body.lungo", wide * down), ("leaf.giro", head[0] * down), ("leaf.y", head[1] * down)):
+            old = np.atleast_1d(np.asarray(t.get(name, 0.0), float))
+            t[name] = np.interp(u, np.linspace(0, 1, len(old)), old) + value
+    return made
+
+
+# --- Chi tiene il davanti dritto come una colonna ---
+
+COLUMN = (("c1", 0.30, 0.0), ("c2", 0.36, 0.05), ("c3", 0.34, 0.10))      # (osso, quanta parte, ritardo)
+# La colonna quando cade: si piega in avanti fino a posare la testa.
+FELL = {"c1": 42.0, "c2": 40.0, "c3": 18.0, "leaf": -44.0}
+
+
+def column(made, lean=2.4, look=0.75, sway=3.0, fell=None, back=42.0):
+    """Dai gesti del bruco a chi sta ritto: il busto che si china lo fa la colonna, un pezzo dopo l'altro, e la testa
+    va con lei. Da fermo e in cammino ondeggia. fell = i gradi da caduto, back = di quanto il
+    corpo scivola indietro intanto, perche' steso e' lungo il doppio."""
+    fell = fell or FELL
+    for title, clip in made.items():
+        t, s = clip["tracks"], clip["seconds"]
+        n = int(round(s * RATE)) + 1
+        u = np.linspace(0, 1, n)
+        def get(name):
+            v = np.atleast_1d(np.asarray(t.get(name, 0.0), float))
+            return np.interp(u, np.linspace(0, 1, len(v)), v)
+        bend, turn = get("body.giro"), get("leaf.giro")
+        alive = np.ones(n)
+        down = np.zeros(n)
+        if title == "cade":
+            alive = np.clip(1 - u / 0.3, 0, 1)
+            down = np.interp(u, [0, 0.10, 0.26, 0.56, 0.66, 0.78, 1], [0, -0.16, 0.1, 1.07, 0.92, 1, 1])
+        elif title == "si_rialza":
+            alive = np.clip((u - 0.65) / 0.3, 0, 1)
+            down = np.interp(u, [0, 0.16, 0.62, 0.76, 0.88, 1], [1, 1, -0.06, 0.05, 0, 0])
+        total = lean * bend + look * turn
+        if title in ("testata", "piomba"):
+            total = np.where(total > 0, 1.7 * total, total)      # il colpo arriva lontano
+        times = max(int(round(s * 0.6)), 1) if title in ("fermo", "stanco", "pronto", "teme") else max(int(round(s * 1.2)), 1)
+        for i, (bone, share, wait) in enumerate(COLUMN):
+            value = share * total * alive
+            if clip["loop"]:
+                value = np.interp((u - wait) % 1.0, u, value) + sway * np.sin(2 * np.pi * (times * u - 0.16 * i)) * (1.0 if i < 2 else -1.4)
+            else:
+                value = np.interp(u - 0.5 * wait, u, value)
+            t[f"{bone}.giro"] = value + np.interp(u - 0.4 * wait, u, down) * fell[bone]
+        t["leaf.giro"] = 0.25 * turn * alive + np.interp(u - 0.06, u, down) * fell["leaf"]
+        t["leaf.y"] = 0.35 * get("leaf.y") * alive
+        t["leaf.x"] = 0.3 * get("leaf.x") * alive
+        t["body.giro"] = 0.15 * bend * alive
+        for bone in ("body", "f1", "f2", "f3", "ff1", "g2") if down.any() else ():
+            t[f"{bone}.x"] = get(f"{bone}.x") - back * np.maximum(down, 0.0)
+    return made

@@ -152,8 +152,8 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 
 | Gruppo | Linee | Stato |
 |---|---|---|
-| 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27**, aspetta il giudizio |
-| 2 | coniglio, leone, lombrico, squalo | |
+| 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27** (Davide: "Vai col gruppo 2") |
+| 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27**, aspetta il giudizio |
 | 3-7 | le altre venti (`docs/LINEE_EVOLUTIVE.md`, sezioni 17-36) | l'ordine si decide strada facendo |
 
 Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
@@ -165,3 +165,10 @@ Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
 - `rig_bug.py`: sei zampe, tre per volta, e la palla coi piedini.
 - `rig_fish.py`: chi nuota nell'aria, con l'onda dalla testa alla coda, la bocca e gli anelli di corrente.
 
+Aggiunti col gruppo 2:
+
+- `rig_shark.py`: gli squali martello, cioè il nuoto di `rig_fish.py` più testa a martello, mascella, turbine, ventole che girano e getti che spingono.
+- `rig_soffileo.py`, `puffed`: la criniera di semi che respira, usata anche dal leone dello stadio 3.
+- In `rig_worm.py`: `slump` (chi non ha un davanti da far cadere si affloscia) e `column` (chi tiene il davanti ritto come una colonna).
+- In `rig_biped.py`: `flat`, di quanto si gira il busto per stendersi (meno per chi è disegnato già curvo).
+- In `rig_core.py`: `exact` di un pezzo, che prende solo ciò che dice la ricetta (serve a una ventola che gira).

@@ -19,11 +19,12 @@ class Biped:
     """hip = quanto e' alto il bacino (pixel), thick = mezzo spessore del busto steso a terra; walk, run, gallop =
     (secondi, passo, quanto alza i piedi, quanto pende avanti, quota a terra, volo); gains e stance come in rig_moves.tuned;
     shut = di quanto gira la mascella per chiudersi; lying = tracce in piu' per la posa a terra; sag = la testa a terra;
-    kneel = chi non puo' stendersi (ha le ali grandi) resta in ginocchio, col bacino giu' di questa parte dell'altezza."""
+    kneel = chi non puo' stendersi (ha le ali grandi) resta in ginocchio, col bacino giu' di questa parte dell'altezza;
+    flat = di quanto si gira il busto per stendersi (meno per chi e' disegnato gia' curvo)."""
 
-    def __init__(self, hip, thick, walk=(0.95, 46.0, 14.0, 4.0, 0.6), run=(0.5, 66.0, 26.0, 13.0, 0.42), gallop=(0.4, 68.0, 34.0, 20.0, 0.27, 14.0), gains=None, stance=None, shut=0.0, lying=None, sag=-52.0, kneel=0.0):
+    def __init__(self, hip, thick, walk=(0.95, 46.0, 14.0, 4.0, 0.6), run=(0.5, 66.0, 26.0, 13.0, 0.42), gallop=(0.4, 68.0, 34.0, 20.0, 0.27, 14.0), gains=None, stance=None, shut=0.0, lying=None, sag=-52.0, kneel=0.0, flat=84.0):
         self.hip, self.thick, self.walk, self.run, self.gallop = hip, thick, walk, run, gallop
-        self.gains, self.stance, self.shut, self.lying, self.sag, self.kneel = gains or {}, stance or {}, shut, lying or {}, sag, kneel
+        self.gains, self.stance, self.shut, self.lying, self.sag, self.kneel, self.flat = gains or {}, stance or {}, shut, lying or {}, sag, kneel, flat
 
 
 def fall(b):
@@ -31,17 +32,21 @@ def fall(b):
     s = 1.0
     k = lambda *p: keys(s, p)
     low, down = 0.46 * b.hip, b.hip - b.thick
+    early = 0.7 * (84.0 - b.flat) / 84.0      # chi e' gia' curvo mette avanti le mani prima, se no toccano sotto terra
     shut = k((0, 0), (0.05, 0.8), (0.2, 0.4), (0.5, 0.6), (0.72, 1), (s, 1))
     end = {"chest.giro": 4.0, "head.giro": b.sag, "jaw.giro": 0.6 * b.shut, "an1.giro": -150.0, "an2.giro": 34.0, "an3.giro": 10.0, "af1.giro": -118.0, "af2.giro": -10.0, "af3.giro": 0.0, "tail1.giro": -40.0, "tail2.giro": -14.0,
-           "ear_near.giro": -26.0, "ruff.giro": 6.0, **b.lying}
+           "ear_near.giro": -26.0, "ruff.giro": 6.0}
+    for name in ("an1.giro", "af1.giro"):
+        end[name] += 84.0 - b.flat      # le braccia finiscono stese davanti comunque sia il busto
+    end.update(b.lying)
     e = lambda name, *p: k((0, 0), *[(t, end[name] * v) for t, v in p], (s, end[name]))
     t = {
         "body.y": k((0, 0), (0.08, 3), (0.32, -low), (0.42, -low + 2), (0.62, -down - 2), (0.7, -down + 3), (0.8, -down), (s, -down)), "body.x": k((0, 0), (0.08, -7), (0.35, -4), (0.62, 12), (s, 12)),
-        "body.giro": k((0, 0), (0.08, -9), (0.32, 12), (0.42, 15), (0.62, 88), (0.7, 80), (0.8, 84), (s, 84)), "chest.giro": e("chest.giro", (0.08, -2.0), (0.34, 3.0), (0.62, 1.4), (0.8, 1.0)),
+        "body.giro": k((0, 0), (0.08, -9), (0.32, 12), (0.42, 15), (0.62, b.flat + 4), (0.7, b.flat - 4), (0.8, b.flat), (s, b.flat)), "chest.giro": e("chest.giro", (0.08, -2.0), (0.34, 3.0), (0.62, 1.4), (0.8, 1.0)),
         "head.giro": k((0, 0), (0.08, -14), (0.22, 16), (0.4, 10), (0.64, end["head.giro"] * 1.1), (0.74, end["head.giro"] * 0.92), (0.84, end["head.giro"]), (s, end["head.giro"])),
         "jaw.giro": e("jaw.giro", (0.06, -0.2), (0.4, 0.4), (0.7, 1.0)),
-        "an1.giro": e("an1.giro", (0.08, 0.2), (0.34, 0.05), (0.5, 0.5), (0.66, 1.0)), "an2.giro": e("an2.giro", (0.1, -0.8), (0.36, 0.2), (0.66, 1.0)), "an3.giro": e("an3.giro", (0.36, -1.0), (0.66, 1.0)),
-        "af1.giro": e("af1.giro", (0.08, 0.25), (0.34, 0.05), (0.52, 0.5), (0.68, 1.0)), "af2.giro": e("af2.giro", (0.1, 2.0), (0.36, -0.5), (0.66, 1.0)), "af3.giro": k((0, 0), (s, end["af3.giro"])),
+        "an1.giro": e("an1.giro", (0.08, 0.2), (0.34, 0.05 + early), (0.5, 0.5 + 0.6 * early), (0.66, 1.0)), "an2.giro": e("an2.giro", (0.1, -0.8), (0.36, 0.2), (0.66, 1.0)), "an3.giro": e("an3.giro", (0.36, -1.0), (0.66, 1.0)),
+        "af1.giro": e("af1.giro", (0.08, 0.25), (0.34, 0.05 + early), (0.52, 0.5 + 0.6 * early), (0.68, 1.0)), "af2.giro": e("af2.giro", (0.1, 2.0), (0.36, -0.5), (0.66, 1.0)), "af3.giro": k((0, 0), (s, end["af3.giro"])),
         "tail1.giro": e("tail1.giro", (0.12, -0.3), (0.36, 0.3), (0.66, 1.1), (0.82, 1.0)), "tail2.giro": e("tail2.giro", (0.14, -0.8), (0.4, -0.5), (0.7, 1.4), (0.86, 1.0)),
         "ear_near.giro": e("ear_near.giro", (0.1, 1.2), (0.4, -0.5), (0.7, 1.2), (0.84, 1.0)), "ruff.giro": k((0, 0), (0.6, end["ruff.giro"] * 2), (s, end["ruff.giro"])), "lid_near.lungo": shut, "lid_far.lungo": shut,
     }

@@ -5552,3 +5552,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La vetrina ora ha 36 mostri, si caricano quando servono; frecce per cambiare mostro e linea.
 - Verificato: i controlli della vetrina passano per tutti e 36 (zampe non stirate, niente sotto terra, piedi che non scivolano, da fermo la figura di sempre); ogni movimento dei 12 nuovi guardato a fotogrammi su fondo verde, per i buchi e i bordi squadrati.
 - Aperto: il giudizio di Davide sul video; poi il gruppo 2 (coniglio, leone, lombrico, squalo).
+
+## 2026-12-27 — Gli scheletri delle altre linee, gruppo 2
+
+- Davide: "Vai col gruppo 2".
+- Fatto: ossa e 21 movimenti per i 12 disegni di coniglio (Corteccino, Ghignello, Ghignaspina), leone (Gemmaleo, Soffileo, Tarassaleone), lombrico (Lombrillo, Vetrolombro, Folgoverme) e squalo (Martellotto, Turbomaglio, Incudone). Il coniglietto va a balzelli, le criniere di semi respirano, Folgoverme piega la colonna un anello dopo l'altro e cadendo si stende, agli squali girano le ventole e spingono i getti.
+- La vetrina ora ha 48 mostri. Nessun file delle 12 linee di prima è cambiato.
+- Verificato: i controlli della vetrina passano per tutti e 48; i 12 nuovi guardati a fotogrammi su fondo verde.
+- Aperto: il giudizio di Davide sul video; poi il gruppo 3, quattro delle venti linee che restano.

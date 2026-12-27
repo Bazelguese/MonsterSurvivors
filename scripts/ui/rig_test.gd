@@ -53,6 +53,18 @@ const CAST: Array[Dictionary] = [
 	{"name": "Scolpino", "rig": "sfinge_1", "picture": "sfinge_1", "pace": 1.1, "tall": 1.1},
 	{"name": "Arenigma", "rig": "sfinge_2", "picture": "sfinge_2", "pace": 1.1, "tall": 1.6},
 	{"name": "Erosfinge", "rig": "sfinge_3", "picture": "sfinge_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Corteccino", "rig": "coniglio_1", "picture": "coniglio_1", "pace": 1.2, "tall": 1.0},
+	{"name": "Ghignello", "rig": "coniglio_2", "picture": "coniglio_2", "pace": 1.0, "tall": 1.7},
+	{"name": "Ghignaspina", "rig": "coniglio_3", "picture": "coniglio_3", "pace": 0.95, "tall": 2.2},
+	{"name": "Gemmaleo", "rig": "leone_1", "picture": "leone_1", "pace": 1.2, "tall": 1.0},
+	{"name": "Soffileo", "rig": "leone_2", "picture": "leone_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Tarassaleone", "rig": "leone_3", "picture": "leone_3", "pace": 1.0, "tall": 2.1},
+	{"name": "Lombrillo", "rig": "lombrico_1", "picture": "lombrico_1", "pace": 1.0, "tall": 1.0},
+	{"name": "Vetrolombro", "rig": "lombrico_2", "picture": "lombrico_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Folgoverme", "rig": "lombrico_3", "picture": "lombrico_3", "pace": 0.9, "tall": 2.2},
+	{"name": "Martellotto", "rig": "squalo_1", "picture": "squalo_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Turbomaglio", "rig": "squalo_2", "picture": "squalo_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Incudone", "rig": "squalo_3", "picture": "squalo_3", "pace": 1.0, "tall": 2.1},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
