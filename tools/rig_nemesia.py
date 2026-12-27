@@ -3,9 +3,9 @@ della testa, il fazzoletto sotto pende dal petto. Si sforna con python3 tools/ri
 
 import rig_heavy
 import rig_moves
-import rig_wings
+import rig_sphinx_guard
 from rig_core import Part, cut, moved, smooth_shape, step, wipe
-from rig_heavy import heavy_walk, more
+from rig_four import Four
 
 NAME = "sfinge_2"
 PICTURE = "sfinge_2"
@@ -123,6 +123,4 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_heavy.clips(down=26.0, nod=8.0, chin=10.0, rump=0.0, walk=heavy_walk(0.78, 32.0, 11.0), turn=0.6, out=42.0, gallop=1.0, gains={"head.giro": 0.85, "tail1.giro": 1.1, "tail2.giro": 1.2})
-    more(made, "morde", head_giro=[(0, 0), (0.3, -6), (0.45, 10), (0.7, 7), (1.0, 0), (1.15, 0)])
-    return rig_wings.flap(made, [("wn1", 24.0, 0.0), ("wn2", 14.0, 0.05), ("wf1", 24.0, 0.03)], round_={"corre": (2, 0.6, 0.2), "galoppa": (2, 0.8, 0.3), "cammina": (2, 0.3, 0.05)})
+    return rig_sphinx_guard.clips(Four(BONES, down=26.0, splay=(22.0, 18.0, -12.0, -9.0)))

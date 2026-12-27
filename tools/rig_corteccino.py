@@ -5,9 +5,11 @@ zampe dietro insieme, poi le due davanti. Si sforna con python3 tools/rig_bake.p
 import numpy as np
 
 import rig_bug
+import rig_bunny_mask
 import rig_heavy
 import rig_moves
-from rig_core import Part, ellipse, smooth_shape, step, wipe
+from rig_core import Part, ellipse, poly_mask, smooth_shape, step, wipe
+from rig_four import Four
 from rig_ghignello import HOLE, HOLE_EDGE
 from rig_moves import keys, paw
 
@@ -38,7 +40,7 @@ BONES = [
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("ear_near", 0.2, 150.0, 11.0), ("ear_tip", 0.5, 100.0, 8.0), ("ear_far", 0.3, 130.0, 9.0), ("tail1", 0.35, 140.0, 10.0)]
 
-EAR_NEAR = [(98, 44), (106, 38), (118, 32), (140, 29), (141, 20), (131, 8), (133, 1), (147, 2), (151, 9), (164, 7), (165, 16), (155, 22), (154, 29), (180, 36), (208, 52), (208, 61), (220, 80), (228, 110), (228, 138), (220, 138), (208, 126), (200, 118), (196, 122), (189, 121), (180, 106), (178, 114), (172, 114), (151, 100), (140, 90), (128, 82), (125, 68), (120, 66), (117, 54), (106, 50), (104, 43)]
+EAR_NEAR = [(98, 44), (106, 38), (118, 32), (140, 29), (141, 20), (131, 8), (133, 1), (147, 2), (151, 9), (164, 7), (165, 16), (155, 22), (154, 29), (180, 36), (208, 52), (208, 61), (220, 80), (228, 110), (228, 138), (220, 138), (208, 126), (200, 118), (196, 122), (189, 121), (180, 106), (178, 114), (172, 114), (156, 105), (150, 100.5), (142, 95.5), (133, 91), (127, 87), (125, 68), (120, 66), (117, 54), (106, 50), (104, 43)]
 EAR_FAR = [(60, 48), (66, 38), (78, 29), (89, 27), (89, 20), (80, 14), (80, 5), (90, 4), (96, 10), (104, 4), (112, 5), (110, 16), (100, 22), (100, 27), (110, 27), (118, 30), (108, 35), (98, 42), (92, 47), (86, 46), (82, 39), (76, 40), (68, 47), (62, 51)]
 MASK = [(36, 117), (39, 100), (40, 78), (46, 62), (56, 50), (68, 46), (76, 40), (83, 39), (86, 48), (92, 46), (98, 42.5), (105, 43.5), (106, 49.5), (117, 54), (119, 66), (124, 74), (127, 92), (126, 109), (119, 109), (118, 122), (111, 122), (106, 116), (104, 127), (99, 129), (96, 137), (90, 138), (86, 127), (82, 118), (78, 122), (76, 131), (68, 131), (62, 118), (60, 130), (50, 131), (44, 120), (42, 118)]
 FN = [(94, 208), (100, 200), (108, 200), (112, 194), (121, 194), (121, 212), (120, 232), (117, 246), (96, 248), (90, 240), (91, 236), (91.5, 214)]
@@ -71,7 +73,9 @@ def build_parts(src):
     hn.take(src, HN)
     body = new("body", ["chest", "body", "hips"])
     body.reach(smooth_shape([(52, 132), (54, 104), (76, 88), (108, 88), (132, 100), (138, 130), (100, 146)]), smooth_shape([(120, 150), (146, 128), (172, 134), (192, 160), (194, 196), (170, 216), (132, 214), (112, 190)]))
-    body.take_rest(src, [(30, 116), (104, 96), (126, 93), (144, 96.5), (164, 112), (164, 150), (150, 174), (132, 196), (120, 202), (108, 206), (86, 218), (66, 212), (40, 192)], [tail, hf, ff, fn, ear, far, hn] + [new("mask", []).take(src, MASK)])
+    clean = src.copy()      # senza il bordo dell'orecchio, che da qui sfiora la schiena
+    clean[..., 3] *= poly_mask([(127, 60), (127, 91), (132, 94), (143, 97.5), (153, 102), (172, 116), (172, 60)]) <= 0.5
+    body.take_rest(clean, [(30, 116), (104, 96), (125, 94), (132, 98), (143, 101), (152, 105), (164, 114), (164, 150), (150, 174), (132, 196), (120, 202), (108, 206), (86, 218), (66, 212), (40, 192)], [tail, hf, ff, fn, ear, far, hn] + [new("mask", []).take(src, MASK)])
     parts += [fn, hn, body, far, ear]
     head = new("head", ["head"])
     head.take(src, MASK)
@@ -111,7 +115,9 @@ def hopping(seconds, stride, high, ground, flight, lean=10.0):
 
 
 def clips():
-    made = rig_heavy.clips(down=17.0, nod=10.0, chin=10.0, rump=0.0, walk=hopping(0.62, 26.0, 9.0, 0.36, 11.0), turn=0.6, out=30.0, gallop=1.0, gains={"head.giro": 0.8, "body.y": 0.9, "hn.giro": 0.15, "hf.giro": 0.15})
+    r = Four(BONES, down=17.0, splay=(18.0, 14.0, 8.0, 0.0), whip=[0.0])
+    made = rig_bunny_mask.clips(r)
+    made["cammina"] = hopping(0.62, 26.0, 9.0, 0.36, 11.0)
     made["corre"] = hopping(0.42, 34.0, 13.0, 0.24, 18.0, 13.0)
     made["galoppa"] = hopping(0.34, 40.0, 16.0, 0.135, 24.0, 15.0)
     # Della zampa dietro lontana si vede solo il piede: va dove va il corpo.
@@ -119,7 +125,7 @@ def clips():
     for title, clip in made.items():
         t, n = clip["tracks"], 60
         get = lambda name: np.interp(np.linspace(0, 1, n), np.linspace(0, 1, np.size(t.get(name, 0.0))), np.atleast_1d(t.get(name, 0.0)))
-        t["tail1.giro"] = (0.2 if title in ("cade", "si_rialza") else 1.0) * get("tail1.giro") - 0.9 * (get("body.giro") + get("hips.giro"))
+        t["tail1.giro"] = get("tail1.giro") - 0.9 * (get("body.giro") + get("hips.giro"))
         if title in ("cade", "si_rialza"):
             t["tail1.y"] = get("tail1.y") + (10.0 * np.sin(np.pi * np.linspace(0, 1, n)) if title == "si_rialza" else 2.0 * np.linspace(0, 1, n))
     walk = made["cammina"]

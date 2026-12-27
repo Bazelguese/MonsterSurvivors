@@ -4,8 +4,9 @@ pietra, che scatta sopra la testa. Si sforna con python3 tools/rig_bake.py sasso
 import numpy as np
 
 import rig_bug
-import rig_scorpion
+import rig_scorpion_rock
 from rig_core import Part, dust, ellipse, smooth_shape
+from rig_four import Four
 
 NAME = "scorpione_1"
 PICTURE = "scorpione_1"
@@ -71,13 +72,5 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.46, 18.0, 8.0, sway=1.6), rig_bug.walk(0.3, 26.0, 10.0, 0.4, 1.6, lean=3.0), rig_bug.walk(0.26, 32.0, 11.0, 0.16, 1.8, flight=10.0, lean=5.0), down=14.0, times=0.85, gains={"body.giro": 0.5, "head.giro": 0.45})
-    made = rig_bug.ball(made, head=0.25)
-    # Le chele sono larghe: se si girano quanto una zampa vera la punta va sotto terra.
-    for clip in made.values():
-        for foot in ("fn", "ff", "mn", "hn"):
-            if f"{foot}.giro" in clip["tracks"]:
-                clip["tracks"][f"{foot}.giro"] = 0.4 * np.asarray(clip["tracks"][f"{foot}.giro"], float)
-    rig_scorpion.stamp(made, {"fn": 1.0, "ff": 0.8})
-    rig_scorpion.whip(made, [("t1", -10.0, 44.0, -52.0), ("t2", -9.0, 24.0, -30.0), ("t3", -8.0, 2.0, -10.0), ("t4", -8.0, -10.0, 8.0), ("t5", -14.0, -14.0, 10.0)])
+    made = rig_scorpion_rock.clips(Four(BONES, down=14.0, hip=(202, 192)))
     return rig_bug.leash(made, {"fn": (150, 206), "ff": (44, 190), "mn": (192, 196), "hn": (206, 188)}, 8.0, pivot=(128, 226))

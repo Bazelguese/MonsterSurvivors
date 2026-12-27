@@ -44,24 +44,6 @@ def middle_legs(made, share=1.0):
     return made
 
 
-def ball(made, head=0.4, tall=0.006):
-    """Un corpo solo: quello che farebbero testa, petto e bacino lo fa lui, e si schiaccia e si allunga."""
-    for title, clip in made.items():
-        t = clip["tracks"]
-        n = len(np.asarray(t["body.y"]))
-        def get(name):
-            v = np.asarray(t.get(name, np.zeros(n)), float)
-            return np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(v)), v)
-        t["body.giro"] = get("body.giro") + head * get("head.giro") + 0.4 * get("chest.giro")
-        t["body.x"] = get("body.x") + 0.6 * get("head.x")
-        up = get("body.y")
-        t["body.lungo"] = np.clip(tall * up, -0.16, 0.12)
-        t["body.largo"] = -0.6 * t["body.lungo"]
-        # Schiacciandosi scende gia' da se': il resto lo fa la meta' del movimento.
-        t["body.y"] = np.where(up < 0, 0.45 * up, up)
-    return made
-
-
 def clips(steps, run, gallop, down, nod=8.0, chin=8.0, turn=0.6, out=30.0, gains=None, times=0.9):
     """steps, run e gallop = i tre passi (walk), down = di quanto cala il corpo quando cade; times = quanto e' svelto (sotto 1 = scattante)."""
     made = rig_heavy.clips(down=down, nod=nod, chin=chin, rump=0.0, walk=steps, turn=turn, out=out, gains=gains)

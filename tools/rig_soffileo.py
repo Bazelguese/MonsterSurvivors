@@ -4,10 +4,10 @@ muso e si gonfia quando soffia. Si sforna con python3 tools/rig_bake.py soffileo
 import numpy as np
 
 import rig_heavy
+import rig_lion_seed
 import rig_moves
 from rig_core import Part, cut, ellipse, moved, smooth_shape, step
-from rig_heavy import heavy_walk
-from rig_moves import RATE
+from rig_four import Four
 
 NAME = "leone_2"
 PICTURE = "leone_2"
@@ -91,30 +91,6 @@ def weigh(part, w):
         w.leg(part.bones, -6.0, 3.0)
 
 
-# Di quanto si gonfia la criniera: prende fiato, soffia.
-PUFFS = {"soffia": [(0, 0), (0.2, 0.14), (0.3, 0.16), (0.37, -0.12), (0.62, -0.08), (0.85, 0.03), (1, 0)], "chiama": [(0, 0), (0.15, -0.06), (0.3, 0.13), (0.7, 0.10), (1, 0)], "incita": [(0, 0), (0.3, -0.05), (0.46, 0.12), (0.7, 0.06), (1, 0)],
-         "posa": [(0, 0), (0.2, 0.06), (0.34, -0.08), (0.6, 0.04), (1, 0)], "colpito": [(0, 0), (0.12, -0.12), (0.4, 0.05), (1, 0)], "cade": [(0, 0), (0.1, 0.06), (0.6, -0.10), (0.72, 0.02), (0.85, -0.06), (1, -0.06)], "si_rialza": [(0, -0.06), (0.5, -0.04), (0.7, 0.06), (1, 0)],
-         "esulta": [(0, 0), (0.4, 0.09), (1, 0)], "trionfa": [(0, 0), (0.3, 0.09), (0.5, 0), (0.7, 0.10), (1, 0)], "balza": [(0, 0), (0.3, 0.05), (0.62, -0.08), (1, 0)], "piomba": [(0, 0), (0.35, 0.07), (0.5, -0.08), (0.7, 0.03), (1, 0)]}
-
-
-def puffed(made, bone="puff", much=1.0):
-    """La criniera di semi: respira, trema appena e va dietro alla testa."""
-    for title, clip in made.items():
-        t, s = clip["tracks"], clip["seconds"]
-        n = int(round(s * RATE)) + 1
-        u = np.linspace(0, 1, n)
-        times = max(int(round(s * 1.1)), 1)
-        size = 0.018 * np.sin(2 * np.pi * times * u)
-        if title in PUFFS:
-            size = 0.5 * size * np.sin(np.pi * u) + np.interp(u, *zip(*PUFFS[title]))
-        head = np.asarray(t.get("head.giro", np.zeros(n)), float)
-        head = np.interp(u, np.linspace(0, 1, len(head)), head)
-        t[f"{bone}.lungo"], t[f"{bone}.largo"] = much * size, much * 0.8 * size
-        live = np.ones(n) if clip["loop"] else np.sin(np.pi * u)
-        t[f"{bone}.giro"] = -0.25 * head + 1.6 * live * np.sin(2 * np.pi * times * u + 1.2)
-    return made
-
 
 def clips():
-    made = rig_heavy.clips(down=26.0, nod=6.0, chin=8.0, rump=0.0, walk=heavy_walk(0.72, 34.0, 11.0), turn=0.6, out=36.0, gallop=1.0, gains={"head.giro": 0.75, "tail1.giro": 1.2, "tail2.giro": 1.5})
-    return puffed(made)
+    return rig_lion_seed.clips(Four(BONES, down=26.0, splay=(24.0, 18.0, -14.0, -10.0)))

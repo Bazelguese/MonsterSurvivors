@@ -5,11 +5,10 @@ python3 tools/rig_bake.py tarassaleone."""
 import numpy as np
 
 import rig_heavy
+import rig_lion_roar
 import rig_moves
 from rig_core import Part, cut, moved, poly_mask, smooth_shape, step, wipe
-from rig_heavy import heavy_walk
-from rig_moves import RATE, keys
-from rig_soffileo import puffed
+from rig_four import Four
 
 NAME = "leone_3"
 PICTURE = "leone_3"
@@ -109,25 +108,6 @@ def weigh(part, w):
         w.leg(part.bones, -6.0, 3.0)
 
 
-# Quanto e' aperta la bocca (1 = come nel disegno, 0 = quasi chiusa).
-MOUTH = {"morde": [(0, 0.3), (0.24, 1), (0.36, 1.1), (0.41, 0), (0.55, 0), (0.7, 0.4), (1, 0.3)], "soffia": [(0, 0.3), (0.2, 0), (0.32, 1.15), (0.6, 1.1), (0.8, 0.4), (1, 0.3)], "chiama": [(0, 0.3), (0.1, 0), (0.25, 1.15), (0.68, 1.1), (0.9, 0.3), (1, 0.3)],
-         "piomba": [(0, 0.3), (0.3, 0.2), (0.45, 1.1), (0.55, 0), (0.8, 0.3), (1, 0.3)], "colpito": [(0, 0.3), (0.12, 1.1), (0.5, 0.2), (1, 0.3)], "incita": [(0, 0.3), (0.3, 0), (0.46, 1.1), (0.7, 0.8), (1, 0.3)], "cade": [(0, 0.3), (0.1, 1), (0.5, 0.3), (1, 0.15)],
-         "si_rialza": [(0, 0.15), (0.6, 0.1), (0.75, 0.6), (1, 0.3)], "trionfa": [(0, 0.3), (0.25, 1.1), (0.5, 0.2), (0.7, 1.1), (1, 0.3)], "esulta": [(0, 0.3), (0.4, 1.1), (1, 0.3)], "teme": [(0, 0.1), (1, 0.1)], "pronto": [(0, 0.6), (0.5, 0.75), (1, 0.6)]}
-SHUT = -20.0
-
 
 def clips():
-    made = rig_heavy.clips(down=26.0, nod=6.0, chin=8.0, rump=0.0, walk=heavy_walk(0.8, 34.0, 11.0), turn=0.6, out=36.0, gallop=1.05, gains={"head.giro": 0.7, "tail1.giro": 1.2, "tail2.giro": 1.5})
-    puffed(made)
-    for title, clip in made.items():
-        t, s = clip["tracks"], clip["seconds"]
-        n = int(round(s * RATE)) + 1
-        u = np.linspace(0, 1, n)
-        t["jaw.giro"] = SHUT * (1 - np.interp(u, *zip(*MOUTH.get(title, [(0, 0.3), (0.5, 0.42), (1, 0.3)]))))
-        # Il vento non smette mai: un'onda corre lungo le scie; correndo si allungano all'indietro.
-        times, fast = max(int(round(s * 1.5)), 1), {"corre": 0.10, "galoppa": 0.16, "cammina": 0.04}.get(title, 0.0)
-        blow = np.interp(u, *zip(*[(0, 0), (0.28, -0.1), (0.4, 0.22), (0.65, 0.16), (1, 0)])) if title in ("soffia", "chiama") else 0.0
-        for bone, much, late in (("wa", 5.0, 0.1), ("wb1", 4.0, 0.0), ("wb2", 9.0, 0.22), ("wc1", 2.5, 0.0), ("wc2", 6.0, 0.18), ("wc3", 10.0, 0.36), ("wl", 5.0, 0.4)):
-            t[f"{bone}.giro"] = much * np.sin(2 * np.pi * (times * u - late))
-            t[f"{bone}.lungo"] = fast + blow + 0.05 * np.sin(2 * np.pi * (times * u - late - 0.2))
-    return made
+    return rig_lion_roar.clips(Four(BONES, down=26.0, splay=(24.0, 18.0, -14.0, -10.0)))

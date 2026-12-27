@@ -4,10 +4,10 @@ pipistrelli a terra coi polsi, e con quelle colpisce. Si sforna con python3 tool
 import numpy as np
 
 import rig_bat
+import rig_bat_perch
 import rig_bug
-import rig_heavy
 from rig_core import Part, dust, ellipse, smooth_shape, step
-from rig_heavy import heavy_walk, more
+from rig_four import Four
 
 NAME = "pipistrello_1"
 PICTURE = "pipistrello_1"
@@ -63,8 +63,8 @@ def build_parts(src):
 def weigh(part, w):
     x, y = w.x, w.y
     if part.name == "head":
-        near = step(0, 34, (x - 112) * 0.75 - (y - 84) * 0.66)
-        far = step(0, 30, (x - 52) * 0.3 - (y - 66) * 0.95) * step(94, 82, x)
+        near = step(0, 34, (x - 112) * 0.75 - (y - 84) * 0.66) * step(94, 108, x)
+        far = step(0, 30, (x - 52) * 0.3 - (y - 66) * 0.95) * step(106, 94, x)
         w.put("ear_near", near).put("ear_far", far * (1 - near)).put("head", 1 - np.maximum(near, far))
     elif part.name == "body":
         wag = step(172, 216, x)
@@ -72,12 +72,8 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_heavy.clips(down=17.0, nod=6.0, chin=6.0, rump=0.0, walk=heavy_walk(0.5, 24.0, 13.0, 0.6, 1.6), turn=0.5, out=18.0, gallop=0.95, gains={"body.giro": 0.6, "head.giro": 0.35, "tail1.giro": 0.7})
-    made = rig_bug.ball(made, head=0.2)
-    more(made, "morde", fn_y=[(0, 0), (0.2, 40), (0.36, 62), (0.43, 40), (0.48, 6), (0.6, 2), (0.9, 6), (1.05, 0), (1.15, 0)], fn_x=[(0, 0), (0.2, -20), (0.36, -46), (0.43, 40), (0.48, 62), (0.66, 46), (1.05, 0), (1.15, 0)],
-         ff_y=[(0, 0), (0.44, 0), (0.56, 34), (0.66, 0), (0.9, 5), (1.05, 0), (1.15, 0)], ff_x=[(0, 0), (0.44, 0), (0.56, 20), (0.66, 26), (0.9, 12), (1.05, 0), (1.15, 0)])
-    more(made, "piomba", fn_y=[(0, 0), (0.4, 40), (0.58, 60), (0.68, 0), (1.4, 0)], fn_x=[(0, 0), (0.45, -20), (0.58, 20), (0.68, 40), (0.95, 26), (1.2, 0), (1.4, 0)], ff_y=[(0, 0), (0.4, 30), (0.58, 50), (0.68, 0), (1.4, 0)], ff_x=[(0, 0), (0.58, 10), (0.68, 26), (0.95, 16), (1.2, 0), (1.4, 0)])
-    more(made, "chiama", fn_y=[(0, 0), (0.28, 46), (0.86, 42), (1.1, 0), (1.3, 0)], fn_x=[(0, 0), (0.28, 44), (0.57, 50), (0.86, 44), (1.1, 0), (1.3, 0)])
-    more(made, "esulta", ear_near_giro=[(0, 0), (0.2, -10), (0.45, 12), (0.7, 0)])
+    # Le punte delle falci si muovono come due zampe davanti; poi le falci ci si voltano senza stirarsi.
+    tips = [("fn3", None, (126, 243), (126, 250)), ("ff3", None, (27, 224), (27, 231))]
+    made = rig_bat_perch.clips(Four(BONES + tips, down=17.0, whip=[1.0]))
     rig_bug.leash(made, {"hn": (158, 212), "hf": (86, 214)}, 8.0, pivot=(116, 236))
     return rig_bat.stilts(made, {"fn": ("blade_near", (123, 156), (126, 243)), "ff": ("blade_far", (47, 156), (27, 224))}, (116, 236))

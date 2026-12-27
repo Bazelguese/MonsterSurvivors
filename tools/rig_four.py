@@ -9,11 +9,15 @@ I momenti si scrivono in una riga: ".3:27 .46:0" = a 0,3 secondi vale 27, a 0,46
 import numpy as np
 
 from rig_moves import RATE, cycle, keys, paw
+from rig_moods import FLINCH, JOY, TRIUMPH
 from rig_ram import FEET, shake
 
 SNAP = 0.05
 CHANNELS = ("x", "y", "giro", "lungo", "largo")
 TAU = 2 * np.pi
+# Quanto dura ogni momento e i suoi passaggi (gli stessi per tutti: il duello ci stira sopra i suoi tempi).
+WHEN = {"morde": (1.15, (0.34, 0.46, 0.74, 1.04, 0.10, 0.22)), "piomba": (1.4, (0.3, 0.68, 0.88, 1.18)), "soffia": (1.15, (0.24, 0.34, 0.5, 0.95)), "posa": (1.15, (0.24, 0.34, 0.5, 0.95)),
+        "chiama": (1.3, (0.28, 0.86, 1.1)), "incita": (1.5, (0.2, 0.55)), "schiva": (0.55, (0.13, 0.36)), "balza": (0.7, (0.42,)), "cade": (1.0, (0.35,)), "esulta": (JOY, None), "trionfa": (TRIUMPH, None), "sussulta": (FLINCH, None)}
 
 
 def moments(s, text, loop=False):
@@ -26,7 +30,9 @@ def moments(s, text, loop=False):
             points += shake(start, end, float(rest[1]), float(rest[0]), float(rest[2]) if len(rest) > 2 else 0.04, False)
         elif head[0] == "^":
             at = float(head[1:])
-            points += [(at - SNAP, points[-1][1] if points else 0.0), (at, float(rest[0]))]
+            if not points or at - SNAP > points[-1][0] + 1e-4:
+                points.append((at - SNAP, points[-1][1] if points else 0.0))
+            points.append((at, float(rest[0])))
         else:
             points.append((float(head), float(rest[0])))
     if points[0][0] > 0:
@@ -39,6 +45,8 @@ def moments(s, text, loop=False):
 def curve(s, how, loop=False):
     """Un canale intero, da una riga, da un numero fisso, da una funzione del giro (0-1) o gia' fatto."""
     n = int(round(s * RATE)) + 1
+    if isinstance(how, list):
+        return sum(curve(s, one, loop) for one in how)
     if isinstance(how, str):
         return keys(s, moments(s, how, loop))[:n]
     if callable(how):
@@ -56,7 +64,7 @@ class Four:
         ends = {b[0]: np.array(b[3], float) for b in bones}
         self.names = list(at)
         self.pivot = at["body"]
-        self.feet = [f for f in FEET if f + "3" in at]
+        self.feet = [f for f in FEET + ("mn", "mf") if f + "3" in at]      # mn, mf = quelle di mezzo, per chi ne ha sei
         self.joints = {f: at.get(f + "1", at[f + "3"]) for f in self.feet}
         pair = lambda a, b: (self.joints[a] + self.joints[b]) / 2
         self.hip = np.array(hip, float) if hip else pair("hn", "hf")
@@ -72,6 +80,54 @@ class Four:
         a = np.radians(degrees)
         fore, up = self.pivot[0] - point[0], self.pivot[1] - point[1]
         return fore * np.cos(a) + up * np.sin(a) - fore, -fore * np.sin(a) + up * np.cos(a) - up
+
+
+def scaled(text, much):
+    """La stessa riga, piu' forte o piu' piano (o al contrario)."""
+    def word(w):
+        at, *rest = w.split(":")
+        return ":".join([at, f"{float(rest[0]) * much:.3g}"] + ([f"{abs(float(rest[1]) * much):.3g}"] + rest[2:] if len(rest) > 1 else []))
+    return " ".join(word(w) for w in text.split())
+
+
+def later(text, dt):
+    """La stessa riga, un attimo dopo (chi comincia o finisce fermo da qualche parte resta li')."""
+    words = []
+    for i, w in enumerate(text.split()):
+        at, rest = w.split(":", 1)
+        stay = float(at.strip("^").split("~")[0]) == 0.0 or (i == len(text.split()) - 1 and abs(float(rest.split(":")[0])) > 1e-6)
+        sign = "^" if at[0] == "^" else ""
+        words.append(w if stay else sign + "~".join(f"{float(v) + dt:.4g}" for v in at.strip("^").split("~")) + ":" + rest)
+    return " ".join(words)
+
+
+def follow(shares, how, lag=0.012):
+    """Un pezzo dopo l'altro: shares = {osso: quanto vale 1}, dalla radice alla punta; ognuno parte un attimo dopo quello prima.
+    how e' una riga di momenti, una funzione del giro o un numero fermo."""
+    if np.isscalar(how) and not isinstance(how, str):
+        return {bone: share * how for bone, share in shares.items()}
+    if callable(how):
+        return {bone: (lambda p, b=share, d=lag * i: b * how(p - d)) for i, (bone, share) in enumerate(shares.items())}
+    return {bone: scaled(later(how, lag * i), share) for i, (bone, share) in enumerate(shares.items())}
+
+
+def layers(*parts):
+    """Piu' cose sullo stesso osso, sommate (righe, funzioni del giro o numeri: si mescolano)."""
+    made = {}
+    for part in parts:
+        for bone, how in part.items():
+            made.setdefault(bone, []).append(how)
+    return {bone: hows[0] if len(hows) == 1 else hows for bone, hows in made.items()}
+
+
+def book(r):
+    """Dove si scrivono i momenti: do("morde", ...) coi tempi di WHEN, do("fermo", 4.0, loop=True, ...) coi suoi."""
+    made = {}
+
+    def do(title, s=None, loop=False, **how):
+        seconds, beats = WHEN.get(title, (s, None))
+        made[title] = act(r, s or seconds, beats, loop, **how)
+    return made, do
 
 
 def act(r, s, beats=None, loop=False, **how):
@@ -128,7 +184,7 @@ def act(r, s, beats=None, loop=False, **how):
 
 
 def gait(r, s, starts, ground, stride, high, curl=14.0, late=0.8, lift=None, ahead=0.0, **how):
-    """Un passo che gira in tondo: starts = quando si posa ogni zampa (fn, ff, hn, hf); ground = quanto resta a terra;
+    """Un passo che gira in tondo: starts = quando si posa ogni zampa (fn, ff, hn, hf, e mn, mf per chi ne ha sei); ground = quanto resta a terra;
     ahead = di quanto appoggia piu' avanti del disegno (per chi ci sta gia' con la zampa indietro);
     high, curl, stride possono essere due numeri, davanti e dietro; lift(p) = quanto le zampe in aria salgono col corpo."""
     made = act(r, s, loop=True, **how)

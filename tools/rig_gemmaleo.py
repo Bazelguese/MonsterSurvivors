@@ -2,9 +2,10 @@
 dondola, il collare segue la testa. Si sforna con python3 tools/rig_bake.py gemmaleo."""
 
 import rig_heavy
+import rig_lion_cub
 import rig_moves
 from rig_core import Part, cut, ellipse, moved, smooth_shape, step, wipe
-from rig_heavy import heavy_walk
+from rig_four import Four
 
 NAME = "leone_1"
 PICTURE = "leone_1"
@@ -102,9 +103,4 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_heavy.clips(down=24.0, nod=8.0, chin=10.0, rump=0.0, walk=heavy_walk(0.62, 26.0, 10.0, sway=1.3), turn=0.6, out=30.0, gallop=1.0, gains={"head.giro": 0.8, "tail1.giro": 1.2, "tail2.giro": 1.4, "tail3.giro": 1.2})
-    for clip in made.values():
-        t = clip["tracks"]
-        if "head.giro" in t:
-            t["bud1.giro"] = 0.35 * t["head.giro"]
-    return made
+    return rig_lion_cub.clips(Four(BONES, down=24.0, splay=(18.0, 14.0, -10.0, 10.0)))

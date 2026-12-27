@@ -3,8 +3,9 @@ la testa, le chele di cubi si alzano e calano con lei. Si sforna con python3 too
 
 import rig_bug
 import rig_heavy
-import rig_scorpion
+import rig_scorpion_magnet
 from rig_core import Part, dust, ellipse, smooth_shape, wipe
+from rig_four import Four
 
 NAME = "scorpione_2"
 PICTURE = "scorpione_2"
@@ -86,7 +87,4 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.62, 26.0, 11.0), rig_bug.walk(0.4, 40.0, 14.0, 0.5, lean=3.0), rig_bug.walk(0.31, 50.0, 18.0, 0.27, 1.2, flight=7.0, lean=4.0), down=26.0, nod=8.0, chin=8.0, gains={"head.giro": 0.55, "chest.giro": 0.25, "hips.giro": 0.25})
-    rig_scorpion.whip(made, [("t1", -8.0, 52.0, -32.0), ("t2", -10.0, 34.0, -46.0), ("t3", -14.0, 26.0, -22.0)])
-    rig_scorpion.whip(made, [("kn1", -20.0, 8.0, 0.0), ("kn2", -16.0, 14.0, 6.0)], 0.6)
-    return rig_scorpion.whip(made, [("kf1", -16.0, 8.0, 0.0), ("kf2", -20.0, 14.0, 6.0)], 0.6)
+    return rig_scorpion_magnet.clips(Four(BONES, down=26.0, splay=(16.0, 14.0, -12.0, -12.0), hip=(168, 164)))

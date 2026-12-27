@@ -5,9 +5,9 @@ import numpy as np
 
 import rig_heavy
 import rig_moves
-import rig_wings
+import rig_sphinx_wind
 from rig_core import Part, poly_mask, smooth_shape, step
-from rig_heavy import heavy_walk, more
+from rig_four import Four
 from rig_moves import RATE
 
 NAME = "sfinge_3"
@@ -157,7 +157,4 @@ def breath(made):
 
 
 def clips():
-    made = rig_heavy.clips(down=36.0, nod=10.0, chin=12.0, rump=0.0, walk=heavy_walk(1.0, 44.0, 14.0), turn=0.7, out=42.0, gallop=1.1, stride=1.0, gains={"head.giro": 0.9, "tail1.giro": 1.3, "tail2.giro": 1.3})
-    more(made, "morde", head_giro=[(0, 0), (0.3, -6), (0.45, 12), (0.7, 8), (1.0, 0), (1.15, 0)])
-    wings = [("wn1", 20.0, 0.0), ("wn2", 14.0, 0.05), ("wn3", 14.0, 0.10), ("wf1", 18.0, 0.02), ("wf2", 12.0, 0.07), ("wf3", 12.0, 0.12)]
-    return breath(rig_wings.flap(made, wings))
+    return breath(rig_sphinx_wind.clips(Four(BONES, down=36.0, splay=(30.0, 24.0, -16.0, -12.0))))

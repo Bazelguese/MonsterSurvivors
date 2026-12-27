@@ -3,9 +3,9 @@ Il disegno guarda a destra (FLIPPED); le misure qui sotto sono quelle del disegn
 
 import rig_heavy
 import rig_moves
-import rig_scorpion
+import rig_axolotl_smile
 from rig_core import Part, dust, ellipse, smooth_shape
-from rig_heavy import heavy_walk
+from rig_four import Four
 
 NAME = "axolotl_1"
 PICTURE = "axolotl_1"
@@ -90,5 +90,6 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_heavy.clips(down=22.0, nod=8.0, chin=8.0, rump=0.0, walk=heavy_walk(0.6, 26.0, 11.0, 0.62, 1.8), turn=0.5, out=22.0, gallop=1.0, gains={"head.giro": 0.55, "chest.giro": 0.35, "hips.giro": 0.35, "tail1.giro": 0.7, "tail2.giro": 0.9})
-    return rig_scorpion.whip(made, [("g1", 12.0, -16.0, -14.0), ("g2", 12.0, -16.0, 10.0), ("g3", 12.0, -14.0, 14.0), ("f1", -8.0, 12.0, 14.0), ("f2", -10.0, 14.0, 18.0), ("f3", -8.0, 8.0, 6.0)], 1.5, 0.006)
+    # Il disegno guarda a destra: per i conti le ossa si specchiano.
+    flip = [(name, parent, (256 - x, y), (256 - u, v)) for name, parent, (x, y), (u, v) in BONES]
+    return rig_axolotl_smile.clips(Four(flip, down=22.0, splay=(22.0, 18.0, -14.0, -10.0), whip=[0.4, 0.6]))

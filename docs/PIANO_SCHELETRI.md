@@ -201,13 +201,23 @@ Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma 
 - **Ciottolo (4):** un misirizzi che dondola sul sedere e attacca rotolando a palla; sotto, il sasso ora è tondo. **Scavino (4):** cieco, tasta il terreno col naso; bracciate e tuffo. **Drusore (4):** a ogni passo la corona di cristalli suona; dà picconate e offre la corazza agli altri.
 - **Ampero (4):** la coda fa da metronomo e la testa gira a scatti; quando chiama si strofina la coda sui polsi, quando soffia la sventola in avanti.
 
+**I quattordici della vetrina, rifatti il 2026-12-27 ("Bene, fai i 14").** Stesso conto, contro i 18-21 di prima. Per chi ha un corpo solo (Sassorpio, Bracolo, Pipiferro) il numero dice poco: c'è solo la palla da confrontare, il resto lo fanno coda, antenne e falci.
+
+- **Scolpino (5):** un blocco: scivola, frena, dà testate senza piegarsi. **Arenigma (10):** sta seduta composta, conta con la zampa, giudica; colpisce una volta sola. **Erosfinge (7):** le ali la reggono; ogni gesto comincia da un colpo d'ala.
+- **Gemmaleo (8):** un gattino col bocciolo pesante che arriva sempre dopo la testa; l'attacco è un agguato col sedere che si dimena, e cadendo rotola sulla schiena. **Soffileo (10):** la criniera di semi si gonfia e si svuota soffiando. **Tarassaleone (8):** tutto è ruggito: carica, apre la bocca, e le scie gli volano indietro.
+- **Sassorpio (10):** un sasso con la coda viva; il pungiglione resta incastrato e lo deve strappare; se ha paura chiude gli occhi e si copre con la coda. **Magnetorpio (6):** una calamita: chele e coda si cercano, tremano e si attaccano di colpo; i piedi si strappano da terra uno per volta. **Scavatorpio (5):** una macchina: va a scatti, vibra, la palla chiodata dondola per conto suo; cade a gradini e per ripartire tossisce due volte.
+- **Bracolo (9):** le antenne sentono il calore ognuna per conto suo e poi puntano insieme; si gonfia e si sgonfia come un mantice. **Fornacio (6):** un insetto: o fermo immobile o di corsa; cornata dal basso, e il guscio si apre per sfiatare.
+- **Corteccino (4):** troppo fermo, poi la testa scatta; si avvolge nell'orecchio e fa cucù; frusta con l'orecchio, batte il piede. **Pipiferro (10):** sta sulle falci come su due stampelle, cerca con le orecchie, afferra coi piedi. **Rosetto (9):** un bambino che impara a camminare: aspira aprendo le branchie, GNAM, e saluta con la zampa.
+
+**La coda di Voltino e quella di Ampero (segnalate da Davide lo stesso giorno).** A Voltino la palla di coda si schiacciava, il corpo scivolava avanti e l'attacco della coda restava indietro da solo: ora l'anello è chiuso anche dietro. Ad Ampero la punta sembrava bucata perché lo script che toglie lo sfondo si era mangiato il cuore bianco delle scintille: ripreso dal disegno originale. I controlli non se n'erano accorti perché guardavano ossa, piedi e terra, non i pezzi che si separano: ora c'è `tools/rig_gaps.py`, passato su tutti e 60 (nessun altro pezzo staccato; ritoccata una zampa di Ciottolo).
+
 Tecnica: chi ha quattro zampe parte da `Four` (`tools/rig_four.py`), che sa solo come si piegano le zampe e come si scrive un gesto in una riga; i gesti stanno in un file per mostro.
 
 ### La rassegna di tutti i 60
 
 Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se altri hanno lo stesso problema"). Il numero è quanti dei 21 momenti hanno corpo e testa che si muovono come in un'altra linea (`tools/rig_twins.py`); il giudizio viene anche dalle schede e dai fotogrammi. **È una proposta di Claude: l'ordine e cosa rifare li decide Davide.**
 
-**Da rifare: 23 disegni col corpo del furetto rallentato**, più qualche aggiunta loro (trivella, mascella, coda, ali). I nove del gioco sono stati rifatti lo stesso giorno (qui sopra); restano i 14 della vetrina.
+**Da rifare: 23 disegni col corpo del furetto rallentato**, più qualche aggiunta loro (trivella, mascella, coda, ali). Rifatti tutti lo stesso giorno, i nove del gioco e i 14 della vetrina (qui sopra).
 
 | Chi | Dove | In comune | Cosa stona con la sua scheda |
 |---|---|---|---|
@@ -215,11 +225,11 @@ Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se a
 | Ferruga, Elmuga, Fortezzuga | gioco, **rifatti** | 21 | la mascella che scatta è loro, ma il corpo si slancia come un furetto: mai il collo che parte da solo, mai dentro il guscio |
 | Demonasso, Tessonasso | gioco, **rifatti** | 21 | la bestia che sbrana a graffi: qui morde e si slancia come gli altri |
 | Ciottolo, Scavino, Drusore | gioco, **rifatti** | 17-20 | l'attacco a trivella e il passo sottoterra sono di Scavino e Drusore; gli altri gesti, e quasi tutto Ciottolo, sono del furetto |
-| Scolpino, Arenigma, Erosfinge | vetrina | 21 | un blocco che scivola, una statua seduta, una che vola: qui fanno tutti e tre il leone |
-| Gemmaleo, Soffileo, Tarassaleone | vetrina | 21 | criniera e scie si gonfiano, ma il corpo fa le stesse cose in tutti e tre: il ruggito si perde |
-| Sassorpio, Magnetorpio, Scavatorpio | vetrina | 21 | la coda è loro, il resto no; Scavatorpio dovrebbe avanzare come una macchina |
-| Bracolo, Fornacio | vetrina | 21 | uguali agli scorpioni |
-| Corteccino, Pipiferro, Rosetto | vetrina | 18-21 | di loro hanno il passo o le branchie, non i gesti |
+| Scolpino, Arenigma, Erosfinge | vetrina, **rifatti** | 21 | un blocco che scivola, una statua seduta, una che vola: qui fanno tutti e tre il leone |
+| Gemmaleo, Soffileo, Tarassaleone | vetrina, **rifatti** | 21 | criniera e scie si gonfiano, ma il corpo fa le stesse cose in tutti e tre: il ruggito si perde |
+| Sassorpio, Magnetorpio, Scavatorpio | vetrina, **rifatti** | 21 | la coda è loro, il resto no; Scavatorpio dovrebbe avanzare come una macchina |
+| Bracolo, Fornacio | vetrina, **rifatti** | 21 | uguali agli scorpioni |
+| Corteccino, Pipiferro, Rosetto | vetrina, **rifatti** | 18-21 | di loro hanno il passo o le branchie, non i gesti |
 
 **Presi da un'altra linea, ma con un corpo simile: 13 disegni.** Stonano meno: si guardano dopo.
 

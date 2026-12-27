@@ -1,10 +1,10 @@
 """Ricetta della sfinge, stadio 1: un leoncino che spunta da un blocco di pietra. Il blocco e' duro e non si
 piega: si muovono la testa, le zampe e la coda. Si sforna con python3 tools/rig_bake.py sfinge."""
 
-import rig_heavy
 import rig_moves
+import rig_sphinx_block
 from rig_core import Part, cut, moved, smooth_shape, step
-from rig_heavy import heavy_walk, more
+from rig_four import Four
 
 NAME = "sfinge_1"
 PICTURE = "sfinge_1"
@@ -113,10 +113,7 @@ def weigh(part, w):
         w.leg(part.bones, -5.0, 2.0)
 
 
-BLOCKY = {"chest.giro": 0.2, "hips.giro": 0.3, "chest.x": 0.3, "chest.lungo": 0.0, "chest.y": 0.5, "hips.y": 0.5, "head.giro": 0.8, "tail1.giro": 1.0, "tail2.giro": 1.2}
 
 
 def clips():
-    made = rig_heavy.clips(down=26.0, nod=8.0, chin=10.0, rump=0.0, walk=heavy_walk(0.82, 28.0, 10.0), turn=0.55, out=42.0, gallop=1.0, gains=BLOCKY)
-    more(made, "morde", head_giro=[(0, 0), (0.3, -8), (0.45, 14), (0.7, 10), (1.0, 0), (1.15, 0)], head_x=[(0, 0), (0.3, -4), (0.46, 6), (0.7, 4), (1.0, 0), (1.15, 0)])
-    return made
+    return rig_sphinx_block.clips(Four(BONES, down=26.0, splay=(18.0, 14.0, -10.0, -8.0)))

@@ -4,7 +4,9 @@ piedini a punta. La palla si schiaccia e dondola, i piedini zampettano sotto. Si
 import numpy as np
 
 import rig_bug
+import rig_scarab_ember
 from rig_core import Part, ellipse, smooth_shape, step, wipe
+from rig_four import Four
 
 NAME = "scarabeo_1"
 PICTURE = "scarabeo_1"
@@ -73,7 +75,5 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.42, 20.0, 9.0, sway=2.0), rig_bug.walk(0.28, 26.0, 11.0, 0.4, 2.0, lean=4.0), rig_bug.walk(0.24, 32.0, 12.0, 0.15, 2.2, flight=13.0, lean=7.0), down=26.0, times=0.8,
-                         gains={"ear_near.giro": 1.2, "body.giro": 0.8})
-    roots = {"fn": (148, 216), "ff": (54, 210), "mn": (190, 208), "hn": (212, 198)}
-    return rig_bug.leash(rig_bug.ball(made), roots, 15.0, pivot=(132, 226))
+    made = rig_scarab_ember.clips(Four(BONES, down=20.0, hip=(212, 198)))
+    return rig_bug.leash(made, {"fn": (148, 216), "ff": (54, 210), "mn": (190, 208), "hn": (212, 198)}, 15.0, pivot=(132, 226))

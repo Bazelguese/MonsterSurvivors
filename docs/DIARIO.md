@@ -5668,3 +5668,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: vetrina, 60 mostri su 60 a posto; ossa nel duello (203 controlli per ognuna delle quattro linee), ossa in partita (i nove, al passo del domatore), sella (124), umori (156), bivacco (56), prima schermata (73). I nove guardati a fotogrammi su fondo verde, e il passo in partita da vicino di Ampero, Ciottolo, Ferruga e Demonasso. I momenti uguali a quelli di un'altra linea sono scesi da 17-21 a 3-7.
 - Risfornati tutti e 60: oltre ai nove cambia solo Batuffoco, la cui fiamma ora respira anche in larghezza, come diceva già la sua ricetta (il file era rimasto indietro).
 - Aperto: il giudizio di Davide sul video; poi i 14 della vetrina (sfingi, leoni, scorpioni, Bracolo, Fornacio, Corteccino, Pipiferro, Rosetto). Il gruppo 4 aspetta. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — I 14 della vetrina rifatti, e le code di Voltino e Ampero
+
+- Davide: "Bene, fai i 14"; poi: la coda di Voltino si stacca nelle animazioni ("folle sia passato fuori dai controlli automatici") e quella di Ampero sembra bucata.
+- Fatto: movimenti nuovi da zero, ognuno dalla sua scheda, per Scolpino, Arenigma, Erosfinge, Gemmaleo, Soffileo, Tarassaleone, Sassorpio, Magnetorpio, Scavatorpio, Bracolo, Fornacio, Corteccino, Pipiferro e Rosetto (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). A Pipiferro la punta dell'orecchio lontano era legata all'altro orecchio e si ripiegava; a Corteccino, alzando l'orecchio, restava uno straccetto nero sulla schiena.
+- Fatto: a Voltino l'anello della coda è chiuso anche dietro, quindi non si stacca più. Ad Ampero ripreso il cuore bianco delle scintille, mangiato dallo script che toglie lo sfondo (`keep` in `tools/sprite_retouch.json`).
+- Fatto: `tools/rig_gaps.py`, il controllo che mancava: cerca nei fotogrammi le fessure fra i pezzi che da fermo non ci sono. Passato su tutti e 60: nessun altro pezzo staccato.
+- Verificato: vetrina 60 su 60; ossa nel duello di lemure e talpa (203 ognuna) e in partita di Voltino, Ampero e Ciottolo; risfornati tutti e 60, cambiano solo i 14, Voltino, Ampero e Ciottolo.
+- Aperto: il giudizio di Davide sul video. Poi, se vuole, i 13 presi da un corpo simile, e il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).

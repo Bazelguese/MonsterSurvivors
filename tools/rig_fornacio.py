@@ -3,8 +3,9 @@ Sei zampe a palo che pianta per terra. Si sforna con python3 tools/rig_bake.py f
 
 import rig_bug
 import rig_heavy
-from rig_core import Part, smooth_shape, step
-from rig_heavy import more
+import rig_scarab_runner
+from rig_core import Part, smooth_shape
+from rig_four import Four
 
 NAME = "scarabeo_2"
 PICTURE = "scarabeo_2"
@@ -86,12 +87,4 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.6, 30.0, 12.0), rig_bug.walk(0.4, 46.0, 15.0, 0.5, lean=3.0), rig_bug.walk(0.3, 54.0, 20.0, 0.28, 1.2, flight=7.0, lean=4.0), down=30.0, nod=10.0, chin=8.0,
-                         gains={"ear_near.giro": 0.9, "chest.giro": 0.25, "hips.giro": 0.25, "chiama:head.giro": 0.62, "galoppa:hn.x": 0.8})
-    made["galoppa"]["tracks"]["hn.x"] = made["galoppa"]["tracks"]["hn.x"] + 7.0
-    # Attacca con le corna basse, caricando tutto il corpo.
-    more(made, "morde", head_giro=[(0, 0), (0.3, -12), (0.45, 16), (0.7, 12), (1.0, 0), (1.15, 0)], body_x=[(0, 0), (0.32, -6), (0.46, 6), (0.7, 5), (1.0, 0), (1.15, 0)])
-    # Il guscio si apre un poco quando chiama e quando aiuta.
-    more(made, "chiama", shell_giro=[(0, 0), (0.12, 0), (0.28, 9), (0.86, 8), (1.05, 0), (1.3, 0)])
-    more(made, "incita", shell_giro=[(0, 0), (0.55, 0), (0.68, 11), (0.84, 4), (0.98, 9), (1.2, 0), (1.5, 0)])
-    return made
+    return rig_scarab_runner.clips(Four(BONES, down=30.0, splay=(16.0, 14.0, -14.0, -10.0)))

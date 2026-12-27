@@ -5,7 +5,9 @@ Si sforna con python3 tools/rig_bake.py scavatorpio."""
 import rig_bug
 import rig_heavy
 import rig_scorpion
+import rig_scorpion_machine
 from rig_core import Part, dust, ellipse, smooth_shape
+from rig_four import Four
 
 NAME = "scorpione_3"
 PICTURE = "scorpione_3"
@@ -85,9 +87,6 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bug.clips(rig_bug.walk(0.78, 24.0, 10.0), rig_bug.walk(0.48, 38.0, 13.0, 0.52, lean=2.0), rig_bug.walk(0.34, 50.0, 16.0, 0.28, 1.1, flight=6.0, lean=3.0), down=20.0, nod=5.0, chin=5.0, gains={"head.giro": 0.4, "chest.giro": 0.2, "hips.giro": 0.2, "body.giro": 0.6}, times=1.05)
-    rig_scorpion.whip(made, [("t1", -8.0, 50.0, -28.0), ("t2", -9.0, 32.0, -38.0), ("t3", -9.0, 16.0, -28.0), ("ball", -10.0, 12.0, -14.0)], 0.8, 0.018)
-    rig_scorpion.whip(made, [("kn1", -16.0, 6.0, 0.0), ("kn2", -14.0, 10.0, 4.0)], 0.5)
-    rig_scorpion.whip(made, [("kf1", -12.0, 6.0, 0.0), ("kf2", -20.0, 12.0, 4.0)], 0.5)
+    made = rig_scorpion_machine.clips(Four(BONES, down=20.0, splay=(14.0, 12.0, -12.0, -12.0), hip=(166, 180)))
     rig_scorpion.above(made, [("body", (130, 204)), ("chest", (116, 196)), ("kn1", (118, 170)), ("kn2", (110, 206))], [(60, 253), (78, 255), (94, 246)], ("kn1", "kn2"))
     return rig_scorpion.above(made, [("body", (130, 204)), ("chest", (116, 196)), ("kf1", (78, 176)), ("kf2", (50, 182))], [(16, 234), (30, 229)], ("kf1", "kf2"))
