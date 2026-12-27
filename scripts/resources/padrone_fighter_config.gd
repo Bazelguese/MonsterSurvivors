@@ -29,7 +29,8 @@ extends Resource
 @export var gaze_upright: Vector3 = Vector3(0.0, -0.12, 1.0)
 @export var gaze_crawling: Vector3 = Vector3(0.0, -0.06, 1.0)
 ## I movimenti che non guardano nessuno, o solo per un pezzo: da che secondo a che secondo guarda (0, 0 = mai). Chi non c'è
-## guarda sempre.
+## guarda sempre. Col numero della forma in fondo (run_1) vale solo per quella: 0 in piedi, 1 a quattro zampe. Nei colpi smette
+## poco prima di arrivare: lì il bersaglio è sotto di lui, e la testa segue la mano.
 @export var gaze_spans: Dictionary[StringName, Vector2] = {}
 @export_group("")
 ## Quante volte su una, aspettando, si liscia la faccia invece di dare un ordine.

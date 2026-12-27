@@ -20,9 +20,16 @@ gaze_spans = Dictionary[StringName, Vector2]({
 &"hit": Vector2(0.5, 99),
 &"land": Vector2(1.45, 99),
 &"rise": Vector2(1.1, 99),
+&"run_1": Vector2(0, 0),
+&"slamL": Vector2(0, 0.8),
+&"slamL_1": Vector2(0, 0.66),
+&"slamR": Vector2(0, 0.8),
+&"slamR_1": Vector2(0, 0.66),
 &"smooth": Vector2(0, 0),
 &"snapL": Vector2(0, 0.44),
 &"snapR": Vector2(0, 0.44),
+&"sweepL": Vector2(0, 0.46),
+&"sweepR": Vector2(0, 0.46),
 &"tear": Vector2(0, 0)
 })
 smooth_share = 0.6

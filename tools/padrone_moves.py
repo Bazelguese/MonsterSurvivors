@@ -422,10 +422,10 @@ def running(t):
         f.at, f.lean, f.pitch, f.knee = V(s * .36, FEET_DOWN[1] + .52 * up, z - 1.80), 24 * air, 46 * air, -.35
     for (q, s), off in zip(BOTH, (.02, .12)):
         z, up, air = pace(u + off, RUN_WAY, RUN_DUTY)
-        paw(a, q, V(s * .62, FLOORED + .75 * up, z + .84), bend=44 * air)
+        paw(a, q, V(s * .72, FLOORED + .75 * up, z + .84), bend=44 * air)
         a.hands[q].curl = 22 * air
     a.move = V(0, -.34 + .15 * wave(u, 1, .35), .08 * wave(u, 1))
-    a.hips = (9 * wave(u, 1, .60) - 1, 0, 1.5 * wave(u, 1))
+    a.hips = (6 * wave(u, 1, .60) - 1, 0, 1.5 * wave(u, 1))
     a.spine, a.chest = (-7 * stretch + 2, 0, 0), (-7 * stretch + 4, 0, -2 * wave(u, 1))
     a.neck1, a.neck2 = (5 + 5 * stretch, 0, 0), (0 + 4 * wave(u, 1, .3), 0, 0)
     a.head = (-14 - 5 * wave(u, 1, .35), 0, 2 * wave(u, 1))

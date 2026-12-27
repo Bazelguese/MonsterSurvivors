@@ -20,15 +20,15 @@ def side(q):
     return (1, "L", "R") if q == "L" else (-1, "R", "L")
 
 
-def stride(a, t, hits, k, front, far=1.45, back=1.25, wide=.12):
+def stride(a, t, hits, k, front, far=1.45, back=1.25, wide=.12, lift=1.):
     """L'affondo: la zampa front fa un passo lunghissimo e pianta quando arriva il colpo, l'altra resta indietro a spingere.
-    k: quanto è disteso (0-1)."""
+    k: quanto è disteso (0-1); lift: quanto alza la zampa."""
     x = key(t, hits - DASH, 0, hits, 1)
     for q, s in BOTH:
         f = a.feet[q]
         if q == front:
-            f.at = FEET_UP * V(s, 1, 1) + V(s * wide, 0, far) * k + V(0, .55 * np.sin(np.pi * x), 0)
-            f.lean, f.pitch = -6 * k + 30 * np.sin(np.pi * x), 24 * np.sin(np.pi * x)
+            f.at = FEET_UP * V(s, 1, 1) + V(s * wide, 0, far) * k + V(0, .55 * lift * np.sin(np.pi * x), 0)
+            f.lean, f.pitch = -6 * k + 30 * lift * np.sin(np.pi * x), 24 * lift * np.sin(np.pi * x)
         else:
             f.at = FEET_UP * V(s, 1, 1) + V(s * wide, 0, -back) * k
             f.lean, f.pitch = 38 * k, 5 * k
@@ -95,7 +95,7 @@ def slam_up(q):
         drop = key(t, .56, 0, SLAM_AT, 1) ** 1.7 * (1 - key(t, 1.32, 0, 1.95, 1))
         after = ring(t - SLAM_AT, 12, 5.5)
         sink = key(t, SLAM_AT, 0, SLAM_AT + .12, 1, 1.25, 1, 1.7, 0)        # il peso arriva dopo la mano
-        a.move = a.move + V(-.16 * s * load, -.30 * load - .82 * drop - .14 * sink - .05 * after, -.30 * load + .50 * drop + .06 * sink)
+        a.move = a.move + V(-.16 * s * load, -.30 * load - .82 * drop - .10 * sink - .05 * after, -.30 * load + .50 * drop + .06 * sink)
         a.hips = (-3 * load + 14 * drop, 4 * s * load - 4 * s * drop, 0)
         a.spine = more(a.spine, (2 * load + 16 * drop + 2 * sink, (7 * load - 6 * drop) * s, -4 * s * load))
         a.chest = more(a.chest, (-2 * load + 15 * drop + 3 * sink + 2 * after, (11 * load - 10 * drop) * s, (-6 * load + 5 * drop) * s))
@@ -130,13 +130,13 @@ def sweep_up(q):
         swing = key(t, .50, 0, SWEEP_AT, 1, 1.16, 1.75)                  # la mano resta indietro
         off = key(t, 1.22, 0, 1.85, 1)
         a.move = a.move + V(s * (.16 * load - .14 * lead), -.35 * load - .70 * lead, -.12 * load + .34 * lead)
-        a.hips = (3 * load + 10 * lead, (9 * load - 9 * lead) * s, 0)
+        a.hips = (3 * load + 6 * lead, (4 * load - 6 * lead) * s, 0)
         a.spine = more(a.spine, (4 * load + 14 * lead, (11 * load - 11 * lead) * s, 3 * s * load))
         a.chest = more(a.chest, (3 * load + 13 * lead, (14 * load - 16 * lead) * s, (5 * load - 7 * lead) * s))
         a.neck1, a.neck2 = more(a.neck1, (-8 * lead, (-10 * load + 10 * lead) * s, 0)), more(a.neck2, (-9 * lead, (-10 * load + 10 * lead) * s, 0))
         a.head = more(a.head, (-14 * lead, (-10 * load + 10 * lead) * s, (-9 * load + 8 * lead) * s))
         a.jaw = a.jaw + 4 * load + 12 * lead
-        stride(a, t, SWEEP_AT, lead, far, 1.15, 1.05, .22)
+        stride(a, t, SWEEP_AT, lead, far, .85, 1.05, .12, .10)
         h = a.hands[near]
         x, over = np.clip(swing, 0, 1), np.clip((swing - 1) / .75, 0, 1)
         wide, round_, mid, end = V(s * 2.95, 3.45, -.10), V(s * 3.10, 1.25, 2.60), V(s * .20, 1.02, 3.75), V(-s * .80, 1.18, 3.25)
@@ -328,10 +328,10 @@ def snap_down(q):
     def go(t):
         a = rest_down(Act(), t, key(t, 0, .6, .3, 0, 1.5, 0, 1.9, .6))
         load = key(t, 0, 0, .36, 1, .46, 1.12, SNAP_AT - .04, 0)
-        out = key(t, .40, 0, SNAP_AT, 1) ** 1.4 * (1 - key(t, 1.20, 0, 1.80, 1))
+        out = key(t, .40, 0, SNAP_AT, 1) ** 1.4 * (1 - key(t, 1.28, 0, 1.86, 1))
         grip = key(t, SNAP_AT + .02, 0, SNAP_AT + .10, 1, 1.14, 1, 1.28, 0)
         rip = np.sin((t - SNAP_AT) * 19) * grip
-        a.move = a.move + V(.12 * rip, -.62 * load - .72 * out, -.75 * load + .85 * out - .16 * grip)
+        a.move = a.move + V(.12 * rip, -.62 * load - .67 * out, -.75 * load + .85 * out - .16 * grip)
         a.hips, a.spine = (-5 * load + 2 * out, 0, 0), more(a.spine, (-2 * load + 2 * out, 2 * rip, 0))
         a.chest = more(a.chest, (2 * load + 3 * out, 4 * rip, 3 * rip))
         a.neck1, a.neck2 = more(a.neck1, (-4 * load + 1 * out, 7 * rip, 0)), more(a.neck2, (8 * load - 3 * out, 8 * rip, 4 * rip))

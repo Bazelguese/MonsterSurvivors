@@ -35,6 +35,10 @@ var _torn: bool = false
 ## Chi guarda quando non attacca, dove stanno guardando gli occhi adesso, e quanto la testa li segue (0-1).
 var _watched: Vector3 = Vector3.ZERO
 var _watches: bool = false
+# Quanto lo sguardo gira e piega collo e testa, in gradi.
+var _bend: Vector2
+## Per le prove: scrive a ogni fotogramma quanto lo sguardo piega la testa, da dare a tools/padrone_gaze.py.
+var tells_bend: bool = OS.get_cmdline_user_args().has("--bends")
 var _gaze_at: Vector3 = Vector3.ZERO
 var _gaze: float = 0.0
 var _gaze_step: float = 0.0
@@ -206,16 +210,20 @@ func _gaze_from() -> Vector3:
 	return joint("eyeL").lerp(joint("eyeR"), 0.5)
 
 
+# Come si chiama nel forno il movimento che sta facendo.
+func _named() -> StringName:
+	var id: StringName = current_movement()
+	if _beast.form == UPRIGHT:
+		return _twitch if id == TWITCH else SAME_UPRIGHT.get(id, id)
+	return SAME_CRAWLING.get(id, id)
+
+
 # Vero se in questo movimento, a questo punto, guarda qualcuno.
 func _is_looking() -> bool:
 	if not _has_target and not _watches:
 		return false
-	var id: StringName = current_movement()
-	if _beast.form == UPRIGHT:
-		id = _twitch if id == TWITCH else SAME_UPRIGHT.get(id, id)
-	else:
-		id = SAME_CRAWLING.get(id, id)
-	var span: Vector2 = fighter.gaze_spans.get(id, Vector2(0.0, INF))
+	var id: StringName = _named()
+	var span: Vector2 = fighter.gaze_spans.get(StringName("%s_%d" % [id, _beast.form]), fighter.gaze_spans.get(id, Vector2(0.0, INF)))
 	return _at >= span.x and _at < span.y
 
 
@@ -223,6 +231,7 @@ func _is_looking() -> bool:
 # aggiunge solo quello che manca.
 func _look() -> void:
 	var step: float = _gaze_step
+	_bend = Vector2.ZERO
 	_gaze_step = 0.0
 	_gaze = move_toward(_gaze, 1.0 if _is_looking() else 0.0, step / fighter.gaze_back_seconds)
 	if not _has_target and not _watches:
@@ -235,6 +244,9 @@ func _look() -> void:
 	var wanted: Vector3 = body.inverse() * _gaze_from().direction_to(_gaze_at)
 	var turn: float = clampf(wrapf(atan2(wanted.x, wanted.z) - atan2(now.x, now.z), -PI, PI), -deg_to_rad(fighter.gaze_turn), deg_to_rad(fighter.gaze_turn)) * smoothstep(0.0, 1.0, _gaze)
 	var tilt: float = clampf(asin(now.y) - asin(wanted.y), -deg_to_rad(fighter.gaze_tilt), deg_to_rad(fighter.gaze_tilt)) * smoothstep(0.0, 1.0, _gaze)
+	_bend = Vector2(rad_to_deg(turn), rad_to_deg(tilt))
+	if tells_bend:
+		print("SGUARDO %d %s %.3f %.1f %.1f" % [_beast.form, _named(), _at, _bend.x, _bend.y])
 	var side: Vector3 = Vector3(wanted.z, 0.0, -wanted.x).normalized()
 	for k: int in 3:
 		var bone: int = _bones[GAZE_BONES[k]]

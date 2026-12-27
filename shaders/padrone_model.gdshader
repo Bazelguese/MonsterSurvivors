@@ -60,7 +60,9 @@ void fragment() {
 	tone = mix(tone, tone_light, smoothstep(steps.z, steps.w, lit));
 	float glows = 1.0 - step(0.5, paint.a);
 	vec3 moon = normalize((VIEW_MATRIX * vec4(moon_direction, 0.0)).xyz);
-	float edge = smoothstep(rim_from, 1.0, 1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0));
+	// Una piega può avere la normale rivolta via da chi guarda pur vedendosi in pieno: lì non è un bordo, niente filo di luce.
+	float faced = dot(n, normalize(VIEW));
+	float edge = smoothstep(rim_from, 1.0, 1.0 - clamp(faced, 0.0, 1.0)) * smoothstep(-0.3, -0.05, faced);
 	vec3 rim = rim_color * rim_strength * clamp(dot(n, moon) * 1.4, 0.0, 1.0) * edge * (0.06 + paint.rgb * 1.2);
 	// Accendendosi cresce solo il rosso: tutti e tre i colori insieme li farebbero diventare gialli.
 	vec3 eye = paint.rgb * eye_boost * vec3(eye_glow, 0.55, 0.55);
