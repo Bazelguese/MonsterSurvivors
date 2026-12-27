@@ -400,7 +400,7 @@ func _evolution() -> void:
 	system.path_chosen.connect(func(who: int, stage: int, path: GrowthPathData) -> void:
 		chosen.append([who, stage, path])
 		order.append("strada"))
-	system.stage_change_requested.connect(func(_w: int, _s: int, _p: PassiveData) -> void: order.append("stadio"))
+	system.stage_change_requested.connect(func(_w: int, _s: int) -> void: order.append("stadio"))
 	add_child(system)
 	system.set_process(false)
 	var jelly: Array[MonsterData] = [_all[JELLY]]
@@ -411,13 +411,13 @@ func _evolution() -> void:
 	_check(offered.size() == 1 and offered[0].size() == 3 and offered[0][0] != offered[0][1] and offered[0][1] != offered[0][2] and offered[0][0] != offered[0][2], "tre strade diverse fra le cinque")
 	var second: GrowthPathData = offered[0][1]
 	system.on_path_picked(1)
-	system.on_passive_picked(0)
+	system.on_confirmed()
 	_check(chosen.size() == 1 and chosen[0] == [0, 1, second] and order == PackedStringArray(["strada", "stadio"]), "la strada scelta arriva alla squadra prima dello stadio", order)
 	system.on_tamer_saved(0, 0, 0.5)
 	system.on_stage_ensured(0, 1, "ricresce")
 	system._try_start()
 	_check(offered.size() == 2 and offered[1].is_empty(), "la medusa che ricresce non sceglie di nuovo")
-	system.on_passive_picked(0)
+	system.on_confirmed()
 	_check(chosen.size() == 1, "e tiene la sua")
 	system.queue_free()
 

@@ -6,29 +6,26 @@ extends CanvasLayer
 ## (set_start_moves).
 ## Controlla:
 ## 1. i dati: la medusa salva il domatore dallo stadio 3, lo lascia con metà
-##    degli HP e ricresce a metà delle condizioni; Ritorno veloce e Abbraccio
-##    al posto di Acqua viva e Padrona dell'acqua; Transfix e Maelstrom più
+##    degli HP e ricresce a metà delle condizioni; Transfix e Maelstrom più
 ##    forti con lo stadio (anche nella riga della lista del Focus); la riga
 ##    dell'obiettivo "tornare polipo" (Ebb Tide, col suo file dal passo M21);
 ## 2. stadio 1 e 2 (evoluzione vera): nessuno salva il domatore, niente
 ##    bagliore; Transfix e Maelstrom con i numeri dello stadio, anche nel
 ##    colpo vero del combattimento e nello stordimento dell'orda;
-## 3. stadio 3: il domatore sa che lei lo salva (segnale, con la quota di HP
-##    e l'Abbraccio della passiva), l'HUD lo dice, il bagliore si accende;
-##    carte su Ripple e Maelstrom;
-## 4. il salvataggio con Ritorno veloce: il colpo che lo ucciderebbe lo lascia
+## 3. stadio 3: il domatore sa che lei lo salva (segnale, con la quota di HP),
+##    l'HUD lo dice, il bagliore si accende; carte su Ripple e Maelstrom;
+## 4. il salvataggio: il colpo che lo ucciderebbe lo lascia
 ##    con metà degli HP; la medusa torna Gocciolo (slot giusto, il colibrì non
 ##    cambia), perde Maelstrom con la sua carta (il posto resta libero), tiene
 ##    Ripple con la sua carta e Water Jet; Transfix come allo stadio 1;
 ##    l'obiettivo di Ebb Tide è raggiunto ed Ebb Tide va in attesa (una volta);
-##    nessun Abbraccio; non lo salva più;
-## 5. ricresce a un quarto delle condizioni (Ritorno veloce): stadio 2 dopo 1
-##    livello, Maelstrom torna senza carte, stadio 3 dopo 25 risucchiati (con
-##    24 no); di nuovo pronta, con l'Abbraccio;
-## 6. il salvataggio con l'Abbraccio, da un nemico vero dell'orda: per 3 s
-##    nessun colpo lo tocca e il domatore cambia colore; ricresce a metà;
-##    l'obiettivo non conta due volte; finito l'Abbraccio, da polipo non lo
-##    salva più: il colpo dopo lo uccide.
+##    non lo salva più, e il colpo dopo toglie HP;
+## 5. ricresce a metà delle condizioni: stadio 2 dopo metà dei livelli (non
+##    uno prima), Maelstrom torna senza carte, stadio 3 dopo metà dei
+##    risucchiati (con uno in meno no); di nuovo pronta;
+## 6. il secondo salvataggio, da un nemico vero dell'orda: ricresce di nuovo a
+##    metà; l'obiettivo non conta due volte; da polipo non lo salva più: il
+##    colpo dopo lo uccide.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Medusa immortale: tutto come previsto (N controlli)." oppure cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
@@ -38,7 +35,7 @@ extends CanvasLayer
 ## gli attacchi base dei due mostri. Gli HP del domatore li decide la prova.
 ##
 ## -- --pose=1: niente prove, la medusa allo stadio 3 col bagliore, poi salva
-## il domatore (che si colora mentre lo avvolge), torna polipo e ricresce,
+## il domatore, torna polipo e ricresce,
 ## ripetuto, per guardarla.
 
 const COLIBRI: int = 0
@@ -64,8 +61,6 @@ const GAZE_TARGET_DISTANCE: float = 3.5
 ## Il nemico che colpisce il domatore: a tanto da lui, e il suo colpo.
 const BITER_DISTANCE: float = 0.8
 const BITER_DAMAGE: float = 1000000.0
-## Quando guardare il colore del domatore avvolto (dopo il lampo del colpo).
-const EMBRACE_COLOR_AFTER: float = 0.45
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -96,7 +91,7 @@ var _level: int = 1  # il livello della medusa come lo dice la prova all'Evoluzi
 # Quello che si registra mentre si prova (frame = Engine.get_process_frames()).
 var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b, frame]
 var _areas: Array = []  # dal combattimento: [frame, forma, a, b, misura, colpo]
-var _rescue_info: Array = []  # dalla squadra: [frame, soccorritore, quota di HP, abbraccio]
+var _rescue_info: Array = []  # dalla squadra: [frame, soccorritore, quota di HP]
 var _saved: Array = []  # dalla squadra: [frame, mostro, stadio, ricrescita]
 var _rescued: Array = []  # dal domatore: [frame, soccorritore]
 var _died: Array = []  # dal domatore: frame
@@ -126,8 +121,8 @@ func _ready() -> void:
 	squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
 	squad.technique_launched.connect(func(slot: int, _technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 		_launches[slot] = [_time, origin, a, b, Engine.get_process_frames()])
-	squad.tamer_rescue_changed.connect(func(rescuer: int, hp_fraction: float, embrace_seconds: float) -> void:
-		_rescue_info.append([Engine.get_process_frames(), rescuer, hp_fraction, embrace_seconds]))
+	squad.tamer_rescue_changed.connect(func(rescuer: int, hp_fraction: float) -> void:
+		_rescue_info.append([Engine.get_process_frames(), rescuer, hp_fraction]))
 	squad.tamer_saved.connect(func(monster: int, stage: int, regrowth: float) -> void:
 		_saved.append([Engine.get_process_frames(), monster, stage, regrowth]))
 	combat.area_damage_requested.connect(func(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
@@ -170,7 +165,7 @@ func _run() -> void:
 	await _test_stage_3()
 	await _test_first_rescue()
 	await _test_regrowth()
-	await _test_embrace_rescue()
+	await _test_second_rescue()
 	_report()
 
 
@@ -194,12 +189,6 @@ func _test_data() -> void:
 	var group: String = "dati"
 	_check(group, "la medusa salva il domatore dallo stadio 3, lo lascia con metà degli HP e ricresce a metà delle condizioni", _data.rescue_from_stage == 3 and _near(_data.rescue_hp_fraction, 0.5) and _near(_data.regrowth_factor, 0.5), "dallo stadio %d, HP %.2f, ricrescita %.2f" % [_data.rescue_from_stage, _data.rescue_hp_fraction, _data.regrowth_factor])
 	_check(group, "gli altri mostri non salvano nessuno", squad_members[COLIBRI].rescue_from_stage == 0, "colibrì: %d" % squad_members[COLIBRI].rescue_from_stage)
-	var passives: Array[PassiveData] = _data.passives_at(2)
-	var ok: bool = passives.size() == 2 and passives[0].display_name == "Ritorno veloce" and passives[0].effect == PassiveData.Effect.FAST_RETURN and _near(passives[0].multiplier, 2.0) and passives[1].display_name == "Abbraccio" and passives[1].effect == PassiveData.Effect.EMBRACE and _near(passives[1].seconds, 3.0)
-	var described: PackedStringArray = PackedStringArray()
-	for p: PassiveData in passives:
-		described.append("%s (%d)" % [p.display_name, p.effect])
-	_check(group, "stadio 3: Ritorno veloce (x2, effetto %d) e Abbraccio (3 s, effetto %d)" % [PassiveData.Effect.FAST_RETURN, PassiveData.Effect.EMBRACE], ok, ", ".join(described))
 	_check(group, "Transfix più forte con lo stadio: x1, x1.25, x1.5", _near(TRANSFIX.stage_factor(0), 1.0) and _near(TRANSFIX.stage_factor(1), 1.25) and _near(TRANSFIX.stage_factor(2), 1.5), str(TRANSFIX.stage_strength))
 	_check(group, "Maelstrom più forte allo stadio 3: x1, x1, x1.4", _near(MAELSTROM.stage_factor(0), 1.0) and _near(MAELSTROM.stage_factor(1), 1.0) and _near(MAELSTROM.stage_factor(2), 1.4), str(MAELSTROM.stage_strength))
 	_check(group, "le mosse di catalogo no (Ripple, Water Jet)", RIPPLE.stage_strength.is_empty() and WATER_JET.stage_strength.is_empty() and _near(RIPPLE.stage_factor(2), 1.0), "")
@@ -224,7 +213,7 @@ func _test_stage_1() -> void:
 func _test_stage_2() -> void:
 	_current = "stadio 2"
 	var group: String = "stadio 2"
-	await _evolve_by_level(_data.stages[1].evolution_level, 0)
+	await _evolve_by_level(_data.stages[1].evolution_level)
 	_check(group, "si chiama %s, Maelstrom nel quarto posto" % _data.name_at(1), _medusa_name() == _data.name_at(1) and _same(squad.moves_of(MEDUSA), [TRANSFIX, RIPPLE, WATER_JET, MAELSTROM]), "%s: %s" % [_medusa_name(), _moves_text(MEDUSA)])
 	_check(group, "ancora nessuno salva il domatore, niente bagliore", squad.rescuing_monster() == -1 and _rescue_info[-1][1] == -1 and not _glow_visible(), "chi salva: %d" % squad.rescuing_monster())
 	_check_strength(group, 1)
@@ -236,12 +225,9 @@ func _test_stage_3() -> void:
 	_current = "stadio 3"
 	var group: String = "stadio 3"
 	# Per la riserva (livello 10): l'impresa di Maelstrom si prova ricrescendo.
-	await _evolve_by_level(_data.stages[2].fallback_level, 0)
+	await _evolve_by_level(_data.stages[2].fallback_level)
 	_check(group, "si chiama %s (riserva: %s)" % [_data.name_at(2), _evolved_how], _medusa_name() == _data.name_at(2) and _evolved_how.begins_with("riserva"), _medusa_name())
-	var fast: PassiveData = _data.passives_at(2)[0]
-	_check(group, "il domatore sa che la medusa (slot %d) lo salva, con metà degli HP e senza Abbraccio (passiva Ritorno veloce)" % MEDUSA, squad.rescuing_monster() == MEDUSA and _last_rescue_info() == [MEDUSA, 0.5, 0.0] and tamer._rescuer == MEDUSA, "ultimo segnale: %s" % str(_last_rescue_info()))
-	var follows: bool = await _embrace_signal_follows_passive(fast)
-	_check(group, "con l'Abbraccio il segnale cambia: 3 s; tornata Ritorno veloce, di nuovo 0", follows, str(_rescue_info.slice(-3)))
+	_check(group, "il domatore sa che la medusa (slot %d) lo salva, con metà degli HP" % MEDUSA, squad.rescuing_monster() == MEDUSA and _last_rescue_info() == [MEDUSA, 0.5] and tamer._rescuer == MEDUSA, "ultimo segnale: %s" % str(_last_rescue_info()))
 	_check(group, "l'HUD dice \"%s\"" % EvolutionSystem.RESCUE_READY_TEXT, _hud_evolution() == EvolutionSystem.RESCUE_READY_TEXT, _hud_evolution())
 	await _wait(0.1)
 	_check(group, "il bagliore azzurro è acceso dietro lo sprite", _glow_visible(), "")
@@ -254,23 +240,11 @@ func _test_stage_3() -> void:
 	_check(group, "carte: danno su Ripple, durata su Maelstrom", upgrades.size() == 4 and upgrades[1] == {&"damage": 1} and upgrades[3] == {&"duration": 1}, str(upgrades))
 
 
-# Con l'Abbraccio il segnale al domatore porta i suoi secondi; con Ritorno
-# veloce di nuovo 0.
-func _embrace_signal_follows_passive(fast: PassiveData) -> bool:
-	var embrace: PassiveData = _data.passives_at(2)[1]
-	squad.set_passive(MEDUSA, embrace)
-	await _wait(0.05)
-	var with_embrace: bool = _last_rescue_info() == [MEDUSA, 0.5, embrace.seconds]
-	squad.set_passive(MEDUSA, fast)
-	await _wait(0.05)
-	return with_embrace and _last_rescue_info() == [MEDUSA, 0.5, 0.0]
-
-
-# --- 4. Il salvataggio con Ritorno veloce ------------------------------------------
+# --- 4. Il salvataggio ---------------------------------------------------------------
 
 func _test_first_rescue() -> void:
-	_current = "salvataggio (Ritorno veloce)"
-	var group: String = "salvataggio con Ritorno veloce"
+	_current = "salvataggio"
+	var group: String = "salvataggio"
 	var colibri_moves: Array[TechniqueData] = squad.moves_of(COLIBRI)
 	var colibri_name: String = _names[COLIBRI]
 	_set_tamer_hp(TAMER_HP, TAMER_HP_BEFORE)
@@ -278,8 +252,8 @@ func _test_first_rescue() -> void:
 	tamer.take_damage(float(TAMER_HP_BEFORE + 50))
 	var expected_hp: int = ceili(TAMER_HP * _data.rescue_hp_fraction)
 	_check(group, "il colpo che l'ucciderebbe (%d su %d HP): resta vivo con %d HP, salvato dalla medusa (slot %d)" % [TAMER_HP_BEFORE + 50, TAMER_HP_BEFORE, expected_hp, MEDUSA], tamer.hp == expected_hp and _died.is_empty() and _rescued.size() == 1 and _rescued[0] == [frame, MEDUSA], "HP %d, salvato %s, morto %s" % [tamer.hp, str(_rescued), str(_died)])
-	_check(group, "il colpo lo sente (damaged, per il lampo e Fare materno)", not _damaged.is_empty() and _damaged[-1] == [frame, TAMER_HP_BEFORE + 50], str(_damaged.slice(-1)))
-	_check(group, "la squadra lo dice: tornata allo stadio 1, ricresce a un quarto (metà per Ritorno veloce)", _saved.size() == 1 and _saved[0][0] == frame and _saved[0][1] == MEDUSA and _saved[0][2] == 0 and _near(_saved[0][3], 0.25), str(_saved))
+	_check(group, "il colpo lo sente (damaged, per il lampo e Riposte)", not _damaged.is_empty() and _damaged[-1] == [frame, TAMER_HP_BEFORE + 50], str(_damaged.slice(-1)))
+	_check(group, "la squadra lo dice: tornata allo stadio 1, ricresce a metà", _saved.size() == 1 and _saved[0][0] == frame and _saved[0][1] == MEDUSA and _saved[0][2] == 0 and _near(_saved[0][3], 0.5), str(_saved))
 	_check(group, "torna %s e salta accanto al domatore" % _data.name_at(0), _medusa_name() == _data.name_at(0) and squad._behavior(MEDUSA) == MonsterData.Behavior.HOP_BESIDE, "%s, movimento %d" % [_medusa_name(), squad._behavior(MEDUSA)])
 	_check(group, "il colibrì non cambia (nome e mosse)", _names[COLIBRI] == colibri_name and _same(squad.moves_of(COLIBRI), colibri_moves), "%s: %s" % [_names[COLIBRI], _moves_text(COLIBRI)])
 	_check(group, "perde Maelstrom (il posto resta libero: 3 mosse su 4), tiene Ripple e Water Jet", _same(squad.moves_of(MEDUSA), [TRANSFIX, RIPPLE, WATER_JET]) and _same(squad.signatures_of(MEDUSA), [TRANSFIX]), _moves_text(MEDUSA))
@@ -289,16 +263,16 @@ func _test_first_rescue() -> void:
 	_check(group, "non lo salva più: il domatore lo sa (-1), niente bagliore", squad.rescuing_monster() == -1 and _last_rescue_info()[0] == -1 and tamer._rescuer == -1, str(_last_rescue_info()))
 	await _wait(0.1)
 	_check(group, "niente bagliore da polipo", not _glow_visible(), "")
-	var expected_level: int = _level + maxi(ceili((_data.stages[1].evolution_level - 1) * 0.25 - 0.0001), 1)
-	_check(group, "l'HUD dice \"Ricresce: Liv. %d\" (dal livello %d, un quarto dei 4 livelli)" % [expected_level, _level], _hud_evolution() == "Ricresce: Liv. %d" % expected_level, _hud_evolution())
+	var expected_level: int = _level + maxi(ceili((_data.stages[1].evolution_level - 1) * 0.5 - 0.0001), 1)
+	_check(group, "l'HUD dice \"Ricresce: Liv. %d\" (dal livello %d, metà dei 4 livelli)" % [expected_level, _level], _hud_evolution() == "Ricresce: Liv. %d" % expected_level, _hud_evolution())
 	var entry: MoveEntry = _goal_entry()
 	var reached: bool = _goals.size() == 1 and _goals[0][1] == MEDUSA and _goals[0][2] == entry
 	var pending: Array[TechniqueData] = moves.pending_moves(MEDUSA)
 	_check(group, "obiettivo \"tornare polipo\" raggiunto: Ebb Tide in attesa, una volta, per la prossima pausa", reached and moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED) == 1 and pending.count(EBB_TIDE) == 1, "%d obiettivi, conto %d, in attesa %s" % [_goals.size(), moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED), ", ".join(pending.map(func(t: TechniqueData) -> String: return t.display_name))])
-	# Niente Abbraccio con Ritorno veloce: il colpo dopo arriva.
+	# Il colpo dopo arriva come sempre.
 	var before: int = tamer.hp
 	tamer.take_damage(1.0)
-	_check(group, "senza Abbraccio: il colpo dopo toglie HP", not tamer.is_embraced() and tamer.hp == before - 1, "HP %d (prima %d)" % [tamer.hp, before])
+	_check(group, "il colpo dopo toglie HP", tamer.hp == before - 1, "HP %d (prima %d)" % [tamer.hp, before])
 
 
 # --- 5. Ricresce ----------------------------------------------------------------------
@@ -310,13 +284,17 @@ func _test_regrowth() -> void:
 	evolution.on_monster_level_changed(MEDUSA, _level, 0.0, 1.0)
 	await _wait(0.3)
 	_check(group, "allo stesso livello non evolve", not _offered and _medusa_name() == _data.name_at(0), _hud_evolution())
+	var levels: int = maxi(ceili((_data.stages[1].evolution_level - 1) * 0.5 - 0.0001), 1)
 	var start_level: int = _level
-	await _evolve_by_level(_level + 1, 0)
-	_check(group, "un livello dopo torna %s (%s)" % [_data.name_at(1), _evolved_how], _medusa_name() == _data.name_at(1) and _evolved_how == "ricrescita, livello %d" % (start_level + 1), "%s, %s" % [_medusa_name(), _evolved_how])
+	evolution.on_monster_level_changed(MEDUSA, _level + levels - 1, 0.0, 1.0)
+	await _wait(0.3)
+	_check(group, "con un livello di meno (%d) non evolve" % (levels - 1), not _offered and _medusa_name() == _data.name_at(0), _hud_evolution())
+	await _evolve_by_level(_level + levels)
+	_check(group, "%d livelli dopo torna %s (%s)" % [levels, _data.name_at(1), _evolved_how], _medusa_name() == _data.name_at(1) and _evolved_how == "ricrescita, livello %d" % (start_level + levels), "%s, %s" % [_medusa_name(), _evolved_how])
 	_check(group, "Maelstrom torna, senza la carta di prima", _same(squad.moves_of(MEDUSA), [TRANSFIX, RIPPLE, WATER_JET, MAELSTROM]) and _same(squad.upgrades_of(MEDUSA), [{}, {&"damage": 1}, {}, {}]), "%s; %s" % [_moves_text(MEDUSA), str(squad.upgrades_of(MEDUSA))])
 	_check_strength(group, 1)
-	var count: int = ceili(_data.stages[2].evolution_count * 0.25 - 0.0001)
-	var fallback: int = _level + maxi(ceili((_data.stages[2].fallback_level - _data.stages[1].evolution_level) * 0.25 - 0.0001), 1)
+	var count: int = ceili(_data.stages[2].evolution_count * 0.5 - 0.0001)
+	var fallback: int = _level + maxi(ceili((_data.stages[2].fallback_level - _data.stages[1].evolution_level) * 0.5 - 0.0001), 1)
 	var text: String = "Ricresce: Risucchiati con Maelstrom 0/%d  ·  o Liv. %d" % [count, fallback]
 	_check(group, "l'HUD dice \"%s\"" % text, _hud_evolution() == text, _hud_evolution())
 	var gorgo: TechniqueData = _techniques[_slot_of_move(MEDUSA, MAELSTROM)]
@@ -326,24 +304,21 @@ func _test_regrowth() -> void:
 	_check(group, "con %d risucchiati non evolve" % (count - 1), not _offered and _medusa_name() == _data.name_at(1), _hud_evolution())
 	evolution.on_enemies_pulled(1, MEDUSA, gorgo)
 	await _wait_offered()
-	evolution.on_passive_picked(1)
+	evolution.on_confirmed()
 	await _wait(0.3)
 	_check(group, "con %d torna %s (%s)" % [count, _data.name_at(2), _evolved_how], _medusa_name() == _data.name_at(2) and _evolved_how == "ricrescita, impresa: risucchiati con Maelstrom %d" % count, "%s, %s" % [_medusa_name(), _evolved_how])
-	var embrace: PassiveData = _data.passives_at(2)[1]
-	_check(group, "di nuovo pronta a salvarlo, ora con l'Abbraccio (%.1f s)" % embrace.seconds, squad.rescuing_monster() == MEDUSA and _last_rescue_info() == [MEDUSA, 0.5, embrace.seconds] and _hud_evolution() == EvolutionSystem.RESCUE_READY_TEXT, "%s, HUD %s" % [str(_last_rescue_info()), _hud_evolution()])
+	_check(group, "di nuovo pronta a salvarlo", squad.rescuing_monster() == MEDUSA and _last_rescue_info() == [MEDUSA, 0.5] and _hud_evolution() == EvolutionSystem.RESCUE_READY_TEXT, "%s, HUD %s" % [str(_last_rescue_info()), _hud_evolution()])
 	_check(group, "tornata allo stadio finale, le condizioni tornano quelle di sempre", is_zero_approx(evolution._regrowth[MEDUSA]), str(evolution._regrowth[MEDUSA]))
 	_check_strength(group, 2)
 
 
-# --- 6. L'Abbraccio, da un nemico vero ------------------------------------------------
+# --- 6. Il secondo salvataggio, da un nemico vero ------------------------------------
 
-func _test_embrace_rescue() -> void:
-	_current = "salvataggio (Abbraccio)"
-	var group: String = "salvataggio con l'Abbraccio"
-	var embrace: PassiveData = _data.passives_at(2)[1]
+func _test_second_rescue() -> void:
+	_current = "secondo salvataggio"
+	var group: String = "secondo salvataggio"
 	_set_tamer_hp(TAMER_HP, TAMER_HP_BEFORE)
 	var rescued_before: int = _rescued.size()
-	var damaged_before: int = _damaged.size()
 	# Un nemico vero accanto al domatore, con un colpo che uccide.
 	var tamer_at: Vector2 = _tamer_world()
 	var biter: int = _place([tamer_at + Vector2.LEFT * BITER_DISTANCE], false)[0]
@@ -352,27 +327,17 @@ func _test_embrace_rescue() -> void:
 	while _rescued.size() == rescued_before and _died.is_empty() and waited < WAIT_LIMIT:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
-	var rescue_time: float = _time
 	_check(group, "il nemico lo colpisce: resta vivo con %d HP, salvato dalla medusa" % ceili(TAMER_HP * 0.5), _rescued.size() == rescued_before + 1 and _rescued[-1][1] == MEDUSA and _died.is_empty() and tamer.hp == ceili(TAMER_HP * 0.5), "HP %d, salvataggi %d, morto %s" % [tamer.hp, _rescued.size(), str(_died)])
-	_check(group, "ricresce a metà (senza Ritorno veloce)", _saved.size() == 2 and _near(_saved[-1][3], 0.5), str(_saved))
-	# Passato il lampo del colpo, il colore dell'abbraccio.
-	await _wait(EMBRACE_COLOR_AFTER)
-	var color: Color = tamer._body_material.albedo_color
-	var tint: Color = tamer.anim_config.tamer_embrace_color
-	var expected_color: Color = tamer._body_color.lerp(Color(tint.r, tint.g, tint.b, tamer._body_color.a), tint.a)
-	_check(group, "avvolto: il domatore prende il colore dell'abbraccio", tamer.is_embraced() and _same_color(color, expected_color) and not _same_color(color, tamer._body_color), "%s (atteso %s)" % [str(color), str(expected_color)])
+	_check(group, "ricresce di nuovo a metà", _saved.size() == 2 and _near(_saved[-1][3], 0.5), str(_saved))
 	var expected_level: int = _level + maxi(ceili((_data.stages[1].evolution_level - 1) * 0.5 - 0.0001), 1)
 	_check(group, "l'HUD dice \"Ricresce: Liv. %d\" (metà dei 4 livelli)" % expected_level, _hud_evolution() == "Ricresce: Liv. %d" % expected_level, _hud_evolution())
 	_check(group, "l'obiettivo non conta due volte", _goals.size() == 1 and moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED) == 1, "%d obiettivi" % _goals.size())
-	# Il nemico continua a colpire: durante l'Abbraccio niente arriva.
-	await _wait(embrace.seconds - EMBRACE_COLOR_AFTER - 0.3)
-	_check(group, "per %.1f s il nemico continua a colpire ma niente arriva (un solo colpo sentito, quello del salvataggio)" % embrace.seconds, tamer.is_embraced() and tamer.hp == ceili(TAMER_HP * 0.5) and _damaged.size() == damaged_before + 1, "HP %d, colpi sentiti %d" % [tamer.hp, _damaged.size() - damaged_before])
-	# Finito l'Abbraccio, da polipo non lo salva più: il colpo dopo lo uccide.
+	# Il nemico continua a colpire: da polipo non lo salva più.
 	waited = 0.0
 	while _died.is_empty() and waited < WAIT_LIMIT:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
-	_check(group, "finito l'Abbraccio (dopo %.1f s), da polipo non lo salva: il colpo dopo lo uccide" % embrace.seconds, _died.size() == 1 and _rescued.size() == rescued_before + 1 and tamer.hp == 0 and _time - rescue_time >= embrace.seconds - TIME_TOLERANCE, "morto %s dopo %.2f s" % [str(_died), _time - rescue_time])
+	_check(group, "da polipo non lo salva: il colpo dopo lo uccide", _died.size() == 1 and _rescued.size() == rescued_before + 1 and tamer.hp == 0, "morto %s dopo %.2f s" % [str(_died), waited])
 
 
 # --- Stadio e forza delle firme -----------------------------------------------------
@@ -427,12 +392,11 @@ func _test_gaze_in_world(group: String, stage: int) -> void:
 
 func _show_pose() -> void:
 	_current = "posa: la medusa immortale"
-	var embrace_pick: int = 1
 	while true:
-		await _evolve_by_level(_level + 20, 0)
+		await _evolve_by_level(_level + 20)
 		if _medusa_name() != _data.name_at(2):
 			await _wait_offered()
-			evolution.on_passive_picked(embrace_pick)
+			evolution.on_confirmed()
 			await _wait(0.3)
 		var center: Vector2 = _tamer_world()
 		var spots: PackedVector2Array = PackedVector2Array()
@@ -461,8 +425,8 @@ func _check(group: String, what: String, ok: bool, detail: String) -> void:
 
 
 # Come nel gioco: la prova dice all'Evoluzione il livello nuovo, il sistema
-# apre l'evoluzione e si sceglie la passiva numero pick.
-func _evolve_by_level(level: int, pick: int) -> void:
+# apre l'evoluzione e la si conferma.
+func _evolve_by_level(level: int) -> void:
 	_offered = false
 	_level = level
 	evolution.on_monster_level_changed(MEDUSA, level, 0.0, 1.0)
@@ -470,7 +434,7 @@ func _evolve_by_level(level: int, pick: int) -> void:
 	if not _offered:
 		_check("evoluzione", "l'evoluzione al livello %d parte" % level, false, _hud_evolution())
 		return
-	evolution.on_passive_picked(pick)
+	evolution.on_confirmed()
 	await _wait(0.3)
 
 
@@ -595,7 +559,3 @@ func _same(list: Array, expected: Array) -> bool:
 		if list[k] != expected[k]:
 			return false
 	return true
-
-
-func _same_color(a: Color, b: Color) -> bool:
-	return absf(a.r - b.r) < 0.02 and absf(a.g - b.g) < 0.02 and absf(a.b - b.b) < 0.02

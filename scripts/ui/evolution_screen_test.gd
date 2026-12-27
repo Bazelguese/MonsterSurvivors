@@ -2,15 +2,17 @@ extends Node
 ## Prova della schermata dell'evoluzione rifatta (schermate di scelta, passo
 ## P4 del piano in docs/DIARIO.md). Solo la schermata: la prova le dà gli
 ## stessi messaggi che le arrivano in partita (la talpa che evolve allo stadio
-## 2, prima con un posto libero e poi coi posti pieni e una mossa potenziata)
-## e controlla fascia, foglietto dei numeri, schede delle passive, pagina
-## della firma con le carte perse, tasti, clic ed Esc. Quando si apre e cosa
-## succede dopo lo provano test_evolution e test_learn_moves.
+## 2, senza strade e con tre strade, prima con un posto libero e poi coi posti
+## pieni e una mossa potenziata) e controlla fascia "Continua", foglietto dei
+## numeri, schede delle strade, pagina della firma con le carte perse, tasti,
+## clic ed Esc. Quando si apre e cosa succede dopo lo provano test_evolution e
+## test_learn_moves.
 ## Scena: scenes/tests/test_evolution_screen.tscn. Opzioni dopo "--":
-## --quit-at-end; --pose=1 (le passive) e --pose=2 (la firma coi posti pieni).
+## --quit-at-end; --pose=1 (le strade) e --pose=2 (la firma coi posti pieni).
 
 const MOLE: int = 0
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
+const WIDE: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.tres")
 ## Dove comincia la striscia dei mostri, contando dal basso.
 const KEEP_ABOVE: float = 190.0
 
@@ -18,7 +20,8 @@ const KEEP_ABOVE: float = 190.0
 
 var _data: MonsterData
 var _moves: Array[TechniqueData] = []
-var _picked: Array[int] = []
+var _picked: Array[int] = []  # le strade scelte
+var _confirmed: int = 0
 var _drops: Array = []
 var _bad: int = 0
 var _checks: int = 0
@@ -30,7 +33,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pose="):
 			pose = int(arg.trim_prefix("--pose="))
-	_screen.passive_picked.connect(func(index: int) -> void: _picked.append(index))
+	_screen.path_picked.connect(func(index: int) -> void: _picked.append(index))
+	_screen.confirmed.connect(func() -> void: _confirmed += 1)
 	_screen.signature_drop_picked.connect(func(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void: _drops.append([monster, signature, dropped]))
 	_screen.choice_refused.connect(func() -> void: _bad += 1)
 	_data = load("res://data/monsters/talpa_geode.tres") as MonsterData
@@ -41,12 +45,13 @@ func _ready() -> void:
 	print("Prova della schermata dell'evoluzione")
 	if pose > 0:
 		_send_squad(_moves.size())
-		_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+		_offer(WIDE.paths.slice(0, 3))
 		if pose == 2:
 			await _settle()
 			await _press_key(KEY_1)
 		return
-	await _check_passives()
+	await _check_continue()
+	await _check_paths()
 	await _check_signature()
 	await _check_links()
 	print("Schermata dell'evoluzione: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
@@ -86,6 +91,13 @@ func _send_squad(count: int) -> void:
 	_screen.on_technique_upgrades_changed(upgrades)
 
 
+# La talpa evolve allo stadio 2, con queste strade fra cui scegliere (vuoto = nessuna).
+func _offer(paths: Array[GrowthPathData] = []) -> void:
+	_screen.stats_config = WIDE
+	_screen.on_paths_offered(paths)
+	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+
+
 func _press_key(key: Key) -> void:
 	for pressed: bool in [true, false]:
 		var event: InputEventKey = InputEventKey.new()
@@ -120,15 +132,16 @@ func _fit(cards: Array[ChoiceCard]) -> bool:
 	return true
 
 
-func _check_passives() -> void:
+# Senza strade: si guarda il cambio e si va avanti.
+func _check_continue() -> void:
 	# Con un posto libero: la firma nuova entra da sola.
 	_send_squad(3)
-	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+	_offer()
 	await _frames(2)
 	var header: ChoiceHeader = _screen.header()
 	var poster: ChoicePoster = _screen.poster()
 	var title: String = "%s evolve in %s" % [_data.name_at(0), _data.name_at(1)]
-	_check(_screen.shown_page() == "passive" and header.shown_title() == "Evoluzione" and header.shown_hint().begins_with(title), "in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
+	_check(_screen.shown_page() == "continua" and header.shown_title() == "Evoluzione" and header.shown_hint().begins_with(title), "in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
 	_check(poster.shown_name() == _data.name_at(1) and poster.shown_picture() == _data.sprite_at(1) and poster.shown_before() == _data.name_at(0) and poster.shown_info().contains("stadio 1 → 2") and poster.shown_info().contains("statistiche +"), "il poster: %s grande, %s piccolo con la freccia, \"%s\"" % [poster.shown_name(), poster.shown_before(), poster.shown_info()])
 	_check((_screen.get("_old_name") as Label).text == _data.name_at(0) and (_screen.get("_new_name") as Label).text == _data.name_at(1), "sotto i due mostri i loro nomi")
 	var rows: Array[PackedStringArray] = _screen.info_rows()
@@ -136,35 +149,70 @@ func _check_passives() -> void:
 	_check(rows.size() == 3 and rows[0] == PackedStringArray(["STADIO", "1 → 2"]) and rows[1][0] == "STATISTICHE" and rows[1][1].begins_with("+") and rows[2][1].begins_with(signature.display_name) and rows[2][1].contains("ricarica"),
 			"il foglietto: %s" % " / ".join(rows.map(func(row: PackedStringArray) -> String: return " ".join(row))))
 	_check((_screen.get("_lines") as Label).text.contains("Firma nuova: %s" % signature.display_name) and poster.shown_detail().contains("Firma nuova: %s · danno " % signature.display_name) and poster.shown_detail().ends_with("Come ci è arrivato: livello 5"), "sul poster la firma nuova coi numeri e come ci è arrivato; le righe di prima restano per le altre prove")
-	var passives: Array[PassiveData] = _data.passives_at(1)
 	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
 	var texts: PackedStringArray = _screen.shown_cards()
-	_check(cards.size() == passives.size() and cards[0] is ChoiceRibbon and cards[0].facts.tag == "PASSIVA" and cards[0].facts.title == passives[0].display_name and cards[0].facts.sentence == passives[0].description and _fit(cards), "una fascia per passiva, col nome e cosa fa (%s, %s)" % [cards[0].facts.title, cards[1].facts.title])
-	_check(cards[0].lit and not cards[1].lit and cards[1].position.x > cards[0].position.x and cards[1].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "le fasce a scalare dentro lo schermo, accesa la prima")
-	_check(texts[0] == "Scegli la passiva del nuovo stadio" and texts[1] == "[1] | %s | %s" % [passives[0].display_name, passives[0].description], "i testi che leggono le altre prove sono quelli di prima")
-	# Il velo lascia libera la striscia dei mostri, e le schede stanno sopra.
-	var view: float = get_viewport().get_visible_rect().size.y
-	_check(cards[1].get_global_rect().end.y < view - EvolutionScreen.VEIL_FULL_ABOVE + 1.0, "le fasce stanno sopra la parte piena del velo")
-	await _press_key(KEY_2)
-	_check(_picked.is_empty(), "un tasto premuto subito non sceglie")
+	_check(cards.size() == 1 and cards[0] is ChoiceRibbon and cards[0].lit and cards[0].facts.title == "Continua" and cards[0].facts.sentence == EvolutionScreen.ONLY_CHANGE_TEXT and _fit(cards) and texts.size() == 2 and texts[1].begins_with("[1] | Continua"), "una fascia sola, \"Continua\": la strada e la passiva restano quelle")
+	await _press_key(KEY_1)
+	_check(_confirmed == 0, "un tasto premuto subito non conferma")
 	await _settle()
-	await _click(_screen.click_point(1))
-	_check(_picked == [1] and _drops.is_empty(), "clic sulla seconda passiva: scelta, nessuna mossa da togliere")
+	await _press_key(KEY_2)
+	_check(_confirmed == 0, "un tasto senza fascia non fa niente")
+	await _click(_screen.click_point(0))
+	_check(_confirmed == 1 and _picked.is_empty() and _drops.is_empty(), "clic su Continua: confermato, nessuna strada e nessuna mossa da togliere")
 	_screen.on_evolution_changed(false)
 	_check(_screen.shown_page() == "" and not (_screen.get("_screen") as Control).visible, "finita l'evoluzione la schermata si chiude")
+	# Coi posti pieni c'è la firma, ed Esc torna qui.
+	_send_squad(_moves.size())
+	_offer()
+	await _settle()
+	await _press_key(KEY_1)
+	_check(_screen.shown_page() == "firma" and _confirmed == 1, "coi posti pieni Continua porta alla firma")
+	await _settle()
+	await _press_key(KEY_ESCAPE)
+	_check(_screen.shown_page() == "continua" and header.shown_title() == "Evoluzione" and poster.shown_detail().contains("Come ci è arrivato"), "Esc torna a Continua")
+	_screen.on_evolution_changed(false)
+
+
+# Con tre strade: una fascia per ognuna.
+func _check_paths() -> void:
+	_confirmed = 0
+	_send_squad(3)
+	var paths: Array[GrowthPathData] = WIDE.paths.slice(0, 3)
+	_offer(paths)
+	await _frames(2)
+	var header: ChoiceHeader = _screen.header()
+	var poster: ChoicePoster = _screen.poster()
+	_check(_screen.shown_page() == "strada" and header.shown_title() == "Evoluzione" and header.shown_hint().begins_with("%s evolve in %s: scegli la strada" % [_data.name_at(0), _data.name_at(1)]) and poster.shown_detail() == EvolutionScreen.PATH_TEXT, "con le strade: in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
+	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
+	var texts: PackedStringArray = _screen.shown_cards()
+	_check(cards.size() == paths.size() and cards[0] is ChoiceRibbon and cards[0].facts.tag == "STRADA" and cards[0].facts.title == paths[0].display_name and cards[0].facts.sentence == paths[0].sentence and _fit(cards), "una fascia per strada, col nome e cosa vuol dire (%s, %s, %s)" % [cards[0].facts.title, cards[1].facts.title, cards[2].facts.title])
+	var before: int = roundi(WIDE.start_value(_data, paths[0].stat_a))
+	_check(cards[0].facts.rows.size() == 2 and cards[0].facts.rows[0][1] == str(before) and cards[0].facts.rows[0][2] == str(before + roundi(WIDE.stage_points + WIDE.path_points)), "e le due statistiche che salgono, prima e dopo (%s)" % cards[0].facts.summary())
+	_check(cards[0].lit and not cards[1].lit and not cards[2].lit and cards[1].position.x > cards[0].position.x and cards[2].position.x > cards[1].position.x and cards[2].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "le fasce a scalare dentro lo schermo, accesa la prima")
+	_check(texts[0] == "Scegli la strada" and texts[1] == "[1] | %s | %s" % [paths[0].display_name, paths[0].stats_text()], "i testi che leggono le altre prove")
+	# Il velo lascia libera la striscia dei mostri, e le schede stanno sopra.
+	var view: float = get_viewport().get_visible_rect().size.y
+	_check(cards[1].get_global_rect().end.y < view - EvolutionScreen.VEIL_FULL_ABOVE + 1.0 and cards[2].get_global_rect().end.y <= view - EvolutionScreen.VEIL_ENDS_ABOVE, "le prime due fasce stanno sulla parte piena del velo, la terza sopra la striscia dei mostri (finisce a %.0f)" % cards[2].get_global_rect().end.y)
+	await _press_key(KEY_2)
+	_check(_picked.is_empty() and _confirmed == 0, "un tasto premuto subito non sceglie")
+	await _settle()
+	await _click(_screen.click_point(1))
+	_check(_picked == [1] and _confirmed == 1 and _drops.is_empty(), "clic sulla seconda strada: scelta e confermata, nessuna mossa da togliere")
+	_screen.on_evolution_changed(false)
 
 
 func _check_signature() -> void:
-	# Coi posti pieni: dopo la passiva si sceglie chi lascia il posto alla firma.
+	# Coi posti pieni: dopo la strada si sceglie chi lascia il posto alla firma.
 	_picked.clear()
+	_confirmed = 0
 	_send_squad(_moves.size())
-	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+	_offer(WIDE.paths.slice(0, 3))
 	await _settle()
 	await _press_key(KEY_1)
 	await _frames(2)
 	var signature: TechniqueData = _data.stage_signature_moves(1)[0]
 	var header: ChoiceHeader = _screen.header()
-	_check(_screen.shown_page() == "firma" and _picked.is_empty() and header.shown_title() == "Quale mossa lascia il posto a %s?" % signature.display_name and header.shown_hint().begins_with("Entra %s · danno " % signature.display_name) and _screen.poster().shown_detail() == EvolutionScreen.WARNING_TEXT, "tasto 1 coi posti pieni: in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
+	_check(_screen.shown_page() == "firma" and _picked.is_empty() and _confirmed == 0 and header.shown_title() == "Quale mossa lascia il posto a %s?" % signature.display_name and header.shown_hint().begins_with("Entra %s · danno " % signature.display_name) and _screen.poster().shown_detail() == EvolutionScreen.WARNING_TEXT, "tasto 1 coi posti pieni: in alto \"%s\", sotto \"%s\"" % [header.shown_title(), header.shown_hint()])
 	var cards: Array[ChoiceCard] = _screen.shown_choice_cards()
 	var texts: PackedStringArray = _screen.shown_cards()
 	_check(cards.size() == 4 and cards[0].enabled and cards[0].facts.tag == MoveChoice.LEAVING_SIGNATURE and cards[3].enabled and _fit(cards), "quattro fasce: anche la firma di prima può lasciare il posto")
@@ -183,23 +231,23 @@ func _check_signature() -> void:
 	await _press_key(KEY_6)
 	_check(_drops.is_empty() and _screen.shown_page() == "firma", "un tasto senza fascia non fa niente")
 	await _press_key(KEY_ESCAPE)
-	_check(_screen.shown_page() == "passive" and header.shown_title() == "Evoluzione" and _screen.poster().shown_detail().contains("Come ci è arrivato"), "Esc torna alle passive")
+	_check(_screen.shown_page() == "strada" and header.shown_title() == "Evoluzione" and _screen.poster().shown_detail() == EvolutionScreen.PATH_TEXT, "Esc torna alle strade")
 	await _settle()
 	await _press_key(KEY_1)
 	await _settle()
 	await _click(_screen.click_point(-1))
-	_check(_screen.shown_page() == "passive", "anche il comando \"Esc Passive\" col clic")
+	_check(_screen.shown_page() == "strada", "anche il comando \"Esc Strada\" col clic")
 	await _settle()
 	await _press_key(KEY_2)
 	await _settle()
 	await _press_key(KEY_4)
-	_check(_drops.size() == 1 and _drops[0][0] == MOLE and _drops[0][1] == signature and _drops[0][2] == _moves[3] and _picked == [1], "passiva 2, poi tasto 4: %s lascia il posto a %s, e la passiva scelta è la seconda" % [_moves[3].display_name, signature.display_name])
+	_check(_drops.size() == 1 and _drops[0][0] == MOLE and _drops[0][1] == signature and _drops[0][2] == _moves[3] and _picked == [1] and _confirmed == 1, "strada 2, poi tasto 4: %s lascia il posto a %s, e la strada scelta è la seconda" % [_moves[3].display_name, signature.display_name])
 	# La firma di prima lascia il posto a quella nuova; oppure quella nuova non entra.
 	for case: Array in [[KEY_1, _moves[0], "tasto 1: la firma di prima lascia il posto"], [KEY_5, signature, "tasto 5: si tengono queste, la firma nuova non entra"]]:
 		_screen.on_evolution_changed(false)
 		_drops.clear()
 		_picked.clear()
-		_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+		_offer(WIDE.paths.slice(0, 3))
 		await _settle()
 		await _press_key(KEY_1)
 		await _settle()
@@ -217,7 +265,7 @@ func _check_links() -> void:
 	gems.resize(_moves.size())
 	gems[3] = LINKS.gems[1]
 	_screen.on_technique_gems_changed(gems)
-	_screen.on_evolution_offered(MOLE, _data, 0, 1, "livello 5")
+	_offer()
 	await _frames(2)
 	var signature: TechniqueData = _data.stage_signature_moves(1)[0]
 	var line: String = TechniqueInfo.character_line(signature)

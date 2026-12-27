@@ -73,10 +73,15 @@ func _check_line(data: MonsterData) -> void:
 	var who: String = _who(data)
 	_check(who, "ha un elemento", data.primary_type != null, "")
 	_check(who, "ha 3 stadi", data.stages.size() == 3, "%d" % data.stages.size())
+	# Le passive (docs/PIANO_PASSIVE.md): tre diverse, con le due frasi e il loro effetto.
+	var passives: Array[PassiveData] = data.all_passives()
+	_check(who, "2 passive normali e una nascosta", data.passives.size() == 2 and data.hidden_passive != null and passives.size() == 3, "%d" % passives.size())
+	for k in passives.size():
+		var passive: PassiveData = passives[k]
+		_check(who, "passiva %d: diversa dalle altre, con effetto e frasi per partita e duello" % (k + 1), passives.find(passive) == k and passive.effect != PassiveData.Effect.NONE and not passive.display_name.is_empty() and not passive.description.is_empty() and not passive.duel_text.is_empty(), passive.display_name)
 	for k in data.stages.size():
 		var stage: StageData = data.stages[k]
 		_check(who, "stadio %d: nome e sprite" % (k + 1), not stage.display_name.is_empty() and stage.sprite != null, stage.display_name)
-		_check(who, "stadio %d: 2 passive" % (k + 1), stage.passives.size() == 2, "%d" % stage.passives.size())
 		_check(who, "stadio %d: evoluzione giusta" % (k + 1), (k == 0) == (stage.evolution == StageData.Evolution.NONE), "%d" % stage.evolution)
 		# Dal passo M4 lo stadio non ha più tecniche fisse: porta solo le firme.
 		_check(who, "stadio %d: niente più tecniche fisse dello stadio" % (k + 1), not "techniques" in stage, "")
@@ -460,6 +465,8 @@ func _row(data: MonsterData) -> Control:
 	info.add_child(_label(" · ".join(stats), 13, Color(1, 1, 1, 0.8)))
 	info.add_child(_label("Cresce in: %s e %s" % [STAT_NAMES[data.growth_main_a], STAT_NAMES[data.growth_main_b]], 13, Color(1, 1, 1, 0.8)))
 	info.add_child(_label("Parti: %s" % ", ".join(_part_names(data.body_parts_at(2))), 13, Color(1, 1, 1, 0.8)))
+	for passive: PassiveData in data.all_passives():
+		info.add_child(_label("Passiva: %s%s" % [passive.display_name, " (nascosta)" if passive == data.hidden_passive else ""], 13, Color(1, 1, 1, 0.8)))
 	row.add_child(info)
 	for k in data.stages.size():
 		row.add_child(_stage_box(data.stages[k], k))
@@ -482,8 +489,6 @@ func _stage_box(stage: StageData, index: int) -> Control:
 	box.add_child(_label(_evolution_text(stage), 12, Color(1, 0.9, 0.6)))
 	for entry: MoveEntry in stage.signatures:
 		box.add_child(_move_label("Firma: ", entry, ""))
-	for passive: PassiveData in stage.passives:
-		box.add_child(_label("• " + passive.display_name, 12, Color(1, 1, 1, 0.75)))
 	return box
 
 

@@ -27,8 +27,7 @@ extends CanvasLayer
 ##    zero e sotto terra, più forte e più grande con più carica, del colore
 ##    della carica) e il mucchio di terra sopra di lei sotto terra (più grande
 ##    e più chiaro con più carica), agli stadi 2 e 3;
-## 9. Gallerie profonde (stadio 3, al posto di Schegge): sotto terra la carica
-##    cresce il doppio più in fretta.
+## 9. allo stadio 3 la carica c'è ancora, e sotto terra cresce come prima.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Carica della talpa: tutto come previsto (N controlli)." oppure cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
@@ -199,7 +198,7 @@ func _run() -> void:
 	await _test_undermine()
 	await _test_looks(1)
 	await _evolve(2)
-	await _test_deep_tunnels()
+	await _test_stage_3()
 	await _test_looks(2)
 	_report()
 
@@ -558,25 +557,18 @@ func _test_looks(stage: int) -> void:
 	squad._set_burrow_charge(TALPA, 0.0)
 
 
-# --- 9. Gallerie profonde ---------------------------------------------------------------------
+# --- 9. Lo stadio 3 ---------------------------------------------------------------------------
 
-func _test_deep_tunnels() -> void:
-	var p: PassiveData = _data.stages[2].passives[1]
-	var group: String = p.display_name
+func _test_stage_3() -> void:
+	var group: String = "stadio 3"
 	_current = group
-	_check(group, "è la passiva dello stadio 3 al posto di Schegge (x%.0f)" % p.multiplier, p.effect == PassiveData.Effect.DEEP_TUNNELS and p.display_name == "Gallerie profonde" and p.multiplier > 1.0, "")
-	_check(group, "allo stadio 3 la carica c'è ancora (HUD \"%s\")" % hud.shown_burrow_charge(TALPA), hud.shown_burrow_charge(TALPA).begins_with("Carica ") and squad._behavior(TALPA) == MonsterData.Behavior.UNDERGROUND_EDGE, "")
-	for with: bool in [false, true]:
-		squad.set_passive(TALPA, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		await _park(SIDE_TOP if with else SIDE_BOTTOM)
-		squad._set_burrow_charge(TALPA, 0.0)
-		await _wait(0.1)
-		var from: int = _log.size()
-		await _send_and_settle(SIDE_BOTTOM if with else SIDE_TOP)
-		var rate: float = _data.burrow_charge_per_second * (p.multiplier if with else 1.0)
-		_check_rate("%s, %s" % [group, tag], _log.slice(from), rate, 0.0)
-	squad.set_passive(TALPA, null)
+	_check(group, "la carica c'è ancora (HUD \"%s\")" % hud.shown_burrow_charge(TALPA), hud.shown_burrow_charge(TALPA).begins_with("Carica ") and squad._behavior(TALPA) == MonsterData.Behavior.UNDERGROUND_EDGE, "")
+	await _park(SIDE_BOTTOM)
+	squad._set_burrow_charge(TALPA, 0.0)
+	await _wait(0.1)
+	var from: int = _log.size()
+	await _send_and_settle(SIDE_TOP)
+	_check_rate(group, _log.slice(from), _data.burrow_charge_per_second, 0.0)
 	squad._set_burrow_charge(TALPA, 0.0)
 
 

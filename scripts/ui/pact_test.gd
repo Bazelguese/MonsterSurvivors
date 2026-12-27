@@ -130,11 +130,10 @@ func _ready() -> void:
 		_recruit_moves.append([id, slot, moves.duplicate()])
 		_final_order.append("mosse"))
 	_pact.pact_declined.connect(func(id: int) -> void: _declined.append(id))
-	# Una passiva per mostro (la seconda del primo stadio), come dalla scelta della squadra.
+	# Una passiva per mostro (la seconda delle due normali), come dalla scelta della squadra.
 	var passives: Array[PassiveData] = []
 	for member: MonsterData in squad_members:
-		var choices: Array[PassiveData] = member.passives_at(0)
-		passives.append(choices[1] if choices.size() > 1 else null)
+		passives.append(member.passives[1])
 	_squad.on_passives_chosen(passives)
 	_squad.on_squad_chosen(squad_members)
 	print("Patto: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
@@ -600,8 +599,7 @@ func _distinct_from_list(offers: Array) -> bool:
 
 # La passiva che la squadra ha detto per lo slot (dalla prova: quella scelta).
 func _squad_passive(slot: int) -> PassiveData:
-	var choices: Array[PassiveData] = squad_members[slot].passives_at(0)
-	return choices[1] if choices.size() > 1 else null
+	return squad_members[slot].passives[1]
 
 
 # Il domatore in quel punto (come se ci fosse arrivato camminando).
