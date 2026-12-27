@@ -40,9 +40,10 @@ RIG_FORMULAS = (
     "config.windup_distance * (1.0 - config.windup_push * push)",
     # on_technique_launched e _apply: il colpo di camera accorcia la distanza che c'e'
     "_punch = config.finale_punch if finale else config.punch",
-    # (tutto, o accanto a una roccia una parte: qui si conta sempre tutto)
-    "var punch: float = _punch",
-    "punch = _fitting_punch()",
+    # (tutto, o accanto a una roccia una parte, che dopo il colpo puo' solo calare: qui si conta
+    # sempre tutto, e le parti in mezzo sono le stesse di uno scatto intero che si spegne)
+    "var punch: float = minf(_fitted_punch, _punch) if _stays_above_rocks() else _punch",
+    "fits = minf(move_toward(_fitted_punch, minf(fits, _fitted_punch), delta * config.punch_recovery), _punch)",
     "CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))",
     # Dove guarda, rispetto a chi inquadra. _target: il Focus guarda un po' alla destra
     # dello schermo, secondo quanto e' larga

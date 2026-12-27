@@ -8,6 +8,8 @@
 
 Sostituisce, se entra nel gioco vero, la regola del 2026-12-19 "il boss non si affronta nell'arena" (`DESIGN.md`). Il duello a turni resta com'è.
 
+*Dal 2026-12-27 il gigante è il boss in 3D (`docs/superpowers/specs/2026-12-26-boss-3d-design.md`): dove qui si parla di sprite, zampa a parte e shader `duel_boss`, è storia.*
+
 ## 1. Il rischio: due volte lo stesso boss
 
 Se nell'arena il gigante ha una barra della vita, il duello diventa un doppione. Quindi i due momenti chiedono cose diverse:

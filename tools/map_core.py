@@ -3,8 +3,8 @@
 Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
 (Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
 curve morbide, distanze, punti vietati, pendenze, regioni collegate, altezze
-in un punto, la linea dove ci si ferma, la griglia di dove si puo' stare, il
-tetto di terreno e rocce, il pavimento dell'occhio della camera, luce cotta del
+in un punto, la linea dove ci si ferma, la griglia di dove si puo' stare, quella
+delle strade, il tetto di terreno e rocce, il pavimento dell'occhio della camera, luce cotta del
 rilievo, scrittura dei file per Godot (PNG delle altezze, PNG a tre canali e
 .tres).
 Le rocce sono in map_rocks.py.
@@ -16,7 +16,7 @@ tabella: una riga per z, una colonna per x, estremi compresi.
 import math
 import re
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from PIL import Image
@@ -24,6 +24,14 @@ from PIL import Image
 # Lato di una casella della griglia dei punti vietati (come la griglia dell'orda).
 BLOCK_CELL = 1.0
 STOP_SAMPLE = 0.05  # quanto e' fitta la linea dove ci si ferma, prima di prenderne i punti
+# I valori della griglia di dove si puo' stare (walk.png), come in MapShape. "rock" e' anche
+# l'orlo del bordo.
+WALK_OUTSIDE = 1
+WALK_MARKS = {"rock": 2, "water": 3}
+MARK_SLACK = 0.001  # quanto si allargano ancora i segni: gli arrotondamenti del gioco
+# I bit della griglia delle strade (routes.png), come in MapShape.
+ROUTE_NO_WALK = 1  # chiusa per chi cammina
+ROUTE_NO_FLOAT = 2  # chiusa per chi fluttua
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +115,7 @@ class MapBuild:
     # Quanto spazio si tiene chi cammina o fluttua oltre lo spessore di un ostacolo, per
     # tipo ("rock", "water"). Il bordo non c'e': il suo spessore lo comprende gia'.
     rooms: dict[str, float] = field(default_factory=dict)
+    route_cell: float = BLOCK_CELL  # lato di una casella della griglia delle strade
     rock_shapes: list[list] = field(default_factory=list)  # una lista di blocchi per forma
     rocks: list[tuple] = field(default_factory=list)  # (x, z, yaw, scale, mesh_index)
     # Gli oggetti disegnati (map_props.py): il foglio coi disegni (PropSheet), quanto si
@@ -151,11 +160,11 @@ def grid_points(rect, cell):
     return np.meshgrid(xs, zs)
 
 
-def block_centers(rect):
+def block_centers(rect, cell=BLOCK_CELL):
     """Le x e le z del centro di ogni casella dei punti vietati."""
     x0, z0, width, depth = rect
-    xs = x0 + (np.arange(round(width / BLOCK_CELL)) + 0.5) * BLOCK_CELL
-    zs = z0 + (np.arange(round(depth / BLOCK_CELL)) + 0.5) * BLOCK_CELL
+    xs = x0 + (np.arange(round(width / cell)) + 0.5) * cell
+    zs = z0 + (np.arange(round(depth / cell)) + 0.5) * cell
     return np.meshgrid(xs, zs)
 
 
@@ -390,9 +399,10 @@ def stop_line(build, step):
 
 
 def walk_grid(build):
-    """Dove si puo' stare, un byte per ognuna delle altezze: 0 dentro la linea dove ci si
-    ferma, 1 oltre (o sopra). Senza bordo si sta dappertutto. I valori 2 (roccia) e 3
-    (acqua) sono riservati: per ora qui non ci sono."""
+    """Dove si puo' stare, un byte per ognuna delle altezze: 1 oltre la linea dove ci si
+    ferma (o sopra); dentro, 2 dove una roccia o il bordo sono vicini, 3 dove lo e' l'acqua
+    (la roccia vince: ferma anche chi fluttua), 0 dove si passa. I segni 2 e 3 sono larghi
+    (near_blocked): in una cella con 0 ogni punto e' libero, non solo il centro."""
     x, z = grid_points(build.rect, build.cell)
     grid = np.zeros(x.shape, dtype=np.uint8)
     line = stop_line(build, build.cell)
@@ -400,7 +410,30 @@ def walk_grid(build):
         depth = polygon_depth(line)
         for row in range(len(grid)):  # una riga alla volta: tutte insieme non stanno in memoria
             grid[row] = depth(x[row], z[row]) <= 0.0
+    inside = grid != WALK_OUTSIDE
+    grid[inside & near_blocked(build, {"water"}, x, z)] = WALK_MARKS["water"]
+    grid[inside & near_blocked(build, {"rock", "border"}, x, z)] = WALK_MARKS["rock"]
     return grid
+
+
+def near_blocked(build, kinds, x, z):
+    """Vero dove entro mezza diagonale di una cella delle altezze da (x, z) c'e' un punto
+    vietato da uno dei tipi dati, spazio di chi cammina compreso. E' blocked_at con gli
+    ostacoli piu' larghi di tanto e i guadi piu' stretti di altrettanto: mai meno del
+    giusto, un filo di piu' solo negli spigoli fra acqua e guado."""
+    wide = build.cell * math.sqrt(0.5) + MARK_SLACK
+    rooms = {kind: build.rooms.get(kind, 0.0) + wide for kind in kinds}
+    return blocked_at(replace(build, ford_width=build.ford_width - 2 * wide), kinds, x, z, rooms)
+
+
+def route_grid(build):
+    """La griglia delle strade, per chi cerca la via: un byte per casella di `route_cell`,
+    giudicata al centro come blocked_grid con lo spazio di chi cammina. ROUTE_NO_WALK dove
+    non si cammina, ROUTE_NO_FLOAT dove non si fluttua."""
+    x, z = block_centers(build.rect, build.route_cell)
+    solid = blocked_at(build, {"rock", "border"}, x, z, build.rooms)
+    wet = blocked_at(build, {"water"}, x, z, build.rooms)
+    return ((solid | wet) * ROUTE_NO_WALK + solid * ROUTE_NO_FLOAT).astype(np.uint8)
 
 
 # ---------------------------------------------------------------------------

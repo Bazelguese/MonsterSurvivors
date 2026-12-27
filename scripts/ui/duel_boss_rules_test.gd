@@ -131,7 +131,7 @@ func _check_promises() -> void:
 			for i: int in 3:
 				_duel._life[i] = 400.0
 			_duel._tamer_hp = 70
-			_duel._help._life_at_start = 70.0 if target == 0 else 400.0
+			_duel._help._lives_at_start[target] = 70.0 if target == 0 else 400.0
 			_duel._help.soak[3] = 7.0
 			_duel._fighter_shield[1] = 1 if target == 1 else 0
 			var said: DuelInterventions.Outcome = _duel._help.predict(_duel._help.plan_of(0, 1))
@@ -152,6 +152,10 @@ func _check_promises() -> void:
 func _check_stuck() -> void:
 	_duel_with("squalo", _trio())
 	_duel._boss_hp = 40000
+	# Qui si incassa e basta: se cade il domatore il duello finisce, se cade un mostro il boss fa un attacco in meno.
+	_duel._tamer_hp = 9000
+	for i: int in 3:
+		_duel._life[i] = 9000.0
 	_finish_turn_all()
 	_to_attack()
 	_check(_duel.is_special(), "l'attacco speciale")

@@ -139,6 +139,8 @@ class Covered extends RefCounted:
 	var changed: int = 0
 	var right: int = 0
 	var astray: int = 0
+	## Di quelli fuori posto, quanti non toccano nemmeno un pixel coperto (li conta la partita).
+	var loose: int = 0
 	var off: int = 0
 	var bare: int = 0
 	var gap: int = 0

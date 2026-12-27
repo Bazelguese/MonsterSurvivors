@@ -1,0 +1,360 @@
+class_name ZonesGiantBody
+extends Node3D
+## Il gigante col suo corpo in 3D (BossModel, dai dati di BossBodyData): lo muove
+## con le fasi e i punti che dice ZonesGiant. Cammina e corre sulle quattro mani, si mette davanti al
+## punto da colpire e ci cala la mano, che resta lì finché non la libera. Solo disegno: dove e quando
+## colpisce non lo decide lui. Lo crea ZonesGiantView.
+
+## Sotto questa distanza (unità) e questo angolo (gradi) è già al suo posto.
+const THERE: float = 0.4
+const FACING: float = 3.0
+const SLEEPS: Array[ZonesGiant.Phase] = [ZonesGiant.Phase.ASLEEP, ZonesGiant.Phase.CALLED, ZonesGiant.Phase.DOZING]
+## Dopo un colpo la mano resta giù un attimo prima che si sposti.
+const HAND_STAYS: float = 0.16
+const FLASH_SECONDS: float = 0.22
+const FLASH: float = 0.55
+## Quanto lo scuote una mossa che gli prende la mano, in unità.
+const JOLT: float = 0.35
+## A che altezza passa la mano mentre spazza, in parti della grandezza.
+const SWEEP_HEIGHT: float = 0.3
+const HAND_HEIGHT: float = 0.1
+## Dove si apre ancora la terra se il colpo è lungo una riga, in parti della strada fino alla mano.
+const LINE_CRACKS: Array[float] = [0.55, 1.35]
+
+var config: ZonesConfig
+var terrain: TerrainData
+
+var _data: BossBodyData
+var _model: BossModel
+var _rubble: DuelRubble
+var _crater: ZonesGiantCrater
+var _sim_speed: float = 1.0
+var _phase: ZonesGiant.Phase = ZonesGiant.Phase.HIDDEN
+var _left: float = 0.0
+var _length: float = 1.0
+## Dove sta il corpo e da che parte guarda (gradi, 0 = verso +z).
+var _stand: Vector2 = Vector2.ZERO
+var _yaw: float = 0.0
+## Dove dice ZonesGiant che è, e il domatore.
+var _at: Vector2 = Vector2.ZERO
+var _tamer: Vector2 = Vector2.ZERO
+var _surfaced: bool = false
+var _angry: bool = false
+## Il colpo: quale, i due capi della strada della mano, dove si mette il corpo, girato come, con che mano.
+var _blow: ZonesGiant.Blow = ZonesGiant.Blow.STOMP
+var _from: Vector2 = Vector2.ZERO
+var _to: Vector2 = Vector2.ZERO
+var _start: Vector2 = Vector2.ZERO
+var _spot: Vector2 = Vector2.ZERO
+var _start_yaw: float = 0.0
+var _spot_yaw: float = 0.0
+var _kind: String = BossModel.SLAM
+var _hand: String = "R"
+var _travel: float = 0.0
+var _swinging: bool = false
+var _flash: float = 0.0
+var _jolt: float = 0.0
+
+
+func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
+	_data = body
+	config = drawn
+	terrain = ground
+	_model = body.duel_scene.instantiate() as BossModel
+	# Lo stesso corpo del duello, alto quanto il gigante.
+	_model.config = _model.config.duplicate()
+	_model.config.size *= config.giant_size / body.height
+	_model.config.strike_grow = body.lair_hand_grow
+	_model.open_color = body.lair_open_color
+	add_child(_model)
+	_model.set_process(false)
+	_model.exact = true
+	_model.teach(terrain)
+	_model.landed.connect(_on_landed)
+	_rubble = DuelRubble.new()
+	add_child(_rubble)
+	_rubble.grain = config.giant_size / body.height
+	_crater = ZonesGiantCrater.new()
+	add_child(_crater)
+
+
+func model() -> BossModel:
+	return _model
+
+
+func rubble() -> DuelRubble:
+	return _rubble
+
+
+func crater() -> ZonesGiantCrater:
+	return _crater
+
+
+## Dov'è la mano che colpisce, nel mondo.
+func strikes_at() -> Vector3:
+	return _model.palm("F" + _hand)
+
+
+func _process(delta: float) -> void:
+	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
+	if not is_visible_in_tree():
+		return
+	var sim: float = delta * _sim_speed
+	_left = maxf(_left - sim, 0.0)
+	_jolt = move_toward(_jolt, 0.0, sim / 0.3)
+	match _phase:
+		ZonesGiant.Phase.CALM:
+			_turn(_yaw_to(_tamer - _stand), sim)
+			if _model.current_movement() != BossModel.WAKE:
+				_step(_at, maxf(config.giant_walk * 1.2, _stand.distance_to(_at) * 3.0), sim)
+		ZonesGiant.Phase.WAKING, ZonesGiant.Phase.RAGING:
+			_turn(_yaw_to(_tamer - _stand), sim)
+		ZonesGiant.Phase.WARNING:
+			_warn(sim)
+		ZonesGiant.Phase.LIFTING:
+			if _length - _left > HAND_STAYS:
+				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
+	_place()
+	_model.advance(sim)
+	_model.paint(&"flash", _flash * FLASH)
+	_rubble.advance(sim)
+	_crater.advance(sim)
+
+
+# --- Collegamenti (li gira ZonesGiantView) ------------------------------------------------
+
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+func on_tamer_position_changed(at: Vector3) -> void:
+	_tamer = Vector2(at.x, at.z)
+
+
+func on_surfaced() -> void:
+	_surfaced = true
+
+
+func on_enraged() -> void:
+	_angry = true
+
+
+func on_paw_struck() -> void:
+	_flash = 1.0
+	_jolt = 1.0
+
+
+func on_blow_chosen(blow: ZonesGiant.Blow, from: Vector2, to: Vector2) -> void:
+	_blow = blow
+	_from = from
+	_to = to
+
+
+func on_posed(at: Vector2) -> void:
+	_at = at
+	if _phase in SLEEPS:
+		_lie_down()
+
+
+func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
+	var before: ZonesGiant.Phase = _phase
+	_phase = phase
+	_length = seconds
+	_left = seconds
+	_start = _stand
+	_start_yaw = _yaw
+	if before == ZonesGiant.Phase.STUCK:
+		_crater.close()
+	match phase:
+		ZonesGiant.Phase.ASLEEP, ZonesGiant.Phase.CALLED, ZonesGiant.Phase.DOZING:
+			if not before in SLEEPS:
+				_model.play(BossModel.ASLEEP)
+			_lie_down()
+		ZonesGiant.Phase.WAKING:
+			if _surfaced:
+				_stand = _at
+				_yaw = _yaw_to(_tamer - _at)
+				_model.reset()
+			_model.play(BossModel.EMERGE if _surfaced else BossModel.WAKE)
+		ZonesGiant.Phase.CALM:
+			if before == ZonesGiant.Phase.DOZING:
+				_model.play(BossModel.WAKE)
+		ZonesGiant.Phase.RAGING:
+			_model.play(BossModel.ROAR)
+			_model.ember = _data.lair_rage_glow
+		ZonesGiant.Phase.WARNING:
+			_plan()
+		ZonesGiant.Phase.STUCK:
+			_model.hold_down(_hand, _on_ground(_to, HAND_HEIGHT))
+			_crack(_to)
+		ZonesGiant.Phase.LIFTING:
+			if before == ZonesGiant.Phase.WARNING:
+				_crack(_to, _length)
+		ZonesGiant.Phase.FALLING:
+			_model.fall()
+
+
+# Mentre dorme sta dov'è la tana, rivolto al varco: è dalla parte del centro della mappa.
+func _lie_down() -> void:
+	_stand = _at
+	_yaw = _yaw_to(-_at)
+
+
+# --- Il colpo -----------------------------------------------------------------------------
+
+# Dove si mette il corpo, e con che mano colpisce.
+func _plan() -> void:
+	_swinging = false
+	var way: Vector2 = _to - _at
+	match _blow:
+		ZonesGiant.Blow.SWEEP:
+			# Resta dov'è e si gira con la mano: comincia dalla parte da cui viene.
+			_kind = BossModel.SWEEP
+			var middle: float = _yaw_to((_from - _at).normalized() + way.normalized())
+			_hand = "L" if angle_difference(deg_to_rad(middle), deg_to_rad(_yaw_to(_from - _at))) > 0.0 else "R"
+			_spot = _at
+			_spot_yaw = middle
+		_:
+			_kind = BossModel.SLAM if _blow == ZonesGiant.Blow.STOMP else DuelBoss.STRIKES[_data.lair_line_gesture]
+			# Le mani si danno il cambio.
+			_hand = "L" if _hand == "R" else "R"
+			var from: Vector2 = _stand if _blow == ZonesGiant.Blow.STOMP else _at
+			var line: Vector2 = _to - from
+			if line.length() < 1.0:
+				line = _forward(_yaw)
+			_spot = _to - line.normalized() * clampf(line.length(), _data.lair_stand.x, _data.lair_stand.y)
+			_spot_yaw = _yaw_to(line) - _data.lair_side_degrees * (1.0 if _hand == "L" else -1.0)
+	var turned: float = absf(rad_to_deg(angle_difference(deg_to_rad(_yaw), deg_to_rad(_spot_yaw))))
+	var needs: float = maxf(_stand.distance_to(_spot) / _data.lair_run, turned / (_data.lair_turn * 2.0))
+	_travel = 0.0 if _stand.distance_to(_spot) < THERE and turned < FACING else clampf(needs, 0.2, _length * _data.lair_run_share)
+
+
+func _warn(sim: float) -> void:
+	var gone: float = _length - _left
+	if gone < _travel:
+		var share: float = smoothstep(0.0, 1.0, gone / _travel)
+		var speed: float = _start.distance_to(_spot) / _travel * 1.5
+		var before: Vector2 = _stand
+		_stand = _start.lerp(_spot, share)
+		_yaw = _start_yaw + rad_to_deg(angle_difference(deg_to_rad(_start_yaw), deg_to_rad(_spot_yaw))) * share
+		_gait(speed * (1.0 if (_stand - before).dot(_forward(_yaw)) >= 0.0 else -1.0), true)
+		return
+	if not _swinging:
+		_stand = _spot
+		_yaw = _spot_yaw
+		var late: float = _data.lair_sweep_seconds if _blow == ZonesGiant.Blow.SWEEP else 0.0
+		if _left <= maxf(_data.lair_swing_seconds + late, _length * 0.35):
+			_swinging = true
+			_model.strike(_kind, _landing(), maxf(_left - late, 0.1), _hand)
+		elif not _model.is_poised():
+			_model.poise(StringName(_kind + _hand), _on_ground(_to, HAND_HEIGHT))
+	elif _blow == ZonesGiant.Blow.SWEEP:
+		# Il corpo si gira con la mano, di scatto.
+		var turn: float = _data.lair_sweep_degrees * (-1.0 if _hand == "L" else 1.0)
+		_yaw = _spot_yaw + turn * smoothstep(_data.lair_sweep_seconds * 2.0, 0.0, _left)
+		_model.retarget(_landing())
+	if _swinging and sim > 0.0 and _left <= 0.0:
+		_model.retarget(_on_ground(_to, HAND_HEIGHT))
+
+
+# Il punto dove sta andando la mano adesso.
+func _landing() -> Vector3:
+	if _blow != ZonesGiant.Blow.SWEEP:
+		return _on_ground(_to, HAND_HEIGHT)
+	var share: float = clampf(1.0 - _left / (_data.lair_sweep_seconds * 2.0), 0.0, 1.0)
+	var arm: Vector2 = _from - _at
+	return _on_ground(_at + arm.rotated(arm.angle_to(_to - _at) * share), lerpf(SWEEP_HEIGHT, HAND_HEIGHT, share * share))
+
+
+func _on_landed(id: StringName, _where: Vector3) -> void:
+	match id:
+		BossModel.EMERGE:
+			_burst(_stand, Vector3.ZERO)
+			_crater.open(terrain, _stand, config.giant_rise_radius * 0.6, _data.lair_slabs * 2, _data.lair_crater.y * 1.4, _data.lair_ground_color, 2.0)
+		BossModel.FALL:
+			_burst(_stand, Vector3.ZERO)
+		BossModel.WAKE, BossModel.ROAR:
+			pass
+		_:
+			# La spazzata tocca terra a metà strada, e trascina tutto con sé.
+			var at: Vector3 = _landing()
+			var way: Vector2 = (_to - _from).normalized() if _blow == ZonesGiant.Blow.SWEEP else Vector2.ZERO
+			_burst(Vector2(at.x, at.z), Vector3(way.x, 0.0, way.y) * 1.6)
+
+
+# La terra si spacca attorno alla mano: finché resta giù, o per seconds secondi.
+func _crack(at: Vector2, seconds: float = 0.0) -> void:
+	_crater.open(terrain, at, _data.lair_crater.x, _data.lair_slabs, _data.lair_crater.y, _data.lair_ground_color, seconds)
+	if _blow == ZonesGiant.Blow.LINE and config.boss.line_move.is_physical():
+		# La terra si apre lungo tutta la riga.
+		for share: float in LINE_CRACKS:
+			_crater.open(terrain, _at + (at - _at) * share, _data.lair_crater.x * 0.6, _data.lair_slabs / 2, _data.lair_crater.y * 0.8, _data.lair_ground_color, seconds)
+	if _blow == ZonesGiant.Blow.SWEEP:
+		_burst(at, Vector3.ZERO)
+
+
+func _burst(at: Vector2, push: Vector3) -> void:
+	_rubble.ground = TerrainData.height(terrain, at)
+	_rubble.burst(Vector3(at.x, 0.0, at.y), _data.lair_rubble_count, push, _data.lair_ground_color * 1.5, _data.lair_ground_color * 2.2)
+
+
+# --- Dove sta e come ci va ------------------------------------------------------------------
+
+func _step(to: Vector2, speed: float, sim: float) -> void:
+	var before: Vector2 = _stand
+	_stand = _stand.move_toward(to, speed * sim)
+	var moved: Vector2 = _stand - before
+	if sim <= 0.0:
+		return
+	var pace: float = moved.length() / sim
+	# Mentre indietreggia da un colpo la mano deve prima staccarsi.
+	_gait(pace * (1.0 if moved.dot(_forward(_yaw)) >= 0.0 else -1.0), pace > 0.05)
+
+
+func _turn(to: float, sim: float) -> void:
+	var left: float = rad_to_deg(angle_difference(deg_to_rad(_yaw), deg_to_rad(to)))
+	if absf(left) < FACING and _phase == ZonesGiant.Phase.CALM and _model.current_movement() == BossModel.IDLE:
+		return
+	_yaw += clampf(left * 0.12, -1.0, 1.0) * _data.lair_turn * sim
+
+
+# Cammina, corre o sta fermo, secondo quanto si sposta. Un gesto che sta finendo (l'urlo, la mano che
+# torna) non si interrompe se il corpo è fermo.
+func _gait(speed: float, moves: bool) -> void:
+	var walking: bool = _model.current_movement() in [BossModel.WALK, BossModel.RUN]
+	if moves and absf(speed) >= _data.lair_run_from:
+		_model.run(speed)
+	elif moves:
+		_model.walk(speed)
+	elif walking:
+		_model.play(BossModel.IDLE)
+
+
+# Il corpo posato sul pendio: quattro mani, quattro quote.
+func _place() -> void:
+	var turned: Basis = Basis(Vector3.UP, deg_to_rad(_yaw))
+	var reach: float = _model.config.size
+	var high: PackedFloat32Array = PackedFloat32Array()
+	for way: Vector3 in [turned.x, -turned.x, turned.z, -turned.z]:
+		high.append(TerrainData.height(terrain, _stand + Vector2(way.x, way.z) * reach))
+	var right: Vector3 = turned.x + Vector3.UP * (high[0] - high[1]) / (2.0 * reach)
+	var ahead: Vector3 = turned.z + Vector3.UP * (high[2] - high[3]) / (2.0 * reach)
+	var up: Vector3 = ahead.cross(right).normalized()
+	var side: Vector3 = right.slide(up).normalized()
+	var jolt: Vector3 = Vector3.ZERO
+	if _jolt > 0.0:
+		jolt = -turned.z * JOLT * _jolt + turned.x * sin(_jolt * 40.0) * JOLT * 0.5 * _jolt
+	_model.transform = Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3.ONE * _model.config.size),
+			Vector3(_stand.x, (high[0] + high[1] + high[2] + high[3]) * 0.25, _stand.y) + jolt)
+
+
+func _on_ground(at: Vector2, share: float = 0.0) -> Vector3:
+	return TerrainData.ground(terrain, at, share * _model.config.size)
+
+
+func _yaw_to(way: Vector2) -> float:
+	return rad_to_deg(atan2(way.x, way.y)) if way.length_squared() > 0.0001 else _yaw
+
+
+func _forward(yaw: float) -> Vector2:
+	return Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))

@@ -21,6 +21,11 @@ extends Resource
 ## nel raggio della tecnica attorno al punto mirato, il primo proprio lì.
 @export var scatter_strikes: int = 0
 
+@export_group("Ostacoli della mappa")
+## Se un ostacolo lascia a una carica meno strada di così (unità), l'élite non la comincia: prova
+## l'altra mossa, o aspetta di avere spazio.
+@export var min_charge_run: float = 0.0
+
 @export_group("Area segnata a terra")
 ## Colore dell'area segnata (rosso-viola).
 @export var telegraph_color: Color = Color.WHITE

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-looping = Array[StringName]([&"idle", &"run", &"ride", &"guard", &"after"])
+looping = Array[StringName]([&"idle", &"run", &"ride", &"saddled", &"guard", &"after"])
 passing = Array[StringName]([&"order", &"hit", &"stop", &"ready", &"win"])
 resting = &"guard"
 gesture = &"ready"
@@ -56,8 +56,16 @@ over_turn_degrees = 80.0
 over_turn_speed = 360.0
 over_lean = 6.0
 seated_size = 0.7
-seated_hips = 0.85
-seated_back = 0.5
+seated_hips = 0.79
+seated_tilt = 0.9
+seated_turn = 35.0
+seated_weight = 0.3
+seated_weight_still = 0.5
+seated_room = 0.06
+seated_hip_room = 0.05
+seated_spring = 420.0
+seated_brake = 26.0
+seated_loose = 0.04
 light_from = Vector3(-0.6, 0.8, 0.25)
 tone_dark = Color(0.4, 0.38, 0.62, 1)
 tone_middle = Color(0.8, 0.76, 1, 1)

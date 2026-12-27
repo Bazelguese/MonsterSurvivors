@@ -48,6 +48,9 @@ signal monster_targeted(monster: int, attack: int, active: bool)
 ## Per non mirare troppo lontano: la velocità stimata del domatore non supera
 ## la sua velocità massima.
 @export var tamer_data: TamerData
+## La mappa con gli ostacoli: l'area segnata finisce dove l'élite può arrivare davvero (vuoto =
+## arriva dove mira).
+@export var map_shape: MapShape
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -258,9 +261,12 @@ func _start_attack(id: int, state: Dictionary, kind: EnemyData, target: Vector2,
 		var technique: TechniqueData = techniques[index]
 		if technique == null or distance > _reach(technique):
 			continue
-		state["next"] = index + 1
 		var aim: Vector2 = target + velocity * kind.elite_aim_lead_seconds
 		_aim(state, technique, from, aim)
+		# Contro un ostacolo non ha dove caricare: come una tecnica che non ci arriva.
+		if map_shape != null and _is_charge(technique) and from.distance_to(state["b"][0]) < config.min_charge_run:
+			continue
+		state["next"] = index + 1
 		_attack_serial += 1
 		state["attack"] = _attack_serial
 		state["technique"] = technique
@@ -299,7 +305,18 @@ static func _reach(technique: TechniqueData) -> float:
 	return technique.radius
 
 
-# Le aree dell'attacco, dalla forma della tecnica.
+## Vero se la tecnica sposta l'élite fino al punto del colpo: un balzo o una carica.
+static func moves_elite(technique: TechniqueData) -> bool:
+	return technique.dash_speed > 0.0 and (technique.effect == TechniqueData.Effect.LEAP_AND_BURN or _is_charge(technique))
+
+
+static func _is_charge(technique: TechniqueData) -> bool:
+	return technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN
+
+
+# Le aree dell'attacco, dalla forma della tecnica. Sulla mappa balzi e cariche finiscono dove
+# l'élite può arrivare, e linee e coni al bordo; le altre aree restano dove sono mirate, anche
+# sopra acqua e rocce (deciso da Davide).
 func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vector2) -> void:
 	var a: PackedVector2Array = PackedVector2Array()
 	var b: PackedVector2Array = PackedVector2Array()
@@ -339,6 +356,12 @@ func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vecto
 			else:
 				a.append(center)
 				b.append(center)
+	if map_shape != null and (moves_elite(technique) or shape != TechniqueData.Shape.CIRCLE):
+		var floats: bool = (state["kind"] as EnemyData).is_floating()
+		for k: int in a.size():
+			var points: PackedVector2Array = LaunchForecast.kept(technique, from, a[k], b[k], map_shape, floats)
+			a[k] = points[0]
+			b[k] = points[1]
 	state["shape"] = shape
 	state["a"] = a
 	state["b"] = b

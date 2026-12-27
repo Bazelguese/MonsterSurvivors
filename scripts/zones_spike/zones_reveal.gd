@@ -13,7 +13,6 @@ signal notches_changed(count: int)
 
 @export var config: ZonesConfig
 @export var chart: TypeChart
-@export var corruption: CorruptionConfig
 
 ## Quante roccaforti ci vogliono per sapere queste cose.
 const FOR_ELEMENT: int = 1
@@ -21,13 +20,16 @@ const FOR_NAME: int = 2
 const FOR_ATTACKS: int = 3
 ## Cosa svela la prossima.
 const NEXT: PackedStringArray = ["il suo primo elemento", "chi è e a cosa è debole", "la sua regola e i suoi attacchi"]
-const PORTRAIT_SIDE: int = 256
 
 
 ## Quello che se ne sa adesso: vuoto dove non si sa.
 class Sight:
 	var display_name: String = "???"
+	## Il suo nome in mezzo a una frase.
+	var name_inside: String = ""
+	## Finché non si sa chi è si vede come sagoma nera (Davide, 2026-12-26: "Lui resta un mistero").
 	var portrait: Texture2D
+	var is_shadow: bool = false
 	var elements: Array[TypeData] = []
 	var weak_to: Array[TypeData] = []
 	var attacks: PackedStringArray = PackedStringArray()
@@ -47,6 +49,7 @@ class Sight:
 
 
 var _portrait: Texture2D
+var _shadow: Texture2D
 var _freed: int = 0
 # Il massimo di roccaforti libere insieme, e se la tana è già aperta (F7).
 var _most: int = 0
@@ -55,7 +58,8 @@ var _open: bool = false
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
-	_portrait = corruption.picture(config.boss.monster.sprite_at(config.boss.stage - 1), PORTRAIT_SIDE)
+	_portrait = config.boss.body.portrait
+	_shadow = config.boss.body.silhouette()
 	sight_changed.emit(sight())
 
 
@@ -84,15 +88,19 @@ func sight() -> Sight:
 	var known: int = maxi(_most, FOR_NAME if _open else 0)
 	var boss: BossData = config.boss
 	var found: Sight = Sight.new()
+	found.portrait = _shadow
+	found.is_shadow = true
 	if known >= FOR_ELEMENT:
 		found.elements.append(boss.types[0])
 	if known >= FOR_NAME:
-		found.display_name = boss.display_name
+		found.display_name = boss.title()
+		found.name_inside = boss.title_inside()
 		found.portrait = _portrait
+		found.is_shadow = false
 		found.elements = boss.types
 		found.weak_to = chart.elements().filter(func(one: TypeData) -> bool: return chart.hits_weakness(one, boss.types))
 	if known >= FOR_ATTACKS:
-		for attack: BossAttackData in boss.attacks:
+		for attack: BossAttackData in boss.attack_list():
 			var hits: int = attack.hit_delays.size()
 			found.attacks.append(attack.display_name if hits <= 1 else "%s (%d colpi)" % [attack.display_name, hits])
 		found.special = boss.special.display_name if boss.special != null else ""
@@ -119,14 +127,14 @@ static func listed(names: Array) -> String:
 func _line(now: Sight) -> String:
 	match _most:
 		FOR_ELEMENT:
-			return "Il boss: un suo elemento è %s" % now.elements[0].display_name
+			return "Chi c'è nella tana? Un suo elemento è %s" % now.elements[0].display_name
 		FOR_NAME:
-			return "Il boss è %s: %s, debole %s" % [now.display_name, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
+			return "Nella tana c'è %s: %s, debole %s" % [now.name_inside, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
 		FOR_ATTACKS:
 			if now.rule.is_empty():
-				return "Nessuna regola speciale; ora conosci i suoi attacchi (M per la mappa)"
-			return "La regola del boss: \"%s\" (M per la mappa)" % now.rule
-	return "Il boss avrà %s" % _shaken_text(now.notches)
+				return "Non ha regole speciali. Ora conosci i suoi attacchi (M per la mappa)"
+			return "La sua regola: \"%s\". Ora conosci anche i suoi attacchi (M per la mappa)" % now.rule
+	return "%s avrà %s" % [now.display_name, _shaken_text(now.notches)]
 
 
 static func _shaken_text(count: int) -> String:
