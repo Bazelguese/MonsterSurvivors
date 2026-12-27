@@ -61,6 +61,8 @@ const ORDER_POPUP: Vector2 = Vector2(0.4, 0.16)
 const GIVEN_POPUP: Vector2 = Vector2(0.4, 0.25)
 ## Cosa ha cambiato un cimelio, sotto ancora e lontano dagli occhi del boss.
 const RELIC_POPUP: Vector2 = Vector2(0.3, 0.34)
+## Dove si legge che una passiva ha cambiato qualcosa: sotto ai cimeli.
+const PASSIVE_POPUP: Vector2 = Vector2(0.3, 0.43)
 const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
@@ -561,7 +563,7 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 ## Da collegare al segnale order_given del duello: il domatore parla.
 func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
 	_struck = false
-	state.order_done = true
+	state.order_done = state.order_done or order.kind != DuelOrderData.Kind.PROTECT
 	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, ORDER_POPUP, 58, On.NOBODY)
 	_rescuing = order.kind == DuelOrderData.Kind.RESCUE
 	for row: DuelOrders.Row in state.order_rows:
@@ -591,6 +593,18 @@ func on_fighter_swapped(slot: int, comer: DuelFighter, stage: int) -> void:
 ## Da collegare al segnale relic_worked del duello: un cimelio ha cambiato qualcosa.
 func on_relic_worked(relic: RelicData, text: String) -> void:
 	_add_popup("%s: %s" % [relic.display_name, text], relic.color.lightened(0.2), RELIC_POPUP, 38, On.NOBODY)
+
+
+## Da collegare al segnale passive_worked del duello: una passiva ha cambiato qualcosa.
+func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void:
+	if passive != null:
+		_add_popup("%s: %s" % [passive.display_name, text], state.fighter_color(fighter).lightened(0.2), PASSIVE_POPUP, 34, On.NOBODY)
+
+
+## Da collegare al segnale passive_tags_changed del duello.
+func on_passive_tags_changed(tags: Dictionary[int, String]) -> void:
+	state.passive_tags = tags
+	_changed()
 
 
 ## Da collegare al segnale order_active_changed del duello.
@@ -930,6 +944,12 @@ func on_boss_downed(down: bool) -> void:
 
 func on_mark_changed(element: TypeData) -> void:
 	state.mark = element
+	_changed()
+
+
+## Da collegare al segnale second_mark_changed del duello.
+func on_second_mark_changed(element: TypeData) -> void:
+	state.second_mark = element
 	_changed()
 
 

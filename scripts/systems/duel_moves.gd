@@ -58,6 +58,8 @@ class Placed:
 	var share: float = 1.0
 	## Mosse in ritardo: com'era il lancio.
 	var launch: Launch
+	## Quanti turni gli sono stati risparmiati (Custode).
+	var kept: int = 0
 
 
 	## Di quanti gradi è cresciuta finora (0 = non cresce, o non ancora).
@@ -80,6 +82,8 @@ class Launch:
 	var notches: float = 1.0
 	## Un compagno l'ha incoraggiato: danno in più (0.4 = +40%).
 	var cheer: float = 0.0
+	## Ogni colpo lascia la bruciatura (Lama rovente).
+	var burns: bool = false
 	## La mossa sta colpendo: le sue parole dicono cosa fa, non cosa potrebbe.
 	var landing: bool = false
 
@@ -178,6 +182,7 @@ func clear_preparations() -> void:
 func _tell_preparations() -> void:
 	var told: Array[DuelOpeningData] = prepared.duplicate()
 	told.append_array(prepared_gone)
+	told.append_array(duel._passives.openings())
 	duel.preparations_changed.emit(told)
 
 
@@ -193,7 +198,7 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 	for i: int in prepared.size():
 		if i != fighter and prepared[i] == data.opening:
 			return true
-	return prepared_gone.has(data.opening)
+	return prepared_gone.has(data.opening) or duel._passives.opens_for(fighter, data)
 
 
 ## Com'è il lancio della mossa adesso.
@@ -201,6 +206,7 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	var launch: Launch = Launch.new()
 	launch.opened = is_opened(fighter, data)
 	launch.returning = duel._class.return_bonus(fighter)
+	launch.burns = duel._passives.burns(fighter)
 	var choice: int = _choice_of(fighter, data)
 	launch.times = duel._stats.times(fighter, choice)
 	launch.affinity = duel._stats.effect_power(fighter, choice, data.strikes())
@@ -707,8 +713,8 @@ func target_usable(data: DuelMoveData, target: int) -> bool:
 		match effect.kind:
 			Kind.HEAL:
 				if i < 0:
-					return duel._tamer_hp < duel._tamer_max_hp
-				return effect.revives if down else duel._life[i] < duel._max_life[i]
+					return duel._tamer_hp < duel._tamer_max_hp or _shields_full(target, effect)
+				return effect.revives if down else duel._life[i] < duel._max_life[i] or _shields_full(target, effect)
 			Kind.SHIELD:
 				return not duel._shield if i < 0 else not down and duel._fighter_shield[i] == 0
 			Kind.GUARD:
@@ -718,6 +724,11 @@ func target_usable(data: DuelMoveData, target: int) -> bool:
 			Kind.CHEER:
 				return i >= 0 and i != duel._actor and not down and cheers[i] <= 0.0
 	return false
+
+
+# Vero se la cura su chi è già pieno diventa uno scudo più grande di quello che ha.
+func _shields_full(target: int, effect: DuelMoveEffect) -> bool:
+	return duel._passives.wastes_nothing(duel._actor) and duel._help.takes_soak(target, effect.amount * duel._stats.affinity(duel._actor))
 
 
 # --- Lancio ---
@@ -787,6 +798,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> vo
 	if cast.hits > 1:
 		duel.flurry_resolved.emit(cast.hits, cast.each)
 	_announce_close(fighter, choice, cast)
+	duel._passives.struck(fighter, cast.hits)
 	discharge(cast.hits)
 	# Il Focus torna una volta sola per lancio.
 	if cast.focus_back > 0.0 and not duel._stats.is_second_time():
@@ -803,6 +815,10 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> vo
 	_stagger(matchup, cast.push, corrupts, launch.notches)
 	if duel.is_over():
 		return
+	if cast.push > 0 and matchup >= 0:
+		duel._passives.pushed(fighter)
+	if launch.burns and not (data.leaves_state and state == TypeData.ElementState.BURN):
+		duel._passives.leave_burn(fighter, launch.affinity)
 	if data.leaves_state and not ate_state and state != TypeData.ElementState.NONE:
 		if data.state_resets:
 			states.reset_duration(state)
@@ -936,7 +952,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 		Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.CRYSTALS, Kind.HEAL_LATER, Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE:
 			placed.append(_place(effect, fighter, choice))
 			if effect.at_once:
-				duel.heal_all(minf(effect.amount * power, 1.0))
+				duel.heal_all(minf(effect.amount * power, 1.0), fighter)
 		Kind.BARRIER:
 			placed.append(_place(effect, fighter, choice))
 			duel.barrier_changed.emit(barrier_life())
@@ -981,7 +997,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 		Kind.SHIELD:
 			duel.give_shield(target, maxf(power - 1.0, 0.0) * duel.config.affinity_shield)
 		Kind.HEAL:
-			duel.heal_target(target, minf(effect.amount * power, 1.0), effect.revives)
+			duel.heal_target(target, minf(effect.amount * power, 1.0), effect.revives, fighter)
 		Kind.GUARD:
 			var guard: Placed = _place(effect, fighter, choice)
 			guard.count = target - 1
@@ -1022,7 +1038,7 @@ func _feed(fighter: int, share: float) -> void:
 	var own: float = duel._life[fighter] / maxf(duel._max_life[fighter], 1.0)
 	var tamer: float = duel._tamer_hp / maxf(duel._tamer_max_hp, 1.0)
 	if minf(own, tamer) < 1.0:
-		duel.heal_target(fighter + 1 if own < tamer else 0, share, false)
+		duel.heal_target(fighter + 1 if own < tamer else 0, share, false, fighter)
 
 
 ## Lo scudo ha fermato taken danni su target (0 = domatore, i+1 = mostro i): se li
@@ -1112,6 +1128,7 @@ func _shove(fighter: int) -> void:
 		duel._add_stagger(duel._stats.notches(fighter))
 	if duel.is_over():
 		return
+	duel._passives.pushed(fighter)
 	for item: Placed in _of_kind(Kind.TRAP):
 		if item.effect.falls_on_shove:
 			placed.erase(item)
@@ -1183,9 +1200,9 @@ func play_return(item: Placed) -> bool:
 func play_heal(item: Placed) -> void:
 	_spend_turn(item)
 	if item.effect.one_target:
-		duel.heal_target(item.count, item.life, false)
+		duel.heal_target(item.count, item.life, false, item.owner)
 	else:
-		duel.heal_all(minf(item.life, 1.0))
+		duel.heal_all(minf(item.life, 1.0), item.owner)
 
 
 ## Quanto danno in più prende il boss a terra per la voragine che c'è (Sinkhole; 0 = nessuna).
@@ -1279,6 +1296,7 @@ func tick_lingers() -> void:
 		duel.emit_boss_hp()
 		if duel.is_over():
 			return
+		duel._passives.roots_stung(tick[3])
 
 
 # Le tacche che pungono il boss da sole (i rovi): sono addosso a lui, quindi restano anche
@@ -1323,8 +1341,9 @@ func ring_multiplier() -> float:
 func _springing() -> Array[Placed]:
 	var ready: Array[Placed] = []
 	var sprung: bool = false
+	var all: bool = duel._passives.springs_all()
 	for item: Placed in _of_kind(Kind.TRAP):
-		if item.armed_from > states.round or (sprung and not item.effect.always):
+		if item.armed_from > states.round or (sprung and not all and not item.effect.always):
 			continue
 		if not item.effect.always:
 			sprung = true
@@ -1555,14 +1574,17 @@ func end_boss_turn(attacked: bool) -> void:
 	for item: Placed in placed.duplicate():
 		match item.kind:
 			Kind.BARRIER:
-				if attacked:
+				if attacked and not duel._passives.keeps(item):
 					placed.erase(item)
 			Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE, Kind.GUARD:
 				if attacked:
 					_spend_turn(item)
 			Kind.HIT_TOLL:
 				if item.ticks > 0:
-					placed.erase(item)
+					if duel._passives.keeps(item):
+						item.ticks = 0
+					else:
+						placed.erase(item)
 	duel.barrier_changed.emit(barrier_life())
 
 
@@ -1630,6 +1652,8 @@ func _tick_state(item: Placed) -> void:
 
 func _spend_turn(item: Placed) -> void:
 	item.ticks += 1
+	if duel._passives.keeps(item):
+		return
 	item.turns -= 1
 	if item.turns <= 0:
 		placed.erase(item)

@@ -63,6 +63,25 @@ func for_class(tamer: ClassData) -> DuelSetup:
 	return out
 
 
+## La stessa squadra con una delle tre passive di ogni mostro (2 = la nascosta): per le
+## squadre di prova.
+func with_passives(which: int) -> DuelSetup:
+	var out: DuelSetup = duplicate() as DuelSetup
+	out.fighters = _with_passive(fighters, which)
+	out.reserve = _with_passive(reserve, which)
+	return out
+
+
+static func _with_passive(list: Array[DuelFighter], which: int) -> Array[DuelFighter]:
+	var out: Array[DuelFighter] = []
+	for fighter: DuelFighter in list:
+		var one: DuelFighter = fighter.duplicate() as DuelFighter
+		var all: Array[PassiveData] = one.monster.all_passives()
+		one.passive = all[which] if which >= 0 and which < all.size() else null
+		out.append(one)
+	return out
+
+
 ## La squadra pronta per il duello: con un livello, le statistiche di mostri veri.
 func grown(stats: MonsterStatsConfig) -> DuelSetup:
 	if level <= 0 or stats == null:

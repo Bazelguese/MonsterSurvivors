@@ -17,6 +17,8 @@ extends Resource
 ## La meccanica della sua linea a fine partita, da 0 (vuota) a 1 (piena): nel
 ## duello diventa tacche in proporzione.
 @export_range(0.0, 1.0, 0.01) var line_share: float = 0.0
+## La sua passiva, una per tutta la partita (DuelPassives).
+@export var passive: PassiveData
 
 @export_group("Vita dei mostri")
 ## Vita dei mostri (passo V9): la vita massima e quella che aveva a 10:00

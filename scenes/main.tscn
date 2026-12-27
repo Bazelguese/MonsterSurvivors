@@ -1118,6 +1118,7 @@ script = ExtResource("duel_announce")
 [connection signal="monster_values_changed" from="Squad" to="EvolutionScreen" method="on_monster_values_changed"]
 [connection signal="monster_values_changed" from="Squad" to="Hud" method="on_monster_values_changed"]
 [connection signal="monster_values_changed" from="Squad" to="DuelGate" method="on_monster_values_changed"]
+[connection signal="passives_changed" from="Squad" to="DuelGate" method="on_passives_changed"]
 [connection signal="menu_allowed_changed" from="TimeSystem" to="PauseMenu" method="on_menu_allowed_changed"]
 [connection signal="menu_changed" from="PauseMenu" to="TimeSystem" method="on_menu_changed"]
 [connection signal="menu_shown_changed" from="PauseMenu" to="HudCurtain" method="on_menu_shown_changed"]

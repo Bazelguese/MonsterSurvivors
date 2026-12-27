@@ -59,7 +59,7 @@ func _init(system: DuelSystem, tamer_class: ClassData) -> void:
 	duel = system
 	if not duel.config.orders:
 		return
-	list = duel.config.tamer_orders.filter(func(order: DuelOrderData) -> bool: return order.kind != Kind.SWAP or not duel._bench.is_empty())
+	list = duel.config.tamer_orders.filter(func(order: DuelOrderData) -> bool: return (order.kind != Kind.SWAP or not duel._bench.is_empty()) and order.kind != Kind.PROTECT)
 	var own: ClassData = tamer_class if tamer_class != null else duel.config.default_class
 	if own != null and own.duel_order != null and not (own.duel_order.needs_everyone and duel.config.counts_actions()):
 		list.insert(mini(CLASS_PLACE, list.size()), own.duel_order)
@@ -72,6 +72,12 @@ func begin_turn() -> void:
 	acted = false
 	last_element = null
 	_set_active(null)
+
+
+## Una passiva che dà un ordine in più è in squadra.
+func add_free(order: DuelOrderData) -> void:
+	if duel.config.orders and order != null and not list.has(order):
+		list.append(order)
 
 
 ## Un effetto non usato finisce col turno del giocatore.
@@ -95,7 +101,8 @@ func has_usable() -> bool:
 	if not can_speak():
 		return false
 	for order: DuelOrderData in list:
-		if _row_of(order).usable:
+		# Scegliere chi protegge non vale una fermata in più a ogni giro.
+		if order.kind != Kind.PROTECT and _row_of(order).usable:
 			return true
 	return false
 
@@ -160,6 +167,8 @@ func _row_of(order: DuelOrderData) -> Row:
 			_fill_same(row)
 		Kind.SWAP:
 			_fill_swap(row)
+		Kind.PROTECT:
+			_fill_protect(row)
 	if order.uses_per_duel > 0 and (_uses.get(order, 0) as int) >= order.uses_per_duel:
 		row.reason = "già dato in questo duello"
 	var missing: String = _missing_action(order)
@@ -171,7 +180,7 @@ func _row_of(order: DuelOrderData) -> Row:
 
 # Perché le azioni del round non bastano per quest'ordine ("" = bastano).
 func _missing_action(order: DuelOrderData) -> String:
-	if not duel.config.counts_actions() or order.kind == Kind.ALL_OUT:
+	if not duel.config.counts_actions() or order.kind in [Kind.ALL_OUT, Kind.PROTECT]:
 		return ""
 	if given:
 		return "un ordine a round"
@@ -195,6 +204,17 @@ func _fill_rescue(row: Row) -> void:
 		row.effect = "scegli chi fra %d" % row.lives.size()
 	if duel.config.counts_actions() and duel._actions_left == 1 and not row.effect.is_empty():
 		row.effect += ", ma in questo round non agisce"
+
+
+func _fill_protect(row: Row) -> void:
+	row.aim = DuelSystem.AIM_SQUAD
+	row.lives = duel._passives.guardable()
+	if row.lives.is_empty():
+		row.reason = "non è pronta a salvare"
+		return
+	var now: int = duel._passives.guarded()
+	row.effect = "adesso protegge %s" % ("te" if now == 0 else _name(now - 1))
+	row.asks = "%s: chi protegge?" % _name(duel._passives.angel())
 
 
 func _fill_swap(row: Row) -> void:
@@ -295,6 +315,10 @@ static func _either(names: PackedStringArray) -> String:
 ## L'ordine è dato: succede adesso, o resta attivo fino alla sua mossa. target
 ## per Soccorri e Cambia (i+1 = mostro i). L'All-Out lo lancia DuelSystem.
 func give(order: DuelOrderData, target: int) -> void:
+	if order.kind == Kind.PROTECT:
+		# È una passiva: non è l'ordine del giro e non costa niente.
+		duel._passives.guard(target)
+		return
 	spend(order)
 	match order.kind:
 		Kind.ALL_OUT:

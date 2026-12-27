@@ -68,6 +68,12 @@ func _paint() -> void:
 		var named: float = _small(Vector2(0.0, y), line[0], 25, CREAM, 0.0, INK)
 		_notches(Vector2(named + 24.0, y - 9.0), line[1], line[2], 9.0, GOLD)
 		y += 34.0
+	var passive: String = state.passive_name(state.fighter)
+	if not passive.is_empty():
+		var said: String = "passiva: %s" % passive
+		_slab(Rect2(-10.0, y - 21.0, ElectricUi.text_width(ElectricUi.small_font(), said, 21, 0.5) + 20.0, 28.0), Color(INK, 0.85), 6.0)
+		_small(Vector2(0.0, y - 1.0), said, 21, CREAM, 0.0, INK)
+		y += 32.0
 	var others: String = state.others_to_act()
 	if not others.is_empty():
 		# Sotto c'è il corpo del mostro, chiaro o scuro: serve un fondo.

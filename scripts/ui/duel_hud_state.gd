@@ -77,6 +77,8 @@ var sleeping: bool = false
 var mark: TypeData
 ## Quante reazioni fa ancora il segno.
 var mark_depth: int = 1
+## Il segno che sta insieme all'altro (Doppia traccia).
+var second_mark: TypeData
 var boss_states: PackedStringArray = PackedStringArray()
 var vulnerable: bool = false
 var burn_turns: int = 0
@@ -137,6 +139,8 @@ var prepared: Array[DuelOpeningData] = []
 # --- Le classi (docs/PIANO_CLASSI.md, sezione 4) ---
 ## Chi rientra dopo un giro fermo: il danno in più di ogni mostro (0 = niente).
 var returning: PackedFloat32Array = PackedFloat32Array()
+## I cartellini delle passive: bersaglio (0 = il domatore, i+1 = il mostro i) -> parola.
+var passive_tags: Dictionary[int, String] = {}
 ## Il danno in più dei mostri col boss a terra (0 = niente).
 var downed_bonus: float = 0.0
 
@@ -210,6 +214,10 @@ func idle_reason(index: int) -> String:
 		return "a terra"
 	if index < can_act.size() and can_act[index] == DuelSystem.RISEN:
 		return "appena rialzato"
+	if index < can_act.size() and can_act[index] == DuelSystem.ASLEEP:
+		return "dorme"
+	if index < can_act.size() and can_act[index] == DuelSystem.SHUT_OUT:
+		return "agisce solo un altro"
 	return "azioni finite" if index < can_act.size() and can_act[index] == DuelSystem.NO_ACTIONS else "ha agito"
 
 
@@ -251,8 +259,22 @@ func asks_who_enters() -> bool:
 ## La domanda di "su chi?".
 func question() -> String:
 	if not ordering:
-		return "su chi?"
+		return "chi porta giù?" if picks_carried() else "su chi?"
+	if asking_row < order_rows.size() and order_rows[asking_row].order != null and order_rows[asking_row].order.kind == DuelOrderData.Kind.PROTECT:
+		return "chi protegge?"
 	return "al posto di chi?" if entering_seat() >= 0 else "chi rialzi?"
+
+
+## Vero se il bersaglio che si sceglie è chi scende con la talpa.
+func picks_carried() -> bool:
+	return targeting and not ordering and asking_row > setup.fighters[fighter].moves.size()
+
+
+## La passiva del mostro, se la porta ("" = nessuna).
+func passive_name(index: int) -> String:
+	if setup == null or index < 0 or index >= fighter_count() or setup.fighters[index].passive == null:
+		return ""
+	return setup.fighters[index].passive.display_name
 
 
 ## Chi della riserva sta per entrare con la voce col cursore, o con quella già scelta (-1 = nessuno).
@@ -301,7 +323,7 @@ func promises() -> Array[Array]:
 func _order_promises() -> Array[Array]:
 	var out: Array[Array] = []
 	for row: DuelOrders.Row in order_rows:
-		if not row.usable or row.order == null:
+		if not row.usable or row.order == null or row.order.kind == DuelOrderData.Kind.PROTECT:
 			continue
 		match row.order.kind:
 			DuelOrderData.Kind.ALL_OUT:
@@ -400,7 +422,7 @@ func has_acted(index: int) -> bool:
 func boss_notes() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if mark != null:
-		out.append("segno: %s%s" % [mark.display_name, " ×%d" % mark_depth if mark_depth > 1 else ""])
+		out.append("segno: %s%s%s" % [mark.display_name, " ×%d" % mark_depth if mark_depth > 1 else "", " e %s" % second_mark.display_name if second_mark != null else ""])
 	out.append_array(boss_states)
 	if vulnerable:
 		out.append("vulnerabile")
@@ -636,6 +658,10 @@ func _target_note(row: int) -> String:
 	if row > 0:
 		var held: Vector2 = life.get(row - 1, Vector2.ONE)
 		now = "a terra" if knocked.has(row - 1) else "vita %d / %d" % [roundi(held.x), roundi(held.y)]
+	if picks_carried():
+		return "%s · scende da sola" % now if row == fighter + 1 else "%s · %s" % [now, "scende con lei: il boss non può puntarlo, ma non agisce" if is_usable(row) else ("resta a guardia" if row == 0 else "non può scendere")]
+	if ordering and order_rows[asking_row].order.kind == DuelOrderData.Kind.PROTECT:
+		return "%s · %s" % [now, "a zero, lo salva lei" if is_usable(row) else "non si può scegliere"]
 	if ordering and is_usable(row) and order_rows[asking_row].entrant >= 0:
 		return "%s · torna in riserva%s" % [now, ", e resta a terra" if knocked.has(row - 1) else ""]
 	if ordering and is_usable(row):

@@ -64,6 +64,9 @@ const AIM_SQUAD: int = -2
 const NO_ACTIONS: int = 2
 ## In who_can_act_changed: si è rialzato in questo giro, e agisce dal prossimo.
 const RISEN: int = 3
+## In who_can_act_changed: dorme (Dormiglione); un compagno si è preso tutto il giro (Assolo).
+const ASLEEP: int = 4
+const SHUT_OUT: int = 5
 
 @export var config: DuelConfig
 @export var chart: TypeChart
@@ -177,6 +180,8 @@ signal boss_downed(down: bool)
 signal mark_changed(element: TypeData)
 ## Quante reazioni fa ancora il segno che c'è (Ripple: 2).
 signal mark_depth_changed(uses: int)
+## Il segno che sta insieme all'altro (Doppia traccia; null = non c'è).
+signal second_mark_changed(element: TypeData)
 ## È scattata una reazione: quanto danno ha fatto e che effetto lascia
 ## (DuelReactionRule.Effect).
 signal reaction_triggered(reaction: ReactionData, damage: int, effect: int)
@@ -236,6 +241,10 @@ signal orders_offered(rows: Array[DuelOrders.Row])
 ## L'All-Out ha il suo segnale, all_out_incoming.
 ## Un cimelio ha appena cambiato qualcosa, e cosa (mappa delle zone).
 signal relic_worked(relic: RelicData, text: String)
+## La passiva del mostro fighter ha appena cambiato qualcosa, e cosa (DuelPassives).
+signal passive_worked(fighter: int, passive: PassiveData, text: String)
+## I cartellini delle passive: bersaglio (0 = il domatore, i+1 = il mostro i) -> parola.
+signal passive_tags_changed(tags: Dictionary[int, String])
 ## La riserva del duello, com'è adesso (non arriva se è vuota).
 signal bench_changed(seats: Array[DuelBench.Seat])
 ## Regia: per l'ordine che sta per arrivare (order_given) esce il mostro slot ed entra
@@ -370,6 +379,12 @@ var _rises_on_own_turn: bool = false
 ## Il segno addosso al boss e il giro alla fine del cui turno del giocatore scade.
 var _mark: TypeData
 var _mark_until_round: int = 0
+## Doppia traccia: il segno che resta insieme all'altro, quanto vale e quando scade; e se
+## quello solo l'ha lasciato chi ha la passiva.
+var _second_mark: TypeData
+var _second_power: float = 1.0
+var _second_until_round: int = 0
+var _mark_stays: bool = false
 ## L'Affinità di chi ha lasciato il segno; quella della coppia per vulnerabile e
 ## bruciatura delle reazioni, e i turni in più da frastornato.
 var _mark_power: float = 1.0
@@ -472,6 +487,10 @@ var _help: DuelInterventions
 ## aspetta il bersaglio.
 var _orders: DuelOrders
 var _relics: DuelRelics
+## Le passive dei mostri.
+var _passives: DuelPassives
+## Chi ha appena agito, mentre un compagno lo segue con un attacco base (-1 = nessuno).
+var _leader: int = -1
 ## La classe del domatore: chi rientra, e quanto valgono le sue regole.
 var _class: DuelClass
 ## Cosa cambiano le dieci statistiche dei mostri.
@@ -542,6 +561,9 @@ func start(setup: DuelSetup) -> void:
 	_notches = setup.boss_notches
 	_down = false
 	_mark = null
+	_second_mark = null
+	_mark_stays = false
+	_leader = -1
 	_vulnerable_until_round = 0
 	_burn_turns = 0
 	_dazed = false
@@ -568,6 +590,7 @@ func start(setup: DuelSetup) -> void:
 	_class = DuelClass.new(self, setup.tamer_class)
 	_relics = DuelRelics.new(self, setup.relics)
 	_relics.count_notches(setup)
+	_passives = DuelPassives.new(self)
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
 	_blows = DuelBlows.new(self)
 	_charge = maxf(_charge, _relics.least_charge(_charge_max()))
@@ -575,6 +598,7 @@ func start(setup: DuelSetup) -> void:
 	_pending_order = null
 	_lines.start(setup.fighters, config.move_versions)
 	_lines.changed.connect(_emit_line)
+	_lines.stays_full = func(fighter: int) -> bool: return _passives.stays_full(fighter)
 	_lines.overflowed.connect(func(_fighter: int, amount: float) -> void: _add_focus(amount))
 	_rest.clear()
 	_repeats = 0
@@ -618,6 +642,7 @@ func start(setup: DuelSetup) -> void:
 	stagger_part_changed.emit(0.0)
 	stagger_changed.emit(_stagger, _stagger_max)
 	mark_changed.emit(_mark)
+	second_mark_changed.emit(null)
 	_emit_status()
 	all_out_changed.emit(_charge, _charge_max())
 	shield_changed.emit(_shield)
@@ -633,6 +658,7 @@ func start(setup: DuelSetup) -> void:
 		_emit_line(i)
 	if not _bench.is_empty():
 		bench_changed.emit(_bench.seats)
+	_passives.start()
 	_moves.emit_waiting()
 	# Appena caduto nella tana: a terra per tutto il primo giro, poi si rialza.
 	if setup.boss_starts_down:
@@ -798,7 +824,7 @@ func on_action_chosen(choice: int) -> void:
 		return
 	# Scudi, cure e protezioni aspettano il bersaglio (si paga dopo).
 	var data: DuelMoveData = _version(fighter, choice)
-	var asks: bool = data.needs_target() if data != null else not _is_dig(fighter, choice) and _choice_family(fighter, choice) == DuelConfig.Family.DEFENSE
+	var asks: bool = data.needs_target() if data != null else _passives.can_carry(_actor) if _is_dig(fighter, choice) else _choice_family(fighter, choice) == DuelConfig.Family.DEFENSE
 	if asks:
 		_pending_choice = choice
 		_state = _State.TARGETING
@@ -815,11 +841,17 @@ func _launch(choice: int, target: int) -> void:
 	var cost: float = _choice_cost(fighter, choice)
 	# Uno sconto non si consuma su una mossa pagata dall'ordine.
 	var ordered: bool = _orders.pays_for(_version(fighter, choice))
-	if not ordered and not _relics.pays():
+	# Poi la batteria di un compagno, che così lascia intero il cimelio.
+	var charged: bool = is_move and not ordered and _passives.pays(_actor)
+	if not ordered and not charged and not _relics.pays():
 		_moves.next_discount = 0.0
 	if cost > 0.0:
+		var price: int = _passives.debt(_actor, cost)
 		_add_focus(-cost)
+		if price > 0:
+			_passives.pay_debt(_actor, price)
 	if is_move:
+		_passives.move_launched(_actor, charged)
 		_add_charge(all_out.charge_per_technique if all_out != null else 0.0)
 	var data: DuelMoveData = _version(fighter, choice)
 	if data != null and data.weight == DuelMoveData.Weight.HEAVY:
@@ -829,9 +861,14 @@ func _launch(choice: int, target: int) -> void:
 	_choice_target = target
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
 	_doubled_share = _moves.repeat_share if _repeats > 0 else 1.0
-	if is_move:
+	if is_move and _passives.doubles(_actor):
+		# Il raddoppio di Overclock, se c'è, resta per un altro.
+		_repeats = 1
+		_doubled_share = _stats.second_share(_actor)
+	elif is_move:
 		_moves.repeat_ready = false
-		_repeats += _relics.move_launched(_choice_element(fighter, choice), data, ordered)
+	if is_move:
+		_repeats += _relics.move_launched(_choice_element(fighter, choice), data, ordered or charged)
 	_wind = _moves.second_wind_until >= _round
 	_free_attack_open = is_move and config.move_versions
 	if choice > fighter.moves.size():
@@ -898,12 +935,24 @@ func _next_in_action() -> void:
 		_free_attack_open = false
 		_confirm(0, _base_attack.bind(true))
 		return
+	# In formazione: un compagno aggiunge il suo attacco base, poi si torna a chi ha agito.
+	if _leader >= 0:
+		_actor = _leader
+		_leader = -1
+	elif _passives.follower(_actor, _choice) >= 0:
+		_leader = _actor
+		_actor = _passives.follower(_leader, _choice)
+		_free_attack_open = false
+		_passives.follows(_actor)
+		_confirm(0, _base_attack.bind(true))
+		return
 	if _actor < _acted.size():
 		_class.action_done(_actor)
 		_acted[_actor] = 1
 		spend_action()
 		var fighter: DuelFighter = _setup.fighters[_actor]
 		_orders.action_done(_choice_element(fighter, _choice), _version(fighter, _choice))
+		_passives.action_done(_actor, _choice, _choice_element(fighter, _choice))
 	_offer_or_pass()
 
 
@@ -922,6 +971,7 @@ func _base_attack(free: bool) -> void:
 	var element: TypeData = fighter.monster.primary_type
 	var damage: int = _choice_damage(fighter, 0)
 	var line: DuelLineData = _lines.line(_actor)
+	var burns: bool = _passives.burns(_actor)
 	if line != null and line.base_damage_per_notch > 0.0:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
@@ -929,12 +979,15 @@ func _base_attack(free: bool) -> void:
 	var hits: int = _stats.base_hits(_actor)
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
+	_passives.struck(_actor, hits)
 	_moves.discharge(hits)
 	_emit_states()
 	_mark_or_react(element, false)
 	emit_boss_hp()
 	if is_over():
 		return
+	if burns:
+		_passives.leave_burn(_actor, _stats.affinity(_actor))
 	if not free and config.move_versions:
 		_add_focus(_stats.base_focus(_actor))
 	if line != null:
@@ -946,6 +999,8 @@ func _dig() -> void:
 	_under[_actor] = 1
 	_lines.gain(_actor, _lines.line(_actor).dig_gain)
 	fighter_dug.emit(_actor, true)
+	if _choice_target > 0 and _choice_target != _actor + 1:
+		_passives.carry(_actor, _choice_target - 1)
 
 
 # Una mossa senza versione da duello: vale la sua famiglia (passo D3).
@@ -1077,7 +1132,7 @@ func _choose_order(index: int) -> void:
 	elif row.order.kind == DuelOrderData.Kind.SWAP and row.entrant < 0:
 		_entrants = _bench.rows(row.order)
 		_show_orders(_entrants)
-	elif row.order.kind == DuelOrderData.Kind.SWAP or row.lives.size() > 1:
+	elif row.order.kind == DuelOrderData.Kind.SWAP or row.order.kind == DuelOrderData.Kind.PROTECT or row.lives.size() > 1:
 		_pending_order = row
 		_state = _State.TARGETING
 		_offer_rescues(index)
@@ -1087,7 +1142,7 @@ func _choose_order(index: int) -> void:
 
 # Chi rialzare, se a terra ce n'è più d'uno, o chi esce: lo stesso elenco delle cure.
 func _offer_rescues(index: int) -> void:
-	var usable: PackedByteArray = PackedByteArray([0])
+	var usable: PackedByteArray = PackedByteArray([1 if _pending_order.lives.has(0) else 0])
 	for i: int in _setup.fighters.size():
 		usable.append(1 if _pending_order.lives.has(i + 1) else 0)
 	_emit_targets(_setup.fighters.size(), index, usable)
@@ -1116,6 +1171,7 @@ func rescue_fighter(fighter: int) -> void:
 	_acted[fighter] = 0
 	_risen[fighter] = 0
 	_actor = fighter
+	_passives.rescued(fighter)
 
 
 ## Cambia: chi entra può agire subito, chi esce torna in riserva com'è.
@@ -1140,6 +1196,7 @@ func swap_fighter(fighter: int) -> void:
 	_emit_line(fighter)
 	bench_changed.emit(_bench.seats)
 	_class.entered(fighter)
+	_passives.entered(fighter)
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.
@@ -1177,6 +1234,7 @@ func _begin_player_turn() -> void:
 	_class.begin_turn()
 	_stats.begin_player_turn()
 	turn_changed.emit(Side.PLAYER, _round)
+	_passives.begin_turn()
 	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
 		_start_queue.append(_play_burst.bind(burst))
@@ -1279,7 +1337,9 @@ func _can_act(fighter: int) -> bool:
 
 # Vero se il mostro è in piedi e non ha agito in questo turno.
 func _is_waiting(fighter: int) -> bool:
-	return fighter >= 0 and fighter < _acted.size() and _acted[fighter] == 0 and _risen[fighter] == 0 and not is_fighter_down(fighter)
+	if fighter < 0 or fighter >= _acted.size() or _risen[fighter] == 1 or is_fighter_down(fighter) or _passives.is_stuck(fighter):
+		return false
+	return _acted[fighter] == 0 or _passives.acts_again(fighter)
 
 
 ## Vero se resta almeno un'azione (o se non si contano).
@@ -1321,11 +1381,13 @@ func _offer_or_pass(same: bool = false) -> void:
 	if same and _can_act(_actor):
 		_offer()
 		return
-	for i: int in _acted.size():
-		if _can_act(i):
-			_actor = i
-			_offer()
-			return
+	# Prima chi non ha ancora agito: chi può farlo due volte viene dopo.
+	for again: bool in [false, true]:
+		for i: int in _acted.size():
+			if _can_act(i) and (_acted[i] == 1) == again:
+				_actor = i
+				_offer()
+				return
 	if _orders.has_usable():
 		_offer_orders()
 		return
@@ -1364,13 +1426,15 @@ func _offer() -> void:
 		matchups.append(maxi(matchup, 0) if data != null and data.pierces else matchup)
 		affordable.append(1 if usable else 0)
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
-		reactions.append(reaction.display_name if reaction != null else "")
+		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
+		reactions.append(" e ".join([reaction, other].filter(func(one: ReactionData) -> bool: return one != null).map(func(one: ReactionData) -> String: return one.display_name)))
 		notes.append(_row_note(fighter, choice, cast))
 		roles.append(data.role if data != null else -1)
 		var texts: PackedStringArray = PackedStringArray()
 		if data != null:
 			texts.append(_orders.boost_text(_actor, fighter.moves[choice - 1], data))
-			texts.append(_relics.boost_text(data, _orders.pays_for(data)))
+			texts.append(_relics.boost_text(data, _orders.pays_for(data) or _passives.pays(_actor)))
+		texts.append(_passives.boost_text(_actor, choice, data, _choice_cost(fighter, choice)))
 		if choice > 0:
 			texts.append(_rule.boost_text(element))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
@@ -1389,7 +1453,7 @@ func _offer() -> void:
 func _emit_who_can_act(current: int) -> void:
 	var can: PackedByteArray = PackedByteArray()
 	for i: int in _acted.size():
-		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) else (RISEN if _risen[i] == 1 and not is_fighter_down(i) else 0)))
+		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) and _acted[i] == 0 else (RISEN if _risen[i] == 1 and not is_fighter_down(i) else (ASLEEP if _passives.sleeps(i) else (SHUT_OUT if _passives.is_shut_out(i) else 0)))))
 	if config.orders:
 		can.append(1 if _orders.can_speak() else 0)
 	who_can_act_changed.emit(can, current)
@@ -1398,11 +1462,14 @@ func _emit_who_can_act(current: int) -> void:
 func _end_player_turn() -> void:
 	_orders.end_turn()
 	_class.end_turn()
+	_passives.end_turn()
 	_moves.clear_preparations()
 	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
+	if _second_mark != null and _round >= _second_until_round:
+		_second_mark = null
+		second_mark_changed.emit(null)
 	if _mark != null and _round >= _mark_until_round:
-		_mark = null
-		mark_changed.emit(_mark)
+		_drop_mark()
 	_lines.end_player_turn()
 	_states.expire_marks()
 	# L'ultima azione può aver spostato la rabbia del boss su un altro.
@@ -1695,9 +1762,11 @@ func _stand_up(i: int) -> void:
 
 ## Cura il bersaglio (0 = domatore, i+1 = mostro i) di una parte della sua
 ## vita massima. revives: un mostro KO si rialza.
-func heal_target(target: int, fraction: float, revives: bool) -> void:
+## healer = il mostro che cura (-1 = nessuno).
+func heal_target(target: int, fraction: float, revives: bool, healer: int = -1) -> void:
 	if target <= 0:
 		var before: int = _tamer_hp
+		_passives.overflowed(healer, 0, fraction - float(_tamer_max_hp - _tamer_hp) / _tamer_max_hp)
 		_tamer_hp = mini(_tamer_hp + roundi(_tamer_max_hp * fraction), _tamer_max_hp)
 		tamer_healed.emit(_tamer_hp - before)
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
@@ -1707,13 +1776,14 @@ func heal_target(target: int, fraction: float, revives: bool) -> void:
 		if revives:
 			_stand_up(i)
 		return
+	_passives.overflowed(healer, target, fraction - (1.0 - _life[i] / _max_life[i]))
 	_life[i] = minf(_life[i] + _max_life[i] * fraction, _max_life[i])
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
 
 
-func heal_all(fraction: float) -> void:
+func heal_all(fraction: float, healer: int = -1) -> void:
 	for target: int in _setup.fighters.size() + 1:
-		heal_target(target, fraction, false)
+		heal_target(target, fraction, false, healer)
 
 
 ## Lo scudo che annulla un colpo, su domatore (0) o mostro (i+1). extra = la parte della
@@ -1819,7 +1889,8 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	else:
 		_attack_cursor += 1
 	_target = _choose_target()
-	_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked(), delays.size())
+	_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
+	_passives.attack_begins()
 	_spared = false
 	_ring_missed = false
 	_ring_open = false
@@ -2361,6 +2432,8 @@ func hit_size(target: int, share: float) -> int:
 			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share)
 		return roundi(_attack.damage_per_hit * damage * share)
 	var i: int = target - 1
+	if _passives.eats(i):
+		return 0
 	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
@@ -2386,6 +2459,11 @@ func _take_with_help(hit: int) -> void:
 		hit_resolved.emit(hit, Defense.TAKEN, 0)
 		_after_hit()
 		return
+	if _target >= 0 and _passives.eats(_target):
+		hit_resolved.emit(hit, Defense.BLOCKED, 0)
+		_passives.ate(_target)
+		_after_hit()
+		return
 	var full: int = hit_size(target, _help.share_of(_help.plan, target))
 	_land_hit(hit, full)
 
@@ -2394,6 +2472,10 @@ func _take_with_help(hit: int) -> void:
 # Falso = il duello è finito qui.
 func _sweep() -> bool:
 	for other: int in _rule.swept(_target + 1):
+		if _passives.eats(other - 1):
+			fighter_swept.emit(other - 1, 0)
+			_passives.ate(other - 1)
+			continue
 		if has_shield(other):
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
@@ -2417,6 +2499,10 @@ func _swept_too(hit: int) -> PackedInt32Array:
 # tutti. Falso = il duello è finito qui.
 func _sweep_all(hit: int) -> bool:
 	for other: int in _swept_too(hit):
+		if _passives.eats(other - 1):
+			fighter_swept.emit(other - 1, 0)
+			_passives.ate(other - 1)
+			continue
 		var full: int = hit_size(other, _help.share_of(_help.plan, other))
 		var damage: int = _moves.absorb(full)
 		if is_over():
@@ -2500,7 +2586,7 @@ func _hurt_tamer(hit: int, damage: int) -> bool:
 		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 		return true
 	# La medusa pronta viene prima.
-	var rescuer: int = _rescuer()
+	var rescuer: int = _rescuer() if _passives.guarded() == 0 else -1
 	if rescuer >= 0:
 		_tamer_hp = maxi(ceili(_tamer_max_hp * _setup.fighters[rescuer].monster.rescue_hp_fraction), 1)
 		hit_resolved.emit(hit, Defense.TAKEN, damage)
@@ -2612,8 +2698,18 @@ func _drain(i: int, damage: int, stands: bool) -> void:
 	if left <= 0.0 and i == _rescuer():
 		_revert_to_first_stage(i, false)
 		return
+	# O salva il compagno che le hanno detto di proteggere.
+	if left <= 0.0 and i + 1 == _passives.guarded():
+		var angel: int = _passives.angel()
+		_life[i] = maxf(ceilf(_max_life[i] * _setup.fighters[angel].monster.rescue_hp_fraction), 1.0)
+		fighter_life_changed.emit(i, _life[i], _max_life[i])
+		passive_worked.emit(angel, _passives.of(angel), "salva %s" % _setup.fighters[i].monster.name_at(_stage_now[i] - 1))
+		_revert_to_first_stage(angel, false)
+		return
 	_life[i] = maxf(left, 0.0)
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
+	if damage > 0:
+		_passives.was_hurt(i)
 	_fall_if_empty(i)
 
 
@@ -2720,6 +2816,8 @@ func _next_target(only_look: bool) -> int:
 				_taunt_now = _moves.taunt
 				_taunter = taunter
 			return taunter
+	if (only_look or _attack_index == 0) and _passives.provoker() >= 0:
+		return _passives.provoker()
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
 		return _moves.hooked_by
 	var every: int = config.tamer_target_every
@@ -2828,6 +2926,9 @@ func _emit_targets(who: int, choice: int, usable: PackedByteArray) -> void:
 # una cura su chi non ha la vita piena (o è KO), uno scudo su chi non ce l'ha
 # (e non è KO).
 func _target_usable(fighter: DuelFighter, choice: int, target: int) -> bool:
+	if _is_dig(fighter, choice):
+		# Da sola, o con chi deve ancora agire.
+		return target == _actor + 1 or (target > 0 and _passives.is_carriable(target - 1))
 	var data: DuelMoveData = _version(fighter, choice)
 	if data != null:
 		return _moves.target_usable(data, target)
@@ -2923,6 +3024,7 @@ func _revert_to_first_stage(i: int, saved_tamer: bool) -> void:
 	fighter_stage_changed.emit(i, 1)
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
 	fighter_saved.emit(i, saved_tamer)
+	_passives.tell_tags()
 
 
 ## Lo stadio di adesso del mostro fighter (per le viste e le prove).
@@ -2978,7 +3080,8 @@ func is_resting(fighter: int, choice: int) -> bool:
 # Vero se la voce si può usare adesso: il Focus basta, non riposa e non
 # sarebbe sprecata (uno scudo con lo scudo già attivo, una cura a vita piena).
 func _usable(fighter: DuelFighter, choice: int) -> bool:
-	if _choice_cost(fighter, choice) > _focus or is_resting(_actor, choice):
+	var cost: float = _choice_cost(fighter, choice)
+	if (cost > _focus and _passives.debt(_actor, cost) <= 0) or is_resting(_actor, choice):
 		return false
 	return _wasted_reason(fighter, choice).is_empty()
 
@@ -3037,7 +3140,7 @@ func _row_note(fighter: DuelFighter, choice: int, cast: DuelMoves.Cast) -> Strin
 	elif cast != null and cast.lifts:
 		note = " · ".join(PackedStringArray([note] if not note.is_empty() else []) + _stats.why(_actor, choice))
 	var missing: int = ceili(_choice_cost(fighter, choice) - _focus)
-	if missing <= 0:
+	if missing <= 0 or _passives.debt(_actor, _choice_cost(fighter, choice)) > 0:
 		return note
 	var text: String = "manca 1 Focus" if missing == 1 else "mancano %d Focus" % missing
 	note = note.trim_prefix("CHIUDE! ")
@@ -3135,6 +3238,7 @@ func _rise() -> void:
 	_stagger_max += boss.stagger_growth
 	boss_downed.emit(false)
 	stagger_changed.emit(_stagger, _stagger_max)
+	_passives.rose()
 	_give_notches()
 
 
@@ -3158,13 +3262,20 @@ func _give_notches() -> void:
 # il suo segno.
 func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1) -> void:
 	var reaction: ReactionData = _reaction_with_mark(element) if is_move else null
-	if reaction == null:
+	# Doppia traccia: con due segni la mossa li fa reagire tutti e due.
+	var other: ReactionData = _reaction_with(_second_mark, element) if is_move else null
+	if reaction == null and other == null:
 		_set_mark(element, _actor, uses)
+		return
+	if other != null:
+		var worth: float = _stats.pair(_second_power, _actor)
+		_second_mark = null
+		second_mark_changed.emit(null)
+		_react(other, worth)
+	if reaction == null:
 		return
 	# Conta la coppia: chi ha lasciato il segno e chi la fa scattare.
 	var power: float = _stats.pair(_mark_power, _actor) * _mark_worth
-	var damage: int = roundi(config.reaction_damage * power * _side_multiplier() * _relics.reaction_times())
-	hurt_boss(damage)
 	_mark_uses -= 1
 	if _mark_uses > 0:
 		# Bagnato a fondo: il segno resta per un'altra reazione, che vale metà.
@@ -3173,8 +3284,14 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1) -> void:
 	elif _relics.keeps_mark():
 		_set_mark(element, _actor)
 	else:
-		_mark = null
-		mark_changed.emit(_mark)
+		_drop_mark()
+	_react(reaction, power)
+
+
+# La reazione scatta: danno ed effetto.
+func _react(reaction: ReactionData, power: float) -> void:
+	var damage: int = roundi(config.reaction_damage * power * _side_multiplier() * _relics.reaction_times())
+	hurt_boss(damage)
 	var effect: DuelReactionRule.Effect = _reaction_effect(reaction)
 	match effect:
 		DuelReactionRule.Effect.VULNERABLE:
@@ -3195,9 +3312,21 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1) -> void:
 func _set_mark(element: TypeData, who: int = -1, uses: int = 1) -> void:
 	if element == null:
 		return
+	var stays: bool = _passives.has(who, PassiveData.Effect.DOUBLE_MARK)
+	if stays and _mark != null and _mark != element and not _mark_stays:
+		_put_second(element, _stats.affinity(who), _round + 1)
+		return
+	if not stays and _mark_stays and _mark != null and _mark != element:
+		# Il segno di prima si fa da parte, e resta.
+		_put_second(_mark, _mark_power, _mark_until_round)
+		_mark_uses = 1
+	if element == _second_mark:
+		_second_mark = null
+		second_mark_changed.emit(null)
 	if _mark != element or uses >= _mark_uses:
 		_mark_uses = uses
 		_mark_worth = 1.0
+	_mark_stays = stays
 	_mark = element
 	_mark_power = _stats.affinity(who)
 	_mark_until_round = _round + 1
@@ -3205,12 +3334,39 @@ func _set_mark(element: TypeData, who: int = -1, uses: int = 1) -> void:
 	mark_depth_changed.emit(_mark_uses)
 
 
+func _put_second(element: TypeData, power: float, until: int) -> void:
+	_second_mark = element
+	_second_power = power
+	_second_until_round = until
+	second_mark_changed.emit(element)
+
+
+# Il segno finisce; se ce n'era un altro insieme, adesso è lui.
+func _drop_mark() -> void:
+	_mark = _second_mark
+	_mark_stays = _mark != null
+	if _mark != null:
+		_mark_power = _second_power
+		_mark_until_round = _second_until_round
+		_mark_uses = 1
+		_mark_worth = 1.0
+		_second_mark = null
+		second_mark_changed.emit(null)
+	mark_changed.emit(_mark)
+	if _mark != null:
+		mark_depth_changed.emit(1)
+
+
 # La reazione che un colpo di elemento element farebbe col segno di adesso.
 func _reaction_with_mark(element: TypeData) -> ReactionData:
-	if _mark == null or element == null or element == _mark:
+	return _reaction_with(_mark, element)
+
+
+func _reaction_with(mark: TypeData, element: TypeData) -> ReactionData:
+	if mark == null or element == null or element == mark:
 		return null
 	for reaction: ReactionData in chart.reactions:
-		if (reaction.element_a == _mark and reaction.element_b == element) or (reaction.element_a == element and reaction.element_b == _mark):
+		if (reaction.element_a == mark and reaction.element_b == element) or (reaction.element_a == element and reaction.element_b == mark):
 			return reaction
 	return null
 
@@ -3248,7 +3404,7 @@ func _choice_cost(fighter: DuelFighter, choice: int) -> float:
 	if choice == 0 or _is_dig(fighter, choice):
 		return 0.0
 	var data: DuelMoveData = _version(fighter, choice)
-	if _orders.pays_for(data) or _relics.pays():
+	if _orders.pays_for(data) or _passives.pays(_actor) or _relics.pays():
 		return 0.0
 	return cost_with(_actor, data, _moves.discount_now())
 

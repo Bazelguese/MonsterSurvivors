@@ -11,6 +11,8 @@ signal overflowed(fighter: int, focus: float)
 
 var _lines: Array[DuelLineData] = []
 var _values: PackedInt32Array = PackedInt32Array()
+## Dice se le tacche piene di un posto restano piene (Occhio della tempesta); vuoto = no.
+var stays_full: Callable = Callable()
 ## 1 = in questo turno è stata alimentata (non cala).
 var _fed: PackedByteArray = PackedByteArray()
 
@@ -34,7 +36,7 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 		line = null
 	var value: int = roundi(fighter.line_share * line.maximum) if line != null else 0
 	# Chi si svuota da solo a tacche piene non può entrare già pieno.
-	if line != null and line.full_focus > 0.0:
+	if line != null and line.full_focus > 0.0 and not (fighter.passive != null and fighter.passive.effect == PassiveData.Effect.STORM_EYE):
 		value = mini(value, line.maximum - 1)
 	return [line, value, 0]
 
@@ -67,7 +69,7 @@ func gain(fighter: int, amount: int) -> void:
 		_fed[fighter] = 1
 	var before: int = _values[fighter]
 	_values[fighter] = clampi(before + amount, 0, data.maximum)
-	if data.full_focus > 0.0 and _values[fighter] >= data.maximum:
+	if data.full_focus > 0.0 and _values[fighter] >= data.maximum and not (stays_full.is_valid() and stays_full.call(fighter)):
 		_values[fighter] = 0
 		overflowed.emit(fighter, data.full_focus)
 	if _values[fighter] != before:

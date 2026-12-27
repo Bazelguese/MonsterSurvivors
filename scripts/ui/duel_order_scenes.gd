@@ -43,6 +43,8 @@ func play(order: DuelOrderData, target: int, element: TypeData, giver: int, can_
 			stage.later(config.order_call, _pass_on.bind(giver, can_act, element.color if element != null else CALL_COLOR, after))
 		Kind.SWAP:
 			stage.later(config.order_call, _change.bind(after))
+		Kind.PROTECT:
+			stage.later(config.order_call, _shelter.bind(target, after))
 	stage.occupy(seconds)
 
 
@@ -169,6 +171,17 @@ func spent(fighter: int) -> void:
 	var figure: DuelFigure = stage.figure_of(fighter)
 	stage.sparks().flash(Glow.RING, figure.middle(), CALL_COLOR, figure.side * 1.7, 0.45)
 	stage.sparks().flash(Glow.RING, stage.figure_of(DuelStage.TAMER).middle(), CALL_COLOR, stage.figure_of(DuelStage.TAMER).side * 1.4, 0.45)
+
+
+# Angelo custode: la luce dello scudo si chiude su chi sarà salvato (0 = il domatore).
+func _shelter(target: int, seconds: float) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var figure: DuelFigure = stage.figure_of(DuelStage.TAMER if target == 0 else target - 1)
+	if target > 0:
+		stage.look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
+		figure.set_tint(Color.WHITE)
+	stage.sparks().flash(Glow.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, seconds)
+	stage.sparks().flash(Glow.RING, figure.middle(), DuelStage.SHIELD_COLOR, figure.side * 1.8, seconds * 0.6, seconds * 0.3)
 
 
 # Punta il debole: la camera corre sul boss e il mirino gli si chiude addosso.

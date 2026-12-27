@@ -32,6 +32,8 @@ const BOT_THINK_SECONDS: float = 1.1
 ## Dove sta il comando che cambia boss.
 const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
 const NEXT_SQUAD_AT: Vector2 = Vector2(46.0, 152.0)
+const NEXT_PASSIVE_AT: Vector2 = Vector2(46.0, 204.0)
+const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 
 @export var squad: DuelSetup
 ## La squadra con cui si gioca: mosse che si aprono fra loro, per le tre classi.
@@ -48,6 +50,8 @@ const NEXT_SQUAD_AT: Vector2 = Vector2(46.0, 152.0)
 
 ## Si gioca con la squadra delle mosse comuni (tasto M): resta fra un duello e l'altro.
 static var _with_commons: bool = false
+## Quale delle tre passive hanno i mostri: resta anche ricominciando.
+static var _which_passive: int = 0
 var _duel: DuelSystem
 var _hud: DuelHud
 ## Quante volte l'interfaccia ha chiesto di ricominciare.
@@ -120,7 +124,7 @@ func _ready() -> void:
 	# tanti mostri quanti ne porta in campo.
 	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
 	var chosen: DuelSetup = common_squad if _with_commons and common_squad != null else class_squad
-	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).grown(_duel.config.wide_stats)
+	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).with_passives(_which_passive).grown(_duel.config.wide_stats)
 	played.tamer_look = DuelGate.practice_look
 	_duel.start(played)
 
@@ -142,6 +146,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not _check_mode and event.is_action_pressed(&"open_map_view") and common_squad != null:
 		get_viewport().set_input_as_handled()
 		change_squad()
+	elif not _check_mode and event.is_action_pressed(&"open_trials"):
+		get_viewport().set_input_as_handled()
+		change_passives()
+
+
+## Il duello ricomincia con la passiva dopo di ogni mostro: prima, seconda, nascosta.
+func change_passives() -> void:
+	_which_passive = (_which_passive + 1) % PASSIVE_NAMES.size()
+	get_tree().reload_current_scene()
 
 
 ## Il duello ricomincia con l'altra squadra di prova.
@@ -191,6 +204,12 @@ func _show_next_boss() -> void:
 		other.position = NEXT_SQUAD_AT
 		other.pressed.connect(change_squad)
 		layer.add_child(other)
+	var passive: ChoiceMini = ChoiceMini.new()
+	passive.name = "NextPassive"
+	passive.setup("P", "Passiva: %s (poi %s)" % [PASSIVE_NAMES[_which_passive], PASSIVE_NAMES[(_which_passive + 1) % PASSIVE_NAMES.size()]])
+	passive.position = NEXT_PASSIVE_AT
+	passive.pressed.connect(change_passives)
+	layer.add_child(passive)
 
 
 func _on_exit_requested() -> void:

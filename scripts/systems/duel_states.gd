@@ -181,6 +181,24 @@ func extend_all() -> void:
 		extend(state)
 
 
+## Gli stati che ci sono ricominciano da capo: durata intera, e chi aveva già agito agisce
+## ancora (Mangia tutto). Lo stordito no.
+func start_over() -> void:
+	for state: int in NAMES:
+		if state == STUNNED or not has(state):
+			continue
+		_extended.erase(state)
+		match state:
+			TypeData.ElementState.BURN:
+				burn_turns = maxi(burn_turns, config.burn_state_turns)
+			TypeData.ElementState.CHARGED:
+				pass
+			TypeData.ElementState.UNBALANCED, TypeData.ElementState.SLOW, TypeData.ElementState.CONFUSED:
+				uses[state] = maxi(uses.get(state, 0) as int, 1)
+			_:
+				until[state] = maxi(until.get(state, 0) as int, round + 1)
+
+
 ## Un turno di bruciatura è passato (held = qualcosa la tiene accesa).
 func burn_passed(held: bool) -> void:
 	if held:

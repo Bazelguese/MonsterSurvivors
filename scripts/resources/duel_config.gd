@@ -219,6 +219,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var default_class: ClassData
 ## Il cambio con la riserva (docs/PIANO_CAMBIO_DUELLO.md). Spento = la riserva resta fuori.
 @export var swaps: bool = true
+## Le passive dei mostri (docs/PIANO_PASSIVE.md). Spento = nessuna fa effetto.
+@export var passives: bool = true
+## L'ordine gratis di chi ha Angelo custode: scegliere chi protegge.
+@export var protect_order: DuelOrderData
 
 @export_group("Guardia")
 ## Quanto vale l'intervento di chi in questo round ha già agito (docs/PIANO_CLASSI.md,

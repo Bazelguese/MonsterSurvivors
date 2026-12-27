@@ -11,8 +11,10 @@ extends Resource
 ## LAST_BOOST: se agiscono tutti, l'ultima mossa fa amount danno in più (0.3 =
 ## +30%). SAME_ELEMENT: la prossima mossa prende l'elemento di quella appena
 ## fatta e fa amount danno in più; non scatta la reazione. SWAP: un mostro della riserva
-## entra al posto di uno in campo (si offre solo se in riserva c'è qualcuno).
-enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT, SWAP }
+## entra al posto di uno in campo (si offre solo se in riserva c'è qualcuno). PROTECT: si
+## sceglie chi salverà la medusa pronta; non costa niente (si offre solo con la passiva
+## Angelo custode).
+enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT, SWAP, PROTECT }
 
 @export var display_name: String = ""
 @export var kind: Kind = Kind.FOCUS

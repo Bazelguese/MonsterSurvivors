@@ -31,6 +31,15 @@ class Seat:
 		return fighter.monster.name_at(stage - 1)
 
 
+	## Lo stesso mostro, da cambiare (vedi sopra: questo resta com'è).
+	func copy() -> Seat:
+		var out: Seat = Seat.new()
+		for one: Dictionary in get_property_list():
+			if one["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				out.set(one["name"], get(one["name"]))
+		return out
+
+
 var duel: DuelSystem
 var seats: Array[Seat] = []
 ## Quanti potevano entrare quando il duello è cominciato: il boss ne tiene conto (monster_hit).
@@ -80,6 +89,7 @@ func ready() -> PackedInt32Array:
 ## potenziamenti, scudi e pose finiscono. Quello che ha lasciato in campo resta.
 func swap(slot: int, entrant: int) -> void:
 	var leaver: DuelFighter = duel._setup.fighters[slot]
+	duel._passives.leaving(slot)
 	duel._moves.fighter_left(slot)
 	duel._help.fighter_left(slot)
 	var coming: Seat = seats[entrant]
@@ -195,6 +205,8 @@ func about(k: int) -> String:
 	var line: DuelLineData = seat.line[0]
 	if line != null:
 		text += " %s %d / %d." % [line.display_name.capitalize(), seat.line[1], line.maximum]
+	if duel.config.passives and seat.fighter.passive != null:
+		text += " Passiva: %s." % seat.fighter.passive.display_name
 	return text
 
 

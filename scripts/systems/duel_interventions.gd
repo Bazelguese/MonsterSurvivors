@@ -551,7 +551,14 @@ func predict(made: Plan) -> Outcome:
 					out.falls.remove_at(out.falls.find(target))
 				if part.kind == Kind.HEAL and left.get(target, _life_of(target)) <= 0.0:
 					continue
-				amount = minf(amount * made.factor, _max_of(target) - left.get(target, _life_of(target)))
+				var room: float = _max_of(target) - left.get(target, _life_of(target))
+				# Niente sprechi: quello che avanza diventa scudo.
+				if part.kind == Kind.HEAL and amount * made.factor > room and duel._passives.wastes_nothing(made.fighter):
+					var share: float = (amount * made.factor - room) / _max_of(target)
+					var more: int = roundi(maxf(_max_of(target) * minf(share, duel.config.soak_max_share) - soaks[target], 0.0))
+					if more > 0:
+						out.shields[target] = (out.shields.get(target, 0) as int) + more
+				amount = minf(amount * made.factor, room)
 				if revived:
 					amount = maxf(amount, 1.0)
 				if amount >= 1.0:
@@ -565,7 +572,7 @@ func predict(made: Plan) -> Outcome:
 	# La medusa pronta salva sé stessa, o il domatore.
 	var rescuer: int = duel._rescuer()
 	if rescuer >= 0:
-		for saved: int in [rescuer + 1, 0]:
+		for saved: int in [rescuer + 1, duel._passives.guarded()]:
 			if out.falls.has(saved):
 				out.falls.remove_at(out.falls.find(saved))
 				out.rescuer = rescuer
@@ -855,7 +862,7 @@ func _finish(part: DuelInterventionPart, made: Plan) -> void:
 					give_soak(target, part.amount * made.affinity * made.factor * _spread())
 		Kind.HEAL:
 			for target: int in _healed(part, made):
-				duel.heal_target(target, part.amount * made.affinity * made.factor * (_spread() if part.who == Who.TARGET else 1.0), false)
+				duel.heal_target(target, part.amount * made.affinity * made.factor * (_spread() if part.who == Who.TARGET else 1.0), false, made.fighter)
 		Kind.TURN_BACK:
 			for target: int in _healed(part, made):
 				duel.turn_back(target, (_lives_at_start[target] - _life_of(target)) * minf(minf(part.amount * made.affinity, 1.0) * made.factor, 1.0))
