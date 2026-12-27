@@ -2,7 +2,9 @@
 
 Chiesti da Davide il 2026-12-27 ("Riprendere lo studio e la progettazione di altri boss design"). Scelte sue, date rispondendo a tre domande: **boss nuovi, senza sangue**, partendo dalle 13 immagini di prima. Dei quattro scartati l'altra volta (Fedele, Sottana, Esca, Veglia) non andava che erano **troppo semplici da vedere, sapevano di già visto, brutti in 3D**.
 
-**Stato: bozze da giudicare.** Nomi, storie, regole ed elementi sono proposte di Claude. Nel gioco non è cambiato niente.
+**Scelta di Davide, 2026-12-27: "Mi piacciono tanto tanto telo e gregge".** Degli altri quattro (Tavolata, Ruota, Matrioska, Voliera) non ha detto niente: restano da parte, non scartati.
+
+**Stato: bozze.** Nomi, storie, regole ed elementi sono proposte di Claude. Nel gioco non è cambiato niente.
 
 Tavole in `docs/bozze/boss_terza_serie/`. Nella tavola d'insieme ogni boss compare due volte, dalla stessa camera del duello: a sinistra com'è all'inizio, a destra dopo metà vita.
 
@@ -192,6 +194,7 @@ Dalle tue immagini ho preso un gesto o una forma, mai il mostro.
 
 - I boss della brughiera hanno quattro posti. Oggi il Coro prende quello della Sfinge, e negli altri tre c'è L'ultimo domatore. La Giostra è proposta per il Lombrico.
 - Proposta, solo se piacciono: **il Telo al posto di Rampasso** (Fuoco e Corruzione, il fuoco è la lanterna), che oggi non ha una regola; **la Voliera al posto dello Squalo** (Metallo e Acqua), perché "resta piantato" è quello che fanno le sue sbarre.
+- **Dopo la scelta di Davide i conti non tornano più, ed è una decisione sua:** Coro, Giostra, Telo e Gregge fanno già quattro, e L'ultimo domatore è il quinto. O qualcuno resta fuori, o si aggiunge un posto, con numeri nuovi da misurare.
 - Per gli altri servono numeri nuovi, da misurare. Se vuoi più di quattro boss in tutto, è una decisione a parte.
 
 ## Cosa sono e cosa no queste bozze
