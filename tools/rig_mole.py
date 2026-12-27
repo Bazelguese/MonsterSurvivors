@@ -10,7 +10,8 @@ from rig_core import RES, Part, cut, poly_mask, segment_distance
 from rig_heavy import heavy_walk, more
 from rig_moves import cycle, keys, square, wave
 
-ROLES = {**rig_moves.ROLES, "hit": "trapana"}
+# "dig" = segue il domatore mezza sepolta (Davide, 2026-12-27): nel gioco il corpo sta sotto terra fino al fianco.
+ROLES = {**rig_moves.ROLES, "hit": "trapana", "dig": "scava"}
 CRYSTALS = ("c1", "c2", "c3", "c4", "c5", "c6")
 
 
@@ -98,6 +99,31 @@ def drill():
     return {"seconds": s, "loop": False, "beats": (0.44, 0.56, 0.94, 1.26, 0.03, 0.05), "tracks": t}
 
 
+def swim():
+    """Nuota nella terra: le zampone davanti si danno il cambio, escono avanti e tirano indietro; la
+    trivella apre la strada. Le zampe dietro non si vedono. Quanto sta sotto lo decide il gioco."""
+    s = 0.56
+    c = lambda f: cycle(s, f)
+    t = {
+        "body.y": c(wave(5.0, 0.05, 2, 1.0)), "body.giro": c(wave(4.0, 0.0, 2, -5.0)), "chest.giro": c(wave(3.0, 0.1, 1)), "chest.y": c(wave(2.0, 0.12, 2)), "hips.y": c(wave(3.0, 0.3, 2)),
+        "head.giro": c(wave(4.5, 0.2, 2, -3.0)), "head.y": c(wave(2.0, 0.15, 2, 2.0)), "head.x": c(wave(3.0, 0.3, 2, 3.0)),
+        "ruff.giro": c(wave(7.0, 0.35, 2, 4.0)), "crest.giro": c(wave(-6.0, 0.4, 2, -4.0)),
+        "drill.via": sum(square(s, 0.0, s, 3 / s, turn) for turn in range(3)),
+    }
+    for turn, name in enumerate("abc"):
+        t[f"show_{name}.lungo"] = square(s, 0.0, s, 3 / s, turn)
+    for at, name in enumerate(CRYSTALS):
+        t[f"{name}.giro"] = c(wave(1.6, 0.17 * at, 3))
+    for name, start in (("fn", 0.0), ("ff", 0.5)):
+        # 0-0.5 tira sotto terra, da davanti a dietro; 0.5-1 esce e si butta avanti.
+        t[f"{name}.x"] = c(lambda p, k=start: 14.0 + 34.0 * np.cos(2 * np.pi * ((p - k) % 1.0)))
+        t[f"{name}.y"] = c(lambda p, k=start: 34.0 - 46.0 * np.sin(2 * np.pi * ((p - k) % 1.0)))
+        t[f"{name}.giro"] = c(lambda p, k=start: 10.0 - 30.0 * np.cos(2 * np.pi * ((p - k) % 1.0) - 0.8))
+    for name in ("hn", "hf"):
+        t[f"{name}.x"] = c(wave(10.0, 0.0 if name == "hn" else 0.5, 1, -8.0))
+    return {"seconds": s, "loop": True, "stride": 470.0, "tracks": t}
+
+
 def hurt():
     s = 0.66
     k = lambda *p: keys(s, p)
@@ -124,9 +150,9 @@ def spin(clip, on, off, rate=9.0):
         t[f"show_{name}.lungo"] = square(s, on, off, rate, turn)
 
 
-def clips(down, nod, chin, rump, gains=None):
-    made = rig_heavy.clips(down, nod, chin, rump, heavy_walk(0.92, 34.0, 11.0), gains={"head.giro": 0.8, "cade:hn.x": -1.4, "si_rialza:hn.x": -1.4, **(gains or {})}, turn=0.6, out=30.0)
-    made.update(fermo=idle(), trapana=drill(), colpito=hurt())
+def clips(down, nod, chin, rump, gains=None, gallop=1.15):
+    made = rig_heavy.clips(down, nod, chin, rump, heavy_walk(0.92, 34.0, 11.0), gains={"head.giro": 0.8, "cade:hn.x": -1.4, "si_rialza:hn.x": -1.4, **(gains or {})}, turn=0.6, out=30.0, gallop=gallop)
+    made.update(fermo=idle(), trapana=drill(), colpito=hurt(), scava=swim())
     del made["morde"]
     # Salta con la trivella gia' in moto, la pianta e spinge.
     spin(made["piomba"], 0.2, 0.92)

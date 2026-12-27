@@ -115,11 +115,11 @@ def idle():
     return {"seconds": s, "loop": True, "tracks": body(s, g)}
 
 
-def bounce(s, high, far):
-    """Avanza rimbalzando sulla palla della coda."""
+def bounce(s, high, far, touch=0.18):
+    """Avanza rimbalzando sulla palla della coda. touch = per quanto resta giu' dopo aver toccato (quota del giro)."""
     k = lambda *p: keys(s, [(at * s, v) for at, v in p])
     g = {n: np.zeros(int(round(s * 60)) + 1) for n in rig_lemur.GESTURES}
-    g["up"] = k((0, 0), (0.18, 0), (0.52, high), (0.86, 0), (1, 0))
+    g["up"] = k((0, 0), (touch, 0), (0.52, high), (1 - 0.8 * touch, 0), (1, 0))
     g["crouch"] = k((0, 10), (0.08, 11), (0.24, -8), (0.5, 0), (0.8, -6), (0.92, 4), (1, 10))
     g["lean"] = k((0, 4), (0.2, 6), (0.5, 2), (0.8, -4), (1, 4))
     g["trunk"] = k((0, 9), (0.22, -6), (0.52, 0), (0.84, 4), (1, 9))
@@ -143,6 +143,6 @@ def slam():
 
 def clips():
     lying = rig_lemur.fall(body, down=17.0, lean=6.0, trunk=24.0, head=26.0, arms=-6.0, tail=-46.0, curl=10.0)
-    made = rig_lemur.clips(body, idle(), bounce(0.62, 12.0, 46.0), bounce(0.44, 18.0, 64.0), lying)
+    made = rig_lemur.clips(body, idle(), bounce(0.62, 12.0, 46.0), bounce(0.44, 18.0, 64.0), bounce(0.33, 40.0, 370.0, 0.06), lying)
     made["sferza"] = slam()
     return made

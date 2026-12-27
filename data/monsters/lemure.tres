@@ -236,3 +236,4 @@ start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("s
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
+bones_on_field = true

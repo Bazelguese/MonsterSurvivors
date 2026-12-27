@@ -15,10 +15,9 @@ RATE = 60
 MOODS = {"tired": "stanco", "scared": "teme", "ready": "pronto", "joy": "esulta", "triumph": "trionfa", "flinch": "sussulta"}
 # Quale movimento per ogni momento (i nomi dei momenti li usa RigFigure).
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "morde", "leap": "piomba", "cast": "soffia", "place": "posa",
-         "call": "chiama", "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
-
-# Chi ha le ossa anche nella partita ha pure il galoppo.
-FIELD_ROLES = {**ROLES, "gallop": "galoppa"}
+         "call": "chiama", "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS,
+         # Il passo della partita, dove si corre a 6 unita' al secondo: ogni famiglia ha il suo (galoppo, volo, nuoto, scivolata).
+         "gallop": "galoppa"}
 
 
 def tuned(clips, gains, stance, stride=1.0):
@@ -458,9 +457,8 @@ def rise(lying):
     return {"seconds": s, "loop": False, "beats": (), "tracks": t}
 
 
-def clips(down=30.0, nod=34.0, chin=15.0, rump=12.0, field=False):
-    """field = anche il galoppo, che serve solo a chi ha le ossa nella partita."""
+def clips(down=30.0, nod=34.0, chin=15.0, rump=12.0):
     import rig_moods
     lying = fall(down, nod, chin, rump)
     return {**rig_moods.four_legs(), "fermo": idle(), "cammina": walk(), "corre": run(), "morde": bite(), "piomba": pounce(), "soffia": breathe(), "posa": stamp(),
-            "chiama": howl(), "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **({"galoppa": bound()} if field else {})}
+            "chiama": howl(), "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), "galoppa": bound()}

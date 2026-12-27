@@ -12,7 +12,7 @@ import rig_moods
 from rig_moves import MOODS, RATE, cycle, keys, wave
 
 ROLES = {"stand": "fermo", "go": "nuota", "run": "nuota", "hit": "frusta", "leap": "avvolge", "cast": "sguardo", "place": "posa",
-         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
+         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS, "gallop": "guizza"}
 HOVER = 16.0         # quanto sta sospesa da terra, in pixel del disegno
 
 
@@ -64,6 +64,20 @@ def swim(order):
     }
     t.update(arms(order, lambda i, u: beat(s, 9 - 13 * u, 0.12, 1, 14 - 10 * u), lambda i, u: beat(s, 13 - 15 * u, 0.22, 1, 12 - 9 * u), lambda i, u: beat(s, 17 - 14 * u, 0.33, 1, 8 - 5 * u)))
     return {"seconds": s, "loop": True, "stride": 62.0, "tracks": t}
+
+
+def dart(order):
+    """Il nuoto della partita: tutta inclinata, spinte corte e fitte, i tentacoli stirati dietro."""
+    clip = swim(order)
+    s, t = 0.6, clip["tracks"]
+    n = int(round(s * RATE)) + 1
+    for name, values in t.items():
+        t[name] = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(values)), values)
+    t["body.giro"] = t["body.giro"] * 0.8 + 17.0
+    for name in t:
+        if name[:-6] in [f"{arm}{bone}" for arm in order for bone in "abc"]:
+            t[name] = t[name] * 0.75 + 9.0
+    return {"seconds": s, "loop": True, "stride": 470.0, "tracks": t}
 
 
 def lash(order):
@@ -237,7 +251,7 @@ def rise(lying):
 
 def clips(order, down, splay=36.0, hover=HOVER):
     lying = fall(order, down, splay)
-    made = {"fermo": idle(order), "nuota": swim(order), "frusta": lash(order), "colpito": hurt(order), "avvolge": engulf(order), "sguardo": gaze(order), "posa": lay(order),
+    made = {"fermo": idle(order), "nuota": swim(order), "guizza": dart(order), "frusta": lash(order), "colpito": hurt(order), "avvolge": engulf(order), "sguardo": gaze(order), "posa": lay(order),
             "chiama": call(order), "sboccia": bloom(order), "schiva": dodge(order), "balza": hop(order), "cade": lying, "si_rialza": rise(lying), **rig_moods.jellies(act, order)}
     for clip in made.values():
         t = clip["tracks"]

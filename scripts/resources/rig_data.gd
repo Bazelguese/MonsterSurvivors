@@ -24,6 +24,7 @@ extends Resource
 @export var triangles: PackedInt32Array
 ## Quale movimento per ogni momento: stand, go, run (fermo e in cammino), hit, leap, cast, place,
 ## call, help (le coreografie del duello), hurt, dodge, hop, fall, rise. Chi non ne ha uno usa gli altri.
+## Per la partita: gallop (il passo veloce), dig (segue il domatore mezzo sepolto), slide (scivolando lascia la bava).
 @export var roles: Dictionary
 ## Il disegno guarda a destra: le ossa sono scritte allo specchio, col muso a sinistra come tutte.
 @export var flipped: bool = false

@@ -11,7 +11,7 @@ import rig_moods
 from rig_moves import MOODS, RATE, keys
 
 ROLES = {"stand": "fermo", "go": "vola", "run": "vola", "hit": "stoccata", "leap": "picchiata", "cast": "raffica", "place": "posa",
-         "call": "chiama", "help": "festa", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
+         "call": "chiama", "help": "festa", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS, "gallop": "sfreccia"}
 
 
 class Bird:
@@ -88,6 +88,15 @@ def fly(b):
     clip = act(b, s, (), 2.0, [(0, 0), (0.3, 3), (0.9, -3), (s, 0)], [(0, 13), (0.6, 16), (s, 13)], flap=1.15, rate=1.25, lift=5.0, head=-8.0, tail=-10.0, legs=24.0, thrust=2.0, crest=-9.0, spin=1.3, loop=True)
     del clip["beats"]
     clip["stride"] = 78.0
+    return clip
+
+
+def dash(b):
+    """Il volo della partita: steso in avanti, colpi d'ala stretti e fitti, zampe e coda dietro."""
+    s = 0.6
+    clip = act(b, s, (), 3.0, [(0, 0), (0.15, 2), (0.45, -2), (s, 0)], [(0, 25), (0.3, 28), (s, 25)], flap=0.95, rate=1.5, lift=14.0, head=-17.0, tail=-16.0, legs=38.0, thrust=4.0, crest=-16.0, lid=0.2, spin=1.8, loop=True)
+    del clip["beats"]
+    clip["stride"] = 560.0
     return clip
 
 
@@ -203,7 +212,7 @@ def rise(b, lying):
 def clips(b, tail_rest=None):
     b.tail_rest = tail_rest or {}
     lying = fall(b)
-    made = {"fermo": idle(b), "vola": fly(b), "stoccata": peck(b), "picchiata": dive(b), "raffica": gust(b), "posa": lay(b), "chiama": call(b), "festa": cheer(b),
+    made = {"fermo": idle(b), "vola": fly(b), "sfreccia": dash(b), "stoccata": peck(b), "picchiata": dive(b), "raffica": gust(b), "posa": lay(b), "chiama": call(b), "festa": cheer(b),
             "colpito": hurt(b), "schiva": dodge(b), "balza": hop(b), "cade": lying, "si_rialza": rise(b, lying), **rig_moods.birds(act, b)}
     for title, clip in made.items():
         y = clip["tracks"]["body.y"]

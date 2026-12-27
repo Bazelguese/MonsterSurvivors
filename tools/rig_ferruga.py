@@ -124,4 +124,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_turtle.clips(shut=13.0, wide=0.9, down=16.0, nod=8.0, chin=14.0, rump=1.0, turn=0.55, out=55.0)
+    return rig_turtle.clips(shut=13.0, wide=0.9, down=16.0, nod=8.0, chin=14.0, rump=1.0, turn=0.55, out=55.0, gallop=1.0)

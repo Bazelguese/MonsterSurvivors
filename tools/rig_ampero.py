@@ -125,7 +125,8 @@ def lash():
 
 def clips():
     gains = {"chest.giro": 0.5, "hips.giro": 0.5, "chest.lungo": 0.5, "neck.giro": 0.7, "head.giro": 0.8, "neck.lungo": 0.4, "tail1.giro": 0.45, "tail2.giro": 0.5, "tail3.giro": 0.6, "tail4.giro": 0.6,
-             "corre:body.y": 0.8, "corre:fn.giro": 0.6, "corre:ff.giro": 0.6, "corre:hn.giro": 0.6, "corre:hf.giro": 0.6}
+             "corre:body.y": 0.8, "corre:fn.giro": 0.6, "corre:ff.giro": 0.6, "corre:hn.giro": 0.6, "corre:hf.giro": 0.6,
+             "galoppa:body.y": 0.85, "galoppa:fn.giro": 0.6, "galoppa:ff.giro": 0.6, "galoppa:hn.giro": 0.6, "galoppa:hf.giro": 0.6}
     made = rig_moves.clips(down=24.0, nod=12.0, chin=6.0, rump=2.0)
     for clip in made.values():
         t = clip["tracks"]

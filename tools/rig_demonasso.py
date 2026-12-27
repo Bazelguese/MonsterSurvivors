@@ -98,7 +98,7 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_heavy.clips(down=25.0, nod=6.0, chin=8.0, rump=0.0, walk=heavy_walk(0.78, 30.0, 11.0), turn=0.45, out=45.0,
+    made = rig_heavy.clips(down=25.0, nod=6.0, chin=8.0, rump=0.0, walk=heavy_walk(0.78, 30.0, 11.0), turn=0.45, out=45.0, gallop=1.0,
                            gains={"head.giro": 0.6, "ruff.giro": 1.4, "tail1.giro": 1.2, "tail2.giro": 1.2})
     # La testata: abbassa la fronte e ci va contro tutto intero.
     more(made, "morde", head_giro=[(0, 0), (0.3, -6), (0.42, 16), (0.5, 20), (0.7, 16), (1.0, 0), (1.15, 0)], head_y=[(0, 0), (0.3, 6), (0.46, -4), (0.7, -3), (1.0, 0), (1.15, 0)])

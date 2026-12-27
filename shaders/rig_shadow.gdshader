@@ -10,14 +10,17 @@ uniform sampler2D sprite : filter_linear_mipmap;
 uniform float feet_height = 0.0;
 // Quanto è sparita la figura (0-1): l'ombra va via con lei.
 uniform float gone = 0.0;
+// Quello che sta sotto terra (la talpa mezza sepolta) non fa ombra.
+varying float above;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	above = world.y - feet_height;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world, feet_height), 1.0)).xyz;
 }
 
 void fragment() {
-	if (texture(sprite, UV).a < 0.5) {
+	if (texture(sprite, UV).a < 0.5 || above < -0.12) {
 		discard;
 	}
 	ALBEDO = shadow_color.rgb;

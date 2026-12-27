@@ -1,6 +1,6 @@
 class_name FieldBonesConfig
 extends Resource
-## I mostri con lo scheletro nella partita (docs/PIANO_SCHELETRI.md, passo SK5): passi, tempi e
+## I mostri con lo scheletro nella partita (docs/PIANO_SCHELETRI.md, passi SK5 e SK6): passi, tempi e
 ## soglie. Chi ce l'ha lo dice bones_on_field di MonsterData. I valori veri sono in
 ## data/config/field_bones.tres; senza questo file la Squadra muove i disegni interi, come prima.
 ## I tempi sono secondi di gioco: nel Focus rallentano con il resto.
@@ -38,6 +38,36 @@ extends Resource
 @export_range(0.01, 2.0, 0.01) var mood_seconds: float = 0.25
 ## Fra un sussulto per un colpo preso e l'altro passa almeno questo tempo.
 @export_range(0.0, 3.0, 0.05) var hurt_rest_seconds: float = 0.5
+
+@export_group("Balzi")
+## Il balzo di chi si sposta a salti (il polipo): quanto sale, in altezze sue.
+@export_range(0.0, 1.0, 0.01) var hop_lift: float = 0.22
+## Quanto sta già sospeso da terra, nei movimenti, chi galleggia o vola (in altezze sue).
+@export_range(0.0, 0.5, 0.01) var float_in_clips: float = 0.06
+
+@export_group("Scavo")
+## Chi ha il movimento "dig" (Scavino, Drusore) segue il domatore mezzo sepolto (Davide, 2026-12-27).
+## Sopra questa velocità scende nella terra; quanto scende, in altezze sue, e in quanto tempo.
+@export_range(0.0, 12.0, 0.1) var dig_min_speed: float = 3.0
+@export_range(0.0, 0.8, 0.01) var dig_sink: float = 0.4
+@export_range(0.01, 1.0, 0.01) var dig_seconds: float = 0.14
+## Le zolle: quante per unità di strada e quante in un colpo quando entra o esce; quanto durano;
+## quanto sono grandi (altezze del mostro); quante davanti al corpo invece che dietro (quota).
+@export_range(0.0, 60.0, 0.5) var clods_per_unit: float = 9.0
+@export_range(0, 60, 1) var clods_burst: int = 14
+@export_range(0.05, 3.0, 0.05) var clod_seconds: float = 0.5
+@export var clod_size: Vector2 = Vector2(0.14, 0.26)
+@export_range(0.0, 1.0, 0.05) var clod_front: float = 0.75
+## Il bordo di terra smossa che nasconde dove il corpo entra nel terreno: mezza larghezza e grandezza
+## delle zolle (in altezze del mostro), quante sono.
+@export_range(0.0, 1.0, 0.01) var dig_wide: float = 0.44
+@export_range(0.0, 1.0, 0.01) var rim_size: float = 0.24
+@export_range(0, 40, 1) var rim_clods: int = 15
+
+@export_group("Bava")
+## Chi scivola (la lumaca) lascia una striscia lucida: colore e forza, quanto dura, ogni quanto.
+@export var slime_color: Color = Color(0.86, 1.0, 0.72, 0.5)
+@export_range(0.0, 3.0, 0.05) var slime_seconds: float = 0.55
 
 @export_group("Sella")
 ## Quanto il domatore si piega con la schiena di chi galoppa (1 = tutto: lo si vede dondolare).

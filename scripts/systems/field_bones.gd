@@ -1,6 +1,6 @@
 class_name FieldBones
 extends Node3D
-## Il corpo a ossa di un mostro nella partita (docs/PIANO_SCHELETRI.md, passo SK5). Sta attaccato
+## Il corpo a ossa di un mostro nella partita (docs/PIANO_SCHELETRI.md, passi SK5 e SK6). Sta attaccato
 ## allo sprite del mostro, che resta come telaio (dove sta, verso dove guarda, tinta, bagliori) ma
 ## non si disegna. La Squadra gli dice quanta strada fa e cosa succede; lui sceglie il passo che ci
 ## sta dietro, attacca, incassa, cade e si rialza. Porta con sé ombra e contorno luminoso, che così
@@ -12,9 +12,18 @@ const GLOW: Shader = preload("res://shaders/rig_glow.gdshader")
 const GLOW_COPIES: int = 8
 ## Il contorno sta appena dietro al corpo (in altezze del mostro).
 const GLOW_BEHIND: float = -0.01
+## Nella partita ci si passa addosso: il corpo deve essere quasi piatto, se no un nemico o un compagno
+## finisce fra un pezzo e l'altro. Più sottile di così, da lontano i pezzi sfarfallerebbero.
+const LAYER_GAP: float = 0.0015
+## Due compagni proprio sullo stesso piano: ognuno sta un filo più avanti di quello prima, più di quanto
+## è spesso un corpo, così uno copre l'altro per intero.
+const RANK_GAP: float = 0.02
+const RANKS: int = 4
 const SHADOW_NAMES: Array[StringName] = [&"view_tilt", &"view_turn", &"feet_height"]
 ## Dal più lento al più veloce; chi non ha il galoppo si ferma alla corsa.
 const GAITS: PackedStringArray = ["go", "run", "gallop"]
+## Il passo di chi va mezzo sepolto: non è fra quelli scelti dalla velocità.
+const DIGGING: int = 99
 
 var body: RigBody
 var config: FieldBonesConfig
@@ -41,6 +50,10 @@ var _tired: float = 0.0
 var _poised: float = 0.0
 var _mood_time: float = 0.0
 var _hurt_rest: float = 0.0
+## Quanto è sceso nella terra (0-1), per chi ha il movimento "dig". ridden = porta il domatore: resta fuori.
+var buried: float = 0.0
+var ridden: bool = false
+var _digs: bool = false
 ## I punti del disegno che qualcuno segue (bagliori sulla maschera), con l'osso che li porta.
 var _point_bones: Dictionary[Vector2, int] = {}
 ## Il punto della sella (StageData.saddle_point) e l'osso che lo porta.
@@ -49,8 +62,8 @@ var _seat_bone: int = 0
 
 
 ## sprite = quello già messo a posto dalla Squadra; shadow = l'ombra del disegno intero, da cui
-## prende verso e altezza (null = niente ombra).
-func setup(rig: RigData, sprite: Sprite3D, faces_right: bool, tall: float, numbers: FieldBonesConfig, shadow: ShaderMaterial) -> void:
+## prende verso e altezza (null = niente ombra); rank = quale mostro della squadra è.
+func setup(rig: RigData, sprite: Sprite3D, faces_right: bool, tall: float, numbers: FieldBonesConfig, shadow: ShaderMaterial, rank: int = 0) -> void:
 	config = numbers
 	_sprite = sprite
 	_faces_right = faces_right
@@ -71,8 +84,10 @@ func setup(rig: RigData, sprite: Sprite3D, faces_right: bool, tall: float, numbe
 	name = "Bones"
 	sprite.add_child(self)
 	body = RigBody.new()
+	body.layer_gap = LAYER_GAP
 	add_child(body)
 	body.build(rig, _skin, _shade)
+	body.position.z = _side * RANK_GAP * (rank % RANKS)
 	body.mesh_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if _shade != null:
 		body.shadow_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,6 +96,7 @@ func setup(rig: RigData, sprite: Sprite3D, faces_right: bool, tall: float, numbe
 		if rig.roles.has(gait):
 			_gaits.append(_clip(gait))
 			_gait_speeds.append(body.ground_speed(_clip(gait), tall))
+	_digs = rig.roles.has("dig")
 	body.play(_clip("stand"), 0.0)
 	follow(shadow)
 
@@ -96,6 +112,10 @@ func advance(moved: float, lifted: bool, waiting: bool, delta: float) -> bool:
 	if _acting and config.breaks_off and _busy_left <= 0.0 and _speed > config.move_min_speed and not _down:
 		_acting = false
 		_gait = -2
+	if _digs:
+		# Una volta sotto, per uscire deve rallentare un po' di più.
+		var deep: bool = _speed > config.dig_min_speed * (1.0 - config.gait_room if buried > 0.0 else 1.0)
+		buried = move_toward(buried, 1.0 if deep and not (ridden or lifted or _down) else 0.0, delta / config.dig_seconds)
 	if not _acting and not _down and not lifted:
 		_choose_gait()
 	_poised = move_toward(_poised, 1.0 if waiting and not _acting else 0.0, delta / config.mood_seconds)
@@ -120,6 +140,12 @@ func follow(shadow: ShaderMaterial) -> void:
 
 # Il passo più lento che ci sta dietro senza correre troppo: così i piedi non scivolano.
 func _choose_gait() -> void:
+	if _digs and buried > 0.5:
+		if _gait != DIGGING:
+			_gait = DIGGING
+			body.play(_clip("dig"), config.blend_seconds)
+		body.pace = clampf(_speed / body.ground_speed(_clip("dig"), _tall), config.pace_min, config.pace_max)
+		return
 	var wanted: int = -1
 	if _speed > config.move_min_speed and not _gaits.is_empty():
 		wanted = _gaits.size() - 1
@@ -151,6 +177,22 @@ func act(role: String, seconds: Vector3) -> void:
 	_busy_left = seconds.x + seconds.y
 	# Il primo passaggio è la carica: in partita il colpo parte subito.
 	body.play_to(_clip(named), PackedFloat32Array([0.0, seconds.x, seconds.y, seconds.z]), minf(config.blend_seconds, seconds.x))
+
+
+## Un balzo da un posto all'altro: arriva dopo questi secondi, poi ammortizza. Quanto sale lo decide la Squadra.
+func jump(seconds: float) -> void:
+	if _down or (_acting and _busy_left > 0.0):
+		return
+	body.pace = 1.0
+	_acting = true
+	_gait = -1
+	_busy_left = seconds
+	body.play_to(_clip("hop"), PackedFloat32Array([seconds]), minf(config.blend_seconds, seconds * 0.4))
+
+
+## Sta scivolando (il movimento "slide"): allora lascia la bava.
+func is_sliding() -> bool:
+	return not _acting and _gait >= 0 and body.data.roles.has("slide") and body.clip == _clip("slide")
 
 
 ## Un colpo preso: trasale, se non sta già facendo altro.

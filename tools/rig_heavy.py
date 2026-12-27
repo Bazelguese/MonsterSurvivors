@@ -71,11 +71,13 @@ def more(clips, title, **tracks):
 STIFF = {"chest.giro": 0.4, "hips.giro": 0.4, "chest.x": 0.5, "hips.x": 0.4, "body.giro": 0.8, "body.x": 0.8,
          "chest.lungo": 0.4, "tail1.giro": 0.6, "tail2.giro": 0.6, "tail3.giro": 0.6,
          # Zampe larghe: se si girano quanto quelle del furetto la punta va sotto terra.
-         "corre:fn.giro": 0.5, "corre:ff.giro": 0.5, "corre:hn.giro": 0.5, "corre:hf.giro": 0.5}
+         "corre:fn.giro": 0.5, "corre:ff.giro": 0.5, "corre:hn.giro": 0.5, "corre:hf.giro": 0.5,
+         # Chi pesa galoppa basso: il corpo sale meno, la schiena si inarca appena.
+         "galoppa:body.y": 0.62, "galoppa:body.giro": 0.7, "galoppa:fn.giro": 0.5, "galoppa:ff.giro": 0.5, "galoppa:hn.giro": 0.5, "galoppa:hf.giro": 0.5}
 
 
-def clips(down, nod, chin, rump, walk, gains=None, stride=0.75, turn=0.8, out=40.0):
-    """I quattordici movimenti di un mostro pesante."""
+def clips(down, nod, chin, rump, walk, gains=None, stride=0.75, turn=0.8, out=40.0, gallop=1.15):
+    """I movimenti di un mostro pesante. gallop = quanto e' lungo un balzo del galoppo: piu' e' grosso, piu' e' lento."""
     made = rig_moves.clips(down=down, nod=nod, chin=chin, rump=rump)
     made["cammina"] = walk
     made = fold_neck(made, turn, out)
@@ -83,4 +85,4 @@ def clips(down, nod, chin, rump, walk, gains=None, stride=0.75, turn=0.8, out=40
     made = rig_moves.tuned(made, {**STIFF, **(gains or {})}, {}, stride)
     made["cammina"]["stride"] = kept[0]
     made["cammina"]["tracks"].update(kept[1])
-    return slower(made, fermo=1.35, colpito=1.1, si_rialza=1.2, corre=1.25, stanco=1.2)
+    return slower(made, fermo=1.35, colpito=1.1, si_rialza=1.2, corre=1.25, stanco=1.2, galoppa=gallop)

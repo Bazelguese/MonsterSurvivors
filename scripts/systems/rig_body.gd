@@ -23,6 +23,8 @@ const SHUT: float = 0.001
 const LOOSE_MAX: float = 38.0
 const STEP_MAX: float = 1.0 / 120.0
 
+## Quanto sta davanti un pezzo all'altro, in altezze. Va cambiato prima di build.
+var layer_gap: float = LAYER_GAP
 var data: RigData
 var mesh_view: MeshInstance3D
 var shadow_view: MeshInstance3D
@@ -259,7 +261,7 @@ func _flip(p: Vector2) -> Vector2:
 
 
 func _place(p: Vector2, layer: float = 0.0) -> Vector3:
-	return Vector3(p.x / data.picture_size, p.y / data.picture_size, layer * LAYER_GAP)
+	return Vector3(p.x / data.picture_size, p.y / data.picture_size, layer * layer_gap)
 
 
 func _make_mesh() -> ArrayMesh:

@@ -43,7 +43,7 @@ BONES = [
     ("hf3", "hf2", (124, 224), (94, 232)),
 ] + rig_badger.lid_bones(EYES)
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "artiglia", "leap": "piomba", "cast": "ruggisce", "place": "posa", "call": "chiama",
-         "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
+         "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS, "gallop": "galoppa"}
 LEGS = [("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("tail1", 0.25, 110.0, 10.0), ("tail2", 0.55, 80.0, 8.0), ("ear_near", 0.4, 200.0, 14.0), ("ruff", 0.3, 180.0, 12.0)]
 
@@ -144,11 +144,11 @@ def idle():
     }}
 
 
-def walk(seconds, stride, high, lean, ground):
+def walk(seconds, stride, high, lean, ground, flight=0.0):
     """Su due zampe: il peso passa da una all'altra, le braccia vanno al contrario."""
     c = lambda f: cycle(seconds, f)
     t = {
-        "body.y": c(wave(3.0, 0.12, 2, -2.0)), "body.giro": c(wave(2.0, 0.0, 2, lean)), "body.x": c(wave(1.5, 0.3, 2)), "chest.giro": c(wave(3.0, 0.1, 1, lean * 0.4)), "chest.y": c(wave(1.5, 0.2, 2)),
+        "body.y": c(wave(3.0, 0.12, 2, -2.0)) + c(lambda p: flight * np.sin(np.pi * min(max(((p * 2) % 1.0 - 2 * ground) / (1 - 2 * ground), 0.0), 1.0)) if flight else 0.0), "body.giro": c(wave(2.0, 0.0, 2, lean)), "body.x": c(wave(1.5, 0.3, 2)), "chest.giro": c(wave(3.0, 0.1, 1, lean * 0.4)), "chest.y": c(wave(1.5, 0.2, 2)),
         "head.giro": c(wave(2.5, 0.2, 2, -lean)), "head.y": c(wave(1.5, 0.25, 2)), "jaw.giro": c(wave(5.0, 0.3, 2, -8.0)),
         "an1.giro": c(wave(16.0, 0.75)), "an2.giro": c(wave(9.0, 0.85, 1, -6.0)), "an3.giro": c(wave(6.0, 0.9)), "af1.giro": c(wave(14.0, 0.25)), "af2.giro": c(wave(8.0, 0.35, 1, -4.0)), "af3.giro": c(wave(6.0, 0.4)),
         "ear_near.giro": c(wave(5.0, 0.3, 2)), "tail1.giro": c(wave(6.0, 0.1)), "tail2.giro": c(wave(9.0, 0.25)),
@@ -349,6 +349,6 @@ def rise(lying):
 
 def clips():
     lying = fall()
-    made = {"fermo": idle(), "cammina": walk(0.95, 40.0, 13.0, 5.0, 0.6), "corre": walk(0.48, 60.0, 24.0, 16.0, 0.42), "artiglia": slash(), "piomba": pounce(), "ruggisce": roar(), "posa": stamp(), "chiama": howl(),
+    made = {"fermo": idle(), "cammina": walk(0.95, 40.0, 13.0, 5.0, 0.6), "corre": walk(0.48, 60.0, 24.0, 16.0, 0.42), "galoppa": walk(0.4, 60.0, 34.0, 24.0, 0.27, 16.0), "artiglia": slash(), "piomba": pounce(), "ruggisce": roar(), "posa": stamp(), "chiama": howl(),
             "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.upright(SHUT)}
     return rig_badger.many_eyes(made, ["lid_b", "lid_c"])

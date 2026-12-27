@@ -118,7 +118,7 @@ def idle():
     return {"seconds": s, "loop": True, "tracks": body(s, g)}
 
 
-def waddle(s, far, high, lean):
+def waddle(s, far, high, lean, ground=0.6, flight=0.0):
     """Cammina dondolando da un piede all'altro, con le braccia che tengono l'equilibrio."""
     c = lambda f: cycle(s, f)
     g = still(s)
@@ -128,12 +128,15 @@ def waddle(s, far, high, lean):
     t["body.giro"] = t["body.giro"] + roll
     t["chest.giro"] = t["chest.giro"] - 1.3 * roll
     t["af1.giro"], t["an1.giro"] = t["af1.giro"] + 2.2 * roll, t["an1.giro"] + 2.2 * roll
+    if flight:
+        # Fra un piede e l'altro e' in volo.
+        t["body.y"] = t["body.y"] + c(lambda p: flight * np.sin(np.pi * min(max(((p * 2) % 1.0 - 2 * ground) / (1 - 2 * ground), 0.0), 1.0)))
     for name, start in (("hn", 0.0), ("hf", 0.5)):
-        for what, values in paw(s, start, 0.6, far, high, 10.0).items():
+        for what, values in paw(s, start, ground, far, high, 10.0).items():
             t[f"{name}.{what}"] = values
-    return {"seconds": s, "loop": True, "stride": far / 0.6, "tracks": t}
+    return {"seconds": s, "loop": True, "stride": far / ground, "tracks": t}
 
 
 def clips():
     lying = rig_lemur.fall(body, down=17.0, lean=8.0, trunk=22.0, head=30.0, arms=-42.0, tail=-158.0, curl=-10.0)
-    return rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), lying, droop=-46.0)
+    return rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), waddle(0.36, 50.0, 24.0, 16.0, 0.24, 18.0), lying, droop=-46.0)

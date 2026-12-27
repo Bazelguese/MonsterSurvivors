@@ -151,4 +151,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_mole.clips(down=36.0, nod=10.0, chin=8.0, rump=0.0)
+    return rig_mole.clips(down=36.0, nod=10.0, chin=8.0, rump=0.0, gallop=1.45)

@@ -101,7 +101,7 @@ def idle():
     }}
 
 
-def crutches(seconds, stride, high):
+def crutches(seconds, stride, high, ground=0.68):
     """Punta le zampone avanti, si solleva in mezzo e si risiede piu' in la'."""
     s = seconds
     k = lambda *p: keys(s, [(t * s, v) for t, v in p])
@@ -113,11 +113,11 @@ def crutches(seconds, stride, high):
         "fringe.giro": k((0, 0), (0.4, -8), (0.7, 8), (1, 0)),
     }
     for name, late in (("fn", 0.0), ("ff", 0.05)):
-        for what, values in paw(s, late, 0.68, stride, 15.0, -14.0).items():
+        for what, values in paw(s, late, ground, stride, 15.0, -14.0).items():
             t[f"{name}.{what}"] = values
-    for what, values in paw(s, 0.62, 0.62, stride, high + 3.0, 18.0).items():
+    for what, values in paw(s, 0.62, ground - 0.06, stride, high + 3.0, 18.0).items():
         t[f"hn.{what}"] = values
-    return {"seconds": s, "loop": True, "stride": stride / 0.68, "tracks": t}
+    return {"seconds": s, "loop": True, "stride": stride / ground, "tracks": t}
 
 
 def slam():
@@ -145,7 +145,7 @@ def clips():
     gains = {"body.giro": 0.8, "body.x": 0.7, "head.giro": 0.55, "head.y": 0.9, "fn.giro": -0.6, "ff.giro": -0.6, "hn.giro": 0.4, "chest.x": 0.5, "body.y": 0.8}
     made = rig_moves.tuned(rig_heavy.fold_neck(rig_moves.clips(down=6.0, nod=26.0, chin=44.0, rump=0.0), 0.7, 25.0), gains, {}, 0.7)
     del made["morde"]
-    made.update(fermo=idle(), cammina=crutches(0.95, 34.0, 9.0), corre=crutches(0.5, 40.0, 15.0), schianta=slam())
+    made.update(fermo=idle(), cammina=crutches(0.95, 34.0, 9.0), corre=crutches(0.5, 40.0, 15.0), schianta=slam(), galoppa=crutches(0.3, 50.0, 26.0, 0.18))
     # Il salto addosso finisce con le due zampone, come l'attacco.
     for name in ("fn", "ff"):
         more(made, "piomba", **{f"{name}_y": [(0, 0), (0.3, 0), (0.45, 10), (0.6, 22), (0.68, 0), (1.4, 0)]})

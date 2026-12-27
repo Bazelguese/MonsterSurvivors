@@ -13,7 +13,9 @@ from rig_core import RES, Part, creep, ellipse, poly_mask, spread, step
 from rig_moves import MOODS, RATE, cycle, keys, paw, wave
 
 ROLES = {"stand": "fermo", "go": "striscia", "run": "scivola", "hit": "frusta", "leap": "piomba", "cast": "sparge", "place": "posa", "call": "chiama",
-         "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
+         "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS, "gallop": "slitta",
+         # "slide" = quando va così lascia la bava (Davide, 2026-12-27).
+         "slide": "slitta"}
 
 
 class Snail:
@@ -167,6 +169,27 @@ def crawl(sn, s=0.95, more=1.0):
     return clip
 
 
+def slide(sn):
+    """Quando corre scivola sulla bava, come sul ghiaccio: tutta stesa in avanti, la pianta piegata
+    indietro dal vento, gli occhi stirati dietro. Sotto passa solo un'onda fitta."""
+    s = 0.6
+    c = lambda f: cycle(s, f)
+    clip = act(sn, s, (), eyes=c(wave(0.08, 0.2, 2, 0.30)), look=c(wave(6.0, 0.1, 2, -40.0)), lids=c(lambda p: 0.34), bend=c(wave(1.5, 0.0, 1, -3.0)), bunch=c(wave(0.25, 0.3, 1, -2.0)),
+               whip=c(wave(5.0, 0.25, 2, -12.0 - 7.0 * sn.sway)), curl=c(wave(8.0, 0.4, 2, -14.0)), open_=c(wave(0.08, 0.5, 2, -0.3)), nod=c(wave(2.5, 0.6, 2, -9.0)), tall=1.4, loop=True)
+    t = clip["tracks"]
+    for k, name in enumerate(("s1", "s2", "s3", "s4")):
+        t[f"{name}.y"] = t[f"{name}.y"] + c(wave(1.5, 0.75 - 0.25 * k, 1, 0.5))
+    t["body.x"] = c(wave(1.5, 0.2, 1))
+    t["s5.giro"] = t["s5.giro"] + c(wave(6.0, 0.0, 2, -4.0))
+    # I piedini stanno stesi indietro e non fanno passi.
+    for name, x in (("f1", -7.0), ("f2", -5.0), ("f3", -3.0)):
+        t[f"{name}.x"] = c(wave(1.0, 0.1, 2, x))
+        t[f"{name}.giro"] = c(wave(2.0, 0.3, 2, 5.0))
+    t["pf.x"], t["pn.x"] = c(lambda p: 0.8 * sn.roll[0]), c(lambda p: 0.75 * sn.roll[1])
+    clip["stride"] = 560.0
+    return clip
+
+
 def flop(sn):
     """Si raccoglie, salta, e gli cade addosso con la pianta che lo schiaffeggia."""
     s = 1.4
@@ -264,7 +287,7 @@ def rise(lying):
 
 def clips(sn, frusta):
     lying = fall(sn)
-    return {"fermo": idle(sn), "striscia": crawl(sn), "scivola": crawl(sn, 0.52, 1.35), "frusta": frusta, "piomba": flop(sn), "sparge": strew(sn), "posa": lay(sn), "chiama": call(sn), "sboccia": bloom(sn),
+    return {"fermo": idle(sn), "striscia": crawl(sn), "scivola": crawl(sn, 0.52, 1.35), "slitta": slide(sn), "frusta": frusta, "piomba": flop(sn), "sparge": strew(sn), "posa": lay(sn), "chiama": call(sn), "sboccia": bloom(sn),
             "colpito": hurt(sn), "schiva": dodge(sn), "balza": hop(sn), "cade": lying, "si_rialza": rise(lying), **rig_moods.snails(act, sn)}
 
 

@@ -54,7 +54,7 @@ BONES = [
 for _name, (_line, _) in TUFTS.items():
     BONES += [(f"{_name}a", "body", _line[0], _line[1]), (f"{_name}b", f"{_name}a", _line[1], _line[2])]
 ROLES = {"stand": "fermo", "go": "saltella", "run": "saltella", "hit": "testata", "leap": "piomba", "cast": "sguardo", "place": "posa",
-         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
+         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS, "gallop": "galoppa"}
 LEGS = []
 LOOSE = [(f"{t}{k}", much, spring, brake) for t in TUFTS for k, much, spring, brake in (("a", 0.25, 120.0, 9.0), ("b", 0.5, 85.0, 7.0))]
 LOOSE += [(f"drip{k}", 0.3, 130.0, 10.0) for k in range(1, 6)]
@@ -173,11 +173,10 @@ def idle():
     return clip
 
 
-def bounce():
+def bounce(s=0.62, ground=0.46, stride=34.0, high=26.0):
     """Si sposta a salti sulla ventosa: si schiaccia, scatta, atterra."""
-    s, ground, stride = 0.62, 0.46, 34.0
     c = lambda points: keys(s, [(p * s, v) for p, v in points])
-    foot = paw(s, 0.0, ground, stride, 26.0, 0.0, 0.9)
+    foot = paw(s, 0.0, ground, stride, high, 0.0, 0.9)
     clip = act(s, (), c([(0, 0.1), (0.1, -0.95), (0.26, -0.55), (0.42, 1.0), (0.58, 0.55), (0.75, 0.2), (0.92, 0.5), (1, 0.1)]), c([(0, -5), (0.12, 2), (0.4, 12), (0.6, 5), (0.85, -7), (1, -5)]), np.zeros(len(foot["y"])),
                c([(0, 12), (0.12, 26), (0.42, -12), (0.62, -18), (0.85, 4), (1, 12)]), [(0, 0), (s, 0)], sweep=c([(0, 6), (0.15, 16), (0.45, -16), (0.7, -10), (0.9, 2), (1, 6)]), loop=True)
     t = clip["tracks"]
@@ -271,5 +270,5 @@ def rise(lying):
 
 def clips():
     lying = fall()
-    return afloat({"fermo": idle(), "saltella": bounce(), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
+    return afloat({"fermo": idle(), "saltella": bounce(), "galoppa": bounce(0.32, 0.16, 58.0, 44.0), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
             "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.polyp(act)})
