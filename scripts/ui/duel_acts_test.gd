@@ -430,7 +430,7 @@ func _check_base() -> void:
 func _check_light() -> void:
 	var moves: Dictionary = all_moves()
 	var everyone: Array[int] = [-1, 0, 1, 2]
-	for case: Array in [["water/bubble_guard", 0, [-1]], ["water/bubble_guard", 2, [1]], ["corruption/bloodlust", -1, everyone], ["signatures/wing_frenzy", -1, [0]]]:
+	for case: Array in [["water/bubble_guard", 0, [-1]], ["water/bubble_guard", 2, [1]], ["corruption/bloodlust", -1, everyone], ["water/hot_spring", -1, everyone], ["signatures/wing_frenzy", -1, [0]]]:
 		await _open(3, moves[case[0]])
 		_play(1, case[1])
 		await _wait_for("support_resolved")
@@ -438,7 +438,7 @@ func _check_light() -> void:
 		lit.sort()
 		_check("%s: la luce va su %s" % [case[0], case[2]], lit == case[2], str(lit))
 	# Uno scudo o una cura su un mostro si disegna su di lui, non sul domatore.
-	for title: String in ["water/bubble_guard", "metal/ironclad", "water/hot_spring"]:
+	for title: String in ["water/bubble_guard", "metal/ironclad", "common/lecca_ferite"]:
 		for who: int in [0, 2]:
 			await _open(3, moves[title])
 			var drawn: Array[Vector2] = []
@@ -649,7 +649,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["body/wing_buffet", "body/evil_eye", "body/tangle", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:

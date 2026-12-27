@@ -393,7 +393,7 @@ class Claws3D:
 class Eye3D:
     """L'occhio si apre: un grande occhio sospeso che si spalanca, pulsa e si richiude."""
 
-    RADIUS = 1.2
+    RADIUS = 2.6   # niente di gigante: l'occhio resta grande come un mostro
     GROUND = None
     BODY = "eye3d_body"
     LIGHT = (0.4, 2.5, 0.1, 0.6)

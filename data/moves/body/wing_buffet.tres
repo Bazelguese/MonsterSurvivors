@@ -10,21 +10,19 @@
 [sub_resource type="Resource" id="own_wing_buffet_trade_0"]
 script = ExtResource("alt_change")
 property = &"knockback_distance"
-mode = 0
 amount = 2.0
 
 [sub_resource type="Resource" id="own_wing_buffet_trade_1"]
 script = ExtResource("alt_change")
-property = &"damage"
-mode = 3
-amount = 0.0
+property = &"angle_degrees"
+amount = 0.5
 
 [sub_resource type="Resource" id="own_wing_buffet_trade"]
 script = ExtResource("alt_data")
 id = &"wing_buffet_trade"
 family = 4
-short_name = "spinge il doppio, niente danno"
-text = "Spinge il doppio, ma niente danno."
+short_name = "spinge il doppio, ventaglio stretto"
+text = "Spinge il doppio, ma il ventaglio è largo la metà."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_wing_buffet_trade_0"), SubResource("own_wing_buffet_trade_1")])
 
@@ -43,7 +41,9 @@ shape = 2
 attack_range = 4.0
 angle_degrees = 100.0
 effect = 5
-damage = 6.0
-knockback_distance = 3.0
+damage = 0.0
+knockback_distance = 5.0
+leaves_mark = false
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

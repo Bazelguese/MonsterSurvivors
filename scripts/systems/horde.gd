@@ -180,6 +180,8 @@ signal hunt_targets_changed(hunters: PackedInt32Array, targets: PackedVector2Arr
 
 ## Chi manca dai rovi da più di tanto ci rientra da capo.
 const WALK_GAP_SECONDS: float = 0.25
+## Chi non prende lo scatto di un'area da più di così non ci è più dentro.
+const WOUND_FRESH_SECONDS: float = 0.7
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
 const STRIDE: int = 20
@@ -249,9 +251,11 @@ const STATUS_HOOKED: int = 1024
 const STATUS_BITS: int = 11
 ## Gli otto stati degli elementi (Wind Shear li conta).
 const ELEMENT_BITS: PackedInt32Array = [STATUS_SLOW, STATUS_ARMOR_BROKEN, STATUS_BURN, STATUS_UNBALANCED, STATUS_WEAKENED, STATUS_CONFUSED, STATUS_CHARGED, STATUS_CORRUPTED]
-## Per quanto si sente ancora il vento di Headwind dopo l'ultima folata (ne arriva una ogni BURN_TICK).
+## Gli stati che durano a tempo (Evil Eye li allunga).
+const TIMED_BITS: PackedInt32Array = [STATUS_SLOW, STATUS_STUN, STATUS_ARMOR_BROKEN, STATUS_BURN, STATUS_UNBALANCED, STATUS_TERROR, STATUS_WEAKENED, STATUS_CONFUSED, STATUS_CHARGED, STATUS_CORRUPTED]
 ## Bayonet Charge: quanto spazio lascia fra sé e l'élite su cui si ferma.
 const SKEWER_GAP: float = 0.3
+## Per quanto si sente ancora il vento di Headwind dopo l'ultima folata (ne arriva una ogni BURN_TICK).
 const WIND_HOLD_SECONDS: float = 0.4
 ## Il dato che dice allo shader stati e segno: stati nei primi undici bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
@@ -408,6 +412,13 @@ var _crowd_now: float = 1.0
 # deve ancora pagare.
 var _walk_from: PackedVector2Array = PackedVector2Array()
 var _walk_time: PackedFloat32Array = PackedFloat32Array()
+# La ferita aperta di chi è dentro un'area che fa danno: quanto al secondo, di che
+# elemento, quando l'ultima volta (Rend la riapre).
+var _wound_dps: PackedFloat32Array = PackedFloat32Array()
+var _wound_bit: PackedInt32Array = PackedInt32Array()
+var _wound_time: PackedFloat32Array = PackedFloat32Array()
+# Il colpo in corso non sente la resistenza (Eye Beam).
+var _full_damage: bool = false
 var _walked: PackedFloat32Array = PackedFloat32Array()
 var _charge_left: PackedFloat32Array = PackedFloat32Array()
 var _charge_count: PackedInt32Array = PackedInt32Array()  # quante scariche ha ancora
@@ -532,6 +543,8 @@ var _kind_faces_right: PackedByteArray = PackedByteArray()  # 1 se il disegno gu
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
 var _aim_resist_count: int = -1
+# La mossa mirata non sente la resistenza (Eye Beam).
+var _aim_full_damage: bool = false
 var _aim_mark: int = 0  # il numero dell'elemento della tecnica mirata
 var _aim_reaction_count: int = -1
 
@@ -755,6 +768,9 @@ func _ready() -> void:
 	_wind_slow.resize(config.capacity)
 	_walk_from.resize(config.capacity)
 	_walk_time.resize(config.capacity)
+	_wound_dps.resize(config.capacity)
+	_wound_bit.resize(config.capacity)
+	_wound_time.resize(config.capacity)
 	_walked.resize(config.capacity)
 	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
@@ -1115,6 +1131,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_mark_once[i] = 0
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
+		_wound_time[i] = -INF
 		_walked[i] = 0.0
 		_fall_held[i] = 0
 		_lodged[i] = 0
@@ -1384,7 +1401,15 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_burning_killed = _burning_killed or _hp[i] <= 0.0
 	if _hp[i] <= 0.0:
 		return knocked
+	if attack.reopens_seconds > 0.0:
+		_reopen(i, attack.reopens_seconds)
+		if _hp[i] <= 0.0:
+			return knocked
 	_apply_attack_states(i, attack)
+	if attack.stretches_states > 0.0:
+		_lengthen_states(i, attack.stretches_states, attack.stretch_max)
+	if attack.renews_states:
+		_renew_states(i)
 	# Sinkhole: chi è a terra lì dentro ci resta finché non si richiude.
 	if attack.hold_down > 0.0 and _state[i] == STATE_DOWNED and _fall_held[i] == 0:
 		_fall_held[i] = 1
@@ -1555,7 +1580,7 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	var resisted: bool = false
 	if weak:
 		damage *= type_chart.weakness_multiplier
-	elif _kind_resist_bits[_type[i]] & attack_bit != 0:
+	elif _kind_resist_bits[_type[i]] & attack_bit != 0 and not _full_damage:
 		# Resistenza: metà danno, e mai a terra (weak è falso).
 		damage *= type_chart.resistance_multiplier
 		resisted = true
@@ -1652,6 +1677,89 @@ func _walk_on_thorns(i: int, attack: AttackInfo, attack_bit: int) -> void:
 	var road: float = _walked[i]
 	_walked[i] = 0.0
 	_apply_damage(i, attack.damage * road, attack_bit, false, 1.0, false)
+
+
+# Il nemico i è dentro un'area che gli fa dps danni al secondo (vale la più forte).
+func _note_wound(i: int, dps: float, bit: int) -> void:
+	if dps >= _wound_dps[i] or _anim_time - _wound_time[i] > WOUND_FRESH_SECONDS:
+		_wound_dps[i] = dps
+		_wound_bit[i] = bit
+		_wound_time[i] = _anim_time
+
+
+# Rend: tanti secondi di bruciatura, e dell'area in cui sta, tutti subito.
+func _reopen(i: int, seconds: float) -> void:
+	if _status[i] & STATUS_BURN != 0:
+		_apply_damage(i, _burn_dps[i] * seconds, 0, false, 1.0, false)
+	if _hp[i] > 0.0 and _anim_time - _wound_time[i] <= WOUND_FRESH_SECONDS:
+		_apply_damage(i, _wound_dps[i] * seconds, _wound_bit[i], false, 1.0, false)
+
+
+# Evil Eye: quello che resta di ogni stato vale tante volte tanto (sugli élite metà
+# dell'allungo), mai oltre most secondi; chi dura già di più non cambia.
+func _lengthen_states(i: int, times: float, most: float) -> void:
+	var by: float = 1.0 + (times - 1.0) * _effect_share(i)
+	for bit: int in TIMED_BITS:
+		if _status[i] & bit != 0:
+			var left: float = _state_left(i, bit)
+			_set_state_left(i, bit, maxf(left, minf(left * by, most)))
+
+
+# Rend con la sua alterazione: gli stati degli elementi che ha ripartono da capo.
+func _renew_states(i: int) -> void:
+	for element: TypeData in _type_bit:
+		var bit: int = _state_bit(element.element_state)
+		if bit != 0 and _status[i] & bit != 0:
+			_set_state_left(i, bit, maxf(_state_left(i, bit), element.state_seconds))
+
+
+func _state_left(i: int, bit: int) -> float:
+	match bit:
+		STATUS_SLOW:
+			return _slow_left[i]
+		STATUS_BURN:
+			return _burn_left[i]
+		STATUS_UNBALANCED:
+			return _unbalance_left[i]
+		STATUS_WEAKENED:
+			return _weaken_left[i]
+		STATUS_CONFUSED:
+			return _confuse_left[i]
+		STATUS_CHARGED:
+			return _charge_left[i]
+		STATUS_ARMOR_BROKEN:
+			return _armor_left[i]
+		STATUS_CORRUPTED:
+			return _corrupt_left[i]
+		STATUS_STUN:
+			return _stun_left[i]
+		STATUS_TERROR:
+			return _terror_left[i]
+	return 0.0
+
+
+func _set_state_left(i: int, bit: int, seconds: float) -> void:
+	match bit:
+		STATUS_SLOW:
+			_slow_left[i] = seconds
+		STATUS_BURN:
+			_burn_left[i] = seconds
+		STATUS_UNBALANCED:
+			_unbalance_left[i] = seconds
+		STATUS_WEAKENED:
+			_weaken_left[i] = seconds
+		STATUS_CONFUSED:
+			_confuse_left[i] = seconds
+		STATUS_CHARGED:
+			_charge_left[i] = seconds
+		STATUS_ARMOR_BROKEN:
+			_armor_left[i] = seconds
+		STATUS_CORRUPTED:
+			_corrupt_left[i] = seconds
+		STATUS_STUN:
+			_stun_left[i] = seconds
+		STATUS_TERROR:
+			_terror_left[i] = seconds
 
 
 func _drop_lodged(i: int) -> void:
@@ -2236,6 +2344,11 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 	_aim_direction = (b - a) / _aim_length if _aim_length > 0.0001 else Vector2.ZERO
 
 
+## Da collegare al segnale aim_full_damage_changed della mira: chi resiste non si segna.
+func on_aim_full_damage_changed(full: bool) -> void:
+	_aim_full_damage = full
+
+
 ## Da collegare al segnale area_damage_requested del combattimento: toglie HP
 ## a tutti i nemici che toccano l'area (stessa regola della mira), di più a
 ## quelli deboli al tipo del colpo, e manda a terra chi deve.
@@ -2287,6 +2400,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			second_hit.max_hp_share = attack.max_hp_share * attack.second_target  # Passo M28
 			second_hit.elite_max_hp_share = attack.elite_max_hp_share * attack.second_target
 			second_hit.life_share_corrupted = attack.life_share_corrupted
+			second_hit.stretches_states = attack.stretches_states
+			second_hit.stretch_max = attack.stretch_max
 			second_hit.burn_grows = attack.burn_grows
 			second_hit.burn_growth_steps = attack.burn_growth_steps
 	var hit_list: PackedInt32Array = PackedInt32Array()
@@ -2315,6 +2430,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var passed: AttackInfo = _copied_states(only, attack) if attack.passes_states > 0.0 and only != -1 else null
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
+	_full_damage = attack.ignores_resistance
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
@@ -2327,8 +2443,11 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
 			continue
 		if attack.hurts_walkers:
+			_note_wound(i, attack.damage, attack_bit)
 			_walk_on_thorns(i, attack, attack_bit)
 			continue
+		if attack.tick_seconds > 0.0 and attack.damage > 0.0:
+			_note_wound(i, attack.damage / attack.tick_seconds, attack_bit)
 		if attack.wind_slow > 0.0:
 			_blow_on(i, rel, attack)
 			if not attack.can_react and not _walks_upwind(i):
@@ -2377,6 +2496,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark, passed)
 		struck += _chained_now
+	_full_damage = false
 	if knocked_down > 0:
 		_report_knockdowns(knocked_down)
 	if _terrified_now > 0:
@@ -3830,7 +3950,7 @@ func _update_enemies(sim_delta: float) -> void:
 					if _elite_id[i] < 0:
 						aimed_weak += 1
 						weak_marks.append(p)
-				elif _kind_resist_bits[kind] & _aim_weak_bit != 0:
+				elif _kind_resist_bits[kind] & _aim_weak_bit != 0 and not _aim_full_damage:
 					# Resiste a questa tecnica: quasi non si accende.
 					aimed_resist += 1
 					highlight = AIM_HIGHLIGHT_RESIST
@@ -4136,6 +4256,9 @@ func _remove_dead() -> void:
 		_wind_slow[i] = _wind_slow[last]
 		_walk_from[i] = _walk_from[last]
 		_walk_time[i] = _walk_time[last]
+		_wound_dps[i] = _wound_dps[last]
+		_wound_bit[i] = _wound_bit[last]
+		_wound_time[i] = _wound_time[last]
 		_walked[i] = _walked[last]
 		_unbalance_falls[i] = _unbalance_falls[last]
 		_fall_held[i] = _fall_held[last]

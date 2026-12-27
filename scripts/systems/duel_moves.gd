@@ -11,7 +11,7 @@ extends RefCounted
 const Kind = DuelMoveEffect.Kind
 const When = DuelMoveBonus.When
 ## Gli effetti che crescono con l'Affinità di chi li fa.
-const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER]
+const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN]
 ## Lo stato del boss di cui parla una condizione (solo quelli che si consumano).
 const STATE_OF: Dictionary = {
 	When.BURN: TypeData.ElementState.BURN,
@@ -135,6 +135,8 @@ var cheers: PackedFloat32Array = PackedFloat32Array()
 var shoved_round: int = 0
 ## Buca: quanto fa di meno l'attacco in corso, perché il boss ci è caduto.
 var attack_cut: float = 0.0
+## Quanto farà in meno il prossimo attacco (Tangle).
+var next_cut: float = 0.0
 
 
 func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> void:
@@ -514,6 +516,8 @@ func _effect_values(data: DuelMoveData, fighter: int, affinity: float) -> Dictio
 				out["cheer"] = roundi(effect.amount * affinity * 100.0)
 			Kind.TRAP:
 				out["cut"] = roundi(DuelStats.firm(effect.weakens, affinity) * 100.0)
+			Kind.WEAKEN:
+				out["cut"] = roundi(DuelStats.firm(effect.amount, affinity) * 100.0)
 			Kind.REPEAT:
 				out["second"] = roundi(duel._stats.second_share(fighter) * 100.0)
 			Kind.GUARD, Kind.TAUNT:
@@ -908,6 +912,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 			set_cheer(target - 1, effect.amount * power)
 		Kind.SHOVE:
 			_shove(fighter)
+		Kind.WEAKEN:
+			next_cut = maxf(next_cut, DuelStats.firm(effect.amount, power))
 		Kind.SHIELD:
 			duel.give_shield(target, maxf(power - 1.0, 0.0) * duel.config.affinity_shield)
 		Kind.HEAL:
@@ -1415,6 +1421,8 @@ func waiting() -> PackedStringArray:
 				out.append("%s: armata" % title + (" ×%d" % item.count if item.count > 1 else ""))
 	if is_hooked():
 		out.append("all'amo")
+	if next_cut > 0.0:
+		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
 	if exposed_uses > 0:
 		out.append("scoperto" + (" ×%d" % exposed_uses if exposed_uses > 1 else ""))
 	return out

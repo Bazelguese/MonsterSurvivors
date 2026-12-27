@@ -32,7 +32,7 @@ LEAVES = {
         can_opener miasma blight stuzzica""",
 }
 WANTS = {
-    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down",
+    "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash",
     "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage",
     "logorato": "chomp powder_keg rend fault_line railshot coup_de_grace grave_burst",
 }

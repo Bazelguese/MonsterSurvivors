@@ -434,7 +434,7 @@ func _check_review() -> void:
 		var stops: bool = data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.kind == Kind.STUN or effect.stops)
 		if stops:
 			_check(data.guard_note.contains("in guardia"), "%s: ha la frase per il boss in guardia" % path)
-	var guard_rows: Array[Array] = [[MEDUSA, "signatures/transfix"], [TASSO, "signatures/third_eye"], [TASSO, "body/tangle"], [TARTARUGA, "signatures/bear_trap"], [LUMACA, "nature/flytrap"]]
+	var guard_rows: Array[Array] = [[MEDUSA, "signatures/transfix"], [TASSO, "signatures/third_eye"], [TARTARUGA, "signatures/bear_trap"], [LUMACA, "nature/flytrap"]]
 	for row: Array in guard_rows:
 		_with(row[0], [row[1]], 0.0, 3)
 		_row(0)
@@ -719,12 +719,12 @@ const TABLE: Dictionary = {
 	# Wither: il 6% di 100000.
 	"corruption/wither": [P, CLOSE, 6000], "corruption/grave_burst": [P, CLOSE, 48],
 	"signatures/third_eye": [L, PREP, 0], "signatures/ravage": [P, CLOSE, 40],
-	"body/whiplash": [L, PUSH, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 10],
-	"body/wing_buffet": [L, PREP, 10], "body/tangle": [L, PREP, 6], "body/chomp": [M, CLOSE, 26],
+	"body/whiplash": [L, CLOSE, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 0],
+	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/chomp": [M, CLOSE, 26],
 	"body/rend": [M, CLOSE, 22], "body/tail_sweep": [M, PUSH, 26], "body/feather_dart": [M, PUSH, 20],
 	"body/eye_beam": [M, CLOSE, 18],
 	# Battering Ram a vita piena: 26 + 30%.
-	"body/battering_ram": [M, PUSH, 34], "body/grapple": [M, PREP, 14],
+	"body/battering_ram": [M, PUSH, 34], "body/grapple": [M, PREP, 0],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -782,7 +782,7 @@ func _check_table() -> void:
 				"" if dealt == want[2] else " (atteso %d)" % want[2], note])
 		_check(not move.duel.text.is_empty() and not note.is_empty() and not note.contains("{"), "%s: ha la frase per la partita e una nota nella riga" % path)
 		# Lo stato del suo elemento, se colpisce subito.
-		if want[2] > 0 and path != "body/tangle" and move.duel.strikes() and move.duel.leaves_state:
+		if want[2] > 0 and move.duel.strikes() and move.duel.leaves_state:
 			_check(_states().has(move.type.element_state), "%s: lascia lo stato del suo elemento" % path)
 		# Tre giri dopo: niente si rompe.
 		for k: int in 3:
@@ -1349,21 +1349,28 @@ func _check_corruption() -> void:
 
 func _check_body() -> void:
 	_with(MEDUSA, ["body/whiplash"], 0.0, 1, [])
-	_use(1, 0)
-	_use(2, 0)
-	_same(_use(0, 1), 26, "Whiplash ultima azione: +60%")
+	_same(_use(0, 1), 16, "Whiplash: da sola il danno normale")
+	_check(_states().distinct() == 0, "e non lascia stati")
 	_with(FURETTO, ["body/evil_eye"])
+	_check(_use(0, 1) == 0 and _states().burn_turns == 3, "Evil Eye di Fuoco: niente danno, il boss brucia un giro in più")
+	_with(FURETTO, ["body/evil_eye"])
+	_states().apply(S.ARMOR_BROKEN)
+	var until: int = _states().until[S.ARMOR_BROKEN]
 	_use(0, 1)
-	_same(_states().count(S.BURN), 2, "Evil Eye di Fuoco: due strati")
+	_same(_states().until[S.ARMOR_BROKEN], until + 1, "e anche gli stati degli altri durano un giro in più")
 	_with(TARTARUGA, ["body/evil_eye"])
 	_use(0, 1)
 	_same(_states().until[S.ARMOR_BROKEN], 3, "Evil Eye di Metallo: un giro in più")
 	_with(MEDUSA, ["body/wing_buffet", "body/tangle"])
 	_use(0, 1)
-	_same(_duel._stagger, 1, "Wing Buffet: spinta")
+	_check(_duel._stagger == 1 and _states().distinct() == 0, "Wing Buffet: una spinta, niente danno né stato")
 	_with(MEDUSA, ["body/tangle"])
 	_use(0, 1)
-	_check(_states().is_waiting(DuelStates.STUNNED) and not _states().has(S.SLOW), "Tangle: stordisce e non lascia lo stato")
+	_check(not _states().is_waiting(DuelStates.STUNNED) and _states().distinct() == 0 and _duel._moves.waiting().has("prossimo attacco: −50%"), "Tangle: indebolisce il prossimo attacco, e lo si legge fra le cose del boss")
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 100 - 3 * 5 - 3 * 10, "il primo attacco del boss fa metà, il secondo è intero")
+	_check(is_zero_approx(_duel._moves.next_cut), "e poi è finito")
 	_with(TASSO, ["body/chomp"], 0.4)
 	_states().apply(S.CORRUPTED)
 	_same(_use(0, 1), 61, "Chomp con il suo stato: +60% (fame +12%, e il +30% per tutti)")
@@ -1375,7 +1382,7 @@ func _check_body() -> void:
 	_check(_duel._moves.placed[0].turns == 3 and _states().burn_turns == 2, "senza accorciarsi")
 	_with(MEDUSA, ["body/tail_sweep", "body/feather_dart"])
 	_use(0, 1)
-	_same(_duel._stagger, 1, "Tail Sweep: spinta")
+	_same(_duel._stagger, 0, "Tail Sweep: due colpi, nessuna spinta")
 	_next_round()
 	_use(0, 2)
 	_same(_next_round(), 14, "Feather Dart: la piuma torna")
@@ -1389,6 +1396,7 @@ func _check_body() -> void:
 	_with(MEDUSA, ["body/grapple"])
 	_use(0, 1)
 	_same(_duel._moves.exposed_uses, 1, "Grapple: scoperto")
+	_same(_duel._stagger, 1, "e un colpo di Squilibrio, senza danno")
 	_next_round()
 	_same(_all("boss_target_changed")[0][0], 0, "Grapple: provoca")
 

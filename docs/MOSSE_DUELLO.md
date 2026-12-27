@@ -275,20 +275,22 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Corpo: prendono l'elemento del mostro
 
+*Riviste col passo N7 (2026-12-27). In difesa si usano solo Wing Buffet e Tangle; lo stato del suo elemento lo lascia solo Evil Eye.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Whiplash (coda) | L | Spinge | Danno 16. +60% se è l'**ultima azione** del tuo turno: arriva con la punta |
+| Whiplash (coda) | L | Chiude | Danno 16: colpisce con la punta. Vuole il boss **spiazzato** da un altro mostro |
 | Flurry (artigli) | L | Spinge | 4 graffi da 5 |
-| Evil Eye (occhi) | L | Prepara | Danno 10. Lo stato dura un giro in più; bruciatura e carico ne mettono due |
-| Wing Buffet (ali) | L | Prepara | Danno 10 e spinta |
-| Tangle (tentacoli) | L | Prepara | Danno 6, stordisce. Non lascia lo stato dell'elemento |
+| Evil Eye (occhi) | L | Prepara | Niente danno. Lascia lo stato del suo elemento, e tutti gli stati del boss durano un giro in più |
+| Wing Buffet (ali) | L | Prepara | Niente danno: una spinta (un colpo di Squilibrio, una volta per giro) |
+| Tangle (tentacoli) | L | Prepara | Niente danno: il prossimo attacco del boss fa **metà**. Non lascia lo stato |
 | Chomp (morso) | M | Chiude | Danno 26. +60% se il boss aveva già lo stato di questo elemento |
 | Rend (artigli) | M | Chiude | Danno 22 e riapre le ferite: bruciatura e mosse che restano fanno **subito** un turno di danno, senza accorciarsi |
-| Tail Sweep (coda) | M | Spinge | 2 colpi da 13 e spinta |
+| Tail Sweep (coda) | M | Spinge | 2 colpi da 13, uno all'andata e uno al ritorno |
 | Feather Dart (ali) | M | Spinge | Danno 20, trapassa; la piuma torna all'inizio del tuo turno dopo e ne fa altri 14 |
 | Eye Beam (occhi) | M | Chiude | Danno 18, trapassa. +7 per ogni stato diverso che il boss ha addosso |
 | Battering Ram (guscio) | M | Spinge | Danno 26 e spinta. +30% se il mostro ha la vita sopra i tre quarti |
-| Grapple (tentacoli) | M | Prepara | Danno 14, scoperto. Provoca: il prossimo attacco va su chi l'ha lanciata |
+| Grapple (tentacoli) | M | Prepara | Niente danno: scoperto e un colpo di Squilibrio. Provoca: il prossimo attacco va su chi l'ha lanciata |
 
 ### Le firme
 

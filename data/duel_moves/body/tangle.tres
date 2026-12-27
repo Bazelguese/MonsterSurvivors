@@ -7,10 +7,6 @@
 [ext_resource type="Resource" path="res://data/vfx/tangle_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
 
-[sub_resource type="Resource" id="effect_1"]
-script = ExtResource("3")
-kind = 9
-
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
 amount = 0.7
@@ -26,18 +22,22 @@ style = 2
 text = "Lo avvinghia: −70%, ma un quarto del colpo lo prende chi interviene."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
 
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 33
+amount = 0.5
+
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
 opening = ExtResource("opening")
-text = "Lo avvolge: il boss salta il prossimo attacco."
-note = "salta il prossimo attacco"
-guard_note = "in guardia: lo rallenta e basta"
-damage = 6.0
+text = "Niente danno: lo avvolge, e il suo prossimo attacco è molto più debole."
+note = "prossimo attacco −{cut}%"
 leaves_state = false
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 2
 hit_beats = PackedFloat32Array(0.3, 0.5)
+leaves_mark = false

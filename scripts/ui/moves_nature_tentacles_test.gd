@@ -43,7 +43,7 @@ const NEW_MOVES: Array = [
 	[THORN_VOLLEY, TechniqueData.Gesture.CONE, TechniqueData.MoveKind.ELEMENT, 6, TypeData.ElementState.NONE],
 	[FAIRY_RING, TechniqueData.Gesture.LINGERING_AREA, TechniqueData.MoveKind.ELEMENT, 3, TypeData.ElementState.WEAKENED],
 	[HONEYPOT, TechniqueData.Gesture.LURE, TechniqueData.MoveKind.ELEMENT, 9, TypeData.ElementState.WEAKENED],
-	[GRAPPLE, TechniqueData.Gesture.PULL, TechniqueData.MoveKind.BODY, 12, TypeData.ElementState.WEAKENED],
+	[GRAPPLE, TechniqueData.Gesture.PULL, TechniqueData.MoveKind.BODY, 12, TypeData.ElementState.NONE],
 	[FLYTRAP, TechniqueData.Gesture.TRAP, TechniqueData.MoveKind.ELEMENT, 0, TypeData.ElementState.NONE],
 ]
 ## Le mosse di Natura e dei tentacoli con le alterazioni accese in questo
@@ -57,7 +57,7 @@ const MOVES_IN_STEP: Array = [
 	[FLYTRAP, ["trap_shape", "trap_trade", "flytrap_shape"]],
 	[HONEYPOT, ["lure_shape", "lure_finale", "honeypot_trade"]],
 	[TANGLE, ["cone_shape", "cone_burst", "tangle_trade"]],
-	[GRAPPLE, ["pull_finale", "pull_trade", "grapple_trade"]],
+	[GRAPPLE, ["pull_trade", "grapple_trade", "grapple_burst"]],
 ]
 ## Le pose: [mossa, alterazioni prese].
 const POSES: Array = [
@@ -73,7 +73,7 @@ const POSES: Array = [
 	[PUFFBALL, [&"trap_shape", &"puffball_finale"]],
 	[FLYTRAP, [&"trap_shape", &"flytrap_shape"]],
 	[HONEYPOT, [&"lure_shape", &"lure_finale"]],
-	[GRAPPLE, [&"grapple_trade", &"pull_finale"]],
+	[GRAPPLE, [&"grapple_trade"]],
 	[TANGLE, [&"cone_shape"]],
 ]
 ## Il mostro che lancia sta qui rispetto al domatore e mira verso destra.
@@ -196,7 +196,7 @@ func _run() -> void:
 	await _test_two_lures()
 	await _test_lure_finale()
 	await _test_honeypot_trade()
-	await _test_grapple_finale()
+	await _test_grapple_burst()
 	await _test_grapple_trade()
 	await _test_barrier_stops()
 	_finish()
@@ -212,8 +212,8 @@ func _check_data() -> void:
 		var gesture_ok: bool = move.gesture == row[1] and (row[2] == TechniqueData.MoveKind.BODY or move.type.gestures.has(move.gesture))
 		_check(tag, "genere e gesto giusti (%s), nella cartella giusta; in mano alla lumaca è di Natura" % TechniqueData.Gesture.keys()[row[1]], move.move_kind == row[2] and gesture_ok and folder_ok and element != null and element.display_name == "Natura", "genere %d, gesto %d" % [move.move_kind, move.gesture])
 		var state: TypeData.ElementState = element.element_state if move.leaves_element_state else TypeData.ElementState.NONE
-		var said: String = "lascia l'indebolito (lo stato della Natura)" if row[4] != TypeData.ElementState.NONE else "non indebolisce: lascia il segno e basta"
-		_check(tag, said, state == row[4] and move.leaves_mark, "")
+		var said: String = "lascia l'indebolito (lo stato della Natura)" if row[4] != TypeData.ElementState.NONE else ("non indebolisce: lascia il segno e basta" if move.leaves_mark else "né stato né segno")
+		_check(tag, said, state == row[4] and move.leaves_mark == (move != GRAPPLE), "")
 		var entry: MoveEntry = _lumaca_row(move.display_name)
 		var where: String = ("livello %d" % row[3]) if row[3] > 0 else "obiettivo \"rovi al massimo\""
 		var row_ok: bool = entry != null and entry.move == move
@@ -370,7 +370,7 @@ func _test_grapple() -> void:
 	_begin_capture()
 	_launch(live, origin)
 	var hits: Array = _technique_areas(live)
-	_check(tag, "afferra il più vicino al centro mirato: %s di danno, indebolito; l'altro no" % _num(live.damage), hits.size() == 1 and (hits[0][1] as Vector2).distance_to(near) <= SIZE_TOLERANCE and (hits[0][4] as AttackInfo).can_react and absf(ENEMY_HP - horde._hp[a] - live.damage) <= DAMAGE_TOLERANCE and horde._status[a] & Horde.STATUS_WEAKENED != 0 and is_equal_approx(horde._hp[b], ENEMY_HP), str(hits.size()))
+	_check(tag, "afferra il più vicino al centro mirato: niente danno, né segno, né stato; l'altro no", hits.size() == 1 and (hits[0][1] as Vector2).distance_to(near) <= SIZE_TOLERANCE and is_equal_approx(horde._hp[a], ENEMY_HP) and horde._status[a] == 0 and horde._mark[a] == 0 and is_equal_approx(horde._hp[b], ENEMY_HP), str(hits.size()))
 	_check(tag, "si vede il tentacolo dal mostro a lui", _shown.size() == 1 and _shown[0][0] == TechniqueData.Shape.LINE and (_shown[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and (_shown[0][2] as Vector2).distance_to(near) <= SIZE_TOLERANCE, str(_shown))
 	await _wait(live.duration * 0.25)
 	var halfway: float = horde._pos[a].distance_to(origin)
@@ -841,31 +841,24 @@ func _test_honeypot_trade() -> void:
 	_check(tag, "attira entro %s (il doppio) per %s s (metà)" % [_num(HONEYPOT.radius * 2.0), _num(HONEYPOT.duration * 0.5)], combat._trap_lure_radii.size() == 1 and is_equal_approx(combat._trap_lure_radii[0], HONEYPOT.radius * 2.0) and combat._lures.size() == 1 and is_equal_approx(combat._lures[0][2], HONEYPOT.duration * 0.5), "")
 
 
-# Grapple col Finale del risucchio: alla fine scoppia attorno al mostro, dove
-# ha trascinato il nemico.
-func _test_grapple_finale() -> void:
-	var tag: String = "Grapple, scoppio al centro"
-	var finale: TechniqueData = _live(GRAPPLE, [&"pull_finale"])
+# Grapple con la sua Raffica: un nemico afferrato in più per ogni altra mossa.
+func _test_grapple_burst() -> void:
+	var tag: String = "Grapple, raffica"
+	var burst: MoveAlterationData = _rules().alteration_of(GRAPPLE, &"grapple_burst")
+	var three: TechniqueData = _live(GRAPPLE)
+	burst.apply_to(three, burst.burst_times(false, false, 2, false))
+	_check(tag, "con altre due mosse nella raffica ne afferra tre", three.grab_count == 3, str(three.grab_count))
 	var origin: Vector2 = _caster()
 	var center: Vector2 = origin + CIRCLE_AT
-	var near: Vector2 = center + Vector2(0.5, 0.0)
-	var by_caster: Vector2 = origin + Vector2(0.0, -finale.pull_burst_radius * 0.5)
 	await _clear_field()
-	var a: int = _place(near, ENEMY_HP)
-	_free_still(a)
-	_place(by_caster, ENEMY_HP)
+	for off: Vector2 in [Vector2(0.4, 0.0), Vector2(-0.9, 0.0), Vector2(0.0, 1.0)]:
+		_free_still(_place(center + off, ENEMY_HP))
 	await get_tree().process_frame
 	_begin_capture()
-	_launch(finale, origin)
-	await _wait(finale.duration * 0.5)
-	_check(tag, "a metà niente scoppio", is_equal_approx(_hp_at(by_caster), ENEMY_HP), "")
-	await _wait(finale.duration * 0.5 + WAIT_SHORT)
+	_launch(three, origin)
 	_capturing = false
-	var burst: float = GRAPPLE.damage * finale.pull_burst
-	var bursts: Array = _technique_areas(finale).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, burst))
-	_check(tag, "dopo %s s uno scoppio di raggio %s attorno al mostro, %s di danno, senza reazioni" % [_num(finale.duration), _num(finale.pull_burst_radius), _num(burst)], bursts.size() == 1 and (bursts[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and absf(bursts[0][3] - finale.pull_burst_radius) <= SIZE_TOLERANCE and not (bursts[0][4] as AttackInfo).can_react, str(bursts.size()))
-	_check(tag, "lo prende chi è stato trascinato lì (%s in tutto) e chi era già vicino al mostro (%s)" % [_num(ENEMY_HP - horde._hp[a]), _num(ENEMY_HP - _hp_at(by_caster))], absf(ENEMY_HP - horde._hp[a] - GRAPPLE.damage - burst) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(by_caster) - burst) <= DAMAGE_TOLERANCE, "")
-	_check(tag, "si vede lo scoppio", _shown.any(func(s: Array) -> bool: return s[4] == TechniqueData.Vfx.BURST and (s[1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE), "")
+	_check(tag, "e i tentacoli si vedono tutti e tre", combat._grabs.size() == 3 and _shown.size() == 3, "%d" % combat._grabs.size())
+	await _wait(three.duration + WAIT_SHORT)
 
 
 # Grapple col suo Scambio: afferra i due nemici più vicini al centro, ma li
@@ -887,7 +880,7 @@ func _test_grapple_trade() -> void:
 		_free_still(i)
 	await get_tree().process_frame
 	_launch(two, origin)
-	_check(tag, "prende i due più vicini al centro mirato (%s di danno ognuno), non il terzo" % _num(GRAPPLE.damage), absf(ENEMY_HP - horde._hp[a] - GRAPPLE.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - horde._hp[b] - GRAPPLE.damage) <= DAMAGE_TOLERANCE and is_equal_approx(horde._hp[c], ENEMY_HP), "")
+	_check(tag, "ne prende due", combat._grabs.size() == 2, str(combat._grabs.size()))
 	await _wait(two.duration + WAIT_SHORT)
 	var pulled: float = two.pull_speed * two.duration
 	var moved_a: float = first.distance_to(origin) - horde._pos[a].distance_to(origin)

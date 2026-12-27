@@ -38,6 +38,7 @@ enum Kind {
 	SOAK,  ## uno scudo su chi si sceglie: assorbe amount della sua vita massima, fino a fine turno del boss
 	CHEER,  ## la prossima mossa che colpisce del compagno scelto fa amount in più (0.4 = +40%)
 	SHOVE,  ## un colpo di Squilibrio anche senza debolezza, una volta per giro; fa cadere nelle trappole con falls_on_shove
+	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%)
 }
 
 @export var kind: Kind = Kind.LINGER

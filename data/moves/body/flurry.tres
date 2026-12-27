@@ -45,5 +45,6 @@ duration = 0.6
 hits = 6
 hit_radius = 0.6
 single_target = true
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

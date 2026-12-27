@@ -61,10 +61,10 @@ const NEW_MOVES: Array = [
 	[OVERCLOCK, TechniqueData.Gesture.BOOST, "/lightning", LEMURE, 0, MoveEntry.Goal.BATTERY_FULL],
 ]
 ## Le mosse di questa prova che lasciano lo stato del loro elemento.
-const LEAVES_STATE: Array = [SIROCCO, WING_BUFFET, BALL_LIGHTNING, OVERCLOCK]
+const LEAVES_STATE: Array = [SIROCCO, BALL_LIGHTNING, OVERCLOCK]
 ## Le mosse d'Aria, di Fulmine e delle ali con le alterazioni accese in
 ## questo passo, e quali sono (le 3 nel gioco di ognuna, scritte a mano da
-## MOSSE.md). Feather Dart ne ha 2: il suo Scambio non è ancora nel gioco.
+## MOSSE.md).
 const MOVES_IN_STEP: Array = [
 	[SLIPSTREAM, ["dash_trail", "dash_burst", "slipstream_finale"]],
 	[WIND_SHEAR, ["long_line_shape", "long_line_burst", "wind_shear_finale"]],
@@ -83,7 +83,7 @@ const MOVES_IN_STEP: Array = [
 	[QUICK_CHARGE, ["boost_shape", "boost_burst", "quick_charge_shape"]],
 	[OVERCLOCK, ["boost_shape", "boost_burst", "overclock_trade"]],
 	[WING_BUFFET, ["cone_shape", "cone_burst", "wing_buffet_trade"]],
-	[FEATHER_DART, ["long_line_shape", "long_line_burst"]],
+	[FEATHER_DART, ["long_line_shape", "long_line_burst", "feather_dart_trade"]],
 ]
 ## Le pose: [mossa, alterazioni prese].
 const POSES: Array = [
@@ -228,6 +228,7 @@ func _run() -> void:
 	await _test_slipstream_finale()
 	await _test_flash_step_finale()
 	await _test_wind_shear_finale()
+	await _test_feather_back()
 	await _test_fan(FEATHER_DART)
 	await _test_sirocco_stronger()
 	await _test_headwind_axis()
@@ -264,7 +265,7 @@ func _check_data() -> void:
 		var state: TypeData.ElementState = TypeData.ElementState.NONE
 		if LEAVES_STATE.has(move):
 			state = move.type.element_state
-		_check(tag, "lascia %s" % ("lo stato del suo elemento" if state != TypeData.ElementState.NONE else "solo il segno"), move.element_state() == state, "")
+		_check(tag, "lascia %s" % ("lo stato del suo elemento" if state != TypeData.ElementState.NONE else ("solo il segno" if move.leaves_mark else "né stato né segno")), move.element_state() == state and move.leaves_mark == (move != WING_BUFFET), "")
 		var entry: MoveEntry = _row(row[3], move.display_name)
 		var line: String = (row[3] as MonsterData).display_name if (row[3] as MonsterData).display_name != "" else (row[3] as MonsterData).resource_path.get_file()
 		var where: String = ("livello %d" % row[4]) if row[4] > 0 else ("obiettivo %s" % MoveEntry.Goal.keys()[row[5]])
@@ -450,7 +451,7 @@ func _test_push(move: TechniqueData) -> void:
 	_capturing = false
 	i = _find(origin + rel)
 	var knock: Vector2 = rel.normalized() * live.knockback_distance * horde._kind_knockback[horde._type[i]] if i != -1 else Vector2.ZERO
-	_check(tag, "un cono lungo %s: chi è dentro prende %s di danno, è confuso e viene spinto lontano dal mostro di %s" % [_num(live.attack_range), _num(live.damage), _num(live.knockback_distance)], i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CONFUSED != 0 and horde._knock[i].distance_to(knock) <= SIZE_TOLERANCE, "spinta %s" % (str(horde._knock[i]) if i != -1 else "?"))
+	_check(tag, "un cono lungo %s: chi è dentro prende %s di danno, nessuno stato, e viene spinto lontano dal mostro di %s" % [_num(live.attack_range), _num(live.damage), _num(live.knockback_distance)], i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] == 0 and horde._knock[i].distance_to(knock) <= SIZE_TOLERANCE, "spinta %s" % (str(horde._knock[i]) if i != -1 else "?"))
 	_check(tag, "chi è oltre il cono: niente", is_equal_approx(_hp_at(outside), ENEMY_HP), "")
 	_check(tag, "l'elemento è %s (%s)" % [live.type.display_name, "dalle ali del colibrì" if move.move_kind == TechniqueData.MoveKind.BODY else "del catalogo"], (_technique_areas(live)[0][4] as AttackInfo).attack_type == COLIBRI.primary_type, "")
 	_check_volumes(tag)
@@ -785,6 +786,30 @@ func _test_fan(move: TechniqueData) -> void:
 	_check(tag, "tre linee lunghe %s (0,7 volte), stesso danno (%s)" % [_num(move.attack_range * 0.7), _num(move.damage)], ok, str(lines.size()))
 
 
+# Feather Dart: trapassa la fila, e dopo un po' rifà la stessa strada al contrario.
+func _test_feather_back() -> void:
+	var tag: String = "Feather Dart"
+	var live: TechniqueData = _live(FEATHER_DART)
+	var origin: Vector2 = _caster()
+	var near: Vector2 = origin + AIM * live.attack_range * 0.3
+	var far: Vector2 = origin + AIM * live.attack_range * 0.8
+	await _clear_field()
+	_place(near, ENEMY_HP)
+	_place(far, ENEMY_HP)
+	await get_tree().process_frame
+	_begin_capture()
+	_launch(live, origin)
+	_check(tag, "all'andata prende tutti e due (%s), e lascia solo il segno" % _num(live.damage), absf(ENEMY_HP - _hp_at(near) - live.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(far) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(near)] == 0, "")
+	await _wait(live.return_seconds * 0.8)
+	_check(tag, "prima di %s s niente" % _num(live.return_seconds), absf(ENEMY_HP - _hp_at(near) - live.damage) <= DAMAGE_TOLERANCE, "")
+	await _wait(live.return_seconds * 0.2 + 0.2)
+	_capturing = false
+	var both: float = live.damage * (1.0 + live.return_share)
+	_check(tag, "poi torna e li riprende (%s in tutto)" % _num(both), absf(ENEMY_HP - _hp_at(near) - both) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(far) - both) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(near)))
+	var lines: Array = _technique_areas(live)
+	_check(tag, "sulla stessa strada, al contrario, senza fare da secondo lancio", lines.size() == 2 and (lines[1][1] as Vector2).distance_to(lines[0][2]) <= SIZE_TOLERANCE and (lines[1][2] as Vector2).distance_to(lines[0][1]) <= SIZE_TOLERANCE and not (lines[1][4] as AttackInfo).can_react, str(lines.size()))
+
+
 # Sirocco col suo Stato più forte: il confuso dura il doppio.
 func _test_sirocco_stronger() -> void:
 	var tag: String = "Sirocco, confuso doppio"
@@ -843,10 +868,10 @@ func _test_cone_ring(move: TechniqueData) -> void:
 	var hits: Array = _technique_areas(ring)
 	_check(tag, "un cerchio attorno al mostro di raggio %s (0,6 volte la gittata), stesso danno" % _num(move.attack_range * 0.6), hits.size() == 1 and hits[0][0] == TechniqueData.Shape.CIRCLE and (hits[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and absf(hits[0][3] - move.attack_range * 0.6) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).damage, move.damage), str(hits.size()))
 	i = _find(behind)
-	_check(tag, "prende chi è dietro e lo spinge via dal mostro", i != -1 and horde._hp[i] < ENEMY_HP and horde._knock[i].dot(behind - origin) > 0.0, "")
+	_check(tag, "prende chi è dietro e lo spinge via dal mostro", i != -1 and is_equal_approx(horde._hp[i], ENEMY_HP - move.damage) and horde._knock[i].dot(behind - origin) > 0.0, "")
 
 
-# Wing Buffet col suo Scambio: spinge il doppio, niente danno.
+# Wing Buffet col suo Scambio: spinge il doppio, ventaglio largo la metà.
 func _test_wing_buffet_trade() -> void:
 	var tag: String = "Wing Buffet, Scambio"
 	var live: TechniqueData = _live(WING_BUFFET, [&"wing_buffet_trade"])
@@ -857,7 +882,7 @@ func _test_wing_buffet_trade() -> void:
 	await get_tree().process_frame
 	_launch(live, origin)
 	i = _find(origin + rel)
-	_check(tag, "spinge il doppio (%s), niente danno, confonde lo stesso" % _num(WING_BUFFET.knockback_distance * 2.0), i != -1 and horde._knock[i].distance_to(rel.normalized() * WING_BUFFET.knockback_distance * 2.0 * horde._kind_knockback[horde._type[i]]) <= SIZE_TOLERANCE and is_equal_approx(horde._hp[i], ENEMY_HP) and horde._status[i] & Horde.STATUS_CONFUSED != 0, "")
+	_check(tag, "spinge il doppio (%s), ventaglio largo la metà (%s°)" % [_num(WING_BUFFET.knockback_distance * 2.0), _num(live.angle_degrees)], i != -1 and horde._knock[i].distance_to(rel.normalized() * WING_BUFFET.knockback_distance * 2.0 * horde._kind_knockback[horde._type[i]]) <= SIZE_TOLERANCE and is_equal_approx(horde._hp[i], ENEMY_HP) and is_equal_approx(live.angle_degrees, WING_BUFFET.angle_degrees * 0.5), "")
 
 
 # Downdraft col suo Scambio: colpisce un attimo dopo, col doppio del danno.
@@ -1192,10 +1217,8 @@ func _test_numbers_only() -> void:
 	_check("Skybolt, Finale", "segnata \"se prende un carico, si ricarica subito\" (la squadra: test_alterations)", sky.charged_recharge and TechniqueInfo.describe(sky).contains("si ricarica subito") and is_equal_approx(sky.damage, SKYBOLT.damage), TechniqueInfo.describe(sky))
 	var needles: TechniqueData = _live(NEEDLESTORM, [&"single_strike_shape", &"single_strike_finale"])
 	_check("Needlestorm, Forma e Finale del colpo singolo forte", "un secondo ago a metà e la ricarica a metà se uccide (la squadra: test_alterations)", is_equal_approx(needles.second_target, 0.5) and is_equal_approx(needles.kill_recharge, 0.5) and needles.hits == NEEDLESTORM.hits, "")
-	var feather: MoveAlterationData = null
-	for alteration: MoveAlterationData in FEATHER_DART.alterations:
-		feather = alteration
-	_check("Feather Dart", "il suo Scambio (piuma lenta e grossa) non è ancora nel gioco: trapassa già senza perdere danno", feather != null and not ALTERATIONS.is_in_game(feather, FEATHER_DART), "")
+	var feather: TechniqueData = _live(FEATHER_DART, [&"feather_dart_trade"])
+	_check("Feather Dart, Scambio", "larga il doppio (%s), torna dopo il doppio del tempo (%s s)" % [_num(feather.width), _num(feather.return_seconds)], is_equal_approx(feather.width, FEATHER_DART.width * 2.0) and is_equal_approx(feather.return_seconds, FEATHER_DART.return_seconds * 2.0), "")
 
 
 # --- Le pose --------------------------------------------------------------------

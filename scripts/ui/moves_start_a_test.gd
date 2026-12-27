@@ -47,7 +47,7 @@ const GESTURES: Array[TechniqueData.Gesture] = [
 const STATES: Array[TypeData.ElementState] = [
 	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
 	TypeData.ElementState.SLOW, TypeData.ElementState.NONE, TypeData.ElementState.UNBALANCED,
-	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.NONE,
+	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
 ]
 const TALPA_PATH: String = "res://data/monsters/talpa_geode.tres"
 const TASSO_PATH: String = "res://data/monsters/tasso_occhi.tres"
@@ -350,11 +350,9 @@ func _test_flurry(k: int, fragile: bool) -> void:
 	_check(tag, "i graffi si vedono sul nemico preso, uno per graffio", on_target == scratches and _shown.size() == scratches, "%d su %d" % [on_target, _shown.size()])
 	var claws: VfxVolume = _library_volume(move.vfx_sheet)
 	_check(tag, "effetto a schermo: %s, uno per graffio" % (claws.resource_path.get_file() if claws != null else "-"), claws != null and _volumes.count(claws) == scratches, _volume_names())
-	# Lo stato degli artigli di Terra (lo sbilanciato): il primo graffio lo
-	# lascia, e i graffi dopo non lo fanno scattare (solo il colpo di lancio
-	# di una tecnica manda a terra chi è sbilanciato).
+	# Dal passo N7 i graffi lasciano solo il segno.
 	var hit_one: int = _find(origin + (second if fragile else first))
-	_check(tag, "stato: lo sbilanciato degli artigli di Terra, che i graffi dopo il primo non fanno scattare", hit_one != -1 and _state_of(hit_one, live) == "ok" and horde._state[hit_one] != Horde.STATE_DOWNED, _state_of(hit_one, live) if hit_one != -1 else "non trovato")
+	_check(tag, "stato: nessuno, solo il segno, e nessuno va a terra", hit_one != -1 and _state_of(hit_one, live) == "ok" and horde._state[hit_one] != Horde.STATE_DOWNED, _state_of(hit_one, live) if hit_one != -1 else "non trovato")
 
 
 # --- Le pose --------------------------------------------------------------------

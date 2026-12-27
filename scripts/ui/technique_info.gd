@@ -398,6 +398,18 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("ai corrotti toglie x%s" % _number(technique.life_share_corrupted))
 	if technique.passes_states > 0.0:
 		parts.append("passa ai vicini tutti gli stati del primo, al %d%%" % roundi(technique.passes_states * 100.0))
+	if technique.return_seconds > 0.0 and technique.shape == TechniqueData.Shape.LINE:
+		parts.append("dopo %s s torna indietro e colpisce ancora (%d%% del danno)" % [_number(technique.return_seconds), roundi(technique.return_share * 100.0)])
+	elif technique.return_seconds > 0.0:
+		parts.append("due giri: colpisce due volte" + ("" if is_equal_approx(technique.return_growth, 1.0) else ", il secondo largo x%s" % _number(technique.return_growth)))
+	if technique.reopens_seconds > 0.0:
+		parts.append("riapre le ferite: chi brucia o è in un'area che fa danno ne prende subito %s s" % _number(technique.reopens_seconds))
+	if technique.renews_states:
+		parts.append("gli stati che il nemico ha ripartono da capo")
+	if technique.stretches_states > 0.0:
+		parts.append("tutti i suoi stati durano x%s (al massimo %s s)" % [_number(technique.stretches_states), _number(technique.stretch_max)])
+	if technique.ignores_resistance:
+		parts.append("la resistenza non conta")
 	if technique.feed_seconds > 0.0:
 		parts.append("ogni nemico finito le fa restare %s s in più (al massimo %s)" % [_number(technique.feed_seconds), _number(technique.feed_max)])
 	if technique.chain_source_hit > 0.0:

@@ -446,6 +446,9 @@ func _in_reach(technique: TechniqueData, origin: Vector2, nearest: Vector2) -> b
 # I punti della mira verso il nemico più vicino, come li darebbe la mira vera.
 func _aim(technique: TechniqueData, origin: Vector2, nearest: Vector2) -> Array:
 	var toward: Vector2 = nearest if nearest.is_finite() else origin + Vector2.UP
+	# Uno scudo si può dare anche a un mostro: qui va al domatore.
+	if technique.effect == TechniqueData.Effect.SHIELD:
+		return [_tamer_pos, _tamer_pos]
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = origin + (toward - origin).limit_length(technique.attack_range)
@@ -868,9 +871,9 @@ func _finish(check: Dictionary) -> void:
 				_expect(absf(from_tamer - technique.dash_land_distance) <= SIZE_TOLERANCE * 10.0, "atterra a %.2f dal domatore invece di %.2f" % [from_tamer, technique.dash_land_distance], problems)
 				_expect(not area.is_empty() and area[0] == TechniqueData.Shape.CIRCLE and (area[1] as Vector2).is_equal_approx(target), "il colpo non è un cerchio dove atterra", problems)
 		TechniqueData.Effect.STUN:
-			notes.append("%d nemici storditi per %.1f s" % [check.zero_hits, attack.stun_seconds if attack != null else 0.0])
+			notes.append("%d nemici storditi per %.1f s" % [check.struck, attack.stun_seconds if attack != null else 0.0])
 			_expect(attack != null and attack.stun_seconds > 0.0, "il colpo non stordisce", problems)
-			_expect(check.zero_hits > 0, "non ha preso nessun nemico", problems)
+			_expect(check.struck > 0, "non ha preso nessun nemico", problems)
 		TechniqueData.Effect.SHIELD:
 			notes.append("scudo acceso: %s; colpi dei nemici %d, danni presi dal domatore %d" % ["sì" if check.shield else "no", check.attempts, check.damaged])
 			_expect(check.shield, "lo scudo non si è acceso", problems)

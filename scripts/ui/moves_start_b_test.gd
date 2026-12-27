@@ -331,7 +331,8 @@ func _test_tangle() -> void:
 	var layout: Array = _cone_layout(move, o)
 	await _place(layout[0] + layout[1])
 	await _launch(move, o, o, o + AIM * move.attack_range)
-	_check_hits(layout[0].size(), move.damage, move.type)
+	_check_hits(layout[0].size(), 0.0, null)
+	_check("né danno né segno", move.damage == 0.0 and not move.leaves_mark and layout[0].size() > 0 and _horde._mark[_enemies[0]] == 0, "")
 	var stunned: int = 0
 	var free: int = 0
 	for k: int in _enemies.size():
@@ -446,7 +447,8 @@ func _check_hits(inside: int, damage: float, element: TypeData) -> void:
 			spared += 1
 	_check("misure: presi i %d dentro l'area, danno %.1f a testa" % [inside, damage], right == inside, str(lost))
 	_check("misure: nessun danno ai %d appena fuori" % (lost.size() - inside), spared == lost.size() - inside, str(lost))
-	_check_marks(inside, element)
+	if element != null:
+		_check_marks(inside, element)
 
 
 # Il segno dell'elemento sui primi count nemici.

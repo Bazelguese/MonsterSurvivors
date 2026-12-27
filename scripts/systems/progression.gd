@@ -79,7 +79,7 @@ const MOVE_NUMBER_NAMES: Dictionary = {
 	"angle_degrees": "ANGOLO", "hit_radius": "RAGGIO DEL COLPO", "burst_radius": "RAGGIO DELLO SCOPPIO",
 	"trap_spread": "APERTURA", "kill_terror_radius": "RAGGIO DEL TERRORE",
 	"attack_range": "GITTATA", "chain_range": "SALTO", "cooldown": "RICARICA", "duration": "DURATA",
-	"stun_seconds": "STORDIMENTO", "terror_seconds": "TERRORE", "barrier_life": "VITA DELLA BARRIERA",
+	"stun_seconds": "STORDIMENTO", "terror_seconds": "TERRORE", "stretch_max": "STATI FINO A", "barrier_life": "VITA DELLA BARRIERA",
 }
 ## Quante righe di numeri al massimo su una carta.
 const MAX_FACT_ROWS: int = 2

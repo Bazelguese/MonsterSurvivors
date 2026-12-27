@@ -73,6 +73,15 @@ var free_jumps: int = 0
 var skewer: float = 0.0
 ## Contagion: a che forza passano ai vicini gli stati del primo nemico (0 = no).
 var passes_states: float = 0.0
+## Rend: riapre le ferite, o fa ripartire gli stati. Evil Eye: li allunga, fino a un massimo.
+var reopens_seconds: float = 0.0
+var renews_states: bool = false
+var stretches_states: float = 0.0
+var stretch_max: float = 0.0
+## Eye Beam: chi resiste prende il danno pieno.
+var ignores_resistance: bool = false
+## Lo scatto di un'area che resta: ogni quanti secondi arriva (0 = non è un'area).
+var tick_seconds: float = 0.0
 ## Wither: la parte di vita massima, tante volte più grande sui corrotti.
 var life_share_corrupted: float = 1.0
 ## Flame Lance: più danno per ogni nemico già attraversato, fino a un massimo.
@@ -341,6 +350,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.crowd_growth_max = crowd_growth_max
 	copy.twice_states = twice_states
 	copy.mark_uses = mark_uses
+	copy.ignores_resistance = ignores_resistance
 	copy.mark_once = mark_once
 	copy.gathers = gathers
 	copy.center_reach = center_reach

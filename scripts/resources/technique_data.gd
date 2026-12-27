@@ -665,6 +665,23 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Contagion: i vicini prendono tutti gli stati che il primo nemico ha addosso, a
 ## questa parte della forza (0.5 = metà; metà durata per quelli che bloccano). 0 = no.
 @export var passes_states: float = 0.0
+## Il colpo torna indietro dopo tanti secondi (0 = no) e colpisce di nuovo con questa
+## parte del danno: la piuma lungo la stessa strada, la coda tutto attorno (largo
+## return_growth volte il primo).
+@export var return_seconds: float = 0.0
+@export var return_share: float = 1.0
+@export var return_growth: float = 1.0
+## Rend: chi brucia, o è dentro un'area che fa danno, prende subito tanti secondi
+## di quel danno in più (la ferita non si accorcia). 0 = no.
+@export var reopens_seconds: float = 0.0
+## Rend, alterazione: gli stati che il nemico ha già ripartono da capo.
+@export var renews_states: bool = false
+## Evil Eye: tutti gli stati del nemico durano tante volte quello che resta, ma mai
+## oltre stretch_max secondi (sugli élite metà dell'allungo). 0 = no.
+@export var stretches_states: float = 0.0
+@export var stretch_max: float = 0.0
+## Eye Beam: la resistenza dei nemici non conta.
+@export var ignores_resistance: bool = false
 ## Shadow Brood: ogni nemico finito dalle creature le fa restare tanti secondi in
 ## più, fino a feed_max in tutto (0 = no).
 @export var feed_seconds: float = 0.0

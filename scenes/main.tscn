@@ -333,6 +333,7 @@ script = ExtResource("duel_announce")
 [connection signal="technique_chosen" from="TechniqueWheel" to="AimPreview" method="on_technique_chosen"]
 [connection signal="choice_cancelled" from="TechniqueWheel" to="AimPreview" method="on_choice_cancelled"]
 [connection signal="aim_area_changed" from="AimPreview" to="Horde" method="on_aim_area_changed"]
+[connection signal="aim_full_damage_changed" from="AimPreview" to="Horde" method="on_aim_full_damage_changed"]
 [connection signal="aim_preview_count_changed" from="Horde" to="AimPreview" method="on_aim_preview_count_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Squad" method="on_focus_changed"]
 [connection signal="technique_confirmed" from="AimPreview" to="Squad" method="on_technique_confirmed"]

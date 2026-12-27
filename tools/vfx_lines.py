@@ -1585,7 +1585,7 @@ class Eye(Effect):
     SIZE = (88, 64)
     ORIGIN = (44, 46)
     SECONDS = 0.85
-    RADIUS = 1.2
+    RADIUS = 2.6
     PREVIEW = "fire"
 
     def draw(self, frame):

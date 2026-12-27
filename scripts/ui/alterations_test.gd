@@ -73,7 +73,7 @@ const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
 const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
-const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
+const GRAPPLE: TechniqueData = preload("res://data/moves/body/grapple.tres")
 const BLOODLUST: TechniqueData = preload("res://data/moves/corruption/bloodlust.tres")
 const WITHER: TechniqueData = preload("res://data/moves/corruption/wither.tres")
 ## Le alterazioni nel gioco di ogni mossa di catalogo (le 2 del gesto, meno le
@@ -154,13 +154,13 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/corruption/shadow_brood.tres": ["summon_shape", "summon_finale", "shadow_brood_trade"],
 	"res://data/moves/body/battering_ram.tres": ["dash_trail", "dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
-	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst"],
+	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst", "feather_dart_trade"],
 	"res://data/moves/body/wing_buffet.tres": ["cone_shape", "cone_burst", "wing_buffet_trade"],
 	"res://data/moves/body/flurry.tres": ["single_strike_shape", "single_strike_finale", "flurry_burst"],
 	"res://data/moves/body/rend.tres": ["cone_shape", "cone_burst", "rend_stronger"],
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
 	"res://data/moves/body/tangle.tres": ["cone_shape", "cone_burst", "tangle_trade"],
-	"res://data/moves/body/grapple.tres": ["pull_finale", "pull_trade", "grapple_trade"],
+	"res://data/moves/body/grapple.tres": ["pull_trade", "grapple_trade", "grapple_burst"],
 	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade", "whiplash_finale"],
 	"res://data/moves/body/evil_eye.tres": ["single_strike_shape", "evil_eye_burst", "evil_eye_trade"],
 	"res://data/moves/body/eye_beam.tres": ["long_line_shape", "long_line_burst", "eye_beam_trade"],
@@ -527,16 +527,13 @@ func _test_rules() -> void:
 	_send(FAULT_LINE, &"cone_burst", TALPA)
 	var fault: int = _slot_of(TALPA, FAULT_LINE)
 	_check(group, "Fault Line (firma): nessuna alterazione entra, né la progressione ne propone", _taken(fault).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and _options_of(TALPA, FAULT_LINE).all(func(id: StringName) -> bool: return rules.kind(id) != null), str(_taken(fault)))
-	# Quelle non ancora nel gioco no: lo Scambio di Feather Dart (la piuma
-	# trapassa già senza perdere danno: resta fuori, passo M26). Prima del
-	# passo M28 la prova usava i tre colpi a triangolo di Grave Burst, che
-	# ora li accende.
-	_put_on_talpa(FEATHER_DART)
-	var dart: int = _slot_of(TALPA, FEATHER_DART)
-	var dart_before: Dictionary = _taken(dart).duplicate()
+	# Quelle del gesto che la mossa ha sostituito no: lo scoppio finale di Grapple (passo N7).
+	_put_on_talpa(GRAPPLE)
+	var grab: int = _slot_of(TALPA, GRAPPLE)
+	var grab_before: Dictionary = _taken(grab).duplicate()
 	before = _all_props(_techniques)
-	_send(FEATHER_DART, &"feather_dart_trade", TALPA)
-	_check(group, "Feather Dart: il suo Scambio (non ancora nel gioco) non entra né si propone", _taken(dart) == dart_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, FEATHER_DART).has(&"feather_dart_trade"), str(_taken(dart)))
+	_send(GRAPPLE, &"pull_finale", TALPA)
+	_check(group, "Grapple: lo scoppio finale (sostituito) non entra né si propone", _taken(grab) == grab_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, GRAPPLE).has(&"pull_finale"), str(_taken(grab)))
 	_put_on_talpa(FLARE)
 
 

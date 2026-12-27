@@ -283,7 +283,7 @@ func _fill_line(squad: Node, monster: MonsterData) -> void:
 
 
 func _seconds_of(move: TechniqueData) -> float:
-	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds
+	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds + move.return_seconds
 	return clampf(1.7 + tail, 1.7, 4.0)
 
 

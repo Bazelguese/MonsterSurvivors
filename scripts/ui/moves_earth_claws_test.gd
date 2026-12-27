@@ -31,6 +31,7 @@ const TREMOR: TechniqueData = preload("res://data/moves/earth/tremor.tres")
 const SINKHOLE: TechniqueData = preload("res://data/moves/earth/sinkhole.tres")
 const CRYSTAL_SHOWER: TechniqueData = preload("res://data/moves/earth/crystal_shower.tres")
 const REND: TechniqueData = preload("res://data/moves/body/rend.tres")
+const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
 const FLURRY: TechniqueData = preload("res://data/moves/body/flurry.tres")
 const TALPA: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
@@ -170,7 +171,9 @@ func _run() -> void:
 	await _test_sinkhole_close()
 	await _test_crystals_follow()
 	await _test_shards()
+	await _test_rend_wounds()
 	await _test_rend_ring()
+	await _test_tail_back()
 	await _test_flurry_second()
 	_finish()
 
@@ -682,6 +685,64 @@ func _test_shards() -> void:
 	_check(tag, "chi ci passa sopra si ferisce (%s in %s s; %s al secondo)" % [_num(lost), _num(WAIT_TICKS), _num(shards.shard_damage_per_second)], lost >= expected * 0.7 and lost <= expected * 1.3, "")
 	var crystals: Array = _technique_areas(shards).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, plain.damage))
 	_check(tag, "i cristalli sono gli stessi (danno %s)" % _num(plain.damage), crystals.size() <= shards.hits and _crystal_flashes().size() == shards.hits, "")
+
+
+# Rend riapre le ferite: chi brucia, o è dentro un'area che fa danno, prende subito
+# qualche secondo di quel danno in più, e la bruciatura non si accorcia.
+func _test_rend_wounds() -> void:
+	var tag: String = "Rend, le ferite"
+	var live: TechniqueData = _live(REND)
+	var origin: Vector2 = _caster()
+	var clean: Vector2 = origin + AIM * live.attack_range * 0.5 + Vector2(0.0, -1.2)
+	var burning: Vector2 = origin + AIM * live.attack_range * 0.5
+	var inside: Vector2 = origin + AIM * live.attack_range * 0.5 + Vector2(0.0, 1.2)
+	for renews: bool in [false, true]:
+		if renews:
+			live = _live(REND, [&"rend_stronger"])
+		await _clear_field()
+		for at: Vector2 in [clean, burning, inside]:
+			_place(at, ENEMY_HP)
+		await get_tree().process_frame
+		var fire: AttackInfo = AttackInfo.new(0.0, null, false)
+		fire.leaves_mark = false
+		fire.burn_damage_per_second = 4.0
+		fire.burn_seconds = 1.5
+		horde._apply_attack_states(_find(burning), fire)
+		# Un'area che fa 6 al secondo, solo su chi è dentro.
+		var area: AttackInfo = AttackInfo.new(6.0 * CombatSystem.BURN_TICK, REND.element_in(TALPA, 0), false)
+		area.leaves_mark = false
+		combat._add_burn([inside, inside, 0.2, area, 3.0, 0.0, REND.element_in(TALPA, 0), TechniqueData.Shape.CIRCLE, CombatSystem.BURN_TICK], TechniqueData.Vfx.AUTO)
+		await _wait(CombatSystem.BURN_TICK * 1.5)
+		var before: PackedFloat32Array = PackedFloat32Array([_hp_at(clean), _hp_at(burning), _hp_at(inside)])
+		var left: float = horde._burn_left[_find(burning)]
+		_launch(live, origin)
+		if renews:
+			var full: float = (load("res://data/types/fire.tres") as TypeData).state_seconds
+			_check(tag, "col suo Stato più forte la bruciatura riparte da capo (%s s, gliene restavano %s)" % [_num(horde._burn_left[_find(burning)]), _num(left)], is_equal_approx(horde._burn_left[_find(burning)], full), "")
+			continue
+		_check(tag, "chi non ha ferite prende il colpo e basta (%s), e solo il segno" % _num(live.damage), absf(before[0] - _hp_at(clean) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(clean)] == 0, _num(before[0] - _hp_at(clean)))
+		_check(tag, "chi brucia prende anche %s s di bruciatura (%s), che non si accorcia" % [_num(live.reopens_seconds), _num(4.0 * live.reopens_seconds)], absf(before[1] - _hp_at(burning) - live.damage - 4.0 * live.reopens_seconds) <= DAMAGE_TOLERANCE and is_equal_approx(horde._burn_left[_find(burning)], left), _num(before[1] - _hp_at(burning)))
+		_check(tag, "chi è dentro un'area che fa danno ne prende altri %s s (%s)" % [_num(live.reopens_seconds), _num(6.0 * live.reopens_seconds)], absf(before[2] - _hp_at(inside) - live.damage - 6.0 * live.reopens_seconds) <= DAMAGE_TOLERANCE, _num(before[2] - _hp_at(inside)))
+	await _wait(3.0)
+
+
+# Tail Sweep: due colpi, uno all'andata e uno al ritorno; niente spinta.
+func _test_tail_back() -> void:
+	var tag: String = "Tail Sweep"
+	for wide: bool in [false, true]:
+		var live: TechniqueData = _live(TAIL_SWEEP, [&"tail_sweep_trade"]) if wide else _live(TAIL_SWEEP)
+		var origin: Vector2 = _caster()
+		var near: Vector2 = origin + AIM * live.radius * 0.6
+		var edge: Vector2 = origin - AIM * live.radius * 1.45
+		await _clear_field()
+		_place(near, ENEMY_HP)
+		_place(edge, ENEMY_HP)
+		await get_tree().process_frame
+		_launch(live, origin)
+		var first: float = ENEMY_HP - _hp_at(near)
+		await _wait(live.return_seconds + 0.15)
+		_check(tag, "%s: %s all'andata e %s in tutto, nessuna spinta" % ["Scambio" if wide else "due colpi", _num(first), _num(ENEMY_HP - _hp_at(near))], absf(first - live.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(near) - live.damage * 2.0) <= DAMAGE_TOLERANCE and horde._knock[_find(near)] == Vector2.ZERO, "")
+		_check(tag, "chi è appena fuori: %s" % ("lo prende solo il ritorno, più largo" if wide else "niente"), absf(ENEMY_HP - _hp_at(edge) - (live.damage if wide else 0.0)) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(edge)))
 
 
 # Rend con la Forma del cono: diventa un cerchio attorno al mostro, più corto.

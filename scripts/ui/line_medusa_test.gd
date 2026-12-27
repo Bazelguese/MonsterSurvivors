@@ -461,9 +461,9 @@ func _test_rain(slot: int) -> void:
 		var ticks: Array = _area_hits.filter(func(h: Array) -> bool: return h[0] >= start and (h[4] as AttackInfo).technique == technique and not (h[4] as AttackInfo).can_react)
 		var marks: bool = not ticks.is_empty()
 		for tick: Array in ticks:
-			marks = marks and (tick[4] as AttackInfo).leaves_mark and (tick[4] as AttackInfo).attack_type == source.type and (tick[2] as Vector2).distance_to(center) < 0.01
+			marks = marks and (tick[4] as AttackInfo).leaves_mark and (tick[4] as AttackInfo).attack_type == source.type
 		var span: float = ticks[ticks.size() - 1][0] - start if not ticks.is_empty() else -1.0
-		_check("Downpour", "%s: la pioggia resta %.1f s e a ogni scatto lascia il segno d'Acqua" % [tag, technique.duration], marks and absf(span - technique.duration) <= CombatSystem.BURN_TICK + TIME_TOLERANCE, "%d scatti, l'ultimo dopo %.2f s" % [ticks.size(), span])
+		_check("Downpour", "%s: la nuvola resta %.1f s sopra i nemici e a ogni scatto lascia il segno d'Acqua" % [tag, technique.duration], marks and absf(span - technique.duration) <= CombatSystem.BURN_TICK + TIME_TOLERANCE, "%d scatti, l'ultimo dopo %.2f s" % [ticks.size(), span])
 		var heals: Array = _heals.filter(func(h: Array) -> bool: return h[0] >= start)
 		if over_tamer:
 			var inside: float = _tamer_pos.distance_to(center)

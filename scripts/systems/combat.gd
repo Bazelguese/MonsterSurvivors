@@ -142,6 +142,8 @@ signal tamer_life_cost_requested(fraction: float)
 ## sempre; Tamer.on_vulnerability_changed).
 signal tamer_vulnerability_changed(multiplier: float)
 
+## Quanto è grande il segno della piuma piantata.
+const PLANTED_SIZE: float = 0.5
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
 ## Punizione: quanti scoppi si fanno vedere al massimo per volta.
@@ -377,6 +379,9 @@ var _next_flower: int = 0
 var _springs: Array[Spring] = []
 var _sweeps: Array = []
 var _recoils: Array = []
+# I colpi che tornano indietro (Feather Dart, Tail Sweep). Ogni voce: [secondi che
+# mancano, forma, a, b, misura, colpo, mossa, mostro da seguire (-1 = nessuno)].
+var _returns: Array = []
 # Passo M26: gli scoppi del Finale che arrivano dopo (l'arrivo di uno scatto).
 # Ogni voce: [secondi che mancano, centro, raggio, colpo, colore].
 var _end_bursts: Array = []
@@ -560,6 +565,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Passo M21: il getto che gira (Water Jet) e l'anello che si ritira (Ripple).
 			if technique.effect == TechniqueData.Effect.DAMAGE:
 				_water_extras(technique, shape, a, b, size, attack, monster)
+				_plan_return(technique, shape, a, b, size, attack, monster)
 			# Passo M26: la Scia e il Finale degli scatti e delle linee.
 			_air_extras(technique, shape, start, b, size, attack)
 			# Passo M27: la Scia e il Finale degli scatti del Metallo.
@@ -881,6 +887,11 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.pierce_growth_max = technique.pierce_growth_max
 	attack.charge_count = technique.charge_count
 	attack.skewer = technique.skewer
+	attack.reopens_seconds = technique.reopens_seconds
+	attack.renews_states = technique.renews_states
+	attack.stretches_states = technique.stretches_states
+	attack.stretch_max = technique.stretch_max
+	attack.ignores_resistance = technique.ignores_resistance
 	attack.free_jumps = technique.free_jumps
 	if technique.burning_focus > 0.0 or technique.charged_focus > 0.0:
 		attack.focus_back = AttackInfo.FocusBack.new()
@@ -1408,6 +1419,7 @@ func _update_burns(sim_delta: float) -> void:
 			var tick: AttackInfo = burn[3]
 			if tick.technique != null and tick.technique.holds_fallen:
 				tick.hold_down = maxf(burn[4], 0.0)
+			tick.tick_seconds = burn[8]
 			area_damage_requested.emit(burn[7], burn[0], burn[1], burn[2], burn[3])
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
@@ -2340,6 +2352,7 @@ func _flow_on(area: LivingArea, sim_delta: float) -> void:
 	area.tick += sim_delta
 	while area.tick >= BURN_TICK:
 		area.tick -= BURN_TICK
+		area.attack.tick_seconds = BURN_TICK
 		# Il pezzo vecchio si ferma un po' prima, se no chi sta a cavallo
 		# prenderebbe due scatti insieme.
 		var old: float = area.struck if area.struck >= full else area.struck - FLOW_SEAM
@@ -2434,6 +2447,7 @@ func _update_living(sim_delta: float) -> void:
 		area.tick += sim_delta
 		while area.tick >= BURN_TICK:
 			area.tick -= BURN_TICK
+			area.attack.tick_seconds = BURN_TICK
 			area_damage_requested.emit(area.shape, area.a, area.b, area.size, area.attack)
 		if area.left <= 0.0:
 			_living.remove_at(k)
@@ -2735,6 +2749,7 @@ func _update_water(sim_delta: float) -> void:
 	_update_springs(sim_delta)
 	_update_sweeps(sim_delta)
 	_update_recoils(sim_delta)
+	_update_returns(sim_delta)
 
 
 # Le pozze: la cura a scatti a chi è dentro; finita la pozza, il Finale.
@@ -2850,6 +2865,38 @@ func _update_recoils(sim_delta: float) -> void:
 		_recoils.remove_at(k)
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, recoil[1], recoil[1], recoil[2], recoil[3])
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, recoil[1], recoil[1], recoil[2], recoil[4], TechniqueData.Vfx.WAVES, null)
+
+
+# Il colpo di lancio che torna: la piuma rifà la strada al contrario, la coda rifà il
+# giro attorno al mostro, dovunque sia allora.
+func _plan_return(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	if technique.return_seconds <= 0.0:
+		return
+	var pieces: PackedVector2Array = technique.line_pieces(a, b, size) if shape == TechniqueData.Shape.LINE else PackedVector2Array([a, b])
+	for p: int in range(0, pieces.size(), 2):
+		var back: AttackInfo = attack.with_damage(attack.damage * technique.return_share)
+		_returns.append([technique.return_seconds, shape, pieces[p + 1], pieces[p], size * technique.return_growth, back, technique, monster if shape == TechniqueData.Shape.CIRCLE else -1])
+		# La piuma resta piantata in fondo: si vede da dove tornerà.
+		if shape == TechniqueData.Shape.LINE:
+			ground_area_started.emit(TechniqueData.Shape.CIRCLE, pieces[p + 1], pieces[p + 1], PLANTED_SIZE, technique.return_seconds, technique.type.color, TechniqueData.Vfx.SPIKES, null)
+
+
+func _update_returns(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _returns.size():
+		var back: Array = _returns[k]
+		back[0] -= sim_delta
+		if back[0] > 0.0:
+			k += 1
+			continue
+		_returns.remove_at(k)
+		var monster: int = back[7]
+		if monster >= 0 and monster < _monster_positions.size():
+			back[2] = _monster_positions[monster]
+			back[3] = back[2]
+		var technique: TechniqueData = back[6]
+		area_damage_requested.emit(back[1], back[2], back[3], back[4], back[5])
+		hit_area_shown.emit(back[1], back[2], back[3], back[4], technique.type.color, technique.vfx if back[1] == TechniqueData.Shape.CIRCLE else TechniqueData.Vfx.BEAM, technique.vfx_sheet)
 
 
 # Boulder Toss col suo Finale: il colpo in point (mirato in aim da origin)

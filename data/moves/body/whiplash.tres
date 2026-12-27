@@ -63,5 +63,6 @@ effect = 0
 damage = 8.0
 tip_fraction = 0.35
 tip_damage_multiplier = 2.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

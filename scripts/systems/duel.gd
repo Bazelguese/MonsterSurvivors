@@ -1710,7 +1710,10 @@ func _end(won: bool) -> void:
 # --- Attacchi del boss ---
 
 func _begin_attack() -> void:
-	_moves.attack_cut = 0.0
+	_moves.attack_cut = _moves.next_cut
+	if _moves.next_cut > 0.0:
+		_moves.next_cut = 0.0
+		_moves.emit_waiting()
 	# L'attacco speciale prende il posto del primo del turno.
 	_special_now = _special_due()
 	_attack = boss.special if _special_now else boss.attack_list()[_attack_cursor % boss.attack_list().size()]

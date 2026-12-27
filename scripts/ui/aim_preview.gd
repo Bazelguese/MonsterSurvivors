@@ -35,6 +35,8 @@ extends Node3D
 ## I punti sono nel mondo (x = X, y = Z). active = false: nessuna area.
 ## attack_type è il tipo della tecnica: serve a segnare i nemici deboli.
 signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
+## La mossa mirata non sente la resistenza dei nemici (Eye Beam).
+signal aim_full_damage_changed(full: bool)
 ## La tecnica che si sta mirando e dove colpirebbe (null = nessuna), per il
 ## fantasma dell'effetto. Stessi punti di technique_confirmed.
 signal aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2)
@@ -567,6 +569,7 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	var hits_nobody: bool = _is_a_point(shape, a, b)
 	if hits_nobody:
 		_forget_aimed()
+	aim_full_damage_changed.emit(_chosen != -1 and _techniques[_chosen].ignores_resistance)
 	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 

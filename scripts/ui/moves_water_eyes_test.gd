@@ -206,7 +206,7 @@ func _check_data() -> void:
 		else:
 			kind_ok = kind_ok and move.type == WATER and WATER.gestures.has(move.gesture)
 		_check(tag, "%s, gesto giusto" % ("catalogo del corpo (occhi)" if body else "catalogo dell'Acqua"), kind_ok, "genere %d, gesto %d" % [move.move_kind, move.gesture])
-		if move == ROGUE_WAVE:
+		if move == ROGUE_WAVE or move == EYE_BEAM:
 			_check(tag, "lascia solo il segno: non rallenta", not move.leaves_element_state and move.leaves_mark, "")
 		else:
 			_check(tag, "lascia il rallentato (lo stato dell'Acqua)", move.element_in(MEDUSA, 0).element_state == TypeData.ElementState.SLOW and move.leaves_element_state, "")
@@ -326,12 +326,26 @@ func _test_eye_beam() -> void:
 	var hit_ok: bool = true
 	for p: Vector2 in inside:
 		var i: int = _find(origin + p)
-		hit_ok = hit_ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _slowed_for(i, WATER.state_seconds)
+		hit_ok = hit_ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] == 0
 	var out_ok: bool = true
 	for p: Vector2 in outside:
 		out_ok = out_ok and is_equal_approx(_hp_at(origin + p), ENEMY_HP)
-	_check(tag, "trapassa: i 3 sulla linea lunga %s prendono %s e sono rallentati" % [_num(live.attack_range), _num(live.damage)], hit_ok, "")
+	_check(tag, "trapassa: i 3 sulla linea lunga %s prendono %s, solo il segno" % [_num(live.attack_range), _num(live.damage)], hit_ok, "")
 	_check(tag, "i 2 fuori (oltre e di lato): niente", out_ok, "")
+	# La resistenza non conta: si fa resistere all'Acqua la specie di prova.
+	var kind: int = horde._type[_find(origin + inside[0])]
+	var bits: int = horde._kind_resist_bits[kind]
+	horde._kind_resist_bits[kind] = bits | (horde._type_bit[WATER] as int)
+	for move: TechniqueData in [EYE_BEAM, WATER_JET]:
+		var shot: TechniqueData = _live(move)
+		await _clear_field()
+		_place(origin + inside[0], ENEMY_HP)
+		await get_tree().process_frame
+		horde._pin_left[_find(origin + inside[0])] = 0.0
+		_launch(shot, origin)
+		var share: float = 1.0 if move == EYE_BEAM else horde.type_chart.resistance_multiplier
+		_check(tag, "su chi resiste %s fa %s" % [move.display_name, "il danno pieno" if share == 1.0 else "il danno ridotto"], absf(ENEMY_HP - _hp_at(origin + inside[0]) - shot.damage * share) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(origin + inside[0])))
+	horde._kind_resist_bits[kind] = bits
 	await _wait(WAIT_SHORT)
 	_capturing = false
 	var launch: Array = _technique_areas(live)
@@ -756,19 +770,34 @@ func _test_evil_eye_alterations() -> void:
 	await get_tree().process_frame
 	_launch(live, origin)
 	var j: int = _find(second)
-	_check(tag, "Forma: anche il secondo nel cerchio, con metà danno (%s) e lo stato che dura il doppio" % _num(plain.damage * 0.5), absf(ENEMY_HP - _hp_at(near) - plain.damage) <= DAMAGE_TOLERANCE and j != -1 and absf(ENEMY_HP - horde._hp[j] - plain.damage * 0.5) <= DAMAGE_TOLERANCE and _slowed_for(j, WATER.state_seconds * 2.0), "")
+	_check(tag, "Forma: anche il secondo nel cerchio, e i suoi stati durano il doppio", absf(ENEMY_HP - _hp_at(near) - plain.damage) <= DAMAGE_TOLERANCE and j != -1 and absf(ENEMY_HP - horde._hp[j] - plain.damage * 0.5) <= DAMAGE_TOLERANCE and _slowed_for(j, WATER.state_seconds * 2.0), "")
+	# Gli altri stati che ha già: anche loro il doppio, mai oltre il massimo.
+	await _clear_field()
+	_place(near, ENEMY_HP)
+	await get_tree().process_frame
+	var k: int = _find(near)
+	var burn: AttackInfo = AttackInfo.new(0.0, null, false)
+	burn.leaves_mark = false
+	burn.burn_damage_per_second = 0.01
+	burn.burn_seconds = 3.0
+	burn.stun_seconds = 1.0
+	burn.unbalance_seconds = plain.stretch_max * 0.9
+	burn.charge_seconds = plain.stretch_max * 2.0
+	horde._apply_attack_states(k, burn)
+	_launch(plain, origin)
+	_check(tag, "raddoppia tutti gli stati che ha: brucia %s s (erano 3), stordito %s s (era 1), sbilanciato %s s (si ferma a %s); chi durava di più resta com'è" % [_num(horde._burn_left[k]), _num(horde._stun_left[k]), _num(horde._unbalance_left[k]), _num(plain.stretch_max)], absf(horde._burn_left[k] - 6.0) <= SECONDS_TOLERANCE and absf(horde._stun_left[k] - 2.0) <= SECONDS_TOLERANCE and absf(horde._unbalance_left[k] - plain.stretch_max) <= SECONDS_TOLERANCE and absf(horde._charge_left[k] - plain.stretch_max * 2.0) <= SECONDS_TOLERANCE, "")
 	var trade: TechniqueData = _live(EVIL_EYE, [&"evil_eye_trade"])
 	await _clear_field()
 	_place(near, ENEMY_HP)
 	await get_tree().process_frame
 	_launch(trade, origin)
 	var i: int = _find(near)
-	_check(tag, "Scambio: lo stato dura il triplo (%s s), ricarica doppia (%s s), stesso danno" % [_num(WATER.state_seconds * 3.0), _num(plain.cooldown * 2.0)], i != -1 and _slowed_for(i, WATER.state_seconds * 3.0) and is_equal_approx(trade.cooldown, plain.cooldown * 2.0) and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE, "")
+	_check(tag, "Scambio: gli stati durano il triplo (%s s), ricarica doppia (%s s)" % [_num(WATER.state_seconds * 3.0), _num(plain.cooldown * 2.0)], i != -1 and _slowed_for(i, WATER.state_seconds * 3.0) and is_equal_approx(trade.cooldown, plain.cooldown * 2.0) and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE, "")
 	var burst: MoveAlterationData = _rules().alteration_of(EVIL_EYE, &"evil_eye_burst")
 	var copy: TechniqueData = plain.duplicate() as TechniqueData
 	if burst != null:
 		burst.apply_to(copy, burst.burst_times(true, false, 1, false))
-	_check(tag, "Raffica: da prima lo stato dura il triplo (x%s), non da seconda" % _num(copy.state_seconds_multiplier), burst != null and burst.burst == MoveAlterationData.Burst.FIRST and is_equal_approx(copy.state_seconds_multiplier, 3.0) and burst.burst_times(false, true, 1, false) == 0, "")
+	_check(tag, "Raffica: da prima gli stati durano il triplo (x%s), non da seconda" % _num(copy.stretches_states), burst != null and burst.burst == MoveAlterationData.Burst.FIRST and is_equal_approx(copy.stretches_states, 3.0) and burst.burst_times(false, true, 1, false) == 0, "")
 
 
 # Bubble Guard: il Finale (finito lo scudo, i vicini rallentati), lo Scambio

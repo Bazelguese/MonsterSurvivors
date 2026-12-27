@@ -5397,3 +5397,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - A corrompere è solo Miasma. Contagion passa ai vicini tutti gli stati del primo nemico, a metà (metà forza, o metà tempo per quelli che bloccano). Grave Burst fa +60% ai corrotti e consuma il corrotto; chi muore non corrompe più i vicini (codice tolto). Wither toglie x1,5 ai corrotti. Blight non colpisce più al lancio. Le creature di Shadow Brood restano mezzo secondo in più per ogni nemico finito, al massimo 6.
 - Nel duello: solo Miasma, Shadow Brood e Bloodlust restano anche mosse da difesa.
 - Numeri scelti da Claude, segnaposto. Prossime: le mosse di corpo.
+
+## 2026-12-27 — Passo N7: le mosse di corpo
+
+- La piuma torna indietro, la coda fa due giri, Rend riapre le ferite, Evil Eye raddoppia tutti gli stati (al massimo 12 s), Eye Beam ignora la resistenza. Wing Buffet, Tangle, Grapple ed Evil Eye non fanno più danno. Lo stato del proprio elemento lo lascia solo Evil Eye.
+- Nel duello: Tangle dimezza il prossimo attacco del boss; Whiplash chiude; solo Wing Buffet e Tangle restano anche mosse da difesa.
+- L'occhio di Evil Eye nell'orda era gigantesco: ora è grande come un mostro. La piuma piantata lascia un segno a terra finché non torna.
+- Numeri scelti da Claude, segnaposto. Prossime: le firme degli otto.

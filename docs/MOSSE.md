@@ -343,22 +343,24 @@ Le mosse del corpo lasciano lo **stato del loro elemento** (quello della parte; 
 
 Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, non l'elemento (lo prendono dalla parte del corpo del mostro). Il catalogo non ripete le firme che usano una parte: lo sguardo in cono è della medusa e del tasso, la crepa degli artigli della talpa, il morso enorme della tartaruga. **Mantello** (furetto), **felce** (lumaca) e **cristalli** (la corona della talpa allo stadio 3) non sono parti del catalogo (Davide, 2026-12-03).
 
+*Riviste col passo N7 (2026-12-27): schede in `nuovo_sistema/mosse_di_corpo.md`. A lasciare lo stato del proprio elemento è solo Evil Eye; le altre lasciano il segno, e Wing Buffet, Tangle, Grapple ed Evil Eye non fanno danno.*
+
 | Parte | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
 | Morso | **Snap** | Schiocco | Cono | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
 | Morso | **Chomp** | Morso | Colpo singolo forte | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
 | Artigli e zampe | **Flurry** | Raffica di graffi | Colpo singolo forte | Graffi a raffica sul nemico più vicino | Leggera | nuova |
-| Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto, con tanto danno | Media | nuova |
+| Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto che riapre le ferite: chi brucia, o è dentro un'area che fa danno, prende subito 2 secondi di quel danno in più, senza accorciarlo | Media | nuova |
 | Coda | **Whiplash** | Colpo di frusta | Linea lunga | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
-| Coda | **Tail Sweep** | Spazzata di coda | Onda attorno a sé | Una spazzata attorno a sé che spinge via i nemici | Media | dal codice (Frustata di coda) |
-| Ali | **Wing Buffet** | Colpo d'ali | Cono | Un battito d'ali in cono che spinge indietro | Leggera | nuova |
-| Ali | **Feather Dart** | Dardo di piuma | Linea lunga | Una piuma che vola lontano in linea e trapassa | Media | dal codice (Piuma tagliente) |
-| Occhi | **Evil Eye** | Malocchio | Colpo singolo forte | Uno sguardo su un nemico solo: lo stato della mossa dura il doppio (con due elementi, quello della parte) | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
-| Occhi | **Eye Beam** | Raggio dagli occhi | Linea lunga | Un raggio sottile in linea lunga | Media | nuova |
+| Coda | **Tail Sweep** | Spazzata di coda | Onda attorno a sé | Due giri di coda attorno a sé, uno all'andata e uno al ritorno; niente spinta | Media | dal codice (Frustata di coda) |
+| Ali | **Wing Buffet** | Colpo d'ali | Cono | Un battito d'ali in cono che spinge molto indietro; niente danno | Leggera | nuova |
+| Ali | **Feather Dart** | Dardo di piuma | Linea lunga | Una piuma che trapassa, si pianta in fondo e dopo 2 secondi torna, riprendendo chi trova al 70% del danno | Media | dal codice (Piuma tagliente) |
+| Occhi | **Evil Eye** | Malocchio | Colpo singolo forte | Uno sguardo su un nemico solo: lascia lo stato del suo elemento e raddoppia quanto durano tutti quelli che ha addosso, al massimo 12 secondi; niente danno | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
+| Occhi | **Eye Beam** | Raggio dagli occhi | Linea lunga | Un raggio sottile in linea lunga: la resistenza dei nemici non conta | Media | nuova |
 | Corpo e guscio | **Bodyguard** | Guardia del corpo | Protezione del domatore | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
 | Corpo e guscio | **Battering Ram** | Ariete | Scatto in linea | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
-| Tentacoli e appendici | **Tangle** | Groviglio | Cono | I tentacoli si allungano in cono e trattengono tutti per un attimo (**stordito**, è una mossa di controllo) | Leggera | nuova |
-| Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro | Media | nuova |
+| Tentacoli e appendici | **Tangle** | Groviglio | Cono | I tentacoli si allungano in cono e trattengono tutti per 2 secondi (**stordito**); niente danno | Leggera | nuova |
+| Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro; niente danno | Media | nuova |
 
 Le linee del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) potranno portare parti nuove: si aggiungono qui quando arrivano.
 
@@ -559,17 +561,17 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Snap | Cono | **Finale:** se morde tre nemici o più, la ricarica si dimezza |
 | Chomp | Colpo singolo forte | **Forma:** morde il nemico vicino al cursore che ha lo stato più forte, invece del più vicino |
 | Flurry | Colpo singolo forte | **Raffica:** un graffio in più per ogni altra tecnica della raffica |
-| Rend | Cono | **Stato più forte:** lo stato dura il doppio |
+| Rend | Cono | **Stato più forte:** gli stati che i nemici hanno già ripartono da capo |
 | Whiplash | Linea lunga | Al posto delle tre linee a ventaglio (una coda sola): **Scambio:** lunga il doppio, ma colpisce solo con la punta. Sua: **Finale:** la punta tira il nemico verso il mostro |
-| Tail Sweep | Onda attorno a sé | Al posto di "parte dal domatore": **Stato più forte:** lo stato dura il doppio. Sua: **Scambio:** spinge il doppio, danno a metà |
-| Wing Buffet | Cono | **Scambio:** spinge il doppio, ma niente danno |
-| Feather Dart | Linea lunga | **Scambio:** piuma più lenta e più grossa, che trapassa senza perdere danno |
-| Evil Eye | Colpo singolo forte | Al posto di "se uccide, ricarica a metà" (non uccide quasi mai): **Raffica:** se è la prima della raffica, lo stato dura il triplo. Sua: **Scambio:** lo stato dura il triplo, ma ricarica doppia |
+| Tail Sweep | Onda attorno a sé | Al posto di "parte dal domatore": **Stato più forte:** lascia lo stato del suo elemento. Sua: **Scambio:** il secondo giro è più largo, danno un po' minore |
+| Wing Buffet | Cono | **Scambio:** spinge il doppio, ma il ventaglio è largo la metà |
+| Feather Dart | Linea lunga | **Scambio:** larga il doppio, ma torna dopo il doppio del tempo |
+| Evil Eye | Colpo singolo forte | Al posto di "se uccide, ricarica a metà": **Raffica:** se è la prima della raffica, gli stati durano il triplo. Sua: **Scambio:** gli stati durano il triplo, ma ricarica doppia |
 | Eye Beam | Linea lunga | **Scambio:** non trapassa, ma fa il triplo del danno sul primo nemico |
 | Bodyguard | Protezione del domatore | **Raffica:** se è la prima della raffica, il domatore prende un terzo del danno invece di metà |
 | Battering Ram | Scatto in linea | **Scambio:** scatto lungo metà, ma spinge il doppio |
 | Tangle | Cono | **Scambio:** cono largo il doppio, stordimento a metà |
-| Grapple | Risucchio | **Scambio:** afferra due nemici, ma li trascina meno |
+| Grapple | Risucchio | **Scambio:** afferra due nemici, ma li trascina meno. Al posto dello scoppio finale: **Raffica:** un nemico afferrato in più per ogni altra tecnica della raffica |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04; con le gemme dal 2026-12-22)
