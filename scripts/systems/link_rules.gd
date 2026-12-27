@@ -36,7 +36,9 @@ static func active_at(moves: Array[TechniqueData], gems: Array[MoveGemData], pla
 	var active: Array[MoveCharacterData.Id] = []
 	var total: int = moves.size()
 	var gem: MoveGemData = gems[place]
-	_add_if_holds(active, moves[place].character, place, total, _is(gem, MoveGemData.Id.STUBBORN))
+	# Assolo: se le mosse della coda sono tutte sue, i loro caratteri valgono in ogni posto.
+	var alone: bool = moves.all(func(move: TechniqueData) -> bool: return move.keeps_character)
+	_add_if_holds(active, moves[place].character, place, total, alone or _is(gem, MoveGemData.Id.STUBBORN))
 	if _is(gem, MoveGemData.Id.DOUBLE):
 		_add_if_holds(active, gem.second, place, total)
 	# Specchio: il carattere fisso della mossa prima, che qui vale comunque.

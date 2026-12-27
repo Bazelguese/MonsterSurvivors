@@ -57,6 +57,8 @@ var _since_open: float = INF
 var _since_launch: float = INF
 # Dopo una rimescolata le carte nuove arrivano senza il loro suono.
 var _skip_next_deal: bool = false
+# I suoni tenuti accesi da qualcuno (hold), ognuno col suo lettore.
+var _held: Dictionary[SoundData, AudioStreamPlayer] = {}
 var _music: AudioStreamPlayer
 # Quanto si sente la musica del menù (0-1), dove deve andare e a che passo
 # (per secondo vero).
@@ -80,6 +82,10 @@ var _rush: bool = false
 # Opzioni: i decibel in più scelti dal giocatore.
 var _music_extra: float = 0.0
 var _effects_extra: float = 0.0
+# Una scena vuole silenzio: quanto resta della musica (1 = tutta), dove deve andare e in quanto.
+var _hush: float = 1.0
+var _hush_target: float = 1.0
+var _hush_seconds: float = 1.0
 var _elites: Dictionary = {}
 var _last_bar: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -118,6 +124,9 @@ func _process(delta: float) -> void:
 		var step: float = 1.0 if config.muffle_seconds <= 0.0 else delta / config.muffle_seconds
 		_muffle = move_toward(_muffle, _muffle_target, step)
 		_apply_muffle()
+	if _hush != _hush_target:
+		_hush = move_toward(_hush, _hush_target, delta / maxf(_hush_seconds, 0.01))
+		_apply_run_volume()
 	_since_open += delta
 	_since_launch += delta
 	if _music_fade != _music_fade_target:
@@ -150,7 +159,7 @@ func play(sound: SoundData, pitch: float = 1.0, quieter: float = 0.0) -> bool:
 	player.stream = sound.stream
 	player.bus = _bus_name(sound.channel)
 	player.volume_db = sound.volume_db + quieter
-	_player_pitch[free] = maxf(pitch * (1.0 + randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
+	_player_pitch[free] = maxf(pitch * (1.0 + _rng.randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
 	player.pitch_scale = _pitch_now(free, sound)
 	player.play()
 	_player_sound[free] = sound
@@ -159,8 +168,38 @@ func play(sound: SoundData, pitch: float = 1.0, quieter: float = 0.0) -> bool:
 	return true
 
 
+## Tiene acceso un suono che si ripete (un vento, un letto di musica), forte tanto: 1 = com'è nei suoi dati,
+## 0 = si ferma, e la prossima volta riparte dall'inizio. Chi lo chiede lo fa salire e scendere piano.
+func hold(sound: SoundData, level: float) -> void:
+	if sound == null or sound.stream == null:
+		return
+	if not _held.has(sound):
+		if level <= 0.0:
+			return
+		var player: AudioStreamPlayer = AudioStreamPlayer.new()
+		player.stream = sound.stream
+		player.bus = _bus_name(sound.channel)
+		add_child(player)
+		_held[sound] = player
+	var own: AudioStreamPlayer = _held[sound]
+	if level <= 0.0:
+		own.stop()
+		return
+	own.volume_db = sound.volume_db + linear_to_db(level)
+	if not own.playing:
+		own.play()
+		sound_played.emit(sound, 1.0)
+
+
+## Quanto è forte adesso un suono tenuto, in dB (-80 = fermo), per le prove.
+func held_db(sound: SoundData) -> float:
+	return _held[sound].volume_db if _held.has(sound) and _held[sound].playing else -80.0
+
+
 ## Ferma tutti i suoni.
 func stop_all() -> void:
+	for own: AudioStreamPlayer in _held.values():
+		own.stop()
 	for i: int in _players.size():
 		_players[i].stop()
 		_player_sound[i] = null
@@ -329,6 +368,12 @@ func world_filter_enabled() -> bool:
 
 
 # --- Segnali degli altri sistemi ------------------------------------------
+
+
+## Da collegare al segnale music_hushed dell'ingresso nella tana: la musica tace (o torna) in tanti secondi.
+func on_music_hushed(active: bool, seconds: float) -> void:
+	_hush_target = 0.0 if active else 1.0
+	_hush_seconds = seconds
 
 
 ## Da collegare al segnale volumes_changed delle Opzioni.
@@ -703,7 +748,7 @@ func _apply_music_volume() -> void:
 
 func _apply_run_volume() -> void:
 	if _run_track != null:
-		_run.volume_db = _run_track.volume_db + linear_to_db(maxf(_run_fade, 0.001))
+		_run.volume_db = _run_track.volume_db + linear_to_db(maxf(_run_fade * _hush, 0.001))
 
 
 func _apply_layer_volume(index: int) -> void:
@@ -883,9 +928,11 @@ func on_duel_state_damage(_kind: String, damage: int) -> void:
 
 
 ## Da collegare al segnale duel_announced del passaggio al duello: un colpo
-## breve, che finisce prima che la scena cambi.
-func on_duel_announced(_seconds: float) -> void:
-	play(config.cut_in)
+## breve, che finisce prima che la scena cambi. Se cambia subito (nella brughiera il boss è già caduto,
+## e il duello riparte dalla sua scena) non c'è tempo di sentirlo.
+func on_duel_announced(seconds: float) -> void:
+	if seconds >= DuelGate.AT_ONCE:
+		play(config.cut_in)
 
 
 ## Da collegare al segnale boss_roared della scena del duello.

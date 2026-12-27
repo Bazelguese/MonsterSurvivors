@@ -37,15 +37,25 @@ const ASLEEP: StringName = &"asleep"
 const WAKE: StringName = &"wake"
 const WALK: StringName = &"walk"
 const ROAR: StringName = &"roar"
-const EMERGE: StringName = &"emerge"
+## Solo nella scena in cui entra nella tana: esce piano (una mano, poi le altre, poi il corpo), abbassa il
+## volto fino a un uomo, dà l'ordine.
+const ARISE: StringName = &"arise"
+const BOW: StringName = &"bow"
+## Chinato, studia chi ha davanti: gira in tondo.
+const LEER: StringName = &"leer"
+const COMMAND: StringName = &"command"
 const FALL: StringName = &"fall"
 const DOWNED: StringName = &"downed"
+## A terra, creduto finito: il volto torna su di scatto.
+const STIR: StringName = &"stir"
 const RISE: StringName = &"rise"
 const SPLIT: StringName = &"split"
 const DIE: StringName = &"die"
 ## I tre colpi da vicino: ognuno con la mano sinistra (L) o destra (R); schiaccia e afferra anche
 ## con tutte e due (BOTH).
 const SLAM: String = "slam"
+## Si abbatte da sopra di sé, col braccio disteso (l'ingresso nella tana).
+const CRUSH: String = "crush"
 const SWEEP: String = "sweep"
 const SNAP: String = "snap"
 ## Un pugno a terra, di quelli dati uno dietro l'altro.
@@ -218,6 +228,12 @@ func _move_on(seconds: float) -> void:
 func play(id: StringName) -> void:
 	_has_target = false
 	_start(id)
+
+
+## A uno stacco: è già in quella posa, senza passarci.
+func cut_to(id: StringName) -> void:
+	_has_target = false
+	_start(id, 0.0)
 
 
 func _loops(id: String) -> bool:
@@ -597,7 +613,7 @@ func shade(what: StringName, value: Variant) -> void:
 
 func _start(id: StringName, blend: float = -1.0) -> void:
 	# Chi si alza o ricomincia ad agire non è più a terra; chi ha aperto la faccia la tiene aperta.
-	if id != DOWNED and id != FALL and id != HIT:
+	if id != DOWNED and id != FALL and id != HIT and id != STIR:
 		_down = false
 	if current_movement() == SPLIT and _at >= config.strike_at.get(SPLIT, INF):
 		_face_open = true

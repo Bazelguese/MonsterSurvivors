@@ -4,9 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-looping = Array[StringName]([&"idle", &"run", &"ride", &"saddled", &"guard", &"after"])
+looping = Array[StringName]([&"idle", &"run", &"ride", &"saddled", &"guard", &"after", &"walk"])
 passing = Array[StringName]([&"order", &"hit", &"stop", &"glance"])
 run_speed = 6.0
+walk_speed = 1.15
 run_slowest = 0.55
 still_speed = 0.4
 blend_seconds = 0.14
@@ -39,12 +40,13 @@ flap_speed = 17.0
 leg_radius = 0.15
 hip_radius = 0.105
 coat_rounds = 3
+coat_twist = 25.0
 coat_carry = 0.5
 coat_fastest = 3.0
 cloth_steps = 2
 coat_inward = 0.0
 arm_radius = 0.16
-back_gap = 0.05
+back_gap = 0.025
 cloth_jump = 1.0
 over_in_seconds = 0.12
 over_out_seconds = 0.3

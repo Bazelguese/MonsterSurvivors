@@ -29,6 +29,9 @@ func _process(delta: float) -> void:
 
 ## Da collegare al segnale duel_announced del passaggio al duello.
 func on_duel_announced(seconds: float) -> void:
+	# Si passa subito, dall'ultimo fotogramma: niente nero.
+	if seconds < DuelGate.AT_ONCE:
+		return
 	_seconds = maxf(seconds, 0.01)
 	_age = 0.0
 

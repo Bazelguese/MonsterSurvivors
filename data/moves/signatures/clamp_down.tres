@@ -8,6 +8,7 @@
 
 [resource]
 script = ExtResource("1")
+trains = 0
 display_name = "Clamp Down"
 type = ExtResource("2")
 cooldown = 8.0

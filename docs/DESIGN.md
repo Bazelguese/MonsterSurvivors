@@ -188,6 +188,8 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 **Vita dei mostri** (decisa da Davide il 2026-12-19, una domanda alla volta; prende il posto della regola "niente HP" del 2026-12-02). I mostri hanno vita, Difesa e Difesa magica, ma **i nemici normali non li attaccano mai**: li colpiscono solo **élite e boss**. Tutto il sistema è nella sezione "Vita dei mostri" qui sotto. *Piano a passi in `DIARIO.md`, "Piano: la vita dei mostri": nel codice dai passi V1-V10 (2026-12-19/21), provato tutto insieme col passo V11 (2026-12-21).*
 
+*Statistiche, livello e tecniche qui sotto stanno per cambiare: vedi "Mosse, statistiche e crescita: il sistema nuovo" (deciso il 2026-12-26).*
+
 **Statistiche.** Nove, che valgono per tutto quello che il mostro fa (sei dal 2026-12-02, le ultime tre dal 2026-12-19):
 
 | Statistica | Cosa cambia |
@@ -214,7 +216,7 @@ Quando sale di livello le sue statistiche crescono da sole, senza fermare il gio
 
 **Tecniche (mosse).** Deciso da Davide il 2026-12-03, al posto della regola di prima (4 tecniche fisse, una per stadio): modello **misto**. Ogni linea ha **2 mosse firma**, solo sue, che nascono da quello che il mostro ha sullo sprite; la scheda della linea dice quando si sbloccano (a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi). Tutte le altre mosse vengono da due **cataloghi** condivisi: quello dell'**elemento** e quello del **corpo** (le mosse di una parte del corpo, che prendono l'elemento del mostro). In battaglia un mostro porta **4 mosse**: a inizio run il giocatore ne sceglie almeno 2 (nel gioco, come nel piano delle mosse approvato il 2026-12-04: 2 del gruppo d'inizio, meno solo se le firme lasciano meno posti), poi ne impara altre salendo di livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta oppure si rifiuta. Le carte potenziano e personalizzano le mosse che il mostro ha già. Il metodo (vocabolario, scheda della mossa a campi fissi, cataloghi) è in `MOSSE.md`.
 
-**Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue: 2 per stadio, 6 in tutto (deciso da Davide il 2026-12-02). Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso; fa eccezione la creatura rara della brughiera (vedi in fondo, 2026-12-24). Le passive non vengono dalle carte. Prendono il posto del tratto firma.
+**Passive.** Ogni mostro ne ha **una sola, dall'inizio alla fine della partita**, come le abilità di Pokémon: sempre accesa, non si lancia, non è una statistica e non cresce (deciso da Davide il 2026-12-27; prima erano 2 per stadio, 6 in tutto, e si sceglieva di nuovo a ogni evoluzione). Ogni linea ne ha tre possibili: due normali, fra cui chi parte sceglie e chi arriva col patto ne porta una a caso, e una **nascosta**, che si può avere solo dalla creatura rara della brughiera. Cambiano una regola del gioco, non un numero, e la stessa idea vale nell'orda e nel duello. Chi è a terra non ne ha, e cadere non è mai un vantaggio; in riserva lavorano solo quelle scritte per la riserva. La Meccanica della linea resta sempre, qualunque passiva si abbia. Le passive non vengono dalle carte. L'elenco è in `PIANO_PASSIVE.md` e nelle tabelle di `MOSTRI.md`; numeri e limiti sono segnaposto.
 
 **Evoluzione.** Tre stadi, durante la run. Ogni mostro evolve in un modo suo, che fa parte della sua identità:
 
@@ -229,7 +231,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento. Dal 2026-12-03 (vedi Tecniche) un mostro può imparare le mosse del catalogo di ognuno dei suoi elementi: col secondo elemento si apre anche il suo catalogo. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
 
-**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, mosse (le 2 firma e quando si sbloccano, le parti del corpo, la lista delle mosse dei cataloghi che può imparare e come; vedi `MOSSE.md`), passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, mosse (le 2 firma e quando si sbloccano, le parti del corpo, la lista delle mosse dei cataloghi che può imparare e come; vedi `MOSSE.md`), tre passive (due normali e una nascosta), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
 ### Vita dei mostri
 
@@ -253,7 +255,101 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Dove si vede.** Una barretta sotto lo sprite, che compare solo quando il mostro è ferito, e il numero della vita nell'HUD.
 
-**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì, e il boss li attacca più spesso degli élite: tre attacchi su quattro. Li difendono gli **interventi** dei compagni, senza tasti a tempo (vedi Il boss: duello a turni, "Gli interventi"). **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti quelli entrati nel duello (2, 3 o 4, secondo la classe), la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
+**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì, e il boss li attacca più spesso degli élite: tre attacchi su quattro. Li difendono gli **interventi** dei compagni, senza tasti a tempo (vedi Il boss: duello a turni, "Gli interventi"). **Un mostro KO resta KO** finché qualcuno non lo rialza, con un quarto della vita (chi può farlo: "Rialzare nel duello", più sotto). Se sono KO tutti quelli entrati nel duello (2, 3 o 4, secondo la classe), la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
+
+## Mosse, statistiche e crescita: il sistema nuovo
+
+*Deciso da Davide il 25 e 26 dicembre 2026, una domanda alla volta. Entra nel gioco a passi (`PIANO_NUOVO_SISTEMA.md`): finché un passo non è fatto, per quella parte vale ancora la regola vecchia scritta in "I mostri", "Level-up" e nel duello. Le schede complete di mosse e mostri sono in `nuovo_sistema/`. Tutti i numeri sono segnaposto.*
+
+### Com'è fatta una mossa
+
+Sei pezzi: **elemento, su chi va, effetto, quanto dura, aggancio** (con cosa si combina), **costo e intervento**. Ogni mossa funziona in due posti, nell'orda e nel duello; solo alcune sono anche **interventi**, cioè si usano in difesa.
+
+Sette **scheletri**: Colpo, Disturbo, Potenziamento, Cura, Difesa, Movimento, Campo. Una mossa ne ha uno, al massimo due. Le firme possono rompere le regole.
+
+Quattro **gruppi**: 7 mosse **comuni** (tutti), 18 di **corpo** (chi ha la parte giusta), 62 di **elemento**, e 2 **firme** a testa. L'unicità di un mostro la danno le firme: le altre mosse si condividono.
+
+### Le sette mosse comuni
+
+*Nel gioco dal passo N6 (2026-12-27). Le impara qualunque mostro: due si possono scegliere già all'inizio, le altre escono dalle carte "mossa nuova" dal livello scritto qui. I numeri sono proposte di Claude da provare; le schede intere sono in `nuovo_sistema/mosse.md`.*
+
+| Mossa | Da | Nell'orda | Nel duello |
+| --- | --- | --- | --- |
+| **Assalto** | inizio | Un colpo secco del suo elemento sul nemico più vicino a dove si mira: chi combatte da vicino gli corre addosso, chi combatte da lontano tira. Lascia il segno per la reazione, non lo stato | Costa poco, spinge. Lascia il segno, non lo stato |
+| **Stuzzica** | inizio | Niente danno: tutti quelli nel cerchio prendono lo stato del suo elemento, più forte e più a lungo | Il boss prende lo stato e resta logorato. Niente Squilibrio |
+| **Incoraggia** | 3 | Un compagno fa +40% di danno per 6 secondi. Non si somma | Boss distratto; la prossima mossa del compagno fa +40% |
+| **Riparo** | 3 | Uno scudo sul domatore o su un mostro: 30% della vita, 8 secondi | Boss distratto; scudo del 25% fino alla fine del suo turno. È anche un intervento |
+| **Spallata** | 3 | Avanza e spinge via chi ha davanti. Niente danno | Boss spiazzato; una tacca di Squilibrio anche senza debolezza, una volta per giro |
+| **Lecca ferite** | 6 | Cura il 25% al domatore o a un mostro (anche sé stesso); se è a terra lo rialza | Boss distratto; cura il 25%, o rialza |
+| **Buca** | 6 | Una trappola: chi ci passa e i suoi vicini restano fermi 2 secondi. Una per mostro | Boss spiazzato; il suo prossimo attacco fa −40%. Con Spallata ci cade subito, e perde una tacca in più |
+
+Incoraggia, Riparo, Spallata, Lecca ferite e Buca non hanno elemento. Scudi, cure e aiuti si mirano: vanno all'alleato più vicino al mouse.
+
+### Gli archetipi, e i pezzi aggiunti per loro
+
+*Dieci modi di giocare trovati nelle mosse, approvati da Davide il 2026-12-27 ("Sì, archetipi ok"): schede in `nuovo_sistema/archetipi.md`. Lo stesso giorno ha approvato quattro pezzi che mancavano ("Sì, tutti e quattro"). Numeri segnaposto.*
+
+- **Le scariche crescono (solo duello).** Nello stesso giro la seconda scarica fa il doppio, la terza il triplo, fino a cinque volte; al giro dopo si ricomincia. Serve a Mille colpi: conta mettere tanti colpi piccoli nello stesso giro.
+- **Backlash** (guscio; Difesa e Colpo): uno scudo su un alleato che si ricorda i colpi e li restituisce in una volta. Un colpo fermato torna una volta sola, anche se gli scudi sono due. Si usa anche in difesa. La imparano tartaruga (livello 4) e talpa (stadio 2).
+- **Feast** (morso; Colpo e Cura): un morso largo, il doppio su chi è a terra; mordendo chi è a terra recupera vita chi sta peggio fra chi morde e il domatore. La imparano tartaruga e tasso (livello 8).
+- **Powder Keg nell'orda** si prende il fuoco dei nemici, come faceva già nel duello: chi brucia prende subito quello che gli restava, una volta e mezza, e si spegne.
+
+*Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
+
+### Le dieci statistiche
+
+Da 10 a 100, media 50, totale 500 per ogni mostro. Un punto sopra la media vale l'1% in più, uno sotto l'1% in meno. Crescendo si può superare 100.
+
+| Statistica | Nell'orda | Nel duello, nel tuo turno | Nel turno del boss |
+| --- | --- | --- | --- |
+| Potenza | più danno | più danno | gli interventi che feriscono fanno più male |
+| **Affinità** (nuova) | stati, cure, scudi e potenziamenti più forti | lo stesso | gli interventi che proteggono fermano di più |
+| Velocità d'attacco | attacco base più frequente | più colpi base in fila, quindi più Focus | chi ha già agito perde meno forza |
+| Ricarica | le mosse tornano prima | la mossa pesante riposa meno: poca = due giri, media = uno, tanta = si rifà subito ma più debole | uguale |
+| Area | zone più larghe | le mosse sulla debolezza riempiono di più lo Squilibrio | un pezzo della protezione resta per l'attacco dopo |
+| Portata | arriva più lontano | sfrutta meglio le aperture (a terra, armatura rotta, corrotto, preparato) | il boss lo punta meno |
+| Velocità di movimento | si sposta in fretta | se agisce per primo, la sua mossa è più forte | il primo attacco contro di lui lo prende di striscio |
+| Vita, Difesa, Difesa magica | reggono i colpi | uguale | uguale |
+
+*Nel duello dal 2026-12-26 (passo N4). I numeri, tutti proposte di Claude da provare giocando; "un punto" è un punto sopra la media:*
+
+- *Affinità: al massimo raddoppia. Uno scudo che annulla un colpo, oltre la media, assorbe anche un po' di vita.*
+- *Velocità d'attacco: un colpo base in più ogni 35 punti, al massimo 4; ogni colpo in più fa il 35% del danno e ridà 3 Focus. Chi ha già agito aiuta al 50%, +0,3% a punto, mai oltre l'85%.*
+- *Ricarica (al boss si arriva verso il livello 10, e lì un mostro medio ha circa 80): sotto 70 la mossa pesante riposa due giri, da 130 si rifà subito, ma la seconda di fila vale il 60%.*
+- *Area: +0,7% di tacca a punto, al massimo 2 tacche per colpo. La barra del boss ha 2 tacche in più. Della protezione resta lo 0,4% a punto, al massimo metà.*
+- *Portata: dalle aperture prende lo 0,7% in più a punto, al massimo il doppio; il danno che il boss gli mette in conto scende fino al 30%.*
+- *Velocità di movimento: chi apre il giro fa +0,4% a punto, al massimo +75%; di striscio toglie lo 0,3% a punto, al massimo metà.*
+
+*Le statistiche rendono più forte tutta la squadra, quindi il boss è stato alzato per tenere la durata di prima: 1,25 volte la vita, e colpisce i mostri 1,6 volte più forte. Nella brughiera quindi ha 2800 di vita all'inizio e 3750 alle 20:00. Provato con tre squadre vere prese da partite automatiche, contro i quattro boss: 11 casi su 12 come prima o meglio.*
+
+**Affinità.** Alza la forza di quello che un mostro lascia, cura o protegge. Uno stato migliora in una cosa sola: Bruciatura, Rallentato, Indebolito, Carico, Armatura rotta e Corrotto diventano più forti; Sbilanciato, Confuso, Stordito e Terrorizzato durano di più. Una **reazione** cresce con la via di mezzo fra l'Affinità di chi ha lasciato il segno e di chi la fa scattare.
+
+### Come cresce un mostro
+
+- **Indole:** una statistica fissa per ogni mostro, +3 a ogni livello.
+- **Allenamento:** ogni mossa allena una statistica. A ogni livello ognuna delle quattro mosse portate le dà +3; al massimo due mosse contano sulla stessa statistica; un posto vuoto allena l'indole. I punti presi restano.
+- **Livello:** +1 a tutte e dieci.
+- **Strada:** a ogni evoluzione +10 a tutte, e si sceglie una strada fra tre pescate da cinque, che dà +25 a due statistiche: Zanna (Potenza, Velocità di movimento), Artiglio (Velocità d'attacco, Vita), Occhio (Portata, Ricarica), Soffio (Area, Affinità), Guscio (Difesa, Difesa magica).
+
+Niente colpo critico, niente "numero di colpi" come statistica, niente nemici che crescono coi livelli. Il danno è uguale per tutte le classi.
+
+### Regole uguali per tutte le mosse
+
+*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; le sette comuni sono arrivate con N6; quelle riviste arrivano con N7, un elemento alla volta: fatti tutti gli otto elementi, le mosse di corpo, le firme e chi impara cosa (2026-12-27).*
+
+1. Quello che cresce ha un massimo, scritto sulla carta.
+2. La seconda volta vale metà (di più con tanta Affinità di chi la dà). Oggi vale per Overclock nel duello.
+3. Il Focus torna una volta sola per lancio, e meno del costo. *Nel gioco: Flare, nell'orda e nel duello.*
+4. Uno stato vale chiunque l'abbia messo.
+5. Le protezioni non si sommano: conta la più forte. Quando finisce torna a contare l'altra, se dura ancora. *Scelta di Claude: rifare la stessa mossa rinnova lo scudo, non ne mette un secondo; un potenziamento più debole non toglie quello in corso.*
+
+**Élite:** tutto quello che non è danno vale metà (cambia la regola del 2026-12-04, per cui uno stordimento valeva intero). Il danno resta intero. *In pratica:* spinti e tirati di metà strada (prima non si muovevano), stordito, terrore, confuso, sbilanciato, all'amo e inchiodato durano metà, rallentato e indebolito sono forti la metà. *Lettura di Claude:* bruciatura, carico, corrotto e armatura rotta restano interi, perché sono danno; vale per ogni élite, anche guardiani, creatura rara e Colosso; una reazione che ha già il suo numero per gli élite tiene quello.
+
+**I quattro posti:** una firma resta sempre, l'altra si può togliere per una mossa qualsiasi. Quando arriva una firma nuova coi posti pieni può uscire anche la vecchia, oppure la nuova non entra ("Tieni queste"). Una firma tolta o non presa si può riavere dal premio della brughiera che ridà le mosse scordate. *Scelta di Claude: la medusa che torna polipo senza la firma del suo stadio 1 la riprende.*
+
+**Due elementi:** Assalto e Stuzzica usano l'elemento che sceglie il giocatore, una volta sola. L'attacco base resta del primo.
+
+**Rialzare nel duello:** solo con una cura data a un alleato scelto. Torna con un quarto della vita e in quel giro non agisce (con l'ordine Soccorri sì). Hot Spring e Full Bloom non rialzano. Ebb Tide rialza solo chi è caduto nell'ultimo turno del boss. *Nel duello oggi rialzano Lecca ferite (N6), Ebb Tide e Soccorri; Gill Tide arriva con N7. Letture di Claude: anche con Ebb Tide si torna con un quarto della vita e si agisce dal giro dopo; chi si è appena rialzato può comunque difendere nel turno del boss, a forza piena.*
 
 ## Il roster
 
@@ -538,8 +634,8 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
 - **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
 - **Ondate tipizzate:** dal minuto 2 c'è sempre un elemento dominante (uno degli 8), che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
 - **Élite (minuti 3, 5, 7, 9):** una creatura del roster più grande, con HP alti e la barra di Squilibrio. Attacchi telegrafati, da schivare.
-  - Decisioni di Davide del 2026-12-03/04: l'élite è la creatura della linea dell'elemento dominante dell'ondata, allo **stadio 3**; al minuto 9 l'ondata è mista, quindi è una creatura a caso fra le 8. Usa contro il domatore **le tecniche della sua linea**, con l'area segnata a terra un attimo prima. Lo **Squilibrio** lo riempie solo il colpo di lancio di una tecnica sulla debolezza: non le aree che restano a terra, non i salti di una catena, non l'All-Out. Le spinte dei colpi non lo spostano. Un élite a terra dà +25 Focus e, col Cacciatore, +20 All-Out **al posto** del +4 normale. Sconfitto, finché il patto non c'è, resta a terra 8 s, poi sparisce, e dà molta esperienza al mostro che l'ha finito e una ricarica del Focus.
-  - Confermato da Davide il 2026-12-04 (scelte dei passi E3-E5): il Gorgo dell'élite fa solo danno, non tira il domatore; i colpi degli élite hanno il colore della Corruzione; dopo knockdown, stordimento o terrore l'élite aspetta un giro intero prima di riattaccare; l'élite si stordisce e si terrorizza come i comuni; l'impresa del furetto vale con qualunque suo colpo finale (anche bruciatura o reazione); il ×2 del Colpo al cuore vale anche per le aree che la tecnica lascia a terra; un élite sconfitto vale l'esperienza di 40 nemici comuni per il mostro del colpo finale, +50 Focus, e per il giocatore come un comune.
+  - Decisioni di Davide del 2026-12-03/04: l'élite è la creatura della linea dell'elemento dominante dell'ondata, allo **stadio 3**; al minuto 9 l'ondata è mista, quindi è una creatura a caso fra le 8. Usa contro il domatore **le tecniche della sua linea**, con l'area segnata a terra un attimo prima. Lo **Squilibrio** lo riempie solo il colpo di lancio di una tecnica sulla debolezza: non le aree che restano a terra, non i salti di una catena, non l'All-Out. *Dal 2026-12-26 le spinte lo muovono di metà strada (prima per niente).* Un élite a terra dà +25 Focus e, col Cacciatore, +20 All-Out **al posto** del +4 normale. Sconfitto, finché il patto non c'è, resta a terra 8 s, poi sparisce, e dà molta esperienza al mostro che l'ha finito e una ricarica del Focus.
+  - Confermato da Davide il 2026-12-04 (scelte dei passi E3-E5): il Gorgo dell'élite fa solo danno, non tira il domatore; i colpi degli élite hanno il colore della Corruzione; dopo knockdown, stordimento o terrore l'élite aspetta un giro intero prima di riattaccare; l'élite si stordisce e si terrorizza come i comuni *(dal 2026-12-26 per metà del tempo)*; l'impresa del furetto vale con qualunque suo colpo finale (anche bruciatura o reazione); il ×2 del Colpo al cuore vale anche per le aree che la tecnica lascia a terra; un élite sconfitto vale l'esperienza di 40 nemici comuni per il mostro del colpo finale, +50 Focus, e per il giocatore come un comune.
   - *Le mosse degli élite (risposta 4 di Davide del 2026-12-04; nel codice dal passo M29 delle mosse, 2026-12-05):* ogni élite tiene le **2 tecniche di prima, col nome nuovo**, e coi numeri e le aree di allora: furetto Flèche e Tail Sweep, medusa Maelstrom e Downpour, talpa Undermine e Crystal Shower, lumaca Bramble Patch e Frond Fan, colibrì Feather Dart e Heartpiercer, lemure Skybolt e Thunderhead, tartaruga Battering Ram e Hedgehog, tasso Ravage e Grave Burst. Della mossa l'élite usa solo forma, gittata e area (e velocità e altezza di balzo e carica): non le meccaniche delle linee (ardore, battito, fame, rovi...), e Hedgehog per lui resta un colpo attorno a sé, non la barriera; il danno è il suo. Le usa a turno, ma salta quella che da dov'è non arriva fino al domatore (ci torna la volta dopo).
 - **Élite e mostri (Davide, 2026-12-19):** un attacco su tre dell'élite ha come bersaglio un mostro (quello che gli ha fatto più danno) invece del domatore, e i suoi colpi feriscono anche i mostri che stanno nell'area. Vedi I mostri, "Vita dei mostri".
 - **Boss (minuto 10):** L'ultimo domatore (vedi Il boss: duello a turni, "Chi è il boss"), con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra. Non è più un élite nell'arena (deciso da Davide il 2026-12-19): a 10:00 l'orda sparisce e si combatte in un duello a turni. Vedi Il boss: duello a turni.
@@ -550,7 +646,7 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
 - rinunciare alla prossima scelta di level-up;
 - accettarlo senza costo, ma al livello 1.
 
-Il mostro reclutato prende una passiva a caso fra quelle del suo stadio (vedi I mostri).
+Il mostro reclutato prende a caso una delle due passive normali della sua linea, e la tiene per sempre (vedi I mostri).
 
 *Le mosse del reclutato (risposta 5 di Davide del 2026-12-04, nel piano delle mosse; nel gioco dal passo M30, 2026-12-05):* arriva con le **firme del suo stadio 1** e **2 mosse del gruppo d'inizio scelte dal giocatore**, in una pagina in più della schermata del patto (dopo "chi lasci"); le mosse a livello già superate gli si propongono alle pause dopo, una per pausa; i suoi obiettivi delle mosse contano da quando entra in squadra.
 
@@ -564,9 +660,9 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 - La riserva ha 2 posti e parte vuota. Il mostro del patto va lì, al livello più basso fra quelli in campo (al livello 1 col Patto puro). Se è piena si sceglie chi lasciare fra tutti, campo e riserva: il nuovo prende il suo posto e il suo livello. Il Patto del compagno toglie 2 livelli al mostro in campo col livello più alto, escluso quello che si lascia.
 - Il cambio si fa nel Focus, con la voce "Cambia" o il tasto G (confermato da Davide il 2026-12-22): costa 25 Focus e ha una ricarica di 20 s di gioco, una sola per tutta la squadra. Le tecniche in coda di chi esce escono dalla coda e il loro Focus torna.
-- In riserva un mostro tiene livello, stadio, mosse, carte, passiva e vita; non combatte, la sua passiva è spenta e non recupera vita, neanche salendo di livello. Quando un mostro in campo guadagna esperienza, ogni riserva riceve la metà della quota media (guadagno ÷ mostri in campo × 0,5). Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano. Le ricariche delle sue mosse sono ferme, e le carte del level-up escono solo per chi è in campo (confermato da Davide il 2026-12-22).
+- In riserva un mostro tiene livello, stadio, mosse, carte, passiva e vita; non combatte, la sua passiva è spenta e non recupera vita, neanche salendo di livello (dal 2026-12-27 con due eccezioni, le passive scritte per la riserva: Fuori tiro recupera vita, Valigia pronta carica la batteria e le mosse). Quando un mostro in campo guadagna esperienza, ogni riserva riceve la metà della quota media (guadagno ÷ mostri in campo × 0,5). Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano. Le ricariche delle sue mosse sono ferme (tranne con Valigia pronta), e le carte del level-up escono solo per chi è in campo (confermato da Davide il 2026-12-22).
 - Un mostro KO si può mandare in riserva, dove resta KO: il tempo del rialzo si ferma e riprende in campo. Si perde quando sono KO tutti quelli in campo, anche con una riserva sana.
-- Al duello col boss entra chi è in campo a 10:00.
+- Al duello col boss entra chi è in campo a 10:00. Durante il duello il domatore può cambiare un mostro con la riserva, spendendo una delle 3 azioni (deciso da Davide il 2026-12-27; regole in "Il boss: duello a turni", "Il cambio con la riserva").
 
 ## Il boss: duello a turni
 
@@ -574,7 +670,7 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 **Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, il boss, enorme, a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
 
-**Cosa passa dalla partita.** I mostri in campo col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out; il contatore della meccanica di ogni linea. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le carte su reazioni, domatore e tempo. Passano anche la vita e le difese dei mostri.
+**Cosa passa dalla partita.** I mostri in campo col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out; il contatore della meccanica di ogni linea. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le alterazioni delle mosse, le carte su reazioni, domatore e tempo. Passano anche la vita e le difese dei mostri e, dal 2026-12-27, la loro passiva.
 
 **Il giro.** Prima il turno del giocatore, poi quello del boss.
 
@@ -646,10 +742,21 @@ Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappol
 | --- | --- | --- |
 | All-Out | tutti | Serve la carica piena; attacca tutta la squadra. Gratis: non usa azioni né l'ordine del giro, e il giro continua |
 | Concentrati | tutti | +20 Focus |
+| Cambia | tutti, con qualcuno in riserva | Un mostro della riserva in piedi entra al posto di chi si vuole, anche di uno a terra; può agire subito, se resta un'azione. Niente Focus (paragrafo qui sotto) |
 | Soccorri | tutti | Rialza un mostro a terra con un quarto della vita; può agire subito, se resta un'azione. Una volta per duello |
 | Punta il debole | Cacciatore | In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più |
 | Tutti insieme | Stratega | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50%. **Per ora non c'è:** con 4 mostri e 3 azioni non ci sta; si rifà con gli ordini, e intanto lo Stratega ha solo quelli di tutti |
 | Stesso elemento | Specialista | La prossima mossa non costa Focus, prende l'elemento di quella appena fatta e fa +20%; niente reazione |
+
+**Il cambio con la riserva.** *Deciso da Davide il 2026-12-27: nel duello si può cambiare un mostro, e costa una delle tre azioni. Le altre regole sono di Claude, fatte vedere a lui nella wiki; nel gioco dal 2026-12-27 (`PIANO_CAMBIO_DUELLO.md`).*
+
+- Un cambio per giro, perché è l'ordine di quel giro. Si può dare anche con l'ultima azione: chi entra allora non agisce, ma difende a forza piena.
+- Chi entra può agire subito, anche se chi è uscito aveva già agito; finché non agisce difende a forza piena.
+- Chi esce tiene vita e tacche, ferme; perde potenziamenti e scudo. Chi è a terra resta a terra: la riserva non rialza.
+- Quello che ha lasciato resta: rovi, trappole, creature, stati, preparazioni di quel giro.
+- Per lo Specialista chi entra "rientra" (la sua prima mossa fa di più); per lo Stratega conta fra i compagni.
+- Si perde quando sono a terra tutti quelli in campo, anche con la riserva sana. Nel turno del boss non si cambia.
+- **Il boss ne tiene conto:** per ogni mostro in piedi in riserva all'inizio del duello colpisce i mostri più forte, del 30% con 2 in campo, del 25% con 3 e del 5% con 4 (`reserve_hit_by_squad` di `duel.tres`). Così la difficoltà resta quella di prima: la tabella è più sotto.
 
 Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini di classe valgono per le mosse che colpiscono subito, non per l'attacco base né per quelle che scoppiano il giro dopo; se nessuno li usa finiscono col turno. I bonus stanno nel tetto di +100%. Quando i mostri hanno finito e un ordine serve ancora, il turno non passa da solo. Nel turno del boss niente ordini. La telecamera parte da una vista generale e va addosso a chi si sceglie. **Quando si usa il domatore i mostri restano sempre in vista** (Davide, 2026-12-23): lui in primo piano, la squadra attorno, sia nella scelta sia nella scena dell'ordine.
 
@@ -712,7 +819,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **3 mostri** (Specialista) | 99%, 6,2 | 91%, 6,3 | 99%, 7,4 | 98%, 6,6 |
 | **4 mostri** (Stratega) | 99%, 6,1 | 90%, 5,8 | 100%, 6,4 | 100%, 5,9 |
 
-*Col corpo in 3D e i suoi attacchi nuovi: presa, pugni, spazzate su tutti (2026-12-27, con le classi, 60-300 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene). È la tabella che vale oggi:*
+*Col corpo in 3D e i suoi attacchi nuovi: presa, pugni, spazzate su tutti (2026-12-27, con le classi, 60-300 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene). Mostri senza le dieci statistiche:*
 
 | Squadra | Rampasso | Lombrico | Squalo | Sfinge |
 | --- | --- | --- | --- | --- |
@@ -722,7 +829,33 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
 *Lombrico resta il più duro. Con gli attacchi nuovi lo era diventato di più, così la parte che prende chi non è il bersaglio quando è carico è scesa dal 35% al 20% (scelta di Claude).*
 
-*Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Rimisurato il 2026-12-25 col round nuovo, con tre squadre vere entrate a 2 roccaforti: 4-7 giri, e 11 casi su 12 vinti dal 90% in su. Rimisurato il 2026-12-26 con le classi, con sei squadre vere contro i quattro boss: 4-9 giri, e 23 casi su 24 vinti dal 90% in su. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
+*Con la riserva e il cambio (2026-12-27, mostri veri di livello 12, corpo in 3D, 50-60 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene, e KO per duello scegliendo bene). Il finto giocatore cambia chi è a terra o sta per cadere:*
+
+| Squadra | Riserva vuota | Due in riserva, boss com'era | Due in riserva, boss più forte (nel gioco) |
+| --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 37 / 97 / 95%, KO 0,45 | 65 / 98 / 100%, KO 0,02 | 40 / 98 / 100%, KO 0,18 |
+| **3 mostri** (Specialista) | 15 / 93 / 95%, KO 0,97 | 43 / 100 / 98%, KO 0,48 | 20 / 97 / 100%, KO 0,95 |
+| **4 mostri** (Stratega) | 10 / - / 98%, KO 0,88 | 34 / - / 100%, KO 0,64 | 10 / 100 / 100%, KO 0,92 |
+
+*Contro Lombrico, il più duro, scegliendo bene con due in riserva: 97%, 93% e 97%.*
+
+*Con le dieci statistiche e il boss alzato, ma prima del corpo in 3D (2026-12-26, mostri veri di livello 12, 40 duelli per casella, scegliendo bene; duelli vinti e giri in media):*
+
+| Squadra | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 98%, 8,2 | 85%, 8,7 | 100%, 7,0 | 100%, 9,0 |
+| **3 mostri** (Specialista) | 100%, 5,8 | 93%, 5,9 | 100%, 6,8 | 100%, 6,6 |
+| **4 mostri** (Stratega) | 100%, 5,7 | 95%, 5,5 | 100%, 5,4 | 100%, 6,1 |
+
+*Con le dieci statistiche e le mosse riviste (2026-12-27, dopo il passo N7; mostri al livello 12, 60 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene, poi i giri in media scegliendo bene). La forza del boss è quella messa al passo N4, nel gruppo "Le dieci statistiche" di `duel.tres`: con le mosse riviste non è servito toccarla:*
+
+| Squadra | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 42 / 90 / 95%, 8,8 | 40 / 83 / 85%, 8,4 | 43 / 87 / 97%, 10,9 | 38 / 87 / 85%, 9,8 |
+| **3 mostri** (Specialista) | 13 / 88 / 100%, 6,0 | 25 / 80 / 87%, 7,2 | 20 / 80 / 100%, 6,9 | 40 / 77 / 92%, 6,8 |
+| **4 mostri** (Stratega) | 7 / 80 / 100%, 5,8 | 18 / 77 / 92%, 6,2 | 8 / 82 / 100%, 6,5 | 40 / 80 / 95%, 6,5 |
+
+*Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Rimisurato il 2026-12-25 col round nuovo, con tre squadre vere entrate a 2 roccaforti: 4-7 giri, e 11 casi su 12 vinti dal 90% in su. Rimisurato il 2026-12-26 con le classi, con sei squadre vere contro i quattro boss: 4-9 giri, e 23 casi su 24 vinti dal 90% in su. Rimisurato il 2026-12-27 con le mosse riviste, con tre squadre vere entrate a 3 roccaforti: 5-13 giri, e 10 casi su 12 vinti dal 95% in su (gli altri due 70% e 50%). Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
 
 "KO" è quante volte un mostro cade in media in un duello (chi viene rialzato può cadere di nuovo). Un mostro quasi pieno non cade quasi mai con un attacco solo, se qualcuno interviene. Si rimisura con `scenes/tests/test_duel_balance.tscn`.
 
@@ -739,7 +872,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
 **Come finisce.** Boss a zero: vittoria. Domatore a zero: sconfitta. Nessun limite di tempo.
 
-*Vita dei mostri nel duello (decisa da Davide il 2026-12-19; nel codice dai passi V9 e V10, 2026-12-21: vita, bersaglio e KO; stati degli elementi a turni, provocazione, cure e scudi su domatore o mostri a scelta, rialzo dei KO con le cure). Decisi da Davide il 2026-12-21: **la medusa salva sé stessa (e il domatore) anche nel duello**, come nella partita: allo stadio 3, in piedi, torna stadio 1 con la vita piena invece di andare KO, o lascia il domatore con metà della vita; il potere è consumato e nel duello non ricresce. Scelta di Claude da confermare: il confuso fa colpire sé stesso al boss nella metà dei colpi del suo attacco dopo arrotondata per eccesso (il primo, il terzo...), così vale anche per gli attacchi da un colpo solo.* Anche nel duello i mostri hanno vita e difese, e il boss punta soprattutto loro (vedi sopra, "Chi colpisce il boss"); un mostro KO resta KO finché una cura non lo rialza; tre KO = sconfitta. Le famiglie prendono i mattoncini decisi (stati degli elementi tradotti a turni, provocazione delle mosse esca, cura e scudo anche sui mostri, rialzo dei KO). Le regole sono in I mostri, "Vita dei mostri", e in `PIANO_BOSS.md` (parti segnate "(vita dei mostri)").
+*Vita dei mostri nel duello (decisa da Davide il 2026-12-19; nel codice dai passi V9 e V10, 2026-12-21: vita, bersaglio e KO; stati degli elementi a turni, provocazione, cure e scudi su domatore o mostri a scelta, rialzo dei KO con le cure). Decisi da Davide il 2026-12-21: **la medusa salva sé stessa (e il domatore) anche nel duello**, come nella partita: allo stadio 3, in piedi, torna stadio 1 con la vita piena invece di andare KO, o lascia il domatore con metà della vita; il potere è consumato e nel duello non ricresce. Scelta di Claude da confermare: il confuso fa colpire sé stesso al boss nella metà dei colpi del suo attacco dopo arrotondata per eccesso (il primo, il terzo...), così vale anche per gli attacchi da un colpo solo.* Anche nel duello i mostri hanno vita e difese, e il boss punta soprattutto loro (vedi sopra, "Chi colpisce il boss"); un mostro KO resta KO finché una cura data a lui solo non lo rialza (dal 2026-12-26); tre KO = sconfitta. Le famiglie prendono i mattoncini decisi (stati degli elementi tradotti a turni, provocazione delle mosse esca, cura e scudo anche sui mostri, rialzo dei KO). Le regole sono in I mostri, "Vita dei mostri", e in `PIANO_BOSS.md` (parti segnate "(vita dei mostri)").
 
 **Chi è il boss: L'ultimo domatore** (Davide, 2026-12-26: "qualcosa di più inquietante, nello stesso stile del domatore", "al posto di tutti"). Un corpo in 3D, enorme: un volto umano, quattro braccia lunghissime su cui cammina, due braccia piccole che tengono chiusa la gabbia delle sue costole. Dentro c'è una massa di buio viola piena di occhi rossi, uguale in ogni partita. È lo stesso nella brughiera, nell'arena e nel duello.
 
@@ -754,7 +887,7 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
   Nell'arena il set è sempre Rampasso. Potranno arrivare altri boss in 3D, ognuno col suo corpo e il suo nome ("potrebbero esserci anche altri boss, mica solo questo"); finché c'è solo lui, è sempre lui.
 - **Le roccaforti lo svelano: "Lui resta un mistero".** Sulla mappa c'è una sagoma nera e "???". La prima roccaforte libera dice un elemento; la seconda chi è, l'altro elemento e a cosa è debole; la terza la regola e gli attacchi; con la quarta e la quinta comincia il duello con uno e poi due colpi di Squilibrio già presi. Quello che si è scoperto non si dimentica.
-- **Nella tana** è ancora più grande. Dorme accucciato, si sveglia, cammina e corre sulle quattro mani; la mano che cala resta piantata a terra, ed è lì che va colpita. Mano rossa: sta per colpire. Mano verde: è da colpire. A metà barra si infuria. Alle 20:00 sbuca da terra sotto il domatore.
+- **Nella tana** è ancora più grande. La tana aperta è vuota, con un lembo di sciarpa che esce dalla terra: entrati, una scena mostra lui che esce (Invio la salta; approvata da Davide il 2026-12-27, con la maschera che nella tana non si apre mai). Poi cammina e corre sulle quattro mani; la mano che cala resta piantata a terra, ed è lì che va colpita. Mano rossa: sta per colpire. Mano verde: è da colpire. A metà barra si infuria. Alle 20:00 sbuca da terra sotto il domatore, con una versione corta della stessa scena; le costruzioni lì attorno sprofondano mentre la terra trema. Quando cade, l'onda spazza via la sua orda, e dai suoi occhi che si riaccendono si passa al duello (scena approvata da Davide il 2026-12-27; Invio la salta).
 - **A metà vita, nel duello,** la faccia gli si apre in due e resta così.
 - **Quando perde: "Esce e svanisce".** Le braccia si spezzano una alla volta, la massa scivola fuori dalla gabbia e si disfa, gli occhi si spengono uno a uno, per ultimi quelli del volto. Resta il corpo vuoto.
 
@@ -1002,7 +1135,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Il round e le tre classi (Davide, 2026-12-24, "Approvo il progetto"):** 3 azioni per tutte le classi, ogni mostro una volta sola a round. Cacciatore con 2 mostri (più danno a chi è a terra), Specialista con 3 (più danno a chi rientra), Stratega con 4 (colpo finale più forte se i compagni l'hanno preparato). Progetto, proposte di Claude e passi S1-S6 in `PIANO_CLASSI.md`. Nella partita e nel duello dal 2026-12-26.
 - **Classi e posti (Davide, 2026-12-24):** via il danno per classe, in tutto il gioco; i bonus delle classi si ripensano più avanti. Nella brughiera ogni classe può trovare un posto in più, fino a 4 in campo e 6 in tutto; le tre creature offerte si cambiano una volta a partita. Lì chi porta 4 mostri parte con un posto solo in riserva (4+1), così anche lui ne ha uno da trovare (proposta di Claude, confermata da Davide: "Va bene un posto solo"); allora era lo Specialista, dal 2026-12-26 è lo Stratega.
 - **Gli ostacoli della brughiera (Davide, 2026-12-22, "Sì, così reggono"; costruiti il 2026-12-24):** ogni roccaforte ha dentro un ostacolo della corruzione; lo rompe un mostro dell'elemento giusto, in campo o in riserva, e per tutta la battaglia l'arena cambia e i nemici normali hanno il 25% di vita in meno (confermato da Davide il 2026-12-24, viste le misure). Mai obbligatorio, e niente ingressi laterali. I quattro tipi: Rovi (Fuoco, Natura), Rupe (Terra, Metallo), Palude di miasmi (Acqua, Aria) e Pietra con l'occhio (Fulmine, Corruzione); ogni partita li ha tutti, più uno doppio. Regole e proposte di Claude in `docs/PIANO_OSTACOLI.md`.
-- **La creatura rara della brughiera (Davide, 2026-12-24):** è un evento del primo atto; attraversa la mappa di corsa e va messa a terra prima che esca ("Metterla a terra"). Il premio è il patto con la passiva a scelta fra tutte e sei quelle della sua linea, anche dello stadio 3, e a ogni evoluzione può tenerla ("Una fra tutte e 6, resta"). Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
+- **La creatura rara della brughiera (Davide, 2026-12-24):** è un evento del primo atto; attraversa la mappa di corsa e va messa a terra prima che esca ("Metterla a terra"). Il premio è il patto con la passiva a scelta fra tutte quelle della sua linea; dal 2026-12-27 sono tre, ed è l'unico modo di avere quella nascosta (prima: "Una fra tutte e 6, resta"). Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d3.md`.
 - **Il Colosso della brughiera (Davide, 2026-12-24):** è un evento del secondo atto, un élite enorme che marcia con 100 nemici verso una roccaforte libera. "Marcia e basta": non insegue il domatore, cammina e ogni tanto pesta a terra attorno a sé; mandarlo in Squilibrio lo ferma; la scorta invece attacca. Il premio è il patto, e la creatura "arriva allo stadio 3", con una passiva di quello stadio a scelta fra due. Se arriva, la roccaforte ricade con 300 nemici e lui ne è il guardiano, con la vita che gli è rimasta: per riprenderla bisogna "batterli e battere lui", e il patto si può ancora fare. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d4.md`.
 - **L'ultimo schieramento della brughiera (Davide, 2026-12-24):** è un evento del terzo atto; per due minuti tutti gli eserciti escono e si mettono davanti alla tana. I guardiani "restano, da soli": si entra nella roccaforte vuota, il guardiano esce subito senza esercito e battuto lui è libera, con premio, cimelio e patto come sempre. Dell'esercito di una roccaforte liberata così "metà si perde, metà scappa" e rinforza le altre, come nella Nebbia. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d5.md`.
 - **La guerra fra corrotti della brughiera (Davide, 2026-12-24):** è un evento del terzo atto; due roccaforti si attaccano a metà strada. Se il domatore entra nella mischia "ti attaccano tutti e due": smettono di combattersi e si girano contro di lui, e più si aspetta meno se ne trovano. I due guardiani stanno "in mezzo, si azzuffano": si vedono combattere, poi tornano a casa feriti e lì si ritrovano con la vita che gli è rimasta. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d6.md`.
@@ -1011,5 +1144,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **La brughiera è la partita vera (Davide, 2026-12-24):** "Ho provato la brughiera e mi piace". Il gioco si apre lì; l'arena da 10 minuti resta come prova, dal tasto V. Per la musica del galoppo "al momento non mi interessa". Piano in `docs/PIANO_PARTITA_VERA.md`.
 - **Tre boss nuovi (Davide, 2026-12-24):** oltre a Rampasso, **Lombrico** (Fulmine e Terra), **Squalo** (Metallo e Acqua) e **Sfinge** (Terra e Aria), ognuno con la creatura del terzo stadio della sua linea. A ogni partita se ne incontra uno. Progetto in `PIANO_BOSS_SORTEGGIO.md`, approvato da Davide il 2026-12-25 ("Approvo i boss"): sorteggio dal codice della partita, le roccaforti lo svelano, una regola a testa. Dal 2026-12-25 il sorteggio è nel gioco ("Sì, fai il sorteggio"): nella brughiera ne esce uno per partita, mai uno a cui né il primo mostro né i cinque guardiani siano superefficaci. Dallo stesso giorno ognuno ha la sua regola ("Sì, fai le regole"): il Lombrico si carica, lo Squalo resta piantato, la Sfinge fa l'enigma; Rampasso non ne ha. Dal 2026-12-26 i quattro restano nei numeri, ma a schermo il boss è uno solo: vedi la voce qui sotto.
 - **Gli altari dei cimeli (Davide, 2026-12-26):** battuto un guardiano "si alza una sorta di altare", lì "appaiono le 3 scelte", e fatta la scelta "l'oggetto compare sopra l'altare". Non scade: si sceglie quando si vuole, prima di entrare nella tana. Regole in `docs/superpowers/specs/2026-12-26-cimeli-3d-altare-design.md`.
+- **Mosse, statistiche e crescita rifatte dalla base (Davide, 2026-12-25/26):** sette scheletri di mosse, dieci statistiche da 10 a 100 con l'Affinità, crescita decisa dalle mosse che si portano. Piano approvato il 2026-12-26 ("Massì fai tutto"): `PIANO_NUOVO_SISTEMA.md`. Dopo vengono curva dei livelli, archetipi, passive e mosse con due scheletri.
 - **Il boss in 3D (Davide, 2026-12-26):** "L'ultimo domatore" prende il posto di tutti e quattro ("Al posto di tutti"). Sue le scelte: la massa generica nella gabbia, il mistero fino alla seconda roccaforte, la fine "Esce e svanisce", la presa, la spazzata su tutti, i quattro pugni a caso, niente disegni in pixel sui colpi del corpo. Regole in Il boss: duello a turni, "Chi è il boss" e "Gli attacchi del boss"; progetto e passi B1-B6 in `docs/superpowers/specs/2026-12-26-boss-3d-design.md`. Proposte di Claude, da confermare: mano rossa e mano verde, il nome "Manata", e contro i pugni l'aiuto va a chi ne prende di più.
+- **Le passive nuove (Davide, 2026-12-27):** "le vorrei come le abilità su Pokémon, qualcuna peculiare, qualcuna comune", che tocchino le meccaniche (entrare e uscire, stati, debolezze) e non solo numeri. Una sola per mostro per tutta la partita, tre possibili a testa: approvate con "Sì, costruiscile". Regole in I mostri, "Passive"; elenco e passi in `PIANO_PASSIVE.md`.
 - **Il tono del gioco (Davide, 2026-12-27):** alla domanda se volesse un gioco horror o un gioco d'azione cupo con boss horror ha scelto "Cupo con boss horror". Non cambia quello che era già deciso su orda, mostri e sfondi (`AMBIENTAZIONE.md`). Proposte di Claude su cosa vuol dire, da confermare: i boss possono spingere sull'orrore quanto serve; i mostri della squadra restano carini, perché è il contrasto a far funzionare i boss; la brughiera è cupa ma leggibile e bella da attraversare, non deve fare paura; il domatore è serio e minaccioso, mai spaventoso; per la pagina Steam, quando sarà il momento, "Dark Fantasy" fra le prime etichette e "Horror" al massimo fra le ultime.

@@ -35,8 +35,6 @@ def arg_after(flag):
 IDLE_PROJECT = arg_after('--idle-project')
 IDLE_FRAMES = arg_after('--idle-frames')
 BACKDROP = arg_after('--backdrop')
-# Nome dello scheletro -> nome dello sprite, dove sono diversi.
-RIG_TO_SPRITE = {'furetto': 'furetto_mascherato', 'tartaruga': 'tartaruga_cyborg', 'tasso': 'tasso_occhi'}
 IDLE_PIXELS = 250
 REPO = w.REPO
 ORDER = ['Fuoco', 'Acqua', 'Terra', 'Natura', 'Aria', 'Fulmine', 'Metallo', 'Corruzione']
@@ -87,9 +85,9 @@ for L in w.lines:
         rec['signatures'] = [{'title': txt(a), 'text': txt(b)} for a, b in L['rows'] if a.startswith('Firma')]
         pas = {'1': [], '2': [], '3': []}
         for a, b in L['rows']:
-            m = re.match(r'Passiva stadio (\d)', a)
+            m = re.match(r'Passiva(?: stadio (\d))?', a)
             if m:
-                pas[m.group(1)].append(txt(b))
+                pas[m.group(1) or '1'].append(txt(b))
         rec['passives'] = pas
         rec['moves'] = learn(w.row(L, 'Mosse che può imparare'))
         rec['facts'] = [{'label': txt(a), 'text': txt(b)} for a, b in L['rows']
@@ -180,7 +178,7 @@ if frames_dir:
             secs, count, room = open(os.path.join(here_dir, rig + '.txt')).read().split()[:3]
             names = sorted(os.listdir(os.path.join(here_dir, rig)))
             ims = [Image.open(os.path.join(here_dir, rig, x)).convert('RGBA').resize((IDLE_PIXELS, IDLE_PIXELS), Image.LANCZOS) for x in names]
-            sprite = RIG_TO_SPRITE.get(base, base)
+            sprite = base  # il registratore chiama le cartelle col nome del disegno
             step = round(float(secs) * 1000 / int(count))
             # L'attacco si vede una volta sola (loop=1); quello da fermo si ripete.
             ims[0].save(f'{OUT}/{folder}/{sprite}_{stage}.webp', save_all=True, append_images=ims[1:],

@@ -34,10 +34,18 @@ signal duel_announced(seconds: float)
 signal duel_skipped
 
 const DAMAGE_UPGRADE: StringName = &"damage"
+## Un annuncio più corto di così vuol dire: si passa subito, senza nero né suono.
+const AT_ONCE: float = 0.2
+## Quanto si aspetta allora: il tempo di vedere l'ultimo fotogramma.
+const LAST_LOOK: float = 0.03
 
 var _monsters: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 var _powers: PackedFloat32Array = PackedFloat32Array()
+## Le dieci statistiche di ogni mostro, come le manda la Squadra (scala nuova).
+var _values: Dictionary[int, PackedFloat32Array] = {}
+## La passiva di ogni mostro, come le manda la Squadra.
+var _passives: Array[PassiveData] = []
 ## Le tecniche della squadra e a quale mostro appartengono, come le manda la Squadra.
 var _techniques: Array[TechniqueData] = []
 var _technique_slots: PackedInt32Array = PackedInt32Array()
@@ -57,9 +65,10 @@ var _down: Dictionary = {}
 var _line_shares: Dictionary = {}
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
-## (vuoto = tutti). Nel duello
-## entra solo lui, nell'ordine dei posti.
+## (vuoto = tutti), nell'ordine dei posti, e chi in riserva: nel duello può entrare
+## con un cambio.
 var _field: PackedInt32Array = PackedInt32Array()
+var _reserve: PackedInt32Array = PackedInt32Array()
 
 
 # Chi del campo è andato via da solo (i passaggi della brughiera): per il duello c'è.
@@ -72,8 +81,9 @@ func on_away_changed(monster: int) -> void:
 
 
 ## Da collegare al segnale field_changed della riserva.
-func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
 	_field = field
+	_reserve = reserve
 var _focus: float = 0.0
 var _charge: float = 0.0
 var _boss_life: float = 1.0
@@ -94,6 +104,8 @@ var _all_out_gift: bool = false
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
+## La scena in cui il boss cade si sta giocando: il duello riparte da lì.
+var _on_eyes: bool = false
 
 
 func _process(delta: float) -> void:
@@ -102,7 +114,9 @@ func _process(delta: float) -> void:
 	_announce_left -= delta
 	if _announce_left <= 0.0:
 		_announce_left = -1.0
-		if get_tree().change_scene_to_file(duel_scene) != OK:
+		if _on_eyes and pending != null:
+			pending.last_frame = _seen_now()
+		if _open_duel() != OK:
 			# La scena del duello non si apre: meglio finire la partita che restare fermi.
 			push_error("Passaggio al duello: non riesco ad aprire %s" % duel_scene)
 			pending = null
@@ -150,6 +164,16 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 ## Da collegare al segnale power_multipliers_changed della squadra.
 func on_power_multipliers_changed(multipliers: PackedFloat32Array) -> void:
 	_powers = multipliers.duplicate()
+
+
+## Da collegare al segnale monster_values_changed della squadra: le dieci statistiche.
+func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void:
+	_values[monster] = values.duplicate()
+
+
+## Da collegare al segnale passives_changed della squadra.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passives = passives.duplicate()
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto).
@@ -276,6 +300,30 @@ func on_all_out_gifted() -> void:
 	_all_out_gift = true
 
 
+## Da collegare al segnale fall_started di ZonesEntrance: il boss cade, e finita la scena c'è il duello.
+## Intanto si comincia a leggerlo dal disco, così il passaggio è breve.
+func on_fall_started() -> void:
+	_on_eyes = true
+	if not duel_scene.is_empty() and owner == get_tree().current_scene:
+		ResourceLoader.load_threaded_request(duel_scene)
+
+
+func _open_duel() -> Error:
+	if _on_eyes:
+		var ready_scene: PackedScene = ResourceLoader.load_threaded_get(duel_scene) as PackedScene
+		if ready_scene != null:
+			return get_tree().change_scene_to_packed(ready_scene)
+	return get_tree().change_scene_to_file(duel_scene)
+
+
+# Quello che c'è adesso sullo schermo; senza schermo (le prove) niente.
+func _seen_now() -> Texture2D:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var seen: Image = get_viewport().get_texture().get_image()
+	return ImageTexture.create_from_image(seen) if seen != null and not seen.is_empty() else null
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -287,7 +335,8 @@ func on_boss_requested(_elapsed: float) -> void:
 		duel_skipped.emit()
 		return
 	pending = snapshot()
-	_announce_left = maxf(config.entry_announce_seconds, 0.01)
+	pending.opens_on_eyes = _on_eyes
+	_announce_left = LAST_LOOK if _on_eyes else maxf(config.entry_announce_seconds, 0.01)
 	duel_announced.emit(_announce_left)
 
 
@@ -301,30 +350,13 @@ func snapshot() -> DuelSetup:
 	if team.is_empty():
 		team = PackedInt32Array(range(_monsters.size()))
 	for i: int in team:
-		if i >= _monsters.size() or _monsters[i] == null:
-			continue
-		var fighter: DuelFighter = DuelFighter.new()
-		fighter.monster = _monsters[i]
-		fighter.stage = clampi((_stages[i] if i < _stages.size() else 0) + 1, 1, 3)
-		fighter.power_multiplier = _powers[i] if i < _powers.size() else 1.0
-		var moves: Array[TechniqueData] = []
-		var factors: PackedFloat32Array = PackedFloat32Array()
-		for k: int in _techniques.size():
-			if k < _technique_slots.size() and _technique_slots[k] == i:
-				moves.append(_techniques[k])
-				factors.append(_damage_factor(k))
-		fighter.moves = moves
-		fighter.move_damage_factors = factors
-		fighter.line_share = _line_shares.get(i, 0.0) as float
-		# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
-		# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
-		if _vitals.has(i):
-			var vitals: Array = _vitals[i]
-			fighter.max_life = vitals[0]
-			fighter.defense_cut = vitals[1]
-			fighter.magic_cut = vitals[2]
-			fighter.life = 0.0 if _down.has(i) else (_life.get(i, -1.0) as float)
-		fighters.append(fighter)
+		if i < _monsters.size() and _monsters[i] != null:
+			fighters.append(_fighter_of(i))
+	var outside: Array[DuelFighter] = []
+	for i: int in _reserve:
+		if i < _monsters.size() and _monsters[i] != null and not team.has(i):
+			outside.append(_fighter_of(i))
+	setup.reserve = outside
 	setup.fighters = fighters
 	setup.tamer_hp = _tamer_hp
 	setup.tamer_max_hp = _tamer_max_hp
@@ -349,6 +381,34 @@ func snapshot() -> DuelSetup:
 	setup.relic_freed = _freed
 	setup.relic_pack = _pack
 	return setup
+
+
+# Il mostro i com'è adesso.
+func _fighter_of(i: int) -> DuelFighter:
+	var fighter: DuelFighter = DuelFighter.new()
+	fighter.monster = _monsters[i]
+	fighter.stage = clampi((_stages[i] if i < _stages.size() else 0) + 1, 1, 3)
+	fighter.power_multiplier = _powers[i] if i < _powers.size() else 1.0
+	fighter.values = _values.get(i, PackedFloat32Array())
+	var moves: Array[TechniqueData] = []
+	var factors: PackedFloat32Array = PackedFloat32Array()
+	for k: int in _techniques.size():
+		if k < _technique_slots.size() and _technique_slots[k] == i:
+			moves.append(_techniques[k])
+			factors.append(_damage_factor(k))
+	fighter.moves = moves
+	fighter.move_damage_factors = factors
+	fighter.passive = _passives[i] if i < _passives.size() else null
+	fighter.line_share = _line_shares.get(i, 0.0) as float
+	# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
+	# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
+	if _vitals.has(i):
+		var vitals: Array = _vitals[i]
+		fighter.max_life = vitals[0]
+		fighter.defense_cut = vitals[1]
+		fighter.magic_cut = vitals[2]
+		fighter.life = 0.0 if _down.has(i) else (_life.get(i, -1.0) as float)
+	return fighter
 
 
 # Di quanto i potenziamenti presi in partita alzano il danno della tecnica k.

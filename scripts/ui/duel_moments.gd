@@ -63,6 +63,31 @@ func enter_floored() -> void:
 	stage.occupy(times.x + times.y + times.z)
 
 
+## Come sopra, ma arrivando dalla scena in cui è caduto (ZonesEntrance), che finisce contro i suoi occhi: si
+## riparte da lì, dall'ultimo fotogramma di prima, e la camera arretra.
+func enter_on_eyes(frame: Texture2D) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var times: Vector3 = config.eyes_entrance_times
+	_entering = true
+	stage.boss_wakes(config.eyes_entrance_from)
+	stage.look_in_eyes(0.0)
+	stage.follow_eyes(true)
+	stage.camera().advance(0.0)
+	if frame != null:
+		stage.frame_opened.emit(frame, config.frame_seconds)
+	else:
+		stage.curtain_opened.emit(config.curtain_seconds)
+	stage.light_eyes(config.prepare_eyes, 0.0)
+	stage.later(config.frame_seconds * 0.5, func() -> void: stage.boss_growled.emit())
+	stage.later(times.x, func() -> void:
+		stage.follow_eyes(false)
+		stage.look_close(times.y * 0.55)
+		stage.light_eyes(1.0, times.y)
+		stage.title_shown.emit("È A TERRA!", "il primo turno è tutto tuo", DuelStage.PARRY_COLOR, times.y))
+	stage.later(times.x + times.y, _step_back.bind(times.z))
+	stage.occupy(times.x + times.y + times.z)
+
+
 # La camera arretra fino alla generale, il boss si ricompone.
 func _step_back(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
@@ -77,6 +102,7 @@ func skip() -> void:
 	if not _entering:
 		return
 	_entering = false
+	stage.follow_eyes(false)
 	stage.drop_plans()
 	stage.cut_cleared.emit()
 	_step_back(stage.numbers().skip_seconds)

@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Fonte calda"
+article = "la"
 landmark = 2
 center = Vector2(-144, 101)
 radius = 29.0

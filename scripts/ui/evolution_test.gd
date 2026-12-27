@@ -13,8 +13,9 @@ extends CanvasLayer
 ##    medusa di prova (nemici risucchiati dalla sua tecnica), e il furetto vero
 ##    che arriva di colpo al livello 12 mentre si aprono anche le carte del
 ##    level-up: tutto deve arrivare uno dopo l'altro, senza perdere niente.
-## Per ogni evoluzione controlla: la schermata si apre a gioco fermo, la
-## passiva scelta (tasto o clic) è quella attiva, cambiano nome, sprite,
+## Per ogni evoluzione controlla: la schermata si apre a gioco fermo su
+## "Continua" (con queste statistiche non ci sono strade), si conferma col tasto
+## o col clic, la passiva resta quella che il mostro ha, cambiano nome, sprite,
 ## grandezza e movimento, la firma nuova dello stadio entra nei posti del
 ## mostro (dal passo M4: niente più tecnica fissa per stadio; i mostri di prova
 ## hanno la tecnica finta come firma), nella ruota, nell'HUD e nelle carte, e
@@ -58,6 +59,7 @@ var _names: PackedStringArray = PackedStringArray()
 var _sprites: Array[Texture2D] = []
 var _stages: PackedInt32Array = PackedInt32Array()
 var _passives: Array[PassiveData] = []
+var _first: Array[PassiveData] = []  # la passiva di ogni mostro, che non deve cambiare mai
 var _base_damages: PackedFloat32Array = PackedFloat32Array()
 var _levels: PackedInt32Array = PackedInt32Array([1, 1, 1])
 var _texts: Dictionary = {}
@@ -135,13 +137,16 @@ func _ready() -> void:
 	time_system.focus_changed.connect(func(active: bool) -> void: _focus_active = active)
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
 	# La squadra entra in campo come dalla schermata di scelta: prima passive, poi mostri.
-	var first: Array[PassiveData] = []
+	# I mostri di prova non ne hanno: per loro una finta, una diversa per ognuno.
 	for data: MonsterData in _monsters:
-		first.append(data.passives_at(0)[0])
+		var passive: PassiveData = data.passives[0] if not data.passives.is_empty() else PassiveData.new()
+		if data.passives.is_empty():
+			passive.display_name = "Prova di %s" % data.name_at(0)
+		_first.append(passive)
 	# I nemici sconfitti nelle prove non danno esperienza al giocatore: le
 	# carte si aprono solo quando lo decide la prova (gruppo 2, tasto L).
 	horde.enemies_defeated.disconnect(progression.on_enemies_defeated)
-	squad.on_passives_chosen(first)
+	squad.on_passives_chosen(_first)
 	squad.on_squad_chosen(_monsters)
 	playtest_log.on_squad_chosen(_monsters)
 	print("--- Evoluzione, gruppo %d: %s ---" % [_group + 1, ", ".join(_monster_names())])
@@ -213,13 +218,14 @@ func _group_one() -> void:
 	_expect(screen._screen.visible, "la schermata dell'evoluzione non si vede")
 	_expect(screen._old_name.text == "Scintillo" and screen._new_name.text == "Mascardo", "nomi sulla schermata: %s → %s" % [screen._old_name.text, screen._new_name.text])
 	_expect("Prova dello stadio 2" in screen._lines.text, "la schermata non dice la tecnica nuova: %s" % screen._lines.text)
+	_expect(screen.shown_page() == "continua", "pagina '%s' invece di 'continua'" % screen.shown_page())
 	# Un tasto premuto appena si apre non sceglie.
-	await _key(KEY_2)
-	_expect(_evolved.is_empty(), "un tasto premuto subito ha scelto la passiva")
+	await _key(KEY_1)
+	_expect(_evolved.is_empty(), "un tasto premuto subito ha confermato l'evoluzione")
 	await _wait(0.5)
-	await _key(KEY_2)
+	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(0, 1, 1, "livello 2", MonsterData.Behavior.ORBIT)
+	_check_evolved(0, 1, "livello 2", MonsterData.Behavior.ORBIT)
 	_expect(_sim_speed > 0.0, "il gioco è rimasto fermo dopo l'evoluzione")
 	_expect(_texts.get(0, "") == "Evolve: Sconfitti con Prova dello stadio 2 0/3  ·  o Liv. 9", "furetto dopo lo stadio 2: '%s'" % _texts.get(0, ""))
 
@@ -235,10 +241,10 @@ func _group_one() -> void:
 	_expect(scared >= 4, "il tasso ha terrorizzato solo %d nemici" % scared)
 	await _until(func() -> bool: return _offers.size() >= 2, 3.0)
 	await _wait(0.5)
-	# Scelta col clic sulla prima passiva.
-	await _click_passive(0)
+	# Confermata col clic sulla fascia "Continua".
+	await _click_card(0)
 	await _frames(3)
-	_check_evolved(1, 1, 0, "impresa: terrore 4", MonsterData.Behavior.ZIGZAG)
+	_check_evolved(1, 1, "impresa: terrore 4", MonsterData.Behavior.ZIGZAG)
 
 	# C. Impresa "sconfiggere nemici con una tecnica" (furetto, stadio 3).
 	print("C. Impresa con la tecnica (furetto, Prova dello stadio 2)")
@@ -254,7 +260,7 @@ func _group_one() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(0, 2, 0, "impresa: sconfitti con Prova dello stadio 2 3", MonsterData.Behavior.GUARD)
+	_check_evolved(0, 2, "impresa: sconfitti con Prova dello stadio 2 3", MonsterData.Behavior.GUARD)
 
 	# D. Oggetti da raccogliere (talpa): prima lo stadio 2 col livello.
 	print("D. Oggetti: frammenti di cristallo lasciati dai nemici di Terra (talpa)")
@@ -263,7 +269,7 @@ func _group_one() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(2, 1, 0, "livello 2", MonsterData.Behavior.PATROL_EDGE)
+	_check_evolved(2, 1, "livello 2", MonsterData.Behavior.PATROL_EDGE)
 	_expect(_texts.get(2, "") == "Evolve: Frammenti 0/3  ·  o Liv. 20", "talpa dopo lo stadio 2: '%s'" % _texts.get(2, ""))
 	await _kill_all(0, null)
 	_expect(_items.is_empty(), "sono caduti oggetti da nemici che non sono di Terra")
@@ -273,9 +279,9 @@ func _group_one() -> void:
 	await _until(func() -> bool: return _offers.size() >= 5, 3.0)
 	_expect(_texts_seen.has("Evolve: Frammenti 2/3  ·  o Liv. 20"), "l'HUD non ha mai detto 'Frammenti 2/3'")
 	await _wait(0.5)
-	await _key(KEY_2)
+	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(2, 2, 1, "frammenti di cristallo raccolti: 3", MonsterData.Behavior.PATROL_EDGE)
+	_check_evolved(2, 2, "frammenti di cristallo raccolti: 3", MonsterData.Behavior.PATROL_EDGE)
 	_expect(_items.is_empty(), "restano %d frammenti a terra dopo l'evoluzione" % _items.size())
 	_expect(_texts.get(2, "") == "", "talpa allo stadio finale: '%s'" % _texts.get(2, ""))
 	await _drop_items(3)
@@ -291,9 +297,9 @@ func _group_one() -> void:
 	monster_levels.add_levels(1, 6 - _levels[1])
 	await _until(func() -> bool: return _offers.size() >= 6, 3.0)
 	await _wait(0.5)
-	await _key(KEY_2)
+	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(1, 2, 1, "riserva: livello 6", MonsterData.Behavior.ZIGZAG)
+	_check_evolved(1, 2, "riserva: livello 6", MonsterData.Behavior.ZIGZAG)
 	_expect(_overlaps == 0, "due pause aperte insieme")
 
 
@@ -306,7 +312,7 @@ func _group_two() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(0, 1, 0, "impresa: batteria piena 2", MonsterData.Behavior.ORBIT)
+	_check_evolved(0, 1, "impresa: batteria piena 2", MonsterData.Behavior.ORBIT)
 
 	# H. All-Out dopo il livello 3 (lemure, stadio 3).
 	print("H. Il primo All-Out dopo il livello 3 (lemure)")
@@ -321,9 +327,9 @@ func _group_two() -> void:
 	await _all_out()
 	await _until(func() -> bool: return _offers.size() >= 2, 3.0)
 	await _wait(0.5)
-	await _key(KEY_2)
+	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(0, 2, 1, "All-Out al livello 3", MonsterData.Behavior.ORBIT)
+	_check_evolved(0, 2, "All-Out al livello 3", MonsterData.Behavior.ORBIT)
 
 	# I. Nemici risucchiati da una tecnica (medusa, il conteggio pronto per il Gorgo).
 	print("I. Impresa dei risucchiati (medusa, con la sua tecnica)")
@@ -339,7 +345,7 @@ func _group_two() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(1, 1, 0, "impresa: risucchiati con Transfix 5", MonsterData.Behavior.GUARD)
+	_check_evolved(1, 1, "impresa: risucchiati con Transfix 5", MonsterData.Behavior.GUARD)
 
 	# J. Il furetto vero al livello 12 di colpo, mentre si aprono anche le carte.
 	print("J. Furetto vero al livello 12 insieme al level-up: tutto uno dopo l'altro")
@@ -354,22 +360,22 @@ func _group_two() -> void:
 	await _key(KEY_1)  # sceglie la carta
 	await _until(func() -> bool: return _offers.size() >= 4, 3.0)
 	await _wait(0.2)
-	# Un altro level-up mentre si sceglie la passiva: le carte aspettano.
+	# Un altro level-up mentre il mostro evolve: le carte aspettano.
 	progression._gain(progression._needed() - progression.xp)
 	await _frames(3)
 	_expect(not _cards_open, "le carte si sono aperte sopra l'evoluzione")
 	await _wait(0.3)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(2, 1, 0, "livello 5", MonsterData.Behavior.LUNGE)
+	_check_evolved(2, 1, "livello 5", MonsterData.Behavior.LUNGE)
 	_expect(_cards_open, "le carte rimaste da scegliere non si sono aperte dopo l'evoluzione")
 	await _wait(0.4)
 	await _key(KEY_1)  # sceglie la carta
 	await _until(func() -> bool: return _offers.size() >= 5, 3.0)
 	await _wait(0.5)
-	await _key(KEY_2)
+	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(2, 2, 1, "riserva: livello 12", MonsterData.Behavior.LUNGE)
+	_check_evolved(2, 2, "riserva: livello 12", MonsterData.Behavior.LUNGE)
 	var order: PackedStringArray = _pauses.slice(pauses_before)
 	_expect(order == PackedStringArray(["carte", "evo:2:1", "carte", "evo:2:2"]), "ordine delle pause: %s" % ", ".join(order))
 	_expect(_overlaps == 0, "due pause aperte insieme")
@@ -382,9 +388,9 @@ func _group_two() -> void:
 			print("Registro: %s" % line)
 
 
-# Controlla un'evoluzione appena finita del mostro monster allo stadio stage,
-# con la passiva numero passive_index.
-func _check_evolved(monster: int, stage: int, passive_index: int, how: String, behavior: MonsterData.Behavior) -> void:
+# Controlla un'evoluzione appena finita del mostro monster allo stadio stage: la
+# passiva è ancora quella con cui è entrato in campo.
+func _check_evolved(monster: int, stage: int, how: String, behavior: MonsterData.Behavior) -> void:
 	var data: MonsterData = _monsters[monster]
 	var found: bool = false
 	for entry: Array in _evolved:
@@ -399,7 +405,7 @@ func _check_evolved(monster: int, stage: int, passive_index: int, how: String, b
 	_expect(_sprites[monster] == data.sprite_at(stage), "sprite non cambiato")
 	_expect(is_equal_approx(squad._sprite_size(monster), data.stages[stage].sprite_size), "grandezza %.2f" % squad._sprite_size(monster))
 	_expect(squad._behavior(monster) == behavior, "movimento %d invece di %d" % [squad._behavior(monster), behavior])
-	var passive: PassiveData = data.passives_at(stage)[passive_index]
+	var passive: PassiveData = _first[monster]
 	_expect(_passives[monster] == passive, "passiva attiva %s invece di %s" % [_passives[monster].display_name if _passives[monster] != null else "nessuna", passive.display_name])
 	# Mosse: quelle di prima più le firme nuove dello stadio (nessun posto
 	# pieno in questa prova), in ruota, HUD e carte.
@@ -533,10 +539,10 @@ func _all_out() -> void:
 	await _wait(1.0)
 
 
-func _click_passive(index: int) -> void:
+func _click_card(index: int) -> void:
 	var cards: Array[Node] = screen._cards.get_children()
 	if index >= cards.size():
-		_expect(false, "carta della passiva %d non trovata" % index)
+		_expect(false, "fascia %d non trovata" % index)
 		return
 	var button: Control = cards[index] as Control
 	await _click(button.get_global_rect().get_center())

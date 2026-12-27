@@ -84,7 +84,9 @@ func _run() -> void:
 		var before: int = _active()
 		_launch(technique, _spot(k, techniques.size()))
 		var added: int = _active() - before
-		if LATE_EFFECTS.has(technique.effect):
+		# Un Campo che al lancio non colpisce, o che segue un nemico, si vede quando il
+		# combattimento manda la sua area (uno scatto si vede partire lo stesso).
+		if LATE_EFFECTS.has(technique.effect) or (technique.no_launch_hit and technique.effect != TechniqueData.Effect.DASH_AND_BURN) or technique.follows_enemy:
 			_check(added == 0, "%s: al lancio non deve vedersi niente (%d effetti)" % [technique.display_name, added])
 		else:
 			_check(added > 0, "%s: al lancio non si vede niente" % technique.display_name)
@@ -150,7 +152,7 @@ func _play_all_looks() -> int:
 	return _active() - before
 
 
-# Gli effetti che restano a terra: due tagliole, una sfera, una striscia di
+# Gli effetti che restano a terra: due tagliole, una striscia di
 # rovi, una di fuoco, la terra smossa. Risponde quanti effetti ha aggiunto
 # (strisce e polvere sono fatte di più pezzi).
 func _place_lasting() -> int:
@@ -158,12 +160,10 @@ func _place_lasting() -> int:
 	var metal: Color = _color(6)
 	_fx.on_trap_placed(TRAP_SPOT, 0.8, LONG_SECONDS * 0.4, metal)
 	_fx.on_trap_placed(TRAP_SPOT + Vector2(1.8, 0.0), 0.8, LONG_SECONDS * 0.4, metal)
-	var pulse: AttackInfo = AttackInfo.new(0.0, colors[1] if colors.size() > 1 else null, false)
-	_fx.on_sphere_dropped(Vector2(-1.5, -2.5), 1.4, pulse, 1.0, LONG_SECONDS * 0.4, pulse)
 	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(1.0, -2.5), Vector2(4.0, -2.0), 0.9, LONG_SECONDS * 0.4, _color(3), TechniqueData.Vfx.SPIKES)
 	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(5.0, -2.0), Vector2(8.0, -2.5), 1.0, LONG_SECONDS * 0.4, _color(0), TechniqueData.Vfx.AUTO)
 	_fx.on_ground_area_started(TechniqueData.Shape.CIRCLE, Vector2(5.5, 2.5), Vector2(5.5, 2.5), 1.2, LONG_SECONDS * 0.4, _color(2), TechniqueData.Vfx.CRACKS)
-	_check(_active() - before >= 6, "effetti che restano: %d per 6 richieste" % (_active() - before))
+	_check(_active() - before >= 5, "effetti che restano: %d per 5 richieste" % (_active() - before))
 	return _active() - before
 
 

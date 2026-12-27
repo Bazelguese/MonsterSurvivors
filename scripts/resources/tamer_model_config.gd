@@ -16,6 +16,8 @@ extends Resource
 @export var settle_seconds: float = 0.0
 ## La corsa è disegnata per questa velocità: più piano, passi più lenti.
 @export var run_speed: float = 6.0
+## A che velocità è fatta la camminata lenta delle scene (WALK_SPEED in tools/tamer_moves.py).
+@export var walk_speed: float = 1.15
 @export var run_slowest: float = 0.55
 ## Sotto questa velocità sta fermo.
 @export var still_speed: float = 0.4
@@ -80,6 +82,9 @@ extends Resource
 @export_range(1, 6) var coat_rounds: int = 2
 ## Quanto un pezzo di cappotto può piegarsi verso l'altra gamba, in parte della sua lunghezza.
 @export_range(0.0, 1.0, 0.01) var coat_inward: float = 0.1
+## Fin dove la cintola, col cappotto appeso, segue il busto che si gira (gradi, dal bacino). Le gambe
+## restano dov'erano: se girasse di più, una falda finirebbe davanti all'altra gamba.
+@export_range(0.0, 180.0, 1.0) var coat_twist: float = 25.0
 ## Quanto il cappotto va subito con lui quando si volta o cambia velocità di scatto (0 = resta tutto
 ## indietro).
 @export_range(0.0, 1.0, 0.01) var coat_carry: float = 0.5

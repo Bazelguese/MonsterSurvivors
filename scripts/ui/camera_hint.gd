@@ -41,7 +41,8 @@ func _process(delta: float) -> void:
 		return
 	_left -= delta
 	_label.modulate.a = clampf(_left, 0.0, 1.0)
-	_label.visible = _left > 0.0
+	# La scheda dei mostri (Tab) arriva fin qui: finché si guarda, la scritta le lascia il posto.
+	_label.visible = _left > 0.0 and not (InputMap.has_action(Hud.DETAILS_ACTION) and Input.is_action_pressed(Hud.DETAILS_ACTION))
 
 
 ## Da collegare al segnale look_hold_changed delle Opzioni: la maniera scelta. Non fa comparire

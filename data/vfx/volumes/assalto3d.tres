@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/assalto3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/assalto3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.5
+light_strength = 0.5
+light_reach = 1.7999999999999998
+light_delay = 0.07
+light_seconds = 0.25
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 6, 6, 6)
+starts = PackedVector3Array(0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, -0.1907, 0.125, 0.1617, -0.1614, 0.125, 0.1909, 0.1961, 0.125, -0.155, 0.1463, 0.125, -0.2027, 0.2291, 0.125, -0.1)
+velocities = PackedVector3Array(5.997, 3.527, 7.121, 2.036, 4.596, 3.177, -1.753, 3.671, -4.822, -3.491, 1.842, -5.441, 8.275, 0.6558, 0.778, 5.334, 2.205, 4.413, -2.531, 2.232, -5.249, 5.174, 1.239, -3.723, 6.605, 0.7961, -4.619, 1.092, 3.792, -9.305, -4.406, 3.227, -3.536, -5.246, 1.201, -6.044, 6.323, 1.269, 1.33, -1.366, 4.975, 6.694, -1.621, 0.3816, 1.374, -1.372, 0.7922, 1.623, 1.667, 0.2741, -1.318, 1.243, 0.5862, -1.723, 1.948, 0.4882, -0.85)
+lives = PackedFloat32Array(0.2976, 0.2047, 0.1474, 0.2331, 0.2898, 0.1555, 0.1982, 0.1852, 0.2036, 0.2568, 0.2886, 0.2486, 0.2311, 0.292, 0.2606, 0.3868, 0.3783, 0.3443, 0.2515)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.515, 2.081, 2.127, 1.992, 2.333)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

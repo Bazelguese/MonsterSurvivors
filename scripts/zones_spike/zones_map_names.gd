@@ -1,12 +1,14 @@
 class_name ZonesMapNames
 extends RefCounted
-## Dove stanno i nomi sul plastico: ognuno accanto alla sua cosa, senza coprirne un altro né uscire
+## Dove stanno i nomi sul libro della mappa: ognuno accanto alla sua cosa, senza coprirne un altro né uscire
 ## dal foglio, e se si può senza finire su miniature e segni. Stesse cose, stessi posti.
 
 
 ## Un nome da mettere: quanto è grande, e il rettangolo della cosa a cui sta accanto.
 class Tag:
 	var text: String = ""
+	## Quanto sono grandi le lettere.
+	var letters: int = 0
 	var size: Vector2 = Vector2.ZERO
 	var body: Rect2 = Rect2()
 	var rect: Rect2 = Rect2()
@@ -54,7 +56,10 @@ static func _spots(tag: Tag, gap: float) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(left, under), Vector2(left, over), Vector2(left + aside, under), Vector2(left - aside, under),
 		Vector2(left + aside, over), Vector2(left - aside, over), Vector2(body.end.x + gap, level), Vector2(body.position.x - gap - size.x, level),
 		Vector2(left, under + size.y), Vector2(left, over - size.y), Vector2(left + aside, under + size.y), Vector2(left - aside, under + size.y),
-		Vector2(left + aside, over - size.y), Vector2(left - aside, over - size.y)])
+		Vector2(left + aside, over - size.y), Vector2(left - aside, over - size.y),
+		Vector2(left + size.x * 0.7, under), Vector2(left - size.x * 0.7, under), Vector2(left + size.x * 0.7, over), Vector2(left - size.x * 0.7, over),
+		Vector2(body.end.x + gap, body.end.y - size.y), Vector2(body.position.x - gap - size.x, body.end.y - size.y),
+		Vector2(body.end.x + gap, body.position.y), Vector2(body.position.x - gap - size.x, body.position.y)])
 
 
 static func _cost(tag: Tag, rect: Rect2, tags: Array[Tag], solid: Array[Rect2], frame: Rect2) -> float:

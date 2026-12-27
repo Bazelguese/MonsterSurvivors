@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/no_element.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/common/riparo.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/riparo.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"break_push"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="change_1"]
+script = ExtResource("alt_change")
+property = &"break_push_radius"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"riparo_push"
+family = 2
+short_name = "rompendosi spinge via"
+text = "Quando i colpi rompono lo scudo, spinge via chi è vicino."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0"), SubResource("change_1")])
+
+[resource]
+script = ExtResource("1")
+trains = 7
+display_name = "Riparo"
+type = ExtResource("2")
+move_kind = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_mark = false
+leaves_element_state = false
+shape = 3
+ally_target = 3
+cooldown = 12.0
+duration = 8.0
+shield_share = 0.3
+effect = 4
+duel = ExtResource("duel_version")
+character = ExtResource("character")

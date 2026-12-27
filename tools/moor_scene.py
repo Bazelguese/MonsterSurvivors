@@ -8,7 +8,7 @@ EXT = [
     ("PackedScene", "res://scenes/main.tscn", "main"), ("Resource", "res://data/terrain/moor.tres", "moor"),
     ("Resource", "res://data/config/moor_arena.tres", "arena"), ("Resource", "res://data/config/zones_spike.tres", "zones"),
     ("Resource", "res://data/config/zones_monster_levels.tres", "levels"), ("Resource", "res://data/waves/moor.tres", "wave"),
-    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
+    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
     ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
@@ -17,6 +17,8 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
+    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"), ("Resource", "res://data/config/zones_rise.tres", "rise"),
+    ("Shader", "res://shaders/moor_scene.gdshader", "scene_shader"), ("Shader", "res://shaders/moor_scarf.gdshader", "scarf_shader"), ("FontFile", "res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2", "name_font"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
     ("Script", "res://scripts/zones_spike/zones_relics.gd", "s_relics"), ("Script", "res://scripts/zones_spike/zones_relic_screen.gd", "s_relic_screen"),
     ("Script", "res://scripts/zones_spike/zones_altars.gd", "s_altars"), ("Script", "res://scripts/zones_spike/zones_altar_view.gd", "s_altar_view"), ("PackedScene", "res://art/relics/altar.glb", "altar"), ("Texture2D", "res://art/relics/altar_cloth.png", "altar_cloth"),
@@ -29,7 +31,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
-    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"), ("PackedScene", "res://scenes/zones_branch.tscn", "branch"),
+    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("Script", "res://scripts/zones_spike/zones_mark.gd", "s_mark"), ("Script", "res://scripts/zones_spike/zones_story.gd", "s_story"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"), ("PackedScene", "res://scenes/zones_branch.tscn", "branch"),
     ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Script", "res://scripts/zones_spike/zones_roads.gd", "s_roads"), ("Script", "res://scripts/zones_spike/zones_trail.gd", "s_trail"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
@@ -37,7 +39,7 @@ EXT = [
     ("Resource", "res://data/sounds/elite_warning.tres", "warning"),
     ("Texture2D", "res://art/moor/trader.png", "trader"),
     ("Resource", "res://data/sounds/duel_stomp.tres", "stomp"), ("Resource", "res://data/sounds/duel_roar.tres", "roar"), ("Resource", "res://data/sounds/hit_weak.tres", "hit"),
-    ("Resource", "res://data/types/earth.tres", "earth"), ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
+    ("Resource", "res://data/types/earth.tres", "earth"), ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats_wide.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
 ] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize", "wood", "iron", "shell", "dead", "reeds", "stone")] \
   + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 2, 3, 6, 9, 12, 13, 14, 15)]
 MORE = {  # che altro cambia nei nodi della partita
@@ -170,8 +172,6 @@ surfaced ZonesGiant ZonesPrizes on_giant_surfaced
 surfaced ZonesGiant ZonesHud on_giant_surfaced
 surfaced ZonesGiant ZonesLair on_giant_surfaced
 surfaced ZonesGiant ZonesLairView on_surfaced
-surfaced ZonesGiant ZonesGiantView on_surfaced
-surfaced ZonesGiant ZonesGiantHud on_surfaced
 blow_chosen ZonesGiant ZonesGiantView on_blow_chosen
 blow_chosen ZonesGiant ZonesGiantHud on_blow_chosen
 enraged ZonesGiant ZonesGiantView on_enraged
@@ -701,8 +701,6 @@ stronghold_retaken ZonesWar DuelGate on_stronghold_retaken
 passives_asked PactSystem PactScreen on_passives_asked
 passive_picked PactScreen PactSystem on_passive_picked
 recruit_passive_chosen PactSystem Squad on_recruit_passive_chosen
-recruit_passive_chosen PactSystem EvolutionSystem on_recruit_passive_chosen
-keep_offered EvolutionSystem EvolutionScreen on_keep_offered
 guardian_surprised ZonesGuard ZonesWar on_guardian_surprised
 muster_changed ZonesEvents ZonesWar on_muster_changed
 aways_changed ZonesWar ZonesGuard on_aways_changed
@@ -842,6 +840,24 @@ opened ZonesLair ZonesReveal on_lair_opened
 map_wanted PauseMenu ZonesMap on_map_wanted
 back_wanted ZonesMap PauseMenu back
 moved ZonesMap Sounds on_menu_moved
+marked ZonesMap Sounds on_menu_chosen
+unmarked ZonesMap Sounds on_back
+mark_wanted ZonesMap ZonesMark on_mark_wanted
+mark_changed ZonesMark ZonesMap on_mark_changed
+mark_moved ZonesMark Minimap on_mark_moved
+run_drawn ZonesDraw ZonesMark on_run_drawn
+position_changed Tamer ZonesMark on_tamer_position_changed
+choosing_changed TimeSystem ZonesMark on_choosing_changed
+stronghold_freed ZonesWar ZonesMark on_stronghold_freed
+stronghold_retaken ZonesWar ZonesMark on_stronghold_retaken
+marchers_changed ZonesWar ZonesMark on_marchers_changed
+states_changed ZonesErrands ZonesMark on_errand_states_changed
+spots_changed ZonesErrands ZonesMark on_errand_spots_changed
+altars_changed ZonesAltars ZonesMark on_altars_changed
+event_shown ZonesEvents ZonesMark on_event_shown
+storm_moved ZonesStorm ZonesMark on_storm_moved
+arena_entered ZonesGiant ZonesMark on_arena_entered
+surfaced ZonesGiant ZonesMark on_giant_surfaced
 look_chosen SquadSelect ZonesMap on_look_chosen
 class_chosen SquadSelect ZonesMap on_class_chosen
 run_clock_changed RunSystem ZonesMap on_run_clock_changed
@@ -880,6 +896,82 @@ relics_dimmed ZonesRelics ZonesBranch on_relics_dimmed
 altars_changed ZonesAltars ZonesBranch on_altars_changed
 descended ZonesLair ZonesBranch on_descended
 surfaced ZonesGiant ZonesBranch on_giant_surfaced
+run_drawn ZonesDraw ZonesStory on_run_drawn
+stronghold_freed ZonesWar ZonesStory on_stronghold_freed
+stronghold_retaken ZonesWar ZonesStory on_stronghold_retaken
+stronghold_entered ZonesWar ZonesStory on_stronghold_entered
+stronghold_left ZonesWar ZonesStory on_stronghold_left
+descended ZonesLair ZonesStory on_descended
+relics_changed ZonesRelics ZonesStory on_relics_changed
+event_finished ZonesEvents ZonesStory on_event_finished
+step_told ZonesStory StoryKeeper on_step_told
+place_changed ZonesStory StoryKeeper on_place_changed
+strongholds_changed ZonesStory StoryKeeper on_strongholds_changed
+entrance_wanted ZonesGiant ZonesEntrance on_entrance_wanted
+rise_wanted ZonesGiant ZonesEntrance on_rise_wanted
+solids_built Moor ZonesEntrance on_solids_built
+position_changed Tamer ZonesEntrance on_tamer_position_changed
+ended ZonesEntrance ZonesGiant on_entrance_ended
+staged_changed ZonesEntrance TimeSystem on_staged_changed
+staged_changed ZonesEntrance CameraLook on_staged_changed
+staged_changed ZonesEntrance Tamer on_staged_changed
+staged_changed ZonesEntrance HudCurtain on_menu_shown_changed
+staged_changed ZonesEntrance MonsterBars on_staged_changed
+staged_changed ZonesEntrance TargetMarks on_staged_changed
+staged_changed ZonesEntrance AttackEffects on_staged_changed
+staged_changed ZonesEntrance VolumeEffects on_staged_changed
+staged_changed ZonesEntrance Projectiles on_staged_changed
+staged_changed ZonesEntrance HitEffects on_staged_changed
+staged_changed ZonesEntrance Pickups on_staged_changed
+staged_changed ZonesEntrance BrambleView on_staged_changed
+staged_changed ZonesEntrance BarrierView on_staged_changed
+staged_changed ZonesEntrance Summons on_staged_changed
+staged_changed ZonesEntrance LinkView on_staged_changed
+framed ZonesEntrance CameraRig on_directed
+released ZonesEntrance CameraRig on_released
+shaken ZonesEntrance CameraRig on_shaken
+tamer_led ZonesEntrance Tamer on_led
+squad_placed ZonesEntrance Squad on_staged
+crowd_hushed ZonesEntrance Horde on_hushed
+crowd_unhushed ZonesEntrance Horde on_unhushed
+boss_acted ZonesEntrance ZonesGiantView on_acted
+boss_slammed ZonesEntrance ZonesGiantView on_slammed
+boss_tinted ZonesEntrance ZonesGiantView on_tinted
+planted ZonesGiantView ZonesEntrance on_planted
+music_hushed ZonesEntrance Sounds on_music_hushed
+sound_wanted ZonesEntrance Sounds play
+shot_started ZonesEntrance ZonesEntranceView on_shot_started
+shot_moved ZonesEntrance ZonesEntranceView on_shot_moved
+name_shown ZonesEntrance ZonesEntranceView on_name_shown
+closed ZonesEntrance ZonesEntranceView on_closed
+run_drawn ZonesDraw ZonesEntranceView on_run_drawn
+opened ZonesLair ZonesEntranceView on_opened
+surfaced ZonesGiant ZonesEntranceView on_surfaced
+surfaced ZonesGiant Moor on_surfaced
+sank Moor ZonesObstacleView set_position
+sank Moor ZonesErrandView set_position
+sank Moor ZonesPassageView set_position
+sank Moor ZonesPrizeView set_position
+sank Moor ZonesAltarView set_position
+fall_wanted ZonesGiant ZonesEntrance on_fall_wanted
+fall_started ZonesEntrance DuelGate on_fall_started
+fall_ended ZonesEntrance ZonesGiant on_fall_ended
+crowd_swept ZonesEntrance Horde on_swept
+crowd_gone ZonesEntrance Horde on_swept_away
+boss_eyes_lit ZonesEntrance ZonesGiantView on_eyes_lit
+boss_eyes_lit ZonesEntrance ZonesEntranceView on_eyes_lit
+eyes_moved ZonesGiantView ZonesEntrance on_eyes_moved
+hand_moved ZonesGiantView ZonesEntrance on_hand_moved
+tamer_looked ZonesEntrance Tamer on_looked
+boss_seen ZonesEntrance ZonesGiantView on_boss_seen
+eyes_moved ZonesGiantView ZonesEntranceView on_eyes_moved
+run_ended RunSystem ZonesEntrance on_run_ended
+boss_requested RunSystem ZonesEntrance on_boss_requested
+pace_wanted ZonesEntrance Horde on_sim_speed_changed
+pace_wanted ZonesEntrance Tamer on_stage_pace
+pace_wanted ZonesEntrance ZonesGiantView on_sim_speed_changed
+pace_wanted ZonesEntrance ZonesLairView on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesEntrance on_sim_speed_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -887,7 +979,7 @@ out.append('\n[sub_resource type="PlaneMesh" id="ground_mesh"]\nresource_local_t
 out.append('[sub_resource type="Environment" id="sky"]\nbackground_mode = 1\nbackground_color = Color(0.102, 0.1333, 0.149, 1)\n'
            'ambient_light_source = 2\nambient_light_color = Color(1, 1, 1, 1)\nambient_light_energy = 0.6\n')
 out.append('[node name="Main" instance=ExtResource("main")]\n')
-out.append('[node name="Moor" type="Node3D" parent="." index="0"]\nscript = ExtResource("s_moor")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
+out.append('[node name="Moor" type="Node3D" parent="." index="0"]\nscript = ExtResource("s_moor")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nshade_shader = ExtResource("shade_shader")\n'
            'arena = ExtResource("arena")\nground_material = ExtResource("ground")\nplant_material = ExtResource("plants")\n'
            'banner_material = ExtResource("banners")\noak_material = ExtResource("oak")\nrock_material = ExtResource("rocks")\n'
            + "".join(f'{n}_material = ExtResource("{m}")\n' for n, m in (("wood", "wood"), ("iron", "iron"), ("shell", "shell"), ("dead", "dead"), ("reed", "reeds"), ("stone", "stone"))) +
@@ -908,6 +1000,9 @@ out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtRe
 out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtResource("s_trick_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
            'mark_material = ExtResource("mark")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
 out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nfall_config = ExtResource("fall")\nrise_config = ExtResource("rise")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = ExtResource("s_entrance_view")\nconfig = ExtResource("zones")\nscene_config = ExtResource("entrance")\nterrain = ExtResource("moor")\n'
+           'light_shader = ExtResource("scene_shader")\nscarf_shader = ExtResource("scarf_shader")\nname_font = ExtResource("name_font")\n')
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'
            'light_material = ExtResource("prize")\nstone_shape = ExtResource("rock1")\n')
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
@@ -926,16 +1021,18 @@ out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResourc
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
+out.append('[node name="ZonesStory" type="Node" parent="."]\nscript = ExtResource("s_story")\n')
+out.append('[node name="StoryKeeper" parent="."]\ntells_elites = false\nkeeps_first_only = true\n')
 out.append('[node name="PauseMenu" parent="."]\nhas_map = true\nhas_relics = true\n')
 out.append('[node name="ZonesBranch" parent="." instance=ExtResource("branch")]\n')
-out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud"), ("ZonesMap", "CanvasLayer", "s_map")):
+out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\nsolo_game_scene = "res://scenes/moor_solo.tscn"\n')
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud"), ("ZonesMark", "CanvasLayer", "s_mark"), ("ZonesMap", "CanvasLayer", "s_map")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'
                + ('config = ExtResource("zones")\n' if script not in ("s_offers", "s_offer_screen") else "")
                + ('roster = ExtResource("roster")\n' if script == "s_offers" else "")
                + ('squad_config = ExtResource("squad_numbers")\nlinks_config = ExtResource("links")\n' if script == "s_offer_screen" else "")
                + ('reserve_config = ExtResource("reserve_numbers")\n' if script == "s_draw" else "")
-               + ('terrain = ExtResource("moor")\n' if script == "s_hud" else "")
+               + ('terrain = ExtResource("moor")\n' if script in ("s_hud", "s_mark") else "")
                + ('arena = ExtResource("arena")\n' if script == "s_giant" else "")
                + ('tamer_scene = ExtResource("tamer_model")\n' if script == "s_map" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")

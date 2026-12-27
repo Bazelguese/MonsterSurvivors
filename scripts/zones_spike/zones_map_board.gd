@@ -1,92 +1,170 @@
 class_name ZonesMapBoard
 extends Control
-## Il plastico della brughiera: la lastra di terra, le miniature dei luoghi, gli occhi di chi ci
-## sta, strade, segni e nomi. Disegna lo stato che riceve e dice cosa c'è sotto un punto dello
-## schermo; non decide cosa si guarda. Va col tempo vero.
+## La parte sinistra della mappa: il libro in 3D (ZonesMapBook) e sopra, disegnati qui, i cartellini
+## coi nomi e i numeri di chi marcia. Dice cosa c'è sotto un punto dello schermo; non decide cosa si
+## guarda. Va col tempo vero.
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
-const ART: ZonesMapArt = preload("res://data/zones_spike/map_art.tres")
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
-## La terra resta un po' indietro, perché si vedano le miniature.
-const TABLE: Color = Color(0.8, 0.81, 0.84)
-const BONE: Color = Color(0.937, 0.89, 0.776)
-const INK: Color = Color(0.07, 0.055, 0.047)
-const OCHRE: Color = Color(0.878, 0.541, 0.133)
-const OCHRE_DARK: Color = Color(0.25, 0.125, 0.04)
-const OCHRE_STITCH: Color = Color(0.54, 0.27, 0.063)
-const QUIET: Color = Color(0.68, 0.68, 0.64)
-const EYE: Color = Color(1.0, 0.165, 0.227)
-const SOCKET: Color = Color(0.137, 0.063, 0.173)
-const LAIR_GLOW: Color = Color(0.95, 0.235, 0.667)
-const STORM: Color = Color(0.62, 0.74, 1.0)
-## Le cose finite, le colonne lontane: quanto si vedono.
-const DONE: float = 0.3
-const SIGN_SIZE: float = 27.0
-const EVENT_SIZE: float = 38.0
-const TAMER_TALL: float = 128.0
-const LOOK_LONG: float = 130.0
-## Di quanto è schiacciato un cerchio steso sul plastico.
-const FLAT: float = 0.6
-const PUFFS: int = 11
-## Mezzo lato della brughiera, e fin dove arrivano i segni.
-const HALF: float = 240.0
-const EDGE: float = 236.0
+const EDGE: float = ZonesMapBook.EDGE
 ## Dove sta il foglio dei nomi (la colonna a destra comincia dopo).
-const SHEET: Rect2 = Rect2(24.0, 60.0, 1290.0, 950.0)
+const SHEET: Rect2 = Rect2(24.0, 24.0, 1326.0, 982.0)
+const INK: Color = Color(0.13, 0.095, 0.08)
+const PAPER: Color = Color(0.66, 0.61, 0.52)
+const PAPER_QUIET: Color = Color(0.47, 0.45, 0.41)
+const PAPER_STORM: Color = Color(0.55, 0.62, 0.78)
+## Lo spazio attorno a un nome sul suo cartellino.
+const PAD: Vector2 = Vector2(13.0, 2.0)
 
 ## Il domatore, già disegnato da qualcun altro (ZonesMap).
-var tamer_picture: Texture2D
+var tamer_picture: Texture2D:
+	set(picture):
+		tamer_picture = picture
+		_book.tamer_picture = picture
 
+var _book: ZonesMapBook = ZonesMapBook.new()
+var _hand: ZonesMapHand = ZonesMapHand.new()
+var _opening: ZonesMapOpening = ZonesMapOpening.new()
+## La mano, sopra a tutto: un mondo suo, visto dallo stesso punto.
+var _over: SubViewport
+var _over_eye: Camera3D
+var _pointer: TextureRect = TextureRect.new()
 var _s: ZonesMapState
 var _things: Array[ZonesMapThing] = []
 var _looked: ZonesMapThing
-## Quanto è alzato ogni luogo (0-1), per nome.
-var _raised: Dictionary[String, float] = {}
 var _tags: Array[ZonesMapNames.Tag] = []
-var _clock: float = 0.0
-var _glow: GradientTexture2D
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_glow = GradientTexture2D.new()
-	_glow.fill = GradientTexture2D.FILL_RADIAL
-	_glow.fill_from = Vector2(0.5, 0.5)
-	_glow.fill_to = Vector2(1.0, 0.5)
-	_glow.gradient = Gradient.new()
-	_glow.gradient.set_color(0, Color.WHITE)
-	_glow.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	_book.show_behind_parent = true
+	_book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_book)
+	_book.stage().add_child(_opening)
+	_over = SubViewport.new()
+	_over.size = Vector2i(FRAME)
+	_over.world_3d = World3D.new()
+	_over.transparent_bg = true
+	_over.msaa_3d = Viewport.MSAA_4X
+	_over.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_over)
+	_over_eye = Camera3D.new()
+	_over.add_child(_over_eye)
+	_over.add_child(_hand)
+	_hand.setup(_book.stage())
+	_pointer.texture = _over.get_texture()
+	_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointer.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
 func open(state: ZonesMapState, things: Array[ZonesMapThing]) -> void:
 	_s = state
 	_things = things
-	_raised.clear()
+	_looked = null
 	_place_names()
+	_book.open(state, things)
+	_over.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	queue_redraw()
+
+
+## Da chiamare a mappa svanita.
+func stop() -> void:
+	_book.stop()
+	_over.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+func opening() -> ZonesMapOpening:
+	return _opening
+
+
+func hand() -> ZonesMapHand:
+	return _hand
+
+
+## L'immagine della mano: chi apre la mappa la mette sopra a tutto, scritte comprese.
+func pointer() -> TextureRect:
+	return _pointer
+
+
+## L'indice su quello che si guarda: davanti, così non lo copre.
+func point_thing(thing: ZonesMapThing, now: bool = false) -> void:
+	var foot: Vector3 = ZonesMapBook.spot(thing, _s)
+	var ahead: float = ZonesMapBook.stand_size(thing, _s).x * 0.85 if _is_mini(thing) else 0.05
+	_hand.point(foot + Vector3(0.0, CONFIG.hand_over, ahead), now)
+	_hand.tap()
+
+
+## L'indice sotto al mouse, anche fuori dal libro: è il cursore.
+func point_mouse(at: Vector2) -> void:
+	_hand.lead(page_under(at))
+
+
+## Il punto del libro sotto un punto dello schermo, tanto sopra la pagina (di norma quanto ci sta la mano).
+func page_under(at: Vector2, over: float = CONFIG.hand_over) -> Vector3:
+	var from: Transform3D = CONFIG.view()
+	var zoom: float = tan(deg_to_rad(CONFIG.fov) * 0.5) / (FRAME.y * 0.5)
+	var ray: Vector3 = from.basis * Vector3((at.x - FRAME.x * 0.5) * zoom, (FRAME.y * 0.5 - at.y) * zoom, -1.0)
+	var spot: Vector3 = from.origin
+	var level: float = 0.2
+	for k: int in 4:
+		spot = from.origin + ray * (level + over - from.origin.y) / ray.y
+		level = maxf(ZonesMapBook.BOOK.height_at(Vector2(spot.x, spot.z)), ZonesMapBook.floor_at(Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit, _s))
+	return spot
+
+
+func book() -> ZonesMapBook:
+	return _book
+
+
+## Il punto della brughiera sotto un punto dello schermo (INF = fuori dalla pagina).
+func land_under(at: Vector2) -> Vector2:
+	var spot: Vector3 = page_under(at, 0.0)
+	var land: Vector2 = Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit
+	return land if maxf(absf(land.x), absf(land.y)) <= EDGE else Vector2.INF
+
+
+## Il mouse è sulla bandierina?
+func is_on_flag(at: Vector2) -> bool:
+	if _s.mark == null:
+		return false
+	var foot: Vector3 = ZonesMapFlag.foot(_s)
+	return Geometry2D.get_closest_point_to_segment(at, _seen(foot), _seen(foot + Vector3.UP * CONFIG.flag_tall)).distance_to(at) < CONFIG.flag_reach
+
+
+## Il drappo e l'asta della bandierina, sullo schermo: i nomi non la coprono.
+func flag_rect() -> Rect2:
+	var foot: Vector3 = ZonesMapFlag.foot(_s)
+	return Rect2(_seen(foot), Vector2.ZERO).expand(_seen(foot + Vector3.UP * CONFIG.flag_tall)).expand(_seen(foot + Vector3(CONFIG.flag_tall * 0.66, CONFIG.flag_tall, 0.0)))
+
+
+func show_mark() -> void:
+	_book.show_mark()
+	_place_names()
+	queue_redraw()
 
 
 func look(thing: ZonesMapThing) -> void:
 	_looked = thing
+	_book.look(thing)
+	queue_redraw()
 
 
 func advance(delta: float) -> void:
-	_clock += delta
-	for thing: ZonesMapThing in _things:
-		if _is_mini(thing):
-			var now: float = _raised.get(thing.title, 0.0)
-			_raised[thing.title] = lerpf(now, 1.0 if thing == _looked else 0.0, 1.0 - exp(-CONFIG.follow * delta))
-	queue_redraw()
+	_opening.advance(delta)
+	_book.advance(delta)
+	_hand.advance(delta)
+	_over_eye.transform = _book.camera().transform
+	_over_eye.fov = _book.camera().fov
+	_pointer.modulate.a = _hand.here()
+	self_modulate.a = _opening.lettering()
 
 
 # --- Dove sta ogni cosa ------------------------------------------------------------------------
 
-func spot(at: Vector2) -> Vector2:
-	return CONFIG.spot_of(at, FRAME)
-
-
-## Dove si vede una cosa: i segni non escono dalla lastra.
+## Dove si vede una cosa: il mezzo del cartoncino, o del gettone.
 func spot_of(thing: ZonesMapThing) -> Vector2:
-	return spot(thing.at.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE))
+	var foot: Vector3 = ZonesMapBook.spot(thing, _s)
+	return _seen(ZonesMapBook.above(foot, ZonesMapBook.token_size(thing) * 0.5))
 
 
 ## Cosa c'è sotto quel punto dello schermo (null = niente): i segni passano davanti ai luoghi.
@@ -95,18 +173,20 @@ func thing_at(point: Vector2) -> ZonesMapThing:
 	var nearest: float = 1.0
 	for thing: ZonesMapThing in _things:
 		var away: float = INF
-		var seen: Vector2 = spot_of(thing)
-		match thing.look:
-			ZonesMapThing.Look.PLACE, ZonesMapThing.Look.QUIET, ZonesMapThing.Look.LAIR:
-				away = ((point - seen) / Vector2(0.5, 0.42) / _width(thing)).length() * 0.98
-				var tag: ZonesMapNames.Tag = _tag_of(thing.title)
-				if tag != null and thing != _looked and tag.rect.has_point(point):
-					away = 0.5
-			ZonesMapThing.Look.QUARTER, ZonesMapThing.Look.STORM:
-				var tag: ZonesMapNames.Tag = _tag_of(thing.title)
-				away = 0.5 if tag != null and tag.rect.has_point(point) else INF
-			_:
-				away = point.distance_to(seen) / CONFIG.mouse_reach * 0.6
+		var tag: ZonesMapNames.Tag = _tag_of(thing.title)
+		var is_named: bool = tag != null and thing != _looked and tag.rect.has_point(point)
+		if _is_mini(thing):
+			var plate: Rect2 = _plate_of(thing)
+			away = ((point - plate.get_center()) / plate.size * 2.0).length() * 0.98
+			# Anche la costruzione in piedi, se dietro non c'è altro.
+			if away >= 1.0 and body_of(thing).grow_individual(-plate.size.x * 0.2, 0.0, -plate.size.x * 0.2, 0.0).has_point(point):
+				away = 0.97
+		elif thing.look not in [ZonesMapThing.Look.QUARTER, ZonesMapThing.Look.STORM]:
+			away = point.distance_to(spot_of(thing)) / CONFIG.mouse_reach * 0.6
+		elif thing.look == ZonesMapThing.Look.STORM and _cloud_of(thing).grow(-8.0).has_point(point):
+			away = 0.96
+		if is_named:
+			away = minf(away, 0.5)
 		if away < nearest:
 			nearest = away
 			best = thing
@@ -117,42 +197,46 @@ func tags() -> Array[ZonesMapNames.Tag]:
 	return _tags
 
 
-## Il rettangolo di una miniatura, o di un segno, senza essere guardata.
+## Il rettangolo di un luogo in piedi, o di un segno, senza essere guardato.
 func body_of(thing: ZonesMapThing) -> Rect2:
-	var seen: Vector2 = spot_of(thing)
+	var foot: Vector3 = ZonesMapBook.spot(thing, _s)
 	if not _is_mini(thing):
-		return Rect2(seen - Vector2.ONE * SIGN_SIZE * 0.5, Vector2.ONE * SIGN_SIZE)
-	var middle: Vector3 = _middle(thing)
-	var zoom: float = _width(thing) / middle.z
-	return Rect2(seen - Vector2(middle.x, middle.y) * zoom, _picture(thing).get_size() * zoom)
+		var size: float = maxf(ZonesMapBook.token_size(thing), 0.13)
+		var top: Vector2 = _seen(ZonesMapBook.above(foot, size))
+		var bottom: Vector2 = _seen(foot)
+		return Rect2(bottom.x - (bottom.y - top.y) * 0.5, top.y, bottom.y - top.y, bottom.y - top.y)
+	var plate: Rect2 = _plate_of(thing)
+	var top: Vector3 = foot + Vector3.UP * ZonesMapBook.stand_size(thing, _s).y
+	if thing.look != ZonesMapThing.Look.LAIR and ZonesMapBook.landmark(thing, _s) == ZonesMapBook.OAK:
+		top = ZonesMapBook.above(foot, CONFIG.oak_tall * (CONFIG.quiet_size if thing.look == ZonesMapThing.Look.QUIET else 1.0))
+	var high: float = minf(_seen(top).y, plate.position.y)
+	return Rect2(plate.position.x, high, plate.size.x, plate.end.y - high)
+
+
+## Il cartoncino di un luogo, sullo schermo.
+func _plate_of(thing: ZonesMapThing) -> Rect2:
+	var foot: Vector3 = ZonesMapBook.spot(thing, _s)
+	var wide: float = ZonesMapBook.stand_size(thing, _s).x
+	var rect: Rect2 = Rect2(_seen(foot + Vector3(-wide, 0.0, 0.0)), Vector2.ZERO)
+	for side: Vector3 in [Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		rect = rect.expand(_seen(foot + side * wide))
+	return rect
+
+
+# La nuvola del temporale, sullo schermo.
+func _cloud_of(thing: ZonesMapThing) -> Rect2:
+	var middle: Vector3 = ZonesMapBook.cloud_spot(thing.at)
+	var wide: float = ZonesMapBook.cloud_size(_s)
+	var left: Vector2 = _seen(middle - Vector3.RIGHT * wide)
+	return Rect2(left, Vector2(_seen(middle + Vector3.RIGHT * wide).x - left.x, 0.0)).grow_individual(0.0, _seen(middle).y - _seen(middle + Vector3.UP * wide * 0.55).y, 0.0, _seen(middle - Vector3.UP * wide * 0.3).y - _seen(middle).y)
+
+
+func _seen(at: Vector3) -> Vector2:
+	return CONFIG.spot_of(at, FRAME)
 
 
 func _is_mini(thing: ZonesMapThing) -> bool:
 	return thing.look in [ZonesMapThing.Look.PLACE, ZonesMapThing.Look.QUIET, ZonesMapThing.Look.LAIR]
-
-
-func _width(thing: ZonesMapThing) -> float:
-	match thing.look:
-		ZonesMapThing.Look.LAIR:
-			return CONFIG.lair_width
-		ZonesMapThing.Look.QUIET:
-			return CONFIG.quiet_width
-	return CONFIG.place_width
-
-
-func _landmark(thing: ZonesMapThing) -> int:
-	return thing.index if thing.look == ZonesMapThing.Look.QUIET else _s.config.strongholds[thing.index].landmark
-
-
-func _picture(thing: ZonesMapThing) -> Texture2D:
-	if thing.look == ZonesMapThing.Look.LAIR:
-		return ART.lair
-	var is_free: bool = thing.look == ZonesMapThing.Look.PLACE and _s.freed[thing.index] == 1
-	return (ART.free if is_free else ART.held)[_landmark(thing)]
-
-
-func _middle(thing: ZonesMapThing) -> Vector3:
-	return ART.lair_middle if thing.look == ZonesMapThing.Look.LAIR else ART.middles[_landmark(thing)]
 
 
 # --- I nomi ------------------------------------------------------------------------------------
@@ -160,25 +244,30 @@ func _middle(thing: ZonesMapThing) -> Vector3:
 func _place_names() -> void:
 	_tags.clear()
 	var solid: Array[Rect2] = []
-	var me: Vector2 = spot(_s.tamer)
-	solid.append(Rect2(me - Vector2(TAMER_TALL * 0.28, TAMER_TALL * 0.95), Vector2(TAMER_TALL * 0.56, TAMER_TALL)))
+	var me: Vector2 = _seen(ZonesMapBook.BOOK.ground(_s.tamer.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE)))
+	var tall: float = me.y - _seen(ZonesMapBook.above(ZonesMapBook.BOOK.ground(_s.tamer), CONFIG.tamer_tall)).y
+	solid.append(Rect2(me - Vector2(tall * 0.28, tall * 0.95), Vector2(tall * 0.56, tall)))
+	if _s.mark != null:
+		solid.append(flag_rect())
 	for thing: ZonesMapThing in _things:
 		var size: int = CONFIG.name_size
 		match thing.look:
 			ZonesMapThing.Look.PLACE, ZonesMapThing.Look.LAIR, ZonesMapThing.Look.EVENT:
 				pass
 			ZonesMapThing.Look.QUIET, ZonesMapThing.Look.STORM, ZonesMapThing.Look.QUARTER:
-				size = roundi(CONFIG.name_size * 0.78)
+				size = CONFIG.small_name_size
 			_:
 				solid.append(body_of(thing))
 				continue
 		var tag: ZonesMapNames.Tag = ZonesMapNames.Tag.new()
 		tag.text = thing.title
-		tag.size = Vector2(ElectricUi.text_width(ZonesMapPage.NAME_FONT, thing.title, size) + 6.0, size * 1.05)
+		tag.letters = size
+		tag.size = Vector2(ElectricUi.text_width(ZonesMapPage.NAME_FONT, thing.title, size), size * 1.1) + PAD * 2.0
 		tag.body = body_of(thing)
 		if thing.look == ZonesMapThing.Look.EVENT:
-			tag.body = Rect2(spot_of(thing) - Vector2.ONE * EVENT_SIZE * 0.62, Vector2.ONE * EVENT_SIZE * 1.24)
 			solid.append(tag.body)
+		elif thing.look == ZonesMapThing.Look.STORM:
+			tag.body = _cloud_of(thing)
 		elif thing.look == ZonesMapThing.Look.QUARTER:
 			tag.body = Rect2(_corner_of(_s.config.quarter), Vector2.ZERO)
 		_tags.append(tag)
@@ -190,7 +279,7 @@ func _corner_of(quarter: ZonesQuarterData) -> Vector2:
 	var side: Vector2 = quarter.area.get_center().sign()
 	var out: Vector2 = side * Vector2(185.0, 222.0)
 	var inner: Vector2 = side * Vector2(60.0, 222.0)
-	return spot(out if out.distance_to(_s.config.lair) >= inner.distance_to(_s.config.lair) else inner)
+	return _seen(ZonesMapBook.BOOK.ground(out if out.distance_to(_s.config.lair) >= inner.distance_to(_s.config.lair) else inner))
 
 
 func _tag_of(title: String) -> ZonesMapNames.Tag:
@@ -205,258 +294,51 @@ func _tag_of(title: String) -> ZonesMapNames.Tag:
 func _draw() -> void:
 	if _s == null:
 		return
-	draw_texture(ART.table, Vector2.ZERO, TABLE)
-	_light(Vector2(640.0, 520.0), Vector2(1250.0, 900.0), Color(1.0, 0.68, 0.33, 0.11))
-	if _s.config.quarter != null:
-		_draw_quarter()
-	_draw_roads()
-	if _s.has_storm():
-		_draw_storm()
-	if _s.event != null and _s.event.from != _s.event.to:
-		_draw_way()
-	var minis: Array[ZonesMapThing] = _things.filter(_is_mini)
-	minis.sort_custom(func(a: ZonesMapThing, b: ZonesMapThing) -> bool: return a.at.y < b.at.y if (a == _looked) == (b == _looked) else b == _looked)
-	for thing: ZonesMapThing in minis:
-		_draw_mini(thing)
-	_draw_signs()
-	_draw_marchers()
-	_draw_tamer()
-	for tag: ZonesMapNames.Tag in _tags:
-		_draw_tag(tag)
-
-
-func _draw_mini(thing: ZonesMapThing) -> void:
-	var up: float = _raised.get(thing.title, 0.0)
-	var middle: Vector3 = _middle(thing)
-	var zoom: float = _width(thing) / middle.z * lerpf(1.0, CONFIG.looked_size, up)
-	var picture: Texture2D = _picture(thing)
-	var base: Vector2 = spot_of(thing)
-	var half: float = middle.z * zoom * 0.5
-	_light(base + Vector2(0.0, 13.0 + 8.0 * up), Vector2(half * 2.7, half * 1.75), Color(0.0, 0.0, 0.0, 0.75))
-	if up > 0.02:
-		_draw_ring(base + Vector2(0.0, 10.0), half * 1.26, up)
-	var at: Vector2 = base - Vector2(middle.x, middle.y) * zoom - Vector2(0.0, CONFIG.looked_rise * up)
-	var tone: Color = Color(0.7, 0.72, 0.74) if thing.look == ZonesMapThing.Look.QUIET else Color.WHITE
-	draw_texture_rect(picture, Rect2(at, picture.get_size() * zoom), false, tone)
-	var heart: Vector2 = base - Vector2(0.0, CONFIG.looked_rise * up)
-	if thing.look == ZonesMapThing.Look.LAIR:
-		var beat: float = 0.5 + 0.12 * sin(_clock * 1.7) if _s.lair_open else 0.2
-		_light(heart, Vector2(half * 1.7, half * 1.0), Color(LAIR_GLOW, beat))
-	elif thing.look == ZonesMapThing.Look.PLACE and _s.freed[thing.index] == 0 and not _s.away.has(thing.index):
-		var count: int = clampi(ceili(_s.armies[thing.index] / CONFIG.eyes_each), 1, CONFIG.eyes_most)
-		_draw_eyes(heart, Vector2(half * 0.72, half * 0.4), count, thing.index * 31 + 7, zoom / (_width(thing) / middle.z))
-
-
-# Le paia d'occhi rossi: sempre agli stessi posti, e ogni tanto uno batte le palpebre.
-func _draw_eyes(middle: Vector2, half: Vector2, count: int, from: int, zoom: float = 1.0) -> void:
-	for n: int in count:
-		var turn: float = (from + n) * 2.39996
-		var out: float = sqrt((n + 0.6) / count)
-		var at: Vector2 = middle + Vector2.from_angle(turn) * out * half
-		draw_circle(at, 7.6 * zoom, SOCKET, true, -1.0, true)
-		if fposmod(_clock + n * 1.7 + from * 0.37, 5.3) < 0.13:
-			continue
-		for side: float in [-1.0, 1.0]:
-			draw_circle(at + Vector2(3.3 * side, -1.0) * zoom, 2.3 * zoom, EYE, true, -1.0, true)
-
-
-# L'anello di stoffa attorno a ciò che si guarda.
-func _draw_ring(at: Vector2, half: float, alpha: float) -> void:
-	var line: PackedVector2Array = PackedVector2Array()
-	for n: int in 65:
-		line.append(at + Vector2(cos(TAU * n / 64.0), sin(TAU * n / 64.0) * FLAT) * half)
-	draw_polyline(line, Color(OCHRE_DARK, alpha), 14.0, true)
-	draw_polyline(line, Color(OCHRE, alpha), 8.5, true)
-	for n: int in 32:
-		draw_line(line[n * 2] + (at - line[n * 2]).normalized() * 4.0, line[n * 2] - (at - line[n * 2]).normalized() * 4.0, Color(OCHRE_STITCH, alpha), 3.0, true)
-
-
-# Le strade: puntini; quelle libere, un filo cucito.
-func _draw_roads() -> void:
-	for road: Vector4 in _s.config.paths:
-		var a: Vector2 = Vector2(road.x, road.y)
-		var b: Vector2 = Vector2(road.z, road.w)
-		if _is_dead_end(b) or _is_dead_end(a):
-			continue
-		var line: PackedVector2Array = _bent(spot(a), spot(b))
-		if not _s.free_roads.has(road):
-			_dots(line, Color(0.79, 0.75, 0.68, 0.55), 15.0, 2.0)
-			continue
-		draw_polyline(line, OCHRE_DARK, 10.0, true)
-		draw_polyline(line, OCHRE, 5.5, true)
-		_stitch(line)
-
-
-# Una tana che in questa partita non c'è: il suo sentiero finisce nel nulla.
-func _is_dead_end(at: Vector2) -> bool:
-	for lair: Vector2 in _s.config.lairs:
-		if at.distance_to(lair) < 12.0:
-			return lair.distance_to(_s.config.lair) > 1.0
-	return false
-
-
-func _bent(a: Vector2, b: Vector2) -> PackedVector2Array:
-	var line: PackedVector2Array = PackedVector2Array()
-	var pull: Vector2 = (a + b) * 0.5 + (b - a).orthogonal().normalized() * minf(a.distance_to(b) * 0.07, 16.0)
-	var steps: int = maxi(ceili(a.distance_to(b) / 6.0), 2)
-	for n: int in steps + 1:
-		var t: float = n / float(steps)
-		line.append(a.lerp(pull, t).lerp(pull.lerp(b, t), t))
-	return line
-
-
-func _dots(line: PackedVector2Array, color: Color, gap: float, half: float) -> void:
-	var far: float = 0.0
-	for n: int in range(1, line.size()):
-		far += line[n - 1].distance_to(line[n])
-		if far >= gap:
-			far = 0.0
-			draw_circle(line[n], half, color, true, -1.0, true)
-
-
-func _stitch(line: PackedVector2Array) -> void:
-	for n: int in range(1, line.size() - 1, 2):
-		var side: Vector2 = line[n - 1].direction_to(line[n + 1]).orthogonal() * 2.8
-		draw_line(line[n] - side, line[n] + side, OCHRE_STITCH, 2.5, true)
-
-
-# La strada di chi cammina (creatura rara, Colosso): tratteggiata, con la punta dove arriva.
-func _draw_way() -> void:
-	var color: Color = _s.event.event.color
-	var a: Vector2 = spot(_s.event.from)
-	var b: Vector2 = spot(_s.event.to)
-	var way: Vector2 = a.direction_to(b)
-	draw_dashed_line(a, b - way * 14.0, INK, 7.0, 14.0, true, true)
-	draw_dashed_line(a, b - way * 14.0, color, 3.5, 14.0, true, true)
-	draw_colored_polygon(PackedVector2Array([b + way * 6.0, b - way * 17.0 + way.orthogonal() * 10.0, b - way * 17.0 - way.orthogonal() * 10.0]), color)
-
-
-func _draw_storm() -> void:
-	var road: Vector4 = _s.config.storm_path
-	draw_dashed_line(spot(Vector2(road.x, road.y)), spot(Vector2(road.z, road.w)), Color(STORM, 0.5), 3.0, 12.0, true, true)
-	var cloud: PackedVector2Array = PackedVector2Array()
-	for n: int in PUFFS * 6:
-		var turn: float = TAU * n / (PUFFS * 6.0)
-		cloud.append(spot(_s.storm_at + Vector2.from_angle(turn) * _s.storm_radius * (0.9 + 0.1 * absf(sin(turn * PUFFS * 0.5)))))
-	for piece: PackedVector2Array in Geometry2D.intersect_polygons(cloud, _slab(Rect2(-HALF, -HALF, HALF * 2.0, HALF * 2.0))):
-		var is_looked: bool = _looked != null and _looked.look == ZonesMapThing.Look.STORM
-		draw_colored_polygon(piece, Color(0.16, 0.21, 0.36, 0.62))
-		piece.append(piece[0])
-		draw_polyline(piece, Color(STORM, 1.0 if is_looked else 0.6), 4.0 if is_looked else 2.0, true)
-
-
-func _draw_quarter() -> void:
-	var quarter: ZonesQuarterData = _s.config.quarter
-	var area: Rect2 = quarter.area.intersection(Rect2(-HALF, -HALF, HALF * 2.0, HALF * 2.0))
-	var is_looked: bool = _looked != null and _looked.look == ZonesMapThing.Look.QUARTER
-	var shape: PackedVector2Array = _slab(area)
-	draw_colored_polygon(shape, Color(quarter.color, 0.24 if is_looked else 0.1))
-	shape.append(shape[0])
-	for n: int in 4:
-		draw_dashed_line(shape[n], shape[n + 1], Color(quarter.color, 0.95 if is_looked else 0.5), 4.0 if is_looked else 2.0, 9.0, true, true)
-
-
-func _slab(area: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([spot(area.position), spot(Vector2(area.end.x, area.position.y)), spot(area.end), spot(Vector2(area.position.x, area.end.y))])
-
-
-func _draw_signs() -> void:
-	for k: int in mini(_s.errand_spots.size(), _s.errands_done.size()):
-		if _s.errands_done[k] == 1:
-			_s.config.errands[k].draw_symbol_in(BONE, self, spot(_s.errand_spots[k]), SIGN_SIZE * 0.7, DONE)
-	for thing: ZonesMapThing in _things:
-		var at: Vector2 = spot_of(thing)
-		var size: float = SIGN_SIZE * (1.45 if thing == _looked else 1.0)
-		if thing == _looked and thing.look in [ZonesMapThing.Look.ERRAND, ZonesMapThing.Look.ALTAR, ZonesMapThing.Look.MARCH, ZonesMapThing.Look.EVENT]:
-			_draw_ring(at + Vector2(0.0, 6.0), 40.0, 1.0)
-		match thing.look:
-			ZonesMapThing.Look.ERRAND:
-				var errand: ZonesErrandData = _s.config.errands[thing.index]
-				if thing.index == _s.call and thing != _looked:
-					draw_arc(at, SIGN_SIZE * (0.85 + 0.08 * sin(_clock * 5.0)), 0.0, TAU, 32, OCHRE, 3.0, true)
-				errand.draw_symbol_in(BONE, self, at, size)
-				if errand.is_double:
-					_write(at + Vector2(size * 0.55, -size * 0.25), "x2", 21, _s.config.quarter.color.lightened(0.4))
-			ZonesMapThing.Look.ALTAR:
-				_draw_altar_mark(at, size)
-			ZonesMapThing.Look.EVENT:
-				var color: Color = _s.event.event.color
-				draw_circle(at, EVENT_SIZE * 0.62, Color(INK, 0.8), true, -1.0, true)
-				draw_arc(at, EVENT_SIZE * (0.62 + 0.04 * sin(_clock * 4.0)), 0.0, TAU, 40, color, 3.5, true)
-				_s.event.event.draw_symbol(self, at, EVENT_SIZE * 0.8)
-
-
-# Il segno di un altare: la pietra spaccata, e la luce sopra.
-func _draw_altar_mark(at: Vector2, size: float) -> void:
-	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85), size * 0.08], [ZonesAltars.COLOR, 0.0]]:
-		for part: PackedVector2Array in [
-				PackedVector2Array([Vector2(-0.8, 0.8), Vector2(-0.66, -0.05), Vector2(0.02, -0.05), Vector2(0.24, 0.8)]),
-				PackedVector2Array([Vector2(0.46, 0.8), Vector2(0.24, 0.05), Vector2(0.7, 0.05), Vector2(0.86, 0.8)]),
-				PackedVector2Array([Vector2(0.0, -1.0), Vector2(0.3, -0.62), Vector2(0.0, -0.24), Vector2(-0.3, -0.62)])]:
-			var shape: PackedVector2Array = PackedVector2Array()
-			for corner: Vector2 in part:
-				shape.append(at + corner * size * 0.5)
-			draw_colored_polygon(shape, ink[0])
-			if ink[1] > 0.0:
-				shape.append(shape[0])
-				draw_polyline(shape, ink[0], ink[1] * 2.0)
-
-
-# Chi marcia: pochi occhi che si muovono insieme, e quanti sono.
-func _draw_marchers() -> void:
+	# Chi marcia: quanti sono, accanto alle loro figure.
 	for k: int in _s.marcher_centers.size():
-		var at: Vector2 = spot(_s.marcher_centers[k])
-		if _s.marcher_kinds[k] == ZonesWar.Kind.PATROL:
-			_draw_eyes(at, Vector2.ZERO, 1, k * 13, 0.75)
-			continue
-		_draw_eyes(at, Vector2(17.0, 9.0), clampi(ceili(_s.marcher_sizes[k] / 25.0), 2, 6), k * 13, 0.9)
-		_write(at + Vector2(24.0, 8.0), str(_s.marcher_sizes[k]), 24, ZonesMapFacts.marcher_color(_s.marcher_kinds[k]))
+		if _s.marcher_kinds[k] != ZonesWar.Kind.PATROL:
+			_write(_seen(ZonesMapBook.BOOK.ground(_s.marcher_centers[k])) + Vector2(24.0, 12.0), str(_s.marcher_sizes[k]), 25, ZonesMapFacts.marcher_color(_s.marcher_kinds[k]))
+	for tag: ZonesMapNames.Tag in _tags:
+		# Di quello che si guarda il nome è già grande, a destra.
+		if _looked == null or tag.text != _looked.title:
+			_draw_tag(tag)
 
 
-# Dove sei, e da che parte guardi.
-func _draw_tamer() -> void:
-	var at: Vector2 = spot(_s.tamer)
-	_light(at, Vector2(74.0, 42.0), Color(0.0, 0.0, 0.0, 0.8))
-	# Lo sguardo: un ventaglio di luce, più largo di lui, così si vede anche quando guarda lontano.
-	var fan: PackedVector2Array = PackedVector2Array([at])
-	var colors: PackedColorArray = PackedColorArray([Color(OCHRE, 0.9)])
-	for n: int in 13:
-		var ray: Vector2 = _s.way.rotated(deg_to_rad(-36.0 + 6.0 * n)) * LOOK_LONG
-		fan.append(at + Vector2(ray.x, ray.y * FLAT))
-		colors.append(Color(OCHRE, 0.0))
-	draw_polygon(fan, colors)
-	if tamer_picture != null:
-		var size: Vector2 = tamer_picture.get_size() * TAMER_TALL / tamer_picture.get_height()
-		draw_texture_rect(tamer_picture, Rect2(at - Vector2(size.x * 0.5, size.y * 0.93), size), false, Color(1.5, 1.45, 1.4))
-
-
+# Un cartellino di carta tagliato a mano, col nome a china.
 func _draw_tag(tag: ZonesMapNames.Tag) -> void:
-	# Di quello che si guarda il nome è già grande, a destra.
-	if _looked != null and tag.text == _looked.title:
-		return
-	var color: Color = BONE
+	var paper: Color = PAPER
 	for thing: ZonesMapThing in _things:
 		if thing.title == tag.text:
 			match thing.look:
 				ZonesMapThing.Look.QUIET:
-					color = QUIET
+					paper = PAPER_QUIET
 				ZonesMapThing.Look.STORM:
-					color = STORM
+					paper = PAPER_STORM
 				ZonesMapThing.Look.QUARTER:
-					color = _s.config.quarter.color.lightened(0.35)
+					paper = PAPER.lerp(_s.config.quarter.color, 0.4)
 				ZonesMapThing.Look.EVENT:
-					color = _s.event.event.color.lightened(0.35)
-	var size: int = roundi(tag.size.y / 1.05)
-	var at: Vector2 = tag.rect.position + Vector2(3.0, tag.size.y * 0.8)
-	draw_string_outline(ZonesMapPage.NAME_FONT, at, tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, 10, Color(0.0, 0.0, 0.0, 0.85))
-	draw_string(ZonesMapPage.NAME_FONT, at, tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+					paper = PAPER.lerp(_s.event.event.color, 0.55)
+	# Gli angoli tagliati con le forbici, uno diverso dall'altro; non esce mai dal suo rettangolo.
+	var cuts: int = tag.text.hash()
+	var shape: PackedVector2Array = PackedVector2Array()
+	var corners: PackedVector2Array = PackedVector2Array([tag.rect.position, Vector2(tag.rect.end.x, tag.rect.position.y), tag.rect.end, Vector2(tag.rect.position.x, tag.rect.end.y)])
+	for n: int in 4:
+		var inward: Vector2 = (tag.rect.get_center() - corners[n]).sign()
+		var cut: Vector2 = Vector2(3.0 + (cuts >> n * 4 & 7), tag.rect.size.y * (0.18 + 0.05 * (cuts >> (n * 4 + 3) & 7)))
+		var pair: PackedVector2Array = PackedVector2Array([corners[n] + inward * Vector2(0.0, cut.y), corners[n] + inward * Vector2(cut.x, (cuts >> n) & 1)])
+		if n % 2 == 1:
+			pair.reverse()
+		shape.append_array(pair)
+	var shadow: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in shape:
+		shadow.append(corner + Vector2(3.0, 4.0))
+	draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, 0.55))
+	draw_colored_polygon(shape, paper)
+	shape.append(shape[0])
+	draw_polyline(shape, paper.darkened(0.35), 1.5, true)
+	draw_string(ZonesMapPage.NAME_FONT, tag.rect.position + PAD + Vector2(0.0, tag.letters * 0.84), tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tag.letters, INK)
 
 
 func _write(at: Vector2, text: String, size: int, color: Color) -> void:
 	draw_string_outline(ElectricUi.small_font(), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, 8, Color(0.0, 0.0, 0.0, 0.85))
 	draw_string(ElectricUi.small_font(), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
-
-
-# Una macchia di luce, o d'ombra, morbida.
-func _light(at: Vector2, size: Vector2, color: Color) -> void:
-	draw_texture_rect(_glow, Rect2(at - size * 0.5, size), false, color)

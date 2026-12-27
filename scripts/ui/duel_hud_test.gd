@@ -9,6 +9,7 @@ extends Node3D
 ## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
 ## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
 ## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
+## Le dieci statistiche: --moment=stats2-4 (la carta di una mossa), statsbase2-4 (l'attacco base).
 ## Con --moment=wide2|wide3|wide4|pick2|pick3|pick4|six|who|full|boss|close
 ## --shot=<file> (e --who=N, chi agisce) fotografa quel momento: wide = la vista
 ## generale coi nomi, pick = addosso a chi agisce (serve lo schermo: xvfb-run).
@@ -52,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -166,6 +167,9 @@ func _check_bars() -> void:
 	await _settle(3)
 	_reads("boss a terra", "A TERRA", "boss")
 	_reads("segno", "segno: %s" % _longest_type().display_name, "chips")
+	_hud.on_mark_depth_changed(2)
+	await _settle(2)
+	_reads("segno per due reazioni", "segno: %s ×2" % _longest_type().display_name, "chips")
 	for what: String in states + waiting + PackedStringArray(["vulnerabile", "brucia (2)", "frastornato", "resta (3)", "in campo"]):
 		_reads("boss: %s" % what, what, "chips")
 	_all_inside("boss pieno di stati")
@@ -539,6 +543,43 @@ func _of_class(count: int, title: String) -> DuelSetup:
 	return setup
 
 
+# Le dieci statistiche: colpi dell'attacco base, chi apre il giro, pesante rifatta, tacca a
+# metà. Mostri con tanto di tutto: le note sono le più lunghe che ci possono essere.
+func _check_stats() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "statistiche, %d mostri" % count
+		await _open(_of_high(count))
+		_hud.on_stagger_part_changed(0.5)
+		await _settle()
+		_check("%s: la barra del boss è più lunga e ha mezza tacca" % who, _hud.state.stagger_max == _duel.boss.stagger_hits + _duel.config.stagger_more and is_equal_approx(_hud.state.stagger_part, 0.5))
+		_all_inside(who)
+		for k: int in count:
+			_duel.on_fighter_picked(k)
+			await _settle()
+			await _go_near()
+			while _hud.state.cursor != 0:
+				_press(&"move_down")
+			await _settle()
+			_check("%s, %d: quanti colpi dà l'attacco base" % [who, k + 1], _joined("fan").contains("4colpi"), _joined("fan"))
+			_check("%s, %d: chi apre il giro lo legge" % [who, k + 1], _joined("fan").contains(_flat("apre il giro: +")), _joined("fan"))
+			await _check_rows("%s, tocca al %d" % [who, k + 1])
+			_check_places(who)
+			_press(&"focus_back")
+			await _settle()
+	_orders_on(false)
+
+
+func _of_high(count: int) -> DuelSetup:
+	var setup: DuelSetup = _with_openings(count)
+	var values: PackedFloat32Array = []
+	values.resize(MonsterData.Stat.size())
+	values.fill(160.0)
+	for fighter: DuelFighter in setup.fighters:
+		fighter.values = values
+	return setup
+
+
 # Il giocatore passa, il boss gioca, e si torna a scegliere.
 func _whole_round() -> void:
 	var round: int = _duel._round
@@ -804,7 +845,7 @@ func _check_order_rows(who: String) -> void:
 		var label: String = "%s, %s" % [who, order.title]
 		_reads("%s: nome" % label, order.title, "fan")
 		_check("%s: la frase intera" % label, _joined("fan").contains(_flat(order.text)), _joined("fan"))
-		if order.usable and order.order != null:
+		if order.usable and order.order != null and not order.goes_back:
 			_check("%s: cosa succederà" % label, _seen(order.effect if order.damage == 0 else str(order.damage), "fan"), order.effect)
 		elif not order.usable:
 			_reads("%s: perché no" % label, order.reason, "fan")
@@ -901,6 +942,239 @@ func _check_order_flow() -> void:
 	await _settle(3)
 	_reads("Stesso elemento: quale", _longest_type().display_name, "squad")
 	_all_inside("ordine col nome lungo")
+
+
+# --- Le passive dei mostri (docs/PIANO_PASSIVE.md) ---
+
+func _with_passive(count: int, names: PackedStringArray, effects: Array) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2])
+	for k: int in names.size():
+		var fighter: DuelFighter = setup.fighters[k].duplicate() as DuelFighter
+		fighter.monster = load("res://data/monsters/%s.tres" % names[k]) as MonsterData
+		fighter.stage = 3
+		for passive: PassiveData in fighter.monster.all_passives():
+			if passive.effect == effects[k]:
+				fighter.passive = passive
+		setup.fighters[k] = fighter
+	return setup
+
+
+func _check_passives() -> void:
+	const Effect = PassiveData.Effect
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "passive, %d mostri" % count
+		await _open(_with_passive(count, ["medusa_ciclope", "talpa_geode"], [Effect.GUARDIAN_ANGEL, Effect.SHARED_BURROW]))
+		_reads("%s: chi è protetto" % who, "protetto", "squad")
+		await _go_near()
+		_reads("%s: il nome della passiva" % who, "passiva: Angelo custode", "name")
+		_check_places("%s, da vicino" % who)
+		_press(&"ui_cancel")
+		await _settle()
+		# L'ordine in più.
+		_press(&"move_left")
+		await _settle()
+		await _go_near()
+		_reads("%s: fra gli ordini" % who, "Angelo custode", "fan")
+		await _check_order_rows(who)
+		_check_places("%s, ordini" % who)
+		_press(StringName("pick_%d" % (_hud.state.names.find("Angelo custode") + 1)))
+		await _settle()
+		_reads("%s: la domanda" % who, "chi protegge?", "name")
+		_press(&"pick_3")
+		_wait_offer()
+		await _settle()
+		_check("%s: adesso protegge la talpa" % who, _hud.state.passive_tags.get(2, "") == "protetto" and not _hud.state.passive_tags.has(0), str(_hud.state.passive_tags))
+		_reads("%s: e si legge" % who, "protetto", "squad")
+		_apart("squad", "%s, protetta" % who)
+		_check("%s: l'ordine del giro si può ancora dare" % who, not _hud.state.order_done)
+		# Scavare in due.
+		_duel.on_fighter_picked(1)
+		await _settle()
+		await _go_near()
+		_press(StringName("pick_%d" % (_hud.state.names.find("Scava") + 1)))
+		await _settle()
+		_reads("%s: scavando" % who, "chi porta giù?", "name")
+		for i: int in count:
+			while _hud.state.targeting and _hud.state.cursor != i + 1:
+				_press(&"move_down")
+			await _settle(12)
+			_reads("%s: %d si legge" % [who, i + 1], "scende", "fan")
+			# Come per le cure: la camera va su chi si guarda, quindi si misura sulla talpa.
+			if i == 1:
+				_check_places("%s, chi porta giù" % who)
+		_press(&"ui_cancel")
+		await _settle()
+	# Le altre cose che si leggono: chi dorme, chi si è preso il giro, i colpi contati, i due segni.
+	await _open(_with_passive(3, ["lemure", "furetto_mascherato", "colibri_vortice"], [Effect.SLEEPER, Effect.SOLO, Effect.STUBBORN]))
+	_duel._passives._of(2).hits = 3
+	_duel._passives.tell_tags()
+	await _settle(3)
+	_reads("puntiglio: si conta", "3 colpi su 6", "squad")
+	_duel._passives._of(0).last_round = _duel._round - 1
+	_duel._passives.tell_tags()
+	_duel._offer()
+	await _settle()
+	_reads("chi dorme", "dorme", "squad")
+	_check("e il perché", _hud.state.idle_reason(0) == "dorme", _hud.state.idle_reason(0))
+	for time: int in 2:
+		_duel.on_fighter_picked(1)
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	await _settle()
+	_check("assolo: gli altri sanno perché", _hud.state.idle_reason(2) == "agisce solo un altro", _hud.state.idle_reason(2))
+	_check_places("assolo")
+	_all_inside("assolo")
+	_hud.on_mark_changed(load("res://data/types/lightning.tres"))
+	_hud.on_second_mark_changed(load("res://data/types/water.tres"))
+	await _settle(3)
+	_reads("i due segni", "Fulmine", "chips")
+	_reads("i due segni insieme", "Acqua", "chips")
+	_all_inside("due segni")
+	for passive: PassiveData in _every_passive():
+		_hud.on_passive_worked(0, passive, "impigliato: attacco −30%")
+		await _settle(2)
+		for box: Rect2 in _hud.popup_rects():
+			_check("l'avviso di %s sta nello schermo" % passive.display_name, SCREEN.encloses(box), str(box))
+		await _settle(8)
+	_orders_on(false)
+
+
+func _every_passive() -> Array[PassiveData]:
+	var out: Array[PassiveData] = []
+	for file: String in ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
+		out.append_array((load("res://data/monsters/%s.tres" % file) as MonsterData).all_passives())
+	return out
+
+
+# --- Il cambio con la riserva (docs/PIANO_CAMBIO_DUELLO.md) ---
+
+const BENCHED: PackedStringArray = ["talpa_geode", "colibri_vortice"]
+
+
+func _with_bench(count: int) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2])
+	var bench: Array[DuelFighter] = []
+	for file: String in BENCHED:
+		var fighter: DuelFighter = SQUAD.fighters[0].duplicate() as DuelFighter
+		fighter.monster = load("res://data/monsters/%s.tres" % file) as MonsterData
+		fighter.stage = 3
+		bench.append(fighter)
+	setup.reserve = bench
+	return setup
+
+
+# La riserva sta nello schermo, si legge, e non tocca niente: nemmeno i tasti in basso.
+func _check_bench(who: String, bench: Array[String]) -> void:
+	var area: Rect2 = _hud.part_rects()["bench"]
+	_check("%s: la riserva è nello schermo" % who, SCREEN.encloses(area) and area.size.x > 0.0, str(area))
+	_reads(who, "Riserva", "bench")
+	for title: String in bench:
+		_reads("%s: chi c'è in riserva" % who, title, "bench")
+	for part: String in ["squad", "fan", "name", "roster", "boss", "chips"]:
+		_check("%s: la riserva non tocca \"%s\"" % [who, part], not area.intersects(_hud.part_rects()[part]), "%s, %s" % [area, _hud.part_rects()[part]])
+	for line: Dictionary in _hud.shown_texts("meters"):
+		_check("%s: la riserva non tocca \"%s\"" % [who, line["text"]], not area.intersects(line["rect"]), "%s, %s" % [area, line["rect"]])
+	_apart("bench", who)
+	_all_inside(who)
+
+
+func _check_swaps() -> void:
+	_orders_on(true)
+	await _open(_with_class(3, "specialista"))
+	_check("senza riserva non c'è niente da leggere", _hud.shown_texts("bench").is_empty() and not _hud.part_rects()["bench"].has_area())
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _with_bench(count)
+		await _open(setup)
+		var who: String = "cambio, %d mostri" % count
+		var comer: MonsterData = setup.reserve[1].monster
+		var both: Array[String] = [setup.reserve[0].monster.name_at(2), comer.name_at(2)]
+		_check_bench("%s, dall'inizio" % who, both)
+		_reads("%s: la vita di chi è in riserva" % who, "%d / %d" % [roundi(_duel._bench.seats[1].life), roundi(_duel._bench.seats[1].max_life)], "bench")
+		_press(&"move_left")
+		await _settle()
+		await _go_near()
+		_reads("%s: fra gli ordini" % who, "Cambia", "fan")
+		await _check_order_rows(who)
+		_check_places(who)
+		_check_bench("%s, scegliendo l'ordine" % who, both)
+		# Chi entra?
+		_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+		await _settle()
+		_reads("%s: la prima domanda" % who, "chi entra?", "name")
+		_reads("%s: il tasto" % who, "chi entra", "meters")
+		_check("%s: due mostri e Indietro" % who, _hud.state.names == PackedStringArray([both[0], both[1], "Indietro"]), str(_hud.state.names))
+		_check("%s: ognuno del suo colore" % who, _hud.state.row_color(0) == ElectricUi.vivid(setup.reserve[0].monster.primary_type.color) and _hud.state.row_color(1) == ElectricUi.vivid(comer.primary_type.color))
+		await _check_order_rows("%s, chi entra" % who)
+		_check_places("%s, chi entra" % who)
+		_check_bench("%s, chi entra" % who, both)
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: Esc torna agli ordini, da vicino" % who, _hud.state.names.has("Cambia") and _hud.state.picks_what() and _hud.state.ordering and not _hud.state.asks_who_enters())
+		# Al posto di chi?
+		_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+		await _settle()
+		_press(&"pick_2")
+		await _settle()
+		_reads("%s: la seconda domanda" % who, "al posto di chi?", "name")
+		_reads("%s: chi entra resta scritto" % who, comer.name_at(2), "name")
+		_check("%s: in riserva è acceso chi entra" % who, _hud.state.entering_seat() == 1)
+		for i: int in count:
+			while _hud.state.targeting and _hud.state.cursor != i + 1:
+				_press(&"move_down")
+			await _settle(12)
+			_reads("%s: %d torna in riserva" % [who, i + 1], "torna in riserva", "fan")
+			_check("%s, al posto di %d: non si parla di rialzarsi" % [who, i + 1], not _seen("si rialza", "fan"))
+		_check_places("%s, al posto di chi" % who)
+		_check_bench("%s, al posto di chi" % who, both)
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: Esc torna indietro" % who, not _hud.state.targeting and _hud.state.ordering)
+		# Si fa: la casella dell'ultimo è di chi entra, e non trema come per un colpo.
+		var last: int = count - 1
+		var leaver: String = _hud.state.fighter_name(last)
+		_hud.on_fighter_shield_changed(last, true)
+		_duel._life[last] = _duel._max_life[last]
+		_duel.fighter_life_changed.emit(last, _duel._life[last], _duel._max_life[last])
+		_duel._bench.seats[1].life = 10.0
+		if not _hud.state.asks_who_enters():
+			_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+			await _settle(6)
+		_press(&"pick_2")
+		await _settle(6)
+		_press(StringName("pick_%d" % (last + 2)))
+		_wait_offer()
+		var shaken: Array = (_hud.get("_parts")["squad"] as DuelSquadStrip).get("_shake")
+		_check("%s: la casella non trema" % who, is_zero_approx(shaken[last]), str(shaken))
+		await _settle()
+		_check("%s: la casella è di chi è entrato" % who, _hud.state.fighter_name(last) == comer.name_at(2) and not _hud.state.shielded.has(last), _hud.state.fighter_name(last))
+		_reads("%s: il suo nome nella squadra" % who, comer.name_at(2), "squad")
+		_reads("%s: la sua vita nella squadra" % who, "10 / ", "squad")
+		_check("%s: può agire subito, e si parte da lui" % who, _hud.state.picks_who() and _hud.state.fighter == last)
+		_check_bench("%s, fatto" % who, [both[0], leaver])
+		_apart("squad", "%s, fatto" % who)
+		await _go_near()
+		await _check_rows("%s, le mosse di chi è entrato" % who)
+		_check_places("%s, le mosse di chi è entrato" % who)
+	# Se ne può entrare uno solo la prima domanda non c'è: si chiede subito al posto di chi.
+	var tired: DuelSetup = _with_bench(3)
+	tired.reserve[0].life = 0.0
+	await _open(tired)
+	_reads("in riserva a terra", "a terra", "bench")
+	_press(&"move_left")
+	await _settle()
+	await _go_near()
+	_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+	await _settle()
+	_reads("uno solo può entrare: si chiede al posto di chi", "al posto di chi?", "name")
+	_reads("e si legge chi entra", tired.reserve[1].monster.name_at(2), "name")
+	_check_places("uno a terra in riserva")
+	_press(&"ui_cancel")
+	await _settle()
+	_check("Esc torna agli ordini", _hud.state.names.has("Cambia") and _hud.state.picks_what() and not _hud.state.targeting)
+	await _check_order_rows("uno a terra in riserva")
+	_check_bench("uno a terra in riserva", [tired.reserve[0].monster.name_at(2)] as Array[String])
+	_orders_on(false)
 
 
 # Finché un mostro può agire il giro non si butta via premendo due volte lo
@@ -1324,6 +1598,11 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		await _save(file)
 		return
+	if moment.begins_with("pas"):
+		# pasnear, pasdig, pasguard, passolo e il numero di mostri.
+		await _take_passive(moment.left(-1), moment.right(1).to_int())
+		get_viewport().get_texture().get_image().save_png(file)
+		return
 	if moment.begins_with("class"):
 		# class2: Cacciatore col boss a terra; class3 e class3near: Specialista, chi
 		# rientra; class4: Stratega, due preparazioni.
@@ -1345,6 +1624,21 @@ func _take_shots(moment: String, file: String) -> void:
 		if moment != "class3":
 			await _go_near()
 			await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("stats"):
+		# Il duello di prova (tasto B), coi mostri veri del suo livello: il primo da vicino.
+		var many: int = moment.right(1).to_int()
+		var tamer: ClassData = load("res://data/classes/%s.tres" % ["cacciatore", "specialista", "stratega"][many - 2])
+		await _open((load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(tamer).grown(load("res://data/config/monster_stats_wide.tres")))
+		_hud.on_stagger_part_changed(0.5)
+		_duel.on_fighter_picked(1)
+		await _go_near()
+		if moment.begins_with("statsbase"):
+			while _hud.state.cursor != 0:
+				_press(&"move_down")
+				await _settle(3)
+		await _settle(60)
 		await _save(file)
 		return
 	if moment.begins_with("bolt"):
@@ -1416,6 +1710,29 @@ func _take_shots(moment: String, file: String) -> void:
 	get_viewport().get_texture().get_image().save_png(file)
 
 
+func _take_passive(what: String, count: int) -> void:
+	const Effect = PassiveData.Effect
+	_orders_on(true)
+	if what == "passolo":
+		await _open(_with_passive(count, ["lemure", "furetto_mascherato", "colibri_vortice"].slice(0, count), [Effect.SLEEPER, Effect.SOLO, Effect.STUBBORN]))
+		_duel._passives._of(0).last_round = _duel._round - 1
+		_hud.on_mark_changed(load("res://data/types/lightning.tres"))
+		_hud.on_second_mark_changed(load("res://data/types/water.tres"))
+		for time: int in 2:
+			_duel.on_fighter_picked(1)
+			_duel.on_action_chosen(0)
+			_wait_offer()
+		await _settle(20)
+		return
+	await _open(_with_passive(count, ["medusa_ciclope", "talpa_geode"], [Effect.GUARDIAN_ANGEL, Effect.SHARED_BURROW]))
+	_duel.on_fighter_picked({"pasnear": 0, "pasdig": 1, "pasguard": count}[what])
+	await _settle(60)
+	await _go_near()
+	if what != "pasnear":
+		_duel.on_action_chosen(_hud.state.names.find("Scava" if what == "pasdig" else "Angelo custode"))
+	await _settle(60)
+
+
 func _take_order(moment: String, file: String) -> void:
 	_orders_on(true)
 	var count: int = moment.right(1).to_int()
@@ -1443,6 +1760,18 @@ func _take_order(moment: String, file: String) -> void:
 			await _settle(60)
 			_duel.on_action_chosen(1)
 			await _settle(20)
+			get_viewport().get_texture().get_image().save_png(file)
+			return
+		"oswap", "oswho":
+			await _open(_with_bench(count))
+			_duel.on_fighter_picked(count)
+			await _settle(60)
+			await _go_near()
+			_duel.on_action_chosen(_hud.state.names.find("Cambia"))
+			await _settle(60)
+			if moment.begins_with("oswho"):
+				_duel.on_action_chosen(1)
+				await _settle(60)
 			get_viewport().get_texture().get_image().save_png(file)
 			return
 		"orescue":

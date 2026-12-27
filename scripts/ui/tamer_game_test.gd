@@ -176,21 +176,21 @@ func _hurt_checks() -> void:
 	_check("spinto non corre e resta girato com'era", model.current_movement() != TamerModel.RUN and model._facing == facing)
 	await _frames(30)
 	# Un colpo che lo stende: la partita finisce, lui resta a terra.
-	_tamer.on_rescue_changed(-1, 0.0, 0.0)
+	_tamer.on_rescue_changed(-1, 0.0)
 	_tamer.take_damage(_tamer.data.max_hp * 5.0)
 	await _frames(3)
 	_check("senza vita va a terra", _tamer.hp == 0 and model.current_movement() == TamerModel.DOWN, "%d, %s" % [_tamer.hp, model.current_movement()])
 	var tall: float = _head_height()
 	await _frames(50)
 	_check("cede su un ginocchio", _head_height() < tall - 0.3 and _head_height() > 0.6, "%.2f" % _head_height())
-	var report: Control = _game.get_node(^"PlaytestLog/%SummaryPanel") as Control
-	_check("il riepilogo lascia vedere la caduta", not report.visible)
+	var report: EndScreen = _game.get_node(^"EndScreen") as EndScreen
+	_check("la fine della partita lascia vedere la caduta", not report.visible)
 	await _shot("6_ginocchio")
 	await _frames(70)
 	_check("poi è steso, anche se la partita è finita e il tempo è fermo", _head_height() < 0.45 and _time.sim_speed == 0.0, "%.2f" % _head_height())
 	await _shot("7_a_terra")
 	await _frames(30)
-	_check("poi il riepilogo arriva", report.visible)
+	_check("poi la fine della partita arriva", report.visible)
 
 
 # --- Attrezzi ------------------------------------------------------------------------------

@@ -14,6 +14,8 @@ signal rescued(rescuer: int)
 ## Lo scudo che para pochi colpi (Scambio di Bubble Guard, passo M21) ha parato
 ## l'ultimo ed è scoppiato: il combattimento lo spegne.
 signal shield_broken
+## Uno scudo ha fermato un colpo: share = quanta parte della vita massima ha salvato.
+signal shield_absorbed(share: float)
 ## Ebb Tide (passo M21): sono tornati amount HP persi negli ultimi secondi.
 signal rewound(amount: int)
 ## Passo M25: ha pagato amount HP come prezzo di una mossa (Shadow Brood).
@@ -63,13 +65,23 @@ var _flash_left: float = 0.0  # secondi di gioco di lampo che restano
 # Squadra (on_rescue_changed): -1 = nessuno.
 var _rescuer: int = -1
 var _rescue_hp_fraction: float = 0.0
-var _rescue_embrace_seconds: float = 0.0
-var _embrace_left: float = 0.0  # Abbraccio: secondi di gioco in cui nessuno lo colpisce
-var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
+var _tinted: bool = false  # il colore del corpo è cambiato (lampo)
 # Passo M21. Lo scudo acceso: quanto para (1 = tutto) e quanti colpi ancora
 # (0 = quanti ne arrivano finché dura), come lo dice il combattimento.
 var _shield_share: float = 1.0
 var _shield_hits_left: int = 0
+# Quanto danno assorbe ancora lo scudo (Riparo; 0 = nessun limite).
+var _shield_amount: float = 0.0
+var _shield_limited: bool = false
+# Slipstream lo porta via: fra quanto lo prende, quanto dura, da dove a dove.
+var _carry_delay: float = 0.0
+var _carry_seconds: float = 0.0
+var _carry_left: float = 0.0
+var _carry_from: Vector2 = Vector2.ZERO
+var _carry_to: Vector2 = Vector2.ZERO
+# Lecca ferite: quanto va più in fretta, e per quanti secondi di gioco ancora.
+var _haste: float = 0.0
+var _haste_left: float = 0.0
 # Il tempo di gioco passato e la vita persa: per ogni perdita quando
 # (_clock) e quanta (Ebb Tide).
 var _clock: float = 0.0
@@ -87,6 +99,9 @@ var _body_rest: Vector3 = Vector3.ZERO
 # Il cerchio da cui non può uscire (la tana del gigante, prova della brughiera).
 var _fence: Vector2 = Vector2.ZERO
 var _fence_radius: float = INF
+# Lo porta una scena: non cammina da sé e niente lo ferisce.
+var _staged: bool = false
+var _stage_pace: float = 1.0
 # La capsula in sella è più piccola, così non copre chi la porta.
 const SEATED_SIZE: float = 0.62
 
@@ -195,24 +210,60 @@ func _build_shadow() -> void:
 
 
 func _process(delta: float) -> void:
-	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
+	# Il lampo del colpo sfuma, in secondi di gioco.
 	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
-	_embrace_left = maxf(_embrace_left - delta * _sim_speed, 0.0)
+	_haste_left = maxf(_haste_left - delta * _sim_speed, 0.0)
 	_clock += delta * _sim_speed
-	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
+	if _flash_left > 0.0 or _tinted:
 		_update_tint()
 	var before: Vector3 = global_position
-	var walks: bool = _move(delta)
-	if _model != null and delta * _sim_speed > 0.0:
+	var walks: bool = _move(delta) if not _ride_along(delta * _sim_speed) else false
+	if _model != null and not _staged and delta * _sim_speed > 0.0:
 		var moved: Vector3 = (global_position - before) / (delta * _sim_speed)
 		# Spinto, non cammina: resta girato com'era.
 		_model.on_moved(Vector2(moved.x, moved.z) if walks else Vector2.ZERO)
+
+
+## Da collegare al segnale tamer_carried del combattimento (Slipstream): fra delay
+## secondi di gioco il mostro lo prende al volo e in seconds lo lascia in to.
+## Intanto nessuno lo colpisce.
+func on_carried(to: Vector2, delay: float, seconds: float) -> void:
+	if hp <= 0:
+		return
+	var limit: float = arena.size * 0.5 - arena.edge_margin
+	_carry_to = to if map_shape != null and not map_shape.stop_line().is_empty() else to.clampf(-limit, limit)
+	if map_shape != null and not map_shape.obstacles.is_empty():
+		_carry_to = map_shape.nearest_free(_carry_to, false)
+	if _fence_radius < INF:
+		_carry_to = _fence + (_carry_to - _fence).limit_length(_fence_radius)
+	_carry_delay = delay
+	_carry_seconds = maxf(seconds, 0.01)
+	_carry_left = _carry_seconds
+
+
+# In volo con Slipstream. Vero se è portato lui, falso se si muove da sé.
+func _ride_along(sim_delta: float) -> bool:
+	if _carry_left <= 0.0 or hp <= 0:
+		return false
+	if _carry_delay > 0.0:
+		_carry_delay -= sim_delta
+		if _carry_delay > 0.0:
+			return false
+		_carry_from = Vector2(global_position.x, global_position.z)
+	_carry_left = maxf(_carry_left - sim_delta, 0.0)
+	var at: Vector2 = _carry_from.lerp(_carry_to, 1.0 - _carry_left / _carry_seconds)
+	global_position = Vector3(at.x, global_position.y, at.y)
+	_stand_on_ground()
+	position_changed.emit(global_position)
+	return true
 
 
 # Un passo. Vero se cammina da sé.
 func _move(delta: float) -> bool:
 	if hp <= 0:
 		return false  # KO: non si muove più
+	if _staged:
+		return false
 	if _focus_active:
 		return false  # in Focus il domatore sta fermo: il rallentamento non è una schivata gratis
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -221,7 +272,7 @@ func _move(delta: float) -> bool:
 	# Sullo schermo "su" è lontano dalla camera: -Z, girato come guarda lei.
 	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
-	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * _pace * (1.0 - _guard_slow) * delta * _sim_speed
+	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * _pace * (1.0 - _guard_slow) * (1.0 + (_haste if _haste_left > 0.0 else 0.0)) * delta * _sim_speed
 	var pushed: Vector2 = _shove.limit_length(SHOVE_SPEED * delta * _sim_speed)
 	_shove -= pushed
 	next += Vector3(pushed.x, 0.0, pushed.y)
@@ -278,6 +329,42 @@ func on_fence_changed(center: Vector2, radius: float) -> void:
 	_fence_radius = radius
 
 
+## Da collegare al segnale staged_changed dell'ingresso nella tana.
+func on_staged_changed(active: bool) -> void:
+	_staged = active
+	_shove = Vector2.ZERO
+	if _model != null and not active:
+		_model.act(&"", 0.0)
+		_model.on_sim_speed_changed(_sim_speed)
+
+
+## Dal regista della scena: il punto che guarda (Vector3.INF = dove lo porta il movimento).
+func on_looked(at: Vector3, at_once: bool) -> void:
+	if _model != null:
+		_model.look_to(at, at_once)
+
+
+## Quanto va svelto il tempo della scena (il rallentatore).
+func on_stage_pace(pace: float) -> void:
+	_stage_pace = pace
+
+
+## Dal regista della scena: sta lì, girato verso way, e fa quel movimento (speed = quanto va svelto, se
+## cammina). at_once = è uno stacco: ci si trova già.
+func on_led(at: Vector2, way: Vector2, movement: StringName, speed: float, at_once: bool) -> void:
+	global_position = Vector3(at.x, global_position.y, at.y)
+	_stand_on_ground()
+	position_changed.emit(global_position)
+	if _model == null:
+		return
+	_model.on_sim_speed_changed(_stage_pace)
+	_model.act(movement, speed)
+	if at_once:
+		_model.face_now(way)
+	else:
+		_model.face(way)
+
+
 ## Da collegare al segnale seat_changed della sella: il corpo sta sul dorso del mostro (seat, contato
 ## da terra), girato dalla parte in cui guarda lui (side, sullo schermo; 0 = a piedi). È solo da
 ## vedere: la sua posizione resta quella a terra.
@@ -305,17 +392,12 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 		_model.on_sim_speed_changed(sim_speed)
 
 
-# Il colore del corpo: verso quello dell'abbraccio finché dura, col lampo
-# del colpo sopra; tornato bianco, smette di cambiarlo.
+# Il lampo del colpo sul corpo; tornato bianco, smette di cambiarlo.
 func _update_tint() -> void:
-	_tinted = _flash_left > 0.0 or _embrace_left > 0.0
+	_tinted = _flash_left > 0.0
 	if _model != null:
-		_model.tint(anim_config.tamer_embrace_color if _embrace_left > 0.0 and anim_config != null else Color.TRANSPARENT)
 		return
 	var color: Color = _body_color
-	if _embrace_left > 0.0 and anim_config != null:
-		var embrace: Color = anim_config.tamer_embrace_color
-		color = color.lerp(Color(embrace.r, embrace.g, embrace.b, color.a), embrace.a)
 	if _flash_left > 0.0 and anim_config != null and anim_config.hit_flash_seconds > 0.0:
 		color = color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
 	_body_material.albedo_color = color
@@ -325,14 +407,24 @@ func _update_tint() -> void:
 ## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
 ## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _embrace_left > 0.0:
+	if hp <= 0 or _staged or (_carry_left > 0.0 and _carry_delay <= 0.0):
 		return
 	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
 	amount *= _vulnerability
 	if _shielded:
 		# Lo scudo para tutto o una parte (Scambio delle protezioni); quello
 		# che para pochi colpi scoppia all'ultimo (passo M21).
-		amount *= 1.0 - _shield_share
+		var kept: float = amount * _shield_share
+		if _shield_amount > 0.0:
+			kept = minf(kept, _shield_amount)
+			_shield_amount -= kept
+		amount -= kept
+		if kept > 0.0:
+			shield_absorbed.emit(kept / maxf(data.max_hp, 1.0))
+		if _shield_amount <= 0.0 and _shield_limited:
+			_shield_limited = false
+			_shielded = false
+			shield_broken.emit()
 		if _shield_hits_left > 0:
 			_shield_hits_left -= 1
 			if _shield_hits_left == 0:
@@ -370,7 +462,7 @@ func _flinch() -> void:
 
 
 # Salvato dalla medusa: invece di morire resta con la quota di HP che lei
-# dice, e se ha l'Abbraccio per un po' nessuno lo colpisce. Il colpo lo
+# dice. Il colpo lo
 # sente lo stesso (damaged, il lampo). Chi l'ha salvato non può rifarlo
 # finché la Squadra non lo dice di nuovo.
 func _rescue(whole: int) -> void:
@@ -378,7 +470,6 @@ func _rescue(whole: int) -> void:
 	_rescuer = -1
 	_pending_damage = 0.0
 	hp = clampi(ceili(data.max_hp * _rescue_hp_fraction), 1, data.max_hp)
-	_embrace_left = _rescue_embrace_seconds
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
 	_flinch()
@@ -388,17 +479,10 @@ func _rescue(whole: int) -> void:
 
 ## Da collegare al segnale tamer_rescue_changed della Squadra: chi lo salva
 ## se sta per morire (rescuer, uno slot della squadra; -1 = nessuno), con
-## quale quota degli HP massimi resta (hp_fraction) e per quanti secondi di
-## gioco poi nessuno lo colpisce (embrace_seconds, 0 = niente Abbraccio).
-func on_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: float) -> void:
+## quale quota degli HP massimi resta (hp_fraction).
+func on_rescue_changed(rescuer: int, hp_fraction: float) -> void:
 	_rescuer = rescuer
 	_rescue_hp_fraction = hp_fraction
-	_rescue_embrace_seconds = embrace_seconds
-
-
-## Vero finché l'Abbraccio della medusa lo protegge (per le prove).
-func is_embraced() -> bool:
-	return _embrace_left > 0.0
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo.
@@ -413,6 +497,8 @@ func on_shield_changed(active: bool) -> void:
 	if not active:
 		_shield_share = 1.0
 		_shield_hits_left = 0
+		_shield_amount = 0.0
+		_shield_limited = false
 
 
 ## Da collegare al segnale tamer_heal_requested del combattimento: restituisce
@@ -457,9 +543,20 @@ func on_card_applied(card: CardData) -> void:
 ## Da collegare al segnale shield_rules_changed del combattimento: lo scudo che
 ## si sta accendendo para la quota share del danno (1 = tutto; Scambio delle
 ## protezioni: metà) e solo hits colpi, poi scoppia (0 = quanti ne arrivano).
-func on_shield_rules_changed(share: float, hits: int) -> void:
+## absorbs: scoppia anche dopo aver assorbito danno per tanta parte della vita
+## massima (0 = no; Riparo).
+func on_shield_rules_changed(share: float, hits: int, absorbs: float = 0.0) -> void:
 	_shield_share = clampf(share, 0.0, 1.0)
 	_shield_hits_left = maxi(hits, 0)
+	_shield_amount = data.max_hp * absorbs
+	_shield_limited = absorbs > 0.0
+
+
+## Da collegare al segnale tamer_hurried del combattimento (Lecca ferite): va più
+## in fretta di share per seconds secondi di gioco.
+func on_hurried(share: float, seconds: float) -> void:
+	_haste = share
+	_haste_left = seconds
 
 
 ## Da collegare al segnale tamer_rewind_requested del combattimento (Ebb
@@ -508,10 +605,11 @@ func _remember_loss(amount: int) -> void:
 
 # --- Passo M25: il prezzo in vita delle evocazioni ---------------------------------
 
-## Da collegare al segnale tamer_life_cost_requested del sistema Evocazioni:
+## Da collegare al segnale tamer_life_cost_requested del sistema Evocazioni
+## e a life_owed del Tempo (Debito di sangue):
 ## il domatore paga la quota fraction della sua vita massima (Shadow Brood),
 ## arrotondata in su, ma non muore mai per questo: resta almeno 1. Non è un
-## colpo: lo scudo non lo para, l'Abbraccio non lo ferma e non conta per la
+## colpo: lo scudo non lo para e non conta per la
 ## Memoria di Ebb Tide (non è vita persa per i nemici). Si vede il lampo.
 func on_life_cost_requested(fraction: float) -> void:
 	if hp <= 1 or fraction <= 0.0:

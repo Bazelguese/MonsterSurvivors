@@ -1,0 +1,335 @@
+class_name QuestionsView
+extends Control
+## Il disegno delle domande dell'inizio: il lago (LakeStage) in una ripresa sola, con un'inquadratura per ogni
+## pagina (il buio c'è solo all'inizio e quando se ne esce), le bande nere, la frase una parola alla volta, le risposte in riga e i tre mostri.
+## Va da sé verso quello che dice QuestionsState. Gira a tempo reale; misure e tempi in QuestionsConfig,
+## inquadrature e luce in LakeConfig.
+
+const NAME_FONT: Font = preload("res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2")
+const FRAME: Vector2 = Vector2(1920.0, 1080.0)
+const BONE: Color = Color(0.93, 0.88, 0.79)
+const QUIET: float = 0.36
+## Un'ombra sotto le scritte, perché si leggano anche sulla luna.
+const UNDER: Vector2 = Vector2(2.0, 3.0)
+const UNDER_DARK: float = 0.6
+const PITCH_SIZE: int = 27
+const PITCH_WIDTH: float = 440.0
+const HINT: String = "A e D per scegliere, Invio per rispondere"
+const HINT_AFTER: float = 3.5
+
+var config: QuestionsConfig
+var lake: LakeConfig
+
+var _state: QuestionsState = QuestionsState.new()
+var _clock: float = 0.0
+var _stage: LakeStage
+var _shot: LakeShot
+# Il centro e la larghezza di ogni risposta, e quanto sono grandi le lettere perché ci stiano.
+var _spots: PackedVector2Array = PackedVector2Array()
+var _answer_letters: int = 0
+# La frase già a capo: ogni parola col suo posto.
+var _words: Array[Dictionary] = []
+# Quanto è accesa ogni voce.
+var _light: PackedFloat32Array = PackedFloat32Array()
+# Come combatte ognuno, già a capo.
+var _pitches: Array[PackedStringArray] = []
+var _ink: Control
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_shot = lake.love_shot
+	_stage = LakeStage.new()
+	_stage.config = lake
+	_stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_stage)
+	# Le scritte stanno sopra a tutto.
+	_ink = Control.new()
+	_ink.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_ink.mouse_filter = MOUSE_FILTER_IGNORE
+	_ink.draw.connect(_draw_ink)
+	add_child(_ink)
+
+
+## Si comincia: il lago si accende.
+func open() -> void:
+	_stage.start(config.scarves + ([config.alone_scarf] as Array[ScarfColorData]))
+
+
+## È stata data una risposta: il lago reagisce.
+func answer() -> void:
+	_stage.pulse()
+	if _state.kind == QuestionsState.Kind.SCARVES:
+		_stage.send(_state.looked)
+	elif _state.kind == QuestionsState.Kind.MONSTERS:
+		_stage.keep_monster(_state.looked)
+	elif _state.is_alone and _state.scarf == null:
+		_stage.be_alone()
+
+
+## Una pagina nuova (o l'inizio).
+func show_state(state: QuestionsState) -> void:
+	_state = state
+	_light.resize(state.count())
+	_light.fill(0.0)
+	_shot = _shot_of(state)
+	# Verso il volto la camera è già partita con la sciarpa.
+	if state.kind != QuestionsState.Kind.TAMER and not state.text.is_empty():
+		_stage.go(_shot)
+	_lay_text()
+	_lay_answers()
+	match state.kind:
+		QuestionsState.Kind.ANSWERS:
+			_stage.settle()
+		QuestionsState.Kind.SCARVES:
+			_stage.hang(state.scarves)
+		QuestionsState.Kind.MONSTERS:
+			_call_monsters()
+	_ink.move_to_front()
+
+
+func advance(delta: float) -> void:
+	_clock += delta
+	var pull: float = 1.0 - exp(-9.0 * delta)
+	for k: int in _light.size():
+		var wanted: float = 1.0 if k == _state.looked and _state.beat >= QuestionsState.Beat.ASKING else 0.0
+		_light[k] = lerpf(_light[k], wanted, pull)
+	if _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.ASKING:
+		_stage.look(_state.looked)
+	if _state.kind == QuestionsState.Kind.MONSTERS and _state.beat == QuestionsState.Beat.ASKING:
+		_stage.monsters().look(_state.looked)
+	_stage.advance(delta)
+	_ink.queue_redraw()
+
+
+func close() -> void:
+	_stage.stop()
+
+
+func arrival_seconds() -> float:
+	return _stage.monsters().arrival_seconds()
+
+
+## Quale voce c'è in questo punto (-1 = nessuna).
+func under(point: Vector2) -> int:
+	for k: int in _state.count():
+		if spot(k).has_point(point):
+			return k
+	return -1
+
+
+## Il posto della voce k sullo schermo, per il mouse e per le prove.
+func spot(k: int) -> Rect2:
+	match _state.kind:
+		QuestionsState.Kind.ANSWERS:
+			return Rect2(_spots[k].x - _spots[k].y * 0.5 - config.answer_apart.y * 0.5, _shot.answers_at.y - config.answer_size, _spots[k].y + config.answer_apart.y, config.answer_size * 1.4)
+		QuestionsState.Kind.SCARVES:
+			return _stage.scarf_spot(k)
+		QuestionsState.Kind.MONSTERS:
+			return _stage.monster_spot(k).merge(Rect2(_monster_x(k) - 240.0, config.monsters_y + 20.0, 480.0, 250.0))
+	return Rect2()
+
+
+## Dove finisce la frase: per le prove.
+func text_box() -> Rect2:
+	var box: Rect2 = Rect2()
+	for word: Dictionary in _words:
+		var own: Rect2 = Rect2(word.at.x, word.at.y - config.text_size * 0.8, _wide(word.text, config.text_size), config.text_size)
+		box = own if box.size == Vector2.ZERO else box.merge(own)
+	return box
+
+
+## L'inquadratura di questa pagina.
+func shot() -> LakeShot:
+	return _shot
+
+
+func stage() -> LakeStage:
+	return _stage
+
+
+## Quanto passa prima che ci siano tutte le parole: prima si guarda la scena.
+func words_seconds() -> float:
+	return _shot.words_after + maxf(_words.size() - 1.0, 0.0) * config.word_gap + (config.word_seconds if not _words.is_empty() else 0.0)
+
+
+# --- Le scritte ------------------------------------------------------------------------------
+
+func _shot_of(state: QuestionsState) -> LakeShot:
+	match state.kind:
+		QuestionsState.Kind.SCARVES:
+			return lake.alone_shot if state.is_alone else lake.scarves_shot
+		QuestionsState.Kind.TAMER:
+			return lake.tamer_shot
+		QuestionsState.Kind.MONSTERS:
+			return lake.monsters_shot
+	return lake.love_shot if state.question < 0 else lake.question_shots[state.question % lake.question_shots.size()]
+
+
+func _wide(text: String, letters: int) -> float:
+	return ElectricUi.text_width(NAME_FONT, text, letters)
+
+
+# La frase va a capo in righe lunghe più o meno uguali.
+func _lay_text() -> void:
+	_words.clear()
+	var step: float = config.text_size * 1.12
+	var y: float = _shot.text_at.y
+	if not _state.text.is_empty():
+		var lines: PackedStringArray = _even_rows(_state.text, NAME_FONT, config.text_size, _shot.text_width)
+		for line: String in lines:
+			var x: float = _shot.text_at.x - _wide(line, config.text_size) * 0.5
+			for word: String in line.split(" "):
+				_words.append({"text": word, "at": Vector2(x, y)})
+				x += _wide(word + " ", config.text_size)
+			y += step
+
+
+# Le righe che servono, poi la larghezza più stretta che le tiene: così sono lunghe uguali e nessuna
+# parola resta da sola in fondo.
+static func _even_rows(text: String, font: Font, letters: int, most: float) -> PackedStringArray:
+	var lines: PackedStringArray = _rows(text, font, letters, most)
+	var room: float = most
+	while room > 100.0 and _rows(text, font, letters, room - 10.0).size() == lines.size():
+		room -= 10.0
+	return _rows(text, font, letters, room)
+
+
+static func _rows(text: String, font: Font, letters: int, room: float) -> PackedStringArray:
+	var lines: PackedStringArray = [""]
+	for word: String in text.split(" "):
+		var longer: String = (lines[-1] + " " + word).strip_edges()
+		if ElectricUi.text_width(font, longer, letters) > room and not lines[-1].is_empty():
+			lines.append(word)
+		else:
+			lines[-1] = longer
+	return lines
+
+
+# Le risposte in una riga sola: se non ci stanno si avvicinano, poi si rimpiccioliscono.
+func _lay_answers() -> void:
+	_spots.clear()
+	if _state.kind != QuestionsState.Kind.ANSWERS:
+		return
+	var gaps: int = _state.answers.size() - 1
+	var words: float = 0.0
+	_answer_letters = config.answer_size + 1
+	while _answer_letters > config.answer_size or words + config.answer_apart.y * gaps > _shot.answers_width:
+		_answer_letters -= 1
+		words = 0.0
+		for answer: String in _state.answers:
+			words += _wide(answer, _answer_letters)
+	var apart: float = clampf((_shot.answers_width - words) / maxf(gaps, 1.0), config.answer_apart.y, config.answer_apart.x)
+	var x: float = _shot.answers_at.x - (words + apart * gaps) * 0.5
+	for answer: String in _state.answers:
+		var wide: float = _wide(answer, _answer_letters)
+		_spots.append(Vector2(x + wide * 0.5, wide))
+		x += wide + apart
+
+
+# Il colore che accende le risposte: osso, e poi quello della sua sciarpa.
+func _warm() -> Color:
+	if _state.scarf == null:
+		return BONE
+	return _state.scarf.shades[3].lerp(BONE, 0.35 if _state.scarf != config.alone_scarf else 0.8)
+
+
+# Quanto è arrivata la voce k (0-1).
+func _arrived(k: int, gap: float, seconds: float) -> float:
+	if _state.beat != QuestionsState.Beat.SAYING and _state.beat != QuestionsState.Beat.ASKING:
+		return 1.0
+	if _state.beat == QuestionsState.Beat.SAYING:
+		return 0.0
+	return smoothstep(0.0, seconds, _state.time - k * gap)
+
+
+# Data la risposta, le altre si spengono.
+func _left(k: int) -> float:
+	if _state.beat < QuestionsState.Beat.ANSWERED or k == _state.looked:
+		return 1.0
+	return 0.0 if _state.beat != QuestionsState.Beat.ANSWERED else 1.0 - smoothstep(0.0, 0.35, _state.time)
+
+
+## Quanto è coperta la scena (0-1): dal buio si esce solo all'inizio, e ci si torna solo alla fine.
+func veil() -> float:
+	match _state.beat:
+		QuestionsState.Beat.SAYING:
+			return 1.0 - smoothstep(0.0, config.open_seconds, _state.time) if _state.has_hint else 0.0
+		QuestionsState.Beat.FADING:
+			return smoothstep(0.0, config.fade_seconds, _state.time)
+		QuestionsState.Beat.DARK:
+			return 1.0
+	return 0.0
+
+
+func _draw_ink() -> void:
+	_ink.draw_rect(Rect2(Vector2.ZERO, FRAME), Color(0.0, 0.0, 0.0, veil()))
+	_ink.draw_rect(Rect2(0.0, 0.0, FRAME.x, config.bars), Color.BLACK)
+	_ink.draw_rect(Rect2(0.0, FRAME.y - config.bars, FRAME.x, config.bars), Color.BLACK)
+	var all: float = _state.shown(config.fade_seconds)
+	# Le parole vecchie se ne vanno prima che la camera parta; mentre la sciarpa vola non c'è altro da leggere.
+	if _state.beat >= QuestionsState.Beat.ANSWERED and _state.kind in [QuestionsState.Kind.SCARVES, QuestionsState.Kind.MONSTERS]:
+		all *= 1.0 - smoothstep(0.0, 0.5, _state.time) if _state.beat == QuestionsState.Beat.ANSWERED else 0.0
+	elif _state.beat == QuestionsState.Beat.ANSWERED:
+		all *= 1.0 - smoothstep(_state.lasts - config.fade_seconds, _state.lasts, _state.time)
+	if all <= 0.0:
+		return
+	for k: int in _words.size():
+		var out: float = 1.0 if _state.beat != QuestionsState.Beat.SAYING else smoothstep(0.0, config.word_seconds, _state.time - _shot.words_after - k * config.word_gap)
+		_write(NAME_FONT, _words[k].at + Vector2(0.0, 9.0 * (1.0 - out)), _words[k].text, config.text_size, Color(BONE, out * all))
+	match _state.kind:
+		QuestionsState.Kind.ANSWERS:
+			for k: int in _state.count():
+				var tone: Color = BONE.lerp(_warm(), _light[k])
+				tone.a = lerpf(QUIET, 1.0, _light[k]) * _arrived(k, config.answer_gap, 0.4) * _left(k) * all
+				_centered(_state.answers[k], Vector2(_spots[k].x, _shot.answers_at.y), _answer_letters, tone)
+			if _state.has_hint and _state.beat == QuestionsState.Beat.ASKING:
+				_small(HINT, Vector2(FRAME.x * 0.5, FRAME.y - 52.0), 27, Color(BONE, 0.42 * smoothstep(HINT_AFTER, HINT_AFTER + 1.0, _state.time)))
+		QuestionsState.Kind.SCARVES:
+			for k: int in _state.count():
+				var tone: Color = _state.scarves[k].shades[3].lerp(BONE, 0.25)
+				tone.a = _light[k] * _arrived(k, 0.0, 0.8) * all
+				_centered(_state.scarves[k].title, _stage.scarf_tip(k) + Vector2(0.0, 62.0), config.color_size, tone)
+		QuestionsState.Kind.MONSTERS:
+			for k: int in _state.count():
+				_tell(k, _stage.monsters().told(k) * all)
+
+
+# Chi è: nome, elemento, ruolo e come combatte.
+func _tell(k: int, shown: float) -> void:
+	var data: MonsterData = _state.monsters[k]
+	var x: float = _monster_x(k)
+	var lit: float = lerpf(0.42, 1.0, _light[k])
+	_centered(data.name_at(0), Vector2(x, config.monsters_y + 88.0), 66, Color(BONE, shown * lit))
+	_small("%s, %s" % [data.primary_type.display_name, data.role.to_lower()], Vector2(x, config.monsters_y + 130.0), 28, Color(ElectricUi.vivid(data.primary_type.color), shown * lit))
+	for row: int in _pitches[k].size():
+		_small(_pitches[k][row], Vector2(x, config.monsters_y + 172.0 + 33.0 * row), PITCH_SIZE, Color(BONE, 0.85 * shown * lit))
+
+
+# La colonna del mostro k: segue il suo posto, che la camera sposta piano.
+func _monster_x(k: int) -> float:
+	return _stage.on_screen(_stage.monsters().seat(k)).x
+
+
+func _centered(text: String, at: Vector2, letters: int, color: Color) -> void:
+	_write(NAME_FONT, at - Vector2(_wide(text, letters) * 0.5, 0.0), text, letters, color)
+
+
+func _small(text: String, at: Vector2, letters: int, color: Color) -> void:
+	var font: Font = ElectricUi.small_font()
+	_write(font, at - Vector2(ElectricUi.text_width(font, text, letters) * 0.5, 0.0), text, letters, color)
+
+
+func _write(font: Font, at: Vector2, text: String, letters: int, color: Color) -> void:
+	_ink.draw_string(font, at + UNDER, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, Color(0.0, 0.0, 0.0, color.a * UNDER_DARK))
+	_ink.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, color)
+
+
+# --- I mostri --------------------------------------------------------------------------------
+
+func _call_monsters() -> void:
+	_pitches.clear()
+	for monster: MonsterData in _state.monsters:
+		_pitches.append(_even_rows(monster.pitch.left(1).to_upper() + monster.pitch.substr(1), ElectricUi.small_font(), PITCH_SIZE, PITCH_WIDTH))
+	_stage.call_monsters(_state.monsters)

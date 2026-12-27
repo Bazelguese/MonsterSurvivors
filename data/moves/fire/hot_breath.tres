@@ -37,6 +37,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_hot_breath_trade_0"
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Hot Breath"
 type = ExtResource("2")
 cooldown = 5.0
@@ -49,7 +50,7 @@ vfx_sheet = ExtResource("vfx_own")
 attack_range = 4.0
 angle_degrees = 70.0
 effect = 0
-damage = 8.0
+damage = 5.0
 burn_damage_per_second = 3.0
 burn_seconds = 3.0
 duel = ExtResource("duel_version")

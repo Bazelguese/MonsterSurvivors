@@ -9,6 +9,7 @@
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Stormcatcher"
 type = ExtResource("2")
 cooldown = 16.0

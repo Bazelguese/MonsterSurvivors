@@ -54,6 +54,8 @@ signal swap_refused
 ## Colpi legati: la tecnica che si stava mirando non si può più mettere in coda
 ## (costa di più, o non c'è più posto) e si è tornati alla lista: per il suono.
 signal aim_refused
+## Angelo custode: chi deve proteggere la medusa (-1 = il domatore).
+signal guard_requested(who: int)
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
 ## La classe: chi rientra e di quanto, e quanto vale ogni posto della coda.
@@ -129,6 +131,7 @@ const MIN_FONT_SIZE: int = 16
 ## Le lettere dei tasti delle tecniche, nell'ordine delle righe.
 const TECHNIQUE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 const SWAP_KEY: String = "G"
+const GUARD_KEY: String = "B"
 ## La dissolvenza del pannello all'apertura e al cambio di mostro: da quanto
 ## si vede (0-1) e in quanti secondi veri arriva pieno.
 const PANEL_FADE_FROM: float = 0.25
@@ -266,6 +269,9 @@ func _input(event: InputEvent) -> void:
 			_close_swap()
 		else:
 			_open_swap()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"focus_guard") and _state == State.TECHNIQUES and _guard_rows() > 0:
+		_guard_next()
 		get_viewport().set_input_as_handled()
 	else:
 		for k: int in TECHNIQUE_KEYS.size():
@@ -637,11 +643,93 @@ func _is_list() -> bool:
 
 # Le righe della lista aperta: chi è in riserva, o le tecniche più "Cambia".
 func _line_count() -> int:
-	return _reserve.size() if _state == State.SWAP else _row_count() + _swap_rows()
+	return _reserve.size() if _state == State.SWAP else _row_count() + _swap_rows() + _guard_rows()
 
 
 func _swap_rows() -> int:
 	return 0 if _reserve.is_empty() else 1
+
+
+# --- Le passive (Angelo custode, Dormiglione, Debito di sangue) ------------------
+
+var _guardian: int = -1
+var _guarded: int = -1
+var _asleep: PackedInt32Array = PackedInt32Array()
+var _passives: Array[PassiveData] = []
+var _tamer_hp: int = 0
+var _tamer_max_hp: int = 0
+
+
+## Da collegare al segnale guard_changed della squadra.
+func on_guard_changed(guardian: int, guarded: int, _share: float) -> void:
+	_guardian = guardian
+	_guarded = guarded
+	_refresh()
+
+
+## Da collegare al segnale asleep_changed della squadra: chi dorme non si sceglie.
+func on_asleep_changed(monsters: PackedInt32Array) -> void:
+	_asleep = monsters
+	_refresh()
+
+
+## Da collegare al segnale active_passives_changed della squadra.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passives = passives
+	_refresh()
+
+
+## Da collegare al segnale hp_changed del domatore (Debito di sangue).
+func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
+	_tamer_hp = hp
+	_tamer_max_hp = max_hp
+
+
+# La voce "Protegge" c'è solo sul mostro che può scegliere, se ha un compagno.
+func _guard_rows() -> int:
+	return 1 if _guardian >= 0 and _guardian == _current and _guard_choices().size() > 1 else 0
+
+
+# Chi può proteggere: il domatore (-1) e i compagni in piedi.
+func _guard_choices() -> PackedInt32Array:
+	var choices: PackedInt32Array = PackedInt32Array([-1])
+	for m: int in _team():
+		if m != _guardian and not _knocked_out.has(m):
+			choices.append(m)
+	return choices
+
+
+func _guard_next() -> void:
+	var choices: PackedInt32Array = _guard_choices()
+	guard_requested.emit(choices[(choices.find(_guarded) + 1) % choices.size()])
+	cursor_moved.emit()
+
+
+func _guard_status() -> String:
+	return "te" if _guarded < 0 else _name_of_monster(_guarded)
+
+
+# Se si può pagare la mossa: col Focus o, per chi ha il Debito di sangue, anche in vita.
+func _affords(slot: int) -> bool:
+	return _focus >= _cost_of(slot) or (_debt_of(slot) > 0.0 and _life_cost(slot) < _tamer_hp)
+
+
+# Quanta vita del domatore vale un punto di Focus che manca (0 = non si può).
+func _debt_of(slot: int) -> float:
+	var owner: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
+	var passive: PassiveData = _passives[owner] if owner >= 0 and owner < _passives.size() else null
+	return passive.heal_fraction if passive != null and passive.effect == PassiveData.Effect.BLOOD_DEBT else 0.0
+
+
+# La vita che costa adesso la mossa (0 = basta il Focus).
+func _life_cost(slot: int) -> int:
+	return ceili(maxf(_cost_of(slot) - _focus, 0.0) * _debt_of(slot) * _tamer_max_hp)
+
+
+# Quanto costa, da scrivere: "30 Focus", "12 Focus e 9 vita".
+func _price_text(slot: int) -> String:
+	var life: int = 0 if _queue.has(slot) else _life_cost(slot)
+	return "%d Focus" % int(_cost_of(slot)) if life <= 0 else "%d Focus e %d vita" % [int(_focus), life]
 
 
 func _can_swap() -> bool:
@@ -701,6 +789,9 @@ func _choose_row(k: int) -> void:
 	if k == _row_count() and _swap_rows() > 0:
 		_open_swap()
 		return
+	if k == _row_count() + _swap_rows() and _guard_rows() > 0:
+		_guard_next()
+		return
 	if k < 0 or k >= _row_count():
 		return
 	var slot: int = _monster_techniques[_current][k]
@@ -736,7 +827,7 @@ func _watch_aim() -> void:
 func _check_aim() -> void:
 	if _state != State.CHOSEN or _knocked_out.has(_owner_slots[_chosen]):
 		return
-	if _queue_full(_chosen) or _focus < _cost_of(_chosen):
+	if _queue_full(_chosen) or not _affords(_chosen):
 		_cancel_choice()
 		aim_refused.emit()
 
@@ -825,11 +916,13 @@ func _refresh() -> void:
 			_hint.text = "%s o W / S + Invio: tecnica     A / D, 1-%d: mostro%s     %s" % [keys, maxi(_team().size(), 1), unqueue, leave]
 			if _swap_rows() > 0:
 				_hint.text = "%s: cambia     " % SWAP_KEY + _hint.text
+			if _guard_rows() > 0:
+				_hint.text = "%s: chi protegge     " % GUARD_KEY + _hint.text
 		State.SWAP:
 			_hint.text = "%s o W / S + Invio: chi entra     %s o clic destro: torna alle tecniche     %s" % [" ".join(TECHNIQUE_KEYS.slice(0, _reserve.size())), SWAP_KEY, leave]
 		State.CHOSEN:
-			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %d Focus     Clic destro: torna alla lista" % [
-				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), int(_cost_of(_chosen))]
+			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %s     Clic destro: torna alla lista" % [
+				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), _price_text(_chosen)]
 	_canvas.queue_redraw()
 	_emit_spotlight()
 
@@ -851,10 +944,10 @@ func _emit_spotlight() -> void:
 # piena e c'è abbastanza Focus per pagarla. Dal 2026-12-05 (sequenze) lo
 # stesso mostro può mettere in coda più tecniche, ognuna in più costa di più.
 func _is_available(slot: int) -> bool:
-	if slot < _owner_slots.size() and _knocked_out.has(_owner_slots[slot]):
+	if slot < _owner_slots.size() and (_knocked_out.has(_owner_slots[slot]) or _asleep.has(_owner_slots[slot])):
 		return false
 	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full(slot) \
-			and _focus >= _cost_of(slot)
+			and _affords(slot)
 
 
 # Se in coda non c'è posto per questa tecnica: Quarta corda, in coda o su di
@@ -936,13 +1029,17 @@ func _technique_status(slot: int) -> String:
 	var place: int = _queue.find(slot)
 	if place != -1:
 		return "in coda (%d)" % (place + 1)
+	if _asleep.has(_owner_slots[slot]):
+		return "dorme"
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left
 	if _queue_full(slot):
 		return "coda piena"
-	if _focus < _cost_of(slot):
+	if not _affords(slot):
 		return "serve %d Focus" % int(_cost_of(slot))
+	if _focus < _cost_of(slot):
+		return "%d vita" % _life_cost(slot)
 	# Una tecnica in più dello stesso mostro, o con una gemma che cambia il
 	# prezzo: si vede quanto costa.
 	if _queued_count(_owner_slots[slot]) > 0 or not is_equal_approx(_cost_of(slot), _cost()):
@@ -954,12 +1051,15 @@ func _technique_status(slot: int) -> String:
 func _monster_status(monster: int) -> Array:
 	if _knocked_out.has(monster):
 		return ["a terra", false]
+	if _asleep.has(monster) and not _monster_is_queued(monster):
+		return ["dorme", false]
 	var slots: PackedInt32Array = _monster_techniques[monster]
 	if slots.is_empty():
 		return ["nessuna tecnica", false]
 	var queued: int = _queued_count(monster)
 	var ready_count: int = 0
 	var fits: bool = false  # almeno una pronta trova posto in coda
+	var affords: bool = false
 	var cheapest: float = INF
 	for slot: int in slots:
 		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot):
@@ -967,7 +1067,8 @@ func _monster_status(monster: int) -> Array:
 			if not _queue_full(slot):
 				fits = true
 				cheapest = minf(cheapest, _cost_of(slot))
-	var can_add: bool = fits and _focus >= cheapest
+				affords = affords or _affords(slot)
+	var can_add: bool = fits and affords
 	if queued > 0:
 		# In coda, e magari può aggiungerne ancora (costano di più).
 		var place: int = _queue_place_of(monster)
@@ -977,7 +1078,7 @@ func _monster_status(monster: int) -> Array:
 		return ["in ricarica", false]
 	if not fits:
 		return ["coda piena", false]
-	if _focus < cheapest:
+	if not affords:
 		return ["serve %d Focus" % int(cheapest), false]
 	return ["%d di %d pronte" % [ready_count, slots.size()], true]
 
@@ -1032,6 +1133,7 @@ func shown() -> Dictionary:
 			"cursor": _cursor, "tabs": tabs, "queue": queue,
 			"visible": _canvas.visible and _is_list(),
 			"swap": _swap_status(), "reserve": reserve,
+			"guard": _guard_status() if _guard_rows() > 0 else "",
 			"upgrades": upgrades, "footer": _footer_title()}
 
 
@@ -1059,7 +1161,7 @@ func _origin() -> Vector2:
 
 
 func _rows_height() -> float:
-	return ROW_HEIGHT * maxi(maxi(_row_count() + _swap_rows(), _reserve.size()), 1)
+	return ROW_HEIGHT * maxi(maxi(_row_count() + _swap_rows() + _guard_rows(), _reserve.size()), 1)
 
 
 func _panel_rect() -> Rect2:
@@ -1194,6 +1296,8 @@ func _draw_menu() -> void:
 				_draw_row(k, grow)
 			if _swap_rows() > 0:
 				_draw_swap_row()
+			if _guard_rows() > 0:
+				_draw_line(_row_count() + _swap_rows(), ElectricUi.style().white, GUARD_KEY, "Protegge", _guard_status())
 		_draw_footer(grow)
 	_draw_queue()
 
@@ -1500,6 +1604,9 @@ func _draw_swap_footer() -> void:
 		for slot: int in _monster_techniques[monster] if monster < _monster_techniques.size() else PackedInt32Array():
 			moves.append(_techniques[slot].display_name)
 		detail = "Mosse: %s" % ", ".join(moves)
+	elif _cursor >= _row_count() + _swap_rows():
+		title = "Angelo custode  ·  protegge %s" % _guard_status()
+		detail = "Chi protegge si salva dal colpo che lo stenderebbe, e %s torna piccola. Invio o %s: cambia chi." % [_name_of_monster(_guardian), GUARD_KEY]
 	var rect: Rect2 = _footer_rect()
 	var small: Font = ElectricUi.small_font()
 	ElectricUi.note(_canvas, rect, tint)

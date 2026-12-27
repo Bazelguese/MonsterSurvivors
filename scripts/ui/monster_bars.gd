@@ -28,6 +28,8 @@ const LIFE_COLOR: Color = Color(0.45, 0.95, 0.5)
 const LOW_COLOR: Color = Color(1.0, 0.55, 0.3)
 const LOW_SHARE: float = 0.35
 const DOWN_COLOR: Color = Color(0.6, 0.6, 0.68)
+## Lo scudo (Riparo): una striscia chiara sopra la vita.
+const SHIELD_COLOR: Color = Color(1.0, 0.95, 0.8)
 const SELF_RING_COLOR: Color = Color(0.85, 0.85, 0.92, 0.75)
 const TAMER_RING_COLOR: Color = Color(0.5, 1.0, 0.55, 0.95)
 
@@ -42,10 +44,16 @@ var _ring_quads: Array[MeshInstance3D] = []
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _max: PackedFloat32Array = PackedFloat32Array()
 var _down: PackedByteArray = PackedByteArray()
+var _shield: PackedFloat32Array = PackedFloat32Array()
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
 ## (vuoto = tutti). Chi è fuori si salta.
 var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale staged_changed dell'ingresso nella tana: nella scena non si vedono.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
 
 
 ## Da collegare al segnale field_changed della riserva: niente barrette per chi
@@ -64,6 +72,8 @@ var _view_turn: float = 0.0
 class BarCanvas extends Control:
 	var share: float = 1.0
 	var down: bool = false
+	## Quanto assorbe ancora lo scudo, in parti della vita massima.
+	var shield: float = 0.0
 
 	func _draw() -> void:
 		var rect: Rect2 = Rect2(Vector2(10.0, 8.0), size - Vector2(20.0, 16.0))
@@ -74,6 +84,9 @@ class BarCanvas extends Control:
 			var fill: Rect2 = Rect2(rect.position + Vector2(4.0, 4.0), Vector2((rect.size.x - 8.0) * clampf(share, 0.0, 1.0), rect.size.y - 8.0))
 			if fill.size.x > 2.0:
 				draw_colored_polygon(ElectricUi.shape(fill, 6.0), MonsterBars.LOW_COLOR.lerp(MonsterBars.LIFE_COLOR, clampf((share - MonsterBars.LOW_SHARE * 0.5) / MonsterBars.LOW_SHARE, 0.0, 1.0)))
+			if shield > 0.0:
+				var guard: Rect2 = Rect2(rect.position + Vector2(4.0, 4.0), Vector2(maxf((rect.size.x - 8.0) * clampf(shield, 0.0, 1.0), 10.0), (rect.size.y - 8.0) * 0.45))
+				draw_colored_polygon(ElectricUi.shape(guard, 4.0), MonsterBars.SHIELD_COLOR)
 		ElectricUi.outline(self, ElectricUi.shape(rect, 8.0), ElectricUi.style().white, 2.0)
 
 
@@ -105,6 +118,7 @@ func _ready() -> void:
 	_life.resize(MAX_MONSTERS)
 	_max.resize(MAX_MONSTERS)
 	_down.resize(MAX_MONSTERS)
+	_shield.resize(MAX_MONSTERS)
 
 
 # Un quad che mostra il disegno "canvas": in piedi (no_depth, sopra a tutto)
@@ -154,6 +168,18 @@ func on_monster_life_changed(monster: int, life: float, max_life: float) -> void
 	_life[monster] = life
 	_max[monster] = max_life
 	_bars[monster].share = life / maxf(max_life, 0.001)
+	_bars[monster].queue_redraw()
+	_refresh(monster)
+
+
+## Da collegare al segnale monster_shield_changed di MonsterHealth: quanto danno
+## assorbe ancora lo scudo (0 = non c'è più).
+func on_monster_shield_changed(monster: int, amount: float) -> void:
+	if monster < 0 or monster >= _bars.size():
+		return
+	_shield[monster] = amount
+	# Uno scudo senza limite (Bubble Guard) riempie la barretta.
+	_bars[monster].shield = minf(amount / maxf(_max[monster], 0.001), 1.0)
 	_bars[monster].queue_redraw()
 	_refresh(monster)
 
@@ -217,6 +243,7 @@ func shown() -> Array[Dictionary]:
 				"monster": k,
 				"bar": _bar_quads[k].visible,
 				"share": _bars[k].share,
+				"shield": _bars[k].shield,
 				"down": _bars[k].down,
 				"ring": _ring_quads[k].visible,
 				"tamer_share": _rings[k].tamer_share,
@@ -228,11 +255,11 @@ func shown() -> Array[Dictionary]:
 	return list
 
 
-# La barretta si vede se il mostro è ferito o a terra; il cerchio se è a terra.
+# La barretta si vede se il mostro è ferito, protetto da uno scudo o a terra; il cerchio se è a terra.
 func _refresh(k: int) -> void:
 	var down: bool = _down[k] == 1
 	var out: bool = ReserveSystem.is_out(_field, k)
-	_bar_quads[k].visible = not out and (down or _life[k] < _max[k] - 0.01)
+	_bar_quads[k].visible = not out and (down or _life[k] < _max[k] - 0.01 or _shield[k] > 0.0)
 	_ring_quads[k].visible = down and not out
 	_place(k)
 

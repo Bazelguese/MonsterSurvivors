@@ -234,7 +234,7 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 	_owned_list.queue_redraw()
 	_clear(_choices)
 	_choice_buttons.clear()
-	var can_replace: bool = _catalog_count() > 0
+	var can_replace: bool = _leaving_count() > 0
 	_choice_buttons.append(_choice(0, "Impara", "Nel posto libero" if free_slots > 0 else "Posti pieni", LEARN_COLOR, free_slots > 0))
 	_choice_buttons.append(_choice(1, "Sostituisci", "Al posto di una che ha" if can_replace else "Ha solo firme ◆", _accent(), can_replace))
 	_choice_buttons.append(_choice(2, "Rifiuta", "Non torna da sola", REFUSE_COLOR, true))
@@ -251,7 +251,7 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 ## subito la pagina 2 (Esc o "Indietro" tornano alla pagina 1, dove si può
 ## anche rifiutare).
 func on_replace_offered() -> void:
-	if _page == Page.OFFER and _catalog_count() > 0:
+	if _page == Page.OFFER and _leaving_count() > 0:
 		_open_replace()
 
 
@@ -287,11 +287,11 @@ func shown_choices() -> Array[bool]:
 
 
 ## Per le prove e la partita automatica: i posti della pagina 2 che si possono
-## scegliere (0 = il primo); le firme no.
+## scegliere (0 = il primo); l'ultima firma no.
 func replaceable_positions() -> PackedInt32Array:
 	var list: PackedInt32Array = PackedInt32Array()
 	for k: int in _moves.size():
-		if _signatures[k] == 0:
+		if _can_leave(k):
 			list.append(k)
 	return list
 
@@ -302,7 +302,7 @@ func shown_move_cards() -> PackedStringArray:
 	for k: int in _move_buttons.size():
 		var facts: ChoiceFacts = _move_buttons[k].facts
 		var name_text: String = ("◆ %s" if _signatures[k] == 1 else "%s") % facts.title
-		texts.append(" | ".join([name_text, facts.summary(), "Firma: non si toglie" if _signatures[k] == 1 else "Lascia il posto"]))
+		texts.append(" | ".join([name_text, facts.summary(), "Lascia il posto" if _can_leave(k) else "Ultima firma: resta"]))
 	return texts
 
 
@@ -329,7 +329,7 @@ func header_hint() -> String:
 		return "%s · %s" % [_title_text, "impararla vuol dire lasciarne una" if _free_slots <= 0 else "clic o tasti 1, 2, 3"]
 	if _page == Page.REPLACE and _move != null:
 		var numbers: String = _numbers_line(_move).to_lower()
-		return "Entra %s%s · le firme ◆ non si tolgono" % [_move.display_name, " · " + numbers if numbers != "" else ""]
+		return "Entra %s%s · una firma ◆ resta sempre" % [_move.display_name, " · " + numbers if numbers != "" else ""]
 	return ""
 
 
@@ -362,7 +362,7 @@ func _pick(index: int) -> void:
 				choice_changed.emit(true)
 				learn_chosen.emit()
 			1:
-				if _catalog_count() <= 0:
+				if _leaving_count() <= 0:
 					choice_refused.emit()
 					return
 				_open_replace()
@@ -370,7 +370,7 @@ func _pick(index: int) -> void:
 				choice_changed.emit(true)
 				refuse_chosen.emit()
 	elif _page == Page.REPLACE:
-		if index < 0 or index >= _moves.size() or _signatures[index] == 1:
+		if index < 0 or index >= _moves.size() or not _can_leave(index):
 			choice_refused.emit()
 			return
 		choice_changed.emit(true)
@@ -414,8 +414,13 @@ func _show_page(page: Page, restart: bool = false) -> void:
 		_poster.show_choice(_accent(), _data.sprite_at(_stage), PackedColorArray(), _data.name_at(_stage), _poster_info, detail, restart)
 
 
-func _catalog_count() -> int:
-	return _signatures.count(0)
+# Quante mosse possono lasciare il posto a quella nuova: tutte, tranne l'ultima firma.
+func _leaving_count() -> int:
+	return replaceable_positions().size()
+
+
+func _can_leave(k: int) -> bool:
+	return _signatures[k] == 0 or _data.can_leave(_moves[k], _moves, _move)
 
 
 func _accent() -> Color:
@@ -601,16 +606,18 @@ func _choice(index: int, title: String, note: String, color: Color, enabled: boo
 # Una fascia della pagina 2: la mossa del posto k.
 func _move_card(k: int, slim: bool = false) -> ChoiceRibbon:
 	var move: TechniqueData = _moves[k]
-	var signature: bool = _signatures[k] == 1
+	var leaves: bool = _can_leave(k)
 	var element: TypeData = move.element_in(_data, _stage)
-	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, "Firma ◆ · non si toglie" if signature else "", _taken(move), move_upgrades, links_config, _gem(move))
+	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, "" if leaves else MoveChoice.LAST_SIGNATURE, _taken(move), move_upgrades, links_config, _gem(move))
+	if leaves and _signatures[k] == 1:
+		facts.tag = MoveChoice.LEAVING_SIGNATURE
 	var card: ChoiceRibbon = ChoiceRibbon.new()
 	card.ribbon_width = SLOT_WIDTH
 	card.compact = true
 	card.slim = slim
 	card.setup(str(k + 1), element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
-	card.enabled = not signature
-	# Anche una firma prende il clic: lo rifiuta _pick, col suo suono.
+	card.enabled = leaves
+	# Anche l'ultima firma prende il clic: lo rifiuta _pick, col suo suono.
 	card.pressed.connect(func() -> void: _pick(k))
 	return card
 
@@ -640,7 +647,8 @@ func _draw_owned() -> void:
 		var name_text: Array = ChoiceCard.one_line(font, move.display_name, 36, 20, 420.0, 1.0)
 		ElectricUi.letters(_owned_list, font, Vector2(x + 3.0, y + 3.0), name_text[0], name_text[1], Color(0.0, 0.0, 0.0, 0.7), 1.0)
 		x += ElectricUi.letters(_owned_list, font, Vector2(x, y), name_text[0], name_text[1], white, 1.0) + 18.0
-		var numbers: String = _numbers_line(move).to_lower()
+		var words: PackedStringArray = PackedStringArray([_numbers_line(move).to_lower(), TechniqueInfo.trains_short(move)])
+		var numbers: String = " · ".join(Array(words).filter(func(word: String) -> bool: return word != ""))
 		ElectricUi.write(_owned_list, Vector2(x, y - 3.0), numbers, 21, tint.lightened(0.45), 0.0, 0.5)
 		y += OWNED_ROW
 

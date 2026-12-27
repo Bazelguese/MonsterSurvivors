@@ -268,25 +268,3 @@ def upright(shut):
 
 
 # --- La trivella e la mascella ---
-
-def drilling(clips, crystals, spin):
-    """Le talpe: la trivella gira quando sono pronte e quando esultano, i cristalli tremano con loro."""
-    tense = clips["pronto"]
-    s = tense["seconds"]
-    rate = round(5.0 * s) / s
-    tense["tracks"]["drill.via"] = np.ones(int(round(s * RATE)) + 1)
-    for turn, name in enumerate("abc"):
-        tense["tracks"][f"show_{name}.lungo"] = square(s, 0.0, s, rate, turn)
-    spin(clips["esulta"], 0.1, 0.54)
-    spin(clips["trionfa"], 0.1, 0.98)
-    for at, name in enumerate(crystals):
-        clips["teme"]["tracks"][f"{name}.giro"] = shiver(clips["teme"]["seconds"], 1.7, 0.0, 0.17 * at)
-        way = 3.0 if at % 2 else -3.0
-        clips["esulta"]["tracks"][f"{name}.giro"] = keys(JOY, jump(0, way, -way))
-        clips["trionfa"]["tracks"][f"{name}.giro"] = keys(TRIUMPH, jumps(0, way, -way))
-
-
-def jaws(s):
-    """Le tartarughe: quanto tengono chiusa la bocca, che nel disegno e' aperta (1 = chiusa)."""
-    chatter = [(i / 24.0 * s, 0.95 if i % 2 else 0.7) for i in range(24)]
-    return {"stanco": [(0, 0.1), (s, 0.1)], "teme": chatter + [(s, 0.7)], "pronto": [(0, 0.75), (s * 0.5, 0.5), (s, 0.75)], "esulta": jump(0.8, 0.0, 0.6), "trionfa": jumps(0.8, 0.0, 0.6), "sussulta": start(0.1, 0.9)}

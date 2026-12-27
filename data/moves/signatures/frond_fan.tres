@@ -8,6 +8,7 @@
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Frond Fan"
 type = ExtResource("2")
 cooldown = 10.0

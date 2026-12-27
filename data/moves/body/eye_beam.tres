@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_eye_beam_trade_0"),
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Eye Beam"
 type = ExtResource("2")
 cooldown = 7.0
@@ -43,5 +44,7 @@ attack_range = 12.0
 width = 0.6
 effect = 0
 damage = 10.0
+leaves_element_state = false
+ignores_resistance = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

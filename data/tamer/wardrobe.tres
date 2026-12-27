@@ -21,9 +21,15 @@
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_ochre.png" id="ochre"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rust.png" id="rust"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_petrol.png" id="petrol"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_moss.png" id="moss"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_night.png" id="night"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_bone.png" id="bone"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rose.png" id="rose"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_sun.png" id="sun"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_black.png" id="black"]
 
 [resource]
 script = ExtResource("1")
 body = ExtResource("body")
 sets = Array[ExtResource("set")]([ExtResource("hood"), ExtResource("hat"), ExtResource("bare"), ExtResource("raven"), ExtResource("diver"), ExtResource("stag"), ExtResource("smith"), ExtResource("miner"), ExtResource("storm"), ExtResource("scrap"), ExtResource("healed"), ExtResource("bees"), ExtResource("straw"), ExtResource("bell"), ExtResource("heir")])
-scarves = Array[Texture2D]([ExtResource("ochre"), ExtResource("rust"), ExtResource("petrol")])
+scarves = Array[Texture2D]([ExtResource("ochre"), ExtResource("rust"), ExtResource("petrol"), ExtResource("moss"), ExtResource("night"), ExtResource("bone"), ExtResource("rose"), ExtResource("sun"), ExtResource("black")])

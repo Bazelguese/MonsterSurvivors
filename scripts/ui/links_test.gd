@@ -35,7 +35,7 @@ const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER
 const HP: float = 1000000.0
 const WAIT_LIMIT: float = 8.0
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED_CHECKS: int = 93
+const EXPECTED_CHECKS: int = 92
 
 var _game: Node
 var _time: TimeSystem
@@ -554,24 +554,20 @@ func _check_cap() -> void:
 	await _burst([[SIROCCO, _at(6.0)], [BALL, _at(6.0)]])
 	var reach: float = (_launches[0].b - _launches[0].a).length() / _live(SIROCCO).attack_range
 	_check(_near(_grown(0, "range"), 2.0) and _near(reach, 2.0, 0.01), "un cono col suo potenziamento: lungo x2, contato una volta", [_grown(0, "range"), reach])
-	# Occhi sulle strisce: Third Eye diventa un cerchio.
-	var eyes: PassiveData = PassiveData.new()
-	eyes.effect = PassiveData.Effect.STRIPE_EYES
-	var before: PassiveData = _squad._passives[0]
-	_squad.set_passive(0, eyes)
+	# Third Eye dopo una Spalla: cresce come gli altri coni, e mai oltre il loro tetto.
 	_give(0, [THIRD_EYE])
-	var circle: float = _live(THIRD_EYE).attack_range
+	var plain_reach: float = _live(THIRD_EYE).attack_range
 	await _burst([[CAN_OPENER, _at(6.0)], [THIRD_EYE, _at(6.0)], [BALL, _at(6.0)]])
-	_check(_launches[1].shape == TechniqueData.Shape.NO_AIM and _near(_launches[1].radius, circle * 1.3), "Third Eye tutto attorno cresce come il suo cono", _launches[1].radius / circle)
-	_check(_shots[1].point.is_equal_approx(_launches[1].origin), "e il suo centro è il mostro")
+	reach = (_launches[1].b - _launches[1].a).length() / plain_reach
+	_check(_launches[1].shape == TechniqueData.Shape.CONE and _near(_grown(1, "range"), 1.3) and _near(reach, 1.3, 0.01), "Third Eye dopo una Spalla: lungo x1,3", [_grown(1, "range"), reach])
 	var huge: LinksConfig = CONFIG.duplicate()
 	huge.helper_scale = 5.0
 	turn_on(_game, huge)
 	await _burst([[CAN_OPENER, _at(6.0)], [THIRD_EYE, _at(6.0)], [BALL, _at(6.0)]])
 	turn_on(_game, CONFIG)
-	_check(_near(_launches[1].radius, circle * 1.6), "e mai oltre il tetto dei coni, x1,6", _launches[1].radius / circle)
-	_check(_live(THIRD_EYE).shape == TechniqueData.Shape.CONE and _live(THIRD_EYE).attack_range == circle, "poi torna un cono")
-	_squad.set_passive(0, before)
+	reach = (_launches[1].b - _launches[1].a).length() / plain_reach
+	_check(_near(_grown(1, "range"), 1.6) and _near(reach, 1.6, 0.01), "e mai oltre il tetto dei coni, x1,6", [_grown(1, "range"), reach])
+	_check(_live(THIRD_EYE).attack_range == plain_reach, "poi torna com'era")
 
 
 # Valanga conta i legati che ci sono quando parte, dopo che la mossa prima si è

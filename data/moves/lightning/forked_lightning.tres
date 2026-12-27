@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_forked_lightning_sh
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Forked Lightning"
 type = ExtResource("2")
 cooldown = 9.0
@@ -39,5 +40,7 @@ damage = 12.0
 chain_jumps = 5
 chain_range = 4.0
 battery_per_hit = 1
+leaves_element_state = false
+free_jumps = 8
 duel = ExtResource("duel_version")
 character = ExtResource("character")

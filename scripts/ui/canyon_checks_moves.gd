@@ -8,11 +8,11 @@ extends RefCounted
 ## CanyonChecksSquad.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 26
+const CHECKS: int = 24
 const MOVES: String = "res://data/moves"
 const TEST_MOVES: String = "test"
-const MOVE_COUNT: int = 90
-const FLASH_STEP: TechniqueData = preload("res://data/moves/lightning/flash_step.tres")
+const MOVE_COUNT: int = 100
+const FLASH_STEP: TechniqueData = preload("res://data/moves/metal/bayonet_charge.tres")
 const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
 const FLECHE: TechniqueData = preload("res://data/moves/signatures/fleche.tres")
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
@@ -134,7 +134,6 @@ static func _all_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -> 
 	await _mid_leap_check(test, squad, shape)
 	squad.links_config = null
 	await _formation_check(test, squad, shape)
-	await _rush_checks(test, squad, shape)
 	_every_move_check(test)
 	_lone_rock_check(test, shape)
 	_lone_border_check(test, squad, shape)
@@ -516,34 +515,6 @@ static func _formation_check(test: CanyonGameTest, squad: Squad, shape: MapShape
 	test._check("In formazione verso un nemico in un ostacolo si ferma dove può stare", tried > 0 and good == tried, "%d su %d %s" % [good, tried, "; ".join(worst)])
 
 
-# Il domatore è ferito da un nemico dentro un ostacolo: Fare materno.
-static func _rush_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
-	_give(squad, 0, "medusa_ciclope", [RAILSHOT])
-	var rush: PassiveData = _passive_of("medusa_ciclope", PassiveData.Effect.MATERNAL_RUSH)
-	var hits := PackedVector2Array()
-	var keep: Callable = func(_shape: TechniqueData.Shape, a: Vector2, b: Vector2, _size: float, _attack: AttackInfo) -> void: hits.append_array([a, b])
-	squad.base_area_attack_fired.connect(keep)
-	var spots: PackedVector2Array = _spots(shape)
-	var good: int = 0
-	var struck: int = 0
-	for spot: Vector2 in spots:
-		squad.set_passive(0, rush)
-		var from: Vector2 = _run_up(shape, spot, RUN_UP, false)
-		await _stand(test, squad, 0, from)
-		CanyonChecksSquad._threat(squad, spot)
-		hits.clear()
-		squad.on_tamer_damaged(1)
-		var line: PackedVector2Array = hits.duplicate()
-		var done: Burst = Burst.new()
-		await _until_still(test, squad, 0, done)
-		good += int(squad._passive_timer[0] > 0.0 and shape.is_free(done.arrival, false) and done.arrival.distance_to(from) > NEAR
-				and done.arrival.distance_to(squad._dash_target[0]) <= Squad.ARRIVE_DISTANCE + NEAR and done.leaps == 0)
-		struck += int(line.size() == 2 and line[0] == from and _stops_at_first(shape, from, spot, line[1], false) and line[1].distance_to(squad._dash_target[0]) < NEAR)
-	squad.base_area_attack_fired.disconnect(keep)
-	test._check("Fare materno verso un nemico in un ostacolo si ferma dove può stare", not spots.is_empty() and good == spots.size(), "%d su %d" % [good, spots.size()])
-	test._check("e ferisce solo fin dove arriva", not spots.is_empty() and struck == spots.size(), "%d su %d" % [struck, spots.size()])
-
-
 # Senza mappa la regola non cambia niente, per nessuna mossa.
 static func _every_move_check(test: CanyonGameTest) -> void:
 	var count: int = 0
@@ -606,7 +577,7 @@ static func _lone_border_check(test: CanyonGameTest, squad: Squad, shape: MapSha
 		out = maxf(out, end.distance_to(edge))
 		ran += int(end.distance_to(from) > NEAR)
 	squad.map_shape = shape
-	test._check("con una mappa di solo bordo In formazione e Fare materno si fermano lì", fence.obstacles.size() == 1 and ran == spots.size() and out < NEAR, "%d corse, scarto %.4f" % [ran, out])
+	test._check("con una mappa di solo bordo In formazione si ferma lì", fence.obstacles.size() == 1 and ran == spots.size() and out < NEAR, "%d corse, scarto %.4f" % [ran, out])
 
 
 # --- Aiuti ------------------------------------------------------------------------
@@ -733,8 +704,7 @@ static func _ends_the_way(shape: MapShape, from: Vector2, goal: Vector2, end: Ve
 
 
 static func _passive_of(line: String, effect: PassiveData.Effect) -> PassiveData:
-	for stage: StageData in (load(CanyonChecksSquad.LINES % line) as MonsterData).stages:
-		for passive: PassiveData in stage.passives:
-			if passive.effect == effect:
-				return passive
+	for passive: PassiveData in (load(CanyonChecksSquad.LINES % line) as MonsterData).all_passives():
+		if passive.effect == effect:
+			return passive
 	return null

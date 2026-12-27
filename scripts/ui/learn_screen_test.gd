@@ -252,9 +252,9 @@ func _check_replace() -> void:
 	var ok: bool = cards.size() == 4
 	for k: int in cards.size():
 		var signature: bool = _signatures[k] == 1
-		ok = ok and cards[k].contains(_moves[k].display_name) and cards[k].contains("non si toglie") == signature and cards[k].begins_with("◆ ") == signature
-		ok = ok and (buttons[k] as ChoiceCard).enabled == (not signature) and _fits(buttons[k]) and cards[k].contains("CARTE PERSE") == (not signature)
-	_check(ok, "una fascia per mossa: le firme grigie col rombo e \"non si toglie\", le altre con le carte perse")
+		ok = ok and cards[k].contains(_moves[k].display_name) and cards[k].contains("Lascia il posto") and cards[k].begins_with("◆ ") == signature
+		ok = ok and (buttons[k] as ChoiceCard).enabled and _fits(buttons[k]) and cards[k].contains("CARTE PERSE")
+	_check(ok, "una fascia per mossa, le firme col rombo: con due firme può andarsene anche una di loro")
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var placed: bool = true
 	for k: int in buttons.size():
@@ -271,13 +271,16 @@ func _check_replace() -> void:
 	var rows: Array[PackedStringArray] = (buttons[last] as ChoiceCard).facts.rows
 	var damage: float = move.damage if move.damage > 0.0 else move.damage_per_second
 	_check(rows[0][2] == ChoiceFacts.number(damage * 1.4) and rows[1][2] == "%s s" % ChoiceFacts.number(move.cooldown * 0.88), "i suoi numeri contano i potenziamenti (%s %s, %s %s)" % [rows[0][0], rows[0][2], rows[1][0], rows[1][2]])
-	_check(_screen.replaceable_positions() == PackedInt32Array([2, 3]), "si possono togliere solo le due mosse di catalogo")
+	_check(_screen.replaceable_positions() == PackedInt32Array([0, 1, 2, 3]), "si può togliere ognuna delle quattro")
 	_check((buttons[last] as ChoiceCard).facts.duel == TechniqueInfo.duel_line(move) and cards[last].contains("Nel duello: ") == (TechniqueInfo.duel_line(move) != ""), "ogni scheda ha la frase del duello della sua mossa")
 	await _settle()
-	# Una firma non si sceglie, né col tasto né col clic.
-	await _press_key(KEY_1)
+	# L'ultima firma rimasta non si sceglie, né col tasto né col clic.
+	_screen._signatures = PackedByteArray([0, 1, 0, 0])
+	_screen._moves[0] = _moves[2]
+	_check(_screen.replaceable_positions() == PackedInt32Array([0, 2, 3]), "con una firma sola, quella non può lasciare il posto")
+	await _press_key(KEY_2)
 	await _click(_screen.click_point(1))
-	_check(_replaced.is_empty() and _bad == 3, "una firma non si toglie: tasto e clic rifiutati")
+	_check(_replaced.is_empty() and _bad == 3, "l'ultima firma non si toglie: tasto e clic rifiutati")
 	# Esc torna alla proposta.
 	await _press_key(KEY_ESCAPE)
 	_check(_screen.shown_page() == "proposta" and _screen.header_title() == "Mossa nuova", "Esc torna alla proposta")
@@ -310,7 +313,7 @@ func _check_links() -> void:
 	_offer(0, 0)
 	await _frames(2)
 	card = _screen.new_move_ribbon()
-	_check(off and card.facts.duel == TechniqueInfo.notes(_new_move) and card.facts.duel.begins_with(_new_move.character.display_name + " · ") and _fits(card), "mossa nuova: senza colpi legati i testi di prima, coi colpi legati il carattere sopra la frase del duello (%s)" % card.facts.duel)
+	_check(off and card.facts.duel == TechniqueInfo.notes(_new_move) and card.facts.duel.begins_with("%s · %s · " % [TechniqueInfo.trains_line(_new_move), _new_move.character.display_name]) and _fits(card), "mossa nuova: senza colpi legati i testi di prima, coi colpi legati il carattere sopra la frase del duello (%s)" % card.facts.duel)
 	await _settle()
 	await _press_key(KEY_2)
 	await _frames(2)
@@ -404,7 +407,7 @@ func _check_longest_notes() -> void:
 		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.type))
 		for gem: MoveGemData in gems:
 			facts.duel = TechniqueInfo.notes(move, gem)
-			var head: String = TechniqueInfo.character_line(move, gem)
+			var head: String = facts.duel.trim_suffix(TechniqueInfo.duel_line(move)).strip_edges()
 			for probe: ChoiceRibbon in probes:
 				count += 1
 				probe.setup("1", Color.WHITE, null, facts)

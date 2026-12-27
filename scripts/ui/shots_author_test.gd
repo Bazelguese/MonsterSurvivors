@@ -4,8 +4,7 @@ extends CanvasLayer
 ## nel pannello Output ("[ok]" oppure "[NO]"):
 ## 1. un ago del colibrì che uccide dà l'esperienza al colibrì (i colpi che
 ##    volano sanno chi li ha sparati: hit_first_enemy riceve il colpo intero);
-## 2. Preda: colpo dopo colpo sullo stesso nemico il danno cresce fino al
-##    limite, su un altro nemico riparte da zero; gli aghi veri la portano;
+## 2. gli aghi veri portano il colibrì come autore;
 ## 3. un colpo che vola con degli stati (terrore e bruciatura) li mette, a nome
 ##    del mostro che l'ha sparato, e il terrore conta per l'impresa del tasso;
 ## 4. il tasso evolve allo stadio 2 al livello 6 senza l'impresa (non al 5);
@@ -23,9 +22,8 @@ const TRAP_ATTEMPTS: int = 3
 ## Le specie dei nemici di prova (in enemy_types dell'orda).
 const TARGET: int = 0
 const FRAGILE: int = 1
-## Colpi di prova piccolissimi: il numero del danno si riconosce dagli altri.
+## Un colpo di prova piccolissimo: spinge soltanto.
 const PROBE_DAMAGE: float = 0.01
-const PROBE_LIMIT: float = 0.1
 const TOLERANCE: float = 0.001
 const EVERYWHERE: float = 1000.0
 ## Per quanti secondi di gioco aspettare al massimo una ricarica.
@@ -61,8 +59,6 @@ var _kills_with_technique: int = 0
 var _level: PackedInt32Array = PackedInt32Array([1, 1, 1])
 var _xp: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 var _shots: Array[AttackInfo] = []
-var _probing: bool = false
-var _probe_entries: Array = []  # [posizione, danno]
 var _terrified_by: PackedInt32Array = PackedInt32Array([0, 0, 0])
 var _burn_ends: Array = []  # [posizione, autore]
 var _offers: Array = []  # [mostro, da stadio, a stadio, come]
@@ -90,14 +86,12 @@ func _ready() -> void:
 	squad.base_attack_fired.connect(_on_base_attack_fired)
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_defeated_by.connect(_on_enemies_defeated_by)
-	horde.enemies_hit.connect(_on_enemies_hit)
 	horde.enemies_terrified.connect(_on_enemies_terrified)
 	horde.burns_ended.connect(_on_burns_ended)
 	monster_levels.level_changed.connect(_on_level_changed)
 	evolution.evolution_offered.connect(_on_evolution_offered)
 	combat.trap_sprung.connect(func(point: Vector2) -> void: _sprung.append([_time, point]))
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
-	# Nessuna passiva all'inizio: Preda la mette la prova.
 	squad.on_squad_chosen(squad_members)
 	_run.call_deferred()
 
@@ -114,7 +108,7 @@ func _run() -> void:
 	print("Colpi con l'autore: squadra %s, %s, %s." % [squad_members[0].name_at(0), squad_members[1].name_at(0), squad_members[2].name_at(0)])
 	await _wait(0.5)
 	await _test_needle_xp()
-	await _test_prey()
+	await _test_needle_author()
 	await _test_shot_states()
 	await _test_badger_fallback()
 	# La folla attorno alla tagliola dipende da dove passa la corrente di
@@ -157,60 +151,19 @@ func _test_needle_xp() -> void:
 	await _clear_horde()
 
 
-# 2. Preda: colpi di prova sullo stesso nemico nello stesso frame.
-func _test_prey() -> void:
-	_current = "2. Preda"
-	var prey: PassiveData = squad_members[HUMMINGBIRD].stages[0].passives[1]
-	print("2. Preda (+%d%% a colpo, fino a %d volte)" % [int(prey.bonus * 100.0), prey.count])
-	# Gli aghi veri senza Preda non toccano il conto dei nemici.
-	squad.set_passive(HUMMINGBIRD, null)
+# 2. Gli aghi veri: ognuno sa che l'ha sparato il colibrì.
+func _test_needle_author() -> void:
+	_current = "2. autore degli aghi"
+	print("2. Gli aghi veri portano il colibrì come autore")
 	horde.spawn(12, TARGET)
-	await _wait(0.6)
-	var first: Vector2 = horde.nearest_enemy_position(_tamer_pos, EVERYWHERE)
-	var second: Vector2 = horde.nearest_enemy_position(_tamer_pos, EVERYWHERE, _tamer_pos.distance_to(first) + 0.01)
-	var probe: AttackInfo = AttackInfo.new(PROBE_DAMAGE, null, false)
-	probe.leaves_mark = false
-	probe.source = HUMMINGBIRD
-	probe.prey_bonus = prey.bonus
-	probe.prey_count = prey.count
-	var hits_on_first: int = prey.count + 3
-	_probe_entries.clear()
-	_probing = true
-	for n: int in hits_on_first:
-		horde.hit_first_enemy(first, 0.01, probe)
-	horde.hit_first_enemy(second, 0.01, probe)
-	await horde.enemies_hit
-	_probing = false
-	var on_first: Array = []
-	var on_second: Array = []
-	for entry: Array in _probe_entries:
-		if entry[0] == first:
-			on_first.append(entry[1])
-		elif entry[0] == second:
-			on_second.append(entry[1])
-	var right: int = 0
-	var seen: PackedStringArray = PackedStringArray()
-	for k: int in on_first.size():
-		var expected: float = 1.0 + prey.bonus * mini(k, prey.count)
-		var ratio: float = on_first[k] / PROBE_DAMAGE
-		seen.append("%.2f" % ratio)
-		if absf(ratio - expected) < 0.001:
-			right += 1
-	_check("2", "stesso nemico: x1, x%.2f, x%.2f... fino a x%.2f e poi fermo" % [1.0 + prey.bonus, 1.0 + prey.bonus * 2.0, 1.0 + prey.bonus * prey.count], on_first.size() == hits_on_first and right == hits_on_first, "%d colpi: %s" % [on_first.size(), " ".join(seen)])
-	_check("2", "un altro nemico riparte da x1", on_second.size() == 1 and absf(on_second[0] / PROBE_DAMAGE - 1.0) < 0.001, "colpi: %s" % str(on_second))
-	# Con la passiva gli aghi veri portano il bonus, col colibrì come autore.
-	squad.set_passive(HUMMINGBIRD, prey)
 	_shots.clear()
-	await _wait(2.5)
 	var mine: int = 0
-	var carrying: int = 0
-	for attack: AttackInfo in _shots:
-		if attack.source == HUMMINGBIRD:
-			mine += 1
-			if is_equal_approx(attack.prey_bonus, prey.bonus) and attack.prey_count == prey.count:
-				carrying += 1
-	_check("2", "gli aghi veri portano Preda", mine >= 3 and carrying == mine, "%d aghi, %d con Preda" % [mine, carrying])
-	squad.set_passive(HUMMINGBIRD, null)
+	var waited: float = 0.0
+	while mine < 3 and waited < WAIT_LIMIT:
+		await _wait(0.1)
+		waited += 0.1
+		mine = _shots.filter(func(attack: AttackInfo) -> bool: return attack.source == HUMMINGBIRD).size()
+	_check("2", "gli aghi portano il colibrì come autore, e nessun colpo è senza", mine >= 3 and _shots.all(func(attack: AttackInfo) -> bool: return attack.source >= 0), "%d aghi su %d colpi in %.1f s" % [mine, _shots.size(), waited])
 	await _clear_horde()
 
 
@@ -363,14 +316,6 @@ func _on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techni
 				_kills_with_technique += 1
 
 
-func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:
-	if not _probing:
-		return
-	for k: int in positions.size():
-		if amounts[k] > 0.0 and amounts[k] < PROBE_LIMIT:
-			_probe_entries.append([positions[k], amounts[k]])
-
-
 func _on_enemies_terrified(count: int, source: int) -> void:
 	if source >= 0 and source < 3:
 		_terrified_by[source] += count
@@ -387,10 +332,10 @@ func _on_level_changed(monster: int, level: int, xp: float, _needed: float) -> v
 		_xp[monster] = xp
 
 
-# Come la schermata dell'evoluzione: sceglie la prima passiva.
+# Come la schermata dell'evoluzione: conferma.
 func _on_evolution_offered(monster: int, _data: MonsterData, from_stage: int, to_stage: int, how: String) -> void:
 	_offers.append([monster, from_stage, to_stage, how])
-	evolution.on_passive_picked.call_deferred(0)
+	evolution.on_confirmed.call_deferred()
 
 
 # --- Aiuti -----------------------------------------------------------------------

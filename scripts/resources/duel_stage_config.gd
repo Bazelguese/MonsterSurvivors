@@ -90,6 +90,11 @@ const FRAME_SIDE: float = 1.35
 ## "Tutti insieme": quanto passa fra un mostro e l'altro, quanto dura il salto.
 @export var rally_gap: float = 0.13
 @export var rally_hop: float = 0.3
+## "Cambia": quanto vicino al domatore svanisce chi esce e nasce chi entra (0 = addosso a
+## lui, 1 = al suo posto), e che parte della scena prendono l'uscita e l'entrata.
+@export_range(0.0, 1.0, 0.05) var swap_beside: float = 0.3
+@export_range(0.1, 0.6, 0.01) var swap_leave_share: float = 0.36
+@export_range(0.1, 0.6, 0.01) var swap_enter_share: float = 0.38
 @export_group("Inquadrature di fine duello")
 ## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
 ## suo look_at si conta da lui).
@@ -177,6 +182,13 @@ const FRAME_SIDE: float = 1.35
 @export var entrance: bool = true
 @export var entrance_times: Vector3 = Vector3(1.0, 0.9, 0.9)
 @export var curtain_seconds: float = 0.35
+## Arrivando dalla scena in cui cade nella tana: in quanto si scioglie l'ultimo fotogramma di prima; quanto si
+## resta contro i suoi occhi, col titolo mentre la camera arretra, e della camera che va alla generale; a che secondo dello
+## scatto del volto (STIR) comincia; l'inquadratura, contata dagli occhi.
+@export var frame_seconds: float = 0.55
+@export var eyes_entrance_times: Vector3 = Vector3(0.75, 1.25, 0.9)
+@export var eyes_entrance_from: float = 2.35
+@export var downed_eyes_shot: DuelShot
 @export var skip_seconds: float = 0.3
 ## Il ruggito: in quanto la camera ci va e il boss si alza, la scossa, e quante
 ## volte più della loro luce brillano gli occhi.
@@ -670,6 +682,9 @@ func act_of(move: TechniqueData) -> DuelMoveData.Act:
 	if move == null:
 		return DuelMoveData.Act.ASSAULT
 	var data: DuelMoveData = move.duel if move.duel != null else move.source_file().duel
+	if data != null and data.act == DuelMoveData.Act.BY_ZONE:
+		# Lo dice già la sua copia (TechniqueData.fitted_to): chi sta vicino corre.
+		return DuelMoveData.Act.ASSAULT if move.effect == TechniqueData.Effect.LEAP_AND_BURN else DuelMoveData.Act.SHOT
 	if data != null and data.act != DuelMoveData.Act.BY_GESTURE:
 		return data.act
 	# Una mossa che scoppia il giro dopo, al lancio, è una cosa messa a terra.

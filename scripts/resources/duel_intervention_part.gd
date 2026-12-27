@@ -30,6 +30,7 @@ enum Kind {
 	THORNS,  ## amount di quello che prende chi interviene torna al boss
 	CHEAPER,  ## nel turno dopo le mosse del bersaglio costano amount Focus in meno (se è il domatore: di chi interviene)
 	STRONGER,  ## nel turno dopo il bersaglio, se è un mostro, fa amount di danno in più
+	GIVE_BACK,  ## quello che ferma lo scudo dell'intervento torna al boss a fine attacco: amount a scudo finito, in proporzione se ne resta
 }
 ## Quando vale: adesso (o a fine attacco), a ogni colpo dell'attacco, anche per gli
 ## attacchi che restano in questo turno, solo per l'attacco dopo.

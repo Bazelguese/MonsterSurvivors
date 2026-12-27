@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
-[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="7"]
@@ -13,20 +12,6 @@
 
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
-
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Stomaco senza fondo"
-description = "La fame sale il doppio più in fretta."
-effect = 15
-multiplier = 2.0
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Brivido"
-description = "I nemici terrorizzati prendono più danno dai suoi graffi."
-effect = 16
-bonus = 0.4
 
 [sub_resource type="Resource" id="sig_stage_1_1"]
 script = ExtResource("move_entry")
@@ -43,17 +28,6 @@ sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 1
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Divorare"
-description = "Ogni nemico corrotto che uccide gli dà graffi più veloci per qualche secondo; si somma."
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Bava corrotta"
-description = "Molto affamato, i nemici che graffia restano corrotti il doppio del tempo."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
@@ -64,22 +38,11 @@ script = ExtResource("2")
 display_name = "Tessonasso"
 sprite = ExtResource("7")
 sprite_size = 1.6
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 1
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 2
 evolution_feat = 5
 evolution_count = 4
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Morso mostruoso"
-description = "Ogni quattro graffi, il quinto è un morso enorme ad area."
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Occhi sulle strisce"
-description = "Third Eye si apre tutto attorno a lui."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")
@@ -90,7 +53,6 @@ script = ExtResource("2")
 display_name = "Rampasso"
 sprite = ExtResource("8")
 sprite_size = 2.2
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 1
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 2

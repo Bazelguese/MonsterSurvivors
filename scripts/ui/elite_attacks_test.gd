@@ -270,7 +270,7 @@ func _play() -> void:
 	await _frames(3)
 	_horde.spawn(CROWD, 0)
 	var kinds: Array[EnemyData] = _kinds()
-	_check("dati", "8 élite, ognuno con 2 tecniche della sua linea", _all_have_two(kinds), "")
+	_check("dati", "8 élite, ognuno con 2 tecniche della sua linea o del suo elemento", _all_have_two(kinds), "")
 	for n: int in kinds.size():
 		var files: PackedStringArray = PackedStringArray()
 		var names: PackedStringArray = PackedStringArray()
@@ -670,11 +670,13 @@ func _all_have_two(kinds: Array[EnemyData]) -> bool:
 		entries.append_array(kind.monster.start_moves)
 		entries.append_array(kind.monster.level_moves)
 		entries.append_array(kind.monster.goal_moves)
+		entries.append_array(kind.monster.stage_moves)
 		for entry: MoveEntry in entries:
 			if entry.exists():
 				own.append(entry.move)
 		for technique: TechniqueData in kind.elite_techniques:
-			if not own.has(technique):
+			# Thunderhead è dell'élite di Fulmine anche se dal passo N7 il lemure non la impara più.
+			if not own.has(technique) and not (technique.move_kind == TechniqueData.MoveKind.ELEMENT and kind.types.has(technique.type)):
 				return false
 	return true
 

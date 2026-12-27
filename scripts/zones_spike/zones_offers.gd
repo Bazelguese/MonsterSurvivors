@@ -110,13 +110,17 @@ func offers_for(code: String, team: Array[MonsterData], refused: Array[MonsterDa
 
 ## La passiva con cui arriva: una delle due del suo stadio 1.
 func passive_for(code: String, monster: MonsterData) -> PassiveData:
-	var options: Array[PassiveData] = monster.passives_at(0)
+	var options: Array[PassiveData] = monster.passives
 	return null if options.is_empty() else options[_luck("%s passiva %s" % [code, monster.name_at(0)]).randi() % options.size()]
 
 
 ## Se other batte un elemento a cui first è debole.
 func helps(first: MonsterData, other: MonsterData) -> bool:
-	return chart.elements().any(func(threat: TypeData) -> bool: return chart.hits_weakness(threat, first.elements()) and chart.hits_weakness(other.primary_type, [threat]))
+	return covers(chart, first, other)
+
+
+static func covers(table: TypeChart, first: MonsterData, other: MonsterData) -> bool:
+	return table.elements().any(func(threat: TypeData) -> bool: return table.hits_weakness(threat, first.elements()) and table.hits_weakness(other.primary_type, [threat]))
 
 
 func _names(team: Array[MonsterData]) -> String:

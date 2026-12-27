@@ -1,7 +1,7 @@
 class_name ZonesMapState
 extends RefCounted
 ## Quello che la mappa sa della partita: lo riempie ZonesMap dai segnali, lo leggono chi compone le
-## scritte (ZonesMapFacts) e chi disegna il plastico (ZonesMapBoard).
+## scritte (ZonesMapFacts) e chi disegna il libro (ZonesMapBook).
 
 var config: ZonesConfig
 var elapsed: float = 0.0
@@ -40,6 +40,9 @@ var storm_at: Vector2 = Vector2.INF
 var storm_radius: float = 0.0
 var storm_strength: float = 0.0
 
+
+## Il segno messo sulla mappa, con dov'è adesso (null = nessuno), e la strada per arrivarci.
+var mark: ZonesMapThing
 
 ## La squadra, per dire chi apre un ostacolo o entra in un passaggio.
 var monsters: Dictionary[int, MonsterData] = {}

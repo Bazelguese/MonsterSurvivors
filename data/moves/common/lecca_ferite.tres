@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/no_element.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/common/lecca_ferite.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/sap.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/lecca_ferite.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"mend_haste"
+mode = 3
+amount = 0.4
+
+[sub_resource type="Resource" id="change_1"]
+script = ExtResource("alt_change")
+property = &"mend_haste_seconds"
+mode = 3
+amount = 5.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"lecca_ferite_haste"
+family = 2
+short_name = "chi è curato corre"
+text = "Chi è curato si muove più in fretta del 40% per 5 secondi."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0"), SubResource("change_1")])
+
+[resource]
+script = ExtResource("1")
+trains = 6
+display_name = "Lecca ferite"
+type = ExtResource("2")
+move_kind = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_mark = false
+leaves_element_state = false
+shape = 3
+ally_target = 2
+cooldown = 18.0
+heal_fraction = 0.25
+effect = 26
+duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Imboscata"
+description = "Le sue mosse possono partire da un cespuglio, un muro o una pozza della squadra."
+duel_text = "se resta ferma e c'è qualcosa in campo si nasconde: poi trova il boss già preparato."
+effect = 12
+radius = 12.0

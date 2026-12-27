@@ -46,7 +46,7 @@ La regola di combattimento ("ti imita") resta quella di `docs/PROGETTI_BOSS_QUAR
 - **P3, il duello (fatto il 2026-12-27, solo nel duello di prova):** Davide ha rimandato il posto ("Ci pensiamo poi") e ha scelto "Padrone nel duello": tasto B, poi Tab. Vita, elementi e attacchi sono quelli di Rampasso, in prestito. Colpisce buttandosi addosso con tutto il corpo: zampata, artigliata, morso, e da lontano sputa. A metà vita si strappa la faccia e combatte a quattro zampe.
 - **P3, correzioni (2026-12-27):** Davide: "sembra piccolo", "le animazioni fanno ridere", "non guarda mai il bersaglio", "sono da rifinire le animazioni da attacco". Fra i due corpi di prova ha scelto "lunghissimo", con la testa più grande ("se viene sproporzionata va bene, purché resti inquietante e non esageratamente ridicola"). Rifatti: proporzioni (`tools/padrone_proportions.py`), tutti i movimenti (pesanti, testa bassa, niente voli), attacchi (carica, corpo che ci cade sopra, tempo di rialzarsi), sguardo sul bersaglio (`BossModel.watch`, misurato da una prova). **Aspetta il suo giudizio.**
 - **P4, gli attacchi e la regola.**
-- **P5, la tana.**
+- **P5, la tana.** Compresi i movimenti dell'ingresso (`arise`, `bow`, `leer`, `command`, `crush`, `stir`), che ha solo L'ultimo domatore.
 - **P6, la prova generale.**
 
 ## Decide Davide

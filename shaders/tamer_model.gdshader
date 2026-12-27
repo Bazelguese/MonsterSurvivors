@@ -21,10 +21,17 @@ uniform vec3 rim_direction = vec3(0.5, 0.8, -0.2);
 // Il lampo di quando è colpito: 0 = niente, 1 = tutto di quel colore.
 uniform vec3 hit_color : source_color = vec3(1.0);
 uniform float hit_flash = 0.0;
-// Una tinta che resta (l'Abbraccio della medusa): l'alfa dice quanta.
-uniform vec4 tint : source_color = vec4(0.0);
+// Più vicino di così alla camera si dissolve a quadretti (la mappa: gli si passa sopra la spalla). 0 = mai.
+uniform float near_fade = 0.0;
 
 void fragment() {
+	if (near_fade > 0.0) {
+		ivec2 cell = ivec2(FRAGCOORD.xy / 3.0) % 4;
+		int step_of = ((cell.x ^ cell.y) & 1) * 8 + (cell.y & 1) * 4 + (((cell.x ^ cell.y) >> 1) & 1) * 2 + ((cell.y >> 1) & 1);
+		if (clamp((length(VERTEX) - near_fade) / (near_fade * 0.15) + 1.0, 0.0, 1.0) <= (float(step_of) + 0.5) / 16.0) {
+			discard;
+		}
+	}
 	vec3 n = normalize(NORMAL);
 	float lit = dot(n, normalize(light_from)) * 0.5 + 0.5;
 	vec3 tone = mix(tone_dark, tone_middle, smoothstep(step_low - step_soft, step_low + step_soft, lit));
@@ -40,6 +47,5 @@ void fragment() {
 	edge = min(edge, 1.3 - abs(dot(flat_n, normalize(VIEW))));
 	float from_above = clamp(dot(n, normalize(rim_direction)) * 1.6, 0.0, 1.0);
 	color += rim_color * smoothstep(rim_from, 1.0, edge) * from_above * rim_strength * (0.3 + paint.rgb * 1.4) * (1.0 - glows);
-	color = mix(color, tint.rgb, tint.a);
 	ALBEDO = mix(color, hit_color, hit_flash);
 }

@@ -8,7 +8,7 @@ extends Control
 const CONFIG_PATH: String = "res://data/config/links.tres"
 const GAME: PackedScene = preload("res://scenes/main.tscn")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
-const MOVE_FOLDERS: Array[String] = ["signatures", "fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body"]
+const MOVE_FOLDERS: Array[String] = ["signatures", "fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "common"]
 const MONSTERS: Array[String] = [
 	"res://data/monsters/furetto_mascherato.tres",
 	"res://data/monsters/medusa_ciclope.tres",
@@ -21,8 +21,8 @@ const MONSTERS: Array[String] = [
 ]
 ## Quante mosse hanno ogni carattere (progetto dei colpi legati, parte 2).
 const COUNTS: Dictionary = {
-	"Apripista": 8, "Ancora": 7, "Spalla": 12, "Perno": 7, "Valanga": 8, "Linfa": 7,
-	"Miccia": 5, "Chiusura": 9, "Detonatore": 6, "Raccolto": 6, "Gancio": 8, "Domino": 7,
+	"Apripista": 9, "Ancora": 9, "Spalla": 15, "Perno": 8, "Valanga": 8, "Linfa": 8,
+	"Miccia": 5, "Chiusura": 9, "Detonatore": 6, "Raccolto": 7, "Gancio": 8, "Domino": 8,
 }
 ## Quando vale ogni carattere.
 const WHENS: Dictionary = {
@@ -103,7 +103,7 @@ func _check_config() -> void:
 
 
 func _check_moves() -> void:
-	_check(_moves.size() == 90, "le mosse sono 90 (%d)" % _moves.size())
+	_check(_moves.size() == 100, "le mosse sono 100 (%d)" % _moves.size())
 	var known: Array[MoveCharacterData] = (load(CONFIG_PATH) as LinksConfig).characters
 	var counts: Dictionary = {}
 	var without: PackedStringArray = []

@@ -6,6 +6,11 @@ extends Resource
 ## Contro chi (vuoto = il boss della scena del duello).
 @export var boss: BossData
 @export var fighters: Array[DuelFighter] = []
+## Chi è in riserva: può entrare con l'ordine "Cambia" (docs/PIANO_CAMBIO_DUELLO.md).
+@export var reserve: Array[DuelFighter] = []
+## Squadra scritta a mano: il livello dei suoi mostri. Le loro statistiche si ricavano da
+## qui (DuelFighter.grown) invece che dai numeri scritti. 0 = i numeri scritti.
+@export var level: int = 0
 @export var tamer_hp: int = 0
 @export var tamer_max_hp: int = 0
 ## Il Focus con cui si arriva.
@@ -24,6 +29,10 @@ extends Resource
 @export var boss_damage_multiplier: float = 1.0
 ## Il boss comincia già a terra (è appena caduto nella tana, mappa delle zone).
 @export var boss_starts_down: bool = false
+## Il duello riparte dagli occhi del boss, dov'è finita la scena in cui cade (ZonesEntrance), e l'ultima
+## cosa che si vedeva lì (null = non c'è, per esempio senza schermo).
+var opens_on_eyes: bool = false
+var last_frame: Texture2D
 ## Quanti colpi di Squilibrio ha già preso, appena è in piedi (le roccaforti liberate).
 @export var boss_notches: int = 0
 ## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere
@@ -51,4 +60,40 @@ func for_class(tamer: ClassData) -> DuelSetup:
 	out.tamer_class = tamer
 	if tamer != null and tamer.field_monsters > 0:
 		out.fighters = fighters.slice(0, tamer.field_monsters)
+	return out
+
+
+## La stessa squadra con una delle tre passive di ogni mostro (2 = la nascosta): per le
+## squadre di prova.
+func with_passives(which: int) -> DuelSetup:
+	var out: DuelSetup = duplicate() as DuelSetup
+	out.fighters = _with_passive(fighters, which)
+	out.reserve = _with_passive(reserve, which)
+	return out
+
+
+static func _with_passive(list: Array[DuelFighter], which: int) -> Array[DuelFighter]:
+	var out: Array[DuelFighter] = []
+	for fighter: DuelFighter in list:
+		var one: DuelFighter = fighter.duplicate() as DuelFighter
+		var all: Array[PassiveData] = one.monster.all_passives()
+		one.passive = all[which] if which >= 0 and which < all.size() else null
+		out.append(one)
+	return out
+
+
+## La squadra pronta per il duello: con un livello, le statistiche di mostri veri.
+func grown(stats: MonsterStatsConfig) -> DuelSetup:
+	if level <= 0 or stats == null:
+		return self
+	var out: DuelSetup = duplicate() as DuelSetup
+	var all: Array[DuelFighter] = []
+	for fighter: DuelFighter in fighters:
+		all.append(fighter.grown(stats, level))
+	out.fighters = all
+	var outside: Array[DuelFighter] = []
+	for fighter: DuelFighter in reserve:
+		outside.append(fighter.grown(stats, level))
+	out.reserve = outside
+	out.level = 0
 	return out

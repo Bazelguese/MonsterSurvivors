@@ -10,16 +10,11 @@
 script = ExtResource("iv_p")
 amount = 0.35
 
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-kind = 9
-count = 1
-
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 2
-text = "−35%, boss indebolito."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+text = "−35%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
@@ -27,7 +22,7 @@ weight = 0
 role = 0
 opening = ExtResource("opening")
 text = "Indebolisce il boss più del normale: i suoi colpi fanno meno della metà del danno."
-note = "i suoi colpi fanno il 40%"
+note = "i suoi colpi fanno il {weak}%"
 damage = 8.0
 state_strength = 0.4
 intervention = SubResource("iv")

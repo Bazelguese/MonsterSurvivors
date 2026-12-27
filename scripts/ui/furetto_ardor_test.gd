@@ -6,8 +6,7 @@ extends CanvasLayer
 ## 1. all'inizio: l'ardore c'è, vuoto, e si vede nell'HUD e nella scheda del
 ##    furetto nella lista del Focus; le descrizioni delle mosse;
 ## 2. l'obiettivo "ardore al massimo 5 volte" (Powder Keg) contato dal sistema
-##    Mosse col segnale dell'ardore, una volta per ogni arrivo al massimo, e
-##    "bruciatura che cresce 5 volte" (Fan the Flames), contato dal passo M7;
+##    Mosse col segnale dell'ardore, una volta per ogni arrivo al massimo;
 ## 3. la stoccata a segno accende l'ardore, una volta per stoccata anche se
 ##    trapassa più nemici;
 ## 4. da fermo si spegne piano: niente per i primi secondi, poi a velocità
@@ -16,10 +15,9 @@ extends CanvasLayer
 ##    Lance no; il danno di tutte le sue tecniche cresce con l'ardore;
 ## 6. Flèche (stadio 3) lo consuma tutto: danno e area crescono in proporzione
 ##    a quanto era acceso, poi l'ardore è a zero e il balzo non lo riaccende;
-## 7. Brace viva: mai sotto metà, né spegnendosi né con Flèche;
-## 8. Passo ardente: la scia di fuoco lungo lo scatto e il balzo, e il fuoco
-##    delle tecniche dura come senza la passiva (non più il doppio);
-## 9. come si vede: il bagliore sulla maschera dello sprite (spento a zero,
+## 7. le fiamme di Riposte: durano quanto dice la mossa, dove atterra, senza
+##    scia lungo lo scatto;
+## 8. come si vede: il bagliore sulla maschera dello sprite (spento a zero,
 ##    più forte con più ardore, al punto della maschera, specchiato con lo
 ##    sprite, e allo stadio 3 al punto del nuovo disegno).
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
@@ -62,8 +60,6 @@ const KILL_DAMAGE: float = 10000000.0
 const THRUST_FIRST: float = 0.9
 const THRUST_STEP: float = 0.6
 ## Flame Lance per l'obiettivo: i nemici in fila a tanto dal furetto e fra loro.
-const LANCE_FIRST: float = 3.0
-const LANCE_STEP: float = 1.5
 ## Flèche: il punto mirato, a tanto dal furetto.
 const LEAP_DISTANCE: float = 5.0
 
@@ -171,10 +167,9 @@ func _run() -> void:
 	await _test_fade()
 	await _test_dashes()
 	await _test_glow(0)
-	await _test_passo_ardente()
+	await _test_riposte_fire()
 	await _evolve_to_three()
 	await _test_fleche()
-	await _test_live_ember()
 	await _test_glow(2)
 	_report()
 
@@ -212,15 +207,14 @@ func _test_start() -> void:
 # --- 2. Gli obiettivi ------------------------------------------------------------
 
 # Powder Keg: ogni arrivo al massimo conta 1 (restarci no); dopo 5 l'obiettivo
-# è raggiunto e Powder Keg (dal passo M20 ha il suo file) va in attesa. Fan the
-# Flames: le bruciature che crescono coi colpi di Flame Lance.
+# è raggiunto e Powder Keg (dal passo M20 ha il suo file) va in attesa.
 func _test_goals() -> void:
 	var group: String = "obiettivi"
 	_current = group
 	var keg: MoveEntry = _goal_row(MoveEntry.Goal.ARDOR_MAXED)
-	var fan: MoveEntry = _goal_row(MoveEntry.Goal.BURN_GROWN)
-	_check(group, "le righe della lista: %s %d → %s, %s %d → %s" % [keg.goal_text if keg != null else "?", keg.goal_count if keg != null else 0, keg.planned_name if keg != null else "?", fan.goal_text if fan != null else "?", fan.goal_count if fan != null else 0, fan.planned_name if fan != null else "?"], keg != null and fan != null and keg.planned_name == "Powder Keg" and fan.planned_name == "Fan the Flames" and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.ARDOR_MAXED) and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.BURN_GROWN), "")
-	if keg == null or fan == null:
+	_check(group, "la riga della lista: %s %d → %s" % [keg.goal_text if keg != null else "?", keg.goal_count if keg != null else 0, keg.planned_name if keg != null else "?"], keg != null and keg.planned_name == "Powder Keg" and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.ARDOR_MAXED), "")
+	_check(group, "far crescere la bruciatura non è più un obiettivo suo (passo N7)", _goal_row(MoveEntry.Goal.BURN_GROWN) == null, "")
+	if keg == null:
 		return
 	var maxed_from: int = _maxed.size()
 	for k: int in keg.goal_count - 1:
@@ -244,35 +238,6 @@ func _test_goals() -> void:
 	squad._gain_ardor(FURETTO, _data.ardor_max)
 	_check(group, "un altro arrivo al massimo non lo raggiunge di nuovo", _goals.slice(reached_from).size() == 1, "")
 	squad._set_ardor(FURETTO, 0.0)
-	# Fan the Flames: tre nemici in fila, Flame Lance li trapassa tre volte.
-	# La prima mette la bruciatura, le altre due la fanno crescere: 6 ≥ 5 (il
-	# conto si ferma a 5). Il furetto sta fermo per tutte e tre: da libero
-	# scatterebbe in mezzo alla fila (il gruppo più fitto), lasciandosi alle
-	# spalle il primo nemico.
-	var lance: int = _slot_of_move(FURETTO, FLAME_LANCE)
-	_kill_all()
-	await _wait(0.3)
-	await _wait_free([FURETTO])
-	var origin: Vector2 = squad._world_positions[FURETTO]
-	var row: PackedVector2Array = PackedVector2Array()
-	for k: int in 3:
-		row.append(origin + Vector2(LANCE_FIRST + LANCE_STEP * k, 0.0))
-	_place(row)
-	_stand_still(FURETTO, true)
-	var struck_from: int = _struck.size()
-	var grown: Array = []
-	for cast: int in 3:
-		await _wait_free([FURETTO])
-		var at: Vector2 = squad._world_positions[FURETTO]
-		_cast(lance, at, at + Vector2(FLAME_LANCE.attack_range, 0.0))
-		await _wait_launch(lance)
-		await _wait(0.2)
-		grown.append(moves.goal_count(FURETTO, MoveEntry.Goal.BURN_GROWN))
-	_stand_still(FURETTO, false)
-	var pierced: Array = _struck.slice(struck_from).filter(func(s: Array) -> bool: return s[2] == FURETTO and s[3] != null and s[3].source_file() == FLAME_LANCE).map(func(s: Array) -> int: return s[1])
-	_check(group, "Fan the Flames: ognuna delle tre lance trapassa tutti e 3 i nemici in fila", pierced == [3, 3, 3], "presi %s" % str(pierced))
-	var fan_reached: Array = _goals.slice(reached_from).filter(func(g: Array) -> bool: return g[0] == FURETTO and g[1] == fan)
-	_check(group, "Fan the Flames: la prima lancia accende 3 bruciature (0 cresciute), la seconda le fa crescere (3), la terza raggiunge %d (contato dal passo M7)" % fan.goal_count, grown == [0, 3, fan.goal_count] and fan_reached.size() == 1, "conti %s, raggiunto %d volte" % [str(grown), fan_reached.size()])
 	_kill_all()
 	await _wait(0.3)
 
@@ -365,8 +330,9 @@ func _test_dashes() -> void:
 			var used: Array = _used.filter(func(u: Array) -> bool: return u[0] == launch[2] and u[1] == slot)
 			_check(group, "%s: danno x%.2f, area uguale" % [tag, multiplier], used.size() == 1 and _near(used[0][2], multiplier) and is_equal_approx(used[0][3], 1.0), str(used.map(func(u: Array) -> String: return "x%.3f, x%.3f" % [u[2], u[3]])))
 			var hits: Array = _areas.filter(func(h: Array) -> bool: return h[0] >= launch[2] and (h[4] as AttackInfo).technique == technique)
+			var base: float = technique.damage_per_second * CombatSystem.BURN_TICK if technique.no_launch_hit else technique.damage
 			var size: float = technique.radius if technique.shape != TechniqueData.Shape.LINE else technique.width
-			_check(group, "%s: il colpo fa %.2f (base %.2f), misura %.2f" % [tag, technique.damage * multiplier, technique.damage, size], hits.size() == 1 and _near((hits[0][4] as AttackInfo).damage, technique.damage * multiplier) and _near(hits[0][3], size), str(hits.map(func(h: Array) -> String: return "%.2f, %.2f" % [(h[4] as AttackInfo).damage, h[3]])))
+			_check(group, "%s: il colpo fa %.2f (base %.2f), misura %.2f" % [tag, base * multiplier, base, size], hits.size() == 1 and _near((hits[0][4] as AttackInfo).damage, base * multiplier) and _near(hits[0][3], size), str(hits.map(func(h: Array) -> String: return "%.2f, %.2f" % [(h[4] as AttackInfo).damage, h[3]])))
 			if not hits.is_empty():
 				damages.append((hits[0][4] as AttackInfo).damage)
 			var gain: float = _data.ardor_per_dash if Squad._moves_monster(move) else 0.0
@@ -383,7 +349,6 @@ func _test_dashes() -> void:
 func _test_fleche() -> void:
 	var group: String = "Flèche"
 	_current = group
-	squad.set_passive(FURETTO, null)
 	var slot: int = _slot_of_move(FURETTO, FLECHE)
 	if slot == -1:
 		_check(group, "il furetto ce l'ha allo stadio 3", false, _moves_text(FURETTO))
@@ -438,75 +403,33 @@ func _test_fleche() -> void:
 	_check(group, "il colpo cresce in proporzione all'ardore (pieno: più di 3 volte il danno di base)", ok, "danni %s, raggi %s" % [str(damages), str(radii)])
 
 
-# --- 7. Brace viva --------------------------------------------------------------------
+# --- 7. Le fiamme di Riposte ------------------------------------------------------------
 
-func _test_live_ember() -> void:
-	var p: PassiveData = _data.stages[1].passives[0]
-	var group: String = p.display_name
+# La zona in fiamme dove atterra dura come la tecnica; niente fuoco lungo lo scatto.
+func _test_riposte_fire() -> void:
+	var group: String = "fiamme di Riposte"
 	_current = group
-	var half: float = _data.ardor_max * p.floor_fraction
-	_check(group, "è la passiva dello stadio 2 al posto di Impeto ardente", p.effect == PassiveData.Effect.LIVE_EMBER and p.floor_fraction > 0.0 and p.display_name == "Brace viva", "")
-	squad.set_passive(FURETTO, null)
-	squad._set_ardor(FURETTO, 0.0)
-	squad.set_passive(FURETTO, p)
-	_check(group, "scelta, l'ardore sale subito a metà (%.1f)" % half, is_equal_approx(squad.ardor_of(FURETTO), half) and hud._ardor.get(FURETTO, Vector2.ZERO).is_equal_approx(Vector2(half, _data.ardor_max)), "ardore %.2f" % squad.ardor_of(FURETTO))
-	squad._gain_ardor(FURETTO, _data.ardor_max)
-	await _wait(_data.ardor_idle_seconds + (_data.ardor_max - half) / _data.ardor_fade_per_second + 1.0)
-	_check(group, "da fermo si spegne fino a metà e lì si ferma", is_equal_approx(squad.ardor_of(FURETTO), half), "ardore %.2f" % squad.ardor_of(FURETTO))
-	# Flèche a ardore pieno: il colpo pieno, poi resta a metà.
-	var slot: int = _slot_of_move(FURETTO, FLECHE)
-	var technique: TechniqueData = _techniques[slot]
-	await _wait_free([FURETTO])
-	squad._cooldown_left[slot] = 0.0
-	squad._gain_ardor(FURETTO, _data.ardor_max)
-	var at: Vector2 = squad._world_positions[FURETTO]
-	_cast(slot, at + Vector2(LEAP_DISTANCE, 0.0), at + Vector2(LEAP_DISTANCE, 0.0))
-	var launch: Array = await _wait_launch(slot)
-	var used: Array = _used.filter(func(u: Array) -> bool: return not launch.is_empty() and u[0] == launch[2] and u[1] == slot)
-	_check(group, "Flèche a ardore pieno fa il colpo pieno (x%.1f) e l'ardore resta a metà" % (1.0 + technique.ardor_damage_bonus), used.size() == 1 and _near(used[0][2], 1.0 + technique.ardor_damage_bonus) and is_equal_approx(squad.ardor_of(FURETTO), half), "ardore %.2f" % squad.ardor_of(FURETTO))
-	await _wait(1.0)
-	squad.set_passive(FURETTO, null)
-	await _wait(_data.ardor_idle_seconds + half / _data.ardor_fade_per_second + 1.0)
-	_check(group, "tolta la passiva, si spegne del tutto", is_zero_approx(squad.ardor_of(FURETTO)), "ardore %.2f" % squad.ardor_of(FURETTO))
-
-
-# --- 8. Passo ardente -------------------------------------------------------------------
-
-# Riposte, senza e con: la zona in fiamme dove atterra dura come la tecnica
-# (non più il doppio); con la passiva c'è la scia di fuoco lungo lo scatto.
-func _test_passo_ardente() -> void:
-	var p: PassiveData = _data.stages[0].passives[1]
 	var slot: int = _slot_of_move(FURETTO, RIPOSTE)
 	var technique: TechniqueData = _techniques[slot]
-	_check(p.display_name, "non allunga più il fuoco (nessun moltiplicatore nei dati)", p.effect == PassiveData.Effect.FIRE_STEPS and is_equal_approx(p.multiplier, 1.0) and p.width > 0.0, "moltiplicatore %.2f" % p.multiplier)
 	_kill_all()
-	for with: bool in [false, true]:
-		var tag: String = "%s, %s" % [technique.display_name, "con la passiva" if with else "senza"]
-		_current = p.display_name
-		squad.set_passive(FURETTO, p if with else null)
-		await _wait_free([FURETTO])
-		# Il furetto lontano dal domatore, così lo scatto è lungo.
-		var at: Vector2 = squad._world_positions[FURETTO]
-		var start: float = _time
-		_cast(slot, at, at)
-		var launch: Array = await _wait_launch(slot)
-		if launch.is_empty():
-			_check(p.display_name, "%s: parte" % tag, false, "")
-			continue
-		await _wait(technique.duration + 1.0)
-		var circles: Array = _tick_spans(RIPOSTE, start, TechniqueData.Shape.CIRCLE)
-		var lines: Array = _tick_spans(RIPOSTE, start, TechniqueData.Shape.LINE)
-		_check(p.display_name, "%s: zona in fiamme per %.1f s (come la tecnica)" % [tag, technique.duration], circles.size() == 1 and absf(circles[0][0] - technique.duration) <= TIME_TOLERANCE, _spans_text(circles))
-		if with:
-			var from: Vector2 = launch[1]
-			_check(p.display_name, "%s: la scia di fuoco dal punto di partenza, per %.1f s" % [tag, technique.duration], lines.size() == 1 and absf(lines[0][0] - technique.duration) <= TIME_TOLERANCE and (lines[0][1] as Vector2).distance_to(from) < 0.5, _spans_text(lines))
-		else:
-			_check(p.display_name, "%s: nessuna scia lungo lo scatto" % tag, lines.is_empty(), _spans_text(lines))
-	squad.set_passive(FURETTO, null)
+	await _wait_free([FURETTO])
+	# Il furetto lontano dal domatore, così lo scatto è lungo.
+	var at: Vector2 = squad._world_positions[FURETTO]
+	var start: float = _time
+	_cast(slot, at, at)
+	var launch: Array = await _wait_launch(slot)
+	if launch.is_empty():
+		_check(group, "parte", false, "")
+		return
+	await _wait(technique.duration + 1.0)
+	var circles: Array = _tick_spans(RIPOSTE, start, TechniqueData.Shape.CIRCLE)
+	var lines: Array = _tick_spans(RIPOSTE, start, TechniqueData.Shape.LINE)
+	_check(group, "zona in fiamme per %.1f s (come la tecnica)" % technique.duration, circles.size() == 1 and absf(circles[0][0] - technique.duration) <= TIME_TOLERANCE, _spans_text(circles))
+	_check(group, "nessuna scia lungo lo scatto", lines.is_empty(), _spans_text(lines))
 	squad._set_ardor(FURETTO, 0.0)
 
 
-# --- 9. Il bagliore sulla maschera -----------------------------------------------------
+# --- 8. Il bagliore sulla maschera -----------------------------------------------------
 
 func _test_glow(stage: int) -> void:
 	var group: String = "bagliore (stadio %d)" % (stage + 1)
@@ -515,7 +438,6 @@ func _test_glow(stage: int) -> void:
 	_check(group, "c'è un bagliore attaccato allo sprite del furetto, e solo a lui", glow != null and is_instance_valid(glow) and glow.get_parent() == squad._view_sprites[FURETTO] and squad._ardor_glows[MEDUSA] == null and squad._ardor_glows[TALPA] == null, "")
 	if glow == null:
 		return
-	squad.set_passive(FURETTO, null)
 	squad._set_ardor(FURETTO, 0.0)
 	await _wait(0.1)
 	_check(group, "spento a ardore zero", not glow.visible, "")
@@ -549,9 +471,9 @@ func _test_glow(stage: int) -> void:
 
 func _evolve_to_three() -> void:
 	_current = "evoluzione"
-	squad.on_stage_change_requested(FURETTO, 1, null)
+	squad.on_stage_change_requested(FURETTO, 1)
 	await _wait(0.2)
-	squad.on_stage_change_requested(FURETTO, 2, null)
+	squad.on_stage_change_requested(FURETTO, 2)
 	await _wait(0.3)
 	var full: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, FLAME_LANCE, FLECHE]
 	_check("evoluzione", "allo stadio 3 arriva Flèche nel quarto posto (%s)" % _names_of(full), _has_moves(FURETTO, full), _moves_text(FURETTO))

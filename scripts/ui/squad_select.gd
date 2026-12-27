@@ -12,7 +12,7 @@ extends CanvasLayer
 ##
 ## Invio va al passo dopo a cui manca qualcosa e, se non manca niente, parte; Esc torna indietro.
 ## Un tasto diretto porta al suo passo, così non cambia mai una cosa che non si vede: 1-8 i mostri,
-## Q E R F le mosse, Z X C le classi. Finché è aperta nessun tasto arriva al gioco.
+## Q E R F T Y le mosse, Z X C le classi. Finché è aperta nessun tasto arriva al gioco.
 ##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa squadra, la stessa classe,
 ## le stesse passive e le stesse mosse, C riporta qui.
@@ -44,8 +44,7 @@ const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## La grandezza del titolo nel guardaroba, che si apre da qui.
 const HEADER_SIZE: int = 120
 ## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
-const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""]]
+const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"]]
 ## Il secondo di un doppio clic non conta.
 const CLICK_WAIT: float = 0.3
 
@@ -67,6 +66,8 @@ const CLICK_WAIT: float = 0.3
 ## canyon la brughiera. Vuoto = niente comando.
 @export_file("*.tscn") var other_game_scene: String = ""
 @export var other_game_text: String = ""
+## La prova "partire da soli" nella brughiera, col tasto O. Vuoto = niente comando.
+@export_file("*.tscn") var solo_game_scene: String = ""
 ## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
 @export var asks_first: bool = false
 
@@ -176,9 +177,9 @@ func _key(event: InputEvent) -> void:
 	for k: int in roster.classes.size():
 		if event.is_action_pressed(StringName("class_%d" % (k + 1))):
 			_pick_class(k)
-	for k: int in MOVE_KEYS.size():
-		if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))):
-			_press_move(k)
+	var move_key: int = MoveChoice.start_key(event, MoveChoice.START_KEYS.size())
+	if move_key != -1:
+		_press_move(move_key)
 	if event.is_action_pressed(&"open_wardrobe"):
 		_open_wardrobe()
 	elif event.is_action_pressed(&"open_trials"):
@@ -406,7 +407,7 @@ func _press_move(choice: int) -> void:
 
 
 func _other_passive() -> int:
-	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives_at(0).size(), 1))
+	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives.size(), 1))
 
 
 func _pick_passive(choice: int) -> void:
@@ -443,7 +444,7 @@ func _trials() -> Array[PackedStringArray]:
 
 
 func _trial_scenes() -> PackedStringArray:
-	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene]
+	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene]
 
 
 static func _low(words: String) -> String:
@@ -466,6 +467,13 @@ func _open_trial(which: int) -> void:
 			_leave_for(canyon_game_scene)
 		"open_other_game":
 			_leave_for(other_game_scene)
+		"open_solo_game":
+			_leave_for(solo_game_scene)
+
+
+## La prossima partita chiede di nuovo la squadra (per chi torna qui da un'altra scena).
+static func ask_next() -> void:
+	_ask_again = true
 
 
 ## La partita da capo, ripartendo da questa schermata. Da collegare al segnale
@@ -646,12 +654,12 @@ func _missing_moves(picked: PackedInt32Array) -> PackedInt32Array:
 
 
 func _passive_index(index: int) -> int:
-	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives_at(0).size() - 1, 0))
+	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives.size() - 1, 0))
 
 
 # La passiva scelta per il mostro index del roster (null se non ne ha).
 func _picked_passive(index: int) -> PassiveData:
-	var options: Array[PassiveData] = roster.monsters[index].passives_at(0)
+	var options: Array[PassiveData] = roster.monsters[index].passives
 	return options[_passive_index(index)] if not options.is_empty() else null
 
 
@@ -678,7 +686,7 @@ func _state() -> FirstState:
 		state.left_out = _order.slice(_field_size())
 	var data: MonsterData = roster.monsters[_looked]
 	state.note = _note_for(data)
-	state.passives = data.passives_at(0)
+	state.passives = data.passives
 	state.passive = _passive_index(_looked)
 	state.moves = data.start_move_choices()
 	state.picked = _picked_moves(_looked)
@@ -726,7 +734,7 @@ func _missing_monsters() -> String:
 
 # Cosa indossa il domatore: gli abiti della classe, un set, o pezzi di set diversi.
 func _worn_words() -> String:
-	if _look.is_plain():
+	if _look.wears_class():
 		return "gli abiti di classe"
 	return _look.sets[0].title if _look.is_whole() else "un po' di tutto"
 

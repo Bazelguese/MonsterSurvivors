@@ -32,12 +32,17 @@ signal volume_strength_changed(strength: float)
 ## volume: toglili tutti (da collegare a clear) e mandali avanti di tanti
 ## secondi (da collegare a advance).
 signal volumes_cleared
+## Da collegare a on_volume_ended di VolumeEffects: un effetto che resta finisce adesso.
+signal volume_ended(at: Vector2)
 signal volumes_advanced(seconds: float)
 
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
+
+## Ogni quanto parte una folata di un cono che resta a terra.
+const GUST_SECONDS: float = 0.45
 
 @export var config: AttackEffectsConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
@@ -231,6 +236,15 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 ## Quello che arriva dopo il lancio (atterraggio del balzo, Trivella che
 ## riemerge, cristalli, tagliole, aree a terra) lo manda il combattimento.
 func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	# Bayonet Charge: la scia arriva fin dove si è fermato (lo dice l'orda, prima di qui).
+	if _charge_stop.is_finite() and technique.skewer > 0.0:
+		b = _charge_stop
+	_charge_stop = Vector2.INF
+	# Latch On: i denti sono addosso a chi ha preso.
+	if _latch_at.is_finite() and technique.latches:
+		a = _latch_at
+		b = _latch_at
+	_latch_at = Vector2.INF
 	var color: Color = technique.type.color
 	var size: float = technique.radius
 	match technique.shape:
@@ -238,6 +252,17 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+	# Le mosse che aiutano un alleato (Incoraggia, Lecca ferite, Riparo): il
+	# disegno è su di lui (a = dov'è), e se è il domatore lo segue.
+	if technique.helps_ally():
+		var on_tamer: bool = technique.ally == TechniqueData.ALLY_TAMER and not ghost
+		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, a, a, config.tamer_ring_radius, color, 0.0, on_tamer):
+			_circle(Sheet.HEAL, a, config.tamer_ring_radius, color, 0.0, on_tamer)
+		if technique.effect == TechniqueData.Effect.SHIELD and on_tamer:
+			# Finché regge, lo scudo attorno al domatore (sui mostri lo dice la barretta).
+			# Arriva quando gli scudetti del suo disegno stanno per sparire.
+			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true, -config.shield_after_seconds)
+		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
 			# Scintilla a tutti: la carica sul mostro (il suo foglio, o la
@@ -306,7 +331,7 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			else:
 				# Passo M26: un colpo che arriva dopo ma non brucia (Downdraft
 				# col suo Scambio) mostra un piccolo vortice al posto della miccia.
-				var fuse: Sheet = Sheet.FLAMES if technique.element_state() == TypeData.ElementState.BURN else Sheet.VORTEX
+				var fuse: Sheet = Sheet.FLAMES if technique.type.element_state == TypeData.ElementState.BURN else Sheet.VORTEX
 				_circle(fuse, point, size * config.fuse_flame_scale, color, technique.fuse_seconds)
 		return
 	# Le Forme del passo M20: tre colpi a triangolo, tre linee a ventaglio
@@ -372,7 +397,7 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			# la striscia: Forma di Downpour). Quella che segue il domatore la
 			# fa rivedere il combattimento dov'è (passo M21); il fantasma la mostra.
 			play(technique.shape, a, b, size, color, _launch_vfx(technique))
-			if not technique.follows_tamer or ghost:
+			if (not technique.follows_tamer and not technique.follows_enemy) or ghost:
 				if technique.shape == TechniqueData.Shape.LINE:
 					on_ground_area_started(TechniqueData.Shape.LINE, a, b, size, technique.duration, color, TechniqueData.Vfx.CRACKS)
 				else:
@@ -411,6 +436,10 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 		_:
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
+			# Un Campo (passo N7) al lancio non colpisce: si vede solo l'area che
+			# resta, che manda il combattimento (il fantasma della mira la mostra).
+			if technique.no_launch_hit and not ghost:
+				return
 			var vfx: TechniqueData.Vfx = _launch_vfx(technique)
 			if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
 				vfx = TechniqueData.Vfx.BURST
@@ -423,6 +452,14 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 ## scia di rovi della lumaca); con CRACKS si alza la polvere (terra smossa).
 func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, effect_sheet: VfxSheet = null) -> void:
 	if effect_sheet != null and effect_sheet.loop_frames > 0 and play_sheet(effect_sheet, shape, a, b, size, color, seconds):
+		return
+	# Il campo elettrico di Static Pulse: la sua onda, piccola, a ogni giro; niente fiamme.
+	if effect_sheet != null and vfx == TechniqueData.Vfx.BURST and play_sheet(effect_sheet, shape, a, b, size, color):
+		return
+	# Un cono che resta (Headwind): una folata dopo l'altra, finché dura.
+	if shape == TechniqueData.Shape.CONE:
+		for k: int in range(1, floori(seconds / GUST_SECONDS)):
+			_cone(Sheet.SWEEP, a, b, size, color, k * GUST_SECONDS)
 		return
 	var sheet: Sheet = Sheet.FLAMES
 	if vfx == TechniqueData.Vfx.SPIKES:
@@ -449,9 +486,23 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 		_circle(sheet, a, size, color, seconds)
 
 
+## Da collegare al segnale latched dell'orda.
+func on_latched(_source: int, at: Vector2, _radius: float, _seconds: float) -> void:
+	_latch_at = at
+
+
+## Da collegare al segnale charge_stopped dell'orda.
+func on_charge_stopped(_source: int, at: Vector2) -> void:
+	_charge_stop = at
+
+
+var _charge_stop: Vector2 = Vector2.INF
+var _latch_at: Vector2 = Vector2.INF
+
+
 ## Da collegare al segnale hit_area_shown del combattimento: un colpo che
 ## arriva dopo il lancio (atterraggio, riemersione, cristallo, scheggia,
-## pulsazione o scoppio di una sfera, tagliola che scatta, Punizione, fulmine
+## pulsazione o scoppio di una sfera, tagliola che scatta, fulmine
 ## del Temporale). sheet: un effetto preciso della libreria, se c'è.
 func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> void:
 	if sheet != null and play_sheet(sheet, shape, a, b, size, color):
@@ -487,17 +538,17 @@ func on_trap_removed(center: Vector2) -> void:
 			return
 
 
-## Da collegare al segnale sphere_dropped della squadra (Gemmazione): la
-## sfera resta a terra finché dura; pulsazioni e scoppio li manda il
-## combattimento (hit_area_shown).
-func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, _pulse_seconds: float, seconds: float, _burst: AttackInfo) -> void:
-	var color: Color = pulse.attack_type.color if pulse.attack_type != null else Color.WHITE
-	_circle(Sheet.LURE, center, radius, color, seconds)
+## Da collegare al segnale ground_area_ended del combattimento.
+func on_ground_area_ended(center: Vector2) -> void:
+	for i: int in _active:
+		if _follow[i] == 0 and _pos[i] == center:
+			_duration[i] = minf(_duration[i], _age[i])
+	volume_ended.emit(center)
 
 
 ## Da collegare al segnale lure_changed della squadra (Luce esca della
 ## tartaruga): l'esca (anelli che vanno verso il centro) finché è accesa; si
-## spegne quando lei la spegne (il Pestone finale arriva come colpo ad area).
+## spegne quando lei la spegne.
 func on_lure_changed(_monster: int, active: bool, center: Vector2, radius: float, _pull_speed: float, seconds: float, color: Color) -> void:
 	if active:
 		_circle(Sheet.LURE, center, radius, color, seconds)
@@ -768,6 +819,9 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 			# Forme di Downpour) non sta nel suo disegno: vale il modo solito.
 			if technique.follows_tamer or technique.shape == TechniqueData.Shape.LINE:
 				return false
+			# La nuvola sopra un nemico la fa rivedere il combattimento, dov'è.
+			if technique.follows_enemy and not ghost:
+				return _index.has(sheet)
 	# Una Forma può aver cambiato la mira della mossa: un disegno fatto per un
 	# cono o una linea non sa stare attorno al mostro. Vale il modo solito.
 	if sheet.flat and (sheet.angle_degrees > 0.0 or sheet.width > 0.0) and a.distance_squared_to(b) < 0.0001:
@@ -808,7 +862,7 @@ func _flat_circle(sheet: int, center: Vector2, radius: float, color: Color, seco
 
 
 # Un effetto steso a terra dentro un cono: a = punta, b = centro del bordo lontano.
-func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color) -> void:
+func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color, delay: float = 0.0) -> void:
 	var reach: Vector2 = b - a
 	var data: VfxSheet = _sheets[sheet]
 	var long: float = reach.length() / data.radius
@@ -818,9 +872,9 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 	if volume != null and (not ghost or _ghost_volumes) and reach.length_squared() > 0.0001:
 		_ghost_running = ghost
 		# Rifatto a volume vero: il sistema VolumeEffects lo gira e lo allarga.
-		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, 0.0, reach.normalized(), wide)
+		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, delay, reach.normalized(), wide)
 		return
-	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, 0.0)
+	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, -delay)
 
 
 # Un effetto steso a terra lungo una linea larga "width".
@@ -1010,3 +1064,9 @@ func on_reaction_shown(kind: int, a: PackedVector2Array, b: PackedVector2Array, 
 			for k: int in mini(mini(a.size(), b.size()), config.reaction_bursts_max):
 				_circle(Sheet.MIST, a[k], maxf(size, config.reaction_min_radius), color)
 				_circle(Sheet.MIST, b[k], maxf(size, config.reaction_min_radius), color)
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

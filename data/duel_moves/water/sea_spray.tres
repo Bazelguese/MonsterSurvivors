@@ -9,36 +9,30 @@
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
-kind = 23
-turns = 2
-amount = 4.0
+kind = 10
+tick_state = 2
+tick_amount = 2
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
 amount = 0.45
 
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-kind = 9
-count = 1
-
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 2
-text = "−45%, boss rallentato."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+text = "−45%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
 opening = ExtResource("opening")
-text = "Rallenta il boss per 2 turni, e intanto ogni intervento ti dà più Focus."
-note = "rallentato per 2 turni · ogni intervento +4 Focus"
-damage = 8.0
-state_amount = 2
-effects = Array[ExtResource("3")]([SubResource("effect_1")])
+text = "Rallenta il boss per 2 turni: in ognuno il suo primo attacco fa meno male. Niente danno."
 intervention = SubResource("iv")
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+leaves_state = false
+note = "rallentato per 2 turni"
 hit_sheet = ExtResource("hit")
 reaction = 6
 hit_beats = PackedFloat32Array(0.1, 0.2, 0.3)

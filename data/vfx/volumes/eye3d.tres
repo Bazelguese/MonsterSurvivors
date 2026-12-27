@@ -6,9 +6,9 @@
 [resource]
 script = ExtResource("1")
 body = ExtResource("body")
-radius = 1.2
+radius = 2.6
 light_strength = 0.4
-light_reach = 3.0
+light_reach = 6.5
 light_delay = 0.1
 light_seconds = 0.6
 kinds = PackedInt32Array()

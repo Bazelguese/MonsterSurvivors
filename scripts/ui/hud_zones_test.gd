@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 27, "game": 26, "texts": 7}
+const EXPECTED: Dictionary[String, int] = {"pieces": 27, "game": 29, "texts": 7}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -285,6 +285,26 @@ func _group_game() -> void:
 	await _press(&"focus")
 	await _frames(60)
 	_check(_has("Durante il Focus") and _notices._elapsed > 0.0, "e si legge dopo", _titles())
+	# La scheda di Tab arriva dove sta il tasto: finché si tiene premuto se ne va.
+	_tell(HudMessage.Zone.PROMPT, &"t_key", HudMessage.say("Una cosa da fare"))
+	await _hold(KEY_TAB, true)
+	await _frames(30)
+	var hint: CameraHint = $Main/CameraHint
+	hint.on_style_changed(false)
+	await _frames(3)
+	_check(_hud.details_shown() and _prompt.modulate.a == 0.0 and not hint._label.visible, "con la scheda di Tab non ci sono scritte sopra", [_prompt.modulate.a, hint._label.visible])
+	await _hold(KEY_TAB, false)
+	await _frames(30)
+	_check(_prompt.modulate.a == 1.0 and hint._label.visible, "e lasciato il tasto tornano", [_prompt.modulate.a, hint._label.visible])
+	hint.on_choosing_changed(true)
+	_tell(HudMessage.Zone.PROMPT, &"t_key", null)
+	# Mentre si sceglie, niente sotto le scritte della scelta.
+	_hud.on_choosing_changed(true)
+	await _frames(20)
+	var gone: Array[float] = [_hud.all_out_badge().modulate.a, _hud._clock.modulate.a, _hud._clock_total.modulate.a]
+	_hud.on_choosing_changed(false)
+	await _frames(20)
+	_check(gone.max() == 0.0 and _hud.all_out_badge().modulate.a == 1.0 and _hud._clock.modulate.a == 1.0, "mentre si sceglie se ne vanno anche All-Out e orologio", gone)
 	# Un élite vicino.
 	var foe: FoeHeadline = $Main/FoeHeadline
 	var kind: EnemyData = place.guardian
@@ -600,6 +620,15 @@ func _press(action: StringName) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		await _frames(2)
+
+
+func _hold(code: Key, pressed: bool) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await _frames(2)
 
 
 func _key(code: Key) -> void:

@@ -32,7 +32,22 @@ const GUARD: StringName = &"guard"
 const READY: StringName = &"ready"
 const WIN: StringName = &"win"
 const AFTER: StringName = &"after"
+## Solo nelle scene: cammina piano; si china verso la terra e si ritrae.
+const WALK: StringName = &"walk"
+const STOOP: StringName = &"stoop"
+## Si butta di lato sotto il colpo del boss e finisce in guardia.
+const DODGE: StringName = &"dodge"
+## Si gira sul posto coi piedi, e finisce in guardia.
+const PIVOT: StringName = &"pivot"
 const LIGHT_CUTS: int = 8
+## Lo sguardo: quanto della strada la fa il collo, fin dove gira la testa rispetto al petto (gradi: di lato,
+## in su, in giù), quanto va svelta e in quanti secondi prende o lascia il bersaglio.
+const NECK_SHARE: float = 0.45
+const GAZE_SIDE: float = 72.0
+const GAZE_UP: float = 62.0
+const GAZE_DOWN: float = 48.0
+const GAZE_SPEED: float = 7.0
+const GAZE_SECONDS: float = 0.3
 ## Le ossa che si muovono quando il gesto lo fa solo la parte alta: il braccio destro continua la corsa.
 const UPPER: Array[String] = ["spine", "chest", "neck", "head", "armL", "foreL", "handL"]
 
@@ -48,6 +63,10 @@ var _sim_speed: float = 1.0
 var _speed: float = 0.0
 var _facing: float = 0.0
 var _seated: bool = false
+## Il punto che guarda (Vector3.INF = nessuno), quanto ci sta già, e da che parte guarda adesso (di lato e in su).
+var _gaze_at: Vector3 = Vector3.INF
+var _gaze_share: float = 0.0
+var _gaze: Vector2 = Vector2.ZERO
 # Il dorso su cui sta, da che parte guarda il mostro (nel mondo), quanto si inclina con lui, e di quanto
 # è staccato o schiacciato adesso.
 var _seat: Transform3D = Transform3D.IDENTITY
@@ -72,6 +91,9 @@ var _upper: PackedInt32Array = PackedInt32Array()
 ## Il gesto della parte alta mentre le gambe corrono o stringono la sella: quale (vuoto = nessuno), a che
 ## punto è, quanta forza ha adesso e quanta può averne, verso dove (zero = dove va).
 var _over: StringName = &""
+# Il movimento che gli dà una scena (vuoto = decide da sé), e a che velocità cammina.
+var _acting: StringName = &""
+var _act_speed: float = 0.0
 var _over_at: float = 0.0
 var _over_share: float = 0.0
 var _over_most: float = 1.0
@@ -141,6 +163,37 @@ func body() -> MeshInstance3D:
 	return _mesh
 
 
+## In una scena fa questo movimento e basta, finché non si chiama con &"": speed = a che velocità cammina.
+func act(movement: StringName, speed: float) -> void:
+	_act_speed = speed
+	if movement == _acting:
+		return
+	_acting = movement
+	_over = &""
+	if movement != &"":
+		_velocity = Vector2.ZERO
+		_speed = 0.0
+		_player.play(movement, config.settle_seconds)
+		_player.seek(0.0)
+
+
+## Da adesso guarda quel punto, qualunque cosa faccia (Vector3.INF = dove lo porta il movimento).
+func look_to(at: Vector3, at_once: bool = false) -> void:
+	_gaze_at = at
+	if at_once:
+		_gaze_share = 1.0 if at.is_finite() else 0.0
+		_gaze = _gaze_wanted() if at.is_finite() else Vector2.ZERO
+
+
+## Di quanti gradi manca il punto che dovrebbe guardare (0 = nessuno, o lo guarda; per le prove).
+func gaze_off() -> float:
+	if not _gaze_at.is_finite():
+		return 0.0
+	var head: int = _skeleton.find_bone("head")
+	var way: Vector3 = _skeleton.global_transform.affine_inverse() * _gaze_at - _skeleton.get_bone_global_pose(head).origin
+	return rad_to_deg(_faced(head).angle_to(way))
+
+
 ## Le colline su cui si piega l'ombra (null = piatto).
 func set_terrain(terrain: TerrainData) -> void:
 	_terrain = terrain
@@ -151,10 +204,14 @@ func _process(delta: float) -> void:
 	var step: float = delta * _sim_speed
 	_hit_rest = maxf(_hit_rest - step, 0.0)
 	_ran_for = _ran_for + step if _runs() else _ran_for
-	if not _is_busy():
-		_go_on()
-	_glance_sometimes(step)
 	var pace: float = 1.0
+	if _acting != &"":
+		if _acting == WALK:
+			pace = _act_speed / config.walk_speed
+	else:
+		if not _is_busy():
+			_go_on()
+		_glance_sometimes(step)
 	if _player.current_animation == RUN:
 		pace = maxf(_speed / config.run_speed, config.run_slowest)
 	_player.advance(step * pace)
@@ -166,6 +223,7 @@ func _process(delta: float) -> void:
 			_stay_seated()
 		_lay_over(step)
 		_bend(step)
+		_turn_head(step)
 		_cloth.follow(step, _speed)
 	if _flash > 0.0:
 		_flash = maxf(_flash - step / config.hit_flash_seconds, 0.0)
@@ -297,13 +355,13 @@ func painted(what: StringName) -> Variant:
 	return _body.get_shader_parameter(what)
 
 
+## Più vicino di così alla camera si dissolve (la mappa); 0 = mai.
+func fade_near(distance: float) -> void:
+	_body.set_shader_parameter(&"near_fade", distance)
+
+
 func shade(what: StringName, value: Variant) -> void:
 	_shadow.set_shader_parameter(what, value)
-
-
-## Una tinta che resta finché serve (l'Abbraccio della medusa): alfa 0 = niente.
-func tint(color: Color) -> void:
-	_body.set_shader_parameter(&"tint", color)
 
 
 func fall() -> void:
@@ -328,6 +386,27 @@ func win() -> void:
 ## Come sta da fermo: in guardia nella partita, davanti al boss nel duello, o dopo aver vinto.
 func resting() -> StringName:
 	return AFTER if _won else config.resting
+
+
+## Impara un movimento che non è del suo modello (il lago delle domande): si perde a ogni cambio d'abito.
+func learn(movement: StringName, clip: Animation) -> void:
+	_player.get_animation_library(&"").add_animation(movement, clip)
+
+
+## Fa un movimento qualunque, entrandoci in tanti secondi; poi torna fermo (se è fra quelli di passaggio).
+func perform(movement: StringName, blend: float) -> void:
+	_over = &""
+	_play(movement, blend)
+
+
+## Lo stesso vestito con un altro foglio: cambia la sciarpa senza fermare quello che sta facendo.
+func dye(sheet: Texture2D) -> void:
+	cloth = sheet
+	_body.set_shader_parameter(&"cloth", sheet)
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton
 
 
 func movements() -> PackedStringArray:
@@ -472,6 +551,39 @@ func _bend(step: float) -> void:
 	if _seated:
 		var turn := Quaternion(Vector3.UP, rotation.y)
 		_model.basis = Basis(turn.inverse() * _seat_lean * turn) * _model.basis
+
+
+# Da che parte guarda un osso, visto dal modello.
+func _faced(bone: int) -> Vector3:
+	return _skeleton.get_bone_global_pose(bone).basis * _skeleton.get_bone_global_rest(bone).basis.inverse() * Vector3.BACK
+
+
+# Dove dovrebbe guardare: di lato e in su (radianti), rispetto a dove punta il petto, e mai oltre quello che può.
+func _gaze_wanted() -> Vector2:
+	var head: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("head")).origin
+	var way: Vector3 = _skeleton.global_transform.affine_inverse() * _gaze_at - head
+	var chest: Vector3 = _faced(_skeleton.find_bone("chest"))
+	var side: float = angle_difference(atan2(chest.x, chest.z), atan2(way.x, way.z))
+	return Vector2(clampf(side, -deg_to_rad(GAZE_SIDE), deg_to_rad(GAZE_SIDE)),
+			clampf(atan2(way.y, Vector2(way.x, way.z).length()), -deg_to_rad(GAZE_DOWN), deg_to_rad(GAZE_UP)))
+
+
+# La testa va sul punto che guarda: un po' col collo, il resto da sola. Gira morbida e il corpo la segue.
+func _turn_head(step: float) -> void:
+	_gaze_share = move_toward(_gaze_share, 1.0 if _gaze_at.is_finite() else 0.0, step / GAZE_SECONDS)
+	if _gaze_share <= 0.0:
+		return
+	if _gaze_at.is_finite():
+		_gaze = _gaze.lerp(_gaze_wanted(), 1.0 - exp(-GAZE_SPEED * step))
+	var chest: Vector3 = _faced(_skeleton.find_bone("chest"))
+	var yaw: float = atan2(chest.x, chest.z) + _gaze.x
+	var way: Vector3 = Vector3(sin(yaw) * cos(_gaze.y), sin(_gaze.y), cos(yaw) * cos(_gaze.y))
+	for part: Array in [["neck", NECK_SHARE], ["head", 1.0]]:
+		var bone: int = _skeleton.find_bone(part[0])
+		var from: Vector3 = _faced(_skeleton.find_bone("head"))
+		var turn: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(from, way), float(part[1]) * smoothstep(0.0, 1.0, _gaze_share))
+		var above: Quaternion = _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(bone, above.inverse() * turn * _skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion())
 
 
 # Il gesto comincia quando il movimento da fermo ricomincia il giro: lì la posa è la stessa.

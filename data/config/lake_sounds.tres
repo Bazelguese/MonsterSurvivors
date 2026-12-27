@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="LakeSoundConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/lake_sound_config.gd" id="cfg"]
+[ext_resource type="Resource" path="res://data/sounds/lake_wind_low.tres" id="wind_low"]
+[ext_resource type="Resource" path="res://data/sounds/lake_wind_high.tres" id="wind_high"]
+[ext_resource type="Resource" path="res://data/sounds/lake_drop.tres" id="drop"]
+[ext_resource type="Resource" path="res://data/sounds/lake_opening.tres" id="opening"]
+[ext_resource type="Resource" path="res://data/sounds/lake_turning.tres" id="turning"]
+[ext_resource type="Resource" path="res://data/sounds/lake_thunder.tres" id="thunder"]
+[ext_resource type="Resource" path="res://data/sounds/lake_harp.tres" id="harp"]
+[ext_resource type="Resource" path="res://data/sounds/lake_harp_high.tres" id="harp_high"]
+[ext_resource type="Resource" path="res://data/sounds/lake_reply.tres" id="reply"]
+[ext_resource type="Resource" path="res://data/sounds/lake_violin.tres" id="violin"]
+[ext_resource type="Resource" path="res://data/sounds/lake_violin_alone.tres" id="violin_alone"]
+[ext_resource type="Resource" path="res://data/sounds/lake_cloth.tres" id="cloth"]
+[ext_resource type="Resource" path="res://data/sounds/lake_swish.tres" id="swish"]
+[ext_resource type="Resource" path="res://data/sounds/lake_tug.tres" id="tug"]
+[ext_resource type="Resource" path="res://data/sounds/lake_moon_out.tres" id="moon_out"]
+[ext_resource type="Resource" path="res://data/sounds/lake_heart.tres" id="heart"]
+[ext_resource type="Resource" path="res://data/sounds/lake_lost.tres" id="lost"]
+[ext_resource type="Resource" path="res://data/sounds/lake_step.tres" id="step"]
+[ext_resource type="Resource" path="res://data/sounds/lake_ending.tres" id="ending"]
+
+[resource]
+script = ExtResource("cfg")
+wind_low = ExtResource("wind_low")
+wind_high = ExtResource("wind_high")
+drop = ExtResource("drop")
+opening = ExtResource("opening")
+turning = ExtResource("turning")
+thunder = ExtResource("thunder")
+harp = ExtResource("harp")
+harp_high = ExtResource("harp_high")
+reply = ExtResource("reply")
+violin = ExtResource("violin")
+violin_alone = ExtResource("violin_alone")
+cloth = ExtResource("cloth")
+swish = ExtResource("swish")
+tug = ExtResource("tug")
+moon_out = ExtResource("moon_out")
+heart = ExtResource("heart")
+lost = ExtResource("lost")
+step = ExtResource("step")
+ending = ExtResource("ending")

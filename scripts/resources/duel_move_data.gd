@@ -13,7 +13,8 @@ enum Role { PREPARE, PUSH, CLOSE }
 ## Come si vede (docs/PIANO_REGIA_DUELLO.md, sezione 5): quella del suo gesto;
 ## corre dal boss; vola e gli cade sopra; il colpo attraversa il campo; cade dal
 ## cielo; mette qualcosa a terra; luce su chi la riceve.
-enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
+## Assalto: come combatte chi la usa, corre dal boss o tira da lontano (BY_ZONE).
+enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT, BY_ZONE }
 ## Come il boss incassa il suo hit_sheet: spinto via; strattonato verso la
 ## squadra; stretto ai fianchi; girato di qua e di là; schiacciato a terra; le
 ## gambe gli mancano; scosso da una scarica.
@@ -77,6 +78,13 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Il colpo arriva all'inizio del turno dopo, con le condizioni di allora.
 @export var delayed: bool = false
 
+## Per una mossa che non colpisce subito: lascia lo stesso il segno del suo elemento,
+## o fa scattare la reazione con quello che c'è già. Niente Squilibrio né stato.
+@export var leaves_mark: bool = false
+
+## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
+@export var mark_uses: int = 1
+
 @export_group("Stato")
 ## Lascia lo stato del suo elemento (solo se colpisce).
 @export var leaves_state: bool = true
@@ -104,6 +112,8 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Il secondo uso della mossa: come aiuta chi il boss sta per colpire. Vuoto =
 ## quello di riserva (duel.tres).
 @export var intervention: DuelIntervention
+## Non si usa in difesa: nel turno del boss la sua voce resta spenta.
+@export var attack_only: bool = false
 
 
 ## Vero se la mossa colpisce il boss (al lancio o, se è in ritardo, dopo).
@@ -141,3 +151,8 @@ func effect_of(kind: DuelMoveEffect.Kind) -> DuelMoveEffect:
 ## La mossa si posa adesso e colpisce il giro dopo: la scena grande è di allora.
 static func strikes_later(move: TechniqueData) -> bool:
 	return move != null and move.duel != null and move.duel.delayed
+
+
+## Vero se riguarda solo chi la lancia: riempie la sua meccanica (Wing Frenzy).
+func is_own_only() -> bool:
+	return effects.all(func(effect: DuelMoveEffect) -> bool: return effect.kind == DuelMoveEffect.Kind.KEEP_NOTCHES)

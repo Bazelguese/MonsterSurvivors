@@ -6,6 +6,8 @@ extends LinksTest
 ##   --only=conti    solo i conti, senza aprire la partita
 ##   --shots=<cartella>   salva cosa si legge (serve uno schermo, anche finto)
 
+## Ground Pound no: fa più male quanto più lungo è il salto.
+const BOULDER: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
 const SPECIALIST: ClassData = preload("res://data/classes/specialista.tres")
 const STRATEGIST: ClassData = preload("res://data/classes/stratega.tres")
@@ -282,7 +284,7 @@ func _open(which: int) -> void:
 	_combat.on_passives_changed([])
 	var flat: Array[TechniqueData] = []
 	for monster: int in _squad.monsters.size():
-		flat = [[FLARE, SKYBOLT, GROUND_POUND, DOWNPOUR][monster]]
+		flat = [[FLARE, SKYBOLT, BOULDER, DOWNPOUR][monster]]
 		_give(monster, flat)
 	_combat.area_damage_requested.connect(func(_s: TechniqueData.Shape, _a: Vector2, _b: Vector2, _z: float, attack: AttackInfo) -> void:
 		# Solo il colpo del lancio, non quello che la mossa lascia a terra.
@@ -297,7 +299,7 @@ func _open(which: int) -> void:
 func _play(monsters: Array) -> Array:
 	var moves: Array = []
 	for monster: int in monsters:
-		moves.append([[FLARE, SKYBOLT, GROUND_POUND, DOWNPOUR][monster], _at(4.0)])
+		moves.append([[FLARE, SKYBOLT, BOULDER, DOWNPOUR][monster], _at(4.0)])
 	_dealt.clear()
 	_struck.clear()
 	_all_out.charge = 0.0
@@ -375,7 +377,7 @@ func _fill(monsters: Array) -> void:
 	_time._set_focus_active(true)
 	await _frames(3)
 	for monster: int in monsters:
-		_squad.on_technique_confirmed(_slot([FLARE, SKYBOLT, GROUND_POUND, DOWNPOUR][monster]), _at(4.0), _at(4.0))
+		_squad.on_technique_confirmed(_slot([FLARE, SKYBOLT, BOULDER, DOWNPOUR][monster]), _at(4.0), _at(4.0))
 	await _frames(3)
 
 
@@ -422,7 +424,7 @@ func _screen_last_blow() -> void:
 	var wheel: TechniqueWheel = _game.get_node("TechniqueWheel")
 	await _fill([0, 1])
 	_same(_boosts(wheel, 2), ["", "+15%"], "con due in coda il secondo è l'ultimo")
-	_squad.on_technique_confirmed(_slot(GROUND_POUND), _at(4.0), _at(4.0))
+	_squad.on_technique_confirmed(_slot(BOULDER), _at(4.0), _at(4.0))
 	await _frames(3)
 	_same(_boosts(wheel, 3), ["", "", "+30%"], "col terzo la percentuale passa a lui")
 	_same(_shown_damages(3), [1.0, 1.0, 1.3], "e la presentazione scrive il danno vero")

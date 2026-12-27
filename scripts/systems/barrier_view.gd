@@ -187,3 +187,9 @@ func _quad(sheet: VfxSheet, at: Vector2, scale: float, frame: float, row: int) -
 		_right.z * wide, _up.z * tall, z_axis.z, center.z,
 		frame, float(row), 1.0, nearer,
 	])
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

@@ -43,6 +43,10 @@ extends Resource
 ## Dopo quanti secondi succede la cosa grossa di ogni movimento: il colpo arriva, il corpo tocca
 ## terra, la faccia si apre. Vengono da tools/boss_moves.py (lo controlla la vetrina).
 @export var strike_at: Dictionary[StringName, float] = {}
+## Nell'ingresso (arise): in che secondi una mano buca la terra o ci si pianta, quale, e quando esce il corpo.
+@export var arise_at: Array[float] = []
+@export var arise_hands: Array[String] = []
+@export var arise_out_at: float = 5.0
 ## Nella presa, il secondo in cui la mano si chiude.
 @export var grip_at: Dictionary[StringName, float] = {}
 ## Quanto cresce una mano grande mentre cala.

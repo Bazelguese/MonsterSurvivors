@@ -1,12 +1,11 @@
 class_name BrambleViewConfig
 extends Resource
-## Come si vedono i rovi che crescono della lumaca e i fiori di Fiori di spine
+## Come si vedono i rovi che crescono della lumaca
 ## (sistema BrambleView). Solo da vedere: i numeri del gioco sono nei dati
 ## della lumaca e delle sue mosse. I valori veri sono in data/config/bramble_view.tres.
 
-## Il foglio di un ciuffo di rovi e quello di un fiore (li scrive il forno).
+## Il foglio di un ciuffo di rovi (lo scrive il forno).
 @export var bramble_sheet: VfxSheet
-@export var flower_sheet: VfxSheet
 ## Le scale di colori degli elementi e quanto si accende la luce dei fogli.
 @export var ramps: VfxRamps
 @export var brightness: float = 1.0
@@ -23,7 +22,5 @@ extends Resource
 ## grow_seconds secondi di gioco.
 @export var small_scale: float = 1.0
 @export var grow_seconds: float = 0.2
-## Quanto è grande un fiore (unità).
-@export var flower_radius: float = 0.6
-## Quanti ciuffi e fiori al massimo insieme (pool creato all'avvio).
+## Quanti ciuffi al massimo insieme (pool creato all'avvio).
 @export var capacity: int = 512

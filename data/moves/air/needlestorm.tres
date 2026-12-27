@@ -24,6 +24,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_needlestorm_trade_0
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Needlestorm"
 type = ExtResource("2")
 cooldown = 16.0
@@ -39,5 +40,6 @@ damage = 4.0
 duration = 4.0
 hits = 16
 heartbeat_per_hit = 0.5
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

@@ -22,6 +22,8 @@ const GESTURE_OUT: float = 0.14
 const WEARY_SHOWS: float = 0.35
 const STEP: float = 1.0 / 60.0
 
+## Com'è colorata: quella del duello, o un'altra per un altro posto (il lago delle domande). Prima di wear.
+var skin_shader: Shader = RIG_SHADER
 ## Il corpo (null = si vede il disegno intero).
 var body: RigBody
 var _faces_left: bool = true
@@ -55,7 +57,7 @@ func wear(rig: RigData, picture: Texture2D, mirrored: bool) -> void:
 		return
 	_faces_left = mirrored == rig.flipped
 	_skin = ShaderMaterial.new()
-	_skin.shader = RIG_SHADER
+	_skin.shader = skin_shader
 	for what: StringName in [&"tint", &"flash_color", &"flash", &"gone", &"lights", &"light_colors"]:
 		if painted(what) != null:
 			_skin.set_shader_parameter(what, painted(what))
@@ -326,6 +328,25 @@ func lie(down: bool, start: float = 0.0) -> void:
 		_gestures.clear()
 		body.play(move_name("fall" if down else "stand"), 0.0, INF if down else fposmod(start, body.clip_seconds(move_name("stand"))))
 		body.move_on(STEP)
+
+
+## Un altro prende il suo corpo (il cambio con la riserva): in piedi, riposato, senza niente
+## di chi c'era prima.
+func stand_again() -> void:
+	for state: Tween in _states.values():
+		if state.is_valid():
+			state.kill()
+	_states.clear()
+	_down = false
+	fallen = 0.0
+	depth = 0.0
+	visible = true
+	tire(0.0)
+	cower(0.0)
+	brace(0.0)
+	tired = 0.0
+	wary = 0.0
+	poised = 0.0
 
 
 func _has(role: String) -> bool:

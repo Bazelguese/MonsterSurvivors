@@ -29,8 +29,25 @@ text = "Afferra due nemici, ma li trascina meno (metà velocità)."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_grapple_trade_0"), SubResource("own_grapple_trade_1")])
 
+[sub_resource type="Resource" id="own_grapple_burst_0"]
+script = ExtResource("alt_change")
+property = &"grab_count"
+mode = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="own_grapple_burst"]
+script = ExtResource("alt_data")
+id = &"grapple_burst"
+family = 5
+short_name = "ne afferra di più in raffica"
+text = "Un nemico afferrato in più per ogni altra tecnica della raffica."
+in_game = true
+burst = 3
+changes = Array[ExtResource("alt_change")]([SubResource("own_grapple_burst_0")])
+
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Grapple"
 type = ExtResource("2")
 vfx_sheet = ExtResource("vfx_own")
@@ -38,16 +55,18 @@ cooldown = 9.0
 move_kind = 3
 gesture = 11
 body_part = 7
-alterations = Array[ExtResource("alt_data")]([SubResource("own_grapple_trade")])
-gesture_alterations_ready = PackedInt32Array(1)
+alterations = Array[ExtResource("alt_data")]([SubResource("own_grapple_trade"), SubResource("own_grapple_burst")])
 attack_range = 8.0
 radius = 1.5
 effect = 8
-damage = 6.0
+damage = 0.0
 duration = 0.8
 pull_speed = 10.0
 hit_radius = 0.3
 grab_count = 1
 grab_stop = 1.2
+leaves_mark = false
+leaves_element_state = false
+replaced_gesture_alterations = PackedInt32Array(1)
 duel = ExtResource("duel_version")
 character = ExtResource("character")

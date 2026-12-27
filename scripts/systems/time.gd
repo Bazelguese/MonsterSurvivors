@@ -44,6 +44,10 @@ signal menu_allowed_changed(allowed: bool)
 ## Quanto si è pagata ogni tecnica in coda, nell'ordine della coda. Parte ogni
 ## volta che cambia: chi scrive i costi legge da qui.
 signal queue_paid_changed(paid: PackedFloat32Array)
+## Debito di sangue: il Focus non bastava, il domatore paga questa parte della sua vita; e
+## la riprende se la mossa esce dalla coda senza partire.
+signal life_owed(share: float)
+signal life_returned(share: float)
 
 @export var config: TimeConfig
 ## Se partire fermi, in attesa della schermata di scelta della squadra.
@@ -70,6 +74,8 @@ var _duel: bool = false
 # Fermo per la proposta di una mossa da imparare (sistema Mosse).
 var _learning: bool = false
 var _prize: bool = false
+# Fermo mentre si guarda una scena (il boss che entra nella tana).
+var _staged: bool = false
 # Fermo per la pausa.
 var _menu: bool = false
 var _menu_allowed: bool = false
@@ -157,6 +163,7 @@ func _process(delta: float) -> void:
 	_update_scene(delta)
 	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
 	# restare al rallentatore non riempie la barra.
+	_give_returned()
 	var before: float = focus
 	focus = minf(focus + config.focus_regen_per_second * _regen_share * delta * sim_speed, config.focus_max)
 	if focus != before:
@@ -170,7 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu and not _staged:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -182,6 +189,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
 	# Passo M33b: le tecniche partite (in testa alla coda) non tornano più.
 	while _paid.size() > _queue_size:
+		_last_paid = _paid[0]
 		_forget_paid(0)
 	if _burst_lock and _queue_size == 0:
 		_reopen_left = config.focus_reopen_delay
@@ -252,6 +260,15 @@ func on_prize_changed(active: bool) -> void:
 	_refresh_speed()
 
 
+## Da collegare al segnale staged_changed dell'ingresso nella tana: durante la scena il gioco è fermo per
+## tutti; chi si deve vedere vivo la velocità la riceve dal regista.
+func on_staged_changed(active: bool) -> void:
+	_staged = active
+	_refresh_speed()
+	# Le schermate che si aprono da sole aspettano che finisca.
+	_update_scene(0.0)
+
+
 ## Da collegare al segnale menu_changed della pausa.
 func on_menu_changed(active: bool) -> void:
 	_menu = active
@@ -307,6 +324,8 @@ func on_technique_priced(gem_cost: float, free: bool, gifted: bool, no_repeat: b
 
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
 func on_technique_queued(repeat: int = 0) -> void:
+	var debt: float = _next_debt
+	_next_debt = 0.0
 	# Passo M33b: costa quanto costa adesso (Affilatura), e si ricorda.
 	# Dal 2026-12-05 ogni tecnica in più dello stesso mostro costa di più.
 	var cost: float = _price(0 if _next_no_repeat else repeat, _next_gem_cost)
@@ -318,9 +337,13 @@ func on_technique_queued(repeat: int = 0) -> void:
 		cost = 0.0
 	# Non si segna mai più di quello che si prende: se no, togliendola, tornerebbe
 	# Focus mai pagato.
-	if links_config != null:
+	var owed: float = maxf(cost - focus, 0.0) * debt
+	if links_config != null or owed > 0.0:
 		cost = minf(cost, focus)
 	on_technique_priced(0.0, false, false, false)
+	if owed > 0.0:
+		life_owed.emit(owed)
+	_blood.append(owed)
 	_paid.append(cost)
 	_saved.append(0.0)
 	queue_paid_changed.emit(_paid.duplicate())
@@ -334,6 +357,7 @@ func on_technique_unqueued() -> void:
 	var refund: float = config.focus_cost_per_technique
 	if not _paid.is_empty():
 		refund = _refund_of(_paid.size() - 1)
+		_give_life_back(_paid.size() - 1)
 		_forget_paid(_paid.size() - 1)
 	focus = minf(focus + refund, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
@@ -351,6 +375,7 @@ func on_technique_withdrawn(place: int) -> void:
 	if place < 0 or place >= _paid.size():
 		return
 	focus = minf(focus + _refund_of(place), config.focus_max)
+	_give_life_back(place)
 	_forget_paid(place)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -362,10 +387,22 @@ func on_technique_lost(place: int) -> void:
 		_forget_paid(place)
 
 
+## Da collegare al segnale debt_opened della squadra (Debito di sangue): la mossa che
+## entra in coda subito dopo può costare vita, tanta per ogni punto di Focus che manca.
+func on_debt_opened(life_per_focus: float) -> void:
+	_next_debt = life_per_focus
+
+
 # Quanto torna togliendo la tecnica di questo posto: il pagato meno quello che
 # ha fatto risparmiare (Staffetta), mai sotto zero.
 func _refund_of(place: int) -> float:
 	return maxf(_paid[place] - _saved[place], 0.0)
+
+
+# E la vita pagata per la tecnica di questo posto.
+func _give_life_back(place: int) -> void:
+	if _blood[place] > 0.0:
+		life_returned.emit(_blood[place])
 
 
 # La tecnica di questo posto non è più in coda. Se era il regalo di Staffetta,
@@ -375,6 +412,7 @@ func _forget_paid(place: int) -> void:
 		_saved[place - 1] = 0.0
 	_paid.remove_at(place)
 	_saved.remove_at(place)
+	_blood.remove_at(place)
 	queue_paid_changed.emit(_paid.duplicate())
 
 
@@ -383,6 +421,23 @@ func _forget_paid(place: int) -> void:
 func on_focus_granted(amount: float) -> void:
 	focus = clampf(focus + amount, 0.0, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale focus_returned dell'orda (Flare): torna un po' di
+## Focus, sempre meno di quanto è costata la mossa. Si aspetta il fotogramma
+## dopo, quando si sa cosa era stato pagato.
+func on_focus_returned(amount: float) -> void:
+	_returned += amount
+
+
+func _give_returned() -> void:
+	if _returned <= 0.0:
+		return
+	var back: float = minf(_returned, _last_paid - 1.0)
+	_returned = 0.0
+	if back > 0.0:
+		_last_paid -= back
+		on_focus_granted(back)
 
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: ogni nemico mandato a
@@ -554,7 +609,7 @@ func on_scene_held(active: bool) -> void:
 # con la camera tornata, così le schermate non cadono addosso all'ultimo colpo.
 func _update_scene(delta: float) -> void:
 	_show_left = maxf(_show_left - delta * sim_speed, 0.0)
-	if focus_active or _burst_lock or _camera_away or _scene_held or _show_left > 0.0:
+	if focus_active or _burst_lock or _camera_away or _scene_held or _staged or _show_left > 0.0:
 		_rest_left = config.scene_rest_seconds
 	else:
 		_rest_left -= delta
@@ -576,7 +631,7 @@ func _refresh_menu() -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu or _staged
 	if (stopped or focus_active) != _choosing:
 		_choosing = not _choosing
 		choosing_changed.emit(_choosing)
@@ -608,9 +663,16 @@ var _discount_share: float = 0.0
 # Quanto è costata ognuna delle tecniche in coda (in ordine): se una torna
 # indietro si restituisce quello, anche se intanto lo sconto è finito.
 var _paid: PackedFloat32Array = PackedFloat32Array()
+# Quanto è costata l'ultima tecnica partita, e il Focus che deve ancora tornare.
+var _last_paid: float = 0.0
+var _returned: float = 0.0
 # Colpi legati: quanto ognuna ha fatto risparmiare a quella dopo (Staffetta), e
 # il prezzo annunciato per la prossima (technique_priced).
 var _saved: PackedFloat32Array = PackedFloat32Array()
+# Debito di sangue: la vita pagata per ognuna (parte della massima), e quanta ne costa un
+# punto di Focus che manca alla prossima.
+var _blood: PackedFloat32Array = PackedFloat32Array()
+var _next_debt: float = 0.0
 var _next_gem_cost: float = 0.0
 var _next_free: bool = false
 var _next_gifted: bool = false

@@ -3,6 +3,7 @@ extends MenuPage
 ## La colonna a destra della pagina Squadra: tutto quello che si legge di un mostro. Riceve un
 ## CampMonster e lo impagina; se è lungo si stringe da sola.
 
+const TIGHT_TITLE: float = 0.68
 const AFTER_TITLE: float = 42.0
 const SHRINK: float = 0.95
 const LINE: float = 1.2
@@ -29,10 +30,11 @@ var _end: float = 0.0
 
 
 func show_monster(monster: CampMonster) -> void:
-	_fit_title(monster.display_name, config.title_size, config.page_width)
-	# Prima si stringe; se non basta, quello che si sa di una mossa va tutto di fila.
+	# Prima si stringe; se non basta, quello che si sa di una mossa va tutto di fila,
+	# sotto un nome un po' più piccolo.
 	for flowing: bool in [false, true]:
 		_is_flowing = flowing
+		_fit_title(monster.display_name, roundi(config.title_size * (TIGHT_TITLE if flowing else 1.0)), config.page_width)
 		_shares = 1.0
 		_set_rows(monster)
 		while _end > config.page_bottom and config.line_size * _shares > config.least_size:
@@ -83,7 +85,7 @@ func _set_rows(monster: CampMonster) -> void:
 			pieces.assign(fact)
 			_say(pieces, config.line_size, 0.0)
 	if monster.passive != null:
-		_say([[monster.passive.display_name + ".", OCHRE], [monster.passive.description, BONE]], config.line_size, GAP * 1.3)
+		_say([[monster.passive.display_name + ".", OCHRE], [monster.passive.description, BONE], ["Nel duello: " + monster.passive.duel_text, FAINT]], config.line_size, GAP * 1.3)
 	_say([[monster.goal_line(), FAINT]], config.line_size, GAP * 0.5)
 	_say([[monster.growth_line(), FAINT]], config.line_size, GAP * 0.5 if monster.goal_line().is_empty() else 0.0)
 
