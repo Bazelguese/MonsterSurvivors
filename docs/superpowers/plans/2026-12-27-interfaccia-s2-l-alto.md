@@ -32,4 +32,4 @@
 - [x] Partite automatiche intere coi menu (arena, canyon, brughiera) e passaggio al duello
 - [x] Foto
 - [x] Filmato
-- [ ] Giudizio di Davide
+- [x] Giudizio di Davide (2026-12-27): bello, ma troppo invadente. Lavoro in pausa finché non lo dice lui

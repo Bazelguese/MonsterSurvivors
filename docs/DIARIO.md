@@ -5841,3 +5841,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Partite automatiche: arena e canyon intere coi menu e col passaggio al duello, senza errori. In brughiera la prima ha trovato due contatti (le righe di quello che dura troppo vicine all'orologio, e per un attimo sotto il cartello): corretti, poi tre partite rigiocate, una per classe, con zero contatti.
 - Il Focus, la raffica e le schermate di scelta hanno ancora la veste vecchia: sono i passi S3-S6.
 - Aperto: il giudizio di Davide, e gli fps sul suo PC. Poi S3.
+
+## 2026-12-27 — Lo smalto: giudizio su S2 e pausa
+
+- Davide, visto S2: "Ho l'impressione che il layout in gioco sia troppo invadente, molto bello ma forse troppo, cioè è troppo pesante per il tipo di gioco, ci serve anche della pulizia a schermo. Per ora fermati qui, ti dico io quando riprendere".
+- Quindi: la veste piace, il problema è quanto spazio e quanto peso prende mentre si gioca. S3 non parte, la PR resta in bozza e il gioco principale non cambia.
+- Aperto: quando Davide dice di riprendere, prima si alleggerisce lo schermo di gioco (vale anche per S1, non solo per S2), con una proposta da fargli vedere; poi S3.
