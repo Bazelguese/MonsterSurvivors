@@ -18,6 +18,9 @@ enum Voice { NONE, GROWL, STOMP }
 @export var bend: PackedFloat32Array = PackedFloat32Array()
 ## Quanto si allunga (0,1 = un decimo più alta, e un po' più stretta).
 @export var stretch: PackedFloat32Array = PackedFloat32Array()
+## Quale movimento fa chi ha lo scheletro (RigData.roles): piega e allungo qui sopra li fanno
+## le sue ossa. Vuoto = chi ha le ossa si sposta e basta.
+@export var role: String = ""
 ## Quanto trema, in parti dell'altezza.
 @export var tremble: float = 0.0
 

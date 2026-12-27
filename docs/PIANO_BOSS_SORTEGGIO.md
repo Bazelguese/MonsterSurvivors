@@ -31,7 +31,7 @@ Rampasso resta com'è, senza regola: è il più semplice.
 
 *Come sono fatte (passo S3; i dettagli e i numeri sono scelte di Claude):*
 
-- **Si carica.** La carica sale quando tocca a te, quindi con tre cariche hai ancora un turno per metterlo a terra. Poi il primo attacco non speciale prende tutti: il bersaglio il colpo intero, ogni altro mostro il 35%. Lo scudo di un mostro ferma la sua parte. La carta di chi interviene dice quanto prenderà ognuno.
+- **Si carica.** La carica sale quando tocca a te, quindi con tre cariche hai ancora un turno per metterlo a terra. Poi il primo attacco non speciale prende tutti: il bersaglio il colpo intero, ogni altro mostro il 20% (era il 35%: abbassato il 2026-12-27, perché col corpo in 3D gli attacchi del boss prendono già più mostri). Lo scudo di un mostro ferma la sua parte. La carta di chi interviene dice quanto prenderà ognuno.
 - **Resta piantato.** Se cade prima di fare lo speciale, non resta piantato. Fa sempre almeno un attacco.
 - **L'enigma.** Chiede solo elementi di mosse che puoi fare in quel momento, e non due volte di fila lo stesso. L'attacco base non conta come risposta. La carta giusta porta scritto "enigma +1". Sbagliare non costa niente.
 - **La Sfinge cade dopo 4 colpi di Squilibrio invece di 5**, e gli attacchi di Lombrico e Sfinge fanno un po' meno male di quelli degli altri due: senza, erano più dure delle altre.

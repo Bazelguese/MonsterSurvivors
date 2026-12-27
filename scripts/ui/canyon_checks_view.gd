@@ -7,8 +7,8 @@ extends RefCounted
 ## uguali: accanto a quella vera una gemella che non si alza mai dice dove starebbe. In fondo
 ## la telecamera della partita, con una raffica vera accanto alla parete e nel Focus.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 20
+## Quanti sono: li somma expected() di canyon_game_test.gd.
+const CHECKS: int = 21
 const FRAME: float = 1.0 / 60.0
 const VIEWS: int = 8
 ## Il giro attorno a una roccia: chi si guarda cammina alla velocità del domatore, tenendosi
@@ -32,10 +32,14 @@ const LANDING_SECONDS: float = 0.6
 ## La mossa attorno a chi lancia, quella che cade quando la telecamera è ancora vicina.
 const AROUND: TechniqueData = preload("res://data/moves/earth/tremor.tres")
 ## Di quanto può cambiare in un fotogramma la salita, e l'inclinazione oltre a quella della vista
-## (gradi). Misurati 0,220 e 2,35, tutti e due nel viaggio dal primo piano all'area e non quando il
-## colpo si abbatte; con metà in più. Prima che lo scatto si accorciasse erano 1,52 e 13,3.
+## (gradi). Misurati 0,220, nel viaggio dal primo piano all'area, e 1,73, per lo scatto; con metà in
+## più. Prima che lo scatto si accorciasse erano 1,52 e 13,3.
 const MOST_LANDING_LIFT: float = 0.33
-const MOST_LANDING_TILT: float = 3.5
+const MOST_LANDING_TILT: float = 2.6
+## E lo scatto stesso, dopo il fotogramma in cui il colpo si abbatte: di quanto cambia al più in un
+## fotogramma l'avvicinamento, rispetto a quanto cambia senza mappa (rimisurato ogni volta: 0,232;
+## quando si rifaceva da capo a ogni fotogramma arrivava a 0,995 in avanti e 1,071 indietro).
+const PUNCH_OVER_PLAIN: float = 4.0 / 3.0
 ## Tanti nemici a terra insieme: la scossa arriva al massimo.
 const MANY: int = 100
 ## Le tabelle della mappa sono immagini a 16 bit: di tanto due possono non essere d'accordo.
@@ -58,13 +62,15 @@ const CELL: float = 0.5
 const TALL_LIFT: float = 3.0
 ## In quanti fotogrammi, dopo una salita, è di nuovo quella di sempre.
 const DESCENT: int = 40
-## Quanti fotogrammi a caso si confrontano con la telecamera di prima, per ogni prova.
+## Quanti fotogrammi a caso si confrontano fra due telecamere, per ogni coppia.
 const RANDOM_FRAMES: int = 4000
 const SEED: int = 7
 ## Le situazioni che devono capitare in quei confronti (_situations).
 const SITUATIONS: int = 12
 ## Il margine dal terreno con cui si prova la telecamera di sempre.
 const WIDE_MARGIN: float = 4.0
+## Tanto sotto tutto che non costringe mai la telecamera (unità).
+const SUNK: float = 1000.0
 ## In campo aperto: a tanto dalle rocce e dal bordo.
 const OPEN_ROOM: float = 12.0
 ## Quanto dura al massimo una raffica qui (secondi), e quanto si aspetta che si fermi.
@@ -151,12 +157,16 @@ class Landings:
 	var count: int = 0
 	var lifted: int = 0
 	var most := Vector2.ZERO  # al più in un fotogramma: la salita, e i gradi in più della vista
-	var where: Array[String] = ["", ""]
+	# Di quanto cambia al più in un fotogramma l'avvicinamento dello scatto: in avanti e indietro.
+	var nearer: float = 0.0
+	var farther: float = 0.0
+	var where: Array[String] = ["", "", ""]
 	var room: float = INF  # spazio sul tetto
 	var spare: float = INF  # e oltre a quello che la scossa di quel fotogramma può usare
 	var _margin: float
 	var _fall: float
 	var _last: Vector2 = Vector2.INF
+	var _last_push: float = 0.0
 
 	func _init(margin: float, fall: float) -> void:
 		_margin = margin
@@ -165,7 +175,8 @@ class Landings:
 	func cut() -> void:
 		_last = Vector2.INF
 
-	func look(rig: CameraRig, shape: MapShape, when: String) -> void:
+	# `strikes`: è il fotogramma in cui il colpo si abbatte, e lì lo scatto deve arrivare di colpo.
+	func look(rig: CameraRig, shape: MapShape, when: String, strikes: bool = false) -> void:
 		var now := Vector2(CanyonChecksView._lift_of(rig), -rig.rotation_degrees.x - rig._tilt)
 		if _last != Vector2.INF:
 			var step: Vector2 = (now - _last).abs()
@@ -173,7 +184,14 @@ class Landings:
 				if step[k] > most[k]:
 					most[k] = step[k]
 					where[k] = when
+			var push: float = CanyonChecksView._push_of(rig) - _last_push
+			if not strikes:
+				if absf(push) > maxf(nearer, farther):
+					where[2] = when
+				nearer = maxf(nearer, push)
+				farther = maxf(farther, -push)
 		_last = now
+		_last_push = CanyonChecksView._push_of(rig)
 		lifted += int(now.x > LIFTED)
 		var eye: Vector3 = rig.global_position
 		var here: float = eye.y - shape.roof_at(Vector2(eye.x, eye.z))
@@ -182,6 +200,9 @@ class Landings:
 
 	func is_smooth() -> bool:
 		return lifted > 0 and most.x <= MOST_LANDING_LIFT and most.y <= MOST_LANDING_TILT
+
+	func push_text() -> String:
+		return "in un fotogramma al più %.3f in avanti e %.3f indietro (%s)" % [nearer, farther, where[2]]
 
 	func text() -> String:
 		return "%d colpi, alzata in %d fotogrammi; in un fotogramma la salita cambia al più di %.3f (%s) e l'inclinazione di %.2f gradi oltre la vista (%s); spazio sul tetto %.3f" % [
@@ -253,6 +274,13 @@ static func _room_of(rig: CameraRig, shape: MapShape, fall: float) -> float:
 static func _lift_of(rig: CameraRig) -> float:
 	var away: Vector3 = rig.global_position - _looked(rig) - _shaken(rig)
 	return away.y - Vector2(away.x, away.z).length() * tan(deg_to_rad(rig._tilt))
+
+
+# Di quanto lo scatto del colpo avvicina l'occhio al punto guardato, lungo la vista (salita e scossa
+# escluse).
+static func _push_of(rig: CameraRig) -> float:
+	var away: Vector3 = rig.global_position - _looked(rig) - _shaken(rig)
+	return rig._distance - Vector2(away.x, away.z).length() / cos(deg_to_rad(rig._tilt))
 
 
 static func _face(rig: CameraRig, degrees: float) -> void:
@@ -466,6 +494,12 @@ static func _landing_checks(test: CanyonGameTest, shape: MapShape) -> void:
 	var margin: float = test._rig.free_config.ground_margin
 	test._check("un colpo che si abbatte accanto a una roccia non fa saltare la telecamera, né in su né nell'inclinazione",
 			punched.is_smooth() and punched.room >= margin - ROUNDING, punched.text())
+	# Quello che ci sta dello scatto, intanto che la telecamera viaggia, non arriva in ritardo e non
+	# torna indietro di colpo: si allontana come fa lo scatto quando si spegne senza niente attorno.
+	var plain: Landings = _land_all(test, shape, true, false, false)
+	test._check("e lo scatto accorciato, dopo che è arrivato, si spegne senza salti né avanti né indietro",
+			plain.farther > 0.0 and maxf(punched.nearer, punched.farther) <= maxf(plain.nearer, plain.farther) * PUNCH_OVER_PLAIN,
+			"%s; senza mappa: %s" % [punched.push_text(), plain.push_text()])
 	var shaken: Landings = _land_all(test, shape, false, true)
 	var both: Landings = _land_all(test, shape, true, true)
 	var config: CameraConfig = test._rig.config
@@ -479,9 +513,9 @@ static func _landing_checks(test: CanyonGameTest, shape: MapShape) -> void:
 			shaken.text(), both.text(), margin - used, margin, fall])
 
 
-# Tutti quei colpi, con o senza lo scatto in avanti e la scossa più forte.
-static func _land_all(test: CanyonGameTest, shape: MapShape, punches: bool, shakes: bool) -> Landings:
-	var rig: CameraRig = _camera(test, shape, test._terrain)
+# Tutti quei colpi, con o senza lo scatto in avanti e la scossa più forte, e con o senza la mappa.
+static func _land_all(test: CanyonGameTest, shape: MapShape, punches: bool, shakes: bool, mapped: bool = true) -> Landings:
+	var rig: CameraRig = _camera(test, shape if mapped else null, test._terrain)
 	rig.config = rig.config.duplicate()
 	if not punches:
 		rig.config.punch = 0.0
@@ -521,7 +555,7 @@ static func _land(rig: CameraRig, shape: MapShape, seen: Landings, move: Techniq
 			rig.on_shot_landed(0, move, from, from, to)
 			rig.on_enemies_knocked_down(MANY)
 		rig._process(FRAME)
-		seen.look(rig, shape, "%s da %s girata %.0f, si abbatte a %.2f, fotogramma %d" % [move.display_name, from, rig._turn, delay, frame])
+		seen.look(rig, shape, "%s da %s girata %.0f, si abbatte a %.2f, fotogramma %d" % [move.display_name, from, rig._turn, delay, frame], frame == roundi(delay / FRAME))
 	seen.count += 1
 	rig._set_mode(CameraRig.Mode.CLASSIC)
 	rig._punch = 0.0
@@ -585,29 +619,37 @@ static func _open_checks(test: CanyonGameTest, shape: MapShape) -> void:
 			"%s posti, %d fotogrammi uguali, %d diversi, %d sul minimo %s" % [places, counts[0], counts[1], counts[2], worst[0]])
 
 
-# Senza forma, o con una forma senza la tabella, la telecamera è quella di prima del passo
-# K3b (CameraBeforeRocks), numero per numero e segnale per segnale (tutti e sei): le stesse cose
-# a caso, a tutte e due, girando per tutto il campo, con quello che le chiede la brughiera. Poi
-# senza la telecamera del giocatore, come nelle altre scene di prova: lì non si alza nemmeno con
-# la mappa intera.
+# Senza mappa la telecamera non sa niente delle rocce: lo dicono coppie di telecamere del gioco, a
+# cui capitano le stesse cose a caso, girando per tutto il campo, con quello che chiede loro la
+# brughiera (_happen). Devono essere uguali numero per numero e segnale per segnale (tutti e sei):
+# senza mappa e con una mappa che non la costringe mai (il pavimento dell'occhio sotto tutto, nessun
+# bordo; lì nemmeno il terreno la alza, se no una sola delle due guarderebbe lo stesso punto);
+# senza mappa e con una senza la tabella; e, senza la telecamera del giocatore come nelle altre scene
+# di prova, senza mappa e con la mappa intera. Chi non sta sopra le rocce, in più, non si alza e non
+# si inclina oltre la vista. Un cambio uguale per tutte e due qui NON si vede.
 static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var sunk: MapShape = _tall_wall(PackedVector2Array([Vector2(-7.0, 0.0), Vector2(7.0, 0.0)]), -SUNK - TALL, -SUNK)
 	var bare: MapShape = shape.duplicate()
 	bare.eye_floor_image = null
+	var loose: FreeCameraConfig = test._rig.free_config.duplicate()
+	loose.ground_margin = -SUNK
 	# Un margine largo: così il minimo dal terreno si vede agire.
-	var free: FreeCameraConfig = test._rig.free_config.duplicate()
-	free.ground_margin = WIDE_MARGIN
-	var counts: Array[int] = [0, 0, 0]  # fotogrammi, diversi, segnali
+	var wide: FreeCameraConfig = test._rig.free_config.duplicate()
+	wide.ground_margin = WIDE_MARGIN
+	var counts: Array[int] = [0, 0, 0]  # fotogrammi, alzate senza mappa, segnali
+	var different: Dictionary[String, int] = {}
 	var met: Dictionary[String, int] = {}
 	var silent: bool = false
-	for given: Array in [[null, free], [bare, free], [null, null], [shape, null]]:
-		var cameras: Array[CameraRig] = [CameraRig.new(), CameraBeforeRocks.new()]
+	for given: Array in [["una mappa che non costringe", sunk, loose, false], ["una mappa senza la tabella", bare, wide, true], ["la mappa, senza la telecamera del giocatore", shape, null, true]]:
+		var cameras: Array[CameraRig] = [CameraRig.new(), CameraRig.new()]
 		var said: Array[Array] = [[], []]
+		var wrong: int = 0
 		for k: int in cameras.size():
 			var rig: CameraRig = cameras[k]
 			rig.config = test._rig.config
-			rig.free_config = given[1]
+			rig.free_config = given[2]
 			rig.terrain = test._terrain
-			rig.map_shape = given[0]
+			rig.map_shape = given[1] if k == 1 else null
 			for heard: Signal in [rig.tilt_changed, rig.turn_changed, rig.view_mode_changed, rig.travel_requested, rig.ground_view_changed]:
 				heard.connect(func(value: Variant) -> void: said[k].append([heard.get_name(), value]))
 			rig.shot_framed.connect(func(points: PackedVector2Array, pad: float) -> void: said[k].append([points, pad]))
@@ -626,18 +668,24 @@ static func _today_check(test: CanyonGameTest, shape: MapShape) -> void:
 				_stand(rig, at)
 				_happen(rig, what, at, way, share)
 				rig._process(FRAME)
+				counts[1] += int(rig._rise != 0.0 or rig._eye_tilt != rig._tilt)
 			counts[0] += 1
-			counts[1] += int(cameras[0].global_transform != cameras[1].global_transform or not _alike(cameras))
+			# Posizione e girate sono sempre le stesse all'ultima cifra. La base no, nella prima coppia:
+			# senza mappa la posizione si scrive una volta in più, e il motore rifà i conti della base.
+			var bases_alike: bool = cameras[0].global_basis == cameras[1].global_basis if given[3] else cameras[0].global_basis.is_equal_approx(cameras[1].global_basis)
+			wrong += int(not _alike(cameras) or not bases_alike)
 			for name: String in _situations(cameras[0]):
 				met[name] = met.get(name, 0) + 1
-		counts[1] += int(said[0] != said[1])
+		wrong += int(said[0] != said[1])
+		different[given[0]] = wrong
 		silent = silent or said[0].is_empty()
 		counts[2] += said[0].size()
 		for rig: CameraRig in cameras:
 			rig.free()
 	var all_met: bool = met.size() == SITUATIONS and met.values().min() > RANDOM_FRAMES / 100
-	test._check("senza mappa, senza la tabella o senza la telecamera del giocatore, è la telecamera di prima, numero per numero in ogni vista", counts[1] == 0 and all_met and not silent,
-			"%d fotogrammi, %d diversi, %d segnali; %s" % [counts[0], counts[1], counts[2], met])
+	test._check("senza mappa la telecamera non sa niente delle rocce: è quella con una mappa che non la costringe, numero per numero in ogni vista",
+			different.values().max() == 0 and counts[1] == 0 and all_met and not silent,
+			"%d fotogrammi, diversi da quella con %s, %d alzate o inclinate senza motivo, %d segnali; %s" % [counts[0], different, counts[1], counts[2], met])
 
 
 # Una cosa a caso fra quelle che la partita chiede alla telecamera (la maggior parte: niente).
@@ -680,6 +728,8 @@ static func _happen(rig: CameraRig, what: int, at: Vector2, way: Vector2, share:
 			rig.on_widened_changed(1.0 + share)
 		23:
 			rig.on_opened_changed(1.0 + share)
+		24:
+			rig.on_shake_share_changed(share)
 
 
 # In che situazioni è adesso una telecamera (SITUATIONS in tutto).

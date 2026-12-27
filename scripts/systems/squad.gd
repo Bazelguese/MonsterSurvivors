@@ -281,6 +281,11 @@ const DIRT_RADIUS: float = 0.35
 const DIRT_HEAD: float = 0.6
 const DIRT_DARKEN: float = 0.3
 const DIRT_SIDES: int = 10
+## Chi ha le ossa e va a terra da sospeso scende a questa velocità (unità al secondo).
+const FALL_SPEED: float = 2.5
+## La bava di chi scivola: ogni quanta strada, e quanto è larga (unità).
+const SLIME_STEP: float = 0.28
+const SLIME_RADIUS: float = 0.24
 ## Attacco: lo scatto arriva in fondo dopo questa quota del tempo, poi torna piano.
 ## Quanto oltre il suo riquadro può arrivare l'ombra di un mostro, in unità.
 const SHADOW_CULL_MARGIN: float = 6.0
@@ -348,6 +353,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var config: SquadConfig
 ## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## Lo scheletro nella partita, per i mostri che ce l'hanno (bones_on_field). Vuoto = disegni interi.
+@export var bones_config: FieldBonesConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
 @export var shade_config: SpriteShadeConfig
 ## Le colline (vuoto = tutto piatto).
@@ -488,10 +495,9 @@ var _carried_dash: PackedByteArray = PackedByteArray()
 var _leap_from: PackedVector2Array = PackedVector2Array()
 var _leap_height: PackedFloat32Array = PackedFloat32Array()
 var _leap_lift: PackedFloat32Array = PackedFloat32Array()
-# L'arco del balzo in corso, deciso alla partenza (_begin_arc): la quota che tiene
-# passando sopra una roccia (0 = l'arco di sempre) e in che parte della strada ci sale.
-var _arc_peak: PackedFloat32Array = PackedFloat32Array()
-var _arc_rise: PackedFloat32Array = PackedFloat32Array()
+# L'arco del balzo in corso, deciso alla partenza (_begin_arc): cosa ha da scavalcare
+# (LeapArc.plan; vuoto = l'arco di sempre).
+var _arcs: Array[PackedFloat32Array] = []
 # Sotto terra (talpa): 1 = è sotto; 1 = lo scatto in corso è sotto terra
 # (Trivella); secondi che resta ancora fuori, fermo, dopo la Trivella.
 var _underground: PackedByteArray = PackedByteArray()
@@ -523,6 +529,12 @@ var _hunger_phase: float = 0.0  # a che punto è la pulsazione del bagliore (gir
 var _dirt: Array = []
 var _dirt_anchor: PackedVector2Array = PackedVector2Array()  # dove è stato posato l'ultimo
 var _dirt_mesh: ImmediateMesh = ImmediateMesh.new()
+# Le zolle di chi va mezzo sepolto, e quante ne deve ancora sollevare ognuno.
+var _clods: DigClods = DigClods.new()
+var _clods_due: PackedFloat32Array = PackedFloat32Array()
+var _dirt_clock: float = 0.0
+var _slime_born: Dictionary[int, float] = {}
+var _dug: PackedFloat32Array = PackedFloat32Array()
 # In formazione (colibrì): 1 = lo scatto in corso è quello della passiva, e
 # all'arrivo parte la Raffica.
 var _formation: PackedByteArray = PackedByteArray()
@@ -587,6 +599,10 @@ var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Ombre a terra e luce degli effetti (shade_config).
 var _shadows: Array[MeshInstance3D] = []
+# Il corpo a ossa di ogni mostro (null = si muove il disegno intero), e quota di vita di ognuno.
+var _bones: Array[FieldBones] = []
+var _bones_shown: bool = true
+var _life_shares: PackedFloat32Array = PackedFloat32Array()
 # Contorno luminoso (Focus): una sagoma dietro ogni sprite, accesa solo sul
 # mostro in risalto. _glow_amount va da 0 a 1 a tempo reale.
 var _glows: Array[MeshInstance3D] = []
@@ -624,6 +640,9 @@ var _densest_group: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
+	_clods.config = bones_config
+	_clods.terrain = terrain
+	add_child(_clods)
 	# La terra smossa dei mostri sotto terra, disegnata a terra.
 	var dirt_view: MeshInstance3D = MeshInstance3D.new()
 	dirt_view.name = "Dirt"
@@ -848,8 +867,7 @@ func _resize_memory(count: int) -> void:
 	_leap_from.resize(count)
 	_leap_height.resize(count)
 	_leap_lift.resize(count)
-	_arc_peak.resize(count)
-	_arc_rise.resize(count)
+	_arcs.resize(count)
 	_underground.resize(count)
 	_burrow_dash.resize(count)
 	_surface_left.resize(count)
@@ -876,6 +894,8 @@ func _resize_memory(count: int) -> void:
 	_lure_left.resize(count)
 	_lure_center.resize(count)
 	_dirt_anchor.resize(count)
+	_clods_due.resize(count)
+	_dug.resize(count)
 	_arriving.resize(count)
 	_arrive_left.resize(count)
 
@@ -1005,7 +1025,7 @@ func _process(delta: float) -> void:
 			_world_positions[i] = _down_at[i]
 			_offsets[i] = _down_at[i] - _tamer_pos
 			_place_view(i, _down_at[i])
-			_lay_down(i)
+			_lay_down(i, sim_delta, delta)
 			continue
 		if i == _ridden and _held[i] == 0 and _gather_left <= 0.0:
 			_carry(i, data, sim_delta)
@@ -1089,6 +1109,8 @@ func _process(delta: float) -> void:
 			# La fame: molto affamato, esce dalla sua zona e insegue i nemici
 			# non corrotti, dovunque (il bersaglio lo dice l'orda).
 			_update_hunt(i, data, sim_delta)
+		elif _leaving.has(i):
+			_step_aside(i, sim_delta)
 		else:
 			match _behavior(i):
 				MonsterData.Behavior.GUARD:
@@ -1301,7 +1323,8 @@ func _start_obstacle_leap(i: int, from: Vector2, to: Vector2) -> void:
 	_obstacle_leap_from[i] = from
 	_obstacle_leap_to[i] = to
 	_obstacle_leap_done[i] = 0.0
-	_begin_arc(i, from, to, config.obstacle_leap_height)
+	_begin_arc(i, from, to)
+	_jump_bones(i, from.distance_to(to) / maxf(config.obstacle_leap_speed, 0.1))
 	_away_seconds[i] = 0.0
 	# Con una mossa in coda la lancerà da dove atterra.
 	if _held[i] == 1 and _dashing[i] == 0:
@@ -1336,37 +1359,15 @@ func _cancel_obstacle_leap(i: int) -> void:
 	_trail_anchor[i] = Vector2(INF, INF)
 
 
-# L'arco di un balzo del mostro i da from a to, alto height: vale per il salto oltre un
-# ostacolo, per il balzo di chi sta seduto e per quello di una mossa. Si guarda una volta
-# sola, qui, cosa sporge dal terreno sulla strada: se c'è una roccia l'arco sale subito
-# sopra la sua cima e ci resta fin quasi all'arrivo.
-func _begin_arc(i: int, from: Vector2, to: Vector2, height: float) -> void:
-	_arc_peak[i] = 0.0
-	var tallest: float = _tallest_between(from, to)
-	if tallest <= 0.0:
-		return
-	_arc_peak[i] = maxf(height, tallest + config.obstacle_leap_clearance)
-	_arc_rise[i] = minf(config.obstacle_leap_rise / from.distance_to(to), 0.5)
+# L'arco di un balzo del mostro i da from a to: vale per il salto oltre un ostacolo, per il
+# balzo di chi sta seduto e per quello di una mossa.
+func _begin_arc(i: int, from: Vector2, to: Vector2) -> void:
+	_arcs[i] = LeapArc.plan(map_shape, from, to, config.obstacle_leap_clearance, config.obstacle_leap_rise)
 
 
 # Quanto è alto l'arco del mostro i dopo un tratto run della strada, lunga total.
 func _arc_lift(i: int, run: float, total: float, height: float) -> float:
-	if _arc_peak[i] <= 0.0:
-		return sin(PI * run / total) * height
-	var share: float = run / total
-	return smoothstep(0.0, _arc_rise[i], minf(share, 1.0 - share)) * _arc_peak[i]
-
-
-# Quanto sporge dal terreno, al massimo, la pietra fra due punti (diversi), sulla strada
-# che si vede. Acqua, terreno aperto e mappe senza tetto: niente.
-func _tallest_between(from: Vector2, to: Vector2) -> float:
-	if not _has_roof() or from == to:
-		return 0.0
-	var tallest: float = 0.0
-	for k: int in ceili(from.distance_to(to) / map_shape.cell) + 1:
-		var p: Vector2 = _inside(from.move_toward(to, k * map_shape.cell))
-		tallest = maxf(tallest, map_shape.roof_at(p) - map_shape.height_at(p))
-	return tallest
+	return LeapArc.lift(_arcs[i], run, total, height)
 
 
 # Da dove il mostro i lancerebbe una mossa: dov'è, o dove sta per atterrare.
@@ -1376,11 +1377,12 @@ func _standing_at(i: int) -> Vector2:
 
 # --- In sella (prova della brughiera) -------------------------------------------
 
-## Quanto è alto da terra il dorso del mostro cavalcato, saltello compreso.
-signal saddle_changed(height: float)
+## Il dorso del mostro cavalcato: dov'è, contato da terra sotto di lui, e com'è girato il disegno
+## (saltello, piega e inclinazione compresi); side = da che parte guarda sullo schermo (1 = destra).
+signal saddle_changed(seat: Transform3D, side: float)
 
-## Il dorso, in parti dell'altezza dello sprite.
-const SADDLE_SHARE: float = 0.5
+## Dove ci si siede se il disegno non lo dice (StageData.saddle_point).
+const SADDLE_POINT: Vector2 = Vector2(0.5, 0.5)
 # Dove corrono tutti, a che distanza si fermano e quanto in fretta (INF = nessun posto).
 var _rush_to: Vector2 = Vector2.INF
 var _rush_near: float = 0.0
@@ -1407,13 +1409,31 @@ func _update_rush(i: int, sim_delta: float) -> void:
 
 # Il mostro che porta il domatore (-1 = nessuno).
 var _ridden: int = -1
+# Chi ha appena smesso di portarlo e si sta spostando: verso dove (rispetto al domatore).
+var _leaving: Dictionary[int, Vector2] = {}
+
+
+# Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.
+func _leave_saddle(i: int) -> void:
+	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT]:
+		_leaving[i] = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (_around_radius + monsters[i].radius + 1.0)
+
+
+func _step_aside(i: int, sim_delta: float) -> void:
+	_offsets[i] = _offsets[i].move_toward(_leaving[i], _move_speed(i) * sim_delta)
+	if _offsets[i] == _leaving[i]:
+		_leaving.erase(i)
+		_waypoints[i] = _offsets[i]
 
 
 ## Da collegare al segnale mounted_changed della sella: il mostro che porta il
 ## domatore (-1 = nessuno) sta sotto di lui e non fa il suo attacco base.
 func on_mounted_changed(monster: int) -> void:
+	if _ridden >= 0 and _ridden != monster:
+		_leave_saddle(_ridden)
 	_ridden = monster
 	if monster >= 0:
+		_leaving.erase(monster)
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster, _world_positions[monster])
@@ -1518,7 +1538,27 @@ func _carry(i: int, data: MonsterData, sim_delta: float) -> void:
 		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
 	_animate(i, data, step, sim_delta)
 	_world_positions[i] = _tamer_pos
-	saddle_changed.emit(_sprite_size(i) * SADDLE_SHARE + maxf(_view_sprites[i].position.y * data.radius, 0.0))
+	saddle_changed.emit(_saddle_of(i), 1.0 if _view_sprites[i].flip_h != _faces_right(i) else -1.0)
+
+
+# Il punto della schiena segnato nel disegno, dove sta adesso.
+func _saddle_of(i: int) -> Transform3D:
+	var sprite: Sprite3D = _view_sprites[i]
+	var stage: StageData = _current_stage(i)
+	var point: Vector2 = stage.saddle_point if stage != null and stage.saddle_point != Vector2.ZERO else SADDLE_POINT
+	var tall: float = sprite.texture.get_height() * sprite.pixel_size
+	var at := Vector3((point.x - 0.5) * sprite.texture.get_width() * sprite.pixel_size, (1.0 - point.y) * tall, 0.0)
+	if sprite.flip_h:
+		at.x = -at.x
+	var drawn: Transform3D = sprite.global_transform
+	var turned: Basis = drawn.basis.orthonormalized()
+	if _bones_of(i) != null:
+		# La schiena si muove con le ossa: il punto va dove lo porta la sua, e si piega con lei.
+		# Si piega in piedi, non lungo il foglio inclinato: così resta girato dalla stessa parte.
+		var back: Vector4 = _bones[i].seat_at(point)
+		at = Vector3(back.x, back.y, back.z)
+		turned = Basis(Vector3(turned.z.x, 0.0, turned.z.z).normalized(), back.w) * turned
+	return Transform3D(turned, drawn * at - _views[i].global_position)
 
 
 # Mette il mostro i in un punto della mappa, con i piedi sul terreno.
@@ -1590,6 +1630,9 @@ func _update_glows(delta: float) -> void:
 		var target: float = 1.0 if i == _spotlight or i == _ridden or _shot_glow_left[i] > 0.0 else 0.0
 		_glow_amount[i] = move_toward(_glow_amount[i], target, delta * focus_glow.fade_speed)
 		glow.visible = _glow_amount[i] > 0.0 and _view_sprites[i].visible
+		if _bones_of(i) != null:
+			var tone: Color = (glow.material_override as ShaderMaterial).get_shader_parameter(&"glow_color")
+			_bones[i].glow(_glow_amount[i] * breath * focus_glow.strength if glow.visible else 0.0, tone, focus_glow.width)
 		if glow.visible:
 			var look: ShaderMaterial = glow.material_override as ShaderMaterial
 			look.set_shader_parameter(&"strength", _glow_amount[i] * breath * focus_glow.strength)
@@ -1883,6 +1926,8 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 	if monster < _view_sprites.size():
 		_view_sprites[monster].rotation.z = 0.0
 		_view_sprites[monster].modulate = Color.WHITE
+	if _bones_of(monster) != null:
+		_bones[monster].rise()
 	_emit_rescue()
 
 
@@ -1898,14 +1943,23 @@ func _grow_down(count: int) -> void:
 
 
 # Lo sprite del mostro a terra: steso su un fianco e spento, sempre rivolto
-# alla camera (inclinazione e rotazione come gli altri sprite).
-func _lay_down(i: int) -> void:
+# alla camera (inclinazione e rotazione come gli altri sprite). Chi ha le ossa cade da sé, e
+# finisce di cadere anche se il gioco si è fermato perché la partita è persa.
+func _lay_down(i: int, sim_delta: float, delta: float) -> void:
 	var sprite: Sprite3D = _view_sprites[i]
-	var lean: float = deg_to_rad(config.knocked_out_lean_degrees) if config != null else 0.0
+	var bones: FieldBones = _bones_of(i)
+	var high: float = sprite.position.y
+	var lean: float = deg_to_rad(config.knocked_out_lean_degrees) if config != null and bones == null else 0.0
 	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), lean if sprite.flip_h else -lean)
 	sprite.position = Vector3.ZERO
 	sprite.scale = Vector3.ONE
 	sprite.modulate = config.knocked_out_tint if config != null else Color.WHITE
+	if bones != null:
+		# Chi galleggiava scende, non sparisce dall'aria.
+		sprite.position.y = move_toward(high, 0.0, delta * FALL_SPEED / monsters[i].radius)
+		bones.fall()
+		bones.advance(0.0, false, false, sim_delta if sim_delta > 0.0 else delta)
+		bones.follow(_shadow_look(i))
 
 
 ## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
@@ -2382,6 +2436,8 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		old_view.queue_free()
 	if monster < _shadows.size():
 		_shadows[monster] = null
+	if monster < _bones.size():
+		_bones[monster] = null
 	_ardor_glows[monster] = null
 	_heartbeat_halos[monster] = null
 	_burrow_glows[monster] = null
@@ -2959,6 +3015,7 @@ func _update_hop_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 		_check_timer[i] -= sim_delta
 		if _check_timer[i] <= 0.0 and world.distance_to(spot) > data.hop_slack:
 			_hop_left[i] = data.hop_seconds
+			_jump_bones(i, minf(data.hop_seconds, world.distance_to(spot) / maxf(_move_speed(i), 0.1)))
 	_offsets[i] = world - _tamer_pos
 
 
@@ -2988,7 +3045,8 @@ func _update_sit_beside(i: int, data: MonsterData, sim_delta: float) -> void:
 			_sit_leap[i] = 1
 			_sit_from[i] = world
 			_sit_to[i] = spot
-			_begin_arc(i, world, spot, data.leap_height)
+			_begin_arc(i, world, spot)
+			_jump_bones(i, world.distance_to(spot) / maxf(data.leap_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED), 0.1))
 	_offsets[i] = world - _tamer_pos
 
 
@@ -3359,13 +3417,22 @@ func _update_ardor_glows() -> void:
 		glow.visible = share > 0.0 and _view_sprites[i].visible
 		if not glow.visible:
 			continue
-		var point: Vector3 = glow.get_meta(&"point")
-		if _view_sprites[i].flip_h:
-			point.x = -point.x
-		glow.position = point
+		glow.position = _carried_glow(i, glow, _current_stage(i).ardor_glow_point)
 		glow.scale = Vector3.ONE * lerpf(ARDOR_GLOW_MIN_SCALE, 1.0, share)
 		var color: Color = data.primary_type.color if data.primary_type != null else Color.ORANGE
 		(glow.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, clampf(share * data.ardor_glow_strength, 0.0, 1.0))
+
+
+# Dove sta un bagliore attaccato a un punto del disegno: specchiato con lui, o portato dall'osso
+# che muove quel pezzo.
+func _carried_glow(i: int, glow: MeshInstance3D, drawn_at: Vector2) -> Vector3:
+	var point: Vector3 = glow.get_meta(&"point")
+	if _bones_of(i) != null:
+		var at: Vector3 = _bones[i].place_of(drawn_at)
+		return Vector3(at.x, at.y, at.z + point.z)
+	if _view_sprites[i].flip_h:
+		point.x = -point.x
+	return point
 
 
 # Una macchia tonda che sfuma ai bordi (bianca: il colore lo dà il materiale).
@@ -4056,7 +4123,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, a, technique.dash_speed, true)
 			_leap_from[monster] = origin
 			_leap_height[monster] = technique.leap_height
-			_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
+			_begin_arc(monster, origin, _dash_target[monster])
 		TechniqueData.Effect.BURROW:
 			# Trivella: va sotto terra fino al centro del cerchio mirato.
 			_start_dash(monster, a, technique.dash_speed, true)
@@ -4123,6 +4190,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		# spostano il mostro (scatti, balzo, Trivella) lo fanno saltare sul posto.
 		var aimed: Vector2 = (b if technique.shape != TechniqueData.Shape.CIRCLE else a) - origin
 		_start_attack_pose(monster, monsters[monster], Vector2.ZERO if _moves_monster(technique) or technique.shape == TechniqueData.Shape.NO_AIM else aimed)
+		_launch_with_bones(monster, technique, aimed)
 	# In formazione: uno scatto di una tecnica fa scattare chi ha la passiva,
 	# sul nemico più vicino al punto d'arrivo (nessuna tecnica ha un nemico
 	# preciso: scatti, balzo e Trivella vanno a un punto).
@@ -4176,7 +4244,7 @@ func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = fa
 	# lo sprite resta indietro per tutto lo scatto.
 	_offsets[monster] = _hold_position[monster] - _tamer_pos
 	_carried_dash[monster] = 1 if carried else 0
-	_arc_peak[monster] = 0.0
+	_arcs[monster] = PackedFloat32Array()
 	_dash_target[monster] = _free_place(target, _floats(monster)) if carried else _run_end(monster, _hold_position[monster], target)
 	_dash_speed[monster] = speed
 
@@ -4770,6 +4838,8 @@ func _point_on_loop(distance: float) -> Vector2:
 # (un vettore dal mostro al bersaglio); con aim nullo salta sul posto.
 func _start_attack_pose(i: int, _data: MonsterData, aim: Vector2) -> void:
 	_pop_left[i] = anim_config.attack_pop_seconds
+	if _bones_of(i) != null:
+		_bones[i].act("hit", bones_config.strike_seconds)
 	if aim.length_squared() < 0.0001:
 		_lunge_dir[i] = Vector2.ZERO
 		return
@@ -4802,6 +4872,9 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 		_hop_phase[i] = fposmod(phase, 1.0)
 	_breath_time[i] = fposmod(_breath_time[i] + sim_delta / anim_config.breath_seconds, 1.0)
 	_pop_left[i] = maxf(_pop_left[i] - sim_delta, 0.0)
+	if _bones_of(i) != null:
+		_animate_bones(i, data, step, sim_delta)
+		return
 	var breath: float = sin(TAU * _breath_time[i]) * anim_config.breath_amount * (1.0 - blend)
 	var hop: float = sin(PI * _hop_phase[i]) * blend
 	# Appena toccato terra (inizio e fine del saltello) si schiaccia un attimo.
@@ -4845,6 +4918,153 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 			(_shadows[i].material_override as ShaderMaterial).set_shader_parameter(&"flip", sprite.flip_h)
 		if _lit:
 			_light_sprite(i)
+
+
+# Come _animate, per chi ha le ossa: il disegno intero dà solo il posto (scatto verso il
+# bersaglio, balzo, sospensione), tutto il resto lo fa il corpo.
+func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> void:
+	var strike: float = 0.0
+	if _pop_left[i] > 0.0:
+		var done: float = 1.0 - _pop_left[i] / anim_config.attack_pop_seconds
+		strike = sin(done / STRIKE_PEAK * PI * 0.5) if done < STRIKE_PEAK else cos((done - STRIKE_PEAK) / (1.0 - STRIKE_PEAK) * PI * 0.5)
+	var lunge: Vector2 = _lunge_dir[i] * strike * anim_config.lunge_distance
+	var hover: float = 0.0
+	if _floats(i):
+		_bob_time[i] = fposmod(_bob_time[i] + sim_delta / anim_config.float_bob_seconds, 1.0)
+		hover = (maxf(anim_config.float_height - bones_config.float_in_clips, 0.0) + sin(TAU * _bob_time[i]) * anim_config.float_bob) * _sprite_size(i)
+	# Il balzo di chi si sposta a salti (il polipo).
+	var hopping: bool = _hop_left[i] > 0.0 and data.hop_seconds > 0.0 and _behavior(i) == MonsterData.Behavior.HOP_BESIDE
+	if hopping:
+		hover = sin(PI * clampf(1.0 - _hop_left[i] / data.hop_seconds, 0.0, 1.0)) * bones_config.hop_lift * _sprite_size(i)
+	var sprite: Sprite3D = _view_sprites[i]
+	sprite.scale = Vector3.ONE
+	sprite.position = Vector3(lunge.x, hover + _leap_lift[i], lunge.y) / data.radius
+	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), 0.0)
+	# Mezzo sepolto scende lungo il suo foglio: così entra nella terra proprio dove sta.
+	sprite.position -= sprite.basis.y * _bones[i].buried * bones_config.dig_sink * _sprite_size(i) / data.radius
+	if shade_config != null and _lit:
+		_light_sprite(i)
+	var lifted: bool = _leap_lift[i] > 0.0 or _sit_leap[i] == 1 or _obstacle_leap[i] == 1 or hopping
+	_bones[i].ridden = i == _ridden
+	var deep: float = _bones[i].buried
+	var stepped: bool = _bones[i].advance(step.length(), lifted, _held[i] == 1 and _dashing[i] == 0, sim_delta)
+	_bones[i].follow(_shadow_look(i))
+	if stepped and _underground[i] == 0 and not _floats(i) and _bones[i].buried == 0.0 and not _bones[i].is_sliding():
+		monster_stepped.emit(_world_positions[i] + step)
+	if _underground[i] == 0:
+		_leave_ground(i, step, deep)
+
+
+# Quello che chi ha le ossa lascia a terra passando: le zolle di chi va mezzo sepolto (deep = quanto lo
+# era un attimo fa), la bava di chi scivola.
+func _leave_ground(i: int, step: Vector2, deep: float) -> void:
+	var bones: FieldBones = _bones[i]
+	var at: Vector2 = _world_positions[i] + step
+	if bones.buried > 0.0 or deep > 0.0:
+		var across: Vector2 = _screen_right * bones_config.dig_wide * _sprite_size(i)
+		var front: Vector2 = _screen_right.rotated(PI * 0.5) * _sprite_size(i)
+		_dug[i] += step.dot(_screen_right)
+		_clods.rim(at, across, front, bones.buried, _dug[i], _dirt_color(i))
+		_clods_due[i] += step.length() * bones_config.clods_per_unit
+		if (deep == 0.0) != (bones.buried == 0.0):
+			_clods_due[i] += bones_config.clods_burst
+		var count: int = floori(_clods_due[i])
+		_clods_due[i] -= count
+		_clods.scatter(count, at, across, front, step.normalized() * 0.3 * _sprite_size(i), _dirt_color(i))
+		if not _dirt_anchor[i].is_finite() or _dirt_anchor[i].distance_to(at) >= DIRT_STEP:
+			_dirt.append([at, DIRT_SECONDS, _dirt_color(i), DIRT_RADIUS])
+			_dirt_anchor[i] = at
+	elif bones.is_sliding():
+		if not _dirt_anchor[i].is_finite() or _dirt_anchor[i].distance_to(at) >= SLIME_STEP:
+			# Una striscia dal punto di prima a questo; se si è spostato di colpo ricomincia.
+			if _dirt_anchor[i].is_finite() and _dirt_anchor[i].distance_to(at) < SLIME_STEP * 3.0:
+				_dirt.append([at, bones_config.slime_seconds, bones_config.slime_color, SLIME_RADIUS * _sprite_size(i), _dirt_anchor[i], _dirt_clock - float(_slime_born.get(i, _dirt_clock))])
+			_slime_born[i] = _dirt_clock
+			_dirt_anchor[i] = at
+
+
+# Il balzo del mostro i, che atterra fra seconds.
+func _jump_bones(i: int, seconds: float) -> void:
+	if _bones_of(i) != null:
+		_bones[i].jump(seconds)
+
+
+# Il gesto con cui il mostro lancia una mossa. Gli scatti durano quanto la strada da fare.
+func _launch_with_bones(i: int, technique: TechniqueData, aimed: Vector2) -> void:
+	if _bones_of(i) == null:
+		return
+	var seconds: Vector3 = bones_config.cast_seconds
+	if _dashing[i] == 1:
+		seconds = bones_config.strike_seconds
+		seconds.x = maxf(_hold_position[i].distance_to(_dash_target[i]) / maxf(_dash_speed[i], 0.1), seconds.x)
+		aimed = _dash_target[i] - _hold_position[i]
+	_bones[i].act(bones_config.role_of(technique), seconds)
+	var side: float = aimed.dot(_screen_right)
+	if absf(side) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (side > 0.0) != _faces_right(i)
+
+
+# Il corpo a ossa del mostro i, o null se si muove il disegno intero.
+func _bones_of(i: int) -> FieldBones:
+	return _bones[i] if i >= 0 and i < _bones.size() else null
+
+
+func _shadow_look(i: int) -> ShaderMaterial:
+	return _shadows[i].material_override as ShaderMaterial if i < _shadows.size() and _shadows[i] != null else null
+
+
+# Dà al mostro i il corpo a ossa del suo stadio, o glielo toglie. Il disegno intero e i suoi due
+# compagni, ombra e contorno, restano dove sono ma non si disegnano.
+func _apply_bones(i: int) -> void:
+	while _bones.size() <= i:
+		_bones.append(null)
+	if _bones[i] != null:
+		_bones[i].queue_free()
+		_bones[i] = null
+	var rig: RigData = null
+	if bones_config != null and _bones_shown and monsters[i].bones_on_field and anim_config != null:
+		rig = monsters[i].rig_at(_stage[i])
+	var layers: int = 1 if rig == null else 0
+	_view_sprites[i].layers = layers
+	for drawn: Array in [_shadows, _glows]:
+		if i < drawn.size() and drawn[i] != null:
+			(drawn[i] as MeshInstance3D).layers = layers
+	if rig == null:
+		return
+	var bones: FieldBones = FieldBones.new()
+	bones.setup(rig, _view_sprites[i], _faces_right(i), _sprite_size(i), bones_config, _shadow_look(i), i)
+	_bones[i] = bones
+	if i < _life_shares.size():
+		bones.set_life(_life_shares[i])
+	_apply_silhouette(bones.body.mesh_view, rig.atlas)
+	monsters[i].prepare_rig(_stage[i] + 1)
+
+
+## Da collegare al segnale bones_toggled di BonesKey (F6, debug): ossa o disegno intero.
+func on_bones_toggled() -> void:
+	_bones_shown = not _bones_shown
+	# Prima di scegliere la squadra non c'è ancora nessuno da cambiare.
+	for i: int in mini(monsters.size(), _stage.size()):
+		if _sprite(i) != null:
+			_apply_bones(i)
+	print("Ossa nella partita: %s" % ("accese" if _bones_shown else "spente"))
+
+
+## Da collegare al segnale life_changed di MonsterHealth: sotto un terzo di vita chi ha le ossa è stanco.
+func on_monster_life_changed(monster: int, life: float, max_life: float) -> void:
+	if monster < 0:
+		return
+	while _life_shares.size() <= monster:
+		_life_shares.append(1.0)
+	_life_shares[monster] = life / max_life if max_life > 0.0 else 1.0
+	if _bones_of(monster) != null:
+		_bones[monster].set_life(_life_shares[monster])
+
+
+## Da collegare al segnale monster_damaged di MonsterHealth: chi ha le ossa trasale.
+func on_monster_damaged(monster: int, _amount: float, _matchup: int) -> void:
+	if _bones_of(monster) != null:
+		_bones[monster].hurt()
 
 
 # Sfera del colore del primo tipo (si vede solo se manca lo sprite), anello del
@@ -4904,6 +5124,7 @@ func _apply_sprite(i: int) -> void:
 	_apply_burrow_glow(i, texture)
 	_apply_rescue_glow(i, texture)
 	_apply_hunger_glow(i, texture)
+	_apply_bones(i)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 
@@ -4925,6 +5146,8 @@ func on_silhouettes_toggled(shown: bool) -> void:
 		var texture: Texture2D = _sprite(i)
 		if texture != null:
 			_apply_silhouette(_view_sprites[i], texture)
+			if _bones_of(i) != null:
+				_apply_silhouette(_bones[i].body.mesh_view, _bones[i].body.data.atlas)
 		else:
 			_apply_silhouette(_views[i].get_node(^"Body") as MeshInstance3D, null)
 
@@ -4961,7 +5184,7 @@ func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_del
 		# La terra smossa: un mucchietto ogni tanto di strada.
 		var anchor: Vector2 = _dirt_anchor[i]
 		if not anchor.is_finite() or anchor.distance_to(world) >= DIRT_STEP:
-			_dirt.append([world, DIRT_SECONDS, _dirt_color(i)])
+			_dirt.append([world, DIRT_SECONDS, _dirt_color(i), DIRT_RADIUS])
 			_dirt_anchor[i] = world
 
 
@@ -4973,6 +5196,9 @@ func _set_underground(i: int, under: bool, world: Vector2, quiet: bool = false) 
 		return
 	_underground[i] = 1 if under else 0
 	_views[i].visible = not under
+	if under and _bones_of(i) != null:
+		# Quando esce sale dalla terra.
+		_bones[i].buried = 1.0
 	_dirt_anchor[i] = Vector2(INF, INF)
 	burrow_changed.emit(i, under, world)
 	if under:
@@ -5004,6 +5230,8 @@ func _dirt_color(i: int) -> Color:
 # La terra smossa: i mucchietti svaniscono col tempo di gioco; sopra ogni
 # mostro sotto terra un mucchio più grande. Tutto in una superficie sola.
 func _update_dirt(sim_delta: float) -> void:
+	_dirt_clock += sim_delta
+	_clods.advance(sim_delta, _current_tilt(), _camera_turn)
 	var k: int = 0
 	while k < _dirt.size():
 		_dirt[k][1] -= sim_delta
@@ -5017,8 +5245,13 @@ func _update_dirt(sim_delta: float) -> void:
 		return
 	_dirt_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for mound: Array in _dirt:
-		var left: float = mound[1] / DIRT_SECONDS
-		_add_mound(mound[0], DIRT_RADIUS * (0.6 + 0.4 * left), Color(mound[2], 0.75 * left))
+		if mound.size() > 4:
+			var ages: Vector2 = Vector2(bones_config.slime_seconds - mound[1] + mound[5], bones_config.slime_seconds - mound[1])
+			_add_slime(mound[4], mound[0], mound[3], 0.0, ages, mound[2])
+			_add_slime(mound[4], mound[0], mound[3] * 0.22, mound[3] * 0.3, ages, (mound[2] as Color).lightened(0.55))
+			continue
+		var left: float = minf(mound[1] / DIRT_SECONDS, 1.0)
+		_add_mound(mound[0], mound[3] * (0.6 + 0.4 * left), Color(mound[2], 0.75 * left * (mound[2] as Color).a))
 	for i: int in _underground.size():
 		if _underground[i] == 1:
 			_add_mound(_world_positions[i], _head_mound_radius(i), _head_mound_color(i))
@@ -5038,6 +5271,26 @@ func _head_mound_color(i: int) -> Color:
 
 func _on_ground(p: Vector2) -> Vector3:
 	return TerrainData.ground(terrain, p, GroundShapes.HEIGHT)
+
+
+# Un pezzo della striscia di bava, larga radius per parte e spostata di aside. ages = da quanto c'è ai due
+# capi: nasce a punta sotto la lumaca, si allarga, poi si asciuga.
+func _add_slime(from: Vector2, to: Vector2, radius: float, aside: float, ages: Vector2, color: Color) -> void:
+	var side: Vector2 = (to - from).normalized().orthogonal()
+	if side == Vector2.ZERO:
+		return
+	if side.dot(_screen_right.orthogonal()) < 0.0:
+		side = -side  # il riflesso sta sempre dalla stessa parte
+	var ends: Array[Vector2] = [from + side * aside, to + side * aside]
+	var wide: PackedFloat32Array = PackedFloat32Array()
+	var tones: PackedColorArray = PackedColorArray()
+	for age: float in [ages.x, ages.y] as Array[float]:
+		var gone: float = clampf(age / bones_config.slime_seconds, 0.0, 1.0)
+		wide.append(radius * smoothstep(0.0, 0.25, gone) * (1.0 - 0.6 * gone))
+		tones.append(Color(color, color.a * smoothstep(0.0, 0.2, gone) * (1.0 - gone)))
+	for corner: Array in [[0, -1.0], [0, 1.0], [1, 1.0], [0, -1.0], [1, 1.0], [1, -1.0]]:
+		_dirt_mesh.surface_set_color(tones[corner[0]])
+		_dirt_mesh.surface_add_vertex(_on_ground(ends[corner[0]] + side * wide[corner[0]] * corner[1]))
 
 
 func _add_mound(center: Vector2, radius: float, color: Color) -> void:
@@ -5328,10 +5581,7 @@ func _update_hunger_glows(delta: float) -> void:
 		glow.visible = share >= HUNGER_GLOW_MIN_SHARE and _view_sprites[i].visible
 		if not glow.visible:
 			continue
-		var point: Vector3 = glow.get_meta(&"point")
-		if _view_sprites[i].flip_h:
-			point.x = -point.x
-		glow.position = point
+		glow.position = _carried_glow(i, glow, _current_stage(i).hunger_glow_point)
 		var pulse: float = 0.0
 		if _hunting[i] == 1 and data.hunger_hunt_pulses > 0.0:
 			pulses = true

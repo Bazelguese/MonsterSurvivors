@@ -178,6 +178,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export_range(0.0, 1.0, 0.05) var special_cut_max: float = 0.0
 ## "Tiene in piedi" sul domatore: vale questa riduzione.
 @export_range(0.0, 1.0, 0.05) var hold_on_tamer_cut: float = 0.0
+## Quando un attacco prende tutti, scudi e cure di un intervento vanno a tutti: ognuno ne ha questa parte.
+@export_range(0.0, 1.0, 0.05) var spread_help: float = 0.5
 ## Gli scudi che assorbono si sommano fino a questa parte della vita massima.
 @export_range(0.0, 1.0, 0.05) var soak_max_share: float = 0.0
 ## Rallentato o frastornato: riduzione del primo attacco del turno.

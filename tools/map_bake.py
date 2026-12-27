@@ -17,7 +17,8 @@ Uso:
                                                       art/maps/canyon/ (altezze,
                                                       tetto di terreno e rocce,
                                                       pavimento dell'occhio, dove
-                                                      si puo' stare, luce cotta,
+                                                      si puo' stare, griglia delle
+                                                      strade, luce cotta,
                                                       materiali, forme delle rocce,
                                                       foglio degli oggetti disegnati),
                                                       data/maps/canyon.tres coi
@@ -72,9 +73,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 import map_canyon
 from map_core import (
-    BLOCK_CELL, block_centers, blocked_at, blocked_grid, eye_floor, grid_points, height_at, height_step,
+    BLOCK_CELL, ROUTE_NO_FLOAT, ROUTE_NO_WALK, WALK_MARKS, WALK_OUTSIDE, block_centers, blocked_at,
+    blocked_grid, eye_floor, grid_points, height_at, height_step,
     inside_polygon, label_regions, of_kind, polyline_distance, polyline_length,
-    read_height_png, read_tres_numbers, roof, slope_degrees, spot_name, stop_line, tres_bool, tres_call,
+    read_height_png, read_tres_numbers, roof, route_grid, slope_degrees, spot_name, stop_line, tres_bool, tres_call,
     tres_color, tres_number, tres_points, walk_grid, window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
 from map_rocks import check_rim, place_points, shape_vertices, stretches, write_rock_obj
@@ -90,7 +92,7 @@ FLOATER = {"rock", "border"}  # cosa ferma chi fluttua
 KIND_NUMBERS = {"rock": 0, "water": 1, "border": 2}
 PROBES = 64  # punti di controllo scritti nel file della mappa
 # Le voci del .import delle immagini della mappa (altezze, tetto, pavimento
-# dell'occhio, dove si puo' stare, luce, materiali): i pixel devono arrivare intatti.
+# dell'occhio, dove si puo' stare, strade, luce, materiali): i pixel devono arrivare intatti.
 MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
               "detect_3d/compress_to": "0"}
 # E quelle delle rocce: le facce restano quelle scritte, coi loro spigoli precisi, a
@@ -369,8 +371,9 @@ def check_walls(build, recipe, high):
         + ("; " + "; ".join(problems) if problems else ""))
 
 
-def read_walk(path):
-    """La griglia di dove si puo' stare come sta nel gioco, o None se manca o non si legge."""
+def read_grid(path):
+    """Una griglia di byte (dove si puo' stare, le strade) come sta nel gioco, o None se
+    manca o non si legge."""
     try:
         with Image.open(path) as image:
             return np.array(image)
@@ -381,8 +384,10 @@ def read_walk(path):
 def check_walk(build, grid):
     """La riga di controllo della griglia di dove si puo' stare (`grid`: quella che si sta
     per scrivere, o quella nel gioco). A piu' di una cella dalla linea su cui ci si ferma
-    ogni byte dice dentro (0) o fuori (1) come il bordo vero, misurato col limite di
-    blocked_at e non con la linea da cui la griglia e' fatta."""
+    ogni byte dice dentro o fuori (1) come il bordo vero, misurato col limite di blocked_at
+    e non con la linea da cui la griglia e' fatta. I segni di roccia (2) e acqua (3) non sono
+    mai ottimisti: dove mancano, al centro della cella e nei suoi quattro angoli non c'e'
+    niente di vietato; e a piu' di una cella da ogni cosa vietata non ce ne sono."""
     if grid is None:
         return "[NO] griglia: walk.png manca o non si legge, risforna la mappa"
     x, z = grid_points(build.rect, build.cell)
@@ -394,12 +399,71 @@ def check_walk(build, grid):
         return "[NO] griglia: dentro il bordo non c'e' posto per nessuno"
     outside = blocked_at(build, {"border"}, x, z)
     far = polyline_distance(x, z, list(map(tuple, line)), closed=True) > build.cell
-    unknown = int((grid > 1).sum())
-    shut, open_ = int((far & ~outside & (grid != 0)).sum()), int((far & outside & (grid != 1)).sum())
-    return (f"[{'NO' if unknown or shut or open_ else 'ok'}] griglia: {grid.shape[1]}x{grid.shape[0]} celle, "
-            f"{(grid == 0).mean():.1%} dove si puo' stare; delle {int(far.sum())} a piu' di {build.cell} dalla linea "
-            f"su cui ci si ferma, {shut} dentro date per fuori e {open_} fuori date per dentro; "
-            f"{unknown} con un valore che non e' 0 o 1")
+    unknown = int((~np.isin(grid, (0, WALK_OUTSIDE, *WALK_MARKS.values()))).sum())
+    beyond = grid == WALK_OUTSIDE
+    shut, open_ = int((far & ~outside & beyond).sum()), int((far & outside & ~beyond).sum())
+    x0, z0, width, depth = build.rect
+    half = build.cell / 2
+    corner_x, corner_z = grid_points((x0 - half, z0 - half, width + build.cell, depth + build.cell), build.cell)
+    around = {"rock": {"rock", "border"}, "water": {"water"}}
+    # Tutto piu' largo di una cella, e i guadi piu' stretti: oltre, un segno e' di troppo.
+    wide = {kind: build.rooms.get(kind, 0.0) + build.cell for kind in WALKER}
+    grown = replace(build, ford_width=build.ford_width - 2 * build.cell)
+    missing = needless = 0
+    marks = []
+    for kind, own in around.items():
+        # Chi cammina e' fermato da tutti e due i segni, chi fluttua solo da quello di roccia.
+        told = beyond | (grid == WALK_MARKS["rock"]) | ((grid == WALK_MARKS["water"]) & (kind == "water"))
+        corners = blocked_at(build, own, corner_x, corner_z, build.rooms)
+        touched = (blocked_at(build, own, x, z, build.rooms) | corners[:-1, :-1] | corners[1:, :-1]
+                   | corners[:-1, 1:] | corners[1:, 1:])
+        missing += int((touched & ~told).sum())
+        own_marks = grid == WALK_MARKS[kind]
+        needless += int((own_marks & ~blocked_at(grown, own, x, z, wide)).sum())
+        marks.append(int(own_marks.sum()))
+    good = not (unknown or shut or open_ or missing or needless) and min(marks) > 0
+    return (f"[{'ok' if good else 'NO'}] griglia: {grid.shape[1]}x{grid.shape[0]} celle, "
+            f"{(grid == 0).mean():.1%} dove si passa; delle {int(far.sum())} a piu' di {build.cell} dalla linea "
+            f"su cui ci si ferma, {shut} dentro date per fuori e {open_} fuori date per dentro; segnate {marks[0]} per "
+            f"roccia e bordo e {marks[1]} per l'acqua: {missing} segni mancano e {needless} sono di troppo; "
+            f"{unknown} con un valore che non e' 0, 1, 2 o 3")
+
+
+def ford_route_cells(build, routes, water, ford):
+    """Quante caselle aperte in fila ha un guado sulla griglia delle strade, nel punto piu'
+    stretto: quelle che servono, passando anche in diagonale, per unire l'acqua a monte con
+    quella a valle, cioe' quante bisognerebbe chiuderne perche' non si passi piu'."""
+    reach = build.ford_width / 2 + 2 * (water.radius + build.rooms.get("water", 0.0))
+    x, z = block_centers(build.rect, build.route_cell)
+    near = (np.abs(x - ford[0]) <= reach) & (np.abs(z - ford[1]) <= reach)
+    labels, count = label_regions(near & ((routes & ROUTE_NO_WALK) != 0))
+    if count != 2:
+        return 0
+    first, second = (np.argwhere(labels == number) for number in (1, 2))
+    return int(np.abs(first[:, None] - second[None]).max(axis=2).min()) - 1
+
+
+def check_routes(build, routes):
+    """La riga di controllo della griglia delle strade (`routes`: quella che si sta per
+    scrivere, o quella nel gioco): e' quella della ricetta, il campo e' un pezzo solo per chi
+    cammina e per chi fluttua, e dai guadi si passa larghi."""
+    if routes is None:
+        return "[NO] strade: routes.png manca o non si legge, risforna la mappa"
+    wanted = route_grid(build)
+    if routes.shape != wanted.shape or routes.dtype != np.uint8:
+        return (f"[NO] strade: {routes.dtype} di misura {routes.shape}, serve un byte per ognuna "
+                f"delle {wanted.shape[1]}x{wanted.shape[0]} caselle")
+    other = int((routes != wanted).sum())
+    opened = [(routes & bit) == 0 for bit in (ROUTE_NO_WALK, ROUTE_NO_FLOAT)]
+    parts = [label_regions(cells)[1] for cells in opened]
+    water = of_kind(build, "water")
+    fords = [ford_route_cells(build, routes, water[0], ford) for ford in build.fords] if len(water) == 1 else []
+    least = RECIPES[build.name].FORD_ROUTE_CELLS
+    good = other == 0 and parts == [1, 1] and min(fords, default=0) >= least
+    return (f"[{'ok' if good else 'NO'}] strade: {routes.shape[1]}x{routes.shape[0]} caselle da {build.route_cell}, "
+            f"aperte {int(opened[0].sum())} per chi cammina in {parts[0]} pezzo/i e {int(opened[1].sum())} per chi "
+            f"fluttua in {parts[1]} (1 e 1); ai guadi {', '.join(map(str, fords)) or '-'} caselle aperte in fila "
+            f"(almeno {least}); {other} diverse da quelle della ricetta")
 
 
 def read_eye_floor(files):
@@ -524,6 +588,7 @@ class MapFiles:
     roof: Path
     eye_floor: Path
     walk: Path
+    routes: Path
     light: Path
     mask: Path
     prop_sheet: Path
@@ -549,7 +614,7 @@ def map_files(build):
     name = build.name
     return MapFiles(
         height=art / "height.png", roof=art / "roof.png", eye_floor=art / "eye_floor.png",
-        walk=art / "walk.png", light=art / "light.png", mask=art / "mask.png",
+        walk=art / "walk.png", routes=art / "routes.png", light=art / "light.png", mask=art / "mask.png",
         prop_sheet=art / "props.png",
         shapes=[art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))],
         moods=[data / f"{name}_moods" / f"{mood['label']}.tres" for mood in build.moods],
@@ -599,7 +664,8 @@ def write_shape(build, files, height_span, top, roof_span, floor_span):
          ("height", "Texture2D", res(files.height)),
          ("roof", "Texture2D", res(files.roof)),
          ("eye_floor", "Texture2D", res(files.eye_floor)),
-         ("walk", "Texture2D", res(files.walk))],
+         ("walk", "Texture2D", res(files.walk)),
+         ("routes", "Texture2D", res(files.routes))],
         subs,
         [("rect", tres_call("Rect2", build.rect)),
          ("cell", tres_number(build.cell)),
@@ -615,6 +681,8 @@ def write_shape(build, files, height_span, top, roof_span, floor_span):
          ("eye_floor_min", tres_number(floor_span[0])),
          ("eye_floor_max", tres_number(floor_span[1])),
          ("walk_image", 'ExtResource("walk")'),
+         ("route_image", 'ExtResource("routes")'),
+         ("route_side", tres_number(build.route_cell)),
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
@@ -717,18 +785,18 @@ def write_bundle(build, files):
         [("label", f'"{build.name}"')] + [(piece, f'ExtResource("{piece}")') for piece in pieces])
 
 
-def write_map(build, walk, top, floor):
-    """Scrive le immagini (altezze, tetto, pavimento dell'occhio, dove si puo' stare, luce,
-    materiali), le atmosfere, i materiali di terreno, acqua e oggetti, il file della mappa
+def write_map(build, walk, routes, top, floor):
+    """Scrive le immagini (altezze, tetto, pavimento dell'occhio, dove si puo' stare, strade,
+    luce, materiali), le atmosfere, i materiali di terreno, acqua e oggetti, il file della mappa
     coi suoi tre pezzi (MapData: MapShape, MapLook, MapLimits) e il manifesto. `walk` e' la
-    griglia di dove si puo' stare, `top` il tetto e `floor` il pavimento dell'occhio, gia'
+    griglia di dove si puo' stare, `routes` quella delle strade, `top` il tetto e `floor` il pavimento dell'occhio, gia'
     controllati."""
     recipe = RECIPES[build.name]
     files = map_files(build)
     image, top_image, light, mask, prop_sheet, shapes = (
         files.height, files.roof, files.light, files.mask, files.prop_sheet, files.shapes)
     # Quello che Godot importa: se cambia, va rifatta l'importazione.
-    imported = (image, top_image, files.eye_floor, files.walk, light, mask, prop_sheet, *shapes)
+    imported = (image, top_image, files.eye_floor, files.walk, files.routes, light, mask, prop_sheet, *shapes)
     before = {path: fingerprint(path) for path in imported if path.exists()}
     image.parent.mkdir(parents=True, exist_ok=True)
     files.data.parent.mkdir(parents=True, exist_ok=True)
@@ -736,6 +804,7 @@ def write_map(build, walk, top, floor):
     roof_span = write_height_png(top_image, top)
     floor_span = write_height_png(files.eye_floor, floor)
     Image.fromarray(walk).save(files.walk)  # un canale solo: il valore e' il byte
+    Image.fromarray(routes).save(files.routes)
     write_rgb_png(light, build.light)
     write_rgb_png(mask, build.mask)
     Image.fromarray(build.prop_sheet.image, "RGBA").save(prop_sheet)
@@ -754,7 +823,7 @@ def write_map(build, walk, top, floor):
     for path in files.all():
         print(path.relative_to(ROOT))
     write_manifest(build.name, files.all())
-    for paths, entries in (((image, top_image, files.eye_floor, files.walk, light, mask), MAP_IMPORT),
+    for paths, entries in (((image, top_image, files.eye_floor, files.walk, files.routes, light, mask), MAP_IMPORT),
                            (shapes, ROCK_IMPORT), ((prop_sheet,), PROP_IMPORT)):
         for path in paths:
             patch_import(path.with_name(path.name + ".import"), entries)
@@ -1080,10 +1149,10 @@ def failures(lines):
 
 def bake(build, force):
     """Scrive la mappa nel gioco, ma solo se passa i suoi controlli (o con --force)."""
-    walk = walk_grid(build)
+    walk, routes = walk_grid(build), route_grid(build)
     top = roof(build)
     floor = eye_floor(top, build.cell, RECIPES[build.name].EYE_FLOOR_FALL)
-    lines = check(build) + [check_walk(build, walk), check_eye_floor(build, top, floor)]
+    lines = check(build) + [check_walk(build, walk), check_routes(build, routes), check_eye_floor(build, top, floor)]
     failed = failures(lines)
     if failed:
         print("\n".join(line for line in lines if line.startswith("[NO]")))
@@ -1098,7 +1167,7 @@ def bake(build, force):
     if versions:
         print(f"Attenzione, programmi diversi dall'ultima sfornata: {', '.join(versions)}. I file possono "
               "cambiare anche con la stessa ricetta.")
-    write_map(build, walk, top, floor)
+    write_map(build, walk, routes, top, floor)
 
 
 def main():
@@ -1117,7 +1186,8 @@ def main():
         write_previews(build, options.preview)
     if options.check:
         files = map_files(build)
-        lines = check(build) + [check_walk(build, read_walk(files.walk)),
+        lines = check(build) + [check_walk(build, read_grid(files.walk)),
+                                check_routes(build, read_grid(files.routes)),
                                 check_eye_floor(build, roof(build), *read_eye_floor(files)),
                                 check_manifest(build)]
         print("\n".join(lines))

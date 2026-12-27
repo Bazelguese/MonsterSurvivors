@@ -65,7 +65,7 @@ func _run() -> void:
 			await _key(KEY_D)
 		await _key(KEY_ENTER)
 	var monsters: int = [3, 4, 2][_class]
-	for code: Key in ([CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4] as Array[Key]).slice(0, monsters + 1) + ([KEY_ENTER] as Array[Key]):
+	for code: Key in ([CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4] as Array[Key]).slice(0, monsters + 1) + ([KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]):
 		await _key(code)
 	await _frames(20)
 	if _hour > 0:
@@ -143,9 +143,14 @@ func _ride_checks() -> void:
 	Input.action_press(&"move_right")
 	await _frames(70)
 	_check("in sella sta seduto", model.current_movement() == TamerModel.RIDE and model.scale.x < 1.0)
-	_check("e sta sopra il terreno", model.position.y > -0.3, "%.2f" % model.position.y)
+	var seat: Vector3 = _squad._saddle_of(0).origin
+	var up: Vector3 = model._model.global_basis.y.normalized()
+	var bottom: Vector3 = model.position + up * model.config.seated_hips * model.config.seated_size
+	_check("poggia sul dorso del mostro", bottom.distance_to(seat) < 0.12, "a %.2f" % bottom.distance_to(seat))
 	await _shot("5_sella")
 	Input.action_release(&"move_right")
+	await _frames(40)
+	_check("fermo in sella si raddrizza", model.current_movement() == TamerModel.SADDLED)
 	_ride.dismount()
 	await _frames(20)
 	_check("sceso, torna in piedi e grande com'era", model.current_movement() == TamerModel.IDLE and model.scale.x == 1.0 and model.position == Vector3.ZERO)

@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="ShaderWarmupConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/shader_warmup_config.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/boss_model.gdshader" id="boss_model"]
+[ext_resource type="Shader" path="res://shaders/duel_rubble.gdshader" id="duel_rubble"]
 [ext_resource type="Shader" path="res://shaders/enemy_disc.gdshader" id="enemy_disc"]
 [ext_resource type="Shader" path="res://shaders/enemy_shadow.gdshader" id="enemy_shadow"]
 [ext_resource type="Shader" path="res://shaders/figure_silhouette.gdshader" id="figure_silhouette"]
@@ -18,6 +20,11 @@
 [ext_resource type="Shader" path="res://shaders/moor_prize.gdshader" id="moor_prize"]
 [ext_resource type="Shader" path="res://shaders/moor_rain.gdshader" id="moor_rain"]
 [ext_resource type="Shader" path="res://shaders/moor_rock.gdshader" id="moor_rock"]
+[ext_resource type="Shader" path="res://shaders/dig_clod.gdshader" id="dig_clod"]
+[ext_resource type="Shader" path="res://shaders/rig_actor.gdshader" id="rig_actor"]
+[ext_resource type="Shader" path="res://shaders/rig_field.gdshader" id="rig_field"]
+[ext_resource type="Shader" path="res://shaders/rig_glow.gdshader" id="rig_glow"]
+[ext_resource type="Shader" path="res://shaders/rig_shadow.gdshader" id="rig_shadow"]
 [ext_resource type="Shader" path="res://shaders/sprite_glow.gdshader" id="sprite_glow"]
 [ext_resource type="Shader" path="res://shaders/sprite_shadow.gdshader" id="sprite_shadow"]
 [ext_resource type="Shader" path="res://shaders/sticker_outline.gdshader" id="sticker_outline"]
@@ -31,6 +38,14 @@
 [ext_resource type="Shader" path="res://shaders/vfx_particle.gdshader" id="vfx_particle"]
 [ext_resource type="Shader" path="res://shaders/vfx_shadow.gdshader" id="vfx_shadow"]
 [ext_resource type="Shader" path="res://shaders/vfx_upright.gdshader" id="vfx_upright"]
+[ext_resource type="Shader" path="res://shaders/duel_tamer.gdshader" id="duel_tamer"]
+[ext_resource type="Shader" path="res://shaders/menu_backdrop.gdshader" id="menu_backdrop"]
+[ext_resource type="Shader" path="res://shaders/menu_cutout.gdshader" id="menu_cutout"]
+[ext_resource type="Shader" path="res://shaders/scarf.gdshader" id="scarf"]
+[ext_resource type="Shader" path="res://shaders/camp_fire.gdshader" id="camp_fire"]
+[ext_resource type="Shader" path="res://shaders/branch_night.gdshader" id="branch_night"]
+[ext_resource type="Shader" path="res://shaders/dusk_figure.gdshader" id="dusk_figure"]
+[ext_resource type="Shader" path="res://shaders/dusk_sky.gdshader" id="dusk_sky"]
 
 [sub_resource type="StandardMaterial3D" id="plain_1"]
 shading_mode = 0
@@ -79,5 +94,5 @@ texture_filter = 1
 
 [resource]
 script = ExtResource("1")
-shaders = Array[Shader]([ExtResource("enemy_disc"), ExtResource("enemy_shadow"), ExtResource("figure_silhouette"), ExtResource("ground_decal"), ExtResource("ground_grid"), ExtResource("hd2d_filter"), ExtResource("moor_errand"), ExtResource("moor_eye"), ExtResource("moor_fog"), ExtResource("moor_ground"), ExtResource("moor_mark"), ExtResource("moor_miasma"), ExtResource("moor_obstacle"), ExtResource("moor_plant"), ExtResource("moor_prize"), ExtResource("moor_rain"), ExtResource("moor_rock"), ExtResource("sprite_glow"), ExtResource("sprite_shadow"), ExtResource("sticker_outline"), ExtResource("summon_sprite"), ExtResource("tamer_light"), ExtResource("tamer_model"), ExtResource("tamer_outline"), ExtResource("tamer_shadow"), ExtResource("vfx_flat"), ExtResource("vfx_overlay"), ExtResource("vfx_particle"), ExtResource("vfx_shadow"), ExtResource("vfx_upright")])
+shaders = Array[Shader]([ExtResource("boss_model"), ExtResource("dig_clod"), ExtResource("duel_rubble"), ExtResource("enemy_disc"), ExtResource("enemy_shadow"), ExtResource("figure_silhouette"), ExtResource("ground_decal"), ExtResource("ground_grid"), ExtResource("hd2d_filter"), ExtResource("moor_errand"), ExtResource("moor_eye"), ExtResource("moor_fog"), ExtResource("moor_ground"), ExtResource("moor_mark"), ExtResource("moor_miasma"), ExtResource("moor_obstacle"), ExtResource("moor_plant"), ExtResource("moor_prize"), ExtResource("moor_rain"), ExtResource("moor_rock"), ExtResource("rig_actor"), ExtResource("rig_field"), ExtResource("rig_glow"), ExtResource("rig_shadow"), ExtResource("sprite_glow"), ExtResource("sprite_shadow"), ExtResource("sticker_outline"), ExtResource("summon_sprite"), ExtResource("tamer_light"), ExtResource("tamer_model"), ExtResource("tamer_outline"), ExtResource("tamer_shadow"), ExtResource("vfx_flat"), ExtResource("vfx_overlay"), ExtResource("vfx_particle"), ExtResource("vfx_shadow"), ExtResource("vfx_upright"), ExtResource("duel_tamer"), ExtResource("menu_backdrop"), ExtResource("menu_cutout"), ExtResource("scarf"), ExtResource("camp_fire"), ExtResource("branch_night"), ExtResource("dusk_figure"), ExtResource("dusk_sky")])
 materials = Array[Material]([SubResource("plain_1"), SubResource("plain_2"), SubResource("plain_3"), SubResource("plain_4"), SubResource("plain_5"), SubResource("plain_6"), SubResource("plain_7"), SubResource("plain_8"), SubResource("plain_9")])

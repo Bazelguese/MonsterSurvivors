@@ -4,9 +4,8 @@ extends Node3D
 ## l'attacco (il colpo, poi il ritorno alla posa da fermo). Un fotogramma ogni 1/FPS di secondo.
 ## Tutti con la stessa camera e lo stesso riquadro, così nel Registro hanno la stessa misura.
 ## Guardano a sinistra come i disegni del Registro, coi colori veri (senza luna né bordo del duello).
-## Non sta nel progetto: Godot salta questa cartella (.gdignore), perché usa gli scheletri
-## (RigFigure, RigData, data/rig/), che arrivano con la PR 153. La copia e la lancia
-## tools/dex_mostri.py --idle-project <checkout con gli scheletri>.
+## Non sta nel progetto: Godot salta questa cartella (.gdignore). La copia in tools/, la lancia e la
+## toglie tools/dex_mostri.py --idle-project <checkout con gli scheletri> (anche "." per questo).
 ## A mano: copiare i due file in <checkout>/tools/ e lanciare
 ## xvfb-run tools/godot.sh --path . res://tools/dex_idle_film.tscn -- --out=<cartella> [--who=N] [--roles=stand,hit]
 ## Scrive <cartella>/<movimento>/<scheletro>/NNN.png e <cartella>/<movimento>/<scheletro>.txt

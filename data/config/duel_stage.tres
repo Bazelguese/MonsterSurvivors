@@ -142,6 +142,7 @@ voice = 1
 
 [sub_resource type="Resource" id="joy"]
 script = ExtResource("gesture")
+role = "joy"
 times = PackedFloat32Array(0, 0.09, 0.25, 0.42, 0.52, 0.66)
 lift = PackedFloat32Array(0, 0, 0.2, 0, 0, 0)
 bend = PackedFloat32Array(0, 0, -5, 0, 0, 0)
@@ -149,6 +150,7 @@ stretch = PackedFloat32Array(0, -0.12, 0.08, 0.04, -0.1, 0)
 
 [sub_resource type="Resource" id="great_joy"]
 script = ExtResource("gesture")
+role = "triumph"
 times = PackedFloat32Array(0, 0.09, 0.27, 0.45, 0.53, 0.7, 0.87, 0.97, 1.12)
 lift = PackedFloat32Array(0, 0, 0.3, 0, 0, 0.22, 0, 0, 0)
 bend = PackedFloat32Array(0, 0, -7, 0, 0, 6, 0, 0, 0)
@@ -156,6 +158,7 @@ stretch = PackedFloat32Array(0, -0.14, 0.1, 0.04, -0.13, 0.08, 0.04, -0.1, 0)
 
 [sub_resource type="Resource" id="flinch"]
 script = ExtResource("gesture")
+role = "flinch"
 times = PackedFloat32Array(0, 0.08, 0.3, 0.6)
 forward = PackedFloat32Array(0, -0.12, -0.1, 0)
 lift = PackedFloat32Array(0, 0.04, 0, 0)
@@ -328,6 +331,15 @@ charge = 0.25
 travel = 0.25
 after = 0.7
 shot = SubResource("squad")
+
+[sub_resource type="Resource" id="remains"]
+script = ExtResource("shot")
+look_at = Vector3(5.6, 1.5, -2.2)
+distance = 8.2
+tilt = 14.0
+turn = -42.0
+fov = 40.0
+roll = 0.0
 
 [sub_resource type="Resource" id="eyes"]
 script = ExtResource("shot")
@@ -673,6 +685,7 @@ trap_spread = 1.7
 trap_after = 0.8
 trap_shot = SubResource("trap")
 blow_shot = SubResource("blow")
+hand_before = 0.4
 bolt_from = 0.02
 bolt_width = 1.3
 bolt_arc = 0.5
@@ -746,8 +759,7 @@ parry_slow = 0.3
 counter_charge = 0.14
 fallen_seconds = 1.3
 saved_seconds = 1.3
-down_fall = 0.3
-down_seconds = 1.0
+down_seconds = 0.7
 down_shake = 0.35
 attack_rage = 0.45
 rage_seconds = 0.5
@@ -755,9 +767,13 @@ enraged_seconds = 1.3
 victory_shot = SubResource("victory")
 win_shot = SubResource("win")
 win_seconds = 1.45
+remains_shot = SubResource("remains")
+remains_after = 0.3
+remains_look_seconds = 1.6
 win_look_seconds = 0.4
 defeat_shot = SubResource("defeat")
-finale_times = Vector3(0.5, 1.2, 2.25)
+finale_slow = 0.5
+victory_seconds = 2.25
 defeat_seconds = 2.7
 threats = Array[ExtResource("gesture")]([SubResource("threat_lean"), SubResource("threat_stomp"), SubResource("threat_growl")])
 threat_strength = 1.0
@@ -791,6 +807,7 @@ alarm_seconds = 0.3
 alarm_surge = 0.7
 alarm_room = 4.2
 alarm_eyes_top = 0.11
+alarm_eyes_corner = Vector2(0.815, 0.21)
 alarm_tilt_most = 6.0
 alarm_lens_least = 40.0
 alarm_eyes_left = 0.35

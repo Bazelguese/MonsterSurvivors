@@ -43,7 +43,7 @@ bonus = SubResource("iv_bonus_3")
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 1
-text = "Gli afferra la zampa: danno 12 e l'ultimo colpo è perso. Se il colpo è uno solo, −40%."
+text = "Lo afferra: danno 12 e l'ultimo colpo è perso. Se il colpo è uno solo, −40%."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]

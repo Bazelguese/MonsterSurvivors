@@ -6,7 +6,7 @@
 # facendoli leggere a Godot con tools/dex_export.gd (nomi, statistiche, passive, mosse coi numeri,
 # frasi del duello); --no-game salta questo passo e usa solo i documenti.
 # Con --idle-project <checkout> registra anche i movimenti dei mostri con lo scheletro (tools/dex_idle/,
-# lanciato in un checkout che ha gli scheletri: PR 153), quello da fermo e l'attacco, e li mette nella
+# lanciato in un checkout con gli scheletri, anche questo stesso: --idle-project .), quello da fermo e l'attacco, e li mette nella
 # scheda come animazioni (l'attacco parte cliccando il mostro); --idle-frames <cartella> riusa
 # fotogrammi già registrati (<cartella>/stand/<scheletro>/ e <cartella>/hit/<scheletro>/).
 # Lo sfondo è la radura del duello: la fotografa Godot (scenes/tests/test_duel_scenery.tscn, con

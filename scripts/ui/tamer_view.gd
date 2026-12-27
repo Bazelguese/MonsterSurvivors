@@ -2,7 +2,7 @@ class_name TamerView
 extends SubViewport
 ## Il domatore con addosso quello che si è scelto, in un piccolo mondo suo fuori dalla partita, di cui si usa
 ## l'immagine: intero e che gira per il guardaroba (show_look), o il busto fermo per il suo ritratto nel duello
-## (portrait). Disegna solo mentre serve: chi apre chiama stop quando chiude. Gira a tempo reale.
+## (portrait), o fermo in piedi accanto agli altri nella prima schermata (stand). Disegna solo mentre serve: chi apre chiama stop quando chiude. Gira a tempo reale.
 
 const MODEL: PackedScene = preload("res://scenes/tamer_model.tscn")
 const PIXELS: int = 900
@@ -13,6 +13,7 @@ const FULL_TILT: float = 9.0
 ## Da dove comincia a girare: un po' prima di stare di fronte.
 const FIRST_TURN: float = -20.0
 const TURN_SPEED: float = 32.0
+const AIM_FOLLOW: float = 7.0
 ## Il ritratto, come quelli del forno (tools/tamer_wardrobe.py, bust): lato, angolo, filo chiaro attorno, da dove
 ## a dove arriva; se la testa è alta si allarga.
 const FACE: int = 256
@@ -28,11 +29,17 @@ const EYES: Vector2 = Vector2(0.042, 1.6)
 
 ## Quanto è largo il ritratto e dove ha gli occhi (0-1), dopo portrait.
 var eyes: Vector2 = Vector2(0.56, 0.4)
+## Quanto è grande l'immagine della figura intera (da dire prima di metterla nella scena).
+var pixels: int = PIXELS
 
 var _model: TamerModel
 var _camera: Camera3D
 var _turn: float = FIRST_TURN
 var _shown: TamerLook
+# Dove si volta quando sta fermo in piedi, e chi è vestito adesso.
+var _aim: float = 0.0
+var _is_standing: bool = false
+var _class: ClassData
 
 
 func _init() -> void:
@@ -50,12 +57,15 @@ func _ready() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.current = true
 	add_child(_camera)
-	_frame(PIXELS, FULL_TALL, FULL_MIDDLE, FULL_TILT)
+	_frame(pixels, FULL_TALL, FULL_MIDDLE, FULL_TILT)
 	stop()
 
 
 func _process(delta: float) -> void:
-	_face(_turn + TURN_SPEED * delta)
+	if _is_standing:
+		_face(rad_to_deg(lerp_angle(deg_to_rad(_turn), deg_to_rad(_aim), 1.0 - exp(-AIM_FOLLOW * delta))))
+	else:
+		_face(_turn + TURN_SPEED * delta)
 
 
 ## Lo mostra intero, vestito così; se ha cambiato qualcosa riparte di fronte, perché si veda.
@@ -67,6 +77,28 @@ func show_look(look: TamerLook, tamer_class: ClassData) -> void:
 	_face(_turn)
 	if not is_running():
 		_run(true)
+
+
+## In piedi, vestito così, voltato di tanti gradi (aim): non gira, ma respira e si guarda attorno.
+## Quando disegna lo dice hold.
+func stand(look: TamerLook, tamer_class: ClassData) -> void:
+	_is_standing = true
+	if _shown != null and _shown.sets == look.sets and _class == tamer_class:
+		return
+	_shown = look.copy()
+	_class = tamer_class
+	_dress(look, tamer_class)
+
+
+func aim(degrees: float) -> void:
+	_aim = degrees
+	if not is_running():
+		_face(degrees)
+
+
+func hold(on: bool) -> void:
+	if on != is_running():
+		_run(on)
 
 
 func stop() -> void:

@@ -31,6 +31,8 @@ const FRAME_SIDE: float = 1.35
 ## vengono inquadrature, anelli e scritte.
 @export var tamer_size: float = 1.0
 @export var tamer_height: float = 2.25
+## Quanto è largo dove la mano del boss lo stringe, e a che altezza (parti della sua altezza).
+@export var tamer_grip: Vector2 = Vector2(0.4, 0.55)
 ## Quanto si schiaccia e si allunga nei movimenti, rispetto a uno sprite (0 = mai).
 @export_range(0.0, 1.0, 0.05) var tamer_give: float = 0.0
 ## Quando cade, dopo quanti secondi tocca terra (dipende dal movimento del forno).
@@ -94,6 +96,10 @@ const FRAME_SIDE: float = 1.35
 @export var victory_shot: DuelShot
 ## Vinto: prima da vicino sul domatore che volta le spalle al boss, per win_seconds; poi victory_shot.
 @export var win_shot: DuelShot
+## Vinto contro chi ha un corpo: quello che ne resta, tanti secondi dopo il crollo.
+@export var remains_shot: DuelShot
+@export var remains_after: float = 0.3
+@export var remains_look_seconds: float = 1.6
 @export var win_seconds: float = 1.45
 @export var win_look_seconds: float = 0.4
 @export var defeat_shot: DuelShot
@@ -189,9 +195,10 @@ const FRAME_SIDE: float = 1.35
 @export_range(0.0, 1.0, 0.05) var attack_rage: float = 0.45
 @export var rage_seconds: float = 0.5
 @export var enraged_seconds: float = 1.3
-## Il finale. Vinto: l'ultimo colpo al rallentatore, il boss che si dissolve, la
-## camera sulla squadra (secondi). Perso: quanto dura la scena del domatore a terra.
-@export var finale_times: Vector3 = Vector3(0.5, 1.2, 1.1)
+## Il finale (secondi): l'ultimo colpo al rallentatore; se si è vinto la camera sulla squadra, dopo la
+## fine del boss; se si è perso quanto dura la scena del domatore a terra.
+@export var finale_slow: float = 0.5
+@export var victory_seconds: float = 1.1
 @export var defeat_seconds: float = 2.2
 ## Il turno del boss, finiti i colpi: l'ultimo parato (quanto dura prima del
 ## contrattacco, di cui parte al rallentatore), un mostro KO, la medusa che salva.
@@ -200,16 +207,11 @@ const FRAME_SIDE: float = 1.35
 @export var counter_charge: float = 0.14
 @export var fallen_seconds: float = 1.3
 @export var saved_seconds: float = 1.3
-## Il boss che va a terra: in quanto cade (al rallentatore) e quanto resta la scena.
-@export var down_fall: float = 0.3
-@export var down_seconds: float = 1.0
+## Il boss che va a terra: quanto resta la scena dopo che ha toccato.
+@export var down_seconds: float = 0.7
 @export var down_shake: float = 0.35
 ## Il boss che dorme ancora (la vena del sonno, mappa delle zone): quanto dura e quanto si affloscia.
 @export var sleep_seconds: float = 1.4
-## Il boss che resta piantato dopo l'attacco speciale: largo e alto quanto.
-@export var planted_shape: Vector2 = Vector2(1.0, 0.94)
-## E di quanti gradi si piega, con la testa nel terreno.
-@export var planted_bend: float = 24.0
 @export var sleep_shape: Vector2 = Vector2(1.07, 0.86)
 
 @export_group("Coreografie")
@@ -311,6 +313,8 @@ const FRAME_SIDE: float = 1.35
 @export var trap_spread: float = 1.7
 @export var trap_after: float = 0.8
 @export var trap_shot: DuelShot
+## Chi colpisce con le mani arriva un po' prima del bersaglio (parte dell'altezza di chi le prende).
+@export var hand_before: float = 0.4
 ## I colpi del boss: da dove partono (parte della sua altezza sopra il centro),
 ## quanto è larga la luce che vola e quanto si alza a metà strada.
 @export var bolt_from: float = 0.2
@@ -328,6 +332,36 @@ const FRAME_SIDE: float = 1.35
 @export var close_seconds: float = 0.18
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
+
+## Un colpo fatto col corpo (boss in 3D): di quanto la mano sta verso la camera rispetto a chi la prende
+## (parte del suo lato: davanti, se no lo sprite la coprirebbe), quanto dura il fermo d'impatto, quanto
+## trema tutto alla fine.
+@export var hand_front: float = 0.22
+@export var hand_freeze: float = 0.07
+@export var hand_shake: float = 0.3
+## I pugni a terra: quanto trema la camera a ognuno, quanto sobbalza chi non è colpito e per quanto.
+@export var pound_shake: float = 0.35
+@export var pound_jounce: Vector2 = Vector2(0.45, 0.24)
+
+@export_group("La presa")
+## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna
+## indietro e quanto ci mette.
+@export var grab_times: Vector4 = Vector4(1.3, 0.8, 3.35, 0.35)
+## Da vicino: quanto è lontana, quanto guarda in giù, quanto gira rispetto all'inquadratura dei colpi, e
+## cosa guarda (unità davanti ai suoi occhi, sopra, e verso chi ha in mano).
+@export var grab_distance: float = 4.3
+@export var grab_tilt: float = -4.0
+## Da quanti gradi di lato, al massimo, si guarda il suo volto.
+@export var grab_side: float = 20.0
+@export var grab_aim: Vector3 = Vector3(1.25, -0.4, 0.7)
+## Dove lo stringe: a che altezza del corpo (0 = piedi, 1 = testa), e quanto è alta la fascia che tiene.
+@export_range(0.0, 1.0, 0.01) var grab_height: float = 0.4
+@export_range(0.0, 0.5, 0.01) var grab_band: float = 0.13
+## Chi interviene si muove tanti secondi prima dello schianto.
+@export var grab_help_before: float = 1.0
+## Ogni quanto si dibatte chi è in mano, e quanto ci mette a tornare al suo posto se lo liberano.
+@export var grab_struggle_seconds: float = 0.36
+@export var grab_freed_seconds: float = 0.35
 
 @export_group("Schermata viva")
 ## Il ventaglio nasce così avanti ai piedi di chi agisce (parte della sua altezza).
@@ -418,8 +452,6 @@ const FRAME_SIDE: float = 1.35
 ## Il disegno di un attacco normale, in volte chi lo prende, e la misura minima di chi lo prende.
 @export var blow_size: float = 0.36
 @export var blow_least: float = 1.8
-## Chi sta sospeso ondeggia di questa parte della sua altezza da terra.
-@export var hover_sway: float = 0.3
 @export var special_shake: float = 0.4
 @export var special_after: float = 0.5
 
@@ -438,6 +470,9 @@ const FRAME_SIDE: float = 1.35
 ## Gli occhi del boss non salgono mai sopra quest'altezza dello schermo (0 = in
 ## cima): sopra c'è la sua barra della vita. Se serve, si ferma prima.
 @export_range(0.0, 0.5, 0.01) var alarm_eyes_top: float = 0.11
+## L'angolo in alto a destra coi foglietti del boss (parti dello schermo: da dove comincia, fin dove
+## scende): se gli occhi ci finiscono, la camera guarda più in su.
+@export var alarm_eyes_corner: Vector2 = Vector2(0.815, 0.21)
 ## Per farlo venire più vicino la camera guarda ancora più in su, al massimo di
 ## tanti gradi.
 @export var alarm_tilt_most: float = 6.0
@@ -478,6 +513,9 @@ const FRAME_SIDE: float = 1.35
 
 @export_group("Movimenti delle figure")
 ## Quanto respira (parte dell'altezza) e in quanti secondi.
+## I mostri che hanno lo scheletro (StageData.rig) si muovono con le ossa; spento = tutti col disegno
+## intero, per confrontare (F6 nel duello).
+@export var bones: bool = true
 @export var breath_amount: float = 0.02
 @export var breath_seconds: float = 2.6
 ## La carica prima di scattare: quanto arretra, quanto si piega (gradi) e la forma.
@@ -494,6 +532,8 @@ const FRAME_SIDE: float = 1.35
 ## Il colpo a contatto, il balzo per tornare (secondi e altezza), l'atterraggio.
 @export var contact_seconds: float = 0.09
 @export var back_seconds: float = 0.3
+## Quanto resta sul colpo un mostro con le ossa: chi morde non sbatte e torna.
+@export var rig_contact_seconds: float = 0.18
 @export var back_hop: float = 0.55
 @export var land_squash: Vector2 = Vector2(1.14, 0.84)
 @export var land_seconds: float = 0.14

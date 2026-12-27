@@ -14,6 +14,8 @@ const SHADOW_SHADER: Shader = preload("res://shaders/sprite_shadow.gdshader")
 ## Chi cade: quanto gira (gradi) e quanto scende, in parti della sua altezza.
 const FALL_DEGREES: float = 80.0
 const FALL_DROP: float = 0.3
+## Chi sta sospeso: quanto va su e giù, in parti della sua altezza da terra.
+const HOVER_SWAY: float = 0.3
 const FALL_SECONDS: float = 0.35
 const FLASH: Color = Color(2.2, 2.2, 2.2)
 
@@ -21,8 +23,6 @@ const FLASH: Color = Color(2.2, 2.2, 2.2)
 var home: Vector3 = Vector3.ZERO
 ## Quanto è alta (il lato del suo quadrato).
 var side: float = 1.0
-## Quanto sta sospesa da terra (0 = appoggia i piedi): a terra non più.
-var hover: float = 0.0
 ## Quanto ci mette a toccare terra quando cade.
 var fall_seconds: float = FALL_SECONDS
 ## Quanto corrono i suoi movimenti (1 = normale).
@@ -41,6 +41,11 @@ var squash: Vector2 = Vector2.ONE
 var swell: Vector2 = Vector2.ONE
 var jolt: float = 0.0
 var fallen: float = 0.0
+## Quanto sta sospesa da terra (nel bivacco, chi non poggia i piedi; nel duello nessuno).
+var hover: float = 0.0
+## Da steso: quanto è girato e quanto affonda (vedi FALL_DEGREES e FALL_DROP).
+var fall_degrees: float = FALL_DEGREES
+var fall_drop: float = FALL_DROP
 var depth: float = 0.0
 ## Quanto l'ha spinta il colpo che ha preso.
 var knock: Vector3 = Vector3.ZERO
@@ -63,6 +68,15 @@ var rest_squash: Vector2 = Vector2.ONE
 ## stanca e quanto si ritrae (0-1), adesso e dove sta andando; il gesto in corso.
 var tired: float = 0.0
 var wary: float = 0.0
+## In mano a qualcuno (la presa del boss): quanto l'ha portata lontano dal suo posto, e quanto la stringe.
+var held: Transform3D = Transform3D.IDENTITY
+var held_share: float = 0.0
+## Quanto salta mentre torna al suo posto, e dove la mano lo tiene (parte del lato, dal centro) e quanto
+## è largo lì: vedi grip_shape.
+var held_hop: float = 0.0
+var _hold_at: Vector2 = Vector2.ZERO
+var _hold_wide: float = 0.7
+var squeezed: Vector2 = Vector2.ONE
 ## Quanto è tesa, pronta a scattare (DuelAlarm): va col tempo vero.
 var poised: float = 0.0
 var _poised_wanted: float = 0.0
@@ -89,9 +103,8 @@ var _config: DuelStageConfig
 var _view: Basis = Basis.IDENTITY
 ## A che punto è del respiro (secondi): ognuna parte da un punto suo.
 var _breath: float = 0.0
-var _hover_to: float = 0.0
-var _hover_pace: float = 0.0
 var _shadow: MeshInstance3D
+var _planted: bool = false
 var _tweens: Array[Tween] = []
 var _motion: Tween
 ## Un movimento per ogni stato che cambia (steso, sottoterra).
@@ -141,6 +154,7 @@ func show_sprite(texture: Texture2D, height: float, mirrored: bool) -> void:
 		var material: ShaderMaterial = part.material_override as ShaderMaterial
 		material.set_shader_parameter(&"sprite", texture)
 		material.set_shader_parameter(&"flip", mirrored)
+	_measure_grip(texture, mirrored)
 	pose()
 
 
@@ -158,6 +172,26 @@ func take_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
 	DuelScenery.pack_lights(spots, glows, _config.light_gain, paint)
 
 
+## Dove tocca terra, da sinistra a destra (Footing): così l'ombra parte da ogni zampa. Vuoto = dalla riga
+## più bassa del disegno, uguale per tutta la figura.
+func stand_on(footing: PackedFloat32Array) -> void:
+	_planted = not footing.is_empty()
+	# Un riquadro intero non si può piegare: si taglia in tante fette quanti sono gli appoggi.
+	(mesh as QuadMesh).subdivide_width = maxi(footing.size() - 2, 0)
+	(mesh as QuadMesh).subdivide_depth = maxi(footing.size() - 2, 0)
+	for shade: ShaderMaterial in _shades():
+		shade.set_shader_parameter(&"footings", footing.size())
+		if _planted:
+			shade.set_shader_parameter(&"footing", footing)
+			shade.set_shader_parameter(&"footing_mean", Footing.mean(footing))
+			shade.set_shader_parameter(&"footing_wide", side)
+	pose()
+
+
+func _shades() -> Array[ShaderMaterial]:
+	return [_shadow.material_override as ShaderMaterial]
+
+
 ## Si gira verso la camera.
 func face(tilt: float, turn: float) -> void:
 	_view = CameraConfig.sprite_basis(tilt, turn)
@@ -167,20 +201,11 @@ func face(tilt: float, turn: float) -> void:
 	pose()
 
 
-## Va a stare a quest'altezza da terra in tanti secondi.
-func fly_to(height: float, seconds: float) -> void:
-	_hover_to = height
-	_hover_pace = absf(height - hover) / seconds if seconds > 0.0 else 0.0
-	if seconds <= 0.0:
-		hover = height
-
-
 func _process(delta: float) -> void:
 	advance(delta)
 
 
 func advance(delta: float) -> void:
-	hover = move_toward(hover, _hover_to, _hover_pace * delta)
 	_breath += delta * speed * drag * lerpf(1.0, _config.tired_pace, tired)
 	_feel(delta * speed * drag)
 	poised = lerpf(poised, _poised_wanted, 1.0 - exp(-delta * speed * 3.0 / maxf(_config.ready_seconds, 0.01)))
@@ -196,35 +221,80 @@ func pose() -> void:
 	var able: float = (1.0 - fallen) * (1.0 - depth)
 	var mood: Vector4 = _mood() * able
 	var step: Vector3 = _mood_step() * able
-	var shape: Vector2 = Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) * Vector2.ONE.lerp(_config.ready_shape, poised * able)
-	shape *= Vector2(1.0 - mood.w * 0.5, 1.0 + mood.w) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
-	var size: Vector2 = squash * swell * crush * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
+	var shape: Vector2 = _mood_shape(able) * Vector2.ONE.lerp(_config.alarm_shape, rush_effort)
+	var size: Vector2 = squash * swell * crush * squeezed * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
 	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
-	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
-	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
+	var lying: Vector3 = _view.y * (side * (0.5 - fall_drop))
+	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(fall_degrees * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
 			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
+	transform = in_hand(transform, transform * Vector3(_hold_at.x * side, _hold_at.y * side, 0.0))
+	if _planted:
+		for shade: ShaderMaterial in _shades():
+			shade.set_shader_parameter(&"footing_at", feet)
+
+
+## Portata dalla mano che la tiene: una posa e il punto in cui è tenuta, tanto quanto dice held_share.
+func in_hand(posed: Transform3D, point: Vector3) -> Transform3D:
+	if held_share <= 0.0:
+		return posed
+	var turn: Basis = Basis(Quaternion.IDENTITY.slerp(held.basis.get_rotation_quaternion(), held_share))
+	return Transform3D(turn, point.lerp(held.origin, held_share) + Vector3.UP * held_hop - turn * point) * posed
+
+
+## Dove la si afferra, al suo posto, nel mondo.
+func grip_point() -> Vector3:
+	return middle() + _view.x * (_hold_at.x * side) + _view.y * (_hold_at.y * side)
+
+
+## Quanto è larga dove la si afferra, in unità.
+func grip_width() -> float:
+	return _hold_wide * side
+
+
+# Il punto in cui la si afferra: un po' sotto il mezzo del disegno, così il muso resta fuori dalla mano.
+# Si guarda quanto è largo il corpo lì, senza code e ciuffi.
+func _measure_grip(texture: Texture2D, mirrored: bool) -> void:
+	_hold_at = Vector2.ZERO
+	_hold_wide = 0.7
+	var image: Image = texture.get_image() if texture != null else null
+	if image == null or image.is_empty():
+		return
+	if image.is_compressed():
+		image.decompress()
+	var box: Rect2i = image.get_used_rect()
+	var middle_row: float = box.position.y + box.size.y * (1.0 - _config.grab_height)
+	var half: int = maxi(roundi(box.size.y * _config.grab_band), 1)
+	var rows: Array = range(maxi(roundi(middle_row) - half, 0), mini(roundi(middle_row) + half, image.get_height()), 3)
+	var left: float = INF
+	var right: float = 0.0
+	for x: int in range(box.position.x, box.end.x, 2):
+		var full: int = 0
+		for y: int in rows:
+			full += int(image.get_pixel(x, y).a > 0.4)
+		if full >= rows.size() * 0.45:
+			left = minf(left, x)
+			right = maxf(right, x)
+	if right <= left:
+		return
+	_hold_wide = (right - left) / image.get_width()
+	_hold_at = Vector2(((left + right) * 0.5 / image.get_width() - 0.5) * (-1.0 if mirrored else 1.0), 0.5 - middle_row / image.get_height())
 
 
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
 func middle() -> Vector3:
-	return home + rush + _view.y * (side * 0.5 * rest_squash.y) + Vector3.UP * hover * _afloat()
+	return home + rush + _view.y * (side * 0.5 * rest_squash.y)
+
+
+# Sospesa, ondeggia piano: due respiri per ogni su e giù. A terra non più.
+func _hovering() -> float:
+	return hover * (1.0 - fallen) * (1.0 + HOVER_SWAY * sin(_breath * PI / maxf(_config.breath_seconds, 0.1)))
 
 
 ## In cima alla figura, al suo posto.
 func top() -> Vector3:
-	return home + rush + _view.y * (side * rest_squash.y) + Vector3.UP * hover * _afloat()
-
-
-# Quanto riesce a stare sospesa: schiacciata a terra, o caduta, niente.
-func _afloat() -> float:
-	return smoothstep(0.5, 1.0, rest_squash.y) * (1.0 - fallen) * (1.0 - depth)
-
-
-# Sospesa, ondeggia piano: due respiri per ogni su e giù.
-func _hovering() -> float:
-	return hover * _afloat() * (1.0 + _config.hover_sway * sin(_breath * PI / maxf(_config.breath_seconds, 0.1))) if hover > 0.0 else 0.0
+	return home + rush + _view.y * (side * rest_squash.y)
 
 
 # --- Umori ---
@@ -302,6 +372,13 @@ func _mood() -> Vector4:
 	if _left > 0.0:
 		out += _turned(_left_over * _left, _left_way)
 	return out
+
+
+# Che forma le danno: curva se è stanca, bassa se ha paura o sta per scattare. able = quanto valgono.
+func _mood_shape(able: float) -> Vector2:
+	var tall: float = _mood().w * able
+	return Vector2.ONE.lerp(_config.tired_shape, tired * able) * Vector2.ONE.lerp(_config.wary_shape, _fear() * able) \
+			* Vector2.ONE.lerp(_config.ready_shape, poised * able) * Vector2(1.0 - tall * 0.5, 1.0 + tall)
 
 
 # Dove la portano gli umori, sul terreno, e il tremito.
@@ -401,6 +478,11 @@ func cast(toward: Vector3, charge: float, back: float) -> void:
 	_go_back(motion, from + toward, back, 0.0)
 
 
+## Posa qualcosa a terra: per un'immagine intera è lo stesso slancio di chi lancia.
+func place(toward: Vector3, charge: float, back: float) -> void:
+	cast(toward, charge, back)
+
+
 ## Alza lo sguardo e si allunga verso il cielo, resta così per hold secondi e torna.
 func look_up(charge: float, hold: float) -> void:
 	var motion: Tween = _start()
@@ -447,6 +529,12 @@ func bounce() -> void:
 	var motion: Tween = _run()
 	motion.tween_property(self, ^"swell", Vector2(1.25, 0.85), 0.05)
 	motion.tween_property(self, ^"swell", Vector2.ONE, 0.15)
+
+
+## Sobbalza sul posto: la terra ha tremato.
+func jounce(height: float, seconds: float) -> void:
+	var from: float = lift
+	_run().tween_method(func(share: float) -> void: lift = from * (1.0 - share) + height * 4.0 * share * (1.0 - share), 0.0, 1.0, seconds)
 
 
 ## Cambia la forma a riposo: il boss che va a terra, si rialza o svanisce.
@@ -497,6 +585,21 @@ func shake(amount: float, delay: float) -> void:
 	var motion: Tween = _run()
 	motion.tween_interval(delay)
 	motion.tween_method(func(share: float) -> void: jolt = amount * (1.0 - share) * sin(share * _config.jolt_beats * TAU), 0.0, 1.0, _config.jolt_seconds)
+
+
+## Si dibatte nella mano che la tiene.
+func struggle() -> void:
+	shake(side * 0.05, 0.0)
+
+
+## Lasciata andare: torna al suo posto in seconds secondi, saltando alto hop volte il suo lato.
+func let_down(seconds: float, hop: float) -> void:
+	var from: float = held_share
+	var tight: Vector2 = squeezed
+	_run().tween_method(func(share: float) -> void:
+		held_share = from * (1.0 - smoothstep(0.0, 1.0, share))
+		held_hop = side * hop * 4.0 * share * (1.0 - share)
+		squeezed = tight.lerp(Vector2.ONE, share), 0.0, 1.0, seconds)
 
 
 ## Il contraccolpo: la spinta del colpo preso, e ritorno. Si somma a quello che
@@ -597,13 +700,18 @@ func _go_back(motion: Tween, from: Vector3, seconds: float, height: float = -1.0
 	motion.tween_method(func(share: float) -> void:
 		lift = 0.0
 		lean = -_config.rush_lean * (1.0 - share)
-		squash = _config.land_squash.lerp(Vector2.ONE, share), 0.0, 1.0, _config.contact_seconds)
+		squash = _config.land_squash.lerp(Vector2.ONE, share), 0.0, 1.0, _contact())
 	motion.tween_method(func(share: float) -> void:
 		feet = from.lerp(home, smoothstep(0.0, 1.0, share))
 		lift = top * 4.0 * share * (1.0 - share)
 		lean = 0.0
 		squash = Vector2.ONE, 0.0, 1.0, seconds)
 	_land(motion)
+
+
+# Quanto resta fermo sul colpo prima di tornare.
+func _contact() -> float:
+	return _config.contact_seconds
 
 
 # Un movimento nuovo al posto di quello in corso.

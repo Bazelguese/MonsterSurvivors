@@ -31,7 +31,7 @@ const HUMMINGBIRD: MonsterData = preload("res://data/monsters/colibri_vortice.tr
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
 
 ## Specialista (Z), tre mostri.
-const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const HP: float = 1000000.0
 const WAIT_LIMIT: float = 8.0
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.

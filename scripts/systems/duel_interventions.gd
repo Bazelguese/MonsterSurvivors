@@ -31,6 +31,8 @@ class Plan:
 	var lost_last: int = 0
 	var lost_first: int = 0
 	var holds: bool = false
+	## La riduzione che vale solo per il domatore, quando l'attacco prende tutti.
+	var tamer_cut: float = 0.0
 	var split: float = 0.0
 	var thorns: float = 0.0
 	## Danno al boss a fine attacco, e a ogni colpo che tira.
@@ -105,8 +107,10 @@ var soak: PackedFloat32Array = PackedFloat32Array()
 ## Per il turno del giocatore dopo, per mostro: sconto e danno in più.
 var cheaper: PackedFloat32Array = PackedFloat32Array()
 var stronger: PackedFloat32Array = PackedFloat32Array()
-## La vita del bersaglio puntato all'inizio dell'attacco.
-var _life_at_start: float = 0.0
+## La vita di ognuno all'inizio dell'attacco.
+var _lives_at_start: PackedFloat32Array = PackedFloat32Array()
+## Chi riceve scudi e cure di questo attacco: anche chi nel frattempo cade.
+var _helped: PackedInt32Array = PackedInt32Array()
 ## Quanti colpi veri aveva l'attacco, e quali sono persi.
 var _lost_hits: Dictionary = {}
 
@@ -140,7 +144,10 @@ func begin_attack(target: int) -> void:
 	aimed = target
 	carried_cut = next_cut
 	next_cut = 0.0
-	_life_at_start = _life_of(target)
+	_helped = duel._blows.standing() if duel._blows.shields_all() else PackedInt32Array([target])
+	_lives_at_start.clear()
+	for each: int in soak.size():
+		_lives_at_start.append(_life_of(each))
 	_lost_hits.clear()
 
 
@@ -250,7 +257,8 @@ func plan_of(fighter: int, choice: int) -> Plan:
 					made.cut += amount * made.factor
 			Kind.TAKE:
 				# L'attacco speciale non si prende al posto del domatore.
-				made.takes = not special
+				# Una spazzata nemmeno: chi si mette davanti a tutti la frena per tutti.
+				made.takes = not special and not duel._blows.shields_all()
 				made.cut += amount * made.factor
 			Kind.LOSE_HITS:
 				if part.from_first:
@@ -258,12 +266,15 @@ func plan_of(fighter: int, choice: int) -> Plan:
 				else:
 					made.lost_last += part.count
 			Kind.HOLD:
-				if aimed == 0:
+				if duel._blows.shields_all():
+					made.holds = true
+					made.tamer_cut += duel.config.hold_on_tamer_cut * made.factor
+				elif aimed == 0:
 					made.cut += duel.config.hold_on_tamer_cut * made.factor
 				else:
 					made.holds = true
 			Kind.SPLIT:
-				made.split = 0.0 if special else amount
+				made.split = 0.0 if special or duel._blows.shields_all() else amount
 			Kind.THORNS:
 				made.thorns = amount
 			Kind.BOSS_LIFE:
@@ -292,9 +303,9 @@ func count_of(bonus: DuelMoveBonus, made: Plan) -> int:
 	var number: int = 0
 	match bonus.when:
 		When.SINGLE_HIT:
-			number = 1 if real_hits().size() == 1 else 0
+			number = 1 if guarded_hits().size() == 1 else 0
 		When.MANY_HITS:
-			number = real_hits().size() if real_hits().size() > 1 else 0
+			number = guarded_hits().size() if guarded_hits().size() > 1 else 0
 		When.FIRST_INTERVENTION:
 			number = 1 if done.is_empty() else 0
 		When.INTERVENED:
@@ -317,8 +328,27 @@ func real_hits() -> PackedInt32Array:
 	return out
 
 
+## Quelli che un intervento può fermare: nei pugni a caso solo quelli sul bersaglio.
+func guarded_hits() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for hit: int in real_hits():
+		if duel._blows.is_guarded(hit):
+			out.append(hit)
+	return out
+
+
+## Chi riceve quello che un intervento dà al bersaglio (scudi, cure): tutti, se l'attacco prende tutti.
+func helped() -> PackedInt32Array:
+	return _helped if duel._blows.shields_all() else PackedInt32Array([aimed])
+
+
+# Quanto ne riceve ognuno.
+func _spread() -> float:
+	return duel.config.spread_help if duel._blows.shields_all() else 1.0
+
+
 func _lost_of(made: Plan) -> Dictionary:
-	var hits: PackedInt32Array = real_hits()
+	var hits: PackedInt32Array = guarded_hits()
 	var out: Dictionary = {}
 	for k: int in mini(made.lost_first, hits.size()):
 		out[hits[k]] = true
@@ -328,11 +358,15 @@ func _lost_of(made: Plan) -> Dictionary:
 
 
 ## Che parte del colpo passa con l'intervento made: le riduzioni dello stesso
-## attacco si sommano, fino al tetto.
-func share_of(made: Plan) -> float:
-	var total: float = made.cut + carried_cut + turn_cut
-	if _taker_steps_in(made):
-		total += taker_cut
+## attacco si sommano, fino al tetto. who = chi prende il colpo (-1 = il bersaglio).
+func share_of(made: Plan, who: int = -1) -> float:
+	var total: float = carried_cut + turn_cut
+	if who < 0 or duel._blows.covers(who, hit_by(made)):
+		total = made.cut + carried_cut + turn_cut
+		if _taker_steps_in(made):
+			total += taker_cut
+	if who == 0:
+		total += made.tamer_cut
 	if duel.attack_index() == 0 and duel.boss_is_slow():
 		total += duel.config.slowed_cut
 	return 1.0 - clampf(total, 0.0, duel.config.special_cut_max if duel.is_special() else duel.config.cut_max)
@@ -340,7 +374,7 @@ func share_of(made: Plan) -> float:
 
 # Vero se a prendere i colpi è chi si è messo in mezzo per tutto il turno.
 func _taker_steps_in(made: Plan) -> bool:
-	return not made.takes and taker >= 0 and not duel.is_special() and not duel.is_fighter_down(taker)
+	return not made.takes and taker >= 0 and not duel.is_special() and not duel._blows.shields_all() and not duel.is_fighter_down(taker)
 
 
 ## Chi prende i colpi (0 = domatore, i+1 = mostro i).
@@ -354,25 +388,23 @@ func hit_by(made: Plan) -> int:
 ## l'attacco speciale conta il danno pieno (il tasto a tempo lo decide dopo).
 func predict(made: Plan) -> Outcome:
 	var out: Outcome = Outcome.new()
-	var who: int = hit_by(made)
-	var share: float = share_of(made)
+	var taking: int = hit_by(made)
 	var lost_hits: Dictionary = _lost_of(made)
-	var left: Dictionary[int, float] = {who: _life_of(who)}
+	var left: Dictionary[int, float] = {taking: _life_of(taking)}
 	var walls: float = moves.barrier_life()
 	var soaks: PackedFloat32Array = soak.duplicate()
-	var whole: bool = duel.has_shield(who)
-	# L'attacco che prende tutti: chi altro, e chi di loro ha lo scudo intero.
-	var swept: PackedInt32Array = duel._rule.swept(who)
+	# Chi ha lo scudo intero: ferma il primo colpo che gli arriva.
 	var covered: Dictionary[int, bool] = {}
-	for other: int in swept:
-		covered[other] = duel.has_shield(other)
-	var cushion: float = duel._relics.cushion() if who == 0 else 1.0
+	for each: int in soak.size():
+		covered[each] = duel.has_shield(each)
+	var cushion: float = duel._relics.cushion()
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.SHIELD:
-			var added: float = _shield_size(aimed, part.amount * made.factor)
-			out.shields[aimed] = roundi(added)
-			if part.before:
-				soaks[aimed] += added
+			for target: int in helped():
+				var added: float = _shield_size(target, part.amount * made.factor * _spread())
+				out.shields[target] = roundi(added)
+				if part.before:
+					soaks[target] += added
 		elif part.kind == Kind.SELF_COST:
 			_lose(out, left, made.fighter + 1, part.amount, true)
 		elif part.kind == Kind.TAMER_COST:
@@ -381,7 +413,9 @@ func predict(made: Plan) -> Outcome:
 		if lost_hits.has(hit):
 			continue
 		out.hits += 1
-		for other: int in swept:
+		var victims: PackedInt32Array = duel._blows.victims(hit, taking)
+		# L'attacco caricato prende anche gli altri.
+		for other: int in duel._rule.swept(victims[-1]):
 			if covered[other]:
 				covered[other] = false
 				continue
@@ -389,29 +423,33 @@ func predict(made: Plan) -> Outcome:
 			var kept: float = minf(soaks[other], blow)
 			soaks[other] -= kept
 			_lose(out, left, other, blow - kept, false)
-		if whole:
-			whole = false
-			continue
-		var damage: float = duel.hit_size(who, share)
-		if cushion < 1.0:
-			damage = roundf(damage * cushion)
-			cushion = 1.0
-		var full: float = damage
-		var soaked: float = minf(soaks[who], damage)
-		soaks[who] -= soaked
-		damage -= soaked
-		var walled: float = minf(walls, damage)
-		walls -= walled
-		damage -= walled
-		_lose(out, left, who, damage, made.holds and who == aimed)
-		if made.split > 0.0 and made.fighter + 1 != who:
-			_lose(out, left, made.fighter + 1, _split_size(made), false)
-		if made.takes and made.thorns > 0.0:
-			out.boss_damage += roundi(full * made.thorns)
+		for who: int in victims:
+			# Chi è già caduto non lo prende più.
+			if who > 0 and left.get(who, _life_of(who)) <= 0.0 and victims.size() == 1 and duel._blows.spread != DuelBlows.Spread.ONE:
+				continue
+			if covered[who]:
+				covered[who] = false
+				continue
+			var damage: float = duel.hit_size(who, share_of(made, who))
+			if who == 0 and cushion < 1.0:
+				damage = roundf(damage * cushion)
+				cushion = 1.0
+			var full: float = damage
+			var soaked: float = minf(soaks[who], damage)
+			soaks[who] -= soaked
+			damage -= soaked
+			var walled: float = minf(walls, damage)
+			walls -= walled
+			damage -= walled
+			_lose(out, left, who, damage, made.holds and (who == aimed or (who > 0 and duel._blows.shields_all())))
+			if made.split > 0.0 and made.fighter + 1 != who and duel._blows.covers(who, taking):
+				_lose(out, left, made.fighter + 1, _split_size(made), false)
+			if (made.takes or duel._blows.shields_all()) and made.thorns > 0.0 and who == made.fighter + 1:
+				out.boss_damage += roundi(full * made.thorns)
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.HEAL or part.kind == Kind.TURN_BACK:
 			for target: int in _healed(part, made):
-				var amount: float = _max_of(target) * part.amount if part.kind == Kind.HEAL else float(out.losses.get(target, 0)) * part.amount
+				var amount: float = _max_of(target) * part.amount * (_spread() if part.who == Who.TARGET else 1.0) if part.kind == Kind.HEAL else float(out.losses.get(target, 0)) * part.amount
 				var revived: bool = part.kind == Kind.TURN_BACK and out.falls.has(target) and target > 0 and _others_stand(target - 1)
 				if revived:
 					out.falls.remove_at(out.falls.find(target))
@@ -490,7 +528,7 @@ func _healed(part: DuelInterventionPart, made: Plan) -> PackedInt32Array:
 				if target != made.fighter + 1 and (target == 0 or not duel.is_fighter_down(target - 1)):
 					all.append(target)
 			return all
-	return PackedInt32Array([aimed])
+	return helped()
 
 
 # Vero se l'intervento riempie lo Squilibrio: sulla debolezza, o perché spinge.
@@ -524,9 +562,10 @@ func commit(made: Plan) -> void:
 				duel.pay_tamer_life(part.amount)
 			Kind.SHIELD:
 				if part.before:
-					give_soak(aimed, part.amount * made.factor)
+					for target: int in helped():
+						give_soak(target, part.amount * made.factor * _spread())
 			Kind.TAKE:
-				if part.span == Span.REST and made.takes:
+				if part.span == Span.REST and (made.takes or duel._blows.shields_all()):
 					taker = made.fighter
 					taker_cut = part.amount * made.factor
 
@@ -592,7 +631,7 @@ func hit_taken(target: int, full: int) -> void:
 
 ## La parte del colpo che prende chi interviene (0 = niente).
 func split_now() -> int:
-	if plan.split <= 0.0 or plan.fighter + 1 == aimed or duel.is_fighter_down(plan.fighter):
+	if plan.split <= 0.0 or plan.fighter + 1 == aimed or not duel._blows.covers(duel._target + 1, hit_by(plan)) or duel.is_fighter_down(plan.fighter):
 		return 0
 	return roundi(_split_size(plan))
 
@@ -660,12 +699,14 @@ func _finish(part: DuelInterventionPart, made: Plan) -> void:
 			moves.hook(made.fighter)
 		Kind.SHIELD:
 			if not part.before:
-				give_soak(aimed, part.amount * made.factor)
+				for target: int in helped():
+					give_soak(target, part.amount * made.factor * _spread())
 		Kind.HEAL:
 			for target: int in _healed(part, made):
-				duel.heal_target(target, part.amount * made.factor, false)
+				duel.heal_target(target, part.amount * made.factor * (_spread() if part.who == Who.TARGET else 1.0), false)
 		Kind.TURN_BACK:
-			duel.turn_back(aimed, (_life_at_start - _life_of(aimed)) * minf(part.amount * made.factor, 1.0))
+			for target: int in _healed(part, made):
+				duel.turn_back(target, (_lives_at_start[target] - _life_of(target)) * minf(part.amount * made.factor, 1.0))
 		Kind.EFFECT:
 			moves.place_from(part.effect, made.fighter, made.choice, aimed, made.factor)
 		Kind.FOCUS:

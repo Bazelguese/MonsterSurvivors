@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="SettingsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/settings_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/setting_data.gd" id="2"]
+
+[sub_resource type="Resource" id="music"]
+script = ExtResource("2")
+id = &"music"
+display_name = "Musica"
+lowest = 0
+highest = 10
+start = 7
+note = "Quanto si sente la musica. Zero la spegne."
+
+[sub_resource type="Resource" id="effects"]
+script = ExtResource("2")
+id = &"effects"
+display_name = "Effetti"
+lowest = 0
+highest = 10
+start = 7
+note = "Colpi, voci dei menu e tutto il resto. Zero li spegne."
+
+[sub_resource type="Resource" id="shake"]
+script = ExtResource("2")
+id = &"shake"
+display_name = "Tremolio"
+lowest = 0
+highest = 10
+start = 10
+note = "Quanto trema la telecamera sui colpi forti."
+
+[sub_resource type="Resource" id="fullscreen"]
+script = ExtResource("2")
+id = &"fullscreen"
+display_name = "Schermo intero"
+lowest = 0
+highest = 1
+start = 0
+note = "Il gioco prende tutto lo schermo, o sta in una finestra."
+locked_note = "Dentro l'editor di Godot non si può: vale quando il gioco ha una finestra sua."
+words = PackedStringArray("no", "sì")
+
+[sub_resource type="Resource" id="look_speed"]
+script = ExtResource("2")
+id = &"look_speed"
+display_name = "Velocità dello sguardo"
+lowest = 1
+highest = 10
+start = 5
+note = "Quanto gira la telecamera quando muovi il mouse."
+
+[sub_resource type="Resource" id="look_hold"]
+script = ExtResource("2")
+id = &"look_hold"
+display_name = "Lo sguardo gira"
+lowest = 0
+highest = 1
+start = 0
+note = "Sempre, o solo tenendo il tasto destro. Mentre giochi lo cambi anche con T."
+words = PackedStringArray("sempre", "col destro")
+
+[resource]
+script = ExtResource("1")
+settings = Array[ExtResource("2")]([SubResource("music"), SubResource("effects"), SubResource("shake"), SubResource("fullscreen"), SubResource("look_speed"), SubResource("look_hold")])
+volume_curve = 40.0

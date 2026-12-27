@@ -26,6 +26,9 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var sprite_size: float = 0.0
 ## Da che parte guarda il disegno. Spento = guarda a sinistra (la regola dei prompt).
 @export var sprite_faces_right: bool = false
+## Lo scheletro (data/rig/): nel duello questo stadio si muove con le ossa. Vuoto = il disegno intero.
+## È il nome del file, non il file: occupa 2-8 MB sulla scheda video, e lo carica solo chi lo usa.
+@export_file("*.tres") var rig: String = ""
 ## Sta sospeso da terra a questo stadio (vola o fluttua): niente saltelli né
 ## polvere dei passi, sale e scende piano (vedi sprite_anim.tres).
 @export var floats: bool = false
@@ -49,6 +52,10 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## stadio, come ardor_glow_point. Lì si accende il bagliore della fame.
 ## (0, 0) = nessun bagliore.
 @export var hunger_glow_point: Vector2 = Vector2.ZERO
+
+## In sella (brughiera): dove si siede il domatore nel disegno di questo stadio, come
+## ardor_glow_point: il punto della schiena su cui poggia. (0, 0) = a metà del riquadro.
+@export var saddle_point: Vector2 = Vector2.ZERO
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE
