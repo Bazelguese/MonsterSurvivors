@@ -1229,6 +1229,9 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = f
 func strikes_at_launch() -> bool:
 	if barrier_life > 0.0 or summon_count > 0:
 		return false
+	# Hot Spring: se non scotta, cura e basta.
+	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0:
+		return false
 	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
 
 

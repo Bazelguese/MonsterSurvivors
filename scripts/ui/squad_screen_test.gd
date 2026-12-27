@@ -1,79 +1,464 @@
 extends Node
-## Prova della scelta della squadra nello stile "Manifesto" (passo M5 del
-## piano in docs/DIARIO.md). Solo la schermata: sceglie mostri, classe, passive
-## e mosse coi tasti e col mouse e controlla poster, caselle, linguette, quello
-## che parte alla fine. Le regole (quanti mostri per classe, le mosse d'inizio)
-## le provano test_class_squads e test_start_moves.
-## Scena: scenes/tests/test_squad_screen.tscn. Opzioni dopo "--":
-## --quit-at-end; --pose=1 (niente scelto), --pose=2 (tre mostri e la classe),
-## --pose=3 (quattro mostri, Stratega); con --shot=<file> fotografa la posa e chiude.
+## La prova della prima schermata (passo I6 dell'interfaccia), da sola: a squadra intera (arena e
+## canyon) e con un mostro solo (brughiera), coi tasti e col mouse veri. Controlla che si legga
+## tutto quello che si sa di mostri, mosse e classi, che ci stia e che niente si copra. Cosa parte
+## nella partita lo provano test_class_squads, test_start_moves e test_zones_squad.
+## Scena: scenes/tests/test_squad_screen.tscn. Si lancia con --headless --fixed-fps 60; dopo "--":
+##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
+##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
+##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
+const EXPECTED: int = 67
+const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
+const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
+const VIEW: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
+const LONGEST_NOTE: String = "Rompe la Pietra con l'occhio: 2 sulla mappa."
 
-@onready var _select: SquadSelect = $SquadSelect
-
-var _squads: Array = []
-var _passives: Array = []
-var _moves: Array = []
-var _classes: Array[ClassData] = []
+var _select: SquadSelect
+var _page: FirstPage
+var _roster: RosterData
+var _sent: Array = []
+var _firsts: Array = []
 var _refused: int = 0
+var _shots: String = ""
 var _checks: int = 0
 var _failed: int = 0
+var _errors: ScriptErrors = ScriptErrors.new()
 
 
 func _ready() -> void:
-	var pose: int = 0
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--pose="):
-			pose = int(arg.trim_prefix("--pose="))
-	_select.squad_chosen.connect(func(monsters: Array[MonsterData]) -> void: _squads.append(monsters))
-	_select.passives_chosen.connect(func(passives: Array[PassiveData]) -> void: _passives.append(passives))
-	_select.start_moves_chosen.connect(func(moves: Array) -> void: _moves.append(moves))
-	_select.class_chosen.connect(func(tamer_class: ClassData) -> void: _classes.append(tamer_class))
-	_select.choice_refused.connect(func() -> void: _refused += 1)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	print("Prova della scelta della squadra")
-	if pose > 0:
-		RenderingServer.render_loop_enabled = not "--shot=" in " ".join(OS.get_cmdline_user_args())
-		await _pose(pose)
+	OS.add_logger(_errors)
+	var asked: PackedStringArray = OS.get_cmdline_user_args()
+	for arg: String in asked:
+		if arg.begins_with("--shots="):
+			_shots = arg.trim_prefix("--shots=")
+	if asked.has("--tour"):
+		await _open(true)
+		await _tour()
 		return
-	await _check_all()
-	await _check_links()
-	_check_class_lines()
-	print("Scelta della squadra: %s (%d controlli%s)." % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
-	if OS.get_cmdline_user_args().has("--quit-at-end"):
-		get_tree().quit(0 if _failed == 0 else 1)
+	if not _shots.is_empty():
+		RenderingServer.render_loop_enabled = false  # si disegna solo quando si fotografa
+	if not asked.has("--only=shots"):
+		await _whole_team()
+		await _reads_all()
+		await _mouse()
+		await _start_and_again()
+		await _one_monster()
+		_check(_checks == EXPECTED - 2, "i controlli sono tutti", "%d su %d" % [_checks + 2, EXPECTED])
+	if not _shots.is_empty():
+		await _photos()
+	OS.remove_logger(_errors)
+	_check(_errors.count == 0 and _errors.engine == 0 or DisplayServer.get_name() != "headless" and _errors.count == 0, "nessun errore in tutta la prova", _errors.told())
+	print("PRIMA SCHERMATA: %d controlli, %d sbagliati" % [_checks, _failed])
+	if asked.has("--quit-at-end"):
+		get_tree().quit(1 if _failed > 0 else 0)
 
 
-func _check(ok: bool, what: String) -> void:
-	_checks += 1
-	if not ok:
-		_failed += 1
-	print("  %s %s" % ["ok" if ok else "NO", what])
+# --- A squadra intera ----------------------------------------------------------------------
+
+func _whole_team() -> void:
+	_forget()
+	await _open(false)
+	_check(_step() == FirstState.Step.WHO and _says("Chi viene con te?") and _says("0 di 3") and _page.spots(&"figure") == 8, "si apre sugli otto mostri in fila, con nessuno scelto", _page.told().left(60))
+	_check(_select.stage().monsters_shown() == 8 and _roster.monsters.all(func(one: MonsterData) -> bool: return _says(one.name_at(0))), "ognuno ha il suo nome")
+	await _key(KEY_ESCAPE)
+	_check(_step() == FirstState.Step.WHO and _select._open, "Esc qui non fa niente")
+	await _key(KEY_Q)
+	_check(_step() == FirstState.Step.WHO and _refused == 1, "senza nessuno in squadra alle mosse non si va")
+	await _key(KEY_ENTER)
+	_check(_select._selected() == PackedInt32Array([0]) and _says("1 di 3"), "Invio mette in squadra chi è in luce")
+	await _key(KEY_ENTER)
+	_check(_select._selected() == PackedInt32Array([0]) and _refused == 2 and _says("scegli ancora 2 mostri"), "di nuovo Invio: dice che ne mancano due")
+	await _key(KEY_A)
+	_check(_select.current_monster() == 7 and _says("porta Demonasso") and _select._selected().size() == 1, "A, dal primo: l'ultimo viene in luce, ma non è ancora in squadra")
+	await _key(KEY_ENTER)
+	await _key(KEY_3)
+	_check(_select._selected() == PackedInt32Array([0, 2, 7]) and _select.current_monster() == 2 and _says("avanti"), "3: il terzo entra e viene in luce; la squadra è piena")
+	await _key(KEY_5)
+	_check(_select._selected().size() == 3 and _refused == 3 and _select.current_monster() == 4, "un quarto è rifiutato, ma si guarda")
+	await _key(KEY_ESCAPE)
+	_check(_select._selected() == PackedInt32Array([0, 7]), "Esc lascia l'ultimo scelto")
+	await _key(KEY_3)
+	await _key(KEY_ENTER)
+	_check(_step() == FirstState.Step.MOVES and _says("Cosa sa fare?") and _page.spots(&"mate") == 3 and _select.current_monster() == 2, "Invio, squadra piena: passiva e mosse, coi nomi dei tre")
+	await _loadout()
+	await _classes()
 
 
-# Le righe della classe: una per l'orda e una per il duello, intere, sopra il pulsante.
-func _check_class_lines() -> void:
-	for k: int in _select.roster.classes.size():
-		var data: ClassData = _select.roster.classes[k]
-		_check(_select.class_text(k).contains(data.bonus_text) and _select.class_text(k).contains(data.duel_text), "%s: si leggono la frase dell'orda e quella del duello" % data.display_name)
-		var lines: Array[Rect2] = _select.class_line_rects(k)
-		_check(lines.size() == 4 and lines.all(func(line: Rect2) -> bool: return line.size.x > 0.0 and line.position.y > 0.0), "%s: quattro righe" % data.display_name)
-		for line: Rect2 in lines:
-			_check(not line.intersects(_select.start_rect()), "%s: la riga non va sotto il pulsante (%s, %s)" % [data.display_name, line, _select.start_rect()])
+func _loadout() -> void:
+	var data: MonsterData = _roster.monsters[2]
+	var choices: Array[TechniqueData] = data.start_move_choices()
+	_check(_page.spots(&"passive") == 2 and _page.spots(&"move") == choices.size() and _select.moves_for(2) == [choices[0], choices[1]], "due passive e le mosse d'inizio, già scelte le prime")
+	await _key(KEY_D)
+	_check(_select.current_monster() == 7, "D: un altro della squadra")
+	await _key(KEY_D)
+	_check(_select.current_monster() == 0, "in giro, fino al primo")
+	var passives: Array[PassiveData] = _roster.monsters[0].passives_at(0)
+	await _key(KEY_S)
+	_check(_select._picked_passive(0) == passives[1], "S: l'altra passiva")
+	await _key(KEY_W)
+	_check(_select._picked_passive(0) == passives[0], "W: di nuovo la prima")
+	await _key(KEY_S)
+	await _key(KEY_Q)
+	_check(_select.moves_for(0).size() == 1 and not _select.can_start() and _says("scegli ancora una mossa"), "Q lascia la prima mossa, e Invio dice cosa manca")
+	await _key(KEY_ENTER)
+	_check(_step() == FirstState.Step.MOVES and _refused == 4, "con una mossa in meno non si va avanti")
+	await _key(KEY_D)
+	await _key(KEY_ENTER)
+	_check(_select.current_monster() == 0 and _step() == FirstState.Step.MOVES, "da un altro mostro, Invio porta da chi manca una mossa")
+	await _key(KEY_R)
+	var first: Array[TechniqueData] = _roster.monsters[0].start_move_choices()
+	_check(_select.moves_for(0) == [first[1], first[2]] and _says_all(TechniqueInfo.help_line(first[2])), "R prende la terza, e se ne legge tutto")
+	await _key(KEY_F)
+	_check(_select.moves_for(0) == [first[1], first[2]] and _refused == 5, "una mossa in più è rifiutata")
+	await _key(KEY_R)
+	await _key(KEY_Y)
+	_check(first.size() == 6 and _select.moves_for(0) == [first[1], first[5]], "R la lascia, Y prende la sesta: una mossa comune")
 
 
-func _frames(count: int) -> void:
-	for n: int in count:
-		await get_tree().process_frame
+func _classes() -> void:
+	await _key(KEY_ENTER)
+	_check(_step() == FirstState.Step.CLASS and _select._class == 0 and _page.spots(&"figure") == 3 and _says("Che domatore sei?"), "Invio: le tre classi, si parte dalla prima")
+	_check(_select.can_start() and _says("inizia la partita"), "tutto pronto: Invio adesso fa partire")
+	_check(_select.stage().views().size() == 3 and _select.stage().views().all(func(view: TamerView) -> bool: return view.is_running()), "i tre domatori si disegnano")
+	await _key(KEY_D)
+	_check(_select._class == 1 and not _select.can_start() and _says("scegli ancora 1 mostro"), "D: lo Stratega ne porta quattro, ne manca uno")
+	await _key(KEY_D)
+	_check(_select._class == 2 and _select._selected() == PackedInt32Array([0, 7]) and _says_all("Resta fuori Ciottolo."), "D: il Cacciatore ne porta due, e dice chi resta fuori", str(_select._selected()))
+	await _key(KEY_D)
+	_check(_select._class == 0 and _select._selected() == PackedInt32Array([0, 2, 7]), "tornando allo Specialista non si è perso nessuno")
+	await _key(KEY_D)
+	await _key(KEY_ENTER)
+	_check(_step() == FirstState.Step.WHO and _says("3 di 4"), "Invio, con uno in meno: si torna a sceglierlo")
+	_check(_select.stage().views().all(func(view: TamerView) -> bool: return not view.is_running()), "e i domatori non si disegnano più")
+	await _key(KEY_C)
+	_check(_step() == FirstState.Step.CLASS and _select._class == 2, "C: il Cacciatore, e si va al suo passo")
+	await _key(KEY_1)
+	_check(_step() == FirstState.Step.WHO and _select._selected() == PackedInt32Array([7]), "1: si torna ai mostri; con due posti chi era fuori è uscito davvero", str(_select._selected()))
+	await _key(KEY_P)
+	_check(_page.spots(&"trial") == 4 and _select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V"], "P apre le prove, coi loro tasti")
+	_check(_apart(), "niente si copre, con le prove aperte", _covered())
+	await _key(KEY_ESCAPE)
+	_check(_page.spots(&"trial") == 0 and _select._selected().size() == 1, "Esc le chiude, e basta")
 
 
-func _press_key(key: Key) -> void:
+# --- Si legge tutto ------------------------------------------------------------------------
+
+# Ogni mostro in ogni passo, ogni mossa, ogni classe: c'è tutto, ci sta, non si copre.
+func _reads_all() -> void:
+	for links: LinksConfig in [LINKS, null] as Array[LinksConfig]:
+		_select.links_config = links
+		var unsaid: PackedStringArray = PackedStringArray()
+		var wrong: PackedStringArray = PackedStringArray()
+		var least: float = 1.0
+		await _key(KEY_X)
+		_fill([0, 1, 2, 3])
+		for turn: int in 2:
+			for index: int in _roster.monsters.size():
+				_select._order = PackedInt32Array([index, (index + 1) % 8, (index + 2) % 8, (index + 3) % 8])
+				_select._enter(FirstState.Step.WHO)
+				_select.look_at(index)
+				_look(unsaid, wrong, _monster_facts(index))
+				_select._enter(FirstState.Step.MOVES)
+				var choices: Array[TechniqueData] = _roster.monsters[index].start_move_choices()
+				for k: int in choices.size():
+					_select._told = k
+					_select._remembered_passives[index] = turn
+					_select._refresh()
+					_look(unsaid, wrong, _move_facts(index, choices[k], links))
+					least = minf(least, _page.share())
+		for k: int in 3:
+			_select._pick_class(k)
+			_look(unsaid, wrong, _class_facts(k))
+		var how: String = "coi colpi legati" if links != null else "senza colpi legati"
+		_check(unsaid.is_empty(), "%s: di ogni mostro, mossa e classe si legge tutto" % how, " | ".join(unsaid.slice(0, 4)))
+		_check(wrong.is_empty(), "%s: ci sta sempre e niente si copre" % how, " | ".join(wrong.slice(0, 4)))
+		_check(least >= 0.8, "%s: la colonna si stringe poco" % how, "%.2f" % least)
+	_select.links_config = LINKS
+	var bare: Array = _roster.monsters.filter(func(one: MonsterData) -> bool: return one.pitch == "" or one.role == "")
+	_check(bare.is_empty(), "ogni mostro ha ruolo e frase")
+
+
+func _look(unsaid: PackedStringArray, wrong: PackedStringArray, facts: PackedStringArray) -> void:
+	for fact: String in facts:
+		if not _says_all(fact):
+			unsaid.append("%s, %s: \"%s\"" % [_select.roster.monsters[_select._looked].name_at(0), _select._told, fact])
+	if _covered() != "":
+		wrong.append(_covered())
+	if _page.column_end() > _page.column().end.y + 6.0:
+		wrong.append("%s: la colonna arriva a %d" % [_roster.monsters[_select.current_monster()].name_at(0), int(_page.column_end())])
+
+
+func _monster_facts(index: int) -> PackedStringArray:
+	var data: MonsterData = _roster.monsters[index]
+	var facts: PackedStringArray = [data.name_at(0), data.role, data.pitch, data.primary_type.display_name, FirstPage.ZONE_WORDS[data.zone], "Debole contro"]
+	for move: TechniqueData in data.signature_moves_at(0):
+		facts.append(move.display_name)
+		facts.append(FirstPage._numbers(move))
+	return facts
+
+
+func _move_facts(index: int, told: TechniqueData, links: LinksConfig) -> PackedStringArray:
+	var data: MonsterData = _roster.monsters[index]
+	var facts: PackedStringArray = PackedStringArray()
+	for passive: PassiveData in data.passives_at(0):
+		facts.append(passive.display_name)
+		facts.append(passive.description)
+	for move: TechniqueData in data.start_move_choices() + data.signature_moves_at(0):
+		facts.append(move.display_name)
+		# Le mosse comuni si raccontano solo quando le si guarda.
+		if move == told or not data.common_moves.entries.any(func(entry: MoveEntry) -> bool: return entry.move == move):
+			var does: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.element_in(data, 0)))
+			facts.append_array(does.split(" · ") if does != "" else PackedStringArray(["Solo danno"]))
+		for row: PackedStringArray in MoveChoice.numbers(move):
+			facts.append(row[1])
+	facts.append_array(TechniqueInfo.duel_line(told).split(" · se attacca")[0].split(" · "))
+	# Chi non si usa in difesa non ha la frase dell'aiuto.
+	if TechniqueInfo.help_line(told) != "":
+		facts.append(TechniqueInfo.help_line(told))
+	facts.append(TechniqueInfo.trains_line(told))
+	if links != null and told.character != null:
+		facts.append_array([told.character.display_name, told.character.when_text, told.character.text])
+	return facts
+
+
+func _class_facts(k: int) -> PackedStringArray:
+	var data: ClassData = _roster.classes[k]
+	return [data.display_name, "%d mostri" % _roster.field_size(k), data.bonus_text, data.duel_text, data.charge_text, data.all_out_text, "guardaroba", FirstPage.HELP_TEXT]
+
+
+# --- Mouse ---------------------------------------------------------------------------------
+
+func _mouse() -> void:
+	_forget()
+	_select._class = -1
+	_select._show_again()
+	await _wait()
+	await _hover(_page.spot_of(&"figure", 3).get_center())
+	_check(_select._pointed == 3 and _select.current_monster() == 0 and _select._selected().is_empty(), "il mouse accende, e non sceglie")
+	await _click(_page.spot_of(&"figure", 3).get_center())
+	_check(_select.current_monster() == 3 and _select._selected() == PackedInt32Array([3]), "il clic porta in luce e in squadra")
+	await _press_mouse(_page.spot_of(&"figure", 3).get_center())
+	_check(_select._selected() == PackedInt32Array([3]), "il secondo di un doppio clic non lo toglie")
+	await _wait()
+	await _click(_page.spot_of(&"figure", 3).get_center())
+	_check(_select._selected().is_empty(), "un altro clic su chi è in luce lo toglie")
+	_fill([0, 3, 5])
+	_select._refresh()
+	await _wait()
+	await _click(_page.spot_of(&"figure", 5).get_center())
+	_check(_select.current_monster() == 5 and _select._selected().size() == 3, "chi è già in squadra col clic si guarda soltanto")
+	await _wait()
+	await _click(_page.spot_of(&"step", 1).get_center())
+	_check(_step() == FirstState.Step.MOVES and _select.current_monster() == 5, "il clic su un passo ci va")
+	await _hover(_page.spot_of(&"move", 3).get_center())
+	var last: TechniqueData = _roster.monsters[5].start_move_choices()[3]
+	var where: Rect2 = _page.spot_of(&"move", 3)
+	_check(_select._told == 3 and _says_all(TechniqueInfo.help_line(last)) and _select.moves_for(5).size() == 2, "il mouse su una mossa ne fa leggere tutto")
+	await _hover(_page.spot_of(&"move", 0).get_center())
+	_check(_page.spot_of(&"move", 3) == where, "e passando da una all'altra niente si sposta")
+	await _wait()
+	await _click(_page.spot_of(&"passive", 1).get_center())
+	await _wait()
+	await _click(_page.spot_of(&"mate", 0).get_center())
+	_check(_select._passive_index(5) == 1 and _select.current_monster() == 0, "il clic sceglie la passiva, e il nome di un altro lo fa guardare")
+	await _wait()
+	await _click(_page.spot_of(&"go").get_center())
+	await _wait()
+	await _click(_page.spot_of(&"figure", 1).get_center())
+	_check(_step() == FirstState.Step.CLASS and _select._class == 1, "avanti, e il clic sullo Stratega")
+	await _wait()
+	await _press_mouse(VIEW.get_center() + Vector2(0.0, -400.0), MOUSE_BUTTON_RIGHT)
+	_check(_step() == FirstState.Step.MOVES, "il tasto destro torna indietro")
+
+
+# --- Si parte ------------------------------------------------------------------------------
+
+func _start_and_again() -> void:
+	await _key(KEY_Z)
+	var was: Array[MonsterData] = [_roster.monsters[0], _roster.monsters[3], _roster.monsters[5]]
+	await _key(KEY_ENTER)
+	var sent: bool = _sent.size() == 1 and _sent[0][0] == _roster.classes[0] and _sent[0][3] == was
+	_check(sent and (_sent[0][2] as Array)[2] == _roster.monsters[5].passives_at(0)[1] and (_sent[0][1] as Array).size() == 3, "\"Z, Invio\" con tutto pronto: partono classe, mosse, passive e squadra")
+	_check(not _select._open and not (_select._screen as Control).visible and _select.stage().views().all(func(view: TamerView) -> bool: return not view.is_running()), "e la schermata si chiude, senza più disegnare")
+	# R: la scena si ricarica e si riparte subito.
+	await _open(false)
+	_check(not _select._open and _sent.size() == 2 and _sent[1] == _sent[0], "R: stessa squadra, senza schermata")
+	# C: si torna qui, con tutto già scelto.
+	SquadSelect._ask_again = true
+	await _open(false)
+	_check(_select._open and _step() == FirstState.Step.WHO and _select._selected() == PackedInt32Array([0, 3, 5]), "C: si ritrova tutto già scelto")
+	for n: int in 3:
+		await _key(KEY_ENTER)
+	_check(_sent.size() == 3 and _sent[2] == _sent[0], "e con tre Invio si riparte uguale")
+
+
+# --- Un mostro solo ------------------------------------------------------------------------
+
+func _one_monster() -> void:
+	_forget()
+	await _open(true)
+	_check(_says("Con chi parti?") and _says("parti con Scintillo") and not _says("0 di 1"), "nella brughiera se ne sceglie uno: quello in luce")
+	await _key(KEY_D)
+	await _key(KEY_D)
+	_check(_select._selected() == PackedInt32Array([2]) and _says("parti con Ciottolo"), "A e D cambiano chi parte")
+	var unsaid: PackedStringArray = PackedStringArray()
+	var wrong: PackedStringArray = PackedStringArray()
+	var notes: Dictionary[TypeData, String] = {}
+	for one: MonsterData in _roster.monsters:
+		notes[one.primary_type] = LONGEST_NOTE
+	(_select as ZonesSquadSelect).on_keys_changed(notes)
+	for index: int in 8:
+		_select.look_at(index)
+		_look(unsaid, wrong, _monster_facts(index) + PackedStringArray([LONGEST_NOTE]))
+		_select._enter(FirstState.Step.MOVES)
+		_look(unsaid, wrong, PackedStringArray())
+		_select._enter(FirstState.Step.WHO)
+	_check(unsaid.is_empty() and wrong.is_empty(), "di ognuno si legge tutto, anche cosa rompe sulla mappa", " | ".join(unsaid + wrong))
+	await _key(KEY_2)
+	await _key(KEY_ENTER)
+	_check(_step() == FirstState.Step.MOVES and _page.spots(&"mate") == 0, "le sue mosse, senza altri nomi")
+	await _key(KEY_ENTER)
+	_check(_says("vedi chi ti segue"), "la classe, e poi chi ti segue")
+	await _key(KEY_ENTER)
+	_check(_firsts.size() == 1 and _firsts[0] == _roster.monsters[1] and _sent.size() == 3, "parte il primo; la partita aspetta gli altri")
+	(_select as ZonesSquadSelect).on_first_reopened()
+	_check(_select._open and _step() == FirstState.Step.WHO and _select.current_monster() == 1, "\"Cambia il primo\" riapre qui, su chi era stato scelto")
+
+
+# --- Foto e filmato ------------------------------------------------------------------------
+
+func _photos() -> void:
+	for single: bool in [true, false]:
+		_forget()
+		await _open(single)
+		var from: String = "uno" if single else "squadra"
+		if single:
+			await _shot("%s_1_chi" % from)
+			await _key(KEY_P)
+			await _hover(_page.spot_of(&"figure", 7).get_center())
+			await _shot("%s_1_prove" % from)
+			await _key(KEY_P)
+			await _key(KEY_2)
+		else:
+			await _key(KEY_X)
+			for key: Key in [KEY_1, KEY_4, KEY_7] as Array[Key]:
+				await _key(key)
+			await _shot("%s_1_chi" % from)
+			await _key(KEY_3)
+		await _key(KEY_ENTER)
+		await _shot("%s_2_mosse" % from)
+		await _key(KEY_ENTER)
+		await _shot("%s_3_classe" % from)
+		if not single:
+			await _key(KEY_D)
+			await _shot("%s_3_cacciatore" % from)
+
+
+func _shot(title: String) -> void:
+	await _frames(80)
+	RenderingServer.render_loop_enabled = true
+	await _frames(4)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_shots, title])
+	RenderingServer.render_loop_enabled = false
+
+
+func _tour() -> void:
+	await _frames(50)
+	for step: Array in [[KEY_D, 34], [KEY_D, 34], [KEY_D, 34], [KEY_A, 14], [KEY_A, 14], [KEY_7, 46], [KEY_6, 50], [KEY_P, 40], [KEY_P, 14], [KEY_ENTER, 60], [KEY_S, 30], [KEY_Q, 26], [KEY_R, 50], [KEY_ENTER, 66], [KEY_D, 60], [KEY_D, 60],
+			[KEY_G, 50], [KEY_D, 24], [KEY_D, 24], [KEY_D, 30], [KEY_ENTER, 60], [KEY_A, 60], [KEY_ESCAPE, 40], [KEY_ESCAPE, 46]]:
+		await _key(step[0])
+		await _frames(step[1])
+	get_tree().quit()
+
+
+# --- Attrezzi ------------------------------------------------------------------------------
+
+func _forget() -> void:
+	SquadSelect._remembered = PackedInt32Array()
+	SquadSelect._remembered_class = -1
+	SquadSelect._remembered_passives = {}
+	SquadSelect._remembered_moves = {}
+	SquadSelect._ask_again = true
+
+
+# Una schermata nuova al posto di quella di prima, come quando la scena si ricarica.
+func _open(single: bool) -> void:
+	if _select != null:
+		_select.queue_free()
+		await _frames(1)
+	_select = SCREEN.instantiate() as SquadSelect
+	if single:
+		var kept: Dictionary = {}
+		for property: String in ["roster", "squad_config", "wardrobe", "boss_duel_scene", "map_view_scene", "canyon_game_scene"]:
+			kept[property] = _select.get(property)
+		_select.set_script(SINGLE)
+		for property: String in kept:
+			_select.set(property, kept[property])
+		_select.other_game_scene = "res://scenes/main.tscn"
+		_select.other_game_text = "L'arena da 10 minuti"
+		(_select as ZonesSquadSelect).first_chosen.connect(func(monster: MonsterData, _passive: PassiveData, _moves: Array[TechniqueData], _places: int) -> void: _firsts.append(monster))
+	_select.links_config = LINKS
+	var parts: Array = [null, null, null]
+	_select.class_chosen.connect(func(tamer_class: ClassData) -> void: parts[0] = tamer_class)
+	_select.start_moves_chosen.connect(func(moves: Array) -> void: parts[1] = moves)
+	_select.passives_chosen.connect(func(passives: Array[PassiveData]) -> void: parts[2] = passives)
+	_select.squad_chosen.connect(func(monsters: Array[MonsterData]) -> void: _sent.append(parts + [monsters]))
+	_select.choice_refused.connect(func() -> void: _refused += 1)
+	add_child(_select)
+	_page = _select.page()
+	_roster = _select.roster
+	await _frames(3)
+
+
+func _fill(team: Array[int]) -> void:
+	_select._order = PackedInt32Array(team)
+
+
+func _step() -> FirstState.Step:
+	return _select.step_now()
+
+
+func _says(words: String) -> bool:
+	return _page.told().contains(words)
+
+
+# Le frasi vanno a capo parola per parola: si cercano senza guardare a maiuscole e segni.
+func _says_all(words: String) -> bool:
+	return _plain(_page.told()).contains(_plain(words))
+
+
+func _plain(words: String) -> String:
+	var kept: String = ""
+	for letter: String in words.to_lower():
+		if letter not in " .,:;·◆":
+			kept += letter
+	return kept
+
+
+func _apart() -> bool:
+	return _covered() == ""
+
+
+# La prima cosa scritta male: fuori dallo schermo, o sopra un'altra ("" = tutto bene).
+func _covered() -> String:
+	var items: Array[FirstPage.Item] = _page.items()
+	for k: int in items.size():
+		if not VIEW.encloses(items[k].box):
+			return "\"%s\" esce dallo schermo" % items[k].text
+		for other: int in range(k + 1, items.size()):
+			if items[k].box.grow(-1.5).intersects(items[other].box.grow(-1.5)):
+				return "\"%s\" sopra \"%s\"" % [items[k].text, items[other].text]
+	return ""
+
+
+func _key(code: Key) -> void:
 	for pressed: bool in [true, false]:
 		var event: InputEventKey = InputEventKey.new()
-		event.physical_keycode = key
-		event.keycode = key
+		event.physical_keycode = code
+		event.keycode = code
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		await _frames(2)
@@ -89,182 +474,34 @@ func _hover(at: Vector2) -> void:
 
 func _click(at: Vector2) -> void:
 	await _hover(at)
+	await _press_mouse(at)
+
+
+func _press_mouse(at: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	for pressed: bool in [true, false]:
 		var click: InputEventMouseButton = InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_index = button
 		click.pressed = pressed
 		click.position = at
 		click.global_position = at
 		get_viewport().push_input(click, true)
-		await _frames(2)
+		await _frames(1)
 
 
-func _center(tile: Control) -> Vector2:
-	return tile.get_global_rect().get_center()
+# Quanto basta perché un clic conti di nuovo: è tempo vero.
+func _wait() -> void:
+	var from: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < SquadSelect.CLICK_WAIT * 1000.0 + 40.0:
+		await get_tree().process_frame
 
 
-func _fit(tiles: Array[ChoiceTile]) -> bool:
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	for tile: ChoiceTile in tiles:
-		if tile.get_global_rect().position.x < 0.0 or tile.get_global_rect().end.x > view.x or tile.get_global_rect().end.y > view.y:
-			return false
-		for text: Array in tile.measured_texts():
-			if float(text[2]) > float(text[3]) + 0.5:
-				return false
-	return true
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
 
 
-# I comandi piccoli in alto: dentro lo schermo, nessuno sopra un altro, né sopra le
-# caselle dei mostri, né sopra il titolo o la frase sotto il titolo, e ognuno apre
-# una scena che esiste.
-func _commands_ok() -> bool:
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	var minis: Array[ChoiceMini] = _select.commands()
-	var header: ChoiceHeader = _select.header()
-	var title_left: float = view.x * 0.5 + ChoiceHeader.RIGHT - ElectricUi.text_width(ElectricUi.title_font(), header.shown_title(), SquadSelect.HEADER_SIZE, 3.0)
-	var hint_top: float = ChoiceHeader.TITLE_BASE + (SquadSelect.HEADER_SIZE - ChoiceHeader.NORMAL_SIZE) * 0.66 + ChoiceHeader.HINT_BELOW - ChoiceHeader.HINT_SIZE
-	# La prima riga di comandi sta sopra il titolo: lì può allargarsi.
-	var title_top: float = ChoiceHeader.TITLE_BASE + (SquadSelect.HEADER_SIZE - ChoiceHeader.NORMAL_SIZE) * 0.66 - SquadSelect.HEADER_SIZE * 0.75
-	for k: int in minis.size():
-		var box: Rect2 = minis[k].get_global_rect()
-		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > view.x or (box.end.x > title_left and box.end.y > title_top) or box.end.y > hint_top:
-			return false
-		for other: int in range(k + 1, minis.size()):
-			if box.intersects(minis[other].get_global_rect()):
-				return false
-		for tile: ChoiceTile in _select.roster_tiles():
-			if box.intersects(tile.get_global_rect()):
-				return false
-	for scene: String in _select.command_scenes():
-		if not ResourceLoader.exists(scene):
-			return false
-	return minis.size() == _select.command_scenes().size()
-
-
-func _lit(tiles: Array[ChoiceTile]) -> PackedInt32Array:
-	var list: PackedInt32Array = PackedInt32Array()
-	for k: int in tiles.size():
-		if tiles[k].chosen:
-			list.append(k)
-	return list
-
-
-func _check_all() -> void:
-	var roster: RosterData = _select.roster
-	var poster: ChoicePoster = _select.poster()
-	var header: ChoiceHeader = _select.header()
-	var tiles: Array[ChoiceTile] = _select.roster_tiles()
-	var keys: PackedStringArray = PackedStringArray()
-	for mini: ChoiceMini in _select.commands():
-		keys.append(mini.key_text)
-	_check(keys == PackedStringArray(["B", "M", "N", "V"]) and _select.map_view_scene.ends_with("test_map_view.tscn") and _select.canyon_game_scene.ends_with("test_canyon_game.tscn") and InputMap.has_action(&"open_map_view") and InputMap.has_action(&"open_canyon_game") and _select.other_game_scene.ends_with("/moor.tscn") and InputMap.has_action(&"open_other_game") and _commands_ok(), "in alto i comandi %s (duello di prova, vetrina del canyon, partita nel canyon, la brughiera): si leggono, non si coprono, e le loro scene esistono" % ", ".join(keys))
-	# All'apertura: niente scelto.
-	_check(header.shown_title() == "La squadra" and header.shown_hint().begins_with("Scegli ") and tiles.size() == roster.monsters.size() and _fit(tiles) and _lit(tiles).is_empty(), "in alto \"%s\"; %d caselle di mostri dentro lo schermo, nessuna accesa" % [header.shown_title(), tiles.size()])
-	_check(tiles[0].key_text == "1" and tiles[0].title == roster.monsters[0].name_at(0) and tiles[0].picture == roster.monsters[0].sprite_at(0) and poster.shown_name() == roster.monsters[0].name_at(0), "ogni casella ha tasto, faccina e nome; il poster mostra il primo (%s)" % poster.shown_name())
-	_check(not _select.can_start() and _select.status_text().begins_with("Mostri scelti: 0 di") and _select.move_tiles().is_empty() and _select.tab_tiles().is_empty() and _select.preview_tiles().size() == roster.monsters[0].passives_at(0).size() + roster.monsters[0].start_move_choices().size() and _fit(_select.preview_tiles()), "non si parte: \"%s\"; niente da scegliere finché non c'è un mostro, ma passive e mosse del primo si leggono" % _select.status_text())
-	# Il mouse su un mostro: il poster lo mostra, con ruolo, zona e firma.
-	await _hover(_center(tiles[4]))
-	var fifth: MonsterData = roster.monsters[4]
-	_check(poster.shown_name() == fifth.name_at(0) and poster.shown_picture() == fifth.sprite_at(0) and poster.shown_info().contains(fifth.role) and poster.shown_info().contains("zona: ") and poster.shown_detail().contains("Firma ◆ ") and _select.loadout_head().begins_with(fifth.name_at(0)) and _select.preview_tiles()[fifth.passives_at(0).size()].title == fifth.start_move_choices()[0].display_name, "mouse sul quinto mostro: il poster dice \"%s\", e sotto si leggono le sue mosse" % poster.shown_info())
-	# Scelta coi tasti e col clic: classe, tre mostri.
-	await _press_key(KEY_Z)
-	await _press_key(KEY_1)
-	await _press_key(KEY_3)
-	await _click(_center(tiles[6]))
-	var classes: Array[ChoiceTile] = _select.class_tiles()
-	_check(_select._selected() == PackedInt32Array([0, 2, 6]) and _lit(tiles) == PackedInt32Array([0, 2, 6]) and tiles[2].mark == "2°" and tiles[6].mark == "3°" and _lit(classes) == PackedInt32Array([0]) and _fit(classes), "Z, 1, 3 e clic sul settimo: tre mostri accesi col loro posto, la prima classe accesa")
-	_check(_select.can_start() and _select.status_text().begins_with("Tutto pronto") and _select.current_monster() == 6, "si può partire (\"%s\"); si guarda l'ultimo scelto" % _select.status_text())
-	await _press_key(KEY_5)
-	_check(_refused == 1 and _select._selected().size() == 3, "un quarto mostro con la squadra piena: rifiutato")
-	# Passiva e mosse di un mostro alla volta.
-	var tabs: Array[ChoiceTile] = _select.tab_tiles()
-	var current: MonsterData = roster.monsters[6]
-	_check(tabs.size() == 3 and _lit(tabs) == PackedInt32Array([2]) and _select.loadout_head().begins_with(current.name_at(0)) and _select.passive_tiles().size() == current.passives_at(0).size() and _select.move_tiles().size() == current.start_move_choices().size(), "tre linguette, accesa quella di %s: sotto le sue %d passive e %d mosse (\"%s\")" % [current.name_at(0), _select.passive_tiles().size(), _select.move_tiles().size(), _select.loadout_head()])
-	_check(_lit(_select.passive_tiles()) == PackedInt32Array([0]) and _lit(_select.move_tiles()) == PackedInt32Array([0, 1]) and _select.move_tiles()[0].key_text == "Q" and _fit(_select.passive_tiles()) and _fit(_select.move_tiles()) and _fit(tabs), "già scelte la prima passiva e le prime due mosse (Q, E); tutto dentro lo schermo, le scritte nelle caselle")
-	await _press_key(KEY_A)
-	_check(_select.current_monster() == 2 and _lit(_select.tab_tiles()) == PackedInt32Array([1]) and poster.shown_name() == roster.monsters[2].name_at(0), "A: si guarda il mostro prima (%s), e il poster lo segue" % poster.shown_name())
-	await _click(_center(_select.tab_tiles()[0]))
-	await _frames(2)
-	_check(_select.current_monster() == 0 and _select.loadout_head().begins_with(roster.monsters[0].name_at(0)), "clic sulla prima linguetta: si guarda %s" % roster.monsters[0].name_at(0))
-	# Cambia passiva e mosse del primo.
-	var first: MonsterData = roster.monsters[0]
-	await _click(_center(_select.passive_tiles()[1]))
-	await _frames(2)
-	_check(_lit(_select.passive_tiles()) == PackedInt32Array([1]) and poster.shown_detail().contains(first.passives_at(0)[1].display_name), "clic sulla seconda passiva: accesa, e il poster la dice")
-	await _press_key(KEY_Q)
-	_check(_lit(_select.move_tiles()) == PackedInt32Array([1]) and not _select.can_start() and _select.status_text().contains(first.name_at(0)), "Q lascia la prima mossa: non si parte (\"%s\")" % _select.status_text())
-	await _click(_center(_select.move_tiles()[2]))
-	await _frames(2)
-	var choices: Array[TechniqueData] = first.start_move_choices()
-	_check(_select.moves_for(0) == [choices[1], choices[2]] and _lit(_select.move_tiles()) == PackedInt32Array([1, 2]) and _select.can_start(), "clic sulla terza: le mosse sono %s e %s" % [choices[1].display_name, choices[2].display_name])
-	await _hover(_center(_select.move_tiles()[3]))
-	_check(TechniqueInfo.duel_line(choices[3]) == "" or poster.shown_detail().contains(TechniqueInfo.duel_line(choices[3])), "mouse sulla quarta mossa: il poster dice cosa fa nel duello")
-	_check(TechniqueInfo.help_line(choices[3]) != "" and poster.shown_detail().contains(TechniqueInfo.help_line(choices[3])), "e cosa fa quando attacca il boss, per intero")
-	await _press_key(KEY_F)
-	_check(_refused == 2, "una terza mossa con due già prese: rifiutata")
-	# Le classi: quante ne porta ognuna, e cosa fanno.
-	var texts_ok: bool = true
-	for k: int in roster.classes.size():
-		texts_ok = texts_ok and _select.class_text(k).contains("%d mostri" % roster.field_size(k)) and _select.class_text(k).contains(roster.classes[k].charge_text)
-	_check(texts_ok, "ogni classe dice quanti mostri porta e le sue tre righe")
-	# Stratega: un mostro in più; Cacciatore: restano i primi scelti.
-	await _press_key(KEY_X)
-	_check(roster.field_size(1) == 4 and not _select.can_start() and _select.status_text().contains("3 di 4"), "X: lo Stratega ne vuole 4 (\"%s\")" % _select.status_text())
-	await _press_key(KEY_5)
-	_check(_select._selected().size() == 4 and _select.tab_tiles().size() == 4 and _fit(_select.tab_tiles()) and _select.can_start(), "col quarto mostro si parte, e le quattro linguette stanno nello schermo")
-	await _press_key(KEY_Z)
-	_check(_select._selected() == PackedInt32Array([0, 2, 6]), "tornando allo Specialista resta fuori l'ultimo scelto")
-	# Si parte: quello che la schermata manda.
-	await _press_key(KEY_ENTER)
-	var sent: bool = _squads.size() == 1 and _classes == [roster.classes[0]] and _passives.size() == 1 and _moves.size() == 1
-	sent = sent and (_squads[0] as Array[MonsterData]) == [roster.monsters[0], roster.monsters[2], roster.monsters[6]]
-	sent = sent and (_passives[0] as Array[PassiveData])[0] == first.passives_at(0)[1] and (_moves[0] as Array)[0] == [choices[1], choices[2]]
-	_check(sent and not (_select.get("_screen") as Control).visible, "Invio: partono classe, squadra, passive e mosse scelte, e la schermata si chiude")
-
-
-# Coi colpi legati: il nome del carattere sulle caselle delle mosse, la frase
-# intera sul poster. Senza (i controlli di sopra) i testi sono quelli di prima.
-func _check_links() -> void:
-	var off: bool = _select.move_tiles().all(func(tile: ChoiceTile) -> bool: return tile.tag.begins_with("allena ") and not tile.tag.contains(" · "))
-	_select.links_config = LINKS
-	(_select.get("_screen") as Control).visible = true
-	_select.set("_open", true)
-	var roster: RosterData = _select.roster
-	var ok: bool = off
-	var names: PackedStringArray = PackedStringArray()
-	for index: int in [0, 2, 6]:
-		_select.look_at(index)
-		await _frames(2)
-		var choices: Array[TechniqueData] = roster.monsters[index].start_move_choices()
-		var tiles: Array[ChoiceTile] = _select.move_tiles()
-		for k: int in tiles.size():
-			ok = ok and tiles[k].tag == "%s · %s" % [choices[k].character.display_name, TechniqueInfo.trains_short(choices[k])] and tiles[k].shown_text().contains(tiles[k].tag)
-		ok = ok and _fit(tiles)
-		names.append(", ".join(tiles.map(func(tile: ChoiceTile) -> String: return tile.tag)))
-	_check(ok, "ogni casella di mossa dice il suo carattere (%s)" % " / ".join(names))
-	var last: TechniqueData = roster.monsters[6].start_move_choices()[3]
-	await _hover(_center(_select.move_tiles()[3]))
-	_check(_select.poster().shown_detail().contains("%s · %s" % [last.display_name, TechniqueInfo.notes(last)]), "mouse sulla quarta mossa: il poster dice il carattere per intero")
-
-
-func _pose(pose: int) -> void:
-	if pose >= 2:
-		await _press_key(KEY_X if pose == 3 else KEY_Z)
-	elif pose == 1:
-		await _hover(_center(_select.roster_tiles()[5]))
-	if pose >= 2:
-		for key: Key in [KEY_1, KEY_3, KEY_7]:
-			await _press_key(key)
-		if pose == 3:
-			await _press_key(KEY_5)
-		_select.look_at(0)
-		await _frames(2)
-		await _hover(_center(_select.move_tiles()[1]))
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot="):
-			await _frames(20)
-			RenderingServer.render_loop_enabled = true
-			await _frames(5)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot="))
-			get_tree().quit()
+func _check(ok: bool, what: String, detail: String = "") -> void:
+	_checks += 1
+	if not ok:
+		_failed += 1
+	print("%s %s%s" % ["[ok]" if ok else "[NO]", what, "" if ok or detail == "" else " (%s)" % detail])

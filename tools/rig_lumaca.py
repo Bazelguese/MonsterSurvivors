@@ -1,0 +1,169 @@
+"""Ricetta di Germolo, la lumaca-felce (stadio 1). Il corpo striscia a onda sui suoi
+piedini a foglia, il guscio di felce dondola sulla base e gira su se' stesso, la foglia e gli
+occhi sui gambi arrivano dopo. Si sforna con python3 tools/rig_bake.py lumaca."""
+
+import numpy as np
+
+import rig_snail
+from rig_core import RES, SIDE, Part, cut, grid, smooth_shape, step, wipe
+from rig_moves import keys
+
+NAME = "lumaca_felce_1"
+PICTURE = "lumaca_felce_1"
+BLOCK = 2.0
+
+INK = (30, 34, 4)
+TEAL_DARK = (36, 62, 52)
+CREAM = (250, 228, 184)
+SKIN = (78, 122, 68)
+SKIN_LIGHT = (112, 158, 82)
+
+BONES = [
+    ("body", None, (130, 214), (100, 200)),
+    ("s1", "body", (50, 220), (30, 222)),
+    ("s2", "body", (95, 226), (60, 224)),
+    ("s3", "body", (145, 226), (105, 226)),
+    ("s4", "body", (188, 218), (150, 222)),
+    ("s5", "s4", (208, 210), (232, 206)),
+    ("f1", None, (44, 222), (34, 230)),
+    ("f2", None, (112, 238), (100, 250)),
+    ("f3", None, (194, 222), (206, 234)),
+    ("shell", "body", (172, 200), (187, 135)),
+    ("coil", "shell", (187, 135), (187, 72)),
+    ("leaf", "body", (110, 204), (60, 200)),
+    ("tip", "leaf", (56, 200), (22, 190)),
+    ("back", "leaf", (138, 190), (180, 184)),
+    ("kf", "leaf", (43, 190), (41, 160)),
+    ("ef", "kf", (40, 158), (28, 118)),
+    ("kn", "leaf", (79, 198), (80, 178)),
+    ("en", "kn", (80, 176), (84, 128)),
+    ("pf", "ef", (22, 141), (22, 135)),
+    ("pn", "en", (83, 152), (83, 146)),
+    ("lid_far", "ef", (24, 118), (24, 158)),
+    ("lid_near", "en", (80, 129), (80, 175)),
+]
+ROLES = {**rig_snail.ROLES, "hit": "guscio"}
+LEGS = []
+MARKS = (48, 95, 145, 192)
+LOOSE = [("kf", 0.5, 110.0, 8.0), ("ef", 0.6, 130.0, 9.0), ("kn", 0.4, 130.0, 9.0), ("en", 0.6, 120.0, 8.0),
+         ("tip", 0.6, 90.0, 7.0), ("back", 0.5, 110.0, 8.0), ("s5", 0.6, 80.0, 7.0)]
+
+EYE_FAR = [(1, 146), (1, 128), (8, 117), (20, 109), (40, 109), (50, 118), (57, 128), (57, 146), (50, 152), (47, 159), (28, 163), (18, 165), (6, 154)]
+STALK_FAR = [(28, 162), (46, 158), (50, 170), (50, 186), (44, 188.5), (37, 188.5), (31, 182)]
+EYE_NEAR = [(56, 146), (57, 134), (70, 123), (98, 121), (108, 130), (112, 142), (109.5, 150), (108, 164), (100, 174), (92, 180), (74, 180), (66, 174), (57, 164)]
+STALK_NEAR = [(70, 179), (90, 179), (88, 190), (84, 198.5), (71, 198.5), (68.5, 186)]
+SHELL = [(116, 116), (130, 100), (145, 74), (180, 62), (224, 66), (252, 92), (256, 130), (256, 186), (238, 186), (226, 203.5), (168, 203.5),
+         (184, 188), (184, 176), (167, 174), (157, 160), (143, 150), (130, 145), (118, 144)]
+LEAVES = [(18, 180), (30, 179), (36, 189), (46, 189), (52, 172), (62, 168), (72, 178), (92, 178), (106, 164), (107, 143), (130, 145), (143, 150), (157, 160), (167, 174),
+          (184, 176), (184, 188), (170, 203), (150, 215), (138, 226), (100, 226), (80, 217), (60, 212), (42, 210), (20, 196)]
+FEET = {"f1": [(26, 236), (26, 214), (36, 209), (46, 210), (60, 220), (62, 236)],
+        "f2": [(88, 256), (90, 238), (100, 230), (112, 225), (134, 225), (140, 232), (140, 248), (130, 256)],
+        "f3": [(172, 238), (174, 208), (198, 206), (206, 214), (214, 216), (214, 240)]}
+
+
+def build_parts(src):
+    new = lambda name, bones: Part(name, bones, BLOCK, INK)
+    wipe(src, [(55, 130), (59, 130), (59, 138), (55, 138)], [(222, 198), (227, 198), (227, 203), (222, 203)])
+    parts = []
+    # --- Corpo: una striscia sola, sotto la foglia e il guscio.
+    slab = new("slab", ["s1", "s2", "s3", "s4", "s5"])
+    slab.reach(smooth_shape([(32, 214), (48, 202), (80, 200), (120, 204), (160, 200), (196, 198), (214, 206), (206, 224), (150, 232), (100, 238), (48, 230)]), shade=0.94)
+    slab.take(src, [(26, 256), (30, 214), (42, 205), (60, 208), (100, 222), (138, 222), (168, 200), (236, 198), (236, 214), (214, 224), (214, 256)], list(FEET.values()) + [LEAVES, SHELL])
+    parts.append(slab)
+    for name, shape in FEET.items():
+        foot = new(name, [name, "s1", "s2", "s3", "s4"])
+        foot.take(src, shape, [LEAVES])
+        parts.append(foot)
+    # --- Guscio: la parte sotto la foglia si rifa' con quella opposta, girata.
+    shell = new("shell", ["shell", "coil"])
+    shell.under = whole_shell(src)
+    shell.take(src, SHELL)
+    parts.append(shell)
+    # --- Foglia: continua dietro ai gambi e agli occhi.
+    leaf = new("leaf", ["leaf", "tip", "back"])
+    leaf.reach(smooth_shape([(24, 188), (44, 180), (60, 170), (84, 162), (112, 146), (124, 170), (96, 204), (44, 206)]), shade=0.94)
+    leaf.take(src, LEAVES, [EYE_NEAR, STALK_NEAR, STALK_FAR, EYE_FAR])
+    parts.append(leaf)
+    # --- Occhi sui gambi; pupille e palpebre a parte.
+    parts += rig_snail.eyes(src, BONES, BLOCK, INK, (
+        ("kf", "ef", STALK_FAR, EYE_FAR, "pf", [(16.5, 146.5), (16.5, 139), (22, 139), (22, 135), (26.5, 135), (26.5, 146.5)], "lid_far", (24, 138, 16.0, 20.5), 17.0),
+        ("kn", "en", STALK_NEAR, EYE_NEAR, "pn", [(77.5, 157), (77.5, 150), (80, 146.5), (87.5, 146.5), (87.5, 154), (84, 157)], "lid_near", (80, 152, 22.5, 23.0), 17.0)),
+        SKIN, TEAL_DARK, SKIN, SKIN_LIGHT, CREAM)
+    return parts
+
+
+def whole_shell(src):
+    """Il guscio intero: dove la foglia lo copre, ogni punto prende il colore di quello alla
+    stessa distanza dal centro, specchiato oltre il bordo coperto. Le due meta' si mescolano a ciuffi."""
+    real = cut(src, SHELL)
+    x, y = grid()
+    dx, dy = x - 187, y - 135
+    far, angle = np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx)) % 360
+    first, last = 68.0, 196.0     # l'arco coperto, in gradi (in giu' e' 90)
+    tuft = (np.sin(far * 0.9) + np.sin(far * 0.37 + 2.0)) * 9.0
+    side = angle + tuft < (first + last) / 2 - 10
+    there = np.radians(np.where(side, 2 * first - angle, 2 * last - angle))
+    px = np.clip(((187 + far * np.cos(there)) * RES).astype(int), 0, SIDE - 1)
+    py = np.clip(((135 + far * np.sin(there)) * RES).astype(int), 0, SIDE - 1)
+    out = real[py, px]
+    out[..., 3] *= (angle > first - 6) & (angle < last + 6)
+    return out
+
+
+def weigh(part, w):
+    x, y = w.x, w.y
+    if part.name == "slab":
+        end = step(206, 220, x)
+        rig_snail.slab_weights(w, MARKS, 1 - end)
+        w.add("s5", end)
+    elif part.name in FEET:
+        top = {"f1": (208, 220), "f2": (222, 236), "f3": (206, 222)}[part.name]
+        down = step(*top, y)
+        w.add(part.name, down)
+        rig_snail.slab_weights(w, MARKS, 1 - down)
+    elif part.name == "shell":
+        w.put("coil", np.ones(len(x)))
+    elif part.name == "leaf":
+        tip, back = step(66, 34, x) * 0.9, step(128, 168, x) * 0.9
+        w.put("tip", tip).put("back", back).put("leaf", 1 - tip - back)
+    else:
+        w.chain(part.bones, 2.0)
+
+
+def plant(whip, curl, open_):
+    """Il guscio: dondola sulla base, gira su se' stesso e si gonfia."""
+    late = rig_snail.late
+    return {"shell.giro": 0.62 * whip, "shell.x": 0.26 * whip, "shell.y": 0.07 * np.abs(whip), "coil.giro": 1.6 * curl, "coil.lungo": 0.10 * open_, "coil.largo": 0.08 * open_,
+            "tip.giro": late(0.30 * whip, 0.05) + 5.0 * open_, "back.giro": late(-0.22 * whip, 0.05)}
+
+
+SNAIL = rig_snail.Snail(plant, wilt=(-13.0, -14.0, -0.9))
+
+
+def slam():
+    """Ritira gli occhi, tira indietro il guscio, poi lo butta avanti che gira come una sega."""
+    s = 1.45
+    k = lambda *p: keys(s, p)
+    return {"seconds": s, "loop": False, "beats": (0.48, 0.60, 0.92, 1.30, 0.05, 0.08), "tracks": {
+        "body.x": k((0, 0), (0.36, -13), (0.48, -14), (0.6, 14), (0.92, 12), (1.25, -1), (s, 0)), "body.y": k((0, 0), (0.36, -3), (0.48, -4), (0.55, 6), (0.62, -3), (0.92, -2), (1.25, 1), (s, 0)),
+        "body.giro": k((0, 0), (0.4, -5), (0.6, 7), (0.92, 6), (1.25, -1), (s, 0)),
+        "shell.giro": k((0, 0), (0.38, -20), (0.48, -22), (0.6, 60), (0.92, 56), (1.2, -5), (1.34, 2), (s, 0)),
+        "shell.x": k((0, 0), (0.42, -5), (0.6, 24), (0.92, 24), (1.2, -1), (s, 0)), "shell.y": k((0, 0), (0.42, -2), (0.54, 20), (0.62, 10), (0.92, 11), (1.2, 0), (s, 0)),
+        "coil.giro": k((0, 0), (0.4, -70), (0.48, -76), (0.6, 150), (0.92, 610), (1.15, 712), (1.3, 722), (s, 720)),
+        "coil.lungo": k((0, 0), (0.42, -0.06), (0.55, 0.08), (0.63, -0.06), (0.75, 0), (s, 0)),
+        "leaf.giro": k((0, 0), (0.4, -5), (0.6, 9), (0.92, 7), (1.25, -2), (s, 0)), "leaf.y": k((0, 0), (0.4, -3), (0.6, -5), (0.92, -4), (1.25, 1), (s, 0)),
+        "tip.giro": k((0, 0), (0.4, -14), (0.6, 18), (0.8, 6), (1.2, -5), (s, 0)), "back.giro": k((0, 0), (0.4, 10), (0.6, -14), (0.92, -8), (1.2, 4), (s, 0)),
+        "kf.lungo": k((0, 0), (0.24, -0.62), (1.0, -0.66), (1.22, 0.25), (1.34, -0.05), (s, 0)), "kn.lungo": k((0, 0), (0.28, -0.55), (1.04, -0.6), (1.26, 0.25), (1.36, -0.05), (s, 0)),
+        "kf.giro": k((0, 0), (0.3, 14), (0.6, 22), (1.0, 18), (1.25, -6), (s, 0)), "kn.giro": k((0, 0), (0.3, 10), (0.6, 20), (1.0, 16), (1.25, -6), (s, 0)),
+        "ef.y": k((0, 0), (0.28, -6), (1.0, -6), (1.2, 0), (s, 0)), "en.y": k((0, 0), (0.3, -8), (1.02, -8), (1.22, 0), (s, 0)),
+        "lid_far.lungo": k((0, 0), (0.2, 0.6), (0.52, 0.65), (0.6, 1), (0.92, 1), (1.1, 0), (s, 0)), "lid_near.lungo": k((0, 0), (0.24, 0.6), (0.52, 0.65), (0.6, 1), (0.94, 1), (1.14, 0), (s, 0)),
+        "s1.y": k((0, 0), (0.4, 2), (0.6, -1), (s, 0)), "s1.x": k((0, 0), (0.4, 6), (0.6, 0), (s, 0)), "s4.x": k((0, 0), (0.4, 5), (0.6, -10), (0.92, -8), (1.25, 0), (s, 0)), "s5.giro": k((0, 0), (0.4, -10), (0.6, 14), (1.1, 0), (s, 0)),
+        "f1.x": k((0, 0), (0.46, 0), (0.58, 12), (1.0, 12), (1.2, 0), (s, 0)), "f1.y": k((0, 0), (0.46, 0), (0.52, 6), (0.58, 0), (1.0, 0), (1.1, 5), (1.2, 0), (s, 0)),
+        "f2.x": k((0, 0), (0.44, 0), (0.57, 12), (1.04, 12), (1.24, 0), (s, 0)), "f2.y": k((0, 0), (0.44, 0), (0.5, 6), (0.57, 0), (1.04, 0), (1.14, 5), (1.24, 0), (s, 0)),
+    }}
+
+
+def clips():
+    made = rig_snail.clips(SNAIL, slam())
+    made["guscio"] = made.pop("frusta")
+    return made

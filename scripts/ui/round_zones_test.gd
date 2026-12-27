@@ -10,7 +10,7 @@ extends Node
 const WANTED: Array[String] = ["talpa_geode", "lumaca_felce", "colibri_vortice", "tasso_occhi"]
 ## Stratega (4 mostri), i quattro mostri (in campo vanno nell'ordine del
 ## roster), si parte.
-const START_KEYS: Array[Key] = [KEY_X, KEY_3, KEY_4, KEY_5, KEY_8, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_X, KEY_3, KEY_4, KEY_5, KEY_8, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const TASSO: int = 3  # il suo posto in WANTED
 const ANGLES: int = 12
 const TILTS: Array[float] = [20.0, 35.0, 45.0, 50.0]

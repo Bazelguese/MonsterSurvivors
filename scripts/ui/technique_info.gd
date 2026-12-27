@@ -38,7 +38,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.damage > 0.0:
 		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
-		parts.append(("%s per ogni passo, solo a chi si muove" if technique.hurts_walkers else "%s al secondo") % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
+		parts.append(("%s a passo a chi si muove" if technique.hurts_walkers else "%s al secondo") % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
 	if technique.no_launch_hit:
 		parts.append("resta %s s" % _number(technique.duration))
 	if technique.by_zone:
@@ -107,7 +107,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.STAT_BOOST:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
-			parts.append("aghi per %s s su un nemico; se cade passano a chi gli sta vicino, o al più vicino al domatore" % _number(technique.duration))
+			parts.append("aghi per %s s su un nemico; se cade passano al più vicino" % _number(technique.duration))
 		TechniqueData.Effect.HEARTBEAT_RUSH:
 			parts.append("porta il battito al massimo" + (", e per %s s non cala né si spende" % _number(technique.duration) if technique.duration > 0.0 else ""))
 		TechniqueData.Effect.SQUAD_BOOST:
@@ -158,7 +158,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.charged_focus > 0.0:
 		parts.append("se prende chi è carico tornano %s Focus" % _number(technique.charged_focus))
 	if technique.free_jumps > 0:
-		parts.append("i salti su chi ha già uno stato non si contano (al massimo %d)" % technique.free_jumps)
+		parts.append("gratis su chi ha già uno stato (fino a %d)" % technique.free_jumps)
 	if technique.opener_damage > 0.0:
 		parts.append("prima della raffica: danno +%d%%" % roundi(technique.opener_damage * 100.0))
 	if technique.passes_walls:
@@ -265,7 +265,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.holds_fallen:
 		parts.append("chi è a terra lì dentro ci resta finché non si richiude")
 	if technique.longer_with_element > 0.0:
-		parts.append("ogni altra mossa del suo elemento la allunga di %s s, al massimo %s" % [_number(technique.longer_with_element), _number(technique.longer_max)])
+		parts.append("+%s s per ogni altra mossa del suo elemento (fino a %s)" % [_number(technique.longer_with_element), _number(technique.longer_max)])
 	if technique.state_inside_only:
 		parts.append("solo finché ci sta dentro")
 	if technique.one_per_monster:

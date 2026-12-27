@@ -11,7 +11,7 @@ extends CommonMovesTest
 ##   --shots=<cartella> fotografa la mira (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60.
 
-const TEAMS: Array = [[KEY_X, KEY_1, KEY_3, KEY_5, KEY_6, KEY_ENTER], [KEY_X, KEY_4, KEY_7, KEY_8, KEY_2, KEY_ENTER]]
+const TEAMS: Array = [[KEY_X, KEY_1, KEY_3, KEY_5, KEY_6, KEY_ENTER, KEY_ENTER, KEY_ENTER], [KEY_X, KEY_4, KEY_7, KEY_8, KEY_2, KEY_ENTER, KEY_ENTER, KEY_ENTER]]
 const HALVES: Array = [["riposte", "crepa", "battito", "adesso"], ["rovi", "amo", "fame", "balzo", "presa", "elenchi"]]
 const HALF_CHECKS: PackedInt32Array = [26, 24]
 const MOVES: Array = [["riposte", "fleche", "fault_line", "undermine", "wing_frenzy", "heartpiercer", "blow_a_fuse"], ["unfurl", "clamp_down", "third_eye", "ravage", "../body/latch_on"]]

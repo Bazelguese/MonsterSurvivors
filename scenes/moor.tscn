@@ -64,6 +64,9 @@
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="fire"]
 [ext_resource type="Resource" path="res://data/sounds/attack_fire.tres" id="burn"]
 [ext_resource type="Resource" path="res://data/sounds/moor_fire.tres" id="fire_near"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_map.gd" id="s_map"]
+[ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
+[ext_resource type="PackedScene" path="res://scenes/zones_branch.tscn" id="branch"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_day.gd" id="s_day"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_roads.gd" id="s_roads"]
@@ -377,6 +380,12 @@ back_scene = "res://scenes/moor.tscn"
 [node name="Reserve" parent="."]
 config = ExtResource("reserve_numbers")
 
+[node name="PauseMenu" parent="."]
+has_map = true
+has_relics = true
+
+[node name="ZonesBranch" parent="." instance=ExtResource("branch")]
+
 [node name="SquadSelect" parent="."]
 script = ExtResource("s_squad_select")
 other_game_scene = "res://scenes/main.tscn"
@@ -413,7 +422,6 @@ tamer_data = ExtResource("tamer")
 script = ExtResource("s_hud")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
-arena = ExtResource("arena")
 
 [node name="ZonesPrizeScreen" type="CanvasLayer" parent="."]
 script = ExtResource("s_prize_screen")
@@ -503,9 +511,15 @@ script = ExtResource("s_obstacle_hud")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 
-[node name="ZonesPassageHud" type="CanvasLayer" parent="."]
+[node name="ZonesPassageHud" type="Node" parent="."]
 script = ExtResource("s_passage_hud")
 config = ExtResource("zones")
+
+[node name="ZonesMap" type="CanvasLayer" parent="."]
+script = ExtResource("s_map")
+config = ExtResource("zones")
+tamer_scene = ExtResource("tamer_model")
+chart = ExtResource("chart")
 
 [connection signal="class_chosen" from="SquadSelect" to="ZonesDraw" method="on_class_chosen"]
 [connection signal="squad_chosen" from="SquadSelect" to="ZonesDraw" method="on_squad_chosen"]
@@ -517,6 +531,7 @@ config = ExtResource("zones")
 [connection signal="focus_gifted" from="ZonesPrizes" to="DuelGate" method="on_focus_gifted"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesGuard" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesHud" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesMap" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesWar" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesPrizes" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesPrizeView" method="on_run_drawn"]
@@ -764,6 +779,14 @@ config = ExtResource("zones")
 [connection signal="refused" from="ZonesRide" to="ZonesHud" method="on_refused"]
 [connection signal="saddle_changed" from="Squad" to="ZonesRide" method="on_saddle_changed"]
 [connection signal="landmarks_changed" from="ZonesHud" to="Minimap" method="on_landmarks_changed"]
+[connection signal="message_told" from="ZonesHud" to="Hud" method="on_message_told"]
+[connection signal="boards_changed" from="Hud" to="ZonesHud" method="on_boards_changed"]
+[connection signal="boards_changed" from="Hud" to="ZonesErrandHud" method="on_boards_changed"]
+[connection signal="message_told" from="ZonesErrandHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesEventHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesObstacleHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesPassageHud" to="Hud" method="on_message_told"]
+[connection signal="message_told" from="ZonesGiantHud" to="Hud" method="on_message_told"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesErrandView" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesErrandHud" method="on_run_drawn"]
 [connection signal="run_drawn" from="ZonesDraw" to="Summons" method="on_run_drawn"]
@@ -826,7 +849,6 @@ config = ExtResource("zones")
 [connection signal="vein_struck" from="ZonesErrands" to="ZonesErrandView" method="on_vein_struck"]
 [connection signal="vein_struck" from="ZonesErrands" to="ZonesErrandHud" method="on_vein_struck"]
 [connection signal="aim_told" from="ZonesErrands" to="ZonesErrandHud" method="on_aim_told"]
-[connection signal="map_toggled" from="ZonesHud" to="ZonesErrandHud" method="on_map_toggled"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesErrandHud" method="on_choosing_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesErrandHud" method="on_focus_changed"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesRelics" method="on_run_drawn"]
@@ -886,7 +908,6 @@ config = ExtResource("zones")
 [connection signal="relic_picked" from="ZonesRelicScreen" to="ZonesRelics" method="on_relic_picked"]
 [connection signal="choice_changed" from="ZonesRelicScreen" to="Sounds" method="on_squad_choice_changed"]
 [connection signal="told" from="ZonesRelics" to="ZonesHud" method="on_told"]
-[connection signal="relics_changed" from="ZonesRelics" to="ZonesHud" method="on_relics_changed"]
 [connection signal="relics_changed" from="ZonesRelics" to="Horde" method="on_relics_changed"]
 [connection signal="relics_changed" from="ZonesRelics" to="Summons" method="on_relics_changed"]
 [connection signal="relics_changed" from="ZonesRelics" to="DuelGate" method="on_relics_changed"]
@@ -981,7 +1002,6 @@ config = ExtResource("zones")
 [connection signal="host_escaped" from="ZonesWar" to="ZonesEvents" method="on_host_escaped"]
 [connection signal="theft_wanted" from="ZonesEvents" to="ZonesRelics" method="on_theft_wanted"]
 [connection signal="relic_stolen" from="ZonesRelics" to="ZonesEvents" method="on_relic_stolen"]
-[connection signal="relics_dimmed" from="ZonesRelics" to="ZonesHud" method="on_relics_dimmed"]
 [connection signal="loot_won" from="ZonesEvents" to="ZonesRelics" method="on_loot_won"]
 [connection signal="stronghold_freed" from="ZonesWar" to="ZonesRelics" method="on_stronghold_freed"]
 [connection signal="host_sent" from="ZonesEvents" to="ZonesWar" method="on_host_sent"]
@@ -1004,7 +1024,6 @@ config = ExtResource("zones")
 [connection signal="position_changed" from="Tamer" to="ZonesEventHud" method="on_tamer_position_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesEventHud" method="on_choosing_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesEventHud" method="on_focus_changed"]
-[connection signal="map_toggled" from="ZonesHud" to="ZonesEventHud" method="on_map_toggled"]
 [connection signal="code_drawn" from="ZonesDraw" to="ZonesOffers" method="on_code_drawn"]
 [connection signal="first_chosen" from="SquadSelect" to="ZonesOffers" method="on_first_chosen"]
 [connection signal="offered" from="ZonesOffers" to="ZonesOfferScreen" method="on_offered"]
@@ -1056,7 +1075,6 @@ config = ExtResource("zones")
 [connection signal="boss_requested" from="RunSystem" to="ZonesObstacles" method="on_boss_requested"]
 [connection signal="arena_entered" from="ZonesGiant" to="ZonesObstacles" method="on_arena_entered"]
 [connection signal="arena_entered" from="ZonesGiant" to="ZonesObstacleHud" method="on_arena_entered"]
-[connection signal="map_toggled" from="ZonesHud" to="ZonesObstacleHud" method="on_map_toggled"]
 [connection signal="ground_changed" from="ZonesObstacles" to="Horde" method="on_ground_changed"]
 [connection signal="ground_healed" from="ZonesObstacles" to="Horde" method="on_ground_healed"]
 [connection signal="shock_moved" from="ZonesObstacles" to="Horde" method="on_shock_moved"]
@@ -1070,12 +1088,10 @@ config = ExtResource("zones")
 [connection signal="position_changed" from="Tamer" to="ZonesObstacleView" method="on_tamer_position_changed"]
 [connection signal="ground_changed" from="ZonesObstacles" to="ZonesHud" method="on_ground_changed"]
 [connection signal="ground_healed" from="ZonesObstacles" to="ZonesHud" method="on_ground_healed"]
-[connection signal="news_changed" from="ZonesHud" to="ZonesObstacleHud" method="on_news_changed"]
 [connection signal="pair_struck" from="ZonesObstacles" to="Horde" method="on_stone_woken"]
 [connection signal="helper_called" from="ZonesObstacles" to="ZonesObstacleView" method="on_helper_called"]
 [connection signal="states_changed" from="ZonesObstacles" to="ZonesObstacleView" method="on_states_changed"]
 [connection signal="states_changed" from="ZonesObstacles" to="ZonesObstacleHud" method="on_states_changed"]
-[connection signal="states_changed" from="ZonesObstacles" to="ZonesHud" method="on_obstacles_changed"]
 [connection signal="prompt_changed" from="ZonesObstacles" to="ZonesObstacleHud" method="on_prompt_changed"]
 [connection signal="aim_told" from="ZonesObstacles" to="ZonesObstacleHud" method="on_aim_told"]
 [connection signal="told" from="ZonesObstacles" to="ZonesHud" method="on_told"]
@@ -1198,10 +1214,7 @@ config = ExtResource("zones")
 [connection signal="position_changed" from="Tamer" to="ZonesPassageView" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="ZonesPassages" method="on_tamer_hp_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesPassages" method="on_choosing_changed"]
-[connection signal="choosing_changed" from="TimeSystem" to="ZonesPassageHud" method="on_choosing_changed"]
 [connection signal="scene_changed" from="TimeSystem" to="ZonesPassages" method="on_scene_changed"]
-[connection signal="focus_changed" from="TimeSystem" to="ZonesPassageHud" method="on_focus_changed"]
-[connection signal="map_toggled" from="ZonesHud" to="ZonesPassageHud" method="on_map_toggled"]
 [connection signal="charge_changed" from="ZonesEvents" to="ZonesPassageHud" method="on_charge_changed"]
 [connection signal="mounted_changed" from="ZonesRide" to="ZonesPassages" method="on_mounted_changed"]
 [connection signal="techniques_ready" from="Squad" to="ZonesPassages" method="on_techniques_ready"]
@@ -1226,7 +1239,6 @@ config = ExtResource("zones")
 [connection signal="away_changed" from="ZonesPassages" to="DuelGate" method="on_away_changed"]
 [connection signal="passage_done" from="ZonesPassages" to="ZonesErrands" method="on_passage_done"]
 [connection signal="fits_changed" from="ZonesPassages" to="ZonesErrands" method="on_fits_changed"]
-[connection signal="fits_changed" from="ZonesPassages" to="ZonesHud" method="on_fits_changed"]
 [connection signal="prompt_changed" from="ZonesPassages" to="ZonesPassageHud" method="on_prompt_changed"]
 [connection signal="trip_begun" from="ZonesPassages" to="ZonesPassageView" method="on_trip_begun"]
 [connection signal="trip_over" from="ZonesPassages" to="ZonesPassageView" method="on_trip_over"]
@@ -1277,7 +1289,6 @@ config = ExtResource("zones")
 [connection signal="alarm_raised" from="ZonesWar" to="ZonesTrail" method="on_alarm_raised"]
 [connection signal="flower_wanted" from="ZonesTrail" to="Pickups" method="on_flower_wanted"]
 [connection signal="roads_changed" from="ZonesRoads" to="Moor" method="on_roads_changed"]
-[connection signal="roads_changed" from="ZonesRoads" to="ZonesHud" method="on_roads_changed"]
 [connection signal="roads_changed" from="ZonesRoads" to="ZonesWar" method="on_roads_changed"]
 [connection signal="free_road_changed" from="ZonesRoads" to="ZonesRide" method="on_free_road_changed"]
 [connection signal="runners_wanted" from="ZonesRoads" to="Summons" method="on_runners_wanted"]
@@ -1295,7 +1306,6 @@ config = ExtResource("zones")
 [connection signal="trampled" from="Horde" to="ZonesRide" method="on_trampled"]
 [connection signal="elite_bumped" from="Horde" to="ZonesRide" method="on_elite_bumped"]
 [connection signal="boss_drawn" from="ZonesDraw" to="DuelGate" method="on_boss_drawn"]
-[connection signal="sight_changed" from="ZonesReveal" to="ZonesHud" method="on_sight_changed"]
 [connection signal="sight_changed" from="ZonesReveal" to="ZonesLairScreen" method="on_sight_changed"]
 [connection signal="revealed" from="ZonesReveal" to="ZonesHud" method="on_revealed"]
 [connection signal="notches_changed" from="ZonesReveal" to="DuelGate" method="on_boss_notches_changed"]
@@ -1303,5 +1313,46 @@ config = ExtResource("zones")
 [connection signal="stronghold_freed" from="ZonesWar" to="ZonesReveal" method="on_stronghold_freed"]
 [connection signal="stronghold_retaken" from="ZonesWar" to="ZonesReveal" method="on_stronghold_retaken"]
 [connection signal="opened" from="ZonesLair" to="ZonesReveal" method="on_lair_opened"]
+[connection signal="map_wanted" from="PauseMenu" to="ZonesMap" method="on_map_wanted"]
+[connection signal="back_wanted" from="ZonesMap" to="PauseMenu" method="back"]
+[connection signal="moved" from="ZonesMap" to="Sounds" method="on_menu_moved"]
+[connection signal="look_chosen" from="SquadSelect" to="ZonesMap" method="on_look_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="ZonesMap" method="on_class_chosen"]
+[connection signal="run_clock_changed" from="RunSystem" to="ZonesMap" method="on_run_clock_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesMap" method="on_tamer_position_changed"]
+[connection signal="armies_changed" from="ZonesWar" to="ZonesMap" method="on_armies_changed"]
+[connection signal="marchers_changed" from="ZonesWar" to="ZonesMap" method="on_marchers_changed"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesMap" method="on_stronghold_freed"]
+[connection signal="stronghold_retaken" from="ZonesWar" to="ZonesMap" method="on_stronghold_retaken"]
+[connection signal="aways_changed" from="ZonesWar" to="ZonesMap" method="on_aways_changed"]
+[connection signal="states_changed" from="ZonesPrizes" to="ZonesMap" method="on_prize_states_changed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesMap" method="on_altars_changed"]
+[connection signal="roads_changed" from="ZonesRoads" to="ZonesMap" method="on_roads_changed"]
+[connection signal="states_changed" from="ZonesObstacles" to="ZonesMap" method="on_obstacles_changed"]
+[connection signal="ground_changed" from="ZonesObstacles" to="ZonesMap" method="on_ground_changed"]
+[connection signal="ground_healed" from="ZonesObstacles" to="ZonesMap" method="on_ground_healed"]
+[connection signal="opened" from="ZonesLair" to="ZonesMap" method="on_lair_opened"]
+[connection signal="strength_changed" from="ZonesLair" to="ZonesMap" method="on_boss_strength_changed"]
+[connection signal="sight_changed" from="ZonesReveal" to="ZonesMap" method="on_sight_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesMap" method="on_errand_states_changed"]
+[connection signal="spots_changed" from="ZonesErrands" to="ZonesMap" method="on_errand_spots_changed"]
+[connection signal="call_changed" from="ZonesErrands" to="ZonesMap" method="on_call_changed"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesMap" method="on_event_shown"]
+[connection signal="event_told" from="ZonesEventHud" to="ZonesMap" method="on_event_told"]
+[connection signal="storm_moved" from="ZonesStorm" to="ZonesMap" method="on_storm_moved"]
+[connection signal="techniques_ready" from="Squad" to="ZonesMap" method="on_techniques_changed"]
+[connection signal="techniques_changed" from="Squad" to="ZonesMap" method="on_techniques_changed"]
+[connection signal="monster_stages_changed" from="Squad" to="ZonesMap" method="on_monster_stages_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesMap" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ZonesMap" method="on_monster_revived"]
+[connection signal="relics_wanted" from="PauseMenu" to="ZonesBranch" method="on_wanted"]
+[connection signal="back_wanted" from="ZonesBranch" to="PauseMenu" method="back"]
+[connection signal="moved" from="ZonesBranch" to="Sounds" method="on_menu_moved"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesBranch" method="on_run_drawn"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesBranch" method="on_relics_changed"]
+[connection signal="relics_dimmed" from="ZonesRelics" to="ZonesBranch" method="on_relics_dimmed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesBranch" method="on_altars_changed"]
+[connection signal="descended" from="ZonesLair" to="ZonesBranch" method="on_descended"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesBranch" method="on_giant_surfaced"]
 
 [editable path="Arena"]

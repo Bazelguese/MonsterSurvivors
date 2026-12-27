@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="ZonesBranchConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_branch_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+spine = PackedVector3Array(-18, 101, 57, 18, 97, 55, 54, 97, 53, 90, 96, 51, 125, 94, 49, 161, 86, 48, 197, 87, 46, 232, 93, 44, 268, 92, 43, 304, 93, 41, 339, 87, 40, 375, 86, 38, 410, 94, 37, 444, 106, 36, 478, 116, 34, 514, 122, 33, 548, 131, 32, 582, 143, 31, 617, 153, 30, 652, 160, 29, 687, 168, 28, 722, 175, 27, 757, 183, 26, 792, 193, 25, 828, 195, 24, 863, 201, 23, 899, 201, 22, 935, 202, 21, 971, 204, 21, 1006, 205, 20, 1042, 209, 19, 1077, 216, 19, 1113, 223, 18, 1146, 237, 17, 1179, 249, 17, 1213, 261, 16, 1248, 270, 15, 1284, 270, 15, 1320, 273, 14, 1356, 270, 14, 1390, 260, 13, 1424, 248, 13, 1458, 238, 12, 1492, 224, 12)
+from_x = 70.0
+relics_to_x = 1280.0
+threads_to_x = 1490.0
+empty_step = 118.0
+empty_gap = 40.0
+size = 190.0
+size_looked = 500.0
+share_looked = 2.8
+room = 1.35
+fill = 0.8
+lengths = PackedFloat32Array(110, 330, 150, 370, 90, 300)
+length_looked = 60.0
+empty_lengths = PackedFloat32Array(78, 58, 84, 64, 72)
+tie_rise = 0.16
+length_lost = 130.0
+cut = Vector2(0.32, 0.68)
+lost_tint = Color(0.4, 0.44, 0.47, 0.82)
+rest_degrees = 24.0
+rest_sway = 16.0
+rest_seconds = 7.0
+turn_degrees = -42.0
+tilt_degrees = 9.0
+follow = 7.5
+swing_pull = 26.0
+swing_drag = 1.5
+swing_push = 0.0014
+swing_most = 0.42
+wind = 0.35
+wind_seconds = 4.2
+thread = Color(0.067, 0.086, 0.11, 1)
+thread_looked = Color(0.878, 0.541, 0.133, 1)
+thread_empty = Color(0.54, 0.35, 0.17, 1)
+thread_edge = Color(0.45, 0.53, 0.56, 1)
+thread_wide = 5.0
+thread_wide_looked = 7.0
+name_size = 36
+crowd = 7
+name_size_crowd = 31
+name_gap = 6.0
+page_left = 1332.0
+page_top = 372.0
+page_width = 530.0
+page_bottom = 905.0
+title_size = 112
+line_size = 29
+least_size = 22
+note_size = 25
+notes_end = 1000.0

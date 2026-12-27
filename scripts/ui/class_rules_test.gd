@@ -17,9 +17,9 @@ const TOTAL: int = 85
 
 ## Una partita per classe: i tasti della scelta.
 const KEYS: Array[Array] = [
-	[KEY_C, KEY_1, KEY_2, KEY_ENTER],
-	[KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER],
-	[KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER]]
+	[KEY_C, KEY_1, KEY_2, KEY_ENTER, KEY_ENTER, KEY_ENTER],
+	[KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER],
+	[KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]]
 
 var _only: String = ""
 var _group: String = ""

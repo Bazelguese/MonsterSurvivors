@@ -81,6 +81,8 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
+[ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
+[ext_resource type="Script" path="res://scripts/ui/bones_key.gd" id="bones_key"]
 [ext_resource type="Script" path="res://scripts/systems/duel_gate.gd" id="duel_gate"]
 [ext_resource type="Script" path="res://scripts/ui/duel_announce.gd" id="duel_announce"]
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="duel_config"]
@@ -94,6 +96,11 @@
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
 [ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="stats_wide"]
+[ext_resource type="Script" path="res://scripts/ui/foe_headline.gd" id="foe_headline"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause_menu"]
+[ext_resource type="PackedScene" path="res://scenes/camp_menu.tscn" id="camp_menu"]
+[ext_resource type="Script" path="res://scripts/systems/settings.gd" id="settings"]
+[ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
 
 [node name="Main" type="Node3D"]
 
@@ -101,6 +108,7 @@
 wave = ExtResource("18")
 wait_for_squad = true
 ends_with_boss = true
+asks_first = true
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
 links_config = ExtResource("links")
@@ -116,6 +124,9 @@ free_config = ExtResource("free_camera")
 [node name="CameraLook" type="Node" parent="."]
 script = ExtResource("camera_look")
 config = ExtResource("free_camera")
+
+[node name="FoeHeadline" type="Node" parent="."]
+script = ExtResource("foe_headline")
 
 [node name="CameraHint" type="CanvasLayer" parent="."]
 script = ExtResource("camera_hint")
@@ -138,9 +149,13 @@ radar = ExtResource("minimap_config")
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
+bones_config = ExtResource("field_bones")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 wait_for_choice = true
+
+[node name="BonesKey" type="Node" parent="."]
+script = ExtResource("bones_key")
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
 terrain = ExtResource("hills")
@@ -198,7 +213,16 @@ stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
+asks_first = true
 links_config = ExtResource("links")
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
+
+[node name="CampMenu" parent="." instance=ExtResource("camp_menu")]
+
+[node name="Settings" type="Node" parent="."]
+script = ExtResource("settings")
+config = ExtResource("settings_data")
 
 [node name="ShaderWarmup" type="Node" parent="."]
 script = ExtResource("warmup")
@@ -319,6 +343,11 @@ script = ExtResource("duel_announce")
 [connection signal="base_attack_fired" from="Squad" to="Projectiles" method="on_base_attack_fired"]
 [connection signal="active_count_changed" from="Projectiles" to="DebugOverlay" method="on_projectile_count_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Hud" method="on_focus_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="Hud" method="on_choosing_changed"]
+[connection signal="message_told" from="FoeHeadline" to="Hud" method="on_message_told"]
+[connection signal="elite_spawned" from="Horde" to="FoeHeadline" method="on_elite_spawned"]
+[connection signal="elites_changed" from="Horde" to="FoeHeadline" method="on_elites_changed"]
+[connection signal="position_changed" from="Tamer" to="FoeHeadline" method="on_tamer_position_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="Hud" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
 [connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
@@ -649,6 +678,7 @@ script = ExtResource("duel_announce")
 [connection signal="reactions_triggered" from="Horde" to="Sounds" method="on_reactions_triggered"]
 [connection signal="choice_changed" from="SquadSelect" to="Sounds" method="on_squad_choice_changed"]
 [connection signal="choice_refused" from="SquadSelect" to="Sounds" method="on_squad_choice_refused"]
+[connection signal="moved" from="SquadSelect" to="Sounds" method="on_menu_moved"]
 [connection signal="squad_chosen" from="SquadSelect" to="Sounds" method="on_squad_chosen"]
 [connection signal="level_up_changed" from="ProgressionSystem" to="Sounds" method="on_level_up_changed"]
 [connection signal="cards_offered" from="ProgressionSystem" to="Sounds" method="on_cards_offered"]
@@ -903,6 +933,9 @@ script = ExtResource("duel_announce")
 [connection signal="tilt_changed" from="CameraRig" to="TargetMarks" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="TargetMarks" method="on_camera_turn_changed"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="Squad" method="on_monster_knocked_out"]
+[connection signal="life_changed" from="MonsterHealth" to="Squad" method="on_monster_life_changed"]
+[connection signal="monster_damaged" from="MonsterHealth" to="Squad" method="on_monster_damaged"]
+[connection signal="bones_toggled" from="BonesKey" to="Squad" method="on_bones_toggled"]
 [connection signal="monster_revived" from="MonsterHealth" to="Squad" method="on_monster_revived"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="TechniqueWheel" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="TechniqueWheel" method="on_monster_revived"]
@@ -950,6 +983,8 @@ script = ExtResource("duel_announce")
 [connection signal="class_chosen" from="SquadSelect" to="Tamer" method="on_class_chosen"]
 [connection signal="look_chosen" from="SquadSelect" to="Tamer" method="on_look_chosen"]
 [connection signal="look_chosen" from="SquadSelect" to="DuelGate" method="on_look_chosen"]
+[connection signal="look_chosen" from="SquadSelect" to="PauseMenu" method="on_look_chosen"]
+[connection signal="look_chosen" from="SquadSelect" to="CampMenu" method="on_look_chosen"]
 [connection signal="technique_launched" from="Squad" to="Tamer" method="on_technique_launched"]
 [connection signal="gather_requested" from="AllOutSystem" to="Tamer" method="on_all_out_gather_requested"]
 [connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]
@@ -1072,3 +1107,46 @@ script = ExtResource("duel_announce")
 [connection signal="monster_values_changed" from="Squad" to="EvolutionScreen" method="on_monster_values_changed"]
 [connection signal="monster_values_changed" from="Squad" to="Hud" method="on_monster_values_changed"]
 [connection signal="monster_values_changed" from="Squad" to="DuelGate" method="on_monster_values_changed"]
+[connection signal="menu_allowed_changed" from="TimeSystem" to="PauseMenu" method="on_menu_allowed_changed"]
+[connection signal="menu_changed" from="PauseMenu" to="TimeSystem" method="on_menu_changed"]
+[connection signal="menu_shown_changed" from="PauseMenu" to="HudCurtain" method="on_menu_shown_changed"]
+[connection signal="class_chosen" from="SquadSelect" to="PauseMenu" method="on_class_chosen"]
+[connection signal="run_clock_changed" from="RunSystem" to="PauseMenu" method="on_run_clock_changed"]
+[connection signal="run_ended" from="RunSystem" to="PauseMenu" method="on_run_ended"]
+[connection signal="restart_asked" from="RunSystem" to="PauseMenu" method="on_restart_asked"]
+[connection signal="restart_confirmed" from="PauseMenu" to="RunSystem" method="restart"]
+[connection signal="change_asked" from="SquadSelect" to="PauseMenu" method="on_change_asked"]
+[connection signal="change_confirmed" from="PauseMenu" to="SquadSelect" method="change_squad"]
+[connection signal="moved" from="PauseMenu" to="Sounds" method="on_menu_moved"]
+[connection signal="chosen" from="PauseMenu" to="Sounds" method="on_menu_chosen"]
+[connection signal="went_back" from="PauseMenu" to="Sounds" method="on_back"]
+[connection signal="refused" from="PauseMenu" to="Sounds" method="on_swap_refused"]
+[connection signal="setting_wanted" from="PauseMenu" to="Settings" method="on_setting_wanted"]
+[connection signal="defaults_wanted" from="PauseMenu" to="Settings" method="on_defaults_wanted"]
+[connection signal="settings_changed" from="Settings" to="PauseMenu" method="on_settings_changed"]
+[connection signal="volumes_changed" from="Settings" to="Sounds" method="on_volumes_changed"]
+[connection signal="shake_share_changed" from="Settings" to="CameraRig" method="on_shake_share_changed"]
+[connection signal="look_speed_changed" from="Settings" to="CameraLook" method="on_look_speed_changed"]
+[connection signal="look_hold_changed" from="Settings" to="CameraLook" method="on_look_hold_changed"]
+[connection signal="look_hold_changed" from="Settings" to="CameraHint" method="on_look_hold_changed"]
+[connection signal="style_changed" from="CameraLook" to="Settings" method="on_style_changed"]
+[connection signal="squad_wanted" from="PauseMenu" to="CampMenu" method="on_wanted"]
+[connection signal="back_wanted" from="CampMenu" to="PauseMenu" method="back"]
+[connection signal="moved" from="CampMenu" to="Sounds" method="on_menu_moved"]
+[connection signal="class_chosen" from="SquadSelect" to="CampMenu" method="on_class_chosen"]
+[connection signal="techniques_ready" from="Squad" to="CampMenu" method="on_techniques_changed"]
+[connection signal="techniques_changed" from="Squad" to="CampMenu" method="on_techniques_changed"]
+[connection signal="technique_upgrades_changed" from="Squad" to="CampMenu" method="on_technique_upgrades_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="CampMenu" method="on_technique_gems_changed"]
+[connection signal="monster_names_changed" from="Squad" to="CampMenu" method="on_monster_names_changed"]
+[connection signal="monster_sprites_changed" from="Squad" to="CampMenu" method="on_monster_sprites_changed"]
+[connection signal="monster_stages_changed" from="Squad" to="CampMenu" method="on_monster_stages_changed"]
+[connection signal="passives_changed" from="Squad" to="CampMenu" method="on_passives_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="CampMenu" method="on_monster_level_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="CampMenu" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="CampMenu" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="CampMenu" method="on_monster_revived"]
+[connection signal="goal_progress_changed" from="MovesSystem" to="CampMenu" method="on_goal_progress_changed"]
+[connection signal="progress_changed" from="EvolutionSystem" to="CampMenu" method="on_evolution_progress_changed"]
+[connection signal="field_changed" from="Reserve" to="CampMenu" method="on_field_changed"]
+[connection signal="places_changed" from="Reserve" to="CampMenu" method="on_places_changed"]

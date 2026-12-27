@@ -87,19 +87,26 @@ func _rules() -> void:
 	_check("le passive cambiano", passives.size() > 8, "%d diverse" % passives.size())
 
 
+# Mostro, mosse, classe: tutto già scelto.
+func _three_enters() -> void:
+	for n: int in 3:
+		await _key(KEY_ENTER)
+
+
 # --- La scelta -----------------------------------------------------------------------------
 
 func _choose() -> void:
 	var tamer_class: ClassData = _select.roster.classes[_class]
-	_check("si parte dal primo mostro", _select.header().shown_title().to_lower() == "il primo mostro", _select.header().shown_title())
-	var note: String = ZonesObstacleData.note_for(_select._keys, _select.roster.monsters[_select._looked()])
-	_check("il poster dice quale ostacolo rompe, e quanti ce ne sono", _select._keys.size() == 8 and note.begins_with("Rompe") and _select._poster.shown_detail().begins_with(note), note)
+	_check("si parte dal primo mostro", _select.page().told().begins_with("Con chi parti?"), _select.page().told().left(40))
+	var note: String = ZonesObstacleData.note_for(_select._keys, _select.roster.monsters[_select.current_monster()])
+	_check("si legge quale ostacolo rompe, e quanti ce ne sono", _select._keys.size() == 8 and note.begins_with("Rompe") and _select.page().told().contains(note), note)
 	await _shot("primo")
 	await _key(CLASS_KEYS[_class])
 	await _key(KEY_1)
 	await _key(KEY_2)
-	_check("se ne sceglie uno solo", _select._selected() == PackedInt32Array([0]) and _select.can_start(), _select.status_text())
-	await _key(KEY_ENTER)
+	_check("se ne sceglie uno solo, l'ultimo premuto", _select._selected() == PackedInt32Array([1]) and _select.can_start(), _select.status_text())
+	await _key(KEY_1)
+	await _three_enters()
 	await _frames(PAUSE)
 	var first: Array[MonsterData] = _screen.monsters().duplicate()
 	_check("poi arrivano tre offerte, e la partita aspetta", _screen.page() == ZonesOfferScreen.Page.OFFERS and first.size() == 3 and _starts == 0 and _screen.team_tiles().size() == tamer_class.field_monsters)
@@ -115,7 +122,7 @@ func _choose() -> void:
 	await _key(KEY_ESCAPE)
 	await _frames(3)
 	var reopened: bool = _screen.page() == ZonesOfferScreen.Page.CLOSED and _select._open and _select._selected() == PackedInt32Array([0])
-	await _key(KEY_ENTER)
+	await _three_enters()
 	await _frames(PAUSE)
 	_check("Esc torna al primo mostro; ripreso lui, le stesse tre", reopened and _screen.monsters() == first)
 	await _key(KEY_4)
@@ -125,7 +132,7 @@ func _choose() -> void:
 	await _key(KEY_4)
 	await _frames(PAUSE)
 	await _key(KEY_ESCAPE)
-	await _key(KEY_ENTER)
+	await _three_enters()
 	await _frames(PAUSE)
 	_check("una volta sola, e tornando indietro restano le nuove", _screen.monsters() == second)
 	var team: Array[MonsterData] = [_select.roster.monsters[0]]

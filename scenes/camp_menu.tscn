@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/camp_menu.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/camp_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/camp_page.gd" id="3"]
+[ext_resource type="Resource" path="res://data/config/camp.tres" id="4"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="5"]
+
+[sub_resource type="Gradient" id="shade"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.02, 0.01, 0.04, 0, 0.02, 0.01, 0.04, 0.72)
+
+[sub_resource type="GradientTexture2D" id="shade_texture"]
+gradient = SubResource("shade")
+width = 256
+height = 4
+
+[node name="CampMenu" type="CanvasLayer"]
+script = ExtResource("1")
+config = ExtResource("4")
+chart = ExtResource("5")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Stage" type="TextureRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2")
+config = ExtResource("4")
+
+[node name="Shade" type="TextureRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("shade_texture")
+expand_mode = 1
+
+[node name="Page" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
+config = ExtResource("4")
+
+[node name="Sheet" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

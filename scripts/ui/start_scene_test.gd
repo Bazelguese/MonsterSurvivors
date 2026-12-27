@@ -14,7 +14,7 @@ const MAP_VIEW: String = "res://scenes/tests/test_map_view.tscn"
 const PRACTICE: String = "res://scenes/tests/test_boss_duel.tscn"
 const DUEL: String = "res://scenes/boss_duel_run.tscn"
 ## Classe, tre mostri, si parte.
-const ARENA_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const ARENA_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const LONGEST: int = 600
 
 var _checks: int = 0
@@ -45,11 +45,9 @@ func _run() -> void:
 			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var keys: PackedStringArray = PackedStringArray()
-	for mini: ChoiceMini in select.commands():
-		keys.append(mini.key_text)
-	_check("in alto i quattro comandi", keys == PackedStringArray(["B", "M", "N", "V"]), ", ".join(keys))
-	_check("si leggono e non si coprono", _apart(select))
+	await _key(KEY_P)
+	var keys: Array = select.trials().map(func(row: PackedStringArray) -> String: return row[1])
+	_check("P apre le quattro prove", keys == ["B", "M", "N", "V"] and select.page().spots(&"trial") == 4 and select.page().told().contains("l'arena da 10 minuti"), ", ".join(keys))
 
 	await _round_trip("V: l'arena da 10 minuti, e da lì V torna", KEY_V, ARENA, KEY_V)
 	await _round_trip("N: il canyon, e da lì V torna", KEY_N, CANYON, KEY_V)
@@ -87,27 +85,6 @@ func _round_trip(what: String, go: Key, there: String, back: Key) -> void:
 	if not returned:
 		get_tree().change_scene_to_file(MOOR)
 		await _arrive(MOOR)
-
-
-# I comandi stanno nello schermo, non si coprono fra loro e non coprono il titolo.
-func _apart(select: SquadSelect) -> bool:
-	var header: ChoiceHeader = select.header()
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	# Il titolo comincia sotto la prima riga di comandi.
-	var title_top: float = ChoiceHeader.TITLE_BASE + (SquadSelect.HEADER_SIZE - ChoiceHeader.NORMAL_SIZE) * 0.66 - SquadSelect.HEADER_SIZE * 0.75
-	var title_left: float = view.x * 0.5 + ChoiceHeader.RIGHT - ElectricUi.text_width(ElectricUi.title_font(), header.shown_title(), SquadSelect.HEADER_SIZE, 3.0)
-	var minis: Array[ChoiceMini] = select.commands()
-	for k: int in minis.size():
-		var box: Rect2 = minis[k].get_global_rect()
-		if box.position.x < 0.0 or box.position.y < 0.0 or box.end.x > view.x or (box.end.x > title_left and box.end.y > title_top):
-			return false
-		for other: int in range(k + 1, minis.size()):
-			if box.intersects(minis[other].get_global_rect()):
-				return false
-		for tile: ChoiceTile in select.roster_tiles():
-			if box.intersects(tile.get_global_rect()):
-				return false
-	return true
 
 
 func _select() -> SquadSelect:

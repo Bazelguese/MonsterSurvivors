@@ -37,6 +37,9 @@ signal launch_held_changed(held: bool)
 ## Una scena da guardare (Focus, raffica, All-Out) è cominciata o finita, con la
 ## camera già tornata: le schermate che fermano il gioco aspettano che finisca.
 signal scene_changed(active: bool)
+## Se adesso la pausa si può aprire: mai durante Focus, raffica o All-Out, con un'altra
+## schermata aperta, o nell'attimo dopo una scena, quando una schermata può aprirsi da sola.
+signal menu_allowed_changed(allowed: bool)
 
 ## Quanto si è pagata ogni tecnica in coda, nell'ordine della coda. Parte ogni
 ## volta che cambia: chi scrive i costi legge da qui.
@@ -67,6 +70,9 @@ var _duel: bool = false
 # Fermo per la proposta di una mossa da imparare (sistema Mosse).
 var _learning: bool = false
 var _prize: bool = false
+# Fermo per la pausa.
+var _menu: bool = false
+var _menu_allowed: bool = false
 # Quante tecniche ci sono in coda (dalla squadra).
 var _queue_size: int = 0
 # Cut-in in corso: secondi veri che restano.
@@ -165,7 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -245,6 +251,12 @@ func on_learning_changed(active: bool) -> void:
 ## (mappa delle zone; mai aperti insieme): mentre si sceglie il gioco è fermo.
 func on_prize_changed(active: bool) -> void:
 	_prize = active
+	_refresh_speed()
+
+
+## Da collegare al segnale menu_changed della pausa.
+func on_menu_changed(active: bool) -> void:
+	_menu = active
 	_refresh_speed()
 
 
@@ -569,15 +581,25 @@ func _update_scene(delta: float) -> void:
 	if active != _scene:
 		_scene = active
 		scene_changed.emit(active)
+	_refresh_menu()
+
+
+# La grande carica tiene le schermate in attesa per un minuto: la pausa no.
+func _refresh_menu() -> void:
+	var allowed: bool = not _choosing and not _burst_lock and not _camera_away and _show_left <= 0.0 and (_scene_held or not _scene)
+	if allowed != _menu_allowed:
+		_menu_allowed = allowed
+		menu_allowed_changed.emit(allowed)
 
 
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu
 	if (stopped or focus_active) != _choosing:
 		_choosing = not _choosing
 		choosing_changed.emit(_choosing)
+		_refresh_menu()
 	if stopped or _cut_in_left > 0.0 or (_windup_left > 0.0 and not focus_active):
 		_set_sim_speed(0.0)
 	elif _hit_stop_left > 0.0 and not focus_active:

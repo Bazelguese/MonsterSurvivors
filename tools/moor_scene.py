@@ -29,6 +29,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
+    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"), ("PackedScene", "res://scenes/zones_branch.tscn", "branch"),
     ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Script", "res://scripts/zones_spike/zones_roads.gd", "s_roads"), ("Script", "res://scripts/zones_spike/zones_trail.gd", "s_trail"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
@@ -56,6 +57,7 @@ focus_gifted ZonesPrizes TimeSystem on_focus_gifted
 focus_gifted ZonesPrizes DuelGate on_focus_gifted
 run_drawn ZonesDraw ZonesGuard on_run_drawn
 run_drawn ZonesDraw ZonesHud on_run_drawn
+run_drawn ZonesDraw ZonesMap on_run_drawn
 run_drawn ZonesDraw ZonesWar on_run_drawn
 run_drawn ZonesDraw ZonesPrizes on_run_drawn
 run_drawn ZonesDraw ZonesPrizeView on_run_drawn
@@ -303,6 +305,14 @@ charge_shown ZonesRide AttackEffects on_hit_area_shown
 refused ZonesRide ZonesHud on_refused
 saddle_changed Squad ZonesRide on_saddle_changed
 landmarks_changed ZonesHud Minimap on_landmarks_changed
+message_told ZonesHud Hud on_message_told
+boards_changed Hud ZonesHud on_boards_changed
+boards_changed Hud ZonesErrandHud on_boards_changed
+message_told ZonesErrandHud Hud on_message_told
+message_told ZonesEventHud Hud on_message_told
+message_told ZonesObstacleHud Hud on_message_told
+message_told ZonesPassageHud Hud on_message_told
+message_told ZonesGiantHud Hud on_message_told
 run_drawn ZonesDraw ZonesErrandView on_run_drawn
 run_drawn ZonesDraw ZonesErrandHud on_run_drawn
 run_drawn ZonesDraw Summons on_run_drawn
@@ -365,7 +375,6 @@ call_changed ZonesErrands ZonesErrandHud on_call_changed
 vein_struck ZonesErrands ZonesErrandView on_vein_struck
 vein_struck ZonesErrands ZonesErrandHud on_vein_struck
 aim_told ZonesErrands ZonesErrandHud on_aim_told
-map_toggled ZonesHud ZonesErrandHud on_map_toggled
 choosing_changed TimeSystem ZonesErrandHud on_choosing_changed
 focus_changed TimeSystem ZonesErrandHud on_focus_changed
 run_drawn ZonesDraw ZonesRelics on_run_drawn
@@ -425,7 +434,6 @@ relics_offered ZonesRelics ZonesRelicScreen on_relics_offered
 relic_picked ZonesRelicScreen ZonesRelics on_relic_picked
 choice_changed ZonesRelicScreen Sounds on_squad_choice_changed
 told ZonesRelics ZonesHud on_told
-relics_changed ZonesRelics ZonesHud on_relics_changed
 relics_changed ZonesRelics Horde on_relics_changed
 relics_changed ZonesRelics Summons on_relics_changed
 relics_changed ZonesRelics DuelGate on_relics_changed
@@ -520,7 +528,6 @@ host_reached ZonesWar ZonesEvents on_host_reached
 host_escaped ZonesWar ZonesEvents on_host_escaped
 theft_wanted ZonesEvents ZonesRelics on_theft_wanted
 relic_stolen ZonesRelics ZonesEvents on_relic_stolen
-relics_dimmed ZonesRelics ZonesHud on_relics_dimmed
 loot_won ZonesEvents ZonesRelics on_loot_won
 stronghold_freed ZonesWar ZonesRelics on_stronghold_freed
 host_sent ZonesEvents ZonesWar on_host_sent
@@ -543,7 +550,6 @@ armies_changed ZonesWar ZonesEventHud on_armies_changed
 position_changed Tamer ZonesEventHud on_tamer_position_changed
 choosing_changed TimeSystem ZonesEventHud on_choosing_changed
 focus_changed TimeSystem ZonesEventHud on_focus_changed
-map_toggled ZonesHud ZonesEventHud on_map_toggled
 code_drawn ZonesDraw ZonesOffers on_code_drawn
 first_chosen SquadSelect ZonesOffers on_first_chosen
 offered ZonesOffers ZonesOfferScreen on_offered
@@ -595,7 +601,6 @@ run_ended RunSystem ZonesObstacles on_run_ended
 boss_requested RunSystem ZonesObstacles on_boss_requested
 arena_entered ZonesGiant ZonesObstacles on_arena_entered
 arena_entered ZonesGiant ZonesObstacleHud on_arena_entered
-map_toggled ZonesHud ZonesObstacleHud on_map_toggled
 ground_changed ZonesObstacles Horde on_ground_changed
 ground_healed ZonesObstacles Horde on_ground_healed
 shock_moved ZonesObstacles Horde on_shock_moved
@@ -609,12 +614,10 @@ gaze_moved ZonesObstacles ZonesObstacleView on_gaze_moved
 position_changed Tamer ZonesObstacleView on_tamer_position_changed
 ground_changed ZonesObstacles ZonesHud on_ground_changed
 ground_healed ZonesObstacles ZonesHud on_ground_healed
-news_changed ZonesHud ZonesObstacleHud on_news_changed
 pair_struck ZonesObstacles Horde on_stone_woken
 helper_called ZonesObstacles ZonesObstacleView on_helper_called
 states_changed ZonesObstacles ZonesObstacleView on_states_changed
 states_changed ZonesObstacles ZonesObstacleHud on_states_changed
-states_changed ZonesObstacles ZonesHud on_obstacles_changed
 prompt_changed ZonesObstacles ZonesObstacleHud on_prompt_changed
 aim_told ZonesObstacles ZonesObstacleHud on_aim_told
 told ZonesObstacles ZonesHud on_told
@@ -737,10 +740,7 @@ position_changed Tamer ZonesPassages on_tamer_position_changed
 position_changed Tamer ZonesPassageView on_tamer_position_changed
 hp_changed Tamer ZonesPassages on_tamer_hp_changed
 choosing_changed TimeSystem ZonesPassages on_choosing_changed
-choosing_changed TimeSystem ZonesPassageHud on_choosing_changed
 scene_changed TimeSystem ZonesPassages on_scene_changed
-focus_changed TimeSystem ZonesPassageHud on_focus_changed
-map_toggled ZonesHud ZonesPassageHud on_map_toggled
 charge_changed ZonesEvents ZonesPassageHud on_charge_changed
 mounted_changed ZonesRide ZonesPassages on_mounted_changed
 techniques_ready Squad ZonesPassages on_techniques_ready
@@ -765,7 +765,6 @@ monster_returned ZonesPassages Reserve on_monster_returned
 away_changed ZonesPassages DuelGate on_away_changed
 passage_done ZonesPassages ZonesErrands on_passage_done
 fits_changed ZonesPassages ZonesErrands on_fits_changed
-fits_changed ZonesPassages ZonesHud on_fits_changed
 prompt_changed ZonesPassages ZonesPassageHud on_prompt_changed
 trip_begun ZonesPassages ZonesPassageView on_trip_begun
 trip_over ZonesPassages ZonesPassageView on_trip_over
@@ -816,7 +815,6 @@ fugitives_stopped ZonesWar ZonesTrail on_fugitives_stopped
 alarm_raised ZonesWar ZonesTrail on_alarm_raised
 flower_wanted ZonesTrail Pickups on_flower_wanted
 roads_changed ZonesRoads Moor on_roads_changed
-roads_changed ZonesRoads ZonesHud on_roads_changed
 roads_changed ZonesRoads ZonesWar on_roads_changed
 free_road_changed ZonesRoads ZonesRide on_free_road_changed
 runners_wanted ZonesRoads Summons on_runners_wanted
@@ -834,7 +832,6 @@ mask_changed ZonesRide ZonesWar on_mask_changed
 trampled Horde ZonesRide on_trampled
 elite_bumped Horde ZonesRide on_elite_bumped
 boss_drawn ZonesDraw DuelGate on_boss_drawn
-sight_changed ZonesReveal ZonesHud on_sight_changed
 sight_changed ZonesReveal ZonesLairScreen on_sight_changed
 revealed ZonesReveal ZonesHud on_revealed
 notches_changed ZonesReveal DuelGate on_boss_notches_changed
@@ -842,6 +839,47 @@ run_drawn ZonesDraw ZonesReveal on_run_drawn
 stronghold_freed ZonesWar ZonesReveal on_stronghold_freed
 stronghold_retaken ZonesWar ZonesReveal on_stronghold_retaken
 opened ZonesLair ZonesReveal on_lair_opened
+map_wanted PauseMenu ZonesMap on_map_wanted
+back_wanted ZonesMap PauseMenu back
+moved ZonesMap Sounds on_menu_moved
+look_chosen SquadSelect ZonesMap on_look_chosen
+class_chosen SquadSelect ZonesMap on_class_chosen
+run_clock_changed RunSystem ZonesMap on_run_clock_changed
+position_changed Tamer ZonesMap on_tamer_position_changed
+armies_changed ZonesWar ZonesMap on_armies_changed
+marchers_changed ZonesWar ZonesMap on_marchers_changed
+stronghold_freed ZonesWar ZonesMap on_stronghold_freed
+stronghold_retaken ZonesWar ZonesMap on_stronghold_retaken
+aways_changed ZonesWar ZonesMap on_aways_changed
+states_changed ZonesPrizes ZonesMap on_prize_states_changed
+altars_changed ZonesAltars ZonesMap on_altars_changed
+roads_changed ZonesRoads ZonesMap on_roads_changed
+states_changed ZonesObstacles ZonesMap on_obstacles_changed
+ground_changed ZonesObstacles ZonesMap on_ground_changed
+ground_healed ZonesObstacles ZonesMap on_ground_healed
+opened ZonesLair ZonesMap on_lair_opened
+strength_changed ZonesLair ZonesMap on_boss_strength_changed
+sight_changed ZonesReveal ZonesMap on_sight_changed
+states_changed ZonesErrands ZonesMap on_errand_states_changed
+spots_changed ZonesErrands ZonesMap on_errand_spots_changed
+call_changed ZonesErrands ZonesMap on_call_changed
+event_shown ZonesEvents ZonesMap on_event_shown
+event_told ZonesEventHud ZonesMap on_event_told
+storm_moved ZonesStorm ZonesMap on_storm_moved
+techniques_ready Squad ZonesMap on_techniques_changed
+techniques_changed Squad ZonesMap on_techniques_changed
+monster_stages_changed Squad ZonesMap on_monster_stages_changed
+monster_knocked_out MonsterHealth ZonesMap on_monster_knocked_out
+monster_revived MonsterHealth ZonesMap on_monster_revived
+relics_wanted PauseMenu ZonesBranch on_wanted
+back_wanted ZonesBranch PauseMenu back
+moved ZonesBranch Sounds on_menu_moved
+run_drawn ZonesDraw ZonesBranch on_run_drawn
+relics_changed ZonesRelics ZonesBranch on_relics_changed
+relics_dimmed ZonesRelics ZonesBranch on_relics_dimmed
+altars_changed ZonesAltars ZonesBranch on_altars_changed
+descended ZonesLair ZonesBranch on_descended
+surfaced ZonesGiant ZonesBranch on_giant_surfaced
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -888,17 +926,20 @@ out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResourc
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
+out.append('[node name="PauseMenu" parent="."]\nhas_map = true\nhas_relics = true\n')
+out.append('[node name="ZonesBranch" parent="." instance=ExtResource("branch")]\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
-for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "CanvasLayer", "s_passage_hud")):
+for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud"), ("ZonesMap", "CanvasLayer", "s_map")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'
                + ('config = ExtResource("zones")\n' if script not in ("s_offers", "s_offer_screen") else "")
                + ('roster = ExtResource("roster")\n' if script == "s_offers" else "")
                + ('squad_config = ExtResource("squad_numbers")\nlinks_config = ExtResource("links")\n' if script == "s_offer_screen" else "")
                + ('reserve_config = ExtResource("reserve_numbers")\n' if script == "s_draw" else "")
-               + ('terrain = ExtResource("moor")\narena = ExtResource("arena")\n' if script == "s_hud" else "")
+               + ('terrain = ExtResource("moor")\n' if script == "s_hud" else "")
                + ('arena = ExtResource("arena")\n' if script == "s_giant" else "")
+               + ('tamer_scene = ExtResource("tamer_model")\n' if script == "s_map" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
-               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_offers", "s_offer_screen", "s_giant", "s_errands", "s_lair_screen", "s_reveal", "s_obstacles") else "")
+               + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_offers", "s_offer_screen", "s_giant", "s_errands", "s_lair_screen", "s_reveal", "s_obstacles", "s_map") else "")
                + ('terrain = ExtResource("moor")\n' if script in ("s_giant_hud", "s_errand_hud", "s_event_hud", "s_obstacle_hud") else "")
                + ('call_sound = ExtResource("warning")\ncharge_sound = ExtResource("roar")\n' if script == "s_events" else "")
                + ('slam_type = ExtResource("earth")\nslam_sound = ExtResource("stomp")\nroar_sound = ExtResource("roar")\nhit_sound = ExtResource("hit")\n' if script == "s_giant" else "")

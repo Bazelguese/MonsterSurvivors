@@ -1,0 +1,625 @@
+class_name HudZonesTest
+extends Node
+## Le zone dello schermo di gioco (interfaccia, passo I1): una cosa sola al centro, due avvisi
+## al massimo, un tasto alla volta, le condizioni sotto il radar, l'All-Out sopra lo spicchio.
+## Gira nella brughiera vera. Scena: scenes/tests/test_hud_zones.tscn. Dopo "--":
+##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
+##   --only=<gruppo>    pieces, game o texts
+##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
+## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
+
+const EXPECTED: Dictionary[String, int] = {"pieces": 27, "game": 26, "texts": 7}
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
+const EVENTS_DIR: String = "res://data/zones_spike/"
+
+@onready var _hud: Hud = $Main/Hud
+@onready var _tamer: Tamer = $Main/Tamer
+@onready var _time: TimeSystem = $Main/TimeSystem
+@onready var _war: ZonesWar = $Main/ZonesWar
+@onready var _zones_hud: ZonesHud = $Main/ZonesHud
+@onready var _map: ZonesMap = $Main/ZonesMap
+@onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
+@onready var _errand_hud: ZonesErrandHud = $Main/ZonesErrandHud
+@onready var _giant: ZonesGiant = $Main/ZonesGiant
+@onready var _giant_hud: ZonesGiantHud = $Main/ZonesGiantHud
+
+var _center: HudCenter
+var _notices: HudNotices
+var _prompt: HudPrompt
+var _conditions: HudConditions
+var _shots: String = ""
+var _only: String = ""
+var _checks: int = 0
+var _failed: int = 0
+var _errors: ScriptErrors = ScriptErrors.new()
+
+
+func _enter_tree() -> void:
+	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	($Main/ZonesDraw as ZonesDraw).with_events = false
+	($Main/ZonesDraw as ZonesDraw).with_storm = false
+	($Main/ZonesDraw as ZonesDraw).with_quarter = false
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			_shots = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=")
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		if not _shots.is_empty():
+			RenderingServer.render_loop_enabled = false
+		_run.call_deferred()
+
+
+func _run() -> void:
+	_tamer.hp_changed.connect(func(hp: int, max_hp: int) -> void:
+		if hp < max_hp * 0.6:
+			_tamer.on_heal_requested.call_deferred(1.0))
+	($Main/ZonesDraw as ZonesDraw).code = "PROVA2"
+	OS.add_logger(_errors)
+	await _frames(5)
+	for code: Key in START_KEYS:
+		await _key(code)
+	await _frames(5)
+	# Niente livelli: una carta aperta fermerebbe il gioco in mezzo ai controlli.
+	($Main/ProgressionSystem as ProgressionSystem).on_xp_scaled(0.0)
+	($Main/MonsterLevels as MonsterLevels).on_xp_scaled(0.0)
+	_center = _hud.piece(HudMessage.Zone.CENTER)
+	_notices = _hud.piece(HudMessage.Zone.NOTICE)
+	_prompt = _hud.piece(HudMessage.Zone.PROMPT)
+	_conditions = _hud.piece(HudMessage.Zone.CONDITION)
+	var expected: int = 1
+	if not _shots.is_empty():
+		await _photograph()
+	for group: String in EXPECTED:
+		if _only.is_empty() or _only == group:
+			expected += EXPECTED[group]
+			await call("_group_" + group)
+	OS.remove_logger(_errors)
+	_check(_errors.count == 0 and _errors.engine == 0, "nessun errore, di script o del motore", "%s %s" % [_errors.first, _errors.first_engine])
+	if _checks != expected:
+		_failed += 1
+		print("[NO] controlli fatti: %d, attesi: %d" % [_checks, expected])
+	print("Zone dello schermo: %s (%d controlli, %d sbagliati)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, _failed])
+	get_tree().quit(0 if _failed == 0 else 1)
+
+
+# --- I pezzi, con messaggi finti ------------------------------------------------------------
+
+func _group_pieces() -> void:
+	_away_from_all()
+	await _frames(4)
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	# Dieci annunci insieme.
+	for n: int in 10:
+		_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Annuncio %d" % n, "di prova"))
+	var seen: Dictionary[String, int] = {}
+	var most: int = 0
+	var frames: int = 0
+	while not _notices.shown().is_empty() and frames < 60 * 40:
+		most = maxi(most, _notices.shown().size())
+		for message: HudMessage in _notices.shown():
+			seen[message.title] = seen.get(message.title, 0) + 1
+		await _frames(1)
+		frames += 1
+	_check(most <= HudNotices.MOST and seen.size() == 10, "dieci annunci insieme: mai più di due, e si leggono tutti", [most, seen.size()])
+	_check(seen.values().min() >= 118, "ognuno per almeno due secondi", seen)
+	_check(absf(seen.get("Annuncio 9", 0) - 240.0) < 4.0, "l'ultimo, senza nessuno dietro, quattro secondi", seen.get("Annuncio 9", 0))
+	# Due conti alla rovescia aperti.
+	_tell(HudMessage.Zone.NOTICE, &"one", _counted("Primo", 30.0))
+	_tell(HudMessage.Zone.NOTICE, &"two", _counted("Secondo", 20.0))
+	_check(_titles() == PackedStringArray(["Secondo", "Primo"]), "due conti alla rovescia: l'ultimo arrivato sopra", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Notizia"))
+	_check(_titles() == PackedStringArray(["Notizia", "Secondo"]), "e arriva un annuncio: ha il suo posto lo stesso", _titles())
+	var danger: HudMessage = HudMessage.say("Zampata", "Esci dal cerchio!", Color.ORANGE)
+	danger.danger = true
+	_tell(HudMessage.Zone.NOTICE, &"danger", danger)
+	_check(_titles() == PackedStringArray(["Zampata", "Notizia"]), "un pericolo passa davanti a tutti", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"danger", null)
+	await _frames(250)
+	_check(_titles() == PackedStringArray(["Secondo", "Primo"]), "finito tutto restano i conti alla rovescia", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"one", null)
+	_tell(HudMessage.Zone.NOTICE, &"two", null)
+	# Risposta a un tasto.
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Lunga"))
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("In coda"))
+	var answer: HudMessage = HudMessage.say("Non puoi salire")
+	answer.urgent = true
+	_tell(HudMessage.Zone.NOTICE, &"", answer)
+	await _frames(55)
+	_check(_titles() == PackedStringArray(["Non puoi salire"]), "la risposta a un tasto non fa la fila", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", answer)
+	_check(_notices.waiting() == 1, "ripetuta, non si mette in fila di nuovo", _notices.waiting())
+	var other: HudMessage = HudMessage.say("È a terra")
+	other.urgent = true
+	_tell(HudMessage.Zone.NOTICE, &"", other)
+	_check(_titles() == PackedStringArray(["È a terra"]) and _notices.waiting() == 1, "un'altra risposta prende subito il suo posto", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Ultima"))
+	var soon: HudMessage = HudMessage.say("Serve adesso")
+	soon.first = true
+	_tell(HudMessage.Zone.NOTICE, &"", soon)
+	_check(_notices.waiting_titles()[0] == "Serve adesso" and _titles() == PackedStringArray(["È a terra"]), "una notizia che serve subito passa davanti alla fila", _notices.waiting_titles())
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_check(_notices.shown().is_empty(), "quando cambia tutto la fila si svuota")
+	# Le scritte sul mondo non finiscono dietro i cartelli.
+	var card: HudMessage = HudMessage.say("Un avviso", "con la sua riga")
+	_tell(HudMessage.Zone.NOTICE, &"card", card)
+	await _frames(3)
+	var board: Rect2 = _notices.frame()
+	_check(_zones_hud._boards.has(board) and _errand_hud._boards.has(board), "chi scrive sul mondo sa dove sono i cartelli", _zones_hud._boards)
+	var under: Vector2 = HudPiece.below([board, Rect2(board.position.x, board.end.y + 10.0, board.size.x, 30.0)], board.get_center(), 200.0, 26.0, 8.0)
+	_check(under.x == board.get_center().x and under.y - 26.0 > board.end.y + 40.0, "un nome dietro due cartelli scende sotto tutti e due", under)
+	var clear: Vector2 = Vector2(board.position.x - 140.0, board.get_center().y)
+	_check(HudPiece.below([board], clear, 200.0, 26.0, 8.0) == clear, "un nome di fianco resta dov'è")
+	_tell(HudMessage.Zone.NOTICE, &"card", null)
+	# I fuggiaschi arrivano quasi insieme: dopo il primo, un avviso solo.
+	for k: int in 4:
+		_zones_hud.on_alarm_raised(k, 150)
+	var places: PackedStringArray = PackedStringArray()
+	for k: int in range(1, 4):
+		places.append(_zones_hud.config.strongholds[k].display_name)
+	_check(_notices.waiting_titles() == PackedStringArray(["3 eserciti in allarme"]) and _notices._queue[0].line == "+150 nemici ognuno: %s" % ", ".join(places), "quattro allarmi insieme: il primo, e uno per gli altri tre", _notices.waiting_titles())
+	_zones_hud.on_alarm_raised(1, 90)
+	_check(_notices.waiting() == 2, "un allarme con altri numeri resta da solo", _notices.waiting_titles())
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	# Il centro.
+	_tell(HudMessage.Zone.CENTER, &"t_place", _ranked("Luogo", HudMessage.Rank.PLACE))
+	_tell(HudMessage.Zone.CENTER, &"t_errand", _ranked("Attività", HudMessage.Rank.ERRAND))
+	_check(_center.shown().title == "Luogo", "al centro la roccaforte vince sull'attività", _center.shown().title)
+	_tell(HudMessage.Zone.CENTER, &"t_event", _ranked("Evento", HudMessage.Rank.EVENT))
+	_check(_center.shown().title == "Evento", "e l'evento sulla roccaforte", _center.shown().title)
+	_tell(HudMessage.Zone.CENTER, &"t_event", null)
+	_check(_center.shown().title == "Luogo", "finito l'evento torna quella sotto", _center.shown().title)
+	_tell(HudMessage.Zone.CENTER, &"t_place", null)
+	_tell(HudMessage.Zone.CENTER, &"t_errand", null)
+	_check(_center.shown() == null and not _center.frame().has_area(), "finito tutto, niente cartello fantasma")
+	# Il tasto.
+	_zones_hud._hint_left = 0.0
+	await _frames(2)
+	var ride: HudMessage = HudMessage.say("Sali")
+	ride.key = "1-3"
+	var use: HudMessage = HudMessage.say("Usa")
+	use.key = "E"
+	_tell(HudMessage.Zone.PROMPT, &"t_use", use)
+	_tell(HudMessage.Zone.PROMPT, &"t_ride", ride)
+	_check(_prompt.shown().title == "Usa", "due tasti insieme: se ne legge uno, quello da premere", _prompt.shown().title)
+	_tell(HudMessage.Zone.PROMPT, &"t_use", null)
+	_check(_prompt.shown().title == "Sali", "poi l'altro")
+	_tell(HudMessage.Zone.PROMPT, &"t_ride", null)
+	# L'All-Out.
+	_hud.on_all_out_charge_changed(64.0, 100.0, 1.0)
+	_check(not _hud.all_out_badge().is_ready() and _hud.all_out_badge().said() == "64", "l'All-Out dice la carica", _hud.all_out_badge().said())
+	_hud.on_all_out_charge_changed(100.0, 100.0, 1.0)
+	_check(_hud.all_out_badge().is_ready() and _hud.all_out_badge().said() == "!", "pieno si accende", _hud.all_out_badge().said())
+	_hud.on_all_out_charge_changed(0.0, 100.0, 2.0)
+	_check(_hud.all_out_badge().said() == "x2", "dopo dice quanto vale la prossima mossa", _hud.all_out_badge().said())
+	_hud.on_all_out_charge_changed(0.0, 100.0, 1.0)
+	_check(not _hud._class_label.visible, "giocando niente nome della classe")
+
+
+# --- Nella partita vera -----------------------------------------------------------------------
+
+func _group_game() -> void:
+	_zones_hud._hint_left = HudPiece.CONFIG.start_seconds
+	_away_from_all()
+	await _frames(3)
+	_check(_prompt.shown() != null and _prompt.shown().key == "1-3", "all'inizio si legge come si sale")
+	await _frames(int(HudPiece.CONFIG.start_seconds * 30.0) + 5)
+	_check(_prompt.shown() != null and _prompt.shown().key == "M", "poi la mappa")
+	await _frames(int(HudPiece.CONFIG.start_seconds * 30.0) + 5)
+	_check(_prompt.shown() == null, "poi più niente")
+	var place: StrongholdData = _war.config.strongholds[0]
+	_zones_hud._hints_seen[0] = 0
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_stand(_beside(place, 5.0))
+	await _frames(4)
+	var said: HudMessage = _center.shown()
+	_check(said != null and said.title == place.display_name and said.value == _zones_hud.army_text(0) and said.label == "nemici", "vicino a una roccaforte il centro è lei, coi suoi nemici", said.title if said != null else "")
+	_check(said != null and said.mark > 0.0 and said.symbol.is_valid(), "con la tacca del guardiano e il segno del premio")
+	# Il suggerimento: le prime due volte.
+	var hints: PackedStringArray = PackedStringArray()
+	for n: int in 3:
+		_stand(_beside(place, 30.0))
+		await _frames(10)
+		_zones_hud._place_hint_left = 0.0
+		_stand(_beside(place, -5.0))
+		await _frames(10)
+		hints.append(_zones_hud._place_message().line)
+	_check(hints[0] == place.trick.hint and hints[1] == place.trick.hint and hints[2] == "Premio: %s" % place.prize.display_name, "il suggerimento del luogo si legge le prime due volte", hints)
+	_check(not _titles().has(place.display_name), "e il nome non si ripete fra gli avvisi", _titles())
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_zones_hud.on_column_departed(1, 120)
+	_check(_has("Una colonna di 120 è in marcia"), "le notizie della brughiera arrivano fra gli avvisi", _titles())
+	_zones_hud.on_gait_changed(_war.config.gaits[0])
+	await _frames(3)
+	_check(_titles() == PackedStringArray(["Una colonna di 120 è in marcia", _war.config.gaits[0].display_name]), "salire in sella non toglie quello che si sta leggendo", _titles())
+	_zones_hud.on_gait_changed(null)
+	# Un evento: lontano è un avviso, dentro è il centro.
+	var show: ZonesEvents.Show = _show_of(ZonesEventData.Kind.RALLY)
+	_stand(_beside(place, 5.0))
+	show.phase = ZonesEvents.Phase.CALLING
+	show.at = _at() + Vector2(120.0, 0.0)
+	_event_hud.on_event_shown(show)
+	await _frames(3)
+	_check(_has(show.event.display_name) and _center.shown().title == place.display_name, "un evento lontano sta fra gli avvisi, il centro resta", _titles())
+	var note: HudMessage = _notice_of(show.event.display_name)
+	_check(note.seconds == show.left and note.rows().size() == 3 and note.rows()[2].begins_with("Se lo lasci"), "coi suoi secondi, e appena arriva anche premio e costo", note.rows())
+	await _frames(int(HudPiece.CONFIG.event_open_seconds * 60.0) + 5)
+	_check(_notice_of(show.event.display_name).rows().size() == 1, "dopo dieci secondi solo cosa fare", _notice_of(show.event.display_name).rows())
+	show.phase = ZonesEvents.Phase.RUNNING
+	show.at = _at()
+	await _frames(3)
+	said = _center.shown()
+	_check(said.title == show.event.display_name and said.value == str(show.count) and not _has(show.event.display_name), "dentro, passa al centro col suo numero", [said.title, said.value])
+	_event_hud.on_event_shown(null)
+	await _frames(3)
+	_check(_center.shown().title == place.display_name and not _has(show.event.display_name), "finito, torna la roccaforte", _center.shown().title)
+	# La mappa: il gioco è fermo e gli avvisi aspettano.
+	_event_hud.on_event_shown(show)
+	_map.on_event_shown(show)
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Aspetta"))
+	await _frames(2)
+	await _key(KEY_M)
+	var elapsed: float = _notices._elapsed
+	await _frames(60)
+	_check(_map.is_open() and not _hud.visible and is_equal_approx(_notices._elapsed, elapsed), "con la mappa aperta gli avvisi aspettano", [_notices._elapsed, elapsed])
+	var told: String = _map.looked().told()
+	for thing: ZonesMapThing in _map.things():
+		told = thing.told() if thing.look == ZonesMapThing.Look.EVENT else told
+	_check(told.contains("Se lo lasci"), "e dell'evento lì si rilegge tutto", told)
+	await _key(KEY_M)
+	await _frames(20)
+	_check(_has("Aspetta") and _hud.all_out_badge().is_visible_in_tree() and _notices._elapsed > elapsed, "chiusa, riprendono")
+	_event_hud.on_event_shown(null)
+	_map.on_event_shown(null)
+	# Il Focus: la fila si ferma.
+	_time.focus = _time.config.focus_max
+	await _press(&"focus")
+	await _frames(20)
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Durante il Focus"))
+	await _frames(300)
+	_check(_time.focus_active and _notices._elapsed == 0.0 and not _hud.play_shown(), "un avviso arrivato nel Focus aspetta", _notices._elapsed)
+	await _press(&"focus")
+	await _frames(60)
+	_check(_has("Durante il Focus") and _notices._elapsed > 0.0, "e si legge dopo", _titles())
+	# Un élite vicino.
+	var foe: FoeHeadline = $Main/FoeHeadline
+	var kind: EnemyData = place.guardian
+	foe.on_elite_spawned(90001, kind, _at())
+	foe.on_elites_changed([90001], [_at() + Vector2(5.0, 0.0)], [50.0], [200.0], [0], [10], [0], [2.0], [0])
+	_check(_center.shown().rank == HudMessage.Rank.FOE and _center.shown().value == "25%", "un élite vicino prende il centro, con la sua vita", _center.shown().value)
+	_stand(_beside(place, -5.0))
+	await _frames(3)
+	_check(_center.shown().rank == HudMessage.Rank.FOE and _center.rows(_center.shown())[-1].begins_with("%s: %s" % [place.display_name, _zones_hud.army_text(0)]), "e dentro la roccaforte si legge ancora quanti ne restano", _center.rows(_center.shown()))
+	foe.on_elites_changed([90001], [_at() + Vector2(60.0, 0.0)], [50.0], [200.0], [0], [10], [0], [2.0], [0])
+	_check(_center.shown().title == place.display_name, "lontano no", _center.shown().title)
+	# Il gigante.
+	_giant_hud.on_stagger_changed(4, 10)
+	_giant_hud.on_phase_changed(ZonesGiant.Phase.WARNING)
+	_giant_hud.on_blow_chosen(ZonesGiant.Blow.STOMP, Vector2.ZERO, Vector2.ONE, false)
+	_zones_hud.on_descended()
+	await _frames(3)
+	said = _center.shown()
+	_check(said.title == _giant_hud.config.boss.title() and said.lit == 4 and said.notches == 10, "sceso nella tana il centro è il gigante, con le tacche", said.title)
+	_check(_notices.shown()[0].danger and _notices.shown()[0].line == "Esci dal cerchio!", "il colpo che arriva è un pericolo, e dice cosa fare", _notices.shown()[0].line)
+	_giant_hud.on_phase_changed(ZonesGiant.Phase.STUCK)
+	_giant_hud.on_posed(ZonesGiant.Phase.STUCK, 0.25, Vector2.ZERO, Vector2.ZERO)
+	await _frames(2)
+	_check(not _notices.shown()[0].danger and is_equal_approx(_notices.shown()[0].share, 0.75), "a zampa piantata si vede quanto resta", _notices.shown()[0].share)
+	_giant_hud.on_phase_changed(ZonesGiant.Phase.HIDDEN)
+	await _frames(2)
+	_check(_center.shown() == null and _notices.shown().is_empty(), "nella tana le roccaforti non tornano", _titles())
+	_zones_hud._descended = false
+
+
+# --- I testi e i posti -------------------------------------------------------------------------
+
+func _group_texts() -> void:
+	# Tutti gli eventi, in tutti e due i modi.
+	var small: PackedStringArray = PackedStringArray()
+	var frames: Array[Rect2] = []
+	var places: Array[String] = []
+	for place: StrongholdData in _war.config.places:
+		places.append(place.display_name)
+	places.sort_custom(func(one: String, other: String) -> bool: return one.length() > other.length())
+	for kind: int in ZonesEventData.Kind.values():
+		var show: ZonesEvents.Show = _show_of(kind)
+		show.place = places[0]
+		show.side = "a sud-ovest"
+		show.rivals = Vector2i(0, 1)
+		show.fielded = Vector2i(450, 380)
+		_event_hud._show = show
+		for phase: ZonesEvents.Phase in [ZonesEvents.Phase.CALLING, ZonesEvents.Phase.RUNNING]:
+			show.phase = phase
+			_event_hud._open_left = 1.0
+			_measure(HudNotices.sizes(_event_hud._notice_message()), show.event.display_name, small)
+			_measure(_center.sizes(_event_hud._center_message()), show.event.display_name + " (centro)", small)
+	_event_hud._show = null
+	_check(small.is_empty(), "gli eventi si leggono, lontani e vicini", small)
+	small.clear()
+	for k: int in _errand_hud.config.errands.size():
+		_measure(_center.sizes(_errand_hud._errand_message(k)), _errand_hud.config.errands[k].title(), small)
+	_check(small.is_empty(), "le attività si leggono", small)
+	small.clear()
+	for place: StrongholdData in _war.config.places:
+		var message: HudMessage = HudMessage.say(place.display_name, place.trick.hint)
+		message.value = "1000"
+		message.label = "nemici"
+		message.symbol = _war.config.strongholds[0].prize.draw_symbol
+		_measure(_center.sizes(message), place.display_name, small)
+		_measure(HudNotices.sizes(HudMessage.say("%s è ricaduta!" % place.display_name, "1000 nemici, e il Colosso dentro. Il suo premio resta tuo")), place.display_name, small)
+		_measure(HudNotices.sizes(HudMessage.say("%s ha un altro guardiano" % place.display_name, "Il tempo è scaduto")), place.display_name, small)
+	_measure(HudNotices.sizes(HudMessage.say("4 eserciti in allarme", "+150 nemici ognuno: %s" % ", ".join(places.slice(0, 4)))), "quattro allarmi", small)
+	_check(small.is_empty(), "gli otto luoghi si leggono", small)
+	small.clear()
+	for file: String in DirAccess.get_files_at(EVENTS_DIR):
+		var data: Resource = load(EVENTS_DIR + file.trim_suffix(".remap")) if file.contains(".tres") else null
+		if data is ZonesGaitData:
+			_measure(HudNotices.sizes(HudMessage.say(data.display_name, data.hint)), file, small)
+		elif data is RelicData:
+			_measure(HudNotices.sizes(HudMessage.say(data.display_name, data.sentence)), file, small)
+		elif data is ZonesPrizeData:
+			_measure(HudNotices.sizes(HudMessage.say("Il premio è acceso: %s" % data.display_name, "Prendilo con E quando vuoi: resta lì")), file, small)
+		elif data is ZonesQuarterData:
+			_measure(HudNotices.sizes(HudMessage.say(data.display_name, "%s. %s" % [data.hint, data.cost])), file, small)
+			_measure(HudConditions.sizes(HudMessage.say("%s: il fuoco arriva!" % data.display_name)), file, small)
+	_check(small.is_empty(), "andature, cimeli, premi e quarti si leggono", small)
+	# Tutto acceso insieme: nessuna zona ne tocca un'altra, né radar, orologio, spicchi e caselle.
+	for cards: int in [3, 4]:
+		_fill(cards)
+		await _frames(3)
+		frames = [_center.frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_dial().shown()["rect"], _radar(), _strip_rect(cards), _hud._clock.get_global_rect(), _reserve_rect()]
+		var names: PackedStringArray = ["centro", "avvisi", "tasto", "condizioni", "All-Out", "spicchio", "radar", "caselle", "orologio", "riserva"]
+		var clash: PackedStringArray = PackedStringArray()
+		for a: int in frames.size():
+			if not get_viewport().get_visible_rect().encloses(frames[a]):
+				clash.append("%s fuori dallo schermo %s" % [names[a], frames[a]])
+			for b: int in range(a + 1, frames.size()):
+				if frames[a].intersects(frames[b]):
+					clash.append("%s su %s" % [names[a], names[b]])
+		_check(clash.is_empty(), "tutto acceso con %d mostri: niente si tocca" % cards, clash)
+	_empty()
+	await _frames(3)
+	_check(_notices.shown().is_empty() and _conditions.shown().is_empty(), "e si spegne tutto", _titles())
+
+
+# --- Le foto -----------------------------------------------------------------------------------
+
+func _photograph() -> void:
+	var place: StrongholdData = _war.config.strongholds[0]
+	_zones_hud._hint_left = 0.0
+	_stand(_beside(place, -4.0))
+	_zones_hud.on_stronghold_entered(0)
+	_hud.on_all_out_charge_changed(64.0, 100.0, 1.0)
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_zones_hud.on_column_departed(1, 120)
+	var show: ZonesEvents.Show = _show_of(ZonesEventData.Kind.CHARGE)
+	show.phase = ZonesEvents.Phase.CALLING
+	show.at = _at() + Vector2(120.0, 0.0)
+	show.side = "a est"
+	_event_hud.on_event_shown(show)
+	await _frames(80)
+	await _photo("1_roccaforte_aperto")
+	_event_hud._open_left = 0.0
+	await _frames(2)
+	await _photo("2_roccaforte")
+	_hud.on_all_out_charge_changed(100.0, 100.0, 1.0)
+	show.phase = ZonesEvents.Phase.RUNNING
+	show.count = 187
+	await _frames(30)
+	await _photo("3_carica")
+	_event_hud.on_event_shown(null)
+	for k: int in _errand_hud.config.errands.size():
+		if _errand_hud.config.errands[k].kind == ZonesErrandData.Kind.VEIN:
+			_stand(_errand_hud._spots[k] + Vector2(0.0, 7.0))
+			_errand_hud.on_vein_struck(k, 2, 6)
+			break
+	await _frames(60)
+	await _photo("4_vena")
+	_fill(3)
+	await _frames(30)
+	await _photo("5_tutto")
+	_empty()
+	_away_from_all()
+	_giant_hud.on_stagger_changed(4, 10)
+	_giant_hud.on_phase_changed(ZonesGiant.Phase.WARNING)
+	_zones_hud._descended = true
+	await _frames(30)
+	await _photo("6_gigante")
+	_giant_hud.on_phase_changed(ZonesGiant.Phase.HIDDEN)
+	_zones_hud._descended = false
+	_event_hud.on_event_shown(show)
+	await _key(KEY_M)
+	await _frames(20)
+	await _photo("7_mappa")
+	await _key(KEY_M)
+	_event_hud.on_event_shown(null)
+	await _frames(5)
+
+
+# --- Attrezzi -----------------------------------------------------------------------------------
+
+func _fill(cards: int) -> void:
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	var strip: Array[HudStrip.Card] = []
+	for n: int in cards:
+		strip.append(HudStrip.Card.new())
+	_hud._strip.set_cards(strip)
+	var event: HudMessage = _ranked("La guerra fra corrotti", HudMessage.Rank.EVENT)
+	event.value = "200"
+	event.label = "su 300"
+	event.share = 0.6
+	event.line = "Colpisci chi resta: i due eserciti sono allo stremo, 45 secondi"
+	event.more.append("Premio: Gli eserciti rimasti si dimezzano, e i guardiani restano feriti")
+	_tell(HudMessage.Zone.CENTER, &"t_all", event)
+	for n: int in 2:
+		var note: HudMessage = _counted("Quercia folgorata %d" % n, 41.0)
+		note.line = "Raggiungi il campo a sud-ovest"
+		note.more = ["Premio: Gli eserciti rimasti si dimezzano, tutti quanti", "Se lo lasci: il prossimo guardiano avrà un compagno"]
+		_tell(HudMessage.Zone.NOTICE, StringName("t_%d" % n), note)
+	var use: HudMessage = HudMessage.say("Vai tu, Scintillo! (15 secondi fuori dal campo)", "Cunicolo stretto: due livelli a chi ci va")
+	use.key = "E"
+	_tell(HudMessage.Zone.PROMPT, &"t_use", use)
+	for text: String in ["Temporale: esperienza x2", "Incendio: il fuoco arriva!", "Branco: 12 con te", "Ciottolo torna fra 12 s"]:
+		_tell(HudMessage.Zone.CONDITION, StringName(text), HudMessage.say(text, "", Color.ORANGE))
+
+
+func _empty() -> void:
+	_tell(HudMessage.Zone.CENTER, &"t_all", null)
+	_tell(HudMessage.Zone.NOTICE, &"t_0", null)
+	_tell(HudMessage.Zone.NOTICE, &"t_1", null)
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	_tell(HudMessage.Zone.PROMPT, &"t_use", null)
+	for source: StringName in _conditions._said.keys():
+		_tell(HudMessage.Zone.CONDITION, source, null)
+
+
+func _show_of(kind: int) -> ZonesEvents.Show:
+	var show: ZonesEvents.Show = ZonesEvents.Show.new()
+	for event: ZonesEventData in ($Main/ZonesEvents as ZonesEvents).config.events:
+		if event.kind == kind:
+			show.event = event
+	if show.event == null:
+		for file: String in DirAccess.get_files_at(EVENTS_DIR):
+			var data: ZonesEventData = load(EVENTS_DIR + file) as ZonesEventData if file.begins_with("event_") else null
+			if data != null and data.kind == kind:
+				show.event = data
+	show.left = 41.0
+	show.total = 60.0
+	show.count = 7
+	show.goal = 300
+	show.size = 300
+	show.reward = show.event.reward
+	show.place = _war.config.strongholds[0].display_name
+	return show
+
+
+func _measure(sizes: PackedInt32Array, what: String, small: PackedStringArray) -> void:
+	for one: int in sizes:
+		if one < HudPiece.SMALLEST:
+			small.append("%s: %d" % [what, one])
+
+
+func _strip_rect(cards: int) -> Rect2:
+	var wide: float = cards * HudStrip.CARD_SIZE.x + (cards - 1) * HudStrip.CARD_GAP
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	return Rect2((screen.x - wide) * 0.5, screen.y - Hud.STRIP_BOTTOM - HudStrip.CARD_SIZE.y, wide, HudStrip.CARD_SIZE.y)
+
+
+func _reserve_rect() -> Rect2:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	return Rect2(0.0, screen.y - HudCorner.RADIUS, HudCorner.RADIUS, HudCorner.RADIUS)
+
+
+# Il cerchio del radar e sotto il conto dei nemici.
+func _radar() -> Rect2:
+	var numbers: MinimapConfig = ($Main/Minimap as Minimap).config
+	return Rect2(numbers.margin, Vector2(numbers.diameter, numbers.diameter + 32.0))
+
+
+func _tell(zone: HudMessage.Zone, source: StringName, message: HudMessage) -> void:
+	_hud.on_message_told(zone, source, message)
+
+
+static func _counted(title: String, seconds: float) -> HudMessage:
+	var message: HudMessage = HudMessage.say(title, "conto alla rovescia")
+	message.seconds = seconds
+	return message
+
+
+static func _ranked(title: String, rank: HudMessage.Rank) -> HudMessage:
+	var message: HudMessage = HudMessage.say(title)
+	message.rank = rank
+	return message
+
+
+func _titles() -> PackedStringArray:
+	var all: PackedStringArray = PackedStringArray()
+	for message: HudMessage in _notices.shown():
+		all.append(message.title)
+	return all
+
+
+func _has(title: String) -> bool:
+	return _titles().has(title)
+
+
+func _notice_of(title: String) -> HudMessage:
+	for message: HudMessage in _notices.shown():
+		if message.title == title:
+			return message
+	return HudMessage.new()
+
+
+func _at() -> Vector2:
+	return Vector2(_tamer.global_position.x, _tamer.global_position.z)
+
+
+func _beside(place: StrongholdData, out: float) -> Vector2:
+	return place.center + Vector2(0.0, place.radius + out)
+
+
+func _stand(at: Vector2) -> void:
+	_tamer.global_position = Vector3(at.x, 0.0, at.y)
+	_tamer._stand_on_ground()
+	_tamer.position_changed.emit(_tamer.global_position)
+
+
+# Il punto più lontano da roccaforti, tana e attività.
+func _away_from_all() -> void:
+	var best: Vector2 = Vector2.ZERO
+	var most: float = -1.0
+	for x: int in range(-200, 201, 20):
+		for y: int in range(-200, 201, 20):
+			var at: Vector2 = Vector2(x, y)
+			var near: float = at.distance_to(_war.config.lair)
+			for place: StrongholdData in _war.config.strongholds:
+				near = minf(near, place.depth(at))
+			for spot: Vector2 in _errand_hud._spots:
+				near = minf(near, at.distance_to(spot))
+			if near > most:
+				most = near
+				best = at
+	_stand(best)
+
+
+func _check(ok: bool, what: String, detail: Variant = "") -> void:
+	_checks += 1
+	if not ok:
+		_failed += 1
+	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok else "  (%s)" % str(detail)])
+
+
+func _press(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
+
+
+func _photo(called: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await _frames(2)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [_shots, called], 0.88)
+	RenderingServer.render_loop_enabled = false

@@ -22,8 +22,16 @@ extends CanvasLayer
 ## Dal 2026-12-24 (deciso da Davide, esempio "A"): vita del domatore e Focus
 ## non sono più due barre sotto la striscia ma lo spicchio nell'angolo in basso
 ## a destra (TamerDial); in quello a sinistra c'è la riserva (ReserveStrip).
+## Dal 2026-12-26 (deciso da Davide, bozzetti 1 e 2 di docs/bozze/interfaccia): ogni zona dello
+## schermo ha un solo compito. Al centro in alto una cosa sola (HudCenter), sotto l'orologio gli
+## avvisi (HudNotices), sopra le caselle un tasto (HudPrompt), sotto il radar quello che dura
+## (HudConditions), sopra lo spicchio l'All-Out (AllOutBadge). Chi ha qualcosa da dire manda un
+## HudMessage a on_message_told e non sceglie un posto.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
+## I riquadri occupati dai cartelli: chi scrive sul mondo ci passa sotto (HudPiece.below).
+signal boards_changed(boards: Array[Rect2])
+
 const PANEL_WIDTH: float = 330.0
 ## Per quanti secondi la scritta del livello resta accesa dopo una salita.
 const LEVEL_UP_SECONDS: float = 1.3
@@ -117,27 +125,27 @@ var _upgrades: Array = []
 var _field: PackedInt32Array = PackedInt32Array()
 var _upgrade_boxes: Array[HBoxContainer] = []
 
-# All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
-# La barra compare solo se nella scena c'è il sistema All-Out.
-const ALL_OUT_COLOR: Color = Color(1.0, 0.75, 0.2)
-## Il colore della barra del Focus (veste Elettrico).
+# All-Out: la targhetta (solo se nella scena c'è il sistema All-Out) e il lampo quando colpisce.
 const FLASH_SECONDS: float = 0.35
-var _all_out_bar: ProgressBar
-var _all_out_value: Label
-var _all_out_prompt: Label
+var _all_out: AllOutBadge
+# Le zone dello schermo, e il foglio che le tiene: via mentre si sceglie.
+var _board: Control
+var _center: HudCenter
+var _notices: HudNotices
+var _boards: Array[Rect2] = []
+var _prompt: HudPrompt
+var _conditions: HudConditions
+var _choosing: bool = false
 var _class_label: Label
+var _clock_total: Label
 var _xp_bar: ProgressBar
 var _xp_label: Label
 var _xp: float = -1.0
 var _xp_needed: float = 1.0
 var _xp_level: int = 1
-# Ondate: elemento dominante in corso e annuncio del prossimo, sotto l'orologio.
-var _wave_label: Label
-var _wave_icon: ColorRect
-var _next_label: Label
-var _next_icon: ColorRect
-var _wave_announce_left: float = 0.0
-var _wave_announce_name: String = ""
+# Ondate: il conto alla rovescia di quella che arriva (secondi di gioco).
+var _wave_left: float = 0.0
+var _wave_next: HudMessage
 var _sim_speed: float = 1.0
 var _class_text: String = ""
 var _flash: ColorRect
@@ -145,14 +153,13 @@ var _all_out_charge: float = -1.0
 var _all_out_max: float = 1.0
 var _all_out_next: float = 1.0
 var _flash_left: float = 0.0
-# Reazioni: il nome dell'ultima, per un attimo, sotto l'invito dell'All-Out.
+# Reazioni: il nome dell'ultima, per un attimo, sotto il centro.
 const REACTION_SECONDS: float = 1.6
 var _reaction_label: Label
 var _reaction_left: float = 0.0
 var _pulse: float = 0.0
-# Élite: l'annuncio al centro, con il conto alla rovescia, e poi "è arrivato".
+# Élite: il conto alla rovescia fra gli avvisi, e poi "è arrivato".
 const ELITE_ARRIVED_SECONDS: float = 2.5
-var _elite_banner: EliteBanner
 var _elite_left: float = 0.0  # secondi di gioco all'arrivo (annuncio acceso)
 var _elite_arrived_left: float = 0.0  # secondi reali di "è arrivato" che restano
 var _elite_name: String = ""
@@ -160,36 +167,12 @@ var _run_over: bool = false  # a run finita gli annunci degli élite non si acce
 var _elite_element: TypeData
 # Attacchi degli élite in carica: "Attenzione" e il nome della tecnica.
 const WARNING_COLOR: Color = Color(1.0, 0.42, 0.55)
-var _warning_label: Label
 var _warnings: Dictionary = {}  # numero dell'attacco -> nome della tecnica
 # Patto della rinuncia: l'avviso "level-up saltato", per qualche secondo vero.
 const NOTICE_SECONDS: float = 2.5
 const NOTICE_COLOR: Color = Color(1.0, 0.85, 0.45)
-var _notice_label: Label
+var _notice: String = ""
 var _notice_left: float = 0.0
-
-
-## L'annuncio di un élite: al centro dello schermo, in alto, un riquadro
-## inclinato del colore del suo elemento col titolo in corsivo e sotto un
-## foglietto bianco (veste Elettrico, 2026-12-19).
-class EliteBanner extends Control:
-	var title: String = ""
-	var line: String = ""
-	var accent: Color = Color.WHITE
-	var pulse: float = 0.0
-
-	func _draw() -> void:
-		var tint: Color = ElectricUi.vivid(accent)
-		var glow: float = 0.8 + 0.2 * sin(pulse * 7.0)
-		var plate: Rect2 = Rect2(Vector2(0.0, 0.0), Vector2(size.x, 66.0))
-		ElectricUi.panel(self, plate, tint, true, glow)
-		var font: Font = ElectricUi.title_font()
-		var title_size: int = ElectricUi.fit(font, title.to_upper(), 54, size.x - 60.0, 2.0, 24)
-		ElectricUi.say(self, Vector2(size.x * 0.5, 33.0 + title_size * 0.3), title.to_upper(), title_size, ElectricUi.ink_on(tint), tint, 0.5, 2.0)
-		var note: Rect2 = Rect2(Vector2(30.0, 76.0), Vector2(size.x - 60.0, 40.0))
-		ElectricUi.note(self, note, tint)
-		var line_size: int = ElectricUi.fit(ElectricUi.small_font(), line, 22, note.size.x - 40.0, 0.5, 12)
-		ElectricUi.write(self, Vector2(size.x * 0.5, note.position.y + 27.0), line, line_size, ElectricUi.style().black, 0.5, 0.5)
 
 
 var _slots_tween: Tween = null
@@ -226,9 +209,11 @@ var _tamer_max_hp: int = 1
 var _cooldown_peaks: PackedFloat32Array = PackedFloat32Array()
 
 func _ready() -> void:
+	add_to_group(HudCurtain.IN_MENU)
 	_build_play()
 	_build_slots()
-	_build_all_out()
+	_build_labels()
+	_build_zones()
 	_build_strip()
 	_dress()
 	_layout_xp()
@@ -251,7 +236,14 @@ func _dress() -> void:
 	for child: Node in get_children():
 		if child is Control:
 			(child as Control).theme = ElectricUi.theme()
-	ElectricUi.dress_label(_clock, 44, ElectricUi.style().white, true)
+	ElectricUi.dress_label(_clock, 50, ElectricUi.style().white, true)
+	_clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_clock.offset_left = -420.0
+	_clock.offset_right = -CLOCK_RIGHT
+	_clock.offset_top = 14.0
+	_clock.offset_bottom = 74.0
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ElectricUi.dress_label(_clock_total, 22, ElectricUi.style().white.darkened(0.2), true)
 
 
 func _process(delta: float) -> void:
@@ -267,22 +259,18 @@ func _process(delta: float) -> void:
 		_show_bottom(_wanted_bottom())
 	if _strip_dirty:
 		_refresh_strip()
-	if _all_out_prompt.visible:
-		_all_out_prompt.modulate.a = 0.6 + 0.4 * sin(_pulse * 6.0)
-	if _next_label.visible:
+	_board.modulate.a = move_toward(_board.modulate.a, 0.0 if _choosing or _run_over else 1.0, step)
+	if _playing() and not _choosing:
+		_notices.run(delta)
+	_tell_boards()
+	if _wave_next != null:
 		# Il conto alla rovescia segue il tempo di gioco, come l'orologio della run.
-		_wave_announce_left = maxf(_wave_announce_left - delta * _sim_speed, 0.0)
-		_next_label.text = "Tra %d s: %s" % [ceili(_wave_announce_left), _wave_announce_name]
-		_next_label.modulate.a = 0.65 + 0.35 * sin(_pulse * 8.0)
-	if _elite_banner.visible and (_playing() or _elite_arrived_left <= 0.0):
-		_update_elite_banner(delta)
-	if _warning_label.visible:
-		_warning_label.modulate.a = 0.7 + 0.3 * sin(_pulse * 10.0)
-	# Un avviso arrivato durante il Focus o la raffica aspetta di potersi leggere.
+		_wave_left = maxf(_wave_left - delta * _sim_speed, 0.0)
+		_wave_next.seconds = _wave_left
+	if _elite_name != "" and (_playing() or _elite_arrived_left <= 0.0):
+		_update_elite(delta)
 	if _notice_left > 0.0 and _playing():
 		_notice_left -= delta
-		_notice_label.visible = _notice_left > 0.0
-		_notice_label.modulate.a = clampf(_notice_left / 0.5, 0.0, 1.0)
 	if _reaction_left > 0.0:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
@@ -325,37 +313,28 @@ func on_xp_changed(xp: float, needed: float, level: int) -> void:
 	_refresh()
 
 
-## Da collegare al segnale wave_changed del sistema Run: sotto l'orologio
-## compare l'elemento dominante dell'ondata in corso.
+## Da collegare al segnale wave_changed del sistema Run: sotto il radar resta scritto
+## l'elemento dominante dell'ondata in corso.
 func on_wave_changed(element: TypeData, share: float) -> void:
-	_wave_announce_left = 0.0
-	_wave_label.visible = true
-	_wave_icon.visible = element != null
-	if element == null:
-		_wave_label.text = "Ondata mista"
-		_wave_label.add_theme_color_override(&"font_color", Color.WHITE)
-	else:
-		_wave_icon.color = element.color
-		_wave_label.text = "Ondata di %s" % element.display_name if share >= 1.0 else "Ondata: soprattutto %s" % element.display_name
-		_wave_label.add_theme_color_override(&"font_color", element.color.lightened(0.35))
-	_next_label.visible = false
-	_next_icon.visible = false
+	_wave_next = null
+	_notices.put(&"wave", null)
+	var text: String = "Ondata mista"
+	if element != null:
+		text = "Ondata di %s" % element.display_name if share >= 1.0 else "Ondata: soprattutto %s" % element.display_name
+	_conditions.put(&"wave", HudMessage.say(text, "", element.color if element != null else Color.WHITE))
 
 
 ## Da collegare al segnale wave_announced del sistema Run: avvisa quale
 ## ondata sta per arrivare, con il colore del suo elemento.
 func on_wave_announced(element: TypeData, seconds: float) -> void:
-	_wave_announce_left = seconds
-	_wave_announce_name = element.display_name if element != null else "mista"
-	_next_label.visible = true
-	_next_icon.visible = element != null
-	_next_label.add_theme_color_override(&"font_color", element.color.lightened(0.35) if element != null else Color.WHITE)
-	if element != null:
-		_next_icon.color = element.color
+	_wave_left = seconds
+	_wave_next = HudMessage.say("Nuova ondata", element.display_name if element != null else "Mista", element.color if element != null else Color.WHITE)
+	_wave_next.seconds = seconds
+	_notices.put(&"wave", _wave_next)
 
 
-## Da collegare al segnale elite_announced del sistema Run: al centro, in
-## alto, l'annuncio dell'élite che arriva, con il conto alla rovescia.
+## Da collegare al segnale elite_announced del sistema Run: fra gli avvisi
+## l'élite che arriva, con il conto alla rovescia.
 func on_elite_announced(kind: EnemyData, seconds: float) -> void:
 	if _run_over:
 		return
@@ -364,8 +343,7 @@ func on_elite_announced(kind: EnemyData, seconds: float) -> void:
 	_elite_element = kind.types[0] if not kind.types.is_empty() else null
 	_elite_left = seconds
 	_elite_arrived_left = 0.0
-	_elite_banner.visible = true
-	_update_elite_banner(0.0)
+	_update_elite(0.0)
 
 
 ## Da collegare al segnale elite_requested del sistema Run: l'élite è
@@ -379,8 +357,7 @@ func on_elite_requested(kind: EnemyData) -> void:
 		_elite_element = kind.types[0] if not kind.types.is_empty() else null
 	_elite_left = 0.0
 	_elite_arrived_left = ELITE_ARRIVED_SECONDS
-	_elite_banner.visible = true
-	_update_elite_banner(0.0)
+	_update_elite(0.0)
 
 
 ## Da collegare al segnale run_ended del sistema Run: a run finita l'annuncio
@@ -388,16 +365,16 @@ func on_elite_requested(kind: EnemyData) -> void:
 ## attacchi in carica si spengono, e non tornano.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
-	_elite_banner.visible = false
 	_elite_name = ""
 	_elite_left = 0.0
 	_elite_arrived_left = 0.0
 	_warnings.clear()
 	_refresh_warning()
+	_notices.clear()
 
 
 ## Da collegare al segnale attack_telegraphed di EliteAttacks: finché l'area
-## è segnata a terra, sotto l'annuncio degli élite c'è scritto "Attenzione".
+## è segnata a terra, fra gli avvisi c'è scritto "Attenzione".
 func on_elite_attack_telegraphed(attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
 	if _run_over:
 		return
@@ -418,63 +395,66 @@ func on_elite_attack_cancelled(attack: int, _elite: int) -> void:
 
 
 ## Da collegare al segnale level_up_skipped della progressione (Patto della
-## rinuncia): un avviso breve al centro, il gioco non si ferma.
+## rinuncia): un avviso, il gioco non si ferma.
 func on_level_up_skipped(level: int, reason: String) -> void:
 	var why: String = "  ·  %s" % reason if reason != "" else ""
-	_notice_label.text = "Livello %d  ·  scelta delle carte saltata%s" % [level, why]
+	_notice = "Livello %d  ·  scelta delle carte saltata%s" % [level, why]
 	_notice_left = NOTICE_SECONDS
-	_notice_label.modulate.a = 1.0
-	_notice_label.visible = true
+	_notices.put(&"", HudMessage.say("Livello %d" % level, "Scelta delle carte saltata%s" % why, NOTICE_COLOR))
 
 
-## Per le prove: l'avviso a schermo del level-up saltato ("" se è spento).
+## Per le prove: l'avviso del level-up saltato ("" se è spento).
 func notice() -> String:
-	return _notice_label.text if _notice_label != null and _notice_label.visible else ""
+	return _notice if _notice_left > 0.0 else ""
 
 
 ## Per le prove: la scritta dell'attacco di un élite in carica ("" se è spenta).
 func elite_warning() -> String:
-	return _warning_label.text if _warning_label != null and _warning_label.visible else ""
+	return "ATTENZIONE · %s" % " · ".join(_warned()) if not _warnings.is_empty() else ""
 
 
-func _refresh_warning() -> void:
-	_warning_label.visible = not _warnings.is_empty()
-	if _warnings.is_empty():
-		return
+func _warned() -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray()
 	for technique_name: String in _warnings.values():
 		if not names.has(technique_name):
 			names.append(technique_name)
-	_warning_label.text = "ATTENZIONE · %s" % " · ".join(names)
+	return names
+
+
+func _refresh_warning() -> void:
+	var message: HudMessage = null
+	if not _warnings.is_empty():
+		message = HudMessage.say("Attenzione", " · ".join(_warned()), WARNING_COLOR)
+		message.danger = true
+	_notices.put(&"attack", message)
 
 
 ## Per le prove: il testo dell'annuncio dell'élite ("" se è spento).
 func elite_announcement() -> String:
-	if _elite_banner == null or not _elite_banner.visible:
+	if _elite_name == "":
 		return ""
-	return "%s | %s" % [_elite_banner.title, _elite_banner.line]
+	var element_name: String = _elite_element.display_name if _elite_element != null else ""
+	if _elite_arrived_left > 0.0:
+		return "ÉLITE! | %s · %s è arrivato" % [_elite_name, element_name]
+	return "ÉLITE IN ARRIVO | %s · %s — tra %d s" % [_elite_name, element_name, maxi(ceili(_elite_left), 1)]
 
 
 # Il conto alla rovescia segue il tempo di gioco, "è arrivato" il tempo reale.
-func _update_elite_banner(delta: float) -> void:
-	var element_name: String = _elite_element.display_name if _elite_element != null else ""
+func _update_elite(delta: float) -> void:
+	var color: Color = _elite_element.color if _elite_element != null else ElectricUi.style().white
+	var line: String = "%s · %s" % [_elite_name, _elite_element.display_name if _elite_element != null else ""]
+	var message: HudMessage = HudMessage.say("Élite in arrivo", line, color)
 	if _elite_arrived_left > 0.0:
 		_elite_arrived_left -= delta
-		if _elite_arrived_left <= 0.0:
-			_elite_banner.visible = false
-			_elite_name = ""
-			return
-		_elite_banner.title = "ÉLITE!"
-		_elite_banner.line = "%s · %s è arrivato" % [_elite_name, element_name]
-		_elite_banner.modulate.a = clampf(_elite_arrived_left / 0.5, 0.0, 1.0)
+		message.title = "Élite!"
+		message.line = "%s è arrivato" % line
 	else:
 		_elite_left = maxf(_elite_left - delta * _sim_speed, 0.0)
-		_elite_banner.title = "ÉLITE IN ARRIVO"
-		_elite_banner.line = "%s · %s — tra %d s" % [_elite_name, element_name, maxi(ceili(_elite_left), 1)]
-		_elite_banner.modulate.a = 1.0
-	_elite_banner.accent = _elite_element.color if _elite_element != null else ElectricUi.style().white
-	_elite_banner.pulse = _pulse
-	_elite_banner.queue_redraw()
+		message.seconds = maxf(_elite_left, 1.0)
+	if _elite_arrived_left <= 0.0 and message.seconds < 0.0:
+		_elite_name = ""
+		message = null
+	_notices.put(&"elite", message)
 
 
 ## Da collegare al segnale class_status_changed del sistema All-Out: la classe
@@ -533,10 +513,9 @@ func play_shown() -> bool:
 	return _play.modulate.a > 0.0
 
 
-# Nel Focus, della classe e dell'All-Out, solo quello che conta per scegliere la mossa.
+# Nel Focus, della classe e dell'All-Out, solo quello che conta per scegliere la mossa;
+# giocando niente (la carica e il raddoppio stanno in AllOutBadge).
 func _class_line() -> String:
-	if _playing():
-		return _class_text
 	var parts: PackedStringArray = PackedStringArray()
 	if _class_text.contains("·"):
 		parts.append(_class_text)
@@ -1022,14 +1001,10 @@ func _refresh() -> void:
 	_veil.visible = _active
 	_clock.visible = _run_elapsed >= 0.0
 	if _run_elapsed >= 0.0:
-		_clock.text = "%d:%02d / %d:%02d" % [int(_run_elapsed) / 60, int(_run_elapsed) % 60, int(_run_duration) / 60, int(_run_duration) % 60]
-	_all_out_bar.visible = _all_out_charge >= 0.0
-	if _all_out_charge >= 0.0:
-		var full: bool = _all_out_charge >= _all_out_max
-		_all_out_bar.max_value = _all_out_max
-		_all_out_bar.value = _all_out_charge
-		_all_out_value.text = "ALL-OUT  %d%s" % [int(_all_out_charge), "   (prossima tecnica x%d)" % int(_all_out_next) if _all_out_next > 1.0 else ""]
-		_all_out_prompt.visible = full
+		_clock.text = "%d:%02d" % [int(_run_elapsed) / 60, int(_run_elapsed) % 60]
+		_clock_total.text = "/ %d:%02d" % [int(_run_duration) / 60, int(_run_duration) % 60]
+	_clock_total.visible = _clock.visible
+	_all_out.set_charge(_all_out_charge, _all_out_max, _all_out_next)
 	_xp_bar.visible = _xp >= 0.0
 	if _xp >= 0.0:
 		_xp_bar.max_value = _xp_needed
@@ -1037,7 +1012,7 @@ func _refresh() -> void:
 		_xp_label.text = "Livello %d · %d/%d" % [_xp_level, floori(_xp), ceili(_xp_needed)]
 	_xp_label.visible = _xp >= 0.0
 	_class_label.text = _class_line()
-	_class_label.visible = _all_out_charge >= 0.0 and _class_label.text != ""
+	_class_label.visible = not _playing() and _class_label.text != ""
 	_refresh_levels()
 	for monster: int in _evolution_labels:
 		var evolution: Label = _evolution_labels[monster]
@@ -1458,24 +1433,66 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 	return label
 
 
-# Barra dell'All-Out in alto al centro, con l'invito sotto e il lampo sopra tutto.
-func _build_all_out() -> void:
-	_all_out_bar = ProgressBar.new()
-	_all_out_bar.show_percentage = false
-	_all_out_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_all_out_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_all_out_bar.offset_left = -260.0
-	_all_out_bar.offset_right = 260.0
-	_all_out_bar.offset_top = 84.0
-	_all_out_bar.offset_bottom = 114.0
-	ElectricUi.dress_bar(_all_out_bar, ALL_OUT_COLOR)
-	_all_out_bar.visible = false
-	_play.add_child(_all_out_bar)
-	_all_out_value = _make_label("ALL-OUT  0", 24, Color.WHITE)
-	ElectricUi.dress_label(_all_out_value, 24, ElectricUi.style().white, true)
-	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_all_out_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_all_out_bar.add_child(_all_out_value)
+## Dove finisce il tempo, e comincia la durata della partita.
+const CLOCK_RIGHT: float = 104.0
+
+
+# Le zone dello schermo di gioco: dentro _play, così Focus e raffica le nascondono.
+func _build_zones() -> void:
+	_board = Control.new()
+	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_play.add_child(_board)
+	_center = HudCenter.new()
+	_notices = HudNotices.new()
+	_prompt = HudPrompt.new()
+	_conditions = HudConditions.new()
+	for piece: HudPiece in [_center, _notices, _prompt, _conditions]:
+		_board.add_child(piece)
+	_all_out = AllOutBadge.new()
+	_play.add_child(_all_out)
+
+
+## Da collegare al segnale message_told di chi ha qualcosa da dire (null = non più).
+func on_message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage) -> void:
+	piece(zone).put(source, message)
+
+
+## Da collegare al segnale choosing_changed del Tempo: mentre si sceglie le zone spariscono.
+func on_choosing_changed(active: bool) -> void:
+	_choosing = active
+
+
+
+# Dove stanno i cartelli adesso, per chi scrive sul mondo.
+func _tell_boards() -> void:
+	var boards: Array[Rect2] = []
+	for zone: HudPiece in [_center, _notices, _conditions, _all_out]:
+		if zone.frame().has_area():
+			boards.append(zone.frame())
+	if boards != _boards:
+		_boards = boards
+		boards_changed.emit(boards)
+
+
+## Il pezzo di una zona.
+func piece(zone: HudMessage.Zone) -> HudPiece:
+	match zone:
+		HudMessage.Zone.CENTER:
+			return _center
+		HudMessage.Zone.NOTICE:
+			return _notices
+		HudMessage.Zone.PROMPT:
+			return _prompt
+	return _conditions
+
+
+## Per le prove: la targhetta dell'All-Out.
+func all_out_badge() -> AllOutBadge:
+	return _all_out
+
+
+func _build_labels() -> void:
 	_xp_bar = ProgressBar.new()
 	_xp_bar.show_percentage = false
 	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1491,10 +1508,6 @@ func _build_all_out() -> void:
 	_xp_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_xp_label.visible = false
 	_play.add_child(_xp_label)
-	_wave_label = _corner_label(78.0, 26)
-	_wave_icon = _corner_icon(84.0)
-	_next_label = _corner_label(116.0, 30)
-	_next_icon = _corner_icon(124.0)
 	_class_label = _make_label("", 20, Color(1.0, 1.0, 1.0, 0.85))
 	_class_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_class_label.add_theme_constant_override(&"outline_size", 6)
@@ -1505,53 +1518,25 @@ func _build_all_out() -> void:
 	_class_label.offset_bottom = 82.0
 	_class_label.visible = false
 	add_child(_class_label)
-	_all_out_prompt = _make_label("ALL-OUT PRONTO: premi Q", 44, ALL_OUT_COLOR)
-	ElectricUi.dress_label(_all_out_prompt, 44, ALL_OUT_COLOR, true)
-	_all_out_prompt.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_all_out_prompt.offset_left = -400.0
-	_all_out_prompt.offset_right = 400.0
-	_all_out_prompt.offset_top = 122.0
-	_all_out_prompt.offset_bottom = 170.0
-	_all_out_prompt.visible = false
-	_play.add_child(_all_out_prompt)
 	_reaction_label = _make_label("", 52, Color.WHITE)
 	ElectricUi.dress_label(_reaction_label, 52, ElectricUi.style().white, true)
 	_reaction_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_reaction_label.offset_left = -500.0
 	_reaction_label.offset_right = 500.0
-	_reaction_label.offset_top = 176.0
-	_reaction_label.offset_bottom = 232.0
+	# Sotto il centro e le sue due righe.
+	_reaction_label.offset_top = 200.0
+	_reaction_label.offset_bottom = 256.0
 	_reaction_label.visible = false
 	_play.add_child(_reaction_label)
-	_notice_label = _make_label("", 40, NOTICE_COLOR)
-	ElectricUi.dress_label(_notice_label, 40, NOTICE_COLOR, true)
-	_notice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_notice_label.offset_left = -600.0
-	_notice_label.offset_right = 600.0
-	# Sotto l'avviso degli attacchi degli élite.
-	_notice_label.offset_top = 306.0
-	_notice_label.offset_bottom = 350.0
-	_notice_label.visible = false
-	_play.add_child(_notice_label)
-	_elite_banner = EliteBanner.new()
-	_elite_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_elite_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_elite_banner.offset_left = -330.0
-	_elite_banner.offset_right = 330.0
-	_elite_banner.offset_top = 240.0
-	_elite_banner.offset_bottom = 360.0
-	_elite_banner.visible = false
-	_play.add_child(_elite_banner)
-	_warning_label = _make_label("", 46, WARNING_COLOR)
-	ElectricUi.dress_label(_warning_label, 46, WARNING_COLOR, true)
-	_warning_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_warning_label.offset_left = -500.0
-	_warning_label.offset_right = 500.0
-	# Dove sta l'annuncio degli élite: quando un élite attacca è già spento.
-	_warning_label.offset_top = 250.0
-	_warning_label.offset_bottom = 298.0
-	_warning_label.visible = false
-	_play.add_child(_warning_label)
+	_clock_total = _make_label("", 22, Color.WHITE)
+	_clock_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_clock_total.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_clock_total.offset_left = -CLOCK_RIGHT + 8.0
+	_clock_total.offset_right = 0.0
+	_clock_total.offset_top = 34.0
+	_clock_total.offset_bottom = 64.0
+	_clock_total.visible = false
+	_play.add_child(_clock_total)
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1563,32 +1548,3 @@ func _build_all_out() -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
-
-
-# Una scritta in alto a destra, sotto l'orologio della run.
-func _corner_label(top: float, size: int) -> Label:
-	var label: Label = _make_label("", size, Color.WHITE)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ElectricUi.dress_label(label, size + 6, ElectricUi.style().white, true)
-	label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	label.offset_left = -560.0
-	label.offset_right = -64.0
-	label.offset_top = top
-	label.offset_bottom = top + 40.0
-	label.visible = false
-	_play.add_child(label)
-	return label
-
-
-# Il quadratino col colore dell'elemento, a destra della sua scritta.
-func _corner_icon(top: float) -> ColorRect:
-	var icon: ColorRect = ColorRect.new()
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	icon.offset_left = -52.0
-	icon.offset_right = -24.0
-	icon.offset_top = top
-	icon.offset_bottom = top + 28.0
-	icon.visible = false
-	_play.add_child(icon)
-	return icon

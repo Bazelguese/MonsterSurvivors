@@ -6,7 +6,7 @@ class_name CanyonChecksAim
 ## Dal passo K3a, compito 5: la mira mostra dove si arriva davvero, e una mira che non può
 ## colpire nessuno non si conferma.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 24
 ## Quanto un punto può scostarsi dalla linea ed esserci ancora sopra.
 const ON_LINE: float = 0.001

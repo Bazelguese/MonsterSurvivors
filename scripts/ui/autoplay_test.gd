@@ -118,6 +118,10 @@ extends Node
 ##                                         scripts/ui/duel_autoplay_bot.gd). Senza,
 ##                                         come nel gioco dentro un'altra scena:
 ##                                         la partita finisce con la vittoria
+##   --menus=60                            ogni 60 s apre i menu coi tasti e
+##                                         controlla che dicano il vero e che
+##                                         tutto ci stia (MenuRounds); con
+##                                         --shots=<cartella> fotografa anche
 ##   --duel-miss=3                         nel duello il bot lascia passare un
 ##                                         colpo del boss ogni 3 (senza: para tutti)
 ##   --boss-at=240                         a tanti secondi di run preme F7 (va
@@ -268,6 +272,7 @@ var _has_enemies: bool = false
 var _items: PackedVector2Array = PackedVector2Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _held: Dictionary = {}  # tasto -> premuto
+var _menus: MenuRounds  # il giro dei menu (--menus)
 var _busy: bool = false  # dentro il Focus o una schermata
 # Il primo Focus arriva poco dopo l'inizio.
 var _since_focus: float = FOCUS_EVERY - 3.0
@@ -494,6 +499,14 @@ func _read_args() -> void:
 			_quit_at_end = true
 		elif arg == "--pact":
 			_pact = true
+		elif arg.begins_with("--menus="):
+			_menus = MenuRounds.new()
+			for other: String in OS.get_cmdline_user_args():
+				if other.begins_with("--shots="):
+					_menus.shots = other.trim_prefix("--shots=")
+			add_child(_menus)
+			_menus.told.connect(_log)
+			_menus.setup($Main, maxf(arg.trim_prefix("--menus=").to_float(), 5.0))
 		elif arg == "--duel":
 			_duel = true
 		elif arg.begins_with("--duel-miss="):
@@ -550,6 +563,11 @@ func _play() -> void:
 	_started = true
 	while not _run_over:
 		await _wait(0.1)
+		if _menus != null and not _busy and not _pact_open and _menus.is_due():
+			_busy = true
+			_release_moves()
+			await _menus.go()
+			_busy = false
 		if _level_up_open or _evolution_open or _learning_open:
 			await _handle_screens()
 		elif _pact and _pact_prompt >= 0 and not _focus_active and _sim_speed > 0.0:
@@ -593,6 +611,8 @@ func _choose_squad() -> void:
 		await _key(KEY_1 + index)
 		await _wait(0.35)
 	await _wait(0.4)
+	await _key(KEY_ENTER)
+	await _wait(0.4)
 	for m: int in picked.size():
 		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "smart"
 		await _choose_start_moves(picked[m], spec.strip_edges())
@@ -603,6 +623,8 @@ func _choose_squad() -> void:
 		for move: TechniqueData in _select.moves_for(index):
 			names.append(move.display_name)
 		moves.append("%s: %s" % [roster.monsters[index].name_at(0), ", ".join(names)])
+	await _key(KEY_ENTER)
+	await _wait(0.4)
 	await _key(KEY_ENTER)
 	var chosen: PackedStringArray = PackedStringArray()
 	for index: int in picked:
@@ -1605,6 +1627,8 @@ func _report() -> void:
 		levels.append("%s liv. %d" % [_name_of(monster), _monster_level.get(monster, 1)])
 	_log("FINE dopo %.1f s (run %.1f s): Focus %d, tecniche in coda %d, All-Out %d, carte %d, cure del domatore %d, F2 %d" % [
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
+	if _menus != null:
+		_log(_menus.report())
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
 	_log("mosse proposte: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode])

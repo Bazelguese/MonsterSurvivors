@@ -29,12 +29,18 @@ signal link_focus_requested(amount: float)
 ## sono i nemici che resteranno legati alla fine.
 signal link_preview_changed(reach: PackedInt32Array, broken: PackedByteArray, scales: PackedFloat32Array, linked: PackedVector2Array)
 
+## Nell'anteprima, il passo di una spinta contro un ostacolo: quello di un fotogramma.
+const SHOVE_PIECE: float = KNOCKBACK_SPEED / 60.0
+
 ## I numeri dei colpi legati (vuoto = spenti).
 @export var links_config: LinksConfig
 
 # Il filo di ogni nemico: 0 = slegato, altrimenti il numero del giro in cui è
 # stato legato. Un numero negativo aspetta un posto: preso da una mossa che
 # forse spezza la catena, quando i legati sono già il massimo.
+## Nella previsione: chi avrà già uno stato addosso per le mosse prima della coda
+## (Forked Lightning ci salta gratis).
+var _will_have_state: Dictionary[int, bool] = {}
 var _link: PackedInt32Array = PackedInt32Array()
 var _link_order: int = 0
 # 1 = sollevato da una reazione arrivata lungo i fili (Corrente ascensionale):
@@ -675,6 +681,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	var chain: PackedByteArray = PackedByteArray()
 	var scales: PackedFloat32Array = PackedFloat32Array()
 	var homes: Dictionary = {}  # dove sono arrivati i mostri che si spostano
+	_will_have_state.clear()
 	for place: int in moves.size():
 		var move: TechniqueData = moves[place]
 		var forecast: LaunchForecast = move.forecast if move.forecast != null else LaunchForecast.new()
@@ -703,6 +710,9 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 				end = _flow_end(big, points[0], end, links_config.grace_seconds if shot.last else forecast.interval)
 			for strike: Array in _would_strike(big, from, points[0], end):
 				_rehearse(shot, strike[0], strike[1])
+		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
+			for i: int in _strike_now.struck:
+				_will_have_state[i] = true
 		var broken: bool = not _went_wide(shot) and _settle_chain(shot)
 		reach.append(_strike_now.struck.size())
 		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
@@ -731,10 +741,11 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 
 
 # La strada che i tirati da Perno fanno in seconds secondi di gioco, come in
-# _update_enemies: chi è inchiodato perde la spinta.
+# _update_enemies: chi è inchiodato perde la spinta, e chi finisce contro un ostacolo si ferma lì.
 func _rehearse_travel(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
+	var obstacles: MapShape = _obstacles()
 	for i: int in _count:
 		if _knock[i] == Vector2.ZERO:
 			continue
@@ -742,8 +753,33 @@ func _rehearse_travel(seconds: float) -> void:
 			_knock[i] = Vector2.ZERO
 			continue
 		var step: Vector2 = _knock[i].limit_length(KNOCKBACK_SPEED * seconds)
-		_pos[i] += step
-		_knock[i] -= step
+		if obstacles == null or _is_airborne(i):
+			_pos[i] += step
+			_knock[i] -= step
+		else:
+			_knock[i] = _knock[i] - step if _rehearse_shove(i, step, obstacles) else Vector2.ZERO
+
+
+# La spinta `step` del nemico i su una mappa con gli ostacoli: falso se ne trova uno e finisce lì.
+# Come in _update_enemies, il passo che lo tocca può scivolare, e chi lo sfiora appena va avanti.
+func _rehearse_shove(i: int, step: Vector2, obstacles: MapShape) -> bool:
+	var floats: bool = _floats(i) and _state[i] != STATE_DOWNED
+	var direction: Vector2 = step.normalized()
+	var left: float = step.length()
+	while left > 0.0:
+		var from: Vector2 = _pos[i]
+		var to: Vector2 = from + direction * left
+		_pos[i] = obstacles.reached(from, to, floats)
+		if _pos[i] == to:
+			return true
+		left -= from.distance_to(_pos[i])
+		var piece: float = minf(left, SHOVE_PIECE)
+		left -= piece
+		to = _pos[i] + direction * piece
+		_pos[i] = obstacles.nearest_free(to, floats)
+		if (to - _pos[i]).dot(direction) > MapShape.ON_LINE:
+			return false
+	return true
 
 
 # Un colpo dell'anteprima: i conti di _after_strike, senza toccare i nemici.
@@ -925,7 +961,7 @@ func _chain_from(first: int, move: TechniqueData) -> PackedInt32Array:
 			var next: int = _next_in_chain(current, touched, move.chain_range * move.chain_range, move.chain_farthest)
 			if next == -1:
 				break
-			if free > 0 and _states_on(next) > 0:
+			if free > 0 and (_states_on(next) > 0 or _will_have_state.has(next)):
 				free -= 1
 			else:
 				jumps -= 1

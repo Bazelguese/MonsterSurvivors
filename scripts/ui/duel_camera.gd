@@ -29,6 +29,8 @@ var _creep: float = 0.0
 ## La scossa in corso (secondi che restano).
 var _shake_left: float = 0.0
 var _shake_amount: float = 0.0
+## Quanta scossa vuole il giocatore (Opzioni), 0-1.
+var shake_share: float = 1.0
 var _held: bool = false
 ## L'inquadratura chiesta mentre era ferma: {shot, seconds, sway}.
 var _waiting: Dictionary = {}
@@ -91,9 +93,9 @@ func go(shot: DuelShot, seconds: float, sway: float = 0.0) -> void:
 
 ## even_held: anche mentre è ferma per i colpi in arrivo (solo se non c'è niente da premere).
 func shake(amount: float, even_held: bool = false) -> void:
-	if (_held and not even_held) or amount * _config.shake_strength <= 0.0:
+	if (_held and not even_held) or amount * _config.shake_strength * shake_share <= 0.0:
 		return
-	_shake_amount = amount * _config.shake_strength
+	_shake_amount = amount * _config.shake_strength * shake_share
 	_shake_left = _config.shake_seconds
 
 

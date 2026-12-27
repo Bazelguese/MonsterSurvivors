@@ -1401,7 +1401,8 @@ func _check_direction() -> void:
 			var before: int = effects.active_count() + volumes.active_count()
 			stage.call("show_move", f, c)
 			await get_tree().process_frame
-			if effects.active_count() + volumes.active_count() <= before:
+			# Downpour parte dal suo colpo sul boss: la nuvola della partita la mostra il combattimento.
+			if effects.active_count() + volumes.active_count() <= before and move.duel.hit_sheet == null:
 				silent.append(move.display_name)
 			await get_tree().create_timer(0.05).timeout
 	_check(silent.is_empty(), "regia: ogni mossa della squadra fa partire un disegno (senza: %s)" % [silent])

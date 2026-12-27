@@ -5,7 +5,7 @@ class_name CanyonChecksThings
 ## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata: la partita sta ferma e i
 ## sistemi si fanno avanzare da qui.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 12
 const PUFFBALL: TechniqueData = preload("res://data/moves/nature/puffball.tres")
 const FAIRY_RING: TechniqueData = preload("res://data/moves/nature/fairy_ring.tres")

@@ -7,19 +7,35 @@ extends Resource
 ## (nearest_inside, walked, clipped): guardano solo la linea su cui ci si ferma. Sul bordo,
 ## svelte, per i tanti (is_outside, slid): risponde la griglia. Su bordo e ostacoli insieme,
 ## esatte, per pochi (is_free, nearest_free, stepped, reached, e shot_end per i proiettili):
-## `floats` dice se chi chiede fluttua, cioè passa sopra l'acqua. Senza linea le domande sul
-## bordo rispondono "sì, dove vuoi", e gli ostacoli valgono lo stesso.
+## `floats` dice se chi chiede fluttua, cioè passa sopra l'acqua. Per l'orda, che è di tanti,
+## c'è blocks: legge i segni della griglia e dice chi deve fare il passo esatto (stepped); e
+## c'è la griglia delle strade (routes), più rada, su cui cercare la via. Senza linea le
+## domande sul bordo rispondono "sì, dove vuoi", e gli ostacoli valgono lo stesso.
 ## Assi: x verso est, z verso sud (verso la camera); il centro del campo è
 ## vicino all'origine. Nei Vector2 la y è la z del mondo.
 
-## In walk_image: oltre la linea su cui ci si ferma.
+## In walk_image: oltre la linea su cui ci si ferma; vicino a una roccia o al bordo; vicino
+## all'acqua. Dove non c'è niente di tutto questo c'è 0.
 const OUTSIDE: int = 1
+const NEAR_ROCK: int = 2
+const NEAR_WATER: int = 3
+## I bit di route_image: la casella è chiusa per chi cammina, o per chi fluttua.
+const ROUTE_NO_WALK: int = 1
+const ROUTE_NO_FLOAT: int = 2
 ## Quanto un punto può scostarsi dalla linea ed esserci ancora sopra (unità). Chi si ferma
 ## contro un ostacolo ne resta fuori di tanto.
 const ON_LINE: float = 0.001
 ## Il lato di una casella dell'indice, in lunghezze medie di un pezzo: così in ogni casella
 ## ce ne sono pochi, per quanto fitti siano.
 const BUCKET_PIECES: float = 2.0
+## Le rive ricordate per la folla (pushed_free): il lato di un quadretto, e quanto si resta più in
+## là dalla riva perché vada bene anche dove è un po' curva. In celle delle altezze.
+const SHORE_SIDE: float = 0.5
+const SHORE_GAP: float = 0.02
+## In quante parti per lato si guarda un quadretto prima di fidarsi della sua riva; e il segno di
+## quelli di cui non ci si fida (un verso nullo: nessuno ci è mai oltre).
+const SHORE_LOOKS: int = 4
+const NO_SHORE: Vector4 = Vector4.ZERO
 
 ## Tutto il terreno, in unità del mondo.
 @export var rect: Rect2 = Rect2()
@@ -46,9 +62,15 @@ const BUCKET_PIECES: float = 2.0
 @export var eye_floor_image: Texture2D
 @export var eye_floor_min: float = 0.0
 @export var eye_floor_max: float = 0.0
-## Dove si può stare, un byte per ognuna delle altezze: 0 = sì, 1 = oltre la linea su cui
-## ci si ferma. 2 (roccia) e 3 (acqua) sono riservati: il forno per ora non li scrive.
+## Dove si può stare, un byte per ognuna delle altezze: 1 (OUTSIDE) = oltre la linea su cui
+## ci si ferma; dentro, 2 (NEAR_ROCK) o 3 (NEAR_WATER) = entro mezza diagonale di una cella
+## c'è un punto vietato, spazio di chi cammina compreso; 0 = in tutta la cella si passa. Negli
+## spigoli di acqua e guadi i segni sono un pelo più larghi del necessario.
 @export var walk_image: Texture2D
+## Le strade, per chi cerca la via: un byte per casella da route_side unità, coi bit
+## ROUTE_NO_WALK e ROUTE_NO_FLOAT, giudicata al centro come is_free. Riga = z, colonna = x.
+@export var route_image: Texture2D
+@export var route_side: float = 0.0
 @export var obstacles: Array[MapObstacle] = []
 ## I centri dei guadi.
 @export var fords: PackedVector2Array = PackedVector2Array()
@@ -81,11 +103,18 @@ var _bounds: Rect2 = Rect2()
 var _line_read: bool = false
 var _walk: PackedByteArray = PackedByteArray()
 var _walk_read: bool = false
+# Se nella griglia ci sono i segni di roccia e acqua, e quante celle ha in una riga.
+var _marked: bool = false
+var _walk_columns: int = 0
+var _routes: PackedByteArray = PackedByteArray()
+var _routes_read: bool = false
+var _routes_size: Vector2i = Vector2i.ZERO
 # Dove può stare chi cammina e chi fluttua, e dove può volare un proiettile. Si preparano
 # alla prima domanda.
 var _walkers: Ground = null
 var _floaters: Ground = null
 var _shots: Ground = null
+var _shores: Dictionary[Vector3i, Vector4] = {}  # punto e verso della riva (pushed_free)
 
 
 ## Le altezze di tutta la griglia, riga dopo riga. Si decodificano alla prima
@@ -169,6 +198,87 @@ func is_outside(p: Vector2) -> bool:
 	return _walk[row * grid_size().x + column] == OUTSIDE
 
 
+## Vero se la griglia dice anche dove sono rocce e acqua. Falso senza la sua immagine, senza
+## una linea su cui fermarsi, o con una griglia sfornata quando i segni non c'erano.
+func has_marks() -> bool:
+	if not _walk_read:
+		_read_walk()
+	return _marked
+
+
+## La domanda dei tanti: una lettura sola. Falso = in quel punto si può stare di sicuro
+## (is_free è vero). Vero = lì vicino c'è qualcosa che ferma, o si è fuori dalla mappa: chi
+## ci va deve fare il passo esatto (stepped). Una griglia senza segni (has_marks falso) non
+## sa niente, e la risposta è sempre vero.
+func blocks(p: Vector2, floats: bool) -> bool:
+	if not _walk_read:
+		_read_walk()
+	# Scritto così anche un punto senza numero (NAN) è fuori.
+	if not (_marked and p.x >= rect.position.x and p.x <= rect.end.x
+			and p.y >= rect.position.y and p.y <= rect.end.y):
+		return true
+	var mark: int = _walk[roundi((p.y - rect.position.y) / cell) * _walk_columns
+			+ roundi((p.x - rect.position.x) / cell)]
+	return mark != 0 and not (floats and mark == NEAR_WATER)
+
+
+## I segni, riga dopo riga (grid_size), per chi ha troppi punti da chiedere per chiamare blocks
+## a ognuno: 0 nella cella più vicina = in quel punto si può stare di sicuro, camminando e
+## fluttuando; per tutto il resto risponde blocks. Vuoti se non ci sono (has_marks falso). Si
+## leggono e basta.
+func marks() -> PackedByteArray:
+	return _walk if has_marks() else PackedByteArray()
+
+
+## Vero se la mappa ha la griglia delle strade.
+func has_routes() -> bool:
+	return not routes().is_empty()
+
+
+## La griglia delle strade, riga dopo riga, coi bit ROUTE_NO_WALK e ROUTE_NO_FLOAT. Vuota se
+## la mappa non ce l'ha: vuol dire "non si sa", non "tutto aperto". Si legge e basta.
+func routes() -> PackedByteArray:
+	if not _routes_read:
+		_read_routes()
+	return _routes
+
+
+## Quante caselle per riga (x) e quante righe (z); zero se la mappa non ha strade.
+func route_size() -> Vector2i:
+	if not _routes_read:
+		_read_routes()
+	return _routes_size
+
+
+## Il lato di una casella delle strade, in unità.
+func route_cell() -> float:
+	return route_side
+
+
+## L'angolo nord-ovest della prima casella delle strade: il suo centro è mezza casella più in
+## là.
+func route_origin() -> Vector2:
+	return rect.position
+
+
+## Il numero della casella delle strade in cui sta un punto; -1 fuori, o senza strade.
+func route_index(p: Vector2) -> int:
+	var size: Vector2i = route_size()
+	var at: Vector2 = (p - route_origin()) / route_side if size.x > 0 else Vector2.INF
+	# Scritto così anche un punto senza numero (NAN) è fuori.
+	if not (at.x >= 0.0 and at.x < size.x and at.y >= 0.0 and at.y < size.y):
+		return -1
+	return int(at.y) * size.x + int(at.x)
+
+
+## Il centro di una casella delle strade; senza strade non ce n'è nessuna, e torna INF.
+func route_point(index: int) -> Vector2:
+	var columns: int = route_size().x
+	if columns == 0:
+		return Vector2.INF
+	return route_origin() + Vector2(index % columns + 0.5, index / columns + 0.5) * route_side
+
+
 ## Il punto stesso se è dentro la linea su cui ci si ferma, se no il punto più vicino della
 ## linea.
 func nearest_inside(p: Vector2) -> Vector2:
@@ -248,6 +358,46 @@ func nearest_free(p: Vector2, floats: bool) -> Vector2:
 	return _ground(floats).nearest(p if p.is_finite() else start)
 
 
+## Come nearest_free, per la folla spinta contro una riva: `from` è il punto libero da cui p è
+## partito, con un passo corto (mezzo sure_step al più). Lì vicino la riva è quasi dritta: si
+## prova il lato trovato l'ultima volta in quel quadretto, che costa un quarto, e la domanda
+## esatta (is_free) dice se va bene; se no si cerca davvero. Il punto che torna è sempre libero;
+## di solito è SHORE_GAP più in là di quello più vicino, accanto a uno spigolo qualche centesimo.
+func pushed_free(from: Vector2, p: Vector2, floats: bool) -> Vector2:
+	var side: float = cell * SHORE_SIDE
+	if not p.is_finite() or side <= 0.0:
+		return nearest_free(p, floats)
+	var key := Vector3i(floori(p.x / side), floori(p.y / side), int(floats))
+	var shore: Variant = _shores.get(key)
+	if shore != null:
+		var line: Vector4 = shore
+		var out := Vector2(line.z, line.w)
+		var deep: float = (Vector2(line.x, line.y) - p).dot(out)
+		if deep > 0.0:
+			# Mai più in là di quanto è `from`: al di là di una lingua d'acqua non ci si finisce.
+			var gap: float = cell * SHORE_GAP
+			var moved: Vector2 = p + out * (deep + gap)
+			if (deep + gap) <= from.distance_to(p) + gap * 2.0 and is_free(moved, floats):
+				return moved
+	var near: Vector2 = nearest_free(p, floats)
+	if near != p and shore == null:
+		var out: Vector2 = p.direction_to(near)
+		_shores[key] = Vector4(near.x, near.y, out.x, out.y) if _is_shore(key, near, out) else NO_SHORE
+	return near
+
+
+# Vero se in tutto il quadretto, al di là di quella riva, non si può stare: se no (uno spigolo, il
+# bordo di un guado) spingerebbe via anche chi è in un punto libero.
+func _is_shore(key: Vector3i, near: Vector2, out: Vector2) -> bool:
+	var side: float = cell * SHORE_SIDE
+	for y: int in SHORE_LOOKS + 1:
+		for x: int in SHORE_LOOKS + 1:
+			var at: Vector2 = (Vector2(key.x, key.y) + Vector2(x, y) / SHORE_LOOKS) * side
+			if (near - at).dot(out) > cell * SHORE_GAP and is_free(at, key.z == 1):
+				return false
+	return true
+
+
 ## Dove arriva chi va da `from` verso `to` coi suoi piedi, o fluttuando: si ferma contro
 ## bordo e ostacoli, e spinto di sbieco ci scivola lungo. Come walked, a pezzi di una cella
 ## al più: ogni pezzo finisce in un punto libero, e fra un pezzo e l'altro si può tagliare
@@ -270,6 +420,12 @@ func stepped(from: Vector2, to: Vector2, floats: bool) -> Vector2:
 	for i: int in pieces:
 		at = ground.nearest(at + step / pieces)
 	return at
+
+
+## Un passo più corto di così, fra due punti liberi, non può aver scavalcato un ostacolo: è
+## quanto è largo il più sottile, con lo spazio di chi cammina. INF se non ce ne sono.
+func sure_step() -> float:
+	return _ground(false).thinnest * 2.0
 
 
 ## Dove arriva uno scatto dritto da `from` a `to`: `to` se il tratto è tutto libero, se no
@@ -354,13 +510,28 @@ func _read_walk() -> void:
 	_walk_read = true
 	if walk_image == null or stop_line().is_empty():
 		return
-	var image: Image = walk_image.get_image()
-	if image == null or image.get_size() != grid_size():
-		push_error("MapShape '%s': immagine di dove si può stare assente o di misura sbagliata." % resource_path)
-		return
+	_walk = _read_bytes(walk_image, grid_size(), "di dove si può stare")
+	_walk_columns = grid_size().x
+	_marked = _walk.has(NEAR_ROCK) or _walk.has(NEAR_WATER)
+
+
+func _read_routes() -> void:
+	_routes_read = true
+	if route_image != null and route_side > 0.0:
+		var size := Vector2i((rect.size / route_side).round())
+		_routes = _read_bytes(route_image, size, "delle strade")
+		_routes_size = Vector2i.ZERO if _routes.is_empty() else size
+
+
+# I byte di un'immagine a un canale solo; vuoto, con un errore, se manca o non è di `size`.
+func _read_bytes(texture: Texture2D, size: Vector2i, what: String) -> PackedByteArray:
+	var image: Image = texture.get_image()
+	if image == null or image.get_size() != size:
+		push_error("MapShape '%s': immagine %s assente o di misura sbagliata." % [resource_path, what])
+		return PackedByteArray()
 	if image.get_format() != Image.FORMAT_R8:
 		image.convert(Image.FORMAT_R8)
-	_walk = image.get_data()
+	return image.get_data()
 
 
 func _read_table(table: PackedFloat32Array, p: Vector2) -> float:
@@ -532,8 +703,10 @@ class Border:
 	func nearest(p: Vector2) -> Vector2:
 		if not p.is_finite():
 			return MapShape.nearest_on(p, line)
-		var reach: float = p.distance_to(_nearest_of(p, _sides.first_near(p))) + ON_LINE
-		return _nearest_of(p, _sides.around(p, reach))
+		var first: PackedInt32Array = _sides.first_near(p)
+		var near: Vector2 = _nearest_of(p, first)
+		var wider: PackedInt32Array = _sides.around(p, p.distance_to(near) + ON_LINE)
+		return near if wider == first else _nearest_of(p, wider)
 
 	## I lati vicini a un tratto (a meno di `pad`), e quelli a meno di `reach` da un punto.
 	func near_segment(from: Vector2, to: Vector2, pad: float = 0.0) -> PackedInt32Array:
@@ -637,8 +810,12 @@ class Ground:
 			var on_line: Vector2 = border.nearest(p)
 			if _is_open(on_line, 0.0):
 				return _closer(p, on_line, _nearest_of(p, _edges.around(p, p.distance_to(on_line))))
-		var near: Vector2 = _nearest_of(p, _edges.first_near(p))
-		near = _nearest_of(p, _edges.around(p, p.distance_to(near)))
+		var first: PackedInt32Array = _edges.first_near(p)
+		var near: Vector2 = _nearest_of(p, first)
+		# Chi è appena dentro di solito ritrova gli stessi pezzi: la risposta è già quella.
+		var wider: PackedInt32Array = _edges.around(p, p.distance_to(near))
+		if wider != first:
+			near = _nearest_of(p, wider)
 		if border != null:
 			near = _closer(p, near, _nearest_side(p, border.around(p, p.distance_to(near))))
 		return near if near.is_finite() else p

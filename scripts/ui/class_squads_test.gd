@@ -56,7 +56,9 @@ func _run() -> void:
 	await _check_class(_phase)
 	_phase += 1
 	if _phase < FIELD.size():
-		_tap(KEY_C)  # la scena si ricarica: dopo, questo nodo non c'è più
+		# C chiede conferma: giù sul sì e Invio. La scena si ricarica: dopo, questo nodo non c'è più.
+		for code: Key in [KEY_C, KEY_S, KEY_ENTER]:
+			_tap(code)
 		return
 	print("Mostri per classe: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
@@ -73,7 +75,7 @@ func _check_screen() -> void:
 	await _key(KEY_X)
 	_check("Stratega: 3 su 4, non si parte ancora", not _select.can_start() and _select.status_text().contains("3 di 4"), _select.status_text())
 	await _key(KEY_ENTER)
-	_check("e Invio non fa niente", _select._open)
+	_check("e Invio riporta a scegliere", _select._open and _select.step_now() == FirstState.Step.WHO)
 	await _key(KEY_8)
 	_check("col quarto si parte", _select._selected().size() == 4 and _select.can_start())
 	# Il primo del roster tolto e rimesso: adesso è l'ultimo scelto.
@@ -92,37 +94,27 @@ func _check_screen() -> void:
 	await _key(KEY_1)
 	_check("il terzo è rifiutato", _select._selected().size() == 2 and _refused == 2)
 	await _key(KEY_X)
-	_check("tornando allo Stratega ne mancano 2", _select._selected().size() == 2 and not _select.can_start())
+	_check("tornando allo Stratega ne mancano 2, perché si era tornati ai mostri", _select._selected().size() == 2 and not _select.can_start())
 	for k: int in FIELD.size():
-		var text: String = _select.class_text(k)
-		_check("la carta della classe dice \"%d mostri\"" % FIELD[k], text.to_lower().contains("%d mostri" % FIELD[k]), text)
+		await _key(KEYS_CLASS[k])
+		var text: String = _select.page().told()
+		_check("la classe dice \"%d mostri\"" % FIELD[k], text.to_lower().contains("%d mostri" % FIELD[k]), text)
 
 
-# Con 4 mostri linguette, passive e mosse stanno nello schermo, sopra le
-# classi, e le scritte nelle caselle. Passive e mosse si vedono di un mostro
-# alla volta: si guardano tutti.
+# Con 4 mostri i nomi, le passive e le mosse stanno nello schermo. Si guardano tutti.
 func _check_fits(team: Array[int]) -> void:
 	await _frames(3)
 	_check("scelti %s" % str(team), _select._selected() == PackedInt32Array(team), str(_select._selected()))
-	var row: Rect2 = Rect2()
+	await _key(KEY_Q)
 	var out: PackedStringArray = PackedStringArray()
 	for k: int in team:
 		_select.look_at(k)
 		await _frames(2)
-		var tiles: Array[ChoiceTile] = []
-		tiles.append_array(_select.tab_tiles())
-		tiles.append_array(_select.passive_tiles())
-		tiles.append_array(_select.move_tiles())
-		for tile: ChoiceTile in tiles:
-			var rect: Rect2 = tile.get_global_rect()
-			row = rect if row.size == Vector2.ZERO else row.merge(rect)
-			for text: Array in tile.measured_texts():
-				if float(text[2]) > float(text[3]) + 0.5:
-					out.append(str(text[0]))
-	_check("4 mostri: quattro linguette, una per mostro", _select.tab_tiles().size() == 4, str(_select.tab_tiles().size()))
-	_check("4 mostri: passive e mosse stanno nello schermo", row.position.x >= 0.0 and row.end.x <= 1920.0, str(row))
-	_check("4 mostri: la fila non arriva alle classi", row.end.y <= _select.class_tiles()[0].get_global_rect().position.y, "%s" % row.end.y)
-	_check("4 mostri: le scritte stanno nelle caselle", out.is_empty(), " | ".join(out))
+		for item: FirstPage.Item in _select.page().items():
+			if not Rect2(0.0, 0.0, 1920.0, 1080.0).encloses(item.box):
+				out.append(item.text)
+	_check("4 mostri: quattro nomi da cliccare", _select.page().spots(&"mate") == 4, str(_select.page().spots(&"mate")))
+	_check("4 mostri: le scritte stanno nello schermo", out.is_empty(), " | ".join(out))
 
 
 # --- 2. In partita ----------------------------------------------------------------
@@ -180,7 +172,7 @@ func _check_pact(who: String, count: int) -> void:
 	screen.slot_picked.disconnect(note)
 
 
-# Sceglie la classe e tanti mostri quanti ne vuole, poi Invio.
+# Sceglie la classe e tanti mostri quanti ne vuole, poi Invio, un passo alla volta.
 func _start_with(index: int) -> void:
 	await _key(KEYS_CLASS[index])
 	for k: int in _select.roster.monsters.size():
@@ -188,7 +180,8 @@ func _start_with(index: int) -> void:
 			await _key(KEYS_MONSTER[k])
 	if _pose == "select":
 		return
-	await _key(KEY_ENTER)
+	while _select._open:
+		await _key(KEY_ENTER)
 	await _frames(5)
 
 

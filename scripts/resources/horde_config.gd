@@ -46,3 +46,29 @@ extends Resource
 @export_range(0.0, 10.0, 0.1) var burst_clear_margin: float = 0.0
 @export_range(0.0, 10.0, 0.1) var burst_icon_margin: float = 0.0
 @export_range(0.01, 2.0, 0.01) var burst_fade_seconds: float = 0.15
+
+@export_group("Ostacoli della mappa")
+## Su una mappa con torrente e rocce la strada verso il domatore si cerca un pezzetto per
+## fotogramma, dentro un quadrato attorno a lui: metà del suo lato, in unità. Deve contenere
+## i punti in cui si nasce, e il giro che fanno. Chi è fuori va dritto e scivola.
+@export var field_reach: float = 0.0
+## Quante caselle si guardano al massimo in un fotogramma: di più = la strada si aggiorna
+## prima, ma ogni fotogramma costa di più.
+@export var field_cells_per_frame: int = 0
+## Dove nascono i nemici, sulla stessa mappa: se il punto tirato a sorte non va bene (ostacolo,
+## dentro lo schermo, giro troppo lungo) se ne tira un altro, fino a tante volte; poi si tiene il
+## migliore.
+@export var birth_tries: int = 0
+## Quanto può essere lunga al massimo la strada da lì al domatore, in volte la linea retta.
+@export var birth_detour: float = 0.0
+## Il balzo di un élite sopra una roccia, come quelli della squadra: di quanto passa sopra la sua
+## cima, e in quanta strada sale fin lassù e ne riscende (unità).
+@export var obstacle_leap_clearance: float = 0.0
+@export var obstacle_leap_rise: float = 0.0
+## Un gorgo, un'esca o una tempesta di sabbia che tira i nemici contro un ostacolo: con qualcuno
+## fermo lì contro gli altri si mettono in fila. In fila ci si muove, tirati o spinti dalla folla,
+## al massimo a questa parte della velocità del tiro (più alta = si radunano prima, ma tremano).
+@export_range(0.05, 1.0, 0.05) var pull_queue_speed: float = 1.0
+## E chi è tirato contro un ostacolo ci scivola lungo, ma se così si avvicina di meno di questa
+## parte del suo passo sta fermo (0 = scivola sempre).
+@export_range(0.0, 1.0, 0.05) var pull_held_below: float = 0.0

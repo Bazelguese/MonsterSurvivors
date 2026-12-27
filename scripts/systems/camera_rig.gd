@@ -127,8 +127,13 @@ var _hold_left: float = 0.0
 # Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza,
 # che torna a zero da sola) e scossa (unità, per i secondi che restano).
 var _punch: float = 0.0
+# La parte dello scatto che si vede sopra le rocce: tutto, o quanto ce ne sta (_ease_punch); e se
+# il colpo si è appena abbattuto, cioè se quella parte è ancora da decidere.
+var _fitted_punch: float = 0.0
+var _just_landed: bool = false
 var _shake: float = 0.0
 var _shake_left: float = 0.0
+var _shake_share: float = 1.0  # quanta ne vuole il giocatore (Opzioni)
 var _shake_time: float = 0.0
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
@@ -203,6 +208,7 @@ func _process(delta: float) -> void:
 		_lift = lerpf(_lift, terrain.height_at(_tamer + _offset), 1.0 if cut else 1.0 - exp(-free_config.height_follow * delta))
 	if _stays_above_rocks():
 		_follow_rise(_eye_at(target_offset, target_tilt, target_turn, target_distance), 1.0 if cut or free_config.roof_follow <= 0.0 else 1.0 - exp(-free_config.roof_follow * delta))
+		_ease_punch(delta)
 	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
@@ -422,6 +428,7 @@ func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a:
 	_landing = 0.0
 	var finale: bool = _queue_left == 0
 	_punch = config.finale_punch if finale else config.punch
+	_just_landed = true
 	_shake = config.finale_shake if finale else config.shake
 	_shake_left = config.shake_seconds * (2.0 if finale else 1.0)
 	if finale:
@@ -488,6 +495,12 @@ func on_shaken(amount: float) -> void:
 	if amount >= _shake or _shake_left <= 0.0:
 		_shake = amount
 		_shake_left = config.shake_seconds * 2.0
+
+
+## Da collegare al segnale shake_share_changed delle Opzioni. Mai più di 1: accanto alle rocce
+## il margine della telecamera è misurato sulla scossa intera.
+func on_shake_share_changed(share: float) -> void:
+	_shake_share = clampf(share, 0.0, 1.0)
 
 
 # --- Inquadrature -----------------------------------------------------------
@@ -725,8 +738,7 @@ func _follow_rise(eye: Vector3, share: float) -> void:
 
 
 # Lo scatto del colpo non la fa alzare: ne passa solo la parte che non chiede più salita di
-# quella che c'è già. Si parte da ferma e si va avanti fino al primo punto che non va, così
-# mentre lo scatto si spegne quella parte non salta.
+# quella che c'è già. Si parte da ferma e si va avanti fino al primo punto che non va.
 func _fitting_punch() -> float:
 	var fits: float = 0.0
 	while fits < _punch:
@@ -743,17 +755,28 @@ func _fitting_punch() -> float:
 	return _punch
 
 
+# Mentre la vista viaggia quella parte può cambiare di colpo, e lo scatto arriverebbe in ritardo o
+# tornerebbe indietro: si prende intera solo quando il colpo si abbatte, poi non ricresce, e se deve
+# calare lo fa alla velocità con cui lo scatto si spegne (intanto è la salita a tenere l'occhio fuori
+# dalla pietra). Dove niente la limita è sempre _punch.
+func _ease_punch(delta: float) -> void:
+	if _punch > 0.0:
+		_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance)))
+	var fits: float = _fitting_punch()
+	if not _just_landed or fits < _fitted_punch:
+		fits = minf(move_toward(_fitted_punch, minf(fits, _fitted_punch), delta * config.punch_recovery), _punch)
+	_fitted_punch = fits
+	_just_landed = false
+
+
 func _apply() -> void:
 	var look: Vector3 = Vector3(_tamer.x + _offset.x, _lift, _tamer.y + _offset.y)
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
-		var amount: float = _shake * minf(fade, 1.0)
+		var amount: float = _shake * minf(fade, 1.0) * _shake_share
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
-	var punch: float = _punch
-	if _punch > 0.0 and _stays_above_rocks():
-		_rise = maxf(_rise, _least_rise(_eye_at(_offset, _tilt, _turn, _distance)))
-		punch = _fitting_punch()
+	var punch: float = minf(_fitted_punch, _punch) if _stays_above_rocks() else _punch
 	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - punch))
 	# Sopra le rocce si alza e si inclina di più. L'inclinazione vera parte qui sotto, insieme
 	# alla rotazione: chi disegna sprite non deve restare indietro nemmeno di un fotogramma.

@@ -11,7 +11,7 @@ const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
 const RITORNO: ReactionData = preload("res://data/reactions/ritorno.tres")
 ## Stratega (X) con furetto, medusa, talpa e LEMURe (che ha la batteria).
-const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
+const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.

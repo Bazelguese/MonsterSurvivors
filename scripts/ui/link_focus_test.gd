@@ -11,7 +11,7 @@ extends LinksTest
 ##                      finto: xvfb-run -a -s "-screen 0 1920x1080x24")
 ## Senza opzioni si gioca come sempre coi colpi legati accesi.
 
-const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
+const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const GEM: Dictionary = MoveGemData.Id
 const TRAIT: Dictionary = MoveCharacterData.Id
 const FORKED: TechniqueData = preload("res://data/moves/lightning/forked_lightning.tres")
@@ -1129,9 +1129,9 @@ func _shoot() -> void:
 			team = int(arg.trim_prefix("--team="))
 	var keys: Array[Key] = FOUR_KEYS
 	if team == 3:
-		keys = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+		keys = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 	elif team == 2:
-		keys = [KEY_C, KEY_1, KEY_2, KEY_ENTER]
+		keys = [KEY_C, KEY_1, KEY_2, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 	await _prepare(keys)
 	_meet()
 	_rng.seed = SEED

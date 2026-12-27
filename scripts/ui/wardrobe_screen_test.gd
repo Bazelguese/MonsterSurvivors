@@ -59,10 +59,8 @@ func _check_data() -> void:
 
 
 func _check_opening() -> void:
-	var tile: ChoiceTile = _select.wardrobe_tile()
-	_check("accanto alle classi c'è la casella del guardaroba", tile != null and tile.key_text == "G" and tile.subtitle == "di classe" and _inside([tile]) and _select.class_tiles().all(func(one: ChoiceTile) -> bool: return not one.get_global_rect().intersects(tile.get_global_rect())))
-	_check("e le sue scritte ci stanno", _fits([tile]) and _fits(_select.class_tiles()))
 	await _key(KEY_X)
+	_check("al passo della classe si legge il guardaroba, e cosa indossa", _worn("gli abiti di classe"))
 	await _shot("0_squadra")
 	await _key(KEY_G)
 	_check("G apre il guardaroba", _screen.is_open() and _screen.view().is_running())
@@ -91,7 +89,7 @@ func _check_whole() -> void:
 		await _key(KEY_D)
 		if k > 1:
 			await _shot("set_%d" % (k - 1))
-	_check("la classe sotto non è cambiata: qui i tasti sono del guardaroba", _select.current_monster() == -1)
+	_check("sotto non è cambiato niente: qui i tasti sono del guardaroba", _select.current_monster() == 0 and _select._selected().is_empty() and _select._class == 1)
 
 
 func _check_parts() -> void:
@@ -132,15 +130,15 @@ func _check_mouse() -> void:
 func _check_leaving() -> void:
 	await _key(KEY_ESCAPE)
 	_check("Esc torna alla squadra e la vista smette di disegnare", not _screen.is_open() and not _screen.view().is_running())
-	_check("la casella dice cosa indossa, col ritratto", _select.wardrobe_tile().subtitle == "Palombaro" and _select.wardrobe_tile().picture == _screen.look().sets[0].face)
+	_check("la schermata dice cosa indossa, e i tre domatori ce l'hanno addosso", _worn("Palombaro") and _select.stage().views().all(func(view: TamerView) -> bool: return view.is_running() and view._shown.sets == _screen.look().sets))
 	await _shot("4_squadra")
-	await _click(_select.wardrobe_tile())
+	await get_tree().create_timer(SquadSelect.CLICK_WAIT + 0.05, true, false, true).timeout
+	await _click_at(_select.page().spot_of(&"wardrobe").get_center())
 	_check("anche il clic lo apre, su quello che indossa", _screen.is_open() and _screen.look().sets[0].title == "Palombaro")
 	await _key(KEY_ENTER)
 	_check("Invio lo chiude, e la partita non parte", not _screen.is_open() and _told.is_empty())
-	for key: Key in [KEY_1, KEY_2, KEY_3, KEY_4] as Array[Key]:
+	for key: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
 		await _key(key)
-	await _key(KEY_ENTER)
 	_check("alla partenza dice prima cosa indossa e poi la classe", _told.size() == 2 and _told[0] is TamerLook and (_told[0] as TamerLook).sets[0].title == "Palombaro" and _told[1] == _select.roster.classes[1])
 
 
@@ -193,6 +191,11 @@ func _key(code: Key) -> void:
 		await _frames(2)
 
 
+# Quello che la schermata sotto dice del guardaroba.
+func _worn(what: String) -> bool:
+	return _select.page().told().contains("G il guardaroba. Adesso: %s." % what)
+
+
 func _hover(on: Control) -> void:
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 	motion.position = on.get_global_rect().get_center()
@@ -203,12 +206,16 @@ func _hover(on: Control) -> void:
 
 func _click(on: Control) -> void:
 	await _hover(on)
+	await _click_at(on.get_global_rect().get_center())
+
+
+func _click_at(at: Vector2) -> void:
 	for pressed: bool in [true, false]:
 		var click: InputEventMouseButton = InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = pressed
-		click.position = on.get_global_rect().get_center()
-		click.global_position = click.position
+		click.position = at
+		click.global_position = at
 		get_viewport().push_input(click, true)
 		await _frames(2)
 

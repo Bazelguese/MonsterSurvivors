@@ -123,7 +123,12 @@ var _numbers: DuelStageConfig = DEFAULT_CONFIG
 var _scenery: DuelScenery
 var _root: Node3D
 var _setup: DuelSetup
+## I mostri con lo scheletro si muovono con le ossa.
+var _bones: bool = true
+## Gli scheletri che potrebbero servire a duello aperto: tenuti qui restano in memoria.
+var _spare_bones: Array[RigData] = []
 var _camera: DuelCamera
+var _shake_share: float = 1.0
 var _front: DuelFront
 var _sparks: DuelSparks
 var _acts: DuelActs = DuelActs.new(self)
@@ -307,6 +312,13 @@ func later(seconds: float, what: Callable) -> void:
 	_later.append({"left": seconds, "what": what})
 
 
+## Da collegare al segnale shake_share_changed delle Opzioni.
+func on_shake_share_changed(share: float) -> void:
+	_shake_share = share
+	if _camera != null:
+		_camera.shake_share = share
+
+
 ## Da collegare al segnale pace_changed del duello: Invio tenuto, tutto corre.
 func on_pace_changed(speed: float) -> void:
 	_speed = speed
@@ -401,6 +413,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss_data = boss
 	_boss = null
 	_numbers = config if config != null else DEFAULT_CONFIG
+	# --no-bones: le prove si possono rifare anche col disegno intero.
+	_bones = _numbers.bones and not OS.get_cmdline_user_args().has("--no-bones")
 	_scenery = DuelScenery.new()
 	_scenery.name = "Scenery"
 	_root.add_child(_scenery)
@@ -430,11 +444,16 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_tamer.dress(setup.tamer_class, setup.tamer_look, _numbers.tamer_height, _numbers.tamer_at, _numbers)
 	_places = _numbers.places(setup.fighters.size()).duplicate()
 	_stages.clear()
+	_spare_bones.clear()
 	for i: int in mini(setup.fighters.size(), _places.size()):
 		var fighter: DuelFighter = setup.fighters[i]
 		var stage: int = fighter.stage - 1
 		_stages.append(fighter.stage)
-		_fighters.append(_add_figure("Fighter%d" % i, fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not _faces_right(fighter.monster, stage)))
+		_fighters.append(_add_figure("Fighter%d" % i, fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not _faces_right(fighter.monster, stage), RigFigure.new()))
+		_wear_bones(i)
+		# Chi salvandosi torna allo stadio 1 (la medusa) avrà pronto anche quel corpo: caricarlo a metà scena farebbe uno scatto.
+		if fighter.monster.rescue_from_stage > 0 and stage > 0:
+			_spare_bones.append(fighter.monster.rig_at(0))
 	_boss = DuelBoss.new()
 	_boss.name = "Boss"
 	_root.add_child(_boss)
@@ -445,6 +464,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_shield_ring.scale = Vector3(SHIELD_RING_SCALE, 1.0, SHIELD_RING_SCALE)
 	_shield_ring.visible = false
 	_camera = DuelCamera.new()
+	_camera.shake_share = _shake_share
 	_camera.name = "Camera"
 	_root.add_child(_camera)
 	_camera.view_changed.connect(_on_view_changed)
@@ -2016,6 +2036,7 @@ func on_fighter_stage_changed(fighter: int, stage: int) -> void:
 	_name_before = name_of(fighter)
 	_stages[fighter] = stage
 	_fighters[fighter].show_sprite(data.sprite_at(stage - 1), _sprite_size(data, stage - 1), not _faces_right(data, stage - 1))
+	_wear_bones(fighter)
 	_place_rings()
 	_burst(_places[fighter], SHIELD_COLOR, 1.4, 0.0)
 
@@ -2098,12 +2119,27 @@ func knocked_out_fighters() -> Array:
 # --- Costruzione ---
 
 # Una figura in piedi sul terreno. mirrored = specchiata in orizzontale.
-func _add_figure(title: String, texture: Texture2D, height: float, ground: Vector3, mirrored: bool) -> DuelFigure:
-	var figure: DuelFigure = DuelFigure.new()
+func _add_figure(title: String, texture: Texture2D, height: float, ground: Vector3, mirrored: bool, figure: DuelFigure = DuelFigure.new()) -> DuelFigure:
 	figure.name = title
 	_root.add_child(figure)
 	figure.setup(texture, height, ground, mirrored, _numbers)
 	return figure
+
+
+# Un mostro che ha lo scheletro si muove con quello, se le ossa sono accese.
+func _wear_bones(fighter: int) -> void:
+	var data: MonsterData = _setup.fighters[fighter].monster
+	var stage: int = _stages[fighter] - 1
+	(_fighters[fighter] as RigFigure).wear(data.rig_at(stage) if _bones else null, data.sprite_at(stage), not _faces_right(data, stage))
+
+
+## Da collegare al segnale bones_toggled del tasto di debug (BonesKey): tutti con le ossa, o tutti
+## col disegno intero.
+func on_bones_toggled() -> void:
+	_bones = not _bones
+	print("Ossa dei mostri: %s" % ("accese" if _bones else "spente"))
+	for fighter: int in _fighters.size():
+		_wear_bones(fighter)
 
 
 # Un anello in piedi attorno a una figura, rivolto alla camera e sempre

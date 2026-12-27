@@ -284,6 +284,8 @@ func _check_data() -> void:
 	_check(bad.is_empty(), "ogni mossa ha il suo intervento, diverso dagli altri, coi numeri scritti giusti, o non si usa in difesa %s" % ", ".join(bad))
 	_check(attacking.has("Flare") and attacking.has("Wildfire") and not attacking.has("Blaze Trail") and not attacking.has("Riparo"), "%d non si usano in difesa: del Fuoco resta Blaze Trail, delle comuni Riparo" % attacking.size())
 	_check(_duel_config().default_intervention != null, "c'è l'intervento di riserva")
+	_new_duel([_fighter(TALPA)])
+	_same(_duel.boss.attack_list().map(func(attack: BossAttackData) -> String: return attack.display_name), ["Prova"], "il boss di questa prova ha un attacco solo, quello dei conti")
 
 
 func _duel_config() -> DuelConfig:
