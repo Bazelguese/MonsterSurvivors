@@ -3,6 +3,7 @@ Le misure sono quelle della scultura (padrone_body.py): x di lato, y in alto, z 
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 from sculpt_core import V, unit
 
@@ -168,7 +169,11 @@ def face_skin(form, clay, at, bones, pose):
     return s
 
 
-def cloth_skin(form, clay, at, bones, pose):
+# Entro quanto dalla gamba la stoffa la segue del tutto, e oltre quanto per niente.
+CLOSE = dict(up=(.05, .20), down=(.07, .26))
+
+
+def cloth_skin(form, clay, at, bones, pose, legs):
     s = Skin(form, at, bones)
     up = pose == "up"
     p, group = s.p, np.array(clay.groups)[form["group"]]
@@ -217,7 +222,15 @@ def cloth_skin(form, clay, at, bones, pose):
     low = low * (sum(shares.values()) > 1e-5)
     coat = group == "coat"
     s.w = np.where(coat[:, None], s.w * (1 - low)[:, None] + flap * low[:, None], s.w)
-    s.smooth(2)
+    # dove il cappotto sta appoggiato alle cosce si muove con loro: così non lo bucano
+    leg = [bones.index(n + q) for n in ("thigh", "shin") for q in "LR"]
+    below = legs.w[:, leg].sum(1) > .25
+    far, who = cKDTree(legs.p[below]).query(p, 6)
+    close = (1 - step(far[:, 0], *CLOSE[pose])) * coat * (axis > .24)
+    near = 1 / np.maximum(far, .01)
+    under = (legs.w[below][who] * near[:, :, None]).sum(1) / near.sum(1, keepdims=True)
+    s.w = s.w * (1 - close)[:, None] + under * close[:, None]
+    s.smooth(3)
     s.elbows()
     # il cappuccio: sulla testa va con lei, attorno al collo col collo
     hood = group == "hood"
@@ -250,7 +263,7 @@ def limbs_skin(form, clay, at, bones, pose):
         m, long = palm(pose, sign)
         q = (p - at["hand" + side]) @ m
         reach = np.minimum(away(p, at["fore" + side], at["hand" + side]), away(p, at["hand" + side], at["hand" + side] + m @ V(0, 0, .60)))
-        mine = (reach < .36) & (p[:, 0] * sign > .30) & (p[:, 1] < at["fore" + side][1] + .2)
+        mine = (reach < .36) & (p[:, 0] * sign > (.30 if pose == "up" else .12)) & (p[:, 1] < at["fore" + side][1] + .2)
         if pose == "down":
             mine &= p[:, 2] > at["fore" + side][2] - .2
         hand[side] = mine, q, long

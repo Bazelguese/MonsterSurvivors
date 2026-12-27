@@ -1,6 +1,6 @@
 # Il Padrone: progetto
 
-**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è fatto, aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_corpo.mp4`; la prova della testa di prima: `testa_padrone.mp4`.
+**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è fatto, aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
 
 ## Perché lui
 È l'unico boss che è una creatura domata, in un gioco sulle creature, e la lettura di Davide (`docs/TEMI_BOSS.md`) gli dà una storia che si vede dal corpo. Il Coro resta un candidato valido: ha già il corpo (C1).
@@ -29,7 +29,7 @@ Davide: "i modelli 3d non possono presentare errori o cose che renda chiaro che 
 |---|---|
 | Aspetta | In piedi male, ondeggia. Ogni tanto si liscia la faccia di lui. |
 | L'ordine | Tende la mano, aspetta, si guarda attorno. Nessuno risponde. |
-| Metà vita | Il cappuccio cade sulle spalle, si strappa la faccia e va a quattro zampe. La faccia le resta appesa al collo: lo odia e non se ne libera. |
+| Metà vita | Afferra la faccia di lui, tira a strappi, se la trova in mano: sotto c'è il teschio della bestia, con gli occhi rossi scoperti. La guarda un attimo, poi crolla a quattro zampe e il cappotto si spacca. La faccia gli resta appesa al collo: lo odia e non se ne libera. (Il cappuccio non cade sulle spalle, come diceva il progetto: se ne va coi brandelli. Scelta di Claude.) |
 | A terra | Si sdraia dando le spalle alla faccia. |
 | Vinto | Prova a rimettersela, non ci riesce, la posa davanti a te. Si accuccia e aspetta un ordine. |
 
@@ -42,12 +42,12 @@ La regola di combattimento ("ti imita") resta quella di `docs/PROGETTI_BOSS_QUAR
 
 ## Passi, uno alla volta, dopo ognuno il giudizio di Davide
 - **P1, il corpo (fatto il 2026-12-27):** intero, in piedi e a quattro zampe, nella vetrina, con lo scheletro e il controllo degli incastri.
-- **P2, i movimenti:** camminata, ordine, metà vita, corsa, caduta, fine. Partono dal filmato in `docs/bozze/camminate_boss/`.
+- **P2, i movimenti (fatto il 2026-12-27):** in piedi fermo, si liscia la faccia, ordine, camminata, colpito, caduta, a terra, si rialza, metà vita; a quattro zampe fermo, camminata, corsa, colpito, caduta, a terra, si rialza, fine. Nella vetrina, coi tasti 1-8 e 0.
 - **P3, il duello:** al posto di uno dei quattro boss, coi suoi numeri.
 - **P4, gli attacchi e la regola.**
 - **P5, la tana.**
 - **P6, la prova generale.**
 
 ## Decide Davide
-1. Se il corpo va bene così.
-2. Più avanti, prima di P3: quale dei quattro posti prende.
+1. Se i movimenti vanno bene così.
+2. Prima di P3: quale dei quattro posti prende.
