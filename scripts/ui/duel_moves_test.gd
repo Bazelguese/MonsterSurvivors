@@ -125,6 +125,8 @@ func _new_duel(fighters: Array, focus: float = 100.0, types: Array[TypeData] = [
 	if _duel != null:
 		_duel.free()
 	_boss = (load("res://data/bosses/rampasso.tres") as BossData).duplicate() as BossData
+	# I conti sono scritti sui suoi quattro attacchi: quelli che aggiunge il corpo li prova test_duel_blows.
+	_boss.body = null
 	_boss.types = types
 	_boss.max_hp = hp
 	# Attacchi semplici: tre colpi da 10, senza elemento.

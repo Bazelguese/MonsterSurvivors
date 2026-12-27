@@ -74,7 +74,10 @@ func _new_duel(setup: DuelSetup, config: DuelConfig = CONFIG) -> void:
 	_duel = DuelSystem.new()
 	_duel.config = config
 	_duel.chart = CHART
-	_duel.boss = BOSS
+	# Solo gli attacchi su uno solo: spazzate e pugni, che il corpo aggiunge, li prova test_duel_blows.
+	var boss: BossData = BOSS.duplicate() as BossData
+	boss.body = null
+	_duel.boss = boss
 	_duel.all_out = ALL_OUT
 	add_child(_duel)
 	_duel.set_process(false)  # dopo add_child: entrando nella scena Godot lo riaccende

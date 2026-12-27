@@ -1,0 +1,101 @@
+class_name DuelBlows
+extends RefCounted
+## Chi prende ogni colpo dell'attacco del boss: di solito uno solo; con una spazzata tutti, domatore e
+## mostri; con i pugni a terra un bersaglio a caso per colpo, sorteggiato prima che si scelga chi
+## interviene. Sono attacchi di chi ha un corpo (BossBodyData): senza, ogni attacco è su uno solo.
+## È un pezzo del sistema Duello, come DuelBossRule: lo crea DuelSystem. I bersagli sono 0 = domatore,
+## i+1 = mostro i. La previsione (DuelInterventions.predict) e i colpi veri chiedono tutti qui.
+
+enum Spread { ONE, ALL, SCATTERED }
+
+var duel: DuelSystem
+var spread: Spread = Spread.ONE
+## Per i pugni: chi prende ogni colpo.
+var drawn: PackedInt32Array = PackedInt32Array()
+
+
+func _init(system: DuelSystem) -> void:
+	duel = system
+
+
+static func spread_of(boss: BossData, attack: BossAttackData) -> Spread:
+	if attack == null or boss.body == null or attack == boss.special:
+		return Spread.ONE
+	if attack.scattered:
+		return Spread.SCATTERED
+	return Spread.ALL if attack.gesture == BossAttackData.Gesture.SWEEP and not boss.body.sweep_shares.is_empty() else Spread.ONE
+
+
+## Comincia un attacco di hits colpi; chosen è il bersaglio che il boss aveva in mente (-1 = il
+## domatore, i = il mostro i), lured se ce l'ha attirato un'esca o un amo. Dice il bersaglio vero: con
+## una spazzata il domatore (gli altri la prendono insieme), coi pugni chi ne prende di più.
+func aim(attack: BossAttackData, chosen: int, lured: bool, hits: int) -> int:
+	spread = spread_of(duel.boss, attack)
+	drawn.clear()
+	match spread:
+		Spread.ALL:
+			return -1
+		Spread.SCATTERED:
+			var able: PackedInt32Array = standing()
+			for hit: int in hits:
+				# Un'esca se ne tira addosso i primi due.
+				drawn.append(chosen + 1 if lured and hit < 2 else able[randi_range(0, able.size() - 1)])
+			return _most_hit() - 1
+	return chosen
+
+
+# Chi prende più colpi; a pari, chi prende il primo.
+func _most_hit() -> int:
+	var best: int = drawn[0]
+	for who: int in drawn:
+		if drawn.count(who) > drawn.count(best):
+			best = who
+	return best
+
+
+## Chi può prendere un colpo: il domatore e i mostri in piedi e sopra terra.
+func standing() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array([0])
+	for i: int in duel._setup.fighters.size():
+		if duel._targetable(i):
+			out.append(i + 1)
+	return out
+
+
+## Che parte del danno fa ogni colpo a chi lo prende.
+func share() -> float:
+	if spread != Spread.ALL:
+		return 1.0
+	var out: float = duel.boss.body.sweep_share(duel._setup.fighters.size())
+	# Il colpo caricato, che prenderebbe tutti comunque, qui è solo più forte.
+	return out * (1.0 + duel._rule.data.amount) if duel._rule.sweeping else out
+
+
+## Vero se l'intervento protegge anche chi non è il bersaglio.
+func shields_all() -> bool:
+	return spread == Spread.ALL
+
+
+## Vero se la riduzione dell'intervento vale per il colpo su who. taker = chi li prende al posto del
+## bersaglio.
+func covers(who: int, taker: int) -> bool:
+	return spread != Spread.SCATTERED or who == taker
+
+
+## Chi prende il colpo hit, in ordine: l'ultimo è quello a cui il colpo è diretto. taker = chi prende
+## quelli del bersaglio (il bersaglio stesso, o chi si è messo in mezzo).
+func victims(hit: int, taker: int) -> PackedInt32Array:
+	match spread:
+		Spread.ALL:
+			var out: PackedInt32Array = standing()
+			out.remove_at(0)
+			out.append(0)
+			return out
+		Spread.SCATTERED:
+			return PackedInt32Array([taker if drawn[hit] == duel._help.aimed else drawn[hit]])
+	return PackedInt32Array([taker])
+
+
+## I colpi che l'intervento può fermare: nei pugni solo quelli sul bersaglio.
+func is_guarded(hit: int) -> bool:
+	return spread != Spread.SCATTERED or drawn[hit] == duel._help.aimed

@@ -42,6 +42,10 @@ def quat(m):
     x = np.copysign(x, m[2, 1] - m[1, 2])
     y = np.copysign(y, m[0, 2] - m[2, 0])
     z = np.copysign(z, m[1, 0] - m[0, 1])
+    if w < 1e-3:
+        # Mezzo giro: i segni qui sopra non dicono più niente, si prendono dal lato più lungo.
+        k = int(np.argmax([x * x, y * y, z * z]))
+        x, y, z = (m + m.T)[k] / 2 + np.eye(3)[k]
     q = np.array([x, y, z, w])
     return q / np.linalg.norm(q)
 
@@ -439,9 +443,10 @@ def edged(img, solid, side, edge):
     return np.concatenate([color, around[:, :, None] * 255], 2).round().astype(np.uint8)
 
 
-def write_glb(path, model, png, clips, fps, name="Tamer", skinned=None):
+def write_glb(path, model, png, clips, fps, name="Tamer", every=False, skinned=None):
     """clips: {nome: (elenco di pose, si ripete)}. Vuoto = una cosa ferma: niente ossa, a meno che
-    skinned sia vero (un pezzo da cucire addosso a chi i movimenti li ha)."""
+    skinned sia vero (un pezzo da cucire addosso a chi i movimenti li ha). every: un osso che si sposta
+    in un movimento ha il suo posto scritto in tutti, così passando da uno all'altro non resta spostato."""
     skinned = bool(clips) if skinned is None else skinned
     blob = bytearray()
     views, accessors = [], []
@@ -491,6 +496,7 @@ def write_glb(path, model, png, clips, fps, name="Tamer", skinned=None):
             node["children"] = kids
         nodes.append(node)
     nodes.append(dict(name="Body", mesh=0, skin=0) if skinned else dict(name="Body", mesh=0))
+    shifts = {bone for poses, _loop in clips.values() for p in poses for bone, (_r, move) in p.items() if np.abs(move).max() > 1e-6} if every else set()
     animations = []
     for clip, (poses, _loop) in clips.items():
         times = accessor(np.arange(len(poses)) / fps, "SCALAR", 5126, None, True)
@@ -503,7 +509,7 @@ def write_glb(path, model, png, clips, fps, name="Tamer", skinned=None):
             samplers.append(dict(input=times, output=accessor(turns, "VEC4", 5126), interpolation="LINEAR"))
             channels.append(dict(sampler=len(samplers) - 1, target=dict(node=k, path="rotation")))
             moves = np.array([p.get(bone, (np.eye(3), np.zeros(3)))[1] for p in poses])
-            if np.abs(moves).max() > 1e-6:
+            if bone in shifts or np.abs(moves).max() > 1e-6:
                 base = np.array(nodes[k]["translation"])
                 samplers.append(dict(input=times, output=accessor(moves + base, "VEC3", 5126), interpolation="LINEAR"))
                 channels.append(dict(sampler=len(samplers) - 1, target=dict(node=k, path="translation")))

@@ -100,6 +100,10 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	attack.ring_seconds = 0.4
 	var attacks: Array[BossAttackData] = [attack]
 	boss.attacks = attacks
+	# Solo l'attacco di prova: quelli del corpo in 3D (presa, pugni, spazzate) li ha test_duel_blows.
+	if boss.body != null:
+		boss.body = boss.body.duplicate() as BossBodyData
+		boss.body.attacks = []
 	_duel = DuelSystem.new()
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
@@ -300,7 +304,7 @@ func _check_forecasts() -> void:
 			for i: int in 3:
 				_duel._life[i] = 400.0
 			_duel._tamer_hp = 70
-			_duel._help._life_at_start = 70.0 if case[0] == 0 else 400.0
+			_duel._help._lives_at_start[case[0]] = 70.0 if case[0] == 0 else 400.0
 			_duel._lines._values[0] = 2 if _duel._lines.line(0) != null else 0
 			_duel._states.apply(S.BURN, 2)
 			_duel._help.soak[case[0]] = 7.0
@@ -427,7 +431,7 @@ func _check_parts() -> void:
 	_same(_duel._tamer_hp, 96, "sul domatore vale −30%, e la cura")
 	_case("water/ebb_tide")
 	_duel._life[1] = 80.0
-	_duel._help._life_at_start = 80.0
+	_duel._help._lives_at_start[2] = 80.0
 	_help_with(0, 1)
 	_same([_life(1), _duel.is_fighter_down(1)], [48, false], "Ebb Tide: chi cade si rialza col 60% di quello che ha perso")
 	_case("water/bubble_guard", 2, 3)

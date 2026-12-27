@@ -152,12 +152,23 @@ func change_squad() -> void:
 
 ## Il duello ricomincia contro il boss dopo; lo ricorda anche chi torna qui dal gioco.
 func change_boss() -> void:
-	DuelGate.practice_boss = _next_boss()
+	_pass_on()
+	DuelGate.practice_boss = _boss
 	get_tree().reload_current_scene()
+
+
+func _pass_on() -> void:
+	_boss = _next_boss()
 
 
 func _next_boss() -> BossData:
 	return bosses[(bosses.find(_boss) + 1) % bosses.size()]
+
+
+# Chi ha lo stesso corpo si riconosce dagli elementi.
+func _next_text() -> String:
+	var next: BossData = _next_boss()
+	return "Cambia elementi: %s" % next.elements_text() if next.title() == _boss.title() else "Cambia boss: %s" % next.title()
 
 
 # Sotto il giro, in alto a sinistra: il tasto e chi viene dopo.
@@ -169,7 +180,7 @@ func _show_next_boss() -> void:
 	add_child(layer)
 	var next: ChoiceMini = ChoiceMini.new()
 	next.name = "NextBoss"
-	next.setup("Tab", "Cambia boss: %s" % _next_boss().display_name)
+	next.setup("Tab", _next_text())
 	next.position = NEXT_BOSS_AT
 	next.pressed.connect(change_boss)
 	layer.add_child(next)
@@ -388,6 +399,25 @@ func _auto_target() -> void:
 
 # --- I controlli ---
 
+# Il giro di Tab: ognuno una volta, chi ha il corpo compreso, e poi da capo.
+func _check_next() -> void:
+	var first: BossData = _boss
+	_boss = bosses[0]
+	var seen: Array[BossData] = []
+	var said: PackedStringArray = PackedStringArray()
+	for k: int in bosses.size():
+		if not seen.has(_boss):
+			seen.append(_boss)
+		said.append(_next_text())
+		_pass_on()
+	_check(seen.size() == bosses.size() and _boss == bosses[0], "Tab: ogni boss una volta, poi da capo (%d)" % seen.size())
+	var clear: bool = true
+	for k: int in said.size():
+		clear = clear and not said.slice(k + 1).has(said[k])
+	_check(clear, "Tab: la scritta dice cosa cambia (%s)" % ", ".join(said))
+	_boss = first
+
+
 func _run_checks() -> void:
 	# Vita dei mostri (V10): questi controlli misurano le regole dei passi D2 e
 	# D3, senza gli stati degli elementi (li prova test_duel_monster_life).
@@ -396,6 +426,7 @@ func _run_checks() -> void:
 	no_states.move_versions = false
 	_duel.config = no_states
 	_check_data()
+	_check_next()
 	_check_player_turn()
 	_check_boss_turn()
 	_check_stagger()
@@ -533,7 +564,7 @@ func _check_boss_turn() -> void:
 	_to_boss_turn(squad)
 	_check(_last("turn_changed") == [DuelSystem.Side.BOSS, 1], "dopo tre azioni: turno del boss, giro 1")
 	var attack: Array = _last("boss_attack_started")
-	_check(attack[0] == _boss.attacks[0] and attack[1] == 0, "il boss parte da Zampata")
+	_check(attack[0] == _boss.attacks[0] and attack[1] == 0, "il boss parte dalla Manata")
 	# Prima che l'anello compaia una pressione non conta.
 	_duel.on_parry_pressed()
 	var started_at: float = _clock
@@ -590,8 +621,8 @@ func _check_boss_turn() -> void:
 	_duel.on_parry_pressed()
 	_check(_count("hit_resolved") == 1 and _tamer_hp() == 86, "pressione dopo il colpo preso: non cambia niente")
 
-	# Turno intero: Zampata, poi Morsi a raffica parati tutti e tre.
-	_check(_step_until_count("boss_attack_started", 2), "dopo Zampata parte il secondo attacco")
+	# Turno intero: Manata, poi Morsi a raffica parati tutti e tre.
+	_check(_step_until_count("boss_attack_started", 2), "dopo la Manata parte il secondo attacco")
 	attack = _last("boss_attack_started")
 	_check(attack[0] == _boss.attacks[1] and attack[1] == 1, "il secondo attacco è Morsi a raffica")
 	var focus_before: float = 40.0
@@ -783,7 +814,7 @@ func _check_marks_and_reactions() -> void:
 	_check(offer[7] == PackedStringArray(["", "", ""]), "senza segno: nessuna reazione in anteprima")
 	_duel.on_action_chosen(0)
 	_step_until_count("hit_incoming", 1)
-	_check(absf(_last("hit_incoming")[1] - 1.0) < 0.03, "frastornato: l'anello di Zampata compare subito, a 1 s dal colpo (ha: %s)" % _last("hit_incoming")[1])
+	_check(absf(_last("hit_incoming")[1] - 1.0) < 0.03, "frastornato: l'anello della Manata compare subito, a 1 s dal colpo (ha: %s)" % _last("hit_incoming")[1])
 	_step_to_impact(0, 0.17)
 	_duel.on_parry_pressed()
 	_check(_hit(0) == [0, DuelSystem.Defense.PARRIED, 0], "frastornato: una parata a 0,17 s riesce (finestra più larga)")
@@ -880,7 +911,7 @@ func _check_counter() -> void:
 	_to_boss_turn(_setup(100, 40.0))
 	_step_to_impact(0, 0.05)
 	_duel.on_parry_pressed()
-	_check(_last("counter_resolved") == [0, _water, 31, 1], "Zampata parata: contrattacca la medusa, 31 d'Acqua (ha: %s)" % [_last("counter_resolved")])
+	_check(_last("counter_resolved") == [0, _water, 31, 1], "Manata parata: contrattacca la medusa, 31 d'Acqua (ha: %s)" % [_last("counter_resolved")])
 	_check(_boss_hp() == _full - 35 - 31 and _last("mark_changed") == [_water] and _stagger() == [1, 5], "contrattacco: 31 danni, segno d'Acqua, Squilibrio 1 su 5")
 	_check(_count("reaction_triggered") == 0, "contrattacco: non fa reazioni")
 	# Morsi: due parate e un colpo preso, niente contrattacco.
@@ -1338,9 +1369,7 @@ func _check_direction() -> void:
 	_start(play_squad)
 	await get_tree().create_timer(0.2).timeout
 	var boss_sprite: MeshInstance3D = stage.get("_boss") as MeshInstance3D
-	var material: ShaderMaterial = boss_sprite.material_override as ShaderMaterial
-	_check(material != null and material.get_shader_parameter("corruption_on") == true, "regia: il boss ha lo shader della corruzione")
-	_check(material != null and material.get_shader_parameter("eye_masks") != null, "regia: il boss ha la maschera degli occhi rossi")
+	_check((boss_sprite as DuelBoss).model().is_visible_in_tree(), "regia: il boss ha il suo corpo in 3D")
 	_check(not anchors.is_empty() and anchors[-1][0].x > 0.5 and anchors[-1][1].x < 0.5 and anchors[-1][0].y > 0.0 and anchors[-1][0].y < 1.0, "regia: la scena dice all'interfaccia dove sono boss (a destra) e domatore (a sinistra): %s" % [anchors[-1] if not anchors.is_empty() else []])
 	# Una mossa col suo colpo per il duello lo mostra addosso al boss; il
 	# disegno della partita non parte.
@@ -1360,13 +1389,8 @@ func _check_direction() -> void:
 	var sounds_config: SoundsConfig = load("res://data/config/sounds.tres") as SoundsConfig
 	_check(sounds_config.duel_ring != null and sounds_config.duel_parry != null and sounds_config.duel_dodge != null, "regia: i suoni propri del duello (anello, parata, schivata) ci sono")
 	_check(find_child("Hd2dFilter", true, false) != null, "regia: la scena ha il filtro dell'atmosfera")
-	# La maschera degli occhi non è vuota: almeno un punto acceso.
-	var mask: Image = (load("res://data/config/corruption.tres") as CorruptionConfig).eye_mask(_boss.monster.sprite_at(_boss.stage - 1))
-	var lit: bool = false
-	for y: int in mask.get_height():
-		for x: int in mask.get_width():
-			lit = lit or mask.get_pixel(x, y).r > 0.5
-	_check(lit, "regia: lo sprite del boss ha gli occhi segnati (maschera non vuota)")
+	var eyes: PackedVector3Array = (boss_sprite as DuelBoss).model().eyes()
+	_check(eyes.size() == 2, "regia: gli occhi del boss si sa dove sono")
 	# Ogni mossa della squadra giocabile fa partire davvero un disegno.
 	var effects: AttackEffects = find_child("AttackEffects", true, false) as AttackEffects
 	var volumes: VolumeEffects = find_child("VolumeEffects", true, false) as VolumeEffects

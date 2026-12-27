@@ -87,7 +87,7 @@ func _check_reading() -> void:
 		_check("%s: il boss attacca chi era nel mirino" % who, _hud.state.target == aimed, "%d %d" % [_hud.state.target, aimed])
 		_check("%s: nel turno del boss l'occhio non c'è più" % who, _eye().size.x == 0.0)
 		_reads("%s: il nome dell'attacco" % who, _duel.get("_attack").display_name, "banner")
-		_reads("%s: chi attacca" % who, _duel.boss.short_name().to_upper(), "banner")
+		_reads("%s: chi attacca" % who, _duel.boss.title().to_upper(), "banner")
 		_reads("%s: che attacca" % who, "ATTACCA!", "banner")
 		_reads("%s: la domanda" % who, "CHI LO FERMA?", "call")
 		_check("%s: niente Focus né All-Out, qui non servono" % who, not _seen("Focus", "meters") and not _seen("All-Out", "meters"))
@@ -666,16 +666,10 @@ func _on_boss_eyes(rect: Rect2) -> bool:
 # Gli occhi del boss sullo schermo, uno per uno.
 func _eyes_now() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var boss: DuelFigure = _stage.boss_figure()
-	var side: float = boss.side
-	var sprite: Texture2D = _duel.boss.monster.sprite_at(_duel.boss.stage - 1)
-	for eye: Vector3 in _stage.corruption.eyes.eyes_for(sprite):
-		var x: float = eye.x - 0.5
-		if _stage._faces_right(_duel.boss.monster, _duel.boss.stage - 1):
-			x = -x
-		var at: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * x, side * (0.5 - eye.y), 0.0))
-		var edge: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side * (x + eye.z), side * (0.5 - eye.y), 0.0))
-		out.append(Rect2(at, Vector2.ZERO).grow(at.distance_to(edge)))
+	# Il boss sa dove sono i suoi; attorno a ognuno resta un po' di volto.
+	for eye: Vector3 in _stage.boss_figure().model().eyes():
+		var on: Vector2 = _stage.camera().unproject_position(eye)
+		out.append(Rect2(on, Vector2.ZERO).grow(on.distance_to(_stage.camera().unproject_position(eye + _stage.camera().global_basis.x * DuelBoss.EYE_SIDE))))
 	return out
 
 

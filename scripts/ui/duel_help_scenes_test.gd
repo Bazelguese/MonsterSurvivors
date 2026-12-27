@@ -226,13 +226,8 @@ func _view_of(count: int, on: int, stage: int) -> void:
 
 # Dove sono sullo schermo gli occhi rossi del boss.
 func _boss_eyes() -> Rect2:
-	var side: float = _stage.boss_figure().side
-	var up: Vector3 = _stage.camera().global_basis.y
-	var right: Vector3 = _stage.camera().global_basis.x
-	var middle: Vector3 = _stage.eyes_point()
-	var a: Vector2 = _stage.camera().unproject_position(middle - right * side * 0.13 + up * side * 0.07)
-	var b: Vector2 = _stage.camera().unproject_position(middle + right * side * 0.13 - up * side * 0.07)
-	return Rect2(a, b - a).abs()
+	var eyes: Array[Rect2] = _eyes_now()
+	return eyes[0].merge(eyes[1])
 
 
 func _box(figure: DuelFigure) -> Rect2:
@@ -358,7 +353,9 @@ func _check_special() -> void:
 		if hits[0] > 1:
 			break
 	_check("mentre l'anello si stringe la camera è ferma", still)
-	_check("il disegno del colpo si chiude una volta sola", drawn[0] == 1, str(drawn[0]))
+	# Il corpo in 3D colpisce con la mano: nessun disegno, a meno che non tiri da lontano.
+	var sheets: int = 0 if _stage.boss_figure().hits_by_hand() else 1
+	_check("il disegno del colpo si chiude una volta sola (con la mano, mai)", drawn[0] == sheets, str(drawn[0]))
 	await _settle(150)
 	_check("poi il cielo torna chiaro", is_zero_approx(scenery.dark()), str(scenery.dark()))
 

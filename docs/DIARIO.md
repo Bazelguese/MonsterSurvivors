@@ -5046,6 +5046,30 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova:** duello del domatore 33 controlli, vetrina 67 (cappotto e sciarpa anche coi movimenti nuovi: zero buchi), scena della vittoria con un controllo in più. 85 lanci: 80 a posto al primo giro, 5 falliti per due cause, corrette e rilanciate a posto. La prima era vera: la radura contava la camera nuova fra quelle da liberare e perdeva alberi e due pietre (`win_shot` resta fuori da `shots()`). La seconda era nella prova nuova.
 - **Giudizio di Davide:** "Va bene, unisci PR 150". Il piano delle animazioni A1-A3 è finito.
 
+## 2026-12-26 — Il boss in 3D: una bozza da guardare
+
+- Davide: vuole sostituire il boss "con qualcosa di più inquietante, sempre nello stesso stile del domatore" (otto immagini di riferimento). Alla domanda se al posto di Rampasso o di tutti e quattro: **"Al posto di tutti"**. Poi: "Prima fammi vedere un'immagine, un'idea di design, approfondiscila".
+- Fatto: una bozza usa e getta, modellata col forno e fotografata nella radura del duello. Immagini in `docs/bozze/boss_3d/` (`tavola.jpg`, `nel_duello.jpg`), con accanto gli script che l'hanno fatta (percorsi provvisori: non sono strumenti del gioco). **Il gioco non è cambiato.**
+- **L'idea (proposta di Claude, da approvare):** un domatore di prima, preso dalla corruzione. Cammina su quattro braccia, ha il mantello e la sciarpa ocra marciti, i due anelli del legame spezzati dietro la testa. La cassa toracica è una gabbia con dentro una creatura, e **la creatura decide elementi, attacchi e regola** (Rampasso, Lombrico, Squalo o Sfinge): così un boss solo non fa perdere sorteggio, roccaforti che lo svelano ed equilibrio già misurato. A terra la gabbia si apre; sotto metà vita la faccia si spacca.
+- Scartata la prima idea (testa con più facce, sei braccia strette al petto): era quasi uguale alla terza immagine di Davide.
+- La bozza ha circa 7000 triangoli (il domatore 2500) e non ha ossa né movimenti.
+- Aperto: se il boss è davvero un ex domatore (tocca la storia), se la creatura nella gabbia cambia a ogni partita, aspetto e nome. Poi progetto scritto e passi.
+- **Giudizio di Davide sulla tavola: "Incredibile bravissimo".** Scritto il progetto, da approvare: `docs/superpowers/specs/2026-12-26-boss-3d-design.md`, passi B1-B6. Una rilettura a parte ha misurato le braccia della bozza: nella tana la mano non arriva ovunque da ferma, quindi lì il boss corre sul bersaglio.
+
+## 2026-12-26 — Il boss in 3D, passo B1: il corpo
+
+- Fatto: il forno del boss (`tools/boss_model.py`, scrive `art/boss/`), partito dalla bozza approvata e alleggerito (da 6864 a meno di 5000 triangoli), con le ossa di braccia, mani, costole e volto; quattro pose ferme (calmo, dà un ordine, faccia aperta, a terra); il nodo `BossModel` e la vetrina `scenes/tests/test_boss_model.tscn`, nella radura del duello. Il gioco non è cambiato.
+- Deciso da Davide a metà lavoro: nella gabbia "qualcosa di generico". Ora c'è una massa di buio viola con sette occhi rossi, uguale per tutti. Le quattro creature erano già modellate: sono nella storia del ramo, nel commit prima.
+- Corretto anche un errore di `tools/model_core.py`, che scriveva male le rotazioni di mezzo giro. Il domatore, risfornato, è identico a prima.
+- Aperto: il giudizio di Davide sul corpo. Prima di B3 si decide con lui cosa scrive la targa, come le roccaforti dicono quale boss è uscito e cosa succede alla massa quando si vince. Prossimo, col suo ok: B2, i movimenti.
+
+## 2026-12-26 — Il boss in 3D, passo B2: si muove
+
+- Davide: "Corpo ok, fai B2". Fatti tutti i momenti del progetto, 18 movimenti (`tools/boss_moves.py`): aspetta e ogni tanto fa uno scatto con la testa, indica, schiaccia, spazza, si chiude come una mascella, colpisce da lontano accendendo la massa, corre, resta sospeso, colpito, cade, a terra, si rialza, si strappa la faccia, vinto. Il gioco non è cambiato: si vedono solo nella vetrina.
+- La mano arriva davvero sul bersaglio, ovunque sia nel raggio delle braccia; se è più lontano batte a terra e il colpo gli corre incontro. Le mani d'appoggio non strisciano (lo controllano forno e vetrina).
+- Scelte di Claude, da giudicare: la faccia se la strappa da solo con le mani piccole; da vinto le braccia si spezzano una alla volta e l'ultima mano piccola si tende verso il domatore prima di cadere; gli occhi restano accesi.
+- Aperto: il giudizio di Davide. Prima di B3 si decide con lui cosa scrive la targa, come le roccaforti dicono quale boss è uscito e cosa succede alla massa quando si vince.
+
 ## 2026-12-26 — I cimeli in 3D, passo R1: tre di prova
 
 - Fatto: Campanella, Seme testardo e Coda di cometa sono modelli 3D della stessa mano del domatore (forno nuovo `tools/relic_model.py`) e girano sul poster della schermata della scelta. Nella mappa grande c'è la loro foto nuova; gli altri 12 tengono l'icona di prima. Vetrina accanto al domatore: `scenes/tests/test_relic_models.tscn` (Invio apre la scelta vera).
@@ -5078,6 +5102,33 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Da sapere allora: oggi ogni linea impara già da sola tutte le mosse di catalogo del suo tipo, quindi un frutto le anticiperebbe soltanto (detto a Davide nella domanda).
 - Chiuso qui: "Non ti preoccupare ora, mi servivano solo i modelli". Nel gioco non c'è niente e non va costruito finché non lo chiede.
 
+## 2026-12-26 — Il boss in 3D, passo B3: entra nel duello
+
+- Davide: "Movimenti ok, prepara B3". Sue decisioni: potranno esserci altri boss (il corpo e il nome sono un dato), per ora sempre lui; nelle roccaforti resta un mistero; quando si vince la massa "esce e svanisce".
+- Fatto: nel duello di prova (tasto B, poi Tab una volta) il boss è il corpo in 3D. Entra, aspetta, indica chi colpirà, si piega se colpito, crolla e si rialza, a metà vita si strappa la faccia, e alla fine le braccia si spezzano, la massa scivola fuori e si disfa in polvere viola mentre gli occhi si spengono uno a uno. Targa e titoli dicono il suo nome. Pronta anche la sagoma nera sulla mappa delle roccaforti.
+- La partita vera non è cambiata: lì ci sono ancora le quattro creature, finché non è pronta anche la tana (B5).
+- Scelte di Claude: nella gabbia la massa resta un po' accesa anche da ferma, se no di notte non si vedeva; gli occhi, accendendosi, restano rossi e non diventano gialli; la scena della vittoria dura circa 8 secondi (con le creature 4).
+- Aperto: il giudizio di Davide. In B4 vanno fatti i suoi attacchi (adesso colpisce ancora coi disegni di prima, senza muovere le braccia) e ritoccate due inquadrature in cui un cartellino gli copre gli occhi.
+
+## 2026-12-26 — Il boss in 3D, passo B4: attacca
+
+- Davide: "Duello ok, fai B4".
+- Fatto: ogni attacco ha il suo gesto. Da vicino una mano enorme schiaccia, spazza o si chiude come una mascella, e arriva nell'istante in cui arriva il colpo; nelle raffiche le mani si danno il cambio; da lontano la massa si accende e il colpo parte dalla gabbia. Se qualcuno ferma il colpo la mano rimbalza. Nell'allarme corre sulle quattro mani e resta sospeso sul bersaglio, col volto vicino. Dopo lo speciale dello Squalo una mano gli resta incastrata a terra e lui tira.
+- Nomi nuovi: Zampata è Manata, Pinnata è Risacca, Colpo d'ala è Manrovescio. Nessun numero del duello è cambiato.
+- Sistemati i due casi trovati in B3 in cui un cartellino gli copriva gli occhi.
+- Scelte di Claude: quale gesto fa ogni attacco (tabella in `tools/boss_data.py`); il colpo che prende tutti è sempre una spazzata; quando si carica la massa resta accesa.
+- Aperto: il giudizio di Davide. Il nome "Zampata" resta nella tana, che è B5.
+
+## 2026-12-26 — Il boss in 3D, passo B4, seconda versione: colpi veri e la presa
+
+- Davide, dopo il primo video: "non voglio effetti pixelati così sugli attacchi fisici, cioè al massimo come particellari o effetti in più, ma l'animazione vera deve essere fatta col modello"; e poi: "voglio anche un attacco presa brutale, dove afferra un mostro tuo, lo stringe (magari anche il domatore stesso) e poi con violenza lo schiaccia a terra da dove lo ha preso ma prima magari lo guarda in maniera inquietante e apre e chiude la maschera".
+- Fatto, i colpi da vicino: via la luce in volo, l'anello e il disegno. Il corpo si butta in avanti, la mano arriva davvero addosso, e chi la prende viene schiacciato, spazzato via o stretto; saltano schegge in 3D. Crollo, Picchiata d'acciaio e Fauci dell'abisso si fanno con due mani.
+- Fatto, la presa: afferra, stringe, porta al volto, piega la testa, apre e chiude la maschera, alza e schianta. Funziona su mostri e domatore; se qualcuno la ferma la mano si apre e lui ricade al suo posto.
+- Corretto strada facendo: nella Finta il terzo colpo restava indietro, e la spazzata si fermava prima del bersaglio.
+- Scelte di Claude: la presa è un quinto attacco nel giro, con 14 danni come la Manata; col corpo spento non esiste. I colpi da lontano tengono i loro disegni. Nessun suono nuovo.
+- Misurato con 60 duelli per ognuno dei tre modi di giocare, con 2, 3 e 4 mostri: la difficoltà resta quella (scegliendo bene si vince il 98-100%, prima il 97-98%). Col corpo spento il duello è identico a prima.
+- Aperto: il giudizio di Davide.
+
 ## 2026-12-26 — La telecamera si alza e si abbassa di più
 
 - Davide: "Vorrei poter gestire più generosamente la telecamera, l'angolo a disposizione attualmente mi sembra piccolo"; poi, viste le foto: "mettila 20 70 allora e poi vediamo se vale la pena replicare sul canyon".
@@ -5101,6 +5152,39 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 72 controlli del forno e 16 della vetrina (40 rimescolate), nessun errore di shader; gli 8 alberi dei tipi identici a prima.
 - Deciso da Davide, 2026-12-26: "Frutti misti" sullo stesso albero. La vetrina parte così.
 - Aperto: se la tabella dei tipi va bene.
+
+## 2026-12-26 — Boss in 3D, B4, terza versione: presa coerente, spazzata su tutti, quattro pugni
+
+- Chiesto da Davide guardando il video: la presa "più coerente" (non venivano presi bene e la mano li attraversava), la spazzata che minaccia tutti, mostri e domatore, e una raffica nuova di quattro pugni a terra su bersagli a caso.
+- Decisioni di Davide: contro la spazzata chi interviene **protegge tutti**; i bersagli dei pugni **si vedono prima**; contro i pugni chi interviene ferma **solo quelli su uno**.
+- Fatto, la presa: la mano sta di piatto dietro a chi prende e le dita gli girano attorno ai fianchi; si adatta a quanto è largo ognuno, e da quando lo afferra allo schianto mano e preda si muovono insieme. In alto non gli copre più il volto.
+- Fatto, la spazzata: ogni attacco di spazzata (Risacca, Manrovescio, Artigliata, Finta, Frustata) colpisce domatore e mostri insieme; la mano passa davanti a tutta la fila e ognuno la sente quando gli arriva.
+- Fatto, i Pugni a terra: quattro pugni con ritmo irregolare, una mano dopo l'altra, bersaglio sorteggiato per ognuno; chi non è colpito sobbalza e la camera trema.
+- Nella schermata: tutti i musi col danno di ognuno, un cerchio rosso a testa, "4 colpi: Mascardo 2, Elmuga 1, Domatore 1", e accanto a "Chi lo ferma?" per chi vale l'aiuto. Se ne prende tanti, le voci del menu dicono il totale.
+- Scelte di Claude: contro i pugni si aiuta chi ne prende di più (a pari, il primo); un'esca se ne tira addosso i primi due; scudi e cure dati a tutti valgono metà a testa; chi "tiene in piedi" tiene in piedi ogni mostro; nel mirino, prima di questi attacchi, ci sono tutti; le regole nuove valgono solo per il corpo in 3D, quindi la partita vera non cambia finché non arriva B5.
+- Equilibrio (60 duelli, vinti intervenendo bene / a caso / mai): 2 mostri 97 / 92 / 40%, 3 mostri 97 / 82 / 32%, 4 mostri 100 / 83 / 25%; prima era 98 / 92 / 42, 100 / 82 / 35, 98 / 88 / 27.
+- Aperto: il giudizio di Davide; poi B5, la tana.
+
+## 2026-12-26 — Boss in 3D, B4: la posa mentre si sceglie, e le braccia
+
+- Chiesto da Davide: nella schermata di reazione la posa "non c'entra niente con la mossa che sta per fare, spesso cambia braccio", e "spesso si muove come se avesse le braccia al contrario".
+- Perché succedeva: nell'attesa la posa era una sola, sempre con la destra alzata, e il braccio vero si decideva solo alla partenza del colpo. Le mani avevano il pollice dalla parte sbagliata. E il gomito, quando la mano passava vicino alla spalla, finiva dall'altra parte della testa: nella corsa (a ogni attacco), nella carica delle fauci e nei colpi dall'alto.
+- Fatto, l'attesa: una posa per ogni colpo e per ogni braccio (palmo alzato, pugno, braccio largo, mani a tenaglia, artiglio in avanti, gabbia accesa per i colpi da lontano). Il boss sceglie il braccio prima, lo mostra, e colpisce con quello, partendo da lì. Anche il ditino che indica è dalla stessa parte.
+- Fatto, le braccia: pollici girati, gomiti sempre in alto e in fuori, corsa e cariche rifatte.
+- Aggiunto da Claude: la mano che sta per colpire si accende di rosso, perché sul fondo scuro dell'allarme non si vedeva.
+- Regole e numeri del duello non toccati.
+- Aperto: il giudizio di Davide; poi B5, la tana.
+
+## 2026-12-26: il boss in 3D, passo B5: la tana
+
+- Deciso da Davide: B4 va bene ("Attacchi ok, fai B5").
+- Fatto: nella brughiera il gigante della tana è "L'ultimo domatore". Dorme accucciato, si sveglia di scatto, cammina sulle quattro mani, corre davanti al punto da colpire e ci cala la mano, che resta piantata lì. Alle 20:00 sbuca da terra: prima le mani, poi lui. A metà barra urla e la massa si accende.
+- Fatto: la terra si spacca in lastre 3D attorno alla mano, senza disegni in pixel.
+- Aggiunto da Claude: la mano rossa sta per colpire, la mano verde è da colpire. Il colpo col cerchio si chiama "Manata".
+- Il corpo è acceso in tutta la partita, arena e duello compresi. Nel duello di prova Tab cambia elementi e attacchi.
+- Dove, quando e quanto forte colpisce non è cambiato.
+- Aperto: il giudizio di Davide e gli fps sul suo PC; poi B6, la prova generale.
+
 - 2026-12-26 — Registro del domatore: i mostri delle 8 linee del gioco si muovono col loro scheletro (movimento "fermo" del duello, 24 animazioni registrate da Godot e salvate come WebP che si ripetono; colori veri, senza luna né bordo del duello). Gli scheletri sono nella PR 153, non ancora unita: il registratore sta in `tools/dex_idle/` (Godot lo salta) e `dex_mostri.py --idle-project <checkout>` lo copia e lo lancia lì. Artifact aggiornato.
 
 ## 2026-12-26 — Equipaggiamento del domatore: il progetto dei set
@@ -5247,3 +5331,20 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato strada facendo: senza nemici alcuni mostri, quando si scendeva, restavano fermi dentro il domatore; ora si spostano di lato.
 - Verificato: prova nuova `test_saddle` (24 disegni in sei versi, 124 controlli) e guardata a occhio; le gambe non bucano il cappotto con nessuno dei quindici vestiti, neanche al galoppo coi sobbalzi (prima la prova misurava la sella solo da ferma); partita, duello, guardaroba, sella, andature, strada, carica e gigante senza errori.
 - Aperto: il giudizio di Davide giocando. Coi mostri a ossa (altra sessione) il punto va chiesto all'osso: scritto in `CLAUDE.md`.
+
+## 2026-12-27 — Il boss in 3D, passo B6: la prova generale
+
+- Giudizio di Davide su B5: "Molto bello", poi "Sì, fai B6". Unito il ramo principale (i set del domatore e il registro).
+- Fatto: le frasi delle roccaforti dicono "Chi c'è nella tana?" e il nome solo dalla seconda; un intervento non parla più di "zampa".
+- Fatto: `docs/DESIGN.md` descrive il boss nuovo, i suoi attacchi e come lo svelano le roccaforti.
+- Partite automatiche intere, fino al duello: quattro nella brughiera (una per set di elementi e attacchi, con le tre classi; una fino alle 20:00, col gigante che sbuca) e tre nell'arena (2, 3 e 4 mostri). Nessun errore. Sei duelli vinti; perso quello dell'arena con 4 mostri, giocato dal bot che interviene a caso (così se ne perdono circa 2 su 10).
+- Rifatte le misure d'equilibrio coi quattro set, 2, 3 e 4 mostri. Lombrico era diventato più duro coi pugni e le spazzate: quando è carico, chi non è il bersaglio prende ora il 20% invece del 35% (scelta di Claude).
+- La presa regge con i vestiti nuovi del domatore: provati otto, anche in foto.
+- Aperto: gli fps nella tana e nel duello sul PC di Davide.
+
+## 2026-12-27 — Tolto il vecchio boss a sprite
+
+- Davide: "Sì, togli il vecchio boss e unisci la PR". Il boss è solo il corpo in 3D: tolti le due immagini dello Squalo girato, la zampa e il braccio disegnati per la tana, i movimenti delle creature nella tana, lo shader `duel_boss` e le prove con `--sprites`. Restano i quattro set di elementi, attacchi e regola, e i mostri della squadra.
+- Controllato: 160 duelli automatici con gli stessi semi danno risultati identici riga per riga a prima.
+- Un difetto venuto fuori togliendolo: con gli attacchi dello Squalo il boss nell'allarme si fermava più indietro del dovuto, perché il conto teneva ancora l'altezza da terra del vecchio sprite. Ora arriva vicino come con gli altri set, e se i suoi occhi finiscono sotto i foglietti in alto a destra la camera guarda un po' più in su (`alarm_eyes_corner` in `duel_stage.tres`).
+- Aperto: gli fps nella tana e nel duello sul PC di Davide.

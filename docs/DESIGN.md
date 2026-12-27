@@ -618,7 +618,7 @@ I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette d
 
 L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. **Lo shader copre le fattezze** (deciso da Davide il 2026-12-02): della creatura resta la sagoma, i dettagli (faccia, occhi, colori) sono coperti dalla corruzione.
 
-**Solo viola e occhi rossi** (deciso da Davide il 2026-12-03, cambia la decisione del 2026-12-02 che lasciava "un dettaglio del colore dell'elemento"): sui nemici restano solo il viola (un velo uniforme che si muove piano dentro, senza mai scoprire il mostro, e un bordo che prende luce) e **gli occhi, SEMPRE rossi** in tutti gli stadi, anche élite e boss, senza opzioni per spegnerli. L'elemento di un nemico si riconosce dall'icona sopra di lui e dall'ondata. Lo shader è in `shaders/corruption.gdshaderinc`, i numeri in `data/config/corruption.tres`, gli occhi di ogni sprite in `data/config/eyes.tres`.
+**Solo viola e occhi rossi** (deciso da Davide il 2026-12-03, cambia la decisione del 2026-12-02 che lasciava "un dettaglio del colore dell'elemento"): sui nemici restano solo il viola (un velo uniforme che si muove piano dentro, senza mai scoprire il mostro, e un bordo che prende luce) e **gli occhi, SEMPRE rossi** in tutti gli stadi, anche élite e boss, senza opzioni per spegnerli. *Il boss fa eccezione per il viola (Davide, 2026-12-26): L'ultimo domatore ha i suoi colori, osso e stoffa, e viola è solo la massa che tiene nella gabbia; gli occhi, i suoi e quelli della massa, restano rossi e si spengono solo quando è sconfitto.* L'elemento di un nemico si riconosce dall'icona sopra di lui e dall'ondata. Lo shader è in `shaders/corruption.gdshaderinc`, i numeri in `data/config/corruption.tres`, gli occhi di ogni sprite in `data/config/eyes.tres`.
 
 **Stadi nell'orda** (deciso da Davide il 2026-12-02, precisato il 2026-12-03): l'orda normale usa gli stadi 1 e 2 delle linee; andando avanti nella run cresce la parte di nemici di stadio 2 (un numero per tratto della scaletta, nei dati delle ondate). Lo stadio 3 resta per élite e boss. Gli sprite corrotti delle prime prove (furetto, medusa, talpa) sono usciti dal gioco il 2026-12-03.
 
@@ -629,7 +629,7 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
   - Confermato da Davide il 2026-12-04 (scelte dei passi E3-E5): il Gorgo dell'élite fa solo danno, non tira il domatore; i colpi degli élite hanno il colore della Corruzione; dopo knockdown, stordimento o terrore l'élite aspetta un giro intero prima di riattaccare; l'élite si stordisce e si terrorizza come i comuni *(dal 2026-12-26 per metà del tempo)*; l'impresa del furetto vale con qualunque suo colpo finale (anche bruciatura o reazione); il ×2 del Colpo al cuore vale anche per le aree che la tecnica lascia a terra; un élite sconfitto vale l'esperienza di 40 nemici comuni per il mostro del colpo finale, +50 Focus, e per il giocatore come un comune.
   - *Le mosse degli élite (risposta 4 di Davide del 2026-12-04; nel codice dal passo M29 delle mosse, 2026-12-05):* ogni élite tiene le **2 tecniche di prima, col nome nuovo**, e coi numeri e le aree di allora: furetto Flèche e Tail Sweep, medusa Maelstrom e Downpour, talpa Undermine e Crystal Shower, lumaca Bramble Patch e Frond Fan, colibrì Feather Dart e Heartpiercer, lemure Skybolt e Thunderhead, tartaruga Battering Ram e Hedgehog, tasso Ravage e Grave Burst. Della mossa l'élite usa solo forma, gittata e area (e velocità e altezza di balzo e carica): non le meccaniche delle linee (ardore, battito, fame, rovi...), e Hedgehog per lui resta un colpo attorno a sé, non la barriera; il danno è il suo. Le usa a turno, ma salta quella che da dov'è non arriva fino al domatore (ci torna la volta dopo).
 - **Élite e mostri (Davide, 2026-12-19):** un attacco su tre dell'élite ha come bersaglio un mostro (quello che gli ha fatto più danno) invece del domatore, e i suoi colpi feriscono anche i mostri che stanno nell'area. Vedi I mostri, "Vita dei mostri".
-- **Boss (minuto 10):** una creatura con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra. Non è più un élite nell'arena (deciso da Davide il 2026-12-19): a 10:00 l'orda sparisce e si combatte in un duello a turni. Vedi Il boss: duello a turni.
+- **Boss (minuto 10):** L'ultimo domatore (vedi Il boss: duello a turni, "Chi è il boss"), con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra. Non è più un élite nell'arena (deciso da Davide il 2026-12-19): a 10:00 l'orda sparisce e si combatte in un duello a turni. Vedi Il boss: duello a turni.
 
 **Il patto di reclutamento:** un élite sconfitto resta a terra per 8 s. Se il domatore lo raggiunge e preme il tasto, si apre una scelta tra 3 offerte con un costo, per esempio:
 
@@ -659,14 +659,14 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 *Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo** (dal 2026-12-23 no: ci si difende con gli **interventi** dei mostri, e il tasto resta solo sul domatore in due casi); **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
 
-**Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, boss grande e corrotto a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
+**Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, il boss, enorme, a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
 
 **Cosa passa dalla partita.** I mostri in campo col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out; il contatore della meccanica di ogni linea. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le carte su reazioni, domatore e tempo. Passano anche la vita e le difese dei mostri.
 
 **Il giro.** Prima il turno del giocatore, poi quello del boss.
 
 - **Turno del giocatore.** **Il domatore ha 3 azioni a giro** (Davide, 2026-12-24; nel gioco dal 2026-12-25): far agire un mostro o dare un ordine ne costa una, l'All-Out niente. Le azioni avanzate si perdono, e il giro si chiude quando si vuole ("Passa al boss"). I mostri in campo (2, 3 o 4, secondo la classe) agiscono al massimo una volta a giro, uno alla volta, **e chi agisce lo sceglie il giocatore** (deciso da Davide il 2026-12-22; prima era l'ordine della squadra): così uno prepara e l'altro incassa. Per ognuno si sceglie l'attacco base (gratis, debole), una mossa (15, 25 o 40 Focus) o, se è carico, l'All-Out.
-- **Turno del boss.** 2 attacchi (3 sotto metà vita), presi a giro sempre nello stesso ordine; ognuno è una serie di 1-3 colpi. Il boss dice cosa fa e su chi, e aspetta: il giocatore sceglie **chi interviene e con quale mossa**, o di incassare. Poi l'attacco arriva, senza tasti da premere.
+- **Turno del boss.** 2 attacchi (3 sotto metà vita), presi a giro sempre nello stesso ordine; ognuno è una serie di 1-4 colpi. Qualcuno ne prende più d'uno: vedi "Gli attacchi del boss". Il boss dice cosa fa e su chi, e aspetta: il giocatore sceglie **chi interviene e con quale mossa**, o di incassare. Poi l'attacco arriva, senza tasti da premere.
 
 **Gli interventi.** *Progetto approvato da Davide il 2026-12-23 (`PIANO_INTERVENTI.md`, passi N1-N6; numeri segnaposto). Al posto di parata, schivata e contrattacco: "non voglio i qte sui mostri, al massimo raramente sul domatore".* Ogni mossa ha un secondo uso: nel turno del giocatore si lancia, nel turno del boss lo stesso mostro la usa per aiutare. Le 90 voci sono in `PIANO_INTERVENTI.md`, sezione 4.
 
@@ -682,7 +682,18 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 - Un intervento riesce sempre, non costa Focus (ne ridà 6) e non mette a riposo la mossa. La carta dice prima come finirà: chi perde quanto, chi riceve lo scudo.
 - Tutti insieme, gli interventi riempiono al massimo un colpo di Squilibrio per turno del boss.
 
-**Chi colpisce il boss.** Un attacco ogni quattro va sul domatore, gli altri tre sui mostri: il primo del turno su quello che gli ha fatto più danno, gli altri su quello messo peggio. Chi provoca e chi lo tiene all'amo vengono prima. Durante il turno del giocatore un occhio rosso segna chi è **nel mirino**. Finché c'è un mostro a terra il boss fa un attacco in meno (mai meno di uno), perché un KO non se ne tiri dietro altri. **Sui mostri picchia più forte che sul domatore, e di più se sono tanti:** 2 volte con 2 mostri, 6 con 3, 14 con 4 *(numeri di Claude, dalle misure del 2026-12-25)*, perché in tanti si dividono i colpi e hanno più interventi.
+**Chi colpisce il boss.** Un attacco ogni quattro va sul domatore, gli altri tre sui mostri: il primo del turno su quello che gli ha fatto più danno, gli altri su quello messo peggio. Chi provoca e chi lo tiene all'amo vengono prima. Durante il turno del giocatore un occhio rosso segna chi è **nel mirino**. Finché c'è un mostro a terra il boss fa un attacco in meno (mai meno di uno), perché un KO non se ne tiri dietro altri. **Sui mostri picchia più forte che sul domatore, e di più se sono tanti:** 1,7 volte con 2 mostri, 6 con 3, 12 con 4 *(numeri di Claude, dalle misure del 2026-12-26)*, perché in tanti si dividono i colpi e hanno più interventi.
+
+**Gli attacchi del boss** (Davide, 2026-12-26). A ogni partita ha i quattro del set uscito, più due che ha sempre.
+
+| Tipo | Chi colpisce | Chi interviene |
+| --- | --- | --- |
+| Schiaccia, si chiude, da lontano | Uno solo, quello nel mirino | Protegge lui |
+| **Spazzata** (Risacca, Manrovescio, Artigliata, Finta, Frustata) | **Tutti**, mostri e domatore; ognuno prende una parte del danno, più piccola se sono tanti | **Protegge tutti**; scudi e cure valgono metà a testa |
+| **Presa** (sempre) | Uno solo, anche il domatore: lo afferra, se lo porta al volto, lo guarda e lo schianta dov'era | Se ferma il colpo, la mano lo lascia |
+| **Pugni a terra** (sempre) | Quattro pugni su bersagli sorteggiati, che si vedono prima di scegliere | Ferma **solo quelli su uno**: chi ne prende di più |
+
+Mentre si sceglie, il boss tiene la posa del colpo che sta per fare, col braccio che poi colpisce, e quella mano si accende di rosso. **I colpi dati col corpo li fa il modello, mai un disegno in pixel** ("non voglio effetti pixelati così sugli attacchi fisici"): attorno ci sono solo schegge e polvere.
 
 **Il tasto a tempo, solo sul domatore e solo in due casi.** Un anello si stringe su di lui: Spazio quando si chiude.
 
@@ -788,13 +799,25 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **3 mostri** (Specialista) | 99%, 6,2 | 91%, 6,3 | 99%, 7,4 | 98%, 6,6 |
 | **4 mostri** (Stratega) | 99%, 6,1 | 90%, 5,8 | 100%, 6,4 | 100%, 5,9 |
 
-*Con le dieci statistiche e il boss alzato (2026-12-26, mostri veri di livello 12, 40 duelli per casella, scegliendo bene; duelli vinti e giri in media):*
+*Col corpo in 3D e i suoi attacchi nuovi: presa, pugni, spazzate su tutti (2026-12-27, con le classi, 60-300 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene). Mostri senza le dieci statistiche:*
+
+| Squadra | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 40 / 92 / 97% | 39 / 76 / 86% | 32 / 87 / 95% | 38 / 85 / 88% |
+| **3 mostri** (Specialista) | 32 / 82 / 97% | 42 / 70 / 86% | 22 / 85 / 98% | 55 / 85 / 93% |
+| **4 mostri** (Stratega) | 25 / 83 / 100% | 37 / 64 / 90% | 17 / 78 / 98% | 50 / 82 / 98% |
+
+*Lombrico resta il più duro. Con gli attacchi nuovi lo era diventato di più, così la parte che prende chi non è il bersaglio quando è carico è scesa dal 35% al 20% (scelta di Claude).*
+
+*Con le dieci statistiche e il boss alzato, ma prima del corpo in 3D (2026-12-26, mostri veri di livello 12, 40 duelli per casella, scegliendo bene; duelli vinti e giri in media):*
 
 | Squadra | Rampasso | Lombrico | Squalo | Sfinge |
 | --- | --- | --- | --- | --- |
 | **2 mostri** (Cacciatore) | 98%, 8,2 | 85%, 8,7 | 100%, 7,0 | 100%, 9,0 |
 | **3 mostri** (Specialista) | 100%, 5,8 | 93%, 5,9 | 100%, 6,8 | 100%, 6,6 |
 | **4 mostri** (Stratega) | 100%, 5,7 | 95%, 5,5 | 100%, 5,4 | 100%, 6,1 |
+
+*Le due cose insieme si rimisurano alla fine del passo N7.*
 
 *Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Rimisurato il 2026-12-25 col round nuovo, con tre squadre vere entrate a 2 roccaforti: 4-7 giri, e 11 casi su 12 vinti dal 90% in su. Rimisurato il 2026-12-26 con le classi, con sei squadre vere contro i quattro boss: 4-9 giri, e 23 casi su 24 vinti dal 90% in su. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
 
@@ -815,7 +838,22 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 
 *Vita dei mostri nel duello (decisa da Davide il 2026-12-19; nel codice dai passi V9 e V10, 2026-12-21: vita, bersaglio e KO; stati degli elementi a turni, provocazione, cure e scudi su domatore o mostri a scelta, rialzo dei KO con le cure). Decisi da Davide il 2026-12-21: **la medusa salva sé stessa (e il domatore) anche nel duello**, come nella partita: allo stadio 3, in piedi, torna stadio 1 con la vita piena invece di andare KO, o lascia il domatore con metà della vita; il potere è consumato e nel duello non ricresce. Scelta di Claude da confermare: il confuso fa colpire sé stesso al boss nella metà dei colpi del suo attacco dopo arrotondata per eccesso (il primo, il terzo...), così vale anche per gli attacchi da un colpo solo.* Anche nel duello i mostri hanno vita e difese, e il boss punta soprattutto loro (vedi sopra, "Chi colpisce il boss"); un mostro KO resta KO finché una cura data a lui solo non lo rialza (dal 2026-12-26); tre KO = sconfitta. Le famiglie prendono i mattoncini decisi (stati degli elementi tradotti a turni, provocazione delle mosse esca, cura e scudo anche sui mostri, rialzo dei KO). Le regole sono in I mostri, "Vita dei mostri", e in `PIANO_BOSS.md` (parti segnate "(vita dei mostri)").
 
-**Il boss di prova.** Rampasso corrotto: il tasso allo stadio 3, Corruzione e Fuoco, con 4 attacchi di ritmo diverso. È un segnaposto: il boss vero si decide quando arrivano le linee a due elementi.
+**Chi è il boss: L'ultimo domatore** (Davide, 2026-12-26: "qualcosa di più inquietante, nello stesso stile del domatore", "al posto di tutti"). Un corpo in 3D, enorme: un volto umano, quattro braccia lunghissime su cui cammina, due braccia piccole che tengono chiusa la gabbia delle sue costole. Dentro c'è una massa di buio viola piena di occhi rossi, uguale in ogni partita. È lo stesso nella brughiera, nell'arena e nel duello.
+
+- **Cosa cambia a ogni partita.** Quattro set di elementi, attacchi e regola, che si chiamano ancora come le creature da cui vengono:
+
+| Set | Elementi | Regola |
+| --- | --- | --- |
+| Rampasso | Corruzione e Fuoco | nessuna |
+| Lombrico | Fulmine e Terra | **Si carica:** una carica a giro; a tre, il suo attacco prende tutti i mostri. A terra si scarica |
+| Squalo | Metallo e Acqua | **Resta piantato:** dopo l'attacco speciale, il giro dopo ne fa uno in meno |
+| Sfinge | Terra e Aria | **L'enigma:** se si comincia il giro con l'elemento che chiede, Squilibrio +1 |
+
+  Nell'arena il set è sempre Rampasso. Potranno arrivare altri boss in 3D, ognuno col suo corpo e il suo nome ("potrebbero esserci anche altri boss, mica solo questo"); finché c'è solo lui, è sempre lui.
+- **Le roccaforti lo svelano: "Lui resta un mistero".** Sulla mappa c'è una sagoma nera e "???". La prima roccaforte libera dice un elemento; la seconda chi è, l'altro elemento e a cosa è debole; la terza la regola e gli attacchi; con la quarta e la quinta comincia il duello con uno e poi due colpi di Squilibrio già presi. Quello che si è scoperto non si dimentica.
+- **Nella tana** è ancora più grande. Dorme accucciato, si sveglia, cammina e corre sulle quattro mani; la mano che cala resta piantata a terra, ed è lì che va colpita. Mano rossa: sta per colpire. Mano verde: è da colpire. A metà barra si infuria. Alle 20:00 sbuca da terra sotto il domatore.
+- **A metà vita, nel duello,** la faccia gli si apre in due e resta così.
+- **Quando perde: "Esce e svanisce".** Le braccia si spezzano una alla volta, la massa scivola fuori dalla gabbia e si disfa, gli occhi si spengono uno a uno, per ultimi quelli del volto. Resta il corpo vuoto.
 
 ## Level-up
 
@@ -1068,6 +1106,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Il quarto che cambia della brughiera (Davide, 2026-12-24):** a ogni partita un quarto della mappa ha colori, piante e una regola diversi (Ginestra in fiore, Incendio, Allagato, Infestato). Nell'infestato raddoppia "il premio di ognuna" delle attività. L'incendio brucia "anche i mostri": è un'eccezione alla regola che li feriscono solo élite e boss, vale solo lì, e ci possono andare a terra. Cosa vuol dire "bagnati" nell'allagato l'ha lasciato decidere a Claude. Regole e proposte di Claude in `docs/superpowers/plans/2026-12-24-brughiera-d7.md`.
 - **I passaggi "Vai tu!" della brughiera (Davide, 2026-12-24):** due per partita, in giro per la mappa. Un mostro adatto (piccolo, grosso, o che vola) va da solo e torna dopo 15 secondi con una cura, una carta o una mossa scordata. Se più mostri possono andare, parte prima chi è in riserva. Se ne è andato uno del campo e gli altri cadono tutti, torna di corsa: niente premio, il passaggio resta lì, la partita va avanti. Dettagli in `docs/PIANO_OSTACOLI.md`, sezioni 4 e 11.
 - **La brughiera è la partita vera (Davide, 2026-12-24):** "Ho provato la brughiera e mi piace". Il gioco si apre lì; l'arena da 10 minuti resta come prova, dal tasto V. Per la musica del galoppo "al momento non mi interessa". Piano in `docs/PIANO_PARTITA_VERA.md`.
-- **Tre boss nuovi (Davide, 2026-12-24):** oltre a Rampasso, **Lombrico** (Fulmine e Terra), **Squalo** (Metallo e Acqua) e **Sfinge** (Terra e Aria), ognuno con la creatura del terzo stadio della sua linea. A ogni partita se ne incontra uno. Progetto in `PIANO_BOSS_SORTEGGIO.md`, approvato da Davide il 2026-12-25 ("Approvo i boss"): sorteggio dal codice della partita, le roccaforti lo svelano, una regola a testa. Dal 2026-12-25 il sorteggio è nel gioco ("Sì, fai il sorteggio"): nella brughiera ne esce uno per partita, mai uno a cui né il primo mostro né i cinque guardiani siano superefficaci. Dallo stesso giorno ognuno ha la sua regola ("Sì, fai le regole"): il Lombrico si carica, lo Squalo resta piantato, la Sfinge fa l'enigma; Rampasso non ne ha.
+- **Tre boss nuovi (Davide, 2026-12-24):** oltre a Rampasso, **Lombrico** (Fulmine e Terra), **Squalo** (Metallo e Acqua) e **Sfinge** (Terra e Aria), ognuno con la creatura del terzo stadio della sua linea. A ogni partita se ne incontra uno. Progetto in `PIANO_BOSS_SORTEGGIO.md`, approvato da Davide il 2026-12-25 ("Approvo i boss"): sorteggio dal codice della partita, le roccaforti lo svelano, una regola a testa. Dal 2026-12-25 il sorteggio è nel gioco ("Sì, fai il sorteggio"): nella brughiera ne esce uno per partita, mai uno a cui né il primo mostro né i cinque guardiani siano superefficaci. Dallo stesso giorno ognuno ha la sua regola ("Sì, fai le regole"): il Lombrico si carica, lo Squalo resta piantato, la Sfinge fa l'enigma; Rampasso non ne ha. Dal 2026-12-26 i quattro restano nei numeri, ma a schermo il boss è uno solo: vedi la voce qui sotto.
 - **Gli altari dei cimeli (Davide, 2026-12-26):** battuto un guardiano "si alza una sorta di altare", lì "appaiono le 3 scelte", e fatta la scelta "l'oggetto compare sopra l'altare". Non scade: si sceglie quando si vuole, prima di entrare nella tana. Regole in `docs/superpowers/specs/2026-12-26-cimeli-3d-altare-design.md`.
 - **Mosse, statistiche e crescita rifatte dalla base (Davide, 2026-12-25/26):** sette scheletri di mosse, dieci statistiche da 10 a 100 con l'Affinità, crescita decisa dalle mosse che si portano. Piano approvato il 2026-12-26 ("Massì fai tutto"): `PIANO_NUOVO_SISTEMA.md`. Dopo vengono curva dei livelli, archetipi, passive e mosse con due scheletri.
+- **Il boss in 3D (Davide, 2026-12-26):** "L'ultimo domatore" prende il posto di tutti e quattro ("Al posto di tutti"). Sue le scelte: la massa generica nella gabbia, il mistero fino alla seconda roccaforte, la fine "Esce e svanisce", la presa, la spazzata su tutti, i quattro pugni a caso, niente disegni in pixel sui colpi del corpo. Regole in Il boss: duello a turni, "Chi è il boss" e "Gli attacchi del boss"; progetto e passi B1-B6 in `docs/superpowers/specs/2026-12-26-boss-3d-design.md`. Proposte di Claude, da confermare: mano rossa e mano verde, il nome "Manata", e contro i pugni l'aiuto va a chi ne prende di più.

@@ -40,6 +40,8 @@ var _ready_at: float = 0.0
 ## Quanto si era spostato all'inizio di questa fase, e dove finirà.
 var _from: Vector3 = Vector3.ZERO
 var _to: Vector3 = Vector3.ZERO
+## Per quanto resta ancora dov'è, prima di tornare.
+var _stays: float = 0.0
 ## Fra quanto ringhia.
 var _growl: float = 0.0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -52,6 +54,7 @@ func _init(director: DuelStage) -> void:
 ## Un duello nuovo: niente resta di quello di prima.
 func rest() -> void:
 	_phase = Phase.NONE
+	_stays = 0.0
 	_dice.seed = 11
 
 
@@ -116,7 +119,7 @@ func view_of(who: int) -> DuelShot:
 		lens = maxf(lens - LENS_STEP, config.alarm_lens_least)
 		closer.distance *= tan(deg_to_rad(closer.fov) * 0.5) / tan(deg_to_rad(lens) * 0.5)
 		closer.fov = lens
-		if not _fits(closer, _most, 1.0) or not _clears_title(closer):
+		if not _fits(closer, _most, 1.0) or not _clears_title(closer) or not _clears_chips(closer):
 			break
 		shot = closer
 	return shot
@@ -131,7 +134,7 @@ func _aimed_at(who: int) -> DuelShot:
 	while around < config.alarm_turn_most and not _clears_title(shot):
 		around = minf(around + TURN_STEP, config.alarm_turn_most)
 		shot = _looking_up(who, more, around)
-	while more < config.alarm_tilt_most and not _fits(shot, _most, 1.0):
+	while more < config.alarm_tilt_most and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
 		more = minf(more + TILT_STEP, config.alarm_tilt_most)
 		shot = _looking_up(who, more, around)
 	return shot
@@ -152,13 +155,21 @@ func _eyes(shot: DuelShot, far: float, effort: float) -> Rect2:
 	var boss: DuelFigure = stage.boss_figure()
 	if not _free:
 		effort = 0.0
-	return stage.eyes_seen(shot, boss.home + _way * far, config.alarm_lift * boss.side * effort, config.alarm_lean * effort)
+	return stage.eyes_seen(shot, boss.home + _way * far, config.alarm_lean * effort)
 
 
 # Vero se in quest'inquadratura, col boss avanti di far, gli occhi stanno sotto la
 # barra della vita. effort = quanto è slanciato.
 func _fits(shot: DuelShot, far: float, effort: float) -> bool:
 	return _eyes(shot, far, effort).position.y >= stage.numbers().alarm_eyes_top
+
+
+# Vero se, col boss più vicino che può, gli occhi non stanno nell'angolo dei suoi foglietti. Qui
+# rimedia solo la camera: il boss non si tira indietro.
+func _clears_chips(shot: DuelShot) -> bool:
+	var corner: Vector2 = stage.numbers().alarm_eyes_corner
+	var eyes: Rect2 = _eyes(shot, _most, 1.0)
+	return eyes.end.x <= corner.x or eyes.position.y >= corner.y
 
 
 # Vero se gli occhi stanno a destra del titolo dell'allarme, da quando si ferma
@@ -190,15 +201,27 @@ func release() -> void:
 func go_home() -> void:
 	if _phase == Phase.NONE or _phase == Phase.BACK:
 		return
-	_enter(Phase.BACK)
+	_stays = stage.boss_figure().recover_seconds()
+	_enter(Phase.BACK, _stays <= 0.0)
 	_to = Vector3.ZERO
 	stage.refresh_pace()
 
 
-func _enter(next: Phase) -> void:
+# moves = lo si dice al boss, che si muove di conseguenza.
+func _enter(next: Phase, moves: bool = true) -> void:
 	_phase = next
 	_time = 0.0
 	_from = stage.boss_figure().rush
+	if _free and moves:
+		stage.boss_figure().alarm_moves(next, _ground_speed(next))
+
+
+# A che velocità si sposta in questa fase (meno di zero = torna indietro).
+func _ground_speed(phase_now: Phase) -> float:
+	var config: DuelStageConfig = stage.numbers()
+	if phase_now == Phase.SURGE:
+		return _most * config.alarm_surge / maxf(config.alarm_seconds, 0.01)
+	return -Vector2(_from.x, _from.z).length() / maxf(config.alarm_back, 0.01) if phase_now == Phase.BACK else 0.0
 
 
 ## Dove sarà il boss alla fine di quello che sta facendo: lì si mettono camera e
@@ -243,6 +266,12 @@ func advance(delta: float) -> void:
 			var share: float = minf(_time / maxf(config.help_charge, 0.01), 1.0)
 			_pull(smoothstep(0.0, 1.0, share), 1.0 - share)
 		Phase.BACK:
+			# Prima si vede la mano che ha colpito.
+			if _stays > 0.0:
+				_stays -= delta
+				if _stays > 0.0:
+					return
+				_enter(Phase.BACK)
 			var share: float = minf(_time / maxf(config.alarm_back, 0.01), 1.0)
 			_pull(smoothstep(0.0, 1.0, share), 0.0)
 			if _free:
@@ -250,6 +279,7 @@ func advance(delta: float) -> void:
 			if share >= 1.0:
 				stage.boss_figure().rush = Vector3.ZERO
 				_phase = Phase.NONE
+				stage.boss_figure().alarm_moves(_phase, 0.0)
 
 
 # Da dov'era a dove deve andare; effort = quanto è ancora slanciato.
