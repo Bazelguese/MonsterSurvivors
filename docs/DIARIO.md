@@ -5698,3 +5698,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Misurati nel duello (livello 12, quattro boss) contro mosse a caso degli stessi mostri: "Un colpo solo" e "Il miscuglio" guadagnano, "Mille colpi" (29-70% di vittorie contro 76%) e "La catena" (0-46% contro 78%) perdono. Con le scariche a 45 invece di 15 "Mille colpi" seguito in ordine va al 95%; alla catena non basta alzare il danno delle reazioni (62% con 130 invece di 20).
 - `test_duel_balance` ha due opzioni nuove: `--team=mostro:mossa+mossa;...` (una squadra decisa) e `--plan=mossa,mossa/mossa,...` (l'ordine da seguire, un giro per ogni "/").
 - Aperto: il giudizio di Davide sui dieci archetipi. Nell'orda non sono stati misurati.
+
+## 2026-12-27 — Archetipi approvati, e i pezzi che mancano (proposta)
+
+- Davide ha approvato i dieci archetipi ("Sì, archetipi ok").
+- Corretta la misura di prima: "La catena" andava male per colpa della squadra scelta, non del piano. Con medusa, tasso e lumaca vince sempre, in 6,5 giri contro 9,2 con mosse a caso. "Mille colpi" va invece peggio del caso con tre squadre diverse, e "Il muro che morde" è lento con due (15,7 giri contro 7,4 con la seconda).
+- Provate delle bozze in una copia del gioco, solo nel duello. Scariche che crescono nello stesso giro (il doppio, il triplo, fino a cinque volte): dal 29% all'82% e dal 26% al 53%. Scudi che restituiscono quello che fermano: da 15,7 a 9,2 giri col doppio, 7,2 col quadruplo (nella prova valeva per tutti gli scudi). Una mossa più forte per ogni reazione: mezzo giro, scartata. Un morso più forte su chi è a terra: nel duello non cambia quasi niente.
+- Nella wiki le schede di due mosse nuove: Backlash (Difesa e Colpo) e Feast (Colpo e Cura). Nel gioco non è cambiato niente.
+- Aperto: il sì di Davide sui pezzi. Due idee (Terra viva e Patto di sangue) aspettano il rifacimento delle passive.
