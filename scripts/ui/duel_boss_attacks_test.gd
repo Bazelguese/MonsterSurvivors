@@ -6,6 +6,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait: solo quel gruppo. --part=1/4: un pezzo di times o wait.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
+## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
 
 const ATTACKS: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
@@ -15,7 +16,10 @@ const LATE: float = 0.051
 ## Nella presa lui si muove prima degli altri (DuelBoss.moves_first): un fotogramma in più.
 const LATE_GRAB: float = LATE + 0.0167
 
+const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
+
 var _clock: float = 0.0
+var _look: TamerLook
 
 
 func _process(delta: float) -> void:
@@ -34,6 +38,10 @@ func _ready() -> void:
 			only = arg.trim_prefix("--only=")
 		if arg.begins_with("--part="):
 			part = Vector2i(arg.trim_prefix("--part=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
+		if arg.begins_with("--look="):
+			_look = TamerLook.new()
+			_look.put_all(WARDROBE.sets[arg.trim_prefix("--look=").to_int()])
+	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--tour="):
 			await _tour(arg.trim_prefix("--tour=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
 			get_tree().quit()
@@ -57,6 +65,12 @@ func _ready() -> void:
 
 func _attack_of(file: String) -> BossAttackData:
 	return load("res://data/bosses/attacks/%s.tres" % file) as BossAttackData
+
+
+func _squad(count: int) -> DuelSetup:
+	var setup: DuelSetup = super(count)
+	setup.tamer_look = _look
+	return setup
 
 
 # Il boss fa solo quest'attacco, e punta on.

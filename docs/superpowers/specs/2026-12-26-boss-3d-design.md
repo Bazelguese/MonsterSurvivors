@@ -79,8 +79,8 @@ Uno alla volta; dopo ognuno Davide guarda e decide.
 - **B2, si muove.** Tutti i momenti della tabella nella vetrina, con un video. *Fatto e approvato il 2026-12-26 ("Movimenti ok, prepara B3").*
 - **B3, nel duello.** Entra al posto dei quattro: attesa, colpito, a terra, metà vita, vittoria, targa e ritratti. *Fatto e approvato il 2026-12-26 ("Duello ok, fai B4").*
 - **B4, attacca.** I gesti dei suoi attacchi, allarme, attacco speciale, regole delle creature. *Fatto il 2026-12-26; rifatto lo stesso giorno su richiesta di Davide: i colpi da vicino li fa il modello, senza disegni, e c'è la presa. Terza versione, chiesta il 2026-12-26: presa senza compenetrazioni, spazzata su tutti, quattro pugni a caso. Da giudicare.*
-- **B5, nella tana.** Il gigante. *Fatto il 2026-12-26 (piano e scelte in `docs/superpowers/plans/2026-12-26-boss-3d-b5-tana.md`); B4 approvato lo stesso giorno ("Attacchi ok, fai B5").*
-- **B6, prova generale.** Frasi delle roccaforti, partite automatiche intere con tutte e quattro le creature, arena compresa (lì nella gabbia c'è sempre Rampasso). Poi, col suo ok, si tolgono gli sprite vecchi e si aggiorna `docs/DESIGN.md`.
+- **B5, nella tana.** Il gigante. *Fatto il 2026-12-26 (piano e scelte in `docs/superpowers/plans/2026-12-26-boss-3d-b5-tana.md`); B4 approvato lo stesso giorno ("Attacchi ok, fai B5"); B5 il 2026-12-27 ("Molto bello").*
+- **B6, prova generale.** Frasi delle roccaforti, partite automatiche intere con tutte e quattro le creature, arena compresa (lì nella gabbia c'è sempre Rampasso). Poi, col suo ok, si tolgono gli sprite vecchi e si aggiorna `docs/DESIGN.md`. *Fatta il 2026-12-27: frasi, partite intere, misure e `docs/DESIGN.md`. Restano gli sprite, che toglie solo il suo ok.*
 
 **B3, B4 e B5 arrivano insieme nel gioco vero**: da B5 il corpo è acceso (`BossData.bodies`) nella brughiera, nell'arena e nel duello di prova; una prova lanciata con `--sprites` usa ancora le creature.
 

@@ -61,7 +61,7 @@ STAGGER = {"sfinge": 4}
 # La regola di ognuno (BossRuleData): genere (0 si carica, 1 resta piantato, 2 l'enigma), nome,
 # frase, quanti, quanta parte del colpo prende chi non è il bersaglio.
 RULES = {
-    "lombrico": (0, "Si carica", "una carica a giro; a tre, il suo attacco prende tutti i mostri. A terra si scarica.", 3, 0.35),
+    "lombrico": (0, "Si carica", "una carica a giro; a tre, il suo attacco prende tutti i mostri. A terra si scarica.", 3, 0.2),
     "squalo": (1, "Resta piantato", "dopo l'attacco speciale, il giro dopo ne fa uno in meno.", 1, 0.0),
     "sfinge": (2, "L'enigma", "comincia il giro con l'elemento che ti chiede: Squilibrio +1.", 1, 0.0),
 }
