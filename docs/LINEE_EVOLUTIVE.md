@@ -3043,7 +3043,7 @@ adult fire cricket monster singing, both front wings raised high above its back 
 
 ---
 
-## 38. Acqua — Canocchia dal pugno che fa bollire l'acqua (stadio 1 scelto, 2026-12-27)
+## 38. Acqua — Canocchia dal pugno che fa bollire l'acqua (tre stadi scelti, 2026-12-27)
 
 ### L'idea: il pugno che fa scoppiare l'acqua
 
@@ -3118,6 +3118,8 @@ huge armored mantis shrimp champion monster standing tall and upright, wide heav
 ```
 
 **Cosa guardare:** da nero lo stadio 2 è verticale e lo stadio 3 ha il disco dietro, e nessuno dei due è il bruco sdraiato. Se viene ancora sdraiato, si abbassa `--sw` a 25.
+
+**Stadi 2 e 3 scelti (2026-12-27, Davide: "ora è andato molto meglio"):** `art/concept/canocchia_2.png` e `canocchia_3.png`, sprite in `art/sprites/`. Da nero: orizzontale, poi ritto a S, poi ritto col disco del ventaglio dietro. Ritocchi di Claude (`canocchia_2` e `canocchia_3` in `tools/sprite_retouch.json`): occhi ambra come allo stadio 1 (erano arancio-rossi e pesca); tolte le bolle che galleggiavano a sinistra dello stadio 3, una delle quali restava attaccata al contorno della clava; restano quelle sopra le clave. **Da sapere:** allo stadio 3 le clave sono aperte a C, più vicine a una chela che a un pugno; lasciate come sono, decide Davide.
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
