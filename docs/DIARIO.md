@@ -5173,3 +5173,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide su P1: "non mi fanno impazzire, mi sembrano reskin, non hanno nulla di nuovo/diverso soprattutto nelle forme". Aveva ragione: stesso cappotto per tutti e quattro, sagoma uguale a quella di sempre all'85-93% dal collo in giù.
 - Fatto: sei volumi grezzi senza cappotto (Gazza ladra, Nido, Corvo d'ossa, Pesce lanterna, Relitto, Paguro), 60-71% dal collo in giù. Solo foto da far scegliere: non sono nel gioco.
 - Aperto: quali due per tema; poi si modellano, si dipingono e si provano. La PR 164 resta in bozza coi set vecchi finché non sono sostituiti.
+- Giudizio di Davide sui sei volumi: "sono set di armature, roba di equip, ti sembra? Il gioco sta in uno strano connubio tra dark fantasy e urban dalle tinte cupe... qualcosa di più coerente e logico". Scritto come regola in spec e `CLAUDE.md`.
+- Fatto: quattro bozze di equipaggiamento (Gazza, Ossario, Fondale, Arpione) in `docs/bozze/set_domatore/`, fuori dal gioco. Aspettano il suo giudizio.

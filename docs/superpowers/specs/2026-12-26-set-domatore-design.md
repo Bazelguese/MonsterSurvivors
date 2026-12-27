@@ -24,6 +24,7 @@ Effetti, imprese, ritrovamenti in partita, salvataggio. Si progettano quando i s
 - `[P]` La sciarpa resta sempre, con ogni set: è la firma del domatore. Prende il colore della classe, perché la testa non dirà più quale classe si gioca.
 - Niente copiato da personaggi esistenti.
 - `[D]` **Sono pezzi di equipaggiamento, non personaggi diversi** (2026-12-27: "ricordati che sono pur sempre pezzi di equip, quindi se riescono anche a lasciar vedere parti del corpo va bene, non vorrei che poi più che set sembrassero personaggi diversi"): sotto si deve riconoscere il domatore. Elmi aperti, maschere alzate sulla fronte, dita fuori, la camicia di sempre.
+- `[D]` **Armature ed equipaggiamento veri, in un mondo fra dark fantasy e urban dalle tinte cupe** (2026-12-27: "sono set di armature, roba di equip... Il gioco sta in uno strano connubio tra dark fantasy e urban dalle tinte cupe, non dico l'armatura di un cavaliere ma qualcosa di più coerente e logico"). Ogni pezzo è un capo o un attrezzo che qualcuno indosserebbe e che serve a qualcosa; il tema si legge nel taglio e nel disegno, mai in un animale o un oggetto messo addosso.
 
 ## I set `[P]`
 Tre pezzi ciascuno, mescolabili fra loro: con questi dodici più quello di oggi, 13 x 13 x 13 = 2197 aspetti.
@@ -93,5 +94,5 @@ Quelli ancora da fare vanno ridisegnati come cose indossate, con la regola qui s
 Passi, dopo ognuno video e giudizio di Davide:
 - **P1. Corvi e Abissi**, e il guardaroba diviso per temi (una riga per tema, si scorre). Il guardaroba è fatto; i quattro set no: Davide, 2026-12-27, "mi sembrano reskin, non hanno nulla di nuovo/diverso soprattutto nelle forme".
   Misurato: dal collo in giù la sagoma coincideva con quella di sempre all'85-93% (stesso cappotto per tutti), contro il 75-84% dei set che gli erano piaciuti. Regola `[P]` da qui in poi: **un set nuovo non parte dal cappotto di sempre** e si comincia dai volumi grezzi, senza tessuti, da far giudicare a lui; sotto il 70% circa.
-  Volumi proposti, da scegliere: Gazza ladra (sacco enorme di refurtiva, coda a forbice), Nido (nido attorno alle spalle), Corvo d'ossa (due ali d'ossa spalancate), Pesce lanterna (il viso nella bocca aperta), Relitto (albero e vela strappata sulla schiena), Paguro (conchiglia a spirale e una chela).
+  I primi volumi (nido, conchiglia, ali d'ossa, vela) bocciati anche loro: costumi, non equipaggiamento. Seconda proposta, `docs/bozze/set_domatore/`: Gazza (giubbotto corto bianco e nero, spallaccio a lame, visiera a becco), Ossario (corazza leggera a costole d'osso, mezzo elmo), Fondale (muta stagna, bombole, collare d'ottone, lampada su braccio), Arpione (cerata corta, lamiere sulla spalla, cima, arpione). Aspetta il suo giudizio.
 - **P2.** Bosco e Forgia. **P3.** Miniera e Tempesta. **P4.** Ferro e Convalescenti. **P5.** Sciame e Campi. **P6.** Campane e Regno caduto.
