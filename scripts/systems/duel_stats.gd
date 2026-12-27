@@ -27,7 +27,12 @@ var _second: float = 1.0
 func _init(system: DuelSystem) -> void:
 	duel = system
 	for fighter: DuelFighter in duel._setup.fighters:
-		_values.append(fighter.values if duel.config.wide_stats != null else PackedFloat32Array())
+		_values.append(values_of(fighter))
+
+
+## Le statistiche che un mostro porta nel duello (vuoto = non contano).
+func values_of(fighter: DuelFighter) -> PackedFloat32Array:
+	return fighter.values if duel.config.wide_stats != null else PackedFloat32Array()
 
 
 ## Vero se nella squadra qualcuno porta le sue statistiche.
@@ -182,7 +187,13 @@ func _by_squad(list: PackedFloat32Array) -> float:
 
 ## Per quanto si moltiplica quello che si guadagna dalle aperture.
 func reach(fighter: int) -> float:
-	return minf(1.0 + _above(fighter, Stat.REACH) * duel.config.reach_per_point, maxf(duel.config.reach_max, 1.0))
+	return reach_of(_values[fighter] if knows(fighter) else PackedFloat32Array())
+
+
+## La stessa cosa da un elenco di statistiche (vuoto = non le porta).
+func reach_of(values: PackedFloat32Array) -> float:
+	var above: float = maxf(values[Stat.REACH] - duel.config.wide_stats.mean_value, 0.0) if not values.is_empty() else 0.0
+	return minf(1.0 + above * duel.config.reach_per_point, maxf(duel.config.reach_max, 1.0))
 
 
 ## Quanto del danno che ha fatto il boss mette in conto a chi sta lontano.
@@ -214,9 +225,9 @@ func second_share(by: int) -> float:
 	return firm(duel.config.second_time_share, affinity(by))
 
 
-## La mossa riparte per Overclock del mostro by, o ricomincia normale (-1).
-func begin_time(by: int) -> void:
-	_second = second_share(by) if by >= 0 else 1.0
+## La mossa riparte per Overclock e vale share, o ricomincia normale (1).
+func begin_time(share: float) -> void:
+	_second = share
 
 
 func is_second_time() -> bool:

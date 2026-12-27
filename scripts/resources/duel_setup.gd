@@ -6,6 +6,8 @@ extends Resource
 ## Contro chi (vuoto = il boss della scena del duello).
 @export var boss: BossData
 @export var fighters: Array[DuelFighter] = []
+## Chi è in riserva: può entrare con l'ordine "Cambia" (docs/PIANO_CAMBIO_DUELLO.md).
+@export var reserve: Array[DuelFighter] = []
 ## Squadra scritta a mano: il livello dei suoi mostri. Le loro statistiche si ricavano da
 ## qui (DuelFighter.grown) invece che dai numeri scritti. 0 = i numeri scritti.
 @export var level: int = 0
@@ -70,5 +72,9 @@ func grown(stats: MonsterStatsConfig) -> DuelSetup:
 	for fighter: DuelFighter in fighters:
 		all.append(fighter.grown(stats, level))
 	out.fighters = all
+	var outside: Array[DuelFighter] = []
+	for fighter: DuelFighter in reserve:
+		outside.append(fighter.grown(stats, level))
+	out.reserve = outside
 	out.level = 0
 	return out

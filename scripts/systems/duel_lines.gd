@@ -21,16 +21,34 @@ func start(fighters: Array[DuelFighter], enabled: bool) -> void:
 	_values.clear()
 	_fed.clear()
 	for fighter: DuelFighter in fighters:
-		var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
-		if line != null and fighter.stage < line.from_stage:
-			line = null
-		_lines.append(line)
+		var held_line: Array = entry(fighter, enabled)
+		_lines.append(held_line[0])
+		_values.append(held_line[1])
 		_fed.append(0)
-		var value: int = roundi(fighter.line_share * line.maximum) if line != null else 0
-		# Chi si svuota da solo a tacche piene non può entrare già pieno.
-		if line != null and line.full_focus > 0.0:
-			value = mini(value, line.maximum - 1)
-		_values.append(value)
+
+
+## Con che meccanica entra un mostro: [la linea o null, le tacche, alimentata].
+static func entry(fighter: DuelFighter, enabled: bool) -> Array:
+	var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
+	if line != null and fighter.stage < line.from_stage:
+		line = null
+	var value: int = roundi(fighter.line_share * line.maximum) if line != null else 0
+	# Chi si svuota da solo a tacche piene non può entrare già pieno.
+	if line != null and line.full_focus > 0.0:
+		value = mini(value, line.maximum - 1)
+	return [line, value, 0]
+
+
+## La meccanica del posto fighter, da mettere da parte (il cambio con la riserva), e da
+## rimettere: come entry.
+func held(fighter: int) -> Array:
+	return [_lines[fighter], _values[fighter], _fed[fighter]]
+
+
+func hold(fighter: int, line_held: Array) -> void:
+	_lines[fighter] = line_held[0]
+	_values[fighter] = line_held[1]
+	_fed[fighter] = line_held[2]
 
 
 func line(fighter: int) -> DuelLineData:

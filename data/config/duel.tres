@@ -30,6 +30,7 @@
 [ext_resource type="Resource" path="res://data/duel_orders/all_out.tres" id="o_all_out"]
 [ext_resource type="Resource" path="res://data/duel_orders/concentrate.tres" id="o_concentrate"]
 [ext_resource type="Resource" path="res://data/duel_orders/rescue.tres" id="o_rescue"]
+[ext_resource type="Resource" path="res://data/duel_orders/swap.tres" id="o_swap"]
 [ext_resource type="Script" path="res://scripts/resources/duel_order_data.gd" id="o_script"]
 [ext_resource type="Resource" path="res://data/classes/stratega.tres" id="o_class"]
 
@@ -217,7 +218,7 @@ orders = true
 actions_per_round = 3
 closing_bonus = 0.6
 acted_help_share = 0.5
-tamer_orders = Array[ExtResource("o_script")]([ExtResource("o_all_out"), ExtResource("o_concentrate"), ExtResource("o_rescue")])
+tamer_orders = Array[ExtResource("o_script")]([ExtResource("o_all_out"), ExtResource("o_concentrate"), ExtResource("o_swap"), ExtResource("o_rescue")])
 default_class = ExtResource("o_class")
 wide_stats = ExtResource("v_wide_stats")
 affinity_max = 2.0

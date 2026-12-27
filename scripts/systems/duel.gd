@@ -236,6 +236,13 @@ signal orders_offered(rows: Array[DuelOrders.Row])
 ## L'All-Out ha il suo segnale, all_out_incoming.
 ## Un cimelio ha appena cambiato qualcosa, e cosa (mappa delle zone).
 signal relic_worked(relic: RelicData, text: String)
+## La riserva del duello, com'è adesso (non arriva se è vuota).
+signal bench_changed(seats: Array[DuelBench.Seat])
+## Regia: per l'ordine che sta per arrivare (order_given) esce il mostro slot ed entra
+## comer, allo stadio stage.
+signal swap_incoming(slot: int, comer: DuelFighter, stage: int)
+## Il cambio è fatto: al posto slot c'è comer. Subito dopo arrivano la sua vita e le sue tacche.
+signal fighter_swapped(slot: int, comer: DuelFighter, stage: int)
 signal order_given(order: DuelOrderData, target: int, element: TypeData)
 ## La scritta dell'ordine che aspetta la sua mossa ("" = nessuno).
 signal order_active_changed(text: String)
@@ -422,8 +429,8 @@ var _under: PackedByteArray = PackedByteArray()
 var _choice: int = 0
 var _choice_target: int = -1
 var _repeats: int = 0
-# Il mostro la cui mossa sta partendo una seconda volta per il raddoppio (-1 = nessuno).
-var _doubled_by: int = -1
+# Quanto varrà la seconda volta che sta per partire, per il raddoppio (1 = non è doppia).
+var _doubled_share: float = 1.0
 var _free_attack_open: bool = false
 var _wind: bool = false
 ## Mosse che riposano: Vector2i(mostro, voce) -> ultimo giro di riposo.
@@ -471,6 +478,12 @@ var _class: DuelClass
 var _stats: DuelStats
 var _ordering: bool = false
 var _pending_order: DuelOrders.Row
+## La riserva; le voci di "chi entra?" (vuoto = non lo si sta chiedendo); chi sta entrando.
+var _bench: DuelBench
+var _entrants: Array[DuelOrders.Row] = []
+var _entrant: int = -1
+## In questo turno ha già agito uno che poi è uscito.
+var _acted_and_left: bool = false
 var _helper: int = -1
 var _attack_index: int = 0
 var _taunter: int = -1
@@ -498,6 +511,13 @@ func _process(delta: float) -> void:
 ## Fa partire il duello con questa squadra (anche da capo).
 func start(setup: DuelSetup) -> void:
 	_setup = setup
+	# Il cambio sposta i mostri da un posto all'altro: la squadra data resta com'è.
+	if not setup.reserve.is_empty():
+		_setup = setup.duplicate() as DuelSetup
+		_setup.fighters = setup.fighters.duplicate()
+		_setup.opens_on_eyes = setup.opens_on_eyes
+		_setup.last_frame = setup.last_frame
+		setup = _setup
 	if setup.boss != null:
 		boss = setup.boss
 	_round = 1
@@ -540,6 +560,10 @@ func start(setup: DuelSetup) -> void:
 	_burn_power = 1.0
 	_dazed_more = 0
 	_moves = DuelMoves.new(self, _states, _lines)
+	_bench = DuelBench.new(self, setup.reserve)
+	_entrants = []
+	_entrant = -1
+	_acted_and_left = false
 	_orders = DuelOrders.new(self, setup.tamer_class)
 	_class = DuelClass.new(self, setup.tamer_class)
 	_relics = DuelRelics.new(self, setup.relics)
@@ -607,6 +631,8 @@ func start(setup: DuelSetup) -> void:
 	_rule.emit()
 	for i: int in _life.size():
 		_emit_line(i)
+	if not _bench.is_empty():
+		bench_changed.emit(_bench.seats)
 	_moves.emit_waiting()
 	# Appena caduto nella tana: a terra per tutto il primo giro, poi si rialza.
 	if setup.boss_starts_down:
@@ -802,7 +828,7 @@ func _launch(choice: int, target: int) -> void:
 	_choice = choice
 	_choice_target = target
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
-	_doubled_by = _moves.repeat_by if _repeats > 0 else -1
+	_doubled_share = _moves.repeat_share if _repeats > 0 else 1.0
 	if is_move:
 		_moves.repeat_ready = false
 		_repeats += _relics.move_launched(_choice_element(fighter, choice), data, ordered)
@@ -861,12 +887,12 @@ func _next_in_action() -> void:
 	if _repeats > 0:
 		_repeats -= 1
 		# Prima la seconda volta di Overclock, poi quella del cimelio, che ha la sua regola.
-		_stats.begin_time(_doubled_by)
-		_doubled_by = -1
+		_stats.begin_time(_doubled_share)
+		_doubled_share = 1.0
 		_relics.repeat_starts(_repeats == 0)
 		_confirm(_choice, _perform.bind(_choice, _choice_target), _choice_target)
 		return
-	_stats.begin_time(-1)
+	_stats.begin_time(1.0)
 	_relics.move_ended()
 	if _free_attack_comes():
 		_free_attack_open = false
@@ -1022,8 +1048,12 @@ func _land_all_out(damage: int) -> void:
 
 # Offre gli ordini di questo giro.
 func _offer_orders() -> void:
+	_entrants = []
+	_show_orders(_orders.rows())
+
+
+func _show_orders(rows: Array[DuelOrders.Row]) -> void:
 	_state = _State.ORDERING
-	var rows: Array[DuelOrders.Row] = _orders.rows()
 	var aims: PackedInt32Array = PackedInt32Array()
 	for row: DuelOrders.Row in rows:
 		aims.append(row.aim)
@@ -1034,7 +1064,7 @@ func _offer_orders() -> void:
 
 
 func _choose_order(index: int) -> void:
-	var rows: Array[DuelOrders.Row] = _orders.rows()
+	var rows: Array[DuelOrders.Row] = _orders.rows() if _entrants.is_empty() else _entrants
 	if index < 0 or index >= rows.size() or not rows[index].usable:
 		return
 	var row: DuelOrders.Row = rows[index]
@@ -1042,7 +1072,12 @@ func _choose_order(index: int) -> void:
 		_end_player_turn()
 	elif row.order.kind == DuelOrderData.Kind.ALL_OUT:
 		on_all_out_chosen()
-	elif row.lives.size() > 1:
+	elif row.goes_back:
+		_offer_orders()
+	elif row.order.kind == DuelOrderData.Kind.SWAP and row.entrant < 0:
+		_entrants = _bench.rows(row.order)
+		_show_orders(_entrants)
+	elif row.order.kind == DuelOrderData.Kind.SWAP or row.lives.size() > 1:
 		_pending_order = row
 		_state = _State.TARGETING
 		_offer_rescues(index)
@@ -1050,7 +1085,7 @@ func _choose_order(index: int) -> void:
 		_give_order(row.order, row.lives.keys()[0] if row.lives.size() == 1 else -1)
 
 
-# Chi rialzare, se a terra ce n'è più d'uno: lo stesso elenco delle cure.
+# Chi rialzare, se a terra ce n'è più d'uno, o chi esce: lo stesso elenco delle cure.
 func _offer_rescues(index: int) -> void:
 	var usable: PackedByteArray = PackedByteArray([0])
 	for i: int in _setup.fighters.size():
@@ -1061,6 +1096,9 @@ func _offer_rescues(index: int) -> void:
 func _give_order(order: DuelOrderData, target: int) -> void:
 	_state = _State.WAITING
 	_ordering = true
+	if _entrant >= 0:
+		var seat: DuelBench.Seat = _bench.seats[_entrant]
+		swap_incoming.emit(target - 1, seat.fighter, seat.stage)
 	order_given.emit(order, target, _orders.last_element)
 	_wait_scene(_act.bind(func() -> void:
 		_action_left = config.order_pause
@@ -1078,6 +1116,30 @@ func rescue_fighter(fighter: int) -> void:
 	_acted[fighter] = 0
 	_risen[fighter] = 0
 	_actor = fighter
+
+
+## Cambia: chi entra può agire subito, chi esce torna in riserva com'è.
+func swap_fighter(fighter: int) -> void:
+	_acted_and_left = _acted_and_left or _acted[fighter] == 1
+	if _fighter_shield[fighter] == 1:
+		_fighter_shield[fighter] = 0
+		fighter_shield_changed.emit(fighter, false)
+	if _under[fighter] == 1:
+		_under[fighter] = 0
+		fighter_dug.emit(fighter, false)
+	_bench.swap(fighter, _entrant)
+	_entrant = -1
+	_acted[fighter] = 0
+	_risen[fighter] = 0
+	# La vita persa nell'ultimo turno del boss era di chi è uscito.
+	if fighter + 1 < _life_lost.size():
+		_life_lost[fighter + 1] = 0.0
+	_actor = fighter
+	fighter_swapped.emit(fighter, _setup.fighters[fighter], _stage_now[fighter])
+	fighter_life_changed.emit(fighter, _life[fighter], _max_life[fighter])
+	_emit_line(fighter)
+	bench_changed.emit(_bench.seats)
+	_class.entered(fighter)
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.
@@ -1099,6 +1161,7 @@ func on_dodge_pressed() -> void:
 
 func _begin_player_turn() -> void:
 	_acted.fill(0)
+	_acted_and_left = false
 	_risen.fill(0)
 	_refill_actions()
 	_start_queue.clear()
@@ -1156,7 +1219,7 @@ func _play_warning() -> bool:
 
 func _play_burst(burst: DuelMoves.Placed) -> bool:
 	_moves.bursts.erase(burst)
-	burst_incoming.emit(burst.owner, burst.choice, burst.move.type)
+	_moves.as_author(burst, func(owner: int) -> void: burst_incoming.emit(owner, burst.choice, burst.move.type))
 	_wait_scene(_land_burst.bind(burst))
 	return true
 
@@ -1238,7 +1301,7 @@ func _refill_actions() -> void:
 
 ## Vero se nessuno ha ancora agito in questo turno.
 func is_first_action() -> bool:
-	return not _acted.has(1)
+	return not _acted.has(1) and not _acted_and_left
 
 
 ## Vero se dopo questo mostro non può agire nessun altro.
@@ -2012,29 +2075,35 @@ func _init_fighters(setup: DuelSetup) -> void:
 	for i: int in count:
 		var fighter: DuelFighter = setup.fighters[i]
 		_stage_now[i] = fighter.stage
-		var max_life: float = fighter.max_life
-		var defense_cut: float = fighter.defense_cut
-		var magic_cut: float = fighter.magic_cut
-		if max_life <= 0.0 and _stats.knows(i):
-			var wide: MonsterStatsConfig = config.wide_stats
-			max_life = wide.wide_life(wide.multiplier_at(fighter.values[MonsterData.Stat.LIFE]))
-			defense_cut = wide.wide_defense_share(wide.multiplier_at(fighter.values[MonsterData.Stat.DEFENSE]))
-			magic_cut = wide.wide_defense_share(wide.multiplier_at(fighter.values[MonsterData.Stat.MAGIC_DEFENSE]))
-		elif max_life <= 0.0 and config.monster_stats != null and fighter.monster != null:
-			var stats: MonsterStatsConfig = config.monster_stats
-			var growth: float = stats.evolution_jump * (fighter.stage - 1)
-			max_life = stats.max_life(fighter.monster.life, growth)
-			defense_cut = stats.defense_share(fighter.monster.defense, growth)
-			magic_cut = stats.defense_share(fighter.monster.magic_defense, growth)
-		_max_life[i] = maxf(max_life, 1.0)
-		_defense_cut[i] = defense_cut
-		_magic_cut[i] = magic_cut
+		var entry: PackedFloat32Array = entry_life(fighter)
+		_max_life[i] = entry[0]
+		_defense_cut[i] = entry[1]
+		_magic_cut[i] = entry[2]
 		if fighter.life < 0.0:
 			_life[i] = _max_life[i]
 		elif fighter.life <= 0.0:
 			_life[i] = _max_life[i] * config.knocked_out_entry_share
 		else:
 			_life[i] = minf(fighter.life, _max_life[i])
+
+
+## Vita massima, e che parte del danno tolgono le due difese, di un mostro che entra.
+func entry_life(fighter: DuelFighter) -> PackedFloat32Array:
+	var max_life: float = fighter.max_life
+	var defense_cut: float = fighter.defense_cut
+	var magic_cut: float = fighter.magic_cut
+	if max_life <= 0.0 and not _stats.values_of(fighter).is_empty():
+		var wide: MonsterStatsConfig = config.wide_stats
+		max_life = wide.wide_life(wide.multiplier_at(fighter.values[MonsterData.Stat.LIFE]))
+		defense_cut = wide.wide_defense_share(wide.multiplier_at(fighter.values[MonsterData.Stat.DEFENSE]))
+		magic_cut = wide.wide_defense_share(wide.multiplier_at(fighter.values[MonsterData.Stat.MAGIC_DEFENSE]))
+	elif max_life <= 0.0 and config.monster_stats != null and fighter.monster != null:
+		var stats: MonsterStatsConfig = config.monster_stats
+		var growth: float = stats.evolution_jump * (fighter.stage - 1)
+		max_life = stats.max_life(fighter.monster.life, growth)
+		defense_cut = stats.defense_share(fighter.monster.defense, growth)
+		magic_cut = stats.defense_share(fighter.monster.magic_defense, growth)
+	return PackedFloat32Array([maxf(max_life, 1.0), defense_cut, magic_cut])
 
 
 ## Vero se nel suo turno il boss attaccherà (a terra o addormentato lo salta).
@@ -2719,9 +2788,14 @@ func _choose_rescue(target: int) -> void:
 	var row: DuelOrders.Row = _pending_order
 	if target == _setup.fighters.size() + 1:
 		_pending_order = null
-		_offer_orders()
+		# "Indietro" torna alla domanda di prima.
+		if _entrants.is_empty():
+			_offer_orders()
+		else:
+			_show_orders(_entrants)
 	elif row.lives.has(target):
 		_pending_order = null
+		_entrant = row.entrant
 		_give_order(row.order, target)
 
 

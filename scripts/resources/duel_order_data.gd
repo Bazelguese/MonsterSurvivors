@@ -10,8 +10,9 @@ extends Resource
 ## WEAK_NOTCHES: la prossima mossa sulla debolezza riempie amount tacche in più.
 ## LAST_BOOST: se agiscono tutti, l'ultima mossa fa amount danno in più (0.3 =
 ## +30%). SAME_ELEMENT: la prossima mossa prende l'elemento di quella appena
-## fatta e fa amount danno in più; non scatta la reazione.
-enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT }
+## fatta e fa amount danno in più; non scatta la reazione. SWAP: un mostro della riserva
+## entra al posto di uno in campo (si offre solo se in riserva c'è qualcuno).
+enum Kind { ALL_OUT, FOCUS, RESCUE, WEAK_NOTCHES, LAST_BOOST, SAME_ELEMENT, SWAP }
 
 @export var display_name: String = ""
 @export var kind: Kind = Kind.FOCUS

@@ -213,6 +213,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var tamer_orders: Array[DuelOrderData] = []
 ## La classe di una squadra che non la dice.
 @export var default_class: ClassData
+## Il cambio con la riserva (docs/PIANO_CAMBIO_DUELLO.md). Spento = la riserva resta fuori.
+@export var swaps: bool = true
 
 @export_group("Guardia")
 ## Quanto vale l'intervento di chi in questo round ha già agito (docs/PIANO_CLASSI.md,

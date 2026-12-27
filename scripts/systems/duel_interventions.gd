@@ -177,6 +177,13 @@ func turn_multiplier(fighter: int) -> float:
 
 # --- Chi può, e cosa farebbe ---
 
+## Il mostro esce per il cambio: il suo scudo e quello che gli avevano dato finiscono.
+func fighter_left(fighter: int) -> void:
+	drop_soak(fighter + 1)
+	cheaper[fighter] = 0.0
+	stronger[fighter] = 0.0
+
+
 ## Vero se il mostro può intervenire su questo attacco.
 func can(fighter: int) -> bool:
 	return is_able(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by))

@@ -30,6 +30,9 @@ class Placed:
 	var effect: DuelMoveEffect
 	var move: TechniqueData
 	var owner: int = -1
+	## Chi l'ha lasciata, anche se intanto è uscito (allora owner è -1), e da che posto.
+	var author: DuelFighter
+	var seat: int = -1
 	var choice: int = 0
 	var element: TypeData
 	## Potenza, potenziamenti e tacche al momento del lancio.
@@ -128,12 +131,14 @@ var discount_until: int = 0
 var next_discount: float = 0.0
 var second_wind_until: int = 0
 var repeat_ready: bool = false
-## Chi l'ha resa doppia: la seconda volta vale secondo la sua Affinità.
-var repeat_by: int = -1
+## Quanto vale la seconda volta: secondo l'Affinità di chi l'ha resa doppia.
+var repeat_share: float = 1.0
 var drop_hit: bool = false
 ## Chi prepara non chiude (docs/PIANO_CLASSI.md, sezione 2): come ogni mostro ha
 ## lasciato il boss in questo round (null = non ha preparato).
 var prepared: Array[DuelOpeningData] = []
+## Come l'ha lasciato chi in questo round è uscito per un cambio.
+var prepared_gone: Array[DuelOpeningData] = []
 ## Il domatore prende di più (prezzo di un potenziamento), fino a questo giro.
 var tamer_price: float = 0.0
 var tamer_price_until: int = 0
@@ -165,7 +170,15 @@ func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> 
 ## Il round finisce: quello che si era preparato non vale più.
 func clear_preparations() -> void:
 	prepared.fill(null)
-	duel.preparations_changed.emit(prepared.duplicate())
+	prepared_gone.clear()
+	_tell_preparations()
+
+
+# Le voci dopo l'ultimo mostro sono di chi è uscito.
+func _tell_preparations() -> void:
+	var told: Array[DuelOpeningData] = prepared.duplicate()
+	told.append_array(prepared_gone)
+	duel.preparations_changed.emit(told)
 
 
 ## Vero se la mossa chiude solo grazie a un compagno.
@@ -180,7 +193,7 @@ func is_opened(fighter: int, data: DuelMoveData) -> bool:
 	for i: int in prepared.size():
 		if i != fighter and prepared[i] == data.opening:
 			return true
-	return false
+	return prepared_gone.has(data.opening)
 
 
 ## Com'è il lancio della mossa adesso.
@@ -637,11 +650,7 @@ func things_on_boss() -> int:
 	for item: Placed in placed:
 		if item.kind == Kind.LINGER or item.kind == Kind.TRAP or item.kind == Kind.HIT_TOLL or item.kind == Kind.CREATURES:
 			total += 1
-	for i: int in duel._setup.fighters.size():
-		var line: DuelLineData = lines.line(i)
-		if line != null and line.tick_damage > 0.0 and lines.value(i) > 0:
-			total += 1
-	return total
+	return total + _line_ticks().size()
 
 
 ## Le trappole armate in campo.
@@ -721,7 +730,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 	_was_down = duel._down
 	if duel.config.preparations and data.role == DuelMoveData.Role.PREPARE and data.opening != null:
 		prepared[fighter] = data.opening
-		duel.preparations_changed.emit(prepared.duplicate())
+		_tell_preparations()
 	var launch: Launch = launch_now(fighter, data)
 	if launch.cheer > 0.0:
 		set_cheer(fighter, 0.0)
@@ -891,6 +900,8 @@ func _reaches_stage(effect: DuelMoveEffect, fighter: int) -> bool:
 func _place(effect: DuelMoveEffect, fighter: int, choice: int) -> Placed:
 	var item: Placed = Placed.new()
 	item.owner = fighter
+	item.author = duel._setup.fighters[fighter]
+	item.seat = fighter
 	item.choice = choice
 	item.move = duel._setup.fighters[fighter].moves[choice - 1]
 	item.element = item.move.type
@@ -992,7 +1003,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 			second_wind_until = states.round + effect.turns - 1
 		Kind.REPEAT:
 			repeat_ready = true
-			repeat_by = fighter
+			repeat_share = duel._stats.second_share(fighter)
 		Kind.DROP_HIT:
 			drop_hit = true
 		Kind.EXTEND_STATES:
@@ -1034,6 +1045,48 @@ func _ready_shells() -> void:
 		item.turns = 1
 		item.count = 1
 		item.damage *= item.held / item.full
+
+
+# --- Il cambio con la riserva (DuelBench) ---
+
+## Il mostro sta per uscire: finiscono le sue pose, e quello che proteggeva o
+## potenziava lui.
+func fighter_left(fighter: int) -> void:
+	set_cheer(fighter, 0.0)
+	keeps[fighter] = 0
+	latched.erase(fighter)
+	if prepared[fighter] != null:
+		prepared_gone.append(prepared[fighter])
+		prepared[fighter] = null
+		_tell_preparations()
+	if taunt_by == fighter:
+		taunt = null
+		taunt_by = -1
+	if exposed_by == fighter:
+		exposed_by = -1
+	# Il boss resta agganciato, ma non a lui.
+	if hooked_by == fighter:
+		hooked_by = -1
+	placed = placed.filter(func(item: Placed) -> bool:
+		match item.kind:
+			Kind.GUARD:
+				return item.count != fighter
+			Kind.SOAK:
+				return item.count != fighter + 1
+			Kind.TAMER_RIPOSTE:
+				return item.owner != fighter
+		return true)
+
+
+## Le cose in campo di chi è uscito restano senza padrone; quelle di chi rientra tornano sue.
+func move_owners(slot: int, leaver: DuelFighter, comer: DuelFighter) -> void:
+	for item: Placed in placed + bursts:
+		if item.owner == slot and item.author == leaver:
+			item.owner = -1
+		elif item.owner < 0 and item.author == comer:
+			item.owner = slot
+			item.seat = slot
+	emit_waiting()
 
 
 func set_cheer(fighter: int, bonus: float) -> void:
@@ -1088,7 +1141,16 @@ func heals() -> Array[Placed]:
 
 ## Uno scoppio in ritardo: vale come una mossa.
 func burst(item: Placed) -> void:
-	strike(item.owner, item.choice, version_of(item.move), item.launch)
+	as_author(item, func(owner: int) -> void: strike(owner, item.choice, version_of(item.move), item.launch))
+
+
+## Fa then(posto) coi numeri di chi ha lasciato item: se intanto è uscito, li si prende in
+## prestito dalla riserva per un attimo.
+func as_author(item: Placed, then: Callable) -> void:
+	if item.owner >= 0:
+		then.call(item.owner)
+	else:
+		duel._bench.lend(item.author, item.seat, then.bind(item.seat))
 
 
 ## Un colpo che torna. Vero se si è visto qualcosa (allora serve una pausa).
@@ -1147,11 +1209,7 @@ func renew_states() -> void:
 func has_lone_effects() -> bool:
 	if not _of_kind(Kind.CREATURES).is_empty() or not _of_kind(Kind.LINGER).is_empty():
 		return true
-	for i: int in duel._setup.fighters.size():
-		var line: DuelLineData = lines.line(i)
-		if line != null and line.tick_damage > 0.0 and lines.value(i) > 0:
-			return true
-	return false
+	return not _line_ticks().is_empty()
 
 
 ## Le cose in campo che colpiranno all'inizio del turno del boss: creature e
@@ -1212,17 +1270,26 @@ func tick_lingers() -> void:
 			return
 		_tick_state(item)
 		_spend_turn(item)
-	for i: int in duel._setup.fighters.size():
-		var line: DuelLineData = lines.line(i)
-		if line == null or line.tick_damage <= 0.0 or lines.value(i) <= 0:
-			continue
-		var fighter: DuelFighter = duel._setup.fighters[i]
-		var damage: int = damage_now(line.tick_damage * lines.value(i), fighter.power_multiplier, fighter.monster.primary_type, false, false, 0.0, true, duel._stats.reach(i))
-		duel.hurt_boss(damage, i)
+	for tick: Array in _line_ticks():
+		var line: DuelLineData = tick[0]
+		var fighter: DuelFighter = tick[2]
+		var damage: int = damage_now(line.tick_damage * tick[1], fighter.power_multiplier, fighter.monster.primary_type, false, false, 0.0, true, duel._stats.reach_of(tick[4]))
+		duel.hurt_boss(damage, tick[3])
 		duel.boss_state_damage.emit(line.display_name, damage)
 		duel.emit_boss_hp()
 		if duel.is_over():
 			return
+
+
+# Le tacche che pungono il boss da sole (i rovi): sono addosso a lui, quindi restano anche
+# se chi le ha messe è uscito. Ognuna: [linea, tacche, mostro, posto (-1 = fuori), statistiche].
+func _line_ticks() -> Array[Array]:
+	var all: Array[Array] = []
+	for i: int in duel._setup.fighters.size():
+		all.append([lines.line(i), lines.value(i), duel._setup.fighters[i], i, duel._stats._values[i]])
+	for seat: DuelBench.Seat in duel._bench.seats:
+		all.append([seat.line[0], seat.line[1], seat.fighter, -1, seat.values])
+	return all.filter(func(tick: Array) -> bool: return tick[0] != null and (tick[0] as DuelLineData).tick_damage > 0.0 and tick[1] > 0)
 
 
 func _linger_damage(item: Placed) -> void:

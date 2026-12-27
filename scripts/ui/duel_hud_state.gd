@@ -703,7 +703,7 @@ func return_text(index: int) -> String:
 
 ## Come il mostro index ha lasciato il boss in questo round (null = non ha preparato).
 func prepared_by(index: int) -> DuelOpeningData:
-	return prepared[index] if index >= 0 and index < prepared.size() else null
+	return prepared[index] if index >= 0 and index < mini(prepared.size(), fighter_count()) else null
 
 
 ## Gli stati comuni in cui è il boss adesso, una volta ognuno.
