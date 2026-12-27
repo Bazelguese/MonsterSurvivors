@@ -1,7 +1,7 @@
 """La camera del gioco per il forno delle mappe (tools/map_bake.py).
 
 Da dove guarda la camera, in tutte le viste che puo' prendere: i numeri si leggono dai
-file del gioco (data/config/camera.tres e free_camera.tres) e le distanze estreme si
+file del gioco (data/config/camera.tres e free_camera_wide.tres) e le distanze estreme si
 calcolano come fa lei (scripts/systems/camera_rig.gd). Qui ci sono le viste, l'occhio,
 i raggi dello schermo e quali raggi escono dalla mappa senza toccare il terreno.
 
@@ -18,7 +18,12 @@ import numpy as np
 from map_core import height_at, read_tres_numbers
 
 CAMERA = "data/config/camera.tres"
-FREE_CAMERA = "data/config/free_camera.tres"
+FREE_CAMERA = "data/config/free_camera_wide.tres"
+# Le inclinazioni della vista normale per cui e' stato disegnato il contorno approvato da
+# Davide: quelle che il giocatore poteva prendere nel canyon fino al 2026-12-27. Da allora
+# puo' scendere e salire di piu' (FREE_CAMERA), ma il contorno si fa ancora con queste: se
+# seguissero il file, alla prossima sfornata le pareti si sposterebbero.
+CONTOUR_TILTS = {"tilt_min": 35.0, "tilt_max": 50.0}
 RIG = "scripts/systems/camera_rig.gd"
 ZONES = "data/config/zones_round.tres"
 MOVES = "data/moves"
@@ -144,16 +149,17 @@ def framing_back(tilt, distance, fov, bands):
     return -sum(seen) / 2
 
 
-def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -> list[View]:
+def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS, tilts=None) -> list[View]:
     """Tutte le viste del gioco su uno schermo largo `aspect` volte la sua altezza, agli
-    estremi che possono raggiungere, e i passaggi, ognuno in `steps` tappe."""
+    estremi che possono raggiungere, e i passaggi, ognuno in `steps` tappe. Con `tilts`
+    (come CONTOUR_TILTS) la vista normale ha quei limiti invece di quelli del gioco."""
     # Il mouse dopo la raffica, il Focus o la mira. Finita la raffica (o chiuso il Focus) la
     # camera torna alla vista normale, e intanto il mouse vale di nuovo: on_looked sposta
     # l'inclinazione subito. Chi alza lo sguardo di colpo fino in fondo si trova con
     # l'inclinazione normale piu' bassa mentre la distanza e' ancora quella di prima; piu' giu'
     # il gioco non lo lascia andare.
-    lowest = read_tres_numbers(root / FREE_CAMERA, "tilt_min")[0]
-    views = _views(root, aspect, steps, "mouse dopo la raffica", lowest)
+    lowest = tilts["tilt_min"] if tilts else read_tres_numbers(root / FREE_CAMERA, "tilt_min")[0]
+    views = _views(root, aspect, steps, "mouse dopo la raffica", lowest, tilts)
     for after in [view for view in views if view.name in ("focus", "mira")]:
         swiped = replace(after, name=f"mouse dopo {after.name}", tilt=lowest)
         views += [swiped, *_passage(views[0], swiped, steps)]
@@ -214,16 +220,17 @@ def contour_views(root: Path, aspect: float, steps: int) -> list[View]:
     controlli non lo guardano, ma qui resta apposta: Davide ha approvato il contorno fatto con
     queste viste, e senza lo scatto alla prossima sfornata le grandi pareti verrebbero piu'
     vicine di circa 3 unita'."""
-    free = lambda name: read_tres_numbers(root / FREE_CAMERA, name)[0]
     burst = read_tres_numbers(root / CAMERA, "burst_tilt_degrees")[0]
-    views = _views(root, aspect, steps, "scatto dopo la raffica", burst - (free("tilt_max") - free("tilt_min")))
+    swing = CONTOUR_TILTS["tilt_max"] - CONTOUR_TILTS["tilt_min"]
+    views = _views(root, aspect, steps, "scatto dopo la raffica", burst - swing, CONTOUR_TILTS)
     # E il punto guardato libero di passare il bordo, com'era allora.
     return [replace(view, kept=0.0) for view in views]
 
 
-def _views(root, aspect, steps, swipe, swipe_tilt):
+def _views(root, aspect, steps, swipe, swipe_tilt, tilts=None):
     """Le viste e i passaggi. `swipe` e `swipe_tilt` sono nome e inclinazione della vista di chi
-    alza lo sguardo di colpo mentre la camera torna dalla raffica."""
+    alza lo sguardo di colpo mentre la camera torna dalla raffica. `tilts`: i limiti della
+    vista normale, se non sono quelli del gioco."""
     rig_text = (root / RIG).read_text(encoding="utf-8")
     rig = " ".join(rig_text.split())
     lost = [formula for formula in RIG_FORMULAS if formula not in rig]
@@ -232,7 +239,7 @@ def _views(root, aspect, steps, swipe, swipe_tilt):
         raise CameraChanged(f"{RIG} non fa piu' questo conto: \"{(lost or ['WINDUP_LIFT'])[0]}\"; "
                             "vanno riviste le viste di tools/map_view.py")
     camera = lambda name: read_tres_numbers(root / CAMERA, name)[0]
-    free = lambda name: read_tres_numbers(root / FREE_CAMERA, name)[0]
+    free = lambda name: tilts[name] if tilts else read_tres_numbers(root / FREE_CAMERA, name)[0]
     fov, normal, near = camera("fov_degrees"), camera("distance"), camera("focus_distance")
     bands = camera("band_screen_top"), camera("band_screen_bottom")
     # Il colpo di camera piu' forte (di quanto si accorcia la distanza, in parti) e la

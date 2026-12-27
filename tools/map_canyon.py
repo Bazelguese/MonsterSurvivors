@@ -68,7 +68,7 @@ BORDER_WATER_MARGIN = 1.6
 # rocce (dove sta basso lo alza il gioco, purche' sotto non ci sia niente di piu' alto di
 # MAX_FIELD_OBSTACLE), e nessuno sguardo deve arrivare alla fine del terreno.
 ROOT = Path(__file__).resolve().parent.parent
-FREE_CAMERA = ROOT / "data/config/free_camera.tres"
+FREE_CAMERA = ROOT / "data/config/free_camera_wide.tres"
 # Il sole e' quello delle ombre che mostri e nemici fanno a terra: da sinistra e da dietro.
 # La direzione si legge dal gioco, cosi' non puo' essere diversa.
 SPRITE_SHADE = ROOT / "data/config/sprite_shade.tres"
