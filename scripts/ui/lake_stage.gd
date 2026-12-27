@@ -7,6 +7,9 @@ extends TextureRect
 ## Il riflesso è una seconda camera capovolta sotto il pelo dell'acqua. La ripresa è una sola, senza stacchi:
 ## la fa LakeCamera; ogni inquadratura (LakeShot) porta anche il suo tempo sul lago. Numeri: LakeConfig.
 
+## Un lampo, adesso (il tuono arriva dopo).
+signal flashed
+
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
 const FILTER: PackedScene = preload("res://scenes/hd2d_filter.tscn")
 const SKY: Shader = preload("res://shaders/lake_sky.gdshader")
@@ -339,6 +342,19 @@ func flying() -> LakeScarf:
 	return _strips[_sent] if _sent >= 0 else null
 
 
+## Quanto vento c'è, quanta paura (0-1) e quanto si vede chi compare nel riflesso (0-1): per i suoni.
+func wind_now() -> float:
+	return _wind
+
+
+func fear_now() -> float:
+	return _fear
+
+
+func lost_now() -> float:
+	return _there
+
+
 func strips() -> Array[LakeScarf]:
 	return _strips
 
@@ -414,6 +430,7 @@ func _change(delta: float) -> void:
 		_flash_age = 0.0
 		_flash_wait = randf_range(FLASH_EVERY.x, FLASH_EVERY.y)
 		_flash_side = randf_range(-0.7, 0.7)
+		flashed.emit()
 	_flash = smoothstep(0.0, 0.06, _flash_age) * pow(maxf(1.0 - _flash_age / FLASH_SECONDS, 0.0), 2.0) * _storm
 	for pair: Array in [[&"storm", _storm], [&"fear", _fear], [&"flash", _flash], [&"flash_at", _flash_side]]:
 		_sky.set_shader_parameter(pair[0], pair[1])

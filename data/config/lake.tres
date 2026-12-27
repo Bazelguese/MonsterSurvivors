@@ -10,6 +10,12 @@
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_black.png" id="black"]
 [ext_resource type="PackedScene" path="res://art/tamer/lake_moves.glb" id="moves"]
 [ext_resource type="Resource" path="res://data/tamer/sets/bare.tres" id="lost"]
+[ext_resource type="Resource" path="res://data/sounds/lake_bed_scarves.tres" id="bed_scarves"]
+[ext_resource type="Resource" path="res://data/sounds/lake_bed_storm.tres" id="bed_storm"]
+[ext_resource type="Resource" path="res://data/sounds/lake_bed_fear.tres" id="bed_fear"]
+[ext_resource type="Resource" path="res://data/sounds/lake_bed_lights.tres" id="bed_lights"]
+[ext_resource type="Resource" path="res://data/sounds/lake_bed_deep.tres" id="bed_deep"]
+[ext_resource type="Resource" path="res://data/sounds/lake_bed_dawn.tres" id="bed_dawn"]
 
 [sub_resource type="Resource" id="open"]
 script = ExtResource("shot")
@@ -42,6 +48,8 @@ answers_at = Vector2(560, 622)
 answers_width = 700.0
 watch = Vector3(0, 0.2, 0)
 watch_share = 0.8
+notes = PackedInt32Array(62, 69)
+reply_notes = PackedInt32Array(65, 69, 74)
 
 [sub_resource type="Resource" id="scarves"]
 script = ExtResource("shot")
@@ -62,6 +70,7 @@ text_at = Vector2(960, 1022)
 text_width = 1780.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+bed = ExtResource("bed_scarves")
 
 [sub_resource type="Resource" id="alone"]
 script = ExtResource("shot")
@@ -124,6 +133,9 @@ answers_width = 1780.0
 watch = Vector3(0, 1.35, 0)
 watch_share = 0.95
 clear = 0.7
+bed = ExtResource("bed_storm")
+notes = PackedInt32Array(62, 70)
+reply_notes = PackedInt32Array(69, 65)
 
 [sub_resource type="Resource" id="q1"]
 script = ExtResource("shot")
@@ -142,6 +154,9 @@ text_at = Vector2(540, 470)
 text_width = 760.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+bed = ExtResource("bed_fear")
+notes = PackedInt32Array(62, 63)
+reply_notes = PackedInt32Array(65, 62)
 
 [sub_resource type="Resource" id="q2"]
 script = ExtResource("shot")
@@ -166,6 +181,9 @@ answers_at = Vector2(960, 1032)
 answers_width = 1780.0
 watch = Vector3(0, 0.95, 0)
 watch_share = 0.85
+bed = ExtResource("bed_lights")
+notes = PackedInt32Array(65, 72)
+reply_notes = PackedInt32Array(69, 77)
 
 [sub_resource type="Resource" id="q3"]
 script = ExtResource("shot")
@@ -190,6 +208,9 @@ answers_at = Vector2(960, 1032)
 answers_width = 1780.0
 watch = Vector3(0, 0.3, 0)
 watch_share = 0.5
+bed = ExtResource("bed_deep")
+notes = PackedInt32Array(62, 69)
+reply_notes = PackedInt32Array(69, 62)
 
 [sub_resource type="Resource" id="monsters"]
 script = ExtResource("shot")
@@ -210,6 +231,7 @@ text_at = Vector2(960, 225)
 text_width = 1080.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+bed = ExtResource("bed_dawn")
 
 [sub_resource type="Resource" id="joy"]
 script = ExtResource("gesture")

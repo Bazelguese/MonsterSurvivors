@@ -140,6 +140,11 @@ func text_box() -> Rect2:
 	return box
 
 
+## L'inquadratura di questa pagina.
+func shot() -> LakeShot:
+	return _shot
+
+
 func stage() -> LakeStage:
 	return _stage
 

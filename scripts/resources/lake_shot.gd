@@ -40,6 +40,13 @@ extends Resource
 ## Quanto l'acqua è uno specchio pulito, e se nel riflesso c'è chi non dovrebbe esserci.
 @export_range(0.0, 1.0) var clear: float = 0.0
 @export var shows_lost: bool = false
+@export_group("Il suono")
+## La musica che c'è sotto (vuoto = solo il lago) e quanto più piano (dB).
+@export var bed: SoundData
+@export var bed_db: float = 0.0
+## Le note d'arpa che arrivano con la domanda, e quelle della risposta (MIDI, 62 = Re).
+@export var notes: PackedInt32Array = PackedInt32Array()
+@export var reply_notes: PackedInt32Array = PackedInt32Array()
 @export_group("Scritte")
 ## Il centro della frase (la prima riga) e quanto può essere larga.
 @export var text_at: Vector2 = Vector2(960.0, 800.0)

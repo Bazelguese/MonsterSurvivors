@@ -7,10 +7,10 @@ extends CanvasLayer
 
 ## Il primo mostro e la sciarpa: da qui si va alla prima schermata.
 signal answered(first: MonsterData, scarf: Texture2D)
-## Per i suoni: si guarda un'altra risposta, se ne dà una.
-signal moved
-signal choice_changed(added: bool)
-## Il buio comincia (niente musica) e finisce.
+## Musica e suoni del lago (LakeSound), per SoundSystem.play e SoundSystem.hold.
+signal sound_wanted(sound: SoundData, pitch: float, quieter: float)
+signal level_wanted(sound: SoundData, level: float)
+## Il buio comincia (la musica del menù tace) e finisce.
 signal opened
 signal closed
 ## V: finché è una prova si può tornare alla partita di sempre anche da qui.
@@ -23,9 +23,12 @@ const HOVER_FROM: float = 6.0
 @export var config: QuestionsConfig
 @export var roster: RosterData
 @export var lake: LakeConfig
+## Vuoto = senza musica e senza suoni.
+@export var sounds: LakeSoundConfig
 
 var _state: QuestionsState = QuestionsState.new()
 var _view: QuestionsView
+var _sound: LakeSound
 var _open: bool = false
 var _page: int = -1
 var _given: Array[AnswerData] = []
@@ -39,6 +42,13 @@ func _ready() -> void:
 	_view.config = config
 	_view.lake = lake
 	add_child(_view)
+	if sounds != null:
+		_sound = LakeSound.new()
+		_sound.config = sounds
+		_sound.lake = lake
+		_sound.setup(_view.stage())
+		_sound.sound_wanted.connect(sound_wanted.emit)
+		_sound.level_wanted.connect(level_wanted.emit)
 	visible = false
 
 
@@ -54,6 +64,8 @@ func open() -> void:
 	# Il primo buio dura di più.
 	_state.time = config.dark_seconds - config.first_dark
 	opened.emit()
+	if _sound != null:
+		_sound.open(_state)
 
 
 ## Da ShaderWarmup.
@@ -74,12 +86,19 @@ func state() -> QuestionsState:
 	return _state
 
 
+func sound() -> LakeSound:
+	return _sound
+
+
 func view() -> QuestionsView:
 	return _view
 
 
 func _process(delta: float) -> void:
 	if not _open:
+		# Usciti dal lago, quello che si sente ancora si spegne piano.
+		if _sound != null:
+			_sound.advance(delta)
 		return
 	_state.time += delta
 	get_viewport().disable_3d = _is_warm
@@ -105,6 +124,8 @@ func _process(delta: float) -> void:
 				_turn_page()
 	if _open:
 		_view.advance(delta)
+		if _sound != null:
+			_sound.advance(delta)
 
 
 # --- Le pagine -------------------------------------------------------------------------------
@@ -136,6 +157,8 @@ func _turn_page() -> void:
 		_state.monsters = config.suggest(_given, roster.monsters)
 	_enter(QuestionsState.Beat.SAYING)
 	_view.show_state(_state)
+	if _sound != null:
+		_sound.turn_page(_view.shot())
 
 
 func _ask(question: QuestionData) -> void:
@@ -186,10 +209,11 @@ func _choose(which: int) -> void:
 				_given.append(config.questions[_page - 3].answers[which])
 		QuestionsState.Kind.SCARVES:
 			_state.scarf = _state.scarves[which]
-	choice_changed.emit(true)
 	_enter(QuestionsState.Beat.ANSWERED)
 	_state.lasts = _answered_seconds()
 	_view.answer()
+	if _sound != null:
+		_sound.answer()
 
 
 func _finish() -> void:
@@ -197,6 +221,8 @@ func _finish() -> void:
 	get_viewport().disable_3d = false
 	visible = false
 	_view.close()
+	if _sound != null:
+		_sound.close()
 	closed.emit()
 	answered.emit(_state.monsters[_state.looked], _state.scarf.cloth)
 
@@ -240,7 +266,8 @@ func _accept(which: int) -> void:
 func _look(which: int) -> void:
 	if _state.beat == QuestionsState.Beat.ASKING and which != _state.looked:
 		_state.looked = which
-		moved.emit()
+		if _sound != null:
+			_sound.look()
 
 
 func _point(place: Vector2) -> void:

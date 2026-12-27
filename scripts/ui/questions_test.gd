@@ -6,13 +6,18 @@ extends Node
 ## Con lo schermo finto: --shots=<cartella> [--alone] fotografa ogni pagina, --tour [--alone] la gioca con
 ## calma, da filmare con --write-movie.
 
-const EXPECTED: int = 47
+const EXPECTED: int = 58
 const SCREEN: Rect2 = Rect2(40.0, 40.0, 1840.0, 1000.0)
 
 @onready var _questions: QuestionsScreen = $Main/Questions
 @onready var _select: ZonesSquadSelect = $Main/SquadSelect
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _sounds: SoundSystem = $Main/Sounds
+var _own: LakeSoundConfig
+var _beds: Array = []
+# Quello che si è sentito: suono, tono, quando.
+var _heard: Array[Dictionary] = []
+var _heard_clock: float = 0.0
 
 var _state: QuestionsState
 var _config: QuestionsConfig
@@ -47,7 +52,10 @@ func _run() -> void:
 		return
 	_point_checks()
 	_check("entrando qui si apre il buio, non la schermata dei mostri", _questions.is_open() and not _select._screen.visible)
-	_check("nel buio non c'è musica", not _sounds._music.playing)
+	_check("nel buio la musica del menù tace", not _sounds._music.playing)
+	_check_files()
+	_sounds.sound_played.connect(_on_sound_played)
+	get_tree().process_frame.connect(func() -> void: _heard_clock += get_process_delta_time())
 	_check_hurried()
 	await _loving_round()
 	await _alone_round()
@@ -102,16 +110,33 @@ func _loving_round() -> void:
 	_check("Esc non fa niente", _questions.is_open() and _state.beat == QuestionsState.Beat.ASKING)
 	await _answer(0)
 	await _until_asking()
+	_check("alla prima domanda c'è il vento, e le due note d'arpa salgono", _sounds.held_db(_own.wind_low) > -12.0 and _notes_heard().slice(0, 2) == [62, 69], str(_notes_heard()))
+	_check("srotolandosi ogni sciarpa ha la sua nota", _notes_heard().slice(-8) == Array(_own.scarf_notes), str(_notes_heard()))
 	_check("chi ama sceglie fra otto colori", _state.kind == QuestionsState.Kind.SCARVES and _state.count() == 8 and _state.text.contains("quale colore"))
 	_check_fits("le sciarpe")
 	_check("sono appese tutte e otto, srotolate, e lui è ancora senza", _bare() == 1.0 and _questions.view().stage().strips().all(func(one: LakeScarf) -> bool: return one.visible and one.roll > 0.95))
+	_heard.clear()
 	await _answer(4)
+	_check("guardandole si sente la loro nota", _notes_heard() == [65, 69, 70, 74], str(_notes_heard()))
+	var chosen_at: float = _heard_at(_own.violin)
 	await _watch_flight("la sciarpa")
+	_check("il violino parte con la scelta, e lo strattone della stoffa è quando lui la stringe", chosen_at >= 0.0 and absf(_heard_at(_own.tug) + 0.15 - chosen_at - _questions.lake.tug_seconds) < 0.1 and _count_heard(_own.swish) == 3, "%.2f" % (_heard_at(_own.tug) - chosen_at))
+	_heard.clear()
 	await _until_asking()
 	_check("il domatore ha addosso la sua sciarpa", _wears(_questions.view().stage().tamer(), _config.scarves[4].cloth) and _bare() == 0.0)
 	var fits: bool = true
+	var beds: Array = []
 	for k: int in _config.questions.size():
 		fits = fits and _fits()
+		beds.append(_beds_on())
+		if k == 0:
+			await _seconds(3.0)
+			_check("dopo il lampo arriva il tuono", _count_heard(_own.thunder) >= 1)
+		if k == 1:
+			_heard.clear()
+			await _seconds(14.0)
+			var beats: Array = _heard.filter(func(one: Dictionary) -> bool: return one.sound == _own.heart and one.pitch < 1.05).map(func(one: Dictionary) -> float: return one.at)
+			_check("con la luna rossa il cuore accelera", beats.size() > 12 and beats[-1] - beats[-2] < (beats[1] - beats[0]) * 0.75, str(beats))
 		if k == 3:
 			_check("l'ultima domanda parla di chi ama", _state.text.contains("chi ami"), _state.text)
 			await _seconds(3.0)
@@ -120,6 +145,7 @@ func _loving_round() -> void:
 		await _answer([0, 0, 1, 2][k])
 		await _until_asking()
 	_check("le altre domande ci stanno e niente si copre", fits)
+	_check("ogni domanda ha la sua musica, una sola alla volta", beds == [1, 1, 1, 1] and _count_heard(_own.lost) == 1, str(beds))
 	_check("escono tre mostri, e il primo è quello con più punti", _state.kind == QuestionsState.Kind.MONSTERS and _state.count() == 3 and _state.monsters[0].name_at(0) == "Gocciolo", str(_state.monsters.map(func(one: MonsterData) -> String: return one.name_at(0))))
 	_check_fits("i mostri")
 	_check_take("chi ama")
@@ -130,6 +156,8 @@ func _loving_round() -> void:
 	await _frames(3)
 	_check("si arriva alla classe, col mostro scelto", _select._screen.visible and _select.step_now() == FirstState.Step.CLASS and _select.roster.monsters[_select.current_monster()] == second and _select.can_start(), "%d, %s" % [_select.step_now(), _select.status_text()])
 	_check("la musica torna", _sounds._music.playing)
+	await _seconds(2.0)
+	_check("fuori dal lago non resta acceso niente", _held_now() == 0 and _count_heard(_own.ending) == 1)
 	await _key(KEY_ENTER)
 	await _frames(10)
 	_check("si parte da soli con lui", ($Main/Squad as Squad).monsters.size() == 1 and ($Main/Squad as Squad).monsters[0] == second)
@@ -144,9 +172,14 @@ func _alone_round() -> void:
 	await _until_asking()
 	await _answer(1)
 	await _until(func() -> bool: return _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.SAYING)
+	await _seconds(2.2)
+	_heard.clear()
+	await _seconds(1.6)
+	_check("a chi dice No il lago tace: niente vento, niente gocce, niente musica", _held_now() == 0 and _heard.is_empty(), str(_heard))
 	await _key(KEY_ENTER)
 	_check("\"Mi dispiace.\" non si salta", _state.text == "Mi dispiace." and _state.beat == QuestionsState.Beat.SAYING)
 	await _until_asking()
+	_check("mentre scende la nera, due note basse e basta", _notes_heard() == [50, 57], str(_notes_heard()))
 	_check("c'è solo la sciarpa nera", _state.count() == 1 and _state.scarves[0] == _config.alone_scarf)
 	_check("anche chi non ama nessuno prima è senza sciarpa", _bare() == 1.0)
 	await _answer(0)
@@ -169,6 +202,57 @@ func _alone_round() -> void:
 	var third: MonsterData = _state.monsters[2]
 	await _farewell(2)
 	_check("si arriva alla classe anche scegliendo in fretta", _select.roster.monsters[_select.current_monster()] == third)
+
+
+# --- Quello che si sente -------------------------------------------------------------------------
+
+# I giri si ripetono e le frasi no; niente manca.
+func _check_files() -> void:
+	_own = _questions.sounds
+	var empty: PackedStringArray = PackedStringArray()
+	for one: Dictionary in _own.get_property_list():
+		if one.type == TYPE_OBJECT and one.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var sound: SoundData = _own.get(one.name) as SoundData
+			if sound == null or sound.stream == null:
+				empty.append(one.name)
+	var shots: Array = [_questions.lake.scarves_shot, _questions.lake.monsters_shot] + _questions.lake.question_shots
+	_beds = shots.map(func(one: LakeShot) -> SoundData: return one.bed)
+	var goes_round: bool = (_beds + [_own.wind_low, _own.wind_high]).all(func(one: SoundData) -> bool: return (one.stream as AudioStreamOggVorbis).loop)
+	var ends: bool = [_own.violin, _own.violin_alone, _own.ending].all(func(one: SoundData) -> bool: return not (one.stream as AudioStreamOggVorbis).loop)
+	_check("i suoni ci sono tutti; le musiche di sotto e il vento si ripetono, le frasi no", empty.is_empty() and goes_round and ends, str(empty))
+
+
+func _on_sound_played(sound: SoundData, pitch: float) -> void:
+	_heard.append({"sound": sound, "pitch": pitch, "at": _heard_clock})
+
+
+# Le note d'arpa sentite, in ordine.
+func _notes_heard() -> Array:
+	var notes: Array = []
+	for one: Dictionary in _heard:
+		if one.sound == _own.harp or one.sound == _own.harp_high:
+			notes.append(roundi((_own.harp_note if one.sound == _own.harp else _own.harp_high_note) + 12.0 * log(one.pitch) / log(2.0)))
+	return notes
+
+
+func _count_heard(sound: SoundData) -> int:
+	return _heard.filter(func(one: Dictionary) -> bool: return one.sound == sound).size()
+
+
+func _heard_at(sound: SoundData) -> float:
+	for one: Dictionary in _heard:
+		if one.sound == sound:
+			return one.at
+	return -1.0
+
+
+# Quante musiche di sotto, e quanti suoni tenuti in tutto, si sentono adesso.
+func _beds_on() -> int:
+	return _beds.filter(func(one: SoundData) -> bool: return _sounds.held_db(one) > -60.0).size()
+
+
+func _held_now() -> int:
+	return _beds_on() + [_own.wind_low, _own.wind_high].filter(func(one: SoundData) -> bool: return _sounds.held_db(one) > -60.0).size()
 
 
 # Arrivano correndo sull'acqua, in ombra con gli occhi accesi; si accende solo quello che si guarda.

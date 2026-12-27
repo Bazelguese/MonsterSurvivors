@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/config/questions.tres" id="questions"]
 [ext_resource type="Resource" path="res://data/config/lake.tres" id="lake"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
+[ext_resource type="Resource" path="res://data/config/lake_sounds.tres" id="lake_sounds"]
 
 [node name="Main" instance=ExtResource("moor")]
 
@@ -47,12 +48,13 @@ script = ExtResource("s_questions")
 config = ExtResource("questions")
 roster = ExtResource("roster")
 lake = ExtResource("lake")
+sounds = ExtResource("lake_sounds")
 
 [connection signal="questions_wanted" from="SquadSelect" to="Questions" method="open"]
 [connection signal="opened" from="Questions" to="Sounds" method="stop_music"]
 [connection signal="closed" from="Questions" to="Sounds" method="play_music"]
-[connection signal="moved" from="Questions" to="Sounds" method="on_menu_moved"]
-[connection signal="choice_changed" from="Questions" to="Sounds" method="on_squad_choice_changed"]
+[connection signal="sound_wanted" from="Questions" to="Sounds" method="play"]
+[connection signal="level_wanted" from="Questions" to="Sounds" method="hold"]
 [connection signal="answered" from="Questions" to="SquadSelect" method="on_questions_answered"]
 [connection signal="warmed" from="ShaderWarmup" to="Questions" method="on_warmed"]
 [connection signal="leave_wanted" from="Questions" to="SquadSelect" method="on_leave_wanted"]

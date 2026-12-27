@@ -5587,3 +5587,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: gli occhi in ombra sono color ambra come quelli del domatore (rossi sono dei nemici); dopo la scelta si resta quasi 3 secondi su quello scelto.
 - Prove: `test_questions` 47, prima schermata, bivacco, ossa del duello. Guardati tutti e otto i mostri con questa luce.
 - Aperto: il suo giudizio. Manca R4, musica e suoni. Gli fps del lago sul suo PC non sono misurati.
+
+## 2026-12-27 — Il lago ha musica e suoni
+
+- Davide sui mostri: "Sì, fai musica e suoni". Con questo i passi R1-R4 della regia sono fatti.
+- Fatto: vento, gocce e passi seguono quello che si vede; due note d'arpa con ogni domanda; una nota per ogni sciarpa, quando si srotola e quando la si guarda; il violino mentre la sciarpa lo avvolge, col punto più alto quando se la stringe (per la nera è basso e da solo); il silenzio vero dopo "No."; tuoni dopo i lampi; il cuore che accelera con la luna rossa finché non si risponde; le due note dell'inizio all'indietro quando compare chi è nel riflesso; un accordo che si apre quando si sceglie il mostro. Una musica di sotto diversa per ogni domanda.
+- Tutto fatto dal codice (`tools/lake_bake.py`), come gli altri suoni. Claude non può ascoltarli: ha misurato intonazione, volumi e tempi (i tuoni coincidono coi lampi, il lago è forte quanto la musica del menù).
+- Prove: `test_questions` 58, più da soli, prima schermata, scena d'avvio, preparazione degli shader e suono dell'allarme.
+- Aperto: il suo giudizio a orecchio. Gli fps del lago sul suo PC non sono misurati.
