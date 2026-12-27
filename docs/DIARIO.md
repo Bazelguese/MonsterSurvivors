@@ -5661,3 +5661,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - `0_dosi.jpg` mette a confronto tre dosi: più Persona, in equilibrio (consiglio di Claude), più Queen's Domain.
 - Il carattere è Grenze con le cifre alte messe al posto di quelle basse (`grenze-cifre-alte.woff2`; la licenza OFL lo permette e non ha nomi riservati).
 - Nel gioco non è cambiato niente. Aperto: quale dose; poi le schermate che mancano, il progetto scritto e i passi.
+
+## 2026-12-27 — Layout mentre si gioca: scelta la dose 2, progetto scritto
+
+- Davide: "La 2, in equilibrio". Disegnati nello stesso stile patto, evoluzione, cimelio, presentazione, raffica, All-Out e premio (bozzetti H), ognuno con una composizione sua.
+- Progetto in `docs/superpowers/specs/2026-12-27-interfaccia-smalto-design.md`: dove finisce ogni informazione, come si costruisce, passi S1-S7. **Da approvare**: niente nel gioco finché non dice sì.
