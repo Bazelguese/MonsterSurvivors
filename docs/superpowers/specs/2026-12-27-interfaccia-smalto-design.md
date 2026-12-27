@@ -64,8 +64,8 @@ Tre strade considerate:
 
 ## Passi, uno alla volta, col giudizio di Davide dopo ognuno
 
-- **S1. Il basso e il domatore:** gli attrezzi, medaglione, riserva, squadra, All-Out, esperienza. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
-- **S2. L'alto:** radar, ora, luogo, avvisi, pericoli, tasti, ciò che dura; gigante, eventi, attività, ostacoli, passaggi.
+- **S1. Il basso e il domatore:** gli attrezzi, medaglione, riserva, squadra, All-Out, esperienza. **Fatto e approvato il 2026-12-27** ("Va bene, fai S2").
+- **S2. L'alto:** radar, ora, luogo, avvisi, pericoli, tasti, ciò che dura; gigante, eventi, attività, ostacoli, passaggi. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
 - **S3. Il Focus:** mosse, coda, mira, presentazione, raffica, All-Out.
 - **S4. Le carte e la mossa da imparare.**
 - **S5. Patto ed evoluzione.**

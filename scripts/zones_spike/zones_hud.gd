@@ -470,7 +470,7 @@ func _speak() -> void:
 	message_told.emit(HudMessage.Zone.PROMPT, &"zones", _prompt_message())
 	var gait: HudMessage = null
 	if not gait_line().is_empty():
-		gait = HudMessage.say(_gait.display_name, _gait.hint, _gait.element.color)
+		gait = HudMessage.say(_gait.display_name, _gait.hint.left(1).to_upper() + _gait.hint.substr(1), _gait.element.color)
 		gait.speaker = _rider_of
 	message_told.emit(HudMessage.Zone.NOTICE, &"gait", gait)
 	message_told.emit(HudMessage.Zone.PROMPT, &"start", _start_message())

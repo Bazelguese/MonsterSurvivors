@@ -31,4 +31,4 @@
 - [x] Scheda di Tab
 - [x] Prove aggiornate
 - [x] Partite automatiche intere coi menu (arena, canyon, brughiera)
-- [ ] Giudizio di Davide
+- [x] Giudizio di Davide (2026-12-27: "Va bene, fai S2")

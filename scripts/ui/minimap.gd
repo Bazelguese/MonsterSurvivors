@@ -220,7 +220,7 @@ func count_text() -> String:
 		return "nebbia"
 	if _enemy_count < 0:
 		return ""
-	var text: String = "%d nemici" % _enemy_count
+	var text: String = "%d nemici" % _enemy_count if _enemy_count != 1 else "1 nemico"
 	if not _elites.is_empty():
 		text += " · %d élite" % _elites.size()
 	return text

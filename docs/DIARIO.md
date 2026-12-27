@@ -5732,3 +5732,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
 - Aperto: niente.
+
+## 2026-12-27 — Lo smalto, passo S2: l'alto dello schermo
+
+- Davide su S1: "Va bene, fai S2". Rifatti nella veste nuova il radar (un disco di pietra, con una gemma per luogo), l'orologio, il cartello al centro (luogo, evento, élite, gigante), gli avvisi sotto il radar, i tasti da premere, quello che dura (sotto l'orologio), le barre degli élite e tutte le scritte sul mondo. Niente sotto i 24 punti.
+- Deciso da Claude: i pericoli hanno un posto loro, una lastra gialla a sinistra, e non coprono più né un avviso né il punto da cui scappare; se a parlare è un mostro, l'avviso ne mostra il muso; la durata della partita si legge con Tab; nel Focus contro il gigante le tacche si leggono sulla sua barra in alto.
+- Corretto per strada: sul libro della mappa certi cartellini perdevano il foglio di carta (due tagli si incrociavano).
+- Visto nelle prove senza schermo: ogni tanto (due volte su un'ottantina di lanci) il motore scrive `Parameter "t" is null` creando una texture, da punti diversi del codice, anche non toccati da questo passo; rilanciando non torna. È nel disegno finto che Godot usa senza schermo.
+- Il Focus, la raffica e le schermate di scelta hanno ancora la veste vecchia: sono i passi S3-S6.
+- Aperto: il giudizio di Davide, e gli fps sul suo PC. Poi S3.
