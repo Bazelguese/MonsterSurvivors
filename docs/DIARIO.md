@@ -5488,3 +5488,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Costo per la Squadra con tre mostri con le ossa: 0,32 ms a fotogramma, contro 0,10 coi disegni interi.
 - Trovato: in `test_zones_checks --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia per un decimo (4,1 contro 4,1), anche col codice di prima. `test_camera_turn` riesce ma non si chiude da sola.
 - Unito il ramo principale (canyon K4a, interfaccia nuova). Prima schermata e bivacco mostrano ancora i disegni interi. **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
+
+## 2026-12-27 — Interfaccia: scritte che si coprivano, e la proposta per le schermate che mancano
+
+- Davide ha chiesto una pagina con tutte le schermate da commentare, poi: "partiamo dalle tue note".
+- Corretto: con la scheda di Tab il tasto e i comandi della telecamera lasciano il posto; mentre si sceglie spariscono anche All-Out e orologio, che finivano sotto "Rimescola" e i titoli; "Rifiuta" nel patto non sale più sull'arco della vita (`HudCorner.clear_right`: un comando in basso a destra di una schermata di scelta passa da lì).
+- Proposta, da approvare: titolo, "Chi ti segue?", guardaroba e fine della partita, in `docs/superpowers/specs/2026-12-27-schermate-mancanti-design.md`, passi F1-F4, bozzetti 9-13.
+- Aperto: il suo ok sulla proposta e le sue note sulla pagina.
