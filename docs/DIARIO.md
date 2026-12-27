@@ -5786,3 +5786,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Compenetrazioni, le cause trovate: il corpo del boss troppo vicino alla mano la spingeva oltre il punto (anche quando resta piantata, quindi pure nella tana); le lastre si alzavano addosso a chi si era buttato; allo stacco la mano ripartiva da terra. La stoffa del domatore ora si posa sul terreno invece di passarci sotto, quando è steso o in ginocchio.
 - Prova nuova in `--only=entrance` (ora 25): misura a ogni fotogramma lo spazio fra le ossa del domatore e braccia e mani del boss.
 - Giudizio di Davide sul video nuovo: "Va bene, unisci". Dei suoni e degli fps sul suo PC non ha parlato.
+
+## 2026-12-27 — Il sesto giro: una seconda linea per elemento, si parte dal grillo
+- Davide vuole mostri nuovi. Con le 36 linee ogni combinazione di elementi ha già il suo mostro; fra quattro strade ha scelto una seconda linea a un elemento per ogni elemento (linee 37-44), diversa dalla prima per corpo, zona e modo di combattere. Criterio e metodo in `docs/LINEE_EVOLUTIVE.md`, "Il sesto giro".
+- Fatto: linea 37, Fuoco, il grillo che fa le scintille (scelto fra fenicottero, ballerina di mare e grillo): ginocchia in fiamme da cucciolo, abbozzi d'ala roventi, poi le ali alzate a tenda che fanno scintille cantando. Scelte di Davide: corpo rosso-arancio, fuoco del cucciolo nelle ginocchia. Scheda e tre prompt scritti, fatti del grillo con le fonti.
+- Aperto: Davide genera le immagini; poi l'Acqua (linea 38) con tre idee nuove. Se le linee nuove entrano nel roster della scelta lo decide lui più avanti.

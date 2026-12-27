@@ -2893,6 +2893,78 @@ Generate da Davide coi prompt qui sopra. Concept in `art/concept/bruco_1..3.png`
 
 ---
 
+## Il sesto giro: una seconda linea per ogni elemento (2026-12-27)
+
+Chiesto da Davide ("vorrei creare nuovi mostri"). Con le 36 linee ogni combinazione di elementi ha già il suo mostro (8 a un elemento e 28 coppie, ogni elemento 8 volte), quindi un mostro nuovo non porta una combinazione nuova. Deciso da Davide il 2026-12-27, fra quattro strade proposte da Claude: **una seconda linea a un elemento per ogni elemento** (8 linee, 37-44). Oggi le 8 linee a un elemento sono il roster della scelta della squadra, una per elemento: una seconda darebbe una scelta vera già alla partenza e più varietà all'orda. Se entrano nel roster della scelta lo decide Davide più avanti.
+
+**Il criterio** (proposta di Claude, tenuta da Davide): ogni linea nuova è diversa dalla prima del suo elemento per **corpo, zona e modo di combattere**, e preferisce i corpi poco usati nel roster (ci sono già circa 13 quadrupedi a pelo; pochi senza zampe, piantati, uccelli, nuotatori). Le zone si decidono con la scheda in `MOSTRI.md`; qui c'è solo la direzione, per bilanciare (oggi fra le 8 a un elemento 4 sono nel Campo, 2 Attorno e 2 sul Perimetro).
+
+| Elemento | La prima linea | Direzione per la seconda |
+| --- | --- | --- |
+| Fuoco | Furetto, Campo, duellista corpo a corpo | Attorno o Perimetro, corpo non a quattro zampe |
+| Acqua | Medusa, Attorno, paralizza | Campo o Perimetro |
+| Terra | Talpa, Perimetro, imboscata | Campo o Attorno |
+| Natura | Lumaca, Campo, rovi | Attorno o Perimetro |
+| Aria | Colibrì, Perimetro, cecchino | Campo o Attorno |
+| Fulmine | Lemure, Attorno, batteria | Campo o Perimetro |
+| Metallo | Tartaruga, Campo, esca e morso | Attorno o Perimetro |
+| Corruzione | Tasso, Campo, sbrana | Attorno o Perimetro |
+
+**Metodo:** come il quinto giro, una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono tutte le regole qui sopra e le lezioni di `STUDIO_MONSTER_DESIGN.md`. Animali da non riproporre: quelli delle 36 linee e la lista del quinto giro.
+
+---
+
+## 37. Fuoco — Grillo che fa le scintille (proposta, 2026-12-27)
+
+### L'idea: il canto che fa le scintille
+
+Idea di Claude, scelta da Davide il 2026-12-27 fra tre (scartati il fenicottero della palude caustica, troppo vicino a Flamigo, e la ballerina di mare, la lumaca di mare rossa che balla). Un elemento solo, il Fuoco.
+
+**Da dove viene la logica.** Due fatti veri del grillo:
+
+- **Il canto è uno sfregamento.** Il maschio alza le ali davanti e le sfrega: il raschietto di un'ala passa sul pettine di denti dell'altra, e il suono nasce a ogni chiusura ([Wikipedia](https://www.wikipedia.com/wiki/Crickets), [KQED](https://www.kqed.org/science/1952589/crickets-chirp-to-flirt)).
+- **Il cucciolo non ha ali.** Le ninfe hanno solo gli abbozzi delle ali, che crescono muta dopo muta e diventano ali vere all'ultima, quando il grillo è adulto; gli studiosi distinguono le età proprio dagli abbozzi ([preprint sullo sviluppo di *Gryllus bimaculatus*](https://www.biorxiv.org/content/10.1101/2021.02.24.432775.full.pdf); per le grillotalpe lo dice [l'Università della Florida](https://entnemdept.ufl.edu/molecrickets/mcri000a.htm)).
+
+Da noi lo sfregamento scalda come due legnetti: il fuoco nasce dal corpo stesso del grillo. Il cucciolo non può ancora cantare, e il fuoco lo fanno i salti: le **ginocchia** delle grosse zampe da salto sono roventi (scelta di Davide). Crescendo spuntano gli abbozzi delle ali, già caldi; da adulto alza le ali per cantare, e il canto fa le scintille.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il saltatore muto: il fuoco è nei salti | Spuntano le ali, già calde | Il canto: le ali si sfregano e fanno le scintille |
+| **Il corpo** | Testa grande e tonda, occhi grandi, corpo corto e tondo senza ali, due grosse zampe da salto con le ginocchia alte sopra la schiena, antenne lunghissime | Corpo più lungo, testa più piccola, zampe più lunghe; sul dorso due abbozzi d'ala corti | Corpo lungo, testa piccola, ali davanti alzate sopra il dorso come una tenda, zampe da salto grandi |
+| **Il fuoco** | Fiammelle sulle ginocchia | Ginocchia in fiamme; gli abbozzi d'ala roventi | Ginocchia in fiamme; i bordi delle ali incandescenti, scintille e fiammelle dove si sfregano |
+| **Sagoma da nera** | Una pallina con due ginocchia a punta sopra la schiena e due antenne lunghe | Un corpo allungato con due pennette sul dorso e le ginocchia alte | Una tenda alta sopra il dorso (le ali), le ginocchia ai lati, le antenne lunghe all'indietro |
+| **Cosa cambia e perché** | — | Il grillo cresce come quello vero: muta dopo muta spuntano le ali, e il calore dei salti sale sul dorso | All'ultima muta le ali sono vere: le alza per cantare, e lo sfregamento le fa ardere |
+
+- **Tratto che sporge:** le ginocchia delle zampe da salto, alte sopra la schiena, con le fiammelle, in tutti e tre gli stadi; e le antenne lunghissime.
+- **Si aggiunge, non si toglie** (regola 14): ginocchia in fiamme, antenne lunghe e occhi grandi restano in tutti e tre.
+- **Postura:** sempre basso, su sei zampe; da uno stadio all'altro si allunga, e allo stadio 3 alza solo le ali. Mai in piedi su due zampe.
+- **Colori (scelta di Davide):** corpo **rosso-arancio**, zampe e antenne marrone scuro, pancia crema (col contorno scuro). Niente giallo (Fulmine: le scintille sono arancio e rosse, non gialle), niente verde (Natura: i grilli veri spesso lo sono). Da guardare nelle prove: con lo stesso colore del furetto (linea 1) e dello scarabeo (linea 10) il grillo si deve riconoscere dalla sagoma.
+- **Equilibrio (Sugimori):** allo stadio 3 restano occhi grandi e antenne lunghissime, ciò che lo stadio 1 ha di tenero.
+- **Somiglianze:** **Kricketot e Kricketune**, i grilli dei Pokémon, stanno in piedi su due zampe, rossi, coi baffi e le braccia a lama ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Kricketune_(Pok%C3%A9mon))): il nostro resta basso a sei zampe, senza baffi né braccia. **Nymble e Lokix**, le cavallette ([Bulbapedia](https://m.bulbapedia.bulbagarden.net/wiki/Nymble), [Bogleech](https://bogleech.com/pokemon/p919nymble)): grigie, e Lokix in piedi con l'armatura; qui nessuna delle due cose. Nel nostro roster: lo **scarabeo** (linea 10) apre le ali di lato allo stadio 3; il grillo le alza insieme sopra il dorso, a tenda. Da controllare nelle prove che le due sagome non si confondano, come già falena e scarabeo.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`): la sagoma cambia molto e i riferimenti la terrebbero ferma. Se fra gli stadi cambiano troppo i colori, si rifanno lo stadio 2 e il 3 con lo stadio 1 come riferimento.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire cricket monster, two huge thick jumping hind legs folded with the knees sticking up high above its back, small flames rising from its knees, very long thin dark antennae curving backward, oversized round head, big round eyes, short round wingless body, red-orange body, dark brown legs and antennae, cream belly, standing low on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, wing buds, yellow, green, blue, purple, pink, grey, flames on its back, standing upright, arms, mustache --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire cricket monster, two short wing buds on its back glowing red-hot, huge jumping hind legs with the knees sticking up high above its back, flames rising from its knees, longer body, longer legs, smaller head, very long thin dark antennae curving backward, big eyes, red-orange body, dark brown legs and antennae, cream belly, standing low on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, full wings, open wings, yellow, green, blue, purple, pink, grey, standing upright, arms, mustache --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire cricket monster singing, both front wings raised high above its back like a tall tent, the edges of its wings glowing red-hot, orange sparks and small flames flying where the wings rub together, huge jumping hind legs with the knees sticking up high, flames rising from its knees, very long thin dark antennae swept backward, long body, small head, big eyes, red-orange body, dark brown veins on the wings, dark brown legs, cream belly, standing low on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, yellow sparks, lightning, green, blue, purple, pink, grey, wings spread to the sides, beetle shell, standing upright, arms, mustache --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** lo stadio 1 è una pallina tonda senza ali, con le ginocchia delle zampe da salto alte sopra la schiena e le fiammelle sopra? Le antenne sono lunghissime in tutti e tre? Allo stadio 2 gli abbozzi d'ala sono corti e roventi, non ali intere? Allo stadio 3 le ali sono alzate insieme sopra il dorso a tenda, non aperte di lato come lo scarabeo, con le scintille arancio dove si sfregano? Il corpo resta rosso-arancio in tutti e tre, senza giallo e senza verde? È sempre basso a sei zampe, mai in piedi come Kricketune?
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
