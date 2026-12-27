@@ -340,10 +340,14 @@ func _check_apply() -> void:
 	var second: CardData = _card_for(0, move, loan)
 	_check(second.facts.rows[0] == PackedStringArray(["GEMMA", "Doppia natura", "Prestito", ""]) and second.facts.sentence.contains(loan.price_text) and second.facts.sentence.begins_with("Non costa Focus"),
 			"una seconda gemma: \"Doppia natura ▶ Prestito\"", second.facts.summary())
+	# Le gemme di tutta la squadra come devono restare: cambia solo questo posto.
+	# Un'altra mossa può avere già un Prestito suo, preso al level-up di prima.
+	var expected: Array[MoveGemData] = _squad._technique_gems.duplicate()
+	expected[index] = loan
 	_progression.card_applied.emit(second)
 	await _frames(2)
 	_check(_squad._technique_gems[index] == loan and _squad._technique_upgrades[index] == upgrades, "prende il posto della vecchia e lascia i potenziamenti", _squad._technique_upgrades[index])
-	_check(_squad._technique_gems.filter(func(gem: MoveGemData) -> bool: return gem == loan).size() == 1, "solo su quella mossa")
+	_check(_squad._technique_gems == expected, "solo su quella mossa", _squad._technique_gems.map(func(gem: MoveGemData) -> String: return gem.display_name if gem != null else "-"))
 
 
 # Ogni mossa del gioco con ogni gemma (e ogni secondo carattere) sulla fascia,
