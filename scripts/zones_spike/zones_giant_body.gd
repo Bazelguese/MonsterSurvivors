@@ -9,6 +9,8 @@ extends Node3D
 signal planted(strength: float)
 ## Dove sono i suoi occhi, a ogni fotogramma.
 signal eyes_moved(at: Vector3)
+## E la mano con cui colpisce, mentre c'è la scena.
+signal hand_moved(at: Vector3)
 
 ## Sotto questa distanza (unità) e questo angolo (gradi) è già al suo posto.
 const THERE: float = 0.4
@@ -16,7 +18,7 @@ const FACING: float = 3.0
 ## Dopo un colpo la mano resta giù un attimo prima che si sposti.
 const HAND_STAYS: float = 0.16
 ## Nell'ingresso, cosa fa finito un movimento.
-const FOLLOWS: Dictionary[StringName, StringName] = {BossModel.ARISE: BossModel.LOOM, BossModel.COMMAND: &"ready_slamL"}
+const FOLLOWS: Dictionary[StringName, StringName] = {BossModel.ARISE: BossModel.LOOM, BossModel.BOW: BossModel.LEER, BossModel.COMMAND: &"ready_slamL"}
 ## Da spento va piano così.
 const SPENT_PACE: float = 0.1
 ## Gli occhi che si spengono e si riaccendono: tanti (DuelBoss conta uguale).
@@ -134,6 +136,7 @@ func _process(delta: float) -> void:
 	var eyes: PackedVector3Array = _model.eyes()
 	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
 	if _phase == ZonesGiant.Phase.ENTERING:
+		hand_moved.emit(strikes_at())
 		_break_ground()
 	_model.paint(&"flash", _flash * FLASH)
 	_rubble.advance(sim)
@@ -215,9 +218,12 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 		_model.reset()
 		_hands = 0
 		_is_out = false
-	else:
-		# Le lastre ricadono: davanti al volto coprirebbero.
+	elif movement != BossModel.BOW and movement != BossModel.COMMAND:
+		# Finché lo guarda la terra resta rotta com'è; ricade quando carica il colpo.
 		_crater.close()
+	if movement == BossModel.COMMAND:
+		# La mano che alza è quella che colpirà.
+		_hand = "L"
 	if movement == BossModel.FALL:
 		_model.reset()
 		_model.fall()
@@ -233,11 +239,12 @@ func light_eyes(lit: float) -> void:
 	_model.paint(&"eyes_out", EYES * (1.0 - lit))
 
 
-## Cala la mano su quel punto fra seconds secondi.
-func slam(at: Vector2, seconds: float, hand: String) -> void:
+## Cala la mano su quel punto fra seconds secondi, di cui gone già passati.
+func slam(at: Vector2, seconds: float, hand: String, gone: float = 0.0) -> void:
 	_to = at
 	_hand = hand
 	_model.strike(BossModel.SLAM, _on_ground(at, HAND_HEIGHT), seconds, hand)
+	_model.advance(gone)
 
 
 # Mentre esce: la terra si apre dove sale la prima mano, dove si pianta ognuna e dove passa il corpo.

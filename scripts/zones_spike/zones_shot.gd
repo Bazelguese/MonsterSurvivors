@@ -5,6 +5,8 @@ extends Resource
 ## varco), z = verso il varco. I gradi: 0 = verso il varco, 90 = a destra, 180 = verso il fondo. Le coppie da-a sono la
 ## spinta lenta della telecamera.
 
+enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
+
 @export var seconds: float = 3.0
 ## Cosa guarda, inclinazione (sotto zero = dal basso), da che parte, da quanto lontano, con che lente.
 @export var look_from: Vector3 = Vector3.ZERO
@@ -17,6 +19,8 @@ extends Resource
 @export var lens: float = 40.0
 ## Come corre la spinta: 1 = sempre uguale, di più = parte piano e finisce di slancio.
 @export var haste: float = 1.0
+## Quanto parte e si ferma morbida (0 = sempre uguale, 1 = del tutto).
+@export_range(0.0, 1.0, 0.05) var eased: float = 0.0
 ## Quanto è storta (gradi), e quanto ondeggia come se la tenesse qualcuno in mano (gradi).
 @export var roll: Vector2 = Vector2.ZERO
 @export var sway: float = 0.0
@@ -55,6 +59,13 @@ extends Resource
 ## Cosa fa quando non cammina, e da che secondo.
 @export var tamer_move: StringName = &"idle"
 @export var tamer_move_at: float = 0.0
+## Dove guarda, all'inizio e poi (gira la testa, il corpo lo segue solo se glielo si dice). Un punto è
+## contato come gli altri. AHEAD = dove lo porta il movimento.
+@export var tamer_look: Look = Look.AHEAD
+@export var tamer_look_spot: Vector3 = Vector3.ZERO
+@export var tamer_look_then: Look = Look.AHEAD
+## In che secondo passa a guardare l'altra cosa (0 = mai).
+@export var tamer_look_then_at: float = 0.0
 
 @export_group("Squadra e orda")
 ## Dove vanno i mostri, per posto. Vuoto = restano dove sono.
@@ -62,6 +73,8 @@ extends Resource
 ## Vero se ci si trovano già dall'inizio.
 @export var monsters_cut: bool = true
 @export var monster_light: float = 0.62
+## Verso dove si voltano: il domatore, o il boss (AHEAD = come hanno sempre fatto nelle altre scene).
+@export var monsters_look: Look = Look.AHEAD
 ## L'orda si dispone a cerchi con tanto vuoto in mezzo (0 = resta com'è), e un corridoio verso il varco.
 @export var crowd_hole: float = 0.0
 @export var crowd_lane: float = 0.0
@@ -75,6 +88,8 @@ extends Resource
 @export var boss_move: StringName = &""
 @export var boss_from: float = 0.0
 @export var boss_light: float = 0.5
+## Falso = si guarda coi suoi occhi: il corpo non si vede.
+@export var boss_seen: bool = true
 ## Fra che secondi i suoi occhi si spengono, e si riaccendono (zero = restano come sono).
 @export var eyes_shut: Vector2 = Vector2.ZERO
 @export var eyes_open: Vector2 = Vector2.ZERO
@@ -96,3 +111,6 @@ extends Resource
 @export var opens_in: float = 0.0
 @export var sound: SoundData
 @export var sound_at: float = 0.0
+## Altri suoni, e in che secondo.
+@export var sounds: Array[SoundData] = []
+@export var sounds_at: PackedFloat32Array = PackedFloat32Array()

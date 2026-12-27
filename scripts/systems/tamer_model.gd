@@ -37,7 +37,17 @@ const WALK: StringName = &"walk"
 const STOOP: StringName = &"stoop"
 ## Si butta di lato sotto il colpo del boss e finisce in guardia.
 const DODGE: StringName = &"dodge"
+## Si gira sul posto coi piedi, e finisce in guardia.
+const PIVOT: StringName = &"pivot"
 const LIGHT_CUTS: int = 8
+## Lo sguardo: quanto della strada la fa il collo, fin dove gira la testa rispetto al petto (gradi: di lato,
+## in su, in giù), quanto va svelta e in quanti secondi prende o lascia il bersaglio.
+const NECK_SHARE: float = 0.45
+const GAZE_SIDE: float = 72.0
+const GAZE_UP: float = 62.0
+const GAZE_DOWN: float = 48.0
+const GAZE_SPEED: float = 7.0
+const GAZE_SECONDS: float = 0.3
 ## Le ossa che si muovono quando il gesto lo fa solo la parte alta: il braccio destro continua la corsa.
 const UPPER: Array[String] = ["spine", "chest", "neck", "head", "armL", "foreL", "handL"]
 
@@ -53,6 +63,10 @@ var _sim_speed: float = 1.0
 var _speed: float = 0.0
 var _facing: float = 0.0
 var _seated: bool = false
+## Il punto che guarda (Vector3.INF = nessuno), quanto ci sta già, e da che parte guarda adesso (di lato e in su).
+var _gaze_at: Vector3 = Vector3.INF
+var _gaze_share: float = 0.0
+var _gaze: Vector2 = Vector2.ZERO
 # Il dorso su cui sta, da che parte guarda il mostro (nel mondo), quanto si inclina con lui, e di quanto
 # è staccato o schiacciato adesso.
 var _seat: Transform3D = Transform3D.IDENTITY
@@ -163,6 +177,23 @@ func act(movement: StringName, speed: float) -> void:
 		_player.seek(0.0)
 
 
+## Da adesso guarda quel punto, qualunque cosa faccia (Vector3.INF = dove lo porta il movimento).
+func look_to(at: Vector3, at_once: bool = false) -> void:
+	_gaze_at = at
+	if at_once:
+		_gaze_share = 1.0 if at.is_finite() else 0.0
+		_gaze = _gaze_wanted() if at.is_finite() else Vector2.ZERO
+
+
+## Di quanti gradi manca il punto che dovrebbe guardare (0 = nessuno, o lo guarda; per le prove).
+func gaze_off() -> float:
+	if not _gaze_at.is_finite():
+		return 0.0
+	var head: int = _skeleton.find_bone("head")
+	var way: Vector3 = _skeleton.global_transform.affine_inverse() * _gaze_at - _skeleton.get_bone_global_pose(head).origin
+	return rad_to_deg(_faced(head).angle_to(way))
+
+
 ## Le colline su cui si piega l'ombra (null = piatto).
 func set_terrain(terrain: TerrainData) -> void:
 	_terrain = terrain
@@ -192,6 +223,7 @@ func _process(delta: float) -> void:
 			_stay_seated()
 		_lay_over(step)
 		_bend(step)
+		_turn_head(step)
 		_cloth.follow(step, _speed)
 	if _flash > 0.0:
 		_flash = maxf(_flash - step / config.hit_flash_seconds, 0.0)
@@ -503,6 +535,39 @@ func _bend(step: float) -> void:
 	if _seated:
 		var turn := Quaternion(Vector3.UP, rotation.y)
 		_model.basis = Basis(turn.inverse() * _seat_lean * turn) * _model.basis
+
+
+# Da che parte guarda un osso, visto dal modello.
+func _faced(bone: int) -> Vector3:
+	return _skeleton.get_bone_global_pose(bone).basis * _skeleton.get_bone_global_rest(bone).basis.inverse() * Vector3.BACK
+
+
+# Dove dovrebbe guardare: di lato e in su (radianti), rispetto a dove punta il petto, e mai oltre quello che può.
+func _gaze_wanted() -> Vector2:
+	var head: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("head")).origin
+	var way: Vector3 = _skeleton.global_transform.affine_inverse() * _gaze_at - head
+	var chest: Vector3 = _faced(_skeleton.find_bone("chest"))
+	var side: float = angle_difference(atan2(chest.x, chest.z), atan2(way.x, way.z))
+	return Vector2(clampf(side, -deg_to_rad(GAZE_SIDE), deg_to_rad(GAZE_SIDE)),
+			clampf(atan2(way.y, Vector2(way.x, way.z).length()), -deg_to_rad(GAZE_DOWN), deg_to_rad(GAZE_UP)))
+
+
+# La testa va sul punto che guarda: un po' col collo, il resto da sola. Gira morbida e il corpo la segue.
+func _turn_head(step: float) -> void:
+	_gaze_share = move_toward(_gaze_share, 1.0 if _gaze_at.is_finite() else 0.0, step / GAZE_SECONDS)
+	if _gaze_share <= 0.0:
+		return
+	if _gaze_at.is_finite():
+		_gaze = _gaze.lerp(_gaze_wanted(), 1.0 - exp(-GAZE_SPEED * step))
+	var chest: Vector3 = _faced(_skeleton.find_bone("chest"))
+	var yaw: float = atan2(chest.x, chest.z) + _gaze.x
+	var way: Vector3 = Vector3(sin(yaw) * cos(_gaze.y), sin(_gaze.y), cos(yaw) * cos(_gaze.y))
+	for part: Array in [["neck", NECK_SHARE], ["head", 1.0]]:
+		var bone: int = _skeleton.find_bone(part[0])
+		var from: Vector3 = _faced(_skeleton.find_bone("head"))
+		var turn: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(from, way), float(part[1]) * smoothstep(0.0, 1.0, _gaze_share))
+		var above: Quaternion = _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(bone, above.inverse() * turn * _skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion())
 
 
 # Il gesto comincia quando il movimento da fermo ricomincia il giro: lì la posa è la stessa.

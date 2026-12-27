@@ -484,7 +484,7 @@ def check_body(m, bad):
     say(bad, m.pos[:, 1].max() < 2.35, "alto %.2f" % m.pos[:, 1].max())
 
 
-SHUT = ("asleep", "wake", "walk", "roar", "arise", "bow", "command", "stir")
+SHUT = ("asleep", "wake", "walk", "roar", "arise", "bow", "leer", "command", "stir")
 
 
 def check_moves(m, clips, bad):

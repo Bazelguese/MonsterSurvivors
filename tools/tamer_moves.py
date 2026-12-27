@@ -682,6 +682,24 @@ def portrait_pose():
     return p.cloth(3 - 1.6 * LATE, -2 + LATE, 2).tails(9, 5, 0, 5)
 
 
+# --- Si volta ----------------------------------------------------------------------------------
+PIVOT_SECONDS = 1.25
+
+
+def pivot(t):
+    """Si gira sul posto: abbassa il peso, sposta un piede, poi l'altro, e si ritrova in guardia. Di quanto gira
+    lo decide chi la gioca; la testa ci arriva prima, perché guarda già."""
+    s = t * PIVOT_SECONDS
+    guard, low = idle_body(0), facing_body(0)
+    drop = guard.but(hips=(.030, .800, 0), hips_turn=(4, -20, -2), spine=(6, 6, 0), chest=(4, 8, 0), footL=(.150, .110, 0, 12, 0), footR=(-.165, -.120, -10, 34, 0),
+                     armL=(24, 6, 60, 26, 10), armR=(-14, 6, 34, 6, 12))
+    over = low.but(hips=(-.030, .806, -.010), footL=(.155, .160, 0, 8, 0), footR=(-.165, -.160, -6, 40, 0))
+    b = through(s, [(0, guard), (.22, drop), (.62, over), (1.0, low), (PIVOT_SECONDS, low)])
+    b["footL"][4] = .055 * np.sin(np.pi * np.clip((s - .14) / .36, 0, 1))
+    b["footR"][4] = .050 * np.sin(np.pi * np.clip((s - .48) / .36, 0, 1))
+    return solve(b)
+
+
 # --- Schivata ---------------------------------------------------------------------------------
 DODGE_SECONDS = 1.55
 
@@ -691,7 +709,7 @@ def dodge(t):
     la destra che tocca terra, il guantone alto fra sé e il colpo, e finisce già in guardia. Una mossa sola,
     decisa: non scappa, e gli occhi non lasciano mai chi colpisce. Lo spostamento lo fa chi la gioca."""
     s = t * DODGE_SECONDS
-    guard, low = idle_body(0), FACING.but(cloth=(3, -3, 3))
+    guard, low = idle_body(0), facing_body(0)
     coil = guard.but(hips=(.075, .690, -.010), hips_turn=(8, -14, 6), spine=(10, 6, 6), chest=(6, 8, 4), neck=(-2, 0, -4), head=(-6, 0, -6),
                      footL=(.200, .060, -4, 24, 0), footR=(-.190, -.080, -14, 34, 0), armL=(30, 6, 78, 30, 8), armR=(-20, 0, 50, 8, 12))
     leap = guard.but(hips=(-.110, .600, .000), hips_turn=(8, -10, 40), spine=(6, 6, 14), chest=(2, 8, 10), neck=(-6, 2, -16), head=(-10, 2, -22),
@@ -700,8 +718,8 @@ def dodge(t):
                       footL=(.720, .030, 0, 60, 0), footR=(-.300, .060, -6, 54, 0), armL=(86, 2, 66, 40, 4), armR=(18, -16, 10, 0, 26))
     knee = low.but(hips=(-.020, .560, -.030), hips_turn=(8, -26, 10), spine=(8, 8, 3), chest=(4, 9, 2), neck=(-2, 5, -4), head=(-4, 6, -6),
                    footL=(.340, .180, 0, 24, 0), footR=(-.220, -.150, -14, 44, 0), armL=(56, 4, 70, 30, 8), armR=(-6, -2, 30, 6, 16))
-    b = through(s, [(0, guard), (.13, coil), (.19, coil.plus(hips=(-.010, -.010, 0))), (.31, leap), (.47, slide), (.66, slide.plus(hips=(-.010, .012, .006))),
-                    (.92, knee), (1.18, low), (DODGE_SECONDS, low)])
+    b = through(s, [(0, low), (.13, coil), (.19, coil.plus(hips=(-.010, -.010, 0))), (.31, leap), (.47, slide), (.66, slide.plus(hips=(-.010, .012, .006))),
+                    (.92, knee), (1.18, low), (DODGE_SECONDS, low)])   # la guardia del duello, prima e dopo
     b["footL"][4] = max(b["footL"][4], 0) + .040 * np.sin(np.pi * np.clip((s - .72) / .24, 0, 1))
     b["footR"][4] = max(b["footR"][4], 0)
     return solve(b)
@@ -714,4 +732,5 @@ CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SE
          "guard": (facing, FACING_SECONDS, True, False), "ready": (ready, READY_SECONDS, False, False), "win": (win, WIN_SECONDS, False, False),
          "after": (after, AFTER_SECONDS, True, False),
          # Nella scena d'ingresso della tana.
-         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False), "dodge": (dodge, DODGE_SECONDS, False, False)}
+         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False), "dodge": (dodge, DODGE_SECONDS, False, False),
+         "pivot": (pivot, PIVOT_SECONDS, False, False)}

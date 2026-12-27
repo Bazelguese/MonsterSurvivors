@@ -5638,3 +5638,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto, in bozza: diciotto inquadrature al posto di otto (circa 38 secondi più il rallentatore; INVIO salta). La luce racconta la paura: la mano spegne la luna, nel buio si accendono gli occhi, la luna torna e lui è già lì. Il colpo si vede dagli occhi del domatore, poi di lato al rallentatore: si butta sotto gli artigli. Movimento nuovo `dodge` nel forno del domatore (anche nel corpo del guardaroba). La maschera resta chiusa. Progetto in `docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, "regia nuova".
 - Verificato: `entrance` 21, `entrance_skip`, `rise` e `fall` a posto; nella schivata il cappotto non è mai bucato con le tre teste. Guardata a fotogrammi nella tana di prova con lo Specialista.
 - Aperto: il giudizio di Davide sul video. Dopo: suoni propri (cuore, colpo, silenzio), le altre due tane, le altre classi e i vestiti del guardaroba, la prova intera del cappotto, la prova generale.
+
+## 2026-12-27 — Ingresso nella tana, regia rifinita
+
+- Giudizio di Davide sulla bozza: "rifiniscila ma fai attenzione", "parecchio incoerente in alcuni frangenti, l'attenzione del protagonista a volte era in parte sbagliata e i movimenti di camera devono restare chiari, ti direi di fare come se fossi Hideo Kojima".
+- Trovato il perché: il domatore usava la posa in cui si guarda attorno; squadra e orda cambiavano posto a ogni stacco; la luna saltava di 70 gradi; la telecamera scavalcava la linea fra i due; tre stacchi storti da mezzo secondo.
+- Fatto: ogni inquadratura dice cosa guarda il domatore, e la testa ci arriva prima del corpo; tutti restano dove stanno, luna compresa; un solo movimento di camera per volta, morbido e dritto. Sedici inquadrature, circa 47 secondi. Nuove: la gru d'apertura fatta in un movimento solo, il piano unico nel buio, e il boss che si china visto dai suoi occhi.
+- Movimenti nuovi: il domatore si gira spostando i piedi (`pivot`), il boss chinato lo studia piegando piano la testa (`leer`). Sei suoni propri: la luna che si spegne, il cuore, la luna che torna, la mano che cala, lo schianto, la schivata. Claude non può ascoltarli: li giudica Davide.
+- La prova `entrance` ora controlla anche sguardi, posti e luna.

@@ -292,6 +292,12 @@ func on_staged_changed(active: bool) -> void:
 		_model.on_sim_speed_changed(_sim_speed)
 
 
+## Dal regista della scena: il punto che guarda (Vector3.INF = dove lo porta il movimento).
+func on_looked(at: Vector3, at_once: bool) -> void:
+	if _model != null:
+		_model.look_to(at, at_once)
+
+
 ## Quanto va svelto il tempo della scena (il rallentatore).
 func on_stage_pace(pace: float) -> void:
 	_stage_pace = pace

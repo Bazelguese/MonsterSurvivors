@@ -40,6 +40,7 @@ var _share: float = 0.0
 var _bars: float = 0.0
 var _named: float = -1.0
 var _torn: float = -1.0
+var _eyes_lit: float = 1.0
 
 
 func _ready() -> void:
@@ -122,6 +123,7 @@ func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2, way: Vector2
 		_share = 1.0
 		_bars = 1.0
 		_named = -1.0
+		_eyes_lit = 1.0
 		_sheet.visible = true
 		_light.visible = true
 		_name.text = config.boss.title()
@@ -147,9 +149,14 @@ func on_shot_moved(seconds: float) -> void:
 		_black.color.a = 1.0
 	var dimmed: float = 1.0 if _shot.dark_when.y <= 0.0 else smoothstep(_shot.dark_when.x, _shot.dark_when.y, seconds)
 	_paint.set_shader_parameter(&"dark", lerpf(_shot.dark.x, _shot.dark.y, dimmed))
-	_paint.set_shader_parameter(&"glow", lerpf(_shot.glow.x, _shot.glow.y, clampf(seconds / _shot.seconds, 0.0, 1.0)))
+	_paint.set_shader_parameter(&"glow", _eyes_lit * lerpf(_shot.glow.x, _shot.glow.y, clampf(seconds / _shot.seconds, 0.0, 1.0)))
 	if _shot.scarf_torn_at > 0.0 and seconds >= _shot.scarf_torn_at and _torn < 0.0:
 		_torn = 0.0
+
+
+## Quanto sono accesi i suoi occhi: da spenti non fanno luce.
+func on_eyes_lit(lit: float) -> void:
+	_eyes_lit = lit
 
 
 ## Dal corpo del boss: dove sono i suoi occhi, che nel buio fanno luce.

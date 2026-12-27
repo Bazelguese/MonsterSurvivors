@@ -39,6 +39,8 @@ const ROAR: StringName = &"roar"
 ## volto fino a un uomo, dà l'ordine.
 const ARISE: StringName = &"arise"
 const BOW: StringName = &"bow"
+## Chinato, studia chi ha davanti: gira in tondo.
+const LEER: StringName = &"leer"
 const COMMAND: StringName = &"command"
 const FALL: StringName = &"fall"
 const DOWNED: StringName = &"downed"

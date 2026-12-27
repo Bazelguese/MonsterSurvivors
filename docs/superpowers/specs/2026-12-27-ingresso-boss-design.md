@@ -16,31 +16,36 @@ Quello che la scena dice senza parole: è un domatore anche lui. La stessa sciar
 
 La luce è sua, solo per la scena: una luna enorme dietro, nebbia bassa, figure scure e solo i rossi accesi. Entra e se ne va in dissolvenza; i colori della brughiera non cambiano.
 
-## Scena 1, regia nuova (BOZZA, in attesa del giudizio di Davide)
-*Chiesta da Davide il 2026-12-27 dopo averla vista nel gioco: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".*
+## Scena 1, regia nuova (in attesa del giudizio di Davide)
+*Chiesta da Davide il 2026-12-27 dopo averla vista nel gioco: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista". Una prima bozza di 18 inquadrature gli è piaciuta come idea: "rifiniscila ma fai attenzione", "parecchio incoerente in alcuni frangenti, l'attenzione del protagonista a volte era in parte sbagliata e i movimenti di camera devono restare chiari, ti direi di fare come se fossi Hideo Kojima".*
 
-Cosa non andava: cinque inquadrature su otto erano lo stesso quadro frontale con la luna dietro, la luce non cambiava mai, nessun primo piano, e il colpo cadeva davanti al domatore senza minacciarlo.
+L'idea: **la luce racconta la paura.** La sua mano spegne la luna; nel buio lo si sente arrivare e si accendono gli occhi; quando la luna torna è già lì, intero. Sedici inquadrature, circa 47 secondi; INVIO salta sempre.
 
-L'idea: **la luce racconta la paura.** La sua mano spegne la luna; nel buio lo si sente arrivare e si accendono gli occhi; quando la luna torna è già lì, intero. Diciotto inquadrature, circa 38 secondi (prima otto e 26); INVIO salta sempre.
+**Regole di regia (valgono per ogni scena nuova):**
+- **Ogni sguardo ha un bersaglio.** In ogni inquadratura è scritto cosa guarda il domatore (`tamer_look`), e la testa ci arriva prima del corpo.
+- **Tutti restano al loro posto** da uno stacco all'altro: squadra, orda e luna. L'orda guarda lui, il boss, e all'ordine si volta davvero.
+- **Un movimento di camera per inquadratura**, che parte e si ferma morbido (`eased`), sempre dritto.
+- **La linea fra i due non si scavalca**: la si supera solo dopo che si è guardato con gli occhi di uno di loro.
+- **Il rosso viene dai suoi occhi**, non da una luce qualunque; spenti, non fanno luce.
 
-1. **Dall'alto.** Il domatore, piccolo, in mezzo a un cerchio di occhi rossi.
-2. **Raso terra.** Dalla sciarpa: arriva lui, davanti a una luna enorme.
-3. **La sciarpa.** Di profilo, controluce. La tocca, la terra se la mangia.
-4. **La mano spegne la luna.** Dietro di lui sale la mano, davanti alla luna. La luce muore. Lui non la vede.
-5. **Le mani (tre stacchi).** Buio, camera storta: si piantano una alla volta, la terra salta. Lui si volta.
-6. **Gli occhi.** Nero. Poi, in alto, si accendono i rossi: è già enorme e nessuno l'ha visto uscire.
-7. **Torna la luna**, di colpo: tutta la figura.
-8. **Come lo vede lui.** Da dietro le sue costole, tutto rosso: il domatore, minuscolo.
-9. **Faccia a faccia**, 10. **la maschera** (chiusa) in primo piano, 11. **il domatore**, illuminato di rosso, non abbassa gli occhi.
+1. **La gru.** Un movimento solo, dall'alto fino alle sue spalle: il cerchio di occhi rossi, poi la sciarpa in fondo alla strada.
+2. **Raso terra.** Dalla sciarpa, camera quasi ferma: arriva lui, davanti alla luna. La guarda.
+3. **La sciarpa.** Si china, e la terra se la mangia.
+4. **La mano spegne la luna.** Lui guarda ancora la buca.
+5. **Il tonfo.** Una mano si pianta in primo piano; dietro, lui gira la testa.
+6. **Nel buio.** Un piano unico: si volta coi piedi, la massa sale, la camera sale con lui, si accendono gli occhi.
+7. **Torna la luna.** Simmetrica, tutta la figura.
+8. **Coi suoi occhi.** È il boss che guarda: si china fino a lui, che guarda in camera.
+9. **Faccia a faccia.** 10. **La maschera** (chiusa). 11. **Lui non abbassa gli occhi.**
 12. **L'ordine.** Alza la mano, i corrotti si voltano.
-13. **Il silenzio.** Il domatore di fronte; un'ombra gli cala addosso.
-14. **Addosso.** Dai suoi occhi: la mano aperta copre la luna e cade sull'obiettivo. Nero.
-15. **La schivata.** Rallentato: gli artigli gli sono sopra, lui si butta di lato rasoterra col guantone alto; la mano si schianta dov'era.
-16. **Il nome.** Si rialza in guardia, il boss sopra di lui.
+13. **Il silenzio.** Solo il cuore; un'ombra cala, il suo sguardo sale alla mano.
+14. **Addosso.** Dai suoi occhi: la mano cade sull'obiettivo. Nero.
+15. **La schivata.** Rallentata.
+16. **Il nome.**
 
-La schivata è un movimento nuovo, `dodge` (`tools/tamer_moves.py`), nel suo carattere: aspetta fino all'ultimo, una mossa sola, gli occhi mai via da chi colpisce.
+Movimenti del domatore: `dodge` (la schivata) e `pivot` (si gira spostando i piedi). Del boss: `leer` (chinato, studia chi ha davanti). Suoni propri: `lair_dark`, `lair_heart`, `lair_moon`, `lair_fall`, `lair_crush`, `lair_dodge`.
 
-Attrezzi nuovi del regista (`ZonesShot`, tutti spenti di norma: la caduta e le 20:00 restano come sono): camera storta e in mano, rallentatore, buio che va e viene, luce di taglio, filo di luna sui bordi, i suoi occhi che illuminano, schermo nero.
+Attrezzi del regista (`ZonesShot`, tutti spenti di norma: la caduta e le 20:00 restano come sono): sguardi, partenza e arrivo morbidi, corpo del boss nascosto quando si guarda coi suoi occhi, più suoni per inquadratura, rallentatore, buio che va e viene, luce di taglio, filo di luna sui bordi, i suoi occhi che illuminano, schermo nero, camera storta o in mano.
 
 ## Scena 1: l'ingresso nella tana (circa 24 secondi), prima versione
 Prima, la tana aperta è vuota: si vede solo la sua orda, ferma, e al centro un lembo di stoffa che spunta dalla terra.

@@ -13,6 +13,8 @@ signal pace_wanted(speed: float)
 signal framed(look: Vector3, tilt: float, turn: float, distance: float, lens: float, roll: float)
 signal released(turn: float, at_once: bool)
 signal tamer_led(at: Vector2, way: Vector2, movement: StringName, speed: float, at_once: bool)
+## Il punto che guarda (Vector3.INF = dove lo porta il movimento); at_once = lo sta già guardando.
+signal tamer_looked(at: Vector3, at_once: bool)
 signal squad_placed(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: bool)
 signal crowd_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: bool)
 signal crowd_unhushed
@@ -20,8 +22,10 @@ signal crowd_unhushed
 signal crowd_swept(center: Vector2)
 signal crowd_gone
 signal boss_acted(movement: StringName, from: float, at: Vector2, way: Vector2)
-signal boss_slammed(at: Vector2, seconds: float, hand: String)
+## gone = da quanti secondi la mano sta già calando quando si comincia a guardare.
+signal boss_slammed(at: Vector2, seconds: float, hand: String, gone: float)
 signal boss_tinted(tint: Color)
+signal boss_seen(seen: bool)
 ## Quanto sono accesi i suoi occhi (0-1).
 signal boss_eyes_lit(lit: float)
 signal music_hushed(active: bool, seconds: float)
@@ -81,6 +85,8 @@ var _pace: float = 1.0
 var _done: Dictionary[StringName, bool] = {}
 var _tamer_acts: StringName = &""
 var _eyes: Vector3 = Vector3.ZERO
+## La mano con cui colpisce.
+var _palm: Vector3 = Vector3.ZERO
 
 
 func _process(delta: float) -> void:
@@ -200,6 +206,11 @@ func on_eyes_moved(at: Vector3) -> void:
 	_eyes = at
 
 
+## Dal corpo del boss: dov'è la mano con cui colpisce.
+func on_hand_moved(at: Vector3) -> void:
+	_palm = at
+
+
 ## La partita è finita, o il duello è partito da solo.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	if _holds:
@@ -225,6 +236,7 @@ func _start_shot(index: int) -> void:
 	if not shot.boss_move.is_empty():
 		boss_acted.emit(shot.boss_move, shot.boss_from, boss_at(), -_way)
 	boss_tinted.emit(Color(shot.boss_light, shot.boss_light, shot.boss_light * 1.1))
+	boss_seen.emit(shot.boss_seen)
 	if shot.crowd_gone:
 		crowd_gone.emit()
 	if not shot.monsters.is_empty():
@@ -243,6 +255,7 @@ func _follow(shot: ZonesShot, cut: bool) -> void:
 		boss_eyes_lit.emit(1.0 - smoothstep(shot.eyes_shut.x, shot.eyes_shut.y, _at))
 	elif shot.eyes_open != Vector2.ZERO:
 		boss_eyes_lit.emit(clampf(inverse_lerp(shot.eyes_open.x, shot.eyes_open.y, _at), 0.0, 1.0))
+	share = lerpf(share, smoothstep(0.0, 1.0, share), shot.eased)
 	share = pow(share, shot.haste)
 	# In mano: due onde lente che non tornano mai insieme.
 	var sway: Vector2 = Vector2(sin(_age * 1.7) + 0.5 * sin(_age * 4.1), sin(_age * 2.3 + 1.0) + 0.5 * sin(_age * 3.7)) * shot.sway
@@ -253,11 +266,14 @@ func _follow(shot: ZonesShot, cut: bool) -> void:
 		crowd_hushed.emit(_home, 0.0, _way, 0.0, true)
 	if shot.sound != null and _at >= shot.sound_at and _once(&"sound"):
 		sound_wanted.emit(shot.sound)
+	for k: int in shot.sounds.size():
+		if _at >= shot.sounds_at[k] and _once(StringName("sound%d" % k)):
+			sound_wanted.emit(shot.sounds[k])
 	if shot.scarf_torn_at > 0.0 and _at >= shot.scarf_torn_at and _once(&"scarf"):
 		sound_wanted.emit(_now.snatch_sound)
 	var takes: float = shot.slam_takes if shot.slam_takes > 0.0 else _now.slam_seconds
 	if shot.slam_at > 0.0 and _at >= shot.slam_at - takes and _once(&"slam"):
-		boss_slammed.emit(_ground(shot.slam_spot), takes, _now.hand)
+		boss_slammed.emit(_ground(shot.slam_spot), takes, _now.hand, maxf(takes - shot.slam_at, 0.0))
 	if shot.name_at > 0.0 and _at >= shot.name_at and _once(&"name"):
 		name_shown.emit()
 
@@ -291,6 +307,20 @@ func _lead_tamer(shot: ZonesShot, cut: bool) -> void:
 	var speed: float = shot.tamer_from.distance_to(shot.tamer_to) / maxf(ends - shot.tamer_when.x, 0.01)
 	var turned: float = lerpf(shot.tamer_facing.x, shot.tamer_facing.y, smoothstep(0.0, 1.0, share))
 	tamer_led.emit(_ground(shot.tamer_from.lerp(shot.tamer_to, share)), _way.rotated(deg_to_rad(turned)), _tamer_acts, speed, cut)
+	var later: bool = shot.tamer_look_then_at > 0.0 and _at >= shot.tamer_look_then_at
+	tamer_looked.emit(_watched(shot.tamer_look_then if later else shot.tamer_look, shot.tamer_look_spot), cut)
+
+
+# Il punto che corrisponde a uno sguardo.
+func _watched(look: ZonesShot.Look, at: Vector3) -> Vector3:
+	match look:
+		ZonesShot.Look.SPOT:
+			return _spot(at)
+		ZonesShot.Look.BOSS:
+			return _eyes
+		ZonesShot.Look.HAND:
+			return _palm
+	return Vector3.INF
 
 
 func _place_squad(shot: ZonesShot) -> void:
@@ -298,7 +328,12 @@ func _place_squad(shot: ZonesShot) -> void:
 	for spot: Vector2 in shot.monsters:
 		spots.append(_ground(spot))
 	var tint: Color = Color(shot.monster_light, shot.monster_light, minf(shot.monster_light * 1.13, 1.0))
-	squad_placed.emit(spots, _home + _way * shot.look_from.z, tint, shot.monsters_cut)
+	var look: Vector2 = _home + _way * shot.look_from.z
+	if shot.monsters_look == ZonesShot.Look.TAMER:
+		look = _ground(shot.tamer_to)
+	elif shot.monsters_look == ZonesShot.Look.BOSS:
+		look = boss_at()
+	squad_placed.emit(spots, look, tint, shot.monsters_cut)
 
 
 # La fine, uguale per chi guarda e per chi salta: tutti al posto dell'ultima inquadratura.
@@ -349,6 +384,8 @@ func _abort() -> void:
 
 func _let_go(at_once: bool) -> void:
 	squad_placed.emit(PackedVector2Array(), Vector2.ZERO, Color.WHITE, false)
+	tamer_looked.emit(Vector3.INF, at_once)
+	boss_seen.emit(true)
 	crowd_unhushed.emit()
 	released.emit(_turn_of(0.0), at_once)
 	closed.emit(at_once)

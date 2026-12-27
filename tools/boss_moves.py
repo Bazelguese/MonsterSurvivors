@@ -1368,16 +1368,17 @@ BOW_SECONDS = 3.6
 STEPS = {"FR": (V(-.36, 0, .12), .20, .70), "FL": (V(.48, 0, .34), .72, 1.25)}
 
 
-def bowed(share, t):
+def bowed(share, t, breath=None):
     """Quanto è chinato fino all'altezza di un uomo: le mani restano dov'erano, i gomiti gli salgono sopra."""
     a = Look()
     q = 2 * np.pi / 3.6
-    a.hips = V(.02 * np.sin(q * t), -.62 + .012 * np.sin(2 * q * t), .22) * share
+    b = t if breath is None else breath
+    a.hips = V(.02 * np.sin(q * b), -.62 + .012 * np.sin(2 * q * b), .22) * share
     a.hips_turn = V(40, -4, 0) * share
     a.chest = V(14, 0, 0) * share
     a.neck = V(-14, 0, 0) * share
     a.head = V(2, 3, 11) * (1 - share) + V(-34, 0, 0) * share
-    a.cage = .03 + .05 * share * (.5 + .5 * np.sin(2 * q * t))
+    a.cage = .03 + .05 * share * (.5 + .5 * np.sin(2 * q * b))
     a.mass = V(0, 0, .07) * share
     for k in ("FL", "FR", "BL", "BR"):
         s = 1 if k[1] == "L" else -1
@@ -1402,6 +1403,17 @@ def bow(t):
     share = float(key(t, (0, 0), (1.75, 1.04), (2.2, 1)))
     a = bowed(share, t)
     a.head = a.head + V(0, 0, 1) * key(t, (0, 0), (1.3, 6), (1.9, 6), (2.7, 24), (BOW_SECONDS, 26)) * share + V(0, 0, 0)
+    return a
+
+
+LEER_SECONDS = 7.5       # cinque giri delle mani piccole, due del respiro
+
+
+def leer(t):
+    """Chinato all'altezza di un uomo, non si muove più: respira, e piega piano la testa da una parte e dall'altra,
+    come chi studia qualcosa. Comincia da dove finisce bow e gira in tondo."""
+    a = bowed(1.0, BOW_SECONDS + t, t * 7.2 / LEER_SECONDS)
+    a.head = a.head + V(0, 0, 1) * key(t, (0, 26), (1.4, 27), (3.3, -9), (4.6, -9), (LEER_SECONDS, 26)) + V(3, 0, 0) * np.sin(2 * np.pi * t / LEER_SECONDS)
     return a
 
 
@@ -1446,7 +1458,7 @@ CLIPS = {
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "stir": (stir, STIR_SECONDS, False, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
     # Nella tana.
     "walk": (walk, WALK_SECONDS, True, None), "asleep": (asleep, 5.0, True, None), "wake": (wake, WAKE_SECONDS, False, WAKE_AT), "roar": (roar, ROAR_SECONDS, False, ROAR_AT),
-    "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "command": (command, COMMAND_SECONDS, False, None),
+    "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "leer": (leer, LEER_SECONDS, True, None), "command": (command, COMMAND_SECONDS, False, None),
 }
 
 

@@ -961,7 +961,11 @@ fall_ended ZonesEntrance ZonesGiant on_fall_ended
 crowd_swept ZonesEntrance Horde on_swept
 crowd_gone ZonesEntrance Horde on_swept_away
 boss_eyes_lit ZonesEntrance ZonesGiantView on_eyes_lit
+boss_eyes_lit ZonesEntrance ZonesEntranceView on_eyes_lit
 eyes_moved ZonesGiantView ZonesEntrance on_eyes_moved
+hand_moved ZonesGiantView ZonesEntrance on_hand_moved
+tamer_looked ZonesEntrance Tamer on_looked
+boss_seen ZonesEntrance ZonesGiantView on_boss_seen
 eyes_moved ZonesGiantView ZonesEntranceView on_eyes_moved
 run_ended RunSystem ZonesEntrance on_run_ended
 boss_requested RunSystem ZonesEntrance on_boss_requested
