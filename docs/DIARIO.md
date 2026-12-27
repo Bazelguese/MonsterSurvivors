@@ -5386,3 +5386,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Costo per la Squadra: 0,14 ms a fotogramma con le ossa, 0,08 senza. L'evoluzione passa da circa 100 ms a 5. Una partita automatica nella brughiera non ha dato scatti nuovi giocando.
 - Trovato: `test_duel_interventions` sbaglia 16 controlli su 143 anche sul ramo principale da solo (sono regole, non scena): da guardare a parte.
 - Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento): si decide se fare gli altri sette (SK6). Scavino e Germolo non tengono quel passo: va scelto con lui come seguono il domatore.
+
+## 2026-12-27 — Scheletri, passo SK6: gli altri sette nella partita
+
+- Davide: "Vai con SK6". Le sette linee che mancavano (talpa, tartaruga, tasso, medusa, colibrì, lumaca, lemure, tre stadi ciascuna) si muovono con le ossa anche in brughiera, arena e canyon. Ognuna ha un passo veloce nuovo, perché nessuna teneva le 6 unità al secondo del domatore.
+- Scelte di Davide: Scavino e Drusore lo seguono **mezzi sepolti**, con la terra che si apre attorno, e fermi escono; Germolo e le sue evoluzioni **scivolano sulla bava**. Solo da vedere: nessuna regola cambia.
+- Scelte di Claude: in sella Scavino e Drusore galoppano fuori dalla terra; chi scava o scivola non alza la polvere dei passi; chi galleggia, a terra, scende e si posa.
+- Corretto: passandosi addosso due mostri si mescolavano, una zampa davanti e il resto dietro. Ora i corpi sono quasi piatti e uno copre l'altro per intero.
+- Verificato: `test_field_bones` rifatta per tutte le linee, 24 lanci su 24 senza sbagliati; `test_saddle` 124 su 124; circa 80 prove di partita, brughiera e duello; passi guardati da vicino nel gioco e sui fogli verdi. CANYON
+- Costo per la Squadra con tre mostri con le ossa: 0,32 ms a fotogramma, contro 0,10 coi disegni interi.
+- Trovato: in `test_zones_checks --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia per un decimo (4,1 contro 4,1), anche col codice di prima. `test_camera_turn` riesce ma non si chiude da sola.
+- Unito il ramo principale (canyon K4a). **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).

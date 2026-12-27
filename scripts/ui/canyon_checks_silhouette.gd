@@ -11,7 +11,7 @@ extends RefCounted
 ## Vuole uno schermo.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 59
+const CHECKS: int = 66
 const LINES: String = "res://data/monsters/%s.tres"
 const ELITE: EnemyData = preload("res://data/enemies/earth_elite.tres")
 const MASK: Shader = preload("res://shaders/map_figure.gdshader")
@@ -20,6 +20,9 @@ const MASK_COLOR: Color = Color(1.0, 0.0, 1.0)
 const BONES_ROOM: float = 0.2
 ## La squadra della prova: il primo ha l'ardore, il secondo all'ultimo stadio è largo in alto.
 const TEAM: Array[String] = ["furetto_mascherato", "lumaca_felce", "tartaruga_cyborg"]
+## Chi si prova con le ossa, e a quale stadio: uno per linea, i corpi più diversi fra loro.
+const BONES: Array[Array] = [["furetto_mascherato", 0], ["furetto_mascherato", 2], ["talpa_geode", 1], ["tartaruga_cyborg", 2], ["tasso_occhi", 2],
+	["medusa_ciclope", 2], ["colibri_vortice", 1], ["lumaca_felce", 0], ["lemure", 1]]
 const NEWCOMER: String = "colibri_vortice"
 const DIGGER: String = "talpa_geode"
 
@@ -353,11 +356,12 @@ func _covered_checks(view: View) -> void:
 			_test._check("%s: %s dietro %s è una sagoma nel pezzo coperto" % [view.name, who, rock], _is_clean(covered), _camera_told() + covered.told())
 
 
-# Il furetto con le ossa dietro la parete: la sagoma è la sua, girato da una parte e dall'altra,
+# I mostri con le ossa dietro la parete: la sagoma è la sua, girato da una parte e dall'altra,
 # e copre quanto quella del disegno intero nello stesso posto.
 func _bones_checks() -> void:
-	for stage: int in [0, 2]:
-		_put_line(0, TEAM[0], stage)
+	for who: Array in BONES:
+		var stage: int = who[1]
+		_put_line(0, who[0], stage)
 		await _settle()
 		var sprite: Sprite3D = _squad._view_sprites[0]
 		var place: Place = _best(_views[0], _drawing(sprite), 1)
@@ -379,13 +383,13 @@ func _bones_checks() -> void:
 				var plain: Image = await _grab()
 				_silhouettes(true)
 				var with: Image = await _grab()
-				_save(with, "z_ossa_%d_%s_%s" % [stage + 1, "ossa" if bones else "disegno", "specchio" if flip else "dritto"])
+				_save(with, "z_ossa_%s_%d_%s_%s" % [who[0], stage + 1, "ossa" if bones else "disegno", "specchio" if flip else "dritto"])
 				counts.append(_count_different(plain, with))
 			_squad.on_bones_toggled()
 			own = _squad._bones_of(0) != null
 			told.append("%d pixel, %d col disegno intero" % [counts[0], counts[1]])
 			good = good and counts[1] >= LEAST and absf(counts[0] - counts[1]) <= counts[1] * BONES_ROOM
-		_test._check("il furetto con le ossa, stadio %d, ha la sua sagoma dietro la parete" % (stage + 1), good, "; ".join(told))
+		_test._check("%s con le ossa, stadio %d, ha la sua sagoma dietro la parete" % [who[0], stage + 1], good, "; ".join(told))
 
 
 # In campo aperto, tutti in mezzo all'orda vera.

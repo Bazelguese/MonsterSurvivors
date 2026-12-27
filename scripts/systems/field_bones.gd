@@ -14,10 +14,10 @@ const GLOW_COPIES: int = 8
 const GLOW_BEHIND: float = -0.01
 ## Nella partita ci si passa addosso: il corpo deve essere quasi piatto, se no un nemico o un compagno
 ## finisce fra un pezzo e l'altro. Più sottile di così, da lontano i pezzi sfarfallerebbero.
-const LAYER_GAP: float = 0.0015
+const LAYER_GAP: float = 0.002
 ## Due compagni proprio sullo stesso piano: ognuno sta un filo più avanti di quello prima, più di quanto
 ## è spesso un corpo, così uno copre l'altro per intero.
-const RANK_GAP: float = 0.02
+const RANK_GAP: float = 0.03
 const RANKS: int = 4
 const SHADOW_NAMES: Array[StringName] = [&"view_tilt", &"view_turn", &"feet_height"]
 ## Dal più lento al più veloce; chi non ha il galoppo si ferma alla corsa.

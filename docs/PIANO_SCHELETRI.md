@@ -104,7 +104,12 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
   - Corre con un movimento nuovo, il galoppo: a 6 unità al secondo il passo di prima non bastava. Quale passo usa (cammina, corre, galoppa) lo decide la sua velocità vera, così i piedi non pattinano.
   - Morde, si slancia, trasale, è stanco sotto un terzo di vita, cade e si rialza con le ossa; il contorno rosso, l'ombra, la sella e la sagoma del canyon seguono la posa.
   - F6 le spegne e le riaccende anche nella partita, per confrontare.
-- **SK6, gli altri sette nella partita**, solo se SK5 convince.
+- **SK6, gli altri sette nella partita.** **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
+  - Nessuno dei sette teneva il passo del domatore (6 unità al secondo) coi movimenti del duello: ognuno ha un **passo veloce** suo. Galoppano tartarughe, Demonasso, Tessonasso e Ampero; Rampasso e Lampuro corrono su due zampe; Ciottolo si lancia sulle zampone davanti; Gocciolo e Voltino rimbalzano; le meduse nuotano inclinate; i colibrì volano stesi in avanti.
+  - **Scavino e Drusore seguono mezzi sepolti** (scelto da Davide): nuotano nella terra con testa e cristalli fuori, un bordo di zolle nasconde dove entrano nel terreno; fermi, escono. È solo da vedere, nessuna regola cambia. **In sella galoppano fuori dalla terra**, se no le gambe del domatore finirebbero sotto.
+  - **Germolo, Uncinella e Selvalla scivolano sulla bava** (scelto da Davide): distesi, occhi al vento, e dietro una striscia lucida che si asciuga. Quando combattono la striscia sta sotto i loro rovi, che c'erano già: si vede soprattutto in sella.
+  - Balzi del polipo, di Lampuro e quelli oltre gli ostacoli hanno il loro movimento.
+  - I corpi sono quasi piatti e ogni mostro della squadra sta un filo più avanti del precedente: se no, passandosi addosso, le zampe di uno finivano in mezzo all'altro.
 
 **Fuori dal piano:**
 

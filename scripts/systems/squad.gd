@@ -4977,8 +4977,8 @@ func _leave_ground(i: int, step: Vector2, deep: float) -> void:
 	elif bones.is_sliding():
 		if not _dirt_anchor[i].is_finite() or _dirt_anchor[i].distance_to(at) >= SLIME_STEP:
 			# Una striscia dal punto di prima a questo; se si è spostato di colpo ricomincia.
-			var from: Vector2 = _dirt_anchor[i] if _dirt_anchor[i].is_finite() and _dirt_anchor[i].distance_to(at) < SLIME_STEP * 3.0 else at
-			_dirt.append([at, bones_config.slime_seconds, bones_config.slime_color, SLIME_RADIUS * _sprite_size(i), from, _dirt_clock - float(_slime_born.get(i, _dirt_clock))])
+			if _dirt_anchor[i].is_finite() and _dirt_anchor[i].distance_to(at) < SLIME_STEP * 3.0:
+				_dirt.append([at, bones_config.slime_seconds, bones_config.slime_color, SLIME_RADIUS * _sprite_size(i), _dirt_anchor[i], _dirt_clock - float(_slime_born.get(i, _dirt_clock))])
 			_slime_born[i] = _dirt_clock
 			_dirt_anchor[i] = at
 
