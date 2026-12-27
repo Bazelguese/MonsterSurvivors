@@ -69,3 +69,6 @@ extends Resource
 ## fermo lì contro gli altri si mettono in fila. In fila ci si muove, tirati o spinti dalla folla,
 ## al massimo a questa parte della velocità del tiro (più alta = si radunano prima, ma tremano).
 @export_range(0.05, 1.0, 0.05) var pull_queue_speed: float = 1.0
+## E chi è tirato contro un ostacolo ci scivola lungo, ma se così si avvicina di meno di questa
+## parte del suo passo sta fermo (0 = scivola sempre).
+@export_range(0.0, 1.0, 0.05) var pull_held_below: float = 0.0

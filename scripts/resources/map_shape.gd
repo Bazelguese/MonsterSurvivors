@@ -112,9 +112,9 @@ var _routes_size: Vector2i = Vector2i.ZERO
 # Dove può stare chi cammina e chi fluttua, e dove può volare un proiettile. Si preparano
 # alla prima domanda.
 var _walkers: Ground = null
-var _shores: Dictionary[Vector3i, Vector4] = {}  # punto e verso della riva (pushed_free)
 var _floaters: Ground = null
 var _shots: Ground = null
+var _shores: Dictionary[Vector3i, Vector4] = {}  # punto e verso della riva (pushed_free)
 
 
 ## Le altezze di tutta la griglia, riga dopo riga. Si decodificano alla prima

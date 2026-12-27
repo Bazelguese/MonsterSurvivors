@@ -252,9 +252,6 @@ const ELEMENT_SLOTS: int = 9
 const MAX_REACTION_SOURCES: int = 12
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
-## Tirato contro un ostacolo: se scivolandoci lungo si avvicina di meno di questa parte del suo
-## passo, sta fermo.
-const HELD_BELOW: float = 0.15
 ## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
 ## partenza grigia (SPRITE_TINT). Scurirla vuol dire "a terra", schiarirla verso
 ## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
@@ -1650,10 +1647,13 @@ func _bring_down(i: int, lift: float) -> void:
 		_slide_left[i] = _fall_seconds
 
 
-# Dove si stende il nemico i: coi piedi e col corpo, che è spostato di mezzo disegno, su terra dove
-# si cammina. Si aggiusta prima il corpo e poi i piedi, qualche volta; se in due non ci stanno, di un
-# élite battuto conta il corpo (è lì che si fa il patto), degli altri i piedi (da lì si rialzano).
+# Dove si stende il nemico i. Di uno comune contano i piedi, che devono stare dove si cammina (da lì
+# si rialza): basta una domanda, e ne possono cadere cento nello stesso fotogramma. Di un élite conta
+# anche il corpo, spostato di mezzo disegno: si aggiustano prima il corpo e poi i piedi, qualche
+# volta, e se in due non ci stanno vince il corpo se è battuto (è lì che si fa il patto), se no i piedi.
 func _lying_place(i: int, shape: MapShape) -> Vector2:
+	if _elite_id[i] < 0:
+		return shape.nearest_free(_pos[i], false)
 	var side: Vector2 = _lying_center(i) - _pos[i]
 	var body: Vector2 = _pos[i] + side
 	for k: int in LYING_TRIES:
@@ -3246,7 +3246,7 @@ func _update_enemies(sim_delta: float) -> void:
 					# Contro un ostacolo ci scivola lungo finché serve ad avvicinarsi; poi è fermo.
 					var from: Vector2 = _pos[i]
 					var slid: Vector2 = obstacles.pushed_free(from, from + (p - from).limit_length(thrown_step), _floats(i) and not downed)
-					if slid != p and dist - goal.distance_to(slid) < minf(vortex_step, gap) * HELD_BELOW:
+					if slid != p and dist - goal.distance_to(slid) < minf(vortex_step, gap) * config.pull_held_below:
 						if not any_held:
 							any_held = true
 							held.resize(_count)
@@ -3523,9 +3523,11 @@ func _update_enemies(sim_delta: float) -> void:
 					var floats: bool = _floats(i) and not downed
 					# Un passo corto è un pezzo solo: basta il punto libero più vicino, quello esatto
 					# per chi è respinto (si guarda quanta strada ha perso), quello svelto per gli altri.
-					# Chi è lanciato più in là si ferma prima, alla lunghezza che si giudica con una
-					# domanda sola; e la folla non sposta nessuno più di un nemico intero per volta: un
-					# mucchio in un angolo si lancerebbe da solo sempre più lontano, e ognuno costa.
+					# Chi è respinto più in là si ferma prima, alla lunghezza che si giudica con una
+					# domanda sola. Chi è lanciato dalla folla fin qui (accanto a un ostacolo, o così
+					# lontano che può averne scavalcato uno) si sposta al più di un nemico intero per
+					# volta: un mucchio in un angolo si lancerebbe da solo sempre più lontano, e ognuno
+					# costa. In campo aperto un lancio più corto di sure_step passa intero.
 					var from: Vector2 = _step_from[i]
 					var kept: Vector2
 					if downed and _floats(i) and not obstacles.is_free(from, false):

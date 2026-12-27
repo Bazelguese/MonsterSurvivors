@@ -220,7 +220,8 @@ func _is_line_free(from: Vector2, to: Vector2, kind: int) -> bool:
 
 ## La domanda di tutti insieme, che costa molto meno di heading e way: per ognuno dei primi
 ## `count` punti, la direzione in `headings` e la strada in `ways`. `kinds` è la specie di
-## ognuno, `floats` dice quali fluttuano (1). Si chiama una volta per giro dell'orda. Dove la direzione è zero la strada non si scrive.
+## ognuno, `floats` dice quali fluttuano (1). Si chiama una volta per giro dell'orda. Dove la
+## direzione è zero la strada non si scrive.
 func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByteArray, count: int,
 		headings: PackedVector2Array, ways: PackedFloat32Array) -> void:
 	var nexts: Array[PackedInt32Array] = _done.nexts
@@ -256,11 +257,11 @@ func look(points: PackedVector2Array, kinds: PackedInt32Array, floats: PackedByt
 		if next >= 0:
 			headings[i] = steps[next - cell + side + 1]
 		else:
-			# La risposta di prima vale finché chi sta al posto i deve andare dalla stessa parte (di
-			# quanto è spostata la prossima casella, non quale: chi passa in quella accanto può
-			# tenersela), è dello stesso genere e quasi nello stesso posto; e comunque si rifà ogni
-			# REMEMBERED fotogrammi, un po' per volta. Così può anche essere un altro nemico, preso il
-			# posto di chi è caduto.
+			# La risposta di prima vale per REMEMBERED fotogrammi al massimo, e solo finché chi sta al
+			# posto i è dello stesso genere, quasi nello stesso punto, e la prossima casella è spostata
+			# dalla sua nello stesso verso (`key`: lo spostamento, non quale casella). Quindi vale anche
+			# per chi è appena passato nella casella accanto, o per un altro nemico che ha preso il
+			# posto di chi è caduto lì.
 			var key: int = (next + cell) * 2 + kind
 			if (_looks + i) % REMEMBERED == 0 or _asked_key[i] != key or _asked_from[i].distance_squared_to(p) > near_sq:
 				_asked_key[i] = key
