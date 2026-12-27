@@ -132,6 +132,7 @@ extends Node
 ## Nel pannello Output scrive cosa fa, col secondo: "[autoplay 23.4 s] ...".
 
 ## Numeri della sola prova (non del gioco).
+const MOVE_KEYS: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_Y]
 const DEFAULT_SQUAD: PackedStringArray = ["furetto", "medusa", "talpa"]
 const DEFAULT_CLASS: String = "specialista"
 ## Secondi di gioco fra un livello regalato e l'altro, con --fast-levels.
@@ -634,7 +635,7 @@ func _choose_squad() -> void:
 
 
 # Le mosse d'inizio del mostro index del roster, coi tasti della schermata:
-# A / D fino al mostro, poi Q E R F per lasciare quelle che non servono e
+# A / D fino al mostro, poi Q E R F T Y per lasciare quelle che non servono e
 # prendere quelle chieste. spec: "-" o vuoto = le prime (non tocca niente),
 # "random" = a caso, "smart" = sensate (_smart_start_moves), altrimenti nomi
 # uniti da "+".
@@ -664,7 +665,7 @@ func _choose_start_moves(index: int, spec: String) -> void:
 		if wanted.size() < count:
 			push_warning("Autoplay: per %s servono %d mosse, restano le prime" % [_select.roster.monsters[index].name_at(0), count])
 			return
-	var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+	var keys: Array[Key] = MOVE_KEYS
 	for step: int in 3:
 		if _select.current_monster() == index:
 			break
@@ -1332,7 +1333,7 @@ func _choose_recruit_moves(slot: int) -> String:
 			order.append(c)
 		order.shuffle()
 		var wanted: Array[int] = order.slice(0, _pact_screen.move_pick_count())
-		var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+		var keys: Array[Key] = MOVE_KEYS
 		for c: int in mini(choices.size(), keys.size()):
 			if _pact_screen.picked_moves().has(choices[c]) and not wanted.has(c):
 				await _key(keys[c])

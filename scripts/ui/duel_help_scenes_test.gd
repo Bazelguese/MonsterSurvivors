@@ -102,8 +102,11 @@ func _aim(who: int, on: int) -> void:
 		_duel.get("_help").call("begin_attack", on + 1)
 		_duel.boss_target_changed.emit(on)
 		_duel.call("_offer_help")
-	while _helper != who:
+	for k: int in 8:
+		if _helper == who:
+			return
 		_press(&"move_right")
+	_check("il mostro %d può intervenire" % who, false)
 
 
 func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
@@ -243,7 +246,8 @@ func _box(figure: DuelFigure) -> Rect2:
 
 func _check_cases() -> void:
 	# Chi si mette in mezzo va KO: resta a terra al suo posto, non in mezzo al campo.
-	var setup: DuelSetup = _with(3, 2, load("res://data/moves/body/battering_ram.tres") as TechniqueData)
+	var guard: TechniqueData = DuelHelpSamples.with_help(load("res://data/moves/body/battering_ram.tres") as TechniqueData)
+	var setup: DuelSetup = _with(3, 2, guard)
 	setup.fighters[2].life = 1.0
 	await _open(setup)
 	await _aim(2, 0)
@@ -277,7 +281,7 @@ func _check_cases() -> void:
 	for i: int in 4:
 		_check("alla fine %d è al suo posto" % i, _stage.figure_of(i).home == _stage.own_place(i))
 	# Un duello nuovo a metà di un intervento.
-	await _open(_squad(3))
+	await _open(_with(3, 2, guard))
 	await _aim(2, 0)
 	_press(&"pick_2")
 	await _settle(40)
