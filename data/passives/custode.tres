@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Custode"
-description = "Le cose della squadra vicino a lei non si consumano: possono durare fino al doppio."
+description = "Le cose della squadra vicino a lei, quando stanno per finire, ricominciano: una volta sola."
 duel_text = "se resta ferma, le cose in campo non perdono turni: possono durare fino al doppio."
 effect = 13
 radius = 6.0

@@ -54,6 +54,8 @@ signal aim_moved(slot: int, a: Vector2, b: Vector2)
 ## Clic di conferma su una mira che non può colpire nessuno (contro il bordo o un
 ## ostacolo): non è partito technique_confirmed e la mira resta aperta.
 signal aim_blocked(slot: int)
+## Imboscata: da dove parte la mossa che si sta mirando (INF = da dove sta il mostro).
+signal aim_start_chosen(slot: int, at: Vector2)
 ## Mentre si mira una mossa che strappa i rovi: quali prenderebbe (strip_told del
 ## combattimento risponde).
 signal strip_asked(slot: int, at: Vector2, reach: float)
@@ -135,6 +137,12 @@ var _floats: PackedByteArray = PackedByteArray()
 # Colpi legati: i mostri che lanceranno da un punto diverso da dove si vedono
 # (a metà di un salto oltre un ostacolo) -> quel punto.
 var _launch_from: Dictionary[int, Vector2] = {}
+# Le passive che spostano la partenza: da dove parte ogni mossa (Battistrada e quelle già
+# in coda; INF = dal suo mostro), i nascondigli e chi li usa (Imboscata), e quello scelto.
+var _starts: PackedVector2Array = PackedVector2Array()
+var _hideouts: PackedVector2Array = PackedVector2Array()
+var _ambushers: Dictionary[int, float] = {}
+var _hideout: Vector2 = Vector2.INF
 # Dov'è il domatore, da quando qualcuno l'ha detto: serve a chi torna da lui.
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _tamer_known: bool = false
@@ -306,11 +314,61 @@ func _kept(slot: int, move: TechniqueData, a: Vector2, b: Vector2) -> PackedVect
 	return LaunchForecast.kept(move, _launch_place(slot), a, b, map_shape, _is_floating(slot))
 
 
+## Da collegare al segnale aim_starts_changed della squadra.
+func on_aim_starts_changed(starts: PackedVector2Array) -> void:
+	_starts = starts
+
+
+## Da collegare al segnale hideouts_changed del combattimento.
+func on_hideouts_changed(spots: PackedVector2Array) -> void:
+	_hideouts = spots
+
+
+## Da collegare al segnale active_passives_changed della squadra: chi sa nascondersi, e fin
+## dove.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_ambushers.clear()
+	for monster: int in passives.size():
+		if passives[monster] != null and passives[monster].effect == PassiveData.Effect.AMBUSH:
+			_ambushers[monster] = passives[monster].radius
+
+
+# Da dove parte la mossa slot, se non dal suo mostro (INF).
+func _start_of(slot: int) -> Vector2:
+	if slot == _chosen and _hideout.is_finite():
+		return _hideout
+	return _starts[slot] if slot < _starts.size() else Vector2.INF
+
+
+# Il punto da cui si mira la mossa slot: dove sta il mostro, o dove si troverà.
+func _aimed_from(slot: int) -> Vector2:
+	var start: Vector2 = _start_of(slot)
+	return start if start.is_finite() else _monster_positions[_owner_slots[slot]]
+
+
+# Imboscata: il nascondiglio più vicino al cursore, se è più vicino del mostro.
+func _look_for_hideout(slot: int, cursor: Vector2) -> void:
+	var best: Vector2 = Vector2.INF
+	var owner: int = _owner_slots[slot]
+	if _ambushers.has(owner) and not _techniques[slot].helps_ally():
+		var monster: Vector2 = _monster_positions[owner]
+		var nearest: float = cursor.distance_to(monster)
+		for spot: Vector2 in _hideouts:
+			if spot.distance_to(monster) <= _ambushers[owner] and spot.distance_to(cursor) < nearest:
+				nearest = spot.distance_to(cursor)
+				best = spot
+	if best != _hideout:
+		_hideout = best
+		aim_start_chosen.emit(slot, best)
+
+
 # Da dove partirà il mostro di una mossa: dove si vede, o dove atterra se sta
 # saltando un ostacolo, e poi dove lo lasciano le sue mosse che in coda vengono
 # prima. Riposte torna dal domatore: se la mira non sa dov'è, per lei il mostro resta fermo.
 func _launch_place(slot: int) -> Vector2:
 	var owner: int = _owner_slots[slot]
+	if _start_of(slot).is_finite():
+		return _start_of(slot)
 	var at: Vector2 = _launch_from.get(owner, _monster_positions[owner])
 	# Solo quelle che la squadra ha davvero, nell'ordine in cui partono.
 	var areas: Dictionary = _queued_now(true)
@@ -343,8 +401,10 @@ func _is_floating(slot: int) -> bool:
 # si posa vanno sul punto libero più vicino.
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
-	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
 	var cursor: Vector2 = _cursor_on_ground()
+	if slot == _chosen:
+		_look_for_hideout(slot, cursor)
+	var monster: Vector2 = _aimed_from(slot)
 	if technique.helps_ally():
 		_ally = AllyAim.nearest(technique.ally_target, _owner_slots[slot], cursor, _tamer_pos, _tamer_known, _monster_positions, _down, _field)
 		var place: Vector2 = monster if _ally == TechniqueData.ALLY_NONE else _tamer_pos if _ally == TechniqueData.ALLY_TAMER else _monster_positions[_ally]
@@ -434,6 +494,9 @@ func aimed_ally() -> int:
 ## Da collegare al segnale technique_chosen della ruota.
 func on_technique_chosen(slot: int) -> void:
 	_chosen = slot
+	_hideout = Vector2.INF
+	if slot >= 0:
+		aim_start_chosen.emit(slot, _hideout)
 	_strip_spots = PackedVector2Array()
 	_strip_growth = 0.0
 	# Chi stava saltando può essere atterrato: lo ridice la previsione.
@@ -498,7 +561,7 @@ func on_link_forecast_changed(moves: Array[TechniqueData], _link_gems: Array[Mov
 	for move: TechniqueData in moves:
 		_planned[move.forecast.slot] = move
 		var monster: int = move.forecast.monster
-		if monster < _monster_positions.size() and move.forecast.from != _monster_positions[monster]:
+		if monster < _monster_positions.size() and move.forecast.from != _monster_positions[monster] and not _start_of(move.forecast.slot).is_finite():
 			_launch_from[monster] = move.forecast.from
 
 
@@ -693,13 +756,18 @@ func _draw_electric_area(camera: Camera3D) -> void:
 	var start: Vector2 = drawn[0] if technique.pounce_range > 0.0 else _aim_a
 	var end: Vector2 = drawn[1]
 	var tint: Color = ElectricUi.vivid(technique.type.color)
-	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
+	var monster: Vector2 = _aimed_from(_chosen)
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
 	if technique.helps_ally():
 		if _ally != TechniqueData.ALLY_NONE:
 			ElectricUi.link(_overlay, camera.unproject_position(TerrainData.ground(terrain, monster)), camera.unproject_position(TerrainData.ground(terrain, _fly)), tint, 3.0, 0.9)
 			ElectricUi.ground_rings(_overlay, camera, _fly, ALLY_RING, tint, grow, -_aim_age * 0.8, 1.0, terrain)
 		return
+	if _start_of(_chosen).is_finite():
+		# Non parte da dove sta: il punto, e la strada per arrivarci.
+		var home: Vector2 = _monster_positions[_owner_slots[_chosen]]
+		ElectricUi.link(_overlay, camera.unproject_position(TerrainData.ground(terrain, home)), camera.unproject_position(TerrainData.ground(terrain, monster)), tint, 3.0, 0.9)
+		ElectricUi.ground_rings(_overlay, camera, monster, ALLY_RING, tint, grow, -_aim_age * 0.8, 1.0, terrain)
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): i tre anelli lì.
 		if technique.radius > 0.0:
@@ -882,6 +950,8 @@ func _now_lines() -> Array:
 	if forecast == null:
 		return out
 	var technique: TechniqueData = drawn_move(_chosen)
+	if forecast.note != "":
+		out.append([forecast.note, 20, NOTE_WEAK])
 	var power: float = forecast.power
 	if technique.strips_brambles:
 		var count: int = _strip_spots.size()

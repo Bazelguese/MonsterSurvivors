@@ -37,6 +37,10 @@ signal monster_shield_broken(monster: int)
 ## Lo scudo del mostro ha fermato un colpo: share = quanta parte della sua vita massima
 ## ha salvato.
 signal monster_shield_absorbed(monster: int, share: float)
+## Angelo custode: monster stava andando a terra e guardian l'ha salvato.
+signal monster_rescued(monster: int, guardian: int)
+## Ne vado ghiotto: il mostro ha mangiato l'attacco di un élite, senza perdere vita.
+signal attack_swallowed(monster: int)
 
 @export var config: MonsterHealthConfig
 ## Chi ha un mostro solo in tutto (campo, riserva e chi è via) non perde se va a terra: si
@@ -70,6 +74,12 @@ var _all_down_sent: bool = false
 var _elites: Dictionary = {}
 ## Chi può salvare il domatore adesso (-1 = nessuno): può salvare anche sé stesso.
 var _rescuer: int = -1
+## Angelo custode: chi protegge un compagno, chi è protetto, e con quanta vita lo lascia.
+var _guardian: int = -1
+var _guarded: int = -1
+var _guard_share: float = 0.0
+## Le passive accese, per mostro.
+var _passives: Array[PassiveData] = []
 
 ## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
 ## (vuoto = tutti). Chi è fuori si salta.
@@ -191,6 +201,9 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	var cut: float = _defense_cut[monster] if physical else _magic_cut[monster]
 	var amount: float = MonsterStatsConfig.damage_to_monster(damage, attack_type, types, cut, config.type_chart)
 	var matchup: int = config.type_chart.matchup(attack_type, types) if config.type_chart != null else 0
+	if matchup < 0 and monster < _passives.size() and _passives[monster] != null and _passives[monster].effect == PassiveData.Effect.GLUTTON:
+		attack_swallowed.emit(monster)
+		return
 	_since_hit[monster] = 0.0
 	amount = _absorbed(monster, amount)
 	if amount <= 0.0:
@@ -200,10 +213,16 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	_remember_loss(monster, amount)
 	monster_damaged.emit(monster, amount, matchup)
 	if _life[monster] <= 0.0:
-		if monster == _rescuer:
+		if monster == _guarded and _guardian >= 0 and not is_down(_guardian):
+			var guardian: int = _guardian
+			_guarded = -1
+			_set_life(monster, maxf(_max_life[monster] * _guard_share, 1.0))
+			monster_rescued.emit(monster, guardian)
+		elif monster == _rescuer or monster == _guardian:
 			# La medusa pronta salva sé stessa: vita piena, e la Squadra la fa
 			# tornare polipo (il potere è consumato: lo dirà tamer_rescue_changed).
 			_rescuer = -1
+			_guardian = -1
 			_set_life(monster, _max_life[monster])
 			monster_saved_itself.emit(monster)
 		else:
@@ -214,6 +233,25 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 ## il domatore adesso, e quindi anche sé stesso (-1 = nessuno).
 func on_rescue_changed(rescuer: int, _hp_fraction: float) -> void:
 	_rescuer = rescuer
+
+
+## Da collegare al segnale guard_changed della Squadra (Angelo custode).
+func on_guard_changed(guardian: int, guarded: int, share: float) -> void:
+	_guardian = guardian
+	_guarded = guarded
+	_guard_share = share
+
+
+## Da collegare al segnale active_passives_changed della Squadra.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passives = passives
+
+
+## Da collegare al segnale reserve_healed della Squadra (Fuori tiro): l'unica vita che
+## torna in riserva.
+func on_reserve_healed(monster: int, share: float) -> void:
+	if monster >= 0 and monster < _life.size() and _known[monster] == 1 and _down[monster] == 0:
+		_set_life(monster, minf(_max_life[monster], _life[monster] + _max_life[monster] * share))
 
 
 ## Cura un mostro in piedi di "share" della sua vita massima (Hot Spring, passo V7).

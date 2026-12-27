@@ -14,15 +14,16 @@ extends Resource
 ## FORERUNNER: Battistrada (furetto; duello: duel_opening).
 ## SOLO: Assolo (furetto).
 ## GUARDIAN_ANGEL: Angelo custode (medusa).
-## NO_WASTE: Niente sprechi (medusa; seconds = quanto resta lo scudo).
+## NO_WASTE: Niente sprechi (medusa; seconds = quanto resta lo scudo, bonus = il più
+## grande che può diventare, in parti della vita massima).
 ## DOUBLE_MARK: Doppia traccia (medusa).
 ## SHARED_BURROW: Tana comune (talpa; radius = fin dove prende il compagno).
 ## HEAVY_LANDING: Atterraggio pesante (talpa; radius).
-## AMBUSH: Imboscata (talpa).
+## AMBUSH: Imboscata (talpa; radius = fin dove può spuntare).
 ## DEEP_ROOTS: Radici profonde (lumaca). Chi è sui suoi rovi (punto da loro negli
 ## ultimi interval secondi) e viene spinto resta inchiodato per seconds secondi.
 ## Duello: coi rovi ad almeno duel_count tacche, l'attacco dopo perde duel_amount.
-## KEEPER: Custode (lumaca; radius, multiplier = quante volte la durata, al massimo).
+## KEEPER: Custode (lumaca; radius).
 ## FERTILE_GROUND: Terra fertile (lumaca).
 ## FORMATION: In formazione (colibrì). Quando un altro mostro si sposta con una
 ## tecnica, scatta alla velocità speed sul nemico più vicino all'arrivo, entro
@@ -33,7 +34,8 @@ extends Resource
 ## STORM_EYE: Occhio della tempesta (lemure; bonus di Velocità d'attacco).
 ## PACKED_BAG: Valigia pronta (lemure; una scintilla ogni interval secondi; duello:
 ## duel_count tacche a giro).
-## SLEEPER: Dormiglione (lemure).
+## SLEEPER: Dormiglione (lemure; seconds = quanto dorme al più, bonus = quanto vale la
+## seconda volta).
 ## TRAWL: Pesca a strascico (tartaruga; radius = fin dove cerca trappole e rovi).
 ## TAUNTER: Provocatore (tartaruga; seconds).
 ## GLUTTON: Ne vado ghiotto (tartaruga; duello: duel_amount di Focus).

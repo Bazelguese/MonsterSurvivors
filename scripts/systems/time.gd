@@ -44,6 +44,10 @@ signal menu_allowed_changed(allowed: bool)
 ## Quanto si è pagata ogni tecnica in coda, nell'ordine della coda. Parte ogni
 ## volta che cambia: chi scrive i costi legge da qui.
 signal queue_paid_changed(paid: PackedFloat32Array)
+## Debito di sangue: il Focus non bastava, il domatore paga questa parte della sua vita; e
+## la riprende se la mossa esce dalla coda senza partire.
+signal life_owed(share: float)
+signal life_returned(share: float)
 
 @export var config: TimeConfig
 ## Se partire fermi, in attesa della schermata di scelta della squadra.
@@ -320,6 +324,8 @@ func on_technique_priced(gem_cost: float, free: bool, gifted: bool, no_repeat: b
 
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
 func on_technique_queued(repeat: int = 0) -> void:
+	var debt: float = _next_debt
+	_next_debt = 0.0
 	# Passo M33b: costa quanto costa adesso (Affilatura), e si ricorda.
 	# Dal 2026-12-05 ogni tecnica in più dello stesso mostro costa di più.
 	var cost: float = _price(0 if _next_no_repeat else repeat, _next_gem_cost)
@@ -331,9 +337,13 @@ func on_technique_queued(repeat: int = 0) -> void:
 		cost = 0.0
 	# Non si segna mai più di quello che si prende: se no, togliendola, tornerebbe
 	# Focus mai pagato.
-	if links_config != null:
+	var owed: float = maxf(cost - focus, 0.0) * debt
+	if links_config != null or owed > 0.0:
 		cost = minf(cost, focus)
 	on_technique_priced(0.0, false, false, false)
+	if owed > 0.0:
+		life_owed.emit(owed)
+	_blood.append(owed)
 	_paid.append(cost)
 	_saved.append(0.0)
 	queue_paid_changed.emit(_paid.duplicate())
@@ -347,6 +357,7 @@ func on_technique_unqueued() -> void:
 	var refund: float = config.focus_cost_per_technique
 	if not _paid.is_empty():
 		refund = _refund_of(_paid.size() - 1)
+		_give_life_back(_paid.size() - 1)
 		_forget_paid(_paid.size() - 1)
 	focus = minf(focus + refund, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
@@ -364,6 +375,7 @@ func on_technique_withdrawn(place: int) -> void:
 	if place < 0 or place >= _paid.size():
 		return
 	focus = minf(focus + _refund_of(place), config.focus_max)
+	_give_life_back(place)
 	_forget_paid(place)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -375,10 +387,22 @@ func on_technique_lost(place: int) -> void:
 		_forget_paid(place)
 
 
+## Da collegare al segnale debt_opened della squadra (Debito di sangue): la mossa che
+## entra in coda subito dopo può costare vita, tanta per ogni punto di Focus che manca.
+func on_debt_opened(life_per_focus: float) -> void:
+	_next_debt = life_per_focus
+
+
 # Quanto torna togliendo la tecnica di questo posto: il pagato meno quello che
 # ha fatto risparmiare (Staffetta), mai sotto zero.
 func _refund_of(place: int) -> float:
 	return maxf(_paid[place] - _saved[place], 0.0)
+
+
+# E la vita pagata per la tecnica di questo posto.
+func _give_life_back(place: int) -> void:
+	if _blood[place] > 0.0:
+		life_returned.emit(_blood[place])
 
 
 # La tecnica di questo posto non è più in coda. Se era il regalo di Staffetta,
@@ -388,6 +412,7 @@ func _forget_paid(place: int) -> void:
 		_saved[place - 1] = 0.0
 	_paid.remove_at(place)
 	_saved.remove_at(place)
+	_blood.remove_at(place)
 	queue_paid_changed.emit(_paid.duplicate())
 
 
@@ -644,6 +669,10 @@ var _returned: float = 0.0
 # Colpi legati: quanto ognuna ha fatto risparmiare a quella dopo (Staffetta), e
 # il prezzo annunciato per la prossima (technique_priced).
 var _saved: PackedFloat32Array = PackedFloat32Array()
+# Debito di sangue: la vita pagata per ognuna (parte della massima), e quanta ne costa un
+# punto di Focus che manca alla prossima.
+var _blood: PackedFloat32Array = PackedFloat32Array()
+var _next_debt: float = 0.0
 var _next_gem_cost: float = 0.0
 var _next_free: bool = false
 var _next_gifted: bool = false

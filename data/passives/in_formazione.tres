@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "In formazione"
-description = "Quando un compagno scatta con una mossa, scatta anche lui sullo stesso nemico e lo colpisce."
+description = "Quando un compagno scatta, scatta anche lui sullo stesso nemico e lo colpisce."
 duel_text = "quando un compagno attacca da vicino aggiunge un attacco base, una volta per giro."
 effect = 1
 interval = 5.0

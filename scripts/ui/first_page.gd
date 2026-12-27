@@ -304,8 +304,8 @@ func _names(beats: bool) -> String:
 
 
 # Cosa fa una passiva: nella partita e, più spento, nel duello.
-func _passive_words(passive: PassiveData, is_in: bool) -> Array:
-	var words: Array = [[passive.description, BONE if is_in else DUSK]]
+func _passive_words(passive: PassiveData, is_in: bool) -> Array[Array]:
+	var words: Array[Array] = [[passive.description, BONE if is_in else DUSK]]
 	if passive.late_text() != "":
 		words.append([passive.late_text() + ".", OCHRE if is_in else DUSK])
 	if passive.duel_text != "":

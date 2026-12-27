@@ -8,3 +8,5 @@ display_name = "Dormiglione"
 description = "Dopo una mossa dorme per la raffica dopo; al risveglio la prima mossa parte due volte."
 duel_text = "agisce un giro sì e uno no, ma la sua mossa parte due volte. Se lo colpiscono si sveglia."
 effect = 18
+seconds = 12.0
+bonus = 0.5
