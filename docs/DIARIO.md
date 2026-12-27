@@ -5739,5 +5739,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Deciso da Claude: i pericoli hanno un posto loro, una lastra gialla a sinistra, e non coprono più né un avviso né il punto da cui scappare; se a parlare è un mostro, l'avviso ne mostra il muso; la durata della partita si legge con Tab; nel Focus contro il gigante le tacche si leggono sulla sua barra in alto.
 - Corretto per strada: sul libro della mappa certi cartellini perdevano il foglio di carta (due tagli si incrociavano).
 - Visto nelle prove senza schermo: ogni tanto (due volte su un'ottantina di lanci) il motore scrive `Parameter "t" is null` creando una texture, da punti diversi del codice, anche non toccati da questo passo; rilanciando non torna. È nel disegno finto che Godot usa senza schermo.
+- Partite automatiche: arena e canyon intere coi menu e col passaggio al duello, senza errori. In brughiera la prima ha trovato due contatti (le righe di quello che dura troppo vicine all'orologio, e per un attimo sotto il cartello): corretti, poi tre partite rigiocate, una per classe, con zero contatti.
 - Il Focus, la raffica e le schermate di scelta hanno ancora la veste vecchia: sono i passi S3-S6.
 - Aperto: il giudizio di Davide, e gli fps sul suo PC. Poi S3.

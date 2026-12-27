@@ -29,7 +29,7 @@
 
 - [x] Pezzi dell'alto, radar, scritte sul mondo
 - [x] Prove aggiornate e rilanciate
-- [ ] Partite automatiche intere coi menu (arena, canyon, brughiera) e passaggio al duello
+- [x] Partite automatiche intere coi menu (arena, canyon, brughiera) e passaggio al duello
 - [x] Foto
 - [x] Filmato
 - [ ] Giudizio di Davide
