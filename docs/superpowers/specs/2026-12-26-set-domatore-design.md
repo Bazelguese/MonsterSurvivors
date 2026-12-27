@@ -2,7 +2,7 @@
 
 **Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
 
-**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4", "Set ok, fai V5"). Fatto V5, approvato il 2026-12-27 ("Va bene"). Piano finito.**
+**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4", "Set ok, fai V5"). Fatto V5, approvato il 2026-12-27 ("Va bene"). Piano V1-V5 finito. Seguito: i temi, passi P1-P6 (in fondo), approvato il 2026-12-27; fatto P1, aspetta il suo giudizio.**
 
 **Il domatore non ha un sesso deciso** `[D]` (2026-12-26: "voglio lasciare il sesso del domatore non deciso, infatti il modello di faccia principale che hai fatto mi piaceva"): dove il viso si vede è quello di sempre, senza barbe né altro che lo decida; anche i nomi dei set nuovi, se si può. Il Re senza regno, che aveva barba e capelli lunghi, è diventato per questo l'Erede senza regno.
 
@@ -23,6 +23,7 @@ Effetti, imprese, ritrovamenti in partita, salvataggio. Si progettano quando i s
 - Mai viola (è l'orda), mai rosa acceso (è la Corruzione), occhi mai rossi.
 - `[P]` La sciarpa resta sempre, con ogni set: è la firma del domatore. Prende il colore della classe, perché la testa non dirà più quale classe si gioca.
 - Niente copiato da personaggi esistenti.
+- `[D]` **Sono pezzi di equipaggiamento, non personaggi diversi** (2026-12-27: "ricordati che sono pur sempre pezzi di equip, quindi se riescono anche a lasciar vedere parti del corpo va bene, non vorrei che poi più che set sembrassero personaggi diversi"): sotto si deve riconoscere il domatore. Elmi aperti, maschere alzate sulla fronte, dita fuori, la camicia di sempre.
 
 ## I set `[P]`
 Tre pezzi ciascuno, mescolabili fra loro: con questi dodici più quello di oggi, 13 x 13 x 13 = 2197 aspetti.
@@ -68,3 +69,27 @@ A chi costruisce:
 
 ## Controlli
 Per ogni pezzo: niente gambe che bucano il vestito e niente braccia nella sciarpa in tutti i movimenti; ogni testa e ogni paio di guanti con ogni vestito, senza buchi al collo e ai polsi; sagome tutte diverse alla distanza della partita; dodici nemici attorno e si trova ancora; fps misurati.
+
+## I temi (2026-12-27)
+`[D]` Davide: "facessi altri set ma rispettando i temi, 3 set corvo, 3 abissali". Ognuno dei dodici set diventa un tema da tre: 24 set nuovi, 36 in tutto. Elenco e passi li ha approvati lui; nomi e disegni restano `[P]`. Nello stesso tema il colore è lo stesso in toni diversi.
+
+| Tema | C'è già | Nuovo | Nuovo |
+|---|---|---|---|
+| Corvi | Corvo | **Gazza**: maschera di cartapesta alzata sulla fronte, penne bianche, roba rubata addosso | **Corvo d'ossa**: cranio per elmo, costole sopra il cappotto, un'ala sola |
+| Abissi | Palombaro | **Pesce lanterna**: testa di pesce per cappuccio, l'esca accesa, pinne | **Naufragio**: tricorno col corallo, spalline, ancora sulla schiena |
+| Bosco | Cervo | Fungaia: cappello di fungo enorme | Ceppo: tronco cavo con la luce, edera |
+| Forgia | Fornaciaio | Carbonaio: cappuccio di sacco, gerla di brace | Vetraio: maschera di vetro colato, bocce soffiate |
+| Miniera | Minatore | Fossile: elmo a conchiglia di pietra, costole nella roccia | Artificiere: maschera col mantice, candelotti, miccia |
+| Tempesta | Tempestaio | Banderuola: gallo segnavento, frecce di ferro | Dinamo: ruota di rame dietro la testa, cavi |
+| Ferro | Ferrovecchio | Catenaio: gabbia coi lucchetti, catene | Orologio rotto: quadrante crepato, pendolo |
+| Convalescenti | Risanato | Crisalide: bozzolo di garza spaccato, ali mai aperte | Cereo: cera che cola, candele spente |
+| Sciame | Apicoltore | Vespaio: nido di carta grigia, pungiglioni | Falena: antenne piumate, collare di pelo, ali come mantello |
+| Campi | Spaventapasseri | Mietitore: cappello di covone, falce spezzata | Capro di paglia: testa di capro intrecciata, corna, nastri |
+| Campane | Campanaro | Organista: canne d'organo spezzate sulla schiena | Icona: aureola di ferro storta, lastra d'oro annerita |
+| Regno caduto | Erede senza regno | Giullare: tre punte coi sonagli, mezza maschera | Boia del re: cappuccio, ceppo, scure |
+
+Quelli ancora da fare vanno ridisegnati come cose indossate, con la regola qui sopra. "Pesce lanterna" si chiamava "Lanterna degli abissi" (troppo lungo per la casella), "Naufragio" si chiamava "L'annegato" (diceva un sesso).
+
+Passi, dopo ognuno video e giudizio di Davide:
+- **P1. Corvi e Abissi**, e il guardaroba diviso per temi (una riga per tema, si scorre). Fatto.
+- **P2.** Bosco e Forgia. **P3.** Miniera e Tempesta. **P4.** Ferro e Convalescenti. **P5.** Sciame e Campi. **P6.** Campane e Regno caduto.

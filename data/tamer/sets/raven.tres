@@ -7,6 +7,7 @@
 script = ExtResource("1")
 title = "Corvo"
 phrase = "Un becco lungo, un cappello piatto e un mantello di penne nere."
+theme = "Corvi"
 color = Color(0.498, 0.639, 0.710, 1)
 face = ExtResource("face")
 of_class = false

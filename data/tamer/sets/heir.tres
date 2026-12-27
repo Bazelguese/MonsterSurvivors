@@ -7,6 +7,7 @@
 script = ExtResource("1")
 title = "Erede senza regno"
 phrase = "Una corona spezzata, un velo da lutto e uno stendardo che non segue più nessuno."
+theme = "Regno caduto"
 color = Color(0.702, 0.573, 0.227, 1)
 face = ExtResource("face")
 of_class = false

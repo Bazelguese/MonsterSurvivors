@@ -7,6 +7,7 @@
 script = ExtResource("1")
 title = "Ferrovecchio"
 phrase = "Pezzi di armature diverse legati con la corda, e spade spezzate nella schiena."
+theme = "Ferro"
 color = Color(0.612, 0.306, 0.188, 1)
 face = ExtResource("face")
 of_class = false

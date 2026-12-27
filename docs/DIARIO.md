@@ -5162,3 +5162,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tolta la barba di qualche giorno dal viso di sempre (`paint_face` in `tools/tamer_model.py`) e risfornati domatori e set. Cambia solo il disegno del mento, quasi tutto sotto la sciarpa, in capo scoperto, cappello, Erede e Minatore; le forme sono le stesse.
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
+
+## 2026-12-27 — Set del domatore, P1: i temi Corvi e Abissi
+
+- Deciso da Davide: ogni set diventa un tema da tre ("3 set corvo, 3 abissali"), e restano pezzi di equipaggiamento, non personaggi diversi: sotto si riconosce il domatore. Elenco e passi P1-P6 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
+- Fatto: Gazza, Corvo d'ossa, Pesce lanterna, Naufragio (viso di sempre scoperto in tutti e quattro). Guardaroba con una riga per tema, che si scorre col cursore o con la rotella. I set di prima sono identici: cambiano solo l'ordine e il tema scritto nei dati.
+- Verificato: guardaroba 52, camerino (pezzi e sagome) 191, stoffa dei quattro vestiti, domatore in partita e nel duello, partenza, squadra offerta, shader: 0 sbagliati.
+- Aperto: giudizio di Davide su P1, poi P2 (Bosco e Forgia). Sblocco dei set e salvataggio della scelta fermi finché non lo chiede.

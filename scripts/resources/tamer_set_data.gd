@@ -6,6 +6,8 @@ extends Resource
 @export var title: String = ""
 ## Come lo presenta il guardaroba: una frase, il suo colore, il ritratto.
 @export_multiline var phrase: String = ""
+## Il tema, comune a tre set: nel guardaroba è una riga. Vuoto per gli abiti di classe.
+@export var theme: String = ""
 @export var color: Color = Color.GRAY
 @export var face: Texture2D
 ## Quello che una classe porta già di suo (campo tamer_set di ClassData): nel guardaroba non è una casella.

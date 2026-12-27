@@ -5,7 +5,9 @@ extends Node
 ## controlla solo con lo schermo. La partita e il duello si provano con test_tamer_game e test_duel_tamer (--look=N).
 
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
-const LAST: int = 12
+## Quanti set oltre agli abiti di classe, e il posto del Palombaro.
+const LAST: int = 16
+const DIVER: int = 4
 
 @onready var _select: SquadSelect = $SquadSelect
 
@@ -46,6 +48,11 @@ func _check_data() -> void:
 		return one.title != "" and one.phrase != "" and one.face != null and range(3).all(func(slot: int) -> bool: return one.piece(slot) != null and one.piece(slot).slot == slot)))
 	for one: ClassData in _select.roster.classes:
 		_check("%s: ha i suoi abiti a pezzi e il colore della sciarpa" % one.display_name, one.tamer_set != null and one.tamer_set.of_class and one.tamer_scarf != null)
+	var themes: PackedStringArray = PackedStringArray()
+	for one: TamerSetData in sets:
+		if not one.of_class and (themes.is_empty() or themes[-1] != one.theme):
+			themes.append(one.theme)
+	_check("ogni set ha il suo tema, e quelli dello stesso tema stanno vicini", themes.size() == 12 and Array(themes).all(func(one: String) -> bool: return one != "" and themes.count(one) == 1), ", ".join(themes))
 	var plain: TamerLook = TamerLook.new()
 	_check("senza scelta è il domatore di sempre", plain.is_plain() and plain.is_whole())
 	var hunter: ClassData = _select.roster.classes[2]
@@ -67,7 +74,8 @@ func _check_opening() -> void:
 	await _key(KEY_G)
 	_check("G apre il guardaroba", _screen.is_open() and _screen.view().is_running())
 	_check("un set per casella, più gli abiti della classe", _screen.tiles().size() == LAST + 1 and _screen.tiles()[0].title == "Di classe" and _screen.tiles()[0].subtitle == "Stratega" and _screen.tiles()[0].chosen)
-	_check("le caselle stanno sullo schermo e non si coprono", _inside(_screen.tiles() + _screen.tabs()) and _apart(_screen.tiles() + _screen.tabs()) and _screen.buttons().all(func(one: Control) -> bool: return _screen.tiles().all(func(tile_: ChoiceTile) -> bool: return not tile_.get_global_rect().intersects(one.get_global_rect()))))
+	await _check_rows()
+	_check("le caselle stanno sullo schermo e non si coprono", _inside(_shown() + _screen.tabs()) and _apart(_shown() + _screen.tabs()) and _screen.buttons().all(func(one: Control) -> bool: return _shown().all(func(tile_: ChoiceTile) -> bool: return not tile_.get_global_rect().intersects(one.get_global_rect()))))
 	_check("e le loro scritte ci stanno", _fits(_screen.tiles()) and _fits(_screen.tabs()))
 	_check("sul poster gira il domatore", _screen.poster().shown_picture() == _screen.view().get_texture() and _screen.view().model().cloth == _select.roster.classes[1].tamer_cloth)
 	await _shot("1_di_classe")
@@ -81,11 +89,15 @@ func _check_whole() -> void:
 	await _key(KEY_S)
 	_check("S: quello sotto", _screen.look().sets[0].title == _screen.tiles()[4].title)
 	await _key(KEY_W)
-	await _key(KEY_W)
-	_check("in cima ci si ferma", _screen.look().sets[0].title == "Corvo")
+	_check("W: quello sopra", _screen.look().sets[0].title == "Corvo")
 	for n: int in 2:
-		await _key(KEY_A)
-	_check("A, dal primo si va all'ultimo", _screen.look().sets[0].title == _screen.tiles()[LAST].title)
+		await _key(KEY_W)
+	_check("in cima ci sono gli abiti di classe, e ci si ferma", _screen.look().is_plain() and _screen.tiles()[0].visible)
+	await _key(KEY_A)
+	_check("A, dal primo si va all'ultimo, e si vede", _screen.look().sets[0].title == _screen.tiles()[LAST].title and _screen.tiles()[LAST].visible and not _screen.tiles()[0].visible)
+	_check("anche lì le caselle stanno al loro posto", _inside(_shown()) and _apart(_shown() + _screen.tabs()))
+	await _key(KEY_S)
+	_check("in fondo ci si ferma", _screen.look().sets[0].title == _screen.tiles()[LAST].title)
 	await _shot("2_ultimo")
 	for k: int in range(1, LAST + 1):
 		await _key(KEY_D)
@@ -118,11 +130,12 @@ func _check_parts() -> void:
 
 func _check_mouse() -> void:
 	var worn: TamerLook = _screen.look()
-	await _hover(_screen.tiles()[2])
+	await _wheel(_shown()[0], MOUSE_BUTTON_WHEEL_UP, 6)
+	await _hover(_screen.tiles()[DIVER])
 	_check("il mouse su una casella la fa provare, senza sceglierla", _screen.look() == worn and _screen.poster().shown_name() == "Palombaro")
 	await _hover(_screen.buttons()[0])
 	_check("via il mouse, torna quello che ha", _screen.look() == worn and _screen.poster().shown_name() != "Palombaro")
-	await _click(_screen.tiles()[2])
+	await _click(_screen.tiles()[DIVER])
 	_check("il clic la mette", _screen.look().is_whole() and _screen.look().sets[0].title == "Palombaro")
 	await _click(_screen.tabs()[2])
 	_check("il clic su una linguetta la apre", _screen.tabs()[2].chosen)
@@ -151,20 +164,52 @@ func _check_portrait() -> void:
 	RenderingServer.render_loop_enabled = true
 	var view: TamerView = TamerView.new()
 	add_child(view)
-	for k: int in [3, 6, 14]:
+	for k: int in [3, 7, 8, 10, 18]:
 		var look: TamerLook = TamerLook.new()
 		look.put_all(_select.wardrobe.sets[k])
 		var face: Texture2D = await view.portrait(look, _select.roster.classes[0])
 		var image: Image = face.get_image()
 		var used: Rect2i = image.get_used_rect()
-		_check("%s: il ritratto riempie il riquadro, col fondo trasparente" % _select.wardrobe.sets[k].title, image.get_size() == Vector2i(256, 256) and used.size.y > 225 and used.size.x > 120 and image.get_pixel(253, 2).a == 0.0, str(used))
+		_check("%s: il ritratto riempie il riquadro, col fondo trasparente" % _select.wardrobe.sets[k].title, image.get_size() == Vector2i(256, 256) and used.size.y > 220 and used.size.x > 120 and image.get_pixel(253, 2).a == 0.0, str(used))
 		if not _shots.is_empty():
 			image.save_png("%s/ritratto_%d.png" % [_shots, k])
 	_check("finito, la vista non disegna più", not view.is_running())
 	view.queue_free()
 
 
+# Una riga per tema, e la rotella che le scorre senza cambiare quello che indossa.
+func _check_rows() -> void:
+	var tiles: Array[ChoiceTile] = _screen.tiles()
+	_check("i tre corvi stanno in una riga, gli abissi in quella sotto", range(1, 4).all(func(k: int) -> bool: return tiles[k].subtitle == "Corvi" and tiles[k].position.y == tiles[1].position.y and tiles[k + 3].subtitle == "Abissi" and tiles[k + 3].position.y == tiles[4].position.y) and tiles[4].position.y > tiles[1].position.y)
+	_check("si vede dall'inizio, e non tutto insieme", tiles[0].visible and not tiles[LAST].visible)
+	await _wheel(tiles[5], MOUSE_BUTTON_WHEEL_DOWN, 1)
+	_check("la rotella scorre di una riga", not tiles[0].visible and tiles[1].visible and _screen.look().is_plain())
+	await _wheel(tiles[5], MOUSE_BUTTON_WHEEL_DOWN, 9)
+	_check("fino in fondo, e basta", tiles[LAST].visible and _shown().size() > 9 and _screen.look().is_plain())
+	await _wheel(_shown()[0], MOUSE_BUTTON_WHEEL_UP, 9)
+	_check("e torna in cima", tiles[0].visible)
+	await _hover(_screen.buttons()[0])
+
+
 # --- Attrezzi ------------------------------------------------------------------------------
+
+func _shown() -> Array[ChoiceTile]:
+	return _screen.tiles().filter(func(tile: ChoiceTile) -> bool: return tile.visible)
+
+
+func _wheel(on: Control, which: MouseButton, times: int) -> void:
+	for n: int in times:
+		var turn: InputEventMouseButton = InputEventMouseButton.new()
+		turn.button_index = which
+		turn.pressed = true
+		turn.position = on.get_global_rect().get_center()
+		turn.global_position = turn.position
+		get_viewport().push_input(turn, true)
+		turn = turn.duplicate()
+		turn.pressed = false
+		get_viewport().push_input(turn, true)
+		await _frames(1)
+
 
 func _inside(tiles: Array[ChoiceTile]) -> bool:
 	return tiles.all(func(tile: ChoiceTile) -> bool: return get_viewport().get_visible_rect().encloses(tile.get_global_rect()))

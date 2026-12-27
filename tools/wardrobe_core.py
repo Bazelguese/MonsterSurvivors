@@ -252,6 +252,51 @@ def outside(m, name, side, spots, half, weights, paint, lining, rim, n=6, thick=
     slab(m, name, grids[0], grids[1], lambda r, c: weights, paint, lining, rim, side == "R", density)
 
 
+def own_head(m):
+    """La testa di sempre, viso e capelli: un copricapo ci si appoggia sopra e la lascia vedere."""
+    tm.face(m)
+    tm.ears(m)
+    tm.hair(m)
+
+
+def bare_hand(m, side, skin="bareskin", palm=None, jewel=None):
+    """La mano nuda, ogni dito per conto suo. palm = il disegno del palmo, se porta un mezzo guanto;
+    jewel(quale dito, la sua strada, a specchio, pesi) = cosa ci sta infilato."""
+    f, w, flip = tm.sided(side), {"hand" + side: 1}, side == "R"
+    flesh = [(UPPER + FORE - .01, .028, .042, 0), (UPPER + FORE + .040, .028, .050, 0), (UPPER + FORE + .088, .026, .052, .004), (UPPER + FORE + .106, .018, .046, .008), (UPPER + FORE + .108, .003, .004, .008)]
+    g = tube(ARM, [(tm.along(d) + INWARD * b, x, y) for d, x, y, b in flesh], 6, 30)
+    m.sheet("hand" + side, [[f(p) for p in r] for r in g], lambda r, c: w, True, flip, density=1.6, paint=palm or skin)
+    for k, z in enumerate((-.037, -.012, .013, .036)):
+        long = (.080, .098, .102, .086)[k]
+        root = tm.along(UPPER + FORE + .098) + (0, 0, z)
+        path = [root + ARM * long * t + INWARD * .050 * t * t for t in (0, .40, .75, 1)]
+        snake(m, "digit", [f(p) for p in path], [.0120, .0125, .0105, .005], 5, lambda q: w, skin, density=1.5)
+        if jewel:
+            jewel(k, path, f, w)
+    way = ARM * .75 + np.array((0, 0, .60)) + INWARD * .35
+    root = tm.along(UPPER + FORE + .016) + (0, 0, .034)
+    snake(m, "thumb" + side, [f(root + way * t) for t in (0, .042, .080, .100)], [.015, .015, .012, .005], 5, lambda q: w, skin, density=1.5)
+
+
+def fin(m, name, base, tips, weights, paint, density=1.3, thick=.003):
+    """Una pinna o un'ala di pelle: un telo teso fra una fila di radici e una di punte, che si vede dalle due
+    parti. Fra una punta e l'altra l'orlo rientra. weights(colonna)."""
+    base, tips = np.asarray(base, float), np.asarray(tips, float)
+    low, high = [], []
+    for k in range(len(base)):
+        low.append(base[k])
+        high.append(tips[k])
+        if k < len(base) - 1:
+            low.append((base[k] + base[k + 1]) / 2)
+            high.append(low[-1] + ((tips[k] + tips[k + 1]) / 2 - low[-1]) * .70)
+    low, high = np.array(low), np.array(high)
+    away = np.cross(high[1] - low[1], low[-1] - low[0])
+    away *= thick / np.linalg.norm(away)
+    for flip in (False, True):
+        rows = np.array([low, (low + high) / 2, high]) + away * (1 if flip else -1)
+        m.sheet(name, rows, lambda r, c: weights(c / 2), False, not flip, density=density, paint=paint)
+
+
 # Un sasso: venti facce, storte.
 _G = (1 + 5 ** .5) / 2
 _BALL = np.array([(-1, _G, 0), (1, _G, 0), (-1, -_G, 0), (1, -_G, 0), (0, -1, _G), (0, 1, _G), (0, -1, -_G), (0, 1, -_G), (_G, 0, -1), (_G, 0, 1), (-_G, 0, -1), (-_G, 0, 1)]) / np.hypot(1, _G)
@@ -285,8 +330,19 @@ def paint_strap(t):
     return line(LEATHER[0], out, (t["v"] < .16) | (t["v"] > .84), .6)
 
 
-def dyed(painter, **scales):
-    """Lo stesso disegno con altri colori."""
+def paint_bareskin(t):
+    out = shade(t, tm.SKIN, .22 + t["lit"] * .66 + (noise(t["p"] * 50, 965) - .5) * .22)
+    if t["name"] == "digit":
+        out = line(tm.SKIN[0], out, (np.abs(t["v"] - .42) < .03) | (np.abs(t["v"] - .70) < .03), .5)
+        out = np.where((t["v"] > .90)[:, None], shade(t, tm.SKIN, .10 + t["lit"] * .3), out)
+    return out
+
+
+tm.PAINTERS.update(bareskin=paint_bareskin)
+
+
+def dyed(painter, over=None, **scales):
+    """Lo stesso disegno con altri colori, e magari qualcosa dipinto sopra: over(tessuto, com'è)."""
     def go(t):
         old = {k: getattr(tm, k) for k in scales}
         for k, scale in scales.items():
@@ -294,7 +350,7 @@ def dyed(painter, **scales):
         out = tm.PAINTERS[painter](t)
         for k, scale in old.items():
             setattr(tm, k, scale)
-        return out
+        return over(t, out) if over else out
     return go
 
 

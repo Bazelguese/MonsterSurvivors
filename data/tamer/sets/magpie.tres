@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TamerSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/face_magpie.png" id="face"]
+
+[resource]
+script = ExtResource("1")
+title = "Gazza"
+phrase = "Una maschera di cartapesta tirata su sulla fronte, penne bianche, e addosso le cose degli altri."
+theme = "Corvi"
+color = Color(0.525, 0.639, 0.706, 1)
+face = ExtResource("face")
+of_class = false
+head_file = "res://data/tamer/pieces/head_magpie.tres"
+hands_file = "res://data/tamer/pieces/hands_magpie.tres"
+dress_file = "res://data/tamer/pieces/dress_magpie.tres"
