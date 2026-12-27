@@ -7,7 +7,7 @@ extends RefCounted
 ## li sente solo questa prova. I posti si cercano sulla mappa, con gli aiuti di
 ## CanyonChecksSquad.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 26
 const MOVES: String = "res://data/moves"
 const TEST_MOVES: String = "test"
@@ -78,6 +78,12 @@ class Burst:
 
 
 static func run(test: CanyonGameTest) -> void:
+	await squad_alone(test, _all_checks)
+
+
+## Fa dei controlli (prova, squadra, forma della mappa) con la squadra che si muove da sola,
+## senza nemici, senza colpi legati e senza nessuno che la ascolti; poi rimette tutto a posto.
+static func squad_alone(test: CanyonGameTest, checks: Callable) -> void:
 	RenderingServer.render_loop_enabled = false
 	await test._frames(2)
 	var squad: Squad = test._squad
@@ -95,6 +101,24 @@ static func run(test: CanyonGameTest) -> void:
 	var heard: Array[Dictionary] = _mute(squad)
 	# Senza colpi legati i punti sono quelli mirati; li accende chi li prova.
 	squad.links_config = null
+	await checks.call(test, squad, shape)
+	squad.links_config = links
+	squad._linked = linked
+	for link: Dictionary in heard:
+		(link["signal"] as Signal).connect(link["callable"], link["flags"])
+	squad.on_threat_updated(false, Vector2.INF, PackedInt32Array([0, 0, 0, 0]), Vector2.INF, Vector2.INF)
+	test._horde._count = 0
+	for i: int in before.size():
+		CanyonChecksSquad._put_line(squad, i, before[i], 0)
+	test._put_tamer(shape.start)
+	for node: Node in modes:
+		node.process_mode = modes[node]
+	await test._seconds(0.5)
+	RenderingServer.render_loop_enabled = true
+
+
+static func _all_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+	var links: LinksConfig = (test.get_node(^"Main/AimPreview") as AimPreview).links_config
 	await _dash_checks(test, squad, shape)
 	await _floating_checks(test, squad, shape)
 	await _queue_check(test, squad, shape)
@@ -111,23 +135,9 @@ static func run(test: CanyonGameTest) -> void:
 	squad.links_config = null
 	await _formation_check(test, squad, shape)
 	await _rush_checks(test, squad, shape)
-	await CanyonChecksLeaps.run(test, squad, shape)
 	_every_move_check(test)
 	_lone_rock_check(test, shape)
 	_lone_border_check(test, squad, shape)
-	squad.links_config = links
-	squad._linked = linked
-	for link: Dictionary in heard:
-		(link["signal"] as Signal).connect(link["callable"], link["flags"])
-	squad.on_threat_updated(false, Vector2.INF, PackedInt32Array([0, 0, 0, 0]), Vector2.INF, Vector2.INF)
-	test._horde._count = 0
-	for i: int in before.size():
-		CanyonChecksSquad._put_line(squad, i, before[i], 0)
-	test._put_tamer(shape.start)
-	for node: Node in modes:
-		node.process_mode = modes[node]
-	await test._seconds(0.5)
-	RenderingServer.render_loop_enabled = true
 
 
 # Uno scatto mirato oltre la parete, i massi e il torrente, da chi cammina.

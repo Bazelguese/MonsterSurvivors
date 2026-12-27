@@ -7,7 +7,7 @@ extends RefCounted
 ## mappa. Dove si può stare lo dice MapShape.is_free, provata per conto suo in
 ## map_obstacles_test.gd.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 16
 const LINES: String = "res://data/monsters/%s.tres"
 ## Le squadre: tutti i modi di muoversi (nome della linea, stadio).
