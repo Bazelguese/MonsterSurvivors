@@ -16,30 +16,34 @@ const STAGE: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const ANIM: SpriteAnimConfig = preload("res://data/config/sprite_anim.tres")
 ## I mostri della prova. pace = quanto corre il passo visto da vicino; tall = quanto e' alto nella partita.
 const CAST: Array[Dictionary] = [
-	{"name": "Scintillo", "rig": preload("res://data/rig/furetto_1.tres"), "picture": preload("res://art/sprites/furetto_mascherato_1.png"), "pace": 1.35, "tall": 1.1},
-	{"name": "Mascardo", "rig": preload("res://data/rig/furetto_2.tres"), "picture": preload("res://art/sprites/furetto_mascherato_2.png"), "pace": 1.35, "tall": 1.6},
-	{"name": "Fioretto", "rig": preload("res://data/rig/furetto_3.tres"), "picture": preload("res://art/sprites/furetto_mascherato_3.png"), "pace": 1.2, "tall": 2.2},
-	{"name": "Scavino", "rig": preload("res://data/rig/talpa_geode_2.tres"), "picture": preload("res://art/sprites/talpa_geode_2.png"), "pace": 1.1, "tall": 1.6},
-	{"name": "Ciclomeda", "rig": preload("res://data/rig/medusa_ciclope_3.tres"), "picture": preload("res://art/sprites/medusa_ciclope_3.png"), "pace": 1.0, "tall": 2.2},
-	{"name": "Germolo", "rig": preload("res://data/rig/lumaca_felce_1.tres"), "picture": preload("res://art/sprites/lumaca_felce_1.png"), "pace": 1.1, "tall": 1.1},
-	{"name": "Ciottolo", "rig": preload("res://data/rig/talpa_geode_1.tres"), "picture": preload("res://art/sprites/talpa_geode_1.png"), "pace": 1.1, "tall": 1.1},
-	{"name": "Drusore", "rig": preload("res://data/rig/talpa_geode_3.tres"), "picture": preload("res://art/sprites/talpa_geode_3.png"), "pace": 1.0, "tall": 2.2},
-	{"name": "Ferruga", "rig": preload("res://data/rig/tartaruga_1.tres"), "picture": preload("res://art/sprites/tartaruga_cyborg_1.png"), "pace": 1.1, "tall": 1.1},
-	{"name": "Elmuga", "rig": preload("res://data/rig/tartaruga_2.tres"), "picture": preload("res://art/sprites/tartaruga_cyborg_2.png"), "pace": 1.1, "tall": 1.6},
-	{"name": "Fortezzuga", "rig": preload("res://data/rig/tartaruga_3.tres"), "picture": preload("res://art/sprites/tartaruga_cyborg_3.png"), "pace": 1.0, "tall": 2.2},
-	{"name": "Demonasso", "rig": preload("res://data/rig/tasso_1.tres"), "picture": preload("res://art/sprites/tasso_occhi_1.png"), "pace": 1.2, "tall": 1.1},
-	{"name": "Tessonasso", "rig": preload("res://data/rig/tasso_2.tres"), "picture": preload("res://art/sprites/tasso_occhi_2.png"), "pace": 1.1, "tall": 1.6},
-	{"name": "Rampasso", "rig": preload("res://data/rig/tasso_3.tres"), "picture": preload("res://art/sprites/tasso_occhi_3.png"), "pace": 1.0, "tall": 2.2},
-	{"name": "Gocciolo", "rig": preload("res://data/rig/medusa_ciclope_1.tres"), "picture": preload("res://art/sprites/medusa_ciclope_1.png"), "pace": 1.1, "tall": 1.1},
-	{"name": "Efirella", "rig": preload("res://data/rig/medusa_ciclope_2.tres"), "picture": preload("res://art/sprites/medusa_ciclope_2.png"), "pace": 1.0, "tall": 1.6},
-	{"name": "Piumetea", "rig": preload("res://data/rig/colibri_vortice_1.tres"), "picture": preload("res://art/sprites/colibri_vortice_1.png"), "pace": 1.1, "tall": 1.1},
-	{"name": "Spillino", "rig": preload("res://data/rig/colibri_vortice_2.tres"), "picture": preload("res://art/sprites/colibri_vortice_2.png"), "pace": 1.0, "tall": 1.6},
-	{"name": "Tifoclo", "rig": preload("res://data/rig/colibri_vortice_3.tres"), "picture": preload("res://art/sprites/colibri_vortice_3.png"), "pace": 1.0, "tall": 2.2},
-	{"name": "Uncinella", "rig": preload("res://data/rig/lumaca_felce_2.tres"), "picture": preload("res://art/sprites/lumaca_felce_2.png"), "pace": 1.1, "tall": 1.6},
-	{"name": "Selvalla", "rig": preload("res://data/rig/lumaca_felce_3.tres"), "picture": preload("res://art/sprites/lumaca_felce_3.png"), "pace": 1.0, "tall": 2.2},
-	{"name": "Voltino", "rig": preload("res://data/rig/lemure_1.tres"), "picture": preload("res://art/sprites/lemure_1.png"), "pace": 1.0, "tall": 1.1},
-	{"name": "Ampero", "rig": preload("res://data/rig/lemure_2.tres"), "picture": preload("res://art/sprites/lemure_2.png"), "pace": 1.0, "tall": 1.6},
-	{"name": "Lampuro", "rig": preload("res://data/rig/lemure_3.tres"), "picture": preload("res://art/sprites/lemure_3.png"), "pace": 1.0, "tall": 2.2},
+	{"name": "Scintillo", "rig": "furetto_1", "picture": "furetto_mascherato_1", "pace": 1.35, "tall": 1.1},
+	{"name": "Mascardo", "rig": "furetto_2", "picture": "furetto_mascherato_2", "pace": 1.35, "tall": 1.6},
+	{"name": "Fioretto", "rig": "furetto_3", "picture": "furetto_mascherato_3", "pace": 1.2, "tall": 2.2},
+	{"name": "Scavino", "rig": "talpa_geode_2", "picture": "talpa_geode_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Ciclomeda", "rig": "medusa_ciclope_3", "picture": "medusa_ciclope_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Germolo", "rig": "lumaca_felce_1", "picture": "lumaca_felce_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Ciottolo", "rig": "talpa_geode_1", "picture": "talpa_geode_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Drusore", "rig": "talpa_geode_3", "picture": "talpa_geode_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Ferruga", "rig": "tartaruga_1", "picture": "tartaruga_cyborg_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Elmuga", "rig": "tartaruga_2", "picture": "tartaruga_cyborg_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Fortezzuga", "rig": "tartaruga_3", "picture": "tartaruga_cyborg_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Demonasso", "rig": "tasso_1", "picture": "tasso_occhi_1", "pace": 1.2, "tall": 1.1},
+	{"name": "Tessonasso", "rig": "tasso_2", "picture": "tasso_occhi_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Rampasso", "rig": "tasso_3", "picture": "tasso_occhi_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Gocciolo", "rig": "medusa_ciclope_1", "picture": "medusa_ciclope_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Efirella", "rig": "medusa_ciclope_2", "picture": "medusa_ciclope_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Piumetea", "rig": "colibri_vortice_1", "picture": "colibri_vortice_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Spillino", "rig": "colibri_vortice_2", "picture": "colibri_vortice_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Tifoclo", "rig": "colibri_vortice_3", "picture": "colibri_vortice_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Uncinella", "rig": "lumaca_felce_2", "picture": "lumaca_felce_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Selvalla", "rig": "lumaca_felce_3", "picture": "lumaca_felce_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Voltino", "rig": "lemure_1", "picture": "lemure_1", "pace": 1.0, "tall": 1.1},
+	{"name": "Ampero", "rig": "lemure_2", "picture": "lemure_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Lampuro", "rig": "lemure_3", "picture": "lemure_3", "pace": 1.0, "tall": 2.2},
+	# Il secondo giro: le linee a due elementi (non sono ancora nel gioco).
+	{"name": "Scolpino", "rig": "sfinge_1", "picture": "sfinge_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Arenigma", "rig": "sfinge_2", "picture": "sfinge_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Erosfinge", "rig": "sfinge_3", "picture": "sfinge_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
@@ -125,7 +129,7 @@ func _ready() -> void:
 	_bones.material_override = ink
 	add_child(_bones)
 	_build_words()
-	_cast(_option("--who=", 0))
+	_cast(_who_option())
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--tour":
 			_start_tour()
@@ -140,8 +144,9 @@ func _ready() -> void:
 # Mette in scena un mostro: quello di oggi e quello con le ossa.
 func _cast(who: int) -> void:
 	_who = posmod(who, CAST.size())
-	_rig = CAST[_who]["rig"]
-	_picture = CAST[_who]["picture"]
+	# Si leggono quando servono: tutti insieme sarebbero troppi.
+	_rig = load("res://data/rig/%s.tres" % CAST[_who]["rig"])
+	_picture = load("res://art/sprites/%s.png" % CAST[_who]["picture"])
 	if _old != null:
 		_old.queue_free()
 		_new.queue_free()
@@ -354,7 +359,7 @@ func _look() -> void:
 func _tell() -> void:
 	_title.text = "%s: %s" % [CAST[_who]["name"], NAMES[_move]] + ("  (al rallentatore)" if _slow else "")
 	if _tour_step < 0:
-		_title.text += "\nTab altro mostro   1-9, 0, Z, X, C movimenti   V B N J K L umori   O ossa   T lento   F distanza   G giro"
+		_title.text += "\nFrecce: mostro e linea   1-9, 0, Z, X, C movimenti   V B N J K L umori   O ossa   T lento   F distanza   G giro"
 	for i: int in 2:
 		var figure: DuelFigure = [_old, _new][i]
 		var label: Label = _title.get_parent().get_child(i + 1) as Label
@@ -395,9 +400,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_tour_step = -1
 		_start(move as Move)
 	match key.physical_keycode:
-		KEY_TAB:
+		KEY_TAB, KEY_RIGHT:
 			_tour_step = -1
 			_cast(_who + 1)
+		KEY_LEFT:
+			_tour_step = -1
+			_cast(_who - 1)
+		KEY_DOWN, KEY_UP:
+			_tour_step = -1
+			_cast((_who / 3 + (1 if key.physical_keycode == KEY_DOWN else -1)) * 3)
 		KEY_O:
 			_show_bones = not _show_bones
 		KEY_T:
@@ -414,6 +425,18 @@ func _option(named: String, otherwise: int) -> int:
 		if arg.begins_with(named):
 			return arg.trim_prefix(named).to_int()
 	return otherwise
+
+
+# --who=N il numero nell'elenco, o --who=<nome del file dello scheletro>.
+func _who_option() -> int:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--who="):
+			var word: String = arg.trim_prefix("--who=")
+			for i: int in CAST.size():
+				if CAST[i]["rig"] == word:
+					return i
+			return word.to_int()
+	return 0
 
 
 func _start_tour() -> void:
@@ -579,5 +602,5 @@ func _shoot_sheets(folder: String) -> void:
 			for sub: int in 4:
 				_new.body.move_on(seconds / count / 4.0 * 0.999)
 			_new.pose()
-		sheet.save_png("%s/%d_%s.png" % [folder, _who, role])
+		sheet.save_png("%s/%s_%s.png" % [folder, CAST[_who]["rig"], role])
 	get_tree().quit()
