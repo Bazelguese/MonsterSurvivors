@@ -6,7 +6,7 @@ extends Node
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --tour             il giro della pagina, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 54
+const EXPECTED: int = 56
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
@@ -259,6 +259,13 @@ func _bones() -> void:
 			high.append("%s %s %s" % [_camp.shown()[k].display_name, body.clip, body.reach()])
 	_check(high.is_empty(), "chi è a terra è crollato, e il suo nome scende con lui", high)
 	_check(stage.figure(3).is_tired() and not stage.figure(0).is_tired() and not stage.figure(1).is_tired(), "chi ha poca vita sta curvo")
+	var loose: PackedStringArray = PackedStringArray()
+	for k: int in 6:
+		var planted: int = stage.figure(k)._shades()[-1].get_shader_parameter(&"footings")
+		if (planted > 1) == (_camp.shown()[k].floats() and not _camp.shown()[k].is_down):
+			loose.append(_camp.shown()[k].display_name)
+	_check(loose.is_empty(), "l'ombra parte dalle zampe di chi tocca terra, e resta staccata da chi sta sospeso", loose)
+	_footings()
 	_camp.look_at_one(3)
 	await _frames(6)
 	_check(stage.figure(3).body.clip == stage.figure(3).move_name("hop"), "chi viene davanti salta con le sue zampe", stage.figure(3).body.clip)
@@ -280,6 +287,32 @@ func _stirred(before: PackedVector2Array, now: PackedVector2Array) -> float:
 	for i: int in now.size():
 		most = maxf(most, now[i].distance_to(before[i]))
 	return most
+
+
+# Di tutti i disegni: ogni punto in cui il disegno tocca terra ha il suo appoggio, mai più in alto dei piedi.
+func _footings() -> void:
+	var wrong: PackedStringArray = PackedStringArray()
+	for data: MonsterData in (load("res://data/config/roster.tres") as RosterData).monsters:
+		for stage: int in 3:
+			var picture: Texture2D = data.stages[stage].sprite
+			var image: Image = picture.get_image()
+			var side: int = image.get_width()
+			var footing: PackedFloat32Array = Footing.of_picture(picture, false)
+			var turned: PackedFloat32Array = Footing.of_picture(picture, true)
+			turned.reverse()
+			var touches: int = 0
+			var above: float = 0.0
+			for x: int in side:
+				var slice: float = float(x) / side * Footing.SLICES
+				var low: float = lerpf(footing[int(slice)], footing[mini(int(slice) + 1, Footing.SLICES)], fposmod(slice, 1.0))
+				for up: int in int(Footing.HIGHEST * side):
+					if image.get_pixel(x, side - 1 - up).a > Footing.INK:
+						above = maxf(above, low - float(up) / side)
+						touches += int(absf(low - float(up) / side) < 0.015)
+						break
+			if above > 0.03 or touches < 8 or turned != footing:
+				wrong.append("%s: sopra i piedi di %.3f, tocca in %d colonne" % [data.name_at(stage), above, touches])
+	_check(wrong.is_empty(), "i 24 disegni trovano i loro appoggi, anche girati", wrong)
 
 
 func _joints(body: RigBody) -> PackedVector2Array:

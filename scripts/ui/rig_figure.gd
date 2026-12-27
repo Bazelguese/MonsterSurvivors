@@ -93,6 +93,18 @@ func turn_round(right: bool) -> void:
 	pose()
 
 
+## Se quello che si vede è il disegno girato.
+func is_mirrored() -> bool:
+	return not _faces_left
+
+
+func _shades() -> Array[ShaderMaterial]:
+	var all: Array[ShaderMaterial] = super()
+	if body != null:
+		all.append(_shade)
+	return all
+
+
 func paint(what: StringName, value: Variant) -> void:
 	super(what, value)
 	if body != null:
