@@ -21,28 +21,20 @@ func on_keys_changed(notes: Dictionary[TypeData, String]) -> void:
 		_refresh()
 
 
-func _poster_note(data: MonsterData) -> String:
+func _note_for(data: MonsterData) -> String:
 	return ZonesObstacleData.note_for(_keys, data)
+
+
+func _is_single() -> bool:
+	return offers
 
 
 func _picks_for(class_index: int) -> int:
 	return 1 if offers else super._picks_for(class_index)
 
 
-func _title_text() -> String:
-	return "Il primo mostro" if offers else super._title_text()
-
-
-func _task_text(size: int) -> String:
-	return "Scegli con chi parti" if offers else super._task_text(size)
-
-
 func _go_text() -> String:
-	return "Chi ti segue?" if offers else super._go_text()
-
-
-func _ready_text() -> String:
-	return "Tutto pronto. Invio o il pulsante per vedere chi ti segue." if offers else super._ready_text()
+	return "vedi chi ti segue" if offers else super._go_text()
 
 
 func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
@@ -63,7 +55,4 @@ func on_squad_ready(monsters: Array[MonsterData], passives: Array[PassiveData], 
 
 ## Da ZonesOffers: si torna a scegliere il primo.
 func on_first_reopened() -> void:
-	_open = true
-	_screen.visible = true
-	_recall()
-	_refresh(true)
+	_show_again()

@@ -1,26 +1,21 @@
 class_name SquadSelect
 extends CanvasLayer
-## Schermata di scelta della squadra, prima della run: si scelgono tanti
-## mostri del roster quanti ne porta la classe del domatore (senza classe
-## scelta, quanti ne dice il roster). Passando a una classe che ne porta meno
-## restano fuori gli ultimi scelti. Finché è aperta ferma tutti i tasti del gioco.
+## La prima schermata, prima della partita (progetto "interfaccia", passo I6): gli otto mostri in
+## fila al tramonto e tre passi, chi viene con te, la sua passiva e le mosse, la tua classe. Qui
+## stanno le regole, la memoria, i tasti e il mouse; le scritte sono di FirstPage, la scena di
+## SunsetStage, e tutte e due disegnano quello che trovano in FirstState.
 ##
-## Per ogni mostro scelto si scelgono una passiva fra le 2 del suo stadio 1
-## (è già scelta la prima, o quella dell'ultima volta) e le mosse d'inizio
-## (piano delle mosse, M5): le firme dello stadio 1 ci sono da sole, e dal
-## gruppo d'inizio se ne scelgono 2 (squad.tres, start_move_count; già scelte
-## le prime 2, o quelle dell'ultima volta).
+## Si scelgono tanti mostri quanti ne porta la classe del domatore (senza classe scelta, quanti ne
+## dice il roster); nella brughiera uno solo (ZonesSquadSelect). Per ognuno una passiva fra le 2
+## del suo stadio 1 e le mosse d'inizio (squad.tres, start_move_count): le firme ci sono da sole.
+## Già scelte le prime, o quelle dell'ultima volta.
 ##
-## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
-## poster (ChoicePoster) del mostro che si sta guardando, cioè quello sotto il
-## mouse o, se no, quello di cui si scelgono passiva e mosse; a destra il
-## titolo (ChoiceHeader), gli otto mostri come caselle (ChoiceTile; tasti da 1
-## a 8 o clic: dentro o fuori dalla squadra), poi passiva e mosse **di un
-## mostro alla volta** (le linguette coi nomi o A e D lo cambiano; Q, E, R, F
-## le sue mosse), le classi (Z, X, C) e "Inizia la run" (Invio).
+## Invio va al passo dopo a cui manca qualcosa e, se non manca niente, parte; Esc torna indietro.
+## Un tasto diretto porta al suo passo, così non cambia mai una cosa che non si vede: 1-8 i mostri,
+## Q E R F le mosse, Z X C le classi. Finché è aperta nessun tasto arriva al gioco.
 ##
-## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa
-## squadra, la stessa classe, le stesse passive e le stesse mosse, C riporta qui.
+## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa squadra, la stessa classe,
+## le stesse passive e le stesse mosse, C riporta qui.
 
 ## La classe del domatore è stata scelta. Parte subito prima di squad_chosen.
 signal class_chosen(tamer_class: ClassData)
@@ -40,55 +35,19 @@ signal squad_chosen(monsters: Array[MonsterData])
 signal choice_changed(added: bool)
 ## Una scelta rifiutata (la squadra o le mosse sono già piene), per i suoni.
 signal choice_refused
+## C con asks_first: la pausa chiede conferma e risponde con change_confirmed.
+signal change_asked
+## Si guarda un altro mostro, un'altra classe o un altro passo, per i suoni.
+signal moved
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
-## I tasti delle classi, nell'ordine delle classi del roster (azioni class_1-3).
-const CLASS_KEYS: PackedStringArray = ["Z", "X", "C"]
-## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4).
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
-const CLASS_COLOR: Color = Color(1.0, 0.78, 0.25)
-const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
-const GOLD: Color = Color(1.0, 0.8, 0.3)
-const BACK_COLOR: Color = Color(0.04, 0.045, 0.08, 1.0)
-const DIM: Color = Color(1.0, 1.0, 1.0, 0.82)
-## Dove stanno i pezzi (pixel dall'alto). Ogni fila comincia dove passa il
-## taglio del poster alla sua altezza, più EDGE_MARGIN: così le file scendono
-## a scalare lungo la diagonale e nessuna finisce sopra il poster. A destra
-## finiscono tutte entro il bordo del titolo (ChoiceHeader.RIGHT).
-const EDGE_MARGIN: float = 26.0
+## La grandezza del titolo nel guardaroba, che si apre da qui.
 const HEADER_SIZE: int = 120
-## Gli otto mostri: quanti per riga, misura di una casella, spazio fra due,
-## di quanto la seconda riga sta più a destra, da dove parte la prima riga.
-const ROSTER_COLUMNS: int = 4
-const ROSTER_TILE: Vector2 = Vector2(266.0, 96.0)
-const ROSTER_GAP: Vector2 = Vector2(8.0, 12.0)
-const ROSTER_TOP: float = 218.0
-## Passiva e mosse del mostro guardato: le linguette coi nomi, la riga che
-## dice cosa scegliere, le passive, le mosse (due per riga).
-const TABS_TOP: float = 436.0
-const TAB_SIZE: Vector2 = Vector2(214.0, 42.0)
-const LOADOUT_HEAD_TOP: float = 498.0
-const PASSIVES_TOP: float = 508.0
-const OPTION_SIZE: Vector2 = Vector2(515.0, 76.0)
-const OPTION_GAP: Vector2 = Vector2(10.0, 8.0)
-const MOVES_TOP: float = 592.0
-## Le classi: la riga del titolo, le caselle, le tre righe che le spiegano.
-const CLASSES_HEAD_TOP: float = 786.0
-const CLASSES_TOP: float = 796.0
-const CLASS_TILE: Vector2 = Vector2(248.0, 76.0)
-const WARDROBE_COLOR: Color = Color(0.93, 0.62, 0.22)
-const CLASS_TEXT_TOP: float = 894.0
-const START_TOP: float = 956.0
-## Il comando del duello di prova: in alto, a sinistra del titolo.
-const BOSS_DUEL_TOP: float = 60.0
-## Sotto, il comando della vetrina della mappa.
-const MAP_VIEW_TOP: float = 116.0
-## Il comando della partita nel canyon sta sopra gli altri: accanto a loro
-## toccherebbe il titolo, e una riga più sotto la frase sotto il titolo.
-const CANYON_GAME_TOP: float = 6.0
-## Il comando dell'altra partita sta a destra di quello del canyon, sopra il titolo.
-const OTHER_GAME_GAP: float = 22.0
-const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
+## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
+const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
+const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""]]
+## Il secondo di un doppio clic non conta.
+const CLICK_WAIT: float = 0.3
 
 @export var roster: RosterData
 ## I posti delle mosse: quante mosse ha un mostro e quante se ne scelgono dal
@@ -108,14 +67,17 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## canyon la brughiera. Vuoto = niente comando.
 @export_file("*.tscn") var other_game_scene: String = ""
 @export var other_game_text: String = ""
+## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
+@export var asks_first: bool = false
 
-## Colpi legati: le caselle delle mosse dicono il carattere, il poster la frase
-## intera. Vuoto: i testi di sempre.
+## Colpi legati: di una mossa si legge anche il carattere. Vuoto: senza.
 @export var links_config: LinksConfig
 ## I set del domatore da scegliere nel guardaroba (G). Vuoto: niente guardaroba.
 @export var wardrobe: TamerWardrobeData
 
 @onready var _screen: Control = %Screen
+@onready var _stage: SunsetStage = %Stage
+@onready var _page: FirstPage = %Page
 
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
 static var _remembered: PackedInt32Array = PackedInt32Array()
@@ -131,48 +93,30 @@ static var _ask_again: bool = true
 static var _look: TamerLook = TamerLook.new()
 
 var _open: bool = false
-# Chi è in squadra (uno per mostro del roster) e la classe scelta (-1 = nessuna).
-var _in_squad: Array[bool] = []
+var _step: FirstState.Step = FirstState.Step.WHO
+# Chi è in luce, i mostri scelti dal primo all'ultimo (indici nel roster) e la classe (-1 = nessuna).
+# I scelti possono essere più dei posti della classe: contano i primi (_selected).
+var _looked: int = 0
+var _order: PackedInt32Array = PackedInt32Array()
 var _class: int = -1
-# Il mostro (indice nel roster) su cui agiscono A, D e Q, E, R, F; -1 = nessuno.
-var _current: int = -1
-# I mostri scelti, dal primo scelto all'ultimo (indici nel roster).
-var _pick_order: PackedInt32Array = PackedInt32Array()
-# Il mostro e la classe sotto il mouse (-1 = nessuno), e la mossa di cui si
-# legge la frase del duello.
-var _hover_monster: int = -1
-var _hover_class: int = -1
-# L'ultimo mostro guardato col mouse: finché la squadra è vuota resta lui sul poster.
-var _last_seen: int = 0
-var _duel_move: TechniqueData = null
-
-var _poster: ChoicePoster
-var _header: ChoiceHeader
-var _texts: Control
-var _roster_tiles: Array[ChoiceTile] = []
-var _class_tiles: Array[ChoiceTile] = []
-var _loadout: Control
-var _tab_tiles: Array[ChoiceTile] = []
-var _passive_tiles: Array[ChoiceTile] = []
-var _move_tiles: Array[ChoiceTile] = []
-# Con la squadra vuota: passive e mosse del mostro guardato, solo da leggere.
-var _preview_tiles: Array[ChoiceTile] = []
-var _start: ChoiceButton
-var _wardrobe_tile: ChoiceTile
+# La mossa di cui si legge tutto, chi è sotto il mouse, se le prove sono aperte.
+var _told: int = 0
+var _pointed: int = -1
+var _trials_open: bool = false
 var _wardrobe: WardrobeScreen
-var _boss_duel: ChoiceMini
-var _map_view: ChoiceMini
-var _canyon_game: ChoiceMini
-var _other_game: ChoiceMini
-var _status_text: String = ""
-var _loadout_head: String = ""
+var _clicked_at: int = -1000
 
 
 func _ready() -> void:
 	_screen.theme = ElectricUi.theme()
-	_in_squad.resize(roster.monsters.size())
-	_in_squad.fill(false)
-	_build()
+	_page.setup(_stage)
+	if wardrobe != null:
+		_wardrobe = WardrobeScreen.new()
+		_wardrobe.setup(wardrobe)
+		_wardrobe.look_changed.connect(_on_look_changed)
+		_wardrobe.closed.connect(_refresh)
+		_wardrobe.choice_changed.connect(func(added: bool) -> void: choice_changed.emit(added))
+		_screen.add_child(_wardrobe)
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
 	if class_known and _remembered.size() == _picks_for(_remembered_class) and not _ask_again:
 		# Run ricominciata con R: stessa squadra, niente schermata. Si aspetta
@@ -180,76 +124,355 @@ func _ready() -> void:
 		_screen.visible = false
 		_emit_choice.call_deferred(_remembered, _remembered_class)
 		return
+	_show_again()
+
+
+# Si apre dal primo passo, con la scelta dell'ultima volta (se adesso se ne scelgono meno, i primi).
+func _show_again() -> void:
+	if _remembered_class >= 0 and _remembered_class < roster.classes.size():
+		_class = _remembered_class
+	_order = _remembered.slice(0, _field_size())
+	_looked = _order[0] if not _order.is_empty() else 0
+	_step = FirstState.Step.WHO
+	_told = 0
+	_trials_open = false
+	_clicked_at = Time.get_ticks_msec()
 	_open = true
 	_screen.visible = true
-	_recall()
 	_refresh(true)
 
 
-# Rimette la scelta dell'ultima volta (se adesso se ne scelgono meno, i primi).
-func _recall() -> void:
-	_in_squad.fill(false)
-	if _remembered_class >= 0 and _remembered_class < roster.classes.size():
-		_class = _remembered_class
-	for index: int in _remembered.slice(0, _field_size()):
-		if index < _in_squad.size():
-			_in_squad[index] = true
-	var picked: PackedInt32Array = _selected()
-	_current = picked[0] if not picked.is_empty() else -1
-
+# --- Tasti e mouse -------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if not _open or not event is InputEventKey:
+	if not _open:
 		return
-	# Col guardaroba aperto i tasti sono suoi.
+	# Col guardaroba aperto tasti e mouse sono suoi.
 	if _wardrobe != null and _wardrobe.is_open():
-		get_viewport().set_input_as_handled()
-		_wardrobe.take(event)
+		if event is InputEventKey:
+			get_viewport().set_input_as_handled()
+			_wardrobe.take(event)
 		return
-	if event.is_action_pressed(&"open_wardrobe"):
-		_open_wardrobe()
-	# Tasti 1-8: scegli o togli un mostro. Z, X, C: la classe. A, D: il
-	# mostro di cui si scelgono le mosse; Q, E, R, F: le sue mosse. Invio: parti.
-	for k: int in _in_squad.size():
-		if event.is_action_pressed(_pick_action(k)):
-			_toggle(k)
+	if event is InputEventMouseMotion:
+		_point((event as InputEventMouseMotion).position)
+	elif event is InputEventMouseButton:
+		get_viewport().set_input_as_handled()
+		_click(event as InputEventMouseButton)
+	elif event is InputEventKey:
+		# Mentre si sceglie, nessun tasto arriva al gioco. Prima di agire: se si cambia scena
+		# questa schermata non c'è più.
+		get_viewport().set_input_as_handled()
+		_key(event)
+
+
+func _key(event: InputEvent) -> void:
+	for k: int in _trials().size():
+		if event.is_action_pressed(StringName(_trials()[k][0])):
+			_open_trial(k)
+			return
+	for k: int in roster.monsters.size():
+		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
+			_pick(k)
 	for k: int in roster.classes.size():
 		if event.is_action_pressed(StringName("class_%d" % (k + 1))):
 			_pick_class(k)
-	if event.is_action_pressed(&"wheel_previous"):
-		_step_current(-1)
-	elif event.is_action_pressed(&"wheel_next"):
-		_step_current(1)
 	for k: int in MOVE_KEYS.size():
-		if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))) and _current != -1:
-			_toggle_move(_current, k)
-	if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
-		_confirm()
-	if event.is_action_pressed(&"open_boss_duel"):
-		# Si cambia scena: questa schermata non c'è più, quindi si esce subito.
-		get_viewport().set_input_as_handled()
-		_open_boss_duel()
-		return
-	if event.is_action_pressed(&"open_map_view") and not map_view_scene.is_empty():
-		get_viewport().set_input_as_handled()
-		_open_map_view()
-		return
-	if event.is_action_pressed(&"open_canyon_game") and not canyon_game_scene.is_empty():
-		get_viewport().set_input_as_handled()
-		_open_canyon_game()
-		return
-	if event.is_action_pressed(&"open_other_game") and not other_game_scene.is_empty():
-		get_viewport().set_input_as_handled()
-		_open_other_game()
-		return
-	# Mentre si sceglie, nessun tasto arriva al gioco.
-	get_viewport().set_input_as_handled()
+		if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))):
+			_press_move(k)
+	if event.is_action_pressed(&"open_wardrobe"):
+		_open_wardrobe()
+	elif event.is_action_pressed(&"open_trials"):
+		_toggle_trials()
+	elif event.is_action_pressed(&"wheel_previous", true) or event.is_action_pressed(&"ui_left", true):
+		_turn(-1)
+	elif event.is_action_pressed(&"wheel_next", true) or event.is_action_pressed(&"ui_right", true):
+		_turn(1)
+	elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"ui_down"):
+		if _step == FirstState.Step.MOVES:
+			_pick_passive(_other_passive())
+	elif event.is_action_pressed(&"pause_menu"):
+		_back()
+	elif event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
+		_go()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open and event.is_action_pressed(&"change_squad"):
-		_ask_again = true
-		get_tree().reload_current_scene()
+		if asks_first:
+			change_asked.emit()
+		else:
+			change_squad()
+
+
+# Il mouse accende, e di una mossa fa leggere tutto; per scegliere ci vuole un clic.
+func _point(place: Vector2) -> void:
+	var changed: bool = _page.point_at(place)
+	var spot: FirstPage.Spot = _page.spot_at(place)
+	var figure: int = spot.which if spot != null and spot.what == &"figure" else -1
+	if spot != null and spot.what == &"move" and spot.which != _told:
+		_told = spot.which
+		changed = true
+	if figure != _pointed:
+		_pointed = figure
+		changed = true
+	if changed:
+		_refresh()
+
+
+func _click(click: InputEventMouseButton) -> void:
+	if not click.pressed:
+		return
+	if click.button_index == MOUSE_BUTTON_RIGHT:
+		_back()
+		return
+	var now: int = Time.get_ticks_msec()
+	if click.button_index != MOUSE_BUTTON_LEFT or click.double_click or now - _clicked_at < CLICK_WAIT * 1000.0:
+		return
+	var spot: FirstPage.Spot = _page.spot_at(click.position)
+	if spot == null:
+		return
+	_clicked_at = now
+	match spot.what:
+		&"figure":
+			_click_figure(spot.which)
+		&"mate":
+			_look_at(spot.which)
+		&"step":
+			_to_step(spot.which as FirstState.Step)
+		&"passive":
+			_pick_passive(spot.which)
+		&"other":
+			_pick_passive(_other_passive())
+		&"move":
+			_press_move(spot.which)
+		&"wardrobe":
+			_open_wardrobe()
+		&"next":
+			_turn(1)
+		&"go":
+			_go()
+		&"back":
+			_back()
+		&"trials":
+			_toggle_trials()
+		&"trial":
+			_open_trial(spot.which)
+
+
+# Chi è indietro viene in luce (e in squadra, se c'è posto); chi è già davanti: avanti, o fuori.
+func _click_figure(index: int) -> void:
+	if _step == FirstState.Step.CLASS:
+		if index == _class:
+			_go()
+		else:
+			_pick_class(index)
+	elif _is_single() and index == _looked:
+		_go()
+	elif index != _looked and not _is_single() and (_selected().has(index) or _is_full()):
+		_look_at(index)
+	else:
+		_pick(index)
+
+
+# --- I tre passi ---------------------------------------------------------------------------
+
+# Invio.
+func _go() -> void:
+	if _step == FirstState.Step.WHO and not _is_single() and not _is_full():
+		if _selected().has(_looked):
+			choice_refused.emit()
+		else:
+			_pick(_looked)
+		return
+	if _step == FirstState.Step.MOVES and not _missing_moves(_selected()).is_empty():
+		# A chi manca una mossa: se è un altro, si va da lui.
+		if _missing_moves(_selected()).has(_looked):
+			choice_refused.emit()
+		else:
+			_look_at(_missing_moves(_selected())[0])
+		return
+	if _step != FirstState.Step.CLASS and not roster.classes.is_empty():
+		_to_step((_step + 1) as FirstState.Step)
+	elif not _is_full():
+		_to_step(FirstState.Step.WHO)
+	elif not _missing_moves(_selected()).is_empty():
+		_to_step(FirstState.Step.MOVES)
+	else:
+		_start()
+
+
+# Esc.
+func _back() -> void:
+	if _trials_open:
+		_toggle_trials()
+	elif _step != FirstState.Step.WHO:
+		_to_step((_step - 1) as FirstState.Step)
+	elif not _is_single() and not _order.is_empty():
+		_trim()
+		_look_at(_order[-1])
+		_order.remove_at(_order.size() - 1)
+		choice_changed.emit(false)
+		_refresh()
+
+
+func _to_step(step: FirstState.Step) -> void:
+	if step == _step:
+		return
+	# Senza nessuno in squadra le mosse sono di chi è in luce: prima bisogna sceglierlo.
+	if step == FirstState.Step.MOVES and _selected().is_empty():
+		choice_refused.emit()
+		return
+	moved.emit()
+	_enter(step)
+
+
+func _enter(step: FirstState.Step) -> void:
+	_step = step
+	_pointed = -1
+	_clicked_at = Time.get_ticks_msec()
+	if step == FirstState.Step.CLASS and _class == -1:
+		_class = 0
+	elif step != FirstState.Step.CLASS:
+		# Si torna ai mostri: chi con questa classe non ci sta è fuori.
+		_trim()
+	if step == FirstState.Step.MOVES and not _selected().has(_looked):
+		_looked = _selected()[0]
+		_told = 0
+	_refresh()
+
+
+# A e D: chi si guarda adesso, o la classe.
+func _turn(way: int) -> void:
+	match _step:
+		FirstState.Step.WHO:
+			_look_at(posmod(_looked + way, roster.monsters.size()))
+		FirstState.Step.MOVES:
+			var picked: PackedInt32Array = _selected()
+			_look_at(picked[posmod(picked.find(_looked) + way, picked.size())])
+		FirstState.Step.CLASS:
+			_class = posmod(_class + way, roster.classes.size())
+			moved.emit()
+			_refresh()
+
+
+func _look_at(index: int) -> void:
+	if index == _looked:
+		return
+	_looked = index
+	_told = 0
+	moved.emit()
+	_refresh()
+
+
+# Il tasto di un mostro, o il clic: viene in luce, ed entra in squadra o ne esce.
+func _pick(index: int) -> void:
+	if _step != FirstState.Step.WHO:
+		_enter(FirstState.Step.WHO)
+	_told = 0 if index != _looked else _told
+	_looked = index
+	if _is_single():
+		choice_changed.emit(true)
+		_refresh()
+		return
+	_trim()
+	var at: int = _order.find(index)
+	if at != -1:
+		_order.remove_at(at)
+		choice_changed.emit(false)
+	elif _is_full():
+		# Squadra già piena: prima se ne toglie uno.
+		choice_refused.emit()
+	else:
+		_order.append(index)
+		choice_changed.emit(true)
+	_refresh()
+
+
+func _pick_class(index: int) -> void:
+	_class = index
+	choice_changed.emit(true)
+	if _step != FirstState.Step.CLASS:
+		_enter(FirstState.Step.CLASS)
+	else:
+		_refresh()
+
+
+# Q, E, R, F o il clic: la mossa di chi si guarda. Da un altro passo prima ci si va, e basta.
+func _press_move(choice: int) -> void:
+	if _step != FirstState.Step.MOVES:
+		_to_step(FirstState.Step.MOVES)
+	elif choice < roster.monsters[_looked].start_move_choices().size():
+		_toggle_move(_looked, choice)
+
+
+func _other_passive() -> int:
+	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives_at(0).size(), 1))
+
+
+func _pick_passive(choice: int) -> void:
+	_remembered_passives[_looked] = choice
+	choice_changed.emit(true)
+	_refresh()
+
+
+# Chi non ci sta con la classe scelta esce davvero dalla squadra.
+func _trim() -> void:
+	_order = _order.slice(0, _field_size())
+
+
+func _start() -> void:
+	var picked: PackedInt32Array = _selected()
+	_remembered = picked
+	_remembered_class = _class
+	_ask_again = false
+	_open = false
+	_screen.visible = false
+	_stage.rest()
+	_emit_choice(picked, _class)
+
+
+# --- Le altre scene ------------------------------------------------------------------------
+
+# Le prove che si aprono da qui: [azione, tasto, cosa apre]; quelle senza scena non ci sono.
+func _trials() -> Array[PackedStringArray]:
+	var found: Array[PackedStringArray] = []
+	for k: int in TRIALS.size():
+		if _trial_scenes()[k] != "":
+			found.append(PackedStringArray([TRIALS[k][0], TRIALS[k][1], TRIALS[k][2] if TRIALS[k][2] != "" else _low(other_game_text)]))
+	return found
+
+
+func _trial_scenes() -> PackedStringArray:
+	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene]
+
+
+static func _low(words: String) -> String:
+	return words.left(1).to_lower() + words.substr(1)
+
+
+func _toggle_trials() -> void:
+	_trials_open = not _trials_open
+	moved.emit()
+	_refresh()
+
+
+func _open_trial(which: int) -> void:
+	match _trials()[which][0]:
+		"open_boss_duel":
+			_open_boss_duel()
+		"open_map_view":
+			_leave_for(map_view_scene)
+		"open_canyon_game":
+			_leave_for(canyon_game_scene)
+		"open_other_game":
+			_leave_for(other_game_scene)
+
+
+## La partita da capo, ripartendo da questa schermata. Da collegare al segnale
+## change_confirmed della pausa.
+func change_squad() -> void:
+	_ask_again = true
+	get_tree().reload_current_scene()
 
 
 # Lascia la partita e apre la scena del duello col boss.
@@ -257,40 +480,23 @@ func _open_boss_duel() -> void:
 	if boss_duel_scene.is_empty():
 		return
 	_open = false
-	var picked: int = _selected_class()
-	DuelGate.practice_class = roster.classes[picked] if picked >= 0 else null
+	DuelGate.practice_class = roster.classes[_class] if _class >= 0 else null
 	DuelGate.practice_look = _look
 	get_tree().change_scene_to_file(boss_duel_scene)
 
 
 # Il guardaroba, sopra questa schermata, con gli abiti della classe scelta (o della prima).
 func _open_wardrobe() -> void:
-	if _wardrobe != null:
-		_wardrobe.open(_look, _shown_class())
-
-
-func _shown_class() -> ClassData:
-	return roster.classes[maxi(_class, 0)] if not roster.classes.is_empty() else null
+	if _wardrobe == null or roster.classes.is_empty():
+		return
+	if _step != FirstState.Step.CLASS:
+		_enter(FirstState.Step.CLASS)
+	_stage.rest()
+	_wardrobe.open(_look, roster.classes[_class])
 
 
 func _on_look_changed(look: TamerLook) -> void:
 	_look = look
-
-
-# Lascia la partita e apre la vetrina della mappa.
-func _open_map_view() -> void:
-	_leave_for(map_view_scene)
-
-
-# Lascia questa partita e apre quella di prova nel canyon, che chiede di nuovo la
-# squadra; lì C torna alla schermata della squadra, sempre nel canyon.
-func _open_canyon_game() -> void:
-	_leave_for(canyon_game_scene)
-
-
-# Lascia questa partita e apre l'altra: brughiera o arena.
-func _open_other_game() -> void:
-	_leave_for(other_game_scene)
 
 
 # Dove si arriva (o al ritorno) la squadra si sceglie di nuovo.
@@ -302,50 +508,16 @@ func _leave_for(scene: String) -> void:
 	get_tree().change_scene_to_file(scene)
 
 
-# L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
-func _pick_action(k: int) -> StringName:
-	return StringName("pick_%d" % (k + 1))
+# --- Regole --------------------------------------------------------------------------------
+
+# Si sceglie un mostro solo, quello in luce (ZonesSquadSelect).
+func _is_single() -> bool:
+	return false
 
 
-# Tasto o clic su un mostro: entra in squadra, o ne esce.
-func _toggle(index: int) -> void:
-	if not _in_squad[index] and _selected().size() >= _field_size():
-		choice_refused.emit()
-		return  # squadra già piena: prima se ne toglie uno
-	_in_squad[index] = not _in_squad[index]
-	choice_changed.emit(_in_squad[index])
-	if _in_squad[index]:
-		_current = index
-		_hover_monster = -1
-	_refresh()
-
-
-# A e D: il mostro scelto prima o dopo (nell'ordine del roster), in giro.
-func _step_current(step: int) -> void:
-	var picked: PackedInt32Array = _selected()
-	if picked.is_empty():
-		return
-	var at: int = picked.find(_current)
-	at = 0 if at == -1 else posmod(at + step, picked.size())
-	_current = picked[at]
-	# Il poster segue il mostro guardato, anche se il mouse è fermo su un altro.
-	_hover_monster = -1
-	_refresh()
-
-
-# Una classe sola alla volta.
-func _pick_class(index: int) -> void:
-	choice_changed.emit(true)
-	_class = index
-	# Una classe con meno posti: gli ultimi scelti restano fuori.
-	for n: int in range(_field_size(), _pick_order.size()):
-		_in_squad[_pick_order[n]] = false
-	_refresh()
-
-
-# Quanti mostri si scelgono adesso, con la classe accesa.
+# Quanti mostri si scelgono adesso, con la classe di adesso.
 func _field_size() -> int:
-	return _picks_for(_selected_class())
+	return _picks_for(_class)
 
 
 # Quanti mostri si scelgono con la classe class_index (-1 = nessuna).
@@ -353,61 +525,27 @@ func _picks_for(class_index: int) -> int:
 	return roster.field_size(class_index)
 
 
-# Le scritte che cambiano se se ne sceglie uno solo (ZonesSquadSelect): il
-# titolo, cosa scegliere, e il pulsante per andare avanti.
-func _title_text() -> String:
-	return "La squadra"
-
-
-func _task_text(size: int) -> String:
-	return "Scegli %d mostri" % size
-
-
+# Cosa succede con Invio quando è tutto pronto.
 func _go_text() -> String:
-	return "Inizia la run"
+	return "inizia la partita"
 
 
-func _ready_text() -> String:
-	return "Tutto pronto. Premi Invio o il pulsante per iniziare."
+# Una riga in più ("" = niente): dove la mappa ha cose che solo certi elementi aprono.
+func _note_for(_data: MonsterData) -> String:
+	return ""
 
 
-# Tiene _pick_order al passo coi pulsanti: via chi è uscito, in fondo chi è entrato.
-func _note_picks(chosen: PackedInt32Array) -> void:
-	var order: PackedInt32Array = PackedInt32Array()
-	for index: int in _pick_order:
-		if chosen.has(index):
-			order.append(index)
-	for index: int in chosen:
-		if not order.has(index):
-			order.append(index)
-	_pick_order = order
-
-
-func _selected_class() -> int:
-	return _class
-
-
+# Chi va in campo, nell'ordine del roster.
 func _selected() -> PackedInt32Array:
-	var picked: PackedInt32Array = PackedInt32Array()
-	for k: int in _in_squad.size():
-		if _in_squad[k]:
-			picked.append(k)
+	if _is_single():
+		return PackedInt32Array([_looked])
+	var picked: PackedInt32Array = _order.slice(0, _field_size())
+	picked.sort()
 	return picked
 
 
-func _confirm() -> void:
-	var picked: PackedInt32Array = _selected()
-	var picked_class: int = _selected_class()
-	if not _open or picked.size() != _field_size() or (picked_class == -1 and not roster.classes.is_empty()):
-		return
-	if not _missing_moves(picked).is_empty():
-		return
-	_remembered = picked
-	_remembered_class = picked_class
-	_ask_again = false
-	_open = false
-	_screen.visible = false
-	_emit_choice(picked, picked_class)
+func _is_full() -> bool:
+	return _selected().size() == _field_size()
 
 
 # La squadra va sempre nell'ordine del roster, così i tasti 1, 2, 3 del Focus
@@ -438,10 +576,10 @@ func _send(chosen: Array[MonsterData], passives: Array[PassiveData], moves: Arra
 	squad_chosen.emit(chosen)
 
 
-## Il mostro (indice nel roster) di cui A, D e Q, E, R, F scelgono le mosse
-## (-1 = nessuno): per la partita automatica e le prove.
+## Il mostro (indice nel roster) in luce: quello di cui Q, E, R, F scelgono le mosse. Per la
+## partita automatica e le prove.
 func current_monster() -> int:
-	return _current
+	return _looked
 
 
 ## Le mosse d'inizio scelte ora per il mostro index del roster, nell'ordine del
@@ -479,13 +617,10 @@ func _picked_moves(index: int) -> PackedInt32Array:
 	return picked
 
 
-# Clic, o Q, E, R, F: prende o lascia la mossa choice del gruppo d'inizio del
-# mostro index. Se ne ha già tante quante se ne scelgono, prima se ne lascia una.
-func _toggle_move(index: int, choice: int, from_click: bool = false) -> void:
-	if choice >= roster.monsters[index].start_move_choices().size():
-		return
-	_current = index
-	_duel_move = roster.monsters[index].start_move_choices()[choice]
+# Prende o lascia la mossa choice del gruppo d'inizio del mostro index. Se ne ha già tante quante
+# se ne scelgono, prima se ne lascia una.
+func _toggle_move(index: int, choice: int) -> void:
+	_told = choice
 	var picked: PackedInt32Array = _picked_moves(index)
 	var at: int = picked.find(choice)
 	if at != -1:
@@ -498,530 +633,140 @@ func _toggle_move(index: int, choice: int, from_click: bool = false) -> void:
 		picked.sort()
 		choice_changed.emit(true)
 	_remembered_moves[index] = picked
-	if from_click:
-		# Dopo: la casella cliccata sta ancora mandando il suo segnale.
-		_refresh.call_deferred()
-	else:
-		_refresh()
+	_refresh()
 
 
-# I nomi dei mostri scelti che non hanno ancora tutte le loro mosse.
-func _missing_moves(picked: PackedInt32Array) -> PackedStringArray:
-	var names: PackedStringArray = PackedStringArray()
+# I mostri scelti che non hanno ancora tutte le loro mosse.
+func _missing_moves(picked: PackedInt32Array) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
 	for index: int in picked:
 		if _picked_moves(index).size() < _move_count(index):
-			names.append(roster.monsters[index].name_at(0))
-	return names
+			found.append(index)
+	return found
+
+
+func _passive_index(index: int) -> int:
+	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives_at(0).size() - 1, 0))
 
 
 # La passiva scelta per il mostro index del roster (null se non ne ha).
 func _picked_passive(index: int) -> PassiveData:
 	var options: Array[PassiveData] = roster.monsters[index].passives_at(0)
-	if options.is_empty():
-		return null
-	return options[clampi(_remembered_passives.get(index, 0), 0, options.size() - 1)]
+	return options[_passive_index(index)] if not options.is_empty() else null
 
 
-# Clic su una passiva: diventa quella del mostro index (una sola per mostro).
-func _pick_passive(index: int, choice: int) -> void:
-	_remembered_passives[index] = choice
-	_current = index
-	choice_changed.emit(true)
-	# Dopo: la casella cliccata sta ancora mandando il suo segnale.
-	_refresh.call_deferred()
+# --- Cosa si vede --------------------------------------------------------------------------
+
+func _refresh(at_once: bool = false) -> void:
+	if not _open:
+		return
+	var state: FirstState = _state()
+	_stage.show_state(state, at_once)
+	_page.show_state(state)
 
 
-# Clic su una linguetta: si guardano passiva e mosse di quel mostro.
-func _look_at(index: int) -> void:
-	if _in_squad[index]:
-		_current = index
-		_hover_monster = -1
-		_refresh.call_deferred()
+func _state() -> FirstState:
+	var state: FirstState = FirstState.new()
+	state.step = _step
+	state.single = _is_single()
+	state.monsters = roster.monsters
+	state.looked = _looked
+	state.pointed = _pointed
+	state.team = _selected()
+	state.places = _field_size()
+	if not _is_single():
+		state.left_out = _order.slice(_field_size())
+	var data: MonsterData = roster.monsters[_looked]
+	state.note = _note_for(data)
+	state.passives = data.passives_at(0)
+	state.passive = _passive_index(_looked)
+	state.moves = data.start_move_choices()
+	state.picked = _picked_moves(_looked)
+	state.move_count = _move_count(_looked)
+	state.told = _told
+	state.has_characters = links_config != null
+	state.classes = roster.classes
+	state.class_index = _class
+	for k: int in roster.classes.size():
+		state.class_sizes.append(roster.field_size(k))
+	state.look = _look
+	state.worn = _worn_words() if wardrobe != null else ""
+	state.missing = status_text() if not can_start() else ""
+	state.go = _enter_text()
+	state.trials = _trials()
+	state.trials_open = _trials_open
+	return state
 
 
-## Per le prove e la partita automatica: fa guardare il mostro index (uno
-## della squadra), come un clic sulla sua linguetta, e aspetta niente.
-func look_at(index: int) -> void:
-	if index >= 0 and index < _in_squad.size() and _in_squad[index]:
-		_current = index
-		_refresh()
+# Cosa fa Invio adesso.
+func _enter_text() -> String:
+	var name_now: String = roster.monsters[_looked].name_at(0)
+	match _step:
+		FirstState.Step.WHO:
+			if _is_single():
+				return "parti con %s" % name_now
+			if _is_full():
+				return "avanti"
+			return "porta %s" % name_now if not _selected().has(_looked) else _missing_monsters()
+		FirstState.Step.MOVES:
+			var short: PackedInt32Array = _missing_moves(_selected())
+			if short.is_empty():
+				return "avanti"
+			return "scegli ancora una mossa" if short.has(_looked) else "manca una mossa a %s" % roster.monsters[short[0]].name_at(0)
+	if not _is_full():
+		return _missing_monsters()
+	var without: PackedInt32Array = _missing_moves(_selected())
+	return _go_text() if without.is_empty() else "manca una mossa a %s" % roster.monsters[without[0]].name_at(0)
 
 
-## Per le prove: se si può partire, e la riga che dice cosa manca.
+func _missing_monsters() -> String:
+	var count: int = _field_size() - _selected().size()
+	return "scegli ancora %d mostr%s" % [count, "o" if count == 1 else "i"]
+
+
+# Cosa indossa il domatore: gli abiti della classe, un set, o pezzi di set diversi.
+func _worn_words() -> String:
+	if _look.is_plain():
+		return "gli abiti di classe"
+	return _look.sets[0].title if _look.is_whole() else "un po' di tutto"
+
+
+# --- Per le prove e la partita automatica --------------------------------------------------
+
+## Se da qui si può partire, e cosa manca.
 func can_start() -> bool:
-	return _start.enabled
+	return _is_full() and (_class >= 0 or roster.classes.is_empty()) and _missing_moves(_selected()).is_empty()
 
 
 func status_text() -> String:
-	return _status_text
+	if not _is_full():
+		return "Mostri scelti: %d di %d." % [_selected().size(), _field_size()]
+	if not _missing_moves(_selected()).is_empty():
+		return "Manca una mossa a %s." % roster.monsters[_missing_moves(_selected())[0]].name_at(0)
+	return "Manca la classe." if not can_start() else "Tutto pronto."
 
 
-## Per le prove: il titolo in alto, il poster, le caselle.
-func header() -> ChoiceHeader:
-	return _header
+## Fa guardare il mostro index, come un clic sul suo nome.
+func look_at(index: int) -> void:
+	_look_at(index)
 
 
-func poster() -> ChoicePoster:
-	return _poster
+func step_now() -> FirstState.Step:
+	return _step
 
 
-func roster_tiles() -> Array[ChoiceTile]:
-	return _roster_tiles
+func page() -> FirstPage:
+	return _page
 
 
-## Per le prove: i comandi piccoli in alto (duello di prova, vetrina della
-## mappa, partita nel canyon, prova della brughiera) che si vedono, e la scena che ognuno apre.
-func commands() -> Array[ChoiceMini]:
-	var list: Array[ChoiceMini] = []
-	for mini: ChoiceMini in [_boss_duel, _map_view, _canyon_game, _other_game]:
-		if mini.visible:
-			list.append(mini)
-	return list
-
-
-func command_scenes() -> PackedStringArray:
-	var list: PackedStringArray = PackedStringArray()
-	for scene: String in [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene]:
-		if not scene.is_empty():
-			list.append(scene)
-	return list
-
-
-## Per le prove: la casella del guardaroba e la sua schermata (null se non c'è).
-func wardrobe_tile() -> ChoiceTile:
-	return _wardrobe_tile
+func stage() -> SunsetStage:
+	return _stage
 
 
 func wardrobe_screen() -> WardrobeScreen:
 	return _wardrobe
 
 
-func class_tiles() -> Array[ChoiceTile]:
-	return _class_tiles
-
-
-## Per le prove: linguette, passive e mosse del mostro che si sta guardando, e
-## la riga che dice cosa scegliere.
-func tab_tiles() -> Array[ChoiceTile]:
-	return _tab_tiles
-
-
-func passive_tiles() -> Array[ChoiceTile]:
-	return _passive_tiles
-
-
-func move_tiles() -> Array[ChoiceTile]:
-	return _move_tiles
-
-
-func loadout_head() -> String:
-	return _loadout_head
-
-
-## Per le prove: con la squadra vuota, le caselle solo da leggere (passive e
-## mosse del mostro guardato).
-func preview_tiles() -> Array[ChoiceTile]:
-	return _preview_tiles
-
-
-## Per le prove: un punto sulla riga che nomina le firme (non è un pulsante).
-func head_point() -> Vector2:
-	return Vector2(_left_at(PASSIVES_TOP) + 60.0, LOADOUT_HEAD_TOP - 6.0)
-
-
-## Per le prove: quello che la schermata dice della classe k (casella e righe).
-func class_text(k: int) -> String:
-	var data: ClassData = roster.classes[k]
-	return "\n".join(PackedStringArray([_class_tiles[k].shown_text()] + _class_lines(data)))
-
-
-# Le righe di una classe: carica, All-Out, cosa sa fare nell'orda e nel duello.
-func _class_lines(data: ClassData) -> Array:
-	return [data.bonus_text, data.duel_text, data.charge_text, data.all_out_text]
-
-
-## Dove si scrivono le righe della classe k, sullo schermo.
-func class_line_rects(k: int) -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	var small: Font = ElectricUi.small_font()
-	for row: Array in _class_rows(k):
-		var width: float = ElectricUi.text_width(small, row[0], row[1], 0.5)
-		out.append(Rect2(_texts.global_position + row[2] - Vector2(0.0, row[1]), Vector2(width, row[1] * 1.2)))
-	return out
-
-
-## Il pulsante che comincia la partita, sullo schermo.
-func start_rect() -> Rect2:
-	return _start.get_global_rect()
-
-
-# Le righe della classe k: [testo, misura, dove].
-func _class_rows(k: int) -> Array[Array]:
-	var out: Array[Array] = []
-	var left: float = _left_at(CLASS_TEXT_TOP + 63.0)
-	var y: float = CLASS_TEXT_TOP
-	for line: String in _class_lines(roster.classes[k]):
-		var fitted: Array = ChoiceCard.one_line(ElectricUi.small_font(), line, 17, 12, _texts.size.x * 0.5 + ChoiceHeader.RIGHT - left, 0.5)
-		out.append([fitted[0], fitted[1], Vector2(left, y)])
-		y += 21.0
-	return out
-
-
-func _refresh(restart: bool = false) -> void:
-	var chosen: PackedInt32Array = _selected()
-	_note_picks(chosen)
-	if not chosen.has(_current):
-		_current = chosen[chosen.size() - 1] if not chosen.is_empty() else -1
-	var size: int = _field_size()
-	# Le caselle dei mostri: accese quelle in squadra, col loro posto (l'ordine
-	# è quello del roster: sono i tasti 1, 2, 3 del Focus).
-	for k: int in _roster_tiles.size():
-		_roster_tiles[k].set_chosen(_in_squad[k], "%d°" % (chosen.find(k) + 1) if _in_squad[k] else "")
-	for k: int in _class_tiles.size():
-		_class_tiles[k].set_chosen(k == _class, "✓" if k == _class else "")
-	if _wardrobe_tile != null:
-		_show_wardrobe_tile()
-	_build_loadout()
-	var class_ok: bool = roster.classes.is_empty() or _selected_class() != -1
-	var missing: PackedStringArray = _missing_moves(chosen)
-	var ready_to_go: bool = chosen.size() == size and class_ok and missing.is_empty()
-	if ready_to_go:
-		_status_text = _ready_text()
-	elif chosen.size() == size and not missing.is_empty():
-		_status_text = "Scegli le mosse di %s." % ", ".join(missing)
-	elif chosen.size() == size:
-		_status_text = "Squadra pronta. Scegli la classe del domatore."
-	else:
-		_status_text = "Mostri scelti: %d di %d%s" % [chosen.size(), size, "" if class_ok else "  ·  manca la classe"]
-	_start.setup("Invio", _go_text(), "Mostri %d di %d%s" % [chosen.size(), size, " · " + roster.classes[_class].display_name if _class >= 0 and _class < roster.classes.size() else ""], GOLD, ready_to_go)
-	_header.announce(_title_text(), "%s%s · 1-8 i mostri · A / D quale guardi · Q E R F le sue mosse%s" % [_task_text(size), "" if roster.classes.is_empty() else " e una classe", "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
-	_show_poster(restart)
-	_texts.queue_redraw()
-
-
-# La casella del guardaroba: il ritratto della testa che porta e il nome del set.
-func _show_wardrobe_tile() -> void:
-	var own: TamerSetData = _shown_class().tamer_set
-	var head: TamerSetData = _look.sets[TamerPieceData.Slot.HEAD]
-	var worn: String = "di classe" if _look.is_plain() else "mescolato" if not _look.is_whole() else head.title
-	_wardrobe_tile.setup(CLASS_TILE, "G", "Guardaroba", worn, WARDROBE_COLOR, head.face if head != null else own.face)
-
-
-# Il poster: il mostro sotto il mouse, o quello di cui si scelgono passiva e
-# mosse, o il primo del roster. Dice ruolo e zona, le firme coi numeri, la
-# passiva scelta e la frase del duello dell'ultima mossa guardata.
-func _show_poster(restart: bool = false) -> void:
-	var index: int = _looked()
-	if index < 0 or index >= roster.monsters.size():
-		return
-	var data: MonsterData = roster.monsters[index]
-	var element_names: PackedStringArray = PackedStringArray()
-	for element: TypeData in data.elements():
-		element_names.append(element.display_name)
-	var news: PackedStringArray = PackedStringArray([" / ".join(element_names), data.role, "zona: %s" % ZONE_NAMES[data.zone].to_lower()])
-	var details: PackedStringArray = PackedStringArray()
-	if _poster_note(data) != "":
-		details.append(_poster_note(data))
-	for technique: TechniqueData in data.signature_moves_at(0):
-		var numbers: String = MoveChoice.numbers_line(technique).to_lower()
-		details.append("Firma ◆ %s%s" % [technique.display_name, " · " + numbers if numbers != "" else ""])
-	var passive: PassiveData = _picked_passive(index)
-	if passive != null and _in_squad[index]:
-		details.append("%s: %s" % [passive.display_name, passive.description])
-	if _duel_move != null and index == _current:
-		var notes: String = MoveChoice.notes(_duel_move, links_config)
-		if notes != "":
-			details.append("%s · %s" % [_duel_move.display_name, notes])
-		if TechniqueInfo.help_line(_duel_move) != "":
-			details.append(TechniqueInfo.help_line(_duel_move))
-	_poster.show_choice(data.primary_type.color, data.sprite_at(0), PackedColorArray(), data.name_at(0), " · ".join(news), "\n".join(details), restart)
-
-
-# Una riga in più sul poster ("" = niente): dove la mappa ha cose che solo certi elementi aprono.
-func _poster_note(_data: MonsterData) -> String:
-	return ""
-
-
-# Il mostro che si guarda: quello sotto il mouse, o quello di cui si scelgono
-# passiva e mosse, o (con la squadra vuota) l'ultimo guardato.
-func _looked() -> int:
-	if _hover_monster != -1:
-		return _hover_monster
-	return _current if _current != -1 else _last_seen
-
-
-# Passiva e mosse del mostro che si sta guardando: le linguette dei mostri in
-# squadra, le 2 passive (quella scelta è accesa) e le mosse del gruppo
-# d'inizio coi tasti Q, E, R, F (accese quelle scelte). Con la squadra vuota
-# si vedono quelle del mostro sul poster, spente e solo da leggere.
-func _build_loadout() -> void:
-	for child: Node in _loadout.get_children():
-		_loadout.remove_child(child)
-		child.queue_free()
-	_tab_tiles.clear()
-	_passive_tiles.clear()
-	_move_tiles.clear()
-	_preview_tiles.clear()
-	_loadout_head = ""
-	var picked: PackedInt32Array = _selected()
-	if picked.is_empty() or _current == -1:
-		_build_preview(_looked())
-		return
-	var tabs_left: float = _left_at(TABS_TOP + TAB_SIZE.y)
-	for n: int in picked.size():
-		var index: int = picked[n]
-		var tab: ChoiceTile = ChoiceTile.new()
-		tab.setup(TAB_SIZE, "", roster.monsters[index].name_at(0), "", roster.monsters[index].primary_type.color)
-		tab.set_chosen(index == _current)
-		tab.position = Vector2(tabs_left + n * (TAB_SIZE.x + 8.0), TABS_TOP)
-		tab.pressed.connect(_look_at.bind(index))
-		_loadout.add_child(tab)
-		_tab_tiles.append(tab)
-	var data: MonsterData = roster.monsters[_current]
-	var signatures: PackedStringArray = PackedStringArray()
-	for technique: TechniqueData in data.signature_moves_at(0):
-		signatures.append("◆ %s" % technique.display_name)
-	var count: int = _move_count(_current)
-	_loadout_head = "%s: una passiva (clic) e %d mosse d'inizio (Q E R F)" % [data.name_at(0), count]
-	if not signatures.is_empty():
-		_loadout_head += " · firme: %s" % "  ".join(signatures)
-	var options: Array[PassiveData] = data.passives_at(0)
-	var current: int = clampi(_remembered_passives.get(_current, 0), 0, maxi(options.size() - 1, 0))
-	for choice: int in options.size():
-		var tile: ChoiceTile = ChoiceTile.new()
-		tile.setup(OPTION_SIZE, "", options[choice].display_name, options[choice].description, PASSIVE_COLOR)
-		tile.set_chosen(choice == current, "✓" if choice == current else "")
-		tile.position = Vector2(_left_at(PASSIVES_TOP + OPTION_SIZE.y) + choice * (OPTION_SIZE.x + OPTION_GAP.x), PASSIVES_TOP)
-		tile.pressed.connect(_pick_passive.bind(_current, choice))
-		_loadout.add_child(tile)
-		_passive_tiles.append(tile)
-	var chosen_moves: PackedInt32Array = _picked_moves(_current)
-	var choices: Array[TechniqueData] = data.start_move_choices()
-	for choice: int in choices.size():
-		var technique: TechniqueData = choices[choice]
-		var element: TypeData = technique.element_in(data, 0)
-		var tile: ChoiceTile = ChoiceTile.new()
-		tile.setup(OPTION_SIZE, MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "", technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
-		tile.set_chosen(chosen_moves.has(choice), "✓" if chosen_moves.has(choice) else "")
-		tile.tag = _character_name(technique)
-		@warning_ignore("integer_division")
-		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
-		tile.position = Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top)
-		tile.pressed.connect(_toggle_move.bind(_current, choice, true))
-		tile.mouse_entered.connect(_show_duel_line.bind(technique))
-		_loadout.add_child(tile)
-		_move_tiles.append(tile)
-
-
-# Con la squadra vuota: passive e mosse d'inizio del mostro index, da leggere
-# prima di sceglierlo. Non si cliccano e non si accendono.
-func _build_preview(index: int) -> void:
-	if index < 0 or index >= roster.monsters.size():
-		return
-	var data: MonsterData = roster.monsters[index]
-	_loadout_head = "%s (tasto %d per metterlo in squadra): poi sceglierai una passiva e %d mosse d'inizio fra queste" % [data.name_at(0), index + 1, _move_count(index)]
-	var options: Array[PassiveData] = data.passives_at(0)
-	for choice: int in options.size():
-		_add_preview(Vector2(_left_at(PASSIVES_TOP + OPTION_SIZE.y) + choice * (OPTION_SIZE.x + OPTION_GAP.x), PASSIVES_TOP), "", options[choice].display_name, options[choice].description, PASSIVE_COLOR)
-	var choices: Array[TechniqueData] = data.start_move_choices()
-	for choice: int in choices.size():
-		var element: TypeData = choices[choice].element_in(data, 0)
-		@warning_ignore("integer_division")
-		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
-		var tile: ChoiceTile = _add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
-		tile.tag = _character_name(choices[choice])
-
-
-func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> ChoiceTile:
-	var tile: ChoiceTile = ChoiceTile.new()
-	tile.setup(OPTION_SIZE, key, name_text, note, color)
-	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.modulate = Color(1.0, 1.0, 1.0, 0.7)
-	tile.position = at
-	_loadout.add_child(tile)
-	_preview_tiles.append(tile)
-	return tile
-
-
-# Il nome del carattere di una mossa, per la sua casella ("" senza colpi legati).
-func _character_name(technique: TechniqueData) -> String:
-	return technique.character.display_name if links_config != null and technique.character != null else ""
-
-
-# La riga sotto il nome di una mossa: i numeri, poi il resto della sua
-# descrizione (la stessa della lista del Focus, coi numeri portati davanti).
-func _move_note(technique: TechniqueData, element: TypeData) -> String:
-	var numbers: String = MoveChoice.numbers_line(technique).to_lower()
-	var words: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(technique, element))
-	if numbers == "" or words == "":
-		return numbers + words
-	return "%s · %s%s" % [numbers, words.left(1).to_lower(), words.substr(1)]
-
-
-# Il mouse su una mossa: il poster dice cosa fa nel duello col boss (e, coi
-# colpi legati, il suo carattere).
-func _show_duel_line(technique: TechniqueData) -> void:
-	_duel_move = technique
-	_show_poster()
-
-
-# Il mouse su un mostro (o via, con -1): il poster lo mostra.
-func _hover(index: int) -> void:
-	if index == -1 and _hover_monster == -1:
-		return
-	_hover_monster = index
-	if index != -1:
-		_last_seen = index
-	_show_poster()
-	if _current == -1:
-		# Squadra vuota: sotto si leggono passive e mosse del mostro guardato.
-		_build_loadout()
-		_texts.queue_redraw()
-
-
-# --- Costruzione ----------------------------------------------------------------
-
-func _build() -> void:
-	var back: ColorRect = ColorRect.new()
-	back.color = BACK_COLOR
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(back)
-	_poster = ChoicePoster.new()
-	_poster.fade_bottom = false
-	_poster.detail_height = 190.0
-	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(_poster)
-	_header = ChoiceHeader.new()
-	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(_header)
-	# Le scritte che non sono caselle: cosa scegliere, le classi, lo stato, l'aiuto.
-	_texts = Control.new()
-	_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_texts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_texts.draw.connect(_draw_texts)
-	_screen.add_child(_texts)
-	_loadout = Control.new()
-	_loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_loadout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.add_child(_loadout)
-	for k: int in roster.monsters.size():
-		var data: MonsterData = roster.monsters[k]
-		var element_names: PackedStringArray = PackedStringArray()
-		for element: TypeData in data.elements():
-			element_names.append(element.display_name)
-		var tile: ChoiceTile = ChoiceTile.new()
-		tile.mark_lift = 22.0
-		tile.setup(ROSTER_TILE, str(k + 1), data.name_at(0), " / ".join(element_names), data.primary_type.color, data.sprite_at(0))
-		tile.pressed.connect(_toggle.bind(k))
-		tile.mouse_entered.connect(_hover.bind(k))
-		tile.mouse_exited.connect(_hover.bind(-1))
-		_screen.add_child(tile)
-		_roster_tiles.append(tile)
-	for k: int in roster.classes.size():
-		var tile: ChoiceTile = ChoiceTile.new()
-		tile.setup(CLASS_TILE, CLASS_KEYS[k] if k < CLASS_KEYS.size() else "-", roster.classes[k].display_name, _team_text(k), CLASS_COLOR)
-		tile.pressed.connect(_pick_class.bind(k))
-		tile.mouse_entered.connect(func() -> void:
-			_hover_class = k
-			_texts.queue_redraw())
-		tile.mouse_exited.connect(func() -> void:
-			_hover_class = -1
-			_texts.queue_redraw())
-		_screen.add_child(tile)
-		_class_tiles.append(tile)
-	if wardrobe != null and not roster.classes.is_empty():
-		_wardrobe_tile = ChoiceTile.new()
-		_wardrobe_tile.pressed.connect(_open_wardrobe)
-		_screen.add_child(_wardrobe_tile)
-	_start = ChoiceButton.new()
-	_start.setup("Invio", "Inizia la run", "", GOLD, false)
-	_start.pressed.connect(_confirm)
-	_screen.add_child(_start)
-	_boss_duel = ChoiceMini.new()
-	_boss_duel.setup("B", "Prova il duello col boss")
-	_boss_duel.visible = not boss_duel_scene.is_empty()
-	_boss_duel.pressed.connect(_open_boss_duel)
-	_screen.add_child(_boss_duel)
-	_map_view = ChoiceMini.new()
-	_map_view.setup("M", "Guarda il canyon")
-	_map_view.visible = not map_view_scene.is_empty()
-	_map_view.pressed.connect(_open_map_view)
-	_screen.add_child(_map_view)
-	_canyon_game = ChoiceMini.new()
-	_canyon_game.setup("N", "Prova la partita nel canyon")
-	_canyon_game.visible = not canyon_game_scene.is_empty()
-	_canyon_game.pressed.connect(_open_canyon_game)
-	_screen.add_child(_canyon_game)
-	_other_game = ChoiceMini.new()
-	_other_game.setup("V", other_game_text)
-	_other_game.visible = not other_game_scene.is_empty()
-	_other_game.pressed.connect(_open_other_game)
-	_screen.add_child(_other_game)
-	if _wardrobe_tile != null:
-		_wardrobe = WardrobeScreen.new()
-		_wardrobe.setup(wardrobe)
-		_wardrobe.look_changed.connect(_on_look_changed)
-		_wardrobe.choice_changed.connect(choice_changed.emit)
-		_wardrobe.closed.connect(_refresh)
-		_screen.add_child(_wardrobe)
-		_show_wardrobe_tile()
-	_screen.resized.connect(_place)
-	_place()
-
-
-# Mette al loro posto le caselle fisse: mostri, classi, "Inizia la run".
-func _place() -> void:
-	var middle: float = _screen.size.x * 0.5
-	for k: int in _roster_tiles.size():
-		@warning_ignore("integer_division")
-		var top: float = ROSTER_TOP + (k / ROSTER_COLUMNS) * (ROSTER_TILE.y + ROSTER_GAP.y)
-		_roster_tiles[k].position = Vector2(_left_at(top + ROSTER_TILE.y) + (k % ROSTER_COLUMNS) * (ROSTER_TILE.x + ROSTER_GAP.x), top)
-	for k: int in _class_tiles.size():
-		_class_tiles[k].position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + k * (CLASS_TILE.x + 8.0), CLASSES_TOP)
-	if _wardrobe_tile != null:
-		_wardrobe_tile.position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + _class_tiles.size() * (CLASS_TILE.x + 8.0), CLASSES_TOP)
-	_start.position = Vector2(middle + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, START_TOP)
-	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
-	_map_view.position = Vector2(_left_at(MAP_VIEW_TOP + ChoiceMini.HEIGHT), MAP_VIEW_TOP)
-	_canyon_game.position = Vector2(_left_at(CANYON_GAME_TOP + ChoiceMini.HEIGHT), CANYON_GAME_TOP)
-	_other_game.position = Vector2(_canyon_game.position.x + _canyon_game.size.x + OTHER_GAME_GAP, CANYON_GAME_TOP)
-	if _open:
-		_build_loadout()
-
-
-# Dove comincia una fila che finisce all'altezza bottom: appena a destra del
-# taglio del poster.
-func _left_at(bottom: float) -> float:
-	return ChoicePoster.edge_at(_screen.size.x, bottom) + EDGE_MARGIN
-
-
-# Le scritte fra le caselle.
-func _draw_texts() -> void:
-	var white: Color = ElectricUi.style().white
-	var right: float = _texts.size.x * 0.5 + ChoiceHeader.RIGHT
-	var small: Font = ElectricUi.small_font()
-	var head_left: float = _left_at(PASSIVES_TOP)
-	if _loadout_head != "":
-		var head: Array = ChoiceCard.one_line(small, _loadout_head, 20, 13, right - head_left, 0.5)
-		ElectricUi.write(_texts, Vector2(head_left, LOADOUT_HEAD_TOP), head[0], head[1], Color(white, 0.85), 0.0, 0.5)
-	if not _class_tiles.is_empty():
-		ElectricUi.write(_texts, Vector2(_left_at(CLASSES_TOP), CLASSES_HEAD_TOP), "La classe del domatore", 19, Color(white, 0.85), 0.0, 1.0)
-		# Le righe della classe sotto il mouse, o di quella scelta.
-		var shown: int = _hover_class if _hover_class != -1 else _class
-		if shown >= 0 and shown < roster.classes.size():
-			for row: Array in _class_rows(shown):
-				ElectricUi.write(_texts, row[2], row[0], row[1], Color(white, 0.82), 0.0, 0.5)
-	var bottom_left: float = _left_at(_texts.size.y)
-	var status: Array = ChoiceCard.one_line(small, _status_text, 21, 13, _start.position.x - 24.0 - bottom_left, 0.5)
-	ElectricUi.write(_texts, Vector2(_start.position.x - 24.0, START_TOP + 56.0), status[0], status[1], GOLD, 1.0, 0.5)
-	var help: Array = ChoiceCard.one_line(small, HELP_TEXT, 15, 11, right - bottom_left, 0.5)
-	ElectricUi.write(_texts, Vector2(right, _texts.size.y - 8.0), help[0], help[1], Color(white, 0.5), 1.0, 0.5)
-
-
-# Quanti mostri porta la classe k e, se cambia, quanto danno fanno.
-func _team_text(k: int) -> String:
-	var text: String = "%d mostri" % roster.field_size(k)
-	var damage: float = roster.classes[k].monster_damage_multiplier
-	if is_equal_approx(damage, 1.0):
-		return text
-	return "%s, danno ×%s" % [text, String.num(damage, 2).replace(".", ",")]
+## Le scene che si aprono da qui, coi loro tasti.
+func trials() -> Array[PackedStringArray]:
+	return _trials()

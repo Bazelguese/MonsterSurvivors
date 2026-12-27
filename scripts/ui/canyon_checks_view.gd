@@ -728,6 +728,8 @@ static func _happen(rig: CameraRig, what: int, at: Vector2, way: Vector2, share:
 			rig.on_widened_changed(1.0 + share)
 		23:
 			rig.on_opened_changed(1.0 + share)
+		24:
+			rig.on_shake_share_changed(share)
 
 
 # In che situazioni è adesso una telecamera (SITUATIONS in tutto).

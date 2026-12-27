@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_branch.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_branch_view.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_branch_page.gd" id="3"]
+[ext_resource type="Resource" path="res://data/config/zones_branch.tres" id="4"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="5"]
+[ext_resource type="Shader" path="res://shaders/branch_night.gdshader" id="6"]
+[ext_resource type="Texture2D" path="res://art/relics/branch.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="night"]
+shader = ExtResource("6")
+
+[node name="ZonesBranch" type="CanvasLayer"]
+script = ExtResource("1")
+config = ExtResource("4")
+chart = ExtResource("5")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="View" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2")
+config = ExtResource("4")
+
+[node name="Night" type="ColorRect" parent="Root/View"]
+material = SubResource("night")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Branch" type="TextureRect" parent="Root/View"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+
+[node name="Threads" type="Control" parent="Root/View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Relics" type="TextureRect" parent="Root/View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Page" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
+config = ExtResource("4")
+
+[node name="Sheet" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

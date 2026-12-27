@@ -13,6 +13,8 @@ uniform vec2 boss;
 uniform vec2 tamer;
 // Fin dove arriva la corruzione attorno al boss.
 uniform float corruption_reach = 3.4;
+// Quanto si vede: 0 = la radura senza il boss (il bivacco della pagina Squadra).
+uniform float corruption = 1.0;
 
 varying vec3 world;
 
@@ -38,12 +40,12 @@ void fragment() {
 	float angle = atan(away.y, away.x);
 	float reach = corruption_reach + blotches(vec2(angle * 2.0, 1.0)) * corruption_reach * 0.65;
 	float inside = smoothstep(reach, reach - 1.4, far);
-	color = mix(color, vec3(0.13, 0.03, 0.24) * (0.6 + wide), inside * 0.88);
+	color = mix(color, vec3(0.13, 0.03, 0.24) * (0.6 + wide), inside * 0.88 * corruption);
 	float vein = abs(sin(angle * 5.0 + blotch(p * 1.3) * 3.5 + sin(far * 1.6) * 0.7));
 	float lit = smoothstep(0.10 + 0.02 * far, 0.0, vein) * smoothstep(reach + 1.8, reach - 1.2, far);
 	lit = max(lit, smoothstep(0.035, 0.0, abs(blotch(p * 1.9) - 0.5)) * inside * 0.8);
-	color += vec3(0.72, 0.16, 1.0) * lit * (0.55 + 0.45 * sin(far * 1.8 - TIME * 3.0)) * 1.6;
-	color += vec3(0.32, 0.07, 0.55) * exp(-far * 0.36);
+	color += vec3(0.72, 0.16, 1.0) * lit * (0.55 + 0.45 * sin(far * 1.8 - TIME * 3.0)) * 1.6 * corruption;
+	color += vec3(0.32, 0.07, 0.55) * exp(-far * 0.36) * corruption;
 	color += light_at(p) * (0.35 + wide * 0.6);
 	// Lontano sfuma nella nebbia.
 	color = mix(color, vec3(0.13, 0.08, 0.25), smoothstep(10.0, 26.0, length(world.xz - middle)));

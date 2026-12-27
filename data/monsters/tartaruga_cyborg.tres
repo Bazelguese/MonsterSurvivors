@@ -199,6 +199,7 @@ evolution_level = 12
 script = ExtResource("1")
 display_name = "Ferruga"
 role = "Esca e morso"
+pitch = "morde largo davanti a sé e, da grande, attira i nemici lontano da te."
 primary_type = ExtResource("5")
 zone = 1
 behavior = 7

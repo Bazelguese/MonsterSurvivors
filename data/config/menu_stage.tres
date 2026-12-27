@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MenuStageConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/menu_stage_config.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/duel_tamer.tscn" id="2"]
+[ext_resource type="FontFile" path="res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2" id="3"]
+
+[resource]
+script = ExtResource("1")
+tamer_scene = ExtResource("2")
+tamer_size = 1.18
+fan_place = Vector3(-1.12, 0, 0.1)
+fan_way = Vector2(0.5, 1)
+side_place = Vector3(1.22, 0, 0.35)
+side_way = Vector2(-0.75, 1)
+look_at = Vector3(0, 1.55, 0)
+distance = 3.0
+tilt = -4.0
+fov = 36.0
+neck = Vector3(-1.03, 1.7, 0)
+fan_middle = -5.0
+fan_step = 5.3
+fan_step_chosen = 10.2
+fan_widest = 60.0
+fan_snug = 1.05
+fan_length = 2.5
+fan_length_chosen = 2.76
+fan_width = 0.25
+fan_width_chosen = 0.39
+fan_root_width = 0.1
+fan_name_at = 1.28
+fan_name_at_chosen = 1.1
+fan_name_out = 0.95
+fan_name_earliest = 0.85
+fan_tip = 0.3
+side_from = Vector3(-1.58, 2.35, 0)
+side_step = 0.278
+side_angle = -1.5
+side_length = 2.2
+side_length_chosen = 2.35
+side_width = 0.215
+side_width_chosen = 0.265
+side_letter = 0.208
+side_name_at = 0.14
+side_value_end = 0.28
+fan_lit = 0.42
+side_lit = 0.62
+chosen_lit = 1.12
+fold = 0.3
+fold_chosen = 0.4
+click_wait = 0.45
+hover_from = 60.0
+wind = 0.55
+forward = 0.12
+letter_share = 0.86
+letter_lift = 0.1
+font = ExtResource("3")
+fade_seconds = 0.2
+unroll_seconds = 0.4
+unroll_gap = 0.035
+follow = 14.0

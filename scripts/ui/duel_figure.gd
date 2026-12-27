@@ -14,6 +14,8 @@ const SHADOW_SHADER: Shader = preload("res://shaders/sprite_shadow.gdshader")
 ## Chi cade: quanto gira (gradi) e quanto scende, in parti della sua altezza.
 const FALL_DEGREES: float = 80.0
 const FALL_DROP: float = 0.3
+## Chi sta sospeso: quanto va su e giù, in parti della sua altezza da terra.
+const HOVER_SWAY: float = 0.3
 const FALL_SECONDS: float = 0.35
 const FLASH: Color = Color(2.2, 2.2, 2.2)
 
@@ -39,6 +41,11 @@ var squash: Vector2 = Vector2.ONE
 var swell: Vector2 = Vector2.ONE
 var jolt: float = 0.0
 var fallen: float = 0.0
+## Quanto sta sospesa da terra (nel bivacco, chi non poggia i piedi; nel duello nessuno).
+var hover: float = 0.0
+## Da steso: quanto è girato e quanto affonda (vedi FALL_DEGREES e FALL_DROP).
+var fall_degrees: float = FALL_DEGREES
+var fall_drop: float = FALL_DROP
 var depth: float = 0.0
 ## Quanto l'ha spinta il colpo che ha preso.
 var knock: Vector3 = Vector3.ZERO
@@ -197,10 +204,10 @@ func pose() -> void:
 	var size: Vector2 = squash * swell * crush * squeezed * rest_squash * shape * Vector2(1.0 - breath * 0.5, 1.0 + breath)
 	var leaning: Basis = _view * Basis(Vector3.BACK, deg_to_rad(lean + bend + rest_bend * able + mood.z + _config.alarm_lean * rush_effort))
 	var standing: Vector3 = leaning.y * (side * 0.5 * size.y)
-	var lying: Vector3 = _view.y * (side * (0.5 - FALL_DROP))
-	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(FALL_DEGREES * fallen))
+	var lying: Vector3 = _view.y * (side * (0.5 - fall_drop))
+	var turned: Basis = leaning * Basis(Vector3.BACK, deg_to_rad(fall_degrees * fallen))
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
-			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
+			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 	transform = in_hand(transform, transform * Vector3(_hold_at.x * side, _hold_at.y * side, 0.0))
 
 
@@ -254,6 +261,11 @@ func _measure_grip(texture: Texture2D, mirrored: bool) -> void:
 ## Il centro della figura quando è al suo posto: lì vanno anelli e scoppi.
 func middle() -> Vector3:
 	return home + rush + _view.y * (side * 0.5 * rest_squash.y)
+
+
+# Sospesa, ondeggia piano: due respiri per ogni su e giù. A terra non più.
+func _hovering() -> float:
+	return hover * (1.0 - fallen) * (1.0 + HOVER_SWAY * sin(_breath * PI / maxf(_config.breath_seconds, 0.1)))
 
 
 ## In cima alla figura, al suo posto.

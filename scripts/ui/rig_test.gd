@@ -488,7 +488,8 @@ func _check_all() -> void:
 		_check("%s: nessun osso rotto" % clip, not broken)
 		if not _rig.legs.is_empty():
 			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
-		_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
+		if clip != _rig.roles.get("dig", ""):  # lì ci va apposta: nella partita segue mezzo sepolto
+			_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
 	body.play(_new.move_name("stand"), 0.0)
 	body.move_on(1.0 / 60.0)
 	var began: int = Time.get_ticks_usec()

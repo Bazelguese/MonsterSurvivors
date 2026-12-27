@@ -5370,6 +5370,96 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Visto nelle foto, da decidere:** nel giro i nemici camminano solo in otto direzioni e si nota; il cartello "SCONFITTO" non sta sopra il corpo quando la telecamera è girata (è un difetto di tutto il gioco da quando la telecamera gira, non del canyon: va corretto a parte, sul ramo principale).
 - **Resta a K4b:** sagome viola, bersaglio che si può colpire, creature evocate che girano attorno, radar, trattino sull'élite. Scelte, misure e come provarlo: `docs/superpowers/plans/2026-12-25-canyon-k4a-scelte-di-claude.md`.
 
+## 2026-12-27 — La prova degli interventi torna a passare
+
+- **Il problema:** `test_duel_interventions.tscn` dava 16-18 controlli sbagliati su 143, un po' diversi a ogni lancio.
+- **La causa era la prova, non una regola del gioco.** I suoi conti sono fatti su un boss con un attacco solo, da 10. Dal passo B4 il corpo in 3D aggiunge al giro i suoi due attacchi, la Presa (14) e i Pugni a terra (5 a pugno, su bersagli sorteggiati), e la prova li misurava credendo che fossero il suo. Ogni numero sbagliato torna coi loro danni; quelli che cambiavano venivano dal sorteggio dei pugni.
+- **Corretto:** in questa prova il corpo del boss resta, ma senza i suoi attacchi, come già faceva `test_duel_blows.tscn`, che è la prova di spazzate e pugni. Nessun controllo tolto o allargato; uno in più (ora 144) dice subito se al boss della prova si aggiunge un altro attacco. Il gioco non è stato toccato.
+- **Controllato:** 12 lanci su 12 a posto; a posto anche guardia (63), regole dei boss (44) e colpi del boss (38), che usano gli stessi attrezzi.
+- Aperto: niente.
+
+## 2026-12-26 — Progetto: l'interfaccia unica, a partire dalla brughiera
+
+- Davide: "vorrei rivedere un po' il layout della brughiera, visto che probabilmente diventerà lo standard dei menù in game e dell'interfaccia di gioco principale"; sul progetto: "Procedi col tuo progetto".
+- Fatto: il progetto in `docs/superpowers/specs/2026-12-26-interfaccia-brughiera-design.md` e sette bozzetti in `docs/bozze/interfaccia/` (partita, gigante, le quattro pagine della pausa, prima schermata). Nel gioco non è cambiato niente.
+- Aperto: il giudizio di Davide sui bozzetti e sui passi I1-I6; poi si comincia da I1.
+- Giudizio di Davide, 2026-12-26: "quello in game va bene come layout di gioco ma i menù sono orrendi, non devono essere uguali e devono uno stile migliore".
+- Fatto: menu ridisegnati da capo, sei bozzetti con immagini vere uscite da Godot. Ogni menu è un posto: pausa e opzioni scritte sulla sciarpa del domatore, mappa come plastico, squadra al bivacco, cimeli appesi a un ramo davanti alla luna, prima schermata al tramonto. Li lega la stoffa ocra, che segna dove sei. Progetto aggiornato (passi I1-I7). Nel gioco non è cambiato niente.
+- Giudizio di Davide sui menu nuovi, 2026-12-26: "Ma sono incredibili, bravissimo". Approvati: si comincia da I1, lo schermo di gioco.
+
+## 2026-12-26 — Interfaccia, passo I1: lo schermo di gioco
+
+- Fatto: nella partita ogni zona dello schermo ha un solo compito, come nei bozzetti 1 e 2. Al centro in alto una cosa sola; sotto l'orologio al massimo due avvisi, che aspettano il loro turno e si fermano nel Focus e con la mappa aperta; un tasto alla volta sopra le caselle; temporale, quarto e branco sotto il radar; l'All-Out in una targhetta sopra lo spicchio del domatore. Vale anche per l'arena.
+- Tolti dallo schermo: la barra dell'All-Out in alto al centro, il nome della classe, i comandi della telecamera in mezzo (ora in basso, solo all'inizio), i cartelli uno sull'altro.
+- Come è fatto: chi ha qualcosa da dire manda un `HudMessage` e non sceglie più un posto (regola in `CLAUDE.md`). Piano in `docs/superpowers/plans/2026-12-26-interfaccia-i1-schermo-di-gioco.md`.
+- Scelte di Claude: chi vince al centro (evento, poi élite vicino, poi roccaforte, poi attività); quando si è lontani un evento sta fra gli avvisi, da dentro prende il centro; il suggerimento di un luogo si legge le prime due volte; quattro secondi per avviso, meno se altri aspettano.
+- Trovato dalla revisione e corretto: con la mappa aperta i pericoli non si vedevano; salire in sella cancellava l'avviso che si stava leggendo; con un evento o un élite al centro spariva il numero dei nemici della roccaforte (ora resta in una riga); i simboli nel mondo potevano finire sopra i cartelli.
+- Verificato: la prova nuova (57 controlli), i 43 gruppi della brughiera, squadra, Focus, telecamera, élite, patto e canyon, tutto a posto. Partite automatiche con un evento ogni 40 secondi: mai più di due avvisi insieme, al massimo 5 in fila, zone che si toccano mai. Costa quanto prima.
+- Aperto: il giudizio di Davide giocando. La mappa grande è ancora quella vecchia (si rifà al passo I3). Il prossimo è I2, coi suoi menu, col suo ok.
+
+## 2026-12-26 — Interfaccia, passo I2: pausa e opzioni
+
+- Giudizio di Davide su I1: "Va bene, fai I2".
+- Fatto: Esc ferma il gioco e apre il menu scritto sulla sciarpa del domatore, come nei bozzetti 3 e 4. Riprendi, Mappa, Opzioni, Esci (ricomincia, cambia squadra, chiudi il gioco). Il domatore è quello della classe scelta. Opzioni: musica, effetti, tremolio, schermo intero, velocità dello sguardo, sguardo sempre o col tasto destro; si sentono subito e restano salvate, anche nel duello. R e C mentre si gioca chiedono conferma, e la risposta di partenza è il no.
+- Come è fatto: regole in `CLAUDE.md`, "Pausa e opzioni"; piano in `docs/superpowers/plans/2026-12-26-interfaccia-i2-pausa-e-opzioni.md`. Carattere nuovo Grenze Gotisch, con licenza libera (`art/fonts/CREDITS.md`).
+- Scelte di Claude: Squadra e Cimeli non sono ancora fra le voci, perché quei menu arrivano con I4 e I5; Mappa apre per ora quella di oggi, col gioco fermo; Esc non libera più il cursore da solo, lo fa la pausa; subito dopo un Focus la pausa aspetta un attimo, perché può aprirsi una carta. Nel duello la pausa non c'è.
+- Trovato dalla revisione e corretto: un doppio clic su "Chiudi il gioco" chiudeva senza conferma; nella conferma un tremito del mouse passava dal no al sì; un doppio clic su Opzioni cambiava il tremolio; ripartendo con R la scritta della telecamera poteva dire il contrario di com'era impostata.
+- Verificato: la prova nuova (67 controlli, tre classi), i 43 gruppi della brughiera, squadra, telecamera, Focus, raffica e duello. In `test_burst_exit` due controlli su 53 (Focus riaperto 0,3 e 0,5 secondi dopo la raffica) sbagliano di una decina di pixel, uguali anche senza queste modifiche: c'erano già.
+- Aperto: il giudizio di Davide giocando; schermo intero e volumi vanno provati sul suo PC, qui non c'è una finestra vera né si può ascoltare. Il prossimo è I3, la mappa, col suo ok.
+- Corretto anche un errore vecchio della mappa grande: quando il temporale stava tutto fuori dal bordo il disegno falliva.
+
+
+## 2026-12-26 — Interfaccia, passo I3: la mappa
+
+- Giudizio di Davide su I2: "Va bene, fai I3".
+- Fatto: la mappa è un plastico della brughiera, come nel bozzetto 5. Luoghi e terra sono fotografati dalla brughiera vera da un forno nuovo (`tools/moor_map.py`). Occhi rossi dove c'è un esercito, verde dove è libero, filo ocra sulle strade libere, il domatore dove sei e da che parte guardi. A destra tutto quello che si sa di ciò che si guarda, compreso chi della squadra rompe l'ostacolo. WASD sposta lo sguardo, Tab passa a eventi e attività e poi ai cimeli, mouse ovunque, M o Esc richiude. Le informazioni della mappa vecchia ci sono tutte.
+- È cambiato: con la mappa aperta il gioco è fermo, anche aprendola con M (prima andava avanti). M non fa niente dove non si può mettere in pausa.
+- Come è fatto: `CLAUDE.md`, "La mappa"; piano in `docs/superpowers/plans/2026-12-26-interfaccia-i3-mappa.md`, con le scelte di Claude.
+- Trovato dalle prove e corretto: un altare era scritto nei luoghi sbagliati; un segnale non combaciava quando un mostro si rialzava (ora la prova li conta tutti prima).
+- Verificato: la prova nuova (50 controlli; i nomi su 400 partite non si coprono mai), i 43 gruppi della brughiera, pausa con le tre classi, zone dello schermo, squadra, telecamera, raffica, duello e una partita automatica di due minuti. `test_card_facts` sbaglia ogni tanto un controllo (la rimescolata col tasto 4), una volta su dodici, anche senza queste modifiche: c'era già.
+- Aperto: il giudizio di Davide giocando. Il prossimo è I4, la squadra, col suo ok.
+
+## 2026-12-26 — Interfaccia, passo I4: la squadra
+
+- Giudizio di Davide su I3: "Va bene, fai I4".
+- Fatto: nella pausa c'è "Squadra", che apre il bivacco del bozzetto 6. I mostri in campo stanno attorno al fuoco, la riserva fuori dalla luce, chi si guarda viene davanti con un balzo; a destra elemento, livello, vita, mosse coi numeri di adesso, carattere, gemme e carte prese, passiva, prossima mossa ed evoluzione. Funziona anche in arena e canyon.
+- Come è fatto: `CLAUDE.md`, "La squadra"; piano in `docs/superpowers/plans/2026-12-26-interfaccia-i4-squadra.md`, con le scelte di Claude.
+- Visto nel filmato e corretto: i nomi volavano insieme ai mostri durante il balzo; ora ricompaiono quando sono arrivati.
+- Verificato: la prova nuova (45 controlli, con le tre classi: 144 bivacchi con tutte le linee e gli stadi, nomi che non si coprono, il testo più lungo di ogni mostro nella colonna), pausa (68, tre classi), mappa, i 43 gruppi della brughiera, zone dello schermo, squadra, telecamera e raffica, tutte le prove del duello; il terreno del duello è rimasto uguale punto per punto. La pagina si apre anche in arena e canyon.
+- Aperto: il giudizio di Davide giocando, e gli fps della pagina sul suo PC. Il prossimo è I5, i cimeli, col suo ok.
+
+## 2026-12-27 — Interfaccia, passo I5: i cimeli
+
+- Giudizio di Davide su I4: "Va bene", e via libera ai cimeli.
+- Fatto: nella pausa c'è "Cimeli" (solo nella brughiera), che apre il ramo davanti alla luna del bozzetto 7. Ogni cimelio pende dal suo filo e dondola; quello che si guarda è grande, gira ed è appeso alla stoffa ocra, con di fianco cosa fa nella partita e contro il boss. Rubato: grigio, col filo tagliato, e si legge come torna. I fili vuoti sono quelli che si possono ancora riempire; se un altare aspetta, il suo filo è acceso e in basso è scritto.
+- È cambiato: i cimeli non sono più nella mappa (erano il terzo gruppo di Tab finché mancava questa pagina).
+- Come è fatto: `CLAUDE.md`, "I cimeli"; piano in `docs/superpowers/plans/2026-12-27-interfaccia-i5-cimeli.md`. Bivacco e cimeli hanno ora in comune `MenuPlace`.
+- Visto nelle foto e corretto: con sei voci nella pausa la striscia "Squadra" copriva il nome "Mappa"; il ventaglio si apre di più e le strisce non scelte sono più sottili (c'è un controllo apposta). Sedia, sella e stivali pendevano da uno spigolo: ora stanno a due cordicelle.
+- Unito il ramo principale (guardaroba del domatore): pausa, mappa e bivacco lo mostrano coi vestiti scelti.
+- Verificato: la prova nuova (41 controlli; più di mille rami, da zero a sette cimeli: nomi e cimeli non si coprono mai), pausa (69, tre classi), mappa (48), squadra (46), guardaroba, cimeli in 3D, e le altre 99 prove di brughiera, schermo, Focus e duello.
+- Aperto: il giudizio di Davide giocando, e gli fps della pagina sul suo PC. Il prossimo è I6, la prima schermata, col suo ok.
+
+## 2026-12-27 — Interfaccia, passo I6: la prima schermata
+
+- Giudizio di Davide su I5: "Va bene, fai I6".
+- Fatto: prima della partita non c'è più la pagina con le caselle ma il tramonto del bozzetto 8, con gli otto mostri in fila in ombra e quello guardato in luce. Tre passi: chi viene con te, la passiva e le mosse, la tua classe (coi tre domatori veri, vestiti come nel guardaroba). Invio va avanti, Esc indietro; chi ricomincia con C ritrova tutto e con tre Invio parte. Le prove si aprono con P; B, M, N e V funzionano anche senza.
+- In arena e canyon è la stessa, col primo passo ripetuto fino a riempire la squadra.
+- Scelte di Claude: un tasto diretto porta al suo passo (1-8, Q E R F, Z X C), così chi sa già cosa vuole fa "1, Z, Invio"; la passiva si cambia anche da tastiera (W e S: prima solo col mouse); guardando il Cacciatore nessuno esce dalla squadra finché non si parte. La frase su come combatte ogni mostro è nuova (nel bozzetto c'era): l'ha scritta Claude dalle schede di `docs/MOSTRI.md`, campo `pitch`.
+- Come è fatto: `CLAUDE.md`, "La prima schermata"; piano in `docs/superpowers/plans/2026-12-27-interfaccia-i6-prima-schermata.md`.
+- Visto nelle foto e corretto: i pini finivano sotto le scritte (dove si scrive ora è buio); come una mossa aiuta contro il boss era scritto due volte.
+- Verificato: la prova rifatta (66 controlli: di ogni mostro, mossa e classe si legge tutto, ci sta e niente si copre, coi tasti e col mouse), le 95 del giro solito (`test_burst_exit` sbaglia i soliti due controlli, come prima), squadra offerta con le tre classi, colpi legati, riserva, suoni, colline e tre partite automatiche brevi (arena, canyon, brughiera). Le prove che scelgono la squadra coi tasti ora premono tre Invio.
+- Aperto: il giudizio di Davide giocando, e gli fps sul suo PC. L'ultimo passo è I7, la prova generale, col suo ok.
+
+## 2026-12-27 — Interfaccia, passo I7: la prova generale (il piano I1-I7 è finito)
+
+- Giudizio di Davide su I6: "Va bene, fai I7".
+- Fatto: la partita automatica ora apre anche i menu mentre gioca (`--menus=S`, `scripts/ui/menu_rounds.gd`): pausa, mappa, squadra, cimeli e opzioni coi tasti veri, e ogni volta controlla che il gioco sia fermo, che i menu dicano quello che dicono i sistemi, e che niente si copra. Messa alla prova coi dati falsati apposta: trova tutti e 8 gli sbagli.
+- Cinque partite intere fino al duello, tutte senza errori: brughiera con le tre classi (20 minuti ognuna, 16 giri di menu, più di 500 cose guardate per partita), arena e canyon (10 minuti ognuna, 10 giri; nel canyon nessuno dentro le rocce). Le zone dello schermo non si toccano mai.
+- Visto e corretto: quando i fuggiaschi arrivano in quattro roccaforti insieme, gli avvisi in fila diventano uno; i nomi scritti sul mondo passano sotto i cartelli invece di sparirci dietro; nel bivacco la riserva non sparisce più dietro chi sta al fuoco (di ogni mostro se ne vede almeno metà, lo guarda la prova), chi è a terra è steso davvero e non tagliato dal terreno, le frasi delle mosse finiscono col punto.
+- Unito il ramo principale (il boss in 3D "L'ultimo domatore" e la sella nuova): nella mappa la tana dice chi c'è col suo ritratto, e finché non lo si sa se ne vede solo la sagoma nera, come aveva deciso Davide; la barra del gigante usa il nome nuovo. Giro completo rifatto sul gioco unito: 105 lanci, 104 a posto. Falliva solo `test_duel_interventions` (anche sul ramo principale): il corpo in 3D aggiungeva i suoi attacchi al boss di prova, corretto nella prova (143 su 143). Tre partite intere coi menu (brughiera, arena, canyon) fino al duello vinto: 36 giri dei menu, 651 cose guardate, zero sbagli.
+- Unito poi anche il canyon K4a: 285 controlli del canyon su 285, forno 26 su 26, le prove di orda, telecamera, colpi legati e interfaccia, e due partite intere coi menu (brughiera e canyon), a posto. In `test_zones_checks -- --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia di pochissimo (4,1 contro 4,1), anche prima di questa unione: il limite è stretto, il gioco va bene.
+- Aperto: il giudizio di Davide giocando, e gli fps dei menu e della prima schermata sul suo PC (qui non si possono misurare).
+
 ## 2026-12-27 — Scheletri, passo SK4: gli umori e la prova generale del duello
 
 - Davide: "Passa a sk4". Ognuno dei 24 disegni ha sei movimenti in più: stanco, impaurito, pronto a intervenire, esulta, trionfa, trasale. Prima gli umori piegavano e schiacciavano l'immagine intera; ora muovono le ossa.
@@ -5393,7 +5483,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Davide: Scavino e Drusore lo seguono **mezzi sepolti**, con la terra che si apre attorno, e fermi escono; Germolo e le sue evoluzioni **scivolano sulla bava**. Solo da vedere: nessuna regola cambia.
 - Scelte di Claude: in sella Scavino e Drusore galoppano fuori dalla terra; chi scava o scivola non alza la polvere dei passi; chi galleggia, a terra, scende e si posa.
 - Corretto: passandosi addosso due mostri si mescolavano, una zampa davanti e il resto dietro. Ora i corpi sono quasi piatti e uno copre l'altro per intero.
-- Verificato: `test_field_bones` rifatta per tutte le linee, 24 lanci su 24 senza sbagliati; `test_saddle` 124 su 124; circa 80 prove di partita, brughiera e duello; passi guardati da vicino nel gioco e sui fogli verdi. CANYON
+- Verificato dopo aver unito l'interfaccia nuova (I1-I7): `test_field_bones` 24 lanci su 24 senza sbagliati; circa 150 lanci di prove fra partita, brughiera, menu, duello (8 linee, tutti i boss) e vetrina dei 24 disegni, tutti a posto; passi guardati da vicino nel gioco e sui fogli verdi. Canyon: otto gruppi puliti sul gioco unito, `base` prima dell'unione. Le sagome sono state provate prima dell'unione e il lancio è stato chiuso dal limite di tempo prima delle ultime foto: due controlli sbagliavano (Ciclomeda e Spillino, che nei movimenti stanno già sospesi e venivano confrontati a un'altezza diversa), corretto il confronto e rifatti da soli. Non rifatti: `horde`, `births`, `elites`, `shots`, che non toccano i mostri della squadra.
+- Corretto alla fine: Ampero stirava troppo una zampa dietro nel galoppo; `test_field_bones` preme i tre Invio della prima schermata nuova.
 - Costo per la Squadra con tre mostri con le ossa: 0,32 ms a fotogramma, contro 0,10 coi disegni interi.
 - Trovato: in `test_zones_checks --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia per un decimo (4,1 contro 4,1), anche col codice di prima. `test_camera_turn` riesce ma non si chiude da sola.
-- Unito il ramo principale (canyon K4a). **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
+- Unito il ramo principale (canyon K4a, interfaccia nuova). Prima schermata e bivacco mostrano ancora i disegni interi. **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
