@@ -537,6 +537,8 @@ func figure_of(fighter: int) -> DuelFigure:
 func _give_floor(who: int) -> void:
 	_speaker = who if who < _fighters.size() else TAMER
 	_front.point_at(place_of(_speaker))
+	if _boss != null:
+		_boss.watch(figure_of(_speaker))
 
 
 ## L'inquadratura shot portata alle spalle di who, col boss davanti a lui: nei

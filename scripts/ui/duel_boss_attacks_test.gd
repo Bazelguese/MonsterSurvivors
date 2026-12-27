@@ -3,7 +3,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
 ## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
-## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait: solo quel gruppo. --part=1/4: un pezzo di times o wait.
+## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait|gaze: solo quel gruppo. --part=1/4: un pezzo di times, wait o gaze.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
 ## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
@@ -51,7 +51,7 @@ func _ready() -> void:
 			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part)}
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part)}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -586,6 +586,76 @@ func _until_helping() -> void:
 		elif _hud.state.is_choosing():
 			_press(&"pick_1")
 		await get_tree().process_frame
+
+
+# --- Lo sguardo ---
+
+## Di quanti gradi al massimo può sbagliare chi guarda: in agguato (fermo), e in ogni fotogramma fino al colpo.
+const STARE: float = 10.0
+const GLANCE: float = 20.0
+## Negli ultimi istanti gli è già sopra: il bersaglio gli passa sotto il muso, e lì non si misura.
+const UPON: float = 0.12
+
+
+# Chi sa girare la testa (BossModel.watch) tiene gli occhi su chi sta per colpire, dall'agguato fino al colpo; e
+# mentre si sceglie una mossa guarda chi ha la parola. Contro la spazzata guarda chi ha nel mirino.
+func _check_gaze(part: Vector2i) -> void:
+	var files: PackedStringArray = ["zampata", "artigliata", "fauci", "morsi", "getti", "testata", "maglio", "sguardo_pietra"]
+	for k: int in files.size():
+		if k % part.y == part.x - 1:
+			for on: int in [-1, 0, 1, 2]:
+				await _gaze_one(files[k], on)
+	if part.x == 1:
+		await _gaze_speakers()
+
+
+func _gaze_one(file: String, on: int) -> void:
+	var called: String = "%s su %d" % [file, on]
+	await _reach_with(_attack_of(file), 3, on)
+	if not _model() is PadroneFighter:
+		return
+	var him: PadroneFighter = _model()
+	await _settle(ceili(_config.alarm_seconds * 60.0) + 40)
+	var stares: float = _astray(him)
+	_check("%s: in agguato lo guarda" % called, him.gaze() >= 1.0 and stares < STARE, "%.0f gradi, %s" % [stares, him.current_movement()])
+	_press(&"pick_1")
+	var worst: float = 0.0
+	var at: String = ""
+	var looked: int = 0
+	var seen: Seen = _watch()
+	for k: int in 400:
+		await get_tree().process_frame
+		if not seen.lands.is_empty():
+			break
+		var hits: float = him.config.strike_at.get(him.current_movement(), INF)
+		if him.gaze() >= 1.0 and him.position_in_movement() < hits - UPON:
+			looked += 1
+			if _astray(him) > worst:
+				worst = _astray(him)
+				at = "%s %.2f" % [him.current_movement(), him.position_in_movement()]
+	_check("%s: e non lo perde fino al colpo" % called, looked > 20 and worst < GLANCE, "%.0f gradi, %s, %d fotogrammi" % [worst, at, looked])
+
+
+func _gaze_speakers() -> void:
+	await _open(_squad(3))
+	if not _model() is PadroneFighter:
+		return
+	var him: PadroneFighter = _model()
+	for k: int in 600:
+		if _hud.state.is_choosing():
+			break
+		await get_tree().process_frame
+	for who: int in [-1, 0, 1, 2]:
+		_body().watch(_stage.figure_of(who))
+		for k: int in 600:
+			await get_tree().process_frame
+			if k > 60 and him.gaze() >= 1.0:
+				break
+		_check("nel turno del giocatore guarda chi ha la parola (%d)" % who, him.gaze() >= 1.0 and _astray(him) < STARE, "%.0f gradi, %s" % [_astray(him), him.current_movement()])
+
+
+func _astray(him: PadroneFighter) -> float:
+	return rad_to_deg(him.gaze_way().angle_to(him.gaze_wanted()))
 
 
 # --- Quando qualcosa interrompe l'attacco ---

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-size = 1.2
+size = 1.25
 light_from = Vector3(-0.6, 0.75, 0.45)
 tone_dark = Vector3(0.3, 0.27, 0.42)
 tone_middle = Vector3(0.72, 0.66, 0.8)
@@ -47,7 +47,7 @@ loaded_at = Dictionary[String, float]({
 "cast": 0.42,
 "pound": 0.5,
 "slam": 0.5,
-"snap": 0.4,
+"snap": 0.36,
 "sweep": 0.42
 })
 strike_hand = Dictionary[StringName, String]({
@@ -63,7 +63,7 @@ strike_hand = Dictionary[StringName, String]({
 &"sweepL": "FL",
 &"sweepR": "FR"
 })
-strike_tail = 0.36
+strike_tail = 0.42
 load_rate_most = 2.2
 bounce = Vector2(0.7, 0.35)
 bounce_seconds = 0.4

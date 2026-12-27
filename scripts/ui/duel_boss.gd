@@ -54,6 +54,8 @@ var _prey: DuelFigure
 var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
+## Chi guarda quando non sta attaccando.
+var _watched: DuelFigure
 
 
 ## I pugni a bersagli diversi: dove cade ognuno, e quello in corso.
@@ -157,6 +159,8 @@ func advance(delta: float) -> void:
 	_model.on_sim_speed_changed(speed * (1.0 if _raising > 0.0 else drag))
 	_raising -= delta * speed
 	_model.hold_view = _view
+	if _watched != null:
+		_model.watch(_watched.feet + Vector3.UP * _watched.side * 0.5)
 	_rubble.speed = speed * drag
 	_rubble.advance(delta)
 	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
@@ -293,6 +297,11 @@ func prepare(at: Vector3, _seconds: float) -> void:
 	if _is_idling() and not _model.is_pinned():
 		var side: String = _next_side if _next != null else _model.side_of(at)
 		_model.aim(BossModel.POINT_LEFT if side == "L" else BossModel.POINT, at + Vector3.UP)
+
+
+## Da adesso guarda lui, ovunque vada (chi sa girare la testa: BossModel.watch).
+func watch(figure: DuelFigure) -> void:
+	_watched = figure
 
 
 ## Sa già che attacco farà e su chi (at), prima ancora di scattare: quello che fa da qui in poi lo

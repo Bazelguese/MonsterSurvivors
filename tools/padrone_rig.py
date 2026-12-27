@@ -4,9 +4,12 @@ gambe a mano: i piedi pattinerebbero. Misure del modello, dal terreno: x di lato
 import numpy as np
 
 from padrone_bones import palm
+from padrone_proportions import between, carry
 from sculpt_core import V, unit
 
 FPS = 30
+# Quanto sta sul terreno il polso di una mano di piatto, e quanto sono lunghe le dita.
+PALM, FINGERS = .39, .95
 SIDES = (("L", 1), ("R", -1))
 
 
@@ -28,17 +31,6 @@ def key(t, *v):
             x = np.clip((t - v[i - 2]) / max(v[i] - v[i - 2], 1e-6), 0, 1)
             out = a + (b - a) * x * x * (3 - 2 * x)
     return out if out.ndim else float(out)
-
-
-def between(a, b):
-    """La rotazione più corta che porta a su b."""
-    a, b = unit(a), unit(b)
-    v, c = np.cross(a, b), a @ b
-    if c < -.9999:
-        side = unit(np.cross(a, V(1, 0, 0) if abs(a[0]) < .9 else V(0, 1, 0)))
-        return 2 * np.outer(side, side) - np.eye(3)
-    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    return np.eye(3) + k + k @ k / (1 + c)
 
 
 def mix(a, b, k):
@@ -111,6 +103,8 @@ class Rig:
         self.m, self.pose, self.rest = m, pose, dict(zip(m.names, m.rest))
         self.dad = {n: m.names[p] for n, p in zip(m.names, m.parents) if p >= 0}
         self.missed = 0.
+        # Le punte di chi pende stanno scritte come nella scultura: qui sono dove le portano le proporzioni nuove.
+        self.hanging = [(names, carry(m, names[-1], tip), *how) for names, tip, *how in HANGING[pose]]
 
     def bend(self, a, b, l1, l2, pole, firm=True):
         """Il ginocchio (o il gomito) fra a e b, dalla parte di pole; e quanto manca per arrivarci."""
@@ -185,28 +179,31 @@ class Rig:
         arm, fore, wrist = (r[n + q] for n in ("arm", "fore", "hand"))
         for name, angles in (("arm", hand.arm), ("fore", hand.fore), ("hand", hand.hand)):
             local(name + q, V(*angles) * V(1, s, s))
-        if hand.k > 0:
-            k, goal_at, f, b = hand.k, hand.at, unit(hand.fingers), hand.back
+        base, _long = palm(self.pose, s)
+        low = places["hand" + q][1] + min((turns["hand" + q] @ base[:, 2])[1], 0) * FINGERS < 0       # le dita entrerebbero nella terra
+        if hand.k > 0 or low:
+            k = hand.k
+            goal_at, f, b = (hand.at, unit(hand.fingers), hand.back) if k > 0 else (places["hand" + q], turns["hand" + q] @ base[:, 2], turns["hand" + q] @ base[:, 1])
             if hand.head > 0:
                 h, w = turns[hand.on], hand.head
                 goal_at = goal_at * (1 - w) + (places[hand.on] + h @ (goal_at - r[hand.on])) * w
                 f, b = unit(f * (1 - w) + h @ f * w), unit(b * (1 - w) + h @ b * w)
-            base, _long = palm(self.pose, s)
             goal = facing(f, b, base)
             if hand.next:
                 goal = mix(goal, facing(unit(V(*hand.next[1])), V(*hand.next[2]), base), hand.next[0])
             shoulder = places["arm" + q]
             elbow, at, held = places["fore" + q], places["hand" + q], turns["hand" + q]
             mid = (shoulder + at) / 2
-            pole = unit(unit(elbow - mid) * (1 - k) + unit(hand.pole) * k)
+            pole = unit(unit(elbow - mid) * (1 - k) + unit(hand.pole if k > 0 else elbow - mid) * k)
             l1, l2 = np.linalg.norm(fore - arm), np.linalg.norm(wrist - fore)
-            elbow, at = self.bend(shoulder, at * (1 - k) + goal_at * k, l1, l2, pole, k > .98)
+            now, at = mix(held, goal, k), at * (1 - k) + goal_at * k
+            at[1] = max(at[1], PALM + max(-(now @ base[:, 2])[1] - .12, 0) * FINGERS)      # le dita non entrano nella terra
+            elbow, at = self.bend(shoulder, at, l1, l2, pole, k > .98)
             n0, n1 = np.cross(fore - arm, wrist - fore), np.cross(elbow - shoulder, at - elbow)
             put("arm" + q, frame(elbow - shoulder, n1) @ frame(fore - arm, n0).T)
             put("fore" + q, frame(at - elbow, n1) @ frame(wrist - fore, n0).T)
-            put("hand" + q, mix(held, goal, k))
+            put("hand" + q, now)
         # le dita si chiudono verso il palmo: attorno al lato della mano
-        base, _long = palm(self.pose, s)
         axis = base[:, 0]
         way = np.sign(np.cross(axis, base[:, 2]) @ -base[:, 1])
         for name, angle in (("fingers", hand.curl), ("tips", hand.tips or hand.curl * .9), ("thumb", hand.thumb)):
@@ -225,7 +222,7 @@ def spin_about(n, degrees):
     return np.eye(3) + np.sin(a) * q + (1 - np.cos(a)) * q @ q
 
 
-# Chi pende: ossa in fila, punta dell'ultima, richiamo, freno, quanto segue il corpo (1) o la terra (0).
+# Chi pende: ossa in fila, punta dell'ultima (misure della scultura), richiamo, freno, quanto segue il corpo (1) o la terra (0).
 HANGING = dict(
     up=[(("tail1", "tail2", "tail3", "tail4"), (.05, .45, .10), 90, 9, .75), (("scarf1", "scarf2"), (.28, 2.70, .70), 70, 7, .55),
         (("flapB",), (0, .75, -.42), 60, 8, .45), (("flapFL",), (.36, .75, .16), 60, 8, .45), (("flapFR",), (-.36, .75, .16), 60, 8, .45), (("flapSL",), (.52, .75, -.17), 60, 8, .45), (("flapSR",), (-.52, .75, -.17), 60, 8, .45)],
@@ -238,6 +235,8 @@ FLAPS = dict(
     down=dict(flapB=((0, 0, -1), "LR", ("shin", "hock")), flapFL=((1, 0, 0), "L", ("shin", "fore")), flapFR=((-1, 0, 0), "R", ("shin", "fore")), flapSL=((1, 0, 0), "L", ("shin", "hock")), flapSR=((-1, 0, 0), "R", ("shin", "hock"))),
 )
 FLOOR = .05
+ASIDE = .15     # quanto la sciarpa sta scostata di lato
+PUSH = 2.2      # quanto una gamba spinge la falda, oltre a quanto si sposta
 
 
 def pushed(rig, name, rs, os_, tip, state):
@@ -255,14 +254,14 @@ def pushed(rig, name, rs, os_, tip, state):
                 was = m.rest[dad] * (1 - share) + m.rest[k] * share
                 now = rs[hips].T @ (os_[dad] * (1 - share) + os_[k] * share - os_[hips]) + m.rest[hips]
                 deep = hinge[1] - now[1]
-                if deep > .12 and now[1] > tip[1] - .15:
-                    most = max(most, ((now - was) @ out) / max(deep, .3))
+                if deep > .20 and now[1] > tip[1] - .25:
+                    most = max(most, ((now - was) @ out) / max(deep, .5))
     if name == "flapB":     # sotto c'è anche la coda
-        for bone, end in (("tail2", "tail3"), ("tail3", "tail4")):
+        for bone, end in (("tail2", "tail3"), ("tail3", "tail4"), ("tail4", None)):
             now = rs[hips].T @ (state[bone][0] - os_[hips]) + m.rest[hips]
-            if hinge[1] - now[1] > .12:
-                most = max(most, ((now - rig.rest[end]) @ out) / max(hinge[1] - now[1], .3))
-    return out, most * 1.4 + (.06 if most > .05 else 0.)
+            if hinge[1] - now[1] > .20:
+                most = max(most, ((now - (rig.rest[end] if end else carry(m, "tail4", HANGING[rig.pose][0][1]))) @ out) / max(hinge[1] - now[1], .5))
+    return out, most * PUSH + (.06 if most > .05 else 0.)
 
 
 def hang(rig, poses, loop, wind=0., held=None):
@@ -275,7 +274,7 @@ def hang(rig, poses, loop, wind=0., held=None):
     last = len(warm) - len(once)
     for step, i in enumerate(warm):
         rs, os_ = m.globals_of(poses[i])
-        for names, tip, pull, brake, follow in HANGING[rig.pose]:
+        for names, tip, pull, brake, follow in rig.hanging:
             line = [rig.rest[n] for n in names] + [V(*tip)]
             dad = m.parents[m.index(names[0])]
             base, top = rs[dad], os_[dad] + rs[dad] @ (line[0] - m.rest[dad])
@@ -294,6 +293,8 @@ def hang(rig, poses, loop, wind=0., held=None):
                     out, tan = pushed(rig, name, rs, os_, line[-1], state)
                     out, down = base @ out, -(base @ V(0, 1, 0))
                     way = opened(way, out, down, tan)
+                if rig.pose == "up" and name[:5] == "scarf":      # pende dalla sua parte: non passa davanti alla gola
+                    way = opened(way, base @ V(1, 0, 0), -(base @ V(0, 1, 0)), ASIDE)
                 if top[1] + way[1] * long < FLOOR:      # tocca terra: si stende dalla parte in cui andava
                     drop = np.clip((FLOOR - top[1]) / long, -1, 1)
                     flat = way * V(1, 0, 1)

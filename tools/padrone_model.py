@@ -21,6 +21,7 @@ from PIL import Image
 import model_core as mc
 import padrone_body as body
 import padrone_bones as bones
+from padrone_proportions import grow
 from padrone_checks import check_body, check_clip, jobs
 from padrone_strikes import CLIPS, make
 from padrone_rig import FPS, Rig
@@ -70,7 +71,7 @@ def build(pose, clays, forms):
         m.roots += low[np.unique(forms[0]["v"][low].round(5), axis=0, return_index=True)[1]].tolist()
     m.uv, sheet = pack(forms)
     mark(m, sheet)
-    return m, sheet
+    return grow(m, pose), sheet
 
 
 def mark(m, sheet):

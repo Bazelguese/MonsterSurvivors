@@ -330,6 +330,11 @@ func striking_arm() -> String:
 	return config.strike_hand.get(current_movement(), "")
 
 
+## Chi deve guardare quando non sta attaccando nessuno (nel mondo). Chi non sa girare la testa non fa niente.
+func watch(_at_point: Vector3) -> void:
+	pass
+
+
 ## Il bersaglio del colpo in corso si è spostato.
 func retarget(target: Vector3) -> void:
 	_target = target

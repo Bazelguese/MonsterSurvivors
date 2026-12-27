@@ -265,7 +265,7 @@ def cloth_skin(form, clay, at, bones, pose, legs):
     hood = group == "hood"
     if up:
         s.only(hood, "neck1")
-        lift = np.where(hood, step(y, -.62, -.14), 0.)
+        lift = np.where(hood, step(y, -.78, -.34), 0.)
         s.toward("head", lift)
         s.w[hood] = s.w[hood] * (1 - .8 * step(-y, .80, 1.15))[hood, None] + np.eye(len(bones))[bones.index("chest")] * (.8 * step(-y, .80, 1.15))[hood, None]
     else:

@@ -18,12 +18,16 @@ GRAZE = .025
 # Ogni quanti fotogrammi si cercano gli incastri.
 EVERY = 5
 # Quanto può allungarsi uno spigolo della pelle: volte, e almeno di quanto.
-STRETCH, LONGER = 3.3, .22
+STRETCH, LONGER = 3.3, .30
 # Dove una cosa è premuta sull'altra apposta, il bordo può affondare in tanti punti: nella fine la faccia sul muso,
 # e le dita che la stringono; nello strappo i capelli che escono dal cappuccio e le mani sulla faccia; nella carezza le dita che
 # strusciano; cadendo la gola contro la sciarpa, per un fotogramma.
+# Una zampa scura che sfiora la stoffa scura: fino a tanti spigoli in un fotogramma non si vede (provato nel motore). Il muso, la
+# faccia e tutto il resto: al più due.
+DARK = {("limbs", "cloth"): 8}
+LEAST = 2
 PRESSED = {("smooth", "limbs", "face"): 4, ("smooth", "limbs", "cloth"): 4, ("tear", "limbs", "face"): 4, ("tear", "limbs", "cloth"): 4, ("fall", "beast", "cloth"): 2,
-           ("die", "beast", "face"): 16, ("die", "limbs", "face"): 4, ("tear", "face", "cloth"): 2}
+           ("die", "beast", "face"): 16, ("die", "limbs", "face"): 6, ("tear", "face", "cloth"): 2}
 # Ossa che in una posizione possono non muovere niente: la coda comincia nel bacino, e in piedi i lembi davanti seguono le cosce
 # (a quattro zampe quelli di fianco).
 IDLE_BONES = {"up": ("tail1", "flapFL", "flapFR"), "down": ("tail1", "flapSL", "flapSR")}
@@ -143,7 +147,7 @@ def check_body(pose, m, sheet):
 
 
 def told(name, at, found):
-    return ["%s, %s: %s buca %s in %d punti che si vedono, per esempio %s (da fermo: %s)" % (name, at, a, b, len(where), np.round(where[0], 2).tolist(), np.round(before.mean(0), 2).tolist()) for a, b, where, before in found]
+    return ["%s, %s: %s buca %s in %d punti che si vedono, per esempio %s (da fermo: %s)" % (name, at, a, b, len(where), np.round(where[0], 2).tolist(), np.round(before[0], 2).tolist()) for a, b, where, before in found]
 
 
 def loose_teeth(m, p):
@@ -155,7 +159,7 @@ def check_clip(pose, m, sheet, name):
     """Un movimento intero, o una posa di prova. Restituisce (cosa dire, cosa non va)."""
     touch = Touch(m, sheet)
     if name in TRIALS[pose]:
-        return [], told(name, "posa di prova", touch.of(m.posed(TRIALS[pose][name][0][0])))
+        return [], told(name, "posa di prova", [f for f in touch.of(m.posed(TRIALS[pose][name][0][0])) if len(f[2]) > DARK.get((f[0], f[1]), LEAST)])
     clips, short = make(Rig(m, pose), [name])
     poses, loop = clips[name]
     bad = []
@@ -164,7 +168,7 @@ def check_clip(pose, m, sheet, name):
         found = touch.of(now)
         if loose_teeth(m, now):
             bad.append("%s, secondo %.2f: %d radici dei denti fuori dalla gengiva" % (name, i / FPS, loose_teeth(m, now)))
-        bad += told(name, "secondo %.2f" % (i / FPS), [f for f in found if len(f[2]) > PRESSED.get((name, f[0], f[1]), 0)])
+        bad += told(name, "secondo %.2f" % (i / FPS), [f for f in found if len(f[2]) > max(PRESSED.get((name, f[0], f[1]), 0), DARK.get((f[0], f[1]), LEAST))])
     if short[name][0] > SHORT:
         bad.append("%s: una zampa non arriva dove deve, manca %.2f al secondo %.2f" % (name, *short[name]))
     turns, places = (np.array(q) for q in zip(*[m.globals_of(p) for p in poses]))

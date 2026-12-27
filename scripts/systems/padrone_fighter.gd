@@ -15,6 +15,7 @@ const ORDER: StringName = &"order"
 ## eyes_out quando sono spenti tutti (come in BossModel).
 const EYES_ALL: float = 9.0
 const MUZZLE: String = "muzzle"
+const GAZE_BONES: PackedStringArray = ["neck1", "neck2", "head"]
 const UPRIGHT: PadroneModel.Form = PadroneModel.Form.UPRIGHT
 const CRAWLING: PadroneModel.Form = PadroneModel.Form.CRAWLING
 ## I nomi che il duello chiede e che per lui sono un altro movimento, in piedi e a quattro zampe.
@@ -31,6 +32,14 @@ var _leap_from: Vector3 = Vector3.ZERO
 var _turn: float = 0.0
 var _turn_from: float = 0.0
 var _torn: bool = false
+## Chi guarda quando non attacca, dove stanno guardando gli occhi adesso, e quanto la testa li segue (0-1).
+var _watched: Vector3 = Vector3.ZERO
+var _watches: bool = false
+var _gaze_at: Vector3 = Vector3.ZERO
+var _gaze: float = 0.0
+var _gaze_step: float = 0.0
+## Cosa fa mentre aspetta: si liscia la faccia o dà un ordine.
+var _twitch: StringName = SMOOTH
 
 
 func _ready() -> void:
@@ -115,6 +124,7 @@ func advance(seconds: float) -> void:
 		if not _player.is_playing():
 			_change()
 			_start(LAND, 0.0)
+	_gaze_step += seconds
 	super(seconds)
 
 
@@ -130,7 +140,8 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 	_turn_from = _turn
 	if id == TWITCH and _beast.form == UPRIGHT:
 		# Quando pensa che nessuno guardi: si liscia la faccia di lui, o dà un ordine.
-		_rename(_player, {TWITCH: SMOOTH if randf() < fighter.smooth_share else ORDER})
+		_twitch = SMOOTH if randf() < fighter.smooth_share else ORDER
+		_rename(_player, {TWITCH: _twitch})
 	super(id, blend)
 
 
@@ -148,11 +159,88 @@ func _finish_pose() -> void:
 		_turn = lerpf(_turn_from, _facing(to_local(_target)) if _has_target else 0.0, share)
 	_beast.position = _leap
 	_beast.rotation.y = _turn
+	_look()
 	if is_dying():
 		_beast.dim(_dimmed())
 	paint(&"menace_a", _menace_at(_menacing))
 	var throat_at: Vector3 = throat()
 	paint(&"menace_b", Vector4(throat_at.x, throat_at.y, throat_at.z, maxf(ember, glow())))
+
+
+# --- Lo sguardo ---
+
+func watch(at_point: Vector3) -> void:
+	_watched = at_point
+	_watches = true
+
+
+## Dove deve tenere gli occhi adesso: su chi attacca, se no su chi gli si è detto.
+func gaze_target() -> Vector3:
+	return _target if _is_aiming() else _watched
+
+
+# Vero se ha nel mirino qualcuno: lo indica, è in agguato, lo colpisce, o sta tornando dal colpo.
+func _is_aiming() -> bool:
+	return _has_target and (is_poised() or is_striking() or current_movement() in [POINT, POINT_LEFT] or not _watches)
+
+
+## Quanto la testa sta seguendo chi guarda (0-1): in certi movimenti non guarda nessuno.
+func gaze() -> float:
+	return _gaze
+
+
+## Dove guarda la testa, nel mondo (lungo 1), e dove dovrebbe.
+func gaze_way() -> Vector3:
+	return (_skeleton.global_basis * _skeleton.get_bone_global_pose(_bones["head"]).basis * _front()).normalized()
+
+
+func gaze_wanted() -> Vector3:
+	return _gaze_from().direction_to(gaze_target())
+
+
+func _front() -> Vector3:
+	return (fighter.gaze_crawling if _beast.form == CRAWLING else fighter.gaze_upright).normalized()
+
+
+func _gaze_from() -> Vector3:
+	return joint("eyeL").lerp(joint("eyeR"), 0.5)
+
+
+# Vero se in questo movimento, a questo punto, guarda qualcuno.
+func _is_looking() -> bool:
+	if not _has_target and not _watches:
+		return false
+	var id: StringName = current_movement()
+	if _beast.form == UPRIGHT:
+		id = _twitch if id == TWITCH else SAME_UPRIGHT.get(id, id)
+	else:
+		id = SAME_CRAWLING.get(id, id)
+	var span: Vector2 = fighter.gaze_spans.get(id, Vector2(0.0, INF))
+	return _at >= span.x and _at < span.y
+
+
+# Gira collo e testa finché gli occhi sono su chi guarda, entro i loro limiti. Il movimento resta sotto: qui si
+# aggiunge solo quello che manca.
+func _look() -> void:
+	var step: float = _gaze_step
+	_gaze_step = 0.0
+	_gaze = move_toward(_gaze, 1.0 if _is_looking() else 0.0, step / fighter.gaze_back_seconds)
+	if not _has_target and not _watches:
+		return
+	_gaze_at = gaze_target() if _gaze_at == Vector3.ZERO else _gaze_at.lerp(gaze_target(), 1.0 - exp(-step / fighter.gaze_seconds))
+	if _gaze <= 0.0:
+		return
+	var body: Basis = _skeleton.global_basis.orthonormalized()
+	var now: Vector3 = body.inverse() * gaze_way()
+	var wanted: Vector3 = body.inverse() * _gaze_from().direction_to(_gaze_at)
+	var turn: float = clampf(wrapf(atan2(wanted.x, wanted.z) - atan2(now.x, now.z), -PI, PI), -deg_to_rad(fighter.gaze_turn), deg_to_rad(fighter.gaze_turn)) * smoothstep(0.0, 1.0, _gaze)
+	var tilt: float = clampf(asin(now.y) - asin(wanted.y), -deg_to_rad(fighter.gaze_tilt), deg_to_rad(fighter.gaze_tilt)) * smoothstep(0.0, 1.0, _gaze)
+	var side: Vector3 = Vector3(wanted.z, 0.0, -wanted.x).normalized()
+	for k: int in 3:
+		var bone: int = _bones[GAZE_BONES[k]]
+		var parent: Basis = _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.orthonormalized()
+		var more: Basis = Basis(Vector3.UP, turn * fighter.gaze_shares[k]) * Basis(side, tilt * fighter.gaze_shares[k])
+		_skeleton.set_bone_pose_rotation(bone, (parent.inverse() * more * parent * Basis(_skeleton.get_bone_pose_rotation(bone))).get_rotation_quaternion())
 
 
 # Da quanto dura il movimento, anche se si ripete.
@@ -277,6 +365,9 @@ func reset() -> void:
 	_torn = false
 	_leap = Vector3.ZERO
 	_turn = 0.0
+	_watches = false
+	_gaze = 0.0
+	_gaze_at = Vector3.ZERO
 	super()
 	_beast.dim(0.0)
 
