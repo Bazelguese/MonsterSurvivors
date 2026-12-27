@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TamerSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/face_stag.png" id="face"]
+
+[resource]
+script = ExtResource("1")
+title = "Cervo"
+phrase = "Il teschio di un cervo, mani di radici e foglie morte all'orlo."
+color = Color(0.478, 0.580, 0.251, 1)
+face = ExtResource("face")
+of_class = false
+head_file = "res://data/tamer/pieces/head_stag.tres"
+hands_file = "res://data/tamer/pieces/hands_stag.tres"
+dress_file = "res://data/tamer/pieces/dress_stag.tres"

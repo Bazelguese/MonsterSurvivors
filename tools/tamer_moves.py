@@ -502,16 +502,31 @@ def down(t):
 RIDE_SECONDS = .62
 
 
+# Seduto: le cosce abbracciano il dorso, le ginocchia avanti, i talloni sotto. Il punto con cui poggia è
+# alto SADDLE (seated_hips in data/config/tamer_model.tres). Il guantone stringe la presa davanti.
+SADDLE = .79
+SEATED = Body(hips=(0, .860, 0), hips_turn=(-4, 0, 0), spine=(6, 0, 0), chest=(4, 0, 0), neck=(2, 0, 0), head=(4, 0, 0),
+              footL=(.290, .130, 4, 16, .270), footR=(-.290, .130, 4, 16, .270),
+              armL=(44, 14, 42, 8, 0), armR=(2, 6, 58, 16, 10), hold=(.060, .905, .330, 1), cloth=(16, 34, 14), tails=(-10,))
+SADDLED_SECONDS = 4.8
+
+
 def ride(t):
-    """In sella: basso e saldo, il guantone fermo alla presa. Il bacino segue il galoppo, le gambe lo
-    assorbono, la testa resta ferma sull'orizzonte."""
+    """Al galoppo: proteso in avanti, il bacino asseconda il dorso, la testa resta ferma sull'orizzonte."""
     a = t * 2 * np.pi
     rise, late, push = np.sin(a), np.sin(a - .9), np.cos(a)
-    return solve(Body(hips=(0, .850 + .042 * rise, -.02 + .018 * push), hips_turn=(12 + 4 * push, -6, 0), spine=(13 - 3 * push + 2 * late, 2, 0),
-                      chest=(9 - 3 * late, 2, 0), neck=(-9 + 1.5 * late, 1, 0), head=(-13 + 1.5 * push, 1, 0), knees=(-8,),
-                      footL=(.255, .275, -6 - 5 * rise, 14, .300 + .006 * rise), footR=(-.255, .275, -6 - 5 * rise, 14, .300 + .006 * rise),
-                      armL=(44, 14, 42, 8, 0), armR=(-24 + 5 * late, 4, 56 - 5 * rise, 10, 14), hold=(.075, .930 + .010 * rise, .440, 1),
-                      cloth=(30, 50, 14)))
+    return solve(SEATED.plus(hips=(0, .012 * rise, -.030 + .014 * push), hips_turn=(12 + 4 * push, 0, 0), spine=(7 - 3 * push + 2 * late, 0, 0), chest=(7 - 3 * late, 0, 0),
+                             neck=(-11 + 1.5 * late, 0, 0), head=(-14 + 1.5 * push, 0, 0), footL=(0, -.075, -3 * rise, 0, .012 * rise), footR=(0, -.075, -3 * rise, 0, .012 * rise),
+                             armR=(-30 + 6 * late, 0, -8 - 6 * rise, 0, 4), hold=(0, .010 * rise, .060, 0), cloth=(14, 6, 2)))
+
+
+def saddled(t):
+    """Fermo in sella: dritto, padrone della bestia. Respira e passa in rassegna il campo, piano."""
+    a = t * 2 * np.pi
+    breath, late = np.sin(2 * a), np.sin(2 * a - .8)
+    look = curve(t * SADDLED_SECONDS, [(0, 0), (.6, 0), (1.5, 26), (2.3, 26), (3.4, -24), (4.0, -24), (4.8, 0)])
+    return solve(SEATED.plus(hips=(0, -.003 * breath, 0), spine=(.8 * breath, .06 * look, 0), chest=(-2.4 * breath, .10 * look, 0), neck=(1.2 * breath, .36 * look, 0),
+                             head=(.8 * late, .48 * look, 0), armR=(1.2 * late, 1.4 * breath, 1.5 * late, 0, 0)))
 
 
 # --- Nel duello --------------------------------------------------------------------------------
@@ -614,6 +629,6 @@ def portrait_pose():
 # nome: (funzione, secondi, si ripete, va appoggiato a terra)
 CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SECONDS, False, False), "run": (run, RUN_SECONDS, True, False),
          "stop": (stop, STOP_SECONDS, False, False), "order": (order, ORDER_SECONDS, False, False), "hit": (hit, HIT_SECONDS, False, False),
-         "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False),
+         "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False), "saddled": (saddled, SADDLED_SECONDS, True, False),
          "guard": (facing, FACING_SECONDS, True, False), "ready": (ready, READY_SECONDS, False, False), "win": (win, WIN_SECONDS, False, False),
          "after": (after, AFTER_SECONDS, True, False)}

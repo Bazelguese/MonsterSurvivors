@@ -989,10 +989,9 @@ func _draw_sight(canvas: Control, from: Vector2) -> void:
 	small(canvas, from + Vector2(20.0, 34.0), "Il boss", 26, LAIR_COLOR.lightened(0.45), 0.0)
 	var icon: Rect2 = Rect2(from + Vector2(14.0, 46.0), Vector2.ONE * SIGHT_ICON)
 	if _sight.portrait != null:
+		# È scuro: sul riquadro scuro non si vedrebbe.
+		canvas.draw_rect(icon.grow(-2.0), Color(LAIR_COLOR, 0.5))
 		canvas.draw_texture_rect(_sight.portrait, icon, false)
-	else:
-		canvas.draw_rect(icon.grow(-8.0), Color(LAIR_COLOR, 0.18))
-		small(canvas, icon.get_center() + Vector2(0.0, 20.0), "?", 58, LAIR_COLOR.lightened(0.3))
 	var left: float = icon.end.x + 12.0
 	var room: float = from.x + wide - left - 14.0
 	small(canvas, Vector2(left, from.y + 72.0), _sight.display_name, ElectricUi.fit(ElectricUi.small_font(), _sight.display_name, 25, room), white, 0.0)

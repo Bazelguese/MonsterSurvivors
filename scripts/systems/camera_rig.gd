@@ -792,13 +792,15 @@ func _apply() -> void:
 
 
 # Il terreno inquadrato nella vista classica, attorno al domatore, con la camera
-# girata e inclinata come vuole il giocatore.
+# girata e inclinata come vuole il giocatore (ma fra i limiti che valgono per le regole:
+# verso l'orizzonte si inquadrerebbe mezza mappa).
 func _emit_ground_view() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = size.x / size.y
 	_told_turn = _look_turn
 	_told_tilt = _look_tilt
+	var tilt: float = clampf(_look_tilt, free_config.rules_tilt_min, free_config.rules_tilt_max) if free_config != null else _look_tilt
 	var corners: PackedVector2Array = PackedVector2Array()
 	for uv: Vector2 in [Vector2.ZERO, Vector2(1.0, 0.0), Vector2.ONE, Vector2(0.0, 1.0)]:
-		corners.append(CameraConfig.turn_ground(config.ground_point_for(uv, aspect, _look_tilt, config.distance), _look_turn))
+		corners.append(CameraConfig.turn_ground(config.ground_point_for(uv, aspect, tilt, config.distance), _look_turn))
 	ground_view_changed.emit(corners)

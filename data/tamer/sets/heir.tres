@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TamerSetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/face_heir.png" id="face"]
+
+[resource]
+script = ExtResource("1")
+title = "Erede senza regno"
+phrase = "Una corona spezzata, un velo da lutto e uno stendardo che non segue più nessuno."
+color = Color(0.702, 0.573, 0.227, 1)
+face = ExtResource("face")
+of_class = false
+head_file = "res://data/tamer/pieces/head_heir.tres"
+hands_file = "res://data/tamer/pieces/hands_heir.tres"
+dress_file = "res://data/tamer/pieces/dress_heir.tres"

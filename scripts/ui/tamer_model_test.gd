@@ -29,8 +29,8 @@ const WALK_SPEED: float = 6.0
 const SLOW: float = 0.1
 const MOVES: Array[String] = ["1 fermo", "2 corsa", "3 ordine", "4 colpito", "5 a terra", "6 in sella"]
 # La cavalcatura è un disegno piatto: sta un filo dietro di lui, se no gli taglia le gambe.
-const MOUNT_BEHIND: float = 0.35
-const SEAT_HEIGHT: float = 0.45
+# Un dorso di prova che guarda avanti (verso +z), per i controlli.
+const BACK: Transform3D = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3.UP, Vector3(-1.0, 0.0, 0.0)), Vector3(0.0, 1.0, 0.0))
 
 @onready var _tamer: TamerModel = %TamerModel
 
@@ -45,6 +45,10 @@ var _running_still: bool = false
 var _riding: bool = false
 var _fallen: bool = false
 var _mount: Sprite3D
+var _mount_stage: StageData
+# In sella: dove sta il mostro a terra, e da che parte guarda sullo schermo.
+var _ride_at: Vector3 = Vector3.ZERO
+var _side: float = 1.0
 var _help: Label
 var _enemies: Array[Node3D] = []
 var _photo: bool = false
@@ -68,6 +72,7 @@ func _ready() -> void:
 	_build_squad()
 	var stage: StageData = roster.monsters[squad_lines[0]].stages[2]
 	_mount = _make_sprite(stage.sprite, stage.sprite_size, stage.sprite_faces_right)
+	_mount_stage = stage
 	_mount.visible = false
 	add_child(_mount)
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -136,14 +141,31 @@ func _show_movement(index: int) -> void:
 		_tamer.on_hit()
 		return
 	_running_still = index == 1
-	_riding = index == 5
-	_mount.visible = _riding
-	_tamer.on_seat_changed(_riding, SEAT_HEIGHT if _riding else 0.0)
+	_seat_on(index == 5)
 	if index != 4 and _fallen:
 		_tamer.stand()
 	_fallen = index == 4
 	if _fallen:
 		_tamer.fall()
+
+
+# Su o giù dal mostro, dove si trova.
+func _seat_on(riding: bool) -> void:
+	if riding and not _riding:
+		_ride_at = _tamer.position
+	elif _riding and not riding:
+		_tamer.on_seat_changed(Transform3D.IDENTITY, 0.0)
+		_tamer.position = _ride_at
+	_riding = riding
+	_mount.visible = riding
+
+
+# Un passo: in sella si sposta il mostro, e lui sta dove sta il dorso.
+func _move(by: Vector3) -> void:
+	if _riding:
+		_ride_at += by
+	else:
+		_tamer.position += by
 
 
 func _walk(step: float) -> void:
@@ -155,7 +177,9 @@ func _walk(step: float) -> void:
 	var velocity: Vector2 = CameraConfig.turn_ground(keys, _turn) * WALK_SPEED
 	if velocity != Vector2.ZERO:
 		_running_still = false
-		_tamer.position += Vector3(velocity.x, 0.0, velocity.y) * step
+		_move(Vector3(velocity.x, 0.0, velocity.y) * step)
+		if absf(keys.x) > 0.01:
+			_side = signf(keys.x)
 	elif _running_still:
 		velocity = Vector2(sin(_tamer.rotation.y), cos(_tamer.rotation.y)) * WALK_SPEED
 	_tamer.on_moved(velocity)
@@ -164,10 +188,18 @@ func _walk(step: float) -> void:
 # Telecamera, mostri e folla stanno attorno a lui; gli sprite guardano sempre la telecamera.
 func _follow() -> void:
 	_basis = CameraConfig.sprite_basis(_tilt, _turn)
-	var ground: Vector2 = Vector2(_tamer.position.x, _tamer.position.z)
-	_tamer.position.y = SEAT_HEIGHT if _riding else 0.0
+	var at: Vector3 = _ride_at if _riding else _tamer.position
+	var ground: Vector2 = Vector2(at.x, at.z)
 	_mount.basis = _basis
-	_mount.position = Vector3(ground.x, 0.0, ground.y) - _basis.z * MOUNT_BEHIND
+	_mount.position = Vector3(ground.x, 0.0, ground.y)
+	_mount.flip_h = (_side > 0.0) != _mount_stage.sprite_faces_right
+	if _riding:
+		var spot: Vector2 = _mount_stage.saddle_point
+		var across: float = (spot.x - 0.5) * _mount.texture.get_width() * _mount.pixel_size * (-1.0 if _mount.flip_h else 1.0)
+		var seat: Vector3 = _mount.transform * Vector3(across, (1.0 - spot.y) * _mount_stage.sprite_size, 0.0)
+		_tamer.on_seat_changed(Transform3D(_basis, seat), _side)
+	else:
+		_tamer.position.y = 0.0
 	_crowd_center = ground
 	_material.set_shader_parameter(&"tamer_position", ground)
 	for k: int in _squad_views.size():
@@ -185,6 +217,15 @@ func _wear(look: int) -> void:
 	var path: String = "res://art/tamer/tamer_%s" % LOOKS[look]
 	_tamer.wear(load(path + ".glb") as PackedScene, load(path + ".png") as Texture2D)
 	_apply_outline()
+
+
+## La piega dell'anca che il conto dei buchi non guarda, per chi è in ginocchio o seduto.
+func _fold() -> float:
+	return FOLD
+
+
+func _look_name(look: int) -> String:
+	return LOOK_NAMES[look]
 
 
 func _show_crowd(shown: bool) -> void:
@@ -231,9 +272,7 @@ func _take_shots(folder: String) -> void:
 
 func _pose(shot: Array) -> void:
 	_photo = true
-	_riding = shot[1] == &"ride"
-	_mount.visible = _riding
-	_tamer.on_seat_changed(_riding, SEAT_HEIGHT if _riding else 0.0)
+	_seat_on(shot[1] == &"ride")
 	_tamer.hold(shot[1], shot[2])
 	_tamer.face_now(shot[3])
 	_turn = shot[4]
@@ -289,7 +328,7 @@ func _tour() -> void:
 			if part[1] == 1:
 				# Corre in cerchio, così si vede da ogni parte e si vede che si gira.
 				var way: Vector2 = Vector2.from_angle((float(part[0]) - left) * 1.1 + 0.3)
-				_tamer.position += Vector3(way.x, 0.0, way.y) * WALK_SPEED * delta
+				_move(Vector3(way.x, 0.0, way.y) * WALK_SPEED * delta)
 				_tamer.on_moved(way * WALK_SPEED)
 			else:
 				_tamer.on_moved(Vector2.ZERO)
@@ -385,7 +424,7 @@ func _check() -> void:
 
 func _check_model(part: int) -> void:
 	var names: PackedStringArray = _tamer.movements()
-	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "stop", "glance", "guard", "ready", "win", "after"]:
+	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
 	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2900, "triangoli nel gioco: %d (al massimo 2900)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
@@ -551,7 +590,7 @@ func _check_gestures() -> void:
 		var going: Vector2 = Vector2(0.0, 6.0)
 		var moving: StringName = &"ride" if seated else &"run"
 		var what: String = "in sella" if seated else "in corsa"
-		_tamer.on_seat_changed(seated, SEAT_HEIGHT if seated else 0.0)
+		_tamer.on_seat_changed(BACK, 1.0 if seated else 0.0)
 		for way: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.3), Vector2(-1.0, 0.3)] as Array[Vector2]:
 			_steps(going, 60)
 			_tamer.give_order(way)
@@ -575,7 +614,7 @@ func _check_gestures() -> void:
 		_steps(going, 6)
 		_expect(_tamer.current_movement() == moving and _tamer.upper_movement() == &"hit", "%s, colpito: si piega senza fermarsi" % what)
 		_steps(going, 60)
-	_tamer.on_seat_changed(false, 0.0)
+	_tamer.on_seat_changed(BACK, 0.0)
 	_tamer.position = Vector3.ZERO
 	# Parte a metà di un ordine: il braccio non cade di colpo.
 	_steps(Vector2.ZERO, 90)
@@ -640,19 +679,28 @@ func _check_coat(look: int) -> void:
 	# In corsa, con la sola parte alta: avanti, ai due lati, colpito.
 	for way: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:
 		acts.append([Vector2(0.0, 6.0), 80, 0.0, way])
-	acts.append([&"ride", 60])
+	# In sella: sale, fermo, galoppa, si ferma, ordina ai due lati e viene colpito.
+	acts.append_array([[&"saddled", 90], [&"ride", 120], [&"saddled", 120]])
+	for way: Vector2 in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:
+		acts.append([&"ride", 80, 0.0, way])
 	# Come nel duello: la guardia, il suo gesto, la vittoria e come resta.
 	for id: StringName in [&"guard", &"ready", &"win"] as Array[StringName]:
 		acts.append([id, 200 if id == &"win" else 130])
 	var usual: TamerModelConfig = _tamer.config
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--acts="):
+			# Solo quei movimenti (inizio-fine), per provare in fretta: il conto dei momenti allora non basta.
+			acts = acts.slice(arg.get_slice("=", 1).get_slice("-", 0).to_int(), arg.get_slice("=", 1).get_slice("-", 1).to_int())
 	for act: Array in acts:
 		_tamer.config = DUEL_CONFIG if act[0] is StringName and act[0] in [&"guard", &"ready", &"win"] else usual
-		_tamer.on_seat_changed(act[0] is StringName and act[0] == &"ride", 0.0)
-		clips[0].fold = FOLD if act[0] is StringName and act[0] in [&"down", &"ride"] else 0.0
+		var seated: bool = act[0] is StringName and act[0] in [&"ride", &"saddled"]
+		_tamer.on_seat_changed(BACK, 1.0 if seated else 0.0)
+		clips[0].fold = _fold() if act[0] is StringName and act[0] in [&"down", &"ride", &"saddled"] else 0.0
 		if act[0] is StringName:
 			if act[0] == &"win":
 				_tamer.win()
-			else:
+			elif not seated:
+				_tamer.on_moved(Vector2.ZERO)
 				_tamer._play(act[0], 0.1)
 		if act.size() > 3:
 			_tamer._hit_rest = 0.0
@@ -660,11 +708,17 @@ func _check_coat(look: int) -> void:
 				_tamer.on_hit()
 			else:
 				_tamer.give_order(act[3])
+		var here: Array[int] = [0, 0, 0]
+		var seen_at: String = ""
 		for k: int in int(act[1]):
 			var going: Vector2 = act[0] if act[0] is Vector2 else Vector2.ZERO
 			if act.size() > 2:
 				going = going.rotated(k * float(act[2]))
-			if act[0] is StringName:
+			if seated:
+				# Il dorso va su e giù come nel gioco.
+				_tamer.on_seat_changed(BACK.translated(Vector3.UP * 0.08 * absf(sin(k * 0.17)) if act[0] == &"ride" else Vector3.ZERO), 1.0)
+				_steps(Vector2(0.0, 12.0) if act[0] == &"ride" else Vector2.ZERO, 1)
+			elif act[0] is StringName:
 				_tamer._process(1.0 / 60.0)
 			else:
 				_steps(going, 1)
@@ -673,14 +727,19 @@ func _check_coat(look: int) -> void:
 			seen += 1
 			for c: int in clips.size():
 				var found: int = clips[c].count()
+				here[c] += 1 if found > 0 else 0
+				if found > 0:
+					seen_at = "%d spigoli, passo %d, %s" % [found, k, clips[c].spots[0]]
 				if found > worst[c]:
 					worst[c] = found
 					where[c] = "; %s, passo %d: %s" % [act[0], k, clips[c].spots[0]]
+		if here.max() > 0:
+			print("     %s: %d momenti col cappotto bucato, %d e %d con la sciarpa: %s" % [act, here[0], here[1], here[2], seen_at])
 	_tamer.config = usual
-	_tamer.on_seat_changed(false, 0.0)
+	_tamer.on_seat_changed(BACK, 0.0)
 	_tamer.stand()
 	for c: int in clips.size():
-		_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [LOOK_NAMES[look], CLOTHS[c][0], worst[c], seen, where[c]])
+		_expect(worst[c] == 0 and seen > 300, "%s: %s (al più %d spigoli in %d momenti%s)" % [_look_name(look), CLOTHS[c][0], worst[c], seen, where[c]])
 	_wear(0)
 	_tamer.position = Vector3.ZERO
 	_tamer.stand()

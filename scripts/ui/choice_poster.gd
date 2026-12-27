@@ -50,6 +50,8 @@ static var _dots: ImageTexture = null
 var fade_bottom: bool = true
 ## Quanto è alto il posto della frase sotto il nome (pixel).
 var detail_height: float = DETAIL_ROOM.y
+## Dove sta la creatura (dal centro dello schermo, dall'alto) e quanto è grande.
+var picture_place: Rect2 = Rect2(SPRITE_AT, Vector2(SPRITE_SIZE, SPRITE_SIZE))
 
 var _color: Color = Color.WHITE
 var _name: String = ""
@@ -75,7 +77,7 @@ func _ready() -> void:
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_picture.size = Vector2(SPRITE_SIZE, SPRITE_SIZE)
+	_picture.size = picture_place.size
 	var material_now: ShaderMaterial = ShaderMaterial.new()
 	material_now.shader = OUTLINE_SHADER
 	_picture.material = material_now
@@ -182,7 +184,7 @@ func _place_picture() -> void:
 	if _picture == null:
 		return
 	var moved: Vector2 = BEFORE_PUSH if _before_name != "" else Vector2.ZERO
-	_picture.position = Vector2(size.x * 0.5 + SPRITE_AT.x + _enter_shift() + _swap_shift(), SPRITE_AT.y) + moved
+	_picture.position = Vector2(size.x * 0.5 + picture_place.position.x + _enter_shift() + _swap_shift(), picture_place.position.y) + moved
 	# Il lampo dell'evoluzione: bianco che si spegne mentre cresce.
 	var grow: float = 0.6 + 0.4 * (1.0 - pow(1.0 - _reveal, 3.0))
 	var flash: float = 1.0 + 2.5 * (1.0 - _reveal)

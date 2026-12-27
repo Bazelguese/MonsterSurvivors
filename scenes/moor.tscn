@@ -21,7 +21,6 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_view.gd" id="s_lair_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_screen.gd" id="s_lair_screen"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_reveal.gd" id="s_reveal"]
-[ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_tricks.gd" id="s_tricks"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_view.gd" id="s_trick_view"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_mark.tres" id="mark"]
@@ -80,10 +79,7 @@
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="squad_numbers"]
 [ext_resource type="Resource" path="res://data/sounds/elite_warning.tres" id="warning"]
-[ext_resource type="Shader" path="res://shaders/duel_boss.gdshader" id="boss_shader"]
-[ext_resource type="Texture2D" path="res://art/moor/giant_paw.png" id="paw"]
 [ext_resource type="Texture2D" path="res://art/moor/trader.png" id="trader"]
-[ext_resource type="Texture2D" path="res://art/moor/giant_arm.png" id="arm"]
 [ext_resource type="Resource" path="res://data/sounds/duel_stomp.tres" id="stomp"]
 [ext_resource type="Resource" path="res://data/sounds/duel_roar.tres" id="roar"]
 [ext_resource type="Resource" path="res://data/sounds/hit_weak.tres" id="hit"]
@@ -294,10 +290,6 @@ iron_material = ExtResource("iron")
 script = ExtResource("s_giant_view")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
-corruption = ExtResource("corruption")
-boss_shader = ExtResource("boss_shader")
-paw_texture = ExtResource("paw")
-arm_texture = ExtResource("arm")
 
 [node name="ZonesErrandView" type="Node3D" parent="."]
 script = ExtResource("s_errand_view")
@@ -441,7 +433,6 @@ chart = ExtResource("chart")
 [node name="ZonesReveal" type="Node" parent="."]
 script = ExtResource("s_reveal")
 config = ExtResource("zones")
-corruption = ExtResource("corruption")
 chart = ExtResource("chart")
 
 [node name="ZonesRelics" type="Node" parent="."]
@@ -644,12 +635,12 @@ config = ExtResource("zones")
 [connection signal="blow_chosen" from="ZonesGiant" to="ZonesGiantHud" method="on_blow_chosen"]
 [connection signal="enraged" from="ZonesGiant" to="ZonesGiantView" method="on_enraged"]
 [connection signal="enraged" from="ZonesGiant" to="ZonesGiantHud" method="on_enraged"]
+[connection signal="phase_timed" from="ZonesGiant" to="ZonesGiantView" method="on_phase_timed"]
 [connection signal="phase_changed" from="ZonesGiant" to="ZonesGiantView" method="on_phase_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesGiantView" method="on_tamer_position_changed"]
 [connection signal="posed" from="ZonesGiant" to="ZonesGiantView" method="on_posed"]
 [connection signal="paw_struck" from="ZonesGiant" to="ZonesGiantView" method="on_paw_struck"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesGiantView" method="on_sim_speed_changed"]
-[connection signal="tilt_changed" from="CameraRig" to="ZonesGiantView" method="on_tilt_changed"]
-[connection signal="turn_changed" from="CameraRig" to="ZonesGiantView" method="on_turn_changed"]
 [connection signal="phase_changed" from="ZonesGiant" to="ZonesGiantHud" method="on_phase_changed"]
 [connection signal="posed" from="ZonesGiant" to="ZonesGiantHud" method="on_posed"]
 [connection signal="slammed" from="ZonesGiant" to="ZonesGiantHud" method="on_slammed"]

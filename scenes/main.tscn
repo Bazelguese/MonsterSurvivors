@@ -88,7 +88,7 @@
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="minimap"]
 [ext_resource type="Resource" path="res://data/config/minimap.tres" id="minimap_config"]
 
-[ext_resource type="Resource" path="res://data/config/free_camera.tres" id="free_camera"]
+[ext_resource type="Resource" path="res://data/config/free_camera_wide.tres" id="free_camera"]
 [ext_resource type="Resource" path="res://data/config/zones_round.tres" id="zones_round"]
 [ext_resource type="Resource" path="res://data/terrain/hills.tres" id="hills"]
 [ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="camera_look"]
@@ -912,6 +912,8 @@ script = ExtResource("duel_announce")
 [connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="DuelGate" method="on_class_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="Tamer" method="on_class_chosen"]
+[connection signal="look_chosen" from="SquadSelect" to="Tamer" method="on_look_chosen"]
+[connection signal="look_chosen" from="SquadSelect" to="DuelGate" method="on_look_chosen"]
 [connection signal="technique_launched" from="Squad" to="Tamer" method="on_technique_launched"]
 [connection signal="gather_requested" from="AllOutSystem" to="Tamer" method="on_all_out_gather_requested"]
 [connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]

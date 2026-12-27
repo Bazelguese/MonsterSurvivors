@@ -44,7 +44,7 @@ class Link:
 
 const CHAINS: int = 4
 const LINKS: int = 4
-## Quanti pezzi, dall'alto, sono cuciti fra loro dietro: sotto comincia lo spacco.
+## Quanti pezzi, dall'alto, sono cuciti fra loro dietro: sotto comincia lo spacco, se il vestito ce l'ha.
 const SEWN: int = 2
 const SCARF: Array[String] = ["tail0", "tail1", "tail2", "tail3", "short0", "short1"]
 const LEGS: Array[String] = ["thighL", "shinL", "footL", "thighR", "shinR", "footR"]
@@ -60,10 +60,18 @@ const BACK_HIGH: Vector3 = Vector3(0.14, 0.13, 0.0)
 const SHORTEST: float = 0.5
 const STEP: float = 1.0 / 60.0
 
+## Da che parte tira il peso: verso terra, o lungo il disegno del mostro che cavalca.
+var down: Vector3 = Vector3.DOWN
+
+# In sella le cosce sono alzate e larghe: la stoffa sta più lontana.
+var _seated: bool = false
 var _skeleton: Skeleton3D
 var _config: TamerModelConfig
 var _links: Array[Link] = []
 var _seam: Array[Link] = []
+var _sewn: int = SEWN
+# Lo stesso, sotto SEWN, in un vestito senza spacco.
+var _back: Array[Link] = []
 var _legs: PackedInt32Array = PackedInt32Array()
 var _arms: PackedInt32Array = PackedInt32Array()
 var _hips: int
@@ -89,7 +97,9 @@ var _pace: Vector3 = Vector3.ZERO
 var _fresh: bool = true
 
 
-func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D) -> void:
+## closed_back = il vestito non ha lo spacco dietro: i due lati restano cuciti fino all'orlo.
+func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D, closed_back: bool = false) -> void:
+	_sewn = LINKS if closed_back else SEWN
 	_skeleton = skeleton
 	_config = config
 	_hips = skeleton.find_bone("hips")
@@ -107,14 +117,32 @@ func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D)
 	_arm_bars.resize(12)
 	_back_bars.resize(4)
 	_back_depth = _measure_back(body)
-	_leg_rooms.resize(12)
-	_leg_rooms.fill(config.leg_radius)
-	_leg_rooms[0] = config.hip_radius
-	_leg_rooms[6] = config.hip_radius
+	_size_legs()
 	_arm_rooms.resize(12)
 	_arm_rooms.fill(config.arm_radius)
 	_back_rooms.resize(4)
 	_back_rooms.fill(_back_depth + config.back_gap)
+
+
+# Quanto la stoffa sta lontana dalle gambe.
+func _size_legs() -> void:
+	_leg_rooms.resize(12)
+	_leg_rooms.fill(_config.leg_radius)
+	if _sewn > SEWN:
+		# Dal ginocchio in giù: lo spacco non c'è, e la gamba tira tutta la stoffa.
+		for k: int in [2, 3, 4, 5, 8, 9, 10, 11]:
+			_leg_rooms[k] += _config.closed_room
+	_leg_rooms[0] = _config.hip_radius
+	_leg_rooms[6] = _config.hip_radius
+	if _seated:
+		for k: int in 12:
+			_leg_rooms[k] += _config.seated_hip_room if k % 6 == 0 else _config.seated_room
+
+
+## In sella, o di nuovo a piedi.
+func seat(seated: bool) -> void:
+	_seated = seated
+	_size_legs()
 
 
 ## I nomi delle ossa del cappotto: lato, fila (0 davanti, 3 dietro), pezzo (0 in alto).
@@ -207,9 +235,12 @@ func _add(id: String, scarf: bool) -> void:
 		link.out = Vector3(tip.x, 0.0, tip.z).normalized()
 		if link.chain > 0:
 			_tie(link, _links[_links.size() - LINKS])
-		if link.side < 0.0 and link.chain == CHAINS - 1 and link.depth < SEWN:
+		if link.side < 0.0 and link.chain == CHAINS - 1 and link.depth < _sewn:
 			_tie(link, _links[_links.size() - LINKS * CHAINS])
-			_seam.append(link)
+			if link.depth < SEWN:
+				_seam.append(link)
+			else:
+				_back.append(link)
 	_links.append(link)
 
 
@@ -337,7 +368,7 @@ func _pull(link: Link, goal: Vector3, push: Vector3, step: float) -> void:
 func _weight(link: Link, out: Vector3, going: float) -> Vector3:
 	var gust: float = 0.6 + 0.4 * sin(_clock * 1.7) * sin(_clock * 0.6 + 1.0)
 	var wave: float = sin(_clock * _config.flap_speed - link.depth * 1.3 + link.chain * 0.9 + link.side * 0.8)
-	return Vector3.DOWN * _config.coat_weight + _config.wind * gust * _config.coat_air + out * wave * going * _config.coat_flap
+	return down * _config.coat_weight + _config.wind * gust * _config.coat_air + out * wave * going * _config.coat_flap
 
 
 # La sciarpa: un filo di vento sempre, a folate; correndo, sbatte.
@@ -383,7 +414,7 @@ func _push_out(root: Transform3D) -> void:
 	var size: float = root.basis.y.length()
 	var hips: Basis = root.basis.orthonormalized() * _hips_pose.basis.orthonormalized()
 	var chest: Basis = root.basis.orthonormalized() * _chest_pose.basis.orthonormalized()
-	for again: int in _config.coat_rounds:
+	for again: int in _config.coat_rounds + (0 if _back.is_empty() else _config.closed_rounds):
 		# Prima la stoffa fra sé, poi il corpo: così l'ultima parola è sua.
 		for link: Link in _links:
 			for k: int in link.beside.size():
@@ -400,6 +431,14 @@ func _push_out(root: Transform3D) -> void:
 			var other: Link = link.beside[-1]
 			link.spot = (link.spot + other.spot) * 0.5
 			other.spot = link.spot
+		# Senza spacco: il lato che la gamba spinge più indietro si porta dietro l'altro.
+		for link: Link in _back:
+			var other: Link = link.beside[-1]
+			var ahead: float = (link.spot - other.spot).dot(hips.z) * _config.closed_drag
+			if ahead > 0.0:
+				link.spot -= hips.z * ahead
+			else:
+				other.spot += hips.z * ahead
 		for link: Link in _links:
 			var head: Vector3 = link.above.spot if link.above != null else link.head
 			var spot: Vector3 = link.spot
@@ -410,7 +449,8 @@ func _push_out(root: Transform3D) -> void:
 			else:
 				var first: int = 6 if link.side < 0.0 and link.chain < CHAINS - 1 else 0
 				var last: int = 6 if link.side > 0.0 and link.chain < CHAINS - 1 else 12
-				var out: Vector3 = hips * link.out
+				# In sella le cosce la mandano sempre verso la groppa: davanti gliele coprirebbe.
+				var out: Vector3 = hips * (Vector3(link.out.x, 0.0, -1.0).normalized() if _seated else link.out)
 				spot = _off(_leg_bars, _leg_rooms, spot, head, out, size, first, last)
 				# Un lembo non passa mai sotto di lui, dalla parte dell'altra gamba.
 				spot += out * maxf(-_config.coat_inward * link.length * size - (spot - head).dot(out), 0.0)

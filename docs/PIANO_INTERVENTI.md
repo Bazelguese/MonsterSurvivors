@@ -140,7 +140,7 @@ L'etichetta dice il tipo, **la mossa dice come**. Sono fatti di pezzi comuni, co
 | Puffball | Devia | Pesta un fungo: −45%, 8 danni |
 | Bramble Patch | Difende | Siepe di rovi: −40%, 4 danni a ogni colpo |
 | Thorn Volley | Assiste | 3 spine da 4, più una per ogni cosa che resta sul boss. −25% |
-| Flytrap | Assiste | Gli afferra la zampa: danno 12 e l'ultimo colpo è perso. Se il colpo è uno solo, −40% |
+| Flytrap | Assiste | Lo afferra: danno 12 e l'ultimo colpo è perso. Se il colpo è uno solo, −40% |
 | Honeypot | Difende | **Prende lui il colpo** (−30%). Il miele cura gli altri del 10% |
 | Sproutlings | Difende | Un germoglio si butta in mezzo: un colpo in meno. Con dei germogli già in campo, due. Se il colpo è uno solo, −45% |
 

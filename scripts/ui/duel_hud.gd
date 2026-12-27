@@ -248,7 +248,7 @@ func on_prey_changed(faces: Array[Dictionary]) -> void:
 	for one: Dictionary in faces:
 		if one["who"] == 0:
 			one["face"] = state.tamer_face(config.tamer_face)
-			one["eyes"] = config.prey_tamer_eyes
+			one["eyes"] = state.worn_eyes if state.worn_face != null else config.prey_tamer_eyes
 			one["mirrored"] = false
 			one["color"] = DuelHudState.TAMER_COLOR
 	state.prey = faces
@@ -420,6 +420,23 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	for part: DuelHudPart in _parts.values():
 		part.state = state
 	_changed()
+	_paint_tamer_face(setup)
+
+
+# Vestito dal guardaroba, il ritratto si fa sul momento da quello che indossa; intanto (e senza schermo) c'è
+# quello della classe.
+func _paint_tamer_face(setup: DuelSetup) -> void:
+	if setup.tamer_look == null or setup.tamer_look.is_plain():
+		return
+	var mine: DuelHudState = state
+	var view: TamerView = TamerView.new()
+	add_child(view)
+	var face: Texture2D = await view.portrait(setup.tamer_look, setup.tamer_class)
+	if face != null:
+		mine.worn_face = face
+		mine.worn_eyes = view.eyes
+		_changed()
+	view.queue_free()
 
 
 func on_turn_changed(side: int, round: int) -> void:
@@ -974,13 +991,37 @@ func on_boss_slept() -> void:
 	_changed()
 
 
+## Da collegare al segnale boss_enraged del duello: prima degli attacchi c'è da guardare lui.
+func on_boss_enraged(_attacks: int) -> void:
+	state.in_scene = true
+	_changed()
+
+
 ## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =
 ## il domatore) è il bersaglio dell'attacco che parte.
 func on_boss_target_changed(fighter: int) -> void:
 	state.sweeping = false
+	state.spread = DuelBlows.Spread.ONE
+	state.drawn = PackedInt32Array()
+	state.guarded_target = DuelHudState.NO_TARGET
 	state.target = fighter
 	state.in_scene = false
 	_cinema = false
+	_changed()
+
+
+## Da collegare al segnale blows_told del duello: chi prende i colpi, se non è uno solo.
+func on_blows_told(spread: int, targets: PackedInt32Array) -> void:
+	state.spread = spread
+	state.drawn = targets.duplicate()
+	if state.guarded_target == DuelHudState.NO_TARGET:
+		state.guarded_target = state.target
+	_changed()
+
+
+## Da collegare al segnale hit_turned del duello: il colpo che arriva adesso è su target.
+func on_hit_turned(target: int) -> void:
+	state.target = target - 1
 	_changed()
 
 

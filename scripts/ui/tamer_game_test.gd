@@ -4,7 +4,7 @@ extends Node
 ## Dopo --: --class=0|1|2 la classe (Specialista, Stratega, Cacciatore), --quit-at-end;
 ## con lo schermo finto --shots=<cartella> lo fotografa da lontano, nel Focus e in sella, e
 ## --hour=0|1|2 cambia la luce (Ferro, Ruggine, Notte), --light=0|1|2 quella ai suoi piedi
-## (niente, disco come i mostri, lanterna). Si lancia con --fixed-fps 60.
+## (niente, disco come i mostri, lanterna). --look=N lo veste nel guardaroba col set N (1-12). Si lancia con --fixed-fps 60.
 
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const HEADS: PackedStringArray = ["bare", "hood", "hat"]
@@ -24,6 +24,7 @@ var _class: int = 0
 var _hour: int = 0
 var _shots: String = ""
 var _light: int = -1
+var _look: int = 0
 var _checks: int = 0
 var _wrong: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -42,6 +43,8 @@ func _ready() -> void:
 			_hour = int(arg.trim_prefix("--hour="))
 		elif arg.begins_with("--light="):
 			_light = int(arg.trim_prefix("--light="))
+		elif arg.begins_with("--look="):
+			_look = int(arg.trim_prefix("--look="))
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
 	_run.call_deferred()
@@ -56,6 +59,11 @@ func _run() -> void:
 	# lanciata con --fixed-fps, e questo si toglie se nel gioco arrivano particelle della scheda.
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
+	if _look > 0:
+		await _key(KEY_G)
+		for n: int in _look:
+			await _key(KEY_D)
+		await _key(KEY_ENTER)
 	var monsters: int = [3, 4, 2][_class]
 	for code: Key in ([CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4] as Array[Key]).slice(0, monsters + 1) + ([KEY_ENTER] as Array[Key]):
 		await _key(code)
@@ -78,7 +86,11 @@ func _run() -> void:
 func _look_checks() -> void:
 	var model: TamerModel = _tamer._model
 	_check("al posto della capsula c'è il modello", model != null and _tamer.get_node_or_null(^"Body") == null)
-	_check("la testa è quella della classe", model.cloth.resource_path.contains(HEADS[_class]), model.cloth.resource_path.get_file())
+	if _look > 0:
+		_check("indossa il set scelto nel guardaroba", _tamer._look.is_whole() and _tamer._look.sets[0] == _wardrobe()[_look] and model.cloth.resource_path.is_empty() and model.triangles() > 3000, "%s, %d triangoli" % [_tamer._look.sets[0].title, model.triangles()])
+		_check("e lo sa anche la fotografia per il duello", ($Main/DuelGate as DuelGate).snapshot().tamer_look == _tamer._look)
+	else:
+		_check("la testa è quella della classe", model.cloth.resource_path.contains(HEADS[_class]), model.cloth.resource_path.get_file())
 	_check("il corpo è quello nuovo, e si disegna", _tamer._body == model.body() and _tamer._body.is_visible_in_tree())
 	_check("i piedi sono sul terreno", absf(model.global_position.y - _tamer.terrain.height_at(_at())) < 0.01)
 	_check("l'ombra conosce le colline", float(model._shadow.get_shader_parameter(&"terrain_size")) > 0.0)
@@ -131,9 +143,14 @@ func _ride_checks() -> void:
 	Input.action_press(&"move_right")
 	await _frames(70)
 	_check("in sella sta seduto", model.current_movement() == TamerModel.RIDE and model.scale.x < 1.0)
-	_check("e sta sopra il terreno", model.position.y > -0.3, "%.2f" % model.position.y)
+	var seat: Vector3 = _squad._saddle_of(0).origin
+	var up: Vector3 = model._model.global_basis.y.normalized()
+	var bottom: Vector3 = model.position + up * model.config.seated_hips * model.config.seated_size
+	_check("poggia sul dorso del mostro", bottom.distance_to(seat) < 0.12, "a %.2f" % bottom.distance_to(seat))
 	await _shot("5_sella")
 	Input.action_release(&"move_right")
+	await _frames(40)
+	_check("fermo in sella si raddrizza", model.current_movement() == TamerModel.SADDLED)
 	_ride.dismount()
 	await _frames(20)
 	_check("sceso, torna in piedi e grande com'era", model.current_movement() == TamerModel.IDLE and model.scale.x == 1.0 and model.position == Vector3.ZERO)
@@ -178,6 +195,10 @@ func _hurt_checks() -> void:
 
 # --- Attrezzi ------------------------------------------------------------------------------
 
+func _wardrobe() -> Array[TamerSetData]:
+	return ($Main/SquadSelect as SquadSelect).wardrobe_screen()._choices
+
+
 func _head_height() -> float:
 	var bones: Skeleton3D = _tamer._model._skeleton
 	return bones.to_global(bones.get_bone_global_pose(bones.find_bone("head")).origin).y - _tamer._model.global_position.y
@@ -209,7 +230,7 @@ func _shot(called: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	for n: int in 4:
 		await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%d%d%s_%s.png" % [_shots, _class, _hour, "" if _light < 0 else "_%d" % _light, called])
+	get_viewport().get_texture().get_image().save_png("%s/%d%d%s%s_%s.png" % [_shots, _class, _hour, "" if _look == 0 else "_set%d" % _look, "" if _light < 0 else "_%d" % _light, called])
 	RenderingServer.render_loop_enabled = false
 
 

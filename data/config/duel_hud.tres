@@ -115,6 +115,7 @@ alarm_title_shake = 9.0
 alarm_at = Vector2(56.0, 86.0)
 alarm_turn = -4.0
 alarm_name_size = 64
+alarm_name_wide = 400.0
 alarm_title_size = 132
 alarm_short_size = 58
 alarm_call_size = 50

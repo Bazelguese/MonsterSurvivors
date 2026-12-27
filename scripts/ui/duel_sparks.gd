@@ -39,6 +39,9 @@ class Spark:
 	var gate: float = 1.0
 	var push: Vector3 = Vector3.ZERO
 	var thin: float = 1.0
+	## Quanto è lontano dall'inizio della sua strada chi lo sta tirando (pull).
+	var pulled: Vector3 = Vector3.ZERO
+	var unseen: bool = false
 
 
 ## Quanto corrono (1 = normale).
@@ -130,6 +133,13 @@ func bend(id: int, push: Vector3, along: float, thin: float) -> void:
 		spark.thin = thin
 
 
+## Il colpo id esce da at (la mano che cala), anche se si muove: poi, strada facendo, va sulla sua.
+func pull(id: int, at: Vector3) -> void:
+	var spark: Spark = _find(id)
+	if spark != null:
+		spark.pulled = at - spark.from
+
+
 ## A che parte del suo tempo un colpo che aspetta e poi scatta (eager) è arrivato
 ## ad along della strada.
 static func time_at(along: float) -> float:
@@ -158,6 +168,14 @@ func where(id: int) -> Vector3:
 func clear() -> void:
 	for spark: Spark in _sparks:
 		_off(spark)
+
+
+## Il colpo id fa la sua strada senza farsi vedere: si vede la mano di chi lo dà.
+func hide_bolt(id: int) -> void:
+	var spark: Spark = _find(id)
+	if spark != null:
+		spark.unseen = true
+		spark.node.visible = false
 
 
 ## Quanti sono in uso, anche quelli rimandati.
@@ -198,6 +216,8 @@ func _take(kind: Kind, color: Color, size: float, seconds: float, delay: float) 
 	spark.roll = 0.0
 	spark.gate = 1.0
 	spark.push = Vector3.ZERO
+	spark.pulled = Vector3.ZERO
+	spark.unseen = false
 	spark.thin = 1.0
 	spark.node.visible = false
 	var material: ShaderMaterial = spark.node.material_override as ShaderMaterial
@@ -226,7 +246,7 @@ func _point(spark: Spark, share: float) -> Vector3:
 
 
 func _along(spark: Spark, along: float) -> Vector3:
-	return spark.push * _bent(spark, along) + spark.from.lerp(spark.to, along) + Vector3.UP * (spark.arc * 4.0 * along * (1.0 - along))
+	return spark.push * _bent(spark, along) + spark.pulled * (1.0 - along) * (1.0 - along) + spark.from.lerp(spark.to, along) + Vector3.UP * (spark.arc * 4.0 * along * (1.0 - along))
 
 
 # Quanto è già stato spostato ad along della strada.
@@ -235,6 +255,8 @@ func _bent(spark: Spark, along: float) -> float:
 
 
 func _show(spark: Spark) -> void:
+	if spark.unseen:
+		return
 	var share: float = clampf(spark.age / spark.seconds, 0.0, 1.0)
 	var node: MeshInstance3D = spark.node
 	if spark.kind == Kind.COMET:
@@ -249,7 +271,7 @@ func _show(spark: Spark) -> void:
 		var size: float = spark.size * (lerpf(1.0, spark.thin, minf(_bent(spark, along) * 4.0, 1.0)))
 		var length: float = size * COMET_LENGTH
 		# Appena partito la scia è ancora corta.
-		(node.material_override as ShaderMaterial).set_shader_parameter(&"trail", clampf(head.distance_to(spark.from) / length + 0.12, 0.12, 1.0))
+		(node.material_override as ShaderMaterial).set_shader_parameter(&"trail", clampf(head.distance_to(spark.from + spark.pulled) / length + 0.12, 0.12, 1.0))
 		node.transform = Transform3D(Basis(x * length, z.cross(x) * size, z), head - x * (length * (COMET_HEAD - 0.5)))
 	elif spark.kind == Kind.BEAM:
 		node.transform = Transform3D(_view.scaled_local(Vector3(spark.size * 0.5, spark.size, 1.0)), spark.from + _view.y * spark.size * 0.5)

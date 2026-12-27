@@ -11,8 +11,9 @@ var _stand: Node3D
 var _model: TamerModel
 
 
-## Mette il corpo in piedi al suo posto, con la testa della classe (null = quella della scena).
-func dress(tamer_class: ClassData, height: float, ground: Vector3, config: DuelStageConfig) -> void:
+## Mette il corpo in piedi al suo posto, con gli abiti della classe (null = quelli della scena) e
+## quello che ha scelto nel guardaroba.
+func dress(tamer_class: ClassData, look: TamerLook, height: float, ground: Vector3, config: DuelStageConfig) -> void:
 	setup(null, height, ground, false, config)
 	layers = 0
 	_shadow.layers = 0
@@ -23,8 +24,7 @@ func dress(tamer_class: ClassData, height: float, ground: Vector3, config: DuelS
 	add_child(_stand)
 	_model = config.tamer_scene.instantiate() as TamerModel
 	_stand.add_child(_model)
-	if tamer_class != null and tamer_class.tamer_model != null:
-		_model.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	_model.wear_look(look, tamer_class)
 	_model.shade(&"shadow_reach", config.shadow_reach)
 	_model.shade(&"shadow_color", config.shadow_color)
 	_model.paint(&"moon_direction", config.moon_direction)
@@ -78,16 +78,35 @@ func pose() -> void:
 		return
 	var able: float = 1.0 - fallen
 	# Un corpo vero cede molto meno di uno sprite quando si schiaccia o si allunga.
-	var shape: Vector2 = Vector2.ONE.lerp(squash * swell * crush, _config.tamer_give)
+	var shape: Vector2 = Vector2.ONE.lerp(squash * swell * squeezed, _config.tamer_give) * Vector2.ONE.lerp(crush, _config.tamer_give * 1.5)
 	var mood: Vector4 = _mood() * able
 	var bent: Basis = Basis(_view.z.normalized(), deg_to_rad((lean + bend) * able + mood.z))
 	_stand.global_transform = Transform3D(bent.scaled_local(Vector3(shape.x, shape.y, shape.x) * _config.tamer_size),
 			feet + rush + knock + _mood_step() * able + Vector3.UP * (lift + mood.y * side) + _view.x * jolt)
+	_stand.global_transform = in_hand(_stand.global_transform, _stand.global_position + _stand.global_basis.y.normalized() * (side * _config.tamer_grip.y))
+
+
+func grip_point() -> Vector3:
+	return home + rush + Vector3.UP * (side * _config.tamer_grip.y)
+
+
+func grip_width() -> float:
+	return side * _config.tamer_grip.x
 
 
 func recoil(push: Vector3, delay: float = 0.0) -> void:
 	super(push, delay)
 	_run().tween_callback(_model.on_hit).set_delay(delay)
+
+
+func react(how: DuelReaction, push: Vector3, strength: float = 1.0, side_way: float = 1.0) -> void:
+	super(how, push, strength, side_way)
+	_model.on_hit()
+
+
+func struggle() -> void:
+	super()
+	_model.on_hit()
 
 
 func fall() -> void:

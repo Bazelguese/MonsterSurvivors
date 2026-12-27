@@ -1,6 +1,6 @@
 extends Node
 ## Prova dei boss (docs/PIANO_BOSS_SORTEGGIO.md, passo S1): scenes/tests/test_bosses.tscn.
-## Ogni file di data/bosses/ è completo (occhi segnati, attacchi e disegni che il gioco ha,
+## Ogni file di data/bosses/ è completo (corpo in 3D, attacchi e disegni che il gioco ha,
 ## speciale, mossa della linea, tana), e nel duello di prova Tab li fa girare tutti.
 ## Opzioni (dopo --): --shots=<cartella> fotografa ognuno (con uno schermo), --quit-at-end.
 ## L'ultima riga dice "Boss: tutto come previsto (N controlli)." o quanti sono sbagliati.
@@ -8,10 +8,7 @@ extends Node
 const FOLDER: String = "res://data/bosses/"
 const DUEL: String = "res://scenes/tests/test_boss_duel.tscn"
 const EFFECTS: AttackEffectsConfig = preload("res://data/config/attack_effects.tres")
-const CORRUPTION: CorruptionConfig = preload("res://data/config/corruption.tres")
 const CHART: TypeChart = preload("res://data/types/chart.tres")
-## Un occhio acceso, nella maschera: di sicuro più di così.
-const LIT: int = 200
 const FRAMES: int = 150
 
 var _checks: int = 0
@@ -38,10 +35,9 @@ func _ready() -> void:
 
 func _check_data(boss: BossData) -> void:
 	var who: String = boss.display_name
-	var sprite: Texture2D = boss.monster.sprite_at(boss.stage - 1)
-	_check("%s: ha un disegno" % who, sprite != null)
-	_check("%s: ha gli occhi segnati, sempre rossi" % who, Array(CORRUPTION.eye_mask(sprite).get_data()).any(func(v: int) -> bool: return v >= LIT))
-	_check("%s: due elementi, vita, Squilibrio, altezza" % who, boss.types.size() == 2 and boss.max_hp > 0.0 and boss.stagger_hits > 0 and boss.sprite_size > 0.0)
+	_check("%s: ha un corpo in 3D, col suo ritratto" % who, boss.body != null and boss.body.duel_scene != null and boss.body.portrait != null and boss.body.height > 0.0)
+	_check("%s: e il corpo ha un nome, anche in mezzo a una frase" % who, not boss.title().is_empty() and not boss.title_inside().is_empty())
+	_check("%s: due elementi, vita, Squilibrio" % who, boss.types.size() == 2 and boss.max_hp > 0.0 and boss.stagger_hits > 0)
 	_check("%s: qualcosa lo mette a terra" % who, _weaknesses(boss) > 0)
 	_check("%s: almeno quattro attacchi" % who, boss.attacks.size() >= 4)
 	for attack: BossAttackData in boss.attacks:

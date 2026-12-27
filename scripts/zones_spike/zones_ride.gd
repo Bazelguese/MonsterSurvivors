@@ -10,7 +10,7 @@ extends Node
 signal mounted_changed(monster: int)
 ## Quante volte più veloce va il domatore, quanto sta in alto, quanto si allontana la camera.
 signal pace_changed(multiplier: float)
-signal seat_changed(height: float)
+signal seat_changed(seat: Transform3D, side: float)
 signal camera_pulled(multiplier: float)
 ## Lo slancio, da 0 a 1.
 signal momentum_changed(share: float)
@@ -168,9 +168,9 @@ func on_stronghold_entered(_index: int) -> void:
 
 
 ## Da collegare al segnale saddle_changed della squadra.
-func on_saddle_changed(height: float) -> void:
+func on_saddle_changed(seat: Transform3D, side: float) -> void:
 	if _mounted >= 0:
-		seat_changed.emit(height)
+		seat_changed.emit(seat, side)
 
 
 ## Da ZonesEvents: la grande carica comincia (si sale subito in sella) o finisce.
@@ -303,7 +303,7 @@ func dismount() -> void:
 	momentum_changed.emit(0.0)
 	_tell_pace()
 	camera_pulled.emit(1.0)
-	seat_changed.emit(0.0)
+	seat_changed.emit(Transform3D.IDENTITY, 0.0)
 
 
 func _ride(moved: Vector2, sim_delta: float) -> void:

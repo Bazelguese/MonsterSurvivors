@@ -47,6 +47,7 @@ const SHOVE_SPEED: float = 16.0
 @onready var _body: MeshInstance3D = $Body
 
 var _model: TamerModel
+var _look: TamerLook
 
 var hp: int = 0
 var _sim_speed: float = 1.0
@@ -82,18 +83,19 @@ var _pace: float = 1.0
 # Quanto manca della spinta che ha preso.
 var _shove: Vector2 = Vector2.ZERO
 var _seat: float = 0.0
+var _body_rest: Vector3 = Vector3.ZERO
 # Il cerchio da cui non può uscire (la tana del gigante, prova della brughiera).
 var _fence: Vector2 = Vector2.ZERO
 var _fence_radius: float = INF
-# In sella si vede più piccolo e un po' dietro, così non copre chi lo porta.
+# La capsula in sella è più piccola, così non copre chi la porta.
 const SEATED_SIZE: float = 0.62
-const SEATED_BACK: float = 0.5
 
 
 func _ready() -> void:
 	# Una copia per questa run: le carte di level-up la cambiano senza toccare il file.
 	data = data.duplicate() as TamerData
 	hp = data.max_hp
+	_body_rest = _body.position
 	if model_scene != null:
 		_body.queue_free()
 		_model = model_scene.instantiate() as TamerModel
@@ -123,11 +125,16 @@ func on_silhouettes_toggled(shown: bool) -> void:
 	FigureSilhouette.dress(_body, FigureSilhouette.make(map_shape, map_look) if shown else null, null)
 
 
+## Da collegare al segnale look_chosen della schermata di scelta, che arriva prima della classe: cosa indossa.
+func on_look_chosen(look: TamerLook) -> void:
+	_look = look
+
+
 ## Da collegare al segnale class_chosen della schermata di scelta: ogni classe ha la sua testa.
 func on_class_chosen(tamer_class: ClassData) -> void:
 	if _model == null or tamer_class == null or tamer_class.tamer_model == null:
 		return
-	_model.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	_model.wear_look(_look, tamer_class)
 	_body = _model.body()
 	on_silhouettes_toggled(_silhouetted)
 
@@ -271,37 +278,24 @@ func on_fence_changed(center: Vector2, radius: float) -> void:
 	_fence_radius = radius
 
 
-## Da collegare al segnale seat_changed della sella: il corpo sta così in alto, sopra
-## il mostro. È solo da vedere: la sua posizione resta quella a terra.
-func on_seat_changed(height: float) -> void:
+## Da collegare al segnale seat_changed della sella: il corpo sta sul dorso del mostro (seat, contato
+## da terra), girato dalla parte in cui guarda lui (side, sullo schermo; 0 = a piedi). È solo da
+## vedere: la sua posizione resta quella a terra.
+func on_seat_changed(seat: Transform3D, side: float) -> void:
+	_seat = seat.origin.y if side != 0.0 else 0.0
 	if _model != null:
-		_seat_model(height)
+		_model.on_seat_changed(seat, side)
 		return
-	_body.position.y += height - _seat
-	_seat = height
-	var riding: bool = height > 0.0
-	_body.scale = Vector3.ONE * (SEATED_SIZE if riding else 1.0)
-	var back: Vector2 = CameraConfig.turn_ground(Vector2.UP, _view_turn) * SEATED_BACK if riding else Vector2.ZERO
-	_body.position.x = back.x
-	_body.position.z = back.y
+	_body.position = _body_rest + (seat.origin if side != 0.0 else Vector3.ZERO)
+	_body.scale = Vector3.ONE * (SEATED_SIZE if side != 0.0 else 1.0)
 	var shadow: Node3D = get_node_or_null(^"Shadow")
 	if shadow != null:
-		shadow.visible = height <= 0.0
+		shadow.visible = side == 0.0
 
 
 ## Quanto è alto da terra il dorso su cui sta (0 = a piedi; per le prove).
 func seat_height() -> float:
 	return _seat
-
-
-# Il bacino sul dorso, e un po' dietro il disegno del mostro.
-func _seat_model(height: float) -> void:
-	_seat = height
-	var riding: bool = height > 0.0
-	var raised: float = height - _model.config.seated_hips * _model.config.seated_size if riding else 0.0
-	var back: Vector2 = CameraConfig.turn_ground(Vector2.UP, _view_turn) * _model.config.seated_back if riding else Vector2.ZERO
-	_model.position = Vector3(back.x, raised, back.y)
-	_model.on_seat_changed(riding, raised)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
