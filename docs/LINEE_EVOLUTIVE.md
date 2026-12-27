@@ -2914,7 +2914,7 @@ Chiesto da Davide ("vorrei creare nuovi mostri"). Con le 36 linee ogni combinazi
 
 ---
 
-## 37. Fuoco — Grillo lottatore (stadi 1 e 2 scelti, 2026-12-27)
+## 37. Fuoco — Grillo lottatore (tre stadi scelti, 2026-12-27)
 
 ### L'idea: il lottatore che canta le scintille
 
@@ -2995,6 +2995,13 @@ two front wings raised high behind its back like a solid fan, red-orange wing pl
 ```
 
 **Cosa guardare:** le ali sono piastre solide che salgono dietro il dorso a ventaglio, col bordo in fiamme e le venature scure? Non coprono le zampe spinose e la cresta? Il contorno resta grosso come nel resto del grillo?
+
+**Stadio 3 scelto (2026-12-27):** la seconda prova con le ali aggiunte nell'editor (`art/concept/grillo_3.png`, sprite `art/sprites/grillo_3.png`). Due correzioni di Claude:
+
+- **i colori:** passando dall'editor tutto il grillo era cambiato di tinta (zampe quasi nere, pancia grigia, testa più spenta). Il `concept` è già corretto: i colori sono riportati a quelli della seconda prova, contati sulle parti che l'editor non doveva toccare (scarto medio da 18 a 5 su 255). Le ali restano come le ha fatte l'editor;
+- **i ritocchi dello sprite** (`grillo_3` in `tools/sprite_retouch.json`): le punte delle mandibole tornano arancio acceso come allo stadio 2 (regola 14), e il riflesso dell'occhio, venuto verde acqua, diventa bianco caldo.
+
+Da nero: stadio 1 pallina con le ginocchia a punta, stadio 2 testa con le tenaglie, stadio 3 ventaglio alto dietro un lottatore con le zampe spinose.
 
 ### La prima stesura (superata il 2026-12-27)
 
