@@ -165,6 +165,9 @@ enum AllyTarget { NONE, MATE, HURT, STANDING }
 ## Chi è stato scelto (ally): il domatore, o nessuno; da 0 in su è il mostro.
 const ALLY_TAMER: int = -1
 const ALLY_NONE: int = -2
+## Quanto dura uno stato che vale solo stando dentro (state_inside_only): poco
+## più di uno scatto dell'area.
+const INSIDE_SECONDS: float = 0.4
 ## Contro chi una mossa fa più male (strong_against). HELD: rallentato, stordito
 ## o fermo in una trappola (non chi è lento di suo).
 enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
@@ -919,6 +922,23 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var lodge_damage: float = 0.0
 @export var lodge_max: int = 0
 @export var lodge_seconds: float = 0.0
+## Bramble Patch: l'area ferisce solo chi ci si muove dentro, anche spinto:
+## damage_per_second è il danno per ogni unità di strada. Al lancio dà il segno e basta.
+@export var hurts_walkers: bool = false
+## Bramble Patch: resta tanti secondi in più per ogni altra mossa del suo
+## elemento usata intanto, fino a longer_max.
+@export var longer_with_element: float = 0.0
+@export var longer_max: float = 0.0
+## Fairy Ring: lo stato vale solo finché si sta dentro l'area.
+@export var state_inside_only: bool = false
+## Fairy Ring: ogni mostro ne tiene una sola; la nuova toglie la vecchia.
+@export var one_per_monster: bool = false
+## Flytrap: chi è preso resta chiuso finché la trappola non si riapre.
+@export var holds_prey: bool = false
+## Thorn Volley: colpi in più per ogni trappola, zona, muro o creatura della
+## squadra, fino a extra_max.
+@export var extra_per_thing: int = 0
+@export var extra_max: int = 0
 
 @export_group("Mosse comuni")
 ## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).
@@ -954,6 +974,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
+## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
+var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
@@ -1061,6 +1083,11 @@ func element_state() -> TypeData.ElementState:
 	return type.element_state
 
 
+## I colpi in più con tante cose della squadra sul campo.
+func extra_for(things: int) -> int:
+	return mini(things * extra_per_thing, extra_max)
+
+
 ## Mette sul colpo attack gli stati di questa mossa: quello del suo elemento
 ## (coi numeri della mossa o, se non li ha, con quelli dell'elemento) e il
 ## terrore delle mosse di controllo. damage_scale moltiplica il danno della
@@ -1092,6 +1119,8 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 		TypeData.ElementState.WEAKENED:
 			attack.weaken_fraction = MonsterStatsConfig.stronger_share((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, affinity)
 			attack.weaken_seconds = (weaken_seconds if weaken_seconds > 0.0 else seconds) * longer
+			if state_inside_only:
+				attack.weaken_seconds = INSIDE_SECONDS
 		TypeData.ElementState.CONFUSED:
 			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * steady
 		TypeData.ElementState.CHARGED:

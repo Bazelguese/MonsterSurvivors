@@ -40,5 +40,6 @@ vfx = 6
 vfx_sheet = ExtResource("vfx_own")
 effect = 0
 damage = 5.0
+weaken_fraction = 0.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

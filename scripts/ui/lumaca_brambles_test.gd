@@ -307,7 +307,7 @@ func _test_patch() -> void:
 	for k: int in events.size():
 		ok = ok and events[k][7] == k and (events[k][4] as Vector2).distance_to(launch[2]) < SAME_POINT and _near(events[k][6], technique.radius * lerpf(1.0, _data.bramble_max_size_multiplier, float(k) / steps))
 	_check(group, "il cerchio attorno a lei cresce come la scia (raggio %.2f fino a x%.1f)" % [technique.radius, _data.bramble_max_size_multiplier], ok, "%d gradini" % events.size())
-	var tick: float = technique.damage_per_second * CombatSystem.BURN_TICK
+	var tick: float = technique.damage_per_second  # per unità di strada
 	var stings: Array = _areas.filter(func(h: Array) -> bool: return h[0] > launch[4] and (h[2] as Vector2).distance_to(launch[2]) < SAME_POINT and (h[5] as AttackInfo).thorns and (h[5] as AttackInfo).technique == technique)
 	var stings_ok: bool = stings.size() >= 10
 	for h: Array in stings:

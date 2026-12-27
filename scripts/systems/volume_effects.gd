@@ -612,6 +612,17 @@ func _update_lights(sim_delta: float) -> void:
 	_g_lit = any
 
 
+## Da collegare al segnale volume_ended di AttackEffects: quello che resta a
+## terra in at sparisce al prossimo fotogramma.
+func on_volume_ended(at: Vector2) -> void:
+	for e: int in _effects:
+		if _e_follow[e] == 0 and _e_pos[e].is_equal_approx(at):
+			_e_duration[e] = minf(_e_duration[e], _e_age[e])
+	for l: int in _layers:
+		if _l_flags[l] & (LAYER_FOLLOWS | LAYER_FLIES) == 0 and (_l_pos[l] - _l_offset[l]).is_equal_approx(at):
+			_l_duration[l] = minf(_l_duration[l], _l_age[l])
+
+
 ## Toglie subito tutto quello che è in corso (serve alla galleria di prova).
 func clear() -> void:
 	_layers = 0

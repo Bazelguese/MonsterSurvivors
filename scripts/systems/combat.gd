@@ -76,6 +76,10 @@ signal trap_placed(center: Vector2, radius: float, seconds: float, color: Color)
 ## La trappola posata in center non c'è più (scattata, scaduta o tolta perché
 ## ce n'erano troppe).
 signal trap_removed(center: Vector2)
+## Un'area che resta è finita prima del tempo (chi la disegna la toglie).
+signal ground_area_ended(center: Vector2)
+## Quante cose della squadra ci sono sul campo: trappole, zone, muri, creature.
+signal things_counted(count: int)
 ## Una foglia del Ventaglio di foglie è volata da start a end; hits: i nemici
 ## che ha preso, in ordine (il primo è quello spinto, gli altri trapassati).
 signal leaf_flew(start: Vector2, end: Vector2, hits: PackedVector2Array)
@@ -153,6 +157,8 @@ const HEAL_TICK: float = 1.0
 ## cristallo (solo da vedere: lo disegna AttackEffects).
 const GOLDEN_ANGLE: float = 2.39996323
 const CRYSTAL_FLASH_RADIUS: float = 0.45
+## Ogni quanto i rovi guardano quanta strada ha fatto chi c'è dentro.
+const WALK_TICK: float = 0.1
 ## Quanto è largo lo scoppio dei cristalli conficcati (solo da vedere).
 const LODGED_BURST_RADIUS: float = 0.9
 ## Per cercare i nemici vicini uno dopo l'altro si salta chi è più vicino
@@ -351,6 +357,9 @@ var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
 # scatta, raggio dello scoppio, colore, mostro]).
 var _brambles: Array[Bramble] = []
 var _next_bramble: int = 0
+# Le creature evocate, e l'ultimo conto detto (things_counted).
+var _creatures: int = 0
+var _things_told: int = 0
 var _next_group: int = 0
 var _maxed_groups: Dictionary = {}
 var _trail_groups: Dictionary = {}
@@ -418,6 +427,7 @@ func _process(delta: float) -> void:
 	_update_bloodlusts(sim_delta)
 	_update_m33a(sim_delta)  # Passo M33a
 	_update_m33b(sim_delta)  # Passo M33b
+	_tell_things()
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -483,6 +493,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		var grown: float = _strip_brambles(monster, a, size)
 		damage_scale *= 1.0 + technique.strip_damage_bonus * grown
 		knock_scale = 1.0 + technique.strip_knockback_bonus * grown
+	technique.extra_hits = technique.extra_for(_count_things())
+	_lengthen(technique)
+	if technique.one_per_monster:
+		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, passive, damage_scale, origin)
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
@@ -560,10 +574,16 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				var group: int = _new_group()
 				# L'area a terra: una, o i cerchi in fila dell'anello (passo M24).
 				for spot: Array in _ground_spots(technique, shape, pieces[k], pieces[k + 1], size):
+					var tick: float = BURN_TICK
 					var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+					if technique.hurts_walkers:
+						# Guarda spesso quanta strada fa chi c'è dentro; il danno è per unità.
+						tick = WALK_TICK
+						ground.damage = technique.damage_per_second * damage_scale
+						ground.hurts_walkers = true
 					if technique.thorns and _grows(monster):
 						# I rovi del Campo di rovi, quando lo lancia la lumaca, crescono come la scia.
-						var bramble: Bramble = _add_bramble(shape, spot[0], spot[1], spot[2], ground, burn_seconds, BURN_TICK, monster, group, 0.0, technique.vfx, technique.vfx_sheet)
+						var bramble: Bramble = _add_bramble(shape, spot[0], spot[1], spot[2], ground, burn_seconds, tick, monster, group, 0.0, technique.vfx, technique.vfx_sheet)
 						# Passo M24: con la Forma dell'area che resta seguono la lumaca.
 						if technique.follows_caster:
 							_follow_bramble(bramble, monster, origin)
@@ -581,7 +601,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 							living.trap_attack = attack.with_damage(attack.damage)
 							living.trap_scale = technique.launch_growth
 					else:
-						_add_burn([spot[0], spot[1], spot[2], ground, burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
+						_add_burn([spot[0], spot[1], spot[2], ground, burn_seconds, 0.0, technique.type, shape, tick], technique.vfx, technique.vfx_sheet)
 			# Blaze Trail col suo Finale: quando lo scatto arriva, tutta la scia
 			# si accende insieme e colpisce chi ci sta sopra.
 			if technique.trail_flash > 0.0 and technique.effect == TechniqueData.Effect.DASH_AND_BURN:
@@ -825,7 +845,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.lodge_seconds = technique.lodge_seconds
 	# Passo N7: un Campo al lancio fa solo il primo scatto della sua area.
 	if technique.no_launch_hit:
-		attack.damage = technique.damage_per_second * BURN_TICK * damage_scale
+		attack.damage = 0.0 if technique.hurts_walkers else technique.damage_per_second * BURN_TICK * damage_scale
 	attack.pierce_growth = technique.pierce_growth
 	attack.pierce_growth_max = technique.pierce_growth_max
 	if technique.burning_focus > 0.0:
@@ -1297,7 +1317,7 @@ func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: Tec
 ## aperto size gradi; senza mira (passo M24, Forma del cono di Thorn Volley)
 ## tutto attorno, lunghe size, a distanze uguali. Vuoto se non ha lunghezza.
 static func leaf_ends(technique: TechniqueData, a: Vector2, b: Vector2, size: float) -> PackedVector2Array:
-	var count: int = maxi(technique.hits, 1)
+	var count: int = maxi(technique.hits + technique.extra_hits, 1)
 	var degrees: float = size
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		b = a + Vector2.RIGHT * size
@@ -1656,8 +1676,9 @@ func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attac
 		attack.stun_seconds = maxf(attack.stun_seconds, technique.stun_seconds)
 	else:
 		attack.single_target = true
-		attack.stun_seconds = technique.stun_seconds
-		attack.pin_seconds = technique.stun_seconds
+		# Flytrap: chi è preso ci resta finché la pianta non si riapre.
+		attack.stun_seconds = technique.reopen_seconds if technique.holds_prey else technique.stun_seconds
+		attack.pin_seconds = attack.stun_seconds
 	# Passo M24, in fondo alla voce: secondi in cui resta chiusa (Flytrap),
 	# quante volte ha mangiato, se è nata da un'altra (Puffball, Finale),
 	# raggio e danno di quando è nata (per farla crescere), scale, e quante
@@ -1695,6 +1716,61 @@ func _update_trap_lures() -> void:
 	_trap_lure_centers = centers
 	_trap_lure_radii = radii
 	trap_lures_changed.emit(centers, radii)
+
+
+# Quante cose della squadra ci sono sul campo: ogni trappola, ogni zona di una
+# mossa (una volta sola anche se è fatta di più pezzi; le scie degli attacchi
+# base no), ogni esca, ogni muro, ogni creatura evocata.
+func _count_things() -> int:
+	var zones: Dictionary = {}
+	for burn: Array in _burns:
+		var hit: AttackInfo = burn[3]
+		if hit.technique != null and hit.technique.damage_per_second > 0.0:
+			zones[[hit.source, hit.technique]] = true
+	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
+
+
+func _tell_things() -> void:
+	var count: int = _count_things()
+	if count != _things_told:
+		_things_told = count
+		things_counted.emit(count)
+
+
+## Da collegare al segnale summons_changed delle creature evocate.
+func on_summons_changed(count: int) -> void:
+	_creatures = count
+
+
+# Bramble Patch: una mossa dello stesso elemento fa durare di più i rovi che
+# ci sono (un'altra Bramble Patch no).
+func _lengthen(technique: TechniqueData) -> void:
+	for burn: Array in _burns:
+		var field: TechniqueData = (burn[3] as AttackInfo).technique
+		if field == null or field.longer_with_element <= 0.0 or field.source_file() == technique.source_file() or field.type != technique.type:
+			continue
+		if burn.size() == 12:
+			burn.append(0.0)
+		var more: float = minf(field.longer_with_element, field.longer_max - (burn[12] as float))
+		if more <= 0.0:
+			continue
+		burn[12] += more
+		burn[4] += more
+		burn[9] += more
+
+
+# Fairy Ring: ogni mostro ne tiene una sola.
+func _end_older(technique: TechniqueData, monster: int) -> void:
+	for k: int in range(_burns.size() - 1, -1, -1):
+		var hit: AttackInfo = _burns[k][3]
+		if hit.source == monster and hit.technique != null and hit.technique.source_file() == technique.source_file():
+			ground_area_ended.emit(_burns[k][0])
+			_burns.remove_at(k)
+	for k: int in range(_living.size() - 1, -1, -1):
+		var hit: AttackInfo = _living[k].attack
+		if hit.source == monster and hit.technique != null and hit.technique.source_file() == technique.source_file():
+			ground_area_ended.emit(_living[k].a)
+			_living.remove_at(k)
 
 
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio

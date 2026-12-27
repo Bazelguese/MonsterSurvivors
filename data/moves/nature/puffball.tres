@@ -46,5 +46,6 @@ max_active = 6
 trap_count = 3
 trap_spread = 1.6
 burst_radius = 1.8
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

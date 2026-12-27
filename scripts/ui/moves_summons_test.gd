@@ -31,7 +31,7 @@ const TASSO: MonsterData = preload("res://data/monsters/tasso_occhi.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
 ## Le mosse: [mossa, chi la impara, cartella, obiettivo della riga, stato, alterazioni nel gioco].
 const MOVES: Array = [
-	[SPROUTLINGS, LUMACA, "/nature", MoveEntry.Goal.BRAMBLE_KILLS, TypeData.ElementState.WEAKENED, ["summon_shape", "summon_finale", "sproutlings_shape"]],
+	[SPROUTLINGS, LUMACA, "/nature", MoveEntry.Goal.BRAMBLE_KILLS, TypeData.ElementState.NONE, ["summon_shape", "summon_finale", "sproutlings_shape"]],
 	[SHADOW_BROOD, TASSO, "/corruption", MoveEntry.Goal.ENEMIES_CORRUPTED, TypeData.ElementState.CORRUPTED, ["summon_shape", "summon_finale", "shadow_brood_trade"]],
 ]
 ## Le pose: [mossa, alterazioni prese].
@@ -218,7 +218,7 @@ func _test_sproutlings() -> void:
 	var lost: float = ENEMY_HP - horde._hp[i] if i != -1 else 0.0
 	var bites: int = roundi(lost / live.damage)
 	_check(tag, "chi è dentro il cerchio è morso più volte, %s a morso (%s in %s s)" % [_num(live.damage), _num(lost), _num(WAIT_BITES)], i != -1 and bites >= 2 and absf(lost - bites * live.damage) <= DAMAGE_TOLERANCE * bites, "")
-	_check(tag, "ed è indebolito (lo stato della Natura)", i != -1 and horde._status[i] & Horde.STATUS_WEAKENED != 0, "")
+	_check(tag, "e porta il segno della Natura, senza indebolito", i != -1 and horde._mark[i] != 0 and horde._status[i] & Horde.STATUS_WEAKENED == 0, "")
 	_check(tag, "chi è fuori dal cerchio: mai morso", is_equal_approx(_hp_at(outside), ENEMY_HP), "")
 	var bite_shown: Array = _shown.filter(func(s: Array) -> bool: return s[3] == live.vfx_sheet)
 	_check(tag, "a ogni morso l'effetto del morso (il foglio della mossa) sul nemico", bite_shown.size() == bites, "%d effetti, %d morsi" % [bite_shown.size(), bites])

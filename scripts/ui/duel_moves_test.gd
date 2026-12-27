@@ -697,7 +697,7 @@ const TABLE: Dictionary = {
 	"earth/sinkhole": [M, PREP, 15], "earth/crystal_shower": [M, PREP, 28], "earth/upheaval": [P, PREP, 45],
 	"earth/rampart": [L, PREP, 0], "signatures/fault_line": [M, CLOSE, 24], "signatures/undermine": [P, CLOSE, 40],
 	"nature/spore_burst": [L, PREP, 8], "nature/fairy_ring": [L, PREP, 0], "nature/puffball": [L, PREP, 0],
-	"nature/bramble_patch": [M, PREP, 10], "nature/thorn_volley": [M, CLOSE, 30], "nature/flytrap": [M, PREP, 0],
+	"nature/bramble_patch": [M, PREP, 10], "nature/thorn_volley": [M, PUSH, 30], "nature/flytrap": [M, PREP, 0],
 	"nature/honeypot": [M, PREP, 0], "nature/sproutlings": [P, PREP, 0],
 	"signatures/unfurl": [M, CLOSE, 10], "signatures/frond_fan": [M, PREP, 25],
 	"air/wind_shear": [L, PUSH, 16], "air/sirocco": [L, PREP, 8], "air/slipstream": [M, PREP, 24],
@@ -1072,6 +1072,7 @@ func _check_nature() -> void:
 	_with(LUMACA, ["nature/puffball"])
 	_use(0, 1)
 	_same(_next_round(), 16, "Puffball: due attacchi, due funghi")
+	_check(not _states().has(S.WEAKENED) and _duel._moves.placed[0].effect.weakens > 0.0, "Puffball: non indebolisce, quell'attacco è un po' più debole")
 	_same(_next_round(), 8, "e il terzo")
 	_with(LUMACA, ["nature/bramble_patch", "nature/spore_burst"])
 	_use(0, 1)

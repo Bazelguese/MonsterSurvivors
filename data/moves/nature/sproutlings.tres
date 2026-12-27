@@ -48,5 +48,6 @@ summon_bite_seconds = 0.7
 summon_speed = 5.0
 summon_size = 0.75
 summon_sprite = ExtResource("3")
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

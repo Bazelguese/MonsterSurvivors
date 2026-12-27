@@ -232,15 +232,17 @@ Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene 
 
 La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumaca restano fuori (Unfurl strappa i rovi, Frond Fan spinge e fa crescere i rovi), e i rovi che crescono col tempo sono la sua meccanica: restano solo suoi. Lo **Slancio** del codice passa al catalogo dell'**Aria** (Davide, 2026-12-03): il potenziamento di velocità è dell'Aria, la Natura non ha quel gesto.
 
+*Riviste col passo N7 (2026-12-27): a indebolire sono solo Spore Burst e Fairy Ring; le altre che colpiscono lasciano il segno della Natura. Schede in `nuovo_sistema/mosse_di_natura.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Spore Burst** | Sbuffo di spore | Cono | Poco danno, ma indebolisce molto chi è nel cono | Leggera (forte di effetto) | nuova |
-| 2 | **Thorn Volley** | Raffica di spine | Cono | Una raffica di spine davanti a sé | Media | nuova |
+| 1 | **Spore Burst** | Sbuffo di spore | Cono | Uno sbuffo di spore a cono: poco danno, e chi è preso resta molto indebolito | Leggera (forte di effetto) | nuova |
+| 2 | **Thorn Volley** | Raffica di spine | Cono | Spine a ventaglio, ognuna sul primo nemico che trova. Una in più per ogni trappola, zona, muro o creatura della squadra, al massimo 6 | Media | nuova |
 | 3 | **Bloom** | Sboccio | Onda attorno a sé | Un anello di petali si apre attorno al mostro e si allarga piano | Leggera | nuova; in italiano non "Fioritura": è la reazione Acqua + Natura |
-| 4 | **Bramble Patch** | Roveto | Area che resta | Un cerchio di rovi che ferisce chi ci sta dentro | Media | dal codice (Campo di rovi) |
-| 5 | **Fairy Ring** | Cerchio delle fate | Area che resta | Un cerchio di funghi che dura a lungo: poco danno, ma indebolisce chi ci entra | Leggera | nuova |
-| 6 | **Flytrap** | Pianta carnivora | Trappola | Una pianta a terra si chiude sul primo nemico che la tocca: tanto danno e lo tiene fermo (**stordito**, è una mossa di controllo); poi si riapre per il prossimo | Media | nuova |
-| 7 | **Puffball** | Vescia | Trappola | Semina tre funghi a terra: chi li calpesta li fa scoppiare in una nube di spore | Leggera | nuova |
+| 4 | **Bramble Patch** | Roveto | Area che resta | Rovi attorno al mostro: ferisce solo chi ci si muove dentro, anche spinto, di più se fa tanta strada. Durano di più per ogni altra mossa di Natura usata intanto | Media | dal codice (Campo di rovi) |
+| 5 | **Fairy Ring** | Cerchio delle fate | Area che resta | Un cerchio di funghi che resta a lungo: chi è dentro è indebolito, appena esce torna forte. Uno per mostro | Leggera | nuova |
+| 6 | **Flytrap** | Pianta carnivora | Trappola | Una pianta carnivora: morde forte il primo che la tocca e lo tiene chiuso finché non si riapre | Media | nuova |
+| 7 | **Puffball** | Vescia | Trappola | Tre funghi: chi ne pesta uno lo fa scoppiare, un po' di danno e il segno a chi è attorno | Leggera | nuova |
 | 8 | **Honeypot** | Vaso di miele | Esca | Un fiore dolcissimo dove si mira: per qualche secondo attira i nemici vicini | Media | nuova |
 | 9 | **Sproutlings** | Germogli | Evocazione | Tre germogli che combattono da soli per qualche secondo; ogni nemico che uccidono ne fa nascere un altro, fino a un massimo | Pesante | nuova |
 

@@ -176,6 +176,8 @@ signal radar_changed(center: Vector2, positions: PackedVector2Array)
 ## (NO_ENEMY = nessuno). Parte a ogni frame finché qualcuno insegue.
 signal hunt_targets_changed(hunters: PackedInt32Array, targets: PackedVector2Array)
 
+## Chi manca dai rovi da più di tanto ci rientra da capo.
+const WALK_GAP_SECONDS: float = 0.25
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
 const STRIDE: int = 20
@@ -388,6 +390,11 @@ var _mark_uses: PackedByteArray = PackedByteArray()
 var _mark_worth: PackedFloat32Array = PackedFloat32Array()
 var _spent_worth: PackedFloat32Array = PackedFloat32Array()
 var _mark_once: PackedInt32Array = PackedInt32Array()
+# I rovi (Bramble Patch): dov'era e quando all'ultimo sguardo, e la strada che
+# deve ancora pagare.
+var _walk_from: PackedVector2Array = PackedVector2Array()
+var _walk_time: PackedFloat32Array = PackedFloat32Array()
+var _walked: PackedFloat32Array = PackedFloat32Array()
 var _charge_left: PackedFloat32Array = PackedFloat32Array()
 var _charge_source: PackedInt32Array = PackedInt32Array()
 var _charge_technique: Array[TechniqueData] = []
@@ -727,6 +734,9 @@ func _ready() -> void:
 	_pass_attack.resize(config.capacity)
 	_mark_uses.resize(config.capacity)
 	_mark_once.resize(config.capacity)
+	_walk_from.resize(config.capacity)
+	_walk_time.resize(config.capacity)
+	_walked.resize(config.capacity)
 	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
 	_hook_left.resize(config.capacity)
@@ -1084,6 +1094,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_purifying[i] = 0
 		_pulled_serial[i] = 0
 		_mark_once[i] = 0
+		_walk_time[i] = -1.0
+		_walked[i] = 0.0
 		_fall_held[i] = 0
 		_lodged[i] = 0
 		_lodge_left[i] = 0.0
@@ -1510,8 +1522,10 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	# Passo M33a: di vetro, un colpo che lo lascia sotto la soglia lo manda in frantumi.
 	if _m33a_on and _glass_left[i] > 0.0 and _hp[i] > 0.0 and _hp[i] < _kind_max_hp[_type[i]] * _glass_threshold[i]:
 		_hp[i] = 0.0
-	_flash_left[i] = _flash_seconds
-	if _hit_positions.size() < config.hit_reports_per_frame:
+	# Un colpo che lascia solo il segno non scrive numeri.
+	if damage > 0.0:
+		_flash_left[i] = _flash_seconds
+	if damage > 0.0 and _hit_positions.size() < config.hit_reports_per_frame:
 		_hit_positions.append(_pos[i])
 		_hit_amounts.append(damage)
 		_hit_colors.append(_bit_color.get(attack_bit, Color.WHITE))
@@ -1572,6 +1586,23 @@ func _burst_lodged(i: int) -> void:
 	_apply_damage(i, total, _type_bit.get(crystals.attack_type, 0), false, 1.0, false)
 	_set_hitter(source, by)
 	lodged_burst.emit(_pos[i], crystals)
+
+
+# Il nemico i è sui rovi: paga la strada fatta dall'ultimo sguardo, un'unità
+# alla volta. Chi sta fermo non si fa niente. Su due rovi insieme paga una volta.
+func _walk_on_thorns(i: int, attack: AttackInfo, attack_bit: int) -> void:
+	if attack.thorns and _hit_source >= 0:
+		_thorn_source[i] = _hit_source
+		_thorn_time[i] = _anim_time
+	if _anim_time - _walk_time[i] < WALK_GAP_SECONDS and _walk_time[i] >= 0.0:
+		_walked[i] += _pos[i].distance_to(_walk_from[i])
+	_walk_from[i] = _pos[i]
+	_walk_time[i] = _anim_time
+	if _walked[i] < 1.0:
+		return
+	var road: float = _walked[i]
+	_walked[i] = 0.0
+	_apply_damage(i, attack.damage * road, attack_bit, false, 1.0, false)
 
 
 func _drop_lodged(i: int) -> void:
@@ -2224,6 +2255,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			continue
 		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
 		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
+			continue
+		if attack.hurts_walkers:
+			_walk_on_thorns(i, attack, attack_bit)
 			continue
 		struck += 1
 		var rooted: bool = _rooted_before(i, attack)
@@ -3953,6 +3987,9 @@ func _remove_dead() -> void:
 		_mark_worth[i] = _mark_worth[last]
 		_spent_worth[i] = _spent_worth[last]
 		_mark_once[i] = _mark_once[last]
+		_walk_from[i] = _walk_from[last]
+		_walk_time[i] = _walk_time[last]
+		_walked[i] = _walked[last]
 		_unbalance_falls[i] = _unbalance_falls[last]
 		_fall_held[i] = _fall_held[last]
 		_lodged[i] = _lodged[last]

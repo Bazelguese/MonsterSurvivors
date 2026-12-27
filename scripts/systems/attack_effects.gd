@@ -32,6 +32,8 @@ signal volume_strength_changed(strength: float)
 ## volume: toglili tutti (da collegare a clear) e mandali avanti di tanti
 ## secondi (da collegare a advance).
 signal volumes_cleared
+## Da collegare a on_volume_ended di VolumeEffects: un effetto che resta finisce adesso.
+signal volume_ended(at: Vector2)
 signal volumes_advanced(seconds: float)
 
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
@@ -500,6 +502,14 @@ func on_trap_removed(center: Vector2) -> void:
 		if _sheet[i] == Sheet.SHIELD and _follow[i] == 0 and _pos[i] == center:
 			_duration[i] = _age[i]  # sparisce al prossimo frame
 			return
+
+
+## Da collegare al segnale ground_area_ended del combattimento.
+func on_ground_area_ended(center: Vector2) -> void:
+	for i: int in _active:
+		if _follow[i] == 0 and _pos[i] == center:
+			_duration[i] = minf(_duration[i], _age[i])
+	volume_ended.emit(center)
 
 
 ## Da collegare al segnale sphere_dropped della squadra (Gemmazione): la

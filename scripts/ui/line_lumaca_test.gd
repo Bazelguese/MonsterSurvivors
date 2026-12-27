@@ -366,12 +366,10 @@ func _test_field(slot: int) -> void:
 	_check(group, "senza mira: il cerchio è attorno a lei, raggio %.2f (base %.1f per l'Area)" % [technique.radius, source.radius], (launch[2] as Vector2).distance_to(center) < 0.001 and _near(technique.radius, source.radius * area), "a %.3f da lei" % (launch[2] as Vector2).distance_to(center))
 	var first: Array = hits[0]
 	var attack: AttackInfo = first[4]
-	var weaken: float = source.type.state_amount
-	var weaken_for: float = source.type.state_seconds
-	_check(group, "colpo al lancio: %.2f di Natura nel cerchio, della lumaca, fa reagire, indebolisce (-%.0f%% al domatore) per %.1f s, non rallenta" % [technique.damage, weaken * 100.0, weaken_for], first[5] == launch[4] and first[1] == TechniqueData.Shape.CIRCLE and (first[2] as Vector2).distance_to(center) < 0.001 and _near(first[3], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == LUMACA and attack.can_react and _near(attack.weaken_fraction, weaken) and _near(attack.weaken_seconds, weaken_for) and attack.slow_seconds == 0.0 and attack.knockback == 0.0, "danno %.2f, indebolisce %.2f per %.2f, rallenta per %.2f" % [attack.damage, attack.weaken_fraction, attack.weaken_seconds, attack.slow_seconds])
+	_check(group, "al lancio nessun danno: solo il segno della Natura nel cerchio, della lumaca, che fa reagire", first[5] == launch[4] and first[1] == TechniqueData.Shape.CIRCLE and (first[2] as Vector2).distance_to(center) < 0.001 and _near(first[3], technique.radius) and _near(attack.damage, 0.0) and attack.leaves_mark and attack.attack_type == source.type and attack.source == LUMACA and attack.can_react and attack.weaken_seconds == 0.0 and attack.slow_seconds == 0.0 and attack.knockback == 0.0, "danno %.2f, indebolisce %.2f per %.2f, rallenta per %.2f" % [attack.damage, attack.weaken_fraction, attack.weaken_seconds, attack.slow_seconds])
 	var ticks: Array = hits.slice(1)
-	var expected_ticks: int = roundi(technique.duration / CombatSystem.BURN_TICK)
-	var tick_damage: float = technique.damage_per_second * CombatSystem.BURN_TICK
+	var expected_ticks: int = roundi(technique.duration / CombatSystem.WALK_TICK)
+	var tick_damage: float = technique.damage_per_second
 	var ticks_ok: bool = absi(ticks.size() - expected_ticks) <= 1
 	# Dal passo M16 i rovi del Campo, quando lo lancia lei, crescono come la
 	# scia (la scena non ascolta bramble_grown, così il combattimento li fa
@@ -384,9 +382,9 @@ func _test_field(slot: int) -> void:
 		var level: int = roundi((tick[3] / technique.radius - 1.0) / (_data.bramble_max_size_multiplier - 1.0) * steps)
 		var share: float = float(level) / steps
 		seen[level] = true
-		ticks_ok = ticks_ok and tick[1] == TechniqueData.Shape.CIRCLE and (tick[2] as Vector2).distance_to(center) < 0.001 and _near(tick[3], technique.radius * lerpf(1.0, _data.bramble_max_size_multiplier, share)) and _near(tick[7], tick_damage * lerpf(1.0, _data.bramble_max_damage_multiplier, share)) and sting.source == LUMACA and not sting.can_react and _near(sting.weaken_fraction, weaken) and _near(sting.weaken_seconds, weaken_for)
+		ticks_ok = ticks_ok and tick[1] == TechniqueData.Shape.CIRCLE and (tick[2] as Vector2).distance_to(center) < 0.001 and _near(tick[3], technique.radius * lerpf(1.0, _data.bramble_max_size_multiplier, share)) and _near(tick[7], tick_damage * lerpf(1.0, _data.bramble_max_damage_multiplier, share)) and sting.source == LUMACA and not sting.can_react and sting.hurts_walkers and sting.weaken_seconds == 0.0
 	var span: float = (ticks[ticks.size() - 1][0] - launch[0]) if not ticks.is_empty() else 0.0
-	_check(group, "poi resta %.1f s: %d punture da %.2f (%.2f al secondo), che crescono coi rovi fino a x%.1f e indeboliscono anche loro" % [technique.duration, expected_ticks, tick_damage, technique.damage_per_second, _data.bramble_max_damage_multiplier], ticks_ok and seen.size() == _data.bramble_growth_steps + 1 and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s, gradini %s" % [ticks.size(), span, seen.keys()])
+	_check(group, "poi resta %.1f s: guarda %d volte chi si muove, %.2f per unità di strada, che cresce coi rovi fino a x%.1f" % [technique.duration, expected_ticks, tick_damage, _data.bramble_max_damage_multiplier], ticks_ok and seen.size() == _data.bramble_growth_steps + 1 and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s, gradini %s" % [ticks.size(), span, seen.keys()])
 	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[0] >= start and (g[2] as Vector2).distance_to(center) < 0.001)
 	_check(group, "a terra si vedono gli spuntoni (SPIKES) nel cerchio per %.1f s (la scena non ha BrambleView: si vedono fissi come prima)" % technique.duration, ground.size() == 1 and ground[0][1] == TechniqueData.Shape.CIRCLE and _near(ground[0][3], technique.radius) and _near(ground[0][4], technique.duration) and ground[0][5] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
 	_check(group, "sono i suoi rovi (contano per Linfa vitale e Semi)", source.thorns and technique.thorns, "")

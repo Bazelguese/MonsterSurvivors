@@ -201,13 +201,15 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Natura: cose che restano e crescono
 
+*Riviste col passo N7 (2026-12-27). Spore Burst e Honeypot si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
 | Spore Burst | L | Prepara | Danno 8. L'indebolito è più forte: i colpi del boss fanno il 40% del danno |
 | Fairy Ring | L | Prepara | Nessun danno al lancio; resta 4 turni da 4 e ogni volta lo indebolisce di nuovo |
-| Puffball | L | Prepara | Trappola: 3 funghi, il boss ne pesta uno a ogni attacco. Ognuno 8 danni e indebolito |
+| Puffball | L | Prepara | 3 funghi: a ogni attacco il boss ne pesta uno, 8 danni, e quell'attacco fa il 20% in meno |
 | Bramble Patch | M | Prepara | Danno 10, poi resta 3 turni da 10. Ogni altra mossa di Natura lo allunga di un turno, fino a 6 |
-| Thorn Volley | M | Chiude | 5 spine da 6, **più una per ogni cosa che resta sul boss** (al massimo 9) |
+| Thorn Volley | M | Spinge | 5 spine da 6, **più una per ogni cosa che resta sul boss** (al massimo 9) |
 | Flytrap | M | Prepara | Trappola: al prossimo attacco si chiude, 25 danni e quell'attacco è perso. Poi si riapre: al turno dopo ancora 15 danni, senza fermarlo |
 | Honeypot | M | Prepara | Provoca: il prossimo attacco va su chi l'ha lanciata, che prende metà danno. Se resta in piedi, il miele cura la squadra e il domatore del 10% |
 | Sproutlings | P | Prepara | 3 germogli per 3 turni, 6 danni l'uno. A ogni turno ne nasce un altro, fino a 5 |

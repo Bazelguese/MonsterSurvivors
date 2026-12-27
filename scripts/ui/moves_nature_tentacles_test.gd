@@ -40,7 +40,7 @@ const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alter
 ## Le mosse nuove: [mossa, gesto, genere, riga della lumaca (livello, o 0 =
 ## da obiettivo), stato che lascia in mano alla lumaca].
 const NEW_MOVES: Array = [
-	[THORN_VOLLEY, TechniqueData.Gesture.CONE, TechniqueData.MoveKind.ELEMENT, 6, TypeData.ElementState.WEAKENED],
+	[THORN_VOLLEY, TechniqueData.Gesture.CONE, TechniqueData.MoveKind.ELEMENT, 6, TypeData.ElementState.NONE],
 	[FAIRY_RING, TechniqueData.Gesture.LINGERING_AREA, TechniqueData.MoveKind.ELEMENT, 3, TypeData.ElementState.WEAKENED],
 	[HONEYPOT, TechniqueData.Gesture.LURE, TechniqueData.MoveKind.ELEMENT, 9, TypeData.ElementState.WEAKENED],
 	[GRAPPLE, TechniqueData.Gesture.PULL, TechniqueData.MoveKind.BODY, 12, TypeData.ElementState.WEAKENED],
@@ -182,6 +182,8 @@ func _run() -> void:
 	await _test_cone_ring(TANGLE)
 	await _test_thorn_ring()
 	await _test_thorn_burst()
+	await _test_bramble_walk()
+	await _test_bramble_longer()
 	await _test_bramble_ring()
 	await _test_brambles_follow()
 	await _test_fairy_follows()
@@ -210,8 +212,8 @@ func _check_data() -> void:
 		var gesture_ok: bool = move.gesture == row[1] and (row[2] == TechniqueData.MoveKind.BODY or move.type.gestures.has(move.gesture))
 		_check(tag, "genere e gesto giusti (%s), nella cartella giusta; in mano alla lumaca è di Natura" % TechniqueData.Gesture.keys()[row[1]], move.move_kind == row[2] and gesture_ok and folder_ok and element != null and element.display_name == "Natura", "genere %d, gesto %d" % [move.move_kind, move.gesture])
 		var state: TypeData.ElementState = element.element_state if move.leaves_element_state else TypeData.ElementState.NONE
-		var said: String = "lascia l'indebolito (lo stato della Natura)" if row[4] != TypeData.ElementState.NONE else "non lascia lo stato: è una mossa di controllo (stordisce)"
-		_check(tag, said, state == row[4] and (row[4] != TypeData.ElementState.NONE or move.stun_seconds > 0.0), "")
+		var said: String = "lascia l'indebolito (lo stato della Natura)" if row[4] != TypeData.ElementState.NONE else "non indebolisce: lascia il segno e basta"
+		_check(tag, said, state == row[4] and move.leaves_mark, "")
 		var entry: MoveEntry = _lumaca_row(move.display_name)
 		var where: String = ("livello %d" % row[3]) if row[3] > 0 else "obiettivo \"rovi al massimo\""
 		var row_ok: bool = entry != null and entry.move == move
@@ -271,7 +273,7 @@ func _test_thorn_volley() -> void:
 		spread_ok = spread_ok and (spines[k][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and (spines[k][2] as Vector2).distance_to(end) <= SIZE_TOLERANCE
 	_check(tag, "%d spine sparse su tutto il cono (%s°), lunghe %s" % [live.hits, _num(live.angle_degrees), _num(live.attack_range)], spread_ok, str(spines.size()))
 	var i: int = _find(front)
-	_check(tag, "chi è davanti prende una spina (%s di danno), indebolito, e non è spinto" % _num(live.damage), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_WEAKENED != 0 and horde._knock[i] == Vector2.ZERO, "vita persa %s" % (_num(ENEMY_HP - horde._hp[i]) if i != -1 else "?"))
+	_check(tag, "chi è davanti prende una spina (%s di danno), non indebolito, e non è spinto" % _num(live.damage), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_WEAKENED == 0 and horde._knock[i] == Vector2.ZERO, "vita persa %s" % (_num(ENEMY_HP - horde._hp[i]) if i != -1 else "?"))
 	_check(tag, "chi è dietro di lui non è preso (la spina non trapassa); chi è fuori dal cono neanche", is_equal_approx(_hp_at(behind), ENEMY_HP) and is_equal_approx(_hp_at(aside), ENEMY_HP), "")
 	var hits: Array = _technique_areas(live)
 	_check(tag, "solo la prima spina fa reagire", hits.filter(func(h: Array) -> bool: return (h[4] as AttackInfo).can_react).size() <= 1, "")
@@ -302,8 +304,18 @@ func _test_fairy_ring() -> void:
 	var lost: float = ENEMY_HP - horde._hp[i] if i != -1 else 0.0
 	var expected: float = live.damage + live.damage_per_second * WAIT_TICKS
 	_check(tag, "chi è dentro: il lancio e poi %s al secondo (%s in %s s)" % [_num(live.damage_per_second), _num(lost), _num(WAIT_TICKS)], lost >= expected - live.damage_per_second * 0.5 and lost <= expected + live.damage_per_second * 0.5, "atteso circa %s" % _num(expected))
-	_check(tag, "ed è indebolito del %d%% per %s s (lo stato normale della Natura: %s s)" % [roundi(live.weaken_fraction * 100.0), _num(live.weaken_seconds), _num(live.type.state_seconds)], i != -1 and is_equal_approx(horde._weaken_factor[i], 1.0 - live.weaken_fraction) and horde._weaken_left[i] > live.weaken_seconds - WAIT_TICKS and live.weaken_seconds > live.type.state_seconds, "")
+	_check(tag, "ed è indebolito del %d%% finché ci sta" % roundi(live.weaken_fraction * 100.0), i != -1 and is_equal_approx(horde._weaken_factor[i], 1.0 - live.weaken_fraction) and horde._status[i] & Horde.STATUS_WEAKENED != 0, "")
 	_check(tag, "chi è fuori: niente", is_equal_approx(_hp_at(outside), ENEMY_HP), "")
+	horde._pos[i] = outside + Vector2(3.0, 0.0)
+	await _wait(TechniqueData.INSIDE_SECONDS + WAIT_SHORT)
+	_check(tag, "appena esce torna forte", horde._status[i] & Horde.STATUS_WEAKENED == 0, "")
+	_check(tag, "un altro cerchio dello stesso mostro toglie il primo", combat._burns.size() == 1, "")
+	var ended: Array = []
+	var note: Callable = func(at: Vector2) -> void: ended.append(at)
+	combat.ground_area_ended.connect(note)
+	combat.on_technique_launched(0, live, origin, center + Vector2(4.0, 0.0), center + Vector2(4.0, 0.0))
+	combat.ground_area_ended.disconnect(note)
+	_check(tag, "ne resta uno, dove l'ha messo adesso (e chi lo disegna lo sa)", combat._burns.size() == 1 and (combat._burns[0][0] as Vector2).x > center.x + 3.0 and ended == [center], str(combat._burns.size()))
 	_check_volumes(tag, [_library_volume(FAIRY_RING.vfx_sheet)])
 
 
@@ -394,7 +406,7 @@ func _test_flytrap() -> void:
 	_check(tag, "chiusa, non prende il prossimo (%s s dopo)" % _num(live.reopen_seconds * 0.5), is_equal_approx(horde._hp[big], ENEMY_HP), "")
 	await _wait(live.reopen_seconds * 0.5 + WAIT_SHORT)
 	_capturing = false
-	_check(tag, "dopo %s s si riapre e prende il prossimo: %s di danno, stordito %s s" % [_num(live.reopen_seconds), _num(live.damage), _num(live.stun_seconds)], absf(ENEMY_HP - horde._hp[big] - live.damage) <= DAMAGE_TOLERANCE and horde._status[big] & Horde.STATUS_STUN != 0 and horde._stun_left[big] <= live.stun_seconds and horde._stun_left[big] > live.stun_seconds - WAIT_SHORT * 3.0, "stordito %s" % _num(horde._stun_left[big]))
+	_check(tag, "dopo %s s si riapre e prende il prossimo: %s di danno, chiuso lì %s s, finché si riapre" % [_num(live.reopen_seconds), _num(live.damage), _num(live.reopen_seconds)], absf(ENEMY_HP - horde._hp[big] - live.damage) <= DAMAGE_TOLERANCE and horde._status[big] & Horde.STATUS_STUN != 0 and horde._stun_left[big] <= live.reopen_seconds and horde._stun_left[big] > live.reopen_seconds - WAIT_SHORT * 3.0, "stordito %s" % _num(horde._stun_left[big]))
 	_check(tag, "non lascia lo stato della Natura (è una mossa di controllo)", horde._status[big] & Horde.STATUS_WEAKENED == 0, "")
 	_check_volumes(tag, [_library_volume(FLYTRAP.vfx_sheet)])
 
@@ -475,6 +487,71 @@ func _test_thorn_burst() -> void:
 	_check(tag, "con altre due nella raffica: %d spine (2 in più per ognuna), stesso danno ognuna" % (THORN_VOLLEY.hits + 4), _spines(live).size() == THORN_VOLLEY.hits + 4 and is_equal_approx(live.damage, THORN_VOLLEY.damage) and burst.burst == MoveAlterationData.Burst.PER_OTHER, str(_spines(live).size()))
 
 
+# Fa andare il nemico i a velocity unità al secondo per tanti secondi di gioco.
+func _walk(i: int, velocity: Vector2, seconds: float) -> void:
+	_free_still(i)
+	var until: float = _game_time + seconds
+	var last: float = _game_time
+	while _game_time < until:
+		await get_tree().process_frame
+		horde._pos[i] += velocity * (_game_time - last)
+		last = _game_time
+
+
+# Bramble Patch: chi ci sta fermo non si fa niente, chi cammina paga la strada.
+func _test_bramble_walk() -> void:
+	var tag: String = "Bramble Patch"
+	var live: TechniqueData = _live(BRAMBLE_PATCH)
+	var origin: Vector2 = _caster()
+	await _clear_field()
+	var still: Vector2 = origin + Vector2(0.0, 1.0)
+	var start: Vector2 = origin + Vector2(-2.0, -1.0)
+	_place(still, ENEMY_HP)
+	var walker: int = _place(start, ENEMY_HP)
+	_launch(live, origin)
+	_check(tag, "al lancio nessun danno, solo il segno", is_equal_approx(_hp_at(still), ENEMY_HP) and horde._mark[_find(still)] != 0 and horde._status[_find(still)] == 0, "")
+	await _walk(walker, Vector2(2.0, 0.0), 2.0)
+	var road: float = horde._pos[walker].distance_to(start)
+	var lost: float = ENEMY_HP - horde._hp[walker]
+	var each: float = lost / maxf(road, 0.01)
+	_check(tag, "chi fa %s unità di strada perde %s (%s per unità; ne scrive una alla volta)" % [_num(road), _num(lost), _num(each)], each > live.damage_per_second * 0.6 and each < live.damage_per_second * 1.6, "")
+	_check(tag, "chi sta fermo non si fa niente", is_equal_approx(_hp_at(still), ENEMY_HP), "")
+	horde._pin_left[walker] = INF
+
+
+# Bramble Patch: ogni altra mossa di Natura li fa durare di più, fino a un massimo.
+func _test_bramble_longer() -> void:
+	var tag: String = "Bramble Patch"
+	var live: TechniqueData = _live(BRAMBLE_PATCH)
+	var spores: TechniqueData = _live(SPORE_BURST)
+	var origin: Vector2 = _caster()
+	await _clear_field()
+	_launch(live, origin)
+	var before: float = combat._brambles[0].burn[4]
+	_launch(spores, origin)
+	_check(tag, "una mossa di Natura li fa durare %s s in più" % _num(live.longer_with_element), is_equal_approx(combat._brambles[0].burn[4] as float, before + live.longer_with_element), "")
+	for k: int in 6:
+		_launch(spores, origin)
+	_check(tag, "al massimo %s s in più" % _num(live.longer_max), is_equal_approx(combat._brambles[0].burn[4] as float, before + live.longer_max), "")
+	_launch(live, origin)
+	_check(tag, "un'altra Bramble Patch no", is_equal_approx(combat._brambles[0].burn[4] as float, before + live.longer_max), "")
+	# Thorn Volley conta le cose sul campo.
+	await _clear_field()
+	var volley: TechniqueData = _live(THORN_VOLLEY)
+	_launch(live, origin)
+	_launch(_live(PUFFBALL), origin)
+	_begin_capture()
+	_launch(volley, origin)
+	_capturing = false
+	_check("Thorn Volley", "coi rovi e tre funghi sul campo parte con 4 spine in più (%d)" % _spines(volley).size(), _spines(volley).size() == volley.hits + 4, "")
+	combat.on_summons_changed(20)
+	_begin_capture()
+	_launch(volley, origin)
+	_capturing = false
+	combat.on_summons_changed(0)
+	_check("Thorn Volley", "con tantissime cose al massimo %d in più" % volley.extra_max, _spines(volley).size() == volley.hits + volley.extra_max, str(_spines(volley).size()))
+
+
 # Bramble Patch con la sua Forma: un anello vuoto al centro, largo il doppio.
 # Chi è nel buco non è preso né punto; a terra i rovi stanno in fila
 # sull'anello (crescono come gli altri della lumaca).
@@ -495,7 +572,7 @@ func _test_bramble_ring() -> void:
 	_begin_capture()
 	_launch(ring, origin)
 	var hits: Array = _technique_areas(ring)
-	_check(tag, "al lancio un cerchio di raggio %s (il doppio) col buco di %s, stesso danno" % [_num(outer), _num(hole)], hits.size() == 1 and absf(hits[0][3] - outer) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).inner_radius, hole) and is_equal_approx((hits[0][4] as AttackInfo).damage, BRAMBLE_PATCH.damage), str(hits.size()))
+	_check(tag, "al lancio un cerchio di raggio %s (il doppio) col buco di %s, niente danno: solo il segno" % [_num(outer), _num(hole)], hits.size() == 1 and absf(hits[0][3] - outer) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).inner_radius, hole) and is_equal_approx((hits[0][4] as AttackInfo).damage, BRAMBLE_PATCH.damage), str(hits.size()))
 	var pieces: int = combat._brambles.size()
 	var ok: bool = pieces >= 3
 	var group: int = combat._brambles[0].group if pieces > 0 else -1
@@ -509,7 +586,7 @@ func _test_bramble_ring() -> void:
 	_check(tag, "a terra %d rovi in fila sull'anello (larghi %s), che si toccano senza sovrapporsi, un gruppo solo" % [pieces, _num(outer - hole)], ok, "")
 	await _wait(WAIT_TICKS)
 	_capturing = false
-	_check(tag, "chi è sull'anello è preso e punto; chi è nel buco e chi è fuori mai", _hp_at(on_ring) < ENEMY_HP - BRAMBLE_PATCH.damage and is_equal_approx(_hp_at(in_hole), ENEMY_HP) and is_equal_approx(_hp_at(outside), ENEMY_HP), "%s, %s" % [_num(ENEMY_HP - _hp_at(on_ring)), _num(ENEMY_HP - _hp_at(in_hole))])
+	_check(tag, "chi è sull'anello fermo non si fa niente, ed è segnato; chi è nel buco e chi è fuori mai", is_equal_approx(_hp_at(on_ring), ENEMY_HP) and horde._mark[_find(on_ring)] != 0 and horde._mark[_find(in_hole)] == 0 and is_equal_approx(_hp_at(in_hole), ENEMY_HP) and is_equal_approx(_hp_at(outside), ENEMY_HP), "%s, %s" % [_num(ENEMY_HP - _hp_at(on_ring)), _num(ENEMY_HP - _hp_at(in_hole))])
 
 
 # Bramble Patch con la Forma dell'area che resta: i rovi della lumaca la
@@ -535,11 +612,11 @@ func _test_brambles_follow() -> void:
 	await _wait(WAIT_SHORT)
 	_caster_shift = shift
 	await _wait(WAIT_SHORT)
-	var reached: float = _hp_at(origin + shift)
-	await _wait(WAIT_TICKS)
+	var walker: int = _find(origin + shift)
+	await _walk(walker, Vector2(2.0, 0.0), 1.0)
 	_capturing = false
 	_check(tag, "con: spostata la lumaca, il rovo va con lei", combat._brambles.size() == 1 and (combat._brambles[0].burn[0] as Vector2).distance_to(origin + shift) <= SIZE_TOLERANCE, "")
-	_check(tag, "chi è dove è arrivato è punto ed è indebolito", _hp_at(origin + shift) < reached and horde._status[_find(origin + shift)] & Horde.STATUS_WEAKENED != 0, "")
+	_check(tag, "chi cammina dove è arrivato è punto", horde._hp[walker] < ENEMY_HP, "")
 	_check(tag, "chi lo disegna lo sa (il rovo si rifà vedere nel posto nuovo, allo stesso gradino o più su)", not _grown.is_empty() and (_grown[_grown.size() - 1][1] as Vector2).distance_to(origin + shift) <= SIZE_TOLERANCE, str(_grown.size()))
 	_caster_shift = Vector2.ZERO
 

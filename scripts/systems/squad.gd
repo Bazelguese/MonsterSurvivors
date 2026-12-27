@@ -393,6 +393,7 @@ var _chosen_passives: Array[PassiveData] = []
 var _passive_timer: PackedFloat32Array = PackedFloat32Array()  # Guscio a punte: secondi al prossimo colpo
 var _spike_count: PackedInt32Array = PackedInt32Array()  # Spuntoni a grappolo: Spuntoni lanciati
 var _claw_count: PackedInt32Array = PackedInt32Array()  # Morso mostruoso: graffi dall'ultimo morso
+var _things: int = 0  # cose della squadra sul campo (things_counted)
 var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi che restano dell'attacco in corso
 var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
 var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
@@ -4624,6 +4625,15 @@ func _refresh_monster(monster: int) -> void:
 	_emit_values(monster)
 
 
+## Da collegare al segnale things_counted del combattimento: Thorn Volley ha
+## una spina in più per ogni cosa della squadra sul campo.
+func on_things_counted(count: int) -> void:
+	_things = count
+	for live: TechniqueData in _techniques:
+		if live != null:
+			live.extra_hits = live.extra_for(count)
+
+
 # La tecnica in campo = la base (file + carte) per le statistiche del suo
 # mostro. Potenza: danno e danno nel tempo. Ricarica: la ricarica si divide
 # (più alta = torna prima). Portata: gittata. Area: raggio, larghezza e
@@ -4645,6 +4655,7 @@ func _refresh_technique(slot: int) -> void:
 	live.damage = base.damage * power
 	live.damage_per_second = base.damage_per_second * power
 	live.lodge_damage = base.lodge_damage * power
+	live.extra_hits = live.extra_for(_things)
 	# La bruciatura (lo stato del Fuoco) segue la Potenza: quella della mossa o,
 	# se non ne ha, quella del suo elemento (TechniqueData.fill_states).
 	var burn_dps: float = base.burn_damage_per_second

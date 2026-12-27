@@ -467,13 +467,18 @@ func _check_state(count: int, move: TechniqueData) -> void:
 	var bit: int = Horde._state_bit(state)
 	var seconds: float = move.type.state_seconds
 	var right: int = 0
+	if state == TypeData.ElementState.NONE:
+		for k: int in count:
+			right += 1 if _horde._status[_enemies[k]] == 0 else 0
+		_check("stato: nessuno, lascia il segno e basta", right == count, "%d su %d" % [right, count])
+		return
 	var detail: PackedStringArray = PackedStringArray()
 	for k: int in count:
 		var i: int = _enemies[k]
 		var left: float = _state_left(i, state)
 		var ok: bool = bit != 0 and _horde._status[i] == bit and left <= seconds + 0.0001 and left >= seconds - 1.0
 		if state == TypeData.ElementState.WEAKENED:
-			ok = ok and is_equal_approx(_horde._weaken_factor[i], 1.0 - move.type.state_amount)
+			ok = ok and is_equal_approx(_horde._weaken_factor[i], 1.0 - (move.weaken_fraction if move.weaken_fraction > 0.0 else move.type.state_amount))
 		if ok:
 			right += 1
 		else:

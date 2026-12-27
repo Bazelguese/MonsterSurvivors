@@ -50,5 +50,6 @@ stun_seconds = 1.5
 max_active = 2
 reopen_seconds = 2.0
 leaves_element_state = false
+holds_prey = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

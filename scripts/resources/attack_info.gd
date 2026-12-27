@@ -195,6 +195,8 @@ var hold_down: float = 0.0
 var lodge_damage: float = 0.0
 var lodge_max: int = 0
 var lodge_seconds: float = 0.0
+## Ferisce solo chi si è mosso: damage è il danno per ogni unità di strada (Bramble Patch).
+var hurts_walkers: bool = false
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData

@@ -38,7 +38,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.damage > 0.0:
 		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
-		parts.append("%s al secondo" % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
+		parts.append(("%s per ogni passo di chi ci si muove dentro, chi sta fermo non si fa niente" if technique.hurts_walkers else "%s al secondo") % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
 	if technique.no_launch_hit:
 		parts.append("resta %s s" % _number(technique.duration))
 	if technique.by_zone:
@@ -242,6 +242,16 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("lo sbilanciato vale per %d cadute" % technique.unbalance_falls)
 	if technique.holds_fallen:
 		parts.append("chi è a terra lì dentro ci resta finché non si richiude")
+	if technique.longer_with_element > 0.0:
+		parts.append("ogni altra mossa %s la fa durare %s s in più, al massimo %s" % ["del suo elemento", _number(technique.longer_with_element), _number(technique.longer_max)])
+	if technique.state_inside_only:
+		parts.append("solo finché ci sta dentro")
+	if technique.one_per_monster:
+		parts.append("una sola alla volta")
+	if technique.holds_prey:
+		parts.append("chi è preso resta chiuso finché si riapre, %s s" % _number(technique.reopen_seconds))
+	if technique.extra_max > 0:
+		parts.append("+%d per ogni trappola, zona, muro o creatura della squadra, al massimo +%d" % [technique.extra_per_thing, technique.extra_max])
 	if technique.lodge_max > 0:
 		parts.append("i cristalli restano conficcati, al massimo %d: quando il nemico cade scoppiano, %s l'uno" % [technique.lodge_max, _number(technique.lodge_damage)])
 	if technique.mark_uses > 1:
