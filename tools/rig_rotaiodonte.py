@@ -1,0 +1,95 @@
+"""Ricetta di Rotaiodonte (barracuda, stadio 3): il pesce-drago arrotolato a esse, con la corrente che gli corre sulla
+schiena e la bocca accesa. Il corpo ondeggia dalla testa alla coda. Si sforna con python3 tools/rig_bake.py rotaiodonte."""
+
+import rig_fish
+from rig_core import Part, smooth_shape, step
+from rig_fish import Fish
+
+NAME = "barracuda_3"
+PICTURE = "barracuda_3"
+BLOCK = 1.0
+INK = (32, 14, 18)
+INK_MAX = 0.16
+SPUR = 7.0
+TIDY = True
+FLOATS = True
+BLUE, BLUE_DARK = (52, 128, 200), (36, 78, 140)
+THROAT = (74, 30, 16)
+ROLES = rig_fish.ROLES
+LEGS = []
+
+BONES = [
+    ("body", None, (160, 112), (160, 86)),
+    ("neck", "body", (148, 114), (118, 130)),
+    ("head", "neck", (112, 138), (30, 186)),
+    ("jaw", "head", (92, 184), (46, 222)),
+    ("lid", "head", (78, 160), (80, 174)),
+    ("horn", "head", (76, 138), (80, 100)),
+    ("fin", "neck", (106, 172), (138, 168)),
+    ("sail", "body", (134, 98), (160, 60)), ("sail2", "body", (164, 92), (180, 76)),
+    ("c1", "body", (182, 114), (210, 136)), ("c2", "c1", (212, 138), (200, 170)), ("c3", "c2", (196, 174), (172, 200)), ("c4", "c3", (170, 204), (200, 226)), ("tail", "c4", (208, 222), (240, 206)),
+]
+LOOSE = [("horn", 0.2, 170.0, 11.0), ("sail", 0.2, 150.0, 10.0), ("sail2", 0.25, 150.0, 10.0), ("tail", 0.3, 110.0, 9.0), ("fin", 0.3, 130.0, 9.0)]
+FISH = Fish(spine=[("neck", 4.6, 0.0), ("head", -3.4, 0.08), ("c1", 4.4, 0.12), ("c2", 5.8, 0.26), ("c3", 7.0, 0.4), ("c4", 8.0, 0.54), ("tail", 14.0, 0.68)], fins=[(("fin",), 1.0, 12.0, 0.6, 0.0), (("sail",), 1.0, 3.0, 0.25, 0.4), (("sail2",), 1.0, 4.0, 0.25, 0.7)],
+            jaw=8.0, shut=-20.0, tilt=0.7, droop={"neck": 9.0, "head": -10.0, "c1": -3.0, "c2": -3.0, "c3": 6.0, "c4": 4.0, "tail": -14.0}, hover=10.0, down=4.0, dive=30.0, pace=0.5)
+
+HEAD = [(0, 190), (24, 184), (42, 168), (50, 150), (66, 140), (84, 126), (96, 112), (112, 102), (120, 108), (130, 108), (128, 116), (116, 124), (108, 140), (104, 150), (110, 160), (106, 172), (104, 190), (96, 196), (84, 194), (78, 180), (66, 180), (56, 184), (50, 196), (42, 200), (36, 210), (12, 208), (0, 202)]
+JAW = [(32, 224), (34, 214), (44, 208), (46, 202), (52, 206), (56, 204), (62, 206), (66, 198), (74, 196), (78, 190), (84, 184), (92, 184), (98, 194), (88, 200), (80, 204), (68, 220), (54, 230), (42, 230), (42, 224)]
+GLOW = [(46, 192), (56, 182), (68, 178), (82, 178), (84, 186), (78, 194), (68, 202), (60, 208), (50, 208), (44, 200)]
+HORN = [(66, 142), (68, 118), (74, 100), (80, 96), (86, 100), (84, 114), (90, 126), (86, 136), (76, 144)]
+FIN = [(100, 188), (102, 168), (112, 162), (138, 162), (144, 168), (136, 178), (124, 188), (108, 192)]
+SAIL = [(116, 106), (124, 92), (140, 68), (152, 58), (162, 54), (168, 62), (160, 74), (158, 84), (154, 92), (140, 98), (132, 104)]
+SAIL2 = [(152, 97), (158, 86), (168, 76), (180, 70), (186, 76), (182, 86), (174, 92), (162, 96)]
+
+
+def build_parts(src):
+    new = lambda name, bones: Part(name, bones, BLOCK, INK)
+    skin = lambda c: (c.max(-1) > 0.25) & (c[..., 0] < c[..., 2] + 0.05)
+    parts = []
+    for name, shape, root in (("sail", SAIL, [(120, 112), (124, 98), (142, 92), (156, 92), (150, 108), (134, 116)]), ("sail2", SAIL2, [(154, 102), (158, 92), (172, 88), (178, 96), (168, 106)]), ("horn", HORN, [(68, 146), (72, 132), (84, 128), (90, 136), (82, 148)])):
+        part = new(name, [name]).reach(smooth_shape(root), like=skin)
+        part.take(src, shape)
+        parts.append(part)
+    head = new("head", ["head"]).reach(smooth_shape([(80, 150), (100, 128), (120, 116), (126, 130), (118, 156), (100, 172)]), like=skin)
+    head.take(src, HEAD)
+    fin = new("fin", ["fin"]).reach(smooth_shape([(94, 184), (98, 166), (112, 160), (120, 170), (112, 184)]), like=skin)
+    fin.take(src, FIN)
+    jaw = new("jaw", ["jaw"]).reach([(76, 196), (84, 180), (98, 174), (102, 188), (90, 198)], like=skin)
+    jaw.take(src, JAW, [HEAD])
+    glow = new("glow", ["head", "jaw"]).reach(keeps=True)
+    glow.fill([(50, 192), (60, 178), (84, 170), (92, 184), (80, 196), (66, 208), (54, 206)], THROAT)
+    glow.take(src, GLOW, [HEAD, JAW])
+    body = new("body", ["neck", "body", "c1", "c2", "c3", "c4", "tail"])
+    body.reach(smooth_shape([(92, 170), (92, 146), (108, 118), (136, 98), (160, 94), (160, 118), (140, 140), (124, 166), (106, 178)]), like=skin)
+    body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], parts + [head, fin, jaw, glow])
+    lid = new("lid", ["lid"])
+    lid.fill([(73, 170), (80, 162), (86, 158), (86, 168), (80, 174), (74, 174)], BLUE_DARK)
+    lid.fill([(73, 168), (80, 160), (86, 157), (85, 165), (76, 172)], BLUE)
+    return parts[:2] + [body, fin, parts[2], glow, jaw, head, lid]
+
+
+def weigh(part, w):
+    x, y = w.x, w.y
+    if part.name == "body":
+        # Lungo la esse: prima verso destra e in giu', poi indietro, poi avanti.
+        neck = step(160, 132, x) * step(200, 180, y)
+        c1 = step(170, 194, x) * step(178, 160, y)
+        c2 = step(128, 152, y) * step(170, 188, x)
+        back = step(134, 148, x)      # il mento sta in basso anche lui, ma e' della testa
+        c3 = step(166, 184, y) * back
+        c4 = step(204, 222, y) * back
+        tail = step(202, 218, x) * step(176, 190, y)
+        rest = 1.0
+        for bone, much in (("tail", tail), ("c4", c4), ("c3", c3), ("c2", c2), ("c1", c1), ("neck", neck)):
+            w.put(bone, rest * much)
+            rest = rest * (1 - much)
+        w.put("body", rest)
+    elif part.name == "glow":
+        low = step(186, 206, y)
+        w.put("jaw", low).put("head", 1 - low)
+    else:
+        w.chain(part.bones, 5.0)
+
+
+def clips():
+    return rig_fish.clips(FISH)

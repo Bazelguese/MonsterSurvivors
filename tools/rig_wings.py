@@ -22,6 +22,10 @@ BEATS = {
     "trionfa": [(0, 0), (0.09, -0.5), (0.27, 1.2), (0.45, -0.4), (0.53, -0.3), (0.7, 1.0), (0.87, -0.3), (1.12, 0)],
     "sussulta": [(0, 0), (0.08, 0.9), (0.3, 0.5), (0.6, 0)],
 }
+# Lo stesso gesto ha un nome diverso in ogni famiglia.
+BEATS["artiglia"] = BEATS["morde"]
+BEATS["ruggisce"] = BEATS["soffia"]
+
 # Quelli che girano in tondo: quanti colpi d'ala, quanto grandi, e attorno a dove.
 ROUND = {"fermo": (1, 0.22, 0.0), "cammina": (1, 0.3, 0.05), "corre": (1, 0.55, 0.15), "galoppa": (1, 0.85, 0.3), "stanco": (1, 0.12, -0.55), "teme": (4, 0.07, -0.45), "pronto": (1, 0.16, 0.75)}
 
@@ -34,9 +38,10 @@ def late(values, seconds, loop):
     return np.interp(at - seconds, at, values)
 
 
-def flap(clips, wings, rest=0.0, round_=None):
-    """wings = [(osso, gradi, ritardo)]: gradi sotto zero per un'ala che nel disegno punta a sinistra.
-    rest = da dove cade l'ala quando va a terra, in piu'. round_ = i giri di chi li vuole diversi."""
+def flap(clips, wings, round_=None):
+    """wings = [(osso, gradi, ritardo, quanto si apre)]: gradi sotto zero per un'ala che nel disegno punta a sinistra;
+    quanto si apre (facoltativo) = chi si vede di fronte apre e chiude le ali: si allungano e si accorciano.
+    round_ = i giri di chi li vuole diversi."""
     turns = {**ROUND, **(round_ or {})}
     for title, clip in clips.items():
         s, loop = clip["seconds"], clip["loop"]
@@ -49,7 +54,9 @@ def flap(clips, wings, rest=0.0, round_=None):
             up = keys(s, [(t * s / points[-1][0], v) for t, v in points])
         else:
             continue
-        for bone, degrees, after in wings:
+        for bone, degrees, after, *wide in wings:
+            if wide:
+                clip["tracks"][f"{bone}.lungo"] = wide[0] * np.minimum(late(up, after + 0.02, loop), 0.9)
             old = clip["tracks"].get(f"{bone}.giro")
             value = degrees * late(up, after, loop)
             clip["tracks"][f"{bone}.giro"] = value if old is None else value + np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(old)), old)
