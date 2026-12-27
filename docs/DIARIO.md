@@ -5725,5 +5725,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Deciso da Claude: mentre si sceglie (carte, cimeli, patto) la squadra si rimpicciolisce e l'All-Out se ne va, se no la terza fascia copriva un muso; nel Focus la riga dei tasti è scesa nella banda nera in basso, perché in alto finiva sulla vita.
 - Costo: circa mezzo millesimo di secondo, solo quando cambia qualcosa di quello che si vede. Gli fps sul PC di Davide restano da misurare.
 - Radar, orologio, luogo e avvisi hanno ancora la veste vecchia: è il passo S2.
-- Trovati, non di questo passo: in `test_gem_cards` il controllo "solo su quella mossa" fallisce sempre, e in `test_burst_exit` due controlli del Focus riaperto falliscono a volte. Succede uguale sul codice di prima.
+- Trovati, non di questo passo: in `test_gem_cards` il controllo "solo su quella mossa" falliva sempre (corretto lo stesso giorno, voce a parte), e in `test_burst_exit` due controlli del Focus riaperto falliscono a volte. Succede uguale sul codice di prima.
 - Aperto: il giudizio di Davide. Poi S2.
+
+## 2026-12-27 — Prova delle carte gemma: il controllo "solo su quella mossa"
+
+- Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
+- Aperto: niente.
