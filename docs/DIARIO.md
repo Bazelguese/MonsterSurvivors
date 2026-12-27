@@ -5499,6 +5499,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: `test_camp_menu` (54, con le tre classi) e `test_squad_screen` (73, compreso che nessuno esca dalla sua immagine); altre 30 prove di menu, squadra, ossa e duello; tre partite automatiche brevi coi menu aperti ogni 15 secondi (arena, canyon, brughiera). Tutte a posto; guardato in foto e filmato prima e dopo.
 - Aperto: il giudizio di Davide e gli fps sul suo PC, giocando e nei menu.
 
+## 2026-12-27 — Il tono: cupo con boss horror
+
+- Davide ha chiesto se i boss bastano per l'etichetta horror e ha scelto "Cupo con boss horror". Scritto in `docs/DESIGN.md`, in fondo alle decisioni; nel gioco non cambia niente.
+- Etichette viste oggi su Steam: "Horror" c'è in Darkest Dungeon e Inscryption, non in Vampire Survivors, Halls of Torment e Cult of the Lamb.
+- Aperto: le proposte di Claude scritte lì sotto (mostri carini, brughiera che non fa paura, etichette per Steam) sono da confermare.
+
 ## 2026-12-27 — L'ombra del bivacco
 
 - Davide: "Unisci la PR 167", poi "Sistema l'ombra" (nel bivacco era staccata dai piedi).
