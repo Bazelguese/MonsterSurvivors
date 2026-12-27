@@ -3,10 +3,11 @@ occhi. La bocca nel disegno e' chiusa: mascella e gola si vedono quando la apre.
 Si sforna con python3 tools/rig_bake.py tessonasso."""
 
 import rig_badger
+import rig_badger_digger
 import rig_heavy
 import rig_moves
 from rig_core import Part, smooth_shape, step
-from rig_heavy import heavy_walk
+from rig_four import Four
 
 NAME = "tasso_2"
 PICTURE = "tasso_occhi_2"
@@ -73,7 +74,7 @@ def build_parts(src):
     parts.append(ff)
 
     body = new("body", ["chest", "body", "hips", "tail1"])
-    body.reach(smooth_shape([(66, 172), (70, 146), (82, 112), (96, 76), (110, 54), (150, 58), (200, 96), (222, 150), (214, 184), (160, 186), (100, 188)]))
+    body.reach(smooth_shape([(66, 172), (70, 146), (76, 110), (82, 70), (92, 47), (112, 45), (150, 58), (200, 96), (222, 150), (214, 184), (160, 186), (100, 188)]))
     body.take_rest(src, [(52, 160), (90, 40), (170, 46), (240, 150), (236, 196), (100, 196), (70, 186)], [tail, hf, ff])
     parts.append(body)
 
@@ -127,6 +128,4 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_heavy.clips(down=39.0, nod=14.0, chin=6.0, rump=0.0, walk=heavy_walk(0.82, 36.0, 12.0), turn=0.6, out=45.0,
-                           gains={"head.giro": 0.75, "jaw.giro": 0.7, "tail1.giro": 1.0, "tail2.giro": 1.0})
-    return rig_badger.many_eyes(made, ["lid_b", "lid_c"])
+    return rig_badger_digger.clips(Four(BONES, down=39.0, splay=(30.0, 20.0, -14.0, -10.0)))

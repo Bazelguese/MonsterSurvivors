@@ -1,0 +1,184 @@
+"""Un corpo a quattro zampe, per chi non e' un furetto: qui c'e' solo come si muove (si impenna facendo perno dietro, si pianta
+facendo perno davanti, rotola attorno al suo mezzo, la testa rientra e scatta, la coda va un osso dopo l'altro).
+Che cosa fa ognuno sta in un file per carattere: rig_ferruga_moves, rig_elmuga_moves, e cosi' via.
+
+I momenti si scrivono in una riga: ".3:27 .46:0" = a 0,3 secondi vale 27, a 0,46 torna a zero. Comincia e finisce a zero da se'
+(in tondo: finisce dove comincia). "^.4:5" = resta fermo e scatta li' in un attimo, come una macchina;
+".5~.8:17:1.5" = fra 0,5 e 0,8 trema di 1,5 attorno a 17."""
+
+import numpy as np
+
+from rig_moves import RATE, cycle, keys, paw
+from rig_ram import FEET, shake
+
+SNAP = 0.05
+CHANNELS = ("x", "y", "giro", "lungo", "largo")
+TAU = 2 * np.pi
+
+
+def moments(s, text, loop=False):
+    """Dalla riga ai momenti."""
+    points = []
+    for word in text.split():
+        head, *rest = word.split(":")
+        if "~" in head:
+            start, end = (float(v) for v in head.split("~"))
+            points += shake(start, end, float(rest[1]), float(rest[0]), float(rest[2]) if len(rest) > 2 else 0.04, False)
+        elif head[0] == "^":
+            at = float(head[1:])
+            points += [(at - SNAP, points[-1][1] if points else 0.0), (at, float(rest[0]))]
+        else:
+            points.append((float(head), float(rest[0])))
+    if points[0][0] > 0:
+        points.insert(0, (0.0, 0.0))
+    if points[-1][0] < s:
+        points.append((s, points[0][1] if loop else 0.0))
+    return points
+
+
+def curve(s, how, loop=False):
+    """Un canale intero, da una riga, da un numero fisso, da una funzione del giro (0-1) o gia' fatto."""
+    n = int(round(s * RATE)) + 1
+    if isinstance(how, str):
+        return keys(s, moments(s, how, loop))[:n]
+    if callable(how):
+        return cycle(s, how)[:n]
+    return np.full(n, float(how)) if np.isscalar(how) else np.asarray(how, float)
+
+
+class Four:
+    """Le misure che servono, prese dalle ossa. down = quanto scende quando e' a terra; splay = dove finiscono le zampe allora
+    (fn, ff, hn, hf); middle = il mezzo attorno a cui rotola; whip = come si divide la coda fra le sue ossa; late = di quanto
+    ogni osso della coda arriva dopo quello prima."""
+
+    def __init__(self, bones, down=20.0, splay=(24.0, 18.0, -10.0, -8.0), middle=None, whip=None, late=0.03, hip=None, shoulder=None):
+        at = {b[0]: np.array(b[2], float) for b in bones}
+        ends = {b[0]: np.array(b[3], float) for b in bones}
+        self.names = list(at)
+        self.pivot = at["body"]
+        self.feet = [f for f in FEET if f + "3" in at]
+        self.joints = {f: at.get(f + "1", at[f + "3"]) for f in self.feet}
+        pair = lambda a, b: (self.joints[a] + self.joints[b]) / 2
+        self.hip = np.array(hip, float) if hip else pair("hn", "hf")
+        self.shoulder = np.array(shoulder, float) if shoulder else pair("fn", "ff")
+        self.middle = np.array(middle, float) if middle else self.pivot - (0.0, 45.0)
+        self.tail = [n for n in self.names if n.startswith("tail")]
+        self.whip = whip or [1.0 / max(len(self.tail), 1)] * len(self.tail)
+        self.late, self.down, self.splay = late, down, splay
+        self.ends = ends
+
+    def turned(self, point, degrees):
+        """Di quanto si sposta un punto (avanti, in su) se il corpo gira attorno al suo perno (+ = il muso scende)."""
+        a = np.radians(degrees)
+        fore, up = self.pivot[0] - point[0], self.pivot[1] - point[1]
+        return fore * np.cos(a) + up * np.sin(a) - fore, -fore * np.sin(a) + up * np.cos(a) - up
+
+
+def act(r, s, beats=None, loop=False, **how):
+    """Un movimento. Il corpo: x, y; rear = si impenna (perno dietro); kneel = cede davanti (stesso perno); dive = si pianta
+    davanti e alza il sedere; roll = rotola (gradi, + = in avanti); front, back = quanto le zampe seguono il corpo invece di stare
+    piantate (0-1); puff = gonfio, squash = schiacciato. La testa: head = gradi, + = il muso scende; reach, nod = avanti, in giu'.
+    lid = tutti gli occhi; ears; tail = la coda intera (gradi, + = in su), wag = quanto scodinzola, wags = volte al secondo.
+    I piedi: fn_x, fn_y, fn_g (il giro)... Ogni altro nome e' un osso: jaw, crest, ruff_lungo."""
+    c = lambda name, base=0.0: curve(s, how.pop(name, base), loop)
+    n = len(c("", 0.0))
+    up, low, over, roll = c("rear"), c("kneel"), c("dive"), c("roll")
+    front, back = c("front"), c("back")
+    turn = low + over - up + roll
+    hx, hy = r.turned(r.hip, low - up)
+    sx, sy = r.turned(r.shoulder, over)
+    mx, my = r.turned(r.middle, roll)
+    t = {"body.x": c("x") - hx - sx - mx, "body.y": c("y") - hy - sy - my, "body.giro": turn}
+    fat, flat = c("puff"), c("squash")
+    for bone in ("body", "chest", "hips"):
+        t[f"{bone}.lungo"], t[f"{bone}.largo"] = fat - flat, 1.4 * fat - 0.1 * flat
+    t["head.giro"], t["head.x"], t["head.y"] = c("head"), c("reach"), -c("nod")
+    ears = c("ears")
+    t["ear_near.giro"], t["ear_far.giro"] = ears, -0.8 * ears
+    at = np.arange(n) / RATE
+    wags = max(round(s * float(how.pop("wags", 4.0))), 1) / s
+    whole = c("tail")
+    much = c("wag")
+    for i, (bone, share) in enumerate(zip(r.tail, r.whip)):
+        # In tondo il ritardo gira anche lui.
+        back_at = (at - r.late * i) % s if loop else np.maximum(at - r.late * i, 0.0)
+        t[f"{bone}.giro"] = share * (np.interp(back_at, at, whole) + np.interp(back_at, at, much) * np.sin(TAU * wags * (at - r.late * i)))
+        if not loop:
+            t[f"{bone}.giro"][-1] = share * whole[-1]
+    lid = c("lid")
+    for name in r.names:
+        if name.startswith("lid"):
+            t[f"{name}.lungo"] = lid
+    for foot in r.feet:
+        share = front if foot[0] == "f" else back
+        dx, dy = r.turned(r.joints[foot], turn)
+        t[f"{foot}.x"] = share * (dx + t["body.x"]) + c(foot + "_x")
+        t[f"{foot}.y"] = np.maximum(share * (dy + t["body.y"]) + c(foot + "_y"), 0.0)
+        t[f"{foot}.giro"] = share * turn + c(foot + "_g")
+    for name in list(how):
+        bone, _, channel = name.rpartition("_")
+        key = f"{bone}.{channel}" if channel in CHANNELS and bone else f"{name}.giro"
+        assert key.split(".")[0] in r.names, f"osso che non c'e': {name}"
+        t[key] = t.get(key, 0.0) + curve(s, how[name], loop)
+    alive = set(r.names) | set(r.feet) | {"drill"}
+    clip = {"seconds": s, "loop": loop, "tracks": {k: v for k, v in t.items() if k.split(".")[0] in alive}}
+    if beats is not None:
+        clip["beats"] = beats
+    return clip
+
+
+def gait(r, s, starts, ground, stride, high, curl=14.0, late=0.8, lift=None, ahead=0.0, **how):
+    """Un passo che gira in tondo: starts = quando si posa ogni zampa (fn, ff, hn, hf); ground = quanto resta a terra;
+    ahead = di quanto appoggia piu' avanti del disegno (per chi ci sta gia' con la zampa indietro);
+    high, curl, stride possono essere due numeri, davanti e dietro; lift(p) = quanto le zampe in aria salgono col corpo."""
+    made = act(r, s, loop=True, **how)
+    two = lambda v, foot: v if np.isscalar(v) else v[0 if foot[0] == "f" else 1]
+    for foot, start in zip(r.feet, starts):
+        for what, values in paw(s, start, ground, stride, two(high, foot), two(curl, foot), late).items():
+            if what == "y" and lift is not None:
+                values = values + np.where(values > 0, cycle(s, lift), 0.0)
+            made["tracks"][f"{foot}.{what}"] = values + (two(ahead, foot) if what == "x" else 0.0)
+    made["stride"] = stride / ground
+    return made
+
+
+def rise(r, lying, s, leave=(0.14, 0.5), **how):
+    """Si rialza: parte dall'ultima posa di chi e' caduto (lying) e ci somma quello che fa di suo."""
+    made = act(r, s, (), **how)
+    for name, values in lying["tracks"].items():
+        v = float(np.asarray(values)[-1])
+        if abs(v) > 1e-6:
+            made["tracks"][name] = made["tracks"].get(name, 0.0) + keys(s, [(0, v), (leave[0], v), (leave[1], 0.06 * v), (leave[1] + 0.12, 0), (s, 0)])
+    for foot in r.feet:
+        made["tracks"][f"{foot}.y"] = np.maximum(made["tracks"][f"{foot}.y"], 0.0)
+    return made
+
+
+def digging(start, end, back, feet=("fn", "ff"), x=20, y=14, step=0.085):
+    """Scava: le zampe davanti a turno graffiano da davanti a dietro, svelte."""
+    made = {}
+    for k, foot in enumerate(feet):
+        fx, fy, fg = [f"{start}:0"], [f"{start}:0"], [f"{start}:0"]
+        t = start + step * (1 + 0.5 * k)
+        while t + step * 0.5 < end:
+            fx += [f"{t:.3f}:{x}", f"{t + step * 0.5:.3f}:{-x * 0.5:.0f}"]
+            fy += [f"{t - step * 0.25:.3f}:{y}", f"{t:.3f}:0", f"{t + step * 0.5:.3f}:0"]
+            fg += [f"{t - step * 0.25:.3f}:22", f"{t:.3f}:0", f"{t + step * 0.5:.3f}:10"]
+            t += step
+        made[f"{foot}_x"], made[f"{foot}_y"], made[f"{foot}_g"] = (" ".join(v + [f"{back}:0"]) for v in (fx, fy, fg))
+    return made
+
+
+def one_by_one(made, names, late, first="lid_near.lungo", skip=()):
+    """Gli altri occhi (o cristalli) fanno quello che fa il primo, ognuno un po' dopo."""
+    for title, clip in made.items():
+        if title in skip or first not in clip["tracks"]:
+            continue
+        lead = np.asarray(clip["tracks"][first], float)
+        at = np.linspace(0, clip["seconds"], len(lead))
+        for k, name in enumerate(names):
+            back = at - late * (k + 1)
+            clip["tracks"][f"{name}.lungo"] = np.interp(back % clip["seconds"] if clip["loop"] else np.maximum(back, 0), at, lead)
+            if not clip["loop"]:
+                clip["tracks"][f"{name}.lungo"][-1] = lead[-1]
+    return made

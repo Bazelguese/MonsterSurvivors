@@ -5573,3 +5573,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: movimenti nuovi da zero per Batuffoco, Falovello e Pomicorno (tre caratteri diversi), e per Branchiolo ed Eternotl, che nuotano nell'aria; a Eternotl la terza zampa è tornata davanti al corpo, e remano tutte e quattro.
 - Fatto: `tools/rig_twins.py`, che confronta i movimenti di tutti, e la rassegna in `docs/PIANO_SCHELETRI.md`, sezione 12: 23 disegni da rifare (9 nel gioco: Ampero, tartarughe, Demonasso e Tessonasso, talpe), 13 presi da un'altra linea col corpo simile, 24 a posto.
 - Aperto: il giudizio di Davide sui cinque rifatti, e da dove cominciare con gli altri. Il gruppo 4 aspetta.
+
+## 2026-12-27 — I nove mostri del gioco, rifatti col loro carattere
+
+- Davide: "Prima i 9 nel gioco".
+- Fatto: movimenti nuovi da zero per Ferruga, Elmuga, Fortezzuga, Demonasso, Tessonasso, Ciottolo, Scavino, Drusore e Ampero, ognuno dalla sua scheda (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). A Ciottolo il sasso ora è tondo anche sotto, perché rotolando si vedeva piatto; a Tessonasso la schiena continua sotto la nuca.
+- Verificato: vetrina, 60 mostri su 60 a posto; ossa nel duello (203 controlli per ognuna delle quattro linee), ossa in partita (i nove, al passo del domatore), sella (124), umori (156), bivacco (56), prima schermata (73). I nove guardati a fotogrammi su fondo verde, e il passo in partita da vicino di Ampero, Ciottolo, Ferruga e Demonasso. I momenti uguali a quelli di un'altra linea sono scesi da 17-21 a 3-7.
+- Risfornati tutti e 60: oltre ai nove cambia solo Batuffoco, la cui fiamma ora respira anche in larghezza, come diceva già la sua ricetta (il file era rimasto indietro).
+- Aperto: il giudizio di Davide sul video; poi i 14 della vetrina (sfingi, leoni, scorpioni, Bracolo, Fornacio, Corteccino, Pipiferro, Rosetto). Il gruppo 4 aspetta. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).

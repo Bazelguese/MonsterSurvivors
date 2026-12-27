@@ -194,18 +194,27 @@ Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma 
 - **Batuffoco:** saltella a quattro zampe rigide, dà testatine doppie, fa i capricci. **Falovello:** raspa, parte a testa bassa e lancia in su. **Pomicorno:** quasi una statua; si alza in piedi e schianta le corna, e se lo colpiscono si muove appena.
 - **Branchiolo:** fluttua e sguazza; attacca risucchiando, come gli axolotl veri. **Eternotl:** fluttua, lento e a spire; la coda si carica e frusta, e quando chiama si drizza come un cobra. Le quattro zampe del lato vicino remano una dopo l'altra: la terza prima era disegnata dietro al corpo.
 
+**I nove del gioco, rifatti il 2026-12-27 ("Prima i 9 nel gioco").** Ognuno parte dalla sua scheda; fra parentesi quanti momenti su 21 (22 per Scavino e Drusore) sono ancora uguali a quelli di un'altra linea, contro i 17-21 di prima.
+
+- **Ferruga (7):** la bocca resta aperta e ferma, poi CLACK: morde e tira indietro senza mollare; quando ha paura rientra nel guscio. **Elmuga (3):** si muove a scatti, gira la testa come una torretta, colpisce anche con la coda; se cade si spegne, e rialzandosi si riavvia. **Fortezzuga (7):** immobile, si muove solo l'esca; poi si chiudono i portoni. Non schiva: si siede.
+- **Demonasso (6):** la testa pesa più di lui e lo comanda; tira manate da seduto, a occhi chiusi, e quando è stanco si appisola. **Tessonasso (7):** naso a terra, artigliate, gli occhi si chiudono e si aprono a onda; se lo colpiscono si rivolta.
+- **Ciottolo (4):** un misirizzi che dondola sul sedere e attacca rotolando a palla; sotto, il sasso ora è tondo. **Scavino (4):** cieco, tasta il terreno col naso; bracciate e tuffo. **Drusore (4):** a ogni passo la corona di cristalli suona; dà picconate e offre la corazza agli altri.
+- **Ampero (4):** la coda fa da metronomo e la testa gira a scatti; quando chiama si strofina la coda sui polsi, quando soffia la sventola in avanti.
+
+Tecnica: chi ha quattro zampe parte da `Four` (`tools/rig_four.py`), che sa solo come si piegano le zampe e come si scrive un gesto in una riga; i gesti stanno in un file per mostro.
+
 ### La rassegna di tutti i 60
 
 Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se altri hanno lo stesso problema"). Il numero è quanti dei 21 momenti hanno corpo e testa che si muovono come in un'altra linea (`tools/rig_twins.py`); il giudizio viene anche dalle schede e dai fotogrammi. **È una proposta di Claude: l'ordine e cosa rifare li decide Davide.**
 
-**Da rifare: 23 disegni col corpo del furetto rallentato**, più qualche aggiunta loro (trivella, mascella, coda, ali).
+**Da rifare: 23 disegni col corpo del furetto rallentato**, più qualche aggiunta loro (trivella, mascella, coda, ali). I nove del gioco sono stati rifatti lo stesso giorno (qui sopra); restano i 14 della vetrina.
 
 | Chi | Dove | In comune | Cosa stona con la sua scheda |
 |---|---|---|---|
-| Ampero | gioco | 21 | è il furetto quasi alla lettera (20 su 21) |
-| Ferruga, Elmuga, Fortezzuga | gioco | 21 | la mascella che scatta è loro, ma il corpo si slancia come un furetto: mai il collo che parte da solo, mai dentro il guscio |
-| Demonasso, Tessonasso | gioco | 21 | la bestia che sbrana a graffi: qui morde e si slancia come gli altri |
-| Ciottolo, Scavino, Drusore | gioco | 17-20 | l'attacco a trivella e il passo sottoterra sono di Scavino e Drusore; gli altri gesti, e quasi tutto Ciottolo, sono del furetto |
+| Ampero | gioco, **rifatto** | 21 | è il furetto quasi alla lettera (20 su 21) |
+| Ferruga, Elmuga, Fortezzuga | gioco, **rifatti** | 21 | la mascella che scatta è loro, ma il corpo si slancia come un furetto: mai il collo che parte da solo, mai dentro il guscio |
+| Demonasso, Tessonasso | gioco, **rifatti** | 21 | la bestia che sbrana a graffi: qui morde e si slancia come gli altri |
+| Ciottolo, Scavino, Drusore | gioco, **rifatti** | 17-20 | l'attacco a trivella e il passo sottoterra sono di Scavino e Drusore; gli altri gesti, e quasi tutto Ciottolo, sono del furetto |
 | Scolpino, Arenigma, Erosfinge | vetrina | 21 | un blocco che scivola, una statua seduta, una che vola: qui fanno tutti e tre il leone |
 | Gemmaleo, Soffileo, Tarassaleone | vetrina | 21 | criniera e scie si gonfiano, ma il corpo fa le stesse cose in tutti e tre: il ruggito si perde |
 | Sassorpio, Magnetorpio, Scavatorpio | vetrina | 21 | la coda è loro, il resto no; Scavatorpio dovrebbe avanzare come una macchina |
