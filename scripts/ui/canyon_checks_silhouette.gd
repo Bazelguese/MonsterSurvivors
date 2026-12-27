@@ -378,6 +378,9 @@ func _bones_checks() -> void:
 				if bones and own:
 					_squad._bones[0].follow(null)
 				_aim(_views[0], place.behind, place.turn)
+				if bones and own and _squad._bones[0].body.data.floats:
+					# Nei movimenti sta già sospeso: per il confronto si rimette all'altezza del disegno.
+					sprite.global_position -= sprite.global_basis.y.normalized() * _squad.bones_config.float_in_clips * _squad._sprite_size(0)
 				_show([sprite])
 				_silhouettes(false)
 				var plain: Image = await _grab()
