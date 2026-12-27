@@ -4,7 +4,7 @@ La palla sta davanti: dove lui si alza, si vede il resto delle zampe. Si sforna 
 import numpy as np
 
 import rig_lemur
-from rig_core import Part, cut, ellipse, moved, smooth_shape, step
+from rig_core import Part, cut, ellipse, moved, poly_mask, smooth_shape, step
 from rig_lemur import late
 from rig_moves import cycle, keys, wave
 
@@ -34,10 +34,13 @@ BONES = [
 LOOSE = [("tip", 0.5, 110.0, 8.0), ("ear_near", 0.4, 150.0, 9.0), ("ear_far", 0.4, 150.0, 9.0), ("bib", 0.5, 110.0, 8.0), ("head", 0.12, 160.0, 13.0)]
 
 TIP = [(0, 144), (34, 144), (38, 154), (35, 166), (33, 185), (34, 207), (22, 216), (0, 216)]
-BALL = [(36, 160), (38, 140), (56, 126), (79, 124), (81, 133), (90, 140), (93, 146), (100, 149), (102, 163), (112, 166), (126, 169), (150, 170), (170, 168), (186, 163), (201, 154), (208, 145), (211, 134), (214, 126), (221, 120), (233, 120), (260, 150), (260, 256), (20, 256), (34, 212), (33, 190)]
+BALL = [(36, 160), (38, 140), (56, 126), (79, 124), (81, 133), (90, 140), (93, 146), (100, 149), (102, 163), (112, 166), (126, 169), (150, 170), (170, 168), (186, 163), (201, 154), (208, 145), (212, 137), (218, 133), (226, 130), (236, 130), (260, 150), (260, 256), (20, 256), (34, 212), (33, 190)]
 HEAD = [(40, 20), (170, 20), (170, 71), (160, 73), (152, 85), (140, 89), (133, 99), (122, 106), (106, 112), (90, 118.5), (82, 127), (60, 127), (40, 100)]
 ARM = [(131, 102), (137, 108), (141, 120), (138, 136), (129, 143), (126, 156), (125, 170), (102, 170), (103, 150), (107, 135), (113, 119), (122, 108)]
 BIB = [(84, 122), (90, 118), (106, 112), (122, 106), (131, 100), (122, 109), (113, 119), (107, 135), (103, 150), (92, 146), (80, 130)]
+
+RIM = smooth_shape([(42, 150), (54, 134), (84, 125), (118, 119), (150, 117), (188, 119), (222, 121), (241, 134), (238, 156), (200, 172), (150, 176), (90, 172)])
+TRUNK = smooth_shape([(98, 116), (118, 92), (146, 74), (168, 76), (214, 116), (212, 142), (188, 180), (150, 192), (114, 184), (96, 160)])
 
 
 def build_parts(src):
@@ -45,12 +48,15 @@ def build_parts(src):
     tip = new("tip", ["tip", "ball"])
     tip.reach(ellipse(42, 184, 16, 19), shade=0.94)
     tip.take(src, TIP)
-    # Il giro della coda dietro di lui: si vede solo quando si scosta.
+    # La coda gli gira anche dietro: da fermo la copre il corpo, ma se lui si china o si alza l'anello resta chiuso
+    # e l'attacco della coda (la punta in alto a destra) non rimane mai da solo.
     back = new("ball_back", ["ball"])
-    back.under = cut(moved(cut(src, [(60, 150), (92, 146), (102, 163), (126, 169), (150, 170), (170, 168), (200, 155), (226, 150), (226, 214), (60, 214)]), 0, -36, (0.62, 0.62, 0.70)), smooth_shape([(90, 138), (112, 126), (150, 119), (188, 122), (204, 134), (198, 160), (150, 172), (102, 162)]))
-    back.reach(smooth_shape([(90, 138), (112, 126), (150, 119), (188, 122), (204, 134), (198, 160), (150, 172), (102, 162)]), shade=0.9, outlined=False)
+    back.under = cut(moved(src, 0, -54, (0.70, 0.70, 0.78)), RIM)
+    back.under[poly_mask(ellipse(142, 163, 84, 20)) > 0.5, :3] *= 0.42      # dentro l'anello e' buio
+    back.reach(RIM)
     trunk = new("trunk", ["hips", "chest"])
-    trunk.reach(smooth_shape([(100, 116), (118, 92), (146, 74), (168, 76), (214, 116), (212, 142), (188, 180), (150, 192), (114, 184), (100, 160)]), shade=0.92, like=lambda c: c.max(-1) > 0.32)
+    trunk.fill(TRUNK, (98, 92, 114)).fill(ellipse(108, 142, 25, 52), (150, 150, 190)).fill(ellipse(106, 134, 15, 32), (206, 203, 226)).fill(smooth_shape([(120, 164), (150, 168), (186, 164), (180, 186), (150, 196), (120, 190)]), (128, 126, 164))
+    trunk.reach(TRUNK)
     bib = new("bib", ["bib", "chest"])
     bib.reach(smooth_shape([(86, 118), (100, 98), (128, 92), (134, 108), (116, 140), (104, 156), (92, 148)]), shade=0.94)
     bib.take(src, BIB)
@@ -58,7 +64,7 @@ def build_parts(src):
     arm.reach(ellipse(113, 166, 13, 14), ellipse(128, 106, 11, 11), shade=0.92)
     arm.take(src, ARM, [BALL])
     ball = new("ball", ["ball"])
-    ball.reach(outlined=False)
+    ball.reach(outlined=False, ink_reach=2.5)
     ball.take(src, BALL)
     head = new("head", ["head", "ear_near", "ear_far"])
     head.take(src, HEAD)
@@ -94,7 +100,7 @@ def body(s, g):
     top = 82.0 * tall
     t = {"body.y": g["up"] + 0.25 * np.abs(g["lean"]), "body.x": g["ahead"], "body.giro": 0.5 * g["lean"], "ball.lungo": tall, "ball.largo": -0.55 * np.minimum(tall, 0.0) - 0.3 * np.maximum(tall, 0.0),
          "tip.x": -52.0 * tall, "tip.y": 60.0 * tall, "tip.giro": late(-0.55 * g["tail"] + 0.9 * g["curl"], 0.03), "tip.lungo": late(0.009 * np.maximum(g["tail"], 0.0), 0.02), "tip.largo": late(0.002 * np.maximum(g["tail"], 0.0), 0.02),
-         "hips.y": late(top, 0.02) - 0.25 * g["crouch"], "hips.giro": 0.9 * g["trunk"], "hips.x": 0.35 * g["trunk"], "chest.giro": late(0.6 * g["trunk"], 0.02), "chest.lungo": -0.006 * g["crouch"],
+         "hips.y": late(top, 0.02) - 0.25 * g["crouch"], "hips.giro": 0.9 * g["trunk"], "hips.x": late(-0.3 * g["trunk"], 0.02), "chest.giro": late(0.6 * g["trunk"], 0.02), "chest.lungo": -0.006 * g["crouch"],
          "head.giro": late(0.8 * g["head"], 0.02), "arm.giro": late(-1.5 * g["arms"], 0.02), "bib.giro": late(0.8 * g["trunk"], 0.05),
          "ear_near.giro": -g["ears"], "ear_far.giro": -0.6 * g["ears"], "lid_near.lungo": g["lids"], "lid_far.lungo": g["lids"]}
     return t

@@ -516,7 +516,7 @@ func on_shaken(amount: float) -> void:
 ## Da collegare al segnale framed dell'ingresso nella tana, a ogni fotogramma: guarda look (nel mondo)
 ## con quell'inclinazione (sotto zero = dal basso), girata, a quella distanza, con quella lente. L'occhio
 ## resta sopra il terreno.
-func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens: float) -> void:
+func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens: float, roll: float = 0.0) -> void:
 	_directed = true
 	fov = lens
 	_offset = Vector2(look.x, look.z) - _tamer
@@ -535,7 +535,7 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 		if terrain != null:
 			eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
 	global_position = eye
-	rotation_degrees = Vector3(-_eye_tilt, turn, 0.0)
+	rotation_degrees = Vector3(-_eye_tilt, turn, roll)
 	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.
 	_sent_tilt = maxf(_eye_tilt, SCENE_SPRITES)
 	_sent_turn = turn

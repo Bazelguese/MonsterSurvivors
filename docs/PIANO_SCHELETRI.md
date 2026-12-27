@@ -143,3 +143,111 @@ Misurato sul lavoro mio: il furetto circa 20 minuti, motore compreso; i tre di S
 - Per ogni disegno: da fermo ha la forma e i colori di oggi, solo più nitido; i piedi a terra non scivolano; niente zampe stirate, niente parti sotto terra; ogni movimento guardato fotogramma per fotogramma.
 - Le prove del duello di oggi passano tutte, con le ossa accese e spente, e `test_duel_balance` dà gli stessi risultati.
 - Il gate della fase 3 (i 24 disegni sembrano della stessa mano) resta com'è: le ossa non lo risolvono.
+
+## 11. Le altre 28 linee (deciso da Davide il 2026-12-27)
+
+"Vanno benissimo, ora devi fare anche gli altri", e alla domanda quali: "Tutte le 28 linee". Sono 84 disegni. Non sono ancora nel gioco: per ora si guardano muovere nella vetrina (`scenes/tests/test_rig.tscn`), e le loro ossa saranno già pronte quando ci entreranno.
+
+Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo ogni gruppo un video, e si aspetta il giudizio di Davide.
+
+| Gruppo | Linee | Stato |
+|---|---|---|
+| 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27** (Davide: "Vai col gruppo 2") |
+| 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
+| 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
+| 4-7 | le altre sedici (`docs/LINEE_EVOLUTIVE.md`, sezioni 21-36) | l'ordine si decide strada facendo |
+
+Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
+
+- `rig_worm.py`: chi si trascina come un bruco, e la fiamma in testa.
+- `rig_post.py`: chi sta piantato in piedi e dondola (il bozzolo).
+- `rig_bug.py`: sei zampe, tre per volta, e la palla coi piedini.
+
+Aggiunti col gruppo 2:
+
+- `rig_shark.py`: come si montano i pezzi degli squali martello (testa a martello, mascella, turbine, ventole, getti); i movimenti stanno in `rig_shark_nail.py`, `rig_shark_jet.py` e `rig_shark_anvil.py`.
+- `rig_soffileo.py`, `puffed`: la criniera di semi che respira, usata anche dal leone dello stadio 3.
+- In `rig_worm.py`: `slump` (chi non ha un davanti da far cadere si affloscia) e `column` (chi tiene il davanti ritto come una colonna).
+- In `rig_core.py`: `exact` di un pezzo, che prende solo ciò che dice la ricetta (serve a una ventola che gira).
+
+Aggiunti col gruppo 3:
+
+- `rig_ram.py`, con `rig_ram_lamb.py`, `rig_ram_charge.py` e `rig_ram_stone.py`: i tre montoni, uno per file perché ognuno si muove a modo suo (rifatti da zero).
+- `rig_swim.py`: chi nuota nell'aria come un anfibio (Branchiolo, Eternotl): un'onda dalla testa alla coda, le zampe che remano una dopo l'altra, lo scatto delle branchie.
+- `rig_scorpion.py`: `whip`, una fila di ossa che si carica all'indietro, scatta in avanti e poi ricade (code degli scorpioni, coda e branchie di Rosetto); `stamp`, le chele posate a terra che battono; `above`, una cosa che pende e non deve finire sotto terra quando il corpo si abbassa.
+- `rig_bat.py`: `stilts`, due falci rigide usate come stampelle da chi ancora non vola (Pipiferro).
+- In `rig_core.py`: `dust` (toglie i granelli staccati dal disegno, prima di tagliare) e `CRUMBS` nella ricetta (li toglie dai pezzi già tagliati).
+- **Due pezzi dello stesso colore che si toccano** (la lana di nuca e dorso di Batuffoco): vicino al taglio il pezzo davanti segue l'osso di quello dietro, così si piega e non si apre una riga dritta.
+
+## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
+
+Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma a volte si sposano male come nel caso dei montoni"; "l'axolotl terzo stadio in teoria ha 4 gambe per lato e poi l'axolotl a stadio 2 in poi me lo immagino come se fluttuasse"; "ricordati che devono rispecchiare il mostro".
+
+**Regola, da qui in avanti:** prima di animare una linea si leggono le sue due schede (`docs/MOSTRI.md` e `docs/LINEE_EVOLUTIVE.md`) e si contano zampe, ali e code sul disegno; per ogni stadio si scrive in una riga chi è e come si muove; poi si fanno i movimenti. Da un'altra linea si può prendere una tecnica (come si piega una zampa), non il gesto. Alla fine `python3 -B tools/rig_twins.py <linea>` dice quanti dei 21 momenti sono uguali a quelli di un altro.
+
+**Rifatti:**
+
+- **Batuffoco:** saltella a quattro zampe rigide, dà testatine doppie, fa i capricci. **Falovello:** raspa, parte a testa bassa e lancia in su. **Pomicorno:** quasi una statua; si alza in piedi e schianta le corna, e se lo colpiscono si muove appena.
+- **Branchiolo:** fluttua e sguazza; attacca risucchiando, come gli axolotl veri. **Eternotl:** fluttua, lento e a spire; la coda si carica e frusta, e quando chiama si drizza come un cobra. Le quattro zampe del lato vicino remano una dopo l'altra: la terza prima era disegnata dietro al corpo.
+
+**I nove del gioco, rifatti il 2026-12-27 ("Prima i 9 nel gioco").** Ognuno parte dalla sua scheda; fra parentesi quanti momenti su 21 (22 per Scavino e Drusore) sono ancora uguali a quelli di un'altra linea, contro i 17-21 di prima.
+
+- **Ferruga (7):** la bocca resta aperta e ferma, poi CLACK: morde e tira indietro senza mollare; quando ha paura rientra nel guscio. **Elmuga (3):** si muove a scatti, gira la testa come una torretta, colpisce anche con la coda; se cade si spegne, e rialzandosi si riavvia. **Fortezzuga (7):** immobile, si muove solo l'esca; poi si chiudono i portoni. Non schiva: si siede.
+- **Demonasso (6):** la testa pesa più di lui e lo comanda; tira manate da seduto, a occhi chiusi, e quando è stanco si appisola. **Tessonasso (7):** naso a terra, artigliate, gli occhi si chiudono e si aprono a onda; se lo colpiscono si rivolta.
+- **Ciottolo (4):** un misirizzi che dondola sul sedere e attacca rotolando a palla; sotto, il sasso ora è tondo. **Scavino (4):** cieco, tasta il terreno col naso; bracciate e tuffo. **Drusore (4):** a ogni passo la corona di cristalli suona; dà picconate e offre la corazza agli altri.
+- **Ampero (4):** la coda fa da metronomo e la testa gira a scatti; quando chiama si strofina la coda sui polsi, quando soffia la sventola in avanti.
+
+**I quattordici della vetrina, rifatti il 2026-12-27 ("Bene, fai i 14").** Stesso conto, contro i 18-21 di prima. Per chi ha un corpo solo (Sassorpio, Bracolo, Pipiferro) il numero dice poco: c'è solo la palla da confrontare, il resto lo fanno coda, antenne e falci.
+
+- **Scolpino (5):** un blocco: scivola, frena, dà testate senza piegarsi. **Arenigma (10):** sta seduta composta, conta con la zampa, giudica; colpisce una volta sola. **Erosfinge (7):** le ali la reggono; ogni gesto comincia da un colpo d'ala.
+- **Gemmaleo (8):** un gattino col bocciolo pesante che arriva sempre dopo la testa; l'attacco è un agguato col sedere che si dimena, e cadendo rotola sulla schiena. **Soffileo (10):** la criniera di semi si gonfia e si svuota soffiando. **Tarassaleone (8):** tutto è ruggito: carica, apre la bocca, e le scie gli volano indietro.
+- **Sassorpio (10):** un sasso con la coda viva; il pungiglione resta incastrato e lo deve strappare; se ha paura chiude gli occhi e si copre con la coda. **Magnetorpio (6):** una calamita: chele e coda si cercano, tremano e si attaccano di colpo; i piedi si strappano da terra uno per volta. **Scavatorpio (5):** una macchina: va a scatti, vibra, la palla chiodata dondola per conto suo; cade a gradini e per ripartire tossisce due volte.
+- **Bracolo (9):** le antenne sentono il calore ognuna per conto suo e poi puntano insieme; si gonfia e si sgonfia come un mantice. **Fornacio (6):** un insetto: o fermo immobile o di corsa; cornata dal basso, e il guscio si apre per sfiatare.
+- **Corteccino (4):** troppo fermo, poi la testa scatta; si avvolge nell'orecchio e fa cucù; frusta con l'orecchio, batte il piede. **Pipiferro (10):** sta sulle falci come su due stampelle, cerca con le orecchie, afferra coi piedi. **Rosetto (9):** un bambino che impara a camminare: aspira aprendo le branchie, GNAM, e saluta con la zampa.
+
+**I tredici presi da un corpo simile, rifatti il 2026-12-27 ("Rifai anche i 13").** Stesso conto, contro i 17-21 di prima.
+
+- **Bobinotto (7):** tondo, parte come un tappo e quando si ferma dondola; si spara attraverso il suo anello; se cade resta a pancia in su. **Silurago (5):** una canna di fucile: non ondeggia mai, punta a scattini, le bobine si accendono dalla coda alla testa e parte dritto; torna a marcia indietro. **Rotaiodonte (10):** un cannone: la testa resta ferma sul bersaglio mentre il corpo respira, e il rinculo gli corre giù per la schiena.
+- **Martellotto (4):** per lui tutto è un chiodo: tac, tac, TAC, e poi gli gira la testa; se cade si pianta di muso. **Turbomaglio (8):** lo portano i motori: le turbine si inclinano per prime e il corpo segue; ogni tanto sfiata. **Incudone (6):** solo peso: si alza piano, resta appeso, cade e si ferma; a tremare sono le pinne.
+- **Aquilaccio (4):** un aquilone: ali tese e bloccate, strattoni come da un filo, artigli da sopra; se il filo si rompe si accartoccia. **Facciala (11):** è una faccia: le ali si serrano come palpebre, la bocca si spalanca; se ha paura si chiude e la faccia non c'è più.
+- **Gigliofuso (9):** un'armatura che vola: elitre ferme, frullano solo le ali roventi; il giglio si chiude per caricare e sboccia per colpire.
+- **Ghignello (8):** una marionetta: qualcosa lo tira per la testa e per i polsi, il resto ciondola. **Ghignaspina (10):** il corpo non fa quasi niente e ti guarda; agisce la coda, che gli passa sopra la testa e punge.
+- **Nefalena (16):** sta dritta e immobile, e parlano gli occhi delle ali. Il numero resta alto perché conta solo corpo e testa, che lei muove poco apposta. **Lumarva (6):** cammina a gobbe, ha sonno, sta attenta alla candela; per attaccare chiude gli occhi, la fiamma quasi si spegne, e poi li apre.
+
+Agli anelli di Bobinotto e Silurago mancava la metà che passa dietro al corpo: allargandosi restavano aperti (visto da Davide). Ora c'è (`band` in `rig_core.py`).
+
+Chi sta sospeso senza ali parte da `rig_float.py` (`off_ground` lo tiene sopra il terreno). Tolte le parti comuni che nessuno usa più: `rig_fish.py`, `rig_biped.py`, `rig_wings.py` e i morsi e le falci di `rig_bat.py`.
+
+**La coda di Voltino e quella di Ampero (segnalate da Davide lo stesso giorno).** A Voltino la palla di coda si schiacciava, il corpo scivolava avanti e l'attacco della coda restava indietro da solo: ora l'anello è chiuso anche dietro. Ad Ampero la punta sembrava bucata perché lo script che toglie lo sfondo si era mangiato il cuore bianco delle scintille: ripreso dal disegno originale. I controlli non se n'erano accorti perché guardavano ossa, piedi e terra, non i pezzi che si separano: ora c'è `tools/rig_gaps.py`, passato su tutti e 60 (nessun altro pezzo staccato; ritoccata una zampa di Ciottolo).
+
+Tecnica: chi ha quattro zampe parte da `Four` (`tools/rig_four.py`), che sa solo come si piegano le zampe e come si scrive un gesto in una riga; i gesti stanno in un file per mostro.
+
+### La rassegna di tutti i 60
+
+Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se altri hanno lo stesso problema"). Il numero è quanti dei 21 momenti hanno corpo e testa che si muovono come in un'altra linea (`tools/rig_twins.py`); il giudizio viene anche dalle schede e dai fotogrammi. **È una proposta di Claude: l'ordine e cosa rifare li decide Davide.**
+
+**Da rifare: 23 disegni col corpo del furetto rallentato**, più qualche aggiunta loro (trivella, mascella, coda, ali). Rifatti tutti lo stesso giorno, i nove del gioco e i 14 della vetrina (qui sopra).
+
+| Chi | Dove | In comune | Cosa stona con la sua scheda |
+|---|---|---|---|
+| Ampero | gioco, **rifatto** | 21 | è il furetto quasi alla lettera (20 su 21) |
+| Ferruga, Elmuga, Fortezzuga | gioco, **rifatti** | 21 | la mascella che scatta è loro, ma il corpo si slancia come un furetto: mai il collo che parte da solo, mai dentro il guscio |
+| Demonasso, Tessonasso | gioco, **rifatti** | 21 | la bestia che sbrana a graffi: qui morde e si slancia come gli altri |
+| Ciottolo, Scavino, Drusore | gioco, **rifatti** | 17-20 | l'attacco a trivella e il passo sottoterra sono di Scavino e Drusore; gli altri gesti, e quasi tutto Ciottolo, sono del furetto |
+| Scolpino, Arenigma, Erosfinge | vetrina, **rifatti** | 21 | un blocco che scivola, una statua seduta, una che vola: qui fanno tutti e tre il leone |
+| Gemmaleo, Soffileo, Tarassaleone | vetrina, **rifatti** | 21 | criniera e scie si gonfiano, ma il corpo fa le stesse cose in tutti e tre: il ruggito si perde |
+| Sassorpio, Magnetorpio, Scavatorpio | vetrina, **rifatti** | 21 | la coda è loro, il resto no; Scavatorpio dovrebbe avanzare come una macchina |
+| Bracolo, Fornacio | vetrina, **rifatti** | 21 | uguali agli scorpioni |
+| Corteccino, Pipiferro, Rosetto | vetrina, **rifatti** | 18-21 | di loro hanno il passo o le branchie, non i gesti |
+
+**Presi da un'altra linea, ma con un corpo simile: 13 disegni.** Stonavano meno; rifatti anche questi lo stesso giorno (qui sopra).
+
+| Chi | Si muoveva come | Cosa mancava |
+|---|---|---|
+| Bobinotto, Silurago, Rotaiodonte; Martellotto, Turbomaglio, Incudone | gli uni come gli altri | il barracuda sta fermo, mira e spara; lo squalo martella: oggi nuotano uguale |
+| Facciala | i pesci | plana in cerchi larghi, e le ali sono la faccia |
+| Aquilaccio, Gigliofuso | i colibrì | un aquilone d'acciaio e uno scarabeo pesante non frullano |
+| Ghignello, Ghignaspina, Nefalena | Rampasso | l'amico immaginario e l'uomo-falena non sono una bestia che sbrana |
+| Lumarva | i lombrichi | un bruco cammina a gobbe |
+
+**A posto: 24.** I tre furetti (il movimento è nato per loro), Voltino, Lampuro, le tre meduse, le tre lumache, i tre colibrì, Rampasso, Crisalume, i tre lombrichi, i tre montoni, Branchiolo, Eternotl. Le lumache e i lombrichi hanno dei momenti in comune fra loro, ma sono tutti e due corpi che strisciano.

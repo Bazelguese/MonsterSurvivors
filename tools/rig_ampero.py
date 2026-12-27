@@ -5,9 +5,11 @@ import numpy as np
 
 import rig_heavy
 import rig_lemur
+import rig_lemur_static
 import rig_moods
 import rig_moves
 from rig_core import Part, ellipse, smooth_shape, step
+from rig_four import Four
 from rig_moves import keys
 
 NAME = "lemure_2"
@@ -124,30 +126,5 @@ def lash():
 
 
 def clips():
-    gains = {"chest.giro": 0.5, "hips.giro": 0.5, "chest.lungo": 0.5, "neck.giro": 0.7, "head.giro": 0.8, "neck.lungo": 0.4, "tail1.giro": 0.45, "tail2.giro": 0.5, "tail3.giro": 0.6, "tail4.giro": 0.6,
-             "corre:body.y": 0.8, "corre:fn.giro": 0.6, "corre:ff.giro": 0.6, "corre:hn.giro": 0.6, "corre:hf.giro": 0.6,
-             "galoppa:body.y": 0.8, "galoppa:hips.y": 0.5, "galoppa:hips.giro": 0.4, "galoppa:fn.giro": 0.6, "galoppa:ff.giro": 0.6, "galoppa:hn.giro": 0.6, "galoppa:hf.giro": 0.6}
-    made = rig_moves.clips(down=24.0, nod=12.0, chin=6.0, rump=2.0)
-    for clip in made.values():
-        t = clip["tracks"]
-        if "flame.giro" in t:
-            t["crest.giro"] = 0.9 * np.asarray(t["flame.giro"], float)
-            t["spikes.giro"] = 0.5 * np.asarray(t["flame.giro"], float)
-        if "flame.lungo" in t:
-            t["crest.lungo"] = 0.6 * np.asarray(t["flame.lungo"], float)
-    made = rig_moves.tuned(made, gains, {}, 0.72)
-    made["sferza"] = lash()
-    whip(made["piomba"], [(0, 0), (0.28, -12), (0.44, -46), (0.58, -36), (0.7, 118), (0.8, 78), (0.9, 84), (1.06, -14), (1.22, 6), (1.4, 0)], OVER)
-    whip(made["soffia"], [(0, 0), (0.22, -28), (0.25, -30), (0.34, 92), (0.42, 78), (0.5, 90), (0.62, 66), (0.95, -6), (1.05, 2), (1.15, 0)], OVER)
-    whip(made["posa"], [(0, 0), (0.22, -22), (0.35, 142), (0.43, 118), (0.51, 144), (0.6, 120), (0.68, 126), (0.95, -6), (1.05, 3), (1.15, 0)], OVER)
-    whip(made["chiama"], [(0, 0), (0.12, 16), (0.3, -16), (0.42, -10), (0.52, -18), (0.62, -10), (0.72, -18), (0.86, -14), (1.1, 4), (1.3, 0)])
-    whip(made["cade"], [(0, 0), (0.08, 14), (0.36, -40), (0.55, -118), (0.66, -104), (0.8, -112), (1.0, -112)])
-    made["si_rialza"] = rig_moves.rise(made["cade"])
-    # Gli umori con la coda: stanco la lascia andare, impaurito ci si ripara sotto.
-    for title, whole, tremble in (("stanco", -52.0, 2.5), ("teme", 58.0, 1.6), ("pronto", -14.0, 9.0)):
-        s = made[title]["seconds"]
-        whip(made[title], None, values=rig_moves.cycle(s, rig_moves.wave(tremble, 0.0, round(9 * s) if title == "teme" else 2, whole)))
-    whip(made["esulta"], rig_moods.jump(16.0, -22.0, 20.0))
-    whip(made["trionfa"], rig_moods.jumps(16.0, -24.0, 22.0))
-    whip(made["sussulta"], rig_moods.start(-26.0, 34.0))
-    return made
+    r = Four(BONES, down=24.0, splay=(16.0, 12.0, 10.0, 8.0), whip=OVER, late=0.014)
+    return {**rig_lemur_static.clips(r), "sferza": lash()}

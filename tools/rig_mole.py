@@ -1,14 +1,12 @@
-"""Quello che Scavino e Drusore hanno in comune: la trivella che gira, i cristalli rigidi e il
-modo di attaccare (si siedono indietro, la trivella parte, scattano e trapanano)."""
+"""Quello che Scavino e Drusore hanno in comune: la trivella che gira, i cristalli che suonano, il modo di attaccare (si siedono
+indietro, la trivella parte, scattano e trapanano) e quello di nuotare nella terra. Tutto il resto e' di ognuno:
+rig_mole_worker (Scavino) e rig_mole_geode (Drusore). Il cucciolo, Ciottolo, sta in rig_mole_stone."""
 
 import numpy as np
 
-import rig_heavy
-import rig_moods
 import rig_moves
 from rig_core import RES, Part, cut, poly_mask, segment_distance
-from rig_heavy import heavy_walk, more
-from rig_moves import cycle, keys, square, wave
+from rig_moves import RATE, cycle, keys, square, wave
 
 # "dig" = segue il domatore mezza sepolta (Davide, 2026-12-27): nel gioco il corpo sta sotto terra fino al fianco.
 ROLES = {**rig_moves.ROLES, "hit": "trapana", "dig": "scava"}
@@ -49,22 +47,6 @@ def inside(shape, p):
     mask = poly_mask(shape)
     at = np.clip((p * mask.shape[0] / 256).astype(int), 0, mask.shape[0] - 1)
     return np.where(mask[at[:, 1], at[:, 0]] > 0.5, 1.0, np.clip(1 - far / 4.0, 0, 1))
-
-
-def idle():
-    s = 3.6
-    k = lambda *p: keys(s, p)
-    c = lambda f: cycle(s, f)
-    return {"seconds": s, "loop": True, "tracks": {
-        # Un respiro lento e pesante; annusa il terreno con la trivella, poi batte un'unghia.
-        "body.y": c(wave(0.8, 0.25, 2)), "chest.y": c(wave(1.3, 0.28, 2)), "chest.lungo": c(wave(0.014, 0.25, 2)), "hips.y": c(wave(0.8, 0.36, 2)),
-        "head.y": k((0, 0), (0.9, 1.5), (1.4, -4), (2.2, -4), (2.7, 2), (s, 0)),
-        "head.x": k((0, 0), (1.4, 3), (2.2, 3), (2.7, -1), (s, 0)),
-        "head.giro": k((0, 0), (0.9, -2), (1.4, 6), (1.52, 3), (1.64, 7), (1.76, 3.5), (1.88, 7), (2.1, 5), (2.7, -3), (s, 0)),
-        "drill.x": k((0, 0), (1.45, 0), (1.52, 2.5), (1.6, 0), (1.68, 2.5), (1.76, 0), (1.84, 2.5), (1.95, 0), (s, 0)),
-        "ruff.giro": c(wave(3.5, 0.1, 2)), "crest.giro": c(wave(-3.0, 0.2, 2)),
-        "fn.giro": k((0, 0), (2.7, 0), (2.79, -13), (2.86, 0), (2.95, -13), (3.02, 0), (s, 0)),
-    }}
 
 
 def drill():
@@ -124,24 +106,6 @@ def swim():
     return {"seconds": s, "loop": True, "stride": 470.0, "tracks": t}
 
 
-def hurt():
-    s = 0.66
-    k = lambda *p: keys(s, p)
-    t = {
-        "body.x": k((0, 0), (0.07, -11), (0.22, -8), (0.48, 1), (s, 0)), "body.y": k((0, 0), (0.07, 3), (0.18, -7), (0.42, 1), (s, 0)),
-        "body.giro": k((0, 0), (0.07, -8), (0.22, -2), (0.44, 1), (s, 0)),
-        "head.giro": k((0, 0), (0.07, -20), (0.17, 12), (0.3, 7), (0.48, -3), (s, 0)), "head.x": k((0, 0), (0.07, -8), (0.25, -3), (s, 0)),
-        "head.y": k((0, 0), (0.07, 5), (0.19, -6), (0.42, 1), (s, 0)),
-        "ruff.giro": k((0, 0), (0.09, -22), (0.24, 14), (0.42, -5), (s, 0)), "crest.giro": k((0, 0), (0.09, -20), (0.24, 12), (0.42, -5), (s, 0)),
-        "fn.y": k((0, 0), (0.07, 13), (0.18, 0), (s, 0)), "fn.x": k((0, 0), (0.07, 5), (0.18, -7), (0.36, -7), (0.5, 0), (s, 0)),
-        "ff.y": k((0, 0), (0.09, 9), (0.2, 0), (0.38, 0), (0.44, 5), (0.52, 0), (s, 0)), "ff.x": k((0, 0), (0.09, 3), (0.2, -7), (0.38, -7), (0.52, 0), (s, 0)),
-    }
-    for at, name in enumerate(("c1", "c2", "c3", "c4", "c5", "c6")):
-        way = 1 if at % 2 else -1
-        t[f"{name}.giro"] = k((0, 0), (0.05 + at * 0.01, 5 * way), (0.12 + at * 0.01, -4 * way), (0.2, 3 * way), (0.28, -2 * way), (0.38, 0), (s, 0))
-    return {"seconds": s, "loop": False, "tracks": t}
-
-
 def spin(clip, on, off, rate=9.0):
     """La trivella gira da on a off (secondi)."""
     t, s = clip["tracks"], clip["seconds"]
@@ -150,21 +114,19 @@ def spin(clip, on, off, rate=9.0):
         t[f"show_{name}.lungo"] = square(s, on, off, rate, turn)
 
 
-def clips(down, nod, chin, rump, gains=None, gallop=1.15):
-    made = rig_heavy.clips(down, nod, chin, rump, heavy_walk(0.92, 34.0, 11.0), gains={"head.giro": 0.8, "cade:hn.x": -1.4, "si_rialza:hn.x": -1.4, **(gains or {})}, turn=0.6, out=30.0, gallop=gallop)
-    made.update(fermo=idle(), trapana=drill(), colpito=hurt(), scava=swim())
-    del made["morde"]
-    # Salta con la trivella gia' in moto, la pianta e spinge.
-    spin(made["piomba"], 0.2, 0.92)
-    more(made, "piomba", head_x=[(0, 0), (0.66, 0), (0.72, 8), (0.77, 3), (0.82, 8), (0.88, 4), (1.0, 0), (1.4, 0)])
-    # Lancia: la trivella accelera e spara.
-    spin(made["soffia"], 0.06, 0.66)
-    spin(made["chiama"], 0.24, 0.88)
-    spin(made["incita"], 0.6, 1.0)
-    rig_moods.drilling(made, CRYSTALS, spin)
-    for title in ("piomba", "soffia", "posa", "chiama"):
-        beat = made[title]["beats"][1]
-        for at, name in enumerate(CRYSTALS):
-            shake = [(beat + 0.045 * n, (2.4 if (n + at) % 2 else -2.4) * (1 - n / 6)) for n in range(6)]
-            more(made, title, **{f"{name}_giro": [(0, 0), (beat - 0.06, 0), *shake, (beat + 0.32, 0), (made[title]["seconds"], 0)]})
-    return made
+def ring(clip, *hits, much=2.6, late=0.0):
+    """I cristalli suonano: a ogni colpo (secondi) tremano e si spengono; late = di quanto ognuno parte dopo quello prima."""
+    s = clip["seconds"]
+    t = np.arange(int(round(s * RATE)) + 1) / RATE
+    for at, name in enumerate(CRYSTALS):
+        total = np.zeros(len(t))
+        for hit in hits:
+            since = t - hit - late * at
+            total += np.where(since > 0, much * np.exp(-6.0 * np.maximum(since, 0)) * np.sin(2 * np.pi * 9.0 * since) * (1 if at % 2 else -1), 0.0)
+        clip["tracks"][f"{name}.giro"] = total * np.clip((s - t) / 0.1, 0, 1)
+
+
+def hum(clip, much=1.6, times=12, late=0.17):
+    """I cristalli tremano sempre, in un movimento che gira in tondo."""
+    for at, name in enumerate(CRYSTALS):
+        clip["tracks"][f"{name}.giro"] = cycle(clip["seconds"], wave(much, late * at, times))
