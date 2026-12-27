@@ -1,5 +1,5 @@
 extends "res://scripts/ui/duel_alarm_test.gd"
-## Prova degli attacchi del boss col corpo in 3D (DuelBossBody.attack): ogni attacco ha il suo gesto,
+## Prova degli attacchi del boss col corpo in 3D (DuelBoss.attack): ogni attacco ha il suo gesto,
 ## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
 ## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
@@ -27,7 +27,6 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
-	BossData.bodies = true
 	CONFIG.set(&"interventions", true)
 	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
 	_config = DuelStage.DEFAULT_CONFIG
@@ -81,8 +80,8 @@ func _reach_with(attack: BossAttackData, count: int, on: int) -> void:
 	await _reach(count, on)
 
 
-func _body() -> DuelBossBody:
-	return _boss() as DuelBossBody
+func _body() -> DuelBoss:
+	return _boss() as DuelBoss
 
 
 func _model() -> BossModel:

@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="BossData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="4"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
@@ -18,13 +17,10 @@
 script = ExtResource("1")
 display_name = "Rampasso corrotto"
 body = ExtResource("body")
-monster = ExtResource("2")
-stage = 3
 types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
 max_hp = 2000.0
 stagger_hits = 5
 stagger_growth = 1
-sprite_size = 6.0
 attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 line_move = ExtResource("12")
 special = ExtResource("11")

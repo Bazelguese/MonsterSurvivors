@@ -16,7 +16,6 @@ var _rule: BossRuleData
 
 
 func _ready() -> void:
-	BossData.bodies = true
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=")
@@ -27,7 +26,6 @@ func _ready() -> void:
 	_group("Solo uno", _check_guards_one)
 	_group("Promesse", _check_promises)
 	_group("Mirino", _check_threat)
-	_group("Senza corpo", _check_bodiless)
 	print("Colpi del boss: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -202,13 +200,3 @@ func _check_threat() -> void:
 	_gesture = Gesture.SLAM
 	_new_duel([_fighter(TALPA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])])
 	_check(_last("threat_changed")[0] < DuelSystem.THREAT_ALL, "prima di una manata uno solo")
-
-
-func _check_bodiless() -> void:
-	BossData.bodies = false
-	_gesture = Gesture.SWEEP
-	_scattered = false
-	_start("fire/flare", 2)
-	_same(_duel._blows.spread, Spread.ONE, "senza corpo la spazzata è su uno solo")
-	_check(_all("blows_told").is_empty(), "e non si dice niente di nuovo")
-	BossData.bodies = true

@@ -76,10 +76,9 @@ signal time_slowed(slow: bool)
 signal prey_changed(faces: Array[Dictionary])
 signal boss_stomped
 
-## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
+## La corruzione dei nemici (data/config/corruption.tres): da lì la luce degli occhi del boss.
 ## Senza, il boss resta tinto di viola.
 @export var corruption: CorruptionConfig
-@export var boss_shader: Shader
 ## I numeri della scena. Senza, si usano quelli del gioco.
 @export var config: DuelStageConfig
 
@@ -436,10 +435,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 		var stage: int = fighter.stage - 1
 		_stages.append(fighter.stage)
 		_fighters.append(_add_figure("Fighter%d" % i, fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not _faces_right(fighter.monster, stage)))
-	_boss = DuelBoss.of(boss)
+	_boss = DuelBoss.new()
 	_boss.name = "Boss"
 	_root.add_child(_boss)
-	_boss.dress(boss, corruption, boss_shader, _numbers)
+	_boss.dress(boss, corruption, _numbers)
 	_target_ring = _add_ring(Color.WHITE)
 	_target_ring.visible = false
 	_shield_ring = _add_ring(SHIELD_COLOR)
@@ -592,9 +591,6 @@ func _frame_choice() -> void:
 func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
 	_alone = who
 	_aside = aside
-	if _boss_data.hover_watching > 0.0:
-		# Nell'allarme scende: si butta sulla squadra dall'alto.
-		_boss.fly_to((0.0 if _planted else _boss_data.hover) if who == EVERYONE or _helping else _boss_data.hover_watching, seconds)
 	for i: int in range(TAMER, _fighters.size()):
 		figure_of(i).appear(is_seen(i), seconds)
 		if _mounds.has(i):
@@ -614,7 +610,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 	var out: Array[int] = []
 	if star == EVERYONE:
 		return out
-	var boss: Rect2 = shot.seen(_alarm.place() + Vector3.UP * _boss.hover, _boss.side, 0.84)
+	var boss: Rect2 = shot.seen(_alarm.place(), _boss.side, 0.84)
 	var eyes: Rect2 = _boss.eyes_zone(boss)
 	for i: int in range(TAMER, _fighters.size()):
 		var body: Rect2 = _seen_in(shot, i)
@@ -883,16 +879,12 @@ func eyes_point() -> Vector3:
 	return _boss.eyes_point()
 
 
-func eyes_boxes(band: Rect2) -> Array[Rect2]:
-	return _boss.eyes_boxes(band)
+func eyes_boxes() -> Array[Rect2]:
+	return _boss.eyes_boxes()
 
 
-func eyes_seen(shot: DuelShot, feet: Vector3, raised: float, degrees: float) -> Rect2:
-	return _boss.eyes_seen(shot, feet, raised, degrees, get_viewport().get_visible_rect().size)
-
-
-func body_box() -> Rect2:
-	return _boss.body_box()
+func eyes_seen(shot: DuelShot, feet: Vector3, degrees: float) -> Rect2:
+	return _boss.eyes_seen(shot, feet, degrees, get_viewport().get_visible_rect().size)
 
 
 ## Le cose rimandate non si fanno più.
@@ -1066,8 +1058,6 @@ func on_boss_downed(down: bool) -> void:
 		_boss.charge(_charged)
 	if _planted:
 		_planted = false
-		_boss.stoop(0.0, _numbers.dim_seconds)
-		_boss.fly_to(_boss_data.hover, _numbers.dim_seconds)
 	# Entra già a terra: ci sta da subito, senza la scena della caduta.
 	var enters: bool = down and _moments.is_entering()
 	var waits: float = _boss.go_down(down, enters)
@@ -1331,7 +1321,6 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 			_boss.charge(true)
 		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
 			_planted = event == DuelBossRule.Event.STUCK
-			_boss.fly_to(0.0 if _planted else _boss_data.hover, _numbers.dim_seconds)
 			_boss.plant(_planted)
 			if _planted:
 				kick_ground(_boss.home)

@@ -119,7 +119,7 @@ func view_of(who: int) -> DuelShot:
 		lens = maxf(lens - LENS_STEP, config.alarm_lens_least)
 		closer.distance *= tan(deg_to_rad(closer.fov) * 0.5) / tan(deg_to_rad(lens) * 0.5)
 		closer.fov = lens
-		if not _fits(closer, _most, 1.0) or not _clears_title(closer):
+		if not _fits(closer, _most, 1.0) or not _clears_title(closer) or not _clears_chips(closer):
 			break
 		shot = closer
 	return shot
@@ -134,7 +134,7 @@ func _aimed_at(who: int) -> DuelShot:
 	while around < config.alarm_turn_most and not _clears_title(shot):
 		around = minf(around + TURN_STEP, config.alarm_turn_most)
 		shot = _looking_up(who, more, around)
-	while more < config.alarm_tilt_most and not _fits(shot, _most, 1.0):
+	while more < config.alarm_tilt_most and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
 		more = minf(more + TILT_STEP, config.alarm_tilt_most)
 		shot = _looking_up(who, more, around)
 	return shot
@@ -155,13 +155,21 @@ func _eyes(shot: DuelShot, far: float, effort: float) -> Rect2:
 	var boss: DuelFigure = stage.boss_figure()
 	if not _free:
 		effort = 0.0
-	return stage.eyes_seen(shot, boss.home + _way * far, config.alarm_lift * boss.side * effort, config.alarm_lean * effort)
+	return stage.eyes_seen(shot, boss.home + _way * far, config.alarm_lean * effort)
 
 
 # Vero se in quest'inquadratura, col boss avanti di far, gli occhi stanno sotto la
 # barra della vita. effort = quanto è slanciato.
 func _fits(shot: DuelShot, far: float, effort: float) -> bool:
 	return _eyes(shot, far, effort).position.y >= stage.numbers().alarm_eyes_top
+
+
+# Vero se, col boss più vicino che può, gli occhi non stanno nell'angolo dei suoi foglietti. Qui
+# rimedia solo la camera: il boss non si tira indietro.
+func _clears_chips(shot: DuelShot) -> bool:
+	var corner: Vector2 = stage.numbers().alarm_eyes_corner
+	var eyes: Rect2 = _eyes(shot, _most, 1.0)
+	return eyes.end.x <= corner.x or eyes.position.y >= corner.y
 
 
 # Vero se gli occhi stanno a destra del titolo dell'allarme, da quando si ferma

@@ -1,6 +1,6 @@
 class_name ZonesGiantBody
 extends Node3D
-## Il gigante col suo corpo in 3D (BossModel, dai dati di BossBodyData): lo muove al posto dello sprite,
+## Il gigante col suo corpo in 3D (BossModel, dai dati di BossBodyData): lo muove
 ## con le fasi e i punti che dice ZonesGiant. Cammina e corre sulle quattro mani, si mette davanti al
 ## punto da colpire e ci cala la mano, che resta lì finché non la libera. Solo disegno: dove e quando
 ## colpisce non lo decide lui. Lo crea ZonesGiantView.
@@ -215,7 +215,7 @@ func _plan() -> void:
 			_spot = _at
 			_spot_yaw = middle
 		_:
-			_kind = BossModel.SLAM if _blow == ZonesGiant.Blow.STOMP else DuelBossBody.STRIKES[_data.lair_line_gesture]
+			_kind = BossModel.SLAM if _blow == ZonesGiant.Blow.STOMP else DuelBoss.STRIKES[_data.lair_line_gesture]
 			# Le mani si danno il cambio.
 			_hand = "L" if _hand == "R" else "R"
 			var from: Vector2 = _stand if _blow == ZonesGiant.Blow.STOMP else _at

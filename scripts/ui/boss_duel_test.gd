@@ -1347,13 +1347,7 @@ func _check_direction() -> void:
 	_start(play_squad)
 	await get_tree().create_timer(0.2).timeout
 	var boss_sprite: MeshInstance3D = stage.get("_boss") as MeshInstance3D
-	var material: ShaderMaterial = boss_sprite.material_override as ShaderMaterial
-	if _boss.shown_body() != null:
-		var body: DuelBossBody = stage.call("boss_figure") as DuelBossBody
-		_check(body != null and body.model().is_visible_in_tree(), "regia: il boss ha il suo corpo in 3D")
-	else:
-		_check(material != null and material.get_shader_parameter("corruption_on") == true, "regia: il boss ha lo shader della corruzione")
-		_check(material != null and material.get_shader_parameter("eye_masks") != null, "regia: il boss ha la maschera degli occhi rossi")
+	_check((boss_sprite as DuelBoss).model().is_visible_in_tree(), "regia: il boss ha il suo corpo in 3D")
 	_check(not anchors.is_empty() and anchors[-1][0].x > 0.5 and anchors[-1][1].x < 0.5 and anchors[-1][0].y > 0.0 and anchors[-1][0].y < 1.0, "regia: la scena dice all'interfaccia dove sono boss (a destra) e domatore (a sinistra): %s" % [anchors[-1] if not anchors.is_empty() else []])
 	# Una mossa col suo colpo per il duello lo mostra addosso al boss; il
 	# disegno della partita non parte.
@@ -1373,13 +1367,8 @@ func _check_direction() -> void:
 	var sounds_config: SoundsConfig = load("res://data/config/sounds.tres") as SoundsConfig
 	_check(sounds_config.duel_ring != null and sounds_config.duel_parry != null and sounds_config.duel_dodge != null, "regia: i suoni propri del duello (anello, parata, schivata) ci sono")
 	_check(find_child("Hd2dFilter", true, false) != null, "regia: la scena ha il filtro dell'atmosfera")
-	# La maschera degli occhi non è vuota: almeno un punto acceso.
-	var mask: Image = (load("res://data/config/corruption.tres") as CorruptionConfig).eye_mask(_boss.monster.sprite_at(_boss.stage - 1))
-	var lit: bool = false
-	for y: int in mask.get_height():
-		for x: int in mask.get_width():
-			lit = lit or mask.get_pixel(x, y).r > 0.5
-	_check(lit, "regia: lo sprite del boss ha gli occhi segnati (maschera non vuota)")
+	var eyes: PackedVector3Array = (boss_sprite as DuelBoss).model().eyes()
+	_check(eyes.size() == 2, "regia: gli occhi del boss si sa dove sono")
 	# Ogni mossa della squadra giocabile fa partire davvero un disegno.
 	var effects: AttackEffects = find_child("AttackEffects", true, false) as AttackEffects
 	var volumes: VolumeEffects = find_child("VolumeEffects", true, false) as VolumeEffects

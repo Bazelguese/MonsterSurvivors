@@ -1,5 +1,5 @@
 extends Node
-## Prova del boss col corpo in 3D nel duello (DuelBossBody), con la scena vera: sta al suo posto e
+## Prova del boss col corpo in 3D nel duello (DuelBoss), con la scena vera: sta al suo posto e
 ## guarda la squadra, indica, si piega se colpito, va a terra e si rialza, si infuria, muore; la
 ## targa dice il suo nome e niente copre i suoi occhi.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va); --shots=<cartella> non controlla
@@ -18,7 +18,7 @@ var _scene: Node3D
 var _duel: DuelSystem
 var _stage: DuelStage
 var _hud: DuelHud
-var _boss: DuelBossBody
+var _boss: DuelBoss
 var _folder: String = ""
 var _checks: int = 0
 var _failures: int = 0
@@ -26,7 +26,6 @@ var _errors: ScriptErrors = ScriptErrors.new()
 
 
 func _ready() -> void:
-	BossData.bodies = true
 	var only: PackedStringArray = MOMENTS
 	var tour: String = ""
 	for option: String in OS.get_cmdline_user_args():
@@ -78,7 +77,7 @@ func _open(boss: BossData = null, entrance: bool = false, floored: bool = false,
 	var setup: DuelSetup = SQUAD.for_class(tamer)
 	setup.boss_starts_down = floored
 	_duel.start(setup)
-	_boss = _stage.boss_figure() as DuelBossBody
+	_boss = _stage.boss_figure() as DuelBoss
 	if not entrance:
 		await _pause(0.6)
 
@@ -174,7 +173,7 @@ func _check_rage() -> void:
 	await _pause(1.8)
 	_check("anche da steso", _boss.model().is_face_open() and _boss.model().face_gap() > 0.1)
 	_duel.start(SQUAD.for_class(CLASSES[1]))
-	_boss = _stage.boss_figure() as DuelBossBody
+	_boss = _stage.boss_figure() as DuelBoss
 	await _pause(0.3)
 	_check("un duello nuovo: volto chiuso, occhi accesi", not _boss.model().is_face_open() and _boss.model().face_gap() < 0.01 and _boss.model().eyes_out() == 0.0)
 
@@ -214,7 +213,7 @@ func _check_end(low: bool) -> void:
 			tamer_at = clock
 	_check("%s: la massa si disfa tutta" % when, gone_at > 0.0)
 	_check("%s: gli occhi si spengono in fila, quelli del volto per ultimi" % when, order and face_at >= gone_at, "%.2f %.2f" % [gone_at, face_at])
-	_check("%s: non dura più di quanto promette" % when, tamer_at <= DuelBossBody.LONGEST + _stage.numbers().finale_times.x)
+	_check("%s: non dura più di quanto promette" % when, tamer_at <= DuelBoss.LONGEST + _stage.numbers().finale_slow)
 	_check("%s: poi si guarda il domatore" % when, tamer_at >= face_at and tamer_at > 0.0, "%.2f %.2f" % [face_at, tamer_at])
 	_check("%s: il risultato arriva alla fine" % when, ended[0] and clock < 9.5, "%.2f" % clock)
 	_check("%s: il corpo resta lì" % when, _moves() == BossModel.DIE and body.body().is_visible_in_tree() and material.get_shader_parameter(&"gone") == null)
@@ -226,21 +225,6 @@ func _check_names() -> void:
 		var texts: Array = _hud.shown_texts().map(func(line: Dictionary) -> String: return line["text"])
 		_check("%s: sulla targa c'è chi si vede" % boss.display_name, texts.has(boss.body.display_name) and not texts.has(boss.display_name), str(texts))
 		_check("%s: ma i numeri sono i suoi" % boss.display_name, texts.has(boss.types[0].display_name) and texts.has(boss.types[1].display_name))
-	BossData.bodies = false
-	await _open_plain()
-	_check("spento: torna la creatura, col suo nome", not _stage.boss_figure() is DuelBossBody and _stage.boss_name() == BOSSES[0].display_name)
-	BossData.bodies = true
-
-
-func _open_plain() -> void:
-	_scene.queue_free()
-	await get_tree().process_frame
-	_scene = DUEL_SCENE.instantiate() as Node3D
-	add_child(_scene)
-	_stage = _scene.get_node(^"DuelStage") as DuelStage
-	(_scene.get_node(^"DuelSystem") as DuelSystem).boss = BOSSES[0]
-	(_scene.get_node(^"DuelSystem") as DuelSystem).start(SQUAD.for_class(CLASSES[1]))
-	await _pause(0.2)
 
 
 # L'ultimo colpo di Squilibrio, come lo darebbe una mossa.

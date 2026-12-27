@@ -504,7 +504,7 @@ func _check_whole_duel() -> void:
 			elif state.is_choosing():
 				pick += 1
 				_press([&"pick_2", &"pick_3", &"pick_1", &"pick_4"][pick % 4])
-		var who: String = "%s, duello intero con %d mostri" % [_duel.boss.short_name(), count]
+		var who: String = "%s, duello intero con %d mostri" % [_duel.boss.title(), count]
 		print("%s: %d allarmi, %d speciali, %.0f secondi, giro %d, boss a %d" % [who, alarms[0], alarms[1], frames / 60.0, _hud.state.round, roundi(_duel._boss_hp)])
 		if not _hud.state.ended:
 			var stuck: DuelHudState = _hud.state

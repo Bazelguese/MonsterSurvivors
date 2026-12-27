@@ -3,7 +3,7 @@ extends Node3D
 ## Il corpo del boss in 3D (tools/boss_model.py lo sforna in art/boss/, i movimenti sono in
 ## tools/boss_moves.py), con la massa di buio nella gabbia delle costole. Lo veste col suo shader,
 ## passa da un movimento all'altro e porta la mano che colpisce sul bersaglio vero. Va col tempo di
-## chi lo usa (on_sim_speed_changed). Nel duello lo usa DuelBossBody.
+## chi lo usa (on_sim_speed_changed). Nel duello lo usa DuelBoss.
 ## Numeri: data/config/boss_model.tres.
 
 ## Il momento grosso di un movimento (config.strike_at): il colpo arriva, il corpo tocca terra, la

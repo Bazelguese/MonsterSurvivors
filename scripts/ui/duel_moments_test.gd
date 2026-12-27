@@ -513,9 +513,8 @@ func _check_rage() -> void:
 	await _wait_for("boss_enraged")
 	_check("metà vita: dice quanti attacchi fa", _args("boss_enraged") == [CONFIG_DUEL.attacks_low_hp])
 	_check("metà vita: niente suggerimenti di parata mentre ruggisce", _hud.state.is_playing())
-	if _has_body():
-		_check("metà vita: prima apre la faccia", _count("title_shown") == 0)
-		await _wait_for("boss_roared")
+	_check("metà vita: prima apre la faccia", _count("title_shown") == 0)
+	await _wait_for("boss_roared")
 	_check("metà vita: ruggisce, col titolo", _count("boss_roared") == 1 and "%d volte" % CONFIG_DUEL.attacks_low_hp in str(_args("title_shown")), str(_args("title_shown")))
 	await _wait_for("boss_preparing")
 	_check("metà vita: gli attacchi aspettano il ruggito", _when("boss_preparing") - _when("boss_enraged") > 0.8 and _when("boss_preparing") - _when("boss_roared") < 2.0, "%.2f" % (_when("boss_preparing") - _when("boss_enraged")))
@@ -544,8 +543,7 @@ func _check_rage() -> void:
 	_events.clear()
 	_duel._end_player_turn()
 	await _wait_for("boss_enraged")
-	if _has_body():
-		await _wait_for("boss_roared")
+	await _wait_for("boss_roared")
 	_check("senza collera: ruggisce, ma dice due attacchi", "ancora 2 attacchi" in str(_args("title_shown")), str(_args("title_shown")))
 	await _finish_boss_turn()
 	_check("senza collera: ne fa due", _count("boss_attack_started") == CONFIG_DUEL.attacks_per_turn, "%d" % _count("boss_attack_started"))
@@ -679,7 +677,7 @@ func _play_whole(count: int, hurried: bool) -> void:
 	var heard: int = 0
 	while _count("duel_ended") == 0 and _clock - from < 240.0:
 		# Il finale di un corpo è più lungo: lo guarda la prova della vittoria.
-		if _duel._scene_busy and not (_has_body() and _count("duel_ending") > 0):
+		if _duel._scene_busy and _count("duel_ending") == 0:
 			busy += get_process_delta_time()
 			longest = maxf(longest, busy)
 			if _duel._scene_left < CONFIG_DUEL.scene_grace_seconds * 0.5:
@@ -724,30 +722,19 @@ func _flashes() -> int:
 	return times.size()
 
 
-# Quanto si è dissolto il boss.
-func _has_body() -> bool:
-	return _stage.boss_figure() is DuelBossBody
-
-
 # Quanto può durare la scena di quando si vince.
 func _finale() -> float:
-	var times: Vector3 = CONFIG.finale_times
-	return times.x + DuelBossBody.LONGEST + times.z + 0.1 if _has_body() else 4.0
+	return CONFIG.finale_slow + DuelBoss.LONGEST + CONFIG.victory_seconds + 0.1
 
 
 # Mentre finisce, gli occhi sono gli ultimi a spegnersi.
 func _eyes_lit() -> bool:
-	if _has_body():
-		return (_stage.boss_figure() as DuelBossBody).model().eyes_out() < 9.0
-	return _stage.boss_figure().painted(&"eye_glow") >= _stage.corruption.eye_glow
+	return _stage.boss_figure().model().eyes_out() < 9.0
 
 
-# Quanto è sparito: lo sprite si dissolve, di un corpo si disfa quello che ha dentro.
+# Quanto è sparito: si disfa quello che ha dentro.
 func _gone() -> float:
-	if _has_body():
-		return (_stage.boss_figure() as DuelBossBody).model().cage_gone()
-	var amount: Variant = (_stage.boss_figure().material_override as ShaderMaterial).get_shader_parameter(&"dissolve")
-	return amount if amount != null else 0.0
+	return _stage.boss_figure().model().cage_gone()
 
 
 # Fa partire un attacco del boss da tre colpi su target e lo gioca: una lettera

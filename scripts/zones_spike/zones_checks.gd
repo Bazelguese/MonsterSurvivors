@@ -932,7 +932,7 @@ func _giant_checks() -> void:
 	await _frames(20)
 	_check("F7 porta davanti alla tana aperta", _lair._prompt and asked.is_empty() and _at().distance_to(center) > _config.lair_radius, "a %.1f" % _at().distance_to(center))
 	_check("coi mostri accanto", _squad._world_positions[0].distance_to(_at()) < 10.0, "%.1f" % _squad._world_positions[0].distance_to(_at()))
-	_check("il gigante dorme in mezzo alla sua orda", _giant.phase == ZonesGiant.Phase.ASLEEP and _giant_view.visible and not _giant_view.shows_paw() and _giant._alive == _config.giant_field, "%d attorno" % _giant._alive)
+	_check("il gigante dorme in mezzo alla sua orda", _giant.phase == ZonesGiant.Phase.ASLEEP and _giant_view.visible and _giant._alive == _config.giant_field, "%d attorno" % _giant._alive)
 	_check("e nessuno gli sta sopra", _crowd_near(center, ZonesGiant.CLEAR - 1.0) == 0)
 	await _key(KEY_E)
 	await _frames(30)
@@ -970,7 +970,7 @@ func _giant_checks() -> void:
 	await _frames(2)
 	var part: String = _config.boss.lair_part().trim_prefix("la ").trim_prefix("l'").capitalize()
 	var off: float = Vector2(_giant_view.strikes_at().x, _giant_view.strikes_at().z).distance_to(aimed)
-	_check("la parte che colpisce è lì, e la riga dice di colpirla", _giant_view.shows_paw() == (_config.boss.lair == null and _config.boss.shown_body() == null) and off < 1.0 and _giant_hud.shown().contains(part + " piantata"), "%s, a %.2f" % [_giant_hud.shown(), off])
+	_check("la parte che colpisce è lì, e la riga dice di colpirla", off < 1.0 and _giant_hud.shown().contains(part + " piantata"), "%s, a %.2f" % [_giant_hud.shown(), off])
 	# Le tacche: una per mossa, due con la debolezza, niente da chi non la prende.
 	var plain: TechniqueData = _hitter(false)
 	var strong: TechniqueData = _hitter(true)
@@ -1064,7 +1064,7 @@ func _blows_checks() -> void:
 	_check("nella tana, dove la si può colpire", _giant.open_paw().distance_to(center) < _config.lair_radius, "%.1f" % _giant.open_paw().distance_to(center))
 	# La mossa della sua linea.
 	var move: TechniqueData = _config.boss.line_move
-	if _config.boss.lair == null:
+	if _config.boss == load("res://data/bosses/rampasso.tres"):
 		_check("la mossa della linea è una dell'élite della stessa linea", move != null and load("res://data/enemies/corruption_elite.tres").elite_techniques.has(move))
 	else:
 		_check("la mossa della linea è di uno dei suoi elementi", _config.boss.types.has(move.type))
@@ -1087,11 +1087,10 @@ func _blows_checks() -> void:
 	await _put(spot + way * 6.0 + way.orthogonal() * (mark.size + 1.5))
 	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
 	_check("di lato non prende, e lascia la zampa", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK)
-	var with_body: bool = _config.boss.shown_body() != null
-	if with_body and move.is_physical():
+	if move.is_physical():
 		_check("un colpo dato con la mano non ha disegni: lo fa il modello", shown.is_empty())
 	else:
-		_check("col disegno della mossa", shown.size() == (1 if with_body else 2) and shown[0] == _config.boss.line_sheet() and (shown[0] != null or move.vfx != TechniqueData.Vfx.AUTO))
+		_check("col disegno della mossa", shown.size() == 1 and shown[0] == _config.boss.line_sheet() and (shown[0] != null or move.vfx != TechniqueData.Vfx.AUTO))
 	# Presi: ognuno col suo danno.
 	for one: Array in [[ZonesGiant.Blow.SWEEP, _config.giant_sweep_damage], [ZonesGiant.Blow.LINE, _config.giant_line_damage]]:
 		hurt.clear()
@@ -1169,7 +1168,7 @@ func _body_checks() -> void:
 		for link: Dictionary in told.get_connections():
 			told.disconnect(link["callable"])
 	var body: ZonesGiantBody = _giant_view.body()
-	_check("il gigante ha il suo corpo, e niente sprite", body != null and _giant_view._paw == null)
+	_check("il gigante ha il suo corpo", body != null)
 	if body == null:
 		return
 	var model: BossModel = body.model()
@@ -6876,7 +6875,7 @@ func _boss_checks() -> void:
 	_draw.only_places = OLD_PLACES
 	# Le roccaforti lo svelano.
 	var reveal: ZonesReveal = $Main/ZonesReveal
-	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _hud._sight.display_name == "???" and (_hud._sight.is_shadow if _config.boss.shown_body() != null else _hud._sight.portrait == null) and _hud._sight.elements.is_empty() and _hud._sight.next == "il suo primo elemento", _hud._sight.next)
+	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _hud._sight.display_name == "???" and _hud._sight.is_shadow and _hud._sight.elements.is_empty() and _hud._sight.next == "il suo primo elemento", _hud._sight.next)
 	_check("ma il duello sa già contro chi si combatte", _gate.snapshot().boss == _config.boss and _gate.snapshot().boss_notches == 0)
 	_war.stronghold_freed.emit(0)
 	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Chi c'è nella tana? Un suo elemento è %s" % _config.boss.types[0].display_name and _hud._sight.elements.size() == 1 and _hud._sight.display_name == "???", _hud.hint())

@@ -5255,4 +5255,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Partite automatiche intere, fino al duello: quattro nella brughiera (una per set di elementi e attacchi, con le tre classi; una fino alle 20:00, col gigante che sbuca) e tre nell'arena (2, 3 e 4 mostri). Nessun errore. Sei duelli vinti; perso quello dell'arena con 4 mostri, giocato dal bot che interviene a caso (così se ne perdono circa 2 su 10).
 - Rifatte le misure d'equilibrio coi quattro set, 2, 3 e 4 mostri. Lombrico era diventato più duro coi pugni e le spazzate: quando è carico, chi non è il bersaglio prende ora il 20% invece del 35% (scelta di Claude).
 - La presa regge con i vestiti nuovi del domatore: provati otto, anche in foto.
-- Aperto: gli fps nella tana e nel duello sul PC di Davide, e il suo ok per togliere gli sprite delle quattro creature.
+- Aperto: gli fps nella tana e nel duello sul PC di Davide.
+
+## 2026-12-27 — Tolto il vecchio boss a sprite
+
+- Davide: "Sì, togli il vecchio boss e unisci la PR". Il boss è solo il corpo in 3D: tolti le due immagini dello Squalo girato, la zampa e il braccio disegnati per la tana, i movimenti delle creature nella tana, lo shader `duel_boss` e le prove con `--sprites`. Restano i quattro set di elementi, attacchi e regola, e i mostri della squadra.
+- Controllato: 160 duelli automatici con gli stessi semi danno risultati identici riga per riga a prima.
+- Un difetto venuto fuori togliendolo: con gli attacchi dello Squalo il boss nell'allarme si fermava più indietro del dovuto, perché il conto teneva ancora l'altezza da terra del vecchio sprite. Ora arriva vicino come con gli altri set, e se i suoi occhi finiscono sotto i foglietti in alto a destra la camera guarda un po' più in su (`alarm_eyes_corner` in `duel_stage.tres`).
+- Aperto: gli fps nella tana e nel duello sul PC di Davide.

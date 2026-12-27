@@ -19,11 +19,11 @@ func _init(system: DuelSystem) -> void:
 
 
 static func spread_of(boss: BossData, attack: BossAttackData) -> Spread:
-	if attack == null or boss.shown_body() == null or attack == boss.special:
+	if attack == null or boss.body == null or attack == boss.special:
 		return Spread.ONE
 	if attack.scattered:
 		return Spread.SCATTERED
-	return Spread.ALL if attack.gesture == BossAttackData.Gesture.SWEEP and not boss.shown_body().sweep_shares.is_empty() else Spread.ONE
+	return Spread.ALL if attack.gesture == BossAttackData.Gesture.SWEEP and not boss.body.sweep_shares.is_empty() else Spread.ONE
 
 
 ## Comincia un attacco di hits colpi; chosen è il bersaglio che il boss aveva in mente (-1 = il
@@ -66,7 +66,7 @@ func standing() -> PackedInt32Array:
 func share() -> float:
 	if spread != Spread.ALL:
 		return 1.0
-	var out: float = duel.boss.shown_body().sweep_share(duel._setup.fighters.size())
+	var out: float = duel.boss.body.sweep_share(duel._setup.fighters.size())
 	# Il colpo caricato, che prenderebbe tutti comunque, qui è solo più forte.
 	return out * (1.0 + duel._rule.data.amount) if duel._rule.sweeping else out
 

@@ -195,9 +195,10 @@ const FRAME_SIDE: float = 1.35
 @export_range(0.0, 1.0, 0.05) var attack_rage: float = 0.45
 @export var rage_seconds: float = 0.5
 @export var enraged_seconds: float = 1.3
-## Il finale. Vinto: l'ultimo colpo al rallentatore, il boss che si dissolve, la
-## camera sulla squadra (secondi). Perso: quanto dura la scena del domatore a terra.
-@export var finale_times: Vector3 = Vector3(0.5, 1.2, 1.1)
+## Il finale (secondi): l'ultimo colpo al rallentatore; se si è vinto la camera sulla squadra, dopo la
+## fine del boss; se si è perso quanto dura la scena del domatore a terra.
+@export var finale_slow: float = 0.5
+@export var victory_seconds: float = 1.1
 @export var defeat_seconds: float = 2.2
 ## Il turno del boss, finiti i colpi: l'ultimo parato (quanto dura prima del
 ## contrattacco, di cui parte al rallentatore), un mostro KO, la medusa che salva.
@@ -206,16 +207,11 @@ const FRAME_SIDE: float = 1.35
 @export var counter_charge: float = 0.14
 @export var fallen_seconds: float = 1.3
 @export var saved_seconds: float = 1.3
-## Il boss che va a terra: in quanto cade (al rallentatore) e quanto resta la scena.
-@export var down_fall: float = 0.3
-@export var down_seconds: float = 1.0
+## Il boss che va a terra: quanto resta la scena dopo che ha toccato.
+@export var down_seconds: float = 0.7
 @export var down_shake: float = 0.35
 ## Il boss che dorme ancora (la vena del sonno, mappa delle zone): quanto dura e quanto si affloscia.
 @export var sleep_seconds: float = 1.4
-## Il boss che resta piantato dopo l'attacco speciale: largo e alto quanto.
-@export var planted_shape: Vector2 = Vector2(1.0, 0.94)
-## E di quanti gradi si piega, con la testa nel terreno.
-@export var planted_bend: float = 24.0
 @export var sleep_shape: Vector2 = Vector2(1.07, 0.86)
 
 @export_group("Coreografie")
@@ -456,8 +452,6 @@ const FRAME_SIDE: float = 1.35
 ## Il disegno di un attacco normale, in volte chi lo prende, e la misura minima di chi lo prende.
 @export var blow_size: float = 0.36
 @export var blow_least: float = 1.8
-## Chi sta sospeso ondeggia di questa parte della sua altezza da terra.
-@export var hover_sway: float = 0.3
 @export var special_shake: float = 0.4
 @export var special_after: float = 0.5
 
@@ -476,6 +470,9 @@ const FRAME_SIDE: float = 1.35
 ## Gli occhi del boss non salgono mai sopra quest'altezza dello schermo (0 = in
 ## cima): sopra c'è la sua barra della vita. Se serve, si ferma prima.
 @export_range(0.0, 0.5, 0.01) var alarm_eyes_top: float = 0.11
+## L'angolo in alto a destra coi foglietti del boss (parti dello schermo: da dove comincia, fin dove
+## scende): se gli occhi ci finiscono, la camera guarda più in su.
+@export var alarm_eyes_corner: Vector2 = Vector2(0.815, 0.21)
 ## Per farlo venire più vicino la camera guarda ancora più in su, al massimo di
 ## tanti gradi.
 @export var alarm_tilt_most: float = 6.0

@@ -1256,7 +1256,7 @@ func _head() -> Array[Rect2]:
 	var boss: DuelFigure = _stage.boss_figure()
 	var side: Vector2 = (boss.mesh as QuadMesh).size
 	var out: Array[Rect2] = []
-	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+	for box: Rect2 in _stage.eyes_boxes():
 		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
 		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
 		out.append(Rect2(a, b - a).abs())

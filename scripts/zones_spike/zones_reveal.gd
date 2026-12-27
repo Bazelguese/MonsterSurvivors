@@ -13,7 +13,6 @@ signal notches_changed(count: int)
 
 @export var config: ZonesConfig
 @export var chart: TypeChart
-@export var corruption: CorruptionConfig
 
 ## Quante roccaforti ci vogliono per sapere queste cose.
 const FOR_ELEMENT: int = 1
@@ -21,7 +20,6 @@ const FOR_NAME: int = 2
 const FOR_ATTACKS: int = 3
 ## Cosa svela la prossima.
 const NEXT: PackedStringArray = ["il suo primo elemento", "chi è e a cosa è debole", "la sua regola e i suoi attacchi"]
-const PORTRAIT_SIDE: int = 256
 
 
 ## Quello che se ne sa adesso: vuoto dove non si sa.
@@ -29,12 +27,9 @@ class Sight:
 	var display_name: String = "???"
 	## Il suo nome in mezzo a una frase.
 	var name_inside: String = ""
-	## Finché non si sa chi è, chi ha un corpo in 3D si vede come sagoma nera (Davide, 2026-12-26:
-	## "Lui resta un mistero"); gli altri non si vedono.
+	## Finché non si sa chi è si vede come sagoma nera (Davide, 2026-12-26: "Lui resta un mistero").
 	var portrait: Texture2D
 	var is_shadow: bool = false
-	## Il ritratto è di un corpo in 3D, scuro.
-	var has_body: bool = false
 	var elements: Array[TypeData] = []
 	var weak_to: Array[TypeData] = []
 	var attacks: PackedStringArray = PackedStringArray()
@@ -63,9 +58,8 @@ var _open: bool = false
 
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
-	var body: BossBodyData = config.boss.shown_body()
-	_portrait = body.portrait if body != null else corruption.picture(config.boss.monster.sprite_at(config.boss.stage - 1), PORTRAIT_SIDE)
-	_shadow = body.silhouette() if body != null else null
+	_portrait = config.boss.body.portrait
+	_shadow = config.boss.body.silhouette()
 	sight_changed.emit(sight())
 
 
@@ -95,8 +89,7 @@ func sight() -> Sight:
 	var boss: BossData = config.boss
 	var found: Sight = Sight.new()
 	found.portrait = _shadow
-	found.is_shadow = _shadow != null
-	found.has_body = _shadow != null
+	found.is_shadow = true
 	if known >= FOR_ELEMENT:
 		found.elements.append(boss.types[0])
 	if known >= FOR_NAME:
