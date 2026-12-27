@@ -22,6 +22,8 @@ const GESTURE_OUT: float = 0.14
 const WEARY_SHOWS: float = 0.35
 const STEP: float = 1.0 / 60.0
 
+## Com'è colorata: quella del duello, o un'altra per un altro posto (il lago delle domande). Prima di wear.
+var skin_shader: Shader = RIG_SHADER
 ## Il corpo (null = si vede il disegno intero).
 var body: RigBody
 var _faces_left: bool = true
@@ -55,7 +57,7 @@ func wear(rig: RigData, picture: Texture2D, mirrored: bool) -> void:
 		return
 	_faces_left = mirrored == rig.flipped
 	_skin = ShaderMaterial.new()
-	_skin.shader = RIG_SHADER
+	_skin.shader = skin_shader
 	for what: StringName in [&"tint", &"flash_color", &"flash", &"gone", &"lights", &"light_colors"]:
 		if painted(what) != null:
 			_skin.set_shader_parameter(what, painted(what))

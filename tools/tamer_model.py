@@ -381,31 +381,44 @@ def ears(m):
         m.sheet("ear", ear, lambda r, c: {"head": 1}, False, s < 0, density=1.6, paint="skin")
 
 
+# Dove il cappuccio si stringe attorno al collo, arco per arco dalla fronte alla nuca: larghezza, quota, z.
+GATHER = [(.056, 1.462, .086), (.082, 1.468, .046), (.094, 1.474, -.004), (.084, 1.482, -.054), (.052, 1.488, -.088), (.0, 1.490, -.098)]
+
+
 def hood(m):
-    """Il cappuccio: archi dalla fronte alla nuca, fondo, col bordo che sporge sul viso."""
-    arches = [(.128, 1.605, .096, .138, .060), (.096, 1.608, .114, .152, .034), (.010, 1.612, .125, .158, .0), (-.075, 1.616, .116, .148, .0), (-.145, 1.612, .072, .098, .0), (-.185, 1.580, .012, .024, .0)]
+    """Il cappuccio: archi dalla fronte alla nuca, che in basso si stringono attorno al collo. L'ultimo è
+    chiuso su sé stesso, una cucitura in mezzo alla schiena: dietro non resta nessun buco. Sotto, un giro di
+    stoffa intero scende dentro il cappotto (la sciarpa ci si avvolge sopra)."""
+    arches = [(.128, 1.605, .096, .138, .060), (.096, 1.608, .114, .152, .034), (.010, 1.612, .125, .158, .0), (-.075, 1.616, .116, .148, .0), (-.145, 1.608, .074, .104, .0), (-.182, 1.585, .0, .062, .0)]
     angles = np.radians([-140, -105, -70, -35, 0, 35, 70, 105, 140])
     outer, inner = [], []
-    for k, (z, y, rx, ry, over) in enumerate(arches):
+    for k, ((z, y, rx, ry, over), (wide, low, deep)) in enumerate(zip(arches, GATHER)):
         for into, shrink in ((outer, 0.0), (inner, .012)):
             line = []
             peak = 1 + .10 * np.exp(-(angles / .5) ** 2)
+            tight = lambda v: max(v - shrink, 0)
+            back = 1 if shrink == 0 or k < 3 else .92
             for a, p in zip(angles, peak):
-                line.append(((rx - shrink) * np.sin(a), y + (ry - shrink) * p * np.cos(a), z + over * np.cos(a) - .02 * (abs(a) > 2)))
-            # In basso si allarga sulle spalle.
-            fall = 1 - k / (len(arches) - 1) * .35
-            wide = (.150 - shrink) * fall + .015
-            low = [(-wide, 1.400, z * .72 - .015), (wide, 1.400, z * .72 - .015)]
-            into.append([low[0]] + line + [low[1]])
+                line.append(np.array((tight(rx) * np.sin(a), y + (ry - shrink) * p * np.cos(a), z * back + over * np.cos(a))))
+            # Dalla guancia in giù la stoffa va dritta verso il collo.
+            for end, side in ((0, -1), (-1, 1)):
+                foot = np.array((side * tight(wide), low, deep * back))
+                line[end] = line[end + side * -1] * .42 + foot * .58 + (side * .010 * (k < 5), 0, 0)
+                line.insert(0, foot) if side < 0 else line.append(foot)
+            into.append(line)
 
     def weigh(r, c):
-        y = outer[r][c][1]
-        t = float(smooth(1.41, 1.56, y))
-        return {"head": t, "chest": (1 - t) * .6, "neck": (1 - t) * .4}
+        t = float(smooth(1.47, 1.57, outer[r][c][1]))
+        return {"head": t, "chest": (1 - t) * .25, "neck": (1 - t) * .75}
 
     m.sheet("hood", outer, weigh, False, True, paint="hood")
-    m.sheet("hoodin", inner[:3], weigh, False, False, density=.6, paint="dark")
+    m.sheet("hoodin", inner, weigh, False, False, density=.6, paint="dark")
     m.sheet("hoodrim", [outer[0], inner[0]], weigh, False, False, paint="hoodrim")
+    n = 12
+    folds_ = 1 + .05 * np.cos(np.arange(n) * 2.6)
+    levels = [(1.500, .080, .086, -.004), (1.476, .098, .102, -.004), (1.448, .104, .104, -.008), (1.418, .094, .092, -.010), (1.380, .092, .086, -.012)]
+    cowl = [ring((0, y, cz), rx * (folds_ if 0 < k < 4 else 1), rz * (folds_ if 0 < k < 4 else 1), n) + np.outer(np.cos(np.arange(n) * 2 * np.pi / n), (0, -.022 if k < 3 else 0, 0)) for k, (y, rx, rz, cz) in enumerate(levels)]
+    m.sheet("cowl", cowl, lambda r, c: {"neck": (.8, .7, .5, .2, 0)[r], "chest": (.2, .3, .5, .8, 1)[r]}, True, paint="hood")
 
 
 def mantle(m):
@@ -792,7 +805,7 @@ def pose_at(m, name, t):
     return p
 
 
-LOOSE = ("coat", "lining", "rim", "tail", "short", "mantle", "hood", "brim", "under", "strand", "cap", "collar")
+LOOSE = ("coat", "cowl", "lining", "rim", "tail", "short", "mantle", "hood", "brim", "under", "strand", "cap", "collar")
 
 
 def SOLID(m):
@@ -837,6 +850,10 @@ def checks(m, clips):
             mine = m.pos[m.tris[m.part_of[m.tris[:, 0]] == k]]
             say(np.cross(mine[:, 1] - mine[:, 0], mine[:, 2] - mine[:, 0])[:, 1].sum() < 0, "il sotto della tesa guarda in giù")
     say(np.allclose(m.amounts.sum(axis=1), 1) and (m.amounts >= 0).all(), "ogni punto è legato alle ossa, pesi che fanno 1")
+    if any(q["name"] == "hood" for q in m.parts):
+        # Dietro il cappuccio è cucito: l'ultimo arco sta tutto in mezzo alla schiena (Davide, 2026-12-27: "bucato dietro").
+        mine = m.pos[np.array([m.parts[q]["name"] == "hood" for q in m.part_of])]
+        say(np.abs(mine[mine[:, 2] < mine[:, 2].min() + .002][:, 0]).max() < 1e-6 and np.abs(mine[(mine[:, 1] < 1.50) & (mine[:, 2] < -.097)][:, 0]).max() < 1e-6, "il cappuccio dietro è chiuso, dalla cima al collo")
     p = m.pos[m.tris]
     area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
     say(area.min() > 1e-8, "nessun triangolo vuoto")

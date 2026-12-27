@@ -45,7 +45,7 @@ const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 const HEADER_SIZE: int = 120
 ## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
 const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
-const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""]]
+const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"]]
 ## Il secondo di un doppio clic non conta.
 const CLICK_WAIT: float = 0.3
 
@@ -67,6 +67,8 @@ const CLICK_WAIT: float = 0.3
 ## canyon la brughiera. Vuoto = niente comando.
 @export_file("*.tscn") var other_game_scene: String = ""
 @export var other_game_text: String = ""
+## La prova "partire da soli" nella brughiera, col tasto O. Vuoto = niente comando.
+@export_file("*.tscn") var solo_game_scene: String = ""
 ## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
 @export var asks_first: bool = false
 
@@ -443,7 +445,7 @@ func _trials() -> Array[PackedStringArray]:
 
 
 func _trial_scenes() -> PackedStringArray:
-	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene]
+	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene]
 
 
 static func _low(words: String) -> String:
@@ -466,6 +468,8 @@ func _open_trial(which: int) -> void:
 			_leave_for(canyon_game_scene)
 		"open_other_game":
 			_leave_for(other_game_scene)
+		"open_solo_game":
+			_leave_for(solo_game_scene)
 
 
 ## La prossima partita chiede di nuovo la squadra (per chi torna qui da un'altra scena).
@@ -731,7 +735,7 @@ func _missing_monsters() -> String:
 
 # Cosa indossa il domatore: gli abiti della classe, un set, o pezzi di set diversi.
 func _worn_words() -> String:
-	if _look.is_plain():
+	if _look.wears_class():
 		return "gli abiti di classe"
 	return _look.sets[0].title if _look.is_whole() else "un po' di tutto"
 
