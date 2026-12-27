@@ -40,7 +40,7 @@ L'idea: **la luce racconta la paura.** La sua mano spegne la luna; nel buio lo s
 12. **L'ordine.** Alza la mano, i corrotti si voltano.
 13. **Il silenzio.** Solo il cuore; un'ombra cala, il suo sguardo sale alla mano.
 14. **Addosso.** Dai suoi occhi: la mano cade sull'obiettivo. Nero.
-15. **La schivata.** Rallentata.
+15. **La schivata.** Un tuffo disperato dalla parte opposta alla mano, rallentato solo mentre la mano gli cade accanto; sbatte a terra, striscia, si ferma col guantone, resta su un ginocchio. Si rialza nell'inquadratura del nome.
 16. **Il nome.**
 
 Movimenti del domatore: `dodge` (la schivata) e `pivot` (si gira spostando i piedi). Del boss: `leer` (chinato, studia chi ha davanti). Suoni propri: `lair_dark`, `lair_heart`, `lair_moon`, `lair_fall`, `lair_crush`, `lair_dodge`.

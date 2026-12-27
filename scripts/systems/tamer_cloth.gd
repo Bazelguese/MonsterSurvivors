@@ -58,6 +58,8 @@ const BACK_LOW: Vector3 = Vector3(0.17, -0.25, -0.05)
 const BACK_HIGH: Vector3 = Vector3(0.14, 0.13, 0.0)
 ## Da che punto di un pezzo in giù il corpo lo spinge: più su è appeso, e spingerlo lo gonfierebbe.
 const SHORTEST: float = 0.5
+## Quanto sopra terra si posa la stoffa di chi è steso.
+const FLOOR: float = 0.025
 const STEP: float = 1.0 / 60.0
 
 ## Da che parte tira il peso: verso terra, o lungo il disegno del mostro che cavalca.
@@ -455,6 +457,20 @@ func _push_out(root: Transform3D) -> void:
 				# Un lembo non passa mai sotto di lui, dalla parte dell'altra gamba.
 				spot += out * maxf(-_config.coat_inward * link.length * size - (spot - head).dot(out), 0.0)
 			link.spot = head + (spot - head).normalized() * link.length * size
+			if not _seated:
+				_rest_on_ground(link, head, root.origin.y + FLOOR * size, chest * link.out if link.scarf else hips * link.out)
+
+
+# Chi è steso o in ginocchio: la stoffa si posa a terra e si allarga, non ci passa attraverso.
+func _rest_on_ground(link: Link, head: Vector3, floor_at: float, out: Vector3) -> void:
+	if link.spot.y >= floor_at:
+		return
+	var long: float = link.spot.distance_to(head)
+	var drop: float = minf(head.y - floor_at, long * 0.98)
+	var side: Vector3 = Vector3(link.spot.x - head.x, 0.0, link.spot.z - head.z)
+	if side.length_squared() < 0.0004:
+		side += Vector3(out.x, 0.0, out.z) * 0.1
+	link.spot = head + side.normalized() * sqrt(maxf(long * long - drop * drop, 0.0)) + Vector3.DOWN * drop
 
 
 # Un pezzo fuori da quei tratti di corpo: prima la punta, poi, se il corpo lo tocca ancora più su (la

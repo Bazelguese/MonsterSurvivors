@@ -5700,3 +5700,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: `entrance` 24 (tre tane, tre classi), `entrance_skip`, `fall`, `fall_skip`, `rise`, `trip`, `body`, boss in 3D; guardata a fotogrammi anche col palombaro e col cervo, con 2 e 4 mostri, a Ruggine e di notte. Dodge e pivot non bucano il cappotto con le tre teste.
 - Visto per strada, non toccato: chi corre e ordina a sinistra, a certi punti del passo, buca cappotto e sciarpa per qualche istante (`test_tamer_model.tscn -- --check --part=3 --acts=11-13`). La prova intera passa perché capita su un passo buono. Provati distanza dalla schiena, passi della stoffa, anche e giro del busto: nessuno da solo lo risolve.
 - Aperto: il giudizio di Davide su scena e suoni, e gli fps sul suo PC.
+
+## 2026-12-27 — Ingresso nella tana: zampata e schivata rifatte
+
+- Giudizio di Davide sul video: "la zampata viene data male, si compenetra pure, e la schivata è un movimento troppo sicuro"; "se deve essere un colpo dall'alto il gesto che fa col braccio non ha senso".
+- La zampata è un colpo nuovo (`crushL`, con la sua attesa `ready_crushL`), un gesto solo dall'ordine allo schianto: il braccio si distende sopra di lui, gli artigli puntati in giù sul domatore, resta sospeso, poi cade col peso di tutto il corpo. Quello di gioco e duello (`slam`) non è cambiato.
+- La schivata è un tuffo dalla parte opposta alla mano (prima si buttava proprio dove passava il braccio): lungo disteso, sbatte a terra, striscia, si ferma col guantone, resta su un ginocchio a riprendere fiato e si rialza mentre compare il nome.
+- Compenetrazioni, le cause trovate: il corpo del boss troppo vicino alla mano la spingeva oltre il punto (anche quando resta piantata, quindi pure nella tana); le lastre si alzavano addosso a chi si era buttato; allo stacco la mano ripartiva da terra. La stoffa del domatore ora si posa sul terreno invece di passarci sotto, quando è steso o in ginocchio.
+- Prova nuova in `--only=entrance` (ora 25): misura a ogni fotogramma lo spazio fra le ossa del domatore e braccia e mani del boss.
+- Aperto: il giudizio di Davide sul video nuovo e sui suoni.

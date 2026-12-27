@@ -18,7 +18,7 @@ const FACING: float = 3.0
 ## Dopo un colpo la mano resta giù un attimo prima che si sposti.
 const HAND_STAYS: float = 0.16
 ## Nell'ingresso, cosa fa finito un movimento.
-const FOLLOWS: Dictionary[StringName, StringName] = {BossModel.ARISE: BossModel.LOOM, BossModel.BOW: BossModel.LEER, BossModel.COMMAND: &"ready_slamL"}
+const FOLLOWS: Dictionary[StringName, StringName] = {BossModel.ARISE: BossModel.LOOM, BossModel.BOW: BossModel.LEER, BossModel.COMMAND: &"ready_crushL"}
 ## Da spento va piano così.
 const SPENT_PACE: float = 0.1
 ## Gli occhi che si spengono e si riaccendono: tanti (DuelBoss conta uguale).
@@ -210,6 +210,9 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	_stand = at
 	_yaw = _yaw_to(way)
+	if movement.begins_with(BossModel.READY):
+		# Prima del colpo la terra ricade: chi si butta di lato ha la strada libera.
+		_crater.close()
 	if movement == _model.current_movement():
 		# Lo stesso di prima: va avanti, o salta fin lì.
 		_model.advance(maxf(from - _model.position_in_movement(), 0.0))
@@ -227,6 +230,8 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	if movement == BossModel.FALL:
 		_model.reset()
 		_model.fall()
+	elif movement.begins_with(BossModel.READY):
+		_model.cut_to(movement)
 	else:
 		_model.play(movement)
 	_place()
@@ -243,7 +248,9 @@ func light_eyes(lit: float) -> void:
 func slam(at: Vector2, seconds: float, hand: String, gone: float = 0.0) -> void:
 	_to = at
 	_hand = hand
-	_model.strike(BossModel.SLAM, _on_ground(at, HAND_HEIGHT), seconds, hand)
+	# Se ha già il braccio disteso sopra di sé, cade da lì.
+	var high: bool = _model.current_movement() == StringName(BossModel.READY + BossModel.CRUSH + hand)
+	_model.strike(BossModel.CRUSH if high else BossModel.SLAM, _on_ground(at, HAND_HEIGHT), seconds, hand)
 	_model.advance(gone)
 
 
@@ -341,7 +348,10 @@ func _landing() -> Vector3:
 func _on_landed(id: StringName, _where: Vector3) -> void:
 	if _phase == ZonesGiant.Phase.ENTERING:
 		_crater.close()
+		# Niente lastre addosso a chi si è appena buttato via.
+		_crater.spare = _to.direction_to(_tamer)
 		_crack(_to)
+		_crater.spare = Vector2.ZERO
 		_burst(_to, Vector3.ZERO)
 		# Resta giù finché si comincia.
 		_model.hold_down(_hand, _on_ground(_to, HAND_HEIGHT))

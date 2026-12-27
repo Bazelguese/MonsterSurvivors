@@ -541,7 +541,7 @@ def check_moves(m, clips, bad):
         if name in SHUT and max(np.abs(p["maskL"][1]).max() for p in poses) > 1e-6:
             told.append("apre la maschera")
         at = CLIPS[name][3]
-        if name[:-1] in ("slam", "pound", "sweep", "snap", "grab"):
+        if name[:-1] in ("slam", "crush", "pound", "sweep", "snap", "grab"):
             i = int(round(at * FPS))
             hand = "hand" + ("FR" if name[-1] == "R" else "FL")
             far = np.linalg.norm(places[i, m.index(hand)] - places[i, m.index("target")])

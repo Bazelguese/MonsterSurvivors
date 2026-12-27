@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0, "entrance": 24, "entrance_skip": 10, "fall": 14, "fall_skip": 6, "rise": 18}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0, "entrance": 25, "entrance_skip": 10, "fall": 14, "fall_skip": 6, "rise": 18}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -1413,6 +1413,8 @@ func _entrance_checks() -> void:
 	var astray_in: String = ""
 	var strayed: float = 0.0
 	var places: PackedVector2Array = PackedVector2Array()
+	var clear: float = 99.0
+	var clear_in: String = ""
 	while _entrance.is_playing() and frames < 60 * 60:
 		var shot: int = _entrance.shot_index()
 		var plan: ZonesShot = scene[shot]
@@ -1429,6 +1431,11 @@ func _entrance_checks() -> void:
 		slowest = minf(slowest, _entrance._pace)
 		if _tamer._model.current_movement() == TamerModel.DODGE and dodged < 0:
 			dodged = shot
+		if dodged >= 0:
+			var room: Array = _room_to_boss(model)
+			if room[0] < clear:
+				clear = room[0]
+				clear_in = "inquadratura %d a %.2f, %s" % [shot + 1, _entrance._at, room[1]]
 		if not shot in shots:
 			shots.append(shot)
 		if _giant_view.visible:
@@ -1462,6 +1469,7 @@ func _entrance_checks() -> void:
 	_check("lui si vede solo da quando la mano sale", seen_from == 3, str(seen_from))
 	_check("il colpo cade una volta sola, dov'era il domatore, e lui non c'è più", hits.size() == 1 and hits[0].x < 1.0 and hits[0].y > 1.7, str(hits))
 	_check("si è buttato di lato, al rallentatore", dodged >= 0 and scene[dodged].tamer_darts and slowest < 0.3, "inquadratura %d, tempo a %.2f" % [dodged + 1, slowest])
+	_check("buttandosi non attraversa mai braccia e mani del boss", clear > 0.3, "%.2f, %s" % [clear, clear_in])
 	_check("la maschera non si apre mai", gap < 0.02, "%.3f" % gap)
 	_check("la telecamera non va mai sotto terra", eye >= CameraRig.SCENE_MARGIN - 0.05, "%.2f" % eye)
 	_check("il domatore resta nella tana, e cammina piano anche tenendo premuto un tasto", off < 0.0 and fast < 1.6 and fast > 0.9, "%.2f al secondo, %s" % [fast, worst_step])
@@ -1475,6 +1483,35 @@ func _entrance_checks() -> void:
 	_check("nessuno si è fatto male, e l'orologio è fermo", _tamer.hp == life[0] and _health._life == life[1] and _run_system._elapsed == clock)
 	await _entrance_end_checks()
 	_check("i tasti premuti nella scena non hanno fatto niente", not _time.focus_active and not _time._menu)
+
+
+# Quanto spazio c'è fra le ossa del domatore e quelle di braccia e mani del boss, e quali sono le più vicine.
+func _room_to_boss(model: BossModel) -> Array:
+	var mine: Array = _bars(_tamer._model._skeleton, ["hips-chest", "chest-head", "thighL-shinL", "shinL-footL", "thighR-shinR", "shinR-footR", "foreL-handL", "foreR-handR"])
+	var links: Array = []
+	for arm: String in ["FL", "FR", "BL", "BR"]:
+		links.append("fore%s-hand%s" % [arm, arm])
+		for i: int in 5:
+			links.append("hand%s-f%s%da" % [arm, arm, i])
+			links.append("f%s%da-f%s%db" % [arm, i, arm, i])
+	var best: Array = [99.0, ""]
+	for his: Array in _bars(model._skeleton, links):
+		for own: Array in mine:
+			var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(his[1], his[2], own[1], own[2])
+			if near[0].distance_to(near[1]) < best[0]:
+				best = [near[0].distance_to(near[1]), "%s e %s" % [his[0], own[0]]]
+	return best
+
+
+# Un dito finisce più in là del suo ultimo osso: si allunga di altrettanto.
+func _bars(skeleton: Skeleton3D, links: Array) -> Array:
+	var bars: Array = []
+	for link: String in links:
+		var ends: PackedStringArray = link.split("-")
+		var from: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(ends[0])).origin
+		var to: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(ends[1])).origin
+		bars.append([link, from, to + (to - from if ends[1].begins_with("f") and ends[1].ends_with("b") else Vector3.ZERO)])
+	return bars
 
 
 # La stessa scena saltata con Invio, con la vena del sonno spezzata.

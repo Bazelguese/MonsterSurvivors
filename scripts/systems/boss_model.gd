@@ -52,6 +52,8 @@ const DIE: StringName = &"die"
 ## I tre colpi da vicino: ognuno con la mano sinistra (L) o destra (R); schiaccia e afferra anche
 ## con tutte e due (BOTH).
 const SLAM: String = "slam"
+## Si abbatte da sopra di sé, col braccio disteso (l'ingresso nella tana).
+const CRUSH: String = "crush"
 const SWEEP: String = "sweep"
 const SNAP: String = "snap"
 ## Un pugno a terra, di quelli dati uno dietro l'altro.
@@ -224,6 +226,12 @@ func _move_on(seconds: float) -> void:
 func play(id: StringName) -> void:
 	_has_target = false
 	_start(id)
+
+
+## A uno stacco: è già in quella posa, senza passarci.
+func cut_to(id: StringName) -> void:
+	_has_target = false
+	_start(id, 0.0)
 
 
 func _loops(id: String) -> bool:
