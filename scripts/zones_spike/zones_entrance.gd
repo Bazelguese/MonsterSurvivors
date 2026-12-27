@@ -10,7 +10,7 @@ extends Node
 signal staged_changed(active: bool)
 ## La velocità per chi si vede vivo nella scena (collegato a on_sim_speed_changed).
 signal pace_wanted(speed: float)
-signal framed(look: Vector3, tilt: float, turn: float, distance: float, lens: float)
+signal framed(look: Vector3, tilt: float, turn: float, distance: float, lens: float, roll: float)
 signal released(turn: float, at_once: bool)
 signal tamer_led(at: Vector2, way: Vector2, movement: StringName, speed: float, at_once: bool)
 signal squad_placed(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: bool)
@@ -29,7 +29,7 @@ signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 ## Per ZonesEntranceView: comincia un'inquadratura (moon = verso la luna, dalla telecamera); a che secondo
 ## ne è; la sciarpa è sparita; il nome; la scena è finita.
-signal shot_started(shot: ZonesShot, moon: Vector3, home: Vector2)
+signal shot_started(shot: ZonesShot, moon: Vector3, home: Vector2, way: Vector2)
 signal shot_moved(seconds: float)
 signal name_shown
 signal closed(at_once: bool)
@@ -77,6 +77,7 @@ var _side: Vector2 = Vector2.RIGHT
 var _index: int = -1
 var _at: float = 0.0
 var _age: float = 0.0
+var _pace: float = 1.0
 var _done: Dictionary[StringName, bool] = {}
 var _tamer_acts: StringName = &""
 var _eyes: Vector3 = Vector3.ZERO
@@ -85,10 +86,10 @@ var _eyes: Vector3 = Vector3.ZERO
 func _process(delta: float) -> void:
 	if not is_playing():
 		return
-	var step: float = minf(delta, LONGEST_STEP)
-	_age += step
-	_at += step
 	var shot: ZonesShot = _now.shots[_index]
+	_age += minf(delta, LONGEST_STEP)
+	_run_at(shot.slow.z if shot.slow.z > 0.0 and _at >= shot.slow.x and _at < shot.slow.y else 1.0)
+	_at += minf(delta, LONGEST_STEP) * _pace
 	if _at < shot.seconds:
 		_follow(shot, false)
 		return
@@ -166,7 +167,8 @@ func _begin(center: Vector2) -> void:
 	if _falls:
 		fall_started.emit()
 	staged_changed.emit(true)
-	pace_wanted.emit(1.0)
+	_pace = 0.0
+	_run_at(1.0)
 	music_hushed.emit(true, _now.hush_seconds)
 	_at = 0.0
 	_start_shot(0)
@@ -175,7 +177,7 @@ func _begin(center: Vector2) -> void:
 ## Da collegare per ultimo al segnale sim_speed_changed del Tempo: se il gioco si ferma ancora, la scena no.
 func on_sim_speed_changed(_sim_speed: float) -> void:
 	if is_playing():
-		pace_wanted.emit(1.0)
+		pace_wanted.emit(_pace)
 
 
 ## Dal corpo del boss: una mano ha toccato terra.
@@ -230,7 +232,7 @@ func _start_shot(index: int) -> void:
 	var eye: Vector3 = _seen(shot, shot.look_from) + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.x))) * CameraConfig.eye_offset_for(shot.tilt.x, shot.distance.x)
 	if terrain != null:
 		eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)))
-	shot_started.emit(shot, (_spot(shot.moon_behind) - eye).normalized(), _home)
+	shot_started.emit(shot, (_spot(shot.moon_behind) - eye).normalized(), _home, _way)
 	_follow(shot, true)
 
 
@@ -242,8 +244,10 @@ func _follow(shot: ZonesShot, cut: bool) -> void:
 	elif shot.eyes_open != Vector2.ZERO:
 		boss_eyes_lit.emit(clampf(inverse_lerp(shot.eyes_open.x, shot.eyes_open.y, _at), 0.0, 1.0))
 	share = pow(share, shot.haste)
-	framed.emit(_seen(shot, shot.look_from.lerp(shot.look_to, share)), lerpf(shot.tilt.x, shot.tilt.y, share), _turn_of(lerpf(shot.heading.x, shot.heading.y, share)),
-			lerpf(shot.distance.x, shot.distance.y, share), shot.lens)
+	# In mano: due onde lente che non tornano mai insieme.
+	var sway: Vector2 = Vector2(sin(_age * 1.7) + 0.5 * sin(_age * 4.1), sin(_age * 2.3 + 1.0) + 0.5 * sin(_age * 3.7)) * shot.sway
+	framed.emit(_seen(shot, shot.look_from.lerp(shot.look_to, share)), lerpf(shot.tilt.x, shot.tilt.y, share) + sway.y, _turn_of(lerpf(shot.heading.x, shot.heading.y, share)) + sway.x,
+			lerpf(shot.distance.x, shot.distance.y, share), shot.lens, lerpf(shot.roll.x, shot.roll.y, share) + sway.x * 0.6)
 	shot_moved.emit(_at)
 	if shot.crowd_stares_at >= 0.0 and _at >= shot.crowd_stares_at and _once(&"stare"):
 		crowd_hushed.emit(_home, 0.0, _way, 0.0, true)
@@ -251,10 +255,18 @@ func _follow(shot: ZonesShot, cut: bool) -> void:
 		sound_wanted.emit(shot.sound)
 	if shot.scarf_torn_at > 0.0 and _at >= shot.scarf_torn_at and _once(&"scarf"):
 		sound_wanted.emit(_now.snatch_sound)
-	if shot.slam_at > 0.0 and _at >= shot.slam_at - _now.slam_seconds and _once(&"slam"):
-		boss_slammed.emit(_ground(shot.slam_spot), _now.slam_seconds, _now.hand)
+	var takes: float = shot.slam_takes if shot.slam_takes > 0.0 else _now.slam_seconds
+	if shot.slam_at > 0.0 and _at >= shot.slam_at - takes and _once(&"slam"):
+		boss_slammed.emit(_ground(shot.slam_spot), takes, _now.hand)
 	if shot.name_at > 0.0 and _at >= shot.name_at and _once(&"name"):
 		name_shown.emit()
+
+
+# Il rallentatore: vale per tutti quelli che si vedono vivi, e per i secondi dell'inquadratura.
+func _run_at(pace: float) -> void:
+	if pace != _pace:
+		_pace = pace
+		pace_wanted.emit(pace)
 
 
 func _once(what: StringName) -> bool:
@@ -268,7 +280,9 @@ func _lead_tamer(shot: ZonesShot, cut: bool) -> void:
 	var ends: float = shot.tamer_when.y if shot.tamer_when.y > 0.0 else shot.seconds
 	var share: float = clampf((_at - shot.tamer_when.x) / maxf(ends - shot.tamer_when.x, 0.01), 0.0, 1.0)
 	var walks: bool = shot.tamer_from != shot.tamer_to and share > 0.0 and share < 1.0 or (cut and shot.tamer_from != shot.tamer_to and shot.tamer_when.x <= 0.0)
-	if walks:
+	if shot.tamer_darts:
+		share = 1.0 - (1.0 - share) * (1.0 - share)
+	if walks and not shot.tamer_darts:
 		_tamer_acts = TamerModel.WALK
 	elif _at >= shot.tamer_move_at or _tamer_acts.is_empty():
 		_tamer_acts = shot.tamer_move

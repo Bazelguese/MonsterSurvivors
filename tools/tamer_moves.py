@@ -682,6 +682,31 @@ def portrait_pose():
     return p.cloth(3 - 1.6 * LATE, -2 + LATE, 2).tails(9, 5, 0, 5)
 
 
+# --- Schivata ---------------------------------------------------------------------------------
+DODGE_SECONDS = 1.55
+
+
+def dodge(t):
+    """Aspetta fino all'ultimo, poi si butta di lato rasoterra: spinge sulla gamba del guantone, passa sotto con
+    la destra che tocca terra, il guantone alto fra sé e il colpo, e finisce già in guardia. Una mossa sola,
+    decisa: non scappa, e gli occhi non lasciano mai chi colpisce. Lo spostamento lo fa chi la gioca."""
+    s = t * DODGE_SECONDS
+    guard, low = idle_body(0), FACING.but(cloth=(3, -3, 3))
+    coil = guard.but(hips=(.075, .690, -.010), hips_turn=(8, -14, 6), spine=(10, 6, 6), chest=(6, 8, 4), neck=(-2, 0, -4), head=(-6, 0, -6),
+                     footL=(.200, .060, -4, 24, 0), footR=(-.190, -.080, -14, 34, 0), armL=(30, 6, 78, 30, 8), armR=(-20, 0, 50, 8, 12))
+    leap = guard.but(hips=(-.110, .600, .000), hips_turn=(8, -10, 40), spine=(6, 6, 14), chest=(2, 8, 10), neck=(-6, 2, -16), head=(-10, 2, -22),
+                     footL=(.560, -.020, -40, 40, .050), footR=(-.420, .060, 4, 50, .110), armL=(74, 0, 62, 34, 6), armR=(10, -34, 24, 4, 20))
+    slide = guard.but(hips=(-.060, .400, -.040), hips_turn=(12, -12, 34), spine=(10, 6, 12), chest=(4, 8, 8), neck=(-8, 2, -14), head=(-12, 2, -20),
+                      footL=(.720, .030, 0, 60, 0), footR=(-.300, .060, -6, 54, 0), armL=(86, 2, 66, 40, 4), armR=(18, -16, 10, 0, 26))
+    knee = low.but(hips=(-.020, .560, -.030), hips_turn=(8, -26, 10), spine=(8, 8, 3), chest=(4, 9, 2), neck=(-2, 5, -4), head=(-4, 6, -6),
+                   footL=(.340, .180, 0, 24, 0), footR=(-.220, -.150, -14, 44, 0), armL=(56, 4, 70, 30, 8), armR=(-6, -2, 30, 6, 16))
+    b = through(s, [(0, guard), (.13, coil), (.19, coil.plus(hips=(-.010, -.010, 0))), (.31, leap), (.47, slide), (.66, slide.plus(hips=(-.010, .012, .006))),
+                    (.92, knee), (1.18, low), (DODGE_SECONDS, low)])
+    b["footL"][4] = max(b["footL"][4], 0) + .040 * np.sin(np.pi * np.clip((s - .72) / .24, 0, 1))
+    b["footR"][4] = max(b["footR"][4], 0)
+    return solve(b)
+
+
 # nome: (funzione, secondi, si ripete, va appoggiato a terra)
 CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SECONDS, False, False), "run": (run, RUN_SECONDS, True, False),
          "stop": (stop, STOP_SECONDS, False, False), "order": (order, ORDER_SECONDS, False, False), "hit": (hit, HIT_SECONDS, False, False),
@@ -689,4 +714,4 @@ CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SE
          "guard": (facing, FACING_SECONDS, True, False), "ready": (ready, READY_SECONDS, False, False), "win": (win, WIN_SECONDS, False, False),
          "after": (after, AFTER_SECONDS, True, False),
          # Nella scena d'ingresso della tana.
-         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False)}
+         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False), "dodge": (dodge, DODGE_SECONDS, False, False)}

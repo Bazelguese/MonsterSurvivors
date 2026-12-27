@@ -89,6 +89,7 @@ var _fence: Vector2 = Vector2.ZERO
 var _fence_radius: float = INF
 # Lo porta una scena: non cammina da sé e niente lo ferisce.
 var _staged: bool = false
+var _stage_pace: float = 1.0
 # La capsula in sella è più piccola, così non copre chi la porta.
 const SEATED_SIZE: float = 0.62
 
@@ -291,6 +292,11 @@ func on_staged_changed(active: bool) -> void:
 		_model.on_sim_speed_changed(_sim_speed)
 
 
+## Quanto va svelto il tempo della scena (il rallentatore).
+func on_stage_pace(pace: float) -> void:
+	_stage_pace = pace
+
+
 ## Dal regista della scena: sta lì, girato verso way, e fa quel movimento (speed = quanto va svelto, se
 ## cammina). at_once = è uno stacco: ci si trova già.
 func on_led(at: Vector2, way: Vector2, movement: StringName, speed: float, at_once: bool) -> void:
@@ -299,7 +305,7 @@ func on_led(at: Vector2, way: Vector2, movement: StringName, speed: float, at_on
 	position_changed.emit(global_position)
 	if _model == null:
 		return
-	_model.on_sim_speed_changed(1.0)
+	_model.on_sim_speed_changed(_stage_pace)
 	_model.act(movement, speed)
 	if at_once:
 		_model.face_now(way)

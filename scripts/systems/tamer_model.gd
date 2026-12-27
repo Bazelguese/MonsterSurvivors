@@ -35,6 +35,8 @@ const AFTER: StringName = &"after"
 ## Solo nelle scene: cammina piano; si china verso la terra e si ritrae.
 const WALK: StringName = &"walk"
 const STOOP: StringName = &"stoop"
+## Si butta di lato sotto il colpo del boss e finisce in guardia.
+const DODGE: StringName = &"dodge"
 const LIGHT_CUTS: int = 8
 ## Le ossa che si muovono quando il gesto lo fa solo la parte alta: il braccio destro continua la corsa.
 const UPPER: Array[String] = ["spine", "chest", "neck", "head", "armL", "foreL", "handL"]

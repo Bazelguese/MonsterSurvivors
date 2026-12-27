@@ -5631,3 +5631,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Partite automatiche coi patti, fino in fondo al duello, tutte vinte e senza errori di script: Cacciatore dalla tana; Specialista e Stratega dalle 20:00 (con l'orologio fatto saltare avanti, a 200 e a 420 secondi di partita). Canyon, forno della mappa e impronte dell'orda come prima.
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
+
+## 2026-12-27 — Ingresso nella tana, regia nuova (BOZZA)
+
+- Chiesto da Davide: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".
+- Fatto, in bozza: diciotto inquadrature al posto di otto (circa 38 secondi più il rallentatore; INVIO salta). La luce racconta la paura: la mano spegne la luna, nel buio si accendono gli occhi, la luna torna e lui è già lì. Il colpo si vede dagli occhi del domatore, poi di lato al rallentatore: si butta sotto gli artigli. Movimento nuovo `dodge` nel forno del domatore (anche nel corpo del guardaroba). La maschera resta chiusa. Progetto in `docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, "regia nuova".
+- Verificato: `entrance` 21, `entrance_skip`, `rise` e `fall` a posto; nella schivata il cappotto non è mai bucato con le tre teste. Guardata a fotogrammi nella tana di prova con lo Specialista.
+- Aperto: il giudizio di Davide sul video. Dopo: suoni propri (cuore, colpo, silenzio), le altre due tane, le altre classi e i vestiti del guardaroba, la prova intera del cappotto, la prova generale.

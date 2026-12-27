@@ -17,6 +17,11 @@ extends Resource
 @export var lens: float = 40.0
 ## Come corre la spinta: 1 = sempre uguale, di più = parte piano e finisce di slancio.
 @export var haste: float = 1.0
+## Quanto è storta (gradi), e quanto ondeggia come se la tenesse qualcuno in mano (gradi).
+@export var roll: Vector2 = Vector2.ZERO
+@export var sway: float = 0.0
+## Fra che secondi il tempo rallenta, e a quanto (z; zero = mai).
+@export var slow: Vector3 = Vector3.ZERO
 
 @export_group("Luce")
 ## La luna sta dietro a questo punto, visto dalla telecamera all'inizio, ed è grande tanto (0 = solo il chiarore).
@@ -24,6 +29,20 @@ extends Resource
 @export var moon_size: float = 0.2
 ## Da dove comincia la nebbia, quanto è fitta, quanta ce n'è a terra, quanto resta chiaro il resto.
 @export var mist: Vector4 = Vector4(8.0, 0.05, 0.8, 0.5)
+## Quanto è buio (0-1: restano i rossi e le luci qui sotto), e fra che secondi cambia (zero = subito).
+@export var dark: Vector2 = Vector2.ZERO
+@export var dark_when: Vector2 = Vector2.ZERO
+## Il filo di luna sui bordi delle figure.
+@export var rim: float = 0.0
+## Una luce in più: da che parte arriva (contata come i punti), di che colore, quanto forte.
+@export var key_way: Vector3 = Vector3.ZERO
+@export var key_color: Color = Color(0.7, 0.8, 0.9)
+@export var key_power: float = 0.0
+## Quanto illuminano i suoi occhi rossi, dall'inizio alla fine, e fin dove.
+@export var glow: Vector2 = Vector2.ZERO
+@export var glow_reach: float = 5.0
+## Fra che secondi lo schermo è nero (zero = mai).
+@export var black: Vector2 = Vector2.ZERO
 
 @export_group("Domatore")
 @export var tamer_from: Vector2 = Vector2.ZERO
@@ -31,6 +50,8 @@ extends Resource
 @export var tamer_facing: Vector2 = Vector2(180.0, 180.0)
 ## Fra che secondi si sposta o si gira (y = 0: per tutta l'inquadratura).
 @export var tamer_when: Vector2 = Vector2.ZERO
+## Si sposta con quel movimento addosso, di slancio, invece di camminare (la schivata).
+@export var tamer_darts: bool = false
 ## Cosa fa quando non cammina, e da che secondo.
 @export var tamer_move: StringName = &"idle"
 @export var tamer_move_at: float = 0.0
@@ -60,6 +81,8 @@ extends Resource
 ## In che secondo cala la mano (0 = non colpisce), dove.
 @export var slam_at: float = 0.0
 @export var slam_spot: Vector2 = Vector2.ZERO
+## In quanto cala (0 = quanto dice la scena).
+@export var slam_takes: float = 0.0
 
 @export_group("Il resto")
 ## La sciarpa nella terra: c'è, e in che secondo sparisce (0 = non sparisce).

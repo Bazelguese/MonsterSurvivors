@@ -129,7 +129,8 @@ func _process(delta: float) -> void:
 			if _length - _left > HAND_STAYS:
 				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
 	_place()
-	_model.advance(sim * lerpf(SPENT_PACE, 1.0, _lit))
+	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
+	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
 	var eyes: PackedVector3Array = _model.eyes()
 	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
 	if _phase == ZonesGiant.Phase.ENTERING:

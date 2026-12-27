@@ -424,7 +424,7 @@ func _check() -> void:
 
 func _check_model(part: int) -> void:
 	var names: PackedStringArray = _tamer.movements()
-	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after"]:
+	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after", "walk", "stoop", "dodge"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
 	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2900, "triangoli nel gioco: %d (al massimo 2900)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
@@ -674,7 +674,7 @@ func _check_coat(look: int) -> void:
 	var seen: int = 0
 	# Fermo, parte, corre, torna indietro di colpo, gira in cerchio, frena, poi i gesti.
 	var acts: Array = [[Vector2.ZERO, 60], [Vector2(0.0, 6.0), 70], [Vector2(0.0, -6.0), 40], [Vector2(6.0, 0.0), 40], [Vector2(0.0, 6.0), 150, 0.045], [Vector2.ZERO, 60]]
-	for id: StringName in [&"glance", &"order", &"hit", &"down"]:
+	for id: StringName in [&"glance", &"order", &"hit", &"down", &"dodge"]:
 		acts.append([id, 120 if id == &"down" else 90])
 	# In corsa, con la sola parte alta: avanti, ai due lati, colpito.
 	for way: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:

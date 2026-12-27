@@ -962,9 +962,11 @@ crowd_swept ZonesEntrance Horde on_swept
 crowd_gone ZonesEntrance Horde on_swept_away
 boss_eyes_lit ZonesEntrance ZonesGiantView on_eyes_lit
 eyes_moved ZonesGiantView ZonesEntrance on_eyes_moved
+eyes_moved ZonesGiantView ZonesEntranceView on_eyes_moved
 run_ended RunSystem ZonesEntrance on_run_ended
 boss_requested RunSystem ZonesEntrance on_boss_requested
 pace_wanted ZonesEntrance Horde on_sim_speed_changed
+pace_wanted ZonesEntrance Tamer on_stage_pace
 pace_wanted ZonesEntrance ZonesGiantView on_sim_speed_changed
 pace_wanted ZonesEntrance ZonesLairView on_sim_speed_changed
 sim_speed_changed TimeSystem ZonesEntrance on_sim_speed_changed

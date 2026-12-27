@@ -16,7 +16,33 @@ Quello che la scena dice senza parole: è un domatore anche lui. La stessa sciar
 
 La luce è sua, solo per la scena: una luna enorme dietro, nebbia bassa, figure scure e solo i rossi accesi. Entra e se ne va in dissolvenza; i colori della brughiera non cambiano.
 
-## Scena 1: l'ingresso nella tana (circa 24 secondi)
+## Scena 1, regia nuova (BOZZA, in attesa del giudizio di Davide)
+*Chiesta da Davide il 2026-12-27 dopo averla vista nel gioco: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".*
+
+Cosa non andava: cinque inquadrature su otto erano lo stesso quadro frontale con la luna dietro, la luce non cambiava mai, nessun primo piano, e il colpo cadeva davanti al domatore senza minacciarlo.
+
+L'idea: **la luce racconta la paura.** La sua mano spegne la luna; nel buio lo si sente arrivare e si accendono gli occhi; quando la luna torna è già lì, intero. Diciotto inquadrature, circa 38 secondi (prima otto e 26); INVIO salta sempre.
+
+1. **Dall'alto.** Il domatore, piccolo, in mezzo a un cerchio di occhi rossi.
+2. **Raso terra.** Dalla sciarpa: arriva lui, davanti a una luna enorme.
+3. **La sciarpa.** Di profilo, controluce. La tocca, la terra se la mangia.
+4. **La mano spegne la luna.** Dietro di lui sale la mano, davanti alla luna. La luce muore. Lui non la vede.
+5. **Le mani (tre stacchi).** Buio, camera storta: si piantano una alla volta, la terra salta. Lui si volta.
+6. **Gli occhi.** Nero. Poi, in alto, si accendono i rossi: è già enorme e nessuno l'ha visto uscire.
+7. **Torna la luna**, di colpo: tutta la figura.
+8. **Come lo vede lui.** Da dietro le sue costole, tutto rosso: il domatore, minuscolo.
+9. **Faccia a faccia**, 10. **la maschera** (chiusa) in primo piano, 11. **il domatore**, illuminato di rosso, non abbassa gli occhi.
+12. **L'ordine.** Alza la mano, i corrotti si voltano.
+13. **Il silenzio.** Il domatore di fronte; un'ombra gli cala addosso.
+14. **Addosso.** Dai suoi occhi: la mano aperta copre la luna e cade sull'obiettivo. Nero.
+15. **La schivata.** Rallentato: gli artigli gli sono sopra, lui si butta di lato rasoterra col guantone alto; la mano si schianta dov'era.
+16. **Il nome.** Si rialza in guardia, il boss sopra di lui.
+
+La schivata è un movimento nuovo, `dodge` (`tools/tamer_moves.py`), nel suo carattere: aspetta fino all'ultimo, una mossa sola, gli occhi mai via da chi colpisce.
+
+Attrezzi nuovi del regista (`ZonesShot`, tutti spenti di norma: la caduta e le 20:00 restano come sono): camera storta e in mano, rallentatore, buio che va e viene, luce di taglio, filo di luna sui bordi, i suoi occhi che illuminano, schermo nero.
+
+## Scena 1: l'ingresso nella tana (circa 24 secondi), prima versione
 Prima, la tana aperta è vuota: si vede solo la sua orda, ferma, e al centro un lembo di stoffa che spunta dalla terra.
 1. **Controluce (0 s).** Bande nere. Il domatore cammina verso il centro, i corrotti si aprono e lo lasciano passare. I suoi mostri restano indietro.
 2. **La sciarpa (4 s).** Quel lembo è una sciarpa ocra come la sua. Si avvicina; uno strappo, e la terra se la mangia.
