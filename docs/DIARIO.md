@@ -5186,3 +5186,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Idee nuove di Claude, da confermare: il **posto vuoto** della Giostra, che si riempie col tuo mostro di legno quando va a terra; il **volto** del Coro a metà vita, che cambia espressione voltando le maschere; "chi guardano è chi colpiranno".
 - Aperto: il giudizio di Davide (anche sui suoni, che Claude non può ascoltare), e da quale si comincia. Aspettano comunque che L'ultimo domatore sia finito (altra chat, passo B6).
 - Scelto da Davide, 2026-12-27: "Prima il Coro". Scritto il progetto a passi C1-C6 (`docs/superpowers/specs/2026-12-27-boss-coro-design.md`), da approvare. Prende il posto della Sfinge coi suoi numeri. C1 e C2 possono partire subito; da C3 serve L'ultimo domatore nel ramo principale (oggi è a B5, richiesta 152 ancora aperta).
+
+## 2026-12-27 — Il Coro, passo C1: il corpo
+- Progetto approvato da Davide ("Approvo, fai il corpo"). Fatti la stoffa, la maschera leggera (70 triangoli invece di 320) e il volto grande fermo, in una vetrina: `scenes/tests/test_choir_model.tscn`. Il gioco non cambia.
+- Le facce scivolano sulla stoffa e seguono chi guarda, una sempre in ritardo; nessuna entra nella stoffa né resta dentro un'altra (controllato da 12 posizioni mentre guardano te, un mostro e il domatore, e col volto). Mentre due si scambiano di posto possono sfiorarsi per meno di un secondo: è successo una volta in 48 viste.
+- Pesa meno del previsto: 3.740 triangoli col corpo, 8.990 col volto (il tetto finora era 5.000). Restano da misurare gli fps sul PC di Davide.
+- Scelte di Claude: i segni di pelle chiara sono gli stessi del filmato; nel volto le pupille sono due maschere rosse; anche il volto si gira piano verso chi guarda.
+- Aperto: il giudizio di Davide. Poi C2, i movimenti.

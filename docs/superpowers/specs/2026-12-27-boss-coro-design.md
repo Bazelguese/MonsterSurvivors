@@ -1,6 +1,6 @@
 # Il Coro, boss in 3D: progetto
 
-**Stato: da approvare.** Davide ha scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Tutto il resto qui sotto è proposta di Claude finché non lo approva.
+**Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
 
 ## Perché
 Davide vuole boss inquietanti senza che siano solo sangue. Di questo l'hanno convinto due cose: **le tante facce che fissano** e **la metà vita**. Se durante i lavori bisogna tagliare, quelle due non si toccano.
@@ -72,7 +72,7 @@ Numeri, elementi e ritmo sono quelli di oggi.
 ## Passi
 Uno alla volta. Dopo ognuno guardi e decidi tu.
 
-- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
+- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Fatto il 2026-12-27, da giudicare: 36 maschere e 3.740 triangoli col corpo, 111 e 8.990 col volto.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
 - **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video.
 - **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Da qui in poi L'ultimo domatore dev'essere nel ramo principale.*
 - **C4, attacca.** I colpi veri, l'allarme, lo speciale, l'enigma. Equilibrio rimisurato.
