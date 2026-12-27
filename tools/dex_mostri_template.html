@@ -98,14 +98,15 @@ button,input{font:inherit;color:inherit}
 .sname{font-family:Silkscreen,monospace;font-size:14px;line-height:20px;height:20px;color:var(--scr-dim);margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Il riquadro del mostro: sempre quadrato e grande uguale, qualunque mostro e stadio.
    Dentro, la stessa "finestra" della camera che ha filmato le ossa: il disegno intero occupa 1/room del
-   lato (--r), centrato, coi piedi all'81%; le animazioni occupano tutto il riquadro. */
+   lato (--r), centrato, coi piedi all'81%; le animazioni occupano tutto il riquadro.
+   Ogni stadio cresce attorno ai piedi di --g (GROW): stadio 3 al massimo 1,11, se no l'attacco esce. */
 .stage{--k:6px;--r:.625;position:relative;display:block;width:min(100%,380px);aspect-ratio:1;margin:10px auto 0;padding:0;border:0;overflow:hidden;cursor:pointer;
  background:#1b1438 url(stage.jpg) center/cover;box-shadow:inset 0 0 0 3px #0b0820}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,transparent 45%,rgba(8,5,22,.55) 100%)}
-.shadow{position:absolute;left:50%;top:calc(50% + var(--r)*50% - 3%);width:calc(var(--r)*60%);height:6%;background:rgba(5,3,15,.6);border-radius:50%;transform:translateX(-50%)}
-.mon{position:absolute;image-rendering:pixelated;object-fit:contain}
+.shadow{position:absolute;left:50%;top:calc(50% + var(--r)*50% - 3%);width:calc(var(--r)*60%*var(--g,1));height:6%;background:rgba(5,3,15,.6);border-radius:50%;transform:translateX(-50%)}
+.mon{position:absolute;image-rendering:pixelated;object-fit:contain;scale:var(--g,1)}
 .mon.still{left:calc(50% - var(--r)*50%);top:calc(50% - var(--r)*50%);width:calc(var(--r)*100%);height:calc(var(--r)*100%);transform-origin:50% 100%;animation:bob 1.6s steps(1) infinite}
-.mon.anim{inset:0;width:100%;height:100%;image-rendering:auto}
+.mon.anim{inset:0;width:100%;height:100%;image-rendering:auto;transform-origin:50% calc(50% + var(--r)*50%)}
 @keyframes bob{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(-1.5%) scale(1,1.01)}50%{transform:translateY(-3%) scale(.99,1.02)}75%{transform:translateY(-1.5%) scale(1,1.01)}}
 .mon.flash{animation:flash .45s steps(3) 1}
 .mon.still.flash{animation:flash .45s steps(3) 1,bob 1.6s steps(1) .45s infinite}
@@ -321,6 +322,8 @@ function gameInfo(L){
 }
 
 const ROOM=1.6;
+// Quanto è grande ogni stadio (lo stadio 2 è la misura di riferimento).
+const GROW={1:.68,2:.9,3:1.08};
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const idleSrc=(L,st)=>L.idle&&L.idle.includes(st)&&!still()?`idle/${L.sprite}_${st}.webp`:`sprites/${L.sprite}_${st}.png`;
 // L'attacco: il filmato si scarica una volta e si fa ripartire da capo a ogni clic (un indirizzo nuovo
@@ -362,7 +365,7 @@ function renderCard(){
  }
  $('v-card').innerHTML=`<div class="card"><div class="stagecol">
   <div class="chead"><span class="no">${String(L.n).padStart(2,'0')}</span><h2 title="${esc(L.name)}">${esc(L.name)}</h2><span class="step"><button data-step="-1" aria-label="Mostro precedente">▲</button><button data-step="1" aria-label="Mostro successivo">▼</button></span></div><p class="sname">${L.names[st-1]?esc(nm)+' · stadio '+st:'Stadio '+st}</p>
-  <button class="stage px" id="stage" data-attack="1" style="--r:${1/(L.room||ROOM)}" aria-label="Fai attaccare ${esc(nm)}"><span class="shadow"></span><img class="mon ${boned?'anim':'still'}" id="mon" src="${idleSrc(L,st)}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"><span class="hint">▶ ${hit?'Clicca: attacco':'Clicca: scatto'}</span></button>
+  <button class="stage px" id="stage" data-attack="1" style="--r:${1/(L.room||ROOM)};--g:${GROW[st]}" aria-label="Fai attaccare ${esc(nm)}"><span class="shadow"></span><img class="mon ${boned?'anim':'still'}" id="mon" src="${idleSrc(L,st)}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"><span class="hint">▶ ${hit?'Clicca: attacco':'Clicca: scatto'}</span></button>
   <div class="stages" role="group" aria-label="Stadi">${stages}</div>
   </div><div class="info">${info}</div></div>`;
  leds(L.els);
