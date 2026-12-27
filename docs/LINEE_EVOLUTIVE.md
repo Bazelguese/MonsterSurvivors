@@ -2914,7 +2914,7 @@ Chiesto da Davide ("vorrei creare nuovi mostri"). Con le 36 linee ogni combinazi
 
 ---
 
-## 37. Fuoco — Grillo lottatore (stadio 1 scelto, 2026-12-27)
+## 37. Fuoco — Grillo lottatore (stadi 1 e 2 scelti, 2026-12-27)
 
 ### L'idea: il lottatore che canta le scintille
 
@@ -2962,6 +2962,27 @@ adult fire cricket champion monster singing, its grown front wings spread wide b
 ```
 
 **Cosa guardare nei risultati:** lo stadio 2 ha la testa grossa con due mandibole roventi e il davanti alzato in guardia, non è lo stadio 1 ingrandito? Allo stadio 3 le ali sono un ventaglio di fiamme **dietro**, alto, non aperte di lato come lo scarabeo? Le ginocchia in fiamme, le antenne lunghe e l'occhio grande ci sono in tutti e tre? Sei zampe a terra, niente baffi né braccia?
+
+### Stadio 2 scelto, stadio 3 da rifare (Davide, 2026-12-27)
+
+**Stadio 2:** tenuto (`art/concept/grillo_2.png`, sprite `art/sprites/grillo_2.png`): testa con le mandibole a tenaglia roventi, davanti alzato, ginocchia in fiamme, zampe con le punte arancio. Accanto allo stadio 1 si legge come la stessa creatura cresciuta.
+
+**Stadio 3, prima prova:** "non mi convince troppo, devi cambiare prompt e dobbiamo enfatizzare di più anche le gambe". Analisi di Claude: il "ventaglio di fiamme" è diventato fuoco su tutto il dorso, e da nero la sagoma è una macchia (regola 11 di `STUDIO_MONSTER_DESIGN.md`); "singing" ha dato una bocca spalancata che urla; le zampe da salto, il tratto più forte delle prime due, sono sparite sotto il fuoco.
+
+**Cosa cambia nel prompt:**
+
+- **Le zampe da salto sono le protagoniste:** enormi, muscolose, ripiegate alte; lungo gli stinchi le **file di spine** che i grilli veri hanno sulle zampe di dietro; le ginocchia accese come torce, con fiamme più alte.
+- **Le ali sono ali, non fuoco:** un ventaglio di piastre solide rosso-arancio con le venature scure, alzato dietro; brucia **solo il bordo**. Nei `--no` "wings made of fire" e "fire covering the body".
+- **Bocca chiusa**; nei `--no` "open mouth" e "screaming".
+- Riferimento: **lo stadio 2** come immagine (per faccia, mandibole e colori), lo stadio 1 come `--sref` (per lo stile a pixel grossi).
+
+**Stadio 3, seconda prova** (riferimento: lo stadio 2; `--sref` lo stadio 1)
+
+```text
+adult fire cricket champion monster, two enormous thick muscular jumping hind legs folded high above its back, rows of sharp spines along its hind shins, its big knees burning like torches with tall flames, front of its body raised proudly with its chest out, big head with two huge curved red-hot mandibles, mouth closed, thick armored collar with a glowing ember crest, its front wings raised behind it as a big solid fan of red-orange wing plates with dark brown veins, only the edges of the wings burning, very long thin dark antennae swept backward, big round eyes, red-orange body, dark brown legs, cream belly, six legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, open mouth, screaming, wings made of fire, fire covering the body, smoke, yellow, lightning, green, blue, purple, pink, grey, beetle shell, wings spread to the sides, standing upright on two legs, arms, mustache, blade arms, fine details, soft shading, painterly, thin outline --sref [LINK_GRILLO_1]
+```
+
+**Cosa guardare:** le zampe da salto sono la cosa più grossa della sagoma, con le spine sugli stinchi e le ginocchia come torce? Le ali sono piastre solide col bordo in fiamme, non fuoco? Bocca chiusa? Da nero si legge un lottatore col ventaglio dietro, non una macchia?
 
 ### La prima stesura (superata il 2026-12-27)
 
