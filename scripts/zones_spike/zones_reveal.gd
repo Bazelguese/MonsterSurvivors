@@ -134,14 +134,14 @@ static func listed(names: Array) -> String:
 func _line(now: Sight) -> String:
 	match _most:
 		FOR_ELEMENT:
-			return "Il boss: un suo elemento è %s" % now.elements[0].display_name
+			return "Chi c'è nella tana? Un suo elemento è %s" % now.elements[0].display_name
 		FOR_NAME:
-			return "Il boss è %s: %s, debole %s" % [now.name_inside, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
+			return "Nella tana c'è %s: %s, debole %s" % [now.name_inside, now.element_names(), listed(now.weak_to.map(func(one: TypeData) -> String: return one.to_name()))]
 		FOR_ATTACKS:
 			if now.rule.is_empty():
-				return "Nessuna regola speciale; ora conosci i suoi attacchi (M per la mappa)"
-			return "La regola del boss: \"%s\" (M per la mappa)" % now.rule
-	return "Il boss avrà %s" % _shaken_text(now.notches)
+				return "Non ha regole speciali. Ora conosci i suoi attacchi (M per la mappa)"
+			return "La sua regola: \"%s\". Ora conosci anche i suoi attacchi (M per la mappa)" % now.rule
+	return "%s avrà %s" % [now.display_name, _shaken_text(now.notches)]
 
 
 static func _shaken_text(count: int) -> String:
