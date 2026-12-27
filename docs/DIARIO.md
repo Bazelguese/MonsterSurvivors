@@ -5253,7 +5253,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-27 — Boss: progetto dell'ingresso nella tana e del passaggio al duello
 - Davide, giocando: il boss non deve essere già nella tana, deve comparire, con una cutscene; poi una anche dall'orda al duello. Scelto da lui: esce dalla terra.
 - Fatte le tavole delle due scene (`docs/bozze/ingresso_boss/`) e il progetto (`docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, passi E1-E3).
-- Aperto: il suo ok sulle tavole. Nel gioco non è cambiato niente.
+- Sua risposta: l'ingresso è "molto debole", lo vuole "molto cinematografico alla dark souls", e la maschera non si deve aprire. Rifatte tutte e due le tavole (controluce, luna, nebbia; la sciarpa nella terra, la mano alle spalle, faccia a faccia, l'ordine) e il progetto.
+- Aperto: il suo ok sulle tavole nuove, e se la maschera resta chiusa per tutta la battaglia nella tana. Nel gioco non è cambiato niente.
 
 ## 2026-12-27 — Via l'ombra di barba dal viso del domatore
 
