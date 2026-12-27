@@ -195,6 +195,7 @@ feat_technique = ExtResource("tech_3")
 script = ExtResource("1")
 display_name = "Piumetea"
 role = "Cecchino"
+pitch = "tira aghi d'aria da lontano; più ne vanno a segno, più in fretta batte le ali."
 primary_type = ExtResource("5")
 zone = 2
 floats = true

@@ -42,9 +42,8 @@ func _run() -> void:
 	_squad.trail_dropped.connect(func(_a: Vector2, _b: Vector2, _w: float, attack: AttackInfo, _s: float, _t: float) -> void: _note(attack))
 	_health.all_knocked_out.connect(func() -> void: _all_down += 1)
 	await _key(KEY_Z)
-	for code: Key in [KEY_1, KEY_2, KEY_3]:
+	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
-	await _key(KEY_ENTER)
 	await _frames(5)
 	await _check_fill()
 	await _check_swap()

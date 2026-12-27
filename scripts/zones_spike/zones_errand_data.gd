@@ -94,6 +94,11 @@ func draw_symbol(canvas: CanvasItem, spot: Vector2, size: float, alpha: float = 
 	draw_parts(canvas, _parts(), shade(), spot, size, alpha)
 
 
+## Lo stesso simbolo di un altro colore (la mappa li fa tutti d'osso).
+func draw_symbol_in(ink: Color, canvas: CanvasItem, spot: Vector2, size: float, alpha: float = 1.0) -> void:
+	draw_parts(canvas, _parts(), ink, spot, size, alpha)
+
+
 ## Un simbolo fatto di questi pezzi, col bordo scuro (anche per ZonesEventData).
 static func draw_parts(canvas: CanvasItem, parts: Array[PackedVector2Array], ink_color: Color, spot: Vector2, size: float, alpha: float) -> void:
 	for ink: Array in [[Color(0.0, 0.0, 0.0, 0.85 * alpha), size * 0.1], [Color(ink_color.lightened(0.2), alpha), 0.0]]:

@@ -197,6 +197,7 @@ evolution_level = 10
 script = ExtResource("1")
 display_name = "Voltino"
 role = "Batteria della squadra"
+pitch = "le sue scintille saltano da un nemico all'altro e ricaricano il tuo Focus."
 primary_type = ExtResource("5")
 zone = 0
 behavior = 3

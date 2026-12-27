@@ -19,7 +19,7 @@ const RUN_CLOCK: Array[StringName] = [&"_elapsed", &"_last_whole_second", &"_spa
 		&"_element", &"_next_element", &"_next_announced", &"_next_picked", &"_next_elite", &"_elite_announced", &"_elite_kind"]
 const GAME: String = "res://scenes/main.tscn"
 const MAP: String = "res://scenes/map.tscn"
-const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const MIN_GIVEN: int = 20
 const PLAY_SECONDS: float = 5.0
 const FEET_NEAR: float = 0.01
@@ -269,7 +269,8 @@ func _terrain_checks() -> void:
 
 # Pavimento e cielo li porta la mappa, il sole resta quello dell'arena.
 func _ground_checks() -> void:
-	var skies: Array[Node] = $Main.find_children("*", "WorldEnvironment", true, false)
+	# Il bivacco della pausa ha un cielo suo, in un mondo a parte: qui conta quello della partita.
+	var skies: Array[Node] = $Main.find_children("*", "WorldEnvironment", true, false).filter(func(sky: Node) -> bool: return sky.get_viewport() == get_viewport())
 	_check("un cielo solo, quello della mappa", skies.size() == 1 and _map.is_ancestor_of(skies[0]), "%d" % skies.size())
 	var tiles: int = int(_arena.mesh is PlaneMesh)
 	for child: Node in _arena.get_children():

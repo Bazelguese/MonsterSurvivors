@@ -13,8 +13,8 @@ extends Node
 ## --only=boss chi c'è nella tana e come le roccaforti lo svelano.
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
-const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "body": 23, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "film": 0, "shots": 0}
+const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "boss", "blows", "body", "surface", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -57,6 +57,8 @@ const MAX_STEP: float = 1.5
 @onready var _altars: ZonesAltars = $Main/ZonesAltars
 @onready var _altar_view: ZonesAltarView = $Main/ZonesAltarView
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
+@onready var _map: ZonesMap = $Main/ZonesMap
+@onready var _branch: ZonesBranch = $Main/ZonesBranch
 @onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
 @onready var _event_view: ZonesEventView = $Main/ZonesEventView
@@ -2965,7 +2967,7 @@ func _altar_choice_checks() -> void:
 	var marks: Array[PackedVector2Array] = [PackedVector2Array()]
 	_hud.landmarks_changed.connect(func(spots: PackedVector2Array, _colors: PackedColorArray, _sizes: PackedFloat32Array) -> void: marks[0] = spots)
 	_hud._tell_radar()
-	_check("finché aspetta è sul radar e nella mappa", marks[0].has(altar.at) and ZonesAltars.left(_hud._altars) == 1 and ZonesHud.altar_line(1) == "un altare ti aspetta")
+	_check("finché aspetta è sul radar e nella mappa", marks[0].has(altar.at) and ZonesAltars.left(_map.state().altars) == 1 and ZonesMapFacts.altar_line(1) == "Un altare ti aspetta")
 	_check("la tana avverte che resta indietro", _lair._altars == 1 and ZonesLairScreen._left_behind(1, 2, 1) == "Lasci indietro una roccaforte da liberare, 2 premi accesi e un altare col suo cimelio.", ZonesLairScreen._left_behind(1, 2, 1))
 	await _frames(1200)
 	_check("dopo venti secondi è ancora lì", altar.state == ZonesAltars.State.WAITING and not _relic_screen.is_open())
@@ -2981,7 +2983,7 @@ func _altar_choice_checks() -> void:
 	var turned: float = stone.relic.turned()
 	await _frames(60)
 	_check("gira piano, nella luce del suo colore", stone.relic.turned() != turned and stone.tint == wanted.color and stone.strength > 0.0)
-	_check("non è più sulla mappa, sul radar e nell'avviso della tana", not marks[0].has(altar.at) and ZonesAltars.left(_hud._altars) == 0 and _lair._altars == 0 and _altars._prompt < 0)
+	_check("non è più sulla mappa, sul radar e nell'avviso della tana", not marks[0].has(altar.at) and ZonesAltars.left(_map.state().altars) == 0 and _lair._altars == 0 and _altars._prompt < 0)
 	_guard.guardian_settled.emit(0)
 	await _frames(120)
 	_check("uno solo per roccaforte", _altars.altars().size() == 1)
@@ -3060,8 +3062,8 @@ func _altar_shots() -> void:
 		await _put(altar.at + Vector2(0.0, 26.0))
 		await _frames(60)
 		await _still("altare_5_da_lontano")
-		_hud._map_open = true
-		await _frames(10)
+		await _key(KEY_M)
+		await _frames(20)
 		await _still("altare_6_mappa")
 		return
 	if _part == 117:
@@ -3230,7 +3232,7 @@ func _events_thieves_checks() -> void:
 	await _until(func() -> bool: return _events.phase() == ZonesEvents.Phase.IDLE or _events.current().robbed)
 	await _frames(3)
 	_check("raggiungono il domatore e gli prendono il cimelio", _relics.owned.is_empty() and _events._stolen == _relic(RelicData.Kind.HOURGLASS), "")
-	_check("che non vale più, e sulla mappa è grigio", not _time._first_free and _hud._dimmed.size() == 1 and _hud._relics.is_empty(), "")
+	_check("che non vale più, e sul ramo ha il filo tagliato", not _time._first_free and _branch._lost.size() == 1 and _branch._owned.is_empty(), "")
 	_check("non gli fanno male", _tamer.hp >= hp, "%d e %d" % [hp, _tamer.hp])
 	_check("si legge che scappano", _event_hud.lines()[0] == "Inseguili! Battine 16: 0 su 16", _event_hud.lines()[0])
 	var from: Vector2 = _war._host.center
@@ -3241,7 +3243,7 @@ func _events_thieves_checks() -> void:
 	_horde.host_felled.connect(func(at: Vector2) -> void: fell[0] = at)
 	_check("e la freccia li segue", _events.current().at.distance_to(_war._host.center) < 0.5, "")
 	await _slay(16)
-	_check("battuti 16 il cimelio torna, e vale", _events.phase() == ZonesEvents.Phase.IDLE and _relics.owned.size() == 1 and _time._first_free and _hud._dimmed.is_empty(), str(_heard))
+	_check("battuti 16 il cimelio torna, e vale", _events.phase() == ZonesEvents.Phase.IDLE and _relics.owned.size() == 1 and _time._first_free and _branch._lost.is_empty(), str(_heard))
 	await _until(func() -> bool: return not _altars.altars().is_empty())
 	_check("dove è caduto l'ultimo si alza un altare", _altars.altars()[0].from == ZonesRelics.THIEVES and _altars.altars()[0].at.distance_to(fell[0]) <= _config.altar_shift, "a %.1f" % _altars.altars()[0].at.distance_to(fell[0]))
 	await _use_altar(0)
@@ -3963,7 +3965,7 @@ func _events_muster_checks() -> void:
 	for march: ZonesWar.March in ranks:
 		var far: float = march.center.distance_to(_config.lair)
 		placed += 1 if far > _config.lair_radius and far < _config.lair_radius + _config.muster_ring.y else 0
-	_check("i tre eserciti sono attorno alla tana, uno per parte, e si vedono sulla mappa", ranks.size() == 3 and placed == 3 and ranks[0].center.distance_to(ranks[1].center) > 30.0 and _hud._kinds.count(ZonesWar.Kind.RANKS) == 3 and _hud._kinds.count(ZonesWar.Kind.PATROL) == 0, "%d" % placed)
+	_check("i tre eserciti sono attorno alla tana, uno per parte, e si vedono sulla mappa", ranks.size() == 3 and placed == 3 and ranks[0].center.distance_to(ranks[1].center) > 30.0 and _map.state().marcher_kinds.count(ZonesWar.Kind.RANKS) == 3 and _map.state().marcher_kinds.count(ZonesWar.Kind.PATROL) == 0, "%d" % placed)
 	# Caduto lui, l'esercito che è alla tana: metà si perde, metà scappa da lì.
 	army = _war.army(0)
 	_wound(50000.0)
@@ -4123,7 +4125,7 @@ func _events_war_checks() -> void:
 	_check("esce il 75% di ognuno, e i numeri non cambiano", out[0].size == floori(before[0] * 0.75) and out[1].size == floori(before[1] * 0.75) and _war.army(one) == before[0] and show.fielded == Vector2i(out[0].size, out[1].size), "%s" % show.fielded)
 	_check("i guardiani non sono più in casa", _guard.state_of(one) == ZonesGuard.State.WARRING and _guard.state_of(other) == ZonesGuard.State.WARRING and not _events._holding.has(one))
 	await _frames(900)
-	_check("e in marcia si vedono sulla mappa", _hud._kinds.count(ZonesWar.Kind.WARRIORS) == 2, "%d" % _hud._kinds.count(ZonesWar.Kind.WARRIORS))
+	_check("e in marcia si vedono sulla mappa", _map.state().marcher_kinds.count(ZonesWar.Kind.WARRIORS) == 2, "%d" % _map.state().marcher_kinds.count(ZonesWar.Kind.WARRIORS))
 	# Di lato, dove si vede senza farsi vedere.
 	var beside: Vector2 = show.at + out[0].front.orthogonal() * 24.0
 	await _put(beside)
@@ -4321,7 +4323,7 @@ func _events_colossus_checks() -> void:
 	await _frames(3)
 	place = _config.strongholds[target]
 	_check("arrivato, la roccaforte ricade con 300 nemici", ended == [false] and not _war.is_free(target) and _war.army(target) == 300 and _heard.has("Il Colosso è in marcia") and _hud.news() == "%s è ricaduta!" % place.display_name, _hud.news())
-	_check("tutti lo sanno: tana, duello, luoghi, eventi, mappa", _gate._freed == freed and _lair._freed == 1 and _events._freed.size() == 1 and _hud._freed[target] == 0 and _errands._freed == 1 and _moor._freeing[target] == 2 and not _tricks._sites.any(func(site: ZonesTricks.Site) -> bool: return site.index == target and site.freed), "%d, %d" % [_gate._freed, _lair._freed])
+	_check("tutti lo sanno: tana, duello, luoghi, eventi, mappa", _gate._freed == freed and _lair._freed == 1 and _events._freed.size() == 1 and _hud._freed[target] == 0 and _map.state().freed[target] == 0 and _errands._freed == 1 and _moor._freeing[target] == 2 and not _tricks._sites.any(func(site: ZonesTricks.Site) -> bool: return site.index == target and site.freed), "%d, %d" % [_gate._freed, _lair._freed])
 	_check("lui non esce a caccia", not _events._holding.has(target) and _guard._states[target] == ZonesGuard.State.HOLDING, "")
 	# Riprenderla: i trecento, poi lui con la vita che gli era rimasta.
 	await _put(place.center)
@@ -4389,7 +4391,7 @@ func _war_shots() -> void:
 		await _frames(240)
 		await _still("guerra_1_annuncio")
 		await _key(KEY_M)
-		await _frames(10)
+		await _frames(20)
 		await _still("guerra_2_mappa")
 		return
 	await _put(show.at + beside * 40.0)
@@ -4434,7 +4436,7 @@ func _muster_shots() -> void:
 	await _frames(int(_config.muster_seconds * 60.0) + 60)
 	if _part == 75:
 		await _key(KEY_M)
-		await _frames(10)
+		await _frames(20)
 		await _still("schieramento_4_mappa")
 		return
 	var way: Vector2 = _config.lair.direction_to(_config.start)
@@ -4458,7 +4460,7 @@ func _colossus_shots() -> void:
 		await _frames(170)
 		await _still("colosso_1_annuncio")
 		await _key(KEY_M)
-		await _frames(10)
+		await _frames(20)
 		await _still("colosso_2_mappa")
 		await _key(KEY_M)
 	await _end_calling()
@@ -4516,7 +4518,7 @@ func _rare_shots() -> void:
 		await _frames(170)
 		await _still("rara_1_annuncio")
 		await _key(KEY_M)
-		await _frames(10)
+		await _frames(20)
 		await _still("rara_2_mappa")
 		await _key(KEY_M)
 	await _end_calling()
@@ -5215,6 +5217,7 @@ func _obstacle_shots() -> void:
 	if _part in [54, 55, 88, 89]:
 		# La schermata del Focus e la mappa grande.
 		await _key(KEY_M)
+		await _frames(20)
 		await _still("ostacolo_%d_mappa" % _part)
 		await _key(KEY_M)
 		await _put(at - way * 5.0)
@@ -5493,7 +5496,7 @@ func _road_checks() -> void:
 				return false
 		return true)
 	_check("senza passare da quello nemico", clear)
-	_check("sulla mappa grande si vede", _hud._free_roads == links)
+	_check("sulla mappa grande si vede", _map.state().free_roads == links)
 	await _frames(int(_config.road_seconds * 60.0) + 10)
 	_check("l'erba torna verde, piano piano", _moor.green_of(links[0]) == _config.road_half and _moor.ground_material.get_shader_parameter(&"green_count") == links.size())
 	# In sella: pieno da subito, e le creature accanto.
@@ -5928,6 +5931,7 @@ func _passage_shots() -> void:
 		await _still("passaggio_%s_3" % called)
 	if _part == 90:
 		await _key(KEY_M)
+		await _frames(20)
 		await _still("passaggio_mappa")
 
 
@@ -6294,7 +6298,7 @@ func _quarter_shots() -> void:
 	await _frames(60)
 	await _still("quarto_%s_3_bordo" % called)
 	await _key(KEY_M)
-	await _frames(10)
+	await _frames(20)
 	await _still("quarto_%s_4_mappa" % called)
 
 
@@ -6458,6 +6462,7 @@ func _shots_checks() -> void:
 		await _frames(20)
 		await _shot("partenza")
 		await _key(KEY_M)
+		await _frames(20)
 		await _shot("mappa_cinque")
 	elif _part == 3:
 		await _put(_config.lair + Vector2(0.0, 13.0))
@@ -6476,6 +6481,7 @@ func _shots_checks() -> void:
 		await _walk(Vector2.UP, 42, true)
 		await _shot("sella")
 		await _key(KEY_M)
+		await _frames(20)
 		await _shot("mappa")
 	elif _part == 6:
 		var stones: StrongholdData = _config.strongholds[0]
@@ -6509,6 +6515,7 @@ func _shots_checks() -> void:
 		await _walk(way, 60, true)
 		await _shot("fuggiaschi_presi")
 		await _key(KEY_M)
+		await _frames(20)
 		await _shot("fuggiaschi_mappa")
 	elif _part == 8:
 		await _put(_config.strongholds[0].center + Vector2(9.0, 8.0))
@@ -6517,6 +6524,7 @@ func _shots_checks() -> void:
 		_war.debug_set_army(0, 60)
 		await _frames(int(_config.guardian_seconds * 60.0) + 40)
 		await _key(KEY_M)
+		await _frames(20)
 		await _shot("premi_mappa")
 		await _key(KEY_M)
 		_wound(5000.0)
@@ -6560,6 +6568,7 @@ func _shots_checks() -> void:
 		await _frames(10)
 		await _shot("tana_aperta")
 		await _key(KEY_M)
+		await _frames(20)
 		await _shot("tana_mappa")
 	elif _part == 12:
 		_war.stronghold_freed.emit(0)
@@ -6659,7 +6668,7 @@ func _errand_shots() -> void:
 		await _frames(50)
 		await _shot("chiamata")
 		await _key(KEY_M)
-		await _frames(5)
+		await _frames(20)
 		await _shot("chiamata_mappa")
 	else:
 		await _put(at + Vector2(0.0, 6.0))
@@ -6766,7 +6775,7 @@ func _road_shots() -> void:
 	await _frames(200)
 	if _part == 101:
 		await _key(KEY_M)
-		await _frames(5)
+		await _frames(20)
 		await _still("strada_4_mappa")
 		return
 	await _mount(KEY_1)
@@ -6875,19 +6884,19 @@ func _boss_checks() -> void:
 	_draw.only_places = OLD_PLACES
 	# Le roccaforti lo svelano.
 	var reveal: ZonesReveal = $Main/ZonesReveal
-	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _hud._sight.display_name == "???" and _hud._sight.is_shadow and _hud._sight.elements.is_empty() and _hud._sight.next == "il suo primo elemento", _hud._sight.next)
+	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _map.state().sight.display_name == "???" and _map.state().sight.is_shadow and _map.state().sight.elements.is_empty() and _map.state().sight.next == "il suo primo elemento", _map.state().sight.next)
 	_check("ma il duello sa già contro chi si combatte", _gate.snapshot().boss == _config.boss and _gate.snapshot().boss_notches == 0)
 	_war.stronghold_freed.emit(0)
-	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Chi c'è nella tana? Un suo elemento è %s" % _config.boss.types[0].display_name and _hud._sight.elements.size() == 1 and _hud._sight.display_name == "???", _hud.hint())
+	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Chi c'è nella tana? Un suo elemento è %s" % _config.boss.types[0].display_name and _map.state().sight.elements.size() == 1 and _map.state().sight.display_name == "???", _hud.hint())
 	_war.stronghold_freed.emit(1)
-	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Nella tana c'è %s: %s, debole a" % [_config.boss.title_inside(), _hud._sight.element_names()]) and _hud._sight.portrait != null and not _hud._sight.is_shadow and not _hud._sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
+	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Nella tana c'è %s: %s, debole a" % [_config.boss.title_inside(), _map.state().sight.element_names()]) and _map.state().sight.portrait != null and not _map.state().sight.is_shadow and not _map.state().sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
 	_war.stronghold_retaken.emit(1, 200)
 	var line: String = _hud.hint()
 	_war.stronghold_freed.emit(1)
-	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _hud._sight.display_name == _config.boss.title(), line)
+	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _map.state().sight.display_name == _config.boss.title(), line)
 	_war.stronghold_freed.emit(2)
-	_check("la terza dice i suoi attacchi", _hud._sight.attacks.size() == _config.boss.attack_list().size() and _hud._sight.special == _config.boss.special.display_name and _hud._sight.notches == 0, ", ".join(_hud._sight.attacks))
-	_check("e la sua regola, se ne ha una", _hud._sight.rule == (_config.boss.rule.display_name if _config.boss.rule != null else "") and (_config.boss.rule == null or _hud.hint().contains(_hud._sight.rule)), _hud.hint())
+	_check("la terza dice i suoi attacchi", _map.state().sight.attacks.size() == _config.boss.attack_list().size() and _map.state().sight.special == _config.boss.special.display_name and _map.state().sight.notches == 0, ", ".join(_map.state().sight.attacks))
+	_check("e la sua regola, se ne ha una", _map.state().sight.rule == (_config.boss.rule.display_name if _config.boss.rule != null else "") and (_config.boss.rule == null or _hud.hint().contains(_map.state().sight.rule)), _hud.hint())
 	reveal.on_stronghold_freed(3)
 	var one: int = _gate.snapshot().boss_notches
 	reveal.on_stronghold_freed(4)
@@ -6895,7 +6904,7 @@ func _boss_checks() -> void:
 	_lair_screen.on_confirm_offered(1.125, 0.85, 0, 0, 0)
 	var rows: String = str(_lair_screen.facts()[0].rows)
 	_lair_screen._pick(1)
-	_check("la conferma della tana dice debolezze e Squilibrio", rows.contains(_hud._sight.weak_names()) and rows.contains("già preso 2"), rows)
+	_check("la conferma della tana dice debolezze e Squilibrio", rows.contains(_map.state().sight.weak_names()) and rows.contains("già preso 2"), rows)
 
 
 # Se il primo mostro o uno dei guardiani gli è superefficace.
@@ -6918,7 +6927,7 @@ func _sight_shots() -> void:
 	if count > 0:
 		await _still("boss_annuncio_%d" % count)
 	await _key(KEY_M)
-	await _frames(5)
+	await _frames(20)
 	await _still("boss_mappa_%d" % count)
 	await _key(KEY_M)
 	if count > 0:

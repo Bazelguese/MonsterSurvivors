@@ -124,6 +124,7 @@ var _scenery: DuelScenery
 var _root: Node3D
 var _setup: DuelSetup
 var _camera: DuelCamera
+var _shake_share: float = 1.0
 var _front: DuelFront
 var _sparks: DuelSparks
 var _acts: DuelActs = DuelActs.new(self)
@@ -307,6 +308,13 @@ func later(seconds: float, what: Callable) -> void:
 	_later.append({"left": seconds, "what": what})
 
 
+## Da collegare al segnale shake_share_changed delle Opzioni.
+func on_shake_share_changed(share: float) -> void:
+	_shake_share = share
+	if _camera != null:
+		_camera.shake_share = share
+
+
 ## Da collegare al segnale pace_changed del duello: Invio tenuto, tutto corre.
 func on_pace_changed(speed: float) -> void:
 	_speed = speed
@@ -445,6 +453,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_shield_ring.scale = Vector3(SHIELD_RING_SCALE, 1.0, SHIELD_RING_SCALE)
 	_shield_ring.visible = false
 	_camera = DuelCamera.new()
+	_camera.shake_share = _shake_share
 	_camera.name = "Camera"
 	_root.add_child(_camera)
 	_camera.view_changed.connect(_on_view_changed)

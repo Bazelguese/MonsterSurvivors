@@ -77,6 +77,9 @@ var _layer_target: PackedFloat32Array = PackedFloat32Array()
 # Quanti strati vuole ora la partita, gli élite in campo, l'ultima battuta vista.
 var _run_level: int = 0
 var _rush: bool = false
+# Opzioni: i decibel in più scelti dal giocatore.
+var _music_extra: float = 0.0
+var _effects_extra: float = 0.0
 var _elites: Dictionary = {}
 var _last_bar: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -326,6 +329,23 @@ func world_filter_enabled() -> bool:
 
 
 # --- Segnali degli altri sistemi ------------------------------------------
+
+
+## Da collegare al segnale volumes_changed delle Opzioni.
+func on_volumes_changed(music_db: float, effects_db: float) -> void:
+	_music_extra = music_db
+	_effects_extra = effects_db
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_UI), config.ui_volume_db + effects_db)
+	_apply_muffle()
+
+
+## Da collegare ai segnali moved, opened e refused della pausa.
+func on_menu_moved() -> void:
+	play(config.menu_move)
+
+
+func on_menu_chosen() -> void:
+	play(config.menu_select)
 
 
 ## Da collegare al segnale focus_changed del Tempo.
@@ -662,7 +682,7 @@ func _set_bus(bus_name: StringName, volume_db: float, filtered: bool) -> void:
 # Il filtro va in scala logaritmica (all'orecchio un'ottava vale ovunque uguale).
 func _apply_muffle() -> void:
 	var cutoff: float = exp(lerpf(log(config.normal_cutoff_hz), log(config.focus_cutoff_hz), _muffle))
-	var volumes: PackedFloat32Array = PackedFloat32Array([config.world_volume_db, config.music_volume_db])
+	var volumes: PackedFloat32Array = PackedFloat32Array([config.world_volume_db + _effects_extra, config.music_volume_db + _music_extra])
 	for i: int in _filters.size():
 		_filters[i].cutoff_hz = cutoff
 		AudioServer.set_bus_effect_enabled(_filtered_buses[i], 0, _muffle > 0.0)

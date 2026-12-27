@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/menu_stage.gd" id="2"]
+[ext_resource type="Resource" path="res://data/config/menu_stage.tres" id="3"]
+[ext_resource type="Resource" path="res://data/config/settings.tres" id="4"]
+[ext_resource type="Shader" path="res://shaders/scarf.gdshader" id="5"]
+[ext_resource type="Shader" path="res://shaders/menu_backdrop.gdshader" id="6"]
+[ext_resource type="Shader" path="res://shaders/menu_cutout.gdshader" id="7"]
+
+[sub_resource type="ShaderMaterial" id="backdrop"]
+shader = ExtResource("6")
+
+[sub_resource type="ShaderMaterial" id="cutout"]
+shader = ExtResource("7")
+
+[node name="PauseMenu" type="CanvasLayer"]
+script = ExtResource("1")
+settings = ExtResource("4")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("backdrop")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+
+[node name="Stage" type="TextureRect" parent="."]
+material = SubResource("cutout")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+script = ExtResource("2")
+config = ExtResource("3")
+scarf_shader = ExtResource("5")
+
+[node name="Sheet" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
