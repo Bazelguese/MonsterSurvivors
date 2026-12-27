@@ -664,11 +664,16 @@ const TOUR: Array[Array] = [
 ]
 
 
+# Per un corpo senza attacchi suoi: quelli del set.
+const TOUR_SET: Array[Array] = [["zampata", 3, 1, 1, ""], ["morsi", 3, 0, 1, ""], ["finta", 3, 2, 1, ""], ["vampata", 3, 1, 1, ""]]
+
+
 func _tour(part: int, parts: int) -> void:
-	for k: int in TOUR.size():
+	var list: Array[Array] = TOUR if _attacks().has("presa") else TOUR_SET
+	for k: int in list.size():
 		if k % parts != part - 1:
 			continue
-		var act: Array = TOUR[k]
+		var act: Array = list[k]
 		RenderingServer.render_loop_enabled = false
 		await _reach_mode(act[0], act[1], act[2], act[4])
 		RenderingServer.render_loop_enabled = true

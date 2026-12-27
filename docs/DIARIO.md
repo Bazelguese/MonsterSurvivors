@@ -5637,3 +5637,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Movimenti ok". P2 è chiuso.
 - Quale dei quattro posti prende: "Ci pensiamo poi". Consiglio di Claude, da decidere: Rampasso (Corruzione e Fuoco, attacchi da bestia, nessuna regola sua da togliere), sapendo che è anche il boss dell'arena.
 - Aperto: il posto, poi P3, il duello. Gli fps sul suo PC.
+
+## 2026-12-27 — Il Padrone, passo P3: il duello di prova
+
+- Davide: "Padrone nel duello"; poi, a lavoro in corso: "sembra che i denti non siano attaccati alle gengive e quanto tremola o muove la bocca in fretta si vede e non è bello".
+- Denti: aveva ragione. Circa un terzo delle radici era fuori dalla gengiva già da fermo, e muovendo la bocca peggiorava, perché denti e gengiva seguivano ossa diverse. Ora ogni radice è affondata, denti e gengiva si muovono insieme, la gengiva è più chiara (sembrava un vuoto). Il forno si ferma se una radice esce, da fermo o in un movimento. Immagine `docs/bozze/padrone/denti.jpg`.
+- Duello: nel duello di prova (tasto B) Tab arriva anche a Il Padrone. Si butta addosso al bersaglio con tutto il corpo: zampata, artigliata, morso; da lontano sputa. Mentre si sceglie chi interviene mostra il colpo che sta per fare. A metà vita si strappa la faccia e continua a quattro zampe; alla fine prova a rimettersela, la posa e aspetta. Vita, elementi e attacchi sono quelli di Rampasso, in prestito; niente presa né pugni, che sono de L'ultimo domatore. Video `docs/bozze/padrone/padrone_duello.mp4`.
+- Verificato: prove del duello col Padrone tutte passate, quelle di attacchi e allarme anche a quattro zampe; le stesse con L'ultimo domatore, che non è cambiato; vetrina 49 su 49 con lo schermo finto e 47 su 47 senza. Il video è fatto di momenti preparati, non di una partita giocata.
+- Aperto: il giudizio di Davide; il posto (rimandato da lui); attacchi suoi e regola "ti imita" (P4); gli fps sul suo PC. Nella partita vera non è cambiato niente.

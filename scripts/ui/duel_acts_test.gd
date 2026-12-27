@@ -545,7 +545,7 @@ func _check_lone() -> void:
 	await _wait_for("lone_moment_started")
 	began = _clock
 	_check("il boss muore da solo: il risultato aspetta la scena", _count("duel_ended") == 0)
-	await _wait_for("duel_ended")
+	await _wait_for("duel_ended", 1, maxf(12.0, _finale() + 2.0))
 	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
 	await _pause(1.0)
 	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
@@ -563,7 +563,7 @@ func _check_lone() -> void:
 	_duel.set("_boss_hp", 1)
 	await _wait_for("boss_state_damage")
 	began = _clock
-	await _wait_for("duel_ended")
+	await _wait_for("duel_ended", 1, maxf(12.0, _finale() + 2.0))
 	_check("boss finito da una trappola: il risultato aspetta che si veda", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
 
 
@@ -788,7 +788,7 @@ func _check_again(moves: Dictionary) -> void:
 	_duel.set("_boss_hp", 1)
 	await _wait_for("linger_ticked")
 	var began: float = _clock
-	await _wait_for("duel_ended")
+	await _wait_for("duel_ended", 1, maxf(12.0, _finale() + 2.0))
 	_check("boss finito da un'area: il risultato aspetta che si veda", _clock - began >= 0.5 and _count("boss_attack_started") == 0, "%.2f" % (_clock - began))
 
 

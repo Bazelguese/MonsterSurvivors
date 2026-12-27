@@ -323,7 +323,7 @@ func _tour_down() -> void:
 	_hud.on_boss_downed(false)
 	_duel._boss_hp = roundi(_duel._boss_max_hp * _duel.config.low_hp_fraction) - 1
 	_duel._end_player_turn()
-	await _pause(5.0)
+	await _pause(4.0 + _boss.model().split_seconds())
 
 
 func _tour_end() -> void:

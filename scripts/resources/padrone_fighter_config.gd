@@ -9,8 +9,9 @@ extends Resource
 ## Quanto si alza saltando (parti della strada che fa), e fra un colpo e l'altro di una raffica quanto resta vicino (0-1).
 @export var leap_arc: float = 0.1
 @export_range(0.0, 1.0, 0.05) var leap_keep: float = 0.6
-## In quanto torna al suo posto, e di quanti gradi si gira al massimo verso chi ha nel mirino.
-@export var home_seconds: float = 0.3
+## In quanto torna al suo posto, quanto si alza saltando indietro, e di quanti gradi si gira al massimo verso chi ha nel mirino.
+@export var home_seconds: float = 0.6
+@export var home_arc: float = 0.1
 @export var turn_degrees: float = 50.0
 ## A quante unità al secondo va il suo passo com'è scritto (a grandezza 1).
 @export var run_speeds: Vector2 = Vector2(3.0, 4.5)

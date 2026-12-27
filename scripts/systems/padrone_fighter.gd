@@ -143,6 +143,8 @@ func _finish_pose() -> void:
 	else:
 		var share: float = smoothstep(0.0, fighter.home_seconds, _clock_of_movement())
 		_leap = _leap_from.lerp(Vector3.ZERO, share)
+		# Da lontano torna con un balzo all'indietro, non strisciando.
+		_leap.y += sin(PI * share) * _leap_from.length() * fighter.home_arc
 		_turn = lerpf(_turn_from, _facing(to_local(_target)) if _has_target else 0.0, share)
 	_beast.position = _leap
 	_beast.rotation.y = _turn

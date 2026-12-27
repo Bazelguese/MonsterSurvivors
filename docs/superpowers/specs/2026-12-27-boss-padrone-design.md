@@ -1,6 +1,6 @@
 # Il Padrone: progetto
 
-**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è fatto, aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
+**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è approvato** ("Movimenti ok"). **P3 è fatto, nel duello di prova, e aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_duello.mp4` (il duello), `padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
 
 ## Perché lui
 È l'unico boss che è una creatura domata, in un gioco sulle creature, e la lettura di Davide (`docs/TEMI_BOSS.md`) gli dà una storia che si vede dal corpo. Il Coro resta un candidato valido: ha già il corpo (C1).
@@ -43,11 +43,11 @@ La regola di combattimento ("ti imita") resta quella di `docs/PROGETTI_BOSS_QUAR
 ## Passi, uno alla volta, dopo ognuno il giudizio di Davide
 - **P1, il corpo (fatto il 2026-12-27):** intero, in piedi e a quattro zampe, nella vetrina, con lo scheletro e il controllo degli incastri.
 - **P2, i movimenti (fatto il 2026-12-27):** in piedi fermo, si liscia la faccia, ordine, camminata, colpito, caduta, a terra, si rialza, metà vita; a quattro zampe fermo, camminata, corsa, colpito, caduta, a terra, si rialza, fine. Nella vetrina, coi tasti 1-8 e 0.
-- **P3, il duello:** al posto di uno dei quattro boss, coi suoi numeri.
+- **P3, il duello (fatto il 2026-12-27, solo nel duello di prova):** Davide ha rimandato il posto ("Ci pensiamo poi") e ha scelto "Padrone nel duello": tasto B, poi Tab. Vita, elementi e attacchi sono quelli di Rampasso, in prestito. Colpisce buttandosi addosso con tutto il corpo: zampata, artigliata, morso, e da lontano sputa. A metà vita si strappa la faccia e combatte a quattro zampe.
 - **P4, gli attacchi e la regola.**
 - **P5, la tana.**
 - **P6, la prova generale.**
 
 ## Decide Davide
-1. Se i movimenti vanno bene così.
-2. Prima di P3: quale dei quattro posti prende.
+1. Se regge nel duello.
+2. Quale dei quattro posti prende (rimandato da lui), prima di P4.
