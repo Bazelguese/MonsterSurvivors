@@ -5635,4 +5635,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-27 — Il Padrone: movimenti approvati
 
 - Davide: "Movimenti ok". P2 è chiuso.
-- Aperto: quale dei quattro posti prende (chiesto a Davide), poi P3, il duello. Gli fps sul suo PC.
+- Quale dei quattro posti prende: "Ci pensiamo poi". Consiglio di Claude, da decidere: Rampasso (Corruzione e Fuoco, attacchi da bestia, nessuna regola sua da togliere), sapendo che è anche il boss dell'arena.
+- Aperto: il posto, poi P3, il duello. Gli fps sul suo PC.
