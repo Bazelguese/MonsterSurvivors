@@ -5754,3 +5754,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Partite automatiche coi patti, fino in fondo al duello, tutte vinte e senza errori di script: Cacciatore dalla tana; Specialista e Stratega dalle 20:00 (con l'orologio fatto saltare avanti, a 200 e a 420 secondi di partita). Canyon, forno della mappa e impronte dell'orda come prima.
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
+
+## 2026-12-27 — Le passive da rifare (proposta, da decidere)
+
+- I quattro pezzi degli archetipi approvati da Davide giocando ("Si sente, vai avanti"). Unito il ramo principale (le scene di ingresso del boss).
+- Guardate le 48 passive di oggi: nel duello non funziona nessuna, a ogni evoluzione si perde quella di prima, 17 sono solo un numero più grande e 10 lavorano da sole (giudizio di Claude, non misurato).
+- Proposta nella wiki, sezione "Passive": una per mostro che dura tutta la partita e cresce a ogni evoluzione; tre possibili per linea, una solo sua e due comuni; cinque tipi, sette regole, sei esempi completi. Niente è cambiato nel gioco.
+- Aperto: il sì di Davide. Cambierebbe la decisione del 2 dicembre (due per stadio, sei in tutto) e il premio della creatura rara.
