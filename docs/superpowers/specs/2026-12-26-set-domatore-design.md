@@ -2,7 +2,7 @@
 
 **Chiesto da Davide il 2026-12-26:** "un sistema di equipaggiamento [...] far sì che l'equipaggiamento possa riflettersi sull'avatar, per esempio un cambio cappello, un cambio guanti o un cambio vestito". E poi: "Non ti preoccupare ora degli effetti, dobbiamo solo fare un sacco di set incredibili bellissimi".
 
-**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4", "Set ok, fai V5"). Fatto V5, approvato il 2026-12-27 ("Va bene"). Piano V1-V5 finito. Seguito: i temi, passi P1-P6 (in fondo), approvato il 2026-12-27; fatto P1, aspetta il suo giudizio.**
+**Stato: approvato da Davide il 2026-12-26 ("Approvo, parti"). V1, V2 e V3 approvati ("Set ok, fai V2", "Set ok, fai V3", "Set ok, fai V4", "Set ok, fai V5"). Fatto V5, approvato il 2026-12-27 ("Va bene"). Piano V1-V5 finito. Seguito: i temi, passi P1-P6 (in fondo), approvato il 2026-12-27; P1 bocciato lo stesso giorno: le forme si rifanno.**
 
 **Il domatore non ha un sesso deciso** `[D]` (2026-12-26: "voglio lasciare il sesso del domatore non deciso, infatti il modello di faccia principale che hai fatto mi piaceva"): dove il viso si vede è quello di sempre, senza barbe né altro che lo decida; anche i nomi dei set nuovi, se si può. Il Re senza regno, che aveva barba e capelli lunghi, è diventato per questo l'Erede senza regno.
 
@@ -91,5 +91,7 @@ Per ogni pezzo: niente gambe che bucano il vestito e niente braccia nella sciarp
 Quelli ancora da fare vanno ridisegnati come cose indossate, con la regola qui sopra. "Pesce lanterna" si chiamava "Lanterna degli abissi" (troppo lungo per la casella), "Naufragio" si chiamava "L'annegato" (diceva un sesso).
 
 Passi, dopo ognuno video e giudizio di Davide:
-- **P1. Corvi e Abissi**, e il guardaroba diviso per temi (una riga per tema, si scorre). Fatto.
+- **P1. Corvi e Abissi**, e il guardaroba diviso per temi (una riga per tema, si scorre). Il guardaroba è fatto; i quattro set no: Davide, 2026-12-27, "mi sembrano reskin, non hanno nulla di nuovo/diverso soprattutto nelle forme".
+  Misurato: dal collo in giù la sagoma coincideva con quella di sempre all'85-93% (stesso cappotto per tutti), contro il 75-84% dei set che gli erano piaciuti. Regola `[P]` da qui in poi: **un set nuovo non parte dal cappotto di sempre** e si comincia dai volumi grezzi, senza tessuti, da far giudicare a lui; sotto il 70% circa.
+  Volumi proposti, da scegliere: Gazza ladra (sacco enorme di refurtiva, coda a forbice), Nido (nido attorno alle spalle), Corvo d'ossa (due ali d'ossa spalancate), Pesce lanterna (il viso nella bocca aperta), Relitto (albero e vela strappata sulla schiena), Paguro (conchiglia a spirale e una chela).
 - **P2.** Bosco e Forgia. **P3.** Miniera e Tempesta. **P4.** Ferro e Convalescenti. **P5.** Sciame e Campi. **P6.** Campane e Regno caduto.

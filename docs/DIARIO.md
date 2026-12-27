@@ -5169,3 +5169,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: Gazza, Corvo d'ossa, Pesce lanterna, Naufragio (viso di sempre scoperto in tutti e quattro). Guardaroba con una riga per tema, che si scorre col cursore o con la rotella. I set di prima sono identici: cambiano solo l'ordine e il tema scritto nei dati.
 - Verificato: guardaroba 52, camerino (pezzi e sagome) 191, stoffa dei quattro vestiti, domatore in partita e nel duello, partenza, squadra offerta, shader: 0 sbagliati.
 - Aperto: giudizio di Davide su P1, poi P2 (Bosco e Forgia). Sblocco dei set e salvataggio della scelta fermi finché non lo chiede.
+
+- Giudizio di Davide su P1: "non mi fanno impazzire, mi sembrano reskin, non hanno nulla di nuovo/diverso soprattutto nelle forme". Aveva ragione: stesso cappotto per tutti e quattro, sagoma uguale a quella di sempre all'85-93% dal collo in giù.
+- Fatto: sei volumi grezzi senza cappotto (Gazza ladra, Nido, Corvo d'ossa, Pesce lanterna, Relitto, Paguro), 60-71% dal collo in giù. Solo foto da far scegliere: non sono nel gioco.
+- Aperto: quali due per tema; poi si modellano, si dipingono e si provano. La PR 164 resta in bozza coi set vecchi finché non sono sostituiti.
