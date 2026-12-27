@@ -300,8 +300,10 @@ func _open_duel() -> Error:
 	return get_tree().change_scene_to_file(duel_scene)
 
 
-# Quello che c'è adesso sullo schermo.
+# Quello che c'è adesso sullo schermo; senza schermo (le prove) niente.
 func _seen_now() -> Texture2D:
+	if DisplayServer.get_name() == "headless":
+		return null
 	var seen: Image = get_viewport().get_texture().get_image()
 	return ImageTexture.create_from_image(seen) if seen != null and not seen.is_empty() else null
 
