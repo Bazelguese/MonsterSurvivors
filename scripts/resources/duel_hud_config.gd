@@ -131,6 +131,7 @@ extends Resource
 @export var alarm_at: Vector2 = Vector2(56.0, 86.0)
 @export var alarm_turn: float = -4.0
 @export var alarm_name_size: int = 64
+@export var alarm_name_wide: float = 400.0
 @export var alarm_title_size: int = 132
 @export var alarm_short_size: int = 58
 ## Il nome dell'attacco speciale, su due righe: quanto è grande e quanto può essere largo.

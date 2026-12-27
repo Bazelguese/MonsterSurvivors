@@ -1,0 +1,674 @@
+extends "res://scripts/ui/duel_alarm_test.gd"
+## Prova degli attacchi del boss col corpo in 3D (DuelBoss.attack): ogni attacco ha il suo gesto,
+## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
+## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
+##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
+## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait: solo quel gruppo. --part=1/4: un pezzo di times o wait.
+## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
+## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
+## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
+## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
+
+const ATTACKS: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
+const Gesture = BossAttackData.Gesture
+## Tre fotogrammi.
+const LATE: float = 0.051
+## Nella presa lui si muove prima degli altri (DuelBoss.moves_first): un fotogramma in più.
+const LATE_GRAB: float = LATE + 0.0167
+
+const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
+
+var _clock: float = 0.0
+var _look: TamerLook
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+
+
+func _ready() -> void:
+	CONFIG.set(&"interventions", true)
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	_config = DuelStage.DEFAULT_CONFIG
+	var only: String = ""
+	var part: Vector2i = Vector2i(1, 1)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+		if arg.begins_with("--part="):
+			part = Vector2i(arg.trim_prefix("--part=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
+		if arg.begins_with("--look="):
+			_look = TamerLook.new()
+			_look.put_all(WARDROBE.sets[arg.trim_prefix("--look=").to_int()])
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--tour="):
+			await _tour(arg.trim_prefix("--tour=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
+			get_tree().quit()
+			return
+		if arg.begins_with("--film="):
+			await _film_attacks(arg.trim_prefix("--film="))
+			get_tree().quit()
+			return
+	var errors: ScriptErrors = ScriptErrors.new()
+	OS.add_logger(errors)
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part)}
+	for title: String in groups:
+		if only.is_empty() or only == title:
+			await groups[title].call()
+	OS.remove_logger(errors)
+	_check("nessun errore in tutta la prova", errors.count == 0, errors.told())
+	print("Attacchi del boss in 3D: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+func _attack_of(file: String) -> BossAttackData:
+	return load("res://data/bosses/attacks/%s.tres" % file) as BossAttackData
+
+
+func _squad(count: int) -> DuelSetup:
+	var setup: DuelSetup = super(count)
+	setup.tamer_look = _look
+	return setup
+
+
+# Il boss fa solo quest'attacco, e punta on.
+func _reach_with(attack: BossAttackData, count: int, on: int) -> void:
+	var boss: BossData = (load("res://data/bosses/rampasso.tres") as BossData).duplicate() as BossData
+	boss.attacks = [attack] as Array[BossAttackData]
+	DuelGate.practice_boss = boss
+	await _reach(count, on)
+
+
+func _body() -> DuelBoss:
+	return _boss() as DuelBoss
+
+
+func _model() -> BossModel:
+	return _body().model()
+
+
+## Quello che si è visto in un attacco.
+class Seen extends RefCounted:
+	var hits: PackedFloat32Array = PackedFloat32Array()
+	var lands: PackedFloat32Array = PackedFloat32Array()
+	var moves: Array[StringName] = []
+	var places: PackedVector3Array = PackedVector3Array()
+	var over: Array[bool] = [false]
+	## Cosa è passato sopra i suoi occhi.
+	var covered: PackedStringArray = PackedStringArray()
+
+
+func _watch() -> Seen:
+	var seen: Seen = Seen.new()
+	_duel.hit_resolved.connect(func(_h: int, _r: int, _d: int) -> void: seen.hits.append(_clock))
+	_duel.boss_attack_finished.connect(func() -> void: seen.over[0] = true, CONNECT_ONE_SHOT)
+	_model().landed.connect(func(id: StringName, at: Vector3) -> void:
+		seen.lands.append(_clock)
+		seen.moves.append(id)
+		seen.places.append(at))
+	return seen
+
+
+func _play_out(seen: Seen) -> void:
+	for k: int in 900:
+		await get_tree().process_frame
+		if seen.over[0]:
+			return
+		if not _model().is_striking():
+			continue
+		var parts: Dictionary = _hud.part_rects()
+		for eye: Vector3 in _model().eyes():
+			var on: Vector2 = _stage.camera().unproject_position(eye)
+			if not SCREEN.has_point(on) and not seen.covered.has("fuori"):
+				seen.covered.append("fuori")
+			for name_of: String in parts:
+				if (parts[name_of] as Rect2).has_point(on) and not seen.covered.has(name_of):
+					seen.covered.append(name_of)
+
+
+# --- I tempi ---
+
+func _check_times(part: Vector2i) -> void:
+	var n: int = 0
+	for count: int in [2, 3, 4]:
+		for on: int in range(-1, count):
+			for k: int in ATTACKS.size():
+				# Ogni attacco su quattro bersagli diversi.
+				if k % 3 != (count + on) % 3:
+					continue
+				n += 1
+				if n % part.y == part.x - 1:
+					await _time_one(ATTACKS[k], count, on)
+
+
+func _time_one(file: String, count: int, on: int) -> void:
+	var attack: BossAttackData = _attack_of(file)
+	var called: String = "%s, %d mostri, su %d" % [attack.display_name, count, on]
+	await _reach_with(attack, count, on)
+	await _settle(30)
+	var seen: Seen = _watch()
+	_press(&"pick_1")
+	await _play_out(seen)
+	var many: int = attack.hit_delays.size()
+	_check("%s: un gesto per colpo" % called, seen.hits.size() == many and seen.lands.size() == many, "%s %s" % [seen.hits, seen.lands])
+	if seen.lands.size() != many or seen.hits.size() != many:
+		return
+	_check("%s: i suoi occhi si vedono mentre colpisce" % called, seen.covered.is_empty(), str(seen.covered))
+	var melee: bool = attack.gesture != Gesture.CAST
+	var gaps: PackedFloat32Array = PackedFloat32Array()
+	for k: int in many:
+		gaps.append(seen.hits[k] - seen.lands[k] - (0.0 if melee else attack.ring_seconds * 0.5))
+	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else "il colpo scatta dalla gabbia a metà volo"], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
+	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound"][attack.gesture]
+	_check("%s: è il suo gesto" % called, seen.moves.all(func(id: StringName) -> bool: return String(id).begins_with(named)), str(seen.moves))
+	if melee:
+		var swaps: bool = true
+		for k: int in range(1, many):
+			swaps = swaps and seen.moves[k] != seen.moves[k - 1]
+		_check("%s: le mani si danno il cambio" % called, swaps, str(seen.moves))
+		# O tocca il bersaglio, o batte sulla strada.
+		var place: Vector3 = _stage.place_of(on)
+		var boss: Vector3 = _stage.boss_place()
+		# Chi ne prende più d'uno lo guardano "all" e "pounds".
+		for at: Vector3 in seen.places if not attack.gesture in [Gesture.SWEEP, Gesture.POUND] else PackedVector3Array():
+			var way: Vector2 = Vector2(place.x - boss.x, place.z - boss.z)
+			var hand: Vector2 = Vector2(at.x - boss.x, at.z - boss.z)
+			var aside: float = absf(hand.cross(way.normalized()))
+			_check("%s: la mano va verso di lui" % called, aside < 1.3 and hand.dot(way.normalized()) > way.length() * 0.5 and hand.length() < way.length() + 0.6, "di lato %.2f, %.2f su %.2f" % [aside, hand.length(), way.length()])
+	await _settle(70)
+	_check("%s: poi torna al suo posto" % called, _boss().rush == Vector3.ZERO or _hud.state.helping)
+
+
+# --- L'allarme ---
+
+func _check_alarm() -> void:
+	for count: int in [2, 3, 4]:
+		await _reach_with(_attack_of("zampata"), count, count - 1)
+		var called: String = "%d mostri" % count
+		_check("%s: corre" % called, _model().current_movement() == BossModel.RUN, _model().current_movement())
+		await _settle(ceili((_config.alarm_seconds + _model().config.poise_seconds) * 60.0) + 6)
+		_check("%s: resta sospeso" % called, String(_model().current_movement()).begins_with("ready_slam"), _model().current_movement())
+		_check("%s: con le mani a terra, non in aria" % called, absf(_model().global_position.y) < 0.3, str(_model().global_position))
+		var at: float = _model().position_in_movement()
+		await _settle(30)
+		_check("%s: quasi fermo" % called, absf(_model().position_in_movement() - at) < 0.2)
+		var seen: Seen = _watch()
+		_press(&"pick_1")
+		await _play_out(seen)
+		await _settle(6)
+		_check("%s: la mano resta giù un attimo" % called, _model().is_striking() and _boss().rush != Vector3.ZERO, _model().current_movement())
+		await _settle(20)
+		_check("%s: poi torna correndo" % called, _model().current_movement() == BossModel.RUN or _boss().rush == Vector3.ZERO, _model().current_movement())
+
+
+# --- Il colpo fermato ---
+
+func _check_stop() -> void:
+	for count: int in [2, 3, 4]:
+		await _reach_with(_attack_of("maglio"), count, -1)
+		for pick: int in range(1, _rows.size()):
+			await _reach_with(_attack_of("maglio"), count, -1)
+			await _settle(20)
+			var seen: Seen = _watch()
+			var scenes: DuelHelpScenes = _stage.get("_help_scenes")
+			_press(StringName("pick_%d" % (pick + 1)))
+			await _play_out(seen)
+			var called: String = "%d mostri, voce %d (%s)" % [count, pick + 1, _rows[pick].title if "title" in _rows[pick] else ""]
+			_check("%s: la mano arriva lo stesso col colpo" % called, seen.lands.size() == 1 and seen.hits.size() >= 1 and absf(seen.hits[0] - seen.lands[0]) <= LATE, "%s %s" % [seen.hits, seen.lands])
+			if seen.places.is_empty():
+				continue
+			_check("%s: rimbalza solo se qualcosa la ferma" % called, scenes.stops_blow() == (_model().get("_bounced") < 1.0), str(scenes.stops_blow()))
+
+
+# --- Le regole ---
+
+func _check_rules() -> void:
+	await _reach_with(_attack_of("zampata"), 3, 0)
+	var seen: Seen = _watch()
+	_press(&"pick_1")
+	await _play_out(seen)
+	_stage.on_boss_rule_worked(DuelBossRule.Event.STUCK, "", null)
+	await _settle(40)
+	_check("piantato: una mano resta a terra", _model().is_pinned() and _model().current_movement() == BossModel.STUCK, _model().current_movement())
+	await _until_helping()
+	await _settle(30)
+	_check("piantato: l'allarme non lo muove", _boss().rush == Vector3.ZERO and _model().current_movement() == BossModel.STUCK, _model().current_movement())
+	seen = _watch()
+	_press(&"pick_1")
+	await _play_out(seen)
+	var late: float = LATE_GRAB if seen.moves.size() == 1 and String(seen.moves[0]).begins_with("grab") else LATE
+	_check("piantato: colpisce lo stesso, a tempo", seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= late, "%s %s" % [seen.hits, seen.lands])
+	_check("piantato: usa la mano libera", not seen.moves.is_empty() and not String(seen.moves[0]).ends_with("R"), str(seen.moves))
+	_stage.on_boss_rule_worked(DuelBossRule.Event.FREED, "", null)
+	await _settle(10)
+	_check("poi si libera", not _model().is_pinned() and _model().current_movement() != BossModel.STUCK, _model().current_movement())
+	await _reach_with(_attack_of("morsi"), 3, 1)
+	_stage.on_boss_rule_worked(DuelBossRule.Event.FULL, "", null)
+	_check("carico: la massa resta accesa", _model().ember > 0.5)
+	_stage.on_boss_rule_worked(DuelBossRule.Event.SWEEPS, "", null)
+	seen = _watch()
+	_press(&"pick_1")
+	await _play_out(seen)
+	_check("su tutti: spazza", seen.moves.all(func(id: StringName) -> bool: return String(id).begins_with("sweep")) and seen.moves.size() == 3, str(seen.moves))
+	await _settle(2)
+	_check("e si spegne", _model().ember == 0.0)
+	_stage.on_special_warned(null, true)
+	_check("speciale in arrivo: la massa si accende", _model().ember > 0.5)
+	_stage.on_special_warned(null, false)
+	_check("speciale passato: si spegne", _model().ember == 0.0)
+
+
+# --- Colpisce lui, non un disegno ---
+
+func _check_hand() -> void:
+	for file: String in ATTACKS:
+		var attack: BossAttackData = _attack_of(file)
+		var by_hand: bool = attack.gesture != Gesture.CAST
+		await _reach_with(attack, 3, 1)
+		await _settle(30)
+		var sheets: Array[int] = [0]
+		_stage.mirror_changed.connect(func(on: bool) -> void: sheets[0] += int(on))
+		var seen: Seen = _watch()
+		var bolts: int = 0
+		var chips: int = 0
+		var far: float = INF
+		var moved: float = 0.0
+		var after: int = 0
+		var figure: DuelFigure = _stage.figure_of(1)
+		_press(&"pick_1")
+		for k: int in 600:
+			await get_tree().process_frame
+			for spark: DuelSparks.Spark in _stage.sparks().get("_sparks"):
+				bolts += int(spark.node.visible and spark.kind == DuelSparks.Kind.COMET)
+			chips = maxi(chips, _body().rubble().flying())
+			moved = maxf(moved, figure.knock.length() + (Vector2.ONE - figure.crush).length())
+			# L'ultimo colpo si vede dopo che l'attacco è già finito.
+			after += int(seen.over[0])
+			if after > 25:
+				break
+		for at: Vector3 in seen.places:
+			# La spazzata comincia dal primo della fila (il resto lo guarda "all").
+			for i: int in 3 if attack.gesture == Gesture.SWEEP else 1:
+				var hit: DuelFigure = _stage.figure_of(i) if attack.gesture == Gesture.SWEEP else figure
+				far = minf(far, Vector2(at.x - hit.home.x, at.z - hit.home.z).length())
+		_check("%s: %s" % [attack.display_name, "niente luce in volo né disegno del colpo" if by_hand else "da lontano la luce c'è"], (bolts == 0 and sheets[0] == 0) if by_hand else bolts > 0, "%d luci, %d disegni" % [bolts, sheets[0]])
+		if by_hand:
+			_check("%s: la mano gli arriva addosso" % attack.display_name, far < figure.side, "%.2f su %.2f" % [far, figure.side])
+			_check("%s: lui incassa, e saltano schegge" % attack.display_name, moved > (0.3 if attack.gesture != Gesture.GRAB else 0.15) and chips > 0, "%.2f, %d" % [moved, chips])
+
+
+# --- La presa ---
+
+func _check_grab() -> void:
+	for on: int in [-1, 0, 1, 2]:
+		for pick: int in [1, 2, 3]:
+			await _grab_one(on, pick, false)
+	await _grab_one(1, 1, true)
+
+
+# Quanto le dita (la nocca in cui girano) entrano nel corpo di chi è in mano, visto di faccia: attorno
+# ai fianchi, mai dentro. E il palmo sta dietro di lui.
+func _finger_gap(held: DuelFigure) -> float:
+	var arm: String = _model().striking_arm()
+	var to_hand: Transform3D = Transform3D(held.held.basis * _stage.boss_figure().get("_view"), held.held.origin).affine_inverse()
+	var half: float = held.grip_width() * _stage.boss_figure().grip_shape().x * 0.5
+	var worst: float = maxf((to_hand * _model().joint("hand" + arm)).z, 0.0)
+	for finger: int in 5:
+		worst = maxf(worst, half - absf((to_hand * _model().joint("f%s%db" % [arm, finger])).x))
+	return worst
+
+
+func _grab_one(on: int, pick: int, face_open: bool) -> void:
+	var called: String = "presa su %d, scelta %d%s" % [on, pick, ", volto già aperto" if face_open else ""]
+	await _reach_with(_attack_of("presa"), 3, on)
+	if face_open:
+		_model().split()
+		await _settle(170)
+	await _settle(30)
+	var shut: float = _model().face_gap()
+	var seen: Seen = _watch()
+	_press(StringName("pick_%d" % pick))
+	var held: DuelFigure = null
+	var highest: float = 0.0
+	var off: float = 0.0
+	var off_at: int = 0
+	var face: Vector2 = Vector2(INF, 0.0)
+	var nearest: float = INF
+	var apart: float = 0.0
+	var seen_face: bool = false
+	for k: int in 900:
+		await get_tree().process_frame
+		if _stage.get("_grab").is_holding():
+			if held == null:
+				held = _stage.get("_grab").get("_victim")
+			highest = maxf(highest, held.held.origin.y - held.grip_point().y)
+			# A terra no: lui non va sotto il suolo, la mano sì.
+			if held.held_share >= 1.0:
+				var gap: float = _finger_gap(held)
+				if gap > off:
+					off = gap
+					off_at = k
+			face = Vector2(minf(face.x, _model().face_gap()), maxf(face.y, _model().face_gap()))
+			if _stage.camera().global_position.distance_to(_body().eyes_point()) < nearest:
+				var at: Vector2 = _stage.camera().unproject_position(_body().eyes_point())
+				apart = absf(at.x - _stage.camera().unproject_position(held.held.origin).x)
+				seen_face = SCREEN.has_point(at)
+			nearest = minf(nearest, _stage.camera().global_position.distance_to(_body().eyes_point()))
+		if seen.over[0]:
+			break
+	_check("%s: qualcuno finisce nella sua mano, in alto" % called, held != null and highest > 1.5, "%.2f" % highest)
+	_check("%s: e ci resta" % called, off < 0.15, "%.2f al fotogramma %d" % [off, off_at])
+	_check("%s: apre e chiude la maschera" % called, face.y - face.x > 0.1, "%s, prima %.2f" % [face, shut])
+	_check("%s: la camera va a vedere" % called, nearest < 7.0, "%.1f" % nearest)
+	_check("%s: e chi ha in mano non gli copre il volto" % called, seen_face and apart > 200.0, "%.0f" % apart)
+	_check("%s: un colpo solo" % called, seen.hits.size() == 1 and seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= LATE_GRAB, "%s %s" % [seen.hits, seen.lands])
+	await _settle(60)
+	_check("%s: poi torna al suo posto" % called, held != null and held.held_share == 0.0 and held.squeezed.is_equal_approx(Vector2.ONE) and not _stage.get("_grab").is_holding(), str(held.held_share) if held != null else "")
+
+
+# --- La posa mentre si sceglie ---
+
+# Quello che si vede mentre si sceglie è il colpo che arriva: stesso gesto, stesso braccio, e parte da lì.
+func _check_wait(part: Vector2i) -> void:
+	for k: int in ATTACKS.size():
+		if k % part.y != part.x - 1:
+			continue
+		var attack: BossAttackData = _attack_of(ATTACKS[k])
+		for on: int in [-1, 0, 2]:
+			await _wait_one(attack, on)
+
+
+func _wait_one(attack: BossAttackData, on: int) -> void:
+	var called: String = "%s su %d" % [attack.display_name, on]
+	await _reach_with(attack, 3, on)
+	await _settle(ceili(_config.alarm_seconds * 60.0) + 40)
+	var waits: String = _model().current_movement()
+	var arm: String = _model().config.strike_hand.get(StringName(waits.trim_prefix(BossModel.READY)), "")
+	_check("%s: è in agguato per un colpo" % called, waits.begins_with(BossModel.READY) and not arm.is_empty(), waits)
+	if arm.is_empty():
+		return
+	if arm.begins_with("F"):
+		_check("%s: ha già alzato quel braccio" % called, _hand_of(arm).y > 1.5, "%.2f" % _hand_of(arm).y)
+	_check_hand_seen(called, arm)
+	_press(&"pick_1")
+	var before: Vector3 = _hand_of(arm)
+	var jump: float = 0.0
+	var strikes: String = ""
+	var jump_at: String = ""
+	for k: int in 240:
+		await get_tree().process_frame
+		var now: Vector3 = _hand_of(arm)
+		if now.distance_to(before) > jump:
+			jump = now.distance_to(before)
+			jump_at = "%d %s %.2f" % [k, _model().current_movement(), _model().position_in_movement()]
+		before = now
+		if not String(_model().current_movement()).begins_with(BossModel.READY):
+			if strikes.is_empty():
+				strikes = _model().current_movement()
+			# L'affondo è veloce apposta: si guarda fin lì (nella presa, fino a quando afferra).
+			if _model().position_in_movement() >= _model().config.grip_at.get(StringName(strikes), _model().config.strike_at.get(StringName(strikes), 0.0)) - _model().config.strike_tail:
+				break
+	_check("%s: e il colpo è quello, con lo stesso braccio" % called, waits == BossModel.READY + strikes, "%s, poi %s" % [waits, strikes])
+	_check("%s: parte da lì, senza scatti" % called, jump < 0.6, "%.2f in un fotogramma, %s" % [jump, jump_at])
+
+
+# La mano che colpirà si vede: dentro lo schermo, non dietro la barra del boss.
+func _check_hand_seen(called: String, arm: String) -> void:
+	# Da lontano a dirlo è la gabbia accesa, non la mano piccola.
+	var place: Vector3 = _hand_of(arm) + _model().global_position if arm.begins_with("F") else _model().joint(BossModel.CAGE_BONE)
+	var at: Vector2 = _stage.camera().unproject_position(place)
+	var screen: Vector2 = Vector2(get_viewport().get_visible_rect().size)
+	var hidden: PackedStringArray = []
+	var parts: Dictionary = _hud.part_rects()
+	for title: String in ["boss", "banner", "fan", "prey", "call", "name", "squad"]:
+		if (parts.get(title, Rect2()) as Rect2).grow(50.0 if title == "prey" else 0.0).has_point(at):
+			hidden.append(title)
+	for who: int in range(-1, 3):
+		if _stage.figure_of(who).visible and _stage.figure_of(who).shown > 0.5 and _figure_on_screen(who).has_point(at):
+			hidden.append("mostro %d" % who)
+	if at.distance_to(_stage.camera().unproject_position(_model().joint("head"))) < 90.0 and arm.begins_with("F"):
+		hidden.append("la testa")
+	_check("%s: quello che minaccia si vede" % called, at.x > 60.0 and at.x < screen.x - 60.0 and at.y > 60.0 and hidden.is_empty(), "%s su %s, dietro a %s" % [at, screen, hidden])
+
+
+func _figure_on_screen(who: int) -> Rect2:
+	var figure: DuelFigure = _stage.figure_of(who)
+	var half: float = figure.side * 0.35
+	var a: Vector2 = _stage.camera().unproject_position(figure.global_transform * Vector3(-half, half, 0.0))
+	var b: Vector2 = _stage.camera().unproject_position(figure.global_transform * Vector3(half, -half, 0.0))
+	return Rect2(a, b - a).abs()
+
+
+func _hand_of(arm: String) -> Vector3:
+	return _model().joint("hand" + (arm if not arm.ends_with(BossModel.BOTH) else "FL")) - _model().global_position
+
+
+# --- La spazzata che prende tutti ---
+
+func _check_all() -> void:
+	for count: int in [2, 3, 4]:
+		for pick: int in [1, 2]:
+			await _all_one(count, pick)
+
+
+func _all_one(count: int, pick: int) -> void:
+	var called: String = "spazzata, %d mostri, scelta %d" % [count, pick]
+	await _reach_with(_attack_of("pinnata"), count, -1)
+	for i: int in count:
+		_duel._life[i] = 9000.0
+	await _settle(30)
+	_check("%s: nel riquadro ci sono tutti, domatore compreso" % called, _hud.state.prey.size() == count + 1, str(_hud.state.prey.size()))
+	_check("%s: si legge che prende tutti, e per chi vale l'aiuto" % called, _hud.state.attack_line().contains("su tutti") and _hud.state.help_reach().contains("protegge tutti"), _hud.state.attack_line())
+	_check("%s: ognuno perde qualcosa" % called, _hud.state.help_rows[0].outcome.losses.size() == count + 1, str(_hud.state.help_rows[0].outcome.losses))
+	if pick == 1:
+		await _read_screen(called)
+	_check("%s: un cerchio rosso a testa" % called, _lit_marks() == count + 1, str(_lit_marks()))
+	var seen: Seen = _watch()
+	var near: PackedFloat32Array = PackedFloat32Array()
+	var moved: PackedFloat32Array = PackedFloat32Array()
+	near.resize(count)
+	near.fill(INF)
+	moved.resize(count + 1)
+	_press(StringName("pick_%d" % pick))
+	var after: int = 0
+	var wide: bool = false
+	for k: int in 900:
+		await get_tree().process_frame
+		if not seen.lands.is_empty():
+			for i: int in count if not _model().striking_arm().is_empty() else 0:
+				var place: Vector3 = _stage.place_of(i)
+				var hand: Vector3 = _model().palm(_model().striking_arm())
+				near[i] = minf(near[i], Vector2(hand.x - place.x, hand.z - place.z).length())
+			for i: int in range(-1, count):
+				var figure: DuelFigure = _stage.figure_of(i)
+				moved[i + 1] = maxf(moved[i + 1], figure.knock.length() + (Vector2.ONE - figure.crush).length())
+		wide = wide or (_model().is_striking() and _stage.camera().aim() == _config.wide_shot)
+		after += int(seen.over[0])
+		if after > 28:
+			break
+	_check("%s: la mano passa da ognuno" % called, Array(near).all(func(gap: float) -> bool: return gap < 2.0), str(near))
+	_check("%s: e ognuno la sente" % called, Array(moved).all(func(much: float) -> bool: return much > 0.2), str(moved))
+	_check("%s: si vede tutta la squadra" % called, wide)
+	await _settle(30)
+	_check("%s: poi i cerchi si spengono" % called, _lit_marks() == 0, str(_lit_marks()))
+
+
+# La schermata della scelta, con ogni voce sotto il cursore: si legge tutto e niente si copre.
+func _read_screen(called: String) -> void:
+	await _settle(40)
+	await _check_rows(called)
+
+
+func _lit_marks() -> int:
+	return (_stage.get("_marks") as Array[DuelFront]).filter(func(mark: DuelFront) -> bool: return mark.wanted()[1] > 0.0).size()
+
+
+# --- I pugni a terra ---
+
+func _check_pounds() -> void:
+	for count: int in [2, 3, 4]:
+		for on: int in [-1, count - 1]:
+			for pick: int in [1, 3]:
+				await _pounds_one(count, on, pick)
+
+
+func _pounds_one(count: int, on: int, pick: int) -> void:
+	var called: String = "pugni, %d mostri, due su %d, scelta %d" % [count, on, pick]
+	await _reach_with(_attack_of("pugni"), count, on)
+	for i: int in count:
+		_duel._life[i] = 9000.0
+	await _settle(30)
+	var drawn: PackedInt32Array = _hud.state.drawn.duplicate()
+	_check("%s: i bersagli si sanno prima" % called, drawn.size() == 4 and drawn.count(on + 1) == 2, str(drawn))
+	_check("%s: e si leggono" % called, _hud.state.attack_line().contains("%s 2" % _hud.state.target_name(on + 1)) and _hud.state.help_reach().contains("solo"), "%s | %s" % [_hud.state.attack_line(), _hud.state.help_reach()])
+	if pick == 1:
+		await _read_screen(called)
+	var many: int = 0
+	for who: int in count + 1:
+		many += int(drawn.has(who))
+	_check("%s: un cerchio e un muso per ognuno" % called, _lit_marks() == many and _hud.state.prey.size() == many, "%d %d" % [_lit_marks(), _hud.state.prey.size()])
+	var seen: Seen = _watch()
+	var gaps: PackedFloat32Array = PackedFloat32Array()
+	var stopped: PackedInt32Array = PackedInt32Array()
+	var scenes: DuelHelpScenes = _stage.get("_help_scenes")
+	var left: PackedInt32Array = PackedInt32Array()
+	_model().landed.connect(func(_id: StringName, at: Vector3) -> void:
+		var place: Vector3 = _stage.place_of(drawn[gaps.size()] - 1)
+		gaps.append(Vector2(at.x - place.x, at.z - place.z).length()))
+	_duel.hit_resolved.connect(func(hit: int, _r: int, _d: int) -> void:
+		left.append(_lit_marks())
+		if _model().get("_bounced") == 0.0:
+			stopped.append(hit))
+	var hopped: float = 0.0
+	_press(StringName("pick_%d" % pick))
+	for k: int in 900:
+		await get_tree().process_frame
+		if not seen.hits.is_empty():
+			for i: int in range(-1, count):
+				if i + 1 != drawn[seen.hits.size() - 1]:
+					hopped = maxf(hopped, _stage.figure_of(i).lift)
+		if seen.over[0]:
+			break
+	_check("%s: quattro pugni a tempo, uno per mano" % called, seen.lands.size() == 4 and seen.hits.size() == 4 and range(4).all(func(k: int) -> bool: return absf(seen.hits[k] - seen.lands[k]) <= LATE and (k == 0 or seen.moves[k] != seen.moves[k - 1])), "%s %s %s" % [seen.hits, seen.lands, seen.moves])
+	if gaps.size() != 4 or left.size() != 4:
+		return
+	var free: PackedFloat32Array = PackedFloat32Array()
+	for hit: int in 4:
+		if drawn[hit] != on + 1 or pick == 1:
+			free.append(gaps[hit])
+	_check("%s: ognuno cade addosso al suo" % called, Array(free).all(func(gap: float) -> bool: return gap < 1.4), str(gaps))
+	_check("%s: gli altri sobbalzano" % called, hopped > 0.2, "%.2f" % hopped)
+	_check("%s: i cerchi si spengono a uno a uno" % called, left[0] == many and left[3] == 0, str(left))
+	if pick > 1 and scenes.stops_blow():
+		_check("%s: chi interviene ferma solo i suoi" % called, Array(stopped).all(func(hit: int) -> bool: return drawn[hit] == on + 1) and stopped.size() == 2, "%s su %s" % [stopped, drawn])
+
+
+func _until_helping() -> void:
+	for k: int in 3000:
+		if _hud.state.helping:
+			return
+		if _hud.state.picks_who():
+			_press(&"focus_accept")
+		elif _hud.state.is_choosing():
+			_press(&"pick_1")
+		await get_tree().process_frame
+
+
+# --- Quando qualcosa interrompe l'attacco ---
+
+func _check_breaks() -> void:
+	await _reach_with(_attack_of("morsi"), 3, 0)
+	_press(&"pick_1")
+	for k: int in 600:
+		await get_tree().process_frame
+		if _model().is_striking():
+			break
+	await _settle(10)
+	_stage.on_boss_downed(true)
+	await _settle(80)
+	_check("a terra a metà attacco: cade, e non colpisce più", _model().is_down() and not _model().is_striking(), _model().current_movement())
+	await _reach_with(_attack_of("morsi"), 3, 0)
+	_press(&"pick_1")
+	for k: int in 600:
+		await get_tree().process_frame
+		if _model().is_striking():
+			break
+	_stage.on_duel_ending(true)
+	await _settle(120)
+	_check("vinto a metà attacco: muore e basta", _model().is_dying(), _model().current_movement())
+	# L'allarme spento: il boss non si sposta, i colpi arrivano a tempo.
+	_config.set(&"alarm", false)
+	await _reach_with(_attack_of("zampata"), 2, 0)
+	var seen: Seen = _watch()
+	_press(&"pick_1")
+	await _play_out(seen)
+	_check("senza allarme: la mano arriva col colpo", seen.lands.size() == 1 and absf(seen.hits[0] - seen.lands[0]) <= LATE, "%s %s" % [seen.hits, seen.lands])
+	_config.set(&"alarm", true)
+
+
+# --- I fotogrammi ---
+
+func _film_attacks(folder: String) -> void:
+	var options: Dictionary[String, String] = {"attack": "zampata", "count": "3", "on": "0", "pick": "1", "step": "4", "frames": "150", "mode": "", "from": "20"}
+	for arg: String in OS.get_cmdline_user_args():
+		var name_of: String = arg.trim_prefix("--").get_slice("=", 0)
+		if options.has(name_of):
+			options[name_of] = arg.get_slice("=", 1)
+	DirAccess.make_dir_recursive_absolute(folder)
+	RenderingServer.render_loop_enabled = false
+	for file: String in options["attack"].split(","):
+		await _reach_mode(file, int(options["count"]), int(options["on"]), options["mode"])
+		await _settle(30)
+		await _photo("%s/%s_000.png" % [folder, file])
+		_press(StringName("pick_" + options["pick"]))
+		var hits: Array[int] = [0]
+		_duel.hit_resolved.connect(func(_h: int, _r: int, _d: int) -> void: hits[0] += 1)
+		for k: int in int(options["frames"]):
+			await get_tree().process_frame
+			if k % int(options["step"]) == 0 and k > int(options["from"]):
+				await _photo("%s/%s_%03d.png" % [folder, file, k + 1])
+
+
+# Come _reach_with, ma anche per lo speciale, da piantato e per il colpo su tutti.
+func _reach_mode(file: String, count: int, on: int, mode: String) -> void:
+	await _reach_with(_attack_of(file), count, on)
+	match mode:
+		"special":
+			await _open(_squad(count))
+			await _force_special()
+		"stuck":
+			_stage.on_boss_rule_worked(DuelBossRule.Event.STUCK, "", null)
+		"all":
+			_stage.on_boss_rule_worked(DuelBossRule.Event.FULL, "", null)
+			_stage.on_boss_rule_worked(DuelBossRule.Event.SWEEPS, "", null)
+
+
+# Attacco, quanti mostri, su chi, cosa si sceglie, come.
+const TOUR: Array[Array] = [
+	["zampata", 3, 2, 1, ""], ["zampata", 3, 0, 1, ""], ["pugni", 3, 1, 1, ""], ["pinnata", 3, 1, 1, ""],
+	["presa", 3, 0, 1, ""], ["crollo", 3, 0, 1, ""], ["getti", 3, 1, 1, ""], ["presa", 3, 2, 1, ""],
+]
+
+
+func _tour(part: int, parts: int) -> void:
+	for k: int in TOUR.size():
+		if k % parts != part - 1:
+			continue
+		var act: Array = TOUR[k]
+		RenderingServer.render_loop_enabled = false
+		await _reach_mode(act[0], act[1], act[2], act[4])
+		RenderingServer.render_loop_enabled = true
+		var from: int = Engine.get_process_frames()
+		var seen: Seen = _watch()
+		# Dove i bersagli sono tanti c'è da leggere.
+		await _settle(110)
+		_press(StringName("pick_%d" % act[3]))
+		await _play_out(seen)
+		await _settle(34)
+		print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
+
+
+func _photo(path: String) -> void:
+	RenderingServer.force_draw()
+	get_viewport().get_texture().get_image().save_png(path)

@@ -78,7 +78,7 @@ func alarm_bottom() -> float:
 
 # "RAMPASSO ATTACCA!", con sotto il nome dell'attacco, quanti colpi e su chi.
 func _paint_alarm() -> void:
-	var who: String = state.boss.short_name().to_upper()
+	var who: String = state.boss.title().to_upper()
 	var red: Color = DuelHudState.ALARM_COLOR
 	var grow: float = lerpf(1.7, 1.0, _slam * _slam)
 	var y: float = 0.0
@@ -86,7 +86,9 @@ func _paint_alarm() -> void:
 		y = _paint_special(grow)
 	elif state.alarm_strong:
 		_lay(config.alarm_at, config.alarm_turn, grow)
-		_title(Vector2(8.0, 0.0), who, config.alarm_name_size, CREAM, 0.0, INK)
+		# Un nome lungo si stringe, se no arriva fino agli occhi del boss.
+		var letters: int = ElectricUi.fit(ElectricUi.title_font(), who, config.alarm_name_size, config.alarm_name_wide, 0.5, 30)
+		_title(Vector2(8.0, 0.0), who, letters, CREAM, 0.0, INK)
 		y = config.alarm_title_size * 0.88
 		_title(Vector2(-8.0, y), "ATTACCA!", config.alarm_title_size, red, 0.0, INK)
 	else:
@@ -96,7 +98,7 @@ func _paint_alarm() -> void:
 	# Sotto al titolo, dritto: si legge.
 	_lay(config.alarm_at + Vector2(6.0, y + 58.0), -2.0)
 	var font: Font = ElectricUi.title_font()
-	var under_title: String = "%s: attacco speciale" % state.boss.short_name() if state.alarm_black() else state.attack_name
+	var under_title: String = "%s: attacco speciale" % state.boss.title() if state.alarm_black() else state.attack_name
 	var wide: float = ElectricUi.text_width(font, under_title, 40, 0.5)
 	_slab(Rect2(-70.0, -36.0, wide + 92.0, 48.0), Color(INK, 0.9), 12.0)
 	_title(Vector2.ZERO, under_title, 40, CREAM)

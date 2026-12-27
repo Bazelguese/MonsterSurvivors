@@ -11,3 +11,4 @@ damage_per_hit = 7.0
 hit_delays = PackedFloat32Array(0.6, 0.35)
 ring_seconds = 0.45
 physical = false
+gesture = 3

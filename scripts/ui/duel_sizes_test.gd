@@ -415,18 +415,16 @@ func _on_screen(sprite: MeshInstance3D, share: float = 0.42) -> Rect2:
 	return Rect2(a, b - a).abs()
 
 
-# Il boss sullo schermo, senza il vuoto che il suo disegno ha sopra e sotto.
+# Il boss sullo schermo.
 func _boss_body() -> Rect2:
-	var square: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
-	var drawn: Rect2 = _stage.body_box()
-	return Rect2(square.position + Vector2(0.0, square.size.y * drawn.position.y), square.size * Vector2(1.0, drawn.size.y))
+	return _on_screen(_stage.get("_boss"), 0.5)
 
 
-# I suoi occhi: a sinistra nel disegno, in alto o in basso secondo la creatura.
+# I suoi occhi, uno per uno.
 func _boss_eyes() -> Array[Rect2]:
 	var square: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
 	var out: Array[Rect2] = []
-	for box: Rect2 in _stage.eyes_boxes(Rect2(0.1, 0.0, 0.5, 0.35)):
+	for box: Rect2 in _stage.eyes_boxes():
 		out.append(Rect2(square.position + square.size * box.position, square.size * box.size))
 	return out
 
