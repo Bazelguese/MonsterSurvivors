@@ -30,12 +30,16 @@ signal places_changed(field_places: int, reserve_places: int, more_field: bool, 
 
 ## Da qui il tasto di debug prende i mostri da aggiungere.
 @export var roster: RosterData
+## Chi parte con meno mostri di quanti ne porta la classe ha gli altri posti in campo
+## vuoti (la prova "partire da soli"). Spento: i posti sono i mostri scelti.
+@export var places_from_class: bool = false
 
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _places: int = 0
 # I posti in campo: di più dei mostri se uno è rimasto vuoto.
 var _field_places: int = 0
+var _class_places: int = 0  # quelli della classe, con places_from_class
 var _swap_left: float = 0.0
 var _sim_speed: float = 1.0
 var _focus: float = 0.0
@@ -65,6 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## posti ha la riserva.
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_places = tamer_class.reserve_monsters if config == null else config.start_reserve(tamer_class)
+	_class_places = tamer_class.field_monsters if places_from_class else 0
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: in campo
@@ -76,7 +81,7 @@ func on_squad_chosen(chosen: Array[MonsterData]) -> void:
 	_sent = -1
 	for monster: int in chosen.size():
 		_field.append(monster)
-	_field_places = _field.size()
+	_field_places = maxi(_field.size(), _class_places)
 	_announce()
 
 

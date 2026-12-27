@@ -18,6 +18,9 @@ extends Resource
 @export var events: Array[ZonesEventData] = []
 ## Il quarto di mappa che è diverso (null = nessuno).
 @export var quarter: ZonesQuarterData
+## Solo partendo da soli: la creatura che aspetta vicino alla partenza (null = nessuna), e dove.
+@export var first_kind: EnemyData
+@export var first_at: Vector2 = Vector2.ZERO
 ## Quanto è larga la tana.
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.

@@ -46,6 +46,13 @@ func setup(shader: Shader, font: Font, letter_share: float, letter_lift: float, 
 	_value = _board(font, letter_share, letter_lift)
 
 
+## Di che colore è la stoffa: dal più scuro al più chiaro, quattro toni.
+func dye(shades: PackedColorArray) -> void:
+	for k: int in 4:
+		_material.set_shader_parameter([&"deep", &"shade", &"cloth", &"bright"][k], shades[k])
+	_material.set_shader_parameter(&"band", shades[0].darkened(0.4))
+
+
 func write(text: String, value: String) -> void:
 	_letter(_name, text, &"name_mask", &"name_aspect")
 	_letter(_value, value, &"value_mask", &"value_aspect")
