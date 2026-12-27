@@ -634,11 +634,11 @@ def write_ogg(path, stereo):
                         "-q:a", str(OGG_QUALITY), path], check=True)
 
 
-def write_import(ogg_path, bpm, beats):
+def write_import(ogg_path, bpm, beats, loops=True):
     """Le impostazioni d'importazione di Godot per uno strato: si ripete, e
     con bpm e battiti Godot sa esattamente quanto e' lungo il giro. Se il
     file .import c'e' gia' (con il suo uid) si cambiano solo questi valori."""
-    params = {"loop": "true", "loop_offset": "0", "bpm": f"{bpm:g}", "beat_count": str(beats), "bar_beats": "4"}
+    params = {"loop": "true" if loops else "false", "loop_offset": "0", "bpm": f"{bpm:g}", "beat_count": str(beats), "bar_beats": "4"}
     path = ogg_path + ".import"
     if os.path.exists(path):
         lines = open(path).read().splitlines()

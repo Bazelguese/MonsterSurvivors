@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZonesSoloConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_solo_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+creature_life = 100.0
+creature_touch = 4.0
+creature_blow = 6.0
+creature_size = 1.8
+creature_radius = 0.5
+creature_speed = 1.8
+creature_far = Vector2(50, 70)
+creature_clear = 22.0
+creature_near = 14.0
+creature_waits = 3600.0
+creature_leaves = 8.0

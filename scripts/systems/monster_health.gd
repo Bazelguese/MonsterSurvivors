@@ -39,6 +39,9 @@ signal monster_shield_broken(monster: int)
 signal monster_shield_absorbed(monster: int, share: float)
 
 @export var config: MonsterHealthConfig
+## Chi ha un mostro solo in tutto (campo, riserva e chi è via) non perde se va a terra: si
+## rialza (la prova "partire da soli"). Dal secondo in poi vale la regola di sempre.
+@export var lone_gets_up: bool = false
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -381,7 +384,7 @@ func _knock_out(i: int) -> void:
 
 # Tutti quelli in campo a terra: lo dice una volta.
 func _check_all_down() -> void:
-	if not _all_down_sent and _all_down():
+	if not _all_down_sent and _all_down() and not (lone_gets_up and _known.count(1) == 1):
 		_all_down_sent = true
 		all_knocked_out.emit()
 

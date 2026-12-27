@@ -116,7 +116,11 @@ func passive_for(code: String, monster: MonsterData) -> PassiveData:
 
 ## Se other batte un elemento a cui first è debole.
 func helps(first: MonsterData, other: MonsterData) -> bool:
-	return chart.elements().any(func(threat: TypeData) -> bool: return chart.hits_weakness(threat, first.elements()) and chart.hits_weakness(other.primary_type, [threat]))
+	return covers(chart, first, other)
+
+
+static func covers(table: TypeChart, first: MonsterData, other: MonsterData) -> bool:
+	return table.elements().any(func(threat: TypeData) -> bool: return table.hits_weakness(threat, first.elements()) and table.hits_weakness(other.primary_type, [threat]))
 
 
 func _names(team: Array[MonsterData]) -> String:

@@ -5613,6 +5613,57 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
+- Davide: "per ora mettilo come test, per le prove continuo a giocare con la squadra" (2026-12-27). Q1 diventa una scena a parte, aperta con O; la partita di sempre non cambia. Piano scritto in `docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md`, da approvare; niente codice ancora.
+
+## 2026-12-27 — Partire da soli (Q1), fino al primo compagno
+
+- Davide: "Approvo, costruisci", poi "limitati al solo ottenimento, da lì in poi basta". Costruito solo dalla partenza al patto.
+- Fatto: una prova a parte (`scenes/moor_solo.tscn`, tasto O nella prima schermata). Si sceglie un mostro e la classe; vicino alla partenza c'è una creatura piccola, con freccia e punto sul radar; la si manda a terra, si fa il patto ed entra in campo. A terra aspetta; se la si rifiuta, o se cade la prima roccaforte senza averla presa, se ne va. Il mostro solo a terra si rialza invece di far perdere.
+- Scelte di Claude, da confermare: di fianco alla creatura si scende di sella da soli (chi porta il domatore non attacca, e con un mostro solo non combatterebbe nessuno); non esce mai una creatura che resiste ai colpi del primo mostro.
+- Corretti anche due testi: il patto diceva "va in riserva" pure quando il nuovo entra in campo; una creatura che aspetta non ha più un conto alla rovescia assurdo.
+- Misure, col bot: a terra in 7-94 secondi, quasi tutti fra 10 e 45; più lenti Gocciolo e Germolo.
+- Aperto: il giudizio di Davide. Lo Stratega da solo non carica l'All-Out, perché la sua regola vuole mostri diversi: da decidere. La creatura non è segnata sulla mappa (M). Il Raduno può offrire la stessa linea già presa. Prima roccaforte, duello con un mostro e Q2-Q5: fermi.
+
+## 2026-12-27 — Le domande dell'inizio, prima versione giocabile
+- Fatto, nella prova del tasto O (Davide: "io volevo vedere la parte delle domande"): buio, "Ami qualcuno in questo mondo?", otto sciarpe colorate per chi dice sì, "Mi dispiace." e quella nera per chi dice no, il domatore che se la trova addosso, quattro domande, tre mostri che escono dal buio, e poi dritti alla classe. La sciarpa resta in partita e nel duello. Testi e tempi sono in `data/config/questions.tres`.
+- Scelte di Claude, da confermare: i cinque colori nuovi (rosa, giallo, verde, blu, bianco); il domatore si vede col cappuccio finché non si sceglie la classe; V porta fuori anche dalle domande, finché è una prova.
+- Aperto: il giudizio di Davide su testi e aspetto. Non si salva niente: le domande tornano ogni volta che si entra con O. I menu non prendono ancora il colore della sciarpa, e tornando indietro si può scegliere uno qualunque degli otto mostri (la collezione è un passo a parte).
+
+## 2026-12-27 — Le domande: bozza di una regia da cinema
+- Davide sulla prima versione: "Buona base ma serve più pathos, più ambiente più cinema".
+- Fatto: solo una bozza filmata, niente nel gioco. Un lago di notte in 3D, luna enorme, albero morto, il domatore sull'acqua; ogni domanda è un'inquadratura e il mondo reagisce alla risposta. Musica e vento di prova. Immagini e sorgenti in `docs/bozze/domande/`, proposta e passi R1-R4 nel progetto (`docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, sezione 1b).
+- Aperto: il sì di Davide, e chi c'è nel riflesso all'ultima domanda (tocca la storia). Il lago non è stato misurato sul suo PC: disegna la scena due volte, per il riflesso.
+
+## 2026-12-27 — Le domande sul lago, passo R1
+
+- Davide: "Sì, col riflesso". Poi, mentre costruivo: finché non ha scelto il colore il personaggio non deve avere la sciarpa, quella parte va resa bella e corretta, con la sciarpa che gli si avvolge attorno; e "che cappuccio è che è bucato dietro?".
+- Fatto: il lago nel gioco (tasto O) con un'inquadratura per ogni domanda, e i due rami. Sì: il vento, le otto sciarpe, quella scelta che si stacca, gli gira due volte attorno al collo e lui che se la stringe. No: il vento cade, la luna si spegne, la sciarpa nera scende davanti alla luna. Le domande dopo sono sul lago ma non reagiscono ancora (R2); i tre mostri sono ancora disegni (R3); nessuna musica (R4).
+- Corretto un difetto di sempre: il cappuccio del domatore dietro era aperto. Ora è cucito, ovunque (partita, duello, ritratto dello Stratega); da davanti è uguale.
+- Prove: `test_questions` 34, più quelle del domatore (modello, guardaroba, partita con le tre classi, duello), della prima schermata e della partenza da soli.
+- Aperto: il suo giudizio; gli fps del lago sul suo PC (disegna la scena due volte, per il riflesso: se è pesante si abbassa `mirror_share` in `lake.tres`).
+
+## 2026-12-27 — Le domande in una ripresa sola
+
+- Davide su R1: "Ok bello ma vorrei che fosse sempre un piano sequenza, il passaggio in nero non è necessario fintanto che è nel lago, anzi, ne approfitterei per giocare con movimenti di camera, regia, cose speciali, d'effetto".
+- Fatto: dal primo buio ai tre mostri la camera non stacca mai. Si apre sul riflesso scambiato per il mondo e si ribalta; scende a pelo d'acqua per le sciarpe; gli gira attorno mentre la sciarpa lo avvolge; gli passa sopra la testa col temporale lontano; la luna rossa si gonfia e sulla riva si aprono gli occhi; dall'acqua salgono le luci; il mondo si capovolge e nel riflesso c'è chi ama (o, per chi ha detto No, i suoi occhi rossi). Dentro ci sono quindi anche R2 e il riflesso di R3.
+- Prove: `test_questions` 41. Il controllo nuovo sugli scatti della camera ne ha trovati tre veri, corretti (lo sguardo che passava da mezzo giro, e chi preme Invio a metà viaggio).
+- Aperto: il suo giudizio. Mancano i tre mostri in 3D sull'acqua, musica e suoni. Gli fps del lago sul suo PC non sono misurati.
+
+## 2026-12-27 — I tre mostri sul lago
+
+- Davide sulla ripresa unica: "Sì, fai i mostri".
+- Fatto: i tre mostri sono figure vere con le ossa. Arrivano correndo sull'acqua mentre il mondo si raddrizza, in ombra contro la luna con gli occhi accesi e un cerchio a ogni passo. Quello guardato fa un balzo avanti e prende i suoi colori; scelto, esulta, la camera gli si stringe addosso e gli altri due tornano nel buio.
+- Scelte di Claude, da confermare: gli occhi in ombra sono color ambra come quelli del domatore (rossi sono dei nemici); dopo la scelta si resta quasi 3 secondi su quello scelto.
+- Prove: `test_questions` 47, prima schermata, bivacco, ossa del duello. Guardati tutti e otto i mostri con questa luce.
+- Aperto: il suo giudizio. Manca R4, musica e suoni. Gli fps del lago sul suo PC non sono misurati.
+
+## 2026-12-27 — Il lago ha musica e suoni
+
+- Davide sui mostri: "Sì, fai musica e suoni". Con questo i passi R1-R4 della regia sono fatti.
+- Fatto: vento, gocce e passi seguono quello che si vede; due note d'arpa con ogni domanda; una nota per ogni sciarpa, quando si srotola e quando la si guarda; il violino mentre la sciarpa lo avvolge, col punto più alto quando se la stringe (per la nera è basso e da solo); il silenzio vero dopo "No."; tuoni dopo i lampi; il cuore che accelera con la luna rossa finché non si risponde; le due note dell'inizio all'indietro quando compare chi è nel riflesso; un accordo che si apre quando si sceglie il mostro. Una musica di sotto diversa per ogni domanda.
+- Tutto fatto dal codice (`tools/lake_bake.py`), come gli altri suoni. Claude non può ascoltarli: ha misurato intonazione, volumi e tempi (i tuoni coincidono coi lampi, il lago è forte quanto la musica del menù).
+- Prove: `test_questions` 58, più da soli, prima schermata, scena d'avvio, preparazione degli shader e suono dell'allarme.
+- Giudizio di Davide: "Suona bene". La regia del lago (R1-R4) è finita. Aperto: gli fps del lago sul suo PC non sono misurati.
 
 ## 2026-12-27 — Sistema nuovo, passo N7: le mosse d'Acqua riviste
 

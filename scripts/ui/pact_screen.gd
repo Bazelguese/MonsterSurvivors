@@ -57,6 +57,7 @@ const ACCEPT_DELAY: float = 0.3
 const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livello, passiva e carte."
 ## Con posto in riserva, e a riserva piena, sotto la creatura nella pagina delle offerte.
 const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
+const FIELD_TEXT: String = "C'è posto in campo: non lasci nessuno."
 const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
 const KEEP_TEXT: String = "A ogni evoluzione potrai tenerla."
 const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
@@ -219,7 +220,7 @@ func on_offers_shown(_elite_id: int, kind: EnemyData, offers: Array[PactOfferDat
 	var name_text: String = line.name_at(0) if line != null else kind.display_name
 	_header.announce("Il patto", "Strappa %s alla corruzione: scegli il prezzo · clic o tasti 1, 2, 3" % name_text, restart, 150)
 	_place_cards()
-	_show_creature(_goes_text(-1), ROOM_TEXT if _free > 0 else FULL_TEXT, restart)
+	_show_creature(_goes_text(-1), (FIELD_TEXT if _field_has_room() else ROOM_TEXT) if _free > 0 else FULL_TEXT, restart)
 
 
 ## Da collegare al segnale replacement_asked del sistema Patto: la seconda pagina.
@@ -325,7 +326,7 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 	if line == null:
 		return
 	_moves_title_text = "Le mosse di %s" % line.name_at(0)
-	var goes: String = ("entra in campo" if _field.size() < _field_places else "va in riserva") if slot >= _names.size() else "al posto di %s" % (_names[slot] if slot >= 0 else "?")
+	var goes: String = ("entra in campo" if _field_has_room() else "va in riserva") if slot >= _names.size() else "al posto di %s" % (_names[slot] if slot >= 0 else "?")
 	_moves_offer.text = "%s · %s" % [offer.display_name if offer != null else "", goes]
 	var signatures: PackedStringArray = PackedStringArray()
 	for move: TechniqueData in line.signature_moves_at(0):
@@ -724,13 +725,18 @@ func _highest_field_monster() -> int:
 	return best
 
 
-# Dove va la creatura: in riserva (e a che livello), o al posto di chi si lascia.
+func _field_has_room() -> bool:
+	return _field.size() < _field_places
+
+
+# Dove va la creatura: in campo o in riserva (e a che livello), o al posto di chi si lascia.
 func _goes_text(slot: int) -> String:
 	if slot >= 0 and slot < _names.size():
 		return "al posto di %s" % _names[slot]
 	if _free > 0:
 		var level: int = _lowest_field_level()
-		return "va in riserva, al livello %d" % level if level > 0 else "va in riserva"
+		var where: String = "entra in campo" if _field_has_room() else "va in riserva"
+		return "%s, al livello %d" % [where, level] if level > 0 else where
 	return "prende posto e livello di chi lasci"
 
 

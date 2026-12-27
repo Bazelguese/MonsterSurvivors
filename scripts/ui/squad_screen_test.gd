@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 74
+const EXPECTED: int = 75
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
 const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
@@ -140,6 +140,10 @@ func _classes() -> void:
 	await _key(KEY_P)
 	_check(_page.spots(&"trial") == 4 and _select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V"], "P apre le prove, coi loro tasti")
 	_check(_apart(), "niente si copre, con le prove aperte", _covered())
+	_select.solo_game_scene = "res://scenes/moor_solo.tscn"
+	_select._refresh()
+	_check(_page.spots(&"trial") == 5 and _says("parti da un mostro solo") and _apart(), "con O sono cinque, e niente si copre", _covered())
+	_select.solo_game_scene = ""
 	await _key(KEY_ESCAPE)
 	_check(_page.spots(&"trial") == 0 and _select._selected().size() == 1, "Esc le chiude, e basta")
 
