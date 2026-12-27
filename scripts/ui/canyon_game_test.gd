@@ -153,7 +153,8 @@ func _terrain_checks() -> void:
 
 # Pavimento e cielo li porta la mappa, il sole resta quello dell'arena.
 func _ground_checks() -> void:
-	var skies: Array[Node] = $Main.find_children("*", "WorldEnvironment", true, false)
+	# Il bivacco della pausa ha un cielo suo, in un mondo a parte: qui conta quello della partita.
+	var skies: Array[Node] = $Main.find_children("*", "WorldEnvironment", true, false).filter(func(sky: Node) -> bool: return sky.get_viewport() == get_viewport())
 	_check("un cielo solo, quello della mappa", skies.size() == 1 and _map.is_ancestor_of(skies[0]), "%d" % skies.size())
 	var tiles: int = int(_arena.mesh is PlaneMesh)
 	for child: Node in _arena.get_children():
