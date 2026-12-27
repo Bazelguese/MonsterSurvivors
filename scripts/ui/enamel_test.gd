@@ -150,6 +150,11 @@ func _check_all() -> void:
 			_check(region.has_area() and Rect2(Vector2.ZERO, stage.sprite.get_size()).encloses(region), "%s ha il suo muso, dentro il disegno" % stage.display_name, region)
 	var turned: PackedVector2Array = Enamel.blade(Vector2(10.0, 20.0), Vector2(100.0, 30.0), 0.0, 20.0)
 	_check(turned == PackedVector2Array([Vector2(10, 20), Vector2(90, 20), Vector2(110, 50), Vector2(10, 50)]), "una lama ha la punta tagliata", turned)
+	var fire: EnamelTones = Enamel.CONFIG.elements[0]
+	_check(Enamel.tinted(fire.element.color) == fire, "il colore di un elemento usa la sua tavolozza")
+	var odd: EnamelTones = Enamel.tinted(Color(0.3, 0.7, 0.55))
+	_check(odd.tones.size() == Enamel.TONES and odd.tones[4].v > odd.tones[2].v - 0.01 and odd.tones[2].v > odd.tones[0].v and Enamel.tinted(Color(0.3, 0.7, 0.55)) == odd, "un colore qualunque ne ha una fatta apposta, dal buio alla luce, sempre quella", odd.tones)
+	_check(Enamel.wrapped("una riga che va a capo", 30, 120.0).size() > 1 and " ".join(Enamel.wrapped("una riga che va a capo", 30, 120.0)) == "una riga che va a capo", "a capo non si perde niente")
 	_check(Enamel.fit("una scritta lunghissima che non ci sta", 60, 100.0) == Enamel.CONFIG.smallest, "una scritta non scende sotto il minimo")
 	for letter: String in "àèéìòùÀÈ0123456789/+%!'’·":
 		_check(Enamel.CONFIG.font.has_char(letter.unicode_at(0)), "il carattere ha \"%s\"" % letter)

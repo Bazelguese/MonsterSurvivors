@@ -4,12 +4,12 @@ extends CanvasLayer
 ## comincia a giocare e ogni volta che si cambia maniera, poi sparisce.
 
 const TEXTS: Dictionary = {
-	false: "Muovi il mouse per girare la telecamera  ·  T: solo col tasto destro  ·  Esc: pausa",
-	true: "Tieni premuto il tasto destro per girare la telecamera  ·  T: muovi il mouse e basta  ·  Esc: pausa",
+	false: "Muovi il mouse per girare la telecamera   T: solo col tasto destro   Esc: pausa",
+	true: "Tieni premuto il tasto destro per girare la telecamera   T: muovi il mouse e basta   Esc: pausa",
 }
-const TEXT_SIZE: int = 20
+const TEXT_SIZE: int = 28
 ## In basso, sopra il tasto e le caselle dei mostri: in alto c'è quello che succede.
-const UP: float = 406.0
+const UP: float = 444.0
 const LAYER: int = 50  # come l'HUD: sopra il filtro, che altrimenti la sfoca
 
 @export var config: FreeCameraConfig
@@ -28,10 +28,15 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_label.offset_top = -UP
-	_label.offset_bottom = -UP + 30.0
+	_label.offset_bottom = -UP + 40.0
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ElectricUi.dress_label(_label, TEXT_SIZE, Color.WHITE)
+	_label.add_theme_font_override(&"font", Enamel.CONFIG.font)
+	_label.add_theme_font_size_override(&"font_size", TEXT_SIZE)
+	_label.add_theme_color_override(&"font_color", Enamel.CONFIG.paper)
+	_label.add_theme_color_override(&"font_shadow_color", Enamel.CONFIG.shadow)
+	_label.add_theme_constant_override(&"shadow_offset_x", 3)
+	_label.add_theme_constant_override(&"shadow_offset_y", 3)
 	_label.visible = false
 	add_child(_label)
 

@@ -31,8 +31,6 @@ extends Resource
 @export var flag_size: float = 0.0
 
 @export_group("Colori")
-@export var back_color: Color = Color.BLACK
-@export var rim_color: Color = Color.WHITE
 @export var horde_color: Color = Color.WHITE
 @export var elite_color: Color = Color.WHITE
 @export var pact_color: Color = Color.WHITE

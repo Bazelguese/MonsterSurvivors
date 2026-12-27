@@ -158,13 +158,16 @@ func _center_message() -> HudMessage:
 	message.share = _show.left / maxf(_show.total, 0.001)
 	var counted: String = ": %d su %d" % [_show.count, _show.goal]
 	var alive: String = " Vita %d%%" % ceili(_show.life * 100.0)
+	# La lama dice la stessa cosa del numero grande; il tempo, allora, sta nella riga.
 	if texts[0].ends_with(counted) or _show.event.kind == ZonesEventData.Kind.CHARGE:
 		message.value = str(_show.count)
 		message.label = "su %d" % _show.goal
+		message.share = clampf(float(_show.count) / maxi(_show.goal, 1), 0.0, 1.0)
 		message.line = "Travolgine %d" % _show.goal if _show.event.kind == ZonesEventData.Kind.CHARGE else texts[0].trim_suffix(counted)
 	elif texts[0].ends_with(alive):
 		message.value = "%d%%" % ceili(_show.life * 100.0)
 		message.label = "vita"
+		message.share = _show.life
 		message.line = texts[0].trim_suffix(alive)
 	else:
 		message.value = "%d s" % ceili(_show.left)

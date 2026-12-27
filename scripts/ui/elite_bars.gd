@@ -3,48 +3,46 @@ extends Node3D
 ## Le barre sopra gli élite: la vita e, sotto, lo Squilibrio a tacche (un rombo
 ## per colpo che serve). Stanno nel mondo, sopra la testa dell'élite, su un
 ## quad rivolto alla camera che segue la sua inclinazione (tilt_changed), come
-## gli sprite. Si disegnano nella veste Elettrico (ElectricUi, 2026-12-19):
-## riquadro inclinato viola con la luce attorno, barra inclinata, rombi bianchi. Tutto arriva dall'orda col segnale
-## elites_changed; nessuna domanda all'orda.
+## gli sprite. Sono di smalto (passo S2): una lama rossa e sotto una gemma per colpo. Tutto arriva
+## dall'orda col segnale elites_changed; nessuna domanda all'orda.
 ## Un élite sconfitto, sdraiato a terra in attesa di sparire (o del patto),
-## al posto della barra ha un segno: la barra vuota e grigia, con sotto
-## "SCONFITTO" e i secondi che restano (segnale defeated_elites_changed).
+## al posto della barra ha un segno: "sconfitto" coi secondi che restano, e sotto una lama
+## grigia che si accorcia col tempo (segnale defeated_elites_changed).
 ## Le barre sono poche e create all'avvio, poi riusate.
 ## Sopra il segno dell'élite a cui il domatore può proporre il patto c'è un
-## cartellino in più, "E · Patto" (il tasto è quello dell'azione "pact" nella
+## cartellino in più, "E · patto" (il tasto è quello dell'azione "pact" nella
 ## mappa dei tasti), dal segnale prompt_changed del sistema Patto.
 
 ## Quante barre al massimo insieme (gli élite arrivano uno ogni due minuti).
 const MAX_BARS: int = 4
 ## Grandezza del disegno di una barra, in pixel, e nel mondo, in unità.
-const CANVAS_SIZE: Vector2i = Vector2i(320, 96)
-const WORLD_WIDTH: float = 2.4
+const CANVAS_SIZE: Vector2i = Vector2i(360, 132)
+const WORLD_WIDTH: float = 3.2
 ## Quanto sopra la testa dell'élite, in unità.
 const GAP_ABOVE: float = 0.35
-## Colori della vita: piena e quasi finita.
-const HP_FULL: Color = Color(0.86, 0.22, 0.28)
-const HP_LOW: Color = Color(1.0, 0.55, 0.2)
-const HP_BACK: Color = Color(0.0, 0.0, 0.0, 0.55)
-## Accento del pannello: il viola dell'orda.
-const ACCENT: Color = Color(0.55, 0.3, 0.75)
-## A terra i rombi lampeggiano, tante volte al secondo (tempo reale).
+const TURN: float = -0.025
+const BLADE_AT: Vector2 = Vector2(18.0, 30.0)
+const BLADE: Vector2 = Vector2(330.0, 42.0)
+const GEM: float = 15.0
+const GEM_STEP: float = 48.0
+const GEM_Y: float = 100.0
+## A terra le gemme lampeggiano, tante volte al secondo (tempo reale).
 const DOWNED_PULSE_HZ: float = 3.0
-## Il segno dell'élite sconfitto: accento grigio, barra vuota, e un filo
-## d'argento che si accorcia col tempo che resta.
-const DEFEATED_ACCENT: Color = Color(0.5, 0.5, 0.56)
-const DEFEATED_BAR: Color = Color(0.3, 0.3, 0.34, 0.85)
-const DEFEATED_TIMER: Color = Color(0.84, 0.84, 0.9)
-const DEFEATED_WORD: String = "SCONFITTO"
+const DEFEATED_WORD: String = "sconfitto"
+const DEFEATED_SIZE: int = 54
+const DEFEATED_AT: Vector2 = Vector2(18.0, 78.0)
+const DEFEATED_BLADE: Vector2 = Vector2(330.0, 26.0)
 ## Oltre questi secondi non è un conto alla rovescia: non si scrivono.
 const LONGEST_COUNT: float = 600.0
-const DEFEATED_TEXT_SIZE: int = 24
 ## Il cartellino del patto: grandezza del disegno (pixel) e nel mondo (unità),
-## spazio sopra il segno, testo, e quante volte al secondo pulsa (tempo reale).
-const PROMPT_CANVAS_SIZE: Vector2i = Vector2i(240, 64)
-const PROMPT_WORLD_WIDTH: float = 1.8
-const PROMPT_GAP: float = 0.06
-const PROMPT_WORD: String = "Patto"
-const PROMPT_TEXT_SIZE: int = 30
+## spazio sopra il segno, testo, e quante volte al secondo batte (tempo reale).
+const PROMPT_CANVAS_SIZE: Vector2i = Vector2i(270, 110)
+const PROMPT_WORLD_WIDTH: float = 2.4
+const PROMPT_GAP: float = 0.02
+const PROMPT_WORD: String = "patto"
+const PROMPT_TEXT_SIZE: int = 66
+const PROMPT_KEY_SIZE: int = 50
+const PROMPT_GEM: float = 34.0
 const PROMPT_PULSE_HZ: float = 1.5
 
 @export var camera_config: CameraConfig
@@ -69,13 +67,46 @@ var _prompt_canvas: PromptCanvas
 var _prompt_quad: MeshInstance3D
 
 
-## Il disegno di una barra, dentro il suo SubViewport.
-class BarCanvas extends Control:
+## Un disegno di smalto dentro il suo SubViewport: si rifà solo quando cambia quello che si vede.
+class Plaque extends Control:
+	var pulse: float = 0.0
+	var _sheet: EnamelSheet = EnamelSheet.new()
+	var _ink: Control = Control.new()
+	var _look: String = "?"
+
+	func _init() -> void:
+		add_child(_sheet)
+		_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_ink.draw.connect(_write)
+		add_child(_ink)
+
+	func refresh() -> void:
+		var look: String = _signature()
+		if look == _look:
+			return
+		_look = look
+		_sheet.begin()
+		_carve()
+		_sheet.commit()
+		_ink.queue_redraw()
+
+	func _signature() -> String:
+		return ""
+
+	func _carve() -> void:
+		pass
+
+	func _write() -> void:
+		pass
+
+
+## La barra di un élite.
+class BarCanvas extends Plaque:
 	var hp_fraction: float = 1.0
 	var stagger: int = 0
 	var stagger_max: int = 3
 	var downed: bool = false
-	var pulse: float = 0.0
 	# Élite sconfitto: il segno invece della barra, con il tempo che resta.
 	var defeated: bool = false
 	var seconds_left: float = 0.0
@@ -85,71 +116,58 @@ class BarCanvas extends Control:
 	func defeated_text() -> String:
 		if seconds_left > EliteBars.LONGEST_COUNT:
 			return EliteBars.DEFEATED_WORD  # aspetta finché si vuole
-		return "%s  ·  %d s" % [EliteBars.DEFEATED_WORD, ceili(maxf(seconds_left, 0.0))]
+		return "%s  %d s" % [EliteBars.DEFEATED_WORD, ceili(maxf(seconds_left, 0.0))]
 
-	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2(8.0, 8.0), size - Vector2(16.0, 16.0))
+	func _shines() -> bool:
+		return fposmod(pulse * EliteBars.DOWNED_PULSE_HZ, 1.0) < 0.6
+
+	func _signature() -> String:
 		if defeated:
-			_draw_defeated(rect)
+			return "%s|%s" % [defeated_text(), snappedf(seconds_left / maxf(seconds_total, 0.001), 0.01)]
+		return "%s|%d|%d|%s" % [snappedf(hp_fraction, 0.005), stagger, stagger_max, _shines() if downed else "no"]
+
+	func _carve() -> void:
+		var colors: EnamelConfig = Enamel.CONFIG
+		if defeated:
+			_sheet.flat(PackedVector2Array([Vector2(8, 34), Vector2(352, 26), Vector2(344, 92), Vector2(330, 126), Vector2(16, 130), Vector2(2, 90)]), colors.ink)
+			_blade(EliteBars.DEFEATED_AT + Vector2(0.0, 14.0), EliteBars.DEFEATED_BLADE, 9.0, Enamel.tinted(Color(0.8, 0.8, 0.84)), seconds_left / maxf(seconds_total, 0.001))
 			return
-		ElectricUi.panel(self, rect.grow_individual(-26.0, 0.0, -26.0, 0.0), EliteBars.ACCENT, true)
-		# La vita, in una barra inclinata.
-		var bar: Rect2 = Rect2(rect.position + Vector2(34.0, 14.0), Vector2(rect.size.x - 68.0, 22.0))
-		draw_colored_polygon(ElectricUi.shape(bar, 6.0), EliteBars.HP_BACK)
-		var fill: Rect2 = Rect2(bar.position, Vector2(bar.size.x * clampf(hp_fraction, 0.0, 1.0), bar.size.y))
-		if fill.size.x > 2.0:
-			draw_colored_polygon(ElectricUi.shape(fill, 6.0), EliteBars.HP_LOW.lerp(EliteBars.HP_FULL, clampf(hp_fraction * 2.0, 0.0, 1.0)))
-		ElectricUi.outline(self, ElectricUi.shape(bar, 6.0), ElectricUi.style().white, 1.5)
-		# Lo Squilibrio: un rombo per colpo, pieno se il colpo è arrivato.
-		var row_y: float = bar.end.y + 22.0
+		_blade(EliteBars.BLADE_AT, EliteBars.BLADE, 12.0, colors.life, hp_fraction)
 		var count: int = maxi(stagger_max, 1)
-		var spacing: float = 34.0
-		var first_x: float = rect.get_center().x - spacing * (count - 1) * 0.5
-		var shine: float = 0.55 + 0.45 * sin(pulse * TAU * EliteBars.DOWNED_PULSE_HZ)
 		for k: int in count:
-			var at: Vector2 = Vector2(first_x + spacing * k, row_y)
-			var rhomb: PackedVector2Array = PackedVector2Array([at + Vector2(0.0, -11.0), at + Vector2(11.0, 0.0), at + Vector2(0.0, 11.0), at + Vector2(-11.0, 0.0)])
-			if downed:
-				draw_colored_polygon(rhomb, Color(1.0, 0.95, 0.75, shine))
-			elif k < stagger:
-				draw_colored_polygon(rhomb, ElectricUi.style().white)
-			else:
-				rhomb.append(rhomb[0])
-				draw_polyline(rhomb, Color(ElectricUi.style().white, 0.55), 2.0, true)
+			var at: Vector2 = Vector2(EliteBars.CANVAS_SIZE.x * 0.5 + (k - (count - 1) * 0.5) * EliteBars.GEM_STEP, EliteBars.GEM_Y)
+			var full: bool = _shines() if downed else k < stagger
+			_sheet.gem(at, EliteBars.GEM, colors.charge if downed else colors.move, 1.0 if full else 0.0, 7.0, true, colors.gold if downed else null)
 
-	# Sconfitto: barra vuota e grigia, un filo che si accorcia col tempo, e
-	# sotto la parola con i secondi che restano.
-	func _draw_defeated(rect: Rect2) -> void:
-		ElectricUi.panel(self, rect.grow_individual(-26.0, 0.0, -26.0, 0.0), EliteBars.DEFEATED_ACCENT)
-		var bar: Rect2 = Rect2(rect.position + Vector2(34.0, 14.0), Vector2(rect.size.x - 68.0, 22.0))
-		draw_colored_polygon(ElectricUi.shape(bar, 6.0), EliteBars.DEFEATED_BAR)
-		var share: float = clampf(seconds_left / maxf(seconds_total, 0.001), 0.0, 1.0)
-		draw_rect(Rect2(bar.position + Vector2(0.0, bar.size.y * 0.5 - 2.0), Vector2(bar.size.x * share, 4.0)), EliteBars.DEFEATED_TIMER)
-		ElectricUi.outline(self, ElectricUi.shape(bar, 6.0), Color(ElectricUi.style().white, 0.6), 1.5)
-		var value: String = defeated_text()
-		var text_size: int = ElectricUi.fit(ElectricUi.title_font(), value, EliteBars.DEFEATED_TEXT_SIZE + 6, rect.size.x - 80.0, 1.0, 12)
-		ElectricUi.say(self, Vector2(rect.get_center().x, bar.end.y + 30.0), value, text_size, ElectricUi.style().white, EliteBars.DEFEATED_ACCENT, 0.5, 1.0)
+	func _blade(at: Vector2, area: Vector2, rim: float, tones: EnamelTones, share: float) -> void:
+		_sheet.plate(Enamel.blade(at, area, EliteBars.TURN, 30.0, 8.0), tones, rim, at + Vector2(12.0, 0.0), at + Vector2(area.x - 26.0, EliteBars.TURN * area.x), area.y - 6.0,
+				EnamelSheet.FULL if share >= 1.0 else share)
+
+	func _write() -> void:
+		if defeated:
+			Enamel.write(_ink, EliteBars.DEFEATED_AT, defeated_text(), Enamel.fit(defeated_text(), EliteBars.DEFEATED_SIZE, 316.0), Enamel.CONFIG.paper, 0.0, EliteBars.TURN)
 
 
-## Il disegno del cartellino del patto: il tasto e la parola, in un pannello
-## dorato che pulsa piano.
-class PromptCanvas extends Control:
+## Il cartellino del patto: la gemma d'oro col tasto e la parola. Batte piano.
+class PromptCanvas extends Plaque:
 	var key_name: String = "E"
-	var pulse: float = 0.0
 
 	## Il testo del cartellino (anche per le prove).
 	func prompt_text() -> String:
 		return "%s  ·  %s" % [key_name, EliteBars.PROMPT_WORD]
 
-	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0))
-		var glow: float = 0.5 + 0.5 * sin(pulse * TAU * EliteBars.PROMPT_PULSE_HZ)
-		var gold: Color = Color(1.0, 0.8, 0.3)
-		ElectricUi.panel(self, rect.grow_individual(-20.0, 0.0, -20.0, 0.0), gold.lerp(Color.WHITE, 0.3 * glow), true)
-		var value: String = prompt_text()
-		var text_size: int = ElectricUi.fit(ElectricUi.title_font(), value, EliteBars.PROMPT_TEXT_SIZE + 6, rect.size.x - 70.0, 1.0, 12)
-		var baseline: float = rect.get_center().y + text_size * 0.3
-		ElectricUi.say(self, Vector2(rect.get_center().x, baseline), value, text_size, ElectricUi.style().black, gold, 0.5, 1.0)
+	func _signature() -> String:
+		pivot_offset = size * 0.5
+		scale = Vector2.ONE * (0.93 + 0.07 * sin(pulse * TAU * EliteBars.PROMPT_PULSE_HZ))
+		return key_name
+
+	func _carve() -> void:
+		_sheet.flat(PackedVector2Array([Vector2(36, 26), Vector2(262, 16), Vector2(248, 88), Vector2(30, 94)]), Enamel.CONFIG.ink)
+		_sheet.gem(Vector2(50, 56), EliteBars.PROMPT_GEM, Enamel.CONFIG.charge, 1.0, 9.0, true, Enamel.CONFIG.gold)
+
+	func _write() -> void:
+		Enamel.write(_ink, Vector2(48, 72), key_name, EliteBars.PROMPT_KEY_SIZE, Enamel.CONFIG.dark_ink, 0.5, 0.0, false)
+		Enamel.write(_ink, Vector2(98, 76), EliteBars.PROMPT_WORD, EliteBars.PROMPT_TEXT_SIZE, Enamel.CONFIG.paper, 0.0, -0.04)
 
 
 func _ready() -> void:
@@ -180,11 +198,11 @@ func _process(delta: float) -> void:
 	_pulse += delta
 	if _prompt_quad != null and _prompt_quad.visible:
 		_prompt_canvas.pulse = _pulse
-		_prompt_canvas.queue_redraw()
+		_prompt_canvas.refresh()
 	for k: int in MAX_BARS:
 		if _bar_ids[k] >= 0 and _bars[k].downed:
 			_bars[k].pulse = _pulse
-			_bars[k].queue_redraw()
+			_bars[k].refresh()
 
 
 ## Da collegare al segnale elites_changed dell'orda.
@@ -204,12 +222,11 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps
 		var canvas: BarCanvas = _bars[k]
 		var fraction: float = hps[n] / maxf(max_hps[n], 0.001)
 		var is_down: bool = downed[n] == 1
-		if not is_equal_approx(canvas.hp_fraction, fraction) or canvas.stagger != staggers[n] or canvas.stagger_max != stagger_maxes[n] or canvas.downed != is_down:
-			canvas.hp_fraction = fraction
-			canvas.stagger = staggers[n]
-			canvas.stagger_max = stagger_maxes[n]
-			canvas.downed = is_down
-			canvas.queue_redraw()
+		canvas.hp_fraction = fraction
+		canvas.stagger = staggers[n]
+		canvas.stagger_max = stagger_maxes[n]
+		canvas.downed = is_down
+		canvas.refresh()
 		_place(k, positions[n], heights[n])
 
 
@@ -259,8 +276,7 @@ func on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2A
 		canvas.defeated = true
 		canvas.seconds_left = seconds_left[n]
 		canvas.seconds_total = seconds_total[n]
-		# Il filo del tempo si accorcia di continuo: si ridisegna a ogni frame.
-		canvas.queue_redraw()
+		canvas.refresh()
 		_place(k, positions[n], heights[n])
 		if ids[n] == _prompt_id:
 			_place_prompt(positions[n], heights[n])
@@ -269,7 +285,7 @@ func on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2A
 
 
 ## Da collegare al segnale prompt_changed del sistema Patto: sopra il segno
-## dell'élite a cui si può proporre il patto, il cartellino "E · Patto".
+## dell'élite a cui si può proporre il patto, il cartellino "E · patto".
 func on_pact_prompt_changed(elite_id: int) -> void:
 	_prompt_id = elite_id
 	if _prompt_quad != null and elite_id < 0:

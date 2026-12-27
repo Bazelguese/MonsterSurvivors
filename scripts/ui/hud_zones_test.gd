@@ -1,14 +1,14 @@
 class_name HudZonesTest
 extends Node
 ## Le zone dello schermo di gioco (interfaccia, passo I1): una cosa sola al centro, due avvisi
-## al massimo, un tasto alla volta, le condizioni sotto il domatore, l'All-Out in basso a destra.
+## al massimo, i pericoli a sinistra, un tasto alla volta, le condizioni sotto l'orologio.
 ## Gira nella brughiera vera. Scena: scenes/tests/test_hud_zones.tscn. Dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --only=<gruppo>    pieces, game o texts
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 27, "game": 29, "texts": 7}
+const EXPECTED: Dictionary[String, int] = {"pieces": 29, "game": 30, "texts": 8}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -116,8 +116,11 @@ func _group_pieces() -> void:
 	var danger: HudMessage = HudMessage.say("Zampata", "Esci dal cerchio!", Color.ORANGE)
 	danger.danger = true
 	_tell(HudMessage.Zone.NOTICE, &"danger", danger)
-	_check(_titles() == PackedStringArray(["Zampata", "Notizia"]), "un pericolo passa davanti a tutti", _titles())
+	_check(_hud.alert().shown() == danger and _titles() == PackedStringArray(["Notizia", "Secondo"]), "un pericolo ha la sua lastra a sinistra, e gli avvisi restano", _titles())
+	await _frames(20)
+	_check(_hud.alert().frame().end.x < get_viewport().get_visible_rect().size.x * 0.35, "e non copre il centro, da cui si scappa", _hud.alert().frame())
 	_tell(HudMessage.Zone.NOTICE, &"danger", null)
+	_check(_hud.alert().shown() == null, "passato, se ne va")
 	await _frames(250)
 	_check(_titles() == PackedStringArray(["Secondo", "Primo"]), "finito tutto restano i conti alla rovescia", _titles())
 	_tell(HudMessage.Zone.NOTICE, &"one", null)
@@ -232,10 +235,13 @@ func _group_game() -> void:
 	_tell(HudMessage.Zone.NOTICE, &"", null)
 	_zones_hud.on_column_departed(1, 120)
 	_check(_has("Una colonna di 120 è in marcia"), "le notizie della brughiera arrivano fra gli avvisi", _titles())
+	_zones_hud.on_mounted_changed(1)
 	_zones_hud.on_gait_changed(_war.config.gaits[0])
 	await _frames(3)
+	_check(_notices.shown()[1].face != null and _notices.shown()[0].face == null, "come corre lo dice il muso di chi porta il domatore; una notizia, nessuno")
 	_check(_titles() == PackedStringArray(["Una colonna di 120 è in marcia", _war.config.gaits[0].display_name]), "salire in sella non toglie quello che si sta leggendo", _titles())
 	_zones_hud.on_gait_changed(null)
+	_zones_hud.on_mounted_changed(-1)
 	# Un evento: lontano è un avviso, dentro è il centro.
 	var show: ZonesEvents.Show = _show_of(ZonesEventData.Kind.RALLY)
 	_stand(_beside(place, 5.0))
@@ -324,11 +330,11 @@ func _group_game() -> void:
 	await _frames(3)
 	said = _center.shown()
 	_check(said.title == _giant_hud.config.boss.title() and said.lit == 4 and said.notches == 10, "sceso nella tana il centro è il gigante, con le tacche", said.title)
-	_check(_notices.shown()[0].danger and _notices.shown()[0].line == "Esci dal cerchio!", "il colpo che arriva è un pericolo, e dice cosa fare", _notices.shown()[0].line)
+	_check(_hud.alert().shown() != null and _hud.alert().shown().line == "Esci dal cerchio!" and _hud.alert().shown().title.ends_with("!"), "il colpo che arriva è un pericolo, e dice cosa fare", _notices.shown().size())
 	_giant_hud.on_phase_changed(ZonesGiant.Phase.STUCK)
 	_giant_hud.on_posed(ZonesGiant.Phase.STUCK, 0.25, Vector2.ZERO, Vector2.ZERO)
 	await _frames(2)
-	_check(not _notices.shown()[0].danger and is_equal_approx(_notices.shown()[0].share, 0.75), "a zampa piantata si vede quanto resta", _notices.shown()[0].share)
+	_check(_hud.alert().shown() == null and is_equal_approx(_notices.shown()[0].share, 0.75), "a zampa piantata si vede quanto resta", _notices.shown()[0].share)
 	_giant_hud.on_phase_changed(ZonesGiant.Phase.HIDDEN)
 	await _frames(2)
 	_check(_center.shown() == null and _notices.shown().is_empty(), "nella tana le roccaforti non tornano", _titles())
@@ -385,22 +391,39 @@ func _group_texts() -> void:
 			_measure(HudNotices.sizes(HudMessage.say("Il premio è acceso: %s" % data.display_name, "Prendilo con E quando vuoi: resta lì")), file, small)
 		elif data is ZonesQuarterData:
 			_measure(HudNotices.sizes(HudMessage.say(data.display_name, "%s. %s" % [data.hint, data.cost])), file, small)
-			_measure(HudConditions.sizes(HudMessage.say("%s: il fuoco arriva!" % data.display_name)), file, small)
+			_measure(HudConditions.sizes(HudMessage.say(data.display_name)), file, small)
+			_measure(HudAlert.sizes(HudMessage.say("%s!" % data.display_name, "Il fuoco arriva!")), file, small)
 	_check(small.is_empty(), "andature, cimeli, premi e quarti si leggono", small)
+	small.clear()
+	for boss: BossData in _war.config.bosses:
+		var config: ZonesConfig = _giant_hud.config
+		_giant_hud.config = _giant_hud.config.duplicate()
+		_giant_hud.config.boss = boss
+		for blow: int in ZonesGiant.Blow.values():
+			_giant_hud._blow = blow
+			for phase: int in range(ZonesGiant.Phase.RISING, ZonesGiant.Phase.FALLING + 1):
+				_giant_hud._phase = phase
+				if _giant_hud.line().is_empty():
+					continue
+				var task: HudMessage = _giant_hud._task_message()
+				_measure(HudAlert.sizes(task) if task.danger else HudNotices.sizes(task), "%s: %s" % [boss.display_name, task.title], small)
+		_giant_hud.config = config
+	_giant_hud._phase = ZonesGiant.Phase.HIDDEN
+	_check(small.is_empty(), "quello che dice il gigante si legge, con ogni boss", small)
 	# Tutto acceso insieme: nessuna zona ne tocca un'altra, né radar, orologio, domatore e squadra.
 	for cards: int in [3, 4]:
 		_fill(cards)
 		await _frames(3)
-		frames = [_center.frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud._clock.get_global_rect(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
-		var names: PackedStringArray = ["centro", "avvisi", "tasto", "condizioni", "All-Out", "domatore", "radar", "squadra", "orologio", "riserva"]
+		frames = [_center.plate_frame(), _center.rows_frame(), _hud.alert().frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud._clock.get_global_rect(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
+		var names: PackedStringArray = ["centro", "righe", "pericolo", "avvisi", "tasto", "condizioni", "All-Out", "domatore", "radar", "squadra", "orologio", "riserva"]
 		var clash: PackedStringArray = PackedStringArray()
 		for a: int in frames.size():
 			if not get_viewport().get_visible_rect().encloses(frames[a]):
 				clash.append("%s fuori dallo schermo %s" % [names[a], frames[a]])
 			for b: int in range(a + 1, frames.size()):
 				# La riserva sta sotto il Focus, dentro la macchia del domatore: è un pezzo solo.
-				if frames[a].intersects(frames[b]) and not (names[a] == "domatore" and names[b] == "riserva"):
-					clash.append("%s su %s" % [names[a], names[b]])
+				if frames[a].intersects(frames[b]) and not (names[a] == "domatore" and names[b] == "riserva") and not (names[a] == "centro" and names[b] == "righe"):
+					clash.append("%s su %s: %s %s" % [names[a], names[b], frames[a], frames[b]])
 		_check(clash.is_empty(), "tutto acceso con %d mostri: niente si tocca" % cards, clash)
 	_empty()
 	await _frames(3)
@@ -484,7 +507,10 @@ func _fill(cards: int) -> void:
 	var use: HudMessage = HudMessage.say("Vai tu, Scintillo! (15 secondi fuori dal campo)", "Cunicolo stretto: due livelli a chi ci va")
 	use.key = "E"
 	_tell(HudMessage.Zone.PROMPT, &"t_use", use)
-	for text: String in ["Temporale: esperienza x2", "Incendio: il fuoco arriva!", "Branco: 12 con te", "Ciottolo torna fra 12 s"]:
+	var danger: HudMessage = HudMessage.say("Attenzione", "Morso della terra · Carica", Color.ORANGE)
+	danger.danger = true
+	_tell(HudMessage.Zone.NOTICE, &"t_danger", danger)
+	for text: String in ["Temporale: esperienza x2", "Ginestra in fiore", "Branco: 12 con te", "Ciottolo torna fra 12 s"]:
 		_tell(HudMessage.Zone.CONDITION, StringName(text), HudMessage.say(text, "", Color.ORANGE))
 
 
@@ -492,6 +518,7 @@ func _empty() -> void:
 	_tell(HudMessage.Zone.CENTER, &"t_all", null)
 	_tell(HudMessage.Zone.NOTICE, &"t_0", null)
 	_tell(HudMessage.Zone.NOTICE, &"t_1", null)
+	_tell(HudMessage.Zone.NOTICE, &"t_danger", null)
 	_tell(HudMessage.Zone.NOTICE, &"", null)
 	_tell(HudMessage.Zone.PROMPT, &"t_use", null)
 	for source: StringName in _conditions._said.keys():
@@ -527,7 +554,7 @@ func _measure(sizes: PackedInt32Array, what: String, small: PackedStringArray) -
 # Il cerchio del radar e sotto il conto dei nemici.
 func _radar() -> Rect2:
 	var numbers: MinimapConfig = ($Main/Minimap as Minimap).config
-	return Rect2(Vector2(get_viewport().get_visible_rect().size.x - numbers.margin.x - numbers.diameter, numbers.margin.y), Vector2(numbers.diameter, numbers.diameter + 32.0))
+	return Rect2(Vector2(get_viewport().get_visible_rect().size.x - numbers.margin.x - numbers.diameter, numbers.margin.y), Vector2(numbers.diameter, numbers.diameter + 46.0))
 
 
 func _tell(zone: HudMessage.Zone, source: StringName, message: HudMessage) -> void:

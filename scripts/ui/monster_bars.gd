@@ -71,15 +71,19 @@ class BarCanvas extends Control:
 	var down: bool = false
 
 	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2(10.0, 8.0), size - Vector2(20.0, 16.0))
-		draw_colored_polygon(ElectricUi.shape(rect, 8.0), Color(0.0, 0.0, 0.0, 0.65))
 		if down:
-			ElectricUi.say(self, Vector2(rect.get_center().x, rect.get_center().y + 9.0), "A TERRA", 30, ElectricUi.style().white, MonsterBars.DOWN_COLOR, 0.5, 1.0)
-		else:
-			var fill: Rect2 = Rect2(rect.position + Vector2(4.0, 4.0), Vector2((rect.size.x - 8.0) * clampf(share, 0.0, 1.0), rect.size.y - 8.0))
-			if fill.size.x > 2.0:
-				draw_colored_polygon(ElectricUi.shape(fill, 6.0), MonsterBars.LOW_COLOR.lerp(MonsterBars.LIFE_COLOR, clampf((share - MonsterBars.LOW_SHARE * 0.5) / MonsterBars.LOW_SHARE, 0.0, 1.0)))
-		ElectricUi.outline(self, ElectricUi.shape(rect, 8.0), ElectricUi.style().white, 2.0)
+			Enamel.write(self, Vector2(size.x * 0.5, size.y * 0.5 + 15.0), "a terra", 44, Enamel.CONFIG.danger, 0.5)
+			return
+		# Una lama piccola: orlo bianco, fondo nero e la vita, a tinte piatte.
+		var rect: Rect2 = Rect2(Vector2(10.0, 8.0), size - Vector2(20.0, 16.0))
+		_lama(rect, 1.0, Enamel.CONFIG.paper)
+		_lama(rect.grow(-4.0), 1.0, Enamel.CONFIG.ink)
+		_lama(rect.grow(-4.0), clampf(share, 0.0, 1.0), MonsterBars.LOW_COLOR.lerp(MonsterBars.LIFE_COLOR, clampf((share - MonsterBars.LOW_SHARE * 0.5) / MonsterBars.LOW_SHARE, 0.0, 1.0)))
+
+	func _lama(rect: Rect2, part: float, color: Color) -> void:
+		var long: float = rect.size.x * part
+		if long > 2.0:
+			draw_colored_polygon(PackedVector2Array([rect.position, rect.position + Vector2(maxf(long - rect.size.y * 0.6, 0.5), 0.0), rect.position + Vector2(long, rect.size.y), rect.position + Vector2(0.0, rect.size.y)]), color)
 
 
 ## Il disegno del cerchio del rialzo.

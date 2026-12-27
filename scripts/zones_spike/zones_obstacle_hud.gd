@@ -19,7 +19,7 @@ const SIGN_FAR: float = 34.0
 const SIGN_HEIGHT: float = 4.9
 const SIGN_SIZE: float = 40.0
 ## Mai sotto quello che sta in alto al centro.
-const TOP_ROOM: float = 220.0
+const TOP_ROOM: float = 300.0
 
 
 class Sheet:
@@ -124,7 +124,7 @@ func _draw_on(canvas: Control) -> void:
 		return
 	if _focus:
 		if not _aim.is_empty():
-			ElectricUi.say(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - ZonesErrandHud.AIM_UP), _aim, 36, ZonesErrandHud.FULL if _aim_good else ZonesErrandHud.REFUSED, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, 1.0)
+			HudPiece.strip(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - ZonesErrandHud.AIM_UP), _aim, ZonesErrandHud.AIM_SIZE, ZonesErrandHud.FULL if _aim_good else ZonesErrandHud.REFUSED)
 		return
 	if _choosing:
 		return
@@ -148,7 +148,7 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int, is_here: bool) -> voi
 		return
 	var spot: Vector2 = _over(camera, spot_on_map)
 	obstacle.draw_symbol(canvas, spot, SIGN_SIZE)
-	draw_keys(canvas, spot + Vector2(0.0, SIGN_SIZE + 4.0), obstacle, _keys[k], 24)
+	draw_keys(canvas, spot + Vector2(0.0, SIGN_SIZE + 10.0), obstacle, _keys[k], 30)
 
 
 # Sopra l'ostacolo, senza uscire dallo schermo né finire sotto il cartello.
@@ -163,15 +163,15 @@ func _over(camera: Camera3D, at: Vector2) -> Vector2:
 
 ## I nomi dei due elementi, uno accanto all'altro: del loro colore quelli che la squadra ha.
 static func draw_keys(canvas: Control, at: Vector2, obstacle: ZonesObstacleData, keys: int, size: int) -> void:
-	var gap: float = size * 0.8
+	var gap: float = size * 0.9
 	var wide: PackedFloat32Array = PackedFloat32Array()
 	for element: TypeData in obstacle.elements:
-		wide.append(ElectricUi.text_width(ElectricUi.small_font(), element.display_name, size, 0.6))
+		wide.append(Enamel.wide(element.display_name, size))
 	var x: float = at.x - (wide[0] + gap + wide[1]) * 0.5
 	for n: int in 2:
 		var has: bool = keys & (1 << n) != 0
-		var ink: Color = obstacle.elements[n].color.lightened(0.35) if has else Color(0.62, 0.64, 0.68, 0.75)
+		var ink: Color = obstacle.elements[n].color.lightened(0.35) if has else Color(0.72, 0.72, 0.76)
 		ZonesHud.small(canvas, Vector2(x, at.y), obstacle.elements[n].display_name, size, ink, 0.0)
 		if has:
-			canvas.draw_rect(Rect2(Vector2(x, at.y + size * 0.28), Vector2(wide[n], 3.0)), ink)
+			canvas.draw_rect(Rect2(Vector2(x, at.y + size * 0.2), Vector2(wide[n], 4.0)), ink)
 		x += wide[n] + gap

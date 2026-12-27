@@ -4065,7 +4065,7 @@ func _events_fog_checks() -> void:
 	await _end_calling()
 	await _frames(30)
 	_check("quando scende chi attaccava ti perde", _war._attacks[0] == 0 and _awake(0) < before / 3, "%d svegli, erano %d" % [_awake(0), before])
-	_check("il radar è cieco", radar.count_text() == "NEBBIA" and not radar._dots.visible, radar.count_text())
+	_check("il radar è cieco", radar.count_text() == "nebbia" and not radar._dots.visible, radar.count_text())
 	_check("sul radar restano tana e roccaforti", radar._landmarks.size() == 1 + _config.strongholds.size(), str(radar._landmarks.size()))
 	# Uno lontano, colpito, viene a cercarti; gli altri no.
 	var far: int = -1

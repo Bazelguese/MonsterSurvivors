@@ -27,8 +27,6 @@ var _charge: float = -1.0
 var _most: float = 1.0
 var _next: float = 1.0
 var _details: bool = false
-var _look: String = ""
-var _sheet: EnamelSheet
 var _shade: Control
 var _title: Control
 var _key: EnamelSheet
@@ -37,7 +35,6 @@ var _notes: Control
 
 func _init() -> void:
 	super()
-	_sheet = _layer(EnamelSheet.new(), Callable())
 	_shade = _layer(Control.new(), func() -> void: _draw_title(_shade, true))
 	_title = _layer(Control.new(), func() -> void: _draw_title(_title, false))
 	for paper: Control in [_shade, _title]:

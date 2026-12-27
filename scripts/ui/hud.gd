@@ -132,6 +132,7 @@ var _notices: HudNotices
 var _boards: Array[Rect2] = []
 var _prompt: HudPrompt
 var _conditions: HudConditions
+var _alert: HudAlert
 var _choosing: bool = false
 var _clock_total: Label
 var _xp_line: EnamelSheet
@@ -223,8 +224,7 @@ func _build_play() -> void:
 	_clock.reparent(_play, false)
 
 
-# La veste Elettrico per quello che sta nella scena (l'orologio) e il tema
-# comune per tutte le scritte.
+# Lo smalto per orologio, reazioni e scheda di Tab; il resto tiene il tema comune.
 func _dress() -> void:
 	for child: Node in get_children():
 		if child is Control:
@@ -237,14 +237,21 @@ func _dress() -> void:
 	paper.set_constant(&"shadow_offset_y", &"Label", 2)
 	paper.set_constant(&"line_spacing", &"Label", -4)
 	_slots.theme = paper
-	ElectricUi.dress_label(_clock, 50, ElectricUi.style().white, true)
+	for label: Label in [_clock, _clock_total, _reaction_label]:
+		label.theme = paper
+		label.add_theme_constant_override(&"outline_size", 0)
 	_clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_clock.offset_left = -CLOCK_RIGHT - CLOCK_WIDE
 	_clock.offset_right = -CLOCK_RIGHT
-	_clock.offset_top = 14.0
-	_clock.offset_bottom = 74.0
+	_clock.offset_top = 12.0
+	_clock.offset_bottom = 84.0
+	_clock.rotation = -0.03
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ElectricUi.dress_label(_clock_total, 22, ElectricUi.style().white.darkened(0.2), true)
+	_clock.add_theme_font_size_override(&"font_size", 62)
+	_clock.add_theme_color_override(&"font_color", Enamel.CONFIG.paper)
+	for label: Label in [_clock, _reaction_label]:
+		label.add_theme_constant_override(&"shadow_offset_x", 4)
+		label.add_theme_constant_override(&"shadow_offset_y", 4)
 
 
 func _process(delta: float) -> void:
@@ -259,6 +266,7 @@ func _process(delta: float) -> void:
 		_details_held = held
 		_medal.set_details(held)
 		_all_out.set_details(held)
+		_clock_total.visible = held and _clock.visible
 		_show_bottom(_wanted_bottom())
 	if _strip_dirty:
 		_refresh_strip()
@@ -275,6 +283,7 @@ func _process(delta: float) -> void:
 	_prompt.modulate.a = move_toward(_prompt.modulate.a, 0.0 if _details_held else 1.0, step)
 	if _playing() and not _choosing:
 		_notices.run(delta)
+	_conditions.make_room(_center.plate_frame(), _details_held)
 	_tell_boards()
 	if _wave_next != null:
 		# Il conto alla rovescia segue il tempo di gioco, come l'orologio della run.
@@ -439,7 +448,7 @@ func _refresh_warning() -> void:
 	if not _warnings.is_empty():
 		message = HudMessage.say("Attenzione", " · ".join(_warned()), WARNING_COLOR)
 		message.danger = true
-	_notices.put(&"attack", message)
+	_alert.put(&"attack", message)
 
 
 ## Per le prove: il testo dell'annuncio dell'élite ("" se è spento).
@@ -1014,7 +1023,7 @@ func _refresh() -> void:
 	if _run_elapsed >= 0.0:
 		_clock.text = "%d:%02d" % [int(_run_elapsed) / 60, int(_run_elapsed) % 60]
 		_clock_total.text = "/ %d:%02d" % [int(_run_duration) / 60, int(_run_duration) % 60]
-	_clock_total.visible = _clock.visible
+	_clock_total.visible = _clock.visible and _details_held  # la durata: con Tab, come gli altri massimi
 	_all_out.set_charge(_all_out_charge, _all_out_max, _all_out_next)
 	_refresh_xp()
 	_medal.set_note("" if _playing() else _class_line())
@@ -1455,9 +1464,9 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 	return label
 
 
-## Dove finiscono il tempo e, sotto, la durata della partita: a sinistra del radar.
-const CLOCK_RIGHT: float = 276.0
-const CLOCK_WIDE: float = 118.0
+## Dove finiscono il tempo e, con Tab, a sinistra, la durata della partita: accanto al radar.
+const CLOCK_RIGHT: float = 272.0
+const CLOCK_WIDE: float = 140.0
 
 
 # Le zone dello schermo di gioco: dentro _play, così Focus e raffica le nascondono.
@@ -1470,7 +1479,8 @@ func _build_zones() -> void:
 	_notices = HudNotices.new()
 	_prompt = HudPrompt.new()
 	_conditions = HudConditions.new()
-	for piece: HudPiece in [_center, _notices, _prompt, _conditions]:
+	_alert = HudAlert.new()
+	for piece: HudPiece in [_center, _notices, _prompt, _conditions, _alert]:
 		_board.add_child(piece)
 	_all_out = AllOutBadge.new()
 	_play.add_child(_all_out)
@@ -1478,7 +1488,38 @@ func _build_zones() -> void:
 
 ## Da collegare al segnale message_told di chi ha qualcosa da dire (null = non più).
 func on_message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage) -> void:
-	piece(zone).put(source, message)
+	if zone == HudMessage.Zone.NOTICE:
+		_tell_notice(source, message)
+	else:
+		piece(zone).put(source, message)
+
+
+# Un pericolo ha la sua lastra a sinistra; il resto va fra gli avvisi, col muso se parla un mostro.
+func _tell_notice(source: StringName, message: HudMessage) -> void:
+	var is_danger: bool = message != null and message.danger
+	if source != &"":
+		_alert.put(source, message if is_danger else null)
+		if is_danger:
+			_notices.put(source, null)
+			return
+	if message != null and message.face == null:
+		_give_face(message)
+	_notices.put(source, message)
+
+
+# Chi parla: il mostro detto dal messaggio, o quello nominato nel titolo.
+func _give_face(message: HudMessage) -> void:
+	var who: int = message.speaker
+	for monster: int in _names.size() if who < 0 else 0:
+		if not _names[monster].is_empty() and message.title.contains(_names[monster]):
+			who = monster
+	if who < 0 or who >= _sprites.size() or _sprites[who] == null:
+		return
+	message.face = _sprites[who]
+	for k: int in _owner_slots.size():
+		if _owner_slots[k] == who:
+			message.face_rect = _owners[k].face_of(_sprites[who])
+			return
 
 
 ## Da collegare al segnale choosing_changed del Tempo: mentre si sceglie le zone spariscono.
@@ -1487,10 +1528,15 @@ func on_choosing_changed(active: bool) -> void:
 
 
 
+## La lastra dei pericoli.
+func alert() -> HudAlert:
+	return _alert
+
+
 # Dove stanno i cartelli adesso, per chi scrive sul mondo.
 func _tell_boards() -> void:
 	var boards: Array[Rect2] = []
-	for zone: HudPiece in [_center, _notices, _conditions, _all_out]:
+	for zone: HudPiece in [_center, _notices, _conditions, _alert, _all_out]:
 		if zone.frame().has_area():
 			boards.append(zone.frame())
 	boards.append(_medal.shown()["rect"])
@@ -1522,7 +1568,6 @@ func _build_labels() -> void:
 	_xp_line = EnamelSheet.new()
 	_play.add_child(_xp_line)
 	_reaction_label = _make_label("", 52, Color.WHITE)
-	ElectricUi.dress_label(_reaction_label, 52, ElectricUi.style().white, true)
 	_reaction_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_reaction_label.offset_left = -500.0
 	_reaction_label.offset_right = 500.0
@@ -1531,13 +1576,14 @@ func _build_labels() -> void:
 	_reaction_label.offset_bottom = 256.0
 	_reaction_label.visible = false
 	_play.add_child(_reaction_label)
-	_clock_total = _make_label("", 22, Color.WHITE)
+	_clock_total = _make_label("", 34, Enamel.CONFIG.bright)
 	_clock_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_clock_total.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	# Al posto delle cose che durano, che finché si tiene premuto Tab stanno sotto.
 	_clock_total.offset_left = -CLOCK_RIGHT - CLOCK_WIDE
 	_clock_total.offset_right = -CLOCK_RIGHT
-	_clock_total.offset_top = 62.0
-	_clock_total.offset_bottom = 92.0
+	_clock_total.offset_top = 76.0
+	_clock_total.offset_bottom = 116.0
 	_clock_total.visible = false
 	_play.add_child(_clock_total)
 	_flash = ColorRect.new()

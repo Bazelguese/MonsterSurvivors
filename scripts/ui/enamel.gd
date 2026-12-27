@@ -6,11 +6,14 @@ extends RefCounted
 const CONFIG: EnamelConfig = preload("res://data/config/enamel.tres")
 const TONES: int = 5
 const MOST_PALETTES: int = 256
+const MOST_WIDES: int = 400
 ## L'ombra di un muso: quanto è spostata.
 const FACE_SHADOW: Vector2 = Vector2(7.0, 8.0)
 
 static var _rows: Dictionary[EnamelTones, int] = {}
 static var _dimmed: Dictionary[EnamelTones, EnamelTones] = {}
+static var _tinted: Dictionary[int, EnamelTones] = {}
+static var _wides: Dictionary = {}  # grandezza -> { testo: larghezza }
 static var _image: Image
 static var _texture: ImageTexture
 
@@ -30,6 +33,26 @@ static func dimmed(tones: EnamelTones) -> EnamelTones:
 			colors.append(Color(color.r * CONFIG.dim, color.g * CONFIG.dim, color.b * CONFIG.dim))
 		_dimmed[tones] = EnamelTones.of(colors)
 	return _dimmed[tones]
+
+
+## La tavolozza di un colore qualunque: quella dell'elemento se è il suo, se no cinque toni accesi fatti da lì.
+static func tinted(color: Color) -> EnamelTones:
+	var key: int = color.to_rgba32() | 0xff
+	if not _tinted.has(key):
+		_tinted[key] = _tones_from(color)
+	return _tinted[key]
+
+
+static func _tones_from(color: Color) -> EnamelTones:
+	for tones: EnamelTones in CONFIG.elements:
+		if tones.element.color.is_equal_approx(color):
+			return tones
+	var is_grey: bool = color.s < 0.14
+	var rich: float = color.s if is_grey else clampf(color.s * 1.35, 0.6, 1.0)
+	var colors: PackedColorArray = PackedColorArray([Color.from_hsv(color.h, rich, 0.3), Color.from_hsv(color.h, rich, 0.62)])
+	var full: Color = Color.from_hsv(color.h, rich, 0.96 if not is_grey else 0.8)
+	colors.append_array(PackedColorArray([full, full.lerp(Color.WHITE, 0.28), full.lerp(Color.WHITE, 0.66)]))
+	return EnamelTones.of(colors)
 
 
 ## La stoffa di una sciarpa: il suo colore più presente, schiarito fino a leggersi sullo schermo.
@@ -97,14 +120,35 @@ static func shifted(points: PackedVector2Array, by: Vector2) -> PackedVector2Arr
 
 # --- Scritte -----------------------------------------------------------------------------------
 
+## Quanto è larga una scritta. Le zone lo chiedono a ogni fotogramma e i testi sono quasi sempre quelli:
+## si misura una volta sola.
 static func wide(text: String, size: int) -> float:
-	return CONFIG.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var known: Dictionary = _wides.get_or_add(size, {})
+	if not known.has(text):
+		if known.size() >= MOST_WIDES:
+			known.clear()
+		known[text] = CONFIG.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return known[text]
 
 
 ## La grandezza con cui una scritta sta in una larghezza, mai sotto il minimo.
 static func fit(text: String, size: int, room: float) -> int:
 	var long: float = wide(text, size)
 	return size if long <= room else maxi(int(size * room / long), CONFIG.smallest)
+
+
+## Una scritta mandata a capo in una larghezza.
+static func wrapped(text: String, size: int, room: float) -> PackedStringArray:
+	var rows: PackedStringArray = PackedStringArray()
+	var row: String = ""
+	for word: String in text.split(" "):
+		var longer: String = word if row.is_empty() else row + " " + word
+		if not row.is_empty() and wide(longer, size) > room:
+			rows.append(row)
+			longer = word
+		row = longer
+	rows.append(row)
+	return rows
 
 
 ## Una scritta con l'ombra netta. align: 0 = comincia in at, 0,5 = al centro, 1 = finisce in at.
