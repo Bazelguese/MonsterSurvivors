@@ -2914,9 +2914,9 @@ Chiesto da Davide ("vorrei creare nuovi mostri"). Con le 36 linee ogni combinazi
 
 ---
 
-## 37. Fuoco — Grillo che fa le scintille (proposta, 2026-12-27)
+## 37. Fuoco — Grillo lottatore (stadio 1 scelto, 2026-12-27)
 
-### L'idea: il canto che fa le scintille
+### L'idea: il lottatore che canta le scintille
 
 Idea di Claude, scelta da Davide il 2026-12-27 fra tre (scartati il fenicottero della palude caustica, troppo vicino a Flamigo, e la ballerina di mare, la lumaca di mare rossa che balla). Un elemento solo, il Fuoco.
 
@@ -2926,6 +2926,44 @@ Idea di Claude, scelta da Davide il 2026-12-27 fra tre (scartati il fenicottero 
 - **Il cucciolo non ha ali.** Le ninfe hanno solo gli abbozzi delle ali, che crescono muta dopo muta e diventano ali vere all'ultima, quando il grillo è adulto; gli studiosi distinguono le età proprio dagli abbozzi ([preprint sullo sviluppo di *Gryllus bimaculatus*](https://www.biorxiv.org/content/10.1101/2021.02.24.432775.full.pdf); per le grillotalpe lo dice [l'Università della Florida](https://entnemdept.ufl.edu/molecrickets/mcri000a.htm)).
 
 Da noi lo sfregamento scalda come due legnetti: il fuoco nasce dal corpo stesso del grillo. Il cucciolo non può ancora cantare, e il fuoco lo fanno i salti: le **ginocchia** delle grosse zampe da salto sono roventi (scelta di Davide). Crescendo spuntano gli abbozzi delle ali, già caldi; da adulto alza le ali per cantare, e il canto fa le scintille.
+
+### Prima prova: cresceva solo di grandezza (Davide, 2026-12-27)
+
+La prima stesura (sotto, superata) dava al grillo **la stessa sagoma ingrandita**: ginocchia in fiamme dallo stadio 1, poi abbozzi d'ala minuscoli, poi ali sottili alzate. Davide, guardando le prove: "non c'è una vera particolarità, qualcosa che si evolve, semplicemente la creatura diventa più grossa"; le linee riuscite **aggiungono una cosa nuova a ogni stadio, aggiornano le vecchie, e a volte cambiano posa e forma**. Di quelle prove tiene **lo stadio 1** (il cucciolo tondo con l'occhio grande, le zampe scure e le fiammelle sulle ginocchia). Indicazione di Davide per tutte le linee: **design semplici ma intelligenti**; Claude può chiedergli di fondere concetti e idee insieme.
+
+**La storia rifatta: il lottatore** (proposta di Claude, scelta da Davide fra il lottatore e la corona di spine dei weta). Un fatto vero in più: in Cina da più di mille anni si fanno combattere i grilli maschi; i migliori hanno **mandibole forti e collo grosso**, e chi perde scappa e **smette di cantare** ([Wikipedia](https://en.wikipedia.com/wiki/Cricket_fighting), [NPR](https://www.npr.org/2021/10/23/1045988512/china-cricket-fighting)). Da noi il fuoco dello sfregamento diventa la grinta del lottatore: il cucciolo salta, il giovane combatte, il campione canta, e il suo canto incendia le ali.
+
+| | Stadio 1 (piccolo, scelto) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il saltatore: il fuoco è nei salti | Il giovane lottatore in guardia | Il campione che canta |
+| **Cosa c'è di nuovo** | — | Testa grande con **due mandibole ricurve roventi** e un **collare grosso** dietro la testa | Le **ali cresciute, aperte dietro come un ventaglio di fiamme** |
+| **Cosa si aggiorna** | — | Corpo più lungo; abbozzi d'ala sul dorso; ginocchia in fiamme più alte | Mandibole più grosse; il collare prende una cresta di brace; ginocchia e antenne restano |
+| **Posa** | Basso, accucciato | Davanti alzato, testa in avanti: in guardia | Davanti alzato e petto in fuori: fiero, mentre canta |
+| **Sagoma da nera** | Una pallina con due ginocchia a punta e le antenne | Una testa grossa con le tenaglie, il davanti alzato | Un ventaglio alto dietro un lottatore a testa alta |
+| **Cosa cambia e perché** | — | Il grillo che combatte ha mandibole forti e collo grosso, come quelli veri; la grinta scalda le mandibole | Il campione canta: le ali, finalmente intere, sfregate si incendiano |
+
+- **Una cosa nuova per stadio** (indicazione di Davide): allo stadio 2 mandibole e collare, allo stadio 3 il ventaglio di fiamme. Niente altro, perché la sagoma resti pulita (regola 11 di `STUDIO_MONSTER_DESIGN.md`).
+- **Si aggiunge, non si toglie** (regola 14): ginocchia in fiamme, antenne lunghissime, occhio grande, zampe scure, corpo rosso-arancio e pancia crema restano in tutti e tre.
+- **Postura:** sei zampe a terra in tutti e tre; si alza solo il davanti, sempre di più (accucciato, in guardia, fiero). Mai in piedi su due zampe.
+- **Somiglianze da guardare:** **Kricketune** (in piedi, baffi, braccia a lama): qui sei zampe a terra e niente baffi. Lo **scarabeo** (linea 10) apre le ali di lato col giglio di fuoco in mezzo: il grillo le apre **dietro**, come un ventaglio alto. Mandibole a tenaglia: anche lo scarabeo cervo, che non abbiamo.
+- **Come si generano:** lo stadio 1 scelto è in pixel grossi, come furetto e barracuda: stadi 2 e 3 hanno la stessa coda di stile "chunky" e **lo stadio 1 come `--sref`** (`[LINK_GRILLO_1]`, il suo link Midjourney) e come immagine di riferimento, per tenere colori, occhio e zampe scure. Se la sagoma resta troppo simile allo stadio 1, si toglie l'immagine di riferimento e si tiene solo `--sref`.
+- **Lo stadio 1** (`art/concept/grillo_1.png`, sprite `art/sprites/grillo_1.png`): le fiamme delle ginocchia hanno il cuore giallo nonostante il `--no yellow`; per ora restano, come le fiamme delle altre linee di Fuoco.
+
+**Stadio 2** (riferimento: lo stadio 1 scelto)
+
+```text
+young fire cricket monster in a fighting stance, big head with two large curved mandibles glowing red-hot at the tips, thick armored collar behind its head, front of its body raised and head pushed forward, two short wing buds on its back, huge jumping hind legs with the knees sticking up high above its back, flames rising from its knees, very long thin dark antennae curving backward, big round eyes, red-orange body, dark brown legs and antennae, cream belly, six legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, full wings, open wings, yellow, green, blue, purple, pink, grey, standing upright on two legs, arms, mustache, fine details, soft shading, painterly, thin outline --sref [LINK_GRILLO_1]
+```
+
+**Stadio 3** (riferimento: lo stadio 1 scelto)
+
+```text
+adult fire cricket champion monster singing, its grown front wings spread wide behind it like a big fan of flames, the wing veins burning orange, sparks flying where the wings rub together, big head with two huge curved red-hot mandibles, thick armored collar with a glowing ember crest, front of its body raised proudly with its chest out, huge jumping hind legs with the knees sticking up high, flames rising from its knees, very long thin dark antennae swept backward, big round eyes, red-orange body, dark brown legs, cream belly, six legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, yellow sparks, lightning, green, blue, purple, pink, grey, beetle shell, wings spread to the sides, standing upright on two legs, arms, mustache, blade arms, fine details, soft shading, painterly, thin outline --sref [LINK_GRILLO_1]
+```
+
+**Cosa guardare nei risultati:** lo stadio 2 ha la testa grossa con due mandibole roventi e il davanti alzato in guardia, non è lo stadio 1 ingrandito? Allo stadio 3 le ali sono un ventaglio di fiamme **dietro**, alto, non aperte di lato come lo scarabeo? Le ginocchia in fiamme, le antenne lunghe e l'occhio grande ci sono in tutti e tre? Sei zampe a terra, niente baffi né braccia?
+
+### La prima stesura (superata il 2026-12-27)
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
