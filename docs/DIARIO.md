@@ -5537,3 +5537,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato sulla modifica vera: forno 26 su 26, vetrina 50 su 50, canyon 285 su 285, telecamera libera 96 su 96, partenza e ritorni, domande della mappa 65, rilievo 26, e una partita automatica nel canyon con nessuno dentro gli ostacoli. Un revisore ha confermato che le viste del contorno sono le stesse di prima.
 - Cosa cambia giocando, contato e non ancora visto: nella vista normale la telecamera comincia ad alzarsi contro il bordo fra 25 e 28 gradi; a 20 si alza al più di 2,65 e resta sotto i 28. Girandola in fretta lì accanto sale e scende svelta (a 90 gradi al secondo fino a 0,8 unità a fotogramma). Contro il bordo il domatore finisce dietro pietra o terreno in circa 3 casi su 10 a 20 gradi (erano 2 su 10 a 35): lì si vede la sagoma chiara.
 - Aperto: il giudizio di Davide giocando (se il su e giù contro il bordo dà fastidio, il rimedio è una falda più dolce attorno alle rocce, da risfornare) e gli fps a 20 gradi sul suo PC, dove si vede più lontano. `docs/DESIGN.md` dice ancora che il canyon resta a 35-50: si corregge col suo sì.
+
+## 2026-12-27 — La collezione e le domande: progetto (solo carta)
+
+- Idea di Davide: un mostro catturato resta e ci si comincia la partita dopo; si parte con un mostro solo; il gioco si apre con delle domande ("Ami qualcuno in questo mondo?") che decidono la sciarpa e i mostri fra cui scegliere. Decisi da lui: si parte da soli, non si sa mai di chi è la voce, basta il patto.
+- Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
+- Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
+- Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
