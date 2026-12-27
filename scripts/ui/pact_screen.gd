@@ -867,10 +867,10 @@ func _place_cards() -> void:
 		_card_buttons[k].position = Vector2(middle + from.x + step * k, y)
 		y += _card_buttons[k].size.y + gap
 	var right: float = middle + ChoiceHeader.RIGHT
-	_decline_button.position = Vector2(HudCorner.clear_right(_cards.size, right, y + 4.0 + _decline_button.size.y) - _decline_button.size.x, y + 4.0)
+	_decline_button.position = Vector2(right - _decline_button.size.x, y + 4.0)
 	_back_button.position = _header.mini_position(_back_button.size)
 	_moves_back_button.position = _header.mini_position(_moves_back_button.size)
-	_confirm_button.position = Vector2(HudCorner.clear_right(_cards.size, right, y + 2.0 + ChoiceButton.BUTTON_SIZE.y) - ChoiceButton.BUTTON_SIZE.x, y + 2.0)
+	_confirm_button.position = Vector2(right - ChoiceButton.BUTTON_SIZE.x, y + 2.0)
 
 
 func _element_color(line: MonsterData) -> Color:

@@ -124,6 +124,7 @@ slow_seconds = 0.5
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(6, 0, 200, 186)
 display_name = "Ciottolo"
 sprite = ExtResource("6")
 rig = "res://data/rig/talpa_geode_1.tres"
@@ -153,6 +154,7 @@ seconds = 0.4
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(0, 40, 190, 180)
 display_name = "Scavino"
 sprite = ExtResource("7")
 rig = "res://data/rig/talpa_geode_2.tres"
@@ -182,6 +184,7 @@ multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(0, 50, 170, 160)
 display_name = "Drusore"
 sprite = ExtResource("8")
 rig = "res://data/rig/talpa_geode_3.tres"

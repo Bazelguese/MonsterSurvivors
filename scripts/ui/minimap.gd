@@ -269,7 +269,7 @@ func _scale() -> float:
 
 # Il centro del cerchio sullo schermo.
 func _center() -> Vector2:
-	return config.margin + Vector2(config.diameter, config.diameter) * 0.5
+	return Vector2(get_viewport().get_visible_rect().size.x - config.margin.x - config.diameter * 0.5, config.margin.y + config.diameter * 0.5)
 
 
 # Se la mappa ha una linea su cui ci si ferma: allora il bordo è quella.

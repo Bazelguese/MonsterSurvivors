@@ -433,3 +433,4 @@ horde = NodePath("../Horde")
 [connection signal="launch_held_changed" from="TimeSystem" to="Squad" method="on_launch_held_changed"]
 [connection signal="next_shot_aimed" from="Squad" to="CameraRig" method="on_next_shot_aimed"]
 [connection signal="travel_requested" from="CameraRig" to="TimeSystem" method="on_travel_requested"]
+[connection signal="choosing_changed" from="TimeSystem" to="Hud" method="on_choosing_changed"]

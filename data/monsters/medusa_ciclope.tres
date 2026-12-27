@@ -120,6 +120,7 @@ radius = 4.0
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(20, 0, 220, 190)
 display_name = "Gocciolo"
 sprite = ExtResource("6")
 sprite_size = 1.1
@@ -156,6 +157,7 @@ stun_seconds = 1.5
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(10, 44, 230, 180)
 display_name = "Efirella"
 sprite = ExtResource("7")
 sprite_size = 1.6
@@ -187,6 +189,7 @@ seconds = 3.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(2, 14, 250, 175)
 display_name = "Ciclomeda"
 sprite = ExtResource("8")
 sprite_size = 2.2

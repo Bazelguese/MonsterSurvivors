@@ -120,6 +120,7 @@ count = 10
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(64, 46, 146, 124)
 display_name = "Piumetea"
 sprite = ExtResource("6")
 sprite_size = 1.1
@@ -149,6 +150,7 @@ speed = 40.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(0, 110, 150, 130)
 display_name = "Spillino"
 sprite = ExtResource("7")
 sprite_size = 1.6
@@ -178,6 +180,7 @@ multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(0, 34, 170, 150)
 display_name = "Tifoclo"
 sprite = ExtResource("8")
 sprite_size = 2.2

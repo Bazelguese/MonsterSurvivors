@@ -56,6 +56,9 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## In sella (brughiera): dove si siede il domatore nel disegno di questo stadio, come
 ## ardor_glow_point: il punto della schiena su cui poggia. (0, 0) = a metà del riquadro.
 @export var saddle_point: Vector2 = Vector2.ZERO
+## Il muso, per l'interfaccia di gioco: il pezzo del disegno che si vede, in pixel. Uno stadio nuovo deve
+## averlo (zero = tutto il disegno).
+@export var face_rect: Rect2 = Rect2()
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE

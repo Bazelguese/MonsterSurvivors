@@ -5,10 +5,12 @@ extends HudPiece
 ## urgente finisce torna quella sotto.
 
 const TOP: float = 20.0
+## Quanto il suo centro sta a destra di quello dello schermo: a sinistra c'è il domatore.
+const ASIDE: float = 160.0
 const PLATE: Vector2 = Vector2(680.0, 84.0)
 ## Con le tacche al posto della barra: più bassa, e larga quanto serve.
 const NOTCH_PLATE: Vector2 = Vector2(620.0, 66.0)
-const NOTCH: Vector2 = Vector2(31.0, 24.0)
+const NOTCH: Vector2 = Vector2(26.0, 24.0)
 const NOTCH_GAP: float = 6.0
 const SKEW: float = 18.0
 const PAD: float = 46.0
@@ -100,7 +102,7 @@ func _plate_of(message: HudMessage) -> Rect2:
 	var area: Vector2 = PLATE
 	if message.notches > 0:
 		area = Vector2(maxf(NOTCH_PLATE.x, wide(ElectricUi.title_font(), message.title, TITLE_SIZE) + _notches_wide(message) + PAD * 2.0 + 24.0), NOTCH_PLATE.y)
-	return Rect2(Vector2((size.x - area.x) * 0.5, TOP), area)
+	return Rect2(Vector2((size.x - area.x) * 0.5 + ASIDE, TOP), area)
 
 
 func _notches_wide(message: HudMessage) -> float:
@@ -114,7 +116,7 @@ func _row_size(text: String) -> int:
 func _row_rect(message: HudMessage, k: int) -> Rect2:
 	var text: String = rows(message)[k]
 	var long: float = wide(ElectricUi.small_font(), text, _row_size(text)) + 50.0
-	return Rect2((size.x - long) * 0.5, _plate_of(message).end.y + 8.0 + k * (ROW_TALL + ROW_GAP), long, ROW_TALL)
+	return Rect2((size.x - long) * 0.5 + ASIDE, _plate_of(message).end.y + 8.0 + k * (ROW_TALL + ROW_GAP), long, ROW_TALL)
 
 
 # Quanto posto resta al titolo, tolti numero, etichetta e simbolo.

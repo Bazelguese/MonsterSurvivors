@@ -121,6 +121,7 @@ cooldown_increase = 0.5
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(30, 14, 140, 130)
 display_name = "Voltino"
 sprite = ExtResource("6")
 sprite_size = 1.1
@@ -151,6 +152,7 @@ vfx = 5
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(6, 104, 130, 126)
 display_name = "Ampero"
 sprite = ExtResource("7")
 sprite_size = 1.6
@@ -184,6 +186,7 @@ bonus = 0.5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(44, 40, 160, 160)
 display_name = "Lampuro"
 sprite = ExtResource("8")
 sprite_size = 2.2

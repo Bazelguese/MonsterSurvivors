@@ -125,6 +125,7 @@ bonus = 0.4
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(0, 14, 190, 170)
 display_name = "Demonasso"
 sprite = ExtResource("6")
 rig = "res://data/rig/tasso_1.tres"
@@ -154,6 +155,7 @@ multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(0, 40, 150, 138)
 display_name = "Tessonasso"
 sprite = ExtResource("7")
 rig = "res://data/rig/tasso_2.tres"
@@ -188,6 +190,7 @@ effect = 46
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(14, 0, 140, 130)
 display_name = "Rampasso"
 sprite = ExtResource("8")
 rig = "res://data/rig/tasso_3.tres"

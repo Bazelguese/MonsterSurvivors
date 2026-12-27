@@ -9,7 +9,7 @@ const TEXTS: Dictionary = {
 }
 const TEXT_SIZE: int = 20
 ## In basso, sopra il tasto e le caselle dei mostri: in alto c'è quello che succede.
-const UP: float = 274.0
+const UP: float = 406.0
 const LAYER: int = 50  # come l'HUD: sopra il filtro, che altrimenti la sfoca
 
 @export var config: FreeCameraConfig

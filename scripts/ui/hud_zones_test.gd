@@ -1,7 +1,7 @@
 class_name HudZonesTest
 extends Node
 ## Le zone dello schermo di gioco (interfaccia, passo I1): una cosa sola al centro, due avvisi
-## al massimo, un tasto alla volta, le condizioni sotto il radar, l'All-Out sopra lo spicchio.
+## al massimo, un tasto alla volta, le condizioni sotto il domatore, l'All-Out in basso a destra.
 ## Gira nella brughiera vera. Scena: scenes/tests/test_hud_zones.tscn. Dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --only=<gruppo>    pieces, game o texts
@@ -190,13 +190,13 @@ func _group_pieces() -> void:
 	_tell(HudMessage.Zone.PROMPT, &"t_ride", null)
 	# L'All-Out.
 	_hud.on_all_out_charge_changed(64.0, 100.0, 1.0)
-	_check(not _hud.all_out_badge().is_ready() and _hud.all_out_badge().said() == "64", "l'All-Out dice la carica", _hud.all_out_badge().said())
+	_check(not _hud.all_out_badge().is_ready() and _hud.all_out_badge().said() == "" and is_equal_approx(_hud.all_out_badge().share(), 0.64), "l'All-Out è pieno quanto la sua carica", _hud.all_out_badge().said())
 	_hud.on_all_out_charge_changed(100.0, 100.0, 1.0)
-	_check(_hud.all_out_badge().is_ready() and _hud.all_out_badge().said() == "!", "pieno si accende", _hud.all_out_badge().said())
+	_check(_hud.all_out_badge().is_ready() and _hud.all_out_badge().share() == 1.0, "pieno si accende", _hud.all_out_badge().said())
 	_hud.on_all_out_charge_changed(0.0, 100.0, 2.0)
-	_check(_hud.all_out_badge().said() == "x2", "dopo dice quanto vale la prossima mossa", _hud.all_out_badge().said())
+	_check(_hud.all_out_badge().said() == "prossima mossa x2", "dopo dice quanto vale la prossima mossa", _hud.all_out_badge().said())
 	_hud.on_all_out_charge_changed(0.0, 100.0, 1.0)
-	_check(not _hud._class_label.visible, "giocando niente nome della classe")
+	_check(_hud.tamer_medal().shown()["note"] == "", "giocando niente nome della classe")
 
 
 # --- Nella partita vera -----------------------------------------------------------------------
@@ -387,18 +387,19 @@ func _group_texts() -> void:
 			_measure(HudNotices.sizes(HudMessage.say(data.display_name, "%s. %s" % [data.hint, data.cost])), file, small)
 			_measure(HudConditions.sizes(HudMessage.say("%s: il fuoco arriva!" % data.display_name)), file, small)
 	_check(small.is_empty(), "andature, cimeli, premi e quarti si leggono", small)
-	# Tutto acceso insieme: nessuna zona ne tocca un'altra, né radar, orologio, spicchi e caselle.
+	# Tutto acceso insieme: nessuna zona ne tocca un'altra, né radar, orologio, domatore e squadra.
 	for cards: int in [3, 4]:
 		_fill(cards)
 		await _frames(3)
-		frames = [_center.frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_dial().shown()["rect"], _radar(), _strip_rect(cards), _hud._clock.get_global_rect(), _reserve_rect()]
-		var names: PackedStringArray = ["centro", "avvisi", "tasto", "condizioni", "All-Out", "spicchio", "radar", "caselle", "orologio", "riserva"]
+		frames = [_center.frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud._clock.get_global_rect(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
+		var names: PackedStringArray = ["centro", "avvisi", "tasto", "condizioni", "All-Out", "domatore", "radar", "squadra", "orologio", "riserva"]
 		var clash: PackedStringArray = PackedStringArray()
 		for a: int in frames.size():
 			if not get_viewport().get_visible_rect().encloses(frames[a]):
 				clash.append("%s fuori dallo schermo %s" % [names[a], frames[a]])
 			for b: int in range(a + 1, frames.size()):
-				if frames[a].intersects(frames[b]):
+				# La riserva sta sotto il Focus, dentro la macchia del domatore: è un pezzo solo.
+				if frames[a].intersects(frames[b]) and not (names[a] == "domatore" and names[b] == "riserva"):
 					clash.append("%s su %s" % [names[a], names[b]])
 		_check(clash.is_empty(), "tutto acceso con %d mostri: niente si tocca" % cards, clash)
 	_empty()
@@ -523,21 +524,10 @@ func _measure(sizes: PackedInt32Array, what: String, small: PackedStringArray) -
 			small.append("%s: %d" % [what, one])
 
 
-func _strip_rect(cards: int) -> Rect2:
-	var wide: float = cards * HudStrip.CARD_SIZE.x + (cards - 1) * HudStrip.CARD_GAP
-	var screen: Vector2 = get_viewport().get_visible_rect().size
-	return Rect2((screen.x - wide) * 0.5, screen.y - Hud.STRIP_BOTTOM - HudStrip.CARD_SIZE.y, wide, HudStrip.CARD_SIZE.y)
-
-
-func _reserve_rect() -> Rect2:
-	var screen: Vector2 = get_viewport().get_visible_rect().size
-	return Rect2(0.0, screen.y - HudCorner.RADIUS, HudCorner.RADIUS, HudCorner.RADIUS)
-
-
 # Il cerchio del radar e sotto il conto dei nemici.
 func _radar() -> Rect2:
 	var numbers: MinimapConfig = ($Main/Minimap as Minimap).config
-	return Rect2(numbers.margin, Vector2(numbers.diameter, numbers.diameter + 32.0))
+	return Rect2(Vector2(get_viewport().get_visible_rect().size.x - numbers.margin.x - numbers.diameter, numbers.margin.y), Vector2(numbers.diameter, numbers.diameter + 32.0))
 
 
 func _tell(zone: HudMessage.Zone, source: StringName, message: HudMessage) -> void:

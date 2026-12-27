@@ -18,7 +18,7 @@ extends Resource
 @export_group("Disegno")
 ## Diametro del cerchio, in pixel.
 @export var diameter: float = 0.0
-## Distanza del cerchio dall'angolo in alto a sinistra dello schermo, in pixel.
+## Distanza del cerchio dall'angolo in alto a destra dello schermo, in pixel.
 @export var margin: Vector2 = Vector2.ZERO
 ## Lato di un puntino dell'orda, in pixel.
 @export var dot_size: float = 0.0

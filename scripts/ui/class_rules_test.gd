@@ -389,7 +389,7 @@ func _forget_queue() -> void:
 
 func _screen_returning() -> void:
 	var wheel: TechniqueWheel = _game.get_node("TechniqueWheel")
-	_same(_tags(), ["", "", "RIENTRA +40%"], "si legge sulla sua casella")
+	_same(_tags(), ["", "", "rientra +40%"], "si legge sulla sua casella")
 	await _pose("striscia")
 	await _fill([2, 0])
 	_same(range(3).map(func(k: int) -> String: return wheel.tab_note(k)), ["", "", "RIENTRA +40%"], "e sulla sua scheda nel Focus")
@@ -402,7 +402,7 @@ func _screen_returning() -> void:
 	await _fill([2])
 	_same(range(3).map(func(k: int) -> String: return wheel.tab_note(k)), ["", "", "RIENTRA +40%"], "uno in coda: la scheda dell'altro non promette niente")
 	await _forget_queue()
-	_same(_tags(), ["", "RIENTRA +40%", "RIENTRA +40%"], "tolto dalla coda: rientrano tutti e due")
+	_same(_tags(), ["", "rientra +40%", "rientra +40%"], "tolto dalla coda: rientrano tutti e due")
 	_combat._class_burst._volley.rested.erase(1)
 	_combat._emit_returning()
 	# Le mosse cambiano numero con la coda piena: arriva prima la coda, poi l'elenco.

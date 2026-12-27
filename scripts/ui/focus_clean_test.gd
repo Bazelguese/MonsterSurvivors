@@ -77,10 +77,10 @@ func _run() -> void:
 	await _photo("1_lista")
 	_check(_time.focus_active and not _hud.play_shown() and not _hud.strip_shown(), "nel Focus via orologio, All-Out, esperienza e caselle")
 	_check(_away().has("Minimap") and _away().has("CameraHint"), "nel Focus via il radar e l'aiuto della telecamera", _away())
-	_check(_hud.tamer_dial().modulate.a == 1.0, "nel Focus lo spicchio resta: dice quanto Focus c'è")
-	_check(_hud._class_label.text == "", "nel Focus niente nome della classe se non dice altro", _hud._class_label.text)
+	_check(_hud.tamer_medal().modulate.a == 1.0, "nel Focus il medaglione resta: dice quanto Focus c'è")
+	_check(_hud.tamer_medal().shown()["note"] == "", "nel Focus niente nome della classe se non dice altro", _hud.tamer_medal().shown()["note"])
 	_hud.on_all_out_charge_changed(0.0, 100.0, 2.0)
-	_check(_hud._class_label.visible and _hud._class_label.text == "prossima tecnica x2", "ma il raddoppio dopo l'All-Out si legge", _hud._class_label.text)
+	_check(_hud.tamer_medal().shown()["note"] == "prossima tecnica x2", "ma il raddoppio dopo l'All-Out si legge", _hud.tamer_medal().shown()["note"])
 	_hud.on_all_out_charge_changed(0.0, 100.0, 1.0)
 	_zones_hud.on_told("ANNUNCIO", "di prova", Color.WHITE)
 	var told_left: float = _zones_hud._news_left
@@ -106,8 +106,8 @@ func _run() -> void:
 			parts["scritte della partita"] = true
 		if _hud.strip_shown():
 			parts["caselle"] = true
-		if frames > FADE_FRAMES and _hud.tamer_dial().modulate.a > 0.0:  # nel Focus c'era: svanisce
-			parts["spicchio del domatore"] = true
+		if frames > FADE_FRAMES and _hud.tamer_medal().modulate.a > 0.0:  # nel Focus c'era: svanisce
+			parts["domatore"] = true
 		if _reserve.shown().alpha > 0.0:
 			parts["riserva"] = true
 		if _giant_hud._sheet.modulate.a > 0.0:
@@ -121,13 +121,13 @@ func _run() -> void:
 		frames += 1
 	_check(launched == 3 and frames < 1500, "la raffica parte tutta e finisce", [launched, frames])
 	_check(dirty.is_empty(), "nella raffica nessun pezzo dell'interfaccia", dirty.keys())
-	_check(parts.is_empty(), "nella raffica via anche spicchi, caselle, barra del gigante e scritte", parts.keys())
+	_check(parts.is_empty(), "nella raffica via anche domatore, riserva, squadra, barra del gigante e scritte", parts.keys())
 	_check(is_equal_approx(_zones_hud._news_left, told_left), "un annuncio arrivato intanto aspetta la fine", [_zones_hud._news_left, told_left])
 	await _frames(6)
 	await _photo("5_ritorno")
 	await _frames(24)
 	await _photo("6_dopo")
-	_check(_away().is_empty() and _hud.play_shown() and _hud.strip_shown() and _hud.tamer_dial().modulate.a == 1.0, "alla fine torna tutto", _away())
+	_check(_away().is_empty() and _hud.play_shown() and _hud.strip_shown() and _hud.tamer_medal().modulate.a == 1.0, "alla fine torna tutto", _away())
 	_check(_hud._play.modulate.a == 1.0 and _reserve.shown().alpha == 1.0 and _giant_hud._sheet.modulate.a == 1.0, "e torna pieno, non a metà")
 	_check(_zones_hud._news_left < told_left and _zones_hud.news() != "", "e l'annuncio si legge", _zones_hud.news())
 	# Un Focus aperto e chiuso senza mosse: niente resta via.

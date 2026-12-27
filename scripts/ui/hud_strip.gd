@@ -1,272 +1,264 @@
 class_name HudStrip
 extends Control
-## La striscia dell'HUD (decisa da Davide il 2026-12-21, esempio "A" coi
-## numeri): una casella bassa per mostro, in fila in basso al centro, al posto
-## delle caselle alte di prima (che restano come "scheda" sul tasto Tab).
-## Ogni casella: faccina dello stadio, tasto e nome, "Liv. N · x%", la vita
-## col suo numero, la meccanica della linea col suo numero, e un tassello per
-## mossa (acceso = pronta; in ricarica i secondi e il riempimento; in coda il
-## posto; a terra grigio). Solo disegno: i dati glieli dà l'HUD con set_cards.
-## Veste Elettrico (ElectricUi). Gira a tempo reale.
+## La squadra, in basso a sinistra (smalto, passo S1): di ogni mostro il muso su una scheggia coi raggi del
+## suo elemento, la vita col suo numero, una gemma per mossa (piena = pronta, in ricarica si riempie dal
+## basso) e la gemma col numero che lo sceglie nel Focus, che si riempie con la sua meccanica (ardore, fame,
+## batteria...). Nomi, livelli, secondi di ricarica e numeri della meccanica stanno nella scheda di Tab.
+## Solo disegno: i dati glieli dà l'HUD con set_cards. Tempo reale.
 
-## Misure di una casella e spazio fra due (pixel).
-const CARD_SIZE: Vector2 = Vector2(336.0, 100.0)
-const CARD_GAP: float = 16.0
-## Di quanto lo spigolo alto della casella va a destra (pixel).
-const CARD_SKEW: float = 5.0
-## Dove comincia il testo, a destra della faccina, e il margine a destra.
-const TEXT_LEFT: float = 84.0
-const TEXT_RIGHT: float = 16.0
-const FACE_RECT: Rect2 = Rect2(10.0, 6.0, 64.0, 64.0)
-## Quanti tasselli stanno in una riga (i posti delle mosse) e lo spazio fra due.
-const PIP_PLACES: int = 4
-const PIP_GAP: float = 6.0
-const PIP_HEIGHT: float = 20.0
-
-## L'avviso sopra la casella: grandezza della scritta e altezza del foglietto.
-const TAG_SIZE: int = 15
-const TAG_HEIGHT: float = 22.0
-
-const LIFE_COLOR: Color = Color(0.55, 1.0, 0.6)
-const MID_LIFE_COLOR: Color = Color(0.91, 0.88, 0.44)
-const LOW_LIFE_COLOR: Color = Color(1.0, 0.6, 0.35)
-## Sotto queste parti della vita massima la barra diventa gialla, poi arancione.
-const MID_LIFE_SHARE: float = 0.6
+const TURN: float = -0.06
+const LEFT: float = 30.0
+## Quanto dista un mostro dal successivo: fino a tre, e in quattro.
+const STEP: float = 372.0
+const STEP_OF_FOUR: float = 330.0
+## Quanto sopra il fondo dello schermo sta la riga dei musi, e di quanto ognuno è spostato.
+const UP: float = 162.0
+## Quanto si rimpicciolisce mentre si sceglie: con le orecchie più alte sta sotto le fasce (190 dal fondo).
+const SMALL: float = 0.62
+const DROPS: PackedFloat32Array = [2.0, 16.0, -8.0, 10.0]
+const BAR_AT: Vector2 = Vector2(126.0, 30.0)
+const BAR_TALL: float = 46.0
+const BAR_TIP: float = 34.0
+const NUMBER_SIZE: int = 80
+const DOWN_SIZE: int = 48
+## Con quattro mostri si stringono un po'.
+const TIGHT: float = 0.86
+const TAG_SIZE: int = 32
+const FACE_WIDTH: float = 196.0
+const FACE_CENTER: float = 70.0
+## Il fondo del muso, sotto la riga: lì lo taglia la scheggia.
+const FACE_BOTTOM: float = 100.0
+const FACE_TALLEST: float = 214.0
+const KEY_AT: Vector2 = Vector2(8.0, 88.0)
+const KEY_RADIUS: float = 30.0
+const KEY_SIZE: int = 50
+## Sotto questa parte della vita massima il numero diventa rosso.
 const LOW_LIFE_SHARE: float = 0.35
-const DOWN_COLOR: Color = Color(0.72, 0.72, 0.8)
-const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
-const BACK_COLOR: Color = Color(0.02, 0.02, 0.03, 0.7)
-const OUTLINE_COLOR: Color = Color(0.0, 0.0, 0.0, 0.9)
+## La scia della vita persa.
+const TRAIL_WAIT: float = 0.3
+const TRAIL_SPEED: float = 0.9
+const DOWN_TINT: Color = Color(0.34, 0.34, 0.38)
 
-
-## Lo stato di un tassello.
 enum PipState { READY, COOLING, QUEUED, DOWN }
 
 
 ## Quello che la striscia mostra di un mostro.
 class Card:
 	var key: int = 1  # il tasto che lo sceglie nel Focus
-	var title: String = ""
-	var color: Color = Color.WHITE
+	var element: TypeData = null
 	var sprite: Texture2D = null
-	var level: int = 0  # 0 = non si sa (niente Livelli dei mostri nella scena)
-	var xp_share: float = 0.0
-	var level_flash: bool = false
+	var face: Rect2 = Rect2()  # il pezzo del disegno che si vede (zero = tutto)
 	var life: float = -1.0  # < 0 = non si sa (niente vita dei mostri nella scena)
 	var max_life: float = 1.0
-	var down_seconds: float = -1.0  # >= 0: a terra, secondi al rialzo
-	var down_total: float = 1.0
-	var gauge_name: String = ""  # la meccanica della linea ("" = nessuna)
-	var gauge: float = 0.0
-	var gauge_max: float = 1.0
-	var tag: String = ""  # un avviso sopra la casella ("RIENTRA +40%")
+	var is_down: bool = false
+	var gauge: float = 1.0  # quanto è piena la sua meccanica, 0-1 (1 se non ne ha)
+	var tag: String = ""  # un avviso sopra il numero ("rientra +40%", "livello 8!")
 	var pip_states: PackedInt32Array = PackedInt32Array()
-	var pip_colors: PackedColorArray = PackedColorArray()
-	var pip_seconds: PackedFloat32Array = PackedFloat32Array()  # secondi di ricarica che restano
 	var pip_shares: PackedFloat32Array = PackedFloat32Array()  # quanta ricarica è già passata, 0-1
-	var pip_places: PackedInt32Array = PackedInt32Array()  # posto nella coda (da 1)
+
+	func life_share() -> float:
+		return clampf(life / maxf(max_life, 1.0), 0.0, 1.0) if life >= 0.0 else 1.0
 
 
 var _cards: Array[Card] = []
 var _signature: String = ""
+# La scia di ogni posto: fin dove arriva, e quanto aspetta.
+var _trails: PackedFloat32Array = PackedFloat32Array()
+var _waits: PackedFloat32Array = PackedFloat32Array()
+var _low: EnamelSheet
+var _faces: Control
+var _keys: EnamelSheet
+var _ink: Control
 
 
-## Le caselle da mostrare, nell'ordine della squadra. Ridisegna solo se
-## qualcosa di quello che si vede è cambiato.
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_low = EnamelSheet.new()
+	add_child(_low)
+	_faces = _paper(_draw_faces)
+	_faces.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_keys = EnamelSheet.new()
+	add_child(_keys)
+	_ink = _paper(_draw_ink)
+	resized.connect(_carve)
+
+
+func _paper(painter: Callable) -> Control:
+	var paper: Control = Control.new()
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	paper.draw.connect(painter)
+	add_child(paper)
+	return paper
+
+
+## I mostri da mostrare, nell'ordine della squadra. Ridisegna solo se cambia qualcosa di quello che si vede.
 func set_cards(cards: Array[Card]) -> void:
+	var is_same_squad: bool = cards.size() == _cards.size()
+	for k: int in cards.size():
+		is_same_squad = is_same_squad and cards[k].sprite == _cards[k].sprite
+	_trails.resize(cards.size())
+	_waits.resize(cards.size())
+	for k: int in cards.size():
+		if not is_same_squad:
+			_trails[k] = 0.0
+		elif cards[k].life < _cards[k].life:
+			_trails[k] = maxf(_trails[k], _cards[k].life_share())
+			_waits[k] = TRAIL_WAIT
 	_cards = cards
 	var signature: String = ""
 	for card: Card in cards:
-		signature += _card_signature(card)
+		signature += _signature_of(card)
 	if signature != _signature:
 		_signature = signature
-		queue_redraw()
+		_carve()
 
 
-## Quante caselle mostra.
+func _process(delta: float) -> void:
+	var moved: bool = false
+	for k: int in _cards.size():
+		if _trails[k] <= 0.0:
+			continue
+		_waits[k] -= delta
+		if _waits[k] <= 0.0:
+			_trails[k] -= TRAIL_SPEED * delta
+			moved = true
+			if _trails[k] <= _cards[k].life_share():
+				_trails[k] = 0.0
+	if moved:
+		_carve()
+
+
 func card_count() -> int:
 	return _cards.size()
 
 
-## Le scritte della casella numero index, come si leggono (per le prove):
-## "title", "level", "life", "gauge", "pips" (una voce per tassello) e "tag".
+## Quello che si vede di un mostro (per le prove): "key", "life" (il numero, o "a terra"), "low", "gauge"
+## (quanto è piena la gemma), "pips" (quanto è piena ogni gemma delle mosse), "tag", "face" e "rect".
 func shown(index: int) -> Dictionary:
 	if index < 0 or index >= _cards.size():
 		return {}
 	var card: Card = _cards[index]
-	var pips: PackedStringArray = PackedStringArray()
-	for k: int in card.pip_states.size():
-		pips.append(pip_text(card, k))
-	return {"title": title_text(card), "level": level_text(card), "life": life_text(card), "gauge": gauge_text(card), "pips": pips, "tag": card.tag}
-
-
-static func title_text(card: Card) -> String:
-	return "%d  %s" % [card.key, card.title.to_upper()]
-
-
-static func level_text(card: Card) -> String:
-	if card.level <= 0:
-		return ""
-	if card.level_flash:
-		return "Liv. %d!" % card.level
-	return "Liv. %d · %d%%" % [card.level, floori(clampf(card.xp_share, 0.0, 1.0) * 100.0)]
+	return {"key": card.key, "life": life_text(card), "low": _is_low(card), "gauge": card.gauge, "pips": _pips(card), "tag": card.tag,
+			"face": card.sprite, "rect": rect_of(index)}
 
 
 static func life_text(card: Card) -> String:
-	if card.down_seconds >= 0.0:
-		return "A TERRA · %d s" % ceili(card.down_seconds)
-	if card.life < 0.0:
-		return ""
-	return "%d/%d" % [roundi(card.life), roundi(card.max_life)]
+	if card.is_down:
+		return "a terra"
+	return str(roundi(card.life)) if card.life >= 0.0 else ""
 
 
-static func gauge_text(card: Card) -> String:
-	if card.gauge_name == "":
-		return ""
-	return "%s %d/%d" % [card.gauge_name.to_upper(), floori(card.gauge + 0.001), roundi(card.gauge_max)]
+static func _is_low(card: Card) -> bool:
+	return card.is_down or card.life_share() < LOW_LIFE_SHARE
 
 
-static func pip_text(card: Card, k: int) -> String:
-	match card.pip_states[k]:
-		PipState.COOLING:
-			return "%.1f" % card.pip_seconds[k]
-		PipState.QUEUED:
-			return "coda %d" % card.pip_places[k]
-		PipState.DOWN:
-			return "a terra"
-	return "pronta"
-
-
-## Il colore della vita secondo quanta ne resta.
-static func life_color(card: Card) -> Color:
-	var share: float = card.life / maxf(card.max_life, 0.001)
-	if share < LOW_LIFE_SHARE:
-		return LOW_LIFE_COLOR
-	return MID_LIFE_COLOR if share < MID_LIFE_SHARE else LIFE_COLOR
-
-
-# Tutto quello che cambia il disegno di una casella, in una riga: le barre
-# contano al pixel, così un numero che scorre non ridisegna a ogni frame.
-func _card_signature(card: Card) -> String:
-	var text: String = "%s|%s|%s|%s|%d|%d|%d|%s|" % [title_text(card), level_text(card), life_text(card), gauge_text(card),
-			roundi(card.life / maxf(card.max_life, 0.001) * 240.0), roundi(card.gauge / maxf(card.gauge_max, 0.001) * 120.0),
-			roundi(card.down_seconds / maxf(card.down_total, 0.001) * 240.0), card.color.to_html()]
-	text += str(card.sprite.get_instance_id()) if card.sprite != null else "-"
+static func _pips(card: Card) -> PackedFloat32Array:
+	var shares: PackedFloat32Array = PackedFloat32Array()
 	for k: int in card.pip_states.size():
-		text += "|%s:%d:%s" % [pip_text(card, k), roundi(card.pip_shares[k] * 60.0), card.pip_colors[k].to_html()]
-	return text + "|" + card.tag + "\n"
+		shares.append(0.0 if card.pip_states[k] == PipState.DOWN else card.pip_shares[k] if card.pip_states[k] == PipState.COOLING else 1.0)
+	return shares
 
 
-func _draw() -> void:
-	if _cards.is_empty():
-		return
-	var total: float = _cards.size() * CARD_SIZE.x + (_cards.size() - 1) * CARD_GAP
-	var x: float = (size.x - total) * 0.5
-	for card: Card in _cards:
-		_draw_card(card, Vector2(x, 0.0))
-		x += CARD_SIZE.x + CARD_GAP
+## Il riquadro di un mostro sullo schermo, muso compreso.
+func rect_of(index: int) -> Rect2:
+	var at: Vector2 = _at(index)
+	return Rect2(at + Vector2(-LEFT, -FACE_TALLEST + FACE_BOTTOM), Vector2(_step() + 14.0, FACE_TALLEST - FACE_BOTTOM + KEY_AT.y + KEY_RADIUS + 7.0))
 
 
-func _draw_card(card: Card, at: Vector2) -> void:
-	var down: bool = card.down_seconds >= 0.0
-	var tint: Color = DOWN_COLOR.darkened(0.2) if down else card.color
-	var rect: Rect2 = Rect2(at, CARD_SIZE)
-	var points: PackedVector2Array = ElectricUi.shape(rect, CARD_SKEW)
-	# La casella: luce attorno, fondo del colore del mostro (spento e un po'
-	# trasparente, per vedere il gioco sotto), bordo acceso.
-	ElectricUi.outline(self, points, Color(tint, 0.12), 12.0)
-	ElectricUi.outline(self, points, Color(tint, 0.22), 6.0)
-	draw_colored_polygon(points, Color(ElectricUi.dim(tint).darkened(0.35), 0.88))
-	ElectricUi.outline(self, points, tint, 2.0)
-	# La faccina: lo sprite dello stadio (a terra, spento).
-	var face: Rect2 = Rect2(at + FACE_RECT.position, FACE_RECT.size)
-	if card.sprite != null:
-		draw_texture_rect(card.sprite, face, false, Color(0.55, 0.55, 0.62, 0.85) if down else Color.WHITE)
-	else:
-		draw_circle(face.get_center(), face.size.x * 0.32, tint)
-	var white: Color = ElectricUi.style().white
-	var left: float = at.x + TEXT_LEFT
-	var right: float = at.x + CARD_SIZE.x - TEXT_RIGHT
-	# Tasto e nome.
-	var title: String = title_text(card)
-	var title_font: Font = ElectricUi.title_font()
-	var title_size: int = ElectricUi.fit(title_font, title, 30, right - left, 0.5, 16)
-	_ink(title_font, Vector2(left, at.y + 27.0), title, title_size, DOWN_COLOR if down else white, 0.0, 0.5)
-	# Il livello, sotto la faccina.
-	var level: String = level_text(card)
-	if level != "":
-		_ink(ElectricUi.small_font(), Vector2(at.x + FACE_RECT.get_center().x - 2.0, at.y + 89.0), level, 14,
-				LEVEL_UP_COLOR if card.level_flash else white, 0.5, 0.0)
-	# La vita: barra e numero; a terra il conto alla rovescia e il rialzo che avanza.
-	var life: String = life_text(card)
-	if life != "":
-		var life_tint: Color = DOWN_COLOR if down else life_color(card)
-		var number_width: float = 0.0
-		if down:
-			_ink(ElectricUi.small_font(), Vector2(left, at.y + 45.0), life, 16, life_tint, 0.0, 0.5)
-			number_width = ElectricUi.text_width(ElectricUi.small_font(), life, 16, 0.5)
-			var bar_left: float = left + number_width + 12.0
-			_bar(Rect2(bar_left, at.y + 35.0, maxf(right - bar_left, 0.0), 9.0), 1.0 - card.down_seconds / maxf(card.down_total, 0.001), life_tint)
-		else:
-			number_width = _ink(ElectricUi.small_font(), Vector2(right, at.y + 45.0), life, 16, life_tint, 1.0, 0.5)
-			_bar(Rect2(left + 2.0, at.y + 34.0, maxf(right - left - number_width - 14.0, 0.0), 10.0), card.life / maxf(card.max_life, 0.001), life_tint)
-	# La meccanica della linea: nome, barretta, numero.
-	if card.gauge_name != "":
-		var gauge_tint: Color = (DOWN_COLOR if down else card.color).lightened(0.25)
-		var parts: PackedStringArray = gauge_text(card).rsplit(" ", true, 1)
-		var name_width: float = _ink(ElectricUi.small_font(), Vector2(left, at.y + 63.0), parts[0], 14, gauge_tint, 0.0, 0.8)
-		var value_width: float = _ink(ElectricUi.small_font(), Vector2(right, at.y + 63.0), parts[1], 15, gauge_tint, 1.0, 0.5)
-		var gauge_left: float = left + name_width + 12.0
-		_bar(Rect2(gauge_left, at.y + 54.0, maxf(right - value_width - 12.0 - gauge_left, 0.0), 7.0), card.gauge / maxf(card.gauge_max, 0.001), gauge_tint)
-	# Un tassello per mossa.
-	var pip_width: float = (right - left - (PIP_PLACES - 1) * PIP_GAP) / PIP_PLACES
-	for k: int in card.pip_states.size():
-		_draw_pip(card, k, Rect2(left + k * (pip_width + PIP_GAP), at.y + 71.0, pip_width, PIP_HEIGHT))
-	# L'avviso: un foglietto bianco che sporge dal bordo alto, a destra.
-	if card.tag != "":
-		var font: Font = ElectricUi.small_font()
-		var width: float = ElectricUi.text_width(font, card.tag, TAG_SIZE, 0.5) + 22.0
-		var note: Rect2 = Rect2(at.x + CARD_SIZE.x - width - 6.0, at.y - TAG_HEIGHT + 4.0, width, TAG_HEIGHT)
-		ElectricUi.note(self, note, tint)
-		ElectricUi.letters(self, font, note.position + Vector2(11.0, 16.0), card.tag, TAG_SIZE, ElectricUi.style().black, 0.5)
+## Il riquadro di tutta la squadra, com'è adesso (mentre si sceglie è più piccola).
+func frame() -> Rect2:
+	var whole: Rect2 = Rect2()
+	for k: int in _cards.size():
+		whole = rect_of(k) if k == 0 else whole.merge(rect_of(k))
+	return Rect2(pivot_offset + (whole.position - pivot_offset) * scale, whole.size * scale)
 
 
-func _draw_pip(card: Card, k: int, rect: Rect2) -> void:
-	var color: Color = ElectricUi.vivid(card.pip_colors[k])
-	var points: PackedVector2Array = ElectricUi.shape(rect, 2.0)
-	var state: int = card.pip_states[k]
-	if state == PipState.READY:
-		ElectricUi.outline(self, points, Color(color, 0.3), 6.0)
-		draw_colored_polygon(points, color)
-		ElectricUi.outline(self, points, color.lightened(0.5), 1.5)
-		return
-	draw_colored_polygon(points, BACK_COLOR)
-	var edge: Color = color
-	if state == PipState.COOLING:
-		var share: float = clampf(card.pip_shares[k], 0.0, 1.0)
-		if share > 0.02:
-			draw_colored_polygon(ElectricUi.shape(Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y)), 2.0), Color(ElectricUi.dim(color).darkened(0.25), 0.95))
-	elif state == PipState.QUEUED:
-		edge = ElectricUi.style().white
-	else:
-		edge = DOWN_COLOR.darkened(0.3)
-	ElectricUi.outline(self, points, edge, 2.0)
-	if state != PipState.DOWN:
-		_ink(ElectricUi.small_font(), Vector2(rect.get_center().x, rect.position.y + 15.5), pip_text(card, k), 15, ElectricUi.style().white, 0.5, 0.0)
+func _step() -> float:
+	return STEP_OF_FOUR if _cards.size() > 3 else STEP
 
 
-# Una barretta inclinata: fondo scuro e riempimento.
-func _bar(rect: Rect2, share: float, color: Color) -> void:
-	if rect.size.x < 4.0:
-		return
-	var skew: float = rect.size.y * 0.5
-	draw_colored_polygon(ElectricUi.shape(rect, skew), BACK_COLOR)
-	var filled: float = rect.size.x * clampf(share, 0.0, 1.0)
-	if filled >= 1.0:
-		draw_colored_polygon(ElectricUi.shape(Rect2(rect.position, Vector2(filled, rect.size.y)), skew), color)
+func _at(index: int) -> Vector2:
+	return Vector2(LEFT + index * _step(), size.y - UP + DROPS[index % DROPS.size()])
 
 
-# Una scritta col bordo scuro, per leggerla sopra il gioco. Torna la larghezza.
-func _ink(font: Font, at: Vector2, value: String, text_size: int, color: Color, align: float, tracking: float) -> float:
-	ElectricUi.letters(self, font, at, value, text_size, OUTLINE_COLOR, tracking, align, maxi(int(text_size / 5.0), 4))
-	return ElectricUi.letters(self, font, at, value, text_size, color, tracking, align)
+# Dove finiscono il numero della vita e, sopra, l'avviso.
+func _number_at(index: int) -> Vector2:
+	return _at(index) + Vector2(_step() - 58.0, 18.0 + TURN * (_step() - 190.0))
+
+
+func _tag_at(index: int) -> Vector2:
+	return _number_at(index) - Vector2(4.0, 76.0)
+
+
+# Quello che cambia il disegno, coi numeri arrotondati a quello che si vede.
+static func _signature_of(card: Card) -> String:
+	var text: String = "%d %s %s %d %d %s %d|" % [card.key, card.sprite.get_instance_id() if card.sprite != null else 0, life_text(card),
+			int(card.life_share() * 80.0), int(_is_low(card)), card.tag, int(card.gauge * 20.0)]
+	for share: float in _pips(card):
+		text += str(int(share * 10.0)) + " "
+	return text
+
+
+func _carve() -> void:
+	var colors: EnamelConfig = Enamel.CONFIG
+	var step: float = _step()
+	var is_tight: bool = _cards.size() > 3
+	_low.begin()
+	_keys.begin()
+	for k: int in _cards.size():
+		var card: Card = _cards[k]
+		var at: Vector2 = _at(k)
+		var tones: EnamelTones = colors.off if card.is_down else Enamel.element(card.element)
+		var long: float = step - 146.0
+		_low.flat(_placed(at, [Vector2(100, -34), Vector2(step - 40.0, -46), Vector2(step - 60.0, 8), Vector2(step - 8.0, 16), Vector2(step - 46.0, 76), Vector2(230, 92), Vector2(196, 120), Vector2(60, 116)]), colors.ink)
+		_low.rays(_placed(at, [Vector2(-22, -40), Vector2(44, -78), Vector2(150, -88), Vector2(140, 10), Vector2(156, 94), Vector2(30, 116), Vector2(-32, 104)]), tones, at + Vector2(66.0, 30.0), k * 0.3)
+		var bar: Vector2 = at + BAR_AT
+		var share: float = 0.0 if card.is_down else card.life_share()
+		_low.plate(Enamel.blade(bar, Vector2(long, BAR_TALL), TURN, BAR_TIP), tones, 12.0, bar + Vector2(28.0, 1.0).rotated(TURN), bar + Vector2(long - 24.0, 1.0).rotated(TURN),
+				BAR_TALL - 6.0, EnamelSheet.FULL if share >= 1.0 else share, _trails[k])
+		var shares: PackedFloat32Array = _pips(card)
+		for n: int in shares.size():
+			var apart: float = n * (33.0 if is_tight else 39.0)
+			_low.gem(at + Vector2((172.0 if is_tight else 178.0) + apart, 94.0 + TURN * apart), 12.0 if is_tight else 14.0,
+					colors.charge if card.pip_states[n] == PipState.QUEUED else colors.move, shares[n], 5.0 if is_tight else 6.0)
+		if card.tag != "":
+			# L'avviso è un'etichetta gialla incollata sopra il numero.
+			var tag: Vector2 = _tag_at(k)
+			var wide: float = Enamel.wide(card.tag, TAG_SIZE)
+			_keys.flat(Enamel.turned(_placed(tag, [Vector2(-wide - 10.0, -23.0), Vector2(20.0, -27.0), Vector2(14.0, 16.0), Vector2(-wide - 16.0, 19.0)]), tag, TURN), colors.shadow)
+			_keys.flat(Enamel.turned(_placed(tag, [Vector2(-wide - 14.0, -28.0), Vector2(14.0, -31.0), Vector2(9.0, 10.0), Vector2(-wide - 20.0, 13.0)]), tag, TURN), colors.bright)
+		_keys.gem(at + KEY_AT, KEY_RADIUS, tones, 0.0 if card.is_down else card.gauge, 7.0, true)
+	_low.commit()
+	_keys.commit()
+	_faces.queue_redraw()
+	_ink.queue_redraw()
+
+
+static func _placed(at: Vector2, points: PackedVector2Array) -> PackedVector2Array:
+	return Enamel.shifted(points, at)
+
+
+func _draw_faces() -> void:
+	for k: int in _cards.size():
+		var card: Card = _cards[k]
+		if card.sprite == null:
+			continue
+		var at: Vector2 = _at(k)
+		var region: Vector2 = card.face.size if card.face.has_area() else card.sprite.get_size()
+		var wide: float = minf(FACE_WIDTH, FACE_TALLEST * region.x / region.y)
+		# Fuori dal riquadro in alto e verso la barra, tagliato in basso dove finisce la carta.
+		var clip: PackedVector2Array = _placed(at, [Vector2(-60, -260), Vector2(210, -260), Vector2(176, 10), Vector2(148, 92), Vector2(30, 108), Vector2(-60, 100)])
+		Enamel.face(_faces, card.sprite, card.face, at + Vector2(FACE_CENTER, FACE_BOTTOM - wide * region.y / region.x * 0.5), wide, clip, TURN * 0.5,
+				DOWN_TINT if card.is_down else Color.WHITE)
+
+
+func _draw_ink() -> void:
+	var colors: EnamelConfig = Enamel.CONFIG
+	for k: int in _cards.size():
+		var card: Card = _cards[k]
+		var at: Vector2 = _at(k)
+		var number: Vector2 = _number_at(k)
+		Enamel.write(_ink, number, life_text(card), int((DOWN_SIZE if card.is_down else NUMBER_SIZE) * (TIGHT if _cards.size() > 3 else 1.0)), colors.danger if _is_low(card) else colors.paper, 1.0, TURN)
+		Enamel.write(_ink, _tag_at(k), card.tag, TAG_SIZE, colors.dark_ink, 1.0, TURN, false)
+		Enamel.write(_ink, at + KEY_AT + Vector2(-1.0, 18.0), str(card.key), KEY_SIZE, colors.paper, 0.5)

@@ -1,12 +1,12 @@
 class_name HudNotices
 extends HudPiece
-## Sotto l'orologio: gli avvisi, al massimo due insieme. Quelli senza nome stanno in fila e
+## A destra, sotto il radar: gli avvisi, al massimo due insieme. Quelli senza nome stanno in fila e
 ## restano qualche secondo; quelli con un nome (un conto alla rovescia, cosa fare adesso)
 ## restano finché chi li ha mandati non li toglie. Un pericolo sta davanti a tutti. Se c'è
 ## qualcuno in fila ha sempre il suo posto, anche con due conti alla rovescia aperti.
 ## Il tempo passa solo con run, che l'Hud chiama quando gli avvisi si vedono.
 
-const TOP: float = 92.0
+const TOP: float = 296.0
 const CARD: Vector2 = Vector2(420.0, 78.0)
 const RIGHT: float = 22.0
 const SKEW: float = 10.0

@@ -1,9 +1,9 @@
 class_name HudConditions
 extends HudPiece
-## Sotto il radar: le cose che durano (temporale, quarto della mappa, branco con te, chi sta
+## A sinistra, sotto il medaglione del domatore: le cose che durano (temporale, quarto della mappa, branco con te, chi sta
 ## tornando, ondata in corso), una targhetta ciascuna.
 
-const FROM: Vector2 = Vector2(30.0, 312.0)
+const FROM: Vector2 = Vector2(30.0, 352.0)
 const TAG: Vector2 = Vector2(296.0, 36.0)
 const STEP: float = 44.0
 const SKEW: float = 6.0

@@ -4,7 +4,7 @@ extends HudPiece
 ## può premere adesso (E), poi l'ultimo arrivato.
 
 ## Quanto sopra il fondo dello schermo sta il centro della scritta.
-const UP: float = 182.0
+const UP: float = 312.0
 const CAP: float = 34.0
 const TEXT_SIZE: int = 26
 const MORE_SIZE: int = 21

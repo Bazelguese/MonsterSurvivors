@@ -109,7 +109,7 @@ func _check_swap() -> void:
 	var title: String = ""
 	for label: Node in _panel(0).find_children("*", "Label", true, false):
 		title += (label as Label).text + "|"
-	_check("l'HUD lo mette nella prima casella", title.begins_with("1  " + _squad.monsters[3].name_at(0).to_upper()), title)
+	_check("l'HUD lo mette nella prima casella", title.begins_with("1  " + _squad.monsters[3].name_at(0)), title)
 	await _key(KEY_SPACE)
 	await _frames(3)
 	for k: int in 3:

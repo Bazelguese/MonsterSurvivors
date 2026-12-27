@@ -196,7 +196,7 @@ func _place_cards() -> void:
 		y += card.size.y + RIBBON_GAP
 		right = card.position.x + card.size.x
 		index += 1
-	_reroll.position = Vector2(HudCorner.clear_right(_cards.size, right - 40.0, y + 2.0 + REROLL_SIZE.y) - REROLL_SIZE.x, y + 2.0)
+	_reroll.position = Vector2(right - 40.0 - REROLL_SIZE.x, y + 2.0)
 	_reroll.size = REROLL_SIZE
 
 

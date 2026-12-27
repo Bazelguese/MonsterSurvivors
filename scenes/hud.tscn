@@ -4,11 +4,16 @@
 [ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="move_upgrades"]
 [ext_resource type="Resource" path="res://data/config/monster_health.tres" id="health_config"]
 
+[ext_resource type="Texture2D" path="res://art/tamer/tamer_bare_face.png" id="plain_face"]
+[ext_resource type="Resource" path="res://data/tamer/wardrobe.tres" id="wardrobe"]
+
 [node name="Hud" type="CanvasLayer"]
 layer = 50
 script = ExtResource("1")
 move_upgrades = ExtResource("move_upgrades")
 health_config = ExtResource("health_config")
+plain_face = ExtResource("plain_face")
+wardrobe = ExtResource("wardrobe")
 
 [node name="FocusVeil" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -22,20 +27,16 @@ color = Color(0.1, 0.2, 0.45, 0.22)
 
 [node name="TechniqueSlots" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 2
 anchor_top = 1.0
-anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -560.0
+offset_left = 14.0
 offset_top = -190.0
-offset_right = 560.0
-offset_bottom = -88.0
-grow_horizontal = 2
+offset_right = 1380.0
+offset_bottom = -36.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 12
-alignment = 1
+theme_override_constants/separation = 14
 
 [node name="RunClock" type="Label" parent="."]
 unique_name_in_owner = true

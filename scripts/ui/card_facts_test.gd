@@ -383,9 +383,9 @@ func _check_screen() -> void:
 	await get_tree().create_timer(ChoiceCard.ENTER_SECONDS + LevelUpScreen.CARD_STAGGER * 3.0 + 0.1).timeout
 	_check(cards[0].is_settled() and cards[2].is_settled() and is_equal_approx(cards[2].modulate.a, 1.0), "entrate una dopo l'altra, dopo un attimo sono tutte al loro posto")
 	# La striscia dei mostri resta fuori dal velo.
-	var strip: Control = _hud.get("_strip")
+	var strip: HudStrip = _hud.get("_strip")
 	var view: float = get_viewport().get_visible_rect().size.y
-	_check(strip.get_global_rect().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and cards[2].get_global_rect().end.y < strip.get_global_rect().position.y, "il velo finisce sopra la striscia dei mostri, le fasce stanno sopra la striscia")
+	_check(strip.frame().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and cards[2].get_global_rect().end.y < strip.frame().position.y, "il velo finisce sopra la striscia dei mostri, le fasce stanno sopra la striscia")
 	# Il mouse sulla terza fascia: va in evidenza lei, e il poster cambia.
 	await _hover(cards[2].get_global_rect().get_center())
 	_check(_screen.highlighted() == 2 and cards[2].lit and not cards[0].lit and poster.shown_name() == _poster_name(cards[2]) and poster.shown_picture() == cards[2].sprite, "mouse sulla terza fascia: in evidenza lei, il poster dice \"%s\"" % poster.shown_name())
@@ -466,13 +466,15 @@ func _check_screen() -> void:
 	for slot: int in [SCINTILLO, CIOTTOLO, SCINTILLO]:
 		three.append(_offer(_card("mossa_nuova"), slot))
 	_screen.on_cards_offered(9, three, PackedStringArray(["", "", ""]), 2)
-	await _frames(2)
+	# Aperte dalla prova, non dalla progressione: che si sta scegliendo lo dice lei all'HUD.
+	_hud.on_choosing_changed(true)
+	await get_tree().create_timer(HudCurtain.FADE_SECONDS + 0.1).timeout
 	var low: Array[ChoiceCard] = _screen.shown_cards()
 	var all_low: bool = low.size() == 3
 	for card: ChoiceCard in low:
 		all_low = all_low and (card as ChoiceRibbon).compact and card.facts.duel != "" and _all_fit(card)
 	var reroll: Control = _screen.get_node("%Reroll")
-	_check(all_low and reroll.get_global_rect().end.y <= strip.get_global_rect().position.y, "tre mosse nuove insieme: fasce basse, e la rimescolata resta sopra la striscia dei mostri (finisce a %d, la striscia comincia a %d)" % [reroll.get_global_rect().end.y, strip.get_global_rect().position.y])
+	_check(all_low and reroll.get_global_rect().end.y <= strip.frame().position.y, "tre mosse nuove insieme: fasce basse, e la rimescolata resta sopra la striscia dei mostri (finisce a %d, la striscia comincia a %d)" % [reroll.get_global_rect().end.y, strip.frame().position.y])
 	# Una carta arrivata senza fatti (dalle altre prove) si legge lo stesso.
 	var bare: CardData = CardData.new()
 	bare.display_name = "Carta di prova"
