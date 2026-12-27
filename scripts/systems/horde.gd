@@ -108,6 +108,8 @@ signal fallen_fed(source: int, share: float, both: bool)
 ## quale (quella in campo della squadra). Serve all'obiettivo "all'amo morsi
 ## da Clamp Down" (il sistema Mosse guarda quale tecnica).
 signal hooked_struck(count: int, source: int, technique: TechniqueData)
+## Una tecnica di source ha colpito un nemico che era già a terra (solo per chi ha Rimbalzo).
+signal downed_struck(source: int, technique: TechniqueData)
 ## Dei nemici hanno preso il colpo di lancio di una tecnica (quello che può
 ## far reagire, non il danno che l'area continua a fare dopo): quanti, chi
 ## l'ha lanciata e quale (quella in campo della squadra). Contano anche i
@@ -761,6 +763,13 @@ func _ready() -> void:
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
+	_mark_twin.resize(config.capacity)
+	_second_mark.resize(config.capacity)
+	_second_left.resize(config.capacity)
+	_second_shown.resize(config.capacity)
+	_pecks.resize(config.capacity)
+	_peck_time.resize(config.capacity)
+	_trawled.resize(config.capacity)
 	_armor_left.resize(config.capacity)
 	_armor_bonus.resize(config.capacity)
 	_burn_left.resize(config.capacity)
@@ -1219,6 +1228,11 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_lodge_hit[i] = null
 		_mark[i] = 0
 		_mark_left[i] = 0.0
+		_mark_twin[i] = 0
+		_second_mark[i] = 0
+		_second_shown[i] = 0
+		_pecks[i] = 0
+		_trawled[i] = 0
 		_speed[i] = data.move_speed * speed_multiplier
 		_radius[i] = data.radius
 		_attack_damage[i] = data.attack_damage
@@ -1268,7 +1282,7 @@ func _write_look(i: int) -> void:
 	_buffer[b + 17] = ring.g * dim
 	_buffer[b + 18] = ring.b * dim
 	# Il quarto numero del dato extra dice allo shader stati e segno.
-	_buffer[b + 19] = (_status[i] + _mark[i] * LOOK_MARK_STEP) / LOOK_CODE_SCALE
+	_buffer[b + 19] = (_status[i] + (_second_mark[i] if _second_shown[i] == 1 else _mark[i]) * LOOK_MARK_STEP) / LOOK_CODE_SCALE
 	if _kind_is_sprite[kind] == 1:
 		_buffer[b + 17] = _kind_element_code[kind]
 
@@ -1459,6 +1473,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var discharge: bool = deals_damage and _status[i] & STATUS_CHARGED != 0
 	if attack.fallen_feed != null and deals_damage and _state[i] == STATE_DOWNED:
 		_fallen_struck += 1
+	if not _rebounders.is_empty() and deals_damage and attack.technique != null and _state[i] == STATE_DOWNED and _rebounders.has(attack.source):
+		downed_struck.emit(attack.source, attack.technique)
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	if discharge:
 		_queue_discharge(i)
@@ -1479,6 +1495,12 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		if _hp[i] <= 0.0:
 			return knocked
 	_apply_attack_states(i, attack)
+	if not _stubborn.is_empty() and deals_damage and _stubborn.has(attack.source):
+		_peck(i, _stubborn[attack.source])
+	if not _leftovers.is_empty() and attack.technique == null and _leftovers.has(attack.source):
+		var eaten: AttackInfo = _leftovers[attack.source]
+		_leftovers.erase(attack.source)
+		_apply_attack_states(i, eaten)
 	if attack.stretches_states > 0.0:
 		_lengthen_states(i, attack.stretches_states, attack.stretch_max)
 	if attack.renews_states:
@@ -1625,7 +1647,7 @@ func status_of(i: int) -> int:
 # (rooted, vedi _rooted_before), resta invece inchiodato sul posto.
 func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void:
 	if rooted:
-		_pin_left[i] = maxf(_pin_left[i], attack.root_slowed_seconds * _effect_share(i))
+		_pin_left[i] = maxf(_pin_left[i], _deep_roots[_thorn_source[i]].seconds * _effect_share(i))
 		_knock[i] = Vector2.ZERO
 		return
 	_knock[i] = away * attack.knockback * _knock_taken(i)
@@ -1885,6 +1907,8 @@ func _count_kill(i: int) -> void:
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
 	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
+	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
+		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
 	if passed != null:
 		_pass_attack[i] = null
@@ -1925,6 +1949,8 @@ func _begin_defeat(i: int) -> void:
 	_status[i] = 0
 	_mark[i] = 0
 	_mark_left[i] = 0.0
+	_second_mark[i] = 0
+	_second_shown[i] = 0
 	_stagger[i] = 0
 	_knock[i] = Vector2.ZERO
 	_pin_left[i] = 0.0
@@ -2129,7 +2155,58 @@ func _mark_from(i: int, mark: int, attack: AttackInfo) -> void:
 		if _mark_once[i] == attack.mark_once:
 			return
 		_mark_once[i] = attack.mark_once
+	if not _twin_markers.is_empty() and _keep_twin(i, mark, attack):
+		return
 	_set_mark(i, mark, 1.0, attack.affinity, attack.mark_uses)
+
+
+# Doppia traccia: il segno di chi ha la passiva e quello di un altro stanno insieme sul
+# nemico i. Vero se il segno nuovo era già il secondo: si rinnova e basta.
+func _keep_twin(i: int, mark: int, attack: AttackInfo) -> bool:
+	var mine: int = 1 if _twin_markers.has(attack.source) else 0
+	if mark != 0 and mark == _second_mark[i]:
+		_second_left[i] = type_chart.mark_seconds
+		return true
+	if mark != 0 and _mark[i] != 0 and _mark[i] != mark and (mine == 1 or _mark_twin[i] == 1):
+		_second_mark[i] = _mark[i]
+		_second_left[i] = _mark_left[i]
+		_any_second = true
+	_mark_twin[i] = mine
+	return false
+
+
+# La reazione del secondo segno col colpo di elemento mark (-1 = niente): lo consuma.
+func _second_reaction(i: int, mark: int, first: int) -> int:
+	if _second_mark[i] == 0 or mark == 0:
+		return -1
+	var reaction: int = _reaction_of[_second_mark[i] * ELEMENT_SLOTS + mark]
+	if reaction == -1 or reaction == first:
+		return -1
+	_second_mark[i] = 0
+	_second_shown[i] = 0
+	if _hp[i] > 0.0:
+		_write_look(i)
+	return reaction
+
+
+# Puntiglio: un altro colpo di fila sul nemico i; ogni tanti gli rompe l'armatura.
+func _peck(i: int, passive: PassiveData) -> void:
+	_pecks[i] = _pecks[i] + 1 if _anim_time - _peck_time[i] <= PECK_GAP_SECONDS else 1
+	_peck_time[i] = _anim_time
+	if _pecks[i] < passive.count:
+		return
+	_pecks[i] = 0
+	for element: TypeData in _type_bit:
+		if element.element_state == TypeData.ElementState.ARMOR_BROKEN:
+			_apply_armor_break(i, element.state_amount, element.state_seconds)
+
+
+# Mangia tutto: gli stati che il nemico i aveva quando è stato sbranato.
+func _eaten_states(i: int) -> AttackInfo:
+	var bite: AttackInfo = AttackInfo.new()
+	bite.passes_states = 1.0
+	bite.source = _hit_source
+	return _copied_states(i, bite)
 
 
 # Il segno del nemico i ha fatto scattare una reazione: se ne va, o (Ripple)
@@ -2345,20 +2422,92 @@ func _flush_discharges() -> void:
 	_hit_cause = keep_cause
 
 
-## Da collegare al segnale passives_changed della squadra: le passive che
-## cambiano qualcosa nell'orda.
+## Da collegare al segnale active_passives_changed della squadra: le passive accese che
+## cambiano qualcosa nell'orda, per mostro.
 func on_passives_changed(passives: Array[PassiveData]) -> void:
-	_squad_passives = passives
+	_deep_roots = _with(passives, PassiveData.Effect.DEEP_ROOTS)
+	_twin_markers = _with(passives, PassiveData.Effect.DOUBLE_MARK)
+	_stubborn = _with(passives, PassiveData.Effect.STUBBORN)
+	_scavengers = _with(passives, PassiveData.Effect.SCAVENGER)
+	_rebounders = _with(passives, PassiveData.Effect.REBOUND)
+	_trawlers = _with(passives, PassiveData.Effect.TRAWL)
+	for source: int in _leftovers.keys():
+		if not _scavengers.has(source):
+			_leftovers.erase(source)
 
 
-## Da collegare al segnale field_changed della riserva: in riserva le passive
-## sono spente.
-func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
-	_squad_field = field
+static func _with(passives: Array[PassiveData], effect: PassiveData.Effect) -> Dictionary[int, PassiveData]:
+	var found: Dictionary[int, PassiveData] = {}
+	for i: int in passives.size():
+		if passives[i] != null and passives[i].effect == effect:
+			found[i] = passives[i]
+	return found
 
 
-var _squad_passives: Array[PassiveData] = []
-var _squad_field: PackedInt32Array = PackedInt32Array()
+## Da collegare al segnale snags_changed del combattimento: dove sono trappole e rovi della
+## squadra (Pesca a strascico).
+func on_snags_changed(spots: PackedVector2Array) -> void:
+	_trawl_spots = spots
+
+
+# Pesca a strascico: chi è all'amo passa prima sulla trappola o sui rovi più vicini a lui.
+func _trawled_to(i: int, pull: Array) -> Vector2:
+	if _trawled[i] == pull[5] or not _trawlers.has(pull[3]):
+		return pull[0]
+	var best: Vector2 = Vector2.INF
+	var nearest: float = _trawlers[pull[3]].radius
+	for spot: Vector2 in _trawl_spots:
+		var away: float = _pos[i].distance_to(spot)
+		if away <= nearest:
+			nearest = away
+			best = spot
+	if not best.is_finite():
+		return pull[0]
+	if nearest <= SNAG_REACH + _radius[i]:
+		_trawled[i] = pull[5]
+		return pull[0]
+	return best
+
+
+# Il secondo segno svanisce come il primo, e i due si danno il cambio sopra il nemico.
+func _fade_second(i: int, sim_delta: float) -> void:
+	_second_left[i] -= sim_delta
+	if _second_left[i] <= 0.0:
+		_second_mark[i] = 0
+	var shown: int = 1 if _second_mark[i] != 0 and (_mark[i] == 0 or fmod(_anim_time, TWIN_BLINK_SECONDS * 2.0) >= TWIN_BLINK_SECONDS) else 0
+	if shown != _second_shown[i] or _second_mark[i] == 0:
+		_second_shown[i] = shown
+		_write_look(i)
+
+
+# Le passive accese che riguardano i nemici: mostro -> passiva.
+var _deep_roots: Dictionary[int, PassiveData] = {}
+var _twin_markers: Dictionary[int, PassiveData] = {}
+var _stubborn: Dictionary[int, PassiveData] = {}
+var _scavengers: Dictionary[int, PassiveData] = {}
+var _rebounders: Dictionary[int, PassiveData] = {}
+var _trawlers: Dictionary[int, PassiveData] = {}
+## Mangia tutto: gli stati che ogni mostro ha mangiato e deve ancora passare.
+var _leftovers: Dictionary[int, AttackInfo] = {}
+var _trawl_spots: PackedVector2Array = PackedVector2Array()
+## Doppia traccia, per nemico: se il segno è di chi ha la passiva, e il secondo segno
+## (elemento, secondi che restano, 1 = si vede lui).
+var _mark_twin: PackedByteArray = PackedByteArray()
+var _second_mark: PackedInt32Array = PackedInt32Array()
+var _second_left: PackedFloat32Array = PackedFloat32Array()
+var _second_shown: PackedByteArray = PackedByteArray()
+var _any_second: bool = false
+## Puntiglio, per nemico: colpi di fila, e quando l'ultimo.
+var _pecks: PackedInt32Array = PackedInt32Array()
+var _peck_time: PackedFloat32Array = PackedFloat32Array()
+## Pesca a strascico, per nemico: il tiro in cui è già passato sulla trappola.
+var _trawled: PackedInt32Array = PackedInt32Array()
+## Puntiglio: oltre tanti secondi di gioco fra due colpi si ricomincia da uno.
+const PECK_GAP_SECONDS: float = 3.0
+## Pesca a strascico: a questa distanza dal centro ci è passato sopra.
+const SNAG_REACH: float = 0.3
+## Ogni quanto si danno il cambio i due segni sopra un nemico.
+const TWIN_BLINK_SECONDS: float = 0.5
 
 
 ## Da collegare al segnale tilt_changed della camera: i quad restano rivolti
@@ -2575,6 +2724,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if attack.hurts_walkers:
 			_note_wound(i, attack.damage, attack_bit)
 			_walk_on_thorns(i, attack, attack_bit)
+			if attack.sown and mark != 0 and _hp[i] > 0.0:
+				_mark_from(i, mark, attack)
 			continue
 		if attack.tick_seconds > 0.0 and attack.damage > 0.0:
 			_note_wound(i, attack.damage / attack.tick_seconds, attack_bit)
@@ -2591,6 +2742,11 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		# Reazione: la tecnica trova il segno di un altro elemento che reagisce
 		# col suo. Il segno si consuma, e vale anche se il colpo ha ucciso.
 		var reaction: int = _reaction_of[_mark[i] * ELEMENT_SLOTS + mark] if can_react and _mark[i] != 0 else -1
+		var twin: int = _second_reaction(i, mark, reaction) if _any_second and can_react else -1
+		if twin != -1:
+			if not reacting.has(twin):
+				reacting[twin] = []
+			(reacting[twin] as Array).append(i)
 		if reaction != -1:
 			_spend_mark(i)
 			if _hp[i] > 0.0:
@@ -2600,7 +2756,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if not reacting.has(reaction):
 				reacting[reaction] = []
 			(reacting[reaction] as Array).append(i)
-		elif mark != 0 and _hp[i] > 0.0:
+		elif mark != 0 and _hp[i] > 0.0 and twin == -1:
 			_mark_from(i, mark, attack)
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
 			# Respinto lontano dall'origine dell'area (chi è nella tagliola no);
@@ -2704,11 +2860,12 @@ func _inside_area(i: int, shape: TechniqueData.Shape, a: Vector2, direction: Vec
 	return rel.length_squared() <= reach * reach
 
 
-# Radici profonde: vero se il colpo ce l'ha e il nemico i, prima di prenderlo,
-# era sui rovi dello stesso autore: punto da loro negli ultimi
-# attack.root_window secondi di gioco (il colpo stesso non conta).
+# Radici profonde: vero se il colpo, di chiunque sia, spinge il nemico i mentre è sui rovi
+# di chi ha la passiva: punto da loro da poco (il colpo stesso non conta).
 func _rooted_before(i: int, attack: AttackInfo) -> bool:
-	return attack.root_slowed_seconds > 0.0 and attack.source >= 0 and _thorn_source[i] == attack.source and _anim_time - _thorn_time[i] <= attack.root_window
+	if _deep_roots.is_empty() or attack.knockback <= 0.0 or not _deep_roots.has(_thorn_source[i]):
+		return false
+	return _anim_time - _thorn_time[i] <= _deep_roots[_thorn_source[i]].interval
 
 
 # Il nemico vivo più vicino ad a fra quelli che toccano il cono o la linea
@@ -3628,6 +3785,7 @@ func _update_enemies(sim_delta: float) -> void:
 		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito
 		# (la Luce esca non i terrorizzati). Se ce n'è più d'uno, il primo.
 		var pulled: bool = false
+		var snagged: bool = false
 		if pull_count > 0 and not pinned:
 			for k: int in pull_count:
 				var pull: Array = pulls[k]
@@ -3639,6 +3797,9 @@ func _update_enemies(sim_delta: float) -> void:
 				pulled = true
 				pulled_by = k
 				goal = pull[0]
+				if not _trawl_spots.is_empty() and (pull[7] as float) > 0.0:
+					goal = _trawled_to(i, pull)
+					snagged = goal != pull[0]
 				vortex_step = (pull[2] as float) * sim_delta * _effect_share(i)
 				# La Luce esca: chi è tirato è all'amo.
 				if (pull[7] as float) > 0.0 and _hp[i] > 0.0:
@@ -3669,7 +3830,7 @@ func _update_enemies(sim_delta: float) -> void:
 					break
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
-		var gap: float = dist if to_trap and not pulled else dist - (_radius[i] + tamer_radius)
+		var gap: float = dist if (to_trap and not pulled) or snagged else dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
 		# Il segno dell'ultimo colpo svanisce da solo.
 		if _mark[i] != 0:
@@ -3677,6 +3838,8 @@ func _update_enemies(sim_delta: float) -> void:
 			if _mark_left[i] <= 0.0:
 				_mark[i] = 0
 				_write_look(i)
+		if _any_second and _second_mark[i] != 0:
+			_fade_second(i, sim_delta)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
@@ -4204,7 +4367,7 @@ func _update_enemies(sim_delta: float) -> void:
 				if _status[i] & STATUS_HOOKED != 0:
 					aim_hooked.append(p)
 				# Porta un segno che reagisce con questa tecnica?
-				if aim_row != 0 and _mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1:
+				if aim_row != 0 and (_mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1 or _any_second and _second_mark[i] != 0 and _reaction_of[_second_mark[i] * ELEMENT_SLOTS + aim_row] != -1):
 					aimed_react += 1
 				var highlight: float = AIM_HIGHLIGHT
 				var weak_up: bool = _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed
@@ -4502,6 +4665,13 @@ func _remove_dead() -> void:
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
+		_mark_twin[i] = _mark_twin[last]
+		_second_mark[i] = _second_mark[last]
+		_second_left[i] = _second_left[last]
+		_second_shown[i] = _second_shown[last]
+		_pecks[i] = _pecks[last]
+		_peck_time[i] = _peck_time[last]
+		_trawled[i] = _trawled[last]
 		_armor_left[i] = _armor_left[last]
 		_armor_bonus[i] = _armor_bonus[last]
 		_burn_left[i] = _burn_left[last]
@@ -5692,6 +5862,8 @@ func _oblivion(i: int, share: float) -> void:
 	_charge_left[i] = 0.0
 	_corrupt_left[i] = 0.0
 	_mark[i] = 0
+	_second_mark[i] = 0
+	_second_shown[i] = 0
 	_write_look(i)
 	if share > 0.0:
 		_apply_damage(i, _kind_max_hp[_type[i]] * share * count, 0, false, 1.0, false)

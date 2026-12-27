@@ -98,6 +98,8 @@ func on_bramble_grown(id: int, shape: TechniqueData.Shape, a: Vector2, b: Vector
 			continue
 		known = true
 		tuft[5] = _tuft_scale(shape, size) * grow
+		# Terra fertile: hanno preso l'elemento di un compagno.
+		tuft[8] = config.ramps.row_of(color)
 		# Passo M24: un rovo che segue la lumaca si sposta (i ciuffi di una
 		# linea stanno dove sono, quelli di un cerchio attorno al centro).
 		var moved: Vector2 = a - (tuft[1] as Vector2)

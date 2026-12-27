@@ -1081,6 +1081,8 @@ var affinity_time: float = 1.0
 ## mette la Squadra e lo toglie subito dopo). Serve a chi legge le misure più
 ## tardi: le trappole che scoppiano e la tempesta d'aghi.
 var launch_growth: float = 1.0
+## Assolo: se in coda ci sono solo mosse così, il loro carattere vale in ogni posto.
+var keeps_character: bool = false
 ## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
 var forecast: LaunchForecast
 

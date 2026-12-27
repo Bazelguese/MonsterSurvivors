@@ -149,16 +149,13 @@ var pin_seconds: float = 0.0
 ## chi era già all'amo prima del colpo (Clamp Down, Bear Trap; 1 = nessuno).
 var hook_seconds: float = 0.0
 var hooked_multiplier: float = 1.0
-## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
-## spingere via, se è sui rovi dello stesso autore (punto dai suoi rovi negli
-## ultimi root_window secondi di gioco), resta invece inchiodato sul posto per
-## root_slowed_seconds secondi di gioco. 0 = no.
-var root_slowed_seconds: float = 0.0
-var root_window: float = 0.0
 ## Il colpo è una puntura dei rovi del suo autore (la scia della lumaca, il
 ## Campo di rovi, i rovi del Frond Fan, i cerchi di Semi): l'orda si ricorda
 ## chi ha punto il nemico e quando (Radici profonde).
 var thorns: bool = false
+## Terra fertile: i rovi hanno preso l'elemento di chi li ha colpiti, e chi ci cammina ne
+## prende il segno.
+var sown: bool = false
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
@@ -298,6 +295,13 @@ func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_do
 	can_knock_down = p_can_knock_down
 
 
+## Lama rovente: il colpo lascia anche la bruciatura di element (il Fuoco), forte come
+## l'Affinità di chi colpisce. Se bruciava già di suo vale la più forte.
+func lend_burn(element: TypeData, by_affinity: float) -> void:
+	burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity)
+	burn_seconds = maxf(burn_seconds, element.state_seconds)
+
+
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
 func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
@@ -338,8 +342,6 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.pin_seconds = pin_seconds
 	copy.hook_seconds = hook_seconds
 	copy.hooked_multiplier = hooked_multiplier
-	copy.root_slowed_seconds = root_slowed_seconds
-	copy.root_window = root_window
 	copy.thorns = thorns
 	copy.affinity = affinity
 	copy.source = source
