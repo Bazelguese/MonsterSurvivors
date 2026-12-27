@@ -53,7 +53,18 @@ Domande (una volta sola) → sciarpa del suo colore e tre mostri fra cui sceglie
 
 ## 1b. La regia delle domande: il lago (approvata)
 
-**Stato: approvata da Davide il 2026-12-27 ("Sì, col riflesso"). Fatto R1 lo stesso giorno, aspetta il suo giudizio.** Giudizio suo sulla prima versione: *"Buona base ma serve più pathos, più ambiente più cinema"*. Testi, punti e sciarpe restano quelli di sopra: cambia dove succede e come si guarda. Bozza e sorgenti in `docs/bozze/domande/`.
+**Stato: approvata da Davide il 2026-12-27 ("Sì, col riflesso"). Fatto R1 lo stesso giorno (giudizio: "Ok bello"), poi la ripresa unica con dentro R2 e il riflesso, che aspetta il suo giudizio.** Giudizio suo sulla prima versione: *"Buona base ma serve più pathos, più ambiente più cinema"*. Testi, punti e sciarpe restano quelli di sopra: cambia dove succede e come si guarda. Bozza e sorgenti in `docs/bozze/domande/`.
+
+`[D]` **Una ripresa sola** (Davide, 2026-12-27, dopo R1): *"vorrei che fosse sempre un piano sequenza, il passaggio in nero non è necessario fintanto che è nel lago, anzi, ne approfitterei per giocare con movimenti di camera, regia, cose speciali, d'effetto"*. Il nero resta solo quando si arriva al lago e quando si parte. Il percorso, `[C]`:
+
+1. Si apre su quello che sembra il mondo ed è il suo riflesso: la camera si ribalta e si scopre l'acqua.
+2. Scende a pelo d'acqua mentre si srotolano le sciarpe.
+3. Gli gira attorno mentre la sciarpa lo avvolge, fino al volto.
+4. Gli passa sopra la testa e torna alle spalle: la luna si copre, il temporale è lontano. Alla risposta, un lampo.
+5. La luna si gonfia mentre lui resta grande uguale (la camera arretra e stringe), diventa rossa, e sull'altra riva si aprono gli occhi.
+6. Gira fino a guardarlo in faccia: tutto si calma e dall'acqua salgono le luci.
+7. Il mondo si capovolge: nel riflesso, accanto a lui, c'è chi ama. A chi ha detto "No" diventano rossi i suoi occhi.
+8. Un altro mezzo giro, il mondo torna dritto e arrivano i tre mostri.
 
 **L'idea:** non più scritte sul nero ma un luogo solo, vero, in 3D: un lago fermo di notte, una luna enorme, un albero morto, il domatore di spalle in piedi sull'acqua. Ogni domanda è un'inquadratura, e **il mondo reagisce alla risposta**. L'unico colore di tutta la scena è la sciarpa.
 
@@ -67,11 +78,11 @@ Domande (una volta sola) → sciarpa del suo colore e tre mostri fra cui sceglie
 | Se chi ami diventasse un mostro | L'immagine si capovolge: si guarda il riflesso. Accanto a lui, **solo nell'acqua**, c'è qualcuno di viola con gli occhi rossi e la stessa sciarpa | Di nuovo le due note dell'inizio |
 | Chi viene con te | Tre sagome con gli occhi accesi arrivano sull'acqua; quella guardata prende i suoi colori | Archi che si aprono |
 
-`[D]` **Nel riflesso c'è la persona amata, corrotta.** `[C]` A chi ha risposto "No", accanto non c'è nessuno, e sono gli occhi del suo stesso riflesso a diventare rossi (non ancora filmato).
+`[D]` **Nel riflesso c'è la persona amata, corrotta.** `[C]` A chi ha risposto "No", accanto non c'è nessuno, e sono gli occhi del suo stesso riflesso a diventare rossi.
 
 `[D]` **Prima di scegliere il colore il domatore non ha nessuna sciarpa**, e la sciarpa si avvolge attorno a lui con un'animazione vera (Davide, 2026-12-27).
 
-**Passi, uno alla volta:** R1 il lago e le prime due domande, coi due rami; R2 le tre domande di mezzo, ognuna con la sua reazione; R3 il riflesso e i tre mostri; R4 musica e suoni, che seguono i tasti di chi gioca.
+**Passi, uno alla volta:** R1 il lago e le prime due domande, coi due rami; R2 le tre domande di mezzo, ognuna con la sua reazione (fatto, con la ripresa unica); R3 il riflesso (fatto) e i tre mostri in 3D sull'acqua (da fare); R4 musica e suoni, che seguono i tasti di chi gioca.
 
 ## 2. La sciarpa
 

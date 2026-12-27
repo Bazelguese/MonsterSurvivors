@@ -86,14 +86,17 @@ func _process(delta: float) -> void:
 	match _state.beat:
 		QuestionsState.Beat.SAYING:
 			if _state.time >= _saying_seconds():
-				_enter(QuestionsState.Beat.FADING if _state.count() == 0 else QuestionsState.Beat.ASKING)
-		QuestionsState.Beat.ANSWERED:
-			if _state.time >= _answered_seconds():
-				# Dalla sciarpa in volo a lui da vicino si stacca in piena azione, senza buio.
-				if _state.kind == QuestionsState.Kind.SCARVES:
+				if _state.count() == 0:
 					_turn_page()
 				else:
+					_enter(QuestionsState.Beat.ASKING)
+		QuestionsState.Beat.ANSWERED:
+			if _state.time >= _answered_seconds():
+				# Finché si è sul lago è una ripresa sola: il buio viene solo quando se ne esce.
+				if _state.kind == QuestionsState.Kind.MONSTERS:
 					_enter(QuestionsState.Beat.FADING)
+				else:
+					_turn_page()
 		QuestionsState.Beat.FADING:
 			if _state.time >= config.fade_seconds:
 				_enter(QuestionsState.Beat.DARK)
@@ -146,6 +149,7 @@ func _ask(question: QuestionData) -> void:
 func _enter(beat: QuestionsState.Beat) -> void:
 	_state.beat = beat
 	_state.time = 0.0
+	_state.lasts = 0.0
 
 
 # Quanto ci mette la frase, prima che si possa rispondere.
@@ -181,6 +185,7 @@ func _choose(which: int) -> void:
 			_view.greet(which)
 	choice_changed.emit(true)
 	_enter(QuestionsState.Beat.ANSWERED)
+	_state.lasts = _answered_seconds()
 	_view.answer()
 
 

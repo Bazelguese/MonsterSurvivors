@@ -7,22 +7,39 @@
 [ext_resource type="PackedScene" path="res://scenes/lake_tamer.tscn" id="tamer"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_black.png" id="black"]
 [ext_resource type="PackedScene" path="res://art/tamer/lake_moves.glb" id="moves"]
+[ext_resource type="Resource" path="res://data/tamer/sets/bare.tres" id="lost"]
+
+[sub_resource type="Resource" id="open"]
+script = ExtResource("shot")
+eye_from = Vector3(1.22, 0.5, 13.5)
+eye_to = Vector3(1.12, 0.5, 12.9)
+look_from = Vector3(-3.7, -3.7, -3)
+look_to = Vector3(-3.6, -3.5, -3)
+fov_from = 36.0
+fov_to = 36.0
+seconds = 6.0
+roll = -180.0
+wind = 0.35
+clear = 0.6
 
 [sub_resource type="Resource" id="love"]
 script = ExtResource("shot")
-eye_from = Vector3(1.22, 0.4, 13.5)
+eye_from = Vector3(1.1, 0.45, 11.6)
 eye_to = Vector3(0.86, 0.55, 9.6)
-look_from = Vector3(-3.7, 2.1, -3)
+look_from = Vector3(-3.5, 2.0, -3)
 look_to = Vector3(-3.1, 1.95, -3)
-fov_from = 36.0
+fov_from = 35.0
 fov_to = 33.0
-seconds = 9.0
-open_seconds = 3.8
-words_after = 4.2
+seconds = 7.0
+wait = 3.4
+travel = 3.6
+words_after = 6.4
 text_at = Vector2(560, 400)
 text_width = 900.0
 answers_at = Vector2(560, 622)
 answers_width = 700.0
+watch = Vector3(0, 0.2, 0)
+watch_share = 0.8
 
 [sub_resource type="Resource" id="scarves"]
 script = ExtResource("shot")
@@ -33,8 +50,12 @@ look_to = Vector3(1.2, 2.7, -3)
 fov_from = 46.0
 fov_to = 44.0
 seconds = 7.0
-open_seconds = 0.9
-words_after = 2.6
+travel = 3.6
+rise = -0.5
+widen = 1.12
+lean = 7.0
+words_after = 3.4
+wind = 1.8
 text_at = Vector2(960, 1022)
 text_width = 1780.0
 answers_at = Vector2(960, 1032)
@@ -49,8 +70,9 @@ look_to = Vector3(-1.75, 1.8, -3)
 fov_from = 46.0
 fov_to = 44.0
 seconds = 9.0
-open_seconds = 1.4
-words_after = 2.2
+travel = 5.0
+words_after = 3.4
+wind = 0.0
 text_at = Vector2(480, 640)
 text_width = 760.0
 answers_at = Vector2(960, 1032)
@@ -58,19 +80,22 @@ answers_width = 1780.0
 
 [sub_resource type="Resource" id="face"]
 script = ExtResource("shot")
-eye_from = Vector3(0.95, 1.15, -2.15)
+eye_from = Vector3(0.62, 1.4, -1.75)
 eye_to = Vector3(0.42, 1.52, -1.5)
-look_from = Vector3(-0.05, 1.4, 0.2)
+look_from = Vector3(-0.03, 1.48, 0.2)
 look_to = Vector3(-0.02, 1.52, 0.2)
-fov_from = 34.0
+fov_from = 32.0
 fov_to = 29.0
 seconds = 4.0
-open_seconds = 0.0
+wait = 0.25
+travel = 4.9
+side = 1
+rise = -0.1
 words_after = 9.0
-text_at = Vector2(960, 800)
-text_width = 900.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+watch = Vector3(0, 1.25, 0)
+watch_share = 0.6
 
 [sub_resource type="Resource" id="q0"]
 script = ExtResource("shot")
@@ -81,26 +106,38 @@ look_to = Vector3(0.8, 1.36, -6)
 fov_from = 40.0
 fov_to = 37.0
 seconds = 9.0
-open_seconds = 0.7
-words_after = 0.8
+travel = 4.4
+side = 1
+rise = 1.5
+apart = 1.35
+lean = -14.0
+words_after = 3.5
+wind = 1.7
+storm = 1.0
+light = 0.8
 text_at = Vector2(530, 770)
 text_width = 940.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+watch = Vector3(0, 1.35, 0)
+watch_share = 0.95
+clear = 0.7
 
 [sub_resource type="Resource" id="q1"]
 script = ExtResource("shot")
-eye_from = Vector3(-1.9, 0.55, 3.6)
-eye_to = Vector3(-1.45, 0.7, 2.9)
-look_from = Vector3(1.2, 1.75, -6)
-look_to = Vector3(1.2, 1.65, -6)
-fov_from = 40.0
-fov_to = 38.0
+eye_from = Vector3(0.72, 0.8, 7.4)
+eye_to = Vector3(0.54, 0.9, 6.4)
+look_from = Vector3(-4.6, 1.75, -12.9)
+look_to = Vector3(-4.6, 1.75, -12.9)
+fov_from = 27.0
+fov_to = 25.0
 seconds = 9.0
-open_seconds = 0.7
-words_after = 0.8
-text_at = Vector2(560, 770)
-text_width = 900.0
+travel = 5.0
+words_after = 3.9
+wind = 0.6
+fear = 1.0
+text_at = Vector2(540, 470)
+text_width = 760.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
 
@@ -113,28 +150,44 @@ look_to = Vector3(0.95, 1.25, 1.2)
 fov_from = 38.0
 fov_to = 36.0
 seconds = 9.0
-open_seconds = 0.7
-words_after = 0.8
+travel = 5.0
+side = 1
+rise = -0.75
+widen = 1.15
+lean = 8.0
+words_after = 3.9
+wind = 0.4
+lights = 1.0
 text_at = Vector2(520, 560)
 text_width = 640.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+watch = Vector3(0, 0.95, 0)
+watch_share = 0.85
 
 [sub_resource type="Resource" id="q3"]
 script = ExtResource("shot")
-eye_from = Vector3(0.95, 0.42, 7.6)
-eye_to = Vector3(0.62, 0.6, 6)
-look_from = Vector3(-2.6, 1.75, -3)
-look_to = Vector3(-2.4, 1.7, -3)
-fov_from = 36.0
-fov_to = 34.0
+eye_from = Vector3(0.3, 0.62, -6.0)
+eye_to = Vector3(0.2, 0.58, -5.5)
+look_from = Vector3(-0.5, -0.88, 0)
+look_to = Vector3(-0.5, -0.88, 0)
+fov_from = 25.0
+fov_to = 24.0
 seconds = 9.0
-open_seconds = 0.7
-words_after = 0.8
-text_at = Vector2(560, 560)
-text_width = 800.0
+roll = 180.0
+travel = 4.8
+words_after = 3.9
+wind = 0.12
+light = 0.85
+lights = 0.5
+clear = 1.0
+shows_lost = true
+text_at = Vector2(500, 480)
+text_width = 700.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+watch = Vector3(0, 0.3, 0)
+watch_share = 0.5
 
 [sub_resource type="Resource" id="monsters"]
 script = ExtResource("shot")
@@ -145,35 +198,20 @@ look_to = Vector3(0, 1.45, -9)
 fov_from = 44.0
 fov_to = 42.0
 seconds = 9.0
-open_seconds = 0.9
-words_after = 0.8
+roll = 360.0
+travel = 4.2
+rise = 0.5
+words_after = 3.4
+light = 0.55
+lights = 0.35
 text_at = Vector2(960, 225)
 text_width = 1080.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
 
-[sub_resource type="Resource" id="flight"]
-script = ExtResource("shot")
-eye_from = Vector3(-1.55, 1.05, 4.1)
-eye_to = Vector3(-1.55, 1.05, 4.1)
-look_from = Vector3(0.15, 1.75, -2.6)
-look_to = Vector3(0.15, 1.75, -2.6)
-fov_from = 42.0
-fov_to = 42.0
-
-[sub_resource type="Resource" id="alone_flight"]
-script = ExtResource("shot")
-eye_from = Vector3(0.15, 1.9, 4.6)
-eye_to = Vector3(0.15, 1.9, 4.6)
-look_from = Vector3(-0.85, 1.75, -3)
-look_to = Vector3(-0.85, 1.75, -3)
-fov_from = 42.0
-fov_to = 42.0
-
 [resource]
 script = ExtResource("cfg")
-flight_shot = SubResource("flight")
-alone_flight_shot = SubResource("alone_flight")
+open_shot = SubResource("open")
 love_shot = SubResource("love")
 scarves_shot = SubResource("scarves")
 alone_shot = SubResource("alone")
@@ -185,3 +223,6 @@ tamer_scene = ExtResource("tamer")
 tamer_model = ExtResource("model")
 other_scarf = ExtResource("black")
 moves = ExtResource("moves")
+unroll_after = 2.0
+alone_unroll_after = 5.0
+lost_set = ExtResource("lost")

@@ -4,7 +4,8 @@ extends TextureRect
 ## lontani, foschia, un albero morto da cui pendono le sciarpe, e il domatore in piedi sull'acqua che lo
 ## rispecchia. Un mondo 3D suo, che disegna solo da aperto, a tempo reale. Non sa niente delle domande:
 ## QuestionsView gli dice che inquadratura fare, quali sciarpe appendere, quale guardare e quale mandargli.
-## Il riflesso è una seconda camera capovolta sotto il pelo dell'acqua. Numeri: LakeConfig.
+## Il riflesso è una seconda camera capovolta sotto il pelo dell'acqua. La ripresa è una sola, senza stacchi:
+## la fa LakeCamera; ogni inquadratura (LakeShot) porta anche il suo tempo sul lago. Numeri: LakeConfig.
 
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
 const FILTER: PackedScene = preload("res://scenes/hd2d_filter.tscn")
@@ -17,7 +18,21 @@ const WRAP: StringName = &"scarf"
 ## Cosa vede ogni camera: tutto il resto sta nel primo strato, l'acqua no nel riflesso.
 const ALL: int = 1
 const LAKE: int = 2
+## Chi si vede solo nel riflesso.
+const LOST: int = 4
 const FAR: float = 600.0
+const EYES: Shader = preload("res://shaders/lake_eyes.gdshader")
+const LIGHTS: Shader = preload("res://shaders/lake_lights.gdshader")
+## Gli occhi sull'altra riva: quante paia, quanto lontane, da che parte (attorno alla luna) e quanto grandi.
+const EYE_COUNT: int = 46
+const EYE_FAR: Vector2 = Vector2(68.0, 84.0)
+const EYE_WIDE: float = 0.62
+const EYE_SIZE: Vector2 = Vector2(0.75, 1.7)
+const LIGHT_COUNT: int = 260
+const LIGHT_REACH: Vector2 = Vector2(1.3, 15.0)
+## Un lampo ogni tanti secondi, e quanto dura: mai due vicini.
+const FLASH_EVERY: Vector2 = Vector2(2.4, 4.2)
+const FLASH_SECONDS: float = 0.75
 ## Le file di monti: quanto lontane, alte, frastagliate, e i colori in basso e in alto.
 const RIDGES: Array[Array] = [
 	[190.0, 13.0, 3.0, Color(0.16, 0.205, 0.245), Color(0.115, 0.155, 0.20)],
@@ -38,6 +53,7 @@ var _mirror: SubViewport
 var _camera: Camera3D
 var _under: Camera3D
 var _tamer: TamerModel
+var _lost: TamerModel
 var _water: ShaderMaterial
 # Chi si muove da solo e chi si spegne con la luna.
 var _living: Array[ShaderMaterial] = []
@@ -47,11 +63,25 @@ var _colors: Array[ScarfColorData] = []
 var _flight: ScarfFlight
 var _sheets: Dictionary[Texture2D, Texture2D] = {}
 var _hooks: PackedVector3Array = PackedVector3Array()
+var _eye_way: LakeCamera = LakeCamera.new()
 var _shot: LakeShot
 var _shot_time: float = 0.0
-# Da dove arriva la camera quando non stacca ma ci va: occhio, dove guarda, angolo; e in quanti secondi.
-var _left: Array = []
-var _glide: float = 0.0
+var _sky: ShaderMaterial
+var _eyes: ShaderMaterial
+var _lights_skin: ShaderMaterial
+# Quello che sta succedendo sul lago (0-1), sempre in cammino verso quello che vuole l'inquadratura.
+var _storm: float = 0.0
+var _fear: float = 0.0
+var _glow: float = 0.0
+var _clear: float = 0.0
+var _there: float = 0.0
+var _flash_wait: float = 0.0
+var _flash_age: float = INF
+var _flash_side: float = 0.0
+var _flash: float = 0.0
+var _pulse_age: float = INF
+# I fogli delle sciarpe ancora da cucire: uno per fotogramma, finché lo schermo è nero.
+var _to_sew: Array[Texture2D] = []
 var _clock: float = 0.0
 var _hang_time: float = 0.0
 var _hang_wait: Vector3 = Vector3.ZERO
@@ -86,6 +116,9 @@ func _ready() -> void:
 	_build_fog()
 	_build_tree()
 	_build_tamer()
+	_build_lost()
+	_build_eyes()
+	_build_lights()
 	var filter: Hd2dFilter = FILTER.instantiate() as Hd2dFilter
 	filter.config = config.filter
 	_world.add_child(filter)
@@ -107,17 +140,28 @@ func _ready() -> void:
 
 # --- Quello che gli si chiede ----------------------------------------------------------------
 
-## Si apre, da capo: nessuna sciarpa, vento leggero, luna piena.
-func start() -> void:
+## Si apre, da capo: nessuna sciarpa, vento leggero, luna piena. I fogli di queste sciarpe si cuciono subito,
+## finché è buio: dopo la camera non si ferma più e non deve esitare.
+func start(scarves: Array[ScarfColorData] = []) -> void:
 	_world.size = _sharp_size()
 	_mirror.size = Vector2i(Vector2(_world.size) * config.mirror_share)
 	_take_down()
 	_is_alone = false
-	_wind = config.breeze
-	_wind_goal = config.breeze
 	_light = 1.0
-	_light_goal = 1.0
+	_storm = 0.0
+	_fear = 0.0
+	_glow = 0.0
+	_clear = 0.0
+	_there = 0.0
+	_pulse_age = INF
+	_tamer.paint(&"red_eyes", 0.0)
+	_to_sew.clear()
+	for scarf: ScarfColorData in scarves:
+		if not _sheets.has(scarf.cloth):
+			_to_sew.append(scarf.cloth)
 	wear(null)
+	cut_to(config.open_shot)
+	_wind = _wind_goal
 	_set_running(true)
 
 
@@ -131,18 +175,25 @@ func is_running() -> bool:
 	return _running
 
 
-## Un'altra inquadratura, di colpo.
+## Un'altra inquadratura, di colpo: solo a schermo buio, e per le prove.
 func cut_to(shot: LakeShot) -> void:
-	_shot = shot
-	_shot_time = 0.0
-	_glide = 0.0
+	_eye_way.cut_to(shot)
+	_feel(shot)
 
 
-## Ci arriva da dov'è, senza stacco.
-func glide_to(shot: LakeShot, seconds: float) -> void:
-	_left = _view()
-	cut_to(shot)
-	_glide = seconds
+## Ci arriva da dov'è, senza stacco, e il lago cambia intanto.
+func go(shot: LakeShot) -> void:
+	_eye_way.go(shot)
+	_feel(shot)
+
+
+## Un cerchio largo parte dai suoi piedi: ha risposto.
+func pulse() -> void:
+	_pulse_age = 0.0
+
+
+func camera() -> LakeCamera:
+	return _eye_way
 
 
 ## Appende queste sciarpe; si srotolano una dopo l'altra. Una sola = quella di chi non ama nessuno.
@@ -152,10 +203,7 @@ func hang(scarves: Array[ScarfColorData]) -> void:
 	var is_single: bool = scarves.size() == 1
 	_hang_time = 0.0
 	_hang_wait = Vector3(config.alone_unroll_after, 0.0, config.alone_unroll_seconds) if is_single else Vector3(config.unroll_after, config.unroll_gap, config.unroll_seconds)
-	_wind_goal = _wind_goal if is_single else config.gust
 	for k: int in scarves.size():
-		# Il suo foglio si cuce adesso, a schermo buio: alla scelta il gioco non deve esitare.
-		_sheet_of(scarves[k].cloth)
 		var x: float = config.alone_hook if is_single else lerpf(config.hooks.x, config.hooks.y, k / (scarves.size() - 1.0))
 		_hooks.append(config.tree_at + LakeTree.hook(x - config.tree_at.x) + Vector3(0.0, 0.02, 0.07))
 		var strip: LakeScarf = LakeScarf.new()
@@ -184,10 +232,14 @@ func send(which: int) -> void:
 	_sent = which
 	_sent_time = 0.0
 	_tamer.dye(_sheet_of(_colors[which].cloth))
+	_lost.paint(&"own_sheet", _sheet_of(_colors[which].cloth))
+	var tone: Color = _colors[which].shades[3].lerp(Color(0.93, 0.88, 0.79), 0.25 if _strips.size() > 1 else 0.6)
+	_lights_skin.set_shader_parameter(&"tone", Vector3(tone.r, tone.g, tone.b))
 	_tamer.perform(WRAP, config.move_blend)
 	_flight = ScarfFlight.new()
 	_flight.setup(config, _strips[which], _tamer.skeleton())
-	glide_to(config.flight_shot if _strips.size() > 1 else config.alone_flight_shot, config.flight_seconds * 1.25)
+	# La camera gli gira attorno dalla stessa parte della sciarpa, fino al volto.
+	go(config.tamer_shot)
 
 
 ## Se la stava ancora mettendo, ce l'ha già.
@@ -195,7 +247,6 @@ func settle() -> void:
 	if _sent >= 0:
 		_tamer.paint(&"bare", 0.0)
 	_take_down()
-	_wind_goal = 0.0 if _is_alone else config.breeze
 
 
 ## Senza sciarpa (null) o con questa addosso, da subito.
@@ -211,11 +262,6 @@ func be_alone() -> void:
 	_is_alone = true
 	_wind_goal = 0.0
 	_light_goal = config.alone_light
-
-
-## Quanta luce c'è, da qui in poi.
-func shine(share: float) -> void:
-	_light_goal = share
 
 
 ## Dove si vede la sciarpa k, in pixel dello schermo: una colonna, dal ramo alla punta.
@@ -258,39 +304,74 @@ func tamer() -> TamerModel:
 func advance(delta: float) -> void:
 	_clock += delta
 	_shot_time += delta
+	_pulse_age += delta
+	if not _to_sew.is_empty():
+		_sheet_of(_to_sew.pop_back())
 	_wind = lerpf(_wind, _wind_goal, 1.0 - exp(-delta / config.wind_seconds))
 	_light = lerpf(_light, _light_goal, 1.0 - exp(-delta / config.light_seconds))
+	_eye_way.advance(delta)
 	_aim()
+	_change(delta)
 	for one: ShaderMaterial in _living:
 		one.set_shader_parameter(&"clock", _clock)
 	for one: ShaderMaterial in _lit:
 		one.set_shader_parameter(&"dim", _light)
-	_tamer.paint(&"dim", lerpf(1.0, _light, 0.6))
+	# Il lampo accende anche lui.
+	_tamer.paint(&"dim", lerpf(1.0, _light, 0.6) + _flash * 0.9)
+	_tamer.paint(&"rim_strength", config.rim_strength * (1.0 + _flash * 1.6))
 	_water.set_shader_parameter(&"rough", minf(_wind, 1.2))
 	var rings: Array[Vector4] = []
 	for k: int in 3:
 		var age: float = fmod(_clock + k * config.ring_every / 3.0, config.ring_every)
 		rings.append(Vector4(0.05 * k, 0.0, age, 0.7 * minf(_wind, 1.0)))
+	# Quello della risposta: più forte e più svelto.
+	rings.append(Vector4(0.0, 0.0, _pulse_age * 1.7, 2.4) if _pulse_age < 5.0 else Vector4.ZERO)
 	_water.set_shader_parameter(&"rings", rings)
 	_swing(delta)
 
 
-# La camera va piano verso dove deve arrivare e non si ferma mai del tutto.
-func _view() -> Array:
-	var share: float = 1.0 - exp(-_shot_time / _shot.seconds)
-	var view: Array = [_shot.eye_from.lerp(_shot.eye_to, share), _shot.look_from.lerp(_shot.look_to, share), lerpf(_shot.fov_from, _shot.fov_to, share)]
-	if _shot_time < _glide:
-		var near: float = smoothstep(0.0, 1.0, _shot_time / _glide)
-		for k: int in 3:
-			view[k] = lerp(_left[k], view[k], near)
-	return view
+# Il tempo che vuole questa inquadratura; con chi non ama nessuno c'è meno luce e meno vento.
+func _feel(shot: LakeShot) -> void:
+	_shot = shot
+	_shot_time = 0.0
+	_wind_goal = shot.wind * (config.alone_wind if _is_alone else 1.0)
+	# A lui, avuta la sua sciarpa, un po' di luce torna.
+	var has_scarf: bool = _sent >= 0 or _tamer.painted(&"bare") == 0.0
+	_light_goal = shot.light * (1.0 if not _is_alone else config.alone_light_after if has_scarf else config.alone_light)
+	_flash_wait = config.flash_after
+
+
+# Temporale, paura, luci e riflesso vanno verso quello che vuole l'inquadratura.
+func _change(delta: float) -> void:
+	_storm = move_toward(_storm, _shot.storm, delta / config.storm_seconds)
+	_fear = move_toward(_fear, _shot.fear, delta / (config.fear_seconds if _shot.fear > _fear else config.calm_seconds))
+	_glow = move_toward(_glow, _shot.lights, delta / config.lights_seconds)
+	_clear = move_toward(_clear, _shot.clear, delta / config.calm_seconds)
+	var shows: bool = _shot.shows_lost and _shot_time >= config.lost_after
+	_there = move_toward(_there, 1.0 if shows else 0.0, delta / (config.lost_seconds if shows else config.lost_seconds * 0.4))
+	_flash_age += delta
+	_flash_wait -= delta
+	if _shot.storm > 0.3 and _flash_wait <= 0.0:
+		_flash_age = 0.0
+		_flash_wait = randf_range(FLASH_EVERY.x, FLASH_EVERY.y)
+		_flash_side = randf_range(-0.7, 0.7)
+	_flash = smoothstep(0.0, 0.06, _flash_age) * pow(maxf(1.0 - _flash_age / FLASH_SECONDS, 0.0), 2.0) * _storm
+	for pair: Array in [[&"storm", _storm], [&"fear", _fear], [&"flash", _flash], [&"flash_at", _flash_side]]:
+		_sky.set_shader_parameter(pair[0], pair[1])
+	_eyes.set_shader_parameter(&"fear", _fear)
+	_lights_skin.set_shader_parameter(&"amount", _glow)
+	_water.set_shader_parameter(&"clear", _clear)
+	# A chi non ama nessuno non compare nessuno: diventano rossi gli occhi del suo stesso riflesso.
+	_tamer.paint(&"red_eyes", smoothstep(0.5, 1.0, _there) if _is_alone else 0.0)
+	_lost.visible = _there > 0.0 and not _is_alone
+	_lost.paint(&"there", _there * 1.1)
+	_lost.paint(&"clock", _clock)
 
 
 func _aim() -> void:
-	var view: Array = _view()
-	var eye: Vector3 = view[0] + Vector3(sin(_clock * 0.5), sin(_clock * 0.37) * 0.8, 0.0) * config.sway
-	_camera.fov = view[2]
-	_camera.look_at_from_position(eye, view[1])
+	var eye: Vector3 = _eye_way.eye() + Vector3(sin(_clock * 0.5), sin(_clock * 0.37) * 0.8, 0.0) * config.sway
+	_camera.fov = _eye_way.fov()
+	_camera.transform = Transform3D(_eye_way.basis(), eye)
 	# La stessa camera vista allo specchio; l'immagine esce capovolta e la rigira l'acqua.
 	var own: Transform3D = _camera.transform
 	var flip: Vector3 = Vector3(1.0, -1.0, 1.0)
@@ -343,6 +424,7 @@ func _build_sky() -> void:
 	ball.radius = 400.0
 	ball.height = 800.0
 	var skin: ShaderMaterial = _skin(SKY, true, true)
+	_sky = skin
 	skin.set_shader_parameter(&"moon", config.moon)
 	skin.set_shader_parameter(&"moon_size", config.moon_size)
 	_put(ball, skin, Vector3.ZERO)
@@ -405,6 +487,83 @@ func _build_tamer() -> void:
 	_tamer.config = config.tamer_model
 	_world.add_child(_tamer)
 	_dress()
+
+
+# La persona amata, corrotta: sta accanto a lui ma la vede solo la camera del riflesso.
+func _build_lost() -> void:
+	_lost = config.tamer_scene.instantiate() as TamerModel
+	_lost.config = config.tamer_model
+	_world.add_child(_lost)
+	var look: TamerLook = TamerLook.new()
+	look.put_all(config.lost_set)
+	look.own_scarf = config.other_scarf
+	_lost.wear_look(look, null)
+	var other: Array[Texture2D] = [_lost.wardrobe.scarves[0]]
+	for piece: TamerPieceData in look.pieces(null, _lost.wardrobe):
+		other.append(piece.cloth)
+	_lost.paint(&"other_cloth", TamerOutfit.sew(other))
+	_lost.paint(&"moon_direction", config.moon + Vector3.UP * 0.3)
+	_lost.paint(&"lost", 1.0)
+	var corner: Vector2 = Vector2(TamerOutfit._corner(1 + TamerPieceData.Slot.HEAD))
+	_lost.paint(&"eye_spots", (Vector4(corner.x, corner.y, corner.x, corner.y) + config.lost_eyes) * 0.5)
+	_lost.shade(&"shadow_color", Color.TRANSPARENT)
+	_lost.set_feet_light(Color.TRANSPARENT, 0.0, 0.0)
+	_lost.position = config.lost_at
+	_lost.face_now(Vector2(config.moon.x, config.moon.z))
+	_lost.stand()
+	_lost.body().layers = LOST
+	_lost.visible = false
+	_under.cull_mask = ALL | LOST
+
+
+# Le paia d'occhi sulla riva sotto la luna, e le luci che salgono dall'acqua: un disegno solo per tutte.
+func _build_eyes() -> void:
+	_eyes = _skin(EYES, true, false)
+	_eyes.render_priority = 5
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = config.tree_seed
+	var crowd: MultiMesh = _crowd(EYE_COUNT)
+	var middle: float = atan2(config.moon.x, -config.moon.z)
+	for k: int in EYE_COUNT:
+		# Sparsi, non in fila: uno per spicchio, con un po' di disordine.
+		var angle: float = middle + ((k + dice.randf_range(0.1, 0.9)) / EYE_COUNT - 0.5) * 2.0 * EYE_WIDE
+		var far: float = dice.randf_range(EYE_FAR.x, EYE_FAR.y)
+		var size: float = dice.randf_range(EYE_SIZE.x, EYE_SIZE.y)
+		var turned: Basis = Basis(Vector3.UP, -angle).scaled_local(Vector3.ONE * size)
+		crowd.set_instance_transform(k, Transform3D(turned, Vector3(sin(angle) * far, dice.randf_range(0.5, 3.4), -cos(angle) * far)))
+		crowd.set_instance_color(k, Color(dice.randf(), dice.randf_range(-0.0, 1.0), dice.randf()))
+	_put_crowd(crowd, _eyes)
+
+
+func _build_lights() -> void:
+	_lights_skin = _skin(LIGHTS, true, false)
+	_lights_skin.render_priority = 6
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = config.tree_seed + 1
+	var crowd: MultiMesh = _crowd(LIGHT_COUNT)
+	for k: int in LIGHT_COUNT:
+		var way: Vector2 = Vector2.from_angle(TAU * dice.randf()) * lerpf(LIGHT_REACH.x, LIGHT_REACH.y, pow(dice.randf(), 0.8))
+		crowd.set_instance_transform(k, Transform3D(Basis.IDENTITY, Vector3(way.x, 0.0, way.y)))
+		crowd.set_instance_color(k, Color(dice.randf(), dice.randf(), dice.randf()))
+	_put_crowd(crowd, _lights_skin)
+
+
+static func _crowd(count: int) -> MultiMesh:
+	var crowd: MultiMesh = MultiMesh.new()
+	crowd.transform_format = MultiMesh.TRANSFORM_3D
+	crowd.use_colors = true
+	crowd.mesh = QuadMesh.new()
+	crowd.instance_count = count
+	return crowd
+
+
+func _put_crowd(crowd: MultiMesh, skin: ShaderMaterial) -> void:
+	var body: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	body.multimesh = crowd
+	body.material_override = skin
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.custom_aabb = AABB(Vector3.ONE * -120.0, Vector3.ONE * 240.0)
+	_world.add_child(body)
 
 
 # Gli abiti della prima classe del guardaroba; la sciarpa si cambia col foglio.
@@ -499,4 +658,5 @@ func _set_running(on: bool) -> void:
 	_running = on
 	for board: SubViewport in [_world, _mirror]:
 		board.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	_tamer.process_mode = PROCESS_MODE_INHERIT if on else PROCESS_MODE_DISABLED
+	for one: TamerModel in [_tamer, _lost]:
+		one.process_mode = PROCESS_MODE_INHERIT if on else PROCESS_MODE_DISABLED

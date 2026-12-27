@@ -6,7 +6,7 @@ extends Node
 ## Con lo schermo finto: --shots=<cartella> [--alone] fotografa ogni pagina, --tour [--alone] la gioca con
 ## calma, da filmare con --write-movie.
 
-const EXPECTED: int = 34
+const EXPECTED: int = 41
 const SCREEN: Rect2 = Rect2(40.0, 40.0, 1840.0, 1000.0)
 
 @onready var _questions: QuestionsScreen = $Main/Questions
@@ -19,6 +19,8 @@ var _config: QuestionsConfig
 var _shots: String = ""
 var _checks: int = 0
 var _failures: int = 0
+# La ripresa: quanto si è mossa la camera nel fotogramma peggiore, se è tornato il buio, quanto si è capovolta.
+var _take: Dictionary = {}
 var _errors: ScriptErrors = ScriptErrors.new()
 
 
@@ -46,6 +48,7 @@ func _run() -> void:
 	_point_checks()
 	_check("entrando qui si apre il buio, non la schermata dei mostri", _questions.is_open() and not _select._screen.visible)
 	_check("nel buio non c'è musica", not _sounds._music.playing)
+	_check_hurried()
 	await _loving_round()
 	await _alone_round()
 	OS.remove_logger(_errors)
@@ -90,6 +93,7 @@ func _point_checks() -> void:
 # --- Un giro intero --------------------------------------------------------------------------
 
 func _loving_round() -> void:
+	_start_take()
 	await _until_asking()
 	_check("la prima domanda", _state.text == "Ami qualcuno in questo mondo?" and _state.count() == 2, _state.text)
 	_check_fits("la prima domanda")
@@ -110,12 +114,15 @@ func _loving_round() -> void:
 		fits = fits and _fits()
 		if k == 3:
 			_check("l'ultima domanda parla di chi ama", _state.text.contains("chi ami"), _state.text)
+			await _seconds(3.0)
+			_check("accanto a lui, solo nel riflesso, c'è chi ama", _is_in_mirror(_questions.view().stage()._lost) and _questions.view().stage()._tamer.painted(&"red_eyes") == 0.0)
 		# Metto in mezzo, senza nessuno, da qualcuno: Gocciolo tre volte.
 		await _answer([0, 0, 1, 2][k])
 		await _until_asking()
 	_check("le altre domande ci stanno e niente si copre", fits)
 	_check("escono tre mostri, e il primo è quello con più punti", _state.kind == QuestionsState.Kind.MONSTERS and _state.count() == 3 and _state.monsters[0].name_at(0) == "Gocciolo", str(_state.monsters.map(func(one: MonsterData) -> String: return one.name_at(0))))
 	_check_fits("i mostri")
+	_check_take("chi ama")
 	var second: MonsterData = _state.monsters[1]
 	await _answer(1)
 	await _until(func() -> bool: return not _questions.is_open())
@@ -132,6 +139,7 @@ func _loving_round() -> void:
 
 func _alone_round() -> void:
 	_questions.open()
+	_start_take()
 	await _until_asking()
 	await _answer(1)
 	await _until(func() -> bool: return _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.SAYING)
@@ -147,9 +155,89 @@ func _alone_round() -> void:
 		if k == 3:
 			_check("l'ultima domanda non parla di chi ama", _state.text.begins_with("Se qualcuno"), _state.text)
 			_check_fits("l'ultima domanda di chi non ama nessuno")
+			await _seconds(3.0)
+			_check("nel riflesso è solo, e gli occhi rossi sono i suoi", not _questions.view().stage()._lost.visible and _questions.view().stage()._tamer.painted(&"red_eyes") == 1.0)
 		await _click(k % _state.count())
 	await _until_asking()
+	_check_take("chi non ama nessuno")
 	_check("anche così i mostri sono tre", _state.count() == 3 and _state.scarf == _config.alone_scarf)
+
+
+# Una ripresa sola (Davide, 2026-12-27): da quando si esce dal buio ai tre mostri la camera non fa mai uno
+# scatto, non torna mai il nero, e il mondo si capovolge due volte.
+func _start_take() -> void:
+	_take = {"step": 0.0, "turn": 0.0, "lens": 0.0, "low": INF, "dark": 0, "frames": 0, "rolled": 0.0, "at": 0}
+	if not get_tree().process_frame.is_connected(_film):
+		get_tree().process_frame.connect(_film)
+
+
+# Chi preme subito, chi a metà del viaggio, chi aspetta un minuto: la camera sola, con tempi a caso.
+func _check_hurried() -> void:
+	var lake: LakeConfig = _questions.lake
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = 27
+	var worst: Dictionary = {"step": 0.0, "turn": 0.0, "near": INF, "low": INF, "where": ""}
+	for round_: int in 60:
+		var camera: LakeCamera = LakeCamera.new()
+		camera.cut_to(lake.open_shot)
+		var road: Array[LakeShot] = [lake.love_shot, lake.alone_shot if round_ % 2 == 1 else lake.scarves_shot, lake.tamer_shot]
+		road.append_array(lake.question_shots)
+		road.append(lake.monsters_shot)
+		for k: int in road.size():
+			camera.go(road[k])
+			var stay: float = [_config.answered_seconds + dice.randf_range(0.03, 0.5), dice.randf_range(0.5, road[k].wait + road[k].travel), dice.randf_range(4.0, 20.0)][dice.randi() % 3]
+			# La sciarpa al collo si guarda tutta: lì non si può premere.
+			stay = maxf(stay, road[k].wait + road[k].travel) if k == 2 else stay
+			for frame: int in ceili(stay * 60.0):
+				var eye: Vector3 = camera.eye()
+				var look: Quaternion = camera.basis().get_rotation_quaternion()
+				camera.advance(1.0 / 60.0)
+				var step: float = camera.eye().distance_to(eye)
+				var turn: float = rad_to_deg(camera.basis().get_rotation_quaternion().angle_to(look))
+				if step > worst.step or turn > worst.turn:
+					worst.where = "giro %d, inquadratura %d, fotogramma %d" % [round_, k, frame]
+				worst.step = maxf(worst.step, step)
+				worst.turn = maxf(worst.turn, turn)
+				worst.low = minf(worst.low, camera.eye().y)
+				if camera.eye().y < 2.0:
+					worst.near = minf(worst.near, Vector2(camera.eye().x, camera.eye().z).length())
+	_check("anche con tempi a caso niente scatti, e non entra né in lui né nell'acqua", worst.step < 0.25 and worst.turn < 4.0 and worst.near > 0.5 and worst.low > 0.1, str(worst))
+
+
+func _film() -> void:
+	var camera: Camera3D = _questions.view().stage()._camera
+	var dark: float = _questions.view().veil()
+	if _take.has("eye") and _questions.is_open():
+		var step: float = camera.position.distance_to(_take.eye)
+		_take.at = _take.frames if step > _take.step else _take.at
+		_take.step = maxf(_take.step, step)
+		var turn: float = rad_to_deg(camera.basis.get_rotation_quaternion().angle_to(_take.look))
+		if turn > _take.turn:
+			_take.turn = turn
+			_take.turned = "fotogramma %d, %s" % [_take.frames, _state.text.left(20)]
+		_take.lens = maxf(_take.lens, absf(camera.fov - _take.fov))
+		_take.low = minf(_take.low, camera.position.y)
+		_take.dark += 1 if dark > _take.veil + 0.001 else 0
+		_take.rolled = maxf(_take.rolled, absf(_questions.view().stage().camera().roll()))
+		_take.frames += 1
+	# Il primo buio dura finché la scena non comincia a vedersi.
+	if dark < 1.0 or _take.has("eye"):
+		_take.eye = camera.position
+		_take.look = camera.basis.get_rotation_quaternion()
+		_take.fov = camera.fov
+		_take.veil = dark
+
+
+func _check_take(what: String) -> void:
+	get_tree().process_frame.disconnect(_film)
+	_check("%s: è una ripresa sola, senza scatti (al più 9 unità e 150 gradi al secondo)" % what, _take.frames > 2000 and _take.step < 0.15 and _take.turn < 2.5 and _take.lens < 0.5 and _take.low > 0.1, str(_take))
+	_check("%s: il nero non torna mai, e si vede il mondo capovolto" % what, _take.dark == 0 and _take.rolled > 179.0)
+
+
+# Si vede, ma solo dalla camera del riflesso.
+func _is_in_mirror(model: TamerModel) -> bool:
+	var stage: LakeStage = _questions.view().stage()
+	return model.visible and model.painted(&"there") > 1.0 and model.body().layers & stage._camera.cull_mask == 0 and model.body().layers & stage._under.cull_mask != 0
 
 
 func _with_set(look: TamerLook) -> TamerLook:

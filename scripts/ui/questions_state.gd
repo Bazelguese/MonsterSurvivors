@@ -12,6 +12,8 @@ var kind: Kind = Kind.ANSWERS
 var beat: Beat = Beat.DARK
 ## Da quanto dura questo momento, in secondi veri.
 var time: float = 0.0
+## Quanto dura in tutto, quando si sa (0 = finché non risponde).
+var lasts: float = 0.0
 var text: String = ""
 var answers: PackedStringArray = PackedStringArray()
 var scarves: Array[ScarfColorData] = []

@@ -22,15 +22,17 @@ const SUGGESTED: int = 3
 @export_group("Tempi")
 ## Il buio prima della prima domanda.
 @export var first_dark: float = 1.8
+## In quanto il lago esce dal buio, all'inizio.
+@export var open_seconds: float = 2.6
 ## Ogni parola arriva dopo quella prima, e ci mette un po' ad accendersi.
 @export var word_gap: float = 0.13
 @export var word_seconds: float = 0.55
 ## Dalla fine della frase alle risposte, e fra una risposta e l'altra.
 @export var answers_after: float = 0.55
 @export var answer_gap: float = 0.14
-## La risposta data resta da sola, poi tutto si spegne, poi buio.
-@export var answered_seconds: float = 0.9
-@export var fade_seconds: float = 0.7
+## La risposta data resta da sola, poi si spegne e la camera riparte. Il buio viene solo uscendo dal lago.
+@export var answered_seconds: float = 0.85
+@export var fade_seconds: float = 0.5
 @export var dark_seconds: float = 0.35
 ## A chi non ama nessuno: quanto dura il vento che cade, e quanto si aspetta dopo la frase (non si salta).
 @export var no_seconds: float = 2.2

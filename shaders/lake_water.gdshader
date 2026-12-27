@@ -11,7 +11,9 @@ uniform float clock = 0.0;
 uniform float rough = 1.0;
 uniform vec3 deep = vec3(0.006, 0.011, 0.018);
 // I cerchi: x, z, da quanti secondi si allargano, quanto sono forti (0 = niente).
-uniform vec4 rings[3];
+uniform vec4 rings[4];
+// Quanto è uno specchio pulito anche guardato dall'alto (il riflesso dell'ultima domanda).
+uniform float clear = 0.0;
 
 varying vec3 world;
 
@@ -25,7 +27,7 @@ void fragment() {
 	vec2 waves = vec2(blotches(spot * vec2(1.1, 3.2) + clock * vec2(0.10, 0.22)), blotches(spot * vec2(1.6, 5.0) - clock * vec2(0.07, 0.31) + 9.0)) - 0.5;
 	vec2 push = waves * vec2(0.012, 0.05) * rough * (0.35 + 0.65 * smoothstep(1.0, 14.0, far));
 	float glint = 0.0;
-	for (int k = 0; k < 3; k++) {
+	for (int k = 0; k < 4; k++) {
 		vec2 out_of = spot - rings[k].xy;
 		float edge = length(out_of) - rings[k].z * 0.75;
 		float wave = sin(edge * 17.0) * exp(-edge * edge * 5.0) * exp(-rings[k].z * 0.55) * rings[k].w;
@@ -34,6 +36,6 @@ void fragment() {
 	}
 	vec3 color = texture(mirror, vec2(SCREEN_UV.x + push.x, 1.0 - SCREEN_UV.y - push.y)).rgb;
 	float steep = clamp(normalize(CAMERA_POSITION_WORLD - world).y, 0.0, 1.0);
-	color = mix(deep, color, mix(0.50, 0.93, pow(1.0 - steep, 3.0)));
+	color = mix(deep, color, mix(mix(0.50, 0.93, pow(1.0 - steep, 3.0)), 0.98, clear));
 	ALBEDO = color + vec3(0.5, 0.56, 0.6) * glint + (grain(FRAGCOORD.xy + fract(clock) * 37.0) - 0.5) * 0.0045;
 }

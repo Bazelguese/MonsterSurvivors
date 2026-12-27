@@ -5572,3 +5572,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto un difetto di sempre: il cappuccio del domatore dietro era aperto. Ora è cucito, ovunque (partita, duello, ritratto dello Stratega); da davanti è uguale.
 - Prove: `test_questions` 34, più quelle del domatore (modello, guardaroba, partita con le tre classi, duello), della prima schermata e della partenza da soli.
 - Aperto: il suo giudizio; gli fps del lago sul suo PC (disegna la scena due volte, per il riflesso: se è pesante si abbassa `mirror_share` in `lake.tres`).
+
+## 2026-12-27 — Le domande in una ripresa sola
+
+- Davide su R1: "Ok bello ma vorrei che fosse sempre un piano sequenza, il passaggio in nero non è necessario fintanto che è nel lago, anzi, ne approfitterei per giocare con movimenti di camera, regia, cose speciali, d'effetto".
+- Fatto: dal primo buio ai tre mostri la camera non stacca mai. Si apre sul riflesso scambiato per il mondo e si ribalta; scende a pelo d'acqua per le sciarpe; gli gira attorno mentre la sciarpa lo avvolge; gli passa sopra la testa col temporale lontano; la luna rossa si gonfia e sulla riva si aprono gli occhi; dall'acqua salgono le luci; il mondo si capovolge e nel riflesso c'è chi ama (o, per chi ha detto No, i suoi occhi rossi). Dentro ci sono quindi anche R2 e il riflesso di R3.
+- Prove: `test_questions` 41. Il controllo nuovo sugli scatti della camera ne ha trovati tre veri, corretti (lo sguardo che passava da mezzo giro, e chi preme Invio a metà viaggio).
+- Aperto: il suo giudizio. Mancano i tre mostri in 3D sull'acqua, musica e suoni. Gli fps del lago sul suo PC non sono misurati.

@@ -3,15 +3,15 @@ extends Resource
 ## Il lago delle domande dell'inizio (LakeStage): inquadrature, luce, vento, albero e sciarpe
 ## (data/config/lake.tres). Progetto: "La regia delle domande: il lago".
 
+## È una ripresa sola: ogni inquadratura dice anche come ci si arriva da quella prima.
 @export_group("Inquadrature")
+## Da dove si comincia, al buio: il riflesso che sembra il mondo vero.
+@export var open_shot: LakeShot
 @export var love_shot: LakeShot
 @export var scarves_shot: LakeShot
 ## Dopo "Mi dispiace." a chi non ama nessuno.
 @export var alone_shot: LakeShot
-## Dove va la camera, senza staccare, mentre la sciarpa scelta vola: verso di lui.
-@export var flight_shot: LakeShot
-@export var alone_flight_shot: LakeShot
-## Lui da vicino mentre se la mette.
+## Lui da vicino mentre se la mette: ci si arriva girandogli attorno da quando la sciarpa si stacca.
 @export var tamer_shot: LakeShot
 ## Una per domanda, nell'ordine; se sono meno si ricomincia.
 @export var question_shots: Array[LakeShot] = []
@@ -25,8 +25,6 @@ extends Resource
 ## Quanta luce resta a chi non ama nessuno: subito, e dopo che ha la sua sciarpa.
 @export var alone_light: float = 0.4
 @export var alone_light_after: float = 0.65
-## Quando escono i mostri il lago si fa scuro dietro di loro.
-@export var monsters_light: float = 0.4
 @export var light_seconds: float = 2.2
 @export var filter: Hd2dConfig
 ## Quanto è fine il riflesso rispetto alla scena (1 = uguale, meno = più leggero).
@@ -40,12 +38,26 @@ extends Resource
 @export var rim_strength: float = 1.9
 
 @export_group("Vento")
-## Quanto è forte di solito, e quando si srotolano le sciarpe.
-@export var breeze: float = 1.0
-@export var gust: float = 1.8
+## Quanto ce n'è lo dice ogni inquadratura; per chi non ama nessuno è questa parte.
+@export var alone_wind: float = 0.35
 @export var wind_seconds: float = 1.1
 ## Ogni quanto parte un cerchio dai suoi piedi.
 @export var ring_every: float = 5.0
+
+@export_group("Quello che succede")
+## In quanto arrivano temporale, paura e luci, e in quanto torna la calma. Il primo lampo dopo quanto.
+@export var storm_seconds: float = 2.0
+@export var fear_seconds: float = 5.0
+@export var calm_seconds: float = 2.4
+@export var lights_seconds: float = 4.0
+@export var flash_after: float = 1.7
+## Chi si vede solo nel riflesso: com'è vestito, dove sta, dopo quanto compare e in quanto.
+@export var lost_set: TamerSetData
+@export var lost_at: Vector3 = Vector3(0.85, 0.0, 0.15)
+## Dove sono i suoi occhi nel foglio della sua testa (x, y del primo e del secondo, 0-1).
+@export var lost_eyes: Vector4 = Vector4(0.150, 0.092, 0.192, 0.092)
+@export var lost_after: float = 4.6
+@export var lost_seconds: float = 2.4
 
 @export_group("Albero e sciarpe")
 @export var tree_at: Vector3 = Vector3(4.9, -0.1, -3.2)

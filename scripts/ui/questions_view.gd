@@ -1,7 +1,7 @@
 class_name QuestionsView
 extends Control
-## Il disegno delle domande dell'inizio: il lago (LakeStage) con un'inquadratura per ogni pagina, il buio
-## fra l'una e l'altra, le bande nere, la frase una parola alla volta, le risposte in riga e i tre mostri.
+## Il disegno delle domande dell'inizio: il lago (LakeStage) in una ripresa sola, con un'inquadratura per ogni
+## pagina (il buio c'è solo all'inizio e quando se ne esce), le bande nere, la frase una parola alla volta, le risposte in riga e i tre mostri.
 ## Va da sé verso quello che dice QuestionsState. Gira a tempo reale; misure e tempi in QuestionsConfig,
 ## inquadrature e luce in LakeConfig.
 
@@ -59,11 +59,12 @@ func _ready() -> void:
 
 ## Si comincia: il lago si accende.
 func open() -> void:
-	_stage.start()
+	_stage.start(config.scarves + ([config.alone_scarf] as Array[ScarfColorData]))
 
 
 ## È stata data una risposta: il lago reagisce.
 func answer() -> void:
+	_stage.pulse()
 	if _state.kind == QuestionsState.Kind.SCARVES:
 		_stage.send(_state.looked)
 	elif _state.is_alone and _state.scarf == null:
@@ -76,7 +77,9 @@ func show_state(state: QuestionsState) -> void:
 	_light.resize(state.count())
 	_light.fill(0.0)
 	_shot = _shot_of(state)
-	_stage.cut_to(_shot)
+	# Verso il volto la camera è già partita con la sciarpa.
+	if state.kind != QuestionsState.Kind.TAMER and not state.text.is_empty():
+		_stage.go(_shot)
 	_lay_text()
 	_lay_answers()
 	match state.kind:
@@ -84,10 +87,7 @@ func show_state(state: QuestionsState) -> void:
 			_stage.settle()
 		QuestionsState.Kind.SCARVES:
 			_stage.hang(state.scarves)
-		QuestionsState.Kind.TAMER:
-			_stage.shine(lake.alone_light_after if state.is_alone else 1.0)
 		QuestionsState.Kind.MONSTERS:
-			_stage.shine(lake.monsters_light)
 			_call_monsters()
 	_ink.move_to_front()
 
@@ -256,11 +256,11 @@ func _left(k: int) -> float:
 	return 0.0 if _state.beat != QuestionsState.Beat.ANSWERED else 1.0 - smoothstep(0.0, 0.35, _state.time)
 
 
-# Quanto è coperta la scena (0-1): dal buio si esce piano, e fra una pagina e l'altra ci si torna.
-func _veil() -> float:
+## Quanto è coperta la scena (0-1): dal buio si esce solo all'inizio, e ci si torna solo alla fine.
+func veil() -> float:
 	match _state.beat:
 		QuestionsState.Beat.SAYING:
-			return 1.0 - smoothstep(0.0, _shot.open_seconds, _state.time) if _shot.open_seconds > 0.0 else 0.0
+			return 1.0 - smoothstep(0.0, config.open_seconds, _state.time) if _state.has_hint else 0.0
 		QuestionsState.Beat.FADING:
 			return smoothstep(0.0, config.fade_seconds, _state.time)
 		QuestionsState.Beat.DARK:
@@ -269,13 +269,15 @@ func _veil() -> float:
 
 
 func _draw_ink() -> void:
-	_ink.draw_rect(Rect2(Vector2.ZERO, FRAME), Color(0.0, 0.0, 0.0, _veil()))
+	_ink.draw_rect(Rect2(Vector2.ZERO, FRAME), Color(0.0, 0.0, 0.0, veil()))
 	_ink.draw_rect(Rect2(0.0, 0.0, FRAME.x, config.bars), Color.BLACK)
 	_ink.draw_rect(Rect2(0.0, FRAME.y - config.bars, FRAME.x, config.bars), Color.BLACK)
 	var all: float = _state.shown(config.fade_seconds)
-	# Mentre la sciarpa vola da lui non c'è altro da leggere.
-	if _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.ANSWERED:
+	# Le parole vecchie se ne vanno prima che la camera parta; mentre la sciarpa vola non c'è altro da leggere.
+	if _state.beat == QuestionsState.Beat.ANSWERED and _state.kind == QuestionsState.Kind.SCARVES:
 		all *= 1.0 - smoothstep(0.0, 0.5, _state.time)
+	elif _state.beat == QuestionsState.Beat.ANSWERED and _state.kind != QuestionsState.Kind.MONSTERS:
+		all *= 1.0 - smoothstep(_state.lasts - config.fade_seconds, _state.lasts, _state.time)
 	if all <= 0.0:
 		return
 	for k: int in _words.size():
