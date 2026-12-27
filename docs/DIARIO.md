@@ -5246,3 +5246,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tolta la barba di qualche giorno dal viso di sempre (`paint_face` in `tools/tamer_model.py`) e risfornati domatori e set. Cambia solo il disegno del mento, quasi tutto sotto la sciarpa, in capo scoperto, cappello, Erede e Minatore; le forme sono le stesse.
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
+
+## 2026-12-27 — Il boss in 3D, passo B6: la prova generale
+
+- Giudizio di Davide su B5: "Molto bello", poi "Sì, fai B6". Unito il ramo principale (i set del domatore e il registro).
+- Fatto: le frasi delle roccaforti dicono "Chi c'è nella tana?" e il nome solo dalla seconda; un intervento non parla più di "zampa".
+- Fatto: `docs/DESIGN.md` descrive il boss nuovo, i suoi attacchi e come lo svelano le roccaforti.
+- Partite automatiche intere, fino al duello: quattro nella brughiera (una per set di elementi e attacchi, con le tre classi; una fino alle 20:00, col gigante che sbuca) e tre nell'arena (2, 3 e 4 mostri). Nessun errore. Sei duelli vinti; perso quello dell'arena con 4 mostri, giocato dal bot che interviene a caso (così se ne perdono circa 2 su 10).
+- Rifatte le misure d'equilibrio coi quattro set, 2, 3 e 4 mostri. Lombrico era diventato più duro coi pugni e le spazzate: quando è carico, chi non è il bersaglio prende ora il 20% invece del 35% (scelta di Claude).
+- La presa regge con i vestiti nuovi del domatore: provati otto, anche in foto.
+- Aperto: gli fps nella tana e nel duello sul PC di Davide, e il suo ok per togliere gli sprite delle quattro creature.

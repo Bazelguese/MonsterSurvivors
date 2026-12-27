@@ -152,6 +152,10 @@ func _check_promises() -> void:
 func _check_stuck() -> void:
 	_duel_with("squalo", _trio())
 	_duel._boss_hp = 40000
+	# Qui si incassa e basta: se cade il domatore il duello finisce, se cade un mostro il boss fa un attacco in meno.
+	_duel._tamer_hp = 9000
+	for i: int in 3:
+		_duel._life[i] = 9000.0
 	_finish_turn_all()
 	_to_attack()
 	_check(_duel.is_special(), "l'attacco speciale")
