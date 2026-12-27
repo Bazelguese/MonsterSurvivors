@@ -2910,7 +2910,7 @@ Chiesto da Davide ("vorrei creare nuovi mostri"). Con le 36 linee ogni combinazi
 | Metallo | Tartaruga, Campo, esca e morso | Attorno o Perimetro |
 | Corruzione | Tasso, Campo, sbrana | Attorno o Perimetro |
 
-**Metodo:** come il quinto giro, una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono tutte le regole qui sopra e le lezioni di `STUDIO_MONSTER_DESIGN.md`. Animali da non riproporre: quelli delle 36 linee e la lista del quinto giro.
+**Regola nata dalla canocchia (2026-12-27):** per gli stadi 2 e 3 lo stadio 1 si dà **solo come `--sref`** (lo stile), mai come immagine di riferimento, che fa copiare corpo e posa; **la posa e la sagoma nuove vanno all'inizio del prompt**; e nei `--no` non si vieta mai la posa che si chiede (si vieta quella vecchia). **Metodo:** come il quinto giro, una linea alla volta; per ognuna Claude propone 3 idee (concetto, perché cambia, le tre sagome), Davide sceglie, poi scheda e prompt. Valgono tutte le regole qui sopra e le lezioni di `STUDIO_MONSTER_DESIGN.md`. Animali da non riproporre: quelli delle 36 linee e la lista del quinto giro.
 
 ---
 
@@ -3094,6 +3094,30 @@ adult water mantis shrimp champion monster in a boxing stance, front of its body
 **Cosa guardare:** niente chele; le clave sono due pugni ripiegati (stadio 1) o alzati (2 e 3), di colore corallo; gli occhi sono sugli steli con la fascia chiara; allo stadio 3 il ventaglio della coda è aperto e si vede da nero, e le bolle stanno attorno alle clave, non sparse dappertutto.
 
 ---
+
+### Prima prova degli stadi 2 e 3: "non cambia mai" (Davide, 2026-12-27)
+
+Trentadue prove, tutte lo stadio 1 (il bruco lungo e basso) con guantoni, ventaglio e bolle appoggiati sopra: cambiano gli oggetti, non la sagoma. Davide: "c'è sempre il solito problema, non cambia mai". Le cause, nei prompt di Claude:
+
+1. **lo stadio 1 come immagine di riferimento** fa copiare il corpo e la posa;
+2. **contraddizione:** si chiedeva il davanti alzato e nei `--no` c'era `standing upright on two legs`;
+3. **la posa stava in mezzo al prompt**, dopo il corpo che Midjourney conosceva già.
+
+**Cosa cambia:** ogni stadio cambia forma. Stadio 1 orizzontale (un bastoncino basso); **stadio 2 verticale**, ritto sulla coda arricciata come un pugile (da nero una I con due pugni in alto); **stadio 3 verticale e massiccio con un disco grande dietro** (il ventaglio aperto a ruota). La posa sta all'inizio del prompt; niente immagine di riferimento, solo `--sref` dello stadio 1 per lo stile, con `--sw 50` perché copi meno; nei `--no` "lying down, long low body, crawling, caterpillar, horizontal body".
+
+**Stadio 2, seconda prova**
+
+```text
+mantis shrimp monster standing tall and upright like a boxer, its body raised vertically on its curled tail and short back legs, chest out, two big coral red club fists raised high in front of its face like boxing gloves, big round amber eyes on tall stalks each crossed by a bright band, small closed tail fan curled under it, blue and turquoise armored body, cream belly, tall vertical silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, lying down, long low body, crawling, caterpillar, horizontal body, claws, pincers, crab, lobster, crayfish, cannon, human body, human face, green, purple, pink, bubbles, open tail fan, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
+```
+
+**Stadio 3, seconda prova**
+
+```text
+huge armored mantis shrimp champion monster standing tall and upright, wide heavy shoulders of thick blue armor plates, two enormous coral red club fists raised in a boxing guard, glowing water bubbles circling only around the fists, its tail fan spread wide open behind its back like a big round peacock fan with two large eye spots, big round amber eyes on tall stalks each crossed by a bright band, blue and turquoise body, cream belly, tall silhouette with a big round fan behind, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, lying down, long low body, crawling, caterpillar, horizontal body, claws, pincers, crab, lobster, crayfish, cannon, human body, human face, lightning, fire, smoke, green, purple, pink, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
+```
+
+**Cosa guardare:** da nero lo stadio 2 è verticale e lo stadio 3 ha il disco dietro, e nessuno dei due è il bruco sdraiato. Se viene ancora sdraiato, si abbassa `--sw` a 25.
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
