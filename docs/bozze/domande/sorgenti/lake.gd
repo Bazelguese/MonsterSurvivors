@@ -89,7 +89,7 @@ void fragment(){vec4 o=texture(cloth,UV); float near=smoothstep(0.02,0.05,distan
  float l=dot(o.rgb,vec3(0.3,0.5,0.2)); float e=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),1.6);
  float v=1.0-smoothstep(0.02,0.07,abs(blotch(world.xy*7.0+clock*0.15)-0.5));
  vec3 c=mix(vec3(0.030,0.010,0.058),vec3(0.17,0.075,0.28),l*1.8)+vec3(0.50,0.30,0.78)*(e*0.42+v*0.13);
- c=mix(c,o.rgb*1.3+0.05,near); float g=1.0-step(0.75,o.a); c=mix(c,vec3(1.7,0.10,0.05),g); ALBEDO=mix(vec3(0.02,0.028,0.04),c,shown); ALPHA=smoothstep(0.0,0.35,shown);}"""
+ c=mix(c,o.rgb*1.3+0.05,near); float g=1.0-step(0.75,o.a); c=mix(c,vec3(1.7,0.10,0.05),g); ALBEDO=mix(vec3(0.02,0.028,0.04),c,shown); if(grain(floor(FRAGCOORD.xy*0.5))>shown*1.4){discard;}}"""
 # scatto: da, a (secondi), occhio da/a, guarda da/a, fov da/a
 var shots: Array = [
  [0.0, 13.0, Vector3(1.22,0.40,13.5), Vector3(0.86,0.55,9.6), Vector3(-3.7,2.1,-3), Vector3(-3.1,1.95,-3), 36.0, 33.0],

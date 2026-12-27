@@ -5559,3 +5559,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto, nella prova del tasto O (Davide: "io volevo vedere la parte delle domande"): buio, "Ami qualcuno in questo mondo?", otto sciarpe colorate per chi dice sì, "Mi dispiace." e quella nera per chi dice no, il domatore che se la trova addosso, quattro domande, tre mostri che escono dal buio, e poi dritti alla classe. La sciarpa resta in partita e nel duello. Testi e tempi sono in `data/config/questions.tres`.
 - Scelte di Claude, da confermare: i cinque colori nuovi (rosa, giallo, verde, blu, bianco); il domatore si vede col cappuccio finché non si sceglie la classe; V porta fuori anche dalle domande, finché è una prova.
 - Aperto: il giudizio di Davide su testi e aspetto. Non si salva niente: le domande tornano ogni volta che si entra con O. I menu non prendono ancora il colore della sciarpa, e tornando indietro si può scegliere uno qualunque degli otto mostri (la collezione è un passo a parte).
+
+## 2026-12-27 — Le domande: bozza di una regia da cinema
+- Davide sulla prima versione: "Buona base ma serve più pathos, più ambiente più cinema".
+- Fatto: solo una bozza filmata, niente nel gioco. Un lago di notte in 3D, luna enorme, albero morto, il domatore sull'acqua; ogni domanda è un'inquadratura e il mondo reagisce alla risposta. Musica e vento di prova. Immagini e sorgenti in `docs/bozze/domande/`, proposta e passi R1-R4 nel progetto (`docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, sezione 1b).
+- Aperto: il sì di Davide, e chi c'è nel riflesso all'ultima domanda (tocca la storia). Il lago non è stato misurato sul suo PC: disegna la scena due volte, per il riflesso.
