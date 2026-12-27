@@ -1,18 +1,18 @@
 extends CanvasLayer
 ## Scena di prova del passo 26a: gli stadi 2 e 3 della linea del furetto
 ## (Scintillo → Mascardo → Fioretto). Squadra: furetto, medusa, talpa.
-## Porta il furetto allo stadio 2 e poi al 3 come fa l'evoluzione (il segnale
-## della scelta della passiva arriva alla Squadra: on_stage_change_requested).
+## Porta il furetto allo stadio 2 e poi al 3 come fa l'evoluzione (il suo
+## segnale arriva alla Squadra: on_stage_change_requested); la passiva che ha
+## resta quella.
 ## Dal passo M4 (quattro posti) allo stadio 2 non arriva niente e allo stadio 3
 ## arriva la firma Flèche; Tail Sweep il furetto la impara (lista a livello),
 ## quindi la prova gliela dà a inizio run (set_start_moves, con Blaze Trail).
-## Lancia Tail Sweep e Flèche e prova le
-## 4 passive nuove (Brace viva, Fiamma purificatrice, Momento eroico,
-## Punizione), misurando senza e con. Dal passo M12 il furetto ha l'ardore:
-## i danni attesi delle sue tecniche tengono conto di quanto valeva l'ardore
-## al lancio (technique_ardor_used della squadra); l'ardore lo prova da vicino
-## test_furetto_ardore. Brace viva ha preso il posto di Impeto ardente. Ogni controllo nel pannello Output:
-## "[ok]" oppure "[NO]". Alla fine: "Furetto stadi 2-3: tutto come previsto"
+## Lancia Tail Sweep e Flèche, guarda che la bruciatura di Hot Breath scada e
+## che in una raffica le mosse facciano il loro danno in qualunque posto. Dal
+## passo M12 il furetto ha l'ardore: i danni attesi delle sue tecniche tengono
+## conto di quanto valeva l'ardore al lancio (technique_ardor_used della
+## squadra); l'ardore lo prova da vicino test_furetto_ardore. Ogni controllo nel
+## pannello Output: "[ok]" oppure "[NO]". Alla fine: "Furetto stadi 2-3: tutto come previsto"
 ## oppure l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
 ##
 ## -- --pose=1 (Frustata di coda) o --pose=2 (Balzo fiammante): niente prove,
@@ -32,14 +32,6 @@ const FERRET: int = 0
 ## attorno al furetto mentre si conta chi resta nel cerchio.
 const FREEZE_SECONDS: float = 1.0
 const FREEZE_RADIUS: float = 12.0
-## Punizione: la bruciatura di prova del furetto, così debole che scade su
-## nemici ancora vivi (danno al secondo, secondi).
-const PROBE_BURN_DPS: float = 0.1
-const PROBE_BURN_SECONDS: float = 0.5
-## Su quanti nemici, almeno quanto lontani dal domatore e fra loro.
-const PROBE_TARGETS: int = 5
-const PROBE_MIN_DISTANCE: float = 5.0
-const PROBE_SPACING: float = 3.0
 ## Le mosse che la prova usa (i file).
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
 ## Dal passo N7 è l'unica delle sue che mette la bruciatura.
@@ -55,7 +47,6 @@ static var _pose: int = 0
 @export var squad: Squad
 @export var horde: Horde
 @export var combat: CombatSystem
-@export var tamer: Tamer
 ## Ogni quanti secondi arrivano altri nemici, e quanti; solo se in tutto sono
 ## meno di max_enemies.
 @export var spawn_every: float = 2.0
@@ -71,7 +62,6 @@ var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _positions: PackedVector2Array = PackedVector2Array()
 var _names: PackedStringArray = PackedStringArray()
 var _passives: Array[PassiveData] = []
-var _tamer_pos: Vector2 = Vector2.ZERO
 var _enemy_count: int = 0
 var _time: float = 0.0
 var _spawn_left: float = 0.0
@@ -82,10 +72,7 @@ var _current: String = ""
 var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b]
 var _launch_hits: Dictionary = {}  # slot -> [colpo di lancio, misura, forma, a, tempo]
 var _ticks: Dictionary = {}  # id del colpo -> [primo, ultimo, forma, a, b, tecnica, secondi di bruciatura]
-var _thrusts: Array = []  # stoccate del furetto: [tempo, lunghezza, danno]
 var _burn_ends: Array = []  # [tempo, posizione, vita massima, morto, autore]
-var _blasts: Array = []  # [tempo, posizione, misura, danno, autore]
-var _hits: Array = []  # numeri del danno: [tempo, quanto]
 var _ardor_used: Dictionary = {}  # slot -> [danno x, area x] dell'ultimo lancio
 
 
@@ -115,13 +102,10 @@ func _ready() -> void:
 	squad.technique_launched.connect(_on_technique_launched)
 	squad.technique_ardor_used.connect(func(slot: int, damage_multiplier: float, area_multiplier: float) -> void:
 		_ardor_used[slot] = [damage_multiplier, area_multiplier])
-	squad.base_area_attack_fired.connect(_on_base_area_attack_fired)
 	combat.area_damage_requested.connect(_on_area_damage_requested)
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.burns_ended.connect(_on_burns_ended)
-	horde.enemies_hit.connect(_on_enemies_hit)
-	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
-	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Nessuna passiva scelta all'inizio: la mette la prova quando serve.
 	# Le mosse d'inizio del furetto: Blaze Trail e Tail Sweep (vedi sopra).
 	squad.set_start_moves(FERRET, [HOT_BREATH, TAIL_SWEEP] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
@@ -156,26 +140,22 @@ func _run() -> void:
 	var start: Array[TechniqueData] = [RIPOSTE, HOT_BREATH, TAIL_SWEEP]
 	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	print("Stadio 2: %s" % stage_2.display_name)
-	await _evolve(1, stage_2.passives[0])
+	await _evolve(1)
 	var tail: int = _slot_of_move(FERRET, TAIL_SWEEP)
 	_check("stadio 2", "nessuna mossa nuova (Tail Sweep non arriva più con lo stadio): %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > FERRET and _names[FERRET] == stage_2.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_tail_whip(tail)
-	await _test_live_ember(stage_2.passives[0])
-	await _test_eternal_burn(stage_2.passives[1])
+	await _test_burn_ends()
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
-	await _evolve(2, stage_3.passives[0])
+	await _evolve(2)
 	var leap: int = _slot_of_move(FERRET, FLECHE)
 	var full: Array[TechniqueData] = [RIPOSTE, HOT_BREATH, TAIL_SWEEP, FLECHE]
 	_check("stadio 3", "arriva la firma Flèche nel quarto posto: %s" % _names_of(full), _has_moves(FERRET, full) and _data.stage_signature_moves(2) == ([FLECHE] as Array[TechniqueData]), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > FERRET and _names[FERRET] == stage_3.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_leap(leap)
-	await _test_heroic_moment(stage_3.passives[0])
-	await _test_punishment(stage_3.passives[1])
-	# Alla fine con la prima passiva dello stadio 3, per vederla nell'HUD.
-	squad.set_passive(FERRET, stage_3.passives[0])
+	await _test_burst()
 	_report()
 
 
@@ -192,11 +172,14 @@ func _report() -> void:
 		get_tree().quit()
 
 
-# Come fa l'evoluzione: la Squadra riceve lo stadio nuovo e la passiva scelta.
-func _evolve(stage: int, passive: PassiveData) -> void:
+# Come fa l'evoluzione: la Squadra riceve lo stadio nuovo. La passiva che il
+# mostro aveva resta quella.
+func _evolve(stage: int) -> void:
+	var passive: PassiveData = _data.passives[0]
+	squad.set_passive(FERRET, passive)
 	squad.on_stage_change_requested(FERRET, stage)
 	await _wait(0.2)
-	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > FERRET and _passives[FERRET] == passive, "attiva: %s" % (_passives[FERRET].display_name if _passives.size() > FERRET and _passives[FERRET] != null else "nessuna"))
+	_check("stadio %d" % (stage + 1), "la passiva resta %s" % passive.display_name, _passives.size() > FERRET and _passives[FERRET] == passive, "attiva: %s" % (_passives[FERRET].display_name if _passives.size() > FERRET and _passives[FERRET] != null else "nessuna"))
 
 
 # Per guardare una tecnica: stadio 3 e la tecnica lanciata ogni 2 secondi.
@@ -223,14 +206,7 @@ func _test_tail_whip(slot: int) -> void:
 	var source: TechniqueData = technique.source_file()
 	await _wait_ready([slot])
 	# Che il furetto sia in mezzo ai nemici.
-	var before: int = 0
-	var waited: float = 0.0
-	while waited < WAIT_LIMIT:
-		before = _count_near(_positions[FERRET], technique.radius)
-		if before >= 4:
-			break
-		await _wait(0.1)
-		waited += 0.1
+	await _wait_enemies(technique.radius)
 	var start: float = _time
 	# Per contare solo chi era nel cerchio: i nemici attorno restano storditi
 	# (fermi) per un attimo, così nei 0,4 s dopo il colpo non ne entrano altri
@@ -315,175 +291,50 @@ func _test_leap(slot: int) -> void:
 	_check("Balzo fiammante", "fiamme a terra sul punto per %.1f s dopo l'atterraggio" % technique.duration, ok, "trovate %s" % _spans_text(spans))
 
 
-# --- Le passive dello stadio 2 ------------------------------------------------
-
-# Brace viva (al posto di Impeto ardente): scelta la passiva l'ardore sale
-# almeno a metà e non scende più sotto; tolta, si spegne del tutto. Quanto si
-# spegne da fermo lo prova test_furetto_ardore, coi nemici messi a mano.
-func _test_live_ember(p: PassiveData) -> void:
-	_current = p.display_name
-	var half: float = _data.ardor_max * p.floor_fraction
-	squad.set_passive(FERRET, null)
-	squad._set_ardor(FERRET, 0.0)
-	_check(p.display_name, "senza la passiva l'ardore può andare a zero", is_zero_approx(squad.ardor_of(FERRET)), "ardore %.2f" % squad.ardor_of(FERRET))
-	squad.set_passive(FERRET, p)
-	_check(p.display_name, "scelta la passiva sale subito a metà (%.1f su %.0f)" % [half, _data.ardor_max], squad.ardor_of(FERRET) >= half - 0.001 and half > 0.0, "ardore %.2f" % squad.ardor_of(FERRET))
-	squad._set_ardor(FERRET, 0.0)
-	_check(p.display_name, "con la passiva non scende sotto metà", is_equal_approx(squad.ardor_of(FERRET), half), "ardore %.2f" % squad.ardor_of(FERRET))
-	squad.set_passive(FERRET, null)
-
-
-# Fiamma purificatrice: la bruciatura del furetto non scade più; senza la
-# passiva scade dopo i suoi secondi.
-func _test_eternal_burn(p: PassiveData) -> void:
-	_current = p.display_name
+# La bruciatura di Hot Breath dura i suoi secondi, poi scade.
+func _test_burn_ends() -> void:
+	_current = "Bruciatura"
 	var slot: int = _slot_of_move(FERRET, HOT_BREATH)
 	var technique: TechniqueData = _techniques[slot]
-	for with: bool in [false, true]:
-		squad.set_passive(FERRET, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		await _wait_ready([slot])
-		var start: float = _time
-		_cast(slot)
-		await _wait(0.1)
-		var hit: Array = _launch_hits.get(slot, [])
-		var expected: float = INF if with else technique.burn_seconds
-		var attack: AttackInfo = hit[0] if not hit.is_empty() else null
-		_check(p.display_name, "%s: il colpo brucia per %s" % [tag, "sempre" if with else "%.1f s" % expected], attack != null and (is_inf(attack.burn_seconds) if with else _near(attack.burn_seconds, expected)), "secondi: %s" % (str(attack.burn_seconds) if attack != null else "nessun colpo"))
-		# Lascia passare il tempo in cui le bruciature normali scadono.
-		await _wait(technique.burn_seconds + 3.0)
-		var expired: int = _burn_ends_by(FERRET, start, false).size()
-		var died: int = _burn_ends_by(FERRET, start, true).size()
-		if with:
-			_check(p.display_name, "%s: nessuna bruciatura del furetto scade; i nemici muoiono bruciando" % tag, expired == 0 and died >= 1, "scadute %d, morti bruciando %d" % [expired, died])
-		else:
-			_check(p.display_name, "%s: le bruciature scadono" % tag, expired >= 1, "scadute %d, morti bruciando %d" % [expired, died])
-	# Le bruciature per sempre finiscono solo con la morte: che i nemici
-	# bruciati muoiano prima delle prove dopo.
 	squad.set_passive(FERRET, null)
-	await _wait(8.0)
+	await _wait_ready([slot])
+	# Con dei nemici a tiro, se no il cono non brucia nessuno; e l'ardore a
+	# zero, se no i nemici bruciati muoiono prima che la bruciatura scada.
+	await _wait_enemies(technique.attack_range * 0.8)
+	squad._set_ardor(FERRET, 0.0)
+	var start: float = _time
+	_cast(slot)
+	await _wait(0.1)
+	var hit: Array = _launch_hits.get(slot, [])
+	var attack: AttackInfo = hit[0] if not hit.is_empty() else null
+	_check("Bruciatura", "%s brucia per %.1f s" % [technique.display_name, technique.burn_seconds], attack != null and _near(attack.burn_seconds, technique.burn_seconds), "secondi: %s" % (str(attack.burn_seconds) if attack != null else "nessun colpo"))
+	# Lascia passare il tempo in cui le bruciature scadono.
+	await _wait(technique.burn_seconds + 3.0)
+	var expired: int = _burn_ends_by(FERRET, start, false).size()
+	_check("Bruciatura", "le bruciature scadono", expired >= 1, "scadute %d, morti bruciando %d" % [expired, _burn_ends_by(FERRET, start, true).size()])
 
 
-# --- Le passive dello stadio 3 ------------------------------------------------
-
-# Momento eroico: la tecnica del furetto terza della raffica fa più danno e ha
-# l'area più grande; prima della raffica, o senza la passiva, no.
-func _test_heroic_moment(p: PassiveData) -> void:
-	_current = p.display_name
+# In una raffica la tecnica del furetto fa il suo danno (con l'ardore) sia per
+# prima sia per terza, e quella di un altro mostro il suo.
+func _test_burst() -> void:
+	_current = "Raffica"
+	squad.set_passive(FERRET, null)
 	var own: int = _slot_of_move(FERRET, TAIL_SWEEP)  # area attorno a lui
 	var medusa: int = _slot_of(1, 0)
 	var mole: int = _slot_of(2, 0)
 	var technique: TechniqueData = _techniques[own]
-	for round: Array in [[true, [medusa, mole, own]], [true, [own, medusa, mole]], [false, [medusa, mole, own]]]:
-		var with: bool = round[0]
-		var order: Array = round[1]
-		squad.set_passive(FERRET, p if with else null)
-		var third: bool = order[2] == own
+	for order: Array in [[own, medusa, mole], [medusa, mole, own]]:
 		await _wait_ready(order)
 		var hits: Dictionary = await _focus_round(order)
-		var what: String = "%s, %s della raffica" % ["con la passiva" if with else "senza", "terza" if third else "prima"]
-		var bonus: bool = with and third
+		var what: String = "%s della raffica" % ("terza" if order[2] == own else "prima")
 		var ardor: Array = _ardor_used.get(own, [1.0, 1.0])
-		var damage: float = technique.damage * ardor[0] * (1.0 + p.bonus if bonus else 1.0)
-		var radius: float = technique.radius * ardor[1] * (1.0 + p.area_bonus if bonus else 1.0)
+		var damage: float = technique.damage * ardor[0]
+		var radius: float = technique.radius * ardor[1]
 		var hit: Array = hits.get(own, [])
 		var ok: bool = not hit.is_empty() and _near((hit[0] as AttackInfo).damage, damage) and _near(hit[1], radius)
-		_check(p.display_name, "%s: %s fa %.2f con raggio %.2f" % [what, technique.display_name, damage, radius], ok, "lanciata: %s" % ("no" if hit.is_empty() else "%.2f, raggio %.2f" % [(hit[0] as AttackInfo).damage, hit[1]]))
-		# Le tecniche degli altri non cambiano.
+		_check("Raffica", "%s: %s fa %.2f con raggio %.2f" % [what, technique.display_name, damage, radius], ok, "lanciata: %s" % ("no" if hit.is_empty() else "%.2f, raggio %.2f" % [(hit[0] as AttackInfo).damage, hit[1]]))
 		var other: Array = hits.get(mole, [])
-		_check(p.display_name, "%s: %s di un altro mostro fa %.2f" % [what, _techniques[mole].display_name, _techniques[mole].damage], not other.is_empty() and _near((other[0] as AttackInfo).damage, _techniques[mole].damage), "lanciata: %s" % ("no" if other.is_empty() else "%.2f" % (other[0] as AttackInfo).damage))
-
-
-# Punizione: quando una bruciatura del furetto finisce (scaduta, o il nemico
-# muore bruciando), un colpo attorno a quel nemico pari a una quota della sua
-# vita massima. Le bruciature degli altri, o senza la passiva, niente.
-func _test_punishment(p: PassiveData) -> void:
-	_current = p.display_name
-	var line: int = _slot_of_move(FERRET, HOT_BREATH)
-	var technique: TechniqueData = _techniques[line]
-	squad.set_passive(FERRET, p)
-	# Una bruciatura senza autore attorno al domatore, che non è del furetto:
-	# quando finisce, niente colpo.
-	await _wait(1.0)
-	var stranger_start: float = _time
-	var stranger: AttackInfo = AttackInfo.new(0.0, null, false)
-	stranger.leaves_mark = false
-	stranger.burn_damage_per_second = 0.5
-	stranger.burn_seconds = 1.0
-	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 3.0, stranger)
-	await _wait(1.5)
-	var others: Array = _burn_ends_by(AttackInfo.SOURCE_NONE, stranger_start, false)
-	var stray: Array = _blasts.filter(func(blast: Array) -> bool: return blast[0] >= stranger_start and blast[4] != FERRET)
-	_check(p.display_name, "con la passiva: la bruciatura di un altro finisce senza colpo", not others.is_empty() and stray.is_empty(), "%d bruciature senza autore finite, %d colpi non del furetto" % [others.size(), stray.size()])
-	# Bruciature del furetto così deboli che scadono su nemici ancora vivi: il
-	# colpo li prende di sicuro (con lo scatto vero può capitare che tutti i
-	# nemici bruciati muoiano bruciando, e allora nessuno è sicuro al centro).
-	# Una per nemico, su pochi nemici lontani dal domatore e lontani fra loro:
-	# così i colpi della Punizione non si fanno catena fra loro.
-	var probe_start: float = _time
-	var targets: PackedVector2Array = await _spread_enemies(PROBE_MIN_DISTANCE, PROBE_SPACING, PROBE_TARGETS)
-	for target: Vector2 in targets:
-		var probe: AttackInfo = AttackInfo.new(0.0, null, false)
-		probe.leaves_mark = false
-		probe.single_target = true
-		probe.burn_damage_per_second = PROBE_BURN_DPS
-		probe.burn_seconds = PROBE_BURN_SECONDS
-		probe.source = FERRET
-		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, target, target, 0.05, probe)
-	await _wait(PROBE_BURN_SECONDS + 0.5)
-	var probe_expired: Array = _burn_ends_by(FERRET, probe_start, false)
-	var probe_amount: float = horde.enemy_types[0].max_hp * p.bonus
-	var probe_blasts: Array = _blasts.filter(func(blast: Array) -> bool: return blast[0] >= probe_start)
-	var probe_matched: int = 0
-	for end: Array in probe_expired:
-		for blast: Array in probe_blasts:
-			if is_equal_approx(blast[0], end[0]) and (blast[1] as Vector2).is_equal_approx(end[1]) and _near(blast[3], end[2] * p.bonus):
-				probe_matched += 1
-				break
-	var probe_times: Dictionary = {}
-	for blast: Array in probe_blasts:
-		probe_times[blast[0]] = true
-	var probe_landed: int = _hits.filter(func(hit: Array) -> bool: return probe_times.has(hit[0]) and _near(hit[1], probe_amount)).size()
-	_check(p.display_name, "con la passiva: bruciature del furetto scadute su nemici vivi, un colpo per ognuna, e i nemici colpiti prendono %.1f" % probe_amount, not probe_expired.is_empty() and probe_matched == probe_expired.size() and probe_landed >= probe_expired.size(), "%d nemici bruciati, %d scadute, %d colpi nello stesso punto, %d numeri del danno da %.1f" % [targets.size(), probe_expired.size(), probe_matched, probe_landed, probe_amount])
-	for with: bool in [true, false]:
-		squad.set_passive(FERRET, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		await _wait_ready([line])
-		var start: float = _time
-		_cast(line)
-		await _wait(technique.duration + technique.burn_seconds + 1.0)
-		var ends: Array = _burn_ends_by(FERRET, start, false) + _burn_ends_by(FERRET, start, true)
-		var expired: int = _burn_ends_by(FERRET, start, false).size()
-		var died: int = _burn_ends_by(FERRET, start, true).size()
-		var blasts: Array = _blasts.filter(func(blast: Array) -> bool: return blast[0] >= start)
-		if not with:
-			_check(p.display_name, "%s: nessun colpo quando le bruciature finiscono" % tag, blasts.is_empty() and not ends.is_empty(), "%d bruciature del furetto finite, %d colpi" % [ends.size(), blasts.size()])
-			continue
-		# Ogni bruciatura del furetto finita: un colpo nello stesso punto e nello stesso frame.
-		var matched: int = 0
-		var right: int = 0
-		for end: Array in ends:
-			for blast: Array in blasts:
-				if is_equal_approx(blast[0], end[0]) and (blast[1] as Vector2).is_equal_approx(end[1]):
-					matched += 1
-					if _near(blast[2], p.radius) and _near(blast[3], end[2] * p.bonus) and blast[4] == FERRET:
-						right += 1
-					break
-		_check(p.display_name, "%s: un colpo per ogni bruciatura del furetto finita (scadute e morti bruciando)" % tag, ends.size() >= 2 and matched == ends.size() and blasts.size() == ends.size(), "%d finite (%d morti bruciando), %d colpi, %d nello stesso punto" % [ends.size(), died, blasts.size(), matched])
-		_check(p.display_name, "%s: raggio %.1f, danno %.0f%% della vita massima, del furetto" % [tag, p.radius, p.bonus * 100.0], matched > 0 and right == matched, "%d giusti su %d" % [right, matched])
-		# Il colpo toglie davvero vita: almeno al nemico la cui bruciatura è
-		# scaduta, che è ancora vivo (niente elemento: danno esatto).
-		var amount: float = horde.enemy_types[0].max_hp * p.bonus
-		var blast_times: Dictionary = {}
-		for blast: Array in blasts:
-			blast_times[blast[0]] = true
-		var landed: int = 0
-		for hit: Array in _hits:
-			if blast_times.has(hit[0]) and _near(hit[1], amount):
-				landed += 1
-		# Almeno uno per bruciatura scaduta (quel nemico è vivo, al centro).
-		# Che ce ne sia almeno una lo controlla la bruciatura di prova qui sopra.
-		_check(p.display_name, "%s: i nemici colpiti prendono %.1f" % [tag, amount], landed >= expired, "%d numeri del danno da %.1f nei frame dei colpi; %d colpi, %d per bruciature scadute" % [landed, amount, blasts.size(), expired])
+		_check("Raffica", "%s: %s di un altro mostro fa %.2f" % [what, _techniques[mole].display_name, _techniques[mole].damage], not other.is_empty() and _near((other[0] as AttackInfo).damage, _techniques[mole].damage), "lanciata: %s" % ("no" if other.is_empty() else "%.2f" % (other[0] as AttackInfo).damage))
 
 
 # --- Segnali registrati --------------------------------------------------------
@@ -499,11 +350,6 @@ func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector
 
 func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	if attack.technique == null:
-		# Punizione: il colpo del mostro, senza tecnica, elemento né segno, con
-		# danno (le aree delle reazioni, dal passo M32, o non fanno danno o
-		# contano come colpo vero: leaves_mark).
-		if attack.source >= 0 and attack.attack_type == null and not attack.leaves_mark and attack.damage > 0.0 and shape == TechniqueData.Shape.CIRCLE:
-			_blasts.append([_time, a, size, attack.damage, attack.source])
 		return
 	if attack.can_react:
 		var slot: int = _techniques.find(attack.technique)
@@ -517,19 +363,9 @@ func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector
 		_ticks[id][1] = _time
 
 
-func _on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, _size: float, attack: AttackInfo) -> void:
-	if attack.source == FERRET and shape == TechniqueData.Shape.LINE:
-		_thrusts.append([_time, a.distance_to(b), attack.damage])
-
-
 func _on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, _elites: PackedByteArray) -> void:
 	for k: int in positions.size():
 		_burn_ends.append([_time, positions[k], max_hps[k], died[k] == 1, sources[k]])
-
-
-func _on_enemies_hit(_positions_hit: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:
-	for amount: float in amounts:
-		_hits.append([_time, amount])
 
 
 # --- Aiuti -----------------------------------------------------------------------
@@ -544,14 +380,6 @@ func _check(group: String, what: String, ok: bool, detail: String) -> void:
 # Le bruciature finite dal tempo from, messe da source, morte o scadute.
 func _burn_ends_by(source: int, from: float, died: bool) -> Array:
 	return _burn_ends.filter(func(end: Array) -> bool: return end[0] >= from and end[4] == source and end[3] == died)
-
-
-# Le stoccate registrate dal numero from in poi, partite dal lancio di slot.
-func _thrusts_after(from: int, slot: int) -> Array:
-	var launch: Array = _launches.get(slot, [])
-	if launch.is_empty():
-		return []
-	return _thrusts.slice(from).filter(func(thrust: Array) -> bool: return thrust[0] >= launch[0])
 
 
 # Le aree che restano a terra di una tecnica lanciata da start: per ognuna
@@ -585,28 +413,13 @@ func _count_near(point: Vector2, radius: float) -> int:
 	return found
 
 
-# Fino a count nemici lontani almeno min_distance dal domatore e almeno
-# spacing fra loro (aspetta al massimo WAIT_LIMIT che ce ne sia almeno uno).
-func _spread_enemies(min_distance: float, spacing: float, count: int) -> PackedVector2Array:
-	var found: PackedVector2Array = PackedVector2Array()
+# Aspetta (al massimo WAIT_LIMIT) che attorno al furetto, entro radius, ci siano
+# almeno 4 nemici.
+func _wait_enemies(radius: float) -> void:
 	var waited: float = 0.0
-	while waited < WAIT_LIMIT:
-		var skip: float = min_distance
-		while found.size() < count:
-			var enemy: Vector2 = horde.nearest_enemy_position(_tamer_pos, 1000.0, skip)
-			if not enemy.is_finite():
-				break
-			skip = _tamer_pos.distance_to(enemy) + 0.001
-			var apart: bool = true
-			for other: Vector2 in found:
-				apart = apart and other.distance_to(enemy) >= spacing
-			if apart:
-				found.append(enemy)
-		if not found.is_empty():
-			break
+	while waited < WAIT_LIMIT and _count_near(_positions[FERRET], radius) < 4:
 		await _wait(0.1)
 		waited += 0.1
-	return found
 
 
 func _near(value: float, expected: float) -> bool:

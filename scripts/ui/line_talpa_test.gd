@@ -5,22 +5,21 @@ extends CanvasLayer
 ## lasciati dai nemici di Terra e raccolti dal domatore) con i sistemi
 ## Evoluzione e Oggetti a terra veri; controlla nome, tecniche e movimento
 ## (stadio 1 in superficie, stadi 2 e 3 sotto terra), lancia le due tecniche
-## nuove (Trivella, Pioggia di cristalli) e prova le 4 passive nuove
-## (Riemersione, Scavo rapido, Occhi aperti, Gallerie profonde), senza e con. Ogni
-## controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine: "Talpa stadi
-## 2-3: tutto come previsto" oppure l'elenco di cosa non va. Con
-## -- --quit-at-end si chiude da sola.
+## nuove (Trivella, Pioggia di cristalli), misura quanto si carica sotto terra
+## e guarda che lo Spuntone vada sul nemico più vicino. Evolvendo, la passiva
+## che ha resta quella. Ogni controllo nel pannello Output: "[ok]" oppure
+## "[NO]". Alla fine: "Talpa stadi 2-3: tutto come previsto" oppure l'elenco di
+## cosa non va. Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) la talpa parte con la firma Fault Line e
 ## Boulder Toss; allo stadio 2 arriva la firma Undermine, allo stadio 3 niente.
 ## Crystal Shower la impara (lista a livello): la prova gliela dà a inizio run
 ## (set_start_moves, con Boulder Toss).
 ## Dal passo M14 (sotto e sopra) la talpa si carica sotto terra, lo Spuntone
 ## la fa uscire e spende la carica, e Fault Line e Undermine la spendono: la
-## prova tiene fermi i suoi Spuntoni (tranne in Occhi aperti, a carica zero),
+## prova tiene fermi i suoi Spuntoni (tranne in "Spuntone", a carica zero),
 ## così i viaggi restano "sotto una volta, fuori una volta", e il danno atteso
 ## di Undermine è quello della tecnica per il moltiplicatore della carica al
-## lancio (technique_empowered). Gallerie profonde ha preso il posto di
-## Schegge. La carica la prova da vicino test_talpa_charge.
+## lancio (technique_empowered). La carica la prova da vicino test_talpa_charge.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - fa arrivare all'orda il "lato con più nemici" scelto da lei (passa alla
@@ -69,16 +68,16 @@ const TARGET_MIN_INSIDE: int = 3
 const TOUCH_DISTANCE: float = 1.0
 ## Pioggia di cristalli: quanti nemici almeno nel cerchio prima di lanciarla.
 const RAIN_MIN_INSIDE: int = 15
-## Occhi aperti: quanti Spuntoni almeno per controllo; dove la prova mette i
+## Spuntone: quanti almeno per controllo; dove la prova mette i
 ## tre nemici (distanze dalla talpa: il debole verso il domatore, il forte di
 ## lato, il più forte oltre il raggio dello Spuntone di tanto) e la loro vita.
-const STRONG_SPIKES: int = 3
-const EYES_NEAR_DISTANCE: float = 2.0
-const EYES_STRONG_DISTANCE: float = 6.0
-const EYES_FAR_MARGIN: float = 2.0
-const EYES_WEAK_HP: float = 1000.0
-const EYES_STRONG_HP: float = 1000000.0
-const EYES_STRONGEST_HP: float = 10000000.0
+const MIN_SPIKES: int = 3
+const SPIKE_NEAR_DISTANCE: float = 2.0
+const SPIKE_STRONG_DISTANCE: float = 6.0
+const SPIKE_FAR_MARGIN: float = 2.0
+const SPIKE_WEAK_HP: float = 1000.0
+const SPIKE_STRONG_HP: float = 1000000.0
+const SPIKE_STRONGEST_HP: float = 10000000.0
 ## Raggio del colpo che toglie tutti i nemici dal campo.
 const CLEAR_RADIUS: float = 1000.0
 ## Gli HP del domatore durante le prove.
@@ -109,8 +108,6 @@ var _data: MonsterData
 var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
-var _cooldowns_prev: PackedFloat32Array = PackedFloat32Array()
-var _cooldown_emits: int = 0  # quante volte la squadra ha mandato le ricariche in questo frame
 var _positions: PackedVector2Array = PackedVector2Array()
 var _names: PackedStringArray = PackedStringArray()
 var _passives: Array[PassiveData] = []
@@ -132,7 +129,6 @@ var _area_hits: Array = []  # [tempo, forma, a, misura, colpo]
 var _base_hits: Array = []  # attacchi base della talpa: [tempo, forma, a, misura, colpo, origine, il più vicino, il più forte]
 var _burrows: Array = []  # [tempo, sotto terra, punto]
 var _crystals: Array = []  # [tempo, punto, nemico colpito, schegge]
-var _struck: Array = []  # [tempo, quanti, autore, tecnica, ricariche prima, ricariche dopo, quante volte nel frame]
 var _drops: Array = []  # [tempo, punto]
 var _collected: int = 0
 var _log: Array = []  # [tempo, punto della talpa, sotto terra, si vede, mucchietti di terra]
@@ -164,7 +160,7 @@ func _ready() -> void:
 	add_child(_label)
 	squad.techniques_ready.connect(_on_techniques)
 	squad.techniques_changed.connect(_on_techniques)
-	squad.technique_cooldowns_changed.connect(_on_cooldowns)
+	squad.technique_cooldowns_changed.connect(func(remaining: PackedFloat32Array) -> void: _cooldowns = remaining.duplicate())
 	squad.monster_positions_changed.connect(_on_positions)
 	squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
 	squad.passives_changed.connect(func(passives: Array[PassiveData]) -> void: _passives = passives.duplicate())
@@ -180,7 +176,6 @@ func _ready() -> void:
 	# Il lato con più nemici lo decide la prova (vedi _on_threat).
 	horde.threat_updated.disconnect(squad.on_threat_updated)
 	horde.threat_updated.connect(_on_threat)
-	horde.enemies_struck.connect(_on_struck)
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	combat.area_damage_requested.connect(_on_area_damage_requested)
 	combat.crystal_fell.connect(func(point: Vector2, hit: Vector2, shards: PackedVector2Array) -> void: _crystals.append([_time, point, hit, shards]))
@@ -192,7 +187,7 @@ func _ready() -> void:
 	# Il domatore non deve morire durante le prove.
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
-	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Nessuna passiva scelta all'inizio: la mette la prova quando serve.
 	# Le mosse d'inizio della talpa: Boulder Toss e Crystal Shower (vedi sopra).
 	squad.set_start_moves(TALPA, [BOULDER_TOSS, CRYSTAL_SHOWER] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
@@ -217,8 +212,6 @@ func _process(delta: float) -> void:
 		squad._attack_timer[TALPA] = INF
 	var shown: String = _names[TALPA] if _names.size() > TALPA else ""
 	_label.text = "Talpa, stadi 2 e 3: %s\n%s\n%s\nNemici: %d" % [shown, _current, evolution.progress_text(TALPA), _enemy_count]
-	# Questo nodo viene dopo la squadra: da qui riparte il conto per il frame dopo.
-	_cooldown_emits = 0
 
 
 # --- Il giro delle prove ------------------------------------------------------
@@ -232,12 +225,12 @@ func _run() -> void:
 	var start: Array[TechniqueData] = [FAULT_LINE, BOULDER_TOSS, CRYSTAL_SHOWER]
 	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(TALPA, start), "mosse: %s" % _moves_text(TALPA))
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TALPA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TALPA))
-	await _test_trip("stadio 1", SIDE_TOP, SIDE_BOTTOM, false, null)
+	await _test_trip("stadio 1", SIDE_TOP, SIDE_BOTTOM, false)
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(TALPA, stage_2.evolution_level, 0.0, 1.0)
-	await _evolve(1, 0)
+	await _evolve(1)
 	var drill: int = _slot_of_move(TALPA, UNDERMINE)
 	var full: Array[TechniqueData] = [FAULT_LINE, BOULDER_TOSS, CRYSTAL_SHOWER, UNDERMINE]
 	_check("stadio 2", "arriva la firma Undermine nel quarto posto: %s" % _names_of(full), _has_moves(TALPA, full), "mosse: %s" % _moves_text(TALPA))
@@ -245,11 +238,8 @@ func _run() -> void:
 	_check("stadio 2", "va sotto terra lungo il bordo (UNDERGROUND_EDGE)", squad._behavior(TALPA) == MonsterData.Behavior.UNDERGROUND_EDGE, "movimento %d" % squad._behavior(TALPA))
 	_check("stadio 2", "l'HUD dice Evolve: Frammenti 0/%d · o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level], evolution.progress_text(TALPA) == "Evolve: Frammenti 0/%d  ·  o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level], evolution.progress_text(TALPA))
 	squad.set_passive(TALPA, null)
-	await _test_trip("stadio 2, senza Riemersione", SIDE_BOTTOM, SIDE_TOP, true, null)
-	await _test_trip("stadio 2, con Riemersione", SIDE_TOP, SIDE_BOTTOM, true, stage_2.passives[0])
-	await _test_drill(drill, null)
-	await _test_drill(drill, stage_2.passives[0])
-	await _test_quick_dig(drill, stage_2.passives[1])
+	await _test_trip("stadio 2", SIDE_BOTTOM, SIDE_TOP, true)
+	await _test_drill(drill)
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
@@ -262,12 +252,10 @@ func _run() -> void:
 	_check("stadio 3", "va sotto terra lungo il bordo (UNDERGROUND_EDGE)", squad._behavior(TALPA) == MonsterData.Behavior.UNDERGROUND_EDGE, "movimento %d" % squad._behavior(TALPA))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TALPA) == "", evolution.progress_text(TALPA))
 	squad.set_passive(TALPA, null)
-	await _test_trip("stadio 3", SIDE_BOTTOM, SIDE_TOP, true, null)
+	await _test_trip("stadio 3", SIDE_BOTTOM, SIDE_TOP, true)
 	await _test_rain(rain)
-	await _test_deep_tunnels(stage_3.passives[1])
-	await _test_open_eyes(stage_3.passives[0])
-	# Alla fine con la prima passiva dello stadio 3, per vederla nell'HUD.
-	squad.set_passive(TALPA, stage_3.passives[0])
+	await _test_charge_rate()
+	await _test_spike_target()
 	_report()
 
 
@@ -285,15 +273,17 @@ func _report() -> void:
 
 
 # Come nel gioco: il sistema Evoluzione apre l'evoluzione (qui si aspetta che
-# la offra) e si sceglie la passiva numero pick; la Squadra cambia stadio.
-func _evolve(stage: int, pick: int) -> void:
+# la offra) e si conferma; la Squadra cambia stadio, e la passiva che la talpa
+# aveva resta quella.
+func _evolve(stage: int) -> void:
+	var passive: PassiveData = _data.passives[0]
+	squad.set_passive(TALPA, passive)
 	await _wait_offered()
 	_check("stadio %d" % (stage + 1), "l'evoluzione parte", _offered, "")
 	_offered = false
-	evolution.on_passive_picked(pick)
+	evolution.on_confirmed()
 	await _wait(0.2)
-	var passive: PassiveData = _data.stages[stage].passives[pick]
-	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > TALPA and _passives[TALPA] == passive, "attiva: %s" % (_passives[TALPA].display_name if _passives.size() > TALPA and _passives[TALPA] != null else "nessuna"))
+	_check("stadio %d" % (stage + 1), "la passiva resta %s" % passive.display_name, _passives.size() > TALPA and _passives[TALPA] == passive, "attiva: %s" % (_passives[TALPA].display_name if _passives.size() > TALPA and _passives[TALPA] != null else "nessuna"))
 
 
 # Per guardare: il movimento sotto terra, la Trivella o la Pioggia di
@@ -302,16 +292,14 @@ func _show_pose() -> void:
 	evolution.on_monster_level_changed(TALPA, _data.stages[1].evolution_level, 0.0, 1.0)
 	await _wait_offered()
 	_offered = false
-	evolution.on_passive_picked(0)
+	evolution.on_confirmed()
 	await _wait(0.2)
 	if _pose == 3:
 		for k: int in _data.stages[2].evolution_count:
 			evolution.on_item_collected(TALPA)
 		await _wait_offered()
-		evolution.on_passive_picked(1)
+		evolution.on_confirmed()
 		await _wait(0.2)
-	else:
-		squad.set_passive(TALPA, null)
 	await _wait(2.0)
 	if _pose == 1:
 		_current = "posa: sotto terra da un lato all'altro"
@@ -345,11 +333,10 @@ func _wait_offered() -> void:
 # del lato from, poi la prova le fa credere che i nemici siano dal lato to.
 # Stadio 1 (underground = false): cammina in superficie. Stadi 2 e 3: va sotto
 # terra appena parte (non si vede, resta la terra smossa), segue l'anello e
-# spunta fuori una volta sola al centro del lato to. Con Riemersione (passive),
-# quando spunta fa uno Spuntone attorno a sé; senza, no.
-func _test_trip(group: String, from: int, to: int, underground: bool, passive: PassiveData) -> void:
+# spunta fuori una volta sola al centro del lato to, senza colpire nessuno.
+func _test_trip(group: String, from: int, to: int, underground: bool) -> void:
 	_current = "%s: dal lato %d al lato %d" % [group, from, to]
-	squad.set_passive(TALPA, passive)
+	squad.set_passive(TALPA, null)
 	_forced_side = from
 	var settled: bool = await _wait_settled(_side_center(from))
 	_check(group, "si ferma al centro del lato %d, fuori dal terreno" % from, settled and squad._underground[TALPA] == 0 and squad._views[TALPA].visible, "a %.2f dal centro" % _talpa_world().distance_to(_tamer_pos + _side_center(from)))
@@ -394,16 +381,7 @@ func _test_trip(group: String, from: int, to: int, underground: bool, passive: P
 		after_ok = after_ok and not entry[2] and entry[3] and (entry[1] as Vector2).distance_to(ups[0][2]) < 0.001
 	_check(group, "spunta fuori al centro del lato %d e lì resta, visibile" % to, (ups[0][2] as Vector2).distance_to(target) <= ARRIVE_SLACK and after_ok, "spunta a %.3f dal centro" % (ups[0][2] as Vector2).distance_to(target))
 	var spikes: Array = _base_hits.filter(func(h: Array) -> bool: return h[0] >= start and h[1] == TechniqueData.Shape.CIRCLE and (h[2] as Vector2).distance_to(ups[0][2]) < 0.01)
-	if passive == null:
-		_check(group, "senza Riemersione: nessuno Spuntone dove spunta", spikes.is_empty(), "%d" % spikes.size())
-		return
-	var area: float = squad._stat_multiplier(TALPA, MonsterData.Stat.AREA)
-	var power: float = squad._stat_multiplier(TALPA, MonsterData.Stat.POWER)
-	var ok: bool = spikes.size() == 1 and is_equal_approx(spikes[0][0], up_time)
-	if ok:
-		var attack: AttackInfo = spikes[0][4]
-		ok = _near(spikes[0][3], passive.radius * area) and _near(attack.damage, _data.base_damage * power) and attack.attack_type == _data.primary_type and attack.source == TALPA
-	_check(group, "con Riemersione: quando spunta, uno Spuntone attorno a sé (raggio %.2f, danno %.2f di Terra)" % [passive.radius * area, _data.base_damage * power], ok, "%d Spuntoni lì%s" % [spikes.size(), (", raggio %.2f, danno %.2f" % [spikes[0][3], (spikes[0][4] as AttackInfo).damage]) if not spikes.is_empty() else ""])
+	_check(group, "nessuno Spuntone dove spunta", spikes.is_empty(), "%d" % spikes.size())
 
 
 # Aspetta che la talpa sia ferma (non si sposta da SETTLE_SECONDS) al centro
@@ -444,12 +422,11 @@ func _talpa_world() -> Vector2:
 
 # Trivella: si mira un cerchio; la talpa ci va sotto terra e, quando riemerge,
 # lo colpisce (danno doppio a chi è a terra); resta fuori un momento e torna
-# al suo posto sul bordo, di nuovo sotto terra. Con Riemersione, anche lo
-# Spuntone dove esce.
-func _test_drill(slot: int, passive: PassiveData) -> void:
-	var group: String = "Trivella" + (" con Riemersione" if passive != null else "")
+# al suo posto sul bordo, di nuovo sotto terra.
+func _test_drill(slot: int) -> void:
+	var group: String = "Trivella"
 	_current = group
-	squad.set_passive(TALPA, passive)
+	squad.set_passive(TALPA, null)
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
 	await _wait_ready([slot])
@@ -491,82 +468,8 @@ func _test_drill(slot: int, passive: PassiveData) -> void:
 	var after: Array = _burrows.filter(func(b: Array) -> bool: return burrows.size() >= 2 and b[0] > burrows[1][0])
 	var stay: float = after[0][0] - burrows[1][0] if not after.is_empty() else -1.0
 	_check(group, "resta fuori %.1f s, poi torna sotto terra al suo posto sul bordo e riemerge lì" % _data.surface_seconds, back and after.size() == 2 and after[0][1] and not after[1][1] and absf(stay - _data.surface_seconds) <= TIME_TOLERANCE and (after[1][2] as Vector2).distance_to(_tamer_pos + home) <= BACK_HOME_SLACK, "fuori per %.2f s, %d cambi dopo, a %.2f dal suo posto" % [stay, after.size(), _talpa_world().distance_to(_tamer_pos + home)])
-	if passive == null:
-		var none: Array = _base_hits.filter(func(h: Array) -> bool: return h[0] >= start and (h[2] as Vector2).distance_to(center) < 0.06 and h[1] == TechniqueData.Shape.CIRCLE and _near(h[3], _data.stages[1].passives[0].radius * squad._stat_multiplier(TALPA, MonsterData.Stat.AREA)))
-		_check(group, "senza Riemersione: nessuno Spuntone dove riemerge", none.is_empty(), "%d" % none.size())
-		return
-	var area: float = squad._stat_multiplier(TALPA, MonsterData.Stat.AREA)
-	var spikes: Array = _base_hits.filter(func(h: Array) -> bool: return h[0] >= start and burrows.size() >= 2 and is_equal_approx(h[0], burrows[1][0]) and (h[2] as Vector2).distance_to(burrows[1][2]) < 0.01)
-	var home_spikes: Array = _base_hits.filter(func(h: Array) -> bool: return after.size() == 2 and is_equal_approx(h[0], after[1][0]) and (h[2] as Vector2).distance_to(after[1][2]) < 0.01)
-	_check(group, "con Riemersione: uno Spuntone (raggio %.2f) dove riemerge dalla Trivella e uno dove riemerge al suo posto" % (passive.radius * area), spikes.size() == 1 and _near(spikes[0][3], passive.radius * area) and home_spikes.size() == 1, "%d dove riemerge, %d al suo posto" % [spikes.size(), home_spikes.size()])
-
-
-# Scavo rapido: ogni nemico colpito dalla Trivella toglie seconds secondi alla
-# ricarica di tutte le tecniche della talpa (al massimo count nemici). Prima
-# si lanciano le altre due, così sono tutte in ricarica.
-func _test_quick_dig(drill: int, p: PassiveData) -> void:
-	_current = p.display_name
-	var claws: int = _slot_of_move(TALPA, FAULT_LINE)
-	var stone: int = _slot_of_move(TALPA, BOULDER_TOSS)
-	for with: bool in [true, false]:
-		squad.set_passive(TALPA, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		await _wait_ready([claws, stone, drill])
-		await _park(SIDE_BOTTOM)
-		_cast(claws)
-		await _wait(0.1)
-		_cast(stone)
-		var waited: float = 0.0
-		while waited < WAIT_LIMIT and (squad._held[TALPA] == 1 or _cooldowns[stone] <= 0.0):
-			await _wait(0.05)
-			waited += 0.05
-		await _wait(0.3)
-		var center: Vector2 = _within_range(drill, await _crowd_in_range(_techniques[drill], TARGET_MIN_INSIDE))
-		var start: float = _time
-		_cast_at(drill, center)
-		waited = 0.0
-		var mine: Array = []
-		while waited < WAIT_LIMIT and mine.is_empty():
-			await _wait(0.02)
-			waited += 0.02
-			mine = _struck.filter(func(s: Array) -> bool: return s[0] >= start and s[2] == TALPA and (s[3] as TechniqueData).source_file() == _techniques[drill].source_file())
-		if mine.is_empty():
-			_check(p.display_name, "%s: la Trivella colpisce dei nemici (l'orda lo dice)" % tag, false, "nessun colpito")
-			continue
-		var event: Array = mine[0]
-		var count: int = event[1]
-		var before: PackedFloat32Array = event[4]
-		var after: PackedFloat32Array = event[5]
-		if with:
-			var cut: float = p.seconds * mini(count, p.count)
-			var right: bool = event[6] == 2
-			var detail: PackedStringArray = PackedStringArray()
-			for slot: int in [claws, stone, drill]:
-				right = right and before[slot] > 0.0 and is_equal_approx(after[slot], maxf(before[slot] - cut, 0.0))
-				detail.append("%.2f → %.2f" % [before[slot], after[slot]])
-			_check(p.display_name, "%s: %d colpiti dalla Trivella, tutte le ricariche calano di %.1f s (%.1f per nemico, al massimo %d)" % [tag, count, cut, p.seconds, p.count], right, ", ".join(detail))
-		else:
-			_check(p.display_name, "%s: %d colpiti dalla Trivella, le ricariche non cambiano" % [tag, count], event[6] == 1, "la squadra le ha mandate %d volte nel frame" % event[6])
-		await _wait(_data.surface_seconds + 0.2)
-		await _park(SIDE_BOTTOM)
-	# Le altre tecniche non contano: Sasso lanciato colpisce, ma non accorcia niente.
-	squad.set_passive(TALPA, p)
-	await _wait_ready([stone])
-	var stone_start: float = _time
-	_cast(stone)
-	await _wait(0.5)
-	# Il colpo del Sasso arriva nel frame in cui parte, subito dopo che la sua
-	# ricarica è cominciata: rispetto a quell'avviso le altre ricariche non
-	# devono essere cambiate.
-	var stone_events: Array = _struck.filter(func(s: Array) -> bool: return s[0] >= stone_start and s[2] == TALPA)
-	var untouched: bool = not stone_events.is_empty()
-	for event: Array in stone_events:
-		var before: PackedFloat32Array = event[4]
-		var after: PackedFloat32Array = event[5]
-		for slot: int in after.size():
-			if slot != stone:
-				untouched = untouched and is_equal_approx(before[slot], after[slot])
-	_check(p.display_name, "con la passiva: le altre tecniche (Sasso lanciato) colpiscono ma non accorciano le ricariche", untouched, "%d colpi del Sasso" % stone_events.size())
+	var none: Array = _base_hits.filter(func(h: Array) -> bool: return h[0] >= start and (h[2] as Vector2).distance_to(center) < 0.06 and h[1] == TechniqueData.Shape.CIRCLE)
+	_check(group, "nessuno Spuntone dove riemerge", none.is_empty(), "%d" % none.size())
 
 
 # Frammenti di cristallo (con la talpa vera): i nemici di Terra sconfitti li
@@ -599,7 +502,7 @@ func _test_fragments(stage_3: StageData) -> void:
 	_check("frammenti", "ogni nemico di Terra sconfitto ne lascia uno, il domatore lo raccoglie e l'HUD conta (fino a %d/%d)" % [stage_3.evolution_count - 1, stage_3.evolution_count], steps_ok and drops == stage_3.evolution_count - 1, "%d caduti, %d raccolti; HUD: %s" % [drops, _collected, evolution.progress_text(TALPA)])
 	_check("frammenti", "con %d frammenti non evolve" % (stage_3.evolution_count - 1), not _offered and _names[TALPA] == _data.stages[1].display_name, "")
 	await _kill_touching(1)
-	await _evolve(2, 0)
+	await _evolve(2)
 	_check("frammenti", "al frammento numero %d evolve" % stage_3.evolution_count, _collected == stage_3.evolution_count and _names[TALPA] == stage_3.display_name, "%d raccolti" % _collected)
 	# Allo stadio 3 non servono più: dai nemici di Terra non cade niente.
 	var late: float = _time
@@ -614,8 +517,7 @@ func _test_fragments(stage_3: StageData) -> void:
 
 # Pioggia di cristalli: si mira un cerchio grande; ci cadono tanti cristalli,
 # sparsi su tutto il cerchio; ognuno colpisce il nemico più vicino al punto
-# in cui cade, se è abbastanza vicino. Solo danno. (Dal passo M14 la passiva
-# Schegge non c'è più: nessun cristallo si spezza.)
+# in cui cade, se è abbastanza vicino. Solo danno, e nessun cristallo si spezza.
 func _test_rain(slot: int) -> void:
 	var group: String = "Pioggia di cristalli"
 	_current = group
@@ -662,51 +564,45 @@ func _test_rain(slot: int) -> void:
 	var shard_total: int = 0
 	for crystal: Array in landed:
 		shard_total += (crystal[3] as PackedVector2Array).size()
-	_check(group, "nessuna scheggia (Schegge non c'è più): solo i colpi dei cristalli", shard_total == 0 and _hits_of(technique, start).size() == crystal_hits.size(), "%d schegge" % shard_total)
+	_check(group, "nessuna scheggia: solo i colpi dei cristalli", shard_total == 0 and _hits_of(technique, start).size() == crystal_hits.size(), "%d schegge" % shard_total)
 
 
-# Gallerie profonde (al posto di Schegge, passo M14): sotto terra la carica
-# cresce multiplier volte più in fretta. Un viaggio senza e uno con, a carica
-# zero alla partenza: quanto sale per secondo sotto terra, finché non è piena.
-func _test_deep_tunnels(p: PassiveData) -> void:
-	_current = p.display_name
-	_check(p.display_name, "è la passiva dello stadio 3 al posto di Schegge", p.effect == PassiveData.Effect.DEEP_TUNNELS and p.multiplier > 1.0, "")
-	var rates: Array = []
-	for with: bool in [false, true]:
-		squad.set_passive(TALPA, p if with else null)
-		await _park(SIDE_BOTTOM if with else SIDE_TOP)
-		squad._set_burrow_charge(TALPA, 0.0)
-		await _wait(0.1)
-		var log_start: int = _log.size()
-		await _park(SIDE_TOP if with else SIDE_BOTTOM)
-		var gained: float = 0.0
-		var under_time: float = 0.0
-		var last_time: float = _log[log_start - 1][0]
-		var last_charge: float = 0.0
-		for entry: Array in _log.slice(log_start):
-			if entry[2] and (entry[5] as float) < _data.burrow_charge_max:
-				gained += (entry[5] as float) - last_charge
-				under_time += (entry[0] as float) - last_time
-			last_time = entry[0]
-			last_charge = entry[5]
-		rates.append(gained / under_time if under_time > 0.0 else 0.0)
-	var base: float = _data.burrow_charge_per_second
-	_check(p.display_name, "sotto terra si carica di %.1f al secondo senza e di %.1f con la passiva" % [base, base * p.multiplier], rates.size() == 2 and absf(rates[0] - base) <= base * 0.05 and absf(rates[1] - base * p.multiplier) <= base * p.multiplier * 0.05, "%s al secondo" % str(rates))
+# Quanto sale la carica per secondo sotto terra, in un viaggio cominciato a
+# carica zero, finché non è piena.
+func _test_charge_rate() -> void:
+	_current = "carica"
 	squad.set_passive(TALPA, null)
+	await _park(SIDE_TOP)
+	squad._set_burrow_charge(TALPA, 0.0)
+	await _wait(0.1)
+	var log_start: int = _log.size()
+	await _park(SIDE_BOTTOM)
+	var gained: float = 0.0
+	var under_time: float = 0.0
+	var last_time: float = _log[log_start - 1][0]
+	var last_charge: float = 0.0
+	for entry: Array in _log.slice(log_start):
+		if entry[2] and (entry[5] as float) < _data.burrow_charge_max:
+			gained += (entry[5] as float) - last_charge
+			under_time += (entry[0] as float) - last_time
+		last_time = entry[0]
+		last_charge = entry[5]
+	var rate: float = gained / under_time if under_time > 0.0 else 0.0
+	var base: float = _data.burrow_charge_per_second
+	_check("carica", "sotto terra si carica di %.1f al secondo" % base, absf(rate - base) <= base * 0.05, "%.2f al secondo" % rate)
 	squad._set_burrow_charge(TALPA, 0.0)
 
 
-# --- Le passive dello stadio 3 ------------------------------------------------
+# --- L'attacco base -------------------------------------------------------------
 
-# Occhi aperti: lo Spuntone va sotto il nemico con più vita DENTRO il suo
-# raggio (strongest_enemy_position dell'orda) invece che sotto il più vicino.
+# Lo Spuntone va sotto il nemico più vicino, non sotto il più forte.
 # Per non lasciare niente al caso la prova toglie la folla e mette lei, fermi,
 # tre nemici attorno alla talpa: uno debole vicino (il più vicino), uno forte
-# dentro il raggio e uno ancora più forte fuori dal raggio ma a schermo (il più
-# forte a schermo, quello che prendeva l'approssimazione di prima).
-func _test_open_eyes(p: PassiveData) -> void:
-	_current = p.display_name
-	var group: String = p.display_name
+# dentro il raggio e uno ancora più forte fuori dal raggio ma a schermo. Con gli
+# stessi tre prova la domanda all'orda strongest_enemy_position.
+func _test_spike_target() -> void:
+	var group: String = "Spuntone"
+	_current = group
 	_spawning = false
 	_clear_field()
 	await _wait(0.3)
@@ -715,49 +611,34 @@ func _test_open_eyes(p: PassiveData) -> void:
 	var reach: float = _spike_range()
 	var toward: Vector2 = (_tamer_pos - origin).normalized()
 	var side: Vector2 = toward.orthogonal()
-	var weak_spot: Vector2 = origin + toward * EYES_NEAR_DISTANCE
-	var strong_spot: Vector2 = origin + side * EYES_STRONG_DISTANCE
-	var far_spot: Vector2 = origin + toward * (reach + EYES_FAR_MARGIN)
-	_place_enemy(PLAIN_KIND, weak_spot, EYES_WEAK_HP)
-	_place_enemy(EARTH_KIND, strong_spot, EYES_STRONG_HP)
-	_place_enemy(EARTH_KIND, far_spot, EYES_STRONGEST_HP)
+	var weak_spot: Vector2 = origin + toward * SPIKE_NEAR_DISTANCE
+	var strong_spot: Vector2 = origin + side * SPIKE_STRONG_DISTANCE
+	var far_spot: Vector2 = origin + toward * (reach + SPIKE_FAR_MARGIN)
+	_place_enemy(PLAIN_KIND, weak_spot, SPIKE_WEAK_HP)
+	_place_enemy(EARTH_KIND, strong_spot, SPIKE_STRONG_HP)
+	_place_enemy(EARTH_KIND, far_spot, SPIKE_STRONGEST_HP)
 	await _wait(0.3)
 	_check(group, "la prova: il più vicino è il debole, il forte è nel raggio (%.1f), il più forte no (a %.1f)" % [reach, origin.distance_to(far_spot)], horde.nearest_enemy_position(origin, reach).distance_to(weak_spot) < 0.01 and origin.distance_to(strong_spot) < reach and origin.distance_to(far_spot) > reach, "")
 	_check(group, "la prova: il più forte fuori dal raggio è il più forte a schermo", _threat_strongest.is_finite() and _threat_strongest.distance_to(far_spot) < 0.01, "a schermo il più forte è a %s" % str(_threat_strongest))
 	_check(group, "la domanda all'orda: il più forte nel raggio della talpa è quello forte", horde.strongest_enemy_position(origin, reach).distance_to(strong_spot) < 0.01, "risponde %s" % str(horde.strongest_enemy_position(origin, reach)))
-	_check(group, "la domanda all'orda: con un raggio più grande è quello fuori, con uno piccolissimo nessuno", horde.strongest_enemy_position(origin, reach + EYES_FAR_MARGIN * 2.0).distance_to(far_spot) < 0.01 and not horde.strongest_enemy_position(origin, EYES_NEAR_DISTANCE * 0.5).is_finite(), "")
-	for with: bool in [false, true]:
-		squad.set_passive(TALPA, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		# Ferma al suo posto e a carica zero: Spuntoni della misura di base.
-		squad._set_burrow_charge(TALPA, 0.0)
-		_freeze_talpa = false
-		squad._attack_timer[TALPA] = 0.0
-		var start: float = _time
-		var waited: float = 0.0
-		while waited < WAIT_LIMIT and _spuntoni(start).size() < STRONG_SPIKES:
-			await _wait(0.1)
-			waited += 0.1
-		_freeze_talpa = true
-		var spikes: Array = _spuntoni(start)
-		var on_weak: int = 0
-		var on_strong: int = 0
-		var on_far: int = 0
-		for hit: Array in spikes:
-			var point: Vector2 = hit[2]
-			if point.distance_to(weak_spot) < 0.01:
-				on_weak += 1
-			elif point.distance_to(strong_spot) < 0.01:
-				on_strong += 1
-			elif point.distance_to(far_spot) < 0.01:
-				on_far += 1
-		var detail: String = "%d Spuntoni: %d sul debole, %d sul forte, %d sul più forte fuori dal raggio" % [spikes.size(), on_weak, on_strong, on_far]
-		if with:
-			_check(group, "%s: ogni Spuntone va sotto il più forte nel raggio, non sotto il più vicino" % tag, spikes.size() >= STRONG_SPIKES and on_strong == spikes.size(), detail)
-			_check(group, "%s: il più forte fuori dal raggio non è mai preso" % tag, on_far == 0, detail)
-		else:
-			_check(group, "%s: ogni Spuntone va sotto il più vicino" % tag, spikes.size() >= STRONG_SPIKES and on_weak == spikes.size(), detail)
+	_check(group, "la domanda all'orda: con un raggio più grande è quello fuori, con uno piccolissimo nessuno", horde.strongest_enemy_position(origin, reach + SPIKE_FAR_MARGIN * 2.0).distance_to(far_spot) < 0.01 and not horde.strongest_enemy_position(origin, SPIKE_NEAR_DISTANCE * 0.5).is_finite(), "")
 	squad.set_passive(TALPA, null)
+	# Ferma al suo posto e a carica zero: Spuntoni della misura di base.
+	squad._set_burrow_charge(TALPA, 0.0)
+	_freeze_talpa = false
+	squad._attack_timer[TALPA] = 0.0
+	var start: float = _time
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and _spuntoni(start).size() < MIN_SPIKES:
+		await _wait(0.1)
+		waited += 0.1
+	_freeze_talpa = true
+	var spikes: Array = _spuntoni(start)
+	var on_weak: int = 0
+	for hit: Array in spikes:
+		if (hit[2] as Vector2).distance_to(weak_spot) < 0.01:
+			on_weak += 1
+	_check(group, "ogni Spuntone va sotto il più vicino", spikes.size() >= MIN_SPIKES and on_weak == spikes.size(), "%d Spuntoni: %d sul più vicino" % [spikes.size(), on_weak])
 	_clear_field()
 	_spawning = true
 
@@ -796,12 +677,6 @@ func _on_techniques(techniques: Array[TechniqueData], _owners: Array[MonsterData
 	_owner_slots = owner_slots
 
 
-func _on_cooldowns(remaining: PackedFloat32Array) -> void:
-	_cooldowns_prev = _cooldowns
-	_cooldowns = remaining.duplicate()
-	_cooldown_emits += 1
-
-
 func _on_positions(positions: PackedVector2Array) -> void:
 	_positions = positions
 	if positions.size() > TALPA:
@@ -818,10 +693,6 @@ func _on_threat(has_enemies: bool, nearest: Vector2, sides: PackedInt32Array, st
 		counts = PackedInt32Array([0, 0, 0, 0])
 		counts[_forced_side] = 100
 	squad.on_threat_updated(has_enemies, nearest, counts, strongest, densest)
-
-
-func _on_struck(count: int, source: int, technique: TechniqueData) -> void:
-	_struck.append([_time, count, source, technique, _cooldowns_prev.duplicate(), _cooldowns.duplicate(), _cooldown_emits])
 
 
 func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
@@ -946,24 +817,6 @@ func _wait_ready(slots: Array) -> void:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 	await _wait(0.4)
-
-
-# Lancio verso il nemico più vicino: in coda a Focus chiuso, così parte subito.
-func _cast(slot: int) -> void:
-	var technique: TechniqueData = _techniques[slot]
-	var origin: Vector2 = _talpa_world()
-	var nearest: Vector2 = horde.nearest_enemy_position(origin, 1000.0)
-	var toward: Vector2 = nearest if nearest.is_finite() else _tamer_pos
-	var direction: Vector2 = toward - origin
-	direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
-	match technique.shape:
-		TechniqueData.Shape.CIRCLE:
-			_cast_at(slot, origin + (toward - origin).limit_length(technique.attack_range * 0.999))
-		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
-			_launches.erase(slot)
-			squad.on_technique_confirmed(slot, origin, origin + direction * technique.attack_range)
-		_:
-			_cast_at(slot, origin)
 
 
 # Un cerchio mirato nel punto center.
