@@ -5631,3 +5631,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Cappotto rifatto come un capo cucito (`tools/padrone_coat.py`): spalle e maniche attaccate, collo, bavero, doppio petto con un bottone che manca, tasche, risvolti, martingala, spacco, fodera, toppe, cuciture. Il cappuccio è dello stesso panno, infilato nel collo e stretto dalla sciarpa. La sciarpa ha giri, coda e tinta di quella del domatore e de L'ultimo domatore.
 - Verificato: forno senza errori; vetrina 49 su 49 con lo schermo finto e 47 su 47 senza; due sfornate identiche; ogni movimento provato a ogni fotogramma, tranne il fermo in piedi, lungo e lento (uno su due). Guardati da vicino nel motore. In più rispetto a prima è tollerato: mani contro faccia e cappuccio nella carezza e nello strappo, e la gola che sfiora la sciarpa nella caduta (un fotogramma).
 - Aperto: il giudizio di Davide, gli fps sul suo PC, quale dei quattro posti prende (serve per P3). Nel gioco non è cambiato niente.
+
+## 2026-12-27 — Il Padrone: movimenti approvati
+
+- Davide: "Movimenti ok". P2 è chiuso.
+- Aperto: quale dei quattro posti prende (chiesto a Davide), poi P3, il duello. Gli fps sul suo PC.
