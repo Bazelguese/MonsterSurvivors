@@ -6,7 +6,7 @@ extends Node
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --tour             il giro della pagina, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 46
+const EXPECTED: int = 47
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
@@ -17,6 +17,11 @@ const ROSTER: RosterData = preload("res://data/config/roster.tres")
 @onready var _camp: CampMenu = $Main/CampMenu
 @onready var _squad: Squad = $Main/Squad
 
+## Quanti punti per lato si guardano di un disegno, e quanto se ne deve vedere.
+const GRAIN: int = 14
+const LEAST_SEEN: float = 0.5
+
+var _inks: Dictionary[Texture2D, Image] = {}
 var _shots: String = ""
 var _class: int = 1
 var _checks: int = 0
@@ -222,6 +227,7 @@ func _seats() -> void:
 	var crossed: PackedStringArray = PackedStringArray()
 	var hidden: PackedStringArray = PackedStringArray()
 	var outside: PackedStringArray = PackedStringArray()
+	var lost: PackedStringArray = PackedStringArray()
 	var stage: CampStage = _camp.stage()
 	for turn: int in 8:
 		for grown: int in 3:
@@ -234,6 +240,8 @@ func _seats() -> void:
 				var tags: Array[Rect2] = _camp.tag_rects()
 				var case: String = "%d.%d.%d" % [turn, grown, looked]
 				for a: int in 6:
+					if _seen(a) < LEAST_SEEN:
+						lost.append("%s %s (%d) al %d%%" % [case, _camp.shown()[a].display_name, a, roundi(_seen(a) * 100.0)])
 					if tags[a].size == Vector2.ZERO:
 						continue
 					if not Rect2(0.0, 0.0, CampStage.FRAME.x, CampStage.FRAME.y).encloses(tags[a]) or tags[a].end.x > stage.config.page_left - 20.0:
@@ -247,6 +255,7 @@ func _seats() -> void:
 	_check(crossed.is_empty(), "in 144 bivacchi nessun nome ne copre un altro", crossed.slice(0, 6))
 	_check(outside.is_empty(), "e nessuno finisce sulla colonna o fuori", outside.slice(0, 6))
 	_check(hidden.is_empty(), "chi si guarda si vede intero", hidden.slice(0, 6))
+	_check(lost.is_empty(), "e di ogni altro si vede almeno metà", lost.slice(0, 30))
 	var covered: PackedStringArray = PackedStringArray()
 	for grown: Dictionary in stage.scenery().planted():
 		var plant: Vector3 = grown["at"]
@@ -254,6 +263,49 @@ func _seats() -> void:
 		if spot.x < stage.config.page_left and stage.config.shot.depth_of(plant) < stage.config.shot.depth_of(stage.config.field_seats[3]) and spot.y > 0.0 and spot.x > 0.0:
 			covered.append(str(plant))
 	_check(covered.is_empty(), "nessuna pianta davanti al fuoco", covered.slice(0, 6))
+
+
+# Quanta parte del disegno di k si vede: il resto lo coprono i disegni di chi gli sta davanti.
+func _seen(k: int) -> float:
+	var stage: CampStage = _camp.stage()
+	var shot: DuelShot = stage.config.shot
+	var whole: Rect2 = _sheet_of(k)
+	var before: Array[int] = []
+	for other: int in _camp.shown().size():
+		if other != k and shot.depth_of(stage.figure(other).feet) < shot.depth_of(stage.figure(k).feet) and _sheet_of(other).intersects(whole):
+			before.append(other)
+	var all: int = 0
+	var free: int = 0
+	for step: int in GRAIN * GRAIN:
+		var point: Vector2 = whole.position + whole.size * (Vector2(step % GRAIN, step / GRAIN) + Vector2(0.5, 0.5)) / GRAIN
+		if _is_ink(k, point):
+			all += 1
+			free += 0 if before.any(_is_ink.bind(point)) else 1
+	return free / maxf(all, 1.0)
+
+
+# Il foglio intero del disegno di k, e se in quel punto c'è disegno.
+func _sheet_of(k: int) -> Rect2:
+	var stage: CampStage = _camp.stage()
+	var figure: DuelFigure = stage.figure(k)
+	var view: Basis = stage.config.shot.view()
+	var feet: Vector3 = figure.feet + Vector3.UP * (figure.lift + figure.hover)
+	var low: Vector2 = stage._on_sheet(feet - view.x * figure.side * 0.5)
+	return Rect2(low, stage._on_sheet(feet + view.x * figure.side * 0.5 + view.y * figure.side) - low).abs()
+
+
+func _is_ink(k: int, point: Vector2) -> bool:
+	var whole: Rect2 = _sheet_of(k)
+	if not whole.has_point(point):
+		return false
+	var picture: Texture2D = _camp.shown()[k].picture
+	if not _inks.has(picture):
+		_inks[picture] = picture.get_image()
+	var ink: Image = _inks[picture]
+	var share: Vector2 = (point - whole.position) / whole.size
+	if _camp.stage().figure(k).painted(&"flip"):
+		share.x = 1.0 - share.x
+	return ink.get_pixelv(Vector2i(share * Vector2(ink.get_size())).min(ink.get_size() - Vector2i.ONE)).a > 0.5
 
 
 # --- Cosa si legge --------------------------------------------------------------------------------

@@ -7,11 +7,14 @@ extends TextureRect
 
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
 const FILTER: PackedScene = preload("res://scenes/hd2d_filter.tscn")
+## Quanto è girato chi sta a pancia all'aria.
+const BELLY_UP: float = 172.0
 ## Quanto è largo un corpo nel suo disegno, e fin dove arriva in altezza.
 const BODY: Vector2 = Vector2(0.72, 0.92)
 
 @export var config: CampConfig
 
+var _inks: Dictionary[Texture2D, Rect2i] = {}
 var _world: SubViewport
 var _camera: Camera3D
 var _scenery: DuelScenery
@@ -126,7 +129,7 @@ func body_of(k: int) -> Rect2:
 	var up: Vector3 = config.shot.view().y
 	var aside: Vector3 = config.shot.view().x
 	var feet: Vector3 = figure.feet + Vector3.UP * (figure.lift + figure.hover)
-	var tall: float = figure.side * (BODY.y if not _monsters[k].is_down else 0.5)
+	var tall: float = figure.side * (BODY.y if not _monsters[k].is_down else minf(_lying_ink(_monsters[k].picture) + 0.04, BODY.y))
 	var low: Vector2 = _on_sheet(feet - aside * figure.side * BODY.x * 0.5)
 	var high: Vector2 = _on_sheet(feet + aside * figure.side * BODY.x * 0.5 + up * tall)
 	return Rect2(low, high - low).abs()
@@ -199,9 +202,38 @@ func _dress(k: int, seconds: float) -> void:
 	var figure: DuelFigure = _figures[k]
 	var right: bool = (config.fire_at - figure.home).dot(config.shot.view().x) > 0.0
 	figure.show_sprite(monster.picture, config.heights[mini(monster.stage, config.heights.size() - 1)], right != monster.faces_right())
+	if monster.is_down:
+		_lay(figure, monster.picture, right != monster.faces_right())
 	var dark: bool = monster.where != CampMonster.Where.FIELD and k != _looked
 	figure.paint(&"night", config.night if dark else config.night_lit)
 	figure.set_tint(config.down_tint if monster.is_down else config.dark_tint if dark else Color.WHITE, seconds)
+
+
+# Quanto è alto da steso, in parti del suo disegno.
+func _lying_ink(picture: Texture2D) -> float:
+	var ink: Vector2i = _ink_of(picture).size
+	return mini(ink.x, ink.y) / float(picture.get_width())
+
+
+# Dove c'è disegno in uno sprite. Lo si chiede a ogni fotogramma: si ricorda.
+func _ink_of(picture: Texture2D) -> Rect2i:
+	if not _inks.has(picture):
+		_inks[picture] = picture.get_image().get_used_rect()
+	return _inks[picture]
+
+
+# Come sta chi è a terra. Qui lo si guarda da vicino: poggia su quello che c'è di disegnato, senza
+# affondare (si vedrebbe tagliato), e chi è più lungo che alto sta a pancia all'aria, perché
+# su un fianco sembrerebbe in piedi sulla coda.
+func _lay(figure: DuelFigure, picture: Texture2D, mirrored: bool) -> void:
+	var ink: Rect2i = _ink_of(picture)
+	var wide: float = picture.get_width()
+	if ink.size.x > ink.size.y:
+		figure.fall_degrees = BELLY_UP
+		figure.fall_drop = ink.position.y / wide
+	else:
+		figure.fall_degrees = DuelFigure.FALL_DEGREES
+		figure.fall_drop = (wide - ink.end.x if mirrored else float(ink.position.x)) / wide
 
 
 func _warm_light() -> void:
