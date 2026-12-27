@@ -122,7 +122,7 @@ func _send_squad(count: int, in_field: int, free: int) -> void:
 		names.append(line.name_at(stage))
 		stages.append(stage)
 		sprites.append(line.sprite_at(stage))
-		passives.append(line.passives_at(stage)[0] if not line.passives_at(stage).is_empty() else null)
+		passives.append(line.passives[0])
 		for move: TechniqueData in line.signature_moves_at(0):
 			techniques.append(move)
 			owners.append(line)

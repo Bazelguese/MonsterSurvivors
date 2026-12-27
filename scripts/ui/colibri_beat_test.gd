@@ -18,8 +18,8 @@ extends CanvasLayer
 ## 7. Wing Frenzy lo porta al massimo, senza colpire;
 ## 8. Heartpiercer (stadio 2) lo spende tutto: danno in proporzione a quanto
 ##    era alto, poi il battito è a zero e il suo colpo non lo fa risalire;
-## 9. Turbine (stadio 3, al posto di Occhio del ciclone): al battito massimo la
-##    Raffica spara un ago in più, sotto il massimo no;
+## 9. allo stadio 3, col battito al massimo, la Raffica spara gli aghi di
+##    sempre;
 ## 10. come si vede: l'alone attorno allo sprite (spento a zero, più grande e
 ##    più forte con più battito, che pulsa più in fretta, al centro del
 ##    disegno, dietro lo sprite; anche allo stadio 3).
@@ -178,7 +178,7 @@ func _run() -> void:
 	await _evolve(1)
 	await _test_heartpiercer()
 	await _evolve(2)
-	await _test_turbine()
+	await _test_stage_3()
 	await _test_halo(2)
 	_report()
 
@@ -474,31 +474,21 @@ func _test_heartpiercer() -> void:
 	await _wait(0.2)
 
 
-# --- 9. Turbine ---------------------------------------------------------------------
+# --- 9. Lo stadio 3 -------------------------------------------------------------------
 
-func _test_turbine() -> void:
-	var p: PassiveData = _data.stages[2].passives[0]
-	var group: String = p.display_name
+func _test_stage_3() -> void:
+	var group: String = "stadio 3"
 	_current = group
-	_check(group, "è la passiva dello stadio 3 al posto di Occhio del ciclone (+%d ago)" % p.count, p.effect == PassiveData.Effect.TURBINE and p.count >= 1 and p.display_name == "Turbine", "")
-	var cases: Array = [[false, 1.0, 0], [true, 1.0, p.count], [true, 0.5, 0]]
-	for case: Array in cases:
-		var with: bool = case[0]
-		var share: float = case[1]
-		var tag: String = "%s, battito a %.0f%%" % ["con la passiva" if with else "senza", share * 100.0]
-		squad.set_passive(COLIBRI, p if with else null)
-		_kill_all()
-		await _wait(0.2)
-		_place([_spot(ENEMY_DISTANCE)])
-		_hold = true
-		squad._set_heartbeat(COLIBRI, _data.heartbeat_max * share)
-		var shots: Array = await _one_burst()
-		await _wait(FLIGHT_WAIT)
-		_hold = false
-		var needles: Array = shots.filter(func(s: Array) -> bool: return (s[2] as AttackInfo).technique == null)
-		var expected: int = _data.base_attack_hits + case[2]
-		_check(group, "%s: la Raffica spara %d aghi" % [tag, expected], needles.size() == expected, "%d aghi" % needles.size())
-	squad.set_passive(COLIBRI, null)
+	_kill_all()
+	await _wait(0.2)
+	_place([_spot(ENEMY_DISTANCE)])
+	_hold = true
+	squad._set_heartbeat(COLIBRI, _data.heartbeat_max)
+	var shots: Array = await _one_burst()
+	await _wait(FLIGHT_WAIT)
+	_hold = false
+	var needles: Array = shots.filter(func(s: Array) -> bool: return (s[2] as AttackInfo).technique == null)
+	_check(group, "battito al massimo: la Raffica spara %d aghi" % _data.base_attack_hits, needles.size() == _data.base_attack_hits, "%d aghi" % needles.size())
 	squad._set_heartbeat(COLIBRI, 0.0)
 	_kill_all()
 	await _wait(0.2)

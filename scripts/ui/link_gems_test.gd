@@ -15,7 +15,7 @@ const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER, KEY
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 141
+const EXPECTED: int = 139
 
 var _wheel: TechniqueWheel
 var _cut_in: FocusCutIn
@@ -683,7 +683,7 @@ func _check_presentation() -> void:
 	await _fire()
 
 
-# Ricarica una volta e mezza più lunga, anche con Voltaggio elevato e Ritorno.
+# Ricarica una volta e mezza più lunga, anche con Ritorno.
 func _check_recharge() -> void:
 	_team()
 	var full: float = _live(FLARE).cooldown
@@ -749,22 +749,6 @@ func _check_recall() -> void:
 	_check(_squad._overclock_charges == 1 and _numbers[0].left == 0.0, "Overclock con Richiamo si arma lo stesso", _squad._overclock_charges)
 	_squad._overclock_charges = 0
 	_squad._overclock_left = 0.0
-	# Voltaggio elevato: ricarica più lunga, ma Richiamo vince.
-	var voltage: PassiveData = PassiveData.new()
-	voltage.effect = PassiveData.Effect.HIGH_VOLTAGE
-	voltage.cooldown_increase = 0.5
-	_squad.set_passive(LEMUR, voltage)
-	_give(LEMUR, [CAN_OPENER])
-	full = _live(CAN_OPENER).cooldown
-	for id: MoveGemData.Id in [GEM.LONG_THREAD, GEM.RECALL]:
-		_gem(CAN_OPENER, id)
-		_squad._battery[LEMUR] = _squad.monsters[LEMUR].battery_sparks
-		await _open()
-		_confirm([CAN_OPENER])
-		await _fire()
-		var times: float = 2.25 if id == GEM.LONG_THREAD else 0.0
-		_check(_near(_numbers[0].left, full * times), "Voltaggio elevato con %s: ricarica per %s" % ["Filo lungo" if times > 0.0 else "Richiamo", times], _numbers[0].left / full)
-	_squad.set_passive(LEMUR, null)
 
 
 # Meno danno, solo per quel lancio.

@@ -150,7 +150,7 @@ func _play_all_looks() -> int:
 	return _active() - before
 
 
-# Gli effetti che restano a terra: due tagliole, una sfera, una striscia di
+# Gli effetti che restano a terra: due tagliole, una striscia di
 # rovi, una di fuoco, la terra smossa. Risponde quanti effetti ha aggiunto
 # (strisce e polvere sono fatte di più pezzi).
 func _place_lasting() -> int:
@@ -158,12 +158,10 @@ func _place_lasting() -> int:
 	var metal: Color = _color(6)
 	_fx.on_trap_placed(TRAP_SPOT, 0.8, LONG_SECONDS * 0.4, metal)
 	_fx.on_trap_placed(TRAP_SPOT + Vector2(1.8, 0.0), 0.8, LONG_SECONDS * 0.4, metal)
-	var pulse: AttackInfo = AttackInfo.new(0.0, colors[1] if colors.size() > 1 else null, false)
-	_fx.on_sphere_dropped(Vector2(-1.5, -2.5), 1.4, pulse, 1.0, LONG_SECONDS * 0.4, pulse)
 	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(1.0, -2.5), Vector2(4.0, -2.0), 0.9, LONG_SECONDS * 0.4, _color(3), TechniqueData.Vfx.SPIKES)
 	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(5.0, -2.0), Vector2(8.0, -2.5), 1.0, LONG_SECONDS * 0.4, _color(0), TechniqueData.Vfx.AUTO)
 	_fx.on_ground_area_started(TechniqueData.Shape.CIRCLE, Vector2(5.5, 2.5), Vector2(5.5, 2.5), 1.2, LONG_SECONDS * 0.4, _color(2), TechniqueData.Vfx.CRACKS)
-	_check(_active() - before >= 6, "effetti che restano: %d per 6 richieste" % (_active() - before))
+	_check(_active() - before >= 5, "effetti che restano: %d per 5 richieste" % (_active() - before))
 	return _active() - before
 
 

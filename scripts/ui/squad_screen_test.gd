@@ -95,7 +95,7 @@ func _loadout() -> void:
 	_check(_select.current_monster() == 7, "D: un altro della squadra")
 	await _key(KEY_D)
 	_check(_select.current_monster() == 0, "in giro, fino al primo")
-	var passives: Array[PassiveData] = _roster.monsters[0].passives_at(0)
+	var passives: Array[PassiveData] = _roster.monsters[0].passives
 	await _key(KEY_S)
 	_check(_select._picked_passive(0) == passives[1], "S: l'altra passiva")
 	await _key(KEY_W)
@@ -207,9 +207,12 @@ func _monster_facts(index: int) -> PackedStringArray:
 func _move_facts(index: int, told: TechniqueData, links: LinksConfig) -> PackedStringArray:
 	var data: MonsterData = _roster.monsters[index]
 	var facts: PackedStringArray = PackedStringArray()
-	for passive: PassiveData in data.passives_at(0):
+	for passive: PassiveData in data.passives:
 		facts.append(passive.display_name)
 		facts.append(passive.description)
+		facts.append(passive.duel_text)
+		if passive.late_text() != "":
+			facts.append(passive.late_text())
 	for move: TechniqueData in data.start_move_choices() + data.signature_moves_at(0):
 		facts.append(move.display_name)
 		# Le mosse comuni si raccontano solo quando le si guarda.
@@ -285,7 +288,7 @@ func _start_and_again() -> void:
 	var was: Array[MonsterData] = [_roster.monsters[0], _roster.monsters[3], _roster.monsters[5]]
 	await _key(KEY_ENTER)
 	var sent: bool = _sent.size() == 1 and _sent[0][0] == _roster.classes[0] and _sent[0][3] == was
-	_check(sent and (_sent[0][2] as Array)[2] == _roster.monsters[5].passives_at(0)[1] and (_sent[0][1] as Array).size() == 3, "\"Z, Invio\" con tutto pronto: partono classe, mosse, passive e squadra")
+	_check(sent and (_sent[0][2] as Array)[2] == _roster.monsters[5].passives[1] and (_sent[0][1] as Array).size() == 3, "\"Z, Invio\" con tutto pronto: partono classe, mosse, passive e squadra")
 	_check(not _select._open and not (_select._screen as Control).visible and _select.stage().views().all(func(view: TamerView) -> bool: return not view.is_running()), "e la schermata si chiude, senza più disegnare")
 	# R: la scena si ricarica e si riparte subito.
 	await _open(false)

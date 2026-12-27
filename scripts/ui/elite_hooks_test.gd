@@ -6,16 +6,15 @@ extends Node3D
 ## 1. il furetto che dà il colpo finale a un élite evolve allo stadio 3 (e
 ##    l'HUD mostra l'impresa); un nemico comune o un élite finito dalla talpa no;
 ## 2. il Colpo al cuore fa il doppio sull'élite, non sui comuni;
-## 3. Punizione: 5% della vita massima se chi bruciava è un élite, 10% se no;
-## 4. Occhi aperti: lo Spuntone fa +50% sull'élite;
-## 5. l'élite stordito o terrorizzato non attacca (il colpo in carica si perde);
-## 6. l'anteprima della mira mostra lo Squilibrio dell'élite, non "a terra";
-## 7. le icone sopra l'élite restano grandi quasi come quelle dei comuni.
+## 3. lo Spuntone della talpa fa sull'élite il suo danno normale;
+## 4. l'élite stordito o terrorizzato non attacca (il colpo in carica si perde);
+## 5. l'anteprima della mira mostra lo Squilibrio dell'élite, non "a terra";
+## 6. le icone sopra l'élite restano grandi quasi come quelle dei comuni.
 ## Per non lasciare niente al caso, solo in questa prova:
 ## - i nemici li mette la prova in posti precisi e li tiene fermi
 ##   (inchiodati come dalla tagliola), lontani fra loro;
 ## - degli attacchi base della squadra arrivano al Combattimento solo gli
-##   Spuntoni della talpa, e solo durante la prova di Occhi aperti;
+##   Spuntoni della talpa, e solo durante la prova dello Spuntone;
 ## - il colpo dei nemici al domatore non è collegato;
 ## - per la prova degli stati il giro di attacco dell'élite scende a 0,5 s.
 ##
@@ -185,8 +184,7 @@ func _play() -> void:
 	await _frames(3)
 	await _test_feat()
 	await _test_heart()
-	await _test_punishment()
-	await _test_open_eyes()
+	await _test_spike()
 	await _test_states()
 	await _test_aim()
 	_test_icons()
@@ -202,7 +200,7 @@ func _test_feat() -> void:
 	# Allo stadio 2 col livello giusto (come farebbero i Livelli dei mostri).
 	_evolution.on_monster_level_changed(FURETTO, furetto.stages[1].evolution_level, 0.0, 1.0)
 	await _until(func() -> bool: return not _offers.is_empty())
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 	await _frames(2)
 	var expected: String = "Evolve: Colpo finale a un élite 0/%d  ·  o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level]
 	_check(group, "allo stadio 2 il testo dice l'impresa", _evolution.progress_text(FURETTO) == expected, _evolution.progress_text(FURETTO))
@@ -226,7 +224,7 @@ func _test_feat() -> void:
 	await _until(func() -> bool: return _offers.size() > offers_before)
 	var offer: Array = _offers[_offers.size() - 1] if _offers.size() > offers_before else []
 	_check(group, "un élite finito dal furetto: evolve allo stadio 3 con l'impresa", not offer.is_empty() and offer[0] == FURETTO and offer[1] == 1 and offer[2] == 2 and String(offer[3]).begins_with("impresa"), "%s" % [offer])
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 	await _frames(2)
 	var done: bool = not _evolved.is_empty() and _evolved[_evolved.size() - 1][0] == FURETTO and _evolved[_evolved.size() - 1][1] == 2
 	_check(group, "il furetto è %s (stadio 3)" % furetto.name_at(2), done and _squad._stage[FURETTO] == 2, "stadio %d" % _squad._stage[FURETTO])
@@ -253,86 +251,36 @@ func _test_heart() -> void:
 	await _frames(3)
 
 
-# 3. Punizione: 5% della vita massima sull'élite, 10% sui comuni.
-func _test_punishment() -> void:
-	var group: String = "Punizione"
-	var punishment: PassiveData = null
-	for p: PassiveData in squad_members[FURETTO].passives_at(2):
-		if p.effect == PassiveData.Effect.PUNISHMENT:
-			punishment = p
-	_check(group, "la passiva è nei dati, con il 5% sugli élite", punishment != null and _near(punishment.elite_bonus, 0.05) and _near(punishment.bonus, 0.1), "")
-	if punishment == null:
-		return
-	_squad.set_passive(FURETTO, punishment)
-	var elite_spot: Vector2 = _tamer_pos + Vector2(7.0, 0.0)
-	var common_spot: Vector2 = _tamer_pos + Vector2(-7.0, 0.0)
-	await _spawn_elite(FIRE_ELITE, elite_spot)
-	await _spawn_common(FIRE, common_spot)
+# 3. Lo Spuntone della talpa sull'élite: il danno normale.
+func _test_spike() -> void:
+	var group: String = "Spuntone"
+	var factor: float = _factor(squad_members[TALPA].primary_type, _horde.enemy_types[FIRE_ELITE])
+	# L'élite accanto alla talpa, solo lui: è il più vicino.
+	var spot: Vector2 = _positions[TALPA] + Vector2(0.8, 0.0)
+	await _spawn_elite(FIRE_ELITE, spot)
 	var start: float = _time
-	for spot: Vector2 in [elite_spot, common_spot]:
-		var burn: AttackInfo = AttackInfo.new(0.0, null, false)
-		burn.leaves_mark = false
-		burn.single_target = true
-		burn.burn_damage_per_second = 0.01
-		burn.burn_seconds = 0.3
-		burn.source = FURETTO
-		_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, spot, spot, 0.3, burn)
-	await _seconds(1.0)
-	var elite_max: float = _horde.enemy_types[FIRE_ELITE].max_hp
-	var common_max: float = _horde.enemy_types[FIRE].max_hp
-	var elite_blast: float = _request_damage(elite_spot, start)
-	var common_blast: float = _request_damage(common_spot, start)
-	_check(group, "bruciatura finita sull'élite: colpo del 5%% della sua vita (%.1f)" % (elite_max * 0.05), _near(elite_blast, elite_max * punishment.elite_bonus), "%.2f" % elite_blast)
-	_check(group, "l'élite lo prende tutto (%.1f)" % (elite_max * 0.05), _near(_hit_at(elite_spot, start), elite_max * punishment.elite_bonus), "%.2f" % _hit_at(elite_spot, start))
-	_check(group, "bruciatura finita sul comune: 10%% della sua vita (%.1f)" % (common_max * 0.1), _near(common_blast, common_max * punishment.bonus), "%.2f" % common_blast)
-	_squad.set_passive(FURETTO, null)
-	_kill_at(elite_spot, AttackInfo.SOURCE_NONE)
-	_kill_at(common_spot, AttackInfo.SOURCE_NONE)
+	_forward_spikes = true
+	await _until(func() -> bool: return _spikes.any(func(s: Array) -> bool: return s[0] >= start))
+	_forward_spikes = false
+	await _frames(3)
+	var spike: Array = []
+	for s: Array in _spikes:
+		if s[0] >= start:
+			spike = s
+			break
+	if spike.is_empty():
+		_check(group, "parte", false, "")
+		return
+	var attack: AttackInfo = spike[2]
+	var dealt: float = _hit_at(spot, start)
+	_check(group, "va sotto l'élite", (spike[1] as Vector2).distance_to(spot) < 0.05, "a %.2f" % (spike[1] as Vector2).distance_to(spot))
+	_check(group, "il colpo non porta niente in più sugli élite", _near(attack.elite_multiplier, 1.0), "x%.2f" % attack.elite_multiplier)
+	_check(group, "l'élite prende %.2f" % (attack.damage * factor), _near(dealt, attack.damage * factor), "%.2f" % dealt)
+	_kill_at(spot, AttackInfo.SOURCE_NONE)
 	await _frames(3)
 
 
-# 4. Occhi aperti: lo Spuntone della talpa fa di più sull'élite.
-func _test_open_eyes() -> void:
-	var group: String = "Occhi aperti"
-	var eyes: PassiveData = null
-	for p: PassiveData in squad_members[TALPA].passives_at(2):
-		if p.effect == PassiveData.Effect.OPEN_EYES:
-			eyes = p
-	_check(group, "la passiva è nei dati, con +%.0f%% sugli élite" % ((eyes.bonus if eyes != null else 0.0) * 100.0), eyes != null and eyes.bonus > 0.0, "")
-	if eyes == null:
-		return
-	var factor: float = _factor(squad_members[TALPA].primary_type, _horde.enemy_types[FIRE_ELITE])
-	for with: bool in [false, true]:
-		_squad.set_passive(TALPA, eyes if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		# L'élite accanto alla talpa, solo lui: è il più vicino e il più forte.
-		var spot: Vector2 = _positions[TALPA] + Vector2(0.8, 0.0)
-		await _spawn_elite(FIRE_ELITE, spot)
-		var start: float = _time
-		_forward_spikes = true
-		await _until(func() -> bool: return _spikes.any(func(s: Array) -> bool: return s[0] >= start))
-		_forward_spikes = false
-		await _frames(3)
-		var spike: Array = []
-		for s: Array in _spikes:
-			if s[0] >= start:
-				spike = s
-				break
-		if spike.is_empty():
-			_check(group, "%s: lo Spuntone parte" % tag, false, "")
-			continue
-		var attack: AttackInfo = spike[2]
-		var multiplier: float = 1.0 + eyes.bonus if with else 1.0
-		var dealt: float = _hit_at(spot, start)
-		_check(group, "%s: lo Spuntone va sotto l'élite" % tag, (spike[1] as Vector2).distance_to(spot) < 0.05, "a %.2f" % (spike[1] as Vector2).distance_to(spot))
-		_check(group, "%s: il colpo porta x%.1f sugli élite" % [tag, multiplier], _near(attack.elite_multiplier, multiplier), "x%.2f" % attack.elite_multiplier)
-		_check(group, "%s: l'élite prende %.2f" % [tag, attack.damage * multiplier * factor], _near(dealt, attack.damage * multiplier * factor), "%.2f" % dealt)
-		_kill_at(spot, AttackInfo.SOURCE_NONE)
-		await _frames(3)
-	_squad.set_passive(TALPA, null)
-
-
-# 5. Stordito o terrorizzato, l'élite non attacca: il colpo in carica si perde.
+# 4. Stordito o terrorizzato, l'élite non attacca: il colpo in carica si perde.
 func _test_states() -> void:
 	var group: String = "Stati sull'élite"
 	var kind: EnemyData = _horde.enemy_types[EARTH_ELITE]
@@ -380,7 +328,7 @@ func _test_states() -> void:
 	await _frames(3)
 
 
-# 6. Anteprima della mira: per un élite lo Squilibrio, non "a terra".
+# 5. Anteprima della mira: per un élite lo Squilibrio, non "a terra".
 func _test_aim() -> void:
 	var group: String = "Anteprima della mira"
 	var center: Vector2 = _tamer_pos + Vector2(0.0, -6.0)
@@ -425,7 +373,7 @@ func _test_aim() -> void:
 	await _frames(3)
 
 
-# 7. Le icone sull'élite: grandi quasi come quelle dei comuni.
+# 6. Le icone sull'élite: grandi quasi come quelle dei comuni.
 func _test_icons() -> void:
 	var group: String = "Icona dell'elemento"
 	var material: ShaderMaterial = (_horde._multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
@@ -540,14 +488,6 @@ func _hit_at(at: Vector2, start: float) -> float:
 	return total
 
 
-# Il danno del colpo che il combattimento ha chiesto su quel punto dal tempo start.
-func _request_damage(at: Vector2, start: float) -> float:
-	for request: Array in _requests:
-		if request[0] >= start and (request[1] as Vector2).distance_to(at) < 0.05:
-			return (request[2] as AttackInfo).damage
-	return -1.0
-
-
 # Quanto vale un colpo di quell'elemento sul nemico: debolezza, resistenza o niente.
 func _factor(attack: TypeData, kind: EnemyData) -> float:
 	if _chart.hits_weakness(attack, kind.types):
@@ -578,12 +518,6 @@ func _near(value: float, expected: float) -> bool:
 
 func _frames(count: int) -> void:
 	for n: int in count:
-		await get_tree().process_frame
-
-
-func _seconds(seconds: float) -> void:
-	var end: float = _time + seconds
-	while _time < end:
 		await get_tree().process_frame
 
 

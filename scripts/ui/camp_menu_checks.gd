@@ -419,7 +419,7 @@ func _page_reads() -> void:
 	var told: String = _camp.page().told()
 	_check(told.contains(monster.display_name) and told.contains("Fuoco, livello 3. Vita 98 su 98"), "nome, elemento, livello e vita", told)
 	_check(monster.moves.all(func(move: CampMonster.Move) -> bool: return told.contains("%s: %s" % [move.data.display_name, CampMonster.numbers(move)]) and told.contains(monster.does(move)) and told.contains(move.data.character.display_name)), "ogni mossa coi suoi numeri, cosa fa e il carattere")
-	_check(told.contains(monster.passive.display_name) and told.contains(monster.passive.description), "la passiva e cosa fa")
+	_check(told.contains(monster.passive.display_name) and told.contains(monster.passive.description) and told.contains("Nel duello: " + monster.passive.duel_text), "la passiva e cosa fa, anche nel duello")
 	_check(told.contains("Imparerà Wildfire: morti nel fuoco 21 su 30."), "la prossima mossa", monster.goal_line())
 	_check(told.contains("Evolve: Terrore 23 su 50, o livello 12."), "e l'evoluzione", monster.growth_line())
 	_check(_camp.looked().place_line().is_empty() and _camp.shown()[1].place_line() == "In riserva.", "chi è in riserva lo dice")
@@ -448,7 +448,7 @@ func _page_fits() -> void:
 			longest_gem = gem
 	for data: MonsterData in ROSTER.monsters:
 		for stage: int in data.stages.size():
-			for passive: PassiveData in data.passives_at(stage):
+			for passive: PassiveData in data.all_passives():
 				var monster: CampMonster = CampMonster.new()
 				monster.data = data
 				monster.stage = stage
@@ -502,7 +502,7 @@ func _fake(who: Array, stages: Array, field: int, reserve: int, down: Array = []
 		var data: MonsterData = ROSTER.monsters[who[k]]
 		names.append(data.name_at(stages[k]))
 		pictures.append(data.sprite_at(stages[k]))
-		passives.append(data.passives_at(stages[k])[0])
+		passives.append(data.passives[0])
 		var own: Array[TechniqueData] = []
 		for entry: MoveEntry in data.stages[stages[k]].signatures + data.start_moves + data.level_moves:
 			if entry.move != null and own.size() < 4:

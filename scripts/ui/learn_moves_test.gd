@@ -22,7 +22,7 @@ extends Node
 ## 4. più mosse in attesa dello stesso mostro nella stessa pausa
 ##    (dell'evoluzione), poi la firma che arriva coi posti pieni: nella
 ##    schermata dell'evoluzione si sceglie chi lascia il posto (le firme no,
-##    Esc torna alle passive);
+##    Esc torna alla strada);
 ## 5. niente doppioni: livelli persi e ripresi non ripropongono niente;
 ## 6. alla pausa del patto: la proposta prima delle offerte; il reclutato
 ##    (talpa al livello 9 al posto della talpa) sceglie le sue 2 mosse d'inizio
@@ -311,6 +311,7 @@ func _test_evolution_refuse() -> void:
 	var tail_sweep: TechniqueData = _move(_ferret_data, "Tail Sweep")
 	var hot_breath: TechniqueData = _move(_ferret_data, "Hot Breath")
 	var before: Array[TechniqueData] = _squad.moves_of(_ferret)
+	var passive: PassiveData = _squad._passives[_ferret]
 	var opens: int = _learning_opens
 	_levels.add_levels(_ferret, 5)
 	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
@@ -329,10 +330,8 @@ func _test_evolution_refuse() -> void:
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)
-	_check(group, "scelta la strada (tasto 1) si passa alle passive", _evolution_screen.shown_page() == "passive", _evolution_screen.shown_page())
-	await _key(KEY_1)
-	await _until(func() -> bool: return not _evolution_open)
-	_check(group, "la passiva (tasto 1): il furetto evolve, nessuna firma a questo stadio", not _evolution_open and _eq(_squad.moves_of(_ferret), before), _names(_squad.moves_of(_ferret)))
+	_check(group, "scelta la strada (tasto 1): il furetto evolve, nessuna firma a questo stadio", not _evolution_open and _squad._stage[_ferret] == 1 and _eq(_squad.moves_of(_ferret), before), "%s, %s" % [_evolution_screen.shown_page(), _names(_squad.moves_of(_ferret))])
+	_check(group, "e tiene la sua passiva", passive != null and _squad._passives[_ferret] == passive, "")
 	# La pausa dopo non la ripropone.
 	await _key(KEY_L)
 	await _until(func() -> bool: return _level_up_open)
@@ -376,36 +375,32 @@ func _test_signature_full() -> bool:
 	await _click_at(_screen.click_point(2))
 	await _frames(3)
 	_check(group, "clic su Rifiuta: Battering Ram rifiutata, la proposta si chiude", _screen.shown_page() == "" and _eq(_moves.refused_moves(_mole), [ram]) and _eq(_squad.moves_of(_mole), expected), _names(_moves.refused_moves(_mole)))
-	# La schermata dell'evoluzione: la strada, la passiva, poi la firma coi posti pieni.
-	await _wait(SETTLE)
-	await _key(KEY_1)
+	# La schermata dell'evoluzione: la strada, poi la firma coi posti pieni.
+	var passive: PassiveData = _squad._passives[_mole]
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)
 	var cards: PackedStringArray = _evolution_screen.shown_cards()
-	_check(group, "dopo la passiva: \"Firma nuova: Undermine\", quale mossa lascia il posto", _evolution_open and _evolution_screen.shown_page() == "firma" and cards[0].contains("Firma nuova: Undermine") and cards.size() == 5, " / ".join(cards))
+	_check(group, "dopo la strada: \"Firma nuova: Undermine\", quale mossa lascia il posto", _evolution_open and _evolution_screen.shown_page() == "firma" and cards[0].contains("Firma nuova: Undermine") and cards.size() == 5, " / ".join(cards))
 	_check(group, "una carta per posto, la firma Fault Line col rombo", cards.size() == 5 and cards[1].contains("◆ Fault Line") and cards[1].contains("Lascia il posto") and _evolution_screen.signature_choices() == PackedInt32Array([0, 1, 2, 3]), " / ".join(cards))
 	if _pose == 3:
 		print("Posa: la firma Undermine coi posti pieni.")
 		return false
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
-	_check(group, "Esc torna alle passive", _evolution_screen.shown_page() == "passive" and _evolution_open, _evolution_screen.shown_page())
+	_check(group, "Esc torna alla strada", _evolution_screen.shown_page() == "strada" and _evolution_screen.shown_cards().size() == 4 and _evolution_open, _evolution_screen.shown_page())
 	await _key(KEY_ESCAPE)
 	await _wait(SETTLE)
-	_check(group, "Esc ancora: alla strada", _evolution_screen.shown_page() == "strada" and _evolution_screen.shown_cards().size() == 4, _evolution_screen.shown_page())
-	await _key(KEY_3)
-	await _wait(SETTLE)
+	_check(group, "Esc ancora: si resta alla strada", _evolution_screen.shown_page() == "strada" and _evolution_open, _evolution_screen.shown_page())
 	await _click_at(_evolution_screen.click_point(1))
 	await _wait(SETTLE)
-	_check(group, "clic sulla seconda passiva: di nuovo la firma", _evolution_screen.shown_page() == "firma", _evolution_screen.shown_page())
+	_check(group, "clic sulla seconda strada: di nuovo la firma", _evolution_screen.shown_page() == "firma", _evolution_screen.shown_page())
 	await _click_at(_evolution_screen.click_point(3))
 	await _until(func() -> bool: return not _evolution_open)
 	await _frames(3)
 	expected[3] = undermine
-	var passive: PassiveData = _mole_data.passives_at(1)[1]
 	_check(group, "clic su Rend: Undermine prende il suo posto, come firma (%s)" % _names(expected), _eq(_squad.moves_of(_mole), expected) and _squad.signatures_of(_mole).has(undermine) and not _squad.moves_of(_mole).has(rend), _names(_squad.moves_of(_mole)))
-	_check(group, "la passiva scelta è la seconda", _squad._passives[_mole] == passive, "")
+	_check(group, "la passiva è rimasta la sua", passive != null and _squad._passives[_mole] == passive, "")
 	var report: String = _log._build_report(true, 10.0)
 	_check(group, "registro di playtest: la firma al posto di Rend", report.contains("Undermine (firma) al posto di Rend (%s" % _mole_data.name_at(0)), report)
 	return true
@@ -528,8 +523,6 @@ func _test_pact_and_recruit() -> void:
 	recruit_moves.append(rend)
 	_check(group, "impara Rend; Crystal Shower e Battering Ram aspettano", _eq(_squad.moves_of(_mole), recruit_moves) and _eq(_moves.pending_moves(_mole), [shower, ram]) and _screen.shown_page() == "", _names(_squad.moves_of(_mole)))
 	# La strada, poi la firma Undermine coi posti pieni: lascia il posto la prima di catalogo.
-	await _wait(SETTLE)
-	await _key(KEY_1)
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _wait(SETTLE)

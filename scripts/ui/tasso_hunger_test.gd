@@ -7,7 +7,7 @@ extends CanvasLayer
 ##    "fame 0/10" nella lista del Focus, solo per il tasso; le descrizioni di
 ##    Third Eye, Chomp e Ravage; l'obiettivo di Wither nell'HUD;
 ## 2. la fame sale col tempo di gioco, frame per frame, fino al massimo e non
-##    oltre; l'HUD la segue; Stomaco senza fondo la fa salire il doppio;
+##    oltre; l'HUD la segue;
 ## 3. più fame, più danno: i graffi e Miasma a fame 0, metà e piena;
 ## 4. sbranare la cala: ogni nemico ucciso dai graffi la cala, nel frame in cui
 ##    muore; quelli uccisi da Miasma o dagli altri mostri no;
@@ -16,8 +16,7 @@ extends CanvasLayer
 ##    poi la fame è a zero; solo dal massimo conta per Wither (sistema Mosse,
 ##    HUD); obiettivo raggiunto, Wither (col suo file dal passo M28) va in
 ##    attesa della pausa, una volta;
-## 7. Bava corrotta: molto affamato, i graffi corrompono per il doppio del
-##    corrotto della Corruzione; sotto la soglia no;
+## 7. a fame piena i graffi di suo non corrompono;
 ## 8. la caccia: sotto la soglia resta nel Campo; dalla soglia esce e insegue
 ##    il nemico non corrotto più vicino (non quello corrotto, più vicino
 ##    ancora), più veloce del solito, e si ferma a tiro dei graffi fuori dal
@@ -189,14 +188,13 @@ func _run() -> void:
 	await _wait(0.5)
 	_test_start()
 	await _test_growth()
-	await _test_stomach()
 	await _test_damage()
 	await _test_kills()
 	await _test_chomp_and_eye()
 	await _test_looks(0)
 	await _evolve(1)
 	await _test_ravage()
-	await _test_drool()
+	await _test_plain_claw()
 	await _test_hunt()
 	await _test_looks(1)
 	await _evolve(2)
@@ -270,24 +268,6 @@ func _check_rate(group: String, frames: Array, rate: float) -> void:
 		if absf(frames[k][2] - expected) <= HUNGER_TOLERANCE:
 			right += 1
 	_check(group, "a ogni frame sale di %.2f per i secondi di gioco del frame" % rate, steps > 20 and right == steps, "%d frame su %d" % [right, steps])
-
-
-# Stomaco senza fondo: sale il doppio.
-func _test_stomach() -> void:
-	var p: PassiveData = _data.stages[0].passives[0]
-	var group: String = p.display_name
-	_current = group
-	_check(group, "la passiva: la fame sale x%.0f" % p.multiplier, p.effect == PassiveData.Effect.BOTTOMLESS_STOMACH and p.multiplier > 1.0, "")
-	squad.set_passive(TASSO, p)
-	_put_hunger(0.0)
-	_hold = -1.0
-	var from: int = _log.size()
-	await _wait(1.5)
-	_check_rate(group, _log.slice(from + 1), _data.hunger_per_second * p.multiplier)
-	squad.set_passive(TASSO, null)
-	_put_hunger(0.0)
-	_hold = 0.0
-	await _wait(0.1)
 
 
 # --- 3. Più fame, più danno ------------------------------------------------------------
@@ -492,41 +472,18 @@ func _test_ravage() -> void:
 	await _wait(0.1)
 
 
-# --- 7. Bava corrotta ------------------------------------------------------------------
+# --- 7. I graffi non corrompono --------------------------------------------------------
 
-func _test_drool() -> void:
-	var p: PassiveData = _data.stages[1].passives[1]
-	var group: String = p.display_name
+func _test_plain_claw() -> void:
+	var group: String = "graffi"
 	_current = group
-	_check(group, "la passiva: molto affamato, i graffi corrompono x%.0f" % p.multiplier, p.effect == PassiveData.Effect.CORRUPT_DROOL and p.multiplier > 1.0, "")
-	squad.set_passive(TASSO, p)
-	var lasts: float = corruption.state_seconds * p.multiplier
-	var threshold: float = _data.hunger_max * _data.hunger_hunt_share
-	for hungry: bool in [false, true]:
-		_kill_all()
-		await _pin_here()
-		var at: Vector2 = squad._world_positions[TASSO]
-		var point: Vector2 = at + Vector2(NEAR_DISTANCE, 0.0)
-		_place(PackedVector2Array([point]))
-		_put_hunger(threshold if hungry else threshold - 0.1)
-		var claw: Array = await _one_claw()
-		await _wait(0.05)
-		var k: int = _index_at(point)
-		var corrupted: bool = k != -1 and horde.status_of(k) & Horde.STATUS_CORRUPTED != 0
-		if hungry:
-			var left: float = horde._corrupt_left[k] if k != -1 else 0.0
-			_check(group, "alla soglia (%.0f) il graffio corrompe per %.0f s" % [threshold, lasts], not claw.is_empty() and is_equal_approx((claw[4] as AttackInfo).corrupt_seconds, lasts) and corrupted and left <= lasts and left >= lasts - 0.3, "restano %.2f s" % left)
-		else:
-			_check(group, "appena sotto la soglia il graffio non corrompe", not claw.is_empty() and (claw[4] as AttackInfo).corrupt_seconds == 0.0 and not corrupted and k != -1, "")
-	# Senza la passiva: alla soglia niente.
-	squad.set_passive(TASSO, null)
 	_kill_all()
 	await _pin_here()
 	var spot: Vector2 = squad._world_positions[TASSO] + Vector2(NEAR_DISTANCE, 0.0)
 	_place(PackedVector2Array([spot]))
 	_put_hunger(_data.hunger_max)
 	var plain: Array = await _one_claw()
-	_check(group, "senza la passiva, a fame piena il graffio non corrompe", not plain.is_empty() and (plain[4] as AttackInfo).corrupt_seconds == 0.0, "")
+	_check(group, "a fame piena il graffio non corrompe", not plain.is_empty() and (plain[4] as AttackInfo).corrupt_seconds == 0.0, "")
 	_put_hunger(0.0)
 	_kill_all()
 	_unpin()
