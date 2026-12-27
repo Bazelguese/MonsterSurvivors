@@ -106,12 +106,28 @@ extends Resource
 @export var over_lean: float = 0.0
 
 @export_group("In sella")
-## In sella è più piccolo, così non copre chi lo porta, e il bacino sta sul dorso:
-## quanto è alto il bacino nella posa in sella (unità, a grandezza piena).
+## In sella è più piccolo, così non copre chi lo porta. seated_hips = quanto è alto, nella posa in
+## sella, il punto con cui poggia sul dorso (unità, a grandezza piena).
 @export var seated_size: float = 1.0
 @export var seated_hips: float = 0.0
-## Quanto sta dietro il disegno del mostro, visto dalla telecamera (unità).
-@export var seated_back: float = 0.0
+## Quanto si inclina con il disegno del mostro (0 = dritto nel mondo, 1 = come lui).
+@export_range(0.0, 1.0, 0.05) var seated_tilt: float = 0.0
+## Il mostro è disegnato di fianco: andando verso la telecamera o via da lei il domatore si gira al
+## massimo di tanto (gradi) dal verso in cui guarda lui.
+@export var seated_turn: float = 90.0
+## Quanto pesano cappotto e sciarpa in sella (1 = come a piedi): poco, e il cappotto resta steso sulla
+## groppa invece di coprire le gambe. Al galoppo e da fermo.
+@export_range(0.0, 1.0, 0.05) var seated_weight: float = 1.0
+@export_range(0.0, 1.0, 0.05) var seated_weight_still: float = 1.0
+## Quanto più lontana dalle gambe sta la stoffa in sella, dove le cosce sono alzate: in tutto, e in cima
+## alla coscia.
+@export var seated_room: float = 0.0
+@export var seated_hip_room: float = 0.0
+## Il molleggio: il dorso sale e scende, lui gli va dietro con un attimo di ritardo. Molla, freno, e
+## quanto può staccarsi o schiacciarsi (unità).
+@export var seated_spring: float = 400.0
+@export var seated_brake: float = 20.0
+@export var seated_loose: float = 0.0
 
 @export_group("Luce")
 ## Da dove arriva, vista da chi guarda: x destra, y alto, z verso la camera.

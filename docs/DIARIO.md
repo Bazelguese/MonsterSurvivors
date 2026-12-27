@@ -5175,3 +5175,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: quali due per tema; poi si modellano, si dipingono e si provano. La PR 164 resta in bozza coi set vecchi finché non sono sostituiti.
 - Giudizio di Davide sui sei volumi: "sono set di armature, roba di equip, ti sembra? Il gioco sta in uno strano connubio tra dark fantasy e urban dalle tinte cupe... qualcosa di più coerente e logico". Scritto come regola in spec e `CLAUDE.md`.
 - Fatto: quattro bozze di equipaggiamento (Gazza, Ossario, Fondale, Arpione) in `docs/bozze/set_domatore/`, fuori dal gioco. Aspettano il suo giudizio.
+- Davide: "per ora lasciamo stare": i quattro set bocciati sono stati tolti dal gioco, che torna ai dodici di prima. Restano le regole e le bozze.
+
+## 2026-12-27 — La seduta in sella
+
+- Chiesto da Davide: "vorrei che regolassi bene la seduta quando è in sella, attualmente non mi piace". Guardando com'era: stava sempre a metà del riquadro del disegno, quindi galleggiava o copriva il muso, si girava di fronte andando su e giù, e la posa sembrava in piedi.
+- Fatto: ogni stadio degli otto mostri ha segnato nel disegno il punto della schiena (`saddle_point`); il domatore è posato lì, di profilo come il mostro, inclinato e molleggiato con lui. Due pose nuove: al galoppo proteso in avanti, da fermo dritto che si guarda attorno. Il cappotto cade sulla groppa e lascia vedere le gambe.
+- Trovato strada facendo: senza nemici alcuni mostri, quando si scendeva, restavano fermi dentro il domatore; ora si spostano di lato.
+- Verificato: prova nuova `test_saddle` (24 disegni in sei versi, 124 controlli) e guardata a occhio; le gambe non bucano il cappotto con nessuno dei quindici vestiti, neanche al galoppo coi sobbalzi (prima la prova misurava la sella solo da ferma); partita, duello, guardaroba, sella, andature, strada, carica e gigante senza errori.
+- Aperto: il giudizio di Davide giocando. Coi mostri a ossa (altra sessione) il punto va chiesto all'osso: scritto in `CLAUDE.md`.
