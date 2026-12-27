@@ -5682,3 +5682,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Partite automatiche coi patti, fino in fondo al duello, tutte vinte e senza errori di script: Cacciatore dalla tana; Specialista e Stratega dalle 20:00 (con l'orologio fatto saltare avanti, a 200 e a 420 secondi di partita). Canyon, forno della mappa e impronte dell'orda come prima.
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
+
+## 2026-12-27 — Il cappotto e la sciarpa quando ordina di lato correndo
+
+- Il difetto: correndo e ordinando di lato (busto girato di 80 gradi) le cosce bucavano il cappotto e la schiena la sciarpa, ma solo in certi momenti del passo; la prova passava perché ne guardava uno solo.
+- La causa del cappotto: era appeso alla vita, e girava tutto col busto. Così la falda sinistra finiva davanti alla coscia destra (e viceversa), dove il codice non la proteggeva. Ora la cintola segue il busto al più di 25 gradi (`coat_twist`), e ogni falda resta sulla sua gamba.
+- Le cause della sciarpa, due: lo spessore della schiena era misurato male, quindi del margine restava mezzo centimetro invece di cinque, e in mezzo alla schiena non c'era niente a tenerla fuori. Corrette tutte e due; il margine (`back_gap`) scende da 0,05 a 0,025, che misurato giusto lascia la sciarpa quasi dov'era.
+- La prova del cappotto ora guarda quel gesto in dodici momenti del passo per ogni lato: prima bucava con tutte e tre le teste e tutti e quindici i vestiti, ora zero.
+- Negli altri movimenti il cappotto è identico a prima; la sciarpa si sposta in media di meno di un centimetro.
+- Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
+- Da filmare: `test_tamer_model.tscn -- --moves=14`.
+- Aperto: il giudizio di Davide sul video (il cappotto, in quel gesto, è cambiato).

@@ -82,6 +82,9 @@ extends Resource
 @export_range(1, 6) var coat_rounds: int = 2
 ## Quanto un pezzo di cappotto può piegarsi verso l'altra gamba, in parte della sua lunghezza.
 @export_range(0.0, 1.0, 0.01) var coat_inward: float = 0.1
+## Fin dove la cintola, col cappotto appeso, segue il busto che si gira (gradi, dal bacino). Le gambe
+## restano dov'erano: se girasse di più, una falda finirebbe davanti all'altra gamba.
+@export_range(0.0, 180.0, 1.0) var coat_twist: float = 25.0
 ## Quanto il cappotto va subito con lui quando si volta o cambia velocità di scatto (0 = resta tutto
 ## indietro).
 @export_range(0.0, 1.0, 0.01) var coat_carry: float = 0.5
