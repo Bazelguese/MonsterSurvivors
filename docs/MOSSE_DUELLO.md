@@ -246,6 +246,8 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Metallo: rompere l'armatura, poi un colpo solo
 
+*Riviste col passo N7 (2026-12-27). Bayonet Charge, Ironclad e Hedgehog si usano anche in difesa; le altre solo per attaccare. A rompere l'armatura del boss sono solo Can Opener e Caltrops.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
 | Can Opener | L | Prepara | Danno 8. Armatura rotta più forte (+50% invece di +25%), per 2 giri |
@@ -254,7 +256,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Railshot | M | Chiude | Danno 26, trapassa. +60% se il boss aveva l'armatura rotta |
 | Tripwire | M | Prepara | Trappola: al prossimo attacco 20 danni, più 10 per ogni colpo di quell'attacco |
 | Ironclad | M | Prepara | Chi scegli prende metà danno per 2 turni del boss |
-| Hedgehog | P | Prepara | Barriera da 25. Ogni colpo che assorbe costa al boss 10 danni e gli rompe l'armatura |
+| Hedgehog | P | Prepara | Barriera da 25. Ogni colpo che assorbe costa al boss 10 danni |
 | Coup de Grâce | P | Chiude | Danno 45. Se il boss ha meno di un quarto della vita, ×2,5 |
 
 ### Corruzione: tanto danno, e un prezzo

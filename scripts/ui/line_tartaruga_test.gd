@@ -734,8 +734,8 @@ func _test_domain(slot: int) -> void:
 	var first_ok: bool = first.size() == 1 and center.distance_to(launch[1]) < 0.001
 	if first_ok:
 		var attack: AttackInfo = first[0][4]
-		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], reach) and _near(attack.damage, technique.damage) and _near(attack.armor_break_bonus, technique.type.state_amount) and _near(attack.armor_break_seconds, technique.type.state_seconds) and attack.source == TARTARUGA
-	_check(group, "senza mira: l'anello nasce attorno a lei, e chi è dentro (raggio %.2f) prende %.1f e l'armatura rotta (+%d%% per %.0f s)" % [reach, technique.damage, roundi(technique.type.state_amount * 100.0), technique.type.state_seconds], first_ok, "%d colpi" % first.size())
+		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], reach) and _near(attack.damage, technique.damage) and is_zero_approx(attack.armor_break_seconds) and attack.source == TARTARUGA
+	_check(group, "senza mira: l'anello nasce attorno a lei, e chi è dentro (raggio %.2f) prende %.1f, senza armatura rotta" % [reach, technique.damage], first_ok, "%d colpi" % first.size())
 	var ids: PackedInt32Array = horde.barrier_ids()
 	_check(group, "l'orda ha l'anello come ostacolo", ids.size() == 1, str(ids))
 	if ids.size() != 1:
@@ -766,7 +766,7 @@ func _test_domain(slot: int) -> void:
 	await _wait(2.0)
 	var blocked: bool = horde._pos[plain].distance_to(center) >= outer - 0.08 and horde._pos[plain].distance_to(center) <= outer + 0.3
 	_check(group, "chi arriva si ferma contro l'anello e lo colpisce (la vita cala)", blocked and combat.barrier_life(id) < life_before and combat.barrier_life(id) >= 0.0, "a %.2f dal centro, vita %.1f → %.1f" % [horde._pos[plain].distance_to(center), life_before, combat.barrier_life(id)])
-	_check(group, "le spine feriscono chi lo colpisce e gli rompono l'armatura", horde._hp[plain] <= plain_hp - technique.damage + 0.01 and horde._status[plain] & Horde.STATUS_ARMOR_BROKEN != 0, "vita %.1f" % horde._hp[plain])
+	_check(group, "le spine feriscono chi lo colpisce, senza rompergli l'armatura", horde._hp[plain] <= plain_hp - technique.damage + 0.01 and horde._status[plain] & Horde.STATUS_ARMOR_BROKEN == 0, "vita %.1f" % horde._hp[plain])
 	var kills: Array = _kills.slice(kills_before)
 	var thorn_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] == technique and k[2] == TARTARUGA)
 	var killers: PackedStringArray = PackedStringArray()
@@ -1168,7 +1168,7 @@ func _test_preview(charge: int, domain: int) -> void:
 	var domain_text: String = preview._detail_of(_techniques[domain])
 	preview.free()
 	_check(group, "Carica d'acciaio: \"%s\"" % charge_text, charge_text.contains("scatto"), "")
-	_check(group, "Hedgehog: \"%s\"" % domain_text, domain_text.contains("rompe l'armatura") and domain_text.contains("anello che ferma i nemici") and domain_text.contains("punge chi lo colpisce") and not domain_text.contains("terrorizza"), "")
+	_check(group, "Hedgehog: \"%s\"" % domain_text, not domain_text.contains("rompe l'armatura") and domain_text.contains("anello che ferma i nemici") and domain_text.contains("punge chi lo colpisce") and not domain_text.contains("terrorizza"), "")
 
 
 func _test_cards(charge: int, domain: int) -> void:

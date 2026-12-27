@@ -665,6 +665,11 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## passa attraverso rocce, muri e acqua (è un lampo, non una corsa).
 @export var opener_damage: float = 0.0
 @export var passes_walls: bool = false
+## Bayonet Charge: lo scatto si ferma sul primo élite che incontra, e lo colpisce
+## tante volte più forte (0 = lo attraversa come gli altri).
+@export var skewer: float = 0.0
+## Tripwire: quanto passa da quando uno tocca il filo a quando escono le lame.
+@export var wire_delay: float = 0.0
 ## Static Pulse: l'area che resta è tanta parte di quella del colpo (0 = uguale).
 @export var ground_share: float = 0.0
 ## SQUAD_BOOST, Forma di Quick Charge: vale solo per il mostro che la lancia.
@@ -1164,6 +1169,8 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = f
 		TypeData.ElementState.CHARGED:
 			attack.charge_seconds = (charge_seconds if charge_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.ARMOR_BROKEN:
+			if state_inside_only:
+				longer = INSIDE_SECONDS / maxf(armor_break_seconds if armor_break_seconds > 0.0 else seconds, 0.01)
 			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger * affinity
 			attack.armor_break_seconds = (armor_break_seconds if armor_break_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CORRUPTED:

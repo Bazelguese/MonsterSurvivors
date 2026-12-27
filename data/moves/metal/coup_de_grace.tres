@@ -42,5 +42,6 @@ damage = 22.0
 single_target = true
 execute_below = 0.15
 execute_elite_below = 0.05
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

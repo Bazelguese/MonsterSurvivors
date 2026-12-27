@@ -50,5 +50,6 @@ duration = 6.0
 damage_per_second = 3.0
 armor_break_bonus = 0.2
 armor_break_seconds = 3.0
+state_inside_only = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

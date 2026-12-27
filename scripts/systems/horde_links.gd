@@ -839,6 +839,11 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 	var hole: float = 0.0
 	if move.effect in [TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER]:
 		hole = size * move.ring_hole
+	if move.skewer > 0.0 and shape == TechniqueData.Shape.LINE:
+		var way: Vector2 = (b - a).normalized()
+		var stop: int = _first_elite(shape, a, way, a.distance_to(b), size)
+		if stop != -1:
+			pieces[1] = a + way * maxf((_pos[stop] - a).dot(way), 0.1)
 	for k: int in range(0, pieces.size(), 2):
 		var center: Vector2 = pieces[k] if shape == circle else pieces[k].lerp(pieces[k + 1], LaunchForecast.AIMED_SHARE)
 		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY

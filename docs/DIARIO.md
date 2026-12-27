@@ -5385,3 +5385,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Nel duello solo Static Pulse e Quick Charge si usano in difesa, e a caricare il boss è solo Ball Lightning.
 - Corretto: la prova delle classi nell'orda (`test_class_rules`) sbagliava da quando Ground Pound cresce con la lunghezza del salto; ora usa un'altra mossa.
 - Scelte di Claude, da confermare: tutti i numeri; con Overclock uno scatto la seconda volta torna indietro lungo la stessa linea.
+
+## 2026-12-27 — Passo N7: le mosse di Metallo
+
+- A rompere l'armatura sono solo Can Opener e i triboli di Caltrops (finché ci si sta sopra). Railshot fa +50% a chi ce l'ha rotta. Bayonet Charge si ferma sul primo élite e gli fa x2,5. Tripwire aspetta mezzo secondo prima di far uscire le lame. Ironclad si dà a chi si vuole.
+- Nel duello: solo Bayonet Charge, Ironclad e Hedgehog restano anche mosse da difesa.
+- Numeri scelti da Claude (x2,5, +50%, mezzo secondo): segnaposto. Prossimo: la Corruzione.

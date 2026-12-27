@@ -236,6 +236,10 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 ## Quello che arriva dopo il lancio (atterraggio del balzo, Trivella che
 ## riemerge, cristalli, tagliole, aree a terra) lo manda il combattimento.
 func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	# Bayonet Charge: la scia arriva fin dove si è fermato (lo dice l'orda, prima di qui).
+	if _charge_stop.is_finite() and technique.skewer > 0.0:
+		b = _charge_stop
+	_charge_stop = Vector2.INF
 	var color: Color = technique.type.color
 	var size: float = technique.radius
 	match technique.shape:
@@ -475,6 +479,14 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 		_spike_field(a, size, color, seconds)
 	else:
 		_circle(sheet, a, size, color, seconds)
+
+
+## Da collegare al segnale charge_stopped dell'orda.
+func on_charge_stopped(_source: int, at: Vector2) -> void:
+	_charge_stop = at
+
+
+var _charge_stop: Vector2 = Vector2.INF
 
 
 ## Da collegare al segnale hit_area_shown del combattimento: un colpo che

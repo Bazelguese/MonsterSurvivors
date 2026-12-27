@@ -261,6 +261,7 @@ var _burst_first_pending: bool = false
 # Overclock: quanto vale la seconda volta (0 = è una mossa normale), e quanto valeva
 # la prima, per tecnica (danno, area).
 var _repeat_share: float = 0.0
+var _charge_stop: Vector2 = Horde.NO_ENEMY  # dove si è fermato lo scatto di adesso
 var _launch_worth: Dictionary[int, Vector2] = {}
 # La classe del domatore (vuota = nessun bonus di classe).
 var _class: ClassData
@@ -541,7 +542,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			if technique.shape == TechniqueData.Shape.LINE and technique.tip_only:
 				start = a.lerp(b, 1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
 			if technique.effect == TechniqueData.Effect.DASH:
+				_charge_stop = Horde.NO_ENEMY
 				area_damage_requested.emit(shape, start, b, size, attack)
+				if _charge_stop.is_finite():
+					b = _charge_stop
 				if technique.takes_tamer(_tamer_pos, a, b):
 					_carry_tamer(technique, a, b)
 			else:
@@ -880,6 +884,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.pierce_growth = technique.pierce_growth
 	attack.pierce_growth_max = technique.pierce_growth_max
 	attack.charge_count = technique.charge_count
+	attack.skewer = technique.skewer
 	attack.free_jumps = technique.free_jumps
 	if technique.burning_focus > 0.0 or technique.charged_focus > 0.0:
 		attack.focus_back = AttackInfo.FocusBack.new()
@@ -1129,6 +1134,12 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 	_empowered_slot = slot
 	_empowered_multiplier = damage_multiplier
+
+
+## Da collegare al segnale charge_stopped dell'orda, che arriva mentre lo scatto
+## colpisce: la corsa finisce lì.
+func on_charge_stopped(_source: int, at: Vector2) -> void:
+	_charge_stop = at
 
 
 ## Da collegare al segnale technique_repeated della squadra: Overclock fa partire la
@@ -3406,6 +3417,8 @@ func _metal_dash_extras(technique: TechniqueData, start: Vector2, b: Vector2, si
 		var ground: AttackInfo = attack.with_damage(attack.damage * technique.caltrop_damage * BURN_TICK)
 		ground.knockback = 0.0
 		ground.knockback_sideways = false
+		if not technique.leaves_element_state:
+			technique.fill_states(ground, 1.0, true)
 		_add_burn([start, b, size, ground, technique.caltrop_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.SPIKES)
 	if technique.stop_state_radius > 0.0:
 		var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
@@ -3481,7 +3494,7 @@ func _lay_wires(technique: TechniqueData, a: Vector2, b: Vector2, width: float, 
 		var count: int = maxi(ceili(lines[k].distance_to(lines[k + 1]) / WIRE_DOT_SPACING), 1)
 		for j: int in count:
 			dots.append(lines[k].lerp(lines[k + 1], (j + 0.5) / count))
-		_wires.append([lines[k], lines[k + 1], width, attack, technique.duration, technique, color, dots, 0.0])
+		_wires.append([lines[k], lines[k + 1], width, attack, technique.duration, technique, color, dots, 0.0, Horde.NO_ENEMY])
 		for dot: Vector2 in dots:
 			trap_placed.emit(dot, width * 0.5, technique.duration, color)
 	if technique.max_active <= 0:
@@ -3504,8 +3517,17 @@ func _update_wires(sim_delta: float) -> void:
 		wire[8] -= sim_delta
 		var victim: Vector2 = Horde.NO_ENEMY
 		if wire[8] <= 0.0 and horde != null:
-			wire[8] = WIRE_CHECK_SECONDS
-			victim = _wire_touched(wire[0], wire[1], wire[2])
+			victim = wire[9]
+			if not victim.is_finite():
+				wire[8] = WIRE_CHECK_SECONDS
+				victim = _wire_touched(wire[0], wire[1], wire[2])
+				# Le lame aspettano un attimo, così ci finiscono sopra anche quelli dietro.
+				var wait: float = (wire[5] as TechniqueData).wire_delay
+				if victim.is_finite() and wait > 0.0:
+					wire[9] = victim
+					wire[8] = wait
+					wire[4] = maxf(wire[4], wait + 0.1)
+					victim = Horde.NO_ENEMY
 		if victim.is_finite():
 			_wires.remove_at(k)
 			_spring_wire(wire, victim)

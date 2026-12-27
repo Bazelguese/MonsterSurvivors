@@ -5881,3 +5881,10 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 			changed = true
 	if changed:
 		technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale charge_stopped dell'orda: Bayonet Charge si ferma addosso
+## all'élite, invece che in fondo alla linea.
+func on_charge_stopped(monster: int, at: Vector2) -> void:
+	if monster >= 0 and monster < _dashing.size() and _dashing[monster] == 1:
+		_dash_target[monster] = _run_end(monster, _hold_position[monster], at)

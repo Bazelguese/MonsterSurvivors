@@ -30,16 +30,16 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_hedgehog_trade_0"),
 
 [sub_resource type="Resource" id="own_hedgehog_stronger_0"]
 script = ExtResource("alt_change")
-property = &"state_seconds_multiplier"
-mode = 0
-amount = 2.0
+property = &"leaves_element_state"
+mode = 3
+amount = 1.0
 
 [sub_resource type="Resource" id="own_hedgehog_stronger"]
 script = ExtResource("alt_data")
 id = &"hedgehog_stronger"
 family = 1
-short_name = "armatura rotta doppia"
-text = "L'armatura rotta di chi lo tocca dura il doppio."
+short_name = "rompe l'armatura"
+text = "Chi lo tocca ha anche l'armatura rotta."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_hedgehog_stronger_0")])
 
@@ -63,5 +63,6 @@ barrier_life = 100.0
 barrier_thickness = 0.5
 barrier_ring = true
 barrier_thorns = 1.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

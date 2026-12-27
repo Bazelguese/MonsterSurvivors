@@ -69,6 +69,8 @@ var focus_back: FocusBack
 ## Ball Lightning: quante scariche tiene il carico. Forked Lightning: i salti gratis.
 var charge_count: int = 1
 var free_jumps: int = 0
+## Bayonet Charge: si ferma sul primo élite, che prende tante volte il danno (0 = no).
+var skewer: float = 0.0
 ## Flame Lance: più danno per ogni nemico già attraversato, fino a un massimo.
 var pierce_growth: float = 0.0
 var pierce_growth_max: float = 0.0

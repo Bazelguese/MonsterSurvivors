@@ -61,5 +61,7 @@ width = 1.4
 effect = 2
 damage = 14.0
 dash_speed = 28.0
+leaves_element_state = false
+skewer = 2.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

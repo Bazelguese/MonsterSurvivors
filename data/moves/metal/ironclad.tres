@@ -42,5 +42,6 @@ shape = 3
 effect = 4
 duration = 8.0
 guard_share = 0.5
+ally_target = 3
 duel = ExtResource("duel_version")
 character = ExtResource("character")

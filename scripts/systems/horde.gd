@@ -112,6 +112,8 @@ signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
 ## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
+## Bayonet Charge: lo scatto del mostro source si è fermato addosso a un élite, in at.
+signal charge_stopped(source: int, at: Vector2)
 signal charged_struck(count: int, source: int, technique: TechniqueData)
 ## Passo M26. Un colpo che cerca da sé un nemico carico (Thunderhead con la sua
 ## Forma, AttackInfo.seek_radius) è caduto in point: sul carico scelto
@@ -248,6 +250,8 @@ const STATUS_BITS: int = 11
 ## Gli otto stati degli elementi (Wind Shear li conta).
 const ELEMENT_BITS: PackedInt32Array = [STATUS_SLOW, STATUS_ARMOR_BROKEN, STATUS_BURN, STATUS_UNBALANCED, STATUS_WEAKENED, STATUS_CONFUSED, STATUS_CHARGED, STATUS_CORRUPTED]
 ## Per quanto si sente ancora il vento di Headwind dopo l'ultima folata (ne arriva una ogni BURN_TICK).
+## Bayonet Charge: quanto spazio lascia fra sé e l'élite su cui si ferma.
+const SKEWER_GAP: float = 0.3
 const WIND_HOLD_SECONDS: float = 0.4
 ## Il dato che dice allo shader stati e segno: stati nei primi undici bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
@@ -2290,6 +2294,13 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_stunned_now = 0
 	_burning_struck = false
 	_burning_killed = false
+	# Bayonet Charge: oltre il primo élite non arriva.
+	var skewered: int = _first_elite(shape, a, direction, length, size) if attack.skewer > 0.0 else -1
+	if skewered != -1:
+		length = clampf((_pos[skewered] - a).dot(direction), 0.1, length)
+		b = a + direction * length
+		attack.elite_multiplier *= attack.skewer
+		charge_stopped.emit(attack.source, a + direction * maxf(length - _radius[skewered] - SKEWER_GAP, 0.0))
 	if attack.pierce_growth > 0.0:
 		_count_pierced(shape, a, direction, length, size, half_angle)
 	_crowd_now = 1.0
@@ -2387,6 +2398,20 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			focus_returned.emit(back)
 	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
 	_echo_reactions(reacting, shape, a, b, size, attack)
+
+
+# Il primo élite sulla linea (-1 = nessuno).
+func _first_elite(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float) -> int:
+	var best: int = -1
+	var nearest: float = INF
+	for i: int in _count:
+		if _elite_id[i] < 0 or _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, 0.0):
+			continue
+		var along: float = (_pos[i] - a).dot(direction)
+		if along < nearest:
+			nearest = along
+			best = i
+	return best
 
 
 # Flame Lance: per ogni nemico dentro la linea, quanti ne incontra prima.

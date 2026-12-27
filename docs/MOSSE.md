@@ -224,7 +224,7 @@ Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Meta
 - Rampart si mette **di traverso** rispetto alla direzione della mira, come una T.
 - Quando nasce un anello, i nemici già dentro vengono **spinti fuori**.
 - Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, Maelstrom...) si ferma lì e non la attraversa.
-- **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
+- **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno.
 
 Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene il combattimento (vita e durata) e le passa all'orda come dati, che le usa come ostacoli nel suo ciclo; le disegna BarrierView. Standing Stones non è ancora scritta (non è in nessuna lista delle 8 linee). Fermano solo i corpi dei nemici: colpi, onde, anelli che si allargano e aree le attraversano; spinte, risucchi e ritiri si fermano contro.
 
@@ -285,17 +285,19 @@ L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le rica
 
 Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, trappole. Le firme della tartaruga restano fuori (Bear Trap inchioda e mette all'amo, Clamp Down è il morso enorme); la Carica d'acciaio è nel catalogo del corpo. Le protezioni si distinguono da quelle dell'Acqua: Bubble Guard annulla tutto il danno per un attimo, Ironclad lo riduce per più tempo.
 
+*Riviste col passo N7 (2026-12-27): a rompere l'armatura sono solo Can Opener e, finché ci si sta sopra, Caltrops. Schede in `nuovo_sistema/mosse_di_metallo.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Bayonet Charge** | Carica alla baionetta | Scatto in linea | Il mostro scatta lungo la linea e rompe l'armatura a chi incontra | Media | nuova |
-| 2 | **Railshot** | Colpo di rotaia | Linea lunga | Un proiettile d'acciaio velocissimo che trapassa tutta la fila | Media | nuova |
+| 1 | **Bayonet Charge** | Carica alla baionetta | Scatto in linea | Il mostro scatta lungo la linea; si ferma sul primo élite che incontra e lo infilza, con molto più danno | Media | nuova |
+| 2 | **Railshot** | Colpo di rotaia | Linea lunga | Un proiettile d'acciaio velocissimo che trapassa tutta la fila; più danno a chi ha l'armatura rotta | Media | nuova |
 | 3 | **Coup de Grâce** | Colpo di grazia | Colpo singolo forte | Un colpo su un solo nemico; se ha poca vita, sotto una soglia piccola, lo finisce subito (la regola dei colpi che uccidono delle reazioni: soglia piccola, più debole sugli élite; Davide, 2026-12-03) | Pesante | nuova |
 | 4 | **Can Opener** | Apriscatole | Colpo singolo | Poco danno, ma l'armatura rotta che lascia è forte e lunga | Leggera (forte di effetto) | nuova |
-| 5 | **Caltrops** | Triboli | Trappola | Sparge triboli dove si mira: chi ci passa prende danno e armatura rotta | Leggera | nuova |
-| 6 | **Tripwire** | Filo d'inciampo | Trappola | Un filo teso dal mostro al cursore: il primo nemico che lo tocca fa scattare lame su tutto il filo | Media | nuova |
-| 7 | **Ironclad** | Corazzato | Protezione del domatore | Il domatore prende meno danno per qualche secondo | Media | nuova |
+| 5 | **Caltrops** | Triboli | Trappola | Sparge triboli dove si mira: chi ci passa prende danno e, finché ci sta sopra, ha l'armatura rotta | Leggera | nuova |
+| 6 | **Tripwire** | Filo d'inciampo | Trappola | Un filo teso dal mostro al cursore: il primo nemico che lo tocca lo fa scattare, e un attimo dopo escono le lame su tutto il filo | Media | nuova |
+| 7 | **Ironclad** | Corazzato | Protezione del domatore | Chi scegli, domatore o mostro, prende meno danno per qualche secondo | Media | nuova |
 | 8 | **Parry** | Parata | Protezione del domatore | Il domatore para il prossimo colpo e lo restituisce a chi l'ha dato | Leggera | nuova |
-| 9 | **Hedgehog** | Riccio | Barriera | Un anello di spuntoni d'acciaio attorno al mostro: i nemici non passano, e chi li tocca prende danno e armatura rotta | Pesante | dal codice (Dominio minerale), ora barriera: niente terrore quando uccide né sanguinamento (Davide, 2026-12-03). Il Panico della tartaruga funziona con qualunque mossa di controllo |
+| 9 | **Hedgehog** | Riccio | Barriera | Un anello di spuntoni d'acciaio attorno al mostro: i nemici non passano, e chi li tocca prende danno | Pesante | dal codice (Dominio minerale), ora barriera: niente terrore quando uccide né sanguinamento (Davide, 2026-12-03). Il Panico della tartaruga funziona con qualunque mossa di controllo |
 
 #### Corruzione (approvato da Davide il 2026-12-03)
 
@@ -525,14 +527,14 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Mossa | Gesto | Alterazione propria |
 | --- | --- | --- |
 | Bayonet Charge | Scatto in linea | **Scia:** lascia triboli lungo il percorso (sostituisce la Scia del gesto). **Finale:** dove si ferma rompe l'armatura a tutti quelli attorno |
-| Railshot | Linea lunga | **Stato più forte:** l'armatura rotta dura il doppio |
+| Railshot | Linea lunga | **Stato più forte:** lascia l'armatura rotta, e per il doppio del tempo |
 | Coup de Grâce | Colpo singolo forte | **Forma:** colpisce il nemico con meno vita vicino al cursore, invece del più vicino |
 | Can Opener | Colpo singolo | **Scambio:** armatura rotta forte il doppio, ma dura metà |
 | Caltrops | Trappola | **Forma:** i triboli si spargono in una linea dal mostro al cursore |
 | Tripwire | Trappola | **Forma:** due fili incrociati a X |
 | Ironclad | Protezione | **Scambio:** riduce di più il danno, ma il domatore è più lento finché dura |
 | Parry | Protezione | **Forma:** restituisce il colpo a tutti i nemici attorno al domatore, con metà danno |
-| Hedgehog | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Scambio:** ferisce il doppio chi lo tocca, ma ha metà vita. **Stato più forte:** l'armatura rotta di chi lo tocca dura il doppio |
+| Hedgehog | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Scambio:** ferisce il doppio chi lo tocca, ma ha metà vita. **Stato più forte:** chi lo tocca ha anche l'armatura rotta |
 
 **Corruzione** (Davide, 2026-12-04). Come le sue mosse, molte alterazioni hanno un prezzo. Niente nemici che esplodono morendo (Mutazione), che perdono vita per ogni stato (Oblio), colpi che tolgono vita in più (Spolpato), zone che crescono (Escrescenza), nemici che tornano dov'erano (Ritorno) o fermi del tutto (Fermo immagine), nemici scagliati (Proiettile vivo).
 

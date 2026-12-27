@@ -403,8 +403,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("lascia triboli lungo il percorso (%s s)" % _number(technique.caltrop_seconds))
 	if technique.stop_state_radius > 0.0:
 		parts.append("all'arrivo %s chi è attorno" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.skewer > 0.0:
+		parts.append("si ferma sul primo élite che incontra: danno x%s" % _number(technique.skewer))
+	if technique.wire_delay > 0.0:
+		parts.append("le lame escono %s s dopo il tocco" % _number(technique.wire_delay))
 	if technique.guard_slow > 0.0:
-		parts.append("il domatore è più lento del %d%%" % roundi(technique.guard_slow * 100.0))
+		parts.append("%s più lento del %d%%" % ["se lo dai al domatore, cammina" if technique.helps_ally() else "il domatore è", roundi(technique.guard_slow * 100.0)])
 	if technique.execute_below > 0.0:
 		parts.append("finisce chi resta sotto il %d%% della vita (élite: %d%%)" % [roundi(technique.execute_below * 100.0), roundi(technique.execute_elite_below * 100.0)])
 	if technique.weakest_target:

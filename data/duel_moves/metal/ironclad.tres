@@ -14,13 +14,12 @@ amount = 0.5
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
-kind = 1
 amount = 0.6
 
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
-style = 0
-text = "Prende lui il colpo (−60%)."
+style = 3
+text = "Lo riveste d'acciaio: −60%, e nessuno prende il colpo al suo posto."
 parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]

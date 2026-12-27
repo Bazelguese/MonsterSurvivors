@@ -186,6 +186,8 @@ func _run() -> void:
 	_label.text = "Mosse nuove"
 	await _test_bayonet_charge()
 	await _test_railshot()
+	await _test_railshot_broken()
+	await _test_caltrops_inside()
 	await _test_coup_de_grace()
 	await _test_ironclad()
 	await _test_tripwire()
@@ -219,7 +221,9 @@ func _check_data() -> void:
 		var element: TypeData = move.element_in(TARTARUGA, 0)
 		var folder_ok: bool = move.resource_path.get_base_dir().ends_with("/metal")
 		_check(tag, "mossa di catalogo del Metallo, gesto %s (uno dei gesti del Metallo), nella cartella giusta" % TechniqueData.Gesture.keys()[row[1]], move.move_kind == TechniqueData.MoveKind.ELEMENT and move.gesture == row[1] and move.type.gestures.has(move.gesture) and folder_ok and element != null and element.display_name == "Metallo", "genere %d, gesto %d" % [move.move_kind, move.gesture])
-		_check(tag, "lascia l'armatura rotta (lo stato del Metallo)", move.element_state() == TypeData.ElementState.ARMOR_BROKEN, "")
+		# Ironclad non ferisce: lo stato lo mette solo il suo Finale.
+		var breaks: bool = move in [CAN_OPENER, CALTROPS, IRONCLAD]
+		_check(tag, "lascia l'armatura rotta" if breaks else "lascia solo il segno, non l'armatura rotta", move.leaves_element_state == breaks, "")
 		var entry: MoveEntry = _turtle_row(move.display_name)
 		var where: String = ("livello %d" % row[2]) if row[2] > 0 else "obiettivo \"%s\"" % (entry.goal_text if entry != null else "?")
 		var row_ok: bool = entry != null and entry.move == move and entry.exists()
@@ -270,11 +274,27 @@ func _test_bayonet_charge() -> void:
 	var ok: bool = true
 	for at: Vector2 in [near, far]:
 		var i: int = _find(at)
-		ok = ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _broken(i) and horde._knock[i] == Vector2.ZERO
-	_check(tag, "chi incontra prende il danno e l'armatura rotta (+%d%% per %s s), e non è spinto" % [roundi(live.type.state_amount * 100.0), _num(live.type.state_seconds)], ok, "")
+		ok = ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and not _broken(i) and horde._mark[i] != 0 and horde._knock[i] == Vector2.ZERO
+	_check(tag, "chi incontra prende il danno e il segno, senza armatura rotta, e non è spinto", ok, "")
 	_check(tag, "chi è di lato no", is_equal_approx(_hp_at(aside), ENEMY_HP) and not _broken(_find(aside)), "")
 	_check(tag, "senza alterazioni non lascia niente a terra", _grounds.is_empty(), str(_grounds))
 	_check_volumes(tag, [_library_volume(BAYONET_CHARGE.vfx_sheet)])
+	# Un élite in mezzo: si ferma su di lui e lo infilza; chi è dietro non prende niente.
+	await _clear_field()
+	var middle: Vector2 = origin + AIM * live.attack_range * 0.55
+	_place(near, ENEMY_HP)
+	_place(far, ENEMY_HP)
+	horde._elite_id[_place(middle, ENEMY_HP)] = 9999
+	var stops: Array = []
+	var hear: Callable = func(_source: int, at: Vector2) -> void: stops.append(at)
+	horde.charge_stopped.connect(hear)
+	await get_tree().process_frame
+	_launch(live, origin)
+	horde.charge_stopped.disconnect(hear)
+	var elite: int = _find(middle)
+	_check(tag, "un élite sulla strada prende x%s (%s), chi c'è prima il danno normale, chi c'è dietro niente" % [_num(live.skewer), _num(live.damage * live.skewer)], absf(ENEMY_HP - horde._hp[elite] - live.damage * live.skewer) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(near) - live.damage) <= DAMAGE_TOLERANCE and is_equal_approx(_hp_at(far), ENEMY_HP), _num(ENEMY_HP - horde._hp[elite]))
+	_check(tag, "e il mostro si ferma appena prima di lui", stops.size() == 1 and absf(origin.distance_to(stops[0]) - origin.distance_to(middle)) < 1.6 and origin.distance_to(stops[0]) < origin.distance_to(middle), str(stops))
+	horde._elite_id[elite] = -1
 
 
 # Railshot: un proiettile velocissimo che trapassa tutta la fila (nessun
@@ -301,10 +321,26 @@ func _test_railshot() -> void:
 	var ok: bool = true
 	for at: Vector2 in row:
 		var i: int = _find(at)
-		ok = ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _broken(i)
-	_check(tag, "trapassa tutta la fila: i 3 nemici in fila prendono %s di danno ognuno e l'armatura rotta" % _num(live.damage), ok, "")
+		ok = ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and not _broken(i)
+	_check(tag, "trapassa tutta la fila: i 3 nemici in fila prendono %s di danno ognuno, senza armatura rotta" % _num(live.damage), ok, "")
 	_check(tag, "chi è oltre la gittata o di lato no", is_equal_approx(_hp_at(beyond), ENEMY_HP) and is_equal_approx(_hp_at(aside), ENEMY_HP), "")
 	_check_volumes(tag, [attack_effects.config.beam_volume])
+
+
+# Railshot su chi ha l'armatura rotta: più danno, oltre a quello che prende da tutti.
+func _test_railshot_broken() -> void:
+	var live: TechniqueData = _live(RAILSHOT)
+	var origin: Vector2 = _caster()
+	var at: Vector2 = origin + AIM * 4.0
+	await _clear_field()
+	var i: int = _place(at, ENEMY_HP)
+	horde._status[i] |= Horde.STATUS_ARMOR_BROKEN
+	horde._armor_left[i] = 30.0
+	horde._armor_bonus[i] = 0.25
+	await get_tree().process_frame
+	_launch(live, origin)
+	var expected: float = live.damage * (1.0 + live.strong_bonus) * 1.25
+	_check("Railshot", "su un'armatura rotta fa +%d%%, oltre al +25%% che c'è per tutti: %s" % [roundi(live.strong_bonus * 100.0), _num(expected)], absf(ENEMY_HP - _hp_at(at) - expected) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(at)))
 
 
 # Coup de Grâce: un colpo su un solo nemico (il più vicino al centro); se dopo
@@ -326,7 +362,7 @@ func _test_coup_de_grace() -> void:
 	await get_tree().process_frame
 	_capturing = false
 	var i: int = _find(first)
-	_check(tag, "colpisce solo il più vicino al centro: %s di danno e l'armatura rotta" % _num(live.damage), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _broken(i) and is_equal_approx(_hp_at(second), ENEMY_HP), "")
+	_check(tag, "colpisce solo il più vicino al centro: %s di danno, senza armatura rotta" % _num(live.damage), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and not _broken(i) and is_equal_approx(_hp_at(second), ENEMY_HP), "")
 	_check_volumes(tag, [_library_volume(COUP_DE_GRACE.vfx_sheet)])
 	# La soglia: sotto, finito; appena sopra, vivo.
 	var threshold: float = ENEMY_HP * live.execute_below
@@ -404,14 +440,18 @@ func _test_tripwire() -> void:
 	_place(on_a, ENEMY_HP)
 	_place(on_b, ENEMY_HP)
 	await _wait(WAIT_SHORT)
+	_check(tag, "toccato, aspetta un attimo: le lame non sono ancora uscite", _technique_areas(live).is_empty() and combat._wires.size() == 1, "")
+	var late: Vector2 = origin + AIM * 4.0
+	_place(late, ENEMY_HP)
+	await _wait(live.wire_delay)
 	_capturing = false
 	var hits: Array = _technique_areas(live)
 	_check(tag, "scatta: le lame su tutto il filo (linea lunga %s, larga %s), una volta" % [_num(live.attack_range), _num(live.width)], hits.size() == 1 and hits[0][0] == TechniqueData.Shape.LINE and (hits[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and (hits[0][2] as Vector2).distance_to(end) <= SIZE_TOLERANCE and absf(hits[0][3] - live.width) <= SIZE_TOLERANCE and _sprung.size() == 1, "%d colpi, %d scatti" % [hits.size(), _sprung.size()])
 	var ok: bool = true
-	for at: Vector2 in [on_a, on_b]:
+	for at: Vector2 in [on_a, on_b, late]:
 		var i: int = _find(at)
-		ok = ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _broken(i) and horde._pin_left[i] == INF
-	_check(tag, "tutti e due prendono %s di danno e l'armatura rotta (le lame non afferrano); chi è di lato no" % _num(live.damage), ok and is_equal_approx(_hp_at(aside), ENEMY_HP), "")
+		ok = ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and not _broken(i) and horde._pin_left[i] == INF
+	_check(tag, "prendono %s di danno i due che lo toccavano e chi è arrivato dopo, senza armatura rotta (le lame non afferrano); chi è di lato no" % _num(live.damage), ok and is_equal_approx(_hp_at(aside), ENEMY_HP), "")
 	_check(tag, "poi il filo sparisce (tolte tutte le sue tagliole piccole) e si vedono le lame (spuntoni lungo il filo)", combat._wires.is_empty() and _removed.size() == _placed.size() and _grounds.filter(func(g: Array) -> bool: return g[0] == TechniqueData.Shape.LINE and g[5] == TechniqueData.Vfx.SPIKES).size() == 1, "%d tolte su %d" % [_removed.size(), _placed.size()])
 	# Se nessuno lo tocca scade.
 	await _clear_field()
@@ -604,6 +644,26 @@ func _test_kill_recharge() -> void:
 		_check("%s, Finale del gesto" % move.display_name, "se uccide, la ricarica che resta si dimezza (%s)" % TechniqueInfo.describe(live), is_equal_approx(live.kill_recharge, 0.5) and is_equal_approx(_live(move).kill_recharge, 1.0), "")
 
 
+# Caltrops: l'armatura è rotta solo finché ci si sta sopra.
+func _test_caltrops_inside() -> void:
+	var tag: String = "Caltrops"
+	var live: TechniqueData = _live(CALTROPS)
+	var origin: Vector2 = _caster()
+	var center: Vector2 = origin + CIRCLE_AT
+	await _clear_field()
+	var i: int = _place(center, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(live, origin)
+	var held: bool = true
+	for k: int in 4:
+		await _wait(0.3)
+		held = held and _broken(i)
+	_check(tag, "chi ci sta sopra ha sempre l'armatura rotta", held, "")
+	horde._pos[i] = center + Vector2(0.0, live.radius + 2.0)
+	await _wait(TechniqueData.INSIDE_SECONDS + 0.2)
+	_check(tag, "appena esce torna intera", not _broken(i), _num(horde._armor_left[i]))
+
+
 # Protezione del domatore, Finale (Ironclad): quando finisce, l'armatura rotta
 # ai nemici vicini al domatore.
 func _test_ironclad_finale() -> void:
@@ -697,7 +757,7 @@ func _test_tripwire_split() -> void:
 	_check(tag, "%d fili lunghi %s, uno dopo l'altro" % [live.split_strikes, _num(piece)], combat._wires.size() == live.split_strikes and absf((combat._wires[0][0] as Vector2).distance_to(combat._wires[0][1]) - piece) <= SIZE_TOLERANCE and (combat._wires[2][1] as Vector2).distance_to(origin + AIM * live.attack_range) <= SIZE_TOLERANCE, str(combat._wires.size()))
 	var on_first: Vector2 = origin + AIM * piece * 0.5
 	_place(on_first, ENEMY_HP)
-	await _wait(WAIT_SHORT)
+	await _wait(live.wire_delay + WAIT_SHORT)
 	_capturing = false
 	var hits: Array = _technique_areas(live)
 	_check(tag, "chi tocca il primo fa scattare solo quello (lungo %s): gli altri due restano" % _num(piece), hits.size() == 1 and absf((hits[0][1] as Vector2).distance_to(hits[0][2]) - piece) <= SIZE_TOLERANCE and combat._wires.size() == live.split_strikes - 1 and absf(ENEMY_HP - _hp_at(on_first) - live.damage) <= DAMAGE_TOLERANCE, str(hits.size()))
@@ -724,7 +784,7 @@ func _test_tripwire_cross() -> void:
 	# Un nemico sul braccio del primo filo, lontano dall'incrocio.
 	var arm: Vector2 = (combat._wires[0][0] as Vector2).lerp(combat._wires[0][1], 0.15) if ok else middle
 	_place(arm, ENEMY_HP)
-	await _wait(WAIT_SHORT)
+	await _wait(live.wire_delay + WAIT_SHORT)
 	_capturing = false
 	_check(tag, "chi tocca un filo fa scattare solo quello: l'altro resta", _technique_areas(live).size() == 1 and combat._wires.size() == 1 and absf(ENEMY_HP - _hp_at(arm) - live.damage) <= DAMAGE_TOLERANCE, "")
 
@@ -854,6 +914,9 @@ func _live(move: TechniqueData, ids: Array[StringName] = []) -> TechniqueData:
 func _launch(live: TechniqueData, origin: Vector2) -> void:
 	var a: Vector2 = origin
 	var b: Vector2 = origin
+	# Ironclad: qui lo si dà sempre al domatore.
+	if live.helps_ally() and live.ally == TechniqueData.ALLY_NONE:
+		live.ally = TechniqueData.ALLY_TAMER
 	match live.shape:
 		TechniqueData.Shape.CIRCLE:
 			a = origin + CIRCLE_AT
