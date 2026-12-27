@@ -1029,6 +1029,14 @@ func play_heal(item: Placed) -> void:
 		duel.heal_all(minf(item.life, 1.0))
 
 
+## Quanto danno in più prende il boss a terra per la voragine che c'è (Sinkhole; 0 = nessuna).
+func pit_bonus() -> float:
+	var most: float = 0.0
+	for item: Placed in _of_kind(Kind.LINGER):
+		most = maxf(most, item.effect.pit_bonus)
+	return most
+
+
 ## Gli stati che le mosse che restano rimettono a ogni turno del giocatore.
 func renew_states() -> void:
 	for item: Placed in _of_kind(Kind.LINGER):

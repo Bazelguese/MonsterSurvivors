@@ -685,6 +685,9 @@ func _draw_electric_area(camera: Camera3D) -> void:
 		TechniqueData.Shape.CIRCLE:
 			ElectricUi.link(_overlay, from, target, tint, 3.0, 0.9)
 			ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+			if technique.center_bonus > 0.0:
+				# Il mezzo, dove il colpo pesa di più.
+				ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius * technique.center_share, tint, grow, _aim_age * 1.2, 1.0, terrain)
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = (end - _aim_a).normalized() if _aim_a.distance_to(end) > 0.001 else Vector2.UP
 			var length: float = _aim_a.distance_to(end) * grow

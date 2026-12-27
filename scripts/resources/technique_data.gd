@@ -901,6 +901,24 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## vicino. Bagna ognuno una volta sola. clouds: quante nuvole, su nemici diversi.
 @export var follows_enemy: bool = false
 @export var clouds: int = 1
+## Boulder Toss: chi sta nel mezzo del cerchio (entro center_share del raggio)
+## prende +center_bonus di danno (2 = +200%).
+@export_range(0.0, 1.0) var center_share: float = 0.0
+@export var center_bonus: float = 0.0
+## Upheaval: lo sbilanciato che lascia fa cadere tante volte (gli élite la metà).
+@export var unbalance_falls: int = 1
+## Ground Pound: +leap_growth di danno per ogni unità di salto, fino a leap_growth_max.
+@export var leap_growth: float = 0.0
+@export var leap_growth_max: float = 0.0
+## Sinkhole: chi è a terra dentro l'area ci resta finché l'area non finisce
+## (gli élite per metà del tempo).
+@export var holds_fallen: bool = false
+## Crystal Shower: ogni cristallo che colpisce resta conficcato lodge_seconds
+## secondi, al massimo lodge_max per nemico; quando il nemico cade scoppiano
+## tutti e gli fanno lodge_damage l'uno.
+@export var lodge_damage: float = 0.0
+@export var lodge_max: int = 0
+@export var lodge_seconds: float = 0.0
 
 @export_group("Mosse comuni")
 ## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).

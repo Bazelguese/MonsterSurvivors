@@ -1236,7 +1236,7 @@ class CrystalHit3D:
 
     RADIUS = CrystalHit.RADIUS
     GROUND = None
-    BODY = "crystal_hit"
+    BODY = "crystal_drop"
 
     @staticmethod
     def particles():
@@ -1657,8 +1657,8 @@ for _name, _sheet, _volume in (("ball_lightning", BallLightning, BallLightning3D
 MOVE_SHEETS.update({"mushroom3d_one": MushroomOne, "pustule3d_one": PustuleOne})
 
 # I colpi che arrivano dopo il lancio.
-MOVE_SHEETS.update({"crystal_hit": CrystalHit, "flytrap": Flytrap, "flytrap3d_ground": part(Flytrap, "ground"), "flytrap3d_body": part(Flytrap, "body")})
-MOVE_VOLUMES.update({"crystal_hit3d": CrystalHit3D, "flytrap3d": Flytrap3D})
+MOVE_SHEETS.update({"crystal_drop": CrystalHit, "flytrap": Flytrap, "flytrap3d_ground": part(Flytrap, "ground"), "flytrap3d_body": part(Flytrap, "body")})
+MOVE_VOLUMES.update({"crystal_drop3d": CrystalHit3D, "flytrap3d": Flytrap3D})
 
 # Le trappole che scattano nel duello: il foglio di libreria e' gia' la parte in piedi.
 MOVE_SHEETS.update({"trap_snap": TrapSnap, "flytrap_snap": FlytrapSnap, "tripwire_snap": TripwireSnap, "puffball_snap": PuffballSnap})
@@ -1691,7 +1691,7 @@ MOVE_LINKS = {
     # Colpi che arrivano dopo il lancio: il disegno lo porta il combattimento.
     "signatures/fleche": "leap",
     "signatures/undermine": "drill",
-    "earth/crystal_shower": "crystal_hit",
+    "earth/crystal_shower": "crystal_drop",
     "nature/flytrap": "flytrap",
     "metal/tripwire": "tripwire",
 }

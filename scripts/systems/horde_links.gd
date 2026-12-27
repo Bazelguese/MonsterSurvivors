@@ -396,6 +396,7 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.second_target = 0.0
 	along.weakest_target = false
 	along.chain_jumps = 0
+	along.center_bonus = 0.0
 	along.tip_multiplier = 1.0
 	for i: int in who:
 		_strike_now.targets[i] = true

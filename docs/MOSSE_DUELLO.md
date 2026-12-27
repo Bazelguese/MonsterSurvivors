@@ -187,15 +187,17 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Terra: riempire lo Squilibrio e colpire chi è a terra
 
+*Riviste col passo N7 (2026-12-27). Tremor e Rampart si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Tremor | L | Prepara | Danno 8 e spinta |
+| Tremor | L | Prepara | Danno 8 e il boss è sbilanciato: la prossima mossa di un compagno gli fa fare un passo verso la caduta. In difesa: −40% |
 | Boulder Toss | M | Chiude | Danno 28. Se il boss è a terra, +80% |
-| Ground Pound | M | Chiude | Danno 20, +8 per ogni colpo già nella barra dello Squilibrio. Barra non consumata |
-| Sinkhole | M | Prepara | Danno 15, poi resta 2 turni da 8. Finché c'è, all'inizio di ogni tuo turno il boss torna sbilanciato |
+| Ground Pound | M | Spinge | Danno 20, +8 per ogni colpo già nella barra dello Squilibrio. Barra non consumata |
+| Sinkhole | M | Prepara | Danno 15, poi resta 2 turni da 8. Se il boss cade finché c'è, a terra prende il 25% di danno in più |
 | Crystal Shower | M | Prepara | 4 cristalli da 7 che restano conficcati. La prima volta che il boss va a terra scoppiano: 12 l'uno |
 | Upheaval | P | Prepara | Danno 45. Lo sbilanciato vale per le prossime **3 mosse** invece di una |
-| Rampart | L | Prepara | Barriera da 20 |
+| Rampart | L | Prepara | Barriera da 20. Un colpo la consuma **prima** degli scudi |
 
 ### Natura: cose che restano e crescono
 

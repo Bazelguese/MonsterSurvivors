@@ -198,15 +198,17 @@ Il flusso e la memoria: cura, protezione e controllo. Ha più mosse di protezion
 
 Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le firme della talpa restano fuori (Fault Line apre una crepa lungo una linea, Undermine esce sotto i nemici), quindi qui le mosse fanno altro. **Nessuna mossa manda a terra direttamente** (Davide: sarebbe troppo forte): lo fanno lo sbilanciato e le debolezze, come per tutti.
 
+*Riviste col passo N7 (2026-12-27): a sbilanciare sono solo Tremor e Upheaval; le altre che colpiscono lasciano il segno della Terra. Schede in `nuovo_sistema/mosse_di_terra.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Boulder Toss** | Lancio di macigno | Colpo su un punto | Un macigno lanciato dove si mira, colpisce chi è attorno | Media | dal codice (Sasso lanciato) |
-| 2 | **Upheaval** | Sollevamento | Colpo su un punto | Un pilastro di roccia spunta sotto il punto e solleva i nemici: lo sbilanciato che lascia dura molto più a lungo | Pesante | nuova |
-| 3 | **Ground Pound** | Schianto | Salto su un punto | Il mostro salta e piomba giù: un'onda d'urto all'atterraggio | Media | nuova |
+| 1 | **Boulder Toss** | Lancio di macigno | Colpo su un punto | Un macigno lanciato dove si mira: chi sta proprio nel mezzo prende il triplo, chi è attorno il danno normale | Media | dal codice (Sasso lanciato) |
+| 2 | **Upheaval** | Sollevamento | Colpo su un punto | Un pilastro di roccia spunta sotto il punto: lo sbilanciato che lascia fa cadere tre volte invece di una | Pesante | nuova |
+| 3 | **Ground Pound** | Schianto | Salto su un punto | Il mostro salta e piomba giù: più lungo è il salto, più fa male (al massimo il doppio) | Media | nuova |
 | 4 | **Rolling Stone** | Masso che rotola | Linea lunga | Un masso rotola lungo la linea e travolge chi incontra | Media | nuova |
 | 5 | **Tremor** | Scossa | Onda attorno a sé | Il mostro batte a terra: poco danno, ma sbilancia tutti attorno | Leggera (forte di effetto) | nuova |
-| 6 | **Sinkhole** | Voragine | Area che resta | Un cerchio dove il terreno cede: chi ci passa prende danno ed è sbilanciato | Media | nuova |
-| 7 | **Crystal Shower** | Pioggia di cristalli | Pioggia | Cristalli che cadono su un'area per un attimo | Media | dal codice |
+| 6 | **Sinkhole** | Voragine | Area che resta | Un cerchio dove il terreno cede: ferisce chi ci passa, e chi è a terra lì dentro ci resta finché non si richiude | Media | nuova |
+| 7 | **Crystal Shower** | Pioggia di cristalli | Pioggia | Cristalli che cadono su un'area e restano conficcati, al massimo 4 per nemico: quando il nemico cade scoppiano tutti | Media | dal codice |
 | 8 | **Rampart** | Bastione | Barriera | Un muro di roccia dove si mira: i nemici non passano e devono girarci attorno | Leggera | nuova |
 | 9 | **Standing Stones** | Cerchio di pietre | Barriera | Un anello di pietre attorno al domatore: per qualche secondo i nemici restano fuori | Pesante | nuova |
 
@@ -462,7 +464,7 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Mossa | Gesto | Alterazione propria |
 | --- | --- | --- |
 | Boulder Toss | Colpo su un punto | **Finale:** il macigno rimbalza una volta più avanti, nella direzione del lancio, con metà danno |
-| Upheaval | Colpo su un punto | **Scambio:** pilastro largo il doppio, ma lo sbilanciato dura quanto quello normale |
+| Upheaval | Colpo su un punto | **Scambio:** pilastro largo il doppio, ma lo sbilanciato è quello normale: una caduta sola |
 | Ground Pound | Salto su un punto | **Raffica:** se è l'ultima della raffica, piomba giù col doppio del danno |
 | Rolling Stone | Linea lunga | **Finale:** quando si ferma, lascia una piccola voragine |
 | Tremor | Onda attorno a sé | **Stato più forte:** lo sbilanciato dura il doppio |

@@ -5357,3 +5357,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La nuvola di Downpour ha un disegno suo; quello di prima riempiva tutto il pavimento.
 - Scelte di Claude, da confermare: tutti i numeri; la Forma di Downpour, che era "una striscia", con la nuvola che segue non aveva più senso: ora sono due nuvole più piccole.
 - Da guardare quando si rifà la curva dei livelli: una medusa cresciuta tutta in Area allarga le sue mosse fino a tre volte.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Terra riviste
+
+- Fatto: le mosse di Terra funzionano come nelle schede (`nuovo_sistema/mosse_di_terra.md`), nell'orda e nel duello. A sbilanciare sono solo Tremor e Upheaval (che ora fa cadere tre volte). Boulder Toss fa il triplo a chi sta nel mezzo, e mentre si mira si vede il cerchio piccolo; Ground Pound fa più male se il salto è lungo; Sinkhole tiene a terra chi ci è caduto dentro; i cristalli di Crystal Shower restano addosso e scoppiano quando il nemico cade.
+- Nel duello Ground Pound non chiude più, spinge. Il muro di Rampart si consuma prima degli scudi.
+- Un difetto corretto: Crystal Shower nell'orda usava il disegno enorme del duello, perché i due fogli avevano lo stesso nome. Ora i cristalli sono piccoli, come erano stati disegnati.
+- Corretta anche una prova del duello (vita dei mostri) che si fermava a metà senza dirlo.
+- Scelte di Claude, da confermare: tutti i numeri. I cristalli conficcati per ora non si vedono addosso al nemico, si vede solo lo scoppio.

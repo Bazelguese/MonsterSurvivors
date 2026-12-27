@@ -117,6 +117,8 @@ signal charged_struck(count: int, source: int, technique: TechniqueData)
 ## Forma, AttackInfo.seek_radius) è caduto in point: sul carico scelto
 ## (on_charged) o, senza carichi, dove l'aveva mandato chi l'ha chiesto. Serve
 ## a chi lo disegna (il combattimento).
+## I cristalli conficcati in un nemico che cade (Crystal Shower) sono scoppiati.
+signal lodged_burst(point: Vector2, attack: AttackInfo)
 signal seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo)
 ## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
 ## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
@@ -357,6 +359,12 @@ var _terror_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco 
 var _burn_source: PackedInt32Array = PackedInt32Array()
 var _burn_technique: Array[TechniqueData] = []
 var _unbalance_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora sbilanciato
+var _unbalance_falls: PackedByteArray = PackedByteArray()  # quante volte ancora lo fa cadere (Upheaval: 3)
+var _fall_held: PackedByteArray = PackedByteArray()  # 1 se questa caduta è già stata allungata (Sinkhole)
+# I cristalli conficcati (Crystal Shower): quanti, per quanto, e di che colpo.
+var _lodged: PackedByteArray = PackedByteArray()
+var _lodge_left: PackedFloat32Array = PackedFloat32Array()
+var _lodge_hit: Array[AttackInfo] = []
 var _weaken_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora indebolito
 var _weaken_factor: PackedFloat32Array = PackedFloat32Array()  # quota del danno al domatore che gli resta
 var _thorn_source: PackedInt32Array = PackedInt32Array()  # chi l'ha punto coi suoi rovi per ultimo (Radici profonde)
@@ -697,6 +705,11 @@ func _ready() -> void:
 	_burn_source.resize(config.capacity)
 	_burn_technique.resize(config.capacity)
 	_unbalance_left.resize(config.capacity)
+	_unbalance_falls.resize(config.capacity)
+	_fall_held.resize(config.capacity)
+	_lodged.resize(config.capacity)
+	_lodge_left.resize(config.capacity)
+	_lodge_hit.resize(config.capacity)
 	_weaken_left.resize(config.capacity)
 	_weaken_factor.resize(config.capacity)
 	_thorn_source.resize(config.capacity)
@@ -1071,6 +1084,10 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_purifying[i] = 0
 		_pulled_serial[i] = 0
 		_mark_once[i] = 0
+		_fall_held[i] = 0
+		_lodged[i] = 0
+		_lodge_left[i] = 0.0
+		_lodge_hit[i] = null
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
@@ -1278,6 +1295,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Mira lontana: più lontano dal colibrì, più danno.
 	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
 		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
+	# Boulder Toss: il macigno pesa di più dove cade.
+	if attack.center_bonus > 0.0 and _pos[i].distance_to(_m34_origin) <= attack.center_reach + _radius[i]:
+		damage *= 1.0 + attack.center_bonus
 	# Flame Lance: si scalda a ogni nemico che attraversa.
 	if attack.pierce_growth > 0.0:
 		damage *= 1.0 + minf(attack.pierce_growth * float(_pierced_before.get(i, 0)), attack.pierce_growth_max)
@@ -1327,6 +1347,15 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if _hp[i] <= 0.0:
 		return knocked
 	_apply_attack_states(i, attack)
+	# Sinkhole: chi è a terra lì dentro ci resta finché non si richiude.
+	if attack.hold_down > 0.0 and _state[i] == STATE_DOWNED and _fall_held[i] == 0:
+		_fall_held[i] = 1
+		_down_left[i] = maxf(_down_left[i], attack.hold_down * _effect_share(i))
+	# Crystal Shower: il cristallo resta conficcato.
+	if attack.lodge_max > 0 and deals_damage:
+		_lodged[i] = mini(_lodged[i] + 1, attack.lodge_max)
+		_lodge_left[i] = attack.lodge_seconds
+		_lodge_hit[i] = attack
 	# Tagliola: inchiodato, e la spinta che stava facendo si ferma.
 	if attack.pin_seconds > 0.0:
 		_trapped_now += 1
@@ -1493,7 +1522,9 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	var stagger_max: int = _kind_stagger_hits[_type[i]]
 	# Lo sbilanciato se ne va col colpo che lo manda a terra (sull'élite, con
 	# quello che aggiunge una tacca di Squilibrio).
-	if unbalanced:
+	if unbalanced and _unbalance_falls[i] > 1:
+		_unbalance_falls[i] -= 1
+	elif unbalanced:
 		_status[i] &= ~STATUS_UNBALANCED
 		_unbalance_left[i] = 0.0
 		if _hp[i] > 0.0:
@@ -1524,7 +1555,29 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		if _fell_positions.size() < config.hit_reports_per_frame:
 			_fell_positions.append(_pos[i])
 			_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
+		_burst_lodged(i)
 	return knocked
+
+
+# Il nemico i è caduto coi cristalli addosso: scoppiano tutti, solo su di lui.
+func _burst_lodged(i: int) -> void:
+	var crystals: AttackInfo = _lodge_hit[i]
+	if crystals == null or _hp[i] <= 0.0:
+		return
+	var total: float = crystals.lodge_damage * _lodged[i]
+	_drop_lodged(i)
+	var source: int = _hit_source
+	var by: TechniqueData = _hit_technique
+	_set_hitter(crystals.source, crystals.technique)
+	_apply_damage(i, total, _type_bit.get(crystals.attack_type, 0), false, 1.0, false)
+	_set_hitter(source, by)
+	lodged_burst.emit(_pos[i], crystals)
+
+
+func _drop_lodged(i: int) -> void:
+	_lodged[i] = 0
+	_lodge_left[i] = 0.0
+	_lodge_hit[i] = null
 
 
 # Annuncia i nemici mandati a terra da un colpo (coi colpi legati HordeLinks
@@ -1819,6 +1872,8 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if attack.unbalance_seconds > 0.0:
 		var unbalanced_for: float = attack.unbalance_seconds * share
 		_unbalance_left[i] = maxf(_unbalance_left[i], unbalanced_for) if status & STATUS_UNBALANCED != 0 else unbalanced_for
+		var falls: int = ceili(attack.unbalance_falls * share)
+		_unbalance_falls[i] = maxi(_unbalance_falls[i], falls) if status & STATUS_UNBALANCED != 0 else falls
 		updated |= STATUS_UNBALANCED
 	if attack.weaken_seconds > 0.0 and attack.weaken_fraction > 0.0:
 		var factor: float = clampf(1.0 - attack.weaken_fraction * share, 0.0, 1.0)
@@ -3212,6 +3267,10 @@ func _update_enemies(sim_delta: float) -> void:
 				status = kept
 				_status[i] = kept
 				_write_look(i)
+		if _lodge_left[i] > 0.0:
+			_lodge_left[i] -= sim_delta
+			if _lodge_left[i] <= 0.0:
+				_drop_lodged(i)
 		var downed: bool = _state[i] == STATE_DOWNED
 		if downed:
 			# A terra: non avanza, e quando il tempo finisce si rialza.
@@ -3219,6 +3278,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_down_age[i] += sim_delta
 			if _down_left[i] <= 0.0:
 				_state[i] = STATE_NORMAL
+				_fall_held[i] = 0
 				_rise_left[i] = _rise_seconds
 				_write_look(i)
 		if pulled:
@@ -3893,6 +3953,12 @@ func _remove_dead() -> void:
 		_mark_worth[i] = _mark_worth[last]
 		_spent_worth[i] = _spent_worth[last]
 		_mark_once[i] = _mark_once[last]
+		_unbalance_falls[i] = _unbalance_falls[last]
+		_fall_held[i] = _fall_held[last]
+		_lodged[i] = _lodged[last]
+		_lodge_left[i] = _lodge_left[last]
+		_lodge_hit[i] = _lodge_hit[last]
+		_lodge_hit[last] = null
 		_charge_source[i] = _charge_source[last]
 		_charge_technique[i] = _charge_technique[last]
 		_pass_attack[i] = _pass_attack[last]
@@ -4611,6 +4677,7 @@ func _land(i: int) -> void:
 	if _fell_positions.size() < config.hit_reports_per_frame:
 		_fell_positions.append(_pos[i])
 		_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
+	_burst_lodged(i)
 
 
 # I blocchi della Fusione: quelli nuovi trovano centro, velocità (il più lento

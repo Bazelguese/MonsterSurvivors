@@ -184,6 +184,17 @@ var mark_uses: int = 1
 var mark_once: int = 0
 ## La spinta li porta tutti nello stesso punto, a knockback dall'inizio del cono.
 var gathers: bool = false
+## Più danno a chi sta entro center_reach dal centro del colpo (Boulder Toss).
+var center_reach: float = 0.0
+var center_bonus: float = 0.0
+## Quante cadute vale lo sbilanciato che lascia.
+var unbalance_falls: int = 1
+## Chi è a terra ci resta almeno tanti secondi (Sinkhole; una volta per caduta).
+var hold_down: float = 0.0
+## Il colpo resta conficcato e scoppia quando il nemico cade (Crystal Shower).
+var lodge_damage: float = 0.0
+var lodge_max: int = 0
+var lodge_seconds: float = 0.0
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -308,6 +319,12 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.mark_uses = mark_uses
 	copy.mark_once = mark_once
 	copy.gathers = gathers
+	copy.center_reach = center_reach
+	copy.center_bonus = center_bonus
+	copy.unbalance_falls = unbalance_falls
+	copy.lodge_damage = lodge_damage
+	copy.lodge_max = lodge_max
+	copy.lodge_seconds = lodge_seconds
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

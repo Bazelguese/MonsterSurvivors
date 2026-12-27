@@ -354,6 +354,8 @@ var _rule: DuelBossRule
 ## Chi prende ogni colpo del boss.
 var _blows: DuelBlows
 var _down: bool = false
+## La voragine in cui è caduto: conta finché non si rialza.
+var _pit_bonus: float = 0.0
 ## Se è a terra: vero = caduto nel suo turno, si rialza quando tocca di nuovo
 ## a lui; falso = caduto nel turno del giocatore, salta il suo turno e si
 ## rialza all'inizio del turno del giocatore dopo.
@@ -2312,11 +2314,6 @@ func _take_with_help(hit: int) -> void:
 		hit_resolved.emit(hit, Defense.TAKEN, 0)
 		_after_hit()
 		return
-	if has_shield(target):
-		_break_shield(target)
-		hit_resolved.emit(hit, Defense.BLOCKED, 0)
-		_after_hit()
-		return
 	var full: int = hit_size(target, _help.share_of(_help.plan, target))
 	_land_hit(hit, full)
 
@@ -2348,14 +2345,15 @@ func _swept_too(hit: int) -> PackedInt32Array:
 # tutti. Falso = il duello è finito qui.
 func _sweep_all(hit: int) -> bool:
 	for other: int in _swept_too(hit):
-		if has_shield(other):
+		var full: int = hit_size(other, _help.share_of(_help.plan, other))
+		var damage: int = _moves.absorb(full)
+		if is_over():
+			return false
+		if damage > 0 and has_shield(other):
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
 			continue
-		var full: int = hit_size(other, _help.share_of(_help.plan, other))
-		var damage: int = _moves.absorb(_help.absorb(other, full))
-		if is_over():
-			return false
+		damage = _help.absorb(other, damage)
 		_landed = true
 		fighter_swept.emit(other - 1, damage)
 		_drain(other - 1, damage, _help.plan.holds)
@@ -2376,15 +2374,23 @@ func _break_shield(target: int) -> void:
 		fighter_shield_changed.emit(target - 1, false)
 
 
-# full: quanto farebbe il colpo; lo fermano prima lo scudo che assorbe, poi le barriere.
+# full: quanto farebbe il colpo; lo fermano prima le barriere, poi gli scudi (deciso con
+# Davide: si consuma prima il muro).
 func _land_hit(hit: int, full: int) -> void:
 	var target: int = _target + 1
-	if target == 0 and full > 0:
+	var shielded: bool = has_shield(target)
+	if target == 0 and full > 0 and not shielded:
 		full = roundi(full * _relics.cushion())
 		_relics.cushion_used()
-	var damage: int = _moves.absorb(_help.absorb(target, full))
+	var damage: int = _moves.absorb(full)
 	if is_over():
 		return
+	if shielded and damage > 0:
+		_break_shield(target)
+		hit_resolved.emit(hit, Defense.BLOCKED, 0)
+		_after_hit()
+		return
+	damage = _help.absorb(target, damage)
 	if damage <= 0 and full > 0:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
 	elif target == 0:
@@ -3023,6 +3029,7 @@ func _add_stagger(amount: float = 1.0) -> void:
 	_stagger = _stagger_max
 	stagger_changed.emit(_stagger, _stagger_max)
 	_down = true
+	_pit_bonus = _moves.pit_bonus()
 	# Caduto nel suo turno: perde gli attacchi che restano e si rialza quando
 	# tocca di nuovo a lui.
 	_rises_on_own_turn = _state == _State.BOSS_ATTACK or _state == _State.BOSS_GAP
@@ -3044,6 +3051,7 @@ func _set_stagger_part(part: float) -> void:
 
 func _rise() -> void:
 	_down = false
+	_pit_bonus = 0.0
 	_stagger = 0
 	_set_stagger_part(0.0)
 	_stagger_max += boss.stagger_growth
@@ -3231,7 +3239,7 @@ func _boost_multiplier() -> float:
 
 
 func _downed_multiplier() -> float:
-	return config.downed_damage_multiplier if _down else 1.0
+	return config.downed_damage_multiplier + maxf(_pit_bonus, _moves.pit_bonus()) if _down else 1.0
 
 
 func _vulnerable_multiplier() -> float:

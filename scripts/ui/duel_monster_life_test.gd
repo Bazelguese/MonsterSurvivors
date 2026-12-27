@@ -321,11 +321,7 @@ func _check_taunt_and_support() -> void:
 	await _run(4.0)
 	_check(not _targets.is_empty() and _targets[0][0] == 2, "provocazione: dopo Honeypot il primo attacco del boss va sulla lumaca (bersaglio %s)" % str(_targets[0][0] if not _targets.is_empty() else "-"))
 	# Cura su un mostro KO: lo rialza con un quarto della vita, se la mossa lo dice.
-	var cure: TechniqueData = (load("res://data/moves/water/hot_spring.tres") as TechniqueData).duplicate()
-	cure.duel = cure.duel.duplicate()
-	var raising: Array[DuelMoveEffect] = [cure.duel.effect_of(DuelMoveEffect.Kind.HEAL).duplicate()]
-	raising[0].revives = true
-	cure.duel.effects = raising
+	var cure: TechniqueData = load("res://data/moves/common/lecca_ferite.tres")
 	_new_duel(_team([_fighter("medusa_ciclope", 1, [cure]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
 	_duel._fighter_down[1] = 1  # la prova mette a terra il furetto
 	_duel._life[1] = 0.0

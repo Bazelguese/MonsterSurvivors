@@ -234,6 +234,16 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("un'altra mossa del suo elemento la fa scoppiare subito")
 	if technique.strong_bonus > 0.0:
 		parts.append("+%d%% di danno a chi è %s%s" % [roundi(technique.strong_bonus * 100.0), STRONG_WORDS[technique.strong_against], ", e quello finisce" if technique.strong_spends else ""])
+	if technique.center_bonus > 0.0:
+		parts.append("+%d%% proprio nel mezzo" % roundi(technique.center_bonus * 100.0))
+	if technique.leap_growth > 0.0:
+		parts.append("più lungo è il salto più fa male, al massimo +%d%%" % roundi(technique.leap_growth_max * 100.0))
+	if technique.unbalance_falls > 1:
+		parts.append("lo sbilanciato vale per %d cadute" % technique.unbalance_falls)
+	if technique.holds_fallen:
+		parts.append("chi è a terra lì dentro ci resta finché non si richiude")
+	if technique.lodge_max > 0:
+		parts.append("i cristalli restano conficcati, al massimo %d: quando il nemico cade scoppiano, %s l'uno" % [technique.lodge_max, _number(technique.lodge_damage)])
 	if technique.mark_uses > 1:
 		parts.append("il segno vale per %d reazioni (la seconda a metà)" % technique.mark_uses)
 	if technique.follows_enemy and not technique.follows_tamer:

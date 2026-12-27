@@ -4644,6 +4644,7 @@ func _refresh_technique(slot: int) -> void:
 	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
 	live.damage = base.damage * power
 	live.damage_per_second = base.damage_per_second * power
+	live.lodge_damage = base.lodge_damage * power
 	# La bruciatura (lo stato del Fuoco) segue la Potenza: quella della mossa o,
 	# se non ne ha, quella del suo elemento (TechniqueData.fill_states).
 	var burn_dps: float = base.burn_damage_per_second

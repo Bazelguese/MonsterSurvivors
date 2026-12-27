@@ -42,5 +42,7 @@ effect = 1
 damage = 6.0
 duration = 4.0
 damage_per_second = 4.0
+holds_fallen = true
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

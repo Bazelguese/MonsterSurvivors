@@ -153,6 +153,8 @@ const HEAL_TICK: float = 1.0
 ## cristallo (solo da vedere: lo disegna AttackEffects).
 const GOLDEN_ANGLE: float = 2.39996323
 const CRYSTAL_FLASH_RADIUS: float = 0.45
+## Quanto è largo lo scoppio dei cristalli conficcati (solo da vedere).
+const LODGED_BURST_RADIUS: float = 0.9
 ## Per cercare i nemici vicini uno dopo l'altro si salta chi è più vicino
 ## dell'ultimo trovato più tanto (unità), come fa la squadra.
 const NEAREST_STEP: float = 0.001
@@ -597,6 +599,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# alla stessa velocità, col tempo di gioco).
 			var flight: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
 			var ground: Array = [a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK]
+			attack.damage *= 1.0 + minf(origin.distance_to(a) * technique.leap_growth, technique.leap_growth_max)
 			# Passo M22: un salto senza fiamme (Ground Pound) non lascia niente a
 			# terra; con la Forma del salto l'atterraggio è un anello che si allarga.
 			if burn_seconds <= 0.0:
@@ -814,6 +817,12 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.strong_bonus = technique.strong_bonus
 	attack.strong_spends = technique.strong_spends
 	attack.mark_uses = technique.mark_uses
+	attack.center_bonus = technique.center_bonus
+	attack.center_reach = technique.radius * technique.center_share
+	attack.unbalance_falls = technique.unbalance_falls
+	attack.lodge_damage = technique.lodge_damage * damage_scale
+	attack.lodge_max = technique.lodge_max
+	attack.lodge_seconds = technique.lodge_seconds
 	# Passo N7: un Campo al lancio fa solo il primo scatto della sua area.
 	if technique.no_launch_hit:
 		attack.damage = technique.damage_per_second * BURN_TICK * damage_scale
@@ -1363,6 +1372,9 @@ func _update_burns(sim_delta: float) -> void:
 		burn[5] += sim_delta
 		while burn[5] >= burn[8]:
 			burn[5] -= burn[8]
+			var tick: AttackInfo = burn[3]
+			if tick.technique != null and tick.technique.holds_fallen:
+				tick.hold_down = maxf(burn[4], 0.0)
 			area_damage_requested.emit(burn[7], burn[0], burn[1], burn[2], burn[3])
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
@@ -3198,6 +3210,13 @@ func _update_vortices(sim_delta: float) -> void:
 			continue
 		_vortices.remove_at(k)
 		vortex_changed.emit(false, vortex[1], vortex[2], 0.0, vortex[3], vortex[4])
+
+
+## Da collegare al segnale lodged_burst dell'orda: i cristalli conficcati in un
+## nemico che cade sono scoppiati.
+func on_lodged_burst(point: Vector2, attack: AttackInfo) -> void:
+	var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, LODGED_BURST_RADIUS, color, TechniqueData.Vfx.BURST, null)
 
 
 ## Da collegare al segnale seek_landed dell'orda: dove è caduto un fulmine di

@@ -500,22 +500,23 @@ func predict(made: Plan) -> Outcome:
 			# Chi è già caduto non lo prende più.
 			if who > 0 and left.get(who, _life_of(who)) <= 0.0 and victims.size() == 1 and duel._blows.spread != DuelBlows.Spread.ONE:
 				continue
-			if covered[who]:
-				covered[who] = false
-				continue
 			var damage: float = duel.hit_size(who, share_of(made, who))
-			if who == 0 and cushion < 1.0:
+			if who == 0 and cushion < 1.0 and not covered[who]:
 				damage = roundf(damage * cushion)
 				cushion = 1.0
 			var full: float = damage
+			# Prima si consuma il muro, poi gli scudi.
+			var walled: float = minf(walls, damage)
+			walls -= walled
+			damage -= walled
+			if covered[who] and damage > 0.0:
+				covered[who] = false
+				continue
 			damage = _before_guard(who, soaks[who], damage)
 			var soaked: float = minf(soaks[who], damage) if damage > 0.0 else 0.0
 			damage = absf(damage)
 			soaks[who] -= soaked
 			damage -= soaked
-			var walled: float = minf(walls, damage)
-			walls -= walled
-			damage -= walled
 			_lose(out, left, who, damage, made.holds and (who == aimed or (who > 0 and duel._blows.shields_all())))
 			if made.split > 0.0 and made.fighter + 1 != who and duel._blows.covers(who, taking):
 				_lose(out, left, made.fighter + 1, _split_size(made), false)

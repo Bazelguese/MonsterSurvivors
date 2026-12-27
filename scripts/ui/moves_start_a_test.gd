@@ -47,7 +47,7 @@ const GESTURES: Array[TechniqueData.Gesture] = [
 const STATES: Array[TypeData.ElementState] = [
 	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
 	TypeData.ElementState.SLOW, TypeData.ElementState.NONE, TypeData.ElementState.UNBALANCED,
-	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED,
+	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.NONE,
 ]
 const TALPA_PATH: String = "res://data/monsters/talpa_geode.tres"
 const TASSO_PATH: String = "res://data/monsters/tasso_occhi.tres"

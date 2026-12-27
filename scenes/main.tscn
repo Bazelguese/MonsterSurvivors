@@ -511,6 +511,7 @@ script = ExtResource("duel_announce")
 [connection signal="enemies_pulled" from="Horde" to="EvolutionSystem" method="on_enemies_pulled"]
 [connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
 [connection signal="charged_struck" from="Horde" to="Squad" method="on_charged_struck"]
+[connection signal="lodged_burst" from="Horde" to="CombatSystem" method="on_lodged_burst"]
 [connection signal="seek_landed" from="Horde" to="CombatSystem" method="on_seek_landed"]
 [connection signal="enemies_defeated_by" from="Horde" to="Squad" method="on_enemies_defeated_by"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]

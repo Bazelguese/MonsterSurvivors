@@ -693,7 +693,7 @@ const TABLE: Dictionary = {
 	"water/rogue_wave": [M, PUSH, 28], "water/downpour": [M, PUSH, 16], "water/bubble_guard": [L, PREP, 0],
 	"water/hot_spring": [M, PREP, 0], "water/ebb_tide": [P, PUSH, 0],
 	"signatures/transfix": [M, PREP, 0], "signatures/maelstrom": [M, PREP, 12],
-	"earth/tremor": [L, PREP, 8], "earth/boulder_toss": [M, CLOSE, 28], "earth/ground_pound": [M, CLOSE, 20],
+	"earth/tremor": [L, PREP, 8], "earth/boulder_toss": [M, CLOSE, 28], "earth/ground_pound": [M, PUSH, 20],
 	"earth/sinkhole": [M, PREP, 15], "earth/crystal_shower": [M, PREP, 28], "earth/upheaval": [P, PREP, 45],
 	"earth/rampart": [L, PREP, 0], "signatures/fault_line": [M, CLOSE, 24], "signatures/undermine": [P, CLOSE, 40],
 	"nature/spore_burst": [L, PREP, 8], "nature/fairy_ring": [L, PREP, 0], "nature/puffball": [L, PREP, 0],
@@ -988,7 +988,7 @@ func _check_water() -> void:
 func _check_earth() -> void:
 	_with(TALPA, ["earth/tremor", "earth/boulder_toss", "earth/ground_pound"])
 	_use(0, 1)
-	_same(_duel._stagger, 1, "Tremor: spinta")
+	_check(_duel._stagger == 0 and _states().count(S.UNBALANCED) == 1, "Tremor: sbilancia e basta, il passo lo fa la mossa dopo")
 	_with(TALPA, ["earth/boulder_toss"])
 	_duel._stagger = _duel._stagger_max - 1
 	_duel._add_stagger()
@@ -999,10 +999,27 @@ func _check_earth() -> void:
 	_same(_duel._stagger, 3, "e non la consuma")
 	_with(TALPA, ["earth/sinkhole", "earth/upheaval"])
 	_use(0, 1)
-	_check(_states().use_one(S.UNBALANCED) and not _states().has(S.UNBALANCED), "(prova: lo sbilanciato è usato)")
+	_check(not _states().has(S.UNBALANCED), "Sinkhole: non sbilancia più")
 	_same(_only_ticks(), 8, "Sinkhole: resta a 8")
-	_finish_round()
-	_check(_states().has(S.UNBALANCED), "Sinkhole: al turno dopo è di nuovo sbilanciato")
+	var usual: float = _duel.config.downed_damage_multiplier
+	_duel._stagger = _duel._stagger_max - 1
+	_duel._add_stagger()
+	_check(is_equal_approx(_duel._downed_multiplier(), usual + 0.25), "Sinkhole: se cade con la buca aperta prende il 25%% in più (x%.2f)" % _duel._downed_multiplier())
+	_duel._moves.placed.clear()
+	_check(is_equal_approx(_duel._downed_multiplier(), usual + 0.25), "anche se la buca si chiude, finché è giù")
+	_duel._rise()
+	_check(is_equal_approx(_duel._pit_bonus, 0.0), "rialzato, non più")
+	# Il muro si consuma prima degli scudi.
+	_with(TALPA, ["earth/rampart", "earth/tremor"])
+	_use(0, 1)
+	_duel._shield = true
+	_defense = "none"
+	var hits: int = _duel._relics.cushion() as int
+	_duel._land_hit(0, 15)
+	_check(_duel._shield and _duel._moves.barrier_life() == 5 and hits >= 0, "un colpo che il muro ferma tutto non consuma lo scudo (muro %d)" % _duel._moves.barrier_life())
+	_duel._land_hit(0, 15)
+	_check(not _duel._shield and _duel._moves.barrier_life() == 0 and _duel._tamer_hp == 100, "quello che passa oltre il muro lo prende lo scudo")
+	_with(TALPA, ["earth/sinkhole", "earth/upheaval"])
 	_with(TALPA, ["earth/crystal_shower"])
 	_use(0, 1)
 	_duel._stagger = _duel._stagger_max - 1
