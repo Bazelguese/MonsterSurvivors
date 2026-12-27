@@ -214,6 +214,8 @@ Guardando il gruppo 3: "stai usando un po' le stesse animazioni, che va bene ma 
 - **Ghignello (8):** una marionetta: qualcosa lo tira per la testa e per i polsi, il resto ciondola. **Ghignaspina (10):** il corpo non fa quasi niente e ti guarda; agisce la coda, che gli passa sopra la testa e punge.
 - **Nefalena (16):** sta dritta e immobile, e parlano gli occhi delle ali. Il numero resta alto perché conta solo corpo e testa, che lei muove poco apposta. **Lumarva (6):** cammina a gobbe, ha sonno, sta attenta alla candela; per attaccare chiude gli occhi, la fiamma quasi si spegne, e poi li apre.
 
+Agli anelli di Bobinotto e Silurago mancava la metà che passa dietro al corpo: allargandosi restavano aperti (visto da Davide). Ora c'è (`band` in `rig_core.py`).
+
 Chi sta sospeso senza ali parte da `rig_float.py` (`off_ground` lo tiene sopra il terreno). Tolte le parti comuni che nessuno usa più: `rig_fish.py`, `rig_biped.py`, `rig_wings.py` e i morsi e le falci di `rig_bat.py`.
 
 **La coda di Voltino e quella di Ampero (segnalate da Davide lo stesso giorno).** A Voltino la palla di coda si schiacciava, il corpo scivolava avanti e l'attacco della coda restava indietro da solo: ora l'anello è chiuso anche dietro. Ad Ampero la punta sembrava bucata perché lo script che toglie lo sfondo si era mangiato il cuore bianco delle scintille: ripreso dal disegno originale. I controlli non se n'erano accorti perché guardavano ossa, piedi e terra, non i pezzi che si separano: ora c'è `tools/rig_gaps.py`, passato su tutti e 60 (nessun altro pezzo staccato; ritoccata una zampa di Ciottolo).

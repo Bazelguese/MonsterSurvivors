@@ -85,6 +85,7 @@ class Part:
         self.keeps = False    # il suo contorno resta suo (occhi, denti, bocca)
         self.exact = False    # solo quello che gli da' la ricetta: niente briciole di contorno dei vicini (una ventola che gira)
         self.ink_reach = None # quanto contorno si prende attorno (None = quello della ricetta)
+        self.tones = None     # i soli colori che puo' avere cio' che e' dipinto (None = quelli che vengono)
         self.like = None      # quali dei suoi colori usare per la parte nascosta
 
     def reach(self, *shapes, **how):
@@ -112,6 +113,13 @@ class Part:
         r = width * FINE / 2
         for x, y in pts:
             d.ellipse((x - r, y - r, x + r, y + r), fill=color)
+        return self
+
+    def band(self, points, *layers):
+        """Una fascia curva a strati, dal piu' largo al piu' stretto (larghezza, colore): la meta' di un anello che passa dietro."""
+        self.tones = [color for _, color in layers]
+        for width, color in layers:
+            self.stroke(curve(points), width, color)
         return self
 
     def take(self, source, points, minus=()):
@@ -147,6 +155,9 @@ class Part:
             cells = int(round(SIZE / self.block))
             small = np.array(self.img.resize((cells, cells), Image.BOX))
             small[..., 3] = np.where(small[..., 3] > 127, 255, 0)
+            if self.tones:
+                tones = np.array(self.tones, np.int32)
+                small[..., :3] = tones[((small[..., None, :3].astype(np.int32) - tones) ** 2).sum(-1).argmin(-1)]
             base = Image.fromarray(small).resize((SIDE, SIDE), Image.NEAREST)
         else:
             base = self.img.resize((SIDE, SIDE), Image.BICUBIC)

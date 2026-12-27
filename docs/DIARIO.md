@@ -5737,6 +5737,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-27 — Scheletri: rifatti anche i 13 col corpo simile
 
 - Fatto ("Rifai anche i 13"): movimenti nuovi da zero, ognuno dalla sua scheda, per Bobinotto, Silurago, Rotaiodonte, Martellotto, Turbomaglio, Incudone, Aquilaccio, Facciala, Gigliofuso, Ghignello, Ghignaspina, Nefalena e Lumarva (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). La coda di Ghignaspina ora passa davanti, così si vede quando punge; sotto le turbine degli squali e sotto la testa di Martellotto c'è più disegno, perché inclinandosi non si apra un buco.
+- Corretto (visto da Davide): a Bobinotto, quando l'anello si allargava, la punta restava staccata a mezz'aria, perché esisteva solo la metà davanti. Ora c'è anche quella che passa dietro la testa; lo stesso per i quattro anelli di Silurago (`band` in `tools/rig_core.py`).
 - Fatto: `tools/rig_float.py` per chi sta sospeso; tolte le parti comuni rimaste senza nessuno (`rig_fish.py`, `rig_biped.py`, `rig_wings.py`).
 - Verificato: vetrina 60 su 60, `rig_gaps.py` sui 13 (nessun pezzo staccato); cambiano solo i 13. Nel gioco non cambia niente: sono tutti mostri della vetrina.
 - Aperto: il giudizio di Davide sul video, poi il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
