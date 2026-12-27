@@ -484,6 +484,21 @@ def fill_from_neighbors(rgba: Image.Image, op: dict) -> Image.Image:
     return Image.fromarray(out, "RGBA")
 
 
+def keep_light(rgba: Image.Image, full: Image.Image, zone: list) -> Image.Image:
+    """Dentro il rettangolo zone (x0, y0, x1, y1, pixel dell'originale) e' creatura tutto cio' che si scosta dallo
+    sfondo: riprende le parti quasi bianche prese per sfondo, come il cuore delle scintille di Ampero."""
+    x0, y0, x1, y1 = zone
+    out = np.array(rgba)
+    seen = np.asarray(full, dtype=np.float64)
+    dist = np.sqrt(((seen - border_color(seen)) ** 2).sum(-1))[y0:y1, x0:x1]
+    solid = np.clip((dist - EDGE_CLEAR) / (EDGE_SOLID - EDGE_CLEAR), 0, 1) * 255
+    part = out[y0:y1, x0:x1]
+    more = solid > part[..., 3]
+    part[more, :3] = seen[y0:y1, x0:x1][more]
+    part[more, 3] = solid[more]
+    return Image.fromarray(out)
+
+
 def process(path: Path, rules: dict) -> Image.Image:
     original = Image.open(path).convert("RGB")
     ops = rules.get("colors", [])
@@ -500,6 +515,8 @@ def process(path: Path, rules: dict) -> Image.Image:
         fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut.get("recover_body")),
                      cut.get("shadow_band", SHADOW_BAND), cut.get("shadow_under", SHADOW_UNDER))
     rgba = refine_edge(shape, full, fg, rules.get("clear", []), rules.get("soft"))
+    for zone in rules.get("keep", []):
+        rgba = keep_light(rgba, full, zone)
     for op in rules.get("fill", []):
         rgba = fill_from_neighbors(rgba, op)
     if "thin_outline" in rules:

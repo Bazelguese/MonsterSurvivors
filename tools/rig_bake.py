@@ -11,7 +11,10 @@ import sys
 import rig_core
 
 RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciottolo", "drusore", "ferruga", "elmuga", "fortezzuga", "demonasso", "tessonasso", "rampasso",
-           "efirella", "gocciolo", "piumetea", "spillino", "tifoclo", "uncinella", "selvalla", "voltino", "ampero", "lampuro"]
+           "efirella", "gocciolo", "piumetea", "spillino", "tifoclo", "uncinella", "selvalla", "voltino", "ampero", "lampuro",
+           "lumarva", "crisalume", "nefalena", "bracolo", "fornacio", "gigliofuso", "bobinotto", "silurago", "rotaiodonte", "sfinge", "nemesia", "sfinge_vento",
+           "corteccino", "ghignello", "ghignaspina", "gemmaleo", "soffileo", "tarassaleone", "lombrillo", "vetrolombro", "folgoverme", "martellotto", "turbomaglio", "incudone",
+           "batuffoco", "falovello", "pomicorno", "sassorpio", "magnetorpio", "scavatorpio", "pipiferro", "aquilaccio", "facciala", "rosetto", "branchiolo", "eternotl"]
 
 
 def main():

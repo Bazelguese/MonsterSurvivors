@@ -5683,10 +5683,64 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
 
+## 2026-12-27 — Gli scheletri delle altre linee, gruppo 1
+
+- Deciso da Davide: "Vanno benissimo, ora devi fare anche gli altri", "Tutte le 28 linee", quattro alla volta con un video dopo ogni gruppo. Non sono nel gioco: si guardano nella vetrina.
+- Fatto: ossa e 21 movimenti per i 12 disegni di falena (Lumarva, Crisalume, Nefalena), scarabeo (Bracolo, Fornacio, Gigliofuso), barracuda (Bobinotto, Silurago, Rotaiodonte) e sfinge (Scolpino, Arenigma, Erosfinge). Sei tipi di corpo nuovi, che serviranno anche ai prossimi.
+- La vetrina ora ha 36 mostri, si caricano quando servono; frecce per cambiare mostro e linea.
+- Verificato: i controlli della vetrina passano per tutti e 36 (zampe non stirate, niente sotto terra, piedi che non scivolano, da fermo la figura di sempre); ogni movimento dei 12 nuovi guardato a fotogrammi su fondo verde, per i buchi e i bordi squadrati.
+- Aperto: il giudizio di Davide sul video; poi il gruppo 2 (coniglio, leone, lombrico, squalo).
+
+## 2026-12-27 — Gli scheletri delle altre linee, gruppo 2
+
+- Davide: "Vai col gruppo 2".
+- Fatto: ossa e 21 movimenti per i 12 disegni di coniglio (Corteccino, Ghignello, Ghignaspina), leone (Gemmaleo, Soffileo, Tarassaleone), lombrico (Lombrillo, Vetrolombro, Folgoverme) e squalo (Martellotto, Turbomaglio, Incudone). Il coniglietto va a balzelli, le criniere di semi respirano, Folgoverme piega la colonna un anello dopo l'altro e cadendo si stende, agli squali girano le ventole e spingono i getti.
+- La vetrina ora ha 48 mostri. Nessun file delle 12 linee di prima è cambiato.
+- Verificato: i controlli della vetrina passano per tutti e 48; i 12 nuovi guardati a fotogrammi su fondo verde.
+- Aperto: il giudizio di Davide sul video; poi il gruppo 3, quattro delle venti linee che restano.
+
+## 2026-12-27 — Le ossa delle altre linee, gruppo 3 ("Vai col gruppo 3")
+
+- Fatto: 12 disegni tagliati e animati: montone testa calda (Batuffoco, Falovello, Pomicorno), scorpione-calamita (Sassorpio, Magnetorpio, Scavatorpio), pipistrello (Pipiferro, Aquilaccio, Facciala), axolotl (Rosetto, Branchiolo, Eternotl). I montoni attaccano di testa col fuoco che trema; agli scorpioni scatta la coda sopra la testa; Pipiferro cammina sulle due falci, gli altri due volano; agli axolotl ondeggiano branchie e coda d'acqua. Ora nella vetrina ci sono 60 mostri.
+- Verificato: controlli della vetrina su tutti e 60 a posto; i 12 nuovi guardati a fotogrammi su fondo verde; da fermi cambia al più lo 0,23% della figura rispetto al disegno.
+- Aperto: il giudizio di Davide sul video. Poi il gruppo 4 (proposta: cavalluccio, cervo, scoiattolo, clamidosauro). Non sono nel gioco. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — Montoni e axolotl rifatti, e la rassegna di tutte le animazioni
+
+- Davide, sul gruppo 3: movimenti troppo uguali fra loro, che sui montoni stonano; Eternotl ha quattro zampe per lato; Branchiolo ed Eternotl devono fluttuare; "devono rispecchiare il mostro". Poi: "passa in rassegna quelli che hai già fatto".
+- Fatto: movimenti nuovi da zero per Batuffoco, Falovello e Pomicorno (tre caratteri diversi), e per Branchiolo ed Eternotl, che nuotano nell'aria; a Eternotl la terza zampa è tornata davanti al corpo, e remano tutte e quattro.
+- Fatto: `tools/rig_twins.py`, che confronta i movimenti di tutti, e la rassegna in `docs/PIANO_SCHELETRI.md`, sezione 12: 23 disegni da rifare (9 nel gioco: Ampero, tartarughe, Demonasso e Tessonasso, talpe), 13 presi da un'altra linea col corpo simile, 24 a posto.
+- Aperto: il giudizio di Davide sui cinque rifatti, e da dove cominciare con gli altri. Il gruppo 4 aspetta.
+
+## 2026-12-27 — I nove mostri del gioco, rifatti col loro carattere
+
+- Davide: "Prima i 9 nel gioco".
+- Fatto: movimenti nuovi da zero per Ferruga, Elmuga, Fortezzuga, Demonasso, Tessonasso, Ciottolo, Scavino, Drusore e Ampero, ognuno dalla sua scheda (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). A Ciottolo il sasso ora è tondo anche sotto, perché rotolando si vedeva piatto; a Tessonasso la schiena continua sotto la nuca.
+- Verificato: vetrina, 60 mostri su 60 a posto; ossa nel duello (203 controlli per ognuna delle quattro linee), ossa in partita (i nove, al passo del domatore), sella (124), umori (156), bivacco (56), prima schermata (73). I nove guardati a fotogrammi su fondo verde, e il passo in partita da vicino di Ampero, Ciottolo, Ferruga e Demonasso. I momenti uguali a quelli di un'altra linea sono scesi da 17-21 a 3-7.
+- Risfornati tutti e 60: oltre ai nove cambia solo Batuffoco, la cui fiamma ora respira anche in larghezza, come diceva già la sua ricetta (il file era rimasto indietro).
+- Aperto: il giudizio di Davide sul video; poi i 14 della vetrina (sfingi, leoni, scorpioni, Bracolo, Fornacio, Corteccino, Pipiferro, Rosetto). Il gruppo 4 aspetta. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — I 14 della vetrina rifatti, e le code di Voltino e Ampero
+
+- Davide: "Bene, fai i 14"; poi: la coda di Voltino si stacca nelle animazioni ("folle sia passato fuori dai controlli automatici") e quella di Ampero sembra bucata.
+- Fatto: movimenti nuovi da zero, ognuno dalla sua scheda, per Scolpino, Arenigma, Erosfinge, Gemmaleo, Soffileo, Tarassaleone, Sassorpio, Magnetorpio, Scavatorpio, Bracolo, Fornacio, Corteccino, Pipiferro e Rosetto (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). A Pipiferro la punta dell'orecchio lontano era legata all'altro orecchio e si ripiegava; a Corteccino, alzando l'orecchio, restava uno straccetto nero sulla schiena.
+- Fatto: a Voltino l'anello della coda è chiuso anche dietro, quindi non si stacca più. Ad Ampero ripreso il cuore bianco delle scintille, mangiato dallo script che toglie lo sfondo (`keep` in `tools/sprite_retouch.json`).
+- Fatto: `tools/rig_gaps.py`, il controllo che mancava: cerca nei fotogrammi le fessure fra i pezzi che da fermo non ci sono. Passato su tutti e 60: nessun altro pezzo staccato.
+- Verificato: vetrina 60 su 60; ossa nel duello di lemure e talpa (203 ognuna) e in partita di Voltino, Ampero e Ciottolo; risfornati tutti e 60, cambiano solo i 14, Voltino, Ampero e Ciottolo.
+- Aperto: il giudizio di Davide sul video. Poi, se vuole, i 13 presi da un corpo simile, e il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
 ## 2026-12-27 — Prova delle carte gemma: il controllo "solo su quella mossa"
 
 - Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
 - Aperto: niente.
+
+## 2026-12-27 — Scheletri: rifatti anche i 13 col corpo simile
+
+- Fatto ("Rifai anche i 13"): movimenti nuovi da zero, ognuno dalla sua scheda, per Bobinotto, Silurago, Rotaiodonte, Martellotto, Turbomaglio, Incudone, Aquilaccio, Facciala, Gigliofuso, Ghignello, Ghignaspina, Nefalena e Lumarva (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). La coda di Ghignaspina ora passa davanti, così si vede quando punge; sotto le turbine degli squali e sotto la testa di Martellotto c'è più disegno, perché inclinandosi non si apra un buco.
+- Corretto (visto da Davide): a Bobinotto, quando l'anello si allargava, la punta restava staccata a mezz'aria, perché esisteva solo la metà davanti. Ora c'è anche quella che passa dietro la testa; lo stesso per i quattro anelli di Silurago (`band` in `tools/rig_core.py`).
+- Fatto: `tools/rig_float.py` per chi sta sospeso; tolte le parti comuni rimaste senza nessuno (`rig_fish.py`, `rig_biped.py`, `rig_wings.py`).
+- Verificato: vetrina 60 su 60, `rig_gaps.py` sui 13 (nessun pezzo staccato); cambiano solo i 13. Nel gioco non cambia niente: sono tutti mostri della vetrina.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
 
 ## 2026-12-27 — Il cappotto e la sciarpa quando ordina di lato correndo
 
