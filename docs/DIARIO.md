@@ -5753,6 +5753,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Da filmare: `test_tamer_model.tscn -- --moves=14`.
 - Giudizio di Davide sul video prima/dopo: "Va bene".
 
+## 2026-12-27 — Registro del domatore: le animazioni giuste
+- Davide: "aggiorna il registro con le corrette animazioni". Gli scheletri nel ramo principale erano cambiati dopo l'ultima ripresa (PR 176) e ora sono 20 linee, non 8.
+- Fatto: rifilmati da fermo e in attacco tutti i 60 disegni dagli scheletri di adesso; nel Registro si muovono con le ossa le linee dalla 1 alla 20. Il registratore legge l'elenco nuovo della vetrina (nomi, non file) e chiama le cartelle col nome del disegno.
+- Riquadro della ripresa da 1,6 a 1,8 volte il disegno: gli attacchi di axolotl (stadio 2) e coniglio (stadio 1) uscivano dal filmato. Crescita degli stadi 0,71 / 0,94 / 1,13, sotto il limite misurato su tutti gli attacchi (1,04 / 1,01 / 1,14).
+- Verificato: nessun fotogramma tocca i bordi; Playwright a quattro grandezze di finestra, una misura sola, nessun errore.
+- Aperto: il giudizio di Davide sulla pagina.
+
 ## 2026-12-27 — Ingresso nella tana, regia nuova (BOZZA)
 
 - Chiesto da Davide: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".
