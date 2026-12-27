@@ -16,7 +16,7 @@ const FRAME: Vector2i = Vector2i(1920, 1080)
 const LAIR: int = 8
 const OAK: int = StrongholdData.Landmark.OAK
 const PROPS: PackedStringArray = ["bush", "flame", "wave", "thorn"]
-const SPARE: PackedStringArray = ["bush", "flame", "wave", "thorn", "cloud", "bolt", "ring", "look", "hole_lair", "spur_0", "spur_1", "spur_2"]
+const SPARE: PackedStringArray = ["spine", "bush", "flame", "wave", "thorn", "cloud", "bolt", "ring", "look", "hole_lair", "spur_0", "spur_1", "spur_2"]
 ## Mezzo lato della brughiera, fin dove arrivano i segni.
 const EDGE: float = 236.0
 const OCHRE: Color = Color(0.878, 0.541, 0.133)
@@ -59,7 +59,11 @@ var _world: SubViewport
 var _root: Node3D
 var _camera: Camera3D
 var _parts: Dictionary[String, Mesh] = {}
-var _fixed: Node3D
+## Le due metà del libro (sinistra, destra), che girano attorno al dorso, e il dorso.
+var _halves: Array[Node3D] = []
+var _spine: MeshInstance3D
+## Quanto sono in piedi i pop-up (0-1).
+var _raised: float = 1.0
 ## Tutto quello che cambia: si rifà a ogni apertura.
 var _loose: Node3D
 var _quarter: MultiMeshInstance3D
@@ -134,7 +138,6 @@ func is_running() -> bool:
 
 func look(thing: ZonesMapThing) -> void:
 	_looked = thing
-	_ring.visible = _stands.has(thing) or thing.look == ZonesMapThing.Look.MARCH
 
 
 ## Per le prove: quanti luoghi, gettoni e pezzi del quarto ci sono, e quante figure ha un luogo.
@@ -156,6 +159,50 @@ func figures_on(thing: ZonesMapThing) -> int:
 
 func camera() -> Camera3D:
 	return _camera
+
+
+## Quanto è chiuso, in gradi per metà: 0 = aperto, 90 = chiuso.
+func fold(degrees: float) -> void:
+	var turn: float = deg_to_rad(degrees)
+	for k: int in 2:
+		_halves[k].transform = Transform3D(Basis(Vector3.BACK, turn * (k * 2 - 1)), Vector3.UP * BOOK.fold)
+	# Il dorso unisce i bordi interni delle copertine.
+	var reach: float = BOOK.fold + 0.055
+	_spine.visible = degrees > 1.0
+	_spine.position.y = BOOK.fold - reach * cos(turn)
+	_spine.scale.x = maxf(2.0 * reach * sin(turn), 0.01)
+
+
+## Quanto sono in piedi i pop-up, da 0 a 1: si alzano prima quelli lontani dal dorso.
+func raise(share: float) -> void:
+	_raised = share
+	_loose.visible = share > 0.0
+	if _quarter != null:
+		_quarter.visible = share > 0.0
+
+
+# Quanto è in piedi una cosa a quella distanza dal dorso: passa un po' il segno e torna.
+func _popped(x: float) -> float:
+	if _raised >= 1.0:
+		return 1.0
+	var t: float = clampf(_raised * 1.6 - 0.6 * (1.0 - minf(absf(x) / 2.4, 1.0)), 0.0, 1.0) - 1.0
+	return maxf(1.0 + (CONFIG.pop_back + 1.0) * t * t * t + CONFIG.pop_back * t * t, 0.002)
+
+
+# Le cose senza un movimento loro si alzano dai piedi; quelle stese sulla pagina ci affondano.
+func _pop_up() -> void:
+	for child: Node in _loose.get_children():
+		var node: Node3D = child as Node3D
+		node.scale.y = node.scale.x * _popped(node.position.x)
+
+
+## Per le prove: aperto del tutto, coi pop-up in piedi.
+func is_flat() -> bool:
+	return _raised >= 1.0 and _halves.all(func(half: Node3D) -> bool: return half.basis.is_equal_approx(Basis.IDENTITY)) and not _spine.visible
+
+
+func stage() -> Node3D:
+	return _root
 
 
 func advance(delta: float) -> void:
@@ -181,11 +228,12 @@ func advance(delta: float) -> void:
 		var calls: bool = thing.look == ZonesMapThing.Look.EVENT or (thing.look == ZonesMapThing.Look.ERRAND and thing.index == _s.call)
 		if calls:
 			token.position.y = _spot_of(thing).y + absf(sin(_clock * 3.2)) * 0.05
+	_pop_up()
 	_follow_ring()
 	if _quarter != null:
 		_bloomed = lerpf(_bloomed, 1.0 if _looked != null and _looked.look == ZonesMapThing.Look.QUARTER else 0.0, share)
 		var props: ShaderMaterial = _quarter.material_override
-		props.set_shader_parameter(&"grow", lerpf(1.0, CONFIG.quarter_grown + 0.08 * sin(_clock * 3.0), _bloomed))
+		props.set_shader_parameter(&"grow", lerpf(1.0, CONFIG.quarter_grown + 0.08 * sin(_clock * 3.0), _bloomed) * clampf(_raised * 1.6 - 0.6, 0.002, 1.0))
 		props.set_shader_parameter(&"shade", lerpf(1.0, 1.15, _bloomed))
 	if _cloud != null:
 		_cloud.position.y = cloud_spot(_s.storm_at).y + sin(_clock * 0.9) * 0.02
@@ -319,16 +367,18 @@ func _build_book() -> void:
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		_parts[String(node.name)] = (node as MeshInstance3D).mesh
 	model.free()
-	_fixed = Node3D.new()
-	_root.add_child(_fixed)
 	var paper: ShaderMaterial = _paper()
 	for side: String in ["l", "r"]:
-		_put(_fixed, "cover_" + side, paper)
-		_put(_fixed, "wild_" + side, paper)
+		var half: Node3D = Node3D.new()
+		_root.add_child(half)
+		_halves.append(half)
 		var page: ShaderMaterial = ShaderMaterial.new()
 		page.shader = PAGE_SHADER
 		page.set_shader_parameter(&"page", BOOK.page)
-		_put(_fixed, "land_" + side, page)
+		for view: MeshInstance3D in [_put(half, "cover_" + side, paper), _put(half, "wild_" + side, paper), _put(half, "land_" + side, page)]:
+			view.position.y = -BOOK.fold
+	_spine = _put(_root, "spine", paper)
+	fold(0.0)
 	_ring = _put(_root, "ring", _paper())
 
 
@@ -754,8 +804,9 @@ func _scatter(part: String, poses: Array[Transform3D], is_loose: bool = true) ->
 
 # L'anello di stoffa va sotto a ciò che si guarda.
 func _follow_ring() -> void:
-	if _looked == null or not _ring.visible:
+	if _looked == null:
 		return
+	_ring.visible = _raised >= 1.0 and (_stands.has(_looked) or _looked.look == ZonesMapThing.Look.MARCH)
 	if _stands.has(_looked):
 		var stand: Stand = _stands[_looked]
 		_ring.position = stand.base + Vector3.UP * 0.002

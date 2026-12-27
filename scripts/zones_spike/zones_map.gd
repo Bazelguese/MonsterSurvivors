@@ -70,8 +70,13 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if _is_open else 0.0, delta / CONFIG.fade_seconds)
+	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if _is_open else 0.0, delta / (CONFIG.fade_seconds if _is_open else CONFIG.close_seconds))
 	_board.advance(delta)
+	# Mentre si apre non c'è niente da indicare: la freccia resterebbe in mezzo alla scena.
+	if _is_open and not _board.opening().is_settled() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	for part: Control in [_page, _sheet]:
+		part.modulate.a = _board.opening().lettering()
 	# Coperto del tutto, il mondo della partita non serve disegnarlo.
 	get_viewport().disable_3d = _is_open and _root.modulate.a >= 1.0
 	if not _is_open and _root.modulate.a <= 0.0:
@@ -90,6 +95,11 @@ func _input(event: InputEvent) -> void:
 		_on_mouse_moved((event as InputEventMouseMotion).position)
 		return
 	get_viewport().set_input_as_handled()
+	# Un tasto o un clic saltano l'apertura; il tasto fa anche quello che deve fare.
+	if event.is_pressed() and not event.is_echo() and not _board.opening().is_settled():
+		_board.opening().hurry()
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			return
 	if event is InputEventMouseButton:
 		_on_click(event as InputEventMouseButton)
 	elif event.is_action_pressed(&"pause_menu") or event.is_action_pressed(&"open_map_view"):
@@ -109,6 +119,8 @@ func _input(event: InputEvent) -> void:
 func on_map_wanted(active: bool) -> void:
 	_is_open = active
 	if not active:
+		_board.opening().close()
+		_free_cursor()
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
@@ -120,6 +132,8 @@ func on_map_wanted(active: bool) -> void:
 	_mouse_leads = false
 	_looked = null
 	_look_at(_nearest(ZonesMapThing.Group.PLACES))
+	_board.point_thing(_looked, true)
+	_board.opening().open()
 	visible = true
 	_figure.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_tamer.process_mode = Node.PROCESS_MODE_INHERIT
@@ -128,6 +142,7 @@ func on_map_wanted(active: bool) -> void:
 
 ## Tab: il prossimo gruppo, partendo da ciò che è più vicino.
 func next_group() -> void:
+	_lead_by_keys()
 	var next: ZonesMapThing = _nearest(_next_group())
 	if next != null and next != _looked:
 		_look_at(next)
@@ -138,6 +153,7 @@ func next_group() -> void:
 func step(way: Vector2) -> void:
 	if _looked == null:
 		return
+	_lead_by_keys()
 	var from: Vector2 = _board.spot_of(_looked)
 	var best: ZonesMapThing
 	var least: float = INF
@@ -153,6 +169,12 @@ func step(way: Vector2) -> void:
 	if best != null:
 		_look_at(best)
 		moved.emit()
+
+
+# Coi tasti la mano va da una cosa all'altra; il mouse la riprende quando si muove davvero.
+func _lead_by_keys() -> void:
+	_mouse_leads = false
+	_mouse_from = Vector2.INF
 
 
 func _next_group() -> ZonesMapThing.Group:
@@ -180,6 +202,8 @@ func _nearest(group: ZonesMapThing.Group) -> ZonesMapThing:
 func _look_at(thing: ZonesMapThing) -> void:
 	_looked = thing
 	_board.look(thing)
+	if not _mouse_leads:
+		_board.point_thing(thing)
 	_page.show_thing(thing, ZonesMapFacts.left(_state))
 	_sheet.queue_redraw()
 
@@ -189,8 +213,19 @@ func _on_mouse_moved(at: Vector2) -> void:
 		if _mouse_from == Vector2.INF:
 			_mouse_from = at
 		_mouse_leads = at.distance_to(_mouse_from) >= CONFIG.hover_from
-	if _mouse_leads:
+	if _mouse_leads and _board.opening().is_settled():
 		_point(at)
+		_board.point_mouse(at)
+		# Sul libro il puntatore è l'indice; altrove torna la freccia.
+		if ZonesMapBoard.SHEET.has_point(at):
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		else:
+			_free_cursor()
+
+
+func _free_cursor() -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _on_click(click: InputEventMouseButton) -> void:
@@ -263,6 +298,7 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 	_tamer.wear_look(_look, tamer_class)
 	# Sul libro è un omino di carta: l'ombra gliela fa la lanterna.
 	_tamer.shade(&"shadow_color", Color.TRANSPARENT)
+	_board.opening().dress(_look, tamer_class)
 
 
 func on_run_clock_changed(elapsed: float, duration: float) -> void:
@@ -417,6 +453,7 @@ func _build_figure() -> void:
 	_tamer.feet_light().visible = false
 	_tamer.process_mode = Node.PROCESS_MODE_DISABLED
 	_board.tamer_picture = _figure.get_texture()
+	_board.opening().setup(_board.book(), _board.hand(), tamer_scene)
 
 
 func _draw_sheet() -> void:

@@ -6,9 +6,11 @@ extends Node
 ##                      --quarters invece i quattro quarti che cambiano
 ##   --codes=N          su quante partite controllare i nomi (di norma 150)
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
+##   --part=1|2|3       solo aprire, chiudere e la mano | solo cosa si legge e si guarda | solo i nomi
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 56
+## Quanti controlli ha ogni parte, senza l'ultimo (nessun errore).
+const EXPECTED: Array[int] = [26, 42, 3]
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -23,6 +25,7 @@ const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 var _shots: String = ""
 var _class: int = 1
 var _codes: int = 150
+var _part: int = 0
 var _checks: int = 0
 var _failed: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -42,6 +45,8 @@ func _ready() -> void:
 			_shots = arg.trim_prefix("--shots=")
 		elif arg.begins_with("--codes="):
 			_codes = int(arg.trim_prefix("--codes="))
+		elif arg.begins_with("--part="):
+			_part = int(arg.trim_prefix("--part="))
 		elif arg.begins_with("--class="):
 			_class = int(arg.trim_prefix("--class="))
 	if asked.has("--tour"):
@@ -55,14 +60,23 @@ func _run() -> void:
 		RenderingServer.render_loop_enabled = false  # si disegna solo quando si fotografa
 	await _start()
 	if not OS.get_cmdline_user_args().has("--only=shots"):
-		await _open_and_close()
-		await _keys()
-		await _mouse()
-		_facts()
-		_boss()
-		_names()
-		await _book()
-		_check(_checks == EXPECTED - 1, "i controlli sono tutti", "%d su %d" % [_checks + 1, EXPECTED])
+		var wanted: int = 0
+		if _part in [0, 1]:
+			await _open_and_close()
+			await _opens()
+			await _hand()
+			wanted += EXPECTED[0]
+		if _part in [0, 2]:
+			await _keys()
+			await _mouse()
+			_facts()
+			_boss()
+			await _book()
+			wanted += EXPECTED[1]
+		if _part in [0, 3]:
+			_names()
+			wanted += EXPECTED[2]
+		_check(_checks == wanted, "i controlli sono tutti", "%d su %d" % [_checks, wanted])
 	if not _shots.is_empty():
 		await _photos()
 	OS.remove_logger(_errors)
@@ -125,6 +139,118 @@ func _open_and_close() -> void:
 	await _frames(20)
 
 
+# Il domatore lo apre, la camera scende sulla pagina; si salta, e si richiude più in fretta.
+func _opens() -> void:
+	var opening: ZonesMapOpening = _map.board().opening()
+	var book: ZonesMapBook = _map.board().book()
+	var config: ZonesMapConfig = ZonesMapBook.CONFIG
+	opening._times = 0
+	for wanted: float in [config.open_seconds, config.again_seconds]:
+		await _key(KEY_M)
+		var frames: int = 4
+		if wanted == config.open_seconds:
+			_check(opening._tamer.visible and opening._tamer.triangles() == _map._tamer.triangles() and opening.lettering() == 0.0, "si comincia dal domatore, vestito com'è in partita, senza scritte")
+		var low: float = INF
+		while not opening.is_settled() and frames < 300:
+			await _frames(1)
+			frames += 1
+			low = minf(low, book.camera().position.y)
+		_check(absf(frames / 60.0 - wanted) < 0.1 and low > 5.0, "aprirlo dura quanto deve", "%.2f secondi" % (frames / 60.0))
+		_check(book.camera().transform.is_equal_approx(config.view()) and book.camera().fov == config.fov and not opening._tamer.visible and opening.lettering() == 1.0 and book.is_flat(), "alla fine: libro aperto, la vista di sempre, le scritte")
+		await _key(KEY_M)
+		frames = 2
+		while _map.visible and frames < 100:
+			await _frames(1)
+			frames += 1
+		_check(frames / 60.0 < config.close_seconds + 0.1 and config.close_seconds < config.again_seconds, "e si chiude più in fretta", "%.2f secondi" % (frames / 60.0))
+	await _key(KEY_M)
+	var first: ZonesMapThing = _map.looked()
+	_click(_map.board().spot_of(_of(ZonesMapThing.Group.PLACES).filter(func(thing: ZonesMapThing) -> bool: return thing != first)[0]), MOUSE_BUTTON_LEFT)
+	_check(opening.is_settled() and _map.looked() == first and _map.is_open(), "un clic salta l'apertura, e non sceglie niente")
+	await _key(KEY_M)
+	await _frames(30)
+	await _key(KEY_M)
+	await _key(KEY_S)
+	_check(opening.is_settled() and _map.is_open(), "anche un tasto la salta")
+	await _key(KEY_M)
+	await _frames(30)
+	await _key(KEY_M)
+	await _key(KEY_ESCAPE)
+	_check(not _map.is_open(), "Esc mentre si apre lo richiude")
+	await _frames(30)
+
+
+# L'indice sta dove indica il mouse, il braccio esce sempre dal basso, coi colori di quello che indossa.
+func _hand() -> void:
+	var board: ZonesMapBoard = _map.board()
+	var hand: ZonesMapHand = board.hand()
+	var eye: Camera3D = board.book().camera()
+	await _key(KEY_M)
+	board.opening().hurry()
+	await _frames(2)
+	# Il primo movimento segna solo da dove parte.
+	_slide(Vector2(700.0, 500.0))
+	_slide(Vector2(100.0, 100.0))
+	var worst: float = 0.0
+	var short: float = INF
+	for x: int in 6:
+		for y: int in 5:
+			var at: Vector2 = Vector2(60.0 + 250.0 * x, 60.0 + 225.0 * y)
+			_slide(at)
+			await _frames(45)
+			worst = maxf(worst, eye.unproject_position(hand.tip()).distance_to(at))
+			if not eye.is_position_behind(hand.shoulder()):
+				short = minf(short, eye.unproject_position(hand.shoulder()).y)
+	_check(worst < 12.0, "la punta dell'indice sta sotto al mouse", "%.1f pixel" % worst)
+	_check(short > 1080.0, "e il braccio esce sempre dal basso", "%.0f" % short)
+	var off: PackedStringArray = PackedStringArray()
+	for thing: ZonesMapThing in _map.things():
+		_map.look_at_thing(thing)
+		board.point_thing(thing)
+		await _frames(45)
+		var tip: Vector2 = eye.unproject_position(hand.tip())
+		var far: Vector2 = tip - board.spot_of(thing)
+		if absf(far.x) > 30.0 or far.y < -5.0 or far.y > 130.0:
+			off.append("%s %s" % [thing.title, far])
+	_check(off.is_empty(), "coi tasti indica quello che si guarda, da sotto", off)
+	var cut: PackedStringArray = PackedStringArray()
+	var longest: float = 0.0
+	var seen: Dictionary[String, bool] = {}
+	var bare: PackedStringArray = PackedStringArray()
+	var sets: Array[TamerSetData] = _tamer_model().wardrobe.sets
+	for one: TamerSetData in sets:
+		var look: TamerLook = TamerLook.new()
+		look.put_all(one)
+		_map.on_look_chosen(look)
+		_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
+		var from: int = Time.get_ticks_usec()
+		hand.dress(board.opening()._tamer)
+		longest = maxf(longest, (Time.get_ticks_usec() - from) / 1000.0)
+		seen["%s %s" % [hand.meshes().map(func(mesh: Mesh) -> AABB: return mesh.get_aabb()), hand.cloth()]] = true
+		# Il tessuto è proprio quello che ha addosso in partita.
+		if hand.cloth() != board.opening()._tamer.cloth or hand.meshes().any(func(mesh: Mesh) -> bool: return mesh.get_faces().size() < 300):
+			bare.append(one.title)
+		await _frames(1)
+		# Sopra la pagina esce solo il pollice (una cinquantina di vertici), il resto sta sotto la copertina.
+		var above: int = 0
+		var below: int = 0
+		for at: Vector3 in hand.left_points():
+			if at.x < -ZonesMapBook.BOOK.size.x * 0.5:
+				continue
+			var page: float = ZonesMapBook.BOOK.height_at(Vector2(at.x, at.z))
+			above += int(at.y > page - 0.02)
+			below += int(at.y < 0.0)
+		if above == 0 or above > 60 or below == 0:
+			cut.append("%s: %d sopra, %d sotto" % [one.title, above, below])
+	_check(cut.is_empty(), "la sinistra lo regge da sotto, col solo pollice sulla pagina", cut)
+	_check(bare.is_empty() and seen.size() == sets.size(), "guanto e manica sono quelli che indossa", "%d diversi su %d %s, al più %d ms" % [seen.size(), sets.size(), bare, longest])
+	_map.on_look_chosen(TamerLook.new())
+	_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
+	await _key(KEY_M)
+	await _frames(30)
+	_check(Input.mouse_mode != Input.MOUSE_MODE_HIDDEN, "chiusa la mappa, la freccia torna")
+
+
 func _keys() -> void:
 	await _key(KEY_M)
 	# Da ogni luogo si arriva a tutti gli altri.
@@ -162,6 +288,7 @@ func _keys() -> void:
 
 func _mouse() -> void:
 	await _key(KEY_M)
+	_map.board().opening().hurry()
 	await _frames(20)
 	var first: ZonesMapThing = _map.looked()
 	var other: ZonesMapThing = _of(ZonesMapThing.Group.PLACES).filter(func(thing: ZonesMapThing) -> bool: return thing != first)[0]
@@ -278,6 +405,7 @@ func _fits(things: Array[ZonesMapThing], s: ZonesMapState, tight: PackedStringAr
 func _book() -> void:
 	var book: ZonesMapBook = _map.board().book()
 	await _key(KEY_M)
+	_map.board().opening().hurry()
 	await _frames(30)
 	_check(book.is_running() and get_viewport().disable_3d, "a mappa aperta il contrario")
 	var s: ZonesMapState = _full_state(_config)
@@ -432,6 +560,13 @@ func _opener(obstacle: ZonesObstacleData) -> MonsterData:
 
 func _photos() -> void:
 	await _key(KEY_M)
+	if OS.get_cmdline_user_args().has("--opening"):
+		await _opening_photos()
+		return
+	if OS.get_cmdline_user_args().has("--hands"):
+		await _hand_photos()
+		return
+	_map.board().opening().hurry()
 	if OS.get_cmdline_user_args().has("--quarters"):
 		await _quarter_photos()
 		return
@@ -446,6 +581,42 @@ func _photos() -> void:
 			_map.look_at_thing(thing)
 			await _photo("11_passaggio")
 			break
+
+
+# L'apertura, fermata in dodici momenti.
+func _opening_photos() -> void:
+	var opening: ZonesMapOpening = _map.board().opening()
+	_fake()
+	_map.set_process(false)
+	_map._root.modulate.a = 1.0
+	for k: int in 12:
+		opening._share = k / 11.0
+		opening._show()
+		_map._board.advance(0.0)
+		_map._board.advance(0.0)
+		await _photo("a%02d" % k)
+	_map.set_process(true)
+
+
+# La mano, con addosso set diversi e in posti diversi.
+func _hand_photos() -> void:
+	_fake()
+	_map.board().opening().hurry()
+	var sets: Array[TamerSetData] = _tamer_model().wardrobe.sets.filter(func(one: TamerSetData) -> bool: return not one.of_class)
+	var spots: Array[Vector2] = [Vector2(960.0, 380.0), Vector2(420.0, 480.0), Vector2(1090.0, 500.0), Vector2(720.0, 260.0), Vector2(700.0, 760.0)]
+	# --few: solo i primi tre, per provare in fretta.
+	for k: int in 3 if OS.get_cmdline_user_args().has("--few") else sets.size() + 1:
+		var look: TamerLook = TamerLook.new()
+		if k > 0:
+			look.put_all(sets[k - 1])
+		_map.on_look_chosen(look)
+		_map.on_class_chosen(preload("res://data/classes/stratega.tres"))
+		_map.board().point_mouse(spots[k % spots.size()])
+		await _photo("m%02d_%s" % [k, "classe" if k == 0 else sets[k - 1].title.to_snake_case()])
+
+
+func _tamer_model() -> TamerModel:
+	return _map._tamer
 
 
 # I quattro quarti che cambiano, ognuno guardato e no.
@@ -486,15 +657,27 @@ func _tour() -> void:
 	await _start()
 	await _wait(1.0)
 	await _key(KEY_M)
-	await _wait(1.6)
+	await _wait(2.6)
 	for code: Key in [KEY_D, KEY_S, KEY_A, KEY_W, KEY_W]:
 		await _key(code)
-		await _wait(0.9)
+		await _wait(0.8)
 	_fake()
-	await _wait(2.0)
+	await _wait(1.0)
+	# La mano segue il mouse, in giro per la pagina.
+	var way: PackedVector2Array = [Vector2(700.0, 500.0), Vector2(380.0, 480.0), Vector2(530.0, 360.0), Vector2(980.0, 340.0), Vector2(1100.0, 500.0), Vector2(720.0, 740.0), Vector2(440.0, 640.0), Vector2(750.0, 260.0)]
+	for k: int in way.size() - 1:
+		for frame: int in 20:
+			_slide(way[k].lerp(way[k + 1], smoothstep(0.0, 1.0, (frame + 1) / 20.0)))
+			await _frames(1)
+		await _wait(0.7)
 	for code: Key in [KEY_D, KEY_S, KEY_TAB, KEY_D, KEY_S, KEY_TAB]:
 		await _key(code)
 		await _wait(1.3)
+	await _key(KEY_ESCAPE)
+	await _wait(1.0)
+	# La seconda volta fa più in fretta.
+	await _key(KEY_M)
+	await _wait(2.0)
 	await _key(KEY_ESCAPE)
 	await _wait(1.0)
 	get_tree().quit()

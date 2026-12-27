@@ -1,6 +1,6 @@
 # La mappa è un libro
 
-*2026-12-27. Proposta di Claude, approvata da Davide lo stesso giorno guardando il bozzetto ("Incredibile, bellissimo, BRAVO!"). Fatto L1, che aspetta il suo giudizio. Bozzetto: `docs/bozze/interfaccia/14_mappa_libro.jpg`, fatto con le costruzioni e il domatore veri del gioco; numeri e testi scritti lì sono inventati.*
+*2026-12-27. Proposta di Claude, approvata da Davide lo stesso giorno guardando il bozzetto ("Incredibile, bellissimo, BRAVO!"). Fatti L1 (giudizio: "Va bene, fai L2") e L2, che aspetta il suo giudizio. Bozzetto: `docs/bozze/interfaccia/14_mappa_libro.jpg`, fatto con le costruzioni e il domatore veri del gioco; numeri e testi scritti lì sono inventati.*
 
 ## Cosa ha chiesto Davide
 
@@ -14,7 +14,7 @@
 - **Aprire.** M (o "Mappa" dalla pausa): stacco sul domatore, vestito com'è in partita, che apre il libro; la telecamera gli passa sopra la spalla e scende sulla pagina mentre i pop-up si alzano. Circa un secondo; un tasto o un clic la salta. Esc chiude il libro, più in fretta. Il gioco è fermo, come oggi.
 - **La pagina.** Terra dipinta coi rilievi e i sentieri veri, piegata a faccette come carta. Gli otto luoghi sono le costruzioni vere del gioco in piccolo, in piedi su un cartoncino: viola coi nemici di carta dagli occhi rossi, verde se libero, grigio se non ha esercito. Il domatore è un omino di carta. I nomi sono cartellini incollati.
 - **Niente rettangoli e macchie trasparenti.** Il quarto che cambia si vede da cosa c'è sopra: cespugli di ginestra, fiamme di carta, pozze d'acqua, spine con gli occhi; se lo si guarda, crescono. Il temporale è una nuvola di carta appesa coi fulmini.
-- **La mano.** L'indice è il puntatore, col guanto e la manica di quello che indossa. Il braccio esce sempre dal basso. Coi tasti (WASD) la mano va da un luogo all'altro.
+- **La mano.** L'indice è il puntatore, col guanto e la manica di quello che indossa. Il braccio esce sempre dal basso. È il braccio vero del modello del domatore, e la sinistra regge il libro da sotto col solo pollice sulla pagina (Davide, 2026-12-27, vedendo la prima versione). Coi tasti (WASD) la mano va da un luogo all'altro.
 - **Il segno.** Clic (o Invio) su un luogo, un evento, un'attività o un punto qualunque: una bandierina e un filo ocra lungo i sentieri. Uno alla volta; clic di nuovo lo toglie. In partita: bandierina sul radar, sul bordo se è lontana, e una freccia ocra a terra davanti al domatore. Sparisce arrivando.
 - **La colonna di destra resta**, con tutte le informazioni di oggi.
 

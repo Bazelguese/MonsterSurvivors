@@ -9,6 +9,8 @@ extends Resource
 ## Quante unità della brughiera fanno una del libro, e quanto è grande il libro aperto.
 @export var unit: float = 100.0
 @export var size: Vector2 = Vector2.ONE
+## Attorno a che quota girano le due metà quando si chiude.
+@export var fold: float = 0.3
 ## I luoghi, nell'ordine di StrongholdData.Landmark, e in fondo la tana: come si chiamano i loro pezzi,
 ## il raggio del cartoncino, quanto è alta la costruzione.
 @export var names: PackedStringArray = PackedStringArray()

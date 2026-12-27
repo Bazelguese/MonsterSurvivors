@@ -23,6 +23,11 @@ var tamer_picture: Texture2D:
 		_book.tamer_picture = picture
 
 var _book: ZonesMapBook = ZonesMapBook.new()
+var _hand: ZonesMapHand = ZonesMapHand.new()
+var _opening: ZonesMapOpening = ZonesMapOpening.new()
+## Le mani, sopra ai cartellini: un mondo loro, visto dallo stesso punto.
+var _over: SubViewport
+var _over_eye: Camera3D
 var _s: ZonesMapState
 var _things: Array[ZonesMapThing] = []
 var _looked: ZonesMapThing
@@ -34,6 +39,23 @@ func _ready() -> void:
 	_book.show_behind_parent = true
 	_book.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_book)
+	_book.stage().add_child(_opening)
+	_over = SubViewport.new()
+	_over.size = Vector2i(FRAME)
+	_over.world_3d = World3D.new()
+	_over.transparent_bg = true
+	_over.msaa_3d = Viewport.MSAA_4X
+	_over.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_over)
+	_over_eye = Camera3D.new()
+	_over.add_child(_over_eye)
+	_over.add_child(_hand)
+	_hand.setup(_book.stage())
+	var on_top: TextureRect = TextureRect.new()
+	on_top.texture = _over.get_texture()
+	on_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on_top.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(on_top)
 
 
 func open(state: ZonesMapState, things: Array[ZonesMapThing]) -> void:
@@ -42,12 +64,48 @@ func open(state: ZonesMapState, things: Array[ZonesMapThing]) -> void:
 	_looked = null
 	_place_names()
 	_book.open(state, things)
+	_over.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	queue_redraw()
 
 
 ## Da chiamare a mappa svanita.
 func stop() -> void:
 	_book.stop()
+	_over.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+func opening() -> ZonesMapOpening:
+	return _opening
+
+
+func hand() -> ZonesMapHand:
+	return _hand
+
+
+## L'indice su quello che si guarda: davanti, così non lo copre.
+func point_thing(thing: ZonesMapThing, now: bool = false) -> void:
+	var foot: Vector3 = ZonesMapBook.spot(thing, _s)
+	var ahead: float = ZonesMapBook.stand_size(thing, _s).x * 0.85 if _is_mini(thing) else 0.05
+	_hand.point(foot + Vector3(0.0, CONFIG.hand_over, ahead), now)
+	_hand.tap()
+
+
+## L'indice sotto al mouse.
+func point_mouse(at: Vector2) -> void:
+	_hand.point(page_under(at.clamp(SHEET.position, SHEET.end)))
+
+
+## Il punto del libro sotto un punto dello schermo, un filo sopra la pagina.
+func page_under(at: Vector2) -> Vector3:
+	var from: Transform3D = CONFIG.view()
+	var zoom: float = tan(deg_to_rad(CONFIG.fov) * 0.5) / (FRAME.y * 0.5)
+	var ray: Vector3 = from.basis * Vector3((at.x - FRAME.x * 0.5) * zoom, (FRAME.y * 0.5 - at.y) * zoom, -1.0)
+	var spot: Vector3 = from.origin
+	var level: float = 0.2
+	for k: int in 4:
+		spot = from.origin + ray * (level + CONFIG.hand_over - from.origin.y) / ray.y
+		level = maxf(ZonesMapBook.BOOK.height_at(Vector2(spot.x, spot.z)), ZonesMapBook.floor_at(Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit, _s))
+	return spot
 
 
 func book() -> ZonesMapBook:
@@ -61,7 +119,12 @@ func look(thing: ZonesMapThing) -> void:
 
 
 func advance(delta: float) -> void:
+	_opening.advance(delta)
 	_book.advance(delta)
+	_hand.advance(delta)
+	_over_eye.transform = _book.camera().transform
+	_over_eye.fov = _book.camera().fov
+	self_modulate.a = _opening.lettering()
 
 
 # --- Dove sta ogni cosa ------------------------------------------------------------------------

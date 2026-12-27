@@ -28,6 +28,7 @@ HALF = 240.0                 # mezzo lato della brughiera
 STEP = .05                   # la griglia delle altezze
 RELIEF = 4.4                 # di quanto sono alzate le colline, perché si vedano
 MAX_TRIANGLES = 90000
+FOLD = .34                   # attorno a che quota girano le due metà quando il libro si chiude
 # I luoghi nell'ordine di StrongholdData.Landmark: raggio del cartoncino, quanto è ingrandita la costruzione.
 PLACES = [("stones", .47, 2.25), ("oak", .44, 2.25), ("springs", .43, 2.25), ("tower", .46, 2.25), ("ridge", .54, 1.5), ("mill", .46, 2.25), ("bog", .52, 2.25), ("nest", .46, 2.25)]
 LAIR = (.60, 1.80)
@@ -426,6 +427,8 @@ def build(land, parts):
             book["spur_%d" % n] = s
     scatter(land, book, parts)
     props(book)
+    # Il dorso, largo 1: il gioco lo stira fra le due copertine mentre il libro si apre.
+    book["spine"] = Sheet().add(box((-.5, -.045, -DEEP / 2 - .12), (.5, .045, DEEP / 2 + .12)), LEATHER)
     return book
 
 
@@ -517,7 +520,7 @@ def write_data(land, book):
     lines = ['[gd_resource type="Resource" script_class="ZonesMapBookData" format=3]\n',
              '[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_book_data.gd" id="1"]', '[ext_resource type="PackedScene" path="res://art/book/book.glb" id="2"]',
              '[ext_resource type="Texture2D" path="res://art/book/page.png" id="3"]', '[ext_resource type="Texture2D" path="res://art/book/oak.png" id="4"]',
-             '\n[resource]', 'script = ExtResource("1")', 'model = ExtResource("2")', 'page = ExtResource("3")', 'oak = ExtResource("4")', f"unit = {UNIT}", f"size = Vector2({WIDE}, {DEEP})",
+             '\n[resource]', 'script = ExtResource("1")', 'model = ExtResource("2")', 'page = ExtResource("3")', 'oak = ExtResource("4")', f"unit = {UNIT}", f"size = Vector2({WIDE}, {DEEP})", f"fold = {FOLD}",
              "names = PackedStringArray(" + ", ".join(f'"{n}"' for n in [p[0] for p in PLACES] + ["lair"]) + ")",
              f"radii = PackedFloat32Array({row([p[1] for p in PLACES] + [LAIR[0]])})", f"talls = PackedFloat32Array({row(tall)})",
              f"tops = PackedFloat32Array({row(high[:len(PLACES)])})", f"lair_tops = PackedFloat32Array({row(high[len(PLACES):])})",

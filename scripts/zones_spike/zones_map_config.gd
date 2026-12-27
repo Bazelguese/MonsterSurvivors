@@ -11,6 +11,61 @@ extends Resource
 ## Il punto della pagina al centro dello schermo.
 @export var look_at: Vector2 = Vector2(1.28, 0.12)
 
+@export_group("Apertura")
+## Quanto dura la prima volta, le altre, e quanto ci mette a chiudersi.
+@export var open_seconds: float = 1.5
+@export var again_seconds: float = 0.8
+@export var close_seconds: float = 0.28
+## Quanto è chiuso ogni metà all'inizio, in gradi, e di quanto i pop-up passano il segno alzandosi.
+@export var shut_degrees: float = 84.0
+@export var pop_back: float = 1.7
+## Da dove passa la camera, e cosa guarda; l'ultimo punto è la vista della mappa.
+@export var open_fov: float = 38.0
+@export var open_eyes: PackedVector3Array = PackedVector3Array()
+@export var open_aims: PackedVector3Array = PackedVector3Array()
+## Il domatore: quanto è grande accanto al libro, dove tiene il libro (nelle sue misure), dove lo reggono le mani (quanto
+## lontane dal dorso da chiuso e da aperto, quanto sotto la copertina, quanto verso di sé, quanto le dita stanno aperte), quanto china la testa, verso dove esce dalla vista.
+@export var tamer_size: float = 13.0
+@export var book_held: Vector3 = Vector3(0.0, 1.1, 0.4)
+@export var grip: Vector4 = Vector4(1.7, 2.5, 0.62, 0.9)
+@export var grip_open: float = 0.3
+@export var head_bow: float = 24.0
+@export var tamer_leaves: Vector3 = Vector3(-3.0, -6.0, 6.0)
+
+@export_group("Mano")
+## Dove sta la spalla (x, z): da lì viene sempre il braccio. Quanto è inclinata la mano e quanto sta sopra la pagina.
+@export var shoulder: Vector2 = Vector2(1.7, 7.0)
+@export var hand_slope: float = 3.0
+@export var hand_over: float = 0.07
+## Quanto in fretta segue il mouse; quanto si alza andando veloce, e al massimo; quanto dura il colpetto.
+@export var hand_follow: float = 22.0
+@export var hand_lift: float = 0.02
+@export var hand_lift_most: float = 0.22
+@export var hand_tap_seconds: float = 0.22
+@export var hand_away: float = 4.5
+## Il braccio, preso al modello del domatore: quanto è ingrandito; dove cominciano le dita (dal polso, nelle
+## sue misure), quanto sono lunghe, quanto si chiudono, quanto l'indice va oltre le nocche.
+@export var arm_size: float = 4.6
+@export var knuckle: float = 0.08
+@export var finger_length: float = 0.085
+@export var fist_degrees: float = 165.0
+@export var index_length: float = 0.1
+## La manica che continua oltre la spalla: quanti pezzi, a che distanza, quanto si allarga, e fin dove è
+## manica liscia (il resto sono ornamenti, che non si ripetono).
+@export var sleeve_pieces: int = 8
+@export var sleeve_step: float = 0.2
+@export var sleeve_wider: float = 0.3
+@export var sleeve_plain: float = 0.105
+## La lanterna: quanto le mani sono più chiare che in partita.
+@export var arm_light: float = 1.35
+## La sinistra regge il libro da sotto: dove sta il polso, girata e inclinata di quanto; dov'è la punta del
+## pollice nel modello, e la linea che fa invece qui (dal polso: verso il pollice, il dorso, il braccio).
+@export var left_at: Vector3 = Vector3(-2.95, -0.59, 1.55)
+@export var left_turn: float = -50.0
+@export var left_slope: float = 10.0
+@export var thumb_tip: Vector3 = Vector3(0.088, -0.022, -0.084)
+@export var thumb_line: PackedVector3Array = PackedVector3Array()
+
 @export_group("Luce")
 ## La lanterna: da dove viene e dove punta, quanto è forte e larga.
 @export var lamp_at: Vector3 = Vector3(-4.6, 6.0, 1.9)
