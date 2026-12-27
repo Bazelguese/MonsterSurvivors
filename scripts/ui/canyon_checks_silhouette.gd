@@ -30,6 +30,10 @@ const MAX_BARE_SHARE: float = 0.01
 ## Quanti pixel possono cambiare fuori dalla parte coperta, in quota della figura: uno, isolato,
 ## sull'orlo del disegno. E per un mostro a terra: la riga in cui entra nel terreno.
 const MAX_ASTRAY_SHARE: float = 0.0001
+## Sull'orlo della figura il taglio del disegno può cadere un pixel più in là fra la maschera e la
+## sagoma, che è la stessa figura avvicinata alla camera: dove si chiede "niente fuori posto" se ne
+## accettano al più tanti (o la quota qui sopra), e ognuno deve toccare un pixel coperto.
+const EDGE_ASTRAY: int = 2
 const MAX_BURIED_SHARE: float = 0.01
 ## Un élite davanti alla roccia non prende nemmeno un pixel della sagoma di chi è dietro, tranne
 ## dove il suo disegno, più largo del posto che il gioco gli chiede, entra con una punta nella
@@ -215,6 +219,10 @@ func _run(test: CanyonGameTest) -> void:
 			View.new("Focus", camera.focus_tilt_degrees, camera.focus_distance),
 			View.new("da vicino", camera.windup_tilt_degrees, camera.windup_distance)]
 	var looked := Vector2(_rig._look_turn, _rig._look_tilt)
+	# Da solo il gruppo comincia mentre gli shader si preparano ancora: i loro puntini, fermati qui
+	# sotto davanti alla camera, resterebbero nelle foto.
+	while test.has_node(^"Main/ShaderWarmup") and test.get_node(^"Main/ShaderWarmup").is_processing():
+		await test._frames(1)
 	# Le stesse foto ogni volta: il caso (che nemici nascono) e gli orologi delle pose (il
 	# respiro dell'orda, il battito del contorno, il vento) partono sempre uguali.
 	var horde_clock: float = _horde._anim_time
@@ -222,7 +230,7 @@ func _run(test: CanyonGameTest) -> void:
 	seed(SEED)
 	_squad._glow_time = 0.0
 	test._map.set_water_time(WIND_MOMENT)
-	_tamer._model.hold(TamerModel.IDLE, 0.0)
+	_still_tamer()
 	# Fermi tutti, e in scena solo mappa, sole, domatore, squadra, orda e barrette.
 	var modes: Dictionary[Node, Node.ProcessMode] = {}
 	var seen: Dictionary[Node, bool] = {}
@@ -625,7 +633,9 @@ func _attached_checks() -> void:
 	await _settle()
 	var covered: MapChecksSilhouette.Covered = await _covered([front], "f_tutto_addosso")
 	_test._check("ombra, aloni, anello, barra e scritta di chi è coperto non diventano sagoma",
-			covered.changed >= LEAST and covered.astray == 0, covered.told())
+			covered.changed >= LEAST and covered.loose == 0
+			and covered.astray <= maxf(EDGE_ASTRAY, covered.whole * MAX_ASTRAY_SHARE),
+			"%s; staccati dalla parte coperta %d" % [covered.told(), covered.loose])
 	for thing: Array in [["la scritta del livello", _squad._level_labels[0]], ["la barra della vita", _bars._bar_quads[0]]]:
 		var node: Node3D = thing[1]
 		_show([front])
@@ -1002,6 +1012,22 @@ static func _silhouette(body: GeometryInstance3D) -> ShaderMaterial:
 
 func _put_line(i: int, line: String, stage: int) -> void:
 	CanyonChecksSquad._put_line(_squad, i, load(LINES % line) as MonsterData, stage)
+
+
+# Il domatore fermo in una posa sola, qualunque cosa stesse facendo: senza, resta un po' del
+# movimento di prima (sfumato, piegato, girato, col cappotto mosso), e da solo o dopo altri gruppi la figura è un'altra.
+func _still_tamer() -> void:
+	var model: TamerModel = _tamer._model
+	model._over = &""
+	model._lean = Vector2.ZERO
+	model._lean_speed = Vector2.ZERO
+	model._model.basis = Basis.IDENTITY
+	model._player.stop()
+	model._skeleton.reset_bone_poses()
+	model.face_now(Vector2.DOWN)
+	# Il vento fra le falde del cappotto.
+	model._cloth._clock = 0.0
+	model.hold(TamerModel.IDLE, 0.0)
 
 
 # Il riquadro di uno Sprite3D (get_aabb) cambia solo al fotogramma dopo.
@@ -1421,6 +1447,7 @@ func _covered(bodies: Array[GeometryInstance3D], title: String, with_ground: boo
 		result.changed += 1
 		if not is_covered:
 			result.astray += 1
+			result.loose += int(not _touches_covered(whole, seen, pixel, region.size))
 			continue
 		kinds[pixel] = 2
 		if MapChecksSilhouette._is_tinted(plain, with, pixel * 3, tint, _look.silhouette_alpha):
@@ -1434,7 +1461,18 @@ func _covered(bodies: Array[GeometryInstance3D], title: String, with_ground: boo
 	var far: int = _count_different(plain_image, with_image)
 	result.changed += far
 	result.astray += far
+	result.loose += far
 	return result
+
+
+# Vero se uno degli otto pixel attorno è una parte coperta della figura.
+static func _touches_covered(whole: PackedByteArray, seen: PackedByteArray, pixel: int, size: Vector2i) -> bool:
+	var at := Vector2i(pixel % size.x, pixel / size.x)
+	for y: int in range(maxi(at.y - 1, 0), mini(at.y + 2, size.y)):
+		for x: int in range(maxi(at.x - 1, 0), mini(at.x + 2, size.x)):
+			if whole[y * size.x + x] == 1 and seen[y * size.x + x] == 0:
+				return true
+	return false
 
 
 static func _is_clean(covered: MapChecksSilhouette.Covered, stray: float = MAX_ASTRAY_SHARE) -> bool:
