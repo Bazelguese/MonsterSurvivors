@@ -25,6 +25,7 @@
 [ext_resource type="Resource" path="res://data/values/medusa_ciclope.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="n7_grapple"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -204,6 +205,12 @@ fallback_level = 10
 evolution_feat = 3
 feat_technique = ExtResource("tech_3")
 
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("m1_1")
+planned_name = "Grapple"
+stage = 3
+move = ExtResource("n7_grapple")
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -248,5 +255,6 @@ growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 common_moves = ExtResource("common")

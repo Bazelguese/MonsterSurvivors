@@ -237,6 +237,10 @@ signal self_saved(monster: int, stage: int, regrowth: float)
 signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_cut: float, elements: Array[TypeData])
 
 ## Il contorno luminoso sta appena dietro lo sprite (unità, verso il fondo).
+## Latch On: quanto spazio resta fra il mostro e chi tiene, e quanto può spostarsi il
+## nemico prima che la presa si perda.
+const LATCH_GAP: float = 0.35
+const LATCH_REACH: float = 0.8
 const GLOW_BEHIND: float = -0.01
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -407,6 +411,9 @@ var _ardor_shown: PackedFloat32Array = PackedFloat32Array()  # l'ultimo valore m
 var _ardor_glows: Array[MeshInstance3D] = []  # il bagliore sulla maschera (uno per mostro, vuoto se non c'è)
 var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì): quanto batte
 ## Wing Frenzy: secondi di gioco in cui il battito resta al massimo.
+## Latch On: secondi per cui terrà il nemico appena arrivato, e dove lo tiene.
+var _latch_left: PackedFloat32Array = PackedFloat32Array()
+var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
 ## Secondi di gioco dall'ultimo colpo preso dal domatore (Riposte).
 var _since_tamer_hit: float = INF
@@ -849,6 +856,8 @@ func _resize_memory(count: int) -> void:
 	_heartbeat.resize(count)
 	_heartbeat_idle.resize(count)
 	_heartbeat_hold.resize(count)
+	_latch_left.resize(count)
+	_latch_at.resize(count)
 	_heartbeat_shown.resize(count)
 	_heartbeat_at_max.resize(count)
 	_heartbeat_halos.resize(count)
@@ -928,6 +937,8 @@ func _setup() -> void:
 	_heartbeat.fill(0.0)
 	_heartbeat_idle.fill(0.0)
 	_heartbeat_hold.fill(0.0)
+	_latch_left.fill(0.0)
+	_latch_at.fill(Vector2.INF)
 	_since_tamer_hit = INF
 	_heartbeat_shown.fill(0.0)
 	_heartbeat_at_max.fill(0.0)
@@ -1094,6 +1105,10 @@ func _process(delta: float) -> void:
 						_surface_left[i] = data.surface_seconds
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
+					elif _latch_left[i] > 0.0:
+						_surface_left[i] = _latch_left[i]
+						_latch_left[i] = 0.0
+						_held[i] = 1
 					elif _formation[i] == 1:
 						# In formazione: arrivato sul nemico, parte subito la
 						# Raffica; resta lì finché finisce, poi torna al suo posto.
@@ -1104,8 +1119,9 @@ func _process(delta: float) -> void:
 							_held[i] = 1
 			elif _surface_left[i] > 0.0:
 				# Fermo ancora un momento (Trivella, In formazione).
-				_surface_left[i] -= sim_delta
+				_surface_left[i] = 0.0 if _lost_grip(i) else _surface_left[i] - sim_delta
 				if _surface_left[i] <= 0.0:
+					_latch_at[i] = Vector2.INF
 					_surface_left[i] = 0.0
 					_held[i] = 1 if _queued_count(i) > 0 else 0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
@@ -2844,6 +2860,8 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_heartbeat[monster] = 0.0
 	_heartbeat_idle[monster] = 0.0
 	_heartbeat_hold[monster] = 0.0
+	_latch_left[monster] = 0.0
+	_latch_at[monster] = Vector2.INF
 	_heartbeat_at_max[monster] = 0.0
 	_hunger[monster] = 0.0
 	_hunting[monster] = 0
@@ -4281,6 +4299,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if not burst_before.has("duration"):
 			burst_before["duration"] = technique.duration
 		technique.duration *= 1.0 + second
+		if technique.latches:
+			burst_before["stun_seconds"] = technique.stun_seconds
+			technique.stun_seconds *= 1.0 + second
 	_start_moving(monster, technique, origin, a, b)
 	match technique.effect:
 		TechniqueData.Effect.STAT_BOOST:
@@ -4383,6 +4404,12 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
 			_start_dash(monster, a, technique.dash_speed, true)
+	# Latch On: verso il nemico; dove si ferma lo dice l'orda (on_latched).
+	if technique.latches:
+		_start_dash(monster, a, technique.dash_speed, true)
+		_leap_from[monster] = origin
+		_leap_height[monster] = technique.leap_height
+		_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
 	# Ravage: addosso a chi scappa.
 	if technique.pounce_range > 0.0 and origin.distance_to(a) > ARRIVE_DISTANCE:
 		_start_dash(monster, a, technique.dash_speed, true)
@@ -4430,6 +4457,8 @@ func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = fa
 	_burrow_dash[monster] = 0
 	_formation[monster] = 0
 	_surface_left[monster] = 0.0
+	_latch_left[monster] = 0.0
+	_latch_at[monster] = Vector2.INF
 	# Un ostacolo poteva tenerlo lontano dal suo posto: corre da dove si vede, se no
 	# lo sprite resta indietro per tutto lo scatto.
 	_offsets[monster] = _hold_position[monster] - _tamer_pos
@@ -5886,7 +5915,7 @@ func _overclock_launch(technique: TechniqueData) -> float:
 # Se la mossa può partire davvero due volte. Quelle che proteggono, potenziano,
 # attirano o tengono una cosa sola in campo durano di più, invece.
 static func _repeats(technique: TechniqueData) -> bool:
-	return not technique.one_per_monster and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
+	return not technique.one_per_monster and not technique.latches and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
 			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM]
 
 
@@ -5974,6 +6003,24 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 			changed = true
 	if changed:
 		technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale latched dell'orda: Latch On ha preso qualcuno. Il mostro
+## gli arriva accanto e ci resta finché lo tiene.
+func on_latched(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	if monster < 0 or monster >= _dashing.size() or _dashing[monster] == 0:
+		return
+	var from: Vector2 = _hold_position[monster]
+	var gap: float = radius + LATCH_GAP
+	if from.distance_to(at) > gap:
+		_dash_target[monster] = _free_place(at + (from - at).normalized() * gap, _floats(monster))
+	_latch_left[monster] = seconds
+	_latch_at[monster] = at
+
+
+# Se il nemico che teneva è caduto o gli è stato strappato via, il mostro è libero.
+func _lost_grip(monster: int) -> bool:
+	return _latch_at[monster].is_finite() and horde != null and horde.nearest_enemy_position(_latch_at[monster], LATCH_REACH) == Horde.NO_ENEMY
 
 
 ## Da collegare al segnale charge_stopped dell'orda: Bayonet Charge si ferma addosso

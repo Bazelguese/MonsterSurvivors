@@ -11,7 +11,7 @@ extends RefCounted
 const Kind = DuelMoveEffect.Kind
 const When = DuelMoveBonus.When
 ## Gli effetti che crescono con l'Affinità di chi li fa.
-const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN]
+const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH]
 ## Lo stato del boss di cui parla una condizione (solo quelli che si consumano).
 const STATE_OF: Dictionary = {
 	When.BURN: TypeData.ElementState.BURN,
@@ -137,6 +137,8 @@ var shoved_round: int = 0
 var attack_cut: float = 0.0
 ## Quanto farà in meno il prossimo attacco (Tangle).
 var next_cut: float = 0.0
+## Chi è attaccato al boss (Latch On), e quanto gli toglie finché ci resta.
+var latched: Dictionary[int, float] = {}
 ## Chi alla prossima mossa che spende le sue tacche le tiene (Wing Frenzy): 1 = sì.
 var keeps: PackedByteArray = PackedByteArray()
 
@@ -521,7 +523,7 @@ func _effect_values(data: DuelMoveData, fighter: int, affinity: float) -> Dictio
 				out["cheer"] = roundi(effect.amount * affinity * 100.0)
 			Kind.TRAP:
 				out["cut"] = roundi(DuelStats.firm(effect.weakens, affinity) * 100.0)
-			Kind.WEAKEN:
+			Kind.WEAKEN, Kind.LATCH:
 				out["cut"] = roundi(DuelStats.firm(effect.amount, affinity) * 100.0)
 			Kind.REPEAT:
 				out["second"] = roundi(duel._stats.second_share(fighter) * 100.0)
@@ -922,6 +924,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 			_shove(fighter)
 		Kind.KEEP_NOTCHES:
 			keeps[fighter] = 1
+		Kind.LATCH:
+			latched[fighter] = DuelStats.firm(effect.amount, power)
 		Kind.WEAKEN:
 			next_cut = maxf(next_cut, DuelStats.firm(effect.amount, power))
 		Kind.SHIELD:
@@ -1396,6 +1400,7 @@ func boss_fell() -> void:
 func end_boss_turn(attacked: bool) -> void:
 	attack_cut = 0.0
 	if attacked:
+		latched.clear()
 		duel._help.end_brief_soaks()
 	for item: Placed in placed.duplicate():
 		match item.kind:
@@ -1433,9 +1438,20 @@ func waiting() -> PackedStringArray:
 		out.append("all'amo")
 	if next_cut > 0.0:
 		out.append("prossimo attacco: −%d%%" % roundi(next_cut * 100.0))
+	if latch_cut() > 0.0:
+		out.append("gli stanno attaccati: −%d%%" % roundi(latch_cut() * 100.0))
 	if exposed_uses > 0:
 		out.append("scoperto" + (" ×%d" % exposed_uses if exposed_uses > 1 else ""))
 	return out
+
+
+# Quanto tolgono agli attacchi del boss quelli che gli stanno attaccati e sono in piedi.
+func latch_cut() -> float:
+	var left: float = 1.0
+	for fighter: int in latched:
+		if not duel.is_fighter_down(fighter):
+			left *= 1.0 - latched[fighter]
+	return 1.0 - left
 
 
 func emit_waiting() -> void:

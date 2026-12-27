@@ -343,7 +343,7 @@ func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
-	_check("ci sono tutte le mosse", files.size() == 97, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 98, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
 		for i: int in 3:

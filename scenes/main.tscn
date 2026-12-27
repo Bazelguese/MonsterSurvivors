@@ -520,6 +520,8 @@ script = ExtResource("duel_announce")
 [connection signal="charged_struck" from="Horde" to="Squad" method="on_charged_struck"]
 [connection signal="charge_stopped" from="Horde" to="CombatSystem" method="on_charge_stopped"]
 [connection signal="charge_stopped" from="Horde" to="Squad" method="on_charge_stopped"]
+[connection signal="latched" from="Horde" to="Squad" method="on_latched"]
+[connection signal="latched" from="Horde" to="AttackEffects" method="on_latched"]
 [connection signal="charge_stopped" from="Horde" to="AttackEffects" method="on_charge_stopped"]
 [connection signal="lodged_burst" from="Horde" to="CombatSystem" method="on_lodged_burst"]
 [connection signal="summons_changed" from="Summons" to="CombatSystem" method="on_summons_changed"]

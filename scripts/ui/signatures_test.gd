@@ -2,7 +2,8 @@ class_name SignaturesTest
 extends CommonMovesTest
 ## Le firme riviste col passo N7 (docs/nuovo_sistema/firme.md), lanciate dalla squadra
 ## vera e mirate nel Focus: Riposte, Flèche, Fault Line, Undermine, Wing Frenzy,
-## Heartpiercer, Blow a Fuse, Unfurl, Clamp Down, Third Eye e Ravage.
+## Heartpiercer, Blow a Fuse, Unfurl, Clamp Down, Third Eye e Ravage. In più Latch On,
+## la presa del tasso, e le mosse che arrivano con lo stadio.
 ## Scena: scenes/tests/test_signatures.tscn. Dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --half=0|1         metà squadra: 0 furetto, talpa, colibrì e lemure; 1 gli altri
@@ -11,10 +12,10 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const TEAMS: Array = [[KEY_X, KEY_1, KEY_3, KEY_5, KEY_6, KEY_ENTER], [KEY_X, KEY_4, KEY_7, KEY_8, KEY_2, KEY_ENTER]]
-const HALVES: Array = [["riposte", "crepa", "battito", "adesso"], ["rovi", "amo", "fame", "balzo"]]
-const HALF_CHECKS: PackedInt32Array = [26, 15]
-const MOVES: Array = [["riposte", "fleche", "fault_line", "undermine", "wing_frenzy", "heartpiercer", "blow_a_fuse"], ["unfurl", "clamp_down", "third_eye", "ravage"]]
-const OWNERS: Array = [[0, 0, 1, 1, 2, 2, 3], [1, 2, 3, 3]]
+const HALVES: Array = [["riposte", "crepa", "battito", "adesso"], ["rovi", "amo", "fame", "balzo", "presa", "elenchi"]]
+const HALF_CHECKS: PackedInt32Array = [26, 24]
+const MOVES: Array = [["riposte", "fleche", "fault_line", "undermine", "wing_frenzy", "heartpiercer", "blow_a_fuse"], ["unfurl", "clamp_down", "third_eye", "ravage", "../body/latch_on"]]
+const OWNERS: Array = [[0, 0, 1, 1, 2, 2, 3], [1, 2, 3, 3, 3]]
 const MOLE: int = 1
 const HUMMER: int = 2
 const LEMUR: int = 3
@@ -307,6 +308,68 @@ func _test_balzo() -> void:
 	await _until(func() -> bool: return not _time._burst_lock, 600)
 	await _frames(60)
 	await _clear()
+
+
+# --- Latch On ---
+
+func _test_presa() -> void:
+	var name: String = "../body/latch_on"
+	var move: TechniqueData = _live(BADGER, name)
+	await _ready_again(BADGER)
+	_squad._set_hunger(BADGER, 0.0)
+	var foe: int = _place(_at(BADGER) + Vector2(3.5, 0.0))
+	_place(_at(BADGER) + Vector2(3.5, 1.2))
+	await _launch(BADGER, name, _horde._pos[foe], _horde._pos[foe])
+	await _frames(20)
+	_check(_horde._status[foe] & Horde.STATUS_STUN != 0 and _horde._status[foe + 1] == 0, "Latch On ferma un nemico solo", [_horde._status[foe], _horde._status[foe + 1]])
+	var near: float = _at(BADGER).distance_to(_horde._pos[foe])
+	_check(near < 1.6 and _horde._hp[foe] == LIFE, "il mostro gli è addosso, senza ferirlo", [near, LIFE - _horde._hp[foe]])
+	await _photo("latch_on")
+	var where: Vector2 = _at(BADGER)
+	await _frames(roundi(move.stun_seconds * 60.0) - 60)
+	_check(_at(BADGER).distance_to(where) < 0.05 and _squad._held[BADGER] == 1, "restano fermi tutti e due finché lo tiene", [_at(BADGER), where])
+	await _frames(60)
+	_check(_squad._held[BADGER] == 0 and _horde._status[foe] & Horde.STATUS_STUN == 0, "poi molla, e il mostro torna libero", [_squad._held[BADGER], _horde._status[foe]])
+	# Se il nemico cade il mostro non resta lì ad aspettare.
+	await _clear()
+	await _ready_again(BADGER)
+	_squad._set_hunger(BADGER, 0.0)
+	foe = _place(_at(BADGER) + Vector2(3.0, 0.0), 10.0)
+	await _launch(BADGER, name, _horde._pos[foe], _horde._pos[foe])
+	await _frames(30)
+	var kill: AttackInfo = AttackInfo.new(1.0e6, null, false)
+	kill.leaves_mark = false
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[foe], _horde._pos[foe], 2.0, kill)
+	await _frames(5)
+	_check(_squad._held[BADGER] == 0, "se il nemico cade il mostro è subito libero", _squad._surface_left[BADGER])
+	# L'alterazione: chi tiene prende di più dagli altri.
+	await _clear()
+	_alter(BADGER, name)
+	await _ready_again(BADGER)
+	_squad._set_hunger(BADGER, 0.0)
+	foe = _place(_at(BADGER) + Vector2(3.0, 0.0))
+	await _launch(BADGER, name, _horde._pos[foe], _horde._pos[foe])
+	await _frames(20)
+	_check(_near(_horde._armor_bonus[foe], 0.3, 0.01), "con l'alterazione chi tiene prende il 30% in più", _horde._armor_bonus[foe])
+	await _frames(roundi(move.stun_seconds * 60.0))
+	await _clear()
+
+
+# --- Le mosse che arrivano con lo stadio ---
+
+func _test_elenchi() -> void:
+	var badger: MonsterData = _squad.monsters[BADGER]
+	_check(badger.stage_move_entries(1).is_empty() and badger.stage_move_entries(2).size() == 1 and badger.stage_move_entries(3).size() == 2, "il tasso: Eye Beam allo stadio 2, Latch On al 3", badger.stage_move_entries(3).size())
+	var moves: MovesSystem = _game.get_node("MovesSystem")
+	moves._pending.clear()
+	for monster: int in moves._seen.size():
+		(moves._seen[monster] as Dictionary).clear()
+		(moves._moves[monster] as Array).clear()
+	moves.on_monster_stages_changed(PackedInt32Array([1, 1, 1, 2]))
+	_check(moves._pending.size() == 1 and moves._pending[0][1].display_name == "Eye Beam", "arrivato allo stadio la mossa si propone", moves._pending.size())
+	moves.on_monster_stages_changed(PackedInt32Array([1, 1, 2, 2]))
+	_check(moves._pending.size() == 2 and moves._pending[1][1].display_name == "Tail Sweep", "una volta sola, e solo a chi la può imparare", moves._pending.size())
+	moves._pending.clear()
 
 
 # --- Aiuti ---

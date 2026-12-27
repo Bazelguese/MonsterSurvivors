@@ -285,6 +285,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Wing Buffet (ali) | L | Prepara | Niente danno: una spinta (un colpo di Squilibrio, una volta per giro) |
 | Tangle (tentacoli) | L | Prepara | Niente danno: il prossimo attacco del boss fa **metà**. Non lascia lo stato |
 | Chomp (morso) | M | Chiude | Danno 26. +60% se il boss aveva già lo stato di questo elemento |
+| Latch On (Morso) | M | Prepara | Niente danno: gli resta attaccato. Nel turno del boss tutti i suoi attacchi fanno il **25% in meno**, ma chi lo tiene non può intervenire. Lascia il boss logorato |
 | Rend (artigli) | M | Chiude | Danno 22 e riapre le ferite: bruciatura e mosse che restano fanno **subito** un turno di danno, senza accorciarsi |
 | Tail Sweep (coda) | M | Spinge | 2 colpi da 13, uno all'andata e uno al ritorno |
 | Feather Dart (ali) | M | Spinge | Danno 20, trapassa; la piuma torna all'inizio del tuo turno dopo e ne fa altri 14 |

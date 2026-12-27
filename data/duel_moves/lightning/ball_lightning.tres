@@ -13,6 +13,6 @@ text = "Quasi niente danno, ma tre cariche: i prossimi colpi della squadra fanno
 note = "tre cariche"
 damage = 5.0
 state_amount = 3
+attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 6
-attack_only = true

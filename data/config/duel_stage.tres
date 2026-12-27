@@ -110,6 +110,7 @@
 [ext_resource type="Resource" path="res://data/vfx/tease_hit.tres" id="tease_hit"]
 [ext_resource type="Resource" path="res://data/vfx/shove_hit.tres" id="shove_hit"]
 [ext_resource type="Resource" path="res://data/vfx/pit_snap.tres" id="pit_snap"]
+[ext_resource type="Resource" path="res://data/vfx/latch_hit.tres" id="latch_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -641,6 +642,7 @@ ExtResource("flurry_hit"): 0.08,
 ExtResource("ravage_hit"): 0.1,
 ExtResource("rend_hit"): 0.11,
 ExtResource("vise_hit"): 0.23,
+ExtResource("latch_hit"): 0.23,
 ExtResource("maw_hit"): 0.23,
 ExtResource("boulder"): 0.22,
 ExtResource("pillar"): 0.2,

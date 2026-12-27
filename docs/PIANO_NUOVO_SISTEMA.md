@@ -16,7 +16,7 @@ Si lavora sugli otto mostri già nel gioco. Gli altri 28 arrivano dopo. Ogni pas
 | N4 | Le statistiche nel duello e in difesa | fatto il 2026-12-26: "Si sente, vai avanti" (Davide) |
 | N5 | Le regole uguali per tutte: élite a metà, massimi, protezioni, chi rialza, la firma che si può togliere | fatto il 2026-12-26: "Si sente, vai avanti" (Davide) |
 | N6 | Le sette mosse comuni, coi loro disegni | fatto il 2026-12-27, "Si sente, vai avanti" (Davide) |
-| N7 | Le mosse riviste: un elemento alla volta, poi quelle di corpo e le firme | in corso: **tutti gli otto elementi, le mosse di corpo e le firme** fatti dal 2026-12-27. Si va avanti da soli fino in fondo ("Continua smettila di chiedermelo", Davide). Poi chi impara cosa |
+| N7 | Le mosse riviste: un elemento alla volta, poi quelle di corpo e le firme | in corso: **tutti gli otto elementi, le mosse di corpo, le firme e chi impara cosa** fatti dal 2026-12-27. Si va avanti da soli fino in fondo ("Continua smettila di chiedermelo", Davide). Poi la forza del boss e la prova generale |
 
 **Il momento che conta è dopo N3:** si fa crescere lo stesso furetto in due modi e si sente se la differenza c'è. Se non si sente, si cambia lì, prima di rifare le mosse.
 

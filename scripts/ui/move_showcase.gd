@@ -127,7 +127,7 @@ func _learners(move: TechniqueData) -> Array:
 		for stage: int in monster.stages.size():
 			if monster.stage_signature_moves(stage).has(move):
 				list.append(row.merged({"how": "firma", "when": "stadio %d" % (stage + 1)}))
-		for pair: Array in [["inizio", monster.start_moves], ["livello", monster.level_moves], ["obiettivo", monster.goal_moves]]:
+		for pair: Array in [["inizio", monster.start_moves], ["livello", monster.level_moves], ["stadio", monster.stage_moves], ["obiettivo", monster.goal_moves]]:
 			for entry: MoveEntry in pair[1]:
 				if entry.move == move:
 					var when: String = ""

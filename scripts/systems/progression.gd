@@ -851,6 +851,8 @@ func new_moves_of(slot: int) -> Array[TechniqueData]:
 	var candidates: Array[TechniqueData] = data.start_move_choices()
 	for entry: MoveEntry in data.level_move_entries():
 		candidates.append(entry.move)
+	for entry: MoveEntry in data.stage_move_entries(_monster_stages[slot] if slot < _monster_stages.size() else 1):
+		candidates.append(entry.move)
 	candidates.append_array(data.later_common_moves(_level_of(slot)))
 	var owned: Array[TechniqueData] = []
 	if slot < _squad_moves.size():

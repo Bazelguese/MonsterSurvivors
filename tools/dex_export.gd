@@ -61,6 +61,9 @@ func _line(data: MonsterData) -> Dictionary:
 	for e: MoveEntry in data.level_moves:
 		if e.exists():
 			level.append({"level": e.level, "move": _move(e.move, data, 0)})
+	for e: MoveEntry in data.stage_moves:
+		if e.exists():
+			level.append({"level": 0, "stage": e.stage, "move": _move(e.move, data, e.stage - 1)})
 	var goal: Array = []
 	for e: MoveEntry in data.goal_moves:
 		if e.exists():

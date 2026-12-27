@@ -703,6 +703,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			_throw_leaves(a, b, size, technique, attack, thorns, monster)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
+			attack.latches = technique.latches
+			if technique.latch_bonus > 0.0:
+				attack.armor_break_bonus = technique.latch_bonus
+				attack.armor_break_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.DISCHARGE:
 			# Blow a Fuse: il cerchio attorno al mostro, grande quanto era

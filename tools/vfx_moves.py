@@ -1413,6 +1413,67 @@ class TrapSnap(Snap):
             frame.glow(0, -26, 34.0, 0.8 * (1.0 - u / 0.16))
 
 
+class LatchOn(Effect):
+    """Latch On: due file di denti si chiudono sul nemico e non mollano: tremano e tirano finche' durano."""
+
+    SIZE = (56, 52)
+    ORIGIN = (28, 44)
+    SECONDS = 1.3
+    RADIUS = 2.3  # piu' grande del raggio della mossa: la bocca resta alta quanto un nemico
+    BITE = 0.12
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        u = self.t - self.BITE
+        shut = clamp01(self.t / self.BITE) ** 2
+        alpha = 1.0 - clamp01((self.t - self.SECONDS + 0.2) / 0.18)
+        gap = 13.0 * (1.0 - shut)
+        tug = 1.6 * math.sin(u * 24.0) * clamp01(1.2 - u) if u > 0.0 else 0.0
+        wide, middle = 15.0, -13.0
+        for way in (-1, 1):
+            points = []
+            for s in np.linspace(-1.0, 1.0, 9):
+                points.append((tug + s * wide, middle + way * (gap + 9.0 * (1.0 - s * s) + 0.5)))
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                capsule(frame, ax, ay, bx, by, 2.4, 2, MAIN, alpha)
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                frame.line(ax, ay + way, bx, by + way, 5, MAIN, alpha)
+            for k in range(5):
+                s = (k - 2.0 + (0.5 if way > 0 else 0.0)) / 2.6
+                if abs(s) > 0.92:
+                    continue
+                x, base = tug + s * wide, middle + way * (gap + 9.0 * (1.0 - s * s))
+                fang = (11.0 if k in (1, 3) else 7.5) * (1.0 - 0.4 * s * s)
+                frame.tri(x - 2.6, base, x + 2.6, base, x - s * 2.0, base - way * fang, 6, GREY, alpha)
+                frame.line(x - 0.6, base, x - s * 2.0, base - way * (fang - 1.0), 7, GREY, alpha)
+        if 0.0 <= u < 0.1:
+            star(frame, tug, middle, 9 - 60 * u)
+            frame.glow(tug, middle, 14.0, 0.6 * (1.0 - u / 0.1))
+
+
+class LatchOn3D:
+    """La presa: i denti in piedi addosso al nemico, e la terra che i due smuovono tirando."""
+
+    RADIUS = LatchOn.RADIUS
+    GROUND = None
+    BODY = "latch_on"
+    LIGHT = (0.7, 1.6, LatchOn.BITE, 0.2)
+
+    @staticmethod
+    def particles():
+        r = Rng(421)
+        out = Emitter()
+        for _ in range(12):
+            turn = around(r)
+            push = r.range(30, 90)
+            out.add(SPARK, (r.range(-6, 6), r.range(8, 20), 2), (math.cos(turn) * push, r.range(20, 110), math.sin(turn) * push), r.range(0.15, 0.35), delay=LatchOn.BITE)
+        for k in range(18):
+            turn = around(r)
+            push = r.range(15, 45)
+            out.add(DUST, (math.cos(turn) * 8, 2, math.sin(turn) * 5), (math.cos(turn) * push, r.range(8, 30), math.sin(turn) * push), r.range(0.3, 0.55), r.range(1.6, 2.6), GREY, step=r.pick([3, 4]), delay=LatchOn.BITE + r.range(0.05, 0.9))
+        return out
+
+
 class TrapSnap3D:
     """La tagliola: il ferro in piedi, le scintille del morso e la terra che salta."""
 
@@ -1661,6 +1722,8 @@ MOVE_SHEETS.update({"crystal_drop": CrystalHit, "flytrap": Flytrap, "flytrap3d_g
 MOVE_VOLUMES.update({"crystal_drop3d": CrystalHit3D, "flytrap3d": Flytrap3D})
 
 # Le trappole che scattano nel duello: il foglio di libreria e' gia' la parte in piedi.
+MOVE_SHEETS.update({"latch_on": LatchOn})
+MOVE_VOLUMES.update({"latch_on3d": LatchOn3D})
 MOVE_SHEETS.update({"trap_snap": TrapSnap, "flytrap_snap": FlytrapSnap, "tripwire_snap": TripwireSnap, "puffball_snap": PuffballSnap})
 MOVE_VOLUMES.update({"trap_snap3d": TrapSnap3D, "flytrap_snap3d": FlytrapSnap3D, "tripwire_snap3d": TripwireSnap3D, "puffball_snap3d": PuffballSnap3D})
 
@@ -1668,6 +1731,7 @@ MOVE_VOLUMES.update({"trap_snap3d": TrapSnap3D, "flytrap_snap3d": FlytrapSnap3D,
 MOVE_LINKS = {
     "air/wind_shear": "wind_shear",
     "body/whiplash": "whiplash",
+    "body/latch_on": "latch_on",
     "signatures/ravage": "ravage",
     "body/grapple": "grapple",
     "air/slipstream": "slipstream",

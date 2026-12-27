@@ -39,13 +39,14 @@ const TARTARUGA: MonsterData = preload("res://data/monsters/tartaruga_cyborg.tre
 ## spinti da Battering Ram.
 const RAMPART: TechniqueData = preload("res://data/moves/earth/rampart.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
-## Le mosse nuove: [mossa, gesto, riga della tartaruga (livello, o l'obiettivo)].
+## Le mosse nuove: [mossa, gesto, riga della tartaruga (livello, o l'obiettivo;
+## nessuno dei due = dal passo N7 la tartaruga non la impara)].
 const NEW_MOVES: Array = [
 	[IRONCLAD, TechniqueData.Gesture.TAMER_GUARD, 6, MoveEntry.Goal.NONE],
-	[BAYONET_CHARGE, TechniqueData.Gesture.DASH, 9, MoveEntry.Goal.NONE],
+	[BAYONET_CHARGE, TechniqueData.Gesture.DASH, 0, MoveEntry.Goal.NONE],
 	[RAILSHOT, TechniqueData.Gesture.LONG_LINE, 12, MoveEntry.Goal.NONE],
 	[TRIPWIRE, TechniqueData.Gesture.TRAP, 0, MoveEntry.Goal.TRAP_CATCHES],
-	[COUP_DE_GRACE, TechniqueData.Gesture.SINGLE_STRIKE, 0, MoveEntry.Goal.HOOKED_CLAMP_BITES],
+	[COUP_DE_GRACE, TechniqueData.Gesture.SINGLE_STRIKE, 0, MoveEntry.Goal.NONE],
 ]
 ## Le mosse con le alterazioni accese in questo passo, e quali sono (quelle
 ## nel gioco di ognuna, scritte a mano da MOSSE.md).
@@ -226,6 +227,10 @@ func _check_data() -> void:
 		_check(tag, "lascia l'armatura rotta" if breaks else "lascia solo il segno, non l'armatura rotta", move.leaves_element_state == breaks, "")
 		var entry: MoveEntry = _turtle_row(move.display_name)
 		var where: String = ("livello %d" % row[2]) if row[2] > 0 else "obiettivo \"%s\"" % (entry.goal_text if entry != null else "?")
+		if row[2] == 0 and row[3] == MoveEntry.Goal.NONE:
+			_check(tag, "la tartaruga non la impara più", entry == null, "")
+			_check(tag, "la descrizione si scrive: \"%s\"" % TechniqueInfo.describe(move), TechniqueInfo.describe(move) != "", "")
+			continue
 		var row_ok: bool = entry != null and entry.move == move and entry.exists()
 		if row[2] > 0:
 			row_ok = row_ok and entry.level == row[2]
@@ -241,7 +246,7 @@ func _check_data() -> void:
 		_check(move.display_name, "le sue alterazioni nel gioco (%s)" % ", ".join(names), names == PackedStringArray(row[1]), "attese %s" % ", ".join(PackedStringArray(row[1])))
 	# Tutte le righe della lista della tartaruga hanno un file.
 	var missing: PackedStringArray = PackedStringArray()
-	for entry: MoveEntry in TARTARUGA.start_moves + TARTARUGA.level_moves + TARTARUGA.goal_moves:
+	for entry: MoveEntry in TARTARUGA.start_moves + TARTARUGA.level_moves + TARTARUGA.goal_moves + TARTARUGA.stage_moves:
 		if not entry.exists():
 			missing.append(entry.planned_name)
 	_check("dati", "tutte le righe della lista della tartaruga hanno un file", missing.is_empty(), ", ".join(missing))
@@ -960,7 +965,7 @@ func _walk_speed() -> float:
 
 # La riga della tartaruga (a livello o da obiettivo) col nome dato.
 func _turtle_row(name: String) -> MoveEntry:
-	for entry: MoveEntry in TARTARUGA.level_moves + TARTARUGA.goal_moves:
+	for entry: MoveEntry in TARTARUGA.level_moves + TARTARUGA.goal_moves + TARTARUGA.stage_moves:
 		if entry.planned_name == name:
 			return entry
 	return null

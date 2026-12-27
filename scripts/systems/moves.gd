@@ -192,6 +192,7 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_ensure_size(stages.size())
 	for slot: int in stages.size():
 		_stages[slot] = stages[slot]
+		_offer_stage_moves(slot, false)
 
 
 ## Da collegare al segnale level_changed dei Livelli dei mostri: le righe della
@@ -230,6 +231,7 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	for entry: MoveEntry in data.level_move_entries():
 		if entry.level <= _levels[monster]:
 			_add_pending(monster, entry.move, true)
+	_offer_stage_moves(monster, true)
 	# Gli obiettivi ripartono da zero (risposta 6 di Davide).
 	_reset_goals(monster)
 	_emit_goal_progress(monster)
@@ -311,7 +313,7 @@ func on_gift_moves_wanted() -> void:
 			for move: TechniqueData in _refused[monster] + _left_behind[monster] + _squad[monster].signature_moves_at(_stages[monster]):
 				if not (_moves[monster] as Array).has(move) and not lost.has(move):
 					lost.append(move)
-			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].goal_moves:
+			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].stage_move_entries(_stages[monster]) + _squad[monster].goal_moves:
 				if entry != null and entry.move != null and not (_seen[monster] as Dictionary).has(entry.move) and not (_moves[monster] as Array).has(entry.move) and not lost.has(entry.move) and not next.has(entry.move):
 					next.append(entry.move)
 			for move: TechniqueData in _squad[monster].later_common_moves(_levels[monster]):
@@ -611,6 +613,14 @@ func _offer_next() -> void:
 
 
 # La mossa move diventa imparabile per il mostro monster (una volta sola).
+# Le mosse che arrivano con lo stadio in cui è il mostro.
+func _offer_stage_moves(monster: int, backlog: bool) -> void:
+	if _squad[monster] == null:
+		return
+	for entry: MoveEntry in _squad[monster].stage_move_entries(_stages[monster]):
+		_add_pending(monster, entry.move, backlog)
+
+
 func _add_pending(monster: int, move: TechniqueData, backlog: bool) -> void:
 	var seen: Dictionary = _seen[monster]
 	if move == null or seen.has(move):

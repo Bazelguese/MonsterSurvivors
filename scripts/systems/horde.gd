@@ -119,6 +119,9 @@ signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
 ## Bayonet Charge: lo scatto del mostro source si è fermato addosso a un élite, in at.
 signal charge_stopped(source: int, at: Vector2)
+## Latch On: il mostro source ha preso un nemico (dov'è e quanto è grosso) e lo tiene
+## per tanti secondi (la metà se è un élite). Arriva mentre il colpo parte.
+signal latched(source: int, at: Vector2, radius: float, seconds: float)
 signal charged_struck(count: int, source: int, technique: TechniqueData)
 ## Passo M26. Un colpo che cerca da sé un nemico carico (Thunderhead con la sua
 ## Forma, AttackInfo.seek_radius) è caduto in point: sul carico scelto
@@ -2049,6 +2052,8 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
 		if attack.stun_seconds > 0.0:
 			_stunned_now += 1
+			if attack.latches:
+				latched.emit(attack.source, _pos[i], _radius[i], _stun_left[i])
 	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
 		_apply_armor_break(i, attack.armor_break_bonus, attack.armor_break_seconds)
 	var burns_already: bool = _status[i] & STATUS_BURN != 0

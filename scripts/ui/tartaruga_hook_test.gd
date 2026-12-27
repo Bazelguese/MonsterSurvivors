@@ -114,9 +114,8 @@ func _ready() -> void:
 		elif arg.begins_with("--pose="):
 			_pose = arg.trim_prefix("--pose=").to_int()
 	_data = squad_members[TARTARUGA]
-	for entry: MoveEntry in _data.goal_moves:
-		if entry.goal == MoveEntry.Goal.HOOKED_CLAMP_BITES:
-			_goal_entry = entry
+	# Dal passo N7 la tartaruga non impara più Coup de Grâce: il conto dei morsi resta.
+	_goal_entry = GoalSamples.give_coup_de_grace(_data)
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -441,7 +440,7 @@ func _test_lure() -> void:
 	var reached: Array = _goals.slice(goals_before)
 	_check(group, "l'obiettivo è raggiunto (%d morsi all'amo) → Coup de Grâce" % GOAL_TEST, moves.goal_count(TARTARUGA, MoveEntry.Goal.HOOKED_CLAMP_BITES) == GOAL_TEST and reached.size() == 1 and reached[0][1] == TARTARUGA and reached[0][2] == _goal_entry, "%d morsi" % moves.goal_count(TARTARUGA, MoveEntry.Goal.HOOKED_CLAMP_BITES))
 	# Dal passo M27 Coup de Grâce ha il suo file: va in attesa della pausa, una volta.
-	_check(group, "Coup de Grâce va in attesa della prossima pausa, una volta", moves.pending_moves(TARTARUGA).size() == 1 and moves.pending_moves(TARTARUGA)[0] == _goal_entry.move, "%d in attesa" % moves.pending_moves(TARTARUGA).size())
+	_check(group, "Coup de Grâce va in attesa della prossima pausa, una volta", moves.pending_moves(TARTARUGA).count(_goal_entry.move) == 1, "%d in attesa" % moves.pending_moves(TARTARUGA).size())
 	_check(group, "l'HUD non dice più i morsi all'amo", not hud.shown_goal(TARTARUGA).contains("amo"), "HUD: \"%s\"" % hud.shown_goal(TARTARUGA))
 
 

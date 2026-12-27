@@ -676,6 +676,11 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var reopens_seconds: float = 0.0
 ## Rend, alterazione: gli stati che il nemico ha già ripartono da capo.
 @export var renews_states: bool = false
+## Latch On: il mostro va addosso al nemico preso e non lo molla: restano fermi
+## tutti e due per i secondi dello stordimento, e intanto lui non attacca.
+@export var latches: bool = false
+## Mentre lo tiene, chi è preso subisce questa parte di danno in più da tutti (0.3 = +30%).
+@export var latch_bonus: float = 0.0
 ## Evil Eye: tutti gli stati del nemico durano tante volte quello che resta, ma mai
 ## oltre stretch_max secondi (sugli élite metà dell'allungo). 0 = no.
 @export var stretches_states: float = 0.0

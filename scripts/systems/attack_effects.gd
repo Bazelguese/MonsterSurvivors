@@ -240,6 +240,11 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 	if _charge_stop.is_finite() and technique.skewer > 0.0:
 		b = _charge_stop
 	_charge_stop = Vector2.INF
+	# Latch On: i denti sono addosso a chi ha preso.
+	if _latch_at.is_finite() and technique.latches:
+		a = _latch_at
+		b = _latch_at
+	_latch_at = Vector2.INF
 	var color: Color = technique.type.color
 	var size: float = technique.radius
 	match technique.shape:
@@ -481,12 +486,18 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 		_circle(sheet, a, size, color, seconds)
 
 
+## Da collegare al segnale latched dell'orda.
+func on_latched(_source: int, at: Vector2, _radius: float, _seconds: float) -> void:
+	_latch_at = at
+
+
 ## Da collegare al segnale charge_stopped dell'orda.
 func on_charge_stopped(_source: int, at: Vector2) -> void:
 	_charge_stop = at
 
 
 var _charge_stop: Vector2 = Vector2.INF
+var _latch_at: Vector2 = Vector2.INF
 
 
 ## Da collegare al segnale hit_area_shown del combattimento: un colpo che

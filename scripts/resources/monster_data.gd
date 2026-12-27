@@ -368,6 +368,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var start_moves: Array[MoveEntry] = []
 ## La lista a livello: mossa e livello (MoveEntry.level), in ordine crescente.
 @export var level_moves: Array[MoveEntry] = []
+## La lista a stadio: mosse che vogliono una parte del corpo che arriva
+## evolvendo (MoveEntry.stage). Si propongono come quelle a livello.
+@export var stage_moves: Array[MoveEntry] = []
 ## La lista da obiettivo: mossa e obiettivo (MoveEntry.goal e goal_count).
 @export var goal_moves: Array[MoveEntry] = []
 ## Le mosse comuni, uguali per tutti (data/config/common_moves.tres; vuoto = nessuna).
@@ -489,6 +492,16 @@ func level_move_entries() -> Array[MoveEntry]:
 	var list: Array[MoveEntry] = []
 	for entry: MoveEntry in level_moves:
 		if entry != null and entry.exists() and entry.level > 0:
+			list.append(entry)
+	return list
+
+
+## Le righe della lista a stadio che hanno un file e valgono fino allo stadio
+## stage (3 = tutte).
+func stage_move_entries(stage: int) -> Array[MoveEntry]:
+	var list: Array[MoveEntry] = []
+	for entry: MoveEntry in stage_moves:
+		if entry != null and entry.exists() and entry.stage > 0 and entry.stage <= stage:
 			list.append(entry)
 	return list
 

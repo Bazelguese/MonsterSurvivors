@@ -10,7 +10,6 @@
 [ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="tech_2"]
 [ext_resource type="Resource" path="res://data/moves/lightning/quick_charge.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/moves/lightning/thunderhead.tres" id="tech_4"]
 [ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="vfx_pulse"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
@@ -91,14 +90,6 @@ script = ExtResource("m1_1")
 move = ExtResource("m1_3")
 planned_name = "Tail Sweep"
 level = 12
-
-[sub_resource type="Resource" id="goal_1"]
-script = ExtResource("m1_1")
-move = ExtResource("tech_4")
-planned_name = "Thunderhead"
-goal = 12
-goal_count = 50
-goal_text = "nemici carichi"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
@@ -236,6 +227,6 @@ growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
-goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

@@ -577,6 +577,9 @@ func _test_goals() -> void:
 	var level_config: MonsterLevelsConfig = _levels.config.duplicate() as MonsterLevelsConfig
 	level_config.xp_per_enemy = 0.0
 	_levels.config = level_config
+	# Due conti che dal passo N7 nessun mostro usa: si provano lo stesso.
+	GoalSamples.give_thunderhead(_roster("lemure.tres"))
+	GoalSamples.give_coup_de_grace(_roster("tartaruga_cyborg.tres"))
 	for data: MonsterData in _select.roster.monsters:
 		for entry: MoveEntry in data.goal_moves:
 			if MovesSystem.COUNTED_GOALS.has(entry.goal):

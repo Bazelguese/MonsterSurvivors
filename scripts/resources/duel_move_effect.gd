@@ -40,6 +40,7 @@ enum Kind {
 	SHOVE,  ## un colpo di Squilibrio anche senza debolezza, una volta per giro; fa cadere nelle trappole con falls_on_shove
 	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%)
 	KEEP_NOTCHES,  ## la prossima mossa di chi la lancia usa le tacche senza spenderle
+	LATCH,  ## chi la lancia resta attaccato al boss nel suo turno: tutti i suoi attacchi fanno amount in meno, e lui non interviene
 }
 
 @export var kind: Kind = Kind.LINGER

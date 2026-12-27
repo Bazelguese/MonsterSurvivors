@@ -5411,3 +5411,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La mira delle firme che spendono una riserva dice quanto farebbero adesso, e il colpo fa davvero quel danno (lo controlla la prova). Unfurl accende i rovi, Clamp Down scrive "x4" su chi è all'amo, Third Eye avvisa della fame.
 - Nel duello Heartpiercer dopo Wing Frenzy non spende il battito.
 - Prova nuova: `scenes/tests/test_signatures.tscn`. Numeri scelti da Claude, segnaposto. Prossimo: le liste di chi impara cosa.
+
+## 2026-12-27 — Passo N7: chi impara cosa, e Latch On
+
+- Gli elenchi degli otto mostri ora sono quelli delle schede. Nuovi: Grapple alla medusa (stadio 3), Evil Eye alla lumaca (livello 11), Rend (livello 9) e Tail Sweep (stadio 2) alla tartaruga, Eye Beam (stadio 2) e Latch On (stadio 3) al tasso. Tolti: Thunderhead al lemure, Bayonet Charge e Coup de Grâce alla tartaruga.
+- I due livelli "da decidere" (Evil Eye della lumaca, Rend della tartaruga) li ha scelti Claude.
+- Latch On è una mossa nuova, l'unica delle schede che serviva a uno degli otto e non c'era: ora le mosse sono 98.
+- Lemure e tartaruga hanno un solo obiettivo invece di due. Prossimo: la forza del boss e la prova generale.

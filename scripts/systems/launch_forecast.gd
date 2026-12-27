@@ -151,6 +151,7 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 				return PackedVector2Array([ground, shape.clipped(ground, ground + b - a)])
 			if long_shape:
 				return PackedVector2Array([a, shape.clipped(a, b)])
+			# Latch On: dove salta il mostro lo decide on_latched; il morso resta dov'è il nemico.
 			if move.effect == TechniqueData.Effect.TRAP or move.effect == TechniqueData.Effect.DECOY or move.summons_at_point():
 				landing = shape.nearest_free(a, false)
 	return PackedVector2Array([landing, landing if b == a else b])
@@ -169,7 +170,7 @@ static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2)
 			return b
 		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW:
 			return a
-	if move.pounce_range > 0.0:
+	if move.pounce_range > 0.0 or move.latches:
 		return a
 	if move.step_forward > 0.0:
 		return a + (b - a).normalized() * move.step_forward

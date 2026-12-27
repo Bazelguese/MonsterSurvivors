@@ -47,6 +47,6 @@ text = "Una carica sola: più forte per ogni compagno intervenuto nell'ultimo tu
 damage = 24.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 intervention = SubResource("iv")
+leaves_state = false
 hit_sheet = ExtResource("hit")
 reaction = 0
-leaves_state = false

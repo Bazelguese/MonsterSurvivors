@@ -1710,7 +1710,7 @@ func _end(won: bool) -> void:
 # --- Attacchi del boss ---
 
 func _begin_attack() -> void:
-	_moves.attack_cut = _moves.next_cut
+	_moves.attack_cut = 1.0 - (1.0 - _moves.next_cut) * (1.0 - _moves.latch_cut())
 	if _moves.next_cut > 0.0:
 		_moves.next_cut = 0.0
 		_moves.emit_waiting()

@@ -326,7 +326,7 @@ Niente colpo critico, niente "numero di colpi" come statistica, niente nemici ch
 
 ### Regole uguali per tutte le mosse
 
-*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; le sette comuni sono arrivate con N6; quelle riviste arrivano con N7, un elemento alla volta: fatti tutti gli otto elementi, le mosse di corpo e le firme (2026-12-27).*
+*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; le sette comuni sono arrivate con N6; quelle riviste arrivano con N7, un elemento alla volta: fatti tutti gli otto elementi, le mosse di corpo, le firme e chi impara cosa (2026-12-27).*
 
 1. Quello che cresce ha un massimo, scritto sulla carta.
 2. La seconda volta vale metà (di più con tanta Affinità di chi la dà). Oggi vale per Overclock nel duello.

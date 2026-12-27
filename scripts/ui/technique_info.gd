@@ -38,7 +38,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.damage > 0.0:
 		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
-		parts.append(("%s per ogni passo di chi ci si muove dentro, chi sta fermo non si fa niente" if technique.hurts_walkers else "%s al secondo") % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
+		parts.append(("%s per ogni passo, solo a chi si muove" if technique.hurts_walkers else "%s al secondo") % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
 	if technique.no_launch_hit:
 		parts.append("resta %s s" % _number(technique.duration))
 	if technique.by_zone:
@@ -173,6 +173,10 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("spende la carica sotto terra: piena, danno x%s" % _number(1.0 + technique.burrow_damage_bonus))
 	if technique.hunger_gain > 0.0:
 		parts.append("fa salire la fame")
+	if technique.latches:
+		parts.append("il mostro resta attaccato a lui: fermi tutti e due, e intanto non attacca")
+	if technique.latch_bonus > 0.0:
+		parts.append("finché lo tiene, chi è preso subisce +%d%% di danno" % roundi(technique.latch_bonus * 100.0))
 	if technique.avenge_bonus > 0.0:
 		parts.append("x%s se il domatore è stato colpito negli ultimi %s s" % [_number(1.0 + technique.avenge_bonus), _number(technique.avenge_seconds)])
 	if technique.crack_seconds > 0.0:
@@ -261,7 +265,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.holds_fallen:
 		parts.append("chi è a terra lì dentro ci resta finché non si richiude")
 	if technique.longer_with_element > 0.0:
-		parts.append("ogni altra mossa %s la fa durare %s s in più, al massimo %s" % ["del suo elemento", _number(technique.longer_with_element), _number(technique.longer_max)])
+		parts.append("ogni altra mossa del suo elemento la allunga di %s s, al massimo %s" % [_number(technique.longer_with_element), _number(technique.longer_max)])
 	if technique.state_inside_only:
 		parts.append("solo finché ci sta dentro")
 	if technique.one_per_monster:

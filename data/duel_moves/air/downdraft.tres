@@ -21,6 +21,6 @@ opening = ExtResource("opening")
 text = "Un gran colpo dall'alto. Quando chiude consuma il confuso."
 damage = 50.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 4
-attack_only = true

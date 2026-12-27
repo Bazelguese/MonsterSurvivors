@@ -349,6 +349,7 @@ Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, 
 | --- | --- | --- | --- | --- | --- | --- |
 | Morso | **Snap** | Schiocco | Cono | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
 | Morso | **Chomp** | Morso | Colpo singolo forte | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
+| Morso | **Latch On** | Non mollare la presa | Colpo singolo forte | Salta addosso a un nemico e non lo molla: restano fermi tutti e due per 4 secondi (2 se è un élite) e intanto il mostro non attacca. Se il nemico cade, è subito libero. Niente danno né segno | Media | nuova del passo N7 (2026-12-27), al posto di Snap. Alterazione: **Stato più forte:** finché lo tiene, il nemico prende il 30% di danno in più |
 | Artigli e zampe | **Flurry** | Raffica di graffi | Colpo singolo forte | Graffi a raffica sul nemico più vicino | Leggera | nuova |
 | Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto che riapre le ferite: chi brucia, o è dentro un'area che fa danno, prende subito 2 secondi di quel danno in più, senza accorciarlo | Media | nuova |
 | Coda | **Whiplash** | Colpo di frusta | Linea lunga | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
@@ -699,7 +700,7 @@ Come si sceglie:
 | Carattere | Quando vale | Mosse |
 | --- | --- | --- |
 | **Apripista** (9) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Stuzzica, Wing Buffet |
-| **Ancora** (8) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Spallata, Thunderhead, Transfix |
+| **Ancora** (9) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Latch On, Spallata, Thunderhead, Transfix |
 | **Spalla** (14) | se ne ha una dopo | Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
 | **Perno** (8) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
 | **Valanga** (8) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stormcatcher |

@@ -720,7 +720,7 @@ const TABLE: Dictionary = {
 	"corruption/wither": [P, CLOSE, 6000], "corruption/grave_burst": [P, CLOSE, 48],
 	"signatures/third_eye": [L, PREP, 0], "signatures/ravage": [P, CLOSE, 40],
 	"body/whiplash": [L, CLOSE, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 0],
-	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/chomp": [M, CLOSE, 26],
+	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/latch_on": [M, PREP, 0], "body/chomp": [M, CLOSE, 26],
 	"body/rend": [M, CLOSE, 22], "body/tail_sweep": [M, PUSH, 26], "body/feather_dart": [M, PUSH, 20],
 	"body/eye_beam": [M, CLOSE, 18],
 	# Battering Ram a vita piena: 26 + 30%.
@@ -755,13 +755,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 97, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 98, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 97, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 98, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -1381,6 +1381,15 @@ func _check_body() -> void:
 	_next_round()
 	_same(_duel._tamer_hp, 100 - 3 * 5 - 3 * 10, "il primo attacco del boss fa metà, il secondo è intero")
 	_check(is_zero_approx(_duel._moves.next_cut), "e poi è finito")
+	_with(TASSO, ["body/latch_on", "corruption/bloodlust"])
+	var able: bool = _duel._help.is_able(0)
+	_same(_use(0, 1), 0, "Latch On: niente danno")
+	_check(able and not _duel._help.is_able(0), "chi resta attaccato al boss non può intervenire")
+	_check(_duel._moves.waiting().has("gli stanno attaccati: −25%"), "e lo si legge fra le cose del boss")
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 100 - 6 * 8, "tutti gli attacchi del turno fanno il 25% in meno (10 → 8)")
+	_check(_duel._help.is_able(0) and _duel._moves.latched.is_empty(), "poi molla, e torna a difendere")
 	_with(TASSO, ["body/chomp"], 0.4)
 	_states().apply(S.CORRUPTED)
 	_same(_use(0, 1), 61, "Chomp con il suo stato: +60% (fame +12%, e il +30% per tutti)")

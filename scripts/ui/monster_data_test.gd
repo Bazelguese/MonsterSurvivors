@@ -36,8 +36,10 @@ const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 74
-const CATALOG_EXISTING: int = 74
+const CATALOG_TOTAL: int = 72
+const CATALOG_EXISTING: int = 72
+## Mosse che dal passo N7 nessuna delle 8 linee impara: aspettano i mostri che verranno.
+const WAITING: Array[String] = ["lightning/thunderhead.tres", "metal/bayonet_charge.tres", "metal/coup_de_grace.tres"]
 const SIGNATURE_TOTAL: int = 16
 const SIGNATURE_EXISTING: int = 16
 
@@ -247,13 +249,15 @@ func _check_all_lines() -> void:
 		if move != null and move.move_kind != TechniqueData.MoveKind.NONE and move.move_kind != TechniqueData.MoveKind.SIGNATURE and not listed_files.has(move) and catalog.has(move.display_name) and not catalog[move.display_name]:
 			ready.append(file)
 			continue
+		if WAITING.has(file) and not listed_files.has(move):
+			continue
 		if move == null or move.move_kind == TechniqueData.MoveKind.NONE or not listed_files.has(move):
 			orphans.append(file)
 			continue
 		var signature_folder: bool = file.get_base_dir() == SIGNATURES_FOLDER
 		if signature_folder != (move.move_kind == TechniqueData.MoveKind.SIGNATURE):
 			orphans.append(file + " (cartella)")
-	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + monsters[0].common_moves.entries.size() + ready.size() and orphans.is_empty(), ", ".join(orphans))
+	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + monsters[0].common_moves.entries.size() + ready.size() + WAITING.size() and orphans.is_empty(), ", ".join(orphans))
 	if not ready.is_empty():
 		print("Mosse col file ma non ancora nelle righe dei mostri (%d): %s" % [ready.size(), ", ".join(ready)])
 	# Nessuna mossa ha più il nome italiano di prima: ogni file ha il nome
@@ -324,7 +328,7 @@ func _print_missing() -> void:
 	for data: MonsterData in monsters:
 		var parts: PackedStringArray = PackedStringArray()
 		var count: int = 0
-		var groups: Array = [["firme", data.signatures_at(2)], ["gruppo d'inizio", data.start_moves], ["a livello", data.level_moves], ["da obiettivo", data.goal_moves]]
+		var groups: Array = [["firme", data.signatures_at(2)], ["gruppo d'inizio", data.start_moves], ["a livello", data.level_moves], ["da obiettivo", data.goal_moves], ["a stadio", data.stage_moves]]
 		for group: Array in groups:
 			var missing: PackedStringArray = PackedStringArray()
 			for entry: MoveEntry in group[1]:
@@ -374,12 +378,13 @@ func _who(data: MonsterData) -> String:
 	return data.name_at(0)
 
 
-## Le mosse delle tre liste (gruppo d'inizio, a livello, da obiettivo).
+## Le mosse delle liste (gruppo d'inizio, a livello, da obiettivo, a stadio).
 func _learnable(data: MonsterData) -> Array[MoveEntry]:
 	var list: Array[MoveEntry] = []
 	list.append_array(data.start_moves)
 	list.append_array(data.level_moves)
 	list.append_array(data.goal_moves)
+	list.append_array(data.stage_moves)
 	return list
 
 
