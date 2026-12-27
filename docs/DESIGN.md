@@ -817,7 +817,13 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **3 mostri** (Specialista) | 100%, 5,8 | 93%, 5,9 | 100%, 6,8 | 100%, 6,6 |
 | **4 mostri** (Stratega) | 100%, 5,7 | 95%, 5,5 | 100%, 5,4 | 100%, 6,1 |
 
-*Le due cose insieme si rimisurano alla fine del passo N7.*
+*Con le dieci statistiche e le mosse riviste (2026-12-27, dopo il passo N7; mostri al livello 12, 60 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene, poi i giri in media scegliendo bene). La forza del boss è quella messa al passo N4, nel gruppo "Le dieci statistiche" di `duel.tres`: con le mosse riviste non è servito toccarla:*
+
+| Squadra | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 42 / 90 / 95%, 8,8 | 40 / 83 / 85%, 8,4 | 43 / 87 / 97%, 10,9 | 38 / 87 / 85%, 9,8 |
+| **3 mostri** (Specialista) | 13 / 88 / 100%, 6,0 | 25 / 80 / 87%, 7,2 | 20 / 80 / 100%, 6,9 | 40 / 77 / 92%, 6,8 |
+| **4 mostri** (Stratega) | 7 / 80 / 100%, 5,8 | 18 / 77 / 92%, 6,2 | 8 / 82 / 100%, 6,5 | 40 / 80 / 95%, 6,5 |
 
 *Nella brughiera la squadra arriva molto cresciuta e il duello finiva al 2° o 3° giro: lì il boss ha **2250 di vita all'inizio e 3000 alle 20:00** (scelta di Claude, da confermare; il rapporto è quello deciso da Davide, all'inizio il 75% di quella finale). Misurato con cinque squadre prese da partite automatiche: con 2 roccaforti 4-7 giri, con 5 roccaforti 3-4 giri e si vince quasi sempre. Rimisurato il 2026-12-25 col round nuovo, con tre squadre vere entrate a 2 roccaforti: 4-7 giri, e 11 casi su 12 vinti dal 90% in su. Rimisurato il 2026-12-26 con le classi, con sei squadre vere contro i quattro boss: 4-9 giri, e 23 casi su 24 vinti dal 90% in su. Una squadra senza nessuna mossa superefficace sul boss perde spesso, se non usa bene gli interventi.*
 

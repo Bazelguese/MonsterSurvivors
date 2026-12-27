@@ -11,7 +11,7 @@ extends RefCounted
 const CHECKS: int = 26
 const MOVES: String = "res://data/moves"
 const TEST_MOVES: String = "test"
-const MOVE_COUNT: int = 97
+const MOVE_COUNT: int = 98
 const FLASH_STEP: TechniqueData = preload("res://data/moves/metal/bayonet_charge.tres")
 const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
 const FLECHE: TechniqueData = preload("res://data/moves/signatures/fleche.tres")
