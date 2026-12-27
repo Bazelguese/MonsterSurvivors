@@ -31,6 +31,9 @@ const OLD_GATE_SECTIONS: PackedStringArray = ["monotipo", "mista"]
 @export var counts_for_gate: bool = false
 ## Quando cade il domatore il riepilogo aspetta questi secondi veri, se no coprirebbe la caduta.
 @export var fall_seconds: float = 0.0
+## Se a fine run si legge tutto anche sullo schermo. Nel gioco vero no: lì c'è EndScreen, e il
+## registro finisce solo nel file e nel pannello Output.
+@export var on_screen: bool = true
 
 @onready var _panel: PanelContainer = %SummaryPanel
 @onready var _text: Label = %SummaryText
@@ -440,7 +443,9 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 	var report: String = _build_report(survived, elapsed)
 	_text.text = report + ("\n\nR: nuova run con la stessa squadra\nC: cambia squadra" if not _squad_names.is_empty() else "\n\nR: nuova run")
 	_text.add_theme_color_override(&"font_color", Color(0.6, 1.0, 0.6) if survived else Color(1.0, 0.65, 0.5))
-	if survived or _squad_down or fall_seconds <= 0.0:
+	if not on_screen:
+		pass
+	elif survived or _squad_down or fall_seconds <= 0.0:
 		_panel.visible = true
 	else:
 		get_tree().create_timer(fall_seconds).timeout.connect(_panel.show)

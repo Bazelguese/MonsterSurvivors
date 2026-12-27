@@ -26,6 +26,8 @@ blends = Dictionary[StringName, float]({
 &"fall": 0.08,
 &"hit": 0.05,
 &"idle": 0.35,
+&"bow": 0.4,
+&"command": 0.3,
 &"loom": 0.3,
 &"roar": 0.12,
 &"run": 0.15,
@@ -37,7 +39,6 @@ blends = Dictionary[StringName, float]({
 strike_at = Dictionary[StringName, float]({
 &"cast": 1.0667,
 &"die": 3.3,
-&"emerge": 1.1,
 &"fall": 0.8,
 &"grabL": 4.0,
 &"grabR": 4.0,
@@ -84,6 +85,9 @@ strike_hand = Dictionary[StringName, String]({
 &"sweepL": "FL",
 &"sweepR": "FR"
 })
+arise_at = Array[float]([0.75, 3.34, 3.87, 4.46, 4.86])
+arise_hands = Array[String](["FR", "FR", "FL", "BR", "BL"])
+arise_out_at = 5.0
 grip_at = Dictionary[StringName, float]({
 &"grabL": 0.8,
 &"grabR": 0.8

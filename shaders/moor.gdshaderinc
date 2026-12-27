@@ -21,6 +21,10 @@ uniform vec3 fog_color : source_color = vec3(0.1);
 uniform vec3 day_tint = vec3(1.0);
 uniform vec2 fog_span = vec2(30.0, 66.0);
 
+// Dove sbuca il gigante alle 20:00 le costruzioni sprofondano: x, z, raggio, di quanto sono scese.
+uniform vec4 sunk = vec4(0.0);
+float sunken(vec2 p) { return distance(p, sunk.xy) < sunk.z ? sunk.w : 0.0; }
+
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);

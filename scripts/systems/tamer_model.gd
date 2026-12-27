@@ -32,6 +32,9 @@ const GUARD: StringName = &"guard"
 const READY: StringName = &"ready"
 const WIN: StringName = &"win"
 const AFTER: StringName = &"after"
+## Solo nelle scene: cammina piano; si china verso la terra e si ritrae.
+const WALK: StringName = &"walk"
+const STOOP: StringName = &"stoop"
 const LIGHT_CUTS: int = 8
 ## Le ossa che si muovono quando il gesto lo fa solo la parte alta: il braccio destro continua la corsa.
 const UPPER: Array[String] = ["spine", "chest", "neck", "head", "armL", "foreL", "handL"]
@@ -72,6 +75,9 @@ var _upper: PackedInt32Array = PackedInt32Array()
 ## Il gesto della parte alta mentre le gambe corrono o stringono la sella: quale (vuoto = nessuno), a che
 ## punto è, quanta forza ha adesso e quanta può averne, verso dove (zero = dove va).
 var _over: StringName = &""
+# Il movimento che gli dà una scena (vuoto = decide da sé), e a che velocità cammina.
+var _acting: StringName = &""
+var _act_speed: float = 0.0
 var _over_at: float = 0.0
 var _over_share: float = 0.0
 var _over_most: float = 1.0
@@ -141,6 +147,20 @@ func body() -> MeshInstance3D:
 	return _mesh
 
 
+## In una scena fa questo movimento e basta, finché non si chiama con &"": speed = a che velocità cammina.
+func act(movement: StringName, speed: float) -> void:
+	_act_speed = speed
+	if movement == _acting:
+		return
+	_acting = movement
+	_over = &""
+	if movement != &"":
+		_velocity = Vector2.ZERO
+		_speed = 0.0
+		_player.play(movement, config.settle_seconds)
+		_player.seek(0.0)
+
+
 ## Le colline su cui si piega l'ombra (null = piatto).
 func set_terrain(terrain: TerrainData) -> void:
 	_terrain = terrain
@@ -151,10 +171,14 @@ func _process(delta: float) -> void:
 	var step: float = delta * _sim_speed
 	_hit_rest = maxf(_hit_rest - step, 0.0)
 	_ran_for = _ran_for + step if _runs() else _ran_for
-	if not _is_busy():
-		_go_on()
-	_glance_sometimes(step)
 	var pace: float = 1.0
+	if _acting != &"":
+		if _acting == WALK:
+			pace = _act_speed / config.walk_speed
+	else:
+		if not _is_busy():
+			_go_on()
+		_glance_sometimes(step)
 	if _player.current_animation == RUN:
 		pace = maxf(_speed / config.run_speed, config.run_slowest)
 	_player.advance(step * pace)
@@ -295,6 +319,11 @@ func paint(what: StringName, value: Variant) -> void:
 
 func painted(what: StringName) -> Variant:
 	return _body.get_shader_parameter(what)
+
+
+## Più vicino di così alla camera si dissolve (la mappa); 0 = mai.
+func fade_near(distance: float) -> void:
+	_body.set_shader_parameter(&"near_fade", distance)
 
 
 func shade(what: StringName, value: Variant) -> void:

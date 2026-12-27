@@ -60,6 +60,12 @@ func _check(ok: bool, what: String) -> void:
 	print("  %s %s" % ["ok" if ok else "NO", what])
 
 
+# Tutto il riquadro sta fuori dal cerchio in basso a destra.
+func _off_dial(control: Control) -> bool:
+	var rect: Rect2 = control.get_global_rect()
+	return rect.end.distance_to(get_viewport().get_visible_rect().end) > HudCorner.RADIUS
+
+
 func _frames(count: int) -> void:
 	for n: int in count:
 		await get_tree().process_frame
@@ -173,6 +179,7 @@ func _check_offers() -> void:
 	_check(_row(cards[1]) == "Livello a cui entra 4 ▶ 1" and _row(cards[2]) == "Scelte di level-up saltate 1", "Patto puro e della rinuncia: %s / %s" % [_row(cards[1]), _row(cards[2])])
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	_check(cards[2].get_global_rect().end.x <= view.x and cards[2].position.x > cards[1].position.x and _screen.click_point(-1).y < view.y - PactScreen.VEIL_ENDS_ABOVE, "le fasce a scalare dentro lo schermo, \"Rifiuta\" sopra la striscia dei mostri")
+	_check(_off_dial(_screen._decline_button), "\"Rifiuta\" non sale sullo spicchio del domatore")
 	# Il ritardo conta da quando il patto si apre: lo si riapre qui, per non
 	# dipendere da quanto ci hanno messo i controlli di prima.
 	_screen.on_pact_changed(true)

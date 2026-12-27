@@ -60,6 +60,11 @@ const WINDUP_LIFT: float = 0.6
 ## (quota della distanza), poi si stringe a metà tante volte.
 const PUNCH_STEP: float = 0.02
 const PUNCH_HALVINGS: int = 6
+## Nelle scene: quanto l'occhio sta sopra il terreno, quanto si sente la scossa (è più vicina), e di quanto
+## sono inclinati al minimo gli sprite.
+const SCENE_MARGIN: float = 0.35
+const SCENE_SHAKE: float = 0.4
+const SCENE_SPRITES: float = 2.0
 
 @export var config: CameraConfig
 ## La telecamera girata dal giocatore; vuoto = la camera di prima, fissa a nord.
@@ -145,6 +150,8 @@ var _opened: float = 1.0
 var _shared: Vector2 = Vector2.INF
 var _shared_view: Vector3 = Vector3.ZERO
 var _also: Vector2 = Vector2.INF
+# Una scena la porta dove vuole (on_directed): intanto niente la muove.
+var _directed: bool = false
 # Dopo il colpo finale la camera torna alla vista classica con calma.
 var _returning: bool = false
 
@@ -160,6 +167,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _directed:
+		_shake_time += delta
+		_shake_left = maxf(_shake_left - delta, 0.0)
+		return
+	if fov != config.fov_degrees:
+		# Di ritorno da una scena.
+		fov = lerpf(fov, config.fov_degrees, 1.0 - exp(-config.return_speed * delta))
+		if absf(fov - config.fov_degrees) < SNAP_DEGREES:
+			fov = config.fov_degrees
 	if _mode == Mode.BURST:
 		_phase_time += delta
 		_landing = maxf(_landing - delta, 0.0)
@@ -497,6 +513,48 @@ func on_shaken(amount: float) -> void:
 		_shake_left = config.shake_seconds * 2.0
 
 
+## Da collegare al segnale framed dell'ingresso nella tana, a ogni fotogramma: guarda look (nel mondo)
+## con quell'inclinazione (sotto zero = dal basso), girata, a quella distanza, con quella lente. L'occhio
+## resta sopra il terreno.
+func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens: float) -> void:
+	_directed = true
+	fov = lens
+	_offset = Vector2(look.x, look.z) - _tamer
+	_lift = look.y
+	_tilt = tilt
+	_turn = turn
+	_distance = distance
+	var eye: Vector3 = look + Basis(Vector3.UP, deg_to_rad(turn)) * CameraConfig.eye_offset_for(tilt, distance)
+	if terrain != null:
+		eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
+	var seen: Vector3 = look - eye
+	_eye_tilt = rad_to_deg(atan2(-seen.y, Vector2(seen.x, seen.z).length()))
+	if _shake_left > 0.0:
+		var amount: float = _shake * minf(_shake_left / maxf(config.shake_seconds, 0.001), 1.0) * _shake_share
+		eye += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 53.0) * 0.5, cos(_shake_time * 47.0)) * amount * SCENE_SHAKE
+		if terrain != null:
+			eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
+	global_position = eye
+	rotation_degrees = Vector3(-_eye_tilt, turn, 0.0)
+	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.
+	_sent_tilt = maxf(_eye_tilt, SCENE_SPRITES)
+	_sent_turn = turn
+	tilt_changed.emit(_sent_tilt)
+	turn_changed.emit(turn)
+
+
+## La scena è finita: torna alla vista classica da dov'è (at_once = subito), girata come dice turn.
+func on_released(turn: float, at_once: bool) -> void:
+	_directed = false
+	_look_turn = turn
+	_turn = turn + rad_to_deg(angle_difference(deg_to_rad(turn), deg_to_rad(_turn)))
+	_returning = not at_once
+	_snap = at_once
+	if at_once:
+		fov = config.fov_degrees
+	_emit_ground_view()
+
+
 ## Da collegare al segnale shake_share_changed delle Opzioni. Mai più di 1: accanto alle rocce
 ## il margine della telecamera è misurato sulla scossa intera.
 func on_shake_share_changed(share: float) -> void:
@@ -768,6 +826,8 @@ func _ease_punch(delta: float) -> void:
 
 
 func _apply() -> void:
+	if _directed:
+		return
 	var look: Vector3 = Vector3(_tamer.x + _offset.x, _lift, _tamer.y + _offset.y)
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
 	if _shake_left > 0.0:

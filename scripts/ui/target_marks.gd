@@ -114,6 +114,11 @@ func on_monster_targeted(monster: int, _attack: int, active: bool) -> void:
 var _field: PackedInt32Array = PackedInt32Array()
 
 
+## Da collegare al segnale staged_changed dell'ingresso nella tana: nella scena non si vedono.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
+
+
 ## Da collegare al segnale field_changed della riserva.
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
 	_field = field

@@ -12,6 +12,8 @@ def around(*spots):
     return [(math.cos(math.radians(a)) * far, math.sin(math.radians(a)) * far) for a, far in spots]
 
 
+# L'articolo di ogni luogo, per le frasi ("Liberi la Torbiera", "alla Torbiera").
+ARTICLES = {"stones": "il", "oak": "la", "springs": "la", "tower": "la", "ridge": "la", "mill": "il", "bog": "la", "nest": "il"}
 RIDGE_TURN = -35.0  # da che parte è lunga la Cresta
 PLACES = [  # file, nome, che cosa c'è in mezzo, centro, dove si accende il premio, da dove arriva
     # l'orda (vuoto = da ogni lato), se si vede uscire da lì, forma (mezza lunghezza, mezza
@@ -204,6 +206,7 @@ for name, label, landmark, center, spot, gates, sprout, half in PLACES:
 [resource]
 script = ExtResource("1")
 display_name = "{label}"
+article = "{ARTICLES[name]}"
 landmark = {landmark}
 center = Vector2({number(center[0])}, {number(center[1])})
 radius = {half[0] if half else RADIUS}

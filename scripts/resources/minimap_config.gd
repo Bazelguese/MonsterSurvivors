@@ -27,10 +27,14 @@ extends Resource
 ## Grandezza della scritta del conteggio sotto il cerchio.
 @export var count_text_size: int = 0
 
+## Quanto è alta la bandierina del segno messo sulla mappa.
+@export var flag_size: float = 0.0
+
 @export_group("Colori")
 @export var back_color: Color = Color.BLACK
 @export var rim_color: Color = Color.WHITE
 @export var horde_color: Color = Color.WHITE
 @export var elite_color: Color = Color.WHITE
 @export var pact_color: Color = Color.WHITE
+@export var flag_color: Color = Color.WHITE
 @export var tamer_color: Color = Color.WHITE

@@ -1,0 +1,198 @@
+[gd_resource type="Resource" script_class="ZonesEntranceConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_entrance_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_shot.gd" id="2"]
+[ext_resource type="Resource" path="res://data/sounds/lair_wind.tres" id="wind"]
+[ext_resource type="Resource" path="res://data/sounds/lair_snatch.tres" id="snatch"]
+[ext_resource type="Resource" path="res://data/sounds/lair_hand.tres" id="hand"]
+[ext_resource type="Resource" path="res://data/sounds/lair_plant.tres" id="plant"]
+[ext_resource type="Resource" path="res://data/sounds/lair_slam.tres" id="slam"]
+[ext_resource type="Resource" path="res://data/sounds/lair_rise.tres" id="rise"]
+[ext_resource type="Resource" path="res://data/sounds/lair_breath.tres" id="breath"]
+[ext_resource type="Resource" path="res://data/sounds/lair_order.tres" id="order"]
+
+[sub_resource type="Resource" id="shot1"]
+resource_name = "1, controluce"
+script = ExtResource("2")
+seconds = 4.2
+look_from = Vector3(1.5, 2.2, 1)
+look_to = Vector3(1.2, 2.2, 0.4)
+tilt = Vector2(2, 2)
+heading = Vector2(180, 180)
+distance = Vector2(20, 18.5)
+lens = 36.0
+moon_behind = Vector3(0.7, 4.9, 0)
+moon_size = 0.13
+mist = Vector4(13, 0.055, 0.8, 0.42)
+tamer_from = Vector2(0, 11.6)
+tamer_to = Vector2(0, 6.8)
+monsters = PackedVector2Array(1.8, 9.6, -1.9, 9.9, -3.1, 10.6, 3.1, 10.8)
+crowd_hole = 5.6
+crowd_lane = 3.0
+has_scarf = true
+opens_in = 1.3
+sound = ExtResource("wind")
+
+[sub_resource type="Resource" id="shot2"]
+resource_name = "2, sciarpa"
+script = ExtResource("2")
+seconds = 5.0
+look_from = Vector3(0.2, 1.0, 0.6)
+look_to = Vector3(0.12, 1.0, 0.6)
+tilt = Vector2(-2, -2)
+heading = Vector2(3.4, 3.4)
+distance = Vector2(3.7, 3.3)
+lens = 42.0
+moon_behind = Vector3(0, 3.0, 9.5)
+moon_size = 0.0
+mist = Vector4(5, 0.085, 0.8, 0.6)
+tamer_from = Vector2(0, 2.6)
+tamer_to = Vector2(0, 0.85)
+tamer_when = Vector2(0, 1.5)
+tamer_move = &"stoop"
+tamer_move_at = 1.5
+monsters = PackedVector2Array(2.6, 6.0, -2.6, 6.2, -4.2, 7.2, 4.4, 7.4)
+has_scarf = true
+scarf_torn_at = 3.25
+
+[sub_resource type="Resource" id="shot3"]
+resource_name = "3, la mano"
+script = ExtResource("2")
+seconds = 2.6
+look_from = Vector3(-1, 2.5, 0.3)
+look_to = Vector3(-1, 3.4, 0.3)
+tilt = Vector2(-1, -8)
+heading = Vector2(0, 0)
+distance = Vector2(6, 6.2)
+lens = 59.0
+moon_behind = Vector3(-3.4, 6.0, 4.5)
+moon_size = 0.21
+mist = Vector4(5, 0.06, 0.8, 0.5)
+tamer_from = Vector2(0, 0.85)
+tamer_to = Vector2(0, 0.85)
+monsters = PackedVector2Array(2.7, 1.2, -3.4, 1.1, -4.6, 1.6, 4.3, 1.9)
+crowd_hole = 9.0
+boss_move = &"arise"
+boss_from = 0.6
+boss_light = 0.5
+
+[sub_resource type="Resource" id="shot4"]
+resource_name = "4, si volta"
+script = ExtResource("2")
+sound = ExtResource("rise")
+sound_at = 1.25
+seconds = 3.5
+look_from = Vector3(0, 3.1, 0)
+look_to = Vector3(0, 3.3, 0)
+tilt = Vector2(0, 0)
+heading = Vector2(0, 0)
+distance = Vector2(13, 12.2)
+lens = 42.0
+moon_behind = Vector3(0, 5.2, 6.3)
+moon_size = 0.21
+mist = Vector4(8, 0.045, 0.8, 0.42)
+tamer_from = Vector2(0, 0.85)
+tamer_to = Vector2(0, 0.85)
+tamer_facing = Vector2(180, 0)
+tamer_when = Vector2(0.35, 1.3)
+monsters = PackedVector2Array(2.6, -1.0, -2.6, -1.0, -4.2, -0.4, 4.4, -0.3)
+crowd_hole = 13.0
+boss_light = 0.4
+
+[sub_resource type="Resource" id="shot5"]
+resource_name = "5, tutta la figura"
+script = ExtResource("2")
+seconds = 2.5
+look_from = Vector3(0, 4.6, 0)
+look_to = Vector3(0, 4.7, 0)
+tilt = Vector2(-2, -2)
+heading = Vector2(0, 0)
+distance = Vector2(20, 18.8)
+lens = 34.0
+moon_behind = Vector3(0, 5.7, 6.3)
+moon_size = 0.235
+mist = Vector4(12, 0.045, 0.85, 0.42)
+tamer_from = Vector2(0, 0.85)
+tamer_to = Vector2(0, 0.85)
+tamer_facing = Vector2(0, 0)
+monsters = PackedVector2Array(2.6, -1.0, -2.6, -1.0, -4.2, -0.4, 4.4, -0.3)
+boss_light = 0.35
+
+[sub_resource type="Resource" id="shot6"]
+resource_name = "6, faccia a faccia"
+script = ExtResource("2")
+sound = ExtResource("breath")
+sound_at = 0.15
+seconds = 3.3
+look_from = Vector3(-0.1, 2.2, 2.1)
+look_to = Vector3(-0.1, 2.15, 2.0)
+tilt = Vector2(1, 1)
+heading = Vector2(66, 66)
+distance = Vector2(6.6, 6.0)
+lens = 40.0
+moon_behind = Vector3(14.2, 2.8, 5.7)
+moon_size = 0.17
+mist = Vector4(5, 0.06, 0.8, 0.72)
+tamer_from = Vector2(0, 0.85)
+tamer_to = Vector2(0, 0.85)
+tamer_facing = Vector2(0, 0)
+monsters = PackedVector2Array(-6, -9, -8, -8, -9, -9, -10, -7)
+boss_move = &"bow"
+boss_from = 0.45
+boss_light = 1.0
+
+[sub_resource type="Resource" id="shot7"]
+resource_name = "7, l'ordine"
+script = ExtResource("2")
+sound = ExtResource("order")
+sound_at = 0.15
+seconds = 1.7
+look_from = Vector3(0, 4.9, 0)
+look_to = Vector3(0, 4.9, 0)
+tilt = Vector2(-5, -5)
+heading = Vector2(0, 0)
+distance = Vector2(17, 16.4)
+lens = 40.0
+moon_behind = Vector3(0, 7.5, 6.3)
+moon_size = 0.21
+mist = Vector4(12, 0.045, 0.8, 0.5)
+tamer_from = Vector2(0, 0.85)
+tamer_to = Vector2(0, 0.85)
+tamer_facing = Vector2(0, 0)
+monsters = PackedVector2Array(2.6, -1.0, -2.6, -1.0, -4.2, -0.4, 4.4, -0.3)
+crowd_hole = 11.5
+crowd_stares_at = 0.8
+boss_move = &"command"
+boss_light = 0.5
+
+[sub_resource type="Resource" id="shot8"]
+resource_name = "8, il colpo"
+script = ExtResource("2")
+seconds = 2.9
+look_from = Vector3(0, 3.2, -1)
+look_to = Vector3(0, 3.4, -1)
+tilt = Vector2(-1, -1)
+heading = Vector2(0, 0)
+distance = Vector2(17, 17.6)
+lens = 42.0
+moon_behind = Vector3(0, 6.2, 6.3)
+moon_size = 0.21
+mist = Vector4(12, 0.045, 0.8, 0.5)
+tamer_from = Vector2(0, -3.5)
+tamer_to = Vector2(0, -3.5)
+tamer_facing = Vector2(0, 0)
+monsters = PackedVector2Array(3.4, -4.1, -3.0, -4.1, -5.0, -3.3, 5.4, -3.4)
+crowd_stares_at = 0.0
+boss_light = 0.5
+slam_at = 0.97
+slam_spot = Vector2(0, 1.4)
+name_at = 1.02
+
+[resource]
+script = ExtResource("1")
+shots = Array[ExtResource("2")]([SubResource("shot1"), SubResource("shot2"), SubResource("shot3"), SubResource("shot4"), SubResource("shot5"), SubResource("shot6"), SubResource("shot7"), SubResource("shot8")])
+boss_ahead = 6.3
+snatch_sound = ExtResource("snatch")
+hand_sound = ExtResource("hand")
+plant_sound = ExtResource("plant")
+slam_sound = ExtResource("slam")

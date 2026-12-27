@@ -5307,6 +5307,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato, non mio: nel canyon il controllo delle sagome "ombra, aloni, anello, barra e scritta di chi è coperto" sbaglia per un pixel su 88131 (gli altri 70 passano). Rifatto sulla versione di prima di questo passo: esce identico. Il controllo non l'ho allargato.
 - Aperto: il giudizio di Davide, e come si trovano o si sbloccano i set.
 
+## 2026-12-27 — Boss: progetto dell'ingresso nella tana e del passaggio al duello
+- Davide, giocando: il boss non deve essere già nella tana, deve comparire, con una cutscene; poi una anche dall'orda al duello. Scelto da lui: esce dalla terra.
+- Fatte le tavole delle due scene (`docs/bozze/ingresso_boss/`) e il progetto (`docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, passi E1-E3).
+- Sua risposta: l'ingresso è "molto debole", lo vuole "molto cinematografico alla dark souls", e la maschera non si deve aprire. Rifatte tutte e due le tavole (controluce, luna, nebbia; la sciarpa nella terra, la mano alle spalle, faccia a faccia, l'ordine) e il progetto.
+- Aperto: il suo ok sulle tavole nuove, e se la maschera resta chiusa per tutta la battaglia nella tana. Nel gioco non è cambiato niente.
+
 ## 2026-12-27 — Via l'ombra di barba dal viso del domatore
 
 - Giudizio di Davide su V5: "Va bene, unisci la PR 155 e togli la barba". Il piano dei set (V1-V5) è finito.
@@ -5359,7 +5365,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Sì, togli il vecchio boss e unisci la PR". Il boss è solo il corpo in 3D: tolti le due immagini dello Squalo girato, la zampa e il braccio disegnati per la tana, i movimenti delle creature nella tana, lo shader `duel_boss` e le prove con `--sprites`. Restano i quattro set di elementi, attacchi e regola, e i mostri della squadra.
 - Controllato: 160 duelli automatici con gli stessi semi danno risultati identici riga per riga a prima.
 - Un difetto venuto fuori togliendolo: con gli attacchi dello Squalo il boss nell'allarme si fermava più indietro del dovuto, perché il conto teneva ancora l'altezza da terra del vecchio sprite. Ora arriva vicino come con gli altri set, e se i suoi occhi finiscono sotto i foglietti in alto a destra la camera guarda un po' più in su (`alarm_eyes_corner` in `duel_stage.tres`).
-- Aperto: gli fps nella tana e nel duello sul PC di Davide.
+- Giudizio di Davide giocando, 2026-12-27: "dio bono è incredibile"; nella tana e nel duello sul suo PC è "sempre fluido".
 
 ## 2026-12-26 — Canyon, K4a: i nemici e gli ostacoli
 
@@ -5544,6 +5550,87 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
+
+## 2026-12-27 — Interfaccia: scritte che si coprivano, e la proposta per le schermate che mancano
+
+- Davide ha chiesto una pagina con tutte le schermate da commentare, poi: "partiamo dalle tue note".
+- Corretto: con la scheda di Tab il tasto e i comandi della telecamera lasciano il posto; mentre si sceglie spariscono anche All-Out e orologio, che finivano sotto "Rimescola" e i titoli; "Rifiuta" nel patto non sale più sull'arco della vita (`HudCorner.clear_right`: un comando in basso a destra di una schermata di scelta passa da lì).
+- Proposta, da approvare: titolo, "Chi ti segue?", guardaroba e fine della partita, in `docs/superpowers/specs/2026-12-27-schermate-mancanti-design.md`, passi F1-F4, bozzetti 9-13.
+- Aperto: il suo ok sulla proposta e le sue note sulla pagina.
+
+## 2026-12-27 — Interfaccia, passo F1: la fine della partita
+
+- Davide: "Va bene, fai F1". Al posto del foglio coi dati tecnici e di "SCONFITTA" / "VITTORIA" c'è il racconto della partita: "La notte" se è persa, "L'alba" se è vinta. La strada fatta con le tappe al loro minuto, tre numeri (nemici battuti, roccaforti liberate, il colpo più grosso e di chi), la squadra com'era alla fine e cosa fare adesso. Vale in brughiera, arena e canyon, e dopo il duello racconta partita e duello insieme.
+- Scelte di Claude: di sette tappe ce n'è sempre un po' di tutti i generi e le altre si contano in fondo; si raccontano solo gli eventi riusciti; un cimelio rubato e ripreso si racconta una volta; l'All-Out non conta come colpo più grosso, perché è di tutti; nella brughiera la prima voce è "Riparti con Scintillo" (il primo mostro), perché lì gli altri si scelgono di nuovo.
+- I dati tecnici continuano a finire nel file del registro e nel pannello Output. Il duello di prova (tasto B) finisce come prima, perché non c'è una partita da raccontare.
+- Verificato: `test_end_screen` (63 controlli; 180 finali diversi, da 1 a 15 tappe e da 1 a 6 mostri, senza niente che si copra), la schermata nella brughiera vera, nell'arena e dopo il duello, guardata in foto e in filmato; una ventina di prove toccate; le impronte dell'orda sono uguali al ramo principale; una partita automatica dell'arena fino alla fine del duello.
+- Aperto: il giudizio di Davide. Poi F2 ("Chi ti segue?"), F3 (guardaroba) e F4 (titolo, che porta anche la voce "Torna al titolo").
+
+## 2026-12-27 — Interfaccia: la mappa come un libro, bozzetto e proposta
+
+- Davide: la mappa deve essere un libro low poly che il personaggio apre, con la mano che segue il mouse, il clic che traccia una posizione e una mappa più bella; il quadrato giallastro (Ginestra in fiore) è brutto.
+- Fatto: bozzetto coi pezzi veri del gioco (`docs/bozze/interfaccia/14_mappa_libro.jpg`) e proposta in tre passi L1-L3, `docs/superpowers/specs/2026-12-27-mappa-libro-design.md`. Nel gioco non c'è ancora niente.
+- Aperto: il suo ok, e il giudizio sulla fine della partita (F1).
+
+## 2026-12-27 — La mappa è un libro, passo L1: il libro e la pagina
+
+- Chiesto da Davide ("un libro low poly che il personaggio apre... low poly con pop up molto figo") e approvato sul bozzetto. Fatto L1: la mappa della brughiera è un libro aperto in 3D, con le costruzioni vere in piedi su un cartoncino, i nemici di carta (tanti quanti sono), il domatore ritagliato, gettoni per attività, altari ed eventi, nuvola coi fulmini, strade libere cucite. Il quarto che cambia non è più un rettangolo: sono cespugli, fiamme, acqua o rovi. La colonna di destra è uguale a prima, e non manca nessuna informazione.
+- Forno nuovo `tools/book_model.py` (prende le costruzioni dalla brughiera vera). Verificato: prova della mappa 57 controlli a posto, su 150 partite i nomi non si coprono e nessuno sta sopra il luogo di un altro; zone dello schermo 64, pausa 69, squadra 56, cimeli 41, fine partita (aspetto) 13.
+- Aperto: il giudizio di Davide su L1, e i suoi fps a mappa aperta (qui non c'è scheda grafica). Poi L2 (il domatore apre il libro, la mano segue il mouse) e L3 (clic, strada tracciata, segnalino).
+
+## 2026-12-27 — La mappa è un libro, passo L2: l'apertura e le mani
+
+- Davide: "Va bene, fai L2". Premendo M si vede il domatore, vestito com'è in partita, che regge il libro e lo apre; la telecamera gli passa sopra la spalla e scende sulla pagina mentre i luoghi si alzano. Un secondo e mezzo la prima volta, 0,8 le altre; un tasto o un clic la saltano; Esc chiude in 0,28. Poi l'indice della sua mano fa da puntatore, col mouse e coi tasti.
+- Corretto da Davide mentre lo costruivo: il braccio modellato a parte era "ridicolo, non assomiglia per nulla a quello in game". Ora è il braccio vero del modello, con guanto, manica e luce della partita, per le tre classi e i dodici set. E "una mano lo deve tenere da sotto": la sinistra ha le dita sotto la copertina e solo il pollice sulla pagina.
+- Scelte di Claude: la seconda apertura è più corta; la sinistra resta sempre in vista a reggere il libro; sulla pagina la freccia del mouse sparisce e torna fuori dal libro; la manica è più lunga del vero, se no in cima alla pagina il braccio finirebbe prima del bordo dello schermo.
+- Verificato: prova della mappa 73 controlli (durata, salto, chiusura, indice a un pixel dal mouse, braccio sempre dal basso, mani diverse per ogni set, sinistra sotto il libro) più quello degli errori in ogni parte; zone dello schermo 64, pausa 69, squadra 56, shader pronti 5; una partita automatica di 400 secondi coi menu.
+- Aperto: il giudizio di Davide su L2 e i suoi fps a mappa aperta. Il braccio copre quello che ha sotto finché non lo si sposta. Poi L3 (clic, strada tracciata, segnalino).
+
+## 2026-12-27 — La mappa è un libro, L2 corretto: solo la mano, e la sinistra che resta sotto
+
+- Davide, visto il filmato: "il braccio nel primo secondo si vede che si toglie da sotto e poi ricompare strano", "l'altro braccio si allunga troppo, continua a sembrare ridicolo, magari sostituisci il cursore col modello della mano equipaggiata".
+- La sinistra è adesso quella vera del domatore: resta sotto il libro mentre il corpo si tira indietro. La destra lascia il libro, e al posto della freccia c'è la mano col guanto di quello che indossa, su tutto lo schermo; segue il mouse senza ritardo.
+- Scelte di Claude: quello che è troppo vicino alla camera si dissolve a quadretti (coi copricapi di certi set la testa copriva la pagina); un guanto con le campanelle sta un po' più in basso, se no bucherebbe la pagina.
+- Verificato: prova della mappa 75 controlli (la sinistra sotto il libro a ogni fotogramma, nessun guanto che buca la pagina, il cursore mai più lungo di 280 pixel), foto coi dodici set. Aperto: giudizio e fps di Davide, poi L3.
+
+## 2026-12-27 — La mappa è un libro, passo L3: il segno
+
+- Davide: "Va bene, fai L3". Un clic (o Invio) su un luogo, un evento, un'attività o un punto qualunque della pagina ci pianta una bandierina, e un filo si stende lungo la strada dai piedi del domatore. In partita la bandierina è sul radar (sul bordo, se è lontana) e una freccia ocra a terra dice da che parte andare. Un clic sullo stesso posto, o sulla bandierina, lo toglie; arrivando sparisce da solo.
+- Scelte di Claude, da confermare: la freccia a terra (Davide aveva chiesto solo il segnalino); uno alla volta; la strada segue i sentieri, taglia nell'erba se allungano troppo e gira al largo dalle roccaforti nemiche; il segno segue ciò che si muove e sparisce se quella cosa finisce; il filo è più chiaro delle strade libere; i nomi si spostano per non coprire la bandierina.
+- Verificato: prova della mappa 114 controlli (300 strade a caso; da un luogo all'altro il 91% è sui sentieri; clic, tasti, radar, freccia, arrivo), zone dello schermo 64, schermo pulito nel Focus 16, radar 23, pausa 69, attività 45, shader pronti; nel filmato il domatore arriva alla bandierina seguendo solo la freccia.
+- Aperto: il giudizio di Davide su L3 e i suoi fps a mappa aperta. Il piano L1-L3 è finito.
+
+## 2026-12-27 — L'ingresso del boss nella tana (passo E1)
+
+- Davide, dopo aver giocato: il boss "non può essere già presente in tana… deve spawnare in qualche modo", con una cutscene, poi una per il passaggio al duello. Esce "dalla terra". La prima proposta l'ha bocciata ("molto debole… qualcosa di molto cinematografico alla dark souls… la maschera non si deve aprire"); alla seconda: "BRAVISSIMO! Costruisci pure!".
+- Fatto E1: la tana aperta è vuota, con un lembo di sciarpa che esce dalla terra. Confermato l'ingresso parte una scena di otto inquadrature (24 secondi, Invio la salta): lui cammina fra i corrotti, la terra si mangia la sciarpa, una mano gli sale alle spalle, il corpo esce davanti alla luna, il volto si abbassa sul suo, l'ordine, il colpo col nome. Poi si combatte.
+- La maschera resta chiusa per tutta la battaglia nella tana, rabbia compresa: la prima volta che si apre è nel duello.
+- Tre movimenti nuovi del boss, due del domatore, otto suoni (vento, sciarpa, mano, pugni a terra, il corpo che esce, il respiro, la nota che sale, il colpo).
+- Con la vena del sonno esce intontito, invece di dormire. I numeri della battaglia non cambiano.
+- Verificato: gruppi nuovi `entrance` ed `entrance_skip` di `test_zones_checks` (saltata o guardata, tutti finiscono negli stessi posti); guardata in tutte e tre le tane, con 2, 3 e 4 mostri, nelle tre ore del giorno.
+- Aperto: il giudizio di Davide sulla scena e sui suoni, e gli fps sul suo PC. Poi E2 (dall'orda al duello) ed E3 (alle 20:00).
+
+## 2026-12-27 — Dall'orda al duello (passo E2)
+
+- E1 approvato da Davide dopo il video: "Bellissimo bravo".
+- Fatto E2, dalla tavola approvata: all'ultima tacca il boss crolla e l'onda fa volare via tutta l'orda; restano loro davanti a lui, spento; gli occhi si riaccendono a maschera chiusa; la telecamera gli finisce negli occhi e da lì, senza nero, si è già nel duello, col boss a terra nella stessa posa. Circa 7 secondi (la tavola diceva 6), Invio la salta.
+- Se ne restavano pochi, per la caduta l'orda accorre: almeno 90, solo da vedere (scelta di Claude: nella tavola volano via in tanti). Non danno esperienza.
+- Trovato guardando le foto: a gioco fermo le schegge degli attacchi restavano appese davanti alla telecamera, e le carte di un livello preso con l'ultima raffica si aprivano sopra la scena. Ora gli effetti spariscono nelle due scene, e le carte si scelgono prima della caduta.
+- Un movimento nuovo del boss (`stir`), due suoni. I numeri di battaglia e duello non cambiano; arena e canyon aprono il duello come prima.
+- Verificato: gruppi nuovi `fall` e `fall_skip`, il viaggio intero coi tasti, foto nelle tre tane con 2, 3 e 4 mostri.
+- Aperto: il giudizio di Davide e gli fps sul suo PC durante le scene. Poi E3 (versione corta alle 20:00 e prova generale).
+
+## 2026-12-27 — Alle 20:00, e la prova generale delle scene (passo E3)
+
+- E2 approvato da Davide dopo il video: "Bello, fai E3".
+- Fatto: se il tempo scade prima di entrare nella tana, la terra trema come prima sotto il domatore (ci si sposta dal cerchio), e poi parte la versione corta: la mano, il corpo che si tira su davanti alla luna, il colpo col nome. Circa 7 secondi, Invio la salta. La maschera resta chiusa.
+- Alle 20:00 può capitare dovunque sulla mappa, e colline o costruzioni coprivano lui. Quindi la scena si gira da sola dalla parte più libera; e mentre la terra trema le costruzioni dentro l'anello di massi sprofondano (scelta di Claude), così anche la battaglia ha il campo libero, come nella tana. Provato in 57 punti della mappa.
+- Durante una raffica non sbuca: aspetta che finisca, poi le carte, poi esce.
+- Tolti il vecchio modo di sbucare e il suo movimento (`emerge`).
+- Verificato: gruppo nuovo `rise`, `surface` aggiornato. Prova generale: le scene guardate con le tre classi, dodici vestiti, le tre ore del giorno, le tre tane e otto punti della mappa. Trovato e corretto così: in un punto la telecamera dell'ultimo colpo finiva dentro un masso dell'anello.
+- Partite automatiche coi patti, fino in fondo al duello, tutte vinte e senza errori di script: Cacciatore dalla tana; Specialista e Stratega dalle 20:00 (con l'orologio fatto saltare avanti, a 200 e a 420 secondi di partita). Canyon, forno della mappa e impronte dell'orda come prima.
+- Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
+- Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
 
 ## 2026-12-27 — Gli scheletri delle altre linee, gruppo 1
 

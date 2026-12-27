@@ -256,6 +256,12 @@ func _process(delta: float) -> void:
 	if _strip_dirty:
 		_refresh_strip()
 	_board.modulate.a = move_toward(_board.modulate.a, 0.0 if _choosing or _run_over else 1.0, step)
+	# Mentre si sceglie se ne vanno anche All-Out e orologio: starebbero sotto le scritte della scelta.
+	_all_out.modulate.a = _board.modulate.a
+	_clock.modulate.a = _board.modulate.a
+	_clock_total.modulate.a = _board.modulate.a
+	# La scheda di Tab arriva dove sta il tasto: finché si tiene premuto, il tasto le lascia il posto.
+	_prompt.modulate.a = move_toward(_prompt.modulate.a, 0.0 if _details_held else 1.0, step)
 	if _playing() and not _choosing:
 		_notices.run(delta)
 	_tell_boards()

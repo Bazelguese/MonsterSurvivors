@@ -119,6 +119,8 @@ uniform float see_through_share = 0.0;
 // Quanto è trasparente questo nemico (0 = per niente) e se mostra i segni.
 varying flat float see_through;
 varying flat float icons_shown;
+// Nelle scene niente segni sopra i nemici: 1 = spenti.
+uniform float icons_off = 0.0;
 // Soglie di una griglia 4x4 per i puntini (sparisce prima chi ha la soglia bassa).
 const float DITHER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
@@ -146,7 +148,7 @@ void vertex() {
 		lit += light_glows[k] * near * near;
 	}
 	lit *= light_gain;
-	icons_shown = 1.0;
+	icons_shown = 1.0 - icons_off;
 	see_through = 0.0;
 	if (burst_amount > 0.0) {
 		vec2 along = focus_b.xz - focus_a.xz;
@@ -260,10 +262,10 @@ void fragment() {
 	float flicker = sin(anim_time * BURN_FLICKER_SPEED + instance_seed) * BURN_FLICKER;
 	vec3 overlay = vec3(0.0);
 	bool covered = false;
-	if ((status & STATUS_TERROR_BIT) != 0) {
+	if ((status & STATUS_TERROR_BIT) != 0 && icons_off < 0.5) {
 		covered = bang(UV, overlay);
 	}
-	if (status != 0 && !covered) {
+	if (status != 0 && !covered && icons_off < 0.5) {
 		covered = state_tiles(UV, status, flicker, overlay);
 	}
 	if (mark > 0 && !covered && icons_shown > 0.5) {

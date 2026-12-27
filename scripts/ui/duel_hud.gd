@@ -74,6 +74,8 @@ const POPUP_MAX_STEPS: int = 5
 const STATE_POPUP_OFFSET: Vector2 = Vector2(0.0, 0.07)
 
 @export var config: DuelHudConfig
+## Se scrive in grande com'è finita (dopo una partita vera lo racconta EndScreen).
+var tells_end: bool = true
 
 var state: DuelHudState = DuelHudState.new()
 
@@ -84,6 +86,8 @@ var _top: Control
 ## Dove compaiono le scritte su boss, domatore e bersaglio: li aggiorna la
 ## scena, che sa dove sono sullo schermo con la camera che si muove.
 var _boss_popup: Vector2 = BOSS_POPUP_START
+## Il duello si apre dai suoi occhi, col boss già caduto.
+var _fell_before: bool = false
 ## Quanto stanno a sinistra della sua testa, quando è troppo in alto.
 var _beside: float = 0.0
 ## Come _beside, ma ci arriva insieme alle scritte che seguono la camera.
@@ -409,6 +413,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	# Tutto da capo: lo stato è uno nuovo, e lo sanno anche i pezzi.
 	state = DuelHudState.new()
 	state.setup = setup
+	_fell_before = setup.boss_starts_down and setup.opens_on_eyes
 	state.sleepy = setup.boss_sleeps
 	state.boss = boss
 	state.entering = true
@@ -877,8 +882,10 @@ func on_boss_downed(down: bool) -> void:
 	state.down = down
 	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.
 	state.skips_turn = down and state.attack_name.is_empty()
-	if down:
+	# Appena caduto nella tana lo dice già il titolo.
+	if down and not _fell_before:
 		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.085), 96)
+	_fell_before = false
 	_changed()
 
 
@@ -1298,7 +1305,7 @@ func _draw_top() -> void:
 		ElectricUi.say(_top, Vector2(_tamer_popup.x, maxf(_tamer_popup.y - 0.03, 0.22)) * size, "SPAZIO!", 72, WHITE, PARRY_COLOR, 0.5, 3.0)
 	if state.entering:
 		ElectricUi.write(_top, Vector2(size.x - 60.0, size.y - config.band_height * 0.5 + 9.0), "INVIO  salta", 26, WHITE, 1.0)
-	if state.ended:
+	if state.ended and tells_end:
 		_draw_end()
 
 
