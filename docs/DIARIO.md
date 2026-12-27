@@ -5578,5 +5578,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Alle 20:00 può capitare dovunque sulla mappa, e colline o costruzioni coprivano lui. Quindi la scena si gira da sola dalla parte più libera; e mentre la terra trema le costruzioni dentro l'anello di massi sprofondano (scelta di Claude), così anche la battaglia ha il campo libero, come nella tana. Provato in 57 punti della mappa.
 - Durante una raffica non sbuca: aspetta che finisca, poi le carte, poi esce.
 - Tolti il vecchio modo di sbucare e il suo movimento (`emerge`).
-- Verificato: gruppo nuovo `rise`, `surface` aggiornato; vedi sotto la prova generale.
+- Verificato: gruppo nuovo `rise`, `surface` aggiornato. Prova generale: le scene guardate con le tre classi, dodici vestiti, le tre ore del giorno, le tre tane e otto punti della mappa. Trovato e corretto così: in un punto la telecamera dell'ultimo colpo finiva dentro un masso dell'anello.
+- Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.

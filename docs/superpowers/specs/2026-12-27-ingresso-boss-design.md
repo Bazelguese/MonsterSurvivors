@@ -61,9 +61,9 @@ Stessa luce della prima.
 
 ## Passi
 Uno alla volta, dopo ognuno un video e il giudizio di Davide.
-- **E1, l'ingresso nella tana**: tana vuota col lembo di sciarpa, movimenti nuovi a maschera chiusa (la mano che sale, il corpo che esce, il volto che si abbassa, l'ordine), luce della scena, regia, nome, salto con Invio, suoni, vena del sonno.
-- **E2, dall'orda al duello**: crollo, schieramento, occhi, attacco sull'apertura del duello.
-- **E3, alle 20:00 e prova generale**: versione corta, partite automatiche intere, tutte le classi, i vestiti e le tre ore del giorno.
+- **E1, l'ingresso nella tana**: tana vuota col lembo di sciarpa, movimenti nuovi a maschera chiusa (la mano che sale, il corpo che esce, il volto che si abbassa, l'ordine), luce della scena, regia, nome, salto con Invio, suoni, vena del sonno. *Fatto il 2026-12-27.*
+- **E2, dall'orda al duello**: crollo, schieramento, occhi, attacco sull'apertura del duello. *Fatto il 2026-12-27.*
+- **E3, alle 20:00 e prova generale**: versione corta, partite automatiche intere, tutte le classi, i vestiti e le tre ore del giorno. *Fatto il 2026-12-27.* Scelte di Claude: alle 20:00 può capitare dovunque, quindi la scena si gira da sola dalla parte più libera, e le costruzioni dentro l'anello sprofondano mentre la terra trema.
 
 ## Rischi
 - *La telecamera bassa* mostra l'orizzonte e gli sprite quasi di fronte: provato nelle tavole, regge. Le rocce del varco possono finire in mezzo se si entra di sbieco: la regia parte sempre dalla direzione del varco.
