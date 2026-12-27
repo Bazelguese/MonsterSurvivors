@@ -66,6 +66,17 @@ def away(p, a, b):
     return np.linalg.norm(p - a - t[:, None] * d, axis=1)
 
 
+def along(p, base, way, bend, long):
+    """Distanza da un dito, com'è scolpito (finger di padrone_body.py)."""
+    way, bend, a, far = unit(way), unit(bend), 0., []
+    for k, part in enumerate((.40, .33, .27, .12)):
+        a += (8, 22, 26, 0)[k]
+        end = base + (way * np.cos(np.radians(a)) + bend * np.sin(np.radians(a))) * long * part
+        far.append(away(p, base, end))
+        base = end
+    return np.min(far, 0)
+
+
 def step(x, a, b):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -170,7 +181,7 @@ def face_skin(form, clay, at, bones, pose):
 
 
 # Entro quanto dalla gamba la stoffa la segue del tutto, e oltre quanto per niente.
-CLOSE = dict(up=(.05, .20), down=(.07, .26))
+CLOSE = dict(up=(.05, .20), down=(.05, .20))
 
 
 def cloth_skin(form, clay, at, bones, pose, legs):
@@ -210,7 +221,7 @@ def cloth_skin(form, clay, at, bones, pose, legs):
     else:
         side = np.abs(x) > .22
         reach = np.min([away(p, at["arm" + q], at["fore" + q]) for q in "LR"] + [away(p, at["fore" + q], at["hand" + q]) for q in "LR"], axis=0)
-        low = step(-y, 1.25, 1.75) * np.where(z < -2.98, 1., side * step(reach, .20, .32))
+        low = step(-y, 1.0, 1.4) * np.where(z < -2.98, 1., side * step(reach, .20, .32))
         shares = {"flapB": step(-z, 2.92, 3.04)}
         for q, sign in (("L", 1), ("R", -1)):
             shares["flapF" + q] = (x * sign > 0) * (1 - step(-z, 2.25, 2.55))
@@ -221,6 +232,8 @@ def cloth_skin(form, clay, at, bones, pose, legs):
         flap[:, bones.index(name)] = share / total
     low = low * (sum(shares.values()) > 1e-5)
     coat = group == "coat"
+    if not up:      # sotto l'ascella la stoffa cede piano: a quattro zampe il braccio tira molto
+        s.smooth(4)
     s.w = np.where(coat[:, None], s.w * (1 - low)[:, None] + flap * low[:, None], s.w)
     # dove il cappotto sta appoggiato alle cosce si muove con loro: così non lo bucano
     leg = [bones.index(n + q) for n in ("thigh", "shin") for q in "LR"]
@@ -243,6 +256,8 @@ def cloth_skin(form, clay, at, bones, pose, legs):
         s.only(hood, "chest")
     scarf = group == "scarf"
     s.only(scarf, "neck1")
+    if not up:      # in alto cede col collo che si piega
+        s.toward("neck2", np.where(scarf, .45 * step(y + .5 * z, -1.02, -.62), 0.))
     s.toward("scarf1", np.where(scarf, step(-y, .84, .98) if up else step(-y, .74, .92) * step(-x, .12, .22), 0.))
     s.toward("scarf2", np.where(scarf, step(-y, 1.05, 1.25) if up else step(-y, 1.0, 1.2) * step(-x, .12, .22), 0.))
     return s
@@ -271,7 +286,8 @@ def limbs_skin(form, clay, at, bones, pose):
     s.smooth(3)
     s.elbows()
     for side, (mine, q, long) in hand.items():      # le dita: per quanto sono avanti, e il pollice da parte
-        thumb = mine & (q[:, 0] > .068 + .10 * np.clip(q[:, 2] - .10, 0, 1)) & (q[:, 2] > .03) & (q[:, 2] < .40)
+        first = along(q, V(.062, .004, .150), V(.161, .10, 1), V(0, -1, .1), long * .92)
+        thumb = mine & (q[:, 2] > .03) & (q[:, 0] > .068) & (along(q, V(.070, -.010, .060), V(.95, -.25, .75), V(-.2, -1, .3), long * .72) < first)
         way = V(.95, -.25, .75) / np.linalg.norm(V(.95, -.25, .75))
         out = np.where(thumb, step((q - V(.070, -.010, .060)) @ way, -.01, .06), 0.)
         s.toward("thumb" + side, out)

@@ -21,13 +21,13 @@ Davide: "i modelli 3d non possono presentare errori o cose che renda chiaro che 
 |---|---|
 | Testa della bestia | Teschio lungo da levriero, pelato, pelle tirata. Denti da persona piantati nelle gengive. Mandibola in due mezze, con la pelle che si tira in mezzo. Orecchie mozzate. |
 | Faccia di lui | **Una faccia vera, strappata, non una maschera** (Davide, 2026-12-27): orecchie, rughe, borse sotto gli occhi, sopracciglia, ciglia, nei, attaccatura dei capelli, il bordo secco dello strappo. Senza sangue. Manca dalla bocca in giù: da lì esce il muso della bestia. Staccata si affloscia. **Gli occhi rossi che si vedono nei buchi sono quelli dell'animale, mai della maschera** (Davide, 2026-12-27). |
-| Vestiti | Un cappuccio alzato che copre collo, orecchie e lacci: all'inizio deve sembrare **un uomo con un lungo muso** (Davide, 2026-12-27). Cappotto troppo piccolo. Sciarpa ocra: **era del suo padrone** (Davide, 2026-12-27), resta anche a quattro zampe. |
+| Vestiti | Un cappuccio alzato che copre collo, orecchie e lacci: all'inizio deve sembrare **un uomo con un lungo muso** (Davide, 2026-12-27). Cappotto troppo piccolo, che deve sembrare **un capo cucito vero** (Davide, 2026-12-27), dello stesso panno del cappuccio. Sciarpa ocra della stessa famiglia di quelle del domatore e de L'ultimo domatore (Davide, 2026-12-27): **era del suo padrone** (Davide, 2026-12-27), resta anche a quattro zampe. |
 | Corpo | Schiena curva, braccia fino ai ginocchi, zampe dietro da bestia. In piedi e a quattro zampe ha le stesse ossa, ma è scolpito due volte (scelta di Claude): così ogni posizione è disegnata apposta, col cappotto che a quattro zampe si spacca sulla schiena. Il cambio avviene quando cade il cappuccio. |
 
 ## I momenti
 | Momento | Cosa si vede |
 |---|---|
-| Aspetta | In piedi male, ondeggia. Ogni tanto si liscia la faccia di lui. |
+| Aspetta | In piedi male, ondeggia. Ogni tanto si liscia la faccia di lui, col palmo. |
 | L'ordine | Tende la mano, aspetta, si guarda attorno. Nessuno risponde. |
 | Metà vita | Afferra la faccia di lui, tira a strappi, se la trova in mano: sotto c'è il teschio della bestia, con gli occhi rossi scoperti. La guarda un attimo, poi crolla a quattro zampe e il cappotto si spacca. La faccia gli resta appesa al collo: lo odia e non se ne libera. (Il cappuccio non cade sulle spalle, come diceva il progetto: se ne va coi brandelli. Scelta di Claude.) |
 | A terra | Si sdraia dando le spalle alla faccia. |
@@ -36,7 +36,7 @@ Davide: "i modelli 3d non possono presentare errori o cose che renda chiaro che 
 La regola di combattimento ("ti imita") resta quella di `docs/PROGETTI_BOSS_QUARTA_SERIE.md`. Si progetta nei numeri prima di P4.
 
 ## Peso
-**Low-poly come L'ultimo domatore** (Davide, 2026-12-27: "non è in lowpoly come l'altro"; la prima testa, 13.700 triangoli col rilievo, era fuori stile). Piani netti, nessun rilievo, crepe e ombre disegnate a pixel. Intero è 5.470 triangoli in piedi e 5.418 a quattro zampe (se ne vede uno per volta). L'ultimo domatore è 5.000: il massimo per lui è 6.000.
+**Low-poly come L'ultimo domatore** (Davide, 2026-12-27: "non è in lowpoly come l'altro"; la prima testa, 13.700 triangoli col rilievo, era fuori stile). Piani netti, nessun rilievo, crepe e ombre disegnate a pixel. Intero è 5.300 triangoli in piedi e 5.172 a quattro zampe (se ne vede uno per volta). L'ultimo domatore è 5.000: il massimo per lui è 6.000.
 
 **Da non confondere con L'ultimo domatore**, che ha già cappuccio, volto pallido e sciarpa ocra: lo distinguono il muso, le gambe da bestia nude e la faccia umana colorata.
 

@@ -155,10 +155,29 @@ def order(t):
     return a
 
 
+# La mano di sinistra col palmo appoggiato sulla faccia di lui, in cima e in fondo alla carezza: dov'è il polso, da che parte guarda
+# il dorso (gradi, 0 = avanti, 90 = di lato), quanto le dita vanno di lato e in avanti, quanto si chiudono dita, punte e pollice.
+# Trovate cercando dove palmo e polpastrelli sfiorano la pelle senza entrarci, a ogni istante del gesto.
+CARESS = (.255, 4.054, .623, 62.1, .070, .676, 18.2, -6.3, 3.6), (.235, 3.992, .649, 51.1, .264, .652, 20.7, -8.7, -27.5)
+BULGE = V(.02, 0, .015)      # a metà strada, dove la faccia è più larga
+
+BEFORE = V(.31, -.056, .49)      # quanto resta staccata mentre si gira: solo dopo si posa
+LIFTED = V(.057, .027, .269)      # e quanto si stacca fra una carezza e l'altra
+
+
+def held(hand, on, pose, s=1, off=(0, 0, 0), pole=(1, -.9, -.2)):
+    """Mette la mano così (s = -1: la destra, allo specchio)."""
+    x, y, z, turn, out, ahead, curl, tips, thumb = pose
+    b = np.radians(turn)
+    m = V(s, 1, 1)
+    hand.reach(on, (V(x, y, z) + off) * m, V(*pole) * m, V(out, 1, ahead) * m, V(np.sin(b), 0, np.cos(b)) * m)
+    hand.curl, hand.tips, hand.thumb, hand.head = curl * on, tips, thumb * on, on
+
+
 def smoothing(t):
-    """Quando pensa di essere solo si liscia la faccia di lui, piano, col dorso della mano. 5 secondi."""
+    """Quando pensa di essere solo si liscia la faccia di lui, piano, col palmo. 5 secondi."""
     a = rest_up(Act(), t, key(t, 0, 1, .6, .35, 4.3, .35, 5, 1))
-    up = key(t, .3, 0, 1.25, 1, 3.9, 1, 4.8, 0)
+    up, close = key(t, .3, 0, 1.05, 1, 4.05, 1, 4.9, 0), key(t, .95, 0, 1.3, 1, 3.75, 1, 4.1, 0)
     stroke = key(t, 1.25, 0, 2.2, 1, 2.65, 0, 3.7, 1)       # due carezze, dall'alto in basso
     away = key(t, 2.2, 0, 2.4, 1, 2.65, 0)
     lean = key(t, 1.0, 0, 1.8, 1, 3.7, 1, 4.6, 0)
@@ -167,9 +186,7 @@ def smoothing(t):
     a.head = more(a.head, (4 * lean, 5 * lean + 3 * stroke * up, -9 * lean))
     a.jaw = a.jaw * (1 - .8 * lean)
     h = a.hands["L"]
-    h.reach(up, (.50 + .14 * away, 4.04 - .30 * stroke, .944 + .06 * away), (1, -.9, -.2), (-.815, 1, .04), (-.24, -.20, .76))
-    h.at = h.at + V(.34, 0, .20) * np.sin(np.pi * up)       # sale girando al largo del cappotto
-    h.curl, h.tips, h.head = 24 * up, .01, up
+    held(h, up, tuple(np.array(CARESS[0]) * (1 - stroke) + np.array(CARESS[1]) * stroke), off=LIFTED * away + BULGE * np.sin(np.pi * stroke) * (1 - away) + BEFORE * (1 - close) + V(.20, 0, .10) * np.sin(np.pi * up))      # sale girando al largo del cappotto
     return a
 
 
@@ -267,15 +284,13 @@ def rising_up(t):
     return a
 
 
-GRIP = V(.50, 3.94, .944)       # il polso quando tiene la faccia: sulla guancia, visto da ferma
-
-
 # La faccia che si scolla, nel verso della testa: tirata dal mento, tenuta davanti agli occhi, e dov'è quando cambia corpo.
 PULLED, HELD, DROPPED = (V(0, -.03, .16), (-10, 0, 0)), (V(.02, -.80, .54), (-10, 0, 0)), (V(.05, -1.0, .75), (-24, 0, 0))
 
 
-# Quanto si allargano le mani quando la faccia è staccata.
-WIDER = .08
+# Come la prende: i palmi sulle guance, le dita sulla fronte. La faccia è appena storta: ogni mano ha la sua presa.
+GRIP = dict(L=(.231, 4.095, .641, 59.7, .086, .662, 16.9, -7.5, -28.5), R=(.216, 4.131, .630, 58.6, -.022, .750, 24.8, -9.1, -13.4))
+APART = V(.12, -.20, .16)
 
 
 def tearing(t):
@@ -283,7 +298,7 @@ def tearing(t):
     a quattro zampe. Finisce dove comincia land. 2,6 secondi."""
     a = rest_up(Act(), t, key(t, 0, 1, .15, 0))
     freeze = key(t, .05, 0, .22, 1, .6, 1, .8, 0)
-    grab = key(t, .38, 0, .72, 1)
+    grab, close = key(t, .36, 0, .66, 1), key(t, .58, 0, .82, 1)
     tug = key(t, .84, 0, .94, .40, 1.06, .24, 1.17, .70, 1.32, .50, 1.44, 1)
     rip = key(t, 1.44, 0, 1.60, 1)
     strain = key(t, .80, 0, .94, 1, 1.42, 1, 1.52, 0)
@@ -305,13 +320,17 @@ def tearing(t):
     for q, s in (("L", 1), ("R", -1)):
         h = a.hands[q]
         h.arm = (-18 * freeze * (1 - grab), 0, 10 * freeze)
-        h.on, h.tips = "face", .01
         away = key(t, 1.98, 0, SWAP_AT, 1)
-        at = (GRIP * V(s, 1, 1) + V(s * WIDER * rip, 0, 0)) * (1 - away) + V(s * .50, .80, .98) * away + V(s * .30, 0, .45) * np.sin(np.pi * away)
-        h.reach(grab, at, (s, -.7 + .8 * away, -.2 - .5 * away), (-s * .815, 1, .04), (-s * .24, -.20, .76))
+        # prima si girano davanti alla faccia, poi si chiudono; alla fine la lasciano e vanno a terra
+        held(h, grab, GRIP[q], s, APART * (1 - close))
+        h.on = "face"
+        out = V(s, -.7 + .8 * away, -.2 - .5 * away)
+        h.at = h.at * (1 - away) + V(s * .50, .80, .98) * away + V(s * .30, 0, .45) * np.sin(np.pi * away)
+        h.pole = np.asarray(h.pole) * (1 - away) + out * away
         h.head = grab * (1 - key(t, 1.98, 0, 2.2, 1))
         h.next = away, (s * .1, -.35, 1), (0, 1, .3)
-        h.curl = 12 * freeze * (1 - grab) + 24 * grab * (1 - away) - 10 * away
+        h.curl = 12 * freeze * (1 - grab) + h.curl * (1 - away) - 10 * away
+        h.thumb = h.thumb * (1 - away)
         f = a.feet[q]
         f.lean, f.knee = -14 * drop, -.1 * drop
     return a

@@ -8,7 +8,7 @@ Y in alto, davanti +Z.
 import numpy as np
 from numba import njit, prange
 
-BALL, CONE, BOX, PLANE, SHELL, NOISE, WAVES, VEINS = range(8)
+BALL, CONE, BOX, PLANE, SHELL, NOISE, WAVES, VEINS, PLEAT = range(9)
 W = 32
 
 
@@ -56,6 +56,9 @@ class Clay:
         """Un blocchetto smussato che si stringe verso +Y (un dente)."""
         M = np.eye(3) if turn is None else turn; self._op(BOX, group, cut, k, self.P(c), (self.turn @ M).T, V(*half) * self.size, round_ * self.size, taper)
     def plane(self, group, p, n, k=.02): n = self.turn @ unit(n); self._op(PLANE, group, 1, k, self.P(p), n)          # toglie quello che sta dalla parte di n
+    def pleat(self, group, axis, count, amp, y0, y1, phase=0., along=False):
+        """Le canne di una stoffa che cade: niente a y0, tutte a y1. count pieghe attorno all'asse, o per unità lungo z (along)."""
+        self._op(PLEAT, group, 0, 0, self.P(axis), count, amp * self.size, y0, y1, phase, 1. if along else 0.)
     def shell(self, group, thick): self._op(SHELL, group, 0, 0, thick * self.size)                                   # solo la buccia
     def noise(self, group, amp, freq, c=(0, 0, 0), reach=99., soft=.5, fine=0, seed=0.): self._op(NOISE, group, 0, 0, amp * self.size, V(*(freq if np.ndim(freq) else (freq,) * 3)) / self.size, self.P(c), reach * self.size, soft, seed, self.turn.T, fine=fine)
     def waves(self, group, amp, direction, length, c, reach, warp=.3, soft=.5, fine=0): self._op(WAVES, group, 0, 0, amp * self.size, self.turn @ unit(direction), 2 * np.pi / (length * self.size), self.P(c), reach * self.size, soft, warp, fine=fine)
@@ -129,6 +132,10 @@ def field(px, py, pz, ops, blend, fine, g):
             d = link; link = 9.
         elif kind == 3: d = -((x - o[6]) * o[9] + (y - o[7]) * o[10] + (z - o[8]) * o[11])
         elif kind == 4: g[gi] = abs(g[gi]) - o[6]; continue
+        elif kind == 8:
+            if g[gi] > .15: continue
+            q = min(max((y - o[11]) / (o[12] - o[11]), 0.), 1.); q = q * q * (3 - 2 * q); e = 6.2832 * o[9] * z if o[14] == 1. else o[9] * np.arctan2(x - o[6], z - o[8])
+            e += o[13] + 1.1 * np.sin(e * .37 + 2. * o[13]) + .5 * (y - o[11]); g[gi] -= o[10] * q * np.sin(e) * (.75 + .25 * np.sin(e * .61)); continue
         else:
             if g[gi] > .15: continue
             if kind == 6: cx, cy, cz, reach, soft = o[11], o[12], o[13], o[14], o[15]

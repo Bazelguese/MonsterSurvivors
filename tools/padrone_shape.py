@@ -9,7 +9,7 @@ from padrone_body import EYE
 from sculpt_core import NOISE, SHELL, VEINS, WAVES, Clay, V, bake, islands, light, many, mesh, unwrap
 
 # Pixel di tessuto per unità, e quanti triangoli chiede ogni pezzo (i denti si aggiungono dopo).
-PX = dict(beast=165., face=420., cloth=110., limbs=150.)
+PX = dict(beast=165., face=420., cloth=150., limbs=150.)
 BUDGET = dict(beast=900, cloth=1500, limbs=1150)
 STEP = dict(beast=.011, cloth=.011, limbs=.009)
 SKIP = dict(beast=["tooth"], cloth=[], limbs=[])

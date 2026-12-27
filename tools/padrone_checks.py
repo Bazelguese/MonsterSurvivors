@@ -19,10 +19,13 @@ EVERY = 5
 # Quanto può allungarsi uno spigolo della pelle: volte, e almeno di quanto.
 STRETCH, LONGER = 3.3, .22
 # Dove una cosa è premuta sull'altra apposta, il bordo può affondare in tanti punti: nella fine la faccia sul muso,
-# e le dita che la stringono; nello strappo i capelli che escono dal cappuccio.
-PRESSED = {("die", "beast", "face"): 16, ("die", "limbs", "face"): 4, ("tear", "face", "cloth"): 2}
-# Ossa che in una posizione possono non muovere niente: la coda comincia nel bacino, e in piedi i lembi davanti seguono le cosce.
-IDLE_BONES = {"up": ("tail1", "flapFL", "flapFR"), "down": ("tail1",)}
+# e le dita che la stringono; nello strappo i capelli che escono dal cappuccio e le mani sulla faccia; nella carezza le dita che
+# strusciano; cadendo la gola contro la sciarpa, per un fotogramma.
+PRESSED = {("smooth", "limbs", "face"): 4, ("smooth", "limbs", "cloth"): 4, ("tear", "limbs", "face"): 4, ("tear", "limbs", "cloth"): 4, ("fall", "beast", "cloth"): 2,
+           ("die", "beast", "face"): 16, ("die", "limbs", "face"): 4, ("tear", "face", "cloth"): 2}
+# Ossa che in una posizione possono non muovere niente: la coda comincia nel bacino, e in piedi i lembi davanti seguono le cosce
+# (a quattro zampe quelli di fianco).
+IDLE_BONES = {"up": ("tail1", "flapFL", "flapFR"), "down": ("tail1", "flapSL", "flapSR")}
 # Quanto può restare corta una zampa che si allunga per aria (chi poggia lo guarda GROUNDED).
 SHORT = .15
 # Quanto può girare un osso in un fotogramma.
