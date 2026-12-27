@@ -15,6 +15,7 @@ const FOLD: Vector2 = Vector2(0.06, 0.62)
 const POPS: Vector2 = Vector2(0.52, 0.97)
 const LEAVES: Vector2 = Vector2(0.5, 0.86)
 const NEAR: Vector2 = Vector2(0.5, 0.78)
+const NO_HEAD: Vector2 = Vector2(0.76, 0.88)
 const LETS_GO: Vector2 = Vector2(0.55, 0.85)
 const HAND: Vector2 = Vector2(0.84, 1.0)
 const LETTERS: Vector2 = Vector2(0.84, 1.0)
@@ -127,6 +128,8 @@ func _show() -> void:
 	_tamer.position = _standing() + CONFIG.tamer_leaves * _part(LEAVES)
 	_tamer.fade_near(CONFIG.tamer_near * _part(NEAR))
 	_hold_book(shut, _part(LEAVES), _part(LETS_GO))
+	# Le tese più larghe arriverebbero ancora in fondo allo schermo.
+	_skeleton.set_bone_pose_scale(_skeleton.find_bone("head"), Vector3.ONE * maxf(1.0 - _part(NO_HEAD), 0.001))
 
 
 # Esc: i pop-up si abbassano, il libro si chiude, la mano se ne va; intanto torna la partita.

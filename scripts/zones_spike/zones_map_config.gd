@@ -34,7 +34,7 @@ extends Resource
 @export var grip_open: float = 0.3
 @export var head_bow: float = 24.0
 ## Più vicino di così alla camera, quando gli passa sopra, si dissolve: con certi elmi coprirebbe la pagina.
-@export var tamer_near: float = 10.8
+@export var tamer_near: float = 9.7
 ## Quando la camera è sulla pagina: di quanto si è tirato indietro il corpo, dove resta la sinistra (dal
 ## dorso, sotto la copertina, verso di sé) e di quanto si è abbassata la destra, che ha lasciato il libro.
 @export var tamer_leaves: Vector3 = Vector3(0.0, -5.2, 3.0)
