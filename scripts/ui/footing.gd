@@ -1,17 +1,17 @@
 class_name Footing
 extends RefCounted
 ## Dove un mostro disegnato tocca terra, da sinistra a destra. Le zampe più lontane sono disegnate più in
-## alto: per l'ombra sarebbero sospese, e resterebbe staccata. Qui si cercano i punti d'appoggio, e fra uno
-## e l'altro si tira una linea.
+## alto: per l'ombra sarebbero sospese, e resterebbe staccata. Qui si cerca, per ogni fetta del disegno, a che
+## altezza è disegnato il terreno sotto di lui.
 
 ## In quante fette si divide il disegno (gli appoggi sono una in più).
 const SLICES: int = 32
 ## Più in alto di così (parti del lato del disegno) non è un appoggio: è la pancia, o una coda.
 const HIGHEST: float = 0.12
-## Un appoggio sta più in basso di quello che ha attorno di almeno tanto.
-const STEP: float = 0.012
-## Una zampa è larga: attorno al suo punto più basso l'appoggio resta pari per tante fette.
-const PAW: int = 2
+## Di quanto può salire il terreno disegnato sotto la figura, per ogni parte di larghezza.
+const SLOPE: float = 0.4
+## Per l'appoggio medio contano quelli non più alti di così del più basso.
+const NEAR: float = 0.06
 const INK: float = 0.5
 ## I pezzi del corpo a ossa si guardano in questi punti di ogni triangolo.
 const INSIDE: Array[Vector3] = [Vector3(0.9, 0.05, 0.05), Vector3(0.05, 0.9, 0.05), Vector3(0.05, 0.05, 0.9), Vector3(0.48, 0.48, 0.04), Vector3(0.04, 0.48, 0.48), Vector3(0.48, 0.04, 0.48), Vector3(0.34, 0.33, 0.33)]
@@ -47,6 +47,18 @@ static func of_fallen(body: RigBody, mirrored: bool) -> PackedFloat32Array:
 	return _turned(_known[body.data], mirrored)
 
 
+## Se gli appoggi di quel corpo steso sono già stati cercati.
+static func knows(body: RigBody) -> bool:
+	return _known.has(body.data)
+
+
+## Nessun appoggio più alto: conta la riga più bassa.
+static func none() -> PackedFloat32Array:
+	var flat: PackedFloat32Array = _empty()
+	flat.fill(0.0)
+	return flat
+
+
 static func _look_at_body(body: RigBody) -> PackedFloat32Array:
 	var data: RigData = body.data
 	var image: Image = _image(data.atlas)
@@ -72,10 +84,16 @@ static func _look_at_body(body: RigBody) -> PackedFloat32Array:
 
 ## L'appoggio medio: a che altezza sta, in tutto, il terreno sotto la figura.
 static func mean(footing: PackedFloat32Array) -> float:
-	var sum: float = 0.0
+	var least: float = INF
 	for low: float in footing:
-		sum += low
-	return sum / maxf(footing.size(), 1.0)
+		least = minf(least, low)
+	var sum: float = 0.0
+	var many: int = 0
+	for low: float in footing:
+		if low <= least + NEAR:
+			sum += low
+			many += 1
+	return sum / maxf(many, 1.0)
 
 
 static func _turned(found: PackedFloat32Array, mirrored: bool) -> PackedFloat32Array:
@@ -97,41 +115,16 @@ static func _lower(low: PackedFloat32Array, across: float, high: float) -> void:
 	low[k] = minf(low[k], high)
 
 
-# Tiene i punti più bassi di quello che hanno attorno, e li unisce.
+# Il profilo basso del disegno, che però da un appoggio all'altro sale piano: sotto la pancia e la coda non
+# le insegue, sotto un fondo tondo sì.
 static func _joined(low: PackedFloat32Array) -> PackedFloat32Array:
-	var found: PackedInt32Array = PackedInt32Array()
-	for k: int in low.size():
-		if low[k] < INF and _rises(low, k, -1) and _rises(low, k, 1):
-			found.append(k)
 	var joined: PackedFloat32Array = PackedFloat32Array()
-	joined.resize(low.size())
 	for k: int in low.size():
-		var after: int = 0
-		while after < found.size() and found[after] < k:
-			after += 1
-		if found.is_empty():
-			joined[k] = 0.0
-		elif after == 0:
-			joined[k] = low[found[0]]
-		elif after == found.size():
-			joined[k] = low[found[-1]]
-		else:
-			var from: float = minf(found[after - 1] + PAW, (found[after - 1] + found[after]) * 0.5)
-			var to: float = maxf(found[after] - PAW, (found[after - 1] + found[after]) * 0.5)
-			joined[k] = lerpf(low[found[after - 1]], low[found[after]], clampf((k - from) / maxf(to - from, 0.001), 0.0, 1.0))
+		var best: float = HIGHEST
+		for n: int in low.size():
+			best = minf(best, low[n] + absf(n - k) / SLICES * SLOPE)
+		joined.append(best)
 	return joined
-
-
-# Andando da quella parte il disegno sale abbastanza prima di tornare più in basso di qui.
-static func _rises(low: PackedFloat32Array, from: int, way: int) -> bool:
-	var k: int = from + way
-	while k >= 0 and k < low.size():
-		if low[k] < low[from] or (low[k] == low[from] and way < 0):
-			return false
-		if low[k] > low[from] + STEP:
-			return true
-		k += way
-	return true
 
 
 static func _image(texture: Texture2D) -> Image:
