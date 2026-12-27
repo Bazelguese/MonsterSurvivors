@@ -347,6 +347,9 @@ func _check_every_move() -> void:
 	var wrong: Array = []
 	var tried: int = 0
 	for move: TechniqueData in _catalog():
+		# Prima di mirare, non solo prima del colpo: Thorn Volley ha una spina in più per
+		# ogni cosa in campo, e l'anteprima conterebbe quelle che il lancio non trova più.
+		_only_launches()
 		_scatter(40, 7.0)
 		_give(tried % 4, [move])
 		await _open(true)
@@ -359,7 +362,7 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check(tried == 86 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check(tried == 88 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.

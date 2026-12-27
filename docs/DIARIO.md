@@ -5714,4 +5714,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: un colpo fermato torna una volta sola anche con due scudi; il foglietto del boss dice quanto farà la prossima scarica; Backlash restituito nel duello lascia il segno e conta per lo Squilibrio.
 - Misurato nel duello, livello 12, quattro boss: "Mille colpi" seguendo il piano 84%, 54% e 100% con tre squadre (le prime due erano al 29% e 26%); il Muro con Backlash al posto di Riparo su tartaruga e talpa 98% in 11,5 giri (prima 90% in 15,7). Feast nel duello non fa vincere prima (8,4 giri contro 7,8). Nell'orda niente è misurato.
 - Le schede in `nuovo_sistema/` sono state ricopiate dalla wiki, che dopo N7 era più avanti; c'è un file nuovo, `archetipi.md`.
+- Corretta la prova `test_link_focus`: toglieva le creature in campo dopo la mira e prima del colpo, e Thorn Volley conta proprio quelle. Il gioco era giusto.
 - Aperto: il giudizio di Davide sulle due mosse. Poi le passive.
