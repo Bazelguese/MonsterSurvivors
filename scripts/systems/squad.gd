@@ -1034,6 +1034,9 @@ func _process(delta: float) -> void:
 	if _needs_placement:
 		_needs_placement = false
 		_place_all()
+	if not _scene_spots.is_empty():
+		_play_stage(delta)
+		return
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
 	_update_cooldowns(sim_delta)
@@ -1486,6 +1489,80 @@ func on_mounted_changed(monster: int) -> void:
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster, _world_positions[monster])
+
+
+# --- In scena (l'ingresso del boss nella tana, ZonesEntrance) ---
+
+## A che passo vanno al loro posto.
+const STAGE_SPEED: float = 1.6
+
+# Dove sta ognuno in campo (per posto; vuoto = si gioca), chi guardano, se ci si trovano già, e quanto
+# sono scuri.
+var _scene_spots: PackedVector2Array = PackedVector2Array()
+var _stage_look: Vector2 = Vector2.ZERO
+var _stage_cut: bool = false
+var _stage_tint: Color = Color.WHITE
+
+
+## Da collegare al segnale squad_placed: in scena non attaccano e non ricaricano, vanno al loro posto
+## (at_once = è uno stacco) e guardano look. Vuoto = la scena è finita, e ripartono da lì.
+func on_staged(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: bool) -> void:
+	var begins: bool = _scene_spots.is_empty() and not spots.is_empty()
+	var ends: bool = spots.is_empty() and not _scene_spots.is_empty()
+	_scene_spots = spots
+	_stage_look = look
+	_stage_cut = _stage_cut or at_once
+	_stage_tint = tint
+	if not begins and not ends:
+		if at_once:
+			_play_stage(0.0)
+		return
+	for i: int in monsters.size():
+		(_views[i].get_node("Halo") as Node3D).visible = ends
+		(_views[i].get_node("Ring") as Node3D).visible = ends and monsters[i].secondary_type != null
+		if _is_out(i) or _is_down(i):
+			continue
+		if begins:
+			_cancel_sit_leap(i)
+			_cancel_obstacle_leap(i)
+			if _lure_left[i] > 0.0:
+				_end_lure(i, _world_positions[i])
+			_set_underground(i, false, _world_positions[i], true)
+			_held[i] = 0
+			_dashing[i] = 0
+			_leap_height[i] = 0.0
+			_leap_lift[i] = 0.0
+		else:
+			_view_sprites[i].modulate = Color.WHITE
+			_offsets[i] = _world_positions[i] - _tamer_pos
+			_start_behavior(i, false)
+	_tamer_before = _tamer_pos
+	if begins and at_once:
+		_play_stage(0.0)
+
+
+func _play_stage(delta: float) -> void:
+	for i: int in monsters.size():
+		if _is_out(i) or _arriving[i] == 1:
+			_world_positions[i] = _tamer_pos
+			continue
+		if _is_down(i):
+			continue
+		var spot: Vector2 = _free_place(_scene_spots[_place_of(i) % _scene_spots.size()], _floats(i))
+		if _stage_cut:
+			_world_positions[i] = spot
+		var at: Vector2 = _world_positions[i].move_toward(spot, STAGE_SPEED * delta)
+		var step: Vector2 = at - _world_positions[i]
+		var way: float = (step if step != Vector2.ZERO else _stage_look - at).dot(_screen_right)
+		_view_sprites[i].flip_h = (way > 0.0) != _faces_right(i)
+		_view_sprites[i].modulate = _stage_tint
+		_place_view(i, at)
+		_animate(i, monsters[i], step, delta)
+		_world_positions[i] = at
+	_stage_cut = false
+	_update_dirt(delta)
+	_tamer_before = _tamer_pos
+	monster_positions_changed.emit(_world_positions)
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---

@@ -172,3 +172,9 @@ func _set_view() -> void:
 	_right = view.x
 	_up = view.y
 	_toward = view.z
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

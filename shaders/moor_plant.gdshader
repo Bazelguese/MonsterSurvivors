@@ -60,7 +60,7 @@ void vertex() {
 	float push = scattered * smoothstep(1.7, 0.2, length(away));
 	vec3 bend = cam_right * wave * wind + vec3(away.x, 0.0, away.y) / max(length(away), 0.1) * push * 0.7;
 	float stiff = kind > 5.5 || scattered < 0.5 ? 0.12 : 1.0;
-	VERTEX = vec3(feet.x, ground_at(feet) - 0.03, feet.y) + (cam_right * q.x + cam_up * q.y * (1.0 - push * 0.35 * stiff)) * size + bend * q.y * q.y * size * stiff;
+	VERTEX = vec3(feet.x, ground_at(feet) - 0.03 - (scattered < 0.5 ? sunken(feet) : 0.0), feet.y) + (cam_right * q.x + cam_up * q.y * (1.0 - push * 0.35 * stiff)) * size + bend * q.y * q.y * size * stiff;
 	float u = INSTANCE_CUSTOM.z > 0.5 ? 1.0 - UV.x : UV.x;
 	suv = (vec2(mod(kind, sheet_cells.x), floor(kind / sheet_cells.x)) + vec2(u, UV.y)) / sheet_cells;
 }

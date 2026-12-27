@@ -42,6 +42,8 @@ signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, co
 signal screen_flashed(color: Color)
 ## Lo schermo parte dal nero e si apre in seconds secondi.
 signal curtain_opened(seconds: float)
+## Il duello riparte dall'ultima cosa che si vedeva nella partita, che si scioglie in tanti secondi.
+signal frame_opened(frame: Texture2D, seconds: float)
 ## Un titolo grande a tutto schermo per seconds secondi, e via tutto prima del tempo.
 signal title_shown(title: String, subtitle: String, color: Color, seconds: float)
 signal cut_cleared
@@ -146,6 +148,8 @@ var _boosts: PackedStringArray = PackedStringArray()
 var _boss_data: BossData
 ## Le voci di chi ha la parola che adesso chiudono.
 var _closes: PackedByteArray = PackedByteArray()
+## La camera è attaccata agli occhi del boss (il duello che si apre da lì).
+var _follows_eyes: bool = false
 var _anim_time: float = 0.0
 var _tamer: DuelTamer
 var _boss: DuelBoss
@@ -270,6 +274,8 @@ func _process(delta: float) -> void:
 	if _boss != null:
 		_moods.advance(delta * _speed, is_choosing())
 		_alarm.advance(delta * _speed)
+	if _follows_eyes:
+		look_in_eyes(0.0)
 	if not _bolts.is_empty():
 		_pull_bolts()
 	_grab.advance(delta * _speed)
@@ -475,7 +481,9 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	tamer_position_changed.emit(_tamer.home)
 	_emit_anchors()
 	if _numbers.entrance:
-		if setup.boss_starts_down:
+		if setup.boss_starts_down and setup.opens_on_eyes:
+			_moments.enter_on_eyes(setup.last_frame)
+		elif setup.boss_starts_down:
 			_moments.enter_floored()
 		else:
 			_moments.enter()
@@ -1054,6 +1062,25 @@ func spot_of(fighter: int, choice: int) -> Vector3:
 ## Il punto a terra sotto i colpi.
 func hit_ground() -> Vector3:
 	return _alarm.place() - _numbers.line() * _numbers.hit_before_boss
+
+
+## Contro i suoi occhi mentre è a terra.
+func look_in_eyes(seconds: float) -> void:
+	var shot: DuelShot = _numbers.downed_eyes_shot.duplicate() as DuelShot
+	shot.look_at = _boss.eyes_point() + _numbers.downed_eyes_shot.look_at
+	_camera.go(shot, seconds, 1.0)
+
+
+## Ci resta agganciata finché non si dice di no.
+func follow_eyes(on: bool) -> void:
+	_follows_eyes = on
+
+
+## Entra a terra, a questo secondo dello scatto con cui ha rialzato il volto.
+func boss_wakes(from: float) -> void:
+	_boss.wakes_from = from
+	_boss.go_down(true, true)
+	_boss.pose()
 
 
 ## L'inquadratura del boss a terra e dell'All-Out: più larga se sono in quattro.

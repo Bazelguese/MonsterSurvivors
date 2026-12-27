@@ -1072,3 +1072,9 @@ func on_reaction_shown(kind: int, a: PackedVector2Array, b: PackedVector2Array, 
 			for k: int in mini(mini(a.size(), b.size()), config.reaction_bursts_max):
 				_circle(Sheet.MIST, a[k], maxf(size, config.reaction_min_radius), color)
 				_circle(Sheet.MIST, b[k], maxf(size, config.reaction_min_radius), color)
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

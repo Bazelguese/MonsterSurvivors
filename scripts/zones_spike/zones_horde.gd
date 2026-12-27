@@ -71,9 +71,14 @@ const HOME_NEAR: float = 5.0
 const CLASH_DEEP: float = 3.2
 const CLASH_TOSSED: int = 2
 const PANIC_SECONDS: float = 5.0
+## Quanto forte li scaglia la caduta del gigante, rispetto al galoppo.
+const SWEPT_LIFT: float = 5.0
 const DUEL_BEAT: float = 4.0
 const DUEL_REACH: float = 2.6
 const DUEL_SPEED: float = 8.0
+## Zitti attorno al boss che entra: quanto stanno dentro il bordo della tana, e fra una fila e l'altra.
+const HUSH_WALL: float = 3.5
+const HUSH_ROW: float = 2.4
 
 # Per nemico: la banda (-1 = nessuna) e il suo posto rispetto al centro della banda.
 var _band: PackedInt32Array = PackedInt32Array()
@@ -158,6 +163,9 @@ var _soaked: PackedInt32Array = PackedInt32Array()
 var _gait: ZonesGaitData
 var _rammed: Dictionary[int, float] = {}
 var _ride_time: float = 0.0
+# L'ingresso del boss: la sua orda sta ferma a guardare, chiunque le passi vicino.
+var _hushed: bool = false
+var _stares: bool = false
 
 
 func _ready() -> void:
@@ -628,6 +636,12 @@ func _guide_bands(sim_delta: float) -> void:
 			_guided[i] = 1
 			_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY if scattered else _centers[band] + _post[i]
 			continue
+		if _hushed and band == ZonesGiant.BAND:
+			_guided[i] = 1
+			_guides[i] = _centers[band] + _post[i]
+			var to_him: bool = (_tamer_pos - _pos[i]).dot(_facing_side) > 0.0
+			_facing_right[i] = 1 if to_him == _stares else 0
+			continue
 		_guided[i] = 0 if _attacking[band] or (far < notice if not _fog else _sees(i, far)) else 1
 		_guides[i] = _centers[band] + _post[i]
 	for band: int in returned:
@@ -846,6 +860,71 @@ func on_field_cleared(but: int) -> void:
 			returned[_band[i]] = int(returned.get(_band[i], 0)) + 1
 	for band: int in returned:
 		band_returned.emit(band, returned[band])
+
+
+## Dall'ingresso del boss (ZonesEntrance): la sua orda sta zitta e ferma attorno a center, a cerchi, con
+## hole unità vuote in mezzo e un corridoio largo lane verso way (0 = nessuno). hole a zero = resta com'è.
+## stares: guardano tutti il domatore; se no dall'altra parte.
+func on_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: bool) -> void:
+	_stares = stares
+	if not _hushed:
+		_hushed = true
+		on_field_cleared(ZonesGiant.BAND)
+	_material.set_shader_parameter(&"icons_off", 1.0)
+	if hole <= 0.0:
+		return
+	var crowd: PackedInt32Array = PackedInt32Array()
+	for i: int in _count:
+		if _band[i] == ZonesGiant.BAND and _hp[i] > 0.0:
+			crowd.append(i)
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = 5
+	var last: float = maxf(zones.lair_radius - HUSH_WALL, hole + HUSH_ROW)
+	var rows: int = maxi(roundi((last - hole) / HUSH_ROW), 1) + 1
+	var length: float = 0.0
+	for row: int in rows:
+		length += hole + (last - hole) * row / (rows - 1)
+	var placed: int = 0
+	for row: int in rows:
+		var radius: float = hole + (last - hole) * row / (rows - 1)
+		var many: int = crowd.size() - placed if row == rows - 1 else roundi(crowd.size() * radius / length)
+		for k: int in mini(many, crowd.size() - placed):
+			var i: int = crowd[placed]
+			placed += 1
+			var at: Vector2 = Vector2.from_angle(TAU * (k + dice.randf_range(-0.3, 0.3)) / many) * (radius + dice.randf_range(-0.7, 0.7))
+			var side: float = at.dot(way.orthogonal())
+			if lane > 0.0 and at.dot(way) > 0.0 and absf(side) < lane:
+				at += way.orthogonal() * (signf(side) if side != 0.0 else 1.0) * lane * 1.6
+			_pos[i] = _kept_inside(center + at, _radius[i])
+			_post[i] = _pos[i] - _centers[ZonesGiant.BAND]
+			_lift_left[i] = 0.0
+
+
+## Lui è caduto (ZonesEntrance): l'onda li scaglia via tutti da center, e non tornano.
+func on_swept(center: Vector2) -> void:
+	for i: int in _count:
+		if _hp[i] > 0.0 and _elite_id[i] < 0:
+			_hurl(i, _pos[i] - center, SWEPT_LIFT, AttackInfo.SOURCE_NONE)
+
+
+## Non c'è più nessuno, senza che si veda sparire: la scena ha cambiato inquadratura.
+func on_swept_away() -> void:
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		_hp[i] = 0.0
+		_dead_pending += 1
+		if _elite_id[i] >= 0:
+			_removed_ids.append(_elite_id[i])
+			_removed_positions.append(_pos[i])
+		elif _band[i] >= 0:
+			band_returned.emit(_band[i], 1)
+
+
+## La scena è finita (o l'ordine è dato): tornano nemici come gli altri.
+func on_unhushed() -> void:
+	_hushed = false
+	_material.set_shader_parameter(&"icons_off", 0.0)
 
 
 ## Da ZonesGiant: il tempo è scaduto e sta per sbucare lui. Scappano tutti, anche gli élite; chi è

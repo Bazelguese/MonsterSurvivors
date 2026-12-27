@@ -16,6 +16,8 @@ extends Resource
 @export var settle_seconds: float = 0.0
 ## La corsa è disegnata per questa velocità: più piano, passi più lenti.
 @export var run_speed: float = 6.0
+## A che velocità è fatta la camminata lenta delle scene (WALK_SPEED in tools/tamer_moves.py).
+@export var walk_speed: float = 1.15
 @export var run_slowest: float = 0.55
 ## Sotto questa velocità sta fermo.
 @export var still_speed: float = 0.4

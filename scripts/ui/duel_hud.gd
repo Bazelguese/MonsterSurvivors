@@ -84,6 +84,8 @@ var _top: Control
 ## Dove compaiono le scritte su boss, domatore e bersaglio: li aggiorna la
 ## scena, che sa dove sono sullo schermo con la camera che si muove.
 var _boss_popup: Vector2 = BOSS_POPUP_START
+## Il duello si apre dai suoi occhi, col boss già caduto.
+var _fell_before: bool = false
 ## Quanto stanno a sinistra della sua testa, quando è troppo in alto.
 var _beside: float = 0.0
 ## Come _beside, ma ci arriva insieme alle scritte che seguono la camera.
@@ -409,6 +411,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	# Tutto da capo: lo stato è uno nuovo, e lo sanno anche i pezzi.
 	state = DuelHudState.new()
 	state.setup = setup
+	_fell_before = setup.boss_starts_down and setup.opens_on_eyes
 	state.sleepy = setup.boss_sleeps
 	state.boss = boss
 	state.entering = true
@@ -894,8 +897,10 @@ func on_boss_downed(down: bool) -> void:
 	state.down = down
 	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.
 	state.skips_turn = down and state.attack_name.is_empty()
-	if down:
+	# Appena caduto nella tana lo dice già il titolo.
+	if down and not _fell_before:
 		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.085), 96)
+	_fell_before = false
 	_changed()
 
 

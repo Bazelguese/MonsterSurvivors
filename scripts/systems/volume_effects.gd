@@ -1016,3 +1016,9 @@ func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
 # Se un effetto in quel punto va nascosto adesso (carica della raffica).
 func _hidden_at(at: Vector2) -> bool:
 	return _windup and config.windup_clear_radius > 0.0 and at.distance_squared_to(_windup_subject) < config.windup_clear_radius * config.windup_clear_radius
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
