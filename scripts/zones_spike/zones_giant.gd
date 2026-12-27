@@ -6,11 +6,11 @@ extends Node
 ## la colpisce fa una tacca di Squilibrio, due se è la sua debolezza. A metà barra si
 ## arrabbia: due colpi di fila, e la zampa resta piantata solo dopo il secondo. All'ultima
 ## tacca cade e si chiama il duello, che comincia con lui a terra. Se il tempo scade prima,
-## sbuca lui dalla terra sotto il domatore: stessa battaglia. Non ha vita e non sta negli
+## sbuca lui dalla terra sotto il domatore, con la versione corta della scena: stessa battaglia. Non ha vita e non sta negli
 ## array dell'orda. Qui ci sono regole e orologi (in secondi di gioco); chi disegna è
 ## ZonesGiantView, la barra è ZonesGiantHud.
 
-enum Phase { HIDDEN, BURIED, ENTERING, RISING, DOZING, WAKING, CALM, WARNING, STUCK, LIFTING, RAGING, SPENT, FALLING, DONE }
+enum Phase { HIDDEN, BURIED, ENTERING, RISING, DOZING, CALM, WARNING, STUCK, LIFTING, RAGING, SPENT, FALLING, DONE }
 ## I tre colpi: un cerchio dove sta il domatore; mezzo giro davanti a sé, tranne proprio sotto
 ## di lui; la mossa della sua linea (BossData.line_move), più grande.
 enum Blow { STOMP, SWEEP, LINE }
@@ -29,6 +29,8 @@ signal enraged
 signal surfaced(center: Vector2)
 ## Si è scesi: comincia la scena in cui esce, attorno a questo centro. Finita, risponde on_entrance_ended.
 signal entrance_wanted(center: Vector2)
+## È sbucato qui alle 20:00: comincia la versione corta. Finita, risponde anche lei on_entrance_ended.
+signal rise_wanted(at: Vector2)
 ## Le tacche sono piene e la raffica è finita: comincia la scena in cui cade, attorno a questo centro.
 ## Finita, risponde on_fall_ended.
 signal fall_wanted(center: Vector2)
@@ -140,8 +142,6 @@ var _drew: bool = false
 # Le vene spezzate: quanto di più resta segnata l'area (occhi), se esce intontito (sonno).
 var _ease: float = 1.0
 var _sleepy: bool = false
-# Il tempo è scaduto ed è sbucato lui: non è nella tana.
-var _surfaced: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -161,21 +161,17 @@ func _process(delta: float) -> void:
 			if _rumble_left <= 0.0:
 				_rumble_left = RUMBLE_EVERY
 				shaken.emit(config.giant_shake.x * RUMBLE_SHARE)
-			if _left <= 0.0:
+			if _scene:
+				# Durante una raffica non sbuca: poi esce subito, dopo le carte che aspettavano.
+				_left = maxf(_left, config.giant_spent)
+			elif _left <= 0.0 and _sim_speed > 0.0:
 				_burst_out()
+				if phase == Phase.DONE:
+					return
 		Phase.DOZING:
 			# Come a zampa piantata: aspetta che la raffica finisca.
 			if _left <= 0.0 and not _scene:
 				_rest()
-		Phase.WAKING:
-			if _left <= 0.0:
-				if _sleepy:
-					# Sbucato con la vena del sonno spezzata: è ancora intontito.
-					_sleepy = false
-					_paw = _at
-					_begin(Phase.DOZING, config.giant_doze)
-				else:
-					_rest()
 		Phase.RAGING:
 			if _left <= 0.0:
 				_begin(Phase.CALM, config.giant_calm)
@@ -277,7 +273,6 @@ func on_entrance_ended(at: Vector2) -> void:
 func on_time_ran_out() -> void:
 	if phase > Phase.BURIED:
 		return
-	_surfaced = true
 	var most: float = maxf(arena.size * 0.5 - config.lair_radius - ARRIVES.y, 0.0)
 	_home = _tamer.clamp(Vector2.ONE * -most, Vector2.ONE * most)
 	_at = _home + (_tamer - _home).limit_length(config.lair_radius * 0.5)
@@ -447,22 +442,26 @@ func _rest() -> void:
 	_begin(Phase.RAGING, config.giant_rage)
 
 
-# Esce: chi gli sta sopra viene sbalzato via. Non lascia aperture: la battaglia comincia adesso.
+# Esce: chi gli sta sopra si fa male. Il resto (lui che si tira su, i suoi che arrivano, dove finiscono
+# tutti) è della scena, ZonesEntrance.
 func _burst_out() -> void:
 	_pass += 1
 	var hit: bool = _inside(_tamer)
 	_hurt_monsters(config.giant_damage * _damage)
 	area_struck.emit(_at, _at, _size, config.giant_crush, Vector2.ZERO, config.giant_lift_height, _pass)
-	strike_shown.emit(TechniqueData.Shape.CIRCLE, _at, _at, _size * 1.4, slam_type.color, TechniqueData.Vfx.SHOCKWAVE, null)
 	sound_wanted.emit(slam_sound)
-	sound_wanted.emit(roar_sound)
 	shaken.emit(config.giant_shake.y)
-	band_ordered.emit(BAND, true)
-	stagger_changed.emit(hits, config.giant_stagger)
-	_begin(Phase.WAKING, config.giant_wake)
 	if hit:
-		tamer_shoved.emit(_way_out(_at) * config.giant_shove)
 		tamer_struck.emit(config.giant_damage * _damage)
+	if phase == Phase.DONE:
+		return
+	# Attorno non c'era più nessuno: i suoi arrivano in tanti insieme.
+	var posts: PackedVector2Array = PackedVector2Array()
+	for n: int in mini(config.giant_field / 2, _army):
+		posts.append(Vector2.from_angle(_rng.randf() * TAU) * (config.lair_radius - ORDER_INSIDE))
+	_call(posts)
+	_begin(Phase.ENTERING, 1.0)
+	rise_wanted.emit(_at)
 
 
 # Piano verso il domatore, finché non è abbastanza vicino, senza uscire dalla tana.
@@ -666,9 +665,7 @@ func _refill(sim_delta: float) -> void:
 	var missing: int = mini(config.giant_field, _army) - _alive
 	var posts: PackedVector2Array = PackedVector2Array()
 	if is_fighting():
-		# Sbucato, i suoi arrivano in tanti insieme: attorno non c'era nessuno.
-		var first: bool = _surfaced and _alive == 0 and phase == Phase.WAKING
-		for n: int in mini(missing, config.giant_field / 2 if first else config.giant_refill):
+		for n: int in mini(missing, config.giant_refill):
 			posts.append(Vector2.from_angle(_rng.randf() * TAU) * (config.lair_radius + _rng.randf_range(ARRIVES.x, ARRIVES.y)))
 	elif _alive == 0:
 		for n: int in missing:

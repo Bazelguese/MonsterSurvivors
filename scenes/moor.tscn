@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/waves/moor.tres" id="wave"]
 [ext_resource type="Resource" path="res://data/config/tamer.tres" id="tamer"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_moor.gd" id="s_moor"]
+[ext_resource type="Shader" path="res://shaders/moor_shade.gdshader" id="shade_shader"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_ride.gd" id="s_ride"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_war.gd" id="s_war"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_horde.gd" id="s_horde"]
@@ -31,6 +32,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_entrance_view.gd" id="s_entrance_view"]
 [ext_resource type="Resource" path="res://data/config/zones_entrance.tres" id="entrance"]
 [ext_resource type="Resource" path="res://data/config/zones_fall.tres" id="fall"]
+[ext_resource type="Resource" path="res://data/config/zones_rise.tres" id="rise"]
 [ext_resource type="Shader" path="res://shaders/moor_scene.gdshader" id="scene_shader"]
 [ext_resource type="Shader" path="res://shaders/moor_scarf.gdshader" id="scarf_shader"]
 [ext_resource type="FontFile" path="res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2" id="name_font"]
@@ -136,6 +138,7 @@ ambient_light_energy = 0.6
 script = ExtResource("s_moor")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
+shade_shader = ExtResource("shade_shader")
 arena = ExtResource("arena")
 ground_material = ExtResource("ground")
 plant_material = ExtResource("plants")
@@ -305,6 +308,7 @@ terrain = ExtResource("moor")
 script = ExtResource("s_entrance")
 config = ExtResource("entrance")
 fall_config = ExtResource("fall")
+rise_config = ExtResource("rise")
 terrain = ExtResource("moor")
 
 [node name="ZonesEntranceView" type="Node3D" parent="."]
@@ -1375,6 +1379,9 @@ chart = ExtResource("chart")
 [connection signal="descended" from="ZonesLair" to="ZonesBranch" method="on_descended"]
 [connection signal="surfaced" from="ZonesGiant" to="ZonesBranch" method="on_giant_surfaced"]
 [connection signal="entrance_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_entrance_wanted"]
+[connection signal="rise_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_rise_wanted"]
+[connection signal="solids_built" from="Moor" to="ZonesEntrance" method="on_solids_built"]
+[connection signal="position_changed" from="Tamer" to="ZonesEntrance" method="on_tamer_position_changed"]
 [connection signal="ended" from="ZonesEntrance" to="ZonesGiant" method="on_entrance_ended"]
 [connection signal="staged_changed" from="ZonesEntrance" to="TimeSystem" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="CameraLook" method="on_staged_changed"]
@@ -1411,6 +1418,12 @@ chart = ExtResource("chart")
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesEntranceView" method="on_run_drawn"]
 [connection signal="opened" from="ZonesLair" to="ZonesEntranceView" method="on_opened"]
 [connection signal="surfaced" from="ZonesGiant" to="ZonesEntranceView" method="on_surfaced"]
+[connection signal="surfaced" from="ZonesGiant" to="Moor" method="on_surfaced"]
+[connection signal="sank" from="Moor" to="ZonesObstacleView" method="set_position"]
+[connection signal="sank" from="Moor" to="ZonesErrandView" method="set_position"]
+[connection signal="sank" from="Moor" to="ZonesPassageView" method="set_position"]
+[connection signal="sank" from="Moor" to="ZonesPrizeView" method="set_position"]
+[connection signal="sank" from="Moor" to="ZonesAltarView" method="set_position"]
 [connection signal="fall_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_fall_wanted"]
 [connection signal="fall_started" from="ZonesEntrance" to="DuelGate" method="on_fall_started"]
 [connection signal="fall_ended" from="ZonesEntrance" to="ZonesGiant" method="on_fall_ended"]

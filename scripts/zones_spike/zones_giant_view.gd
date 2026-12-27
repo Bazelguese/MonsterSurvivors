@@ -44,7 +44,7 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 
 func on_phase_changed(phase: ZonesGiant.Phase) -> void:
 	# Nell'ingresso compare quando lo dice la scena.
-	visible = phase >= ZonesGiant.Phase.DOZING and phase != ZonesGiant.Phase.RISING
+	visible = phase >= ZonesGiant.Phase.DOZING
 
 
 func on_blow_chosen(blow: ZonesGiant.Blow, from: Vector2, to: Vector2, _again: bool) -> void:

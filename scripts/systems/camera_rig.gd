@@ -532,6 +532,8 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 	if _shake_left > 0.0:
 		var amount: float = _shake * minf(_shake_left / maxf(config.shake_seconds, 0.001), 1.0) * _shake_share
 		eye += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 53.0) * 0.5, cos(_shake_time * 47.0)) * amount * SCENE_SHAKE
+		if terrain != null:
+			eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
 	global_position = eye
 	rotation_degrees = Vector3(-_eye_tilt, turn, 0.0)
 	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.

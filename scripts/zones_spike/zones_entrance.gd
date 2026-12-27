@@ -1,8 +1,8 @@
 class_name ZonesEntrance
 extends Node
-## Il regista delle due scene del boss nella tana (docs/superpowers/specs/2026-12-27-ingresso-boss-design.md):
-## quando entra (E1), e quando cade e si passa al duello (E2). ZonesGiant le chiede; lui porta telecamera, domatore, mostri, orda e boss di
-## inquadratura in inquadratura, e alla fine glielo dice. Il gioco intanto è fermo: chi si deve muovere
+## Il regista delle scene del boss nella brughiera (docs/superpowers/specs/2026-12-27-ingresso-boss-design.md):
+## quando entra (E1), in versione corta quando sbuca alle 20:00 (E3), e quando cade e si passa al duello (E2).
+## ZonesGiant le chiede; lui porta telecamera, domatore, mostri, orda e boss di inquadratura in inquadratura, e alla fine glielo dice. Il gioco intanto è fermo: chi si deve muovere
 ## riceve da qui la velocità (pace_wanted). Saltata o no, lascia tutti negli stessi posti. Parla solo a segnali;
 ## la luce, la sciarpa e le scritte sono di ZonesEntranceView. Finita la caduta non lascia andare niente: sullo
 ## schermo resta l'ultima inquadratura, e il duello riparte da lì (DuelGate).
@@ -42,6 +42,8 @@ signal fall_ended
 @export var config: ZonesEntranceConfig
 ## La scena in cui cade.
 @export var fall_config: ZonesEntranceConfig
+## La scena in cui sbuca alle 20:00, dovunque sia.
+@export var rise_config: ZonesEntranceConfig
 @export var terrain: TerrainData
 ## Spento, si passa subito alla fine: per le prove che parlano d'altro.
 @export var plays: bool = true
@@ -50,12 +52,24 @@ signal fall_ended
 const LONGEST_STEP: float = 0.1
 ## Saltando la caduta, quanto si vede della fine.
 const LAST_GLANCE: float = 0.04
+## Fuori dalla tana si guarda dalla parte più libera: quante se ne provano, in quanti punti si guarda la
+## strada dello sguardo e quanto deve stare sopra la terra, quanto pesano una costruzione in mezzo e un giro intero.
+const WAYS: int = 24
+const LOOKS: int = 7
+const CLEAR: float = 0.5
+const SOLID_WEIGHT: float = 4.0
+const TURN_WEIGHT: float = 0.6
 
 ## La scena che si gioca, e se è la caduta.
 var _now: ZonesEntranceConfig
 var _falls: bool = false
 ## La caduta è finita ma tutto è ancora fermo lì.
 var _holds: bool = false
+## È sbucato fuori dalla tana.
+var _is_out: bool = false
+var _tamer: Vector2 = Vector2.ZERO
+## Le costruzioni della brughiera: dove, e quanto sono larghe.
+var _solids: PackedVector3Array = PackedVector3Array()
 var _home: Vector2 = Vector2.ZERO
 ## Verso il varco, e a destra guardando di là.
 var _way: Vector2 = Vector2.DOWN
@@ -112,20 +126,39 @@ func shot_index() -> int:
 func on_entrance_wanted(center: Vector2) -> void:
 	_now = config
 	_falls = false
+	_face(center.direction_to(Vector2.ZERO))
 	_begin(center)
+
+
+## Da ZonesGiant: il tempo è scaduto e sbuca qui. La scena è attorno al domatore, che gli sta davanti.
+func on_rise_wanted(at: Vector2) -> void:
+	_now = rise_config
+	_falls = false
+	_is_out = true
+	var ahead: float = _now.boss_ahead if _now != null else 0.0
+	_face(_clearest(_tamer.direction_to(at), func(way: Vector2) -> Vector2: return at - way * ahead))
+	_begin(at - _way * ahead)
 
 
 ## Da ZonesGiant: le tacche sono piene, adesso cade.
 func on_fall_wanted(center: Vector2) -> void:
 	_now = fall_config
 	_falls = true
+	_face(_clearest(_way, func(_to: Vector2) -> Vector2: return center) if _is_out else center.direction_to(Vector2.ZERO))
 	_begin(center)
+
+
+## Da ZonesMoor: le costruzioni dei luoghi.
+func on_solids_built(solids: PackedVector3Array) -> void:
+	_solids = solids
+
+
+func on_tamer_position_changed(at: Vector3) -> void:
+	_tamer = Vector2(at.x, at.z)
 
 
 func _begin(center: Vector2) -> void:
 	_home = center
-	_way = center.direction_to(Vector2.ZERO)
-	_side = -_way.orthogonal()
 	_age = 0.0
 	if not plays or _now == null or _now.shots.is_empty():
 		_finish(true)
@@ -309,6 +342,47 @@ func _let_go(at_once: bool) -> void:
 
 
 # --- Conti ------------------------------------------------------------------------------
+
+func _face(way: Vector2) -> void:
+	_way = way if way != Vector2.ZERO else Vector2.DOWN
+	_side = -_way.orthogonal()
+
+
+# Da che parte girare la scena perché colline e costruzioni non stiano davanti alla telecamera, il più
+# vicino possibile a wanted. center_of dice dov'è il centro della scena girata così.
+func _clearest(wanted: Vector2, center_of: Callable) -> Vector2:
+	var before: Array[Vector2] = [_home, _way]
+	var best: Vector2 = wanted
+	var least: float = INF
+	for n: int in WAYS if _now != null else 0:
+		var turned: float = TAU * n / WAYS
+		_face(wanted.rotated(turned))
+		_home = center_of.call(_way)
+		var hidden: float = TURN_WEIGHT * absf(angle_difference(0.0, turned)) / PI
+		for shot: ZonesShot in _now.shots:
+			hidden += _hidden(shot) if not shot.on_eyes else 0.0
+		if hidden < least:
+			least = hidden
+			best = _way
+	_home = before[0]
+	_face(before[1])
+	return best
+
+
+# Quanto è coperta un'inquadratura, alla fine della spinta.
+func _hidden(shot: ZonesShot) -> float:
+	var look: Vector3 = _spot(shot.look_to)
+	var eye: Vector3 = look + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.y))) * CameraConfig.eye_offset_for(shot.tilt.y, shot.distance.y)
+	var sum: float = 0.0
+	for k: int in LOOKS:
+		var at: Vector3 = eye.lerp(look, float(k) / LOOKS)
+		var flat: Vector2 = Vector2(at.x, at.z)
+		sum += maxf(TerrainData.height(terrain, flat) + CLEAR - at.y, 0.0)
+		for solid: Vector3 in _solids:
+			if flat.distance_squared_to(Vector2(solid.x, solid.y)) < solid.z * solid.z:
+				sum += SOLID_WEIGHT / LOOKS
+				break
+	return sum
 
 ## Dove sta il boss alla fine della scena.
 func boss_at() -> Vector2:

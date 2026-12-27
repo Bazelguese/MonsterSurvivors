@@ -16,6 +16,12 @@ varying flat float standing;
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	lp = VERTEX;
+	// Ogni pezzo scende tutto intero.
+	float down = sunken(MODEL_MATRIX[3].xz);
+	if (down > 0.0) {
+		wp.y -= down;
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
+	}
 	standing = INSTANCE_CUSTOM.x;
 }
 

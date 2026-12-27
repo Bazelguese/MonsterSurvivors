@@ -1308,34 +1308,6 @@ def roar(t):
     return a
 
 
-EMERGE_SECONDS, EMERGE_AT = 2.4, 1.1
-
-
-def emerge(t):
-    """Esce dalla terra: prima una mano, poi l'altra, si aggrappano al bordo; poi tira su tutto il resto, e urla."""
-    a, out = Look(), EMERGE_AT
-    deep = float(key(t, (0, 1), (.40, .86), (.62, .84), (out - .08, -.05, "in"), (out + .15, 0)))
-    a.hips = V(0, -2.55, -.10) * deep
-    a.hips_turn = V(-10, 0, 0) * max(deep, 0) + V(0, 6, 5) * np.sin(np.pi * np.clip(t / out, 0, 1))
-    a.head = V(2, 3, 11) * (1 - max(deep, 0)) + V(-20, 0, 0) * max(deep, 0)
-    for k, at in (("FR", .02), ("FL", .24), ("BL", .62), ("BR", .74)):
-        s = 1 if k[1] == "L" else -1
-        h, home = a.hands[k], Hand(k)
-        from_below = V(home.at[0] * .75, -1.0, home.at[2] * .7)
-        h.at = key(t, (at, from_below), (at + .14, (home.at[0] * 1.15, 1.25 if k[0] == "F" else .8, home.at[2] * .85), "out"), (at + .20, (home.at[0] * 1.2, 1.2 if k[0] == "F" else .8, home.at[2] * .95)), (at + .30, home.at, "in"))
-        rise = float(key(t, (at, 1), (at + .13, 1), (at + .30, 0)))
-        h.way = home.way * (1 - rise) + V(s * .15, 1, .35) * rise
-        h.up = home.up * (1 - rise) + V(0, .35, -1) * rise
-        h.elbow = home.elbow + V(s * .3, .4, 0) * max(deep, 0)
-        h.broken = deep > .02         # Da sotto terra il gomito va dove può: non si vede.
-        h.curl(key(t, (at, -.4), (at + .14, -1), (at + .30, -.4, "in"), (at + .42, .45), (out - .22, .45), (out, 0)))
-        h.spread = float(key(t, (at + .14, 1.9), (out, 1.7), (out + .3, home.spread)))
-    a.rattle = .10 * abs(ring(t - out, 7, 7))
-    rears(a, t, out, 1.90, 2.35)
-    screams(a, t, out + .06, 1.85)
-    return a
-
-
 # --- L'ingresso nella tana (docs/superpowers/specs/2026-12-27-ingresso-boss-design.md) --------------
 # La mano che sale resta su fino a HELD_AT, poi si piantano tutte: qui, una alla volta.
 ARISE_SECONDS, HELD_AT, RISEN_AT = 7.6, 3.0, 6.7
@@ -1473,7 +1445,7 @@ CLIPS = {
     "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), **READIES, "hit": (hit, .95, False, None),
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "stir": (stir, STIR_SECONDS, False, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
     # Nella tana.
-    "walk": (walk, WALK_SECONDS, True, None), "asleep": (asleep, 5.0, True, None), "wake": (wake, WAKE_SECONDS, False, WAKE_AT), "roar": (roar, ROAR_SECONDS, False, ROAR_AT), "emerge": (emerge, EMERGE_SECONDS, False, EMERGE_AT),
+    "walk": (walk, WALK_SECONDS, True, None), "asleep": (asleep, 5.0, True, None), "wake": (wake, WAKE_SECONDS, False, WAKE_AT), "roar": (roar, ROAR_SECONDS, False, ROAR_AT),
     "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "command": (command, COMMAND_SECONDS, False, None),
 }
 

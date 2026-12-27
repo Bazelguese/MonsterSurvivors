@@ -5570,3 +5570,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Un movimento nuovo del boss (`stir`), due suoni. I numeri di battaglia e duello non cambiano; arena e canyon aprono il duello come prima.
 - Verificato: gruppi nuovi `fall` e `fall_skip`, il viaggio intero coi tasti, foto nelle tre tane con 2, 3 e 4 mostri.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le scene. Poi E3 (versione corta alle 20:00 e prova generale).
+
+## 2026-12-27 — Alle 20:00, e la prova generale delle scene (passo E3)
+
+- E2 approvato da Davide dopo il video: "Bello, fai E3".
+- Fatto: se il tempo scade prima di entrare nella tana, la terra trema come prima sotto il domatore (ci si sposta dal cerchio), e poi parte la versione corta: la mano, il corpo che si tira su davanti alla luna, il colpo col nome. Circa 7 secondi, Invio la salta. La maschera resta chiusa.
+- Alle 20:00 può capitare dovunque sulla mappa, e colline o costruzioni coprivano lui. Quindi la scena si gira da sola dalla parte più libera; e mentre la terra trema le costruzioni dentro l'anello di massi sprofondano (scelta di Claude), così anche la battaglia ha il campo libero, come nella tana. Provato in 57 punti della mappa.
+- Durante una raffica non sbuca: aspetta che finisca, poi le carte, poi esce.
+- Tolti il vecchio modo di sbucare e il suo movimento (`emerge`).
+- Verificato: gruppo nuovo `rise`, `surface` aggiornato; vedi sotto la prova generale.
+- Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.

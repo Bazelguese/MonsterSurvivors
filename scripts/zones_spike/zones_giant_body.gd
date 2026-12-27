@@ -121,7 +121,7 @@ func _process(delta: float) -> void:
 			_turn(_yaw_to(_tamer - _stand), sim)
 			if _model.current_movement() != BossModel.WAKE:
 				_step(_at, maxf(config.giant_walk * 1.2, _stand.distance_to(_at) * 3.0), sim)
-		ZonesGiant.Phase.WAKING, ZonesGiant.Phase.RAGING:
+		ZonesGiant.Phase.RAGING:
 			_turn(_yaw_to(_tamer - _stand), sim)
 		ZonesGiant.Phase.WARNING:
 			_warn(sim)
@@ -180,12 +180,6 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 	match phase:
 		ZonesGiant.Phase.DOZING:
 			_model.play(BossModel.ASLEEP)
-		ZonesGiant.Phase.WAKING:
-			# È sbucato lui.
-			_stand = _at
-			_yaw = _yaw_to(_tamer - _at)
-			_model.reset()
-			_model.play(BossModel.EMERGE)
 		ZonesGiant.Phase.CALM:
 			if before == ZonesGiant.Phase.DOZING:
 				_model.play(BossModel.WAKE)
@@ -213,6 +207,8 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	_stand = at
 	_yaw = _yaw_to(way)
 	if movement == _model.current_movement():
+		# Lo stesso di prima: va avanti, o salta fin lì.
+		_model.advance(maxf(from - _model.position_in_movement(), 0.0))
 		return
 	if movement == BossModel.ARISE:
 		_model.reset()
@@ -344,9 +340,6 @@ func _on_landed(id: StringName, _where: Vector3) -> void:
 		planted.emit(1.0)
 		return
 	match id:
-		BossModel.EMERGE:
-			_burst(_stand, Vector3.ZERO)
-			_crater.open(terrain, _stand, config.giant_rise_radius * 0.6, _data.lair_slabs * 2, _data.lair_crater.y * 1.4, _data.lair_ground_color, 2.0)
 		BossModel.FALL:
 			_burst(_stand, Vector3.ZERO)
 			_crater.open(terrain, _stand, config.giant_rise_radius * 0.6, _data.lair_slabs * 2, _data.lair_crater.y, _data.lair_ground_color)

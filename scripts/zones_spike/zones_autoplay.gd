@@ -268,7 +268,7 @@ func _ready() -> void:
 	if _sleepy:
 		$Main/ZonesErrands.sleep_broken.emit()
 	_giant.phase_changed.connect(func(phase: ZonesGiant.Phase) -> void:
-		if _giant_from < 0.0 and phase in [ZonesGiant.Phase.WAKING, ZonesGiant.Phase.DOZING, ZonesGiant.Phase.CALM]:
+		if _giant_from < 0.0 and phase in [ZonesGiant.Phase.DOZING, ZonesGiant.Phase.CALM]:
 			_log("è uscito con %d tacche" % _giant.hits)
 			_giant_from = _real
 			if _giant_focus >= 0.0:

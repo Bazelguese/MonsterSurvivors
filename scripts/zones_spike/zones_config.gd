@@ -72,9 +72,8 @@ extends Resource
 ## Si avvicina finché il domatore è più lontano di così; fin dove arriva la zampa.
 @export var giant_near: float = 9.0
 @export var giant_reach: float = 13.0
-## I secondi di gioco: il risveglio, la calma fra un colpo e l'altro, l'area segnata, la
+## I secondi di gioco: la calma fra un colpo e l'altro, l'area segnata, la
 ## zampa piantata, la zampa che si rialza, la caduta.
-@export var giant_wake: float = 2.4
 ## Con la vena del sonno spezzata: quanto dorme ancora dopo che si è entrati.
 @export var giant_doze: float = 5.0
 @export var giant_calm: float = 1.8

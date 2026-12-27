@@ -39,7 +39,6 @@ blends = Dictionary[StringName, float]({
 strike_at = Dictionary[StringName, float]({
 &"cast": 1.0667,
 &"die": 3.3,
-&"emerge": 1.1,
 &"fall": 0.8,
 &"grabL": 4.0,
 &"grabR": 4.0,

@@ -174,8 +174,6 @@ func line() -> String:
 			return "La terra trema: esci dal cerchio!"
 		ZonesGiant.Phase.DOZING:
 			return "È intontito: colpiscilo con le mosse!"
-		ZonesGiant.Phase.WAKING:
-			return "È uscito lui! Fallo cadere: %d tacche" % _most
 		ZonesGiant.Phase.RAGING:
 			return "Si arrabbia: due colpi di fila!"
 		ZonesGiant.Phase.WARNING:
