@@ -10,12 +10,12 @@ function scan(P,fn){const Q=P.map(p=>[p[0]/PX,p[1]/PX]);const n=Q.length;let ar=
  for(let y=Math.floor(Math.min(...ys));y<=Math.max(...ys);y++)for(let x=Math.floor(Math.min(...xs));x<=Math.max(...xs);x++){const px=x+.5,py=y+.5;let ins=false,best=1e9,nx=0,ny=0;for(let i=0;i<n;i++){const a=Q[i],b=Q[(i+1)%n];if((a[1]>py)!=(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])ins=!ins;const ex=b[0]-a[0],ey=b[1]-a[1],L=ex*ex+ey*ey;let t=((px-a[0])*ex+(py-a[1])*ey)/L;t=Math.max(0,Math.min(1,t));const d=Math.hypot(px-a[0]-t*ex,py-a[1]-t*ey);if(d<best){best=d;const l=Math.sqrt(L);nx=ey/l*sg;ny=-ex/l*sg}}if(ins)fn(x,y,best,nx,ny)}}
 const flat=(P,c)=>{c=hex(c);scan(P,(x,y)=>setp(x,y,c))};
 // pezzo scolpito: cornice smussata b, dentro smalto pieno fino a f lungo l'asse a->b
-function plate(P,b,o={}){const fr=o.frame||IRON,pal=o.pal||E5.off,[A,B]=o.axis||[P[0],P[1]];const ax=(B[0]-A[0]),ay=(B[1]-A[1]),L=ax*ax+ay*ay;const f=o.f??1,sl=o.slant??.35,h=o.h||40;if(o.drop!==0)flat(P.map(p=>[p[0]+6,p[1]+9]),'#07050a');
+let plate=function(P,b,o={}){const fr=o.frame||IRON,pal=o.pal||E5.off,[A,B]=o.axis||[P[0],P[1]];const ax=(B[0]-A[0]),ay=(B[1]-A[1]),L=ax*ax+ay*ay;const f=o.f??1,sl=o.slant??.35,h=o.h||40;if(o.drop!==0)flat(P.map(p=>[p[0]+6,p[1]+9]),'#07050a');
  scan(P,(x,y,d,nx,ny)=>{const X0=x*PX+1.5,Y0=y*PX+1.5;if(d<b){const t=d/b,li=-(nx*.45+ny*.9)*(t<.5?1:-1);const v=.6+li*.36+(noise(x/4,y/3,o.s||1)-.5)*.34;setp(x,y,pick(fr,Math.max(.27,v),x,y));return}
   const u=((X0-A[0])*ax+(Y0-A[1])*ay)/L,w=((X0-A[0])*-ay+(Y0-A[1])*ax)/Math.sqrt(L);const e=f+(w/h-.5)*-sl*h/Math.sqrt(L);
   if(u<e){let v=.74-(w/h)*.42+(noise(x/14,y/5,(o.s||1)+4)-.5)*.16;if(d<b+1.2&&ny>0)v-=.2;if(e-u<5/Math.sqrt(L)&&f<1)v=1;setp(x,y,pick(pal,v,x,y))}else{const v=.32+(noise(x/3,y/3,(o.s||1)+9)-.5)*.5-(d<b+1.5&&ny<0?.25:0);setp(x,y,pick(o.back||DARK,v,x,y))}})}
 // gemma a quattro facce nella sua montatura
-function gem(x,y,r,pal,full=1,o={}){const R=r+7;const D=q=>[[x,y-q],[x+q*.92,y],[x,y+q],[x-q*.92,y]];if(o.drop!==0)flat(D(R+4),'#07050a');const cx=x/PX,cy=y/PX;scan(D(R),(a,b,d,nx,ny)=>{const fr=o.frame||IRON;if(d<7/PX*.72){setp(a,b,pick(fr,.55-(nx*.4+ny*.85)*.45,a,b));return}const dx=a+.5-cx,dy=b+.5-cy;let v=dy<0?(dx<0?1:.62):(dx<0?.5:.22);if(!full)v*=.5;setp(a,b,pick(full?pal:DARK,v,a,b))})}
+let gem=function(x,y,r,pal,full=1,o={}){const R=r+7;const D=q=>[[x,y-q],[x+q*.92,y],[x,y+q],[x-q*.92,y]];if(o.drop!==0)flat(D(R+4),'#07050a');const cx=x/PX,cy=y/PX;scan(D(R),(a,b,d,nx,ny)=>{const fr=o.frame||IRON;if(d<7/PX*.72){setp(a,b,pick(fr,.55-(nx*.4+ny*.85)*.45,a,b));return}const dx=a+.5-cx,dy=b+.5-cy;let v=dy<0?(dx<0?1:.62):(dx<0?.5:.22);if(!full)v*=.5;setp(a,b,pick(full?pal:DARK,v,a,b))})}
 const rot=(P,cx,cy,a)=>P.map(([x,y])=>{const c=Math.cos(a),s=Math.sin(a);return[cx+(x-cx)*c-(y-cy)*s,cy+(x-cx)*s+(y-cy)*c]});
 // lama: da (x,y) lunga w alta h, punta tagliata, storta di a
 const lama=(x,y,w,h,a,t=26,b=0)=>rot([[x,y],[x+w-t,y],[x+w,y+h],[x+b,y+h]],x,y,a);

@@ -5653,3 +5653,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatti tre bozzetti F (roccaforte, gigante, Focus) in `docs/bozze/interfaccia/15_mentre_giochi/`. Nel gioco non è cambiato niente.
 - Il carattere è Grenze corsivo nero (licenza libera OFL), parente del Grenze Gotisch dei menu.
 - Aperto: il giudizio di Davide. Poi progetto scritto e passi.
+
+## 2026-12-27 — Layout mentre si gioca: la fusione affinata
+
+- Sulla fusione Davide ha detto "questo stile mi piace, elaboralo meglio, affinalo, vediamo di trovare il giusto". Bozzetti G in `docs/bozze/interfaccia/15_mentre_giochi/`: roccaforte, gigante, Focus e, nuova, le carte del level-up. I bozzetti F sono in `prima_fusione/`.
+- Cosa è cambiato: fondo a raggi del colore del mostro dietro il muso, cornici più pulite, smalti a bande nette, cifre tutte alte uguali, gemma del numero che si riempie con la meccanica del mostro, sciarpa che pende dal medaglione, pericoli a sinistra e non più sopra il punto da cui scappare.
+- `0_dosi.jpg` mette a confronto tre dosi: più Persona, in equilibrio (consiglio di Claude), più Queen's Domain.
+- Il carattere è Grenze con le cifre alte messe al posto di quelle basse (`grenze-cifre-alte.woff2`; la licenza OFL lo permette e non ha nomi riservati).
+- Nel gioco non è cambiato niente. Aperto: quale dose; poi le schermate che mancano, il progetto scritto e i passi.
