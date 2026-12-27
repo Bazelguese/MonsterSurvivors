@@ -666,18 +666,18 @@ Come si sceglie:
 
 | Carattere | Quando vale | Mosse |
 | --- | --- | --- |
-| **Apripista** (8) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Wing Buffet |
-| **Ancora** (7) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Thunderhead, Transfix |
-| **Spalla** (12) | se ne ha una dopo | Bloodlust, Can Opener, Fan the Flames, Overclock, Puffball, Quick Charge, Rampart, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
-| **Perno** (7) | se è in mezzo | Bear Trap, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
+| **Apripista** (9) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Stuzzica, Wing Buffet |
+| **Ancora** (8) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Spallata, Thunderhead, Transfix |
+| **Spalla** (14) | se ne ha una dopo | Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
+| **Perno** (8) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
 | **Valanga** (8) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stormcatcher |
-| **Linfa** (7) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Unfurl, Wither |
+| **Linfa** (8) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Lecca ferite, Unfurl, Wither |
 | **Miccia** (5) | se non è la prima | Contagion, Flurry, Forked Lightning, Whiplash, Wildfire |
 | **Chiusura** (9) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
 | **Detonatore** (6) | se è l'ultima | Blow a Fuse, Feather Dart, Grave Burst, Powder Keg, Skybolt, Upheaval |
 | **Raccolto** (6) | se è l'ultima | Clamp Down, Coup de Grâce, Flare, Ripple, Static Pulse, Wind Shear |
 | **Gancio** (8) | sempre | Battering Ram, Bayonet Charge, Flame Lance, Flèche, Slipstream, Thorn Volley, Undermine, Water Jet |
-| **Domino** (7) | sempre | Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
+| **Domino** (8) | sempre | Assalto, Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
 
 La stessa cosa mossa per mossa, un catalogo alla volta:
 
@@ -692,6 +692,7 @@ La stessa cosa mossa per mossa, un catalogo alla volta:
 | Metallo | Bayonet Charge: Gancio · Caltrops: Ancora · Can Opener: Spalla · Coup de Grâce: Raccolto · Hedgehog: Perno · Ironclad: Linfa · Railshot: Valanga · Tripwire: Chiusura |
 | Corruzione | Blight: Valanga · Bloodlust: Spalla · Contagion: Miccia · Grave Burst: Detonatore · Miasma: Apripista · Shadow Brood: Chiusura · Wither: Linfa |
 | Corpo | Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
+| Comuni (N6) | Assalto: Domino · Buca: Perno · Incoraggia: Spalla · Lecca ferite: Linfa · Riparo: Spalla · Spallata: Ancora · Stuzzica: Apripista |
 | Firme | Bear Trap: Perno · Blow a Fuse: Detonatore · Clamp Down: Raccolto · Fault Line: Domino · Flèche: Gancio · Frond Fan: Apripista · Heartpiercer: Chiusura · Maelstrom: Perno · Ravage: Valanga · Riposte: Spalla · Stormcatcher: Valanga · Third Eye: Spalla · Transfix: Ancora · Undermine: Gancio · Unfurl: Linfa · Wing Frenzy: Spalla |
 
 ---

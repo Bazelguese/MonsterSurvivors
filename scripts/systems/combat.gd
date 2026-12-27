@@ -40,6 +40,14 @@ signal tamer_heal_requested(fraction: float)
 ## "monster" che ci sta dentro, della stessa quota della sua vita massima che
 ## dà al domatore. Da collegare a on_monster_healed di MonsterHealth.
 signal monster_heal_requested(monster: int, share: float)
+## Lecca ferite su un mostro: lo cura di share della sua vita massima, o lo rialza.
+signal monster_mend_requested(monster: int, share: float)
+## Riparo su un mostro: uno scudo che assorbe share della sua vita massima.
+signal monster_shield_requested(monster: int, share: float, seconds: float)
+## Lecca ferite con la sua alterazione: il domatore va più in fretta.
+signal tamer_hurried(share: float, seconds: float)
+## Una mossa ha aiutato un alleato (ALLY_TAMER = il domatore): serve a chi la disegna.
+signal ally_helped(technique: TechniqueData, ally: int)
 ## Quante trappole (tagliole) ci sono a terra adesso.
 signal traps_changed(count: int)
 ## Una trappola è scattata nel punto dato (dov'era il nemico che l'ha calpestata).
@@ -111,7 +119,7 @@ signal flower_gone(id: int, popped: bool)
 ## Passo M21 (Acqua e occhi). Lo scudo che si sta accendendo para la quota
 ## share del danno (1 = tutto) e solo hits colpi, poi scoppia (0 = quanti ne
 ## arrivano finché dura): arriva subito prima di shield_changed(true).
-signal shield_rules_changed(share: float, hits: int)
+signal shield_rules_changed(share: float, hits: int, absorbs: float)
 ## Ebb Tide: il domatore recupera la quota share della vita persa negli ultimi
 ## seconds secondi di gioco.
 signal tamer_rewind_requested(seconds: float, share: float)
@@ -249,6 +257,8 @@ var _decoy_radius: float = 0.0
 # Gli scudi sul domatore: ognuno dura il suo tempo, ma conta solo il più forte (DESIGN.md:
 # "le protezioni non si sommano"). _guard è quello che conta adesso (null = nessuno).
 var _guards: Array[TamerGuard] = []
+# Riparo sui mostri: mostro -> [spinta di quando si rompe (null = no), raggio].
+var _ally_guards: Dictionary = {}
 var _guard: TamerGuard
 # I gorghi (PULL) in corso, uno per mostro e tecnica (passo M26: prima uno
 # solo; Maelstrom e Dust Devil possono girare insieme). Ogni voce: [secondi
@@ -620,12 +630,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			attack.knockback = technique.knockback_distance * knock_scale
 			# Passo M26: Headwind con la sua Forma spinge verso l'asse del cono.
 			attack.knockback_to_axis = technique.push_to_axis
+			attack.knockback_inward = technique.pull_in
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
 			# I potenziamenti, la Tempesta di aghi e il battito (Wing Frenzy)
 			# li tiene la squadra, che sa dov'è il mostro (come si vedono:
 			# AttackEffects e i proiettili).
-			pass
+			_tell_ally(technique)
 		TechniqueData.Effect.BOLT_RAIN:
 			# Thunderhead: i fulmini cadono a intervalli regolari per duration
 			# secondi attorno al mostro che l'ha lanciata (dov'è a ogni
@@ -705,7 +716,20 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# insieme alle tagliole che attirano (una, o due con la Forma).
 			_start_lures(technique, attack, origin, a)
 		TechniqueData.Effect.SHIELD:
-			_raise_guard(technique, attack)
+			if technique.ally >= 0:
+				_ally_guards[technique.ally] = [_break_push(technique, attack), technique.break_push_radius]
+				monster_shield_requested.emit(technique.ally, technique.shield_share, technique.duration)
+			elif not technique.helps_ally() or technique.ally == TechniqueData.ALLY_TAMER:
+				_raise_guard(technique, attack)
+			_tell_ally(technique)
+		TechniqueData.Effect.MEND:
+			if technique.ally >= 0:
+				monster_mend_requested.emit(technique.ally, technique.heal_fraction)
+			elif technique.ally == TechniqueData.ALLY_TAMER:
+				tamer_heal_requested.emit(technique.heal_fraction)
+				if technique.mend_haste > 0.0:
+					tamer_hurried.emit(technique.mend_haste, technique.mend_haste_seconds)
+			_tell_ally(technique)
 
 
 # Il colpo di lancio della tecnica technique del mostro monster (passiva
@@ -747,6 +771,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	if effect == PassiveData.Effect.PREY:
 		attack.prey_bonus = passive.bonus
 		attack.prey_count = passive.count
+	attack.pass_radius = technique.passes_state
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
@@ -1562,14 +1587,18 @@ func _free_spot(at: Vector2) -> Vector2:
 func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo, respawned: bool = false, scale: float = 1.0) -> void:
 	# Prima di tutto il resto: la trappola si disegna e si toglie per il suo punto.
 	center = _free_spot(center)
-	if technique.burst_radius <= 0.0:
+	if technique.burst_radius > 0.0:
+		# Buca: chi casca e chi gli sta attorno restano fermi.
+		attack.stun_seconds = maxf(attack.stun_seconds, technique.stun_seconds)
+	else:
 		attack.single_target = true
 		attack.stun_seconds = technique.stun_seconds
 		attack.pin_seconds = technique.stun_seconds
 	# Passo M24, in fondo alla voce: secondi in cui resta chiusa (Flytrap),
 	# quante volte ha mangiato, se è nata da un'altra (Puffball, Finale),
-	# raggio e danno di quando è nata (per farla crescere), e scale.
-	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color, 0.0, 0, respawned, radius, attack.damage, scale])
+	# raggio e danno di quando è nata (per farla crescere), scale, e quante
+	# volte è scattata.
+	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color, 0.0, 0, respawned, radius, attack.damage, scale, 0])
 	trap_placed.emit(center, radius, technique.duration, technique.type.color)
 	var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
 	if technique.max_active > 0 and mine.size() > technique.max_active:
@@ -1655,7 +1684,8 @@ func _update_traps(sim_delta: float) -> void:
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
 				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
 			# Passo M24: Flytrap non sparisce, si chiude e poi si riapre.
-			if technique.reopen_seconds > 0.0 and trap[3] > 0.0:
+			trap[12] += 1
+			if technique.reopen_seconds > 0.0 and trap[3] > 0.0 and (technique.trap_springs == 0 or trap[12] < technique.trap_springs):
 				trap[6] = technique.reopen_seconds
 				_grow_trap(trap)
 				trap_sprung.emit(victim)
@@ -2194,8 +2224,10 @@ class Spring:
 ## colpi (Scambio di Bubble Guard) è scoppiato prima del tempo.
 func on_shield_broken() -> void:
 	if _guard != null:
+		var broken: TamerGuard = _guard
 		_guard.left = 0.0
 		_end_guards()
+		_push_off(broken.push, _tamer_pos, broken.push_radius)
 
 
 ## Per quanti secondi di gioco regge ancora lo scudo che conta (0 = nessuno), per le prove.
@@ -2211,6 +2243,11 @@ class TamerGuard:
 	## Quanta parte del danno para, e quanti colpi prima di scoppiare (0 = quanti ne arrivano).
 	var share: float = 1.0
 	var hits: int = 0
+	## Quanto danno assorbe prima di rompersi, in parti della vita massima (0 = senza limite).
+	var absorbs: float = 0.0
+	## Rompendosi spinge via chi è vicino (null = no), e fino a dove.
+	var push: AttackInfo
+	var push_radius: float = 0.0
 	## Quanto rallenta il domatore finché dura (Ironclad col suo Scambio).
 	var slow: float = 0.0
 	## Il Finale: lo stato ai vicini quando finisce (null = no).
@@ -2223,7 +2260,38 @@ class TamerGuard:
 			return share > other.share
 		if (hits == 0) != (other.hits == 0):
 			return hits == 0
+		if not is_equal_approx(absorbs, other.absorbs):
+			return absorbs <= 0.0 or (other.absorbs > 0.0 and absorbs > other.absorbs)
 		return left > other.left
+
+
+func _tell_ally(technique: TechniqueData) -> void:
+	if technique.helps_ally() and technique.ally != TechniqueData.ALLY_NONE:
+		ally_helped.emit(technique, technique.ally)
+
+
+# Riparo con la sua alterazione: la spinta di quando lo scudo si rompe.
+static func _break_push(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
+	if technique.break_push <= 0.0:
+		return null
+	var push: AttackInfo = _state_only(attack)
+	push.knockback = technique.break_push * technique.affinity_time
+	return push
+
+
+func _push_off(push: AttackInfo, center: Vector2, radius: float) -> void:
+	if push == null or radius <= 0.0:
+		return
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, radius, push)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, push.attack_type.color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+## Da collegare al segnale monster_shield_broken di MonsterHealth.
+func on_monster_shield_broken(monster: int) -> void:
+	var guard: Array = _ally_guards.get(monster, [])
+	_ally_guards.erase(monster)
+	if not guard.is_empty() and monster < _monster_positions.size():
+		_push_off(guard[0], _monster_positions[monster], guard[1])
 
 
 # Un altro scudo sul domatore. La stessa mossa rifatta prende il posto della prima.
@@ -2233,6 +2301,9 @@ func _raise_guard(technique: TechniqueData, attack: AttackInfo) -> void:
 	made.left = technique.duration
 	made.share = clampf(technique.guard_share, 0.0, 1.0)
 	made.hits = technique.shield_hits
+	made.absorbs = technique.shield_share
+	made.push = _break_push(technique, attack)
+	made.push_radius = technique.break_push_radius
 	made.slow = technique.guard_slow
 	if technique.finale_state_radius > 0.0:
 		made.finale = _state_only(attack)
@@ -2276,7 +2347,7 @@ func _choose_guard() -> void:
 	if best != _guard:
 		_guard = best
 		if best != null:
-			shield_rules_changed.emit(best.share, best.hits)
+			shield_rules_changed.emit(best.share, best.hits, best.absorbs)
 		shield_changed.emit(best != null)
 	_set_guard_slow(slow)
 

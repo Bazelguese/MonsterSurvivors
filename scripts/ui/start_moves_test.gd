@@ -96,7 +96,10 @@ func _check_lines() -> void:
 		for entry: MoveEntry in data.start_moves:
 			if entry != null:
 				rows += 1
-		_check(who, "gruppo d'inizio di 3-4 mosse, tutte con un file (%d)" % choices.size(), choices.size() >= 3 and choices.size() <= 4 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
+		# Più le comuni di livello 1: Assalto e Stuzzica.
+		for entry: MoveEntry in data.common_moves.entries:
+			rows += int(entry.level <= 1)
+		_check(who, "gruppo d'inizio di 3-4 mosse sue e 2 comuni, tutte con un file (%d)" % choices.size(), choices.size() >= 5 and choices.size() <= 6 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
 		var buttons: Array[ChoiceTile] = _move_buttons(k)
 		_check(who, "un pulsante per ogni mossa del gruppo d'inizio", buttons.size() == choices.size(), "%d pulsanti" % buttons.size())
 		var described: bool = buttons.size() == choices.size()

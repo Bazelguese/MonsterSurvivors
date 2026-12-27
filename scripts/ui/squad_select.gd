@@ -16,7 +16,7 @@ extends CanvasLayer
 ## mouse o, se no, quello di cui si scelgono passiva e mosse; a destra il
 ## titolo (ChoiceHeader), gli otto mostri come caselle (ChoiceTile; tasti da 1
 ## a 8 o clic: dentro o fuori dalla squadra), poi passiva e mosse **di un
-## mostro alla volta** (le linguette coi nomi o A e D lo cambiano; Q, E, R, F
+## mostro alla volta** (le linguette coi nomi o A e D lo cambiano; Q, E, R, F, T, G
 ## le sue mosse), le classi (Z, X, C) e "Inizia la run" (Invio).
 ##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa
@@ -43,7 +43,6 @@ const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## I tasti delle classi, nell'ordine delle classi del roster (azioni class_1-3).
 const CLASS_KEYS: PackedStringArray = ["Z", "X", "C"]
 ## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4).
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 const CLASS_COLOR: Color = Color(1.0, 0.78, 0.25)
 const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
 const GOLD: Color = Color(1.0, 0.8, 0.3)
@@ -70,11 +69,14 @@ const PASSIVES_TOP: float = 508.0
 const OPTION_SIZE: Vector2 = Vector2(515.0, 76.0)
 const OPTION_GAP: Vector2 = Vector2(10.0, 8.0)
 const MOVES_TOP: float = 592.0
+## Le mosse d'inizio stanno su due file: quando sono più di quattro, a tre a tre e più strette.
+const MOVE_ROWS: int = 2
+const NARROW_HEIGHT: float = 94.0
 ## Le classi: la riga del titolo, le caselle, le tre righe che le spiegano.
-const CLASSES_HEAD_TOP: float = 786.0
-const CLASSES_TOP: float = 796.0
-const CLASS_TILE: Vector2 = Vector2(334.0, 76.0)
-const CLASS_TEXT_TOP: float = 894.0
+const CLASSES_HEAD_TOP: float = 810.0
+const CLASSES_TOP: float = 820.0
+const CLASS_TILE: Vector2 = Vector2(334.0, 66.0)
+const CLASS_TEXT_TOP: float = 906.0
 const START_TOP: float = 956.0
 ## Il comando del duello di prova: in alto, a sinistra del titolo.
 const BOSS_DUEL_TOP: float = 60.0
@@ -127,7 +129,7 @@ var _open: bool = false
 # Chi è in squadra (uno per mostro del roster) e la classe scelta (-1 = nessuna).
 var _in_squad: Array[bool] = []
 var _class: int = -1
-# Il mostro (indice nel roster) su cui agiscono A, D e Q, E, R, F; -1 = nessuno.
+# Il mostro (indice nel roster) su cui agiscono A, D e Q, E, R, F, T, G; -1 = nessuno.
 var _current: int = -1
 # I mostri scelti, dal primo scelto all'ultimo (indici nel roster).
 var _pick_order: PackedInt32Array = PackedInt32Array()
@@ -193,7 +195,7 @@ func _input(event: InputEvent) -> void:
 	if not _open or not event is InputEventKey:
 		return
 	# Tasti 1-8: scegli o togli un mostro. Z, X, C: la classe. A, D: il
-	# mostro di cui si scelgono le mosse; Q, E, R, F: le sue mosse. Invio: parti.
+	# mostro di cui si scelgono le mosse; Q, E, R, F, T, G: le sue mosse. Invio: parti.
 	for k: int in _in_squad.size():
 		if event.is_action_pressed(_pick_action(k)):
 			_toggle(k)
@@ -204,9 +206,11 @@ func _input(event: InputEvent) -> void:
 		_step_current(-1)
 	elif event.is_action_pressed(&"wheel_next"):
 		_step_current(1)
-	for k: int in MOVE_KEYS.size():
-		if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))) and _current != -1:
-			_toggle_move(_current, k)
+	var move_key: int = MoveChoice.start_key(event, MoveChoice.START_KEYS.size())
+	if move_key != -1 and _current != -1:
+		_toggle_move(_current, move_key)
+		get_viewport().set_input_as_handled()  # T fuori di qui cambia la maniera della telecamera
+		return
 	if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
 		_confirm()
 	if event.is_action_pressed(&"open_boss_duel"):
@@ -401,7 +405,7 @@ func _send(chosen: Array[MonsterData], passives: Array[PassiveData], moves: Arra
 	squad_chosen.emit(chosen)
 
 
-## Il mostro (indice nel roster) di cui A, D e Q, E, R, F scelgono le mosse
+## Il mostro (indice nel roster) di cui A, D e Q, E, R, F, T, G scelgono le mosse
 ## (-1 = nessuno): per la partita automatica e le prove.
 func current_monster() -> int:
 	return _current
@@ -442,7 +446,7 @@ func _picked_moves(index: int) -> PackedInt32Array:
 	return picked
 
 
-# Clic, o Q, E, R, F: prende o lascia la mossa choice del gruppo d'inizio del
+# Clic, o Q, E, R, F, T, G: prende o lascia la mossa choice del gruppo d'inizio del
 # mostro index. Se ne ha già tante quante se ne scelgono, prima se ne lascia una.
 func _toggle_move(index: int, choice: int, from_click: bool = false) -> void:
 	if choice >= roster.monsters[index].start_move_choices().size():
@@ -646,7 +650,7 @@ func _refresh(restart: bool = false) -> void:
 	else:
 		_status_text = "Mostri scelti: %d di %d%s" % [chosen.size(), size, "" if class_ok else "  ·  manca la classe"]
 	_start.setup("Invio", _go_text(), "Mostri %d di %d%s" % [chosen.size(), size, " · " + roster.classes[_class].display_name if _class >= 0 and _class < roster.classes.size() else ""], GOLD, ready_to_go)
-	_header.announce(_title_text(), "%s%s · 1-8 i mostri · A / D quale guardi · Q E R F le sue mosse%s" % [_task_text(size), "" if roster.classes.is_empty() else " e una classe", "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
+	_header.announce(_title_text(), "%s%s · 1-8 i mostri · A / D quale guardi · %s le sue mosse%s" % [_task_text(size), "" if roster.classes.is_empty() else " e una classe", MoveChoice.start_keys(_most_moves(), " "), "" if roster.classes.is_empty() else " · Z X C la classe"], restart, HEADER_SIZE)
 	_show_poster(restart)
 	_texts.queue_redraw()
 
@@ -698,7 +702,7 @@ func _looked() -> int:
 
 # Passiva e mosse del mostro che si sta guardando: le linguette dei mostri in
 # squadra, le 2 passive (quella scelta è accesa) e le mosse del gruppo
-# d'inizio coi tasti Q, E, R, F (accese quelle scelte). Con la squadra vuota
+# d'inizio coi tasti Q, E, R, F, T, G (accese quelle scelte). Con la squadra vuota
 # si vedono quelle del mostro sul poster, spente e solo da leggere.
 func _build_loadout() -> void:
 	for child: Node in _loadout.get_children():
@@ -728,7 +732,7 @@ func _build_loadout() -> void:
 	for technique: TechniqueData in data.signature_moves_at(0):
 		signatures.append("◆ %s" % technique.display_name)
 	var count: int = _move_count(_current)
-	_loadout_head = "%s: una passiva (clic) e %d mosse d'inizio (Q E R F)" % [data.name_at(0), count]
+	_loadout_head = "%s: una passiva (clic) e %d mosse d'inizio (%s)" % [data.name_at(0), count, MoveChoice.start_keys(data.start_move_choices().size(), " ")]
 	if not signatures.is_empty():
 		_loadout_head += " · firme: %s" % "  ".join(signatures)
 	var options: Array[PassiveData] = data.passives_at(0)
@@ -747,12 +751,11 @@ func _build_loadout() -> void:
 		var technique: TechniqueData = choices[choice]
 		var element: TypeData = technique.element_in(data, 0)
 		var tile: ChoiceTile = ChoiceTile.new()
-		tile.setup(OPTION_SIZE, MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "", technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
+		tile.setup(_move_size(choices.size()), MoveChoice.start_key_name(choice), technique.display_name, _move_note(technique, element), element.color if element != null else GOLD)
 		tile.set_chosen(chosen_moves.has(choice), "✓" if chosen_moves.has(choice) else "")
 		tile.tag = _move_tag(technique)
-		@warning_ignore("integer_division")
-		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
-		tile.position = Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top)
+		tile.tag_below = _move_columns(choices.size()) > 2
+		tile.position = _move_at(choice, choices.size())
 		tile.pressed.connect(_toggle_move.bind(_current, choice, true))
 		tile.mouse_entered.connect(_show_duel_line.bind(technique))
 		_loadout.add_child(tile)
@@ -772,21 +775,45 @@ func _build_preview(index: int) -> void:
 	var choices: Array[TechniqueData] = data.start_move_choices()
 	for choice: int in choices.size():
 		var element: TypeData = choices[choice].element_in(data, 0)
-		@warning_ignore("integer_division")
-		var top: float = MOVES_TOP + (choice / 2) * (OPTION_SIZE.y + OPTION_GAP.y)
-		var tile: ChoiceTile = _add_preview(Vector2(_left_at(top + OPTION_SIZE.y) + (choice % 2) * (OPTION_SIZE.x + OPTION_GAP.x), top), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD)
+		var tile: ChoiceTile = _add_preview(_move_at(choice, choices.size()), "", choices[choice].display_name, _move_note(choices[choice], element), element.color if element != null else GOLD, _move_size(choices.size()))
 		tile.tag = _move_tag(choices[choice])
+		tile.tag_below = _move_columns(choices.size()) > 2
 
 
-func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color) -> ChoiceTile:
+func _add_preview(at: Vector2, key: String, name_text: String, note: String, color: Color, tile_size: Vector2 = OPTION_SIZE) -> ChoiceTile:
 	var tile: ChoiceTile = ChoiceTile.new()
-	tile.setup(OPTION_SIZE, key, name_text, note, color)
+	tile.setup(tile_size, key, name_text, note, color)
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.modulate = Color(1.0, 1.0, 1.0, 0.7)
 	tile.position = at
 	_loadout.add_child(tile)
 	_preview_tiles.append(tile)
 	return tile
+
+
+# Quante mosse d'inizio ha al massimo un mostro: i tasti da nominare nel titolo.
+func _most_moves() -> int:
+	var most: int = 0
+	for monster: MonsterData in roster.monsters:
+		most = maxi(most, monster.start_move_choices().size())
+	return most
+
+
+# Grandezza e posto delle caselle delle mosse d'inizio, quando sono count.
+func _move_columns(count: int) -> int:
+	return maxi(ceili(float(count) / MOVE_ROWS), 2)
+
+
+func _move_size(count: int) -> Vector2:
+	var columns: int = _move_columns(count)
+	return Vector2(floorf((OPTION_SIZE.x * 2.0 + OPTION_GAP.x - OPTION_GAP.x * (columns - 1)) / columns), OPTION_SIZE.y if columns == 2 else NARROW_HEIGHT)
+
+
+func _move_at(choice: int, count: int) -> Vector2:
+	var columns: int = _move_columns(count)
+	@warning_ignore("integer_division")
+	var top: float = MOVES_TOP + (choice / columns) * (_move_size(count).y + OPTION_GAP.y)
+	return Vector2(_left_at(top + _move_size(count).y) + (choice % columns) * (_move_size(count).x + OPTION_GAP.x), top)
 
 
 # L'etichetta accanto al nome di una mossa: il suo carattere (coi colpi legati)

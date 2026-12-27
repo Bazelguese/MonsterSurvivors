@@ -623,6 +623,9 @@ func act_of(move: TechniqueData) -> DuelMoveData.Act:
 	if move == null:
 		return DuelMoveData.Act.ASSAULT
 	var data: DuelMoveData = move.duel if move.duel != null else move.source_file().duel
+	if data != null and data.act == DuelMoveData.Act.BY_ZONE:
+		# Lo dice già la sua copia (TechniqueData.fitted_to): chi sta vicino corre.
+		return DuelMoveData.Act.ASSAULT if move.effect == TechniqueData.Effect.LEAP_AND_BURN else DuelMoveData.Act.SHOT
 	if data != null and data.act != DuelMoveData.Act.BY_GESTURE:
 		return data.act
 	# Una mossa che scoppia il giro dopo, al lancio, è una cosa messa a terra.

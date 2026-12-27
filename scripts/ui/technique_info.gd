@@ -32,6 +32,10 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("Danno %s" % _number(technique.damage * LinkRules.gem_factor(gem, "damage")))
 	if technique.damage_per_second > 0.0:
 		parts.append("%s al secondo" % _number(technique.damage_per_second * LinkRules.gem_factor(gem, "damage_per_second")))
+	if technique.by_zone:
+		parts.append("solo il nemico più vicino: da vicino gli corre addosso, da lontano tira")
+	elif technique.owner_element and technique.damage <= 0.0:
+		parts.append("niente danno, a tutti lo stato del suo elemento" if element == null else "niente danno, a tutti")
 	match technique.effect:
 		TechniqueData.Effect.STUN:
 			parts.append("stordisce %s s" % _number(technique.stun_seconds))
@@ -47,6 +51,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("attira")
 		TechniqueData.Effect.DECOY:
 			parts.append("esca per %s s" % _number(technique.duration))
+		TechniqueData.Effect.MEND:
+			parts.append("cura il %d%% della vita a chi scegli, o lo rialza" % roundi(technique.heal_fraction * 100.0))
+			if technique.mend_haste > 0.0:
+				parts.append("chi è curato corre il %d%% più in fretta per %s s" % [roundi(technique.mend_haste * 100.0), _number(technique.mend_haste_seconds)])
+		TechniqueData.Effect.SHIELD when technique.helps_ally():
+			parts.append("scudo a chi scegli: assorbe il %d%% della sua vita, per %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
+			if technique.break_push > 0.0:
+				parts.append("rotto, spinge via chi è vicino")
 		TechniqueData.Effect.SHIELD:
 			parts.append("scudo per %s s" % _number(technique.duration))
 			if technique.guard_share < 1.0:
@@ -73,7 +85,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.shape == TechniqueData.Shape.LINE:
 				parts.append("filo teso per %s s: chi lo tocca fa scattare le lame su tutto il filo" % _number(technique.duration))
 			else:
-				parts.append("tagliola")
+				parts.append("ferma chi ci cade e i vicini per %s s" % _number(technique.stun_seconds) if technique.damage <= 0.0 and technique.burst_radius > 0.0 else "tagliola")
+			if technique.trap_springs > 1:
+				parts.append("scatta %d volte" % technique.trap_springs)
 			if technique.reopen_seconds > 0.0:
 				parts.append("si riapre dopo %s s" % _number(technique.reopen_seconds))
 		TechniqueData.Effect.STAT_BOOST:
@@ -98,7 +112,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				else:
 					parts.append("le prossime %d tecniche della squadra si ricaricano subito (entro %s s)" % [technique.overclock_count, _number(technique.duration)])
 			if not boosts.is_empty():
-				parts.append("%s %s per %s s" % ["solo lui" if technique.boost_self_only else "squadra", ", ".join(boosts), _number(technique.duration)])
+				parts.append("%s %s per %s s" % ["a un compagno:" if technique.helps_ally() else ("solo lui" if technique.boost_self_only else "squadra"), ", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
 			if technique.bolts_strike_caster:
 				parts.append("attira %d fulmini in %s s e li scarica sui vicini" % [technique.hits, _number(technique.duration)])
@@ -108,6 +122,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("svuota la batteria: piena, danno x%s e area x%s" % [_number(1.0 + technique.battery_damage_bonus), _number(1.0 + technique.battery_area_bonus)])
 		TechniqueData.Effect.FLURRY:
 			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
+			if technique.renews_on_kill:
+				parts.append("se batte un nemico, la durata riparte")
+	if technique.step_forward > 0.0:
+		parts.append("il mostro avanza")
+	if technique.pull_in:
+		parts.append("tira verso di sé")
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
 	var element_state: TypeData.ElementState = technique.element_state()
 	if element != null and technique.leaves_element_state:
@@ -165,7 +185,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	# Finale e Scia.
 	if technique.fuse_seconds > 0.0:
 		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
-	if technique.burn_growth_steps > 1:
+	# Solo per chi brucia: Stuzzica lascia lo stato di chi la usa.
+	var burns: TypeData = element if element != null else technique.type
+	if technique.burn_growth_steps > 1 and burns != null and burns.element_state == TypeData.ElementState.BURN:
 		parts.append("la bruciatura cresce di %d passi (fino a %d)" % [technique.burn_growth_steps, STATES_CONFIG.burn_max_steps])
 	if technique.split_strikes > 1:
 		match technique.effect:
@@ -200,6 +222,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	# Acqua e occhi (passo M21).
 	if technique.single_target and technique.shape == TechniqueData.Shape.LINE:
 		parts.append("non trapassa: solo il primo nemico")
+	if technique.passes_state:
+		parts.append("chi cade lo passa a un vicino")
 	if technique.state_seconds_multiplier > 1.0 and technique.element_state() != TypeData.ElementState.NONE:
 		parts.append("lo stato dura x%s" % _number(technique.state_seconds_multiplier))
 	# Terra e artigli (passo M22).
@@ -240,7 +264,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.barrier_life > 0.0:
 		parts.append("%s che ferma i nemici (vita %s, %s s)" % ["anello" if technique.barrier_ring else "muro", _number(technique.barrier_life), _number(technique.duration)])
 		if technique.barrier_thorns > 0.0:
-			parts.append("chi lo colpisce prende danno" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
+			parts.append("punge chi lo colpisce" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
 		if technique.barrier_burst > 0.0:
 			parts.append("rotto, scoppia (danno x%s)" % _number(technique.barrier_burst))
 	# Aria e Fulmine (passo M26).

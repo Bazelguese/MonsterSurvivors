@@ -28,6 +28,9 @@ var knockback_sideways: bool = false
 ## La spinta tira verso l'inizio dell'area invece di spingere via (la punta
 ## di Whiplash che tira verso il mostro, passo M20).
 var knockback_inward: bool = false
+## Chi prende lo stato da questo colpo, se cade mentre ce l'ha, lo passa al
+## nemico più vicino entro tante unità (Stuzzica; 0 = no).
+var pass_radius: float = 0.0
 ## Rallenta i nemici colpiti: quota di velocità tolta (0.3 = il 30%) e durata
 ## in secondi di gioco (0 = non rallenta).
 var slow_fraction: float = 0.0
@@ -219,6 +222,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.knockback = knockback
 	copy.knockback_sideways = knockback_sideways
 	copy.knockback_inward = knockback_inward
+	copy.pass_radius = pass_radius
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds

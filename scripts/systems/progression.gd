@@ -170,7 +170,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_level_up") and not (event is InputEventKey and (event as InputEventKey).shift_pressed) and not _run_over:
 		_gain(_needed() - xp)
 	# Debug (F9): una gemma a caso su una mossa di chi è in campo.
-	elif event.is_action_pressed(&"debug_gem") and not _run_over and not _choosing:
+	elif event.is_action_pressed(&"debug_gem") and not (event is InputEventKey and (event as InputEventKey).shift_pressed) and not _run_over and not _choosing:
 		_give_debug_gem()
 
 
@@ -838,7 +838,8 @@ func upgrade_options_of(slot: int) -> Array:
 
 ## Le mosse che una carta "mossa nuova" può proporre al mostro dello slot
 ## slot, in ordine e senza doppioni: quelle del gruppo d'inizio e della lista
-## a livello (anche di livello più alto) che hanno un file, meno quelle che ha
+## a livello (anche di livello più alto) che hanno un file, e le comuni del suo livello,
+## meno quelle che ha
 ## nei posti, le firme e quelle già prese con una carta in questa pausa. Mai
 ## quelle da obiettivo (risposta 2 di Davide), che restano il premio
 ## dell'obiettivo. Le rifiutate ci sono (risposta 6).
@@ -850,6 +851,7 @@ func new_moves_of(slot: int) -> Array[TechniqueData]:
 	var candidates: Array[TechniqueData] = data.start_move_choices()
 	for entry: MoveEntry in data.level_move_entries():
 		candidates.append(entry.move)
+	candidates.append_array(data.later_common_moves(_level_of(slot)))
 	var owned: Array[TechniqueData] = []
 	if slot < _squad_moves.size():
 		owned = _squad_moves[slot]

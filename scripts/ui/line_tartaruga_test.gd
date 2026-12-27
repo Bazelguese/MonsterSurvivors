@@ -1168,7 +1168,7 @@ func _test_preview(charge: int, domain: int) -> void:
 	var domain_text: String = preview._detail_of(_techniques[domain])
 	preview.free()
 	_check(group, "Carica d'acciaio: \"%s\"" % charge_text, charge_text.contains("scatto"), "")
-	_check(group, "Hedgehog: \"%s\"" % domain_text, domain_text.contains("rompe l'armatura") and domain_text.contains("anello che ferma i nemici") and domain_text.contains("chi lo colpisce prende danno") and not domain_text.contains("terrorizza"), "")
+	_check(group, "Hedgehog: \"%s\"" % domain_text, domain_text.contains("rompe l'armatura") and domain_text.contains("anello che ferma i nemici") and domain_text.contains("punge chi lo colpisce") and not domain_text.contains("terrorizza"), "")
 
 
 func _test_cards(charge: int, domain: int) -> void:

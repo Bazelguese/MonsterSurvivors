@@ -374,6 +374,10 @@ var _react_power: PackedFloat32Array = PackedFloat32Array()  # la forza della Mu
 var _charge_left: PackedFloat32Array = PackedFloat32Array()
 var _charge_source: PackedInt32Array = PackedInt32Array()
 var _charge_technique: Array[TechniqueData] = []
+# Stuzzica: il colpo che gli ha messo lo stato che passerà cadendo (null = nessuno).
+var _pass_attack: Array[AttackInfo] = []
+# Chi è appena caduto passandolo: [punto, colpo].
+var _passes: Array = []
 var _corrupt_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora corrotto
 var _pin_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora inchiodato (tagliola)
 var _hook_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora all'amo (esca della tartaruga)
@@ -693,6 +697,7 @@ func _ready() -> void:
 		power.fill(1.0)
 	_charge_source.resize(config.capacity)
 	_charge_technique.resize(config.capacity)
+	_pass_attack.resize(config.capacity)
 	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
 	_hook_left.resize(config.capacity)
@@ -1040,6 +1045,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_confuse_victim[i] = -1
 		_confuse_target[i] = NO_ENEMY
 		_charge_technique[i] = null
+		_pass_attack[i] = null
 		_pin_left[i] = 0.0
 		_hook_left[i] = 0.0
 		_prey_hits[i] = 0
@@ -1499,6 +1505,11 @@ func _count_kill(i: int) -> void:
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
 	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
+	var passed: AttackInfo = _pass_attack[i]
+	if passed != null:
+		_pass_attack[i] = null
+		if _has_element_state(i, passed.attack_type.element_state):
+			_passes.append([_pos[i], passed])
 	if _status[i] & STATUS_BURN != 0:
 		_report_burn_end(i, true)
 	if _elite_id[i] >= 0:
@@ -1702,6 +1713,8 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 
 # Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
 func _apply_attack_states(i: int, attack: AttackInfo) -> void:
+	if attack.pass_radius > 0.0 and attack.attack_type != null:
+		_pass_attack[i] = attack
 	# I rovi di un mostro: chi l'ha punto e quando (Radici profonde).
 	if attack.thorns and _hit_source >= 0:
 		_thorn_source[i] = _hit_source
@@ -2869,6 +2882,8 @@ var _guides: PackedVector2Array = PackedVector2Array()
 # 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
 	_update_m34(sim_delta)  # Passo M34: le reazioni della Corruzione
+	if not _passes.is_empty():
+		_pass_states()
 	if _dead_pending > 0:
 		_remove_dead()
 	if not _elite_moves.is_empty():
@@ -3683,6 +3698,28 @@ func _confused_strike(i: int, p: Vector2, downed: bool, sim_delta: float) -> voi
 	_attack_timer[i] = wait
 
 
+# Stuzzica: lo stato di chi è caduto va al nemico più vicino a lui, che cadendo
+# lo passerà a sua volta.
+func _pass_states() -> void:
+	var passes: Array = _passes
+	_passes = []
+	for passed: Array in passes:
+		var attack: AttackInfo = passed[1]
+		var best: int = -1
+		var best_distance: float = attack.pass_radius
+		for i: int in _count:
+			if _hp[i] <= 0.0 or _is_defeated_elite(i):
+				continue
+			var distance: float = _pos[i].distance_to(passed[0])
+			if distance <= best_distance:
+				best_distance = distance
+				best = i
+		if best >= 0:
+			_set_hitter(attack.source, attack.technique)
+			_apply_attack_states(best, attack)
+			state_passed.emit(passed[0], _pos[best], attack.attack_type.color)
+
+
 # Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
 # così i vivi restano tutti in fila all'inizio degli array.
 func _remove_dead() -> void:
@@ -3745,6 +3782,7 @@ func _remove_dead() -> void:
 		_react_power[i] = _react_power[last]
 		_charge_source[i] = _charge_source[last]
 		_charge_technique[i] = _charge_technique[last]
+		_pass_attack[i] = _pass_attack[last]
 		_corrupt_left[i] = _corrupt_left[last]
 		_pin_left[i] = _pin_left[last]
 		_hook_left[i] = _hook_left[last]
@@ -4970,6 +5008,8 @@ signal reaction_area_echoed(reaction: ReactionData, shape: TechniqueData.Shape, 
 ## che raggio attirano i proiettili e di quanti gradi al secondo di gioco li
 ## fanno girare al massimo. Lo riceve il sistema Proiettili.
 signal magnets_changed(positions: PackedVector2Array, radii: PackedFloat32Array, turn_degrees: PackedFloat32Array)
+## Uno stato è passato da un nemico caduto a uno vicino (Stuzzica): da dove a dove.
+signal state_passed(from: Vector2, to: Vector2, color: Color)
 
 # Calamita: per quanti secondi di gioco ancora il nemico è un magnete, e con
 # quali numeri (raggio e quanto fa girare, dalla reazione che l'ha fatto).

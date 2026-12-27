@@ -212,6 +212,10 @@ func _check_all_lines() -> void:
 			catalog[entry.planned_name] = catalog.get(entry.planned_name, false) or entry.move != null
 			if entry.move != null:
 				listed_files.append(entry.move)
+		# Le mosse comuni sono di tutti: non stanno nelle liste delle linee.
+		for entry: MoveEntry in data.common_moves.entries:
+			if not listed_files.has(entry.move):
+				listed_files.append(entry.move)
 	# Ogni firma è di una linea sola, e nessuna linea la impara dalle liste.
 	for signature: String in owners:
 		_check("Firme", "%s è di una linea sola" % signature, (owners[signature] as Array).size() == 1 and not catalog.has(signature), ", ".join(owners[signature]))
@@ -249,7 +253,7 @@ func _check_all_lines() -> void:
 		var signature_folder: bool = file.get_base_dir() == SIGNATURES_FOLDER
 		if signature_folder != (move.move_kind == TechniqueData.MoveKind.SIGNATURE):
 			orphans.append(file + " (cartella)")
-	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + ready.size() and orphans.is_empty(), ", ".join(orphans))
+	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + monsters[0].common_moves.entries.size() + ready.size() and orphans.is_empty(), ", ".join(orphans))
 	if not ready.is_empty():
 		print("Mosse col file ma non ancora nelle righe dei mostri (%d): %s" % [ready.size(), ", ".join(ready)])
 	# Nessuna mossa ha più il nome italiano di prima: ogni file ha il nome

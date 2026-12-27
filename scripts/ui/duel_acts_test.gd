@@ -127,7 +127,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 90", moves.size() == 90, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 97", moves.size() == 97, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -649,7 +649,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["common/spallata", "common/stuzzica", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:
@@ -696,7 +696,7 @@ func _check_hits() -> void:
 	await _check_again(moves)
 	await _check_answers(moves)
 	await _check_wounds(moves)
-	_check("i colpi disegnati per il duello sono 74", found == 74, "%d" % found)
+	_check("i colpi disegnati per il duello sono 77", found == 77, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
@@ -924,6 +924,15 @@ func _check_traps() -> void:
 		_check("%s: la trappola si vede ai piedi del boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(CONFIG.boss_at.x, CONFIG.boss_at.z)) < 2.2, "%d disegni" % shown.size())
 		var boss: DuelFigure = _stage.boss_figure()
 		var step: float = 0.0
+		if is_zero_approx(effect.damage):
+			# Buca non fa danno: resta sotto gli occhi, poi l'attacco parte più debole.
+			while _count("boss_target_changed") == 0 and _clock - began < 2.6:
+				await get_tree().process_frame
+				step = maxf(step, boss.feet.distance_to(boss.home))
+			_check("%s: il boss ci mette il piede" % title, step > CONFIG.trap_step * 0.7, "%.2f" % step)
+			_check("%s: si vede tutta, poi si va avanti, senza danno" % title, _clock - began >= lead + CONFIG.trap_after - FRAME and _clock - began <= 2.6 and _duel.get("_boss_hp") == hp, "%.2f" % (_clock - began))
+			_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
+			continue
 		while _count("boss_state_damage") == 0 and _clock - began < 2.0:
 			await get_tree().process_frame
 			step = maxf(step, boss.feet.distance_to(boss.home))
@@ -934,7 +943,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono quattro", found == 4, "%d" % found)
+	_check("le trappole sono cinque", found == 5, "%d" % found)
 
 
 # --- I colpi del boss volano ---

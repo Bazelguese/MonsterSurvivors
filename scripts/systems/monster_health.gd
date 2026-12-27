@@ -30,6 +30,10 @@ signal all_knocked_out
 ## allo stadio 3) è arrivato a 0 HP e invece di andare a terra ha salvato sé
 ## stesso: torna polipo con la vita piena (lo fa la Squadra).
 signal monster_saved_itself(monster: int)
+## Lo scudo del mostro (Riparo) assorbe ancora amount di danno (0 = non c'è più).
+signal monster_shield_changed(monster: int, amount: float)
+## Lo scudo del mostro si è rotto per i colpi presi (non perché è finito).
+signal monster_shield_broken(monster: int)
 
 @export var config: MonsterHealthConfig
 
@@ -46,6 +50,8 @@ var _down: PackedByteArray = PackedByteArray()  # 1 = a terra
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di KO che restano
 var _tamer_near: PackedFloat32Array = PackedFloat32Array()  # secondi di domatore vicino
 var _since_hit: PackedFloat32Array = PackedFloat32Array()  # secondi dall'ultimo colpo
+var _shield: PackedFloat32Array = PackedFloat32Array()  # danno che lo scudo assorbe ancora
+var _shield_left: PackedFloat32Array = PackedFloat32Array()  # secondi di scudo che restano
 var _all_down_sent: bool = false
 ## Gli élite vivi in campo (id -> true): con loro la vita non torna.
 var _elites: Dictionary = {}
@@ -62,6 +68,9 @@ var _field: PackedInt32Array = PackedInt32Array()
 ## sono tutti a terra, la partita è persa.
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
 	_field = field
+	for monster: int in _shield.size():
+		if ReserveSystem.is_out(_field, monster):
+			_drop_shield(monster)
 	_check_all_down()
 
 
@@ -81,6 +90,10 @@ func advance(sim_delta: float) -> void:
 			_advance_down(i, sim_delta)
 			continue
 		_since_hit[i] += sim_delta
+		if _shield[i] > 0.0:
+			_shield_left[i] -= sim_delta
+			if _shield_left[i] <= 0.0:
+				_drop_shield(i)
 		if not regenerating():
 			continue
 		if _since_hit[i] >= config.regen_delay_seconds and _life[i] < _max_life[i]:
@@ -165,6 +178,9 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	var amount: float = MonsterStatsConfig.damage_to_monster(damage, attack_type, types, cut, config.type_chart)
 	var matchup: int = config.type_chart.matchup(attack_type, types) if config.type_chart != null else 0
 	_since_hit[monster] = 0.0
+	amount = _absorbed(monster, amount)
+	if amount <= 0.0:
+		return
 	amount = minf(amount, _life[monster])
 	_set_life(monster, _life[monster] - amount)
 	monster_damaged.emit(monster, amount, matchup)
@@ -190,6 +206,54 @@ func on_monster_healed(monster: int, share: float) -> void:
 	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
 		return
 	_set_life(monster, minf(_max_life[monster], _life[monster] + _max_life[monster] * share))
+
+
+## Cura l'alleato scelto (Lecca ferite) di share della sua vita massima; se è a
+## terra si rialza con quella vita.
+func on_monster_mended(monster: int, share: float) -> void:
+	if is_down(monster) and not ReserveSystem.is_out(_field, monster):
+		_revive(monster, false, share)
+	else:
+		on_monster_healed(monster, share)
+
+
+## Uno scudo sul mostro (Riparo): assorbe danno per share della sua vita massima,
+## per seconds secondi di gioco. Non si sommano: resta il più forte.
+func on_monster_shielded(monster: int, share: float, seconds: float) -> void:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
+		return
+	var amount: float = _max_life[monster] * share
+	if _shield[monster] > amount:
+		return
+	_shield[monster] = amount
+	_shield_left[monster] = seconds
+	monster_shield_changed.emit(monster, amount)
+
+
+## Quanto danno assorbe ancora lo scudo del mostro (0 = non ce l'ha).
+func shield_of(monster: int) -> float:
+	return _shield[monster] if monster >= 0 and monster < _shield.size() else 0.0
+
+
+# Lo scudo prende il danno finché regge: risponde quello che passa.
+func _absorbed(monster: int, amount: float) -> float:
+	if _shield[monster] <= 0.0:
+		return amount
+	var kept: float = minf(_shield[monster], amount)
+	_shield[monster] -= kept
+	var broken: bool = _shield[monster] <= 0.001
+	if broken:
+		_shield[monster] = 0.0
+	monster_shield_changed.emit(monster, _shield[monster])
+	if broken:
+		monster_shield_broken.emit(monster)
+	return amount - kept
+
+
+func _drop_shield(monster: int) -> void:
+	if _shield[monster] > 0.0:
+		_shield[monster] = 0.0
+		monster_shield_changed.emit(monster, 0.0)
 
 
 ## Il premio "Cura" di una roccaforte: vita piena a tutti, riserva compresa, e chi è a
@@ -224,6 +288,7 @@ func on_monster_replaced(monster: int, _data: MonsterData, _level: int, _passive
 		_down[monster] = 0
 		_all_down_sent = false
 		monster_revived.emit(monster, false)
+	_drop_shield(monster)
 	_fill(monster)
 
 
@@ -257,6 +322,7 @@ func _advance_down(i: int, sim_delta: float) -> void:
 
 
 func _knock_out(i: int) -> void:
+	_drop_shield(i)
 	_down[i] = 1
 	_down_left[i] = config.knockout_seconds
 	_tamer_near[i] = 0.0
@@ -272,11 +338,11 @@ func _check_all_down() -> void:
 		all_knocked_out.emit()
 
 
-func _revive(i: int, by_tamer: bool) -> void:
+func _revive(i: int, by_tamer: bool, share: float = 0.0) -> void:
 	_down[i] = 0
 	_since_hit[i] = 0.0
 	_all_down_sent = false
-	_set_life(i, _max_life[i] * config.revive_life_share)
+	_set_life(i, _max_life[i] * minf(share if share > 0.0 else config.revive_life_share, 1.0))
 	monster_revived.emit(i, by_tamer)
 
 
@@ -317,6 +383,8 @@ func _grow_to(count: int) -> void:
 	_tamer_near.resize(count)
 	_since_hit.resize(count)
 	_known.resize(count)
+	_shield.resize(count)
+	_shield_left.resize(count)
 	_down.resize(count)
 	_elements.resize(count)
 	for i: int in range(old, count):

@@ -43,6 +43,7 @@ func _ready() -> void:
 	_group("Speciale", _check_special)
 	_group("Salvezza", _check_last_stand)
 	_group("Cinque mosse", _check_five_moves)
+	_group("Comuni", _check_common)
 	print("Interventi: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -235,11 +236,14 @@ func _all_moves() -> Array[TechniqueData]:
 
 func _check_data() -> void:
 	var moves: Array[TechniqueData] = _all_moves()
-	_same(moves.size(), 90, "mosse con la versione da duello")
+	_same(moves.size(), 97, "mosse con la versione da duello")
 	var bad: PackedStringArray = []
 	var words: Dictionary = {}
 	for move: TechniqueData in moves:
 		var help: DuelIntervention = move.duel.intervention
+		# Delle mosse comuni solo Riparo ha il suo: le altre usano quello di riserva.
+		if help == null and move.move_kind == TechniqueData.MoveKind.COMMON and move.display_name != "Riparo":
+			continue
 		if help == null or help.parts.is_empty() or help.text.is_empty():
 			bad.append(move.display_name)
 			continue
@@ -884,3 +888,39 @@ func _check_five_moves() -> void:
 	_duel.on_action_chosen(0)
 	_finish()
 	_same(_all("boss_state_damage").filter(func(args: Array) -> bool: return args[0] == "Riposte").size(), 1, "Riposte: risponde al primo colpito, chiunque sia, una volta")
+
+
+# --- Le mosse comuni (docs/PIANO_NUOVO_SISTEMA.md, passo N6) ---
+
+func _check_common() -> void:
+	_case("common/riparo")
+	_help_with(0, 1)
+	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 150], "Riparo in difesa: lo scudo del 25% c'è già durante l'attacco")
+	# Lanciato nel proprio turno: dura fino alla fine del turno del boss.
+	_new_duel([_fighter(TARTARUGA, ["common/riparo"]), _fighter(TALPA, ["common/riparo"]), _fighter(LEMURE, ["fire/flare"])])
+	_duel.on_action_chosen(1)
+	_duel.on_support_target_chosen(2)
+	_same(roundi(_duel._help.soak[2]), 250, "Riparo nel proprio turno: lo scudo sul compagno")
+	_check(not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 2) and _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 0), "un altro uguale su di lui sarebbe sprecato, sul domatore no")
+	_to_attack()
+	_aim(2)
+	_duel.on_action_chosen(0)
+	_finish()
+	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 150], "assorbe i colpi del boss")
+	_finish_turn()
+	_same(roundi(_duel._help.soak[2]), 0, "a fine turno del boss quello che resta sparisce")
+	# La Buca vale anche per la previsione di chi interviene.
+	_new_duel([_fighter(TARTARUGA, ["common/buca"]), _fighter(TALPA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])])
+	_duel.on_action_chosen(1)
+	_to_attack()
+	_aim(2)
+	var said: DuelInterventions.Outcome = _duel._help.predict(DuelInterventions.Plan.new())
+	_duel.on_action_chosen(0)
+	_finish()
+	_same([_life(1), said.losses.get(2, 0)], [940, 60], "l'attacco che cade nella Buca fa il 40% in meno, e la carta lo dice")
+	# Chi interviene non spende l'incoraggiamento, e non lo usa.
+	_new_duel([_fighter(TARTARUGA, ["common/incoraggia"]), _fighter(TALPA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])])
+	_duel.on_action_chosen(1)
+	_duel.on_support_target_chosen(2)
+	_finish_turn()
+	_same(_duel._moves.cheers[1], 0.4, "Incoraggia aspetta il turno della squadra")

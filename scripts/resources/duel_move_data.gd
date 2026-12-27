@@ -13,7 +13,8 @@ enum Role { PREPARE, PUSH, CLOSE }
 ## Come si vede (docs/PIANO_REGIA_DUELLO.md, sezione 5): quella del suo gesto;
 ## corre dal boss; vola e gli cade sopra; il colpo attraversa il campo; cade dal
 ## cielo; mette qualcosa a terra; luce su chi la riceve.
-enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT }
+## Assalto: come combatte chi la usa, corre dal boss o tira da lontano (BY_ZONE).
+enum Act { BY_GESTURE, ASSAULT, LEAP, SHOT, SKY, PLACE, SUPPORT, BY_ZONE }
 ## Come il boss incassa il suo hit_sheet: spinto via; strattonato verso la
 ## squadra; stretto ai fianchi; girato di qua e di là; schiacciato a terra; le
 ## gambe gli mancano; scosso da una scarica.

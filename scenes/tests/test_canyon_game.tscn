@@ -124,7 +124,6 @@ script = ExtResource("silhouette_key")
 [connection signal="tilt_changed" from="CameraRig" to="Map/Props" method="on_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Map/Props" method="on_turn_changed"]
 [connection signal="monster_floats_changed" from="Squad" to="AimPreview" method="on_monster_floats_changed"]
-[connection signal="position_changed" from="Tamer" to="AimPreview" method="on_tamer_position_changed"]
 [connection signal="aim_blocked" from="AimPreview" to="Sounds" method="on_swap_refused" unbinds=1]
 [connection signal="silhouettes_toggled" from="SilhouetteKey" to="Squad" method="on_silhouettes_toggled"]
 [connection signal="silhouettes_toggled" from="SilhouetteKey" to="Tamer" method="on_silhouettes_toggled"]

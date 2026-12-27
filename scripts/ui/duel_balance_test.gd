@@ -173,8 +173,9 @@ func _ready() -> void:
 		elif arg.begins_with("--setup="):
 			_saved = load(arg.trim_prefix("--setup="))
 			_count = _saved.fighters.size()
-		elif arg == "--practice":
-			_saved = (load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(CLASSES[_count - 2]).grown(CONFIG.wide_stats)
+		elif arg == "--practice" or arg == "--commons":
+			# --commons: la squadra di prova con le mosse comuni.
+			_saved = (load("res://data/duel/%s.tres" % ("prova_classi" if arg == "--practice" else "prova_comuni")) as DuelSetup).for_class(CLASSES[_count - 2]).grown(CONFIG.wide_stats)
 			_saved.focus = 60.0
 			_saved.all_out_charge = 40.0
 		elif arg.begins_with("--life="):
@@ -508,6 +509,7 @@ func _moves_of(monster: MonsterData) -> Array[TechniqueData]:
 		var held: TechniqueData = move.duplicate() as TechniqueData
 		held.origin = move
 		held.type = move.element_in(monster, _stage - 1)
+		held.effect = move.effect_from(monster.zone)
 		out.append(held)
 	return out
 

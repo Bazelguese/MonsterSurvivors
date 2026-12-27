@@ -238,6 +238,17 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+	# Le mosse che aiutano un alleato (Incoraggia, Lecca ferite, Riparo): il
+	# disegno è su di lui (a = dov'è), e se è il domatore lo segue.
+	if technique.helps_ally():
+		var on_tamer: bool = technique.ally == TechniqueData.ALLY_TAMER and not ghost
+		if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, a, a, config.tamer_ring_radius, color, 0.0, on_tamer):
+			_circle(Sheet.HEAL, a, config.tamer_ring_radius, color, 0.0, on_tamer)
+		if technique.effect == TechniqueData.Effect.SHIELD and on_tamer:
+			# Finché regge, lo scudo attorno al domatore (sui mostri lo dice la barretta).
+			# Arriva quando gli scudetti del suo disegno stanno per sparire.
+			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true, -config.shield_after_seconds)
+		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
 			# Scintilla a tutti: la carica sul mostro (il suo foglio, o la

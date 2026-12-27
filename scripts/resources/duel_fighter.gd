@@ -41,8 +41,12 @@ extends Resource
 func grown(stats: MonsterStatsConfig, level: int, slots: int = 4) -> DuelFighter:
 	var out: DuelFighter = duplicate() as DuelFighter
 	var trained: PackedInt32Array = PackedInt32Array()
+	var fitted: Array[TechniqueData] = []
 	for move: TechniqueData in moves:
 		trained.append(move.trains)
+		# Come in partita: Assalto e le mosse del corpo hanno l'elemento di chi le usa.
+		fitted.append(move.fitted_to(monster, stage - 1))
+	out.moves = fitted
 	var gained: PackedFloat32Array = stats.points_of_level(monster, trained, slots)
 	var path: GrowthPathData = stats.path_of_nature(monster)
 	var now: PackedFloat32Array = PackedFloat32Array()

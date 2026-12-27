@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="DuelSetup" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_setup.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_fighter.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fleche.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/moves/common/assalto.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/moves/common/spallata.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/moves/common/incoraggia.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="r5"]
+[ext_resource type="Resource" path="res://data/moves/signatures/clamp_down.tres" id="r6"]
+[ext_resource type="Resource" path="res://data/moves/common/buca.tres" id="r7"]
+[ext_resource type="Resource" path="res://data/moves/common/riparo.tres" id="r8"]
+[ext_resource type="Resource" path="res://data/moves/common/lecca_ferite.tres" id="r9"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="r10"]
+[ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="r11"]
+[ext_resource type="Resource" path="res://data/moves/common/stuzzica.tres" id="r12"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="r13"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="r14"]
+
+[sub_resource type="Resource" id="fighter_1"]
+script = ExtResource("2")
+monster = ExtResource("r0")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+
+[sub_resource type="Resource" id="fighter_2"]
+script = ExtResource("2")
+monster = ExtResource("r5")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("r6"), ExtResource("r7"), ExtResource("r8"), ExtResource("r9")])
+
+[sub_resource type="Resource" id="fighter_3"]
+script = ExtResource("2")
+monster = ExtResource("r10")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("r11"), ExtResource("r12"), ExtResource("r2"), ExtResource("r9")])
+
+[sub_resource type="Resource" id="fighter_4"]
+script = ExtResource("2")
+monster = ExtResource("r13")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("r14"), ExtResource("r12"), ExtResource("r8"), ExtResource("r7")])
+
+[resource]
+script = ExtResource("1")
+fighters = Array[ExtResource("2")]([SubResource("fighter_1"), SubResource("fighter_2"), SubResource("fighter_3"), SubResource("fighter_4")])
+level = 14
+tamer_hp = 100
+tamer_max_hp = 100
+focus = 100.0
+all_out_charge = 60.0

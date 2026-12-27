@@ -1132,6 +1132,12 @@ func on_move_struck(move: TechniqueData) -> void:
 	if _struck_again(move.display_name):
 		return
 	var data: DuelMoveData = DuelStageConfig.duel_of(move)
+	if data != null and data.trigger_sheet != null:
+		# Buca: Spallata ce l'ha spinto dentro prima del suo turno.
+		show_trap(data.trigger_sheet, 0.0, move.type.color)
+		later(_numbers.sheet_leads.get(data.trigger_sheet, 0.0), func() -> void:
+			_boss.react(_numbers.reactions[DuelMoveData.Reaction.TRIP], _numbers.line(), 1.0, 1.0))
+		return
 	if data == null or data.answer_sheet == null:
 		return
 	_answered = move.display_name
@@ -1186,6 +1192,12 @@ func on_burst_incoming(fighter: int, choice: int, element: TypeData) -> void:
 ## Da collegare al segnale traps_incoming del duello.
 func on_traps_incoming(moves: Array[TechniqueData]) -> void:
 	_trap_open = _acts.begin_traps(moves)
+
+
+## Da collegare al segnale trap_told del duello: una trappola che non ferisce (Buca).
+func on_trap_told(_text: String) -> void:
+	if _trap_open:
+		_acts.land_trap()
 
 
 ## Da collegare al segnale strikes_incoming del duello: le mosse che hanno il
@@ -2074,6 +2086,10 @@ func show_move(fighter: int, choice: int) -> void:
 		if sheet == null:
 			sheet = _numbers.shield_sheet if move.effect == TechniqueData.Effect.SHIELD else _numbers.heal_sheet
 		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(figure.home), _flat(figure.home), figure.side * _numbers.worn_share, move.type.color, move.vfx, sheet)
+	elif move.helps_ally() and not _acts.receivers().is_empty():
+		# Incoraggia, Lecca ferite, Riparo: il disegno è su chi riceve.
+		var helped: DuelFigure = figure_of(_acts.receivers()[0])
+		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(helped.home), _flat(helped.home), helped.side * _numbers.worn_share, move.type.color, move.vfx, move.vfx_sheet)
 	elif move.shape == TechniqueData.Shape.NO_AIM:
 		# Nella partita sta attorno a chi la usa: qui dove deve arrivare.
 		var around: Vector2 = origin if act == DuelMoveData.Act.SUPPORT else target

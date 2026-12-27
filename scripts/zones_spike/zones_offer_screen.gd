@@ -13,7 +13,6 @@ signal choice_refused
 
 enum Page { CLOSED, OFFERS, MOVES }
 
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 const BACK_COLOR: Color = Color(0.04, 0.045, 0.08)
 const IDLE_TINT: Color = Color(0.62, 0.62, 0.68)
@@ -43,6 +42,8 @@ var _keys: Dictionary[TypeData, String] = {}
 var _passives: Array[PassiveData] = []
 var _monster: MonsterData
 var _choices: Array[TechniqueData] = []
+# Passiva e firma di quella presa: sul poster, sopra la mossa guardata.
+var _moves_text: String = ""
 var _picked: PackedInt32Array = PackedInt32Array()
 var _count: int = 0
 var _can_reroll: bool = false
@@ -110,10 +111,10 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"pick_4"):
 			_ask_reroll()
 	else:
-		for k: int in _ribbons.size():
-			if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))):
-				_toggle(k)
-				return
+		var key: int = MoveChoice.start_key(event, _ribbons.size())
+		if key != -1:
+			_toggle(key)
+			return
 		if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
 			_confirm()
 
@@ -161,22 +162,31 @@ func on_moves_asked(monster: MonsterData, passive: PassiveData, team: Array[Mons
 		var move: TechniqueData = _choices[k]
 		var element: TypeData = move.element_in(monster, 0)
 		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.who = element.display_name if element != null else ""
+		facts.who = MoveChoice.who_line(move, element, links_config, _choices.size())
 		facts.title = move.display_name
 		for row: PackedStringArray in MoveChoice.numbers(move):
 			facts.add_row(row[0], "", row[1])
 		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
-		facts.duel = MoveChoice.notes(move, links_config)
-		var ribbon: ChoiceRibbon = _ribbon(MOVE_KEYS[k], element.color if element != null else GOLD, null, facts, true)
+		facts.duel = MoveChoice.notes(move, links_config) if _choices.size() <= MoveChoice.FULL_RIBBONS else ""
+		var ribbon: ChoiceRibbon = _ribbon(MoveChoice.start_key_name(k), element.color if element != null else GOLD, null, facts, true)
 		ribbon.pressed.connect(func() -> void: _toggle(k))
+		ribbon.mouse_entered.connect(func() -> void: _look_at_move(k))
 	_back.setup("Esc", "Indietro")
-	_header.announce("Le mosse di %s" % monster.name_at(0), "Scegline %d · Q, E, R, F le prendono o le lasciano" % _count, false, TITLE_SIZE, _back.size.x)
+	_header.announce("Le mosse di %s" % monster.name_at(0), "Scegline %d · %s le prendono o le lasciano" % [_count, MoveChoice.start_keys(_choices.size())], false, TITLE_SIZE, _back.size.x)
 	team.append(monster)
 	_show_team(team, places)
 	_refresh()
 	_place()
 	var signatures: PackedStringArray = PackedStringArray(monster.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name))
-	_show(monster, "%s%s" % ["Passiva · %s: %s\n" % [passive.display_name, passive.description] if passive != null else "", "Firma, già sua: %s" % ", ".join(signatures) if not signatures.is_empty() else ""], false)
+	_moves_text = "%s%s" % ["Passiva · %s: %s\n" % [passive.display_name, passive.description] if passive != null else "", "Firma, già sua: %s" % ", ".join(signatures) if not signatures.is_empty() else ""]
+	_show(monster, _moves_text, false)
+
+
+# Con tante mosse le fasce non hanno la frase del duello: si legge sul poster, di
+# quella sotto il mouse o presa coi tasti.
+func _look_at_move(index: int) -> void:
+	if _page == Page.MOVES and _choices.size() > MoveChoice.FULL_RIBBONS and index < _choices.size():
+		_show(_monster, "%s\n%s" % [_moves_text, MoveChoice.poster_note(_choices[index], links_config)], false)
 
 
 ## Per le prove e la partita automatica: la pagina aperta, le offerte, cosa dicono le
@@ -233,6 +243,8 @@ func _ribbon(key: String, color: Color, picture: Texture2D, facts: ChoiceFacts, 
 	ribbon.ribbon_width = CARD_WIDTH
 	ribbon.compact = low
 	ribbon.slim = low
+	if low:
+		MoveChoice.crowd(ribbon, _choices.size(), MOVE_STEP)
 	ribbon.setup(key, color, picture, facts, _ribbons.size() * STAGGER)
 	_cards.add_child(ribbon)
 	_ribbons.append(ribbon)
@@ -329,6 +341,7 @@ func _toggle(index: int) -> void:
 		_picked.append(index)
 		_picked.sort()
 		choice_changed.emit(true)
+	_look_at_move(index)
 	_refresh()
 
 

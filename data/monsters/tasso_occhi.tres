@@ -26,6 +26,8 @@
 [ext_resource type="Resource" path="res://data/duel_lines/tasso_occhi.tres" id="duel_line"]
 [ext_resource type="Resource" path="res://data/values/tasso_occhi.tres" id="values"]
 
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -245,3 +247,4 @@ start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("s
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")

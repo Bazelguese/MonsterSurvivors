@@ -285,6 +285,10 @@ signal intervention_ending(fighter: int, choice: int, element: TypeData)
 signal intervention_struck(fighter: int, choice: int, element: TypeData, damage: int, matchup: int)
 ## Lo scudo che assorbe del bersaglio (0 = domatore, i+1 = mostro i).
 signal soak_changed(target: int, amount: int)
+## Incoraggia: la prossima mossa che colpisce di fighter farà bonus in più (0 = niente).
+signal cheer_changed(fighter: int, bonus: float)
+## Una trappola che non ferisce è scattata: cosa ha fatto, in parole.
+signal trap_told(text: String)
 ## Un mostro ha perso vita senza che il colpo fosse su di lui (il prezzo di un
 ## intervento, o la sua parte del colpo).
 signal fighter_paid(fighter: int, damage: int)
@@ -1689,6 +1693,7 @@ func _end(won: bool) -> void:
 # --- Attacchi del boss ---
 
 func _begin_attack() -> void:
+	_moves.attack_cut = 0.0
 	# L'attacco speciale prende il posto del primo del turno.
 	_special_now = _special_due()
 	_attack = boss.special if _special_now else boss.attacks[_attack_cursor % boss.attacks.size()]
@@ -2094,6 +2099,7 @@ func _fall_if_empty(i: int) -> void:
 		return
 	_fighter_down[i] = 1
 	_help.drop_soak(i + 1)
+	_moves.set_cheer(i, 0.0)
 	_class.fell(i)
 	fighter_knocked_out.emit(i)
 	if not _fighter_down.has(0):
@@ -2742,7 +2748,7 @@ func _boss_dealt_multiplier() -> float:
 		multiplier *= _states.weakened_share
 	if _states.has(TypeData.ElementState.CORRUPTED):
 		multiplier *= config.corrupted_dealt_multiplier
-	return multiplier
+	return multiplier * (1.0 - _moves.attack_cut)
 
 
 # Chi può salvare (sé stesso o il domatore) adesso: un mostro in piedi

@@ -53,7 +53,7 @@ func _check_moves(part: Vector2i) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files.sort()
-	_check("ci sono tutte le mosse", files.size() == 90, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 97, str(files.size()))
 	for n: int in files.size():
 		if n % part.y != part.x - 1:
 			continue

@@ -295,6 +295,20 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Tasso | Third Eye | L | Prepara | Terrorizza (salta un attacco), senza danno. +2 fame |
 | Tasso | Ravage | P | Chiude | Danno 40, **+11 per tacca di fame**, che si azzera. Lascia un corrotto normale, anche al posto di quello di Miasma che non finisce |
 
+### Comuni: le sa chiunque (passo N6, 2026-12-27)
+
+Non sono fra le 90: con loro le mosse del gioco sono 97. Regole e numeri dell'orda in `DESIGN.md`, "Le sette mosse comuni".
+
+| Mossa | Peso | Ruolo | Nel duello |
+| --- | --- | --- | --- |
+| Assalto | L | Spinge | Un colpo del suo elemento: lascia il segno, non lo stato |
+| Stuzzica | L | Prepara (logorato) | Niente danno: lo stato del suo elemento, con uno strato, una carica o un giro in più. Niente Squilibrio |
+| Incoraggia | M | Prepara (distratto) | La prossima mossa del compagno scelto fa +40% |
+| Lecca ferite | M | Prepara (distratto) | Cura il 25% a chi si sceglie; se è a terra lo rialza |
+| Riparo | L | Prepara (distratto) | Scudo del 25% a chi si sceglie, fino alla fine del turno del boss |
+| Spallata | L | Prepara (spiazzato) | Una tacca di Squilibrio anche senza debolezza, una volta per giro |
+| Buca | M | Prepara (spiazzato) | Il prossimo attacco del boss fa −40%. Se Spallata ce lo spinge, scatta subito e dà una tacca in più. Una per mostro |
+
 ### Tre esempi di giro
 
 - **Da solo, in tre giri.** Il furetto usa Hot Breath (2 strati), al giro dopo Fan the Flames (4 strati), al terzo Powder Keg. All'inizio del quarto scoppia: 40 + 44, dopo che la bruciatura ha già fatto 60 danni per conto suo. In tutto 70 Focus. Con Blaze Trail al posto di Hot Breath gli strati arrivano a 5, per 10 Focus in più.

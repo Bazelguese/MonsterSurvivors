@@ -61,6 +61,9 @@ func far_end(move: TechniqueData, big: TechniqueData, a: Vector2, b: Vector2) ->
 ## partono dal mostro o dal domatore, lo scatto verso il domatore vale dove
 ## atterra, il lampo a catena sul primo nemico.
 static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, all_around: bool, a: Vector2, b: Vector2, horde: Horde) -> PackedVector2Array:
+	if move.helps_ally():
+		# Chi è stato scelto: il punto lo dà già chi chiama.
+		return PackedVector2Array([a, a])
 	if move.shape == TechniqueData.Shape.NO_AIM or all_around:
 		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
 		a = tamer if move.from_tamer else at
@@ -121,4 +124,6 @@ static func home_after(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2)
 			return b
 		TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW:
 			return a
+	if move.step_forward > 0.0:
+		return a + (b - a).normalized() * move.step_forward
 	return at

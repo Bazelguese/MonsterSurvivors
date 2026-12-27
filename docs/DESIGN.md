@@ -269,6 +269,24 @@ Sette **scheletri**: Colpo, Disturbo, Potenziamento, Cura, Difesa, Movimento, Ca
 
 Quattro **gruppi**: 7 mosse **comuni** (tutti), 18 di **corpo** (chi ha la parte giusta), 62 di **elemento**, e 2 **firme** a testa. L'unicità di un mostro la danno le firme: le altre mosse si condividono.
 
+### Le sette mosse comuni
+
+*Nel gioco dal passo N6 (2026-12-27). Le impara qualunque mostro: due si possono scegliere già all'inizio, le altre escono dalle carte "mossa nuova" dal livello scritto qui. I numeri sono proposte di Claude da provare; le schede intere sono in `nuovo_sistema/mosse.md`.*
+
+| Mossa | Da | Nell'orda | Nel duello |
+| --- | --- | --- | --- |
+| **Assalto** | inizio | Un colpo secco del suo elemento sul nemico più vicino a dove si mira: chi combatte da vicino gli corre addosso, chi combatte da lontano tira. Lascia il segno per la reazione, non lo stato | Costa poco, spinge. Lascia il segno, non lo stato |
+| **Stuzzica** | inizio | Niente danno: tutti quelli nel cerchio prendono lo stato del suo elemento, più forte e più a lungo | Il boss prende lo stato e resta logorato. Niente Squilibrio |
+| **Incoraggia** | 3 | Un compagno fa +40% di danno per 6 secondi. Non si somma | Boss distratto; la prossima mossa del compagno fa +40% |
+| **Riparo** | 3 | Uno scudo sul domatore o su un mostro: 30% della vita, 8 secondi | Boss distratto; scudo del 25% fino alla fine del suo turno. È anche un intervento |
+| **Spallata** | 3 | Avanza e spinge via chi ha davanti. Niente danno | Boss spiazzato; una tacca di Squilibrio anche senza debolezza, una volta per giro |
+| **Lecca ferite** | 6 | Cura il 25% al domatore o a un mostro (anche sé stesso); se è a terra lo rialza | Boss distratto; cura il 25%, o rialza |
+| **Buca** | 6 | Una trappola: chi ci passa e i suoi vicini restano fermi 2 secondi. Una per mostro | Boss spiazzato; il suo prossimo attacco fa −40%. Con Spallata ci cade subito, e perde una tacca in più |
+
+Incoraggia, Riparo, Spallata, Lecca ferite e Buca non hanno elemento. Scudi, cure e aiuti si mirano: vanno all'alleato più vicino al mouse.
+
+*Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
+
 ### Le dieci statistiche
 
 Da 10 a 100, media 50, totale 500 per ogni mostro. Un punto sopra la media vale l'1% in più, uno sotto l'1% in meno. Crescendo si può superare 100.
@@ -308,7 +326,7 @@ Niente colpo critico, niente "numero di colpi" come statistica, niente nemici ch
 
 ### Regole uguali per tutte le mosse
 
-*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; quelle riviste arrivano con N6 e N7.*
+*Nel gioco dal passo N5 (2026-12-26) per le mosse che ci sono già; le sette comuni sono arrivate con N6, quelle riviste arrivano con N7.*
 
 1. Quello che cresce ha un massimo, scritto sulla carta.
 2. La seconda volta vale metà (di più con tanta Affinità di chi la dà). Oggi vale per Overclock nel duello.
@@ -322,7 +340,7 @@ Niente colpo critico, niente "numero di colpi" come statistica, niente nemici ch
 
 **Due elementi:** Assalto e Stuzzica usano l'elemento che sceglie il giocatore, una volta sola. L'attacco base resta del primo.
 
-**Rialzare nel duello:** solo con una cura data a un alleato scelto. Torna con un quarto della vita e in quel giro non agisce (con l'ordine Soccorri sì). Hot Spring e Full Bloom non rialzano. Ebb Tide rialza solo chi è caduto nell'ultimo turno del boss. *Finché non arrivano Lecca ferite e Gill Tide (N6 e N7), nel duello rialzano solo Ebb Tide e Soccorri. Letture di Claude: anche con Ebb Tide si torna con un quarto della vita e si agisce dal giro dopo; chi si è appena rialzato può comunque difendere nel turno del boss, a forza piena.*
+**Rialzare nel duello:** solo con una cura data a un alleato scelto. Torna con un quarto della vita e in quel giro non agisce (con l'ordine Soccorri sì). Hot Spring e Full Bloom non rialzano. Ebb Tide rialza solo chi è caduto nell'ultimo turno del boss. *Nel duello oggi rialzano Lecca ferite (N6), Ebb Tide e Soccorri; Gill Tide arriva con N7. Letture di Claude: anche con Ebb Tide si torna con un quarto della vita e si agisce dal giro dopo; chi si è appena rialzato può comunque difendere nel turno del boss, a forza piena.*
 
 ## Il roster
 

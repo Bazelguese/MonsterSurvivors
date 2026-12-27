@@ -264,7 +264,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var points: PackedVector2Array = PackedVector2Array([a, b])
 	# Una tecnica senza mira (scudo, cura...) non ha punti: si inquadra il
 	# domatore, attorno a cui succede.
-	if slot < _techniques.size() and _techniques[slot].shape == TechniqueData.Shape.NO_AIM:
+	if slot < _techniques.size() and _techniques[slot].shape == TechniqueData.Shape.NO_AIM and not _techniques[slot].helps_ally():
 		points = PackedVector2Array([_tamer])
 	# Il mostro che lancia è quello della tecnica (non quello in risalto: alla
 	# conferma la lista è già passata al mostro dopo).
@@ -657,6 +657,8 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 				# Il lampo corre dal mostro al primo nemico, e di lì salta agli altri.
 				points = PackedVector2Array([origin, a])
 				pad = technique.chain_range * 0.5
+			elif technique.helps_ally():
+				points = PackedVector2Array([origin, a])
 			elif technique.effect == TechniqueData.Effect.HEAL_AND_SCALD:
 				points = PackedVector2Array([_tamer])
 			elif not technique.strikes_at_launch():

@@ -90,6 +90,8 @@ const MOVE_EPSILON: float = 0.01
 ## Una linea o un cono lunghi al più così non colpiscono nessuno (la stessa
 ## misura con cui l'orda scarta il colpo vero).
 const NO_LENGTH: float = 0.0001
+## Il cerchio attorno all'alleato che si sta per aiutare.
+const ALLY_RING: float = 0.9
 ## Veste Elettrico: quanto ci mette la stella a cadere sul punto mirato, quanto
 ## velocemente il cerchio insegue la mira, larghezza del riquadro e del foglietto.
 const FALL_SECONDS: float = 0.4
@@ -130,6 +132,10 @@ var _launch_from: Dictionary[int, Vector2] = {}
 # Dov'è il domatore, da quando qualcuno l'ha detto: serve a chi torna da lui.
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _tamer_known: bool = false
+# Mosse per un alleato: chi è a terra, chi è in campo, e chi si prende adesso.
+var _down: PackedByteArray = PackedByteArray()
+var _field: PackedInt32Array = PackedInt32Array()
+var _ally: int = TechniqueData.ALLY_NONE
 var _chosen: int = -1
 var _mouse_position: Vector2 = Vector2.ZERO
 var _area_active: bool = false
@@ -320,6 +326,10 @@ func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
 	var cursor: Vector2 = _cursor_on_ground()
+	if technique.helps_ally():
+		_ally = AllyAim.nearest(technique.ally_target, _owner_slots[slot], cursor, _tamer_pos, _tamer_known, _monster_positions, _down, _field)
+		var place: Vector2 = monster if _ally == TechniqueData.ALLY_NONE else _tamer_pos if _ally == TechniqueData.ALLY_TAMER else _monster_positions[_ally]
+		return [place, place]
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
@@ -375,6 +385,31 @@ func on_monster_floats_changed(floats: PackedByteArray) -> void:
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
 	_tamer_known = true
+
+
+## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth, e
+## field_changed della riserva: chi si può aiutare.
+func on_monster_knocked_out(monster: int) -> void:
+	_set_down(monster, 1)
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_set_down(monster, 0)
+
+
+func _set_down(monster: int, value: int) -> void:
+	if _down.size() <= monster:
+		_down.resize(monster + 1)
+	_down[monster] = value
+
+
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+
+
+## Per le prove: chi si prenderebbe adesso (TechniqueData.ALLY_NONE = nessuno).
+func aimed_ally() -> int:
+	return _ally
 
 
 ## Da collegare al segnale technique_chosen della ruota.
@@ -539,8 +574,11 @@ static func _is_a_point(shape: TechniqueData.Shape, a: Vector2, b: Vector2) -> b
 	return shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE] and a.distance_to(b) <= NO_LENGTH
 
 
-# Con una mappa, una linea, un cono o uno scatto fermati subito: non si conferma.
+# Con una mappa, una linea, un cono o uno scatto fermati subito, o nessun alleato
+# da aiutare: non si conferma.
 func _aims_at_nobody() -> bool:
+	if _techniques[_chosen].helps_ally():
+		return _ally == TechniqueData.ALLY_NONE
 	return map_shape != null and _is_a_point(drawn_move(_chosen).shape, _aim_a, _aim_b)
 
 
@@ -628,6 +666,11 @@ func _draw_electric_area(camera: Camera3D) -> void:
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
+	if technique.helps_ally():
+		if _ally != TechniqueData.ALLY_NONE:
+			ElectricUi.link(_overlay, camera.unproject_position(TerrainData.ground(terrain, monster)), camera.unproject_position(TerrainData.ground(terrain, _fly)), tint, 3.0, 0.9)
+			ElectricUi.ground_rings(_overlay, camera, _fly, ALLY_RING, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+		return
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): i tre anelli lì.
 		if technique.radius > 0.0:
@@ -764,7 +807,9 @@ func card_lines() -> Array:
 			row = longer
 	if row != "":
 		lines.append([row, 19, ElectricUi.style().black])
-	if _area_active and _aims_at_nobody():
+	if technique.helps_ally():
+		lines.append(["Nessuno da aiutare" if _ally == TechniqueData.ALLY_NONE else "Per %s" % _ally_name(), 24, NOTE_RESIST if _ally == TechniqueData.ALLY_NONE else ElectricUi.style().black])
+	elif _area_active and _aims_at_nobody():
 		lines.append(["Niente da colpire qui", 24, NOTE_RESIST])
 	elif _area_active:
 		# Coi colpi legati lo stesso numero della coda: anche chi si prende lungo i
@@ -781,6 +826,13 @@ func card_lines() -> Array:
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 20, NOTE_RESIST])
 	return lines
+
+
+func _ally_name() -> String:
+	if _ally == TechniqueData.ALLY_TAMER:
+		return "il domatore"
+	var shown: String = _names[_ally] if _ally < _names.size() else "l'alleato"
+	return "sé stesso" if _ally == _owner_slots[_chosen] else shown
 
 
 # Il riquadro a destra, sotto la coda: il nome della

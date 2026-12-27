@@ -71,6 +71,7 @@ func _ready() -> void:
 	_group("Metallo", _check_metal)
 	_group("Corruzione", _check_corruption)
 	_group("Corpo", _check_body)
+	_group("Comuni", _check_common)
 	_group("Revisione", _check_review)
 	_group("Scoperto, Focus e trappole", _check_leftovers)
 	_group("Misura", _check_biggest)
@@ -720,10 +721,12 @@ const TABLE: Dictionary = {
 	"body/eye_beam": [M, CLOSE, 18],
 	# Battering Ram a vita piena: 26 + 30%.
 	"body/battering_ram": [M, PUSH, 34], "body/grapple": [M, PREP, 14],
+	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
+	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
 ## I gruppi di TABLE e il mostro che li usa.
 const USERS: Dictionary = {"fire": FURETTO, "water": MEDUSA, "earth": TALPA, "nature": LUMACA, "air": COLIBRI,
-	"lightning": LEMURE, "metal": TARTARUGA, "corruption": TASSO, "body": MEDUSA}
+	"lightning": LEMURE, "metal": TARTARUGA, "corruption": TASSO, "body": MEDUSA, "common": FURETTO}
 const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix": MEDUSA, "maelstrom": MEDUSA,
 	"fault_line": TALPA, "undermine": TALPA, "unfurl": LUMACA, "frond_fan": LUMACA, "wing_frenzy": COLIBRI,
 	"heartpiercer": COLIBRI, "blow_a_fuse": LEMURE, "stormcatcher": LEMURE, "bear_trap": TARTARUGA,
@@ -737,6 +740,8 @@ func _user_of(path: String) -> String:
 # La mossa come la tiene il mostro nel gioco: quelle del corpo prendono il suo elemento.
 func _held(path: String, user: String) -> TechniqueData:
 	var move: TechniqueData = load("res://data/moves/%s.tres" % path)
+	if path.begins_with("common/"):
+		return move.fitted_to(load("res://data/monsters/%s.tres" % user), 0)
 	if not path.begins_with("body/"):
 		return move
 	var copy: TechniqueData = move.duplicate() as TechniqueData
@@ -746,13 +751,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 90, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 97, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
-	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures"]:
+	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 90, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 97, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -766,12 +771,12 @@ func _check_table() -> void:
 		_row(0)
 		var ok: bool = move.duel.weight == want[0] and move.duel.role == want[1] and is_equal_approx(_costs[1], CONFIG.weight_costs[want[0]]) and _usable[1] == 1
 		var note: String = _notes[1]
-		var dealt: int = _use(0, 1)
+		var dealt: int = _use(0, 1, 2 if move.duel.effect_of(Kind.CHEER) != null else 0)
 		_check(ok and dealt == want[2], "%s: peso %d, ruolo %d, danno %d%s — %s" % [path, move.duel.weight, move.duel.role, dealt,
 				"" if dealt == want[2] else " (atteso %d)" % want[2], note])
 		_check(not move.duel.text.is_empty() and not note.is_empty() and not note.contains("{"), "%s: ha la frase per la partita e una nota nella riga" % path)
 		# Lo stato del suo elemento, se colpisce subito.
-		if want[2] > 0 and path != "body/tangle" and move.duel.strikes():
+		if want[2] > 0 and path != "body/tangle" and move.duel.strikes() and move.duel.leaves_state:
 			_check(_states().has(move.type.element_state), "%s: lascia lo stato del suo elemento" % path)
 		# Tre giri dopo: niente si rompe.
 		for k: int in 3:
@@ -1342,3 +1347,87 @@ func _check_body() -> void:
 	_same(_duel._moves.exposed_uses, 1, "Grapple: scoperto")
 	_next_round()
 	_same(_all("boss_target_changed")[0][0], 0, "Grapple: provoca")
+
+
+# --- Le mosse comuni (docs/PIANO_NUOVO_SISTEMA.md, passo N6) ---
+
+func _check_common() -> void:
+	_with(FURETTO, ["common/assalto"])
+	_use(0, 1)
+	_check(not _states().has(S.BURN) and _duel._mark != null and _duel._mark.element_state == S.BURN, "Assalto del furetto: segno del Fuoco, niente bruciatura")
+	_with(FURETTO, ["common/stuzzica"])
+	_same(_use(0, 1), 0, "Stuzzica: nessun danno")
+	_check(_states().count(S.BURN) == 2 and _duel._stagger == 0, "ma due strati di bruciatura (uno più del solito), e niente Squilibrio")
+	_with(MEDUSA, ["common/stuzzica"])
+	_use(0, 1)
+	_check(_states().has(S.SLOW), "in mano alla medusa lo rallenta")
+	# Incoraggia: la prossima mossa che colpisce del compagno, una volta sola.
+	_with(FURETTO, ["common/incoraggia"], 0.0, 1, ["common/assalto", "metal/can_opener", "metal/ironclad"])
+	_row(1)
+	var plain: int = _damages[1]
+	_row(0)
+	_check(_usable[1] == 1 and not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 0) and not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 1), "Incoraggia: né il domatore né sé stesso")
+	_use(0, 1, 2)
+	_same(_all("cheer_changed").back(), [1, 0.4], "il compagno è incoraggiato: +40%")
+	_check(not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 2), "due volte sullo stesso no")
+	_row(1)
+	_same(_damages[1], roundi(plain * 1.4), "la sua riga fa vedere il danno in più")
+	_check(_notes[1].contains("incoraggiato: +40%"), "e dice perché: %s" % _notes[1])
+	_next_round()
+	_use(1, 3)
+	_same(_duel._moves.cheers[1], 0.4, "una mossa che non colpisce non lo spende, e resta il giro dopo")
+	_next_round()
+	_duel._focus = 100.0
+	_row(1)
+	_same(_use(1, 1), roundi(plain * 1.4), "la mossa che colpisce fa davvero il 40% in più")
+	_same(_duel._moves.cheers[1], 0.0, "e lo spende")
+	# Lecca ferite: cura o rialza.
+	_with(FURETTO, ["common/lecca_ferite"])
+	_duel._tamer_hp = 50
+	_use(0, 1, 0)
+	_same(_duel._tamer_hp, 75, "Lecca ferite: cura il domatore del 25%")
+	_with(FURETTO, ["common/lecca_ferite"])
+	_duel._life[1] = 0.0
+	_duel._fighter_down[1] = 1
+	_use(0, 1, 2)
+	_check(not _duel.is_fighter_down(1) and _duel._life[1] > 0.0 and _duel._life[1] < _duel._max_life[1] * 0.5, "chi è a terra si rialza con poca vita")
+	# Spallata: un colpo di Squilibrio anche senza debolezza, una volta per giro.
+	_with(FURETTO, ["common/spallata"], 0.0, 1, ["common/spallata"])
+	_same(_use(0, 1), 0, "Spallata: nessun danno")
+	_same(_duel._stagger, 1, "un colpo di Squilibrio anche se il boss non è debole")
+	_use(1, 1)
+	_same(_duel._stagger, 1, "la seconda nello stesso giro non ne dà")
+	_next_round()
+	_duel._focus = 100.0
+	_use(0, 1)
+	_same(_duel._stagger, 2, "il giro dopo sì")
+	# Buca: l'attacco in cui scatta è più debole; una per mostro.
+	_with(FURETTO, ["common/buca"], 0.0, 1, ["common/buca"])
+	_use(0, 1)
+	_same(_duel._moves.traps_armed(), 1, "Buca: una trappola in campo")
+	_use(1, 1)
+	_same(_duel._moves.traps_armed(), 2, "un altro mostro ha la sua")
+	_with(FURETTO, ["common/buca"])
+	_use(0, 1)
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 100 - 3 * 6 - 3 * 10, "il primo attacco, che ci cade, fa il 40% in meno (tre colpi da 6 invece che da 10); il secondo torna intero")
+	_same(_all("trap_told").back(), ["Buca: attacco −40%"], "e lo dice")
+	_same(_duel._moves.traps_armed(), 0, "poi non c'è più")
+	_duel._tamer_hp = 100
+	_next_round()
+	_same(_duel._tamer_hp, 40, "il turno dopo sono interi tutti e due")
+	_with(FURETTO, ["common/buca"])
+	_use(0, 1)
+	_duel._acted.fill(0)
+	_duel._focus = 100.0
+	_use(0, 1)
+	_same(_duel._moves.traps_armed(), 1, "la sua seconda toglie la prima")
+	# Buca e Spallata insieme.
+	_with(FURETTO, ["common/buca"], 0.0, 1, ["common/spallata"])
+	_use(0, 1)
+	_use(1, 1)
+	_same([_duel._stagger, _duel._moves.traps_armed()], [2, 0], "con Spallata ci cade subito: un colpo di Squilibrio in più")
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 40, "e l'attacco non è più debole")

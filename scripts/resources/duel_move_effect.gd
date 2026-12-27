@@ -15,7 +15,7 @@ enum Kind {
 	EXPOSED,  ## Scoperto: count (per quante mosse)
 	TAUNT,  ## Provoca: amount (parte del danno che prende chi provoca), heal (cura di tutti se chi provoca resta in piedi)
 	STUN,  ## salta un attacco (terror: per la scritta)
-	STATE,  ## un altro stato: tick_state, count
+	STATE,  ## un altro stato: tick_state (NONE = quello dell'elemento della mossa), tick_amount, longer
 	SHIELD,  ## scudo su chi si sceglie
 	HEAL,  ## cura chi si sceglie: amount (parte della vita massima); rialza un KO solo con revives
 	HEAL_LATER,  ## cura tutti (con one_target solo il bersaglio) all'inizio dei prossimi turni: turns, amount
@@ -35,6 +35,9 @@ enum Kind {
 	EXTEND_STATES,  ## gli stati del boss durano un giro in più
 	TAMER_PRICE,  ## il domatore perde amount della vita massima (non può morirne)
 	UNHOOK,  ## il boss si sgancia
+	SOAK,  ## uno scudo su chi si sceglie: assorbe amount della sua vita massima, fino a fine turno del boss
+	CHEER,  ## la prossima mossa che colpisce del compagno scelto fa amount in più (0.4 = +40%)
+	SHOVE,  ## un colpo di Squilibrio anche senza debolezza, una volta per giro; fa cadere nelle trappole con falls_on_shove
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -53,6 +56,8 @@ enum Kind {
 ## Lo stato che lascia quando agisce, e quanto (tick_amount).
 @export var tick_state: TypeData.ElementState = TypeData.ElementState.NONE
 @export var tick_amount: int = 1
+## STATE: dura un giro in più (bruciatura e carico: uno strato o una carica in più).
+@export var longer: bool = false
 ## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.
 @export var turn_state: TypeData.ElementState = TypeData.ElementState.NONE
 ## Finché c'è la bruciatura non si spegne.
@@ -82,6 +87,12 @@ enum Kind {
 ## Se il boss era già all'amo il danno si moltiplica per questo.
 @export var hooked_multiplier: float = 1.0
 @export var terror: bool = false
+## L'attacco in cui scatta fa questa parte di danno in meno.
+@export var weakens: float = 0.0
+## Ogni mostro ne tiene armata una: la nuova toglie la vecchia.
+@export var one_each: bool = false
+## Una spinta (SHOVE) la fa scattare subito: un colpo di Squilibrio al posto del resto.
+@export var falls_on_shove: bool = false
 
 
 ## Vero se è per tutta la squadra: né per uno solo, né contro il boss.
@@ -90,4 +101,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind == Kind.SHIELD or kind == Kind.HEAL or kind == Kind.GUARD
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER]

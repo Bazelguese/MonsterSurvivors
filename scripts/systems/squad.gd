@@ -1636,6 +1636,11 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var gems: Array[MoveGemData] = _queue_gems(slot)
 	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster):
 		return
+	if _techniques[slot].helps_ally():
+		var ally: int = _ally_near(slot, a)
+		if ally == TechniqueData.ALLY_NONE:
+			return
+		_techniques[slot].ally = ally
 	_queue_slots.append(slot)
 	_queue_a.append(a)
 	_queue_b.append(b)
@@ -1648,6 +1653,16 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 		technique_priced.emit(LinkRules.gem_cost(gems, place), LinkRules.is_loan(gems, place), LinkRules.is_gifted(gems, place), LinkRules.waives_repeat(gems, place))
 	technique_queued.emit(repeat)
 	technique_queue_changed.emit(_queue_slots)
+
+
+# L'alleato più vicino al punto at che la mossa può aiutare adesso.
+func _ally_near(slot: int, at: Vector2) -> int:
+	return AllyAim.nearest(_techniques[slot].ally_target, _technique_owner[slot], at, _tamer_pos, true, _world_positions, _down, _team)
+
+
+# Dov'è un alleato adesso.
+func _ally_place(ally: int) -> Vector2:
+	return _world_positions[ally] if ally >= 0 else _tamer_pos
 
 
 # La tecnica del mostro della carta (con due mostri della stessa linea, solo la
@@ -2025,6 +2040,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 	for k: int in sources.size():
 		if sources[k] < 0 or sources[k] >= monsters.size():
 			continue
+		_renew_boosts(sources[k])
 		# La fame: ogni nemico che sbrana (ucciso da un colpo del suo attacco
 		# base: graffi e Morso mostruoso) la fa calare.
 		var data: MonsterData = monsters[sources[k]]
@@ -2035,6 +2051,15 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		var devour: PassiveData = _passive_with(sources[k], PassiveData.Effect.DEVOUR)
 		if devour != null:
 			_add_boost(sources[k], -1, MonsterData.Stat.ATTACK_SPEED, 1.0 + devour.bonus, devour.seconds, 1.0, sources[k], maxi(devour.count, 1))
+
+
+# Incoraggia con la sua alterazione: chi è incoraggiato ha finito un nemico, e la
+# durata riparte.
+func _renew_boosts(monster: int) -> void:
+	for boost: Array in _boosts:
+		var slot: int = boost[1]
+		if boost[0] == monster and slot >= 0 and slot < _techniques.size() and _techniques[slot].renews_on_kill:
+			boost[4] = maxf(boost[4], _techniques[slot].duration)
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -4145,11 +4170,17 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			# statistica) non mette potenziamenti, ricarica le prossime tecniche.
 			var seconds: float = technique.duration
 			for m: int in monsters.size():
-				if (technique.boost_self_only and m != monster) or _neutral_boost(technique):
+				if (technique.boost_self_only and m != monster) or (technique.helps_ally() and m != technique.ally) or _neutral_boost(technique):
 					continue
 				_add_boost(m, slot, technique.boost_stat, technique.boost_multiplier, seconds, technique.recharge_speed, monster)
 				if not is_equal_approx(technique.second_boost_multiplier, 1.0):
 					_add_boost(m, slot, technique.second_boost_stat, technique.second_boost_multiplier, seconds, 1.0, monster)
+		TechniqueData.Effect.MEND:
+			if technique.mend_haste > 0.0 and technique.ally >= 0:
+				_add_boost(technique.ally, slot, MonsterData.Stat.MOVE_SPEED, 1.0 + technique.mend_haste, technique.mend_haste_seconds, 1.0, monster)
+	# Spallata: un passo avanti, verso dove punta.
+	if technique.step_forward > 0.0 and a.distance_squared_to(b) > 0.0001:
+		_start_dash(monster, a + (b - a).normalized() * technique.step_forward, technique.dash_speed)
 	# Voltaggio elevato: con la batteria piena la tecnica la svuota, fa più
 	# danno e si ricarica più lentamente.
 	var cooldown_scale: float = 1.0
@@ -4217,6 +4248,14 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 # tenuti nella mappa.
 func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
 	var at: Vector2 = _hold_position[monster]
+	if technique.helps_ally():
+		# Dov'è adesso chi si era scelto. Se intanto è andato a terra (o si è
+		# rialzato chi non serve), chi gli è più vicino.
+		if not AllyAim.can_help(technique.ally_target, monster, technique.ally, _down, _team):
+			technique.ally = _ally_near(_techniques.find(technique), a)
+		if technique.ally != TechniqueData.ALLY_NONE:
+			a = _ally_place(technique.ally)
+		return PackedVector2Array([a, a])
 	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
 	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
 
@@ -4566,6 +4605,7 @@ func _refresh_technique(slot: int) -> void:
 	var element: TypeData = _technique_sources[slot].element_in(monsters[monster], _stage[monster])
 	base.type = element
 	live.type = element
+	live.effect = base.effect_from(monsters[monster].zone)
 	var power: float = _stat_multiplier(monster, MonsterData.Stat.POWER)
 	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
 	live.damage = base.damage * power
@@ -4613,7 +4653,7 @@ func _refresh_technique(slot: int) -> void:
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
 	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
-	if traps != null and base.effect == TechniqueData.Effect.TRAP:
+	if traps != null and base.effect == TechniqueData.Effect.TRAP and base.move_kind != TechniqueData.MoveKind.COMMON:
 		live.max_active += traps.count
 
 
@@ -4625,6 +4665,7 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.affinity = affinity
 	live.affinity_time = steady
 	live.heal_fraction = base.heal_fraction * affinity
+	live.shield_share = base.shield_share * affinity
 	live.kill_heal = base.kill_heal * affinity
 	live.barrier_life = base.barrier_life * affinity
 	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)

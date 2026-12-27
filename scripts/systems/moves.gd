@@ -274,6 +274,30 @@ func on_card_applied(card: CardData) -> void:
 	_teach(monster, move)
 
 
+## Debug (Maiusc+F9): una mossa comune che in campo non ha nessuno, a chi ha più posti
+## liberi, come da una carta. Per provarle tutte senza aspettare le carte.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.is_action_pressed(&"debug_gem") and (event as InputEventKey).shift_pressed and not _run_over and _current.is_empty():
+		_give_debug_common()
+
+
+func _give_debug_common() -> void:
+	var best: int = -1
+	var known: Array = []
+	for monster: int in _squad.size():
+		if _squad[monster] != null and not ReserveSystem.is_out(_field, monster):
+			known.append_array(_moves[monster])
+			if best == -1 or _free_slots(monster) > _free_slots(best):
+				best = monster
+	if best == -1:
+		return
+	for entry: MoveEntry in _squad[best].common_moves.entries:
+		if not known.has(entry.move):
+			print("Maiusc+F9: %s a %s" % [entry.move.display_name, _squad[best].name_at(_stages[best])])
+			_teach(best, entry.move)
+			return
+
+
 ## Il premio "Mosse scordate": si chiede l'elenco (gift_moves_listed), poi arriva la
 ## mossa scelta, che si impara come da una carta.
 func on_gift_moves_wanted() -> void:
@@ -290,6 +314,9 @@ func on_gift_moves_wanted() -> void:
 			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].goal_moves:
 				if entry != null and entry.move != null and not (_seen[monster] as Dictionary).has(entry.move) and not (_moves[monster] as Array).has(entry.move) and not lost.has(entry.move) and not next.has(entry.move):
 					next.append(entry.move)
+			for move: TechniqueData in _squad[monster].later_common_moves(_levels[monster]):
+				if not (_seen[monster] as Dictionary).has(move) and not (_moves[monster] as Array).has(move) and not lost.has(move) and not next.has(move):
+					next.append(move)
 		forgotten.append(lost)
 		coming.append(next)
 	gift_moves_listed.emit(forgotten, coming)

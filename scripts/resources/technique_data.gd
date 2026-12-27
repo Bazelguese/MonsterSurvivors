@@ -110,7 +110,11 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## piena, in proporzione alla carica (Blow a Fuse).
 ## HEARTBEAT_RUSH: senza mira; porta il battito del mostro (colibrì,
 ## MonsterData.heartbeat_max) al massimo. Niente danno (Wing Frenzy).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH }
+## MEND: cura l'alleato scelto (ally_target) di heal_fraction della sua vita
+## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
+## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
+## (Riparo, Incoraggia).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -132,7 +136,9 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## ELEMENT: del catalogo dell'elemento (`type`). BODY: del catalogo del corpo
 ## (l'elemento viene dalla parte del corpo del mostro che la impara: in
 ## campo lo mette la Squadra, vedi element_in; type nel file è solo il ripiego).
-enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY }
+## COMMON: comune, la impara qualunque mostro (CommonMovesData): prende l'elemento di
+## chi la usa (owner_element) o non ne ha (type: data/config/no_element.tres).
+enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY, COMMON }
 ## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
 ## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
 ## ogni elemento lo dice TypeData.gestures.
@@ -152,6 +158,13 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
 enum DamageClass { AUTO, PHYSICAL, MAGICAL }
+## A quale alleato si mira, invece che ai nemici: nel Focus conta il più vicino al
+## cursore. MATE: un altro mostro in piedi. HURT: chiunque, domatore e sé stesso
+## compresi, anche a terra. STANDING: chiunque sia in piedi, domatore compreso.
+enum AllyTarget { NONE, MATE, HURT, STANDING }
+## Chi è stato scelto (ally): il domatore, o nessuno; da 0 in su è il mostro.
+const ALLY_TAMER: int = -1
+const ALLY_NONE: int = -2
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro. Per le mosse del
@@ -840,6 +853,40 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## parte prende chain_source_hit volte il danno della mossa (0 = niente).
 @export var chain_source_hit: float = 0.0
 
+@export_group("Mosse comuni")
+## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).
+@export var owner_element: bool = false
+## A quale alleato si mira (NONE = ai nemici, come sempre). Arriva dovunque sia.
+@export var ally_target: AllyTarget = AllyTarget.NONE
+## Assalto: ognuno colpisce a modo suo. Chi combatte vicino (non dal Perimetro)
+## corre addosso al nemico alla velocità dash_speed e colpisce quando arriva; gli
+## altri tirano da dove sono. effect nel file è quello di chi tira.
+@export var by_zone: bool = false
+## Spallata: il mostro fa un passo avanti di tanto (unità, alla velocità dash_speed)
+## verso dove punta; pull_in = chi prende lo tira verso di sé invece di spingerlo.
+@export var step_forward: float = 0.0
+@export var pull_in: bool = false
+## Riparo: lo scudo assorbe danno per tanta parte della vita massima di chi lo
+## porta, poi si rompe (0 = gli scudi di sempre). break_push: rompendosi spinge
+## via di tanto chi è entro break_push_radius.
+@export var shield_share: float = 0.0
+@export var break_push: float = 0.0
+@export var break_push_radius: float = 0.0
+## Incoraggia: se chi è incoraggiato finisce un nemico la durata riparte.
+@export var renews_on_kill: bool = false
+## Lecca ferite: chi è curato si muove più in fretta di mend_haste (0.3 = +30%)
+## per mend_haste_seconds secondi di gioco.
+@export var mend_haste: float = 0.0
+@export var mend_haste_seconds: float = 0.0
+## Stuzzica: chi ha lo stato, cadendo, lo passa al nemico più vicino entro
+## tante unità (segue l'Area; 0 = no).
+@export var passes_state: float = 0.0
+## TRAP che si riapre (reopen_seconds): quante volte scatta in tutto (0 = finché dura).
+@export var trap_springs: int = 0
+
+## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
+## Squadra sulla copia in campo alla conferma. Non si salva.
+var ally: int = ALLY_NONE
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
@@ -892,7 +939,33 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		var part_type: TypeData = monster.body_part_type(stage, body_part)
 		if part_type != null:
 			return part_type
+	if owner_element and monster != null and monster.primary_type != null:
+		return monster.primary_type
 	return type
+
+
+## Come la lancia un mostro della zona zone (by_zone): di corsa addosso, o l'effetto del file.
+func effect_from(zone: MonsterData.Zone) -> Effect:
+	return Effect.LEAP_AND_BURN if by_zone and zone != MonsterData.Zone.PERIMETER else effect
+
+
+## La mossa com'è in mano al mostro allo stadio stage (0 = il primo): col suo elemento e, se cambia
+## secondo come combatte, il suo modo. Una copia, o lei stessa se non cambia niente.
+func fitted_to(monster: MonsterData, stage: int) -> TechniqueData:
+	var element: TypeData = element_in(monster, stage)
+	var way: Effect = effect_from(monster.zone)
+	if element == type and way == effect:
+		return self
+	var copy: TechniqueData = duplicate() as TechniqueData
+	copy.origin = source_file()
+	copy.type = element
+	copy.effect = way
+	return copy
+
+
+## Vero se si mira un alleato e non i nemici.
+func helps_ally() -> bool:
+	return ally_target != AllyTarget.NONE
 
 
 ## Lo stato che questa mossa lascia: quello del suo elemento (type), o NONE se
@@ -969,7 +1042,7 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 func strikes_at_launch() -> bool:
 	if barrier_life > 0.0 or summon_count > 0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP]
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda

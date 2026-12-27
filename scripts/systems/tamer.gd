@@ -69,6 +69,12 @@ var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
 # (0 = quanti ne arrivano finché dura), come lo dice il combattimento.
 var _shield_share: float = 1.0
 var _shield_hits_left: int = 0
+# Quanto danno assorbe ancora lo scudo (Riparo; 0 = nessun limite).
+var _shield_amount: float = 0.0
+var _shield_limited: bool = false
+# Lecca ferite: quanto va più in fretta, e per quanti secondi di gioco ancora.
+var _haste: float = 0.0
+var _haste_left: float = 0.0
 # Il tempo di gioco passato e la vita persa: per ogni perdita quando
 # (_clock) e quanta (Ebb Tide).
 var _clock: float = 0.0
@@ -191,6 +197,7 @@ func _process(delta: float) -> void:
 	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
 	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
 	_embrace_left = maxf(_embrace_left - delta * _sim_speed, 0.0)
+	_haste_left = maxf(_haste_left - delta * _sim_speed, 0.0)
 	_clock += delta * _sim_speed
 	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
 		_update_tint()
@@ -214,7 +221,7 @@ func _move(delta: float) -> bool:
 	# Sullo schermo "su" è lontano dalla camera: -Z, girato come guarda lei.
 	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
-	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * _pace * (1.0 - _guard_slow) * delta * _sim_speed
+	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * _pace * (1.0 - _guard_slow) * (1.0 + (_haste if _haste_left > 0.0 else 0.0)) * delta * _sim_speed
 	var pushed: Vector2 = _shove.limit_length(SHOVE_SPEED * delta * _sim_speed)
 	_shove -= pushed
 	next += Vector3(pushed.x, 0.0, pushed.y)
@@ -338,7 +345,15 @@ func take_damage(amount: float) -> void:
 	if _shielded:
 		# Lo scudo para tutto o una parte (Scambio delle protezioni); quello
 		# che para pochi colpi scoppia all'ultimo (passo M21).
-		amount *= 1.0 - _shield_share
+		var kept: float = amount * _shield_share
+		if _shield_amount > 0.0:
+			kept = minf(kept, _shield_amount)
+			_shield_amount -= kept
+		amount -= kept
+		if _shield_amount <= 0.0 and _shield_limited:
+			_shield_limited = false
+			_shielded = false
+			shield_broken.emit()
 		if _shield_hits_left > 0:
 			_shield_hits_left -= 1
 			if _shield_hits_left == 0:
@@ -419,6 +434,8 @@ func on_shield_changed(active: bool) -> void:
 	if not active:
 		_shield_share = 1.0
 		_shield_hits_left = 0
+		_shield_amount = 0.0
+		_shield_limited = false
 
 
 ## Da collegare al segnale tamer_heal_requested del combattimento: restituisce
@@ -463,9 +480,20 @@ func on_card_applied(card: CardData) -> void:
 ## Da collegare al segnale shield_rules_changed del combattimento: lo scudo che
 ## si sta accendendo para la quota share del danno (1 = tutto; Scambio delle
 ## protezioni: metà) e solo hits colpi, poi scoppia (0 = quanti ne arrivano).
-func on_shield_rules_changed(share: float, hits: int) -> void:
+## absorbs: scoppia anche dopo aver assorbito danno per tanta parte della vita
+## massima (0 = no; Riparo).
+func on_shield_rules_changed(share: float, hits: int, absorbs: float = 0.0) -> void:
 	_shield_share = clampf(share, 0.0, 1.0)
 	_shield_hits_left = maxi(hits, 0)
+	_shield_amount = data.max_hp * absorbs
+	_shield_limited = absorbs > 0.0
+
+
+## Da collegare al segnale tamer_hurried del combattimento (Lecca ferite): va più
+## in fretta di share per seconds secondi di gioco.
+func on_hurried(share: float, seconds: float) -> void:
+	_haste = share
+	_haste_left = seconds
 
 
 ## Da collegare al segnale tamer_rewind_requested del combattimento (Ebb

@@ -106,6 +106,10 @@
 [ext_resource type="Resource" path="res://data/vfx/caltrops_prick_hit.tres" id="caltrops_prick_hit"]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_gesture.gd" id="gesture"]
+[ext_resource type="Resource" path="res://data/vfx/assault_hit.tres" id="assault_hit"]
+[ext_resource type="Resource" path="res://data/vfx/tease_hit.tres" id="tease_hit"]
+[ext_resource type="Resource" path="res://data/vfx/shove_hit.tres" id="shove_hit"]
+[ext_resource type="Resource" path="res://data/vfx/pit_snap.tres" id="pit_snap"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -544,6 +548,7 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("pit_snap"): 0.43,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
 ExtResource("riposte_again_hit"): 0.13,
@@ -551,6 +556,9 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("shove_hit"): 0.15,
+ExtResource("tease_hit"): 0.09,
+ExtResource("assault_hit"): 0.13,
 ExtResource("undermine_hit"): 0.18,
 ExtResource("riposte_hit"): 0.08,
 ExtResource("heart_hit"): 0.27,

@@ -31,10 +31,13 @@ const BOT_THINK_SECONDS: float = 1.1
 
 ## Dove sta il comando che cambia boss.
 const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
+const NEXT_SQUAD_AT: Vector2 = Vector2(46.0, 152.0)
 
 @export var squad: DuelSetup
 ## La squadra con cui si gioca: mosse che si aprono fra loro, per le tre classi.
 @export var class_squad: DuelSetup
+## La stessa squadra con le mosse comuni: col tasto M si passa dall'una all'altra.
+@export var common_squad: DuelSetup
 ## I controlli usano "squad", che ha solo mosse da un colpo, così i loro numeri
 ## restano fermi, e questa, con tutte le famiglie di mosse.
 @export var play_squad: DuelSetup
@@ -43,6 +46,8 @@ const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
 ## La scena a cui si torna con Esc.
 @export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
 
+## Si gioca con la squadra delle mosse comuni (tasto M): resta fra un duello e l'altro.
+static var _with_commons: bool = false
 var _duel: DuelSystem
 var _hud: DuelHud
 ## Quante volte l'interfaccia ha chiesto di ricominciare.
@@ -114,7 +119,8 @@ func _ready() -> void:
 	# Con la classe scelta nella schermata della squadra (null = quella di riserva), e
 	# tanti mostri quanti ne porta in campo.
 	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
-	var played: DuelSetup = (class_squad if class_squad != null else squad).for_class(tamer).grown(_duel.config.wide_stats)
+	var chosen: DuelSetup = common_squad if _with_commons and common_squad != null else class_squad
+	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).grown(_duel.config.wide_stats)
 	_duel.start(played)
 
 
@@ -132,6 +138,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _check_mode and event.is_action_pressed(&"hud_details"):
 		get_viewport().set_input_as_handled()
 		change_boss()
+	elif not _check_mode and event.is_action_pressed(&"open_map_view") and common_squad != null:
+		get_viewport().set_input_as_handled()
+		change_squad()
+
+
+## Il duello ricomincia con l'altra squadra di prova.
+func change_squad() -> void:
+	_with_commons = not _with_commons
+	get_tree().reload_current_scene()
 
 
 ## Il duello ricomincia contro il boss dopo; lo ricorda anche chi torna qui dal gioco.
@@ -157,6 +172,13 @@ func _show_next_boss() -> void:
 	next.position = NEXT_BOSS_AT
 	next.pressed.connect(change_boss)
 	layer.add_child(next)
+	if common_squad != null:
+		var other: ChoiceMini = ChoiceMini.new()
+		other.name = "NextSquad"
+		other.setup("M", "Squadra di sempre" if _with_commons else "Squadra con le mosse comuni")
+		other.position = NEXT_SQUAD_AT
+		other.pressed.connect(change_squad)
+		layer.add_child(other)
 
 
 func _on_exit_requested() -> void:

@@ -663,6 +663,17 @@ func on_soak_changed(target: int, amount: int) -> void:
 	_changed()
 
 
+## Da collegare al segnale cheer_changed del duello: la prossima mossa farà di più.
+func on_cheer_changed(fighter: int, bonus: float) -> void:
+	state.cheers[fighter] = bonus
+	_changed()
+
+
+## Da collegare al segnale trap_told del duello: una trappola che non ferisce è scattata.
+func on_trap_told(text: String) -> void:
+	_add_lone_popup(text, WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET, 36)
+
+
 ## Da collegare al segnale fighter_paid del duello: il prezzo di chi interviene.
 func on_fighter_paid(fighter: int, damage: int) -> void:
 	if damage > 0 and fighter == _helper:

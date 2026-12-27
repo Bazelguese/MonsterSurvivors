@@ -235,9 +235,12 @@ func _check_moves() -> void:
 	var cards: Array[ChoiceRibbon] = _screen.shown_ribbons()
 	var choices: Array[TechniqueData] = _screen.move_choices()
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	_check(cards.size() == choices.size() and cards[0].key_text == "Q" and cards[3].key_text == "F" and cards[0].lit and cards[1].lit and not cards[2].lit and cards[0].facts.tag == "✓ Scelta" and cards[0].facts.duel == TechniqueInfo.duel_line(choices[0]) and _fit(cards), "una fascia per mossa coi tasti Q, E, R, F; le prime due accese con \"✓ Scelta\", ognuna con la sua frase del duello")
+	_check(cards.size() == choices.size() and cards[0].key_text == "Q" and cards[3].key_text == "F" and cards[0].lit and cards[1].lit and not cards[2].lit and cards[0].facts.tag == "✓ Scelta" and cards[5].key_text == "G" and _fit(cards), "una fascia per mossa coi tasti Q, E, R, F, T, G; le prime due accese con \"✓ Scelta\"")
+	# Con sei fasce la frase del duello sta sul poster, per la mossa guardata.
+	cards[4].mouse_entered.emit()
+	_check(cards[4].facts.duel == "" and poster.shown_detail().contains(choices[4].display_name) and poster.shown_detail().contains(TechniqueInfo.duel_line(choices[4])), "sotto il mouse, sul poster la frase del duello di %s" % choices[4].display_name)
 	var confirm: Vector2 = _screen.click_point(-2)
-	_check(cards[3].get_global_rect().end.y < confirm.y and confirm.y < view.y - PactScreen.VEIL_ENDS_ABOVE + ChoiceButton.BUTTON_SIZE.y * 0.5 and cards[3].get_global_rect().end.x <= view.x, "le quattro fasce e sotto \"Stringi il patto\", dentro lo schermo")
+	_check(cards[5].get_global_rect().end.y < confirm.y and confirm.y < view.y - PactScreen.VEIL_ENDS_ABOVE + ChoiceButton.BUTTON_SIZE.y * 0.5 and cards[5].get_global_rect().end.x <= view.x, "le sei fasce e sotto \"Stringi il patto\", dentro lo schermo")
 	await _settle()
 	await _press_key(KEY_Q)
 	_check(_screen.picked_moves() == [choices[1]] and not cards[0].lit and texts != _screen.shown_moves_texts() and _screen.shown_moves_texts()[4].contains("manca"), "Q lascia la prima: ne manca una (\"%s\")" % _screen.shown_moves_texts()[4])
@@ -289,11 +292,12 @@ func _check_links() -> void:
 	var choices: Array[TechniqueData] = _screen.move_choices()
 	var ok: bool = cards.size() == choices.size()
 	for k: int in cards.size():
-		ok = ok and cards[k].facts.duel == TechniqueInfo.notes(choices[k]) and cards[k].facts.duel.begins_with("%s · %s · " % [TechniqueInfo.trains_line(choices[k]), choices[k].character.display_name]) and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
+		cards[k].mouse_entered.emit()
+		ok = ok and cards[k].facts.who.contains("%s · %s" % [choices[k].character.display_name, TechniqueInfo.trains_short(choices[k])]) and _screen.poster().shown_detail().contains(TechniqueInfo.character_line(choices[k])) and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var confirm: Vector2 = _screen.click_point(-2)
-	_check(ok and _fit(cards), "mosse d'inizio: ognuna col suo carattere sopra la frase del duello")
-	_check(cards[3].get_global_rect().end.y < confirm.y - ChoiceButton.BUTTON_SIZE.y * 0.5 and confirm.y < view.y - PactScreen.VEIL_ENDS_ABOVE + ChoiceButton.BUTTON_SIZE.y * 0.5, "le quattro fasce più alte e sotto \"Stringi il patto\", ancora dentro (finiscono a %d)" % cards[3].get_global_rect().end.y)
+	_check(ok and _fit(cards), "mosse d'inizio: ognuna col suo carattere e la statistica, e sul poster cosa fa il carattere")
+	_check(cards[5].get_global_rect().end.y < confirm.y - ChoiceButton.BUTTON_SIZE.y * 0.5 and confirm.y < view.y - PactScreen.VEIL_ENDS_ABOVE + ChoiceButton.BUTTON_SIZE.y * 0.5, "le sei fasce e sotto \"Stringi il patto\", ancora dentro (finiscono a %d)" % cards[5].get_global_rect().end.y)
 	_send_squad(3, 3, 0)
 	var gems: Array[MoveGemData] = []
 	gems.resize((_screen.get("_owner_slots") as PackedInt32Array).size())

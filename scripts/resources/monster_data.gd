@@ -362,7 +362,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export_group("Mosse da imparare")
 ## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
 ## Le righe senza file sono mosse che non ci sono ancora: il gioco le salta.
-## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio
+## Il gruppo d'inizio: 3-4 mosse di catalogo (più le comuni d'inizio), fra cui si scelgono le 2 d'inizio
 ## run nella schermata di scelta (start_move_choices; senza scelta la Squadra
 ## prende le prime che hanno un file: first_start_moves).
 @export var start_moves: Array[MoveEntry] = []
@@ -370,6 +370,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var level_moves: Array[MoveEntry] = []
 ## La lista da obiettivo: mossa e obiettivo (MoveEntry.goal e goal_count).
 @export var goal_moves: Array[MoveEntry] = []
+## Le mosse comuni, uguali per tutti (data/config/common_moves.tres; vuoto = nessuna).
+@export var common_moves: CommonMovesData
 
 
 ## Gli elementi del mostro: il primo e, se c'è, il secondo.
@@ -499,7 +501,15 @@ func start_move_choices() -> Array[TechniqueData]:
 	for entry: MoveEntry in start_moves:
 		if entry != null and entry.exists() and not list.has(entry.move):
 			list.append(entry.move)
+	if common_moves != null:
+		list.append_array(common_moves.moves_at(0))
 	return list
+
+
+## Le mosse comuni che arrivano dopo, a un mostro di livello level: non si
+## propongono da sole, le danno le carte "mossa nuova".
+func later_common_moves(level: int) -> Array[TechniqueData]:
+	return common_moves.moves_at(level, 1) if common_moves != null else [] as Array[TechniqueData]
 
 
 ## Quante mosse del gruppo d'inizio sceglie il giocatore per questo mostro

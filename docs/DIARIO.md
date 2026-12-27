@@ -5136,3 +5136,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto, nelle schermate: con due firme una può lasciare il posto; l'ultima no. All'evoluzione coi posti pieni può uscire la firma vecchia, o si può tenere tutto com'è ("Tieni queste"). Le carte dicono fino a quanto cresce quello che cresce.
 - Scelte di Claude, da confermare: sono scritte in corsivo in `DESIGN.md`, "Regole uguali per tutte le mosse".
 - Aperto: finché non arrivano Lecca ferite (N6) e Gill Tide, nel duello rialzano solo Ebb Tide e l'ordine Soccorri. Il Focus restituito da Flare e Skybolt nell'orda arriva con le mosse riviste (N7).
+
+## 2026-12-27 — Sistema nuovo, passo N6: le sette mosse comuni
+
+- Deciso da Davide: provato N5, "Si sente, vai avanti".
+- Fatto: Assalto, Stuzzica, Incoraggia, Lecca ferite, Riparo, Spallata e Buca, nell'orda e nel duello, ognuna col suo disegno in tutti e due (tabella in `DESIGN.md`, "Le sette mosse comuni"). Le impara qualunque mostro: Assalto e Stuzzica si scelgono all'inizio, le altre escono dalle carte dal livello 3 e dal 6.
+- Novità: mosse che si mirano su un alleato (il più vicino al mouse, domatore compreso), uno scudo sui mostri con la sua striscia chiara sotto la barretta, mosse senza elemento (color crema).
+- Schermate: con sei mosse d'inizio la scelta della squadra le mette su tre colonne, e servono due tasti in più, T e G. Nel patto e nell'offerta della brughiera le sei fasce sono più basse; la frase del duello si legge sul poster, per la mossa guardata.
+- Per provarle: nel duello di prova il tasto M cambia squadra; in partita Maiusc+F9 insegna una mossa comune che nessuno ha.
+- Trovato e corretto strada facendo: nel duello, quando scattava la Buca, l'attacco del boss partiva subito e non si vedeva niente.
+- Scelte di Claude, da confermare: tutti i numeri; Stuzzica e Spallata tengono i colpi legati; i tasti T e G; le sei comuni senza un intervento loro usano quello di riserva fino a N7.
+- Aperto: il giudizio di Davide. Il prossimo passo è N7, le mosse riviste.

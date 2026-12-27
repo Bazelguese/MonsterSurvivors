@@ -107,6 +107,8 @@ var turn_damages: Array[Dictionary] = []
 var pushed: bool = false
 ## Scudi che assorbono, per bersaglio (0 = domatore, i+1 = mostro i).
 var soak: PackedFloat32Array = PackedFloat32Array()
+# Scudi che finiscono col turno del boss: bersaglio -> quanto ne aveva prima.
+var _brief: Dictionary[int, float] = {}
 ## Per il turno del giocatore dopo, per mostro: sconto e danno in più.
 var cheaper: PackedFloat32Array = PackedFloat32Array()
 var stronger: PackedFloat32Array = PackedFloat32Array()
@@ -596,6 +598,27 @@ func give_soak(target: int, share: float) -> void:
 	# Due scudi non si sommano: resta il più grande.
 	soak[target] += _shield_size(target, share)
 	duel.soak_changed.emit(target, roundi(soak[target]))
+
+
+## Uno scudo che dura fino a fine turno del boss (Riparo). Quello che c'era già
+## resta com'era.
+func give_brief_soak(target: int, share: float) -> void:
+	if not _brief.has(target):
+		_brief[target] = soak[target]
+	give_soak(target, share)
+
+
+## Vero se uno scudo così servirebbe a target.
+func takes_soak(target: int, share: float) -> bool:
+	return _shield_size(target, share) > 0.0
+
+
+func end_brief_soaks() -> void:
+	for target: int in _brief:
+		if soak[target] > _brief[target]:
+			soak[target] = _brief[target]
+			duel.soak_changed.emit(target, roundi(soak[target]))
+	_brief.clear()
 
 
 ## Lo scudo assorbe il colpo; dice quanto ne passa.
