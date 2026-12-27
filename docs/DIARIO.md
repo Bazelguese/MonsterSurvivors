@@ -5162,3 +5162,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tolta la barba di qualche giorno dal viso di sempre (`paint_face` in `tools/tamer_model.py`) e risfornati domatori e set. Cambia solo il disegno del mento, quasi tutto sotto la sciarpa, in capo scoperto, cappello, Erede e Minatore; le forme sono le stesse.
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
+
+## 2026-12-27 — Registro del domatore: misure fisse, radura e attacco al clic
+- Chiesto da Davide: "le grandezze cambiano" a ogni clic, uno sfondo da gioco, l'animazione d'attacco cliccando.
+- Fatto: il riquadro del mostro è sempre quadrato e grande uguale (dipende solo dalla finestra) e dentro tutti i mostri e gli stadi hanno la stessa scala, quella della camera che filma le ossa; nome e stadio su una riga, tasti degli stadi e caselle dell'elenco alti uguali; frecce del mostro prima e dopo accanto al nome. Sfondo: la radura del duello fotografata da Godot (`test_duel_scenery.tscn -- --shot`), dietro l'apparecchio e dentro il riquadro.
+- Fatto: `tools/dex_idle/` registra anche l'attacco (`hit` di `RigData.roles`: morso, sferzata...) con lo stesso riquadro (ora 1,6 volte il disegno); clic sul mostro, A o Invio lo fanno attaccare, poi torna fermo. Le linee senza ossa fanno uno scatto. Animazioni compresse con `method=5` (con 6 ci voleva un minuto l'una).
+- Verificato con Playwright a 1280x700, 1280x900, 1600x1080 e 420x860: una sola misura per finestra, tutto dentro lo schermo, nessun errore; nessun fotogramma tocca i bordi.
+- Aperto: gli scheletri sono ancora solo nel ramo della PR 153; il mostro non cresce più fra gli stadi (stessa scala per tutti, scelta di Claude per avere misure fisse).
