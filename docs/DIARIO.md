@@ -5314,6 +5314,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
 
+## 2026-12-27 — Registro del domatore: misure fisse, radura e attacco al clic
+- Chiesto da Davide: "le grandezze cambiano" a ogni clic, uno sfondo da gioco, l'animazione d'attacco cliccando.
+- Fatto: il riquadro del mostro è sempre quadrato e grande uguale (dipende solo dalla finestra) e dentro tutti i mostri e gli stadi hanno la stessa scala, quella della camera che filma le ossa; nome e stadio su una riga, tasti degli stadi e caselle dell'elenco alti uguali; frecce del mostro prima e dopo accanto al nome. Sfondo: la radura del duello fotografata da Godot (`test_duel_scenery.tscn -- --shot`), dietro l'apparecchio e dentro il riquadro.
+- Fatto: `tools/dex_idle/` registra anche l'attacco (`hit` di `RigData.roles`: morso, sferzata...) con lo stesso riquadro (ora 1,6 volte il disegno); clic sul mostro, A o Invio lo fanno attaccare, poi torna fermo. Le linee senza ossa fanno uno scatto. Animazioni compresse con `method=5` (con 6 ci voleva un minuto l'una).
+- Verificato con Playwright a 1280x700, 1280x900, 1600x1080 e 420x860: una sola misura per finestra, tutto dentro lo schermo, nessun errore; nessun fotogramma tocca i bordi.
+- Davide: "Rimetti la crescita". Ogni stadio cresce attorno ai piedi dentro il riquadro fisso (0,68 / 0,9 / 1,08, le proporzioni di prima); oltre 1,11 l'attacco dello stadio 3 uscirebbe dai bordi. L'impaginazione resta la stessa.
+- Aperto: il giudizio di Davide sulla pagina.
+
 ## 2026-12-26 — Il sistema nuovo di mosse, statistiche e crescita: passo N1, i documenti
 
 - Fatto: le decisioni prese con Davide il 25 e 26 dicembre sono nel progetto. Le regole in `DESIGN.md` ("Mosse, statistiche e crescita: il sistema nuovo"), le schede di mosse e mostri in `docs/nuovo_sistema/`, l'ordine dei lavori in `PIANO_NUOVO_SISTEMA.md`. Nel gioco non cambia niente.
@@ -5574,7 +5582,24 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Causa: il gioco faceva poggiare tutta la figura sulla riga più bassa del disegno, ma le zampe lontane sono disegnate più in alto, quindi per l'ombra erano sospese.
 - Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
 - Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
-- Aperto: nel duello e nella partita le ombre sono rimaste come prima; se piace, lì si può fare lo stesso.
+- Aperto: nel duello e nella partita le ombre sono rimaste come prima (il duello è fatto dopo, vedi sotto).
+
+## 2026-12-27 — L'ombra da ogni zampa anche nel duello
+
+- Davide: "Unisci la PR 170", poi "Ombra anche nel duello".
+- Fatto: anche nel duello l'ombra parte da dove il mostro poggia, in piedi e a terra; cadendo passa dall'una all'altra. Chi salta, scava o è in mano al boss la stacca, chi vola pure.
+- Corretto anche nel bivacco: chi ha il fondo tondo (Voltino sulla coda, Germolo) toccava solo al centro.
+- Verificato: `test_duel_bones` con le 8 linee (203 ognuna, 205 la medusa) e altre 18 prove di duello, bivacco e partita; guardati i 24 mostri in filmato, in piedi e a terra, e la presa del boss.
+- Aperto: il giudizio di Davide. Nella partita le ombre sono quelle di prima.
+
+## 2026-12-27 — Canyon: la telecamera da 20 a 70 gradi
+
+- Deciso da Davide: "Dopo K4a, con misura", e vista la misura "Metti il 20-70".
+- La misura, su una copia di prova: a 20-70 il mondo resta chiuso su tutti gli schermi, vetrina 50 su 50 e canyon 285 su 285; non passava solo la regola "occhio fuori" del forno, che chiedeva all'occhio di stare fuori dalla roccia da solo. Nel gioco non ci entra, perché dal passo K3b la telecamera si alza.
+- Fatto: un file solo per i limiti della telecamera, `free_camera_wide.tres`, per brughiera, arena, canyon, vetrina e forno (`free_camera.tres` tolto). Il contorno resta disegnato per 35-50 (`CONTOUR_TILTS` in `tools/map_view.py`): risfornata, la mappa è uscita identica, nessun file cambiato. "Occhio fuori" ora fa due prove: quella di sempre con le viste del contorno (stessi numeri di prima), e una per la camera di oggi: dove il gioco alza l'occhio, da lassù non guarda più ripido di 50 gradi (al peggio 43,8).
+- Verificato sulla modifica vera: forno 26 su 26, vetrina 50 su 50, canyon 285 su 285, telecamera libera 96 su 96, partenza e ritorni, domande della mappa 65, rilievo 26, e una partita automatica nel canyon con nessuno dentro gli ostacoli. Un revisore ha confermato che le viste del contorno sono le stesse di prima.
+- Cosa cambia giocando, contato e non ancora visto: nella vista normale la telecamera comincia ad alzarsi contro il bordo fra 25 e 28 gradi; a 20 si alza al più di 2,65 e resta sotto i 28. Girandola in fretta lì accanto sale e scende svelta (a 90 gradi al secondo fino a 0,8 unità a fotogramma). Contro il bordo il domatore finisce dietro pietra o terreno in circa 3 casi su 10 a 20 gradi (erano 2 su 10 a 35): lì si vede la sagoma chiara.
+- Aperto: il giudizio di Davide giocando (se il su e giù contro il bordo dà fastidio, il rimedio è una falda più dolce attorno alle rocce, da risfornare) e gli fps a 20 gradi sul suo PC, dove si vede più lontano. `docs/DESIGN.md` dice ancora che il canyon resta a 35-50: si corregge col suo sì.
 
 ## 2026-12-27 — Sistema nuovo, passo N7: le mosse d'Acqua riviste
 
@@ -5651,3 +5676,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La prima schermata nuova (I6) mostra le sei mosse d'inizio (tasti Q E R F T Y), l'indole del mostro e cosa allena ogni mossa. Le due mosse comuni si raccontano solo quando le si guarda, se no la colonna non ci sta.
 - Il bivacco: con le frasi più lunghe il nome in alto si fa più piccolo. Accorciate le frasi di Bramble Patch, Needlestorm e Forked Lightning.
 - Corretti due conti dell'anteprima dei colpi legati: Hot Spring cura e basta, quindi non prende nessuno; Forked Lightning conta anche gli stati che lasciano le mosse prima di lei nella coda.
+
+## 2026-12-27 — Passo N7 finito: il boss rimisurato e la prova generale
+
+- Rifatte le misure del duello con le mosse nuove, 2, 3 e 4 mostri contro i quattro boss (tabella in `DESIGN.md`): scegliendo bene si vince l'85-100% delle volte, quasi come prima. Nessun numero del boss è cambiato.
+- Passate tutte le prove di orda, duello e brughiera e quattro gruppi del canyon. Tre partite automatiche nella brughiera (tutte con lo Specialista) fino alla tana, tre giganti abbattuti, nessun errore.
+- Corretto il giocatore automatico: conosceva solo quattro tasti delle mosse d'inizio e poteva fermarsi alla prima schermata. Corretta anche la prova delle scene di difesa, che girava a vuoto con un mostro che non può più difendere.
+- Noto: un controllo di `test_burst_exit --only=reopen` a volte sbaglia, anche sul ramo principale da solo.
+- Aperto: il giudizio di Davide sulle mosse. Poi, con lui: curva dei livelli, archetipi, passive, mosse a due scheletri.

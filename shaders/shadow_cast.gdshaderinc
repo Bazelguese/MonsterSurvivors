@@ -44,6 +44,8 @@ uniform float footing_wide = 1.0;
 // L'appoggio medio: vale per il corpo. Quello di ogni zampa conta solo vicino a terra, fino a quest'altezza
 // (parti del disegno), se no una figura vista di sbieco farebbe un'ombra schiacciata in una riga.
 uniform float footing_mean = 0.0;
+// Quanto contano gli appoggi (0-1): chi è mezzo sotto terra non ne ha più.
+uniform float footing_share = 1.0;
 const float FOOTING_FADES = 0.3;
 
 vec3 planted_point(vec3 world, float feet_height, vec3 eye) {
@@ -57,9 +59,10 @@ vec3 planted_point(vec3 world, float feet_height, vec3 eye) {
 	int k = min(int(across), footings - 2);
 	float low = mix(footing[k], footing[k + 1], across - float(k)) * footing_wide;
 	float along = (world.y - feet_height) / max(view_tilt.y, MIN_TILT_COS);
-	low = mix(low, footing_mean * footing_wide, smoothstep(0.0, FOOTING_FADES, (along - low) / footing_wide));
+	low *= footing_share;
+	low = mix(low, footing_mean * footing_share * footing_wide, smoothstep(0.0, FOOTING_FADES, (along - low) / footing_wide));
 	float high = along - low;
 	vec3 foot = world - up * high;
-	vec2 fallen = foot.xz + (foot.xz - eye.xz) * (foot.y - feet_height) / max(eye.y - foot.y, 0.3) + shadow_reach * high;
+	vec2 fallen = foot.xz + (foot.xz - eye.xz) * (foot.y - feet_height) / max(eye.y - foot.y, 0.3) + shadow_reach * max(high, 0.0);
 	return vec3(fallen.x, ground_at(fallen) + ground_height, fallen.y);
 }

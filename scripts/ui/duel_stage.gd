@@ -2130,7 +2130,9 @@ func _add_figure(title: String, texture: Texture2D, height: float, ground: Vecto
 func _wear_bones(fighter: int) -> void:
 	var data: MonsterData = _setup.fighters[fighter].monster
 	var stage: int = _stages[fighter] - 1
-	(_fighters[fighter] as RigFigure).wear(data.rig_at(stage) if _bones else null, data.sprite_at(stage), not _faces_right(data, stage))
+	var figure: RigFigure = _fighters[fighter] as RigFigure
+	figure.wear(data.rig_at(stage) if _bones else null, data.sprite_at(stage), not _faces_right(data, stage))
+	figure.root(data.sprite_at(stage), not _faces_right(data, stage), data.stages[stage].floats if stage < data.stages.size() else data.floats)
 
 
 ## Da collegare al segnale bones_toggled del tasto di debug (BonesKey): tutti con le ossa, o tutti
