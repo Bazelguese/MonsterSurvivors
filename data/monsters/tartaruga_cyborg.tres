@@ -24,6 +24,8 @@
 [ext_resource type="Resource" path="res://data/values/tartaruga_cyborg.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="a_backlash"]
+[ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="a_feast"]
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="n7_rend"]
 [ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="n7_tail"]
 
@@ -76,6 +78,18 @@ planned_name = "Hedgehog"
 script = ExtResource("m1_1")
 move = ExtResource("m3_can_opener")
 planned_name = "Can Opener"
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("m1_1")
+move = ExtResource("a_backlash")
+planned_name = "Backlash"
+level = 4
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("m1_1")
+move = ExtResource("a_feast")
+planned_name = "Feast"
+level = 8
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
@@ -238,7 +252,7 @@ growth_main_a = 0
 growth_main_b = 3
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_5"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1")])
 common_moves = ExtResource("common")

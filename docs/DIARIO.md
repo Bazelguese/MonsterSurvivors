@@ -5706,3 +5706,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Provate delle bozze in una copia del gioco, solo nel duello. Scariche che crescono nello stesso giro (il doppio, il triplo, fino a cinque volte): dal 29% all'82% e dal 26% al 53%. Scudi che restituiscono quello che fermano: da 15,7 a 9,2 giri col doppio, 7,2 col quadruplo (nella prova valeva per tutti gli scudi). Una mossa più forte per ogni reazione: mezzo giro, scartata. Un morso più forte su chi è a terra: nel duello non cambia quasi niente.
 - Nella wiki le schede di due mosse nuove: Backlash (Difesa e Colpo) e Feast (Colpo e Cura). Nel gioco non è cambiato niente.
 - Aperto: il sì di Davide sui pezzi. Due idee (Terra viva e Patto di sangue) aspettano il rifacimento delle passive.
+
+## 2026-12-27 — I quattro pezzi degli archetipi nel gioco
+
+- Davide ha detto "Sì, tutti e quattro". Nel gioco, in orda, duello e difesa: scariche che crescono nello stesso giro (solo duello), Backlash, Feast, Powder Keg che nell'orda si prende il fuoco. Le mosse sono 100.
+- Diverso dalla proposta: la tartaruga impara Backlash al livello 4 invece che dall'inizio (le sue sei mosse d'inizio sono piene) e Feast al livello 8 invece che al 6, come il tasso.
+- Scelte di Claude: un colpo fermato torna una volta sola anche con due scudi; il foglietto del boss dice quanto farà la prossima scarica; Backlash restituito nel duello lascia il segno e conta per lo Squilibrio.
+- Misurato nel duello, livello 12, quattro boss: "Mille colpi" seguendo il piano 84%, 54% e 100% con tre squadre (le prime due erano al 29% e 26%); il Muro con Backlash al posto di Riparo su tartaruga e talpa 98% in 11,5 giri (prima 90% in 15,7). Feast nel duello non fa vincere prima (8,4 giri contro 7,8). Nell'orda niente è misurato.
+- Le schede in `nuovo_sistema/` sono state ricopiate dalla wiki, che dopo N7 era più avanti; c'è un file nuovo, `archetipi.md`.
+- Aperto: il giudizio di Davide sulle due mosse. Poi le passive.

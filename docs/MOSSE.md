@@ -165,7 +165,7 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira. Se chi la prende brucia già, ridà un po' di Focus | Leggera | nuova |
-| 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
+| 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno. Chi brucia prende subito il fuoco che gli restava, una volta e mezza, e si spegne (dal 2026-12-27, come faceva già nel duello) | Pesante | nuova |
 | 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa da Flèche del furetto, che resta lì e consuma l'ardore |
 | 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea senza ferire e lascia una striscia di fuoco che brucia chi ci passa | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
 | 5 | **Lava Flow** | Colata lavica | Linea lunga | Scorre piano in avanti e resta a terra; a chi ci sta sopra la bruciatura non si spegne | Media | dal codice (Colata) |
@@ -350,6 +350,7 @@ Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, 
 | Morso | **Snap** | Schiocco | Cono | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
 | Morso | **Chomp** | Morso | Colpo singolo forte | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
 | Morso | **Latch On** | Non mollare la presa | Colpo singolo forte | Salta addosso a un nemico e non lo molla: restano fermi tutti e due per 4 secondi (2 se è un élite) e intanto il mostro non attacca. Se il nemico cade, è subito libero. Niente danno né segno | Media | nuova del passo N7 (2026-12-27), al posto di Snap. Alterazione: **Stato più forte:** finché lo tiene, il nemico prende il 30% di danno in più |
+| Morso | **Feast** | Banchetto | Cono | Un morso largo davanti a sé. Chi è a terra prende il doppio, e per ogni nemico a terra che morde recupera l'1,5% di vita (al massimo il 9%, cresce con l'Affinità) chi sta peggio fra chi morde e il domatore | Media | nuova (2026-12-27, "Sì, tutti e quattro" di Davide), per l'archetipo Tutti giù. Alterazione: **Scambio:** cura tutti e due, ma la metà |
 | Artigli e zampe | **Flurry** | Raffica di graffi | Colpo singolo forte | Graffi a raffica sul nemico più vicino | Leggera | nuova |
 | Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto che riapre le ferite: chi brucia, o è dentro un'area che fa danno, prende subito 2 secondi di quel danno in più, senza accorciarlo | Media | nuova |
 | Coda | **Whiplash** | Colpo di frusta | Linea lunga | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
@@ -360,6 +361,7 @@ Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, 
 | Occhi | **Eye Beam** | Raggio dagli occhi | Linea lunga | Un raggio sottile in linea lunga: la resistenza dei nemici non conta | Media | nuova |
 | Corpo e guscio | **Bodyguard** | Guardia del corpo | Protezione del domatore | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
 | Corpo e guscio | **Battering Ram** | Ariete | Scatto in linea | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
+| Corpo e guscio | **Backlash** | Contraccolpo | Protezione | Uno scudo su un alleato, domatore compreso: il 20% della sua vita, 7 secondi. Si ricorda ogni colpo che ferma; quando si rompe, finisce o cade chi lo porta, scoppia e restituisce tutto a chi è vicino (danno pieno se si è consumato tutto). Se non ferma niente non succede niente | Media | nuova (2026-12-27, "Sì, tutti e quattro" di Davide), per l'archetipo Il muro che morde. Alterazione: **Scambio:** lo scudo è la metà, ma restituisce il doppio |
 | Tentacoli e appendici | **Tangle** | Groviglio | Cono | I tentacoli si allungano in cono e trattengono tutti per 2 secondi (**stordito**); niente danno | Leggera | nuova |
 | Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro; niente danno | Media | nuova |
 
@@ -701,14 +703,14 @@ Come si sceglie:
 | --- | --- | --- |
 | **Apripista** (9) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Stuzzica, Wing Buffet |
 | **Ancora** (9) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Latch On, Spallata, Thunderhead, Transfix |
-| **Spalla** (14) | se ne ha una dopo | Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
+| **Spalla** (15) | se ne ha una dopo | Backlash, Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
 | **Perno** (8) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
 | **Valanga** (8) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stormcatcher |
 | **Linfa** (8) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Lecca ferite, Unfurl, Wither |
 | **Miccia** (5) | se non è la prima | Contagion, Flurry, Forked Lightning, Whiplash, Wildfire |
 | **Chiusura** (9) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
 | **Detonatore** (6) | se è l'ultima | Blow a Fuse, Feather Dart, Grave Burst, Powder Keg, Skybolt, Upheaval |
-| **Raccolto** (6) | se è l'ultima | Clamp Down, Coup de Grâce, Flare, Ripple, Static Pulse, Wind Shear |
+| **Raccolto** (7) | se è l'ultima | Clamp Down, Coup de Grâce, Feast, Flare, Ripple, Static Pulse, Wind Shear |
 | **Gancio** (8) | sempre | Battering Ram, Bayonet Charge, Flame Lance, Flèche, Slipstream, Thorn Volley, Undermine, Water Jet |
 | **Domino** (8) | sempre | Assalto, Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
 
@@ -724,7 +726,7 @@ La stessa cosa mossa per mossa, un catalogo alla volta:
 | Fulmine | Ball Lightning: Valanga · Flash Step: Apripista · Forked Lightning: Miccia · Overclock: Spalla · Quick Charge: Spalla · Skybolt: Detonatore · Static Pulse: Raccolto · Thunderhead: Ancora |
 | Metallo | Bayonet Charge: Gancio · Caltrops: Ancora · Can Opener: Spalla · Coup de Grâce: Raccolto · Hedgehog: Perno · Ironclad: Linfa · Railshot: Valanga · Tripwire: Chiusura |
 | Corruzione | Blight: Valanga · Bloodlust: Spalla · Contagion: Miccia · Grave Burst: Detonatore · Miasma: Apripista · Shadow Brood: Chiusura · Wither: Linfa |
-| Corpo | Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
+| Corpo | Backlash: Spalla · Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feast: Raccolto · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
 | Comuni (N6) | Assalto: Domino · Buca: Perno · Incoraggia: Spalla · Lecca ferite: Linfa · Riparo: Spalla · Spallata: Ancora · Stuzzica: Apripista |
 | Firme | Bear Trap: Perno · Blow a Fuse: Detonatore · Clamp Down: Raccolto · Fault Line: Domino · Flèche: Gancio · Frond Fan: Apripista · Heartpiercer: Chiusura · Maelstrom: Perno · Ravage: Valanga · Riposte: Spalla · Stormcatcher: Valanga · Third Eye: Spalla · Transfix: Ancora · Undermine: Gancio · Unfurl: Linfa · Wing Frenzy: Spalla |
 

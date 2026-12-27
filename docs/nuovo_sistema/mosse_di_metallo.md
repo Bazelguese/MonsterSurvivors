@@ -4,7 +4,7 @@
 
 ## Can Opener
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Strappa la corazza a un nemico solo. Lo ferisce poco, ma da lì in poi tutta la squadra gli fa molto più male.
 
@@ -42,9 +42,9 @@ Cosa non fa: non prende chi sta vicino: apre una corazza alla volta.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Armatura rotta | più forte del normale, e dura di più | uguale | È la cosa per cui la si sceglie. Ferisce e lascia uno stato, quindi è mista. |
 | Chi altro la lascia | tutte le mosse di Metallo | lei, e i triboli di Caltrops solo per chi ci sta sopra | Loro aprono la corazza, le altre ci entrano. Prima ognuna faceva tutto da sola. |
@@ -141,6 +141,10 @@ Le carte possono dare: l’armatura resta rotta più a lungo, più danno, ricari
 
 Come può cambiare: L’armatura è rotta il doppio, ma per metà tempo. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara), Il miscuglio (prepara).
+
 ### Dettagli decisi
 
 - Se nell’orda deve prendere anche due o tre nemici vicini. Per ora resta su uno, come oggi: è la mossa contro i grossi.
@@ -149,7 +153,7 @@ Come può cambiare: L’armatura è rotta il doppio, ma per metà tempo. Oggi ne
 
 ## Railshot
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una punta d’acciaio sparata lontanissimo, che trapassa tutta la fila. A chi ha l’armatura rotta fa molto più male.
 
@@ -187,9 +191,9 @@ Cosa non fa: non sposta i nemici, e non rompe l’armatura da sola.
 | Allena | Portata |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se l’armatura è rotta | nell’orda vale solo il danno in più che c’è per tutti | questa mossa fa ancora più male | Oggi succede solo nel duello. Le file che trapassano sono tante: questa è quella che entra nelle crepe. |
 | Stato | rompe l’armatura | lascia solo il segno | Romperla è il lavoro di Can Opener. |
@@ -286,6 +290,10 @@ Le carte possono dare: più danno, linea più larga, ricarica più breve.
 
 Come può cambiare: Lascia l’armatura rotta, e per il doppio del tempo. Oggi nel gioco la lascia sempre, e la carta la fa durare il doppio.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa).
+
 #### Da provare giocando
 
 - Quanto male in più. Il danno in più dell’armatura rotta c’è già per tutti: i due insieme non devono diventare troppo.
@@ -294,7 +302,7 @@ Come può cambiare: Lascia l’armatura rotta, e per il doppio del tempo. Oggi n
 
 ## Coup de Grâce
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un colpo fortissimo su un nemico solo. Se gli resta poca vita, lo finisce.
 
@@ -332,9 +340,9 @@ Cosa non fa: non prende nessun altro, nemmeno chi è attaccato.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se il nemico ha poca vita | lo finisce | uguale | È la sua idea. La soglia resta piccola, come avevi deciso. |
 | Stato | rompe l’armatura | lascia solo il segno | Romperla è il lavoro di Can Opener. |
@@ -442,7 +450,7 @@ La ricarica resta normale, anche se finisce il nemico.
 
 ## Bayonet Charge
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro carica con la punta davanti. Passa attraverso i piccoli e si pianta nel primo grosso, che prende il colpo peggiore. Si usa anche in difesa.
 
@@ -480,9 +488,9 @@ Cosa non fa: non torna indietro e non spinge via nessuno.
 | Allena | Velocità di movimento |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se incontra un élite | lo attraversa come gli altri | si ferma lì e lo infilza: molto più danno | Gli scatti sono tanti, e tutti passano oltre. Questo è l’unico che si ferma dove serve. |
 | Stato | rompe l’armatura | lascia solo il segno | Romperla è il lavoro di Can Opener. |
@@ -590,7 +598,7 @@ Come può cambiare: Dove si ferma, rompe l’armatura a tutti quelli attorno. Og
 
 ## Caltrops
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una manciata di punte d’acciaio sparse a terra. Finché un nemico ci cammina sopra, si punge e ha l’armatura rotta.
 
@@ -628,9 +636,9 @@ Cosa non fa: non ferma e non rallenta nessuno.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Armatura rotta | a chi ci passa, e per qualche secondo anche dopo | solo a chi ci sta sopra: appena esce, torna intera | Lasciarla addosso è il lavoro di Can Opener. Qui è il posto che conta. |
 | Danno | poco | uguale | Pungono, ma non buttano giù nessuno da sole. |
@@ -728,6 +736,10 @@ Le carte possono dare: area più grande, restano più a lungo, ricarica più bre
 
 Come può cambiare: Si spargono in una linea dal mostro al cursore, invece che in un cerchio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Il muro che morde (incassa).
+
 ### Dettagli decisi
 
 - Se nel duello l’armatura del boss si rompe solo dopo il suo primo colpo, come oggi, o appena li spargi. Deciso: come oggi.
@@ -736,7 +748,7 @@ Come può cambiare: Si spargono in una linea dal mostro al cursore, invece che i
 
 ## Tripwire
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un filo d’acciaio teso a terra, quasi invisibile. Il primo che lo tocca lo tira: un attimo dopo escono lame lungo tutto il filo.
 
@@ -774,9 +786,9 @@ Cosa non fa: non ferma nessuno: passano, ma tagliati.
 | Allena | Difesa |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quando scatta | subito, appena uno lo tocca | un attimo dopo, così ci finiscono sopra anche quelli dietro | Oggi il primo lo fa scattare e chi è un passo indietro si salva. |
 | Stato | rompe l’armatura | lascia solo il segno | Romperla è il lavoro di Can Opener e Caltrops. |
@@ -873,6 +885,10 @@ Le carte possono dare: filo più lungo, più danno, un filo in più.
 
 Come può cambiare: Due fili incrociati a X. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Il muro che morde (incassa).
+
 ### Deciso
 
 Il filo aspetta un attimo prima di far uscire le lame.
@@ -885,7 +901,7 @@ Il filo aspetta un attimo prima di far uscire le lame.
 
 ## Ironclad
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Riveste d’acciaio chi vuoi tu, domatore o mostro. Per parecchi secondi prende metà danno. Si usa anche in difesa.
 
@@ -923,9 +939,9 @@ Cosa non fa: non ridà vita e non ferma del tutto nessun colpo.
 | Allena | Difesa |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Su chi, nell’orda | solo il domatore | chi vuoi, anche un mostro | Come Bubble Guard: nel duello è già così, e contro un élite anche i mostri rischiano. |
 | Quanto protegge | metà danno, per otto secondi | uguale | È quello che la distingue: non ferma tutto, ma dura più di ogni altra difesa. |
@@ -1025,6 +1041,10 @@ Le carte possono dare: dura di più, protegge di più, ricarica più breve.
 
 Come può cambiare: Protegge di più, ma chi ce l’ha addosso è più lento finché dura. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il muro che morde (prepara).
+
 ### La regola
 
 Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
@@ -1033,7 +1053,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 ## Hedgehog
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un anello di spuntoni d’acciaio attorno al mostro. I nemici non passano, e chi lo tocca si ferisce. Si usa anche in difesa.
 
@@ -1071,9 +1091,9 @@ Cosa non fa: non si muove col mostro e non ferma i colpi da lontano.
 | Allena | Difesa |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | un anello che ferma i nemici e ferisce chi lo tocca; la squadra ci passa | uguale | È un rifugio: il domatore può entrarci e respirare. |
 | Stato | rompe l’armatura a chi lo tocca | lascia solo il segno | Romperla è il lavoro di Can Opener e Caltrops. Qui c’è già tanto: ferma e ferisce. |
@@ -1173,6 +1193,10 @@ Il boss sta per colpire un compagno: il mostro gli si mette davanti con le punte
 Le carte possono dare: regge di più, ferisce di più, ricarica più breve.
 
 Come può cambiare: Ferisce il doppio, ma si rompe a metà. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Il muro che morde (incassa).
 
 #### Da provare giocando
 

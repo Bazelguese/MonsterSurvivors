@@ -2785,7 +2785,8 @@ func _after_move(move: TechniqueData, family: DuelConfig.Family) -> void:
 
 
 func _emit_states() -> void:
-	var names: PackedStringArray = _states.names()
+	# Il carico dice anche quanto farà la prossima scarica: nel giro ognuna cresce.
+	var names: PackedStringArray = _states.names({TypeData.ElementState.CHARGED: ": scarica da %d" % _moves.next_discharge()})
 	if on_guard():
 		names.append("in guardia")
 	boss_states_changed.emit(names)

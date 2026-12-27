@@ -4,7 +4,7 @@
 
 ## Spore Burst
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una nuvola di spore in faccia ai nemici: li ferisce un po’ e li rende debolissimi. Si usa anche in difesa.
 
@@ -41,9 +41,9 @@ Cosa non fa: non rallenta i nemici e non li ferma: arrivano lo stesso, ma fanno 
 | Allena | Affinità |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco | uguale | Come hai scelto per Hot Breath e Tremor: ferisce e lascia lo stato, quindi è mista. |
 | Indebolito, nell’orda | normale | più forte del normale | Nel duello è già così. È la cosa per cui la si sceglie. |
@@ -143,6 +143,10 @@ Le carte possono dare: cono più largo, indebolito più lungo, ricarica più bre
 
 Come può cambiare: L’indebolito dura il doppio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -151,7 +155,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Thorn Volley
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Tante spine sparate davanti a sé. Ne parte una in più per ogni cosa che la squadra ha lasciato sul campo.
 
@@ -188,9 +192,9 @@ Cosa non fa: non consuma le cose sul campo: restano dove sono.
 | Allena | Velocità d’attacco |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quante spine | sempre lo stesso numero nell’orda | una in più per ogni trappola, zona, muro o creatura della squadra | La Natura lascia tante cose sul campo: questa è la mossa che le fa rendere. |
 | Stato | lascia indebolito | lascia solo il segno | Indebolire è il lavoro di Spore Burst. |
@@ -285,6 +289,10 @@ Le carte possono dare: più spine, gittata più lunga, ricarica più breve.
 
 Come può cambiare: Parte una spina in più anche per ogni altra mossa della raffica. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (incassa), Mille colpi (incassa).
+
 ### La regola
 
 Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
@@ -293,7 +301,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Bramble Patch
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 I rovi spuntano attorno al mostro e restano lì. Pungono a ogni passo: più un nemico si muove, più si fa male.
 
@@ -331,9 +339,9 @@ Cosa non fa: non ferma e non rallenta nessuno.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Chi si ferisce | chiunque stia sui rovi, anche fermo | solo chi si muove, e di più se fa tanta strada | È così che pungono i rovi. E la rende diversa da Wildfire, dove basta stare dentro. |
 | Quanto durano | sempre uguale nell’orda | un po’ di più per ogni altra mossa di Natura usata intanto | Nel duello è già così. |
@@ -431,6 +439,10 @@ Le carte possono dare: roveto più largo, dura di più, punge più forte.
 
 Come può cambiare: I rovi diventano un anello vuoto al centro, largo il doppio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara).
+
 ### Deciso
 
 I rovi pungono solo chi si muove. Chi ci sta sopra fermo non si fa niente.
@@ -443,7 +455,7 @@ I rovi pungono solo chi si muove. Chi ci sta sopra fermo non si fa niente.
 
 ## Fairy Ring
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un cerchio di funghi che dura tantissimo. Finché un nemico è lì dentro, i suoi colpi quasi non fanno male.
 
@@ -481,9 +493,9 @@ Cosa non fa: non ferma nessuno, e non protegge dai nemici che stanno fuori.
 | Allena | Difesa magica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Chi si indebolisce | chi ci entra, e per qualche secondo anche dopo | solo chi è dentro: appena esce torna forte | Lasciare lo stato addosso è il lavoro di Spore Burst. Qui è il posto che conta. |
 | Danno | pochissimo | uguale | Serve a segnare i nemici per le reazioni, non a buttarli giù. |
@@ -578,6 +590,10 @@ Le carte possono dare: cerchio più largo, dura di più, ricarica più breve.
 
 Come può cambiare: Quando sparisce lascia tre funghi che scoppiano se calpestati. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara).
+
 ### Dettagli decisi
 
 - Quanti cerchi si possono tenere insieme. Deciso: uno per mostro.
@@ -586,7 +602,7 @@ Come può cambiare: Quando sparisce lascia tre funghi che scoppiano se calpestat
 
 ## Flytrap
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una pianta con la bocca aperta, a terra. Si chiude sul primo che la tocca, lo morde forte e lo tiene lì. Poi si riapre e aspetta il prossimo.
 
@@ -624,9 +640,9 @@ Cosa non fa: non attira nessuno: aspetta e basta.
 | Allena | Difesa |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Morso | tanto danno al primo che la tocca, poi si riapre | uguale | È la sua idea, e funziona. |
 | Chi è preso | Stordito per un attimo | chiuso nella pianta: resta fermo finché lei non si riapre | Fa la stessa cosa, ma si capisce guardandola. Lo stordito vero lo mettono solo i Disturbi e le miste. |
@@ -723,6 +739,10 @@ Le carte possono dare: morde più forte, si riapre prima, ricarica più breve.
 
 Come può cambiare: Ogni nemico che mangia la fa crescere: più grande e più forte, fino a un massimo. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Fermi tutti (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -731,7 +751,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Puffball
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Tre funghi seminati a terra. Chi ne pesta uno lo fa scoppiare, e lo scoppio ferisce tutti quelli vicini.
 
@@ -769,9 +789,9 @@ Cosa non fa: non ferma nessuno e non blocca la strada.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quanti | tre funghi, uno accanto all’altro | uguale | Tre scoppi piccoli coprono più strada di uno grande. |
 | Stato | lascia indebolito chi è nello scoppio | lascia solo il segno | Indebolire è il lavoro di Spore Burst e Fairy Ring. Una terza sarebbe di troppo. |
@@ -868,6 +888,10 @@ Le carte possono dare: scoppio più largo, più danno, ricarica più breve.
 
 Come può cambiare: Ogni fungo che scoppia ne fa nascere uno nuovo vicino, una volta sola. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara).
+
 ### Dettagli decisi
 
 - Se un fungo vale una spina di Thorn Volley, o se i tre insieme ne valgono una. Deciso: uno per fungo: è un bel modo di preparare la raffica di spine.
@@ -876,7 +900,7 @@ Come può cambiare: Ogni fungo che scoppia ne fa nascere uno nuovo vicino, una v
 
 ## Honeypot
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un fiore dolcissimo dove punti. Per qualche secondo i nemici vicini lasciano perdere il domatore e vanno da lui. Si usa anche in difesa.
 
@@ -914,9 +938,9 @@ Cosa non fa: non ferisce e non ferma nessuno. Nell’orda non cura: il miele cur
 | Allena | Vita |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | attira i nemici vicini | uguale | È già una mossa che fa altro oltre al danno. |
 | In difesa | prende lui il colpo, un po’ più debole, e cura gli altri | uguale | Deciso: il miele cura come oggi. |
@@ -1016,6 +1040,10 @@ Le carte possono dare: attira da più lontano, dura di più, ricarica più breve
 
 Come può cambiare: Attira da lontano il doppio, ma dura la metà. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (fa crescere), Il muro che morde (prepara).
+
 ### Deciso
 
 Nel duello il miele cura la squadra, come oggi.
@@ -1028,7 +1056,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Sproutlings
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Tre germogli saltano fuori dalla terra e combattono da soli. Quando uno di loro butta giù un nemico, ne nasce un altro.
 
@@ -1066,9 +1094,9 @@ Cosa non fa: non proteggono il domatore: vanno dove ci sono i nemici.
 | Allena | Vita |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Come crescono | ogni nemico che buttano giù ne fa nascere un altro, fino a un massimo | uguale | È la sua idea, ed è quella che la fa amare: parti da tre e diventano una folla. |
 | Stato | lasciano indebolito chi mordono | lasciano solo il segno | Indebolire è il lavoro di Spore Burst. Loro segnano tanti nemici, e quello basta. |
@@ -1163,6 +1191,10 @@ Wildfire cresce quando un nemico ci cade dentro, ma resta fermo. I germogli cres
 Le carte possono dare: un germoglio in più all’inizio, restano di più, mordono più forte.
 
 Come può cambiare: I germogli seguono il domatore e combattono attorno a lui. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Terra viva (prepara).
 
 ### La regola
 

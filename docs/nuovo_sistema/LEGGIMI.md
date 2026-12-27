@@ -4,7 +4,7 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 
 - Il riassunto delle regole è in `docs/DESIGN.md`, "Mosse, statistiche e crescita: il sistema nuovo".
 - L'ordine dei lavori, e a che punto siamo, è in `docs/PIANO_NUOVO_SISTEMA.md`.
-- **"Oggi" in questi file vuol dire il gioco del 26 dicembre 2026**, prima dei lavori.
+- **"Oggi" e "Prima" in questi file vogliono dire il gioco del 26 dicembre 2026**, prima dei lavori. L'ultima copia dalla wiki è del 27 dicembre 2026.
 - "Deciso" e "Abbiamo deciso" sono scelte di Davide. "Da provare giocando" sono numeri o forze da trovare nel gioco.
 - Dove un file vecchio (`MOSTRI.md`, `MOSSE.md`, `MOSSE_DUELLO.md`) dice il contrario, vale questo. I file vecchi descrivono il gioco finché il passo del piano non arriva a quella parte.
 - Quando si cambia una decisione, la si cambia qui, in `DESIGN.md` se tocca una regola, e nella wiki.
@@ -12,7 +12,7 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 | File | Cosa c'è |
 | --- | --- |
 | [Mosse](mosse.md) | le sette mosse comuni, che imparano tutti |
-| [Mosse di corpo](mosse_di_corpo.md) | le 18 mosse: Wing Buffet, Feather Dart, Whiplash, Tail Sweep, Chomp, Latch On, Flurry, Rend, Evil Eye, Eye Beam, Battering Ram, Bodyguard, Tangle, Grapple, Pinpoint, Shriek, Head-On, Hoist |
+| [Mosse di corpo](mosse_di_corpo.md) | le 20 mosse: Wing Buffet, Feather Dart, Whiplash, Tail Sweep, Chomp, Latch On, Flurry, Rend, Evil Eye, Eye Beam, Battering Ram, Bodyguard, Tangle, Grapple, Pinpoint, Shriek, Head-On, Hoist, Backlash, Feast |
 | [Mosse di Fuoco](mosse_di_fuoco.md) | le 8 mosse: Flare, Flame Lance, Hot Breath, Blaze Trail, Lava Flow, Fan the Flames, Powder Keg, Wildfire |
 | [Mosse di Acqua](mosse_di_acqua.md) | le 8 mosse: Water Jet, Sea Spray, Rogue Wave, Ripple, Downpour, Bubble Guard, Hot Spring, Ebb Tide |
 | [Mosse di Terra](mosse_di_terra.md) | le 7 mosse: Boulder Toss, Upheaval, Ground Pound, Tremor, Sinkhole, Crystal Shower, Rampart |
@@ -22,6 +22,7 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 | [Mosse di Metallo](mosse_di_metallo.md) | le 8 mosse: Can Opener, Railshot, Coup de Grâce, Bayonet Charge, Caltrops, Tripwire, Ironclad, Hedgehog |
 | [Mosse di Corruzione](mosse_di_corruzione.md) | le 7 mosse: Miasma, Contagion, Grave Burst, Wither, Blight, Shadow Brood, Bloodlust |
 | [Firme](firme.md) | le due firme di ognuno dei 36 mostri |
+| [Archetipi](archetipi.md) | i dieci modi di giocare, con le squadre per provarli e i quattro pezzi aggiunti (27 dicembre 2026) |
 | [Tipi e gruppi](tipi_e_gruppi.md) | che gruppi di mosse esistono e chi può impararle |
 | [Scheletri](scheletri.md) | i sette scheletri |
 | [Parole della scheda](parole_della_scheda.md) | statistiche, valori, crescita, indole, cosa allena ogni mossa, regole uguali per tutte |

@@ -197,6 +197,11 @@ var source: int = SOURCE_NONE
 var strong_against: TechniqueData.Strong = TechniqueData.Strong.NONE
 var strong_bonus: float = 0.0
 var strong_spends: bool = false
+## Chi brucia prende subito tante volte il fuoco che gli restava, e si spegne (Powder
+## Keg). Solo il colpo: le aree che lascia non lo copiano.
+var eats_burn: float = 0.0
+## La vita che torna colpendo chi è già a terra (Feast; null = no).
+var fallen_feed: FallenFeed
 ## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
 var mark_uses: int = 1
 ## Bagna ognuno una volta sola: chi ha già preso il segno da questa pioggia
@@ -283,6 +288,21 @@ class FocusBack:
 	## Quello che manca, segnandolo come dato.
 	func take(killed: bool) -> float:
 		var due: float = maxf(amount * (kill_factor if killed else 1.0) - given, 0.0)
+		given += due
+		return due
+
+
+## La vita che torna a ogni nemico a terra colpito, con un massimo per lancio: la
+## stessa copia per tutti i pezzi del lancio, fili compresi.
+class FallenFeed:
+	var each: float = 0.0
+	var most: float = 0.0
+	var both: bool = false
+	var given: float = 0.0
+
+	## Quanta ne torna per count nemici, segnandola come data.
+	func take(count: int) -> float:
+		var due: float = clampf(each * count, 0.0, maxf(most - given, 0.0))
 		given += due
 		return due
 

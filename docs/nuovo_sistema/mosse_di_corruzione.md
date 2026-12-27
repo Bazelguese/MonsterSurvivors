@@ -4,7 +4,7 @@
 
 ## Miasma
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una nuvola marcia soffiata davanti a sé. Ferisce pochissimo, ma corrompe tutti: prendono più danno da voi, e ne fanno di più al domatore. Si usa anche in difesa.
 
@@ -42,9 +42,9 @@ Cosa non fa: non rallenta e non ferma nessuno: chi è corrotto continua a venire
 | Allena | Affinità |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | pochissimo | uguale | Come Hot Breath: ferisce e lascia lo stato, quindi è mista. |
 | Chi altro corrompe | quasi tutte le mosse di Corruzione | solo lei, fra le mosse di Corruzione | Il corrotto è un rischio: deve esserci un momento in cui decidi di prenderlo. Prima arrivava da ogni parte. |
@@ -145,6 +145,10 @@ Le carte possono dare: cono più largo, arriva più lontano, ricarica più breve
 
 Come può cambiare: Il corrotto dura il doppio, nel bene e nel male. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara), Il miscuglio (prepara), Patto di sangue (prepara).
+
 #### Da provare giocando
 
 - Quanto danno in più fa al domatore chi è corrotto. Deve farsi sentire, se no non è una scelta.
@@ -153,7 +157,7 @@ Come può cambiare: Il corrotto dura il doppio, nel bene e nel male. Oggi nel gi
 
 ## Contagion
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Colpisce un nemico e passa ai vicini tutto quello che ha addosso: se brucia, bruciano anche loro.
 
@@ -191,9 +195,9 @@ Cosa non fa: non toglie gli stati al primo, e non ne crea di nuovi.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Cosa passa | solo il corrotto | tutti gli stati che il primo nemico ha addosso | Il nome vuol dire questo. E la rende utile in ogni squadra: chi brucia, chi rallenta, chi confonde, tutti possono usarla. |
 | Se non ha niente addosso | lo corrompe, e corrompe i vicini | ferisce e basta | Mettere il corrotto è il lavoro di Miasma. Contagion moltiplica quello che c’è già. |
@@ -290,6 +294,10 @@ Le carte possono dare: un salto in più, salta più lontano, ricarica più breve
 
 Come può cambiare: Ogni volta che salta, il nemico da cui parte prende un colpo in più. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (incassa), Il falò (fa crescere), Patto di sangue (fa crescere).
+
 ### Deciso
 
 Passa ai vicini tutti gli stati, non solo il corrotto.
@@ -302,7 +310,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 ## Grave Burst
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il terreno si apre e scoppia dove punti. Chi è corrotto prende un colpo molto più forte, e dopo non è più corrotto.
 
@@ -340,9 +348,9 @@ Cosa non fa: non lascia niente a terra, e non corrompe nessuno.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se il nemico è corrotto | nell’orda vale solo il danno in più che c’è per tutti | prende molto più danno, e il corrotto finisce | Nel duello è già così. È il momento in cui incassi il rischio che ti sei preso. |
 | Se uccide | corrompe quelli vicini | niente | Farebbe due cose contrarie: togliere il corrotto e rimetterlo. Spargerlo è il lavoro di Miasma e Contagion. |
@@ -439,6 +447,10 @@ Le carte possono dare: più danno, area più grande, ricarica più breve.
 
 Come può cambiare: Fa il doppio del danno, ma chi sopravvive si muove più in fretta. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Patto di sangue (incassa).
+
 #### Da provare giocando
 
 - Quanto male in più sui corrotti. Il danno in più del corrotto c’è già per tutti: i due insieme non devono diventare troppo.
@@ -447,7 +459,7 @@ Come può cambiare: Fa il doppio del danno, ma chi sopravvive si muove più in f
 
 ## Wither
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Fa appassire un nemico solo: gli toglie una fetta della sua vita. Più vita ha, più ne perde.
 
@@ -485,9 +497,9 @@ Cosa non fa: non cura chi la usa: la vita tolta non va a nessuno.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quanto toglie | un colpo normale, più una fetta della vita massima; sugli élite la fetta è più piccola | uguale | È l’unica che fa più male a chi è più grosso. La fetta è uguale per tutti: la Potenza di chi la usa non conta. |
 | Se il nemico è corrotto | nell’orda niente di speciale | la fetta è più grande | Nel duello è già così. Un’altra mossa che dà un motivo per corrompere. |
@@ -584,6 +596,10 @@ Le carte possono dare: fetta più grande, ricarica più breve, arriva più lonta
 
 Come può cambiare: Toglie il doppio, ma costa un po’ di vita al domatore. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Patto di sangue (incassa).
+
 ### Dettagli decisi
 
 - Se la fetta si conta sulla vita massima o su quella che gli resta. Deciso: la massima, come oggi: è più facile da capire.
@@ -592,7 +608,7 @@ Come può cambiare: Toglie il doppio, ma costa un po’ di vita al domatore. Ogg
 
 ## Blight
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una macchia di terra marcia che fa tantissimo danno a chi ci sta dentro. Però i nemici, lì sopra, corrono più in fretta.
 
@@ -630,9 +646,9 @@ Cosa non fa: non rallenta, anzi: chi ne esce, ne esce di corsa.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Il prezzo | chi è dentro si muove più in fretta | uguale | È la sua idea: fa più male di ogni altra zona, ma da sola la perdi. Serve qualcuno che li tenga lì. |
 | Colpo iniziale | ferisce chi è lì quando nasce | nessuno | È un Campo: lavora la terra che resta. |
@@ -730,6 +746,10 @@ Le carte possono dare: area più grande, resta più a lungo, ricarica più breve
 
 Come può cambiare: I nemici dentro non corrono più, ma il danno è metà. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Patto di sangue (prepara).
+
 #### Da provare giocando
 
 - Quanto corrono di più, e per quanto dopo essere usciti. Oggi smettono quasi subito.
@@ -738,7 +758,7 @@ Come può cambiare: I nemici dentro non corrono più, ma il danno è metà. Oggi
 
 ## Shadow Brood
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una covata di piccole ombre affamate che sbranano i nemici da sole. Finché mangiano, restano. Costa un po’ di vita al domatore. Si usa anche in difesa.
 
@@ -776,9 +796,9 @@ Cosa non fa: non aumentano di numero: restano cinque.
 | Allena | Vita |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quanto restano, nell’orda | sempre gli stessi secondi | ogni nemico che finiscono le fa restare un po’ di più | Hai pagato con la vita del domatore: se le metti nel posto giusto, devono ripagarti. |
 | Il prezzo | un po’ di vita del domatore | uguale | È la Corruzione: prendi tanto, ma qualcosa la dai. |
@@ -880,6 +900,10 @@ Le carte possono dare: mordono più forte, restano di più, una in più.
 
 Come può cambiare: Il doppio delle ombre, ma il domatore paga il doppio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Patto di sangue (prepara).
+
 ### Deciso
 
 Ogni nemico che finiscono le fa restare un po’ di più, fino a un massimo.
@@ -892,7 +916,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Bloodlust
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Per qualche secondo tutta la squadra fa molto più male. Intanto però il domatore prende più danno. Si usa anche in difesa.
 
@@ -930,9 +954,9 @@ Cosa non fa: non cura, non accelera e non ferma i nemici.
 | Allena | Difesa magica |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | la squadra fa metà danno in più, e il domatore ne prende metà in più | uguale | È chiara, e il prezzo si sente. È il potenziamento più forte di tutti proprio per questo. |
 | In difesa | il compagno non va a terra, e nel tuo turno colpisce più forte | uguale | Resta in piedi per rabbia. Funziona già bene. |
@@ -1032,6 +1056,10 @@ Il boss sta per mandare a terra un compagno: invece di cadere resta in piedi, in
 Le carte possono dare: dura di più, ancora più danno, ricarica più breve.
 
 Come può cambiare: Quando finisce, il domatore recupera un po’ di vita per ogni nemico caduto intanto. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Un colpo solo (prepara), Patto di sangue (prepara), Mille colpi (fa crescere).
 
 ### Dettagli decisi
 

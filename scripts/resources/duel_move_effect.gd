@@ -35,12 +35,13 @@ enum Kind {
 	EXTEND_STATES,  ## gli stati del boss durano un giro in più
 	TAMER_PRICE,  ## il domatore perde amount della vita massima (non può morirne)
 	UNHOOK,  ## il boss si sgancia
-	SOAK,  ## uno scudo su chi si sceglie: assorbe amount della sua vita massima, fino a fine turno del boss
+	SOAK,  ## uno scudo su chi si sceglie: assorbe amount della sua vita massima, fino a fine turno del boss; con damage poi quello che ha fermato torna al boss: damage a scudo finito, in proporzione se ne resta
 	CHEER,  ## la prossima mossa che colpisce del compagno scelto fa amount in più (0.4 = +40%)
 	SHOVE,  ## un colpo di Squilibrio anche senza debolezza, una volta per giro; fa cadere nelle trappole con falls_on_shove
 	WEAKEN,  ## il prossimo attacco del boss fa amount in meno (0.5 = -50%)
 	KEEP_NOTCHES,  ## la prossima mossa di chi la lancia usa le tacche senza spenderle
 	LATCH,  ## chi la lancia resta attaccato al boss nel suo turno: tutti i suoi attacchi fanno amount in meno, e lui non interviene
+	FEED,  ## se il boss era a terra al lancio, amount di vita a chi sta peggio fra chi la lancia e il domatore
 }
 
 @export var kind: Kind = Kind.LINGER

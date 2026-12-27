@@ -14,6 +14,8 @@ signal rescued(rescuer: int)
 ## Lo scudo che para pochi colpi (Scambio di Bubble Guard, passo M21) ha parato
 ## l'ultimo ed è scoppiato: il combattimento lo spegne.
 signal shield_broken
+## Uno scudo ha fermato un colpo: share = quanta parte della vita massima ha salvato.
+signal shield_absorbed(share: float)
 ## Ebb Tide (passo M21): sono tornati amount HP persi negli ultimi secondi.
 signal rewound(amount: int)
 ## Passo M25: ha pagato amount HP come prezzo di una mossa (Shadow Brood).
@@ -384,6 +386,8 @@ func take_damage(amount: float) -> void:
 			kept = minf(kept, _shield_amount)
 			_shield_amount -= kept
 		amount -= kept
+		if kept > 0.0:
+			shield_absorbed.emit(kept / maxf(data.max_hp, 1.0))
 		if _shield_amount <= 0.0 and _shield_limited:
 			_shield_limited = false
 			_shielded = false

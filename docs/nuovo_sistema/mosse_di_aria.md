@@ -4,7 +4,7 @@
 
 ## Headwind
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un vento che continua a soffiare davanti al mostro. Chi prova a venire avanti quasi non si muove, e si fa un po’ male.
 
@@ -41,9 +41,9 @@ Cosa non fa: non è un muro: chi ha tanta forza passa, solo molto piano.
 | Allena | Difesa magica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Come lavora | una folata sola, che spinge indietro | soffia per qualche secondo, e chi viene avanti resta quasi fermo | Spingere una volta sola lo fa già Wing Buffet. Un vento contrario invece non smette subito. |
 | Danno | poco, subito | poco, finché ci cammini contro | Come le altre mosse che restano a terra. |
@@ -141,6 +141,10 @@ Le carte possono dare: soffia più a lungo, più largo, ricarica più breve.
 
 Come può cambiare: Il vento soffia di lato: i nemici finiscono ammucchiati da una parte. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Tutti giù (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -149,7 +153,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Dust Devil
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un mulinello che tira dentro i nemici e li fa sbattere fra loro. Più ne prende, più si fanno male.
 
@@ -186,9 +190,9 @@ Cosa non fa: non si sposta da dove lo metti.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco, uguale per tutti | cresce con quanti nemici ci sono dentro | Girano insieme e si scontrano. Così vale la pena aspettare che siano tanti. |
 | Stato | lascia confuso chi gira dentro | lascia solo il segno | Confondere è il lavoro di Sirocco. |
@@ -285,6 +289,10 @@ Le carte possono dare: mulinello più largo, gira più a lungo, ricarica più br
 
 Come può cambiare: Chi esce dal mulinello resta confuso. Oggi nel gioco lo sono già tutti, e la carta raddoppia la durata.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara), Terra viva (fa crescere).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -293,7 +301,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Slipstream
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro sfreccia in linea retta e ferisce chi attraversa. Se passa sul domatore, lo porta via con sé. Si usa anche in difesa.
 
@@ -331,9 +339,9 @@ Cosa non fa: non spinge i nemici: gli passa in mezzo.
 | Allena | Velocità di movimento |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Il domatore | ci passa accanto e basta | se è sulla linea, il mostro lo prende e lo porta fino in fondo | Oggi quest’idea c’è solo in difesa, dove trascina via chi sta per essere colpito. Nell’orda serve ancora di più: ti tira fuori quando sei circondato. |
 | Danno | medio, a chi attraversa | uguale | Con lo spostamento è mista, come Ground Pound. |
@@ -434,6 +442,10 @@ Le carte possono dare: linea più lunga, più danno, ricarica più breve.
 
 Come può cambiare: Dove arriva, una folata spinge via i nemici attorno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara).
+
 ### Deciso
 
 Se la linea passa sul domatore, il mostro lo porta via fino in fondo.
@@ -447,7 +459,7 @@ Se la linea passa sul domatore, il mostro lo porta via fino in fondo.
 
 ## Sirocco
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un vento caldo e soffocante. Ferisce pochissimo, ma chi lo respira resta confuso e se la prende con chi ha vicino.
 
@@ -484,9 +496,9 @@ Cosa non fa: non li ferma: continuano a camminare.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | pochissimo | uguale | Come Hot Breath, Tremor e Spore Burst: ferisce e lascia lo stato, quindi è mista. |
 | Confuso | più lungo del normale | uguale, ma ora è l’unica mossa d’Aria a metterlo | Prima lo lasciavano tutte: così non c’era motivo di scegliere proprio lei. |
@@ -583,6 +595,10 @@ Le carte possono dare: cono più lungo, confuso più lungo, ricarica più breve.
 
 Come può cambiare: Il confuso dura il doppio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -591,7 +607,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Wind Shear
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una lama d’aria sottile che attraversa tutta la fila. Taglia due volte chi ha già addosso due stati diversi.
 
@@ -629,9 +645,9 @@ Cosa non fa: non toglie gli stati: li trova e li lascia lì.
 | Allena | Ricarica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Due tagli | un taglio solo nell’orda | due tagli su chi ha addosso almeno due stati diversi | Oggi succede solo nel duello. Così premia una squadra che mescola gli elementi. |
 | Stato | lascia confuso | lascia solo il segno | Confondere è il lavoro di Sirocco. |
@@ -727,6 +743,10 @@ Le carte possono dare: più danno, più larga, ricarica più breve.
 
 Come può cambiare: In fondo alla linea si apre una folata che confonde chi è lì attorno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (incassa), La catena (incassa).
+
 ### La regola
 
 Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
@@ -735,7 +755,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 ## Downdraft
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una colonna d’aria piomba su un nemico solo e lo schiaccia. Se è confuso fa molto più male, ma la confusione finisce lì.
 
@@ -773,9 +793,9 @@ Cosa non fa: non ferisce chi sta attorno, e non manda a terra nessuno.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se il nemico è confuso | nell’orda non cambia niente | fa molto più male, e la confusione finisce | Oggi succede solo nel duello. Un nemico confuso non la vede arrivare. |
 | Stato | lascia confuso | lascia solo il segno | Deve trovare la confusione di un altro, non farsela da sola. |
@@ -871,6 +891,10 @@ Le carte possono dare: più danno, ricarica più breve, arriva più lontano.
 
 Come può cambiare: Colpisce un attimo dopo, ma col doppio del danno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa).
+
 ### Dettagli decisi
 
 - Quanto male in più fa a chi è confuso. Nel duello oggi è quasi il doppio: abbiamo deciso lo stesso anche nell’orda.
@@ -879,7 +903,7 @@ Come può cambiare: Colpisce un attimo dopo, ma col doppio del danno. Oggi nel g
 
 ## Needlestorm
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Per qualche secondo, tanti aghi d’aria, uno dietro l’altro, sullo stesso nemico. Se cade, gli aghi passano al prossimo.
 
@@ -916,9 +940,9 @@ Cosa non fa: non trapassa: ogni ago si ferma sul suo bersaglio.
 | Allena | Velocità d’attacco |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Come lavora | tanti aghi su uno; se cade, passano al prossimo | uguale | È la sua idea: nessun ago va sprecato. |
 | Stato | lascia confuso | lascia solo il segno | Confondere è il lavoro di Sirocco. |
@@ -1014,6 +1038,10 @@ Le carte possono dare: dura di più, più danno, ricarica più breve.
 
 Come può cambiare: Aghi il doppio più veloci, ma dura metà. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Mille colpi (incassa).
+
 ### Dettagli decisi
 
 - Cosa succede se vicino non c’è un altro nemico. Abbiamo deciso che gli aghi rimasti cerchino il più vicino al domatore.
@@ -1022,7 +1050,7 @@ Come può cambiare: Aghi il doppio più veloci, ma dura metà. Oggi nel gioco è
 
 ## Second Wind
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una brezza che dà la carica a tutti: per qualche secondo la squadra corre e attacca più in fretta, domatore compreso. Si usa anche in difesa.
 
@@ -1060,9 +1088,9 @@ Cosa non fa: non fa più male ogni singolo colpo: ne fa fare di più. E non fa t
 | Allena | Velocità d’attacco |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Chi va più veloce | solo i mostri | i mostri, e anche il domatore corre di più | La mossa che faceva correre il domatore, Fleetfoot, è rimasta sulla carta. Qui ci sta bene, e serve spesso. |
 | In difesa | il colpo perde un po’ di forza, e un compagno già intervenuto può farlo di nuovo; se è il primo intervento, il colpo perde quasi metà | il colpo perde un po’ di forza, e un compagno già intervenuto può farlo di nuovo | Una regola sola invece di due. Ed è proprio un secondo fiato. |
@@ -1160,6 +1188,10 @@ Il boss sta per colpire: il colpo perde un po’ di forza, e un compagno che era
 Le carte possono dare: dura di più, ancora più veloci, ricarica più breve.
 
 Come può cambiare: Più forte, ma dura metà. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Mille colpi (fa crescere).
 
 ### Deciso
 

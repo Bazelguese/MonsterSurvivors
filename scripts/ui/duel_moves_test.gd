@@ -379,9 +379,14 @@ func _check_growing_states() -> void:
 	_new_duel([_fighter(MEDUSA, 1, [_made_up("lightning", spark)]), _fighter(MEDUSA, 1, [_made_up("water", _data(5.0, 0, 2))]), _fighter(TARTARUGA)])
 	_use(0, 1)
 	_same(_states().count(S.CHARGED), 3, "carico: al massimo 3 cariche")
-	_same(_use(1, 1), 10 + 30, "carico: due colpi, due scariche da 15")
-	_same(_use(2, 0), 10 + 15, "carico: anche l'attacco base ne fa scattare una")
+	_check(_all("boss_states_changed").back()[0].has("carico ×3: scarica da 15"), "carico: si legge quanto farà la prossima scarica %s" % [_all("boss_states_changed").back()])
+	_same(_use(1, 1), 10 + 15 + 30, "carico: due colpi, due scariche, da 15 e da 30: la seconda dello stesso giro fa il doppio")
+	_check(_all("boss_states_changed").back()[0].has("carico: scarica da 45"), "carico: dopo due, la prossima fa il triplo %s" % [_all("boss_states_changed").back()])
+	_same(_use(2, 0), 10 + 45, "carico: anche l'attacco base ne fa scattare una, la terza del giro")
 	_same(_states().count(S.CHARGED), 0, "carico: finito")
+	_next_round()
+	_use(0, 1)
+	_same(_use(1, 1), 10 + 15 + 30, "carico: al giro dopo si ricomincia da 15")
 	# Rallentato e confuso restano segnati fino alla fine del turno dopo.
 	_new_duel([_fighter(MEDUSA, 1, [_made_up("water", _data(5.0)), _made_up("air", _data(5.0))]), _fighter(MEDUSA, 1, [_made_up("air", _data(5.0))])])
 	_use(0, 1)
@@ -720,7 +725,7 @@ const TABLE: Dictionary = {
 	"corruption/wither": [P, CLOSE, 6000], "corruption/grave_burst": [P, CLOSE, 48],
 	"signatures/third_eye": [L, PREP, 0], "signatures/ravage": [P, CLOSE, 40],
 	"body/whiplash": [L, CLOSE, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 0],
-	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/latch_on": [M, PREP, 0], "body/chomp": [M, CLOSE, 26],
+	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/latch_on": [M, PREP, 0], "body/backlash": [M, PUSH, 0], "body/feast": [M, PUSH, 24], "body/chomp": [M, CLOSE, 26],
 	"body/rend": [M, CLOSE, 22], "body/tail_sweep": [M, PUSH, 26], "body/feather_dart": [M, PUSH, 20],
 	"body/eye_beam": [M, CLOSE, 18],
 	# Battering Ram a vita piena: 26 + 30%.
@@ -755,13 +760,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 98, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 100, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 98, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 100, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -1209,7 +1214,7 @@ func _check_lightning() -> void:
 	_same(_duel._moves.forecast(0, 1, _duel._setup.fighters[0].moves[0].duel).hits, 5, "al massimo 5")
 	_with(LEMURE, ["lightning/thunderhead"], 0.0, 1, ["lightning/ball_lightning"])
 	_use(1, 1)
-	_same(_use(0, 1), 75, "Thunderhead: tre fulmini, tre scariche")
+	_same(_use(0, 1), 120, "Thunderhead: tre fulmini, tre scariche (15, 30 e 45)")
 	_same(_next_round(), 30, "al turno dopo altri tre, senza cariche rimaste")
 	_same(_next_round(), 30, "e altri tre")
 	_same(_next_round(), 0, "poi basta")
@@ -1390,6 +1395,38 @@ func _check_body() -> void:
 	_next_round()
 	_same(_duel._tamer_hp, 100 - 6 * 8, "tutti gli attacchi del turno fanno il 25% in meno (10 → 8)")
 	_check(_duel._help.is_able(0) and _duel._moves.latched.is_empty(), "poi molla, e torna a difendere")
+	# Backlash: quello che lo scudo ferma torna al boss dopo il suo turno.
+	_with(TARTARUGA, ["body/backlash"])
+	_same(_use(0, 1, 0), 0, "Backlash: al lancio niente danno")
+	_same(roundi(_duel._help.soak[0]), 20, "uno scudo del 20% della vita sul domatore")
+	_duel._help.absorb(0, 30)
+	_same(_next_round(), 34, "lo scudo si consuma tutto: il boss prende tutti e 34")
+	_check(_duel._moves.placed.is_empty() and _duel._mark == _held("body/backlash", TARTARUGA).type, "una volta sola, e lascia il segno")
+	_with(TARTARUGA, ["body/backlash"])
+	_use(0, 1, 2)
+	_same(_next_round(), 0, "se non ferma niente non torna niente")
+	_check(_duel._moves.placed.is_empty(), "e lo scudo finisce")
+	_with(TARTARUGA, ["body/backlash"])
+	_use(0, 1, 0)
+	_duel._help.absorb(0, 10)
+	_check(_duel._moves.waiting().has("Backlash: torneranno 17"), "metà scudo usato, metà colpo: si legge fra le cose del boss %s" % [_duel._moves.waiting()])
+	# Feast: il boss a terra, e la vita a chi sta peggio.
+	_with(TASSO, ["body/feast"])
+	_duel._tamer_hp = 40
+	_same(_use(0, 1), 24, "Feast col boss in piedi: un morso")
+	_same(_duel._tamer_hp, 40, "e non cura")
+	_with(TASSO, ["body/feast"])
+	_duel._tamer_hp = 40
+	_duel._down = true
+	var dealt: int = _use(0, 1)
+	_check(dealt > 48, "col boss a terra più del doppio (%d)" % dealt)
+	_same([_duel._tamer_hp, roundi(_duel._life[0])], [52, roundi(_duel._max_life[0])], "e il domatore, che sta peggio, recupera il 12%")
+	_with(TASSO, ["body/feast"])
+	_duel._tamer_hp = 60
+	_duel._life[0] = _duel._max_life[0] * 0.3
+	_duel._down = true
+	_use(0, 1)
+	_same([_duel._tamer_hp, roundi(_duel._life[0] / _duel._max_life[0] * 100.0)], [60, 42], "se sta peggio lui, la vita è sua")
 	_with(TASSO, ["body/chomp"], 0.4)
 	_states().apply(S.CORRUPTED)
 	_same(_use(0, 1), 61, "Chomp con il suo stato: +60% (fame +12%, e il +30% per tutti)")

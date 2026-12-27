@@ -4,7 +4,7 @@
 
 ## Flare
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una piccola fiammata dove punti, anche da lontano. Se chi la prende brucia già, ti torna un po’ di Focus.
 
@@ -42,9 +42,9 @@ Cosa non fa: non fa bruciare nessuno e non sposta.
 | Allena | Ricarica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Stato | mette la bruciatura | lascia solo il segno | È un Colpo. A far bruciare i nemici ci pensano Hot Breath e Stuzzica. |
 | Focus | torna solo nel duello, se il boss brucia già | torna anche nell’orda | Così ha un lavoro suo: costa poco e, usata bene, in parte si ripaga. |
@@ -139,6 +139,10 @@ Le carte possono dare: più danno, area più grande, ricarica più breve.
 
 Come può cambiare: Se finisce un nemico che brucia, il Focus che torna è il doppio.
 
+### In quali archetipi serve
+
+Il falò (incassa), La catena (incassa).
+
 ### La regola
 
 Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
@@ -147,7 +151,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 ## Flame Lance
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un getto di fuoco lungo e stretto che trapassa la fila. Più nemici attraversa, più fa male a quelli in fondo.
 
@@ -184,9 +188,9 @@ Cosa non fa: non resta a terra e non fa bruciare nessuno.
 | Allena | Portata |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | uguale per tutta la fila | cresce a ogni nemico che attraversa | Le linee che trapassano sono già tre, con Eye Beam e Feather Dart. Ora questa ha una sua idea: conta da che parte la tiri. |
 | Stato | mette la bruciatura | lascia solo il segno | È un Colpo: ferisce e basta. |
@@ -289,7 +293,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Hot Breath
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un soffio corto e largo: ferisce un po’ tutti quelli davanti e li fa bruciare.
 
@@ -327,9 +331,9 @@ Cosa non fa: non arriva lontano e non spinge via chi hai davanti.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco | uguale | Fa due cose, quindi ognuna è più debole di una mossa che ne fa una sola: è la regola delle miste. |
 | Bruciatura | normale nell’orda, doppia nel duello | normale tutte e due le volte | Il danno subito ha un prezzo. Doppia, insieme al danno, sarebbe meglio di Stuzzica in tutto. |
@@ -424,6 +428,10 @@ Le carte possono dare: cono più largo, bruciatura più lunga, ricarica più bre
 
 Come può cambiare: Soffia per due secondi nella stessa direzione, ma ogni colpo fa meno danno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (prepara), Il falò (prepara).
+
 ### Deciso
 
 Ferisce anche subito, oltre a far bruciare. Quindi è una mossa mista.
@@ -436,7 +444,7 @@ Ferisce anche subito, oltre a far bruciare. Quindi è una mossa mista.
 
 ## Blaze Trail
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro corre e lascia dietro di sé una striscia di fuoco. Chi ci sta sopra si scotta. Si usa anche in difesa.
 
@@ -474,9 +482,9 @@ Cosa non fa: non spinge nessuno e non chiude la strada: i nemici ci passano, sco
 | Allena | Velocità di movimento |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Corsa | ferisce chi incontra | passa e basta | Ferire correndo è il lavoro di Battering Ram. Qui lavora il fuoco che resta. |
 | Striscia | fa poco danno e dura poco | fa più danno e dura di più | Adesso è tutta la mossa. |
@@ -577,6 +585,10 @@ Le carte possono dare: striscia più lunga, dura di più, ricarica più breve.
 
 Come può cambiare: La striscia dura il doppio, ma la corsa è lunga la metà. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Il falò (prepara).
+
 #### Da provare giocando
 
 - Quanto dura la striscia: si decide coi numeri.
@@ -585,7 +597,7 @@ Come può cambiare: La striscia dura il doppio, ma la corsa è lunga la metà. O
 
 ## Lava Flow
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una colata che scorre piano in avanti e resta a terra. Finché un nemico ci sta sopra, la sua bruciatura non si spegne.
 
@@ -623,9 +635,9 @@ Cosa non fa: non fa bruciare chi non brucia già, e non ferma nessuno.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Come arriva | la linea compare tutta insieme | scorre piano in avanti | Una striscia che compare subito c’è già: è Blaze Trail. Questa è lenta, ma va lontano e dura di più. |
 | Bruciatura | la mette a chi ci passa | non la mette, ma non la lascia spegnere | Oggi questa idea c’è solo nel duello. Ora vale anche nell’orda: chi brucia già, sulla lava continua finché ci resta. |
@@ -722,6 +734,10 @@ Le carte possono dare: striscia più lunga, dura di più, ricarica più breve.
 
 Come può cambiare: Dove finisce, la lava si raccoglie in una pozza larga.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Il falò (fa crescere).
+
 #### Da provare giocando
 
 - Quanto va veloce la colata: deve arrivare prima che i nemici se ne vadano.
@@ -730,7 +746,7 @@ Come può cambiare: Dove finisce, la lava si raccoglie in una pozza larga.
 
 ## Fan the Flames
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una ventata sul fuoco: chi brucia già brucia molto di più. Su chi non brucia non fa niente.
 
@@ -767,9 +783,9 @@ Cosa non fa: non accende nessuno e non ferisce.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | quasi niente | nessuno | Erano due punti di danno: toglierli rende chiaro a cosa serve. |
 | Bruciatura | la fa crescere di molto, e la accende su chi non ce l’ha | la fa solo crescere | Serve qualcuno che accenda il fuoco prima. Così è una mossa da fare in due. |
@@ -865,6 +881,10 @@ Le carte possono dare: cono più largo, fa crescere di più, ricarica più breve
 
 Come può cambiare: Fa crescere il fuoco ancora di più, ma arriva più vicino.
 
+### In quali archetipi serve
+
+Il falò (fa crescere).
+
 ### Deciso
 
 Il Furetto la impara al livello 11, al posto di Chomp. L’obiettivo con cui la otteneva si toglie: gliene restano due, per Powder Keg e Wildfire.
@@ -877,7 +897,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Powder Keg
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un’esplosione enorme, ma in ritardo: va messa dove i nemici saranno, non dove sono.
 
@@ -915,14 +935,15 @@ Cosa non fa: non fa bruciare nessuno e non segue i nemici che si spostano.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Ritardo | scoppia dopo un attimo | uguale | È la sua idea: tanto danno, se indovini dove. |
 | Stato | mette una bruciatura forte | lascia solo il segno | È un Colpo, e il danno è già il più alto fra le mosse di Fuoco. |
 | In difesa | ferisce il boss e gli toglie quasi metà del colpo, ma ferisce anche chi la usa | non si usa in difesa | Una bomba in ritardo non può fermare un colpo che arriva adesso. |
 | Nel duello | scoppia al turno dopo, vuole logorato, e consuma la bruciatura per fare più male | uguale | Funziona già: è il gran finale di una squadra di Fuoco. |
+| Chi brucia, nell’orda | non lo guarda | prende subito il fuoco che gli restava, una volta e mezza, e si spegne | Così anche nell’orda conviene accendere prima. È uno dei pezzi degli archetipi. |
 
 ### Chi la impara e chi no
 
@@ -978,7 +999,7 @@ Le sue fiamme corrono via con lui: non ne lascia una ad aspettare.
 
 ### Effetto
 
-Nell’orda. Metti la carica in un punto: un attimo dopo scoppia. Per esempio la Lumaca ferma un gruppo con Tangle, e il Pesce palla ci mette in mezzo la carica: nessuno fa in tempo ad andarsene.
+Nell’orda. Metti la carica in un punto: un attimo dopo scoppia. Chi sta bruciando prende subito anche il fuoco che gli restava, una volta e mezza, e si spegne. Per esempio la Lumaca ferma un gruppo con Tangle, e il Pesce palla ci mette in mezzo la carica: nessuno fa in tempo ad andarsene.
 
 | | |
 | --- | --- |
@@ -1013,6 +1034,10 @@ Le carte possono dare: esplosione più grande, più danno, ricarica più breve.
 
 Come può cambiare: Se un’altra mossa di Fuoco colpisce la carica prima del tempo, scoppia subito.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa), Il falò (incassa).
+
 #### Da provare giocando
 
 - Quanto dura l’attesa. Abbastanza da doverla prevedere, ma non così tanto da dimenticarla.
@@ -1021,7 +1046,7 @@ Come può cambiare: Se un’altra mossa di Fuoco colpisce la carica prima del te
 
 ## Wildfire
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un cerchio di fuoco che resta a terra. Ogni nemico che cade lì dentro lo fa diventare più grande.
 
@@ -1059,9 +1084,9 @@ Cosa non fa: non ferma i nemici: se vogliono, escono.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Come cresce | si allarga da solo, piano | si allarga quando un nemico ci cade dentro | Così conta dove lo metti: in mezzo alla folla diventa enorme, ai margini resta piccolo. |
 | Colpo iniziale | ferisce chi è nel cerchio | nessuno | È un Campo: lavora il fuoco che resta. |
@@ -1157,6 +1182,10 @@ Lava Flow scorre in avanti, Blaze Trail segue la corsa del mostro. Wildfire rest
 Le carte possono dare: parte più grande, dura di più, ricarica più breve.
 
 Come può cambiare: Quando si spegne lascia delle braci, che bruciano ancora per un po’. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Terra viva (prepara).
 
 ### La regola
 

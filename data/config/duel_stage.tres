@@ -111,6 +111,8 @@
 [ext_resource type="Resource" path="res://data/vfx/shove_hit.tres" id="shove_hit"]
 [ext_resource type="Resource" path="res://data/vfx/pit_snap.tres" id="pit_snap"]
 [ext_resource type="Resource" path="res://data/vfx/latch_hit.tres" id="latch_hit"]
+[ext_resource type="Resource" path="res://data/vfx/feast_hit.tres" id="feast_hit"]
+[ext_resource type="Resource" path="res://data/vfx/backlash_hit.tres" id="backlash_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -564,6 +566,7 @@ sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
 ExtResource("pit_snap"): 0.43,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
+ExtResource("backlash_hit"): 0.23,
 ExtResource("riposte_again_hit"): 0.13,
 ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
@@ -645,6 +648,7 @@ ExtResource("flurry_hit"): 0.08,
 ExtResource("ravage_hit"): 0.1,
 ExtResource("rend_hit"): 0.11,
 ExtResource("vise_hit"): 0.23,
+ExtResource("feast_hit"): 0.17,
 ExtResource("latch_hit"): 0.23,
 ExtResource("maw_hit"): 0.23,
 ExtResource("boulder"): 0.22,

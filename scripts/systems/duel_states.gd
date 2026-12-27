@@ -206,8 +206,9 @@ func expire_marks() -> void:
 				_extended.erase(state)
 
 
-## Gli stati in parole, coi numeri di quelli che si contano.
-func names() -> PackedStringArray:
+## Gli stati in parole, coi numeri di quelli che si contano. more dice cosa aggiungere
+## a uno stato (stato → testo).
+func names(more: Dictionary = {}) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for state: int in NAMES:
 		if not has(state):
@@ -218,5 +219,5 @@ func names() -> PackedStringArray:
 			text += " ×%d" % number
 		if is_endless(state):
 			text += " ∞"
-		out.append(text)
+		out.append(text + (more.get(state, "") as String))
 	return out

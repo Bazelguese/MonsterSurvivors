@@ -127,7 +127,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 98", moves.size() == 98, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 100", moves.size() == 100, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -696,7 +696,7 @@ func _check_hits() -> void:
 	await _check_again(moves)
 	await _check_answers(moves)
 	await _check_wounds(moves)
-	_check("i colpi disegnati per il duello sono 78", found == 78, "%d" % found)
+	_check("i colpi disegnati per il duello sono 79", found == 79, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.

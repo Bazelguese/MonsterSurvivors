@@ -408,6 +408,8 @@ Per ogni mossa si decide caso per caso, con le tre domande di chi può imparare 
 | Shriek | Becco | Disturbo | Un grido acuto: per un attimo tutti quelli vicini si fermano. Nessun danno. |
 | Head-On | Corna e zanne | Colpo | Il mostro corre contro un nemico e gli dà una testata. Se quello sta per attaccare, fa molto più male. |
 | Hoist | Corna e zanne | Movimento | Infila le corna sotto il nemico più grosso e lo lancia via. Nessun danno. |
+| Backlash | Corpo e guscio | Difesa e Colpo | Uno scudo che si ricorda ogni colpo. Quando si rompe o finisce, restituisce tutto in una volta. Si usa anche in difesa. |
+| Feast | Morso | Colpo e Cura | Morde tutti quelli davanti. Chi trova a terra lo morde molto più forte, e recupera vita: per sé o per il domatore, chi dei due sta peggio. |
 
 ### Le regole
 

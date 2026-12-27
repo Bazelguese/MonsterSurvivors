@@ -246,7 +246,7 @@ func _helping_moves() -> Array[TechniqueData]:
 
 func _check_data() -> void:
 	var moves: Array[TechniqueData] = _all_moves()
-	_same(moves.size(), 98, "mosse con la versione da duello")
+	_same(moves.size(), 100, "mosse con la versione da duello")
 	var bad: PackedStringArray = []
 	var words: Dictionary = {}
 	var attacking: PackedStringArray = []
@@ -932,6 +932,18 @@ func _check_common() -> void:
 	_case("common/riparo")
 	_help_with(0, 1)
 	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 150], "Riparo in difesa: lo scudo del 25% c'è già durante l'attacco")
+	# Backlash: quello che lo scudo ferma torna al boss a fine attacco.
+	_case("body/backlash")
+	var boss: int = _duel._boss_hp
+	_duel._helper = 0
+	var promised: DuelInterventions.Outcome = _duel._help.rows(0)[1].outcome
+	_help_with(0, 1)
+	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 100], "Backlash in difesa: lo scudo del 20% prende tutto l'attacco (100)")
+	_same([boss - _duel._boss_hp, promised.boss_damage], [17, 17], "usato a metà, torna metà del colpo, e la carta lo dice")
+	_case("body/backlash", 0)
+	boss = _duel._boss_hp
+	_help_with(0, 1)
+	_same(boss - _duel._boss_hp, 34 if _duel._tamer_hp < 100 or _duel._help.soak[0] <= 0.0 else roundi(34.0 * (20.0 - _duel._help.soak[0]) / 20.0), "e sul domatore lo stesso")
 	# Lanciato nel proprio turno: dura fino alla fine del turno del boss.
 	_new_duel([_fighter(TARTARUGA, ["common/riparo"]), _fighter(TALPA, ["common/riparo"]), _fighter(LEMURE, ["fire/flare"])])
 	_duel.on_action_chosen(1)

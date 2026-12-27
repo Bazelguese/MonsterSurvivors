@@ -87,7 +87,7 @@ Gli stati restano quelli del gioco. Cambia che alcuni **crescono** e che le moss
 | Sbilanciato (Terra) | La prossima mossa riempie lo Squilibrio anche senza debolezza | Come oggi |
 | Indebolito (Natura) | I suoi colpi fanno il 60% del danno | Come oggi |
 | Confuso (Aria) | Metà dei colpi del suo prossimo attacco li prende lui | Come oggi |
-| Carico (Fulmine) | Ogni colpo della squadra consuma una carica e fa una scarica da 15 | Fino a **3** cariche (oggi una, da 20). I colpi di una raffica contano uno per uno |
+| Carico (Fulmine) | Ogni colpo della squadra consuma una carica e fa una scarica da 15. **Nello stesso giro ognuna è più forte di quella prima** (dal 2026-12-27): la seconda fa il doppio, la terza il triplo, fino a cinque volte. Il foglietto del boss dice quanto farà la prossima | Fino a **3** cariche (oggi una, da 20). I colpi di una raffica contano uno per uno |
 | Armatura rotta (Metallo) | La squadra gli fa il 25% di danno in più | Come oggi |
 | Corrotto (Corruzione) | Prende e fa il 30% di danno in più | Come oggi |
 | Stordito, terrorizzato | Salta il suo prossimo attacco | Vale il limite degli attacchi persi, qui sotto |
@@ -275,7 +275,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Corpo: prendono l'elemento del mostro
 
-*Riviste col passo N7 (2026-12-27). In difesa si usano solo Wing Buffet e Tangle; lo stato del suo elemento lo lascia solo Evil Eye.*
+*Riviste col passo N7 (2026-12-27). In difesa si usano solo Wing Buffet, Tangle e Backlash; lo stato del suo elemento lo lascia solo Evil Eye.*
 
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
@@ -286,11 +286,13 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Tangle (tentacoli) | L | Prepara | Niente danno: il prossimo attacco del boss fa **metà**. Non lascia lo stato |
 | Chomp (morso) | M | Chiude | Danno 26. +60% se il boss aveva già lo stato di questo elemento |
 | Latch On (Morso) | M | Prepara | Niente danno: gli resta attaccato. Nel turno del boss tutti i suoi attacchi fanno il **25% in meno**, ma chi lo tiene non può intervenire. Lascia il boss logorato |
+| Feast (morso) | M | Spinge | Danno 24. Se il boss è a terra **+100%**, e chi sta peggio fra chi morde e il domatore recupera il 12% della vita. Non si usa in difesa |
 | Rend (artigli) | M | Chiude | Danno 22 e riapre le ferite: bruciatura e mosse che restano fanno **subito** un turno di danno, senza accorciarsi |
 | Tail Sweep (coda) | M | Spinge | 2 colpi da 13, uno all'andata e uno al ritorno |
 | Feather Dart (ali) | M | Spinge | Danno 20, trapassa; la piuma torna all'inizio del tuo turno dopo e ne fa altri 14 |
 | Eye Beam (occhi) | M | Chiude | Danno 18, trapassa. +7 per ogni stato diverso che il boss ha addosso |
 | Battering Ram (guscio) | M | Spinge | Danno 26 e spinta. +30% se il mostro ha la vita sopra i tre quarti |
+| Backlash (guscio) | M | Spinge | Uno scudo del 20% su un alleato, fino alla fine del turno del boss. All'inizio del tuo turno dopo restituisce quello che ha fermato: fino a **34** danni, in proporzione. È un colpo vero: segno e Squilibrio. **In difesa:** lo stesso scudo su chi è nel mirino, e il ritorno arriva subito alla fine dell'attacco |
 | Grapple (tentacoli) | M | Prepara | Niente danno: scoperto e un colpo di Squilibrio. Provoca: il prossimo attacco va su chi l'ha lanciata |
 
 ### Le firme

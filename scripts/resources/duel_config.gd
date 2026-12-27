@@ -317,6 +317,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var confused_self_multiplier: float = 1.0
 ## Carico: il prossimo colpo della squadra fa questa scarica in più.
 @export var charged_discharge_damage: float = 0.0
+## Ogni scarica dello stesso giro fa tanto in più di quella prima (1 = la seconda il doppio,
+## la terza il triplo), fino a discharge_most volte. 0 = tutte uguali.
+@export var discharge_growth: float = 0.0
+@export var discharge_most: float = 1.0
 ## Armatura rotta: la squadra gli fa questo multiplo del danno.
 @export var armor_broken_multiplier: float = 1.0
 ## Corrotto: la squadra gli fa questo multiplo del danno, e lui ne fa

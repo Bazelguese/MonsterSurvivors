@@ -4,7 +4,7 @@
 
 ## Boulder Toss
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un macigno lanciato dove punti. Chi lo prende in pieno si fa malissimo, chi gli sta attorno molto meno.
 
@@ -42,9 +42,9 @@ Cosa non fa: non sbilancia e non resta a terra: il macigno si rompe.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | uguale per tutti quelli nel cerchio | fortissimo al centro, debole attorno | Premia chi mira bene. Nel Focus il tempo rallenta: è il momento giusto per centrare il bersaglio. |
 | Stato | lascia sbilanciato | lascia solo il segno | Sbilanciare è il lavoro di Tremor e Upheaval. |
@@ -140,6 +140,10 @@ Le carte possono dare: più danno al centro, cerchio più largo, ricarica più b
 
 Come può cambiare: Il macigno rimbalza una volta più avanti, con metà danno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa), Fermi tutti (incassa).
+
 #### Da provare giocando
 
 - Quanto è piccolo il centro. Deve essere facile da prendere nel Focus, e difficile di corsa.
@@ -148,7 +152,7 @@ Come può cambiare: Il macigno rimbalza una volta più avanti, con metà danno. 
 
 ## Upheaval
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un pilastro di roccia esce sotto i nemici. Fa molto male, e per un bel po’ non riescono più a stare in piedi.
 
@@ -186,9 +190,9 @@ Cosa non fa: non fa cadere da sola: li fa cadere il colpo dopo.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Sbilanciato, nell’orda | dura tanto, ma la prima caduta lo consuma | vale per tre cadute | Nel duello è già così: dura per tre mosse. E una mossa pesante deve lasciare qualcosa di speciale. |
 | Danno | molto | uguale | Un pilastro nella pancia deve fare male. Per questo è mista: ferisce e sbilancia. |
@@ -284,6 +288,10 @@ Le carte possono dare: più danno, pilastro più largo, ricarica più breve.
 
 Come può cambiare: Il pilastro è largo il doppio, ma lo sbilanciato dura quanto quello normale. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Tutti giù (prepara).
+
 #### Da provare giocando
 
 - Quante volte vale contro un élite. Tre cadute di fila potrebbero essere troppe.
@@ -292,7 +300,7 @@ Come può cambiare: Il pilastro è largo il doppio, ma lo sbilanciato dura quant
 
 ## Ground Pound
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro salta e piomba addosso ai nemici con tutto il peso. Più lontano salta, più forte atterra.
 
@@ -330,9 +338,9 @@ Cosa non fa: non sbilancia e non sposta i nemici: si sposta solo il mostro.
 | Allena | Velocità di movimento |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno, nell’orda | sempre uguale | cresce con la distanza del salto | Così il salto è una scelta, non solo un modo per arrivare. |
 | Stato | lascia sbilanciato | lascia solo il segno | Sbilanciare è il lavoro di Tremor e Upheaval. |
@@ -427,6 +435,10 @@ Le carte possono dare: più danno, area più larga, salto più lungo.
 
 Come può cambiare: Se è l’ultima della raffica, piomba giù col doppio del danno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Tutti giù (incassa).
+
 ### Dettagli decisi
 
 - Se il mostro torna al suo posto da solo o resta dov’è caduto. Abbiamo deciso che torni, con calma.
@@ -435,7 +447,7 @@ Come può cambiare: Se è l’ultima della raffica, piomba giù col doppio del d
 
 ## Tremor
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro batte a terra e il terreno trema. Ferisce un po’ tutti quelli attorno e gli fa perdere l’equilibrio: il prossimo colpo li fa cadere. Si usa anche in difesa.
 
@@ -473,9 +485,9 @@ Cosa non fa: non fa cadere da sola: li fa cadere il colpo dopo.
 | Allena | Affinità |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco | uguale | Così serve anche quando nessuno può colpire subito dopo. |
 | Stato | lascia sbilanciato | uguale | È il modo più semplice per metterlo a tanti nemici insieme. |
@@ -575,6 +587,10 @@ Le carte possono dare: area più larga, dura di più, ricarica più breve.
 
 Come può cambiare: Lo sbilanciato dura il doppio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (prepara), Tutti giù (prepara).
+
 ### Deciso
 
 Ferisce anche un po’, oltre a sbilanciare. Quindi è una mossa mista.
@@ -587,7 +603,7 @@ Ferisce anche un po’, oltre a sbilanciare. Quindi è una mossa mista.
 
 ## Sinkhole
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il terreno cede dove punti. Chi ci passa sopra si ferisce un po’, e chi cade lì dentro non si rialza finché il buco non si richiude.
 
@@ -625,9 +641,9 @@ Cosa non fa: non fa cadere da sola, e non tira dentro nessuno.
 | Allena | Difesa |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Chi cade dentro | si rialza come sempre | resta giù finché la voragine non si richiude | È un buco: se ci cadi, prima di uscire ci vuole un po’. È la cosa che le altre mosse di Terra non fanno. |
 | Stato | lascia sbilanciato chi ci entra | lascia solo il segno | Sbilanciare è il lavoro di Tremor e Upheaval. Se lo facesse anche lei, le tre mosse si somiglierebbero di nuovo. |
@@ -724,6 +740,10 @@ Le carte possono dare: voragine più larga, dura di più, ricarica più breve.
 
 Come può cambiare: Quando si richiude, colpisce chi è ancora dentro. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (prepara), Tutti giù (fa crescere).
+
 ### Deciso
 
 Chi cade nella voragine resta giù finché non si richiude. In cambio non sbilancia più: per far cadere i nemici serve un compagno.
@@ -736,7 +756,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Crystal Shower
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una pioggia di cristalli che restano conficcati nei nemici. Quando uno cade a terra, i suoi cristalli scoppiano.
 
@@ -773,9 +793,9 @@ Cosa non fa: non fa cadere nessuno da sola.
 | Allena | Velocità d’attacco |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | I cristalli, nell’orda | feriscono e spariscono | restano conficcati, e scoppiano quando il nemico cade | Nel duello è già così, ed è l’idea più bella di questa mossa. Ora vale anche nell’orda. |
 | Stato | lascia sbilanciato | lascia solo il segno | Se sbilanciasse da sola, si farebbe tutto il lavoro: così serve un compagno. |
@@ -871,6 +891,10 @@ Le carte possono dare: più cristalli, area più larga, scoppio più forte.
 
 Come può cambiare: I cristalli che non colpiscono nessuno restano a terra e feriscono chi ci passa. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Tutti giù (incassa), Mille colpi (incassa).
+
 ### Dettagli decisi
 
 - Se lo scoppio ferisce anche i nemici vicini. Deciso di no: con tanti nemici insieme sarebbe troppo.
@@ -879,7 +903,7 @@ Come può cambiare: I cristalli che non colpiscono nessuno restano a terra e fer
 
 ## Rampart
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un muro di roccia esce dal terreno. I nemici non passano finché non lo rompono, la squadra sì. Si usa anche in difesa.
 
@@ -917,9 +941,9 @@ Cosa non fa: non ferisce i nemici e non ferma i loro colpi da lontano.
 | Allena | Difesa |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | un muro che ferma solo i nemici; davanti si fermano e lo colpiscono | uguale | Le regole dei muri le hai già decise tu, e funzionano. |
 | Nel duello | assorbe i primi colpi del prossimo turno del boss, per tutta la squadra | uguale | È quello che la distingue da Riparo, che copre uno solo. |
@@ -1016,6 +1040,10 @@ Riparo mette uno scudo su uno solo. Rampart protegge tutti, ma chi viene colpito
 Le carte possono dare: muro più resistente, muro più lungo, dura di più.
 
 Come può cambiare: Il muro è lungo il doppio, ma si rompe con la metà dei colpi. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Il muro che morde (prepara).
 
 ### Dettagli decisi
 

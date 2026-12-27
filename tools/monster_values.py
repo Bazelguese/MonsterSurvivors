@@ -114,12 +114,12 @@ TRAINS = {
         "Full Throttle", "Updraft Glide", "Hot Air", "Empty Nest",
     ],
     "LIFE": [
-        "Latch On", "Tangle", "Lecca ferite", "Hot Spring", "Ebb Tide", "Honeypot", "Sproutlings",
+        "Latch On", "Feast", "Tangle", "Lecca ferite", "Hot Spring", "Ebb Tide", "Honeypot", "Sproutlings",
         "Shadow Brood", "Make a Wish", "Gill Tide", "Full Bloom",
     ],
     "DEFENSE": [
         "Bodyguard", "Riparo", "Bubble Guard", "Sinkhole", "Rampart", "Flytrap", "Tripwire", "Ironclad",
-        "Hedgehog", "Riposte", "Bear Trap", "Gatekeeper", "Hardheaded", "Puff Up", "Bare Bones",
+        "Hedgehog", "Riposte", "Bear Trap", "Backlash", "Gatekeeper", "Hardheaded", "Puff Up", "Bare Bones",
     ],
     "MAGIC_DEFENSE": [
         "Evil Eye", "Shriek", "Incoraggia", "Fairy Ring", "Headwind", "Bloodlust", "Transfix", "Harbinger",

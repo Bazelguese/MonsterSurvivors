@@ -4,7 +4,7 @@
 
 ## Water Jet
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un getto forte e dritto che trapassa la fila. A chi non può scansarsi, perché è lento o bloccato, fa molto più male.
 
@@ -42,9 +42,9 @@ Cosa non fa: non rallenta e non spinge via nessuno.
 | Allena | Portata |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | uguale per tutti | molto di più su chi è rallentato, stordito o fermo in una trappola | Oggi succede solo nel duello. Così ha un motivo per essere scelta: finisce il lavoro di chi ha fermato i nemici. |
 | Stato | rallenta | lascia solo il segno | Prima si preparava la strada da sola. Ora a rallentare ci pensano Sea Spray e Stuzzica. |
@@ -139,6 +139,10 @@ Le carte possono dare: più danno, getto più lungo, ricarica più breve.
 
 Come può cambiare: Mentre spara, il getto gira piano di lato e copre un arco. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Fermi tutti (incassa).
+
 ### Dettagli decisi
 
 - Se conta anche chi è lento per sua natura, come gli élite più pesanti. Deciso di no: solo chi è stato rallentato o bloccato.
@@ -147,7 +151,7 @@ Come può cambiare: Mentre spara, il getto gira piano di lato e copre un arco. O
 
 ## Sea Spray
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Uno spruzzo largo in faccia ai nemici: chi è davanti rallenta moltissimo. Nessun danno. Si usa anche in difesa.
 
@@ -185,9 +189,9 @@ Cosa non fa: non ferisce e non lascia il segno.
 | Allena | Affinità |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | quasi niente | nessuno | È uno spruzzo: il suo lavoro è rallentare. Erano tre punti di danno. |
 | Rallentato | forte | fortissimo: quasi fermi | È l’unica cosa che fa, quindi la fa bene. |
@@ -287,6 +291,10 @@ Le carte possono dare: cono più largo, rallentato più lungo, ricarica più bre
 
 Come può cambiare: Il rallentato dura il doppio. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (prepara), Fermi tutti (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -295,7 +303,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Rogue Wave
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un’onda larga che ferisce i nemici, li raccoglie e li lascia tutti ammucchiati più in là.
 
@@ -333,9 +341,9 @@ Cosa non fa: non rallenta e non li ferma dove li lascia.
 | Allena | Velocità di movimento |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Dove finiscono | ognuno viene spinto indietro per conto suo | tutti nello stesso punto, ammucchiati | Spingere e basta lo fa già Wing Buffet. Un’onda invece porta via tutto insieme, e un mucchio è il bersaglio migliore per un compagno. |
 | Danno | poco | uguale | Un’onda che ti travolge deve fare male. Ho seguito la scelta che hai fatto per Battering Ram e Hot Breath, quindi è mista. |
@@ -431,6 +439,10 @@ Le carte possono dare: onda più larga, li porta più lontano, ricarica più bre
 
 Come può cambiare: Li porta lontano il doppio, ma fa metà danno. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Terra viva (fa crescere), Tutti giù (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -439,7 +451,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Ripple
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un anello d’acqua che si allarga attorno al mostro. Fa poco danno, ma bagna a fondo: quel segno vale per due reazioni invece di una.
 
@@ -477,9 +489,9 @@ Cosa non fa: non rallenta e non spinge via nessuno.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Segno | normale: la prima reazione lo consuma | bagnato a fondo: resta anche dopo la prima reazione | Oggi rallenta come le altre tre. Così invece è la mossa di chi gioca sulle reazioni. |
 | Stato | rallenta | lascia solo il segno | Rallentare è il lavoro di Sea Spray. |
@@ -574,6 +586,10 @@ Le carte possono dare: anello più largo, più danno, ricarica più breve.
 
 Come può cambiare: Arrivato al bordo, l’anello torna indietro e tira un po’ i nemici con sé. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+La catena (prepara).
+
 ### Deciso
 
 Il suo segno vale per due reazioni. In cambio fa poco danno.
@@ -586,7 +602,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 ## Downpour
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una nuvola si mette sopra un nemico e lo segue dovunque va. Piove su di lui e su chi gli sta vicino.
 
@@ -624,9 +640,9 @@ Cosa non fa: non rallenta, e non cura il domatore.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Dove piove | in un cerchio fermo | sopra un nemico, e la nuvola lo segue | Di cerchi fermi ce ne sono già tanti, come Wildfire. Così serve a un’altra cosa: non perdere mai chi hai scelto. |
 | Se quello muore | il cerchio resta lì | la nuvola passa al nemico più vicino | La pioggia non va mai sprecata. |
@@ -722,6 +738,10 @@ Le carte possono dare: più danno, pioggia più larga, dura di più.
 
 Come può cambiare: La pioggia non è più un cerchio ma una striscia lunga. Oggi nel gioco è così, ma con la nuvola che segue va ripensata.
 
+### In quali archetipi serve
+
+La catena (prepara).
+
 ### Dettagli decisi
 
 - Ogni quanto la pioggia bagna di nuovo un nemico. Deciso: una volta sola nell’orda e una per turno nel duello, se no Ripple non serve più.
@@ -730,7 +750,7 @@ Come può cambiare: La pioggia non è più un cerchio ma una striscia lunga. Ogg
 
 ## Bubble Guard
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una bolla attorno a un alleato. Per un attimo niente lo può ferire. Si usa anche in difesa.
 
@@ -767,9 +787,9 @@ Cosa non fa: non ridà la vita persa.
 | Allena | Difesa |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Su chi, nell’orda | solo il domatore | chi vuoi, anche un mostro | Nel duello è già così. E contro un élite anche i mostri rischiano. |
 | Quanto protegge | del tutto, per tre secondi | uguale | È quello che la distingue da Riparo: dura pochissimo, ma ferma tutto. |
@@ -868,6 +888,10 @@ Le carte possono dare: dura un po’ di più, ricarica più breve.
 
 Come può cambiare: La bolla ferma un colpo solo, ma si ricarica in metà tempo. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il muro che morde (prepara).
+
 ### La regola
 
 Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
@@ -880,7 +904,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 ## Hot Spring
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una pozza d’acqua calda. Finché gli alleati ci stanno dentro, recuperano vita un po’ alla volta, tutti insieme.
 
@@ -917,9 +941,9 @@ Cosa non fa: non ferma i colpi, non rallenta i nemici e non rialza chi è a terr
 | Allena | Vita |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | I nemici nella pozza | rallentano | niente | Rallentare è il lavoro di Sea Spray. Qui resta una scelta vera: fermarsi per guarire, o scappare. |
 | Nel duello, subito | cura molto un alleato e rialza chi è a terra | niente | Curare uno solo e rialzarlo è il lavoro di Lecca ferite. Prima Hot Spring faceva tutte e due le cose. |
@@ -1014,6 +1038,10 @@ Le carte possono dare: cura di più, pozza più larga, dura di più.
 
 Come può cambiare: La pozza segue il domatore, ma è più piccola. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il muro che morde (fa crescere).
+
 ### Deciso
 
 Nel duello cura e basta: non rialza chi è a terra. Per quello ci sono Lecca ferite ed Ebb Tide.
@@ -1026,7 +1054,7 @@ Nel duello cura e basta: non rialza chi è a terra. Per quello ci sono Lecca fer
 
 ## Ebb Tide
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’acqua ricorda com’eravate un momento fa. Domatore e mostri recuperano la vita appena persa. Si usa anche in difesa.
 
@@ -1063,9 +1091,9 @@ Cosa non fa: non ferma i colpi e non cura le ferite di prima.
 | Allena | Vita |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Su chi, nell’orda | solo il domatore | domatore e mostri | Nel duello è già così: una regola sola è più facile da ricordare. |
 | Quanto cura | tutta la vita persa negli ultimi secondi | uguale | È la sua idea, e nessun’altra mossa ce l’ha. |
@@ -1163,6 +1191,10 @@ Lecca ferite cura sempre uguale, qualunque sia la ferita. Ebb Tide cura tanto qu
 Le carte possono dare: conta qualche secondo in più, ricarica più breve.
 
 Come può cambiare: I nemici che hanno colpito il domatore in quei secondi restano rallentati. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Il muro che morde (fa crescere).
 
 #### Da provare giocando
 

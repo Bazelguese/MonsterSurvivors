@@ -178,7 +178,7 @@ Ogni elemento ha il suo. Altri due, stordito e terrorizzato, possono venire da q
 | Sbilanciato | Terra | il prossimo colpo di una mossa lo manda a terra, anche senza debolezza | la prossima mossa riempie una tacca di Squilibrio, anche senza debolezza |
 | Indebolito | Natura | fa meno male al domatore | i suoi colpi fanno meno male |
 | Confuso | Aria | colpisce chi ha vicino, anche gli altri nemici | metà dei colpi del suo prossimo attacco li prende lui |
-| Carico | Fulmine | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica |
+| Carico | Fulmine | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso [[giro]] ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
 | Armatura rotta | Metallo | prende più danno da tutti | la squadra gli fa più danno |
 | Corrotto | Corruzione | prende più danno dalla squadra, ma ne fa di più al domatore | prende e fa più danno |
 | Stordito | nessuno in particolare | resta fermo e non attacca, per poco | perde un attacco, ma mai in due turni di fila |
@@ -415,7 +415,7 @@ Un mostro porta al massimo quattro mosse.
 - All’inizio ne scegli due.
 - Altre arrivano salendo di livello, con un’impresa o con una carta.
 - Se i posti sono pieni, la nuova ne sostituisce una, oppure la rifiuti.
-- Oggi le due firme, quando arrivano, occupano due posti e non si tolgono più.
+- Delle due firme una resta sempre. L’altra si può togliere.
 
 ### Quanti posti sono liberi
 
@@ -425,9 +425,13 @@ Deciso: una firma resta sempre, l’altra si può togliere. Scegli tu quale. Se 
 
 | | |
 | --- | --- |
-| Due firme fisse, come oggi | Due posti liberi. Tutti i furetti finiscono per somigliarsi |
+| Due firme fisse, come prima | Due posti liberi. Tutti i furetti finiscono per somigliarsi |
 | Una firma resta sempre, l’altra si può togliere | Tre posti liberi. È la regola scelta |
 | Nessuna firma fissa | Quattro posti liberi. Un mostro può restare senza niente di suo |
+
+#### Nel gioco
+
+È così dal passo 5. Quando il mostro evolve e i posti sono pieni, può uscire anche la firma vecchia. Oppure premi 5, Tieni queste, e quella nuova non entra.
 
 #### L’esempio del furetto
 
@@ -441,7 +445,7 @@ Riposte allena la Difesa, Flèche la Potenza. Con due firme fisse ogni furetto a
 
 ## Le statistiche viste da quattro mosse
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 La mossa dice cosa succede. La statistica dice quanto.
 
@@ -558,7 +562,7 @@ I valori dei 36 mostri sono in I valori dei mostri.
 
 ## Affinità
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quanto è forte quello che un mostro lascia, cura o protegge.
 
@@ -606,11 +610,15 @@ Deciso: una reazione cresce con l’Affinità di tutti e due i mostri, chi lasci
 
 Se la reazione fa danno, fa più danno. Se blocca o confonde, dura di più: è la stessa regola degli stati.
 
-### Cosa cambia rispetto a oggi
+### Quanto, per adesso
 
-- Oggi quasi tutte le reazioni hanno la stessa forza, chiunque le faccia.
-- Oggi cure, scudi e stati sono quasi sempre uguali per tutti i mostri.
-- La bruciatura oggi segue la Potenza: passerebbe all’Affinità, così vale una regola sola per tutti gli stati.
+| | |
+| --- | --- |
+| Affinità 100 | Tutto vale una volta e mezza. Una cura del 20% diventa del 30% |
+| Da 150 in su | Vale il doppio, ed è il massimo nel duello |
+| Una protezione | Ferma di più, ma non arriva mai a tutto: con 100, un −50% diventa −65% |
+
+Nel duello le carte dicono già i numeri veri del mostro.
 
 Quanta ne ha ogni mostro è in I valori dei mostri.
 
@@ -618,11 +626,11 @@ Quanta ne ha ogni mostro è in I valori dei mostri.
 
 ## Velocità d’attacco
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quanto un mostro è pronto a colpire di nuovo.
 
-Nell’orda c’è già: l’attacco base parte più spesso. Nel duello oggi non fa niente. Deciso, con la stessa idea: chi è veloce è subito pronto a rifarlo.
+Nell’orda c’è già: l’attacco base parte più spesso. Nel duello vale la stessa idea: chi è veloce è subito pronto a rifarlo.
 
 ### Nel tuo turno: il colpo base
 
@@ -652,29 +660,34 @@ Resta uguale tutto il resto: ogni mostro agisce una volta per giro e aiuta una v
 
 Oggi tenere fermo un mostro è una scelta per tutti. Con uno velocissimo pesa molto meno. E il suo colpo base fa poco male: per ferire gli servono le mosse.
 
-#### Da provare giocando
+### Quanto, per adesso
 
-- Quanta forza perde comunque un mostro velocissimo che ha già agito. Io gliene farei perdere sempre un po’.
+| | |
+| --- | --- |
+| Colpi base | Uno in più ogni 35 punti sopra la media, al massimo 4. Ognuno di quelli in più fa un terzo del danno e ridà 3 Focus |
+| Chi ha già agito | Aiuta a metà forza; con 100 al 65%, e mai oltre l’85% |
+
+Sono numeri di prova: si cambiano giocando.
 
 ---
 
 ## Ricarica, la statistica
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quanto in fretta un mostro può rifare una mossa.
 
-Nell’orda c’è già: le mosse tornano pronte prima. Nel duello oggi non fa niente.
+Nell’orda c’è già: le mosse tornano pronte prima. Nel duello decide quanto riposa una mossa pesante.
 
 ### Nel duello: il riposo
 
-Nel duello le mosse non si ricaricano a secondi. Solo le mosse pesanti, dopo l’uso, riposano: oggi saltano un giro, per tutti i mostri uguale. Deciso: con la Ricarica il riposo dipende da chi la usa.
+Nel duello le mosse non si ricaricano a secondi. Solo le mosse pesanti, dopo l’uso, riposano. Quanto, dipende dalla Ricarica di chi le usa.
 
 Ricarica bassa: riposa due giri. Il pilastro di roccia torna solo al quarto.
 
 Ricarica alta: si può rifare subito, ma il secondo di fila è più debole.
 
-Con un valore medio resta come oggi: riposa un giro. In difesa non cambia niente: già oggi una mossa che riposa si può usare per aiutare.
+Con un valore medio riposa un giro. In difesa non cambia niente: una mossa che riposa si può usare per aiutare.
 
 ### Cosa ci guadagni
 
@@ -684,21 +697,26 @@ Con un valore medio resta come oggi: riposa un giro. In difesa non cambia niente
 ### Il rovescio
 
 - Se non gli dai mosse pesanti, nel duello questa statistica non fa niente.
-- Chi ne ha poca riposa più di oggi.
 
-#### Da provare giocando
+### Quanto, per adesso
 
-- Quanto è più debole la mossa pesante ripetuta subito.
+| | |
+| --- | --- |
+| Meno di 70 | Riposa due giri |
+| Da 70 a 130 | Riposa un giro |
+| Da 130 in su | È pronta subito, ma la seconda di fila vale il 60%. Saltato un giro torna intera |
+
+Al boss si arriva verso il livello 10, e lì un mostro medio ha circa 80: riposa un giro. Sono numeri di prova, si cambiano giocando.
 
 ---
 
 ## Area, la statistica
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quanto spazio prende quello che un mostro fa.
 
-Nell’orda c’è già: cerchi, coni e pozze sono più larghi, e prendono più nemici. Nel duello il nemico è uno solo, e oggi non fa niente. Deciso: fa due cose, una per turno.
+Nell’orda c’è già: cerchi, coni e pozze sono più larghi, e prendono più nemici. Nel duello il nemico è uno solo, e fa due cose, una per turno.
 
 ### Nel tuo turno: il boss barcolla
 
@@ -724,22 +742,29 @@ Area alta: copre il primo, e un po’ anche il secondo.
 ### Il rovescio
 
 - Nel tuo turno serve solo con le mosse sulla debolezza, o con quelle che spingono. Contro il boss sbagliato conta poco.
-- Il boss cade più spesso: la sua barra andrà resa più lunga.
+- Il boss cadrebbe più spesso: per questo la sua barra ha due tacche in più.
+
+### Quanto, per adesso
+
+| | |
+| --- | --- |
+| Area 120 | Una tacca e mezza a colpo |
+| Area 190 o più | Due tacche, il massimo |
+| La protezione che resta | Con 100 un quinto, al massimo metà |
 
 #### Da provare giocando
 
-- Quante tacche avrà la barra del boss.
 - Se nell’orda l’Area allarga anche le reazioni. Per ora no: le reazioni crescono con l’Affinità.
 
 ---
 
 ## Portata
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quanto lontano un mostro riesce a colpire.
 
-Nell’orda c’è già: le mosse arrivano più lontano, e l’attacco base trova i nemici da più distante. Nel duello tutti stanno fermi al loro posto, e oggi non fa niente. Deciso: fa due cose, una per turno.
+Nell’orda c’è già: le mosse arrivano più lontano, e l’attacco base trova i nemici da più distante. Nel duello tutti stanno fermi al loro posto, e fa due cose, una per turno.
 
 ### Nel tuo turno: sfrutta le aperture
 
@@ -767,15 +792,23 @@ Portata alta: il colibrì ha fatto più danno di tutti, ma è lontano: il boss p
 - Da solo rende poco: l’apertura gliela deve fare un compagno.
 - Gli attacchi che non vanno su di lui vanno sugli altri. Con una squadra tutta lontana non cambia niente: qualcuno il boss lo punta sempre.
 
+### Quanto, per adesso
+
+| | |
+| --- | --- |
+| Portata 120 | Dalle aperture prende una volta e mezza. Un +60% diventa +90% |
+| Portata 190 o più | Il doppio, il massimo |
+| Il boss lo nota meno | Con 120 il danno che ha fatto pesa meno della metà |
+
 ---
 
 ## Velocità di movimento
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quanto in fretta un mostro si sposta.
 
-Nell’orda c’è già: il mostro si muove più svelto nella sua zona, e i suoi scatti sono più veloci. Nel duello oggi non fa niente. Deciso: fa due cose, una per turno.
+Nell’orda c’è già: il mostro si muove più svelto nella sua zona, e i suoi scatti sono più veloci. Nel duello fa due cose, una per turno.
 
 ### Nel tuo turno: apre il giro
 
@@ -811,11 +844,18 @@ Velocità alta: si sposta all’ultimo: il colpo lo sfiora.
 - Chi apre non trova ancora niente di preparato, quindi di solito non è lui a chiudere.
 - Se si mette davanti a un compagno non può scansarsi: il colpo lo prende intero.
 
+### Quanto, per adesso
+
+| | |
+| --- | --- |
+| Chi apre il giro | Con 150 la sua mossa vale il 40% in più, al massimo il 75% |
+| Di striscio | Con 150 il primo attacco gli fa il 30% in meno, al massimo metà |
+
 ---
 
 ## I valori dei mostri
 
-Proposta. Non è ancora nel gioco
+Gli otto mostri del gioco li hanno già. Gli altri 28 non ancora
 
 Quanti punti ha un mostro, e come sono divisi.
 
@@ -1174,7 +1214,7 @@ Blocca con la seta e taglia con le lame. Il prezzo: la vita è poca.
 
 ## Come crescono i mostri
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Le mosse che porti decidono come cresce un mostro.
 
@@ -1271,7 +1311,7 @@ Quando un mostro evolve, il gioco si ferma già per farti scegliere la passiva. 
 
 ## Cosa allena ogni mossa
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 La statistica che una mossa fa crescere quando il mostro sale di livello.
 
@@ -1322,11 +1362,11 @@ Gli scatti, i salti e le spinte: Wing Buffet, Battering Ram, Grapple, Hoist, Spa
 
 #### Vita
 
-Le cure, le creature e le prese: Latch On, Tangle, Lecca ferite, Hot Spring, Ebb Tide, Honeypot, Sproutlings, Shadow Brood, Make a Wish, Gill Tide, Full Bloom.
+Le cure, le creature e le prese: Feast, Latch On, Tangle, Lecca ferite, Hot Spring, Ebb Tide, Honeypot, Sproutlings, Shadow Brood, Make a Wish, Gill Tide, Full Bloom.
 
 #### Difesa
 
-I muri, gli scudi e le trappole: Bodyguard, Riparo, Bubble Guard, Sinkhole, Rampart, Flytrap, Tripwire, Ironclad, Hedgehog, Riposte, Bear Trap, Gatekeeper, Hardheaded, Puff Up, Bare Bones.
+I muri, gli scudi e le trappole: Backlash, Bodyguard, Riparo, Bubble Guard, Sinkhole, Rampart, Flytrap, Tripwire, Ironclad, Hedgehog, Riposte, Bear Trap, Gatekeeper, Hardheaded, Puff Up, Bare Bones.
 
 #### Difesa magica
 
@@ -1344,16 +1384,16 @@ Con due mosse sulla stessa statistica la cresci al massimo. Dove non ha nessuna 
 | Lumaca | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Ricarica, Portata |
 | Colibrì | Potenza, Affinità, Velocità d’attacco, Area, Velocità di movimento, Difesa magica | tutte coperte |
 | Lemure | Potenza, Affinità, Ricarica, Area, Velocità di movimento | tutte coperte |
-| Tartaruga | Potenza, Affinità, Area, Velocità di movimento, Difesa | Velocità d’attacco, Ricarica |
+| Tartaruga | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa | Velocità d’attacco, Ricarica |
 | Tasso | Potenza, Affinità, Area, Vita, Difesa magica | Velocità d’attacco, Ricarica |
 | Falena | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa magica | Velocità d’attacco |
 | Scarabeo | Potenza, Affinità, Area, Velocità di movimento, Difesa | Velocità d’attacco, Portata |
-| Barracuda | Potenza, Affinità, Ricarica, Area, Portata, Velocità di movimento | tutte coperte |
+| Barracuda | Potenza, Affinità, Ricarica, Area, Portata, Velocità di movimento, Vita | tutte coperte |
 | Sfinge | Affinità, Area, Velocità di movimento, Difesa, Difesa magica | tutte coperte |
 | Coniglio | Affinità, Velocità d’attacco, Area, Vita, Difesa, Difesa magica | Portata |
 | Leone | Potenza, Affinità, Velocità d’attacco, Ricarica, Area, Vita, Difesa magica | Portata |
 | Lombrico | Potenza, Affinità, Velocità d’attacco, Ricarica, Area, Difesa | tutte coperte |
-| Squalo | Potenza, Affinità, Area, Portata, Velocità di movimento | Velocità d’attacco, Ricarica |
+| Squalo | Potenza, Affinità, Area, Portata, Velocità di movimento, Vita | Velocità d’attacco, Ricarica |
 | Montone | Potenza, Affinità, Area, Velocità di movimento, Difesa | Velocità d’attacco, Portata |
 | Scorpione | Potenza, Affinità, Area, Velocità di movimento, Difesa | Velocità d’attacco |
 | Pipistrello | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Ricarica, Portata |
@@ -1370,7 +1410,7 @@ Con due mosse sulla stessa statistica la cresci al massimo. Dove non ha nessuna 
 | Martin pescatore | Potenza, Affinità, Ricarica, Area, Velocità di movimento, Difesa magica | tutte coperte |
 | Istrice | Potenza, Velocità d’attacco, Area, Portata, Velocità di movimento, Difesa | tutte coperte |
 | Lucciola | Affinità, Ricarica, Velocità di movimento, Vita, Difesa magica | tutte coperte |
-| Ghepardo | Potenza, Affinità, Ricarica, Area, Velocità di movimento | Portata |
+| Ghepardo | Potenza, Affinità, Ricarica, Area, Velocità di movimento, Vita | Portata |
 | Rana che medita | Potenza, Affinità, Area, Velocità di movimento, Vita, Difesa, Difesa magica | Portata |
 | Gipeto | Potenza, Affinità, Area, Velocità di movimento, Difesa | Ricarica, Portata |
 | Bruco di ferro | Potenza, Affinità, Velocità di movimento, Vita, Difesa | Velocità d’attacco, Ricarica, Portata |
@@ -1384,7 +1424,7 @@ Con due mosse sulla stessa statistica la cresci al massimo. Dove non ha nessuna 
 
 ## Indole
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 La statistica che un mostro fa crescere sempre, qualunque mossa porti.
 
@@ -1428,11 +1468,11 @@ Lo squalo che segue la sua arriva a 285 in Potenza al livello 14. Oggi il mostro
 
 ## Regole uguali per tutte le mosse
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Poche regole che valgono sempre, così non serve impararle mossa per mossa.
 
-Decise tutte. Una mossa può avere la sua eccezione, se è scritta sulla sua carta.
+Decise tutte, e nel gioco dal passo 5 per le mosse che ci sono già. Le mosse riviste arrivano coi passi 6 e 7. Una mossa può avere la sua eccezione, se è scritta sulla sua carta.
 
 ### Contro un élite
 
@@ -1446,7 +1486,7 @@ Niente può crescere per sempre in mezzo a cento nemici. Il massimo è scritto s
 
 #### 2. La seconda volta vale metà
 
-Se un effetto si ripete da solo, la ripetizione vale metà. Vale per la mossa ripetuta da Overclock, la seconda reazione di Ripple, la crepa che si riapre di Fault Line, gli stati passati da Contagion e Shedding Bolt quando ripassa sullo stesso nemico.
+Se un effetto si ripete da solo, la ripetizione vale metà. Con tanta Affinità vale di più. Vale per la mossa ripetuta da Overclock, la seconda reazione di Ripple, la crepa che si riapre di Fault Line, gli stati passati da Contagion e Shedding Bolt quando ripassa sullo stesso nemico.
 
 #### 3. Il Focus torna una volta sola
 
@@ -1458,7 +1498,7 @@ Se una mossa sfrutta uno stato, conta anche quello messo da un compagno. E conta
 
 #### 5. Le protezioni non si sommano
 
-Due scudi sullo stesso alleato non fanno uno scudo doppio: resta il più forte. Vale per Ironclad, Bubble Guard e Riparo.
+Due scudi sullo stesso alleato non fanno uno scudo doppio: conta il più forte. Quando finisce torna a contare l’altro, se dura ancora. Vale per Ironclad, Bubble Guard e Riparo.
 
 ### Il rovescio
 

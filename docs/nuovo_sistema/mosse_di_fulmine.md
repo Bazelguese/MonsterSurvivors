@@ -4,7 +4,7 @@
 
 ## Ball Lightning
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una sfera elettrica che scoppia dove punti. Ferisce pochissimo, ma lascia tutti carichi: i prossimi colpi che prendono fanno scattare una scarica.
 
@@ -42,9 +42,9 @@ Cosa non fa: non fa scattare niente da sola: serve il colpo di qualcun altro.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quanto vale il carico | nell’orda una scarica sola; nel duello tre | nell’orda due scariche; nel duello tre | Così anche nell’orda è più forte del normale. È la cosa per cui la si sceglie. |
 | Danno | pochissimo | uguale | Come Hot Breath e Sirocco: ferisce e lascia lo stato, quindi è mista. |
@@ -142,6 +142,10 @@ Le carte possono dare: scoppio più largo, il carico dura di più, ricarica più
 
 Come può cambiare: Area doppia, ma nessun danno: carica e basta. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (prepara), Mille colpi (prepara).
+
 #### Da provare giocando
 
 - Se due scariche per nemico, con cento nemici, sono troppe. Si vede solo provando.
@@ -150,7 +154,7 @@ Come può cambiare: Area doppia, ma nessun danno: carica e basta. Oggi nel gioco
 
 ## Static Pulse
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un anello di scariche attorno al mostro. Poi per un paio di secondi lui resta elettrico, e chi lo tocca prende la scossa. Si usa anche in difesa.
 
@@ -188,9 +192,9 @@ Cosa non fa: non spinge via i nemici e non li ferma.
 | Allena | Area |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Dopo l’anello | niente | il mostro resta elettrico: chi lo tocca prende la scossa | Nel duello c’è già un’idea così: chi interviene dà la scossa al boss. Ora vale anche nell’orda. |
 | Stato | lascia il carico | lascia solo il segno | Caricare è il lavoro di Ball Lightning. |
@@ -291,6 +295,10 @@ Le carte possono dare: anello più largo, resta elettrico più a lungo, più dan
 
 Come può cambiare: Oltre a ferire, lascia il carico. Oggi nel gioco lo lascia sempre, e la carta lo fa durare il doppio.
 
+### In quali archetipi serve
+
+Mille colpi (incassa), Il muro che morde (incassa).
+
 ### Dettagli decisi
 
 - Come fa un nemico a “toccare” un mostro che sta lontano dal domatore. Deciso: conta chiunque gli passi vicinissimo.
@@ -299,7 +307,7 @@ Come può cambiare: Oltre a ferire, lascia il carico. Oggi nel gioco lo lascia s
 
 ## Skybolt
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un fulmine cade dove punti, e la mossa torna pronta quasi subito. Se fa scattare una scarica, ridà un po’ di Focus.
 
@@ -337,9 +345,9 @@ Cosa non fa: non carica nessuno.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se il nemico è carico | nell’orda parte la scarica e basta | parte la scarica, e torna un po’ di Focus | Oggi il Focus torna solo nel duello. Così c’è un motivo per farla dopo un compagno che carica. |
 | Stato | lascia il carico | lascia solo il segno | Prima si preparava la strada da sola: due Skybolt di fila bastavano. |
@@ -435,6 +443,10 @@ Le carte possono dare: più danno, cerchio più largo, ridà più Focus.
 
 Come può cambiare: Se colpisce un nemico carico, torna pronta subito. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Mille colpi (incassa), La catena (incassa).
+
 ### Deciso
 
 Anche nell’orda, se colpisce un nemico carico ridà un po’ di Focus.
@@ -447,7 +459,7 @@ Il Focus torna una volta sola: vedi Regole uguali per tutte le mosse.
 
 ## Thunderhead
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una nuvola di temporale sopra il mostro. Per qualche secondo i fulmini cadono a caso tutto attorno.
 
@@ -485,9 +497,9 @@ Cosa non fa: non segue i nemici: si muove solo col mostro.
 | Allena | Velocità d’attacco |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Dove cadono | a caso, in un cerchio grande attorno al mostro | uguale | È un temporale: non sai dove, ma sai che cadono tanti. |
 | Stato | ogni fulmine lascia il carico | lasciano solo il segno | I fulmini fanno scattare le cariche messe da un altro. Se si caricassero da soli, lui basterebbe a tutto. |
@@ -591,7 +603,7 @@ Come può cambiare: I fulmini cadono sui nemici carichi invece che a caso. Oggi 
 
 ## Forked Lightning
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un fulmine che salta da un nemico all’altro. Chi ha già uno stato addosso non gli costa un salto: ci passa attraverso e va avanti.
 
@@ -629,9 +641,9 @@ Cosa non fa: non toglie gli stati a chi attraversa.
 | Allena | Portata |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quanti salti, nell’orda | sempre gli stessi | gli stessi, ma quelli su chi ha già uno stato non si contano | Nel duello è già così: più stati ci sono, più colpi fa. Ora premia anche nell’orda la squadra che li mette. |
 | Stato | lascia il carico | lascia solo il segno | Caricare è il lavoro di Ball Lightning. |
@@ -728,6 +740,10 @@ Le carte possono dare: un salto in più, salta più lontano, ricarica più breve
 
 Come può cambiare: Salta al nemico più lontano invece che al più vicino. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Il miscuglio (incassa).
+
 ### La regola
 
 Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
@@ -736,7 +752,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Flash Step
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro diventa un lampo e riappare in fondo alla linea. Ferisce tutti quelli in mezzo, molto di più se è la prima mossa.
 
@@ -774,9 +790,9 @@ Cosa non fa: non porta con sé il domatore.
 | Allena | Velocità di movimento |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Se è la prima della raffica | è molto più grande | è molto più grande, e fa molto più male | Nel duello fa già più male se è la prima azione. Ora la regola è la stessa: il lampo arriva per primo. |
 | Stato | lascia il carico | lascia solo il segno | Caricare è il lavoro di Ball Lightning. |
@@ -880,7 +896,7 @@ Come può cambiare: Dove riappare scarica un piccolo anello attorno a sé. Oggi 
 
 ## Quick Charge
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Per qualche secondo le mosse di tutta la squadra tornano pronte più in fretta. Si usa anche in difesa.
 
@@ -918,9 +934,9 @@ Cosa non fa: non fa attaccare più in fretta, e non fa più male.
 | Allena | Ricarica |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | le mosse di tutti si ricaricano più in fretta | uguale | È chiara e fa una cosa che nessun’altra fa. |
 | In difesa | un quarto del colpo in meno, e torna un po’ di Focus | uguale | Difende poco, ma ti prepara il turno dopo. |
@@ -1027,7 +1043,7 @@ Come può cambiare: Vale per un mostro solo, ma il doppio. Oggi nel gioco è cos
 
 ## Overclock
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La prossima mossa di un compagno parte due volte, e la seconda è gratis.
 
@@ -1064,9 +1080,9 @@ Cosa non fa: non raddoppia sé stessa, e non dura oltre una mossa.
 | Allena | Ricarica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | la prossima mossa torna pronta subito | la prossima mossa parte due volte, e la seconda è gratis | Oggi somiglia troppo a Quick Charge. Nel duello fa già così, ed è molto più bella da vedere. |
 | In difesa | un quinto del colpo in meno, e il prossimo intervento vale di più | non si usa in difesa | È una mossa pesante: va spesa per attaccare. In difesa c’è Quick Charge. |
@@ -1161,6 +1177,10 @@ Nel duello. La prossima mossa della squadra parte due volte. La seconda non cost
 Le carte possono dare: ricarica più breve, la seconda volta è più forte, la seconda volta è più grande.
 
 Come può cambiare: Vale per le prossime due mosse, ma la sua ricarica raddoppia. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Un colpo solo (prepara).
 
 ### Deciso
 

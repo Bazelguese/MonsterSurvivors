@@ -1474,6 +1474,192 @@ class LatchOn3D:
         return out
 
 
+def scute(frame, x, y, wide, tall, turn, steps, alpha=1.0):
+    """Uno scudo del guscio: un esagono girato di turn, dal bordo scuro al centro chiaro."""
+    for grow, step in zip((1.0, 0.76, 0.42), steps):
+        corners = []
+        for k in range(6):
+            a = math.tau * k / 6 + math.pi / 6
+            px, py = math.cos(a) * wide * grow, math.sin(a) * tall * grow
+            corners.append((x + px * math.cos(turn) - py * math.sin(turn), y + px * math.sin(turn) + py * math.cos(turn)))
+        for k in range(6):
+            (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 6]
+            frame.tri(x, y, ax, ay, bx, by, step, MAIN, alpha)
+
+
+class Backlash(Effect):
+    """Backlash: le piastre di un guscio si chiudono a cupola sopra chi va coperto, e le fughe fra l'una e l'altra si accendono: aspetta i colpi."""
+
+    RADIUS = 1.3
+    SIZE = (76, 80)
+    ORIGIN = (38, 64)
+    SECONDS = 0.9
+    SHUT = 0.18
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        t = self.t
+        come = clamp01(t / self.SHUT) ** 2
+        alpha = 1.0 if t < 0.6 else max(0.0, 1.0 - (t - 0.6) / 0.3)
+        swell = 1.0 + 0.45 * (1.0 - come)
+        wide, tall = 25.0 * swell, 45.0 * swell
+        frame.ring(0, 0, 26 * swell, 2.0, 3, MAIN, 0.9 * alpha * come)
+        dx, dy = frame.px / wide, (frame.py - 2.0) / tall
+        dist = np.hypot(dx, dy)
+        dome = (dist <= 1.0) & (frame.py <= 2.0)
+        # Il guscio: piu' gonfio verso il bordo, a esagoni grandi.
+        bulge = 1.0 / np.sqrt(np.maximum(1.05 - dist ** 2 * 0.7, 0.1))
+        size = 15.0
+        gx, gy = frame.px * bulge / size, (frame.py + 22.0) * bulge / size
+        best = np.full(frame.px.shape, 9.0)
+        second = np.full(frame.px.shape, 9.0)
+        for row in range(-3, 4):
+            for col in range(-3, 4):
+                cx, cy = col + (0.5 if row % 2 else 0.0), row * 0.866
+                far = np.hypot(gx - cx, gy - cy)
+                second = np.where(far < best, best, np.minimum(second, far))
+                best = np.minimum(best, far)
+        edge = second - best
+        # In alto le piastre sono piene, davanti a chi e' coperto si vede attraverso.
+        frame.fill(dome & (edge > 0.17) & (dist > 0.72), 3, MAIN, alpha * come)
+        frame.fill(dome & (edge > 0.5) & (dist > 0.72), 5, MAIN, alpha * come)
+        frame.fill(dome & (edge > 0.17) & (dist <= 0.72), 4, MAIN, 0.28 * alpha * come)
+        frame.fill(dome & (edge <= 0.17), 1, MAIN, alpha * come)
+        frame.fill((np.abs(dist - 1.0) * wide <= 2.4) & (frame.py <= 2.0), 1, MAIN, alpha)
+        frame.fill((np.abs(dist - 1.0) * wide <= 1.1) & (frame.py <= 2.0), 6, MAIN, alpha)
+        # Una luce scende per le fughe, due volte: il guscio aspetta i colpi.
+        if t > self.SHUT:
+            level = -46.0 + ((t - self.SHUT) * 150.0) % 60.0
+            frame.fill(dome & (edge <= 0.17) & (np.abs(frame.py - level) < 5.0), 7, MAIN, alpha)
+        if self.SHUT <= t < self.SHUT + 0.1:
+            frame.glow(0, -20, 30.0, 0.7)
+
+
+class Backlash3D:
+    """Backlash: la cupola di piastre in piedi, l'anello a terra e le scintille di quando si chiude."""
+
+    RADIUS = Backlash.RADIUS
+    GROUND = "backlash3d_ground"
+    BODY = "backlash3d_body"
+    LIGHT = (0.5, 1.5, Backlash.SHUT, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(431)
+        out = Emitter()
+        for _ in range(14):
+            turn = around(r)
+            out.add(SPARK, (math.cos(turn) * 20, r.range(6, 38), math.sin(turn) * 12), (math.cos(turn) * r.range(30, 90), r.range(10, 80), math.sin(turn) * 40), r.range(0.12, 0.26), ramp=GREY, delay=Backlash.SHUT)
+        return out
+
+
+class BacklashBurst(Effect):
+    """Il guscio che si apre: le piastre schizzano in tutte le direzioni fin dove arriva il colpo, e un filo ne segna il bordo."""
+
+    RADIUS = 3.5
+    SIZE = (128, 96)
+    ORIGIN = (64, 60)
+    SECONDS = 0.5
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        k = clamp01(self.t / self.SECONDS)
+        out = ease_out(clamp01(k * 1.5))
+        reach = self.RADIUS * PPU
+        alpha = min(1.0, (1.0 - k) * 2.4)
+        frame.ring(0, 0, reach * out, 2.4 - 1.4 * k, 5, MAIN, alpha)
+        frame.ring(0, 0, reach * out * 0.86, 1.2, 3, MAIN, 0.6 * alpha)
+        for n in range(9):
+            turn = math.tau * n / 9 + 0.2 + 0.12 * (n % 3)
+            far = reach * (0.94 if n % 2 else 0.78) * out
+            x, y = math.cos(turn) * far, math.sin(turn) * far * GROUND - 7 - 13 * math.sin(clamp01(k * 1.5) * math.pi)
+            size = 9.0 * (1.0 - 0.4 * k)
+            back = 13.0 * (1.0 - k)
+            frame.line(x - math.cos(turn) * back, y - math.sin(turn) * back * GROUND, x, y, 4, MAIN, 0.8 * alpha)
+            scute(frame, x, y, size, size * 0.8, turn + k * 7.0, (1, 4, 6), alpha)
+        if k < 0.25:
+            frame.disc(0, -14, 11 * (1.0 - k * 3.0), 7, MAIN)
+            frame.glow(0, -14, 34.0, 0.9 * (1.0 - k / 0.25))
+
+
+class BacklashBurst3D:
+    """Il guscio che si apre: piastre in volo, il filo del bordo, schegge e polvere."""
+
+    RADIUS = BacklashBurst.RADIUS
+    GROUND = "backlash_burst3d_ground"
+    BODY = "backlash_burst3d_body"
+    LIGHT = (1.3, 3.4, 0.03, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(432)
+        out = Emitter()
+        for _ in range(26):
+            turn, push = around(r), r.range(90, 210)
+            out.add(GRIT, (math.cos(turn) * 8, r.range(8, 26), math.sin(turn) * 8), (math.cos(turn) * push, r.range(30, 130), math.sin(turn) * push), r.range(0.3, 0.55), r.pick([1, 2, 2]), step=r.pick([3, 4, 5]))
+        for _ in range(12):
+            turn, push = around(r), r.range(60, 120)
+            out.add(DUST, (math.cos(turn) * 10, 2, math.sin(turn) * 10), (math.cos(turn) * push, r.range(6, 22), math.sin(turn) * push), r.range(0.3, 0.5), r.range(2.4, 4.0), GREY)
+        return out
+
+
+class Feast(Effect):
+    """Feast: una bocca larga quanto tutto l'arco si chiude davanti al mostro, coi denti di fuori e di dentro che si incrociano, e poi mastica."""
+
+    RADIUS = 2.8
+    ANGLE = 110.0
+    SIZE = (64, 96)
+    ORIGIN = (8, 48)
+    SECONDS = 0.5
+    BITE = 0.11
+    FLAT = True
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t
+        shut = clamp01(t / self.BITE) ** 2
+        u = t - self.BITE
+        chew = 0.35 * math.sin(clamp01((u - 0.1) / 0.14) * math.pi) if u > 0.1 else 0.0
+        alpha = 1.0 - clamp01((t - self.SECONDS + 0.16) / 0.15)
+        gap = 13.0 * (1.0 - shut + chew)
+        half = math.radians(self.ANGLE / 2) * 0.94
+        middle = self.RADIUS * PPU * 0.68
+        for way in (1, -1):  # fuori, dentro
+            base = middle + way * (gap + 5.5)
+            turns = np.linspace(-half, half, 15)
+            points = [(math.cos(a) * base, math.sin(a) * base) for a in turns]
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                capsule(frame, ax, ay, bx, by, 2.6, 1, MAIN, alpha)
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                capsule(frame, ax, ay, bx, by, 1.2, 4, MAIN, alpha)
+            count = 9 if way > 0 else 8
+            for k in range(count):
+                a = -half + 2 * half * (k + 0.5) / count
+                fang = (12.5 if k % 3 == 1 else 9.0) * (1.0 if way > 0 else 0.85)
+                wide = 3.0 / base
+                tip = base - way * fang
+                frame.tri(math.cos(a - wide) * base, math.sin(a - wide) * base, math.cos(a + wide) * base, math.sin(a + wide) * base, math.cos(a) * tip, math.sin(a) * tip, 5, GREY, alpha)
+                frame.line(math.cos(a) * base, math.sin(a) * base, math.cos(a) * (tip + way), math.sin(a) * (tip + way), 7, GREY, alpha)
+        for beat in (0.0, 0.22):
+            if 0.0 <= u - beat < 0.08:
+                for a in (-0.6, 0.0, 0.6):
+                    star(frame, math.cos(a) * middle, math.sin(a) * middle, 8 - 70 * (u - beat))
+                frame.glow(middle, 0, 22.0, 0.6 * (1.0 - (u - beat) / 0.08))
+
+
+def feast_bits():
+    r = Rng(433)
+    out = Emitter()
+    for late, count in ((Feast.BITE, 16), (Feast.BITE + 0.22, 8)):
+        for _ in range(count):
+            a, far = r.range(-0.85, 0.85), r.range(22, 38)
+            out.add(SPARK, (math.cos(a) * far, 11 + r.range(-5, 6), math.sin(a) * far), (math.cos(a) * r.range(20, 80), r.range(10, 90), math.sin(a) * r.range(20, 80)), r.range(0.12, 0.26), delay=late)
+    for _ in range(10):
+        a = r.range(-0.8, 0.8)
+        out.add(GRIT, (math.cos(a) * 30, 9, math.sin(a) * 30), (r.range(-40, 60), r.range(40, 110), r.range(-50, 50)), r.range(0.3, 0.5), r.pick([1, 2]), step=r.pick([2, 3]), delay=Feast.BITE)
+    return out
+
+
 class TrapSnap3D:
     """La tagliola: il ferro in piedi, le scintille del morso e la terra che salta."""
 
@@ -1687,6 +1873,7 @@ _SPANS = [
     ("blaze_trail", BlazeTrail, 1, 0.0, blaze_trail_bits, (0.4, 0.5, 0.05, 0.5)),
     ("contagion", Contagion, 11, 3.0, contagion_bits, None),
     ("rend", Rend, 11, 7.0, rend_bits, None),
+    ("feast", Feast, 11, 7.0, feast_bits, None),
     ("tripwire", Tripwire, 1, 0.0, tripwire_bits, None),
 ]
 
@@ -1723,6 +1910,9 @@ MOVE_VOLUMES.update({"crystal_drop3d": CrystalHit3D, "flytrap3d": Flytrap3D})
 
 # Le trappole che scattano nel duello: il foglio di libreria e' gia' la parte in piedi.
 MOVE_SHEETS.update({"latch_on": LatchOn})
+MOVE_SHEETS.update({"backlash": Backlash, "backlash3d_ground": part(Backlash, "ground"), "backlash3d_body": part(Backlash, "body")})
+MOVE_SHEETS.update({"backlash_burst": BacklashBurst, "backlash_burst3d_ground": part(BacklashBurst, "ground"), "backlash_burst3d_body": part(BacklashBurst, "body")})
+MOVE_VOLUMES.update({"backlash3d": Backlash3D, "backlash_burst3d": BacklashBurst3D})
 MOVE_VOLUMES.update({"latch_on3d": LatchOn3D})
 MOVE_SHEETS.update({"trap_snap": TrapSnap, "flytrap_snap": FlytrapSnap, "tripwire_snap": TripwireSnap, "puffball_snap": PuffballSnap})
 MOVE_VOLUMES.update({"trap_snap3d": TrapSnap3D, "flytrap_snap3d": FlytrapSnap3D, "tripwire_snap3d": TripwireSnap3D, "puffball_snap3d": PuffballSnap3D})
@@ -1732,6 +1922,8 @@ MOVE_LINKS = {
     "air/wind_shear": "wind_shear",
     "body/whiplash": "whiplash",
     "body/latch_on": "latch_on",
+    "body/backlash": "backlash",
+    "body/feast": "feast",
     "signatures/ravage": "ravage",
     "body/grapple": "grapple",
     "air/slipstream": "slipstream",
@@ -1762,4 +1954,4 @@ MOVE_LINKS = {
 
 # I fogli di libreria che non sono di una mossa sola (li sceglie il codice dai
 # dati di configurazione, non dal campo vfx_sheet): vanno comunque in libreria.
-MOVE_EXTRA_LIBRARY = ["contagion", "trap_snap", "flytrap_snap", "tripwire_snap", "puffball_snap"]
+MOVE_EXTRA_LIBRARY = ["backlash_burst", "contagion", "trap_snap", "flytrap_snap", "tripwire_snap", "puffball_snap"]

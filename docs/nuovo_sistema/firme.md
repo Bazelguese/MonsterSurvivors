@@ -4,7 +4,7 @@
 
 ## Riposte
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il furetto torna di scatto dal domatore e colpisce tutto quello che ha attorno, lasciando il fuoco a terra. Si usa anche in difesa.
 
@@ -42,9 +42,9 @@ Cosa non fa: non spinge via i nemici.
 | Allena | Difesa |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quando rende di più | fa sempre lo stesso danno | se il domatore è appena stato colpito, il colpo è molto più forte | È il senso del nome: rispondere. Nel duello lo fa già, nell’orda ancora no. |
 | Fuoco a terra | resta qualche secondo e lascia la bruciatura | uguale | Tiene libero il posto attorno al domatore. |
@@ -101,6 +101,10 @@ Le carte possono dare: più danno, area più grande, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Il falò (prepara), Il muro che morde (incassa).
+
 ### Deciso
 
 Se il domatore è appena stato colpito, Riposte fa molto più male. Anche nell’orda, non solo nel duello.
@@ -113,7 +117,7 @@ Se il domatore è appena stato colpito, Riposte fa molto più male. Anche nell�
 
 ## Flèche
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il furetto salta su un punto e ci piomba sopra in fiamme. Spende tutto l’Ardore: più ne aveva, più il colpo è enorme. Si usa anche in difesa.
 
@@ -151,9 +155,9 @@ Cosa non fa: non torna indietro: il furetto resta dov’è caduto.
 | Allena | Potenza |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quanto Ardore serve | lo spende tutto, anche se è poco | uguale | È la scelta che la rende bella: la usi adesso o aspetti? |
 | Prima di lanciarla | la mira mostra sempre la stessa area | la mira mostra l’area vera, con l’Ardore di adesso | Oggi non si capisce se vale la pena aspettare. Va visto prima di confermare. |
@@ -210,6 +214,10 @@ Le carte possono dare: più danno, più gittata, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa), Il falò (prepara).
+
 #### Da provare giocando
 
 - Se le stoccate normali scaldano abbastanza. Se scaldano troppo, la fiamma è sempre piena e la scelta sparisce.
@@ -218,7 +226,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Transfix
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La medusa spalanca il suo unico occhio: chi è davanti a lei resta fermo e non attacca. Nessun danno. Si usa anche in difesa.
 
@@ -256,9 +264,9 @@ Cosa non fa: non ferisce e non lascia lo stato dell’Acqua.
 | Allena | Difesa magica |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | chi è davanti a lei è stordito; dura di più a ogni stadio | uguale | È chiara, e cresce insieme alla medusa. |
 | Nel duello | il boss salta il prossimo attacco; dallo stadio 2 è anche rallentato, dal 3 anche scoperto | uguale | Funziona già bene. |
@@ -314,6 +322,10 @@ Le carte possono dare: dura di più, ventaglio più largo, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara), Fermi tutti (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -322,7 +334,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Maelstrom
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un gorgo si apre a terra e trascina i nemici verso il centro per qualche secondo. Si usa anche in difesa.
 
@@ -360,9 +372,9 @@ Cosa non fa: non ferma i nemici: finito il gorgo, ripartono.
 | Allena | Area |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | trascina verso il centro, senza danno | uguale | Il suo lavoro è raccogliere: al danno pensano gli altri. |
 | Stato | lascia il rallentato | uguale | Chi esce dal gorgo non scappa subito. |
@@ -419,6 +431,10 @@ Le carte possono dare: area più grande, tira più forte, dura di più.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara), Terra viva (fa crescere).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -427,7 +443,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Fault Line
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La talpa pianta gli artigli e apre una crepa dritta nel terreno: colpisce tutti quelli che ci stanno sopra. Si usa anche in difesa.
 
@@ -465,9 +481,9 @@ Cosa non fa: la crepa non blocca il passo: i nemici la attraversano.
 | Allena | Portata |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | La crepa, nell’orda | ferisce e sparisce | resta a terra qualche secondo: se intanto la talpa usa Undermine, si riapre e colpisce una seconda volta | Oggi le due firme fanno la stessa cosa, spendere la carica, e se usi una l’altra è debole. Così lavorano insieme. |
 | Prima di lanciarla | dice solo quanto fa al massimo | dice anche quanto farebbe adesso, con la carica che ha | Così sai se conviene aspettare. |
@@ -536,7 +552,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 ## Undermine
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La talpa sparisce sottoterra e rispunta sotto i nemici, con un colpo enorme. Spende tutta la carica. Si usa anche in difesa.
 
@@ -574,9 +590,9 @@ Cosa non fa: non colpisce niente mentre scava: solo dove rispunta.
 | Allena | Velocità di movimento |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | A chi fa più male | il doppio a chi è già a terra | uguale | Premia i compagni che fanno cadere i nemici. |
 | Con la crepa | niente di speciale | quando rispunta, la crepa di Fault Line si riapre | Lega le due firme fra loro. |
@@ -634,6 +650,10 @@ Le carte possono dare: più danno, area più grande, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa), Tutti giù (incassa).
+
 ### Dettagli decisi
 
 - Se mentre scava deve vedersi dove passa. Deciso di sì: una striscia di terra che si muove.
@@ -642,7 +662,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Unfurl
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La felce si srotola di colpo e strappa tutti i rovi attorno: l’onda ferisce i nemici e li spinge via. Più i rovi erano cresciuti, più è forte. Si usa anche in difesa.
 
@@ -680,9 +700,9 @@ Cosa non fa: non lascia niente a terra: i rovi strappati spariscono.
 | Allena | Potenza |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | I rovi | li strappa tutti, e più erano grandi più l’onda è forte | uguale | È la sua scelta: li lasci lì a pungere o li spendi adesso? |
 | Prima di lanciarla | dice solo quanto fa al massimo | accende i rovi che strapperebbe, e dice quanto farebbe adesso | I rovi sono sparsi: a occhio non si capisce quali conta. |
@@ -739,6 +759,10 @@ Le carte possono dare: più danno, area più grande, spinge più lontano.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Terra viva (incassa).
+
 ### Dettagli decisi
 
 - Se strappa anche i rovi messi con Bramble Patch. Deciso di sì, come oggi con tutti i rovi della lumaca.
@@ -747,7 +771,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Frond Fan
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La felce aperta lancia cinque foglie a ventaglio. Ferisce chi incontrano, e dove passano spuntano rovi già grandi. Si usa anche in difesa.
 
@@ -785,9 +809,9 @@ Cosa non fa: non ferma i nemici: i rovi pungono, ma si passa.
 | Allena | Area |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Le foglie | ognuna spinge il primo nemico che trova, poi trapassa gli altri sempre più debole | uguale | Si vede bene, e il primo che arriva viene fermato. |
 | I rovi | nascono dove passano le foglie, già cresciuti a metà; quelli che c’erano già diventano subito grandi | uguale | È il pezzo che la rende diversa da tutte le altre mosse a ventaglio. |
@@ -844,6 +868,10 @@ Le carte possono dare: più danno, una foglia in più, rovi più larghi.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Terra viva (prepara).
+
 ### Dettagli decisi
 
 - Se i nemici spinti devono finire sui rovi o fuori. Oggi vengono spinti lungo la foglia, quindi ci finiscono sopra. Abbiamo deciso di tenerlo così.
@@ -852,7 +880,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Wing Frenzy
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Le ali diventano invisibili da quanto battono in fretta: il battito va subito al massimo. Nessun danno. Si usa anche in difesa.
 
@@ -890,9 +918,9 @@ Cosa non fa: non aiuta i compagni: solo il colibrì.
 | Allena | Velocità d’attacco |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Il battito | va al massimo, poi ricomincia a calare | va al massimo e per qualche secondo non cala mai, nemmeno se lo spendi con Heartpiercer | Oggi è solo una scorciatoia: quello che dà, il colibrì se lo prende anche da solo. Così diventa un momento speciale. |
 | Nel duello | battito al massimo | battito al massimo, e il prossimo Heartpiercer non lo spende | La stessa idea dell’orda. |
@@ -948,6 +976,10 @@ Le carte possono dare: dura di più, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Mille colpi (fa crescere).
+
 ### Deciso
 
 Per qualche secondo il battito resta al massimo, anche se usi Heartpiercer. Nel duello il prossimo Heartpiercer non lo spende.
@@ -960,7 +992,7 @@ Per qualche secondo il battito resta al massimo, anche se usi Heartpiercer. Nel 
 
 ## Heartpiercer
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il colibrì parte come un ago e trafigge un nemico solo. Fa un danno enorme, il doppio sugli élite, e spende tutto il battito. Si usa anche in difesa.
 
@@ -998,9 +1030,9 @@ Cosa non fa: non colpisce chi sta in mezzo: va dritto a quello che hai scelto.
 | Allena | Potenza |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | A chi fa più male | il doppio sugli élite | uguale | È il suo mestiere: cacciare quelli grossi. |
 | Prima di lanciarla | dice solo quanto fa al massimo | dice anche quanto farebbe adesso, col battito che ha | Così sai se conviene aspettare. |
@@ -1057,6 +1089,10 @@ Le carte possono dare: più danno, più gittata, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa), Fermi tutti (incassa).
+
 ### Dettagli decisi
 
 - Se il battito deve restare un po’ quando il colpo finisce il nemico. Per ora no.
@@ -1065,7 +1101,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Blow a Fuse
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La coda si scarica tutta in una volta: una scossa attorno al lemure. Più la batteria era piena, più fa male e più arriva lontano. Si usa anche in difesa.
 
@@ -1103,9 +1139,9 @@ Cosa non fa: non dà Focus: la carica spesa qui è persa.
 | Allena | Area |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | La scelta | svuota la batteria in un colpo, invece di darti Focus | uguale | È chiara e pesa ogni volta: più mosse dopo, o danno adesso? |
 | Prima di lanciarla | dice solo quanto fa al massimo | mostra l’area vera e quanto farebbe adesso, con la batteria che ha | L’area può raddoppiare: va vista prima. |
@@ -1162,6 +1198,10 @@ Le carte possono dare: più danno, area più grande, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Mille colpi (prepara).
+
 #### Da provare giocando
 
 - Con la passiva Voltaggio elevato la batteria piena resta piena. Va provato se insieme è troppo.
@@ -1170,7 +1210,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Stormcatcher
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il lemure alza la coda e chiama i fulmini su di sé. Per qualche secondo cadono tutto attorno a lui, e ognuno gli ricarica la batteria. Si usa anche in difesa.
 
@@ -1208,9 +1248,9 @@ Cosa non fa: non si mira: i fulmini cadono solo attorno a lui.
 | Allena | Velocità d’attacco |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | fulmini attorno a lui per qualche secondo, e la batteria si riempie | uguale | È la sua mossa più bella da vedere, e serve a qualcosa anche dopo. |
 | Nel duello | due fulmini subito e due all’inizio dei prossimi due turni; ogni volta carica la batteria | uguale | Funziona già bene. |
@@ -1266,6 +1306,10 @@ Le carte possono dare: un fulmine in più, area più grande, dura di più.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Mille colpi (incassa).
+
 #### Da provare giocando
 
 - Se riempie troppo in fretta il Focus. Va provato: con l’orda fitta può ripagarsi da sola.
@@ -1274,7 +1318,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Bear Trap
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La tartaruga lancia a terra una tagliola. Scatta sul primo nemico che ci passa sopra: lo ferisce, lo blocca lì e lo aggancia. Si usa anche in difesa.
 
@@ -1312,9 +1356,9 @@ Cosa non fa: non attira nessuno: qualcuno deve passarci sopra.
 | Allena | Difesa |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Quante | fino a tre a terra insieme | uguale | Bastano per chiudere un passaggio. |
 | Su chi è già all’amo | scatta molto più forte | uguale | Premia chi mette due tagliole vicine. |
@@ -1371,6 +1415,10 @@ Le carte possono dare: più danno, blocca più a lungo, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Fermi tutti (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -1379,7 +1427,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Clamp Down
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un morso enorme davanti a sé. Su chi è all’amo fa quattro volte tanto. Si usa anche in difesa.
 
@@ -1417,9 +1465,9 @@ Cosa non fa: non aggancia, nell’orda: morde soltanto.
 | Allena | Potenza |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Mentre miri | non dice chi è all’amo | accende chi è all’amo e scrive “x4” su di lui | La differenza è enorme: devi vederla prima di confermare. |
 | Nel duello | più del doppio se il boss è agganciato, poi lo lascia andare | uguale | Funziona già bene. |
@@ -1474,6 +1522,10 @@ Le carte possono dare: più danno, cono più largo, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Un colpo solo (incassa), Fermi tutti (incassa).
+
 #### Da provare giocando
 
 - Se quattro volte tanto è troppo allo stadio 3, quando la luce aggancia da sola interi gruppi.
@@ -1482,7 +1534,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Third Eye
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 L’occhio sulla fronte si spalanca: i nemici davanti scappano terrorizzati e smettono di attaccare. Al tasso però viene fame. Nessun danno. Si usa anche in difesa.
 
@@ -1520,9 +1572,9 @@ Cosa non fa: non ferisce e non corrompe nessuno.
 | Allena | Affinità |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Chi colpisce | un cono davanti: scappano e non attaccano | uguale | È chiara, e toglie dai guai. |
 | Prima di lanciarla | dice solo che la fame sale | avvisa se la fame che dà lo farà uscire dalla sua zona | È l’unico rischio della mossa: devi saperlo prima. |
@@ -1579,6 +1631,10 @@ Le carte possono dare: cono più largo, durano di più, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
+### In quali archetipi serve
+
+Fermi tutti (prepara).
+
 #### Da provare giocando
 
 - Quanta fame dà. Oggi quasi metà barra.
@@ -1587,7 +1643,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Ravage
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una zampata che squarcia il terreno davanti a sé e lascia i nemici corrotti. Più il tasso ha fame, più fa male; poi è sazio. Si usa anche in difesa.
 
@@ -1625,9 +1681,9 @@ Cosa non fa: non spinge e non fa cadere nessuno.
 | Allena | Potenza |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Su chi scappa | colpisce solo davanti a sé: chi ha spaventato con Third Eye è già lontano | se davanti ci sono nemici terrorizzati, gli salta addosso e colpisce lì | Oggi le due firme si danno fastidio: una fa scappare i nemici che l’altra deve prendere. |
 | Prima di lanciarla | dice solo quanto fa al massimo | dice anche quanto farebbe adesso, con la fame che ha | Così sai se conviene aspettare. |
@@ -1683,6 +1739,10 @@ Il boss sta attaccando: il tasso gli salta addosso e lo graffia, e il colpo fa u
 Le carte possono dare: più danno, striscia più larga, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+### In quali archetipi serve
+
+Patto di sangue (prepara).
 
 ### Deciso
 

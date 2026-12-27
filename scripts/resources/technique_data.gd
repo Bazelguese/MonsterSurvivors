@@ -949,6 +949,9 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Powder Keg: se un'altra mossa del suo elemento tocca la carica prima del
 ## tempo, scoppia subito.
 @export var sparks_early: bool = false
+## Powder Keg: chi brucia prende in più tante volte il danno che la sua bruciatura
+## doveva ancora fargli, tutto subito, e smette di bruciare (0 = no).
+@export var eats_burn: float = 0.0
 ## Fa strong_bonus di danno in più (0.8 = +80%) a chi è già messo così; con
 ## strong_spends quello che lo indeboliva finisce (Water Jet, Downdraft...).
 @export var strong_against: Strong = Strong.NONE
@@ -1011,6 +1014,21 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var carries_tamer: bool = false
 ## Wind Shear: colpisce due volte chi ha almeno tanti stati diversi (0 = mai).
 @export var twice_states: int = 0
+## Backlash: finché dura si ricorda quanto danno è stato fermato a chi la porta (da
+## qualunque scudo). Quando si rompe o finisce, i nemici entro payback_radius prendono
+## damage: tutto se ha fermato almeno shield_share della sua vita, in proporzione se
+## meno. Se non ha fermato niente, niente.
+@export var pays_back: bool = false
+@export var payback_radius: float = 0.0
+## Come si vede lo scoppio (vuoto = l'onda di sempre).
+@export var payback_sheet: VfxSheet
+## Feast: ogni nemico già a terra che prende ridà tanta parte della vita massima
+## (0.02 = il 2%), fino a fallen_heal_max per lancio, a chi sta peggio fra il
+## mostro e il domatore. 0 = no.
+@export var fallen_heal: float = 0.0
+@export var fallen_heal_max: float = 0.0
+## La vita va a tutti e due, invece che a chi sta peggio (la sua alterazione).
+@export var fallen_heal_both: bool = false
 
 @export_group("Mosse comuni")
 ## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).

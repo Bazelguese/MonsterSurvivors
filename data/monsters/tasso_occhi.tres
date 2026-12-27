@@ -27,6 +27,7 @@
 [ext_resource type="Resource" path="res://data/values/tasso_occhi.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="a_feast"]
 [ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="n7_beam"]
 [ext_resource type="Resource" path="res://data/moves/body/latch_on.tres" id="n7_latch"]
 
@@ -74,6 +75,12 @@ planned_name = "Rend"
 script = ExtResource("m1_1")
 move = ExtResource("tech_2")
 planned_name = "Chomp"
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("m1_1")
+move = ExtResource("a_feast")
+planned_name = "Feast"
+level = 8
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
@@ -265,7 +272,7 @@ hunger_glow_strength = 0.9
 hunger_hunt_pulses = 3.0
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1"), SubResource("late_2")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")

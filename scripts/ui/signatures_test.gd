@@ -3,7 +3,8 @@ extends CommonMovesTest
 ## Le firme riviste col passo N7 (docs/nuovo_sistema/firme.md), lanciate dalla squadra
 ## vera e mirate nel Focus: Riposte, Flèche, Fault Line, Undermine, Wing Frenzy,
 ## Heartpiercer, Blow a Fuse, Unfurl, Clamp Down, Third Eye e Ravage. In più Latch On,
-## la presa del tasso, e le mosse che arrivano con lo stadio.
+## la presa del tasso, le mosse che arrivano con lo stadio, Backlash, Feast e il fuoco che
+## Powder Keg si prende.
 ## Scena: scenes/tests/test_signatures.tscn. Dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --half=0|1         metà squadra: 0 furetto, talpa, colibrì e lemure; 1 gli altri
@@ -12,10 +13,10 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const TEAMS: Array = [[KEY_X, KEY_1, KEY_3, KEY_5, KEY_6, KEY_ENTER, KEY_ENTER, KEY_ENTER], [KEY_X, KEY_4, KEY_7, KEY_8, KEY_2, KEY_ENTER, KEY_ENTER, KEY_ENTER]]
-const HALVES: Array = [["riposte", "crepa", "battito", "adesso"], ["rovi", "amo", "fame", "balzo", "presa", "elenchi"]]
-const HALF_CHECKS: PackedInt32Array = [26, 24]
-const MOVES: Array = [["riposte", "fleche", "fault_line", "undermine", "wing_frenzy", "heartpiercer", "blow_a_fuse"], ["unfurl", "clamp_down", "third_eye", "ravage", "../body/latch_on"]]
-const OWNERS: Array = [[0, 0, 1, 1, 2, 2, 3], [1, 2, 3, 3, 3]]
+const HALVES: Array = [["riposte", "crepa", "battito", "adesso", "fuoco"], ["rovi", "amo", "fame", "balzo", "presa", "elenchi", "contraccolpo", "banchetto"]]
+const HALF_CHECKS: PackedInt32Array = [28, 33]
+const MOVES: Array = [["riposte", "fleche", "fault_line", "undermine", "wing_frenzy", "heartpiercer", "blow_a_fuse", "../fire/powder_keg"], ["unfurl", "clamp_down", "third_eye", "ravage", "../body/latch_on", "../body/backlash", "../body/feast"]]
+const OWNERS: Array = [[0, 0, 1, 1, 2, 2, 3, 0], [1, 2, 3, 3, 3, 2, 3]]
 const MOLE: int = 1
 const HUMMER: int = 2
 const LEMUR: int = 3
@@ -352,6 +353,133 @@ func _test_presa() -> void:
 	await _frames(20)
 	_check(_near(_horde._armor_bonus[foe], 0.3, 0.01), "con l'alterazione chi tiene prende il 30% in più", _horde._armor_bonus[foe])
 	await _frames(roundi(move.stun_seconds * 60.0))
+	await _clear()
+
+
+# --- Powder Keg si prende il fuoco ---
+
+func _test_fuoco() -> void:
+	var name: String = "../fire/powder_keg"
+	var move: TechniqueData = _live(FERRET, name)
+	await _ready_again(FERRET)
+	var at: Vector2 = _at(FERRET) + Vector2(4.0, 0.0)
+	var cold: int = _place(at)
+	var hot: int = _place(at + Vector2(0.0, 1.0))
+	await _launch(FERRET, name, at, at)
+	await _frames(roundi(move.fuse_seconds * 60.0) - 6)
+	_horde._status[hot] |= Horde.STATUS_BURN
+	_horde._burn_left[hot] = 5.0
+	_horde._burn_dps[hot] = 20.0
+	_horde._burn_steps[hot] = 1
+	var left: float = 0.0
+	for k: int in 40:
+		if _horde._status[hot] & Horde.STATUS_BURN == 0:
+			break
+		left = _horde._burn_left[hot]
+		await _frames(1)
+	var plain: float = LIFE - _horde._hp[cold]
+	var burned: float = 20.0 * (5.0 - left)
+	var more: float = LIFE - _horde._hp[hot] - plain - burned
+	_check(plain > 0.0 and _near(more, 20.0 * left * move.eats_burn, 2.0), "Powder Keg: chi brucia prende subito il fuoco che gli restava, x%s" % move.eats_burn, [plain, more, 20.0 * left])
+	_check(_horde._status[hot] & Horde.STATUS_BURN == 0, "e si spegne")
+	await _clear()
+
+
+# --- Backlash ---
+
+func _test_contraccolpo() -> void:
+	var name: String = "../body/backlash"
+	var move: TechniqueData = _live(TURTLE, name)
+	await _ready_again(TURTLE)
+	_health.on_squad_healed()
+	_tamer.on_heal_requested(1.0)
+	_tamer._vulnerability = 1.0
+	var foe: int = _place(_tamer_at() + Vector2(2.0, 0.0))
+	var far: int = _place(_tamer_at() + Vector2(move.payback_radius + 3.0, 0.0))
+	await _launch(TURTLE, name, _tamer_at(), _tamer_at())
+	await _frames(3)
+	await _photo("backlash")
+	_check(_horde._hp[foe] == LIFE, "Backlash: al lancio non colpisce")
+	var hp: int = _tamer.hp
+	var whole: float = _tamer.data.max_hp * move.shield_share
+	_tamer.take_damage(whole * 0.5)
+	_check(_tamer.hp == hp and _horde._hp[foe] == LIFE, "lo scudo ferma il colpo, e aspetta", [hp, _tamer.hp])
+	_strikes.clear()
+	_tamer.take_damage(whole * 0.5 + 0.1)
+	await _frames(2)
+	await _photo("backlash_torna")
+	var struck: AttackInfo = _strike_of("Backlash")
+	_check(struck != null and _near(struck.damage, move.damage, move.damage * 0.35) and _horde._hp[foe] < LIFE and _horde._hp[far] == LIFE, "rotto, restituisce tutto a chi è vicino", [struck.damage if struck != null else -1.0, move.damage])
+	var full: float = struck.damage if struck != null else 0.0
+	# A scudo mezzo pieno, quando scade.
+	await _ready_again(TURTLE)
+	await _launch(TURTLE, name, _tamer_at(), _tamer_at())
+	await _frames(3)
+	_tamer.take_damage(whole * 0.5)
+	_strikes.clear()
+	await _until(func() -> bool: return _strike_of("Backlash") != null, roundi(move.duration * 60.0) + 60)
+	struck = _strike_of("Backlash")
+	_check(struck != null and _near(struck.damage, full * 0.5, 1.5), "se scade restituisce solo quello che ha fermato", [struck.damage if struck != null else -1.0, full * 0.5])
+	# Su un mostro, e senza colpi.
+	await _ready_again(TURTLE)
+	await _launch(TURTLE, name, _at(BADGER), _at(BADGER))
+	await _frames(3)
+	_strikes.clear()
+	_health.on_monster_struck(BADGER, LIFE * 0.01, null, true)
+	await _frames(2)
+	_check(_strike_of("Backlash") != null, "sul mostro: rotto dal colpo di un élite, restituisce")
+	_health.on_squad_healed()
+	await _ready_again(TURTLE)
+	await _launch(TURTLE, name, _tamer_at(), _tamer_at())
+	_strikes.clear()
+	await _frames(roundi(move.duration * 60.0) + 60)
+	_check(_strike_of("Backlash") == null, "se non ferma niente non succede niente")
+	_tamer.on_heal_requested(1.0)
+	await _clear()
+
+
+# --- Feast ---
+
+func _test_banchetto() -> void:
+	var name: String = "../body/feast"
+	var move: TechniqueData = _live(BADGER, name)
+	_health.on_squad_healed()
+	_tamer.on_heal_requested(1.0)
+	await _ready_again(BADGER)
+	var home: Vector2 = _at(BADGER)
+	var up: int = _place(home + Vector2(1.6, 0.4))
+	var down: int = _place(home + Vector2(1.6, -0.4))
+	_horde._state[down] = Horde.STATE_DOWNED
+	_horde._down_left[down] = 5.0
+	_tamer.take_damage(_tamer.data.max_hp * 0.5)
+	var hp: int = _tamer.hp
+	_strikes.clear()
+	# Gli attacchi base degli altri, che possono partire nello stesso momento, non c'entrano.
+	_horde._hp[up] = LIFE
+	_horde._hp[down] = LIFE
+	await _launch(BADGER, name, home, home + Vector2(2.0, 0.0))
+	var plain: float = LIFE - _horde._hp[up]
+	var fallen: float = LIFE - _horde._hp[down]
+	await _frames(3)
+	await _photo("feast")
+	_check(plain > 0.0 and _near(fallen / plain, move.downed_damage_multiplier * _horde.combat_config.downed_damage_taken * (1.0 + _horde._downed_bonus), 0.05), "Feast: chi è a terra prende il doppio", [plain, fallen])
+	_check(_tamer.hp - hp == roundi(_tamer.data.max_hp * move.fallen_heal) or absi(_tamer.hp - hp - roundi(_tamer.data.max_hp * move.fallen_heal)) <= 1, "e il domatore, che sta peggio, recupera", [hp, _tamer.hp])
+	# Tanti a terra: c'è un massimo; e stavolta sta peggio il tasso.
+	await _clear()
+	_tamer.on_heal_requested(1.0)
+	_health.on_monster_struck(BADGER, _health.max_life_of(BADGER) * 0.3, null, true)
+	home = _at(BADGER)
+	for k: int in 14:
+		var i: int = _place(home + Vector2(1.7, 0.0).rotated((k - 6.5) * 0.08))
+		_horde._state[i] = Horde.STATE_DOWNED
+		_horde._down_left[i] = 5.0
+	await _ready_again(BADGER)
+	var life: float = _health.life_of(BADGER)
+	await _launch(BADGER, name, home, home + Vector2(2.0, 0.0))
+	await _frames(3)
+	var back: float = (_health.life_of(BADGER) - life) / _health.max_life_of(BADGER)
+	_check(_near(back, move.fallen_heal_max, 0.01), "con tanti nemici non passa il massimo, e se sta peggio lui la vita è sua", [back, move.fallen_heal_max])
+	_health.on_squad_healed()
 	await _clear()
 
 

@@ -196,17 +196,19 @@ Deciso: su un élite, tutto quello che non è danno vale metà. Il danno resta i
 - Transfix lo ferma, ma per metà del tempo.
 - Sea Spray lo rallenta, ma non lo lascia quasi fermo come gli altri.
 
-### Oggi nel gioco
+### Nel gioco
+
+È così dal passo 5, per ogni élite: anche i guardiani, la creatura rara e il Colosso.
 
 | | |
 | --- | --- |
-| Spinte | Non lo spostano per niente |
-| Stordimento e paura | Durano come sui nemici comuni |
-| Confusione | Dura metà |
+| Prima | Le spinte non lo spostavano, stordimento e paura duravano come sui nemici comuni |
+| Adesso | Tutto a metà |
+| Restano interi | Bruciatura, carico, corrotto e armatura rotta, perché sono danno |
 
 ### Il rovescio
 
-- Lo stordimento sugli élite diventa più debole di oggi. In cambio funzionano tutte le mosse che spostano, che oggi su di loro non fanno niente.
+- Lo stordimento sugli élite diventa più debole di prima. In cambio funzionano tutte le mosse che spostano, che prima su di loro non facevano niente.
 - Una mossa può avere una regola sua, se è scritta sulla sua carta.
 
 Le altre regole che valgono sempre sono in Regole uguali per tutte le mosse.
@@ -309,7 +311,7 @@ Il danno di partenza è lo stesso con tutte e tre.
 
 ## Rialzare un mostro a terra
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Come torna in piedi un mostro rimasto senza vita.
 
@@ -319,7 +321,7 @@ Si rialza da solo dopo dieci secondi, o prima se il domatore gli sta vicino. Qui
 
 ### Nel duello
 
-Resta a terra finché qualcuno non lo rialza. Nel gioco di oggi lo fanno solo due mosse d’Acqua, Hot Spring ed Ebb Tide, e l’ordine Soccorri del domatore. Senza un mostro d’Acqua in squadra resta solo Soccorri, una volta per duello.
+Resta a terra finché qualcuno non lo rialza. Nel gioco di oggi lo fanno Ebb Tide e l’ordine Soccorri del domatore, una volta per duello. Hot Spring non più. Lecca ferite arriva col passo 6, Gill Tide più avanti.
 
 Deciso: lo rialza solo una cura data a uno solo, quello che scegli tu. Chi cura tutti insieme non rialza.
 

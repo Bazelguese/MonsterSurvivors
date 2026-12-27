@@ -130,7 +130,7 @@ Lo stato del Fulmine. Chi ce l’ha: il prossimo colpo che prende fa scattare un
 | | |
 | --- | --- |
 | Nell’orda | Il prossimo colpo che prende fa scattare una scarica attorno a lui |
-| Nel duello | Ogni colpo della squadra consuma una carica e fa una scarica |
+| Nel duello | Ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso giro ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
 
 ### Chi lo mette
 

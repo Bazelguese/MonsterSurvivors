@@ -4,7 +4,7 @@
 
 ## Wing Buffet
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un battito d’ali che spinge via un gruppo di nemici. Nessun danno.
 
@@ -42,9 +42,9 @@ Cosa non fa: non ferisce e non lascia il segno.
 | Allena | Velocità di movimento |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco | nessuno | Il suo lavoro è spingere. Il danno era poco e la faceva sembrare un colpo debole. |
 | Stato | lascia quello dell’elemento delle ali | nessuno | Gli stati li mettono i Disturbi. |
@@ -166,6 +166,10 @@ Le carte possono dare: spinge più lontano, ventaglio più largo, ricarica più 
 
 Come può cambiare: Parte tutto attorno a sé, ma spinge meno.
 
+### In quali archetipi serve
+
+Terra viva (fa crescere), Tutti giù (prepara).
+
 ### Dettagli decisi
 
 - Le ali di fuoco e le ali di vento spingono uguale. Se vuoi che si sentano diverse, la mossa può lasciare il segno dell’elemento delle ali, senza danno. Deciso di no: spinge e basta, come abbiamo deciso.
@@ -174,7 +178,7 @@ Come può cambiare: Parte tutto attorno a sé, ma spinge meno.
 
 ## Feather Dart
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una piuma che trapassa tutta la fila, resta piantata in fondo e poi torna indietro.
 
@@ -212,9 +216,9 @@ Cosa non fa: non spinge e non mette stati.
 | Allena | Portata |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Ritorno | solo nel duello | anche nell’orda | La mossa deve fare la stessa cosa nelle due parti del gioco. |
 | Stato | lascia quello dell’elemento | solo il segno | È un Colpo: toglie vita, e basta. |
@@ -301,6 +305,10 @@ Le carte possono dare: più danno, va più lontano, torna prima.
 
 Come può cambiare: La piuma è più lenta e più grossa.
 
+### In quali archetipi serve
+
+Fermi tutti (incassa).
+
 #### Da provare giocando
 
 - Dopo quanto torna, nell’orda.
@@ -309,7 +317,7 @@ Come può cambiare: La piuma è più lenta e più grossa.
 
 ## Whiplash
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una frustata dritta davanti a sé. Con la punta fa molto più male.
 
@@ -347,9 +355,9 @@ Cosa non fa: non spinge e non mette stati.
 | Allena | Ricarica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nel duello | più forte se è l’ultima azione del turno | più forte se il boss è spiazzato | Oggi basta usarla per ultima, senza l’aiuto di nessuno. Così invece segue la regola nuova: chi prepara non chiude. |
 | Stato | lascia quello dell’elemento | solo il segno | È un Colpo: toglie vita, e basta. |
@@ -481,7 +489,7 @@ Come può cambiare: La punta tira il nemico verso il mostro.
 
 ## Tail Sweep
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La coda gira tutto attorno e torna indietro: colpisce due volte chi è vicino.
 
@@ -518,9 +526,9 @@ Cosa non fa: non spinge più via i nemici.
 | Allena | Area |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Spinta | spinge via tutti | nessuna | Colpiva e spingeva: due lavori. Spingere è di Wing Buffet e Spallata. |
 | Colpi | uno nell’orda, due nel duello | due in tutte e due | Senza la spinta i nemici restano lì, e il ritorno li prende di nuovo. |
@@ -654,7 +662,7 @@ Come può cambiare: Il secondo colpo è molto più largo del primo.
 
 ## Chomp
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un morso solo, forte. Se il nemico ha già addosso lo stato dello stesso elemento, fa molto più male.
 
@@ -692,9 +700,9 @@ Cosa non fa: non trattiene, non cura e non mette stati.
 | Allena | Potenza |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Stato | lascia quello dell’elemento | solo il segno | È un Colpo. Prima si preparava la strada da solo: il primo morso metteva lo stato, il secondo ne approfittava. Ora lo stato deve arrivare da un’altra mossa. |
 | Bonus | più danno se il nemico ha già lo stato dell’elemento del morso | uguale | Lo hai deciso tu, e funziona: un morso di Fuoco morde di più chi brucia. |
@@ -845,7 +853,7 @@ Fonti sugli animali veri: il morso del barracuda.
 
 ## Latch On
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Il mostro azzanna un nemico e non lo molla: restano fermi tutti e due. Nessun danno.
 
@@ -981,6 +989,10 @@ Le carte possono dare: tiene più a lungo, più gittata, ricarica più breve.
 
 Come può cambiare: Mentre tiene, il nemico prende più danno dai compagni.
 
+### In quali archetipi serve
+
+Fermi tutti (prepara).
+
 ### Deciso
 
 La mossa si tiene, al posto di Snap.
@@ -995,7 +1007,7 @@ Fonti sugli animali veri: le mandibole delle formiche soldato.
 
 ## Flurry
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Tanti graffi piccoli e velocissimi sullo stesso nemico.
 
@@ -1033,9 +1045,9 @@ Cosa non fa: non mette stati e non prende chi sta attorno.
 | Allena | Velocità d’attacco |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Stato | lascia quello dell’elemento | solo il segno | È un Colpo: toglie vita, e basta. |
 | Nel duello | se il boss è Carico, ogni graffio può far scattare una scarica | uguale | È il motivo per cui conviene fare tanti colpi piccoli invece di uno grosso. |
@@ -1141,6 +1153,10 @@ Le carte possono dare: più danno, un graffio in più, ricarica più breve.
 
 Come può cambiare: Un graffio in più per ogni altra mossa della raffica. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Mille colpi (incassa).
+
 #### Da provare giocando
 
 - Da sola è debole apposta. Coi numeri va vista insieme a Carico, che può arrivare a tre scariche.
@@ -1151,7 +1167,7 @@ Fonti sugli animali veri: le unghie del ghepardo.
 
 ## Rend
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Una zampata larga che riapre le ferite: chi sta già perdendo vita ne perde subito altra.
 
@@ -1189,9 +1205,9 @@ Cosa non fa: non mette ferite nuove: riapre quelle che ci sono.
 | Allena | Affinità |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | una zampata e basta | riapre le ferite, come nel duello | Le ferite si riaprivano solo nel duello. Così la mossa è la stessa in tutti e due i posti, e la impari una volta sola. |
 | Stato | lascia quello dell’elemento | solo il segno | È un Colpo: toglie vita, e basta. |
@@ -1322,11 +1338,15 @@ Le carte possono dare: più danno, cono più largo, ricarica più breve.
 
 Come può cambiare: Lo stato che il nemico ha già riparte da capo. Così Rend servirebbe con tutti gli elementi, non solo con chi fa danno nel tempo.
 
+### In quali archetipi serve
+
+Terra viva (incassa), Il falò (incassa).
+
 ---
 
 ## Evil Eye
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Fissa un nemico solo, anche da lontano: gli lascia il suo stato, e tutti gli stati che ha durano il doppio. Nessun danno.
 
@@ -1363,9 +1383,9 @@ Cosa non fa: non ferisce e non lascia il segno.
 | Allena | Difesa magica |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco | nessuno | È un Disturbo. Il danno era così poco che la faceva sembrare un colpo debole. |
 | Cosa raddoppia | solo lo stato che lascia lei | tutti gli stati del nemico | Così è diversa da Stuzzica, e serve anche ai compagni: allunga pure gli stati che hanno messo loro. |
@@ -1484,6 +1504,10 @@ Le carte possono dare: più gittata, stato più lungo, ricarica più breve.
 
 Come può cambiare: Chi è fissato, cadendo, passa i suoi stati al nemico più vicino.
 
+### In quali archetipi serve
+
+Il miscuglio (fa crescere), Fermi tutti (fa crescere), Il falò (fa crescere).
+
 ### Dettagli decisi
 
 - Con quale regola un occhio conta come arma: qui ho scelto quelli che brillano, che sono unici o che sono più di due. Abbiamo deciso di tenere questa regola.
@@ -1492,7 +1516,7 @@ Come può cambiare: Chi è fissato, cadendo, passa i suoi stati al nemico più v
 
 ## Eye Beam
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un raggio sottile e lungo che trapassa tutto: anche chi resiste al tuo elemento prende il danno pieno.
 
@@ -1530,9 +1554,9 @@ Cosa non fa: non aumenta il danno contro chi è debole più di quanto facciano l
 | Allena | Portata |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Nell’orda | un raggio e basta | la resistenza dei nemici non conta, come nel duello | Oggi succede solo nel duello. Così la mossa è la stessa nei due posti, e ha un motivo per esserci: altre mosse in linea ci sono già. |
 | Stato | lascia quello dell’elemento | solo il segno | È un Colpo: toglie vita, e basta. |
@@ -1635,7 +1659,7 @@ Come può cambiare: Non trapassa più, ma fa molto più danno al primo nemico. O
 
 ## Battering Ram
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il mostro carica dritto: ferisce chi incontra e lo sposta di lato, aprendo una strada in mezzo all’orda.
 
@@ -1673,9 +1697,9 @@ Cosa non fa: non mette stati e, nel duello, non prepara il boss per un compagno.
 | Allena | Velocità di movimento |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | medio | un po’ meno | È la regola delle miste: fa due cose, quindi ognuna è più debole di una mossa che ne fa una sola. |
 | Spinta | spinge da parte di poco | li manda ai lati e lascia libero il passaggio | Così il domatore può uscire da un cerchio di nemici. |
@@ -1788,6 +1812,10 @@ Spallata spinge e basta, da vicino, ma più forte. Battering Ram va più lontano
 Le carte possono dare: più danno, carica più lunga, ricarica più breve.
 
 Come può cambiare: Carica corta la metà, ma sposta il doppio. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Tutti giù (prepara).
 
 ### Deciso
 
@@ -1960,7 +1988,7 @@ Come può cambiare: Mentre protegge, chi colpisce il domatore viene spinto via.
 
 ## Tangle
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Rami, fronde o fasce si allungano in avanti e tengono fermi tutti quelli che prendono. Si usa anche in difesa. Nessun danno.
 
@@ -1997,9 +2025,9 @@ Cosa non fa: non ferisce, non sposta e non lascia il segno.
 | Allena | Vita |
 | Intervento | Sì |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | pochissimo | nessuno | È un Disturbo: il suo lavoro è trattenere. |
 | Nell’orda | stordisce per un attimo | uguale, ma più a lungo di Shriek | Shriek ferma tutti attorno per poco. Questa prende solo chi è davanti, quindi può tenere di più. |
@@ -2092,6 +2120,10 @@ Le carte possono dare: cono più largo, tiene più a lungo, ricarica più breve.
 
 Come può cambiare: Cono largo il doppio, ma tiene la metà. Oggi nel gioco è così.
 
+### In quali archetipi serve
+
+Fermi tutti (prepara).
+
 #### Da provare giocando
 
 - È vicina a Shriek. Se giocando sembrano uguali, ne resta una sola.
@@ -2100,7 +2132,7 @@ Come può cambiare: Cono largo il doppio, ma tiene la metà. Oggi nel gioco è c
 
 ## Grapple
 
-È nel gioco. Questa versione rifinita è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Afferra un nemico lontano e lo trascina vicino al mostro. Nessun danno.
 
@@ -2138,9 +2170,9 @@ Cosa non fa: non ferisce e non lascia il segno. Quando il nemico è arrivato, è
 | Allena | Velocità di movimento |
 | Intervento | No |
 
-### Cosa cambia rispetto a oggi
+### Cosa cambia rispetto a prima
 
-| Cosa | Oggi | Rifinita | Perché |
+| Cosa | Prima | Adesso | Perché |
 | --- | --- | --- | --- |
 | Danno | poco | nessuno | Il suo lavoro è spostare. Il danno era poco. |
 | Stato | lascia quello dell’elemento | nessuno | Gli stati li mettono i Disturbi. |
@@ -2230,6 +2262,10 @@ Hoist prende un nemico vicino e lo lancia lontano. Grapple fa il contrario.
 Le carte possono dare: più gittata, tira più in fretta, ricarica più breve.
 
 Come può cambiare: Afferra due nemici insieme, ma li trascina più piano. Oggi nel gioco è così.
+
+### In quali archetipi serve
+
+Terra viva (fa crescere).
 
 ### Contro un élite
 
@@ -2742,3 +2778,292 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 - Chiede due clic: il nemico e il punto. Se è scomodo, lo lancia sempre lontano dal domatore.
 
 Fonti sugli animali veri: come lottano gli scarabei col corno, lotta fra cervi.
+
+---
+
+## Backlash
+
+È nel gioco così, nell’orda e nel duello
+
+Uno scudo che si ricorda ogni colpo. Quando si rompe o finisce, restituisce tutto in una volta. Si usa anche in difesa.
+
+In italiano: Contraccolpo. È una mossa di corpo: serve la parte giusta, e la imparano 5 mostri. È una Difesa e un Colpo insieme, quindi è mista: ferma un colpo prima che faccia male e toglie vita ai nemici.
+
+### Quando usarla
+
+#### Conviene se
+
+- sai chi verrà colpito
+- il boss sta per tirare un colpo grosso
+- nell’orda il domatore è circondato
+
+#### Non conviene se
+
+- nessuno sta per essere colpito: non succede niente
+- devi salvare uno da un colpo enorme: Riparo tiene di più
+
+Cosa non fa: non cura, non sposta e non fa niente se non ferma nemmeno un colpo.
+
+#### Backlash
+
+| | |
+| --- | --- |
+| Gruppo | Di corpo: corpo e guscio |
+| Tipo | Mista |
+| Scheletro | Difesa e Colpo |
+| Danno | Sì, ma solo se ha fermato qualcosa |
+| Elemento | Quello del corpo |
+| Natura | Fisica |
+| Su chi | Un alleato, domatore compreso |
+| Durata | Finché si rompe o scade |
+| Peso | Media |
+| Cresce con | Affinità lo scudo, Potenza il colpo |
+| Allena | Difesa |
+| Intervento | Sì |
+
+### Perché questa mossa
+
+Al Muro che morde mancava il morso: si difendeva bene, ma ci metteva troppo a vincere. Qui difendersi bene è attaccare: più il colpo era brutto, più forte torna indietro. Hedgehog punge chi lo tocca, sempre uguale; nessun’altra mossa rende quello che hai fermato.
+
+### Chi la impara e chi no
+
+Decise con le tre domande. Chi non è in elenco non ha quella parte, o ce l’ha appena accennata. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+
+#### Tartaruga
+
+Sì, livello 4 nel gioco
+
+Guscio di metallo già al primo stadio. È la mossa che racconta come combatte. L’idea era dall’inizio, ma le sue sei mosse d’inizio sono già tutte prese.
+
+#### Talpa
+
+Sì, dallo stadio 2 nel gioco
+
+Dallo stadio 2 ha la schiena di pietra. Copre un compagno da lontano, quindi può restare sotto terra e continuare a caricarsi.
+
+#### Scarabeo
+
+Sì, dallo stadio 2 nuovo
+
+La corazza dura arriva con lo stadio 2. Non deve fermarsi: lo scudo va su un compagno.
+
+#### Formica corazzata
+
+Sì, dallo stadio 2 solo dal disegno
+
+Il guscio diventa di pietra allo stadio 2. È nata per reggere i colpi.
+
+#### Lombrico
+
+Sì, dallo stadio 2 nuovo
+
+Sta già accanto al domatore, e gli anelli gli fanno da muro.
+
+#### Squalo
+
+No nuovo
+
+La pressione gli serve per colpire, non per coprire. Con Battering Ram ha già il suo modo di usare il corpo.
+
+#### Istrice
+
+No solo dal disegno
+
+Ha le punte, non una corazza. Per lui c’è Hedgehog.
+
+### Effetto
+
+Nell’orda. Scegli chi coprire. Lo scudo tiene il 20% della sua vita, per 7 secondi: è più piccolo di quello di Riparo. Quando si rompe o scade, scoppia e ferisce tutti quelli attorno: più ha fermato, più fa male. Per esempio copri il domatore in mezzo alla folla: i colpi che non ha preso tornano addosso a chi glieli ha dati.
+
+| | |
+| --- | --- |
+| Mira | scegli l’alleato |
+| Gittata | tutto il campo |
+| Area | un cerchio attorno a chi è coperto |
+| Ricarica | media |
+| Carattere | Spalla: la mossa dopo nella raffica è molto più grande |
+
+Nel duello. Resta fino alla fine del turno del boss, e tiene il 20% della vita. All’inizio del tuo turno dopo il boss prende tutto indietro in un colpo solo: fino a 34 danni, se lo scudo si è consumato tutto.
+
+| | |
+| --- | --- |
+| Ruolo | spinge |
+| Costo | medio |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole all’elemento |
+
+### Come Intervento
+
+È il suo momento migliore, perché sai già chi verrà colpito. Per esempio il boss punta la medusa: la tartaruga le mette lo scudo, il colpo ne perde un pezzo, e subito dopo quel pezzo torna al boss. Se la tartaruga ha già agito, scudo e contraccolpo valgono metà.
+
+### Si combina con
+
+- Honeypot e le esche: più colpi arrivano lì, più lo scudo si carica.
+- Can Opener: con l’armatura rotta il contraccolpo fa più male.
+
+### Da non confondere
+
+- Riparo è uno scudo e basta: più grande, e lo imparano tutti.
+- Riposte colpisce comunque, e di più se un compagno le ha prese. Backlash dipende solo da quanto ha fermato.
+
+### Come cresce
+
+Le carte possono dare: scudo più forte, restituisce di più, ricarica più breve.
+
+Come può cambiare: Lo scudo è la metà, ma restituisce il doppio.
+
+#### Da provare giocando
+
+- Se 34 danni nel duello, e il 20% di vita coperta, sono giusti.
+- Un colpo fermato torna una volta sola, anche se su quell’alleato ci sono due di questi scudi.
+
+---
+
+## Feast
+
+È nel gioco così, nell’orda e nel duello
+
+Morde tutti quelli davanti. Chi trova a terra lo morde molto più forte, e recupera vita: per sé o per il domatore, chi dei due sta peggio.
+
+In italiano: Banchetto. È una mossa di corpo: serve la parte giusta, e la imparano 8 mostri. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno ha appena buttato giù un gruppo
+- nel duello il boss è a terra
+- chi morde o il domatore è ferito
+
+#### Non conviene se
+
+- sono tutti in piedi: è un morso normale, e non cura
+- il bersaglio è uno solo, e ha già lo stato giusto: meglio Chomp
+
+Cosa non fa: non fa cadere nessuno, non cura gli altri mostri e non rialza chi è a terra.
+
+#### Feast
+
+| | |
+| --- | --- |
+| Gruppo | Di corpo: morso |
+| Tipo | Mista |
+| Scheletro | Colpo e Cura |
+| Danno | Sì |
+| Elemento | Quello della bocca |
+| Natura | Fisica |
+| Su chi | I nemici vicini, davanti |
+| Durata | Subito |
+| Peso | Media |
+| Cresce con | Potenza il colpo, Affinità la cura |
+| Allena | Vita |
+| Intervento | No |
+
+### Perché questa mossa
+
+In Tutti giù tanti mostri sanno far cadere i nemici, ma prima solo la Talpa ne approfittava davvero. E nessun’altra mossa fa danno e cura insieme.
+
+### Chi la impara e chi no
+
+Decise con le tre domande. Chi non è in elenco non ha quella parte, o ce l’ha appena accennata. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+
+#### Tartaruga
+
+Sì, livello 8 nel gioco
+
+Bocca aperta in tutti gli stadi. Sta in prima fila e prende tanti colpi: recuperare vita le serve. Al livello 6 impara già altre mosse.
+
+#### Tasso
+
+Sì, livello 8 nel gioco
+
+Mangiare è la sua storia. Non gli toglie la fame, però: quella resta a Chomp e Ravage.
+
+#### Barracuda
+
+Sì, livello 6 nuovo
+
+Un cacciatore che torna sulla preda ferita.
+
+#### Squalo
+
+Sì, livello 6 nuovo
+
+Uno squalo che si butta su chi è già a terra non ha bisogno di spiegazioni.
+
+#### Formica corazzata
+
+Sì, livello 6 solo dal disegno
+
+Mandibole grandi già al primo stadio.
+
+#### Leone
+
+Sì, dallo stadio 3 nuovo
+
+La bocca si apre allo stadio 3.
+
+#### Ghepardo
+
+Sì, dallo stadio 3 solo dal disegno
+
+Le zanne arrivano allo stadio 3. Raggiunge la preda e la finisce a terra.
+
+#### Axolotl
+
+Sì, dallo stadio 3 nuovo
+
+Il ghigno coi denti arriva allo stadio 3.
+
+#### Lombrico
+
+No nuovo
+
+Ha dentini piccoli, in una bocca rotonda: morde uno alla volta. Per lui c’è Chomp.
+
+#### Pipistrello
+
+No nuovo
+
+Afferra i nemici e li porta in alto: se mangia a terra, non vola. Per lui c’è Chomp.
+
+### Effetto
+
+Nell’orda. Morde in un arco corto. Per esempio la talpa batte a terra e cadono in dieci: il tasso ci passa sopra coi denti. Ogni nemico a terra ridà l’1,5% della vita, al massimo il 9% per morso. La prende chi sta peggio fra lui e il domatore: nell’orda i nemici normali feriscono solo il domatore, quindi di solito serve a lui.
+
+| | |
+| --- | --- |
+| Mira | un arco corto, verso il cursore |
+| Gittata | corta |
+| Area | tutti quelli davanti |
+| Ricarica | media |
+| Carattere | Raccolto: se è l’ultima della raffica, ogni nemico che muore ridà Focus |
+
+Nel duello. Un morso medio. Se il boss è a terra fa il doppio, e chi sta peggio fra chi morde e il domatore recupera il 12% della vita.
+
+| | |
+| --- | --- |
+| Ruolo | spinge |
+| Costo | medio |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole all’elemento |
+
+### Si combina con
+
+- Tremor e Wing Buffet: buttano giù il gruppo.
+- Sinkhole: chi ci cade non si rialza, e tu mangi con calma.
+
+### Da non confondere
+
+- Chomp è un morso solo su uno solo, e vuole lo stato del suo elemento. Feast ne prende tanti, e vuole che siano a terra.
+- Lecca ferite cura chi vuoi tu. Feast sceglie da sola fra chi morde e il domatore.
+
+### Come cresce
+
+Le carte possono dare: più danno, cura di più, arco più largo.
+
+Come può cambiare: Cura tutti e due, ma la metà.
+
+#### Da provare giocando
+
+- Se la vita che ridà nell’orda si sente. Nel duello, nelle prove, non ha fatto vincere prima.

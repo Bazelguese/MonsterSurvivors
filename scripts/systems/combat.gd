@@ -292,6 +292,9 @@ var _decoy_radius: float = 0.0
 var _guards: Array[TamerGuard] = []
 # Riparo sui mostri: mostro -> [spinta di quando si rompe (null = no), raggio].
 var _ally_guards: Dictionary = {}
+# Quanta vita resta al domatore e a ogni mostro, da 0 a 1 (Feast).
+var _tamer_life: float = 1.0
+var _life_shares: Dictionary = {}
 ## Il numero dell'ultima pioggia che bagna ognuno una volta sola (Downpour).
 var _rain_serial: int = 0
 var _guard: TamerGuard
@@ -821,7 +824,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.SHIELD:
 			if technique.ally >= 0:
 				var finale: AttackInfo = _state_only(attack, technique) if technique.finale_state_radius > 0.0 else null
-				_ally_guards[technique.ally] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration]
+				# Backlash: se ne porta già uno, quello di prima restituisce adesso.
+				if _ally_guards.has(technique.ally):
+					_give_back(_ally_guards[technique.ally][5], technique.ally)
+				_ally_guards[technique.ally] = [_break_push(technique, attack), technique.break_push_radius, finale, technique.finale_state_radius, technique.duration, _payback_of(technique, attack)]
 				monster_shield_requested.emit(technique.ally, technique.shield_share, technique.duration, technique.guard_share, technique.shield_hits)
 			elif not technique.helps_ally() or technique.ally == TechniqueData.ALLY_TAMER:
 				_raise_guard(technique, attack)
@@ -879,6 +885,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.strong_against = technique.strong_against
 	attack.strong_bonus = technique.strong_bonus
 	attack.strong_spends = technique.strong_spends
+	attack.eats_burn = technique.eats_burn
 	attack.crowd_growth = technique.crowd_growth
 	attack.crowd_growth_max = technique.crowd_growth_max
 	attack.twice_states = technique.twice_states
@@ -908,6 +915,11 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 		attack.focus_back.status = Horde.STATUS_BURN if technique.burning_focus > 0.0 else Horde.STATUS_CHARGED
 		attack.focus_back.amount = maxf(technique.burning_focus, technique.charged_focus)
 		attack.focus_back.kill_factor = technique.burning_focus_kill
+	if technique.fallen_heal > 0.0:
+		attack.fallen_feed = AttackInfo.FallenFeed.new()
+		attack.fallen_feed.each = technique.fallen_heal
+		attack.fallen_feed.most = technique.fallen_heal_max
+		attack.fallen_feed.both = technique.fallen_heal_both
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
@@ -1190,6 +1202,9 @@ func _read_queue() -> void:
 ## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth
 ## e monster_replaced della squadra: chi va a terra o se ne va non rientra.
 func on_monster_knocked_out(monster: int) -> void:
+	# Backlash: cade chi lo portava, e quello che aveva fermato torna adesso.
+	if _ally_guards.has(monster):
+		_give_back(_ally_guards[monster][5], monster)
 	_class_burst.knocked_out(monster)
 	_emit_returning()
 	_emit_class_forecast()
@@ -2166,6 +2181,8 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.burn_grows = attack.burn_grows
 	copy.burn_growth_steps = attack.burn_growth_steps
 	copy.focus_back = attack.focus_back
+	copy.fallen_feed = attack.fallen_feed
+	copy.eats_burn = attack.eats_burn
 	copy.pierce_growth = attack.pierce_growth
 	copy.pierce_growth_max = attack.pierce_growth_max
 	copy.counts_struck = attack.counts_struck
@@ -2556,6 +2573,77 @@ func guard_left() -> float:
 	return _guard.left if _guard != null else 0.0
 
 
+## Backlash: quello che uno scudo ha fermato, da restituire quando finisce.
+class Payback:
+	## Il colpo a scudo finito, e fin dove arriva da chi lo porta.
+	var attack: AttackInfo
+	var radius: float = 0.0
+	var sheet: VfxSheet
+	## Quanta vita (parte della massima) va fermata per il colpo intero, e quanta finora.
+	var full: float = 1.0
+	var held: float = 0.0
+
+
+func _payback_of(technique: TechniqueData, attack: AttackInfo) -> Payback:
+	if not technique.pays_back:
+		return null
+	var made: Payback = Payback.new()
+	made.attack = attack
+	made.radius = technique.payback_radius
+	made.sheet = technique.payback_sheet
+	made.full = maxf(technique.shield_share, 0.001)
+	return made
+
+
+# Lo scudo di Backlash è finito: chi è vicino a chi lo portava (who: il mostro, o
+# ALLY_TAMER) prende quello che ha fermato, una volta sola.
+func _give_back(payback: Payback, who: int) -> void:
+	if payback == null or payback.held <= 0.0 or who >= _monster_positions.size():
+		return
+	var hit: AttackInfo = payback.attack.with_damage(payback.attack.damage * minf(payback.held / payback.full, 1.0))
+	hit.can_react = payback.attack.can_react
+	payback.held = 0.0
+	var center: Vector2 = _tamer_pos if who < 0 else _monster_positions[who]
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, payback.radius, hit)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, payback.radius, hit.attack_type.color, TechniqueData.Vfx.SHOCKWAVE, payback.sheet)
+
+
+## Da collegare al segnale shield_absorbed del domatore.
+func on_shield_absorbed(share: float) -> void:
+	# Un colpo fermato torna una volta sola: se lo segna il primo che ha ancora posto.
+	for guard: TamerGuard in _guards:
+		if guard.payback != null and guard.payback.held < guard.payback.full:
+			guard.payback.held += share
+			return
+
+
+## Da collegare al segnale monster_shield_absorbed di MonsterHealth.
+func on_monster_shield_absorbed(monster: int, share: float) -> void:
+	var guard: Array = _ally_guards.get(monster, [])
+	if not guard.is_empty() and guard[5] != null:
+		(guard[5] as Payback).held += share
+
+
+## Da collegare al segnale fallen_fed dell'orda (Feast): cura chi sta peggio fra il mostro
+## source e il domatore, o tutti e due se la mossa dice così.
+func on_fallen_fed(source: int, share: float, both: bool) -> void:
+	var own: float = _life_shares.get(source, 1.0)
+	if both or own >= _tamer_life:
+		tamer_heal_requested.emit(share)
+	if both or own < _tamer_life:
+		monster_heal_requested.emit(source, share)
+
+
+## Da collegare al segnale hp_changed del domatore.
+func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
+	_tamer_life = float(hp) / maxf(max_hp, 1.0)
+
+
+## Da collegare al segnale life_changed di MonsterHealth.
+func on_monster_life_changed(monster: int, life: float, max_life: float) -> void:
+	_life_shares[monster] = life / maxf(max_life, 1.0)
+
+
 ## Uno scudo sul domatore.
 class TamerGuard:
 	var technique: TechniqueData
@@ -2569,6 +2657,8 @@ class TamerGuard:
 	## Rompendosi spinge via chi è vicino (null = no), e fino a dove.
 	var push: AttackInfo
 	var push_radius: float = 0.0
+	## Quello che restituisce finendo (null = niente).
+	var payback: Payback
 	## Quanto rallenta il domatore finché dura (Ironclad col suo Scambio).
 	var slow: float = 0.0
 	## Il Finale: lo stato ai vicini quando finisce (null = no).
@@ -2614,6 +2704,7 @@ func on_monster_shield_broken(monster: int) -> void:
 	if not guard.is_empty() and monster < _monster_positions.size():
 		_push_off(guard[0], _monster_positions[monster], guard[1])
 		_guard_finale(guard[2], guard[3], _monster_positions[monster])
+		_give_back(guard[5], monster)
 
 
 # Gli scudi dei mostri finiti da soli: il Finale, attorno a chi lo portava.
@@ -2625,6 +2716,7 @@ func _update_ally_guards(sim_delta: float) -> void:
 			_ally_guards.erase(monster)
 			if monster < _monster_positions.size():
 				_guard_finale(guard[2], guard[3], _monster_positions[monster])
+				_give_back(guard[5], monster)
 
 
 # Un altro scudo sul domatore. La stessa mossa rifatta prende il posto della prima.
@@ -2641,6 +2733,10 @@ func _raise_guard(technique: TechniqueData, attack: AttackInfo) -> void:
 	if technique.finale_state_radius > 0.0:
 		made.finale = _state_only(attack, technique)
 		made.finale_radius = technique.finale_state_radius
+	made.payback = _payback_of(technique, attack)
+	for guard: TamerGuard in _guards:
+		if guard.technique == technique:
+			_give_back(guard.payback, TechniqueData.ALLY_TAMER)
 	_guards = _guards.filter(func(guard: TamerGuard) -> bool: return guard.technique != technique)
 	_guards.append(made)
 	_choose_guard()
@@ -2666,6 +2762,7 @@ func _end_guards() -> void:
 	for guard: TamerGuard in over:
 		if guard.finale != null:
 			_guard_finale(guard.finale, guard.finale_radius)
+		_give_back(guard.payback, TechniqueData.ALLY_TAMER)
 
 
 # Dice al domatore lo scudo che conta, se è cambiato. Il rallentamento è il prezzo della

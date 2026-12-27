@@ -98,6 +98,9 @@ signal burns_grown(count: int, source: int)
 ## Flare ha preso qualcuno che bruciava: torna tanto Focus (il Tempo lo tiene
 ## sotto a quello che è costata).
 signal focus_returned(amount: float)
+## Feast ha preso nemici già a terra: torna share della vita massima al mostro
+## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
+signal fallen_fed(source: int, share: float, both: bool)
 ## Dei nemici all'amo (l'esca della tartaruga, passo M15; lo erano già prima
 ## del colpo) hanno preso il danno di una tecnica: quanti, chi l'ha lanciata e
 ## quale (quella in campo della squadra). Serve all'obiettivo "all'amo morsi
@@ -472,6 +475,8 @@ var _burns_grown_now: int = 0
 # Il colpo in corso (Flare): ha preso chi bruciava, e l'ha finito.
 var _burning_struck: bool = false
 var _burning_killed: bool = false
+# Quanti nemici già a terra ha preso il colpo in corso (Feast).
+var _fallen_struck: int = 0
 # Il colpo in corso (Flame Lance): quanti ne ha già attraversati prima di ognuno.
 var _pierced_before: Dictionary[int, int] = {}
 # Quanti nemici all'amo ha preso il colpo in corso, e con quale tecnica
@@ -1463,9 +1468,13 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Carico: un colpo vero (danno o segno) fa scattare la scarica, anche se
 	# lo uccide; il carico nuovo di questo colpo arriva dopo.
 	var discharge: bool = deals_damage and _status[i] & STATUS_CHARGED != 0
+	if attack.fallen_feed != null and deals_damage and _state[i] == STATE_DOWNED:
+		_fallen_struck += 1
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	if discharge:
 		_queue_discharge(i)
+	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
+		_eat_burn(i, attack.eats_burn)
 	if attack.strong_spends and _is_strong(i, attack):
 		_spend_weakness(i, attack.strong_against)
 	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
@@ -1503,6 +1512,17 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if attack.hook_seconds > 0.0:
 		_apply_hook(i, attack.hook_seconds)
 	return knocked
+
+
+# Powder Keg: il nemico i prende subito share volte il fuoco che gli restava, e se vive
+# si spegne. Una bruciatura che non scade vale come una cresciuta fino in fondo.
+func _eat_burn(i: int, share: float) -> void:
+	var left: float = maxf(_burn_left[i], 0.0) if is_finite(_burn_left[i]) else _burn_growth_seconds * _burn_max_steps
+	_apply_damage(i, _burn_dps[i] * left * share, 0, false, 1.0, false)
+	if _hp[i] > 0.0:
+		_burn_left[i] = 0.0
+		_status[i] &= ~STATUS_BURN
+		_write_look(i)
 
 
 # Quanti stati degli elementi ha addosso il nemico i.
@@ -2545,6 +2565,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_stunned_now = 0
 	_burning_struck = false
 	_burning_killed = false
+	_fallen_struck = 0
 	# Bayonet Charge: oltre il primo élite non arriva.
 	var skewered: int = _first_elite(shape, a, direction, length, size) if attack.skewer > 0.0 else -1
 	if skewered != -1:
@@ -2654,6 +2675,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var back: float = attack.focus_back.take(_burning_killed)
 		if back > 0.0:
 			focus_returned.emit(back)
+	if _fallen_struck > 0 and attack.fallen_feed != null:
+		var fed: float = attack.fallen_feed.take(_fallen_struck)
+		if fed > 0.0:
+			fallen_fed.emit(attack.source, fed, attack.fallen_feed.both)
 	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
 	_echo_reactions(reacting, shape, a, b, size, attack)
 

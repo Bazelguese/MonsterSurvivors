@@ -285,6 +285,15 @@ Quattro **gruppi**: 7 mosse **comuni** (tutti), 18 di **corpo** (chi ha la parte
 
 Incoraggia, Riparo, Spallata, Lecca ferite e Buca non hanno elemento. Scudi, cure e aiuti si mirano: vanno all'alleato più vicino al mouse.
 
+### Gli archetipi, e i pezzi aggiunti per loro
+
+*Dieci modi di giocare trovati nelle mosse, approvati da Davide il 2026-12-27 ("Sì, archetipi ok"): schede in `nuovo_sistema/archetipi.md`. Lo stesso giorno ha approvato quattro pezzi che mancavano ("Sì, tutti e quattro"). Numeri segnaposto.*
+
+- **Le scariche crescono (solo duello).** Nello stesso giro la seconda scarica fa il doppio, la terza il triplo, fino a cinque volte; al giro dopo si ricomincia. Serve a Mille colpi: conta mettere tanti colpi piccoli nello stesso giro.
+- **Backlash** (guscio; Difesa e Colpo): uno scudo su un alleato che si ricorda i colpi e li restituisce in una volta. Un colpo fermato torna una volta sola, anche se gli scudi sono due. Si usa anche in difesa. La imparano tartaruga (livello 4) e talpa (stadio 2).
+- **Feast** (morso; Colpo e Cura): un morso largo, il doppio su chi è a terra; mordendo chi è a terra recupera vita chi sta peggio fra chi morde e il domatore. La imparano tartaruga e tasso (livello 8).
+- **Powder Keg nell'orda** si prende il fuoco dei nemici, come faceva già nel duello: chi brucia prende subito quello che gli restava, una volta e mezza, e si spegne.
+
 *Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
 
 ### Le dieci statistiche

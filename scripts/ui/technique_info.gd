@@ -73,6 +73,8 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("para %d colp%s" % [technique.shield_hits, "o" if technique.shield_hits == 1 else "i"])
 			if technique.break_push > 0.0:
 				parts.append("rotto, spinge via chi è vicino")
+			if technique.pays_back:
+				parts.append("poi restituisce quello che ha fermato a chi è entro %s: fino a %s danni" % [_number(technique.payback_radius), _number(technique.damage)])
 		TechniqueData.Effect.SHIELD:
 			parts.append("scudo per %s s" % _number(technique.duration))
 			if technique.guard_share < 1.0:
@@ -256,6 +258,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("un'altra mossa del suo elemento la fa scoppiare subito")
 	if technique.strong_bonus > 0.0:
 		parts.append("+%d%% di danno a chi è %s%s" % [roundi(technique.strong_bonus * 100.0), STRONG_WORDS[technique.strong_against], ", e quello finisce" if technique.strong_spends else ""])
+	if technique.eats_burn > 0.0:
+		parts.append("chi brucia prende subito il fuoco che gli restava x%s, e si spegne" % _number(technique.eats_burn))
+	if technique.fallen_heal > 0.0:
+		parts.append("ogni nemico a terra che prende cura del %s%% %s (fino al %s%%)" % [_number(technique.fallen_heal * 100.0), "sia lui che il domatore" if technique.fallen_heal_both else "chi sta peggio fra lui e il domatore", _number(technique.fallen_heal_max * 100.0)])
+	if technique.downed_damage_multiplier > 1.0:
+		parts.append("a chi è a terra x%s danni" % _number(technique.downed_damage_multiplier))
 	if technique.center_bonus > 0.0:
 		parts.append("+%d%% proprio nel mezzo" % roundi(technique.center_bonus * 100.0))
 	if technique.leap_growth > 0.0:

@@ -39,6 +39,7 @@ vfx = 5
 effect = 0
 damage = 42.0
 fuse_seconds = 1.0
+eats_burn = 1.5
 leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

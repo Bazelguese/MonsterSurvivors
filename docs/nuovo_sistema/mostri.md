@@ -60,6 +60,13 @@ Duellista incendiario, di elemento Fuoco.
 
 Ogni scatto accende la fiamma sulla maschera; da fermo si spegne piano. Più è accesa, più le sue mosse sono forti.
 
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Il falò |
+| Ci entra | Un colpo solo, Il miscuglio, Terra viva, La catena, Il muro che morde |
+
 ### Statistiche di partenza
 
 Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
@@ -130,6 +137,13 @@ Guardiana che paralizza, di elemento Acqua.
 ### La sua Meccanica: Medusa immortale
 
 Quando il domatore sta per morire torna polipo e lo salva; poi ricresce.
+
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Fermi tutti, La catena |
+| Ci entra | Un colpo solo, Il miscuglio, Terra viva, Il falò, Tutti giù, Patto di sangue, Il muro che morde |
 
 ### Statistiche di partenza
 
@@ -202,6 +216,13 @@ Imboscata dal sottosuolo, di elemento Terra.
 
 Sottoterra non attacca, si sposta e si carica. Quando esce colpisce più forte.
 
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Tutti giù |
+| Ci entra | Un colpo solo, Il miscuglio, Terra viva, Fermi tutti, Il falò, Mille colpi, La catena, Il muro che morde |
+
 ### Statistiche di partenza
 
 Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
@@ -237,6 +258,7 @@ Fault Line (stadio 1), Undermine (stadio 2). Solo sue.
 | Evil Eye | No | Allo stadio 1 ha gli occhi chiusi. Allo stadio 3 li apre, ma lei trova i nemici da sotto terra, non guardandoli. |
 | Battering Ram | Sì, livello 9 | Dallo stadio 2 ha la schiena di pietra e il muso a punta: apre la strada come una trivella. |
 | Bodyguard | No | Per proteggere deve stare fuori e fermo. Lei si carica solo sotto terra. |
+| Backlash | Sì, dallo stadio 2 | Dallo stadio 2 ha la schiena di pietra. Copre un compagno da lontano, quindi può restare sotto terra e continuare a caricarsi. |
 
 #### Di elemento
 
@@ -272,6 +294,13 @@ Seminatrice di rovi, di elemento Natura.
 ### La sua Meccanica: Rovi che crescono
 
 La scia di rovi è viva: più resta a terra, più cresce e fa male.
+
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Terra viva |
+| Ci entra | Il miscuglio, Fermi tutti, Il falò, Patto di sangue, Mille colpi, La catena, Il muro che morde |
 
 ### Statistiche di partenza
 
@@ -344,6 +373,13 @@ Cecchino, di elemento Aria.
 
 Ogni ago a segno gli fa battere le ali più in fretta: attacca e si muove più veloce. Se smette di colpire, cala.
 
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Un colpo solo, Il miscuglio |
+| Ci entra | Terra viva, Fermi tutti, Tutti giù, Mille colpi, La catena |
+
 ### Statistiche di partenza
 
 Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
@@ -414,6 +450,13 @@ Batteria della squadra, di elemento Fulmine.
 ### La sua Meccanica: Batteria
 
 L’attacco base carica gli anelli della coda. Quando è piena, ridà Focus.
+
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Il miscuglio, Mille colpi |
+| Ci entra | La catena, Il muro che morde |
 
 ### Statistiche di partenza
 
@@ -486,6 +529,13 @@ Esca e morso, di elemento Metallo.
 
 Attira i nemici verso di sé, lontano dal domatore. Chi abbocca è “all’amo”.
 
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Il muro che morde |
+| Ci entra | Un colpo solo, Il miscuglio, Terra viva, Fermi tutti, Il falò, Tutti giù, Patto di sangue, La catena |
+
 ### Statistiche di partenza
 
 Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
@@ -526,6 +576,8 @@ Bear Trap (stadio 1), Clamp Down (stadio 1). Solo sue.
 | Bodyguard | No | La sua esca attira i nemici verso di sé: se corre dal domatore, glieli porta addosso. |
 | Grapple | No | L’esca che le pende dalla bocca attira già i nemici: è la sua Meccanica. |
 | Pinpoint | No | Ha un becco a uncino, ma morde. Resta nel gruppo del morso. |
+| Backlash | Sì, livello 4 | Guscio di metallo già al primo stadio. È la mossa che racconta come combatte. L’idea era dall’inizio, ma le sue sei mosse d’inizio sono già tutte prese. |
+| Feast | Sì, livello 8 | Bocca aperta in tutti gli stadi. Sta in prima fila e prende tanti colpi: recuperare vita le serve. Al livello 6 impara già altre mosse. |
 
 #### Di elemento
 
@@ -563,6 +615,13 @@ La bestia che sbrana, di elemento Corruzione.
 
 Sale col tempo e cala quando sbrana. Più ha fame, più fa male; ma se ne ha troppa lascia scoperto il domatore.
 
+### I suoi archetipi
+
+| | |
+| --- | --- |
+| Casa sua | Patto di sangue |
+| Ci entra | Un colpo solo, Il miscuglio, Terra viva, Fermi tutti, Il falò, La catena |
+
 ### Statistiche di partenza
 
 Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono valori nuovi, non ancora nel gioco.
@@ -599,6 +658,7 @@ Third Eye (stadio 1), Ravage (stadio 2). Solo sue.
 | Rend | Sì, dall’inizio | Artigli in tutti gli stadi, sempre più grandi. Sta in mezzo all’orda. |
 | Evil Eye | Sì, livello 9 | Allo stadio 1 ha un terzo occhio chiuso sulla fronte; dal 2 ne ha tanti, aperti, lungo le strisce. |
 | Eye Beam | Sì, dallo stadio 2 | Oggi è escluso per tenerlo nella mischia, ma “non è il suo ruolo” non basta. Gli occhi li ha, e così nasce un tasso che si può giocare anche da lontano. |
+| Feast | Sì, livello 8 | Mangiare è la sua storia. Non gli toglie la fame, però: quella resta a Chomp e Ravage. |
 
 #### Di elemento
 
@@ -745,6 +805,7 @@ Heatseeker (stadio 1), Fire Lily (stadio 3). Solo sue.
 | Battering Ram | Sì, dall’inizio | Il guscio è duro, e la carica lo porta verso il prossimo gruppo che brucia: così la corazza resta calda. |
 | Bodyguard | No | Si scalda vicino ai nemici che bruciano: accanto al domatore si raffredda. |
 | Tangle | No | Le antenne sentono, non afferrano. |
+| Backlash | Sì, dallo stadio 2 | La corazza dura arriva con lo stadio 2. Non deve fermarsi: lo scudo va su un compagno. |
 
 #### Di elemento
 
@@ -822,6 +883,7 @@ Coil Shot (stadio 1), Tide Cannon (stadio 3). Solo sue.
 | Tail Sweep | No | Ora la coda si piega, ma lui si carica restando fermo e puntato verso la fila: girare su sé stesso lavora contro la sua Meccanica. Per lui c’è Whiplash. |
 | Chomp | Sì, dall’inizio | I denti si vedono in tutti gli stadi, e quello vero taglia la preda in due. Oggi non impara nessuna mossa di corpo. |
 | Latch On | No | I suoi denti tagliano, non trattengono. E deve restare puntato verso la fila per caricarsi. |
+| Feast | Sì, livello 6 | Un cacciatore che torna sulla preda ferita. |
 
 #### Di elemento
 
@@ -1060,6 +1122,7 @@ Make a Wish (stadio 2), Lion’s Tooth (stadio 3). Solo sue.
 | Latch On | No | La bocca gli serve aperta: è da lì che soffia via i semi. |
 | Flurry | No | Zampe grosse, unghie corte: dà zampate, non graffi. Per lui c’è Rend. |
 | Rend | Sì, dallo stadio 2 | Dallo stadio 2 ha zampe grosse e unghie chiare. Oggi è escluso perché sta sul bordo, ma i nemici entrano proprio da lì. |
+| Feast | Sì, dallo stadio 3 | La bocca si apre allo stadio 3. |
 
 #### Di elemento
 
@@ -1137,6 +1200,8 @@ Buried Bolt (stadio 1), Glass Quake (stadio 3). Solo sue.
 | Latch On | No | I denti ci sono, ma piccoli: mordono, non tengono fermo uno grosso. |
 | Battering Ram | No | Vive dei passi del domatore: una carica lo porta via da lui. |
 | Bodyguard | Sì, dall’inizio | Lungo e grosso, e sta già accanto al domatore: gli anelli gli fanno da muro. |
+| Backlash | Sì, dallo stadio 2 | Sta già accanto al domatore, e gli anelli gli fanno da muro. |
+| Feast | No | Ha dentini piccoli, in una bocca rotonda: morde uno alla volta. Per lui c’è Chomp. |
 
 #### Di elemento
 
@@ -1215,6 +1280,8 @@ Pile Driver (stadio 1), Full Throttle (stadio 3). Solo sue.
 | Latch On | No | Coi reattori accesi si muove sempre. Morde e passa oltre. |
 | Battering Ram | Sì, livello 6 | La testa a martello è fatta per questo. È di Metallo, quindi spende la pressione e colpisce più forte. |
 | Bodyguard | No | Ha i reattori accesi: non sta mai fermo. |
+| Backlash | No | La pressione gli serve per colpire, non per coprire. Con Battering Ram ha già il suo modo di usare il corpo. |
+| Feast | Sì, livello 6 | Uno squalo che si butta su chi è già a terra non ha bisogno di spiegazioni. |
 
 #### Di elemento
 
@@ -1451,6 +1518,7 @@ Talon Drop (stadio 1), Grim Visage (stadio 3). Solo sue.
 | Rend | Sì, da obiettivo | Artigli lunghi e curvi come falci. |
 | Evil Eye | No | Allo stadio 3 gli “occhi” sono le ali: è una faccia finta, non guarda nessuno. |
 | Shriek | Sì, dallo stadio 2 | Dallo stadio 2 ha la bocca spalancata. E chi è fermo si afferra meglio. |
+| Feast | No | Afferra i nemici e li porta in alto: se mangia a terra, non vola. Per lui c’è Chomp. |
 
 #### Di elemento
 
@@ -1530,6 +1598,7 @@ Spare Gill (stadio 1), Gill Tide (stadio 2). Solo sue.
 | Rend | No | Hanno zampe o dita, ma nei disegni gli artigli non si vedono. |
 | Tangle | No | Le branchie sono ciuffi per respirare: ondeggiano, non stringono. |
 | Grapple | No | Le branchie sono ciuffi per respirare: non afferrano. Da rivedere quando si riscrive la scheda. |
+| Feast | Sì, dallo stadio 3 | Il ghigno coi denti arriva allo stadio 3. |
 
 #### Di elemento
 
@@ -2148,6 +2217,8 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 | Battering Ram | No | La corazza c’è, ma sta su una vita sottile e zampe esili: regge i colpi, non sfonda. Per lei c’è Bodyguard. |
 | Bodyguard | Sì, dallo stadio 2 | Il guscio si fa pietra allo stadio 2. Allo stadio 3 la corazza della testa è uno scudo. |
 | Tangle | No | Le antenne sentono, non afferrano. |
+| Backlash | Sì, dallo stadio 2 | Il guscio diventa di pietra allo stadio 2. È nata per reggere i colpi. |
+| Feast | Sì, livello 6 | Mandibole grandi già al primo stadio. |
 
 #### Di elemento
 
@@ -2373,6 +2444,7 @@ Pins and Needles (stadio 1), Bolt from the Blue (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Rend | No | Le unghie sono corte. La sua arma sono gli aculei. |
+| Backlash | No | Ha le punte, non una corazza. Per lui c’è Hedgehog. |
 
 #### Di elemento
 
@@ -2528,6 +2600,7 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 | Latch On | No | Le zanne sono saette: colpiscono e spariscono, non possono tenere. |
 | Flurry | No | È il più veloce, ma le unghie del ghepardo sono poco affilate: gli servono a fare presa mentre corre. |
 | Rend | No | Hanno zampe o dita, ma nei disegni gli artigli non si vedono. |
+| Feast | Sì, dallo stadio 3 | Le zanne arrivano allo stadio 3. Raggiunge la preda e la finisce a terra. |
 
 #### Di elemento
 
@@ -2800,7 +2873,7 @@ Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto l
 | --- | --- | --- |
 | Istrice | da 7 a 9 | Nuove: Overclock, che aiuta un compagno, e Thunderhead. Prima aveva solo mosse che feriscono. |
 | Cavalluccio | da 8 a 9 | Nuova: Ebb Tide, una cura. |
-| Ghepardo | da 8 a 9 | Nuova: Fan the Flames, che fa crescere la bruciatura. |
+| Ghepardo | da 8 a 10 | Nuova: Fan the Flames, che fa crescere la bruciatura. |
 | Upupa | da 8 a 9 | Nuova: Spore Burst, che indebolisce. |
 
 ### Il conto, dopo il cambio
@@ -2808,35 +2881,35 @@ Qui conto le mosse di corpo e di elemento, su tutti e tre gli stadi. Non conto l
 | Mostro | Mosse | Senza danno | In difesa |
 | --- | --- | --- | --- |
 | Elefante d’argilla | 19 | 10 | 8 |
+| Formica corazzata | 16 | 4 | 5 |
 | Coniglio | 15 | 2 | 4 |
 | Clamidosauro | 14 | 1 | 1 |
-| Formica corazzata | 14 | 4 | 4 |
+| Leone | 14 | 1 | 1 |
 | Pipistrello | 14 | 3 | 5 |
+| Barracuda | 13 | 2 | 2 |
 | Falena | 13 | 3 | 3 |
-| Leone | 13 | 1 | 1 |
-| Barracuda | 12 | 2 | 2 |
+| Lombrico | 13 | 4 | 5 |
+| Tasso | 13 | 3 | 3 |
+| Axolotl | 12 | 3 | 4 |
 | Cervo | 12 | 1 | 2 |
-| Lombrico | 12 | 4 | 4 |
 | Montone | 12 | 2 | 4 |
-| Tasso | 12 | 3 | 3 |
-| Axolotl | 11 | 3 | 4 |
+| Scarabeo | 12 | 2 | 3 |
+| Squalo | 12 | 1 | 2 |
+| Tartaruga | 12 | 1 | 3 |
 | Cuculo | 11 | 3 | 4 |
 | Lumaca | 11 | 4 | 3 |
 | Medusa | 11 | 6 | 3 |
 | Rana che medita | 11 | 5 | 4 |
-| Scarabeo | 11 | 2 | 2 |
 | Scoiattolo volante | 11 | 1 | 3 |
 | Scorpione | 11 | 1 | 2 |
-| Squalo | 11 | 1 | 2 |
+| Talpa | 11 | 1 | 3 |
 | Bruco di ferro | 10 | 3 | 5 |
 | Colibrì | 10 | 2 | 3 |
 | Furetto | 10 | 1 | 1 |
+| Ghepardo | 10 | 2 | 2 |
 | Martin pescatore | 10 | 1 | 2 |
 | Sfinge | 10 | 3 | 4 |
-| Talpa | 10 | 1 | 2 |
-| Tartaruga | 10 | 1 | 2 |
 | Cavalluccio | 9 | 5 | 5 |
-| Ghepardo | 9 | 2 | 2 |
 | Gipeto | 9 | 1 | 2 |
 | Istrice | 9 | 1 | 3 |
 | Lemure | 9 | 2 | 2 |

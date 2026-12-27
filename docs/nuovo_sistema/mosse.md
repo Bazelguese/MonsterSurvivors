@@ -4,7 +4,7 @@
 
 ## Assalto
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Colpisce un nemico e gli lascia il segno del proprio elemento.
 
@@ -95,6 +95,10 @@ Dipende dall’elemento del mostro. Chi ne ha due sceglie quale: vedi Mostri con
 | Metallo | di Metallo |
 | Corruzione | di Corruzione |
 
+### In quali archetipi serve
+
+La catena (incassa).
+
 ### Dettagli decisi
 
 - Chi combatte da lontano, come il colibrì, deve correre addosso al nemico? Abbiamo deciso che ognuno colpisca a modo suo: chi sta vicino corre, chi sta lontano tira.
@@ -103,7 +107,7 @@ Dipende dall’elemento del mostro. Chi ne ha due sceglie quale: vedi Mostri con
 
 ## Stuzzica
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Mette ai nemici lo stato dell’elemento di chi la usa, forte e lungo. Nessun danno diretto.
 
@@ -189,15 +193,19 @@ Dipende dall’elemento del mostro. Chi ne ha due sceglie quale: vedi Mostri con
 | Terra | Sbilanciato | il prossimo colpo di una mossa lo manda a terra, anche senza debolezza | la prossima mossa riempie una tacca di Squilibrio, anche senza debolezza |
 | Natura | Indebolito | fa meno male al domatore | i suoi colpi fanno meno male |
 | Aria | Confuso | colpisce chi ha vicino, anche gli altri nemici | metà dei colpi del suo prossimo attacco li prende lui |
-| Fulmine | Carico | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica |
+| Fulmine | Carico | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso [[giro]] ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
 | Metallo | Armatura rotta | prende più danno da tutti | la squadra gli fa più danno |
 | Corruzione | Corrotto | prende più danno dalla squadra, ma ne fa di più al domatore | prende e fa più danno |
+
+### In quali archetipi serve
+
+Il miscuglio (prepara), Il falò (prepara), Mille colpi (prepara).
 
 ---
 
 ## Incoraggia
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Un compagno fa più male per un po’. Non si può usare su sé stessi.
 
@@ -272,6 +280,10 @@ Come può cambiare: Se il compagno finisce un nemico, la durata riparte.
 
 Tutti i 36 mostri, dal livello 3.
 
+### In quali archetipi serve
+
+Un colpo solo (prepara), Mille colpi (fa crescere).
+
 #### Da provare giocando
 
 - Deve rendere più di un Assalto, ma solo sul compagno giusto: si verifica coi numeri.
@@ -280,7 +292,7 @@ Tutti i 36 mostri, dal livello 3.
 
 ## Lecca ferite
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Ridà vita a un mostro o al domatore. Se un mostro è a terra, lo rialza.
 
@@ -354,6 +366,10 @@ Come può cambiare: Chi viene curato si muove più in fretta per qualche secondo
 
 Tutti i 36 mostri, dal livello 6.
 
+### In quali archetipi serve
+
+Il muro che morde (fa crescere).
+
 ### Chi rialza
 
 Rimette in piedi un mostro caduto. Le regole sono in Rialzare un mostro a terra.
@@ -362,7 +378,7 @@ Rimette in piedi un mostro caduto. Le regole sono in Rialzare un mostro a terra.
 
 ## Riparo
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Mette uno scudo su un alleato. Si usa nel proprio turno o come Intervento.
 
@@ -440,6 +456,10 @@ Come può cambiare: Quando si rompe, spinge via chi è vicino.
 
 Tutti i 36 mostri, dal livello 3.
 
+### In quali archetipi serve
+
+Il muro che morde (prepara).
+
 ### La regola
 
 Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
@@ -448,7 +468,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 ## Spallata
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Spinge i nemici dove vuoi tu. Contro il boss, lo fa barcollare.
 
@@ -525,6 +545,10 @@ Come può cambiare: Tira verso di sé invece di spingere.
 
 Tutti i 36 mostri, dal livello 3.
 
+### In quali archetipi serve
+
+Terra viva (fa crescere), Tutti giù (prepara).
+
 ### Contro un élite
 
 L’effetto vale metà, come per tutte le mosse: vedi Élite.
@@ -533,7 +557,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 ## Buca
 
-Proposta. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Lascia una trappola a terra: chi ci finisce dentro resta bloccato.
 
@@ -606,3 +630,7 @@ Come può cambiare: Scatta due volte prima di sparire.
 ### Chi la impara
 
 Tutti i 36 mostri, dal livello 6.
+
+### In quali archetipi serve
+
+Fermi tutti (prepara).

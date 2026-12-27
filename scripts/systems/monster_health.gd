@@ -34,6 +34,9 @@ signal monster_saved_itself(monster: int)
 signal monster_shield_changed(monster: int, amount: float)
 ## Lo scudo del mostro si è rotto per i colpi presi (non perché è finito).
 signal monster_shield_broken(monster: int)
+## Lo scudo del mostro ha fermato un colpo: share = quanta parte della sua vita massima
+## ha salvato.
+signal monster_shield_absorbed(monster: int, share: float)
 
 @export var config: MonsterHealthConfig
 
@@ -284,6 +287,8 @@ func _absorbed(monster: int, amount: float) -> float:
 	var kept: float = minf(_shield[monster], amount * _shield_part[monster])
 	_shield[monster] -= kept
 	_shield_hits[monster] -= 1
+	if kept > 0.0:
+		monster_shield_absorbed.emit(monster, kept / maxf(_max_life[monster], 1.0))
 	var broken: bool = _shield[monster] <= 0.001 or _shield_hits[monster] == 0
 	if broken:
 		_shield[monster] = 0.0

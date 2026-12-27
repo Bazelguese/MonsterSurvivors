@@ -4834,6 +4834,7 @@ func _refresh_technique(slot: int) -> void:
 	live.damage = base.damage * power
 	live.damage_per_second = base.damage_per_second * power
 	live.lodge_damage = base.lodge_damage * power
+	live.payback_radius = base.payback_radius * area
 	live.extra_hits = live.extra_for(_things)
 	# La bruciatura (lo stato del Fuoco) segue la Potenza: quella della mossa o,
 	# se non ne ha, quella del suo elemento (TechniqueData.fill_states).
@@ -4891,6 +4892,8 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.affinity_time = steady
 	live.heal_fraction = base.heal_fraction * affinity
 	live.shield_share = base.shield_share * affinity
+	live.fallen_heal = base.fallen_heal * affinity
+	live.fallen_heal_max = base.fallen_heal_max * affinity
 	live.kill_heal = base.kill_heal * affinity
 	live.barrier_life = base.barrier_life * affinity
 	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)
