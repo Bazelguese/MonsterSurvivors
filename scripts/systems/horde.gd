@@ -4020,10 +4020,10 @@ func _birth_point(radius: float, floats: bool) -> Vector2:
 # ricerca non è pronta, o p è fuori dalla sua finestra) basta che la linea retta sia libera; se
 # no non si sa, e vale come troppo lunga.
 func _birth_detour(p: Vector2, floats: bool) -> float:
-	var way: float = _field.way(p, floats) if _field != null else INF
-	if way == INF:
+	var detour: float = _field.detour(p, floats) if _field != null else INF
+	if detour == INF:
 		return 1.0 if map_shape.reached(p, _tamer_pos, floats) == _tamer_pos else INF
-	return way / p.distance_to(_tamer_pos)
+	return detour
 
 
 # Vero se un punto a terra è nel terreno inquadrato nella vista classica, allargato di margin.

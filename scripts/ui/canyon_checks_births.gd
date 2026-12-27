@@ -7,7 +7,7 @@ extends RefCounted
 ## modo, e i nemici nascono e basta.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 9
+const CHECKS: int = 11
 ## I posti del domatore, e quanti nemici di ogni genere nascono in ognuno.
 const PLACES: int = 20
 const BORN: int = 100
@@ -32,6 +32,24 @@ const OUTLINE_STEP: float = 0.5
 const OUTLINE_DEPTHS: int = 4
 const TURNS: int = 12
 const SEED: int = 31
+## Il domatore che corre: da quando si guarda (secondi: la strada cercata è già rimasta indietro),
+## ogni quanti fotogrammi, quante volte, con la telecamera girata in quanti versi, e quanti punti e
+## quanti nemici per volta.
+const FRAME: float = 1.0 / 60.0
+const RUN_BEFORE: float = 1.5
+const RUN_EVERY: int = 23
+const RUN_LOOKS: int = 12
+const RUN_TURNS: int = 4
+const RUN_BORN: int = 60
+const RUN_WAYS: int = 16
+## "Davanti" e "dietro": entro 45 gradi dalla corsa. Un punto è buono di sicuro se la strada vera
+## sta sotto il limite di almeno un decimo (le caselle sbagliano fin quasi a tanto).
+const RUN_AHEAD: float = 0.7071
+const RUN_SURE: float = 0.9
+## Dei punti buoni di sicuro davanti a lui, quanti su cento si possono scartare; e quanti gliene
+## nascono davanti almeno, in quota di quanti ne nascerebbero se la strada fosse sempre pronta.
+const MOST_REFUSED: float = 5.0
+const AHEAD_LEAST: float = 0.85
 
 
 ## Com'è andata: per ogni genere quanti nati, quanti dove non possono, dentro lo schermo, e col
@@ -83,6 +101,7 @@ static func run(test: CanyonGameTest) -> void:
 	await _births_checks(test, shape, view)
 	_sides_check(test, shape, view)
 	await test._frames(1)
+	await _running_checks(test, shape)
 	_elite_check(test, shape, view)
 	_sequence_check(test, shape)
 	test._empty_horde()
@@ -168,6 +187,95 @@ static func _sides_check(test: CanyonGameTest, shape: MapShape, view: View) -> v
 	test._check("contro il torrente arrivano da almeno tre lati, se la regola del giro ne permette tre", cases == BANKS * TURNS * 2
 			and full > 0 and few.is_empty(), "%d casi, %d con tre lati permessi o più; lati permessi (%d%% dei punti buoni) > lati da cui si arriva (%d%% dei nati): %s; da troppo pochi %d: %s" % [
 			cases, full, roundi(SIDE_ALLOWED * 100.0), roundi(SIDE_SHARE * 100.0), found, few.size(), ", ".join(few.slice(0, 5))])
+
+
+# Il domatore che corre, in campo aperto e lungo il torrente, coi suoi secondi veri di ricerca: la
+# strada che si legge è sempre quella verso dov'era un attimo fa.
+static func _running_checks(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var kind: int = CanyonChecksHorde._kind(horde, false)
+	var roads := CanyonChecksHorde.Roads.new(shape, false)
+	var pace: float = test._tamer.data.move_speed * FRAME
+	for along: bool in [false, true]:
+		var run: PackedVector2Array = _run_way(shape, pace, along)
+		var way: Vector2 = run[1]
+		horde._tamer_pos = run[0]
+		_find_road(horde)
+		var still := HordeField.new()
+		still.setup(shape, horde.config.field_reach, horde.config.field_cells_per_frame)
+		# Per parte (0 davanti, 1 di fianco, 2 dietro): punti buoni di sicuro, e scartati; nati, e nati
+		# con la strada pronta.
+		var good := PackedInt32Array([0, 0, 0])
+		var refused := PackedInt32Array([0, 0, 0])
+		var born := PackedInt32Array([0, 0, 0])
+		var steady := PackedInt32Array([0, 0, 0])
+		var behind: float = 0.0
+		seed(SEED)
+		var frame: int = -roundi(RUN_BEFORE / FRAME)
+		while frame < RUN_EVERY * RUN_LOOKS:
+			frame += 1
+			horde._tamer_pos = shape.stepped(horde._tamer_pos, horde._tamer_pos + way * pace, false)
+			horde._advance_field()
+			if frame <= 0 or frame % RUN_EVERY != 0:
+				continue
+			var tamer: Vector2 = horde._tamer_pos
+			roads.to(tamer)
+			CanyonChecksHorde._wait_road(still, tamer)
+			var old: HordeField = horde._field
+			for turn: int in RUN_TURNS:
+				_turn_view(test, rad_to_deg(way.angle()) + 360.0 * turn / RUN_TURNS, test._rig.free_config.tilt_start)
+				for k: int in RUN_BORN:
+					var p: Vector2 = tamer + horde._random_spawn_offset()
+					if not shape.is_free(p, false) or roads.from(p) > horde.config.birth_detour * RUN_SURE * p.distance_to(tamer):
+						continue
+					var side: int = _run_side(p - tamer, way)
+					good[side] += 1
+					refused[side] += int(horde._birth_detour(p, false) > horde.config.birth_detour)
+				for ready: bool in [false, true]:
+					horde._field = still if ready else old
+					_bear(horde, RUN_BORN, kind)
+					for i: int in horde._count:
+						(steady if ready else born)[_run_side(horde._pos[i] - tamer, way)] += 1
+				horde._field = old
+			behind = maxf(behind, horde._field._done.goal.distance_to(tamer) if horde._field._done != null else 0.0)
+			await test._frames(1)
+		test._check("chi corre %s non si vede scartare le nascite davanti" % ("lungo il torrente" if along else "in campo aperto"),
+				good[0] > RUN_BORN and born[0] > 0 and 100.0 * refused[0] / good[0] <= MOST_REFUSED and born[0] >= steady[0] * AHEAD_LEAST,
+				"da %s verso %s; la strada letta arriva fino a %.1f indietro; punti buoni davanti, di fianco, dietro %s, scartati %s; nati %s, con la strada pronta %s" % [
+				run[0].round(), way.snapped(Vector2(0.01, 0.01)), behind, good, refused, born, steady])
+
+
+# Da dove e verso dove si corre: in campo aperto dalla partenza, dalla parte più lunga; lungo il
+# torrente da una riva, dove scivolandoci si va più lontano.
+static func _run_way(shape: MapShape, pace: float, along: bool) -> PackedVector2Array:
+	var steps: int = roundi(RUN_BEFORE / FRAME) + RUN_EVERY * RUN_LOOKS
+	var ways: Array[PackedVector2Array] = []
+	if along:
+		for place: Vector2 in _places(shape).slice(1, BANKS + 1):
+			for k: int in RUN_WAYS:
+				ways.append(PackedVector2Array([place, Vector2.from_angle(TAU * k / RUN_WAYS)]))
+	else:
+		for k: int in RUN_WAYS:
+			ways.append(PackedVector2Array([shape.start, Vector2.from_angle(TAU * k / RUN_WAYS)]))
+	var best: PackedVector2Array = ways[0]
+	var farthest: float = -INF
+	for way: PackedVector2Array in ways:
+		var p: Vector2 = way[0]
+		var beside: int = 0
+		for k: int in steps:
+			p = shape.stepped(p, p + way[1] * pace, false)
+			beside += int(not shape.is_free(p + way[1].orthogonal() * 2.0, false) or not shape.is_free(p - way[1].orthogonal() * 2.0, false))
+		# Lungo il torrente conta anche quanta corsa si fa con l'acqua accanto.
+		var length: float = p.distance_to(way[0]) + (beside * pace if along else 0.0)
+		if length > farthest:
+			farthest = length
+			best = way
+	return best
+
+
+static func _run_side(offset: Vector2, way: Vector2) -> int:
+	var ahead: float = offset.normalized().dot(way)
+	return 0 if ahead >= RUN_AHEAD else (2 if ahead <= -RUN_AHEAD else 1)
 
 
 # Gli élite nascono come gli altri: uno per specie, in ogni posto.

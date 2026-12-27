@@ -282,6 +282,14 @@ func way(p: Vector2, floats: bool) -> float:
 	return INF if cost == UNKNOWN else cost / (_per_unit * STRAIGHT)
 
 
+## Quante volte la linea retta è lunga la strada da p; INF se non si sa. La linea va dove porta la
+## strada, cioè dov'era il domatore quando la ricerca è cominciata: chi corre è già più avanti, e
+## misurarla fino a lui allungherebbe il giro a tutti quelli che ha davanti.
+func detour(p: Vector2, floats: bool) -> float:
+	var road: float = way(p, floats)
+	return road if road == INF else road / maxf(p.distance_to(_done.goal), 1.0 / _per_unit)
+
+
 ## Vero se c'è una strada da leggere.
 func is_ready() -> bool:
 	return _done != null
