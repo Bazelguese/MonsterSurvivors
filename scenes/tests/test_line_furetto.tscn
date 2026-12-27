@@ -74,14 +74,13 @@ horde = NodePath("../Horde")
 
 [node name="Hud" parent="." instance=ExtResource("13")]
 
-[node name="LineFurettoTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("squad", "horde", "combat", "tamer")]
+[node name="LineFurettoTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("squad", "horde", "combat")]
 layer = 5
 script = ExtResource("20")
 squad_members = Array[ExtResource("21")]([ExtResource("30"), ExtResource("31"), ExtResource("32")])
 squad = NodePath("../Squad")
 horde = NodePath("../Horde")
 combat = NodePath("../CombatSystem")
-tamer = NodePath("../Tamer")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 

@@ -4,10 +4,9 @@ extends CanvasLayer
 ## altro mostro cambia i segni sui nemici o le cure del domatore.
 ## La porta allo stadio 2 e poi al 3 con il sistema Evoluzione (livello 5, poi
 ## l'impresa dei nemici risucchiati col Gorgo), controlla nome, tecniche e
-## movimento (guardia), lancia le due tecniche nuove (Gorgo, Diluvio) e prova
-## le passive (Fare materno e Gemmazione misurando senza e con; dal passo M18
-## Ritorno veloce e Abbraccio al posto di Acqua viva e Padrona dell'acqua, con
-## un salvataggio vero del domatore: la medusa immortale). Ogni controllo nel pannello Output:
+## movimento (guardia), lancia le due tecniche nuove (Gorgo, Diluvio) e, allo
+## stadio 3, un salvataggio vero del domatore (la medusa immortale). Evolvendo,
+## la passiva che ha resta quella. Ogni controllo nel pannello Output:
 ## "[ok]" oppure "[NO]". Alla fine: "Medusa stadi 2-3: tutto come previsto"
 ## oppure l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) la medusa parte con la firma Transfix e Bubble
@@ -15,8 +14,8 @@ extends CanvasLayer
 ## Downpour la impara (lista da obiettivo): la prova gliela dà a inizio run
 ## (set_start_moves, con Bubble Guard).
 ##
-## -- --pose=1 (Gorgo), --pose=2 (Diluvio sul domatore) o --pose=3 (sfere della
-## Gemmazione): niente prove, solo quella cosa ripetuta, per guardarla.
+## -- --pose=1 (Gorgo) o --pose=2 (Diluvio sul domatore): niente prove, solo
+## quella cosa ripetuta, per guardarla.
 
 ## Soglia dell'impresa del Gorgo usata solo in questa prova (vedi _ready).
 const FEAT_COUNT_IN_TEST: int = 100000
@@ -58,11 +57,6 @@ const GORGO_HOLD_SECONDS: float = 2.0
 const GUARD_SAMPLES: int = 20
 const GUARD_ANGLE: float = 35.0
 const GUARD_SLACK: float = 0.35
-## Fare materno: quanto vicino al domatore finisce lo scatto (il nemico che
-## lo tocca) e quanto vicino a quel punto arriva la medusa.
-const RUSH_END_NEAR_TAMER: float = 1.6
-const RUSH_ARRIVE: float = 0.3
-const RUSH_TIME_SLACK: float = 1.0
 ## Gli HP del domatore durante le prove.
 const TAMER_HP: int = 100000
 ## Guardia: si guarda solo quando il nemico più vicino (quello che l'orda dice
@@ -108,15 +102,9 @@ var _current: String = ""
 var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b]
 var _launch_hits: Dictionary = {}  # slot -> [colpo di lancio, misura, forma, a, tempo]
 var _area_hits: Array = []  # [tempo, forma, a, misura, colpo]
-var _base_hits: Array = []  # attacchi base della medusa: [tempo, forma, a, b, misura, colpo]
 var _vortices: Array = []  # [tempo, acceso, centro, raggio, velocità, autore, tecnica]
 var _pulls: Array = []  # [tempo, quanti, autore, tecnica]
-var _stuns: Array = []  # [tempo, quanti, autore]
 var _heals: Array = []  # [tempo, quota]
-var _damages: Array = []  # tempi in cui il domatore ha perso HP
-var _spheres: Array = []  # [tempo, centro, raggio, pulsazione, secondi fra due, secondi, scoppio]
-var _reactions: Array = []  # [tempo, reazione, posizioni]
-var _position_log: Array = []  # [tempo, posizione della medusa]
 var _threat_nearest: Vector2 = Vector2.INF  # il nemico più vicino al domatore, come lo dice l'orda alla squadra
 var _offered: bool = false
 var _evolved_how: String = ""
@@ -146,30 +134,24 @@ func _ready() -> void:
 	squad.techniques_ready.connect(_on_techniques)
 	squad.techniques_changed.connect(_on_techniques)
 	squad.technique_cooldowns_changed.connect(func(remaining: PackedFloat32Array) -> void: _cooldowns = remaining)
-	squad.monster_positions_changed.connect(_on_positions)
+	squad.monster_positions_changed.connect(func(positions: PackedVector2Array) -> void: _positions = positions)
 	squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
 	squad.passives_changed.connect(func(passives: Array[PassiveData]) -> void: _passives = passives.duplicate())
 	squad.technique_launched.connect(_on_technique_launched)
-	squad.base_area_attack_fired.connect(_on_base_area_attack_fired)
-	squad.sphere_dropped.connect(_on_sphere_dropped)
 	combat.area_damage_requested.connect(_on_area_damage_requested)
 	combat.vortex_changed.connect(_on_vortex_changed)
 	combat.tamer_heal_requested.connect(func(fraction: float) -> void: _heals.append([_time, fraction]))
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_pulled.connect(func(count: int, source: int, technique: TechniqueData) -> void: _pulls.append([_time, count, source, technique]))
-	horde.enemies_stunned.connect(func(count: int, source: int) -> void: _stuns.append([_time, count, source]))
-	horde.reactions_triggered.connect(func(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void: _reactions.append([_time, reaction, positions]))
 	horde.threat_updated.connect(func(has_enemies: bool, nearest: Vector2, _sides: PackedInt32Array, _strongest: Vector2, _densest: Vector2) -> void: _threat_nearest = nearest if has_enemies else Vector2.INF)
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
-	tamer.damaged.connect(func(_amount: int) -> void: _damages.append(_time))
 	evolution.evolution_offered.connect(func(_monster: int, _monster_data: MonsterData, _from: int, _to: int, _how: String) -> void: _offered = true)
 	evolution.evolved.connect(func(_monster: int, _stage: int, _old: String, _new: String, how: String) -> void: _evolved_how = how)
-	# Il domatore non deve morire durante le prove (da morto non perde più HP,
-	# e Fare materno non scatta): tanti HP, e torna pieno quando scende a metà
+	# Il domatore non deve morire durante le prove: tanti HP, e torna pieno quando scende a metà
 	# (vedi _process; fuori dai segnali del combattimento, che sono quelli misurati).
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
-	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Nessuna passiva scelta all'inizio: la mette la prova quando serve.
 	# Le mosse d'inizio della medusa: Bubble Guard e Downpour (vedi sopra).
 	squad.set_start_moves(MEDUSA, [BUBBLE_GUARD, DOWNPOUR] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
@@ -209,7 +191,7 @@ func _run() -> void:
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(MEDUSA, stage_2.evolution_level, 0.0, 1.0)
-	await _evolve(1, 0)
+	await _evolve(1)
 	var gorgo: int = _slot_of_move(MEDUSA, MAELSTROM)
 	var full: Array[TechniqueData] = [TRANSFIX, BUBBLE_GUARD, DOWNPOUR, MAELSTROM]
 	_check("stadio 2", "arriva la firma Maelstrom nel quarto posto: %s" % _names_of(full), _has_moves(MEDUSA, full), "mosse: %s" % _moves_text(MEDUSA))
@@ -219,8 +201,6 @@ func _run() -> void:
 	_check("stadio 2", "l'HUD dice Evolve: %s 0/%d · o Liv. %d" % [feat_word, stage_3.evolution_count, stage_3.fallback_level], evolution.progress_text(MEDUSA).begins_with("Evolve: %s 0/%d" % [feat_word, stage_3.evolution_count]) and evolution.progress_text(MEDUSA).ends_with("Liv. %d" % stage_3.fallback_level), evolution.progress_text(MEDUSA))
 	await _test_gorgo(gorgo)
 	await _test_other_vortices()
-	await _test_maternal_rush(stage_2.passives[0])
-	await _test_budding(stage_2.passives[1])
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
@@ -232,7 +212,7 @@ func _run() -> void:
 	await _wait(0.3)
 	_check("stadio 3", "con un risucchiato in meno non evolve", not _offered and _names[MEDUSA] == stage_2.display_name, "HUD: %s" % evolution.progress_text(MEDUSA))
 	evolution.on_enemies_pulled(1, MEDUSA, _techniques[gorgo])
-	await _evolve(2, 0)
+	await _evolve(2)
 	_check("stadio 3", "ci arriva con l'impresa di Maelstrom", _evolved_how.begins_with("impresa") and _evolved_how.contains(stage_3.feat_technique.display_name), "come: %s" % _evolved_how)
 	var rain: int = _slot_of_move(MEDUSA, DOWNPOUR)
 	_check("stadio 3", "nessuna mossa nuova (Downpour non arriva più con lo stadio): %s" % _names_of(full), _has_moves(MEDUSA, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(MEDUSA))
@@ -240,9 +220,7 @@ func _run() -> void:
 	_check("stadio 3", "l'HUD non dice più come evolve (stadio finale): dice che è pronta a salvare il domatore", evolution.progress_text(MEDUSA) == EvolutionSystem.RESCUE_READY_TEXT, evolution.progress_text(MEDUSA))
 	await _test_guard("stadio 3")
 	await _test_rain(rain)
-	await _test_immortal(stage_3)
-	# Alla fine con la prima passiva dello stadio 3, per vederla nell'HUD.
-	squad.set_passive(MEDUSA, stage_3.passives[0])
+	await _test_immortal()
 	_report()
 
 
@@ -260,36 +238,31 @@ func _report() -> void:
 
 
 # Come nel gioco: il sistema Evoluzione apre l'evoluzione (qui si aspetta che
-# la offra) e si sceglie la passiva numero pick; la Squadra cambia stadio.
-func _evolve(stage: int, pick: int) -> void:
+# la offra) e si conferma; la Squadra cambia stadio, e la passiva che la medusa
+# aveva resta quella.
+func _evolve(stage: int) -> void:
+	var passive: PassiveData = _data.passives[0]
+	squad.set_passive(MEDUSA, passive)
 	await _wait_offered()
 	_check("stadio %d" % (stage + 1), "l'evoluzione parte", _offered, "")
-	evolution.on_passive_picked(pick)
+	evolution.on_confirmed()
 	await _wait(0.2)
-	var passive: PassiveData = _data.stages[stage].passives[pick]
-	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > MEDUSA and _passives[MEDUSA] == passive, "attiva: %s" % (_passives[MEDUSA].display_name if _passives.size() > MEDUSA and _passives[MEDUSA] != null else "nessuna"))
+	_check("stadio %d" % (stage + 1), "la passiva resta %s" % passive.display_name, _passives.size() > MEDUSA and _passives[MEDUSA] == passive, "attiva: %s" % (_passives[MEDUSA].display_name if _passives.size() > MEDUSA and _passives[MEDUSA] != null else "nessuna"))
 
 
-# Per guardare: Gorgo, Diluvio o le sfere della Gemmazione, ripetuti. Anche
-# qui la medusa evolve col sistema Evoluzione, così l'HUD dice il vero.
+# Per guardare: Gorgo o Diluvio, ripetuti. Anche qui la medusa evolve col sistema Evoluzione, così l'HUD dice il vero.
 func _show_pose() -> void:
 	_offered = false
 	evolution.on_monster_level_changed(MEDUSA, _data.stages[1].evolution_level, 0.0, 1.0)
 	await _wait_offered()
-	evolution.on_passive_picked(1 if _pose == 3 else 0)
+	evolution.on_confirmed()
 	if _pose == 2:
 		await _wait(0.2)
 		_offered = false
 		evolution.on_enemies_pulled(_data.stages[2].evolution_count, MEDUSA, _techniques[_slot_of_move(MEDUSA, MAELSTROM)])
 		await _wait_offered()
-		evolution.on_passive_picked(0)
-	await _wait(0.2)
-	if _pose != 3:
-		squad.set_passive(MEDUSA, null)
-	await _wait(3.0)
-	if _pose == 3:
-		_current = "posa: Gemmazione"
-		return
+		evolution.on_confirmed()
+	await _wait(3.2)
 	var slot: int = _slot_of_move(MEDUSA, MAELSTROM if _pose == 1 else DOWNPOUR)
 	_current = "posa: %s" % _techniques[slot].display_name
 	while true:
@@ -473,125 +446,22 @@ func _test_rain(slot: int) -> void:
 			_check("Downpour", "%s (domatore a %.2f, raggio %.2f): nessuna cura" % [tag, outside, technique.radius], outside > technique.radius and heals.is_empty(), "%d cure" % heals.size())
 
 
-# --- Le passive dello stadio 2 ------------------------------------------------
-
-# Fare materno: quando il domatore perde HP, la medusa scatta verso il nemico
-# più vicino a lui e ferisce chi incontra; poi aspetta prima di rifarlo.
-func _test_maternal_rush(p: PassiveData) -> void:
-	_current = p.display_name
-	squad.set_passive(MEDUSA, p)
-	var start: float = _time
-	var rushes: Array = []
-	var waited: float = 0.0
-	while waited < WAIT_LIMIT and rushes.is_empty():
-		await _wait(0.1)
-		waited += 0.1
-		rushes = _rushes_since(start)
-	if rushes.is_empty():
-		_check(p.display_name, "con la passiva: scatta quando il domatore perde HP", false, "nessuno scatto in %.0f s (%d colpi al domatore)" % [WAIT_LIMIT, _damages.filter(func(t: float) -> bool: return t >= start).size()])
-		return
-	var rush: Array = rushes[0]
-	var attack: AttackInfo = rush[5]
-	var same_frame: bool = _damages.any(func(t: float) -> bool: return is_equal_approx(t, rush[0]))
-	_check(p.display_name, "con la passiva: scatta nello stesso momento in cui il domatore perde HP", same_frame, "")
-	var power: float = squad._stat_multiplier(MEDUSA, MonsterData.Stat.POWER)
-	var area: float = squad._stat_multiplier(MEDUSA, MonsterData.Stat.AREA)
-	_check(p.display_name, "con la passiva: una linea larga %.2f che fa %.2f d'Acqua, della medusa" % [p.width * area, p.damage * power], _near(rush[4], p.width * area) and _near(attack.damage, p.damage * power) and attack.attack_type == _data.primary_type and attack.source == MEDUSA and not attack.can_knock_down, "larga %.2f, danno %.2f" % [rush[4], attack.damage])
-	var end: Vector2 = rush[3]
-	_check(p.display_name, "con la passiva: dalla medusa verso il nemico che tocca il domatore", (rush[2] as Vector2).distance_to(_position_at(rush[0])) < 0.5 and end.distance_to(_tamer_pos) <= RUSH_END_NEAR_TAMER, "parte a %.2f dalla medusa, finisce a %.2f dal domatore" % [(rush[2] as Vector2).distance_to(_position_at(rush[0])), end.distance_to(_tamer_pos)])
-	var travel: float = (rush[2] as Vector2).distance_to(end) / (p.speed * squad._stat_multiplier(MEDUSA, MonsterData.Stat.MOVE_SPEED)) if p.speed > 0.0 else 0.0
-	# Quanto si avvicina al fondo dello scatto nel tempo del viaggio (con un
-	# po' di margine per i frame lenti). Lo scatto è stato visto appena partito
-	# (la prova guarda ogni 0,1 s): prima si aspetta che il viaggio finisca.
-	await _wait(maxf(rush[0] + travel + RUSH_TIME_SLACK - _time, 0.0))
-	var closest: float = INF
-	var closest_at: float = -1.0
-	var trace: PackedStringArray = PackedStringArray()
-	for entry: Array in _position_log:
-		if entry[0] >= rush[0] and entry[0] <= rush[0] + travel + RUSH_TIME_SLACK:
-			var gap: float = (entry[1] as Vector2).distance_to(end)
-			if trace.size() < 6:
-				trace.append("%.3f s: %.2f" % [entry[0] - rush[0], gap])
-			if gap < closest:
-				closest = gap
-				closest_at = entry[0] - rush[0]
-	_check(p.display_name, "con la passiva: la medusa arriva in fondo allo scatto (viaggio di %.2f s)" % travel, closest <= RUSH_ARRIVE, "al più vicino a %.2f, dopo %.2f s; distanze dal fondo: %s" % [closest, closest_at, ", ".join(trace)])
-	# Al massimo una volta ogni interval secondi, anche se il domatore viene colpito.
-	await _wait(p.interval + 3.0)
-	rushes = _rushes_since(start)
-	var hits_between: int = _damages.filter(func(t: float) -> bool: return t > rushes[0][0] and t < rushes[0][0] + p.interval - TIME_TOLERANCE).size()
-	var gap: float = rushes[1][0] - rushes[0][0] if rushes.size() > 1 else -1.0
-	_check(p.display_name, "con la passiva: il secondo scatto non prima di %.1f s" % p.interval, rushes.size() >= 2 and gap >= p.interval - TIME_TOLERANCE and hits_between >= 1, "secondo dopo %.2f s; nel frattempo %d colpi al domatore" % [gap, hits_between])
-	squad.set_passive(MEDUSA, null)
-	var plain_start: float = _time
-	await _wait(p.interval + 2.0)
-	var plain_hits: int = _damages.filter(func(t: float) -> bool: return t >= plain_start).size()
-	_check(p.display_name, "senza: il domatore perde HP e la medusa non scatta", plain_hits >= 1 and _rushes_since(plain_start).is_empty(), "%d colpi al domatore, %d scatti" % [plain_hits, _rushes_since(plain_start).size()])
-
-
-# Gemmazione: ogni tanto una sfera a terra che pulsa e rallenta; alla fine
-# scoppia e stordisce chi c'è attorno, una volta sola.
-func _test_budding(p: PassiveData) -> void:
-	_current = p.display_name
-	var start: float = _time
-	squad.set_passive(MEDUSA, p)
-	await _wait(p.interval + p.seconds + 1.0)
-	var dropped: Array = _spheres.filter(func(s: Array) -> bool: return s[0] >= start)
-	var area: float = squad._stat_multiplier(MEDUSA, MonsterData.Stat.AREA)
-	if dropped.size() < 2:
-		_check(p.display_name, "con la passiva: una sfera subito e una dopo %.1f s" % p.interval, false, "%d sfere" % dropped.size())
-		return
-	var gap: float = dropped[1][0] - dropped[0][0]
-	_check(p.display_name, "con la passiva: una sfera subito e una dopo %.1f s" % p.interval, dropped[0][0] - start <= 0.1 and absf(gap - p.interval) <= TIME_TOLERANCE, "la prima dopo %.2f s, la seconda %.2f s dopo" % [dropped[0][0] - start, gap])
-	var first: Array = dropped[0]
-	_check(p.display_name, "con la passiva: dove è la medusa, raggio %.2f (base %.2f per l'Area), dura %.1f s" % [p.radius * area, p.radius, p.seconds], (first[1] as Vector2).distance_to(_position_at(first[0])) < 0.5 and _near(first[2], p.radius * area) and _near(first[5], p.seconds), "a %.2f dalla medusa, raggio %.2f" % [(first[1] as Vector2).distance_to(_position_at(first[0])), first[2]])
-	var stunned_any: int = 0
-	for sphere: Array in dropped:
-		var pulse: AttackInfo = sphere[3]
-		var burst: AttackInfo = sphere[6]
-		var pulses: Array = _area_hits.filter(func(h: Array) -> bool: return h[4] == pulse)
-		var bursts: Array = _area_hits.filter(func(h: Array) -> bool: return h[4] == burst)
-		var pulses_ok: bool = not pulses.is_empty()
-		for hit: Array in pulses:
-			pulses_ok = pulses_ok and (hit[2] as Vector2).distance_to(sphere[1]) < 0.01 and _near(hit[3], sphere[2]) and hit[0] <= sphere[0] + p.seconds + 0.05
-		var expected: int = roundi(p.seconds / p.pulse_interval)
-		var tag: String = "sfera a %.1f s" % (sphere[0] - start)
-		_check(p.display_name, "%s: pulsa ogni %.1f s (%d volte) e rallenta del %.0f%% per %.1f s, senza danno né segno" % [tag, p.pulse_interval, expected, p.slow_fraction * 100.0, p.slow_seconds], pulses_ok and absi(pulses.size() - expected) <= 1 and _near(pulse.slow_fraction, p.slow_fraction) and _near(pulse.slow_seconds, p.slow_seconds) and pulse.damage == 0.0 and not pulse.leaves_mark and pulse.source == MEDUSA, "%d pulsazioni" % pulses.size())
-		if sphere[0] + p.seconds > _time:
-			continue  # non è ancora scoppiata
-		var burst_ok: bool = bursts.size() == 1 and absf(bursts[0][0] - sphere[0] - p.seconds) <= TIME_TOLERANCE and (bursts[0][2] as Vector2).distance_to(sphere[1]) < 0.01 and _near(bursts[0][3], sphere[2])
-		_check(p.display_name, "%s: scoppia una volta sola dopo %.1f s e stordisce per %.1f s, della medusa" % [tag, p.seconds, p.stun_seconds], burst_ok and _near(burst.stun_seconds, p.stun_seconds) and burst.source == MEDUSA and burst.damage == 0.0, "%d scoppi%s" % [bursts.size(), (", dopo %.2f s" % (bursts[0][0] - sphere[0])) if not bursts.is_empty() else ""])
-		if not bursts.is_empty():
-			for stun: Array in _stuns:
-				if is_equal_approx(stun[0], bursts[0][0]) and stun[2] == MEDUSA:
-					stunned_any += stun[1]
-	_check(p.display_name, "con la passiva: lo scoppio paralizza i nemici attorno (l'orda lo dice, della medusa)", stunned_any >= 1, "%d storditi dagli scoppi" % stunned_any)
-	squad.set_passive(MEDUSA, null)
-	var plain_start: float = _time
-	await _wait(p.interval + 1.0)
-	_check(p.display_name, "senza: nessuna sfera", _spheres.filter(func(s: Array) -> bool: return s[0] >= plain_start).is_empty(), "")
-
-
 # --- Lo stadio 3: la medusa immortale (passo M18) ------------------------------
 
-# Le due passive nuove dello stadio 3 (Ritorno veloce e Abbraccio, al posto di
-# Acqua viva e Padrona dell'acqua), Transfix e Maelstrom più forti allo
-# stadio 3, e un salvataggio vero con l'Abbraccio: il domatore resta vivo, la
-# medusa torna Gocciolo senza Maelstrom, tiene le mosse di catalogo e ricresce
-# più in fretta. Le prove fini sono in test_medusa_immortal.
-func _test_immortal(stage_3: StageData) -> void:
+# Transfix e Maelstrom più forti allo stadio 3, e un salvataggio vero: il
+# domatore resta vivo, la medusa torna Gocciolo senza Maelstrom, tiene le mosse
+# di catalogo e ricresce più in fretta. Le prove fini sono in
+# test_medusa_immortal.
+func _test_immortal() -> void:
 	_current = "medusa immortale"
 	var group: String = "medusa immortale"
-	var fast: PassiveData = stage_3.passives[0]
-	var embrace: PassiveData = stage_3.passives[1]
-	_check(group, "le passive dello stadio 3 sono Ritorno veloce (x%.1f) e Abbraccio (%.1f s)" % [fast.multiplier, embrace.seconds], fast.display_name == "Ritorno veloce" and fast.effect == PassiveData.Effect.FAST_RETURN and fast.multiplier > 1.0 and embrace.display_name == "Abbraccio" and embrace.effect == PassiveData.Effect.EMBRACE and embrace.seconds > 0.0, "%s (%d), %s (%d)" % [fast.display_name, fast.effect, embrace.display_name, embrace.effect])
 	var gaze: int = _slot_of_move(MEDUSA, TRANSFIX)
 	var gorgo: int = _slot_of_move(MEDUSA, MAELSTROM)
 	var gaze_factor: float = TRANSFIX.stage_factor(2)
 	var gorgo_factor: float = MAELSTROM.stage_factor(2)
 	_check(group, "allo stadio 3 Transfix stordisce x%.1f (%.1f s) e Maelstrom dura e tira x%.1f" % [gaze_factor, TRANSFIX.stun_seconds * gaze_factor, gorgo_factor], gaze_factor > 1.0 and gorgo_factor > 1.0 and _near(_techniques[gaze].stun_seconds, TRANSFIX.stun_seconds * gaze_factor) and _near(_techniques[gorgo].duration, MAELSTROM.duration * gorgo_factor) and _near(_techniques[gorgo].pull_speed, MAELSTROM.pull_speed * gorgo_factor), "stordisce %.2f, Maelstrom %.2f s a %.2f" % [_techniques[gaze].stun_seconds, _techniques[gorgo].duration, _techniques[gorgo].pull_speed])
 	_check(group, "allo stadio 3 l'HUD dice \"%s\" e il domatore sa che lei lo salva" % EvolutionSystem.RESCUE_READY_TEXT, evolution.progress_text(MEDUSA) == EvolutionSystem.RESCUE_READY_TEXT and squad.rescuing_monster() == MEDUSA, "HUD: %s, chi salva: %d" % [evolution.progress_text(MEDUSA), squad.rescuing_monster()])
-	squad.set_passive(MEDUSA, embrace)
+	squad.set_passive(MEDUSA, null)
 	await _wait(0.2)
 	# Il colpo che lo ucciderebbe.
 	var rescued_by: Array = []
@@ -617,13 +487,6 @@ func _test_immortal(stage_3: StageData) -> void:
 	var expected_level: int = level + maxi(ceili(gap * _data.regrowth_factor - 0.0001), 1)
 	_check(group, "l'HUD dice \"Ricresce: Liv. %d\" (dal livello %d, metà dei %d livelli)" % [expected_level, level, gap], evolution.progress_text(MEDUSA) == "Ricresce: Liv. %d" % expected_level, evolution.progress_text(MEDUSA))
 	_check(group, "non può salvarlo di nuovo finché non torna allo stadio 3", squad.rescuing_monster() == -1, "chi salva: %d" % squad.rescuing_monster())
-	# Abbraccio: per qualche secondo nessuno lo colpisce, neanche un colpo enorme.
-	var hp_before: int = tamer.hp
-	tamer.take_damage(float(tamer.hp * 4))
-	await _wait(0.1)
-	_check(group, "Abbraccio: avvolto, un colpo enorme non gli toglie niente", tamer.is_embraced() and tamer.hp == hp_before, "HP %d (prima %d)" % [tamer.hp, hp_before])
-	await _wait(embrace.seconds + 0.2)
-	_check(group, "Abbraccio: dopo %.1f s finisce" % embrace.seconds, not tamer.is_embraced(), "")
 
 
 # Il livello della medusa come lo sa il sistema Evoluzione (la prova lo porta
@@ -639,12 +502,6 @@ func _on_techniques(techniques: Array[TechniqueData], _owners: Array[MonsterData
 	_owner_slots = owner_slots
 
 
-func _on_positions(positions: PackedVector2Array) -> void:
-	_positions = positions
-	if positions.size() > MEDUSA:
-		_position_log.append([_time, positions[MEDUSA]])
-
-
 func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	_launches[slot] = [_time, origin, a, b]
 
@@ -657,17 +514,8 @@ func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, _b: Vecto
 			_launch_hits[slot] = [attack, size, shape, a, _time]
 
 
-func _on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
-	if attack.source == MEDUSA:
-		_base_hits.append([_time, shape, a, b, size, attack])
-
-
 func _on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData) -> void:
 	_vortices.append([_time, active, center, radius, pull_speed, source, technique])
-
-
-func _on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_seconds: float, seconds: float, burst: AttackInfo) -> void:
-	_spheres.append([_time, center, radius, pulse, pulse_seconds, seconds, burst])
 
 
 # --- Aiuti -----------------------------------------------------------------------
@@ -687,21 +535,6 @@ func _pulled_progress() -> int:
 		return -1
 	var space: int = text.rfind(" ", slash)
 	return text.substr(space + 1, slash - space - 1).to_int()
-
-
-# Gli scatti di Fare materno (linee dell'attacco base della medusa) da from.
-func _rushes_since(from: float) -> Array:
-	return _base_hits.filter(func(h: Array) -> bool: return h[0] >= from and h[1] == TechniqueData.Shape.LINE)
-
-
-# Dov'era la medusa al tempo time (l'ultima posizione registrata prima).
-func _position_at(time: float) -> Vector2:
-	var found: Vector2 = _positions[MEDUSA]
-	for entry: Array in _position_log:
-		if entry[0] >= time:
-			break
-		found = entry[1]
-	return found
 
 
 # Un centro per il Gorgo a tiro della medusa, su un nemico lontano almeno

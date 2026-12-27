@@ -3,24 +3,22 @@ extends CanvasLayer
 ## (Germolo → Uncinella → Selvalla). Squadra: la lumaca da sola.
 ## La porta allo stadio 2 (livello 5) e al 3 (livello 12) col sistema
 ## Evoluzione vero; controlla nome, tecniche e movimento (spirale), lancia le
-## due tecniche nuove (Campo di rovi, Ventaglio di foglie) e prova le 4
-## passive nuove (Radici profonde, Fiori di spine, Linfa vitale, Semi), senza e
-## con. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]"
+## due tecniche nuove (Campo di rovi, Ventaglio di foglie) e prova la passiva
+## Radici profonde, senza e con (evolvendo resta quella); poi di chi sono i
+## nemici morti sui rovi. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]"
 ## oppure "[NO]". Alla fine: "Lumaca stadi 2-3: tutto come previsto" oppure
 ## l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) la lumaca parte con la firma Unfurl e Bramble
 ## Patch (gruppo d'inizio); Second Wind non è più sua (è nella lista del
-## colibrì), ma la prova gliela dà a inizio run (set_start_moves): dal passo
-## M16 Corsa verde non c'è più (al posto suo Fiori di spine, provata in
-## test_lumaca_brambles), e qui si controlla che con Fiori di spine Second
-## Wind e la scia restino come senza. Allo stadio 2 non arriva niente, allo
+## colibrì), ma la prova gliela dà a inizio run (set_start_moves), e controlla
+## quanto dura e la larghezza della scia. Allo stadio 2 non arriva niente, allo
 ## stadio 3 la firma Frond Fan. I rovi che crescono (scia, Campo di rovi,
 ## Unfurl, Frond Fan) li prova test_lumaca_brambles; qui il Campo di rovi
 ## controlla che le sue punture crescano coi gradini.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), e nemici fragili (1 HP) quando
-##   servono nemici che muoiono (Linfa vitale, Semi);
+##   servono nemici che muoiono;
 ## - prima delle spinte ferma tutti i nemici con uno stordimento senza autore
 ##   (la spinta muove anche gli storditi), così nessuno entra o esce camminando;
 ## - per Radici profonde li indebolisce anche tutti, senza autore: solo quelli
@@ -32,9 +30,8 @@ extends CanvasLayer
 ## - per il Ventaglio di foglie toglie tutti i nemici e ne mette di nuovi a
 ##   mano davanti alla lumaca, ognuno sulla strada di una foglia sola.
 ##
-## -- --pose=1 (Campo di rovi), --pose=2 (Ventaglio di foglie) o --pose=3
-## (Semi, coi nemici fragili): niente prove, solo quella cosa ripetuta, per
-## guardarla.
+## -- --pose=1 (Campo di rovi) o --pose=2 (Ventaglio di foglie): niente prove,
+## solo quella cosa ripetuta, per guardarla.
 
 ## Tolleranza relativa sui numeri; tolleranza sui tempi (secondi di gioco).
 const NUMBER_TOLERANCE: float = 0.01
@@ -89,7 +86,7 @@ const FAN_LANE_MARGIN: float = 0.5
 const FAN_REACH: float = 0.9
 const GONE_SLACK: float = 0.05
 const TAMER_CLEARANCE: float = 1.5
-## Linfa vitale e Semi: quanti nemici fragili, quanti almeno vicino alla
+## Morti sui rovi: quanti nemici fragili, quanti almeno vicino alla
 ## lumaca per il Campo di rovi, per quanti secondi si guarda.
 const FRAGILE_COUNT: int = 40
 const FIELD_MIN_INSIDE: int = 2
@@ -143,10 +140,7 @@ var _area_hits: Array = []  # [tempo, forma, a, misura, colpo, frame, foglie gi�
 var _ground: Array = []  # [tempo, forma, a, misura, secondi, variante]
 var _leaves: Array = []  # [tempo, inizio, fine, nemici presi, frame]
 var _leaf_count: int = 0
-var _seeds: Array = []  # [tempo, centro, raggio, secondi, frame]
-var _heals: Array = []  # [tempo, quota, frame]
-var _kills: Array = []  # [tempo, autore, tecnica, causa, punto, frame]
-var _kill_batches: Array = []  # [frame, uccisioni sui rovi della lumaca, cerchi di Semi dopo]
+var _kills: Array = []  # [tempo, autore, tecnica, causa]
 var _boosts: Array = []  # [tempo, mostro, statistica, moltiplicatore]
 var _trail: Array = []  # [tempo, larghezza, inizio, fine, secondi a terra]
 var _reported: Array = []  # [frame, punto, danno] dall'orda
@@ -188,14 +182,12 @@ func _ready() -> void:
 	combat.area_damage_requested.connect(_on_area_damage_requested)
 	combat.ground_area_started.connect(func(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, seconds: float, _color: Color, vfx: TechniqueData.Vfx, _sheet: VfxSheet) -> void: _ground.append([_time, shape, a, size, seconds, vfx]))
 	combat.leaf_flew.connect(_on_leaf)
-	combat.seed_planted.connect(func(center: Vector2, radius: float, seconds: float) -> void: _seeds.append([_time, center, radius, seconds, Engine.get_process_frames()]))
-	combat.tamer_heal_requested.connect(func(fraction: float) -> void: _heals.append([_time, fraction, Engine.get_process_frames()]))
 	evolution.evolution_offered.connect(func(_monster: int, _monster_data: MonsterData, _from: int, _to: int, _how: String) -> void: _offered = true)
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
 	# Il domatore non deve morire durante le prove.
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
-	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Nessuna passiva scelta all'inizio: la mette la prova quando serve.
 	# Le mosse d'inizio della lumaca: Bramble Patch e Second Wind (vedi sopra).
 	squad.set_start_moves(LUMACA, [BRAMBLE_PATCH, SECOND_WIND] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
@@ -213,7 +205,7 @@ func _process(delta: float) -> void:
 	if _spawn_left <= 0.0:
 		_spawn_left = spawn_every
 		if _spawning and _enemy_count < max_enemies:
-			horde.spawn(spawn_amount, FRAGILE_KIND if _pose == 3 else PLAIN_KIND)
+			horde.spawn(spawn_amount, PLAIN_KIND)
 	if tamer.hp > 0 and tamer.hp * 2 < tamer.data.max_hp:
 		tamer.on_heal_requested(1.0)
 	var shown: String = _names[LUMACA] if _names.size() > LUMACA else ""
@@ -236,7 +228,7 @@ func _run() -> void:
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(LUMACA, stage_2.evolution_level, 0.0, 1.0)
-	await _evolve(1, 0)
+	await _evolve(1)
 	var field: int = _slot_of_move(LUMACA, BRAMBLE_PATCH)
 	_check("stadio 2", "nessuna mossa nuova (Bramble Patch non arriva più con lo stadio): %s" % _names_of(start), _has_moves(LUMACA, start) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(LUMACA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > LUMACA and _names[LUMACA] == stage_2.display_name, "nome: %s" % (_names[LUMACA] if _names.size() > LUMACA else "?"))
@@ -251,15 +243,15 @@ func _run() -> void:
 	# prova si ripete (DEEP_ROOTS_ATTEMPTS).
 	for with: bool in [false, true]:
 		for attempt: int in DEEP_ROOTS_ATTEMPTS:
-			if await _test_deep_roots(field, _slot_of_move(LUMACA, UNFURL), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
+			if await _test_deep_roots(field, _slot_of_move(LUMACA, UNFURL), _data.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
 				break
-	await _test_no_green_run(_slot_of_move(LUMACA, SECOND_WIND), stage_2.passives[1])
+	await _test_second_wind(_slot_of_move(LUMACA, SECOND_WIND))
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
 	squad.set_passive(LUMACA, null)
 	evolution.on_monster_level_changed(LUMACA, stage_3.evolution_level, 0.0, 1.0)
-	await _evolve(2, 0)
+	await _evolve(2)
 	var fan: int = _slot_of_move(LUMACA, FROND_FAN)
 	var full: Array[TechniqueData] = [UNFURL, BRAMBLE_PATCH, SECOND_WIND, FROND_FAN]
 	_check("stadio 3", "arriva la firma Frond Fan nel quarto posto: %s" % _names_of(full), _has_moves(LUMACA, full), "mosse: %s" % _moves_text(LUMACA))
@@ -271,14 +263,9 @@ func _run() -> void:
 		return
 	squad.set_passive(LUMACA, null)
 	await _test_fan(fan, null)
-	await _test_fan(fan, stage_2.passives[0])
-	await _test_thorn_kills(field, fan, stage_3.passives[0], false)
-	await _test_thorn_kills(field, fan, stage_3.passives[0], true)
-	await _test_thorn_kills(field, fan, stage_3.passives[1], false)
-	await _test_thorn_kills(field, fan, stage_3.passives[1], true)
+	await _test_fan(fan, _data.passives[0])
+	await _test_thorn_kills(field, fan)
 	_test_cards(field, fan)
-	# Alla fine con la seconda passiva dello stadio 3, per vederla nell'HUD.
-	squad.set_passive(LUMACA, stage_3.passives[1])
 	_report()
 
 
@@ -296,15 +283,17 @@ func _report() -> void:
 
 
 # Come nel gioco: il sistema Evoluzione apre l'evoluzione (qui si aspetta che
-# la offra) e si sceglie la passiva numero pick; la Squadra cambia stadio.
-func _evolve(stage: int, pick: int) -> void:
+# la offra) e si conferma; la Squadra cambia stadio, e la passiva che la lumaca
+# aveva resta quella.
+func _evolve(stage: int) -> void:
+	var passive: PassiveData = _data.passives[0]
+	squad.set_passive(LUMACA, passive)
 	await _wait_offered()
 	_check("stadio %d" % (stage + 1), "l'evoluzione parte", _offered, "")
 	_offered = false
-	evolution.on_passive_picked(pick)
+	evolution.on_confirmed()
 	await _wait(0.2)
-	var passive: PassiveData = _data.stages[stage].passives[pick]
-	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > LUMACA and _passives[LUMACA] == passive, "attiva: %s" % (_passives[LUMACA].display_name if _passives.size() > LUMACA and _passives[LUMACA] != null else "nessuna"))
+	_check("stadio %d" % (stage + 1), "la passiva resta %s" % passive.display_name, _passives.size() > LUMACA and _passives[LUMACA] == passive, "attiva: %s" % (_passives[LUMACA].display_name if _passives.size() > LUMACA and _passives[LUMACA] != null else "nessuna"))
 
 
 func _wait_offered() -> void:
@@ -314,24 +303,22 @@ func _wait_offered() -> void:
 		waited += 0.05
 
 
-# Per guardare: il Campo di rovi, il Ventaglio di foglie o i Semi, ripetuti.
+# Per guardare: il Campo di rovi o il Ventaglio di foglie, ripetuti.
 # Anche qui la lumaca evolve col sistema Evoluzione.
 func _show_pose() -> void:
 	evolution.on_monster_level_changed(LUMACA, _data.stages[1].evolution_level, 0.0, 1.0)
 	await _wait_offered()
 	_offered = false
-	evolution.on_passive_picked(0)
+	evolution.on_confirmed()
 	await _wait(0.2)
-	if _pose >= 2:
+	if _pose == 2:
 		evolution.on_monster_level_changed(LUMACA, _data.stages[2].evolution_level, 0.0, 1.0)
 		await _wait_offered()
-		evolution.on_passive_picked(1)
+		evolution.on_confirmed()
 		await _wait(0.2)
-	if _pose != 3:
-		squad.set_passive(LUMACA, null)
 	await _wait(2.0)
 	var slot: int = _slot_of_move(LUMACA, FROND_FAN if _pose == 2 else BRAMBLE_PATCH)
-	_current = "posa: %s" % ("Semi" if _pose == 3 else _techniques[slot].display_name)
+	_current = "posa: %s" % _techniques[slot].display_name
 	while true:
 		await _wait_ready([slot])
 		if _pose == 2:
@@ -387,7 +374,7 @@ func _test_field(slot: int) -> void:
 	_check(group, "poi resta %.1f s: guarda %d volte chi si muove, %.2f per unità di strada, che cresce coi rovi fino a x%.1f" % [technique.duration, expected_ticks, tick_damage, _data.bramble_max_damage_multiplier], ticks_ok and seen.size() == _data.bramble_growth_steps + 1 and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s, gradini %s" % [ticks.size(), span, seen.keys()])
 	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[0] >= start and (g[2] as Vector2).distance_to(center) < 0.001)
 	_check(group, "a terra si vedono gli spuntoni (SPIKES) nel cerchio per %.1f s (la scena non ha BrambleView: si vedono fissi come prima)" % technique.duration, ground.size() == 1 and ground[0][1] == TechniqueData.Shape.CIRCLE and _near(ground[0][3], technique.radius) and _near(ground[0][4], technique.duration) and ground[0][5] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
-	_check(group, "sono i suoi rovi (contano per Linfa vitale e Semi)", source.thorns and technique.thorns, "")
+	_check(group, "sono i suoi rovi (contano per Radici profonde)", source.thorns and technique.thorns, "")
 
 
 # --- Radici profonde -----------------------------------------------------------
@@ -617,43 +604,38 @@ func _kill_enemy(i: int) -> void:
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 0.01, kill)
 
 
-# --- Fiori di spine al posto di Corsa verde --------------------------------
+# --- Second Wind ----------------------------------------------------------------
 
-# Dal passo M16 la seconda passiva dello stadio 2 è Fiori di spine, non più
-# Corsa verde (che allungava lo Slancio e allargava la scia): con lei e senza,
-# lo Slancio dura uguale e la scia è larga uguale.
-func _test_no_green_run(slot: int, p: PassiveData) -> void:
+# Lo Slancio dura i suoi secondi, e la scia resta larga uguale mentre dura.
+func _test_second_wind(slot: int) -> void:
+	var group: String = "Second Wind"
+	_current = group
 	var technique: TechniqueData = _techniques[slot]
 	var width: float = _data.base_attack_width * squad._stat_multiplier(LUMACA, MonsterData.Stat.AREA)
-	for with: bool in [false, true]:
-		var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
-		_current = group
-		squad.set_passive(LUMACA, p if with else null)
-		await _wait_ready([slot])
-		var start: float = _time
-		_cast(slot)
-		var waited: float = 0.0
-		var on: Array = []
-		var off: Array = []
-		while waited < WAIT_LIMIT and off.is_empty():
-			await _wait(0.05)
-			waited += 0.05
-			var mine: Array = _boosts.filter(func(b: Array) -> bool: return b[0] >= start and b[1] == LUMACA and b[2] == MonsterData.Stat.MOVE_SPEED)
-			on = mine.filter(func(b: Array) -> bool: return b[3] > 1.0)
-			off = mine.filter(func(b: Array) -> bool: return b[3] == 1.0)
-		if on.is_empty() or off.is_empty():
-			_check(group, "lo Slancio parte e finisce", false, "")
-			continue
-		var lasted: float = off[0][0] - on[0][0]
-		var expected: float = technique.duration
-		_check(group, "lo Slancio dura %.1f s" % expected, absf(lasted - expected) <= TIME_TOLERANCE, "%.2f s" % lasted)
-		await _wait(1.0)
-		var during: Array = _trail.filter(func(t: Array) -> bool: return t[0] > on[0][0] + 0.05 and t[0] < off[0][0] - 0.05)
-		var after: Array = _trail.filter(func(t: Array) -> bool: return t[0] > off[0][0] + 0.05)
-		var wide: float = width
-		var during_ok: bool = during.size() >= 3 and during.all(func(t: Array) -> bool: return _near(t[1], wide))
-		var after_ok: bool = after.size() >= 1 and after.all(func(t: Array) -> bool: return _near(t[1], width))
-		_check(group, "mentre dura la scia è larga %.2f, dopo torna %.2f" % [wide, width], during_ok and after_ok, "%d pezzi durante (%s), %d dopo (%s)" % [during.size(), _widths(during), after.size(), _widths(after)])
+	squad.set_passive(LUMACA, null)
+	await _wait_ready([slot])
+	var start: float = _time
+	_cast(slot)
+	var waited: float = 0.0
+	var on: Array = []
+	var off: Array = []
+	while waited < WAIT_LIMIT and off.is_empty():
+		await _wait(0.05)
+		waited += 0.05
+		var mine: Array = _boosts.filter(func(b: Array) -> bool: return b[0] >= start and b[1] == LUMACA and b[2] == MonsterData.Stat.MOVE_SPEED)
+		on = mine.filter(func(b: Array) -> bool: return b[3] > 1.0)
+		off = mine.filter(func(b: Array) -> bool: return b[3] == 1.0)
+	if on.is_empty() or off.is_empty():
+		_check(group, "lo Slancio parte e finisce", false, "")
+		return
+	var lasted: float = off[0][0] - on[0][0]
+	_check(group, "lo Slancio dura %.1f s" % technique.duration, absf(lasted - technique.duration) <= TIME_TOLERANCE, "%.2f s" % lasted)
+	await _wait(1.0)
+	var during: Array = _trail.filter(func(t: Array) -> bool: return t[0] > on[0][0] + 0.05 and t[0] < off[0][0] - 0.05)
+	var after: Array = _trail.filter(func(t: Array) -> bool: return t[0] > off[0][0] + 0.05)
+	var during_ok: bool = during.size() >= 3 and during.all(func(t: Array) -> bool: return _near(t[1], width))
+	var after_ok: bool = after.size() >= 1 and after.all(func(t: Array) -> bool: return _near(t[1], width))
+	_check(group, "la scia è larga %.2f, mentre dura e dopo" % width, during_ok and after_ok, "%d pezzi durante (%s), %d dopo (%s)" % [during.size(), _widths(during), after.size(), _widths(after)])
 
 
 func _widths(entries: Array) -> String:
@@ -837,17 +819,14 @@ func _fan_checks(slot: int, passive: PassiveData, group: String, target: Vector2
 	_check(group, "i primi nemici volano via (%s)" % ("non sono rallentati da lei" if passive != null else "spinti"), pushed >= 1 and gone == pushed, "%d spinti lontano dal domatore, %d non più lì" % [pushed, gone])
 
 
-# --- Linfa vitale e Semi -------------------------------------------------------
+# --- I morti sui rovi ----------------------------------------------------------
 
 # Nemici fragili che muoiono sulla scia, sul Campo di rovi (i suoi rovi) e
-# sotto il Ventaglio di foglie (no). Linfa vitale: per ogni nemico morto sui
-# rovi il domatore recupera heal_fraction, nello stesso frame; per gli altri
-# niente. Semi: dove muore sui rovi nasce un cerchio di rovi (al massimo count
-# insieme) che punge a scatti per seconds secondi. Senza la passiva, niente.
-func _test_thorn_kills(field: int, fan: int, p: PassiveData, with: bool) -> void:
-	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
+# sotto il Ventaglio di foglie: l'orda dice chi li ha battuti e con che cosa.
+func _test_thorn_kills(field: int, fan: int) -> void:
+	var group: String = "morti sui rovi"
 	_current = group
-	squad.set_passive(LUMACA, p if with else null)
+	squad.set_passive(LUMACA, null)
 	await _wait_ready([field, fan])
 	_spawning = false
 	_kill_all()
@@ -870,65 +849,14 @@ func _test_thorn_kills(field: int, fan: int, p: PassiveData, with: bool) -> void
 	var fan_kills: Array = kills.filter(func(k: Array) -> bool: return k[1] == LUMACA and k[2] != null and (k[2] as TechniqueData).source_file() == _techniques[fan].source_file())
 	var counts: String = "%d sui rovi (%d sul Campo), %d col Ventaglio" % [thorn_kills.size(), field_kills, fan_kills.size()]
 	_check(group, "muoiono nemici sui suoi rovi (scia e Campo di rovi) e col Ventaglio", thorn_kills.size() >= MIN_THORN_KILLS and field_kills >= 1 and fan_kills.size() >= 1, counts)
-	var heals: Array = _heals.filter(func(h: Array) -> bool: return h[0] >= start)
-	var seeds: Array = _seeds.filter(func(s: Array) -> bool: return s[0] >= start)
-	if p.effect == PassiveData.Effect.LIFE_SAP:
-		var total: float = 0.0
-		for heal: Array in heals:
-			total += heal[1]
-		if not with:
-			_check(group, "nessuna cura", heals.is_empty(), "%d cure" % heals.size())
-		else:
-			# Frame per frame: la cura è heal_fraction per ogni morto sui rovi.
-			var frames_ok: bool = true
-			for heal: Array in heals:
-				var in_frame: int = thorn_kills.filter(func(k: Array) -> bool: return k[5] == heal[2]).size()
-				frames_ok = frames_ok and in_frame > 0 and _near(heal[1], p.heal_fraction * in_frame)
-			_check(group, "il domatore recupera il %.1f%% degli HP per ogni nemico morto sui rovi, nello stesso frame, e niente per quelli del Ventaglio" % (p.heal_fraction * 100.0), frames_ok and _near(total, p.heal_fraction * thorn_kills.size()), "%d cure, in tutto %.4f per %s" % [heals.size(), total, counts])
-	else:
-		if not with:
-			_check(group, "nessun cerchio di rovi", seeds.is_empty(), "%d cerchi" % seeds.size())
-		else:
-			_check_seeds(group, p, start, thorn_kills, fan_kills, seeds)
 	_kill_all()
 	_spawning = true
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
 	await _wait(3.0)
 
 
-func _check_seeds(group: String, p: PassiveData, start: float, thorn_kills: Array, fan_kills: Array, seeds: Array) -> void:
-	# Ogni cerchio nasce dove è morto un nemico sui rovi, nello stesso frame.
-	var placed_ok: bool = seeds.size() >= MIN_THORN_KILLS
-	for seed: Array in seeds:
-		var match_kill: bool = thorn_kills.any(func(k: Array) -> bool: return k[5] == seed[4] and (k[4] as Vector2).distance_to(seed[1]) < 0.001)
-		var on_fan: bool = fan_kills.any(func(k: Array) -> bool: return (k[4] as Vector2).distance_to(seed[1]) < 0.001)
-		placed_ok = placed_ok and match_kill and not on_fan and _near(seed[2], p.radius) and _near(seed[3], p.seconds)
-	_check(group, "dove un nemico muore sui rovi nasce un cerchio di rovi (raggio %.1f, %.1f s), nello stesso frame; dove muore per il Ventaglio no" % [p.radius, p.seconds], placed_ok, "%d cerchi per %d morti sui rovi" % [seeds.size(), thorn_kills.size()])
-	# Uno per ogni morto sui rovi, finché ce ne sono meno di count.
-	var batches: Array = _kill_batches.filter(func(b: Array) -> bool: return b[3] >= start)
-	var cap_ok: bool = true
-	var most: int = 0
-	for batch: Array in batches:
-		var planted: int = seeds.filter(func(s: Array) -> bool: return s[4] == batch[0]).size()
-		most = maxi(most, batch[2])
-		cap_ok = cap_ok and batch[2] <= p.count and (planted == batch[1] or batch[2] == p.count)
-	_check(group, "un cerchio per ogni morto sui rovi, al massimo %d insieme" % p.count, cap_ok, "al massimo %d insieme" % most)
-	# Le punture del primo cerchio: ogni interval secondi, per seconds secondi.
-	if seeds.is_empty():
-		return
-	var first: Array = seeds[0]
-	var stings: Array = _area_hits.filter(func(h: Array) -> bool: return h[0] >= first[0] and (h[2] as Vector2).distance_to(first[1]) < 0.001 and _near(h[3], p.radius))
-	var stings_ok: bool = absi(stings.size() - roundi(p.seconds / p.interval)) <= 1 and not stings.is_empty() and absf(stings[0][0] - first[0] - p.interval) <= TIME_TOLERANCE
-	for sting: Array in stings:
-		var attack: AttackInfo = sting[4]
-		stings_ok = stings_ok and sting[1] == TechniqueData.Shape.CIRCLE and _near(attack.damage, p.damage) and attack.source == LUMACA and attack.technique == null and attack.attack_type == _data.primary_type
-	_check(group, "il cerchio punge con %.1f di Natura ogni %.1f s per %.1f s, della lumaca" % [p.damage, p.interval, p.seconds], stings_ok, "%d punture, la prima dopo %.2f s" % [stings.size(), (stings[0][0] - first[0]) if not stings.is_empty() else -1.0])
-	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[0] >= start and g[1] == TechniqueData.Shape.CIRCLE and _near(g[3], p.radius) and g[5] == TechniqueData.Vfx.SPIKES)
-	_check(group, "ogni cerchio si vede (spuntoni a terra)", ground.size() == seeds.size(), "%d disegnati per %d cerchi" % [ground.size(), seeds.size()])
-
-
 # Un'uccisione della lumaca sui suoi rovi: un colpo (non reazione né danno nel
-# tempo) della scia o dei cerchi di Semi (nessuna tecnica) o del Campo di rovi.
+# tempo) della scia (nessuna tecnica) o del Campo di rovi.
 func _is_thorn_kill(kill: Array) -> bool:
 	if kill[1] != LUMACA or kill[3] != Horde.KILL_HIT:
 		return false
@@ -980,17 +908,9 @@ func _on_leaf(start: Vector2, end: Vector2, hits: PackedVector2Array) -> void:
 	_leaf_count += 1
 
 
-# Arriva dopo il combattimento (collegato prima nella scena): i cerchi di Semi
-# di questo avviso sono già nati.
-func _on_defeated(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
-	var frame: int = Engine.get_process_frames()
-	var thorns: int = 0
+func _on_defeated(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _points: PackedVector2Array) -> void:
 	for k: int in sources.size():
-		var kill: Array = [_time, sources[k], techniques[k], causes[k], positions[k], frame]
-		_kills.append(kill)
-		if _is_thorn_kill(kill):
-			thorns += 1
-	_kill_batches.append([frame, thorns, combat._seeds_left.size(), _time])
+		_kills.append([_time, sources[k], techniques[k], causes[k]])
 
 
 func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:
