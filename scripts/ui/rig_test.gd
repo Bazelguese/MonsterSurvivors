@@ -65,6 +65,19 @@ const CAST: Array[Dictionary] = [
 	{"name": "Martellotto", "rig": "squalo_1", "picture": "squalo_1", "pace": 1.1, "tall": 1.1},
 	{"name": "Turbomaglio", "rig": "squalo_2", "picture": "squalo_2", "pace": 1.1, "tall": 1.6},
 	{"name": "Incudone", "rig": "squalo_3", "picture": "squalo_3", "pace": 1.0, "tall": 2.1},
+	# Il terzo giro: le linee che prendono il secondo elemento evolvendo.
+	{"name": "Batuffoco", "rig": "agnello_1", "picture": "agnello_1", "pace": 1.2, "tall": 1.0},
+	{"name": "Falovello", "rig": "agnello_2", "picture": "agnello_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Pomicorno", "rig": "agnello_3", "picture": "agnello_3", "pace": 1.0, "tall": 2.1},
+	{"name": "Sassorpio", "rig": "scorpione_1", "picture": "scorpione_1", "pace": 1.0, "tall": 1.0},
+	{"name": "Magnetorpio", "rig": "scorpione_2", "picture": "scorpione_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Scavatorpio", "rig": "scorpione_3", "picture": "scorpione_3", "pace": 0.95, "tall": 2.2},
+	{"name": "Pipiferro", "rig": "pipistrello_1", "picture": "pipistrello_1", "pace": 1.1, "tall": 0.9},
+	{"name": "Aquilaccio", "rig": "pipistrello_2", "picture": "pipistrello_2", "pace": 1.0, "tall": 1.9},
+	{"name": "Facciala", "rig": "pipistrello_3", "picture": "pipistrello_3", "pace": 1.0, "tall": 2.3},
+	{"name": "Rosetto", "rig": "axolotl_1", "picture": "axolotl_1", "pace": 1.1, "tall": 1.0},
+	{"name": "Branchiolo", "rig": "axolotl_2", "picture": "axolotl_2", "pace": 1.0, "tall": 1.6},
+	{"name": "Eternotl", "rig": "axolotl_3", "picture": "axolotl_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]

@@ -50,6 +50,14 @@ def wipe(src, *spots):
         src[..., 3] *= (poly_mask(spot) <= 0.5) | ~pale
 
 
+def dust(src, area=60):
+    """Toglie i granelli rimasti nel ritaglio lontano dal corpo: macchie staccate piu' piccole di area (pixel dello sprite)."""
+    for patch in patches(src[..., 3] > 0.05)[1:]:
+        if patch.sum() < area * RES * RES:
+            src[..., 3] *= ~near_to(patch, 1.0)
+    return src
+
+
 def ellipse(cx, cy, rx, ry, count=40, start=0.0, end=2 * np.pi):
     return [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(start, end, count)]
 
@@ -506,6 +514,13 @@ def bake(recipe, preview=None):
     src = load_source(recipe.PICTURE)
     parts = recipe.build_parts(src)
     images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0), getattr(recipe, "TIDY", False))
+    if getattr(recipe, "CRUMBS", 0):
+        for image in images:
+            kept = np.zeros(image.shape[:2], bool)
+            for patch in patches(image[..., 3] > 0.05):
+                if patch.sum() >= recipe.CRUMBS * RES * RES:
+                    kept |= patch
+            image[..., 3] *= near_to(kept, 1.5)
     images = [bleed(i) for i in images]
     boxes = [box_of(i) for i in images]
     # I pezzi in fila nell'atlante, dal piu' alto.

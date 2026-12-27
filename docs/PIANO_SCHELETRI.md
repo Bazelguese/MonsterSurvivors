@@ -153,8 +153,9 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | Gruppo | Linee | Stato |
 |---|---|---|
 | 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27** (Davide: "Vai col gruppo 2") |
-| 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27**, aspetta il giudizio |
-| 3-7 | le altre venti (`docs/LINEE_EVOLUTIVE.md`, sezioni 17-36) | l'ordine si decide strada facendo |
+| 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
+| 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**, aspetta il giudizio |
+| 4-7 | le altre sedici (`docs/LINEE_EVOLUTIVE.md`, sezioni 21-36) | l'ordine si decide strada facendo |
 
 Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
 
@@ -172,3 +173,11 @@ Aggiunti col gruppo 2:
 - In `rig_worm.py`: `slump` (chi non ha un davanti da far cadere si affloscia) e `column` (chi tiene il davanti ritto come una colonna).
 - In `rig_biped.py`: `flat`, di quanto si gira il busto per stendersi (meno per chi è disegnato già curvo).
 - In `rig_core.py`: `exact` di un pezzo, che prende solo ciò che dice la ricetta (serve a una ventola che gira).
+
+Aggiunti col gruppo 3:
+
+- `rig_ram.py`: chi attacca di testa (i tre montoni), col fuoco sulla fronte.
+- `rig_scorpion.py`: `whip`, una fila di ossa che si carica all'indietro, scatta in avanti e poi ricade (code degli scorpioni, code e branchie degli axolotl); `stamp`, le chele posate a terra che battono; `above`, una cosa che pende e non deve finire sotto terra quando il corpo si abbassa.
+- `rig_bat.py`: il morso, le falci che sferzano, e `stilts` (due falci rigide usate come stampelle da chi ancora non vola).
+- In `rig_core.py`: `dust` (toglie i granelli staccati dal disegno, prima di tagliare) e `CRUMBS` nella ricetta (li toglie dai pezzi già tagliati).
+- **Due pezzi dello stesso colore che si toccano** (la lana di nuca e dorso di Batuffoco): vicino al taglio il pezzo davanti segue l'osso di quello dietro, così si piega e non si apre una riga dritta.

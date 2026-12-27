@@ -5560,3 +5560,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La vetrina ora ha 48 mostri. Nessun file delle 12 linee di prima è cambiato.
 - Verificato: i controlli della vetrina passano per tutti e 48; i 12 nuovi guardati a fotogrammi su fondo verde.
 - Aperto: il giudizio di Davide sul video; poi il gruppo 3, quattro delle venti linee che restano.
+
+## 2026-12-27 — Le ossa delle altre linee, gruppo 3 ("Vai col gruppo 3")
+
+- Fatto: 12 disegni tagliati e animati: montone testa calda (Batuffoco, Falovello, Pomicorno), scorpione-calamita (Sassorpio, Magnetorpio, Scavatorpio), pipistrello (Pipiferro, Aquilaccio, Facciala), axolotl (Rosetto, Branchiolo, Eternotl). I montoni attaccano di testa col fuoco che trema; agli scorpioni scatta la coda sopra la testa; Pipiferro cammina sulle due falci, gli altri due volano; agli axolotl ondeggiano branchie e coda d'acqua. Ora nella vetrina ci sono 60 mostri.
+- Verificato: controlli della vetrina su tutti e 60 a posto; i 12 nuovi guardati a fotogrammi su fondo verde; da fermi cambia al più lo 0,23% della figura rispetto al disegno.
+- Aperto: il giudizio di Davide sul video. Poi il gruppo 4 (proposta: cavalluccio, cervo, scoiattolo, clamidosauro). Non sono nel gioco. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).

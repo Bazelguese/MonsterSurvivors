@@ -109,8 +109,8 @@ def fire(bones=("flame1", "flame2")):
     return plant
 
 
-def flicker(made, bones=("flame1", "flame2"), much=1.0, out=("cade", "si_rialza")):
-    """La fiamma non sta mai ferma; quando chi la porta cade si abbassa quasi a spegnersi."""
+def flicker(made, bones=("flame1", "flame2"), much=1.0, out=("cade", "si_rialza"), low=0.55):
+    """La fiamma non sta mai ferma; quando chi la porta cade si abbassa quasi a spegnersi (low = di quanto)."""
     for title, clip in made.items():
         t, s = clip["tracks"], clip["seconds"]
         n = int(round(s * RATE)) + 1
@@ -123,7 +123,7 @@ def flicker(made, bones=("flame1", "flame2"), much=1.0, out=("cade", "si_rialza"
                             (f"{bones[0]}.giro", 2.5 * np.sin(phase * 1.0 + 2.0)), (f"{bones[1]}.giro", 7.0 * np.sin(phase + 3.0))):
             old = np.asarray(t.get(name, np.zeros(n)), float)
             old = np.interp(at, np.linspace(0, 1, len(old)), old)
-            t[name] = old * live + much * value * (0.3 + 0.7 * live) + ((-0.55 if name.endswith("lungo") else 0.0) * (1 - live))
+            t[name] = old * live + much * value * (0.3 + 0.7 * live) + ((-low if name.endswith("lungo") else 0.0) * (1 - live))
     return made
 
 
