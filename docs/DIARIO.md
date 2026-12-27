@@ -5539,3 +5539,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tre filmati con l'audio in `docs/bozze/camminate_boss/` (21, 24 e 25 secondi): come cammina, il suo gesto, metà vita e come si muove dopo. Usa e getta: niente scheletro, nel gioco non è cambiato niente.
 - Cambiato rispetto alle tavole, da confermare: il Capofila ha i piedi e la veste più corta, le scapole sporgono in avanti invece di sembrare orecchie, e dopo metà vita si trascina sulle mani.
 - Aperto: il giudizio di Davide (anche sui suoni, che Claude non può ascoltare), da quale si comincia col modello vero, e i posti dei boss.
+
+## 2026-12-27 — Il Padrone: prova di qualità della testa
+- Davide ha dato una lettura ai boss (controllo, ossessione, rancore; il Coro è il giudizio, la depressione): salvata in `docs/TEMI_BOSS.md`. Ha lasciato a Claude la scelta da quale partire, con una condizione: i modelli non devono sembrare dozzinali.
+- Fatto: un modo nuovo di scolpire, una pelle sola al posto dei pezzi incastrati, provato su testa e busto prima e dopo metà vita. Filmato e "prima e dopo" in `docs/bozze/padrone/`, progetto a passi in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`. Nel gioco non è cambiato niente.
+- Trovato guardando il giro completo: da dietro il collo bucava la sciarpa. Corretto, e ora un controllo conta gli incastri (zero nelle due pose).
+- Aperto: il giudizio di Davide sul livello, poi il passo P1 (il corpo intero). La testa non ha ancora lo scheletro: gli incastri in movimento sono da vedere. Peso 13.700 triangoli, fps mai misurati.

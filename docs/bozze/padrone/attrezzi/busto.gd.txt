@@ -1,0 +1,65 @@
+extends Node
+## Fotografa la scultura nella radura del duello. busto.tscn -- posa giro altezza distanza inclinazione fov file [filo] ; più foto separate da +
+const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
+const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
+const DIR: String = "/tmp/claude-0/s/012365472080/scratchpad/p1/out/"
+func _ready() -> void:
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	RenderingServer.render_loop_enabled = false
+	var scene: Node3D = DUEL.instantiate() as Node3D
+	add_child(scene)
+	var stage: DuelStage = scene.get_node(^"DuelStage") as DuelStage
+	(scene.get_node(^"DuelSystem") as DuelSystem).start(SQUAD.for_class(load("res://data/classes/specialista.tres")))
+	(scene.get_node(^"Ui") as CanvasLayer).visible = false
+	await get_tree().create_timer(0.6).timeout
+	stage.boss_figure().visible = false
+	var c: DuelStageConfig = stage.config
+	c.sway_turn = 0.0; c.sway_tilt = 0.0; c.sway_roll = 0.0; c.creep = 0.0
+	stage._camera.speed = 1.0
+	for k: int in 4: stage.figure_of(k).appear(false, 0.05)
+	var way: Vector3 = -c.line()
+	var root: Node3D
+	var last: String = ""
+	for job: String in " ".join(OS.get_cmdline_user_args()).split("+"):
+		var a: PackedStringArray = job.strip_edges().split(" ")
+		if a[0] != last:
+			if root != null: root.queue_free()
+			root = Node3D.new(); scene.add_child(root); last = a[0]
+			for part: String in ["bestia", "lui", "veste"]: root.add_child(_part(a[0] + "_" + part, c))
+		root.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z) + deg_to_rad(18.0 + float(a[1]))).scaled(Vector3.ONE * 2.34), c.boss_at + Vector3(0.0, 7.1, 0.0))
+		for m: Node in root.get_children(): (m as MeshInstance3D).set_layer_mask_value(1, true)
+		var shot: DuelShot = DuelShot.new()
+		shot.look_at = root.global_position + Vector3(0.0, float(a[2]), 0.0); shot.distance = float(a[3]); shot.tilt = float(a[4]); shot.turn = -50.0; shot.fov = float(a[5])
+		stage._camera.go(shot, 0.0)
+		get_viewport().debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if a.size() > 7 else Viewport.DEBUG_DRAW_DISABLED
+		RenderingServer.render_loop_enabled = true
+		for k: int in 3: await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = false
+		if a[6].begins_with("giro"):      # giro:da:a:quanti
+			var w: PackedStringArray = a[6].split(":")
+			RenderingServer.render_loop_enabled = true
+			for i: int in range(int(w[1]), int(w[2])):
+				root.rotation.y = atan2(way.x, way.z) + deg_to_rad(18.0 + float(a[1]) + 360.0 * i / float(w[3]))
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg(DIR + "%s_%04d.jpg" % [a[0], i], 0.95)
+			continue
+		get_viewport().get_texture().get_image().save_png(DIR + a[6])
+	get_tree().quit()
+func _part(n: String, c: DuelStageConfig) -> MeshInstance3D:
+	var both: PackedVector3Array = FileAccess.get_file_as_bytes(DIR + n + ".bin").to_vector3_array()
+	var k: int = both.size() / 2
+	var arrays: Array = []; arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = both.slice(0, k); arrays[Mesh.ARRAY_NORMAL] = both.slice(k, k * 2)
+	arrays[Mesh.ARRAY_TANGENT] = FileAccess.get_file_as_bytes(DIR + n + ".tan").to_float32_array()
+	arrays[Mesh.ARRAY_TEX_UV] = FileAccess.get_file_as_bytes(DIR + n + ".uv").to_vector2_array(); arrays[Mesh.ARRAY_INDEX] = FileAccess.get_file_as_bytes(DIR + n + ".tri").to_int32_array()
+	var mesh: ArrayMesh = ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://_bozza/busto.gdshader")
+	var look: BossModelConfig = load("res://data/config/boss_model.tres")
+	for p: String in ["light_from", "tone_dark", "tone_middle", "tone_light", "steps", "rim_color", "rim_strength", "rim_from", "eye_boost"]:
+		if p in look: m.set_shader_parameter(p, look.get(p))
+	for q: Array in [["cloth", ".png"], ["relief", "_n.png"]]:
+		var image: Image = Image.load_from_file(DIR + n + q[1]); image.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(image))
+	m.set_shader_parameter(&"moon_direction", c.moon_direction)
+	var body: MeshInstance3D = MeshInstance3D.new(); body.mesh = mesh; body.material_override = m; body.extra_cull_margin = 30.0
+	return body
