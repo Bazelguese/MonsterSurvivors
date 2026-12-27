@@ -5717,3 +5717,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Davide: "La 2, in equilibrio". Disegnati nello stesso stile patto, evoluzione, cimelio, presentazione, raffica, All-Out e premio (bozzetti H), ognuno con una composizione sua.
 - Progetto in `docs/superpowers/specs/2026-12-27-interfaccia-smalto-design.md`: dove finisce ogni informazione, come si costruisce, passi S1-S7. **Da approvare**: niente nel gioco finché non dice sì.
+
+## 2026-12-27 — Lo smalto, passo S1: il basso e il domatore
+
+- Davide: "Approvo, fai S1". Nel gioco (brughiera, arena, canyon) ora ci sono: il domatore in alto a sinistra col volto, la vita, il Focus e il livello; sotto, la riserva come gemme col muso; in basso a sinistra i musi della squadra con vita e mosse; in basso a destra l'All-Out che si riempie; sul bordo basso il filo dell'esperienza. I due spicchi negli angoli e la striscia al centro non ci sono più; il radar è passato in alto a destra, gli avvisi sotto al radar, quello che dura sotto al domatore.
+- Tutti i numeri che c'erano ci sono ancora: quelli in più si leggono tenendo premuto Tab, con la scheda rifatta nello stesso stile (niente sotto i 24 punti).
+- Deciso da Claude: mentre si sceglie (carte, cimeli, patto) la squadra si rimpicciolisce e l'All-Out se ne va, se no la terza fascia copriva un muso; nel Focus la riga dei tasti è scesa nella banda nera in basso, perché in alto finiva sulla vita.
+- Costo: circa mezzo millesimo di secondo, solo quando cambia qualcosa di quello che si vede. Gli fps sul PC di Davide restano da misurare.
+- Radar, orologio, luogo e avvisi hanno ancora la veste vecchia: è il passo S2.
+- Trovati, non di questo passo: in `test_gem_cards` il controllo "solo su quella mossa" fallisce sempre, e in `test_burst_exit` due controlli del Focus riaperto falliscono a volte. Succede uguale sul codice di prima.
+- Aperto: il giudizio di Davide. Poi S2.

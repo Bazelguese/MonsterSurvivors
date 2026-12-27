@@ -1,6 +1,6 @@
 # L'interfaccia mentre si gioca: "lo smalto"
 
-*2026-12-27. Proposta di Claude, **da approvare**. Davide: l'interfaccia di adesso gli sembra "tanto mobile/webgame"; ha bocciato una versione cupa ("non voglio che perda quella brillantezza, quella immediatezza") e una piatta, ha chiesto "una fusione tra persona e queen domain", e di tre dosi ha scelto "La 2, in equilibrio". Bozzetti in `docs/bozze/interfaccia/15_mentre_giochi/` (G e H), su foto vere del gioco; i numeri scritti sono di esempio.*
+*2026-12-27. Proposta di Claude, **approvata da Davide il 2026-12-27** ("Approvo, fai S1"). Davide: l'interfaccia di adesso gli sembra "tanto mobile/webgame"; ha bocciato una versione cupa ("non voglio che perda quella brillantezza, quella immediatezza") e una piatta, ha chiesto "una fusione tra persona e queen domain", e di tre dosi ha scelto "La 2, in equilibrio". Bozzetti in `docs/bozze/interfaccia/15_mentre_giochi/` (G e H), su foto vere del gioco; i numeri scritti sono di esempio.*
 
 ## Com'è
 
@@ -64,7 +64,7 @@ Tre strade considerate:
 
 ## Passi, uno alla volta, col giudizio di Davide dopo ognuno
 
-- **S1. Il basso e il domatore:** gli attrezzi, medaglione, riserva, squadra, All-Out, esperienza.
+- **S1. Il basso e il domatore:** gli attrezzi, medaglione, riserva, squadra, All-Out, esperienza. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
 - **S2. L'alto:** radar, ora, luogo, avvisi, pericoli, tasti, ciò che dura; gigante, eventi, attività, ostacoli, passaggi.
 - **S3. Il Focus:** mosse, coda, mira, presentazione, raffica, All-Out.
 - **S4. Le carte e la mossa da imparare.**

@@ -14,20 +14,14 @@ extends CanvasLayer
 ## Dal 2026-12-19 in veste Elettrico (passo U1): caselle inclinate del colore
 ## dell'elemento con la luce attorno, barre inclinate, scritte coi caratteri
 ## della veste (ElectricUi) e col bordo scuro.
-## Dal 2026-12-21 (deciso da Davide, "lo schermo basso è troppo occupato"):
-## in basso c'è la striscia (HudStrip): una casella bassa per mostro coi numeri
-## che servono a colpo d'occhio. Le caselle complete descritte qui sopra sono
-## la "scheda": compaiono al posto della striscia tenendo premuto Tab (azione
-## hud_details), fuori dal Focus. Sotto la striscia: l'esperienza della squadra.
-## Dal 2026-12-24 (deciso da Davide, esempio "A"): vita del domatore e Focus
-## non sono più due barre sotto la striscia ma lo spicchio nell'angolo in basso
-## a destra (TamerDial); in quello a sinistra c'è la riserva (ReserveStrip).
+## Le caselle complete descritte qui sopra sono la "scheda": compaiono al posto dei musi tenendo premuto
+## Tab (azione hud_details), fuori dal Focus.
 ## Dal 2026-12-27 (smalto, passo S1 di docs/superpowers/specs/2026-12-27-interfaccia-smalto-design.md) al
-## posto delle caselle ci sono i musi in basso a sinistra (HudStrip), al posto dello spicchio il medaglione in
+## posto delle caselle ci sono i musi in basso a sinistra (HudStrip), e il medaglione del domatore in
 ## alto a sinistra (TamerMedal) con sotto la riserva; l'esperienza è un filo lungo il bordo basso.
 ## Dal 2026-12-26 (deciso da Davide, bozzetti 1 e 2 di docs/bozze/interfaccia): ogni zona dello
-## schermo ha un solo compito. Al centro in alto una cosa sola (HudCenter), sotto l'orologio gli
-## avvisi (HudNotices), sopra le caselle un tasto (HudPrompt), sotto il radar quello che dura
+## schermo ha un solo compito. Al centro in alto una cosa sola (HudCenter), sotto il radar gli
+## avvisi (HudNotices), sopra la squadra un tasto (HudPrompt), sotto il domatore quello che dura
 ## (HudConditions), in basso a destra l'All-Out (AllOutBadge). Chi ha qualcosa da dire manda un
 ## HudMessage a on_message_told e non sceglie un posto.
 
