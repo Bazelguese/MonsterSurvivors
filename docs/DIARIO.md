@@ -5447,3 +5447,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Regole della serie: prima la sagoma è umana, poi il corpo smentisce; un solo errore per corpo; volti fermi; niente sangue. Fonti con i link nel documento.
 - Messi da parte Telo, Gregge e Coro ("Metti da parte quei 3": che siano questi tre l'ha capito Claude). Il passo C2 del Coro non parte.
 - Aperto: quali piacciono a Davide; poi, su quello scelto, una camminata di prova prima del modello finito. I posti dei boss restano da decidere.
+
+## 2026-12-27 — Capofila, Padrone e Cercatore: tre camminate di prova
+- Scelti da Davide fra i sei corpi sbagliati ("mi piace tanto il capofila, il padrone, il cercatore"). Ponte, Cavaliere e Richiamo restano da parte.
+- Fatto: tre filmati con l'audio in `docs/bozze/camminate_boss/` (21, 24 e 25 secondi): come cammina, il suo gesto, metà vita e come si muove dopo. Usa e getta: niente scheletro, nel gioco non è cambiato niente.
+- Cambiato rispetto alle tavole, da confermare: il Capofila ha i piedi e la veste più corta, le scapole sporgono in avanti invece di sembrare orecchie, e dopo metà vita si trascina sulle mani.
+- Aperto: il giudizio di Davide (anche sui suoni, che Claude non può ascoltare), da quale si comincia col modello vero, e i posti dei boss.

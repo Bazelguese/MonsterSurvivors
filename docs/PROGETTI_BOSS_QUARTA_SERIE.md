@@ -40,6 +40,21 @@ Tra parentesi, dove l'ho usato. I link sono in fondo.
 | 5 | Il Padrone | la persona è la bestia | un domatore curvo | la sua creatura, con addosso lui | petrolio e osso |
 | 6 | Il Cercatore | la testa è dentro la pancia | un corpo senza testa | uno che ha trovato il collare | verde smorto |
 
+## Scelti da Davide, e come camminano
+
+**2026-12-27: "mi piace tanto il capofila, il padrone, il cercatore".** Per questi tre c'è una prova che cammina, con l'audio, in `bozze/camminate_boss/`. Sono filmati usa e getta: servono a giudicare il movimento, non sono ancora il modello del gioco. Ponte, Cavaliere e Richiamo restano da parte.
+
+| Boss | Prima di metà vita | Dopo metà vita |
+|---|---|---|
+| **Il Capofila** ([filmato](bozze/camminate_boss/capofila.mp4)) | Cammina all'indietro. Sotto la veste si vedono i piedi: verso di te vengono **i talloni**. La testa penzola dall'altra parte, in ritardo. | Si trascina sulle mani, e le costole mordono a ogni passo. |
+| **Il Padrone** ([filmato](bozze/camminate_boss/padrone.mp4)) | In piedi come un cane sulle zampe di dietro: ondeggia sempre, e quando un passo gli viene troppo lungo allarga le braccia per non cadere. Dà l'ordine, aspetta, piega la testa. Poi si gratta. | Cade sulle quattro zampe, si scrolla e corre. La faccia di lui sbatte sotto il collo. |
+| **Il Cercatore** ([filmato](bozze/camminate_boss/cercatore.mp4)) | Alla cieca: ogni piede tasta l'aria prima di posarsi. Il collo non smette mai di spingere. Quando si ferma, una mano lascia la pancia e cerca a terra. Poi tutto si blocca: l'ha trovata. | La testa esce dalla pancia di nuca, si raddrizza e ti guarda. Da lì in poi ci vede. |
+
+**Cose cambiate rispetto alle tavole, da confermare:**
+- Il Capofila ha i piedi, e la veste è più corta per farli vedere.
+- Le sue scapole non si alzano più ai lati, dove sembravano orecchie: sporgono in avanti, come palpebre.
+- Sotto metà vita il Capofila usa le braccia per camminare: nel progetto non c'era scritto.
+
 ## 1. Il Ponte
 
 ![](bozze/boss_quarta_serie/ponte.jpg)
