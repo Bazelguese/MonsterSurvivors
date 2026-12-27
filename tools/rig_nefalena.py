@@ -1,12 +1,13 @@
 """Ricetta di Nefalena (falena, stadio 3): l'uomo-falena, alto e sottile, con le ali di fuoco che si aprono e si
 chiudono piano. Sta in piedi: attacca con le braccia, corre con le ali dietro. Si sforna con python3 tools/rig_bake.py nefalena."""
 
+
 import numpy as np
 
-import rig_biped
-import rig_wings
+import rig_moves
+import rig_moth_omen
 from rig_core import Part, ellipse, smooth_shape, step, wipe
-from rig_moves import RATE
+from rig_four import Four
 
 NAME = "falena_3"
 PICTURE = "falena_3"
@@ -16,7 +17,7 @@ INK_MAX = 0.13
 SPUR = 6.0
 TIDY = True
 SKIN, SKIN_DARK = (88, 72, 90), (52, 44, 60)
-ROLES = rig_biped.ROLES
+ROLES = rig_moves.ROLES
 
 BONES = [
     ("body", None, (96, 164), (96, 142)),
@@ -109,18 +110,7 @@ def weigh(part, w):
         w.leg(part.bones, -5.0, 2.0)
 
 
-BODY = rig_biped.Biped(hip=88.0, thick=22.0, walk=(1.0, 46.0, 13.0, 3.0, 0.6), run=(0.52, 70.0, 26.0, 12.0, 0.42), gallop=(0.42, 74.0, 34.0, 22.0, 0.27, 16.0),
-                       gains={"an3.giro": 0.6, "af3.giro": 0.6, "chest.lungo": 0.6}, kneel=0.48, lying={"wl1.giro": -52.0, "wl2.giro": -14.0, "wr1.giro": -34.0, "wr2.giro": -10.0})
-WINGS = [("wr1", 9.0, 0.0, 0.10), ("wr2", 12.0, 0.06, 0.14), ("wl1", -9.0, 0.02, 0.10), ("wl2", -12.0, 0.08, 0.14)]
 
 
 def clips():
-    made = rig_wings.flap(rig_biped.clips(BODY), WINGS, round_={"fermo": (1, 0.55, -0.1), "cammina": (1, 0.5, 0.0), "corre": (1, 0.7, 0.0), "galoppa": (1, 0.9, 0.0)})
-    # Sono di fuoco: la punta trema sempre un po'.
-    for clip in made.values():
-        n = int(round(clip["seconds"] * RATE)) + 1
-        phase = 2 * np.pi * max(round(clip["seconds"] * 2.6), 1) * np.linspace(0, 1, n)
-        for bone, shift in (("wr2", 0.0), ("wl2", 2.0)):
-            clip["tracks"][f"{bone}.largo"] = 0.05 * np.sin(phase + shift)
-            clip["tracks"][f"{bone}.giro"] = clip["tracks"][f"{bone}.giro"] + 1.6 * np.sin(phase + shift + 1.0)
-    return made
+    return rig_moth_omen.clips(Four(BONES, hip=(96, 164), shoulder=(96, 116), middle=(96, 140)))

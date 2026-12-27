@@ -2,8 +2,10 @@
 Si sforna con python3 tools/rig_bake.py martellotto."""
 
 import rig_shark
+import rig_moves
+import rig_shark_nail
 from rig_core import smooth_shape
-from rig_fish import Fish
+from rig_float import Float, off_ground
 
 NAME = "squalo_1"
 PICTURE = "squalo_1"
@@ -15,7 +17,7 @@ SPUR = 8.0
 TIDY = True
 FLOATS = True
 STEEL, STEEL_DARK, THROAT = (140, 146, 152), (98, 100, 106), (14, 18, 26)
-ROLES = rig_shark.ROLES
+ROLES = rig_moves.ROLES
 LEGS = []
 
 BONES = [
@@ -28,8 +30,6 @@ BONES = [
     ("c1", "body", (170, 194), (206, 196)), ("tail", "c1", (208, 197), (246, 158)),
 ]
 LOOSE = [("sail", 0.15, 160.0, 11.0), ("fin", 0.25, 130.0, 9.0), ("fin_far", 0.25, 130.0, 9.0), ("tail", 0.25, 120.0, 9.0), ("head", 0.10, 170.0, 12.0)]
-FISH = Fish(spine=[("neck", 2.6, 0.0), ("head", -3.0, 0.1), ("c1", 5.0, 0.28), ("tail", 9.0, 0.48)], fins=[(("fin",), 1.0, 12.0, 0.45, 0.0), (("fin_far",), -1.0, 12.0, 0.45, 0.5), (("sail",), 1.0, 2.5, 0.15, 0.4)],
-            jaw=11.0, shut=0.0, tilt=0.85, droop={"neck": 5.0, "head": 4.0, "c1": -3.0, "tail": -10.0}, hover=12.0, down=-4.0, lids=("lid_far", "lid_near"), dive=26.0, pace=0.8)
 
 SHAPES = {
     "sail": [(110, 136), (120, 126), (134, 116), (158, 104), (175, 104), (175, 114), (167, 126), (161, 140), (160.5, 154), (152, 152.5), (142, 147.5), (130, 143.5), (116, 141)],
@@ -44,7 +44,7 @@ ROOTS = {
     "jaw": [smooth_shape([(100, 212), (116, 206), (128, 218), (130, 234), (112, 232)])],
     "head": [smooth_shape([(100, 190), (106, 176), (120, 178), (122, 188), (110, 196)])],
     "fin": [smooth_shape([(128, 222), (132, 206), (148, 204), (154, 216), (144, 230)])],
-    "body": [smooth_shape([(56, 204), (50, 184), (60, 164), (84, 156), (116, 166), (132, 182), (128, 202), (100, 206)]), smooth_shape([(98, 200), (150, 204), (160, 222), (130, 232), (108, 232)])],
+    "body": [smooth_shape([(50, 202), (43, 188), (46, 170), (58, 155), (84, 150), (116, 166), (132, 182), (128, 202), (100, 206)]), smooth_shape([(98, 200), (150, 204), (160, 222), (130, 232), (108, 232)])],
 }
 GAP = [(54, 205), (80, 205), (106, 202), (116, 210), (116, 224), (90, 224), (68, 216)]
 
@@ -59,4 +59,5 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_shark.clips(FISH, lift={"sfreccia": 5.0, "vola": 3.0, "posa": 4.0})
+    made = rig_shark_nail.clips(Float(BONES, hip=(196, 196), shoulder=(84, 200), middle=(130, 188)))
+    return off_ground(made, BONES, PICTURE)

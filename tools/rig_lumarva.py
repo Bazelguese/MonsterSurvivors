@@ -2,8 +2,10 @@
 in ritardo e non sta mai ferma. Si sforna con python3 tools/rig_bake.py lumarva."""
 
 import rig_snail
-import rig_worm
+import rig_moves
+import rig_moth_candle
 from rig_core import Part, ellipse, smooth_shape, step, wipe
+from rig_float import Float
 
 NAME = "falena_1"
 PICTURE = "falena_1"
@@ -13,7 +15,7 @@ INK_MAX = 0.15
 SPUR = 6.0
 TIDY = True
 SKIN, SKIN_DARK = (62, 50, 58), (46, 34, 38)
-ROLES = rig_worm.ROLES
+ROLES = rig_moves.ROLES
 LEGS = []
 MARKS = (66, 116, 160, 198)
 
@@ -86,8 +88,7 @@ def weigh(part, w):
             rig_snail.slab_weights(w, MARKS, 1 - down)
 
 
-WORM = rig_worm.Worm(rig_worm.fire(), feet={"ff1": ("f1", 0.12), "g2": ("f2", 0.14)}, look=0.5, reach=15.0, low=0.6, wilt=(-14.0, 0.0, 0.0), sway=3.0, stride=22.0)
 
 
 def clips():
-    return rig_worm.flicker(rig_worm.clips(WORM))
+    return rig_moth_candle.clips(Float(BONES, hip=(200, 220), shoulder=(70, 230), middle=(140, 220)))

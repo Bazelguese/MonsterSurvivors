@@ -2,13 +2,11 @@
 schiena. Sta sospeso come i colibri': le ali di fuoco battono fitte, le elitre appena, le zampe pendono.
 Si sforna con python3 tools/rig_bake.py gigliofuso."""
 
-import numpy as np
 
-import rig_bird
-import rig_worm
-from rig_bird import Bird
+import rig_moves
+import rig_scarab_lily
 from rig_core import Part, ellipse, poly_mask, smooth_shape, step, wipe
-from rig_moves import RATE
+from rig_float import Float, off_ground
 
 NAME = "scarabeo_3"
 PICTURE = "scarabeo_3"
@@ -19,7 +17,7 @@ SPUR = 6.0
 TIDY = True
 FLOATS = True
 STEEL, STEEL_DARK = (62, 76, 100), (34, 38, 48)
-ROLES = rig_bird.ROLES
+ROLES = rig_moves.ROLES
 LEGS = []
 
 # Le zampe: coscia, ginocchio, punta, contorno.
@@ -44,8 +42,6 @@ BONES = [
 for _name, (_a, _b, _c, _) in KNEES.items():
     BONES += [(f"{_name}a", "body", _a, _b), (f"{_name}b", f"{_name}a", _b, _c)]
 LOOSE = [("crest", 0.25, 120.0, 9.0), ("tip", 0.5, 90.0, 7.0), ("er", 0.1, 170.0, 12.0), ("el", 0.1, 170.0, 12.0)] + [(f"{name}b", 0.4, 110.0, 8.0) for name in KNEES]
-BIRD = Bird(wings=[(("fr1",), 1.0, 22.0, 0.7, 0.0), (("fr2",), 1.0, 19.0, 0.6, 0.35), (("fl1",), -1.0, 22.0, 0.7, 0.1), (("fl2",), -1.0, 19.0, 0.6, 0.45), (("er",), 1.0, 4.0, 0.6, 0.2), (("el",), -1.0, 4.0, 0.6, 0.3)],
-            beats=11, legs=[f"{name}b" for name in KNEES], hover=10.0, down=10.0, limp=-30.0, dive=28.0, size=1.0)
 
 FIRE = {"fl1": [(0, 82), (8, 85), (26, 98), (42, 112), (60, 136), (56, 144), (44, 134), (22, 112)], "fl2": [(14, 125), (36, 127), (60, 142), (54, 150), (40, 154), (26, 146)],
         "fr1": [(146, 152), (152, 146), (176, 133), (212, 119), (256, 107), (253, 117), (232, 133), (206, 147), (176, 150)], "fr2": [(138, 160), (146, 152), (164, 149), (226, 147), (239, 152), (226, 163), (196, 171), (170, 167), (152, 161)]}
@@ -111,10 +107,5 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_worm.flicker(rig_bird.clips(BIRD), ("crest", "tip"), 0.6)
-    # Il cuore batte.
-    for title, clip in made.items():
-        n = int(round(clip["seconds"] * RATE)) + 1
-        beat = 0.12 * np.maximum(np.sin(2 * np.pi * max(round(clip["seconds"] * 1.4), 1) * np.linspace(0, 1, n)), 0.0) * (1.0 if title != "cade" else np.clip(1 - np.linspace(0, 1, n) / 0.5, 0, 1))
-        clip["tracks"]["core.lungo"] = clip["tracks"]["core.largo"] = beat
-    return made
+    made = rig_scarab_lily.clips(Float(BONES, hip=(136, 172), shoulder=(84, 172), middle=(112, 164)))
+    return off_ground(made, BONES, PICTURE)

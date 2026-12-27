@@ -3,9 +3,10 @@ L'onda gli corre dalla testa alla coda e gli anelli le vanno dietro. Si sforna c
 
 import numpy as np
 
-import rig_fish
+import rig_barracuda_needle
+import rig_moves
 from rig_core import Part, poly_mask, step, wipe
-from rig_fish import Fish
+from rig_float import Float, off_ground
 
 NAME = "barracuda_2"
 PICTURE = "barracuda_2"
@@ -17,7 +18,7 @@ TIDY = True
 FLOATS = True
 STEEL, STEEL_DARK = (108, 120, 160), (72, 84, 120)
 THROAT = (0, 14, 8)
-ROLES = rig_fish.ROLES
+ROLES = rig_moves.ROLES
 LEGS = []
 
 BONES = [
@@ -29,8 +30,6 @@ BONES = [
     ("r1", "body", (74, 192), (74, 140)), ("r2", "s1", (120, 193), (120, 158)), ("r3", "s2", (156, 192), (156, 162)), ("r4", "s3", (196, 190), (196, 162)),
 ]
 LOOSE = [("tail", 0.3, 120.0, 9.0)]
-FISH = Fish(spine=[("head", 2.2, 0.0), ("s1", 3.4, 0.16), ("s2", 5.0, 0.3), ("s3", 7.0, 0.44), ("tail", 12.0, 0.58)], jaw=9.0, shut=-15.0, rings=[("r1", 3.0), ("r2", 3.0), ("r3", 3.0), ("r4", 3.0)], tilt=0.5,
-            droop={"head": 4.0, "s1": -1.0, "s2": -2.0, "s3": -4.0, "tail": -10.0}, hover=12.0, down=11.0, dim=0.3, dive=36.0)
 
 TRUNK = [(2, 184), (30, 173), (56, 166), (80, 166), (112, 169), (150, 175), (186, 180), (216, 183), (222, 190), (216, 197), (190, 202), (168, 209), (130, 217), (100, 221), (76, 221), (56, 218), (30, 215), (10, 209), (12, 190)]
 RINGS = {
@@ -89,4 +88,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_fish.clips(FISH)
+    return off_ground(rig_barracuda_needle.clips(Float(BONES, hip=(196, 190), shoulder=(60, 194), middle=(124, 194))), BONES, PICTURE, extra=[((74, 254), "r1"), ((120, 240), "r2"), ((156, 234), "r3"), ((196, 226), "r4")])

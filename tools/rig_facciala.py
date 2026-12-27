@@ -2,10 +2,10 @@
 i lembi strappati in basso ondeggiano, le ossa d'acciaio coi ganci battono e le due falci fanno da zanne.
 Si sforna con python3 tools/rig_bake.py facciala."""
 
-import rig_bat
-import rig_bird
-from rig_bird import Bird
+import rig_moves
+import rig_bat_face
 from rig_core import Part, dust, ellipse, smooth_shape, step
+from rig_float import Float, off_ground
 
 NAME = "pipistrello_3"
 PICTURE = "pipistrello_3"
@@ -16,7 +16,7 @@ INK_REACH = 5.0
 SPUR = 7.0
 TIDY = True
 PINK = (190, 10, 70)
-ROLES = rig_bird.ROLES
+ROLES = rig_moves.ROLES
 FLOATS = True
 LEGS = []
 
@@ -31,8 +31,6 @@ BONES = [
     ("foot_near", "body", (122, 232), (124, 252)), ("foot_far", "body", (88, 230), (84, 246)),
 ]
 LOOSE = [("ear_near", 0.35, 130.0, 9.0), ("ear_far", 0.35, 130.0, 9.0), ("ns", 0.35, 80.0, 6.5), ("fs", 0.35, 80.0, 6.5), ("blade_near", 0.25, 110.0, 8.0), ("blade_far", 0.25, 110.0, 8.0), ("foot_near", 0.3, 100.0, 8.0), ("foot_far", 0.3, 100.0, 8.0)]
-BIRD = Bird(wings=[(("na", "nb", "nc"), 1.0, 20.0, 0.8, 0.0), (("nd",), 1.0, 7.0, 0.15, 1.5), (("ne",), 1.0, 7.0, 0.15, 1.2), (("fa", "fb"), -1.0, 20.0, 0.8, 0.2), (("fc",), -1.0, 7.0, 0.15, 1.5), (("ns",), 1.0, 7.0, 0.1, 1.8), (("fs",), -1.0, 6.0, 0.1, 1.8)], beats=5,
-            tails=[("blade_near",), ("blade_far",)], legs=("foot_near", "foot_far"), hover=26.0, down=-2.0, lids=("lid_near", "lid_far"), limp=-34.0, dive=26.0)
 
 # Il centro: sopracciglia, occhi, muso e bocca. I tagli corrono sul nero di sopracciglia e occhi e finiscono dietro le falci.
 FACE = [(58, 158), (60, 148), (64, 138), (76, 126), (90, 121), (94, 128), (93, 142), (100, 142), (102, 146), (114, 134), (134, 126), (139, 130), (137, 150), (133, 159), (142, 162), (147, 170), (144, 182), (130, 180), (127, 191), (118, 200), (110, 204), (109, 236), (104, 238), (98, 234), (84, 230), (72, 236), (66, 236), (62, 204), (58, 194), (50, 186), (47, 176), (38, 176), (40, 162), (46, 157)]
@@ -88,5 +86,5 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bird.clips(BIRD, {"blade_near": -20.0, "blade_far": -12.0})
-    return rig_bat.slash(rig_bat.bite(made, 9.0), (("blade_near", 0.5), ("blade_far", 0.45)))
+    made = rig_bat_face.clips(Float(BONES, hip=(110, 220), shoulder=(76, 196), middle=(92, 190)))
+    return off_ground(made, BONES, PICTURE, room=-4.0)

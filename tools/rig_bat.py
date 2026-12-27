@@ -1,37 +1,7 @@
-"""Quello che i tre pipistrelli hanno in comune: il morso, le falci d'acciaio che sferzano, e (stadio 1, che ancora non vola)
-le falci usate come stampelle: ognuna resta dritta e rigida, la punta sta a terra e la spalla le gira sopra."""
+"""Le falci di Pipiferro usate come stampelle (stadio 1, che ancora non vola): ognuna resta dritta e rigida, la punta sta a
+terra e la spalla le gira sopra."""
 
 import numpy as np
-
-from rig_heavy import more
-
-BITE = {
-    "stoccata": [(0, 0), (0.24, -0.8), (0.42, -1), (0.47, 0.5), (0.54, -0.7), (0.6, 0.5), (0.67, -0.7), (0.73, 0.5), (0.95, 0), (1.15, 0)],
-    "picchiata": [(0, 0), (0.36, -0.6), (0.62, -1), (0.69, 0.5), (0.9, 0.3), (1.1, 0), (1.4, 0)],
-    "raffica": [(0, 0), (0.2, 0.3), (0.33, -1), (0.62, -0.85), (0.9, 0), (1.15, 0)],
-    "chiama": [(0, 0), (0.12, 0.3), (0.28, -1), (0.42, -0.7), (0.55, -1), (0.7, -0.7), (0.86, -0.9), (1.08, 0), (1.3, 0)],
-    "festa": [(0, 0), (0.55, 0.3), (0.7, -0.9), (1.0, -0.6), (1.25, 0), (1.5, 0)],
-    "colpito": [(0, 0), (0.07, -0.9), (0.3, 0.3), (0.7, 0)],
-}
-SLASH = {
-    "stoccata": [(0, 0), (0.28, 34), (0.38, 38), (0.46, -72), (0.54, -20), (0.6, -64), (0.67, -20), (0.73, -60), (0.95, 6), (1.15, 0)],
-    "picchiata": [(0, 0), (0.42, 26), (0.58, 34), (0.68, -66), (0.88, -40), (1.08, 8), (1.4, 0)],
-    "raffica": [(0, 0), (0.22, 30), (0.35, -40), (0.6, -24), (0.95, 0), (1.15, 0)],
-    "festa": [(0, 0), (0.55, 16), (0.7, -34), (0.86, 4), (1.0, -24), (1.3, 0), (1.5, 0)],
-}
-
-
-def bite(made, much=7.0):
-    for title, points in BITE.items():
-        more(made, title, jaw_y=[(t, v * much) for t, v in points])
-    return made
-
-
-def slash(made, blades=(("blade_near", 1.0), ("blade_far", 0.8))):
-    for title, points in SLASH.items():
-        for bone, much in blades:
-            more(made, title, **{f"{bone}_giro": [(t, v * much) for t, v in points]})
-    return made
 
 
 def stilts(made, blades, pivot, body="body"):

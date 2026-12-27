@@ -3,10 +3,10 @@ sotto il petto e sferzano quando colpisce. Si sforna con python3 tools/rig_bake.
 
 import numpy as np
 
-import rig_bat
-import rig_bird
-from rig_bird import Bird
+import rig_moves
+import rig_bat_kite
 from rig_core import Part, dust, ellipse, smooth_shape, step
+from rig_float import Float, off_ground
 
 NAME = "pipistrello_2"
 PICTURE = "pipistrello_2"
@@ -17,7 +17,7 @@ INK_REACH = 5.0
 SPUR = 7.0
 TIDY = True
 FUR = (50, 50, 55)
-ROLES = rig_bird.ROLES
+ROLES = rig_moves.ROLES
 FLOATS = True
 LEGS = []
 
@@ -34,8 +34,6 @@ BONES = [
     ("tail", "body", (134, 214), (168, 224)),
 ]
 LOOSE = [("ear_near", 0.35, 130.0, 9.0), ("ear_far", 0.35, 130.0, 9.0), ("blade_near", 0.3, 90.0, 7.0), ("blade_far", 0.3, 90.0, 7.0), ("tail", 0.3, 110.0, 9.0), ("foot_near", 0.35, 100.0, 8.0), ("foot_far", 0.35, 100.0, 8.0)]
-BIRD = Bird(wings=[(("na", "nb", "nc"), 1.0, 21.0, 0.8, 0.0), (("nd",), 1.0, 6.0, 0.15, 1.5), (("ne",), 1.0, 7.0, 0.15, 1.2), (("fa", "fb"), -1.0, 21.0, 0.8, 0.2), (("fc",), -1.0, 6.0, 0.15, 1.5)], beats=6,
-            tails=[("blade_near",), ("blade_far",), ("tail",)], legs=("foot_near", "foot_far"), hover=30.0, down=-2.0, lids=("lid_near", "lid_far"), limp=-40.0, dive=30.0)
 
 NEAR = [(126, 184), (126, 172), (136, 168), (146, 164), (154, 150), (162, 138), (160, 126), (164, 118), (174, 113), (184, 114), (184, 118), (204, 114), (232, 116), (256, 124), (256, 132), (240, 134), (228, 142), (221, 156), (224, 172), (214, 172), (204, 171), (192, 177), (184, 188), (183, 201), (174, 198), (162, 195), (150, 197), (143, 198), (134, 194), (126, 192)]
 FAR = [(0, 96), (0, 88), (22, 89), (46, 105), (58, 105), (66, 114), (67, 124), (65, 130), (69, 137), (64, 144), (62, 152), (60, 162), (54, 162), (46, 152), (36, 145), (22, 146), (20, 140), (24, 132), (22, 116), (14, 102)]
@@ -84,5 +82,5 @@ def weigh(part, w):
 
 
 def clips():
-    made = rig_bird.clips(BIRD, {"blade_near": -34.0, "blade_far": -20.0, "tail": 0.0})
-    return rig_bat.slash(rig_bat.bite(made, 6.0))
+    made = rig_bat_kite.clips(Float(BONES, hip=(120, 214), shoulder=(84, 196), middle=(104, 188)))
+    return off_ground(made, BONES, PICTURE, room=-4.0)

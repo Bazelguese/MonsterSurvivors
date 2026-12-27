@@ -1,9 +1,10 @@
 """Ricetta di Ghignaspina (coniglio, stadio 3): come Ghignello, piu' curvo, con le corna di rami secchi e la coda di
 vertebre che finisce in una falce. Si sforna con python3 tools/rig_bake.py ghignaspina."""
 
-import rig_biped
-import rig_heavy
+import rig_moves
+import rig_bunny_sting
 from rig_core import Part, ellipse, smooth_shape, step, wipe
+from rig_four import Four
 from rig_ghignello import HOLE, HOLE_EDGE
 
 NAME = "coniglio_3"
@@ -13,7 +14,7 @@ INK = (8, 20, 4)
 INK_MAX = 0.12
 SPUR = 5.0
 TIDY = True
-ROLES = rig_biped.ROLES
+ROLES = rig_moves.ROLES
 
 BONES = [
     ("body", None, (142, 150), (134, 130)),
@@ -44,9 +45,8 @@ def build_parts(src):
     wipe(src, [(80, 32), (88, 32), (88, 37), (80, 37)], [(46, 192), (50, 192), (50, 198), (46, 198)], [(194, 48), (201, 48), (201, 54), (194, 54)], [(61, 16), (66, 16), (66, 21), (61, 21)])
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     parts = []
-    chain = new("chain", ["tail1", "tail2", "tail3", "tail4"]).reach([(174, 136), (180, 134), (184, 150), (176, 156), (170, 150)])
+    chain = new("chain", ["tail1", "tail2", "tail3", "tail4"])
     chain.take(src, CHAIN)
-    parts.append(chain)
     rump = new("rump", ["rump"]).reach(smooth_shape([(142, 148), (150, 132), (166, 132), (172, 152), (166, 168), (150, 166)]))
     rump.take(src, RUMP)
     parts.append(rump)
@@ -61,7 +61,7 @@ def build_parts(src):
     hn.take(src, LEG_NEAR)
     torso = new("torso", ["body", "chest"])
     torso.reach(smooth_shape([(76, 114), (80, 86), (98, 74), (116, 82), (122, 108), (112, 130), (88, 132)]), smooth_shape([(110, 124), (124, 110), (144, 116), (160, 132), (162, 152), (146, 166), (124, 166), (112, 152)]))
-    torso.take_rest(src, [(58, 100), (100, 68), (116, 72), (152, 104), (152, 130), (144, 168), (122, 166), (112, 148), (90, 146), (60, 130)], parts + [hn])
+    torso.take_rest(src, [(58, 100), (100, 68), (116, 72), (152, 104), (152, 130), (144, 168), (122, 166), (112, 148), (90, 146), (60, 130)], parts + [hn, chain])
     parts += [hn, torso]
     an = new("arm_near", ["an1", "an2", "an3"]).reach(smooth_shape([(110, 130), (110, 112), (122, 104), (132, 114), (132, 132), (122, 140)]))
     an.take(src, ARM_NEAR)
@@ -74,7 +74,8 @@ def build_parts(src):
         lid.fill(ellipse(cx, cy, rx, ry), HOLE_EDGE)
         lid.fill(ellipse(cx, cy - 0.6, rx * 0.86, ry * 0.86), HOLE)
         parts.append(lid)
-    return parts
+    # La coda sta davanti a tutto: quando punge gli passa sopra la spalla e la testa.
+    return parts + [chain]
 
 
 def weigh(part, w):
@@ -87,13 +88,7 @@ def weigh(part, w):
         w.chain(part.bones, 5.0)
 
 
-BODY = rig_biped.Biped(hip=86.0, thick=42.0, walk=(1.05, 48.0, 14.0, 4.0, 0.6), run=(0.54, 68.0, 27.0, 9.0, 0.42), gallop=(0.42, 72.0, 34.0, 15.0, 0.27, 17.0),
-                       gains={"chest.lungo": 0.6, "an3.giro": 0.7, "af3.giro": 0.7, "posa:body.y": 0.5, "piomba:body.y": 1.1, "tail1.giro": 0.8, "tail2.giro": 0.8}, sag=-30.0, flat=44.0, lying={"an1.giro": -136.0, "af1.giro": -132.0, "tail3.giro": -24.0, "tail4.giro": -30.0})
 
 
 def clips():
-    made = rig_biped.clips(BODY)
-    rig_heavy.more(made, "si_rialza", af2_giro=[(0, 0), (0.3, 0), (0.5, -24), (0.62, -20), (0.8, 0), (1.3, 0)], an2_giro=[(0, 0), (0.3, 0), (0.46, -22), (0.62, -20), (0.8, 0), (1.3, 0)], body_y=[(0, 0), (0.3, 0), (0.5, 3), (0.62, 3), (0.85, 0), (1.3, 0)])
-    s = made["posa"]["seconds"]
-    # Chinandosi raccoglie le braccia: sono lunghe fin quasi a terra.
-    return rig_heavy.more(made, "posa", af2_giro=[(0, 0), (0.2 * s, 0), (0.33 * s, -46), (0.6 * s, -40), (s, 0)], an2_giro=[(0, 0), (0.2 * s, 0), (0.33 * s, -21), (0.6 * s, -18), (s, 0)])
+    return rig_bunny_sting.clips(Four(BONES, hip=(146, 150), shoulder=(98, 128), middle=(126, 134)))

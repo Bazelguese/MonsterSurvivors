@@ -3,9 +3,10 @@ scodinzola, apre la bocca coi dentini; l'anello pulsa. Si sforna con python3 too
 
 import numpy as np
 
-import rig_fish
+import rig_barracuda_bobbin
+import rig_moves
 from rig_core import Part, ellipse, poly_mask, smooth_shape, step, wipe
-from rig_fish import Fish
+from rig_float import Float, off_ground
 
 NAME = "barracuda_1"
 PICTURE = "barracuda_1"
@@ -17,7 +18,7 @@ TIDY = True
 FLOATS = True
 SKY, SKY_DARK = (152, 178, 220), (112, 130, 172)
 THROAT = (0, 10, 18)
-ROLES = rig_fish.ROLES
+ROLES = rig_moves.ROLES
 LEGS = []
 
 BONES = [
@@ -30,7 +31,6 @@ BONES = [
     ("ring", "body", (100, 126), (100, 60)),
 ]
 LOOSE = [("fin", 0.3, 140.0, 9.0), ("back", 0.3, 160.0, 10.0), ("tail2", 0.3, 120.0, 9.0)]
-FISH = Fish(spine=[("tail1", 7.0, 0.1), ("tail2", 14.0, 0.28)], fins=[(("fin",), 1.0, 16.0, 0.5, 0.0), (("back",), 1.0, 5.0, 0.2, 0.6)], jaw=13.0, shut=-1.0, rings=[("ring", 4.0)], tilt=0.7, droop={"tail1": -8.0, "tail2": -12.0}, hover=18.0, down=16.0, dim=0.16)
 
 RING = [(100, 63), (98, 47), (112, 45), (130, 33), (145, 28), (165, 29), (182, 42), (185, 52), (188, 47), (202, 47), (204, 72), (192, 82), (184, 82), (178, 92), (168, 120), (160, 132), (150, 150), (144, 157), (164, 160), (170, 182), (158, 182), (140, 177), (125, 186), (112, 190),
         (116, 200), (110, 208), (98, 205), (66, 208), (66, 226), (34, 226), (34, 208), (26, 199), (20, 184), (0, 184), (0, 166), (8, 157), (28, 156), (46, 160), (50, 186), (80, 178), (118, 157), (138, 136), (148, 118), (141, 112), (142, 106), (128, 109), (127, 94), (135, 88), (153, 91),
@@ -92,4 +92,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_fish.clips(FISH)
+    return off_ground(rig_barracuda_bobbin.clips(Float(BONES, hip=(184, 168), shoulder=(60, 150), middle=(130, 140), whip=[0.45, 0.8], late=0.035)), BONES, PICTURE)

@@ -1,9 +1,10 @@
 """Ricetta di Rotaiodonte (barracuda, stadio 3): il pesce-drago arrotolato a esse, con la corrente che gli corre sulla
 schiena e la bocca accesa. Il corpo ondeggia dalla testa alla coda. Si sforna con python3 tools/rig_bake.py rotaiodonte."""
 
-import rig_fish
+import rig_barracuda_rail
+import rig_moves
 from rig_core import Part, smooth_shape, step
-from rig_fish import Fish
+from rig_float import Float, off_ground
 
 NAME = "barracuda_3"
 PICTURE = "barracuda_3"
@@ -15,7 +16,7 @@ TIDY = True
 FLOATS = True
 BLUE, BLUE_DARK = (52, 128, 200), (36, 78, 140)
 THROAT = (74, 30, 16)
-ROLES = rig_fish.ROLES
+ROLES = rig_moves.ROLES
 LEGS = []
 
 BONES = [
@@ -30,8 +31,6 @@ BONES = [
     ("c1", "body", (182, 114), (210, 136)), ("c2", "c1", (212, 138), (200, 170)), ("c3", "c2", (196, 174), (172, 200)), ("c4", "c3", (170, 204), (200, 226)), ("tail", "c4", (208, 222), (240, 206)),
 ]
 LOOSE = [("horn", 0.2, 170.0, 11.0), ("sail", 0.2, 150.0, 10.0), ("sail2", 0.25, 150.0, 10.0), ("tail", 0.3, 110.0, 9.0), ("fin", 0.3, 130.0, 9.0)]
-FISH = Fish(spine=[("neck", 4.6, 0.0), ("head", -3.4, 0.08), ("c1", 4.4, 0.12), ("c2", 5.8, 0.26), ("c3", 7.0, 0.4), ("c4", 8.0, 0.54), ("tail", 14.0, 0.68)], fins=[(("fin",), 1.0, 12.0, 0.6, 0.0), (("sail",), 1.0, 3.0, 0.25, 0.4), (("sail2",), 1.0, 4.0, 0.25, 0.7)],
-            jaw=8.0, shut=-20.0, tilt=0.7, droop={"neck": 9.0, "head": -10.0, "c1": -3.0, "c2": -3.0, "c3": 6.0, "c4": 4.0, "tail": -14.0}, hover=10.0, down=4.0, dive=30.0, pace=0.5)
 
 HEAD = [(0, 190), (24, 184), (42, 168), (50, 150), (66, 140), (84, 126), (96, 112), (112, 102), (120, 108), (130, 108), (128, 116), (116, 124), (108, 140), (104, 150), (110, 160), (106, 172), (104, 190), (96, 196), (84, 194), (78, 180), (66, 180), (56, 184), (50, 196), (42, 200), (36, 210), (12, 208), (0, 202)]
 JAW = [(32, 224), (34, 214), (44, 208), (46, 202), (52, 206), (56, 204), (62, 206), (66, 198), (74, 196), (78, 190), (84, 184), (92, 184), (98, 194), (88, 200), (80, 204), (68, 220), (54, 230), (42, 230), (42, 224)]
@@ -92,4 +91,5 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_fish.clips(FISH)
+    made = rig_barracuda_rail.clips(Float(BONES, hip=(210, 170), shoulder=(110, 140), middle=(150, 150)))
+    return off_ground(made, BONES, PICTURE)

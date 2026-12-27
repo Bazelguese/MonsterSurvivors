@@ -1,9 +1,10 @@
 """Ricetta di Ghignello (coniglio, stadio 2): il coniglio allampanato con la maschera di corteccia. Sta in piedi su zampe
 da lepre, le braccia lunghe pendono davanti. Si sforna con python3 tools/rig_bake.py ghignello."""
 
-import rig_biped
-import rig_heavy
+import rig_moves
+import rig_bunny_puppet
 from rig_core import Part, ellipse, smooth_shape, step, wipe
+from rig_four import Four
 
 NAME = "coniglio_2"
 PICTURE = "coniglio_2"
@@ -13,7 +14,7 @@ INK_MAX = 0.13
 SPUR = 5.0
 TIDY = True
 HOLE, HOLE_EDGE = (74, 18, 26), (120, 22, 40)
-ROLES = rig_biped.ROLES
+ROLES = rig_moves.ROLES
 
 BONES = [
     ("body", None, (158, 140), (150, 118)),
@@ -95,12 +96,7 @@ def weigh(part, w):
         w.chain(part.bones, 4.0)
 
 
-BODY = rig_biped.Biped(hip=92.0, thick=42.0, walk=(1.0, 50.0, 15.0, 3.0, 0.6), run=(0.52, 70.0, 28.0, 8.0, 0.42), gallop=(0.42, 74.0, 36.0, 14.0, 0.27, 18.0), gains={"chest.lungo": 0.6, "an3.giro": 0.7, "af3.giro": 0.7, "posa:body.y": 0.5, "piomba:body.y": 1.1}, sag=-30.0, flat=44.0, lying={"an1.giro": -136.0, "af1.giro": -132.0})
 
 
 def clips():
-    made = rig_biped.clips(BODY)
-    rig_heavy.more(made, "si_rialza", af2_giro=[(0, 0), (0.3, 0), (0.5, -24), (0.62, -20), (0.8, 0), (1.3, 0)], an2_giro=[(0, 0), (0.3, 0), (0.46, -22), (0.62, -20), (0.8, 0), (1.3, 0)], body_y=[(0, 0), (0.2, 0), (0.36, 5), (0.62, 4), (0.85, 0), (1.3, 0)])
-    s = made["posa"]["seconds"]
-    # Chinandosi raccoglie le braccia: sono lunghe fin quasi a terra.
-    return rig_heavy.more(made, "posa", af2_giro=[(0, 0), (0.2 * s, 0), (0.33 * s, -56), (0.6 * s, -48), (s, 0)], an2_giro=[(0, 0), (0.2 * s, 0), (0.33 * s, -21), (0.6 * s, -18), (s, 0)])
+    return rig_bunny_puppet.clips(Four(BONES, hip=(158, 140), shoulder=(112, 124), middle=(140, 120)))
