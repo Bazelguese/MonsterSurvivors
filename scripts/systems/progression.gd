@@ -67,6 +67,8 @@ const KIND_COUNT: int = 9
 @export var time_config: TimeConfig
 ## I numeri dei colpi legati (vuoto = spenti: niente carte gemma).
 @export var links_config: LinksConfig
+## Le statistiche dei mostri: serve alle carte (sistema nuovo). Vuoto: come prima.
+@export var stats_config: MonsterStatsConfig
 
 ## Il genere di una carta com'è scritto in alto a destra (CardData.Kind).
 const KIND_TAGS: PackedStringArray = ["POTENZIAMENTO", "REAZIONE", "DOMATORE", "LIVELLO", "ESPERIENZA", "STATISTICA", "MOSSA NUOVA", "POTENZIAMENTO", "GEMMA"]
@@ -75,9 +77,9 @@ const KIND_TAGS: PackedStringArray = ["POTENZIAMENTO", "REAZIONE", "DOMATORE", "
 const MOVE_NUMBER_NAMES: Dictionary = {
 	"damage": "DANNO", "damage_per_second": "DANNO AL SECONDO", "radius": "RAGGIO", "width": "LARGHEZZA",
 	"angle_degrees": "ANGOLO", "hit_radius": "RAGGIO DEL COLPO", "burst_radius": "RAGGIO DELLO SCOPPIO",
-	"trap_spread": "APERTURA", "kill_terror_radius": "RAGGIO DEL TERRORE", "kill_corrupt_radius": "RAGGIO DELLA CORRUZIONE",
+	"trap_spread": "APERTURA", "kill_terror_radius": "RAGGIO DEL TERRORE",
 	"attack_range": "GITTATA", "chain_range": "SALTO", "cooldown": "RICARICA", "duration": "DURATA",
-	"stun_seconds": "STORDIMENTO", "terror_seconds": "TERRORE", "barrier_life": "VITA DELLA BARRIERA",
+	"stun_seconds": "STORDIMENTO", "terror_seconds": "TERRORE", "stretch_max": "STATI FINO A", "barrier_life": "VITA DELLA BARRIERA",
 }
 ## Quante righe di numeri al massimo su una carta.
 const MAX_FACT_ROWS: int = 2
@@ -165,10 +167,10 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Tasto di debug: un livello subito.
-	if event.is_action_pressed(&"debug_level_up") and not _run_over:
+	if event.is_action_pressed(&"debug_level_up") and not (event is InputEventKey and (event as InputEventKey).shift_pressed) and not _run_over:
 		_gain(_needed() - xp)
 	# Debug (F9): una gemma a caso su una mossa di chi è in campo.
-	elif event.is_action_pressed(&"debug_gem") and not _run_over and not _choosing:
+	elif event.is_action_pressed(&"debug_gem") and not (event is InputEventKey and (event as InputEventKey).shift_pressed) and not _run_over and not _choosing:
 		_give_debug_gem()
 
 
@@ -651,6 +653,24 @@ func _pick_weighted(pool: Array) -> Dictionary:
 	return pool.pop_back()
 
 
+# Le statistiche che una carta può far crescere: l'Affinità c'è solo nel
+# sistema nuovo.
+func _card_stats() -> PackedInt32Array:
+	var stats: PackedInt32Array = PackedInt32Array(range(MonsterData.Stat.LIFE))
+	if config.life_stats_in_cards:
+		stats.append_array([MonsterData.Stat.LIFE, MonsterData.Stat.DEFENSE, MonsterData.Stat.MAGIC_DEFENSE])
+	if stats_config != null and stats_config.wide_scale:
+		stats.append(MonsterData.Stat.AFFINITY)
+	return stats
+
+
+# La crescita di una carta: "+10" punti nel sistema nuovo, "+10%" in quello di prima.
+func _stat_amount(bonus: float) -> String:
+	if stats_config != null and stats_config.wide_scale:
+		return "+%d" % roundi(bonus / maxf(stats_config.point_share, 0.0001))
+	return "+%d%%" % roundi(bonus * 100.0)
+
+
 # La carta da mostrare: per le carte di un mostro, una copia che dice a chi
 # va (e, per la statistica, quale statistica cresce); le altre restano il file.
 func _make_offer(entry: Dictionary) -> CardData:
@@ -660,9 +680,9 @@ func _make_offer(entry: Dictionary) -> CardData:
 		return card
 	var offer: CardData = card.make_offer(slot, _name_of(slot), _sprite_of(slot), _level_of(slot))
 	if card.kind == CardData.Kind.STAT:
-		var stat_count: int = MonsterData.STAT_NAMES.size() if config.life_stats_in_cards else int(MonsterData.Stat.LIFE)
-		offer.stat = (randi() % stat_count) as MonsterData.Stat
-		offer.display_name = "%s +%d%%" % [MonsterData.STAT_NAMES[offer.stat], roundi(card.stat_bonus * 100.0)]
+		var stats: PackedInt32Array = _card_stats()
+		offer.stat = stats[randi() % stats.size()] as MonsterData.Stat
+		offer.display_name = "%s %s" % [MonsterData.STAT_NAMES[offer.stat], _stat_amount(card.stat_bonus)]
 		offer.description = MonsterData.STAT_EFFECTS[offer.stat]
 	elif card.kind == CardData.Kind.NEW_MOVE:
 		var choices: Array[TechniqueData] = new_moves_of(slot)
@@ -818,7 +838,8 @@ func upgrade_options_of(slot: int) -> Array:
 
 ## Le mosse che una carta "mossa nuova" può proporre al mostro dello slot
 ## slot, in ordine e senza doppioni: quelle del gruppo d'inizio e della lista
-## a livello (anche di livello più alto) che hanno un file, meno quelle che ha
+## a livello (anche di livello più alto) che hanno un file, e le comuni del suo livello,
+## meno quelle che ha
 ## nei posti, le firme e quelle già prese con una carta in questa pausa. Mai
 ## quelle da obiettivo (risposta 2 di Davide), che restano il premio
 ## dell'obiettivo. Le rifiutate ci sono (risposta 6).
@@ -830,6 +851,9 @@ func new_moves_of(slot: int) -> Array[TechniqueData]:
 	var candidates: Array[TechniqueData] = data.start_move_choices()
 	for entry: MoveEntry in data.level_move_entries():
 		candidates.append(entry.move)
+	for entry: MoveEntry in data.stage_move_entries(_monster_stages[slot] if slot < _monster_stages.size() else 1):
+		candidates.append(entry.move)
+	candidates.append_array(data.later_common_moves(_level_of(slot)))
 	var owned: Array[TechniqueData] = []
 	if slot < _squad_moves.size():
 		owned = _squad_moves[slot]
@@ -950,7 +974,7 @@ func facts_of(card: CardData) -> ChoiceFacts:
 			_experience_facts(card, facts)
 		CardData.Kind.STAT:
 			var before: float = _stat_cards.get("%d/%d" % [card.monster, card.stat], 0.0)
-			facts.add_row("DALLE CARTE", "+%d%%" % roundi(before * 100.0), "+%d%%" % roundi((before + card.stat_bonus) * 100.0))
+			facts.add_row("DALLE CARTE", _stat_amount(before), _stat_amount(before + card.stat_bonus))
 			facts.sentence = card.description
 		CardData.Kind.GEM:
 			_gem_facts(card, facts)

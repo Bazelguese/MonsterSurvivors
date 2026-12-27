@@ -37,6 +37,7 @@ var _costs: PackedFloat32Array = []
 var _damages: PackedInt32Array = []
 var _usable: PackedByteArray = []
 var _notes: PackedStringArray = []
+var _reactions: PackedStringArray = []
 var _closes: PackedByteArray = []
 ## Segnali: nome -> elenco di argomenti.
 var _events: Dictionary = {}
@@ -71,6 +72,7 @@ func _ready() -> void:
 	_group("Metallo", _check_metal)
 	_group("Corruzione", _check_corruption)
 	_group("Corpo", _check_body)
+	_group("Comuni", _check_common)
 	_group("Revisione", _check_review)
 	_group("Scoperto, Focus e trappole", _check_leftovers)
 	_group("Misura", _check_biggest)
@@ -176,6 +178,7 @@ func _record(...args: Array) -> void:
 			_costs = args[3]
 			_damages = args[4]
 			_usable = args[6]
+			_reactions = args[7]
 			_notes = args[8]
 		"hit_incoming":
 			_rings.append(args[1])
@@ -376,9 +379,14 @@ func _check_growing_states() -> void:
 	_new_duel([_fighter(MEDUSA, 1, [_made_up("lightning", spark)]), _fighter(MEDUSA, 1, [_made_up("water", _data(5.0, 0, 2))]), _fighter(TARTARUGA)])
 	_use(0, 1)
 	_same(_states().count(S.CHARGED), 3, "carico: al massimo 3 cariche")
-	_same(_use(1, 1), 10 + 30, "carico: due colpi, due scariche da 15")
-	_same(_use(2, 0), 10 + 15, "carico: anche l'attacco base ne fa scattare una")
+	_check(_all("boss_states_changed").back()[0].has("carico ×3: scarica da 15"), "carico: si legge quanto farà la prossima scarica %s" % [_all("boss_states_changed").back()])
+	_same(_use(1, 1), 10 + 15 + 30, "carico: due colpi, due scariche, da 15 e da 30: la seconda dello stesso giro fa il doppio")
+	_check(_all("boss_states_changed").back()[0].has("carico: scarica da 45"), "carico: dopo due, la prossima fa il triplo %s" % [_all("boss_states_changed").back()])
+	_same(_use(2, 0), 10 + 45, "carico: anche l'attacco base ne fa scattare una, la terza del giro")
 	_same(_states().count(S.CHARGED), 0, "carico: finito")
+	_next_round()
+	_use(0, 1)
+	_same(_use(1, 1), 10 + 15 + 30, "carico: al giro dopo si ricomincia da 15")
 	# Rallentato e confuso restano segnati fino alla fine del turno dopo.
 	_new_duel([_fighter(MEDUSA, 1, [_made_up("water", _data(5.0)), _made_up("air", _data(5.0))]), _fighter(MEDUSA, 1, [_made_up("air", _data(5.0))])])
 	_use(0, 1)
@@ -431,7 +439,7 @@ func _check_review() -> void:
 		var stops: bool = data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.kind == Kind.STUN or effect.stops)
 		if stops:
 			_check(data.guard_note.contains("in guardia"), "%s: ha la frase per il boss in guardia" % path)
-	var guard_rows: Array[Array] = [[MEDUSA, "signatures/transfix"], [TASSO, "signatures/third_eye"], [TASSO, "body/tangle"], [TARTARUGA, "signatures/bear_trap"], [LUMACA, "nature/flytrap"]]
+	var guard_rows: Array[Array] = [[MEDUSA, "signatures/transfix"], [TASSO, "signatures/third_eye"], [TARTARUGA, "signatures/bear_trap"], [LUMACA, "nature/flytrap"]]
 	for row: Array in guard_rows:
 		_with(row[0], [row[1]], 0.0, 3)
 		_row(0)
@@ -656,7 +664,7 @@ func _check_free_actions() -> void:
 	again.effects = [_effect(Kind.REPEAT)]
 	_new_duel([_fighter(MEDUSA, 1, [_made_up("lightning", again)]), _fighter(TARTARUGA, 1, [move])], 50.0)
 	_use(0, 1)
-	_same(_use(1, 1), 40, "doppia: la mossa dopo parte due volte")
+	_same(_use(1, 1), 30, "doppia: la mossa dopo parte due volte, la seconda a metà")
 	_same(_duel._focus, 20.0, "e si paga una volta")
 	# Il boss muore per una cosa che resta: il duello finisce una volta sola.
 	var stay: DuelMoveData = _data(1.0)
@@ -682,19 +690,19 @@ const CLOSE: int = DuelMoveData.Role.CLOSE
 
 ## Mossa -> [peso, ruolo, danno al lancio su un boss neutro e senza stati].
 const TABLE: Dictionary = {
-	"fire/flare": [L, PUSH, 20], "fire/hot_breath": [L, PREP, 12], "fire/fan_the_flames": [L, PREP, 5],
-	"fire/flame_lance": [L, PUSH, 18], "fire/blaze_trail": [M, PREP, 22], "fire/lava_flow": [M, PREP, 15],
-	"fire/wildfire": [P, PREP, 20], "fire/powder_keg": [P, CLOSE, 0],
+	"fire/flare": [L, PUSH, 20], "fire/hot_breath": [L, PREP, 12], "fire/fan_the_flames": [L, PREP, 0],
+	"fire/flame_lance": [L, PUSH, 18], "fire/blaze_trail": [M, PREP, 0], "fire/lava_flow": [M, PREP, 0],
+	"fire/wildfire": [P, PREP, 0], "fire/powder_keg": [P, CLOSE, 0],
 	"signatures/riposte": [L, PREP, 14], "signatures/fleche": [P, CLOSE, 40],
-	"water/water_jet": [L, PUSH, 18], "water/sea_spray": [L, PREP, 8], "water/ripple": [L, PUSH, 12],
+	"water/water_jet": [L, PUSH, 18], "water/sea_spray": [L, PREP, 0], "water/ripple": [L, PUSH, 14],
 	"water/rogue_wave": [M, PUSH, 28], "water/downpour": [M, PUSH, 16], "water/bubble_guard": [L, PREP, 0],
-	"water/hot_spring": [M, PREP, 0], "water/ebb_tide": [P, CLOSE, 0],
+	"water/hot_spring": [M, PREP, 0], "water/ebb_tide": [P, PUSH, 0],
 	"signatures/transfix": [M, PREP, 0], "signatures/maelstrom": [M, PREP, 12],
-	"earth/tremor": [L, PREP, 8], "earth/boulder_toss": [M, CLOSE, 28], "earth/ground_pound": [M, CLOSE, 20],
+	"earth/tremor": [L, PREP, 8], "earth/boulder_toss": [M, CLOSE, 28], "earth/ground_pound": [M, PUSH, 20],
 	"earth/sinkhole": [M, PREP, 15], "earth/crystal_shower": [M, PREP, 28], "earth/upheaval": [P, PREP, 45],
 	"earth/rampart": [L, PREP, 0], "signatures/fault_line": [M, CLOSE, 24], "signatures/undermine": [P, CLOSE, 40],
 	"nature/spore_burst": [L, PREP, 8], "nature/fairy_ring": [L, PREP, 0], "nature/puffball": [L, PREP, 0],
-	"nature/bramble_patch": [M, PREP, 10], "nature/thorn_volley": [M, CLOSE, 30], "nature/flytrap": [M, PREP, 0],
+	"nature/bramble_patch": [M, PREP, 10], "nature/thorn_volley": [M, PUSH, 30], "nature/flytrap": [M, PREP, 0],
 	"nature/honeypot": [M, PREP, 0], "nature/sproutlings": [P, PREP, 0],
 	"signatures/unfurl": [M, CLOSE, 10], "signatures/frond_fan": [M, PREP, 25],
 	"air/wind_shear": [L, PUSH, 16], "air/sirocco": [L, PREP, 8], "air/slipstream": [M, PREP, 24],
@@ -716,16 +724,18 @@ const TABLE: Dictionary = {
 	# Wither: il 6% di 100000.
 	"corruption/wither": [P, CLOSE, 6000], "corruption/grave_burst": [P, CLOSE, 48],
 	"signatures/third_eye": [L, PREP, 0], "signatures/ravage": [P, CLOSE, 40],
-	"body/whiplash": [L, PUSH, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 10],
-	"body/wing_buffet": [L, PREP, 10], "body/tangle": [L, PREP, 6], "body/chomp": [M, CLOSE, 26],
+	"body/whiplash": [L, CLOSE, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 0],
+	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/latch_on": [M, PREP, 0], "body/backlash": [M, PUSH, 0], "body/feast": [M, PUSH, 24], "body/chomp": [M, CLOSE, 26],
 	"body/rend": [M, CLOSE, 22], "body/tail_sweep": [M, PUSH, 26], "body/feather_dart": [M, PUSH, 20],
 	"body/eye_beam": [M, CLOSE, 18],
 	# Battering Ram a vita piena: 26 + 30%.
-	"body/battering_ram": [M, PUSH, 34], "body/grapple": [M, PREP, 14],
+	"body/battering_ram": [M, PUSH, 34], "body/grapple": [M, PREP, 0],
+	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
+	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
 ## I gruppi di TABLE e il mostro che li usa.
 const USERS: Dictionary = {"fire": FURETTO, "water": MEDUSA, "earth": TALPA, "nature": LUMACA, "air": COLIBRI,
-	"lightning": LEMURE, "metal": TARTARUGA, "corruption": TASSO, "body": MEDUSA}
+	"lightning": LEMURE, "metal": TARTARUGA, "corruption": TASSO, "body": MEDUSA, "common": FURETTO}
 const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix": MEDUSA, "maelstrom": MEDUSA,
 	"fault_line": TALPA, "undermine": TALPA, "unfurl": LUMACA, "frond_fan": LUMACA, "wing_frenzy": COLIBRI,
 	"heartpiercer": COLIBRI, "blow_a_fuse": LEMURE, "stormcatcher": LEMURE, "bear_trap": TARTARUGA,
@@ -739,6 +749,8 @@ func _user_of(path: String) -> String:
 # La mossa come la tiene il mostro nel gioco: quelle del corpo prendono il suo elemento.
 func _held(path: String, user: String) -> TechniqueData:
 	var move: TechniqueData = load("res://data/moves/%s.tres" % path)
+	if path.begins_with("common/"):
+		return move.fitted_to(load("res://data/monsters/%s.tres" % user), 0)
 	if not path.begins_with("body/"):
 		return move
 	var copy: TechniqueData = move.duplicate() as TechniqueData
@@ -748,13 +760,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 90, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 100, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
-	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures"]:
+	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 90, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 100, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -765,15 +777,17 @@ func _check_table() -> void:
 		# Tutti feriti, e una vita persa da riprendere: nessuna mossa è sprecata.
 		_duel._tamer_hp = 50
 		_duel._life_lost = PackedFloat32Array([10.0, 0.0, 0.0, 0.0])
+		if path == "fire/fan_the_flames":
+			_states().apply(S.BURN)
 		_row(0)
 		var ok: bool = move.duel.weight == want[0] and move.duel.role == want[1] and is_equal_approx(_costs[1], CONFIG.weight_costs[want[0]]) and _usable[1] == 1
 		var note: String = _notes[1]
-		var dealt: int = _use(0, 1)
+		var dealt: int = _use(0, 1, 2 if move.duel.effect_of(Kind.CHEER) != null else 0)
 		_check(ok and dealt == want[2], "%s: peso %d, ruolo %d, danno %d%s — %s" % [path, move.duel.weight, move.duel.role, dealt,
 				"" if dealt == want[2] else " (atteso %d)" % want[2], note])
 		_check(not move.duel.text.is_empty() and not note.is_empty() and not note.contains("{"), "%s: ha la frase per la partita e una nota nella riga" % path)
 		# Lo stato del suo elemento, se colpisce subito.
-		if want[2] > 0 and path != "body/tangle" and move.duel.strikes():
+		if want[2] > 0 and move.duel.strikes() and move.duel.leaves_state:
 			_check(_states().has(move.type.element_state), "%s: lascia lo stato del suo elemento" % path)
 		# Tre giri dopo: niente si rompe.
 		for k: int in 3:
@@ -806,46 +820,61 @@ func _resisting(element: TypeData) -> Array[TypeData]:
 func _check_fire() -> void:
 	_with(FURETTO, ["fire/flare", "fire/hot_breath", "fire/fan_the_flames", "fire/flame_lance"], 0.0, 1, ["fire/hot_breath"])
 	_use(1, 1)
-	_same(_states().count(S.BURN), 2, "Hot Breath: due strati")
+	_same(_states().count(S.BURN), 1, "Hot Breath: uno strato")
 	var focus: float = _duel._focus
 	_use(0, 1)
-	_check(_states().count(S.BURN) == 3 and is_equal_approx(_duel._focus, focus - 15.0 + 5.0), "Flare su un boss che brucia: uno strato e 5 Focus indietro")
+	_check(_states().count(S.BURN) == 1 and is_equal_approx(_duel._focus, focus - 15.0 + 5.0), "Flare su un boss che brucia: 5 Focus indietro, e nessuno strato in più")
+	_with(FURETTO, ["fire/flare", "fire/flame_lance"])
+	focus = _duel._focus
+	_use(0, 1)
+	_check(_states().count(S.BURN) == 0 and is_equal_approx(_duel._focus, focus - 15.0) and _duel._mark == load("res://data/types/fire.tres"), "Flare su un boss che non brucia: niente Focus, niente bruciatura, resta il segno")
 	_with(FURETTO, ["fire/fan_the_flames", "fire/flame_lance"], 0.0, 1, ["fire/hot_breath"])
 	_use(1, 1)
+	_states().apply(S.BURN, 1)
+	var hp: int = _duel._boss_hp
 	_row(0)
 	_check(_notes[1].contains("da 2 a 4"), "Fan the Flames: la riga dice da quanti a quanti (%s)" % _notes[1])
 	_use(0, 1)
-	_same(_states().count(S.BURN), 4, "Fan the Flames: raddoppia gli strati")
+	_same([_states().count(S.BURN), hp - _duel._boss_hp], [4, 0], "Fan the Flames: raddoppia gli strati e non fa danno")
 	_with(FURETTO, ["fire/fan_the_flames", "fire/flame_lance"])
-	_use(0, 1)
-	_same(_states().count(S.BURN), 1, "Fan the Flames: senza bruciatura ne mette uno")
+	_row(0)
+	_check(_usable[1] == 0 and _notes[1].begins_with("il boss non brucia"), "Fan the Flames: se non brucia non si può lanciare, e dice perché (%s)" % _notes[1])
 	_with(FURETTO, ["fire/flame_lance"])
 	_states().apply(S.ARMOR_BROKEN)
 	_same(_use(0, 1), 34, "Flame Lance: con l'armatura rotta +50% (e il +25% per tutti)")
 	_new_duel([_fighter(FURETTO, 1, ["fire/flame_lance", "fire/flare"])], 100.0, _resisting(load("res://data/types/fire.tres")))
 	_row(0)
-	_check(_damages[1] == 18 and _damages[2] == 10, "Flame Lance trapassa la resistenza, Flare no (%d, %d)" % [_damages[1], _damages[2]])
+	_check(_damages[1] == 9 and _damages[2] == 10, "la resistenza conta anche per Flame Lance (%d, %d)" % [_damages[1], _damages[2]])
+	var ticks: PackedInt32Array = []
+	for case: Array in [["fire/blaze_trail", [14, 14, 0], "Blaze Trail: 14 all'inizio dei prossimi 2 turni del boss"], ["fire/lava_flow", [10, 10, 10, 0], "Lava Flow: 10 a turno per 3 turni"], ["fire/wildfire", [10, 20, 30, 0], "Wildfire: 10, 20, 30"]]:
+		_with(FURETTO, [case[0]])
+		_same(_use(0, 1), 0, "%s: al lancio nessun colpo" % case[0])
+		_check(_states().count(S.BURN) == 0 and _duel._stagger == 0 and _duel._mark == load("res://data/types/fire.tres"), "lascia il segno, senza bruciatura né Squilibrio")
+		ticks = []
+		for k: int in (case[1] as Array).size():
+			ticks.append(_only_ticks())
+			_finish_round()
+		_same(ticks, PackedInt32Array(case[1]), case[2])
 	_with(FURETTO, ["fire/blaze_trail"])
 	_use(0, 1)
 	_same(_duel._lines.value(0), 2, "Blaze Trail: +2 ardore")
-	_next_round()
-	_same(_states().count(S.BURN), 2, "Blaze Trail: la scia aggiunge uno strato")
-	_next_round()
-	_same(_states().count(S.BURN), 3, "e un altro il turno dopo")
-	_with(FURETTO, ["fire/lava_flow"])
+	_with(FURETTO, ["fire/lava_flow"], 0.0, 1, ["fire/hot_breath"])
+	_use(1, 1)
 	_use(0, 1)
-	var ticks: PackedInt32Array = []
+	ticks = []
 	for k: int in 6:
 		ticks.append(_only_ticks())
 		_finish_round()
-	_same(ticks, PackedInt32Array([16, 16, 16, 6, 6, 0]), "Lava Flow: 10 a turno per 3 turni, e la bruciatura aspetta a spegnersi")
-	_with(FURETTO, ["fire/wildfire"])
+	_same(ticks, PackedInt32Array([16, 16, 16, 6, 6, 0]), "Lava Flow: finché c'è, la bruciatura aspetta a spegnersi")
+	# Senza colpire, una mossa che lascia il segno fa scattare la reazione che c'è.
+	_with(FURETTO, ["fire/blaze_trail"], 0.0, 1, ["air/wind_shear"])
+	_duel.chart.reactions = CHART.reactions
+	_use(1, 1)
+	_row(0)
+	_check(not _reactions[1].is_empty(), "Blaze Trail sul segno dell'Aria: la riga promette la reazione (%s)" % _reactions[1])
+	var before: int = _count("reaction_triggered")
 	_use(0, 1)
-	ticks = []
-	for k: int in 4:
-		ticks.append(_only_ticks())
-		_finish_round()
-	_same(ticks, PackedInt32Array([16, 26, 30, 0]), "Wildfire: 10, 20, 30, più la bruciatura dei primi due turni")
+	_same(_count("reaction_triggered"), before + 1, "e scatta")
 	_check_powder_keg()
 	_with(FURETTO, ["signatures/riposte"])
 	_use(0, 1)
@@ -868,7 +897,7 @@ func _check_powder_keg() -> void:
 	_row(0)
 	_check(_closes[1] == 1, "Powder Keg con la bruciatura: la riga si accende (%s)" % _notes[1])
 	_same(_use(0, 1), 0, "Powder Keg: al lancio niente")
-	_same(_next_round(), 12 + 62, "Powder Keg: la bruciatura fa 12, poi lo scoppio 40 + 11 per strato")
+	_same(_next_round(), 6 + 51, "Powder Keg: la bruciatura fa 6, poi lo scoppio 40 + 11 per strato")
 	_same(_states().count(S.BURN), 0, "Powder Keg: la bruciatura è consumata")
 	_check(_duel.is_resting(0, 1), "Powder Keg: riposa")
 	# Lo manda a terra scoppiando: ci resta per tutto il turno e salta il suo.
@@ -898,15 +927,21 @@ func _check_water() -> void:
 	_check(_states().is_waiting(S.SLOW), "Sea Spray: il rallentato vale anche per il turno dopo")
 	_same(_use(0, 2), 28, "Rogue Wave: danno")
 	_same(_duel._stagger, 2, "Rogue Wave su un boss rallentato: la spinta vale doppio")
-	_with(MEDUSA, ["water/sea_spray"], 0.0, 1, [], 15.0)
-	_use(0, 1)
-	_defense = "parry"
+	_with(MEDUSA, ["water/sea_spray"])
+	_same(_use(0, 1), 0, "Sea Spray: niente danno")
+	_check(_duel._mark == null and _states().has(S.SLOW), "Sea Spray: rallenta e non lascia il segno")
+	# Ripple: il segno vale per due reazioni, la seconda a metà.
+	_with(MEDUSA, ["water/ripple", "water/downpour"], 0.0, 1, ["fire/flare", "lightning/skybolt"])
+	_duel.chart.reactions = CHART.reactions
+	_same(_use(0, 1), 14, "Ripple: un colpo solo")
+	_check(_duel._mark_uses == 2 and _duel._mark != null and not _states().has(S.SLOW), "Ripple: segno per due reazioni, senza rallentare")
+	var before: int = _count("reaction_triggered")
+	_use(1, 1)
+	_check(_count("reaction_triggered") == before + 1 and _duel._mark != null and _duel._mark_uses == 1 and is_equal_approx(_duel._mark_worth, 0.5), "Ripple: dopo la prima reazione il segno resta, e la prossima vale metà")
 	_next_round()
-	_same(_duel._focus, 82.0, "Sea Spray: sei parate da 8 + 4, più 10 di inizio turno")
+	_use(1, 2)
+	_check(_count("reaction_triggered") == before + 2 and _duel._mark == null, "Ripple: dopo la seconda il segno se ne va")
 	_with(MEDUSA, ["water/ripple", "water/downpour"])
-	_use(0, 1)
-	_same(_next_round(), 12, "Ripple: l'anello torna")
-	_same(_next_round(), 0, "una volta sola")
 	_use(0, 2)
 	_same(_next_round(), 16, "Downpour: altre due gocce")
 	_same(_next_round(), 16, "e altre due al turno dopo")
@@ -918,14 +953,15 @@ func _check_water() -> void:
 	_duel._life[1] = 0.0
 	_duel._fighter_down[1] = 1
 	_next_round()
-	_use(0, 2, 2)
-	_check(not _duel.is_fighter_down(1), "Hot Spring: rialza un KO")
+	_use(0, 2)
+	_check(_duel.is_fighter_down(1), "Hot Spring: chi è a terra ci resta")
+	_same(_duel._tamer_hp, 56, "Hot Spring: cura tutti del 6% adesso")
 	_next_round()
-	_same(_duel._tamer_hp, 55, "Hot Spring: al turno dopo cura tutti del 5%")
+	_same(_duel._tamer_hp, 62, "Hot Spring: e al turno dopo")
 	_next_round()
-	_same(_duel._tamer_hp, 60, "e anche a quello dopo")
+	_same(_duel._tamer_hp, 68, "e anche a quello dopo")
 	_next_round()
-	_same(_duel._tamer_hp, 60, "poi basta")
+	_same(_duel._tamer_hp, 68, "poi basta")
 	_with(MEDUSA, ["water/ebb_tide"])
 	_row(0)
 	_check(_usable[1] == 0, "Ebb Tide: senza vita persa non si usa (%s)" % _notes[1])
@@ -935,9 +971,10 @@ func _check_water() -> void:
 	_next_round()
 	_check(_duel._tamer_hp < 100 and _duel.is_fighter_down(1), "(prova: il domatore è ferito, la tartaruga è KO)")
 	_row(0)
-	_check(_closes[1] == 1, "Ebb Tide: ora la riga si accende (%s)" % _notes[1])
+	_check(_usable[1] == 1 and _closes[1] == 0, "Ebb Tide: ora si può usare, e non chiude (%s)" % _notes[1])
 	_use(0, 1)
-	_check(_duel._tamer_hp == 100 and not _duel.is_fighter_down(1) and is_equal_approx(_duel._life[1], 0.5), "Ebb Tide: tutta la vita persa torna, e chi è andato KO si rialza")
+	_check(_duel._tamer_hp == 100 and not _duel.is_fighter_down(1) and is_equal_approx(_duel._life[1], _duel._max_life[1] * _duel.config.revive_life_share), "Ebb Tide: tutta la vita persa torna, e chi è andato KO si rialza con un quarto della vita")
+	_check(not _duel._can_act(1), "Ebb Tide: chi si è rialzato in questo giro non agisce")
 	for stage: int in [1, 2, 3]:
 		_with(MEDUSA, ["signatures/transfix", "signatures/maelstrom"], 0.0, stage)
 		_use(0, 1)
@@ -956,7 +993,7 @@ func _check_water() -> void:
 func _check_earth() -> void:
 	_with(TALPA, ["earth/tremor", "earth/boulder_toss", "earth/ground_pound"])
 	_use(0, 1)
-	_same(_duel._stagger, 1, "Tremor: spinta")
+	_check(_duel._stagger == 0 and _states().count(S.UNBALANCED) == 1, "Tremor: sbilancia e basta, il passo lo fa la mossa dopo")
 	_with(TALPA, ["earth/boulder_toss"])
 	_duel._stagger = _duel._stagger_max - 1
 	_duel._add_stagger()
@@ -967,10 +1004,27 @@ func _check_earth() -> void:
 	_same(_duel._stagger, 3, "e non la consuma")
 	_with(TALPA, ["earth/sinkhole", "earth/upheaval"])
 	_use(0, 1)
-	_check(_states().use_one(S.UNBALANCED) and not _states().has(S.UNBALANCED), "(prova: lo sbilanciato è usato)")
+	_check(not _states().has(S.UNBALANCED), "Sinkhole: non sbilancia più")
 	_same(_only_ticks(), 8, "Sinkhole: resta a 8")
-	_finish_round()
-	_check(_states().has(S.UNBALANCED), "Sinkhole: al turno dopo è di nuovo sbilanciato")
+	var usual: float = _duel.config.downed_damage_multiplier
+	_duel._stagger = _duel._stagger_max - 1
+	_duel._add_stagger()
+	_check(is_equal_approx(_duel._downed_multiplier(), usual + 0.25), "Sinkhole: se cade con la buca aperta prende il 25%% in più (x%.2f)" % _duel._downed_multiplier())
+	_duel._moves.placed.clear()
+	_check(is_equal_approx(_duel._downed_multiplier(), usual + 0.25), "anche se la buca si chiude, finché è giù")
+	_duel._rise()
+	_check(is_equal_approx(_duel._pit_bonus, 0.0), "rialzato, non più")
+	# Il muro si consuma prima degli scudi.
+	_with(TALPA, ["earth/rampart", "earth/tremor"])
+	_use(0, 1)
+	_duel._shield = true
+	_defense = "none"
+	var hits: int = _duel._relics.cushion() as int
+	_duel._land_hit(0, 15)
+	_check(_duel._shield and _duel._moves.barrier_life() == 5 and hits >= 0, "un colpo che il muro ferma tutto non consuma lo scudo (muro %d)" % _duel._moves.barrier_life())
+	_duel._land_hit(0, 15)
+	_check(not _duel._shield and _duel._moves.barrier_life() == 0 and _duel._tamer_hp == 100, "quello che passa oltre il muro lo prende lo scudo")
+	_with(TALPA, ["earth/sinkhole", "earth/upheaval"])
 	_with(TALPA, ["earth/crystal_shower"])
 	_use(0, 1)
 	_duel._stagger = _duel._stagger_max - 1
@@ -1023,6 +1077,7 @@ func _check_nature() -> void:
 	_with(LUMACA, ["nature/puffball"])
 	_use(0, 1)
 	_same(_next_round(), 16, "Puffball: due attacchi, due funghi")
+	_check(not _states().has(S.WEAKENED) and _duel._moves.placed[0].effect.weakens > 0.0, "Puffball: non indebolisce, quell'attacco è un po' più debole")
 	_same(_next_round(), 8, "e il terzo")
 	_with(LUMACA, ["nature/bramble_patch", "nature/spore_burst"])
 	_use(0, 1)
@@ -1097,11 +1152,11 @@ func _check_air() -> void:
 	_with(COLIBRI, ["air/second_wind"], 0.0, 1, ["metal/railshot"])
 	_use(0, 1)
 	_same(_count("action_resolved"), 0, "Second Wind: non vale per la mossa stessa")
-	_same(_use(1, 1), 26 + 13, "Second Wind: chi agisce dopo aggiunge un attacco base (sull'armatura appena rotta)")
+	_same(_use(1, 1), 26 + 10, "Second Wind: chi agisce dopo aggiunge un attacco base")
 	_next_round()
-	_same(_use(1, 1), 52 + 13, "vale anche al giro dopo")
+	_same(_use(1, 1), 26 + 10, "vale anche al giro dopo")
 	_next_round()
-	_same(_use(1, 1), 52, "poi finisce")
+	_same(_use(1, 1), 26, "poi finisce")
 	_with(COLIBRI, ["air/downdraft"])
 	_states().apply(S.CONFUSED)
 	_same(_use(0, 1), 85, "Downdraft su un boss confuso: +70%")
@@ -1113,9 +1168,19 @@ func _check_air() -> void:
 	_duel._focus = 100.0
 	_same(_duel._lines.value(0), 5, "alimentato in quel turno, non cala")
 	_row(0)
-	_check(_usable[1] == 0, "Wing Frenzy col battito pieno: sprecata (%s)" % _notes[1])
+	_check(_usable[1] == 0, "Wing Frenzy ripetuto col battito pieno: sprecato (%s)" % _notes[1])
+	_check(_notes[2].contains("senza spenderlo"), "la riga di Heartpiercer dice che non lo spende (%s)" % _notes[2])
 	_states().consume(S.CONFUSED)
-	_same(_use(0, 2), 90, "Heartpiercer: +10 per tacca")
+	_same(_use(0, 2), 90 + 10, "Heartpiercer dopo Wing Frenzy: +10 per tacca, e il battito pieno dà ancora l'attacco base")
+	_same(_duel._lines.value(0), 5, "il battito resta al massimo")
+	_next_round()
+	_next_round()
+	_duel._lines.gain(0, 5)
+	_duel._focus = 100.0
+	_row(0)
+	_check(_notes[2].contains("spende 5"), "il prossimo lo spende (%s)" % _notes[2])
+	_states().consume(S.CONFUSED)
+	_same(_use(0, 2), 90, "Heartpiercer da solo: +10 per tacca")
 	_same(_duel._lines.value(0), 0, "e le spende: niente attacco base gratis")
 	_with(COLIBRI, ["signatures/heartpiercer"], 0.4)
 	_states().apply(DuelStates.STUNNED)
@@ -1128,7 +1193,7 @@ func _check_lightning() -> void:
 	_same(_states().count(S.CHARGED), 3, "Ball Lightning: tre cariche")
 	var focus: float = _duel._focus
 	_same(_use(0, 1), 35, "Skybolt: 20 e una scarica da 15")
-	_check(is_equal_approx(_duel._focus, focus - 15.0 + 5.0) and _states().count(S.CHARGED) == 3, "ridà 5 Focus, e la carica che lascia rimpiazza quella usata")
+	_check(is_equal_approx(_duel._focus, focus - 15.0 + 5.0) and _states().count(S.CHARGED) == 2, "ridà 5 Focus, e non lascia altre cariche")
 	_with(LEMURE, ["lightning/static_pulse"])
 	_use(0, 1)
 	_defense = "parry"
@@ -1149,8 +1214,8 @@ func _check_lightning() -> void:
 	_same(_duel._moves.forecast(0, 1, _duel._setup.fighters[0].moves[0].duel).hits, 5, "al massimo 5")
 	_with(LEMURE, ["lightning/thunderhead"], 0.0, 1, ["lightning/ball_lightning"])
 	_use(1, 1)
-	_same(_use(0, 1), 75, "Thunderhead: tre fulmini, tre scariche")
-	_same(_next_round(), 45, "al turno dopo altri tre, e la carica rimasta scatta")
+	_same(_use(0, 1), 120, "Thunderhead: tre fulmini, tre scariche (15, 30 e 45)")
+	_same(_next_round(), 30, "al turno dopo altri tre, senza cariche rimaste")
 	_same(_next_round(), 30, "e altri tre")
 	_same(_next_round(), 0, "poi basta")
 	_with(LEMURE, ["lightning/quick_charge", "lightning/thunderhead"], 0.0, 1, ["metal/railshot"])
@@ -1170,7 +1235,7 @@ func _check_lightning() -> void:
 	_with(LEMURE, ["lightning/overclock"], 0.0, 1, ["metal/railshot"])
 	_use(0, 1)
 	focus = _duel._focus
-	_same(_use(1, 1), 26 + 52, "Overclock: Railshot due volte, e la seconda trova l'armatura rotta dalla prima")
+	_same(_use(1, 1), 26 + 13, "Overclock: Railshot due volte; la seconda vale metà")
 	_same(_duel._focus, focus - 25.0, "e la seconda è gratis")
 	_with(LEMURE, ["signatures/blow_a_fuse", "signatures/stormcatcher"], 0.8)
 	_same(_use(0, 1), 68, "Blow a Fuse: +14 per tacca")
@@ -1218,7 +1283,7 @@ func _check_metal() -> void:
 	_with(TARTARUGA, ["metal/hedgehog"])
 	_use(0, 1)
 	_defense = "none"
-	_same(_next_round(), 13 * 3, "Hedgehog: tre colpi assorbiti, ognuno costa 10 (con l'armatura rotta 13)")
+	_same(_next_round(), 10 * 3, "Hedgehog: tre colpi assorbiti, ognuno costa 10")
 	_same(_duel._tamer_hp, 65, "e passano solo i danni oltre i 25")
 	_with(TARTARUGA, ["metal/coup_de_grace"])
 	_duel._boss_hp = int(_duel._boss_max_hp * 0.24)
@@ -1299,32 +1364,81 @@ func _check_corruption() -> void:
 
 func _check_body() -> void:
 	_with(MEDUSA, ["body/whiplash"], 0.0, 1, [])
-	_use(1, 0)
-	_use(2, 0)
-	_same(_use(0, 1), 26, "Whiplash ultima azione: +60%")
+	_same(_use(0, 1), 16, "Whiplash: da sola il danno normale")
+	_check(_states().distinct() == 0, "e non lascia stati")
 	_with(FURETTO, ["body/evil_eye"])
+	_check(_use(0, 1) == 0 and _states().burn_turns == 3, "Evil Eye di Fuoco: niente danno, il boss brucia un giro in più")
+	_with(FURETTO, ["body/evil_eye"])
+	_states().apply(S.ARMOR_BROKEN)
+	var until: int = _states().until[S.ARMOR_BROKEN]
 	_use(0, 1)
-	_same(_states().count(S.BURN), 2, "Evil Eye di Fuoco: due strati")
+	_same(_states().until[S.ARMOR_BROKEN], until + 1, "e anche gli stati degli altri durano un giro in più")
 	_with(TARTARUGA, ["body/evil_eye"])
 	_use(0, 1)
 	_same(_states().until[S.ARMOR_BROKEN], 3, "Evil Eye di Metallo: un giro in più")
 	_with(MEDUSA, ["body/wing_buffet", "body/tangle"])
 	_use(0, 1)
-	_same(_duel._stagger, 1, "Wing Buffet: spinta")
+	_check(_duel._stagger == 1 and _states().distinct() == 0, "Wing Buffet: una spinta, niente danno né stato")
 	_with(MEDUSA, ["body/tangle"])
 	_use(0, 1)
-	_check(_states().is_waiting(DuelStates.STUNNED) and not _states().has(S.SLOW), "Tangle: stordisce e non lascia lo stato")
+	_check(not _states().is_waiting(DuelStates.STUNNED) and _states().distinct() == 0 and _duel._moves.waiting().has("prossimo attacco: −50%"), "Tangle: indebolisce il prossimo attacco, e lo si legge fra le cose del boss")
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 100 - 3 * 5 - 3 * 10, "il primo attacco del boss fa metà, il secondo è intero")
+	_check(is_zero_approx(_duel._moves.next_cut), "e poi è finito")
+	_with(TASSO, ["body/latch_on", "corruption/bloodlust"])
+	var able: bool = _duel._help.is_able(0)
+	_same(_use(0, 1), 0, "Latch On: niente danno")
+	_check(able and not _duel._help.is_able(0), "chi resta attaccato al boss non può intervenire")
+	_check(_duel._moves.waiting().has("gli stanno attaccati: −25%"), "e lo si legge fra le cose del boss")
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 100 - 6 * 8, "tutti gli attacchi del turno fanno il 25% in meno (10 → 8)")
+	_check(_duel._help.is_able(0) and _duel._moves.latched.is_empty(), "poi molla, e torna a difendere")
+	# Backlash: quello che lo scudo ferma torna al boss dopo il suo turno.
+	_with(TARTARUGA, ["body/backlash"])
+	_same(_use(0, 1, 0), 0, "Backlash: al lancio niente danno")
+	_same(roundi(_duel._help.soak[0]), 20, "uno scudo del 20% della vita sul domatore")
+	_duel._help.absorb(0, 30)
+	_same(_next_round(), 34, "lo scudo si consuma tutto: il boss prende tutti e 34")
+	_check(_duel._moves.placed.is_empty() and _duel._mark == _held("body/backlash", TARTARUGA).type, "una volta sola, e lascia il segno")
+	_with(TARTARUGA, ["body/backlash"])
+	_use(0, 1, 2)
+	_same(_next_round(), 0, "se non ferma niente non torna niente")
+	_check(_duel._moves.placed.is_empty(), "e lo scudo finisce")
+	_with(TARTARUGA, ["body/backlash"])
+	_use(0, 1, 0)
+	_duel._help.absorb(0, 10)
+	_check(_duel._moves.waiting().has("Backlash: torneranno 17"), "metà scudo usato, metà colpo: si legge fra le cose del boss %s" % [_duel._moves.waiting()])
+	# Feast: il boss a terra, e la vita a chi sta peggio.
+	_with(TASSO, ["body/feast"])
+	_duel._tamer_hp = 40
+	_same(_use(0, 1), 24, "Feast col boss in piedi: un morso")
+	_same(_duel._tamer_hp, 40, "e non cura")
+	_with(TASSO, ["body/feast"])
+	_duel._tamer_hp = 40
+	_duel._down = true
+	var dealt: int = _use(0, 1)
+	_check(dealt > 48, "col boss a terra più del doppio (%d)" % dealt)
+	_same([_duel._tamer_hp, roundi(_duel._life[0])], [52, roundi(_duel._max_life[0])], "e il domatore, che sta peggio, recupera il 12%")
+	_with(TASSO, ["body/feast"])
+	_duel._tamer_hp = 60
+	_duel._life[0] = _duel._max_life[0] * 0.3
+	_duel._down = true
+	_use(0, 1)
+	_same([_duel._tamer_hp, roundi(_duel._life[0] / _duel._max_life[0] * 100.0)], [60, 42], "se sta peggio lui, la vita è sua")
 	_with(TASSO, ["body/chomp"], 0.4)
 	_states().apply(S.CORRUPTED)
 	_same(_use(0, 1), 61, "Chomp con il suo stato: +60% (fame +12%, e il +30% per tutti)")
 	_same(_duel._lines.value(0), 1, "e la fame cala di 1")
 	_with(FURETTO, ["body/rend", "fire/lava_flow"], 0.0, 1, ["fire/lava_flow"])
 	_use(1, 1)
+	_states().apply(S.BURN, 1)
 	_same(_use(0, 1), 22 + 6 + 10, "Rend: bruciatura e lava fanno subito un turno")
 	_check(_duel._moves.placed[0].turns == 3 and _states().burn_turns == 2, "senza accorciarsi")
 	_with(MEDUSA, ["body/tail_sweep", "body/feather_dart"])
 	_use(0, 1)
-	_same(_duel._stagger, 1, "Tail Sweep: spinta")
+	_same(_duel._stagger, 0, "Tail Sweep: due colpi, nessuna spinta")
 	_next_round()
 	_use(0, 2)
 	_same(_next_round(), 14, "Feather Dart: la piuma torna")
@@ -1338,5 +1452,90 @@ func _check_body() -> void:
 	_with(MEDUSA, ["body/grapple"])
 	_use(0, 1)
 	_same(_duel._moves.exposed_uses, 1, "Grapple: scoperto")
+	_same(_duel._stagger, 1, "e un colpo di Squilibrio, senza danno")
 	_next_round()
 	_same(_all("boss_target_changed")[0][0], 0, "Grapple: provoca")
+
+
+# --- Le mosse comuni (docs/PIANO_NUOVO_SISTEMA.md, passo N6) ---
+
+func _check_common() -> void:
+	_with(FURETTO, ["common/assalto"])
+	_use(0, 1)
+	_check(not _states().has(S.BURN) and _duel._mark != null and _duel._mark.element_state == S.BURN, "Assalto del furetto: segno del Fuoco, niente bruciatura")
+	_with(FURETTO, ["common/stuzzica"])
+	_same(_use(0, 1), 0, "Stuzzica: nessun danno")
+	_check(_states().count(S.BURN) == 2 and _duel._stagger == 0, "ma due strati di bruciatura (uno più del solito), e niente Squilibrio")
+	_with(MEDUSA, ["common/stuzzica"])
+	_use(0, 1)
+	_check(_states().has(S.SLOW), "in mano alla medusa lo rallenta")
+	# Incoraggia: la prossima mossa che colpisce del compagno, una volta sola.
+	_with(FURETTO, ["common/incoraggia"], 0.0, 1, ["common/assalto", "metal/can_opener", "metal/ironclad"])
+	_row(1)
+	var plain: int = _damages[1]
+	_row(0)
+	_check(_usable[1] == 1 and not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 0) and not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 1), "Incoraggia: né il domatore né sé stesso")
+	_use(0, 1, 2)
+	_same(_all("cheer_changed").back(), [1, 0.4], "il compagno è incoraggiato: +40%")
+	_check(not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 2), "due volte sullo stesso no")
+	_row(1)
+	_same(_damages[1], roundi(plain * 1.4), "la sua riga fa vedere il danno in più")
+	_check(_notes[1].contains("incoraggiato: +40%"), "e dice perché: %s" % _notes[1])
+	_next_round()
+	_use(1, 3)
+	_same(_duel._moves.cheers[1], 0.4, "una mossa che non colpisce non lo spende, e resta il giro dopo")
+	_next_round()
+	_duel._focus = 100.0
+	_row(1)
+	_same(_use(1, 1), roundi(plain * 1.4), "la mossa che colpisce fa davvero il 40% in più")
+	_same(_duel._moves.cheers[1], 0.0, "e lo spende")
+	# Lecca ferite: cura o rialza.
+	_with(FURETTO, ["common/lecca_ferite"])
+	_duel._tamer_hp = 50
+	_use(0, 1, 0)
+	_same(_duel._tamer_hp, 75, "Lecca ferite: cura il domatore del 25%")
+	_with(FURETTO, ["common/lecca_ferite"])
+	_duel._life[1] = 0.0
+	_duel._fighter_down[1] = 1
+	_use(0, 1, 2)
+	_check(not _duel.is_fighter_down(1) and _duel._life[1] > 0.0 and _duel._life[1] < _duel._max_life[1] * 0.5, "chi è a terra si rialza con poca vita")
+	# Spallata: un colpo di Squilibrio anche senza debolezza, una volta per giro.
+	_with(FURETTO, ["common/spallata"], 0.0, 1, ["common/spallata"])
+	_same(_use(0, 1), 0, "Spallata: nessun danno")
+	_same(_duel._stagger, 1, "un colpo di Squilibrio anche se il boss non è debole")
+	_use(1, 1)
+	_same(_duel._stagger, 1, "la seconda nello stesso giro non ne dà")
+	_next_round()
+	_duel._focus = 100.0
+	_use(0, 1)
+	_same(_duel._stagger, 2, "il giro dopo sì")
+	# Buca: l'attacco in cui scatta è più debole; una per mostro.
+	_with(FURETTO, ["common/buca"], 0.0, 1, ["common/buca"])
+	_use(0, 1)
+	_same(_duel._moves.traps_armed(), 1, "Buca: una trappola in campo")
+	_use(1, 1)
+	_same(_duel._moves.traps_armed(), 2, "un altro mostro ha la sua")
+	_with(FURETTO, ["common/buca"])
+	_use(0, 1)
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 100 - 3 * 6 - 3 * 10, "il primo attacco, che ci cade, fa il 40% in meno (tre colpi da 6 invece che da 10); il secondo torna intero")
+	_same(_all("trap_told").back(), ["Buca: attacco −40%"], "e lo dice")
+	_same(_duel._moves.traps_armed(), 0, "poi non c'è più")
+	_duel._tamer_hp = 100
+	_next_round()
+	_same(_duel._tamer_hp, 40, "il turno dopo sono interi tutti e due")
+	_with(FURETTO, ["common/buca"])
+	_use(0, 1)
+	_duel._acted.fill(0)
+	_duel._focus = 100.0
+	_use(0, 1)
+	_same(_duel._moves.traps_armed(), 1, "la sua seconda toglie la prima")
+	# Buca e Spallata insieme.
+	_with(FURETTO, ["common/buca"], 0.0, 1, ["common/spallata"])
+	_use(0, 1)
+	_use(1, 1)
+	_same([_duel._stagger, _duel._moves.traps_armed()], [2, 0], "con Spallata ci cade subito: un colpo di Squilibrio in più")
+	_defense = "none"
+	_next_round()
+	_same(_duel._tamer_hp, 40, "e l'attacco non è più debole")

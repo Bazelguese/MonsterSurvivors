@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/puffball_snap.tres" id="snap"]
 [ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
@@ -13,30 +11,15 @@ kind = 2
 damage = 8.0
 count = 3
 always = true
-tick_state = 4
-
-[sub_resource type="Resource" id="iv_part_1"]
-script = ExtResource("iv_p")
-amount = 0.45
-
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-kind = 2
-amount = 8.0
-
-[sub_resource type="Resource" id="iv"]
-script = ExtResource("iv_i")
-style = 2
-text = "Pesta un fungo: −45%, 8 danni."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+weakens = 0.2
 
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
 opening = ExtResource("opening")
-text = "Tre funghi: il boss ne pesta uno a ogni attacco, si ferisce e si indebolisce."
-note = "3 funghi: {a} a ogni attacco, e lo indeboliscono"
+text = "Tre funghi: il boss ne pesta uno a ogni attacco, si ferisce, e quell'attacco è un po' più debole."
+note = "3 funghi: {a} a ogni attacco, che perde il {cut}%"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
-intervention = SubResource("iv")
 trigger_sheet = ExtResource("snap")
+attack_only = true

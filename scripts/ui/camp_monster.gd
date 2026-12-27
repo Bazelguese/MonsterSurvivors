@@ -97,6 +97,8 @@ static func numbers(move: Move) -> String:
 ## Cosa fa, senza i numeri che stanno di fianco, e l'elemento se non è quello del mostro.
 func does(move: Move) -> String:
 	var said: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(move.data, move.data.type)).replace(" · ", ", ")
+	if said == "":
+		said = "Solo danno"  # Whiplash
 	if move.data.type != null and move.data.type != element():
 		return "%s. %s" % [move.data.type.display_name, said]
 	return said

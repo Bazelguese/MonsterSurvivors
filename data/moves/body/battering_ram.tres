@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_battering_ram_trade
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Battering Ram"
 type = ExtResource("2")
 cooldown = 9.0
@@ -44,8 +45,9 @@ vfx_sheet = ExtResource("vfx_own")
 attack_range = 8.0
 width = 1.6
 effect = 2
-damage = 18.0
+damage = 15.0
 dash_speed = 26.0
-knockback_distance = 2.5
+knockback_distance = 4.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

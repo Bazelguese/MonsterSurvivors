@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_tripwire_shape_0")]
 
 [resource]
 script = ExtResource("1")
+trains = 7
 display_name = "Tripwire"
 type = ExtResource("2")
 cooldown = 8.0
@@ -41,5 +42,7 @@ effect = 14
 damage = 16.0
 duration = 12.0
 max_active = 2
+leaves_element_state = false
+wire_delay = 0.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

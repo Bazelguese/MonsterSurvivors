@@ -23,6 +23,16 @@
 [ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="m4_2"]
 [ext_resource type="Resource" path="res://data/moves/lightning/ball_lightning.tres" id="m4_3"]
 [ext_resource type="Resource" path="res://data/moves/lightning/overclock.tres" id="m4_4"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="m5"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fault_line.tres" id="m5_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/undermine.tres" id="m5_2"]
+[ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="m5_3"]
+[ext_resource type="Resource" path="res://data/moves/earth/rampart.tres" id="m5_4"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="m6"]
+[ext_resource type="Resource" path="res://data/moves/signatures/wing_frenzy.tres" id="m6_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/heartpiercer.tres" id="m6_2"]
+[ext_resource type="Resource" path="res://data/moves/air/slipstream.tres" id="m6_3"]
+[ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="m6_4"]
 
 [sub_resource type="Resource" id="fighter_1"]
 script = ExtResource("2")
@@ -52,9 +62,25 @@ stage = 3
 power_multiplier = 2.0
 moves = Array[ExtResource("3")]([ExtResource("m4_1"), ExtResource("m4_2"), ExtResource("m4_3"), ExtResource("m4_4")])
 
+[sub_resource type="Resource" id="reserve_1"]
+script = ExtResource("2")
+monster = ExtResource("m5")
+stage = 3
+power_multiplier = 2.0
+moves = Array[ExtResource("3")]([ExtResource("m5_1"), ExtResource("m5_2"), ExtResource("m5_3"), ExtResource("m5_4")])
+
+[sub_resource type="Resource" id="reserve_2"]
+script = ExtResource("2")
+monster = ExtResource("m6")
+stage = 3
+power_multiplier = 1.8
+moves = Array[ExtResource("3")]([ExtResource("m6_1"), ExtResource("m6_2"), ExtResource("m6_3"), ExtResource("m6_4")])
+
 [resource]
 script = ExtResource("1")
 fighters = Array[ExtResource("2")]([SubResource("fighter_1"), SubResource("fighter_2"), SubResource("fighter_3"), SubResource("fighter_4")])
+reserve = Array[ExtResource("2")]([SubResource("reserve_1"), SubResource("reserve_2")])
+level = 14
 tamer_hp = 100
 tamer_max_hp = 100
 focus = 100.0

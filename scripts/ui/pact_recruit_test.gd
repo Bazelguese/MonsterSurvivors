@@ -9,7 +9,7 @@ extends Node3D
 ## "Stringi il patto");
 ## per avere l'offerta voluta, solo qui l'elenco da cui si pesca ha quella sola.
 ## Le schermate dell'evoluzione non ci sono: quando un'evoluzione si apre la
-## prova sceglie la prima passiva (come farebbe il giocatore col tasto 1).
+## prova la conferma (come farebbe il giocatore col tasto 1).
 ##
 ## Sette patti, uno dopo l'altro (la squadra cambia di volta in volta):
 ## 1. Patto del sangue: il colibrì (Liv. 12, stadio 2) lascia il posto alla
@@ -183,11 +183,10 @@ func _ready() -> void:
 	_progression.level_up_changed.connect(func(active: bool) -> void: _level_up_changes.append(active))
 	_progression.level_up_skipped.connect(func(level: int, why: String) -> void: _skipped.append([level, why]))
 	_all_out.charge_changed.connect(func(c: float, _m: float, _n: float) -> void: _charge = c)
-	# Una passiva per mostro (la seconda del primo stadio), come dalla scelta della squadra.
+	# Una passiva per mostro (la seconda delle due normali), come dalla scelta della squadra.
 	var passives: Array[PassiveData] = []
 	for member: MonsterData in squad_members:
-		var choices: Array[PassiveData] = member.passives_at(0)
-		passives.append(choices[1] if choices.size() > 1 else null)
+		passives.append(member.passives[1])
 	_squad.on_passives_chosen(passives)
 	_squad.on_squad_chosen(squad_members)
 	print("Reclutamento: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
@@ -214,15 +213,15 @@ func _on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2
 		_lying[ids[n]] = {"pos": positions[n], "left": left[n], "total": total[n]}
 
 
-# Al posto della schermata dell'evoluzione: dopo un attimo, la prima passiva.
+# Al posto della schermata dell'evoluzione: dopo un attimo, la conferma.
 func _on_evolution_offered(monster: int, _data: MonsterData, _from: int, to_stage: int, _how: String) -> void:
 	_evolutions.append([monster, to_stage])
-	_pick_first_passive.call_deferred()
+	_confirm_evolution.call_deferred()
 
 
-func _pick_first_passive() -> void:
+func _confirm_evolution() -> void:
 	await _frames(3)
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 
 
 # --- La prova -------------------------------------------------------------------
@@ -265,14 +264,9 @@ func _test_playtest_log() -> void:
 	_check(group, "per ogni patto: élite, offerta, chi esce (col livello) e chi entra (livello e passiva)", all_found, missing)
 	var first: String = "%s, %s; esce %s, entra %s" % _expected_pacts[0] if not _expected_pacts.is_empty() else ""
 	_check(group, "il primo patto, per esempio: %s" % first, first != "" and report.contains(first), "")
-	# La passiva del nuovo arrivato (stadio 1) è nella riga del patto, non fra
-	# le passive cambiate (lì ci sono solo quelle scelte evolvendo).
-	var changes: String = report.get_slice("Passive cambiate: ", 1).get_slice("\n", 0) if report.contains("Passive cambiate: ") else ""
-	var wrong: String = ""
-	for entry: Array in _replaced:
-		if entry[3] != null and changes.contains(": %s" % (entry[3] as PassiveData).display_name):
-			wrong = (entry[3] as PassiveData).display_name
-	_check(group, "la passiva del nuovo arrivato non finisce fra le passive cambiate", wrong == "", wrong)
+	# La passiva del nuovo arrivato è nella riga del patto, e la tiene evolvendo:
+	# nessuna passiva risulta cambiata.
+	_check(group, "nessuna passiva fra quelle cambiate", not report.contains("Passive cambiate: "), report.get_slice("Passive cambiate: ", 1).get_slice("\n", 0) if report.contains("Passive cambiate: ") else "")
 
 
 # 1. Patto del sangue: tartaruga al posto del colibrì al Liv. 12; HP -20%.
@@ -600,10 +594,8 @@ func _check_recruit(group: String, result: Dictionary, line: MonsterData, level:
 	var wanted: Array = range(1, stage + 1)
 	_check(group, "evoluzioni subito, una dopo l'altra: %s" % [evolved_to], evolved_to == wanted, "attese %s" % [wanted])
 	var passive: PassiveData = _passives[slot] if slot < _passives.size() else null
-	var passive_ok: bool = passive != null and line.passives_at(stage).has(passive)
-	if stage == 0:
-		passive_ok = passive_ok and _replaced.back()[3] == passive
-	_check(group, "passiva %s, del suo stadio %d" % [passive.display_name if passive != null else "nessuna", stage + 1], passive_ok, "")
+	var passive_ok: bool = passive != null and line.passives.has(passive) and _replaced.back()[3] == passive
+	_check(group, "passiva %s, una delle sue due normali, la stessa con cui è entrato" % (passive.display_name if passive != null else "nessuna"), passive_ok, "")
 	var sources: Array[TechniqueData] = []
 	for k: int in _owner_slots.size():
 		if _owner_slots[k] == slot:

@@ -38,6 +38,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_shadow_brood_trade_
 
 [resource]
 script = ExtResource("1")
+trains = 6
 display_name = "Shadow Brood"
 type = ExtResource("2")
 cooldown = 15.0
@@ -60,5 +61,8 @@ summon_size = 0.6
 summon_sprite = ExtResource("3")
 summon_tint = Color(0.55, 0.42, 0.62, 1)
 tamer_life_cost = 0.05
+leaves_element_state = false
+feed_seconds = 0.5
+feed_max = 6.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")

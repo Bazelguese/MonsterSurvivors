@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_bloodlust_finale_0"
 
 [resource]
 script = ExtResource("1")
+trains = 8
 display_name = "Bloodlust"
 type = ExtResource("2")
 cooldown = 20.0

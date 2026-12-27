@@ -15,7 +15,11 @@ volte si vuole: non aggiunge due volte la stessa cosa.
 import re
 from pathlib import Path
 
-from vfx_moves import MOVE_EXTRA_LIBRARY, MOVE_LINKS
+from vfx_common import COMMON_LINKS
+from vfx_moves import MOVE_EXTRA_LIBRARY
+from vfx_moves import MOVE_LINKS as CATALOG_LINKS
+
+MOVE_LINKS = {**CATALOG_LINKS, **COMMON_LINKS}
 
 ROOT = Path(__file__).resolve().parent.parent
 ATTACK = ROOT / "data" / "config" / "attack_effects.tres"

@@ -43,6 +43,7 @@ func _ready() -> void:
 	_group("Speciale", _check_special)
 	_group("Salvezza", _check_last_stand)
 	_group("Cinque mosse", _check_five_moves)
+	_group("Comuni", _check_common)
 	print("Interventi: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -75,7 +76,8 @@ func _fighter(monster: String, moves: Array = [], stage: int = 1) -> DuelFighter
 	fighter.max_life = 1000.0
 	var list: Array[TechniqueData] = []
 	for move: String in moves:
-		list.append(load("res://data/moves/%s.tres" % move))
+		# Le mosse riviste che non si usano più in difesa qui tengono l'intervento di prima.
+		list.append(DuelHelpSamples.move(move))
 	fighter.moves = list
 	return fighter
 
@@ -98,9 +100,10 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	attack.ring_seconds = 0.4
 	var attacks: Array[BossAttackData] = [attack]
 	boss.attacks = attacks
-	# Solo quell'attacco: presa e pugni, che il corpo aggiunge al giro, li prova test_duel_blows.
-	boss.body = boss.body.duplicate() as BossBodyData
-	boss.body.attacks = []
+	# Solo l'attacco di prova: quelli del corpo in 3D (presa, pugni, spazzate) li ha test_duel_blows.
+	if boss.body != null:
+		boss.body = boss.body.duplicate() as BossBodyData
+		boss.body.attacks = []
 	_duel = DuelSystem.new()
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
@@ -236,13 +239,25 @@ func _all_moves() -> Array[TechniqueData]:
 	return out
 
 
+# Quelle con cui si può intervenire, contando anche gli interventi tenuti da parte.
+func _helping_moves() -> Array[TechniqueData]:
+	return _all_moves().filter(func(move: TechniqueData) -> bool: return not DuelHelpSamples.with_help(move).duel.attack_only)
+
+
 func _check_data() -> void:
 	var moves: Array[TechniqueData] = _all_moves()
-	_same(moves.size(), 90, "mosse con la versione da duello")
+	_same(moves.size(), 100, "mosse con la versione da duello")
 	var bad: PackedStringArray = []
 	var words: Dictionary = {}
+	var attacking: PackedStringArray = []
 	for move: TechniqueData in moves:
 		var help: DuelIntervention = move.duel.intervention
+		# Le mosse riviste che servono solo ad attaccare (passo N7) non ne hanno.
+		if move.duel.attack_only:
+			attacking.append(move.display_name)
+			if help != null:
+				bad.append("%s non si usa in difesa ma ha un intervento" % move.display_name)
+			continue
 		if help == null or help.parts.is_empty() or help.text.is_empty():
 			bad.append(move.display_name)
 			continue
@@ -266,7 +281,8 @@ func _check_data() -> void:
 					number = "%d" % roundi(part.amount) if part.amount > 0.0 else ""
 			if not number.is_empty() and not help.text.contains(number):
 				bad.append("%s: manca %s in \"%s\"" % [move.display_name, number, help.text])
-	_check(bad.is_empty(), "ogni mossa ha il suo intervento, diverso dagli altri, coi numeri scritti giusti %s" % ", ".join(bad))
+	_check(bad.is_empty(), "ogni mossa ha il suo intervento, diverso dagli altri, coi numeri scritti giusti, o non si usa in difesa %s" % ", ".join(bad))
+	_check(attacking.has("Flare") and attacking.has("Wildfire") and not attacking.has("Blaze Trail") and not attacking.has("Riparo"), "%d non si usano in difesa: del Fuoco resta Blaze Trail, delle comuni Riparo" % attacking.size())
 	_check(_duel_config().default_intervention != null, "c'è l'intervento di riserva")
 	_new_duel([_fighter(TALPA)])
 	_same(_duel.boss.attack_list().map(func(attack: BossAttackData) -> String: return attack.display_name), ["Prova"], "il boss di questa prova ha un attacco solo, quello dei conti")
@@ -280,7 +296,7 @@ func _duel_config() -> DuelConfig:
 
 func _check_forecasts() -> void:
 	var wrong: PackedStringArray = []
-	for move: TechniqueData in _all_moves():
+	for move: TechniqueData in _helping_moves():
 		for case: Array in [[2, 2, 1], [2, 1, 2], [0, 3, 1], [1, 2, 3]]:
 			var path: String = move.resource_path.trim_prefix("res://data/moves/").trim_suffix(".tres")
 			# Chi interviene è il mostro 0; ha tacche, stati e una creatura in campo.
@@ -318,7 +334,7 @@ func _check_forecasts() -> void:
 				wrong.append("%s: al boss %d invece di %d" % [move.display_name, boss - _duel._boss_hp - extra, said.boss_damage])
 	for line: String in wrong:
 		print("     ", line)
-	_same(wrong.size(), 0, "90 mosse, 4 casi: vita e danno sono quelli promessi; sbagliati")
+	_same(wrong.size(), 0, "ogni mossa con un intervento, 4 casi: vita e danno sono quelli promessi; sbagliati")
 
 
 # --- La scelta ---
@@ -507,7 +523,7 @@ func _check_turn_rules() -> void:
 	_new_duel([_fighter(COLIBRI, ["air/second_wind"]), _fighter(TARTARUGA, ["metal/ironclad"]), _fighter(LEMURE, ["fire/flare"])], 1, func(config: DuelConfig, _boss: BossData) -> void: config.attacks_per_turn = 4)
 	_to_attack()
 	_aim(3)
-	_same(_duel._help.plan_of(0, 1).cut, 0.4, "Second Wind da primo intervento: −40%")
+	_same(_duel._help.plan_of(0, 1).cut, 0.2, "Second Wind: −20%, anche da primo intervento")
 	_help_with(1, 1)
 	_to_attack()
 	_aim(3)
@@ -591,7 +607,8 @@ func _check_turn_rules() -> void:
 	_duel.on_action_chosen(0)
 	_finish()
 	_same(_life(1), 886, "Blight in campo: +15%")
-	_case("air/slipstream")
+	# Dal passo N7 Slipstream non lo fa più: il pezzo si prova con l'intervento di prima.
+	_case("air/slipstream_before")
 	_help_with(0, 1)
 	_finish_turn()
 	_select(1)
@@ -856,10 +873,14 @@ func _check_last_stand() -> void:
 
 func _check_five_moves() -> void:
 	_case("water/sea_spray", 2, 1)
-	_duel._moves._apply((load("res://data/duel_moves/water/sea_spray.tres") as DuelMoveData).effects[0], 0, 1, -1)
+	var gift: DuelMoveEffect = DuelMoveEffect.new()
+	gift.kind = DuelMoveEffect.Kind.PARRY_FOCUS
+	gift.turns = 2
+	gift.amount = 4.0
+	_duel._moves._apply(gift, 0, 1, -1)
 	var focus: float = _duel._focus
 	_help_with(1, 1)
-	_same(_duel._focus, focus + 10.0, "Sea Spray lanciata prima: 4 Focus in più a intervento")
+	_same(_duel._focus, focus + 10.0, "4 Focus in più a ogni intervento (nessuna mossa lo usa più, dal passo N7)")
 	_case("lightning/static_pulse", 2, 1)
 	_duel._moves._apply((load("res://data/duel_moves/lightning/static_pulse.tres") as DuelMoveData).effects[0], 0, 1, -1)
 	_help_with(1, 1)
@@ -889,3 +910,65 @@ func _check_five_moves() -> void:
 	_duel.on_action_chosen(0)
 	_finish()
 	_same(_all("boss_state_damage").filter(func(args: Array) -> bool: return args[0] == "Riposte").size(), 1, "Riposte: risponde al primo colpito, chiunque sia, una volta")
+
+
+# --- Le mosse comuni (docs/PIANO_NUOVO_SISTEMA.md, passo N6) ---
+
+func _check_common() -> void:
+	# Le mosse che servono solo ad attaccare: la voce resta, spenta, col perché.
+	_new_duel([_fighter(FURETTO, []), _fighter(TALPA, []), _fighter(LEMURE, ["fire/blaze_trail"])])
+	for case: Array in [[0, ["fire/flare", "common/assalto"]], [1, ["fire/flare", "fire/blaze_trail"]]]:
+		var real: Array[TechniqueData] = []
+		for path: String in case[1]:
+			real.append(load("res://data/moves/%s.tres" % path))
+		_duel._setup.fighters[case[0]].moves = real
+	_check(not _duel._help.is_able(0) and _duel._help.is_able(1), "chi ha solo mosse d'attacco non può intervenire, chi ne ha una da difesa sì")
+	_to_attack()
+	_same(_duel._helper, 1, "chi non può non viene chiamato")
+	var offered: Array[DuelInterventions.Row] = _duel._help.rows(1)
+	_same([offered.size(), offered[1].usable, offered[1].reason, offered[2].usable], [3, false, "non in difesa", true], "la voce c'è lo stesso, spenta, col perché")
+	_duel.on_action_chosen(1)
+	_same(_duel._state, State.INTERVENING, "sceglierla non fa niente")
+	_case("common/riparo")
+	_help_with(0, 1)
+	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 150], "Riparo in difesa: lo scudo del 25% c'è già durante l'attacco")
+	# Backlash: quello che lo scudo ferma torna al boss a fine attacco.
+	_case("body/backlash")
+	var boss: int = _duel._boss_hp
+	_duel._helper = 0
+	var promised: DuelInterventions.Outcome = _duel._help.rows(0)[1].outcome
+	_help_with(0, 1)
+	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 100], "Backlash in difesa: lo scudo del 20% prende tutto l'attacco (100)")
+	_same([boss - _duel._boss_hp, promised.boss_damage], [17, 17], "usato a metà, torna metà del colpo, e la carta lo dice")
+	_case("body/backlash", 0)
+	boss = _duel._boss_hp
+	_help_with(0, 1)
+	_same(boss - _duel._boss_hp, 34 if _duel._tamer_hp < 100 or _duel._help.soak[0] <= 0.0 else roundi(34.0 * (20.0 - _duel._help.soak[0]) / 20.0), "e sul domatore lo stesso")
+	# Lanciato nel proprio turno: dura fino alla fine del turno del boss.
+	_new_duel([_fighter(TARTARUGA, ["common/riparo"]), _fighter(TALPA, ["common/riparo"]), _fighter(LEMURE, ["fire/flare"])])
+	_duel.on_action_chosen(1)
+	_duel.on_support_target_chosen(2)
+	_same(roundi(_duel._help.soak[2]), 250, "Riparo nel proprio turno: lo scudo sul compagno")
+	_check(not _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 2) and _duel._moves.target_usable(_duel._setup.fighters[0].moves[0].duel, 0), "un altro uguale su di lui sarebbe sprecato, sul domatore no")
+	_to_attack()
+	_aim(2)
+	_duel.on_action_chosen(0)
+	_finish()
+	_same([_life(1), roundi(_duel._help.soak[2])], [1000, 150], "assorbe i colpi del boss")
+	_finish_turn()
+	_same(roundi(_duel._help.soak[2]), 0, "a fine turno del boss quello che resta sparisce")
+	# La Buca vale anche per la previsione di chi interviene.
+	_new_duel([_fighter(TARTARUGA, ["common/buca"]), _fighter(TALPA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])])
+	_duel.on_action_chosen(1)
+	_to_attack()
+	_aim(2)
+	var said: DuelInterventions.Outcome = _duel._help.predict(DuelInterventions.Plan.new())
+	_duel.on_action_chosen(0)
+	_finish()
+	_same([_life(1), said.losses.get(2, 0)], [940, 60], "l'attacco che cade nella Buca fa il 40% in meno, e la carta lo dice")
+	# Chi interviene non spende l'incoraggiamento, e non lo usa.
+	_new_duel([_fighter(TARTARUGA, ["common/incoraggia"]), _fighter(TALPA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])])
+	_duel.on_action_chosen(1)
+	_duel.on_support_target_chosen(2)
+	_finish_turn()
+	_same(_duel._moves.cheers[1], 0.4, "Incoraggia aspetta il turno della squadra")

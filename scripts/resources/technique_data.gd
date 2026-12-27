@@ -110,7 +110,11 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## piena, in proporzione alla carica (Blow a Fuse).
 ## HEARTBEAT_RUSH: senza mira; porta il battito del mostro (colibrì,
 ## MonsterData.heartbeat_max) al massimo. Niente danno (Wing Frenzy).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH }
+## MEND: cura l'alleato scelto (ally_target) di heal_fraction della sua vita
+## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
+## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
+## (Riparo, Incoraggia).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -132,7 +136,9 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## ELEMENT: del catalogo dell'elemento (`type`). BODY: del catalogo del corpo
 ## (l'elemento viene dalla parte del corpo del mostro che la impara: in
 ## campo lo mette la Squadra, vedi element_in; type nel file è solo il ripiego).
-enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY }
+## COMMON: comune, la impara qualunque mostro (CommonMovesData): prende l'elemento di
+## chi la usa (owner_element) o non ne ha (type: data/config/no_element.tres).
+enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY, COMMON }
 ## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
 ## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
 ## ogni elemento lo dice TypeData.gestures.
@@ -152,6 +158,20 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
 ## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
 enum DamageClass { AUTO, PHYSICAL, MAGICAL }
+## A quale alleato si mira, invece che ai nemici: nel Focus conta il più vicino al
+## cursore. MATE: un altro mostro in piedi. HURT: chiunque, domatore e sé stesso
+## compresi, anche a terra. STANDING: chiunque sia in piedi, domatore compreso.
+enum AllyTarget { NONE, MATE, HURT, STANDING }
+## Chi è stato scelto (ally): il domatore, o nessuno; da 0 in su è il mostro.
+const ALLY_TAMER: int = -1
+const ALLY_NONE: int = -2
+## Quanto dura uno stato che vale solo stando dentro (state_inside_only): poco
+## più di uno scatto dell'area.
+const CARRY_REACH: float = 0.6  # quanto è largo il domatore per chi lo prende al volo
+const INSIDE_SECONDS: float = 0.4
+## Contro chi una mossa fa più male (strong_against). HELD: rallentato, stordito
+## o fermo in una trappola (non chi è lento di suo).
+enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro. Per le mosse del
@@ -172,6 +192,10 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## Fisica o magica (vedi DamageClass): conta quando la mossa la usa un élite
 ## o il boss contro un mostro.
 @export var damage_class: DamageClass = DamageClass.AUTO
+## La statistica che la mossa allena: a ogni livello il mostro che la porta la
+## fa crescere (sistema nuovo, DESIGN.md, "Come cresce un mostro"). La scrive
+## tools/monster_values.py.
+@export var trains: MonsterData.Stat = MonsterData.Stat.POWER
 
 @export_group("Duello col boss")
 ## Cosa fa nel duello col boss (docs/MOSSE_DUELLO.md). Vuoto = la sua famiglia.
@@ -331,12 +355,6 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## terrorizzati per kill_terror_seconds secondi di gioco (0 = no).
 @export var kill_terror_radius: float = 0.0
 @export var kill_terror_seconds: float = 0.0
-## Grave Burst (tasso): quando un suo colpo uccide un nemico, il segno e lo
-## stato dell'elemento della tecnica (il corrotto) passano ai
-## kill_corrupt_count nemici più vicini a lui, entro kill_corrupt_radius
-## (segue l'Area). 0 = no.
-@export var kill_corrupt_count: int = 0
-@export var kill_corrupt_radius: float = 0.0
 ## La batteria (lemure, MonsterData.battery_sparks): ogni nemico preso da un
 ## colpo della mossa carica di tanto la batteria del mostro che la lancia,
 ## come una scintilla dell'attacco base. Contano i nemici presi dal colpo di
@@ -351,7 +369,7 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## (Flèche). Al posto del danno in più che l'ardore dà alle altre tecniche,
 ## il suo danno e la sua area crescono di ardor_damage_bonus e
 ## ardor_area_bonus (3 = x4) a ardore pieno, in proporzione; poi l'ardore
-## torna a zero (o al minimo di Brace viva). Consumandolo non lo accende,
+## torna a zero. Consumandolo non lo accende,
 ## anche se sposta il mostro.
 @export var spends_ardor: bool = false
 @export var ardor_damage_bonus: float = 0.0
@@ -630,12 +648,74 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## mossa a ogni scatto (senza danno né segno), così resta confuso finché non
 ## esce.
 @export var vortex_state: bool = false
+## Ball Lightning: quante scariche fa scattare il carico che lascia, una per colpo.
+@export var charge_count: int = 1
+## Skybolt: quanto Focus torna, una volta per lancio, se colpisce chi è carico.
+@export var charged_focus: float = 0.0
+## Forked Lightning: i salti su chi ha già uno stato non si contano, fino a
+## tanti salti in più.
+@export var free_jumps: int = 0
+## Flash Step: di quanto fa più male se è la prima della raffica (0.6 = +60%), e se
+## passa attraverso rocce, muri e acqua (è un lampo, non una corsa).
+@export var opener_damage: float = 0.0
+@export var passes_walls: bool = false
+## Bayonet Charge: lo scatto si ferma sul primo élite che incontra, e lo colpisce
+## tante volte più forte (0 = lo attraversa come gli altri).
+@export var skewer: float = 0.0
+## Contagion: i vicini prendono tutti gli stati che il primo nemico ha addosso, a
+## questa parte della forza (0.5 = metà; metà durata per quelli che bloccano). 0 = no.
+@export var passes_states: float = 0.0
+## Il colpo torna indietro dopo tanti secondi (0 = no) e colpisce di nuovo con questa
+## parte del danno: la piuma lungo la stessa strada, la coda tutto attorno (largo
+## return_growth volte il primo).
+@export var return_seconds: float = 0.0
+@export var return_share: float = 1.0
+@export var return_growth: float = 1.0
+## Rend: chi brucia, o è dentro un'area che fa danno, prende subito tanti secondi
+## di quel danno in più (la ferita non si accorcia). 0 = no.
+@export var reopens_seconds: float = 0.0
+## Rend, alterazione: gli stati che il nemico ha già ripartono da capo.
+@export var renews_states: bool = false
+## Latch On: il mostro va addosso al nemico preso e non lo molla: restano fermi
+## tutti e due per i secondi dello stordimento, e intanto lui non attacca.
+@export var latches: bool = false
+## Mentre lo tiene, chi è preso subisce questa parte di danno in più da tutti (0.3 = +30%).
+@export var latch_bonus: float = 0.0
+## Evil Eye: tutti gli stati del nemico durano tante volte quello che resta, ma mai
+## oltre stretch_max secondi (sugli élite metà dell'allungo). 0 = no.
+@export var stretches_states: float = 0.0
+@export var stretch_max: float = 0.0
+## Eye Beam: la resistenza dei nemici non conta.
+@export var ignores_resistance: bool = false
+## Riposte: danno in più (1.5 = x2.5) se il domatore è stato colpito negli ultimi
+## avenge_seconds secondi di gioco. 0 = no.
+@export var avenge_bonus: float = 0.0
+@export var avenge_seconds: float = 0.0
+## Fault Line: la crepa resta a terra tanti secondi; se intanto lo stesso mostro
+## riemerge da una mossa con reopens_cracks (Undermine), colpisce di nuovo con
+## crack_share del danno. 0 = no.
+@export var crack_seconds: float = 0.0
+@export var crack_share: float = 0.5
+@export var reopens_cracks: bool = false
+## Ravage: se davanti, fin qui, ci sono nemici terrorizzati, il mostro gli salta
+## addosso e colpisce lì (LaunchForecast.pounced). 0 = no.
+@export var pounce_range: float = 0.0
+## Shadow Brood: ogni nemico finito dalle creature le fa restare tanti secondi in
+## più, fino a feed_max in tutto (0 = no).
+@export var feed_seconds: float = 0.0
+@export var feed_max: float = 0.0
+## Tripwire: quanto passa da quando uno tocca il filo a quando escono le lame.
+@export var wire_delay: float = 0.0
+## Static Pulse: l'area che resta è tanta parte di quella del colpo (0 = uguale).
+@export var ground_share: float = 0.0
 ## SQUAD_BOOST, Forma di Quick Charge: vale solo per il mostro che la lancia.
 @export var boost_self_only: bool = false
 ## SQUAD_BOOST (Overclock): per duration secondi di gioco, le prossime
-## overclock_count tecniche lanciate dalla squadra (non un altro Overclock) si
-## ricaricano subito. 0 = no.
+## overclock_count tecniche lanciate dalla squadra (non un altro Overclock)
+## partono due volte: la seconda è gratis e vale overclock_share (cresce con
+## l'Affinità di chi lo lancia). Chi non colpisce dura di più. 0 = no.
 @export var overclock_count: int = 0
+@export var overclock_share: float = 0.5
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
@@ -818,6 +898,8 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## (0.3 = il 30%), elite_max_hp_damage sugli élite (meno). 0 = niente.
 @export var max_hp_damage: float = 0.0
 @export var elite_max_hp_damage: float = 0.0
+## Wither: sui corrotti quella parte di vita è tante volte più grande (1 = uguale).
+@export var life_share_corrupted: float = 1.0
 ## Il prezzo di Blight (anche lo Scambio di Grave Burst): chi è preso e resta
 ## vivo corre haste_fraction più in fretta (0.3 = +30%) per haste_seconds
 ## secondi di gioco; un'area che resta lo rinnova a ogni scatto, così corre
@@ -832,21 +914,184 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## vita massima per ogni nemico ucciso intanto dalla squadra (0.005 = lo
 ## 0,5% a nemico). 0 = niente.
 @export var kill_heal: float = 0.0
-## Contagion, Finale: a ogni salto della catena, il nemico da cui il corrotto
+## Contagion, Finale: a ogni salto della catena, il nemico da cui
 ## parte prende chain_source_hit volte il danno della mossa (0 = niente).
 @export var chain_source_hit: float = 0.0
 
+@export_group("Le mosse riviste (passo N7)")
+## Un Campo: al lancio non c'è un colpo a parte, ma solo il primo scatto
+## dell'area che resta (damage_per_second). damage nel file è 0.
+@export var no_launch_hit: bool = false
+## Flare: se chi prende brucia già, torna tanto Focus. Una volta per lancio,
+## e sempre meno di quello che è costata. Se intanto finisce uno che bruciava
+## torna burning_focus_kill volte tanto.
+@export var burning_focus: float = 0.0
+@export var burning_focus_kill: float = 1.0
+## Flame Lance: il danno cresce di pierce_growth per ogni nemico già
+## attraversato, fino a pierce_growth_max in tutto (0.75 = +75%).
+@export var pierce_growth: float = 0.0
+@export var pierce_growth_max: float = 0.0
+## Fan the Flames: fa crescere la bruciatura di chi brucia già, e su chi non
+## brucia non fa niente.
+@export var only_grows_burn: bool = false
+## Lava Flow: a chi ci sta sopra e brucia già restano sempre almeno tanti
+## secondi di bruciatura, quindi non si spegne finché non esce.
+@export var burn_hold_seconds: float = 0.0
+## Lava Flow: la linea scorre in avanti a tante unità al secondo di gioco
+## invece di comparire tutta insieme (0 = no). Quando arriva in fondo, con
+## flow_pool si raccoglie in un cerchio di raggio flow_pool volte la larghezza.
+@export var flow_speed: float = 0.0
+@export var flow_pool: float = 0.0
+## Wildfire: il cerchio cresce di catch_growth per ogni nemico che cade lì
+## dentro, fino a catch_growth_max in tutto (1 = il doppio).
+@export var catch_growth: float = 0.0
+@export var catch_growth_max: float = 0.0
+## Powder Keg: se un'altra mossa del suo elemento tocca la carica prima del
+## tempo, scoppia subito.
+@export var sparks_early: bool = false
+## Powder Keg: chi brucia prende in più tante volte il danno che la sua bruciatura
+## doveva ancora fargli, tutto subito, e smette di bruciare (0 = no).
+@export var eats_burn: float = 0.0
+## Fa strong_bonus di danno in più (0.8 = +80%) a chi è già messo così; con
+## strong_spends quello che lo indeboliva finisce (Water Jet, Downdraft...).
+@export var strong_against: Strong = Strong.NONE
+@export var strong_bonus: float = 0.0
+@export var strong_spends: bool = false
+## Ripple: il segno resta per tante reazioni; dalla seconda valgono metà.
+@export var mark_uses: int = 1
+## Rogue Wave: la spinta porta tutti nello stesso punto, a knockback_distance dal
+## mostro, invece di spingere ognuno per conto suo.
+@export var gathers: bool = false
+## Downpour: la pioggia sta sopra un nemico e lo segue; se cade passa al più
+## vicino. Bagna ognuno una volta sola. clouds: quante nuvole, su nemici diversi.
+@export var follows_enemy: bool = false
+@export var clouds: int = 1
+## Boulder Toss: chi sta nel mezzo del cerchio (entro center_share del raggio)
+## prende +center_bonus di danno (2 = +200%).
+@export_range(0.0, 1.0) var center_share: float = 0.0
+@export var center_bonus: float = 0.0
+## Upheaval: lo sbilanciato che lascia fa cadere tante volte (gli élite la metà).
+@export var unbalance_falls: int = 1
+## Ground Pound: +leap_growth di danno per ogni unità di salto, fino a leap_growth_max.
+@export var leap_growth: float = 0.0
+@export var leap_growth_max: float = 0.0
+## Sinkhole: chi è a terra dentro l'area ci resta finché l'area non finisce
+## (gli élite per metà del tempo).
+@export var holds_fallen: bool = false
+## Crystal Shower: ogni cristallo che colpisce resta conficcato lodge_seconds
+## secondi, al massimo lodge_max per nemico; quando il nemico cade scoppiano
+## tutti e gli fanno lodge_damage l'uno.
+@export var lodge_damage: float = 0.0
+@export var lodge_max: int = 0
+@export var lodge_seconds: float = 0.0
+## Bramble Patch: l'area ferisce solo chi ci si muove dentro, anche spinto:
+## damage_per_second è il danno per ogni unità di strada. Al lancio dà il segno e basta.
+@export var hurts_walkers: bool = false
+## Bramble Patch: resta tanti secondi in più per ogni altra mossa del suo
+## elemento usata intanto, fino a longer_max.
+@export var longer_with_element: float = 0.0
+@export var longer_max: float = 0.0
+## Fairy Ring: lo stato vale solo finché si sta dentro l'area.
+@export var state_inside_only: bool = false
+## Fairy Ring: ogni mostro ne tiene una sola; la nuova toglie la vecchia.
+@export var one_per_monster: bool = false
+## Flytrap: chi è preso resta chiuso finché la trappola non si riapre.
+@export var holds_prey: bool = false
+## Thorn Volley: colpi in più per ogni trappola, zona, muro o creatura della
+## squadra, fino a extra_max.
+@export var extra_per_thing: int = 0
+@export var extra_max: int = 0
+## Headwind: dentro l'area soffia il vento, da chi la lancia in fuori: chi ci
+## cammina contro perde tanta parte della velocità (0.85 = quasi fermo) e si
+## ferisce; chi sta fermo o va via no. Al lancio dà il segno e basta.
+@export_range(0.0, 1.0) var wind_slow: float = 0.0
+## Dust Devil: +crowd_growth di danno per ogni altro nemico preso insieme, fino
+## a crowd_growth_max; damage_per_second ferisce finché il mulinello gira.
+@export var crowd_growth: float = 0.0
+@export var crowd_growth_max: float = 0.0
+## Slipstream: se la linea dello scatto passa sul domatore, il mostro lo porta
+## con sé fino in fondo; intanto nessuno lo colpisce.
+@export var carries_tamer: bool = false
+## Wind Shear: colpisce due volte chi ha almeno tanti stati diversi (0 = mai).
+@export var twice_states: int = 0
+## Backlash: finché dura si ricorda quanto danno è stato fermato a chi la porta (da
+## qualunque scudo). Quando si rompe o finisce, i nemici entro payback_radius prendono
+## damage: tutto se ha fermato almeno shield_share della sua vita, in proporzione se
+## meno. Se non ha fermato niente, niente.
+@export var pays_back: bool = false
+@export var payback_radius: float = 0.0
+## Come si vede lo scoppio (vuoto = l'onda di sempre).
+@export var payback_sheet: VfxSheet
+## Feast: ogni nemico già a terra che prende ridà tanta parte della vita massima
+## (0.02 = il 2%), fino a fallen_heal_max per lancio, a chi sta peggio fra il
+## mostro e il domatore. 0 = no.
+@export var fallen_heal: float = 0.0
+@export var fallen_heal_max: float = 0.0
+## La vita va a tutti e due, invece che a chi sta peggio (la sua alterazione).
+@export var fallen_heal_both: bool = false
+
+@export_group("Mosse comuni")
+## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).
+@export var owner_element: bool = false
+## A quale alleato si mira (NONE = ai nemici, come sempre). Arriva dovunque sia.
+@export var ally_target: AllyTarget = AllyTarget.NONE
+## Assalto: ognuno colpisce a modo suo. Chi combatte vicino (non dal Perimetro)
+## corre addosso al nemico alla velocità dash_speed e colpisce quando arriva; gli
+## altri tirano da dove sono. effect nel file è quello di chi tira.
+@export var by_zone: bool = false
+## Spallata: il mostro fa un passo avanti di tanto (unità, alla velocità dash_speed)
+## verso dove punta; pull_in = chi prende lo tira verso di sé invece di spingerlo.
+@export var step_forward: float = 0.0
+@export var pull_in: bool = false
+## Riparo: lo scudo assorbe danno per tanta parte della vita massima di chi lo
+## porta, poi si rompe (0 = gli scudi di sempre). break_push: rompendosi spinge
+## via di tanto chi è entro break_push_radius.
+@export var shield_share: float = 0.0
+@export var break_push: float = 0.0
+@export var break_push_radius: float = 0.0
+## Incoraggia: se chi è incoraggiato finisce un nemico la durata riparte.
+@export var renews_on_kill: bool = false
+## Lecca ferite: chi è curato si muove più in fretta di mend_haste (0.3 = +30%)
+## per mend_haste_seconds secondi di gioco. Second Wind (SQUAD_BOOST): il domatore
+## corre di più di mend_haste finché dura.
+@export var mend_haste: float = 0.0
+@export var mend_haste_seconds: float = 0.0
+## Stuzzica: chi ha lo stato, cadendo, lo passa al nemico più vicino entro
+## tante unità (segue l'Area; 0 = no).
+@export var passes_state: float = 0.0
+## TRAP che si riapre (reopen_seconds): quante volte scatta in tutto (0 = finché dura).
+@export var trap_springs: int = 0
+
+## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
+## Squadra sulla copia in campo alla conferma. Non si salva.
+var ally: int = ALLY_NONE
+## I colpi in più che ha adesso (extra_per_thing); li conta il combattimento.
+var extra_hits: int = 0
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
 ## quando i segnali portano la copia in campo.
 var origin: TechniqueData
+## L'Affinità del mostro che la porta (1 = la media) e quanto fa durare di più
+## gli stati che non possono essere più forti: le mette la Squadra sulla copia
+## in campo. Non si salvano.
+var affinity: float = 1.0
+var affinity_time: float = 1.0
 ## Colpi legati: di quanto è cresciuta per il lancio in corso (1 = niente; lo
 ## mette la Squadra e lo toglie subito dopo). Serve a chi legge le misure più
 ## tardi: le trappole che scoppiano e la tempesta d'aghi.
 var launch_growth: float = 1.0
+## Assolo: se in coda ci sono solo mosse così, il loro carattere vale in ogni posto.
+var keeps_character: bool = false
 ## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
 var forecast: LaunchForecast
+
+
+## Vero se lo scatto da a a b passa sul domatore e se lo porta via.
+func takes_tamer(tamer: Vector2, a: Vector2, b: Vector2) -> bool:
+	if not carries_tamer or a.distance_squared_to(b) < 0.01:
+		return false
+	return Geometry2D.get_closest_point_to_segment(tamer, a, b).distance_to(tamer) <= width * 0.5 + CARRY_REACH
 
 
 ## La tecnica del file: questa, o quella da cui è stata copiata.
@@ -883,7 +1128,39 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		var part_type: TypeData = monster.body_part_type(stage, body_part)
 		if part_type != null:
 			return part_type
+	if owner_element and monster != null and monster.primary_type != null:
+		return monster.primary_type
 	return type
+
+
+## Come la lancia un mostro della zona zone (by_zone): di corsa addosso, o l'effetto del file.
+func effect_from(zone: MonsterData.Zone) -> Effect:
+	return Effect.LEAP_AND_BURN if by_zone and zone != MonsterData.Zone.PERIMETER else effect
+
+
+## La mossa com'è in mano al mostro allo stadio stage (0 = il primo): col suo elemento e, se cambia
+## secondo come combatte, il suo modo. Una copia, o lei stessa se non cambia niente.
+func fitted_to(monster: MonsterData, stage: int) -> TechniqueData:
+	var element: TypeData = element_in(monster, stage)
+	var way: Effect = effect_from(monster.zone)
+	if element == type and way == effect:
+		return self
+	var copy: TechniqueData = duplicate() as TechniqueData
+	copy.origin = source_file()
+	copy.type = element
+	copy.effect = way
+	return copy
+
+
+## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
+## farebbe adesso).
+func spends_reserve() -> bool:
+	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
+
+
+## Vero se si mira un alleato e non i nemici.
+func helps_ally() -> bool:
+	return ally_target != AllyTarget.NONE
 
 
 ## Lo stato che questa mossa lascia: quello del suo elemento (type), o NONE se
@@ -912,42 +1189,58 @@ func element_state() -> TypeData.ElementState:
 	return type.element_state
 
 
+## I colpi in più con tante cose della squadra sul campo.
+func extra_for(things: int) -> int:
+	return mini(things * extra_per_thing, extra_max)
+
+
 ## Mette sul colpo attack gli stati di questa mossa: quello del suo elemento
 ## (coi numeri della mossa o, se non li ha, con quelli dell'elemento) e il
 ## terrore delle mosse di controllo. damage_scale moltiplica il danno della
-## bruciatura (bonus di raffica, classe, Voltaggio elevato). Lo usano il
-## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm).
-func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
+## bruciatura (bonus di raffica, classe, passiva). Lo usano il
+## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm). forced: anche
+## se la mossa di suo lascia solo il segno (le alterazioni che danno lo stato).
+func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = false) -> void:
 	var seconds: float = type.state_seconds if type != null else 0.0
 	var amount: float = type.state_amount if type != null else 0.0
 	# Stato più forte e Scambio (alterazioni): più lungo o più forte.
 	var longer: float = state_seconds_multiplier
 	var stronger: float = state_amount_multiplier
-	match element_state():
+	# L'Affinità di chi la lancia: ogni stato migliora in una cosa sola, o è più
+	# forte o dura di più. Carico e corrotto li fa più forti l'orda.
+	attack.affinity = affinity
+	var steady: float = longer * affinity_time
+	match type.element_state if forced and type != null else element_state():
 		TypeData.ElementState.BURN:
-			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger
+			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger * affinity
 			attack.burn_seconds = (burn_seconds if burn_seconds > 0.0 else seconds) * longer
 			# Solo il colpo di una tecnica di Fuoco fa crescere la bruciatura.
 			attack.burn_grows = true
 			attack.burn_growth_steps = maxi(burn_growth_steps, 1)
+			attack.only_grows_burn = only_grows_burn
 		TypeData.ElementState.SLOW:
-			attack.slow_fraction = minf((slow_fraction if slow_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.slow_fraction = MonsterStatsConfig.stronger_share((slow_fraction if slow_fraction > 0.0 else amount) * stronger, affinity)
 			attack.slow_seconds = (slow_seconds if slow_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.UNBALANCED:
-			attack.unbalance_seconds = (unbalance_seconds if unbalance_seconds > 0.0 else seconds) * longer
+			attack.unbalance_seconds = (unbalance_seconds if unbalance_seconds > 0.0 else seconds) * steady
 		TypeData.ElementState.WEAKENED:
-			attack.weaken_fraction = minf((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.weaken_fraction = MonsterStatsConfig.stronger_share((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, affinity)
 			attack.weaken_seconds = (weaken_seconds if weaken_seconds > 0.0 else seconds) * longer
+			if state_inside_only:
+				attack.weaken_seconds = INSIDE_SECONDS
 		TypeData.ElementState.CONFUSED:
-			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * longer
+			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * steady
 		TypeData.ElementState.CHARGED:
 			attack.charge_seconds = (charge_seconds if charge_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.ARMOR_BROKEN:
-			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger
+			if state_inside_only:
+				longer = INSIDE_SECONDS / maxf(armor_break_seconds if armor_break_seconds > 0.0 else seconds, 0.01)
+			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger * affinity
 			attack.armor_break_seconds = (armor_break_seconds if armor_break_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
+	attack.burn_hold_seconds = burn_hold_seconds * affinity_time
 
 
 ## Se al lancio colpisce qualcuno: scudi, potenziamenti, trappole, evocazioni,
@@ -956,7 +1249,10 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 func strikes_at_launch() -> bool:
 	if barrier_life > 0.0 or summon_count > 0:
 		return false
-	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP]
+	# Hot Spring: se non scotta, cura e basta.
+	if effect == Effect.HEAL_AND_SCALD and damage <= 0.0:
+		return false
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP, Effect.MEND]
 
 
 ## Se al lancio evoca creature nel punto mirato (il combattimento manda

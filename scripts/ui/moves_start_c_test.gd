@@ -230,7 +230,7 @@ func _test_caltrops() -> void:
 	var lost: PackedFloat32Array = _lost(hp)
 	_check(group, "al lancio: chi è già sui triboli prende %.1f, chi è fuori niente" % t.damage, _near(lost[a], t.damage) and is_zero_approx(lost[b]) and is_zero_approx(lost[z]), "persi %s" % _list(lost, ids))
 	_check(group, "elemento Metallo: il bersaglio di Natura prende x%.1f e va a terra" % type_chart.weakness_multiplier, _near(lost[n], t.damage * type_chart.weakness_multiplier) and _horde._state[n] == Horde.STATE_DOWNED, "perso %.2f, stato %d" % [lost[n], _horde._state[n]])
-	_check(group, "armatura rotta +%d%% per %.0f s e segno del Metallo" % [roundi(t.armor_break_bonus * 100.0), t.armor_break_seconds], _broken(a) and _near(_horde._armor_bonus[a], t.armor_break_bonus) and absf(_horde._armor_left[a] - t.armor_break_seconds) <= TIME_TOLERANCE and _horde._mark[a] == _horde._type_index.get(metal, -1), "bonus %.2f, %.2f s, segno %d" % [_horde._armor_bonus[a], _horde._armor_left[a], _horde._mark[a]])
+	_check(group, "armatura rotta +%d%% finché ci sta sopra (%.1f s dall'ultimo passo) e segno del Metallo" % [roundi(t.armor_break_bonus * 100.0), TechniqueData.INSIDE_SECONDS], _broken(a) and _near(_horde._armor_bonus[a], t.armor_break_bonus) and absf(_horde._armor_left[a] - TechniqueData.INSIDE_SECONDS) <= TIME_TOLERANCE and _horde._mark[a] == _horde._type_index.get(metal, -1), "bonus %.2f, %.2f s, segno %d" % [_horde._armor_bonus[a], _horde._armor_left[a], _horde._mark[a]])
 	var new_areas: Array = _ground_areas.slice(areas)
 	var area_ok: bool = new_areas.size() == 1
 	if area_ok:
@@ -256,16 +256,13 @@ func _test_caltrops() -> void:
 			amounts_ok = false
 	_check(group, "chi ci passa sopra prende %.2f ogni %.2f s (x%.1f con l'armatura rotta)" % [plain_tick, tick, 1.0 + t.armor_break_bonus], amounts_ok and broken_ticks >= b_hits.size() - 1 and broken_ticks > 0 and hp_b - _horde._hp[b] > 0.0, "%d colpi: %s" % [b_hits.size(), str(b_hits.map(func(h: Array) -> float: return snappedf(h[1], 0.001)))])
 	_check(group, "chi ci passa sopra ha l'armatura rotta e il segno del Metallo", _broken(b) and _near(_horde._armor_bonus[b], t.armor_break_bonus) and _horde._mark[b] == _horde._type_index.get(metal, -1), "stato %d, segno %d" % [_horde._status[b], _horde._mark[b]])
-	# Esce: niente più danno, l'armatura rotta resta il suo tempo e poi se ne va.
+	# Esce: niente più danno, e l'armatura torna intera.
 	_horde._pos[b] = outside_b
 	await _frames(2)
-	var left_at: float = _time
 	var hp_out: float = _horde._hp[b]
 	await _wait(1.0)
 	_check(group, "fuori dai triboli non prende più danno", is_equal_approx(_horde._hp[b], hp_out), "perso %.2f" % (hp_out - _horde._hp[b]))
-	_check(group, "fuori, l'armatura rotta resta ancora un po'", _broken(b), "")
-	await _wait(t.armor_break_seconds - (_time - left_at) + 0.5)
-	_check(group, "dopo %.0f s dall'ultimo tribolo l'armatura rotta se ne va" % t.armor_break_seconds, not _broken(b) and _near(_probe(b), PROBE_DAMAGE), "stato %d" % _horde._status[b])
+	_check(group, "fuori, l'armatura torna subito intera", not _broken(b) and _near(_probe(b), PROBE_DAMAGE), "stato %d" % _horde._status[b])
 	# Dopo la durata i triboli non ci sono più.
 	await _wait(t.duration - (_time - start) + 0.4)
 	_horde._pos[b] = inside_b

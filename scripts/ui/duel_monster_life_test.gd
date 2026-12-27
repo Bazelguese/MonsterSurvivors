@@ -263,8 +263,8 @@ func _fighter(monster: String, stage: int, moves: Array) -> DuelFighter:
 	fighter.monster = load("res://data/monsters/%s.tres" % monster)
 	fighter.stage = stage
 	var list: Array[TechniqueData] = []
-	for path: String in moves:
-		list.append(load("res://data/moves/%s.tres" % path))
+	for move: Variant in moves:
+		list.append(load("res://data/moves/%s.tres" % move) if move is String else move)
 	fighter.moves = list
 	return fighter
 
@@ -289,8 +289,8 @@ func _states_have(text: String) -> bool:
 
 
 func _check_states() -> void:
-	# Bruciatura: Flame Lance (Fuoco) lascia lo stato; brucia all'inizio del turno del boss.
-	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/flame_lance"]), _fighter("lemure", 1, ["lightning/skybolt"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]))
+	# Bruciatura: Hot Breath (Fuoco) lascia lo stato; brucia all'inizio del turno del boss.
+	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/hot_breath"]), _fighter("lemure", 1, ["lightning/ball_lightning"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]))
 	_plan = [1, 1, 1]
 	await _run(6.0)
 	_check(_states_have("bruciatura ×1"), "bruciatura: una mossa di Fuoco la lascia sul boss")
@@ -300,7 +300,7 @@ func _check_states() -> void:
 		scorched = scorched or (item[0] == "bruciatura" and item[1] > 0)
 		discharged = discharged or (item[0] == "scarica" and item[1] > 0)
 	_check(scorched, "bruciatura: danno al boss all'inizio del suo turno")
-	_check(_states_have("carico") and discharged, "carico: Skybolt (Fulmine) lo carica e il colpo dopo fa la scarica")
+	_check(_states_have("carico") and discharged, "carico: Ball Lightning (Fulmine) lo carica e il colpo dopo fa la scarica")
 	_check(_states_have("confuso"), "confuso: Downdraft (Aria) lo confonde")
 	var self_hits: int = 0
 	for r: Array in _results:
@@ -320,8 +320,9 @@ func _check_taunt_and_support() -> void:
 	_plan = [0, 0, 1]
 	await _run(4.0)
 	_check(not _targets.is_empty() and _targets[0][0] == 2, "provocazione: dopo Honeypot il primo attacco del boss va sulla lumaca (bersaglio %s)" % str(_targets[0][0] if not _targets.is_empty() else "-"))
-	# Cura su un mostro KO: lo rialza con un quarto della vita.
-	_new_duel(_team([_fighter("medusa_ciclope", 1, ["water/hot_spring"]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
+	# Cura su un mostro KO: lo rialza con un quarto della vita, se la mossa lo dice.
+	var cure: TechniqueData = load("res://data/moves/common/lecca_ferite.tres")
+	_new_duel(_team([_fighter("medusa_ciclope", 1, [cure]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
 	_duel._fighter_down[1] = 1  # la prova mette a terra il furetto
 	_duel._life[1] = 0.0
 	_plan = [1]

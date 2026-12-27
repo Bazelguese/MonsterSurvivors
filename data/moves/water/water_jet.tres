@@ -36,6 +36,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_water_jet_shape_0")
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Water Jet"
 type = ExtResource("2")
 cooldown = 6.0
@@ -48,7 +49,8 @@ attack_range = 11.0
 width = 1.0
 effect = 0
 damage = 8.0
-slow_fraction = 0.35
-slow_seconds = 2.0
+leaves_element_state = false
+strong_against = 1
+strong_bonus = 0.8
 duel = ExtResource("duel_version")
 character = ExtResource("character")

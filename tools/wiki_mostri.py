@@ -98,8 +98,8 @@ for f in glob.glob(f'{REPO}/data/monsters/*.tres'):
     for k in sorted(x for x in subs if x.startswith('stage')):
         v = subs[k]
         techs = moves_of(re.search(r'signatures = .*', v))
-        pl = re.search(r'passives = .*', v)
-        pas = [re.search(r'display_name = "(.*)"', subs[p]).group(1) for p in re.findall(r'SubResource\("([^"]+)"\)', pl.group(0))] if pl else []
+        # Le passive (una per tutta la partita) stanno nel mostro: si scrivono col primo stadio.
+        pas = [tname(ext[p]) for p in ('passive_1', 'passive_2', 'passive_3') if p in ext] if not st else []
         st.append((re.search(r'display_name = "(.*)"', v).group(1), techs, pas))
     # Le liste di apprendimento (passo M31): gruppo d'inizio, a livello e da
     # obiettivo, con le mosse che non hanno ancora un file segnate.
@@ -228,9 +228,9 @@ def section(L):
                     for a, b in L['rows'] if a.startswith('Firma'))
     pas = {1: [], 2: [], 3: []}
     for a, b in L['rows']:
-        m = re.match(r'Passiva stadio (\d)', a)
+        m = re.match(r'Passiva(?: stadio (\d))?', a)
         if m:
-            pas[int(m.group(1))].append(b)
+            pas[int(m.group(1) or 1)].append(b)
     pcols = ''.join(f'<div class="pcol"><h5>Stadio {k} · {html.escape(names[k - 1])}</h5>'
                     + ''.join(f'<p>{inline(x)}</p>' for x in pas[k]) + '</div>' for k in (1, 2, 3))
     facts = ''.join(f'<dt>{inline(a)}</dt><dd>{inline(b)}</dd>' for a, b in L['rows'] if not a.startswith(SKIP))
@@ -281,7 +281,7 @@ def section(L):
   </aside>
  </div>
  <h3>Le due firme</h3><div class="firme">{firme}</div>
- <h3>Le passive <span class="small">(una attiva alla volta, si sceglie a ogni stadio)</span></h3><div class="pas">{pcols}</div>
+ <h3>Le passive <span class="small">(una sola per mostro)</span></h3><div class="pas">{pcols}</div>
  <h3>Le mosse che può imparare</h3>{learn(row(L, "Mosse che può imparare"))}
  {"".join(f'<p class="note">{inline(x)}</p>' for x in L["notes"])}
  {know}

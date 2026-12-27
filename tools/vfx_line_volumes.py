@@ -140,23 +140,17 @@ class Bubble3D:
 
 
 class Rain3D:
-    """Diluvio: la pioggia cade davvero dall'alto su tutta l'area; a terra i cerchi delle gocce."""
+    """Downpour: la nuvoletta e la sua pioggia in piedi, il bordo bagnato steso a terra."""
 
-    RADIUS = 4.0
+    RADIUS = lines.Rain.RADIUS
     GROUND = "rain3d_ground"
-    BODY = None
-    REPEAT = 0.25
+    BODY = "rain3d_body"
+    # Un posto solo, nel mezzo: con un'area larga la nuvola non diventa enorme.
+    SPOTS = [(0.0, 0.0, 0.72, 0.0, 0.0)]
 
     @staticmethod
     def particles():
-        r = Rng(214)
-        out = Emitter()
-        reach = Rain3D.RADIUS * PPU
-        for _ in range(32):
-            turn, away = around(r), math.sqrt(r.range(0, 1)) * reach * 0.95
-            # Parte da 100 pixel d'altezza e arriva a terra proprio quando finisce.
-            out.add(SPARK, (math.cos(turn) * away + 16, 100, math.sin(turn) * away), (-45, -200, 0), 0.34, step=7, delay=r.range(0, 0.25), bounce=False)
-        return out
+        return Emitter()
 
 
 # --- Terra ------------------------------------------------------------------
@@ -399,7 +393,7 @@ class Claws3D:
 class Eye3D:
     """L'occhio si apre: un grande occhio sospeso che si spalanca, pulsa e si richiude."""
 
-    RADIUS = 1.2
+    RADIUS = 2.6   # niente di gigante: l'occhio resta grande come un mostro
     GROUND = None
     BODY = "eye3d_body"
     LIGHT = (0.4, 2.5, 0.1, 0.6)
@@ -842,6 +836,7 @@ LINE_VOLUME_SHEETS = {
     "bubble3d_ground": part(lines.Bubble, "ground"),
     "bubble3d_body": part(lines.Bubble, "body"),
     "rain3d_ground": part(lines.Rain, "ground"),
+    "rain3d_body": part(lines.Rain, "body"),
     "rock_spike3d_ground": part(lines.RockSpike, "ground"),
     "rock_spike3d_body": part(lines.RockSpike, "body"),
     "drill3d_ground": part(lines.Drill, "ground"),

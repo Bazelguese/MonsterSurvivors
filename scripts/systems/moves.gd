@@ -192,6 +192,7 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_ensure_size(stages.size())
 	for slot: int in stages.size():
 		_stages[slot] = stages[slot]
+		_offer_stage_moves(slot, false)
 
 
 ## Da collegare al segnale level_changed dei Livelli dei mostri: le righe della
@@ -230,6 +231,7 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	for entry: MoveEntry in data.level_move_entries():
 		if entry.level <= _levels[monster]:
 			_add_pending(monster, entry.move, true)
+	_offer_stage_moves(monster, true)
 	# Gli obiettivi ripartono da zero (risposta 6 di Davide).
 	_reset_goals(monster)
 	_emit_goal_progress(monster)
@@ -274,6 +276,30 @@ func on_card_applied(card: CardData) -> void:
 	_teach(monster, move)
 
 
+## Debug (Maiusc+F9): una mossa comune che in campo non ha nessuno, a chi ha più posti
+## liberi, come da una carta. Per provarle tutte senza aspettare le carte.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.is_action_pressed(&"debug_gem") and (event as InputEventKey).shift_pressed and not _run_over and _current.is_empty():
+		_give_debug_common()
+
+
+func _give_debug_common() -> void:
+	var best: int = -1
+	var known: Array = []
+	for monster: int in _squad.size():
+		if _squad[monster] != null and not ReserveSystem.is_out(_field, monster):
+			known.append_array(_moves[monster])
+			if best == -1 or _free_slots(monster) > _free_slots(best):
+				best = monster
+	if best == -1:
+		return
+	for entry: MoveEntry in _squad[best].common_moves.entries:
+		if not known.has(entry.move):
+			print("Maiusc+F9: %s a %s" % [entry.move.display_name, _squad[best].name_at(_stages[best])])
+			_teach(best, entry.move)
+			return
+
+
 ## Il premio "Mosse scordate": si chiede l'elenco (gift_moves_listed), poi arriva la
 ## mossa scelta, che si impara come da una carta.
 func on_gift_moves_wanted() -> void:
@@ -283,12 +309,16 @@ func on_gift_moves_wanted() -> void:
 		var lost: Array[TechniqueData] = []
 		var next: Array[TechniqueData] = []
 		if _squad[monster] != null:
-			for move: TechniqueData in _refused[monster] + _left_behind[monster]:
+			# Anche le firme del suo stadio che ha tolto o non ha voluto.
+			for move: TechniqueData in _refused[monster] + _left_behind[monster] + _squad[monster].signature_moves_at(_stages[monster]):
 				if not (_moves[monster] as Array).has(move) and not lost.has(move):
 					lost.append(move)
-			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].goal_moves:
+			for entry: MoveEntry in _squad[monster].level_move_entries() + _squad[monster].stage_move_entries(_stages[monster]) + _squad[monster].goal_moves:
 				if entry != null and entry.move != null and not (_seen[monster] as Dictionary).has(entry.move) and not (_moves[monster] as Array).has(entry.move) and not lost.has(entry.move) and not next.has(entry.move):
 					next.append(entry.move)
+			for move: TechniqueData in _squad[monster].later_common_moves(_levels[monster]):
+				if not (_seen[monster] as Dictionary).has(move) and not (_moves[monster] as Array).has(move) and not lost.has(move) and not next.has(move):
+					next.append(move)
 		forgotten.append(lost)
 		coming.append(next)
 	gift_moves_listed.emit(forgotten, coming)
@@ -330,13 +360,13 @@ func on_learn_chosen() -> void:
 
 
 ## Da collegare al segnale replace_chosen della schermata: la mossa nuova
-## prende il posto di replaced, che dev'essere una mossa di catalogo del
-## mostro (una firma non si toglie: non fa niente).
+## prende il posto di replaced, che dev'essere una mossa del mostro (l'ultima
+## firma non si toglie: non fa niente).
 func on_replace_chosen(replaced: TechniqueData) -> void:
 	if _current.is_empty():
 		return
 	var monster: int = _current[0]
-	if replaced == null or not (_moves[monster] as Array[TechniqueData]).has(replaced) or _squad[monster].is_signature(replaced):
+	if replaced == null or not (_moves[monster] as Array[TechniqueData]).has(replaced) or not _squad[monster].can_leave(replaced, _moves[monster], _current[1]):
 		return
 	var move: TechniqueData = _current[1]
 	_current = []
@@ -583,6 +613,14 @@ func _offer_next() -> void:
 
 
 # La mossa move diventa imparabile per il mostro monster (una volta sola).
+# Le mosse che arrivano con lo stadio in cui è il mostro.
+func _offer_stage_moves(monster: int, backlog: bool) -> void:
+	if _squad[monster] == null:
+		return
+	for entry: MoveEntry in _squad[monster].stage_move_entries(_stages[monster]):
+		_add_pending(monster, entry.move, backlog)
+
+
 func _add_pending(monster: int, move: TechniqueData, backlog: bool) -> void:
 	var seen: Dictionary = _seen[monster]
 	if move == null or seen.has(move):

@@ -70,7 +70,7 @@ func _check_data() -> void:
 				_check(false, "%s chiude ma non dice come vuole il boss" % path)
 		elif data.opening != null:
 			_check(false, "%s non prepara e non aspetta un compagno: niente stato" % path)
-	_check(prepares == 49 and waits == 21, "mosse che preparano %d, che aspettano un compagno %d" % [prepares, waits])
+	_check(prepares == 56 and waits == 20, "mosse che preparano %d, che aspettano un compagno %d" % [prepares, waits])
 	for name: String in [FURETTO, MEDUSA, TALPA, LUMACA, COLIBRI, LEMURE, TARTARUGA, TASSO]:
 		var monster: MonsterData = load("res://data/monsters/%s.tres" % name)
 		var leaves: Dictionary = {}
@@ -231,14 +231,14 @@ func _check_spending() -> void:
 	_check(_notes[1].contains("consuma: confuso") and _closes[1] == 1, "Downdraft preparata: chiude, e consuma il confuso — %s" % _notes[1])
 	_use(0, 1)
 	_check(not _states().has(S.CONFUSED), "Downdraft preparata consuma il confuso")
-	# Ebb Tide e Wither guardano ancora la loro condizione.
+	# Wither guarda ancora la sua condizione; Ebb Tide non chiude più.
 	_new_duel([_fighter(TASSO, 1, ["corruption/wither"]), _fighter(MEDUSA, 1, ["water/ebb_tide"])], 100.0)
 	_states().apply(S.CORRUPTED)
 	_duel._life_lost = PackedFloat32Array([0.0, 12.0, 0.0])
 	_row(0)
 	_check(_closes[1] == 1 and _damages[1] == 10000, "Wither: chiude se è corrotto, come prima (%d)" % _damages[1])
 	_row(1)
-	_check(_closes[1] == 1, "Ebb Tide: chiude se c'è vita persa, come prima")
+	_check(_closes[1] == 0 and _usable[1] == 1, "Ebb Tide: con vita persa si usa, ma non chiude")
 
 
 func _check_delayed() -> void:

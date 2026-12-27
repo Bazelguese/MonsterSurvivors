@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Niente sprechi"
+description = "La vita che cura in più, a chi è già pieno, diventa uno scudo."
+duel_text = "la vita che cura in più diventa uno scudo, anche in difesa."
+effect = 8
+seconds = 10.0
+bonus = 0.3

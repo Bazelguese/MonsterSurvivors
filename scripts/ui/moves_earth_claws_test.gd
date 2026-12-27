@@ -31,6 +31,7 @@ const TREMOR: TechniqueData = preload("res://data/moves/earth/tremor.tres")
 const SINKHOLE: TechniqueData = preload("res://data/moves/earth/sinkhole.tres")
 const CRYSTAL_SHOWER: TechniqueData = preload("res://data/moves/earth/crystal_shower.tres")
 const REND: TechniqueData = preload("res://data/moves/body/rend.tres")
+const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
 const FLURRY: TechniqueData = preload("res://data/moves/body/flurry.tres")
 const TALPA: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
@@ -156,6 +157,10 @@ func _run() -> void:
 	await _test_upheaval()
 	await _test_ground_pound()
 	_label.text = "Alterazioni"
+	await _test_boulder_center()
+	await _test_three_falls()
+	await _test_pit_holds()
+	await _test_lodged()
 	await _test_triangle(BOULDER_TOSS)
 	await _test_triangle(UPHEAVAL)
 	await _test_bounce()
@@ -166,7 +171,9 @@ func _run() -> void:
 	await _test_sinkhole_close()
 	await _test_crystals_follow()
 	await _test_shards()
+	await _test_rend_wounds()
 	await _test_rend_ring()
+	await _test_tail_back()
 	await _test_flurry_second()
 	_finish()
 
@@ -177,7 +184,7 @@ func _check_data() -> void:
 		var move: TechniqueData = row[0]
 		var tag: String = move.display_name
 		_check(tag, "catalogo della Terra, gesto giusto e della Terra", move.move_kind == TechniqueData.MoveKind.ELEMENT and move.gesture == row[1] and move.type.gestures.has(move.gesture) and move.resource_path.get_base_dir().ends_with("/earth"), "genere %d, gesto %d" % [move.move_kind, move.gesture])
-		_check(tag, "lascia lo sbilanciato (lo stato della Terra)", move.element_state() == TypeData.ElementState.UNBALANCED, "")
+		_check(tag, "lascia lo sbilanciato (solo Upheaval), o soltanto il segno", (move.element_state() == TypeData.ElementState.UNBALANCED) == (move == UPHEAVAL) and move.leaves_mark, "")
 		var entry: MoveEntry = _talpa_row(move.display_name)
 		_check(tag, "la riga da obiettivo della talpa (%s) è collegata al file" % MoveEntry.Goal.keys()[row[2]], entry != null and entry.move == move and entry.goal == row[2] and MovesSystem.COUNTED_GOALS.has(entry.goal), "")
 		_check(tag, "la descrizione si scrive: \"%s\"" % TechniqueInfo.describe(move), TechniqueInfo.describe(move) != "", "")
@@ -253,9 +260,11 @@ func _test_ground_pound() -> void:
 	await _wait(flight * 0.4 + WAIT_SHORT)
 	_capturing = false
 	var hits: Array = _technique_areas(live)
-	_check(tag, "atterrato (%s s): un cerchio di raggio %s nel punto, %s di danno, fa reagire" % [_num(flight), _num(live.radius), _num(live.damage)], hits.size() == 1 and (hits[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE and absf(hits[0][3] - live.radius) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).damage, live.damage) and (hits[0][4] as AttackInfo).can_react, str(hits.size()))
+	# Più lungo è il salto, più fa male.
+	var far: float = 1.0 + minf(origin.distance_to(center) * live.leap_growth, live.leap_growth_max)
+	_check(tag, "atterrato (%s s): un cerchio di raggio %s nel punto, %s di danno, fa reagire" % [_num(flight), _num(live.radius), _num(live.damage * far)], hits.size() == 1 and (hits[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE and absf(hits[0][3] - live.radius) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).damage, live.damage * far) and (hits[0][4] as AttackInfo).can_react, str(hits.size()))
 	var i: int = _find(inside)
-	_check(tag, "chi è dentro: il danno e lo sbilanciato della Terra (%s s); chi è fuori niente" % _num(live.type.state_seconds), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._unbalance_left[i] <= live.type.state_seconds and horde._unbalance_left[i] > live.type.state_seconds - WAIT_SHORT * 3.0 and is_equal_approx(_hp_at(outside), ENEMY_HP), "sbilanciato %s" % (_num(horde._unbalance_left[i]) if i != -1 else "?"))
+	_check(tag, "chi è dentro: il danno e il segno della Terra, niente sbilanciato; chi è fuori niente", i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage * far) <= DAMAGE_TOLERANCE and horde._unbalance_left[i] <= 0.0 and horde._mark[i] != 0 and is_equal_approx(_hp_at(outside), ENEMY_HP), "sbilanciato %s" % (_num(horde._unbalance_left[i]) if i != -1 else "?"))
 	_check(tag, "niente a terra dopo (non è un balzo di fuoco)", _grounds.is_empty() and combat._burns.is_empty(), str(_grounds.size()))
 	_check(tag, "si vede l'onda d'urto all'atterraggio", _shown.size() == 1 and _shown[0][4] == TechniqueData.Vfx.SHOCKWAVE, str(_shown))
 	_check_volumes(tag, [attack_effects.config.slam_volume])
@@ -294,10 +303,11 @@ func _test_triangle(move: TechniqueData) -> void:
 		shapes_ok = shapes_ok and hits[k][0] == TechniqueData.Shape.CIRCLE and absf(hits[k][3] - plain.radius * 0.6) <= SIZE_TOLERANCE and (hits[k][1] as Vector2).distance_to(points[k]) <= SIZE_TOLERANCE and absf((hits[k][1] as Vector2).distance_to(center) - split.radius * split.split_spread) <= SIZE_TOLERANCE
 	_check(tag, "tre cerchi di raggio %s (0,6 volte) attorno al punto mirato, il primo dalla parte opposta al mostro" % _num(plain.radius * 0.6), shapes_ok and points[0].x > center.x, str(hits.size()))
 	var each: bool = true
+	var due: float = plain.damage * (1.0 + plain.center_bonus)
 	for point: Vector2 in points:
 		var i: int = _find(point)
-		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_UNBALANCED != 0
-	_check(tag, "ogni punta prende lo stesso danno di prima (%s) ed è sbilanciata" % _num(plain.damage), each, "")
+		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - due) <= DAMAGE_TOLERANCE and (horde._status[i] & Horde.STATUS_UNBALANCED != 0) == (move == UPHEAVAL)
+	_check(tag, "ogni punta prende il danno di prima (%s)" % _num(due), each, "")
 	_check(tag, "chi è appena oltre il bordo lo prende la punta lontana, una volta (%s)" % _num(ENEMY_HP - _hp_at(beyond)), absf(ENEMY_HP - _hp_at(beyond) - plain.damage) <= DAMAGE_TOLERANCE, "")
 	_check(tag, "fanno reagire tutti e tre i colpi", hits.size() == 3 and hits.all(func(h: Array) -> bool: return (h[4] as AttackInfo).can_react), "")
 
@@ -332,7 +342,7 @@ func _test_bounce() -> void:
 	var hits: Array = _technique_areas(bounce)
 	var second: Array = hits[1] if hits.size() == 2 else []
 	_check(tag, "dopo %s s il rimbalzo: un cerchio uguale %s più avanti nella direzione del lancio, metà danno (%s), senza reazioni" % [_num(bounce.bounce_seconds), _num(plain.radius * bounce.bounce_distance), _num(plain.damage * 0.5)], hits.size() == 2 and (second[1] as Vector2).distance_to(landing) <= SIZE_TOLERANCE and absf(second[3] - plain.radius) <= SIZE_TOLERANCE and is_equal_approx((second[4] as AttackInfo).damage, plain.damage * 0.5) and not (second[4] as AttackInfo).can_react, str(hits.size()))
-	_check(tag, "chi è più avanti prende metà danno (%s) ed è sbilanciato; chi era al centro solo il primo colpo" % _num(ENEMY_HP - _hp_at(beyond)), absf(ENEMY_HP - _hp_at(beyond) - plain.damage * 0.5) <= DAMAGE_TOLERANCE and horde._status[_find(beyond)] & Horde.STATUS_UNBALANCED != 0 and absf(ENEMY_HP - _hp_at(center) - plain.damage) <= DAMAGE_TOLERANCE, "")
+	_check(tag, "chi è più avanti prende metà danno (%s); chi era al centro solo il primo colpo" % _num(ENEMY_HP - _hp_at(beyond)), absf(ENEMY_HP - _hp_at(beyond) - plain.damage * 0.5 * (1.0 + plain.center_bonus)) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(center) - plain.damage * (1.0 + plain.center_bonus)) <= DAMAGE_TOLERANCE, "")
 	_check(tag, "si vede anche il rimbalzo", _shown.size() == 1 and (_shown[0][1] as Vector2).distance_to(landing) <= SIZE_TOLERANCE, str(_shown.size()))
 	# Con la Forma a triangolo rimbalza ogni colpo, nella stessa direzione.
 	tag = "Boulder Toss, tre a triangolo che rimbalzano"
@@ -400,7 +410,8 @@ func _test_landing_ring() -> void:
 	_check(tag, "appena atterrato l'anello prende chi è vicino, non ancora chi è lontano", _hp_at(near) < ENEMY_HP and is_equal_approx(_hp_at(far), ENEMY_HP), "")
 	await _wait(ring.ring_seconds + WAIT_SHORT)
 	_capturing = false
-	_check(tag, "allargandosi prende anche chi è lontano; tutti e due una volta sola (%s di danno)" % _num(plain.damage), absf(ENEMY_HP - _hp_at(near) - plain.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(far) - plain.damage) <= DAMAGE_TOLERANCE, "%s, %s" % [_num(ENEMY_HP - _hp_at(near)), _num(ENEMY_HP - _hp_at(far))])
+	var due: float = plain.damage * (1.0 + minf(CIRCLE_AT.length() * plain.leap_growth, plain.leap_growth_max))
+	_check(tag, "allargandosi prende anche chi è lontano; tutti e due una volta sola (%s di danno)" % _num(due), absf(ENEMY_HP - _hp_at(near) - due) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(far) - due) <= DAMAGE_TOLERANCE, "%s, %s" % [_num(ENEMY_HP - _hp_at(near)), _num(ENEMY_HP - _hp_at(far))])
 	_check(tag, "chi è fuori anche dall'anello finale (%s) mai" % _num(plain.radius * ring.landing_ring), is_equal_approx(_hp_at(outside), ENEMY_HP), "")
 	var hits: Array = _technique_areas(ring)
 	var biggest: float = 0.0
@@ -458,9 +469,116 @@ func _test_sinkhole_follows() -> void:
 	_capturing = false
 	var late: Array = _areas.slice(mark).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).technique == follow)
 	_check(tag, "spostato il mostro, la voragine va con lui: gli scatti dopo (%d) sono tutti nel posto nuovo" % late.size(), late.size() >= 2 and late.all(func(h: Array) -> bool: return (h[1] as Vector2).distance_to(center + shift) <= SIZE_TOLERANCE), "")
-	_check(tag, "chi è dove è arrivata prende danno ed è sbilanciato", _hp_at(center + shift) < reached and horde._status[_find(center + shift)] & Horde.STATUS_UNBALANCED != 0, "")
+	_check(tag, "chi è dove è arrivata prende danno", _hp_at(center + shift) < reached, "")
 	_check(tag, "a terra si rivede dov'è (polvere)", _grounds.size() >= 2 and (_grounds[_grounds.size() - 1][1] as Vector2).distance_to(center + shift) <= SIZE_TOLERANCE and _grounds.all(func(g: Array) -> bool: return g[5] == TechniqueData.Vfx.CRACKS), "%d" % _grounds.size())
 	_caster_shift = Vector2.ZERO
+
+
+# Boulder Toss: nel mezzo il triplo, attorno il danno normale.
+func _test_boulder_center() -> void:
+	var tag: String = "Boulder Toss"
+	var live: TechniqueData = _live(BOULDER_TOSS)
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	var side: Vector2 = center + Vector2(0.0, live.radius * 0.9)
+	_place(center, ENEMY_HP)
+	_place(side, ENEMY_HP)
+	_launch(live, _caster())
+	_check(tag, "nel mezzo %s di danno, attorno %s; niente sbilanciato" % [_num(ENEMY_HP - _hp_at(center)), _num(ENEMY_HP - _hp_at(side))], is_equal_approx(ENEMY_HP - _hp_at(center), live.damage * 3.0) and is_equal_approx(ENEMY_HP - _hp_at(side), live.damage) and horde._status[_find(center)] == 0, "")
+
+
+# Un colpo qualunque, che può mandare a terra chi è sbilanciato.
+func _tap(at: Vector2) -> void:
+	var tap: AttackInfo = AttackInfo.new(1.0, null, true)
+	tap.leaves_mark = false
+	tap.can_react = true
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 0.3, tap)
+
+
+func _stand_up(at: Vector2) -> void:
+	horde._down_left[_find(at)] = 0.001
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+# Upheaval: lo sbilanciato vale per tre cadute.
+func _test_three_falls() -> void:
+	var tag: String = "Upheaval"
+	var live: TechniqueData = _live(UPHEAVAL)
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	_place(center, ENEMY_HP)
+	_launch(live, _caster())
+	var falls: int = 0
+	for k: int in 5:
+		_tap(center)
+		if horde._state[_find(center)] == Horde.STATE_DOWNED:
+			falls += 1
+			await _stand_up(center)
+	_check(tag, "cade a ogni colpo per 3 volte, poi non più (%d)" % falls, falls == 3 and live.unbalance_falls == 3, "")
+
+
+# Sinkhole: chi è a terra lì dentro si rialza solo quando si richiude; non sbilancia.
+func _test_pit_holds() -> void:
+	var tag: String = "Sinkhole"
+	var live: TechniqueData = _live(SINKHOLE)
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	var outside: Vector2 = center + Vector2(0.0, live.radius + 2.0)
+	for at: Vector2 in [center, outside]:
+		_place(at, ENEMY_HP)
+	_launch(live, _caster())
+	_check(tag, "non sbilancia chi ci entra", horde._status[_find(center)] == 0, "")
+	for at: Vector2 in [center, outside]:
+		var i: int = _find(at)
+		horde._status[i] |= Horde.STATUS_UNBALANCED
+		horde._unbalance_left[i] = 1.0
+		horde._unbalance_falls[i] = 1
+		_tap(at)
+	await _wait(live.duration - 0.5)
+	_check(tag, "poco prima che si richiuda chi è dentro è ancora a terra, chi è fuori è in piedi da un pezzo", horde._state[_find(center)] == Horde.STATE_DOWNED and horde._state[_find(outside)] == Horde.STATE_NORMAL, "")
+	await _wait(1.0)
+	_check(tag, "richiusa, si rialza", horde._state[_find(center)] == Horde.STATE_NORMAL, "")
+
+
+# Crystal Shower: i cristalli restano addosso e scoppiano quando il nemico cade.
+func _test_lodged() -> void:
+	var tag: String = "Crystal Shower"
+	var live: TechniqueData = _live(CRYSTAL_SHOWER)
+	await _clear_field()
+	var bursts: Array = []
+	var note: Callable = func(point: Vector2, _attack: AttackInfo) -> void: bursts.append(point)
+	horde.lodged_burst.connect(note)
+	horde.lodged_burst.connect(combat.on_lodged_burst)
+	var at: Vector2 = _caster() + CIRCLE_AT
+	var near: Vector2 = at + Vector2(0.0, 1.3)
+	_place(at, ENEMY_HP)
+	_place(near, ENEMY_HP)
+	for k: int in 6:
+		var crystal: AttackInfo = AttackInfo.new(live.damage, live.type, false)
+		crystal.lodge_damage = live.lodge_damage
+		crystal.lodge_max = live.lodge_max
+		crystal.lodge_seconds = live.lodge_seconds
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 0.3, crystal)
+	var i: int = _find(at)
+	_check(tag, "sei cristalli a segno: ne restano conficcati %d, il massimo" % horde._lodged[i], horde._lodged[i] == live.lodge_max, "")
+	horde._status[i] |= Horde.STATUS_UNBALANCED
+	horde._unbalance_left[i] = 1.0
+	horde._unbalance_falls[i] = 1
+	var before: float = horde._hp[i]
+	var beside: float = _hp_at(near)
+	_tap(at)
+	var due: float = 1.0 + live.lodge_damage * live.lodge_max * horde.combat_config.downed_damage_taken
+	_check(tag, "quando cade scoppiano tutti (%s di danno, preso a terra), il vicino non prende niente" % _num(before - _hp_at(at)), is_equal_approx(before - _hp_at(at), due) and is_equal_approx(_hp_at(near), beside) and bursts.size() == 1 and horde._lodged[_find(at)] == 0, "atteso %s" % _num(due))
+	await _clear_field()
+	_place(at, ENEMY_HP)
+	_launch(live, _caster())
+	await _wait(live.duration + WAIT_SHORT)
+	_check(tag, "lanciata davvero ne lascia (%d), e senza sbilanciare" % horde._lodged[_find(at)], horde._lodged[_find(at)] > 0 and horde._status[_find(at)] == 0, "")
+	await _wait(live.lodge_seconds)
+	_check(tag, "dopo %s s i cristalli si staccano" % _num(live.lodge_seconds), horde._lodged[_find(at)] == 0, "")
+	horde.lodged_burst.disconnect(note)
+	horde.lodged_burst.disconnect(combat.on_lodged_burst)
 
 
 # Sinkhole col suo Finale: quando si richiude colpisce chi è ancora dentro.
@@ -564,9 +682,67 @@ func _test_shards() -> void:
 	_capturing = false
 	var lost: float = ENEMY_HP - _hp_at(first)
 	var expected: float = shards.shard_damage_per_second * WAIT_TICKS
-	_check(tag, "chi ci passa sopra si ferisce (%s in %s s; %s al secondo) ed è sbilanciato" % [_num(lost), _num(WAIT_TICKS), _num(shards.shard_damage_per_second)], lost >= expected * 0.7 and lost <= expected * 1.3 and horde._status[_find(first)] & Horde.STATUS_UNBALANCED != 0, "")
+	_check(tag, "chi ci passa sopra si ferisce (%s in %s s; %s al secondo)" % [_num(lost), _num(WAIT_TICKS), _num(shards.shard_damage_per_second)], lost >= expected * 0.7 and lost <= expected * 1.3, "")
 	var crystals: Array = _technique_areas(shards).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, plain.damage))
 	_check(tag, "i cristalli sono gli stessi (danno %s)" % _num(plain.damage), crystals.size() <= shards.hits and _crystal_flashes().size() == shards.hits, "")
+
+
+# Rend riapre le ferite: chi brucia, o è dentro un'area che fa danno, prende subito
+# qualche secondo di quel danno in più, e la bruciatura non si accorcia.
+func _test_rend_wounds() -> void:
+	var tag: String = "Rend, le ferite"
+	var live: TechniqueData = _live(REND)
+	var origin: Vector2 = _caster()
+	var clean: Vector2 = origin + AIM * live.attack_range * 0.5 + Vector2(0.0, -1.2)
+	var burning: Vector2 = origin + AIM * live.attack_range * 0.5
+	var inside: Vector2 = origin + AIM * live.attack_range * 0.5 + Vector2(0.0, 1.2)
+	for renews: bool in [false, true]:
+		if renews:
+			live = _live(REND, [&"rend_stronger"])
+		await _clear_field()
+		for at: Vector2 in [clean, burning, inside]:
+			_place(at, ENEMY_HP)
+		await get_tree().process_frame
+		var fire: AttackInfo = AttackInfo.new(0.0, null, false)
+		fire.leaves_mark = false
+		fire.burn_damage_per_second = 4.0
+		fire.burn_seconds = 1.5
+		horde._apply_attack_states(_find(burning), fire)
+		# Un'area che fa 6 al secondo, solo su chi è dentro.
+		var area: AttackInfo = AttackInfo.new(6.0 * CombatSystem.BURN_TICK, REND.element_in(TALPA, 0), false)
+		area.leaves_mark = false
+		combat._add_burn([inside, inside, 0.2, area, 3.0, 0.0, REND.element_in(TALPA, 0), TechniqueData.Shape.CIRCLE, CombatSystem.BURN_TICK], TechniqueData.Vfx.AUTO)
+		await _wait(CombatSystem.BURN_TICK * 1.5)
+		var before: PackedFloat32Array = PackedFloat32Array([_hp_at(clean), _hp_at(burning), _hp_at(inside)])
+		var left: float = horde._burn_left[_find(burning)]
+		_launch(live, origin)
+		if renews:
+			var full: float = (load("res://data/types/fire.tres") as TypeData).state_seconds
+			_check(tag, "col suo Stato più forte la bruciatura riparte da capo (%s s, gliene restavano %s)" % [_num(horde._burn_left[_find(burning)]), _num(left)], is_equal_approx(horde._burn_left[_find(burning)], full), "")
+			continue
+		_check(tag, "chi non ha ferite prende il colpo e basta (%s), e solo il segno" % _num(live.damage), absf(before[0] - _hp_at(clean) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(clean)] == 0, _num(before[0] - _hp_at(clean)))
+		_check(tag, "chi brucia prende anche %s s di bruciatura (%s), che non si accorcia" % [_num(live.reopens_seconds), _num(4.0 * live.reopens_seconds)], absf(before[1] - _hp_at(burning) - live.damage - 4.0 * live.reopens_seconds) <= DAMAGE_TOLERANCE and is_equal_approx(horde._burn_left[_find(burning)], left), _num(before[1] - _hp_at(burning)))
+		_check(tag, "chi è dentro un'area che fa danno ne prende altri %s s (%s)" % [_num(live.reopens_seconds), _num(6.0 * live.reopens_seconds)], absf(before[2] - _hp_at(inside) - live.damage - 6.0 * live.reopens_seconds) <= DAMAGE_TOLERANCE, _num(before[2] - _hp_at(inside)))
+	await _wait(3.0)
+
+
+# Tail Sweep: due colpi, uno all'andata e uno al ritorno; niente spinta.
+func _test_tail_back() -> void:
+	var tag: String = "Tail Sweep"
+	for wide: bool in [false, true]:
+		var live: TechniqueData = _live(TAIL_SWEEP, [&"tail_sweep_trade"]) if wide else _live(TAIL_SWEEP)
+		var origin: Vector2 = _caster()
+		var near: Vector2 = origin + AIM * live.radius * 0.6
+		var edge: Vector2 = origin - AIM * live.radius * 1.45
+		await _clear_field()
+		_place(near, ENEMY_HP)
+		_place(edge, ENEMY_HP)
+		await get_tree().process_frame
+		_launch(live, origin)
+		var first: float = ENEMY_HP - _hp_at(near)
+		await _wait(live.return_seconds + 0.15)
+		_check(tag, "%s: %s all'andata e %s in tutto, nessuna spinta" % ["Scambio" if wide else "due colpi", _num(first), _num(ENEMY_HP - _hp_at(near))], absf(first - live.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(near) - live.damage * 2.0) <= DAMAGE_TOLERANCE and horde._knock[_find(near)] == Vector2.ZERO, "")
+		_check(tag, "chi è appena fuori: %s" % ("lo prende solo il ritorno, più largo" if wide else "niente"), absf(ENEMY_HP - _hp_at(edge) - (live.damage if wide else 0.0)) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(edge)))
 
 
 # Rend con la Forma del cono: diventa un cerchio attorno al mostro, più corto.

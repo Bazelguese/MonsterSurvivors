@@ -5,7 +5,7 @@ extends Node
 ## (scenes/main.tscn) e la usa come il giocatore, con tasti e clic veri
 ## (Input.parse_input_event e push_input), niente lasciato al caso:
 ## 1. per ognuna delle 8 linee (tasti 1-8): sotto la carta compaiono le firme
-##    dello stadio 1 col rombo ◆ e tutte le mosse del gruppo d'inizio (3-4),
+##    dello stadio 1 col rombo ◆ e tutte le mosse del gruppo d'inizio (3-4 sue e le comuni),
 ##    ognuna con nome, elemento e la riga di descrizione; già scelte le prime 2;
 ##    le firme non sono pulsanti e Q, E, R, F non le toccano;
 ## 2. squadra furetto, medusa, tartaruga: A e D cambiano mostro, Q E R F
@@ -29,7 +29,7 @@ const TEAM_FILES: PackedStringArray = ["furetto_mascherato.tres", "medusa_ciclop
 ## Il mostro mai toccato che entra dopo C, per i valori di partenza in partita.
 const FRESH_FILE: String = "colibri_vortice.tres"
 const KEYS_MONSTER: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8]
-const KEYS_MOVE: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+const KEYS_MOVE: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_Y]
 
 @onready var _main: Node = $Main
 @onready var _select: SquadSelect = $Main/SquadSelect
@@ -97,14 +97,20 @@ func _check_lines() -> void:
 		for entry: MoveEntry in data.start_moves:
 			if entry != null:
 				rows += 1
-		_check(who, "gruppo d'inizio di 3-4 mosse, tutte con un file (%d)" % choices.size(), choices.size() >= 3 and choices.size() <= 4 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
+		# Più le comuni di livello 1: Assalto e Stuzzica.
+		for entry: MoveEntry in data.common_moves.entries:
+			rows += int(entry.level <= 1)
+		_check(who, "gruppo d'inizio di 3-4 mosse sue e 2 comuni, tutte con un file (%d)" % choices.size(), choices.size() >= 5 and choices.size() <= 6 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
 		var page: FirstPage = _select.page()
 		_check(who, "un posto da cliccare per ogni mossa del gruppo d'inizio", page.spots(&"move") == choices.size(), "%d posti" % page.spots(&"move"))
 		var said: String = page.told().to_lower()
 		var described: bool = true
 		for move: TechniqueData in choices:
 			described = described and said.contains(move.display_name.to_lower())
-			for piece: String in ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.element_in(data, 0))).split(" · "):
+			# Le comuni si raccontano solo quando le si guarda (test_squad_screen).
+			if data.common_moves.entries.any(func(entry: MoveEntry) -> bool: return entry.move == move):
+				continue
+			for piece: String in ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.element_in(data, 0))).split(" · ", false):
 				described = described and said.contains(piece.trim_suffix(".").to_lower())
 		_check(who, "ogni mossa con nome e descrizione intera", described, said)
 		# Le firme: ci sono, ma non si scelgono.

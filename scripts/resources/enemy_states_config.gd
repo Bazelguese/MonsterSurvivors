@@ -21,9 +21,15 @@ extends Resource
 ## Quanto vicino (unità, oltre al contatto fra i due) deve arrivare a un altro
 ## nemico per colpirlo.
 @export var confused_reach: float = 0.0
-## Sugli élite il confuso dura meno: la sua durata per questo numero
-## (DESIGN.md: gli effetti che li fanno combattere per la squadra durano meno).
-@export var confused_elite_multiplier: float = 1.0
+
+@export_group("Élite")
+## Sugli élite tutto quello che non è danno vale questa parte (DESIGN.md,
+## "Regole uguali per tutte le mosse"): spinte e trascinamenti di strada, blocchi,
+## paura e inganni di tempo, rallentamenti e indebolimenti di forza. Danno, e
+## quello che fa fare più danno (armatura rotta, corrotto, bruciatura, carico), intero.
+@export_range(0.0, 1.0, 0.05) var elite_effect_share: float = 1.0
+## Quanto vale una cosa la seconda volta (la seconda reazione sul segno di Ripple...).
+@export_range(0.0, 1.0, 0.05) var second_time_share: float = 0.5
 
 @export_group("Carico")
 ## La scarica del carico: danno (senza elemento) a lui e a chi gli sta entro
@@ -51,3 +57,8 @@ extends Resource
 ## Il colore della sua tessera sotto i piedi (gli altri stati hanno quello
 ## dell'elemento: all'amo non è lo stato di un elemento).
 @export var hooked_color: Color = Color.WHITE
+
+@export_group("Affinità")
+## Quanto durano di più, al massimo, le reazioni di due mostri con tanta
+## Affinità (quello che ferisce invece non ha limite: DESIGN.md, "Affinità").
+@export var reaction_time_max: float = 2.0

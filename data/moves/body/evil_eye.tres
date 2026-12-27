@@ -10,7 +10,7 @@
 
 [sub_resource type="Resource" id="own_evil_eye_burst_0"]
 script = ExtResource("alt_change")
-property = &"state_seconds_multiplier"
+property = &"stretches_states"
 mode = 0
 amount = 1.5
 
@@ -18,35 +18,34 @@ amount = 1.5
 script = ExtResource("alt_data")
 id = &"evil_eye_burst"
 family = 5
-short_name = "stato triplo da prima"
-text = "Se è la prima della raffica, lo stato dura il triplo."
+short_name = "stati tripli da prima"
+text = "Se è la prima della raffica, gli stati durano il triplo."
 in_game = true
 burst = 1
 changes = Array[ExtResource("alt_change")]([SubResource("own_evil_eye_burst_0")])
 
 [sub_resource type="Resource" id="own_evil_eye_trade_0"]
 script = ExtResource("alt_change")
-property = &"state_seconds_multiplier"
-mode = 0
+property = &"stretches_states"
 amount = 1.5
 
 [sub_resource type="Resource" id="own_evil_eye_trade_1"]
 script = ExtResource("alt_change")
 property = &"cooldown"
-mode = 0
 amount = 2.0
 
 [sub_resource type="Resource" id="own_evil_eye_trade"]
 script = ExtResource("alt_data")
 id = &"evil_eye_trade"
 family = 4
-short_name = "stato triplo, ricarica doppia"
-text = "Lo stato dura il triplo, ma la ricarica è doppia."
+short_name = "stati tripli, ricarica doppia"
+text = "Gli stati durano il triplo, ma la ricarica è doppia."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_evil_eye_trade_0"), SubResource("own_evil_eye_trade_1")])
 
 [resource]
 script = ExtResource("1")
+trains = 8
 display_name = "Evil Eye"
 type = ExtResource("2")
 cooldown = 6.0
@@ -61,8 +60,10 @@ attack_range = 9.0
 radius = 1.5
 vfx_sheet = ExtResource("3")
 effect = 0
-damage = 6.0
+damage = 0.0
 single_target = true
-state_seconds_multiplier = 2.0
+leaves_mark = false
+stretches_states = 2.0
+stretch_max = 12.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")
