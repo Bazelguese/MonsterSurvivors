@@ -85,6 +85,14 @@ func _run() -> void:
 func _check_solo() -> void:
 	await _key(KEY_O)
 	await _arrive(SOLO)
+	# Prima ci sono le domande: Invio a tutte, e si arriva alla classe.
+	var questions: QuestionsScreen = get_tree().current_scene.get_node("Questions") as QuestionsScreen
+	_check("da soli: prima le domande", _asks())
+	for k: int in 900:
+		if not questions.is_open():
+			break
+		await _key(KEY_ENTER)
+	_check("in fondo alle domande si sceglie la classe", _select()._open and not _asks())
 	for code: Key in [KEY_1, KEY_Z, KEY_ENTER]:
 		await _key(code)
 	await _frames(20)
@@ -98,18 +106,25 @@ func _check_solo() -> void:
 	_check("e dal duello si torna qui", (get_tree().current_scene.get_node("DuelGate") as DuelGate).snapshot().back_scene == SOLO)
 	_select().change_squad()
 	await _frames(60)
-	_check("cambiando mostro si sceglie di nuovo, sempre da soli", _now(SOLO) and _select()._open)
+	_check("cambiando mostro si sceglie di nuovo, sempre da soli, senza rifare le domande", _now(SOLO) and _select()._open and not _asks())
 	await _key(KEY_V)
 	await _arrive(MOOR)
 	var moor: ZonesSquadSelect = _select() as ZonesSquadSelect
+	_check("tornando alla partita di sempre la sciarpa è quella della classe", SquadSelect._look.own_scarf == null and SquadSelect._look.is_plain())
 	_check("la partita di sempre ha ancora la squadra offerta", moor.offers and not moor.solo and not (get_tree().current_scene.get_node("Reserve") as ReserveSystem).places_from_class and not (get_tree().current_scene.get_node("MonsterHealth") as MonsterHealth).lone_gets_up)
+
+
+# Se adesso ci sono le domande dell'inizio.
+func _asks() -> bool:
+	var questions: QuestionsScreen = get_tree().current_scene.get_node_or_null("Questions") as QuestionsScreen
+	return questions != null and questions.is_open()
 
 
 func _round_trip(what: String, go: Key, there: String, back: Key) -> void:
 	await _key(go)
 	var went: bool = await _arrive(there)
 	if went and there != MAP_VIEW and there != PRACTICE:
-		_check("%s: lì la squadra si sceglie di nuovo" % what.left(1), _select()._open)
+		_check("%s: lì la squadra si sceglie di nuovo" % what.left(1), _select()._open or _asks())
 	await _key(back)
 	var returned: bool = await _arrive(MOOR)
 	_check(what, went and returned and _select()._open, "andata %s, ritorno %s" % [went, returned])

@@ -1,0 +1,278 @@
+extends Node
+## Le domande dell'inizio (docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md): tutte le
+## risposte possibili coi loro tre mostri, i testi che ci stanno, i due giri interi (sì e no) coi tasti e
+## la sciarpa che arriva addosso al domatore della partita.
+## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_questions.tscn -- --quit-at-end
+## Con lo schermo finto: --shots=<cartella> [--alone] fotografa ogni pagina, --tour [--alone] la gioca con
+## calma, da filmare con --write-movie.
+
+const EXPECTED: int = 27
+const SCREEN: Rect2 = Rect2(40.0, 40.0, 1840.0, 1000.0)
+
+@onready var _questions: QuestionsScreen = $Main/Questions
+@onready var _select: ZonesSquadSelect = $Main/SquadSelect
+@onready var _tamer: Tamer = $Main/Tamer
+@onready var _sounds: SoundSystem = $Main/Sounds
+
+var _state: QuestionsState
+var _config: QuestionsConfig
+var _shots: String = ""
+var _checks: int = 0
+var _failures: int = 0
+var _errors: ScriptErrors = ScriptErrors.new()
+
+
+func _enter_tree() -> void:
+	OS.add_logger(_errors)
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	_config = _questions.config
+	await _frames(5)
+	for arg: String in args:
+		if arg.begins_with("--shots="):
+			_shots = arg.trim_prefix("--shots=")
+	if not _shots.is_empty() or args.has("--tour"):
+		# Si disegna solo per le foto (vuole --fixed-fps 60: il gioco va avanti lo stesso).
+		RenderingServer.render_loop_enabled = _shots.is_empty()
+		await _show(args.has("--alone"))
+		get_tree().quit()
+		return
+	_point_checks()
+	_check("entrando qui si apre il buio, non la schermata dei mostri", _questions.is_open() and not _select._screen.visible)
+	_check("nel buio non c'è musica", not _sounds._music.playing)
+	await _loving_round()
+	await _alone_round()
+	OS.remove_logger(_errors)
+	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
+	if _checks != EXPECTED:
+		_check("i controlli sono tutti", false, "%d su %d" % [_checks, EXPECTED])
+	print("LE DOMANDE: %d controlli, %d sbagliati" % [_checks, _failures])
+	if args.has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+# --- I punti ---------------------------------------------------------------------------------
+
+func _point_checks() -> void:
+	var roster: Array[MonsterData] = _questions.roster.monsters
+	var scored: Array[QuestionData] = _config.questions.filter(func(one: QuestionData) -> bool: return not one.answers[0].lines.is_empty())
+	var seen: Dictionary[MonsterData, int] = {}
+	var right: bool = scored.size() == 3
+	var recent: bool = true
+	var rounds: int = 0
+	for a: AnswerData in scored[0].answers:
+		for b: AnswerData in scored[1].answers:
+			for c: AnswerData in scored[2].answers:
+				var given: Array[AnswerData] = [a, b, c]
+				var three: Array[MonsterData] = _config.suggest(given, roster)
+				rounds += 1
+				right = right and three.size() == 3 and three[0] != three[1] and three[1] != three[2] and three[0] != three[2]
+				var points: Callable = func(line: MonsterData) -> int: return given.filter(func(one: AnswerData) -> bool: return one.lines.has(line)).size()
+				for line: MonsterData in three:
+					seen[line] = seen.get(line, 0) + 1
+					right = right and points.call(line) > 0
+				right = right and points.call(three[0]) >= points.call(three[1]) and points.call(three[1]) >= points.call(three[2])
+				# Senza pareggi rotti dai punti, davanti c'è chi viene dall'ultima risposta.
+				if points.call(three[0]) == 1:
+					recent = recent and c.lines.has(three[0]) and c.lines.has(three[1])
+	_check("tutte le 64 combinazioni danno tre mostri diversi, dai punti più alti", right and rounds == 64)
+	_check("a pari punti vince la risposta più recente", recent)
+	_check("ognuna delle 8 linee può uscire, e nessuna esce sempre", seen.size() == 8 and seen.values().min() >= 12 and seen.values().max() <= 36, str(seen.values()))
+	_check("le sciarpe sono otto, più quella nera", _config.scarves.size() == 8 and not _config.scarves.has(_config.alone_scarf))
+
+
+# --- Un giro intero --------------------------------------------------------------------------
+
+func _loving_round() -> void:
+	await _until_asking()
+	_check("la prima domanda", _state.text == "Ami qualcuno in questo mondo?" and _state.count() == 2, _state.text)
+	_check_fits("la prima domanda")
+	await _key(KEY_ESCAPE)
+	_check("Esc non fa niente", _questions.is_open() and _state.beat == QuestionsState.Beat.ASKING)
+	await _answer(0)
+	await _until_asking()
+	_check("chi ama sceglie fra otto colori", _state.kind == QuestionsState.Kind.SCARVES and _state.count() == 8 and _state.text.contains("quale colore"))
+	_check_fits("le sciarpe")
+	await _answer(4)
+	await _until_asking()
+	_check("il domatore ha addosso la sua sciarpa", _state.has_tamer and _wears(_questions.view()._tamer_view.model(), _config.scarves[4].cloth))
+	var fits: bool = true
+	for k: int in _config.questions.size():
+		fits = fits and _fits()
+		if k == 3:
+			_check("l'ultima domanda parla di chi ama", _state.text.contains("chi ami"), _state.text)
+		# Metto in mezzo, senza nessuno, da qualcuno: Gocciolo tre volte.
+		await _answer([0, 0, 1, 2][k])
+		await _until_asking()
+	_check("le altre domande ci stanno e niente si copre", fits)
+	_check("escono tre mostri, e il primo è quello con più punti", _state.kind == QuestionsState.Kind.MONSTERS and _state.count() == 3 and _state.monsters[0].name_at(0) == "Gocciolo", str(_state.monsters.map(func(one: MonsterData) -> String: return one.name_at(0))))
+	_check_fits("i mostri")
+	var second: MonsterData = _state.monsters[1]
+	await _answer(1)
+	await _until(func() -> bool: return not _questions.is_open())
+	await _frames(3)
+	_check("si arriva alla classe, col mostro scelto", _select._screen.visible and _select.step_now() == FirstState.Step.CLASS and _select.roster.monsters[_select.current_monster()] == second and _select.can_start(), "%d, %s" % [_select.step_now(), _select.status_text()])
+	_check("la musica torna", _sounds._music.playing)
+	await _key(KEY_ENTER)
+	await _frames(10)
+	_check("si parte da soli con lui", ($Main/Squad as Squad).monsters.size() == 1 and ($Main/Squad as Squad).monsters[0] == second)
+	_check("in partita il domatore ha quella sciarpa", _wears(_tamer._model, _config.scarves[4].cloth))
+	var look: TamerLook = SquadSelect._look
+	_check("coi set del guardaroba la sciarpa resta la sua", _with_set(look).scarf(_select.roster.classes[0], _select.wardrobe) == _config.scarves[4].cloth)
+
+
+func _alone_round() -> void:
+	_questions.open()
+	await _until_asking()
+	await _answer(1)
+	await _until(func() -> bool: return _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.SAYING)
+	await _key(KEY_ENTER)
+	_check("\"Mi dispiace.\" non si salta", _state.text == "Mi dispiace." and _state.beat == QuestionsState.Beat.SAYING)
+	await _until_asking()
+	_check("c'è solo la sciarpa nera", _state.count() == 1 and _state.scarves[0] == _config.alone_scarf)
+	await _answer(0)
+	for k: int in 4:
+		await _until_asking()
+		if k == 3:
+			_check("l'ultima domanda non parla di chi ama", _state.text.begins_with("Se qualcuno"), _state.text)
+			_check_fits("l'ultima domanda di chi non ama nessuno")
+		await _click(k % _state.count())
+	await _until_asking()
+	_check("anche così i mostri sono tre", _state.count() == 3 and _state.scarf == _config.alone_scarf)
+
+
+func _with_set(look: TamerLook) -> TamerLook:
+	var other: TamerLook = look.copy()
+	other.put_all(_select.wardrobe.sets[5])
+	return other
+
+
+# Il corpo cucito ha proprio quella sciarpa: il suo quarto del foglio è lo stesso disegno.
+func _wears(model: TamerModel, scarf: Texture2D) -> bool:
+	var own: Image = scarf.get_image()
+	own.clear_mipmaps()
+	own.convert(Image.FORMAT_RGBA8)
+	var sheet: Image = model.cloth.get_image()
+	sheet.clear_mipmaps()
+	var side: int = own.get_width()
+	return sheet.get_width() == side * 2 and sheet.get_region(Rect2i(TamerOutfit._corner(0) * side, Vector2i.ONE * side)).get_data() == own.get_data()
+
+
+# --- Cosa ci sta -----------------------------------------------------------------------------
+
+func _fits() -> bool:
+	var text: Rect2 = _questions.view().text_box()
+	var good: bool = SCREEN.encloses(text)
+	for k: int in _state.count():
+		var own: Rect2 = _questions.view().spot(k)
+		good = good and SCREEN.grow(40.0).encloses(own)
+		if _state.kind == QuestionsState.Kind.ANSWERS:
+			good = good and not own.intersects(text)
+		for other: int in k:
+			good = good and not own.grow(-2.0).intersects(_questions.view().spot(other))
+	return good
+
+
+func _check_fits(what: String) -> void:
+	_check("%s: ci sta tutto e niente si copre" % what, _fits(), str(_questions.view().text_box()))
+
+
+# --- Da guardare -----------------------------------------------------------------------------
+
+func _show(is_alone: bool) -> void:
+	var picks: PackedInt32Array = [1, 0, 3, 0, 2, 2, 1] if is_alone else [0, 2, 0, 0, 1, 2, 1]
+	var calm: bool = _shots.is_empty()
+	for page: int in picks.size():
+		if not calm and page == 2:
+			await _until(func() -> bool: return _state.kind == QuestionsState.Kind.TAMER and _state.time > 1.9)
+			await _shot("%d_domatore" % page)
+		await _until_asking()
+		await _seconds(1.1 if calm or _state.kind != QuestionsState.Kind.MONSTERS else 3.0)
+		if _state.kind == QuestionsState.Kind.MONSTERS and calm:
+			await _seconds(2.0)
+		if not calm:
+			await _shot("%d_a" % page)
+		while _state.looked != picks[page]:
+			await _key(KEY_S if _state.kind == QuestionsState.Kind.ANSWERS else KEY_D)
+			await _seconds(0.55 if calm else 0.05)
+		await _seconds(0.9)
+		if not calm:
+			await _shot("%d_b" % page)
+		await _key(KEY_ENTER)
+	await _until(func() -> bool: return not _questions.is_open())
+	await _seconds(2.5)
+	if not calm:
+		await _shot("9_classe")
+	await _key(KEY_ENTER)
+	await _seconds(3.5)
+	if not calm:
+		await _shot("9_partita")
+
+
+func _shot(what: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await _frames(5)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_shots, what])
+	RenderingServer.render_loop_enabled = false
+
+
+# --- Attrezzi --------------------------------------------------------------------------------
+
+func _until_asking() -> void:
+	await _until(func() -> bool: return _state.beat == QuestionsState.Beat.ASKING and _state.time > 0.4)
+
+
+func _until(when: Callable) -> void:
+	for k: int in 1500:
+		_state = _questions.state()
+		if when.call():
+			return
+		await get_tree().process_frame
+	_check("si va avanti", false, "pagina %d, momento %d" % [_questions._page, _state.beat])
+
+
+func _answer(which: int) -> void:
+	while _state.looked != which:
+		await _key(KEY_D)
+	await _key(KEY_ENTER)
+
+
+func _click(which: int) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = _questions.view().spot(which).get_center()
+	_questions._input(event)
+	await _frames(2)
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _seconds(length: float) -> void:
+	await get_tree().create_timer(length).timeout
+
+
+func _frames(count: int) -> void:
+	for k: int in count:
+		await get_tree().process_frame
+
+
+func _check(what: String, right: bool, detail: String = "") -> void:
+	_checks += 1
+	_failures += 0 if right else 1
+	print("%s %s%s" % ["[ok]" if right else "[NO]", what, "" if detail.is_empty() else " (%s)" % detail])

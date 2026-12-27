@@ -31,6 +31,8 @@ var _errors: ScriptErrors = ScriptErrors.new()
 
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
+	# Le domande hanno la loro prova (test_questions.tscn).
+	($Main/SquadSelect as ZonesSquadSelect).questions_first = false
 	var draw: ZonesDraw = $Main/ZonesDraw
 	draw.with_events = false
 	draw.with_storm = false

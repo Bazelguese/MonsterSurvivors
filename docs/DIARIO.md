@@ -5554,3 +5554,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretti anche due testi: il patto diceva "va in riserva" pure quando il nuovo entra in campo; una creatura che aspetta non ha più un conto alla rovescia assurdo.
 - Misure, col bot: a terra in 7-94 secondi, quasi tutti fra 10 e 45; più lenti Gocciolo e Germolo.
 - Aperto: il giudizio di Davide. Lo Stratega da solo non carica l'All-Out, perché la sua regola vuole mostri diversi: da decidere. La creatura non è segnata sulla mappa (M). Il Raduno può offrire la stessa linea già presa. Prima roccaforte, duello con un mostro e Q2-Q5: fermi.
+
+## 2026-12-27 — Le domande dell'inizio, prima versione giocabile
+- Fatto, nella prova del tasto O (Davide: "io volevo vedere la parte delle domande"): buio, "Ami qualcuno in questo mondo?", otto sciarpe colorate per chi dice sì, "Mi dispiace." e quella nera per chi dice no, il domatore che se la trova addosso, quattro domande, tre mostri che escono dal buio, e poi dritti alla classe. La sciarpa resta in partita e nel duello. Testi e tempi sono in `data/config/questions.tres`.
+- Scelte di Claude, da confermare: i cinque colori nuovi (rosa, giallo, verde, blu, bianco); il domatore si vede col cappuccio finché non si sceglie la classe; V porta fuori anche dalle domande, finché è una prova.
+- Aperto: il giudizio di Davide su testi e aspetto. Non si salva niente: le domande tornano ogni volta che si entra con O. I menu non prendono ancora il colore della sciarpa, e tornando indietro si può scegliere uno qualunque degli otto mostri (la collezione è un passo a parte).

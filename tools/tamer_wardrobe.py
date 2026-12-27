@@ -36,8 +36,11 @@ DATA = "data/tamer"
 SLOTS = ("body", "head", "hands", "dress")
 SHEET = 768          # il foglio di una figura intera: un quarto per pezzo
 MOST = dict(body=700, head=1500, hands=1100, dress=3000)   # triangoli
-# Il colore della sciarpa, uno per classe.
-SCARVES = dict(ochre=tm.SCARF, rust=hexes("170806 3a120b 662013 8f3520 b45a3b"), petrol=hexes("051013 0c2930 154952 286c75 55969a"))
+# I colori della sciarpa: prima i tre delle classi, poi quelli delle domande (l'ultima è di chi non ama nessuno).
+SCARVES = dict(ochre=tm.SCARF, rust=hexes("170806 3a120b 662013 8f3520 b45a3b"), petrol=hexes("051013 0c2930 154952 286c75 55969a"),
+               moss=hexes("0a0f05 1f2c0c 3f5518 66802c 94a850"), night=hexes("05070f 0f1a38 1c3266 325296 6a88bd"),
+               bone=hexes("1a1512 4a4038 857766 bcae98 e2d8c4"), rose=hexes("1c0d0e 5a2a30 96525a c9868c e6b3b0"),
+               sun=hexes("1f1503 57400a 9c7a18 d4ae35 efd377"), black=hexes("050506 0c0c0e 151518 222327 3b3d42"))
 
 
 # --- Oggi: le tre teste, i guanti, i due cappotti --------------------------------------------------

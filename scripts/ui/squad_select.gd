@@ -730,7 +730,7 @@ func _missing_monsters() -> String:
 
 # Cosa indossa il domatore: gli abiti della classe, un set, o pezzi di set diversi.
 func _worn_words() -> String:
-	if _look.is_plain():
+	if _look.wears_class():
 		return "gli abiti di classe"
 	return _look.sets[0].title if _look.is_whole() else "un po' di tutto"
 
