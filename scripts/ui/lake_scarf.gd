@@ -8,7 +8,7 @@ const SHADER: Shader = preload("res://shaders/lake_scarf.gdshader")
 ## Gli stessi dello shader.
 const POINTS: int = 56
 const ROWS: int = 150
-const SIDES: int = 10
+const SIDES: int = 18
 const THIN: float = 0.008
 
 ## Dove sta appesa, quanto è lunga e larga, quanta se n'è srotolata (0-1), quanto si muove.

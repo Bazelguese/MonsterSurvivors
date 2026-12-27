@@ -30,6 +30,16 @@ const vec3 TONE_LIGHT = vec3(0.80, 0.86, 0.94);
 
 varying vec3 facing;
 varying float half_wide;
+// Quanto la stoffa è raccolta (0 = aperta come un nastro, 1 = arrotolata attorno al collo).
+varying float bunched;
+
+// Le pieghe della stoffa raccolta: corrono per il lungo, si aprono e si richiudono (0 = in fondo, 1 = in cima).
+float pleat(vec2 at) {
+	float bend = sin(at.x * 7.0 + seed) * 0.9 + sin(at.x * 17.0 + seed * 2.0) * 0.5;
+	float big = abs(sin(at.y * 9.42478 + bend));
+	float small = abs(sin(at.y * 15.70796 - bend * 1.4 + 1.0));
+	return big * 0.7 + small * 0.3;
+}
 
 float dice(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7)) + seed) * 43758.5453);
@@ -59,6 +69,8 @@ void vertex() {
 	vec3 side = normalize(wide.xyz - way * dot(way, wide.xyz));
 	vec3 out_of = cross(side, way);
 	half_wide = middle.w;
+	bunched = smoothstep(0.12, 0.42, wide.w / max(middle.w, 0.001));
+	VERTEX.yz *= 1.0 + bunched * (pleat(vec2(VERTEX.x * len, UV.y)) - 0.62) * 0.42;
 	NORMAL = normalize(side * VERTEX.y / max(middle.w, 0.001) + out_of * VERTEX.z / max(wide.w, 0.001));
 	facing = NORMAL;
 	VERTEX = middle.xyz + side * VERTEX.y * middle.w + out_of * VERTEX.z * wide.w;
@@ -78,6 +90,9 @@ void fragment() {
 	float fall = dot(normalize(facing), normalize(mix(vec3(-0.35, 0.75, 0.6), vec3(-0.15, 1.0, -0.1), worn)));
 	float light = mix(0.30, 0.47, worn) + fall * mix(0.45, 0.26, worn) + (cloud(px * vec2(5.0, 16.0)) - 0.5) * 0.62 + (cloud(px * 34.0) - 0.5) * 0.20;
 	light += (mod(floor(spot.x * WEAVE) + floor(spot.y * WEAVE), 2.0) - 0.5) * 0.12;
+	// In fondo alle pieghe è scura, in cima prende luce.
+	float ridge = pleat(vec2(px.x, px.y / 0.6));
+	light += bunched * (smoothstep(0.10, 0.85, ridge) - 0.62) * 0.55;
 	vec3 color = light < 0.16 ? shades[0] : light < 0.40 ? shades[1] : light < 0.70 ? shades[2] : shades[3];
 	float bands = step(0.15, left) * step(left, 0.175) + step(0.105, left) * step(left, 0.12);
 	color = mix(color, shades[0] * 0.6, bands * 0.8);

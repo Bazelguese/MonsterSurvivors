@@ -26,6 +26,8 @@ const TAIL_ACROSS: Vector3 = Vector3(0.848, 0.530, 0.0)
 const OVER: float = 1.10
 ## Quanto dura lo strattone.
 const TUG: float = 0.26
+## Metà altezza e metà spessore dei giri finché sono larghi: una fascia che pende, non un tubo.
+const LOOSE: Vector2 = Vector2(0.078, 0.026)
 
 var _config: LakeConfig
 var _skeleton: Skeleton3D
@@ -142,7 +144,9 @@ func _lay_road(tight: float) -> void:
 	while turn <= WOUND_TO + 0.01:
 		var on: float = smoothstep(TAILS_AT - 50.0, TAILS_AT + 70.0, turn)
 		var frame: Transform3D = _around(turn, tight)
-		var size: Vector2 = (LOW.size as Vector2).lerp(HIGH.size, _upper(turn)) * lerpf(1.25, OVER, minf(tight, 1.0))
+		# Dove si ammucchia è più grossa, dove è tesa più sottile.
+		var heap: float = 1.0 + (0.20 * sin(deg_to_rad(turn * 1.7 + 40.0)) + 0.10 * sin(deg_to_rad(turn * 3.9))) * (1.0 - 0.7 * minf(tight, 1.0))
+		var size: Vector2 = LOOSE.lerp((LOW.size as Vector2).lerp(HIGH.size, _upper(turn)) * OVER, minf(tight, 1.0)) * Vector2(heap, 2.0 - heap)
 		_add(frame.origin, frame.basis.y, flat.lerp(size, on), on)
 		if turn < TAILS_AT:
 			_tails_mile = _road.size()
@@ -181,8 +185,11 @@ func _around(turn: float, tight: float) -> Transform3D:
 	for ring: Dictionary in [LOW, HIGH]:
 		var spot: Vector3 = Vector3(way.x * ring.rx, 0.0, way.z * ring.rz) * loose
 		spot = spot.rotated(Vector3(1.0, 0.0, 0.5).normalized(), deg_to_rad(ring.tilt)) + Vector3(0.0, ring.y, ring.z)
-		# Larga, davanti pende.
-		spot.y -= (0.035 + 0.035 * way.z) * (1.0 - tight)
+		# Larga, davanti pende sul petto e non è mai un cerchio perfetto.
+		var uneven: float = 1.0 + (0.10 * sin(deg_to_rad(turn * 2.3 + 70.0)) + 0.06 * sin(deg_to_rad(turn * 4.1))) * (1.0 - tight)
+		spot.x *= uneven
+		spot.z = (spot.z - ring.z) * uneven + ring.z
+		spot.y -= (0.030 + 0.055 * maxf(way.z, 0.0) * way.z - 0.012 * sin(deg_to_rad(turn * 3.1))) * (1.0 - tight)
 		spots.append(_carried(spot, ring.bones))
 	var close: Vector3 = spots[0].lerp(spots[1], up)
 	# Prima del collo: un giro largo che si stringe e sale.

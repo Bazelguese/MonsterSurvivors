@@ -81,7 +81,7 @@ extends Resource
 @export var seal_seconds: float = 5.75
 @export var sealed_seconds: float = 6.2
 ## Quanto sta larga attorno al collo prima che tiri, rispetto a stretta.
-@export var loose: float = 0.6
+@export var loose: float = 0.42
 ## Il giro largo attorno a lui: quanto più lontano comincia, e quanto passa più in basso.
 @export var wide_radius: float = 1.25
 @export var wide_drop: float = 0.22
