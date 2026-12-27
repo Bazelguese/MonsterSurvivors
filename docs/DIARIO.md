@@ -5778,4 +5778,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La schivata è un tuffo dalla parte opposta alla mano (prima si buttava proprio dove passava il braccio): lungo disteso, sbatte a terra, striscia, si ferma col guantone, resta su un ginocchio a riprendere fiato e si rialza mentre compare il nome.
 - Compenetrazioni, le cause trovate: il corpo del boss troppo vicino alla mano la spingeva oltre il punto (anche quando resta piantata, quindi pure nella tana); le lastre si alzavano addosso a chi si era buttato; allo stacco la mano ripartiva da terra. La stoffa del domatore ora si posa sul terreno invece di passarci sotto, quando è steso o in ginocchio.
 - Prova nuova in `--only=entrance` (ora 25): misura a ogni fotogramma lo spazio fra le ossa del domatore e braccia e mani del boss.
-- Aperto: il giudizio di Davide sul video nuovo e sui suoni.
+- Giudizio di Davide sul video nuovo: "Va bene, unisci". Dei suoni e degli fps sul suo PC non ha parlato.
