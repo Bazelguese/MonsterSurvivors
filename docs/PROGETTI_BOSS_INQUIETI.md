@@ -4,6 +4,8 @@ Chiesti da Davide il 2026-12-26, dopo i primi sei (`docs/PROGETTI_BOSS.md`), che
 
 **Scelta di Davide, 2026-12-27: "Mi piace la giostra e le maschere, gli altri no".** Di questi sei restano La Giostra e Il Coro. Il Fedele, La Sottana, L'Esca e La Veglia sono scartati (restano qui solo come memoria).
 
+**I due scelti sono approfonditi in `docs/PROGETTO_GIOSTRA_E_CORO.md`** (attacchi, momenti forti, suono, filmati): dove i due documenti non dicono la stessa cosa, vale quello.
+
 **Stato: i due scelti sono ancora bozze.** Nomi, storie, posti, elementi e regole sono proposte di Claude. Le figure sono bozze in 3D fotografate nella radura del duello; nel gioco non è cambiato niente. I primi sei restano da parte com'erano.
 
 Tavole in `docs/bozze/boss_inquieti/` (`insieme.jpg` li mostra tutti dalla stessa camera).

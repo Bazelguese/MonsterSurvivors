@@ -5117,3 +5117,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, tutte da confermare: nomi, storie, posti, elementi e regole nuove.
 - Scelto da Davide, 2026-12-27: "Mi piace la giostra e le maschere, gli altri no". Restano La Giostra e Il Coro, gli altri quattro di questa famiglia sono scartati.
 - Aperto: quali tenere dei primi sei, e quale dei due si fa per primo. Restano bozze ferme, più pesanti del tetto di 5000 triangoli, mai viste nella tana.
+
+## 2026-12-27 — La Giostra e Il Coro, approfonditi, con due filmati di prova
+
+- Davide: i primi sei boss restano in gioco ("Solo i senza sangue" erano gli scartati), dei due scelti vuole l'approfondimento; lo hanno convinto "tante facce che fissano" e "metà vita".
+- Fatto: `docs/PROGETTO_GIOSTRA_E_CORO.md` (attacchi uno per uno coi numeri di oggi di Sfinge e Lombrico, momenti forti, suono, rischi) e due filmati di 43 secondi con l'audio in `docs/bozze/giostra_e_coro/`. Figure rifatte a pezzi, mosse da un copione nella radura: usa e getta. Nel gioco non è cambiato niente.
+- Idee nuove di Claude, da confermare: il **posto vuoto** della Giostra, che si riempie col tuo mostro di legno quando va a terra; il **volto** del Coro a metà vita, che cambia espressione voltando le maschere; "chi guardano è chi colpiranno".
+- Aperto: il giudizio di Davide (anche sui suoni, che Claude non può ascoltare), e da quale si comincia. Aspettano comunque che L'ultimo domatore sia finito (altra chat, passo B6).
