@@ -74,6 +74,8 @@
 [ext_resource type="Resource" path="res://data/sounds/attack_fire.tres" id="burn"]
 [ext_resource type="Resource" path="res://data/sounds/moor_fire.tres" id="fire_near"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_map.gd" id="s_map"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_mark.gd" id="s_mark"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_story.gd" id="s_story"]
 [ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
 [ext_resource type="PackedScene" path="res://scenes/zones_branch.tscn" id="branch"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
@@ -406,6 +408,13 @@ back_scene = "res://scenes/moor.tscn"
 [node name="Reserve" parent="."]
 config = ExtResource("reserve_numbers")
 
+[node name="ZonesStory" type="Node" parent="."]
+script = ExtResource("s_story")
+
+[node name="StoryKeeper" parent="."]
+tells_elites = false
+keeps_first_only = true
+
 [node name="PauseMenu" parent="."]
 has_map = true
 has_relics = true
@@ -540,6 +549,11 @@ terrain = ExtResource("moor")
 [node name="ZonesPassageHud" type="Node" parent="."]
 script = ExtResource("s_passage_hud")
 config = ExtResource("zones")
+
+[node name="ZonesMark" type="CanvasLayer" parent="."]
+script = ExtResource("s_mark")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
 
 [node name="ZonesMap" type="CanvasLayer" parent="."]
 script = ExtResource("s_map")
@@ -1340,6 +1354,24 @@ chart = ExtResource("chart")
 [connection signal="map_wanted" from="PauseMenu" to="ZonesMap" method="on_map_wanted"]
 [connection signal="back_wanted" from="ZonesMap" to="PauseMenu" method="back"]
 [connection signal="moved" from="ZonesMap" to="Sounds" method="on_menu_moved"]
+[connection signal="marked" from="ZonesMap" to="Sounds" method="on_menu_chosen"]
+[connection signal="unmarked" from="ZonesMap" to="Sounds" method="on_back"]
+[connection signal="mark_wanted" from="ZonesMap" to="ZonesMark" method="on_mark_wanted"]
+[connection signal="mark_changed" from="ZonesMark" to="ZonesMap" method="on_mark_changed"]
+[connection signal="mark_moved" from="ZonesMark" to="Minimap" method="on_mark_moved"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesMark" method="on_run_drawn"]
+[connection signal="position_changed" from="Tamer" to="ZonesMark" method="on_tamer_position_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesMark" method="on_choosing_changed"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesMark" method="on_stronghold_freed"]
+[connection signal="stronghold_retaken" from="ZonesWar" to="ZonesMark" method="on_stronghold_retaken"]
+[connection signal="marchers_changed" from="ZonesWar" to="ZonesMark" method="on_marchers_changed"]
+[connection signal="states_changed" from="ZonesErrands" to="ZonesMark" method="on_errand_states_changed"]
+[connection signal="spots_changed" from="ZonesErrands" to="ZonesMark" method="on_errand_spots_changed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesMark" method="on_altars_changed"]
+[connection signal="event_shown" from="ZonesEvents" to="ZonesMark" method="on_event_shown"]
+[connection signal="storm_moved" from="ZonesStorm" to="ZonesMark" method="on_storm_moved"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesMark" method="on_arena_entered"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesMark" method="on_giant_surfaced"]
 [connection signal="look_chosen" from="SquadSelect" to="ZonesMap" method="on_look_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="ZonesMap" method="on_class_chosen"]
 [connection signal="run_clock_changed" from="RunSystem" to="ZonesMap" method="on_run_clock_changed"]
@@ -1378,6 +1410,17 @@ chart = ExtResource("chart")
 [connection signal="altars_changed" from="ZonesAltars" to="ZonesBranch" method="on_altars_changed"]
 [connection signal="descended" from="ZonesLair" to="ZonesBranch" method="on_descended"]
 [connection signal="surfaced" from="ZonesGiant" to="ZonesBranch" method="on_giant_surfaced"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesStory" method="on_run_drawn"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesStory" method="on_stronghold_freed"]
+[connection signal="stronghold_retaken" from="ZonesWar" to="ZonesStory" method="on_stronghold_retaken"]
+[connection signal="stronghold_entered" from="ZonesWar" to="ZonesStory" method="on_stronghold_entered"]
+[connection signal="stronghold_left" from="ZonesWar" to="ZonesStory" method="on_stronghold_left"]
+[connection signal="descended" from="ZonesLair" to="ZonesStory" method="on_descended"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesStory" method="on_relics_changed"]
+[connection signal="event_finished" from="ZonesEvents" to="ZonesStory" method="on_event_finished"]
+[connection signal="step_told" from="ZonesStory" to="StoryKeeper" method="on_step_told"]
+[connection signal="place_changed" from="ZonesStory" to="StoryKeeper" method="on_place_changed"]
+[connection signal="strongholds_changed" from="ZonesStory" to="StoryKeeper" method="on_strongholds_changed"]
 [connection signal="entrance_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_entrance_wanted"]
 [connection signal="rise_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_rise_wanted"]
 [connection signal="solids_built" from="Moor" to="ZonesEntrance" method="on_solids_built"]

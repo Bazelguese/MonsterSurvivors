@@ -30,6 +30,8 @@ signal aim_marks_changed(weak: PackedVector2Array, resist: PackedVector2Array)
 signal aim_elites_changed(positions: PackedVector2Array, heights: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, weak: PackedByteArray)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
+## Un mostro (source) ha dato un colpo più grosso di tutti quelli di prima.
+signal best_hit_changed(amount: float, source: int)
 ## I nemici sconfitti dall'ultimo avviso (al massimo uno a frame), uno per
 ## posto in tutti gli elenchi: chi ha dato il colpo finale (lo slot del mostro,
 ## o AttackInfo.SOURCE_SQUAD per l'All-Out, SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
@@ -501,6 +503,10 @@ var _type_bit: Dictionary = {}
 var _bit_color: Dictionary = {}  # dal bit di un elemento al suo colore
 # I colpi di questo frame, da comunicare tutti insieme.
 var _hit_positions: PackedVector2Array = PackedVector2Array()
+# Il colpo più grosso di un mostro fin qui, di chi, e se c'è da dirlo.
+var _best_hit: float = 0.0
+var _best_source: int = -1
+var _best_is_new: bool = false
 var _hit_amounts: PackedFloat32Array = PackedFloat32Array()
 var _hit_colors: PackedColorArray = PackedColorArray()
 var _hit_weak: PackedByteArray = PackedByteArray()
@@ -1460,6 +1466,10 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	_hp[i] -= damage
 	if _elite_id[i] >= 0 and _hit_source >= 0:
 		elite_damaged_by.emit(_elite_id[i], _hit_source, damage)
+	if damage > _best_hit and _hit_source >= 0:
+		_best_hit = damage
+		_best_source = _hit_source
+		_best_is_new = true
 	# Passo M33a: di vetro, un colpo che lo lascia sotto la soglia lo manda in frantumi.
 	if _m33a_on and _glass_left[i] > 0.0 and _hp[i] > 0.0 and _hp[i] < _kind_max_hp[_type[i]] * _glass_threshold[i]:
 		_hp[i] = 0.0
@@ -3771,6 +3781,9 @@ func _update_enemies(sim_delta: float) -> void:
 		_died_positions.clear()
 		_died_heights.clear()
 		_died_colors.clear()
+	if _best_is_new:
+		_best_is_new = false
+		best_hit_changed.emit(_best_hit, _best_source)
 	if not _hit_positions.is_empty():
 		enemies_hit.emit(_hit_positions, _hit_amounts, _hit_colors, _hit_weak)
 		_hit_positions.clear()

@@ -5551,6 +5551,55 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
 
+## 2026-12-27 — Interfaccia: scritte che si coprivano, e la proposta per le schermate che mancano
+
+- Davide ha chiesto una pagina con tutte le schermate da commentare, poi: "partiamo dalle tue note".
+- Corretto: con la scheda di Tab il tasto e i comandi della telecamera lasciano il posto; mentre si sceglie spariscono anche All-Out e orologio, che finivano sotto "Rimescola" e i titoli; "Rifiuta" nel patto non sale più sull'arco della vita (`HudCorner.clear_right`: un comando in basso a destra di una schermata di scelta passa da lì).
+- Proposta, da approvare: titolo, "Chi ti segue?", guardaroba e fine della partita, in `docs/superpowers/specs/2026-12-27-schermate-mancanti-design.md`, passi F1-F4, bozzetti 9-13.
+- Aperto: il suo ok sulla proposta e le sue note sulla pagina.
+
+## 2026-12-27 — Interfaccia, passo F1: la fine della partita
+
+- Davide: "Va bene, fai F1". Al posto del foglio coi dati tecnici e di "SCONFITTA" / "VITTORIA" c'è il racconto della partita: "La notte" se è persa, "L'alba" se è vinta. La strada fatta con le tappe al loro minuto, tre numeri (nemici battuti, roccaforti liberate, il colpo più grosso e di chi), la squadra com'era alla fine e cosa fare adesso. Vale in brughiera, arena e canyon, e dopo il duello racconta partita e duello insieme.
+- Scelte di Claude: di sette tappe ce n'è sempre un po' di tutti i generi e le altre si contano in fondo; si raccontano solo gli eventi riusciti; un cimelio rubato e ripreso si racconta una volta; l'All-Out non conta come colpo più grosso, perché è di tutti; nella brughiera la prima voce è "Riparti con Scintillo" (il primo mostro), perché lì gli altri si scelgono di nuovo.
+- I dati tecnici continuano a finire nel file del registro e nel pannello Output. Il duello di prova (tasto B) finisce come prima, perché non c'è una partita da raccontare.
+- Verificato: `test_end_screen` (63 controlli; 180 finali diversi, da 1 a 15 tappe e da 1 a 6 mostri, senza niente che si copra), la schermata nella brughiera vera, nell'arena e dopo il duello, guardata in foto e in filmato; una ventina di prove toccate; le impronte dell'orda sono uguali al ramo principale; una partita automatica dell'arena fino alla fine del duello.
+- Aperto: il giudizio di Davide. Poi F2 ("Chi ti segue?"), F3 (guardaroba) e F4 (titolo, che porta anche la voce "Torna al titolo").
+
+## 2026-12-27 — Interfaccia: la mappa come un libro, bozzetto e proposta
+
+- Davide: la mappa deve essere un libro low poly che il personaggio apre, con la mano che segue il mouse, il clic che traccia una posizione e una mappa più bella; il quadrato giallastro (Ginestra in fiore) è brutto.
+- Fatto: bozzetto coi pezzi veri del gioco (`docs/bozze/interfaccia/14_mappa_libro.jpg`) e proposta in tre passi L1-L3, `docs/superpowers/specs/2026-12-27-mappa-libro-design.md`. Nel gioco non c'è ancora niente.
+- Aperto: il suo ok, e il giudizio sulla fine della partita (F1).
+
+## 2026-12-27 — La mappa è un libro, passo L1: il libro e la pagina
+
+- Chiesto da Davide ("un libro low poly che il personaggio apre... low poly con pop up molto figo") e approvato sul bozzetto. Fatto L1: la mappa della brughiera è un libro aperto in 3D, con le costruzioni vere in piedi su un cartoncino, i nemici di carta (tanti quanti sono), il domatore ritagliato, gettoni per attività, altari ed eventi, nuvola coi fulmini, strade libere cucite. Il quarto che cambia non è più un rettangolo: sono cespugli, fiamme, acqua o rovi. La colonna di destra è uguale a prima, e non manca nessuna informazione.
+- Forno nuovo `tools/book_model.py` (prende le costruzioni dalla brughiera vera). Verificato: prova della mappa 57 controlli a posto, su 150 partite i nomi non si coprono e nessuno sta sopra il luogo di un altro; zone dello schermo 64, pausa 69, squadra 56, cimeli 41, fine partita (aspetto) 13.
+- Aperto: il giudizio di Davide su L1, e i suoi fps a mappa aperta (qui non c'è scheda grafica). Poi L2 (il domatore apre il libro, la mano segue il mouse) e L3 (clic, strada tracciata, segnalino).
+
+## 2026-12-27 — La mappa è un libro, passo L2: l'apertura e le mani
+
+- Davide: "Va bene, fai L2". Premendo M si vede il domatore, vestito com'è in partita, che regge il libro e lo apre; la telecamera gli passa sopra la spalla e scende sulla pagina mentre i luoghi si alzano. Un secondo e mezzo la prima volta, 0,8 le altre; un tasto o un clic la saltano; Esc chiude in 0,28. Poi l'indice della sua mano fa da puntatore, col mouse e coi tasti.
+- Corretto da Davide mentre lo costruivo: il braccio modellato a parte era "ridicolo, non assomiglia per nulla a quello in game". Ora è il braccio vero del modello, con guanto, manica e luce della partita, per le tre classi e i dodici set. E "una mano lo deve tenere da sotto": la sinistra ha le dita sotto la copertina e solo il pollice sulla pagina.
+- Scelte di Claude: la seconda apertura è più corta; la sinistra resta sempre in vista a reggere il libro; sulla pagina la freccia del mouse sparisce e torna fuori dal libro; la manica è più lunga del vero, se no in cima alla pagina il braccio finirebbe prima del bordo dello schermo.
+- Verificato: prova della mappa 73 controlli (durata, salto, chiusura, indice a un pixel dal mouse, braccio sempre dal basso, mani diverse per ogni set, sinistra sotto il libro) più quello degli errori in ogni parte; zone dello schermo 64, pausa 69, squadra 56, shader pronti 5; una partita automatica di 400 secondi coi menu.
+- Aperto: il giudizio di Davide su L2 e i suoi fps a mappa aperta. Il braccio copre quello che ha sotto finché non lo si sposta. Poi L3 (clic, strada tracciata, segnalino).
+
+## 2026-12-27 — La mappa è un libro, L2 corretto: solo la mano, e la sinistra che resta sotto
+
+- Davide, visto il filmato: "il braccio nel primo secondo si vede che si toglie da sotto e poi ricompare strano", "l'altro braccio si allunga troppo, continua a sembrare ridicolo, magari sostituisci il cursore col modello della mano equipaggiata".
+- La sinistra è adesso quella vera del domatore: resta sotto il libro mentre il corpo si tira indietro. La destra lascia il libro, e al posto della freccia c'è la mano col guanto di quello che indossa, su tutto lo schermo; segue il mouse senza ritardo.
+- Scelte di Claude: quello che è troppo vicino alla camera si dissolve a quadretti (coi copricapi di certi set la testa copriva la pagina); un guanto con le campanelle sta un po' più in basso, se no bucherebbe la pagina.
+- Verificato: prova della mappa 75 controlli (la sinistra sotto il libro a ogni fotogramma, nessun guanto che buca la pagina, il cursore mai più lungo di 280 pixel), foto coi dodici set. Aperto: giudizio e fps di Davide, poi L3.
+
+## 2026-12-27 — La mappa è un libro, passo L3: il segno
+
+- Davide: "Va bene, fai L3". Un clic (o Invio) su un luogo, un evento, un'attività o un punto qualunque della pagina ci pianta una bandierina, e un filo si stende lungo la strada dai piedi del domatore. In partita la bandierina è sul radar (sul bordo, se è lontana) e una freccia ocra a terra dice da che parte andare. Un clic sullo stesso posto, o sulla bandierina, lo toglie; arrivando sparisce da solo.
+- Scelte di Claude, da confermare: la freccia a terra (Davide aveva chiesto solo il segnalino); uno alla volta; la strada segue i sentieri, taglia nell'erba se allungano troppo e gira al largo dalle roccaforti nemiche; il segno segue ciò che si muove e sparisce se quella cosa finisce; il filo è più chiaro delle strade libere; i nomi si spostano per non coprire la bandierina.
+- Verificato: prova della mappa 114 controlli (300 strade a caso; da un luogo all'altro il 91% è sui sentieri; clic, tasti, radar, freccia, arrivo), zone dello schermo 64, schermo pulito nel Focus 16, radar 23, pausa 69, attività 45, shader pronti; nel filmato il domatore arriva alla bandierina seguendo solo la freccia.
+- Aperto: il giudizio di Davide su L3 e i suoi fps a mappa aperta. Il piano L1-L3 è finito.
+
 ## 2026-12-27 — L'ingresso del boss nella tana (passo E1)
 
 - Davide, dopo aver giocato: il boss "non può essere già presente in tana… deve spawnare in qualche modo", con una cutscene, poi una per il passaggio al duello. Esce "dalla terra". La prima proposta l'ha bocciata ("molto debole… qualcosa di molto cinematografico alla dark souls… la maschera non si deve aprire"); alla seconda: "BRAVISSIMO! Costruisci pure!".

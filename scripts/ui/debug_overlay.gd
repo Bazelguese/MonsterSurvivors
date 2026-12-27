@@ -6,6 +6,8 @@ extends CanvasLayer
 
 ## Se il pannello si vede già all'avvio.
 @export var start_visible: bool = false
+## Se scrive in grande che la partita è persa (nel gioco vero lo racconta EndScreen).
+@export var tells_end: bool = true
 
 @onready var _panel: Control = $Panel
 @onready var _label: Label = %Text
@@ -70,7 +72,7 @@ func _process(delta: float) -> void:
 		"R: ricomincia",
 		"F1: nasconde questo pannello",
 	]))
-	_ko_label.visible = _tamer_dead
+	_ko_label.visible = _tamer_dead and tells_end
 
 
 ## Da collegare al segnale life_changed di MonsterHealth.

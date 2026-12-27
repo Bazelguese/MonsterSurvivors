@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Torre caduta"
+article = "la"
 landmark = 3
 center = Vector2(5, 10)
 radius = 29.0
