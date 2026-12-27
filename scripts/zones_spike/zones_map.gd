@@ -1,7 +1,7 @@
 class_name ZonesMap
 extends CanvasLayer
-## La mappa della brughiera (passo I3 dell'interfaccia): M, o "Mappa" dalla pausa. Un plastico della
-## terra vera, a sinistra (ZonesMapBoard), e di fianco tutto quello che si sa di ciò che si guarda
+## La mappa della brughiera (passo I3 dell'interfaccia): M, o "Mappa" dalla pausa. Un libro aperto
+## coi pop-up, a sinistra (ZonesMapBoard), e di fianco tutto quello che si sa di ciò che si guarda
 ## (ZonesMapPage). Il gioco intanto è fermo. Quando aprirla e chiuderla lo decide PauseMenu; qui
 ## stanno lo stato, che arriva dai segnali, e lo sguardo: WASD, Tab, mouse.
 
@@ -65,11 +65,18 @@ func _ready() -> void:
 	set_process(false)
 
 
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+
+
 func _process(delta: float) -> void:
 	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if _is_open else 0.0, delta / CONFIG.fade_seconds)
 	_board.advance(delta)
+	# Coperto del tutto, il mondo della partita non serve disegnarlo.
+	get_viewport().disable_3d = _is_open and _root.modulate.a >= 1.0
 	if not _is_open and _root.modulate.a <= 0.0:
 		visible = false
+		_board.stop()
 		_figure.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_tamer.process_mode = Node.PROCESS_MODE_DISABLED
 		set_process(false)
@@ -254,6 +261,8 @@ func on_look_chosen(look: TamerLook) -> void:
 
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_tamer.wear_look(_look, tamer_class)
+	# Sul libro è un omino di carta: l'ombra gliela fa la lanterna.
+	_tamer.shade(&"shadow_color", Color.TRANSPARENT)
 
 
 func on_run_clock_changed(elapsed: float, duration: float) -> void:
@@ -371,15 +380,15 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 
 # --- Disegno ----------------------------------------------------------------------------------
 
-# Il buio attorno al plastico, un po' più chiaro dove c'è lui.
+# Il buio attorno al libro, appena più chiaro dove c'è lui.
 func _night() -> TextureRect:
 	var dark: GradientTexture2D = GradientTexture2D.new()
 	dark.fill = GradientTexture2D.FILL_RADIAL
 	dark.fill_from = Vector2(0.35, 0.5)
 	dark.fill_to = Vector2(1.0, 0.75)
 	dark.gradient = Gradient.new()
-	dark.gradient.set_color(0, Color(0.105, 0.137, 0.145))
-	dark.gradient.set_color(1, Color(0.024, 0.031, 0.039))
+	dark.gradient.set_color(0, Color(0.062, 0.066, 0.075))
+	dark.gradient.set_color(1, Color(0.016, 0.018, 0.024))
 	var rect: TextureRect = TextureRect.new()
 	rect.texture = dark
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE

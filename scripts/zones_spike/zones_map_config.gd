@@ -1,33 +1,73 @@
 class_name ZonesMapConfig
 extends Resource
-## Le misure della mappa (docs/superpowers/specs/2026-12-26-interfaccia-brughiera-design.md): il
-## plastico, la colonna a destra e i tempi. La camera del plastico la usano sia il forno che lo
-## fotografa (tools/moor_map.py) sia la mappa: chi la cambia risforna.
+## Le misure della mappa, un libro aperto coi pop-up
+## (docs/superpowers/specs/2026-12-27-mappa-libro-design.md): camera, luce, figure di carta, nomi,
+## colonna a destra e tempi. Le quote sono in unità del libro (tools/book_model.py).
 
-@export_group("Camera del plastico")
+@export_group("Camera")
 @export var fov: float = 30.0
-@export var tilt: float = 50.0
-@export var distance: float = 950.0
-## Il punto della brughiera al centro dello schermo.
-@export var look_at: Vector2 = Vector2(118.0, 18.0)
+@export var tilt: float = 52.0
+@export var distance: float = 11.3
+## Il punto della pagina al centro dello schermo.
+@export var look_at: Vector2 = Vector2(1.28, 0.12)
 
-@export_group("Miniature")
-## Quanto è largo un luogo sullo schermo, e quanto un luogo senza esercito.
-@export var place_width: float = 208.0
-@export var quiet_width: float = 128.0
-@export var lair_width: float = 240.0
-## Guardato: di quanto cresce e di quanto si alza (pixel).
-@export var looked_size: float = 1.28
-@export var looked_rise: float = 22.0
+@export_group("Luce")
+## La lanterna: da dove viene e dove punta, quanto è forte e larga.
+@export var lamp_at: Vector3 = Vector3(-4.6, 6.0, 1.9)
+@export var lamp_to: Vector3 = Vector3(0.2, 0.0, 0.0)
+@export var lamp_color: Color = Color(1.0, 0.86, 0.7)
+@export var lamp_energy: float = 6.6
+@export var lamp_angle: float = 44.0
+@export var night_color: Color = Color(0.42, 0.52, 0.66)
+@export var night_energy: float = 0.36
+@export var lair_color: Color = Color(1.0, 0.25, 0.6)
+@export var lair_energy: float = 0.75
+## Quanto brilla la tana, chiusa e aperta.
+@export var lair_shut: float = 0.12
+@export var lair_open: float = 0.8
+
+@export_group("Luoghi")
+## Il colore del cartoncino: dei nemici, libero, senza esercito, la tana.
+@export var held_card: Color = Color(0.235, 0.18, 0.227)
+@export var free_card: Color = Color(0.275, 0.376, 0.282)
+@export var quiet_card: Color = Color(0.36, 0.345, 0.31)
+@export var lair_card: Color = Color(0.235, 0.157, 0.204)
+## La tinta delle costruzioni di un luogo libero (alfa = quanta), e quanto è più piccolo un luogo senza esercito.
+@export var free_tint: Color = Color(0.78, 1.0, 0.8, 0.8)
+@export var quiet_size: float = 0.8
+## Guardato: di quanto cresce e di quanto si alza.
+@export var looked_size: float = 1.12
+@export var looked_rise: float = 0.1
 @export var follow: float = 11.0
-## Gli occhi: quanti nemici per ogni paio, quante paia al massimo.
-@export var eyes_each: float = 60.0
-@export var eyes_most: int = 14
+
+@export_group("Figure di carta")
+## Quanti nemici per ogni figura, quante figure al massimo; quanto sono alte loro, il guardiano, il domatore e la Quercia.
+@export var enemies_each: float = 80.0
+@export var enemies_most: int = 11
+@export var enemy_tall: float = 0.2
+@export var guardian_tall: float = 0.36
+@export var tamer_tall: float = 0.6
+@export var oak_tall: float = 0.72
+## Di quanto sono piegate indietro, perché da sopra si vedano intere.
+@export var lean: float = 24.0
+## I gettoni di attività, altari ed eventi.
+@export var token_size: float = 0.19
+@export var event_size: float = 0.30
+@export var token_looked: float = 1.4
+
+@export_group("Quarto e temporale")
+## Quanti pezzi di carta ha il quarto che cambia, e quanto sono grandi: ginestra, fuoco, acqua, rovi.
+@export var quarter_counts: PackedInt32Array = PackedInt32Array()
+@export var quarter_sizes: PackedFloat32Array = PackedFloat32Array()
+## Di quanto crescono quando lo si guarda.
+@export var quarter_grown: float = 1.45
+@export var cloud_lift: float = 0.62
+@export var cloud_size: float = 0.75
 
 @export_group("Colonna a destra")
-@export var page_left: float = 1335.0
+@export var page_left: float = 1372.0
 @export var page_top: float = 196.0
-@export var page_width: float = 525.0
+@export var page_width: float = 488.0
 @export var page_bottom: float = 1010.0
 @export var title_size: int = 108
 @export var lead_size: int = 36
@@ -36,8 +76,9 @@ extends Resource
 ## Sotto questa grandezza niente si scrive.
 @export var least_size: int = 19
 
-@export_group("Nomi sul plastico")
-@export var name_size: int = 32
+@export_group("Cartellini")
+@export var name_size: int = 27
+@export var small_name_size: int = 22
 @export var name_gap: float = 5.0
 
 @export_group("Tempi e mouse")
@@ -47,9 +88,9 @@ extends Resource
 @export var mouse_reach: float = 46.0
 
 
-## Dove si vede un punto della brughiera, in pixel di uno schermo grande così.
-func spot_of(at: Vector2, frame: Vector2) -> Vector2:
-	var seen: Vector3 = view().affine_inverse() * Vector3(at.x, 0.0, at.y)
+## Dove si vede un punto del libro, in pixel di uno schermo grande così.
+func spot_of(at: Vector3, frame: Vector2) -> Vector2:
+	var seen: Vector3 = view().affine_inverse() * at
 	var zoom: float = frame.y * 0.5 / tan(deg_to_rad(fov) * 0.5)
 	return frame * 0.5 + Vector2(seen.x, -seen.y) * zoom / -seen.z
 

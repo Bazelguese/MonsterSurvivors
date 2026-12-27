@@ -5565,3 +5565,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: la mappa deve essere un libro low poly che il personaggio apre, con la mano che segue il mouse, il clic che traccia una posizione e una mappa più bella; il quadrato giallastro (Ginestra in fiore) è brutto.
 - Fatto: bozzetto coi pezzi veri del gioco (`docs/bozze/interfaccia/14_mappa_libro.jpg`) e proposta in tre passi L1-L3, `docs/superpowers/specs/2026-12-27-mappa-libro-design.md`. Nel gioco non c'è ancora niente.
 - Aperto: il suo ok, e il giudizio sulla fine della partita (F1).
+
+## 2026-12-27 — La mappa è un libro, passo L1: il libro e la pagina
+
+- Chiesto da Davide ("un libro low poly che il personaggio apre... low poly con pop up molto figo") e approvato sul bozzetto. Fatto L1: la mappa della brughiera è un libro aperto in 3D, con le costruzioni vere in piedi su un cartoncino, i nemici di carta (tanti quanti sono), il domatore ritagliato, gettoni per attività, altari ed eventi, nuvola coi fulmini, strade libere cucite. Il quarto che cambia non è più un rettangolo: sono cespugli, fiamme, acqua o rovi. La colonna di destra è uguale a prima, e non manca nessuna informazione.
+- Forno nuovo `tools/book_model.py` (prende le costruzioni dalla brughiera vera). Verificato: prova della mappa 57 controlli a posto, su 150 partite i nomi non si coprono e nessuno sta sopra il luogo di un altro; zone dello schermo 64, pausa 69, squadra 56, cimeli 41, fine partita (aspetto) 13.
+- Aperto: il giudizio di Davide su L1, e i suoi fps a mappa aperta (qui non c'è scheda grafica). Poi L2 (il domatore apre il libro, la mano segue il mouse) e L3 (clic, strada tracciata, segnalino).

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Il forno della mappa della brughiera: il plastico e le miniature dei luoghi.
+"""Il forno delle miniature dei luoghi della brughiera (la strada della fine della partita). Il libro
+della mappa lo fa tools/book_model.py.
 
   python3 tools/moor_map.py            fotografa la brughiera (circa 2 minuti) e ritaglia
   python3 tools/moor_map.py --cut      ritaglia soltanto, dalle foto dell'ultima volta
 
 Le foto le fa scenes/tests/moor_map_bake.tscn, con uno schermo finto; restano in .godot/moor_map.
 Scrive art/moor/map/*.png e data/zones_spike/map_art.tres. Va rilanciato (e poi si importa) se
-cambiano le costruzioni dei luoghi, i colori della brughiera o la camera del plastico
-(data/config/zones_map.tres).
+cambiano le costruzioni dei luoghi o i colori della brughiera.
 """
 import math, os, re, subprocess, sys
 import numpy as np
@@ -92,66 +92,20 @@ def mini(k, name, radius, state):
     return [size[0] / 2, (HIGH / 2 - box[1]) * SMALL, 2 * radius * PIXEL * SMALL]
 
 
-def spot(x, z, camera):
-    tilt = math.radians(camera["tilt"])
-    c, s = math.cos(tilt), math.sin(tilt)
-    dx, dy, dz = x - camera["look"][0], -s * camera["distance"], z - camera["look"][1] - c * camera["distance"]
-    zoom = HIGH / 2 / math.tan(math.radians(camera["fov"] / 2)) / -(dy * s + dz * c)
-    return WIDE / 2 + dx * zoom, HIGH / 2 - (dy * c - dz * s) * zoom
-
-
-def camera():
-    """La camera del plastico: quella dei dati, o i valori di partenza dello script."""
-    text = open(os.path.join(HOME, "scripts/zones_spike/zones_map_config.gd")).read() + "\n" + open(os.path.join(HOME, "data/config/zones_map.tres")).read()
-    last = lambda name: re.findall(rf"\b{name}(?:: float)? = ([-\d.]+)", text)[-1]
-    look = re.findall(r"\blook_at(?:: Vector2)? = Vector2\(([-\d.]+), ([-\d.]+)\)", text)[-1]
-    return {"fov": float(last("fov")), "tilt": float(last("tilt")), "distance": float(last("distance")), "look": tuple(map(float, look))}
-
-
-def table():
-    """La brughiera intera: una lastra di terra dal bordo mosso."""
-    seen = camera()
-    side = 243.0
-    corners = []
-    rng = np.random.RandomState(8)
-    for a, b in (((-side, -side), (side, -side)), ((side, -side), (side, side)), ((side, side), (-side, side)), ((-side, side), (-side, -side))):
-        away = (b[1] - a[1], a[0] - b[0])
-        size = math.hypot(*away)
-        for n in range(90):
-            t = n / 90
-            out = 2.6 * math.sin(t * 31 + a[0]) * 0.5 + rng.uniform(-1.8, 1.8)
-            corners.append(spot(a[0] + (b[0] - a[0]) * t + away[0] / size * out, a[1] + (b[1] - a[1]) * t + away[1] / size * out, seen))
-    from PIL import ImageDraw
-    big = Image.new("L", (WIDE * 2, HIGH * 2))
-    ImageDraw.Draw(big).polygon([(x * 2, y * 2) for x, y in corners], fill=255)
-    top = np.array(big.resize((WIDE, HIGH), Image.BOX)) > 127
-    out = earth(top, 26, np.clip((xx - 660) / 600, -1, 1))
-    image = photo("table")
-    soft = np.array(Image.fromarray(image[..., :3].astype("uint8")).filter(ImageFilter.GaussianBlur(1.1))).astype(float)
-    # Verso il bordo la brughiera sfuma nella terra nuda, invece che nel nulla di fuori.
-    inner = np.array(Image.fromarray((top * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(9))).astype(float) / 255
-    edge = np.clip((inner - 0.55) / 0.4, 0, 1)[..., None]
-    bare = EARTH[2] * (0.75 + 0.5 * grain(3, 5)[..., None])
-    skin = lit(soft, 1.12, 0.85) * edge + bare * (1 - edge)
-    out[top] = np.concatenate([skin, np.full((HIGH, WIDE, 1), 255.0)], -1)[top]
-    Image.fromarray(np.clip(out, 0, 255).astype("uint8")).save(os.path.join(OUT, "table.png"))
-
-
 def main():
     if "--cut" not in sys.argv:
         photos()
     os.makedirs(OUT, exist_ok=True)
-    table()
     told = []
     for k, (name, radius) in enumerate(PLACES):
         told.append(mini(k, name, radius, "held"))
         if k > 0:
             mini(k, name, radius, "free")
-    lines = ['[gd_resource type="Resource" script_class="ZonesMapArt" format=3]\n', '[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_art.gd" id="1"]', '[ext_resource type="Texture2D" path="res://art/moor/map/table.png" id="table"]']
+    lines = ['[gd_resource type="Resource" script_class="ZonesMapArt" format=3]\n', '[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_art.gd" id="1"]']
     names = [n for n, _ in PLACES]
     lines += [f'[ext_resource type="Texture2D" path="res://art/moor/map/{n}_held.png" id="{n}_held"]' for n in names]
     lines += [f'[ext_resource type="Texture2D" path="res://art/moor/map/{n}_free.png" id="{n}_free"]' for n in names[1:]]
-    lines += ['\n[resource]', 'script = ExtResource("1")', 'table = ExtResource("table")', 'lair = ExtResource("lair_held")',
+    lines += ['\n[resource]', 'script = ExtResource("1")', 'lair = ExtResource("lair_held")',
               "held = Array[Texture2D]([" + ", ".join(f'ExtResource("{n}_held")' for n in names[1:]) + "])",
               "free = Array[Texture2D]([" + ", ".join(f'ExtResource("{n}_free")' for n in names[1:]) + "])",
               "lair_middle = Vector3(" + ", ".join(f"{v:.1f}" for v in told[0]) + ")",

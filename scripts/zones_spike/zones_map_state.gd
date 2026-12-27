@@ -1,7 +1,7 @@
 class_name ZonesMapState
 extends RefCounted
 ## Quello che la mappa sa della partita: lo riempie ZonesMap dai segnali, lo leggono chi compone le
-## scritte (ZonesMapFacts) e chi disegna il plastico (ZonesMapBoard).
+## scritte (ZonesMapFacts) e chi disegna il libro (ZonesMapBook).
 
 var config: ZonesConfig
 var elapsed: float = 0.0

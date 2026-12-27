@@ -2,12 +2,13 @@ extends Node
 ## La prova della mappa (passo I3 dell'interfaccia), nella brughiera vera e coi tasti veri.
 ## Scena: scenes/tests/test_zones_map.tscn. Si lancia con --headless --fixed-fps 60; dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
-##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
+##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto;
+##                      --quarters invece i quattro quarti che cambiano
 ##   --codes=N          su quante partite controllare i nomi (di norma 150)
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 47
+const EXPECTED: int = 56
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -60,6 +61,7 @@ func _run() -> void:
 		_facts()
 		_boss()
 		_names()
+		await _book()
 		_check(_checks == EXPECTED - 1, "i controlli sono tutti", "%d su %d" % [_checks + 1, EXPECTED])
 	if not _shots.is_empty():
 		await _photos()
@@ -111,7 +113,7 @@ func _open_and_close() -> void:
 	await _key(KEY_M)
 	_check(not _map.is_open() and _time.sim_speed == 1.0 and _pause.page() == PauseMenu.Page.NONE, "M la richiude, e si gioca")
 	await _frames(30)
-	_check(not _map.visible and _hud.visible, "e torna l'interfaccia")
+	_check(not _map.visible and _hud.visible and not _map.board().book().is_running() and not get_viewport().disable_3d, "e torna l'interfaccia, e il libro non si disegna più")
 	await _key(KEY_M)
 	await _key(KEY_ESCAPE)
 	_check(not _map.is_open() and _pause.page() == PauseMenu.Page.NONE, "anche Esc")
@@ -272,13 +274,65 @@ func _fits(things: Array[ZonesMapThing], s: ZonesMapState, tight: PackedStringAr
 			tight.append("%s: fino a %d, %d punti" % [thing.title, page.end(), page.smallest()])
 
 
+# Quello che c'è sul libro: tutto ciò che si può guardare ha la sua figura, e dice il vero.
+func _book() -> void:
+	var book: ZonesMapBook = _map.board().book()
+	await _key(KEY_M)
+	await _frames(30)
+	_check(book.is_running() and get_viewport().disable_3d, "a mappa aperta il contrario")
+	var s: ZonesMapState = _full_state(_config)
+	var things: Array[ZonesMapThing] = ZonesMapFacts.all(s)
+	_map.board().open(s, things)
+	var signs: int = things.filter(func(thing: ZonesMapThing) -> bool: return ZonesMapBook.token_size(thing) > 0.0).size()
+	_check(book.stands() == _config.places.size() + 1 and book.tokens() == signs and signs >= _config.errands.size(), "ogni luogo è in piedi, ogni segno ha il suo gettone", "%d luoghi, %d gettoni su %d" % [book.stands(), book.tokens(), signs])
+	var places: Array[ZonesMapThing] = things.filter(func(thing: ZonesMapThing) -> bool: return thing.look == ZonesMapThing.Look.PLACE)
+	var counts: Array = places.map(func(thing: ZonesMapThing) -> int: return book.figures_on(thing))
+	_check(counts[0] == mini(ceili(640.0 / ZonesMapBook.CONFIG.enemies_each), ZonesMapBook.CONFIG.enemies_most) + 1 and counts[1] == 0 and counts[2] == 1, "tante figure quanti nemici; nessuna se è libera, solo il guardiano se sono via", counts)
+	s.armies[0] = 90
+	_map.board().open(s, things)
+	_check(book.figures_on(places[0]) == 3, "e calano con loro", book.figures_on(places[0]))
+	# Il conto di dove si vede una cosa è lo stesso della camera vera.
+	var worst: float = 0.0
+	for thing: ZonesMapThing in things:
+		var foot: Vector3 = ZonesMapBook.above(ZonesMapBook.spot(thing, s), ZonesMapBook.token_size(thing) * 0.5)
+		worst = maxf(worst, book.camera().unproject_position(foot).distance_to(_map.board().spot_of(thing)))
+	_check(worst < 1.0, "ogni cosa sta dove la si cerca col mouse", "%.2f pixel" % worst)
+	var far: Array = places.filter(func(thing: ZonesMapThing) -> bool: return not ZonesMapBoard.SHEET.encloses(_map.board().body_of(thing)))
+	_check(far.is_empty(), "e nessun luogo esce dal foglio", far.map(func(thing: ZonesMapThing) -> String: return thing.title))
+	# I quattro quarti, ognuno coi suoi pezzi, mai sopra un luogo.
+	var squad: Array[MonsterData] = []
+	squad.assign(_map.state().monsters.values())
+	var told: PackedStringArray = PackedStringArray()
+	var wrong: int = 0
+	for kind: int in 4:
+		_draw.only_quarter = kind
+		var drawn: ZonesConfig = _draw.draw("QUARTO%d" % kind, squad)
+		var other: ZonesMapState = _full_state(drawn)
+		var from: int = Time.get_ticks_usec()
+		_map.board().open(other, ZonesMapFacts.all(other))
+		told.append("%s %d pezzi, %d ms" % [drawn.quarter.display_name, book.quarter_pieces().size(), (Time.get_ticks_usec() - from) / 1000])
+		if book.quarter_pieces().size() < 80:
+			wrong += 1
+		for spot: Vector2 in book.quarter_pieces():
+			if not drawn.quarter.has(spot) or drawn.places.any(func(place: StrongholdData) -> bool: return spot.distance_to(place.center) < ZonesMapBook.BOOK.radii[place.landmark] * ZonesMapBook.BOOK.unit):
+				wrong += 1
+	_draw.only_quarter = -1
+	_check(wrong == 0, "ginestra, fuoco, acqua e rovi stanno nel loro quarto, mai sopra un luogo", told)
+	print("     ", ", ".join(told))
+	_map.on_map_wanted(true)
+	await _key(KEY_M)
+	await _frames(30)
+	_check(not book.is_running() and not get_viewport().disable_3d, "chiusa, torna tutto com'era")
+	_check(_time.sim_speed == 1.0 and _hud.visible, "e si gioca")
+
+
 # I nomi non si coprono mai, su tante partite.
 func _names() -> void:
 	var squad: Array[MonsterData] = []
 	squad.assign(_map.state().monsters.values())
 	var crossed: PackedStringArray = PackedStringArray()
 	var outside: PackedStringArray = PackedStringArray()
-	var hidden: int = 0
+	var hidden: PackedStringArray = PackedStringArray()
 	var all: int = 0
 	var board: ZonesMapBoard = _map.board()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -298,10 +352,10 @@ func _names() -> void:
 			for thing: ZonesMapThing in board._things:
 				# Evento e temporale possono stare dovunque, anche sopra un luogo.
 				if not tags[a].text in [s.event.event.display_name, "Temporale"] and board._is_mini(thing) and thing.title != tags[a].text and tags[a].rect.intersection(board.body_of(thing)).get_area() > tags[a].rect.get_area() * 0.4:
-					hidden += 1
+					hidden.append("%s: %s su %s" % [drawn.code, tags[a].text, thing.title])
 	_check(crossed.is_empty(), "su %d partite nessun nome ne copre un altro" % _codes, crossed.slice(0, 6))
 	_check(outside.is_empty(), "e nessuno esce dal plastico", outside.slice(0, 6))
-	_check(hidden == 0, "e nessun luogo ha il nome sopra la miniatura di un altro", "%d su %d" % [hidden, all])
+	_check(hidden.is_empty(), "e nessun luogo ha il nome sopra la miniatura di un altro", "%d su %d: %s" % [hidden.size(), all, hidden.slice(0, 6)])
 
 
 # Una partita con dentro di tutto.
@@ -378,6 +432,9 @@ func _opener(obstacle: ZonesObstacleData) -> MonsterData:
 
 func _photos() -> void:
 	await _key(KEY_M)
+	if OS.get_cmdline_user_args().has("--quarters"):
+		await _quarter_photos()
+		return
 	_look("")
 	await _photo("1_inizio")
 	_fake()
@@ -389,6 +446,20 @@ func _photos() -> void:
 			_map.look_at_thing(thing)
 			await _photo("11_passaggio")
 			break
+
+
+# I quattro quarti che cambiano, ognuno guardato e no.
+func _quarter_photos() -> void:
+	var squad: Array[MonsterData] = []
+	squad.assign(_map.state().monsters.values())
+	for kind: int in 4:
+		_draw.only_quarter = kind
+		_config = _draw.draw("QUARTO%d" % kind, squad)
+		_fake()
+		_look("La tana")
+		await _photo("q%d_%s" % [kind, _config.quarter.display_name.to_snake_case()])
+		_look(_config.quarter.display_name)
+		await _photo("q%d_guardato" % kind)
 
 
 # Mette nella mappa aperta una partita con dentro di tutto.

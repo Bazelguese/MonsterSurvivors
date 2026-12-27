@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1")
+quarter_counts = PackedInt32Array(420, 130, 150, 120)
+quarter_sizes = PackedFloat32Array(0.036, 0.062, 0.075, 0.07)
