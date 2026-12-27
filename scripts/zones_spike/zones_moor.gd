@@ -8,6 +8,8 @@ extends Node3D
 
 ## Le costruzioni dei luoghi: dove (x, z), e quanto posto libero vogliono attorno.
 signal solids_built(solids: PackedVector3Array)
+## Dove sbuca il gigante sprofonda tutto: di quanto spostare chi disegna il resto (attività, ostacoli, altari).
+signal sank(by: Vector3)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -28,6 +30,7 @@ signal solids_built(solids: PackedVector3Array)
 @export var standing_shapes: Array[Mesh] = []
 @export var boulder_shapes: Array[Mesh] = []
 @export var iron_shapes: Array[Mesh] = []
+@export var shade_shader: Shader
 ## Il fondo oltre la mappa: ha il colore della foschia.
 @export var sky: Environment
 
@@ -49,7 +52,6 @@ const POOL_ROOM: float = 2.5
 const BORDER_STEP: float = 6.5
 ## Da che parte cade l'ombra delle rocce, per ogni unità di altezza.
 const SHADOW_WAY: Vector2 = Vector2(0.62, 0.36)
-const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.03, 0.42)
 ## Quanto corre l'onda del verde (unità al secondo, all'inizio e poi) e dove si ferma.
 const WAVE_SPEED: Vector2 = Vector2(9.0, 24.0)
 const WAVE_END: float = 55.0
@@ -59,6 +61,9 @@ const NEAR_PLACES: int = 5
 const NEAR_ROADS: int = 10
 const NEAR_STEP: float = 6.0
 const POOLS: int = 9
+## Di quanto e in quanti secondi sprofondano le costruzioni dove sbuca il gigante.
+const SINKS: float = 24.0
+const SINK_SECONDS: float = 1.7
 
 var _materials: Array[ShaderMaterial] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -78,6 +83,10 @@ var _spread: Dictionary[int, float] = {}
 var _walker: Vector2 = Vector2.ZERO
 var _shown_arena: int = -1  # l'arena cambiata che si disegna
 var _told_at: Vector2 = Vector2.INF
+var _shade_paint: ShaderMaterial = ShaderMaterial.new()
+# Dove è sbucato il gigante, e a che punto è quello che sprofonda (0-1).
+var _hollow: Vector2 = Vector2.INF
+var _sunk: float = 0.0
 ## I pezzi delle costruzioni, di lato 1.
 var block: BoxMesh = BoxMesh.new()
 var beam: BoxMesh = BoxMesh.new()
@@ -100,11 +109,14 @@ var loose: bool = false
 
 func _ready() -> void:
 	_rng.seed = SEED
-	_materials = [ground_material, plant_material, banner_material, oak_material, rock_material, stone_material, wood_material, iron_material, shell_material, dead_material, reed_material]
+	_materials = [ground_material, plant_material, banner_material, oak_material, rock_material, stone_material, wood_material, iron_material, shell_material, dead_material, reed_material, _shade_paint]
+	_shade_paint.shader = shade_shader
+	_shade_paint.render_priority = -1
 	for material: ShaderMaterial in _materials:
 		TerrainData.teach(terrain, material)
 		material.set_shader_parameter(&"half_side", arena.size * 0.5)
 		material.set_shader_parameter(&"storm", Vector4.ZERO)
+		material.set_shader_parameter(&"sunk", Vector4.ZERO)
 		material.set_shader_parameter(&"storm_flash", 0.0)
 	for material: ShaderMaterial in [ground_material, plant_material]:
 		material.set_shader_parameter(&"quarter_kind", -1)
@@ -185,6 +197,12 @@ func _process(delta: float) -> void:
 			widens = true
 	if widens:
 		_tell_roads()
+	if _hollow != Vector2.INF and _sunk < 1.0:
+		_sunk = minf(_sunk + delta * _sim_speed / SINK_SECONDS, 1.0)
+		var down: float = SINKS * _sunk * _sunk
+		for material: ShaderMaterial in _materials:
+			material.set_shader_parameter(&"sunk", Vector4(_hollow.x, _hollow.y, config.lair_radius, down))
+		sank.emit(Vector3.DOWN * down)
 
 
 ## Un'onda che corre: parte piano e accelera.
@@ -208,6 +226,26 @@ func on_shock_moved(index: int, _from: float, to: float) -> void:
 func on_gaze_moved(index: int, angle: float) -> void:
 	if index == _shown_arena:
 		ground_material.set_shader_parameter(&"arena_gaze", Vector2(angle, _grounds[index].gaze_width))
+
+
+## Da ZonesGiant: sbuca qui. Mentre la terra trema, dentro l'anello sprofonda ogni costruzione: la battaglia
+## ha il campo libero, come nella tana.
+func on_surfaced(center: Vector2) -> void:
+	_hollow = center
+	_solids = solids_around(center)
+	solids_built.emit(_solids)
+
+
+## Le costruzioni che restano se sbuca qui, più l'anello di massi che si alza (ZonesLairView).
+func solids_around(center: Vector2) -> PackedVector3Array:
+	var left: PackedVector3Array = PackedVector3Array()
+	for solid: Vector3 in _solids:
+		if center.distance_to(Vector2(solid.x, solid.y)) >= config.lair_radius:
+			left.append(solid)
+	for n: int in ZonesLairView.RING_ROCKS:
+		var rock: Vector2 = center + Vector2.from_angle(TAU * n / ZonesLairView.RING_ROCKS) * (config.lair_radius + 0.6)
+		left.append(Vector3(rock.x, rock.y, ZonesLairView.RING_SIZE.x * 0.6))
+	return left
 
 
 ## Quanto è cambiata l'arena di una roccaforte: fin dove è arrivata l'onda (per le prove).
@@ -591,13 +629,7 @@ func _lay_rocks() -> void:
 			many.set_instance_transform(k, _rocks[shape][k])
 			many.set_instance_custom_data(k, Color(1.0 if _signed.get(shape, false) else 0.0, 0.0, 0.0))
 		_show_many(many, _cover.get(shape, rock_material), Vector3.ZERO)
-	var dark: StandardMaterial3D = StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
-	dark.albedo_color = SHADOW_COLOR
-	dark.render_priority = -1
-	_show(_shadow.commit(), dark, Vector3.ZERO)
+	_show(_shadow.commit(), _shade_paint, Vector3.ZERO)
 	_rocks.clear()
 	_shadow.clear()
 	_shadow.begin(Mesh.PRIMITIVE_TRIANGLES)

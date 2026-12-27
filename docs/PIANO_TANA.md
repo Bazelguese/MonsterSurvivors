@@ -25,7 +25,7 @@ Cadere non è un preambolo: **il duello comincia con lui già a terra**, e il pr
 
 ## 2. Come va
 
-1. **Si entra.** La tana è una conca larga e aperta, con le colline attorno e un varco solo. Al bordo si preme E e si conferma. Si scende in sella: il gigante dorme, con la sua ultima orda attorno. La carica d'ingresso lo sveglia, e il varco si chiude.
+1. **Si entra.** La tana è una conca larga e aperta, con le colline attorno e un varco solo. Al bordo si preme E e si conferma. Si scende in sella: il gigante dorme, con la sua ultima orda attorno. *(Dal 2026-12-27 è sotto terra ed esce in una scena: `docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`.)* La carica d'ingresso lo sveglia, e il varco si chiude.
 2. **Attacca.** L'area del colpo è segnata a terra prima, come per gli élite, ma molto più grande. Il colpo **prende anche l'orda**: farlo colpire dove i nemici sono più fitti è il modo migliore di liberarsene.
 3. **Se manca il domatore, la zampa resta piantata** per 3 secondi di gioco. È l'apertura: ogni mossa che la colpisce fa una tacca, due se è la sua debolezza. Gli attacchi base no.
 4. **Se prende il domatore**, danno e nessuna apertura.
@@ -51,7 +51,7 @@ I colpi feriscono anche i mostri nell'area, come fanno già élite e boss.
 - **Quando si entra.** Il danno dei colpi va dal 70% al 100%, come la vita nel duello. Le tacche sono sempre 10.
 - **Cosa si sa.** La seconda roccaforte dice le debolezze, la terza anche i suoi colpi (`PIANO_ZONE.md`, "Il boss").
 - **Le vene** (`PIANO_EVENTI.md`, sezione 4) si sentono anche qui: *degli occhi*, le aree restano segnate più a lungo; *del sonno*, dopo la carica dorme ancora un po' e le prime mosse contano tutte. Le altre valgono solo nel duello. *(Nel gioco dal 2026-12-24, C10.)*
-- **Alle 20:00** il gigante sbuca dalla terra dove si trova il domatore. Stessa battaglia, a forza piena. Così non c'è un secondo finale da costruire, e aspettare non è una scorciatoia.
+- **Alle 20:00** il gigante sbuca dalla terra dove si trova il domatore. Dal 2026-12-27 esce con una scena corta (`docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`). Stessa battaglia, a forza piena. Così non c'è un secondo finale da costruire, e aspettare non è una scorciatoia.
 
 ## 5. Cosa ha insegnato la prova
 

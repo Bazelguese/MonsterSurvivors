@@ -317,3 +317,9 @@ func _on_screen(camera: Camera3D, point: Vector2) -> Vector2:
 
 func _in_world(point: Vector2) -> Vector3:
 	return TerrainData.ground(terrain, point, links_config.thread_height)
+
+
+## Da collegare al segnale staged_changed di ZonesEntrance: nelle scene del boss il gioco è fermo e quello che
+## era in aria resterebbe appeso davanti alla telecamera.
+func on_staged_changed(active: bool) -> void:
+	visible = not active

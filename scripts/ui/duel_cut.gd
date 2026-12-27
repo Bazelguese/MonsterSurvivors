@@ -7,6 +7,9 @@ extends Control
 ## la scena (DuelStage) con i suoi segnali. Misure in data/config/duel_hud.tres.
 
 const INK: Color = Color(0.02, 0.015, 0.05)
+## Quanto si ingrandisce mentre si scioglie, e il passo più lungo che fa.
+const FRAME_GROWS: float = 0.35
+const FRAME_STEP: float = 0.034
 const CREAM: Color = Color(1.0, 0.98, 0.93)
 
 @export var config: DuelHudConfig
@@ -19,6 +22,9 @@ var _curtain: Vector2 = Vector2.ZERO
 var _title: Dictionary = {}
 ## Il taglio coi musi: {faces, title, color, age, seconds}.
 var _faces: Dictionary = {}
+## L'ultimo fotogramma della partita, che si scioglie: quanto manca, su quanto.
+var _frame: Texture2D
+var _frame_left: Vector2 = Vector2.ZERO
 var _flash: Color = Color.TRANSPARENT
 var _flash_left: float = 0.0
 
@@ -36,6 +42,10 @@ func _process(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	delta *= _speed
 	_curtain.x = maxf(_curtain.x - delta, 0.0)
+	# I primi fotogrammi del duello possono essere lenti: si scioglie lo stesso piano.
+	_frame_left.x = maxf(_frame_left.x - minf(delta, FRAME_STEP), 0.0)
+	if _frame_left.x <= 0.0:
+		_frame = null
 	if not _title.is_empty():
 		_title["age"] += delta
 		if _title["age"] >= _title["seconds"]:
@@ -54,6 +64,8 @@ func on_duel_started(_setup: DuelSetup, _boss: BossData) -> void:
 	_speed = 1.0
 	_curtain = Vector2.ZERO
 	_flash_left = 0.0
+	_frame = null
+	_frame_left = Vector2.ZERO
 	on_cut_cleared()
 
 
@@ -65,6 +77,13 @@ func on_pace_changed(speed: float) -> void:
 ## Ai segnali della scena.
 func on_curtain_opened(seconds: float) -> void:
 	_curtain = Vector2(seconds, maxf(seconds, 0.01))
+	queue_redraw()
+
+
+## Il duello riparte da quello che si vedeva nella partita.
+func on_frame_opened(frame: Texture2D, seconds: float) -> void:
+	_frame = frame
+	_frame_left = Vector2(seconds, maxf(seconds, 0.01))
 	queue_redraw()
 
 
@@ -94,12 +113,17 @@ func on_cut_cleared() -> void:
 # --- Che cosa si vede (anche per le prove) ---
 
 func is_clear() -> bool:
-	return _curtain.x <= 0.0 and _title.is_empty() and _faces.is_empty() and _flash_left <= 0.0
+	return _curtain.x <= 0.0 and _frame == null and _title.is_empty() and _faces.is_empty() and _flash_left <= 0.0
 
 
 ## Quanto è nero lo schermo (0-1).
 func darkness() -> float:
 	return smoothstep(0.0, 1.0, _curtain.x / _curtain.y) if _curtain.y > 0.0 else 0.0
+
+
+## Quanto si vede ancora l'ultimo fotogramma della partita (0-1).
+func frame_share() -> float:
+	return smoothstep(0.0, 1.0, _frame_left.x / _frame_left.y) if _frame != null else 0.0
 
 
 func shown_title() -> String:
@@ -116,6 +140,9 @@ func title_rect() -> Rect2:
 # --- Il disegno ---
 
 func _draw() -> void:
+	if _frame != null:
+		var grown: Vector2 = size * (1.0 + FRAME_GROWS * pow(1.0 - _frame_left.x / _frame_left.y, 2.0))
+		draw_texture_rect(_frame, Rect2((size - grown) * 0.5, grown), false, Color(1.0, 1.0, 1.0, frame_share()))
 	if not _faces.is_empty():
 		_draw_faces()
 	if not _title.is_empty():

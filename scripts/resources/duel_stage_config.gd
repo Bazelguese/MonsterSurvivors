@@ -177,6 +177,13 @@ const FRAME_SIDE: float = 1.35
 @export var entrance: bool = true
 @export var entrance_times: Vector3 = Vector3(1.0, 0.9, 0.9)
 @export var curtain_seconds: float = 0.35
+## Arrivando dalla scena in cui cade nella tana: in quanto si scioglie l'ultimo fotogramma di prima; quanto si
+## resta contro i suoi occhi, col titolo mentre la camera arretra, e della camera che va alla generale; a che secondo dello
+## scatto del volto (STIR) comincia; l'inquadratura, contata dagli occhi.
+@export var frame_seconds: float = 0.55
+@export var eyes_entrance_times: Vector3 = Vector3(0.75, 1.25, 0.9)
+@export var eyes_entrance_from: float = 2.35
+@export var downed_eyes_shot: DuelShot
 @export var skip_seconds: float = 0.3
 ## Il ruggito: in quanto la camera ci va e il boss si alza, la scossa, e quante
 ## volte più della loro luce brillano gli occhi.

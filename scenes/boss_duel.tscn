@@ -230,6 +230,7 @@ config = ExtResource("settings_data")
 [connection signal="scene_busy_changed" from="DuelStage" to="DuelSystem" method="on_scene_busy_changed"]
 [connection signal="pace_changed" from="DuelSystem" to="Ui/DuelCut" method="on_pace_changed"]
 [connection signal="curtain_opened" from="DuelStage" to="Ui/DuelCut" method="on_curtain_opened"]
+[connection signal="frame_opened" from="DuelStage" to="Ui/DuelCut" method="on_frame_opened"]
 [connection signal="title_shown" from="DuelStage" to="Ui/DuelCut" method="on_title_shown"]
 [connection signal="screen_flashed" from="DuelStage" to="Ui/DuelCut" method="on_screen_flashed"]
 [connection signal="cut_cleared" from="DuelStage" to="Ui/DuelCut" method="on_cut_cleared"]

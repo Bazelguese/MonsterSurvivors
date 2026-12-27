@@ -56,6 +56,8 @@ var _prey: DuelFigure
 var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
+## Entra a terra ma già col volto su, a questo secondo di STIR (meno di zero = steso e basta).
+var wakes_from: float = -1.0
 
 
 ## I pugni a bersagli diversi: dove cade ognuno, e quello in corso.
@@ -333,12 +335,21 @@ func go_down(down: bool, at_once: bool) -> float:
 	settle(DOWNED_SHAPE if down else Vector2.ONE, 0.01 if at_once else _config.dim_seconds)
 	_blows.clear()
 	if not down:
+		wakes_from = -1.0
 		if not _model.is_down():
 			return 0.0
 		_model.rise()
 		return _model.length_of(BossModel.RISE)
+	if at_once and _model.is_down() and wakes_from >= 0.0:
+		# È già lì, col volto su.
+		return 0.0
 	if at_once:
 		_model.lie()
+		if wakes_from >= 0.0:
+			_model.play(BossModel.STIR)
+			# Due volte: la prima finisce la dissolvenza dal movimento di prima.
+			_model.advance(wakes_from)
+			_model.advance(0.0)
 	else:
 		_model.fall()
 	return 0.0
