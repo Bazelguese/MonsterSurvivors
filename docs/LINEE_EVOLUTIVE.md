@@ -2984,6 +2984,18 @@ adult fire cricket champion monster, two enormous thick muscular jumping hind le
 
 **Cosa guardare:** le zampe da salto sono la cosa più grossa della sagoma, con le spine sugli stinchi e le ginocchia come torce? Le ali sono piastre solide col bordo in fiamme, non fuoco? Bocca chiusa? Da nero si legge un lottatore col ventaglio dietro, non una macchia?
 
+**Seconda prova dello stadio 3 (Davide, 2026-12-27):** le zampe da salto sono protagoniste (lunghe, spinose, ginocchia come torce), sul collare è nata una **cresta di fiamme**, bocca chiusa; da nero è la sagoma più forte delle tre. Mancano però **le ali**, e le punte roventi delle mandibole dello stadio 2 sono diventate rosse e basta (regola 14). Scelta di Davide: si tiene questa prova, **si aggiungono le ali nell'editor di Midjourney**, poi Claude riaccende le punte delle mandibole sullo sprite (ritocco di colore, `tools/sprite_retouch.json`).
+
+**Come si aggiungono le ali:** nell'editor, col pennello Erase piccolo si cancella il dorso fra la cresta del collare e l'attacco delle zampe di dietro, più l'aria sopra il dorso fino all'altezza delle fiamme delle ginocchia (dove andrà il ventaglio). Zampe, cresta, testa e antenne non si toccano. Poi si rigenera la zona col prompt qui sotto, che descrive solo le ali ([documentazione di Midjourney](https://docs.midjourney.com/docs/the-web-editor)).
+
+**Prompt per la zona cancellata (solo le ali)**
+
+```text
+two front wings raised high behind its back like a solid fan, red-orange wing plates with dark brown veins, only the edges of the wings burning with small flames, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, plain light grey background --no text, shadow, yellow, purple, wings made of fire, fire covering the body, smoke, transparent wings --sref [LINK_GRILLO_1]
+```
+
+**Cosa guardare:** le ali sono piastre solide che salgono dietro il dorso a ventaglio, col bordo in fiamme e le venature scure? Non coprono le zampe spinose e la cresta? Il contorno resta grosso come nel resto del grillo?
+
 ### La prima stesura (superata il 2026-12-27)
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
