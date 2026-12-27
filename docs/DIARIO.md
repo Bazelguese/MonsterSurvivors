@@ -5504,3 +5504,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide ha chiesto se i boss bastano per l'etichetta horror e ha scelto "Cupo con boss horror". Scritto in `docs/DESIGN.md`, in fondo alle decisioni; nel gioco non cambia niente.
 - Etichette viste oggi su Steam: "Horror" c'è in Darkest Dungeon e Inscryption, non in Vampire Survivors, Halls of Torment e Cult of the Lamb.
 - Aperto: le proposte di Claude scritte lì sotto (mostri carini, brughiera che non fa paura, etichette per Steam) sono da confermare.
+
+## 2026-12-27 — L'ombra del bivacco
+
+- Davide: "Unisci la PR 167", poi "Sistema l'ombra" (nel bivacco era staccata dai piedi).
+- Causa: il gioco faceva poggiare tutta la figura sulla riga più bassa del disegno, ma le zampe lontane sono disegnate più in alto, quindi per l'ombra erano sospese.
+- Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
+- Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
+- Aperto: nel duello e nella partita le ombre sono rimaste come prima; se piace, lì si può fare lo stesso.
