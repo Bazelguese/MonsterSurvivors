@@ -5579,5 +5579,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Durante una raffica non sbuca: aspetta che finisca, poi le carte, poi esce.
 - Tolti il vecchio modo di sbucare e il suo movimento (`emerge`).
 - Verificato: gruppo nuovo `rise`, `surface` aggiornato. Prova generale: le scene guardate con le tre classi, dodici vestiti, le tre ore del giorno, le tre tane e otto punti della mappa. Trovato e corretto così: in un punto la telecamera dell'ultimo colpo finiva dentro un masso dell'anello.
+- Partite automatiche coi patti, fino in fondo al duello, tutte vinte e senza errori di script: Cacciatore dalla tana; Specialista e Stratega dalle 20:00 (con l'orologio fatto saltare avanti, a 200 e a 420 secondi di partita). Canyon, forno della mappa e impronte dell'orda come prima.
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
