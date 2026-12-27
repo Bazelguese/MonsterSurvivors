@@ -349,6 +349,9 @@ func _choose_order() -> void:
 					score = _swap_score()
 				DuelOrderData.Kind.RESCUE:
 					score = 5
+				DuelOrderData.Kind.PROTECT:
+					# Gratis, e resta offerto: la medusa protegge già il domatore.
+					score = 0
 				DuelOrderData.Kind.FOCUS:
 					score = 4 if _duel._focus < 30.0 else (2 if _can_act == 0 else 0)
 				_:

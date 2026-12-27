@@ -32,6 +32,10 @@ extends Control
 ## --combo=X (quanto il bot cerca di aprire le chiusure dei compagni, di norma 130),
 ## --bench=N (N mostri in riserva, che il bot fa entrare col cambio; al massimo quelli che
 ## avanzano delle otto linee), --no-swaps (la riserva c'è ma non entra),
+## --passives=mix|0|1|2|any|none (le passive dei mostri: una delle due normali a caso, sempre la
+## prima, la seconda o la nascosta, una qualunque delle tre, nessuna),
+## --passive=glutton (solo questa, sul suo mostro che è sempre in squadra; gli altri senza: col
+## nome in minuscolo di PassiveData.Effect. Con --passives=none lo stesso mostro senza),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
 ## quasi pieni (almeno nove decimi della vita).
@@ -56,6 +60,11 @@ var _team: PackedStringArray = PackedStringArray()
 ## Con --plan: per ogni giro, le mosse da provare per prime.
 var _plan: PackedStringArray = PackedStringArray()
 var _life: float = 1.0
+var _passives: String = "mix"
+var _passive: PassiveData
+var _passive_line: String = ""
+## Quante volte ogni passiva si è fatta sentire.
+var _worked: Dictionary[String, int] = {}
 var _veins: PackedStringArray = PackedStringArray()
 var _relics: Array[RelicData] = []
 var _boss_damage: float = 1.0
@@ -217,6 +226,15 @@ func _ready() -> void:
 			_combo_worth = arg.trim_prefix("--combo=").to_float()
 		elif arg.begins_with("--bench="):
 			_bench = arg.trim_prefix("--bench=").to_int()
+		elif arg.begins_with("--passives="):
+			_passives = arg.trim_prefix("--passives=")
+		elif arg.begins_with("--passive="):
+			var wanted: int = PassiveData.Effect.keys().find(arg.trim_prefix("--passive=").to_upper())
+			for line: String in LINES:
+				for passive: PassiveData in (load("res://data/monsters/%s.tres" % line) as MonsterData).all_passives():
+					if passive.effect == wanted:
+						_passive = passive
+						_passive_line = line
 		elif arg == "--no-swaps":
 			CONFIG.set(&"swaps", false)
 		elif arg == "--no-orders":
@@ -250,6 +268,8 @@ func _ready() -> void:
 	_print_helps()
 	print("Ordini dati: %s" % str(_orders_of))
 	print("Cambi: %.2f per duello, %d%% al posto di chi era a terra" % [float(_swaps) / maxi(_duels * (3 if _way < 0 else 1), 1), roundi(100.0 * _swaps_down / maxi(_swaps, 1))])
+	if not _worked.is_empty():
+		print("Passive: %s" % str(_worked))
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
@@ -376,6 +396,9 @@ func _play(way: int) -> bool:
 	_opened_now = 0
 	_saved_round = -1
 	_was_alone = false
+	_duel.passive_worked.connect(func(_who: int, passive: PassiveData, _text: String) -> void:
+		if passive != null:
+			_worked[passive.display_name] = (_worked.get(passive.display_name, 0) as int) + 1)
 	_duel.start(_squad())
 	var guard: int = 0
 	while not _duel.is_over() and _duel._round <= MAX_ROUNDS:
@@ -501,6 +524,9 @@ func _any_squad() -> DuelSetup:
 	setup.relic_pack = 6
 	var pool: Array = Array(LINES)
 	pool.shuffle()
+	if _passive != null:
+		pool.erase(_passive_line)
+		pool.push_front(_passive_line)
 	if not _team.is_empty():
 		pool = Array(_team).map(func(row: String) -> String: return row.get_slice(":", 0))
 	var fighters: Array[DuelFighter] = []
@@ -531,7 +557,21 @@ func _random_fighter(line: String) -> DuelFighter:
 	fighter.power_multiplier = _power * _class().monster_damage_multiplier
 	fighter.line_share = randf_range(0.0, 0.6)
 	fighter.moves = _moves_of(fighter.monster)
+	fighter.passive = _passive_of(fighter.monster, line)
 	return fighter
+
+
+func _passive_of(monster: MonsterData, line: String) -> PassiveData:
+	if _passives == "none":
+		return null
+	if _passive != null:
+		return _passive if line == _passive_line else null
+	match _passives:
+		"mix":
+			return monster.passives[randi() % monster.passives.size()]
+		"any":
+			return monster.all_passives().pick_random()
+	return monster.all_passives()[int(_passives)]
 
 
 # Le mosse chieste con --team, cercate in tutte le cartelle.
@@ -657,7 +697,7 @@ func _spare() -> bool:
 		return true
 	var ready: int = 0
 	for i: int in _count:
-		ready += int(_duel._acted[i] == 0 and not _duel.is_fighter_down(i))
+		ready += int(_duel._acted[i] == 0 and not _duel.is_fighter_down(i) and not _duel._passives.is_stuck(i))
 	return _duel._actions_left > ready - _resting()
 
 

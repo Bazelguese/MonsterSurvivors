@@ -261,6 +261,8 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 	var who: DuelFighter = duel._setup.fighters[fighter]
 	var about: Memory = _of(fighter)
 	about.actions += 1
+	if about.actions > 1:
+		_tell(fighter, "agisce ancora")
 	about.last_round = duel._round
 	about.woken = false
 	about.hidden = false
@@ -473,6 +475,12 @@ func roots_stung(fighter: int) -> void:
 ## Vero se le trappole scattano tutte insieme: il boss è all'amo, ed è il suo primo attacco.
 func springs_all() -> bool:
 	return duel._attacks_done == 0 and duel._moves.is_hooked() and find(Effect.TRAWL) >= 0
+
+
+## Le trappole stanno per scattare, count insieme: se è merito della passiva lo dice.
+func trawled(count: int) -> void:
+	if count > 1 and springs_all():
+		_tell(find(Effect.TRAWL), "%d trappole insieme" % count)
 
 
 # --- Il turno del boss ---

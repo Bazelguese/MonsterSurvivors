@@ -1861,6 +1861,7 @@ func _begin_attack() -> void:
 	if ready.is_empty():
 		_prepare_attack(delays)
 		return
+	_passives.trawled(ready.size())
 	traps_incoming.emit(ready)
 	_wait_scene(_spring_traps.bind(delays))
 

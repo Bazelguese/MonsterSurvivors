@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -944,6 +944,109 @@ func _check_order_flow() -> void:
 	_all_inside("ordine col nome lungo")
 
 
+# --- Le passive dei mostri (docs/PIANO_PASSIVE.md) ---
+
+func _with_passive(count: int, names: PackedStringArray, effects: Array) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2])
+	for k: int in names.size():
+		var fighter: DuelFighter = setup.fighters[k].duplicate() as DuelFighter
+		fighter.monster = load("res://data/monsters/%s.tres" % names[k]) as MonsterData
+		fighter.stage = 3
+		for passive: PassiveData in fighter.monster.all_passives():
+			if passive.effect == effects[k]:
+				fighter.passive = passive
+		setup.fighters[k] = fighter
+	return setup
+
+
+func _check_passives() -> void:
+	const Effect = PassiveData.Effect
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "passive, %d mostri" % count
+		await _open(_with_passive(count, ["medusa_ciclope", "talpa_geode"], [Effect.GUARDIAN_ANGEL, Effect.SHARED_BURROW]))
+		_reads("%s: chi è protetto" % who, "protetto", "squad")
+		await _go_near()
+		_reads("%s: il nome della passiva" % who, "passiva: Angelo custode", "name")
+		_check_places("%s, da vicino" % who)
+		_press(&"ui_cancel")
+		await _settle()
+		# L'ordine in più.
+		_press(&"move_left")
+		await _settle()
+		await _go_near()
+		_reads("%s: fra gli ordini" % who, "Angelo custode", "fan")
+		await _check_order_rows(who)
+		_check_places("%s, ordini" % who)
+		_press(StringName("pick_%d" % (_hud.state.names.find("Angelo custode") + 1)))
+		await _settle()
+		_reads("%s: la domanda" % who, "chi protegge?", "name")
+		_press(&"pick_3")
+		_wait_offer()
+		await _settle()
+		_check("%s: adesso protegge la talpa" % who, _hud.state.passive_tags.get(2, "") == "protetto" and not _hud.state.passive_tags.has(0), str(_hud.state.passive_tags))
+		_reads("%s: e si legge" % who, "protetto", "squad")
+		_apart("squad", "%s, protetta" % who)
+		_check("%s: l'ordine del giro si può ancora dare" % who, not _hud.state.order_done)
+		# Scavare in due.
+		_duel.on_fighter_picked(1)
+		await _settle()
+		await _go_near()
+		_press(StringName("pick_%d" % (_hud.state.names.find("Scava") + 1)))
+		await _settle()
+		_reads("%s: scavando" % who, "chi porta giù?", "name")
+		for i: int in count:
+			while _hud.state.targeting and _hud.state.cursor != i + 1:
+				_press(&"move_down")
+			await _settle(12)
+			_reads("%s: %d si legge" % [who, i + 1], "scende", "fan")
+			# Come per le cure: la camera va su chi si guarda, quindi si misura sulla talpa.
+			if i == 1:
+				_check_places("%s, chi porta giù" % who)
+		_press(&"ui_cancel")
+		await _settle()
+	# Le altre cose che si leggono: chi dorme, chi si è preso il giro, i colpi contati, i due segni.
+	await _open(_with_passive(3, ["lemure", "furetto_mascherato", "colibri_vortice"], [Effect.SLEEPER, Effect.SOLO, Effect.STUBBORN]))
+	_duel._passives._of(2).hits = 3
+	_duel._passives.tell_tags()
+	await _settle(3)
+	_reads("puntiglio: si conta", "3 colpi su 6", "squad")
+	_duel._passives._of(0).last_round = _duel._round - 1
+	_duel._passives.tell_tags()
+	_duel._offer()
+	await _settle()
+	_reads("chi dorme", "dorme", "squad")
+	_check("e il perché", _hud.state.idle_reason(0) == "dorme", _hud.state.idle_reason(0))
+	for time: int in 2:
+		_duel.on_fighter_picked(1)
+		_duel.on_action_chosen(0)
+		_wait_offer()
+	await _settle()
+	_check("assolo: gli altri sanno perché", _hud.state.idle_reason(2) == "agisce solo un altro", _hud.state.idle_reason(2))
+	_check_places("assolo")
+	_all_inside("assolo")
+	_hud.on_mark_changed(load("res://data/types/lightning.tres"))
+	_hud.on_second_mark_changed(load("res://data/types/water.tres"))
+	await _settle(3)
+	_reads("i due segni", "Fulmine", "chips")
+	_reads("i due segni insieme", "Acqua", "chips")
+	_all_inside("due segni")
+	for passive: PassiveData in _every_passive():
+		_hud.on_passive_worked(0, passive, "impigliato: attacco −30%")
+		await _settle(2)
+		for box: Rect2 in _hud.popup_rects():
+			_check("l'avviso di %s sta nello schermo" % passive.display_name, SCREEN.encloses(box), str(box))
+		await _settle(8)
+	_orders_on(false)
+
+
+func _every_passive() -> Array[PassiveData]:
+	var out: Array[PassiveData] = []
+	for file: String in ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
+		out.append_array((load("res://data/monsters/%s.tres" % file) as MonsterData).all_passives())
+	return out
+
+
 # --- Il cambio con la riserva (docs/PIANO_CAMBIO_DUELLO.md) ---
 
 const BENCHED: PackedStringArray = ["talpa_geode", "colibri_vortice"]
@@ -1017,7 +1120,7 @@ func _check_swaps() -> void:
 		_reads("%s: chi entra resta scritto" % who, comer.name_at(2), "name")
 		_check("%s: in riserva è acceso chi entra" % who, _hud.state.entering_seat() == 1)
 		for i: int in count:
-			while _hud.state.cursor != i + 1:
+			while _hud.state.targeting and _hud.state.cursor != i + 1:
 				_press(&"move_down")
 			await _settle(12)
 			_reads("%s: %d torna in riserva" % [who, i + 1], "torna in riserva", "fan")
@@ -1495,6 +1598,11 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		await _save(file)
 		return
+	if moment.begins_with("pas"):
+		# pasnear, pasdig, pasguard, passolo e il numero di mostri.
+		await _take_passive(moment.left(-1), moment.right(1).to_int())
+		get_viewport().get_texture().get_image().save_png(file)
+		return
 	if moment.begins_with("class"):
 		# class2: Cacciatore col boss a terra; class3 e class3near: Specialista, chi
 		# rientra; class4: Stratega, due preparazioni.
@@ -1600,6 +1708,29 @@ func _take_shots(moment: String, file: String) -> void:
 			_hud.on_move_closed(0, 1, "CHIUDE! x2 sul boss a terra")
 	await _settle(16)
 	get_viewport().get_texture().get_image().save_png(file)
+
+
+func _take_passive(what: String, count: int) -> void:
+	const Effect = PassiveData.Effect
+	_orders_on(true)
+	if what == "passolo":
+		await _open(_with_passive(count, ["lemure", "furetto_mascherato", "colibri_vortice"].slice(0, count), [Effect.SLEEPER, Effect.SOLO, Effect.STUBBORN]))
+		_duel._passives._of(0).last_round = _duel._round - 1
+		_hud.on_mark_changed(load("res://data/types/lightning.tres"))
+		_hud.on_second_mark_changed(load("res://data/types/water.tres"))
+		for time: int in 2:
+			_duel.on_fighter_picked(1)
+			_duel.on_action_chosen(0)
+			_wait_offer()
+		await _settle(20)
+		return
+	await _open(_with_passive(count, ["medusa_ciclope", "talpa_geode"], [Effect.GUARDIAN_ANGEL, Effect.SHARED_BURROW]))
+	_duel.on_fighter_picked({"pasnear": 0, "pasdig": 1, "pasguard": count}[what])
+	await _settle(60)
+	await _go_near()
+	if what != "pasnear":
+		_duel.on_action_chosen(_hud.state.names.find("Scava" if what == "pasdig" else "Angelo custode"))
+	await _settle(60)
 
 
 func _take_order(moment: String, file: String) -> void:

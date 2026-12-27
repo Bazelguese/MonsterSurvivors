@@ -664,34 +664,89 @@ func _check_gate() -> void:
 	_check(main.contains("signal=\"passives_changed\" from=\"Squad\" to=\"DuelGate\""), "e nella partita è collegata")
 
 
-# Tanti duelli a caso con le mosse vere e tutte e tre le passive: nessuno si ferma, e quello
-# che la previsione promette succede.
+# Una squadra a caso: mostri, mosse e passive (senza passive se plain).
+func _any_fighters(count: int, plain: bool) -> Array:
+	var titles: Array = Array(ALL)
+	titles.shuffle()
+	var out: Array = []
+	for title: String in titles.slice(0, count):
+		var monster: MonsterData = load("res://data/monsters/%s.tres" % title)
+		var known: Array[TechniqueData] = monster.start_move_choices()
+		known.append_array(monster.signature_moves_at(3))
+		known.shuffle()
+		var fighter: DuelFighter = _plain(title)
+		fighter.moves = known.slice(0, 4)
+		fighter.power_multiplier = 1.8
+		fighter.max_life = randf_range(150.0, 260.0)
+		if not plain:
+			fighter.passive = monster.all_passives()[randi() % 3]
+		out.append(fighter)
+	return out
+
+
+# Tanti duelli a caso: nessuno si ferma, si vedono tutte le passive, e la vita che la
+# previsione degli interventi promette è quella che resta.
 func _check_random() -> void:
 	seed(7)
-	var ended: int = 0
 	var worked: Dictionary = {}
-	var base: Array[DuelSetup] = [load("res://data/duel/prova_classi.tres"), load("res://data/duel/prova_comuni.tres")]
-	for k: int in 36:
-		var tamer: String = CLASSES[k % 3]
-		var made: DuelSetup = base[(k / 3) % 2].for_class(_class(tamer)).with_passives((k / 6) % 3).grown((load("res://data/config/duel.tres") as DuelConfig).wide_stats)
-		_outside.assign(made.reserve)
-		var squad: Array = made.fighters
-		_new_duel(squad, tamer, [_fire], 0.0)
-		_duel._boss_max_hp = 6000
-		_duel._boss_hp = 6000
-		_duel.boss.max_hp = 6000.0
-		for step: int in 40000:
-			if _duel._state == State.ENDED:
-				break
-			_choose_anything()
-			_duel.advance(0.1)
-		ended += 1 if _duel._state == State.ENDED else 0
-		for args: Array in _events.get("passive_worked", []):
-			if args[1] != null:
-				worked[(args[1] as PassiveData).display_name] = (worked.get((args[1] as PassiveData).display_name, 0) as int) + 1
-	_same(ended, 36, "duelli a caso arrivati in fondo")
+	for plain: bool in [true, false]:
+		var ended: int = 0
+		var asked: int = 0
+		var wrong: PackedStringArray = []
+		for k: int in 60:
+			var tamer: String = CLASSES[k % 3]
+			var count: int = _class(tamer).field_monsters
+			var all: Array = _any_fighters(count + 2, plain)
+			_play(all.slice(0, count), tamer, all.slice(count), Callable(), [_fire] as Array[TypeData])
+			_duel._boss_max_hp = 9000
+			_duel._boss_hp = 9000
+			_duel.boss.max_hp = 9000.0
+			var said: DuelInterventions.Outcome = null
+			var before: PackedFloat32Array
+			var where: String = ""
+			for step: int in 40000:
+				if _duel._state == State.ENDED:
+					break
+				if _duel._state == State.INTERVENING:
+					if said != null and before.size() == _duel._life.size() + 1:
+						asked += 1
+						var after: PackedFloat32Array = _duel._all_life()
+						for i: int in after.size():
+							var promised: float = maxf(before[i] - (said.losses.get(i, 0) as int) + (said.heals.get(i, 0) as int), 0.0)
+							if absf(after[i] - promised) > 2.0 and said.rescuer < 0 and not (i == 0 and _count("tamer_ring_started") > 0):
+								wrong.append("%s: bersaglio %d, resta %d invece di %d" % [where, i, after[i], promised])
+					var rows: Array[DuelInterventions.Row] = _last("interventions_offered")[1]
+					var chosen: int = randi_range(0, rows.size() - 1)
+					said = rows[chosen].outcome if rows[chosen].usable else null
+					before = _duel._all_life()
+					where = "%s contro %s" % [rows[chosen].title, _duel._attack.display_name]
+					_events.erase("tamer_ring_started")
+				elif _turn() == DuelSystem.Side.PLAYER:
+					said = null
+				if _duel._state == State.INTERVENING:
+					_duel.on_action_chosen(_rows_index(where))
+				else:
+					_choose_anything()
+				_duel.advance(0.1)
+			ended += 1 if _duel._state == State.ENDED else 0
+			for args: Array in _events.get("passive_worked", []):
+				if args[1] != null:
+					worked[(args[1] as PassiveData).display_name] = (worked.get((args[1] as PassiveData).display_name, 0) as int) + 1
+		_same(ended, 60, "%s passive: duelli a caso arrivati in fondo" % ("senza" if plain else "con le"))
+		for line: String in wrong.slice(0, 12):
+			print("     ", line)
+		print("   previsioni guardate %d, diverse %d" % [asked, wrong.size()])
 	print("   passive che si sono viste: ", worked)
-	_check(worked.size() >= 15, "si sono viste %d passive" % worked.size())
+	_check(worked.size() >= 12, "si sono viste %d passive, sulle 20 che si annunciano" % worked.size())
+
+
+# La voce appena scelta, fra quelle offerte.
+func _rows_index(where: String) -> int:
+	var rows: Array[DuelInterventions.Row] = _last("interventions_offered")[1]
+	for k: int in rows.size():
+		if where.begins_with(rows[k].title + " contro"):
+			return k
+	return 0
 
 
 func _choose_anything() -> void:

@@ -39,6 +39,8 @@ var _kind: int = -1
 var _with: int = 0
 ## Il duello che si apre ha un mostro in riserva.
 var _benched: bool = false
+## Vero mentre si apre un duello con la medusa che protegge.
+var _angelic: bool = false
 ## Si gioca con la squadra del duello di prova (tasto B), com'è: per il video.
 var _real_squad: bool = false
 var _checks: int = 0
@@ -886,6 +888,7 @@ func _all_orders() -> Array[DuelOrderData]:
 	out.assign(CONFIG_DUEL.tamer_orders)
 	for title: String in ["cacciatore", "specialista", "stratega"]:
 		out.append((load("res://data/classes/%s.tres" % title) as ClassData).duel_order)
+	out.append(CONFIG_DUEL.protect_order)
 	return out.filter(func(order: DuelOrderData) -> bool: return order.kind != DuelOrderData.Kind.ALL_OUT and (_kind < 0 or order.kind == _kind))
 
 
@@ -893,8 +896,10 @@ func _all_orders() -> Array[DuelOrderData]:
 func _give(order: DuelOrderData, count: int) -> void:
 	CONFIG_DUEL.set(&"orders", true)
 	_benched = order.kind == DuelOrderData.Kind.SWAP
+	_angelic = order.kind == DuelOrderData.Kind.PROTECT
 	await _open(count)
 	_benched = false
+	_angelic = false
 	CONFIG_DUEL.set(&"orders", false)
 	_duel._orders.list = [order] as Array[DuelOrderData]
 	_duel._orders.begin_turn()
@@ -925,6 +930,11 @@ func _give(order: DuelOrderData, count: int) -> void:
 		await _pause(0.3)
 		if _film.is_empty():
 			_check("Cambia, %d: anche scegliendo chi esce si vedono tutti" % count, _nobody_fades(count))
+		_duel.on_support_target_chosen(2)
+	if order.kind == DuelOrderData.Kind.PROTECT:
+		await _pause(0.3)
+		if _film.is_empty():
+			_check("Angelo custode, %d: scegliendo chi protegge si vedono tutti" % count, _nobody_fades(count))
 		_duel.on_support_target_chosen(2)
 
 
@@ -961,7 +971,8 @@ func _check_orders() -> void:
 			await _wait_for("choices_offered", 1, 4.0)
 			var lasted: float = _when("choices_offered") - from
 			_check("%s, %d: dura %.2f s, al massimo 2" % [title, count, lasted], lasted > 0.8 and lasted <= 2.0)
-			_check("%s: l'effetto c'è" % title, _duel._orders.given)
+			# Chi protegge non è l'ordine del giro: resta da dare.
+			_check("%s: l'effetto c'è" % title, _duel._orders.given if order.kind != DuelOrderData.Kind.PROTECT else _duel._passives.guarded() == 2)
 			_check("%s: nessuno ha cambiato posto" % title, _homes() == places)
 			if order.kind == DuelOrderData.Kind.RESCUE:
 				_check("Soccorri, %d: si è rialzato prima di tornare a scegliere" % count, _count("fighter_revived") == 1 and _stage.knocked_out_fighters().is_empty() and _stage.figure_of(1).fallen < 0.05, "%.2f" % _stage.figure_of(1).fallen)
@@ -1116,6 +1127,9 @@ func _squad(count: int) -> DuelSetup:
 		fighter.stage = 3
 		fighters.append(fighter)
 	setup.fighters = fighters
+	if _angelic:
+		fighters[0].monster = load("res://data/monsters/medusa_ciclope.tres")
+		fighters[0].passive = fighters[0].monster.passives[0]
 	# La riserva, per l'ordine "Cambia".
 	if _benched:
 		var comer: DuelFighter = SQUAD.fighters[0].duplicate() as DuelFighter
