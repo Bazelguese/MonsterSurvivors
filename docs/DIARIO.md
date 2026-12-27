@@ -5687,3 +5687,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
 - Aperto: niente.
+
+## 2026-12-27 — Il cappotto e la sciarpa quando ordina di lato correndo
+
+- Il difetto: correndo e ordinando di lato (busto girato di 80 gradi) le cosce bucavano il cappotto e la schiena la sciarpa, ma solo in certi momenti del passo; la prova passava perché ne guardava uno solo.
+- La causa del cappotto: era appeso alla vita, e girava tutto col busto. Così la falda sinistra finiva davanti alla coscia destra (e viceversa), dove il codice non la proteggeva. Ora la cintola segue il busto al più di 25 gradi (`coat_twist`), e ogni falda resta sulla sua gamba.
+- Le cause della sciarpa, due: lo spessore della schiena era misurato male, quindi del margine restava mezzo centimetro invece di cinque, e in mezzo alla schiena non c'era niente a tenerla fuori. Corrette tutte e due; il margine (`back_gap`) scende da 0,05 a 0,025, che misurato giusto lascia la sciarpa quasi dov'era.
+- La prova del cappotto ora guarda quel gesto in dodici momenti del passo per ogni lato: prima bucava con tutte e tre le teste e tutti e quindici i vestiti, ora zero.
+- Negli altri movimenti il cappotto è identico a prima; la sciarpa si sposta in media di meno di un centimetro.
+- Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
+- Da filmare: `test_tamer_model.tscn -- --moves=14`.
+- Giudizio di Davide sul video prima/dopo: "Va bene".
