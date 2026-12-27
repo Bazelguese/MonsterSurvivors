@@ -40,6 +40,7 @@ var _share: float = 0.0
 var _bars: float = 0.0
 var _named: float = -1.0
 var _torn: float = -1.0
+var _eyes_lit: float = 1.0
 
 
 func _ready() -> void:
@@ -114,7 +115,7 @@ func on_surfaced(_center: Vector2) -> void:
 	_scarf.visible = false
 
 
-func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2) -> void:
+func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2, way: Vector2) -> void:
 	if not _playing:
 		_playing = true
 		_age = 0.0
@@ -122,6 +123,7 @@ func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2) -> void:
 		_share = 1.0
 		_bars = 1.0
 		_named = -1.0
+		_eyes_lit = 1.0
 		_sheet.visible = true
 		_light.visible = true
 		_name.text = config.boss.title()
@@ -132,14 +134,34 @@ func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2) -> void:
 	_paint.set_shader_parameter(&"moon", moon)
 	_paint.set_shader_parameter(&"disc", shot.moon_size)
 	_paint.set_shader_parameter(&"mist", shot.mist)
+	_paint.set_shader_parameter(&"rim", shot.rim)
+	var key: Vector2 = -way.orthogonal() * shot.key_way.x + way * shot.key_way.z
+	_paint.set_shader_parameter(&"key_way", Vector3(key.x, shot.key_way.y, key.y))
+	_paint.set_shader_parameter(&"key_color", shot.key_color * shot.key_power)
+	_paint.set_shader_parameter(&"glow_reach", shot.glow_reach)
 	_paint.set_shader_parameter(&"ground_y", terrain.height_at(home) if terrain != null else 0.0)
 	_draw_all()
 
 
 func on_shot_moved(seconds: float) -> void:
 	_black.color.a = 0.0 if _shot.opens_in <= 0.0 else 1.0 - smoothstep(0.15, 1.0, seconds / _shot.opens_in)
+	if _shot.black.y > 0.0 and seconds >= _shot.black.x and seconds < _shot.black.y:
+		_black.color.a = 1.0
+	var dimmed: float = 1.0 if _shot.dark_when.y <= 0.0 else smoothstep(_shot.dark_when.x, _shot.dark_when.y, seconds)
+	_paint.set_shader_parameter(&"dark", lerpf(_shot.dark.x, _shot.dark.y, dimmed))
+	_paint.set_shader_parameter(&"glow", _eyes_lit * lerpf(_shot.glow.x, _shot.glow.y, clampf(seconds / _shot.seconds, 0.0, 1.0)))
 	if _shot.scarf_torn_at > 0.0 and seconds >= _shot.scarf_torn_at and _torn < 0.0:
 		_torn = 0.0
+
+
+## Quanto sono accesi i suoi occhi: da spenti non fanno luce.
+func on_eyes_lit(lit: float) -> void:
+	_eyes_lit = lit
+
+
+## Dal corpo del boss: dove sono i suoi occhi, che nel buio fanno luce.
+func on_eyes_moved(at: Vector3) -> void:
+	_paint.set_shader_parameter(&"glow_at", at)
 
 
 func on_name_shown() -> void:

@@ -682,11 +682,76 @@ def portrait_pose():
     return p.cloth(3 - 1.6 * LATE, -2 + LATE, 2).tails(9, 5, 0, 5)
 
 
-# nome: (funzione, secondi, si ripete, va appoggiato a terra)
+# --- Si volta ----------------------------------------------------------------------------------
+PIVOT_SECONDS = 1.25
+
+
+def pivot(t):
+    """Si gira sul posto: abbassa il peso, sposta un piede, poi l'altro, e si ritrova in guardia. Di quanto gira
+    lo decide chi la gioca; la testa ci arriva prima, perché guarda già."""
+    s = t * PIVOT_SECONDS
+    guard, low = idle_body(0), facing_body(0)
+    drop = guard.but(hips=(.030, .800, 0), hips_turn=(4, -20, -2), spine=(6, 6, 0), chest=(4, 8, 0), footL=(.150, .110, 0, 12, 0), footR=(-.165, -.120, -10, 34, 0),
+                     armL=(24, 6, 60, 26, 10), armR=(-14, 6, 34, 6, 12))
+    over = low.but(hips=(-.030, .806, -.010), footL=(.155, .160, 0, 8, 0), footR=(-.165, -.160, -6, 40, 0))
+    b = through(s, [(0, guard), (.22, drop), (.62, over), (1.0, low), (PIVOT_SECONDS, low)])
+    b["footL"][4] = .055 * np.sin(np.pi * np.clip((s - .14) / .36, 0, 1))
+    b["footR"][4] = .050 * np.sin(np.pi * np.clip((s - .48) / .36, 0, 1))
+    return solve(b)
+
+
+# --- Schivata ---------------------------------------------------------------------------------
+DODGE_SECONDS = 4.6
+
+
+def dodge(t):
+    """All'ultimo istante, con tutto quello che ha: si strappa via dalla parte del guantone e si tuffa lungo disteso,
+    l'urto lo prende in volo e lo sbatte a terra; striscia sul fianco, pianta il guantone per fermarsi, e resta lì
+    su un ginocchio a riprendere fiato, senza mai staccare gli occhi da chi ha colpito. Poi si tira su a fatica.
+    Non ha paura: gli è costata. Lo spostamento lo fa chi la gioca; quanto sta staccato da terra lo dice dodge_air."""
+    s = t * DODGE_SECONDS
+    low = facing_body(0)
+    # Un sussulto: le ginocchia cedono, il peso tutto sulla gamba lontana, le braccia si aprono.
+    jolt = low.but(hips=(-.090, .640, -.050), hips_turn=(16, 10, 8), spine=(16, 6, 4), chest=(10, 8, 2), neck=(-10, 0, 0), head=(-22, 0, 0),
+                   footL=(.120, .130, -10, 10, 0), footR=(-.190, -.120, -24, 34, 0), armL=(52, 30, 58, 20, 0), armR=(26, 34, 44, -10, 6), tails=(-6,), knees=(10,))
+    leap = low.but(hips=(.180, .640, .060), hips_turn=(26, 44, -44), spine=(-4, 6, -8), chest=(-8, 6, -8), neck=(-6, -8, 6), head=(-14, -14, 8),
+                   footL=(-.080, .020, -40, 20, .200), footR=(-.420, -.200, -62, 30, .020), armL=(128, 20, 14, 0, -20), armR=(70, 50, 30, -10, 10), tails=(20,), knees=(20,))
+    fly = leap.but(hips=(.260, .420, .050), hips_turn=(44, 62, -58), spine=(-8, 6, -4), chest=(-10, 4, -4), neck=(-8, -14, 6), head=(-16, -22, 10),
+                   footL=(-.440, .000, -80, 20, .330), footR=(-.620, -.160, -90, 24, .240), armL=(150, 14, 10, 0, -30), armR=(112, 40, 36, 0, 10), hold=(.86, .330, .160, .45), tails=(36,), knees=(50,))
+    crash = fly.but(hips=(.200, .250, .020), hips_turn=(40, 66, -66), spine=(12, 4, 4), chest=(16, 2, 6), neck=(14, -10, 8), head=(22, -10, 12),
+                    footL=(-.380, .160, -60, 30, .160), footR=(-.560, -.140, -84, 30, .080), armL=(112, 24, 72, 0, -20), armR=(80, 26, 66, 10, 10), hold=(.74, .110, .120, 1), tails=(4,), knees=(50,))
+    skid = crash.but(hips=(.080, .260, .000), hips_turn=(30, 48, -56), spine=(8, 4, 12), chest=(6, 0, 12), neck=(-4, -16, 12), head=(-8, -30, 14),
+                     footL=(-.340, .260, -20, 40, .020), footR=(-.620, -.020, -70, 40, .010), armL=(84, 40, 34, 0, -10), armR=(50, 36, 60, 0, 10), hold=(.560, .100, .240, 1), knees=(30,))
+    brake = skid.but(hips=(-.020, .330, -.040), hips_turn=(30, 26, -34), spine=(12, 2, 10), chest=(8, -2, 8), neck=(-8, -12, 6), head=(-14, -22, 8),
+                     footL=(-.060, .260, 0, 24, 0), footR=(-.420, -.260, -56, 30, 0), armL=(70, 34, 20, 0, 0), armR=(30, 30, 40, 0, 10), hold=(.420, .110, .300, 1), knees=(15,))
+    knee = low.but(hips=(-.010, .420, -.060), hips_turn=(30, -8, -8), spine=(18, 2, 2), chest=(12, 2, 2), neck=(-14, 0, 0), head=(-24, 2, 0),
+                   footL=(.190, .250, 0, 14, 0), footR=(-.170, -.340, -62, 12, 0), armL=(62, 20, 16, 0, 0), armR=(24, 6, 74, 14, 6), hold=(.330, .125, .330, 1), knees=(5,), cloth=(6, 6, 6), tails=(-10,))
+    spent = knee.plus(hips=(0, -.020, .010), spine=(5, 0, 0), chest=(7, 0, 0), neck=(4, 0, 0), head=(4, 0, 0))
+    push = low.but(hips=(-.030, .560, -.020), hips_turn=(26, -14, 2), spine=(18, 4, 0), chest=(10, 4, 0), neck=(-10, 0, 0), head=(-18, 0, 0),
+                   footL=(.200, .220, 0, 16, 0), footR=(-.180, -.250, -30, 30, 0), armL=(38, 10, 40, 14, 4), armR=(22, 10, 52, 10, 8), hold=(.250, .600, .330, .75))
+    sway = low.but(hips=(-.070, .770, .010), hips_turn=(12, -22, -5), spine=(12, 6, -3), chest=(6, 6, -2), neck=(-4, 2, 2), head=(-10, 2, 3),
+                   footL=(.200, .200, 0, 18, 0), armL=(30, 8, 50, 20, 6), armR=(4, 12, 34, 6, 10))
+    b = through(s, [(0, low), (.10, jolt), (.17, jolt.plus(hips=(-.010, -.020, 0))), (.30, leap), (.44, fly), (.60, crash), (.70, crash.plus(hips=(-.03, -.010, 0), head=(-10, -6, 0))), (.98, skid), (1.28, brake),
+                    (1.62, knee), (1.98, spent), (2.32, knee), (2.70, spent), (3.02, knee), (3.42, push), (3.86, sway), (4.24, low), (DODGE_SECONDS, low)])
+    for side in "LR":
+        b["foot" + side][4] = max(b["foot" + side][4], 0)
+    b["hold"][3] = np.clip(b["hold"][3], 0, 1)
+    b["footR"][4] += .05 * np.sin(np.pi * np.clip((s - 3.30) / .40, 0, 1))
+    return solve(b)
+
+
+def dodge_air(t):
+    """Quanto è staccato da terra il suo punto più basso, mentre vola."""
+    s = t * DODGE_SECONDS
+    return .20 * np.sin(np.pi * np.clip((s - .24) / .34, 0, 1)) ** 1.0 + .035 * np.sin(np.pi * np.clip((s - .62) / .16, 0, 1))
+
+
+# nome: (funzione, secondi, si ripete, va appoggiato a terra: sì, no, o quanto ne sta staccato a ogni momento)
 CLIPS = {"idle": (idle, IDLE_SECONDS, True, False), "glance": (glance, GLANCE_SECONDS, False, False), "run": (run, RUN_SECONDS, True, False),
          "stop": (stop, STOP_SECONDS, False, False), "order": (order, ORDER_SECONDS, False, False), "hit": (hit, HIT_SECONDS, False, False),
          "down": (down, DOWN_SECONDS, False, True), "ride": (ride, RIDE_SECONDS, True, False), "saddled": (saddled, SADDLED_SECONDS, True, False),
          "guard": (facing, FACING_SECONDS, True, False), "ready": (ready, READY_SECONDS, False, False), "win": (win, WIN_SECONDS, False, False),
          "after": (after, AFTER_SECONDS, True, False),
          # Nella scena d'ingresso della tana.
-         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False)}
+         "walk": (walk, WALK_SECONDS, True, False), "stoop": (stoop, STOOP_SECONDS, False, False), "dodge": (dodge, DODGE_SECONDS, False, dodge_air),
+         "pivot": (pivot, PIVOT_SECONDS, False, False)}

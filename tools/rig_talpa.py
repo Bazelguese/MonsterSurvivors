@@ -6,7 +6,9 @@ Si sforna con python3 tools/rig_bake.py talpa."""
 import numpy as np
 
 import rig_mole
+import rig_mole_worker
 from rig_core import Part, cut, moved, over, smooth_shape, step, wipe
+from rig_four import Four
 
 NAME = "talpa_geode_2"
 PICTURE = "talpa_geode_2"
@@ -152,4 +154,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_mole.clips(down=38.0, nod=12.0, chin=10.0, rump=0.0)
+    return rig_mole_worker.clips(Four(BONES, down=38.0, splay=(30.0, 24.0, -16.0, -12.0)))

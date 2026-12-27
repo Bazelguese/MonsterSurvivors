@@ -801,7 +801,8 @@ def pose_at(m, name, t):
     p = CLIPS[name][0](t)
     if CLIPS[name][3]:
         # Il punto più basso tocca terra.
-        p.move("hips", 0, -m.posed(p)[SOLID(m), 1].min())
+        air = CLIPS[name][3](t) if callable(CLIPS[name][3]) else 0
+        p.move("hips", 0, air - m.posed(p)[SOLID(m), 1].min())
     return p
 
 

@@ -4,7 +4,8 @@ extends RefCounted
 ## verso la posa del movimento e frenata dall'aria. Così resta indietro quando lui parte, va avanti
 ## quando frena, si apre quando gira, e da ferma la muove un filo di vento.
 ## Il cappotto è una rete: quattro file di quattro pezzi per lato, da davanti a dietro. Le gambe la
-## spingono in fuori (mai attraverso) e ogni fila si tira dietro quelle accanto. Allo stesso modo
+## spingono in fuori (mai attraverso) e ogni fila si tira dietro quelle accanto. È appeso alla cintola,
+## che segue il busto solo un po': se girasse tutto con lui, una falda finirebbe davanti all'altra gamba. Allo stesso modo
 ## braccia e schiena spingono le code della sciarpa, sempre all'indietro.
 ## Lo usa TamerModel, dopo aver fatto avanzare il movimento. Numeri: data/config/tamer_model.tres, "Stoffa".
 
@@ -37,6 +38,9 @@ class Link:
 	var start: Vector3
 	var root: Transform3D
 	var turned: Quaternion
+	# Solo in cima al cappotto: come l'ha lasciato la stoffa, visto da root (che non è proprio la vita, se il
+	# busto si gira più di quanto la cintola lo segua).
+	var kept: Quaternion
 	# Dove comincia e com'è girato il pezzo sopra nel movimento: la sciarpa torna verso quella posa, il cappotto pende
 	# da dov'è adesso il pezzo sopra.
 	var posed: Quaternion
@@ -52,12 +56,15 @@ const ARMS: Array[String] = ["armL", "foreL", "handL", "armR", "foreR", "handR"]
 ## Tallone e punta dello stivale, rispetto alla caviglia (come li fa tools/tamer_model.py).
 const HEEL: Vector3 = Vector3(0.0, -0.045, -0.06)
 const TOE: Vector3 = Vector3(0.0, -0.055, 0.14)
-## La punta delle dita rispetto al polso, a sinistra; la schiena rispetto al petto: due tratti in piedi.
+## La punta delle dita rispetto al polso, a sinistra; la schiena rispetto al petto: tre tratti in
+## piedi, ai due lati e in mezzo (se no la sciarpa, portata di traverso, ci affonda in mezzo).
 const FINGERS: Vector3 = Vector3(0.09, -0.12, 0.0)
 const BACK_LOW: Vector3 = Vector3(0.17, -0.25, -0.05)
 const BACK_HIGH: Vector3 = Vector3(0.14, 0.13, 0.0)
 ## Da che punto di un pezzo in giù il corpo lo spinge: più su è appeso, e spingerlo lo gonfierebbe.
 const SHORTEST: float = 0.5
+## Quanto sopra terra si posa la stoffa di chi è steso.
+const FLOOR: float = 0.025
 const STEP: float = 1.0 / 60.0
 
 ## Da che parte tira il peso: verso terra, o lungo il disegno del mostro che cavalca.
@@ -75,8 +82,12 @@ var _back: Array[Link] = []
 var _legs: PackedInt32Array = PackedInt32Array()
 var _arms: PackedInt32Array = PackedInt32Array()
 var _hips: int
+var _waist: int
 var _chest: int
 var _hips_pose: Transform3D
+# La vita com'è girata adesso, e come la cintola la segue.
+var _waist_pose: Transform3D
+var _belt_pose: Transform3D
 var _chest_pose: Transform3D
 # Il corpo di adesso, a tratti (inizio e fine, nel mondo): gambe, braccia, schiena.
 var _leg_bars: PackedVector3Array = PackedVector3Array()
@@ -103,6 +114,7 @@ func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D,
 	_skeleton = skeleton
 	_config = config
 	_hips = skeleton.find_bone("hips")
+	_waist = skeleton.find_bone("spine")
 	_chest = skeleton.find_bone("chest")
 	for id: String in coat():
 		_add(id, false)
@@ -115,12 +127,12 @@ func setup(skeleton: Skeleton3D, config: TamerModelConfig, body: MeshInstance3D,
 	_leg_bars.resize(12)
 	_legs_now.resize(12)
 	_arm_bars.resize(12)
-	_back_bars.resize(4)
+	_back_bars.resize(6)
 	_back_depth = _measure_back(body)
 	_size_legs()
 	_arm_rooms.resize(12)
 	_arm_rooms.fill(config.arm_radius)
-	_back_rooms.resize(4)
+	_back_rooms.resize(6)
 	_back_rooms.fill(_back_depth + config.back_gap)
 
 
@@ -206,8 +218,8 @@ func pull_of(id: String) -> Vector3:
 	var bone: int = _skeleton.find_bone(id)
 	for link: Link in _links:
 		if link.bone == bone:
-			var parent: Transform3D = _skeleton.get_bone_global_pose(link.parent)
-			var pose: Transform3D = parent * Transform3D(Basis(link.asked), _skeleton.get_bone_pose_position(bone))
+			var parent: Transform3D = link.root if link.above == null else _skeleton.get_bone_global_pose(link.parent)
+			var pose: Transform3D = parent * Transform3D(Basis(link.asked), link.offset)
 			return link.spot - _skeleton.global_transform * (pose * link.tip)
 	return Vector3.ZERO
 
@@ -226,6 +238,7 @@ func _add(id: String, scarf: bool) -> void:
 	link.asked = _skeleton.get_bone_pose_rotation(link.bone)
 	link.written = Quaternion(0.0, 0.0, 0.0, 0.0)
 	link.length = link.tip.length()
+	link.offset = _skeleton.get_bone_rest(link.bone).origin
 	if link.depth > 0:
 		link.above = _links[-1]
 	if scarf:
@@ -249,7 +262,8 @@ func _tie(link: Link, other: Link) -> void:
 	link.gaps.append(_rest_tip(link).distance_to(_rest_tip(other)))
 
 
-# Il punto più indietro di quello che ha addosso all'altezza delle scapole, dal modello.
+# Quanto quello che ha addosso all'altezza delle scapole sporge dai tratti della schiena, dal modello: contato
+# dal tratto alla stessa quota, perché è inclinato.
 func _measure_back(body: MeshInstance3D) -> float:
 	var arrays: Array = body.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -267,7 +281,7 @@ func _measure_back(body: MeshInstance3D) -> float:
 			continue
 		for j: int in 4:
 			if joints[k * 4 + j] == joint and amounts[k * 4 + j] > 0.5:
-				depth = maxf(depth, BACK_LOW.z - spot.z)
+				depth = maxf(depth, lerpf(BACK_LOW.z, BACK_HIGH.z, inverse_lerp(BACK_LOW.y, BACK_HIGH.y, spot.y)) - spot.z)
 	return depth
 
 
@@ -293,20 +307,40 @@ func _go_with(root: Transform3D, pace: Vector3) -> void:
 func _read() -> void:
 	_hips_pose = _skeleton.get_bone_global_pose(_hips)
 	_chest_pose = _skeleton.get_bone_global_pose(_chest)
+	_waist_pose = _skeleton.get_bone_global_pose(_waist)
+	_belt_pose = _belted(_waist_pose)
 	for link: Link in _links:
-		link.offset = _skeleton.get_bone_pose_position(link.bone)
 		if link.above == null:
-			link.root = _skeleton.get_bone_global_pose(link.parent)
+			link.root = _belt_pose if link.parent == _waist else _skeleton.get_bone_global_pose(link.parent)
 		_place(link)
 		link.posed = link.above.posed * link.above.asked if link.above != null else _turn_above(link)
 		link.posed_start = link.above.posed_start + link.posed * link.offset if link.above != null else link.start
-		link.turned = _turn_above(link) * (link.asked if _fresh else link.written)
+		link.turned = _turn_above(link) * (link.asked if _fresh else link.kept)
 
 
 func _write() -> void:
+	# Le ossa in cima sono figlie della vita: quello che la cintola non la segue lo si scrive lì.
+	var loose: Transform3D = _waist_pose.affine_inverse() * _belt_pose
+	var turn: Quaternion = loose.basis.get_rotation_quaternion()
 	for link: Link in _links:
-		_skeleton.set_bone_pose_rotation(link.bone, (_turn_above(link).inverse() * link.turned).normalized())
+		link.kept = (_turn_above(link).inverse() * link.turned).normalized()
+		if link.above == null and link.parent == _waist:
+			_skeleton.set_bone_pose_rotation(link.bone, (turn * link.kept).normalized())
+			_skeleton.set_bone_pose_position(link.bone, loose * link.offset)
+		else:
+			_skeleton.set_bone_pose_rotation(link.bone, link.kept)
 		link.written = _skeleton.get_bone_pose_rotation(link.bone)
+
+
+# La vita, girata rispetto al bacino al più di coat_twist: piegarsi si piega con lei.
+func _belted(waist: Transform3D) -> Transform3D:
+	var bend: Quaternion = _hips_pose.basis.get_rotation_quaternion().inverse() * waist.basis.get_rotation_quaternion()
+	var twist: float = wrapf(2.0 * atan2(bend.y, bend.w), -PI, PI)
+	var most: float = deg_to_rad(_config.coat_twist)
+	if absf(twist) <= most:
+		return waist
+	var turned: Quaternion = bend * Quaternion(Vector3.UP, clampf(twist, -most, most) - twist)
+	return Transform3D(Basis(_hips_pose.basis.get_rotation_quaternion() * turned), waist.origin)
 
 
 func _turn_above(link: Link) -> Quaternion:
@@ -407,6 +441,8 @@ func _find_trunk(root: Transform3D) -> void:
 		_arm_bars[side * 6 + 5] = hand * (FINGERS * mirror)
 		_back_bars[side * 2] = chest * (BACK_LOW * mirror)
 		_back_bars[side * 2 + 1] = chest * (BACK_HIGH * mirror)
+	_back_bars[4] = chest * Vector3(0.0, BACK_LOW.y, BACK_LOW.z)
+	_back_bars[5] = chest * Vector3(0.0, BACK_HIGH.y, BACK_HIGH.z)
 
 
 # La stoffa fuori dal corpo: prima i pezzi in alto, poi quelli che ci pendono sotto.
@@ -444,7 +480,7 @@ func _push_out(root: Transform3D) -> void:
 			var spot: Vector3 = link.spot
 			if link.scarf:
 				if again == 0:
-					spot = _off(_back_bars, _back_rooms, spot, head, chest * link.out, size, 0, 4)
+					spot = _off(_back_bars, _back_rooms, spot, head, chest * link.out, size, 0, 6)
 					spot = _off(_arm_bars, _arm_rooms, spot, head, chest * link.out, size, 0, 12)
 			else:
 				var first: int = 6 if link.side < 0.0 and link.chain < CHAINS - 1 else 0
@@ -455,6 +491,20 @@ func _push_out(root: Transform3D) -> void:
 				# Un lembo non passa mai sotto di lui, dalla parte dell'altra gamba.
 				spot += out * maxf(-_config.coat_inward * link.length * size - (spot - head).dot(out), 0.0)
 			link.spot = head + (spot - head).normalized() * link.length * size
+			if not _seated:
+				_rest_on_ground(link, head, root.origin.y + FLOOR * size, chest * link.out if link.scarf else hips * link.out)
+
+
+# Chi è steso o in ginocchio: la stoffa si posa a terra e si allarga, non ci passa attraverso.
+func _rest_on_ground(link: Link, head: Vector3, floor_at: float, out: Vector3) -> void:
+	if link.spot.y >= floor_at:
+		return
+	var long: float = link.spot.distance_to(head)
+	var drop: float = minf(head.y - floor_at, long * 0.98)
+	var side: Vector3 = Vector3(link.spot.x - head.x, 0.0, link.spot.z - head.z)
+	if side.length_squared() < 0.0004:
+		side += Vector3(out.x, 0.0, out.z) * 0.1
+	link.spot = head + side.normalized() * sqrt(maxf(long * long - drop * drop, 0.0)) + Vector3.DOWN * drop
 
 
 # Un pezzo fuori da quei tratti di corpo: prima la punta, poi, se il corpo lo tocca ancora più su (la

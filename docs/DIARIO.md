@@ -5683,6 +5683,52 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
 
+## 2026-12-27 — Gli scheletri delle altre linee, gruppo 1
+
+- Deciso da Davide: "Vanno benissimo, ora devi fare anche gli altri", "Tutte le 28 linee", quattro alla volta con un video dopo ogni gruppo. Non sono nel gioco: si guardano nella vetrina.
+- Fatto: ossa e 21 movimenti per i 12 disegni di falena (Lumarva, Crisalume, Nefalena), scarabeo (Bracolo, Fornacio, Gigliofuso), barracuda (Bobinotto, Silurago, Rotaiodonte) e sfinge (Scolpino, Arenigma, Erosfinge). Sei tipi di corpo nuovi, che serviranno anche ai prossimi.
+- La vetrina ora ha 36 mostri, si caricano quando servono; frecce per cambiare mostro e linea.
+- Verificato: i controlli della vetrina passano per tutti e 36 (zampe non stirate, niente sotto terra, piedi che non scivolano, da fermo la figura di sempre); ogni movimento dei 12 nuovi guardato a fotogrammi su fondo verde, per i buchi e i bordi squadrati.
+- Aperto: il giudizio di Davide sul video; poi il gruppo 2 (coniglio, leone, lombrico, squalo).
+
+## 2026-12-27 — Gli scheletri delle altre linee, gruppo 2
+
+- Davide: "Vai col gruppo 2".
+- Fatto: ossa e 21 movimenti per i 12 disegni di coniglio (Corteccino, Ghignello, Ghignaspina), leone (Gemmaleo, Soffileo, Tarassaleone), lombrico (Lombrillo, Vetrolombro, Folgoverme) e squalo (Martellotto, Turbomaglio, Incudone). Il coniglietto va a balzelli, le criniere di semi respirano, Folgoverme piega la colonna un anello dopo l'altro e cadendo si stende, agli squali girano le ventole e spingono i getti.
+- La vetrina ora ha 48 mostri. Nessun file delle 12 linee di prima è cambiato.
+- Verificato: i controlli della vetrina passano per tutti e 48; i 12 nuovi guardati a fotogrammi su fondo verde.
+- Aperto: il giudizio di Davide sul video; poi il gruppo 3, quattro delle venti linee che restano.
+
+## 2026-12-27 — Le ossa delle altre linee, gruppo 3 ("Vai col gruppo 3")
+
+- Fatto: 12 disegni tagliati e animati: montone testa calda (Batuffoco, Falovello, Pomicorno), scorpione-calamita (Sassorpio, Magnetorpio, Scavatorpio), pipistrello (Pipiferro, Aquilaccio, Facciala), axolotl (Rosetto, Branchiolo, Eternotl). I montoni attaccano di testa col fuoco che trema; agli scorpioni scatta la coda sopra la testa; Pipiferro cammina sulle due falci, gli altri due volano; agli axolotl ondeggiano branchie e coda d'acqua. Ora nella vetrina ci sono 60 mostri.
+- Verificato: controlli della vetrina su tutti e 60 a posto; i 12 nuovi guardati a fotogrammi su fondo verde; da fermi cambia al più lo 0,23% della figura rispetto al disegno.
+- Aperto: il giudizio di Davide sul video. Poi il gruppo 4 (proposta: cavalluccio, cervo, scoiattolo, clamidosauro). Non sono nel gioco. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — Montoni e axolotl rifatti, e la rassegna di tutte le animazioni
+
+- Davide, sul gruppo 3: movimenti troppo uguali fra loro, che sui montoni stonano; Eternotl ha quattro zampe per lato; Branchiolo ed Eternotl devono fluttuare; "devono rispecchiare il mostro". Poi: "passa in rassegna quelli che hai già fatto".
+- Fatto: movimenti nuovi da zero per Batuffoco, Falovello e Pomicorno (tre caratteri diversi), e per Branchiolo ed Eternotl, che nuotano nell'aria; a Eternotl la terza zampa è tornata davanti al corpo, e remano tutte e quattro.
+- Fatto: `tools/rig_twins.py`, che confronta i movimenti di tutti, e la rassegna in `docs/PIANO_SCHELETRI.md`, sezione 12: 23 disegni da rifare (9 nel gioco: Ampero, tartarughe, Demonasso e Tessonasso, talpe), 13 presi da un'altra linea col corpo simile, 24 a posto.
+- Aperto: il giudizio di Davide sui cinque rifatti, e da dove cominciare con gli altri. Il gruppo 4 aspetta.
+
+## 2026-12-27 — I nove mostri del gioco, rifatti col loro carattere
+
+- Davide: "Prima i 9 nel gioco".
+- Fatto: movimenti nuovi da zero per Ferruga, Elmuga, Fortezzuga, Demonasso, Tessonasso, Ciottolo, Scavino, Drusore e Ampero, ognuno dalla sua scheda (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). A Ciottolo il sasso ora è tondo anche sotto, perché rotolando si vedeva piatto; a Tessonasso la schiena continua sotto la nuca.
+- Verificato: vetrina, 60 mostri su 60 a posto; ossa nel duello (203 controlli per ognuna delle quattro linee), ossa in partita (i nove, al passo del domatore), sella (124), umori (156), bivacco (56), prima schermata (73). I nove guardati a fotogrammi su fondo verde, e il passo in partita da vicino di Ampero, Ciottolo, Ferruga e Demonasso. I momenti uguali a quelli di un'altra linea sono scesi da 17-21 a 3-7.
+- Risfornati tutti e 60: oltre ai nove cambia solo Batuffoco, la cui fiamma ora respira anche in larghezza, come diceva già la sua ricetta (il file era rimasto indietro).
+- Aperto: il giudizio di Davide sul video; poi i 14 della vetrina (sfingi, leoni, scorpioni, Bracolo, Fornacio, Corteccino, Pipiferro, Rosetto). Il gruppo 4 aspetta. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — I 14 della vetrina rifatti, e le code di Voltino e Ampero
+
+- Davide: "Bene, fai i 14"; poi: la coda di Voltino si stacca nelle animazioni ("folle sia passato fuori dai controlli automatici") e quella di Ampero sembra bucata.
+- Fatto: movimenti nuovi da zero, ognuno dalla sua scheda, per Scolpino, Arenigma, Erosfinge, Gemmaleo, Soffileo, Tarassaleone, Sassorpio, Magnetorpio, Scavatorpio, Bracolo, Fornacio, Corteccino, Pipiferro e Rosetto (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). A Pipiferro la punta dell'orecchio lontano era legata all'altro orecchio e si ripiegava; a Corteccino, alzando l'orecchio, restava uno straccetto nero sulla schiena.
+- Fatto: a Voltino l'anello della coda è chiuso anche dietro, quindi non si stacca più. Ad Ampero ripreso il cuore bianco delle scintille, mangiato dallo script che toglie lo sfondo (`keep` in `tools/sprite_retouch.json`).
+- Fatto: `tools/rig_gaps.py`, il controllo che mancava: cerca nei fotogrammi le fessure fra i pezzi che da fermo non ci sono. Passato su tutti e 60: nessun altro pezzo staccato.
+- Verificato: vetrina 60 su 60; ossa nel duello di lemure e talpa (203 ognuna) e in partita di Voltino, Ampero e Ciottolo; risfornati tutti e 60, cambiano solo i 14, Voltino, Ampero e Ciottolo.
+- Aperto: il giudizio di Davide sul video. Poi, se vuole, i 13 presi da un corpo simile, e il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
 ## 2026-12-27 — Studio: il layout mentre si gioca
 
 - Chiesto da Davide: "i layout attuali mi sembrano tanto mobile/webgame", soprattutto giocando. Solo bozzetti: nel gioco non è cambiato niente.
@@ -5732,6 +5778,59 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
 - Aperto: niente.
+
+## 2026-12-27 — Scheletri: rifatti anche i 13 col corpo simile
+
+- Fatto ("Rifai anche i 13"): movimenti nuovi da zero, ognuno dalla sua scheda, per Bobinotto, Silurago, Rotaiodonte, Martellotto, Turbomaglio, Incudone, Aquilaccio, Facciala, Gigliofuso, Ghignello, Ghignaspina, Nefalena e Lumarva (chi è e come si muove: `docs/PIANO_SCHELETRI.md`, sezione 12). La coda di Ghignaspina ora passa davanti, così si vede quando punge; sotto le turbine degli squali e sotto la testa di Martellotto c'è più disegno, perché inclinandosi non si apra un buco.
+- Corretto (visto da Davide): a Bobinotto, quando l'anello si allargava, la punta restava staccata a mezz'aria, perché esisteva solo la metà davanti. Ora c'è anche quella che passa dietro la testa; lo stesso per i quattro anelli di Silurago (`band` in `tools/rig_core.py`).
+- Fatto: `tools/rig_float.py` per chi sta sospeso; tolte le parti comuni rimaste senza nessuno (`rig_fish.py`, `rig_biped.py`, `rig_wings.py`).
+- Verificato: vetrina 60 su 60, `rig_gaps.py` sui 13 (nessun pezzo staccato); cambiano solo i 13. Nel gioco non cambia niente: sono tutti mostri della vetrina.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 4. Mancano gli fps sul suo PC con le ossa accese e spente (F1, F6).
+
+## 2026-12-27 — Il cappotto e la sciarpa quando ordina di lato correndo
+
+- Il difetto: correndo e ordinando di lato (busto girato di 80 gradi) le cosce bucavano il cappotto e la schiena la sciarpa, ma solo in certi momenti del passo; la prova passava perché ne guardava uno solo.
+- La causa del cappotto: era appeso alla vita, e girava tutto col busto. Così la falda sinistra finiva davanti alla coscia destra (e viceversa), dove il codice non la proteggeva. Ora la cintola segue il busto al più di 25 gradi (`coat_twist`), e ogni falda resta sulla sua gamba.
+- Le cause della sciarpa, due: lo spessore della schiena era misurato male, quindi del margine restava mezzo centimetro invece di cinque, e in mezzo alla schiena non c'era niente a tenerla fuori. Corrette tutte e due; il margine (`back_gap`) scende da 0,05 a 0,025, che misurato giusto lascia la sciarpa quasi dov'era.
+- La prova del cappotto ora guarda quel gesto in dodici momenti del passo per ogni lato: prima bucava con tutte e tre le teste e tutti e quindici i vestiti, ora zero.
+- Negli altri movimenti il cappotto è identico a prima; la sciarpa si sposta in media di meno di un centimetro.
+- Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
+- Da filmare: `test_tamer_model.tscn -- --moves=14`.
+- Giudizio di Davide sul video prima/dopo: "Va bene".
+
+## 2026-12-27 — Registro del domatore: le animazioni giuste
+- Davide: "aggiorna il registro con le corrette animazioni". Gli scheletri nel ramo principale erano cambiati dopo l'ultima ripresa (PR 176) e ora sono 20 linee, non 8.
+- Fatto: rifilmati da fermo e in attacco tutti i 60 disegni dagli scheletri di adesso; nel Registro si muovono con le ossa le linee dalla 1 alla 20. Il registratore legge l'elenco nuovo della vetrina (nomi, non file) e chiama le cartelle col nome del disegno.
+- Riquadro della ripresa da 1,6 a 1,8 volte il disegno: gli attacchi di axolotl (stadio 2) e coniglio (stadio 1) uscivano dal filmato. Crescita degli stadi 0,71 / 0,94 / 1,13, sotto il limite misurato su tutti gli attacchi (1,04 / 1,01 / 1,14).
+- Verificato: nessun fotogramma tocca i bordi; Playwright a quattro grandezze di finestra, una misura sola, nessun errore.
+- Aperto: il giudizio di Davide sulla pagina.
+
+## 2026-12-27 — Ingresso nella tana, regia nuova (BOZZA)
+
+- Chiesto da Davide: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".
+- Fatto, in bozza: diciotto inquadrature al posto di otto (circa 38 secondi più il rallentatore; INVIO salta). La luce racconta la paura: la mano spegne la luna, nel buio si accendono gli occhi, la luna torna e lui è già lì. Il colpo si vede dagli occhi del domatore, poi di lato al rallentatore: si butta sotto gli artigli. Movimento nuovo `dodge` nel forno del domatore (anche nel corpo del guardaroba). La maschera resta chiusa. Progetto in `docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, "regia nuova".
+- Verificato: `entrance` 21, `entrance_skip`, `rise` e `fall` a posto; nella schivata il cappotto non è mai bucato con le tre teste. Guardata a fotogrammi nella tana di prova con lo Specialista.
+- Aperto: il giudizio di Davide sul video. Dopo: suoni propri (cuore, colpo, silenzio), le altre due tane, le altre classi e i vestiti del guardaroba, la prova intera del cappotto, la prova generale.
+
+## 2026-12-27 — Ingresso nella tana, regia rifinita
+
+- Giudizio di Davide sulla bozza: "rifiniscila ma fai attenzione", "parecchio incoerente in alcuni frangenti, l'attenzione del protagonista a volte era in parte sbagliata e i movimenti di camera devono restare chiari, ti direi di fare come se fossi Hideo Kojima".
+- Trovato il perché: il domatore usava la posa in cui si guarda attorno; squadra e orda cambiavano posto a ogni stacco; la luna saltava di 70 gradi; la telecamera scavalcava la linea fra i due; tre stacchi storti da mezzo secondo.
+- Fatto: ogni inquadratura dice cosa guarda il domatore, e la testa ci arriva prima del corpo; tutti restano dove stanno, luna compresa; un solo movimento di camera per volta, morbido e dritto. Sedici inquadrature, circa 47 secondi. Nuove: la gru d'apertura fatta in un movimento solo, il piano unico nel buio, e il boss che si china visto dai suoi occhi.
+- Movimenti nuovi: il domatore si gira spostando i piedi (`pivot`), il boss chinato lo studia piegando piano la testa (`leer`). Sei suoni propri: la luna che si spegne, il cuore, la luna che torna, la mano che cala, lo schianto, la schivata. Claude non può ascoltarli: li giudica Davide.
+- Corretti riguardando il video: la terra rotta spariva fra un'inquadratura e l'altra (ora resta finché lui non carica il colpo); la sciarpa copriva il domatore che si china; nella schivata la mano ricominciava da capo, ora arriva da dove l'avevamo lasciata.
+- Verificato: `entrance` 24 (tre tane, tre classi), `entrance_skip`, `fall`, `fall_skip`, `rise`, `trip`, `body`, boss in 3D; guardata a fotogrammi anche col palombaro e col cervo, con 2 e 4 mostri, a Ruggine e di notte. Dodge e pivot non bucano il cappotto con le tre teste.
+- Visto per strada, non toccato: chi corre e ordina a sinistra, a certi punti del passo, buca cappotto e sciarpa per qualche istante (`test_tamer_model.tscn -- --check --part=3 --acts=11-13`). La prova intera passa perché capita su un passo buono. Provati distanza dalla schiena, passi della stoffa, anche e giro del busto: nessuno da solo lo risolve. (Corretto poi nella voce "Il cappotto e la sciarpa quando ordina di lato correndo".)
+- Aperto: il giudizio di Davide su scena e suoni, e gli fps sul suo PC.
+
+## 2026-12-27 — Ingresso nella tana: zampata e schivata rifatte
+
+- Giudizio di Davide sul video: "la zampata viene data male, si compenetra pure, e la schivata è un movimento troppo sicuro"; "se deve essere un colpo dall'alto il gesto che fa col braccio non ha senso".
+- La zampata è un colpo nuovo (`crushL`, con la sua attesa `ready_crushL`), un gesto solo dall'ordine allo schianto: il braccio si distende sopra di lui, gli artigli puntati in giù sul domatore, resta sospeso, poi cade col peso di tutto il corpo. Quello di gioco e duello (`slam`) non è cambiato.
+- La schivata è un tuffo dalla parte opposta alla mano (prima si buttava proprio dove passava il braccio): lungo disteso, sbatte a terra, striscia, si ferma col guantone, resta su un ginocchio a riprendere fiato e si rialza mentre compare il nome.
+- Compenetrazioni, le cause trovate: il corpo del boss troppo vicino alla mano la spingeva oltre il punto (anche quando resta piantata, quindi pure nella tana); le lastre si alzavano addosso a chi si era buttato; allo stacco la mano ripartiva da terra. La stoffa del domatore ora si posa sul terreno invece di passarci sotto, quando è steso o in ginocchio.
+- Prova nuova in `--only=entrance` (ora 25): misura a ogni fotogramma lo spazio fra le ossa del domatore e braccia e mani del boss.
+- Giudizio di Davide sul video nuovo: "Va bene, unisci". Dei suoni e degli fps sul suo PC non ha parlato.
 
 ## 2026-12-27 — Lo smalto, passo S2: l'alto dello schermo
 

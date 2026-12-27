@@ -45,6 +45,7 @@ strike_at = Dictionary[StringName, float]({
 &"poundL": 0.6333,
 &"poundR": 0.6333,
 &"roar": 0.5,
+&"crushL": 0.9667,
 &"slamB": 0.9667,
 &"slamL": 0.9667,
 &"slamR": 0.9667,
@@ -59,6 +60,7 @@ strike_at = Dictionary[StringName, float]({
 poise_seconds = 0.3
 loaded_at = Dictionary[String, float]({
 "cast": 0.42,
+"crush": 0.5,
 "grab": 0.4,
 "pound": 0.36,
 "slam": 0.5,
@@ -74,6 +76,7 @@ strike_hand = Dictionary[StringName, String]({
 &"grabR": "FR",
 &"poundL": "FL",
 &"poundR": "FR",
+&"crushL": "FL",
 &"slamB": "FB",
 &"slamL": "FL",
 &"slamR": "FR",

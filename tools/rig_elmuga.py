@@ -5,6 +5,7 @@ Si sforna con python3 tools/rig_bake.py elmuga."""
 import rig_heavy
 import rig_moves
 import rig_turtle
+import rig_turtle_machine
 from rig_core import Part, cut, ellipse, moved, smooth_shape, step
 
 NAME = "tartaruga_2"
@@ -122,4 +123,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_turtle.clips(shut=6.0, wide=1.0, down=15.0, nod=8.0, chin=16.0, rump=1.0, turn=0.55, out=55.0)
+    return rig_turtle_machine.clips(rig_turtle.Shell(BONES, bite=6.0, wide=2.0, down=15.0, splay=(18.0, 12.0, -8.0, -6.0), whip=(0.3, 0.32, 0.38), late=0.02))
