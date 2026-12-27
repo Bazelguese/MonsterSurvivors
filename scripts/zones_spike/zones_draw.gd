@@ -38,6 +38,8 @@ signal boss_drawn(boss: BossData)
 @export var only_passage: int = -1
 ## E in quale dei quattro pezzi di mappa.
 @export var only_area: int = -1
+## La prova "partire da soli": i numeri della creatura vicino alla partenza (vuoto = non c'è).
+@export var solo: ZonesSoloConfig
 
 ## Senza le lettere e i numeri che si confondono (O e 0, I e 1).
 const LETTERS: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -53,6 +55,9 @@ const STORM_MEETS: Vector2 = Vector2(100.0, 260.0)
 const STORM_WALK: float = 45.0
 const STORM_STAY: float = 150.0
 const STORM_STEP: float = 5.0
+## Partendo da soli: in quante direzioni si cerca il posto della prima creatura, e a quante distanze.
+const FIRST_WAYS: int = 24
+const FIRST_STEPS: int = 3
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
 static var _last: PackedInt32Array = PackedInt32Array()
@@ -177,7 +182,45 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 		_change(drawn)
 	if not with_relics:
 		drawn.relics = []
+	if solo != null and not monsters.is_empty():
+		_first(drawn, monsters[0])
 	return drawn
+
+
+# Partendo da soli: chi aspetta vicino alla partenza, con un caso suo. Mai la linea del primo
+# mostro, e se si può una che batte un elemento a cui lui è debole.
+func _first(drawn: ZonesConfig, first: MonsterData) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (drawn.code + " prima creatura").hash()
+	var others: Array[EnemyData] = config.guardians.filter(func(kind: EnemyData) -> bool: return kind.monster != first)
+	var good: Array[EnemyData] = others.filter(func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster))
+	if not good.is_empty():
+		others = good
+	drawn.first_kind = others[rng.randi() % others.size()]
+	# Il primo posto libero; se non ce n'è, quello che ha più spazio attorno.
+	var turn: float = rng.randf() * TAU
+	var best: float = -INF
+	for step: int in FIRST_STEPS:
+		var ways: Array = range(FIRST_WAYS)
+		_shuffle(ways, rng)
+		for way: int in ways:
+			var spot: Vector2 = drawn.start + Vector2.from_angle(turn + TAU * way / FIRST_WAYS) * lerpf(solo.creature_far.x, solo.creature_far.y, step / float(FIRST_STEPS - 1))
+			var room: float = _first_room(drawn, spot)
+			if room > best:
+				best = room
+				drawn.first_at = spot
+			if room >= solo.creature_clear:
+				return
+
+
+# Quanto spazio c'è attorno: fino al luogo, alla tana o all'attività più vicina.
+func _first_room(drawn: ZonesConfig, spot: Vector2) -> float:
+	var room: float = spot.distance_to(drawn.lair) - drawn.lair_radius
+	for place: StrongholdData in drawn.places:
+		room = minf(room, place.depth(spot))
+	for errand: ZonesErrandData in drawn.errands:
+		room = minf(room, spot.distance_to(errand.at))
+	return room
 
 
 # Chi c'è nella tana: il primo, nell'ordine di questo codice, a cui è superefficace il primo

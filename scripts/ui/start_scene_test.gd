@@ -10,6 +10,7 @@ extends Node
 const MOOR: String = "res://scenes/moor.tscn"
 const ARENA: String = "res://scenes/main.tscn"
 const CANYON: String = "res://scenes/tests/test_canyon_game.tscn"
+const SOLO: String = "res://scenes/moor_solo.tscn"
 const MAP_VIEW: String = "res://scenes/tests/test_map_view.tscn"
 const PRACTICE: String = "res://scenes/tests/test_boss_duel.tscn"
 const DUEL: String = "res://scenes/boss_duel_run.tscn"
@@ -47,10 +48,11 @@ func _run() -> void:
 			return
 	await _key(KEY_P)
 	var keys: Array = select.trials().map(func(row: PackedStringArray) -> String: return row[1])
-	_check("P apre le quattro prove", keys == ["B", "M", "N", "V"] and select.page().spots(&"trial") == 4 and select.page().told().contains("l'arena da 10 minuti"), ", ".join(keys))
+	_check("P apre le cinque prove", keys == ["B", "M", "N", "V", "O"] and select.page().spots(&"trial") == 5 and select.page().told().contains("l'arena da 10 minuti"), ", ".join(keys))
 
 	await _round_trip("V: l'arena da 10 minuti, e da lì V torna", KEY_V, ARENA, KEY_V)
 	await _round_trip("N: il canyon, e da lì V torna", KEY_N, CANYON, KEY_V)
+	await _round_trip("O: da soli, e da lì V torna", KEY_O, SOLO, KEY_V)
 	await _round_trip("M: la vetrina, ed Esc torna", KEY_M, MAP_VIEW, KEY_ESCAPE)
 	await _round_trip("B: il duello di prova, ed Esc torna", KEY_B, PRACTICE, KEY_ESCAPE)
 
@@ -71,7 +73,36 @@ func _run() -> void:
 	if _now(DUEL):
 		(get_tree().current_scene.get_node("BossDuel/Ui/DuelHud") as DuelHud).exit_requested.emit()
 		_check("il duello dell'arena torna nell'arena", await _arrive(ARENA))
+	_select().change_squad()
+	await _frames(60)
+	await _key(KEY_V)
+	await _arrive(MOOR)
+	await _check_solo()
 	_finish()
+
+
+# Da soli: un mostro, niente offerte, e ricominciando si resta lì.
+func _check_solo() -> void:
+	await _key(KEY_O)
+	await _arrive(SOLO)
+	for code: Key in [KEY_1, KEY_Z, KEY_ENTER]:
+		await _key(code)
+	await _frames(20)
+	var squad: Squad = get_tree().current_scene.get_node("Squad") as Squad
+	_check("da soli: un mostro, e si gioca subito", not _select()._open and squad.monsters.size() == 1 and not (get_tree().current_scene.get_node("ZonesOfferScreen") as ZonesOfferScreen).page())
+	var first: MonsterData = squad.monsters[0]
+	(get_tree().current_scene.get_node("RunSystem") as RunSystem).restart()
+	await _frames(60)
+	squad = get_tree().current_scene.get_node("Squad") as Squad
+	_check("ricominciando si resta da soli, con lo stesso", _now(SOLO) and squad.monsters.size() == 1 and squad.monsters[0] == first, str(squad.monsters.size()))
+	_check("e dal duello si torna qui", (get_tree().current_scene.get_node("DuelGate") as DuelGate).snapshot().back_scene == SOLO)
+	_select().change_squad()
+	await _frames(60)
+	_check("cambiando mostro si sceglie di nuovo, sempre da soli", _now(SOLO) and _select()._open)
+	await _key(KEY_V)
+	await _arrive(MOOR)
+	var moor: ZonesSquadSelect = _select() as ZonesSquadSelect
+	_check("la partita di sempre ha ancora la squadra offerta", moor.offers and not moor.solo and not (get_tree().current_scene.get_node("Reserve") as ReserveSystem).places_from_class and not (get_tree().current_scene.get_node("MonsterHealth") as MonsterHealth).lone_gets_up)
 
 
 func _round_trip(what: String, go: Key, there: String, back: Key) -> void:

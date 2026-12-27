@@ -9,6 +9,8 @@ signal first_chosen(monster: MonsterData, passive: PassiveData, moves: Array[Tec
 ## Spento: si sceglie tutta la squadra, come nella partita normale (le prove che parlano
 ## d'altro e la partita automatica).
 @export var offers: bool = true
+## La prova "partire da soli": si sceglie il primo e si parte, senza offerte.
+@export var solo: bool = false
 
 var _picked_class: int = -1
 var _keys: Dictionary[TypeData, String] = {}
@@ -26,19 +28,19 @@ func _note_for(data: MonsterData) -> String:
 
 
 func _is_single() -> bool:
-	return offers
+	return offers or solo
 
 
 func _picks_for(class_index: int) -> int:
-	return 1 if offers else super._picks_for(class_index)
+	return 1 if _is_single() else super._picks_for(class_index)
 
 
 func _go_text() -> String:
-	return "vedi chi ti segue" if offers else super._go_text()
+	return "vedi chi ti segue" if offers and not solo else super._go_text()
 
 
 func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
-	if not offers:
+	if solo or not offers:
 		super._emit_choice(picked, picked_class)
 		return
 	# La classe si dice a tutti solo quando la squadra è fatta: fin lì si può tornare indietro.

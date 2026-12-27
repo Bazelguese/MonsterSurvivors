@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/moor.tscn" id="moor"]
+[ext_resource type="Resource" path="res://data/config/zones_solo.tres" id="solo"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_first.gd" id="s_first"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_first_hud.gd" id="s_first_hud"]
+[ext_resource type="Resource" path="res://data/terrain/moor.tres" id="moor_terrain"]
+
+[node name="Main" instance=ExtResource("moor")]
+
+[node name="SquadSelect" parent="."]
+solo = true
+solo_game_scene = ""
+other_game_scene = "res://scenes/moor.tscn"
+other_game_text = "La brughiera con la squadra"
+
+[node name="Reserve" parent="."]
+places_from_class = true
+
+[node name="MonsterHealth" parent="."]
+lone_gets_up = true
+
+[node name="DuelGate" parent="."]
+back_scene = "res://scenes/moor_solo.tscn"
+
+[node name="ZonesDraw" parent="."]
+solo = ExtResource("solo")
+
+[node name="Horde" parent="."]
+solo = ExtResource("solo")
+
+[node name="ZonesFirst" type="Node" parent="."]
+script = ExtResource("s_first")
+
+[node name="ZonesFirstHud" type="CanvasLayer" parent="."]
+script = ExtResource("s_first_hud")
+terrain = ExtResource("moor_terrain")
+
+[connection signal="field_changed" from="Reserve" to="ZonesHud" method="on_field_changed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesFirst" method="on_run_drawn"]
+[connection signal="position_changed" from="Tamer" to="ZonesFirst" method="on_tamer_position_changed"]
+[connection signal="creature_wanted" from="ZonesFirst" to="Horde" method="on_first_wanted"]
+[connection signal="creature_dismissed" from="ZonesFirst" to="Horde" method="on_first_dismissed"]
+[connection signal="creature_declined" from="ZonesFirst" to="Horde" method="on_first_declined"]
+[connection signal="first_moved" from="Horde" to="ZonesFirst" method="on_first_moved"]
+[connection signal="first_left" from="Horde" to="ZonesFirst" method="on_first_left"]
+[connection signal="first_fell" from="Horde" to="ZonesFirst" method="on_first_fell"]
+[connection signal="elite_removed" from="Horde" to="ZonesFirst" method="on_elite_removed"]
+[connection signal="pact_accepted" from="PactSystem" to="ZonesFirst" method="on_pact_accepted"]
+[connection signal="pact_declined" from="PactSystem" to="ZonesFirst" method="on_pact_declined"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesFirst" method="on_stronghold_freed"]
+[connection signal="arena_entered" from="ZonesGiant" to="ZonesFirst" method="on_arena_entered"]
+[connection signal="run_ended" from="RunSystem" to="ZonesFirst" method="on_run_ended"]
+[connection signal="first_changed" from="ZonesFirst" to="ZonesHud" method="on_first_changed"]
+[connection signal="first_changed" from="ZonesFirst" to="ZonesFirstHud" method="on_first_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesFirstHud" method="on_tamer_position_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="ZonesFirstHud" method="on_choosing_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="ZonesFirstHud" method="on_focus_changed"]
+[connection signal="message_told" from="ZonesFirstHud" to="Hud" method="on_message_told"]

@@ -73,6 +73,8 @@ var _momentum: float = 0.0
 var _mounted: bool = false
 var _gait: ZonesGaitData
 var _gait_left: float = 0.0
+var _first_kind: EnemyData
+var _first_at: Vector2 = Vector2.ZERO
 var _team_size: int = 3
 var _playing: bool = false
 var _busy: bool = false
@@ -155,6 +157,23 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_team_size = monsters.size()
 	_playing = true
+
+
+## Da soli i mostri arrivano uno alla volta: in sella ci si sale coi tasti di chi c'è.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	if not field.is_empty():
+		_team_size = field.size()
+
+
+func _seat_keys() -> String:
+	return "1" if _team_size == 1 else "1-%d" % _team_size
+
+
+## Partendo da soli: la creatura da trovare è un punto sul radar, finché si può prendere.
+func on_first_changed(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> void:
+	_first_kind = kind if state in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT, ZonesFirst.State.DOWN] else null
+	_first_at = at
+	_tell_radar()
 
 
 func on_choosing_changed(active: bool) -> void:
@@ -240,7 +259,7 @@ func on_fugitives_left(targets: PackedInt32Array, each: int) -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for target: int in targets:
 		names.append(config.strongholds[target].display_name)
-	_tell("I superstiti scappano!", "Prendili in sella (1-%d), o portano +%d nemici: %s" % [_team_size, each, ", ".join(names)], FUGITIVE_COLOR, false, true)
+	_tell("I superstiti scappano!", "Prendili in sella (%s), o portano +%d nemici: %s" % [_seat_keys(), each, ", ".join(names)], FUGITIVE_COLOR, false, true)
 
 
 func on_fugitives_stopped(target: int) -> void:
@@ -520,7 +539,7 @@ func _start_message() -> HudMessage:
 		return null
 	var riding: bool = _hint_left > HudPiece.CONFIG.start_seconds * 0.5
 	var message: HudMessage = HudMessage.say("Sali su un mostro per correre" if riding else "Mappa")
-	message.key = "1-%d" % _team_size if riding else "M"
+	message.key = _seat_keys() if riding else "M"
 	return message
 
 
@@ -557,6 +576,10 @@ func _tell_radar() -> void:
 	if _event != null:
 		spots.append(_event.at)
 		colors.append(_event.event.color)
+		sizes.append(0.95)
+	if _first_kind != null:
+		spots.append(_first_at)
+		colors.append(_first_kind.types[0].color)
 		sizes.append(0.95)
 	if _storm_strength > 0.0 and not _under_storm and _tamer.distance_to(_storm_at) < _storm_radius + STORM_RADAR:
 		spots.append(_storm_at)
