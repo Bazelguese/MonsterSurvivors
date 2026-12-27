@@ -3043,6 +3043,56 @@ adult fire cricket monster singing, both front wings raised high above its back 
 
 ---
 
+## 38. Acqua — Canocchia dal pugno che fa bollire l'acqua (idea scelta, 2026-12-27)
+
+### L'idea: il pugno che fa scoppiare l'acqua
+
+Idea di Claude, scelta da Davide il 2026-12-27 fra tre: l'anguilla che torna a casa (Perimetro) e il tardigrado che si chiude a barilotto (Campo, protettore), consigliato da Claude, sono rimasti fuori. Un elemento solo, l'Acqua. Zona proposta: **Campo**, picchiatore (la medusa sta Attorno e paralizza).
+
+**Da dove viene la logica.** Un fatto vero della canocchia (stomatopode):
+
+- **Il pugno più veloce del mondo animale.** Colpisce con due clave a circa 23 metri al secondo (circa 80 km/h). Il colpo abbassa così tanto la pressione dell'acqua davanti alla clava che l'acqua si apre in bolle di vapore; le bolle scoppiano con calore, suono e **un lampo di luce**. Ogni pugno colpisce quindi **due volte**: la clava, poi la bolla ([National Geographic](https://www.nationalgeographic.com/science/article/the-mantis-shrimp-has-the-worlds-fastest-punch), [laboratorio di Sheila Patek, Duke](https://pateklab.biology.duke.edu/research/mechanics-of-ultrafast-movement/mechanics-of-movement-mantis-shrimp/), [Patek e altri, Nature 2004](https://doi.org/10.1038%2F428819a)).
+
+Da noi è **l'Acqua come forza pura**: ogni colpo arriva due volte, e il secondo è una bolla che scoppia. Gli occhi sugli steli con la fascia chiara in mezzo e la coda a ventaglio sono dell'animale vero.
+
+**Le scelte di Davide (2026-12-27):** corpo **blu e turchese con le clave rosso corallo**, come guantoni da pugile; allo stadio 3 arrivano **tutte e due** le cose nuove proposte, le bolle luminose attorno alle clave e il ventaglio della coda con le macchie a occhio.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il piccolo: le claviette ripiegate | Il pugile in guardia | Il campione: il pugno fa scoppiare l'acqua |
+| **Cosa c'è di nuovo** | — | **Clave grosse alzate davanti al muso** come guantoni | **Bolle luminose che girano attorno alle clave** e la **coda aperta a ventaglio** con due macchie a occhio |
+| **Cosa si aggiorna** | — | Davanti alzato; piastre del dorso più spesse; steli degli occhi più alti | Clave enormi e corazzate; piastre pesanti; occhi e zampine restano |
+| **Posa** | Basso e lungo, claviette ripiegate sotto il petto come una mantide | Davanti alzato, clave in guardia | In guardia, ventaglio aperto dietro: minaccia |
+| **Da nero** | Bastoncino basso con due palline sopra (gli occhi) | Una L: corpo basso, davanti ritto con due pugni | La L col ventaglio largo dietro e le bolle attorno ai pugni |
+
+- **Somiglianze da evitare:** **Clauncher e Clawitzer** dei Pokémon, i gamberi pistola che sparano bolle con **una chela gigante** (il gamberetto pistola l'avevamo scartato per questo). Qui: **niente chele**, due clave ripiegate come una mantide; colpo a pugni, non a cannone; occhi sugli steli con la fascia; ventaglio della coda. Nei `--no`: claws, pincers, one big claw, cannon. Anche il grillo (linea 37) è un lottatore: lui morde ed è di Fuoco, la canocchia picchia a pugni.
+- **Regola 14:** le clave corallo e gli occhi a fascia ci sono in tutti e tre gli stadi; lo stadio 3 aggiunge, non toglie.
+- **Come si generano:** prima lo stadio 1 (`[LINK_STILE]` come `--sref`); scelto quello, stadi 2 e 3 con lo stadio 1 come immagine di riferimento e, se è a pixel grossi come il grillo, la coda di stile "chunky" e lo stadio 1 come `--sref`.
+
+### Prompt
+
+**Stadio 1**
+
+```text
+small water mantis shrimp monster, long low segmented body close to the ground, two little club arms folded under its chest like a praying mantis, big round eyes on short stalks each crossed by a thin bright band, small closed tail fan, short walking legs, blue and turquoise body, coral red clubs, cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, raised arms, bubbles --sref [LINK_STILE]
+```
+
+**Stadio 2**
+
+```text
+young water mantis shrimp monster in a boxing stance, front of its body raised high, two big rounded club arms raised in front of its face like boxing gloves, thicker segmented armor plates on its back, big round eyes on tall stalks each crossed by a bright band, small closed tail fan, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, bubbles, open tail fan --sref [LINK_CANOCCHIA_1]
+```
+
+**Stadio 3**
+
+```text
+adult water mantis shrimp champion monster in a boxing stance, front of its body raised high, two huge armored club arms raised like boxing gloves, glowing water bubbles circling around the clubs, its tail fan spread wide open behind it like a fan with two big eye spots, heavy segmented armor plates, big round eyes on tall stalks each crossed by a bright band, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, lightning, fire, smoke --sref [LINK_CANOCCHIA_1]
+```
+
+**Cosa guardare:** niente chele; le clave sono due pugni ripiegati (stadio 1) o alzati (2 e 3), di colore corallo; gli occhi sono sugli steli con la fascia chiara; allo stadio 3 il ventaglio della coda è aperto e si vede da nero, e le bolle stanno attorno alle clave, non sparse dappertutto.
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
