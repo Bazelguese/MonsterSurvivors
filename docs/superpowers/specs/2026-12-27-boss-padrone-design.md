@@ -20,8 +20,8 @@ Davide: "i modelli 3d non possono presentare errori o cose che renda chiaro che 
 | Parte | Com'è |
 |---|---|
 | Testa della bestia | Teschio lungo da levriero, pelato, pelle tirata. Denti da persona piantati nelle gengive. Mandibola in due mezze, con la pelle che si tira in mezzo. Orecchie mozzate. |
-| Faccia di lui | Cuoio conciato, serena, un po' compiaciuta, mento alto. Da davanti si vede solo lei. **Di fianco, sotto, si vedono gli occhi veri della creatura.** |
-| Vestiti | La sciarpa ocra dei domatori e un cappotto troppo piccolo. |
+| Faccia di lui | Una maschera di cuoio conciato, serena, tenuta bene, legata sopra. Dalla bocca in giù è strappata: da lì esce il muso della bestia. **Gli occhi rossi che si vedono nei buchi sono quelli dell'animale, mai della maschera** (Davide, 2026-12-27). |
+| Vestiti | Un cappuccio alzato che copre collo, orecchie e lacci: all'inizio deve sembrare **un uomo con un lungo muso** (Davide, 2026-12-27). Cappotto troppo piccolo. Sciarpa ocra dei domatori: **da decidere**, vedi sotto. |
 | Corpo | Schiena curva, braccia fino ai ginocchi, zampe dietro da bestia. Deve stare in piedi e a quattro zampe con lo stesso scheletro. |
 
 ## I momenti
@@ -29,14 +29,16 @@ Davide: "i modelli 3d non possono presentare errori o cose che renda chiaro che 
 |---|---|
 | Aspetta | In piedi male, ondeggia. Ogni tanto si liscia la faccia di lui. |
 | L'ordine | Tende la mano, aspetta, si guarda attorno. Nessuno risponde. |
-| Metà vita | Si strappa la faccia e cade a quattro zampe. La faccia le resta appesa al collo: lo odia e non se ne libera. |
+| Metà vita | Il cappuccio cade sulle spalle, si strappa la faccia e va a quattro zampe. La faccia le resta appesa al collo: lo odia e non se ne libera. |
 | A terra | Si sdraia dando le spalle alla faccia. |
 | Vinto | Prova a rimettersela, non ci riesce, la posa davanti a te. Si accuccia e aspetta un ordine. |
 
 La regola di combattimento ("ti imita") resta quella di `docs/PROGETTI_BOSS_QUARTA_SERIE.md`. Si progetta nei numeri prima di P4.
 
 ## Peso
-La testa col busto è 13.700 triangoli. Il tetto finora era 5.000, e il Coro col volto arriva a 8.990. Propongo **20.000 per tutto il corpo**: è uno solo sullo schermo. Va misurato sul PC di Davide prima di confermarlo.
+**Low-poly come L'ultimo domatore** (Davide, 2026-12-27: "non è in lowpoly come l'altro"; la prima testa, 13.700 triangoli col rilievo, era fuori stile). Piani netti, nessun rilievo, crepe e ombre disegnate a pixel. Testa e busto adesso sono 3.812 triangoli col cappuccio e 3.396 dopo metà vita, di cui più di un terzo nei vestiti. L'ultimo domatore è 5.000 tutto intero: l'obiettivo è lo stesso, al massimo 6.000.
+
+**Da non confondere con L'ultimo domatore**, che ha già cappuccio, volto pallido e sciarpa ocra. Li distingue il muso; proposta di Claude, da decidere: al posto della sciarpa un collare di cuoio col guinzaglio spezzato.
 
 ## Passi, uno alla volta, dopo ognuno il giudizio di Davide
 - **P1, il corpo:** intero, in piedi e a quattro zampe, nella vetrina, con lo scheletro e il controllo degli incastri.

@@ -230,7 +230,7 @@ def bake(clay, v, n, f, uv, w, h, reach=.05):
     for _ in range(3): d, _m = many(q, ops, bl, 1, G); q = q - hold * np.clip(d, -reach, reach)[:, None] * .9
     _, mat = many(q, ops, bl, 1, G); hn = grads(q, ops, bl, 1, G, .0022); ao = np.zeros(len(q)); tot = 0.
     for s, wt in ((.015, 1.), (.035, 1.), (.08, .9), (.16, .8), (.30, .6)): d, _m = many(q + hn * s, ops, bl, 0, G, .08, max(s, .06)); ao += wt * np.clip(1 - d / s, 0, 1); tot += wt
-    e = .010; cv = sum(many(q + s * e * a, ops, bl, 1, G)[0] for a in np.eye(3) for s in (1, -1)) / e; return dict(r=r, c=c, p=q, n=hn, sn=sn, mat=mat.argmin(1), g=mat, ao=1 - ao / tot, cv=cv, tri=tri)
+    e = .010; cv = sum(many(q + s * e * a, ops, bl, 1, G)[0] for a in np.eye(3) for s in (1, -1)) / e; return dict(r=r, c=c, p0=p, p=q, n=hn, sn=sn, mat=mat.argmin(1), g=mat, ao=1 - ao / tot, cv=cv, tri=tri)
 
 
 @njit(cache=True)

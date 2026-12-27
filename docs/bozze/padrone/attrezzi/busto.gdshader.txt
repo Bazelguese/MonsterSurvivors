@@ -78,6 +78,7 @@ void fragment() {
 	vec3 tone = mix(tone_dark, tone_middle, smoothstep(steps.x, steps.y, lit));
 	tone = mix(tone, tone_light, smoothstep(steps.z, steps.w, lit));
 	vec4 paint = texture(cloth, UV);
+	if (paint.a > 0.86 && paint.a < 0.94) { discard; }      // i buchi della maschera
 	float glows = 1.0 - step(0.5, paint.a);
 	float inside = step(0.12, paint.a) * (1.0 - step(0.8, paint.a));
 	vec3 moon = normalize((VIEW_MATRIX * vec4(moon_direction, 0.0)).xyz);

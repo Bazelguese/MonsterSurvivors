@@ -2,8 +2,12 @@
 from sculpt_core import *
 GROUPS = ["skin", "gum", "tooth", "tongue", "eye"]
 MAN = ["face", "strap", "eye", "dark"]
-DRESS = ["scarf", "coat"]
-COL = dict(skin=(150, 136, 128), gum=(120, 60, 56), tooth=(214, 196, 156), tongue=(110, 58, 60), eye=(255, 40, 24), face=(214, 190, 160), strap=(120, 84, 44), scarf=(168, 116, 44), coat=(70, 58, 48), dark=(4, 3, 5))
+DRESS = ["scarf", "coat", "hood"]
+LOW = dict(on=False)      # basso: pochi denti grossi, tendini spessi, lacci squadrati fatti a parte
+COL = dict(skin=(150, 136, 128), gum=(120, 60, 56), tooth=(214, 196, 156), tongue=(110, 58, 60), eye=(255, 40, 24), face=(214, 190, 160), strap=(120, 84, 44), scarf=(168, 116, 44), coat=(70, 58, 48), hood=(78, 64, 52), dark=(4, 3, 5))
+
+
+EYE = (.110, .128, .165)
 
 
 def teeth_row(c, path, F, start, up, sizes, rng, lean=(0, 0), gum=.30):
@@ -13,23 +17,25 @@ def teeth_row(c, path, F, start, up, sizes, rng, lean=(0, 0), gum=.30):
         s = at - w * .5; at -= w * .97
         if s < .02: break
         a = unit(on(min(s + .02, L[-1])) - on(s - .02)); f = s / L[-1]; j = rng.normal(size=3) * [.055, .05, .05]; d = V(0, up, 0) + V(F[0], 0, 0) * lean[0] + V(0, 0, 1) * lean[1] * max(f - .8, 0) * 5; d = unit(d - a * (a @ d)); d = unit(d + a * j[0] + np.cross(a, d) * j[1]); a = unit(a - d * (a @ d)); o = np.cross(a, d); M = np.stack([a, d, o], 1); h *= 1 + j[2]; p = on(s)
+        if not hasattr(c, 'teeth'): c.teeth = []
+        c.teeth.append((c.P(p), c.turn @ M, w * c.size, h * c.size, t * c.size, point))
         if point: c.tube("tooth", [p - d * h * .3, p + d * h * .15, p + d * h * .46, p + d * h * .68], [w * .38, w * .46, w * .38, w * .20], k=0, flat=(o, 1.25))
         else: c.box("tooth", p + d * h * .28, (w * .49, h * .50, t * .5), M, min(w, t) * .36, taper=-.22, k=0); c.ball("tooth", p + d * h * .30 + o * t * .16, (w * .40, h * .44, t * .42), M, k=.008); c.ball("tooth", p + d * h * .30 - o * t * .16, (w * .40, h * .44, t * .42), M, k=.008)
         c.ball("gum", p + d * h * .02, (w * .56, h * gum, t * .74), M, k=.012)
 
 
-def beast(gape=16., part=8., ears=True, at=(0, 0, 0), turn=None, size=1., seed=2, clay=None, neck=None):
+def beast(gape=16., part=8., ears=True, at=(0, 0, 0), turn=None, size=1., seed=2, clay=None, neck=None, gaze=None, hid=False):
     c = clay or Clay(GROUPS); base = np.eye(3) if turn is None else turn; at = np.array(at, float); c.place(at, base, size); rng = np.random.default_rng(seed); B = lambda *a, **k: c.ball("skin", *a, **k); T = lambda *a, **k: c.tube("skin", *a, **k)
     # il cranio, e la pelle tirata sopra
-    B((0, .055, -.13), (.185, .165, .25), k=.0); B((0, .10, .06), (.120, .10, .19), k=.10); T([(0, .02, .10), (0, .005, .36), (0, -.030, .66), (0, -.075, .94), (0, -.098, 1.06)], [.140, .118, .092, .082, .066], k=.10, flat=(V(1, 0, 0), 1.10))
+    B(*(((0, .055, -.13), (.185, .165, .25)) if not hid else ((0, .030, -.02), (.170, .140, .17))), k=.0); B((0, .10, .06), (.120, .10, .19), k=.10); T([(0, .02, .10), (0, .005, .36), (0, -.030, .66), (0, -.075, .94), (0, -.098, 1.06)], [.140, .118, .092, .082, .066], k=.10, flat=(V(1, 0, 0), 1.10))
     T([(0, .150, -.02), (0, .112, .24), (0, .045, .46), (0, .006, .74), (0, -.016, .96)], [.046, .036, .026, .032, .040], k=.045); B((0, .150, .13), (.085, .055, .10), k=.05)                      # il filo del naso
     B((0, -.052, 1.078), (.058, .038, .052), k=.030); B((.032, -.064, 1.084), (.036, .034, .046), k=.022, both=True); B((0, -.098, 1.075), (.030, .030, .040), k=.02); T([(.062, -.085, .92), (.052, -.112, 1.05), (.010, -.118, 1.108)], [.034, .032, .024], k=.03, both=True)       # tartufo
-    T([(.030, .130, .235), (.095, .148, .200), (.160, .128, .110), (.178, .10, .02)], [.022, .034, .032, .02], k=.050, both=True)                                                          # arcata sopra l'occhio
-    T([(.095, -.020, .46), (.150, -.012, .32), (.192, .010, .16), (.205, .020, .00), (.180, .020, -.14)], [.026, .036, .042, .034, .030], k=.045, both=True)     # zigomo
+    T([(.024, .150, .215), (.080, .190, .170), (.140, .178, .085), (.165, .14, .0)] if not hid else [(.024, .135, .200), (.080, .150, .140), (.130, .140, .060), (.150, .11, .0)], [.022, .032, .032, .02] if not hid else [.016, .020, .020, .016], k=.050, both=True)                                                          # arcata sopra l'occhio
+    T([(.095, -.020, .46), (.150, -.012, .32), (.192, .010, .16), (.205, .020, .00), (.180, .020, -.14)] if not hid else [(.085, -.030, .46), (.120, -.032, .32), (.140, -.020, .16), (.150, -.010, .00), (.140, .0, -.14)], [.026, .036, .042, .034, .030] if not hid else [.024, .030, .030, .028, .026], k=.045, both=True)     # zigomo
     B((.185, .105, -.03), (.055, .085, .125), k=.06, cut=1, both=True); B((.128, .020, .50), (.040, .050, .20), rot(0, -7, 0), k=.05, cut=1, both=True)          # tempie e guance vuote
-    B((.180, -.055, .06), (.050, .045, .14), k=.05, cut=1, both=True); T([(0, .20, -.05), (0, .215, -.22), (0, .15, -.36)], [.018, .026, .02], k=.05)                    # cresta
+    B((.180, -.055, .06), (.050, .045, .14), k=.05, cut=1, both=True); T([(0, .20, -.05), (0, .215, -.22), (0, .15, -.36)] if not hid else [(0, .12, -.05), (0, .10, -.2), (0, .06, -.3)], [.018, .026, .02], k=.05)                    # cresta
     # occhi: affondati, con le palpebre
-    E = V(.140, .082, .205); er = rot(-4, 44, -14); B(E + er @ V(0, .002, .036), (.066, .050, .040), er, k=.030, cut=1, both=True); B(E, .0535, k=.020, both=True)
+    E = V(*EYE); er = rot(-6, 34, -14) if gaze is None else gaze; B(E + er @ V(0, .002, .036), (.066, .050, .040), er, k=.030, cut=1, both=True); B(E, .0535, k=.020, both=True)
     B(E + er @ V(.004, -.002, .046), (.046, .0205, .040), er, k=.006, cut=1, both=True); B(E + er @ V(-.044, -.008, .036), (.016, .008, .022), er @ rot(0, 0, 24), k=.006, cut=1, both=True); c.ball("eye", E, .0465, k=0, both=True)
     for y, z, w in ((.034, .046, .0045), (.050, .036, .0045), (-.032, .046, .004), (-.047, .034, .004)): T([E + er @ V(x * .05, y * (1 - .55 * x * x), z - .020 * x * x) for x in np.linspace(-1, 1, 6)], [.002, w, w, w, w, .002], k=.008, cut=1, both=True)
     T([E + er @ V(-.050, -.006, .034), E + er @ V(-.085, -.030, .040), E + er @ V(-.100, -.075, .035)], [.010, .006, .003], k=.014, cut=1, both=True)                                  # il solco della lacrima
@@ -40,11 +46,12 @@ def beast(gape=16., part=8., ears=True, at=(0, 0, 0), turn=None, size=1., seed=2
     c.ball("skin", (0, -.165, .58), (.074, .075, .56), k=.03, cut=1)
     path = lambda s: (lambda z: V(side(z), edge(z), z))(np.interp(s, [0, .82, 1], [.16, .985, 1.078])); T([path(s) for s in np.linspace(-.02, 1, 12)], [.026, .027, .025, .024, .024, .023, .022, .022, .022, .021, .020, .019], k=.030, both=True); c.tube("gum", [path(s) - V(0, .014, 0) for s in np.linspace(.03, 1, 12)], [.019] * 12, k=.01, both=True)
     front = [(.050, .100, .030, 0), (.044, .092, .028, 0), (.052, .125, .044, 1)]; back = [(.052, .088, .048, 0)] * 2 + [(.066, .080, .058, 0)] * 4 + [(.070, .070, .060, 0)] * 6
+    if LOW['on']: front = [(.074, .125, .046, 0), (.066, .115, .044, 0), (.072, .150, .058, 1)]; back = [(.082, .110, .062, 0)] * 2 + [(.092, .100, .070, 0)] * 8
     for s in (1, -1): teeth_row(c, lambda u: path(np.interp(u, [0, 1], [.02, 1])) - V(.004, .024, 0), V(s, 1, 1), .003, -1, front + back, rng, (-.05, .10))
     # le grinze del naso, quando ringhia
     k = np.clip((gape - 10) / 25, .25, 1); c.waves("skin", .0062 * k, (0, .45, 1), .058, (0, .03, .50), .26, .22, .8); c.waves("skin", .0040, (.55, .5, -.7), .034, (.13, .16, .27), .10, .15, .9); c.waves("skin", .0040, (-.55, .5, -.7), .034, (-.13, .16, .27), .10, .15, .9)
     # orecchie mozzate, tirate indietro
-    if ears:
+    if ears and not hid:
         for s, cut in ((1, .19), (-1, .13)):
             R = rot(-40, s * 30, -s * 74); o = V(s * .138, .135, -.13); q = lambda x, y, z: o + R @ V(x, y, z); T([q(0, -.05, 0), q(0, .06, 0), q(0, cut, .012), q(s * .01, cut + .055, .03)], [.056, .058, .044, .014], k=.035, flat=(R @ V(0, 0, 1), 2.6)); T([q(0, .0, .034), q(0, .08, .030), q(0, cut, .030)], [.026, .032, .016], k=.014, cut=1, flat=(R @ V(0, 0, 1), 1.4))
             B(q(s * .040, cut + .02, .01), (.026, .030, .05), k=.006, cut=1); B(q(-s * .046, cut * .55, .01), (.016, .012, .05), k=.004, cut=1)
@@ -62,9 +69,10 @@ def beast(gape=16., part=8., ears=True, at=(0, 0, 0), turn=None, size=1., seed=2
     c.place(at, base, size); hj = lambda s, x, y, z: hinge * V(s, 1, 1) + rot(gape, 0, 0) @ rot(0, s * part, 0) @ (V(x, y, z) * V(s, 1, 1))
     for s in (1, -1):
         F = V(s, 1, 1)
-        for i, (z, th) in enumerate(((.17, .022), (.235, .013), (.285, .009), (.325, .006))): a = V(side(z) + .006, edge(z) + .01, z) * F; b = hj(s, .018, -.01, z + .02); m = (a + b) / 2 + V(-s * .012, 0, -.030 - .012 * i); T([a, m, b], [th * 1.5, th, th * 1.5], k=.040, flat=(V(1, 0, 0), 1.4))
-    for i, z in enumerate((.02, .10, .18, .26, .34, .41)): a, b = hj(1, -.01, -.075, z), hj(-1, -.01, -.075, z); T([a, (a + b) / 2 + V(0, -.012 - .02 * np.sin(i), -.02), b], [.030, .024 - .0015 * i, .030], k=.055, flat=(V(0, 1, 0), 1.9))
-    c.tube("tongue", [(0, -.17, .0), (0, -.17, .14), (.006, -.185, .34), (.014, -.215 - .003 * gape, .56), (.02, -.235 - .004 * gape, .70)], [.05, .052, .046, .038, .016], k=.02, flat=(V(0, 1, 0), 2.2)); c.waves("tongue", .003, (0, 0, 1), .035, (0, -.2, .4), .4, .15)
+        for i, (z, th) in enumerate(((.17, .026), (.255, .017)) if LOW['on'] else ((.17, .022), (.235, .013), (.285, .009), (.325, .006))): a = V(side(z) + .006, edge(z) + .01, z) * F; b = hj(s, .018, -.01, z + .02); m = (a + b) / 2 + V(-s * .012, 0, -.030 - .012 * i); T([a, m, b], [th * 1.5, th, th * 1.5], k=.040, flat=(V(1, 0, 0), 1.4))
+    for i, z in enumerate((.02, .08, .14, .20, .26, .32) if LOW['on'] else (.02, .10, .18, .26, .34, .41)): a, b = hj(1, -.01, -.075, z), hj(-1, -.01, -.075, z); T([a, (a + b) / 2 + V(0, -.012 - .02 * np.sin(i), -.02), b], [.030, .024 - .0015 * i, .030], k=.055, flat=(V(0, 1, 0), 1.9))
+    if hid: c.tube("gum", [(hj(1, -.02, -.050, z) + hj(-1, -.02, -.050, z)) / 2 for z in (.05, .25, .45, .65, .85, .95)], [.034] * 5 + [.030], k=.03, flat=(V(1, 0, 0), 3.4))      # il fondo della bocca: chiusa, non ci si vede attraverso
+    c.tube("tongue", [(0, -.17, .0), (0, -.17, .14), (.006, -.185, .34), (.014, -.215 - .003 * gape, .56), (.02, -.235 - .004 * gape, .70)], [.05, .052, .046, .038, .016] if not hid else [.06, .07, .066, .056, .02], k=.02, flat=(V(0, 1, 0), 2.2)); c.waves("tongue", .003, (0, 0, 1), .035, (0, -.2, .4), .4, .15)
     c.place()
     if neck is not None: collo(c, neck)
     # la pelle vista da vicino
@@ -93,8 +101,8 @@ def lui(at=(0, 0, 0), turn=None, size=1.15, lit=True, laces=()):
     T([(.036, -.075, .212), (.066, -.115, .186), (.082, -.160, .158)], [.003, .006, .003], k=.012, cut=1, both=True); B((0, -.212, .190), (.040, .012, .020), k=.02, cut=1)
     # palpebre socchiuse, e i buchi da cui guarda lei
     for y, w in ((.019, .0032), (-.020, .0026)): T([(.080 + .036 * x, .030 + y * (1 - .6 * x * x), .202 - .016 * x * x - .012 * x) for x in np.linspace(-1, 1, 7)], [.001, w, w, w, w, w, .001], k=.005, cut=1, both=True)
-    c.shell("face", .012)
-    B((.080, .028, .200), (.031, .0125, .09), rot(0, 10, 4), k=.004, cut=1, both=True)
+    c.shell("face", .018 if LOW['on'] else .012)
+    c.holes = len(c.ops); B((.080, .028, .200), (.034, .0150, .09) if LOW['on'] else (.031, .0125, .09), rot(0, 10, 4), k=.004, cut=1, both=True); c.holes = (c.holes, len(c.ops))
     # il bordo: tagliato male, coi buchi dove passano i lacci
     c.plane("face", (0, 0, -.040), (0, -.20, -1), k=.006); rng = np.random.default_rng(4)
     for a in np.linspace(0, 2 * np.pi, 15)[:-1]: p = V(np.sin(a) * .205, .02 + np.cos(a) * .27, -.040 - .054 * np.cos(a)); B(p + V(0, 0, -.004) + rng.normal(size=3) * .008, (.018 + .014 * rng.random(), .018 + .014 * rng.random(), .022 + .022 * rng.random()), k=.010, cut=1)
@@ -102,10 +110,12 @@ def lui(at=(0, 0, 0), turn=None, size=1.15, lit=True, laces=()):
         for y in (.085, -.075):
             p = V(s * (.196 if y > 0 else .160), y, .012); B(p, .0095, k=.003, cut=1)
     c.place()      # i lacci: punti veri nel mondo, fra un buco e quello che stringono
+    c.laces = [(np.array(p), r) for p, r in laces]
     for pts, r in laces: c.tube("strap", pts, [r * .8] + [r] * (len(pts) - 2) + [r * .7], k=0, flat=((0, 1, .2), .62), count=8 * len(pts))
     c.place(at, turn, size)
     c.noise("face", .0035, 9.); c.noise("face", .0011, 46., fine=1); c.veins("face", .0010, 9., fine=1, sharp=60.); c.waves("face", .0016, (0, 1, .1), .020, (0, .17, .19), .12, .12, .8, fine=1); c.noise("strap", .002, 40., fine=1)
-    if lit: c.ball("dark", (.080, .028, .126), (.056, .048, .060), k=0, both=True); c.ball("eye", (.0795, .0275, .1765), .0130, k=0, both=True)
+    if lit or LOW['on']: c.ball("dark", (.080, .028, .126), (.056, .048, .060), k=0, both=True)
+    if lit: c.ball("eye", (.0795, .0275, .1765), .0130, k=0, both=True)
     c.blend.update(strap=.0, eye=0, dark=0); c.frame = (np.array(at, float), np.eye(3) if turn is None else turn, size); c.eyes = [(c.P((s * .0795, .0275, .1765)), c.turn @ V(0, 0, 1), .0130 * size) for s in (1, -1)]; return c
 
 
@@ -138,21 +148,39 @@ def vesti(c, ring, tilt, r=.36, tails=(), shoulders=None):
     c.noise("scarf", .006, 9.); c.waves("scarf", .0016, (1, .4, .3), .012, ring, .9, .02, .5, fine=1); c.waves("scarf", .0016, (.2, 1, -.4), .012, ring, .9, .02, .5, fine=1); c.veins("scarf", .004, 8., fine=1, sharp=26.); c.blend.update(coat=.0); c.frame = (np.array(ring, float), M, 1.); c.eyes = []; return c
 
 
+def cappuccio(c, o, tilt=0.):
+    """Il cappuccio alzato: una stoffa pesante, vuota dentro. Copre collo, orecchie e lacci."""
+    M = rot(tilt, 0, 0); q = lambda x, y, z: o + M @ V(x, y, z); H = lambda *a, **k: c.ball("hood", *a, **k)
+    H(q(0, .03, -.08), (.352, .47, .46), k=0); H(q(0, .30, -.20), (.25, .27, .36), rot(-24, 0, 0), k=.12); H(q(0, .33, .16), (.21, .13, .20), rot(12, 0, 0), k=.10); c.tube("hood", [q(0, -.10, -.18), q(0, -.42, -.24), q(0, -.80, -.24), q(0, -1.02, -.22)], [.30, .31, .36, .40], k=.14, flat=((0, 0, 1), 1.12))
+    c.shell("hood", .020); c.ball("hood", q(0, -.035, .36), (.256, .400, .46), k=.02, cut=1); c.ball("hood", q(0, -.40, .26), (.20, .34, .34), k=.05, cut=1)      # l'apertura, piu' stretta in basso
+    for s in (1, -1):
+        c.tube("hood", [q(0, .405, .30), q(s * .12, .375, .285), q(s * .225, .24, .24), q(s * .272, .0, .20), q(s * .240, -.26, .14), q(s * .17, -.48, .10)], [.032, .032, .034, .034, .030, .022], k=.03)      # l'orlo, spesso
+        for a, b_, e, r in ((.16, .33, -.52, .020), (.27, .14, -.40, .022), (.31, -.10, -.55, .020)): c.tube("hood", [q(s * a, b_, -.02), q(s * (a + .045), b_ - .28, -.16), q(s * .27, e - .20, -.18)], [.004, r, r], k=.06, cut=0)
+    c.waves("hood", .008, (.2, 1, .5), .16, q(0, 0, -.2), .9, .5, .6); c.noise("hood", .010, 4.); c.veins("hood", .003, 6., fine=1, sharp=30.); c.blend.update(hood=0.)
+
+
+O_, K_, ROLL = V(0, .16, .10), 1.16, 6.
+
+
 def calma():
-    R = rot(43, 5, 3); H = V(0, -.03, -.06); hd = beast(16, 2, True, H, R, .90, neck=[H + R @ V(0, .02, -.15), V(0, -.05, -.46), V(0, -.24, -.63), V(0, -.62, -.60), V(0, -1.10, -.50)]); O, Q, K = V(0, .172, .206), rot(-9, 0, 9), 1.30; h = lambda s, y, dx=0, dz=0: O + Q @ (V(s * ((.196 if y > 0 else .160) + dx), y, .012 + dz) * K)
-    laces = [([h(1, y, -.014, .012), h(1, y, .012, .004), h(1, y, .012, -.06), H + V(.235, .13 + y * .9, -.26), H + V(.13, .10 + y * .8, -.44), H + V(0, .09 + y * .8, -.485), H + V(-.13, .10 + y * .8, -.44), H + V(-.235, .13 + y * .9, -.26), h(-1, y, .012, -.06), h(-1, y, .012, .004), h(-1, y, -.014, .012)], .012) for y in (.085, -.075)]
-    laces = [(np.r_[np.array(p[:3]), hd.rest("skin", curve(p[3:8], 13), .028), np.array(p[8:])], r) for p, r in laces]; f = lui(O, Q, K, laces=laces); d = vesti(Clay(DRESS), V(0, -.60, -.515), rot(13, 0, 4), .415, [([V(.17, -.71, -.13), V(.25, -.86, .06), V(.29, -1.10, .16), V(.30, -1.36, .20)], .085)], ((0, -1.14, -.52), .84)); return [hd, f, d]
+    """Prima: da lontano è un uomo incappucciato. Poi il muso, che gli esce da dove dovrebbe avere la bocca."""
+    Q = rot(-5, 0, ROLL); R = rot(0, 0, ROLL) @ rot(57, 0, 0); sz = .90; mid = O_ + Q @ V(0, .029, .175) * K_; H = mid - V(0, 0, .064) - R @ V(0, EYE[1], EYE[2]) * sz
+    hd = beast(20, 3, True, H, R, sz, hid=True, neck=[H + R @ V(0, -.05, -.02), V(0, H[1] - .14, -.26), V(0, -.36, -.30), V(0, -.74, -.35), V(0, -1.12, -.42)], gaze=R.T @ rot(2, 10, 0) @ rot(0, 0, ROLL)); f = lui(O_, Q, K_, False)
+    d = vesti(Clay(DRESS), V(0, -.66, -.40), rot(12, 0, 4), .405, [([V(.17, -.76, -.02), V(.24, -.92, .13), V(.27, -1.14, .18), V(.27, -1.42, .19)], .085)], ((0, -1.17, -.44), .66)); cappuccio(d, V(0, .16, -.06)); return [hd, f, d]
 
 
 def aperta():
     R = rot(-8, -4, 3); H = V(0, 0, 0); hd = beast(33, 13, True, H, R, .95, neck=[H + R @ V(0, .02, -.16), V(0, -.06, -.44), V(0, -.24, -.74), V(0, -.55, -1.02), V(0, -.92, -1.16)]); O, Q, K = V(.05, -1.06, -.34), rot(12, 14, -24), 1.20; h = lambda s, y, dx=0, dz=0: O + Q @ (V(s * ((.196 if y > 0 else .160) + dx), y, .012 + dz) * K); C = V(0, -.52, -.86)
     laces = [([h(1, .085, -.014, .012), h(1, .085, .012, .004), h(1, .085, .03, -.04), V(.27, -.80, -.52), V(.20, -.62, -.50), V(.16, -.52, -.60)], .013), ([h(-1, .085, -.014, .012), h(-1, .085, .012, .004), h(-1, .085, .02, -.05), V(-.17, -.76, -.50), V(-.06, -.62, -.50), V(-.02, -.54, -.60)], .013), ([h(1, -.075, -.014, .012), h(1, -.075, .012, .004), h(1, -.075, .03, -.03), h(1, -.13, .035, -.04), h(1, -.22, .02, -.035)], .011), ([h(-1, -.075, -.014, .012), h(-1, -.075, .012, .004), h(-1, -.11, .03, -.02), h(-1, -.19, .028, -.03)], .011)]
-    d = vesti(Clay(DRESS), C, rot(46, 0, 5), .36, [([V(-.20, -.62, -.62), V(-.31, -.82, -.44), V(-.35, -1.10, -.40), V(-.34, -1.42, -.42)], .085)], ((0, -1.18, -1.12), .84))
+    d = vesti(Clay(DRESS), C, rot(46, 0, 5), .36, [([V(-.20, -.62, -.62), V(-.31, -.82, -.44), V(-.35, -1.10, -.40), V(-.34, -1.42, -.42)], .085)], ((0, -1.18, -1.12), .70))
+    n_ = V(0, -.62, -1.22)
+    for y, z, r, w_ in ((0, 0, .085, .40), (-.09, -.10, .10, .47), (-.23, -.13, .09, .40)): d.tube("hood", [n_ + V(w_ * np.sin(a) * 1.02, y - .10 * abs(np.sin(a)) ** 3, z + .30 - w_ * .85 * np.cos(a)) for a in np.linspace(-1.75, 1.75, 9)], [.03, r * .8, r, r, r * 1.1, r, r, r * .8, .03], k=.05, flat=((0, .8, -.6), 1.4))
+    d.noise("hood", .010, 4.); d.veins("hood", .003, 6., fine=1, sharp=30.); d.blend.update(hood=0.)
     for p, _ in laces[:2]: p[-2:] = list(d.rest("scarf", [p[-2], p[-1]], .012))
     f = lui(O, Q, K, False, laces); return [hd, f, d]
 
 
-LO, HI = (-1.35, -1.85, -1.95), (1.35, .72, 1.25)
+LO, HI = (-1.35, -1.85, -2.05), (1.35, .72, 1.25)
 VIEWS = dict(calma=[((1.5, .1, 3.6), (0, -.45, -.1), 32), ((3.6, .3, .6), (0, -.45, -.1), 32), ((.5, .15, 2.2), (0, .05, .1), 26)], aperta=[((2.4, .3, 3.2), (0, -.42, -.1), 30), ((3.8, .0, -.2), (0, -.45, -.15), 30), ((1.5, -.3, 2.6), (0, -.1, .35), 26)])
 if __name__ == "__main__":
     import sys, time

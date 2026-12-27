@@ -5571,3 +5571,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: un modo nuovo di scolpire, una pelle sola al posto dei pezzi incastrati, provato su testa e busto prima e dopo metà vita. Filmato e "prima e dopo" in `docs/bozze/padrone/`, progetto a passi in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`. Nel gioco non è cambiato niente.
 - Trovato guardando il giro completo: da dietro il collo bucava la sciarpa. Corretto, e ora un controllo conta gli incastri (zero nelle due pose).
 - Aperto: il giudizio di Davide sul livello, poi il passo P1 (il corpo intero). La testa non ha ancora lo scheletro: gli incastri in movimento sono da vedere. Peso 13.700 triangoli, fps mai misurati.
+
+## 2026-12-27 — Il Padrone: testa rifatta in low-poly, col cappuccio
+- Fatto: Davide ha detto che la testa "non è in lowpoly come l'altro", e che all'inizio deve sembrare un uomo col lungo muso, con un cappuccio che copre tutto e gli occhi rossi dell'animale dietro la maschera. Rifatta così: 3.812 triangoli (prima 13.700), nessun rilievo, muso che esce dalla bocca della maschera, buchi veri per gli occhi; dopo metà vita il cappuccio è caduto e la faccia pende. Filmato e tavola in `docs/bozze/padrone/`, giro completo guardato, incastri a zero nelle due pose.
+- Aperto: il sì di Davide a testa e progetto; se tenere la sciarpa ocra (somiglia a L'ultimo domatore) o passare a un collare col guinzaglio spezzato. Non provati: movimento, fps, passaggio fra le due pose.

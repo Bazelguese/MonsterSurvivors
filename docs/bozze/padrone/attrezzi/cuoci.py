@@ -38,6 +38,7 @@ def paint(clay, b):
             out[k, 3] = 0
         elif name == "face": col = ramp("face", v + .14 + .10 * np.clip(x[:, 2] / .2, 0, 1) - .10 * np.clip((.03 - x[:, 2]) / .05, 0, 1), rr, cc, .5); lip = np.abs(x[:, 1] + .163 - 2.6 * x[:, 0] ** 2) - .023 * np.sqrt(np.clip(1 - (x[:, 0] / .068) ** 2, 0, 1)) + .006 * mid[k]; m = (lip < 0) & (x[:, 2] > .15); l2 = ramp("rosy", v + .22, rr, cc, .5); col[m] = .45 * col[m] + .55 * l2[m]
         elif name == "scarf": col = ramp("scarf", v + .04 - .30 * np.clip(big[k] * 2.2, 0, 1), rr, cc); dirt = ramp("coat", v, rr, cc); m = fbs(x, 5., 5., 5., 9.) > .17; col[m] = .5 * col[m] + .5 * dirt[m]
+        elif name == "hood": col = ramp("hood", v + .02 + .10 * fbs(x, 5., 1.5, 5., 4.), rr, cc)
         elif name == "coat": col = ramp("coat", v + .02 + .10 * fbs(x, 6., 1.5, 6., 7.), rr, cc)
         elif name == "dark": m = b["n"][k] @ (R @ V(0, 0, 1)) < .15; col = ramp("dark", v, rr, cc); l2 = ramp("face", v - .10, rr, cc); col[m] = l2[m]
         else: col = ramp(name, v, rr, cc)
