@@ -357,6 +357,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 
 *Dal passo M21 (2026-12-05) **Evil Eye** (livello 9) è nel gioco: uno sguardo su un nemico solo, che in mano al tasso (occhi di Corruzione) lo lascia corrotto il doppio (8 s); come carte di potenziamento "anche un secondo nemico", "stato triplo, ricarica doppia" e "stato triplo da prima della raffica". Numeri segnaposto.*
 
+*Dal passo N7 (2026-12-27) le sue mosse di Corruzione sono riviste: come funzionano adesso è in `nuovo_sistema/mosse_di_corruzione.md`.*
+
 *Dal passo M22 (2026-12-05) le carte di potenziamento propongono anche le alterazioni di **Rend** (artigli di Corruzione): la Forma del cono, che lo fa diventare un cerchio attorno al tasso, più corto. Numeri segnaposto.*
 
 ---

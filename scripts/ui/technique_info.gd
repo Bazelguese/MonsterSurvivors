@@ -183,8 +183,6 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:
 		parts.append("chi muore terrorizza i vicini")
-	if technique.kill_corrupt_count > 0:
-		parts.append("se uccide, corrompe %d vicini" % technique.kill_corrupt_count)
 	if not is_equal_approx(technique.state_damage_multiplier, 1.0):
 		parts.append("x%s su chi ha già il suo stato" % _number(technique.state_damage_multiplier))
 	if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:
@@ -396,8 +394,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("intanto il domatore prende il %d%% di danno in più" % roundi(technique.tamer_damage_taken * 100.0))
 	if technique.kill_heal > 0.0:
 		parts.append("finita, il domatore recupera il %s%% della vita per ogni nemico ucciso" % _number(technique.kill_heal * 100.0))
+	if technique.life_share_corrupted > 1.0:
+		parts.append("ai corrotti toglie x%s" % _number(technique.life_share_corrupted))
+	if technique.passes_states > 0.0:
+		parts.append("passa ai vicini tutti gli stati del primo, al %d%%" % roundi(technique.passes_states * 100.0))
+	if technique.feed_seconds > 0.0:
+		parts.append("ogni nemico finito le fa restare %s s in più (al massimo %s)" % [_number(technique.feed_seconds), _number(technique.feed_max)])
 	if technique.chain_source_hit > 0.0:
-		parts.append("chi il corrotto lascia prende un colpo")
+		parts.append("chi lascia saltando prende un colpo")
 	# Metallo (passo M27).
 	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
 		parts.append("lascia triboli lungo il percorso (%s s)" % _number(technique.caltrop_seconds))

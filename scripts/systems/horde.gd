@@ -2286,6 +2286,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			second_hit = attack.with_damage(attack.damage * attack.second_target)
 			second_hit.max_hp_share = attack.max_hp_share * attack.second_target  # Passo M28
 			second_hit.elite_max_hp_share = attack.elite_max_hp_share * attack.second_target
+			second_hit.life_share_corrupted = attack.life_share_corrupted
 			second_hit.burn_grows = attack.burn_grows
 			second_hit.burn_growth_steps = attack.burn_growth_steps
 	var hit_list: PackedInt32Array = PackedInt32Array()
@@ -2310,6 +2311,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
 				inside += 1
 		_crowd_now = 1.0 + minf(attack.crowd_growth * maxi(inside - 1, 0), attack.crowd_growth_max)
+	# Contagion: gli stati del primo com'erano prima del colpo.
+	var passed: AttackInfo = _copied_states(only, attack) if attack.passes_states > 0.0 and only != -1 else null
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
 	for i: int in _count:
@@ -2372,7 +2375,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			_push_away(i, away, attack, rooted)
 	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
-		knocked_down += _chain(hit_list, attack, attack_bit, mark)
+		knocked_down += _chain(hit_list, attack, attack_bit, mark, passed)
 		struck += _chained_now
 	if knocked_down > 0:
 		_report_knockdowns(knocked_down)
@@ -2521,7 +2524,7 @@ func _single_target(point: Vector2, radius: float, skip: int = -1) -> int:
 # colpito, entro chain_range, chain_jumps volte. Ogni salto è lo stesso colpo
 # (danno, debolezza, knockdown, stati, segno) ma non fa reagire. Risponde
 # quanti nemici ha mandato a terra; quanti ne ha presi li scrive in _chained_now.
-func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mark: int) -> int:
+func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mark: int, passed: AttackInfo = null) -> int:
 	var touched: Dictionary = {}
 	for i: int in hit_list:
 		touched[i] = true
@@ -2573,10 +2576,54 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 				_queue_discharge(best)
 			if _hp[best] > 0.0:
 				_apply_attack_states(best, attack)
+				if passed != null:
+					_apply_attack_states(best, passed)
 				_mark_from(best, mark, attack)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
+
+
+# Contagion: tutti gli stati che il nemico i ha addosso, messi in un colpo che non
+# ferisce. Valgono meno (passes_states, con l'Affinità di chi li passa, mai più
+# dell'originale): meno forza, o meno tempo per quelli che bloccano.
+func _copied_states(i: int, attack: AttackInfo) -> AttackInfo:
+	var share: float = minf(attack.passes_states * attack.affinity, 1.0)
+	var status: int = _status[i]
+	var copy: AttackInfo = AttackInfo.new(0.0, attack.attack_type, false)
+	copy.source = attack.source
+	copy.technique = attack.technique
+	copy.leaves_mark = false
+	copy.can_react = false
+	if status & STATUS_SLOW != 0:
+		copy.slow_fraction = (1.0 - _slow_factor[i]) * share
+		copy.slow_seconds = _slow_left[i]
+	if status & STATUS_ARMOR_BROKEN != 0:
+		copy.armor_break_bonus = _armor_bonus[i] * share
+		copy.armor_break_seconds = _armor_left[i]
+	if status & STATUS_BURN != 0:
+		copy.burn_damage_per_second = _burn_dps[i] * share
+		copy.burn_seconds = _burn_left[i]
+	if status & STATUS_WEAKENED != 0:
+		copy.weaken_fraction = (1.0 - _weaken_factor[i]) * share
+		copy.weaken_seconds = _weaken_left[i]
+	if status & STATUS_STUN != 0:
+		copy.stun_seconds = _stun_left[i] * share
+	if status & STATUS_TERROR != 0:
+		copy.terror_seconds = _terror_left[i] * share
+	if status & STATUS_UNBALANCED != 0:
+		copy.unbalance_seconds = _unbalance_left[i] * share
+		copy.unbalance_falls = _unbalance_falls[i]
+	if status & STATUS_CONFUSED != 0:
+		copy.confuse_seconds = _confuse_left[i] * share
+	# Il carico e il corrotto misurano la loro forza con l'Affinità di chi li mette.
+	if status & STATUS_CHARGED != 0:
+		copy.charge_seconds = _charge_left[i]
+		copy.affinity = _charge_power[i] * share
+	if status & STATUS_CORRUPTED != 0:
+		copy.corrupt_seconds = _corrupt_left[i]
+		copy.affinity = maxf(copy.affinity, _corrupt_power[i] * share) if status & STATUS_CHARGED != 0 else _corrupt_power[i] * share
+	return copy
 
 
 # Il nemico su cui salta la catena da from: il più vicino non ancora toccato
@@ -4490,10 +4537,15 @@ func haste_of(i: int) -> float:
 # più (quella degli élite, più piccola, sugli élite). 0 = niente.
 func _max_hp_damage(i: int, attack: AttackInfo) -> float:
 	var share: float = attack.elite_max_hp_share if _elite_id[i] >= 0 else attack.max_hp_share
-	return _kind_max_hp[_type[i]] * share if share > 0.0 else 0.0
+	if share <= 0.0:
+		return 0.0
+	# Wither: la fetta è più grande su chi è corrotto.
+	if _status[i] & STATUS_CORRUPTED != 0:
+		share *= attack.life_share_corrupted
+	return _kind_max_hp[_type[i]] * share
 
 
-# Contagion col suo Finale: il nemico i, da cui il corrotto salta, prende un
+# Contagion col suo Finale: il nemico i, da cui salta, prende un
 # colpo (chain_source_hit volte il danno), senza stati, segno né reazioni.
 func _chain_source_strike(i: int, attack: AttackInfo, attack_bit: int) -> void:
 	var damage: float = attack.damage * attack.chain_source_hit

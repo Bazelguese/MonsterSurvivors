@@ -391,6 +391,7 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.counts_struck = attack.counts_struck and attack.technique != null
 	along.max_hp_share = attack.max_hp_share
 	along.elite_max_hp_share = attack.elite_max_hp_share
+	along.life_share_corrupted = attack.life_share_corrupted
 	# Prende proprio loro: niente scelta del bersaglio, salti o punta.
 	along.single_target = false
 	along.second_target = 0.0

@@ -77,7 +77,7 @@ const KIND_TAGS: PackedStringArray = ["POTENZIAMENTO", "REAZIONE", "DOMATORE", "
 const MOVE_NUMBER_NAMES: Dictionary = {
 	"damage": "DANNO", "damage_per_second": "DANNO AL SECONDO", "radius": "RAGGIO", "width": "LARGHEZZA",
 	"angle_degrees": "ANGOLO", "hit_radius": "RAGGIO DEL COLPO", "burst_radius": "RAGGIO DELLO SCOPPIO",
-	"trap_spread": "APERTURA", "kill_terror_radius": "RAGGIO DEL TERRORE", "kill_corrupt_radius": "RAGGIO DELLA CORRUZIONE",
+	"trap_spread": "APERTURA", "kill_terror_radius": "RAGGIO DEL TERRORE",
 	"attack_range": "GITTATA", "chain_range": "SALTO", "cooldown": "RICARICA", "duration": "DURATA",
 	"stun_seconds": "STORDIMENTO", "terror_seconds": "TERRORE", "barrier_life": "VITA DELLA BARRIERA",
 }

@@ -100,9 +100,6 @@ signal trap_grabbed_wide(center: Vector2, radius: float)
 ## terra che attirano i nemici vicini, centro e raggio di ognuna (elenchi
 ## vuoti = nessuna). Arriva solo quando cambiano.
 signal trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array)
-## Grave Burst: un nemico è morto per la tecnica in point, e
-## la corruzione è passata ai nemici in targets (i più vicini a lui).
-signal kill_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int)
 ## I rovi che crescono (lumaca, passo M16). Un rovo del mostro (pezzo di scia,
 ## Campo di rovi, rovi del Frond Fan) è nato o è cresciuto di un gradino: id
 ## lo distingue, forma e misure come area_damage_requested (size già
@@ -188,7 +185,6 @@ const STORM_BEAM_WIDTH: float = 0.3
 const MAX_TERROR_SHOWN: int = 12
 ## Raggio dal sottosuolo: la larghezza dei filamenti di corruzione da chi
 ## muore ai nemici che la prendono (solo da vedere).
-const CORRUPT_LINE_WIDTH: float = 0.15
 ## Flurry: i graffi si disegnano sul nemico più vicino se è dentro
 ## l'apertura del cono più questo margine, in radianti (il nemico ha un
 ## ingombro: l'orda lo prende anche se solo il bordo è dentro). Solo da vedere.
@@ -1020,26 +1016,20 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 ## sui rovi di un mostro (la sua scia, il Campo di rovi, i cerchi di Semi):
 ## con Linfa vitale il domatore recupera una quota dei suoi HP massimi per
 ## ognuno; con Semi lì nasce un cerchio di rovi. Contano solo i colpi (non le
-## reazioni né il danno nel tempo). Dominio minerale e Raggio dal sottosuolo:
-## chi muore per la tecnica passa terrore o corruzione ai vicini.
+## reazioni né il danno nel tempo). Dominio minerale: chi muore per la tecnica
+## passa terrore ai vicini.
 func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	_feed_living(positions)
 	# Passo M28: i nemici uccisi dalla squadra mentre dura Bloodlust.
 	_count_bloodlust_kills(sources)
 	var heal: float = 0.0
 	var terror_shown: int = 0
-	var corrupt_shown: int = 0
 	for k: int in sources.size():
 		# Dominio minerale: chi muore per le punte terrorizza chi gli sta attorno.
 		var technique: TechniqueData = techniques[k]
 		if technique != null and technique.kill_terror_seconds > 0.0 and causes[k] != Horde.KILL_REACTION:
 			_spread_terror(positions[k], technique, sources[k], terror_shown < MAX_TERROR_SHOWN)
 			terror_shown += 1
-		# Grave Burst: chi muore per l'esplosione (anche se non era corrotto)
-		# passa la corruzione ai nemici più vicini.
-		if technique != null and technique.kill_corrupt_count > 0 and causes[k] != Horde.KILL_REACTION:
-			_spread_corruption(positions[k], technique, sources[k], corrupt_shown < MAX_TERROR_SHOWN)
-			corrupt_shown += 1
 		if causes[k] != Horde.KILL_HIT:
 			continue
 		var passive: PassiveData = _passive(sources[k])
@@ -1068,36 +1058,6 @@ func _spread_terror(point: Vector2, technique: TechniqueData, source: int, show:
 	if show:
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, technique.kill_terror_radius, technique.type.color, TechniqueData.Vfx.WAVES, null)
 	kill_terror_spread.emit(point, technique.kill_terror_radius, technique.kill_terror_seconds, source)
-
-
-# Grave Burst: un nemico è morto in point per la tecnica:
-# il segno e lo stato del suo elemento (il corrotto) passano ai
-# kill_corrupt_count nemici più vicini a lui entro kill_corrupt_radius. Un
-# colpo senza danno su ognuno, che lascia il segno ma non fa reagire, del
-# mostro della tecnica. Usa la funzione di domanda dell'orda
-# (nearest_enemy_position) come le schegge.
-# show: farlo vedere (filamenti da lui ai nuovi corrotti).
-func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, show: bool) -> void:
-	var targets: PackedVector2Array = PackedVector2Array()
-	if horde != null:
-		var skip: float = 0.0
-		while targets.size() < technique.kill_corrupt_count:
-			var next: Vector2 = horde.nearest_enemy_position(point, technique.kill_corrupt_radius, skip)
-			if not next.is_finite():
-				break
-			targets.append(next)
-			skip = point.distance_to(next) + NEAREST_STEP
-	var taint: AttackInfo = AttackInfo.new(0.0, technique.type, false)
-	taint.leaves_mark = true
-	taint.can_react = false
-	taint.single_target = true
-	taint.source = source
-	technique.fill_states(taint)
-	for target: Vector2 in targets:
-		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, taint)
-		if show:
-			hit_area_shown.emit(TechniqueData.Shape.LINE, point, target, CORRUPT_LINE_WIDTH, technique.type.color, TechniqueData.Vfx.BEAM, null)
-	kill_corruption_spread.emit(point, targets, source)
 
 
 ## Da collegare al segnale enemies_stunned dell'orda. Serviva ad Acqua viva
@@ -3587,6 +3547,8 @@ var _bloodlusts: Array = []
 func _corruption_attack(attack: AttackInfo, technique: TechniqueData) -> void:
 	attack.max_hp_share = technique.max_hp_damage
 	attack.elite_max_hp_share = technique.elite_max_hp_damage
+	attack.life_share_corrupted = technique.life_share_corrupted
+	attack.passes_states = technique.passes_states
 	attack.haste_fraction = technique.haste_fraction
 	attack.haste_seconds = technique.haste_seconds
 	attack.chain_source_hit = technique.chain_source_hit

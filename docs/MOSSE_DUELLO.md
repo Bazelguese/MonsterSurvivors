@@ -261,6 +261,8 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Corruzione: tanto danno, e un prezzo
 
+*Riviste col passo N7 (2026-12-27). Miasma, Shadow Brood e Bloodlust si usano anche in difesa; le altre solo per attaccare. A corrompere il boss è solo Miasma.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
 | Miasma | L | Prepara | Danno 8. Il corrotto **non finisce più**, finché Grave Burst non lo consuma o Ravage non lo riporta alla durata normale. Prezzo: per tutto quel tempo il boss fa più danno |

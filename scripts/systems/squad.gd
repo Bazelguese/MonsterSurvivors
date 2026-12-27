@@ -4695,7 +4695,6 @@ func _refresh_technique(slot: int) -> void:
 	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
 	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.kill_terror_radius = base.kill_terror_radius * area
-	live.kill_corrupt_radius = base.kill_corrupt_radius * area
 	live.burst_radius = base.burst_radius * area
 	# I rovi del Frond Fan: più larghi con l'Area, pungono di più con la Potenza.
 	live.bramble_width = base.bramble_width * area

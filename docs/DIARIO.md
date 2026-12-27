@@ -5391,3 +5391,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - A rompere l'armatura sono solo Can Opener e i triboli di Caltrops (finché ci si sta sopra). Railshot fa +50% a chi ce l'ha rotta. Bayonet Charge si ferma sul primo élite e gli fa x2,5. Tripwire aspetta mezzo secondo prima di far uscire le lame. Ironclad si dà a chi si vuole.
 - Nel duello: solo Bayonet Charge, Ironclad e Hedgehog restano anche mosse da difesa.
 - Numeri scelti da Claude (x2,5, +50%, mezzo secondo): segnaposto. Prossimo: la Corruzione.
+
+## 2026-12-27 — Passo N7: le mosse di Corruzione
+
+- A corrompere è solo Miasma. Contagion passa ai vicini tutti gli stati del primo nemico, a metà (metà forza, o metà tempo per quelli che bloccano). Grave Burst fa +60% ai corrotti e consuma il corrotto; chi muore non corrompe più i vicini (codice tolto). Wither toglie x1,5 ai corrotti. Blight non colpisce più al lancio. Le creature di Shadow Brood restano mezzo secondo in più per ogni nemico finito, al massimo 6.
+- Nel duello: solo Miasma, Shadow Brood e Bloodlust restano anche mosse da difesa.
+- Numeri scelti da Claude, segnaposto. Prossime: le mosse di corpo.

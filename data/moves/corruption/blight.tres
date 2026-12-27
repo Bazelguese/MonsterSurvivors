@@ -16,14 +16,7 @@ amount = 0.0
 
 [sub_resource type="Resource" id="own_blight_trade_1"]
 script = ExtResource("alt_change")
-property = &"damage"
-mode = 0
-amount = 0.5
-
-[sub_resource type="Resource" id="own_blight_trade_2"]
-script = ExtResource("alt_change")
 property = &"damage_per_second"
-mode = 0
 amount = 0.5
 
 [sub_resource type="Resource" id="own_blight_trade"]
@@ -33,7 +26,7 @@ family = 4
 short_name = "non corrono più, danno metà"
 text = "I nemici dentro non corrono più, ma il danno è metà."
 in_game = true
-changes = Array[ExtResource("alt_change")]([SubResource("own_blight_trade_0"), SubResource("own_blight_trade_1"), SubResource("own_blight_trade_2")])
+changes = Array[ExtResource("alt_change")]([SubResource("own_blight_trade_0"), SubResource("own_blight_trade_1")])
 
 [resource]
 script = ExtResource("1")
@@ -50,10 +43,12 @@ radius = 2.5
 vfx = 7
 vfx_sheet = ExtResource("vfx_own")
 effect = 1
-damage = 12.0
+damage = 0.0
 duration = 6.0
 damage_per_second = 8.0
 haste_fraction = 0.3
 haste_seconds = 0.5
+no_launch_hit = true
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

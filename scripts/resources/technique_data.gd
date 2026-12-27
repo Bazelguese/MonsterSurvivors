@@ -355,12 +355,6 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## terrorizzati per kill_terror_seconds secondi di gioco (0 = no).
 @export var kill_terror_radius: float = 0.0
 @export var kill_terror_seconds: float = 0.0
-## Grave Burst (tasso): quando un suo colpo uccide un nemico, il segno e lo
-## stato dell'elemento della tecnica (il corrotto) passano ai
-## kill_corrupt_count nemici più vicini a lui, entro kill_corrupt_radius
-## (segue l'Area). 0 = no.
-@export var kill_corrupt_count: int = 0
-@export var kill_corrupt_radius: float = 0.0
 ## La batteria (lemure, MonsterData.battery_sparks): ogni nemico preso da un
 ## colpo della mossa carica di tanto la batteria del mostro che la lancia,
 ## come una scintilla dell'attacco base. Contano i nemici presi dal colpo di
@@ -668,6 +662,13 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Bayonet Charge: lo scatto si ferma sul primo élite che incontra, e lo colpisce
 ## tante volte più forte (0 = lo attraversa come gli altri).
 @export var skewer: float = 0.0
+## Contagion: i vicini prendono tutti gli stati che il primo nemico ha addosso, a
+## questa parte della forza (0.5 = metà; metà durata per quelli che bloccano). 0 = no.
+@export var passes_states: float = 0.0
+## Shadow Brood: ogni nemico finito dalle creature le fa restare tanti secondi in
+## più, fino a feed_max in tutto (0 = no).
+@export var feed_seconds: float = 0.0
+@export var feed_max: float = 0.0
 ## Tripwire: quanto passa da quando uno tocca il filo a quando escono le lame.
 @export var wire_delay: float = 0.0
 ## Static Pulse: l'area che resta è tanta parte di quella del colpo (0 = uguale).
@@ -862,6 +863,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## (0.3 = il 30%), elite_max_hp_damage sugli élite (meno). 0 = niente.
 @export var max_hp_damage: float = 0.0
 @export var elite_max_hp_damage: float = 0.0
+## Wither: sui corrotti quella parte di vita è tante volte più grande (1 = uguale).
+@export var life_share_corrupted: float = 1.0
 ## Il prezzo di Blight (anche lo Scambio di Grave Burst): chi è preso e resta
 ## vivo corre haste_fraction più in fretta (0.3 = +30%) per haste_seconds
 ## secondi di gioco; un'area che resta lo rinnova a ogni scatto, così corre
@@ -876,7 +879,7 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## vita massima per ogni nemico ucciso intanto dalla squadra (0.005 = lo
 ## 0,5% a nemico). 0 = niente.
 @export var kill_heal: float = 0.0
-## Contagion, Finale: a ogni salto della catena, il nemico da cui il corrotto
+## Contagion, Finale: a ogni salto della catena, il nemico da cui
 ## parte prende chain_source_hit volte il danno della mossa (0 = niente).
 @export var chain_source_hit: float = 0.0
 

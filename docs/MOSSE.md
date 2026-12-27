@@ -303,15 +303,17 @@ Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, 
 
 Ciò che non dovrebbe succedere: danno alto, a doppio taglio, mai knockdown. Le firme del tasso restano fuori (l'occhio terrorizza e fa salire la fame, Ravage la sazia). Ogni mossa paga un prezzo: quasi tutte solo col **corrotto**, che è già a doppio taglio; quattro hanno un prezzo in più (Davide, 2026-12-03).
 
+*Riviste col passo N7 (2026-12-27): a corrompere è solo Miasma. Schede in `nuovo_sistema/mosse_di_corruzione.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Il prezzo | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Grave Burst** | Scoppio dalla fossa | Colpo su un punto | Un'esplosione esce dal terreno dove si mira; se uccide, corrompe i nemici vicini | il corrotto | Pesante | dal codice (Raggio dal sottosuolo) |
+| 1 | **Grave Burst** | Scoppio dalla fossa | Colpo su un punto | Un'esplosione esce dal terreno dove si mira; chi è corrotto prende molto più danno, e il corrotto finisce | nessuno | Pesante | dal codice (Raggio dal sottosuolo) |
 | 2 | **Miasma** | Miasma | Cono | Poco danno, ma corrompe tutti quelli nel cono | il corrotto | Leggera (forte di effetto) | nuova |
-| 3 | **Wither** | Avvizzimento | Colpo singolo forte | Un nemico solo perde una parte della sua vita massima, meno sugli élite | il corrotto | Pesante | nuova |
-| 4 | **Blight** | Piaga | Area che resta | Un'area che fa tanto danno e corrompe chi ci sta dentro | i nemici dentro si muovono più in fretta | Media | nuova |
-| 5 | **Contagion** | Contagio | Catena | Il corrotto salta da un nemico ai vicini | il corrotto | Media | nuova |
+| 3 | **Wither** | Avvizzimento | Colpo singolo forte | Un nemico solo perde una parte della sua vita massima, meno sugli élite; di più se è corrotto | nessuno | Pesante | nuova |
+| 4 | **Blight** | Piaga | Area che resta | Un'area che fa tanto danno a chi ci sta dentro | i nemici dentro si muovono più in fretta | Media | nuova |
+| 5 | **Contagion** | Contagio | Catena | Tocca un nemico e passa ai vicini tutti gli stati che ha addosso, a metà | nessuno | Media | nuova |
 | 6 | **False Idol** | Falso idolo | Esca | Un idolo deforme dove si mira attira i nemici vicini; chi lo tocca diventa corrotto | il corrotto | Media | nuova |
-| 7 | **Shadow Brood** | Covata | Evocazione | Una covata di piccole creature deformi che sbranano i nemici per qualche secondo | costa un po' di vita al domatore | Pesante | nuova |
+| 7 | **Shadow Brood** | Covata | Evocazione | Una covata di piccole creature deformi che sbranano i nemici per qualche secondo; ogni nemico finito le fa restare un po' di più, fino a un massimo | costa un po' di vita al domatore | Pesante | nuova |
 | 8 | **Bloodlust** | Sete di sangue | Potenziamento a costo | Per qualche secondo la squadra fa molto più danno | intanto il domatore prende più danno | Media | nuova |
 | 9 | **Borrowed Time** | Tempo in prestito | Potenziamento a costo | La prossima tecnica della squadra non costa Focus ("prendi ora, paghi dopo": il tempo, come il significato degli elementi) | quella dopo costa il doppio | Media | nuova |
 
@@ -544,7 +546,7 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Miasma | Cono | **Stato più forte:** il corrotto dura il doppio | il corrotto stesso |
 | Wither | Colpo singolo forte | **Scambio:** toglie il doppio della vita massima (sempre meno sugli élite) | costa un po' di vita al domatore |
 | Blight | Area che resta | **Scambio:** i nemici dentro non corrono più (toglie il prezzo di base) | il danno è metà |
-| Contagion | Catena | **Finale:** ogni volta che il corrotto salta, il nemico da cui parte prende un colpo | — |
+| Contagion | Catena | **Finale:** ogni volta che salta, il nemico da cui parte prende un colpo | — |
 | False Idol | Esca | **Stato più forte:** chi lo tocca resta corrotto il doppio | il corrotto stesso |
 | Shadow Brood | Evocazione | **Scambio:** il doppio delle creature | costa il doppio di vita al domatore |
 | Bloodlust | Potenziamento | **Finale:** quando finisce, il domatore recupera un po' di vita per ogni nemico ucciso intanto | il prezzo di base resta |

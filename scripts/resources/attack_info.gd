@@ -71,6 +71,10 @@ var charge_count: int = 1
 var free_jumps: int = 0
 ## Bayonet Charge: si ferma sul primo élite, che prende tante volte il danno (0 = no).
 var skewer: float = 0.0
+## Contagion: a che forza passano ai vicini gli stati del primo nemico (0 = no).
+var passes_states: float = 0.0
+## Wither: la parte di vita massima, tante volte più grande sui corrotti.
+var life_share_corrupted: float = 1.0
 ## Flame Lance: più danno per ogni nemico già attraversato, fino a un massimo.
 var pierce_growth: float = 0.0
 var pierce_growth_max: float = 0.0

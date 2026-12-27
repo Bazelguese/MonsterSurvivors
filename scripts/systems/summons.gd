@@ -72,6 +72,8 @@ class SummonGroup:
 	var radius: float = 0.0
 	var follows_tamer: bool = false
 	var seconds_left: float = 0.0
+	## Quanto si è già allungata mangiando (Shadow Brood).
+	var fed: float = 0.0
 	var max_alive: int = 0
 	var multiplies: bool = false
 	var big: bool = false
@@ -211,7 +213,8 @@ func on_summon_requested(technique: TechniqueData, attack: AttackInfo, monster: 
 
 ## Da collegare al segnale enemies_defeated_by dell'orda: per Sproutlings ogni
 ## nemico ucciso da un morso fa nascere una creatura nuova dov'è morto, finché
-## l'evocazione è in campo e non ha già il massimo di creature.
+## l'evocazione è in campo e non ha già il massimo di creature; per Shadow Brood
+## ogni nemico finito le fa restare un po' di più.
 func on_enemies_defeated_by(_sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	for k: int in techniques.size():
 		var technique: TechniqueData = techniques[k]
@@ -219,8 +222,15 @@ func on_enemies_defeated_by(_sources: PackedInt32Array, techniques: Array[Techni
 			continue
 		for g: int in range(_groups.size() - 1, -1, -1):
 			var group: SummonGroup = _groups[g]
-			if group.technique != technique or group.ended or not group.multiplies:
+			if group.technique != technique or group.ended:
 				continue
+			# Shadow Brood: chi finiscono le fa restare di più.
+			if technique.feed_seconds > 0.0:
+				var more: float = minf(technique.feed_seconds, technique.feed_max - group.fed)
+				group.fed += more
+				group.seconds_left += more
+			if not group.multiplies:
+				break
 			if _alive_in(group) < group.max_alive:
 				group.born += 1
 				_spawn(group, positions[k], _spot_for(group, positions[k]))

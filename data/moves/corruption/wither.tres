@@ -54,5 +54,7 @@ damage = 10.0
 single_target = true
 max_hp_damage = 0.35
 elite_max_hp_damage = 0.1
+leaves_element_state = false
+life_share_corrupted = 1.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")
