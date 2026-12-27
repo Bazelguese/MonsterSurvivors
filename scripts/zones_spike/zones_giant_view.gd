@@ -7,6 +7,8 @@ extends Node3D
 signal planted(strength: float)
 ## Dove sono i suoi occhi (per la telecamera della scena).
 signal eyes_moved(at: Vector3)
+## E la mano con cui colpisce (per lo sguardo del domatore).
+signal hand_moved(at: Vector3)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -25,6 +27,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_body.dress(config.boss.body, config, terrain)
 	_body.planted.connect(planted.emit)
 	_body.eyes_moved.connect(eyes_moved.emit)
+	_body.hand_moved.connect(hand_moved.emit)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -70,12 +73,18 @@ func on_acted(movement: StringName, from: float, at: Vector2, way: Vector2) -> v
 	_body.act(movement, from, at, way)
 
 
+## Falso = si guarda coi suoi occhi: il corpo si muove ma non si vede.
+func on_boss_seen(seen: bool) -> void:
+	if _body != null:
+		_body.model().visible = seen
+
+
 func on_eyes_lit(lit: float) -> void:
 	_body.light_eyes(lit)
 
 
-func on_slammed(at: Vector2, seconds: float, hand: String) -> void:
-	_body.slam(at, seconds, hand)
+func on_slammed(at: Vector2, seconds: float, hand: String, gone: float) -> void:
+	_body.slam(at, seconds, hand, gone)
 
 
 func on_tinted(tint: Color) -> void:

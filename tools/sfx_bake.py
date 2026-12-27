@@ -1119,7 +1119,82 @@ def lair_eyes():
     return finish(np.tanh((air * 1.2 + lowpass(tone, 300.0 + 2400.0 * rush) * 0.7) * rush * 1.8), fade=0.004)
 
 
+def lair_dark():
+    """Brughiera, il boss entra nella tana: la mano copre la luna. L'aria viene risucchiata e tutto
+    scivola giù, finché resta una nota che si sente più nella pancia che nelle orecchie."""
+    t = seconds(3.2)
+    away = np.clip(t / 1.5, 0.0, 1.0)
+    air = bandpass(noise(t.size, 1001), 120.0, 2600.0 * (1.0 - away) ** 1.6 + 260.0) * np.interp(t, [0.0, 0.5, 1.4, 1.6], [0.0, 0.8, 0.35, 0.0])
+    drop = np.tanh(1.8 * sine(glide(t, 92.0, 36.0))) * np.interp(t, [0.0, 0.35, 1.6, 3.2], [0.0, 0.7, 0.85, 0.0])
+    beat = lowpass(saw(np.full(t.size, 41.2), harmonics=18) + saw(np.full(t.size, 43.7), harmonics=18), 240.0) * np.interp(t, [0.0, 1.0, 1.8, 3.2], [0.0, 0.15, 0.35, 0.0])
+    return finish(room(air + drop + beat, size=1.8, mix=0.25, tail=0.5), fade=0.2)
+
+
+def lair_heart():
+    """Brughiera, il boss entra nella tana: nel silenzio, un cuore. Due colpi vicini, da dentro."""
+    total = np.zeros(int(seconds(1.1).size))
+    for at, loud, low in ((0.02, 1.0, 40.0), (0.30, 0.72, 46.0)):
+        part = seconds(0.6)
+        thump = sine(glide(part, 78.0, low)) * envelope(part, 0.008, 0.15) + np.tanh(2.0 * sine(glide(part, 124.0, 64.0))) * envelope(part, 0.006, 0.05) * 0.45
+        total = total + place(1.1, thump + lowpass(noise(part.size, 1002), 380.0) * envelope(part, 0.003, 0.03) * 0.5, at) * loud
+    return finish(room(total, size=0.7, mix=0.14, tail=0.3))
+
+
+def lair_moon():
+    """Brughiera, il boss entra nella tana: la luna torna e lui è lì. Un colpo largo e un coro
+    bassissimo che non risolve: tre note che si danno fastidio."""
+    t = seconds(4.4)
+    hit = np.tanh(2.2 * sine(glide(t, 88.0, 33.0))) * envelope(t, 0.004, 0.7)
+    swell_up = np.interp(t, [0.0, 0.12, 1.2, 4.3], [0.0, 0.7, 1.0, 0.0])
+    voices = np.zeros(t.size)
+    for freq, loud in ((55.0, 1.0), (58.3, 0.75), (82.4, 0.7), (110.0, 0.5), (116.5, 0.45), (164.8, 0.22)):
+        shake = 1.0 + 0.004 * np.sin(2 * np.pi * (4.3 + freq * 0.004) * t + freq)
+        voices = voices + saw(freq * shake, harmonics=16) * loud
+    choir = bandpass(voices, 90.0, 900.0) * swell_up * 0.32
+    return finish(room(np.tanh(hit * 1.2 + choir), size=2.4, mix=0.38, tail=1.0), fade=0.3)
+
+
+def lair_fall():
+    """Brughiera, il boss entra nella tana: la mano cala su chi guarda. L'aria si gonfia, sempre più
+    vicina, e si tronca di netto."""
+    t = seconds(1.15)
+    rush = np.clip(t / 1.12, 0.0, 1.0) ** 2.6 * np.clip((1.145 - t) / 0.012, 0.0, 1.0)
+    air = bandpass(noise(t.size, 1003), 90.0 + 260.0 * rush, 700.0 + 5200.0 * rush)
+    flutter = 0.7 + 0.3 * np.sin(2 * np.pi * (9.0 + 14.0 * rush) * t)
+    scream = bandpass(saw(glide(t, 220.0, 392.0), harmonics=12) + saw(glide(t, 233.0, 415.0), harmonics=12), 400.0, 2600.0) * 0.28
+    low = sine(glide(t, 40.0, 95.0)) * 0.7
+    return finish(np.tanh((air * flutter * 1.3 + scream + low) * rush * 2.0), fade=0.003)
+
+
+def lair_crush():
+    """Brughiera, il boss entra nella tana: la mano si schianta dov'era il domatore. Prima lo schiocco,
+    poi il fondo della terra, poi le pietre che ricadono a lungo."""
+    t = seconds(3.6)
+    snap_ = bandpass(noise(t.size, 1004), 900.0, 9000.0) * envelope(t, 0.0004, 0.022)
+    thud = sine(glide(t, 118.0, 24.0)) * envelope(t, 0.001, 0.62)
+    body = np.tanh(4.0 * sine(glide(t, 230.0, 46.0))) * envelope(t, 0.001, 0.16)
+    bone = np.tanh(3.0 * triangle(glide(t, 420.0, 130.0))) * envelope(t, 0.0008, 0.045)
+    dirt = lowpass(noise(t.size, 1005), glide(t, 5200.0, 150.0)) * envelope(t, 0.002, 0.42)
+    mix = np.tanh((thud * 2.0 + body * 1.1 + snap_ * 1.0 + bone * 0.6) * 1.8) + dirt * 0.85
+    return finish(room(mix + rocks(t, 34, 1006, start_at=0.12) * 0.5, size=2.2, mix=0.3, tail=1.0))
+
+
+def lair_dodge():
+    """Brughiera, il boss entra nella tana: il domatore si butta di lato. Il cappotto che frusta l'aria
+    e la suola che striscia sulla terra."""
+    t = seconds(0.75)
+    whip = bandpass(noise(t.size, 1007), 300.0, 3600.0) * np.interp(t, [0.0, 0.05, 0.13, 0.26], [0.0, 1.0, 0.45, 0.0])
+    skid = bandpass(noise(t.size, 1008), 180.0, 1500.0) * np.interp(t, [0.0, 0.2, 0.28, 0.7], [0.0, 0.0, 0.7, 0.0]) * (0.75 + 0.25 * np.sin(2 * np.pi * 31.0 * t))
+    return finish(whip + skid)
+
+
 SOUNDS = {
+    "lair_dark": lair_dark,
+    "lair_heart": lair_heart,
+    "lair_moon": lair_moon,
+    "lair_fall": lair_fall,
+    "lair_crush": lair_crush,
+    "lair_dodge": lair_dodge,
     "lair_stir": lair_stir,
     "lair_eyes": lair_eyes,
     "lair_rise": lair_rise,

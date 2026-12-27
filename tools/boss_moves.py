@@ -511,6 +511,58 @@ def slam(side):
     return go
 
 
+# Dove sta la mano prima di abbattersi: in cima al braccio disteso sopra di lui, il palmo verso terra.
+OVERHEAD = V(.52, 3.42, .52)
+
+
+def crush(side):
+    """Si abbatte: il braccio è già disteso in alto, la mano sospesa col palmo in giù. Si inarca, la porta ancora più
+    su e indietro, aspetta, e ci si butta sopra con tutto il corpo: la mano fa l'arco sopra la testa e cade di piatto."""
+    s, k = flank(side)
+    hit = SLAM_AT
+
+    def go(t):
+        a = overhead(side)(0)
+        h = a.hands[k]
+        a.target = V(s * .16, .10, 2.45)
+        on, high = a.target + V(0, .06, -.24), V(s * .56, 3.72, .06)
+        start = {part: np.array(getattr(a, part), float) for part in ("hips", "hips_turn", "chest", "head")}
+        a.hips = key(t, (0, start["hips"]), (.50, (-s * .05, .20, -.26)), (.80, (-s * .05, .23, -.30)), (hit, (s * .06, -.14, .46), "in"), (1.35, (s * .06, -.12, .43)), (2.0, (0, 0, 0)))
+        a.hips_turn = key(t, (0, start["hips_turn"]), (.50, (-15, s * 6, s * 2)), (.80, (-18, s * 7, s * 3)), (hit, (27, -s * 8, -s * 4), "in"), (1.35, (25, -s * 8, -s * 4)), (2.0, (0, 0, 0)))
+        a.chest = key(t, (0, start["chest"][0]), (.50, -10), (.80, -13), (hit, 13, "in"), (1.35, 11), (2.0, 0)) * V(1, 0, 0)
+        a.head = key(t, (0, start["head"]), (.50, (24, -s * 4, s * 8)), (.80, (28, -s * 4, s * 10)), (hit, (-38, s * 4, -s * 4), "in"), (1.35, (-34, s * 4, -s * 12)), (2.0, (2, 3, 11)))
+        fall = float(key(t, (.80, 0), (hit, 1, "in")))
+        h.at = key(t, (0, h.at), (.50, high), (.80, high + V(0, .05, -.05))) * (1 - fall) + on * fall + V(0, .30, .75) * np.sin(np.pi * fall)
+        h.way = key(t, (0, h.way), (.50, (-s * .06, -.80, .60)), (.80, (-s * .04, -.76, .65)), (hit, (s * .04, -.16, 1), "in"), (1.4, (s * .04, -.10, 1)))
+        h.up = key(t, (0, h.up), (.80, (0, .65, .76)), (hit, (0, 1, .16), "in"), (1.4, (0, 1, .1)))
+        h.elbow = key(t, (0, h.elbow), (.80, (s * 1.5, 2.7, -.6)), (hit, (s * 1.5, 2.3, .8), "in"), (1.4, (s * 1.5, 2.2, .8)))
+        h.curl(key(t, (0, .05), (.50, -.45), (.80, -.7), (hit, -.10, "in"), (1.10, .06, "out"), (1.40, .10)))
+        h.spread = 1.9
+        a.aim = float(key(t, (.55, 0), (hit, 1, "in"), (1.6, 1), (1.9, 0)))
+        a.mass = key(t, (0, 0), (.80, -.04), (hit, .09, "in"), (1.35, .06), (2, 0)) * V(0, 0, 1)
+        struck(a, t, hit, 1.5)
+        return a
+    return go
+
+
+def overhead(side):
+    """In agguato per abbattersi: un braccio disteso sopra di sé, la mano che pende dal polso, gli artigli puntati in giù su chi guarda."""
+    s, k = flank(side)
+
+    def go(t):
+        a, q = looming(t), 2 * np.pi / 3
+        h, sway = a.hands[k], np.sin(q * t)
+        a.hips = a.hips + V(-s * .03, .12, -.22)
+        a.hips_turn = a.hips_turn + V(-14, s * 3, s * 2)
+        a.head = a.head + V(6, 0, -8)
+        h.at = OVERHEAD * V(s, 1, 1) + V(0, .04 * sway, 0) + .010 * shiver(t)
+        h.way, h.up, h.elbow = V(-s * .10, -.80, .60), V(0, .60, .80), V(s * 1.5, 2.7, -.4)
+        slow_grasp(h, t, .45, -.35)
+        h.spread = 1.9
+        return a
+    return go
+
+
 def pound(side):
     """Un pugno a terra, di quelli dati uno dietro l'altro: si carica in fretta, tutto il corpo ci va dietro."""
     s, k = flank(side)
@@ -588,7 +640,8 @@ def stuck(side):
         a, q = slam(side)(1.20), 2 * np.pi / 3
         pull = key(t, (0, 0), (.55, 1, "out"), (.75, .85), (1.0, 1), (1.45, 0), (1.95, 1, "out"), (2.2, .9), (2.55, 0), (3, 0))
         shake = shiver(t) * pull
-        a.hips = a.hips + V(-s * .07, .10, -.30) * pull + V(0, .012 * np.sin(2 * q * t), 0) + .008 * shake
+        # Sempre un po' indietro: con la spalla troppo vicina il braccio spingerebbe via la mano piantata.
+        a.hips = a.hips + V(0, .04, -.16) * (1 - pull) + V(-s * .07, .10, -.30) * pull + V(0, .012 * np.sin(2 * q * t), 0) + .008 * shake
         a.hips_turn = a.hips_turn + V(-9, -s * 7, -s * 3) * pull
         a.chest = a.chest + V(-6, 0, 0) * pull
         a.head = a.head + V(20, s * 14, -s * 20) * pull + 1.5 * shake
@@ -1368,16 +1421,17 @@ BOW_SECONDS = 3.6
 STEPS = {"FR": (V(-.36, 0, .12), .20, .70), "FL": (V(.48, 0, .34), .72, 1.25)}
 
 
-def bowed(share, t):
+def bowed(share, t, breath=None):
     """Quanto è chinato fino all'altezza di un uomo: le mani restano dov'erano, i gomiti gli salgono sopra."""
     a = Look()
     q = 2 * np.pi / 3.6
-    a.hips = V(.02 * np.sin(q * t), -.62 + .012 * np.sin(2 * q * t), .22) * share
+    b = t if breath is None else breath
+    a.hips = V(.02 * np.sin(q * b), -.62 + .012 * np.sin(2 * q * b), .22) * share
     a.hips_turn = V(40, -4, 0) * share
     a.chest = V(14, 0, 0) * share
     a.neck = V(-14, 0, 0) * share
     a.head = V(2, 3, 11) * (1 - share) + V(-34, 0, 0) * share
-    a.cage = .03 + .05 * share * (.5 + .5 * np.sin(2 * q * t))
+    a.cage = .03 + .05 * share * (.5 + .5 * np.sin(2 * q * b))
     a.mass = V(0, 0, .07) * share
     for k in ("FL", "FR", "BL", "BR"):
         s = 1 if k[1] == "L" else -1
@@ -1405,14 +1459,25 @@ def bow(t):
     return a
 
 
+LEER_SECONDS = 7.5       # cinque giri delle mani piccole, due del respiro
+
+
+def leer(t):
+    """Chinato all'altezza di un uomo, non si muove più: respira, e piega piano la testa da una parte e dall'altra,
+    come chi studia qualcosa. Comincia da dove finisce bow e gira in tondo."""
+    a = bowed(1.0, BOW_SECONDS + t, t * 7.2 / LEER_SECONDS)
+    a.head = a.head + V(0, 0, 1) * key(t, (0, 26), (1.4, 27), (3.3, -9), (4.6, -9), (LEER_SECONDS, 26)) + V(3, 0, 0) * np.sin(2 * np.pi * t / LEER_SECONDS)
+    return a
+
+
 COMMAND_SECONDS = 1.7
 
 
 def command(t):
-    """Dà l'ordine: si rialza, e una mano enorme sale sopra di lui, aperta. Finisce in agguato per schiacciare."""
+    """Dà l'ordine: si rialza, e una mano enorme sale fin sopra di lui, il palmo verso terra. Finisce pronta ad abbattersi."""
     k = float(key(t, (0, 0), (1.25, 1.03), (COMMAND_SECONDS, 1)))
     lift = float(key(t, (.30, 0), (1.30, 1.02), (COMMAND_SECONDS, 1)))
-    low, high = bowed(1.0, BOW_SECONDS), READIES["ready_slamL"][0](0)
+    low, high = bowed(1.0, BOW_SECONDS), READIES["ready_crushL"][0](0)
     low.head = low.head + V(0, 0, 26)
     a = Look()
     for name in ("hips", "hips_turn", "chest", "neck", "head", "mass", "mass_turn", "ring", "target"):
@@ -1425,7 +1490,7 @@ def command(t):
         h.spread = low.hands[name].spread * (1 - q) + high.hands[name].spread * q
     # La mano gira larga: il gomito resta sempre in fuori.
     bump = np.sin(np.pi * np.clip(lift, 0, 1))
-    a.hands["FL"].at = a.hands["FL"].at + V(.75, .05, .05) * bump
+    a.hands["FL"].at = a.hands["FL"].at + V(.70, .05, .10) * bump
     a.hands["FL"].elbow = a.hands["FL"].elbow + V(1.2, .3, -.3) * bump
     return a
 
@@ -1433,11 +1498,13 @@ def command(t):
 # In agguato prima di ogni colpo: "ready_" e il nome del colpo.
 READIES = {"ready_" + kind + sides: (poised(kind, "LR" if sides == "B" else sides), 3.0, True, None)
            for kind, all_sides in (("slam", "LRB"), ("pound", "LR"), ("sweep", "LR"), ("snap", "LRB"), ("grab", "LR")) for sides in all_sides}
+READIES["ready_crushL"] = (overhead("L"), 3.0, True, None)
 READIES["ready_cast"] = (poised_cast, 3.0, True, None)
 
 # Nome: (funzione, secondi, si ripete, dopo quanto colpisce).
 CLIPS = {
     "idle": (idle, 6.0, True, None), "twitch": (twitch, 1.9, False, None), "point": (point("R"), 2.3, False, None), "pointL": (point("L"), 2.3, False, None),
+    "crushL": (crush("L"), 2.0, False, SLAM_AT),
     "slamL": (slam("L"), 2.0, False, SLAM_AT), "slamR": (slam("R"), 2.0, False, SLAM_AT), "poundL": (pound("L"), 1.5, False, POUND_AT), "poundR": (pound("R"), 1.5, False, POUND_AT), "sweepL": (sweep("L"), 1.95, False, SWEEP_AT), "sweepR": (sweep("R"), 1.95, False, SWEEP_AT),
     "snapL": (snap("L"), 1.9, False, SNAP_AT), "snapR": (snap("R"), 1.9, False, SNAP_AT), "slamB": (both(slam), 2.0, False, SLAM_AT), "snapB": (maw, 1.9, False, SNAP_AT), "grabL": (grab("L"), 5.2, False, GRAB_AT), "grabR": (grab("R"), 5.2, False, GRAB_AT),
     "fists": (fists, 1.0, False, None),
@@ -1446,7 +1513,7 @@ CLIPS = {
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "stir": (stir, STIR_SECONDS, False, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
     # Nella tana.
     "walk": (walk, WALK_SECONDS, True, None), "asleep": (asleep, 5.0, True, None), "wake": (wake, WAKE_SECONDS, False, WAKE_AT), "roar": (roar, ROAR_SECONDS, False, ROAR_AT),
-    "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "command": (command, COMMAND_SECONDS, False, None),
+    "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "leer": (leer, LEER_SECONDS, True, None), "command": (command, COMMAND_SECONDS, False, None),
 }
 
 

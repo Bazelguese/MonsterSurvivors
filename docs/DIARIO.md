@@ -5752,3 +5752,30 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
 - Da filmare: `test_tamer_model.tscn -- --moves=14`.
 - Giudizio di Davide sul video prima/dopo: "Va bene".
+
+## 2026-12-27 — Ingresso nella tana, regia nuova (BOZZA)
+
+- Chiesto da Davide: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".
+- Fatto, in bozza: diciotto inquadrature al posto di otto (circa 38 secondi più il rallentatore; INVIO salta). La luce racconta la paura: la mano spegne la luna, nel buio si accendono gli occhi, la luna torna e lui è già lì. Il colpo si vede dagli occhi del domatore, poi di lato al rallentatore: si butta sotto gli artigli. Movimento nuovo `dodge` nel forno del domatore (anche nel corpo del guardaroba). La maschera resta chiusa. Progetto in `docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`, "regia nuova".
+- Verificato: `entrance` 21, `entrance_skip`, `rise` e `fall` a posto; nella schivata il cappotto non è mai bucato con le tre teste. Guardata a fotogrammi nella tana di prova con lo Specialista.
+- Aperto: il giudizio di Davide sul video. Dopo: suoni propri (cuore, colpo, silenzio), le altre due tane, le altre classi e i vestiti del guardaroba, la prova intera del cappotto, la prova generale.
+
+## 2026-12-27 — Ingresso nella tana, regia rifinita
+
+- Giudizio di Davide sulla bozza: "rifiniscila ma fai attenzione", "parecchio incoerente in alcuni frangenti, l'attenzione del protagonista a volte era in parte sbagliata e i movimenti di camera devono restare chiari, ti direi di fare come se fossi Hideo Kojima".
+- Trovato il perché: il domatore usava la posa in cui si guarda attorno; squadra e orda cambiavano posto a ogni stacco; la luna saltava di 70 gradi; la telecamera scavalcava la linea fra i due; tre stacchi storti da mezzo secondo.
+- Fatto: ogni inquadratura dice cosa guarda il domatore, e la testa ci arriva prima del corpo; tutti restano dove stanno, luna compresa; un solo movimento di camera per volta, morbido e dritto. Sedici inquadrature, circa 47 secondi. Nuove: la gru d'apertura fatta in un movimento solo, il piano unico nel buio, e il boss che si china visto dai suoi occhi.
+- Movimenti nuovi: il domatore si gira spostando i piedi (`pivot`), il boss chinato lo studia piegando piano la testa (`leer`). Sei suoni propri: la luna che si spegne, il cuore, la luna che torna, la mano che cala, lo schianto, la schivata. Claude non può ascoltarli: li giudica Davide.
+- Corretti riguardando il video: la terra rotta spariva fra un'inquadratura e l'altra (ora resta finché lui non carica il colpo); la sciarpa copriva il domatore che si china; nella schivata la mano ricominciava da capo, ora arriva da dove l'avevamo lasciata.
+- Verificato: `entrance` 24 (tre tane, tre classi), `entrance_skip`, `fall`, `fall_skip`, `rise`, `trip`, `body`, boss in 3D; guardata a fotogrammi anche col palombaro e col cervo, con 2 e 4 mostri, a Ruggine e di notte. Dodge e pivot non bucano il cappotto con le tre teste.
+- Visto per strada, non toccato: chi corre e ordina a sinistra, a certi punti del passo, buca cappotto e sciarpa per qualche istante (`test_tamer_model.tscn -- --check --part=3 --acts=11-13`). La prova intera passa perché capita su un passo buono. Provati distanza dalla schiena, passi della stoffa, anche e giro del busto: nessuno da solo lo risolve. (Corretto poi nella voce "Il cappotto e la sciarpa quando ordina di lato correndo".)
+- Aperto: il giudizio di Davide su scena e suoni, e gli fps sul suo PC.
+
+## 2026-12-27 — Ingresso nella tana: zampata e schivata rifatte
+
+- Giudizio di Davide sul video: "la zampata viene data male, si compenetra pure, e la schivata è un movimento troppo sicuro"; "se deve essere un colpo dall'alto il gesto che fa col braccio non ha senso".
+- La zampata è un colpo nuovo (`crushL`, con la sua attesa `ready_crushL`), un gesto solo dall'ordine allo schianto: il braccio si distende sopra di lui, gli artigli puntati in giù sul domatore, resta sospeso, poi cade col peso di tutto il corpo. Quello di gioco e duello (`slam`) non è cambiato.
+- La schivata è un tuffo dalla parte opposta alla mano (prima si buttava proprio dove passava il braccio): lungo disteso, sbatte a terra, striscia, si ferma col guantone, resta su un ginocchio a riprendere fiato e si rialza mentre compare il nome.
+- Compenetrazioni, le cause trovate: il corpo del boss troppo vicino alla mano la spingeva oltre il punto (anche quando resta piantata, quindi pure nella tana); le lastre si alzavano addosso a chi si era buttato; allo stacco la mano ripartiva da terra. La stoffa del domatore ora si posa sul terreno invece di passarci sotto, quando è steso o in ginocchio.
+- Prova nuova in `--only=entrance` (ora 25): misura a ogni fotogramma lo spazio fra le ossa del domatore e braccia e mani del boss.
+- Giudizio di Davide sul video nuovo: "Va bene, unisci". Dei suoni e degli fps sul suo PC non ha parlato.
