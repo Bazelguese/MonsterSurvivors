@@ -6002,3 +6002,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Canocchia: stadio 1 scelto e importato (`art/sprites/canocchia_1.png`). Occhi rossi come i nemici corrotti: Davide ha scelto l'ambra, ricolorati con un ritocco. Prompt degli stadi 2 e 3 passati allo stile a pixel grossi, con occhi ambra e lo stadio 1 come riferimento.
 - Canocchia, stadi 2 e 3: 32 prove tutte uguali allo stadio 1 con sopra guantoni e ventaglio ("non cambia mai", Davide). Causa nei prompt di Claude: immagine di riferimento, un `--no` che vietava la posa ritta, posa in mezzo al prompt. Nuovi prompt: stadio 2 verticale come un pugile, stadio 3 verticale col disco del ventaglio dietro; solo `--sref --sw 50`. Regola aggiunta al metodo del sesto giro.
 - Canocchia, stadi 2 e 3 scelti ("ora è andato molto meglio"): la linea 38 ha i tre sprite. Occhi ambra in tutti e tre, tolte le bolle staccate dello stadio 3. Aperto: allo stadio 3 le clave sono a C, quasi chele (decide Davide).
+
+## 2026-12-27 — Gli scheletri delle altre linee: gruppo 4
+
+- Fatto ("Vai col gruppo 4"): cavalluccio, cervo, scoiattolo e clamidosauro, tre stadi ciascuno. Ora nella vetrina i mostri con le ossa sono 72. Nel gioco non cambia niente: queste linee non ci sono ancora.
+- Ognuno ha i suoi 21 movimenti, scritti dalla sua scheda (`docs/PIANO_SCHELETRI.md`, sezione 11, dice in una riga chi è ognuno).
+- Il sole di Solecorsa e il collare di Sventolo sono interi anche dov'erano coperti dalla testa: così possono girare e chiudersi senza mostrare buchi.
+- Trovato guardando i fogli: la protezione "niente sotto terra" annullava le accucciate di cinque mostri nuovi. Corretta; i controlli non lo vedevano.
+- Corretta una palpebra di Facciala (gruppo 3), che non si chiudeva.
+- Prove: la vetrina passa per tutti e 72. Risfornando tutto, i file dei 60 di prima escono identici.
+- Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
