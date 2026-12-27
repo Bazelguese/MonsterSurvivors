@@ -5552,3 +5552,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - I dati tecnici continuano a finire nel file del registro e nel pannello Output. Il duello di prova (tasto B) finisce come prima, perché non c'è una partita da raccontare.
 - Verificato: `test_end_screen` (63 controlli; 180 finali diversi, da 1 a 15 tappe e da 1 a 6 mostri, senza niente che si copra), la schermata nella brughiera vera, nell'arena e dopo il duello, guardata in foto e in filmato; una ventina di prove toccate; le impronte dell'orda sono uguali al ramo principale; una partita automatica dell'arena fino alla fine del duello.
 - Aperto: il giudizio di Davide. Poi F2 ("Chi ti segue?"), F3 (guardaroba) e F4 (titolo, che porta anche la voce "Torna al titolo").
+
+## 2026-12-27 — Interfaccia: la mappa come un libro, bozzetto e proposta
+
+- Davide: la mappa deve essere un libro low poly che il personaggio apre, con la mano che segue il mouse, il clic che traccia una posizione e una mappa più bella; il quadrato giallastro (Ginestra in fiore) è brutto.
+- Fatto: bozzetto coi pezzi veri del gioco (`docs/bozze/interfaccia/14_mappa_libro.jpg`) e proposta in tre passi L1-L3, `docs/superpowers/specs/2026-12-27-mappa-libro-design.md`. Nel gioco non c'è ancora niente.
+- Aperto: il suo ok, e il giudizio sulla fine della partita (F1).
