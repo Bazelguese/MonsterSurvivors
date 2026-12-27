@@ -369,7 +369,7 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## (Flèche). Al posto del danno in più che l'ardore dà alle altre tecniche,
 ## il suo danno e la sua area crescono di ardor_damage_bonus e
 ## ardor_area_bonus (3 = x4) a ardore pieno, in proporzione; poi l'ardore
-## torna a zero (o al minimo di Brace viva). Consumandolo non lo accende,
+## torna a zero. Consumandolo non lo accende,
 ## anche se sposta il mostro.
 @export var spends_ardor: bool = false
 @export var ardor_damage_bonus: float = 0.0
@@ -1197,7 +1197,7 @@ func extra_for(things: int) -> int:
 ## Mette sul colpo attack gli stati di questa mossa: quello del suo elemento
 ## (coi numeri della mossa o, se non li ha, con quelli dell'elemento) e il
 ## terrore delle mosse di controllo. damage_scale moltiplica il danno della
-## bruciatura (bonus di raffica, classe, Voltaggio elevato). Lo usano il
+## bruciatura (bonus di raffica, classe, passiva). Lo usano il
 ## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm). forced: anche
 ## se la mossa di suo lascia solo il segno (le alterazioni che danno lo stato).
 func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = false) -> void:

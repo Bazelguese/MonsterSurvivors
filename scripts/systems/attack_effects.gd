@@ -502,7 +502,7 @@ var _latch_at: Vector2 = Vector2.INF
 
 ## Da collegare al segnale hit_area_shown del combattimento: un colpo che
 ## arriva dopo il lancio (atterraggio, riemersione, cristallo, scheggia,
-## pulsazione o scoppio di una sfera, tagliola che scatta, Punizione, fulmine
+## pulsazione o scoppio di una sfera, tagliola che scatta, fulmine
 ## del Temporale). sheet: un effetto preciso della libreria, se c'è.
 func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> void:
 	if sheet != null and play_sheet(sheet, shape, a, b, size, color):

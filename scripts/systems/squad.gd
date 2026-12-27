@@ -188,7 +188,7 @@ signal reserve_healed(monster: int, share: float)
 ## domatore) e con quanta vita lo lascia.
 signal guard_changed(guardian: int, guarded: int, share: float)
 ## La tecnica slot sta per partire potenziata: il suo danno vale
-## damage_multiplier volte tanto (Voltaggio elevato). Arriva appena prima di
+## damage_multiplier volte tanto (Riposte che vendica). Arriva appena prima di
 ## technique_launched.
 signal technique_empowered(slot: int, damage_multiplier: float)
 ## La tecnica slot sta per partire svuotando tutta la batteria del suo mostro,
@@ -228,9 +228,8 @@ signal monster_replaced(monster: int, data: MonsterData, level: int, passive: Pa
 ## purificato, o nella sua zona), e corre al suo posto.
 signal monster_arrived(monster: int, position: Vector2)
 ## La medusa immortale (passo M18): chi salva il domatore se sta per morire,
-## lo slot rescuer (-1 = nessuno), con che quota degli HP massimi lo lascia e
-## per quanti secondi di gioco poi nessuno lo colpisce (Abbraccio; 0 =
-## niente). Si manda all'inizio e quando cambia (stadio, passiva, squadra):
+## lo slot rescuer (-1 = nessuno), e con che quota degli HP massimi lo lascia.
+## Se protegge un compagno (Angelo custode) è -1. Si manda all'inizio e quando cambia (stadio, passiva, squadra):
 ## così il domatore sa che c'è chi lo salva senza leggere la squadra.
 signal tamer_rescue_changed(rescuer: int, hp_fraction: float)
 ## Il mostro monster ha salvato il domatore ed è tornato allo stadio stage
@@ -559,7 +558,7 @@ var _emerge_left: PackedFloat32Array = PackedFloat32Array()
 var _burrow_glows: Array[MeshInstance3D] = []
 # Medusa immortale: il bagliore di chi può salvare il domatore (uno per
 # mostro, vuoto se non c'è), a che punto è il suo pulsare (giri) e l'ultimo
-# tamer_rescue_changed mandato ([soccorritore, quota di HP, abbraccio]).
+# tamer_rescue_changed mandato ([soccorritore, quota di HP]).
 var _rescue_glows: Array[MeshInstance3D] = []
 var _rescue_glow_phase: float = 0.0
 var _rescue_sent: Array = []
@@ -745,6 +744,19 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 		_end_storm_eye(monster)
 	passives_changed.emit(_passives)
 	_inborn.refresh()
+
+
+# Debug: Maiusc+P dà a ogni mostro la passiva dopo (prima, seconda, nascosta); quali, nel
+# pannello Output e nella pagina Squadra della pausa.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.is_action_pressed(&"debug_passives") and (event as InputEventKey).shift_pressed) or not _is_set_up or _run_over:
+		return
+	for monster: int in monsters.size():
+		var all: Array[PassiveData] = monsters[monster].all_passives()
+		if all.is_empty():
+			continue
+		set_passive(monster, all[(all.find(_passives[monster]) + 1) % all.size()])
+		print("Passiva di %s: %s" % [monsters[monster].name_at(_stage[monster]), _passives[monster].display_name])
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta, che arriva
@@ -2515,7 +2527,7 @@ func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> vo
 		changed = true
 	if not changed:
 		return
-	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
+	# Qualcosa può dipendere anche dagli altri: si ricalcolano tutti.
 	for m: int in monsters.size():
 		_refresh_monster(m)
 	_emit_floats()
@@ -2658,7 +2670,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	# In riserva non compare: aspetta lì.
 	_arriving[monster] = 0 if _is_out(monster) else 1
 	_arrive_left[monster] = config.recruit_arrival_max_seconds if config != null and _arriving[monster] == 1 else 0.0
-	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
+	# Qualcosa può dipendere anche dagli altri: si ricalcolano tutti.
 	for m: int in monsters.size():
 		_refresh_monster(m)
 	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
@@ -4525,7 +4537,7 @@ func _boost_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 
 
 # Fa partire la ricarica di una tecnica appena lanciata (scale: quanto più
-# lunga del solito, per Voltaggio elevato; in più conta la sua gemma).
+# lunga del solito; in più conta la sua gemma).
 func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 	_cooldown_left[slot] = _techniques[slot].cooldown * _gem_recharge(slot) * scale
 	technique_cooldowns_changed.emit(_cooldown_left)
@@ -4544,12 +4556,11 @@ func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 # - le carte statistica del level-up: la loro crescita si SOMMA a quella per
 #   livello (livello 5 con +6% e una carta +10%: x1,34);
 # - i potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali);
-# - Vento in poppa (colibrì), sulla Velocità di movimento della sua zona.
 # - il salto dell'evoluzione: ogni stadio oltre il primo aggiunge
 #   evolution_jump, che si SOMMA alla crescita di livelli e carte (livello 5
 #   con +6%, stadio 2 con +20%: x1,44).
 # Nel sistema nuovo (wide_scale) valore di partenza e crescita sono punti che
-# si sommano (vedi _stat_value); potenziamenti, vento e classe restano.
+# si sommano (vedi _stat_value); potenziamenti e classe restano.
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0

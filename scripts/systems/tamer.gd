@@ -65,7 +65,7 @@ var _flash_left: float = 0.0  # secondi di gioco di lampo che restano
 # Squadra (on_rescue_changed): -1 = nessuno.
 var _rescuer: int = -1
 var _rescue_hp_fraction: float = 0.0
-var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
+var _tinted: bool = false  # il colore del corpo è cambiato (lampo)
 # Passo M21. Lo scudo acceso: quanto para (1 = tutto) e quanti colpi ancora
 # (0 = quanti ne arrivano finché dura), come lo dice il combattimento.
 var _shield_share: float = 1.0
@@ -210,7 +210,7 @@ func _build_shadow() -> void:
 
 
 func _process(delta: float) -> void:
-	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
+	# Il lampo del colpo sfuma, in secondi di gioco.
 	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
 	_haste_left = maxf(_haste_left - delta * _sim_speed, 0.0)
 	_clock += delta * _sim_speed
@@ -605,10 +605,11 @@ func _remember_loss(amount: int) -> void:
 
 # --- Passo M25: il prezzo in vita delle evocazioni ---------------------------------
 
-## Da collegare al segnale tamer_life_cost_requested del sistema Evocazioni:
+## Da collegare al segnale tamer_life_cost_requested del sistema Evocazioni
+## e a life_owed del Tempo (Debito di sangue):
 ## il domatore paga la quota fraction della sua vita massima (Shadow Brood),
 ## arrotondata in su, ma non muore mai per questo: resta almeno 1. Non è un
-## colpo: lo scudo non lo para, l'Abbraccio non lo ferma e non conta per la
+## colpo: lo scudo non lo para e non conta per la
 ## Memoria di Ebb Tide (non è vita persa per i nemici). Si vede il lampo.
 func on_life_cost_requested(fraction: float) -> void:
 	if hp <= 1 or fraction <= 0.0:

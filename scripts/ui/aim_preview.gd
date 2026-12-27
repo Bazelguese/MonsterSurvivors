@@ -381,7 +381,7 @@ func _launch_place(slot: int) -> Vector2:
 		var a: Vector2 = areas[earlier][0]
 		var points := PackedVector2Array([a, _drawn_end(earlier, a, areas[earlier][1])])
 		if _tamer_known:
-			# Né Occhi sulle strisce né il lampo a catena spostano chi lancia.
+			# Il lampo a catena non sposta chi lancia.
 			points = LaunchForecast.launch_points(move, at, _tamer_pos, points[0], points[1], null, _prey)
 		points = LaunchForecast.kept(move, at, points[0], points[1], map_shape, _is_floating(earlier))
 		at = LaunchForecast.home_after(move, at, points[0], points[1])

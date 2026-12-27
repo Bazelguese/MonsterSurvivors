@@ -22,7 +22,7 @@
 | | **Atterraggio pesante** | Entrando sbilancia i nemici vicini | Il boss resta sbilanciato all'inizio e ogni volta che entra |
 | | **Imboscata** (nascosta) | La sua mossa può partire da una cosa della squadra sul campo | Ferma un giro con qualcosa in campo: il boss non può puntarla, e la sua mossa dopo lo trova preparato |
 | Lumaca | **Radici profonde** | Chi viene spinto sui rovi resta impigliato, chiunque lo spinga | Se un compagno spinge il boss coi rovi cresciuti, il suo prossimo attacco è più debole |
-| | **Custode** | Il tempo delle cose della squadra vicino a lei sta fermo, al massimo il doppio | Se resta ferma un giro, le cose in campo non perdono turni |
+| | **Custode** | Le cose della squadra vicino a lei, quando stanno per finire, ricominciano da capo, una volta sola | Se resta ferma un giro, le cose in campo non perdono turni |
 | | **Terra fertile** (nascosta) | I suoi rovi prendono l'elemento di chi li colpisce | Le sue cose segnano il boss con l'elemento dell'ultimo compagno |
 | Colibrì | **In formazione** | Se un compagno scatta, attacca lo stesso nemico | Se un compagno attacca da vicino, aggiunge un attacco base. Una volta per giro |
 | | **Fuori tiro** | In riserva recupera vita | Uguale, a ogni giro |

@@ -113,8 +113,8 @@ var corrupted_multiplier: float = 1.0
 ## Moltiplicatore del danno sui nemici che hanno già lo stato dell'elemento
 ## del colpo (TypeData.element_state; Chomp: 2). 1 = nessuno.
 var state_multiplier: float = 1.0
-## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla tecnica;
-## Spuntone con Occhi aperti: 1 + il bonus della passiva). 1 = come sui comuni.
+## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla
+## tecnica). 1 = come sui comuni.
 var elite_multiplier: float = 1.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.

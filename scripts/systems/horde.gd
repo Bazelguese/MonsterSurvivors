@@ -66,7 +66,7 @@ signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array
 ## massima di quei nemici, e se la bruciatura è finita perché il nemico è
 ## morto mentre bruciava (1) o perché il tempo è scaduto (0), e chi l'aveva
 ## messa (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo), e
-## se quel nemico era un élite (1). Serve alla passiva Punizione del furetto.
+## se quel nemico era un élite (1).
 signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, elites: PackedByteArray)
 ## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
 ## punti (inizio e fine di ogni salto) e l'elemento del colpo. Lo manda anche
@@ -1325,7 +1325,7 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 
 
 ## Funzione di domanda: la posizione del nemico più forte (quello con più
-## vita) entro radius dal punto center, per Occhi aperti della talpa
+## vita) entro radius dal punto center, per chi deve colpire il più forte
 ## (autorizzata da Davide il 2026-12-04). Se non ce n'è nessuno risponde
 ## NO_ENEMY. A parità di vita vince il più vicino al centro. Salta i morti e
 ## gli élite sconfitti (vita 0, fuori dalla griglia). Guarda solo le celle
@@ -4462,7 +4462,7 @@ func _update_enemies(sim_delta: float) -> void:
 	_flush_discharges()
 	if not _burn_end_positions.is_empty():
 		# Si svuotano prima di mandarle: chi ascolta può colpire subito altri
-		# nemici che bruciano (Punizione), e quelle bruciature finite vanno
+		# nemici che bruciano, e quelle bruciature finite vanno
 		# nel frame dopo invece di perdersi.
 		var positions: PackedVector2Array = _burn_end_positions
 		var max_hps: PackedFloat32Array = _burn_end_max_hp

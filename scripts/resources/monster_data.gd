@@ -263,7 +263,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export_group("Fame")
 ## La fame (tasso, MOSSE.md sezione 8; passo M17): da 0 a hunger_max (0 = il
 ## mostro non ce l'ha). Sale di hunger_per_second a ogni secondo di gioco
-## (Stomaco senza fondo: più in fretta) e cala di hunger_per_kill per ogni
+## e cala di hunger_per_kill per ogni
 ## nemico che sbrana (ucciso dal suo attacco base: graffi e Morso mostruoso).
 ## Third Eye la fa salire di colpo, Chomp la cala un po', Ravage la sazia del
 ## tutto (TechniqueData, gruppo "Effetti delle linee"). Più è affamato, più fa

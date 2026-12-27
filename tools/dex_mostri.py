@@ -87,9 +87,9 @@ for L in w.lines:
         rec['signatures'] = [{'title': txt(a), 'text': txt(b)} for a, b in L['rows'] if a.startswith('Firma')]
         pas = {'1': [], '2': [], '3': []}
         for a, b in L['rows']:
-            m = re.match(r'Passiva stadio (\d)', a)
+            m = re.match(r'Passiva(?: stadio (\d))?', a)
             if m:
-                pas[m.group(1)].append(txt(b))
+                pas[m.group(1) or '1'].append(txt(b))
         rec['passives'] = pas
         rec['moves'] = learn(w.row(L, 'Mosse che può imparare'))
         rec['facts'] = [{'label': txt(a), 'text': txt(b)} for a, b in L['rows']

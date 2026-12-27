@@ -60,8 +60,7 @@ signal traps_changed(count: int)
 signal trap_sprung(point: Vector2)
 ## Un cristallo della Pioggia di cristalli è caduto in point; hit = il punto
 ## del nemico che ha colpito (NO_ENEMY dell'orda se non ha colpito nessuno).
-## shards: sempre vuoto dal passo M14 (la passiva Schegge non c'è più: al suo
-## posto Gallerie profonde); resta per chi ascolta il segnale.
+## shards: sempre vuoto dal passo M14 (le schegge non ci sono più); resta per chi ascolta il segnale.
 signal crystal_fell(point: Vector2, hit: Vector2, shards: PackedVector2Array)
 ## È nata un'area che resta a terra e fa danno nel tempo (terreno ardente,
 ## scia della lumaca, terra smossa, tempesta di una reazione): serve a chi la
@@ -141,7 +140,6 @@ signal tamer_vulnerability_changed(multiplier: float)
 const PLANTED_SIZE: float = 0.5
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
-## Punizione: quanti scoppi si fanno vedere al massimo per volta.
 ## Una trappola che scatta afferra il nemico più vicino entro questo raggio
 ## dal punto in cui è lui (un nemico solo).
 const TRAP_GRAB_RADIUS: float = 0.05
@@ -1002,7 +1000,7 @@ func on_state_lent(slot: int, element: TypeData) -> void:
 
 
 ## Da collegare al segnale technique_empowered della squadra, che arriva
-## appena prima che la tecnica parta (Voltaggio elevato).
+## appena prima che la tecnica parta (Riposte che vendica).
 func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 	_empowered_multiplier = damage_multiplier * (_empowered_multiplier if _empowered_slot == slot else 1.0)
 	_empowered_slot = slot

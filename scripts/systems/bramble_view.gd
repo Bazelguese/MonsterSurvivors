@@ -1,14 +1,14 @@
 class_name BrambleView
 extends Node3D
 ## Sistema Rovi a schermo (passo M16): disegna i rovi che crescono della
-## lumaca e i fiori di Fiori di spine. Solo disegno, nessun danno: i rovi li
+## lumaca. Solo disegno, nessun danno: i rovi li
 ## tiene il combattimento, che avvisa quando nascono, crescono, spariscono o
 ## vengono strappati (bramble_grown, bramble_removed).
 ## Ogni rovo è fatto di ciuffi (il foglio dei rovi del forno): in fila lungo
 ## un pezzo di scia, sparsi dentro un Campo di rovi. I ciuffi crescono a ogni
 ## gradino del rovo; quando il rovo sparisce appassiscono. Stanno in piedi
 ## girati verso la camera, come gli altri effetti: seguono la sua
-## inclinazione e la sua rotazione (CameraConfig.sprite_basis). Tutto in due
+## inclinazione e la sua rotazione (CameraConfig.sprite_basis). Tutto in un
 ## MultiMesh con un pool creato all'avvio. I tempi sono secondi di gioco.
 
 ## Numeri per istanza nel buffer: 12 di posizione/forma, 4 di dato extra
@@ -26,8 +26,6 @@ const STRIDE: int = 16
 # (-1 = vivo), riga della scala, sfasamento]. I posti: lungo una striscia il
 # punto vero; in un cerchio un punto nel cerchio di raggio 1, da allargare.
 var _tufts: Array = []
-# I fiori: [id, centro, età, età a cui ha cominciato ad appassire, riga, sfasamento].
-var _flowers: Array = []
 var _sim_speed: float = 1.0
 var _view_tilt: float = 45.0
 var _view_turn: float = 0.0
@@ -35,7 +33,6 @@ var _right: Vector3 = Vector3.RIGHT
 var _up: Vector3 = Vector3.UP
 var _nearer_per_unit: float = 1.0
 var _tuft_mesh: MultiMesh
-var _flower_mesh: MultiMesh
 
 
 func _ready() -> void:
@@ -43,7 +40,6 @@ func _ready() -> void:
 		_view_tilt = camera_config.tilt_degrees
 	_set_view()
 	_tuft_mesh = _new_multimesh(config.bramble_sheet)
-	_flower_mesh = _new_multimesh(config.flower_sheet)
 
 
 func _new_multimesh(sheet: VfxSheet) -> MultiMesh:
@@ -65,17 +61,12 @@ func _new_multimesh(sheet: VfxSheet) -> MultiMesh:
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
-	_draw(_tufts, config.bramble_sheet, _tuft_mesh, sim_delta, true)
-	_draw(_flowers, config.flower_sheet, _flower_mesh, sim_delta, false)
+	_draw(_tufts, config.bramble_sheet, _tuft_mesh, sim_delta)
 
 
-## Quanti ciuffi di rovi e quanti fiori si vedono adesso (per le prove).
+## Quanti ciuffi di rovi si vedono adesso (per le prove).
 func tuft_count() -> int:
 	return _tufts.size()
-
-
-func flower_count() -> int:
-	return _flowers.size()
 
 
 ## La scala più grande fra i ciuffi del rovo id (0 se non c'è): per le prove.
@@ -172,7 +163,7 @@ func _add_tuft(tuft: Array) -> void:
 
 # Fa avanzare i ciuffi (o i fiori) di items, toglie quelli appassiti e
 # scrive gli altri nel MultiMesh.
-func _draw(items: Array, sheet: VfxSheet, multimesh: MultiMesh, sim_delta: float, grows: bool) -> void:
+func _draw(items: Array, sheet: VfxSheet, multimesh: MultiMesh, sim_delta: float) -> void:
 	var outro: float = (sheet.frame_count - sheet.intro_frames - sheet.loop_frames) / sheet.fps
 	var buffer: PackedFloat32Array = PackedFloat32Array()
 	var k: int = 0
@@ -186,10 +177,9 @@ func _draw(items: Array, sheet: VfxSheet, multimesh: MultiMesh, sim_delta: float
 		k += 1
 		if item[6] < 0.0:
 			continue
-		if grows:
-			item[4] = lerpf(item[4], item[5], ease)
+		item[4] = lerpf(item[4], item[5], ease)
 		var at: Vector2 = item[2]
-		if item[3] != TechniqueData.Shape.LINE and grows:
+		if item[3] != TechniqueData.Shape.LINE:
 			# Nel cerchio: il posto si allarga col raggio del rovo.
 			at = (item[1] as Vector2) + (item[2] as Vector2) * maxf(item[9] - config.field_tuft_radius * 0.5, 0.0)
 		var phase: float = fposmod((item[2] as Vector2).x * 0.37 + (item[2] as Vector2).y * 0.61, 1.0)
