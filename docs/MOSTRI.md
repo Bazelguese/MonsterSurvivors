@@ -278,6 +278,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 
 *Dal passo M26 (2026-12-05) la lista del lemure è intera nel gioco: **Ball Lightning** (livello 3: una sfera che scoppia dove si mira, poco danno ma carica per 8 s), **Flash Step** (livello 9: diventa un lampo, riappare in fondo alla linea e colpisce tutto in mezzo) e, dall'obiettivo "batteria piena 20 volte", **Overclock** (per 10 s la prossima tecnica lanciata dalla squadra si ricarica subito): raggiunto l'obiettivo, si propone alla pausa dopo. Le carte di potenziamento propongono anche le alterazioni di Forma, Finale e Scia delle sue mosse di Fulmine (per esempio Skybolt e Ball Lightning in tre colpi a triangolo, Skybolt che si ricarica subito se prende un nemico carico, Flash Step che lascia una scia che carica o scarica un anello dove riappare, Static Pulse che parte dal domatore, Forked Lightning che si divide in due catene o salta al nemico più lontano, Thunderhead che cade attorno al domatore o sui nemici carichi, Quick Charge solo per lui ma il doppio, Overclock per le prossime due tecniche). Numeri segnaposto.*
 
+*Dal passo N7 (2026-12-27) le sue mosse di Fulmine sono riviste: come funzionano adesso è in `nuovo_sistema/mosse_di_fulmine.md`.*
+
 ---
 
 ## 7. Metallo — Tartaruga alligatore cyborg: Ferruga, Elmuga, Fortezzuga (riscritta col metodo delle mosse, 2026-12-03)

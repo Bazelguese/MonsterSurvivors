@@ -406,6 +406,7 @@ var _walk_from: PackedVector2Array = PackedVector2Array()
 var _walk_time: PackedFloat32Array = PackedFloat32Array()
 var _walked: PackedFloat32Array = PackedFloat32Array()
 var _charge_left: PackedFloat32Array = PackedFloat32Array()
+var _charge_count: PackedInt32Array = PackedInt32Array()  # quante scariche ha ancora
 var _charge_source: PackedInt32Array = PackedInt32Array()
 var _charge_technique: Array[TechniqueData] = []
 # Stuzzica: il colpo che gli ha messo lo stato che passerà cadendo (null = nessuno).
@@ -736,6 +737,7 @@ func _ready() -> void:
 	_confuse_victim.resize(config.capacity)
 	_confuse_target.resize(config.capacity)
 	_charge_left.resize(config.capacity)
+	_charge_count.resize(config.capacity)
 	for power: PackedFloat32Array in [_charge_power, _corrupt_power, _mark_power, _react_power, _mark_worth, _spent_worth]:
 		power.resize(config.capacity)
 		power.fill(1.0)
@@ -1333,7 +1335,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Wind Shear: due tagli a chi ha due stati.
 	if attack.twice_states > 0 and _states_on(i) >= attack.twice_states:
 		damage *= 2.0
-	var burning: bool = attack.focus_back != null and _status[i] & STATUS_BURN != 0
+	var burning: bool = attack.focus_back != null and _status[i] & attack.focus_back.status != 0
 	# Le mosse che fanno più male a chi è già messo male (Water Jet...).
 	if _is_strong(i, attack):
 		damage *= 1.0 + attack.strong_bonus
@@ -1971,6 +1973,7 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 			_charged_now += 1
 		_charge_left[i] = maxf(_charge_left[i], attack.charge_seconds) if status & STATUS_CHARGED != 0 else attack.charge_seconds
 		_charge_power[i] = maxf(_charge_power[i], attack.affinity) if status & STATUS_CHARGED != 0 else attack.affinity
+		_charge_count[i] = maxi(_charge_count[i], attack.charge_count) if status & STATUS_CHARGED != 0 else attack.charge_count
 		_charge_source[i] = _hit_source
 		_charge_technique[i] = _hit_technique
 		updated |= STATUS_CHARGED
@@ -2030,8 +2033,11 @@ func _apply_armor_break(i: int, bonus: float, seconds: float) -> void:
 # Il nemico i era carico ed è stato colpito: il carico se ne va e la scarica
 # parte appena finito il colpo in corso (_flush_discharges).
 func _queue_discharge(i: int) -> void:
-	_status[i] &= ~STATUS_CHARGED
-	_charge_left[i] = 0.0
+	# Ball Lightning: ne tiene due, e se ne va con l'ultima.
+	_charge_count[i] -= 1
+	if _charge_count[i] <= 0:
+		_status[i] &= ~STATUS_CHARGED
+		_charge_left[i] = 0.0
 	_discharges.append([_pos[i], i, _charge_source[i], _charge_technique[i], _charge_power[i]])
 	if _hp[i] > 0.0:
 		_write_look(i)
@@ -2506,10 +2512,17 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		var current: Vector2 = start
 		# Passo M28: il nemico da cui parte il salto (Contagion col suo Finale).
 		var from: int = hit_list[hit_list.size() - 1]
-		for jump: int in attack.chain_jumps:
+		var jumps: int = attack.chain_jumps
+		var free: int = attack.free_jumps
+		while jumps > 0:
 			var best: int = _next_in_chain(current, touched, range_sq, attack.chain_farthest)
 			if best == -1:
 				break
+			# Forked Lightning: chi ha già uno stato non consuma un salto.
+			if free > 0 and _states_on(best) > 0:
+				free -= 1
+			else:
+				jumps -= 1
 			touched[best] = true
 			_chained_now += 1
 			links.append(current)
@@ -4038,6 +4051,7 @@ func _remove_dead() -> void:
 		_confuse_target[i] = _confuse_target[last]
 		_charge_left[i] = _charge_left[last]
 		_charge_power[i] = _charge_power[last]
+		_charge_count[i] = _charge_count[last]
 		_corrupt_power[i] = _corrupt_power[last]
 		_mark_power[i] = _mark_power[last]
 		_react_power[i] = _react_power[last]

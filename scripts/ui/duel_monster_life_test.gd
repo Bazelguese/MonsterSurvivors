@@ -290,7 +290,7 @@ func _states_have(text: String) -> bool:
 
 func _check_states() -> void:
 	# Bruciatura: Hot Breath (Fuoco) lascia lo stato; brucia all'inizio del turno del boss.
-	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/hot_breath"]), _fighter("lemure", 1, ["lightning/skybolt"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]))
+	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/hot_breath"]), _fighter("lemure", 1, ["lightning/ball_lightning"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]))
 	_plan = [1, 1, 1]
 	await _run(6.0)
 	_check(_states_have("bruciatura ×1"), "bruciatura: una mossa di Fuoco la lascia sul boss")
@@ -300,7 +300,7 @@ func _check_states() -> void:
 		scorched = scorched or (item[0] == "bruciatura" and item[1] > 0)
 		discharged = discharged or (item[0] == "scarica" and item[1] > 0)
 	_check(scorched, "bruciatura: danno al boss all'inizio del suo turno")
-	_check(_states_have("carico") and discharged, "carico: Skybolt (Fulmine) lo carica e il colpo dopo fa la scarica")
+	_check(_states_have("carico") and discharged, "carico: Ball Lightning (Fulmine) lo carica e il colpo dopo fa la scarica")
 	_check(_states_have("confuso"), "confuso: Downdraft (Aria) lo confonde")
 	var self_hits: int = 0
 	for r: Array in _results:

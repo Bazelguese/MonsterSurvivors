@@ -654,12 +654,27 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## mossa a ogni scatto (senza danno né segno), così resta confuso finché non
 ## esce.
 @export var vortex_state: bool = false
+## Ball Lightning: quante scariche fa scattare il carico che lascia, una per colpo.
+@export var charge_count: int = 1
+## Skybolt: quanto Focus torna, una volta per lancio, se colpisce chi è carico.
+@export var charged_focus: float = 0.0
+## Forked Lightning: i salti su chi ha già uno stato non si contano, fino a
+## tanti salti in più.
+@export var free_jumps: int = 0
+## Flash Step: di quanto fa più male se è la prima della raffica (0.6 = +60%), e se
+## passa attraverso rocce, muri e acqua (è un lampo, non una corsa).
+@export var opener_damage: float = 0.0
+@export var passes_walls: bool = false
+## Static Pulse: l'area che resta è tanta parte di quella del colpo (0 = uguale).
+@export var ground_share: float = 0.0
 ## SQUAD_BOOST, Forma di Quick Charge: vale solo per il mostro che la lancia.
 @export var boost_self_only: bool = false
 ## SQUAD_BOOST (Overclock): per duration secondi di gioco, le prossime
-## overclock_count tecniche lanciate dalla squadra (non un altro Overclock) si
-## ricaricano subito. 0 = no.
+## overclock_count tecniche lanciate dalla squadra (non un altro Overclock)
+## partono due volte: la seconda è gratis e vale overclock_share (cresce con
+## l'Affinità di chi lo lancia). Chi non colpisce dura di più. 0 = no.
 @export var overclock_count: int = 0
+@export var overclock_share: float = 0.5
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le

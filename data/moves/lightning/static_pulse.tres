@@ -10,16 +10,16 @@
 
 [sub_resource type="Resource" id="own_static_pulse_stronger_0"]
 script = ExtResource("alt_change")
-property = &"state_seconds_multiplier"
-mode = 0
-amount = 2.0
+property = &"leaves_element_state"
+mode = 3
+amount = 1.0
 
 [sub_resource type="Resource" id="own_static_pulse_stronger"]
 script = ExtResource("alt_data")
 id = &"static_pulse_stronger"
 family = 1
-short_name = "carico doppio"
-text = "Il carico dura il doppio."
+short_name = "lascia il carico"
+text = "Oltre a ferire, lascia il carico."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_static_pulse_stronger_0")])
 
@@ -36,7 +36,13 @@ gesture_alterations_ready = PackedInt32Array(1)
 shape = 3
 radius = 2.5
 vfx_sheet = ExtResource("3")
-effect = 0
+effect = 1
 damage = 7.0
+leaves_element_state = false
+duration = 4.0
+damage_per_second = 5.0
+follows_caster = true
+ground_share = 0.45
+vfx = 5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

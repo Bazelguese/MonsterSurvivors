@@ -412,9 +412,10 @@ func _test_spark(slot: int) -> void:
 	for n: int in measured.size():
 		drops.append((c0[n] as float) - squad._cooldown_left[measured[n]])
 	var drop_ok: bool = true
-	for d: float in drops:
-		drop_ok = drop_ok and absf(d - elapsed * source.recharge_speed) <= 0.05
-	_check(group, "le ricariche scorrono x%.1f: in %.2f s calano di %.2f (lemure, furetto, talpa)" % [source.recharge_speed, elapsed, elapsed * source.recharge_speed], drop_ok, "calate di %.3f, %.3f, %.3f" % drops)
+	for n: int in drops.size():
+		# Quick Charge non accelera sé stessa.
+		drop_ok = drop_ok and absf(drops[n] - elapsed * (source.recharge_speed if n > 0 else 1.0)) <= 0.05
+	_check(group, "le ricariche scorrono x%.1f, tranne la sua: in %.2f s calano di %.2f (lemure, furetto, talpa)" % [source.recharge_speed, elapsed, elapsed * source.recharge_speed], drop_ok, "calate di %.3f, %.3f, %.3f" % drops)
 	# L'attacco base del lemure, mentre dura, parte più spesso.
 	var speed_now: float = squad._stat_multiplier(LEMURE, MonsterData.Stat.ATTACK_SPEED)
 	var expected_gap: float = _data.base_attack_interval / speed_now

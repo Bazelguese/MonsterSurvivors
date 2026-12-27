@@ -258,6 +258,10 @@ var _ardor_damage: float = 1.0
 var _ardor_area: float = 1.0
 # Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
 var _burst_first_pending: bool = false
+# Overclock: quanto vale la seconda volta (0 = è una mossa normale), e quanto valeva
+# la prima, per tecnica (danno, area).
+var _repeat_share: float = 0.0
+var _launch_worth: Dictionary[int, Vector2] = {}
 # La classe del domatore (vuota = nessun bonus di classe).
 var _class: ClassData
 # I conti di classe della raffica: l'ultimo colpo, chi rientra.
@@ -450,8 +454,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	var effect: PassiveData.Effect = passive.effect if passive != null else PassiveData.Effect.NONE
 	var damage_scale: float = 1.0
 	# Duellista: la prima tecnica della raffica uscita dalla coda, se è sua, vale di più.
-	if _burst_first_pending:
+	if _burst_first_pending and _repeat_share <= 0.0:
 		_burst_first_pending = false
+		damage_scale *= 1.0 + technique.opener_damage
 		if effect == PassiveData.Effect.DUELIST:
 			damage_scale *= 1.0 + passive.bonus
 	# Voltaggio elevato: la tecnica che ha svuotato la batteria piena.
@@ -474,17 +479,26 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			size = minf(size, 360.0)
 	# Il fuoco che la tecnica lascia a terra (Passo ardente non lo allunga più).
 	var burn_seconds: float = technique.duration
-	_burst_count += 1
+	_burst_count += 1 if _repeat_share <= 0.0 else 0
 	# Momento eroico: la sua tecnica alla posizione giusta della raffica (la
 	# terza) fa più danno e ha l'area più grande.
-	if effect == PassiveData.Effect.HEROIC_MOMENT and _burst_count == passive.count:
+	if effect == PassiveData.Effect.HEROIC_MOMENT and _burst_count == passive.count and _repeat_share <= 0.0:
 		damage_scale *= 1.0 + passive.bonus
 		size *= 1.0 + passive.area_bonus
 		if technique.shape == TechniqueData.Shape.CONE:
 			size = minf(size, 360.0)
 	# La classe: chi rientra (Specialista), l'ultimo colpo (Stratega).
-	var class_factor: float = _class_burst.launch(monster)
+	var class_factor: float = _class_burst.launch(monster) if _repeat_share <= 0.0 else 1.0
 	damage_scale *= class_factor
+	# Overclock: la seconda volta vale una parte della prima, con la stessa carica
+	# (ardore, batteria, battito...) che la prima ha speso.
+	if _repeat_share > 0.0:
+		var first: Vector2 = _launch_worth.get(slot, Vector2.ONE)
+		damage_scale = first.x * _repeat_share
+		size *= first.y
+	else:
+		var plain: float = technique.radius if shape == TechniqueData.Shape.CIRCLE else (technique.width if shape == TechniqueData.Shape.LINE else technique.angle_degrees)
+		_launch_worth[slot] = Vector2(damage_scale, size / plain if plain > 0.0 else 1.0)
 	if technique.effect == TechniqueData.Effect.NEEDLE_STORM and class_factor > 1.0:
 		needles_strengthened.emit(slot, class_factor)
 	_emit_returning()
@@ -580,7 +594,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				area_damage_requested.emit(shape, pieces[k], pieces[k + 1], size, hit)
 				var group: int = _new_group()
 				# L'area a terra: una, o i cerchi in fila dell'anello (passo M24).
-				for spot: Array in _ground_spots(technique, shape, pieces[k], pieces[k + 1], size):
+				var ground_size: float = size * (technique.ground_share if technique.ground_share > 0.0 else 1.0)
+				for spot: Array in _ground_spots(technique, shape, pieces[k], pieces[k + 1], ground_size):
 					var tick: float = BURN_TICK
 					var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
 					if technique.hurts_walkers:
@@ -864,9 +879,12 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 		attack.damage = 0.0 if technique.hurts_walkers or technique.wind_slow > 0.0 else technique.damage_per_second * BURN_TICK * damage_scale
 	attack.pierce_growth = technique.pierce_growth
 	attack.pierce_growth_max = technique.pierce_growth_max
-	if technique.burning_focus > 0.0:
+	attack.charge_count = technique.charge_count
+	attack.free_jumps = technique.free_jumps
+	if technique.burning_focus > 0.0 or technique.charged_focus > 0.0:
 		attack.focus_back = AttackInfo.FocusBack.new()
-		attack.focus_back.amount = technique.burning_focus
+		attack.focus_back.status = Horde.STATUS_BURN if technique.burning_focus > 0.0 else Horde.STATUS_CHARGED
+		attack.focus_back.amount = maxf(technique.burning_focus, technique.charged_focus)
 		attack.focus_back.kill_factor = technique.burning_focus_kill
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
@@ -1111,6 +1129,14 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 	_empowered_slot = slot
 	_empowered_multiplier = damage_multiplier
+
+
+## Da collegare al segnale technique_repeated della squadra: Overclock fa partire la
+## mossa una seconda volta, che vale share della prima.
+func on_technique_repeated(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, share: float) -> void:
+	_repeat_share = share
+	on_technique_launched(slot, technique, origin, a, b)
+	_repeat_share = 0.0
 
 
 ## Da collegare al segnale technique_battery_drained della squadra, che arriva

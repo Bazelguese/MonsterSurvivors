@@ -913,10 +913,16 @@ func _chain_from(first: int, move: TechniqueData) -> PackedInt32Array:
 	var touched: Dictionary = {first: true}
 	for branch: int in (2 if move.chain_split else 1):
 		var current: Vector2 = _pos[first]
-		for jump: int in move.chain_jumps:
+		var jumps: int = move.chain_jumps
+		var free: int = move.free_jumps
+		while jumps > 0:
 			var next: int = _next_in_chain(current, touched, move.chain_range * move.chain_range, move.chain_farthest)
 			if next == -1:
 				break
+			if free > 0 and _states_on(next) > 0:
+				free -= 1
+			else:
+				jumps -= 1
 			touched[next] = true
 			current = _pos[next]
 	return PackedInt32Array(touched.keys())

@@ -5378,3 +5378,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: le mosse d'Aria funzionano come nelle schede (`nuovo_sistema/mosse_di_aria.md`). Headwind adesso è un vento che resta 3,5 secondi: chi viene avanti è quasi fermo e si ferisce; Dust Devil fa più male quanti più nemici ha dentro; Slipstream, se passa sul domatore, lo porta via con sé e intanto nessuno lo colpisce (lo dice anche la mira: "Porta via il domatore"); Wind Shear dà due tagli a chi ha due stati; Downdraft fa quasi il doppio a un confuso, e la confusione finisce; gli aghi di Needlestorm, se lì attorno non c'è più nessuno, vanno al più vicino al domatore; con Second Wind corre anche il domatore. A confondere è solo Sirocco.
 - Nel duello solo Slipstream e Second Wind si usano in difesa, e Wind Shear non ignora più la resistenza.
 - Scelte di Claude, da confermare: tutti i numeri; Slipstream lascia il domatore un passo prima di dove si ferma il mostro.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Fulmine riviste
+
+- Fatto: le mosse di Fulmine funzionano come nelle schede (`nuovo_sistema/mosse_di_fulmine.md`). Con Overclock la mossa dopo parte due volte davvero, e la seconda vale metà (di più con tanta Affinità); se la mossa protegge o potenzia, dura una volta e mezza. Il carico di Ball Lightning dà due scariche, ed è l'unica che carica. Skybolt su un nemico carico ridà 5 Focus; dopo Static Pulse il mostro resta elettrico 4 secondi; Forked Lightning non conta i salti su chi ha già uno stato; Flash Step fa +60% se apre la raffica e passa rocce e acqua; Quick Charge non accelera sé stessa.
+- Nel duello solo Static Pulse e Quick Charge si usano in difesa, e a caricare il boss è solo Ball Lightning.
+- Corretto: la prova delle classi nell'orda (`test_class_rules`) sbagliava da quando Ground Pound cresce con la lunghezza del salto; ora usa un'altra mossa.
+- Scelte di Claude, da confermare: tutti i numeri; con Overclock uno scatto la seconda volta torna indietro lungo la stessa linea.

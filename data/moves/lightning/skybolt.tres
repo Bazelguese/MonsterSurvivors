@@ -39,5 +39,7 @@ attack_range = 9.0
 radius = 2.0
 effect = 0
 damage = 9.0
+leaves_element_state = false
+charged_focus = 5.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")

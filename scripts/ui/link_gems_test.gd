@@ -730,17 +730,17 @@ func _check_recall() -> void:
 	await _until(func() -> bool: return _launches.size() == 2)
 	_check(_numbers[1].left == 0.0, "diventata ultima per un KO: pronta subito", _numbers[1].left)
 	_squad.on_monster_revived(2, true)
-	# Con Overclock armato: la sua carica resta per la prossima.
+	# Con Overclock armato: la usa la prima mossa che parte.
 	_squad._overclock_charges = 1
 	_squad._overclock_left = 1000.0
 	await _open()
 	_confirm([FLARE])
 	await _fire()
-	_check(_numbers[0].left == 0.0 and _squad._overclock_charges == 1, "Overclock non si spreca su una mossa richiamata", _squad._overclock_charges)
+	_check(_numbers[0].left == 0.0 and _squad._overclock_charges == 0, "Overclock vale anche su una mossa richiamata: parte due volte", _squad._overclock_charges)
 	await _open()
 	_confirm([SKYBOLT])
 	await _fire()
-	_check(_squad._cooldown_left[_slot(SKYBOLT)] == 0.0 and _squad._overclock_charges == 0, "e ricarica la mossa dopo")
+	_check(_squad._cooldown_left[_slot(SKYBOLT)] > 0.0, "e la mossa dopo riparte con la sua ricarica")
 	_give(1, [OVERCLOCK])
 	_gem(OVERCLOCK, GEM.RECALL)
 	await _open()

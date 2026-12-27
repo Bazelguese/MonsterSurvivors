@@ -157,6 +157,9 @@ signal link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemDat
 ## Colpi legati: la mossa appena partita arriva dopo, o ha Perno e deve finire
 ## di tirare, e ce n'è un'altra in coda, che aspetta seconds secondi di gioco.
 signal landing_awaited(seconds: float)
+## Overclock: la mossa parte una seconda volta, che vale share della prima. Non è un
+## lancio della raffica: non carica niente e non sposta la telecamera.
+signal technique_repeated(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, share: float)
 ## Comincia la carica del prossimo colpo della raffica: chi è e i suoi punti veri,
 ## come partirà (il gioco è fermo fino al lancio). Serve alla camera, che deve
 ## arrivare dove il colpo cadrà prima che cada.
@@ -453,6 +456,10 @@ var _kill_recharge_armed: Dictionary = {}
 # per quanti secondi di gioco resta armato.
 var _overclock_charges: int = 0
 var _overclock_left: float = 0.0
+var _overclock_share: float = 0.5
+# Le seconde volte in arrivo: [secondi, tecnica, i suoi dati, a, b, quanto vale, mostro].
+var _seconds_due: Array[Array] = []
+const SECOND_TIME_SECONDS: float = 0.35
 # I posti delle mosse (MOSSE.md, sezione 5): ogni mostro tiene al massimo
 # config.move_slots mosse dell'elenco qui sopra. Le firme hanno il loro posto e
 # non si tolgono; le altre sono di catalogo. Le mosse d'inizio scelte prima
@@ -3914,7 +3921,7 @@ func _update_cooldowns(sim_delta: float) -> void:
 	var changed: bool = false
 	for k: int in _cooldown_left.size():
 		if _cooldown_left[k] > 0.0 and not _is_out(_technique_owner[k]):
-			var speed: float = _recharge_speed(_technique_owner[k]) if not _boosts.is_empty() else 1.0
+			var speed: float = _recharge_speed(_technique_owner[k], k) if not _boosts.is_empty() else 1.0
 			_cooldown_left[k] = maxf(_cooldown_left[k] - sim_delta * speed, 0.0)
 			changed = true
 	if changed:
@@ -3924,6 +3931,7 @@ func _update_cooldowns(sim_delta: float) -> void:
 		_overclock_left = maxf(_overclock_left - sim_delta, 0.0)
 		if _overclock_left <= 0.0:
 			_overclock_charges = 0
+	_update_seconds(sim_delta)
 
 
 # A Focus chiuso la coda si svuota: la prima parte subito, le altre a intervalli.
@@ -4180,21 +4188,14 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	b = points[1]
 	# Con altre tecniche in coda resta fermo (la prossima parte da qui).
 	_held[monster] = 1 if _queued_count(monster) > 0 else 0
+	# Overclock: quanto vale la seconda volta di questa mossa (0 = parte una volta sola).
+	var second: float = _overclock_launch(technique)
+	if second > 0.0 and not _repeats(technique):
+		if not burst_before.has("duration"):
+			burst_before["duration"] = technique.duration
+		technique.duration *= 1.0 + second
+	_start_moving(monster, technique, origin, a, b)
 	match technique.effect:
-		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
-			_start_dash(monster, b, technique.dash_speed)
-		TechniqueData.Effect.LEAP_AND_BURN:
-			# Salta sul centro del cerchio mirato, ad arco.
-			_start_dash(monster, a, technique.dash_speed, true)
-			_leap_from[monster] = origin
-			_leap_height[monster] = technique.leap_height
-			_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
-		TechniqueData.Effect.BURROW:
-			# Trivella: va sotto terra fino al centro del cerchio mirato.
-			_start_dash(monster, a, technique.dash_speed, true)
-			_burrow_dash[monster] = 1
-		TechniqueData.Effect.DASH_TO_TAMER:
-			_start_dash(monster, a, technique.dash_speed, true)
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
 		TechniqueData.Effect.NEEDLE_STORM:
@@ -4243,13 +4244,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_set_underground(monster, false, origin)
 		if not _moves_monster(technique):
 			_emerge_left[monster] = monsters[monster].surface_seconds
-	# Richiamo: partita per ultima, è subito pronta (e non usa Overclock).
+	# Richiamo: partita per ultima, è subito pronta.
 	var gem: MoveGemData = _gem_of(slot)
 	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
 	_start_cooldown(slot, 0.0 if recalled else cooldown_scale)
-	# Passo M26: Overclock (si arma, o ricarica subito questa tecnica).
-	if not recalled or technique.overclock_count > 0:
-		_overclock_launch(slot, technique)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	_use_ardor(monster, slot, technique)
@@ -4271,12 +4269,33 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if focus_glow != null and monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = focus_glow.launch_seconds
 	technique_launched.emit(slot, technique, origin, a, b)
+	if second > 0.0 and _repeats(technique):
+		_plan_second(slot, technique, origin, a, b, second)
 	for property: String in burst_before.keys():
 		technique.set(property, burst_before[property])
 	# Un livello salito proprio col colpo ha già cambiato i numeri: si rifanno.
 	var now: int = _techniques.find(technique)
 	if (growth > 1.0 or gem_damage != 1.0) and now != -1:
 		_refresh_technique(now)
+
+
+# La mossa sposta il suo mostro (scatti, balzi, scavi): parte da origin.
+func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	match technique.effect:
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
+			_start_dash(monster, b, technique.dash_speed, technique.passes_walls)
+		TechniqueData.Effect.LEAP_AND_BURN:
+			# Salta sul centro del cerchio mirato, ad arco.
+			_start_dash(monster, a, technique.dash_speed, true)
+			_leap_from[monster] = origin
+			_leap_height[monster] = technique.leap_height
+			_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
+		TechniqueData.Effect.BURROW:
+			# Trivella: va sotto terra fino al centro del cerchio mirato.
+			_start_dash(monster, a, technique.dash_speed, true)
+			_burrow_dash[monster] = 1
+		TechniqueData.Effect.DASH_TO_TAMER:
+			_start_dash(monster, a, technique.dash_speed, true)
 
 
 # I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro,
@@ -4508,11 +4527,12 @@ func _update_boosts(sim_delta: float) -> void:
 
 
 # Quante volte più in fretta scorrono adesso le ricariche delle tecniche del
-# mostro (Scintilla a tutti; 1 = come sempre).
-func _recharge_speed(monster: int) -> float:
+# mostro (Scintilla a tutti; 1 = come sempre). Quick Charge non accelera sé stessa,
+# se no si terrebbe accesa da sola.
+func _recharge_speed(monster: int, slot: int) -> float:
 	var speed: float = 1.0
 	for boost: Array in _boosts:
-		if boost[0] == monster:
+		if boost[0] == monster and boost[1] != slot:
 			speed *= boost[5]
 	return speed
 
@@ -4720,6 +4740,7 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)
 	live.second_boost_multiplier = _stronger_boost(base.second_boost_multiplier, affinity)
 	live.recharge_speed = _stronger_boost(base.recharge_speed, affinity)
+	live.overclock_share = base.overclock_share if is_equal_approx(affinity, 1.0) else MonsterStatsConfig.stronger_share(base.overclock_share, affinity)
 	# Una protezione che para tutto non può parare di più: dura di più.
 	live.guard_share = MonsterStatsConfig.stronger_share(base.guard_share, affinity)
 	if base.effect == TechniqueData.Effect.SHIELD and base.guard_share >= 1.0:
@@ -5753,19 +5774,81 @@ static func _neutral_boost(technique: TechniqueData) -> bool:
 
 # Overclock: lanciato, si arma per duration secondi con overclock_count
 # cariche; ogni altra tecnica della squadra lanciata intanto (non un altro
-# Overclock) usa una carica e si ricarica subito.
-func _overclock_launch(slot: int, technique: TechniqueData) -> void:
+# Overclock) usa una carica e parte due volte. Risponde quanto vale la seconda
+# volta (0 = questa mossa parte una volta sola).
+func _overclock_launch(technique: TechniqueData) -> float:
 	if technique.overclock_count > 0:
 		_overclock_charges = technique.overclock_count
 		_overclock_left = technique.duration
-		return
+		_overclock_share = technique.overclock_share
+		return 0.0
 	if _overclock_charges <= 0 or _overclock_left <= 0.0:
-		return
+		return 0.0
 	_overclock_charges -= 1
 	if _overclock_charges <= 0:
 		_overclock_left = 0.0
-	_cooldown_left[slot] = 0.0
-	technique_cooldowns_changed.emit(_cooldown_left)
+	return _overclock_share
+
+
+# Se la mossa può partire davvero due volte. Quelle che proteggono, potenziano,
+# attirano o tengono una cosa sola in campo durano di più, invece.
+static func _repeats(technique: TechniqueData) -> bool:
+	return not technique.one_per_monster and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
+			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM]
+
+
+# La seconda volta arriva appena la prima è finita: dopo la corsa o il volo. Uno
+# scatto torna indietro lungo la stessa linea.
+func _plan_second(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, share: float) -> void:
+	var monster: int = _technique_owner[slot]
+	var travel: float = 0.0
+	if _moves_monster(technique):
+		travel = origin.distance_to(_dash_target[monster]) / maxf(technique.dash_speed, 0.1)
+	else:
+		travel = technique.landing_seconds(origin, a)
+	var dashes: bool = technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN
+	var wait: float = travel + SECOND_TIME_SECONDS
+	_seconds_due.append([wait, slot, technique, b if dashes else a, a if dashes else b, share, monster])
+	# La mossa dopo aspetta anche lei.
+	if not _queue_slots.is_empty():
+		_landing_wait = maxf(_landing_wait, wait)
+		landing_awaited.emit(_landing_wait)
+
+
+func _update_seconds(sim_delta: float) -> void:
+	for k: int in range(_seconds_due.size() - 1, -1, -1):
+		var due: Array = _seconds_due[k]
+		due[0] -= sim_delta
+		if due[0] > 0.0:
+			continue
+		_seconds_due.remove_at(k)
+		var slot: int = due[1]
+		var monster: int = due[6]
+		# Intanto la mossa può essere cambiata, o il mostro caduto o uscito.
+		if slot >= _techniques.size() or _techniques[slot] != due[2] or _technique_owner[slot] != monster or _is_out(monster) or _is_down(monster):
+			continue
+		_launch_second(slot, monster, due[3], due[4], due[5])
+
+
+# La seconda volta di Overclock: gratis, senza ricarica né altra carica spesa.
+func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: float) -> void:
+	var technique: TechniqueData = _techniques[slot]
+	if _held[monster] == 0:
+		_hold_position[monster] = _world_positions[monster]
+	var origin: Vector2 = _hold_position[monster]
+	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
+	_held[monster] = 1 if _queued_count(monster) > 0 else 0
+	_start_moving(monster, technique, origin, points[0], points[1])
+	if anim_config != null:
+		_start_attack_pose(monster, monsters[monster], Vector2.ZERO if _moves_monster(technique) or technique.shape == TechniqueData.Shape.NO_AIM else points[1] - origin)
+	# Cure e scudi non passano dal danno: valgono meno anche loro.
+	var heal: float = technique.heal_fraction
+	var shield: float = technique.shield_share
+	technique.heal_fraction *= share
+	technique.shield_share *= share
+	technique_repeated.emit(slot, technique, origin, points[0], points[1], share)
+	technique.heal_fraction = heal
+	technique.shield_share = shield
 
 
 # --- Passo M34: le reazioni della Corruzione e la regola dei bersagli --------

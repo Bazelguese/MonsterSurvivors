@@ -832,40 +832,69 @@ func _test_part_f_air() -> void:
 	var skybolt: int = _slot_of(LEMURE, SKYBOLT)
 	var ripple: int = _slot_of(MEDUSA, RIPPLE)
 	var quick: int = _slot_of(LEMURE, QUICK_CHARGE)
-	# Overclock: la prossima tecnica della squadra si ricarica subito.
+	# Overclock: la prossima mossa della squadra parte due volte.
 	_put_on_talpa(OVERCLOCK)
 	var overclock: int = _slot_of(TALPA, OVERCLOCK)
+	var twice: Array = []
+	var note: Callable = func(slot: int, _move: TechniqueData, _origin: Vector2, a: Vector2, _b: Vector2, share: float) -> void: twice.append([slot, a, share])
+	squad.technique_repeated.connect(note)
 	await _burst([[LEMURE, SKYBOLT]])
-	_check(group, "senza Overclock: Skybolt lanciato riparte con la ricarica (%.2f s)" % squad._cooldown_left[skybolt], squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.5, "")
+	await _wait(0.6)
+	_check(group, "senza Overclock: Skybolt parte una volta sola", twice.is_empty(), str(twice))
 	await _burst([[TALPA, OVERCLOCK], [LEMURE, SKYBOLT], [MEDUSA, RIPPLE]])
-	await _wait(0.05)
-	_check(group, "Overclock, poi Skybolt e Ripple: Skybolt (la prossima) si ricarica subito, Ripple no, Overclock riparte con la sua ricarica (%.2f, %.2f, %.2f s)" % [squad._cooldown_left[skybolt], squad._cooldown_left[ripple], squad._cooldown_left[overclock]], is_zero_approx(squad._cooldown_left[skybolt]) and squad._cooldown_left[ripple] > _techniques[ripple].cooldown * 0.5 and squad._cooldown_left[overclock] > _techniques[overclock].cooldown * 0.9 and squad._overclock_charges == 0, "")
+	await _wait(0.6)
+	_check(group, "Overclock, poi Skybolt e Ripple: Skybolt parte due volte nello stesso punto, la seconda vale metà; Ripple no", twice.size() == 1 and twice[0][0] == skybolt and _near(twice[0][2], _techniques[overclock].overclock_share) and squad._overclock_charges == 0, str(twice))
+	_check(group, "le ricariche partono una volta sola, da intere (%.2f, %.2f, %.2f s)" % [squad._cooldown_left[skybolt], squad._cooldown_left[ripple], squad._cooldown_left[overclock]], squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.4 and squad._cooldown_left[overclock] > _techniques[overclock].cooldown * 0.8, "")
 	_check(group, "Overclock non mette potenziamenti a tempo", squad._boosts.is_empty(), str(squad._boosts.size()))
+	# Il danno: chi sta nel punto prende il colpo, e poi metà.
+	await _clear()
+	squad._overclock_charges = 1
+	squad._overclock_left = 10.0
+	squad._overclock_share = 0.5
+	var struck: Array = []
+	var hear: Callable = func(_s: TechniqueData.Shape, _a: Vector2, _b: Vector2, _z: float, attack: AttackInfo) -> void:
+		if attack.technique == _techniques[skybolt]:
+			struck.append(attack.damage)
+	combat.area_damage_requested.connect(hear)
+	await _burst([[LEMURE, SKYBOLT]])
+	await _wait(0.6)
+	combat.area_damage_requested.disconnect(hear)
+	_check(group, "il secondo colpo fa metà del primo (%s)" % str(struck), struck.size() == 2 and _near(struck[1], struck[0] * 0.5), "")
+	# Quello che potenzia non parte due volte: dura di più.
+	squad._overclock_charges = 1
+	squad._overclock_left = 10.0
+	twice.clear()
+	await _burst([[LEMURE, QUICK_CHARGE]])
+	var lasts: float = squad._boosts[0][4] if not squad._boosts.is_empty() else 0.0
+	_check(group, "Quick Charge con Overclock dura una volta e mezza (%.2f s)" % lasts, twice.is_empty() and lasts > _techniques[quick].duration * 1.3 and lasts <= _techniques[quick].duration * 1.5 + 0.01, "")
+	squad._overclock_charges = 0
 	# Col suo Scambio: le prossime due, e la sua ricarica doppia.
 	var cooldown: float = _techniques[overclock].cooldown
 	_send(OVERCLOCK, &"overclock_trade", TALPA)
-	_check(group, "Overclock con lo Scambio: due tecniche e ricarica doppia (%.2f s)" % _techniques[overclock].cooldown, _techniques[overclock].overclock_count == 2 and _near(_techniques[overclock].cooldown, cooldown * 2.0), "")
+	_check(group, "Overclock con lo Scambio: due mosse e ricarica doppia (%.2f s)" % _techniques[overclock].cooldown, _techniques[overclock].overclock_count == 2 and _near(_techniques[overclock].cooldown, cooldown * 2.0), "")
+	twice.clear()
 	await _burst([[TALPA, OVERCLOCK], [LEMURE, SKYBOLT], [MEDUSA, RIPPLE]])
-	await _wait(0.05)
-	var both: bool = is_zero_approx(squad._cooldown_left[skybolt]) and is_zero_approx(squad._cooldown_left[ripple]) and squad._overclock_charges == 0
-	await _burst([[LEMURE, QUICK_CHARGE]])
-	_check(group, "Overclock con lo Scambio, poi Skybolt e Ripple: si ricaricano subito tutte e due; la terza (Quick Charge, nella raffica dopo) no (%.2f s)" % squad._cooldown_left[quick], both and squad._cooldown_left[quick] > _techniques[quick].cooldown * 0.5, "")
-	# Finito il suo tempo, Overclock non ricarica più niente.
+	await _wait(0.6)
+	_check(group, "Overclock con lo Scambio, poi Skybolt e Ripple: partono due volte tutte e due", twice.size() == 2 and squad._overclock_charges == 0, str(twice))
+	# Finito il suo tempo, Overclock non vale più.
 	await _burst([[TALPA, OVERCLOCK]])
 	var armed: bool = squad._overclock_charges == 2 and squad._overclock_left > _techniques[overclock].duration - 0.5
 	squad._overclock_left = 0.1
 	await _wait(0.3)
+	twice.clear()
 	await _burst([[LEMURE, SKYBOLT]])
-	_check(group, "Overclock lanciato da solo resta armato %.0f s; finito il tempo, Skybolt riparte con la ricarica (%.2f s)" % [_techniques[overclock].duration, squad._cooldown_left[skybolt]], armed and squad._overclock_charges == 0 and squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.5, "")
-	_check(group, "la lista del Focus lo dice: \"%s\"" % TechniqueInfo.describe(_techniques[overclock]), TechniqueInfo.describe(_techniques[overclock]).contains("le prossime 2 tecniche della squadra si ricaricano subito"), "")
+	await _wait(0.6)
+	_check(group, "Overclock lanciato da solo resta armato %.0f s; finito il tempo, Skybolt parte una volta sola" % _techniques[overclock].duration, armed and squad._overclock_charges == 0 and twice.is_empty(), str(twice))
+	_check(group, "la lista del Focus lo dice: \"%s\"" % TechniqueInfo.describe(_techniques[overclock]), TechniqueInfo.describe(_techniques[overclock]).contains("le prossime 2 mosse della squadra partono due volte"), "")
+	squad.technique_repeated.disconnect(note)
 	await _clear()
 	# Quick Charge con la sua Forma: solo il lemure, ma il doppio.
 	await _burst([[LEMURE, QUICK_CHARGE]])
-	var speeds: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m))
+	var speeds: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m, -1))
 	_check(group, "Quick Charge senza: ricariche +50%% per tutti (%s)" % str(speeds), speeds.all(func(v: float) -> bool: return _near(v, QUICK_CHARGE.recharge_speed)), "")
 	_send(QUICK_CHARGE, &"quick_charge_shape", LEMURE)
 	await _burst([[LEMURE, QUICK_CHARGE]])
-	speeds = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m))
+	speeds = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m, -1))
 	var doubled: float = 1.0 + (QUICK_CHARGE.recharge_speed - 1.0) * 2.0
 	_check(group, "Quick Charge con la sua Forma: solo il lemure, ricariche x%.2f; gli altri niente (%s)" % [doubled, str(speeds)], _near(speeds[LEMURE], doubled) and _near(speeds[TALPA], 1.0) and _near(speeds[MEDUSA], 1.0), "")
 	await _clear()

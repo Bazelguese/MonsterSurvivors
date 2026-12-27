@@ -61,7 +61,7 @@ const NEW_MOVES: Array = [
 	[OVERCLOCK, TechniqueData.Gesture.BOOST, "/lightning", LEMURE, 0, MoveEntry.Goal.BATTERY_FULL],
 ]
 ## Le mosse di questa prova che lasciano lo stato del loro elemento.
-const LEAVES_STATE: Array = [SIROCCO, WING_BUFFET, BALL_LIGHTNING, FLASH_STEP, OVERCLOCK]
+const LEAVES_STATE: Array = [SIROCCO, WING_BUFFET, BALL_LIGHTNING, OVERCLOCK]
 ## Le mosse d'Aria, di Fulmine e delle ali con le alterazioni accese in
 ## questo passo, e quali sono (le 3 nel gioco di ognuna, scritte a mano da
 ## MOSSE.md). Feather Dart ne ha 2: il suo Scambio non è ancora nel gioco.
@@ -219,6 +219,8 @@ func _run() -> void:
 	await _test_dust_devil()
 	await _test_ball_lightning()
 	await _test_flash_step()
+	await _test_lightning_charges()
+	await _test_static_field()
 	_test_overclock_data()
 	_label.text = "Alterazioni"
 	await _test_dash_trail(SLIPSTREAM, Horde.STATUS_CONFUSED)
@@ -531,6 +533,81 @@ func _test_ball_lightning() -> void:
 	_check_volumes(tag)
 
 
+# I carichi (passo N7): quelli di Ball Lightning danno due scariche; Skybolt su un
+# carico ridà Focus; Forked Lightning non conta i salti su chi ha già uno stato.
+func _test_lightning_charges() -> void:
+	var origin: Vector2 = _caster()
+	var center: Vector2 = origin + CIRCLE_AT
+	var ball: TechniqueData = _live(BALL_LIGHTNING)
+	var bolt: TechniqueData = _live(SKYBOLT)
+	var back: Array = []
+	var hear: Callable = func(amount: float) -> void: back.append(amount)
+	horde.focus_returned.connect(hear)
+	await _clear_field()
+	_place(center, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(bolt, origin)
+	_check("Skybolt", "su chi non è carico non torna Focus, e non carica nessuno", back.is_empty() and horde._status[_find(center)] == 0, str(back))
+	await _clear_field()
+	_place(center, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(ball, origin)
+	var left: Array = []
+	for k: int in 3:
+		var before: float = _hp_at(center)
+		_launch(bolt, origin)
+		left.append(before - _hp_at(center) - bolt.damage > 0.5)
+	_check("Ball Lightning", "i due colpi dopo fanno scattare una scarica l'uno, il terzo no", left == [true, true, false], str(left))
+	_check("Skybolt", "ridà %s Focus a ogni lancio che prende un carico, meno del suo costo" % _num(SKYBOLT.charged_focus), back.size() == 2 and is_equal_approx(back[0], SKYBOLT.charged_focus), str(back))
+	horde.focus_returned.disconnect(hear)
+	# La fila del fulmine: con cinque indeboliti in mezzo arriva più lontano.
+	var fork: TechniqueData = _live(FORKED_LIGHTNING)
+	var reached: Array = []
+	for weak: bool in [false, true]:
+		await _clear_field()
+		var spots: Array[Vector2] = []
+		for k: int in fork.chain_jumps + 6:
+			spots.append(origin + CHAIN_FIRST + AIM * 1.5 * k)
+			var i: int = _place(spots[k], ENEMY_HP)
+			if weak and k >= 1 and k <= 5:
+				horde._status[i] |= Horde.STATUS_WEAKENED
+				horde._weaken_left[i] = 30.0
+		await get_tree().process_frame
+		_launch(fork, origin)
+		reached.append(spots.filter(func(at: Vector2) -> bool: return _hp_at(at) < ENEMY_HP).size())
+	_check("Forked Lightning", "i salti su chi ha già uno stato non si contano: %s nemici invece di %s" % [reached[1], reached[0]], reached == [fork.chain_jumps + 1, fork.chain_jumps + 6], str(reached))
+	# Flash Step: la prima della raffica fa più male, le altre no.
+	var flash: TechniqueData = _live(FLASH_STEP)
+	var dealt: Array = []
+	for first: bool in [true, false]:
+		await _clear_field()
+		_place(origin + AIM * 4.0, ENEMY_HP)
+		await get_tree().process_frame
+		combat._burst_first_pending = first
+		_launch(flash, origin)
+		dealt.append(ENEMY_HP - _hp_at(origin + AIM * 4.0))
+	_check("Flash Step", "prima della raffica fa +%d%%" % roundi(flash.opener_damage * 100.0), absf(dealt[0] - flash.damage * (1.0 + flash.opener_damage)) <= DAMAGE_TOLERANCE and absf(dealt[1] - flash.damage) <= DAMAGE_TOLERANCE, str(dealt))
+
+
+# Static Pulse: dopo l'anello il mostro resta elettrico, e chi gli passa vicinissimo
+# prende la scossa.
+func _test_static_field() -> void:
+	var tag: String = "Static Pulse"
+	var live: TechniqueData = _live(STATIC_PULSE)
+	var origin: Vector2 = _caster()
+	var near: Vector2 = origin + AIM * live.radius * live.ground_share * 0.7
+	var far: Vector2 = origin - AIM * live.radius * 0.95
+	await _clear_field()
+	_place(near, ENEMY_HP)
+	_place(far, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(live, origin)
+	_check(tag, "l'anello prende tutti e due (%s), e non carica" % _num(live.damage), absf(ENEMY_HP - _hp_at(near) - live.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(far) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(near)] == 0, "%s, %s" % [_num(ENEMY_HP - _hp_at(near)), _num(ENEMY_HP - _hp_at(far))])
+	await _wait(live.duration + 0.3)
+	var shock: float = ENEMY_HP - _hp_at(near) - live.damage
+	_check(tag, "poi per %s s chi gli sta addosso prende la scossa, chi è più lontano no" % _num(live.duration), shock > live.damage_per_second * (live.duration - 1.0) and shock <= live.damage_per_second * live.duration + DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(far) - live.damage) <= DAMAGE_TOLERANCE, _num(shock))
+
+
 # Flash Step: il mostro diventa un lampo e colpisce tutto lungo la linea.
 func _test_flash_step() -> void:
 	var tag: String = "Flash Step"
@@ -548,7 +625,7 @@ func _test_flash_step() -> void:
 	_capturing = false
 	var hits: Array = _technique_areas(live)
 	_check(tag, "una linea dal mostro alla gittata (%s), larga %s, colpisce al lancio" % [_num(live.attack_range), _num(live.width)], hits.size() == 1 and hits[0][0] == TechniqueData.Shape.LINE and absf((hits[0][2] as Vector2).distance_to(origin) - live.attack_range) <= SIZE_TOLERANCE, str(hits.size()))
-	_check(tag, "chi è sulla linea: %s di danno e carico; chi è di lato niente" % _num(live.damage), absf(ENEMY_HP - _hp_at(on_line) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(on_line)] & Horde.STATUS_CHARGED != 0 and is_equal_approx(_hp_at(off_line), ENEMY_HP), "")
+	_check(tag, "chi è sulla linea: %s di danno e il segno; chi è di lato niente" % _num(live.damage), absf(ENEMY_HP - _hp_at(on_line) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(on_line)] == 0 and horde._mark[_find(on_line)] != 0 and is_equal_approx(_hp_at(off_line), ENEMY_HP), "")
 	_check(tag, "lampo velocissimo (%s al secondo) e niente altro all'arrivo" % _num(live.dash_speed), live.dash_speed >= 100.0 and _shown.is_empty() and _grounds.is_empty(), "")
 	_check_volumes(tag)
 
@@ -558,7 +635,7 @@ func _test_flash_step() -> void:
 func _test_overclock_data() -> void:
 	var tag: String = "Overclock"
 	var live: TechniqueData = _live(OVERCLOCK)
-	_check(tag, "potenziamento della squadra senza mira, che non cambia statistiche: la prossima tecnica si ricarica subito (%s)" % TechniqueInfo.describe(live), live.effect == TechniqueData.Effect.SQUAD_BOOST and live.shape == TechniqueData.Shape.NO_AIM and live.overclock_count == 1 and live.duration > 0.0 and is_equal_approx(live.boost_multiplier, 1.0) and is_equal_approx(live.recharge_speed, 1.0) and TechniqueInfo.describe(live).contains("la prossima tecnica della squadra si ricarica subito"), "")
+	_check(tag, "potenziamento della squadra senza mira, che non cambia statistiche: la prossima mossa parte due volte (%s)" % TechniqueInfo.describe(live), live.effect == TechniqueData.Effect.SQUAD_BOOST and live.shape == TechniqueData.Shape.NO_AIM and live.overclock_count == 1 and live.duration > 0.0 and is_equal_approx(live.boost_multiplier, 1.0) and is_equal_approx(live.recharge_speed, 1.0) and TechniqueInfo.describe(live).contains("la prossima mossa della squadra parte due volte"), "")
 	_begin_capture()
 	_launch(live, _caster())
 	_capturing = false
@@ -650,7 +727,7 @@ func _test_flash_step_finale() -> void:
 	await _wait(WAIT_SHORT)
 	_capturing = false
 	var damage: float = live.damage * live.end_burst_damage
-	_check(tag, "con: un anello di raggio %s all'arrivo, %s di danno (%s volte), carica e non fa reagire" % [_num(radius), _num(damage), _num(live.end_burst_damage)], absf(ENEMY_HP - _hp_at(near) - damage) <= DAMAGE_TOLERANCE and horde._status[_find(near)] & Horde.STATUS_CHARGED != 0 and _technique_areas(live).filter(func(h: Array) -> bool: return h[0] == TechniqueData.Shape.CIRCLE and not (h[4] as AttackInfo).can_react).size() == 1, "")
+	_check(tag, "con: un anello di raggio %s all'arrivo, %s di danno (%s volte), senza stato, e non fa reagire" % [_num(radius), _num(damage), _num(live.end_burst_damage)], absf(ENEMY_HP - _hp_at(near) - damage) <= DAMAGE_TOLERANCE and horde._status[_find(near)] == 0 and _technique_areas(live).filter(func(h: Array) -> bool: return h[0] == TechniqueData.Shape.CIRCLE and not (h[4] as AttackInfo).can_react).size() == 1, "")
 	_check(tag, "lo scatto è lo stesso (danno %s)" % _num(plain.damage), is_equal_approx(live.damage, plain.damage) and is_equal_approx(live.dash_speed, plain.dash_speed), "")
 
 
@@ -889,8 +966,8 @@ func _test_triangle(move: TechniqueData) -> void:
 	var each: bool = true
 	for point: Vector2 in points:
 		var i: int = _find(point)
-		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - move.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CHARGED != 0
-	_check(tag, "ogni punta prende lo stesso danno (%s) ed è carica" % _num(move.damage), each, "")
+		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - move.damage) <= DAMAGE_TOLERANCE and (horde._status[i] & Horde.STATUS_CHARGED != 0) == move.leaves_element_state and horde._mark[i] != 0
+	_check(tag, "ogni punta prende lo stesso danno (%s) e il segno" % _num(move.damage), each, "")
 
 
 # Ball Lightning col suo Scambio: area doppia, niente danno, carica e basta.
@@ -1006,6 +1083,7 @@ func _test_thunderhead_seeks() -> void:
 	var c: int = _place(charged_at, ENEMY_HP)
 	_place(other_at, ENEMY_HP)
 	horde._charge_left[c] = 30.0
+	horde._charge_count[c] = 100
 	horde._status[c] |= Horde.STATUS_CHARGED
 	await get_tree().process_frame
 	_begin_capture()

@@ -25,7 +25,7 @@ script = ExtResource("alt_data")
 id = &"overclock_trade"
 family = 4
 short_name = "due tecniche, ricarica doppia"
-text = "Si ricaricano subito le prossime due tecniche, ma Overclock ha ricarica doppia."
+text = "Partono due volte le prossime due mosse, ma Overclock ha ricarica doppia."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_overclock_trade_0"), SubResource("own_overclock_trade_1")])
 

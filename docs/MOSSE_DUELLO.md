@@ -231,11 +231,13 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Fulmine: cariche, scariche, Focus
 
+*Riviste col passo N7 (2026-12-27). Static Pulse e Quick Charge si usano anche in difesa; le altre solo per attaccare. A caricare il boss è solo Ball Lightning.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Skybolt | L | Spinge | Danno 20, una carica. Se fa scattare una scarica, ridà 5 Focus |
+| Skybolt | L | Spinge | Danno 20. Se fa scattare una scarica, ridà 5 Focus |
 | Ball Lightning | L | Prepara | Danno 5 e **tre cariche** |
-| Static Pulse | L | Prepara | Danno 10, una carica. Nel prossimo turno del boss ogni tuo intervento gli dà una scossa da 12 |
+| Static Pulse | L | Prepara | Danno 10. Nel prossimo turno del boss ogni tuo intervento gli dà una scossa da 12 |
 | Flash Step | M | Spinge | Danno 26. +50% se è la **prima azione** del tuo turno |
 | Forked Lightning | M | Chiude | Salta da uno stato all'altro: 10 a colpo |
 | Thunderhead | P | Spinge | 3 fulmini da 10 adesso, e 3 all'inizio dei tuoi prossimi 2 turni. Ognuno può far scattare una scarica |

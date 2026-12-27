@@ -444,6 +444,9 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, effect_sheet: VfxSheet = null) -> void:
 	if effect_sheet != null and effect_sheet.loop_frames > 0 and play_sheet(effect_sheet, shape, a, b, size, color, seconds):
 		return
+	# Il campo elettrico di Static Pulse: la sua onda, piccola, a ogni giro; niente fiamme.
+	if effect_sheet != null and vfx == TechniqueData.Vfx.BURST and play_sheet(effect_sheet, shape, a, b, size, color):
+		return
 	# Un cono che resta (Headwind): una folata dopo l'altra, finché dura.
 	if shape == TechniqueData.Shape.CONE:
 		for k: int in range(1, floori(seconds / GUST_SECONDS)):

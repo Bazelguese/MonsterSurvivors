@@ -119,14 +119,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if not is_equal_approx(technique.second_boost_multiplier, 1.0):
 				boosts.append("x%s %s" % [_number(technique.second_boost_multiplier), MonsterData.STAT_NAMES[technique.second_boost_stat].to_lower()])
 			if technique.recharge_speed > 1.0:
-				boosts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+				boosts.append("ricariche +%d%% (tranne la sua)" % roundi((technique.recharge_speed - 1.0) * 100.0))
 			# Passo M26: Overclock non potenzia statistiche; Quick Charge con la
 			# sua Forma vale solo per chi la lancia.
 			if technique.overclock_count > 0:
 				if technique.overclock_count == 1:
-					parts.append("la prossima tecnica della squadra si ricarica subito (entro %s s)" % _number(technique.duration))
+					parts.append("la prossima mossa della squadra parte due volte, entro %s s: la seconda è gratis e vale il %d%% (se protegge o potenzia, dura di più)" % [_number(technique.duration), roundi(technique.overclock_share * 100.0)])
 				else:
-					parts.append("le prossime %d tecniche della squadra si ricaricano subito (entro %s s)" % [technique.overclock_count, _number(technique.duration)])
+					parts.append("le prossime %d mosse della squadra partono due volte, entro %s s: la seconda è gratis e vale il %d%% (se protegge o potenzia, dura di più)" % [technique.overclock_count, _number(technique.duration), roundi(technique.overclock_share * 100.0)])
 			if not boosts.is_empty():
 				parts.append("%s %s per %s s" % ["a un compagno:" if technique.helps_ally() else ("solo lui" if technique.boost_self_only else "squadra"), ", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
@@ -151,8 +151,18 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	var state: String = STATE_WORDS.get(element_state, "") if not technique.only_grows_burn else ""
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
-	if state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:
+	if state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY and technique.effect != TechniqueData.Effect.SQUAD_BOOST:
 		parts.append(state)
+	if technique.charge_count > 1 and state != "":
+		parts.append("il carico fa scattare %d scariche" % technique.charge_count)
+	if technique.charged_focus > 0.0:
+		parts.append("se prende chi è carico tornano %s Focus" % _number(technique.charged_focus))
+	if technique.free_jumps > 0:
+		parts.append("i salti su chi ha già uno stato non si contano (al massimo %d)" % technique.free_jumps)
+	if technique.opener_damage > 0.0:
+		parts.append("prima della raffica: danno +%d%%" % roundi(technique.opener_damage * 100.0))
+	if technique.passes_walls:
+		parts.append("passa rocce e acqua")
 	if technique.battery_per_hit > 0:
 		parts.append("ogni nemico preso carica la batteria")
 	if technique.heartbeat_per_hit > 0.0:

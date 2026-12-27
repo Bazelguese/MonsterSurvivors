@@ -1178,7 +1178,7 @@ func _check_lightning() -> void:
 	_same(_states().count(S.CHARGED), 3, "Ball Lightning: tre cariche")
 	var focus: float = _duel._focus
 	_same(_use(0, 1), 35, "Skybolt: 20 e una scarica da 15")
-	_check(is_equal_approx(_duel._focus, focus - 15.0 + 5.0) and _states().count(S.CHARGED) == 3, "ridà 5 Focus, e la carica che lascia rimpiazza quella usata")
+	_check(is_equal_approx(_duel._focus, focus - 15.0 + 5.0) and _states().count(S.CHARGED) == 2, "ridà 5 Focus, e non lascia altre cariche")
 	_with(LEMURE, ["lightning/static_pulse"])
 	_use(0, 1)
 	_defense = "parry"
@@ -1200,7 +1200,7 @@ func _check_lightning() -> void:
 	_with(LEMURE, ["lightning/thunderhead"], 0.0, 1, ["lightning/ball_lightning"])
 	_use(1, 1)
 	_same(_use(0, 1), 75, "Thunderhead: tre fulmini, tre scariche")
-	_same(_next_round(), 45, "al turno dopo altri tre, e la carica rimasta scatta")
+	_same(_next_round(), 30, "al turno dopo altri tre, senza cariche rimaste")
 	_same(_next_round(), 30, "e altri tre")
 	_same(_next_round(), 0, "poi basta")
 	_with(LEMURE, ["lightning/quick_charge", "lightning/thunderhead"], 0.0, 1, ["metal/railshot"])

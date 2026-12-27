@@ -66,6 +66,9 @@ var burn_hold_seconds: float = 0.0
 ## Flare: il Focus che torna se prende chi brucia (null = niente). È lo stesso
 ## oggetto in tutti i pezzi del lancio, così torna una volta sola.
 var focus_back: FocusBack
+## Ball Lightning: quante scariche tiene il carico. Forked Lightning: i salti gratis.
+var charge_count: int = 1
+var free_jumps: int = 0
 ## Flame Lance: più danno per ogni nemico già attraversato, fino a un massimo.
 var pierce_growth: float = 0.0
 var pierce_growth_max: float = 0.0
@@ -254,6 +257,8 @@ var weakest_target: bool = false
 ## Quanto Focus torna da un lancio, e quanto ne è già tornato.
 class FocusBack:
 	var amount: float = 0.0
+	## Lo stato (bit dell'orda) che deve avere chi è colpito.
+	var status: int = 0
 	## Quante volte tanto se ha finito chi bruciava.
 	var kill_factor: float = 1.0
 	var given: float = 0.0
@@ -285,6 +290,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.burn_damage_per_second = burn_damage_per_second
 	copy.burn_seconds = burn_seconds
 	copy.burn_hold_seconds = burn_hold_seconds
+	copy.charge_count = charge_count
 	copy.only_grows_burn = only_grows_burn
 	copy.terror_seconds = terror_seconds
 	copy.unbalance_seconds = unbalance_seconds

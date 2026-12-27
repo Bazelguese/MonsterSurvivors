@@ -268,16 +268,18 @@ Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e
 
 L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le ricariche. Le firme del lemure restano fuori (Blow a Fuse svuota la batteria, Stormcatcher attira i fulmini su di lui). **Otto mosse** invece di nove: i suoi gesti sono più stretti (Davide, 2026-12-03).
 
+*Riviste col passo N7 (2026-12-27): a caricare è solo Ball Lightning. Schede in `nuovo_sistema/mosse_di_fulmine.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Skybolt** | Saetta | Colpo su un punto | Un fulmine dove si mira, con una ricarica molto breve | Leggera | dal codice (Fulmine mirato) |
-| 2 | **Ball Lightning** | Fulmine globulare | Colpo su un punto | Una sfera che scoppia dove si mira: poco danno, ma carica tutti quelli nell'area | Leggera (forte di effetto) | nuova |
-| 3 | **Flash Step** | Passo di lampo | Scatto in linea | Il mostro diventa un lampo, riappare in fondo alla linea e colpisce tutto in mezzo | Media | nuova |
-| 4 | **Static Pulse** | Impulso statico | Onda attorno a sé | Un anello di scariche attorno al mostro, con una ricarica breve | Leggera | nuova |
-| 5 | **Forked Lightning** | Fulmine ramificato | Catena | Il colpo salta da un nemico ai vicini | Media | dal codice (Lampo a catena) |
+| 1 | **Skybolt** | Saetta | Colpo su un punto | Un fulmine dove si mira, con una ricarica molto breve; se prende chi è carico torna un po' di Focus | Leggera | dal codice (Fulmine mirato) |
+| 2 | **Ball Lightning** | Fulmine globulare | Colpo su un punto | Una sfera che scoppia dove si mira: poco danno, ma carica tutti quelli nell'area, e ogni carico dà due scariche | Leggera (forte di effetto) | nuova |
+| 3 | **Flash Step** | Passo di lampo | Scatto in linea | Il mostro diventa un lampo, riappare in fondo alla linea (anche oltre rocce e acqua) e colpisce tutto in mezzo; se apre la raffica fa molto più male | Media | nuova |
+| 4 | **Static Pulse** | Impulso statico | Onda attorno a sé | Un anello di scariche attorno al mostro, che poi resta elettrico qualche secondo: chi gli passa vicinissimo prende la scossa | Leggera | nuova |
+| 5 | **Forked Lightning** | Fulmine ramificato | Catena | Il colpo salta da un nemico ai vicini; i salti su chi ha già uno stato non si contano, fino a un massimo | Media | dal codice (Lampo a catena) |
 | 6 | **Thunderhead** | Cumulonembo | Pioggia | Per qualche secondo cadono fulmini a caso attorno al mostro | Pesante | dal codice (il Temporale, rinominato) |
-| 7 | **Quick Charge** | Ricarica rapida | Potenziamento | Per qualche secondo le tecniche della squadra si ricaricano più in fretta | Media | dal codice (Scintilla a tutti), **solo le ricariche**: attaccare più in fretta è di Second Wind dell'Aria (Davide, 2026-12-03) |
-| 8 | **Overclock** | Sovraccarico | Potenziamento | La prossima tecnica della squadra si ricarica subito | Pesante | nuova |
+| 7 | **Quick Charge** | Ricarica rapida | Potenziamento | Per qualche secondo le tecniche della squadra si ricaricano più in fretta, tranne sé stessa | Media | dal codice (Scintilla a tutti), **solo le ricariche**: attaccare più in fretta è di Second Wind dell'Aria (Davide, 2026-12-03) |
+| 8 | **Overclock** | Sovraccarico | Potenziamento | La prossima mossa della squadra parte due volte: la seconda è gratis e vale metà | Pesante | nuova |
 
 #### Metallo (approvato da Davide il 2026-12-03)
 
@@ -512,11 +514,11 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Skybolt | Colpo su un punto | **Finale:** se colpisce un nemico carico, Skybolt si ricarica subito |
 | Ball Lightning | Colpo su un punto | **Scambio:** area doppia, ma niente danno: carica e basta |
 | Flash Step | Scatto in linea | **Finale:** dove riappare scarica un piccolo anello attorno a sé |
-| Static Pulse | Onda attorno a sé | **Stato più forte:** il carico dura il doppio |
+| Static Pulse | Onda attorno a sé | **Stato più forte:** oltre a ferire, lascia il carico |
 | Forked Lightning | Catena | **Forma:** salta al nemico più lontano entro la portata invece che al più vicino (per il lemure la batteria si carica come prima) |
 | Thunderhead | Pioggia | **Forma:** i fulmini cadono sui nemici carichi invece che a caso |
 | Quick Charge | Potenziamento | **Forma:** vale per un mostro solo, ma il doppio |
-| Overclock | Potenziamento | **Scambio:** si ricaricano subito le prossime due tecniche, ma Overclock ha ricarica doppia |
+| Overclock | Potenziamento | **Scambio:** partono due volte le prossime due mosse, ma Overclock ha ricarica doppia |
 
 **Metallo** (Davide, 2026-12-04). Le firme della tartaruga restano sue; Coup de Grâce finisce solo sotto la soglia piccola; gli anelli restano dove nascono (le barriere). Niente nemici saldati (Fusione), scagliati (Proiettile vivo), colpi che curvano (Calamita), tecniche che costano meno Focus (Affilatura).
 
