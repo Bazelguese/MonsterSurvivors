@@ -113,7 +113,7 @@ func _check_bars() -> void:
 		await _open(setup)
 		var who: String = "%d mostri" % count
 		var boss: BossData = _duel.boss
-		_reads("%s: nome del boss" % who, boss.display_name)
+		_reads("%s: nome del boss" % who, boss.title())
 		_reads("%s: vita del boss" % who, "%d / %d" % [roundi(boss.max_hp), roundi(boss.max_hp)])
 		_reads("%s: Squilibrio" % who, "Squilibrio")
 		for type: TypeData in boss.types:
@@ -1256,7 +1256,7 @@ func _head() -> Array[Rect2]:
 	var boss: DuelFigure = _stage.boss_figure()
 	var side: Vector2 = (boss.mesh as QuadMesh).size
 	var out: Array[Rect2] = []
-	for box: Rect2 in _stage.eyes_boxes(Rect2(0.08, 0.08, 0.84, 0.42)):
+	for box: Rect2 in _stage.eyes_boxes():
 		var a: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.position.x - 0.5), side.y * (0.5 - box.position.y), 0.0))
 		var b: Vector2 = _stage.camera().unproject_position(boss.global_transform * Vector3(side.x * (box.end.x - 0.5), side.y * (0.5 - box.end.y), 0.0))
 		out.append(Rect2(a, b - a).abs())

@@ -8,6 +8,9 @@ extends Resource
 ## I valori veri sono in data/config/corruption.tres.
 
 ## I tre viola dell'orda (scuro, medio, chiaro: art/palette.hex).
+## Dove si guarda un disegno senza occhi segnati.
+const NO_EYES: Vector2 = Vector2(0.5, 0.35)
+
 @export var horde_tones: PackedColorArray = PackedColorArray()
 ## Il contorno, quasi nero.
 @export var outline_color: Color = Color.BLACK
@@ -79,31 +82,15 @@ func eye_mask(texture: Texture2D) -> Image:
 	return mask
 
 
-## Il disegno di una creatura com'è nell'orda, per le schermate: sagoma nei tre viola e
-## occhi rossi. side = il lato al massimo, in pixel.
-func picture(sprite: Texture2D, side: int) -> Texture2D:
-	var from: Image = sprite.get_image()
-	if from.is_compressed():
-		from.decompress()
-	from.convert(Image.FORMAT_RGBA8)
-	if from.get_width() > side:
-		from.resize(side, side, Image.INTERPOLATE_LANCZOS)
-	var soft: Image = from.duplicate()
-	soft.resize(24, 24, Image.INTERPOLATE_LANCZOS)
-	soft.resize(from.get_width(), from.get_height(), Image.INTERPOLATE_CUBIC)
-	var mask: Image = eye_mask(sprite)
-	mask.resize(from.get_width(), from.get_height(), Image.INTERPOLATE_BILINEAR)
-	for y: int in from.get_height():
-		for x: int in from.get_width():
-			var alpha: float = from.get_pixel(x, y).a
-			if alpha > 0.0:
-				var light: float = clampf(soft.get_pixel(x, y).get_luminance() * 1.6, 0.0, 1.0) * (horde_tones.size() - 1)
-				var low: int = mini(int(light), horde_tones.size() - 2)
-				var color: Color = horde_tones[low].lerp(horde_tones[low + 1], light - low)
-				var eye: float = mask.get_pixel(x, y).r
-				color = color.lerp(eye_color.lerp(eye_hot_color, eye * eye * 0.5), clampf(eye * 1.6, 0.0, 1.0))
-				from.set_pixel(x, y, Color(color, alpha))
-	return ImageTexture.create_from_image(from)
+## A metà fra gli occhi di un disegno, da 0 a 1 (se non sono segnati: in alto).
+func eyes_middle(texture: Texture2D, mirrored: bool) -> Vector2:
+	var points: PackedVector3Array = eyes.eyes_for(texture) if eyes != null else PackedVector3Array()
+	var at: Vector2 = Vector2.ZERO
+	for eye: Vector3 in points:
+		at += Vector2(eye.x, eye.y) / points.size()
+	if points.is_empty():
+		at = NO_EYES
+	return Vector2(1.0 - at.x, at.y) if mirrored else at
 
 
 ## Accende la corruzione su un materiale dei nemici, con la variante index

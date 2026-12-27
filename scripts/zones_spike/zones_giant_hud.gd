@@ -205,7 +205,7 @@ func _dodge() -> String:
 	if _blow == ZonesGiant.Blow.LINE:
 		var round: bool = not config.boss.line_move.shape in [TechniqueData.Shape.LINE, TechniqueData.Shape.CONE]
 		return "%s: %s!" % [config.boss.line_move.display_name, "esci dal cerchio" if round else "spostati di lato"]
-	return "%s: esci dal cerchio!" % (config.boss.lair.blow if config.boss.lair != null else "Zampata")
+	return "%s: esci dal cerchio!" % config.boss.lair_blow()
 
 
 # "Zampa piantata", "Testa piantata": la parte senza articolo.
@@ -221,7 +221,7 @@ func _speak() -> void:
 	var bar: HudMessage = null
 	var task: HudMessage = null
 	if _is_shown():
-		bar = HudMessage.say(config.boss.display_name, "", ZonesLair.COLOR)
+		bar = HudMessage.say(config.boss.title(), "", ZonesLair.COLOR)
 		bar.rank = HudMessage.Rank.GIANT
 		bar.notches = _most
 		bar.lit = _hits
@@ -268,7 +268,7 @@ func _draw_on(canvas: Control) -> void:
 func _draw_focus(canvas: Control) -> void:
 	var from: Vector2 = Vector2((canvas.size.x - _most * (NOTCH.x + NOTCH_GAP)) * 0.5, canvas.size.y - FOCUS_UP)
 	_draw_notches(canvas, from)
-	ElectricUi.letters(canvas, ElectricUi.small_font(), from + Vector2(0.0, 44.0), "%s: %d tacche su %d" % [config.boss.display_name, _hits, _most], 21, ElectricUi.style().white)
+	ElectricUi.letters(canvas, ElectricUi.small_font(), from + Vector2(0.0, 44.0), "%s: %d tacche su %d" % [config.boss.title(), _hits, _most], 21, ElectricUi.style().white)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if aim_line() == "" or camera == null or camera.is_position_behind(_aim_at):
 		return

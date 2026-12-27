@@ -14,10 +14,10 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 20, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "boss", "blows", "surface", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "film", "boss", "blows", "body", "surface", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -934,7 +934,7 @@ func _giant_checks() -> void:
 	await _frames(20)
 	_check("F7 porta davanti alla tana aperta", _lair._prompt and asked.is_empty() and _at().distance_to(center) > _config.lair_radius, "a %.1f" % _at().distance_to(center))
 	_check("coi mostri accanto", _squad._world_positions[0].distance_to(_at()) < 10.0, "%.1f" % _squad._world_positions[0].distance_to(_at()))
-	_check("il gigante dorme in mezzo alla sua orda", _giant.phase == ZonesGiant.Phase.ASLEEP and _giant_view.visible and not _giant_view.shows_paw() and _giant._alive == _config.giant_field, "%d attorno" % _giant._alive)
+	_check("il gigante dorme in mezzo alla sua orda", _giant.phase == ZonesGiant.Phase.ASLEEP and _giant_view.visible and _giant._alive == _config.giant_field, "%d attorno" % _giant._alive)
 	_check("e nessuno gli sta sopra", _crowd_near(center, ZonesGiant.CLEAR - 1.0) == 0)
 	await _key(KEY_E)
 	await _frames(30)
@@ -972,7 +972,7 @@ func _giant_checks() -> void:
 	await _frames(2)
 	var part: String = _config.boss.lair_part().trim_prefix("la ").trim_prefix("l'").capitalize()
 	var off: float = Vector2(_giant_view.strikes_at().x, _giant_view.strikes_at().z).distance_to(aimed)
-	_check("la parte che colpisce è lì, e la riga dice di colpirla", _giant_view.shows_paw() == (_config.boss.lair == null) and off < 1.0 and _giant_hud.shown().contains(part + " piantata"), "%s, a %.2f" % [_giant_hud.shown(), off])
+	_check("la parte che colpisce è lì, e la riga dice di colpirla", off < 1.0 and _giant_hud.shown().contains(part + " piantata"), "%s, a %.2f" % [_giant_hud.shown(), off])
 	# Le tacche: una per mossa, due con la debolezza, niente da chi non la prende.
 	var plain: TechniqueData = _hitter(false)
 	var strong: TechniqueData = _hitter(true)
@@ -1066,7 +1066,7 @@ func _blows_checks() -> void:
 	_check("nella tana, dove la si può colpire", _giant.open_paw().distance_to(center) < _config.lair_radius, "%.1f" % _giant.open_paw().distance_to(center))
 	# La mossa della sua linea.
 	var move: TechniqueData = _config.boss.line_move
-	if _config.boss.lair == null:
+	if _config.boss == load("res://data/bosses/rampasso.tres"):
 		_check("la mossa della linea è una dell'élite della stessa linea", move != null and load("res://data/enemies/corruption_elite.tres").elite_techniques.has(move))
 	else:
 		_check("la mossa della linea è di uno dei suoi elementi", _config.boss.types.has(move.type))
@@ -1089,7 +1089,10 @@ func _blows_checks() -> void:
 	await _put(spot + way * 6.0 + way.orthogonal() * (mark.size + 1.5))
 	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
 	_check("di lato non prende, e lascia la zampa", hurt.is_empty() and _giant.phase == ZonesGiant.Phase.STUCK)
-	_check("col disegno della mossa", shown.size() == 2 and shown[0] == _config.boss.line_sheet() and (shown[0] != null or move.vfx != TechniqueData.Vfx.AUTO))
+	if move.is_physical():
+		_check("un colpo dato con la mano non ha disegni: lo fa il modello", shown.is_empty())
+	else:
+		_check("col disegno della mossa", shown.size() == 1 and shown[0] == _config.boss.line_sheet() and (shown[0] != null or move.vfx != TechniqueData.Vfx.AUTO))
 	# Presi: ognuno col suo danno.
 	for one: Array in [[ZonesGiant.Blow.SWEEP, _config.giant_sweep_damage], [ZonesGiant.Blow.LINE, _config.giant_line_damage]]:
 		hurt.clear()
@@ -1157,6 +1160,182 @@ func _dodge_giant() -> void:
 			break
 	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
 	await _frames(1)
+
+
+# Il suo corpo in 3D (passo B5): la mano arriva proprio dove dice il gigante, quando lo dice lui.
+func _body_checks() -> void:
+	_disarm()
+	# Prende venti colpi di fila: nessuno deve cadere, o la partita finisce.
+	for told: Signal in [_giant.tamer_struck, _giant.monster_struck, _horde.tamer_hit]:
+		for link: Dictionary in told.get_connections():
+			told.disconnect(link["callable"])
+	var body: ZonesGiantBody = _giant_view.body()
+	_check("il gigante ha il suo corpo", body != null)
+	if body == null:
+		return
+	var model: BossModel = body.model()
+	var center: Vector2 = _config.lair
+	await _put(center + Vector2(10.0, 0.0))
+	_lair._open_up()
+	await _frames(3)
+	var home: Vector2 = Vector2(model.global_position.x, model.global_position.z)
+	_check("dorme nella tana, a terra", model.current_movement() == BossModel.ASLEEP and home.distance_to(center) < 0.1 and absf(model.global_position.y - TerrainData.height(_giant_view.terrain, home)) < 1.5, "%s, a %.2f" % [model.current_movement(), home.distance_to(center)])
+	_lair.on_entered()
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WAKING)
+	await _frames(1)
+	_check("poi si sveglia di scatto", model.current_movement() == BossModel.WAKE)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	await _frames(30)
+	var walks: bool = model.current_movement() == BossModel.WALK
+	_check("cammina incontro al domatore", walks or body._stand.distance_to(_at()) < _config.giant_near + 1.0, model.current_movement())
+	# Ogni colpo, da vicino e da lontano, da più parti.
+	for blow: ZonesGiant.Blow in [ZonesGiant.Blow.STOMP, ZonesGiant.Blow.SWEEP, ZonesGiant.Blow.LINE]:
+		var called: String = ["manata", "spazzata", "colpo della linea"][blow]
+		var worst: float = 0.0
+		var stuck: float = 0.0
+		var step: float = 0.0
+		var arms: Dictionary[String, bool] = {}
+		var same: bool = true
+		var closed: float = 0.0
+		for far: float in [3.0, 7.0, 12.0]:
+			for turn: float in [0.4, 2.5, 4.6]:
+				await _put(_giant.spot() + Vector2.from_angle(turn) * far)
+				await _next_blow(blow)
+				var hand: String = body._hand
+				var before: Vector2 = body._stand
+				var wait: Array[float] = [0.0]
+				while _giant.phase == ZonesGiant.Phase.WARNING:
+					await _frames(1)
+					wait[0] = maxf(wait[0], body._stand.distance_to(before))
+					before = body._stand
+				step = maxf(step, wait[0])
+				same = same and body._hand == hand
+				arms[hand] = true
+				worst = maxf(worst, _hand_off(body))
+				# Resta piantata anche se il colpo ha preso: qui si guarda dove sta la mano.
+				_giant._begin(ZonesGiant.Phase.STUCK, 1.0)
+				await _frames(12)
+				stuck = maxf(stuck, _hand_off(body))
+				closed = maxf(closed, model.position.distance_to(TerrainData.ground(_giant_view.terrain, body._stand)))
+		_check("%s: quando colpisce la mano è lì" % called, worst < 1.2, "al peggio a %.2f" % worst)
+		_check("%s: e lì resta piantata" % called, stuck < 0.8, "al peggio a %.2f" % stuck)
+		_check("%s: si sposta correndo, mai di colpo" % called, step < 1.2, "al più %.2f a fotogramma" % step)
+		_check("%s: la mano che minaccia è quella che colpisce, e le usa tutte e due" % called, same and arms.size() == 2, str(arms.keys()))
+		_check("%s: il corpo sta sul terreno" % called, closed < 2.0, "%.2f" % closed)
+	_check("dove batte la terra si apre", body.crater().standing() > 0 and body.rubble() != null)
+	_giant._begin(ZonesGiant.Phase.CALM, 3.0)
+	await _frames(70)
+	_check("poi si richiude", body.crater().standing() == 0, str(body.crater().standing()))
+	_giant.enraged.emit()
+	_giant._begin(ZonesGiant.Phase.RAGING, _config.giant_rage)
+	await _frames(3)
+	_check("si infuria: urla, e la massa resta accesa", model.current_movement() == BossModel.ROAR and model.ember > 0.0)
+	_giant._begin(ZonesGiant.Phase.FALLING, _config.giant_fall)
+	await _frames(3)
+	_check("e cade", model.current_movement() == BossModel.FALL)
+
+
+# Un combattimento nella tana da registrare col Movie Maker di Godot (--only=film --part=0..3): quattro
+# pezzi, da montare. Le righe TAGLIO dicono i fotogrammi buoni.
+func _film_checks() -> void:
+	_disarm()
+	RenderingServer.render_loop_enabled = false
+	for told: Signal in [_giant.tamer_struck, _giant.monster_struck, _horde.tamer_hit]:
+		for link: Dictionary in told.get_connections():
+			told.disconnect(link["callable"])
+	var plain: TechniqueData = _hitter(false)
+	if _part == 3:
+		await _put(Vector2(60.0, 60.0))
+		_look(Vector2.UP)
+		_run_system._elapsed = 1199.95
+		await _frames(20)
+		var from: int = _roll()
+		await _glide(_giant._home + Vector2(0.0, _config.giant_rise_radius + 3.0))
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _film_blow(plain, 2)
+		_cut(from)
+		return
+	_lair._open_up()
+	await _put(_config.lair + Vector2(0.0, 13.0))
+	_look(Vector2.UP)
+	if _part == 0:
+		_giant_view.visible = true
+		await _frames(20)
+		var start: int = _roll()
+		await _frames(45)
+		_lair.on_entered()
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+		_giant._next = ZonesGiant.Blow.STOMP
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _film_blow(plain, 2)
+		_cut(start)
+		return
+	_lair.on_entered()
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	if _part == 2:
+		_giant.hits = ceili(_config.giant_stagger * _config.giant_rage_at)
+		_giant.stagger_changed.emit(_giant.hits, _config.giant_stagger)
+		_giant._begin(ZonesGiant.Phase.STUCK, 0.05)
+	else:
+		_giant._next = ZonesGiant.Blow.SWEEP
+	var began: int = _roll()
+	for n: int in 2:
+		if _part == 2 and n == 1:
+			_giant.hits = _config.giant_stagger - 1
+		elif n == 1:
+			_giant._next = ZonesGiant.Blow.LINE
+		await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)
+		await _film_blow(plain, 1)
+	if _part == 2:
+		if _giant.phase != ZonesGiant.Phase.FALLING:
+			_giant._fall()
+		await _frames(75)
+	_cut(began)
+
+
+# Il domatore esce di corsa dall'area, poi le mosse prendono la mano rimasta a terra.
+func _film_blow(move: TechniqueData, hits: int) -> void:
+	await _frames(12)
+	var away: Vector2 = _at()
+	for far: float in [2.5, 4.0, 6.0, 8.0, 11.0, 14.0]:
+		for n: int in 16:
+			var at: Vector2 = _at() + Vector2.from_angle(PI * 0.5 + TAU * n / 16.0) * far
+			if away == _at() and not _giant.threatens(at) and at.distance_to(_giant._home) < _config.lair_radius - 2.0:
+				away = at
+	await _glide(away)
+	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.WARNING)
+	if _giant.phase != ZonesGiant.Phase.STUCK:
+		return
+	await _frames(25)
+	for n: int in hits:
+		_time.shot_landed.emit(0, move, _giant._paw, _giant._paw, _giant._paw)
+		await _frames(14)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM or _giant.phase == ZonesGiant.Phase.FALLING)
+	await _frames(25)
+
+
+func _glide(to: Vector2) -> void:
+	while _at().distance_to(to) > 0.2:
+		var at: Vector2 = _at().move_toward(to, 7.0 * get_process_delta_time())
+		_tamer.global_position = Vector3(at.x, 0.0, at.y)
+		_tamer._stand_on_ground()
+		_tamer.position_changed.emit(_tamer.global_position)
+		await get_tree().process_frame
+
+
+func _roll() -> int:
+	RenderingServer.render_loop_enabled = true
+	return Engine.get_process_frames()
+
+
+func _cut(from: int) -> void:
+	print("TAGLIO %d %d %d" % [_part, from + 4, Engine.get_process_frames()])
+
+
+# Quanto è lontana la mano dal punto dove deve stare, in piano.
+func _hand_off(body: ZonesGiantBody) -> float:
+	var at: Vector3 = body.strikes_at()
+	return Vector2(at.x, at.z).distance_to(_giant._paw)
 
 
 # Alle 20:00 sbuca lui, in mezzo a una roccaforte in piena battaglia (D10).
@@ -6705,23 +6884,23 @@ func _boss_checks() -> void:
 	_draw.only_places = OLD_PLACES
 	# Le roccaforti lo svelano.
 	var reveal: ZonesReveal = $Main/ZonesReveal
-	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _map.state().sight.display_name == "???" and _map.state().sight.portrait == null and _map.state().sight.elements.is_empty() and _map.state().sight.next == "il suo primo elemento", _map.state().sight.next)
+	_check("all'inizio non se ne sa niente, tranne cosa svela la prima", _map.state().sight.display_name == "???" and _map.state().sight.is_shadow and _map.state().sight.elements.is_empty() and _map.state().sight.next == "il suo primo elemento", _map.state().sight.next)
 	_check("ma il duello sa già contro chi si combatte", _gate.snapshot().boss == _config.boss and _gate.snapshot().boss_notches == 0)
 	_war.stronghold_freed.emit(0)
-	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Il boss: un suo elemento è %s" % _config.boss.types[0].display_name and _map.state().sight.elements.size() == 1 and _map.state().sight.display_name == "???", _hud.hint())
+	_check("la prima dice un elemento, sotto l'annuncio", _hud.hint() == "Chi c'è nella tana? Un suo elemento è %s" % _config.boss.types[0].display_name and _map.state().sight.elements.size() == 1 and _map.state().sight.display_name == "???", _hud.hint())
 	_war.stronghold_freed.emit(1)
-	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Il boss è %s: %s, debole a" % [_config.boss.display_name, _map.state().sight.element_names()]) and _map.state().sight.portrait != null and not _map.state().sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
+	_check("la seconda dice chi è e a cosa è debole", _hud.hint().begins_with("Nella tana c'è %s: %s, debole a" % [_config.boss.title_inside(), _map.state().sight.element_names()]) and _map.state().sight.portrait != null and not _map.state().sight.is_shadow and not _map.state().sight.weak_to.is_empty() and _hud._news_more.begins_with("La tana"), _hud.hint())
 	_war.stronghold_retaken.emit(1, 200)
 	var line: String = _hud.hint()
 	_war.stronghold_freed.emit(1)
-	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _map.state().sight.display_name == _config.boss.display_name, line)
+	_check("se una ricade non si dimentica, e ripresa non lo ripete", line.is_empty() and _hud.hint().is_empty() and _map.state().sight.display_name == _config.boss.title(), line)
 	_war.stronghold_freed.emit(2)
-	_check("la terza dice i suoi attacchi", _map.state().sight.attacks.size() == _config.boss.attacks.size() and _map.state().sight.special == _config.boss.special.display_name and _map.state().sight.notches == 0, ", ".join(_map.state().sight.attacks))
+	_check("la terza dice i suoi attacchi", _map.state().sight.attacks.size() == _config.boss.attack_list().size() and _map.state().sight.special == _config.boss.special.display_name and _map.state().sight.notches == 0, ", ".join(_map.state().sight.attacks))
 	_check("e la sua regola, se ne ha una", _map.state().sight.rule == (_config.boss.rule.display_name if _config.boss.rule != null else "") and (_config.boss.rule == null or _hud.hint().contains(_map.state().sight.rule)), _hud.hint())
 	reveal.on_stronghold_freed(3)
 	var one: int = _gate.snapshot().boss_notches
 	reveal.on_stronghold_freed(4)
-	_check("quarta e quinta: comincia con un colpo di Squilibrio, poi due", one == 1 and _gate.snapshot().boss_notches == 2 and _hud.hint() == "Il boss avrà già preso 2 colpi di Squilibrio", _hud.hint())
+	_check("quarta e quinta: comincia con un colpo di Squilibrio, poi due", one == 1 and _gate.snapshot().boss_notches == 2 and _hud.hint() == "%s avrà già preso 2 colpi di Squilibrio" % _config.boss.title(), _hud.hint())
 	_lair_screen.on_confirm_offered(1.125, 0.85, 0, 0, 0)
 	var rows: String = str(_lair_screen.facts()[0].rows)
 	_lair_screen._pick(1)

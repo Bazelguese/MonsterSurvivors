@@ -60,9 +60,15 @@ func _process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
-	if _held or _config == null:
+	if _config == null:
 		return
 	delta *= speed
+	if _held:
+		# Ferma: al più finisce di tremare.
+		if _shake_left > 0.0:
+			_shake_left = maxf(_shake_left - delta, 0.0)
+			_apply()
+		return
 	_elapsed = minf(_elapsed + delta, _seconds)
 	_sway = move_toward(_sway, _sway_wanted, delta / _config.sway_fade)
 	_sway_time += delta
@@ -85,8 +91,9 @@ func go(shot: DuelShot, seconds: float, sway: float = 0.0) -> void:
 	_sway_wanted = sway
 
 
-func shake(amount: float) -> void:
-	if _held or amount * _config.shake_strength * shake_share <= 0.0:
+## even_held: anche mentre è ferma per i colpi in arrivo (solo se non c'è niente da premere).
+func shake(amount: float, even_held: bool = false) -> void:
+	if (_held and not even_held) or amount * _config.shake_strength * shake_share <= 0.0:
 		return
 	_shake_amount = amount * _config.shake_strength * shake_share
 	_shake_left = _config.shake_seconds

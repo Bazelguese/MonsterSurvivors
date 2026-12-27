@@ -303,7 +303,7 @@ func _group_game() -> void:
 	_zones_hud.on_descended()
 	await _frames(3)
 	said = _center.shown()
-	_check(said.title == _giant_hud.config.boss.display_name and said.lit == 4 and said.notches == 10, "sceso nella tana il centro è il gigante, con le tacche", said.title)
+	_check(said.title == _giant_hud.config.boss.title() and said.lit == 4 and said.notches == 10, "sceso nella tana il centro è il gigante, con le tacche", said.title)
 	_check(_notices.shown()[0].danger and _notices.shown()[0].line == "Esci dal cerchio!", "il colpo che arriva è un pericolo, e dice cosa fare", _notices.shown()[0].line)
 	_giant_hud.on_phase_changed(ZonesGiant.Phase.STUCK)
 	_giant_hud.on_posed(ZonesGiant.Phase.STUCK, 0.25, Vector2.ZERO, Vector2.ZERO)

@@ -109,16 +109,15 @@ static func _place(s: ZonesMapState, k: int) -> ZonesMapThing:
 
 static func _lair(s: ZonesMapState) -> ZonesMapThing:
 	var sight: ZonesReveal.Sight = s.sight
-	var known: bool = sight.portrait != null
 	var thing: ZonesMapThing = ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.LAIR, s.config.lair, "La tana", lair_state(s))
-	if known:
-		var face: ZonesMapThing.Line = thing.say("È la tana di %s: %s" % [sight.display_name, sight.element_names()])
-		face.picture = sight.portrait
-		face.tall = 104.0
-	elif sight.elements.is_empty():
-		thing.say("Chi c'è dentro non si sa ancora")
-	else:
-		thing.say("Non si sa chi c'è, ma un suo elemento è %s" % sight.element_names())
+	# Chi è, o solo la sua sagoma finché non lo si sa.
+	var who: String = "Dentro c'è %s: %s" % [sight.name_inside, sight.element_names()]
+	if sight.is_shadow:
+		who = "Chi c'è dentro non si sa ancora" if sight.elements.is_empty() else "Non si sa chi c'è, ma un suo elemento è %s" % sight.element_names()
+	var face: ZonesMapThing.Line = thing.say(who)
+	face.picture = sight.portrait
+	face.under = Color(ZonesHud.LAIR_COLOR, 0.5)
+	face.tall = 104.0
 	if not sight.weak_to.is_empty():
 		thing.say("È debole a %s" % sight.weak_names())
 	if sight.notches > 0:

@@ -569,8 +569,7 @@ func _check_lone() -> void:
 
 # Quanto dura la scena finale (passo G5).
 func _finale() -> float:
-	var times: Vector3 = DuelStage.DEFAULT_CONFIG.finale_times
-	return times.x + times.y + times.z
+	return DuelStage.DEFAULT_CONFIG.finale_slow + DuelBoss.LONGEST + DuelStage.DEFAULT_CONFIG.victory_seconds
 
 
 # Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.
@@ -1066,7 +1065,7 @@ func _check_popups() -> void:
 	for title: String in all:
 		(_stage.get("_setup") as DuelSetup).fighters[0].moves.assign([all[title]])
 		_stage.show_move(0, 1)
-	_check("nessun disegno è più largo del boss", widest[0] <= _duel.boss.sprite_size * 0.5, "%s: %.1f" % [which[0], widest[0]])
+	_check("nessun disegno è più largo del boss", widest[0] <= _duel.boss.body.height * 0.5, "%s: %.1f" % [which[0], widest[0]])
 	_check("la mossa vera non cambia", all["water/downpour"].radius == radius_before)
 
 

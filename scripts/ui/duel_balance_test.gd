@@ -50,6 +50,8 @@ var _boss_damage: float = 1.0
 var _stage: int = 3
 var _moves_each: int = 4
 var _power: float = 2.0
+## Con --rule=X un'altra forza per la regola del boss (di norma quella dei suoi dati).
+var _rule_amount: float = -1.0
 var _boss_hp: float = _boss.max_hp
 var _duel: DuelSystem
 ## L'ultima offerta.
@@ -169,6 +171,8 @@ func _ready() -> void:
 			_saved = (load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(CLASSES[_count - 2])
 			_saved.focus = 60.0
 			_saved.all_out_charge = 40.0
+		elif arg.begins_with("--rule="):
+			_rule_amount = arg.trim_prefix("--rule=").to_float()
 		elif arg.begins_with("--life="):
 			_life = arg.trim_prefix("--life=").to_float()
 		elif arg.begins_with("--notches="):
@@ -268,6 +272,9 @@ func _play(way: int) -> bool:
 		_duel.free()
 	var boss: BossData = _boss.duplicate() as BossData
 	boss.max_hp = _boss_hp
+	if _rule_amount >= 0.0 and boss.rule != null:
+		boss.rule = boss.rule.duplicate() as BossRuleData
+		boss.rule.amount = _rule_amount
 	if _special_share >= 0.0:
 		boss.special = boss.special.duplicate() as BossAttackData
 		boss.special.tamer_life_share = _special_share

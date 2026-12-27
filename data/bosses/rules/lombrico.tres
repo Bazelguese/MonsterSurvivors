@@ -8,4 +8,4 @@ kind = 0
 display_name = "Si carica"
 text = "una carica a giro; a tre, il suo attacco prende tutti i mostri. A terra si scarica."
 count = 3
-amount = 0.35
+amount = 0.2

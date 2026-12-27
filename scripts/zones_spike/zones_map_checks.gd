@@ -238,28 +238,27 @@ func _facts() -> void:
 # Del boss solo quello che si sa.
 func _boss() -> void:
 	var s: ZonesMapState = _full_state(_config)
-	s.sight = ZonesReveal.Sight.new()
-	s.sight.next = "il suo primo elemento"
+	var reveal: ZonesReveal = $Main/ZonesReveal
+	s.sight = reveal.sight()
 	s.lair_open = false
 	var told: String = _told(ZonesMapFacts.all(s), "La tana")
-	_check(told.contains("non si sa ancora") and told.contains(s.sight.next) and not told.contains(_config.boss.display_name) and told.contains("Chiusa: libera"), "della tana all'inizio: che è chiusa e che non si sa chi c'è", told)
-	var reveal: ZonesReveal = $Main/ZonesReveal
+	_check(told.contains("non si sa ancora") and told.contains(s.sight.next) and not told.contains(_config.boss.title_inside()) and told.contains("Chiusa: libera"), "della tana all'inizio: che è chiusa e che non si sa chi c'è", told)
 	reveal._most = 5
 	s.sight = reveal.sight()
 	s.lair_open = true
 	s.boss_life = 0.9
 	told = _told(ZonesMapFacts.all(s), "La tana")
 	var boss: BossData = _config.boss
-	_check(told.contains(boss.display_name) and told.contains("%d di vita" % roundi(boss.max_hp * 0.9)) and told.contains("debole a") and told.contains("Squilibrio già preso") and told.contains(boss.attacks[0].display_name) and told.contains(boss.special.display_name), "con tutto svelato: chi è, vita, debolezze, Squilibrio, attacchi", told)
+	_check(told.contains(boss.title_inside()) and told.contains("%d di vita" % roundi(boss.max_hp * 0.9)) and told.contains("debole a") and told.contains("Squilibrio già preso") and told.contains(boss.attack_list()[0].display_name) and told.contains(boss.special.display_name), "con tutto svelato: chi è, vita, debolezze, Squilibrio, attacchi", told)
 	reveal._most = 0
 	# Tutto deve stare nella colonna, leggibile, anche il boss con la regola più lunga.
 	var tight: PackedStringArray = PackedStringArray()
 	for one: BossData in _config.bosses:
-		s.sight.display_name = one.display_name
+		s.sight.name_inside = one.title_inside()
 		s.sight.elements = one.types
 		s.sight.rule = one.rule.display_name if one.rule != null else ""
 		s.sight.rule_text = one.rule.text if one.rule != null else ""
-		s.sight.attacks = PackedStringArray(one.attacks.map(func(attack: BossAttackData) -> String: return "%s (3 colpi)" % attack.display_name))
+		s.sight.attacks = PackedStringArray(one.attack_list().map(func(attack: BossAttackData) -> String: return "%s (3 colpi)" % attack.display_name))
 		s.sight.special = one.special.display_name
 		_fits(ZonesMapFacts.all(s), s, tight)
 	_check(tight.is_empty(), "nella colonna ci sta tutto, senza scendere sotto i %d punti" % ZonesMapPage.CONFIG.least_size, tight)

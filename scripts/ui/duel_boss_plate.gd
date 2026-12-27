@@ -27,8 +27,8 @@ func _paint() -> void:
 	var tint: Color = ElectricUi.vivid(state.boss.types[0].color) if not state.boss.types.is_empty() else WARM
 	_slab(rect.grow(4.0), Color(tint, 0.35), 24.0)
 	_slab(rect, Color(INK, 0.92), 24.0)
-	var name_size: int = ElectricUi.fit(ElectricUi.title_font(), state.boss.display_name, 42, NAME_WIDTH, 0.5)
-	_title(rect.position + Vector2(24.0, 39.0), state.boss.display_name, name_size, CREAM)
+	var name_size: int = ElectricUi.fit(ElectricUi.title_font(), state.boss.title(), 42, NAME_WIDTH, 0.5)
+	_title(rect.position + Vector2(24.0, 39.0), state.boss.title(), name_size, CREAM)
 	var bar: Rect2 = Rect2(rect.position + Vector2(NAME_WIDTH + 44.0, 12.0), Vector2(rect.size.x - NAME_WIDTH - 76.0, 26.0))
 	_bar(bar, _share(), BOSS_LIFE, _trail, 10.0)
 	_small(Vector2(bar.get_center().x, bar.end.y - 5.0), "%d / %d" % [state.boss_hp, state.boss_max_hp], 22, CREAM, 0.5, INK)

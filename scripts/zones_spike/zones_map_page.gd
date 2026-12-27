@@ -118,6 +118,7 @@ func _draw() -> void:
 	var y: float = CONFIG.page_top + _title_tall() + AFTER_TITLE
 	for row: Row in _rows:
 		if row.is_first and row.line.picture != null:
+			draw_rect(Rect2(Vector2(x, y + 4.0), Vector2.ONE * row.line.tall * _shares), row.line.under)
 			draw_texture_rect(row.line.picture, Rect2(Vector2(x, y + 4.0), Vector2.ONE * row.line.tall * _shares), false, Color(0.4, 0.4, 0.42) if row.line.tone == ZonesMapThing.Tone.OFF else Color.WHITE)
 		elif row.is_first and row.line.icon.is_valid():
 			row.line.icon.call(self, Vector2(x + row.size * 0.55, y + row.size * 0.68), row.size * 0.95)

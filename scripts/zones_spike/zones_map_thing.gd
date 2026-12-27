@@ -18,6 +18,8 @@ class Line:
 	var tone: Tone = Tone.BODY
 	var icon: Callable = Callable()
 	var picture: Texture2D
+	## La lastra dietro l'immagine: una sagoma nera sul fondo scuro non si vedrebbe.
+	var under: Color = Color.TRANSPARENT
 	var tall: float = 0.0
 
 

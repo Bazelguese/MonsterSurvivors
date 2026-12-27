@@ -191,7 +191,7 @@ func _stand(k: int) -> void:
 	figure.home = _place_of(k)
 	figure.snap_home()
 	figure.fallen = 1.0 if monster.is_down else 0.0
-	figure.fly_to(config.hover if monster.floats() and not monster.is_down else 0.0, 0.0)
+	figure.hover = config.hover if monster.floats() and not monster.is_down else 0.0
 	figure.shown = config.away_shown if monster.where == CampMonster.Where.AWAY else 1.0
 	_dress(k, 0.0)
 
