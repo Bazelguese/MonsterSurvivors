@@ -5638,3 +5638,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tre direzioni disegnate sulla stessa scena vera del gioco (`docs/bozze/interfaccia/15_mentre_giochi/`): A, la sciarpa (la vita del domatore è la sciarpa, i mostri ci stanno in piedi sopra); B, addosso a loro (vita e mosse sotto i piedi, niente riquadri); C, ferro e ossa (barre sottili alla souls). Della A, consigliata da Claude, anche il gigante, il Focus e il level-up.
 - Visto disegnando la B: quando la squadra è vicina i cerchi si incrociano e non si capisce più di chi sono.
 - Aperto: quale sceglie Davide. Poi il progetto scritto e i passi, da approvare prima di toccare il gioco. Raffica, All-Out, patto, evoluzione, cimelio e premi non sono ancora disegnati.
+
+## 2026-12-27 — Studio del layout mentre si gioca, secondo giro
+
+- A, B e C bocciate da Davide: "non voglio che perda quella brillantezza, quella immediatezza, così mi sembra di renderlo un dark fantasy". Da tenere: colori accesi e lettura al volo. Da togliere: solo l'aria da telefono.
+- Fatti due bozzetti nuovi, sempre senza toccare il gioco (`docs/bozze/interfaccia/15_mentre_giochi/`): D, il taglio (forme piatte tagliate storte, come il taglio coi musi dell'All-Out); E, la vernice (pennellate). In tutti e due il colore dietro al muso è la vita, che si svuota. Provati in roccaforte, col gigante e nel Focus.
+- Visto disegnando: le lettere col contorno nero spesso sono la firma dei giochi da telefono; niente contorni, niente bagliori, niente sfumature.
+- Aperto: quale sceglie Davide (Claude consiglia D).
