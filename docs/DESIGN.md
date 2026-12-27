@@ -662,7 +662,7 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 - Il cambio si fa nel Focus, con la voce "Cambia" o il tasto G (confermato da Davide il 2026-12-22): costa 25 Focus e ha una ricarica di 20 s di gioco, una sola per tutta la squadra. Le tecniche in coda di chi esce escono dalla coda e il loro Focus torna.
 - In riserva un mostro tiene livello, stadio, mosse, carte, passiva e vita; non combatte, la sua passiva è spenta e non recupera vita, neanche salendo di livello. Quando un mostro in campo guadagna esperienza, ogni riserva riceve la metà della quota media (guadagno ÷ mostri in campo × 0,5). Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano. Le ricariche delle sue mosse sono ferme, e le carte del level-up escono solo per chi è in campo (confermato da Davide il 2026-12-22).
 - Un mostro KO si può mandare in riserva, dove resta KO: il tempo del rialzo si ferma e riprende in campo. Si perde quando sono KO tutti quelli in campo, anche con una riserva sana.
-- Al duello col boss entra chi è in campo a 10:00.
+- Al duello col boss entra chi è in campo a 10:00. *Deciso da Davide il 2026-12-27, **non ancora nel gioco**: nel duello il domatore può cambiare un mostro con la riserva, spendendo una delle 3 azioni. Regole e passi in `PIANO_CAMBIO_DUELLO.md`.*
 
 ## Il boss: duello a turni
 
