@@ -138,6 +138,8 @@ I danni, gli anelli e le scritte del duello nei filmati non ci sono. I suoni son
 
 ## 7. Cosa deve decidere Davide
 
+**Scelto il 2026-12-27: si comincia dal Coro** ("Prima il Coro"). Il suo progetto è `docs/superpowers/specs/2026-12-27-boss-coro-design.md`, da approvare. Il posto vuoto della Giostra è ancora da decidere, e può aspettare.
+
 1. Il **posto vuoto** della Giostra: sì o no.
 2. Il **volto che si volta** al posto del contorno della prima bozza: sì o no.
 3. **Da quale dei due si comincia**, quando L'ultimo domatore è finito.
