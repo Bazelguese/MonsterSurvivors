@@ -5512,3 +5512,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
 - Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
 - Aperto: nel duello e nella partita le ombre sono rimaste come prima; se piace, lì si può fare lo stesso.
+
+## 2026-12-27 — La collezione e le domande: progetto (solo carta)
+
+- Idea di Davide: un mostro catturato resta e ci si comincia la partita dopo; si parte con un mostro solo; il gioco si apre con delle domande ("Ami qualcuno in questo mondo?") che decidono la sciarpa e i mostri fra cui scegliere. Decisi da lui: si parte da soli, non si sa mai di chi è la voce, basta il patto.
+- Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
+- Aperto: l'ok di Davide sul documento; si costruisce solo dopo la fase 3.
