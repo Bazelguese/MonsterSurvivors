@@ -4,6 +4,8 @@ Chiesti da Davide il 2026-12-27 ("Riprendere lo studio e la progettazione di alt
 
 **Scelta di Davide, 2026-12-27: "Mi piacciono tanto tanto telo e gregge".** Degli altri quattro (Tavolata, Ruota, Matrioska, Voliera) non ha detto niente: restano da parte, non scartati.
 
+**Poi, lo stesso giorno, ha messo da parte anche Telo e Gregge** ("Metti da parte quei 3", col Coro): vuole prima creature vive e sbagliate, vedi `docs/PROGETTI_BOSS_QUARTA_SERIE.md`.
+
 **Stato: bozze.** Nomi, storie, regole ed elementi sono proposte di Claude. Nel gioco non è cambiato niente.
 
 Tavole in `docs/bozze/boss_terza_serie/`. Nella tavola d'insieme ogni boss compare due volte, dalla stessa camera del duello: a sinistra com'è all'inizio, a destra dopo metà vita.

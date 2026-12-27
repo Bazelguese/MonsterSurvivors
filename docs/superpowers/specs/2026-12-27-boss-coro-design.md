@@ -1,5 +1,7 @@
 # Il Coro, boss in 3D: progetto
 
+**Messo da parte da Davide il 2026-12-27** ("Metti da parte quei 3", con Telo e Gregge), non scartato. Il passo C1 è fatto e lui non l'ha ancora giudicato; C2 non parte finché non lo dice.
+
 **Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
 
 ## Perché

@@ -5358,3 +5358,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Regole di questa serie: niente persone modellate, tante cose che si muovono come una sola, una sagoma diversa per ognuno, metà vita che cambia la sagoma. Per ogni boss c'è una ricerca veloce su cosa esiste già.
 - Scelto da Davide, 2026-12-27: "Mi piacciono tanto tanto telo e gregge". Degli altri quattro non ha detto niente: restano da parte.
 - Aperto: come si va avanti coi due, e i posti (coi due nuovi i boss sono cinque per quattro posti). Il corpo del Coro (C1) aspetta ancora il giudizio di Davide, e C2 non parte prima.
+
+## 2026-12-27 — Sei corpi sbagliati, quarta serie di boss
+- Chiesti da Davide: basta inquietudine "quasi casalinga", un orrore come L'ultimo domatore, creature vive e "sbagliate" alla Silent Hill, con riferimenti cercati anche fuori dalle sue immagini.
+- Fatto: `docs/PROGETTI_BOSS_QUARTA_SERIE.md` con Il Ponte, Il Cavaliere, Il Capofila, Il Richiamo, Il Padrone e Il Cercatore; tavole in `docs/bozze/boss_quarta_serie/`, quattro pose fotografate nella radura. Nel gioco non è cambiato niente.
+- Regole della serie: prima la sagoma è umana, poi il corpo smentisce; un solo errore per corpo; volti fermi; niente sangue. Fonti con i link nel documento.
+- Messi da parte Telo, Gregge e Coro ("Metti da parte quei 3": che siano questi tre l'ha capito Claude). Il passo C2 del Coro non parte.
+- Aperto: quali piacciono a Davide; poi, su quello scelto, una camminata di prova prima del modello finito. I posti dei boss restano da decidere.
