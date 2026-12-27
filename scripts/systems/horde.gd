@@ -40,6 +40,11 @@ signal enemies_defeated(total: int)
 signal enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
+## Dove sono i nemici terrorizzati (Ravage gli salta addosso): a ogni fotogramma
+## finché ce n'è uno, e una volta quando finiscono.
+signal terrified_changed(positions: PackedVector2Array)
+## I nemici mirati che sono all'amo (Clamp Down), quando ce n'è o finiscono.
+signal aim_hooked_changed(positions: PackedVector2Array)
 ## Dei nemici hanno preso un colpo in questo frame (al massimo
 ## hit_reports_per_frame): dove sono (x = X, y = Z), quanto danno, il colore
 ## dell'elemento del colpo (bianco se non ne ha) e se era la loro debolezza (1).
@@ -545,6 +550,8 @@ var _aim_weak_count: int = -1
 var _aim_resist_count: int = -1
 # La mossa mirata non sente la resistenza (Eye Beam).
 var _aim_full_damage: bool = false
+var _aim_hooked: PackedVector2Array = PackedVector2Array()
+var _terrified: PackedVector2Array = PackedVector2Array()
 var _aim_mark: int = 0  # il numero dell'elemento della tecnica mirata
 var _aim_reaction_count: int = -1
 
@@ -3382,6 +3389,7 @@ func _update_enemies(sim_delta: float) -> void:
 		_bar_near.resize(_count)
 		_bar_near.fill(0)
 		_bar_hits.fill(0.0)
+	var terrified_now: PackedVector2Array = PackedVector2Array()
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
@@ -3556,6 +3564,8 @@ func _update_enemies(sim_delta: float) -> void:
 				_terror_left[i] -= sim_delta
 				if _terror_left[i] <= 0.0:
 					kept &= ~STATUS_TERROR
+				else:
+					terrified_now.append(_pos[i])
 			if status & STATUS_HOOKED != 0:
 				_hook_left[i] -= sim_delta
 				if _hook_left[i] <= 0.0:
@@ -3661,6 +3671,9 @@ func _update_enemies(sim_delta: float) -> void:
 	# Dei due, si sposta quello più lontano dal domatore: chi sta dietro fa la
 	# fila, e la folla non schiaccia chi sta davanti. Un élite appena piombato
 	# nella folla resta dov'è: si spostano i nemici che ha addosso.
+	if not terrified_now.is_empty() or not _terrified.is_empty():
+		_terrified = terrified_now
+		terrified_changed.emit(terrified_now)
 	var landed: PackedInt32Array = PackedInt32Array() if _elite_holds.is_empty() else _landed_elites(sim_delta)
 	var any_landed: bool = not landed.is_empty()
 	for i: int in _count:
@@ -3742,6 +3755,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var aim_row: int = _aim_mark
 	var aim_pulse: float = lerpf(AIM_PULSE_LOW, 1.0, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ))
 	var weak_marks: PackedVector2Array = PackedVector2Array()
+	var aim_hooked: PackedVector2Array = PackedVector2Array()
 	var resist_marks: PackedVector2Array = PackedVector2Array()
 	var aim_elites: PackedVector2Array = PackedVector2Array()
 	var aim_elite_heights: PackedFloat32Array = PackedFloat32Array()
@@ -3931,6 +3945,8 @@ func _update_enemies(sim_delta: float) -> void:
 				ring = ring * DOWNED_DIM
 			if inside:
 				aimed += 1
+				if _status[i] & STATUS_HOOKED != 0:
+					aim_hooked.append(p)
 				# Porta un segno che reagisce con questa tecnica?
 				if aim_row != 0 and _mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1:
 					aimed_react += 1
@@ -4007,6 +4023,9 @@ func _update_enemies(sim_delta: float) -> void:
 		_flush_barrier_hits()
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
+		if not aim_hooked.is_empty() or not _aim_hooked.is_empty():
+			_aim_hooked = aim_hooked
+			aim_hooked_changed.emit(aim_hooked)
 		aim_elites_changed.emit(aim_elites, aim_elite_heights, aim_elite_staggers, aim_elite_maxes, aim_elite_weak)
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:

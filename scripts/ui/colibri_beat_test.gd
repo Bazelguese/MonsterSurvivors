@@ -425,7 +425,8 @@ func _test_wing_frenzy() -> void:
 	var hits: Array = _areas.slice(areas_from).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).technique == _techniques[slot])
 	_check(group, "non colpisce nessuno (nessun colpo d'area)", hits.is_empty(), "%d colpi" % hits.size())
 	_check(group, "HUD \"%s\", lista del Focus \"%s\"" % [hud.shown_heartbeat(COLIBRI), wheel.tab_line(COLIBRI)], hud.shown_heartbeat(COLIBRI) == "Battito %d/%d" % [roundi(_data.heartbeat_max), roundi(_data.heartbeat_max)] and wheel.tab_line(COLIBRI) == "battito %d/%d" % [roundi(_data.heartbeat_max), roundi(_data.heartbeat_max)], "")
-	await _wait(_data.heartbeat_idle_seconds + 0.5)
+	_check(group, "per %s secondi resta al massimo" % WING_FRENZY.duration, is_equal_approx(squad.heartbeat_of(COLIBRI), _data.heartbeat_max), "")
+	await _wait(WING_FRENZY.duration + _data.heartbeat_idle_seconds + 0.5)
 	_check(group, "senza aghi a segno poi cala", squad.heartbeat_of(COLIBRI) < _data.heartbeat_max, "battito %.2f" % squad.heartbeat_of(COLIBRI))
 	squad._set_heartbeat(COLIBRI, 0.0)
 

@@ -21,5 +21,7 @@ effect = 0
 damage = 14.0
 spends_burrow_charge = true
 burrow_damage_bonus = 1.5
+crack_seconds = 6.0
+crack_share = 0.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

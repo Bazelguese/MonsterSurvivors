@@ -623,6 +623,20 @@ Le due firme nuove del lemure usano la sua coda-batteria (che l'attacco base car
 - **Blow a Fuse** (stadio 1, dalla scintilla in punta alla coda): svuota la batteria in un colpo solo; più è carica, più fa danno e più è grande l'area. Il giocatore sceglie se tenere la batteria per il Focus o scaricarla.
 - **Stormcatcher** (stadio 3, dalla coda-antenna): per qualche secondo il lemure attira i fulmini su di sé; colpiscono i nemici attorno a lui e ogni colpo ricarica la batteria.
 
+**Riviste col passo N7** (2026-12-27; schede in `nuovo_sistema/firme.md`; numeri segnaposto). Quello che cambia:
+
+| Firma | Cosa fa in più |
+|---|---|
+| Riposte | Danno x2,5 se il domatore è stato colpito negli ultimi 2 secondi; la mira lo dice |
+| Fault Line, Undermine | La crepa resta a terra 6 secondi: se intanto la talpa riemerge con Undermine si riapre, al 50% del danno |
+| Wing Frenzy | Per 4 secondi il battito resta al massimo: non cala, e Heartpiercer lo usa senza spenderlo |
+| Ravage | Se davanti c'è un nemico terrorizzato gli salta addosso, fin dove arriva Third Eye (6 unità), e colpisce lì |
+| Unfurl | Mentre si mira si accendono i rovi che strapperebbe, e il foglietto dice quanti sono |
+| Clamp Down | Mentre si mira, sopra chi è all'amo compare "x4" |
+| Third Eye | La mira avvisa se la fame che dà lo farebbe uscire dalla sua zona |
+
+Le firme che spendono una riserva (Flèche, Fault Line, Undermine, Unfurl, Heartpiercer, Blow a Fuse, Ravage) scrivono nella mira **quanto danno farebbero adesso** ("Adesso: 86 danni (x2,7)"), e l'area disegnata è quella vera. Transfix, Maelstrom, Frond Fan, Stormcatcher e Bear Trap restano com'erano.
+
 **Evoluzioni legate a una mossa:** la medusa (Maelstrom), il colibrì (Heartpiercer) e il tasso (Third Eye) evolvono usando una loro mossa; tutte e tre sono rimaste firme, così l'evoluzione funziona sempre.
 
 **Da sistemare quando si riscrivono le schede:**

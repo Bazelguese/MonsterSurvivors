@@ -5404,3 +5404,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Nel duello: Tangle dimezza il prossimo attacco del boss; Whiplash chiude; solo Wing Buffet e Tangle restano anche mosse da difesa.
 - L'occhio di Evil Eye nell'orda era gigantesco: ora è grande come un mostro. La piuma piantata lascia un segno a terra finché non torna.
 - Numeri scelti da Claude, segnaposto. Prossime: le firme degli otto.
+
+## 2026-12-27 — Passo N7: le firme degli otto
+
+- Riposte risponde più forte se il domatore è appena stato colpito; la crepa di Fault Line si riapre quando la talpa riemerge; Wing Frenzy tiene il battito al massimo per 4 secondi; Ravage salta addosso a chi è terrorizzato.
+- La mira delle firme che spendono una riserva dice quanto farebbero adesso, e il colpo fa davvero quel danno (lo controlla la prova). Unfurl accende i rovi, Clamp Down scrive "x4" su chi è all'amo, Third Eye avvisa della fame.
+- Nel duello Heartpiercer dopo Wing Frenzy non spende il battito.
+- Prova nuova: `scenes/tests/test_signatures.tscn`. Numeri scelti da Claude, segnaposto. Prossimo: le liste di chi impara cosa.

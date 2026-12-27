@@ -109,7 +109,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.NEEDLE_STORM:
 			parts.append("aghi per %s s su un nemico; se cade passano a chi gli sta vicino, o al più vicino al domatore" % _number(technique.duration))
 		TechniqueData.Effect.HEARTBEAT_RUSH:
-			parts.append("porta il battito al massimo")
+			parts.append("porta il battito al massimo" + (", e per %s s non cala né si spende" % _number(technique.duration) if technique.duration > 0.0 else ""))
 		TechniqueData.Effect.SQUAD_BOOST:
 			if technique.mend_haste > 0.0:
 				parts.append("il domatore corre il %d%% più in fretta" % roundi(technique.mend_haste * 100.0))
@@ -173,6 +173,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("spende la carica sotto terra: piena, danno x%s" % _number(1.0 + technique.burrow_damage_bonus))
 	if technique.hunger_gain > 0.0:
 		parts.append("fa salire la fame")
+	if technique.avenge_bonus > 0.0:
+		parts.append("x%s se il domatore è stato colpito negli ultimi %s s" % [_number(1.0 + technique.avenge_bonus), _number(technique.avenge_seconds)])
+	if technique.crack_seconds > 0.0:
+		parts.append("la crepa resta %s s: se il mostro riemerge si riapre, al %d%%" % [_number(technique.crack_seconds), roundi(technique.crack_share * 100.0)])
+	if technique.reopens_cracks:
+		parts.append("riemergendo riapre le sue crepe")
+	if technique.pounce_range > 0.0:
+		parts.append("salta addosso a chi è terrorizzato, fino a %s" % _number(technique.pounce_range))
 	if technique.sates_hunger:
 		parts.append("sazia la fame: piena, danno x%s" % _number(1.0 + technique.hunger_sate_damage_bonus))
 	if technique.hunger_relief_per_hit > 0.0:

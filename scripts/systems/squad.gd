@@ -406,6 +406,12 @@ var _ardor_idle: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco d
 var _ardor_shown: PackedFloat32Array = PackedFloat32Array()  # l'ultimo valore mandato con ardor_changed
 var _ardor_glows: Array[MeshInstance3D] = []  # il bagliore sulla maschera (uno per mostro, vuoto se non c'è)
 var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì): quanto batte
+## Wing Frenzy: secondi di gioco in cui il battito resta al massimo.
+var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
+## Secondi di gioco dall'ultimo colpo preso dal domatore (Riposte).
+var _since_tamer_hit: float = INF
+## Dove sono i nemici terrorizzati (Ravage).
+var _prey: PackedVector2Array = PackedVector2Array()
 var _heartbeat_idle: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco dall'ultimo ago a segno
 var _heartbeat_shown: PackedFloat32Array = PackedFloat32Array()  # l'ultimo valore mandato con heartbeat_changed
 var _heartbeat_at_max: PackedFloat32Array = PackedFloat32Array()  # secondi al massimo non ancora contati (sotto 1)
@@ -842,6 +848,7 @@ func _resize_memory(count: int) -> void:
 	_ardor_glows.resize(count)
 	_heartbeat.resize(count)
 	_heartbeat_idle.resize(count)
+	_heartbeat_hold.resize(count)
 	_heartbeat_shown.resize(count)
 	_heartbeat_at_max.resize(count)
 	_heartbeat_halos.resize(count)
@@ -920,6 +927,8 @@ func _setup() -> void:
 	_ardor_shown.fill(0.0)
 	_heartbeat.fill(0.0)
 	_heartbeat_idle.fill(0.0)
+	_heartbeat_hold.fill(0.0)
+	_since_tamer_hit = INF
 	_heartbeat_shown.fill(0.0)
 	_heartbeat_at_max.fill(0.0)
 	_halo_phase.fill(0.0)
@@ -995,6 +1004,7 @@ func _process(delta: float) -> void:
 		_needs_placement = false
 		_place_all()
 	var sim_delta: float = delta * _sim_speed
+	_since_tamer_hit += sim_delta
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
@@ -1995,10 +2005,16 @@ func on_unqueue_requested() -> void:
 	technique_queue_changed.emit(_queue_slots)
 
 
+## Da collegare al segnale terrified_changed dell'orda.
+func on_terrified_changed(positions: PackedVector2Array) -> void:
+	_prey = positions
+
+
 ## Da collegare al segnale damaged del domatore (ha perso HP). Fare materno:
 ## il mostro che ha la passiva, se è libero e la passiva è pronta, scatta
 ## verso il nemico più vicino al domatore e ferisce chi incontra lungo la strada.
 func on_tamer_damaged(_amount: int) -> void:
+	_since_tamer_hit = 0.0
 	if not _is_set_up or _run_over or not _has_enemies or not _nearest_enemy.is_finite():
 		return
 	for i: int in monsters.size():
@@ -2827,6 +2843,7 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_ardor_idle[monster] = 0.0
 	_heartbeat[monster] = 0.0
 	_heartbeat_idle[monster] = 0.0
+	_heartbeat_hold[monster] = 0.0
 	_heartbeat_at_max[monster] = 0.0
 	_hunger[monster] = 0.0
 	_hunting[monster] = 0
@@ -3568,6 +3585,9 @@ func _update_heartbeat(sim_delta: float) -> void:
 			while _heartbeat_at_max[i] >= 1.0:
 				_heartbeat_at_max[i] -= 1.0
 				heartbeat_max_second.emit(i)
+		if _heartbeat_hold[i] > 0.0:
+			_heartbeat_hold[i] -= sim_delta
+			continue
 		_heartbeat_idle[i] += sim_delta
 		if _heartbeat_idle[i] >= data.heartbeat_idle_seconds and data.heartbeat_fade_per_second > 0.0:
 			_set_heartbeat(i, _heartbeat[i] - data.heartbeat_fade_per_second * sim_delta)
@@ -3604,11 +3624,14 @@ func _use_heartbeat(i: int, slot: int, technique: TechniqueData) -> void:
 	if technique.effect == TechniqueData.Effect.HEARTBEAT_RUSH:
 		_heartbeat_idle[i] = 0.0
 		_set_heartbeat(i, data.heartbeat_max)
+		# Finché resta fermo non cala e non si spende.
+		_heartbeat_hold[i] = maxf(_heartbeat_hold[i], technique.duration)
 	elif technique.spends_heartbeat:
 		var share: float = clampf(_heartbeat[i] / data.heartbeat_max, 0.0, 1.0)
 		technique_empowered.emit(slot, 1.0 + technique.heartbeat_damage_bonus * share)
 		_heartbeat_idle[i] = 0.0
-		_set_heartbeat(i, 0.0)
+		if _heartbeat_hold[i] <= 0.0:
+			_set_heartbeat(i, 0.0)
 
 
 # L'alone del battito: un riquadro attaccato allo sprite del mostro i (ne
@@ -4044,6 +4067,8 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	# Batteria e Ardore di ogni mostro, come li lasciano le mosse prima.
 	var charges: Dictionary = {}
 	var ardors: Dictionary = {}
+	# Carica sotto terra, battito e fame: [quanto resta, per mostro].
+	var stores: Dictionary = {}
 	for place: int in slots.size():
 		var slot: int = slots[place]
 		var monster: int = _technique_owner[slot]
@@ -4057,11 +4082,71 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _standing_at(monster)
 		forecast.opens_eyes = _opens_eyes(monster, move)
 		forecast.floats = _floats(monster)
+		forecast.power = _forecast_power(monster, move, charges, ardors, stores) * _forecast_place(monster, move, place)
+		forecast.avenges = _avenges(move)
+		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, place, charges, ardors)
 		move.forecast = forecast
 		moves.append(move)
 		gems.append(_gem_of(slot))
 	link_forecast_changed.emit(moves, gems, aims)
+
+
+# Quanto varrà il danno della mossa per quello che il suo mostro ha da parte: gli
+# stessi conti del lancio (_use_ardor, _use_heartbeat, _use_burrow_charge,
+# _use_hunger, Voltaggio elevato). stores segna quello che la mossa spende; la
+# batteria e l'Ardore li segna _forecast_area, subito dopo.
+func _forecast_power(monster: int, move: TechniqueData, charges: Dictionary, ardors: Dictionary, stores: Dictionary) -> float:
+	var data: MonsterData = monsters[monster]
+	var power: float = 1.0
+	var charge: float = charges.get(monster, float(_battery[monster]) / data.battery_sparks if data.battery_sparks > 0 else 0.0)
+	var voltage: PassiveData = _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE)
+	if voltage != null and charge >= 1.0:
+		power *= 1.0 + voltage.bonus
+	if move.effect == TechniqueData.Effect.DISCHARGE:
+		power *= 1.0 + move.battery_damage_bonus * charge
+	if data.ardor_max > 0.0:
+		var ardor: float = clampf(ardors.get(monster, _ardor[monster]) / data.ardor_max, 0.0, 1.0)
+		power *= 1.0 + (move.ardor_damage_bonus if move.spends_ardor else data.ardor_damage_bonus) * ardor
+	if move.spends_burrow_charge and _burrow_max(monster) > 0.0:
+		power *= 1.0 + move.burrow_damage_bonus * (stores.get(monster, _burrow_share(monster)) as float)
+		stores[monster] = 0.0
+	if data.heartbeat_max > 0.0:
+		var beat: float = stores.get(monster, clampf(_heartbeat[monster] / data.heartbeat_max, 0.0, 1.0))
+		if move.effect == TechniqueData.Effect.HEARTBEAT_RUSH:
+			stores[monster] = 1.0
+			stores[[monster, "held"]] = move.duration > 0.0
+		elif move.spends_heartbeat:
+			power *= 1.0 + move.heartbeat_damage_bonus * beat
+			if not stores.get([monster, "held"], _heartbeat_hold[monster] > 0.0):
+				stores[monster] = 0.0
+	if data.hunger_max > 0.0:
+		var hunger: float = stores.get(monster, clampf(_hunger[monster] / data.hunger_max, 0.0, 1.0))
+		power *= 1.0 + (move.hunger_sate_damage_bonus if move.sates_hunger else data.hunger_damage_bonus) * hunger
+		stores[monster] = 0.0 if move.sates_hunger else minf(hunger + move.hunger_gain / data.hunger_max, 1.0)
+	if _avenges(move):
+		power *= 1.0 + move.avenge_bonus
+	return power
+
+
+# Quanto vale il posto nella raffica: chi apre (Duellista, Overclock e simili) e la
+# posizione di Momento eroico. La classe la dice a parte il combattimento.
+func _forecast_place(monster: int, move: TechniqueData, place: int) -> float:
+	var worth: float = 1.0
+	if place == 0:
+		worth *= 1.0 + move.opener_damage
+		var duelist: PassiveData = _passive_with(monster, PassiveData.Effect.DUELIST)
+		if duelist != null:
+			worth *= 1.0 + duelist.bonus
+	var heroic: PassiveData = _passive_with(monster, PassiveData.Effect.HEROIC_MOMENT)
+	if heroic != null and place + 1 == heroic.count:
+		worth *= 1.0 + heroic.bonus
+	return worth
+
+
+# Riposte: il domatore è appena stato colpito.
+func _avenges(technique: TechniqueData) -> bool:
+	return technique.avenge_bonus > 0.0 and _since_tamer_hit <= technique.avenge_seconds
 
 
 # Quanto batteria, Ardore e Momento eroico allargano l'area della mossa, come fa
@@ -4169,6 +4254,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			if not burst_before.has(property):
 				burst_before[property] = technique.get(property)
 			technique.set(property, technique.get(property) * gem_damage)
+	if _avenges(technique):
+		technique_empowered.emit(slot, 1.0 + technique.avenge_bonus)
 	_burst_launched += 1
 	if _queue_slots.is_empty():
 		_burst_slots = PackedInt32Array()
@@ -4296,6 +4383,12 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
 			_start_dash(monster, a, technique.dash_speed, true)
+	# Ravage: addosso a chi scappa.
+	if technique.pounce_range > 0.0 and origin.distance_to(a) > ARRIVE_DISTANCE:
+		_start_dash(monster, a, technique.dash_speed, true)
+		_leap_from[monster] = origin
+		_leap_height[monster] = technique.leap_height
+		_begin_arc(monster, origin, _dash_target[monster], technique.leap_height)
 
 
 # I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro,
@@ -4310,7 +4403,7 @@ func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vecto
 		if technique.ally != TechniqueData.ALLY_NONE:
 			a = _ally_place(technique.ally)
 		return PackedVector2Array([a, a])
-	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
+	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, _opens_eyes(monster, technique), a, b, horde, _prey)
 	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
 
 
@@ -4688,6 +4781,7 @@ func _refresh_technique(slot: int) -> void:
 	live.burn_damage_per_second = burn_dps if _is_wide() else burn_dps * power
 	live.cooldown = base.cooldown / _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
 	live.attack_range = base.attack_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
+	live.pounce_range = base.pounce_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.radius = base.radius * area
 	live.width = base.width * area
 	live.hit_radius = base.hit_radius * area

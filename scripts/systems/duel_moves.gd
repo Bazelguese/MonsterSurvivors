@@ -137,6 +137,8 @@ var shoved_round: int = 0
 var attack_cut: float = 0.0
 ## Quanto farà in meno il prossimo attacco (Tangle).
 var next_cut: float = 0.0
+## Chi alla prossima mossa che spende le sue tacche le tiene (Wing Frenzy): 1 = sì.
+var keeps: PackedByteArray = PackedByteArray()
 
 
 func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> void:
@@ -145,6 +147,7 @@ func _init(system: DuelSystem, boss_states: DuelStates, counters: DuelLines) -> 
 	lines = counters
 	prepared.resize(system._setup.fighters.size())
 	cheers.resize(system._setup.fighters.size())
+	keeps.resize(system._setup.fighters.size())
 
 
 # --- Preparazioni ---
@@ -316,7 +319,7 @@ func _forecast_opened(cast: Cast, data: DuelMoveData, fighter: int, element: Typ
 func _spending_text(bonus: DuelMoveBonus, fighter: int, number: int) -> String:
 	match bonus.when:
 		When.LINE:
-			return "spende %d %s" % [number, lines.line(fighter).display_name]
+			return "%s %d %s%s" % ["usa" if keeps[fighter] == 1 else "spende", number, lines.line(fighter).display_name, ", senza spenderlo" if keeps[fighter] == 1 else ""]
 		When.HOOKED:
 			return "lo sgancia"
 	var state: int = STATE_OF.get(bonus.when, 0)
@@ -425,7 +428,9 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		life_share += bonus.extra_life_share
 		if data.role == DuelMoveData.Role.CLOSE and bonus.closes_from > 0 and number >= bonus.closes_from:
 			cast.closes = true
-		if not bonus.text_on.is_empty():
+		if bonus.when == When.LINE and bonus.consumes and keeps[fighter] == 1:
+			parts.append(_spending_text(bonus, fighter, number))
+		elif not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
 	# Una mossa ridà sempre meno Focus di quello che costa.
 	cast.focus_back = minf(cast.focus_back, maxf(duel.full_cost(data) - 1.0, 0.0))
@@ -665,7 +670,7 @@ func wasted_reason(fighter: int, data: DuelMoveData) -> String:
 	if not data.strikes() and _sets_trap(data) and _traps_full() and _own_trap(fighter, data.effect_of(Kind.TRAP)) == null:
 		return "già %d trappole in campo" % traps_armed()
 	# Una mossa che serve solo a riempire la meccanica, già piena.
-	if not data.strikes() and data.effects.is_empty() and lines.is_full(fighter):
+	if not data.strikes() and data.is_own_only() and (data.effects.is_empty() or keeps[fighter] == 1) and lines.is_full(fighter):
 		return "%s già al massimo" % lines.line(fighter).display_name
 	return ""
 
@@ -813,7 +818,10 @@ func _state_amount(data: DuelMoveData, extra: int) -> int:
 func _consume(bonus: DuelMoveBonus, fighter: int, own_state: int) -> bool:
 	match bonus.when:
 		When.LINE:
-			lines.spend(fighter)
+			if keeps[fighter] == 1:
+				keeps[fighter] = 0
+			else:
+				lines.spend(fighter)
 		When.HOOKED:
 			hooked_until = 0
 	var state: int = STATE_OF.get(bonus.when, 0)
@@ -912,6 +920,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 			set_cheer(target - 1, effect.amount * power)
 		Kind.SHOVE:
 			_shove(fighter)
+		Kind.KEEP_NOTCHES:
+			keeps[fighter] = 1
 		Kind.WEAKEN:
 			next_cut = maxf(next_cut, DuelStats.firm(effect.amount, power))
 		Kind.SHIELD:

@@ -22,5 +22,7 @@ dash_speed = 45.0
 dash_land_distance = 1.8
 burn_damage_per_second = 3.0
 burn_seconds = 3.0
+avenge_bonus = 1.5
+avenge_seconds = 2.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")

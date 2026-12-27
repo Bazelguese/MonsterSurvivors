@@ -682,6 +682,19 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var stretch_max: float = 0.0
 ## Eye Beam: la resistenza dei nemici non conta.
 @export var ignores_resistance: bool = false
+## Riposte: danno in più (1.5 = x2.5) se il domatore è stato colpito negli ultimi
+## avenge_seconds secondi di gioco. 0 = no.
+@export var avenge_bonus: float = 0.0
+@export var avenge_seconds: float = 0.0
+## Fault Line: la crepa resta a terra tanti secondi; se intanto lo stesso mostro
+## riemerge da una mossa con reopens_cracks (Undermine), colpisce di nuovo con
+## crack_share del danno. 0 = no.
+@export var crack_seconds: float = 0.0
+@export var crack_share: float = 0.5
+@export var reopens_cracks: bool = false
+## Ravage: se davanti, fin qui, ci sono nemici terrorizzati, il mostro gli salta
+## addosso e colpisce lì (LaunchForecast.pounced). 0 = no.
+@export var pounce_range: float = 0.0
 ## Shadow Brood: ogni nemico finito dalle creature le fa restare tanti secondi in
 ## più, fino a feed_max in tutto (0 = no).
 @export var feed_seconds: float = 0.0
@@ -1112,6 +1125,12 @@ func fitted_to(monster: MonsterData, stage: int) -> TechniqueData:
 	copy.type = element
 	copy.effect = way
 	return copy
+
+
+## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
+## farebbe adesso).
+func spends_reserve() -> bool:
+	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
 
 
 ## Vero se si mira un alleato e non i nemici.

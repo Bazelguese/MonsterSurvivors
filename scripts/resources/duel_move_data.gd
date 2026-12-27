@@ -151,3 +151,8 @@ func effect_of(kind: DuelMoveEffect.Kind) -> DuelMoveEffect:
 ## La mossa si posa adesso e colpisce il giro dopo: la scena grande è di allora.
 static func strikes_later(move: TechniqueData) -> bool:
 	return move != null and move.duel != null and move.duel.delayed
+
+
+## Vero se riguarda solo chi la lancia: riempie la sua meccanica (Wing Frenzy).
+func is_own_only() -> bool:
+	return effects.all(func(effect: DuelMoveEffect) -> bool: return effect.kind == DuelMoveEffect.Kind.KEEP_NOTCHES)

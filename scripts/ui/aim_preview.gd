@@ -54,6 +54,9 @@ signal aim_moved(slot: int, a: Vector2, b: Vector2)
 ## Clic di conferma su una mira che non può colpire nessuno (contro il bordo o un
 ## ostacolo): non è partito technique_confirmed e la mira resta aperta.
 signal aim_blocked(slot: int)
+## Mentre si mira una mossa che strappa i rovi: quali prenderebbe (strip_told del
+## combattimento risponde).
+signal strip_asked(slot: int, at: Vector2, reach: float)
 
 const FILL_ALPHA: float = 0.3
 const OUTLINE_ALPHA: float = 0.95
@@ -93,6 +96,7 @@ const MOVE_EPSILON: float = 0.01
 ## misura con cui l'orda scarta il colpo vero).
 const NO_LENGTH: float = 0.0001
 ## Il cerchio attorno all'alleato che si sta per aiutare.
+const STRIP_RING: float = 0.55
 const ALLY_RING: float = 0.9
 ## Veste Elettrico: quanto ci mette la stella a cadere sul punto mirato, quanto
 ## velocemente il cerchio insegue la mira, larghezza del riquadro e del foglietto.
@@ -146,6 +150,11 @@ var _weak_count: int = 0
 var _resist_count: int = 0
 var _reaction_count: int = 0
 var _weak_marks: PackedVector2Array = PackedVector2Array()
+# I rovi che la mossa strapperebbe, i nemici all'amo sotto la mira, quelli terrorizzati.
+var _strip_spots: PackedVector2Array = PackedVector2Array()
+var _strip_growth: float = 0.0
+var _hooked: PackedVector2Array = PackedVector2Array()
+var _prey: PackedVector2Array = PackedVector2Array()
 var _resist_marks: PackedVector2Array = PackedVector2Array()
 # Gli élite dentro l'area mirata (vedi on_aim_elites_changed).
 var _elite_positions: PackedVector2Array = PackedVector2Array()
@@ -235,6 +244,8 @@ func _process(delta: float) -> void:
 	_aim_b = target[1]
 	if links_config != null:
 		aim_moved.emit(_chosen, _aim_a, _aim_b)
+	if technique.strips_brambles:
+		strip_asked.emit(_chosen, _aim_a, technique.radius)
 	var drawn: PackedVector2Array = _drawn_points(_chosen, _aim_a, _aim_b)
 	var a: Vector2 = drawn[0]
 	var b: Vector2 = drawn[1]
@@ -279,7 +290,13 @@ func _drawn_end(slot: int, a: Vector2, b: Vector2) -> Vector2:
 
 # I due punti del disegno di una tecnica mirata da a a b: quelli del lancio vero.
 func _drawn_points(slot: int, a: Vector2, b: Vector2) -> PackedVector2Array:
-	return _kept(slot, drawn_move(slot), a, _drawn_end(slot, a, b))
+	var move: TechniqueData = drawn_move(slot)
+	var end: Vector2 = _drawn_end(slot, a, b)
+	if move.pounce_range > 0.0:
+		# Ravage: il disegno sta dove salterà.
+		var leap: PackedVector2Array = LaunchForecast.pounced(move, a, a, end, _prey)
+		return _kept(slot, move, leap[0], leap[1])
+	return _kept(slot, move, a, end)
 
 
 # I punti di una mossa tenuti nella mappa, con la regola del lancio.
@@ -307,7 +324,7 @@ func _launch_place(slot: int) -> Vector2:
 		var points := PackedVector2Array([a, _drawn_end(earlier, a, areas[earlier][1])])
 		if _tamer_known:
 			# Né Occhi sulle strisce né il lampo a catena spostano chi lancia.
-			points = LaunchForecast.launch_points(move, at, _tamer_pos, false, points[0], points[1], null)
+			points = LaunchForecast.launch_points(move, at, _tamer_pos, false, points[0], points[1], null, _prey)
 		points = LaunchForecast.kept(move, at, points[0], points[1], map_shape, _is_floating(earlier))
 		at = LaunchForecast.home_after(move, at, points[0], points[1])
 	return at
@@ -417,6 +434,8 @@ func aimed_ally() -> int:
 ## Da collegare al segnale technique_chosen della ruota.
 func on_technique_chosen(slot: int) -> void:
 	_chosen = slot
+	_strip_spots = PackedVector2Array()
+	_strip_growth = 0.0
 	# Chi stava saltando può essere atterrato: lo ridice la previsione.
 	_launch_from.clear()
 	_aim_ready = false
@@ -650,6 +669,11 @@ func _draw_overlay() -> void:
 		var feet: Vector3 = TerrainData.ground(terrain, _elite_positions[k])
 		if not camera.is_position_behind(feet) and view.has_point(camera.unproject_position(feet)):
 			_draw_stagger_row(camera.unproject_position(feet) + Vector2(0.0, STAGGER_BELOW), _elite_staggers[k], _elite_maxes[k], _elite_weak[k] == 1)
+	if _techniques[_chosen].hooked_damage_multiplier > 1.0:
+		# Clamp Down: chi è all'amo prende molto di più.
+		for p: Vector2 in _hooked:
+			if _mark_visible(camera, p, view):
+				_draw_hooked_mark(_mark_on_screen(camera, p), _techniques[_chosen].hooked_damage_multiplier)
 	_draw_card(camera)
 
 
@@ -665,7 +689,9 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 # e coni il contorno che brilla e le frecce che corrono; la stella cade sul punto.
 func _draw_electric_area(camera: Camera3D) -> void:
 	var technique: TechniqueData = drawn_move(_chosen)
-	var end: Vector2 = _drawn_points(_chosen, _aim_a, _aim_b)[1]
+	var drawn: PackedVector2Array = _drawn_points(_chosen, _aim_a, _aim_b)
+	var start: Vector2 = drawn[0] if technique.pounce_range > 0.0 else _aim_a
+	var end: Vector2 = drawn[1]
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
@@ -678,6 +704,10 @@ func _draw_electric_area(camera: Camera3D) -> void:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): i tre anelli lì.
 		if technique.radius > 0.0:
 			ElectricUi.ground_rings(_overlay, camera, monster, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+		if technique.strips_brambles:
+			# I rovi che strapperebbe si accendono.
+			for spot: Vector2 in _strip_spots:
+				ElectricUi.trace(_overlay, ElectricUi.ground_arc(camera, spot, STRIP_RING, 0.0, grow, terrain), tint.lightened(0.35), 2.5, 0.8)
 		return
 	var reach: PackedVector2Array = ElectricUi.ground_circle(camera, monster, technique.attack_range, 120, terrain)
 	for k: int in range(0, reach.size(), 3):
@@ -692,13 +722,13 @@ func _draw_electric_area(camera: Camera3D) -> void:
 				# Il mezzo, dove il colpo pesa di più.
 				ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius * technique.center_share, tint, grow, _aim_age * 1.2, 1.0, terrain)
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
-			var direction: Vector2 = (end - _aim_a).normalized() if _aim_a.distance_to(end) > 0.001 else Vector2.UP
-			var length: float = _aim_a.distance_to(end) * grow
+			var direction: Vector2 = (end - start).normalized() if start.distance_to(end) > 0.001 else Vector2.UP
+			var length: float = start.distance_to(end) * grow
 			var edge: PackedVector2Array
 			if technique.shape == TechniqueData.Shape.LINE:
-				edge = GroundShapes.strip_points(_aim_a, _aim_a + direction * length, technique.width)
+				edge = GroundShapes.strip_points(start, start + direction * length, technique.width)
 			else:
-				edge = GroundShapes.sector_points(_aim_a, direction, length, technique.angle_degrees)
+				edge = GroundShapes.sector_points(start, direction, length, technique.angle_degrees)
 			var screen: PackedVector2Array = _project(camera, GroundShapes.denser(edge, terrain))
 			if screen.size() > 1:
 				screen.append(screen[0])
@@ -707,7 +737,7 @@ func _draw_electric_area(camera: Camera3D) -> void:
 			var side: Vector2 = direction.orthogonal() * minf(technique.width if technique.shape == TechniqueData.Shape.LINE else 1.0, 1.2) * 0.35
 			for n: int in 3:
 				var u: float = fposmod(_aim_age * 0.8 + n / 3.0, 1.0)
-				var tip: Vector2 = _aim_a + direction * length * u
+				var tip: Vector2 = start + direction * length * u
 				var back: Vector2 = tip - direction * 0.45
 				var alpha: float = sin(u * PI)
 				var chevron: PackedVector2Array = _project(camera, PackedVector2Array([back + side, tip, back - side]))
@@ -732,6 +762,12 @@ func _mark_visible(camera: Camera3D, p: Vector2, view: Rect2) -> bool:
 
 
 # Debole: una stella a quattro punte che brilla d'oro (questa tecnica lo manda a terra).
+func _draw_hooked_mark(at: Vector2, times: float) -> void:
+	var said: String = "x%s" % _number(times)
+	var width: float = ElectricUi.text_width(ElectricUi.title_font(), said, 30)
+	ElectricUi.say(_overlay, at + Vector2(-width * 0.5, -MARK_SIZE * 1.6), said, 30, ElectricUi.style().white, NOTE_WEAK, 0.0, 2.0)
+
+
 func _draw_weak_mark(at: Vector2) -> void:
 	# Ogni stella brilla col suo tempo, dato da dove sta.
 	var twinkle: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008 + at.x * 0.05)
@@ -813,6 +849,7 @@ func card_lines() -> Array:
 			row = longer
 	if row != "":
 		lines.append([row, 19, ElectricUi.style().black])
+	lines.append_array(_now_lines())
 	if technique.helps_ally():
 		lines.append(["Nessuno da aiutare" if _ally == TechniqueData.ALLY_NONE else "Per %s" % _ally_name(), 24, NOTE_RESIST if _ally == TechniqueData.ALLY_NONE else ElectricUi.style().black])
 	elif _area_active and _aims_at_nobody():
@@ -834,6 +871,47 @@ func card_lines() -> Array:
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 20, NOTE_RESIST])
 	return lines
+
+
+# Quanto farebbe la mossa adesso, con quello che il mostro ha da parte: solo per
+# quelle che dipendono da una riserva (ardore, battito, batteria, carica, fame,
+# rovi) o dal momento (Riposte).
+func _now_lines() -> Array:
+	var out: Array = []
+	var forecast: LaunchForecast = (_planned[_chosen] as TechniqueData).forecast if _planned.has(_chosen) else null
+	if forecast == null:
+		return out
+	var technique: TechniqueData = drawn_move(_chosen)
+	var power: float = forecast.power
+	if technique.strips_brambles:
+		var count: int = _strip_spots.size()
+		power *= 1.0 + technique.strip_damage_bonus * _strip_growth
+		out.append(["Strappa %d %s" % [count, "rovo" if count == 1 else "rovi"], 20, ElectricUi.style().black])
+	if technique.spends_reserve():
+		out.append(["Adesso: %d danni (x%s)" % [roundi(technique.damage * power), _number(snappedf(power, 0.1))], 24, NOTE_WEAK if power > 1.0 else ElectricUi.style().black])
+	elif technique.avenge_bonus > 0.0:
+		var ready: bool = forecast.avenges
+		out.append(["Domatore colpito: x%s" % _number(1.0 + technique.avenge_bonus) if ready else "Domatore non colpito da poco", 22, NOTE_WEAK if ready else NOTE_RESIST])
+	if forecast.leaves_zone:
+		out.append(["La fame lo farà uscire dalla sua zona", 20, NOTE_RESIST])
+	return out
+
+
+## Da collegare al segnale strip_told del combattimento.
+func on_strip_told(slot: int, spots: PackedVector2Array, growth: float) -> void:
+	if slot == _chosen:
+		_strip_spots = spots
+		_strip_growth = growth
+
+
+## Da collegare al segnale terrified_changed dell'orda.
+func on_terrified_changed(positions: PackedVector2Array) -> void:
+	_prey = positions
+
+
+## Da collegare al segnale aim_hooked_changed dell'orda.
+func on_aim_hooked_changed(positions: PackedVector2Array) -> void:
+	_hooked = positions
 
 
 func _ally_name() -> String:

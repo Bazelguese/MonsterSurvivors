@@ -115,6 +115,9 @@ signal brambles_maxed(source: int)
 ## Unfurl ha strappato count rovi del mostro source, cresciuti in media
 ## growth (0 = appena nati, 1 = al massimo).
 signal brambles_stripped(source: int, count: int, growth: float)
+## Risposta a on_strip_asked: dove sono i rovi che la mossa slot strapperebbe
+## adesso, e quanto sono cresciuti in media (0-1).
+signal strip_told(slot: int, spots: PackedVector2Array, growth: float)
 ## Fiori di spine: un fiore è sbocciato in center (resta al massimo seconds
 ## secondi di gioco), e il fiore id non c'è più (popped = è scoppiato).
 signal flower_bloomed(id: int, center: Vector2, seconds: float, color: Color)
@@ -382,6 +385,8 @@ var _recoils: Array = []
 # I colpi che tornano indietro (Feather Dart, Tail Sweep). Ogni voce: [secondi che
 # mancano, forma, a, b, misura, colpo, mossa, mostro da seguire (-1 = nessuno)].
 var _returns: Array = []
+## Le crepe ancora a terra (Fault Line): [secondi, da, a, larghezza, colpo, mossa].
+var _cracks: Array = []
 # Passo M26: gli scoppi del Finale che arrivano dopo (l'arrivo di uno scatto).
 # Ogni voce: [secondi che mancano, centro, raggio, colpo, colore].
 var _end_bursts: Array = []
@@ -566,6 +571,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			if technique.effect == TechniqueData.Effect.DAMAGE:
 				_water_extras(technique, shape, a, b, size, attack, monster)
 				_plan_return(technique, shape, a, b, size, attack, monster)
+				_leave_crack(technique, a, b, size, attack)
 			# Passo M26: la Scia e il Finale degli scatti e delle linee.
 			_air_extras(technique, shape, start, b, size, attack)
 			# Passo M27: la Scia e il Finale degli scatti del Metallo.
@@ -1103,8 +1109,8 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## Da collegare al segnale technique_empowered della squadra, che arriva
 ## appena prima che la tecnica parta (Voltaggio elevato).
 func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
+	_empowered_multiplier = damage_multiplier * (_empowered_multiplier if _empowered_slot == slot else 1.0)
 	_empowered_slot = slot
-	_empowered_multiplier = damage_multiplier
 
 
 ## Da collegare al segnale charge_stopped dell'orda, che arriva mentre lo scatto
@@ -1443,6 +1449,9 @@ func _update_leaps(sim_delta: float) -> void:
 			continue
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], _move_sheet(leap[3]))
+		var landed: AttackInfo = leap[3]
+		if landed.technique != null and landed.technique.reopens_cracks:
+			_reopen_cracks(landed.source)
 		if not (leap[4] as Array).is_empty():
 			_add_burn(leap[4], TechniqueData.Vfx.AUTO)
 
@@ -2750,6 +2759,7 @@ func _update_water(sim_delta: float) -> void:
 	_update_sweeps(sim_delta)
 	_update_recoils(sim_delta)
 	_update_returns(sim_delta)
+	_update_cracks(sim_delta)
 
 
 # Le pozze: la cura a scatti a chi è dentro; finita la pozza, il Finale.
@@ -2879,6 +2889,45 @@ func _plan_return(technique: TechniqueData, shape: TechniqueData.Shape, a: Vecto
 		# La piuma resta piantata in fondo: si vede da dove tornerà.
 		if shape == TechniqueData.Shape.LINE:
 			ground_area_started.emit(TechniqueData.Shape.CIRCLE, pieces[p + 1], pieces[p + 1], PLANTED_SIZE, technique.return_seconds, technique.type.color, TechniqueData.Vfx.SPIKES, null)
+
+
+# Fault Line: la crepa resta a terra; se il suo mostro riemerge si riapre.
+func _leave_crack(technique: TechniqueData, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if technique.crack_seconds <= 0.0:
+		return
+	_cracks.append([technique.crack_seconds, a, b, size, attack.with_damage(attack.damage * technique.crack_share), technique])
+	ground_area_started.emit(TechniqueData.Shape.LINE, a, b, size, technique.crack_seconds, technique.type.color, TechniqueData.Vfx.CRACKS, null)
+
+
+func _update_cracks(sim_delta: float) -> void:
+	for k: int in range(_cracks.size() - 1, -1, -1):
+		_cracks[k][0] -= sim_delta
+		if _cracks[k][0] <= 0.0:
+			_cracks.remove_at(k)
+
+
+func _reopen_cracks(monster: int) -> void:
+	for k: int in range(_cracks.size() - 1, -1, -1):
+		var crack: Array = _cracks[k]
+		var attack: AttackInfo = crack[4]
+		if attack.source != monster:
+			continue
+		_cracks.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.LINE, crack[1], crack[2], crack[3], attack)
+		hit_area_shown.emit(TechniqueData.Shape.LINE, crack[1], crack[2], crack[3], (crack[5] as TechniqueData).type.color, TechniqueData.Vfx.CRACKS, (crack[5] as TechniqueData).vfx_sheet)
+
+
+## Da collegare al segnale strip_asked della mira: quali rovi del mostro
+## strapperebbe adesso una mossa come Unfurl, e quanto sono cresciuti.
+func on_strip_asked(slot: int, at: Vector2, reach: float) -> void:
+	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else AttackInfo.SOURCE_NONE
+	var spots: PackedVector2Array = PackedVector2Array()
+	var grown: float = 0.0
+	for bramble: Bramble in _brambles:
+		if bramble.source == monster and _bramble_touches(bramble, at, at, reach):
+			spots.append((bramble.burn[0] as Vector2).lerp(bramble.burn[1], 0.5))
+			grown += float(bramble.level) / bramble.data.bramble_growth_steps
+	strip_told.emit(slot, spots, grown / spots.size() if not spots.is_empty() else 0.0)
 
 
 func _update_returns(sim_delta: float) -> void:

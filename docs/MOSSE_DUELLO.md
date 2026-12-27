@@ -304,7 +304,7 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Talpa | Undermine | P | Chiude | Danno 40, **+7 per tacca di carica**, che si spende. Se il boss è a terra, un altro ×1,1 |
 | Lumaca | Unfurl | M | Chiude | Danno 10, **+13 per rovo strappato**. Con almeno 3 rovi fa anche spinta |
 | Lumaca | Frond Fan | M | Prepara | 5 foglie da 5; **+3 rovi** |
-| Colibrì | Wing Frenzy | L | Prepara | Battito al massimo. Nessun danno |
+| Colibrì | Wing Frenzy | L | Prepara | Battito al massimo, e il prossimo Heartpiercer lo usa **senza spenderlo**. Nessun danno |
 | Colibrì | Heartpiercer | P | Chiude | Danno 40, trapassa, **+10 per tacca di battito**, che si spende. +35% se il boss è confuso o stordito |
 | Lemure | Blow a Fuse | M | Chiude | Danno 12, **+14 per tacca di batteria**, che si svuota. Con almeno 3 tacche lascia due cariche |
 | Lemure | Stormcatcher | P | Prepara | 2 fulmini da 12 adesso e 2 all'inizio dei tuoi prossimi 2 turni; ogni gruppo dà +1 batteria |
