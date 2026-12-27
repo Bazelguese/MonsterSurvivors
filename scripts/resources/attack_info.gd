@@ -172,6 +172,18 @@ var affinity: float = 1.0
 ## finale (vedi le costanti SOURCE_ in cima). Le aree a terra e il danno nel
 ## tempo lo ereditano.
 var source: int = SOURCE_NONE
+## Più danno (strong_bonus = +80%: 0.8) a chi è già messo male in un certo modo;
+## con strong_spends quello che lo indeboliva finisce col colpo.
+var strong_against: TechniqueData.Strong = TechniqueData.Strong.NONE
+var strong_bonus: float = 0.0
+var strong_spends: bool = false
+## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
+var mark_uses: int = 1
+## Bagna ognuno una volta sola: chi ha già preso il segno da questa pioggia
+## (stesso numero) non lo riprende. 0 = ogni volta.
+var mark_once: int = 0
+## La spinta li porta tutti nello stesso punto, a knockback dall'inizio del cono.
+var gathers: bool = false
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -290,6 +302,12 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.affinity = affinity
 	copy.source = source
+	copy.strong_against = strong_against
+	copy.strong_bonus = strong_bonus
+	copy.strong_spends = strong_spends
+	copy.mark_uses = mark_uses
+	copy.mark_once = mark_once
+	copy.gathers = gathers
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

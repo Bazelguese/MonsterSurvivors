@@ -5348,3 +5348,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Controllato: 160 duelli automatici con gli stessi semi danno risultati identici riga per riga a prima.
 - Un difetto venuto fuori togliendolo: con gli attacchi dello Squalo il boss nell'allarme si fermava più indietro del dovuto, perché il conto teneva ancora l'altezza da terra del vecchio sprite. Ora arriva vicino come con gli altri set, e se i suoi occhi finiscono sotto i foglietti in alto a destra la camera guarda un po' più in su (`alarm_eyes_corner` in `duel_stage.tres`).
 - Aperto: gli fps nella tana e nel duello sul PC di Davide.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse d'Acqua riviste
+
+- Deciso da Davide: "Continua smettila di chiedermelo". N7 va avanti elemento dopo elemento senza fermarsi; il giudizio lo dà quando gli va.
+- Fatto: le otto mosse d'Acqua funzionano come nelle schede (`nuovo_sistema/mosse_di_acqua.md`), nell'orda e nel duello. A rallentare è solo Sea Spray, che non fa più danno e lascia quasi fermi; Water Jet punisce chi è rallentato o fermo; Rogue Wave ammucchia tutti nello stesso punto; Ripple lascia un segno che vale per due reazioni; Downpour è una nuvola che segue un nemico; Bubble Guard si mette su chi si vuole, anche un mostro; Hot Spring cura anche i mostri ed Ebb Tide ridà la vita anche a loro.
+- Nuovo nel duello: il foglietto "segno: Acqua ×2" accanto al boss. Ebb Tide non chiude più.
+- La nuvola di Downpour ha un disegno suo; quello di prima riempiva tutto il pavimento.
+- Scelte di Claude, da confermare: tutti i numeri; la Forma di Downpour, che era "una striscia", con la nuvola che segue non aveva più senso: ora sono due nuvole più piccole.
+- Da guardare quando si rifà la curva dei livelli: una medusa cresciuta tutta in Area allarga le sue mosse fino a tre volte.

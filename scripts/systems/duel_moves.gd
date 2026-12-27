@@ -764,7 +764,7 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> vo
 		if bonus.consumes:
 			ate_state = _consume(bonus, fighter, state) or ate_state
 	# Con "Stesso elemento" non scatta la reazione.
-	duel._mark_or_react(element, not duel._orders.changes_element(data))
+	duel._mark_or_react(element, not duel._orders.changes_element(data), data.mark_uses)
 	duel.emit_boss_hp()
 	if duel.is_over():
 		return
@@ -878,6 +878,8 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int) -> v
 				placed.append(_place(effect, fighter, choice))
 		Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.CRYSTALS, Kind.HEAL_LATER, Kind.PARRY_FOCUS, Kind.PARRY_SHOCK, Kind.TAMER_RIPOSTE:
 			placed.append(_place(effect, fighter, choice))
+			if effect.at_once:
+				duel.heal_all(minf(effect.amount * power, 1.0))
 		Kind.BARRIER:
 			placed.append(_place(effect, fighter, choice))
 			duel.barrier_changed.emit(barrier_life())

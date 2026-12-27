@@ -649,7 +649,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["common/spallata", "common/stuzzica", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:
@@ -758,7 +758,7 @@ func _check_again(moves: Dictionary) -> void:
 				continue
 			found += 1
 			await _check_strikes_again(title, move, effect)
-	_check("le mosse che si rivedono nei turni dopo sono 14", found == 14, "%d" % found)
+	_check("le mosse che si rivedono nei turni dopo sono 13", found == 13, "%d" % found)
 	# Una mossa che cresce si allarga ogni volta.
 	var wildfire: TechniqueData = moves["fire/wildfire"]
 	await _open(3, null)

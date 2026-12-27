@@ -689,9 +689,9 @@ const TABLE: Dictionary = {
 	"fire/flame_lance": [L, PUSH, 18], "fire/blaze_trail": [M, PREP, 0], "fire/lava_flow": [M, PREP, 0],
 	"fire/wildfire": [P, PREP, 0], "fire/powder_keg": [P, CLOSE, 0],
 	"signatures/riposte": [L, PREP, 14], "signatures/fleche": [P, CLOSE, 40],
-	"water/water_jet": [L, PUSH, 18], "water/sea_spray": [L, PREP, 8], "water/ripple": [L, PUSH, 12],
+	"water/water_jet": [L, PUSH, 18], "water/sea_spray": [L, PREP, 0], "water/ripple": [L, PUSH, 14],
 	"water/rogue_wave": [M, PUSH, 28], "water/downpour": [M, PUSH, 16], "water/bubble_guard": [L, PREP, 0],
-	"water/hot_spring": [M, PREP, 0], "water/ebb_tide": [P, CLOSE, 0],
+	"water/hot_spring": [M, PREP, 0], "water/ebb_tide": [P, PUSH, 0],
 	"signatures/transfix": [M, PREP, 0], "signatures/maelstrom": [M, PREP, 12],
 	"earth/tremor": [L, PREP, 8], "earth/boulder_toss": [M, CLOSE, 28], "earth/ground_pound": [M, CLOSE, 20],
 	"earth/sinkhole": [M, PREP, 15], "earth/crystal_shower": [M, PREP, 28], "earth/upheaval": [P, PREP, 45],
@@ -922,15 +922,21 @@ func _check_water() -> void:
 	_check(_states().is_waiting(S.SLOW), "Sea Spray: il rallentato vale anche per il turno dopo")
 	_same(_use(0, 2), 28, "Rogue Wave: danno")
 	_same(_duel._stagger, 2, "Rogue Wave su un boss rallentato: la spinta vale doppio")
-	_with(MEDUSA, ["water/sea_spray"], 0.0, 1, [], 15.0)
-	_use(0, 1)
-	_defense = "parry"
+	_with(MEDUSA, ["water/sea_spray"])
+	_same(_use(0, 1), 0, "Sea Spray: niente danno")
+	_check(_duel._mark == null and _states().has(S.SLOW), "Sea Spray: rallenta e non lascia il segno")
+	# Ripple: il segno vale per due reazioni, la seconda a metà.
+	_with(MEDUSA, ["water/ripple", "water/downpour"], 0.0, 1, ["fire/flare", "lightning/skybolt"])
+	_duel.chart.reactions = CHART.reactions
+	_same(_use(0, 1), 14, "Ripple: un colpo solo")
+	_check(_duel._mark_uses == 2 and _duel._mark != null and not _states().has(S.SLOW), "Ripple: segno per due reazioni, senza rallentare")
+	var before: int = _count("reaction_triggered")
+	_use(1, 1)
+	_check(_count("reaction_triggered") == before + 1 and _duel._mark != null and _duel._mark_uses == 1 and is_equal_approx(_duel._mark_worth, 0.5), "Ripple: dopo la prima reazione il segno resta, e la prossima vale metà")
 	_next_round()
-	_same(_duel._focus, 82.0, "Sea Spray: sei parate da 8 + 4, più 10 di inizio turno")
+	_use(1, 2)
+	_check(_count("reaction_triggered") == before + 2 and _duel._mark == null, "Ripple: dopo la seconda il segno se ne va")
 	_with(MEDUSA, ["water/ripple", "water/downpour"])
-	_use(0, 1)
-	_same(_next_round(), 12, "Ripple: l'anello torna")
-	_same(_next_round(), 0, "una volta sola")
 	_use(0, 2)
 	_same(_next_round(), 16, "Downpour: altre due gocce")
 	_same(_next_round(), 16, "e altre due al turno dopo")
@@ -942,17 +948,15 @@ func _check_water() -> void:
 	_duel._life[1] = 0.0
 	_duel._fighter_down[1] = 1
 	_next_round()
-	_use(0, 2, 2)
-	_check(_duel.is_fighter_down(1) and _duel._state == DuelSystem._State.TARGETING, "Hot Spring: su un KO non si può usare")
-	_duel._life[0] -= 1.0
-	_duel.on_support_target_chosen(1)
+	_use(0, 2)
 	_check(_duel.is_fighter_down(1), "Hot Spring: chi è a terra ci resta")
+	_same(_duel._tamer_hp, 56, "Hot Spring: cura tutti del 6% adesso")
 	_next_round()
-	_same(_duel._tamer_hp, 55, "Hot Spring: al turno dopo cura tutti del 5%")
+	_same(_duel._tamer_hp, 62, "Hot Spring: e al turno dopo")
 	_next_round()
-	_same(_duel._tamer_hp, 60, "e anche a quello dopo")
+	_same(_duel._tamer_hp, 68, "e anche a quello dopo")
 	_next_round()
-	_same(_duel._tamer_hp, 60, "poi basta")
+	_same(_duel._tamer_hp, 68, "poi basta")
 	_with(MEDUSA, ["water/ebb_tide"])
 	_row(0)
 	_check(_usable[1] == 0, "Ebb Tide: senza vita persa non si usa (%s)" % _notes[1])
@@ -962,7 +966,7 @@ func _check_water() -> void:
 	_next_round()
 	_check(_duel._tamer_hp < 100 and _duel.is_fighter_down(1), "(prova: il domatore è ferito, la tartaruga è KO)")
 	_row(0)
-	_check(_closes[1] == 1, "Ebb Tide: ora la riga si accende (%s)" % _notes[1])
+	_check(_usable[1] == 1 and _closes[1] == 0, "Ebb Tide: ora si può usare, e non chiude (%s)" % _notes[1])
 	_use(0, 1)
 	_check(_duel._tamer_hp == 100 and not _duel.is_fighter_down(1) and is_equal_approx(_duel._life[1], _duel._max_life[1] * _duel.config.revive_life_share), "Ebb Tide: tutta la vita persa torna, e chi è andato KO si rialza con un quarto della vita")
 	_check(not _duel._can_act(1), "Ebb Tide: chi si è rialzato in questo giro non agisce")

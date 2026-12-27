@@ -30,7 +30,7 @@ parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 [resource]
 script = ExtResource("1")
 weight = 2
-role = 2
+role = 1
 text = "Domatore e mostri recuperano la vita persa nell'ultimo turno del boss. Chi è appena caduto si rialza con un quarto della vita."
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 effects = Array[ExtResource("3")]([SubResource("effect_1")])

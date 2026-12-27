@@ -175,6 +175,8 @@ signal stagger_changed(hits: int, maximum: int)
 signal boss_downed(down: bool)
 ## Il segno che il boss ha addosso (null = nessuno).
 signal mark_changed(element: TypeData)
+## Quante reazioni fa ancora il segno che c'è (Ripple: 2).
+signal mark_depth_changed(uses: int)
 ## È scattata una reazione: quanto danno ha fatto e che effetto lascia
 ## (DuelReactionRule.Effect).
 signal reaction_triggered(reaction: ReactionData, damage: int, effect: int)
@@ -362,6 +364,9 @@ var _mark_until_round: int = 0
 ## L'Affinità di chi ha lasciato il segno; quella della coppia per vulnerabile e
 ## bruciatura delle reazioni, e i turni in più da frastornato.
 var _mark_power: float = 1.0
+## Quante reazioni fa ancora il segno (Ripple: 2) e quanto vale la prossima.
+var _mark_uses: int = 1
+var _mark_worth: float = 1.0
 var _vulnerable_power: float = 1.0
 var _burn_power: float = 1.0
 var _dazed_more: int = 0
@@ -3065,19 +3070,24 @@ func _give_notches() -> void:
 # Il colpo di elemento element: se è una mossa e il boss ha il segno di un
 # altro elemento scatta la reazione (e il segno si consuma), altrimenti lascia
 # il suo segno.
-func _mark_or_react(element: TypeData, is_move: bool) -> void:
+func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1) -> void:
 	var reaction: ReactionData = _reaction_with_mark(element) if is_move else null
 	if reaction == null:
-		_set_mark(element, _actor)
+		_set_mark(element, _actor, uses)
 		return
 	# Conta la coppia: chi ha lasciato il segno e chi la fa scattare.
-	var power: float = _stats.pair(_mark_power, _actor)
+	var power: float = _stats.pair(_mark_power, _actor) * _mark_worth
 	var damage: int = roundi(config.reaction_damage * power * _side_multiplier() * _relics.reaction_times())
 	hurt_boss(damage)
-	_mark = null
-	if _relics.keeps_mark():
+	_mark_uses -= 1
+	if _mark_uses > 0:
+		# Bagnato a fondo: il segno resta per un'altra reazione, che vale metà.
+		_mark_worth *= config.second_time_share
+		mark_depth_changed.emit(_mark_uses)
+	elif _relics.keeps_mark():
 		_set_mark(element, _actor)
 	else:
+		_mark = null
 		mark_changed.emit(_mark)
 	var effect: DuelReactionRule.Effect = _reaction_effect(reaction)
 	match effect:
@@ -3096,13 +3106,17 @@ func _mark_or_react(element: TypeData, is_move: bool) -> void:
 
 
 # who = il mostro che lo lascia (-1 = nessuno di loro: vale come uno nella media).
-func _set_mark(element: TypeData, who: int = -1) -> void:
+func _set_mark(element: TypeData, who: int = -1, uses: int = 1) -> void:
 	if element == null:
 		return
+	if _mark != element or uses >= _mark_uses:
+		_mark_uses = uses
+		_mark_worth = 1.0
 	_mark = element
 	_mark_power = _stats.affinity(who)
 	_mark_until_round = _round + 1
 	mark_changed.emit(_mark)
+	mark_depth_changed.emit(_mark_uses)
 
 
 # La reazione che un colpo di elemento element farebbe col segno di adesso.

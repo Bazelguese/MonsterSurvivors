@@ -43,5 +43,6 @@ shape = 3
 vfx_sheet = ExtResource("vfx_own")
 effect = 4
 duration = 3.0
+ally_target = 3
 duel = ExtResource("duel_version")
 character = ExtResource("character")

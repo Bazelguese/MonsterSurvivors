@@ -165,6 +165,9 @@ enum AllyTarget { NONE, MATE, HURT, STANDING }
 ## Chi è stato scelto (ally): il domatore, o nessuno; da 0 in su è il mostro.
 const ALLY_TAMER: int = -1
 const ALLY_NONE: int = -2
+## Contro chi una mossa fa più male (strong_against). HELD: rallentato, stordito
+## o fermo in una trappola (non chi è lento di suo).
+enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro. Per le mosse del
@@ -884,6 +887,20 @@ const ALLY_NONE: int = -2
 ## Powder Keg: se un'altra mossa del suo elemento tocca la carica prima del
 ## tempo, scoppia subito.
 @export var sparks_early: bool = false
+## Fa strong_bonus di danno in più (0.8 = +80%) a chi è già messo così; con
+## strong_spends quello che lo indeboliva finisce (Water Jet, Downdraft...).
+@export var strong_against: Strong = Strong.NONE
+@export var strong_bonus: float = 0.0
+@export var strong_spends: bool = false
+## Ripple: il segno resta per tante reazioni; dalla seconda valgono metà.
+@export var mark_uses: int = 1
+## Rogue Wave: la spinta porta tutti nello stesso punto, a knockback_distance dal
+## mostro, invece di spingere ognuno per conto suo.
+@export var gathers: bool = false
+## Downpour: la pioggia sta sopra un nemico e lo segue; se cade passa al più
+## vicino. Bagna ognuno una volta sola. clouds: quante nuvole, su nemici diversi.
+@export var follows_enemy: bool = false
+@export var clouds: int = 1
 
 @export_group("Mosse comuni")
 ## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).

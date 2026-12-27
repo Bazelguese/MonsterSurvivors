@@ -383,7 +383,7 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			# la striscia: Forma di Downpour). Quella che segue il domatore la
 			# fa rivedere il combattimento dov'è (passo M21); il fantasma la mostra.
 			play(technique.shape, a, b, size, color, _launch_vfx(technique))
-			if not technique.follows_tamer or ghost:
+			if (not technique.follows_tamer and not technique.follows_enemy) or ghost:
 				if technique.shape == TechniqueData.Shape.LINE:
 					on_ground_area_started(TechniqueData.Shape.LINE, a, b, size, technique.duration, color, TechniqueData.Vfx.CRACKS)
 				else:
@@ -783,6 +783,9 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 			# Forme di Downpour) non sta nel suo disegno: vale il modo solito.
 			if technique.follows_tamer or technique.shape == TechniqueData.Shape.LINE:
 				return false
+			# La nuvola sopra un nemico la fa rivedere il combattimento, dov'è.
+			if technique.follows_enemy and not ghost:
+				return _index.has(sheet)
 	# Una Forma può aver cambiato la mira della mossa: un disegno fatto per un
 	# cono o una linea non sa stare attorno al mostro. Vale il modo solito.
 	if sheet.flat and (sheet.angle_degrees > 0.0 or sheet.width > 0.0) and a.distance_squared_to(b) < 0.0001:

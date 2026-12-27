@@ -82,6 +82,9 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## o fa scattare la reazione con quello che c'è già. Niente Squilibrio né stato.
 @export var leaves_mark: bool = false
 
+## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
+@export var mark_uses: int = 1
+
 @export_group("Stato")
 ## Lascia lo stato del suo elemento (solo se colpisce).
 @export var leaves_state: bool = true

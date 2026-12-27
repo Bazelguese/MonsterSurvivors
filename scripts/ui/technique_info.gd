@@ -19,6 +19,13 @@ const STATE_WORDS: Dictionary = {
 	TypeData.ElementState.ARMOR_BROKEN: "rompe l'armatura",
 	TypeData.ElementState.CORRUPTED: "corrompe",
 }
+## A chi una mossa fa più male (TechniqueData.strong_against).
+const STRONG_WORDS: Dictionary = {
+	TechniqueData.Strong.HELD: "rallentato, stordito o fermo in una trappola",
+	TechniqueData.Strong.CONFUSED: "confuso",
+	TechniqueData.Strong.ARMOR_BROKEN: "con l'armatura rotta",
+	TechniqueData.Strong.CORRUPTED: "corrotto",
+}
 
 
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
@@ -42,7 +49,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.STUN:
 			parts.append("stordisce %s s" % _number(technique.stun_seconds))
 		TechniqueData.Effect.KNOCKBACK:
-			parts.append("respinge")
+			parts.append("li porta tutti nello stesso punto" if technique.gathers else "respinge")
 		TechniqueData.Effect.PULL:
 			if technique.grab_count > 0:
 				if technique.grab_count == 1:
@@ -58,7 +65,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.mend_haste > 0.0:
 				parts.append("chi è curato corre il %d%% più in fretta per %s s" % [roundi(technique.mend_haste * 100.0), _number(technique.mend_haste_seconds)])
 		TechniqueData.Effect.SHIELD when technique.helps_ally():
-			parts.append("scudo a chi scegli: assorbe il %d%% della sua vita, per %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
+			if technique.shield_share > 0.0:
+				parts.append("scudo a chi scegli: assorbe il %d%% della sua vita, per %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
+			else:
+				parts.append("%s chi scegli per %s s" % ["niente può ferire" if technique.guard_share >= 1.0 else "toglie il %d%% del danno a" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
+			if technique.shield_hits > 0:
+				parts.append("para %d colp%s" % [technique.shield_hits, "o" if technique.shield_hits == 1 else "i"])
 			if technique.break_push > 0.0:
 				parts.append("rotto, spinge via chi è vicino")
 		TechniqueData.Effect.SHIELD:
@@ -69,11 +81,11 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("para %d colp%s" % [technique.shield_hits, "o" if technique.shield_hits == 1 else "i"])
 		TechniqueData.Effect.HEAL_AND_SCALD:
 			if technique.duration > 0.0:
-				parts.append("pozza sotto il domatore per %s s: dentro cura il %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
+				parts.append("pozza sotto il domatore per %s s: cura lui e i mostri dentro del %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
 			else:
 				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
 		TechniqueData.Effect.REWIND:
-			parts.append("torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
+			parts.append("a domatore e mostri torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
@@ -137,7 +149,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	var state: String = STATE_WORDS.get(element_state, "") if not technique.only_grows_burn else ""
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
-	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:
+	if state != "" and technique.effect != TechniqueData.Effect.HEAL_AND_SCALD and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:
 		parts.append(state)
 	if technique.battery_per_hit > 0:
 		parts.append("ogni nemico preso carica la batteria")
@@ -220,6 +232,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("si allarga a ogni nemico che ci cade dentro (fino a x%s)" % _number(1.0 + technique.catch_growth_max))
 	if technique.sparks_early:
 		parts.append("un'altra mossa del suo elemento la fa scoppiare subito")
+	if technique.strong_bonus > 0.0:
+		parts.append("+%d%% di danno a chi è %s%s" % [roundi(technique.strong_bonus * 100.0), STRONG_WORDS[technique.strong_against], ", e quello finisce" if technique.strong_spends else ""])
+	if technique.mark_uses > 1:
+		parts.append("il segno vale per %d reazioni (la seconda a metà)" % technique.mark_uses)
+	if technique.follows_enemy and not technique.follows_tamer:
+		parts.append("%s un nemico; se cade passa al più vicino" % ("sta sopra" if technique.clouds < 2 else "%d nuvole, ognuna sopra" % technique.clouds))
 	if technique.follows_caster:
 		parts.append("segue il mostro")
 	if technique.finale_fire > 0.0:

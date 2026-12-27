@@ -593,51 +593,63 @@ class Bubble(Effect):
 
 
 class Rain(Effect):
-    """Diluvio: scrosci di pioggia su un'area grande, con gli schizzi dove cadono le gocce."""
+    """Downpour: una nuvoletta sopra un nemico, la pioggia che cade sotto e il bordo bagnato a terra, con pochi schizzi."""
 
-    SIZE = (160, 176)
-    ORIGIN = (80, 116)
-    INTRO = 0.2
-    LOOP = 0.6
-    SECONDS = 1.1
-    RADIUS = 4.0
+    SIZE = (116, 116)
+    ORIGIN = (58, 82)
+    # Il combattimento la ridisegna ogni 0,4 secondi, dov'è arrivato il nemico: un giro
+    # dura altrettanto, così le gocce non saltano.
+    INTRO = 0.1
+    LOOP = 0.4
+    SECONDS = 0.6
+    RADIUS = 3.0
     PREVIEW = "water"
+    HIGH = 36.0
+    PUFFS = ((-15, 2, 7.0), (-7, -3, 9.0), (4, -5, 10.0), (14, 0, 8.0), (1, 3, 9.0))
 
     def setup(self):
         r = Rng(214)
         reach = self.RADIUS * PPU
         self.drops = []
-        for _ in range(46):
-            a, d = r.range(0, math.tau), math.sqrt(r.range(0, 1)) * reach * 0.95
-            self.drops.append({"x": math.cos(a) * d, "y": math.sin(a) * d * GROUND, "phase": r.range(0, 1), "speed": r.pick([1, 1, 2])})
+        for _ in range(16):
+            a, d = r.range(0, math.tau), math.sqrt(r.range(0, 1)) * reach * 0.5
+            self.drops.append({"x": math.cos(a) * d, "y": math.sin(a) * d * GROUND, "phase": r.range(0, 1)})
 
     def draw(self, frame):
         t = self.t
         reach = self.RADIUS * PPU
-        out_at = self.INTRO + self.LOOP
-        show = min(1.0, t / self.INTRO) * (1.0 - min(max((t - out_at) / 0.3, 0.0), 1.0))
+        show = min(1.0, (t + 0.03) / self.INTRO) * (1.0 - min(max((t - self.INTRO - self.LOOP) / 0.1, 0.0), 1.0))
         if show <= 0.0:
             return
         phase = ((t - self.INTRO) % self.LOOP) / self.LOOP
-        frame.disc(0, 0, reach, 1, MAIN, 0.4 * show, GROUND)
-        frame.disc(0, 0, reach * 0.7, 2, MAIN, 0.3 * show, GROUND)
-        frame.ring(0, 0, reach, 1.5, 4, MAIN, 0.8 * show)
+        grounded = hasattr(frame, "begin_ground")
+        if grounded:
+            frame.begin_ground()
+        # Il bordo: un filo a tratti, non un lago.
+        for n in range(16):
+            arc(frame, 0, 0, reach, n * math.tau / 16, 0.26, 1.2, 5 if n % 4 == 0 else 3, MAIN, 0.85 * show, GROUND)
+        if grounded:
+            frame.end_ground()
+        # Gli schizzi: goccioline che saltano dove la pioggia arriva.
         for drop in self.drops:
-            age = (phase * drop["speed"] + drop["phase"]) % 1.0
-            if age < 0.55:
-                # In caduta: una riga corta, di traverso.
-                high = (1.0 - age / 0.55) * 100.0
-                x, y = drop["x"] - high * 0.16, drop["y"] - high
-                frame.line(x - 1.1, y - 7, x, y, lambda u: 4 + int(u * 3.5), MAIN, show)
-            else:
-                # A terra: un cerchietto che si allarga e due goccioline che saltano.
-                k = (age - 0.55) / 0.45
-                frame.ring(drop["x"], drop["y"], 1.5 + 5.0 * k, 1.0, 7 - int(k * 3), MAIN, (1.0 - k) * show)
-                jump = math.sin(k * math.pi) * 5.0
-                frame.put(drop["x"] - 3 * k - 1, drop["y"] - jump, 7, MAIN, (1.0 - k) * show)
-                frame.put(drop["x"] + 3 * k + 1, drop["y"] - jump * 0.8, 6, MAIN, (1.0 - k) * show)
-        frame.glow(0, -30, reach * 1.0, 0.12 * show)
-        frame.glow(0, 0, reach, 0.14 * show, GROUND)
+            age = (phase + drop["phase"]) % 1.0
+            if age >= 0.5:
+                k = (age - 0.5) / 0.5
+                for side, tall in ((-1, 5.0), (1, 4.0)):
+                    frame.put(drop["x"] + side * (1 + 3.5 * k), drop["y"] - math.sin(k * math.pi) * tall, 7 - int(k * 2), MAIN, (1.0 - k * 0.7) * show)
+        for drop in self.drops:
+            age = (phase + drop["phase"]) % 1.0
+            if age < 0.5:
+                # Dalla nuvola a terra: una riga corta che si apre appena.
+                k = age / 0.5
+                x = drop["x"] * (0.55 + 0.45 * k)
+                y = -self.HIGH + 8 + (self.HIGH - 8 + drop["y"]) * k
+                frame.line(x, y - 6, x, y, lambda u: 4 + int(u * 3.4), MAIN, show)
+        for grow, step in ((1.6, 1), (0.0, 3)):
+            for x, y, size in self.PUFFS:
+                frame.disc(x, -self.HIGH + y, size + grow, step, MAIN, show, 0.8)
+        for x, y, size in self.PUFFS[:4]:
+            frame.disc(x - 1.5, -self.HIGH + y - size * 0.3, size * 0.55, 5, MAIN, show, 0.7)
 
 
 # ---------------------------------------------------------------------------

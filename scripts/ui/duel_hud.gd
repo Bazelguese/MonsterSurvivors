@@ -904,6 +904,12 @@ func on_mark_changed(element: TypeData) -> void:
 	_changed()
 
 
+## Da collegare al segnale mark_depth_changed del duello.
+func on_mark_depth_changed(uses: int) -> void:
+	state.mark_depth = uses
+	_changed()
+
+
 func on_reaction_triggered(reaction: ReactionData, damage: int, _effect: int) -> void:
 	_add_popup("REAZIONE: %s  %d" % [reaction.display_name, damage], _element_color(reaction.element_a), _boss_popup + Vector2(0.0, 0.17), 46)
 

@@ -52,6 +52,13 @@ var _tamer_near: PackedFloat32Array = PackedFloat32Array()  # secondi di domator
 var _since_hit: PackedFloat32Array = PackedFloat32Array()  # secondi dall'ultimo colpo
 var _shield: PackedFloat32Array = PackedFloat32Array()  # danno che lo scudo assorbe ancora
 var _shield_left: PackedFloat32Array = PackedFloat32Array()  # secondi di scudo che restano
+var _shield_part: PackedFloat32Array = PackedFloat32Array()  # quanta parte di un colpo ferma
+var _shield_hits: PackedInt32Array = PackedInt32Array()  # colpi che regge ancora (0 = quanti ne arrivano)
+## I colpi presi da poco, per Ebb Tide: per mostro [quando, quanto].
+var _losses: Array[Array] = []
+var _clock: float = 0.0
+## Quanti secondi di gioco ci si ricorda dei colpi.
+const LOSS_MEMORY: float = 12.0
 var _all_down_sent: bool = false
 ## Gli élite vivi in campo (id -> true): con loro la vita non torna.
 var _elites: Dictionary = {}
@@ -83,6 +90,7 @@ func _process(delta: float) -> void:
 func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0 or config == null:
 		return
+	_clock += sim_delta
 	for i: int in _life.size():
 		if _known[i] == 0 or ReserveSystem.is_out(_field, i):
 			continue
@@ -183,6 +191,7 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 		return
 	amount = minf(amount, _life[monster])
 	_set_life(monster, _life[monster] - amount)
+	_remember_loss(monster, amount)
 	monster_damaged.emit(monster, amount, matchup)
 	if _life[monster] <= 0.0:
 		if monster == _rescuer:
@@ -217,14 +226,47 @@ func on_monster_mended(monster: int, share: float) -> void:
 		on_monster_healed(monster, share)
 
 
-## Uno scudo sul mostro (Riparo): assorbe danno per share della sua vita massima,
-## per seconds secondi di gioco. Non si sommano: resta il più forte.
-func on_monster_shielded(monster: int, share: float, seconds: float) -> void:
+## Da collegare al segnale tamer_rewind_requested del combattimento (Ebb Tide):
+## ogni mostro in campo recupera la quota share della vita persa negli ultimi
+## seconds secondi di gioco, una volta sola; chi è appena andato a terra si rialza.
+func on_rewind_requested(seconds: float, share: float) -> void:
+	for monster: int in _life.size():
+		if _known[monster] == 0 or ReserveSystem.is_out(_field, monster):
+			continue
+		var lost: float = 0.0
+		var older: Array = []
+		for loss: Array in _losses[monster]:
+			if _clock - float(loss[0]) <= seconds:
+				lost += float(loss[1])
+			else:
+				older.append(loss)
+		_losses[monster] = older
+		if lost <= 0.0:
+			continue
+		var back: float = lost * clampf(share, 0.0, 1.0)
+		if _down[monster] == 1:
+			_revive(monster, false, back / _max_life[monster])
+		else:
+			_set_life(monster, minf(_life[monster] + back, _max_life[monster]))
+
+
+func _remember_loss(monster: int, amount: float) -> void:
+	_losses[monster] = _losses[monster].filter(func(loss: Array) -> bool: return _clock - float(loss[0]) <= LOSS_MEMORY)
+	_losses[monster].append([_clock, amount])
+
+
+## Uno scudo sul mostro: assorbe danno per share della sua vita massima (Riparo; 0 =
+## senza limite: Bubble Guard), per seconds secondi di gioco. part: quanta parte di
+## ogni colpo ferma; hits: dopo quanti colpi si rompe (0 = mai). Non si sommano:
+## resta il più forte.
+func on_monster_shielded(monster: int, share: float, seconds: float, part: float = 1.0, hits: int = 0) -> void:
 	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
 		return
-	var amount: float = _max_life[monster] * share
-	if _shield[monster] > amount:
+	var amount: float = _max_life[monster] * share if share > 0.0 else INF
+	if _shield[monster] > amount or (_shield[monster] == amount and _shield_part[monster] > part):
 		return
+	_shield_part[monster] = clampf(part, 0.0, 1.0)
+	_shield_hits[monster] = hits
 	_shield[monster] = amount
 	_shield_left[monster] = seconds
 	monster_shield_changed.emit(monster, amount)
@@ -239,9 +281,10 @@ func shield_of(monster: int) -> float:
 func _absorbed(monster: int, amount: float) -> float:
 	if _shield[monster] <= 0.0:
 		return amount
-	var kept: float = minf(_shield[monster], amount)
+	var kept: float = minf(_shield[monster], amount * _shield_part[monster])
 	_shield[monster] -= kept
-	var broken: bool = _shield[monster] <= 0.001
+	_shield_hits[monster] -= 1
+	var broken: bool = _shield[monster] <= 0.001 or _shield_hits[monster] == 0
 	if broken:
 		_shield[monster] = 0.0
 	monster_shield_changed.emit(monster, _shield[monster])
@@ -385,6 +428,9 @@ func _grow_to(count: int) -> void:
 	_known.resize(count)
 	_shield.resize(count)
 	_shield_left.resize(count)
+	_shield_part.resize(count)
+	_shield_hits.resize(count)
+	_losses.resize(count)
 	_down.resize(count)
 	_elements.resize(count)
 	for i: int in range(old, count):

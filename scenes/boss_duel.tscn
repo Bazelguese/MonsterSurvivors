@@ -112,6 +112,7 @@ music_on_start = false
 [connection signal="boss_downed" from="DuelSystem" to="DuelStage" method="on_boss_downed"]
 [connection signal="boss_downed" from="DuelSystem" to="Sounds" method="on_duel_boss_downed"]
 [connection signal="mark_changed" from="DuelSystem" to="Ui/DuelHud" method="on_mark_changed"]
+[connection signal="mark_depth_changed" from="DuelSystem" to="Ui/DuelHud" method="on_mark_depth_changed"]
 [connection signal="reaction_triggered" from="DuelSystem" to="Ui/DuelHud" method="on_reaction_triggered"]
 [connection signal="reaction_triggered" from="DuelSystem" to="DuelStage" method="on_reaction_triggered"]
 [connection signal="reaction_triggered" from="DuelSystem" to="Sounds" method="on_duel_reaction_triggered"]

@@ -374,6 +374,12 @@ var _charge_power: PackedFloat32Array = PackedFloat32Array()  # Affinità di chi
 var _corrupt_power: PackedFloat32Array = PackedFloat32Array()  # e di chi l'ha corrotto
 var _mark_power: PackedFloat32Array = PackedFloat32Array()  # e di chi ha lasciato il segno, per le reazioni
 var _react_power: PackedFloat32Array = PackedFloat32Array()  # la forza della Mutazione o del Proiettile vivo
+# Quante reazioni fa ancora il segno, quanto vale la prossima (la prima 1, poi
+# metà), quanto valeva quella appena scattata, e l'ultima pioggia che l'ha bagnato.
+var _mark_uses: PackedByteArray = PackedByteArray()
+var _mark_worth: PackedFloat32Array = PackedFloat32Array()
+var _spent_worth: PackedFloat32Array = PackedFloat32Array()
+var _mark_once: PackedInt32Array = PackedInt32Array()
 var _charge_left: PackedFloat32Array = PackedFloat32Array()
 var _charge_source: PackedInt32Array = PackedInt32Array()
 var _charge_technique: Array[TechniqueData] = []
@@ -700,12 +706,14 @@ func _ready() -> void:
 	_confuse_victim.resize(config.capacity)
 	_confuse_target.resize(config.capacity)
 	_charge_left.resize(config.capacity)
-	for power: PackedFloat32Array in [_charge_power, _corrupt_power, _mark_power, _react_power]:
+	for power: PackedFloat32Array in [_charge_power, _corrupt_power, _mark_power, _react_power, _mark_worth, _spent_worth]:
 		power.resize(config.capacity)
 		power.fill(1.0)
 	_charge_source.resize(config.capacity)
 	_charge_technique.resize(config.capacity)
 	_pass_attack.resize(config.capacity)
+	_mark_uses.resize(config.capacity)
+	_mark_once.resize(config.capacity)
 	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
 	_hook_left.resize(config.capacity)
@@ -1062,6 +1070,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_defeat_left[i] = 0.0
 		_purifying[i] = 0
 		_pulled_serial[i] = 0
+		_mark_once[i] = 0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
@@ -1229,14 +1238,14 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
 	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
 	if reaction != -1:
-		_mark[best] = 0
+		_spend_mark(best)
 		if _hp[best] > 0.0:
 			_write_look(best)
 		_hit_cause = KILL_REACTION
 		_resolve_reaction(_paired(_reactions[reaction], [best], attack), [best])
 		_hit_cause = KILL_HIT
 	elif _hp[best] > 0.0:
-		_set_mark(best, mark, attack.mark_seconds_multiplier, attack.affinity)
+		_mark_from(best, mark, attack)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
 		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack, rooted)
@@ -1273,6 +1282,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if attack.pierce_growth > 0.0:
 		damage *= 1.0 + minf(attack.pierce_growth * float(_pierced_before.get(i, 0)), attack.pierce_growth_max)
 	var burning: bool = attack.focus_back != null and _status[i] & STATUS_BURN != 0
+	# Le mosse che fanno più male a chi è già messo male (Water Jet...).
+	if _is_strong(i, attack):
+		damage *= 1.0 + attack.strong_bonus
 	# Whiplash: la punta della frustata fa più danno.
 	if attack.tip_multiplier != 1.0 and _pos[i].distance_to(attack.tip_origin) >= attack.tip_start:
 		damage *= attack.tip_multiplier
@@ -1304,6 +1316,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	if discharge:
 		_queue_discharge(i)
+	if attack.strong_spends and _is_strong(i, attack):
+		_spend_weakness(i, attack.strong_against)
 	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
 	if deals_damage and attack.execute_below > 0.0 and _hp[i] > 0.0 and _freeze_left[i] <= 0.0:
 		_try_execute(i, attack)
@@ -1322,6 +1336,33 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if attack.hook_seconds > 0.0:
 		_apply_hook(i, attack.hook_seconds)
 	return knocked
+
+
+# Vero se il colpo fa più male al nemico i per com'è messo adesso.
+func _is_strong(i: int, attack: AttackInfo) -> bool:
+	match attack.strong_against:
+		TechniqueData.Strong.HELD:
+			return _status[i] & (STATUS_SLOW | STATUS_STUN) != 0 or _pin_left[i] > 0.0
+		TechniqueData.Strong.CONFUSED:
+			return _status[i] & STATUS_CONFUSED != 0
+		TechniqueData.Strong.ARMOR_BROKEN:
+			return _status[i] & STATUS_ARMOR_BROKEN != 0
+		TechniqueData.Strong.CORRUPTED:
+			return _status[i] & STATUS_CORRUPTED != 0
+	return false
+
+
+# Il colpo ha usato quello che indeboliva il nemico i: finisce.
+func _spend_weakness(i: int, against: TechniqueData.Strong) -> void:
+	match against:
+		TechniqueData.Strong.CONFUSED:
+			_status[i] &= ~STATUS_CONFUSED
+			_confuse_left[i] = 0.0
+		TechniqueData.Strong.CORRUPTED:
+			_status[i] &= ~STATUS_CORRUPTED
+			_corrupt_left[i] = 0.0
+	if _hp[i] > 0.0:
+		_write_look(i)
 
 
 # All'amo per seconds secondi di gioco (chi lo è già tiene la durata più lunga).
@@ -1686,15 +1727,37 @@ func _write_lying(i: int, p: Vector2, lying: float, lift: float) -> void:
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
 # sostituisce quello che c'era e fa ripartire il tempo, che dura
 # seconds_multiplier volte il solito (Padrona dell'acqua: 2). Con 0 non fa niente.
-func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: float = 1.0) -> void:
+func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: float = 1.0, uses: int = 1) -> void:
 	if mark == 0:
 		return
+	if _mark[i] != mark or uses >= _mark_uses[i]:
+		_mark_uses[i] = uses
+		_mark_worth[i] = 1.0
 	# Rinnovato con lo stesso elemento, resta il più forte dei due.
 	_mark_power[i] = maxf(_mark_power[i], affinity) if _mark[i] == mark else affinity
 	_mark_left[i] = type_chart.mark_seconds * seconds_multiplier
 	if _mark[i] != mark:
 		_mark[i] = mark
 		_write_look(i)
+
+
+# Il segno che lascia il colpo attack.
+func _mark_from(i: int, mark: int, attack: AttackInfo) -> void:
+	if attack.mark_once != 0:
+		if _mark_once[i] == attack.mark_once:
+			return
+		_mark_once[i] = attack.mark_once
+	_set_mark(i, mark, attack.mark_seconds_multiplier, attack.affinity, attack.mark_uses)
+
+
+# Il segno del nemico i ha fatto scattare una reazione: se ne va, o (Ripple)
+# resta per la prossima, che vale metà.
+func _spend_mark(i: int) -> void:
+	_spent_worth[i] = _mark_worth[i]
+	_mark_uses[i] = maxi(_mark_uses[i], 1) - 1
+	if _mark_uses[i] <= 0:
+		_mark[i] = 0
+	_mark_worth[i] *= states_config.second_time_share if states_config != null else 1.0
 
 
 # Mette o rinnova gli stati a tempo di un nemico. Una durata a 0 lascia lo
@@ -2117,7 +2180,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		# col suo. Il segno si consuma, e vale anche se il colpo ha ucciso.
 		var reaction: int = _reaction_of[_mark[i] * ELEMENT_SLOTS + mark] if can_react and _mark[i] != 0 else -1
 		if reaction != -1:
-			_mark[i] = 0
+			_spend_mark(i)
 			if _hp[i] > 0.0:
 				_write_look(i)
 			# Lista normale e non compatta: quelle compatte, lette da un
@@ -2126,7 +2189,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				reacting[reaction] = []
 			(reacting[reaction] as Array).append(i)
 		elif mark != 0 and _hp[i] > 0.0:
-			_set_mark(i, mark, attack.mark_seconds_multiplier, attack.affinity)
+			_mark_from(i, mark, attack)
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
 			# Respinto lontano dall'origine dell'area (chi è nella tagliola no);
 			# una linea che spinge di lato lo manda via dalla linea, dalla sua parte.
@@ -2143,6 +2206,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				var side: Vector2 = direction.orthogonal()
 				var off: float = rel.dot(side)
 				away = -side * signf(off) * minf(absf(off) / maxf(attack.knockback * _knock_taken(i), 0.0001), 1.0)
+			if attack.gathers and direction != Vector2.ZERO:
+				# Rogue Wave: tutti nello stesso punto davanti al mostro.
+				away = (a + direction * attack.knockback - _pos[i]) / attack.knockback
 			_push_away(i, away, attack, rooted)
 	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
@@ -2317,6 +2383,8 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 				damage *= attack.state_multiplier
 			if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
 				damage *= attack.elite_multiplier
+			if _is_strong(best, attack):
+				damage *= 1.0 + attack.strong_bonus
 			var discharge: bool = _status[best] & STATUS_CHARGED != 0
 			if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
 				knocked_down += 1
@@ -2324,7 +2392,7 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 				_queue_discharge(best)
 			if _hp[best] > 0.0:
 				_apply_attack_states(best, attack)
-				_set_mark(best, mark, attack.mark_seconds_multiplier, attack.affinity)
+				_mark_from(best, mark, attack)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
@@ -2352,10 +2420,13 @@ func _paired(reaction: ReactionData, who: Array, attack: AttackInfo) -> Reaction
 	if who.is_empty():
 		return reaction
 	var marks: float = 0.0
+	var worth: float = 0.0
 	for i: int in who:
 		marks += _mark_power[i]
+		worth += _spent_worth[i]
 	var pair: float = (marks / who.size() + attack.affinity) * 0.5
-	return reaction.scaled(pair, minf(pair, _reaction_time_max))
+	worth /= who.size()
+	return reaction.scaled(pair * worth, minf(pair, _reaction_time_max) * worth)
 
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
@@ -3818,6 +3889,10 @@ func _remove_dead() -> void:
 		_corrupt_power[i] = _corrupt_power[last]
 		_mark_power[i] = _mark_power[last]
 		_react_power[i] = _react_power[last]
+		_mark_uses[i] = _mark_uses[last]
+		_mark_worth[i] = _mark_worth[last]
+		_spent_worth[i] = _spent_worth[last]
+		_mark_once[i] = _mark_once[last]
 		_charge_source[i] = _charge_source[last]
 		_charge_technique[i] = _charge_technique[last]
 		_pass_attack[i] = _pass_attack[last]

@@ -36,8 +36,8 @@ WANTS = {
     "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage",
     "logorato": "chomp powder_keg thorn_volley rend fault_line railshot coup_de_grace grave_burst",
 }
-# Chiudono, ma tengono la loro condizione: non fanno danno, o tolgono una parte fissa di vita.
-ON_THEIR_OWN = {"ebb_tide", "wither"}
+# Chiude, ma tiene la sua condizione: toglie una parte fissa di vita.
+ON_THEIR_OWN = {"wither"}
 
 
 def table(rows):

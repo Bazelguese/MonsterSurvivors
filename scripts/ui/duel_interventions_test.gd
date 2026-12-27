@@ -870,10 +870,14 @@ func _check_last_stand() -> void:
 
 func _check_five_moves() -> void:
 	_case("water/sea_spray", 2, 1)
-	_duel._moves._apply((load("res://data/duel_moves/water/sea_spray.tres") as DuelMoveData).effects[0], 0, 1, -1)
+	var gift: DuelMoveEffect = DuelMoveEffect.new()
+	gift.kind = DuelMoveEffect.Kind.PARRY_FOCUS
+	gift.turns = 2
+	gift.amount = 4.0
+	_duel._moves._apply(gift, 0, 1, -1)
 	var focus: float = _duel._focus
 	_help_with(1, 1)
-	_same(_duel._focus, focus + 10.0, "Sea Spray lanciata prima: 4 Focus in più a intervento")
+	_same(_duel._focus, focus + 10.0, "4 Focus in più a ogni intervento (nessuna mossa lo usa più, dal passo N7)")
 	_case("lightning/static_pulse", 2, 1)
 	_duel._moves._apply((load("res://data/duel_moves/lightning/static_pulse.tres") as DuelMoveData).effects[0], 0, 1, -1)
 	_help_with(1, 1)

@@ -180,17 +180,19 @@ La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) 
 
 Il flusso e la memoria: cura, protezione e controllo. Ha più mosse di protezione degli altri elementi, perché è il suo ruolo.
 
+*Riviste col passo N7 (2026-12-27): a rallentare è solo Sea Spray; le altre che colpiscono lasciano il segno dell'Acqua. Schede in `nuovo_sistema/mosse_di_acqua.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Water Jet** | Getto d'acqua | Linea lunga | Un getto che trapassa la fila e la rallenta | Leggera | nuova |
-| 2 | **Sea Spray** | Spruzzo di mare | Cono | Poco danno, ma rallenta molto chi è nel cono | Leggera (forte di effetto) | nuova |
-| 3 | **Rogue Wave** | Onda anomala | Cono | Un'onda larga che spinge lontano i nemici | Media | dal codice (la Marea dell'Ondina) |
-| 4 | **Ripple** | Increspatura | Onda attorno a sé | Un anello d'acqua attorno al mostro: piccolo danno, rallenta | Leggera | nuova |
-| 5 | **Downpour** | Acquazzone | Pioggia | Per qualche secondo cadono gocce pesanti su un'area | Media | dal codice (il Diluvio), senza la cura del domatore: un effetto principale per mossa |
+| 1 | **Water Jet** | Getto d'acqua | Linea lunga | Un getto che trapassa la fila. +80% di danno a chi è rallentato, stordito o fermo in una trappola | Leggera | nuova |
+| 2 | **Sea Spray** | Spruzzo di mare | Cono | Niente danno né segno: chi è nel cono resta quasi fermo per qualche secondo | Leggera (forte di effetto) | nuova |
+| 3 | **Rogue Wave** | Onda anomala | Cono | Un'onda larga che porta tutti nello stesso punto, ammucchiati | Media | dal codice (la Marea dell'Ondina) |
+| 4 | **Ripple** | Increspatura | Onda attorno a sé | Un anello d'acqua attorno al mostro: piccolo danno, e il segno vale per due reazioni (la seconda a metà) | Leggera | nuova |
+| 5 | **Downpour** | Acquazzone | Pioggia | Una nuvola sta sopra un nemico e lo segue; se lui cade passa al più vicino. Bagna ognuno una volta sola | Media | dal codice (il Diluvio), senza la cura del domatore: un effetto principale per mossa |
 | 6 | **Undertow** | Corrente di ritorno | Risucchio | Trascina verso il mostro i nemici attorno, per raggrupparli per gli altri | Media | nuova; diversa da Maelstrom della medusa, che li tira in un punto lontano. In italiano non "Risacca": è la reazione Acqua + Aria |
-| 7 | **Bubble Guard** | Bolla protettiva | Protezione del domatore | Una bolla sul domatore: per poco non prende danno | Leggera | dal codice (la Bolla sul domatore) |
-| 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: finché ci sta dentro guarisce, e i nemici che entrano rallentano | Media | dal codice, spostata dal Fuoco |
-| 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Il domatore recupera la vita persa negli ultimi secondi, come se l'acqua tornasse indietro | Pesante | nuova: è la memoria dell'Acqua |
+| 7 | **Bubble Guard** | Bolla protettiva | Protezione del domatore | Una bolla su chi si sceglie, domatore o mostro: per 3 secondi non prende danno | Leggera | dal codice (la Bolla sul domatore) |
+| 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: guariscono lui e i mostri che ci stanno dentro. Ai nemici non fa niente | Media | dal codice, spostata dal Fuoco |
+| 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Domatore e mostri recuperano la vita persa negli ultimi secondi; chi è appena andato a terra si rialza | Pesante | nuova: è la memoria dell'Acqua |
 
 #### Terra (approvato da Davide il 2026-12-03)
 
@@ -445,9 +447,9 @@ Una per mossa (due se la sostituzione toglie un'alterazione del gesto). Si fanno
 | --- | --- | --- |
 | Water Jet | Linea lunga | **Forma:** mentre spara, il getto gira piano di lato e copre un arco |
 | Sea Spray | Cono | **Stato più forte:** il rallentato dura il doppio |
-| Rogue Wave | Cono | **Scambio:** spinge lontano il doppio, ma fa metà danno |
+| Rogue Wave | Cono | **Scambio:** li porta lontano il doppio, ma fa metà danno |
 | Ripple | Onda attorno a sé | **Finale:** arrivato al bordo, l'anello si ritira verso il centro e tira un po' i nemici con sé |
-| Downpour | Pioggia | **Forma:** invece di un cerchio diventa una striscia di pioggia lunga |
+| Downpour | Pioggia | **Forma:** due nuvole più piccole, su due nemici diversi |
 | Undertow | Risucchio | **Stato più forte:** chi viene trascinato resta rallentato il doppio |
 | Bubble Guard | Protezione | **Scambio:** la bolla para un colpo solo, ma si ricarica in metà tempo |
 | Hot Spring | Protezione | **Forma:** la pozza segue il domatore, ma è più piccola |

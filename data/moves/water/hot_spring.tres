@@ -44,7 +44,5 @@ effect = 6
 duration = 6.0
 heal_fraction = 0.03
 leaves_mark = false
-slow_fraction = 0.45
-slow_seconds = 1.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

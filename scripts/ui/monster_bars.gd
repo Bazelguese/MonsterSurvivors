@@ -173,7 +173,8 @@ func on_monster_shield_changed(monster: int, amount: float) -> void:
 	if monster < 0 or monster >= _bars.size():
 		return
 	_shield[monster] = amount
-	_bars[monster].shield = amount / maxf(_max[monster], 0.001)
+	# Uno scudo senza limite (Bubble Guard) riempie la barretta.
+	_bars[monster].shield = minf(amount / maxf(_max[monster], 0.001), 1.0)
 	_bars[monster].queue_redraw()
 	_refresh(monster)
 

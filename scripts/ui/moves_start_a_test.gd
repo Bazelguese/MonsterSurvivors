@@ -45,8 +45,8 @@ const GESTURES: Array[TechniqueData.Gesture] = [
 ## Lo stato che ogni mossa lascia: quello del suo elemento (passo M19); Rend
 ## e Flurry qui sono in mano alla talpa, coi suoi artigli di Terra.
 const STATES: Array[TypeData.ElementState] = [
-	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.SLOW,
-	TypeData.ElementState.SLOW, TypeData.ElementState.SLOW, TypeData.ElementState.UNBALANCED,
+	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
+	TypeData.ElementState.SLOW, TypeData.ElementState.NONE, TypeData.ElementState.UNBALANCED,
 	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED,
 ]
 const TALPA_PATH: String = "res://data/monsters/talpa_geode.tres"
@@ -247,12 +247,15 @@ func _test_area_move(k: int) -> void:
 	_check_shape(tag, live, origin, launch)
 	var attack: AttackInfo = launch[4]
 	_check(tag, "elemento del colpo: %s" % live.type.display_name, attack.attack_type == live.type and attack.attack_type == _expected_type(move), attack.attack_type.display_name if attack.attack_type != null else "-")
-	_check(tag, "il colpo è della mossa e lascia il segno", attack.technique == live and attack.leaves_mark and attack.can_react, "")
+	_check(tag, "il colpo è della mossa e lascia il segno", attack.technique == live and attack.leaves_mark == move.leaves_mark and attack.can_react == move.leaves_mark, "")
 	# Danno: dentro esattamente quello della mossa, fuori niente.
 	var damage_ok: bool = true
 	for n: int in inside_hp.size():
 		# Flame Lance: più danno per ogni nemico già attraversato (sono messi in fila).
 		var due: float = move.damage * (1.0 + minf(move.pierce_growth * n, move.pierce_growth_max))
+		# Water Jet: più danno a chi è fermo (questi sono inchiodati).
+		if move.strong_against == TechniqueData.Strong.HELD:
+			due *= 1.0 + move.strong_bonus
 		damage_ok = damage_ok and absf(ENEMY_HP - inside_hp[n] - due) <= DAMAGE_TOLERANCE
 	_check(tag, "%d dentro: %s di danno ognuno" % [inside.size(), _num(move.damage)], damage_ok, _hp_list(inside_hp))
 	var untouched: bool = true

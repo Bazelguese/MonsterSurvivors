@@ -167,6 +167,9 @@ func _check_bars() -> void:
 	await _settle(3)
 	_reads("boss a terra", "A TERRA", "boss")
 	_reads("segno", "segno: %s" % _longest_type().display_name, "chips")
+	_hud.on_mark_depth_changed(2)
+	await _settle(2)
+	_reads("segno per due reazioni", "segno: %s ×2" % _longest_type().display_name, "chips")
 	for what: String in states + waiting + PackedStringArray(["vulnerabile", "brucia (2)", "frastornato", "resta (3)", "in campo"]):
 		_reads("boss: %s" % what, what, "chips")
 	_all_inside("boss pieno di stati")

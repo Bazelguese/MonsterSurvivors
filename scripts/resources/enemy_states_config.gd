@@ -28,6 +28,8 @@ extends Resource
 ## paura e inganni di tempo, rallentamenti e indebolimenti di forza. Danno, e
 ## quello che fa fare più danno (armatura rotta, corrotto, bruciatura, carico), intero.
 @export_range(0.0, 1.0, 0.05) var elite_effect_share: float = 1.0
+## Quanto vale una cosa la seconda volta (la seconda reazione sul segno di Ripple...).
+@export_range(0.0, 1.0, 0.05) var second_time_share: float = 0.5
 
 @export_group("Carico")
 ## La scarica del carico: danno (senza elemento) a lui e a chi gli sta entro

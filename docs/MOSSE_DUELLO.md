@@ -172,16 +172,18 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Acqua: rallentare, curare, ridare ciò che si è perso
 
+*Riviste col passo N7 (2026-12-27). Sea Spray, Bubble Guard ed Ebb Tide si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Water Jet | L | Spinge | Danno 18, trapassa. +50% se il boss era già rallentato |
-| Sea Spray | L | Prepara | Danno 8. Il rallentato dura 2 turni del boss, e intanto ogni intervento dà 4 Focus in più |
-| Ripple | L | Spinge | Danno 12 adesso e altri 12 all'inizio del tuo turno dopo, quando l'anello torna |
+| Water Jet | L | Spinge | Danno 18 e il segno. +50% se il boss era già rallentato. La resistenza conta (prima no) |
+| Sea Spray | L | Prepara | Nessun danno né segno: rallentato per 2 turni del boss |
+| Ripple | L | Spinge | Danno 14 e un segno che vale per **due reazioni**, la seconda a metà (sui foglietti del boss: "segno: Acqua ×2") |
 | Rogue Wave | M | Spinge | Danno 28 e spinta. Se il boss era già rallentato la spinta vale doppio |
 | Downpour | M | Spinge | Due gocce da 8 adesso, e due all'inizio dei tuoi prossimi 2 turni |
 | Bubble Guard | L | Prepara | Bolla su chi scegli: annulla il prossimo colpo |
-| Hot Spring | M | Prepara | Cura chi scegli del 15% (non rialza: dal 2026-12-26), poi tutta la squadra e il domatore del 5% all'inizio dei tuoi prossimi 2 turni |
-| Ebb Tide | P | Chiude | Il tempo torna indietro: domatore e mostri recuperano **tutta la vita persa nell'ultimo turno del boss**; chi è andato KO in quel turno si rialza con un quarto della vita e agisce dal giro dopo |
+| Hot Spring | M | Prepara | Cura tutti del 6% adesso e all'inizio dei tuoi prossimi 2 turni. Non rialza |
+| Ebb Tide | P | Spinge | Il tempo torna indietro: domatore e mostri recuperano **tutta la vita persa nell'ultimo turno del boss**; chi è andato KO in quel turno si rialza con un quarto della vita e agisce dal giro dopo. Non chiude più |
 
 ### Terra: riempire lo Squilibrio e colpire chi è a terra
 

@@ -73,6 +73,8 @@ enum Kind {
 @export var line_gain: int = 0
 ## HEAL_LATER: cura solo il bersaglio.
 @export var one_target: bool = false
+## HEAL_LATER: cura anche subito, al lancio.
+@export var at_once: bool = false
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
 @export var revives: bool = false
 @export_group("Trappole")

@@ -100,7 +100,7 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/water/sea_spray.tres": ["cone_shape", "cone_burst", "sea_spray_stronger"],
 	"res://data/moves/water/rogue_wave.tres": ["cone_shape", "cone_burst", "rogue_wave_trade"],
 	"res://data/moves/water/ripple.tres": ["ring_shape", "ring_burst", "ripple_finale"],
-	"res://data/moves/water/downpour.tres": ["rain_shape", "rain_burst", "downpour_shape"],
+	"res://data/moves/water/downpour.tres": ["rain_shape", "rain_burst", "downpour_clouds"],
 	"res://data/moves/water/bubble_guard.tres": ["guard_finale", "guard_trade", "bubble_guard_trade"],
 	"res://data/moves/water/hot_spring.tres": ["guard_finale", "guard_trade", "hot_spring_shape"],
 	"res://data/moves/water/ebb_tide.tres": ["guard_finale", "guard_trade", "ebb_tide_finale"],

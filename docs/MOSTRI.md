@@ -126,6 +126,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 
 *Dal passo M21 (2026-12-05) la lista della medusa è intera nel gioco: **Evil Eye** (livello 3: uno sguardo su un nemico solo, il rallentato dura il doppio), **Hot Spring** (livello 6: una pozza dove è il domatore, per 6 s; finché lui ci sta dentro guarisce del 3% al secondo, e chi entra rallenta), **Rogue Wave** (livello 9: un'onda larga in cono che spinge lontano), **Eye Beam** (livello 12: un raggio sottile e lungo che trapassa la fila) ed **Ebb Tide** (dall'obiettivo "tornare polipo": il domatore recupera la vita persa negli ultimi 4 s). Le carte di potenziamento propongono anche le alterazioni di Forma, Finale e Scia delle sue mosse d'Acqua e degli occhi: Water Jet che gira e copre un arco, Sea Spray e Rogue Wave che diventano un cerchio attorno a lei, Ripple che parte dal domatore o che si ritira tirando i nemici al centro, Downpour che segue il domatore o diventa una striscia lunga, Evil Eye su un secondo nemico, Eye Beam a ventaglio, la pozza di Hot Spring che resta sotto il domatore, Ebb Tide che rallenta chi ha colpito il domatore, e per le tre protezioni (Bubble Guard, Hot Spring, Ebb Tide) "finita, lascia il rallentato ai vicini" e "dura il doppio, protegge metà"; Bubble Guard "para un colpo solo, ricarica a metà". Numeri segnaposto.*
 
+*Dal passo N7 (2026-12-27) le sue mosse d'Acqua sono riviste: come funzionano adesso è in `nuovo_sistema/mosse_di_acqua.md`.*
+
 ---
 
 ## 3. Terra — Talpa-geode: Ciottolo, Scavino, Drusore (riscritta col metodo delle mosse, 2026-12-03)

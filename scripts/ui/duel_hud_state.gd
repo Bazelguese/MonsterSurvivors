@@ -75,6 +75,8 @@ var drawn: PackedInt32Array = PackedInt32Array()
 var guarded_target: int = NO_TARGET
 var sleeping: bool = false
 var mark: TypeData
+## Quante reazioni fa ancora il segno.
+var mark_depth: int = 1
 var boss_states: PackedStringArray = PackedStringArray()
 var vulnerable: bool = false
 var burn_turns: int = 0
@@ -372,7 +374,7 @@ func has_acted(index: int) -> bool:
 func boss_notes() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if mark != null:
-		out.append("segno: %s" % mark.display_name)
+		out.append("segno: %s%s" % [mark.display_name, " ×%d" % mark_depth if mark_depth > 1 else ""])
 	out.append_array(boss_states)
 	if vulnerable:
 		out.append("vulnerabile")
