@@ -5234,3 +5234,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Visto nelle foto e corretto: i pini finivano sotto le scritte (dove si scrive ora è buio); come una mossa aiuta contro il boss era scritto due volte.
 - Verificato: la prova rifatta (66 controlli: di ogni mostro, mossa e classe si legge tutto, ci sta e niente si copre, coi tasti e col mouse), le 95 del giro solito (`test_burst_exit` sbaglia i soliti due controlli, come prima), squadra offerta con le tre classi, colpi legati, riserva, suoni, colline e tre partite automatiche brevi (arena, canyon, brughiera). Le prove che scelgono la squadra coi tasti ora premono tre Invio.
 - Aperto: il giudizio di Davide giocando, e gli fps sul suo PC. L'ultimo passo è I7, la prova generale, col suo ok.
+
+## 2026-12-27 — Interfaccia, passo I7: la prova generale (il piano I1-I7 è finito)
+
+- Giudizio di Davide su I6: "Va bene, fai I7".
+- Fatto: la partita automatica ora apre anche i menu mentre gioca (`--menus=S`, `scripts/ui/menu_rounds.gd`): pausa, mappa, squadra, cimeli e opzioni coi tasti veri, e ogni volta controlla che il gioco sia fermo, che i menu dicano quello che dicono i sistemi, e che niente si copra. Messa alla prova coi dati falsati apposta: trova tutti e 8 gli sbagli.
+- Cinque partite intere fino al duello, tutte senza errori: brughiera con le tre classi (20 minuti ognuna, 16 giri di menu, più di 500 cose guardate per partita), arena e canyon (10 minuti ognuna, 10 giri; nel canyon nessuno dentro le rocce). Le zone dello schermo non si toccano mai.
+- Visto e corretto: quando i fuggiaschi arrivano in quattro roccaforti insieme, gli avvisi in fila diventano uno; i nomi scritti sul mondo passano sotto i cartelli invece di sparirci dietro; nel bivacco la riserva non sparisce più dietro chi sta al fuoco (di ogni mostro se ne vede almeno metà, lo guarda la prova), chi è a terra è steso davvero e non tagliato dal terreno, le frasi delle mosse finiscono col punto.
+- Aperto: il giudizio di Davide giocando, e gli fps dei menu e della prima schermata sul suo PC (qui non si possono misurare).
