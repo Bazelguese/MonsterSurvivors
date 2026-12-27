@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Cervo"
 phrase = "Il teschio di un cervo, mani di radici e foglie morte all'orlo."
-theme = "Bosco"
 color = Color(0.478, 0.580, 0.251, 1)
 face = ExtResource("face")
 of_class = false

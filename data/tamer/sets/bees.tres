@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Apicoltore"
 phrase = "Un alveare di paglia per cappello, con la porta accesa e il miele che cola."
-theme = "Sciame"
 color = Color(0.851, 0.604, 0.180, 1)
 face = ExtResource("face")
 of_class = false

@@ -411,7 +411,7 @@ def hands_heir(m):
     for k, z in enumerate((-.042, -.014, .014, .040)):
         root = tm.along(UPPER + FORE + .122) - INWARD * .016 + (0, 0, z)
         plate(m, "finger", root, ARM + INWARD * .85, -INWARD + ARM * .5, .078, .014, lambda s: w, "gold", both=True, crease=.22)
-    f, fore = tm.sided("R"), {"foreR": 1}
+    f, fore, w = tm.sided("R"), {"foreR": 1}, {"handR": 1}
     # Il polsino di pizzo, strappato.
     low = .020 * np.array((0, 1.6, -.4, 1.2, .1, 2.0, -.6, .9, .2, 1.4))
     base = [(.392, .060, .064), (.402, .076, .080), (.450, .080, .084)]
@@ -419,14 +419,22 @@ def hands_heir(m):
     last = tube(ARM, [(tm.along(.500), .094, .098)], 10, 18)[0] + np.outer(low, ARM)
     m.sheet("lace", np.array(rows + [f(last)]), lambda r, c: fore, True, True, density=1.6, paint="lace")
     m.sheet("lacein", np.array([rows[1] * 1.0, rows[2], f(last)]) - np.array([f(-INWARD * 0)]), lambda r, c: fore, True, False, density=.6, paint="ermineshade", settled=True)
-    tm.cuffed(m, "wrist", "R", [(.400, .044, .050), (.470, .036, .046), (.535, .031, .046)], lambda d: fore, "bareskin")
-
-    def ring_of(k, path, f, w):
+    tm.cuffed(m, "wrist", "R", [(.400, .044, .050), (.470, .036, .046), (.535, .031, .046)], lambda d: fore, "kingskin")
+    # La mano nuda: ogni dito per conto suo.
+    palm = [(UPPER + FORE - .01, .028, .042, 0), (UPPER + FORE + .040, .028, .050, 0), (UPPER + FORE + .088, .026, .052, .004), (UPPER + FORE + .106, .018, .046, .008), (UPPER + FORE + .108, .003, .004, .008)]
+    g = tube(ARM, [(tm.along(d) + INWARD * b, x, y) for d, x, y, b in palm], 6, 30)
+    m.sheet("handR", [[f(p) for p in r] for r in g], lambda r, c: w, True, True, density=1.6, paint="kingskin")
+    for k, z in enumerate((-.037, -.012, .013, .036)):
+        long = (.080, .098, .102, .086)[k]
+        root = tm.along(UPPER + FORE + .098) + (0, 0, z)
+        path = [root + ARM * long * t + INWARD * .050 * t * t for t in (0, .40, .75, 1)]
+        snake(m, "digit", [f(p) for p in path], [.0120, .0125, .0105, .005], 5, lambda q: w, "kingskin", density=1.5)
         if k == 2:
             loop(m, "ring", f(path[1]), f(INWARD * .0145), (0, 0, .0145), .0055, lambda p: w, "gold", 7, 4)
             rock(m, "stone", f(path[1] - INWARD * .020), np.array((.012, .012, .012)), w, "gold", 8, .1)
-
-    bare_hand(m, "R", jewel=ring_of)
+    way = ARM * .75 + np.array((0, 0, .60)) + INWARD * .35
+    root = tm.along(UPPER + FORE + .016) + (0, 0, .034)
+    snake(m, "thumbR", [f(root + way * t) for t in (0, .042, .080, .100)], [.015, .015, .012, .005], 5, lambda q: w, "kingskin", density=1.5)
 
 
 FURS = Shoulders([(1.452, .124, .118, -.010), (1.424, .218, .126, -.008), (1.372, .290, .146, -.010), (1.300, .316, .170, -.014), (1.236, .308, .230, -.028)], .72)
@@ -842,6 +850,14 @@ def paint_lace(t):
     return line(ERMINE[0], out, hole & (t["v"] > .38), .8)
 
 
+def paint_kingskin(t):
+    out = shade(t, tm.SKIN, .22 + t["lit"] * .66 + (noise(t["p"] * 50, 965) - .5) * .22)
+    if t["name"] == "digit":
+        out = line(tm.SKIN[0], out, (np.abs(t["v"] - .42) < .03) | (np.abs(t["v"] - .70) < .03), .5)
+        out = np.where((t["v"] > .90)[:, None], shade(t, tm.SKIN, .10 + t["lit"] * .3), out)
+    return out
+
+
 def paint_flag(t):
     """Lo stendardo: nero, un bordo d'oro, e una corona scolorita; strappi e buchi."""
     u, v, p = t["u"], t["v"], t["p"]
@@ -878,7 +894,7 @@ tm.PAINTERS.update(
     blackglove=tm.paint_glove(CASSOCK[:5], .16), cassock=paint_cassock, cassockskirt=paint_cassock, cape=paint_cape,
     gold=paint_gold, goldrim=lambda t: shade(t, GOLD, .56 + t["lit"] * .5), goldtrim=lambda t: shade(t, GOLD, .22 + t["lit"] * .46), golddark=lambda t: shade(t, GOLD, .02 + t["lit"] * .26), crownband=paint_crownband, crowngem=paint_crowngem,
     mourning=paint_mourning, ermine=paint_ermine, erminetuft=paint_erminetuft, ermineshade=lambda t: shade(t, ERMINE, .02 + t["lit"] * .26),
-    royal=paint_royal, robelining=lambda t: shade(t, BLACK, .16 + t["lit"] * .4), doublet=paint_doublet, kingglove=paint_kingglove, velvet=tm.paint_glove(BLACK, .30), lace=paint_lace, flag=paint_flag, staff=paint_wooden(WOOD, 853),
+    royal=paint_royal, robelining=lambda t: shade(t, BLACK, .16 + t["lit"] * .4), doublet=paint_doublet, kingglove=paint_kingglove, velvet=tm.paint_glove(BLACK, .30), lace=paint_lace, kingskin=paint_kingskin, flag=paint_flag, staff=paint_wooden(WOOD, 853),
     kingbelt=paint_kingbelt, sheath=paint_sheath)
 
 # Il cappotto, i calzoni e gli stivali di sempre, tinti per il set.

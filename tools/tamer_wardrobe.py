@@ -25,8 +25,6 @@ import numpy as np
 from PIL import Image
 
 import wardrobe_beasts
-import wardrobe_crows
-import wardrobe_deep
 import wardrobe_moor
 import wardrobe_survivors
 import wardrobe_trades
@@ -91,32 +89,21 @@ SETS = dict(
     bare=("Di sempre: capo scoperto", head_bare, hands_usual, dress_collar, ("head",)))
 # Da dove viene un pezzo che il set non scrive.
 SHARED = dict(hat=dict(hands="hood"), bare=dict(hands="hood", dress="hat"))
-# Le famiglie: un file ciascuna.
-FAMILIES = (wardrobe_beasts, wardrobe_crows, wardrobe_deep, wardrobe_trades, wardrobe_survivors, wardrobe_moor)
-DYES, OVER, CLOSED_BACK, OPEN_FACE = {}, {}, (), ()
+# Le famiglie, nell'ordine in cui i set si leggono nel gioco.
+FAMILIES = (wardrobe_beasts, wardrobe_trades, wardrobe_survivors, wardrobe_moor)
+DYES, CLOSED_BACK = {}, ()
 for _family in FAMILIES:
     SETS.update({name: made + (SLOTS[1:],) for name, made in _family.SETS.items()})
     DYES.update(_family.DYES)
-    OVER.update(getattr(_family, "OVER", {}))
     CLOSED_BACK += _family.CLOSED_BACK
-    OPEN_FACE += getattr(_family, "OPEN_FACE", ())
-# I temi, nell'ordine in cui i set si leggono nel gioco: ognuno avrà tre set.
-THEMES = (("Corvi", ("raven", "magpie", "bones")), ("Abissi", ("diver", "angler", "wreck")), ("Bosco", ("stag",)), ("Forgia", ("smith",)), ("Miniera", ("miner",)), ("Tempesta", ("storm",)),
-          ("Ferro", ("scrap",)), ("Convalescenti", ("healed",)), ("Sciame", ("bees",)), ("Campi", ("straw",)), ("Campane", ("bell",)), ("Regno caduto", ("heir",)))
-THEME_OF = {_name: _theme for _theme, _names in THEMES for _name in _names}
-SETS = {_name: SETS[_name] for _name in tm.LOOKS + tuple(THEME_OF)}
 for _set, _scales in DYES.items():
     for _paint in WORN:
-        tm.PAINTERS["%s_%s" % (_paint, _set)] = dyed(_paint, OVER.get(_set, {}).get(_paint), **_scales)
+        tm.PAINTERS["%s_%s" % (_paint, _set)] = dyed(_paint, **_scales)
 # Come il guardaroba presenta un set: il suo colore e una frase.
 SHOWN = dict(
     hood=("7d8a94", "Il cappuccio di sempre."), hat=("7d8a94", "Il cappello di sempre."), bare=("7d8a94", "Il cappotto di sempre, a capo scoperto."),
     raven=("7fa3b5", "Un becco lungo, un cappello piatto e un mantello di penne nere."),
-    magpie=("86a3b4", "Una maschera di cartapesta tirata su sulla fronte, penne bianche, e addosso le cose degli altri."),
-    bones=("8fa9b0", "Il cranio di un corvo troppo grande, una gabbia di costole e un'ala sola."),
     diver=("4f9a86", "Elmo d'ottone con la luce accesa dentro, tuta cerata, piombi sul petto."),
-    angler=("3f7f74", "La testa di un pesce degli abissi per cappuccio. La sua luce è ancora accesa."),
-    wreck=("5f8f78", "Il cappotto di chi comandava una nave: ora ci cresce il corallo, e l'ancora pesa sulla schiena."),
     stag=("7a9440", "Il teschio di un cervo, mani di radici e foglie morte all'orlo."),
     smith=("d8602c", "Una stufa al posto della testa: dallo sportello si vede la brace."),
     miner=("bb8436", "Elmetto ammaccato con la lampada accesa, nocche di pietra, il piccone sulla schiena."),
@@ -291,7 +278,7 @@ def write_data():
         face = "art/tamer/tamer_%s_face.png" % name if name in tm.LOOKS else "%s/face_%s.png" % (ART, name)
         color = [int(SHOWN[name][0][k:k + 2], 16) / 255 for k in (0, 2, 4)]
         lines += ['[ext_resource type="Texture2D" path="res://%s" id="face"]' % face, "", "[resource]", 'script = ExtResource("1")', 'title = "%s"' % title,
-                  'phrase = "%s"' % SHOWN[name][1], 'theme = "%s"' % THEME_OF.get(name, ""), "color = Color(%.3f, %.3f, %.3f, 1)" % tuple(color), 'face = ExtResource("face")', "of_class = %s" % str(name in tm.LOOKS).lower()]
+                  'phrase = "%s"' % SHOWN[name][1], "color = Color(%.3f, %.3f, %.3f, 1)" % tuple(color), 'face = ExtResource("face")', "of_class = %s" % str(name in tm.LOOKS).lower()]
         lines += ['%s_file = "res://%s/pieces/%s_%s.tres"' % (slot, DATA, slot, SHARED.get(name, {}).get(slot, name)) for slot in SLOTS[1:]]
         write("%s/sets/%s.tres" % (DATA, name), ("\n".join(lines) + "\n").encode())
     lines = ['[gd_resource type="Resource" script_class="TamerWardrobeData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/tamer_wardrobe_data.gd" id="1"]', '[ext_resource type="Script" path="res://scripts/resources/tamer_set_data.gd" id="set"]',
@@ -305,8 +292,7 @@ def write_data():
 
 
 def make(name, args):
-    # La luce sul viso: chi lo lascia scoperto ce l'ha come il capo scoperto.
-    tm.LOOK = name if name in tm.LOOKS else "bare" if name in OPEN_FACE else "hat"
+    tm.LOOK = name if name in tm.LOOKS else "hat"
     m = build(name)
     bad = checks(name, m)
     if args.check and not args.preview:

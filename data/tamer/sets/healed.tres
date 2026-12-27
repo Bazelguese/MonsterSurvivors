@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Risanato"
 phrase = "Mezza maschera bianca. Dietro, solo buio."
-theme = "Convalescenti"
 color = Color(0.788, 0.753, 0.675, 1)
 face = ExtResource("face")
 of_class = false

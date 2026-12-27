@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Fornaciaio"
 phrase = "Una stufa al posto della testa: dallo sportello si vede la brace."
-theme = "Forgia"
 color = Color(0.847, 0.376, 0.173, 1)
 face = ExtResource("face")
 of_class = false

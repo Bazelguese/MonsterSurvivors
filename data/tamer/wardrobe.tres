@@ -7,11 +7,7 @@
 [ext_resource type="Resource" path="res://data/tamer/sets/hat.tres" id="hat"]
 [ext_resource type="Resource" path="res://data/tamer/sets/bare.tres" id="bare"]
 [ext_resource type="Resource" path="res://data/tamer/sets/raven.tres" id="raven"]
-[ext_resource type="Resource" path="res://data/tamer/sets/magpie.tres" id="magpie"]
-[ext_resource type="Resource" path="res://data/tamer/sets/bones.tres" id="bones"]
 [ext_resource type="Resource" path="res://data/tamer/sets/diver.tres" id="diver"]
-[ext_resource type="Resource" path="res://data/tamer/sets/angler.tres" id="angler"]
-[ext_resource type="Resource" path="res://data/tamer/sets/wreck.tres" id="wreck"]
 [ext_resource type="Resource" path="res://data/tamer/sets/stag.tres" id="stag"]
 [ext_resource type="Resource" path="res://data/tamer/sets/smith.tres" id="smith"]
 [ext_resource type="Resource" path="res://data/tamer/sets/miner.tres" id="miner"]
@@ -29,5 +25,5 @@
 [resource]
 script = ExtResource("1")
 body = ExtResource("body")
-sets = Array[ExtResource("set")]([ExtResource("hood"), ExtResource("hat"), ExtResource("bare"), ExtResource("raven"), ExtResource("magpie"), ExtResource("bones"), ExtResource("diver"), ExtResource("angler"), ExtResource("wreck"), ExtResource("stag"), ExtResource("smith"), ExtResource("miner"), ExtResource("storm"), ExtResource("scrap"), ExtResource("healed"), ExtResource("bees"), ExtResource("straw"), ExtResource("bell"), ExtResource("heir")])
+sets = Array[ExtResource("set")]([ExtResource("hood"), ExtResource("hat"), ExtResource("bare"), ExtResource("raven"), ExtResource("diver"), ExtResource("stag"), ExtResource("smith"), ExtResource("miner"), ExtResource("storm"), ExtResource("scrap"), ExtResource("healed"), ExtResource("bees"), ExtResource("straw"), ExtResource("bell"), ExtResource("heir")])
 scarves = Array[Texture2D]([ExtResource("ochre"), ExtResource("rust"), ExtResource("petrol")])

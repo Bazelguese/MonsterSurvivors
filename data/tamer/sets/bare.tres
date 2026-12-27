@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Di sempre: capo scoperto"
 phrase = "Il cappotto di sempre, a capo scoperto."
-theme = ""
 color = Color(0.490, 0.541, 0.580, 1)
 face = ExtResource("face")
 of_class = true

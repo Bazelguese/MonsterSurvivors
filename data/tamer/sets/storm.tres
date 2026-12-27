@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Tempestaio"
 phrase = "Un cappuccio di rame col parafulmine: la scintilla non si spegne mai."
-theme = "Tempesta"
 color = Color(0.796, 0.682, 0.235, 1)
 face = ExtResource("face")
 of_class = false

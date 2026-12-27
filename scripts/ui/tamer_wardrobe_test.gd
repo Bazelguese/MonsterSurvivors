@@ -117,7 +117,7 @@ const SET_TOUR: Array[Array] = [
 	[3.0, -1, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 0.8, true],
 ]
 # Pezzi mescolati: testa, mani, vestito, sciarpa.
-const MIXES: Array[Array] = [[5, 6, 18, 2], [4, 8, 7, 1], [8, 5, 16, 0], [7, 9, 4, 1], [3, 14, 8, 2], [18, 4, 5, 0]]
+const MIXES: Array[Array] = [[14, 9, 5, 2], [13, 12, 14, 1], [12, 7, 13, 0], [3, 14, 12, 1], [10, 13, 14, 2], [14, 8, 3, 0]]
 
 
 func _tour() -> void:

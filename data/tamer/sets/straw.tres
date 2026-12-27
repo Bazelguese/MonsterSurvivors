@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Spaventapasseri"
 phrase = "Testa di sacco, un rastrello per mano, un corvo posato sul palo."
-theme = "Campi"
 color = Color(0.761, 0.651, 0.349, 1)
 face = ExtResource("face")
 of_class = false

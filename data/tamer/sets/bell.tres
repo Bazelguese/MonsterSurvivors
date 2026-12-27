@@ -7,7 +7,6 @@
 script = ExtResource("1")
 title = "Campanaro"
 phrase = "Una campana crepata al posto della testa: dentro c'è ancora qualcuno."
-theme = "Campane"
 color = Color(0.643, 0.463, 0.227, 1)
 face = ExtResource("face")
 of_class = false
