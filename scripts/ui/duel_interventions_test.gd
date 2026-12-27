@@ -98,6 +98,11 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	attack.ring_seconds = 0.4
 	var attacks: Array[BossAttackData] = [attack]
 	boss.attacks = attacks
+	# Il corpo porta attacchi suoi (Presa, Pugni a terra): qui i conti sono fissi,
+	# e ne deve uscire uno solo.
+	if boss.body != null:
+		boss.body = boss.body.duplicate() as BossBodyData
+		boss.body.attacks = []
 	_duel = DuelSystem.new()
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
