@@ -407,7 +407,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_tamer = DuelTamer.new()
 	_tamer.name = "Tamer"
 	_root.add_child(_tamer)
-	_tamer.dress(setup.tamer_class, _numbers.tamer_height, _numbers.tamer_at, _numbers)
+	_tamer.dress(setup.tamer_class, setup.tamer_look, _numbers.tamer_height, _numbers.tamer_at, _numbers)
 	_places = _numbers.places(setup.fighters.size()).duplicate()
 	_stages.clear()
 	for i: int in mini(setup.fighters.size(), _places.size()):

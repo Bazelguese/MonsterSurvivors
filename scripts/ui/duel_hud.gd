@@ -248,7 +248,7 @@ func on_prey_changed(faces: Array[Dictionary]) -> void:
 	for one: Dictionary in faces:
 		if one["who"] == 0:
 			one["face"] = state.tamer_face(config.tamer_face)
-			one["eyes"] = config.prey_tamer_eyes
+			one["eyes"] = state.worn_eyes if state.worn_face != null else config.prey_tamer_eyes
 			one["mirrored"] = false
 			one["color"] = DuelHudState.TAMER_COLOR
 	state.prey = faces
@@ -420,6 +420,23 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	for part: DuelHudPart in _parts.values():
 		part.state = state
 	_changed()
+	_paint_tamer_face(setup)
+
+
+# Vestito dal guardaroba, il ritratto si fa sul momento da quello che indossa; intanto (e senza schermo) c'è
+# quello della classe.
+func _paint_tamer_face(setup: DuelSetup) -> void:
+	if setup.tamer_look == null or setup.tamer_look.is_plain():
+		return
+	var mine: DuelHudState = state
+	var view: TamerView = TamerView.new()
+	add_child(view)
+	var face: Texture2D = await view.portrait(setup.tamer_look, setup.tamer_class)
+	if face != null:
+		mine.worn_face = face
+		mine.worn_eyes = view.eyes
+		_changed()
+	view.queue_free()
 
 
 func on_turn_changed(side: int, round: int) -> void:

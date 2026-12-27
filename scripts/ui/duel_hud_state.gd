@@ -213,8 +213,15 @@ func is_tamer_picked() -> bool:
 	return is_choosing() and fighter == fighter_count()
 
 
-## Il ritratto del domatore: quello della classe scelta, o spare se non c'è.
+## Il ritratto del domatore vestito dal guardaroba, e dove ha gli occhi (null = quello della classe).
+var worn_face: Texture2D
+var worn_eyes: Vector2
+
+
+## Il ritratto del domatore: com'è vestito, se no quello della classe scelta, o spare se non c'è.
 func tamer_face(spare: Texture2D) -> Texture2D:
+	if worn_face != null:
+		return worn_face
 	var chosen: ClassData = setup.tamer_class if setup != null else null
 	return chosen.tamer_face if chosen != null and chosen.tamer_face != null else spare
 

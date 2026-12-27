@@ -8,7 +8,7 @@ extends RefCounted
 
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 ## I tasti delle mosse d'inizio, nelle schermate in cui si scelgono, e le loro azioni.
-const START_KEYS: PackedStringArray = ["Q", "E", "R", "F", "T", "G"]
+const START_KEYS: PackedStringArray = ["Q", "E", "R", "F", "T", "Y"]
 const START_ACTIONS: Array[StringName] = [&"focus_technique_1", &"focus_technique_2", &"focus_technique_3", &"focus_technique_4", &"start_move_5", &"start_move_6"]
 ## Fino a quante fasce tengono sotto la frase del duello: di più non ci starebbero,
 ## e la frase della mossa guardata si legge sul poster.

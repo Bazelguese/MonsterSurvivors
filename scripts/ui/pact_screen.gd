@@ -13,7 +13,7 @@ extends CanvasLayer
 ##    dello stadio 1 col rombo ◆ (ci sono da sole) e il suo gruppo d'inizio, da
 ##    cui se ne scelgono 2 come nella scelta della squadra (stessa regola:
 ##    MonsterData.start_move_pick_count); già scelte le prime 2; clic o tasti
-##    Q, E, R, F, T, G per prendere o lasciare una mossa (con 2 già prese la terza è
+##    Q, E, R, F, T, Y per prendere o lasciare una mossa (con 2 già prese la terza è
 ##    rifiutata), Invio o clic su "Stringi il patto" per finire; "Indietro"
 ##    (tasto 4, Esc o clic) torna alla scelta del mostro.
 ## Quello che si sceglie lo decide il sistema Patto: qui si mostra e si
@@ -509,7 +509,7 @@ func picked_moves() -> Array[TechniqueData]:
 
 
 ## Per le prove e la partita automatica: le mosse fra cui si sceglie nella
-## pagina delle mosse (il gruppo d'inizio della creatura, coi tasti Q, E, R, F, T, G).
+## pagina delle mosse (il gruppo d'inizio della creatura, coi tasti Q, E, R, F, T, Y).
 func move_choices() -> Array[TechniqueData]:
 	return _move_choices.duplicate()
 
@@ -582,7 +582,7 @@ func _leave() -> void:
 		back_requested.emit()
 
 
-# Clic, o Q, E, R, F, T, G: prende o lascia la mossa choice del gruppo d'inizio. Se
+# Clic, o Q, E, R, F, T, Y: prende o lascia la mossa choice del gruppo d'inizio. Se
 # ne sono già prese tante quante se ne scelgono, prima se ne lascia una.
 func _toggle_move(choice: int) -> void:
 	if _open_seconds < ACCEPT_DELAY or _page != Page.MOVES or choice < 0 or choice >= _move_choices.size():

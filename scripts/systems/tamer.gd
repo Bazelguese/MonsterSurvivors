@@ -47,6 +47,7 @@ const SHOVE_SPEED: float = 16.0
 @onready var _body: MeshInstance3D = $Body
 
 var _model: TamerModel
+var _look: TamerLook
 
 var hp: int = 0
 var _sim_speed: float = 1.0
@@ -129,11 +130,16 @@ func on_silhouettes_toggled(shown: bool) -> void:
 	FigureSilhouette.dress(_body, FigureSilhouette.make(map_shape, map_look) if shown else null, null)
 
 
+## Da collegare al segnale look_chosen della schermata di scelta, che arriva prima della classe: cosa indossa.
+func on_look_chosen(look: TamerLook) -> void:
+	_look = look
+
+
 ## Da collegare al segnale class_chosen della schermata di scelta: ogni classe ha la sua testa.
 func on_class_chosen(tamer_class: ClassData) -> void:
 	if _model == null or tamer_class == null or tamer_class.tamer_model == null:
 		return
-	_model.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	_model.wear_look(_look, tamer_class)
 	_body = _model.body()
 	on_silhouettes_toggled(_silhouetted)
 

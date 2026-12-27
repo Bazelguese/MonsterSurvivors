@@ -121,6 +121,7 @@ func _ready() -> void:
 	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
 	var chosen: DuelSetup = common_squad if _with_commons and common_squad != null else class_squad
 	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).grown(_duel.config.wide_stats)
+	played.tamer_look = DuelGate.practice_look
 	_duel.start(played)
 
 

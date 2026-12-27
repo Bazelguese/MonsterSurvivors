@@ -5,7 +5,7 @@ extends Node
 ## xvfb-run fotografa le schermate.
 
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
-const MOVE_KEYS: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_G]
+const MOVE_KEYS: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_Y]
 const PAUSE: int = 24
 
 @onready var _select: ZonesSquadSelect = $Main/SquadSelect

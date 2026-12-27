@@ -235,7 +235,7 @@ func _check_moves() -> void:
 	var cards: Array[ChoiceRibbon] = _screen.shown_ribbons()
 	var choices: Array[TechniqueData] = _screen.move_choices()
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	_check(cards.size() == choices.size() and cards[0].key_text == "Q" and cards[3].key_text == "F" and cards[0].lit and cards[1].lit and not cards[2].lit and cards[0].facts.tag == "✓ Scelta" and cards[5].key_text == "G" and _fit(cards), "una fascia per mossa coi tasti Q, E, R, F, T, G; le prime due accese con \"✓ Scelta\"")
+	_check(cards.size() == choices.size() and cards[0].key_text == "Q" and cards[3].key_text == "F" and cards[0].lit and cards[1].lit and not cards[2].lit and cards[0].facts.tag == "✓ Scelta" and cards[5].key_text == "Y" and _fit(cards), "una fascia per mossa coi tasti Q, E, R, F, T, Y; le prime due accese con \"✓ Scelta\"")
 	# Con sei fasce la frase del duello sta sul poster, per la mossa guardata.
 	cards[4].mouse_entered.emit()
 	_check(cards[4].facts.duel == "" and poster.shown_detail().contains(choices[4].display_name) and poster.shown_detail().contains(TechniqueInfo.duel_line(choices[4])), "sotto il mouse, sul poster la frase del duello di %s" % choices[4].display_name)
