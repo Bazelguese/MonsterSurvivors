@@ -8,15 +8,17 @@ extends RefCounted
 const FOLDER: String = "res://data/duel/help_samples/%s.tres"
 
 
-## La mossa di data/moves/, con l'intervento di prima se ora non ne ha.
+## La mossa di data/moves/, con l'intervento di prima se ora non ne ha. Col nome che
+## finisce in _before ha quello di prima anche se adesso ne ha un altro.
 static func move(path: String) -> TechniqueData:
-	var found: TechniqueData = load("res://data/moves/%s.tres" % path)
-	return with_help(found)
+	var before: bool = path.ends_with("_before")
+	var found: TechniqueData = load("res://data/moves/%s.tres" % path.trim_suffix("_before"))
+	return with_help(found, before)
 
 
-static func with_help(found: TechniqueData) -> TechniqueData:
+static func with_help(found: TechniqueData, before: bool = false) -> TechniqueData:
 	var sample: String = FOLDER % found.source_file().resource_path.get_file().get_basename()
-	if found.duel == null or not found.duel.attack_only or not ResourceLoader.exists(sample):
+	if found.duel == null or not (found.duel.attack_only or before) or not ResourceLoader.exists(sample):
 		return found
 	var copy: TechniqueData = found.duplicate() as TechniqueData
 	copy.origin = found.source_file()

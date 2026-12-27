@@ -521,7 +521,7 @@ func _check_turn_rules() -> void:
 	_new_duel([_fighter(COLIBRI, ["air/second_wind"]), _fighter(TARTARUGA, ["metal/ironclad"]), _fighter(LEMURE, ["fire/flare"])], 1, func(config: DuelConfig, _boss: BossData) -> void: config.attacks_per_turn = 4)
 	_to_attack()
 	_aim(3)
-	_same(_duel._help.plan_of(0, 1).cut, 0.4, "Second Wind da primo intervento: −40%")
+	_same(_duel._help.plan_of(0, 1).cut, 0.2, "Second Wind: −20%, anche da primo intervento")
 	_help_with(1, 1)
 	_to_attack()
 	_aim(3)
@@ -605,7 +605,8 @@ func _check_turn_rules() -> void:
 	_duel.on_action_chosen(0)
 	_finish()
 	_same(_life(1), 886, "Blight in campo: +15%")
-	_case("air/slipstream")
+	# Dal passo N7 Slipstream non lo fa più: il pezzo si prova con l'intervento di prima.
+	_case("air/slipstream_before")
 	_help_with(0, 1)
 	_finish_turn()
 	_select(1)

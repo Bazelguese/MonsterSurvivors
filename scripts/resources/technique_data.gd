@@ -167,6 +167,7 @@ const ALLY_TAMER: int = -1
 const ALLY_NONE: int = -2
 ## Quanto dura uno stato che vale solo stando dentro (state_inside_only): poco
 ## più di uno scatto dell'area.
+const CARRY_REACH: float = 0.6  # quanto è largo il domatore per chi lo prende al volo
 const INSIDE_SECONDS: float = 0.4
 ## Contro chi una mossa fa più male (strong_against). HELD: rallentato, stordito
 ## o fermo in una trappola (non chi è lento di suo).
@@ -939,6 +940,19 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## squadra, fino a extra_max.
 @export var extra_per_thing: int = 0
 @export var extra_max: int = 0
+## Headwind: dentro l'area soffia il vento, da chi la lancia in fuori: chi ci
+## cammina contro perde tanta parte della velocità (0.85 = quasi fermo) e si
+## ferisce; chi sta fermo o va via no. Al lancio dà il segno e basta.
+@export_range(0.0, 1.0) var wind_slow: float = 0.0
+## Dust Devil: +crowd_growth di danno per ogni altro nemico preso insieme, fino
+## a crowd_growth_max; damage_per_second ferisce finché il mulinello gira.
+@export var crowd_growth: float = 0.0
+@export var crowd_growth_max: float = 0.0
+## Slipstream: se la linea dello scatto passa sul domatore, il mostro lo porta
+## con sé fino in fondo; intanto nessuno lo colpisce.
+@export var carries_tamer: bool = false
+## Wind Shear: colpisce due volte chi ha almeno tanti stati diversi (0 = mai).
+@export var twice_states: int = 0
 
 @export_group("Mosse comuni")
 ## Prende l'elemento principale di chi la usa (type nel file è solo il ripiego).
@@ -962,7 +976,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Incoraggia: se chi è incoraggiato finisce un nemico la durata riparte.
 @export var renews_on_kill: bool = false
 ## Lecca ferite: chi è curato si muove più in fretta di mend_haste (0.3 = +30%)
-## per mend_haste_seconds secondi di gioco.
+## per mend_haste_seconds secondi di gioco. Second Wind (SQUAD_BOOST): il domatore
+## corre di più di mend_haste finché dura.
 @export var mend_haste: float = 0.0
 @export var mend_haste_seconds: float = 0.0
 ## Stuzzica: chi ha lo stato, cadendo, lo passa al nemico più vicino entro
@@ -992,6 +1007,13 @@ var affinity_time: float = 1.0
 var launch_growth: float = 1.0
 ## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
 var forecast: LaunchForecast
+
+
+## Vero se lo scatto da a a b passa sul domatore e se lo porta via.
+func takes_tamer(tamer: Vector2, a: Vector2, b: Vector2) -> bool:
+	if not carries_tamer or a.distance_squared_to(b) < 0.01:
+		return false
+	return Geometry2D.get_closest_point_to_segment(tamer, a, b).distance_to(tamer) <= width * 0.5 + CARRY_REACH
 
 
 ## La tecnica del file: questa, o quella da cui è stata copiata.
@@ -1092,8 +1114,9 @@ func extra_for(things: int) -> int:
 ## (coi numeri della mossa o, se non li ha, con quelli dell'elemento) e il
 ## terrore delle mosse di controllo. damage_scale moltiplica il danno della
 ## bruciatura (bonus di raffica, classe, Voltaggio elevato). Lo usano il
-## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm).
-func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
+## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm). forced: anche
+## se la mossa di suo lascia solo il segno (le alterazioni che danno lo stato).
+func fill_states(attack: AttackInfo, damage_scale: float = 1.0, forced: bool = false) -> void:
 	var seconds: float = type.state_seconds if type != null else 0.0
 	var amount: float = type.state_amount if type != null else 0.0
 	# Stato più forte e Scambio (alterazioni): più lungo o più forte.
@@ -1103,7 +1126,7 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 	# forte o dura di più. Carico e corrotto li fa più forti l'orda.
 	attack.affinity = affinity
 	var steady: float = longer * affinity_time
-	match element_state():
+	match type.element_state if forced and type != null else element_state():
 		TypeData.ElementState.BURN:
 			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger * affinity
 			attack.burn_seconds = (burn_seconds if burn_seconds > 0.0 else seconds) * longer

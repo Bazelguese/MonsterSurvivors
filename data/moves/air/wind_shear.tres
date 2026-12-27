@@ -39,5 +39,7 @@ attack_range = 14.0
 width = 0.5
 effect = 0
 damage = 10.0
+twice_states = 2
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

@@ -197,6 +197,13 @@ var lodge_max: int = 0
 var lodge_seconds: float = 0.0
 ## Ferisce solo chi si è mosso: damage è il danno per ogni unità di strada (Bramble Patch).
 var hurts_walkers: bool = false
+## Il vento di Headwind: chi ci cammina contro rallenta di tanto, e solo lui si ferisce.
+var wind_slow: float = 0.0
+## +crowd_growth di danno per ogni altro nemico preso insieme (Dust Devil).
+var crowd_growth: float = 0.0
+var crowd_growth_max: float = 0.0
+## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
+var twice_states: int = 0
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -318,6 +325,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.strong_against = strong_against
 	copy.strong_bonus = strong_bonus
 	copy.strong_spends = strong_spends
+	copy.crowd_growth = crowd_growth
+	copy.crowd_growth_max = crowd_growth_max
+	copy.twice_states = twice_states
 	copy.mark_uses = mark_uses
 	copy.mark_once = mark_once
 	copy.gathers = gathers

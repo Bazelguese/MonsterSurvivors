@@ -584,7 +584,7 @@ func _test_storm(slot: int) -> void:
 	squad._check_timer[COLIBRI] = STAY_PLANTED
 	await _wait_free([COLIBRI])
 	await _wait(0.3)
-	# Mirata dove non c'è nessuno (i nemici lì attorno tolti): niente aghi.
+	# Mirata dove non c'è nessuno (i nemici lì attorno tolti): aghi al più vicino al domatore.
 	var empty: Vector2 = _colibri_world() + (_colibri_world() - _tamer_pos).normalized().rotated(PI * 0.5) * technique.attack_range * 0.6
 	_kill_around(empty, technique.radius + 1.0)
 	_ready_now(slot)
@@ -592,7 +592,8 @@ func _test_storm(slot: int) -> void:
 	_cast_at(slot, empty)
 	await _wait(technique.duration + 0.3)
 	var wasted: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= empty_start and (s[3] as AttackInfo).technique == technique)
-	_check(group, "mirata dove entro %.2f non c'è nessuno: nessun ago" % technique.radius, _launches.has(slot) and wasted.is_empty(), "%d aghi" % wasted.size())
+	_check(group, "mirata dove entro %.2f non c'è nessuno: gli aghi vanno al più vicino al domatore" % technique.radius, _launches.has(slot) and not wasted.is_empty() and wasted.all(func(s: Array) -> bool: return absf((s[2] as Vector2).angle_to(horde.nearest_enemy_position(_tamer_pos, technique.attack_range) - (s[1] as Vector2))) < 0.2), "%d aghi" % wasted.size())
+	await _wait(1.6)  # gli ultimi aghi arrivano
 	# Il nemico da mirare: uno a tiro con almeno un vicino entro il raggio.
 	_freeze()
 	var prey: Vector2 = await _crowd_in_range(technique, 2, technique.radius * 0.8)

@@ -192,7 +192,7 @@ func _check_notes() -> void:
 		said[affinity] = row
 	for k: int in 8:
 		_check(not (said[50.0][k] as String).contains("{") and said[50.0][k] != said[100.0][k], "%s → %s" % [said[50.0][k], said[100.0][k]])
-	for part: Array in [[0, "barriera da 20"], [1, "+50%"], [2, "40%"], [3, "cura 15%"], [4, "squadra +50%"], [5, "+30%"], [6, "scoperto: +50%"], [7, "per 3 mosse"]]:
+	for part: Array in [[0, "barriera da 20"], [1, "+50%"], [2, "40%"], [3, "cura 6%"], [4, "squadra +50%"], [5, "+30%"], [6, "scoperto: +50%"], [7, "per 3 mosse"]]:
 		_check((said[50.0][part[0]] as String).contains(part[1]), "nella media: \"%s\"" % part[1])
 	# Nessuna carta di nessuna mossa resta con una graffa.
 	var broken: PackedStringArray = []

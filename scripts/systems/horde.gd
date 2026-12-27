@@ -245,6 +245,10 @@ const STATUS_CORRUPTED: int = 512
 const STATUS_HOOKED: int = 1024
 ## Quanti bit di stato ci sono (lo shader li legge tutti).
 const STATUS_BITS: int = 11
+## Gli otto stati degli elementi (Wind Shear li conta).
+const ELEMENT_BITS: PackedInt32Array = [STATUS_SLOW, STATUS_ARMOR_BROKEN, STATUS_BURN, STATUS_UNBALANCED, STATUS_WEAKENED, STATUS_CONFUSED, STATUS_CHARGED, STATUS_CORRUPTED]
+## Per quanto si sente ancora il vento di Headwind dopo l'ultima folata (ne arriva una ogni BURN_TICK).
+const WIND_HOLD_SECONDS: float = 0.4
 ## Il dato che dice allo shader stati e segno: stati nei primi undici bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
 ## diviso per questo numero.
@@ -390,6 +394,12 @@ var _mark_uses: PackedByteArray = PackedByteArray()
 var _mark_worth: PackedFloat32Array = PackedFloat32Array()
 var _spent_worth: PackedFloat32Array = PackedFloat32Array()
 var _mark_once: PackedInt32Array = PackedInt32Array()
+# Il vento di Headwind: secondi che restano, da che parte soffia, quanto rallenta.
+var _wind_left: PackedFloat32Array = PackedFloat32Array()
+var _wind_way: PackedVector2Array = PackedVector2Array()
+var _wind_slow: PackedFloat32Array = PackedFloat32Array()
+# Quanto fa in più il colpo per quanti ne prende insieme (Dust Devil).
+var _crowd_now: float = 1.0
 # I rovi (Bramble Patch): dov'era e quando all'ultimo sguardo, e la strada che
 # deve ancora pagare.
 var _walk_from: PackedVector2Array = PackedVector2Array()
@@ -734,6 +744,9 @@ func _ready() -> void:
 	_pass_attack.resize(config.capacity)
 	_mark_uses.resize(config.capacity)
 	_mark_once.resize(config.capacity)
+	_wind_left.resize(config.capacity)
+	_wind_way.resize(config.capacity)
+	_wind_slow.resize(config.capacity)
 	_walk_from.resize(config.capacity)
 	_walk_time.resize(config.capacity)
 	_walked.resize(config.capacity)
@@ -1094,6 +1107,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_purifying[i] = 0
 		_pulled_serial[i] = 0
 		_mark_once[i] = 0
+		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_walked[i] = 0.0
 		_fall_held[i] = 0
@@ -1313,6 +1327,12 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Flame Lance: si scalda a ogni nemico che attraversa.
 	if attack.pierce_growth > 0.0:
 		damage *= 1.0 + minf(attack.pierce_growth * float(_pierced_before.get(i, 0)), attack.pierce_growth_max)
+	# Dust Devil: più sono, più si scontrano fra loro.
+	if attack.crowd_growth > 0.0:
+		damage *= _crowd_now
+	# Wind Shear: due tagli a chi ha due stati.
+	if attack.twice_states > 0 and _states_on(i) >= attack.twice_states:
+		damage *= 2.0
 	var burning: bool = attack.focus_back != null and _status[i] & STATUS_BURN != 0
 	# Le mosse che fanno più male a chi è già messo male (Water Jet...).
 	if _is_strong(i, attack):
@@ -1377,6 +1397,29 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if attack.hook_seconds > 0.0:
 		_apply_hook(i, attack.hook_seconds)
 	return knocked
+
+
+# Quanti stati degli elementi ha addosso il nemico i.
+func _states_on(i: int) -> int:
+	var found: int = 0
+	for bit: int in ELEMENT_BITS:
+		if _status[i] & bit != 0:
+			found += 1
+	return found
+
+
+# Il nemico i è nel vento di Headwind, che soffia verso way.
+func _blow_on(i: int, way: Vector2, attack: AttackInfo) -> void:
+	_wind_left[i] = WIND_HOLD_SECONDS
+	_wind_way[i] = way.normalized()
+	_wind_slow[i] = attack.wind_slow * _effect_share(i)
+
+
+# Vero se il nemico i sta camminando contro il vento (chi è fermo o scappa no).
+func _walks_upwind(i: int) -> bool:
+	if _state[i] == STATE_DOWNED or _pin_left[i] > 0.0 or _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 or _knock[i] != Vector2.ZERO:
+		return false
+	return (_tamer_pos - _pos[i]).dot(_wind_way[i]) < 0.0
 
 
 # Vero se il colpo fa più male al nemico i per com'è messo adesso.
@@ -2243,6 +2286,13 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_burning_killed = false
 	if attack.pierce_growth > 0.0:
 		_count_pierced(shape, a, direction, length, size, half_angle)
+	_crowd_now = 1.0
+	if attack.crowd_growth > 0.0:
+		var inside: int = 0
+		for i: int in _count:
+			if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
+				inside += 1
+		_crowd_now = 1.0 + minf(attack.crowd_growth * maxi(inside - 1, 0), attack.crowd_growth_max)
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
 	for i: int in _count:
@@ -2259,6 +2309,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if attack.hurts_walkers:
 			_walk_on_thorns(i, attack, attack_bit)
 			continue
+		if attack.wind_slow > 0.0:
+			_blow_on(i, rel, attack)
+			if not attack.can_react and not _walks_upwind(i):
+				continue
 		struck += 1
 		var rooted: bool = _rooted_before(i, attack)
 		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):
@@ -3235,6 +3289,10 @@ func _update_enemies(sim_delta: float) -> void:
 		var speed: float = _speed[i]
 		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
 		speed *= _haste_speed(i, sim_delta)
+		if _wind_left[i] > 0.0:
+			_wind_left[i] -= sim_delta
+			if to_target.dot(_wind_way[i]) < 0.0 and _status[i] & STATUS_TERROR == 0:
+				speed *= 1.0 - _wind_slow[i]
 		var status: int = _status[i]
 		if status != 0:
 			var kept: int = status
@@ -3987,6 +4045,9 @@ func _remove_dead() -> void:
 		_mark_worth[i] = _mark_worth[last]
 		_spent_worth[i] = _spent_worth[last]
 		_mark_once[i] = _mark_once[last]
+		_wind_left[i] = _wind_left[last]
+		_wind_way[i] = _wind_way[last]
+		_wind_slow[i] = _wind_slow[last]
 		_walk_from[i] = _walk_from[last]
 		_walk_time[i] = _walk_time[last]
 		_walked[i] = _walked[last]

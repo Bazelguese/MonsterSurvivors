@@ -216,9 +216,11 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 
 ### Aria: ritmo, colpi in più, confusione
 
+*Riviste col passo N7 (2026-12-27). Slipstream e Second Wind si usano anche in difesa; le altre solo per attaccare.*
+
 | Mossa | Peso | Ruolo | Nel duello |
 | --- | --- | --- | --- |
-| Wind Shear | L | Spinge | Danno 16, trapassa. Colpisce **due volte** se il boss ha almeno 2 stati diversi |
+| Wind Shear | L | Spinge | Danno 16. I tagli sono **due** se il boss ha almeno 2 stati diversi |
 | Sirocco | L | Prepara | Danno 8. Il confuso vale per i prossimi **2 attacchi** |
 | Slipstream | M | Prepara | Danno 24. Il prossimo mostro ad agire paga 10 Focus in meno |
 | Headwind | M | Spinge | Danno 24 e spinta. Il prossimo attacco del boss perde l'ultimo colpo (mai l'unico) |

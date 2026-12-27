@@ -571,6 +571,7 @@ script = ExtResource("duel_announce")
 [connection signal="monster_shield_requested" from="CombatSystem" to="MonsterHealth" method="on_monster_shielded"]
 [connection signal="monster_shield_broken" from="MonsterHealth" to="CombatSystem" method="on_monster_shield_broken"]
 [connection signal="tamer_hurried" from="CombatSystem" to="Tamer" method="on_hurried"]
+[connection signal="tamer_carried" from="CombatSystem" to="Tamer" method="on_carried"]
 [connection signal="lure_changed" from="Squad" to="Horde" method="on_lure_changed"]
 [connection signal="lure_changed" from="Squad" to="AttackEffects" method="on_lure_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]

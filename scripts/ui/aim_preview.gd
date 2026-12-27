@@ -824,6 +824,8 @@ func card_lines() -> Array:
 		if _weak_count > 0:
 			lines.append(["✦ %d a terra (deboli)" % _weak_count, 22, NOTE_WEAK])
 		lines.append_array(_elite_lines())
+		if _tamer_known and technique.takes_tamer(_tamer_pos, _aim_a, _aim_b):
+			lines.append(["Porta via il domatore", 22, NOTE_WEAK])
 		if _reaction_count > 0:
 			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 22, NOTE_REACT])
 		if _resist_count > 0:

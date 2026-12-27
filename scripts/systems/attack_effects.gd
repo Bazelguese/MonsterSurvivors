@@ -41,6 +41,9 @@ enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEE
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
 
+## Ogni quanto parte una folata di un cono che resta a terra.
+const GUST_SECONDS: float = 0.45
+
 @export var config: AttackEffectsConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
 @export var camera_config: CameraConfig
@@ -441,6 +444,11 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, effect_sheet: VfxSheet = null) -> void:
 	if effect_sheet != null and effect_sheet.loop_frames > 0 and play_sheet(effect_sheet, shape, a, b, size, color, seconds):
 		return
+	# Un cono che resta (Headwind): una folata dopo l'altra, finché dura.
+	if shape == TechniqueData.Shape.CONE:
+		for k: int in range(1, floori(seconds / GUST_SECONDS)):
+			_cone(Sheet.SWEEP, a, b, size, color, k * GUST_SECONDS)
+		return
 	var sheet: Sheet = Sheet.FLAMES
 	if vfx == TechniqueData.Vfx.SPIKES:
 		sheet = Sheet.SPIKES
@@ -836,7 +844,7 @@ func _flat_circle(sheet: int, center: Vector2, radius: float, color: Color, seco
 
 
 # Un effetto steso a terra dentro un cono: a = punta, b = centro del bordo lontano.
-func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color) -> void:
+func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color, delay: float = 0.0) -> void:
 	var reach: Vector2 = b - a
 	var data: VfxSheet = _sheets[sheet]
 	var long: float = reach.length() / data.radius
@@ -846,9 +854,9 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 	if volume != null and (not ghost or _ghost_volumes) and reach.length_squared() > 0.0001:
 		_ghost_running = ghost
 		# Rifatto a volume vero: il sistema VolumeEffects lo gira e lo allarga.
-		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, 0.0, reach.normalized(), wide)
+		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, delay, reach.normalized(), wide)
 		return
-	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, 0.0)
+	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, -delay)
 
 
 # Un effetto steso a terra lungo una linea larga "width".

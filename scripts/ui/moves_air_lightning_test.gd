@@ -60,6 +60,8 @@ const NEW_MOVES: Array = [
 	[FLASH_STEP, TechniqueData.Gesture.DASH, "/lightning", LEMURE, 9, MoveEntry.Goal.NONE],
 	[OVERCLOCK, TechniqueData.Gesture.BOOST, "/lightning", LEMURE, 0, MoveEntry.Goal.BATTERY_FULL],
 ]
+## Le mosse di questa prova che lasciano lo stato del loro elemento.
+const LEAVES_STATE: Array = [SIROCCO, WING_BUFFET, BALL_LIGHTNING, FLASH_STEP, OVERCLOCK]
 ## Le mosse d'Aria, di Fulmine e delle ali con le alterazioni accese in
 ## questo passo, e quali sono (le 3 nel gioco di ognuna, scritte a mano da
 ## MOSSE.md). Feather Dart ne ha 2: il suo Scambio non è ancora nel gioco.
@@ -207,7 +209,11 @@ func _run() -> void:
 	_check_data()
 	_label.text = "Mosse nuove"
 	await _test_sirocco()
-	await _test_push(HEADWIND)
+	await _test_headwind()
+	await _test_wind_shear_states()
+	await _test_downdraft_confused()
+	await _test_slipstream_carry()
+	_test_second_wind()
 	await _test_push(WING_BUFFET)
 	await _test_downdraft()
 	await _test_dust_devil()
@@ -252,8 +258,11 @@ func _check_data() -> void:
 		if body:
 			kind_ok = kind_ok and move.body_part == TechniqueData.BodyPart.WINGS and move.element_in(COLIBRI, 0) == COLIBRI.primary_type
 		_check(tag, "catalogo giusto (%s), gesto giusto e del suo elemento" % row[2].trim_prefix("/"), kind_ok and move.gesture == row[1] and move.type.gestures.has(move.gesture) and move.resource_path.get_base_dir().ends_with(row[2]), "genere %d, gesto %d" % [move.move_kind, move.gesture])
-		var state: TypeData.ElementState = TypeData.ElementState.CHARGED if row[3] == LEMURE else TypeData.ElementState.CONFUSED
-		_check(tag, "lascia lo stato del suo elemento (%s)" % TypeData.ElementState.keys()[state], move.element_state() == state, "")
+		# Dal passo N7 lo stato del suo elemento lo lascia una mossa sola per elemento.
+		var state: TypeData.ElementState = TypeData.ElementState.NONE
+		if LEAVES_STATE.has(move):
+			state = move.type.element_state
+		_check(tag, "lascia %s" % ("lo stato del suo elemento" if state != TypeData.ElementState.NONE else "solo il segno"), move.element_state() == state, "")
 		var entry: MoveEntry = _row(row[3], move.display_name)
 		var line: String = (row[3] as MonsterData).display_name if (row[3] as MonsterData).display_name != "" else (row[3] as MonsterData).resource_path.get_file()
 		var where: String = ("livello %d" % row[4]) if row[4] > 0 else ("obiettivo %s" % MoveEntry.Goal.keys()[row[5]])
@@ -308,7 +317,121 @@ func _test_sirocco() -> void:
 	_check_volumes(tag)
 
 
-# Headwind e Wing Buffet: un cono che spinge indietro chi prende (lontano dal
+# Headwind: il vento resta; chi ci cammina contro è quasi fermo e si ferisce.
+func _test_headwind() -> void:
+	var tag: String = "Headwind"
+	var live: TechniqueData = _live(HEADWIND)
+	var origin: Vector2 = _caster()
+	var far: Vector2 = AIM * live.attack_range * 0.75
+	await _clear_field()
+	# Senza vento: quanta strada fa in mezzo secondo.
+	var i: int = _free(_place(origin + far, ENEMY_HP))
+	horde._speed[i] = 2.0
+	await _wait(0.5)
+	var plain: float = horde._pos[i].distance_to(origin + far)
+	await _clear_field()
+	i = _free(_place(origin + far, ENEMY_HP))
+	horde._speed[i] = 2.0
+	var still: Vector2 = origin + far - AIM * 1.0 + SIDE * 1.7
+	_place(still, ENEMY_HP)
+	await get_tree().process_frame
+	var from: Vector2 = horde._pos[i]
+	_launch(live, origin)
+	_check(tag, "al lancio solo il segno: niente danno, niente spinta, niente confuso", is_equal_approx(horde._hp[i], ENEMY_HP) and horde._mark[i] != 0 and horde._status[i] == 0 and horde._knock[i] == Vector2.ZERO, "")
+	await _wait(0.5)
+	var held: float = horde._pos[i].distance_to(from)
+	_check(tag, "chi avanza contro il vento fa %s invece di %s: quasi fermo (−%d%%)" % [_num(held), _num(plain), roundi(live.wind_slow * 100.0)], held < plain * (1.0 - live.wind_slow) * 1.6 and plain > 0.5, "")
+	await _wait(0.6)
+	_check(tag, "e si ferisce (%s); chi è fermo no" % _num(ENEMY_HP - horde._hp[i]), horde._hp[i] < ENEMY_HP and is_equal_approx(_hp_at(still), ENEMY_HP), "")
+	await _wait(live.duration - 1.1 + 0.6)
+	var after: Vector2 = horde._pos[i]
+	await _wait(0.3)
+	_check(tag, "finito il vento riprende il suo passo", horde._pos[i].distance_to(after) > plain * 0.4, "%s, da %s" % [_num(horde._pos[i].distance_to(after)), after - origin])
+
+
+# Wind Shear: due tagli a chi ha due stati diversi.
+func _test_wind_shear_states() -> void:
+	var tag: String = "Wind Shear"
+	var live: TechniqueData = _live(WIND_SHEAR)
+	var origin: Vector2 = _caster()
+	await _clear_field()
+	var spots: Array[Vector2] = [origin + AIM * 2.0, origin + AIM * 4.0, origin + AIM * 6.0]
+	for spot: Vector2 in spots:
+		_place(spot, ENEMY_HP)
+	for k: int in 3:
+		var i: int = _find(spots[k])
+		if k >= 1:
+			horde._status[i] |= Horde.STATUS_CONFUSED
+			horde._confuse_left[i] = 5.0
+		if k == 2:
+			horde._status[i] |= Horde.STATUS_SLOW
+			horde._slow_left[i] = 5.0
+			horde._slow_factor[i] = 0.7
+	_launch(live, origin)
+	var lost: Array = spots.map(func(at: Vector2) -> float: return snappedf(ENEMY_HP - _hp_at(at), 0.01))
+	_check(tag, "nessuno stato o uno: un taglio; due stati: due tagli", lost == [live.damage, live.damage, live.damage * 2.0], str(lost))
+	_check(tag, "gli stati restano dove sono", horde._status[_find(spots[2])] & (Horde.STATUS_CONFUSED | Horde.STATUS_SLOW) == Horde.STATUS_CONFUSED | Horde.STATUS_SLOW, "")
+
+
+# Downdraft: su un confuso fa molto più male, e la confusione finisce.
+func _test_downdraft_confused() -> void:
+	var tag: String = "Downdraft"
+	var live: TechniqueData = _live(DOWNDRAFT)
+	var origin: Vector2 = _caster()
+	await _clear_field()
+	var target: Vector2 = origin + CIRCLE_AT
+	_place(target, ENEMY_HP)
+	var i: int = _find(target)
+	horde._status[i] |= Horde.STATUS_CONFUSED
+	horde._confuse_left[i] = 5.0
+	_launch(live, origin)
+	_check(tag, "su un confuso +%d%% di danno, e la confusione finisce" % roundi(live.strong_bonus * 100.0), absf(ENEMY_HP - _hp_at(target) - live.damage * (1.0 + live.strong_bonus)) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CONFUSED == 0, _num(ENEMY_HP - _hp_at(target)))
+
+
+# Slipstream: se la linea passa sul domatore, il mostro lo porta con sé.
+func _test_slipstream_carry() -> void:
+	var tag: String = "Slipstream"
+	var live: TechniqueData = _live(SLIPSTREAM)
+	await _clear_field()
+	var home: Vector3 = tamer.global_position
+	var told: Array = []
+	var hear: Callable = func(to: Vector2, delay: float, seconds: float) -> void:
+		told.append([to, delay, seconds])
+		tamer.on_carried(to, delay, seconds)
+	combat.tamer_carried.connect(hear)
+	combat.on_tamer_position_changed(home)
+	_launch(live, _tamer() + SIDE * 3.0)
+	_check(tag, "una linea che non passa sul domatore lo lascia dov'è", told.is_empty(), "")
+	var start: Vector2 = _tamer() - AIM * 2.0
+	_launch(live, start)
+	_check(tag, "una linea che gli passa sopra lo prende", told.size() == 1 and (told[0][0] as Vector2).distance_to(start + AIM * (live.attack_range - CombatSystem.CARRY_SHORT)) <= SIZE_TOLERANCE, str(told))
+	await _wait(2.0 / live.dash_speed + 0.03)
+	var hp: int = tamer.hp
+	tamer.take_damage(30.0)
+	_check(tag, "in volo nessuno lo colpisce", tamer.hp == hp, "")
+	await _wait(live.attack_range / live.dash_speed + 0.1)
+	_check(tag, "arriva un passo prima del mostro", not told.is_empty() and _tamer().distance_to(told[0][0]) <= SIZE_TOLERANCE, str(_tamer()))
+	tamer.take_damage(1.0)
+	_check(tag, "a terra si colpisce di nuovo", tamer.hp == hp - 1, "")
+	tamer.hp = hp
+	combat.tamer_carried.disconnect(hear)
+	tamer.global_position = home
+	tamer.position_changed.emit(home)
+	combat.on_tamer_position_changed(home)
+
+
+# Second Wind: corre di più anche il domatore, meno dei mostri.
+func _test_second_wind() -> void:
+	var live: TechniqueData = _live(SECOND_WIND)
+	var told: Array = []
+	var hear: Callable = func(share: float, seconds: float) -> void: told.append([share, seconds])
+	combat.tamer_hurried.connect(hear)
+	_launch(live, _caster())
+	combat.tamer_hurried.disconnect(hear)
+	_check("Second Wind", "il domatore corre il %d%% in più per %s s, meno dei mostri" % [roundi(live.mend_haste * 100.0), _num(live.duration)], told == [[live.mend_haste, live.duration]] and 1.0 + live.mend_haste < minf(live.boost_multiplier, live.second_boost_multiplier), str(told))
+
+
+# Wing Buffet: un cono che spinge indietro chi prende (lontano dal
 # mostro), con il danno della mossa e il confuso dell'Aria.
 func _test_push(move: TechniqueData) -> void:
 	var tag: String = move.display_name
@@ -346,13 +469,13 @@ func _test_downdraft() -> void:
 	_begin_capture()
 	_launch(live, origin)
 	_capturing = false
-	_check(tag, "colpisce solo il più vicino al punto mirato: %s di danno, confuso" % _num(live.damage), absf(ENEMY_HP - _hp_at(target) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(target)] & Horde.STATUS_CONFUSED != 0, "")
+	_check(tag, "colpisce solo il più vicino al punto mirato: %s di danno e il segno" % _num(live.damage), absf(ENEMY_HP - _hp_at(target) - live.damage) <= DAMAGE_TOLERANCE and horde._status[_find(target)] == 0 and horde._mark[_find(target)] != 0, "")
 	_check(tag, "l'altro, anche se dentro il cerchio, niente", is_equal_approx(_hp_at(next), ENEMY_HP), "")
 	_check_volumes(tag)
 
 
 # Dust Devil: un mulinello dove si mira, che tira i nemici al centro e li
-# tiene confusi finché sono dentro.
+# ferisce, di più se dentro sono in tanti.
 func _test_dust_devil() -> void:
 	var tag: String = "Dust Devil"
 	var live: TechniqueData = _live(DUST_DEVIL)
@@ -364,15 +487,27 @@ func _test_dust_devil() -> void:
 	await get_tree().process_frame
 	_begin_capture()
 	_launch(live, origin)
-	_check(tag, "il colpo di lancio: %s di danno e confuso (%s s, quello dell'Aria)" % [_num(live.damage), _num(live.type.state_seconds)], absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and absf(horde._confuse_left[i] - live.type.state_seconds) <= SECONDS_TOLERANCE, "")
+	_check(tag, "il colpo di lancio, su uno solo: %s di danno e il segno, niente confuso" % _num(live.damage), absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] == 0 and horde._mark[i] != 0, "")
 	_check(tag, "il mulinello parte nel punto mirato, grande %s" % _num(live.radius), _vortex.size() == 1 and _vortex[0][0] and (_vortex[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE and absf(_vortex[0][2] - live.radius) <= SIZE_TOLERANCE, str(_vortex))
 	await _wait(live.type.state_seconds + 0.3)
-	_check(tag, "dopo %s s è più vicino al centro e ancora confuso (lo riprende a ogni scatto)" % _num(live.type.state_seconds + 0.3), horde._pos[i].distance_to(center) < start.distance_to(center) - 0.5 and horde._confuse_left[i] > live.type.state_seconds - 0.4, "a %s dal centro, confuso %s" % [_num(horde._pos[i].distance_to(center)), _num(horde._confuse_left[i])])
+	_check(tag, "dopo %s s è più vicino al centro, e finché gira si ferisce" % _num(live.type.state_seconds + 0.3), horde._pos[i].distance_to(center) < start.distance_to(center) - 0.5 and horde._hp[i] < ENEMY_HP - live.damage - live.damage_per_second, "a %s dal centro, confuso %s" % [_num(horde._pos[i].distance_to(center)), _num(horde._confuse_left[i])])
 	await _wait(live.duration - live.type.state_seconds)
 	_capturing = false
 	_check(tag, "finito il tempo (%s s) il mulinello si spegne" % _num(live.duration), _vortex.size() == 2 and not _vortex[1][0], str(_vortex.size()))
 	_check(tag, "senza il suo Finale niente scoppio alla fine", _technique_areas(live).all(func(h: Array) -> bool: return (h[4] as AttackInfo).damage <= live.damage + DAMAGE_TOLERANCE), "")
 	_check_volumes(tag)
+	# In quattro dentro: ognuno prende di più.
+	await _clear_field()
+	for k: int in 4:
+		_place(center + SIDE * (0.4 + 0.4 * k), ENEMY_HP)
+	_launch(live, origin)
+	_check(tag, "in 4 dentro ognuno prende %s (+%d%% per ogni altro)" % [_num(live.damage * (1.0 + live.crowd_growth * 3.0)), roundi(live.crowd_growth * 100.0)], absf(ENEMY_HP - _hp_at(center + SIDE * 0.4) - live.damage * (1.0 + live.crowd_growth * 3.0)) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(center + SIDE * 0.4)))
+	for k: int in 40:
+		_place(center + SIDE.rotated(k * 0.15) * 1.2, ENEMY_HP)
+	var before: float = _hp_at(center + SIDE * 0.4)
+	_launch(live, origin)
+	_check(tag, "al massimo +%d%%" % roundi(live.crowd_growth_max * 100.0), absf(before - _hp_at(center + SIDE * 0.4) - live.damage * (1.0 + live.crowd_growth_max)) <= DAMAGE_TOLERANCE, _num(before - _hp_at(center + SIDE * 0.4)))
+	await _clear_field()
 
 
 # Ball Lightning: una sfera che scoppia dove si mira: poco danno, ma carica a lungo.
@@ -461,7 +596,7 @@ func _test_dash_trail(move: TechniqueData, bit: int) -> void:
 
 
 func live_state_name(move: TechniqueData) -> String:
-	return TechniqueInfo.STATE_WORDS.get(move.element_state(), "?")
+	return TechniqueInfo.STATE_WORDS.get(move.type.element_state, "?")
 
 
 # Slipstream col suo Finale: dove arriva, una folata spinge via chi è attorno.
@@ -488,7 +623,7 @@ func _test_slipstream_finale() -> void:
 		ok = attack.damage == 0.0 and not attack.leaves_mark and not attack.can_react and is_equal_approx(attack.knockback, live.end_burst_push)
 	_check(tag, "all'arrivo un cerchio di raggio %s (%s volte la larghezza) che spinge di %s, senza danno né segno" % [_num(radius), _num(live.end_burst), _num(live.end_burst_push)], ok, str(bursts.size()))
 	i = _find_near(near, live.end_burst_push + 0.5)
-	_check(tag, "chi era lì vicino è spinto via dall'arrivo e confuso, senza danno", i != -1 and horde._pos[i].distance_to(arrival) > near.distance_to(arrival) + 0.05 and horde._status[i] & Horde.STATUS_CONFUSED != 0 and is_equal_approx(horde._hp[i], ENEMY_HP), "")
+	_check(tag, "chi era lì vicino è spinto via dall'arrivo senza danno né stato", i != -1 and horde._pos[i].distance_to(arrival) > near.distance_to(arrival) + 0.05 and horde._status[i] == 0 and is_equal_approx(horde._hp[i], ENEMY_HP), "")
 	_check(tag, "si vede l'onda all'arrivo", _shown.size() == 1 and (_shown[0][1] as Vector2).distance_to(arrival) <= SIZE_TOLERANCE, str(_shown.size()))
 
 
@@ -601,7 +736,7 @@ func _test_headwind_axis() -> void:
 	await get_tree().process_frame
 	_launch(plain, origin)
 	i = _find(origin + off)
-	_check(tag, "senza: lontano dal mostro", i != -1 and horde._knock[i].normalized().distance_to(off.normalized()) <= SIZE_TOLERANCE, str(horde._knock[i]) if i != -1 else "")
+	_check(tag, "senza: nessuna spinta, resta nel vento", i != -1 and horde._knock[i] == Vector2.ZERO, str(horde._knock[i]) if i != -1 else "")
 	await _clear_field()
 	i = _free(_place(origin + off, ENEMY_HP))
 	j = _free(_place(origin + on_axis, ENEMY_HP))
@@ -610,7 +745,7 @@ func _test_headwind_axis() -> void:
 	i = _find(origin + off)
 	j = _find(origin + on_axis)
 	_check(tag, "con: chi è di lato è spinto verso l'asse, fin sopra l'asse (%s), non oltre" % _num(1.2), i != -1 and horde._knock[i].distance_to(-SIDE * 1.2) <= SIZE_TOLERANCE, str(horde._knock[i]) if i != -1 else "")
-	_check(tag, "chi è già sull'asse resta lì; stesso danno (%s)" % _num(HEADWIND.damage), j != -1 and horde._knock[j].length() <= SIZE_TOLERANCE and absf(ENEMY_HP - horde._hp[j] - HEADWIND.damage) <= DAMAGE_TOLERANCE, "")
+	_check(tag, "chi è già sull'asse resta lì", j != -1 and horde._knock[j].length() <= SIZE_TOLERANCE, "")
 	await _wait(0.6)
 	i = _find_near(origin + off - SIDE * 1.2, 0.1)
 	_check(tag, "dopo la spinta è sull'asse", i != -1, "")
@@ -705,18 +840,18 @@ func _test_dust_devil_finale() -> void:
 	_begin_capture()
 	_launch(live, origin)
 	await _wait(live.duration * 0.7)
-	_check(tag, "prima della fine solo il colpo di lancio (%s)" % _num(live.damage), absf(ENEMY_HP - _hp_at(middle) - live.damage) <= DAMAGE_TOLERANCE, "")
+	_check(tag, "prima della fine nessuno scoppio", _technique_areas(live).all(func(h: Array) -> bool: return (h[4] as AttackInfo).damage <= live.damage), "")
 	await _wait(live.duration * 0.3 + WAIT_SHORT)
 	_capturing = false
 	var bursts: Array = _technique_areas(live).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).damage > live.damage + DAMAGE_TOLERANCE)
 	_check(tag, "alla fine un cerchio di raggio %s al centro, %s di danno, senza reazioni" % [_num(radius), _num(damage)], bursts.size() == 1 and (bursts[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE and absf(bursts[0][3] - radius) <= SIZE_TOLERANCE and is_equal_approx((bursts[0][4] as AttackInfo).damage, damage) and not (bursts[0][4] as AttackInfo).can_react, str(bursts.size()))
-	_check(tag, "chi è al centro lo prende (%s in tutto), chi è appena fuori dal centro no" % _num(live.damage + damage), absf(ENEMY_HP - _hp_at(middle) - live.damage - damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - _hp_at(edge) - live.damage) <= DAMAGE_TOLERANCE, "%s, %s" % [_num(ENEMY_HP - _hp_at(middle)), _num(ENEMY_HP - _hp_at(edge))])
+	_check(tag, "chi è al centro lo prende (%s in più), chi è appena fuori dal centro no" % _num(damage), absf(_hp_at(edge) - _hp_at(middle) - damage) <= DAMAGE_TOLERANCE, "%s, %s" % [_num(ENEMY_HP - _hp_at(middle)), _num(ENEMY_HP - _hp_at(edge))])
 	_check(tag, "si vede l'onda", _shown.size() == 1 and (_shown[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE, str(_shown.size()))
 
 
-# Dust Devil col suo Stato più forte: chi esce dal mulinello resta confuso il doppio.
+# Dust Devil col suo Stato più forte: chi esce dal mulinello resta confuso.
 func _test_dust_devil_stronger() -> void:
-	var tag: String = "Dust Devil, confuso doppio"
+	var tag: String = "Dust Devil, confonde"
 	var live: TechniqueData = _live(DUST_DEVIL, [&"dust_devil_stronger"])
 	var origin: Vector2 = _caster()
 	var center: Vector2 = origin + CIRCLE_AT
@@ -727,8 +862,8 @@ func _test_dust_devil_stronger() -> void:
 	_launch(live, origin)
 	await _wait(live.duration + WAIT_SHORT)
 	var i: int = _find(inside)
-	var expected: float = live.type.state_seconds * 2.0
-	_check(tag, "finito il mulinello resta confuso circa %s s (il doppio di %s)" % [_num(expected), _num(live.type.state_seconds)], i != -1 and horde._confuse_left[i] > expected - 0.5 and horde._confuse_left[i] <= expected, "confuso %s" % (_num(horde._confuse_left[i]) if i != -1 else "?"))
+	var expected: float = live.type.state_seconds
+	_check(tag, "finito il mulinello resta confuso circa %s s" % _num(expected), i != -1 and horde._confuse_left[i] > expected - 0.5 and horde._confuse_left[i] <= expected, "confuso %s" % (_num(horde._confuse_left[i]) if i != -1 else "?"))
 	_check(tag, "stesso danno e stesso mulinello", is_equal_approx(live.damage, DUST_DEVIL.damage) and is_equal_approx(live.radius, DUST_DEVIL.radius) and is_equal_approx(live.duration, DUST_DEVIL.duration), "")
 
 
@@ -925,7 +1060,7 @@ func _test_barriers() -> void:
 	_launch(axis, origin)
 	await _wait(0.6)
 	var across: float = (horde._pos[i] - origin).dot(SIDE)
-	_check(tag, "Headwind spinge verso l'asse: si ferma contro il muro (a %s dall'asse, contatto %s), non arriva all'asse; il colpo passa il muro" % [_num(across), _num(wall_y + stop)], absf(across - wall_y - stop) <= CONTACT_TOLERANCE and horde._hp[i] < ENEMY_HP, "")
+	_check(tag, "Headwind spinge verso l'asse: si ferma contro il muro (a %s dall'asse, contatto %s), non arriva all'asse; il colpo passa il muro" % [_num(across), _num(wall_y + stop)], absf(across - wall_y - stop) <= CONTACT_TOLERANCE and horde._mark[i] != 0, "")
 	# Wing Buffet: spinto lontano dal mostro, contro un muro di traverso.
 	var buffet: TechniqueData = _live(WING_BUFFET)
 	var start: Vector2 = origin + AIM * 2.0
@@ -959,7 +1094,7 @@ func _test_barriers() -> void:
 	_launch(devil, origin)
 	await _wait(devil.duration * 0.7)
 	var from_center: float = (horde._pos[i] - center).dot(SIDE)
-	_check(tag, "Dust Devil, il risucchio: si ferma contro il muro (a %s dal centro, contatto %s), non arriva al centro; il colpo passa e confonde" % [_num(from_center), _num(1.0 + stop)], absf(from_center - 1.0 - stop) <= CONTACT_TOLERANCE and horde._status[i] & Horde.STATUS_CONFUSED != 0, "")
+	_check(tag, "Dust Devil, il risucchio: si ferma contro il muro (a %s dal centro, contatto %s), non arriva al centro; il colpo passa" % [_num(from_center), _num(1.0 + stop)], absf(from_center - 1.0 - stop) <= CONTACT_TOLERANCE and horde._hp[i] < ENEMY_HP, "")
 	_no_walls()
 	await _wait(devil.duration * 0.3 + WAIT_SHORT)
 

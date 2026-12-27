@@ -250,16 +250,18 @@ La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumac
 
 Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e velocità d'attacco. Le firme del colibrì restano fuori (Wing Frenzy porta al massimo il suo battito, Heartpiercer è un colpo enorme su un solo nemico): qui i potenziamenti vanno alla squadra o al domatore, e i colpi singoli sono più leggeri.
 
+*Riviste col passo N7 (2026-12-27): a confondere è solo Sirocco. Schede in `nuovo_sistema/mosse_di_aria.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Slipstream** | Scia di vento | Scatto in linea | Il mostro sfreccia lungo la linea e confonde chi attraversa | Media | nuova |
-| 2 | **Wind Shear** | Lama di vento | Linea lunga | Una lama d'aria sottile che trapassa tutta la fila | Leggera | nuova |
-| 3 | **Sirocco** | Scirocco | Cono | Vento caldo e soffocante: poco danno, ma confonde molto | Leggera (forte di effetto) | nuova |
-| 4 | **Headwind** | Vento contrario | Cono | Una folata che spinge indietro i nemici | Media | nuova |
-| 5 | **Needlestorm** | Tempesta di aghi | Colpo singolo | Per qualche secondo aghi a raffica sul nemico più vicino al cursore; se muore, passano al prossimo | Media | dal codice; prima colpiva a caso attorno al mostro, ma l'Aria non ha pioggia né onda (Davide, 2026-12-03) |
-| 6 | **Downdraft** | Raffica discendente | Colpo singolo forte | Una colonna d'aria piomba su un solo nemico: tanto danno | Pesante | nuova |
-| 7 | **Dust Devil** | Mulinello | Risucchio | Un mulinello dove si mira: risucchia i nemici e li fa girare finché sono confusi | Media | nuova |
-| 8 | **Second Wind** | Secondo fiato | Potenziamento | Tutta la squadra si muove e attacca più in fretta per qualche secondo | Media | dal codice (lo Slancio, dalla Natura) |
+| 1 | **Slipstream** | Scia di vento | Scatto in linea | Il mostro sfreccia lungo la linea e ferisce chi attraversa; se passa sul domatore lo porta con sé fino in fondo, e intanto nessuno lo colpisce | Media | nuova |
+| 2 | **Wind Shear** | Lama di vento | Linea lunga | Una lama d'aria sottile che trapassa tutta la fila: due tagli a chi ha due stati diversi | Leggera | nuova |
+| 3 | **Sirocco** | Scirocco | Cono | Vento caldo e soffocante: poco danno, ma confonde a lungo. È l'unica d'Aria che confonde | Leggera (forte di effetto) | nuova |
+| 4 | **Headwind** | Vento contrario | Cono | Un vento che resta qualche secondo: chi ci cammina contro è quasi fermo e si ferisce | Media | nuova |
+| 5 | **Needlestorm** | Tempesta di aghi | Colpo singolo | Per qualche secondo aghi a raffica sul nemico più vicino al cursore; se cade passano a chi gli sta vicino, o al più vicino al domatore | Media | dal codice; prima colpiva a caso attorno al mostro, ma l'Aria non ha pioggia né onda (Davide, 2026-12-03) |
+| 6 | **Downdraft** | Raffica discendente | Colpo singolo forte | Una colonna d'aria piomba su un solo nemico: tanto danno, quasi il doppio se è confuso, e la confusione finisce | Pesante | nuova |
+| 7 | **Dust Devil** | Mulinello | Risucchio | Un mulinello dove si mira: risucchia i nemici e li ferisce, di più se dentro sono in tanti | Media | nuova |
+| 8 | **Second Wind** | Secondo fiato | Potenziamento | Tutta la squadra si muove e attacca più in fretta per qualche secondo, e anche il domatore corre di più | Media | dal codice (lo Slancio, dalla Natura) |
 | 9 | **Fleetfoot** | Piè veloce | Potenziamento | Il domatore corre più veloce per qualche secondo, per scappare | Leggera | nuova |
 
 #### Fulmine (approvato da Davide il 2026-12-03)
@@ -496,10 +498,10 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Slipstream | Scatto in linea | **Finale:** dove arriva, una folata spinge via i nemici attorno |
 | Wind Shear | Linea lunga | **Finale:** in fondo alla linea si apre una folata che confonde chi è attorno |
 | Sirocco | Cono | **Stato più forte:** il confuso dura il doppio |
-| Headwind | Cono | **Forma:** spinge i nemici di lato invece che indietro, e li ammucchia |
+| Headwind | Cono | **Forma:** il primo soffio spinge i nemici di lato e li ammucchia |
 | Needlestorm | Colpo singolo | **Scambio:** aghi il doppio più veloci, ma dura metà (per il colibrì il battito sale più in fretta, per meno tempo) |
 | Downdraft | Colpo singolo forte | **Scambio:** colpisce un attimo dopo, ma col doppio del danno |
-| Dust Devil | Risucchio | **Stato più forte:** chi esce dal mulinello resta confuso il doppio |
+| Dust Devil | Risucchio | **Stato più forte:** chi gira nel mulinello ne esce confuso |
 | Second Wind | Potenziamento | **Scambio:** più forte, ma dura metà |
 | Fleetfoot | Potenziamento | **Scia:** il domatore lascia una scia di vento che confonde chi lo insegue |
 

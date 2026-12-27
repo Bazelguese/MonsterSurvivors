@@ -4379,7 +4379,7 @@ func on_needles_strengthened(slot: int, factor: float) -> void:
 # in cui è il mostro adesso, al nemico più vicino a dove era quello dell'ago
 # prima (il primo: al centro mirato), entro il raggio della tecnica: così gli
 # aghi restano sullo stesso nemico e, quando muore, passano al suo vicino.
-# Senza nessuno lì vicino quell'ago salta. Solo il primo ago fa reagire.
+# Senza nessuno lì vicino vanno al più vicino al domatore. Solo il primo ago fa reagire.
 func _update_storms(sim_delta: float) -> void:
 	var k: int = 0
 	while k < _storms.size():
@@ -4408,6 +4408,9 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	var target: Vector2 = horde.nearest_enemy_position(storm[6], reach)
 	if not target.is_finite():
 		target = horde.nearest_enemy_position(storm[8], reach)
+	# Lì attorno non c'è più nessuno: gli aghi rimasti cercano chi è più vicino al domatore.
+	if not target.is_finite():
+		target = horde.nearest_enemy_position(_tamer_pos, technique.attack_range)
 	if not target.is_finite():
 		return
 	storm[6] = target

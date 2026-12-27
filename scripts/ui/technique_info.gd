@@ -107,10 +107,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.STAT_BOOST:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
-			parts.append("aghi per %s s su un nemico" % _number(technique.duration))
+			parts.append("aghi per %s s su un nemico; se cade passano a chi gli sta vicino, o al più vicino al domatore" % _number(technique.duration))
 		TechniqueData.Effect.HEARTBEAT_RUSH:
 			parts.append("porta il battito al massimo")
 		TechniqueData.Effect.SQUAD_BOOST:
+			if technique.mend_haste > 0.0:
+				parts.append("il domatore corre il %d%% più in fretta" % roundi(technique.mend_haste * 100.0))
 			var boosts: PackedStringArray = PackedStringArray()
 			if not is_equal_approx(technique.boost_multiplier, 1.0):
 				boosts.append("x%s %s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower()])
@@ -252,6 +254,14 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("chi è preso resta chiuso finché si riapre, %s s" % _number(technique.reopen_seconds))
 	if technique.extra_max > 0:
 		parts.append("+%d per ogni trappola, zona, muro o creatura della squadra, al massimo +%d" % [technique.extra_per_thing, technique.extra_max])
+	if technique.wind_slow > 0.0:
+		parts.append("chi cammina contro il vento va il %d%% più piano, e si ferisce solo lui" % roundi(technique.wind_slow * 100.0))
+	if technique.crowd_growth > 0.0:
+		parts.append("+%d%% di danno per ogni altro nemico lì dentro (fino a +%d%%)" % [roundi(technique.crowd_growth * 100.0), roundi(technique.crowd_growth_max * 100.0)])
+	if technique.carries_tamer:
+		parts.append("se passa sul domatore lo porta con sé, e intanto nessuno lo colpisce")
+	if technique.twice_states > 0:
+		parts.append("due tagli a chi ha almeno %d stati diversi" % technique.twice_states)
 	if technique.lodge_max > 0:
 		parts.append("i cristalli restano conficcati, al massimo %d: quando il nemico cade scoppiano, %s l'uno" % [technique.lodge_max, _number(technique.lodge_damage)])
 	if technique.mark_uses > 1:
@@ -295,9 +305,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.ring_recoil > 0.0:
 		parts.append("poi si ritira e tira verso il centro")
 	if technique.finale_state_radius > 0.0:
-		parts.append("finita, %s chi è vicino" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+		parts.append("finita, %s chi è vicino" % STATE_WORDS.get(technique.type.element_state, "colpisce"))
 	if technique.strikers_state:
-		parts.append("%s chi ha colpito il domatore" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+		parts.append("%s chi ha colpito il domatore" % STATE_WORDS.get(technique.type.element_state, "colpisce"))
 	if technique.bounce_damage > 0.0:
 		parts.append("rimbalza più avanti")
 	if technique.close_hit > 0.0:
@@ -326,7 +336,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("rotto, scoppia (danno x%s)" % _number(technique.barrier_burst))
 	# Aria e Fulmine (passo M26).
 	if technique.trail_seconds > 0.0:
-		parts.append("lascia una scia che %s (%s s)" % [STATE_WORDS.get(technique.element_state(), "resta"), _number(technique.trail_seconds)])
+		parts.append("lascia una scia che %s (%s s)" % [STATE_WORDS.get(technique.type.element_state, "resta"), _number(technique.trail_seconds)])
 	if technique.end_burst > 0.0:
 		var burst: String = "all'arrivo" if technique.effect == TechniqueData.Effect.DASH else "in fondo"
 		var what: PackedStringArray = PackedStringArray()
@@ -335,7 +345,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		if technique.end_burst_push > 0.0:
 			what.append("spinge via chi è attorno")
 		if what.is_empty():
-			what.append("una folata che %s chi è attorno" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+			what.append("una folata che %s chi è attorno" % STATE_WORDS.get(technique.type.element_state, "colpisce"))
 		parts.append("%s %s" % [burst, " e ".join(what)])
 	if technique.push_to_axis:
 		parts.append("spinge di lato e ammucchia")
@@ -348,7 +358,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.charged_recharge:
 		parts.append("se prende un carico, si ricarica subito")
 	if technique.vortex_state:
-		parts.append("finché dura %s chi è dentro" % STATE_WORDS.get(technique.element_state(), "tiene"))
+		parts.append("finché dura %s chi è dentro" % STATE_WORDS.get(technique.type.element_state, "tiene"))
 	# Le evocazioni (passo M25).
 	if technique.summon_count > 0:
 		if technique.summon_big > 0.0:

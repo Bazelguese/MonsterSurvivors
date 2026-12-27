@@ -9,16 +9,16 @@
 
 [sub_resource type="Resource" id="own_dust_devil_stronger_0"]
 script = ExtResource("alt_change")
-property = &"state_seconds_multiplier"
-mode = 0
-amount = 2.0
+property = &"vortex_state"
+mode = 3
+amount = 1.0
 
 [sub_resource type="Resource" id="own_dust_devil_stronger"]
 script = ExtResource("alt_data")
 id = &"dust_devil_stronger"
 family = 1
-short_name = "confuso doppio"
-text = "Chi esce dal mulinello resta confuso il doppio."
+short_name = "confonde"
+text = "Chi gira nel mulinello ne esce confuso."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_dust_devil_stronger_0")])
 
@@ -39,6 +39,9 @@ effect = 8
 damage = 4.0
 duration = 3.0
 pull_speed = 3.0
-vortex_state = true
+damage_per_second = 2.0
+crowd_growth = 0.1
+crowd_growth_max = 2.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

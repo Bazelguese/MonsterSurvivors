@@ -5365,3 +5365,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Un difetto corretto: Crystal Shower nell'orda usava il disegno enorme del duello, perché i due fogli avevano lo stesso nome. Ora i cristalli sono piccoli, come erano stati disegnati.
 - Corretta anche una prova del duello (vita dei mostri) che si fermava a metà senza dirlo.
 - Scelte di Claude, da confermare: tutti i numeri. I cristalli conficcati per ora non si vedono addosso al nemico, si vede solo lo scoppio.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse di Natura riviste
+
+- Fatto: le mosse di Natura funzionano come nelle schede (`nuovo_sistema/mosse_di_natura.md`), nell'orda e nel duello. I rovi di Bramble Patch pungono solo chi si muove, e ogni altra mossa di Natura li fa durare di più; Thorn Volley ha una spina in più per ogni trappola, zona, muro o creatura della squadra; Fairy Ring indebolisce solo chi è dentro, e ogni mostro ne tiene uno; Flytrap tiene chiuso chi morde; a indebolire sono solo Spore Burst e Fairy Ring.
+- Nel duello Thorn Volley non chiude più, spinge. I funghi di Puffball rendono più debole l'attacco in cui scoppiano, invece di indebolire il boss.
+- Corretto: un colpo che lascia solo il segno scriveva un "1" di danno che non c'era.
+- Scelte di Claude, da confermare: tutti i numeri.
+
+## 2026-12-27 — Sistema nuovo, passo N7: le mosse d'Aria riviste
+
+- Fatto: le mosse d'Aria funzionano come nelle schede (`nuovo_sistema/mosse_di_aria.md`). Headwind adesso è un vento che resta 3,5 secondi: chi viene avanti è quasi fermo e si ferisce; Dust Devil fa più male quanti più nemici ha dentro; Slipstream, se passa sul domatore, lo porta via con sé e intanto nessuno lo colpisce (lo dice anche la mira: "Porta via il domatore"); Wind Shear dà due tagli a chi ha due stati; Downdraft fa quasi il doppio a un confuso, e la confusione finisce; gli aghi di Needlestorm, se lì attorno non c'è più nessuno, vanno al più vicino al domatore; con Second Wind corre anche il domatore. A confondere è solo Sirocco.
+- Nel duello solo Slipstream e Second Wind si usano in difesa, e Wind Shear non ignora più la resistenza.
+- Scelte di Claude, da confermare: tutti i numeri; Slipstream lascia il domatore un passo prima di dove si ferma il mostro.

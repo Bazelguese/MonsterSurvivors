@@ -51,5 +51,6 @@ boost_stat = 5
 boost_multiplier = 1.6
 second_boost_stat = 1
 second_boost_multiplier = 1.4
+mend_haste = 0.25
 duel = ExtResource("duel_version")
 character = ExtResource("character")

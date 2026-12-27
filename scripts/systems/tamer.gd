@@ -73,6 +73,12 @@ var _shield_hits_left: int = 0
 # Quanto danno assorbe ancora lo scudo (Riparo; 0 = nessun limite).
 var _shield_amount: float = 0.0
 var _shield_limited: bool = false
+# Slipstream lo porta via: fra quanto lo prende, quanto dura, da dove a dove.
+var _carry_delay: float = 0.0
+var _carry_seconds: float = 0.0
+var _carry_left: float = 0.0
+var _carry_from: Vector2 = Vector2.ZERO
+var _carry_to: Vector2 = Vector2.ZERO
 # Lecca ferite: quanto va più in fretta, e per quanti secondi di gioco ancora.
 var _haste: float = 0.0
 var _haste_left: float = 0.0
@@ -209,11 +215,45 @@ func _process(delta: float) -> void:
 	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
 		_update_tint()
 	var before: Vector3 = global_position
-	var walks: bool = _move(delta)
+	var walks: bool = _move(delta) if not _ride_along(delta * _sim_speed) else false
 	if _model != null and delta * _sim_speed > 0.0:
 		var moved: Vector3 = (global_position - before) / (delta * _sim_speed)
 		# Spinto, non cammina: resta girato com'era.
 		_model.on_moved(Vector2(moved.x, moved.z) if walks else Vector2.ZERO)
+
+
+## Da collegare al segnale tamer_carried del combattimento (Slipstream): fra delay
+## secondi di gioco il mostro lo prende al volo e in seconds lo lascia in to.
+## Intanto nessuno lo colpisce.
+func on_carried(to: Vector2, delay: float, seconds: float) -> void:
+	if hp <= 0:
+		return
+	var limit: float = arena.size * 0.5 - arena.edge_margin
+	_carry_to = to if map_shape != null and not map_shape.stop_line().is_empty() else to.clampf(-limit, limit)
+	if map_shape != null and not map_shape.obstacles.is_empty():
+		_carry_to = map_shape.nearest_free(_carry_to, false)
+	if _fence_radius < INF:
+		_carry_to = _fence + (_carry_to - _fence).limit_length(_fence_radius)
+	_carry_delay = delay
+	_carry_seconds = maxf(seconds, 0.01)
+	_carry_left = _carry_seconds
+
+
+# In volo con Slipstream. Vero se è portato lui, falso se si muove da sé.
+func _ride_along(sim_delta: float) -> bool:
+	if _carry_left <= 0.0 or hp <= 0:
+		return false
+	if _carry_delay > 0.0:
+		_carry_delay -= sim_delta
+		if _carry_delay > 0.0:
+			return false
+		_carry_from = Vector2(global_position.x, global_position.z)
+	_carry_left = maxf(_carry_left - sim_delta, 0.0)
+	var at: Vector2 = _carry_from.lerp(_carry_to, 1.0 - _carry_left / _carry_seconds)
+	global_position = Vector3(at.x, global_position.y, at.y)
+	_stand_on_ground()
+	position_changed.emit(global_position)
+	return true
 
 
 # Un passo. Vero se cammina da sé.
@@ -332,7 +372,7 @@ func _update_tint() -> void:
 ## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
 ## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _embrace_left > 0.0:
+	if hp <= 0 or _embrace_left > 0.0 or (_carry_left > 0.0 and _carry_delay <= 0.0):
 		return
 	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
 	amount *= _vulnerability
