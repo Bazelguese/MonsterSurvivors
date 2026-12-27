@@ -249,7 +249,7 @@ func _hand() -> void:
 		var box: Rect2 = Rect2(eye.unproject_position(hand.tip()), Vector2.ZERO)
 		for at: Vector3 in hand.shape():
 			box = box.expand(eye.unproject_position(at))
-		if board.opening().highest("L") > 0.35:
+		if board.opening().highest("L") > 0.2:
 			poking.append("%s %.2f" % [one.title, board.opening().highest("L")])
 		if maxf(box.size.x, box.size.y) > 280.0 or box.size.y < 120.0:
 			long.append("%s %s" % [one.title, box.size.round()])

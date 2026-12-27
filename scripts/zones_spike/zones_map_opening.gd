@@ -33,6 +33,7 @@ var _skeleton: Skeleton3D
 var _rest: Dictionary[int, Transform3D] = {}
 ## Quanto ogni mano sta più in basso del solito, perché il suo guanto non buchi la pagina.
 var _lower: Dictionary[String, float] = {"L": 0.0, "R": 0.0}
+var _stays_lower: float = 0.0
 
 
 func setup(book: ZonesMapBook, hand: ZonesMapHand, tamer_scene: PackedScene) -> void:
@@ -182,14 +183,15 @@ func _pose_tamer() -> void:
 	# Tiene la testa bassa, sul libro.
 	var head: int = _skeleton.find_bone("head")
 	_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, deg_to_rad(CONFIG.head_bow)) * _rest[head].basis.get_rotation_quaternion())
+	_lower = {"L": 0.0, "R": 0.0}
+	_stays_lower = 0.0
+	_tamer.position = _standing()
+	_hold_book(0.0, 0.0, 0.0)
 	for side: String in ARMS:
-		_lower[side] = 0.0
-	for back: float in [0.0, 1.0]:
-		_tamer.position = _standing() + CONFIG.tamer_leaves * back
-		_hold_book(0.0, back, 0.0)
-		for side: String in ARMS:
-			if side == "L" or back == 0.0:
-				_lower[side] += maxf(_highest(side) - CONFIG.grip_into, 0.0)
+		_lower[side] = maxf(_highest(side) - CONFIG.grip_into.x, 0.0)
+	_tamer.position = _standing() + CONFIG.tamer_leaves
+	_hold_book(0.0, 1.0, 1.0)
+	_stays_lower = maxf(_highest("L") - CONFIG.grip_into.y, 0.0)
 
 
 # Il punto più alto di mano e polsino, sotto il libro e appena attorno.
@@ -226,10 +228,9 @@ func _hold_book(shut: float, back: float, gone: float) -> void:
 	var out: Vector2 = Vector2.from_angle(turn)
 	var under: Vector2 = out.rotated(-PI * 0.5)
 	for side: String in ARMS:
-		var held: Vector3 = Vector3(lerpf(CONFIG.grip.y, CONFIG.grip.x, shut / CONFIG.shut_degrees), CONFIG.grip.z, CONFIG.grip.w)
+		var held: Vector3 = Vector3(lerpf(CONFIG.grip.y, CONFIG.grip.x, shut / CONFIG.shut_degrees), CONFIG.grip.z + _lower[side], CONFIG.grip.w)
 		if side == "L":
-			held = held.lerp(CONFIG.left_stays, back)
-		held.y += _lower[side]
+			held = held.lerp(CONFIG.left_stays + Vector3.UP * _stays_lower, back)
 		var at: Vector2 = out * held.x + under * (held.y + BOOK.fold)
 		var hand: Vector3 = Vector3(at.x * ARMS[side], at.y + BOOK.fold, -held.z)
 		if side == "R":

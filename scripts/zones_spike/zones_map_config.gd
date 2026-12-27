@@ -29,8 +29,8 @@ extends Resource
 @export var tamer_size: float = 13.0
 @export var book_held: Vector3 = Vector3(0.0, 1.1, 0.4)
 @export var grip: Vector4 = Vector4(1.7, 2.5, 0.62, 0.9)
-## Quanto un guanto può entrare nel libro senza che si veda: chi sporge di più (campanelle) sta più in basso.
-@export var grip_into: float = 0.2
+## Quanto un guanto può entrare nel libro, mentre si apre e poi visto dall'alto: chi sporge di più (campanelle) sta più in basso.
+@export var grip_into: Vector2 = Vector2(0.5, 0.1)
 @export var grip_open: float = 0.3
 @export var head_bow: float = 24.0
 ## Più vicino di così alla camera, quando gli passa sopra, si dissolve: con certi elmi coprirebbe la pagina.
