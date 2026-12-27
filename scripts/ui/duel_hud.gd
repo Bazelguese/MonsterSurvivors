@@ -74,6 +74,8 @@ const POPUP_MAX_STEPS: int = 5
 const STATE_POPUP_OFFSET: Vector2 = Vector2(0.0, 0.07)
 
 @export var config: DuelHudConfig
+## Se scrive in grande com'è finita (dopo una partita vera lo racconta EndScreen).
+var tells_end: bool = true
 
 var state: DuelHudState = DuelHudState.new()
 
@@ -1326,7 +1328,7 @@ func _draw_top() -> void:
 		ElectricUi.say(_top, Vector2(_tamer_popup.x, maxf(_tamer_popup.y - 0.03, 0.22)) * size, "SPAZIO!", 72, WHITE, PARRY_COLOR, 0.5, 3.0)
 	if state.entering:
 		ElectricUi.write(_top, Vector2(size.x - 60.0, size.y - config.band_height * 0.5 + 9.0), "INVIO  salta", 26, WHITE, 1.0)
-	if state.ended:
+	if state.ended and tells_end:
 		_draw_end()
 
 

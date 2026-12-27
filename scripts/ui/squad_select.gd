@@ -467,6 +467,11 @@ func _open_trial(which: int) -> void:
 			_leave_for(other_game_scene)
 
 
+## La prossima partita chiede di nuovo la squadra (per chi torna qui da un'altra scena).
+static func ask_next() -> void:
+	_ask_again = true
+
+
 ## La partita da capo, ripartendo da questa schermata. Da collegare al segnale
 ## change_confirmed della pausa.
 func change_squad() -> void:

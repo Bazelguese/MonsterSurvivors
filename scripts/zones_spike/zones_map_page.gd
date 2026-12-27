@@ -128,7 +128,7 @@ func _draw() -> void:
 		_draw_left()
 
 
-# Quello che resta in giro, coi segni del plastico.
+# Quello che resta in giro, coi segni della mappa.
 func _draw_left() -> void:
 	var y: float = _left_top() + 24.0
 	for row: Array in _left:

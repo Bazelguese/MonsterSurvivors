@@ -100,6 +100,8 @@
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://scenes/camp_menu.tscn" id="camp_menu"]
 [ext_resource type="Script" path="res://scripts/systems/settings.gd" id="settings"]
+[ext_resource type="Script" path="res://scripts/systems/story_keeper.gd" id="story_keeper"]
+[ext_resource type="PackedScene" path="res://scenes/end_screen.tscn" id="end_screen"]
 [ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
 
 [node name="Main" type="Node3D"]
@@ -199,12 +201,20 @@ terrain = ExtResource("hills")
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 counts_for_gate = true
+on_screen = false
+
+[node name="StoryKeeper" type="Node" parent="."]
+script = ExtResource("story_keeper")
 fall_seconds = 2.2
+squad_down_seconds = 1.2
+
+[node name="EndScreen" parent="." instance=ExtResource("end_screen")]
 
 [node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
 terrain = ExtResource("hills")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+tells_end = false
 
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
@@ -1157,3 +1167,21 @@ script = ExtResource("duel_announce")
 [connection signal="progress_changed" from="EvolutionSystem" to="CampMenu" method="on_evolution_progress_changed"]
 [connection signal="field_changed" from="Reserve" to="CampMenu" method="on_field_changed"]
 [connection signal="places_changed" from="Reserve" to="CampMenu" method="on_places_changed"]
+[connection signal="squad_chosen" from="SquadSelect" to="StoryKeeper" method="on_squad_chosen"]
+[connection signal="run_clock_changed" from="RunSystem" to="StoryKeeper" method="on_run_clock_changed"]
+[connection signal="monster_replaced" from="Squad" to="StoryKeeper" method="on_monster_replaced"]
+[connection signal="monster_stages_changed" from="Squad" to="StoryKeeper" method="on_monster_stages_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="StoryKeeper" method="on_level_changed"]
+[connection signal="field_changed" from="Reserve" to="StoryKeeper" method="on_field_changed"]
+[connection signal="pact_accepted" from="PactSystem" to="StoryKeeper" method="on_pact_accepted"]
+[connection signal="evolved" from="EvolutionSystem" to="StoryKeeper" method="on_evolved"]
+[connection signal="elite_defeated" from="Horde" to="StoryKeeper" method="on_elite_defeated"]
+[connection signal="enemies_defeated" from="Horde" to="StoryKeeper" method="on_enemies_defeated"]
+[connection signal="best_hit_changed" from="Horde" to="StoryKeeper" method="on_best_hit_changed"]
+[connection signal="all_knocked_out" from="MonsterHealth" to="StoryKeeper" method="on_all_monsters_knocked_out"]
+[connection signal="boss_requested" from="RunSystem" to="StoryKeeper" method="on_boss_requested"]
+[connection signal="run_ended" from="RunSystem" to="StoryKeeper" method="on_run_ended"]
+[connection signal="story_told" from="StoryKeeper" to="EndScreen" method="on_story_told"]
+[connection signal="again_wanted" from="EndScreen" to="RunSystem" method="restart"]
+[connection signal="change_wanted" from="EndScreen" to="SquadSelect" method="change_squad"]
+[connection signal="moved" from="EndScreen" to="Sounds" method="on_squad_choice_changed"]

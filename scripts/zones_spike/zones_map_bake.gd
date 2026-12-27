@@ -1,12 +1,13 @@
 extends Node
-## Il forno delle foto della mappa: lo lancia tools/moor_map.py, non serve al gioco. Fotografa la
-## brughiera vera senza nessuno: tutta, dalla camera del plastico, e ogni luogo da vicino, in mano
-## ai nemici e libero, col terreno e le costruzioni in due foto.
+## Il forno delle foto dei luoghi: lo lancia tools/moor_map.py, non serve al gioco. Fotografa ogni
+## luogo della brughiera vera da vicino, senza nessuno, in mano ai nemici e libero, col terreno e le
+## costruzioni in due foto (le usa la strada della fine della partita, EndRoad).
 
-const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
 ## Le miniature: quanto si guarda in giù, e quante unità stanno in altezza.
 const TILT: float = -36.0
 const TALL: float = 52.0
+## Con --part=4 non fotografa: scrive le forme delle costruzioni per il libro (tools/book_model.py).
+const SHAPES: int = 4
 
 @onready var _moor: ZonesMoor = $Main/Moor
 
@@ -31,23 +32,18 @@ func _run() -> void:
 	_moor.on_run_drawn(config)
 	for k: int in 5:
 		await get_tree().process_frame
+	if _part == SHAPES:
+		_write_shapes(config)
+		get_tree().quit()
+		return
 	var ground: Array[GeometryInstance3D] = _undress()
 	# Senza ombre di nuvole: ogni zolla ha la stessa luce.
 	for material: ShaderMaterial in _moor._materials:
-		material.set_shader_parameter(&"cloud_dark", 0.0 if _part > 0 else 0.3)
+		material.set_shader_parameter(&"cloud_dark", 0.0)
 	var eye: Camera3D = Camera3D.new()
 	add_child(eye)
 	eye.far = 3000.0
 	eye.current = true
-	if _part == 0:
-		eye.fov = CONFIG.fov
-		eye.global_transform = CONFIG.view()
-		for material: ShaderMaterial in _moor._materials:
-			material.set_shader_parameter(&"place_count", 0)
-			material.set_shader_parameter(&"road_count", 0)
-		await _photo("table")
-		for material: ShaderMaterial in _moor._materials:
-			material.set_shader_parameter(&"cloud_dark", 0.0)
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
 	eye.size = TALL
 	eye.rotation_degrees = Vector3(TILT, 0.0, 0.0)
@@ -106,3 +102,38 @@ func _photo(called: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_to, called])
 	RenderingServer.render_loop_enabled = false
 	print("foto ", called)
+
+
+# Pietre, muri, travi e ferri della brughiera, triangolo per triangolo, e di che materiale sono.
+func _write_shapes(config: ZonesConfig) -> void:
+	var points: FileAccess = FileAccess.open(_to + "/shapes.bin", FileAccess.WRITE)
+	var parts: Array[Array] = []
+	for child: Node in _moor.get_children():
+		var view: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if view == null:
+			continue
+		var kind: String = view.material_override.resource_path.get_file().get_basename()
+		if kind in ["moor_plants", "moor_banners", "moor_oak"]:
+			continue
+		var faces: PackedVector3Array = view.multimesh.mesh.get_faces()
+		for k: int in view.multimesh.instance_count:
+			var pose: Transform3D = view.multimesh.get_instance_transform(k)
+			var at: Vector3 = pose.origin + view.position
+			parts.append([kind, faces.size(), snappedf(at.x, 0.001), snappedf(at.z, 0.001)])
+			for corner: Vector3 in faces:
+				var point: Vector3 = pose * corner + view.position
+				for value: float in [point.x, point.y, point.z]:
+					points.store_float(value)
+	var told: FileAccess = FileAccess.open(_to + "/shapes.json", FileAccess.WRITE)
+	var places: Array[Array] = []
+	for place: StrongholdData in config.places:
+		var pools: Array = []
+		if place.landmark in [StrongholdData.Landmark.SPRINGS, StrongholdData.Landmark.BOG]:
+			for n: int in place.trick.spots.size():
+				pools.append([place.trick.spots[n].x, place.trick.spots[n].y, place.trick.size_of(n)])
+		places.append([place.center.x, place.center.y, pools])
+	var paths: Array[Array] = []
+	for road: Vector4 in config.paths:
+		paths.append([road.x, road.y, road.z, road.w])
+	told.store_string(JSON.stringify({"parts": parts, "places": places, "paths": paths, "lairs": Array(config.lairs).map(func(at: Vector2) -> Array: return [at.x, at.y])}))
+	print("forme: ", parts.size())

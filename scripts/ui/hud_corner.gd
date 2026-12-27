@@ -11,6 +11,8 @@ enum Hand { LEFT, RIGHT }
 
 ## Il raggio dello spicchio (pixel) e fra quali gradi stanno gli archi.
 const RADIUS: float = 238.0
+## Quanto una scritta delle schermate di scelta resta staccata dallo spicchio.
+const CLEAR: float = 14.0
 const ARC_FROM: float = 5.0
 const ARC_TO: float = 85.0
 const BACK_COLOR: Color = Color(0.03, 0.04, 0.07, 0.84)
@@ -34,6 +36,12 @@ static func point(side: Hand, size: Vector2, r: float, degrees: float) -> Vector
 ## centrato nell'angolo: fin dove ci sta una scritta.
 static func reach(r: float, height: float) -> float:
 	return sqrt(maxf(r * r - height * height, 0.0))
+
+
+## Fin dove può arrivare a destra una scritta delle schermate di scelta, che finisce all'altezza
+## bottom, senza salire sullo spicchio del domatore (che lì resta acceso).
+static func clear_right(view: Vector2, right: float, bottom: float) -> float:
+	return minf(right, view.x - reach(RADIUS, maxf(view.y - bottom, 0.0)) - CLEAR)
 
 
 ## Il fondo: il quarto di cerchio scuro col bordo chiaro e la sua luce.
