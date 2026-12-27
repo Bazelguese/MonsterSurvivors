@@ -37,8 +37,8 @@ Per ogni scelta: cosa ho deciso, e cosa costa se ho sbagliato. **[TUA]** vuol di
 
 ## Le altre scelte, più interne
 
-13. **La strada si cerca un pezzetto per fotogramma**, in un quadrato di 48 unità per lato attorno a te. La prima volta è pronta in quasi un secondo (0,97), non in un terzo di secondo come ti avevo scritto nel piano; intanto i nemici vanno dritti. Costo: per un attimo puntano verso l'ostacolo e poi girano.
-14. **Oltre quel quadrato i nemici vanno dritti e aspettano contro l'acqua** finché non ti avvicini. Nel canyon capita poco, perché nascono più vicino. Nella mappa grande conterà di più.
+13. **La strada si cerca un pezzetto per fotogramma**, in un quadrato attorno a te che arriva a 48 unità in ogni direzione (quindi largo 96). La prima volta è pronta in quasi un secondo (0,97), non in un terzo di secondo come ti avevo scritto nel piano; intanto i nemici vanno dritti. Costo: per un attimo puntano verso l'ostacolo e poi girano.
+14. **Oltre quel quadrato, cioè a più di 48 unità da te, i nemici vanno dritti e aspettano contro l'acqua** finché non ti avvicini. Nel canyon capita poco, perché nascono più vicino. Nella mappa grande conterà di più.
 15. **Il salto dell'élite passa sopra la pietra di mezza unità, 0,45 nel punto peggiore.** È lo stesso conto dei balzi dei tuoi mostri, che non volevo cambiare. Costo: nessuno che si veda.
 16. **Gli spintoni della folla vicino a un ostacolo sono accorciati.** Senza, un mucchio fitto poteva lanciare un nemico di là dalla parete (229 in una prova). Costo: vicino agli ostacoli la calca si scioglie più piano (vedi il mucchio, nelle misure).
 17. **I controlli del canyon si lanciano a gruppi**, e la copia ferma della telecamera vecchia non c'è più. Costo: un cambio della telecamera uguale in tutte le mappe quel confronto non lo vede; lo vedono le prove della telecamera.
