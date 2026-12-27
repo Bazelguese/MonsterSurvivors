@@ -5312,3 +5312,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Ultima correzione, dopo la revisione di tutto il passo (2026-12-27):** chi corre non si vede più scartare le nascite davanti a sé (il giro si misurava fino a dove era un attimo prima); tanti nemici che cadono insieme sull'acqua pesano meno (100 in un colpo: da 12 a 9 millesimi); uno strumento nuovo, `tools/horde_fingerprint.gd`, controlla che senza mappa l'orda faccia gli stessi conti del ramo principale; i pixel sbagliati delle sagome venivano dai controlli (un puntino di chi prepara gli shader finito nelle foto, e l'orlo della figura) e ora passano tutti.
 - **Visto nelle foto, da decidere:** nel giro i nemici camminano solo in otto direzioni e si nota; il cartello "SCONFITTO" non sta sopra il corpo quando la telecamera è girata (è un difetto di tutto il gioco da quando la telecamera gira, non del canyon: va corretto a parte, sul ramo principale).
 - **Resta a K4b:** sagome viola, bersaglio che si può colpire, creature evocate che girano attorno, radar, trattino sull'élite. Scelte, misure e come provarlo: `docs/superpowers/plans/2026-12-25-canyon-k4a-scelte-di-claude.md`.
+
+## 2026-12-27 — La prova degli interventi torna a passare
+
+- **Il problema:** `test_duel_interventions.tscn` dava 16-18 controlli sbagliati su 143, un po' diversi a ogni lancio.
+- **La causa era la prova, non una regola del gioco.** I suoi conti sono fatti su un boss con un attacco solo, da 10. Dal passo B4 il corpo in 3D aggiunge al giro i suoi due attacchi, la Presa (14) e i Pugni a terra (5 a pugno, su bersagli sorteggiati), e la prova li misurava credendo che fossero il suo. Ogni numero sbagliato torna coi loro danni; quelli che cambiavano venivano dal sorteggio dei pugni.
+- **Corretto:** in questa prova il corpo del boss resta, ma senza i suoi attacchi, come già faceva `test_duel_blows.tscn`, che è la prova di spazzate e pugni. Nessun controllo tolto o allargato; uno in più (ora 144) dice subito se al boss della prova si aggiunge un altro attacco. Il gioco non è stato toccato.
+- **Controllato:** 12 lanci su 12 a posto; a posto anche guardia (63), regole dei boss (44) e colpi del boss (38), che usano gli stessi attrezzi.
+- Aperto: niente.
