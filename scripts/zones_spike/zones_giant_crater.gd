@@ -10,6 +10,8 @@ const MOST: int = 48
 const UP_SECONDS: float = 0.1
 const DOWN_SECONDS: float = 0.6
 ## Quanto stanno inclinate in fuori, in gradi: da, a.
+## Quanto è largo il varco (coseno).
+const SPARED: float = 0.35
 const TILT: Vector2 = Vector2(20.0, 48.0)
 
 
@@ -22,6 +24,8 @@ class Slab:
 	var leaves: float = -1.0
 
 
+## Da questa parte non se ne alzano (zero = tutt'attorno).
+var spare: Vector2 = Vector2.ZERO
 var _slabs: Array[Slab] = []
 var _next: int = 0
 var _clock: float = 0.0
@@ -57,6 +61,8 @@ func open(terrain: TerrainData, at: Vector2, radius: float, count: int, height: 
 		var slab: Slab = _slabs[_next]
 		var around: float = TAU * (k + _dice.randf_range(-0.3, 0.3)) / count
 		var out: Vector2 = Vector2.from_angle(around)
+		if spare != Vector2.ZERO and out.dot(spare) > SPARED:
+			continue
 		slab.at = TerrainData.ground(terrain, at + out * radius * _dice.randf_range(0.88, 1.15))
 		var tall: float = height * _dice.randf_range(0.55, 1.0)
 		slab.size = Vector3(tall * _dice.randf_range(0.8, 1.5), tall, tall * _dice.randf_range(0.35, 0.6))
