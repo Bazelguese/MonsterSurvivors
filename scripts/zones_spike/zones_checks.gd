@@ -77,6 +77,7 @@ const MAX_STEP: float = 1.5
 @onready var _evolution_screen: EvolutionScreen = $Main/EvolutionScreen
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
 @onready var _reserve: ReserveSystem = $Main/Reserve
+@onready var _monster_bars: MonsterBars = $Main/MonsterBars
 @onready var _entrance: ZonesEntrance = $Main/ZonesEntrance
 @onready var _entrance_view: ZonesEntranceView = $Main/ZonesEntranceView
 @onready var _config: ZonesConfig = _war.config
@@ -1336,7 +1337,8 @@ func _glide(to: Vector2) -> void:
 
 
 func _roll() -> int:
-	RenderingServer.render_loop_enabled = true
+	# --blind: si registrano solo i suoni.
+	RenderingServer.render_loop_enabled = not "--blind" in OS.get_cmdline_user_args()
 	return Engine.get_process_frames()
 
 
@@ -1353,6 +1355,9 @@ func _entrance_checks() -> void:
 	await _frames(60)
 	_check("la tana aperta è vuota, con la sciarpa in mezzo", not _giant_view.visible and _entrance_view.has_scarf() and _giant._alive > 60, "%d attorno" % _giant._alive)
 	await _mount(KEY_1)
+	# Un mostro ferito: la sua barretta nella scena non si vede.
+	_health._set_life(1, 9.0)
+	await _frames(2)
 	var life: Array = [_tamer.hp, _health._life.duplicate()]
 	var shots: PackedInt32Array = PackedInt32Array()
 	var seen_from: int = 99
@@ -1370,7 +1375,7 @@ func _entrance_checks() -> void:
 	var bright: int = 0
 	_lair.on_entered()
 	await _frames(1)
-	_check("confermato, il gioco è fermo e si guarda la scena", _entrance.is_playing() and _time.sim_speed == 0.0 and _ride.mounted() < 0 and _hud.visible, "%.2f" % _time.sim_speed)
+	_check("confermato, il gioco è fermo e si guarda la scena", _entrance.is_playing() and _time.sim_speed == 0.0 and _ride.mounted() < 0 and not _monster_bars.visible, "%.2f" % _time.sim_speed)
 	var model: BossModel = _giant_view.body().model()
 	var before: Vector2 = _at()
 	var index: int = 0
@@ -1454,7 +1459,7 @@ func _entrance_end_checks() -> void:
 		if _horde._band[i] == ZonesGiant.BAND and _horde._guided[i] == 0:
 			ready += 1
 	_check("si combatte: il gioco va, l'orda attacca", _giant.is_fighting() and _time.sim_speed == 1.0 and ready > 40, "%d nemici" % ready)
-	_check("i segni sopra i nemici e i cerchi sotto i mostri ci sono di nuovo", float(_horde._material.get_shader_parameter(&"icons_off")) == 0.0 and (_squad._views[0].get_node("Halo") as Node3D).visible and not ($Main/HudCurtain as HudCurtain)._menu)
+	_check("i segni sopra i nemici e i cerchi sotto i mostri ci sono di nuovo", float(_horde._material.get_shader_parameter(&"icons_off")) == 0.0 and (_squad._views[0].get_node("Halo") as Node3D).visible and _monster_bars.visible and not ($Main/HudCurtain as HudCurtain)._menu)
 	await _frames(150)
 	_check("la telecamera è tornata quella di sempre, girata verso di lui", _rig.fov == _rig.config.fov_degrees and _rig._eye_tilt > 30.0 and _rig._eye_tilt < 55.0 and _rig.global_position.y > 8.0, "%.1f gradi, lente %.1f" % [_rig._eye_tilt, _rig.fov])
 	var from: Vector2 = _at()
@@ -1462,17 +1467,17 @@ func _entrance_end_checks() -> void:
 	_check("e il domatore si muove", _at().distance_to(from) > 0.8, "%.1f" % _at().distance_to(from))
 
 
-# L'ingresso del boss, in quattro pezzi (--part=4..7: due inquadrature ognuno). Con --shots fotografa invece
+# L'ingresso del boss, in quattro pezzi (--part=4..7: due inquadrature ognuno; 8 = tutte). Con --shots fotografa invece
 # di filmare: quante per inquadratura lo dice --frames=.
 func _entrance_film() -> void:
 	_lair._open_up()
 	await _put(_config.lair + _config.lair.direction_to(Vector2.ZERO) * (_config.lair_radius + 6.0))
 	_look(-_config.lair.direction_to(Vector2.ZERO))
 	await _frames(150)
-	var first: int = (_part - 4) * 2
-	var last: int = first + 1
+	var first: int = (_part - 4) * 2 if _part < 8 else 0
+	var last: int = first + 1 if _part < 8 else 7
 	if _shots.is_empty():
-		var from: int = _roll() if _part == 4 else -1
+		var from: int = _roll() if _part in [4, 8] else -1
 		if from >= 0:
 			await _frames(40)
 		_lair.on_entered()
@@ -1480,7 +1485,7 @@ func _entrance_film() -> void:
 			await _until(func() -> bool: return _entrance.shot_index() >= first)
 			from = _roll()
 		await _until(func() -> bool: return _entrance.shot_index() > last or not _entrance.is_playing())
-		if _part == 7:
+		if _part >= 7:
 			await _frames(130)
 		_cut(from)
 		return
@@ -1490,7 +1495,7 @@ func _entrance_film() -> void:
 		for k: int in each:
 			await _until(func() -> bool: return _entrance.shot_index() > index or _entrance._at >= _entrance.config.shots[index].seconds * (k + 0.5) / each and _entrance.shot_index() == index)
 			await _still("ingresso_%d_%d" % [index + 1, k])
-	if _part == 7:
+	if _part >= 7:
 		await _until(func() -> bool: return not _entrance.is_playing())
 		await _frames(25)
 		await _still("ingresso_9_esce")
@@ -6854,24 +6859,24 @@ func _errand_shots() -> void:
 		await _shot("vena_4_mira")
 
 
-# 31 il risveglio, 32 la zampata e l'apertura, 33 la caduta, 34 mirare nel Focus, 36 la zampa colpita.
+# 31 la tana vuota e lui appena uscito, 35 intontito (sonno), 32 la zampata e l'apertura, 33 la caduta, 34 mirare nel Focus, 36 la zampa colpita.
 func _giant_shots() -> void:
 	_disarm()
 	await _key(KEY_F7)
 	_look(_at().direction_to(_config.lair))
 	if _part == 31:
 		await _frames(40)
-		await _shot("gigante_1_dorme")
+		await _shot("gigante_1_tana_vuota")
 	_lair.on_entered()
 	await _put(_config.lair + _config.lair.direction_to(Vector2.ZERO) * 13.0)
 	await _frames(30)
 	if _part == 31:
-		await _shot("gigante_3_si_sveglia")
+		await _shot("gigante_3_uscito")
 		return
 	if _part == 35:
 		_time.shot_landed.emit(0, _hitter(false), _giant._paw, _giant._paw, _giant._paw)
 		await _frames(12)
-		await _shot("gigante_2_dorme_ancora")
+		await _shot("gigante_2_intontito")
 		return
 	_giant._begin(ZonesGiant.Phase.CALM, 0.02)
 	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.WARNING)

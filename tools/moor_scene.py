@@ -886,6 +886,8 @@ staged_changed ZonesEntrance TimeSystem on_staged_changed
 staged_changed ZonesEntrance CameraLook on_staged_changed
 staged_changed ZonesEntrance Tamer on_staged_changed
 staged_changed ZonesEntrance HudCurtain on_menu_shown_changed
+staged_changed ZonesEntrance MonsterBars on_staged_changed
+staged_changed ZonesEntrance TargetMarks on_staged_changed
 framed ZonesEntrance CameraRig on_directed
 released ZonesEntrance CameraRig on_released
 shaken ZonesEntrance CameraRig on_shaken

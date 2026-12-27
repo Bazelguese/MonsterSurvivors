@@ -40,6 +40,9 @@ func _go() -> void:
 	await _frames(40)
 	await _key(KEY_1)
 	var giant: ZonesGiant = game.get_node("ZonesGiant")
+	# La scena in cui esce si salta con Invio.
+	await _frames(60)
+	await _key(KEY_ENTER)
 	await _until(func() -> bool: return giant.is_fighting())
 	_check("nella tana si affronta il gigante", giant.is_fighting())
 	giant._begin(ZonesGiant.Phase.STUCK, 3.0)

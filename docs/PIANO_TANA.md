@@ -25,7 +25,7 @@ Cadere non è un preambolo: **il duello comincia con lui già a terra**, e il pr
 
 ## 2. Come va
 
-1. **Si entra.** La tana è una conca larga e aperta, con le colline attorno e un varco solo. Al bordo si preme E e si conferma. Si scende in sella: il gigante dorme, con la sua ultima orda attorno. La carica d'ingresso lo sveglia, e il varco si chiude.
+1. **Si entra.** La tana è una conca larga e aperta, con le colline attorno e un varco solo. Al bordo si preme E e si conferma. Si scende in sella: il gigante dorme, con la sua ultima orda attorno. *(Dal 2026-12-27 è sotto terra ed esce in una scena: `docs/superpowers/specs/2026-12-27-ingresso-boss-design.md`.)* La carica d'ingresso lo sveglia, e il varco si chiude.
 2. **Attacca.** L'area del colpo è segnata a terra prima, come per gli élite, ma molto più grande. Il colpo **prende anche l'orda**: farlo colpire dove i nemici sono più fitti è il modo migliore di liberarsene.
 3. **Se manca il domatore, la zampa resta piantata** per 3 secondi di gioco. È l'apertura: ogni mossa che la colpisce fa una tacca, due se è la sua debolezza. Gli attacchi base no.
 4. **Se prende il domatore**, danno e nessuna apertura.

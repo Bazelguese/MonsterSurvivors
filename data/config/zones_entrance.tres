@@ -6,7 +6,10 @@
 [ext_resource type="Resource" path="res://data/sounds/lair_snatch.tres" id="snatch"]
 [ext_resource type="Resource" path="res://data/sounds/lair_hand.tres" id="hand"]
 [ext_resource type="Resource" path="res://data/sounds/lair_plant.tres" id="plant"]
-[ext_resource type="Resource" path="res://data/sounds/duel_stomp.tres" id="slam"]
+[ext_resource type="Resource" path="res://data/sounds/lair_slam.tres" id="slam"]
+[ext_resource type="Resource" path="res://data/sounds/lair_rise.tres" id="rise"]
+[ext_resource type="Resource" path="res://data/sounds/lair_breath.tres" id="breath"]
+[ext_resource type="Resource" path="res://data/sounds/lair_order.tres" id="order"]
 
 [sub_resource type="Resource" id="shot1"]
 resource_name = "1, controluce"
@@ -76,6 +79,8 @@ boss_light = 0.5
 [sub_resource type="Resource" id="shot4"]
 resource_name = "4, si volta"
 script = ExtResource("2")
+sound = ExtResource("rise")
+sound_at = 1.25
 seconds = 3.5
 look_from = Vector3(0, 3.1, 0)
 look_to = Vector3(0, 3.3, 0)
@@ -116,6 +121,8 @@ boss_light = 0.35
 [sub_resource type="Resource" id="shot6"]
 resource_name = "6, faccia a faccia"
 script = ExtResource("2")
+sound = ExtResource("breath")
+sound_at = 0.15
 seconds = 3.3
 look_from = Vector3(-0.1, 2.2, 2.1)
 look_to = Vector3(-0.1, 2.15, 2.0)
@@ -137,6 +144,8 @@ boss_light = 1.0
 [sub_resource type="Resource" id="shot7"]
 resource_name = "7, l'ordine"
 script = ExtResource("2")
+sound = ExtResource("order")
+sound_at = 0.15
 seconds = 1.7
 look_from = Vector3(0, 4.9, 0)
 look_to = Vector3(0, 4.9, 0)

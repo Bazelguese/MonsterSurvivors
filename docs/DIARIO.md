@@ -5510,3 +5510,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide ha chiesto se i boss bastano per l'etichetta horror e ha scelto "Cupo con boss horror". Scritto in `docs/DESIGN.md`, in fondo alle decisioni; nel gioco non cambia niente.
 - Etichette viste oggi su Steam: "Horror" c'è in Darkest Dungeon e Inscryption, non in Vampire Survivors, Halls of Torment e Cult of the Lamb.
 - Aperto: le proposte di Claude scritte lì sotto (mostri carini, brughiera che non fa paura, etichette per Steam) sono da confermare.
+
+## 2026-12-27 — L'ingresso del boss nella tana (passo E1)
+
+- Davide, dopo aver giocato: il boss "non può essere già presente in tana… deve spawnare in qualche modo", con una cutscene, poi una per il passaggio al duello. Esce "dalla terra". La prima proposta l'ha bocciata ("molto debole… qualcosa di molto cinematografico alla dark souls… la maschera non si deve aprire"); alla seconda: "BRAVISSIMO! Costruisci pure!".
+- Fatto E1: la tana aperta è vuota, con un lembo di sciarpa che esce dalla terra. Confermato l'ingresso parte una scena di otto inquadrature (24 secondi, Invio la salta): lui cammina fra i corrotti, la terra si mangia la sciarpa, una mano gli sale alle spalle, il corpo esce davanti alla luna, il volto si abbassa sul suo, l'ordine, il colpo col nome. Poi si combatte.
+- La maschera resta chiusa per tutta la battaglia nella tana, rabbia compresa: la prima volta che si apre è nel duello.
+- Tre movimenti nuovi del boss, due del domatore, quattro suoni.
+- Con la vena del sonno esce intontito, invece di dormire. I numeri della battaglia non cambiano.
+- Verificato: gruppi nuovi `entrance` ed `entrance_skip` di `test_zones_checks` (saltata o guardata, tutti finiscono negli stessi posti); guardata in tutte e tre le tane, con 2, 3 e 4 mostri, nelle tre ore del giorno.
+- Aperto: il giudizio di Davide sulla scena e sui suoni, e gli fps sul suo PC. Poi E2 (dall'orda al duello) ed E3 (alle 20:00).

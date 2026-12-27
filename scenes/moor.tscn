@@ -1378,6 +1378,8 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesEntrance" to="CameraLook" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Tamer" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="HudCurtain" method="on_menu_shown_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="MonsterBars" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="TargetMarks" method="on_staged_changed"]
 [connection signal="framed" from="ZonesEntrance" to="CameraRig" method="on_directed"]
 [connection signal="released" from="ZonesEntrance" to="CameraRig" method="on_released"]
 [connection signal="shaken" from="ZonesEntrance" to="CameraRig" method="on_shaken"]

@@ -1,10 +1,10 @@
 # L'ingresso del boss e il passaggio al duello
 
-*2026-12-27. Chiesto da Davide dopo aver giocato: "non può essere già presente in tana, quando ho giocato l'ho trovato lì ma deve spawnare in qualche modo", con una cutscene per l'ingresso nella tana e poi una per il passaggio da orda a duello. Come entra l'ha scelto lui: **"Sì, dalla terra"** (scartato: nasce dai corrotti che si sciolgono). **Il resto è una proposta: aspetta il suo ok sulle tavole.***
+*2026-12-27. Chiesto da Davide dopo aver giocato: "non può essere già presente in tana, quando ho giocato l'ho trovato lì ma deve spawnare in qualche modo", con una cutscene per l'ingresso nella tana e poi una per il passaggio da orda a duello. Come entra l'ha scelto lui: **"Sì, dalla terra"** (scartato: nasce dai corrotti che si sciolgono). Il resto l'ha approvato guardando le tavole, lo stesso giorno: **"BRAVISSIMO! Costruisci pure!"***
 
 *Prima versione della scena 1 (esce, resta spento, si accende e urla) bocciata da lui lo stesso giorno: "la vedo molto debole, io volevo qualcosa di molto cinematografico alla dark souls e poi la maschera non si deve aprire altrimenti rovina la sorpresa". Questa è la seconda.*
 
-Tavole: `docs/bozze/ingresso_boss/tavola_1_ingresso.jpg` e `tavola_2_duello.jpg`. Sono girate nella brughiera vera, coi modelli del gioco messi in posa a mano: niente di tutto questo è ancora nel gioco.
+Tavole: `docs/bozze/ingresso_boss/tavola_1_ingresso.jpg` e `tavola_2_duello.jpg`. Sono girate nella brughiera vera, coi modelli del gioco messi in posa a mano. **Fatto E1 (2026-12-27): la prima scena è nel gioco**, e aspetta il suo giudizio.
 
 ## Com'era
 La tana si apre e lui dentro dorme già (fase `ASLEEP` di `ZonesGiant`): si vede da lontano. Caduto, 0,6 secondi di nero (`entry_announce_seconds`) e comincia il duello.
@@ -16,7 +16,7 @@ Quello che la scena dice senza parole: è un domatore anche lui. La stessa sciar
 
 La luce è sua, solo per la scena: una luna enorme dietro, nebbia bassa, figure scure e solo i rossi accesi. Entra e se ne va in dissolvenza; i colori della brughiera non cambiano.
 
-## Scena 1: l'ingresso nella tana (circa 20 secondi)
+## Scena 1: l'ingresso nella tana (circa 24 secondi)
 Prima, la tana aperta è vuota: si vede solo la sua orda, ferma, e al centro un lembo di stoffa che spunta dalla terra.
 1. **Controluce (0 s).** Bande nere. Il domatore cammina verso il centro, i corrotti si aprono e lo lasciano passare. I suoi mostri restano indietro.
 2. **La sciarpa (4 s).** Quel lembo è una sciarpa ocra come la sua. Si avvicina; uno strappo, e la terra se la mangia.
@@ -38,8 +38,8 @@ Stessa luce della prima.
 5. **Il duello si riapre da quegli occhi**, col boss a terra nella stessa posa. Niente nero: mentre la scena del duello si carica resta fermo l'ultimo fotogramma.
 
 ## La maschera
-- Nella scena 1 e nella 2 resta chiusa: servono movimenti nuovi nel forno (oggi `emerge` e `wake` la aprono).
-- *Proposta di Claude, da confermare:* **chiusa per tutta la battaglia nella tana**, anche quando si arrabbia a metà barra (oggi `roar` la apre). Così la prima volta che si apre è nel duello, con la presa o a metà vita.
+- Nella scena 1 e nella 2 resta chiusa.
+- **Chiusa per tutta la battaglia nella tana**, anche quando si arrabbia a metà barra (proposta di Claude, approvata con le tavole). Così la prima volta che si apre è nel duello, con la presa o a metà vita.
 
 ## Regole
 - Durante le scene nessuno prende danni, nessuno attacca, non si aprono altre schermate; l'orologio della partita è fermo.
@@ -52,6 +52,7 @@ Stessa luce della prima.
 - *Mistero:* nella tana si entra dopo due roccaforti, quindi il nome si sa già. Alle 20:00 può non sapersi: lo svela la scena.
 - *Arena e canyon* non hanno la tana: il passaggio al duello lì resta com'è.
 - I testi che dicono "dorme" prima di entrare cambiano.
+- *Scelta di Claude in E1:* appena confermato si è già nella scena, non serve più camminare fino a lui.
 
 ## Strade
 1. **Una regia nella scena di gioco (proposta).** Un pezzo nuovo muove la telecamera e dà i tempi; boss, orda e squadra sono quelli veri. Nessuno stacco con la partita, e vale per qualunque squadra, classe, vestito e ora del giorno.
