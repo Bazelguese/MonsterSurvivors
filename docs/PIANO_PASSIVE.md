@@ -39,6 +39,8 @@
 
 ## 3. I passi
 
+*Fatti tutti, P1-P6, il 2026-12-27. Resta il giudizio di Davide giocando.*
+
 | Passo | Cosa si fa |
 | --- | --- |
 | **P1. Dati e scelta** | Le 24 passive come dati; una a testa per tutta la partita; prima schermata, evoluzione, patto, creatura rara, squadra offerta |

@@ -5972,3 +5972,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Approvato da Davide giocando ("Si sente, vai avanti").
 - Passive: nella wiki la proposta di quali tre dare a ognuno degli otto mostri (pagina "Chi ha quale passiva"): due normali e una nascosta, 9 peculiari e 15 comuni, ognuna usata una volta. Scelta di Claude guardando le mosse che imparano; niente misurato né nel gioco.
 - Aperto: il sì di Davide su quelle tre a testa, poi si costruiscono.
+
+## 2026-12-27 — Le 24 passive nuove nel gioco ("Sì, costruiscile")
+
+- **Fatto** (`docs/PIANO_PASSIVE.md`, P1-P6): ogni mostro ha una passiva sola per tutta la partita, fra le due normali della sua linea; la terza, nascosta, la porta solo la creatura rara. Le 48 di prima non ci sono più. Le 24 nuove funzionano nell'orda e nel duello, dove prima non ne funzionava nessuna. L'evoluzione ora chiede solo la strada di crescita.
+- **Nell'orda si vede**: sulla carta della mira ("Arriva con Fioretto e parte da lì", "Parte da qui, di nascosto", "parte due volte"), nella lista del Focus ("dorme", "12 vita", la voce "Protegge" della medusa, tasto B), nella pagina Squadra della pausa.
+- Cambiata costruendo: Custode. Il tempo fermo non si vedeva; ora le cose della squadra vicine alla lumaca, quando stanno per finire, ricominciano da capo una volta sola (dura comunque il doppio al massimo).
+- **Verificato**: prova nuova `test_passives_horde` (60 controlli) e `test_duel_passives` (155); tutte le prove di mosse, evoluzione, patto, riserva, brughiera e duello toccate; senza passive l'orda dà le stesse impronte di prima; tre partite automatiche intere fino al duello o a 28 minuti (arena con 4 e 3 mostri, brughiera con 2), senza errori. Nel duello la difficoltà non cambia: chi gioca bene vince il 93-100% con le passive e il 95-98% senza (60 duelli per caso, 3 e 4 mostri).
+- Visto per strada, corretto: la prova degli effetti non sapeva che i Campi al lancio non colpiscono (rossa da N7); `test_link_focus` puliva un elenco che non c'è più. Visto e non toccato: `test_burst_exit` ogni tanto sbaglia di un decimillesimo (già noto); `strongest_enemy_position` dell'orda non la usa più nessuno nel gioco.
+- **Tasti di prova**: Maiusc+P nella partita e P nel duello di prova passano tutti i mostri alla passiva dopo, nascosta compresa.
+- Aperto: il giudizio di Davide giocando; i numeri sono segnaposto. Poi, con lui: mosse a due scheletri, curva dei livelli, gli altri 28 mostri.

@@ -7,6 +7,7 @@ extends SignaturesTest
 ##   --half=0|1         metà squadra: 0 furetto, talpa, colibrì e lemure; 1 gli altri
 ##   --only=<gruppi>    solo alcune passive (vedi PASSIVES)
 ##   --shots=<cartella> fotografa le mire (serve uno schermo, anche finto)
+##   --film             scrive sotto quale passiva si sta provando (da filmare)
 ## Va lanciata con --fixed-fps 60.
 
 const PASSIVES: Array = [
@@ -62,6 +63,7 @@ func _run() -> void:
 	for group: String in PASSIVES[_half]:
 		if _only.is_empty() or _only.split(",").has(group):
 			print("— %s" % group)
+			_caption(group)
 			await call("_test_%s" % group)
 			for monster: int in 4:
 				_give(monster, "")
@@ -73,6 +75,33 @@ func _run() -> void:
 		print("[NO] controlli fatti: %d, attesi: %d" % [_checks, COUNTS[_half]])
 	print("Le passive nell'orda (metà %d): %s (%d controlli, %d sbagliati)" % [_half, "tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+# Da filmare: nome e frase della passiva, in basso.
+func _caption(group: String) -> void:
+	if not OS.get_cmdline_user_args().has("--film"):
+		return
+	var layer: CanvasLayer = get_node_or_null("Caption") as CanvasLayer
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = "Caption"
+		layer.layer = 120
+		var text: Label = Label.new()
+		text.name = "Text"
+		text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		text.offset_top = -92.0
+		text.offset_bottom = -14.0
+		text.offset_left = 60.0
+		text.offset_right = -60.0
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_theme_font_size_override("font_size", 30)
+		text.add_theme_constant_override("outline_size", 10)
+		text.add_theme_color_override("font_outline_color", Color.BLACK)
+		layer.add_child(text)
+		add_child(layer)
+	var passive: PassiveData = load("res://data/passives/%s.tres" % group)
+	(layer.get_node("Text") as Label).text = "%s: %s" % [passive.display_name, passive.description]
 
 
 func _teach(monster: int, name: String) -> void:

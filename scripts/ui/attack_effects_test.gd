@@ -84,7 +84,9 @@ func _run() -> void:
 		var before: int = _active()
 		_launch(technique, _spot(k, techniques.size()))
 		var added: int = _active() - before
-		if LATE_EFFECTS.has(technique.effect):
+		# Un Campo che al lancio non colpisce, o che segue un nemico, si vede quando il
+		# combattimento manda la sua area (uno scatto si vede partire lo stesso).
+		if LATE_EFFECTS.has(technique.effect) or (technique.no_launch_hit and technique.effect != TechniqueData.Effect.DASH_AND_BURN) or technique.follows_enemy:
 			_check(added == 0, "%s: al lancio non deve vedersi niente (%d effetti)" % [technique.display_name, added])
 		else:
 			_check(added > 0, "%s: al lancio non si vede niente" % technique.display_name)
