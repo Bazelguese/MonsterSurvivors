@@ -5631,3 +5631,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Partite automatiche coi patti, fino in fondo al duello, tutte vinte e senza errori di script: Cacciatore dalla tana; Specialista e Stratega dalle 20:00 (con l'orologio fatto saltare avanti, a 200 e a 420 secondi di partita). Canyon, forno della mappa e impronte dell'orda come prima.
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
+
+## 2026-12-27 — Studio: il layout mentre si gioca
+
+- Chiesto da Davide: "i layout attuali mi sembrano tanto mobile/webgame", soprattutto giocando. Solo bozzetti: nel gioco non è cambiato niente.
+- Fatto: tre direzioni disegnate sulla stessa scena vera del gioco (`docs/bozze/interfaccia/15_mentre_giochi/`): A, la sciarpa (la vita del domatore è la sciarpa, i mostri ci stanno in piedi sopra); B, addosso a loro (vita e mosse sotto i piedi, niente riquadri); C, ferro e ossa (barre sottili alla souls). Della A, consigliata da Claude, anche il gigante, il Focus e il level-up.
+- Visto disegnando la B: quando la squadra è vicina i cerchi si incrociano e non si capisce più di chi sono.
+- Aperto: quale sceglie Davide. Poi il progetto scritto e i passi, da approvare prima di toccare il gioco. Raffica, All-Out, patto, evoluzione, cimelio e premi non sono ancora disegnati.
