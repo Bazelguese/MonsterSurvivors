@@ -4,17 +4,19 @@ extends Node
 ## figure, e nella schermata c'è il suo ritratto.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va); --shots=<cartella> non
 ## controlla niente e fotografa le tre teste nei momenti che contano (vuole xvfb-run e
-## --fixed-fps 60), con --class=0|1|2 una sola.
+## --fixed-fps 60), con --class=0|1|2 una sola. --look=N lo veste col set N del guardaroba (3-14).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASSES: Array[ClassData] = [preload("res://data/classes/cacciatore.tres"), preload("res://data/classes/specialista.tres"), preload("res://data/classes/stratega.tres")]
+const WARDROBE: TamerWardrobeData = preload("res://data/tamer/wardrobe.tres")
 const NEAR: float = 0.02
 
 var _scene: Node3D
 var _duel: DuelSystem
 var _stage: DuelStage
 var _tamer: DuelTamer
+var _look: TamerLook
 var _checks: int = 0
 var _failures: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -27,6 +29,9 @@ func _ready() -> void:
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--class="):
 			only = option.trim_prefix("--class=").to_int()
+		elif option.begins_with("--look="):
+			_look = TamerLook.new()
+			_look.put_all(WARDROBE.sets[option.trim_prefix("--look=").to_int()])
 		elif option.begins_with("--shots="):
 			folder = option.trim_prefix("--shots=")
 	if not folder.is_empty():
@@ -60,18 +65,38 @@ func _open(tamer_class: ClassData) -> void:
 	if DuelGate.practice_boss != null:
 		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
-	_duel.start(SQUAD.for_class(tamer_class) if tamer_class != null else SQUAD.duplicate(true) as DuelSetup)
+	var setup: DuelSetup = SQUAD.for_class(tamer_class) if tamer_class != null else SQUAD.duplicate(true) as DuelSetup
+	setup.tamer_look = _look
+	_duel.start(setup)
 	_tamer = _stage.figure_of(DuelStage.TAMER) as DuelTamer
 	await _pause(0.6)
 
 
 func _check_heads() -> void:
+	if _look != null:
+		await _check_worn()
+		return
 	var hud: DuelHud = _scene_hud(await _opened(null))
 	_check("senza classe: la testa e il ritratto di riserva", _tamer.painted(&"cloth") == CLASSES[2].tamer_cloth and hud.state.tamer_face(hud.config.tamer_face) == CLASSES[2].tamer_face)
 	for one: ClassData in CLASSES:
 		hud = _scene_hud(await _opened(one))
 		_check("%s: la sua testa" % one.display_name, _tamer.painted(&"cloth") == one.tamer_cloth and _tamer.model().body().is_visible_in_tree())
 		_check("%s: il suo ritratto" % one.display_name, one.tamer_face != null and hud.state.tamer_face(null) == one.tamer_face)
+
+
+# Vestito dal guardaroba: il corpo, la sciarpa del colore della classe e, con lo schermo, il ritratto.
+func _check_worn() -> void:
+	var sheets: Array[Texture2D] = []
+	for one: ClassData in CLASSES:
+		var hud: DuelHud = _scene_hud(await _opened(one))
+		await _pause(0.3)
+		sheets.append(_tamer.painted(&"cloth"))
+		_check("%s: indossa il set" % one.display_name, sheets[-1] != one.tamer_cloth and _tamer.model().triangles() > 3000 and _tamer.model().body().is_visible_in_tree())
+		if DisplayServer.get_name() == "headless":
+			_check("%s: senza schermo il ritratto è quello della classe" % one.display_name, hud.state.tamer_face(null) == one.tamer_face)
+		else:
+			_check("%s: il ritratto è quello di come è vestito" % one.display_name, hud.state.worn_face != null and hud.state.tamer_face(null) == hud.state.worn_face and hud.state.worn_eyes.y > 0.3 and hud.state.worn_eyes.y < 0.7, str(hud.state.worn_eyes))
+	_check("la sciarpa cambia con la classe", sheets[0].get_image().get_data() != sheets[1].get_image().get_data())
 
 
 func _opened(tamer_class: ClassData) -> Node3D:
@@ -186,7 +211,7 @@ func _shoot(one: ClassData, folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	# Si disegnano solo i fotogrammi delle foto (serve --fixed-fps).
 	RenderingServer.render_loop_enabled = false
-	var name_of: String = "%d" % CLASSES.find(one)
+	var name_of: String = "%d%s" % [CLASSES.find(one), "" if _look == null else "_" + _look.sets[0].title]
 	var config: DuelStageConfig = DuelStage.DEFAULT_CONFIG
 	await _open(one)
 	await _shot("%s/%s_generale.png" % [folder, name_of])

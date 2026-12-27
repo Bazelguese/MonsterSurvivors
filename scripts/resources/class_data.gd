@@ -21,6 +21,10 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export var tamer_cloth: Texture2D
 ## Il suo ritratto, nella schermata del duello.
 @export var tamer_face: Texture2D
+## Gli stessi abiti divisi in pezzi, da mescolare con quelli del guardaroba (TamerLook), e il colore della
+## sciarpa quando la testa non è più quella della classe.
+@export var tamer_set: TamerSetData
+@export var tamer_scarf: Texture2D
 
 @export_group("Squadra")
 ## Quanti mostri porta in campo (docs/PIANO_RISERVA.md). 0 = quanti ne dice il
