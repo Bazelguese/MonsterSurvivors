@@ -139,7 +139,7 @@ shades = PackedColorArray(0.290, 0.165, 0.039, 1, 0.502, 0.310, 0.063, 1, 0.690,
 script = ExtResource("s")
 title = "Ruggine"
 cloth = ExtResource("c_rust")
-shades = PackedColorArray(0.227, 0.071, 0.043, 1, 0.400, 0.125, 0.075, 1, 0.561, 0.208, 0.125, 1, 0.706, 0.353, 0.231, 1)
+shades = PackedColorArray(0.227, 0.102, 0.055, 1, 0.400, 0.188, 0.098, 1, 0.549, 0.290, 0.173, 1, 0.722, 0.451, 0.314, 1)
 
 [sub_resource type="Resource" id="s_rose"]
 script = ExtResource("s")
