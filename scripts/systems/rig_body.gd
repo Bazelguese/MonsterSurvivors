@@ -32,6 +32,8 @@ var clip_time: float = 0.0
 var pace: float = 1.0
 ## Quanto contano le parti morbide (0 = ferme).
 var softness: float = 1.0
+## Gli umori, sopra al movimento in corso: ognuno è [movimento, quanto conta (0-1), a che secondo è].
+var moods: Array[Array] = []
 
 ## I passaggi del movimento in corso: quando arrivano davvero, e dove stanno nel movimento.
 var _due: PackedFloat32Array
@@ -42,6 +44,8 @@ var _still: bool = false
 var _tracks: Dictionary = {}
 var _pose: PackedFloat32Array
 var _from_pose: PackedFloat32Array
+## La posa del solo movimento, prima degli umori: è da lì che si passa al movimento dopo.
+var _bare_pose: PackedFloat32Array
 var _fade_left: float = 0.0
 var _fade_seconds: float = 0.0
 var _pivots: PackedVector2Array
@@ -68,6 +72,7 @@ func build(rig: RigData, material: Material, shadow: Material) -> void:
 	var count: int = data.bone_names.size()
 	_pose.resize(count * CHANNELS)
 	_from_pose.resize(count * CHANNELS)
+	_bare_pose.resize(count * CHANNELS)
 	for list: PackedVector2Array in [_pivots, _tips]:
 		list.clear()
 	for i: int in count:
@@ -105,7 +110,7 @@ func build(rig: RigData, material: Material, shadow: Material) -> void:
 ## Comincia un movimento, passandoci piano in fade secondi. from = a che punto parte (INF = la fine).
 func play(named: StringName, fade: float = 0.1, from: float = 0.0) -> void:
 	_due = PackedFloat32Array()
-	_from_pose = _pose.duplicate()
+	_from_pose = _bare_pose.duplicate()
 	_fade_seconds = fade
 	_fade_left = fade
 	clip = named
@@ -177,6 +182,8 @@ func move_on(delta: float) -> void:
 		_still = true
 	_fade_left = maxf(_fade_left - delta, 0.0)
 	_read_pose()
+	for mood: Array in moods:
+		_mix(mood[0], mood[1], mood[2])
 	_stand_softly(delta)
 	_place_legs()
 	_show()
@@ -291,6 +298,20 @@ func _read_pose() -> void:
 		var old: float = smoothstep(0.0, 1.0, _fade_left / _fade_seconds)
 		for i: int in _pose.size():
 			_pose[i] = lerpf(_pose[i], _from_pose[i], old)
+	_bare_pose = _pose.duplicate()
+
+
+# Porta la posa verso quella di un altro movimento, di tanto (1 = del tutto).
+func _mix(named: StringName, much: float, second: float) -> void:
+	var share: float = second / clip_seconds(named)
+	share = fposmod(share, 1.0) if (data.clips[String(named)] as Dictionary)["loop"] else clampf(share, 0.0, 1.0)
+	for i: int in _pose.size():
+		_pose[i] *= 1.0 - much
+	for track: Array in _tracks[named]:
+		var values: PackedFloat32Array = track[1]
+		var at: float = share * (values.size() - 1)
+		var low: int = mini(int(at), values.size() - 2)
+		_pose[track[0]] += much * lerpf(values[low], values[low + 1], at - low)
 
 
 # Tutto tranne le zampe: ogni osso sta dove lo porta quello da cui dipende.

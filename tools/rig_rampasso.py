@@ -4,10 +4,12 @@ Si sforna con python3 tools/rig_bake.py rampasso."""
 
 import numpy as np
 
+import rig_moods
+
 import rig_badger
 import rig_moves
 from rig_core import Part, smooth_shape, step
-from rig_moves import cycle, keys, paw, wave
+from rig_moves import MOODS, cycle, keys, paw, wave
 
 NAME = "tasso_3"
 PICTURE = "tasso_occhi_3"
@@ -41,7 +43,7 @@ BONES = [
     ("hf3", "hf2", (124, 224), (94, 232)),
 ] + rig_badger.lid_bones(EYES)
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "artiglia", "leap": "piomba", "cast": "ruggisce", "place": "posa", "call": "chiama",
-         "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 LEGS = [("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
 LOOSE = [("tail1", 0.25, 110.0, 10.0), ("tail2", 0.55, 80.0, 8.0), ("ear_near", 0.4, 200.0, 14.0), ("ruff", 0.3, 180.0, 12.0)]
 
@@ -348,5 +350,5 @@ def rise(lying):
 def clips():
     lying = fall()
     made = {"fermo": idle(), "cammina": walk(0.95, 40.0, 13.0, 5.0, 0.6), "corre": walk(0.48, 60.0, 24.0, 16.0, 0.42), "artiglia": slash(), "piomba": pounce(), "ruggisce": roar(), "posa": stamp(), "chiama": howl(),
-            "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying)}
+            "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.upright(SHUT)}
     return rig_badger.many_eyes(made, ["lid_b", "lid_c"])

@@ -2,11 +2,12 @@ extends Node3D
 ## Prova dei mostri con lo scheletro nel duello vero (docs/PIANO_SCHELETRI.md, passi SK2 e SK3):
 ## i tre stadi di una linea insieme, davanti al boss (--line=furetto|talpa|tartaruga|tasso|medusa|colibri|lumaca|lemure; senza, il furetto). Controlla che ogni momento abbia il suo
 ## movimento, che il colpo arrivi quando arrivava col disegno intero, che restino a terra coi KO,
+## che gli umori (stanco, paura, pronto, gioia, sussulto) muovano le ossa e non tutta la figura,
 ## che il cambio di stadio e l'interruttore (F6) cambino corpo.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va);
 ## --film=<cartella> niente controlli: fotografa ogni momento (vuole lo schermo e --fixed-fps 60), con --who=0..2 di uno solo;
 ## --tour niente controlli: li fa vedere uno dopo l'altro, da registrare con --write-movie
-## (--who=0..2 uno solo, 3 = tutti insieme); --boss=<nome>.
+## (--who=0..2 uno solo, 3 = tutti insieme; con --moods solo gli umori, da vicino); --boss=<nome>.
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
@@ -41,6 +42,10 @@ const MOVES: Dictionary = {
 	"skybolt": [preload("res://data/moves/lightning/skybolt.tres"), "call"],
 	"second_wind": [preload("res://data/moves/air/second_wind.tres"), "help"],
 }
+
+## Quanto si sposta al più un osso in un fotogramma mentre un umore arriva o passa (pixel del disegno,
+## che è alto 256). Il battito delle ali da solo ne fa 15; uno scatto vero ne farebbe più di 50.
+const CALM_STEP: float = 20.0
 
 var _scene: Node3D
 var _duel: DuelSystem
@@ -85,6 +90,7 @@ func _ready() -> void:
 		await _check_moves(fighter)
 	await _check_hurt()
 	await _check_down()
+	await _check_moods()
 	await _check_stage()
 	print("Le ossa nel duello, %s: %s (%d controlli)." % [_line, "tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
@@ -220,6 +226,87 @@ func _check_down() -> void:
 		_check("%s: e torna fermo" % _name(fighter), figure.body.clip == figure.move_name("stand"))
 
 
+# Gli umori (passo SK4): si mettono sopra al movimento da fermo e muovono le ossa, non la figura.
+func _check_moods() -> void:
+	await _open([1, 2, 3])
+	for fighter: int in 3:
+		var figure: RigFigure = _figure(fighter)
+		var named: String = _name(fighter)
+		_check("%s: ha un movimento per ogni umore" % named, ["tired", "scared", "ready", "joy", "triumph", "flinch"].all(func(role: String) -> bool: return figure.move_name(role) != figure.move_name("stand")))
+		figure.tire(0.0)
+		figure.calm(0.01)
+		await _pause(0.6)
+		for lasting: Array in [["tired", figure.tire], ["scared", figure.cower], ["ready", figure.brace]]:
+			var still: PackedVector2Array = _places(figure)
+			(lasting[1] as Callable).call(1.0)
+			var jump: float = await _quietly(figure, 0.9)
+			_check("%s, %s: ci arriva piano, senza scatti" % [named, lasting[0]], jump < CALM_STEP, "al più %.1f pixel a fotogramma" % jump)
+			_check("%s, %s: si muovono le ossa" % [named, lasting[0]], _weight(figure, lasting[0]) > 0.9 and _farthest(figure, still) > 6.0, "%.0f pixel" % _farthest(figure, still))
+			_check("%s, %s: la figura resta dritta e alta uguale" % [named, lasting[0]], figure.body.global_basis.y.normalized().dot(figure.get("_view").y) > 0.9999 and is_equal_approx(figure.body.global_basis.y.length(), figure.side))
+			figure.cast(Vector3.LEFT * 0.2, 0.25, 0.3)
+			await _pause(0.3)
+			_check("%s, %s: mentre agisce non conta" % [named, lasting[0]], figure.body.moods.is_empty() and figure.body.clip == figure.move_name("cast"))
+			await _pause(figure.body.clip_seconds(figure.body.clip) + 0.6)
+			_check("%s, %s: e poi torna" % [named, lasting[0]], _weight(figure, lasting[0]) > 0.9)
+			(lasting[1] as Callable).call(0.0)
+			jump = await _quietly(figure, 0.9)
+			_check("%s, %s: e passa piano" % [named, lasting[0]], jump < CALM_STEP and _weight(figure, lasting[0]) < 0.05, "al più %.1f pixel a fotogramma" % jump)
+		for gesture: DuelGesture in [CONFIG.joy, CONFIG.great_joy, CONFIG.flinch]:
+			figure.play(gesture, CONFIG.line(), 1.0)
+			await _pause(gesture.seconds() * 0.3)
+			var during: float = _weight(figure, gesture.role)
+			await _pause(gesture.seconds() * 0.7 + 0.1)
+			_check("%s, %s: lo fanno le ossa, e dura quanto il gesto" % [named, gesture.role], during > 0.9 and figure.body.moods.is_empty(), "%.2f" % during)
+		# Chi esulta e viene colpito smette di esultare.
+		figure.play(CONFIG.great_joy, CONFIG.line(), 1.0)
+		await _pause(0.2)
+		figure.recoil(Vector3.LEFT * 0.4)
+		await _pause(0.25)
+		_check("%s: colpito smette di esultare" % named, figure.body.moods.is_empty() and figure.body.clip == figure.move_name("hurt"))
+		figure.tire(1.0)
+		await _pause(1.2)
+		figure.fall()
+		await _pause(0.2)
+		_check("%s: a terra niente umori" % named, figure.body.moods.is_empty())
+		figure.play(CONFIG.joy, CONFIG.line(), 1.0)
+		await _pause(0.1)
+		_check("%s: e nemmeno gesti" % named, figure.body.moods.is_empty())
+		figure.rise()
+
+
+func _weight(figure: RigFigure, role: String) -> float:
+	for mood: Array in figure.body.moods:
+		if mood[0] == figure.move_name(role):
+			return mood[1]
+	return 0.0
+
+
+func _places(figure: RigFigure) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for i: int in figure.body.data.bone_names.size():
+		out.append(figure.body.moved(i))
+	return out
+
+
+func _farthest(figure: RigFigure, before: PackedVector2Array) -> float:
+	var out: float = 0.0
+	for i: int in before.size():
+		out = maxf(out, figure.body.moved(i).distance_to(before[i]))
+	return out
+
+
+# Aspetta, e dice di quanto si è spostato al più un osso da un fotogramma all'altro.
+func _quietly(figure: RigFigure, seconds: float) -> float:
+	var worst: float = 0.0
+	var left: float = seconds
+	while left > 0.0:
+		var before: PackedVector2Array = _places(figure)
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+		worst = maxf(worst, _farthest(figure, before))
+	return worst
+
+
 func _check_stage() -> void:
 	await _open([1, 2, 3])
 	# La medusa che salva torna allo stadio 1 a metà di un attacco: quel corpo dev'essere già in memoria.
@@ -288,13 +375,16 @@ func _tour(who: int) -> void:
 	for fighter: int in [2, 1, 0]:
 		if who >= 0 and who != fighter:
 			continue
+		if OS.get_cmdline_user_args().has("--moods"):
+			await _tour_moods(fighter)
+			continue
 		for move: TechniqueData in shown:
 			await _open([1, 2, 3], fighter, move)
 			_label.text = "%s: %s" % [_name(fighter), move.display_name]
 			await _pause(0.7)
 			_duel.on_action_chosen(1)
 			await _pause(1.9)
-	if who >= 0 and who != 3:
+	if who >= 0 and who != 3 or OS.get_cmdline_user_args().has("--moods"):
 		return
 	# Tutti insieme, nella vista generale.
 	await _open([1, 2, 3])
@@ -313,6 +403,24 @@ func _tour(who: int) -> void:
 				"hop_home":
 					figure.hop_home(figure.side * 0.28, 0.45)
 		await _pause(step[2])
+
+
+func _tour_moods(fighter: int) -> void:
+	await _open([1, 2, 3], fighter)
+	_stage.on_overview_changed(false)
+	_label.text = _name(fighter)
+	var figure: RigFigure = _figure(fighter)
+	await _pause(0.8)
+	for step: Array in [["è stanco", figure.tire, 1.9], ["ha paura", figure.cower, 1.7], ["è pronto a intervenire", figure.brace, 1.6]]:
+		_label.text = "%s %s" % [_name(fighter), step[0]]
+		(step[1] as Callable).call(1.0)
+		await _pause(step[2])
+		(step[1] as Callable).call(0.0)
+		await _pause(0.35)
+	for step: Array in [["esulta", CONFIG.joy], ["trionfa", CONFIG.great_joy], ["trasale", CONFIG.flinch]]:
+		_label.text = "%s %s" % [_name(fighter), step[0]]
+		figure.play(step[1], CONFIG.line(), 1.0)
+		await _pause((step[1] as DuelGesture).seconds() + 0.35)
 
 
 # --- Gli attrezzi ---

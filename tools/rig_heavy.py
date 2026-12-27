@@ -83,4 +83,4 @@ def clips(down, nod, chin, rump, walk, gains=None, stride=0.75, turn=0.8, out=40
     made = rig_moves.tuned(made, {**STIFF, **(gains or {})}, {}, stride)
     made["cammina"]["stride"] = kept[0]
     made["cammina"]["tracks"].update(kept[1])
-    return slower(made, fermo=1.35, colpito=1.1, si_rialza=1.2, corre=1.25)
+    return slower(made, fermo=1.35, colpito=1.1, si_rialza=1.2, corre=1.25, stanco=1.2)

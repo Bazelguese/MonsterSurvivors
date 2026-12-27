@@ -6,10 +6,12 @@ Ogni movimento dice poche cose (act): dove va il corpo, quanto battono le ali, q
 
 import numpy as np
 
-from rig_moves import RATE, keys
+import rig_moods
+
+from rig_moves import MOODS, RATE, keys
 
 ROLES = {"stand": "fermo", "go": "vola", "run": "vola", "hit": "stoccata", "leap": "picchiata", "cast": "raffica", "place": "posa",
-         "call": "chiama", "help": "festa", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "call": "chiama", "help": "festa", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 
 
 class Bird:
@@ -202,7 +204,7 @@ def clips(b, tail_rest=None):
     b.tail_rest = tail_rest or {}
     lying = fall(b)
     made = {"fermo": idle(b), "vola": fly(b), "stoccata": peck(b), "picchiata": dive(b), "raffica": gust(b), "posa": lay(b), "chiama": call(b), "festa": cheer(b),
-            "colpito": hurt(b), "schiva": dodge(b), "balza": hop(b), "cade": lying, "si_rialza": rise(b, lying)}
+            "colpito": hurt(b), "schiva": dodge(b), "balza": hop(b), "cade": lying, "si_rialza": rise(b, lying), **rig_moods.birds(act, b)}
     for title, clip in made.items():
         y = clip["tracks"]["body.y"]
         part = np.linspace(0, 1, len(y))

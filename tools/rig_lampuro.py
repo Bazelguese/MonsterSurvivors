@@ -136,4 +136,4 @@ def waddle(s, far, high, lean):
 
 def clips():
     lying = rig_lemur.fall(body, down=17.0, lean=8.0, trunk=22.0, head=30.0, arms=-42.0, tail=-158.0, curl=-10.0)
-    return rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), lying)
+    return rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), lying, droop=-46.0)

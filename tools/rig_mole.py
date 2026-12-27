@@ -4,6 +4,7 @@ modo di attaccare (si siedono indietro, la trivella parte, scattano e trapanano)
 import numpy as np
 
 import rig_heavy
+import rig_moods
 import rig_moves
 from rig_core import RES, Part, cut, poly_mask, segment_distance
 from rig_heavy import heavy_walk, more
@@ -134,6 +135,7 @@ def clips(down, nod, chin, rump, gains=None):
     spin(made["soffia"], 0.06, 0.66)
     spin(made["chiama"], 0.24, 0.88)
     spin(made["incita"], 0.6, 1.0)
+    rig_moods.drilling(made, CRYSTALS, spin)
     for title in ("piomba", "soffia", "posa", "chiama"):
         beat = made[title]["beats"][1]
         for at, name in enumerate(CRYSTALS):

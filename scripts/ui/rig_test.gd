@@ -4,12 +4,13 @@ extends Node3D
 ## (DuelFigure nel duello; quando si sposta, il saltello o il galleggiamento della partita). A
 ## destra le ossa.
 ## Tasti: Tab il mostro dopo; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
+## Gli umori: V stanco, B paura, N pronto, J esulta, K trionfa, L trasale.
 ## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST: 0 Scintillo, 1 Mascardo, 2 Fioretto, 3 Scavino, 4 Ciclomeda, 5 Germolo, 6 Ciottolo, 7 Drusore, 8 Ferruga, 9 Elmuga, 10 Fortezzuga, 11 Demonasso, 12 Tessonasso, 13 Rampasso, 14 Gocciolo, 15 Efirella, 16 Piumetea, 17 Spillino, 18 Tifoclo, 19 Uncinella, 20 Selvalla, 21 Voltino, 22 Ampero, 23 Lampuro); --tour il giro da
-## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto); --check controlla e si chiude;
+## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --moods solo gli umori); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
 
-enum Move { STAND, GO, HIT, HURT, RUN, LEAP, CAST, PLACE, CALL, HELP, DODGE, HOP, FALL }
+enum Move { STAND, GO, HIT, HURT, RUN, LEAP, CAST, PLACE, CALL, HELP, DODGE, HOP, FALL, TIRED, SCARED, READY, JOY, TRIUMPH, FLINCH }
 
 const STAGE: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const ANIM: SpriteAnimConfig = preload("res://data/config/sprite_anim.tres")
@@ -41,9 +42,13 @@ const CAST: Array[Dictionary] = [
 	{"name": "Lampuro", "rig": preload("res://data/rig/lemure_3.tres"), "picture": preload("res://art/sprites/lemure_3.png"), "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
-const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall"]
-const NAMES: Array[String] = ["fermo", "si sposta", "attacca", "colpito", "corre", "salta addosso", "lancia dalla bocca", "posa a terra", "chiama dal cielo", "aiuta un compagno", "schiva", "balza", "cade e si rialza"]
-const KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_Z, KEY_X, KEY_C]
+const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
+## Gli umori, che non sono momenti ma si mettono sopra (RigFigure).
+const MOODS: Array[String] = ["tired", "scared", "ready", "joy", "triumph", "flinch"]
+const NAMES: Array[String] = ["fermo", "si sposta", "attacca", "colpito", "corre", "salta addosso", "lancia dalla bocca", "posa a terra", "chiama dal cielo", "aiuta un compagno", "schiva", "balza", "cade e si rialza",
+	"è stanco", "ha paura", "è pronto a intervenire", "esulta", "trionfa", "trasale"]
+const KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_Z, KEY_X, KEY_C,
+	KEY_V, KEY_B, KEY_N, KEY_J, KEY_K, KEY_L]
 const SIDE: float = 2.2
 const APART: float = 3.0
 ## Mezza strada fra un estremo e l'altro quando camminano.
@@ -53,16 +58,18 @@ const SLOW: float = 0.2
 ## Di quanti pixel del disegno un pezzo puo' andare sotto terra (il disegno stesso ci arriva a 0-2).
 const UNDER_ROOM: float = 7.0
 ## Ogni quanti secondi si rifa' un gesto (gli altri 1,8).
-const AGAIN: Dictionary = {Move.HIT: 2.2, Move.LEAP: 2.2, Move.HURT: 1.3, Move.DODGE: 1.2, Move.HOP: 1.2, Move.FALL: 1.9}
+const AGAIN: Dictionary = {Move.HIT: 2.2, Move.LEAP: 2.2, Move.HURT: 1.3, Move.DODGE: 1.2, Move.HOP: 1.2, Move.FALL: 1.9, Move.JOY: 1.2, Move.TRIUMPH: 1.7, Move.FLINCH: 1.2}
 ## Nella partita i mostri tengono il passo del domatore, in unita' al secondo.
 const GAME_SPEED: float = 6.0
 ## Il giro da solo: movimento, secondi, tempo lento, ossa, da lontano.
 const TOUR: Array[Array] = [[Move.STAND, 4.2, false, false], [Move.GO, 6.0, false, false],
 	[Move.HIT, 4.6, false, false], [Move.HIT, 7.0, true, false], [Move.HURT, 2.7, false, false],
 	[Move.GO, 4.0, false, true], [Move.HIT, 7.0, true, true], [Move.LEAP, 4.6, false, false], [Move.CAST, 3.8, false, false], [Move.PLACE, 3.8, false, false],
-	[Move.CALL, 3.8, false, false], [Move.HELP, 3.8, false, false], [Move.DODGE, 2.6, false, false], [Move.HOP, 2.6, false, false], [Move.FALL, 4.2, false, false]]
+	[Move.CALL, 3.8, false, false], [Move.HELP, 3.8, false, false], [Move.DODGE, 2.6, false, false], [Move.HOP, 2.6, false, false], [Move.FALL, 4.2, false, false],
+	[Move.TIRED, 3.6, false, false], [Move.SCARED, 2.8, false, false], [Move.READY, 2.8, false, false], [Move.JOY, 2.6, false, false], [Move.TRIUMPH, 3.4, false, false], [Move.FLINCH, 2.6, false, false]]
 const SHORT: Array[Array] = [[Move.STAND, 1.4, false, false], [Move.GO, 2.2, false, false], [Move.HIT, 2.2, false, false], [Move.LEAP, 2.0, false, false],
 	[Move.CAST, 1.6, false, false], [Move.CALL, 1.7, false, false], [Move.FALL, 2.7, false, false]]
+const MOOD_TOUR: Array[Array] = [[Move.STAND, 1.2, false, false], [Move.TIRED, 3.0, false, false], [Move.SCARED, 2.4, false, false], [Move.READY, 2.4, false, false], [Move.JOY, 2.4, false, false], [Move.TRIUMPH, 1.7, false, false], [Move.FLINCH, 1.4, false, false]]
 
 var _who: int = 0
 var _rig: RigData
@@ -186,7 +193,7 @@ func _step(delta: float) -> void:
 	match _move:
 		Move.GO, Move.RUN:
 			_travel(sim)
-		Move.STAND:
+		Move.STAND, Move.TIRED, Move.SCARED, Move.READY:
 			pass
 		_:
 			_again -= sim
@@ -219,6 +226,10 @@ func _start(move: Move) -> void:
 	_put()
 	_new.turn_round(true)
 	_old.show_sprite(_picture, SIDE, not _rig.flipped)
+	for figure: DuelFigure in [_old, _new]:
+		figure.tire(1.0 if move == Move.TIRED else 0.0)
+		figure.cower(1.0 if move == Move.SCARED else 0.0)
+		figure.brace(1.0 if move == Move.READY else 0.0)
 	match move:
 		Move.GO, Move.RUN:
 			var clip: StringName = _new.move_name(ROLES[move])
@@ -302,6 +313,12 @@ func _strike() -> void:
 				figure.lunge(-_across() * 0.6, STAGE.dodge_seconds.x, STAGE.dodge_seconds.y)
 			Move.HOP:
 				figure.hop_home(SIDE * 0.28, 0.45)
+			Move.JOY:
+				figure.play(STAGE.joy, _across(), STAGE.joy_strength)
+			Move.TRIUMPH:
+				figure.play(STAGE.great_joy, _across(), STAGE.joy_strength)
+			Move.FLINCH:
+				figure.play(STAGE.flinch, _across(), STAGE.wary_strength)
 			Move.HURT:
 				figure.recoil(-_across() * STAGE.recoil_distance)
 				figure.flash(0.0)
@@ -337,7 +354,7 @@ func _look() -> void:
 func _tell() -> void:
 	_title.text = "%s: %s" % [CAST[_who]["name"], NAMES[_move]] + ("  (al rallentatore)" if _slow else "")
 	if _tour_step < 0:
-		_title.text += "\nTab altro mostro   1-9, 0, Z, X, C movimenti   O ossa   T lento   F distanza   G giro"
+		_title.text += "\nTab altro mostro   1-9, 0, Z, X, C movimenti   V B N J K L umori   O ossa   T lento   F distanza   G giro"
 	for i: int in 2:
 		var figure: DuelFigure = [_old, _new][i]
 		var label: Label = _title.get_parent().get_child(i + 1) as Label
@@ -420,6 +437,8 @@ func _next_in_tour() -> void:
 
 
 func _steps() -> Array[Array]:
+	if OS.get_cmdline_user_args().has("--moods"):
+		return MOOD_TOUR
 	return SHORT if OS.get_cmdline_user_args().has("--short") else TOUR
 
 
@@ -450,7 +469,7 @@ func _check_all() -> void:
 		var low_at: float = 0.0
 		# In volo il corpo lo tiene su la figura: lì le zampe possono pendere sotto i piedi.
 		var beats: PackedFloat32Array = (_rig.clips[String(clip)] as Dictionary).get("beats", PackedFloat32Array())
-		var air: Vector2 = Vector2(beats[0] + 0.02, beats[1] - 0.03) if role == "leap" else Vector2(0.03, beats[0] - 0.05) if role == "hop" else Vector2.ZERO
+		var air: Vector2 = Vector2(beats[0] + 0.02, beats[1] - 0.03) if role == "leap" else Vector2(0.03, beats[0] - 0.05) if role == "hop" else Vector2(0.09, 0.42) if role == "joy" else Vector2(0.09, 0.87) if role == "triumph" else Vector2.ZERO
 		for frame: int in ceili(body.clip_seconds(clip) * 60.0):
 			body.move_on(1.0 / 60.0)
 			for i: int in _rig.bone_names.size():
@@ -525,7 +544,7 @@ func _shoot_sheets(folder: String) -> void:
 	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
 		figure.set_process(false)
 	for role: String in _rig.roles:
-		if only != "" and role != only:
+		if only != "" and role != only and not (only == "moods" and role in MOODS):
 			continue
 		_start(Move.STAND)
 		_targets[1].visible = false

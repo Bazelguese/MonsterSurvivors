@@ -11,9 +11,11 @@ gioco, perche' il piede arrivi dove dice la traccia.
 import numpy as np
 
 RATE = 60
+# Gli umori (rig_moods): stanco, impaurito e pronto durano; gli altri tre sono di un attimo.
+MOODS = {"tired": "stanco", "scared": "teme", "ready": "pronto", "joy": "esulta", "triumph": "trionfa", "flinch": "sussulta"}
 # Quale movimento per ogni momento (i nomi dei momenti li usa RigFigure).
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "morde", "leap": "piomba", "cast": "soffia", "place": "posa",
-         "call": "chiama", "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "call": "chiama", "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 
 
 def tuned(clips, gains, stance, stride=1.0):
@@ -36,6 +38,8 @@ def tuned(clips, gains, stance, stride=1.0):
 def keys(seconds, points):
     """Da pochi momenti (secondi, valore) alla curva intera, con partenze e arrivi morbidi."""
     t = np.linspace(0, seconds, int(round(seconds * RATE)) + 1)
+    if isinstance(points, np.ndarray):
+        return points  # gia' un valore per fotogramma
     ts = np.array([p[0] for p in points], float)
     vs = np.array([p[1] for p in points], float)
     slope = np.zeros(len(ts))
@@ -425,6 +429,7 @@ def rise(lying):
 
 
 def clips(down=30.0, nod=34.0, chin=15.0, rump=12.0):
+    import rig_moods
     lying = fall(down, nod, chin, rump)
-    return {"fermo": idle(), "cammina": walk(), "corre": run(), "morde": bite(), "piomba": pounce(), "soffia": breathe(), "posa": stamp(),
+    return {**rig_moods.four_legs(), "fermo": idle(), "cammina": walk(), "corre": run(), "morde": bite(), "piomba": pounce(), "soffia": breathe(), "posa": stamp(),
             "chiama": howl(), "incita": cheer(), "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying)}

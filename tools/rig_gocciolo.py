@@ -5,8 +5,10 @@ Si sforna con python3 tools/rig_bake.py gocciolo."""
 
 import numpy as np
 
+import rig_moods
+
 from rig_core import Part, ellipse, poly_mask, smooth_shape, step, wipe
-from rig_moves import RATE, cycle, keys, paw, wave
+from rig_moves import MOODS, RATE, cycle, keys, paw, wave
 
 NAME = "medusa_ciclope_1"
 PICTURE = "medusa_ciclope_1"
@@ -52,7 +54,7 @@ BONES = [
 for _name, (_line, _) in TUFTS.items():
     BONES += [(f"{_name}a", "body", _line[0], _line[1]), (f"{_name}b", f"{_name}a", _line[1], _line[2])]
 ROLES = {"stand": "fermo", "go": "saltella", "run": "saltella", "hit": "testata", "leap": "piomba", "cast": "sguardo", "place": "posa",
-         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 LEGS = []
 LOOSE = [(f"{t}{k}", much, spring, brake) for t in TUFTS for k, much, spring, brake in (("a", 0.25, 120.0, 9.0), ("b", 0.5, 85.0, 7.0))]
 LOOSE += [(f"drip{k}", 0.3, 130.0, 10.0) for k in range(1, 6)]
@@ -123,7 +125,7 @@ def act(s, beats, long, lean, up, spread, lid, sweep=None, ahead=None, eye_x=Non
     for name, points in (("body.x", ahead), ("eye.x", eye_x), ("eye.y", eye_y)):
         if points is not None:
             t[name] = k(points)
-    if stare:
+    if stare is not None:
         t["eye.lungo"] = k(stare)
         t["eye.largo"] = 1.4 * t["eye.lungo"]
     at = np.arange(len(tall)) / RATE
@@ -270,4 +272,4 @@ def rise(lying):
 def clips():
     lying = fall()
     return afloat({"fermo": idle(), "saltella": bounce(), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
-            "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying)})
+            "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.polyp(act)})

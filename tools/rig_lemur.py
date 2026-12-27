@@ -4,11 +4,13 @@ ogni ricetta dice con un "corpo" quali ossa muove ogni gesto. Ampero cammina a q
 
 import numpy as np
 
+import rig_moods
+
 from rig_core import Part, curve, ellipse
-from rig_moves import RATE, keys
+from rig_moves import MOODS, RATE, keys
 
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "sferza", "leap": "piomba", "cast": "scarica", "place": "posa", "call": "chiama",
-         "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "help": "incita", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 # crouch = si raccoglie (pixel), up = in aria, ahead = avanti, lean = tutto il corpo in avanti, trunk = il busto,
 # head = il muso in giu', arms = le braccia in su', tail = la coda in avanti, curl = quanto si arriccia in punta,
 # ears = orecchie indietro, lids = palpebre (1 = chiuse).
@@ -156,6 +158,6 @@ def rise(lying):
     return {"seconds": s, "loop": False, "beats": (), "tracks": t}
 
 
-def clips(body, stand, go, run, lying, out=118.0):
+def clips(body, stand, go, run, lying, out=118.0, droop=-20.0):
     return {"fermo": stand, "cammina": go, "corre": run, "sferza": lash(body, out), "piomba": pounce(body, out * 0.76), "scarica": discharge(body, out * 0.62), "posa": plant(body, out * 0.85), "chiama": summon(body), "incita": cheer(body),
-            "colpito": hurt(body), "schiva": dodge(body), "balza": hop(body), "cade": lying, "si_rialza": rise(lying)}
+            "colpito": hurt(body), "schiva": dodge(body), "balza": hop(body), "cade": lying, "si_rialza": rise(lying), **rig_moods.lemurs(act, body, droop)}

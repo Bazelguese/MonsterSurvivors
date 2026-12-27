@@ -5,6 +5,7 @@ import numpy as np
 
 import rig_heavy
 import rig_lemur
+import rig_moods
 import rig_moves
 from rig_core import Part, ellipse, smooth_shape, step
 from rig_moves import keys
@@ -94,11 +95,12 @@ SHARES = (0.16, 0.20, 0.20, 0.18, 0.15, 0.11)
 OVER = (0.34, 0.22, 0.14, 0.12, 0.10, 0.08)      # per arrivare lontano: si piega soprattutto alla base
 
 
-def whip(clip, points, shares=SHARES):
+def whip(clip, points, shares=SHARES, values=None):
     """La coda intera in avanti di tanti gradi, un osso dopo l'altro: la punta arriva per ultima."""
-    k = keys(clip["seconds"], points)
+    k = keys(clip["seconds"], points) if values is None else values
     for i, (name, share) in enumerate(zip(TAIL, shares)):
-        clip["tracks"][f"{name}.giro"] = rig_lemur.late(share * k, 0.014 * i)
+        # Un movimento in tondo non ha un inizio: il ritardo gira anche lui.
+        clip["tracks"][f"{name}.giro"] = rig_lemur.late(share * k, 0.014 * i) if values is None else share * np.append(np.roll(k[:-1], i), np.roll(k[:-1], i)[0])
 
 
 def lash():
@@ -140,4 +142,11 @@ def clips():
     whip(made["chiama"], [(0, 0), (0.12, 16), (0.3, -16), (0.42, -10), (0.52, -18), (0.62, -10), (0.72, -18), (0.86, -14), (1.1, 4), (1.3, 0)])
     whip(made["cade"], [(0, 0), (0.08, 14), (0.36, -40), (0.55, -118), (0.66, -104), (0.8, -112), (1.0, -112)])
     made["si_rialza"] = rig_moves.rise(made["cade"])
+    # Gli umori con la coda: stanco la lascia andare, impaurito ci si ripara sotto.
+    for title, whole, tremble in (("stanco", -52.0, 2.5), ("teme", 58.0, 1.6), ("pronto", -14.0, 9.0)):
+        s = made[title]["seconds"]
+        whip(made[title], None, values=rig_moves.cycle(s, rig_moves.wave(tremble, 0.0, round(9 * s) if title == "teme" else 2, whole)))
+    whip(made["esulta"], rig_moods.jump(16.0, -22.0, 20.0))
+    whip(made["trionfa"], rig_moods.jumps(16.0, -24.0, 22.0))
+    whip(made["sussulta"], rig_moods.start(-26.0, 34.0))
     return made

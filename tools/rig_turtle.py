@@ -2,6 +2,7 @@
 aperta: qui si spalanca e poi si chiude di colpo (jaw.giro e snout.giro sotto zero = chiusa)."""
 
 import rig_heavy
+import rig_moods
 from rig_heavy import heavy_walk, more
 
 
@@ -25,6 +26,8 @@ def clips(shut, wide=1.0, snout=0.0, **how):
         "cade": [(0, 0), (0.4, 0), (0.62, 0.3), (0.74, 0.8), (1.0, 0.7)],
         "si_rialza": [(0, 0.7), (0.2, 0.7), (0.6, 0.1), (0.75, 0.5), (0.95, 0), (1.26, 0)],
     }
+    for title in rig_moods.jaws(1.0):
+        bites[title] = rig_moods.jaws(made[title]["seconds"])[title]
     for title, points in bites.items():
         more(made, title, jaw_giro=[(t, -v * shut) for t, v in points])
         if snout:

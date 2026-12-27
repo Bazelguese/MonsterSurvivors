@@ -7,10 +7,12 @@ solo poche cose (act): dove va il corpo, quanto si chiude la campana, dove vanno
 
 import numpy as np
 
-from rig_moves import RATE, cycle, keys, wave
+import rig_moods
+
+from rig_moves import MOODS, RATE, cycle, keys, wave
 
 ROLES = {"stand": "fermo", "go": "nuota", "run": "nuota", "hit": "frusta", "leap": "avvolge", "cast": "sguardo", "place": "posa",
-         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 HOVER = 16.0         # quanto sta sospesa da terra, in pixel del disegno
 
 
@@ -125,9 +127,9 @@ def act(order, s, beats, x, y, turn, close, sweep, flare, lid, eye_x=None, eye_y
     for name in ("horn1", "horn2"):
         t[f"{name}.lungo"] = -0.14 * late(c, 0.02)
     for name, points in (("eye.x", eye_x), ("eye.y", eye_y)):
-        if points:
+        if points is not None:
             t[name] = k(points)
-    if stare:
+    if stare is not None:
         t["eye.lungo"] = k(stare)
         t["eye.largo"] = 1.4 * t["eye.lungo"]
     at = np.arange(len(c)) / RATE
@@ -236,7 +238,7 @@ def rise(lying):
 def clips(order, down, splay=36.0, hover=HOVER):
     lying = fall(order, down, splay)
     made = {"fermo": idle(order), "nuota": swim(order), "frusta": lash(order), "colpito": hurt(order), "avvolge": engulf(order), "sguardo": gaze(order), "posa": lay(order),
-            "chiama": call(order), "sboccia": bloom(order), "schiva": dodge(order), "balza": hop(order), "cade": lying, "si_rialza": rise(lying)}
+            "chiama": call(order), "sboccia": bloom(order), "schiva": dodge(order), "balza": hop(order), "cade": lying, "si_rialza": rise(lying), **rig_moods.jellies(act, order)}
     for clip in made.values():
         t = clip["tracks"]
         # La palpebra si stringe e si allarga con la campana, se no sporge.

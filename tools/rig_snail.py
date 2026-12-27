@@ -7,11 +7,13 @@ faccia; kf, kn i gambi degli occhi (lontano, vicino), ef, en gli occhi, pf, pn l
 
 import numpy as np
 
+import rig_moods
+
 from rig_core import RES, Part, creep, ellipse, poly_mask, spread, step
-from rig_moves import RATE, cycle, keys, paw, wave
+from rig_moves import MOODS, RATE, cycle, keys, paw, wave
 
 ROLES = {"stand": "fermo", "go": "striscia", "run": "scivola", "hit": "frusta", "leap": "piomba", "cast": "sparge", "place": "posa", "call": "chiama",
-         "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza"}
+         "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS}
 
 
 class Snail:
@@ -263,7 +265,7 @@ def rise(lying):
 def clips(sn, frusta):
     lying = fall(sn)
     return {"fermo": idle(sn), "striscia": crawl(sn), "scivola": crawl(sn, 0.52, 1.35), "frusta": frusta, "piomba": flop(sn), "sparge": strew(sn), "posa": lay(sn), "chiama": call(sn), "sboccia": bloom(sn),
-            "colpito": hurt(sn), "schiva": dodge(sn), "balza": hop(sn), "cade": lying, "si_rialza": rise(lying)}
+            "colpito": hurt(sn), "schiva": dodge(sn), "balza": hop(sn), "cade": lying, "si_rialza": rise(lying), **rig_moods.snails(act, sn)}
 
 
 def lash(sn, whip=(-42.0, 78.0), curl=(34.0, -60.0)):
