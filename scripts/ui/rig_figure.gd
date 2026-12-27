@@ -20,6 +20,7 @@ const GESTURE_IN: float = 0.06
 const GESTURE_OUT: float = 0.14
 ## Quanto si vede ancora la stanchezza in chi ha anche paura, o è pronto.
 const WEARY_SHOWS: float = 0.35
+const STEP: float = 1.0 / 60.0
 
 ## Il corpo (null = si vede il disegno intero).
 var body: RigBody
@@ -90,6 +91,18 @@ func turn_round(right: bool) -> void:
 	_faces_left = not right
 	_skin.set_shader_parameter(&"flip", right != body.data.flipped)
 	pose()
+
+
+## Se quello che si vede è il disegno girato.
+func is_mirrored() -> bool:
+	return not _faces_left
+
+
+func _shades() -> Array[ShaderMaterial]:
+	var all: Array[ShaderMaterial] = super()
+	if body != null:
+		all.append(_shade)
+	return all
 
 
 func paint(what: StringName, value: Variant) -> void:
@@ -283,6 +296,17 @@ func rise() -> void:
 	super()
 	_down = false
 	_act("rise", [])
+
+
+## Subito stesa, o subito in piedi, senza la caduta (il bivacco). start = a che punto del respiro.
+func lie(down: bool, start: float = 0.0) -> void:
+	_down = down
+	fallen = 1.0 if down else 0.0
+	_resting = 0.0 if down else 1.0
+	if body != null:
+		_gestures.clear()
+		body.play(move_name("fall" if down else "stand"), 0.0, INF if down else fposmod(start, body.clip_seconds(move_name("stand"))))
+		body.move_on(STEP)
 
 
 func _has(role: String) -> bool:

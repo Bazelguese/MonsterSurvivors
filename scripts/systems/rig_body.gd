@@ -242,16 +242,31 @@ func moved(i: int) -> Vector2:
 
 ## Il punto più basso della figura adesso, in pixel da terra (y + = in su). Lento: solo per le prove.
 func lowest_point() -> float:
-	var low: float = INF
+	return reach().position.y
+
+
+## Dove arriva la figura adesso, in pixel dal punto fra i suoi piedi (y + = in su). Lento: non a ogni fotogramma.
+func reach() -> Rect2:
+	var low: Vector2 = Vector2(INF, INF)
+	var high: Vector2 = -low
+	for at: Vector2 in places():
+		low = low.min(at)
+		high = high.max(at)
+	return Rect2(low, high - low)
+
+
+## Dove sta adesso ogni punto della figura, in pixel dal punto fra i suoi piedi (y + = in su). Lento.
+func places() -> PackedVector2Array:
+	var all: PackedVector2Array = PackedVector2Array()
 	for n: int in data.points.size():
 		var rest: Vector2 = _flip(Vector2(data.points[n].x, data.points[n].y))
-		var tall: float = 0.0
+		var at: Vector2 = Vector2.ZERO
 		for j: int in range(n * 4, n * 4 + 4):
 			var i: int = data.point_bones[j]
 			if data.point_weights[j] > 0.0:
-				tall += data.point_weights[j] * (_at[i] + ((rest - _pivots[i]) * _size[i]).rotated(deg_to_rad(_angle[i]))).y
-		low = minf(low, tall)
-	return low
+				at += data.point_weights[j] * (_at[i] + ((rest - _pivots[i]) * _size[i]).rotated(deg_to_rad(_angle[i])))
+		all.append(at)
+	return all
 
 
 # --- Costruzione ---

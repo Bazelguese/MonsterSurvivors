@@ -426,7 +426,7 @@ func _start() -> void:
 	_ask_again = false
 	_open = false
 	_screen.visible = false
-	_stage.rest()
+	_stage.close()
 	_emit_choice(picked, _class)
 
 
@@ -764,6 +764,11 @@ func stage() -> SunsetStage:
 
 func wardrobe_screen() -> WardrobeScreen:
 	return _wardrobe
+
+
+## Dal tasto di debug (BonesKey): coi mostri a ossa o coi disegni interi.
+func on_bones_toggled() -> void:
+	_stage.on_bones_toggled()
 
 
 ## Le scene che si aprono da qui, coi loro tasti.

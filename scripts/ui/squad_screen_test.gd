@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 67
+const EXPECTED: int = 74
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
 const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
@@ -45,6 +45,7 @@ func _ready() -> void:
 		await _mouse()
 		await _start_and_again()
 		await _one_monster()
+		await _bones()
 		_check(_checks == EXPECTED - 2, "i controlli sono tutti", "%d su %d" % [_checks + 2, EXPECTED])
 	if not _shots.is_empty():
 		await _photos()
@@ -325,6 +326,60 @@ func _one_monster() -> void:
 	_check(_firsts.size() == 1 and _firsts[0] == _roster.monsters[1] and _sent.size() == 3, "parte il primo; la partita aspetta gli altri")
 	(_select as ZonesSquadSelect).on_first_reopened()
 	_check(_select._open and _step() == FirstState.Step.WHO and _select.current_monster() == 1, "\"Cambia il primo\" riapre qui, su chi era stato scelto")
+
+
+# --- Le ossa -------------------------------------------------------------------------------
+
+func _bones() -> void:
+	_forget()
+	await _open(true)
+	var stage: SunsetStage = _select.stage()
+	var all: Array = range(8)
+	for wait: int in 200:
+		if all.all(func(k: int) -> bool: return stage.bones_of(k) != null):
+			break
+		await _frames(2)
+	_check(all.all(func(k: int) -> bool: return stage.bones_of(k) != null and stage.bones_of(k).body.data == _roster.monsters[k].rig_at(0)), "gli otto mostri hanno le loro ossa")
+	await _frames(4)
+	var before: Array = all.map(func(k: int) -> PackedVector2Array: return _joints(stage.bones_of(k).body))
+	await _frames(20)
+	_check(all.all(func(k: int) -> bool: return _joints(stage.bones_of(k).body) != before[k] and stage.bones_of(k).is_running()), "respirano tutti, anche in ombra")
+	var cut: PackedStringArray = PackedStringArray()
+	for k: int in all:
+		var view: BonesView = stage.bones_of(k)
+		var side: float = view.body.data.picture_size
+		var frame: Rect2 = Rect2(-0.5 * BonesView.ROOM, -BonesView.UNDER, BonesView.ROOM, BonesView.ROOM)
+		view.gesture("joy")
+		for step: int in 45:
+			view.advance(1.0 / 20.0)
+			var seen: Rect2 = view.body.reach()
+			if not frame.encloses(Rect2(seen.position / side, seen.size / side)):
+				cut.append("%s a %.2f: %s" % [_roster.monsters[k].name_at(0), step / 20.0, seen])
+				break
+	_check(cut.is_empty(), "respirando ed esultando nessuno esce dalla sua immagine", str(cut))
+	await _key(KEY_D)
+	await _frames(10)
+	var early: bool = stage.bones_of(1).is_gesturing()
+	await _frames(30)
+	_check(not early and stage.bones_of(1).is_gesturing() and not stage.bones_of(2).is_gesturing(), "chi resta in luce esulta, e solo lui")
+	await _frames(150)
+	_check(not stage.bones_of(1).is_gesturing() and stage.bones_of(1).body.moods.is_empty(), "una volta sola")
+	await _key(KEY_ENTER)
+	await _frames(60)
+	_check(all.all(func(k: int) -> bool: return stage.bones_of(k).is_running() == (k == 1)), "nel passo delle mosse si disegna solo il suo")
+	stage.on_bones_toggled()
+	await _frames(2)
+	var whole: bool = all.all(func(k: int) -> bool: return stage.bones_of(k) == null)
+	stage.on_bones_toggled()
+	await _frames(20)
+	_check(whole and all.all(func(k: int) -> bool: return stage.bones_of(k) != null), "si può tornare ai disegni interi, e di nuovo alle ossa")
+
+
+func _joints(body: RigBody) -> PackedVector2Array:
+	var all: PackedVector2Array = PackedVector2Array()
+	for i: int in body.get_bone_count():
+		all.append(body.moved(i))
+	return all
 
 
 # --- Foto e filmato ------------------------------------------------------------------------

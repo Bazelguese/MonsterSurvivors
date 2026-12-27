@@ -16,7 +16,7 @@ varying float above;
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	above = world.y - feet_height;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world, feet_height), 1.0)).xyz;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(planted_point(world, feet_height, CAMERA_POSITION_WORLD), 1.0)).xyz;
 }
 
 void fragment() {

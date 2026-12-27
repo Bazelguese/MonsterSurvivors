@@ -5359,7 +5359,8 @@ func _apply_bones(i: int) -> void:
 ## Da collegare al segnale bones_toggled di BonesKey (F6, debug): ossa o disegno intero.
 func on_bones_toggled() -> void:
 	_bones_shown = not _bones_shown
-	for i: int in monsters.size():
+	# Prima di scegliere la squadra non c'è ancora nessuno da cambiare.
+	for i: int in mini(monsters.size(), _stage.size()):
 		if _sprite(i) != null:
 			_apply_bones(i)
 	print("Ossa nella partita: %s" % ("accese" if _bones_shown else "spente"))
