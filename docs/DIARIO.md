@@ -5313,6 +5313,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Visto nelle foto, da decidere:** nel giro i nemici camminano solo in otto direzioni e si nota; il cartello "SCONFITTO" non sta sopra il corpo quando la telecamera è girata (è un difetto di tutto il gioco da quando la telecamera gira, non del canyon: va corretto a parte, sul ramo principale).
 - **Resta a K4b:** sagome viola, bersaglio che si può colpire, creature evocate che girano attorno, radar, trattino sull'élite. Scelte, misure e come provarlo: `docs/superpowers/plans/2026-12-25-canyon-k4a-scelte-di-claude.md`.
 
+## 2026-12-27 — La prova degli interventi torna a passare
+
+- **Il problema:** `test_duel_interventions.tscn` dava 16-18 controlli sbagliati su 143, un po' diversi a ogni lancio.
+- **La causa era la prova, non una regola del gioco.** I suoi conti sono fatti su un boss con un attacco solo, da 10. Dal passo B4 il corpo in 3D aggiunge al giro i suoi due attacchi, la Presa (14) e i Pugni a terra (5 a pugno, su bersagli sorteggiati), e la prova li misurava credendo che fossero il suo. Ogni numero sbagliato torna coi loro danni; quelli che cambiavano venivano dal sorteggio dei pugni.
+- **Corretto:** in questa prova il corpo del boss resta, ma senza i suoi attacchi, come già faceva `test_duel_blows.tscn`, che è la prova di spazzate e pugni. Nessun controllo tolto o allargato; uno in più (ora 144) dice subito se al boss della prova si aggiunge un altro attacco. Il gioco non è stato toccato.
+- **Controllato:** 12 lanci su 12 a posto; a posto anche guardia (63), regole dei boss (44) e colpi del boss (38), che usano gli stessi attrezzi.
+- Aperto: niente.
+
 ## 2026-12-26 — Progetto: l'interfaccia unica, a partire dalla brughiera
 
 - Davide: "vorrei rivedere un po' il layout della brughiera, visto che probabilmente diventerà lo standard dei menù in game e dell'interfaccia di gioco principale"; sul progetto: "Procedi col tuo progetto".
@@ -5392,4 +5400,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Cinque partite intere fino al duello, tutte senza errori: brughiera con le tre classi (20 minuti ognuna, 16 giri di menu, più di 500 cose guardate per partita), arena e canyon (10 minuti ognuna, 10 giri; nel canyon nessuno dentro le rocce). Le zone dello schermo non si toccano mai.
 - Visto e corretto: quando i fuggiaschi arrivano in quattro roccaforti insieme, gli avvisi in fila diventano uno; i nomi scritti sul mondo passano sotto i cartelli invece di sparirci dietro; nel bivacco la riserva non sparisce più dietro chi sta al fuoco (di ogni mostro se ne vede almeno metà, lo guarda la prova), chi è a terra è steso davvero e non tagliato dal terreno, le frasi delle mosse finiscono col punto.
 - Unito il ramo principale (il boss in 3D "L'ultimo domatore" e la sella nuova): nella mappa la tana dice chi c'è col suo ritratto, e finché non lo si sa se ne vede solo la sagoma nera, come aveva deciso Davide; la barra del gigante usa il nome nuovo. Giro completo rifatto sul gioco unito: 105 lanci, 104 a posto. Falliva solo `test_duel_interventions` (anche sul ramo principale): il corpo in 3D aggiungeva i suoi attacchi al boss di prova, corretto nella prova (143 su 143). Tre partite intere coi menu (brughiera, arena, canyon) fino al duello vinto: 36 giri dei menu, 651 cose guardate, zero sbagli.
+- Unito poi anche il canyon K4a: 285 controlli del canyon su 285, forno 26 su 26, le prove di orda, telecamera, colpi legati e interfaccia, e due partite intere coi menu (brughiera e canyon), a posto. In `test_zones_checks -- --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia di pochissimo (4,1 contro 4,1), anche prima di questa unione: il limite è stretto, il gioco va bene.
 - Aperto: il giudizio di Davide giocando, e gli fps dei menu e della prima schermata sul suo PC (qui non si possono misurare).

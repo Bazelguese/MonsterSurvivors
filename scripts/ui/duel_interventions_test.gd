@@ -98,11 +98,9 @@ func _new_duel(fighters: Array, hits: int = 2, tweak: Callable = Callable(), typ
 	attack.ring_seconds = 0.4
 	var attacks: Array[BossAttackData] = [attack]
 	boss.attacks = attacks
-	# Il corpo porta attacchi suoi (Presa, Pugni a terra): qui i conti sono fissi,
-	# e ne deve uscire uno solo.
-	if boss.body != null:
-		boss.body = boss.body.duplicate() as BossBodyData
-		boss.body.attacks = []
+	# Solo quell'attacco: presa e pugni, che il corpo aggiunge al giro, li prova test_duel_blows.
+	boss.body = boss.body.duplicate() as BossBodyData
+	boss.body.attacks = []
 	_duel = DuelSystem.new()
 	_duel.config = (load("res://data/config/duel.tres") as DuelConfig).duplicate() as DuelConfig
 	_duel.config.interventions = true
@@ -270,6 +268,8 @@ func _check_data() -> void:
 				bad.append("%s: manca %s in \"%s\"" % [move.display_name, number, help.text])
 	_check(bad.is_empty(), "ogni mossa ha il suo intervento, diverso dagli altri, coi numeri scritti giusti %s" % ", ".join(bad))
 	_check(_duel_config().default_intervention != null, "c'è l'intervento di riserva")
+	_new_duel([_fighter(TALPA)])
+	_same(_duel.boss.attack_list().map(func(attack: BossAttackData) -> String: return attack.display_name), ["Prova"], "il boss di questa prova ha un attacco solo, quello dei conti")
 
 
 func _duel_config() -> DuelConfig:
