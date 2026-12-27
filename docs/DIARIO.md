@@ -5294,7 +5294,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Sì, togli il vecchio boss e unisci la PR". Il boss è solo il corpo in 3D: tolti le due immagini dello Squalo girato, la zampa e il braccio disegnati per la tana, i movimenti delle creature nella tana, lo shader `duel_boss` e le prove con `--sprites`. Restano i quattro set di elementi, attacchi e regola, e i mostri della squadra.
 - Controllato: 160 duelli automatici con gli stessi semi danno risultati identici riga per riga a prima.
 - Un difetto venuto fuori togliendolo: con gli attacchi dello Squalo il boss nell'allarme si fermava più indietro del dovuto, perché il conto teneva ancora l'altezza da terra del vecchio sprite. Ora arriva vicino come con gli altri set, e se i suoi occhi finiscono sotto i foglietti in alto a destra la camera guarda un po' più in su (`alarm_eyes_corner` in `duel_stage.tres`).
-- Aperto: gli fps nella tana e nel duello sul PC di Davide.
+- Giudizio di Davide giocando, 2026-12-27: "dio bono è incredibile"; nella tana e nel duello sul suo PC è "sempre fluido". Il boss in 3D è chiuso.
 
 ## 2026-12-26 — Canyon, K4a: i nemici e gli ostacoli
 
