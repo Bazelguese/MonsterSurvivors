@@ -247,7 +247,14 @@ func on_fugitives_stopped(target: int) -> void:
 
 
 func on_alarm_raised(target: int, amount: int) -> void:
-	_tell("%s in allarme: +%d" % [config.strongholds[target].display_name, amount], "I fuggiaschi sono arrivati", FUGITIVE_COLOR)
+	var place: String = config.strongholds[target].display_name
+	_remember("%s in allarme: +%d" % [place, amount], "I fuggiaschi sono arrivati")
+	var message: HudMessage = HudMessage.say(_news, _news_more, FUGITIVE_COLOR)
+	# Spesso arrivano in quattro posti nel giro di pochi secondi.
+	message.many = "%d eserciti in allarme"
+	message.many_line = "+%d nemici ognuno: %%s" % amount
+	message.names = [place]
+	message_told.emit(HudMessage.Zone.NOTICE, &"", message)
 
 
 ## Da ZonesPrizes: quali premi sono accesi o presi, quello a portata, e gli annunci.

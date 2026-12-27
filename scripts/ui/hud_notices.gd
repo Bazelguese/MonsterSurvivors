@@ -55,7 +55,7 @@ func put(source: StringName, message: HudMessage) -> void:
 	if _now != null and _same(_now, message):
 		_elapsed = 0.0  # lo stesso avviso di nuovo: resta quello
 		return
-	if _queue.any(_same.bind(message)):
+	if _queue.any(_same.bind(message)) or _queue.any(func(waiting_one: HudMessage) -> bool: return waiting_one.join(message)):
 		return
 	if message.urgent and _now != null and _now.urgent:
 		_now = message  # una risposta nuova prende il posto di quella di prima

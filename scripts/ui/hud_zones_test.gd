@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 22, "game": 26, "texts": 7}
+const EXPECTED: Dictionary[String, int] = {"pieces": 24, "game": 26, "texts": 7}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -143,6 +143,16 @@ func _group_pieces() -> void:
 	_check(_notices.waiting_titles()[0] == "Serve adesso" and _titles() == PackedStringArray(["È a terra"]), "una notizia che serve subito passa davanti alla fila", _notices.waiting_titles())
 	_tell(HudMessage.Zone.NOTICE, &"", null)
 	_check(_notices.shown().is_empty(), "quando cambia tutto la fila si svuota")
+	# I fuggiaschi arrivano quasi insieme: dopo il primo, un avviso solo.
+	for k: int in 4:
+		_zones_hud.on_alarm_raised(k, 150)
+	var places: PackedStringArray = PackedStringArray()
+	for k: int in range(1, 4):
+		places.append(_zones_hud.config.strongholds[k].display_name)
+	_check(_notices.waiting_titles() == PackedStringArray(["3 eserciti in allarme"]) and _notices._queue[0].line == "+150 nemici ognuno: %s" % ", ".join(places), "quattro allarmi insieme: il primo, e uno per gli altri tre", _notices.waiting_titles())
+	_zones_hud.on_alarm_raised(1, 90)
+	_check(_notices.waiting() == 2, "un allarme con altri numeri resta da solo", _notices.waiting_titles())
+	_tell(HudMessage.Zone.NOTICE, &"", null)
 	# Il centro.
 	_tell(HudMessage.Zone.CENTER, &"t_place", _ranked("Luogo", HudMessage.Rank.PLACE))
 	_tell(HudMessage.Zone.CENTER, &"t_errand", _ranked("Attività", HudMessage.Rank.ERRAND))
@@ -331,6 +341,7 @@ func _group_texts() -> void:
 		_measure(_center.sizes(message), place.display_name, small)
 		_measure(HudNotices.sizes(HudMessage.say("%s è ricaduta!" % place.display_name, "1000 nemici, e il Colosso dentro. Il suo premio resta tuo")), place.display_name, small)
 		_measure(HudNotices.sizes(HudMessage.say("%s ha un altro guardiano" % place.display_name, "Il tempo è scaduto")), place.display_name, small)
+	_measure(HudNotices.sizes(HudMessage.say("4 eserciti in allarme", "+150 nemici ognuno: %s" % ", ".join(places.slice(0, 4)))), "quattro allarmi", small)
 	_check(small.is_empty(), "gli otto luoghi si leggono", small)
 	small.clear()
 	for file: String in DirAccess.get_files_at(EVENTS_DIR):

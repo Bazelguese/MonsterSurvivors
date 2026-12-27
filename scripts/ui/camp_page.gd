@@ -70,7 +70,7 @@ func _set_rows(monster: CampMonster) -> void:
 	_say([[monster.place_line(), FAINT]], config.line_size, 0.0)
 	for move: CampMonster.Move in monster.moves:
 		_name(move)
-		var facts: Array[Array] = [[[monster.does(move) + ("." if _is_flowing else ""), FAINT]]]
+		var facts: Array[Array] = [[[monster.does(move) + ".", FAINT]]]
 		var nature: PackedStringArray = CampMonster.character(move)
 		if not nature.is_empty():
 			facts.append([[nature[0] + ".", BONE], [nature[1] + ".", FAINT]])
