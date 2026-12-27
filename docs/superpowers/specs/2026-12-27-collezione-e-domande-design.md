@@ -51,6 +51,26 @@ Domande (una volta sola) → sciarpa del suo colore e tre mostri fra cui sceglie
 
 **Cosa si vede** `[C]`: buio, una frase alla volta in Grenze Gotisch, le risposte sotto, silenzio attorno. Dopo "Mi dispiace." una pausa più lunga del solito. Le sciarpe pendono nel buio, mosse piano, e quella guardata prende luce. Il domatore compare solo quando la sciarpa è scelta, e se la trova addosso. Alla fine i tre mostri escono dal buio uno alla volta: nome, ruolo e la frase di come combatte (`pitch`); se ne sceglie uno, gli altri due tornano nel buio. Poi si passa alla schermata al tramonto, **direttamente sulla classe**: passiva e mosse sono già scelte, e tornando indietro si possono cambiare. Così la prima volta non ci sono tre pagine di numeri subito dopo le domande. Meno di due minuti in tutto. L'aspetto si decide con Davide su bozzetti prima di costruirlo.
 
+## 1b. La regia delle domande: il lago (bozza, da approvare)
+
+**Stato: bozza filmata da Claude il 2026-12-27, aspetta il sì di Davide.** Giudizio suo sulla prima versione: *"Buona base ma serve più pathos, più ambiente più cinema"*. Testi, punti e sciarpe restano quelli di sopra: cambia dove succede e come si guarda. Bozza e sorgenti in `docs/bozze/domande/`.
+
+**L'idea:** non più scritte sul nero ma un luogo solo, vero, in 3D: un lago fermo di notte, una luna enorme, un albero morto, il domatore di spalle in piedi sull'acqua. Ogni domanda è un'inquadratura, e **il mondo reagisce alla risposta**. L'unico colore di tutta la scena è la sciarpa.
+
+| Momento | Cosa si vede | Cosa si sente |
+| --- | --- | --- |
+| Ami qualcuno | Buio che si apre piano. Domatore piccolo davanti alla luna, la camera gli si avvicina | Vento, due note d'arpa |
+| Sì, le sciarpe | Si scopre l'albero. Si alza il vento e le otto sciarpe si srotolano dal ramo una dopo l'altra. Quella scelta si stacca e vola da lui, le altre spariscono | Una nota per sciarpa, poi il violino |
+| No | Il vento cade, l'acqua si ferma, la luna si spegne a metà. "Mi dispiace." e, dopo un po', dal ramo scende solo la nera | Il silenzio vero |
+| Il volto | Primo piano: ha già la sciarpa addosso. Nessuna scritta | Il violino da solo |
+| Le tre domande | Il lago cambia con la domanda. Per la paura la luna diventa rossa e sull'altra riva si aprono gli occhi dell'orda, sempre di più | Un cuore che accelera |
+| Se chi ami diventasse un mostro | L'immagine si capovolge: si guarda il riflesso. Accanto a lui, **solo nell'acqua**, c'è qualcuno di viola con gli occhi rossi e la stessa sciarpa | Di nuovo le due note dell'inizio |
+| Chi viene con te | Tre sagome con gli occhi accesi arrivano sull'acqua; quella guardata prende i suoi colori | Archi che si aprono |
+
+**Da decidere con Davide:** chi c'è nel riflesso. Mostrarlo lascia intendere che la persona amata è stata corrotta, quindi tocca la storia del gioco. A chi ha risposto "No", accanto non c'è nessuno, e sono gli occhi del suo stesso riflesso a diventare rossi (proposta di Claude, non ancora filmata).
+
+**Passi, uno alla volta:** R1 il lago e le prime due domande, coi due rami; R2 le tre domande di mezzo, ognuna con la sua reazione; R3 il riflesso e i tre mostri; R4 musica e suoni, che seguono i tasti di chi gioca.
+
 ## 2. La sciarpa
 
 - `[D]` Il colore viene dalla risposta; chi non ama nessuno ha la sciarpa nera.
