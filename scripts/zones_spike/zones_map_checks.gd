@@ -7,7 +7,7 @@ extends Node
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 49
+const EXPECTED: int = 47
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -153,8 +153,6 @@ func _keys() -> void:
 	await _key(KEY_TAB)
 	_check(_map.looked().group == ZonesMapThing.Group.ABROAD, "Tab passa a eventi e attività", _map.looked().title)
 	await _key(KEY_TAB)
-	_check(_map.looked().look == ZonesMapThing.Look.RELICS, "poi ai cimeli")
-	await _key(KEY_TAB)
 	_check(_map.looked().group == ZonesMapThing.Group.PLACES, "poi di nuovo ai luoghi")
 	await _key(KEY_M)
 	await _frames(20)
@@ -235,8 +233,6 @@ func _facts() -> void:
 	_check(told.contains(s.event.event.display_name) and s.event_lines.size() == 3 and Array(s.event_lines).all(func(line: String) -> bool: return told.contains(line)), "l'evento: cosa fare, cosa dà, cosa costa", s.event_lines)
 	_check(told.contains("Temporale") and told.contains("Fuggiaschi") and told.contains("Ancora 42") and told.contains("Colonna in marcia") and told.contains("120 nemici"), "temporale, fuggiaschi e colonne, coi numeri")
 	_check(told.contains(_config.quarter.display_name) and told.contains(_config.quarter.hint) and told.contains(_config.quarter.side()), "il quarto che cambia: dov'è e la sua regola")
-	var relics: String = things.filter(func(thing: ZonesMapThing) -> bool: return thing.look == ZonesMapThing.Look.RELICS)[0].told()
-	_check(s.relics.all(func(relic: RelicData) -> bool: return relics.contains(relic.display_name) and relics.contains(relic.sentence)) and relics.contains(s.dimmed[0].display_name) and relics.contains("Rubato"), "i cimeli con quello che fanno, e quello rubato", relics)
 
 
 # Del boss solo quello che si sa.
@@ -266,9 +262,6 @@ func _boss() -> void:
 		s.sight.attacks = PackedStringArray(one.attacks.map(func(attack: BossAttackData) -> String: return "%s (3 colpi)" % attack.display_name))
 		s.sight.special = one.special.display_name
 		_fits(ZonesMapFacts.all(s), s, tight)
-	for relic: RelicData in _config.relics.slice(3, 6):
-		s.relics.append(relic)
-	_fits(ZonesMapFacts.all(s), s, tight)
 	_check(tight.is_empty(), "nella colonna ci sta tutto, senza scendere sotto i %d punti" % ZonesMapPage.CONFIG.least_size, tight)
 
 
@@ -355,8 +348,6 @@ func _full_state(drawn: ZonesConfig, rng: RandomNumberGenerator = null) -> Zones
 	s.storm_at = Vector2(-40.0, 120.0) if rng == null else Vector2(rng.randf_range(-230.0, 230.0), rng.randf_range(-230.0, 230.0))
 	s.storm_radius = drawn.storm_radius
 	s.storm_strength = 1.0
-	s.relics = drawn.relics.slice(0, 2)
-	s.dimmed = drawn.relics.slice(2, 3)
 	s.lair_open = true
 	s.boss_life = 0.75
 	return s

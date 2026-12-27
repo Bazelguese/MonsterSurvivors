@@ -26,6 +26,8 @@ extends Resource
 @export var fan_step: float = 0.0
 @export var fan_step_chosen: float = 0.0
 @export var fan_widest: float = 0.0
+## Sotto questa parte del loro spicchio le strisce si fanno anche più sottili, se no si coprono i nomi.
+@export var fan_snug: float = 1.0
 @export var fan_length: float = 0.0
 @export var fan_length_chosen: float = 0.0
 @export var fan_width: float = 0.0
@@ -34,6 +36,8 @@ extends Resource
 ## Dove comincia la scritta, lungo la striscia.
 @export var fan_name_at: float = 0.0
 @export var fan_name_at_chosen: float = 0.0
+## Più le strisce sono sottili, più il nome comincia in fuori, dove sono lontane fra loro.
+@export var fan_name_out: float = 0.0
 ## Una scritta lunga può cominciare prima, ma non di così, e finisce sempre prima della punta.
 @export var fan_name_earliest: float = 0.0
 @export var fan_tip: float = 0.0

@@ -44,7 +44,6 @@ static func all(s: ZonesMapState) -> Array[ZonesMapThing]:
 		part.say(quarter.hint)
 		part.say(quarter.cost)
 		things.append(part)
-	things.append(_relics(s))
 	return things
 
 
@@ -183,21 +182,6 @@ static func _march(s: ZonesMapState, k: int) -> ZonesMapThing:
 			thing.say("È uscito di casa per combattere altri corrotti")
 		_:
 			thing.say("Va a rinforzare una roccaforte")
-	return thing
-
-
-static func _relics(s: ZonesMapState) -> ZonesMapThing:
-	var waiting: int = ZonesAltars.left(s.altars)
-	var count: int = s.relics.size() + s.dimmed.size()
-	var thing: ZonesMapThing = ZonesMapThing.of(ZonesMapThing.Group.RELICS, ZonesMapThing.Look.RELICS, s.tamer, "Cimeli", altar_line(waiting) if waiting > 0 else "Nessuno ancora" if count == 0 else "Uno con te" if count == 1 else "%d con te" % count)
-	if count == 0 and waiting == 0:
-		thing.say("Ogni guardiano battuto lascia un altare: lì ne scegli uno fra tre")
-	for relic: RelicData in s.relics + s.dimmed:
-		var is_off: bool = s.dimmed.has(relic)
-		var line: ZonesMapThing.Line = thing.say("Rubato: torna alla prossima roccaforte libera" if is_off else relic.sentence, T.OFF if is_off else T.BODY)
-		line.head = relic.display_name
-		line.picture = relic.picture
-		line.tall = 74.0
 	return thing
 
 

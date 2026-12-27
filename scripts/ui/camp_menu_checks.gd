@@ -187,13 +187,13 @@ func _mouse() -> void:
 	_check(_camp.looked().index == 2, "un clic sul nome lo porta davanti", _camp.looked().display_name)
 	var missed: PackedStringArray = PackedStringArray()
 	for k: int in 6:
-		_camp.look_at_monster((k + 1) % 6)
+		_camp.look_at_one((k + 1) % 6)
 		await _frames(40)
 		_click(_camp.tag_rects()[k].get_center(), MOUSE_BUTTON_LEFT)
 		if _camp.looked().index != k:
 			missed.append(_camp.shown()[k].display_name)
 	_check(missed.is_empty(), "così ognuno", missed)
-	_camp.look_at_monster(1)
+	_camp.look_at_one(1)
 	await _frames(40)
 	_click(_camp.stage().body_of(2).get_center(), MOUSE_BUTTON_LEFT)
 	_check(_camp.looked().index == 2, "e anche un clic sul corpo", _camp.looked().display_name)
@@ -227,9 +227,9 @@ func _seats() -> void:
 		for grown: int in 3:
 			var who: Array = range(6).map(func(k: int) -> int: return (k + turn) % 8)
 			_fake(who, range(6).map(func(k: int) -> int: return mini(grown + k % 2, 2)), 4 - turn % 3, 2, [turn % 6] if grown == 0 else [])
-			_camp.on_squad_wanted(true)
+			_camp.on_wanted(true)
 			for looked: int in 6:
-				_camp.look_at_monster(looked)
+				_camp.look_at_one(looked)
 				await _frames(24)
 				var tags: Array[Rect2] = _camp.tag_rects()
 				var case: String = "%d.%d.%d" % [turn, grown, looked]
@@ -243,7 +243,7 @@ func _seats() -> void:
 							crossed.append("%s: %s e %s" % [case, _camp.shown()[a].display_name, _camp.shown()[b].display_name])
 				if stage.body_of(looked).end.x > stage.config.page_left - 20.0 or stage.body_of(looked).end.y > CampStage.FRAME.y - 60.0 or stage.body_of(looked).position.x < 0.0:
 					hidden.append("%s %s" % [case, stage.body_of(looked)])
-			_camp.on_squad_wanted(false)
+			_camp.on_wanted(false)
 	_check(crossed.is_empty(), "in 144 bivacchi nessun nome ne copre un altro", crossed.slice(0, 6))
 	_check(outside.is_empty(), "e nessuno finisce sulla colonna o fuori", outside.slice(0, 6))
 	_check(hidden.is_empty(), "chi si guarda si vede intero", hidden.slice(0, 6))
@@ -260,7 +260,7 @@ func _seats() -> void:
 
 func _page_reads() -> void:
 	_fake([0, 2], [1, 1], 1, 1)
-	_camp.on_squad_wanted(true)
+	_camp.on_wanted(true)
 	var monster: CampMonster = _camp.looked()
 	var told: String = _camp.page().told()
 	_check(told.contains(monster.display_name) and told.contains("Fuoco, livello 3. Vita 98 su 98"), "nome, elemento, livello e vita", told)
@@ -275,7 +275,7 @@ func _page_reads() -> void:
 	_camp.page().show_monster(monster)
 	told = _camp.page().told()
 	_check(told.contains("Carte.") and told.contains("per 2") and told.contains(LINKS.gems[0].display_name) and told.contains(LINKS.gems[0].price_text), "le carte prese e la gemma", told.substr(0, 400))
-	_camp.on_squad_wanted(false)
+	_camp.on_wanted(false)
 
 
 func _card() -> StringName:
@@ -417,7 +417,7 @@ func _photos() -> void:
 		await _photo(shot[0])
 		if shot[0] == "sei" or shot[0] == "guai":
 			for k: int in range(1, (shot[1] as Array).size()):
-				_camp.look_at_monster(k)
+				_camp.look_at_one(k)
 				await _photo("%s_%d" % [shot[0], k])
 		_pause.back()
 		await _frames(20)

@@ -58,6 +58,7 @@ const MAX_STEP: float = 1.5
 @onready var _altar_view: ZonesAltarView = $Main/ZonesAltarView
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
 @onready var _map: ZonesMap = $Main/ZonesMap
+@onready var _branch: ZonesBranch = $Main/ZonesBranch
 @onready var _events: ZonesEvents = $Main/ZonesEvents
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
 @onready var _event_view: ZonesEventView = $Main/ZonesEventView
@@ -3052,7 +3053,7 @@ func _events_thieves_checks() -> void:
 	await _until(func() -> bool: return _events.phase() == ZonesEvents.Phase.IDLE or _events.current().robbed)
 	await _frames(3)
 	_check("raggiungono il domatore e gli prendono il cimelio", _relics.owned.is_empty() and _events._stolen == _relic(RelicData.Kind.HOURGLASS), "")
-	_check("che non vale più, e sulla mappa è grigio", not _time._first_free and _map.state().dimmed.size() == 1 and _map.state().relics.is_empty(), "")
+	_check("che non vale più, e sul ramo ha il filo tagliato", not _time._first_free and _branch._lost.size() == 1 and _branch._owned.is_empty(), "")
 	_check("non gli fanno male", _tamer.hp >= hp, "%d e %d" % [hp, _tamer.hp])
 	_check("si legge che scappano", _event_hud.lines()[0] == "Inseguili! Battine 16: 0 su 16", _event_hud.lines()[0])
 	var from: Vector2 = _war._host.center
@@ -3063,7 +3064,7 @@ func _events_thieves_checks() -> void:
 	_horde.host_felled.connect(func(at: Vector2) -> void: fell[0] = at)
 	_check("e la freccia li segue", _events.current().at.distance_to(_war._host.center) < 0.5, "")
 	await _slay(16)
-	_check("battuti 16 il cimelio torna, e vale", _events.phase() == ZonesEvents.Phase.IDLE and _relics.owned.size() == 1 and _time._first_free and _map.state().dimmed.is_empty(), str(_heard))
+	_check("battuti 16 il cimelio torna, e vale", _events.phase() == ZonesEvents.Phase.IDLE and _relics.owned.size() == 1 and _time._first_free and _branch._lost.is_empty(), str(_heard))
 	await _until(func() -> bool: return not _altars.altars().is_empty())
 	_check("dove è caduto l'ultimo si alza un altare", _altars.altars()[0].from == ZonesRelics.THIEVES and _altars.altars()[0].at.distance_to(fell[0]) <= _config.altar_shift, "a %.1f" % _altars.altars()[0].at.distance_to(fell[0]))
 	await _use_altar(0)

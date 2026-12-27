@@ -67,6 +67,7 @@
 [ext_resource type="Resource" path="res://data/sounds/moor_fire.tres" id="fire_near"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_map.gd" id="s_map"]
 [ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
+[ext_resource type="PackedScene" path="res://scenes/zones_branch.tscn" id="branch"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_day.gd" id="s_day"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_roads.gd" id="s_roads"]
@@ -389,6 +390,9 @@ config = ExtResource("reserve_numbers")
 
 [node name="PauseMenu" parent="."]
 has_map = true
+has_relics = true
+
+[node name="ZonesBranch" parent="." instance=ExtResource("branch")]
 
 [node name="SquadSelect" parent="."]
 script = ExtResource("s_squad_select")
@@ -1343,12 +1347,19 @@ chart = ExtResource("chart")
 [connection signal="event_shown" from="ZonesEvents" to="ZonesMap" method="on_event_shown"]
 [connection signal="event_told" from="ZonesEventHud" to="ZonesMap" method="on_event_told"]
 [connection signal="storm_moved" from="ZonesStorm" to="ZonesMap" method="on_storm_moved"]
-[connection signal="relics_changed" from="ZonesRelics" to="ZonesMap" method="on_relics_changed"]
-[connection signal="relics_dimmed" from="ZonesRelics" to="ZonesMap" method="on_relics_dimmed"]
 [connection signal="techniques_ready" from="Squad" to="ZonesMap" method="on_techniques_changed"]
 [connection signal="techniques_changed" from="Squad" to="ZonesMap" method="on_techniques_changed"]
 [connection signal="monster_stages_changed" from="Squad" to="ZonesMap" method="on_monster_stages_changed"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesMap" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="ZonesMap" method="on_monster_revived"]
+[connection signal="relics_wanted" from="PauseMenu" to="ZonesBranch" method="on_wanted"]
+[connection signal="back_wanted" from="ZonesBranch" to="PauseMenu" method="back"]
+[connection signal="moved" from="ZonesBranch" to="Sounds" method="on_menu_moved"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesBranch" method="on_run_drawn"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesBranch" method="on_relics_changed"]
+[connection signal="relics_dimmed" from="ZonesRelics" to="ZonesBranch" method="on_relics_dimmed"]
+[connection signal="altars_changed" from="ZonesAltars" to="ZonesBranch" method="on_altars_changed"]
+[connection signal="descended" from="ZonesLair" to="ZonesBranch" method="on_descended"]
+[connection signal="surfaced" from="ZonesGiant" to="ZonesBranch" method="on_giant_surfaced"]
 
 [editable path="Arena"]

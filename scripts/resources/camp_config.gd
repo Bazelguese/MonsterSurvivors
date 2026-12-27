@@ -64,7 +64,3 @@ extends Resource
 @export var name_size: int = 36
 @export var tag_size: int = 21
 @export var name_gap: float = 6.0
-
-@export_group("Tempi e mouse")
-@export var fade_seconds: float = 0.2
-@export var click_wait: float = 0.3

@@ -55,5 +55,3 @@ least_size = 18
 name_size = 36
 tag_size = 21
 name_gap = 6.0
-fade_seconds = 0.2
-click_wait = 0.3

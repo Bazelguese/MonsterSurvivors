@@ -40,8 +40,6 @@ var storm_at: Vector2 = Vector2.INF
 var storm_radius: float = 0.0
 var storm_strength: float = 0.0
 
-var relics: Array[RelicData] = []
-var dimmed: Array[RelicData] = []
 
 ## La squadra, per dire chi apre un ostacolo o entra in un passaggio.
 var monsters: Dictionary[int, MonsterData] = {}

@@ -5212,3 +5212,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Visto nel filmato e corretto: i nomi volavano insieme ai mostri durante il balzo; ora ricompaiono quando sono arrivati.
 - Verificato: la prova nuova (45 controlli, con le tre classi: 144 bivacchi con tutte le linee e gli stadi, nomi che non si coprono, il testo più lungo di ogni mostro nella colonna), pausa (68, tre classi), mappa, i 43 gruppi della brughiera, zone dello schermo, squadra, telecamera e raffica, tutte le prove del duello; il terreno del duello è rimasto uguale punto per punto. La pagina si apre anche in arena e canyon.
 - Aperto: il giudizio di Davide giocando, e gli fps della pagina sul suo PC. Il prossimo è I5, i cimeli, col suo ok.
+
+## 2026-12-27 — Interfaccia, passo I5: i cimeli
+
+- Giudizio di Davide su I4: "Va bene", e via libera ai cimeli.
+- Fatto: nella pausa c'è "Cimeli" (solo nella brughiera), che apre il ramo davanti alla luna del bozzetto 7. Ogni cimelio pende dal suo filo e dondola; quello che si guarda è grande, gira ed è appeso alla stoffa ocra, con di fianco cosa fa nella partita e contro il boss. Rubato: grigio, col filo tagliato, e si legge come torna. I fili vuoti sono quelli che si possono ancora riempire; se un altare aspetta, il suo filo è acceso e in basso è scritto.
+- È cambiato: i cimeli non sono più nella mappa (erano il terzo gruppo di Tab finché mancava questa pagina).
+- Come è fatto: `CLAUDE.md`, "I cimeli"; piano in `docs/superpowers/plans/2026-12-27-interfaccia-i5-cimeli.md`. Bivacco e cimeli hanno ora in comune `MenuPlace`.
+- Visto nelle foto e corretto: con sei voci nella pausa la striscia "Squadra" copriva il nome "Mappa"; il ventaglio si apre di più e le strisce non scelte sono più sottili (c'è un controllo apposta). Sedia, sella e stivali pendevano da uno spigolo: ora stanno a due cordicelle.
+- Unito il ramo principale (guardaroba del domatore): pausa, mappa e bivacco lo mostrano coi vestiti scelti.
+- Verificato: la prova nuova (41 controlli; più di mille rami, da zero a sette cimeli: nomi e cimeli non si coprono mai), pausa (69, tre classi), mappa (48), squadra (46), guardaroba, cimeli in 3D, e le altre 99 prove di brughiera, schermo, Focus e duello.
+- Aperto: il giudizio di Davide giocando, e gli fps della pagina sul suo PC. Il prossimo è I6, la prima schermata, col suo ok.

@@ -105,8 +105,6 @@ func thing_at(point: Vector2) -> ZonesMapThing:
 			ZonesMapThing.Look.QUARTER, ZonesMapThing.Look.STORM:
 				var tag: ZonesMapNames.Tag = _tag_of(thing.title)
 				away = 0.5 if tag != null and tag.rect.has_point(point) else INF
-			ZonesMapThing.Look.RELICS:
-				continue
 			_:
 				away = point.distance_to(seen) / CONFIG.mouse_reach * 0.6
 		if away < nearest:
@@ -171,8 +169,6 @@ func _place_names() -> void:
 				pass
 			ZonesMapThing.Look.QUIET, ZonesMapThing.Look.STORM, ZonesMapThing.Look.QUARTER:
 				size = roundi(CONFIG.name_size * 0.78)
-			ZonesMapThing.Look.RELICS:
-				continue
 			_:
 				solid.append(body_of(thing))
 				continue

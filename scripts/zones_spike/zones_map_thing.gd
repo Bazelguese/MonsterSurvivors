@@ -4,8 +4,8 @@ extends RefCounted
 ## nella colonna a destra. Le compone ZonesMapFacts; chi disegna non aggiunge scritte sue.
 
 ## I gruppi di Tab.
-enum Group { PLACES, ABROAD, RELICS }
-enum Look { PLACE, QUIET, LAIR, ERRAND, MARCH, ALTAR, EVENT, STORM, QUARTER, RELICS }
+enum Group { PLACES, ABROAD }
+enum Look { PLACE, QUIET, LAIR, ERRAND, MARCH, ALTAR, EVENT, STORM, QUARTER }
 enum Tone { BODY, FAINT, OFF }
 
 

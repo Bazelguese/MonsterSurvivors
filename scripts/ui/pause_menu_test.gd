@@ -8,7 +8,7 @@ extends Node
 ##   --tour             il giro dei menu, da registrare con --write-movie <file>.avi --fixed-fps 30
 ## Va lanciata con --fixed-fps 60.
 
-const EXPECTED: int = 68
+const EXPECTED: int = 69
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SAVED: String = "user://opzioni_prova.cfg"
 
@@ -108,7 +108,7 @@ func _tour() -> void:
 	await _frames(5)
 	await _start_playing()
 	await _frames(60)
-	for step: Array in [[KEY_ESCAPE, 45], [KEY_S, 18], [KEY_S, 18], [KEY_S, 18], [KEY_ENTER, 45], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14], [KEY_S, 12], [KEY_S, 12], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14],
+	for step: Array in [[KEY_ESCAPE, 45], [KEY_S, 18], [KEY_S, 18], [KEY_S, 18], [KEY_S, 18], [KEY_ENTER, 45], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14], [KEY_S, 12], [KEY_S, 12], [KEY_A, 8], [KEY_A, 8], [KEY_A, 14],
 			[KEY_S, 12], [KEY_S, 14], [KEY_D, 8], [KEY_D, 14], [KEY_R, 30], [KEY_ESCAPE, 40], [KEY_S, 20], [KEY_ENTER, 40], [KEY_ENTER, 45], [KEY_ESCAPE, 30], [KEY_ESCAPE, 20], [KEY_ESCAPE, 40]]:
 		await _key(step[0])
 		await _frames(step[1])
@@ -127,9 +127,19 @@ func _open_and_close() -> void:
 	_check(_run_system._elapsed == before, "anche l'orologio", [_run_system._elapsed, before])
 	_check(not _look.is_looking(), "il cursore c'è")
 	_check(_lit().is_empty(), "l'interfaccia della partita si toglie", _lit())
-	_check(_words() == PackedStringArray(["Riprendi", "Mappa", "Squadra", "Opzioni", "Esci"]), "le voci", _words())
+	_check(_words() == PackedStringArray(["Riprendi", "Mappa", "Squadra", "Cimeli", "Opzioni", "Esci"]), "le voci", _words())
 	_check(_pause.chosen_row().id == PauseMenu.RESUME, "si parte da Riprendi")
 	await _photo("1_pausa")
+	var covered: PackedStringArray = PackedStringArray()
+	for chosen: int in _pause.rows().size():
+		for wait: int in 5:
+			await _frames(24)
+			for k: int in _pause.rows().size():
+				if _pause.stage().name_covered(k) > 0.12:
+					covered.append("%s con %s: %.2f" % [_pause.rows()[k].text, _pause.chosen_row().text, _pause.stage().name_covered(k)])
+		await _photo("1_pausa_%d" % chosen)
+		await _key(KEY_S)
+	_check(covered.is_empty(), "nessuna striscia copre il nome di un'altra, qualunque si guardi", covered)
 	await _key(KEY_ESCAPE)
 	_check(_pause.page() == PauseMenu.Page.NONE and _time.sim_speed == 1.0 and _look.is_looking(), "Esc ancora: si gioca, col mouse che gira la camera")
 	await _frames(40)
@@ -196,9 +206,8 @@ func _set_options() -> void:
 	_check(is_equal_approx(AudioServer.get_bus_volume_db(music), sounds.music_volume_db) and is_equal_approx(AudioServer.get_bus_volume_db(world), sounds.world_volume_db), "con le opzioni di partenza i volumi sono quelli di sempre")
 	_check(_rig._shake_share == 1.0 and _look._pace == 1.0 and not _look._hold, "e anche tremolio e sguardo")
 	await _key(KEY_ESCAPE)
-	await _key(KEY_S)
-	await _key(KEY_S)
-	await _key(KEY_S)
+	for k: int in 4:
+		await _key(KEY_S)
 	await _key(KEY_ENTER)
 	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira"]), "le sei opzioni", _words())
 	await _frames(40)
@@ -250,9 +259,8 @@ func _set_options() -> void:
 	_check(again.value(SettingsSystem.MUSIC) == 0 and again.value(SettingsSystem.SHAKE) == 4 and again.value(SettingsSystem.LOOK_SPEED) == 10, "un'altra partita le ritrova", again._values)
 	again.queue_free()
 	await _key(KEY_ESCAPE)
-	await _key(KEY_S)
-	await _key(KEY_S)
-	await _key(KEY_S)
+	for k: int in 4:
+		await _key(KEY_S)
 	await _key(KEY_ENTER)
 	await _key(KEY_R)
 	_check(_settings.value(SettingsSystem.MUSIC) == 7 and _rig._shake_share == 1.0 and _look._pace == 1.0 and _restarts == 1, "R rimette tutto com'era, e non ricomincia la partita", _settings._values)
@@ -279,8 +287,8 @@ func _with_mouse() -> void:
 	await _press_mouse(Vector2(1800.0, 60.0), false, MOUSE_BUTTON_RIGHT)
 	_check(_pause.page() == PauseMenu.Page.ROOT, "il tasto destro torna indietro")
 	await _frames(60)
-	await _press_mouse(Vector2(1800.0, 1000.0), true)
-	await _press_mouse(Vector2(1800.0, 1000.0), false)
+	await _press_mouse(Vector2(860.0, 1000.0), true)
+	await _press_mouse(Vector2(860.0, 1000.0), false)
 	_check(_pause.page() == PauseMenu.Page.ROOT, "un clic fuori dalle strisce non fa niente")
 	await _press_mouse(_pause.stage().point_of(0, 0.7), true)
 	await _press_mouse(_pause.stage().point_of(0, 0.7), false)
@@ -293,12 +301,14 @@ func _ask() -> void:
 	await _frames(30)
 	await _key(KEY_R)
 	_check(_restarts == 1 and _pause.page() == PauseMenu.Page.CONFIRM and _time.sim_speed == 0.0, "R mentre si gioca chiede conferma")
-	# Il cursore ricompare a metà schermo, sopra il sì: una mano che trema non lo sceglie.
+	# Il cursore può ricomparire sopra il sì: una mano che trema non lo sceglie.
+	await _frames(40)
+	var over: Vector2 = _pause.stage().point_of(1, 0.6)
 	for wait: int in [2, 40]:
 		await _frames(wait)
-		for at: Vector2 in [Vector2(960.0, 540.0), Vector2(962.0, 541.0), Vector2(975.0, 560.0)]:
-			await _nudge(at)
-	_check(_pause.stage().strip_at(Vector2(975.0, 560.0)) == 1 and _pause.chosen_row().id == PauseMenu.BACK, "un piccolo movimento del mouse resta sul no", _pause.chosen_row().id)
+		for off: Vector2 in [Vector2.ZERO, Vector2(2.0, 1.0), Vector2(15.0, 10.0)]:
+			await _nudge(over + off)
+	_check(_pause.stage().strip_at(over + Vector2(15.0, 10.0)) == 1 and _pause.chosen_row().id == PauseMenu.BACK, "un piccolo movimento del mouse resta sul no", _pause.chosen_row().id)
 	await _key(KEY_ENTER)
 	_check(_restarts == 1 and _pause.page() == PauseMenu.Page.NONE and _time.sim_speed == 1.0, "col no si torna a giocare")
 	await _key(KEY_C)
@@ -327,7 +337,7 @@ func _double_clicks() -> void:
 	var hit: PackedStringArray = PackedStringArray()
 	for gap: int in [6, 12, 18]:
 		for along: float in [0.3, 0.45, 0.55, 0.7]:
-			for way: PackedInt32Array in [PackedInt32Array([4, 2]), PackedInt32Array([3])]:
+			for way: PackedInt32Array in [PackedInt32Array([5, 2]), PackedInt32Array([4])]:
 				var before: Dictionary[StringName, int] = _settings._values.duplicate()
 				await _key(KEY_ESCAPE)
 				await _frames(40)

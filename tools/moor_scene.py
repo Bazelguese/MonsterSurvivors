@@ -29,7 +29,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
-    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"),
+    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"), ("PackedScene", "res://scenes/zones_branch.tscn", "branch"),
     ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Script", "res://scripts/zones_spike/zones_roads.gd", "s_roads"), ("Script", "res://scripts/zones_spike/zones_trail.gd", "s_trail"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
@@ -864,13 +864,20 @@ call_changed ZonesErrands ZonesMap on_call_changed
 event_shown ZonesEvents ZonesMap on_event_shown
 event_told ZonesEventHud ZonesMap on_event_told
 storm_moved ZonesStorm ZonesMap on_storm_moved
-relics_changed ZonesRelics ZonesMap on_relics_changed
-relics_dimmed ZonesRelics ZonesMap on_relics_dimmed
 techniques_ready Squad ZonesMap on_techniques_changed
 techniques_changed Squad ZonesMap on_techniques_changed
 monster_stages_changed Squad ZonesMap on_monster_stages_changed
 monster_knocked_out MonsterHealth ZonesMap on_monster_knocked_out
 monster_revived MonsterHealth ZonesMap on_monster_revived
+relics_wanted PauseMenu ZonesBranch on_wanted
+back_wanted ZonesBranch PauseMenu back
+moved ZonesBranch Sounds on_menu_moved
+run_drawn ZonesDraw ZonesBranch on_run_drawn
+relics_changed ZonesRelics ZonesBranch on_relics_changed
+relics_dimmed ZonesRelics ZonesBranch on_relics_dimmed
+altars_changed ZonesAltars ZonesBranch on_altars_changed
+descended ZonesLair ZonesBranch on_descended
+surfaced ZonesGiant ZonesBranch on_giant_surfaced
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -918,7 +925,8 @@ out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResourc
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
-out.append('[node name="PauseMenu" parent="."]\nhas_map = true\n')
+out.append('[node name="PauseMenu" parent="."]\nhas_map = true\nhas_relics = true\n')
+out.append('[node name="ZonesBranch" parent="." instance=ExtResource("branch")]\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')
 for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Node", "s_prizes"), ("ZonesWar", "Node", "s_war"), ("ZonesTricks", "Node", "s_tricks"), ("ZonesGuard", "Node", "s_guard"), ("ZonesRide", "Node", "s_ride"), ("ZonesHud", "CanvasLayer", "s_hud"), ("ZonesPrizeScreen", "CanvasLayer", "s_prize_screen"), ("ZonesLair", "Node", "s_lair"), ("ZonesLairScreen", "CanvasLayer", "s_lair_screen"), ("ZonesReveal", "Node", "s_reveal"), ("ZonesRelics", "Node", "s_relics"), ("ZonesRelicScreen", "CanvasLayer", "s_relic_screen"), ("ZonesGiant", "Node", "s_giant"), ("ZonesGiantHud", "CanvasLayer", "s_giant_hud"), ("ZonesErrands", "Node", "s_errands"), ("ZonesErrandHud", "CanvasLayer", "s_errand_hud"), ("ZonesEvents", "Node", "s_events"), ("ZonesEventHud", "CanvasLayer", "s_event_hud"), ("ZonesOffers", "Node", "s_offers"), ("ZonesOfferScreen", "CanvasLayer", "s_offer_screen"), ("ZonesObstacles", "Node", "s_obstacles"), ("ZonesObstacleHud", "CanvasLayer", "s_obstacle_hud"), ("ZonesPassageHud", "Node", "s_passage_hud"), ("ZonesMap", "CanvasLayer", "s_map")):
     out.append(f'[node name="{name}" type="{kind}" parent="."]\nscript = ExtResource("{script}")\n'

@@ -18,7 +18,7 @@ const BOTTOM: float = 1046.0
 const KEY_SIZE: int = 24
 const OCHRE: Color = Color(0.941, 0.596, 0.173)
 const TAB_NAMES: Dictionary[ZonesMapThing.Group, String] = {
-	ZonesMapThing.Group.PLACES: "luoghi", ZonesMapThing.Group.ABROAD: "eventi e attività", ZonesMapThing.Group.RELICS: "cimeli",
+	ZonesMapThing.Group.PLACES: "luoghi", ZonesMapThing.Group.ABROAD: "eventi e attività",
 }
 const TAMER_FRAME: Vector2i = Vector2i(260, 360)
 
@@ -350,14 +350,6 @@ func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
 	_state.storm_strength = strength
 
 
-func on_relics_changed(owned: Array[RelicData]) -> void:
-	_state.relics = owned
-
-
-func on_relics_dimmed(lost: Array[RelicData]) -> void:
-	_state.dimmed = lost
-
-
 ## La squadra: chi c'è, cresciuto quanto, e chi è a terra.
 func on_techniques_changed(_techniques: Array[TechniqueData], owners: Array[MonsterData], slots: PackedInt32Array) -> void:
 	_state.monsters = {}
@@ -428,8 +420,6 @@ func _draw_sheet() -> void:
 	_buttons.clear()
 	var at: Vector2 = Vector2(EDGE, BOTTOM)
 	for word: Array in [["W A S D", "sposta lo sguardo", Callable()], ["TAB", TAB_NAMES[_next_group()], next_group], ["ESC", "indietro", back_wanted.emit]]:
-		if word[2].is_null() and _looked.group == ZonesMapThing.Group.RELICS:
-			continue
 		var from: Vector2 = at
 		_text(font, at, word[0], OCHRE)
 		at.x += ElectricUi.text_width(font, word[0], KEY_SIZE) + 8.0

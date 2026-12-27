@@ -50,7 +50,7 @@ func smallest() -> int:
 
 
 func shows_left() -> bool:
-	return not _left.is_empty() and _thing.group != ZonesMapThing.Group.RELICS and _end + 24.0 <= _left_top()
+	return not _left.is_empty() and _end + 24.0 <= _left_top()
 
 
 # --- Impaginare ----------------------------------------------------------------------------

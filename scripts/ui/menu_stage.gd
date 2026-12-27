@@ -133,6 +133,27 @@ func point_of(index: int, share: float) -> Vector2:
 	return _on_screen(spine[roundi(share * (spine.size() - 1))]) if not spine.is_empty() else Vector2.ZERO
 
 
+## Quanta parte di un nome sta sotto un'altra striscia, da 0 a 1 (per le prove).
+func name_covered(index: int) -> float:
+	var strip: ScarfStrip = _strips[index]
+	var span: Vector2 = strip.name_span()
+	var spine: PackedVector3Array = strip.spine()
+	var under: int = 0
+	var points: int = 0
+	for along: int in 13:
+		var k: int = clampi(roundi(lerpf(span.x, span.y, 0.05 + 0.9 * along / 12.0) / strip.length * (spine.size() - 1)), 1, spine.size() - 1)
+		var side: Vector3 = (spine[k] - spine[k - 1]).normalized().rotated(Vector3.BACK, PI * 0.5)
+		for up: float in [-0.3, 0.0, 0.3]:
+			points += 1
+			var place: Vector3 = spine[k] + side * up * strip.letter
+			for other: int in _rows.size():
+				var hit: Vector2 = _touch(other, _on_screen(place)) if other != index else Vector2.INF
+				if hit.x < 1.0 and _strips[other].spine()[roundi(hit.y * (spine.size() - 1))].z > place.z:
+					under += 1
+					break
+	return float(under) / points
+
+
 func strips() -> Array[ScarfStrip]:
 	return _strips.slice(0, _rows.size())
 
@@ -171,6 +192,7 @@ func _on_screen(place: Vector3) -> Vector2:
 
 func _aim(at_once: bool) -> void:
 	var angles: PackedFloat32Array = _fan_angles()
+	var thin: float = minf(1.0, _fan_tight() / config.fan_snug)
 	for k: int in _rows.size():
 		var on: bool = k == _chosen
 		var goal: Dictionary[StringName, Variant] = {
@@ -185,8 +207,8 @@ func _aim(at_once: bool) -> void:
 			goal[&"angle"] = deg_to_rad(angles[k])
 			goal[&"length"] = config.fan_length_chosen if on else config.fan_length + 0.12 * sin(k * 2.0)
 			goal[&"root_width"] = config.fan_root_width
-			goal[&"width"] = config.fan_width_chosen if on else config.fan_width
-			var fit: Vector2 = _strips[k].fitted(config.fan_name_at_chosen if on else config.fan_name_at, goal[&"width"], goal[&"length"], config.fan_tip, config.fan_name_earliest)
+			goal[&"width"] = config.fan_width_chosen if on else config.fan_width * thin
+			var fit: Vector2 = _strips[k].fitted(config.fan_name_at_chosen if on else config.fan_name_at + (1.0 - thin) * config.fan_name_out, goal[&"width"], goal[&"length"], config.fan_tip, config.fan_name_earliest)
 			goal[&"name_at"] = fit.x
 			goal[&"letter"] = fit.y
 		else:
@@ -210,13 +232,18 @@ func _fan_angles() -> PackedFloat32Array:
 	for k: int in _rows.size():
 		halves.append(config.fan_step_chosen if k == _chosen else config.fan_step)
 		total += halves[k] * 2.0
-	var tight: float = minf(1.0, config.fan_widest / maxf(total, 0.001))
+	var tight: float = _fan_tight()
 	var at: float = config.fan_middle + total * tight * 0.5
 	var angles: PackedFloat32Array = PackedFloat32Array()
 	for half: float in halves:
 		angles.append(at - half * tight)
 		at -= half * 2.0 * tight
 	return angles
+
+
+# Quanto si stringono gli spicchi (1 = ci stanno tutti).
+func _fan_tight() -> float:
+	return minf(1.0, config.fan_widest / maxf(2.0 * (config.fan_step_chosen + config.fan_step * (_rows.size() - 1)), 0.001))
 
 
 func _place_tamer() -> void:

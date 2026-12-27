@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 ## La pausa (Esc): la partita resta ferma dietro al domatore, e le voci sono strisce della sua
-## sciarpa. Da qui si va a mappa, squadra e opzioni, e si ricomincia o si esce, sempre con una
+## sciarpa. Da qui si va a mappa, squadra, cimeli e opzioni, e si ricomincia o si esce, sempre con una
 ## conferma. La stessa conferma la chiedono R e C mentre si gioca.
 ## Quando si può aprire lo dice il Tempo (menu_allowed_changed). Disegno: MenuStage.
 
@@ -13,6 +13,8 @@ signal menu_shown_changed(shown: bool)
 signal map_wanted(active: bool)
 ## Lo stesso per la pagina della squadra (CampMenu).
 signal squad_wanted(active: bool)
+## E per quella dei cimeli (ZonesBranch).
+signal relics_wanted(active: bool)
 signal setting_wanted(id: StringName, value: int)
 signal defaults_wanted
 signal restart_confirmed
@@ -23,14 +25,15 @@ signal chosen
 signal went_back
 signal refused
 
-enum Page { NONE, ROOT, OPTIONS, QUIT, CONFIRM, MAP, SQUAD }
+enum Page { NONE, ROOT, OPTIONS, QUIT, CONFIRM, MAP, SQUAD, RELICS }
 
 ## Le pagine che stanno in un nodo loro, che finché sono aperte tiene per sé tasti e mouse.
-const ELSEWHERE: Array[Page] = [Page.MAP, Page.SQUAD]
+const ELSEWHERE: Array[Page] = [Page.MAP, Page.SQUAD, Page.RELICS]
 
 const RESUME: StringName = &"resume"
 const MAP: StringName = &"map"
 const SQUAD: StringName = &"squad"
+const RELICS: StringName = &"relics"
 const OPTIONS: StringName = &"options"
 const QUIT: StringName = &"quit"
 const RESTART: StringName = &"restart"
@@ -38,7 +41,7 @@ const CHANGE: StringName = &"change"
 const LEAVE: StringName = &"leave"
 const BACK: StringName = &"back"
 const NAMES: Dictionary[StringName, String] = {
-	RESUME: "Riprendi", MAP: "Mappa", SQUAD: "Squadra", OPTIONS: "Opzioni", QUIT: "Esci",
+	RESUME: "Riprendi", MAP: "Mappa", SQUAD: "Squadra", RELICS: "Cimeli", OPTIONS: "Opzioni", QUIT: "Esci",
 	RESTART: "Ricomincia", CHANGE: "Cambia squadra", LEAVE: "Chiudi il gioco", BACK: "Indietro",
 }
 const QUESTIONS: Dictionary[StringName, String] = {
@@ -59,6 +62,8 @@ const QUESTION_AT: Vector2 = Vector2(800.0, 190.0)
 @export var settings: SettingsConfig
 ## Se in questa partita c'è la mappa grande.
 @export var has_map: bool = false
+## E se ci sono i cimeli.
+@export var has_relics: bool = false
 
 @onready var _backdrop: ColorRect = $Backdrop
 @onready var _stage: MenuStage = $Stage
@@ -240,6 +245,9 @@ func back() -> void:
 		Page.SQUAD:
 			squad_wanted.emit(false)
 			_show(Page.ROOT, SQUAD)
+		Page.RELICS:
+			relics_wanted.emit(false)
+			_show(Page.ROOT, RELICS)
 
 
 # --- Le pagine -----------------------------------------------------------------------------
@@ -285,6 +293,8 @@ func _show(page_wanted: Page, on: StringName = &"") -> void:
 			if has_map:
 				_add_row(MAP)
 			_add_row(SQUAD)
+			if has_relics:
+				_add_row(RELICS)
 			_add_row(OPTIONS)
 			_add_row(QUIT)
 		Page.QUIT:
@@ -328,6 +338,12 @@ func _show_squad() -> void:
 	squad_wanted.emit(true)
 
 
+func _show_relics() -> void:
+	_page = Page.RELICS
+	_stage.close()
+	relics_wanted.emit(true)
+
+
 # --- Scegliere -------------------------------------------------------------------------------
 
 func _move(step: int) -> void:
@@ -360,6 +376,8 @@ func _accept() -> void:
 		_show_map()
 	elif id == SQUAD:
 		_show_squad()
+	elif id == RELICS:
+		_show_relics()
 	elif id == OPTIONS:
 		_show(Page.OPTIONS)
 	elif id == QUIT:
