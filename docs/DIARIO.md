@@ -5586,3 +5586,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La sinistra è adesso quella vera del domatore: resta sotto il libro mentre il corpo si tira indietro. La destra lascia il libro, e al posto della freccia c'è la mano col guanto di quello che indossa, su tutto lo schermo; segue il mouse senza ritardo.
 - Scelte di Claude: quello che è troppo vicino alla camera si dissolve a quadretti (coi copricapi di certi set la testa copriva la pagina); un guanto con le campanelle sta un po' più in basso, se no bucherebbe la pagina.
 - Verificato: prova della mappa 75 controlli (la sinistra sotto il libro a ogni fotogramma, nessun guanto che buca la pagina, il cursore mai più lungo di 280 pixel), foto coi dodici set. Aperto: giudizio e fps di Davide, poi L3.
+
+## 2026-12-27 — La mappa è un libro, passo L3: il segno
+
+- Davide: "Va bene, fai L3". Un clic (o Invio) su un luogo, un evento, un'attività o un punto qualunque della pagina ci pianta una bandierina, e un filo si stende lungo la strada dai piedi del domatore. In partita la bandierina è sul radar (sul bordo, se è lontana) e una freccia ocra a terra dice da che parte andare. Un clic sullo stesso posto, o sulla bandierina, lo toglie; arrivando sparisce da solo.
+- Scelte di Claude, da confermare: la freccia a terra (Davide aveva chiesto solo il segnalino); uno alla volta; la strada segue i sentieri, taglia nell'erba se allungano troppo e gira al largo dalle roccaforti nemiche; il segno segue ciò che si muove e sparisce se quella cosa finisce; il filo è più chiaro delle strade libere; i nomi si spostano per non coprire la bandierina.
+- Verificato: prova della mappa 114 controlli (300 strade a caso; da un luogo all'altro il 91% è sui sentieri; clic, tasti, radar, freccia, arrivo), zone dello schermo 64, schermo pulito nel Focus 16, radar 23, pausa 69, attività 45, shader pronti; nel filmato il domatore arriva alla bandierina seguendo solo la freccia.
+- Aperto: il giudizio di Davide su L3 e i suoi fps a mappa aperta. Il piano L1-L3 è finito.

@@ -1,6 +1,6 @@
 # La mappa è un libro
 
-*2026-12-27. Proposta di Claude, approvata da Davide lo stesso giorno guardando il bozzetto ("Incredibile, bellissimo, BRAVO!"). Fatti L1 (giudizio: "Va bene, fai L2") e L2, che aspetta il suo giudizio. Bozzetto: `docs/bozze/interfaccia/14_mappa_libro.jpg`, fatto con le costruzioni e il domatore veri del gioco; numeri e testi scritti lì sono inventati.*
+*2026-12-27. Proposta di Claude, approvata da Davide lo stesso giorno guardando il bozzetto ("Incredibile, bellissimo, BRAVO!"). Fatti L1 (giudizio: "Va bene, fai L2"), L2 ("Va bene, fai L3") e L3, che aspetta il suo giudizio. Bozzetto: `docs/bozze/interfaccia/14_mappa_libro.jpg`, fatto con le costruzioni e il domatore veri del gioco; numeri e testi scritti lì sono inventati.*
 
 ## Cosa ha chiesto Davide
 
@@ -28,7 +28,11 @@ Scartati: tenere le foto di oggi e metterci sotto un libro (resta piatto, e con 
 
 - **L1, il libro e la pagina**: tutto quello che la mappa dice oggi, sul libro, visto da fermo.
 - **L2, l'apertura e la mano.**
-- **L3, il segno**: clic, filo, radar, freccia in partita.
+- **L3, il segno**: clic, filo, radar, freccia in partita. Fatto il 2026-12-27.
+
+## L3, scelte di Claude da confermare
+
+Il filo gira al largo dalle roccaforti nemiche se la strada non si allunga troppo, e taglia nell'erba quando un sentiero farebbe fare il giro. Il segno segue ciò che si muove (élite, colonne, eventi, temporale) e sparisce anche se quella cosa finisce prima di arrivarci. Un filo chiaro, per non confonderlo con le strade libere, che sono di stoffa ocra. I nomi si spostano per non coprire la bandierina.
 
 ## Scelte di Claude, da confermare
 

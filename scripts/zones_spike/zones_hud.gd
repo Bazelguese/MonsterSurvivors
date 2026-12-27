@@ -672,10 +672,10 @@ func _draw_fugitives(canvas: Control, camera: Camera3D, k: int) -> void:
 	arrow(canvas, camera, terrain, _tamer, _centers[k], FUGITIVE_COLOR)
 
 
-## Una freccia a terra attorno al domatore, verso target.
-static func arrow(canvas: Control, camera: Camera3D, land: TerrainData, tamer: Vector2, target: Vector2, color: Color) -> void:
+## Una freccia a terra attorno al domatore, lontana così, verso target.
+static func arrow(canvas: Control, camera: Camera3D, land: TerrainData, tamer: Vector2, target: Vector2, color: Color, far: float = ARROW_FAR) -> void:
 	var way: Vector2 = tamer.direction_to(target)
-	var tip: Vector2 = tamer + way * ARROW_FAR
+	var tip: Vector2 = tamer + way * far
 	var shape: PackedVector2Array = PackedVector2Array()
 	for spot: Vector2 in [tip + way * ARROW_SIZE, tip - way * ARROW_SIZE + way.orthogonal() * ARROW_SIZE, tip - way * ARROW_SIZE * 0.4, tip - way * ARROW_SIZE - way.orthogonal() * ARROW_SIZE]:
 		var at: Vector3 = TerrainData.ground(land, spot, 0.05)
@@ -686,7 +686,7 @@ static func arrow(canvas: Control, camera: Camera3D, land: TerrainData, tamer: V
 	for half: PackedVector2Array in [PackedVector2Array([shape[0], shape[1], shape[2]]), PackedVector2Array([shape[0], shape[2], shape[3]])]:
 		canvas.draw_primitive(half, PackedColorArray([color, color, color]), PackedVector2Array())
 	shape.append(shape[0])
-	canvas.draw_polyline(shape, Color(0.0, 0.0, 0.0, 0.7), 3.0, true)
+	canvas.draw_polyline(shape, Color(0.0, 0.0, 0.0, 0.7 * color.a), 3.0, true)
 
 
 # Il cartello sopra un luogo lontano che si vede.

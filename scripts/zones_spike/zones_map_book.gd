@@ -66,6 +66,7 @@ var _spine: MeshInstance3D
 var _raised: float = 1.0
 ## Tutto quello che cambia: si rifà a ogni apertura.
 var _loose: Node3D
+var _flag: ZonesMapFlag
 var _quarter: MultiMeshInstance3D
 ## Dove stanno i suoi pezzi, in unità della brughiera.
 var _quarter_spots: PackedVector2Array = PackedVector2Array()
@@ -95,6 +96,9 @@ func _ready() -> void:
 	_build_world()
 	_build_book()
 	_build_sheet()
+	_flag = ZonesMapFlag.new()
+	_root.add_child(_flag)
+	_flag.setup(_parts["flag"])
 	_loose = Node3D.new()
 	_root.add_child(_loose)
 	_try_everything()
@@ -122,6 +126,7 @@ func open(state: ZonesMapState, things: Array[ZonesMapThing]) -> void:
 		_hang_storm()
 	if _s.event != null and _s.event.from != _s.event.to:
 		_lay_way()
+	_flag.show_mark(_s, true)
 	_signs.queue_redraw()
 	_sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_world.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -138,6 +143,15 @@ func is_running() -> bool:
 
 func look(thing: ZonesMapThing) -> void:
 	_looked = thing
+
+
+## Il segno è cambiato mentre si guarda.
+func show_mark() -> void:
+	_flag.show_mark(_s)
+
+
+func flag() -> ZonesMapFlag:
+	return _flag
 
 
 ## Per le prove: quanti luoghi, gettoni e pezzi del quarto ci sono, e quante figure ha un luogo.
@@ -182,6 +196,7 @@ func left_cover() -> Transform3D:
 func raise(share: float) -> void:
 	_raised = share
 	_loose.visible = share > 0.0
+	_flag.visible = share > 0.0
 	if _quarter != null:
 		_quarter.visible = share > 0.0
 
@@ -234,6 +249,8 @@ func advance(delta: float) -> void:
 		if calls:
 			token.position.y = _spot_of(thing).y + absf(sin(_clock * 3.2)) * 0.05
 	_pop_up()
+	_flag.scale.y = _popped(0.0)
+	_flag.advance(delta)
 	_follow_ring()
 	if _quarter != null:
 		_bloomed = lerpf(_bloomed, 1.0 if _looked != null and _looked.look == ZonesMapThing.Look.QUARTER else 0.0, share)

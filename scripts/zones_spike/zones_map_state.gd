@@ -41,6 +41,9 @@ var storm_radius: float = 0.0
 var storm_strength: float = 0.0
 
 
+## Il segno messo sulla mappa, con dov'è adesso (null = nessuno), e la strada per arrivarci.
+var mark: ZonesMapThing
+
 ## La squadra, per dire chi apre un ostacolo o entra in un passaggio.
 var monsters: Dictionary[int, MonsterData] = {}
 var stages: PackedInt32Array = PackedInt32Array()

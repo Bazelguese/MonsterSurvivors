@@ -369,6 +369,27 @@ def props(book):
     book["look"] = s
 
 
+def flag(book):
+    """La bandierina del segno, alta uno: un'asta di legno e un drappo di stoffa ocra a coda di rondine, con due pieghe."""
+    both = lambda t: list(t) + [q[::-1] for q in t]
+    s = Sheet()
+    s.add(tube([(0, -.04, 0), (.004, .5, .003), (0, 1.0, 0)], [.028, .022, .017], 5, up=(1, 0, 0)), (96, 72, 50))
+    s.add(tube([(0, 1.0, 0), (0, 1.045, 0), (0, 1.075, 0)], [.018, .040, .008], 6, up=(1, 0, 0)), (196, 164, 98), glow=.1)
+    s.add(disc((0, 0, 0), .085, 7, .012), (58, 42, 32))
+    xs, zs = (.015, .22, .42, .66), (0, .055, -.035, .03)
+    tops, lows = (.98, .965, .94, .95), (.54, .545, .56, .53)
+    for j in range(3):
+        a, b = (xs[j], tops[j], zs[j]), (xs[j + 1], tops[j + 1], zs[j + 1])
+        c, d = (xs[j + 1], lows[j + 1], zs[j + 1]), (xs[j], lows[j], zs[j])
+        tone = np.array((228, 140, 34)) * (1.0, .84, 1.06)[j]
+        if j < 2:
+            s.add(both(quads([(a, b, c, d)])), tone, glow=.22, vary=.02)
+        else:  # la coda di rondine
+            m = (xs[2] + .10, (tops[2] + lows[2]) / 2, zs[2] + .02)
+            s.add(both([(a, b, m), (a, m, d), (d, m, c)]), tone, glow=.22, vary=.02)
+    book["flag"] = s
+
+
 def on_card(land, book, k, name, radius, size, parts):
     """La costruzione vera di un luogo, in piedi sul suo cartoncino; l'origine è il centro del cartoncino."""
     x, z = land.places[k]
@@ -429,6 +450,7 @@ def build(land, parts):
     props(book)
     # Il dorso, largo 1: il gioco lo stira fra le due copertine mentre il libro si apre.
     book["spine"] = Sheet().add(box((-.5, -.045, -DEEP / 2 - .12), (.5, .045, DEEP / 2 + .12)), LEATHER)
+    flag(book)
     return book
 
 
@@ -537,7 +559,7 @@ def checks(land, book):
     count = sum(len(np.concatenate(s.tris)) for s in book.values())
     say(count <= MAX_TRIANGLES, f"triangoli: {count} su {MAX_TRIANGLES}")
     say(all(np.isfinite(np.concatenate(s.tris)).all() for s in book.values()), "nessun punto perso")
-    say({"place_" + n for n, _, _ in PLACES if n != "oak"} | {"place_lair", "spur_0", "spur_1", "spur_2"} <= set(book), "ogni luogo ha la sua costruzione, ogni tana il suo sentiero")
+    say({"place_" + n for n, _, _ in PLACES if n != "oak"} | {"place_lair", "spur_0", "spur_1", "spur_2", "flag"} <= set(book), "ogni luogo ha la sua costruzione, ogni tana il suo sentiero, il segno la sua bandierina")
     say(all(abs(x) / UNIT + PLACES[k][1] < WIDE / 2 and abs(z) / UNIT + PLACES[k][1] < DEEP / 2 for k, (x, z) in enumerate(land.places)), "nessun cartoncino esce dalla pagina")
     close = [(PLACES[a][0], PLACES[b][0]) for a in range(8) for b in range(a) if np.hypot(*(np.array(land.places[a]) - land.places[b])) / UNIT < PLACES[a][1] + PLACES[b][1]]
     say(not close, f"i cartoncini non si toccano {close}")

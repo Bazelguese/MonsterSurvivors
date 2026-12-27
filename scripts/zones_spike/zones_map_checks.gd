@@ -3,14 +3,14 @@ extends Node
 ## Scena: scenes/tests/test_zones_map.tscn. Si lancia con --headless --fixed-fps 60; dopo "--":
 ##   --quit-at-end      fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto;
-##                      --quarters invece i quattro quarti che cambiano
+##                      --quarters invece i quattro quarti che cambiano, --mark il segno, sul libro e in partita
 ##   --codes=N          su quante partite controllare i nomi (di norma 150)
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
-##   --part=1|2|3       solo aprire, chiudere e la mano | solo cosa si legge e si guarda | solo i nomi
+##   --part=1|2|3|4     solo aprire, chiudere e la mano | solo cosa si legge e si guarda | solo i nomi | solo il segno
 ##   --tour             il giro della mappa, da registrare con --write-movie <file>.avi --fixed-fps 30
 
 ## Quanti controlli ha ogni parte, senza l'ultimo (nessun errore).
-const EXPECTED: Array[int] = [30, 42, 3]
+const EXPECTED: Array[int] = [30, 42, 4, 38]
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -20,6 +20,8 @@ const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 @onready var _hud: Hud = $Main/Hud
 @onready var _draw: ZonesDraw = $Main/ZonesDraw
 @onready var _war: ZonesWar = $Main/ZonesWar
+@onready var _mark: ZonesMark = $Main/ZonesMark
+@onready var _radar: Minimap = $Main/Minimap
 @onready var _event_hud: ZonesEventHud = $Main/ZonesEventHud
 
 var _shots: String = ""
@@ -30,6 +32,7 @@ var _checks: int = 0
 var _failed: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
 var _config: ZonesConfig
+var _mouse_at: Vector2 = Vector2.ZERO
 
 
 func _enter_tree() -> void:
@@ -76,6 +79,11 @@ func _run() -> void:
 		if _part in [0, 3]:
 			_names()
 			wanted += EXPECTED[2]
+		if _part in [0, 4]:
+			_routes()
+			await _marking()
+			await _followed()
+			wanted += EXPECTED[3]
 		_check(_checks == wanted, "i controlli sono tutti", "%d su %d" % [_checks, wanted])
 	if not _shots.is_empty():
 		await _photos()
@@ -473,6 +481,7 @@ func _names() -> void:
 	var crossed: PackedStringArray = PackedStringArray()
 	var outside: PackedStringArray = PackedStringArray()
 	var hidden: PackedStringArray = PackedStringArray()
+	var veiled: PackedStringArray = PackedStringArray()
 	var all: int = 0
 	var board: ZonesMapBoard = _map.board()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -480,7 +489,12 @@ func _names() -> void:
 	for n: int in _codes:
 		var drawn: ZonesConfig = _draw.draw("NOMI%d" % n, squad)
 		var s: ZonesMapState = _full_state(drawn, rng)
+		# Una su due ha anche il segno, su un punto qualunque.
+		if n % 2 == 1:
+			s.mark = ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0)), "")
 		board.open(s, ZonesMapFacts.all(s))
+		if s.mark != null and board.tags().any(func(tag: ZonesMapNames.Tag) -> bool: return tag.rect.intersection(board.flag_rect()).get_area() > board.flag_rect().get_area() * 0.25):
+			veiled.append(drawn.code)
 		var tags: Array[ZonesMapNames.Tag] = board.tags()
 		for a: int in tags.size():
 			all += 1
@@ -495,7 +509,226 @@ func _names() -> void:
 					hidden.append("%s: %s su %s" % [drawn.code, tags[a].text, thing.title])
 	_check(crossed.is_empty(), "su %d partite nessun nome ne copre un altro" % _codes, crossed.slice(0, 6))
 	_check(outside.is_empty(), "e nessuno esce dal plastico", outside.slice(0, 6))
+	_check(veiled.is_empty(), "e nessuno copre la bandierina del segno", veiled)
 	_check(hidden.is_empty(), "e nessun luogo ha il nome sopra la miniatura di un altro", "%d su %d: %s" % [hidden.size(), all, hidden.slice(0, 6)])
+
+
+# --- Il segno ------------------------------------------------------------------------------------------
+
+# La strada, su tante partenze: comincia e finisce dove deve, non allunga troppo, segue i sentieri.
+func _routes() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var off: PackedStringArray = PackedStringArray()
+	var long: PackedStringArray = PackedStringArray()
+	var gaps: PackedStringArray = PackedStringArray()
+	var on_road: float = 0.0
+	var all: float = 0.0
+	var slowest: float = 0.0
+	var shut: PackedByteArray = PackedByteArray()
+	shut.resize(_config.strongholds.size())
+	var count: int = 300
+	for n: int in count:
+		var from: Vector2 = Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0))
+		var to: Vector2 = _config.places[n % _config.places.size()].center if n % 2 == 0 else Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-220.0, 220.0))
+		var began: int = Time.get_ticks_usec()
+		var route: PackedVector2Array = ZonesRoute.find(_config, shut, from, to)
+		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
+		if route[0] != from or route[-1].distance_to(to) > 0.1:
+			off.append("%s %s" % [from, to])
+		if ZonesRoute.length(route) > from.distance_to(to) * ZonesMap.CONFIG.off_road + 0.5:
+			long.append("%s %s: %d invece di %d" % [from, to, ZonesRoute.length(route), from.distance_to(to)])
+		for k: int in route.size() - 1:
+			var step: float = route[k].distance_to(route[k + 1])
+			if step > 30.0 and k > 0 and k < route.size() - 2:
+				gaps.append("%s %s: salta %d" % [from, to, step])
+	_check(off.is_empty(), "la strada va da dove si è a dove si vuole andare", off.slice(0, 3))
+	_check(long.is_empty(), "non allunga mai troppo", long.slice(0, 3))
+	_check(gaps.is_empty(), "e non salta da un sentiero all'altro", gaps.slice(0, 3))
+	# Quanto è lento un conto dipende dalla macchina: si guarda solo che non sia uno sproposito.
+	_check(slowest < 40.0, "ed è svelta da trovare", "al più %.1f ms" % slowest)
+	# Due luoghi con una roccaforte in mezzo: nemica le si gira al largo, libera ci si passa.
+	var freed: PackedByteArray = shut.duplicate()
+	freed.fill(1)
+	var through: int = 0
+	var around: int = 0
+	for a: StrongholdData in _config.places:
+		for b: StrongholdData in _config.places:
+			if a != b:
+				var trail: PackedVector2Array = ZonesRoute.find(_config, shut, a.center, b.center)
+				for k: int in trail.size() - 1:
+					all += trail[k].distance_to(trail[k + 1])
+					on_road += trail[k].distance_to(trail[k + 1]) if _off_road((trail[k] + trail[k + 1]) * 0.5) < 0.6 else 0.0
+				through += _crossed(ZonesRoute.find(_config, freed, a.center, b.center), a, b)
+				around += _crossed(ZonesRoute.find(_config, shut, a.center, b.center), a, b)
+	_check(on_road > all * 0.7, "da un luogo all'altro va lungo i sentieri", "%d%%" % (on_road / all * 100.0))
+	_check(around < through and through > 0, "passa meno in mezzo alle roccaforti nemiche che a quelle libere", "%d volte invece di %d" % [around, through])
+	var line: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(10.0, 0.0), Vector2(10.0, 10.0)])
+	_check(ZonesRoute.ahead(line, 15.0) == Vector2(10.0, 5.0) and ZonesRoute.ahead(line, 90.0) == Vector2(10.0, 10.0) and ZonesRoute.length(line) == 20.0, "e si sa cosa c'è più avanti")
+	var still: PackedVector2Array = ZonesRoute.find(_config, shut, Vector2(33.0, 20.0), Vector2(33.0, 20.0))
+	_check(still.size() >= 2 and ZonesRoute.length(still) < 0.1, "anche se si è già lì", still)
+
+
+func _off_road(at: Vector2) -> float:
+	var least: float = INF
+	for road: PackedVector2Array in ZonesMapBook.BOOK.roads:
+		for k: int in road.size() - 1:
+			least = minf(least, at.distance_to(Geometry2D.get_closest_point_to_segment(at, road[k], road[k + 1])))
+	return least
+
+
+# In quante altre roccaforti passa.
+func _crossed(route: PackedVector2Array, a: StrongholdData, b: StrongholdData) -> int:
+	var count: int = 0
+	for place: StrongholdData in _config.strongholds:
+		if place.landmark not in [a.landmark, b.landmark] and Array(route).any(func(at: Vector2) -> bool: return place.depth(at) < -place.radius * 0.5):
+			count += 1
+	return count
+
+
+# Mettere e togliere il segno, col mouse e coi tasti.
+func _marking() -> void:
+	var board: ZonesMapBoard = _map.board()
+	var flag: ZonesMapFlag = board.book().flag()
+	await _key(KEY_M)
+	_check(_mark.mark() == null and not flag.is_up() and _radar.shown_mark() == Vector2.INF, "all'inizio non c'è nessun segno")
+	var far: ZonesMapThing = _farthest()
+	_click(board.spot_of(far), MOUSE_BUTTON_LEFT)
+	await _frames(2)
+	_check(board.opening().is_settled() and _mark.mark() == null, "il clic che salta l'apertura non segna niente")
+	_click(board.spot_of(far), MOUSE_BUTTON_LEFT)
+	await _frames(2)
+	_check(_mark.mark() != null and _mark.mark().at == far.at and _map.looked() == far, "un clic su un luogo lo segna, e lo si legge", far.title)
+	await _frames(90)
+	var line: PackedVector3Array = flag.line()
+	var from: Vector2 = Vector2(line[0].x, line[0].z) * ZonesMapBook.BOOK.unit
+	var to: Vector2 = Vector2(line[-1].x, line[-1].z) * ZonesMapBook.BOOK.unit
+	_check(flag.is_up() and from.distance_to(_map.state().tamer) < 0.5 and to.distance_to(far.at) < 0.5, "il filo va dal domatore alla bandierina")
+	var under: PackedFloat32Array = PackedFloat32Array()
+	for at: Vector3 in line:
+		under.append(at.y - ZonesMapBook.BOOK.height_at(Vector2(at.x, at.z)))
+	_check(Array(under).min() > 0.02 and Array(under).max() < 0.08, "e sta posato sulla pagina", "%.3f - %.3f" % [Array(under).min(), Array(under).max()])
+	var top: Vector2 = board.book().camera().unproject_position(ZonesMapFlag.foot(_map.state()) + Vector3.UP * ZonesMap.CONFIG.flag_tall)
+	_check(ZonesMapBoard.SHEET.has_point(top), "la bandierina sta nello schermo", top)
+	await _key(KEY_M)
+	await _frames(30)
+	_check(_mark.mark() != null and _radar.shown_mark() != Vector2.INF and _radar.is_outside(far.at) and absf(_radar.shown_mark().length() - _radar.config.diameter * 0.5) < 1.0, "in partita è sul radar: lontano, sul bordo", _radar.shown_mark())
+	_check(_radar.shown_mark().normalized().dot(_map.state().tamer.direction_to(far.at)) > 0.99, "nella sua direzione")
+	await _frames(60)
+	var route: PackedVector2Array = ZonesRoute.find(_config, _map.state().freed, _map.state().tamer, far.at)
+	var goal: Vector2 = _map.state().tamer.direction_to(ZonesRoute.ahead(route, ZonesMap.CONFIG.arrow_ahead))
+	_check(_mark.way().dot(goal) > 0.98, "e la freccia a terra segue la strada", "%s %s" % [_mark.way(), goal])
+	await _key(KEY_M)
+	board.opening().hurry()
+	await _frames(10)
+	_check(flag.is_up() and _map.state().mark != null, "riaperta la mappa, è ancora lì")
+	var again: ZonesMapThing = _find(far.title)
+	_map.look_at_thing(again)
+	await _key(KEY_ENTER)
+	_check(_mark.mark() == null and not flag.is_up(), "Invio sullo stesso luogo lo toglie")
+	await _key(KEY_ENTER)
+	_check(_mark.mark() != null and _mark.mark().is_same(again), "e lo rimette")
+	# Un punto qualunque.
+	var empty: Vector2 = _empty_spot()
+	_click(empty, MOUSE_BUTTON_LEFT)
+	await _frames(2)
+	var land: Vector2 = board.land_under(empty)
+	_check(_mark.mark().look == ZonesMapThing.Look.POINT and _mark.mark().at.distance_to(land) < 0.5 and _map.looked() == again, "un clic sull'erba segna quel punto, uno alla volta", land)
+	_check(board.book().camera().unproject_position(ZonesMapFlag.foot(_map.state())).distance_to(empty) < 12.0, "proprio sotto al dito", board.book().camera().unproject_position(ZonesMapFlag.foot(_map.state())) - empty)
+	_click(empty + Vector2(0.0, -20.0), MOUSE_BUTTON_LEFT)
+	await _frames(2)
+	_check(_mark.mark() == null, "un clic sulla bandierina la toglie")
+	_click(Vector2(1600.0, 700.0), MOUSE_BUTTON_LEFT)
+	_click(Vector2(900.0, 12.0), MOUSE_BUTTON_LEFT)
+	await _frames(2)
+	_check(_mark.mark() == null, "fuori dalla pagina il clic non segna niente")
+	var button: Rect2 = _map.buttons()[1][0]
+	_click(button.get_center(), MOUSE_BUTTON_LEFT)
+	await _frames(2)
+	_check(_mark.mark() != null and _mark.mark().is_same(_map.looked()), "si può premere anche il comando in fondo")
+	_check(_map.buttons()[2][0].end.x < ZonesMap.CONFIG.page_left, "e i comandi non arrivano alla colonna", _map.buttons()[2][0].end.x)
+	await _key(KEY_ENTER)
+	await _key(KEY_M)
+	await _frames(20)
+
+
+# Il più lontano dei luoghi.
+func _farthest() -> ZonesMapThing:
+	var best: ZonesMapThing
+	for thing: ZonesMapThing in _of(ZonesMapThing.Group.PLACES):
+		if best == null or thing.at.distance_to(_map.state().tamer) > best.at.distance_to(_map.state().tamer):
+			best = thing
+	return best
+
+
+func _empty_spot() -> Vector2:
+	for x: int in range(500, 1200, 30):
+		for y: int in range(350, 800, 30):
+			var at: Vector2 = Vector2(x, y)
+			if _map.board().thing_at(at) == null and _map.board().land_under(at) != Vector2.INF and not _map.board().is_on_flag(at):
+				return at
+	return Vector2.ZERO
+
+
+# Segue ciò che si muove; sparisce arrivando, o se quella cosa finisce.
+func _followed() -> void:
+	# La guerra e le attività vere ridirebbero la loro sopra a queste.
+	for told: Signal in [_war.marchers_changed, ($Main/ZonesErrands as ZonesErrands).spots_changed, ($Main/ZonesErrands as ZonesErrands).states_changed, ($Main/ZonesEvents as ZonesEvents).event_shown, ($Main/ZonesStorm as ZonesStorm).storm_moved]:
+		for link: Dictionary in told.get_connections():
+			if (link["callable"] as Callable).get_object() == _mark:
+				told.disconnect(link["callable"])
+	var here: Vector2 = _map.state().tamer
+	var spots: PackedVector2Array = PackedVector2Array([here + Vector2(60.0, 0.0), here + Vector2(0.0, 60.0)])
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.ABROAD, ZonesMapThing.Look.ERRAND, spots[1], "Élite", "", 1))
+	spots[1] += Vector2(5.0, 0.0)
+	_mark.on_errand_spots_changed(spots)
+	_check(_mark.mark().at == spots[1] and _map.state().mark.at == spots[1], "segue un élite che si sposta, anche sulla mappa")
+	_mark.on_errand_states_changed(PackedByteArray([1, 0]))
+	_check(_mark.mark() != null, "un'altra attività finita non lo toglie")
+	_mark.on_errand_states_changed(PackedByteArray([1, 1]))
+	_check(_mark.mark() == null and _radar.shown_mark() == Vector2.INF, "la sua sì, anche dal radar")
+	# Le bande cambiano numero quando ne finisce un'altra.
+	var kinds: PackedByteArray = PackedByteArray([ZonesWar.Kind.COLUMN, ZonesWar.Kind.PATROL, ZonesWar.Kind.COLUMN])
+	_mark.on_marchers_changed(PackedVector2Array([here + Vector2(90.0, 0.0), here + Vector2(0.0, 82.0), here + Vector2(0.0, 80.0)]), PackedInt32Array([50, 9, 60]), kinds)
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.ABROAD, ZonesMapThing.Look.MARCH, here + Vector2(0.0, 80.0), "Colonna in marcia", "", 2))
+	_mark.on_marchers_changed(PackedVector2Array([here + Vector2(0.0, 79.0), here + Vector2(2.0, 76.0)]), PackedInt32Array([9, 60]), PackedByteArray([ZonesWar.Kind.PATROL, ZonesWar.Kind.COLUMN]))
+	_check(_mark.mark() != null and _mark.mark().at == here + Vector2(2.0, 76.0), "segue la sua colonna, non chi le passa accanto")
+	_mark.on_marchers_changed(PackedVector2Array([here + Vector2(0.0, 79.0)]), PackedInt32Array([9]), PackedByteArray([ZonesWar.Kind.PATROL]))
+	_check(_mark.mark() == null, "e finita quella sparisce")
+	var show: ZonesEvents.Show = _show_of(_config, ZonesEventData.Kind.RALLY)
+	show.at = here + Vector2(70.0, 0.0)
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.ABROAD, ZonesMapThing.Look.EVENT, show.at, show.event.display_name))
+	show.at += Vector2(4.0, 4.0)
+	_mark.on_event_shown(show)
+	var moved: bool = _mark.mark() != null and _mark.mark().at == show.at
+	_mark.on_event_shown(null)
+	_check(moved and _mark.mark() == null, "un evento lo segue finché dura")
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.ABROAD, ZonesMapThing.Look.STORM, here + Vector2(150.0, 0.0), "Temporale"))
+	_mark.on_storm_moved(here + Vector2(140.0, 0.0), 40.0, 1.0)
+	moved = _mark.mark() != null and _mark.mark().at == here + Vector2(140.0, 0.0)
+	_mark.on_storm_moved(here, 40.0, 0.0)
+	_check(moved and _mark.mark() == null, "e il temporale")
+	# Arrivare.
+	var place: StrongholdData = _config.strongholds[-1]
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.PLACE, place.center, place.display_name, "", _config.strongholds.size() - 1))
+	_mark.on_tamer_position_changed(Vector3(place.center.x + place.radius * 3.0, 0.0, place.center.y))
+	moved = _mark.mark() != null
+	_mark.on_tamer_position_changed(Vector3(place.center.x + 4.0, 0.0, place.center.y))
+	_check(moved and _mark.mark() == null, "entrati nel luogo, il segno sparisce")
+	_mark.on_tamer_position_changed(Vector3(here.x, 0.0, here.y))
+	var point: Vector2 = here + Vector2(ZonesMap.CONFIG.mark_near + 3.0, 0.0)
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, point, ""))
+	await _frames(20)
+	_check(_mark.mark() != null and not _radar.is_outside(point) and _radar.shown_mark().distance_to(Vector2((point.x - here.x) * _radar.config.diameter * 0.5 / _radar.config.radius, 0.0)) < 2.0, "da vicino il radar lo mostra al suo posto", _radar.shown_mark())
+	_tamer.global_position.x += 5.0
+	_tamer.position_changed.emit(_tamer.global_position)
+	await _frames(4)
+	_check(_mark.mark() == null, "e arrivando sul punto sparisce")
+	await _frames(40)
+	_check(_mark.way() == Vector2.ZERO and not _mark.is_processing(), "con la sua freccia")
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.LAIR, _config.lair, "La tana"))
+	_mark.on_arena_entered(0)
+	_check(_mark.mark() == null, "scesi nella tana, nessun segno")
 
 
 # Una partita con dentro di tutto.
@@ -579,6 +812,9 @@ func _photos() -> void:
 		await _hand_photos()
 		return
 	_map.board().opening().hurry()
+	if OS.get_cmdline_user_args().has("--mark"):
+		await _mark_photos()
+		return
 	if OS.get_cmdline_user_args().has("--quarters"):
 		await _quarter_photos()
 		return
@@ -638,6 +874,31 @@ func _tamer_model() -> TamerModel:
 	return _map._tamer
 
 
+# Il segno: su un luogo lontano, mentre si stende, su un punto qualunque; poi in partita.
+func _mark_photos() -> void:
+	_fake()
+	_map.board().opening().hurry()
+	var far: ZonesMapThing = _farthest()
+	_map.look_at_thing(far)
+	_mark.on_mark_wanted(far)
+	await _photo("k1_luogo")
+	_slide(Vector2(300.0, 300.0))
+	var empty: Vector2 = _empty_spot() + Vector2(200.0, 60.0)
+	_slide(empty)
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, _map.board().land_under(empty), ""))
+	_map.board().book().flag()._laid = 0.55
+	await _photo("k2_punto")
+	_look(_config.strongholds[0].display_name)
+	_mark.on_mark_wanted(_map.looked())
+	await _photo("k3_roccaforte")
+	_mark.on_mark_wanted(far)
+	await _key(KEY_M)
+	await _frames(60)
+	await _photo("k4_partita")
+	_mark.on_mark_wanted(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, Vector2(_tamer.global_position.x, _tamer.global_position.z) + Vector2(18.0, -12.0), ""))
+	await _photo("k5_partita_vicino")
+
+
 # I quattro quarti che cambiano, ognuno guardato e no.
 func _quarter_photos() -> void:
 	var squad: Array[MonsterData] = []
@@ -672,34 +933,63 @@ func _look(called: String) -> void:
 		_map.look_at_thing(found)
 
 
+# Il segno, dall'inizio alla fine: un luogo, un punto, via la bandierina, poi in partita fino ad arrivarci.
 func _tour() -> void:
 	await _start()
 	await _wait(1.0)
 	await _key(KEY_M)
+	await _wait(2.2)
+	_mouse_at = Vector2(1000.0, 640.0)
+	_slide(_mouse_at - Vector2(100.0, 0.0))
+	await _glide(_map.board().spot_of(_farthest()))
+	_click(_mouse_at, MOUSE_BUTTON_LEFT)
 	await _wait(2.6)
-	for code: Key in [KEY_D, KEY_S, KEY_A, KEY_W, KEY_W]:
-		await _key(code)
-		await _wait(0.8)
-	_fake()
+	for thing: ZonesMapThing in [_find("La tana"), _of(ZonesMapThing.Group.ABROAD)[1]]:
+		await _glide(_map.board().spot_of(thing))
+		_click(_mouse_at, MOUSE_BUTTON_LEFT)
+		await _wait(2.0)
+	await _glide(_empty_spot())
+	_click(_mouse_at, MOUSE_BUTTON_LEFT)
+	await _wait(1.8)
+	_click(_mouse_at, MOUSE_BUTTON_LEFT)
 	await _wait(1.0)
-	# La mano segue il mouse, in giro per la pagina.
-	var way: PackedVector2Array = [Vector2(700.0, 500.0), Vector2(380.0, 480.0), Vector2(530.0, 360.0), Vector2(980.0, 340.0), Vector2(1100.0, 500.0), Vector2(720.0, 740.0), Vector2(440.0, 640.0), Vector2(750.0, 260.0)]
-	for k: int in way.size() - 1:
-		for frame: int in 20:
-			_slide(way[k].lerp(way[k + 1], smoothstep(0.0, 1.0, (frame + 1) / 20.0)))
-			await _frames(1)
-		await _wait(0.7)
-	for code: Key in [KEY_D, KEY_S, KEY_TAB, KEY_D, KEY_S, KEY_TAB]:
-		await _key(code)
-		await _wait(1.3)
+	# Un posto vicino, per arrivarci davvero.
+	var goal: Vector2 = Vector2.INF
+	for turn: int in 16:
+		var land: Vector2 = _map.state().tamer + Vector2.from_angle(-1.2 + turn * TAU / 16.0) * 40.0
+		var seen: Vector2 = ZonesMap.CONFIG.spot_of(ZonesMapBook.BOOK.ground(land), ZonesMapBoard.FRAME)
+		if goal == Vector2.INF and _map.board().thing_at(seen) == null and _map.board().land_under(seen) != Vector2.INF:
+			goal = seen
+	await _glide(goal)
+	_click(_mouse_at, MOUSE_BUTTON_LEFT)
+	await _wait(1.6)
 	await _key(KEY_ESCAPE)
-	await _wait(1.0)
-	# La seconda volta fa più in fretta.
-	await _key(KEY_M)
-	await _wait(2.0)
-	await _key(KEY_ESCAPE)
-	await _wait(1.0)
+	await _wait(1.2)
+	# Si va dove dice la freccia.
+	for k: int in 900:
+		if _mark.mark() == null:
+			break
+		for pair: Array in [[&"move_right", _mark.way().x], [&"move_left", -_mark.way().x], [&"move_down", _mark.way().y], [&"move_up", -_mark.way().y]]:
+			if pair[1] > 0.3:
+				Input.action_press(pair[0])
+			else:
+				Input.action_release(pair[0])
+		await _frames(1)
+	print("ARRIVATO" if _mark.mark() == null else "NON ARRIVATO")
+	for action: StringName in [&"move_up", &"move_down", &"move_left", &"move_right"]:
+		Input.action_release(action)
+	await _wait(1.2)
 	get_tree().quit()
+
+
+# Il mouse va lì, dolce.
+func _glide(to: Vector2) -> void:
+	var from: Vector2 = _mouse_at
+	for frame: int in 24:
+		_mouse_at = from.lerp(to, smoothstep(0.0, 1.0, (frame + 1) / 24.0))
+		_slide(_mouse_at)
+		await _frames(1)
+	await _wait(0.5)
 
 
 # --- Attrezzi ----------------------------------------------------------------------------------------

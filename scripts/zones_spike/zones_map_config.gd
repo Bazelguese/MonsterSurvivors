@@ -136,6 +136,32 @@ extends Resource
 @export var small_name_size: int = 22
 @export var name_gap: float = 5.0
 
+@export_group("Segno")
+## La bandierina sul libro: quanto è alta, da quanto in alto cade, in quanto tempo, e a quanti pixel la si prende per toglierla.
+@export var flag_tall: float = 0.6
+@export var flag_drop: float = 0.7
+@export var flag_seconds: float = 0.34
+@export var flag_reach: float = 34.0
+## Il filo: quanto è grosso, quanto sta sopra la pagina, in quanto tempo si stende.
+@export var thread_half: float = 0.023
+@export var thread_lift: float = 0.045
+@export var thread_seconds: float = 0.55
+## La strada: quanto pesa camminare nell'erba invece che su un sentiero, quanta strada in più vale passare
+## in mezzo a una roccaforte nemica, ogni quante unità la si cerca di nuovo.
+@export var off_road: float = 1.5
+@export var enemy_toll: float = 90.0
+@export var route_step: float = 3.0
+## In partita: arrivati a tanto il segno sparisce, quanto può spostarsi una banda fra un avviso e l'altro.
+@export var mark_near: float = 7.0
+@export var march_step: float = 12.0
+## La freccia a terra: colore, quanto è lontana dal domatore, quanto avanti guarda lungo la strada, quanto
+## in fretta gira e compare.
+@export var mark_color: Color = Color(1.0, 0.62, 0.16)
+@export var arrow_far: float = 4.6
+@export var arrow_ahead: float = 16.0
+@export var arrow_turn: float = 7.0
+@export var arrow_fade: float = 0.3
+
 @export_group("Tempi e mouse")
 @export var fade_seconds: float = 0.18
 ## Come nella pausa: appena aperta il mouse non sceglie finché non si muove di tanto.

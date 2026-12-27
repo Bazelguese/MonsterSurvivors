@@ -99,21 +99,48 @@ func point_mouse(at: Vector2) -> void:
 	_hand.lead(page_under(at))
 
 
-## Il punto del libro sotto un punto dello schermo, un filo sopra la pagina.
-func page_under(at: Vector2) -> Vector3:
+## Il punto del libro sotto un punto dello schermo, tanto sopra la pagina (di norma quanto ci sta la mano).
+func page_under(at: Vector2, over: float = CONFIG.hand_over) -> Vector3:
 	var from: Transform3D = CONFIG.view()
 	var zoom: float = tan(deg_to_rad(CONFIG.fov) * 0.5) / (FRAME.y * 0.5)
 	var ray: Vector3 = from.basis * Vector3((at.x - FRAME.x * 0.5) * zoom, (FRAME.y * 0.5 - at.y) * zoom, -1.0)
 	var spot: Vector3 = from.origin
 	var level: float = 0.2
 	for k: int in 4:
-		spot = from.origin + ray * (level + CONFIG.hand_over - from.origin.y) / ray.y
+		spot = from.origin + ray * (level + over - from.origin.y) / ray.y
 		level = maxf(ZonesMapBook.BOOK.height_at(Vector2(spot.x, spot.z)), ZonesMapBook.floor_at(Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit, _s))
 	return spot
 
 
 func book() -> ZonesMapBook:
 	return _book
+
+
+## Il punto della brughiera sotto un punto dello schermo (INF = fuori dalla pagina).
+func land_under(at: Vector2) -> Vector2:
+	var spot: Vector3 = page_under(at, 0.0)
+	var land: Vector2 = Vector2(spot.x, spot.z) * ZonesMapBook.BOOK.unit
+	return land if maxf(absf(land.x), absf(land.y)) <= EDGE else Vector2.INF
+
+
+## Il mouse è sulla bandierina?
+func is_on_flag(at: Vector2) -> bool:
+	if _s.mark == null:
+		return false
+	var foot: Vector3 = ZonesMapFlag.foot(_s)
+	return Geometry2D.get_closest_point_to_segment(at, _seen(foot), _seen(foot + Vector3.UP * CONFIG.flag_tall)).distance_to(at) < CONFIG.flag_reach
+
+
+## Il drappo e l'asta della bandierina, sullo schermo: i nomi non la coprono.
+func flag_rect() -> Rect2:
+	var foot: Vector3 = ZonesMapFlag.foot(_s)
+	return Rect2(_seen(foot), Vector2.ZERO).expand(_seen(foot + Vector3.UP * CONFIG.flag_tall)).expand(_seen(foot + Vector3(CONFIG.flag_tall * 0.66, CONFIG.flag_tall, 0.0)))
+
+
+func show_mark() -> void:
+	_book.show_mark()
+	_place_names()
+	queue_redraw()
 
 
 func look(thing: ZonesMapThing) -> void:
@@ -220,6 +247,8 @@ func _place_names() -> void:
 	var me: Vector2 = _seen(ZonesMapBook.BOOK.ground(_s.tamer.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE)))
 	var tall: float = me.y - _seen(ZonesMapBook.above(ZonesMapBook.BOOK.ground(_s.tamer), CONFIG.tamer_tall)).y
 	solid.append(Rect2(me - Vector2(tall * 0.28, tall * 0.95), Vector2(tall * 0.56, tall)))
+	if _s.mark != null:
+		solid.append(flag_rect())
 	for thing: ZonesMapThing in _things:
 		var size: int = CONFIG.name_size
 		match thing.look:

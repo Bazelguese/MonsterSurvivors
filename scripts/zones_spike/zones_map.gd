@@ -3,12 +3,17 @@ extends CanvasLayer
 ## La mappa della brughiera (passo I3 dell'interfaccia): M, o "Mappa" dalla pausa. Un libro aperto
 ## coi pop-up, a sinistra (ZonesMapBoard), e di fianco tutto quello che si sa di ciò che si guarda
 ## (ZonesMapPage). Il gioco intanto è fermo. Quando aprirla e chiuderla lo decide PauseMenu; qui
-## stanno lo stato, che arriva dai segnali, e lo sguardo: WASD, Tab, mouse.
+## stanno lo stato, che arriva dai segnali, e lo sguardo: WASD, Tab, mouse. Un clic, o Invio, mette il
+## segno su ciò che si guarda (lo tiene ZonesMark); di nuovo, lo toglie.
 
 ## Si vuole tornare indietro. Da collegare a PauseMenu.
 signal back_wanted
 ## Per i suoni.
 signal moved
+signal marked
+signal unmarked
+## Da collegare a ZonesMark: si vuole il segno su questa cosa (null = via).
+signal mark_wanted(thing: ZonesMapThing)
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
 ## Sotto alla pausa (105), sopra a tutto il resto della partita.
@@ -107,6 +112,8 @@ func _input(event: InputEvent) -> void:
 		back_wanted.emit()
 	elif event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_TAB:
 		next_group()
+	elif event is InputEventKey and (event as InputEventKey).pressed and not event.is_echo() and (event as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_mark(_looked)
 	else:
 		for way: Array in [[&"move_up", &"ui_up", Vector2.UP], [&"move_down", &"ui_down", Vector2.DOWN], [&"move_left", &"ui_left", Vector2.LEFT], [&"move_right", &"ui_right", Vector2.RIGHT]]:
 			if event.is_action_pressed(way[0], true) or event.is_action_pressed(way[1], true):
@@ -234,7 +241,37 @@ func _on_click(click: InputEventMouseButton) -> void:
 			if (button[0] as Rect2).has_point(click.position):
 				(button[1] as Callable).call()
 				return
-		_point(click.position)
+		_mark_under(click.position)
+
+
+# Un clic: il segno su quello che c'è sotto, o su quel punto di brughiera.
+func _mark_under(at: Vector2) -> void:
+	_board.hand().tap()
+	var under: ZonesMapThing = _board.thing_at(at)
+	# La bandierina può stare davanti a un'altra cosa: se si clicca lei, la si toglie.
+	if _board.is_on_flag(at) and (under == null or _state.mark.look == ZonesMapThing.Look.POINT):
+		_mark(_state.mark)
+		return
+	if under == null:
+		var land: Vector2 = _board.land_under(at)
+		if land != Vector2.INF:
+			_mark(ZonesMapThing.of(ZonesMapThing.Group.PLACES, ZonesMapThing.Look.POINT, land, ""))
+		return
+	if under != _looked:
+		_look_at(under)
+	_mark(under)
+
+
+# Mette il segno lì, o lo toglie se c'era già.
+func _mark(thing: ZonesMapThing) -> void:
+	if thing == null:
+		return
+	var is_off: bool = thing.is_same(_state.mark)
+	mark_wanted.emit(null if is_off else thing)
+	if is_off:
+		unmarked.emit()
+	else:
+		marked.emit()
 
 
 func _point(at: Vector2) -> void:
@@ -295,6 +332,14 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 	# Sul libro è un omino di carta: l'ombra gliela fa la lanterna.
 	_tamer.shade(&"shadow_color", Color.TRANSPARENT)
 	_board.opening().dress(_look, tamer_class)
+
+
+## Da ZonesMark: il segno, o null.
+func on_mark_changed(mark: ZonesMapThing) -> void:
+	_state.mark = mark
+	if _is_open:
+		_board.show_mark()
+		_sheet.queue_redraw()
 
 
 func on_run_clock_changed(elapsed: float, duration: float) -> void:
@@ -461,7 +506,7 @@ func _draw_sheet() -> void:
 		_text(font, Vector2(1860.0 - wide, row[1]), row[0], ZonesMapPage.FAINT)
 	_buttons.clear()
 	var at: Vector2 = Vector2(EDGE, BOTTOM)
-	for word: Array in [["W A S D", "sposta lo sguardo", Callable()], ["TAB", TAB_NAMES[_next_group()], next_group], ["ESC", "indietro", back_wanted.emit]]:
+	for word: Array in [["W A S D", "sposta lo sguardo", Callable()], ["TAB", TAB_NAMES[_next_group()], next_group], ["CLIC O INVIO", "togli il segno" if _looked.is_same(_state.mark) else "segna la strada", _mark_looked], ["ESC", "indietro", back_wanted.emit]]:
 		var from: Vector2 = at
 		_text(font, at, word[0], OCHRE)
 		at.x += ElectricUi.text_width(font, word[0], KEY_SIZE) + 8.0
@@ -470,6 +515,10 @@ func _draw_sheet() -> void:
 		if not word[2].is_null():
 			_buttons.append([Rect2(from.x - 10.0, BOTTOM - 28.0, at.x - from.x + 20.0, 40.0), word[2]])
 		at.x += 34.0
+
+
+func _mark_looked() -> void:
+	_mark(_looked)
 
 
 func _text(font: Font, at: Vector2, text: String, color: Color) -> void:
