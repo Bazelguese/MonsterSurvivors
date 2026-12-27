@@ -36,6 +36,7 @@ var _page: ZonesMapPage
 var _sheet: Control
 var _figure: SubViewport
 var _tamer: TamerModel
+var _look: TamerLook
 ## Da dove si è mosso il mouse da quando è aperta, e se ora sceglie lui.
 var _mouse_from: Vector2 = Vector2.INF
 var _mouse_leads: bool = false
@@ -246,9 +247,13 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_state.on_run_drawn(drawn)
 
 
+## Da look_chosen della schermata della squadra, che arriva prima della classe.
+func on_look_chosen(look: TamerLook) -> void:
+	_look = look
+
+
 func on_class_chosen(tamer_class: ClassData) -> void:
-	if tamer_class != null and tamer_class.tamer_model != null:
-		_tamer.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+	_tamer.wear_look(_look, tamer_class)
 
 
 func on_run_clock_changed(elapsed: float, duration: float) -> void:

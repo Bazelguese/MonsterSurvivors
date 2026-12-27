@@ -76,6 +76,7 @@ var _asked_in_play: bool = false
 var _map_in_play: bool = false
 var _values: Dictionary[StringName, int] = {}
 var _class_name: String = ""
+var _look: TamerLook
 var _elapsed: float = 0.0
 var _duration: float = 0.0
 var _fade: float = 0.0
@@ -163,10 +164,15 @@ func on_settings_changed(values: Dictionary[StringName, int]) -> void:
 		_sheet.queue_redraw()
 
 
+## Da collegare al segnale look_chosen della schermata della squadra, che arriva prima della classe.
+func on_look_chosen(look: TamerLook) -> void:
+	_look = look
+
+
 ## Da collegare al segnale class_chosen della schermata della squadra.
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_class_name = tamer_class.display_name if tamer_class != null else ""
-	_stage.wear(tamer_class)
+	_stage.wear(_look, tamer_class)
 
 
 ## Da collegare ai segnali run_clock_changed e run_ended della partita.

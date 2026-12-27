@@ -46,7 +46,7 @@ func _ready() -> void:
 	_fire.face(config.shot.turn)
 	_tamer = DuelTamer.new()
 	_world.add_child(_tamer)
-	_tamer.dress(null, config.clearing.tamer_height, config.tamer_at, config.clearing)
+	_tamer.dress(null, null, config.clearing.tamer_height, config.tamer_at, config.clearing)
 	_tamer.face(maxf(config.shot.tilt, 0.0), config.shot.turn)
 	# Al fuoco non sta in guardia: sta come nella partita quando si ferma.
 	var model: TamerModel = _tamer.model()
@@ -74,9 +74,9 @@ func _process(delta: float) -> void:
 
 # --- Aprire e guardare --------------------------------------------------------------------
 
-func wear(tamer_class: ClassData) -> void:
-	if tamer_class != null and tamer_class.tamer_model != null:
-		_tamer.model().wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+## Quello che ha scelto nel guardaroba, sopra gli abiti della classe.
+func wear(look: TamerLook, tamer_class: ClassData) -> void:
+	_tamer.model().wear_look(look, tamer_class)
 
 
 ## La squadra di adesso, ognuno al suo posto, e quello da guardare già davanti.

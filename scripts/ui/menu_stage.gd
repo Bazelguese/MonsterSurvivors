@@ -62,10 +62,9 @@ func _process(delta: float) -> void:
 		_strips[k].advance(delta, config.follow, _clock)
 
 
-## La testa della classe scelta.
-func wear(tamer_class: ClassData) -> void:
-	if tamer_class != null and tamer_class.tamer_model != null:
-		_tamer.wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
+## Quello che ha scelto nel guardaroba, sopra gli abiti della classe.
+func wear(look: TamerLook, tamer_class: ClassData) -> void:
+	_tamer.wear_look(look, tamer_class)
 
 
 ## Una pagina: le strisce si srotolano da capo. Se cambia la disposizione il domatore passa

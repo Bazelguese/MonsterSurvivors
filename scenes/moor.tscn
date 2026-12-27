@@ -1319,6 +1319,7 @@ chart = ExtResource("chart")
 [connection signal="map_wanted" from="PauseMenu" to="ZonesMap" method="on_map_wanted"]
 [connection signal="back_wanted" from="ZonesMap" to="PauseMenu" method="back"]
 [connection signal="moved" from="ZonesMap" to="Sounds" method="on_menu_moved"]
+[connection signal="look_chosen" from="SquadSelect" to="ZonesMap" method="on_look_chosen"]
 [connection signal="class_chosen" from="SquadSelect" to="ZonesMap" method="on_class_chosen"]
 [connection signal="run_clock_changed" from="RunSystem" to="ZonesMap" method="on_run_clock_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesMap" method="on_tamer_position_changed"]

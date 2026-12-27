@@ -38,6 +38,7 @@ var _owners: PackedInt32Array = PackedInt32Array()
 var _shown: Array[CampMonster] = []
 var _at: int = 0
 var _is_open: bool = false
+var _look: TamerLook
 var _age: float = 0.0
 var _mouse: Vector2 = Vector2.INF
 # I comandi in fondo che si possono premere col mouse: dove, e cosa fanno.
@@ -195,8 +196,13 @@ func buttons() -> Array[Array]:
 
 # --- Collegamenti ---------------------------------------------------------------------------
 
+## Da collegare al segnale look_chosen della schermata della squadra, che arriva prima della classe.
+func on_look_chosen(look: TamerLook) -> void:
+	_look = look
+
+
 func on_class_chosen(tamer_class: ClassData) -> void:
-	_stage.wear(tamer_class)
+	_stage.wear(_look, tamer_class)
 
 
 ## Da techniques_ready e techniques_changed della squadra: chi c'è e con che mosse. Le mosse sono

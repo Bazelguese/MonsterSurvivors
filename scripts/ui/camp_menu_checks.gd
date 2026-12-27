@@ -6,7 +6,7 @@ extends Node
 ##   --class=0|1|2      Specialista, Stratega, Cacciatore
 ##   --tour             il giro della pagina, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 45
+const EXPECTED: int = 46
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
@@ -66,6 +66,9 @@ func _run() -> void:
 
 func _start() -> void:
 	await _frames(5)
+	# Il Cacciatore si prova vestito dal guardaroba.
+	if _class == 2:
+		SquadSelect._look.put_all(($Main/SquadSelect as SquadSelect).wardrobe.sets[5])
 	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER]:
 		await _key(code)
 	await _frames(40)
@@ -87,6 +90,8 @@ func _open_and_close() -> void:
 			if sent["name"] == told.get_name() and (sent["args"] as Array).size() != (link["callable"] as Callable).get_argument_count():
 				wrong.append("%s" % told.get_name())
 	_check(wrong.is_empty() and _camp.get_incoming_connections().size() >= 18, "tutti i segnali che la riempiono combaciano", wrong)
+	var worn: Array = [_tamer._model, _pause.stage()._tamer, _camp.stage()._tamer.model(), ($Main/ZonesMap as ZonesMap)._tamer].map(func(model: TamerModel) -> int: return model.triangles())
+	_check(worn.min() == worn.max(), "il domatore di pausa, mappa e bivacco indossa quello che indossa giocando", worn)
 	await _open()
 	_check(_camp.is_open() and _camp.visible and _pause.page() == PauseMenu.Page.SQUAD and _time.sim_speed == 0.0, "dalla pausa, la terza voce la apre, col gioco fermo")
 	await _frames(30)

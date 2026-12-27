@@ -840,6 +840,7 @@ opened ZonesLair ZonesReveal on_lair_opened
 map_wanted PauseMenu ZonesMap on_map_wanted
 back_wanted ZonesMap PauseMenu back
 moved ZonesMap Sounds on_menu_moved
+look_chosen SquadSelect ZonesMap on_look_chosen
 class_chosen SquadSelect ZonesMap on_class_chosen
 run_clock_changed RunSystem ZonesMap on_run_clock_changed
 position_changed Tamer ZonesMap on_tamer_position_changed
