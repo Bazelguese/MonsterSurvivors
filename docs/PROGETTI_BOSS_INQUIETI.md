@@ -2,7 +2,9 @@
 
 Chiesti da Davide il 2026-12-26, dopo i primi sei (`docs/PROGETTI_BOSS.md`), che gli sono piaciuti molto: "vorrei che me ne facessi altre non gore. [...] un conto è qualcosa di inquietante e horror, un conto è qualcosa di gore, non vorrei rischiare di eccedere quando magari potrebbe risultare solo gratuito".
 
-**Stato: tutto da scegliere.** Nomi, storie, posti, elementi e regole sono proposte di Claude. Le figure sono bozze in 3D fotografate nella radura del duello; nel gioco non è cambiato niente. I primi sei restano da parte com'erano.
+**Scelta di Davide, 2026-12-27: "Mi piace la giostra e le maschere, gli altri no".** Di questi sei restano La Giostra e Il Coro. Il Fedele, La Sottana, L'Esca e La Veglia sono scartati (restano qui solo come memoria).
+
+**Stato: i due scelti sono ancora bozze.** Nomi, storie, posti, elementi e regole sono proposte di Claude. Le figure sono bozze in 3D fotografate nella radura del duello; nel gioco non è cambiato niente. I primi sei restano da parte com'erano.
 
 Tavole in `docs/bozze/boss_inquieti/` (`insieme.jpg` li mostra tutti dalla stessa camera).
 
@@ -137,7 +139,7 @@ I posti sono sempre quattro in tutto, gli stessi per cui sono in lizza i primi s
 
 **Rischio.** Un volto sciolto è quello che più si avvicina al limite del "troppo". È cera, senza niente sotto; se dà fastidio lo stesso, si può tenere la candela in cima e togliere il volto, lasciando solo due occhi.
 
-## Il parere di Claude
+## Il parere di Claude (scritto prima della scelta di Davide)
 
 - **I più forti: L'Esca, La Sottana, Il Fedele.** L'Esca è quella più legata a questo gioco: usa la tua stessa figura contro di te, e in un altro gioco non funzionerebbe uguale. La Sottana ha il momento di metà vita migliore di tutti e dodici. Il Fedele è il più semplice da dire e il più difficile da dimenticare.
 - **La Giostra** è quella che spiega meglio la sua regola (tre lampade, tre cariche), ma è un oggetto: dipende da quanto vuoi allargare il tuo mondo.

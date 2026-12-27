@@ -5115,4 +5115,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: Il Fedele, La Sottana, L'Esca, Il Coro, La Giostra, La Veglia. Niente sangue, ferite o corpi rotti. Ragionamento in `docs/PROGETTI_BOSS_INQUIETI.md`, tavole in `docs/bozze/boss_inquieti/`. I primi sei restano com'erano; nel gioco non è cambiato niente.
 - La regola con cui sono fatti (di Claude): il gore mostra tutto, l'inquietante nasconde qualcosa. Ognuno ha una cosa che non si vede mai per intero.
 - Scelte di Claude, tutte da confermare: nomi, storie, posti, elementi e regole nuove.
-- Aperto: quali tenere, fra tutti e dodici. Restano bozze ferme, più pesanti del tetto di 5000 triangoli, mai viste nella tana.
+- Scelto da Davide, 2026-12-27: "Mi piace la giostra e le maschere, gli altri no". Restano La Giostra e Il Coro, gli altri quattro di questa famiglia sono scartati.
+- Aperto: quali tenere dei primi sei, e quale dei due si fa per primo. Restano bozze ferme, più pesanti del tetto di 5000 triangoli, mai viste nella tana.
