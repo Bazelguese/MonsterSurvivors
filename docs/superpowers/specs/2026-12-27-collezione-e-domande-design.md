@@ -1,6 +1,6 @@
 # Le domande, la partenza da soli e la collezione: progetto
 
-**Stato: da approvare.** Idea di Davide (2026-12-27), scritta da Claude. **È lavoro per dopo la fase 3** (`CLAUDE.md`): approvarlo non vuol dire cominciarlo. Chi ha deciso cosa: `[D]` Davide, `[P]` proposta di Claude che Davide ha visto e non ha corretto, `[C]` scelta di Claude che Davide legge qui per la prima volta. Tutti i numeri sono segnaposto.
+**Stato: approvato da Davide il 2026-12-27** ("Approvo il progetto"). Idea sua, scritta da Claude. **È lavoro per dopo la fase 3** (`CLAUDE.md`): si comincia quando lo dice lui. Chi ha deciso cosa: `[D]` Davide, `[P]` proposta di Claude che Davide ha visto e non ha corretto, `[C]` scelta di Claude, letta da Davide per la prima volta in questo documento e approvata con lui. Tutti i numeri sono segnaposto.
 
 ## Perché
 
@@ -119,7 +119,7 @@ Dopo, i compagni arrivano da dove arrivano già: guardiani, élite vaganti ed ev
 | Cosa | Le strade | Scelta |
 | --- | --- | --- |
 | Come si comincia | Da soli · con la squadra offerta come oggi | Da soli, Davide |
-| Il primo compagno | **Tre tracce**: prima scelta tua, più lavoro · Un incontro solo: semplice, ma non scegli · Nessun aiuto: puro, ma i primi minuti hanno poche combinazioni | Tre tracce: consigliata da Claude, Davide non ha obiettato. Da confermare qui |
+| Il primo compagno | **Tre tracce**: prima scelta tua, più lavoro · Un incontro solo: semplice, ma non scegli · Nessun aiuto: puro, ma i primi minuti hanno poche combinazioni | Tre tracce: consigliata da Claude, confermata da Davide approvando il documento |
 | Di chi è la voce | Del boss, che al duello rifà la prima domanda · non si sa mai | Non si sa mai, Davide |
 | Come si sblocca | Basta il patto · prima un'impresa, come in PokeBonk | Basta il patto, Davide |
 

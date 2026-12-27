@@ -5542,4 +5542,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Idea di Davide: un mostro catturato resta e ci si comincia la partita dopo; si parte con un mostro solo; il gioco si apre con delle domande ("Ami qualcuno in questo mondo?") che decidono la sciarpa e i mostri fra cui scegliere. Decisi da lui: si parte da soli, non si sa mai di chi è la voce, basta il patto.
 - Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
-- Aperto: l'ok di Davide sul documento; si costruisce solo dopo la fase 3.
+- Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
+- Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
