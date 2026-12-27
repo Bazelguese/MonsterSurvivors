@@ -55,7 +55,7 @@ Gate per passare alla fase 3 (alleggerito da Davide il 2026-12-03): Davide gioca
 
 Fase successiva:
 
-- **La collezione e le domande** (meta-progressione; progetto approvato da Davide il 2026-12-27, `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, passi Q1-Q5): domande all'apertura che decidono sciarpa e primo mostro, partenza con un mostro solo, tre tracce per il primo compagno, linee prese col patto che restano per sempre. **Niente è costruito: si comincia quando lo dice Davide.**
+- **La collezione e le domande** (meta-progressione; progetto approvato da Davide il 2026-12-27, `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, passi Q1-Q5): domande all'apertura che decidono sciarpa e primo mostro, partenza con un mostro solo, tre tracce per il primo compagno, linee prese col patto che restano per sempre. **Q1, partire da soli, si fa adesso come prova a parte** (deciso da Davide il 2026-12-27: "per ora mettilo come test, per le prove continuo a giocare con la squadra"): il gioco si apre sempre con la squadra offerta e la partita di sempre non cambia. Piano da approvare in `docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md`: **non si costruisce prima del suo sì, e Q2-Q5 aspettano**.
 - **Poi:** decisione su pagina Steam e demo.
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".

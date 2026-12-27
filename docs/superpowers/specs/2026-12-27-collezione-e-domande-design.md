@@ -1,6 +1,6 @@
 # Le domande, la partenza da soli e la collezione: progetto
 
-**Stato: approvato da Davide il 2026-12-27** ("Approvo il progetto"). Idea sua, scritta da Claude. **È lavoro per dopo la fase 3** (`CLAUDE.md`): si comincia quando lo dice lui. Chi ha deciso cosa: `[D]` Davide, `[P]` proposta di Claude che Davide ha visto e non ha corretto, `[C]` scelta di Claude, letta da Davide per la prima volta in questo documento e approvata con lui. Tutti i numeri sono segnaposto.
+**Stato: approvato da Davide il 2026-12-27** ("Approvo il progetto"). Idea sua, scritta da Claude. **Q1 si fa subito, ma come prova a parte** (Davide, 2026-12-27: "per ora mettilo come test, per le prove continuo a giocare con la squadra"): la partita di sempre resta con la squadra offerta. Gli altri passi si cominciano quando lo dice lui. Chi ha deciso cosa: `[D]` Davide, `[P]` proposta di Claude che Davide ha visto e non ha corretto, `[C]` scelta di Claude, letta da Davide per la prima volta in questo documento e approvata con lui. Tutti i numeri sono segnaposto.
 
 ## Perché
 

@@ -5544,3 +5544,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: `docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, con la bozza delle domande e i passi Q1-Q5. Niente codice.
 - Davide: "Approvo il progetto" (2026-12-27), tre tracce comprese.
 - Aperto: i testi delle domande si rileggono con lui al passo Q4; si costruisce dopo la fase 3, o quando lo dice lui.
+- Davide: "per ora mettilo come test, per le prove continuo a giocare con la squadra" (2026-12-27). Q1 diventa una scena a parte, aperta con O; la partita di sempre non cambia. Piano scritto in `docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md`, da approvare; niente codice ancora.
