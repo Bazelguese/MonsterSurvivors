@@ -99,8 +99,8 @@ button,input{font:inherit;color:inherit}
 /* Il riquadro del mostro: sempre quadrato e grande uguale, qualunque mostro e stadio.
    Dentro, la stessa "finestra" della camera che ha filmato le ossa: il disegno intero occupa 1/room del
    lato (--r), centrato, coi piedi all'81%; le animazioni occupano tutto il riquadro.
-   Ogni stadio cresce attorno ai piedi di --g (GROW): stadio 3 al massimo 1,11, se no l'attacco esce. */
-.stage{--k:6px;--r:.625;position:relative;display:block;width:min(100%,380px);aspect-ratio:1;margin:10px auto 0;padding:0;border:0;overflow:hidden;cursor:pointer;
+   Ogni stadio cresce attorno ai piedi di --g (GROW), al massimo quanto lascia il suo attacco più largo (con room 1,8: stadio 1 1,04, stadio 2 1,01, stadio 3 1,14). */
+.stage{--k:6px;--r:.5556;position:relative;display:block;width:min(100%,380px);aspect-ratio:1;margin:10px auto 0;padding:0;border:0;overflow:hidden;cursor:pointer;
  background:#1b1438 url(stage.jpg) center/cover;box-shadow:inset 0 0 0 3px #0b0820}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,transparent 45%,rgba(8,5,22,.55) 100%)}
 .shadow{position:absolute;left:50%;top:calc(50% + var(--r)*50% - 3%);width:calc(var(--r)*60%*var(--g,1));height:6%;background:rgba(5,3,15,.6);border-radius:50%;transform:translateX(-50%)}
@@ -234,7 +234,7 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Le 8 linee già nel gioco (dalla 1 alla 8) si muovono col loro scheletro, da ferme e nell'attacco, come nel duello, e mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Nella scheda A, Invio o un clic sul mostro lo fanno attaccare. Chi ha il segno "Si muove con le ossa" si muove col suo scheletro, da fermo e nell'attacco, come nel gioco; gli altri fanno uno scatto. Le 8 linee già nel gioco (dalla 1 alla 8) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -321,9 +321,9 @@ function gameInfo(L){
  return h;
 }
 
-const ROOM=1.6;
+const ROOM=1.8;
 // Quanto è grande ogni stadio (lo stadio 2 è la misura di riferimento).
-const GROW={1:.68,2:.9,3:1.08};
+const GROW={1:.71,2:.94,3:1.13};
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const idleSrc=(L,st)=>L.idle&&L.idle.includes(st)&&!still()?`idle/${L.sprite}_${st}.webp`:`sprites/${L.sprite}_${st}.png`;
 // L'attacco: il filmato si scarica una volta e si fa ripartire da capo a ogni clic (un indirizzo nuovo
