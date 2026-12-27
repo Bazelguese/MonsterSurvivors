@@ -5225,3 +5225,25 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: Fuoco e morso 121 su 121; colpi legati, orda, duello (tutte le coreografie, interventi, schermate), quattro boss, brughiera (43 gruppi), canyon (mira, mosse, squadra e oggetti, 144). Il duello con mostri di livello 12 dura 8, 7 e 5 giri con 2, 3 e 4 mostri, e si vince quasi sempre. Le otto mosse guardate filmate, nell'orda e nel duello. Il controllo della telecamera a Focus riaperto (`test_burst_exit`) ogni tanto sbaglia di un centesimo di schermo, secondo dove si trova il lemure: succedeva già prima.
 - Da tenere d'occhio: con meno mosse da usare in difesa, una delle tre squadre vere salvate (furetto, colibrì, tartaruga e tasso) ora vince contro Rampasso, Squalo e Sfinge il 50%, il 65% e l'80% delle volte invece del 100% (20 duelli a boss, giocati da soli). Le altre due sono uguali a prima. La forza del boss si rimisura a N7 finito, perché anche gli altri elementi perderanno mosse di difesa.
 - Aperto: il giudizio di Davide sul Fuoco. Poi l'Acqua.
+
+## 2026-12-27 — Set del domatore, P1: i temi Corvi e Abissi
+
+- Deciso da Davide: ogni set diventa un tema da tre ("3 set corvo, 3 abissali"), e restano pezzi di equipaggiamento, non personaggi diversi: sotto si riconosce il domatore. Elenco e passi P1-P6 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
+- Fatto: Gazza, Corvo d'ossa, Pesce lanterna, Naufragio (viso di sempre scoperto in tutti e quattro). Guardaroba con una riga per tema, che si scorre col cursore o con la rotella. I set di prima sono identici: cambiano solo l'ordine e il tema scritto nei dati.
+- Verificato: guardaroba 52, camerino (pezzi e sagome) 191, stoffa dei quattro vestiti, domatore in partita e nel duello, partenza, squadra offerta, shader: 0 sbagliati.
+- Aperto: giudizio di Davide su P1, poi P2 (Bosco e Forgia). Sblocco dei set e salvataggio della scelta fermi finché non lo chiede.
+
+- Giudizio di Davide su P1: "non mi fanno impazzire, mi sembrano reskin, non hanno nulla di nuovo/diverso soprattutto nelle forme". Aveva ragione: stesso cappotto per tutti e quattro, sagoma uguale a quella di sempre all'85-93% dal collo in giù.
+- Fatto: sei volumi grezzi senza cappotto (Gazza ladra, Nido, Corvo d'ossa, Pesce lanterna, Relitto, Paguro), 60-71% dal collo in giù. Solo foto da far scegliere: non sono nel gioco.
+- Aperto: quali due per tema; poi si modellano, si dipingono e si provano. La PR 164 resta in bozza coi set vecchi finché non sono sostituiti.
+- Giudizio di Davide sui sei volumi: "sono set di armature, roba di equip, ti sembra? Il gioco sta in uno strano connubio tra dark fantasy e urban dalle tinte cupe... qualcosa di più coerente e logico". Scritto come regola in spec e `CLAUDE.md`.
+- Fatto: quattro bozze di equipaggiamento (Gazza, Ossario, Fondale, Arpione) in `docs/bozze/set_domatore/`, fuori dal gioco. Aspettano il suo giudizio.
+- Davide: "per ora lasciamo stare": i quattro set bocciati sono stati tolti dal gioco, che torna ai dodici di prima. Restano le regole e le bozze.
+
+## 2026-12-27 — La seduta in sella
+
+- Chiesto da Davide: "vorrei che regolassi bene la seduta quando è in sella, attualmente non mi piace". Guardando com'era: stava sempre a metà del riquadro del disegno, quindi galleggiava o copriva il muso, si girava di fronte andando su e giù, e la posa sembrava in piedi.
+- Fatto: ogni stadio degli otto mostri ha segnato nel disegno il punto della schiena (`saddle_point`); il domatore è posato lì, di profilo come il mostro, inclinato e molleggiato con lui. Due pose nuove: al galoppo proteso in avanti, da fermo dritto che si guarda attorno. Il cappotto cade sulla groppa e lascia vedere le gambe.
+- Trovato strada facendo: senza nemici alcuni mostri, quando si scendeva, restavano fermi dentro il domatore; ora si spostano di lato.
+- Verificato: prova nuova `test_saddle` (24 disegni in sei versi, 124 controlli) e guardata a occhio; le gambe non bucano il cappotto con nessuno dei quindici vestiti, neanche al galoppo coi sobbalzi (prima la prova misurava la sella solo da ferma); partita, duello, guardaroba, sella, andature, strada, carica e gigante senza errori.
+- Aperto: il giudizio di Davide giocando. Coi mostri a ossa (altra sessione) il punto va chiesto all'osso: scritto in `CLAUDE.md`.

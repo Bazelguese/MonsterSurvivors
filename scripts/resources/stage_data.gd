@@ -50,6 +50,10 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## (0, 0) = nessun bagliore.
 @export var hunger_glow_point: Vector2 = Vector2.ZERO
 
+## In sella (brughiera): dove si siede il domatore nel disegno di questo stadio, come
+## ardor_glow_point: il punto della schiena su cui poggia. (0, 0) = a metà del riquadro.
+@export var saddle_point: Vector2 = Vector2.ZERO
+
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE
 ## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro.
