@@ -5560,3 +5560,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Con la vena del sonno esce intontito, invece di dormire. I numeri della battaglia non cambiano.
 - Verificato: gruppi nuovi `entrance` ed `entrance_skip` di `test_zones_checks` (saltata o guardata, tutti finiscono negli stessi posti); guardata in tutte e tre le tane, con 2, 3 e 4 mostri, nelle tre ore del giorno.
 - Aperto: il giudizio di Davide sulla scena e sui suoni, e gli fps sul suo PC. Poi E2 (dall'orda al duello) ed E3 (alle 20:00).
+
+## 2026-12-27 — Dall'orda al duello (passo E2)
+
+- E1 approvato da Davide dopo il video: "Bellissimo bravo".
+- Fatto E2, dalla tavola approvata: all'ultima tacca il boss crolla e l'onda fa volare via tutta l'orda; restano loro davanti a lui, spento; gli occhi si riaccendono a maschera chiusa; la telecamera gli finisce negli occhi e da lì, senza nero, si è già nel duello, col boss a terra nella stessa posa. Circa 7 secondi (la tavola diceva 6), Invio la salta.
+- Se ne restavano pochi, per la caduta l'orda accorre: almeno 90, solo da vedere (scelta di Claude: nella tavola volano via in tanti). Non danno esperienza.
+- Trovato guardando le foto: a gioco fermo le schegge degli attacchi restavano appese davanti alla telecamera, e le carte di un livello preso con l'ultima raffica si aprivano sopra la scena. Ora gli effetti spariscono nelle due scene, e le carte si scelgono prima della caduta.
+- Un movimento nuovo del boss (`stir`), due suoni. I numeri di battaglia e duello non cambiano; arena e canyon aprono il duello come prima.
+- Verificato: gruppi nuovi `fall` e `fall_skip`, il viaggio intero coi tasti, foto nelle tre tane con 2, 3 e 4 mostri.
+- Aperto: il giudizio di Davide e gli fps sul suo PC durante le scene. Poi E3 (versione corta alle 20:00 e prova generale).

@@ -262,10 +262,10 @@ void fragment() {
 	float flicker = sin(anim_time * BURN_FLICKER_SPEED + instance_seed) * BURN_FLICKER;
 	vec3 overlay = vec3(0.0);
 	bool covered = false;
-	if ((status & STATUS_TERROR_BIT) != 0) {
+	if ((status & STATUS_TERROR_BIT) != 0 && icons_off < 0.5) {
 		covered = bang(UV, overlay);
 	}
-	if (status != 0 && !covered) {
+	if (status != 0 && !covered && icons_off < 0.5) {
 		covered = state_tiles(UV, status, flicker, overlay);
 	}
 	if (mark > 0 && !covered && icons_shown > 0.5) {

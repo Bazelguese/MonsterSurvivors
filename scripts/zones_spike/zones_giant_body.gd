@@ -5,8 +5,10 @@ extends Node3D
 ## punto da colpire e ci cala la mano, che resta lì finché non la libera. Solo disegno: dove e quando
 ## colpisce non lo decide lui. Lo crea ZonesGiantView.
 
-## Nella scena dell'ingresso una mano si è piantata a terra, forte tanto (1 = il colpo).
+## In una scena (ZonesEntrance) una mano si è piantata a terra, forte tanto (1 = il colpo, o lui che cade).
 signal planted(strength: float)
+## Dove sono i suoi occhi, a ogni fotogramma.
+signal eyes_moved(at: Vector3)
 
 ## Sotto questa distanza (unità) e questo angolo (gradi) è già al suo posto.
 const THERE: float = 0.4
@@ -15,6 +17,10 @@ const FACING: float = 3.0
 const HAND_STAYS: float = 0.16
 ## Nell'ingresso, cosa fa finito un movimento.
 const FOLLOWS: Dictionary[StringName, StringName] = {BossModel.ARISE: BossModel.LOOM, BossModel.COMMAND: &"ready_slamL"}
+## Da spento va piano così.
+const SPENT_PACE: float = 0.1
+## Gli occhi che si spengono e si riaccendono: tanti (DuelBoss conta uguale).
+const EYES: float = 9.0
 const FLASH_SECONDS: float = 0.22
 const FLASH: float = 0.55
 ## Quanto lo scuote una mossa che gli prende la mano, in unità.
@@ -60,6 +66,8 @@ var _jolt: float = 0.0
 ## La scena dell'ingresso: quante mani si sono già piantate, e se il corpo è già uscito.
 var _hands: int = 0
 var _is_out: bool = false
+## Quanto sono accesi i suoi occhi (0-1): caduto si spegne, e quasi non si muove più.
+var _lit: float = 1.0
 
 
 func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
@@ -121,7 +129,9 @@ func _process(delta: float) -> void:
 			if _length - _left > HAND_STAYS:
 				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
 	_place()
-	_model.advance(sim)
+	_model.advance(sim * lerpf(SPENT_PACE, 1.0, _lit))
+	var eyes: PackedVector3Array = _model.eyes()
+	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
 	if _phase == ZonesGiant.Phase.ENTERING:
 		_break_ground()
 	_model.paint(&"flash", _flash * FLASH)
@@ -165,7 +175,7 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 	_left = seconds
 	_start = _stand
 	_start_yaw = _yaw
-	if before == ZonesGiant.Phase.STUCK:
+	if before == ZonesGiant.Phase.STUCK and phase != ZonesGiant.Phase.SPENT or before == ZonesGiant.Phase.SPENT:
 		_crater.close()
 	match phase:
 		ZonesGiant.Phase.DOZING:
@@ -196,7 +206,7 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 			_model.fall()
 
 
-# --- L'ingresso (ZonesEntrance) -------------------------------------------------------------
+# --- Le scene (ZonesEntrance) -------------------------------------------------------------
 
 ## Sta lì girato verso way, e da adesso fa quel movimento, cominciando da from secondi.
 func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
@@ -211,9 +221,19 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	else:
 		# Le lastre ricadono: davanti al volto coprirebbero.
 		_crater.close()
-	_model.play(movement)
+	if movement == BossModel.FALL:
+		_model.reset()
+		_model.fall()
+	else:
+		_model.play(movement)
 	_place()
 	_model.advance(from)
+
+
+## Quanto sono accesi gli occhi: 0 = spento, 1 = tutti. Si riaccendono per primi quelli del volto.
+func light_eyes(lit: float) -> void:
+	_lit = lit
+	_model.paint(&"eyes_out", EYES * (1.0 - lit))
 
 
 ## Cala la mano su quel punto fra seconds secondi.
@@ -329,6 +349,8 @@ func _on_landed(id: StringName, _where: Vector3) -> void:
 			_crater.open(terrain, _stand, config.giant_rise_radius * 0.6, _data.lair_slabs * 2, _data.lair_crater.y * 1.4, _data.lair_ground_color, 2.0)
 		BossModel.FALL:
 			_burst(_stand, Vector3.ZERO)
+			_crater.open(terrain, _stand, config.giant_rise_radius * 0.6, _data.lair_slabs * 2, _data.lair_crater.y, _data.lair_ground_color)
+			planted.emit(1.0)
 		BossModel.WAKE, BossModel.ROAR:
 			pass
 		_:

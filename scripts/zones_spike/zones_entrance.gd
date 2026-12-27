@@ -1,10 +1,11 @@
 class_name ZonesEntrance
 extends Node
-## Il regista della scena in cui il boss entra nella tana (docs/superpowers/specs/2026-12-27-ingresso-boss-design.md,
-## passo E1). ZonesGiant la chiede quando si è scesi; lui porta telecamera, domatore, mostri, orda e boss di
+## Il regista delle due scene del boss nella tana (docs/superpowers/specs/2026-12-27-ingresso-boss-design.md):
+## quando entra (E1), e quando cade e si passa al duello (E2). ZonesGiant le chiede; lui porta telecamera, domatore, mostri, orda e boss di
 ## inquadratura in inquadratura, e alla fine glielo dice. Il gioco intanto è fermo: chi si deve muovere
 ## riceve da qui la velocità (pace_wanted). Saltata o no, lascia tutti negli stessi posti. Parla solo a segnali;
-## la luce, la sciarpa e le scritte sono di ZonesEntranceView.
+## la luce, la sciarpa e le scritte sono di ZonesEntranceView. Finita la caduta non lascia andare niente: sullo
+## schermo resta l'ultima inquadratura, e il duello riparte da lì (DuelGate).
 
 signal staged_changed(active: bool)
 ## La velocità per chi si vede vivo nella scena (collegato a on_sim_speed_changed).
@@ -15,29 +16,46 @@ signal tamer_led(at: Vector2, way: Vector2, movement: StringName, speed: float, 
 signal squad_placed(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: bool)
 signal crowd_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: bool)
 signal crowd_unhushed
+## Lui è caduto qui, e l'orda vola via; e dopo non c'è più.
+signal crowd_swept(center: Vector2)
+signal crowd_gone
 signal boss_acted(movement: StringName, from: float, at: Vector2, way: Vector2)
 signal boss_slammed(at: Vector2, seconds: float, hand: String)
 signal boss_tinted(tint: Color)
+## Quanto sono accesi i suoi occhi (0-1).
+signal boss_eyes_lit(lit: float)
 signal music_hushed(active: bool, seconds: float)
 signal sound_wanted(sound: SoundData)
 signal shaken(amount: float)
 ## Per ZonesEntranceView: comincia un'inquadratura (moon = verso la luna, dalla telecamera); a che secondo
 ## ne è; la sciarpa è sparita; il nome; la scena è finita.
-signal shot_started(shot: ZonesShot, moon: Vector3)
+signal shot_started(shot: ZonesShot, moon: Vector3, home: Vector2)
 signal shot_moved(seconds: float)
 signal name_shown
 signal closed(at_once: bool)
 ## Per ZonesGiant: il boss è qui, si combatte.
 signal ended(at: Vector2)
+## La scena della caduta è cominciata: il duello è vicino. E finita: si può aprire.
+signal fall_started
+signal fall_ended
 
 @export var config: ZonesEntranceConfig
+## La scena in cui cade.
+@export var fall_config: ZonesEntranceConfig
 @export var terrain: TerrainData
 ## Spento, si passa subito alla fine: per le prove che parlano d'altro.
 @export var plays: bool = true
 
 ## Un fotogramma lento non fa saltare un pezzo di scena.
 const LONGEST_STEP: float = 0.1
+## Saltando la caduta, quanto si vede della fine.
+const LAST_GLANCE: float = 0.04
 
+## La scena che si gioca, e se è la caduta.
+var _now: ZonesEntranceConfig
+var _falls: bool = false
+## La caduta è finita ma tutto è ancora fermo lì.
+var _holds: bool = false
 var _home: Vector2 = Vector2.ZERO
 ## Verso il varco, e a destra guardando di là.
 var _way: Vector2 = Vector2.DOWN
@@ -47,6 +65,7 @@ var _at: float = 0.0
 var _age: float = 0.0
 var _done: Dictionary[StringName, bool] = {}
 var _tamer_acts: StringName = &""
+var _eyes: Vector3 = Vector3.ZERO
 
 
 func _process(delta: float) -> void:
@@ -55,12 +74,12 @@ func _process(delta: float) -> void:
 	var step: float = minf(delta, LONGEST_STEP)
 	_age += step
 	_at += step
-	var shot: ZonesShot = config.shots[_index]
+	var shot: ZonesShot = _now.shots[_index]
 	if _at < shot.seconds:
 		_follow(shot, false)
 		return
 	_at -= shot.seconds
-	if _index + 1 < config.shots.size():
+	if _index + 1 < _now.shots.size():
 		_start_shot(_index + 1)
 	else:
 		_finish(false)
@@ -74,7 +93,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
 		# Finché dura nessun tasto arriva al gioco; Invio la salta.
 		get_viewport().set_input_as_handled()
-		if event.is_action_pressed(&"ui_accept", false, true) and not event.is_action(&"focus") and _age >= config.skip_from:
+		if event.is_action_pressed(&"ui_accept", false, true) and not event.is_action(&"focus") and _age >= _now.skip_from:
 			_finish(true)
 
 
@@ -91,16 +110,31 @@ func shot_index() -> int:
 
 ## Da ZonesGiant: si è scesi, la tana è attorno a center.
 func on_entrance_wanted(center: Vector2) -> void:
+	_now = config
+	_falls = false
+	_begin(center)
+
+
+## Da ZonesGiant: le tacche sono piene, adesso cade.
+func on_fall_wanted(center: Vector2) -> void:
+	_now = fall_config
+	_falls = true
+	_begin(center)
+
+
+func _begin(center: Vector2) -> void:
 	_home = center
 	_way = center.direction_to(Vector2.ZERO)
 	_side = -_way.orthogonal()
 	_age = 0.0
-	if not plays or config == null or config.shots.is_empty():
+	if not plays or _now == null or _now.shots.is_empty():
 		_finish(true)
 		return
+	if _falls:
+		fall_started.emit()
 	staged_changed.emit(true)
 	pace_wanted.emit(1.0)
-	music_hushed.emit(true, config.hush_seconds)
+	music_hushed.emit(true, _now.hush_seconds)
 	_at = 0.0
 	_start_shot(0)
 
@@ -115,16 +149,28 @@ func on_sim_speed_changed(_sim_speed: float) -> void:
 func on_planted(strength: float) -> void:
 	if not is_playing():
 		return
-	sound_wanted.emit(config.slam_sound if strength >= 1.0 else config.plant_sound if strength > 0.0 else config.hand_sound)
+	sound_wanted.emit(_now.slam_sound if strength >= 1.0 else _now.plant_sound if strength > 0.0 else _now.hand_sound)
 	if strength > 0.0:
-		shaken.emit(config.shake * strength)
-	if strength >= 1.0:
+		shaken.emit(_now.shake * strength)
+	if _falls:
+		if strength >= 1.0:
+			crowd_swept.emit(boss_at())
+	elif strength >= 1.0:
 		# Il colpo è il segnale: la musica torna e l'orda parte.
-		music_hushed.emit(false, config.music_back_seconds)
+		music_hushed.emit(false, _now.music_back_seconds)
+
+
+## Dal corpo del boss: dove sono i suoi occhi.
+func on_eyes_moved(at: Vector3) -> void:
+	_eyes = at
 
 
 ## La partita è finita, o il duello è partito da solo.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	if _holds:
+		# Il duello non c'era (partita automatica): si vede il riepilogo.
+		_holds = false
+		_let_go(true)
 	_abort()
 
 
@@ -138,25 +184,32 @@ func _start_shot(index: int) -> void:
 	_index = index
 	_done.clear()
 	_tamer_acts = &""
-	var shot: ZonesShot = config.shots[index]
+	var shot: ZonesShot = _now.shots[index]
 	if shot.crowd_hole > 0.0:
 		crowd_hushed.emit(_home, shot.crowd_hole, _way, shot.crowd_lane, false)
 	if not shot.boss_move.is_empty():
 		boss_acted.emit(shot.boss_move, shot.boss_from, boss_at(), -_way)
 	boss_tinted.emit(Color(shot.boss_light, shot.boss_light, shot.boss_light * 1.1))
+	if shot.crowd_gone:
+		crowd_gone.emit()
 	if not shot.monsters.is_empty():
 		_place_squad(shot)
-	var eye: Vector3 = _spot(shot.look_from) + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.x))) * CameraConfig.eye_offset_for(shot.tilt.x, shot.distance.x)
+	var eye: Vector3 = _seen(shot, shot.look_from) + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.x))) * CameraConfig.eye_offset_for(shot.tilt.x, shot.distance.x)
 	if terrain != null:
 		eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)))
-	shot_started.emit(shot, (_spot(shot.moon_behind) - eye).normalized())
+	shot_started.emit(shot, (_spot(shot.moon_behind) - eye).normalized(), _home)
 	_follow(shot, true)
 
 
 func _follow(shot: ZonesShot, cut: bool) -> void:
 	var share: float = clampf(_at / shot.seconds, 0.0, 1.0)
 	_lead_tamer(shot, cut)
-	framed.emit(_spot(shot.look_from.lerp(shot.look_to, share)), lerpf(shot.tilt.x, shot.tilt.y, share), _turn_of(lerpf(shot.heading.x, shot.heading.y, share)),
+	if shot.eyes_shut != Vector2.ZERO:
+		boss_eyes_lit.emit(1.0 - smoothstep(shot.eyes_shut.x, shot.eyes_shut.y, _at))
+	elif shot.eyes_open != Vector2.ZERO:
+		boss_eyes_lit.emit(clampf(inverse_lerp(shot.eyes_open.x, shot.eyes_open.y, _at), 0.0, 1.0))
+	share = pow(share, shot.haste)
+	framed.emit(_seen(shot, shot.look_from.lerp(shot.look_to, share)), lerpf(shot.tilt.x, shot.tilt.y, share), _turn_of(lerpf(shot.heading.x, shot.heading.y, share)),
 			lerpf(shot.distance.x, shot.distance.y, share), shot.lens)
 	shot_moved.emit(_at)
 	if shot.crowd_stares_at >= 0.0 and _at >= shot.crowd_stares_at and _once(&"stare"):
@@ -164,9 +217,9 @@ func _follow(shot: ZonesShot, cut: bool) -> void:
 	if shot.sound != null and _at >= shot.sound_at and _once(&"sound"):
 		sound_wanted.emit(shot.sound)
 	if shot.scarf_torn_at > 0.0 and _at >= shot.scarf_torn_at and _once(&"scarf"):
-		sound_wanted.emit(config.snatch_sound)
-	if shot.slam_at > 0.0 and _at >= shot.slam_at - config.slam_seconds and _once(&"slam"):
-		boss_slammed.emit(_ground(shot.slam_spot), config.slam_seconds, config.hand)
+		sound_wanted.emit(_now.snatch_sound)
+	if shot.slam_at > 0.0 and _at >= shot.slam_at - _now.slam_seconds and _once(&"slam"):
+		boss_slammed.emit(_ground(shot.slam_spot), _now.slam_seconds, _now.hand)
 	if shot.name_at > 0.0 and _at >= shot.name_at and _once(&"name"):
 		name_shown.emit()
 
@@ -203,23 +256,39 @@ func _place_squad(shot: ZonesShot) -> void:
 
 # La fine, uguale per chi guarda e per chi salta: tutti al posto dell'ultima inquadratura.
 func _finish(at_once: bool) -> void:
+	if _falls:
+		_finish_fall(at_once)
+		return
 	_index = -1
-	if config == null or config.shots.is_empty():
+	if _now == null or _now.shots.is_empty():
 		ended.emit(boss_at())
 		return
-	var last: ZonesShot = config.shots[-1]
+	var last: ZonesShot = _now.shots[-1]
 	if at_once:
 		tamer_led.emit(_ground(last.tamer_to), _way.rotated(deg_to_rad(last.tamer_facing.y)), TamerModel.IDLE, 0.0, true)
 		_place_squad(last)
 		var hole: float = 0.0
-		for shot: ZonesShot in config.shots:
+		for shot: ZonesShot in _now.shots:
 			hole = shot.crowd_hole if shot.crowd_hole > 0.0 else hole
 		crowd_hushed.emit(_home, hole, _way, 0.0, true)
 		boss_acted.emit(BossModel.IDLE, 0.0, boss_at(), -_way)
-		music_hushed.emit(false, config.music_back_seconds)
+		music_hushed.emit(false, _now.music_back_seconds)
 	boss_tinted.emit(Color.WHITE)
 	_let_go(at_once)
 	ended.emit(boss_at())
+
+
+# La fine della caduta: chi salta vede per un attimo l'ultima inquadratura, che è quella da cui riparte il duello.
+func _finish_fall(at_once: bool) -> void:
+	if at_once and is_playing():
+		var last: ZonesShot = _now.shots[-1]
+		_at = maxf(_at, last.seconds - LAST_GLANCE) if _index == _now.shots.size() - 1 else last.seconds - LAST_GLANCE
+		if _index < _now.shots.size() - 1:
+			_start_shot(_now.shots.size() - 1)
+		return
+	_holds = is_playing()
+	_index = -1
+	fall_ended.emit()
 
 
 # La partita è finita sotto la scena: si lascia tutto com'è.
@@ -227,7 +296,7 @@ func _abort() -> void:
 	if not is_playing():
 		return
 	_index = -1
-	music_hushed.emit(false, config.music_back_seconds)
+	music_hushed.emit(false, _now.music_back_seconds)
 	_let_go(true)
 
 
@@ -243,7 +312,7 @@ func _let_go(at_once: bool) -> void:
 
 ## Dove sta il boss alla fine della scena.
 func boss_at() -> Vector2:
-	return _home + _way * (config.boss_ahead if config != null else 0.0)
+	return _home + _way * (_now.boss_ahead if _now != null else 0.0)
 
 
 # Da "contato dal centro della tana" al mondo.
@@ -253,6 +322,14 @@ func _ground(spot: Vector2) -> Vector2:
 
 func _spot(at: Vector3) -> Vector3:
 	return TerrainData.ground(terrain, _ground(Vector2(at.x, at.z)), at.y)
+
+
+# Il punto guardato: contato dal centro della tana, o dai suoi occhi.
+func _seen(shot: ZonesShot, at: Vector3) -> Vector3:
+	if not shot.on_eyes:
+		return _spot(at)
+	var flat: Vector2 = _side * at.x + _way * at.z
+	return _eyes + Vector3(flat.x, at.y, flat.y)
 
 
 func _turn_of(heading: float) -> float:

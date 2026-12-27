@@ -1097,7 +1097,31 @@ def lair_slam():
     return finish(room(np.tanh((thud * 1.5 + body * 0.8 + crack * 0.7) * 1.5) + dirt * 0.7 + rocks(t, 20, 987, start_at=0.08) * 0.45, size=1.9, mix=0.3, tail=0.9))
 
 
+def lair_stir():
+    """Brughiera, il boss creduto finito: uno schiocco d'ossa, il volto è su, e gli occhi si accendono."""
+    t = seconds(1.5)
+    total = np.zeros(t.size)
+    for at, freq, loud in ((0.02, 230.0, 1.0), (0.09, 170.0, 0.7), (0.2, 300.0, 0.35)):
+        part = seconds(0.4)
+        crack = bandpass(noise(part.size, 990 + int(freq)), freq * 2.0, freq * 16.0) * envelope(part, 0.001, 0.016) + triangle(glide(part, freq, freq * 0.5)) * envelope(part, 0.001, 0.06)
+        total = total + place(1.5, crack, at) * loud
+    glow = np.clip((t - 0.06) / 0.3, 0.0, 1.0) * np.clip((1.45 - t) / 1.0, 0.0, 1.0)
+    burn = lowpass(saw(np.full(t.size, 58.3), harmonics=14) + saw(np.full(t.size, 61.7), harmonics=14), 260.0 + 1500.0 * glow) * glow * 0.5
+    return finish(room(np.tanh(total * 1.2 + burn), size=1.5, mix=0.3, tail=0.4))
+
+
+def lair_eyes():
+    """Brughiera, dentro gli occhi del boss: tutto corre in avanti e si tronca, un attimo prima del duello."""
+    t = seconds(0.78)
+    rush = np.clip(t / 0.74, 0.0, 1.0) ** 2.4 * np.clip((0.775 - t) / 0.02, 0.0, 1.0)
+    air = bandpass(noise(t.size, 993), 200.0 + 900.0 * rush, 1200.0 + 6000.0 * rush)
+    tone = saw(glide(t, 55.0, 165.0), harmonics=12) + saw(glide(t, 58.0, 174.0), harmonics=12)
+    return finish(np.tanh((air * 1.2 + lowpass(tone, 300.0 + 2400.0 * rush) * 0.7) * rush * 1.8), fade=0.004)
+
+
 SOUNDS = {
+    "lair_stir": lair_stir,
+    "lair_eyes": lair_eyes,
     "lair_rise": lair_rise,
     "lair_breath": lair_breath,
     "lair_order": lair_order,

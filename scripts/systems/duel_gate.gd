@@ -34,6 +34,10 @@ signal duel_announced(seconds: float)
 signal duel_skipped
 
 const DAMAGE_UPGRADE: StringName = &"damage"
+## Un annuncio più corto di così vuol dire: si passa subito, senza nero né suono.
+const AT_ONCE: float = 0.2
+## Quanto si aspetta allora: il tempo di vedere l'ultimo fotogramma.
+const LAST_LOOK: float = 0.03
 
 var _monsters: Array[MonsterData] = []
 var _stages: PackedInt32Array = PackedInt32Array()
@@ -94,6 +98,8 @@ var _all_out_gift: bool = false
 var _announced: bool = false
 ## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
 var _announce_left: float = -1.0
+## La scena in cui il boss cade si sta giocando: il duello riparte da lì.
+var _on_eyes: bool = false
 
 
 func _process(delta: float) -> void:
@@ -102,7 +108,9 @@ func _process(delta: float) -> void:
 	_announce_left -= delta
 	if _announce_left <= 0.0:
 		_announce_left = -1.0
-		if get_tree().change_scene_to_file(duel_scene) != OK:
+		if _on_eyes and pending != null:
+			pending.last_frame = _seen_now()
+		if _open_duel() != OK:
 			# La scena del duello non si apre: meglio finire la partita che restare fermi.
 			push_error("Passaggio al duello: non riesco ad aprire %s" % duel_scene)
 			pending = null
@@ -276,6 +284,28 @@ func on_all_out_gifted() -> void:
 	_all_out_gift = true
 
 
+## Da collegare al segnale fall_started di ZonesEntrance: il boss cade, e finita la scena c'è il duello.
+## Intanto si comincia a leggerlo dal disco, così il passaggio è breve.
+func on_fall_started() -> void:
+	_on_eyes = true
+	if not duel_scene.is_empty() and owner == get_tree().current_scene:
+		ResourceLoader.load_threaded_request(duel_scene)
+
+
+func _open_duel() -> Error:
+	if _on_eyes:
+		var ready_scene: PackedScene = ResourceLoader.load_threaded_get(duel_scene) as PackedScene
+		if ready_scene != null:
+			return get_tree().change_scene_to_packed(ready_scene)
+	return get_tree().change_scene_to_file(duel_scene)
+
+
+# Quello che c'è adesso sullo schermo.
+func _seen_now() -> Texture2D:
+	var seen: Image = get_viewport().get_texture().get_image()
+	return ImageTexture.create_from_image(seen) if seen != null and not seen.is_empty() else null
+
+
 ## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
 func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
@@ -287,7 +317,8 @@ func on_boss_requested(_elapsed: float) -> void:
 		duel_skipped.emit()
 		return
 	pending = snapshot()
-	_announce_left = maxf(config.entry_announce_seconds, 0.01)
+	pending.opens_on_eyes = _on_eyes
+	_announce_left = LAST_LOOK if _on_eyes else maxf(config.entry_announce_seconds, 0.01)
 	duel_announced.emit(_announce_left)
 
 

@@ -1,6 +1,6 @@
 class_name ZonesEntranceView
 extends Node3D
-## Quello che si vede solo nella scena in cui il boss entra nella tana: la luce (luna e nebbia, un velo
+## Quello che si vede solo nelle scene del boss nella tana (quando entra e quando cade): la luce (luna e nebbia, un velo
 ## sopra il mondo), le bande nere, il nome, "INVIO salta"; e la sciarpa nella terra, che c'è già da quando la
 ## tana si apre. Solo disegno: i tempi li dà ZonesEntrance.
 
@@ -114,7 +114,7 @@ func on_surfaced(_center: Vector2) -> void:
 	_scarf.visible = false
 
 
-func on_shot_started(shot: ZonesShot, moon: Vector3) -> void:
+func on_shot_started(shot: ZonesShot, moon: Vector3, home: Vector2) -> void:
 	if not _playing:
 		_playing = true
 		_age = 0.0
@@ -125,14 +125,14 @@ func on_shot_started(shot: ZonesShot, moon: Vector3) -> void:
 		_sheet.visible = true
 		_light.visible = true
 		_name.text = config.boss.title()
-		_light.position = TerrainData.ground(terrain, config.lair)
+		_light.position = TerrainData.ground(terrain, home)
 	_shot = shot
 	if _torn < 0.0:
 		_scarf.visible = shot.has_scarf
 	_paint.set_shader_parameter(&"moon", moon)
 	_paint.set_shader_parameter(&"disc", shot.moon_size)
 	_paint.set_shader_parameter(&"mist", shot.mist)
-	_paint.set_shader_parameter(&"ground_y", terrain.height_at(config.lair) if terrain != null else 0.0)
+	_paint.set_shader_parameter(&"ground_y", terrain.height_at(home) if terrain != null else 0.0)
 	_draw_all()
 
 
@@ -229,7 +229,7 @@ func _draw_all() -> void:
 	var long: float = minf(screen.x * 0.36, 700.0) * (0.4 + 0.6 * ease(clampf(_named / 0.9, 0.0, 1.0), 0.35))
 	_rule.position = Vector2((screen.x - long) * 0.5, _name.position.y + 134.0)
 	_rule.size = Vector2(long, 2.0)
-	_skip.visible = _playing and _age >= scene_config.skip_text_at
+	_skip.visible = _playing and _shot.skip_shown and _age >= scene_config.skip_text_at
 	_skip.modulate.a = clampf((_age - scene_config.skip_text_at) / 0.4, 0.0, 1.0)
 	var wide: Vector2 = _skip.get_minimum_size()
 	_skip.position = Vector2(screen.x - wide.x - 40.0, screen.y - maxf(band, wide.y) * 0.5 - wide.y * 0.5)

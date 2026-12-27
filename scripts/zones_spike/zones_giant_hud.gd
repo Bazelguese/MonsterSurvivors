@@ -186,7 +186,7 @@ func line() -> String:
 			if _angry and not _again:
 				return "Ne arriva subito un altro!"
 			return "Mancata: %s si libera" % config.boss.lair_part() if _missed else "Ti ha preso: niente apertura"
-		ZonesGiant.Phase.FALLING:
+		ZonesGiant.Phase.SPENT, ZonesGiant.Phase.FALLING:
 			return "Cade!"
 	return "Fagli mancare i due colpi" if _angry else "Fagli mancare il colpo"
 

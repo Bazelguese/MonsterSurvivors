@@ -24,6 +24,10 @@ extends Resource
 @export var boss_damage_multiplier: float = 1.0
 ## Il boss comincia già a terra (è appena caduto nella tana, mappa delle zone).
 @export var boss_starts_down: bool = false
+## Il duello riparte dagli occhi del boss, dov'è finita la scena in cui cade (ZonesEntrance), e l'ultima
+## cosa che si vedeva lì (null = non c'è, per esempio senza schermo).
+var opens_on_eyes: bool = false
+var last_frame: Texture2D
 ## Quanti colpi di Squilibrio ha già preso, appena è in piedi (le roccaforti liberate).
 @export var boss_notches: int = 0
 ## Quanto più piano si stringono gli anelli, e quanto è più larga la finestra per premere

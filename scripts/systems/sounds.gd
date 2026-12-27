@@ -896,9 +896,11 @@ func on_duel_state_damage(_kind: String, damage: int) -> void:
 
 
 ## Da collegare al segnale duel_announced del passaggio al duello: un colpo
-## breve, che finisce prima che la scena cambi.
-func on_duel_announced(_seconds: float) -> void:
-	play(config.cut_in)
+## breve, che finisce prima che la scena cambi. Se cambia subito (nella brughiera il boss è già caduto,
+## e il duello riparte dalla sua scena) non c'è tempo di sentirlo.
+func on_duel_announced(seconds: float) -> void:
+	if seconds >= DuelGate.AT_ONCE:
+		play(config.cut_in)
 
 
 ## Da collegare al segnale boss_roared della scena del duello.

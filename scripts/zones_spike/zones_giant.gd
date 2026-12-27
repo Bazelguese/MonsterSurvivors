@@ -10,7 +10,7 @@ extends Node
 ## array dell'orda. Qui ci sono regole e orologi (in secondi di gioco); chi disegna è
 ## ZonesGiantView, la barra è ZonesGiantHud.
 
-enum Phase { HIDDEN, BURIED, ENTERING, RISING, DOZING, WAKING, CALM, WARNING, STUCK, LIFTING, RAGING, FALLING, DONE }
+enum Phase { HIDDEN, BURIED, ENTERING, RISING, DOZING, WAKING, CALM, WARNING, STUCK, LIFTING, RAGING, SPENT, FALLING, DONE }
 ## I tre colpi: un cerchio dove sta il domatore; mezzo giro davanti a sé, tranne proprio sotto
 ## di lui; la mossa della sua linea (BossData.line_move), più grande.
 enum Blow { STOMP, SWEEP, LINE }
@@ -29,6 +29,9 @@ signal enraged
 signal surfaced(center: Vector2)
 ## Si è scesi: comincia la scena in cui esce, attorno a questo centro. Finita, risponde on_entrance_ended.
 signal entrance_wanted(center: Vector2)
+## Le tacche sono piene e la raffica è finita: comincia la scena in cui cade, attorno a questo centro.
+## Finita, risponde on_fall_ended.
+signal fall_wanted(center: Vector2)
 ## Il colpo è arrivato: ha preso il domatore?
 signal slammed(at: Vector2, hit_tamer: bool)
 signal stagger_changed(hits: int, maximum: int)
@@ -85,7 +88,6 @@ const WALL: float = 1.0
 const CLEAR: float = 6.0
 const ARRIVES: Vector2 = Vector2(4.0, 8.0)
 const TAMER_RADIUS: float = 0.4
-const FALL_LOOK: float = 1.7
 const IDLE: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.REWIND, TechniqueData.Effect.DECOY,
 	TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH]
 ## I colpi del gigante hanno un numero loro, lontano da quelli dei luoghi.
@@ -194,21 +196,19 @@ func _process(delta: float) -> void:
 					_aim()
 				else:
 					_rest()
-		Phase.FALLING:
-			# Il duello aspetta che la raffica finisca di vedersi.
-			if _left <= 0.0 and not _scene:
-				_end()
-				boss_floored.emit()
-				boss_called.emit()
-				return
+		Phase.SPENT:
+			# Le tacche sono piene: cade quando la raffica ha finito di vedersi, e dopo le schermate che
+			# aspettavano la stessa cosa (carte, evoluzione), che fermano il gioco.
+			if _scene:
+				_left = _length
+			elif _left <= 0.0 and _sim_speed > 0.0:
+				_fall()
+				if phase == Phase.DONE:
+					return
 	if is_fighting():
 		var view: Vector3 = config.giant_camera
 		view.x += maxf(_at.distance_to(_tamer) - config.giant_near, 0.0) * config.giant_camera_back
-		if phase == Phase.FALLING:
-			# Caduto, si guarda lui: la camera sta a metà strada, quindi si punta oltre.
-			camera_shared.emit(_tamer + (_at - _tamer) * FALL_LOOK, config.giant_fall_camera)
-		else:
-			camera_shared.emit(_at, view)
+		camera_shared.emit(_at, view)
 	_tell_marks()
 	posed.emit(phase, 1.0 - _left / _length, _at, _paw)
 
@@ -385,7 +385,7 @@ func on_shot_landed(_slot: int, technique: TechniqueData, origin: Vector2, a: Ve
 	paw_struck.emit(_paw, notches, weak)
 	sound_wanted.emit(hit_sound)
 	if hits >= config.giant_stagger:
-		_fall()
+		_begin(Phase.SPENT, config.giant_spent)
 
 
 ## Da ZonesEvents: la grande carica l'ha già ferito.
@@ -627,15 +627,25 @@ func _strike() -> void:
 			strike_shown.emit(_shape, _a, _b, _size, move.type.color, move.vfx, config.boss.line_sheet())
 
 
-# Cade: l'onda stende chi resta della sua orda.
+# Cade: tutto quello che si vede e si sente è della scena (ZonesEntrance), orda spazzata compresa.
 func _fall() -> void:
-	_pass += 1
+	# Attorno ce ne sono sempre tanti, anche se la squadra li aveva quasi finiti: vola via un'orda.
+	var posts: PackedVector2Array = PackedVector2Array()
+	for n: int in maxi(config.giant_fall_crowd - _alive, 0):
+		posts.append(Vector2.from_angle(_rng.randf() * TAU) * (config.lair_radius - ORDER_INSIDE))
+	_call(posts)
 	_army = 0
-	area_struck.emit(_at, _at, config.lair_radius * 2.0, 1.0, Vector2.ZERO, config.giant_lift_height, _pass)
-	strike_shown.emit(TechniqueData.Shape.CIRCLE, _at, _at, config.giant_radius * 1.5, slam_type.color, TechniqueData.Vfx.SHOCKWAVE, null)
-	sound_wanted.emit(slam_sound)
-	shaken.emit(config.giant_shake.y)
-	_begin(Phase.FALLING, config.giant_fall)
+	_begin(Phase.FALLING, 0.0)
+	fall_wanted.emit(_home)
+
+
+## Da ZonesEntrance: la scena in cui cade è finita, si apre il duello.
+func on_fall_ended() -> void:
+	if phase != Phase.FALLING:
+		return
+	_end()
+	boss_floored.emit()
+	boss_called.emit()
 
 
 func _end() -> void:
@@ -650,7 +660,7 @@ func _end() -> void:
 # della conca quando si combatte.
 func _refill(sim_delta: float) -> void:
 	_refill_left -= sim_delta
-	if _refill_left > 0.0 or phase == Phase.ENTERING or phase == Phase.RISING or phase == Phase.FALLING or _tamer.distance_to(_home) > config.giant_seen_from:
+	if _refill_left > 0.0 or phase == Phase.ENTERING or phase == Phase.RISING or phase >= Phase.SPENT or _tamer.distance_to(_home) > config.giant_seen_from:
 		return
 	_refill_left = config.giant_refill_every
 	var missing: int = mini(config.giant_field, _army) - _alive
@@ -663,6 +673,11 @@ func _refill(sim_delta: float) -> void:
 	elif _alive == 0:
 		for n: int in missing:
 			posts.append(Vector2.from_angle(_rng.randf() * TAU) * sqrt(lerpf(CLEAR * CLEAR, pow(config.lair_radius - ORDER_INSIDE, 2.0), _rng.randf())))
+	_call(posts)
+
+
+# Arriva qualcuno della sua orda, in questi posti contati dal centro.
+func _call(posts: PackedVector2Array) -> void:
 	if posts.is_empty():
 		return
 	var element: TypeData = config.boss.types[0] if not config.boss.types.is_empty() else null

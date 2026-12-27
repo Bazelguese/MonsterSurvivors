@@ -259,6 +259,8 @@ func on_prize_changed(active: bool) -> void:
 func on_staged_changed(active: bool) -> void:
 	_staged = active
 	_refresh_speed()
+	# Le schermate che si aprono da sole aspettano che finisca.
+	_update_scene(0.0)
 
 
 ## Da collegare al segnale menu_changed della pausa.
@@ -563,7 +565,7 @@ func on_scene_held(active: bool) -> void:
 # con la camera tornata, così le schermate non cadono addosso all'ultimo colpo.
 func _update_scene(delta: float) -> void:
 	_show_left = maxf(_show_left - delta * sim_speed, 0.0)
-	if focus_active or _burst_lock or _camera_away or _scene_held or _show_left > 0.0:
+	if focus_active or _burst_lock or _camera_away or _scene_held or _staged or _show_left > 0.0:
 		_rest_left = config.scene_rest_seconds
 	else:
 		_rest_left -= delta

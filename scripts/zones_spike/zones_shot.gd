@@ -10,9 +10,13 @@ extends Resource
 @export var look_from: Vector3 = Vector3.ZERO
 @export var look_to: Vector3 = Vector3.ZERO
 @export var tilt: Vector2 = Vector2.ZERO
+## look_from e look_to si contano dai suoi occhi, dovunque siano, invece che dal centro della tana.
+@export var on_eyes: bool = false
 @export var heading: Vector2 = Vector2.ZERO
 @export var distance: Vector2 = Vector2(10.0, 10.0)
 @export var lens: float = 40.0
+## Come corre la spinta: 1 = sempre uguale, di più = parte piano e finisce di slancio.
+@export var haste: float = 1.0
 
 @export_group("Luce")
 ## La luna sta dietro a questo punto, visto dalla telecamera all'inizio, ed è grande tanto (0 = solo il chiarore).
@@ -42,12 +46,17 @@ extends Resource
 @export var crowd_lane: float = 0.0
 ## In che secondo si voltano tutti verso il domatore (meno di zero = mai).
 @export var crowd_stares_at: float = 0.0
+## Dell'orda non resta nessuno.
+@export var crowd_gone: bool = false
 
 @export_group("Boss")
 ## Cosa fa da qui (vuoto = va avanti con quello di prima) e da che secondo del movimento.
 @export var boss_move: StringName = &""
 @export var boss_from: float = 0.0
 @export var boss_light: float = 0.5
+## Fra che secondi i suoi occhi si spengono, e si riaccendono (zero = restano come sono).
+@export var eyes_shut: Vector2 = Vector2.ZERO
+@export var eyes_open: Vector2 = Vector2.ZERO
 ## In che secondo cala la mano (0 = non colpisce), dove.
 @export var slam_at: float = 0.0
 @export var slam_spot: Vector2 = Vector2.ZERO
@@ -58,6 +67,8 @@ extends Resource
 @export var scarf_torn_at: float = 0.0
 ## In che secondo compare il nome (0 = mai).
 @export var name_at: float = 0.0
+## C'è scritto che Invio la salta.
+@export var skip_shown: bool = true
 ## In quanti secondi si apre dal nero all'inizio.
 @export var opens_in: float = 0.0
 @export var sound: SoundData

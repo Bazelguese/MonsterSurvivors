@@ -1033,6 +1033,24 @@ def downed(t):
     return a
 
 
+STIR_SECONDS = 6.0
+STIR_AT = .35
+
+
+def stir(t):
+    """A terra, creduto finito: niente, poi uno scatto e il volto è su, dritto verso chi guarda. Resta così,
+    poi torna a stare a terra. Due giri di `downed`, che lo segue senza un salto."""
+    a = downed(t)
+    up = float(key(t, (0, 0), (STIR_AT, 0), (STIR_AT + .10, 1.18, "out"), (STIR_AT + .26, .95), (STIR_AT + .40, 1), (3.0, 1), (4.4, 0)))
+    still = float(key(t, (0, 0), (STIR_AT, 0), (STIR_AT + .3, 1)))
+    # Finché è spento la testa pende e la gabbia non respira.
+    a.head = a.head + V(16, -6, -10) * (1 - still) * (1 - up) + V(-22, -14, 16) * up
+    a.neck = a.neck + V(-8, 0, 0) * up
+    a.chest = a.chest * still
+    a.hands["FL"].bends[0:3, 0] += 22 * float(key(t, (STIR_AT - .05, 0), (STIR_AT + .12, 1, "out"), (2.2, .7), (4.2, 0)))
+    return a
+
+
 def rise(t):
     """La gabbia si richiude di colpo, poi si tira su un braccio alla volta."""
     a, shut = Look(), .30
@@ -1453,7 +1471,7 @@ CLIPS = {
     "fists": (fists, 1.0, False, None),
     "cast": (cast, 2.1, False, CAST_AT), "stuck": (stuck("R"), 3.0, True, None), "stuckL": (stuck("L"), 3.0, True, None),
     "run": (run, RUN_SECONDS, True, None), "loom": (loom, 3.0, True, None), **READIES, "hit": (hit, .95, False, None),
-    "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
+    "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "stir": (stir, STIR_SECONDS, False, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
     # Nella tana.
     "walk": (walk, WALK_SECONDS, True, None), "asleep": (asleep, 5.0, True, None), "wake": (wake, WAKE_SECONDS, False, WAKE_AT), "roar": (roar, ROAR_SECONDS, False, ROAR_AT), "emerge": (emerge, EMERGE_SECONDS, False, EMERGE_AT),
     "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "command": (command, COMMAND_SECONDS, False, None),

@@ -5,6 +5,8 @@ extends Node3D
 
 ## Nell'ingresso una mano si è piantata a terra (o cala il colpo, 1).
 signal planted(strength: float)
+## Dove sono i suoi occhi (per la telecamera della scena).
+signal eyes_moved(at: Vector3)
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
@@ -22,6 +24,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	add_child(_body)
 	_body.dress(config.boss.body, config, terrain)
 	_body.planted.connect(planted.emit)
+	_body.eyes_moved.connect(eyes_moved.emit)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -65,6 +68,10 @@ func on_posed(_phase: ZonesGiant.Phase, _share: float, at: Vector2, _paw: Vector
 func on_acted(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	visible = true
 	_body.act(movement, from, at, way)
+
+
+func on_eyes_lit(lit: float) -> void:
+	_body.light_eyes(lit)
 
 
 func on_slammed(at: Vector2, seconds: float, hand: String) -> void:

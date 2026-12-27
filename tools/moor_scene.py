@@ -17,7 +17,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_lair_screen.gd", "s_lair_screen"), ("Script", "res://scripts/zones_spike/zones_reveal.gd", "s_reveal"),
     ("Script", "res://scripts/zones_spike/zones_tricks.gd", "s_tricks"), ("Script", "res://scripts/zones_spike/zones_trick_view.gd", "s_trick_view"), ("Material", "res://data/zones_spike/moor_mark.tres", "mark"),
     ("Script", "res://scripts/zones_spike/zones_giant.gd", "s_giant"), ("Script", "res://scripts/zones_spike/zones_giant_view.gd", "s_giant_view"), ("Script", "res://scripts/zones_spike/zones_giant_hud.gd", "s_giant_hud"),
-    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"),
+    ("Script", "res://scripts/zones_spike/zones_entrance.gd", "s_entrance"), ("Script", "res://scripts/zones_spike/zones_entrance_view.gd", "s_entrance_view"), ("Resource", "res://data/config/zones_entrance.tres", "entrance"), ("Resource", "res://data/config/zones_fall.tres", "fall"),
     ("Shader", "res://shaders/moor_scene.gdshader", "scene_shader"), ("Shader", "res://shaders/moor_scarf.gdshader", "scarf_shader"), ("FontFile", "res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2", "name_font"),
     ("Script", "res://scripts/zones_spike/zones_errands.gd", "s_errands"), ("Script", "res://scripts/zones_spike/zones_errand_view.gd", "s_errand_view"), ("Script", "res://scripts/zones_spike/zones_errand_hud.gd", "s_errand_hud"),
     ("Script", "res://scripts/zones_spike/zones_relics.gd", "s_relics"), ("Script", "res://scripts/zones_spike/zones_relic_screen.gd", "s_relic_screen"),
@@ -888,6 +888,15 @@ staged_changed ZonesEntrance Tamer on_staged_changed
 staged_changed ZonesEntrance HudCurtain on_menu_shown_changed
 staged_changed ZonesEntrance MonsterBars on_staged_changed
 staged_changed ZonesEntrance TargetMarks on_staged_changed
+staged_changed ZonesEntrance AttackEffects on_staged_changed
+staged_changed ZonesEntrance VolumeEffects on_staged_changed
+staged_changed ZonesEntrance Projectiles on_staged_changed
+staged_changed ZonesEntrance HitEffects on_staged_changed
+staged_changed ZonesEntrance Pickups on_staged_changed
+staged_changed ZonesEntrance BrambleView on_staged_changed
+staged_changed ZonesEntrance BarrierView on_staged_changed
+staged_changed ZonesEntrance Summons on_staged_changed
+staged_changed ZonesEntrance LinkView on_staged_changed
 framed ZonesEntrance CameraRig on_directed
 released ZonesEntrance CameraRig on_released
 shaken ZonesEntrance CameraRig on_shaken
@@ -908,6 +917,13 @@ closed ZonesEntrance ZonesEntranceView on_closed
 run_drawn ZonesDraw ZonesEntranceView on_run_drawn
 opened ZonesLair ZonesEntranceView on_opened
 surfaced ZonesGiant ZonesEntranceView on_surfaced
+fall_wanted ZonesGiant ZonesEntrance on_fall_wanted
+fall_started ZonesEntrance DuelGate on_fall_started
+fall_ended ZonesEntrance ZonesGiant on_fall_ended
+crowd_swept ZonesEntrance Horde on_swept
+crowd_gone ZonesEntrance Horde on_swept_away
+boss_eyes_lit ZonesEntrance ZonesGiantView on_eyes_lit
+eyes_moved ZonesGiantView ZonesEntrance on_eyes_moved
 run_ended RunSystem ZonesEntrance on_run_ended
 boss_requested RunSystem ZonesEntrance on_boss_requested
 pace_wanted ZonesEntrance Horde on_sim_speed_changed
@@ -942,7 +958,7 @@ out.append('[node name="ZonesLairView" type="Node3D" parent="."]\nscript = ExtRe
 out.append('[node name="ZonesTrickView" type="Node3D" parent="."]\nscript = ExtResource("s_trick_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n'
            'mark_material = ExtResource("mark")\nlight_material = ExtResource("prize")\noak_material = ExtResource("oak")\nwood_material = ExtResource("wood")\niron_material = ExtResource("iron")\n')
 out.append('[node name="ZonesGiantView" type="Node3D" parent="."]\nscript = ExtResource("s_giant_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
-out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesEntrance" type="Node" parent="."]\nscript = ExtResource("s_entrance")\nconfig = ExtResource("entrance")\nfall_config = ExtResource("fall")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = ExtResource("s_entrance_view")\nconfig = ExtResource("zones")\nscene_config = ExtResource("entrance")\nterrain = ExtResource("moor")\n'
            'light_shader = ExtResource("scene_shader")\nscarf_shader = ExtResource("scarf_shader")\nname_font = ExtResource("name_font")\n')
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'

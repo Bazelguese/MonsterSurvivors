@@ -4,7 +4,7 @@
 
 *Prima versione della scena 1 (esce, resta spento, si accende e urla) bocciata da lui lo stesso giorno: "la vedo molto debole, io volevo qualcosa di molto cinematografico alla dark souls e poi la maschera non si deve aprire altrimenti rovina la sorpresa". Questa è la seconda.*
 
-Tavole: `docs/bozze/ingresso_boss/tavola_1_ingresso.jpg` e `tavola_2_duello.jpg`. Sono girate nella brughiera vera, coi modelli del gioco messi in posa a mano. **Fatto E1 (2026-12-27): la prima scena è nel gioco**, e aspetta il suo giudizio.
+Tavole: `docs/bozze/ingresso_boss/tavola_1_ingresso.jpg` e `tavola_2_duello.jpg`. Sono girate nella brughiera vera, coi modelli del gioco messi in posa a mano. **Fatto E1 (2026-12-27): la prima scena è nel gioco**, approvata da lui ("Bellissimo bravo"). **Fatto E2 (2026-12-27): anche la seconda**, e aspetta il suo giudizio.
 
 ## Com'era
 La tana si apre e lui dentro dorme già (fase `ASLEEP` di `ZonesGiant`): si vede da lontano. Caduto, 0,6 secondi di nero (`entry_announce_seconds`) e comincia il duello.

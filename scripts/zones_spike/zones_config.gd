@@ -81,7 +81,8 @@ extends Resource
 @export var giant_warning: float = 1.6
 @export var giant_open: float = 3.0
 @export var giant_lift: float = 0.7
-@export var giant_fall: float = 2.6
+## Quanto resta colpito prima di cadere, finita la raffica.
+@export var giant_spent: float = 0.35
 ## La zampata: quanto è largo il colpo, quanto fa al domatore e ai mostri, quanto ai nemici
 ## (e quanto li fa volare), di quanto spinge via.
 @export var giant_radius: float = 6.5
@@ -120,13 +121,14 @@ extends Resource
 @export var giant_field: int = 95
 @export var giant_refill: int = 6
 @export var giant_refill_every: float = 1.0
+## Quanti almeno ce ne sono quando cade lui (la scena in cui volano via).
+@export var giant_fall_crowd: int = 90
 @export var giant_seen_from: float = 60.0
 @export var giant_stage_two: float = 0.5
 ## La camera che lo tiene dentro insieme al domatore: distanza, inclinazione, e di quanto
-## si guarda più in là, perché la testa ci stia; e alla caduta. Più sono lontani fra loro
+## si guarda più in là, perché la testa ci stia. Più sono lontani fra loro
 ## (oltre giant_near) più la camera arretra.
 @export var giant_camera: Vector3 = Vector3(32.0, 36.0, 3.0)
-@export var giant_fall_camera: Vector3 = Vector3(20.0, 32.0, 1.5)
 @export var giant_camera_back: float = 0.4
 ## Quanto trema la camera a ogni colpo e alla caduta.
 @export var giant_shake: Vector2 = Vector2(0.45, 0.9)

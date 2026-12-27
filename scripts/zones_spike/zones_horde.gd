@@ -71,6 +71,8 @@ const HOME_NEAR: float = 5.0
 const CLASH_DEEP: float = 3.2
 const CLASH_TOSSED: int = 2
 const PANIC_SECONDS: float = 5.0
+## Quanto forte li scaglia la caduta del gigante, rispetto al galoppo.
+const SWEPT_LIFT: float = 5.0
 const DUEL_BEAT: float = 4.0
 const DUEL_REACH: float = 2.6
 const DUEL_SPEED: float = 8.0
@@ -896,6 +898,27 @@ func on_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: 
 			_pos[i] = _kept_inside(center + at, _radius[i])
 			_post[i] = _pos[i] - _centers[ZonesGiant.BAND]
 			_lift_left[i] = 0.0
+
+
+## Lui è caduto (ZonesEntrance): l'onda li scaglia via tutti da center, e non tornano.
+func on_swept(center: Vector2) -> void:
+	for i: int in _count:
+		if _hp[i] > 0.0 and _elite_id[i] < 0:
+			_hurl(i, _pos[i] - center, SWEPT_LIFT, AttackInfo.SOURCE_NONE)
+
+
+## Non c'è più nessuno, senza che si veda sparire: la scena ha cambiato inquadratura.
+func on_swept_away() -> void:
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		_hp[i] = 0.0
+		_dead_pending += 1
+		if _elite_id[i] >= 0:
+			_removed_ids.append(_elite_id[i])
+			_removed_positions.append(_pos[i])
+		elif _band[i] >= 0:
+			band_returned.emit(_band[i], 1)
 
 
 ## La scena è finita (o l'ordine è dato): tornano nemici come gli altri.
