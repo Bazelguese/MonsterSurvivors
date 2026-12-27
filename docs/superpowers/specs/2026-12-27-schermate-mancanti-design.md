@@ -1,6 +1,6 @@
 # Le schermate che mancano: titolo, chi ti segue, guardaroba, fine della partita
 
-*2026-12-27. Proposta di Claude, da approvare. Nasce dalla pagina con tutte le schermate; Davide: "Se vuoi inizia con quello che hai notato tu, partiamo dalle tue note". Bozzetti 9-13 in `docs/bozze/interfaccia/`: figure e disegni sono quelli veri del gioco, i numeri scritti sono inventati.*
+*2026-12-27. Proposta di Claude, **approvata da Davide il 2026-12-27 ("Va bene, fai F1")**. Nasce dalla pagina con tutte le schermate; Davide: "Se vuoi inizia con quello che hai notato tu, partiamo dalle tue note". Bozzetti 9-13 in `docs/bozze/interfaccia/`: figure e disegni sono quelli veri del gioco, i numeri scritti sono inventati.*
 
 ## Perché
 
@@ -32,7 +32,7 @@
 
 ## Passi, uno alla volta, col giudizio di Davide dopo ognuno
 
-- **F1, la fine della partita** (12, 13), compresa la fine del duello. È il pezzo più indietro.
+- **F1, la fine della partita** (12, 13), compresa la fine del duello. È il pezzo più indietro. **Fatto il 2026-12-27, aspetta il giudizio di Davide.** Nella brughiera la prima voce è "Riparti con Scintillo" (il primo mostro), perché lì gli altri si scelgono di nuovo; "Torna al titolo" arriva con F4.
 - **F2, chi ti segue?** (10).
 - **F3, il guardaroba** (11).
 - **F4, il titolo** (9). Per ultimo perché si appoggia alla stessa scena di F2.

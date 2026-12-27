@@ -65,6 +65,7 @@
 [ext_resource type="Resource" path="res://data/sounds/attack_fire.tres" id="burn"]
 [ext_resource type="Resource" path="res://data/sounds/moor_fire.tres" id="fire_near"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_map.gd" id="s_map"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_story.gd" id="s_story"]
 [ext_resource type="PackedScene" path="res://scenes/tamer_model.tscn" id="tamer_model"]
 [ext_resource type="PackedScene" path="res://scenes/zones_branch.tscn" id="branch"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_fog_view.gd" id="s_fog_view"]
@@ -379,6 +380,13 @@ back_scene = "res://scenes/moor.tscn"
 
 [node name="Reserve" parent="."]
 config = ExtResource("reserve_numbers")
+
+[node name="ZonesStory" type="Node" parent="."]
+script = ExtResource("s_story")
+
+[node name="StoryKeeper" parent="."]
+tells_elites = false
+keeps_first_only = true
 
 [node name="PauseMenu" parent="."]
 has_map = true
@@ -1354,5 +1362,16 @@ chart = ExtResource("chart")
 [connection signal="altars_changed" from="ZonesAltars" to="ZonesBranch" method="on_altars_changed"]
 [connection signal="descended" from="ZonesLair" to="ZonesBranch" method="on_descended"]
 [connection signal="surfaced" from="ZonesGiant" to="ZonesBranch" method="on_giant_surfaced"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesStory" method="on_run_drawn"]
+[connection signal="stronghold_freed" from="ZonesWar" to="ZonesStory" method="on_stronghold_freed"]
+[connection signal="stronghold_retaken" from="ZonesWar" to="ZonesStory" method="on_stronghold_retaken"]
+[connection signal="stronghold_entered" from="ZonesWar" to="ZonesStory" method="on_stronghold_entered"]
+[connection signal="stronghold_left" from="ZonesWar" to="ZonesStory" method="on_stronghold_left"]
+[connection signal="descended" from="ZonesLair" to="ZonesStory" method="on_descended"]
+[connection signal="relics_changed" from="ZonesRelics" to="ZonesStory" method="on_relics_changed"]
+[connection signal="event_finished" from="ZonesEvents" to="ZonesStory" method="on_event_finished"]
+[connection signal="step_told" from="ZonesStory" to="StoryKeeper" method="on_step_told"]
+[connection signal="place_changed" from="ZonesStory" to="StoryKeeper" method="on_place_changed"]
+[connection signal="strongholds_changed" from="ZonesStory" to="StoryKeeper" method="on_strongholds_changed"]
 
 [editable path="Arena"]

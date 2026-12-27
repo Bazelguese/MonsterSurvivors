@@ -29,7 +29,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
-    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"), ("PackedScene", "res://scenes/zones_branch.tscn", "branch"),
+    ("Script", "res://scripts/zones_spike/zones_map.gd", "s_map"), ("Script", "res://scripts/zones_spike/zones_story.gd", "s_story"), ("PackedScene", "res://scenes/tamer_model.tscn", "tamer_model"), ("PackedScene", "res://scenes/zones_branch.tscn", "branch"),
     ("Script", "res://scripts/zones_spike/zones_fog_view.gd", "s_fog_view"), ("Script", "res://scripts/zones_spike/zones_day.gd", "s_day"), ("Script", "res://scripts/zones_spike/zones_roads.gd", "s_roads"), ("Script", "res://scripts/zones_spike/zones_trail.gd", "s_trail"), ("Shader", "res://shaders/moor_fog.gdshader", "fog_shader"),
     ("Resource", "res://data/types/lightning.tres", "lightning"), ("Resource", "res://data/vfx/thunder.tres", "bolt_sheet"), ("Resource", "res://data/sounds/attack_lightning.tres", "bolt_warning"),
     ("Resource", "res://data/sounds/technique_lightning.tres", "bolt_strike"), ("Resource", "res://data/sounds/thunder_far.tres", "thunder_far"), ("Resource", "res://data/sounds/storm_rain.tres", "storm_rain"),
@@ -880,6 +880,17 @@ relics_dimmed ZonesRelics ZonesBranch on_relics_dimmed
 altars_changed ZonesAltars ZonesBranch on_altars_changed
 descended ZonesLair ZonesBranch on_descended
 surfaced ZonesGiant ZonesBranch on_giant_surfaced
+run_drawn ZonesDraw ZonesStory on_run_drawn
+stronghold_freed ZonesWar ZonesStory on_stronghold_freed
+stronghold_retaken ZonesWar ZonesStory on_stronghold_retaken
+stronghold_entered ZonesWar ZonesStory on_stronghold_entered
+stronghold_left ZonesWar ZonesStory on_stronghold_left
+descended ZonesLair ZonesStory on_descended
+relics_changed ZonesRelics ZonesStory on_relics_changed
+event_finished ZonesEvents ZonesStory on_event_finished
+step_told ZonesStory StoryKeeper on_step_told
+place_changed ZonesStory StoryKeeper on_place_changed
+strongholds_changed ZonesStory StoryKeeper on_strongholds_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -926,6 +937,8 @@ out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResourc
 out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResource("s_quarter")\nconfig = ExtResource("zones")\nelement = ExtResource("fire")\nburn_sound = ExtResource("burn")\nnear_sound = ExtResource("fire_near")\n')
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
+out.append('[node name="ZonesStory" type="Node" parent="."]\nscript = ExtResource("s_story")\n')
+out.append('[node name="StoryKeeper" parent="."]\ntells_elites = false\nkeeps_first_only = true\n')
 out.append('[node name="PauseMenu" parent="."]\nhas_map = true\nhas_relics = true\n')
 out.append('[node name="ZonesBranch" parent="." instance=ExtResource("branch")]\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\nother_game_scene = "res://scenes/main.tscn"\nother_game_text = "L\'arena da 10 minuti"\n')

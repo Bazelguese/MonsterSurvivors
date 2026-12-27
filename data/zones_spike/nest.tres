@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Grande nido"
+article = "il"
 landmark = 7
 center = Vector2(5, 161)
 radius = 29.0

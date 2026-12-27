@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Quercia folgorata"
+article = "la"
 landmark = 1
 center = Vector2(131, -83)
 radius = 29.0

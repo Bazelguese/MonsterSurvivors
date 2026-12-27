@@ -183,14 +183,14 @@ func _hurt_checks() -> void:
 	var tall: float = _head_height()
 	await _frames(50)
 	_check("cede su un ginocchio", _head_height() < tall - 0.3 and _head_height() > 0.6, "%.2f" % _head_height())
-	var report: Control = _game.get_node(^"PlaytestLog/%SummaryPanel") as Control
-	_check("il riepilogo lascia vedere la caduta", not report.visible)
+	var report: EndScreen = _game.get_node(^"EndScreen") as EndScreen
+	_check("la fine della partita lascia vedere la caduta", not report.visible)
 	await _shot("6_ginocchio")
 	await _frames(70)
 	_check("poi è steso, anche se la partita è finita e il tempo è fermo", _head_height() < 0.45 and _time.sim_speed == 0.0, "%.2f" % _head_height())
 	await _shot("7_a_terra")
 	await _frames(30)
-	_check("poi il riepilogo arriva", report.visible)
+	_check("poi la fine della partita arriva", report.visible)
 
 
 # --- Attrezzi ------------------------------------------------------------------------------

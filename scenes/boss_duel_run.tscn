@@ -3,9 +3,16 @@
 [ext_resource type="Script" path="res://scripts/ui/boss_duel_run.gd" id="run"]
 [ext_resource type="PackedScene" path="res://scenes/boss_duel.tscn" id="duel"]
 [ext_resource type="Resource" path="res://data/duel/prova_famiglie.tres" id="fallback"]
+[ext_resource type="PackedScene" path="res://scenes/end_screen.tscn" id="end_screen"]
 
 [node name="BossDuelRun" type="Node3D"]
 script = ExtResource("run")
 fallback_squad = ExtResource("fallback")
 
 [node name="BossDuel" parent="." instance=ExtResource("duel")]
+
+[node name="EndScreen" parent="." instance=ExtResource("end_screen")]
+
+[connection signal="again_wanted" from="EndScreen" to="." method="on_again_wanted"]
+[connection signal="change_wanted" from="EndScreen" to="." method="on_change_wanted"]
+[connection signal="moved" from="EndScreen" to="BossDuel/Sounds" method="on_squad_choice_changed"]

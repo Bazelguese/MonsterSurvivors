@@ -5505,3 +5505,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto: con la scheda di Tab il tasto e i comandi della telecamera lasciano il posto; mentre si sceglie spariscono anche All-Out e orologio, che finivano sotto "Rimescola" e i titoli; "Rifiuta" nel patto non sale più sull'arco della vita (`HudCorner.clear_right`: un comando in basso a destra di una schermata di scelta passa da lì).
 - Proposta, da approvare: titolo, "Chi ti segue?", guardaroba e fine della partita, in `docs/superpowers/specs/2026-12-27-schermate-mancanti-design.md`, passi F1-F4, bozzetti 9-13.
 - Aperto: il suo ok sulla proposta e le sue note sulla pagina.
+
+## 2026-12-27 — Interfaccia, passo F1: la fine della partita
+
+- Davide: "Va bene, fai F1". Al posto del foglio coi dati tecnici e di "SCONFITTA" / "VITTORIA" c'è il racconto della partita: "La notte" se è persa, "L'alba" se è vinta. La strada fatta con le tappe al loro minuto, tre numeri (nemici battuti, roccaforti liberate, il colpo più grosso e di chi), la squadra com'era alla fine e cosa fare adesso. Vale in brughiera, arena e canyon, e dopo il duello racconta partita e duello insieme.
+- Scelte di Claude: di sette tappe ce n'è sempre un po' di tutti i generi e le altre si contano in fondo; si raccontano solo gli eventi riusciti; un cimelio rubato e ripreso si racconta una volta; l'All-Out non conta come colpo più grosso, perché è di tutti; nella brughiera la prima voce è "Riparti con Scintillo" (il primo mostro), perché lì gli altri si scelgono di nuovo.
+- I dati tecnici continuano a finire nel file del registro e nel pannello Output. Il duello di prova (tasto B) finisce come prima, perché non c'è una partita da raccontare.
+- Verificato: `test_end_screen` (63 controlli; 180 finali diversi, da 1 a 15 tappe e da 1 a 6 mostri, senza niente che si copra), la schermata nella brughiera vera, nell'arena e dopo il duello, guardata in foto e in filmato; una ventina di prove toccate; le impronte dell'orda sono uguali al ramo principale; una partita automatica dell'arena fino alla fine del duello.
+- Aperto: il giudizio di Davide. Poi F2 ("Chi ti segue?"), F3 (guardaroba) e F4 (titolo, che porta anche la voce "Torna al titolo").

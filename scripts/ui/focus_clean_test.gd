@@ -13,7 +13,7 @@ extends Node
 ## zampa del gigante. Un CanvasLayer nuovo della partita va qui o nei gruppi di HudCurtain.
 const STAYS_IN_BURST: PackedStringArray = ["Hud", "TechniqueWheel", "FocusConstellation", "LinkView", "Layer", "FocusCinema", "FocusCutIn", "Hd2dFilter", "Sparkles", "DebugOverlay",
 	"ReserveStrip", "ZonesGiantHud", "SquadSelect", "LevelUpScreen", "EvolutionScreen", "PactScreen", "LearnMoveScreen", "DuelAnnounce",
-	"ZonesPrizeScreen", "ZonesLairScreen", "ZonesRelicScreen", "ZonesOfferScreen", "PlaytestLog"]
+	"ZonesPrizeScreen", "ZonesLairScreen", "ZonesRelicScreen", "ZonesOfferScreen", "PlaytestLog", "EndScreen"]
 const EXPECTED: int = 16
 const FADE_FRAMES: int = 14
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
