@@ -178,7 +178,7 @@ func on_moves_asked(monster: MonsterData, passive: PassiveData, team: Array[Mons
 	_refresh()
 	_place()
 	var signatures: PackedStringArray = PackedStringArray(monster.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name))
-	_moves_text = "%s%s" % ["Passiva · %s: %s\n" % [passive.display_name, passive.description] if passive != null else "", "Firma, già sua: %s" % ", ".join(signatures) if not signatures.is_empty() else ""]
+	_moves_text = "%s%s" % ["Passiva · %s: %s\n" % [passive.display_name, passive.full_text()] if passive != null else "", "Firma, già sua: %s" % ", ".join(signatures) if not signatures.is_empty() else ""]
 	_show(monster, _moves_text, false)
 
 

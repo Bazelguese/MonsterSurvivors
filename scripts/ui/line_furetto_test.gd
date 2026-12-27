@@ -194,15 +194,15 @@ func _report() -> void:
 
 # Come fa l'evoluzione: la Squadra riceve lo stadio nuovo e la passiva scelta.
 func _evolve(stage: int, passive: PassiveData) -> void:
-	squad.on_stage_change_requested(FERRET, stage, passive)
+	squad.on_stage_change_requested(FERRET, stage)
 	await _wait(0.2)
 	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > FERRET and _passives[FERRET] == passive, "attiva: %s" % (_passives[FERRET].display_name if _passives.size() > FERRET and _passives[FERRET] != null else "nessuna"))
 
 
 # Per guardare una tecnica: stadio 3 e la tecnica lanciata ogni 2 secondi.
 func _show_pose() -> void:
-	squad.on_stage_change_requested(FERRET, 1, _data.stages[1].passives[0])
-	squad.on_stage_change_requested(FERRET, 2, _data.stages[2].passives[0])
+	squad.on_stage_change_requested(FERRET, 1)
+	squad.on_stage_change_requested(FERRET, 2)
 	var slot: int = _slot_of_move(FERRET, TAIL_SWEEP if _pose == 1 else FLECHE)
 	_current = "posa: %s" % _techniques[slot].display_name
 	await _wait(3.0)

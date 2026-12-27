@@ -303,10 +303,20 @@ func _names(beats: bool) -> String:
 	return "%s e %s" % [", ".join(found.slice(0, -1)), found[-1]]
 
 
+# Cosa fa una passiva: nella partita e, più spento, nel duello.
+func _passive_words(passive: PassiveData, is_in: bool) -> Array:
+	var words: Array = [[passive.description, BONE if is_in else DUSK]]
+	if passive.late_text() != "":
+		words.append([passive.late_text() + ".", OCHRE if is_in else DUSK])
+	if passive.duel_text != "":
+		words.append(["Nel duello: " + passive.duel_text, DUSK])
+	return words
+
+
 func _tell_moves() -> void:
 	_head("La sua passiva", "")
 	for k: int in _state.passives.size():
-		_option("", _state.passives[k].display_name, "", k == _state.passive, &"passive", k, [[_state.passives[k].description, BONE if k == _state.passive else DUSK]])
+		_option("", _state.passives[k].display_name, "", k == _state.passive, &"passive", k, _passive_words(_state.passives[k], k == _state.passive))
 	_y += 14.0 * _share
 	_head("Le sue mosse", "%d di %d" % [_state.picked.size(), _state.move_count])
 	for k: int in _state.moves.size():

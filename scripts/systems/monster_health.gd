@@ -212,7 +212,7 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 
 ## Da collegare al segnale tamer_rescue_changed della Squadra: chi può salvare
 ## il domatore adesso, e quindi anche sé stesso (-1 = nessuno).
-func on_rescue_changed(rescuer: int, _hp_fraction: float, _embrace_seconds: float) -> void:
+func on_rescue_changed(rescuer: int, _hp_fraction: float) -> void:
 	_rescuer = rescuer
 
 

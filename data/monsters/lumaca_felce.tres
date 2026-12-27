@@ -28,6 +28,9 @@
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
 [ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="n7_evil_eye"]
+[ext_resource type="Resource" path="res://data/passives/radici_profonde.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/custode.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/terra_fertile.tres" id="passive_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -116,21 +119,6 @@ goal_count = 50
 goal_text = "nemici morti sui suoi rovi"
 goal_techniques = Array[ExtResource("m7_1")]([ExtResource("tech_3")])
 
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Spine velenose"
-description = "Chi passa sui suoi rovi resta indebolito: i suoi colpi al domatore fanno meno male."
-effect = 7
-bonus = 0.2
-seconds = 3.0
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Scia lunga"
-description = "I rovi della scia durano il doppio."
-effect = 8
-multiplier = 2.0
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Germolo"
@@ -139,28 +127,8 @@ sprite_size = 1.1
 rig = "res://data/rig/lumaca_felce_1.tres"
 saddle_point = Vector2(0.7, 0.29)
 behavior = 6
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Radici profonde"
-description = "I nemici sui suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
-effect = 29
-seconds = 1.0
-interval = 0.6
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Fiori di spine"
-description = "I rovi cresciuti al massimo mettono un fiore: il primo nemico che lo calpesta lo fa scoppiare in una pioggia di spine sui vicini."
-effect = 30
-count = 6
-seconds = 8.0
-width = 0.7
-radius = 2.5
-damage = 15.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -170,29 +138,10 @@ sprite_size = 1.6
 rig = "res://data/rig/lumaca_felce_2.tres"
 saddle_point = Vector2(0.57, 0.62)
 behavior = 6
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 1
 evolution_level = 5
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Linfa vitale"
-description = "Il domatore guarisce un poco per ogni nemico che muore sui suoi rovi."
-effect = 31
-heal_fraction = 0.005
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Semi"
-description = "Dove un nemico muore sui suoi rovi nasce un piccolo cerchio di rovi."
-effect = 32
-count = 12
-seconds = 3.0
-interval = 0.5
-radius = 1.2
-damage = 2.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -202,7 +151,6 @@ sprite_size = 2.2
 rig = "res://data/rig/lumaca_felce_3.tres"
 saddle_point = Vector2(0.53, 0.67)
 behavior = 6
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 1
@@ -251,3 +199,5 @@ goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goa
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

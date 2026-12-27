@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
-[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://yresv22ta35k" path="res://art/sprites/talpa_geode_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://ceh2gvh6u7702" path="res://art/sprites/talpa_geode_2.png" id="7"]
@@ -14,24 +13,6 @@
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
-
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Spuntoni a grappolo"
-description = "Ogni quattro Spuntoni, uno spunta sotto tre nemici."
-effect = 5
-every = 4
-count = 3
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Terreno franoso"
-description = "Dove colpisce lo Spuntone resta terra smossa che rallenta."
-effect = 6
-seconds = 3.0
-interval = 0.25
-slow_fraction = 0.4
-slow_seconds = 0.5
 
 [sub_resource type="Resource" id="sig_stage_1_1"]
 script = ExtResource("move_entry")
@@ -48,17 +29,6 @@ sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 2
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Riemersione"
-description = "Ogni volta che esce dal terreno fa uno Spuntone attorno a sé."
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Scavo rapido"
-description = "Ogni nemico colpito da Undermine accorcia la ricarica delle sue tecniche."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
@@ -69,21 +39,10 @@ script = ExtResource("2")
 display_name = "Scavino"
 sprite = ExtResource("7")
 sprite_size = 1.6
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 2
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 1
 evolution_level = 2
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Occhi aperti"
-description = "Lo Spuntone colpisce il nemico più forte nel suo raggio, con più danno sugli élite."
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Gallerie profonde"
-description = "Sotto terra la carica cresce il doppio più in fretta."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")
@@ -94,7 +53,6 @@ script = ExtResource("2")
 display_name = "Drusore"
 sprite = ExtResource("8")
 sprite_size = 2.2
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 2
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 3

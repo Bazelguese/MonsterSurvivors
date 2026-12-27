@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rimbalzo"
+description = "Se colpisce chi è a terra la mossa non va in ricarica, una volta per raffica."
+duel_text = "col boss a terra può agire due volte nello stesso giro."
+effect = 23

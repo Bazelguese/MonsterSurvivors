@@ -407,7 +407,7 @@ func _press_move(choice: int) -> void:
 
 
 func _other_passive() -> int:
-	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives_at(0).size(), 1))
+	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives.size(), 1))
 
 
 func _pick_passive(choice: int) -> void:
@@ -654,12 +654,12 @@ func _missing_moves(picked: PackedInt32Array) -> PackedInt32Array:
 
 
 func _passive_index(index: int) -> int:
-	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives_at(0).size() - 1, 0))
+	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives.size() - 1, 0))
 
 
 # La passiva scelta per il mostro index del roster (null se non ne ha).
 func _picked_passive(index: int) -> PassiveData:
-	var options: Array[PassiveData] = roster.monsters[index].passives_at(0)
+	var options: Array[PassiveData] = roster.monsters[index].passives
 	return options[_passive_index(index)] if not options.is_empty() else null
 
 
@@ -686,7 +686,7 @@ func _state() -> FirstState:
 		state.left_out = _order.slice(_field_size())
 	var data: MonsterData = roster.monsters[_looked]
 	state.note = _note_for(data)
-	state.passives = data.passives_at(0)
+	state.passives = data.passives
 	state.passive = _passive_index(_looked)
 	state.moves = data.start_move_choices()
 	state.picked = _picked_moves(_looked)

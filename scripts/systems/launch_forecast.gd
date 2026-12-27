@@ -18,13 +18,11 @@ var slot: int = -1
 ## Chi la lancia, e da dove (se intanto le sue mosse in coda non lo spostano).
 var monster: int = -1
 var from: Vector2 = Vector2.ZERO
-## Occhi sulle strisce: Third Eye si apre tutto attorno.
-var opens_eyes: bool = false
 ## Se chi la lancia fluttua (passa sopra l'acqua): lo chiede kept.
 var floats: bool = false
 ## I numeri di fuori dalla raffica cambiati dalle alterazioni di Raffica.
 var outside: Dictionary = {}
-## Quanto allargano l'area batteria, Ardore e Momento eroico, dopo i caratteri.
+## Quanto allargano l'area batteria e Ardore, dopo i caratteri.
 var area: float = 1.0
 ## Quanto vale il danno per quello che il mostro ha da parte adesso (ardore,
 ## battito, batteria, carica, fame) e per il domatore appena colpito.
@@ -40,16 +38,13 @@ var interval: float = 0.0
 ## La mossa coi numeri del suo lancio, cresciuta di scale: una copia, o lei
 ## stessa se non cambia niente (copiare costa).
 func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueData:
-	if scale <= 1.0 and not opens_eyes and area == 1.0:
+	if scale <= 1.0 and area == 1.0:
 		return move
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
 	copy.launch_growth = scale
 	if scale > 1.0:
 		LinkRules.grow(copy, outside, scale, config)
-	if opens_eyes:
-		copy.radius = copy.attack_range
-		copy.shape = TechniqueData.Shape.NO_AIM
 	match copy.shape:
 		TechniqueData.Shape.LINE:
 			copy.width *= area
@@ -73,11 +68,11 @@ func far_end(move: TechniqueData, big: TechniqueData, a: Vector2, b: Vector2) ->
 ## partono dal mostro o dal domatore, lo scatto verso il domatore vale dove
 ## atterra, il lampo a catena sul primo nemico.
 ## prey = dove sono i nemici terrorizzati (Ravage gli salta addosso).
-static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, all_around: bool, a: Vector2, b: Vector2, horde: Horde, prey: PackedVector2Array = PackedVector2Array()) -> PackedVector2Array:
+static func launch_points(move: TechniqueData, at: Vector2, tamer: Vector2, a: Vector2, b: Vector2, horde: Horde, prey: PackedVector2Array = PackedVector2Array()) -> PackedVector2Array:
 	if move.helps_ally():
 		# Chi è stato scelto: il punto lo dà già chi chiama.
 		return PackedVector2Array([a, a])
-	if move.shape == TechniqueData.Shape.NO_AIM or all_around:
+	if move.shape == TechniqueData.Shape.NO_AIM:
 		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
 		a = tamer if move.from_tamer else at
 		b = a

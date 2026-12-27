@@ -98,8 +98,8 @@ for f in glob.glob(f'{REPO}/data/monsters/*.tres'):
     for k in sorted(x for x in subs if x.startswith('stage')):
         v = subs[k]
         techs = moves_of(re.search(r'signatures = .*', v))
-        pl = re.search(r'passives = .*', v)
-        pas = [re.search(r'display_name = "(.*)"', subs[p]).group(1) for p in re.findall(r'SubResource\("([^"]+)"\)', pl.group(0))] if pl else []
+        # Le passive (una per tutta la partita) stanno nel mostro: si scrivono col primo stadio.
+        pas = [tname(ext[p]) for p in ('passive_1', 'passive_2', 'passive_3') if p in ext] if not st else []
         st.append((re.search(r'display_name = "(.*)"', v).group(1), techs, pas))
     # Le liste di apprendimento (passo M31): gruppo d'inizio, a livello e da
     # obiettivo, con le mosse che non hanno ancora un file segnate.

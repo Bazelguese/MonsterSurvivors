@@ -59,7 +59,7 @@ const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livel
 const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
 const FIELD_TEXT: String = "C'è posto in campo: non lasci nessuno."
 const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
-const KEEP_TEXT: String = "A ogni evoluzione potrai tenerla."
+const KEEP_TEXT: String = "La tiene per tutta la partita."
 const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
 const MOVES_TEXT: String = "Le altre mosse le potrà imparare salendo di livello o con le carte."
 ## Col conto delle gemme perse la frase sul poster ha una riga in più (pixel).
@@ -253,8 +253,8 @@ func on_passives_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, pa
 	_count = passives.size()
 	for k: int in _count:
 		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.tag = "Stadio %d" % (_stage_of(passives[k]) + 1)
-		facts.who = _late_text(passives[k])
+		facts.tag = "Nascosta" if passives[k] == kind.monster.hidden_passive else "Passiva"
+		facts.who = passives[k].late_text()
 		facts.title = passives[k].display_name
 		facts.sentence = passives[k].description
 		var card: ChoiceRibbon = ChoiceRibbon.new()
@@ -267,7 +267,7 @@ func on_passives_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, pa
 		_add_card(card, " | ".join(PackedStringArray(["[%d]" % (k + 1), facts.title, facts.tag, facts.sentence, facts.who])))
 	_back_button.setup(back_key(), "Indietro")
 	_show_page(Page.PASSIVES)
-	_header.announce("Quale passiva?", "%s · è una creatura rara: scegli fra tutte quelle di %s" % [offer.display_name if offer != null else "", kind.monster.name_at(0)], false, 130, _back_button.size.x)
+	_header.announce("Quale passiva?", "%s · è una creatura rara: una la porta solo lei · %s" % [offer.display_name if offer != null else "", kind.monster.name_at(0)], false, 130, _back_button.size.x)
 	_place_cards()
 	_highlight = -1
 	_show_passive(0)
@@ -280,20 +280,8 @@ func _show_passive(index: int) -> void:
 	_highlight = index
 	_light(index)
 	var passive: PassiveData = _passive_choices[index]
-	var late: String = _late_text(passive)
-	_show_creature("con %s" % passive.display_name, "%s: %s\n%s" % [passive.display_name, passive.description, KEEP_TEXT if late == "" else "%s. %s" % [late, KEEP_TEXT]], false)
-
-
-func _stage_of(passive: PassiveData) -> int:
-	for stage: int in _kind.monster.stages.size():
-		if _kind.monster.passives_at(stage).has(passive):
-			return stage
-	return 0
-
-
-# Alcune da piccolo non fanno ancora niente: si dice da quando.
-func _late_text(passive: PassiveData) -> String:
-	return "Fa effetto dallo stadio %d" % passive.works_from_stage if passive.works_from_stage > 1 else ""
+	var late: String = passive.late_text()
+	_show_creature("con %s" % passive.display_name, "%s: %s\n%s" % [passive.display_name, passive.full_text(), KEEP_TEXT if late == "" else "%s. %s" % [late, KEEP_TEXT]], false)
 
 
 ## Da collegare al segnale room_changed della riserva.
@@ -833,7 +821,7 @@ func _show_monster(card_index: int) -> void:
 	news.append("livello %d" % _level_of(slot))
 	var details: PackedStringArray = PackedStringArray()
 	if passive != null:
-		details.append("%s: %s" % [passive.display_name, passive.description])
+		details.append("%s: %s" % [passive.display_name, passive.full_text()])
 	var gems: PackedStringArray = _gems_of(slot)
 	if not gems.is_empty():
 		details.append("Gemme che perdi: %s" % ", ".join(gems))

@@ -1214,8 +1214,6 @@ chart = ExtResource("chart")
 [connection signal="passives_asked" from="PactSystem" to="PactScreen" method="on_passives_asked"]
 [connection signal="passive_picked" from="PactScreen" to="PactSystem" method="on_passive_picked"]
 [connection signal="recruit_passive_chosen" from="PactSystem" to="Squad" method="on_recruit_passive_chosen"]
-[connection signal="recruit_passive_chosen" from="PactSystem" to="EvolutionSystem" method="on_recruit_passive_chosen"]
-[connection signal="keep_offered" from="EvolutionSystem" to="EvolutionScreen" method="on_keep_offered"]
 [connection signal="guardian_surprised" from="ZonesGuard" to="ZonesWar" method="on_guardian_surprised"]
 [connection signal="muster_changed" from="ZonesEvents" to="ZonesWar" method="on_muster_changed"]
 [connection signal="aways_changed" from="ZonesWar" to="ZonesGuard" method="on_aways_changed"]

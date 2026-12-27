@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mangia tutto"
+description = "Quando sbrana un nemico ne prende gli stati, e li passa al prossimo che graffia."
+duel_text = "se colpisce il boss a terra i suoi stati ripartono da capo, una volta per caduta."
+effect = 22

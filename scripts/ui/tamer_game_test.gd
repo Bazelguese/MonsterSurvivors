@@ -176,7 +176,7 @@ func _hurt_checks() -> void:
 	_check("spinto non corre e resta girato com'era", model.current_movement() != TamerModel.RUN and model._facing == facing)
 	await _frames(30)
 	# Un colpo che lo stende: la partita finisce, lui resta a terra.
-	_tamer.on_rescue_changed(-1, 0.0, 0.0)
+	_tamer.on_rescue_changed(-1, 0.0)
 	_tamer.take_damage(_tamer.data.max_hp * 5.0)
 	await _frames(3)
 	_check("senza vita va a terra", _tamer.hp == 0 and model.current_movement() == TamerModel.DOWN, "%d, %s" % [_tamer.hp, model.current_movement()])

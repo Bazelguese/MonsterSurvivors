@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Le passive dei mostri (docs/PIANO_PASSIVE.md): tre per linea, due normali e una
+nascosta, che porta solo la creatura rara. Un mostro ne ha una sola, per tutta la
+partita. Per cambiare una frase o un numero si cambia qui e si rilancia
+
+    python3 tools/passives.py            scrive i file
+    python3 tools/passives.py --check    controlla e basta
+
+Scrive data/passives/<nome>.tres e i campi passives e hidden_passive dei mostri.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data/passives"
+
+# nome del file: (nome, effetto, frase della partita, frase del duello, numeri)
+PASSIVES = {
+    "lama_rovente": ("Lama rovente", "HOT_BLADE",
+        "Con l'ardore pieno ogni suo colpo lascia la bruciatura, qualunque mossa usi.",
+        "con l'ardore pieno ogni suo colpo lascia la bruciatura.", {}),
+    "battistrada": ("Battistrada", "FORERUNNER",
+        "Se la sua mossa lo sposta, chi lo segue in coda arriva con lui e lancia da lì.",
+        "se attacca da vicino, per chi agisce subito dopo il boss è spiazzato.", {"opening": "spiazzato"}),
+    "assolo": ("Assolo", "SOLO",
+        "Se in coda ci sono solo mosse sue, i loro caratteri valgono in ogni posto.",
+        "se nel giro agisce solo lui, può usare tutte le azioni.", {}),
+    "angelo_custode": ("Angelo custode", "GUARDIAN_ANGEL",
+        "Quando è pronta a salvare, nel Focus scegli tu chi protegge: te, o un compagno.",
+        "scegli tu chi protegge, senza spendere azioni.", {"works_from_stage": 3}),
+    "niente_sprechi": ("Niente sprechi", "NO_WASTE",
+        "La vita che cura in più, a chi è già pieno, diventa uno scudo.",
+        "la vita che cura in più diventa uno scudo, anche in difesa.", {"seconds": 10.0}),
+    "doppia_traccia": ("Doppia traccia", "DOUBLE_MARK",
+        "Il suo segno resta insieme a quello degli altri: una mossa può far reagire tutti e due.",
+        "il suo segno resta insieme a quello degli altri: una mossa può far reagire tutti e due.", {}),
+    "tana_comune": ("Tana comune", "SHARED_BURROW",
+        "Quando va sottoterra porta con sé il compagno più vicino, e lì sotto nessuno li colpisce.",
+        "quando scava porta con sé chi scegli: il boss non può puntarli, ma lui non agisce.", {"works_from_stage": 2, "radius": 6.0}),
+    "atterraggio_pesante": ("Atterraggio pesante", "HEAVY_LANDING",
+        "Quando entra in campo sbilancia i nemici vicini: la prossima mossa li stende.",
+        "all'inizio, e ogni volta che entra, il boss resta sbilanciato.", {"radius": 5.0}),
+    "imboscata": ("Imboscata", "AMBUSH",
+        "Le sue mosse possono partire da un cespuglio, un muro o una pozza della squadra.",
+        "se resta ferma e c'è qualcosa in campo si nasconde: poi trova il boss già preparato.", {}),
+    "radici_profonde": ("Radici profonde", "DEEP_ROOTS",
+        "I nemici spinti che stanno sui suoi rovi restano impigliati, chiunque li spinga.",
+        "se un compagno spinge il boss e i rovi sono cresciuti, il prossimo attacco è più debole.",
+        {"seconds": 1.5, "interval": 0.6, "duel_count": 3, "duel_amount": 0.3}),
+    "custode": ("Custode", "KEEPER",
+        "Le cose della squadra vicino a lei non si consumano: possono durare fino al doppio.",
+        "se resta ferma, le cose in campo non perdono turni: possono durare fino al doppio.", {"radius": 6.0, "multiplier": 2.0}),
+    "terra_fertile": ("Terra fertile", "FERTILE_GROUND",
+        "I suoi rovi prendono l'elemento di chi li colpisce, e lasciano il suo segno.",
+        "i suoi rovi segnano il boss con l'elemento dell'ultimo compagno che ha agito.", {}),
+    "in_formazione": ("In formazione", "FORMATION",
+        "Quando un compagno scatta con una mossa, scatta anche lui sullo stesso nemico e lo colpisce.",
+        "quando un compagno attacca da vicino aggiunge un attacco base, una volta per giro.",
+        {"interval": 5.0, "radius": 6.0, "speed": 40.0}),
+    "fuori_tiro": ("Fuori tiro", "OUT_OF_SIGHT",
+        "In riserva recupera vita.",
+        "in riserva recupera vita a ogni giro.", {"heal_fraction": 0.02, "duel_amount": 0.15}),
+    "puntiglio": ("Puntiglio", "STUBBORN",
+        "Dieci colpi di fila sullo stesso nemico gli rompono l'armatura.",
+        "sei colpi nello stesso giro lasciano il boss logorato.", {"count": 10, "duel_count": 6, "opening": "logorato"}),
+    "occhio_della_tempesta": ("Occhio della tempesta", "STORM_EYE",
+        "La batteria piena resta piena, e finché lo è i compagni attaccano più in fretta.",
+        "la batteria piena resta piena, e a ogni giro la prima mossa di un compagno è gratis.", {"bonus": 0.5}),
+    "valigia_pronta": ("Valigia pronta", "PACKED_BAG",
+        "In riserva la batteria si carica e le mosse tornano pronte.",
+        "in riserva guadagna una tacca di batteria a ogni giro.", {"interval": 3.0, "duel_count": 1}),
+    "dormiglione": ("Dormiglione", "SLEEPER",
+        "Dopo una mossa dorme per la raffica dopo; al risveglio la prima mossa parte due volte.",
+        "agisce un giro sì e uno no, ma la sua mossa parte due volte. Se lo colpiscono si sveglia.", {}),
+    "pesca_a_strascico": ("Pesca a strascico", "TRAWL",
+        "I nemici all'amo passano prima sulla trappola o sui rovi più vicini.",
+        "col boss all'amo le trappole scattano tutte al suo primo attacco.", {"radius": 8.0}),
+    "provocatore": ("Provocatore", "TAUNTER",
+        "Dopo una sua mossa élite e guardiani attaccano lei per un po'.",
+        "se è l'ultima ad agire, il primo attacco del boss è su di lei.", {"seconds": 8.0}),
+    "ne_vado_ghiotto": ("Ne vado ghiotto", "GLUTTON",
+        "L'attacco di un élite a cui resiste non le fa niente, e una sua mossa è subito pronta.",
+        "un attacco a cui resiste non le fa niente e ti ridà Focus, anche se si mette in mezzo.", {"duel_amount": 15.0}),
+    "mangia_tutto": ("Mangia tutto", "SCAVENGER",
+        "Quando sbrana un nemico ne prende gli stati, e li passa al prossimo che graffia.",
+        "se colpisce il boss a terra i suoi stati ripartono da capo, una volta per caduta.", {}),
+    "rimbalzo": ("Rimbalzo", "REBOUND",
+        "Se colpisce chi è a terra la mossa non va in ricarica, una volta per raffica.",
+        "col boss a terra può agire due volte nello stesso giro.", {}),
+    "debito_di_sangue": ("Debito di sangue", "BLOOD_DEBT",
+        "Se il Focus non basta per una sua mossa, il resto lo paghi tu in vita. Mai fino a morire.",
+        "se il Focus non basta, il resto lo paghi tu in vita. Mai fino a morire.", {"heal_fraction": 0.006, "duel_amount": 0.006}),
+}
+
+# mostro: normale, normale, nascosta
+WHO = {
+    "furetto_mascherato": ("lama_rovente", "battistrada", "assolo"),
+    "medusa_ciclope": ("angelo_custode", "niente_sprechi", "doppia_traccia"),
+    "talpa_geode": ("tana_comune", "atterraggio_pesante", "imboscata"),
+    "lumaca_felce": ("radici_profonde", "custode", "terra_fertile"),
+    "colibri_vortice": ("in_formazione", "fuori_tiro", "puntiglio"),
+    "lemure": ("occhio_della_tempesta", "valigia_pronta", "dormiglione"),
+    "tartaruga_cyborg": ("pesca_a_strascico", "provocatore", "ne_vado_ghiotto"),
+    "tasso_occhi": ("mangia_tutto", "rimbalzo", "debito_di_sangue"),
+}
+
+
+def effects() -> dict:
+    """Il numero di ogni effetto, dall'enum di PassiveData."""
+    text = (ROOT / "scripts/resources/passive_data.gd").read_text()
+    names = re.search(r"enum Effect \{(.*?)\}", text, re.S).group(1)
+    return {name.strip(): k for k, name in enumerate(n for n in names.split(",") if n.strip())}
+
+
+def file_of(name: str, numbers: dict) -> str:
+    title, effect, text, duel, values = PASSIVES[name]
+    head = ['[gd_resource type="Resource" script_class="PassiveData" format=3]', "",
+            '[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]']
+    body = ["", "[resource]", 'script = ExtResource("1")', f'display_name = "{title}"', f'description = "{text}"', f'duel_text = "{duel}"']
+    if "opening" in values:
+        head.append(f'[ext_resource type="Resource" path="res://data/duel_openings/{values["opening"]}.tres" id="2"]')
+    body.append(f"effect = {numbers[effect]}")
+    for key, value in values.items():
+        body.append('duel_opening = ExtResource("2")' if key == "opening" else f"{key} = {value}")
+    return "\n".join(head + body) + "\n"
+
+
+def monster_with(text: str, names: tuple) -> str:
+    """Il file del mostro coi suoi tre collegamenti (toglie quelli di prima)."""
+    text = re.sub(r'\[ext_resource [^\n]*path="res://data/passives/[^\n]*\n', "", text)
+    text = re.sub(r"\n(?:passives|hidden_passive) = [^\n]*(?=\n(?:.*\n)*\Z)", lambda m: m.group(0), text)
+    head, tail = text.rsplit("[resource]", 1)
+    tail = re.sub(r"\n(?:passives|hidden_passive) = [^\n]*", "", tail)
+    links = "".join(f'[ext_resource type="Resource" path="res://data/passives/{n}.tres" id="passive_{k}"]\n' for k, n in enumerate(names, 1))
+    last = head.rindex("[ext_resource ")
+    end = head.index("\n", last) + 1
+    head = head[:end] + links + head[end:]
+    script = re.search(r'\[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="([^"]+)"\]', head)
+    if script is None:
+        raise SystemExit("manca lo script delle passive in un mostro")
+    tail = tail.rstrip("\n") + f'\npassives = Array[ExtResource("{script.group(1)}")]([ExtResource("passive_1"), ExtResource("passive_2")])\nhidden_passive = ExtResource("passive_3")\n'
+    return head + "[resource]" + tail
+
+
+def main() -> None:
+    numbers = effects()
+    used = [name for three in WHO.values() for name in three]
+    wrong = [f"{n}: usata {used.count(n)} volte" for n in PASSIVES if used.count(n) != 1]
+    wrong += [f"{n}: effetto sconosciuto" for n, p in PASSIVES.items() if p[1] not in numbers]
+    wrong += [f"{n}: frase troppo lunga" for n, p in PASSIVES.items() if max(len(p[2]), len(p[3])) > 100]
+    if wrong:
+        raise SystemExit("\n".join(wrong))
+    files = {OUT / f"{name}.tres": file_of(name, numbers) for name in PASSIVES}
+    for monster, names in WHO.items():
+        path = ROOT / f"data/monsters/{monster}.tres"
+        files[path] = monster_with(path.read_text(), names)
+    late = [path for path, text in files.items() if not path.exists() or path.read_text() != text]
+    if "--check" in sys.argv:
+        raise SystemExit("da riscrivere: " + ", ".join(p.name for p in late) if late else 0)
+    OUT.mkdir(exist_ok=True)
+    for path in late:
+        path.write_text(files[path])
+    print(f"{len(PASSIVES)} passive, {len(late)} file scritti")
+
+
+main()

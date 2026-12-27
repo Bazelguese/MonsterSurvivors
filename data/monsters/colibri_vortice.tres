@@ -26,6 +26,9 @@
 [ext_resource type="Resource" path="res://data/values/colibri_vortice.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/passives/in_formazione.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/fuori_tiro.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/puntiglio.tres" id="passive_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -107,21 +110,6 @@ goal = 11
 goal_count = 50
 goal_text = "nemici confusi"
 
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Mira lontana"
-description = "I suoi colpi fanno più danno quanto più il bersaglio è lontano."
-effect = 9
-bonus = 0.5
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Preda"
-description = "Ogni colpo sullo stesso nemico fa un po' più danno del precedente."
-effect = 10
-bonus = 0.05
-count = 10
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Piumetea"
@@ -131,25 +119,8 @@ rig = "res://data/rig/colibri_vortice_1.tres"
 saddle_point = Vector2(0.76, 0.46)
 floats = true
 behavior = 4
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Vento in poppa"
-description = "Lui e gli altri mostri del Perimetro si muovono più veloci."
-effect = 33
-bonus = 0.25
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "In formazione"
-description = "Ogni tanto, quando un alleato scatta con una tecnica, scatta anche lui sullo stesso nemico e lo colpisce con la Raffica."
-effect = 34
-interval = 5.0
-radius = 6.0
-speed = 40.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -160,25 +131,10 @@ rig = "res://data/rig/colibri_vortice_2.tres"
 saddle_point = Vector2(0.52, 0.64)
 floats = true
 behavior = 4
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 1
 evolution_level = 5
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Turbine"
-description = "Col battito al massimo, ogni Raffica spara un ago in più."
-effect = 35
-count = 1
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Vento che resta"
-description = "Il segno d'Aria che lascia dura il doppio."
-effect = 24
-multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -189,7 +145,6 @@ rig = "res://data/rig/colibri_vortice_3.tres"
 saddle_point = Vector2(0.6, 0.44)
 floats = true
 behavior = 4
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 2
@@ -244,3 +199,5 @@ goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goa
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

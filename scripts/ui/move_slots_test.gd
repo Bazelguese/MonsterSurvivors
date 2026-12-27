@@ -138,7 +138,7 @@ func _test_evolution_free(data: MonsterData) -> void:
 		var arriving: Array[TechniqueData] = _table_signatures(data, stage)
 		var before: Array[TechniqueData] = _squad.moves_of(0)
 		_changes = 0
-		_squad.on_stage_change_requested(0, stage, data.passives_at(stage)[0])
+		_squad.on_stage_change_requested(0, stage)
 		for move: TechniqueData in arriving:
 			if expected.size() < _slots():
 				expected.append(move)
@@ -184,7 +184,7 @@ func _test_evolution_full(data: MonsterData) -> void:
 			_check(who, "prima: %s è in coda (per vedere che ne esce)" % _techniques[last].display_name, _queue.has(last), "coda: %s" % [_queue])
 			_squad._cooldown_left[last] = 5.0
 		_unqueued = 0
-		_squad.on_stage_change_requested(0, stage, data.passives_at(stage)[0])
+		_squad.on_stage_change_requested(0, stage)
 		moves = _squad.moves_of(0)
 		if arriving.is_empty():
 			_check(who, "nessuna firma: le mosse restano %s" % _names_of(before), moves == before, "ha: %s" % _names_of(moves))
@@ -251,7 +251,7 @@ func _test_signature_leaves() -> void:
 	# La firma nuova al posto della vecchia, poi il ritorno allo stadio 1.
 	_new_squad([medusa], {0: fill})
 	_squad.on_signature_drop_chosen(0, second, first)
-	_squad.on_stage_change_requested(0, 1, medusa.passives_at(1)[0])
+	_squad.on_stage_change_requested(0, 1)
 	_check(group, "%s prende il posto di %s" % [second.display_name, first.display_name], _squad.signatures_of(0) == [second] and _squad.moves_of(0).size() == _slots(), "ha: %s" % _names_of(_squad.moves_of(0)))
 	_squad.on_move_learned(0, extra, second)
 	_check(group, "l'ultima firma non se ne va", _squad.signatures_of(0) == [second] and not _squad.moves_of(0).has(extra), "ha: %s" % _names_of(_squad.moves_of(0)))
@@ -264,11 +264,11 @@ func _test_signature_leaves() -> void:
 	_new_squad([medusa], {0: fill})
 	var before: Array[TechniqueData] = _squad.moves_of(0)
 	_squad.on_signature_drop_chosen(0, second, second)
-	_squad.on_stage_change_requested(0, 1, medusa.passives_at(1)[0])
+	_squad.on_stage_change_requested(0, 1)
 	_check(group, "\"Tieni queste\": %s non entra e le mosse restano" % second.display_name, _squad.moves_of(0) == before and _squad._stage[0] == 1, "ha: %s" % _names_of(_squad.moves_of(0)))
 	# Con tutte e due, una lascia il posto a una mossa qualsiasi.
 	_new_squad([medusa], {0: fill})
-	_squad.on_stage_change_requested(0, 1, medusa.passives_at(1)[0])
+	_squad.on_stage_change_requested(0, 1)
 	_squad.on_move_learned(0, extra, first)
 	_check(group, "con due firme una lascia il posto a %s" % extra.display_name, _squad.signatures_of(0) == [second] and _squad.moves_of(0).has(extra), "ha: %s" % _names_of(_squad.moves_of(0)))
 	_free_squad()
@@ -313,11 +313,11 @@ func _test_game_changes() -> void:
 	_check(group, "il furetto parte con Riposte e Blaze Trail", _squad.moves_of(0).has(riposte) and _squad.moves_of(0).has(BLAZE_TRAIL) and riposte != null and riposte.display_name == "Riposte", "ha: %s" % _names_of(_squad.moves_of(0)))
 	_check(group, "la lumaca non ha Second Wind (non è nel suo gruppo d'inizio)", not _squad.moves_of(1).has(SECOND_WIND) and not _start_group_has(snail, SECOND_WIND), "ha: %s" % _names_of(_squad.moves_of(1)))
 	_check(group, "la tartaruga parte coi %d posti pieni, le sue 2 firme per prime" % _slots(), _squad.moves_of(2).size() == _slots() and _squad.signatures_of(2).size() == 2 and _squad.signatures_of(2)[0].display_name == "Bear Trap" and _squad.signatures_of(2)[1].display_name == "Clamp Down", "ha: %s" % _names_of(_squad.moves_of(2)))
-	_squad.on_stage_change_requested(0, 1, ferret.passives_at(1)[0])
+	_squad.on_stage_change_requested(0, 1)
 	_check(group, "allo stadio 2 il furetto non prende Tail Sweep", not _squad.moves_of(0).has(TAIL_SWEEP), "ha: %s" % _names_of(_squad.moves_of(0)))
 	var tail_card: CardData = _card_for(TAIL_SWEEP)
 	_check(group, "e la carta di Tail Sweep non è per lui", tail_card != null and not progression._owners_of(tail_card).has(0), "")
-	_squad.on_stage_change_requested(0, 2, ferret.passives_at(2)[0])
+	_squad.on_stage_change_requested(0, 2)
 	var fleche: Array[TechniqueData] = ferret.stage_signature_moves(2)
 	_check(group, "allo stadio 3 arriva Flèche", fleche.size() == 1 and fleche[0].display_name == "Flèche" and _squad.moves_of(0).has(fleche[0]) and _squad.signatures_of(0).has(fleche[0]), "ha: %s" % _names_of(_squad.moves_of(0)))
 	_free_squad()
@@ -332,8 +332,8 @@ func _show_pose() -> void:
 			fill.append(move)
 	_new_squad(team, {0: fill})
 	for stage: int in [1, 2]:
-		_squad.on_stage_change_requested(0, stage, team[0].passives_at(stage)[0])
-	_squad.on_stage_change_requested(2, 1, team[2].passives_at(1)[0])
+		_squad.on_stage_change_requested(0, stage)
+	_squad.on_stage_change_requested(2, 1)
 	wheel.on_focus_changed(true)
 	wheel._current = clampi(_pose - 1, 0, team.size() - 1)
 	wheel._cursor = 0

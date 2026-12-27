@@ -691,7 +691,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		var big: TechniqueData = forecast.grown(move, scale, links_config)
 		var from: Vector2 = homes.get(forecast.monster, forecast.from)
 		var a: Vector2 = aims[place * 2]
-		var points: PackedVector2Array = LaunchForecast.launch_points(big, from, _tamer_pos, forecast.opens_eyes, a, forecast.far_end(move, big, a, aims[place * 2 + 1]), self, _terrified)
+		var points: PackedVector2Array = LaunchForecast.launch_points(big, from, _tamer_pos, a, forecast.far_end(move, big, a, aims[place * 2 + 1]), self, _terrified)
 		points = LaunchForecast.kept(big, from, points[0], points[1], map_shape, forecast.floats)
 		homes[forecast.monster] = LaunchForecast.home_after(big, from, points[0], points[1])
 		var shot: LinkShot = LinkShot.new()
@@ -700,7 +700,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		shot.strikes = move.strikes_at_launch()
 		shot.last = place == moves.size() - 1
 		# Come fa la Squadra al lancio vero: il punto mirato non è allargato.
-		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, forecast.opens_eyes, a, aims[place * 2 + 1], self, _terrified)
+		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, a, aims[place * 2 + 1], self, _terrified)
 		aimed = LaunchForecast.kept(move, from, aimed[0], aimed[1], map_shape, forecast.floats)
 		shot.point = LaunchForecast.aimed_point(aimed)
 		shot.landing = move.landing_seconds(from, aimed[0])

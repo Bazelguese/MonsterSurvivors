@@ -707,12 +707,6 @@ var _charge_type: TypeData
 # Le scariche da far scattare appena finito il colpo in corso: per ognuna
 # dov'è il nemico carico, il suo posto, chi l'aveva caricato e con cosa.
 var _discharges: Array = []
-# Passiva Veleno urticante (medusa): quanto danno in più prendono gli storditi
-# (0.3 = +30%; 0 = nessuno), da qualunque colpo.
-var _stunned_taken_bonus: float = 0.0
-# Passiva Panico (tartaruga): quanto danno in più prendono i terrorizzati
-# (0.3 = +30%; 0 = nessuno), da qualunque colpo.
-var _terrified_taken_bonus: float = 0.0
 # Le bruciature finite in questo frame, da comunicare tutte insieme.
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -1424,12 +1418,6 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	damage += _max_hp_damage(i, attack)
 	# Passo M34: Spolpato, ogni colpo toglie in più una parte della vita massima.
 	damage += _flay_damage(i)
-	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
-	if _status[i] & STATUS_TERROR != 0:
-		damage *= attack.terrified_multiplier
-	# Mira lontana: più lontano dal colibrì, più danno.
-	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
-		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
 	# Boulder Toss: il macigno pesa di più dove cade.
 	if attack.center_bonus > 0.0 and _pos[i].distance_to(_m34_origin) <= attack.center_reach + _radius[i]:
 		damage *= 1.0 + attack.center_bonus
@@ -1456,7 +1444,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# colpo lo metta).
 	if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(i, attack.attack_type.element_state):
 		damage *= attack.state_multiplier
-	# Colpo al cuore, Occhi aperti: più danno sugli élite.
+	# Colpo al cuore: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
 	# All'amo (prima del colpo): Clamp Down lo morde con danno enorme, Bear
@@ -1466,11 +1454,6 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		if deals_damage and attack.technique != null:
 			_hooked_struck_now += 1
 			_hooked_struck_technique = attack.technique
-	# Preda: ogni colpo su questo nemico fa un po' più del precedente.
-	if attack.prey_bonus > 0.0 and deals_damage:
-		var stacks: int = _prey_hits[i]
-		damage *= 1.0 + attack.prey_bonus * stacks
-		_prey_hits[i] = clampi(stacks + 1, 0, mini(attack.prey_count, 255))
 	# Carico: un colpo vero (danno o segno) fa scattare la scarica, anche se
 	# lo uccide; il carico nuovo di questo colpo arriva dopo.
 	var discharge: bool = deals_damage and _status[i] & STATUS_CHARGED != 0
@@ -1880,16 +1863,11 @@ func _report_knockdowns(count: int) -> void:
 
 
 # Quanto più danno prende il nemico i per i suoi stati: armatura rotta,
-# corrotto (e stordito e terrorizzato con le passive). Vale per i colpi e per
-# il danno nel tempo.
+# corrotto. Vale per i colpi e per il danno nel tempo.
 func _taken_multiplier(i: int) -> float:
 	var multiplier: float = 1.0
 	if _status[i] & STATUS_ARMOR_BROKEN != 0:
 		multiplier *= 1.0 + _armor_bonus[i]
-	if _stunned_taken_bonus > 0.0 and _status[i] & STATUS_STUN != 0:
-		multiplier *= 1.0 + _stunned_taken_bonus
-	if _terrified_taken_bonus > 0.0 and _status[i] & STATUS_TERROR != 0:
-		multiplier *= 1.0 + _terrified_taken_bonus
 	if _status[i] & STATUS_CORRUPTED != 0:
 		multiplier *= 1.0 + _corrupted_bonus * _corrupt_power[i]
 	return multiplier
@@ -2151,7 +2129,7 @@ func _mark_from(i: int, mark: int, attack: AttackInfo) -> void:
 		if _mark_once[i] == attack.mark_once:
 			return
 		_mark_once[i] = attack.mark_once
-	_set_mark(i, mark, attack.mark_seconds_multiplier, attack.affinity, attack.mark_uses)
+	_set_mark(i, mark, 1.0, attack.affinity, attack.mark_uses)
 
 
 # Il segno del nemico i ha fatto scattare una reazione: se ne va, o (Ripple)
@@ -2368,35 +2346,21 @@ func _flush_discharges() -> void:
 
 
 ## Da collegare al segnale passives_changed della squadra: le passive che
-## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
-## Panico: i terrorizzati).
+## cambiano qualcosa nell'orda.
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_squad_passives = passives
-	_refresh_passive_bonuses()
 
 
 ## Da collegare al segnale field_changed della riserva: in riserva le passive
 ## sono spente.
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
 	_squad_field = field
-	_refresh_passive_bonuses()
 
 
 var _squad_passives: Array[PassiveData] = []
 var _squad_field: PackedInt32Array = PackedInt32Array()
 
 
-func _refresh_passive_bonuses() -> void:
-	_stunned_taken_bonus = 0.0
-	_terrified_taken_bonus = 0.0
-	for monster: int in _squad_passives.size():
-		if ReserveSystem.is_out(_squad_field, monster):
-			continue
-		var passive: PassiveData = _squad_passives[monster]
-		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
-			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
-		elif passive != null and passive.effect == PassiveData.Effect.PANIC:
-			_terrified_taken_bonus = maxf(_terrified_taken_bonus, passive.bonus)
 ## Da collegare al segnale tilt_changed della camera: i quad restano rivolti
 ## alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
@@ -4903,7 +4867,7 @@ func _thorn_strike(i: int, attack: AttackInfo) -> void:
 	if knocked:
 		_report_knockdowns(1)
 	if mark != 0 and _hp[i] > 0.0:
-		_set_mark(i, mark, attack.mark_seconds_multiplier, attack.affinity)
+		_set_mark(i, mark, 1.0, attack.affinity)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:

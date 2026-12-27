@@ -517,9 +517,9 @@ func _test_glow(stage: int) -> void:
 
 func _evolve_to_three() -> void:
 	_current = "evoluzione"
-	squad.on_stage_change_requested(FURETTO, 1, null)
+	squad.on_stage_change_requested(FURETTO, 1)
 	await _wait(0.2)
-	squad.on_stage_change_requested(FURETTO, 2, null)
+	squad.on_stage_change_requested(FURETTO, 2)
 	await _wait(0.3)
 	var full: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, FLAME_LANCE, FLECHE]
 	_check("evoluzione", "allo stadio 3 arriva Flèche nel quarto posto (%s)" % _names_of(full), _has_moves(FURETTO, full), _moves_text(FURETTO))

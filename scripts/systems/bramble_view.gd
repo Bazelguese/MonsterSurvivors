@@ -3,8 +3,7 @@ extends Node3D
 ## Sistema Rovi a schermo (passo M16): disegna i rovi che crescono della
 ## lumaca e i fiori di Fiori di spine. Solo disegno, nessun danno: i rovi li
 ## tiene il combattimento, che avvisa quando nascono, crescono, spariscono o
-## vengono strappati (bramble_grown, bramble_removed, flower_bloomed,
-## flower_gone).
+## vengono strappati (bramble_grown, bramble_removed).
 ## Ogni rovo è fatto di ciuffi (il foglio dei rovi del forno): in fila lungo
 ## un pezzo di scia, sparsi dentro un Campo di rovi. I ciuffi crescono a ogni
 ## gradino del rovo; quando il rovo sparisce appassiscono. Stanno in piedi
@@ -130,21 +129,6 @@ func on_bramble_removed(id: int, _stripped: bool) -> void:
 	for tuft: Array in _tufts:
 		if tuft[0] == id and tuft[7] < 0.0:
 			tuft[7] = tuft[6]
-
-
-## Da collegare al segnale flower_bloomed del combattimento (Fiori di spine).
-func on_flower_bloomed(id: int, center: Vector2, _seconds: float, color: Color) -> void:
-	if _flowers.size() >= config.capacity:
-		return
-	var scale: float = config.flower_radius / maxf(config.flower_sheet.radius, 0.01)
-	_flowers.append([id, center, center, TechniqueData.Shape.CIRCLE, scale, scale, 0.0, -1.0, config.ramps.row_of(color), 0.0])
-
-
-## Da collegare al segnale flower_gone del combattimento.
-func on_flower_gone(id: int, _popped: bool) -> void:
-	for flower: Array in _flowers:
-		if flower[0] == id and flower[7] < 0.0:
-			flower[7] = flower[6]
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

@@ -65,8 +65,6 @@ var _flash_left: float = 0.0  # secondi di gioco di lampo che restano
 # Squadra (on_rescue_changed): -1 = nessuno.
 var _rescuer: int = -1
 var _rescue_hp_fraction: float = 0.0
-var _rescue_embrace_seconds: float = 0.0
-var _embrace_left: float = 0.0  # Abbraccio: secondi di gioco in cui nessuno lo colpisce
 var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
 # Passo M21. Lo scudo acceso: quanto para (1 = tutto) e quanti colpi ancora
 # (0 = quanti ne arrivano finché dura), come lo dice il combattimento.
@@ -213,10 +211,9 @@ func _build_shadow() -> void:
 func _process(delta: float) -> void:
 	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
 	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
-	_embrace_left = maxf(_embrace_left - delta * _sim_speed, 0.0)
 	_haste_left = maxf(_haste_left - delta * _sim_speed, 0.0)
 	_clock += delta * _sim_speed
-	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
+	if _flash_left > 0.0 or _tinted:
 		_update_tint()
 	var before: Vector3 = global_position
 	var walks: bool = _move(delta) if not _ride_along(delta * _sim_speed) else false
@@ -383,17 +380,12 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 		_model.on_sim_speed_changed(sim_speed)
 
 
-# Il colore del corpo: verso quello dell'abbraccio finché dura, col lampo
-# del colpo sopra; tornato bianco, smette di cambiarlo.
+# Il lampo del colpo sul corpo; tornato bianco, smette di cambiarlo.
 func _update_tint() -> void:
-	_tinted = _flash_left > 0.0 or _embrace_left > 0.0
+	_tinted = _flash_left > 0.0
 	if _model != null:
-		_model.tint(anim_config.tamer_embrace_color if _embrace_left > 0.0 and anim_config != null else Color.TRANSPARENT)
 		return
 	var color: Color = _body_color
-	if _embrace_left > 0.0 and anim_config != null:
-		var embrace: Color = anim_config.tamer_embrace_color
-		color = color.lerp(Color(embrace.r, embrace.g, embrace.b, color.a), embrace.a)
 	if _flash_left > 0.0 and anim_config != null and anim_config.hit_flash_seconds > 0.0:
 		color = color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
 	_body_material.albedo_color = color
@@ -403,7 +395,7 @@ func _update_tint() -> void:
 ## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
 ## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _embrace_left > 0.0 or _staged or (_carry_left > 0.0 and _carry_delay <= 0.0):
+	if hp <= 0 or _staged or (_carry_left > 0.0 and _carry_delay <= 0.0):
 		return
 	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
 	amount *= _vulnerability
@@ -458,7 +450,7 @@ func _flinch() -> void:
 
 
 # Salvato dalla medusa: invece di morire resta con la quota di HP che lei
-# dice, e se ha l'Abbraccio per un po' nessuno lo colpisce. Il colpo lo
+# dice. Il colpo lo
 # sente lo stesso (damaged, il lampo). Chi l'ha salvato non può rifarlo
 # finché la Squadra non lo dice di nuovo.
 func _rescue(whole: int) -> void:
@@ -466,7 +458,6 @@ func _rescue(whole: int) -> void:
 	_rescuer = -1
 	_pending_damage = 0.0
 	hp = clampi(ceili(data.max_hp * _rescue_hp_fraction), 1, data.max_hp)
-	_embrace_left = _rescue_embrace_seconds
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
 	_flinch()
@@ -476,17 +467,10 @@ func _rescue(whole: int) -> void:
 
 ## Da collegare al segnale tamer_rescue_changed della Squadra: chi lo salva
 ## se sta per morire (rescuer, uno slot della squadra; -1 = nessuno), con
-## quale quota degli HP massimi resta (hp_fraction) e per quanti secondi di
-## gioco poi nessuno lo colpisce (embrace_seconds, 0 = niente Abbraccio).
-func on_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: float) -> void:
+## quale quota degli HP massimi resta (hp_fraction).
+func on_rescue_changed(rescuer: int, hp_fraction: float) -> void:
 	_rescuer = rescuer
 	_rescue_hp_fraction = hp_fraction
-	_rescue_embrace_seconds = embrace_seconds
-
-
-## Vero finché l'Abbraccio della medusa lo protegge (per le prove).
-func is_embraced() -> bool:
-	return _embrace_left > 0.0
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo.

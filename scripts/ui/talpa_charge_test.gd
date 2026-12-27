@@ -585,7 +585,7 @@ func _test_deep_tunnels() -> void:
 func _evolve(stage: int) -> void:
 	_current = "evoluzione"
 	await _wait_free()
-	squad.on_stage_change_requested(TALPA, stage, null)
+	squad.on_stage_change_requested(TALPA, stage)
 	await _wait(0.3)
 	if stage == 1:
 		var full: Array[TechniqueData] = [FAULT_LINE, BOULDER_TOSS, TREMOR, UNDERMINE]

@@ -26,6 +26,9 @@
 [ext_resource type="Resource" path="res://data/values/lemure.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/passives/occhio_della_tempesta.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/valigia_pronta.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/dormiglione.tres" id="passive_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -99,21 +102,6 @@ goal = 13
 goal_count = 20
 goal_text = "batterie piene"
 
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Salto in più"
-description = "La scintilla dell'attacco base salta su un nemico in più."
-effect = 11
-count = 1
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Voltaggio elevato"
-description = "La batteria piena resta piena: la prossima tecnica la svuota e fa più danno, ma si ricarica più lentamente."
-effect = 12
-bonus = 0.6
-cooldown_increase = 0.5
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Voltino"
@@ -122,27 +110,8 @@ sprite_size = 1.1
 rig = "res://data/rig/lemure_1.tres"
 saddle_point = Vector2(0.7, 0.37)
 behavior = 3
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Carica condivisa"
-description = "Quando la batteria si svuota, gli altri mostri fanno più danno per qualche secondo."
-effect = 36
-bonus = 0.3
-seconds = 4.0
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Pelo statico"
-description = "I nemici vicini al lemure prendono una piccola scossa ogni secondo."
-effect = 14
-interval = 1.0
-radius = 2.0
-damage = 2.0
-vfx = 5
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -152,30 +121,12 @@ sprite_size = 1.6
 rig = "res://data/rig/lemure_2.tres"
 saddle_point = Vector2(0.48, 0.66)
 behavior = 3
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 2
 evolution_count = 10
 fallback_level = 6
 evolution_feat = 4
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Scarico continuo"
-description = "Ogni tanto scarica attorno a sé un cerchio di energia elettrica."
-effect = 37
-interval = 4.0
-radius = 3.0
-damage = 8.0
-vfx_sheet = ExtResource("vfx_pulse")
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Occhio della tempesta"
-description = "Quando la batteria è piena resta piena, e gli altri mostri attaccano più in fretta finché il lemure non la svuota."
-effect = 38
-bonus = 0.5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -185,7 +136,6 @@ sprite_size = 2.2
 rig = "res://data/rig/lemure_3.tres"
 saddle_point = Vector2(0.69, 0.58)
 behavior = 10
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 4
@@ -235,3 +185,5 @@ goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

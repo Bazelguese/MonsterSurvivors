@@ -330,11 +330,6 @@ func shade(what: StringName, value: Variant) -> void:
 	_shadow.set_shader_parameter(what, value)
 
 
-## Una tinta che resta finché serve (l'Abbraccio della medusa): alfa 0 = niente.
-func tint(color: Color) -> void:
-	_body.set_shader_parameter(&"tint", color)
-
-
 func fall() -> void:
 	_over = &""
 	_play(DOWN, config.blend_seconds)

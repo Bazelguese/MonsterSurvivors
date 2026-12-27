@@ -546,17 +546,9 @@ func on_ground_area_ended(center: Vector2) -> void:
 	volume_ended.emit(center)
 
 
-## Da collegare al segnale sphere_dropped della squadra (Gemmazione): la
-## sfera resta a terra finché dura; pulsazioni e scoppio li manda il
-## combattimento (hit_area_shown).
-func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, _pulse_seconds: float, seconds: float, _burst: AttackInfo) -> void:
-	var color: Color = pulse.attack_type.color if pulse.attack_type != null else Color.WHITE
-	_circle(Sheet.LURE, center, radius, color, seconds)
-
-
 ## Da collegare al segnale lure_changed della squadra (Luce esca della
 ## tartaruga): l'esca (anelli che vanno verso il centro) finché è accesa; si
-## spegne quando lei la spegne (il Pestone finale arriva come colpo ad area).
+## spegne quando lei la spegne.
 func on_lure_changed(_monster: int, active: bool, center: Vector2, radius: float, _pull_speed: float, seconds: float, color: Color) -> void:
 	if active:
 		_circle(Sheet.LURE, center, radius, color, seconds)

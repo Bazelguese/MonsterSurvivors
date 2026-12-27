@@ -167,10 +167,6 @@ signal next_shot_aimed(slot: int, technique: TechniqueData, origin: Vector2, a: 
 ## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
 ## la squadra e di nuovo ogni volta che una cambia (set_passive).
 signal passives_changed(passives: Array[PassiveData])
-## Un'area resta a terra per seconds secondi di gioco e colpisce chi ci sta
-## sopra con attack ogni tick_seconds (Terreno franoso: terra smossa che
-## rallenta). CIRCLE: a = b = centro, size = raggio.
-signal ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, tick_seconds: float, seconds: float)
 ## La tecnica slot sta per partire potenziata: il suo danno vale
 ## damage_multiplier volte tanto (Voltaggio elevato). Arriva appena prima di
 ## technique_launched.
@@ -187,10 +183,7 @@ signal boost_changed(monster: int, stat: MonsterData.Stat, multiplier: float)
 ## statistiche del mostro monster (indice = MonsterData.Stat; 50 = la media),
 ## con livelli, stadi e carte, senza i potenziamenti a tempo.
 signal monster_values_changed(monster: int, values: PackedFloat32Array)
-## Gemmazione (medusa): una sfera resta a terra in center per seconds secondi di
-## gioco; ogni pulse_seconds colpisce con pulse (rallenta) chi le sta entro
-## radius e, quando finisce, scoppia con burst (stordisce).
-signal sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_seconds: float, seconds: float, burst: AttackInfo)
+
 ## Il mostro monster è andato sotto terra (underground = true) o è riemerso,
 ## nel punto position del mondo (talpa: movimento UNDERGROUND_EDGE e Trivella).
 signal burrow_changed(monster: int, underground: bool, position: Vector2)
@@ -219,7 +212,7 @@ signal monster_arrived(monster: int, position: Vector2)
 ## per quanti secondi di gioco poi nessuno lo colpisce (Abbraccio; 0 =
 ## niente). Si manda all'inizio e quando cambia (stadio, passiva, squadra):
 ## così il domatore sa che c'è chi lo salva senza leggere la squadra.
-signal tamer_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: float)
+signal tamer_rescue_changed(rescuer: int, hp_fraction: float)
 ## Il mostro monster ha salvato il domatore ed è tornato allo stadio stage
 ## (polipo): ricresce rifacendo le condizioni dell'evoluzione, che valgono
 ## regrowth volte tanto (0.5 = metà). Per l'Evoluzione e per l'obiettivo
@@ -405,8 +398,6 @@ var _stage: PackedInt32Array = PackedInt32Array()  # stadio in cui è il mostro 
 var _passives: Array[PassiveData] = []
 var _chosen_passives: Array[PassiveData] = []
 var _passive_timer: PackedFloat32Array = PackedFloat32Array()  # Guscio a punte: secondi al prossimo colpo
-var _spike_count: PackedInt32Array = PackedInt32Array()  # Spuntoni a grappolo: Spuntoni lanciati
-var _claw_count: PackedInt32Array = PackedInt32Array()  # Morso mostruoso: graffi dall'ultimo morso
 var _things: int = 0  # cose della squadra sul campo (things_counted)
 var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi che restano dell'attacco in corso
 var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
@@ -712,33 +703,23 @@ func on_start_moves_chosen(moves: Array) -> void:
 
 
 ## Cambia la passiva attiva del mostro monster a run in corso (null = nessuna).
-## Ne ha una sola: quella nuova prende il posto della vecchia. La userà
-## l'evoluzione (passo 25), quando si sceglie fra le passive del nuovo stadio.
+## Ne ha una sola, per tutta la partita: il gioco la dà all'inizio o col patto,
+## e poi non la cambia. Qui la cambiano le prove.
 func set_passive(monster: int, passive: PassiveData) -> void:
 	if not _is_set_up or monster < 0 or monster >= monsters.size():
 		return
 	var old: PassiveData = _passives[monster]
 	_passives[monster] = passive
 	_passive_timer[monster] = 0.0
-	_spike_count[monster] = 0
-	_claw_count[monster] = 0
-	# Brace viva: l'ardore sale subito almeno al suo minimo.
-	_set_ardor(monster, maxf(_ardor[monster], _ardor_floor(monster, passive)))
-	# Voltaggio elevato o Occhio della tempesta tolti con la batteria piena
-	# (la tenevano piena): si svuota, e gli altri mostri non attaccano più in
-	# fretta.
+	# Occhio della tempesta tolto con la batteria piena: si svuota, e gli altri mostri
+	# non attaccano più in fretta.
 	var data: MonsterData = monsters[monster]
-	if _holds_battery(old) and not _holds_battery(passive) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
+	if _has_effect(old, PassiveData.Effect.STORM_EYE) and not _has_effect(passive, PassiveData.Effect.STORM_EYE) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
 		_battery[monster] = 0
 		battery_changed.emit(monster, 0, data.battery_sparks)
 	if _has_effect(old, PassiveData.Effect.STORM_EYE) and not _has_effect(passive, PassiveData.Effect.STORM_EYE):
 		_end_storm_eye(monster)
-	# Tutti, non solo lui: Vento in poppa cambia anche gli altri della sua zona.
-	for m: int in monsters.size():
-		_refresh_monster(m)
 	passives_changed.emit(_passives)
-	# Abbraccio: cambia quello che il domatore sa del suo salvataggio.
-	_emit_rescue()
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta, che arriva
@@ -862,8 +843,6 @@ func _resize_memory(count: int) -> void:
 	_stage.resize(count)
 	_passives.resize(count)
 	_passive_timer.resize(count)
-	_spike_count.resize(count)
-	_claw_count.resize(count)
 	_hits_left.resize(count)
 	_hit_timer.resize(count)
 	_trail_anchor.resize(count)
@@ -946,8 +925,6 @@ func _setup() -> void:
 	for i: int in count:
 		_passives[i] = _chosen_passives[i] if i < _chosen_passives.size() else null
 	_passive_timer.fill(0.0)
-	_spike_count.fill(0)
-	_claw_count.fill(0)
 	_hits_left.fill(0)
 	_trail_anchor.fill(Vector2(INF, INF))
 	_battery.fill(0)
@@ -1084,11 +1061,11 @@ func _process(delta: float) -> void:
 		# scatto, la raccolta dell'All-Out).
 		if _lure_left[i] > 0.0:
 			if _dashing[i] == 1 or _gather_left > 0.0 or _behavior(i) != MonsterData.Behavior.LURE_LIGHT:
-				_end_lure(i, _world_positions[i])
+				_end_lure(i)
 			else:
 				_lure_left[i] -= sim_delta
 				if _lure_left[i] <= 0.0:
-					_end_lure(i, _lure_center[i])
+					_end_lure(i)
 		if _gather_left > 0.0 and _held[i] == 0:
 			# All-Out: tutti attorno al domatore, a cerchio; niente attacchi base intanto.
 			var spot: Vector2 = Vector2.from_angle(TAU * _place_of(i) / _field_size() - PI * 0.5) * GATHER_DISTANCE
@@ -1453,7 +1430,7 @@ func on_rush_called(point: Vector2, near: float, speed: float) -> void:
 func _update_rush(i: int, sim_delta: float) -> void:
 	_cancel_sit_leap(i)
 	if _lure_left[i] > 0.0:
-		_end_lure(i, _world_positions[i])
+		_end_lure(i)
 	var angle: float = (_tamer_pos - _rush_to).angle() + (_place_of(i) - (_field_size() - 1) * 0.5) * RUSH_STEP
 	var spot: Vector2 = _rush_to + Vector2.from_angle(angle) * _rush_near - _tamer_pos
 	_offsets[i] = _offsets[i].move_toward(spot, _rush_speed * sim_delta)
@@ -1488,7 +1465,7 @@ func on_mounted_changed(monster: int) -> void:
 		_leaving.erase(monster)
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
-			_end_lure(monster, _world_positions[monster])
+			_end_lure(monster)
 
 
 # --- In scena (l'ingresso del boss nella tana, ZonesEntrance) ---
@@ -1526,7 +1503,7 @@ func on_staged(spots: PackedVector2Array, look: Vector2, tint: Color, at_once: b
 			_cancel_sit_leap(i)
 			_cancel_obstacle_leap(i)
 			if _lure_left[i] > 0.0:
-				_end_lure(i, _world_positions[i])
+				_end_lure(i)
 			_set_underground(i, false, _world_positions[i], true)
 			_held[i] = 0
 			_dashing[i] = 0
@@ -2029,7 +2006,7 @@ func on_monster_knocked_out(monster: int) -> void:
 	_cancel_obstacle_leap(monster)
 	_set_underground(monster, false, _down_at[monster])
 	if _lure_left[monster] > 0.0:
-		_end_lure(monster, _world_positions[monster])
+		_end_lure(monster)
 	var s: int = 0
 	while s < _storms.size():
 		if _storms[s][0] == monster:
@@ -2123,35 +2100,15 @@ func on_terrified_changed(positions: PackedVector2Array) -> void:
 	_prey = positions
 
 
-## Da collegare al segnale damaged del domatore (ha perso HP). Fare materno:
-## il mostro che ha la passiva, se è libero e la passiva è pronta, scatta
-## verso il nemico più vicino al domatore e ferisce chi incontra lungo la strada.
+## Da collegare al segnale damaged del domatore (ha perso HP): Riposte lo vendica.
 func on_tamer_damaged(_amount: int) -> void:
 	_since_tamer_hit = 0.0
-	if not _is_set_up or _run_over or not _has_enemies or not _nearest_enemy.is_finite():
-		return
-	for i: int in monsters.size():
-		var rush: PassiveData = _passive_with(i, PassiveData.Effect.MATERNAL_RUSH)
-		# Non se ha una tecnica in coda, sta già scattando o saltando, o la squadra è raccolta (All-Out).
-		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1 or _is_down(i) or _obstacle_leap[i] == 1:
-			continue
-		_passive_timer[i] = rush.interval
-		var from: Vector2 = _world_positions[i]
-		var to: Vector2 = _run_end(i, from, _nearest_enemy)
-		var attack: AttackInfo = AttackInfo.new(rush.damage * _stat_multiplier(i, MonsterData.Stat.POWER), monsters[i].primary_type, false)
-		attack.source = i
-		if from.distance_to(to) > ARRIVE_DISTANCE:
-			base_area_attack_fired.emit(TechniqueData.Shape.LINE, from, to, rush.width * _stat_multiplier(i, MonsterData.Stat.AREA), attack)
-		_hold_position[i] = from
-		_start_dash(i, to, rush.speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED))
 
 
 ## Da collegare al segnale enemies_struck dell'orda: count nemici hanno preso
 ## il colpo di lancio della tecnica technique del mostro source (o un colpo
 ## che carica la batteria), oppure, con technique vuota, il suo attacco base
-## (la stoccata del furetto, che accende l'ardore). Batteria: la caricano. Scavo rapido:
-## se è la Trivella (BURROW) di un mostro che ha la passiva, ogni nemico
-## colpito toglie secondi alla ricarica di tutte le sue tecniche.
+## (la stoccata del furetto, che accende l'ardore). Batteria: la caricano.
 func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> void:
 	if not _is_set_up or source < 0 or source >= monsters.size() or count <= 0 or _is_out(source):
 		return
@@ -2175,26 +2132,11 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 	# Lightning, i fulmini di Stormcatcher) la carica di battery_per_hit.
 	if technique.battery_per_hit > 0 and monsters[source].battery_sparks > 0:
 		_charge_battery(source, monsters[source], count * technique.battery_per_hit)
-	var dig: PassiveData = _passive_with(source, PassiveData.Effect.QUICK_DIG)
-	if dig == null or technique.effect != TechniqueData.Effect.BURROW:
-		return
-	var counted: int = mini(count, dig.count) if dig.count > 0 else count
-	var cut: float = dig.seconds * counted
-	var changed: bool = false
-	for slot: int in _techniques.size():
-		if _technique_owner[slot] == source and _cooldown_left[slot] > 0.0:
-			_cooldown_left[slot] = maxf(_cooldown_left[slot] - cut, 0.0)
-			changed = true
-	if changed:
-		technique_cooldowns_changed.emit(_cooldown_left)
 
 
 ## Da collegare al segnale enemies_defeated_by dell'orda. La fame (tasso):
-## ogni nemico che sbrana col suo attacco base la fa calare. Divorare: ogni
-## corrotto ucciso dal mostro che ha la passiva (qualunque colpo) gli dà
-## graffi più veloci per un po'. (Occhio del ciclone, che allungava la
-## Tempesta di aghi, non c'è più dal passo M13: al suo posto Turbine.)
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+## ogni nemico che sbrana col suo attacco base la fa calare.
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
 	# Colpo singolo forte, Finale (passo M20): se il colpo di una mossa lanciata
@@ -2213,15 +2155,10 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 			continue
 		_renew_boosts(sources[k])
 		# La fame: ogni nemico che sbrana (ucciso da un colpo del suo attacco
-		# base: graffi e Morso mostruoso) la fa calare.
+		# base) la fa calare.
 		var data: MonsterData = monsters[sources[k]]
 		if data.hunger_max > 0.0 and data.hunger_per_kill > 0.0 and techniques[k] == null and causes[k] == Horde.KILL_HIT:
 			_set_hunger(sources[k], _hunger[sources[k]] - data.hunger_per_kill)
-		if corrupted[k] == 0:
-			continue
-		var devour: PassiveData = _passive_with(sources[k], PassiveData.Effect.DEVOUR)
-		if devour != null:
-			_add_boost(sources[k], -1, MonsterData.Stat.ATTACK_SPEED, 1.0 + devour.bonus, devour.seconds, 1.0, sources[k], maxi(devour.count, 1))
 
 
 # Incoraggia con la sua alterazione: chi è incoraggiato ha finito un nemico, e la
@@ -2376,9 +2313,9 @@ func set_stage(monster: int, stage: int) -> void:
 ## monster evolve allo stadio stage. Cambiano sprite, grandezza e movimento
 ## (set_stage), arrivano le firme di quello stadio (con techniques_changed: in
 ## un posto libero, in fondo all'elenco; coi posti pieni il posto della mossa
-## di catalogo scelta nella schermata dell'evoluzione, vedi _give_signature),
-## la passiva diventa quella scelta e le statistiche fanno il salto. Sopra il mostro sale il suo nome nuovo.
-func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -> void:
+## di catalogo scelta nella schermata dell'evoluzione, vedi _give_signature)
+## e le statistiche fanno il salto. La passiva resta quella che ha. Sopra il mostro sale il suo nome nuovo.
+func on_stage_change_requested(monster: int, stage: int) -> void:
 	if not _is_set_up or monster < 0 or monster >= monsters.size():
 		return
 	var data: MonsterData = monsters[monster]
@@ -2391,7 +2328,6 @@ func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -
 			if _give_signature(monster, move):
 				added = true
 	set_stage(monster, stage)
-	set_passive(monster, passive)
 	if added:
 		technique_cooldowns_changed.emit(_cooldown_left)
 		techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
@@ -2434,7 +2370,7 @@ func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot
 	var level: int = _lowest_field_level() if slot == monsters.size() else _level[slot]
 	if offer != null and offer.effect == PactOfferData.Effect.RECRUIT_LEVEL:
 		level = maxi(roundi(offer.amount), 1)
-	var choices: Array[PassiveData] = kind.monster.passives_at(0)
+	var choices: Array[PassiveData] = kind.monster.passives
 	var passive: PassiveData = choices.pick_random() if not choices.is_empty() else null
 	if chosen != null:
 		passive = chosen
@@ -2476,7 +2412,7 @@ func add_monster(data: MonsterData, level: int, passive: PassiveData, start_move
 ## Da collegare al segnale recruit_requested della riserva (tasto di debug F8):
 ## un mostro nuovo, come quello di un patto.
 func on_recruit_requested(data: MonsterData) -> void:
-	var choices: Array[PassiveData] = data.passives_at(0)
+	var choices: Array[PassiveData] = data.passives
 	add_monster(data, _lowest_field_level(), choices.pick_random() if not choices.is_empty() else null)
 
 
@@ -2947,14 +2883,12 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_level[monster] = maxi(level, 1)
 	_passives[monster] = passive
 	_passive_timer[monster] = 0.0
-	_spike_count[monster] = 0
-	_claw_count[monster] = 0
 	_hits_left[monster] = 0
 	_hit_timer[monster] = 0.0
 	_trail_anchor[monster] = Vector2(INF, INF)
 	_battery[monster] = 0
 	_end_storm_eye(monster)
-	_ardor[monster] = _ardor_floor(monster, passive)
+	_ardor[monster] = 0.0
 	_ardor_idle[monster] = 0.0
 	_heartbeat[monster] = 0.0
 	_heartbeat_idle[monster] = 0.0
@@ -3180,24 +3114,10 @@ func _update_lure_light(i: int, data: MonsterData, sim_delta: float) -> void:
 		lure_changed.emit(i, true, _lure_center[i], data.lure_radius, data.lure_pull_speed, data.lure_seconds, _lure_color(i))
 
 
-# Spegne la Luce esca del mostro i (finita, o interrotta), che adesso è in
-# where. Pestone finale: stordisce per un attimo i nemici attorno a lei
-# (nessun danno, nessun segno).
-func _end_lure(i: int, where: Vector2) -> void:
+# Spegne la Luce esca del mostro i (finita, o interrotta).
+func _end_lure(i: int) -> void:
 	_lure_left[i] = 0.0
-	var data: MonsterData = monsters[i]
-	lure_changed.emit(i, false, _lure_center[i], data.lure_radius, 0.0, 0.0, _lure_color(i))
-	var stomp: PassiveData = _passive_with(i, PassiveData.Effect.FINAL_STOMP)
-	if stomp == null:
-		return
-	var attack: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
-	attack.leaves_mark = false
-	attack.stun_seconds = stomp.stun_seconds
-	attack.source = i
-	attack.vfx = stomp.vfx if stomp.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.SHOCKWAVE
-	attack.vfx_sheet = stomp.vfx_sheet
-	var radius: float = stomp.radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, where, where, radius, attack)
+	lure_changed.emit(i, false, _lure_center[i], monsters[i].lure_radius, 0.0, 0.0, _lure_color(i))
 
 
 # Il colore della Luce esca del mostro i: quello del suo elemento.
@@ -3291,12 +3211,8 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # la Portata allunga la distanza a cui cerca e raggiunge il nemico, l'Area
 # allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
-	_update_spiked_shell(i, data, origin, sim_delta)
-	_update_budding(i, data, origin, sim_delta)
-	_update_discharge(i, data, origin, sim_delta)
-	# Fare materno e In formazione: la passiva torna pronta col tempo di gioco.
-	if _passive_timer[i] > 0.0 and (_passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null or _passive_with(i, PassiveData.Effect.FORMATION) != null):
-		_passive_timer[i] -= sim_delta
+	# In formazione: la passiva torna pronta col tempo di gioco.
+	_passive_timer[i] = maxf(_passive_timer[i] - sim_delta, 0.0)
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		if _obstacle_leap[i] == 0:
 			_update_trail(i, data, origin)
@@ -3338,17 +3254,13 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
 			var root_target: Vector2 = _base_target(data, origin, attack_range)
-			# Occhi aperti: sotto il nemico con più vita dentro il raggio
-			# (funzione di domanda dell'orda, vedi PassiveData.OPEN_EYES).
-			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null:
-				root_target = horde.strongest_enemy_position(origin, attack_range)
 			if root_target.is_finite():
 				# Sotto e sopra: sotto terra, lo Spuntone la fa uscire (attacca da
 				# fuori, ferma un momento, poi torna sotto per spostarsi).
 				if _underground[i] == 1 and _held[i] == 0:
 					_set_underground(i, false, origin)
 					_emerge_left[i] = data.surface_seconds
-				_fire_spikes(i, data, origin, root_target, attack_range, data.base_attack_radius * area)
+				_fire_spike(i, data, root_target, data.base_attack_radius * area)
 				fired = true
 				aim = root_target - origin
 		MonsterData.BaseAttack.HOMING:
@@ -3359,18 +3271,14 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.BOUNCING:
 			var bounce_target: Vector2 = _base_target(data, origin, shot_range)
 			if bounce_target.is_finite():
-				var bounces: int = data.base_attack_bounces
-				var extra: PassiveData = _passive_with(i, PassiveData.Effect.EXTRA_BOUNCE)
-				if extra != null:
-					bounces += extra.count
-				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _shot_damage(i, origin, bounce_target, shot_range)), false, shot_range, bounces, attack_range)
+				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, data.base_attack_bounces, attack_range)
 				fired = true
 				aim = bounce_target - origin
 		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS:
 			# Il primo colpo parte adesso, gli altri da _update_hit_series.
 			if _repeat_hit(i, data, origin):
 				fired = true
-				_hits_left[i] = data.base_attack_hits - 1 + _turbine_needles(i)
+				_hits_left[i] = data.base_attack_hits - 1
 				_hit_timer[i] = _hit_gap(i, data)
 				var burst_target: Vector2 = _base_target(data, origin, shot_range)
 				if burst_target.is_finite():
@@ -3378,10 +3286,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		_:
 			var target: Vector2 = _base_target(data, origin, shot_range)
 			if target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _shot_damage(i, origin, target, shot_range)), false, shot_range, 0, 0.0)
+				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 				fired = true
 				aim = target - origin
-	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _crowd_speedup(i) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
@@ -3417,25 +3325,11 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 		var shot_target: Vector2 = _base_target(data, origin, shot_range)
 		if not shot_target.is_finite():
 			return false
-		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _shot_damage(i, origin, shot_target, shot_range)), false, shot_range, 0, 0.0)
+		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 		return true
 	var claw_target: Vector2 = _base_target(data, origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
 		return false
-	# Morso mostruoso: dopo tanti graffi, il colpo dopo è un morso enorme in un
-	# cono davanti a lui, verso il nemico più vicino.
-	var bite: PassiveData = _passive_with(i, PassiveData.Effect.MONSTROUS_BITE)
-	if bite != null and bite.every > 0:
-		if _claw_count[i] >= bite.every:
-			_claw_count[i] = 0
-			var jaws: AttackInfo = _base_attack(i, data)
-			jaws.damage *= bite.damage_fraction
-			jaws.vfx = bite.vfx
-			jaws.vfx_sheet = bite.vfx_sheet
-			var far: Vector2 = origin + _direction_to(origin, claw_target) * bite.radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-			base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, bite.angle_degrees, jaws)
-			return true
-		_claw_count[i] += 1
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
 	return true
@@ -3467,15 +3361,6 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
 	var attack: AttackInfo = _base_attack(i, data)
 	var seconds: float = data.base_trail_seconds
-	# Scia lunga: i rovi durano di più.
-	var long_trail: PassiveData = _passive_with(i, PassiveData.Effect.LONG_TRAIL)
-	if long_trail != null:
-		seconds *= long_trail.multiplier
-	# Spine velenose: chi è punto resta indebolito (fa meno danno al domatore).
-	var thorns: PassiveData = _passive_with(i, PassiveData.Effect.WEAKENING_THORNS)
-	if thorns != null:
-		attack.weaken_fraction = thorns.bonus
-		attack.weaken_seconds = thorns.seconds
 	trail_dropped.emit(anchor, origin, width, attack, sting, seconds)
 	_trail_anchor[i] = origin
 
@@ -3483,12 +3368,11 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 # Batteria: ogni attacco base lanciato la carica di 1, ogni nemico preso da
 # una mossa che carica (battery_per_hit: Forked Lightning, Stormcatcher) di
 # tanto. sparks scintille, una alla volta: piena, regala il suo Focus e si
-# svuota, e le scintille che restano ricominciano a caricarla. Con Voltaggio
-# elevato o Occhio della tempesta resta piena (e non si carica più) finché
-# il lemure non la svuota (vedi _launch); con Occhio della tempesta, finché
-# resta piena, gli altri mostri attaccano più in fretta.
+# svuota, e le scintille che restano ricominciano a caricarla. Con Occhio
+# della tempesta resta piena (e non si carica più) finché Blow a Fuse non la
+# svuota, e intanto gli altri mostri attaccano più in fretta.
 func _charge_battery(i: int, data: MonsterData, sparks: int = 1) -> void:
-	var holds: bool = _holds_battery(_passives[i])
+	var holds: bool = _has_effect(_passives[i], PassiveData.Effect.STORM_EYE)
 	for n: int in sparks:
 		if holds and _battery[i] >= data.battery_sparks:
 			return
@@ -3506,8 +3390,6 @@ func _charge_battery(i: int, data: MonsterData, sparks: int = 1) -> void:
 		battery_changed.emit(i, _battery[i], data.battery_sparks)
 
 
-# Se la passiva tiene piena la batteria finché il lemure non la svuota
-# (Voltaggio elevato, Occhio della tempesta).
 # --- Ardore (furetto) -----------------------------------------------------------
 
 ## Quanto è acceso l'ardore del mostro monster (0 se non ce l'ha). Per l'HUD
@@ -3526,30 +3408,21 @@ func _gain_ardor(i: int, amount: float) -> void:
 	_set_ardor(i, minf(_ardor[i] + amount, data.ardor_max))
 
 
-# Mette l'ardore del mostro i a value (dentro 0 e il massimo, mai sotto il
-# minimo di Brace viva): lo dice con ardor_changed, e con ardor_maxed se è
+# Mette l'ardore del mostro i a value (dentro 0 e il massimo): lo dice con ardor_changed, e con ardor_maxed se è
 # appena arrivato al massimo. Mentre si spegne lo dice a piccoli passi.
 func _set_ardor(i: int, value: float) -> void:
 	var data: MonsterData = monsters[i]
 	if data.ardor_max <= 0.0:
 		return
 	var before: float = _ardor[i]
-	value = clampf(maxf(value, _ardor_floor(i, _passives[i])), 0.0, data.ardor_max)
+	value = clampf(value, 0.0, data.ardor_max)
 	_ardor[i] = value
 	if value >= data.ardor_max and before < data.ardor_max:
 		ardor_maxed.emit(i)
 	var step: float = data.ardor_max * ARDOR_SIGNAL_STEP
-	if absf(value - _ardor_shown[i]) >= step or (value != _ardor_shown[i] and (value <= 0.0 or value >= data.ardor_max or value <= _ardor_floor(i, _passives[i]))):
+	if absf(value - _ardor_shown[i]) >= step or (value != _ardor_shown[i] and (value <= 0.0 or value >= data.ardor_max)):
 		_ardor_shown[i] = value
 		ardor_changed.emit(i, value, data.ardor_max)
-
-
-# Brace viva: sotto quanto non scende l'ardore del mostro i con la passiva
-# passive (0 = si spegne del tutto).
-func _ardor_floor(i: int, passive: PassiveData) -> float:
-	if not _has_effect(passive, PassiveData.Effect.LIVE_EMBER):
-		return 0.0
-	return monsters[i].ardor_max * clampf(passive.floor_fraction, 0.0, 1.0)
 
 
 # Da fermo (nessuno scatto, nessuna stoccata a segno da ardor_idle_seconds)
@@ -3734,14 +3607,6 @@ func _heartbeat_speed(i: int, stat: MonsterData.Stat) -> float:
 	return 1.0 + bonus * share
 
 
-# Turbine: col battito al massimo la Raffica spara aghi in più (0 = nessuno).
-func _turbine_needles(i: int) -> int:
-	var turbine: PassiveData = _passive_with(i, PassiveData.Effect.TURBINE)
-	if turbine == null or monsters[i].heartbeat_max <= 0.0 or _heartbeat[i] < monsters[i].heartbeat_max:
-		return 0
-	return maxi(turbine.count, 0)
-
-
 # Una tecnica del mostro i parte (slot): Wing Frenzy porta il battito al
 # massimo; Heartpiercer lo spende tutto (dice al combattimento quanto vale il
 # suo danno, con technique_empowered) e lo riporta a zero.
@@ -3831,22 +3696,11 @@ static func _heartbeat_halo_texture() -> GradientTexture2D:
 	return texture
 
 
-static func _holds_battery(passive: PassiveData) -> bool:
-	return _has_effect(passive, PassiveData.Effect.HIGH_VOLTAGE) or _has_effect(passive, PassiveData.Effect.STORM_EYE)
-
-
 # La batteria del mostro i si è appena svuotata (piena e scaricata, o svuotata
-# da una tecnica: Voltaggio elevato, Blow a Fuse). Carica condivisa: gli altri
-# mostri fanno più danno per qualche secondo. Occhio della tempesta: gli altri
-# smettono di attaccare più in fretta.
+# da Blow a Fuse). Occhio della tempesta: gli altri smettono di attaccare più
+# in fretta.
 func _battery_emptied(i: int) -> void:
 	_end_storm_eye(i)
-	var shared: PassiveData = _passive_with(i, PassiveData.Effect.SHARED_CHARGE)
-	if shared == null:
-		return
-	for m: int in monsters.size():
-		if m != i:
-			_add_boost(m, -1, MonsterData.Stat.POWER, 1.0 + shared.bonus, shared.seconds, 1.0, i)
 
 
 # Occhio della tempesta: la batteria del mostro i è piena e resta piena; gli
@@ -3875,139 +3729,15 @@ func _end_storm_eye(i: int) -> void:
 			k += 1
 
 
-# Lo Spuntone (ROOT) sotto il nemico più vicino, target. Spuntoni a grappolo:
-# ogni tanti, spunta sotto più nemici. Terreno franoso: dove colpisce resta
-# terra smossa che rallenta.
-func _fire_spikes(i: int, data: MonsterData, origin: Vector2, target: Vector2, attack_range: float, radius: float) -> void:
-	var targets: PackedVector2Array = PackedVector2Array([target])
-	var cluster: PassiveData = _passive_with(i, PassiveData.Effect.CLUSTER_SPIKES)
-	if cluster != null and cluster.every > 0:
-		_spike_count[i] += 1
-		if _spike_count[i] >= cluster.every:
-			_spike_count[i] = 0
-			targets = _nearest_enemies(origin, attack_range, maxi(cluster.count, 1))
-	var ground: PassiveData = _passive_with(i, PassiveData.Effect.LOOSE_GROUND)
-	# Occhi aperti: più danno sugli élite.
-	var eyes: PassiveData = _passive_with(i, PassiveData.Effect.OPEN_EYES)
-	# Sotto e sopra: lo Spuntone spende tutta la carica, per un colpo più
-	# forte e più largo (tutti gli Spuntoni di questo attacco).
+# Lo Spuntone (ROOT) sotto il nemico più vicino, target.
+# Sotto e sopra: spende tutta la carica, per un colpo più forte e più largo.
+func _fire_spike(i: int, data: MonsterData, target: Vector2, radius: float) -> void:
 	var share: float = _burrow_share(i)
-	var damage_scale: float = 1.0 + data.burrow_spike_damage_bonus * share
-	radius *= 1.0 + data.burrow_spike_area_bonus * share
 	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
 		_set_burrow_charge(i, 0.0)
-	for point: Vector2 in targets:
-		var spike: AttackInfo = _base_attack(i, data)
-		spike.damage *= damage_scale
-		if eyes != null:
-			spike.elite_multiplier = 1.0 + eyes.bonus
-		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, point, point, radius, spike)
-		if ground != null:
-			# Un colpo senza danno e senza segno: porta solo il rallentamento.
-			var slow: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
-			slow.leaves_mark = false
-			slow.slow_fraction = ground.slow_fraction
-			slow.slow_seconds = ground.slow_seconds
-			slow.source = i
-			slow.vfx = TechniqueData.Vfx.CRACKS  # si vede come crepe a terra
-			ground_area_dropped.emit(TechniqueData.Shape.CIRCLE, point, point, radius, slow, ground.interval, ground.seconds)
-
-
-# Guscio a punte: ogni tanto i nemici che toccano il mostro prendono danno.
-# Se nessuno lo tocca riprova poco dopo.
-func _update_spiked_shell(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
-	var shell: PassiveData = _passive_with(i, PassiveData.Effect.SPIKED_SHELL)
-	if shell == null or horde == null or shell.interval <= 0.0:
-		return
-	_passive_timer[i] -= sim_delta
-	if _passive_timer[i] > 0.0:
-		return
-	if not horde.nearest_enemy_position(origin, shell.radius).is_finite():
-		_passive_timer[i] = RETRY_INTERVAL
-		return
-	_passive_timer[i] = shell.interval
-	var spikes: AttackInfo = AttackInfo.new(shell.damage * _stat_multiplier(i, MonsterData.Stat.POWER), data.primary_type, false)
-	spikes.source = i
-	# Di solito spuntoni attorno al guscio; Pelo statico ha il suo aspetto nei dati.
-	spikes.vfx = shell.vfx if shell.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.SPIKES
-	spikes.vfx_sheet = shell.vfx_sheet
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, shell.radius, spikes)
-
-
-# Scarico continuo: ogni interval secondi un cerchio di energia attorno al
-# mostro, che fa danno e sparisce. Parte anche se non c'è nessuno vicino.
-func _update_discharge(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
-	var discharge: PassiveData = _passive_with(i, PassiveData.Effect.DISCHARGE)
-	if discharge == null or discharge.interval <= 0.0:
-		return
-	_passive_timer[i] -= sim_delta
-	if _passive_timer[i] > 0.0:
-		return
-	_passive_timer[i] += discharge.interval
-	var ring: AttackInfo = AttackInfo.new(discharge.damage * _stat_multiplier(i, MonsterData.Stat.POWER), data.primary_type, false)
-	ring.source = i
-	ring.vfx = discharge.vfx
-	ring.vfx_sheet = discharge.vfx_sheet
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, discharge.radius * _stat_multiplier(i, MonsterData.Stat.AREA), ring)
-	if anim_config != null:
-		_start_attack_pose(i, data, Vector2.ZERO)
-
-
-# Gemmazione: ogni tanto lascia dov'è una sfera che pulsa e rallenta, e che
-# alla fine scoppia e stordisce. I suoi colpi sono del mostro (Acqua viva,
-# esperienza) e non lasciano il segno.
-func _update_budding(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
-	var budding: PassiveData = _passive_with(i, PassiveData.Effect.BUDDING)
-	if budding == null or budding.interval <= 0.0:
-		return
-	_passive_timer[i] -= sim_delta
-	if _passive_timer[i] > 0.0:
-		return
-	_passive_timer[i] = budding.interval
-	var pulse: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
-	pulse.leaves_mark = false
-	pulse.slow_fraction = budding.slow_fraction
-	pulse.slow_seconds = budding.slow_seconds
-	pulse.source = i
-	var burst: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
-	burst.leaves_mark = false
-	burst.stun_seconds = budding.stun_seconds
-	burst.source = i
-	sphere_dropped.emit(origin, budding.radius * _stat_multiplier(i, MonsterData.Stat.AREA), pulse, budding.pulse_interval, budding.seconds, burst)
-
-
-# Il danno di un colpo che vola verso target. Mira lontana: più danno quanto
-# più il bersaglio è lontano, tutto il bonus a full_range.
-func _shot_damage(i: int, origin: Vector2, target: Vector2, full_range: float) -> float:
-	var damage: float = _base_damage(i)
-	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
-	if far != null and full_range > 0.0:
-		damage *= 1.0 + far.bonus * minf(origin.distance_to(target) / full_range, 1.0)
-	return damage
-
-
-# Occhio vigile: quanto più in fretta parte l'attacco base, secondo quanti
-# nemici sono vicino al domatore adesso (1 = come sempre).
-func _crowd_speedup(i: int) -> float:
-	var watch: PassiveData = _passive_with(i, PassiveData.Effect.CROWD_PULSE)
-	if watch == null or horde == null:
-		return 1.0
-	return 1.0 + watch.bonus * _nearest_enemies(_tamer_pos, watch.radius, watch.count).size()
-
-
-# Le posizioni dei nemici più vicini a point entro max_distance, dal più
-# vicino, al massimo count. Usa la funzione di domanda dell'orda saltando ogni
-# volta quelli già trovati.
-func _nearest_enemies(point: Vector2, max_distance: float, count: int) -> PackedVector2Array:
-	var found: PackedVector2Array = PackedVector2Array()
-	var skip: float = 0.0
-	while found.size() < count:
-		var enemy: Vector2 = horde.nearest_enemy_position(point, max_distance, skip)
-		if not enemy.is_finite():
-			break
-		found.append(enemy)
-		skip = point.distance_to(enemy) + NEAREST_STEP
-	return found
+	var spike: AttackInfo = _base_attack(i, data)
+	spike.damage *= 1.0 + data.burrow_spike_damage_bonus * share
+	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, target, target, radius * (1.0 + data.burrow_spike_area_bonus * share), spike)
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
@@ -4031,30 +3761,13 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	# Battito: anche ogni ago della Raffica a segno (enemies_struck senza
 	# tecnica, dal colpo che vola).
 	attack.counts_struck = attack.counts_struck or (data.heartbeat_max > 0.0 and data.heartbeat_per_needle > 0.0)
-	# La fame (tasso): più è affamato, più i graffi fanno danno. Bava
-	# corrotta: molto affamato, i graffi lasciano anche il corrotto.
+	# La fame (tasso): più è affamato, più i graffi fanno danno.
 	attack.damage *= _hunger_damage_multiplier(i)
-	var drool: PassiveData = _passive_with(i, PassiveData.Effect.CORRUPT_DROOL)
-	if drool != null and _very_hungry(i) and data.primary_type != null:
-		attack.corrupt_seconds = data.primary_type.state_seconds * drool.multiplier
-	# Brivido: più danno ai terrorizzati.
-	var thrill: PassiveData = _passive_with(i, PassiveData.Effect.THRILL)
-	if thrill != null:
-		attack.terrified_multiplier = 1.0 + thrill.bonus
-	# Preda: ogni colpo sullo stesso nemico fa più del precedente.
-	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)
-	if prey != null:
-		attack.prey_bonus = prey.bonus
-		attack.prey_count = prey.count
-	# Vento che resta (colibrì): il segno dura di più.
-	var mistress: PassiveData = _passive_with(i, PassiveData.Effect.WATER_MISTRESS)
-	if mistress != null:
-		attack.mark_seconds_multiplier = mistress.multiplier
 	return attack
 
 
 # Il colpo di un attacco base che vola (proiettile): come _base_attack, col
-# danno già calcolato alla partenza (Mira lontana compresa).
+# danno già calcolato alla partenza.
 func _shot_attack(i: int, data: MonsterData, damage: float) -> AttackInfo:
 	var attack: AttackInfo = _base_attack(i, data)
 	attack.damage = damage * _hunger_damage_multiplier(i)
@@ -4208,12 +3921,11 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.monster = monster
 		forecast.interval = config.launch_interval
 		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _standing_at(monster)
-		forecast.opens_eyes = _opens_eyes(monster, move)
 		forecast.floats = _floats(monster)
-		forecast.power = _forecast_power(monster, move, charges, ardors, stores) * _forecast_place(monster, move, place)
+		forecast.power = _forecast_power(monster, move, charges, ardors, stores) * _forecast_place(move, place)
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
-		forecast.area = _forecast_area(monster, move, place, charges, ardors)
+		forecast.area = _forecast_area(monster, move, charges, ardors)
 		move.forecast = forecast
 		moves.append(move)
 		gems.append(_gem_of(slot))
@@ -4222,15 +3934,12 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 
 # Quanto varrà il danno della mossa per quello che il suo mostro ha da parte: gli
 # stessi conti del lancio (_use_ardor, _use_heartbeat, _use_burrow_charge,
-# _use_hunger, Voltaggio elevato). stores segna quello che la mossa spende; la
+# _use_hunger). stores segna quello che la mossa spende; la
 # batteria e l'Ardore li segna _forecast_area, subito dopo.
 func _forecast_power(monster: int, move: TechniqueData, charges: Dictionary, ardors: Dictionary, stores: Dictionary) -> float:
 	var data: MonsterData = monsters[monster]
 	var power: float = 1.0
 	var charge: float = charges.get(monster, float(_battery[monster]) / data.battery_sparks if data.battery_sparks > 0 else 0.0)
-	var voltage: PassiveData = _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE)
-	if voltage != null and charge >= 1.0:
-		power *= 1.0 + voltage.bonus
 	if move.effect == TechniqueData.Effect.DISCHARGE:
 		power *= 1.0 + move.battery_damage_bonus * charge
 	if data.ardor_max > 0.0:
@@ -4257,19 +3966,10 @@ func _forecast_power(monster: int, move: TechniqueData, charges: Dictionary, ard
 	return power
 
 
-# Quanto vale il posto nella raffica: chi apre (Duellista, Overclock e simili) e la
-# posizione di Momento eroico. La classe la dice a parte il combattimento.
-func _forecast_place(monster: int, move: TechniqueData, place: int) -> float:
-	var worth: float = 1.0
-	if place == 0:
-		worth *= 1.0 + move.opener_damage
-		var duelist: PassiveData = _passive_with(monster, PassiveData.Effect.DUELIST)
-		if duelist != null:
-			worth *= 1.0 + duelist.bonus
-	var heroic: PassiveData = _passive_with(monster, PassiveData.Effect.HEROIC_MOMENT)
-	if heroic != null and place + 1 == heroic.count:
-		worth *= 1.0 + heroic.bonus
-	return worth
+# Quanto vale il posto nella raffica: chi apre (Overclock e simili). La classe la dice
+# a parte il combattimento.
+func _forecast_place(move: TechniqueData, place: int) -> float:
+	return 1.0 + move.opener_damage if place == 0 else 1.0
 
 
 # Riposte: il domatore è appena stato colpito.
@@ -4277,16 +3977,14 @@ func _avenges(technique: TechniqueData) -> bool:
 	return technique.avenge_bonus > 0.0 and _since_tamer_hit <= technique.avenge_seconds
 
 
-# Quanto batteria, Ardore e Momento eroico allargano l'area della mossa, come fa
+# Quanto batteria e Ardore allargano l'area della mossa, come fa
 # il combattimento al lancio; segna quello che la mossa consuma.
-func _forecast_area(monster: int, move: TechniqueData, place: int, charges: Dictionary, ardors: Dictionary) -> float:
+func _forecast_area(monster: int, move: TechniqueData, charges: Dictionary, ardors: Dictionary) -> float:
 	var data: MonsterData = monsters[monster]
 	var area: float = 1.0
 	var charge: float = charges.get(monster, float(_battery[monster]) / data.battery_sparks if data.battery_sparks > 0 else 0.0)
 	if move.effect == TechniqueData.Effect.DISCHARGE:
 		area *= 1.0 + move.battery_area_bonus * charge
-		charges[monster] = 0.0
-	elif charge >= 1.0 and _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE) != null:
 		charges[monster] = 0.0
 	if data.ardor_max > 0.0:
 		var ardor: float = ardors.get(monster, _ardor[monster])
@@ -4296,9 +3994,6 @@ func _forecast_area(monster: int, move: TechniqueData, place: int, charges: Dict
 		elif _moves_monster(move):
 			ardor = minf(ardor + data.ardor_per_dash, data.ardor_max)
 		ardors[monster] = ardor
-	var heroic: PassiveData = _passive_with(monster, PassiveData.Effect.HEROIC_MOMENT)
-	if heroic != null and place + 1 == heroic.count:
-		area *= 1.0 + heroic.area_bonus
 	# La pozza e i tentacoli hanno la misura della mossa e basta.
 	return 1.0 if move.effect == TechniqueData.Effect.HEAL_AND_SCALD or move.grab_count > 0 else area
 
@@ -4390,14 +4085,6 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Una linea o un cono più lunghi arrivano più lontano nella stessa direzione.
 	if burst_before.has("attack_range") and float(burst_before["attack_range"]) > 0.0 and (technique.shape == TechniqueData.Shape.LINE or technique.shape == TechniqueData.Shape.CONE):
 		b = a + (b - a) * (technique.attack_range / float(burst_before["attack_range"]))
-	# Occhi sulle strisce: Third Eye si apre tutto attorno a lui (un cerchio
-	# grande quanto la gittata del cono), solo per questo lancio.
-	if _opens_eyes(monster, technique):
-		for property: String in ["shape", "radius"]:
-			if not burst_before.has(property):
-				burst_before[property] = technique.get(property)
-		technique.radius = technique.attack_range
-		technique.shape = TechniqueData.Shape.NO_AIM
 	var points: PackedVector2Array = _launch_points(monster, technique, a, b)
 	a = points[0]
 	b = points[1]
@@ -4435,18 +4122,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Spallata: un passo avanti, verso dove punta.
 	if technique.step_forward > 0.0 and a.distance_squared_to(b) > 0.0001:
 		_start_dash(monster, a + (b - a).normalized() * technique.step_forward, technique.dash_speed)
-	# Voltaggio elevato: con la batteria piena la tecnica la svuota, fa più
-	# danno e si ricarica più lentamente.
-	var cooldown_scale: float = 1.0
-	var voltage: PassiveData = _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE)
 	var sparks: int = monsters[monster].battery_sparks
 	var charge: float = float(_battery[monster]) / sparks if sparks > 0 else 0.0
-	if voltage != null and sparks > 0 and _battery[monster] >= sparks:
-		_battery[monster] = 0
-		battery_changed.emit(monster, 0, sparks)
-		_battery_emptied(monster)
-		cooldown_scale = 1.0 + voltage.cooldown_increase
-		technique_empowered.emit(slot, 1.0 + voltage.bonus)
 	# Blow a Fuse: svuota tutta la batteria (quanto era carica lo dice al
 	# combattimento, che ne fa danno e area).
 	if technique.effect == TechniqueData.Effect.DISCHARGE:
@@ -4465,7 +4142,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Richiamo: partita per ultima, è subito pronta.
 	var gem: MoveGemData = _gem_of(slot)
 	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
-	_start_cooldown(slot, 0.0 if recalled else cooldown_scale)
+	_start_cooldown(slot, 0.0 if recalled else 1.0)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	_use_ardor(monster, slot, technique)
@@ -4541,13 +4218,8 @@ func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vecto
 		if technique.ally != TechniqueData.ALLY_NONE:
 			a = _ally_place(technique.ally)
 		return PackedVector2Array([a, a])
-	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, _opens_eyes(monster, technique), a, b, horde, _prey)
+	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, a, b, horde, _prey)
 	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
-
-
-# Occhi sulle strisce: se questa mossa (Third Eye) si apre tutto attorno.
-func _opens_eyes(monster: int, technique: TechniqueData) -> bool:
-	return technique.hunger_gain > 0.0 and technique.shape == TechniqueData.Shape.CONE and _passive_with(monster, PassiveData.Effect.STRIPE_EYES) != null
 
 
 # Se la tecnica sposta il mostro (scatti e balzi).
@@ -4667,10 +4339,6 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 		return
 	storm[6] = target
 	var damage: float = technique.damage * storm[10]
-	# Mira lontana: come per gli aghi della Raffica, il danno si calcola alla partenza.
-	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
-	if far != null and technique.attack_range > 0.0:
-		damage *= 1.0 + far.bonus * minf(origin.distance_to(target) / technique.attack_range, 1.0)
 	var attack: AttackInfo = AttackInfo.new(damage, technique.type, true)
 	attack.source = i
 	attack.technique = technique
@@ -4681,14 +4349,6 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	attack.counts_struck = technique.heartbeat_per_hit > 0.0 and monsters[i].heartbeat_max > 0.0
 	# Lo stato del suo elemento (Needlestorm: il confuso).
 	technique.fill_states(attack)
-	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)
-	if prey != null:
-		attack.prey_bonus = prey.bonus
-		attack.prey_count = prey.count
-	# Vento che resta (come Padrona dell'acqua): il segno dura di più.
-	var mistress: PassiveData = _passive_with(i, PassiveData.Effect.WATER_MISTRESS)
-	if mistress != null:
-		attack.mark_seconds_multiplier = mistress.multiplier
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
@@ -4819,9 +4479,7 @@ func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 		multiplier *= 1.0 + _stat_growth(monster, stat)
 	if not _boosts.is_empty():
 		multiplier *= _boost_multiplier(monster, stat)
-	if stat == MonsterData.Stat.MOVE_SPEED:
-		multiplier *= _tailwind(monster)
-	elif stat == MonsterData.Stat.POWER:
+	if stat == MonsterData.Stat.POWER:
 		multiplier *= _class_damage * _bold
 	return multiplier
 
@@ -4856,17 +4514,6 @@ func _emit_vitals(monster: int) -> void:
 		defense_cut = stats_config.wide_defense_share(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.DEFENSE)))
 		magic_cut = stats_config.wide_defense_share(stats_config.multiplier_at(_stat_value(monster, MonsterData.Stat.MAGIC_DEFENSE)))
 	monster_vitals_changed.emit(monster, max_life, defense_cut, magic_cut, data.elements())
-
-
-# Vento in poppa: quanto più veloce si muove il mostro monster perché un
-# mostro della sua stessa zona (lui compreso) ha la passiva (1 = niente).
-func _tailwind(monster: int) -> float:
-	var multiplier: float = 1.0
-	for j: int in mini(_passives.size(), monsters.size()):
-		var wind: PassiveData = _passive_with(j, PassiveData.Effect.TAILWIND)
-		if wind != null and monsters[j].zone == monsters[monster].zone:
-			multiplier *= 1.0 + wind.bonus
-	return multiplier
 
 
 # Ricalcola tutto quello che dipende dalle statistiche di un mostro: le sue
@@ -4953,11 +4600,7 @@ func _refresh_technique(slot: int) -> void:
 		live.pull_speed = base.pull_speed * strength
 	if _is_wide():
 		_apply_affinity(base, live, _stat_multiplier(monster, MonsterData.Stat.AFFINITY), _stage[monster])
-	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
-	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
-	if traps != null and base.effect == TechniqueData.Effect.TRAP and base.move_kind != TechniqueData.MoveKind.COMMON:
-		live.max_active += traps.count
 
 
 # L'Affinità sulla tecnica in campo: gli stati li fa più forti fill_states; qui
@@ -5568,12 +5211,8 @@ func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_del
 		under = offset_before.distance_to(_offsets[i]) > BURROW_MIN_STEP
 	_set_underground(i, under, world)
 	if under and _burrow_dash[i] == 0:
-		# Sotto e sopra: spostandosi sotto terra si carica (Gallerie profonde:
-		# più in fretta). Durante Undermine no: la spende partendo.
+		# Sotto e sopra: spostandosi sotto terra si carica. Durante Undermine no: la spende partendo.
 		var rate: float = monsters[i].burrow_charge_per_second
-		var tunnels: PassiveData = _passive_with(i, PassiveData.Effect.DEEP_TUNNELS)
-		if tunnels != null:
-			rate *= tunnels.multiplier
 		if _burrow_max(i) > 0.0 and rate > 0.0:
 			_set_burrow_charge(i, _burrow_charge[i] + rate * sim_delta)
 	if under:
@@ -5585,8 +5224,8 @@ func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_del
 
 
 # Manda il mostro i sotto terra o lo fa riemergere in world. Sotto terra non si
-# vede (solo la terra smossa). Riemersione: quando esce fa uno Spuntone attorno a sé.
-# Con quiet esce e basta: né Spuntone, né un punto per l'obiettivo.
+# vede (solo la terra smossa).
+# Con quiet esce e basta: nemmeno un punto per l'obiettivo.
 func _set_underground(i: int, under: bool, world: Vector2, quiet: bool = false) -> void:
 	if under == (_underground[i] == 1):
 		return
@@ -5610,11 +5249,6 @@ func _set_underground(i: int, under: bool, world: Vector2, quiet: bool = false) 
 	if maximum > 0.0 and _burrow_charge[i] >= maximum and _burrow_full_counted[i] == 0 and not _run_over:
 		_burrow_full_counted[i] = 1
 		burrow_full_surfaced.emit(i)
-	var resurface: PassiveData = _passive_with(i, PassiveData.Effect.RESURFACE)
-	if resurface != null:
-		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, world, world, resurface.radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, monsters[i]))
-		if anim_config != null:
-			_pop_left[i] = anim_config.attack_pop_seconds
 
 
 func _dirt_color(i: int) -> Color:
@@ -5858,12 +5492,6 @@ func _set_hunger(i: int, value: float) -> void:
 		_hunt_target[i] = Vector2(INF, INF)
 
 
-# Se il mostro i è molto affamato (dalla soglia della caccia in su): Bava corrotta.
-func _very_hungry(i: int) -> bool:
-	var data: MonsterData = monsters[i]
-	return data.hunger_max > 0.0 and _hunger[i] >= data.hunger_max * data.hunger_hunt_share
-
-
 # Quanto la fame fa crescere il danno del mostro i adesso (1 = niente).
 func _hunger_damage_multiplier(i: int) -> float:
 	if i < 0 or i >= _hunger.size():
@@ -5874,7 +5502,7 @@ func _hunger_damage_multiplier(i: int) -> float:
 	return 1.0 + data.hunger_damage_bonus * clampf(_hunger[i] / data.hunger_max, 0.0, 1.0)
 
 
-# La fame sale col tempo di gioco (Stomaco senza fondo: più in fretta); chi
+# La fame sale col tempo di gioco ; chi
 # insegue dice all'orda dove è, perché gli dica dov'è il suo bersaglio.
 func _update_hunger(sim_delta: float) -> void:
 	var hunters: PackedInt32Array = PackedInt32Array()
@@ -5884,11 +5512,7 @@ func _update_hunger(sim_delta: float) -> void:
 		if data.hunger_max <= 0.0 or _is_out(i):
 			continue
 		if sim_delta > 0.0 and not _run_over and _arriving[i] == 0 and data.hunger_per_second > 0.0:
-			var rate: float = data.hunger_per_second
-			var stomach: PassiveData = _passive_with(i, PassiveData.Effect.BOTTOMLESS_STOMACH)
-			if stomach != null:
-				rate *= stomach.multiplier
-			_set_hunger(i, _hunger[i] + rate * sim_delta)
+			_set_hunger(i, _hunger[i] + data.hunger_per_second * sim_delta)
 		if _hunting[i] == 1:
 			hunters.append(i)
 			positions.append(_world_positions[i])
@@ -6053,7 +5677,7 @@ func rescuing_monster() -> int:
 # loro carte) e la passiva; cambiano sprite, movimento e statistiche
 # (set_stage), e le firme più forti con lo stadio tornano come allo stadio 1.
 # Poi lo dice all'Evoluzione e alle Mosse (tamer_saved), con quanto in fretta
-# ricresce: regrowth_factor, diviso per Ritorno veloce se ce l'ha.
+# ricresce: regrowth_factor.
 func _revert_to_first_stage(i: int, for_tamer: bool = true) -> void:
 	var data: MonsterData = monsters[i]
 	if data.stages.is_empty():
@@ -6079,14 +5703,10 @@ func _revert_to_first_stage(i: int, for_tamer: bool = true) -> void:
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_level_labels[i].text = "%s!" % data.name_at(0)
 	_level_label_left[i] = LEVEL_LABEL_SECONDS
-	var regrowth: float = data.regrowth_factor
-	var fast: PassiveData = _passive_with(i, PassiveData.Effect.FAST_RETURN)
-	if fast != null and fast.multiplier > 0.0:
-		regrowth /= fast.multiplier
 	if for_tamer:
-		tamer_saved.emit(i, 0, regrowth)
+		tamer_saved.emit(i, 0, data.regrowth_factor)
 	else:
-		self_saved.emit(i, 0, regrowth)
+		self_saved.emit(i, 0, data.regrowth_factor)
 
 
 # Chi può salvare il domatore adesso: il primo mostro della squadra arrivato
@@ -6106,17 +5726,13 @@ func _emit_rescue() -> void:
 		return
 	var rescuer: int = _rescuer()
 	var hp_fraction: float = 0.0
-	var embrace_seconds: float = 0.0
 	if rescuer >= 0:
 		hp_fraction = monsters[rescuer].rescue_hp_fraction
-		var embrace: PassiveData = _passive_with(rescuer, PassiveData.Effect.EMBRACE)
-		if embrace != null:
-			embrace_seconds = embrace.seconds
-	var state: Array = [rescuer, hp_fraction, embrace_seconds]
+	var state: Array = [rescuer, hp_fraction]
 	if state == _rescue_sent:
 		return
 	_rescue_sent = state
-	tamer_rescue_changed.emit(rescuer, hp_fraction, embrace_seconds)
+	tamer_rescue_changed.emit(rescuer, hp_fraction)
 
 
 # Il bagliore di chi può salvare il domatore: un riquadro attaccato allo

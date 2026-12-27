@@ -42,8 +42,10 @@ func _line(data: MonsterData) -> Dictionary:
 	for k: int in data.stages.size():
 		var stage: StageData = data.stages[k]
 		var passives: Array = []
-		for p: PassiveData in stage.passives:
-			passives.append({"name": p.display_name, "text": p.description})
+		# Le passive valgono per tutta la partita: stanno col primo stadio.
+		if k == 0:
+			for p: PassiveData in data.all_passives():
+				passives.append({"name": p.display_name, "text": p.full_text()})
 		var signatures: Array = []
 		for e: MoveEntry in stage.signatures:
 			if e.exists():

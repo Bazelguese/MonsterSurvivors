@@ -28,6 +28,9 @@
 [ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="a_feast"]
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="n7_rend"]
 [ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="n7_tail"]
+[ext_resource type="Resource" path="res://data/passives/pesca_a_strascico.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/provocatore.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/ne_vado_ghiotto.tres" id="passive_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -123,22 +126,6 @@ goal = 14
 goal_count = 30
 goal_text = "nemici presi dalle tagliole"
 
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Più tagliole"
-description = "Può tenere 5 tagliole a terra invece di 3."
-effect = 13
-count = 2
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Guscio a punte"
-description = "I nemici che la toccano prendono danno."
-effect = 14
-damage = 4.0
-interval = 0.5
-radius = 0.9
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Ferruga"
@@ -147,23 +134,8 @@ rig = "res://data/rig/tartaruga_1.tres"
 sprite_size = 1.1
 saddle_point = Vector2(0.55, 0.42)
 behavior = 7
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1"), SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Esca nelle tagliole"
-description = "Ogni tagliola a terra attira un poco i nemici vicini, come una piccola esca."
-effect = 39
-radius = 3.0
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Tagliola ampia"
-description = "Quando una tagliola scatta, afferra tutti i nemici in una zona attorno, non uno solo."
-effect = 40
-radius = 2.2
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -173,27 +145,10 @@ rig = "res://data/rig/tartaruga_2.tres"
 sprite_size = 1.6
 saddle_point = Vector2(0.53, 0.5)
 behavior = 7
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])
 evolution = 1
 evolution_level = 5
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Panico"
-description = "I nemici terrorizzati prendono il 40% di danno in più da tutta la squadra."
-effect = 41
-bonus = 0.4
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Pestone finale"
-description = "Quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo i nemici attorno."
-works_from_stage = 3
-effect = 42
-radius = 3.0
-stun_seconds = 1.2
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -203,7 +158,6 @@ rig = "res://data/rig/tartaruga_3.tres"
 sprite_size = 2.2
 saddle_point = Vector2(0.52, 0.42)
 behavior = 11
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])
 evolution = 1
@@ -257,3 +211,5 @@ stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1")])
 common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

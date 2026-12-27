@@ -119,19 +119,11 @@ var elite_multiplier: float = 1.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.
 var leaves_mark: bool = true
-## Moltiplicatore del danno sui nemici terrorizzati (passiva Brivido del tasso).
-var terrified_multiplier: float = 1.0
 ## Armatura rotta, lo stato del Metallo: per armor_break_seconds secondi di
 ## gioco il nemico colpito prende +armor_break_bonus di danno da tutto (Can
 ## Opener, Bear Trap, reazione Ruggine). 0 = no.
 var armor_break_bonus: float = 0.0
 var armor_break_seconds: float = 0.0
-## Più danno quanto più il nemico è lontano da distance_origin: fino a
-## +distance_bonus alla distanza distance_full (passiva Mira lontana del
-## colibrì). 0 = no.
-var distance_bonus: float = 0.0
-var distance_origin: Vector2 = Vector2.ZERO
-var distance_full: float = 0.0
 ## La punta di una linea (Whiplash): i nemici più lontani di tip_start da
 ## tip_origin (l'inizio della linea) prendono tip_multiplier volte il danno.
 ## 1 = nessuna punta.
@@ -149,10 +141,6 @@ var single_target: bool = false
 ## parità il più vicino).
 var second_target: float = 0.0
 var strongest_state: bool = false
-## Preda (passiva del colibrì): ogni colpo sullo stesso nemico fa +prey_bonus
-## in più del precedente, fino a prey_count volte. 0 = no.
-var prey_bonus: float = 0.0
-var prey_count: int = 0
 ## Per quanti secondi di gioco il nemico colpito resta inchiodato (tagliola):
 ## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
 var pin_seconds: float = 0.0
@@ -182,9 +170,6 @@ var chain_range: float = 0.0
 ## colpi che volano (hit_first_enemy): gli aghi del colibrì, per il battito.
 ## Le copie di with_damage non lo ereditano.
 var counts_struck: bool = false
-## Quante volte più a lungo del solito dura il segno che lascia (passiva
-## Padrona dell'acqua della medusa: 2). 1 = come sempre.
-var mark_seconds_multiplier: float = 1.0
 ## L'Affinità di chi colpisce (1 = la media): decide quanto sono forti il carico
 ## e il corrotto che lascia, e le reazioni col suo segno.
 var affinity: float = 1.0
@@ -339,12 +324,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.corrupted_multiplier = corrupted_multiplier
 	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
-	copy.terrified_multiplier = terrified_multiplier
 	copy.armor_break_bonus = armor_break_bonus
 	copy.armor_break_seconds = armor_break_seconds
-	copy.distance_bonus = distance_bonus
-	copy.distance_origin = distance_origin
-	copy.distance_full = distance_full
 	copy.tip_multiplier = tip_multiplier
 	copy.tip_origin = tip_origin
 	copy.tip_start = tip_start
@@ -354,15 +335,12 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
 	copy.chain_range = chain_range
-	copy.prey_bonus = prey_bonus
-	copy.prey_count = prey_count
 	copy.pin_seconds = pin_seconds
 	copy.hook_seconds = hook_seconds
 	copy.hooked_multiplier = hooked_multiplier
 	copy.root_slowed_seconds = root_slowed_seconds
 	copy.root_window = root_window
 	copy.thorns = thorns
-	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.affinity = affinity
 	copy.source = source
 	copy.strong_against = strong_against

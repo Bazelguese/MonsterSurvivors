@@ -558,7 +558,7 @@ func _test_halo(stage: int) -> void:
 func _evolve(stage: int) -> void:
 	_current = "evoluzione"
 	await _wait_free([COLIBRI])
-	squad.on_stage_change_requested(COLIBRI, stage, null)
+	squad.on_stage_change_requested(COLIBRI, stage)
 	await _wait(0.3)
 	await _wait_still()
 	if stage == 1:

@@ -362,6 +362,11 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## sprite, grandezza, verso dello sprite e movimento li prende la Squadra dallo
 ## stadio in cui è il mostro; velocità e numeri del movimento restano qui.
 @export var stages: Array[StageData] = []
+## Le due passive normali (docs/PIANO_PASSIVE.md): il mostro ne ha una sola, per tutta la
+## partita. Le scrive tools/passives.py.
+@export var passives: Array[PassiveData] = []
+## Quella nascosta: la porta solo la creatura rara.
+@export var hidden_passive: PassiveData
 
 @export_group("Mosse da imparare")
 ## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
@@ -399,12 +404,11 @@ func name_at(stage: int) -> String:
 	return stages[clampi(stage, 0, stages.size() - 1)].display_name
 
 
-## Le passive fra cui si sceglie allo stadio stage (0 = il primo); vuoto per
-## i mostri senza stadi.
-func passives_at(stage: int) -> Array[PassiveData]:
-	var list: Array[PassiveData] = []
-	if not stages.is_empty():
-		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].passives)
+## Tutte le passive della linea: le normali e poi quella nascosta.
+func all_passives() -> Array[PassiveData]:
+	var list: Array[PassiveData] = passives.duplicate()
+	if hidden_passive != null:
+		list.append(hidden_passive)
 	return list
 
 

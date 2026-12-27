@@ -911,7 +911,7 @@ func _check_follow() -> void:
 	_gem(CAN_OPENER, GEM.RELAY)
 	_check(_squad.monsters[2].stage_signature_moves(1) == [UNDERMINE] and _squad.moves_of(2).size() == 4, "la talpa ha i posti pieni e una firma in arrivo")
 	_squad.on_signature_drop_chosen(2, UNDERMINE, CAN_OPENER)
-	_squad.on_stage_change_requested(2, 1, null)
+	_squad.on_stage_change_requested(2, 1)
 	_check(_parallel() and _slot(UNDERMINE) != -1 and _slot(CAN_OPENER) == -1 and _gem_on(UNDERMINE) == GEM.NONE, "evolvendo la mossa sostituita perde la gemma", _gem_on(UNDERMINE))
 	_check(_gem_on(BALL) == GEM.DOUBLE and _gem_on(FLARE) == GEM.LOAN and _gem_on(SKYBOLT) == GEM.MIRROR, "le altre la tengono")
 	# Una gemma anche sulla firma; una nuova prende il posto della vecchia.

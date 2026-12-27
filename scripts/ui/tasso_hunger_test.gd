@@ -660,7 +660,7 @@ func _evolve(stage: int) -> void:
 	_current = "evoluzione"
 	_unpin()
 	await _wait_free()
-	squad.on_stage_change_requested(TASSO, stage, null)
+	squad.on_stage_change_requested(TASSO, stage)
 	await _wait(0.3)
 	if stage == 1:
 		var full: Array[TechniqueData] = [THIRD_EYE, CHOMP, MIASMA, RAVAGE]
