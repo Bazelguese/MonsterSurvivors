@@ -3043,7 +3043,7 @@ adult fire cricket monster singing, both front wings raised high above its back 
 
 ---
 
-## 38. Acqua — Canocchia dal pugno che fa bollire l'acqua (idea scelta, 2026-12-27)
+## 38. Acqua — Canocchia dal pugno che fa bollire l'acqua (stadio 1 scelto, 2026-12-27)
 
 ### L'idea: il pugno che fa scoppiare l'acqua
 
@@ -3069,6 +3069,8 @@ Da noi è **l'Acqua come forza pura**: ogni colpo arriva due volte, e il secondo
 - **Regola 14:** le clave corallo e gli occhi a fascia ci sono in tutti e tre gli stadi; lo stadio 3 aggiunge, non toglie.
 - **Come si generano:** prima lo stadio 1 (`[LINK_STILE]` come `--sref`); scelto quello, stadi 2 e 3 con lo stadio 1 come immagine di riferimento e, se è a pixel grossi come il grillo, la coda di stile "chunky" e lo stadio 1 come `--sref`.
 
+**Stadio 1 scelto (2026-12-27):** `art/concept/canocchia_1.png`, sprite `art/sprites/canocchia_1.png`, a pixel grossi come il grillo. Corpo lungo e basso a segmenti, clave corallo piegate in giù, coda a ventaglio chiusa, pancia crema. Midjourney ha fatto gli occhi come quelli della canocchia vera (due mezze palle con la fascia in mezzo), ma **rossi**, il segno dei nemici corrotti: scelta di Davide, **occhi ambra**, ricolorati con un ritocco (`canocchia_1` in `tools/sprite_retouch.json`); la fascia resta. Stadi 2 e 3: coda di stile "chunky", occhi ambra, `red eyes` nei `--no`, e lo stadio 1 come `--sref` (`[LINK_CANOCCHIA_1]`) e come immagine di riferimento.
+
 ### Prompt
 
 **Stadio 1**
@@ -3080,13 +3082,13 @@ small water mantis shrimp monster, long low segmented body close to the ground, 
 **Stadio 2**
 
 ```text
-young water mantis shrimp monster in a boxing stance, front of its body raised high, two big rounded club arms raised in front of its face like boxing gloves, thicker segmented armor plates on its back, big round eyes on tall stalks each crossed by a bright band, small closed tail fan, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, bubbles, open tail fan --sref [LINK_CANOCCHIA_1]
+young water mantis shrimp monster in a boxing stance, front of its body raised high, two big rounded club arms raised in front of its face like boxing gloves, thicker segmented armor plates on its back, big round amber eyes on tall stalks each crossed by a bright band, small closed tail fan, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, bubbles, open tail fan, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
 ```
 
 **Stadio 3**
 
 ```text
-adult water mantis shrimp champion monster in a boxing stance, front of its body raised high, two huge armored club arms raised like boxing gloves, glowing water bubbles circling around the clubs, its tail fan spread wide open behind it like a fan with two big eye spots, heavy segmented armor plates, big round eyes on tall stalks each crossed by a bright band, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, lightning, fire, smoke --sref [LINK_CANOCCHIA_1]
+adult water mantis shrimp champion monster in a boxing stance, front of its body raised high, two huge armored club arms raised like boxing gloves, glowing water bubbles circling around the clubs, its tail fan spread wide open behind it like a fan with two big eye spots, heavy segmented armor plates, big round amber eyes on tall stalks each crossed by a bright band, short walking legs on the ground, blue and turquoise body, coral red clubs, cream belly, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, claws, pincers, crab, lobster, crayfish, one big claw, cannon, green, purple, pink, yellow, standing upright on two legs, human arms, lightning, fire, smoke, red eyes, fine details, soft shading, painterly, thin outline --sref [LINK_CANOCCHIA_1]
 ```
 
 **Cosa guardare:** niente chele; le clave sono due pugni ripiegati (stadio 1) o alzati (2 e 3), di colore corallo; gli occhi sono sugli steli con la fascia chiara; allo stadio 3 il ventaglio della coda è aperto e si vede da nero, e le bolle stanno attorno alle clave, non sparse dappertutto.
