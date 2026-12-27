@@ -107,8 +107,10 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)
 		Act.LEAP:
 			figure.leap(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.leap_height, config.back_seconds)
-		Act.SHOT, Act.PLACE:
+		Act.SHOT:
 			figure.cast(forward, _numbers.charge, config.back_seconds)
+		Act.PLACE:
+			figure.place(forward, _numbers.charge, config.back_seconds)
 		Act.SKY:
 			figure.look_up(_numbers.charge, _numbers.travel + config.contact_seconds)
 		Act.SUPPORT:

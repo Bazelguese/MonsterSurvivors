@@ -5102,6 +5102,29 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide, 2026-12-26: "Va bene, unisci la PR" (unita, PR 151).
 - 2026-12-26 — Registro del domatore coi dati veri del gioco (chiesto da Davide): per le 8 linee già nel gioco `tools/dex_export.gd` fa leggere a Godot i file .tres (nomi degli stadi, 9 statistiche, attacco base, passive, mosse d'inizio, a livello, da obiettivo e firme coi numeri e le frasi di TechniqueInfo, carattere, duello, evoluzione, parti del corpo, contatore del duello); le mosse del corpo con l'elemento della parte. Tabella dei tipi: quella del design confrontata col gioco, oggi uguali (28 reazioni), con la descrizione del gioco di ogni reazione. Artifact aggiornato.
 
+## 2026-12-26 — Prova: il furetto con lo scheletro
+
+- Chiesto da Davide: animare i mostri "quasi da dargli uno scheletro e non dei movimenti generici sull'intera immagine". Poi: "Prova sul furetto". È una **prova da buttare se non piace**: nessun file del gioco è cambiato.
+- Fatto: il disegno del furetto (stadio 1) tagliato in 12 pezzi con 27 ossa, e cinque movimenti: fermo, cammina, corre, morde, colpito. I piedi appoggiati restano fermi a terra, coda e orecchie seguono in ritardo, apre la bocca e strizza gli occhi. Le parti nascoste (interno della bocca, denti, palpebre, attacchi delle zampe) le ha disegnate Claude.
+- Come: `python3 tools/rig_furetto.py` (movimenti in `tools/rig_moves.py`) scrive `art/rig/` e `data/rig/`; nel motore `scripts/rig_spike/`, shader `rig_actor` e `rig_shadow`.
+- Si guarda in `scenes/tests/test_rig_furetto.tscn`, accanto a quello di oggi: 1-5 movimenti, O ossa, T lento, F alla distanza della partita, G giro da solo. Controlli: `-- --check` (17 su 17, anche con `--headless --fixed-fps 60`); `--sheet=<cartella>` fa i fogli dei movimenti (con `xvfb-run`).
+- Aperto: il giudizio di Davide. Se gli piace: piano per gli altri mostri, da approvare. Non misurato: quanto costa sul suo PC; l'orda non è stata toccata né provata.
+- Davide, dopo il video: **"Fai il piano per tutti"**. Scritto `docs/PIANO_SCHELETRI.md` (passi SK1-SK6), da approvare. La domanda che viene prima: se i 24 disegni di oggi restano, perché uno scheletro vale per un disegno solo e la style bible, ancora da approvare, propone di rifarli.
+- Misurato: muovere le ossa di un mostro costa circa 0,05 ms a fotogramma (qui, senza schermo). Il disegno non è misurato.
+- Davide: **"Controlla bene i disegni"**, poi **"stai ancora guardando i disegni sbagliati"**. Aveva ragione: quelli giusti sono nel ramo `claude/kind-mayer-bw7ono`, mai unito (15 dei 24 delle 8 linee sono diversi, più 28 linee nuove). Rifatti controllo e tavola su quelli: 15 si tagliano bene, 8 con attenzione, 1 da rifare (Spillino). La prova del furetto resta valida. Aperto: portare i disegni nuovi nel ramo principale prima di SK2; 8 linee o tutte e 36; l'approvazione del piano.
+
+## 2026-12-26 — Scheletri, passo SK1: Scavino, Ciclomeda e Germolo
+
+- Davide: "Parti dalle 8 linee". Piano approvato per le 8 linee del gioco; un passo alla volta.
+- Fatto: tre scheletri nuovi, con quattro movimenti ciascuno (fermo, si sposta, attacca, colpito). Scavino (28 ossa): cammina pesante, i cristalli vibrano, la trivella gira. Ciclomeda (38 ossa): la campana si stringe e si allarga, dieci tentacoli in ritardo, l'occhio guarda in giro. Germolo (22 ossa): striscia a onda sui piedini, ritira gli occhi, il guscio gira come una sega. **Il gioco non è cambiato.**
+- Come: il forno ora lavora da una ricetta per mostro, `python3 tools/rig_bake.py [nome]` (parte comune `tools/rig_core.py`, ricette `tools/rig_<nome>.py`). Taglia dagli originali, a tre volte la misura degli sprite: anche il furetto è più nitido, e da fermo più fedele di prima.
+- Si guarda in `scenes/tests/test_rig.tscn` (prima `test_rig_furetto.tscn`): Tab cambia mostro, 1-4 i movimenti, 5 la corsa (solo il furetto), O ossa, T lento, F da lontano, G giro da solo. Controlli `-- --who=0..3 --check`: 20, 17, 8 e 12, tutti passati.
+- I tre disegni usati sono identici nel ramo dei disegni nuovi, quindi restano validi.
+- Davide, guardando il video: **"Molto bello ma c'è un problema: su Scavino ci sono molte zone che rimangono vuote e squadrate, questo non deve accadere"**. Rifatto il modo di completare i pezzi, per tutti e quattro (anche Germolo, Ciclomeda e il furetto avevano lo stesso difetto): il contorno va al pezzo davanti, quello dietro continua sotto con parti vere del disegno. Scavino ha rocce vere sotto la testa, una criniera in ombra, il petto intero e la quarta zampa; il guscio di Germolo è completo e gira senza il taglio netto; gli occhi di Germolo e Ciclomeda stanno dietro il bordo e le palpebre non ne escono.
+- Perché non l'avevo visto: il controllo del forno guarda solo la posa ferma. Aggiunti i fogli su sfondo verde (`--plain --big`) e `tools/rig_holes.py`, che cerca buchi, pezzetti staccati e schegge nelle pose in movimento. Quello che trova ancora: gli spazi veri fra zampe e fra tentacoli, e punti di pochi pixel su immagini ingrandite. Controlli di prima: 20, 17, 8 e 12, tutti passati.
+- I disegni nuovi delle 8 linee sono entrati nel ramo principale lo stesso giorno (PR 154 e 156): SK2 non ha più niente davanti. Nella scena di prova il furetto si chiamava per sbaglio "Spillino" (è il colibrì): corretto in Scintillo.
+- Aperto: il secondo giudizio di Davide su SK1. Prima di SK5: come tengono il passo del domatore Scavino e Germolo. Non misurato: il costo del disegno sul suo PC.
+
 ## 2026-12-26 — Prova: i frutti dei tipi in 3D
 
 - Davide: "vorrei un bel po' di frutti, di forme diverse e di colore uguale a quelli del tipo, volevo fare dei frutti che fossero come le mt". Poi, a lavoro in corso: "Li volevo più in stile one piece come forma, cioè volevo che le forme fossero praticamente reali ma che la stranezza fosse il colore e magari qualche altro dettaglio".
@@ -5196,6 +5219,40 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide e gli fps sul suo PC; poi B6, la prova generale.
 
 - 2026-12-26 — Registro del domatore: i mostri delle 8 linee del gioco si muovono col loro scheletro (movimento "fermo" del duello, 24 animazioni registrate da Godot e salvate come WebP che si ripetono; colori veri, senza luna né bordo del duello). Gli scheletri sono nella PR 153, non ancora unita: il registratore sta in `tools/dex_idle/` (Godot lo salta) e `dex_mostri.py --idle-project <checkout>` lo copia e lo lancia lì. Artifact aggiornato.
+
+## 2026-12-26 — Scheletri, passo SK2: il furetto nel duello vero
+
+- Davide: "Vai con SK2". Scintillo, Mascardo e Fioretto nel duello si muovono con le ossa: mordono, saltano addosso, soffiano, posano a terra con una zampa, alzano il muso per chiamare un colpo dal cielo, incitano i compagni, incassano, schivano, crollano e si rialzano scrollandosi. Gli altri sette restano col disegno intero (SK3). Contento, spaventato, stanco e teso muovono ancora tutta la figura (SK4).
+- **F6 nel duello** passa dalle ossa al disegno intero e ritorno, per confrontare.
+- Come: le ricette `tools/rig_mascardo.py` e `tools/rig_fioretto.py`, i movimenti in `tools/rig_moves.py`; nel gioco `RigFigure` (una `DuelFigure` col corpo a ossa), `RigBody`, `RigData`, collegati dal campo `rig` dello stadio del mostro. Regole, tempi, posti e camera del duello non sono cambiati.
+- Trovati e corretti da solo: il sedere di Scintillo a terra mostrava l'attacco della zampa; il muso di Mascardo andava sotto terra; Fioretto aveva buchi rettangolari dove avevo tolto i puntini bianchi del ritaglio; nei dati gli scheletri erano assegnati allo stadio sbagliato (ora la prova lo controlla).
+- Prove: `test_duel_bones.tscn` (118 controlli, con tutti e quattro i boss), `test_rig.tscn -- --who=0..5 --check`, e tutte quelle del duello, con le ossa accese e spente. `test_duel_balance` dà risultati identici riga per riga a prima, a parità di sorteggio.
+- Aperto: il giudizio di Davide; gli fps sul suo PC (F1), da confrontare con F6. Con gli altri mostri ancora interi la squadra è mista: se dà fastidio si spengono le ossa finché non ci sono tutti.
+
+## 2026-12-26 — Scheletri, passo SK3a: talpa, tartaruga e tasso nel duello
+
+- Davide: "Vai con SK3a". Nove disegni in più con le ossa nel duello: Ciottolo, Scavino, Drusore; Ferruga, Elmuga, Fortezzuga; Demonasso, Tessonasso, Rampasso. Fanno tutti i momenti che fa il furetto, ognuno a modo suo: la talpa trapana (la trivella gira davvero) e colpisce con gli artigli, la tartaruga fa scattare la mascella e cammina pesante, il tasso morde e strizza i suoi tanti occhi. Rampasso sta in piedi: artiglia, ruggisce, piomba addosso e quando cade si stende sulle braccia. Ciottolo sta seduto e si muove puntando le mani.
+- Scelte di Claude: la quarta zampa, che in quasi tutti i disegni non c'è, si vede solo quando quella davanti si sposta; quando un mostro dalle zampe corte si alza troppo, il piede si stacca da terra invece di allungarsi.
+- **La memoria:** gli scheletri si caricano solo quando si apre il duello (prima stavano in memoria anche nella partita, 62 MB con questi dodici).
+- Trovati e corretti da solo: sotto il collo delle tartarughe si apriva un buco; la pelle quasi nera veniva presa per contorno e i pezzi nascosti uscivano del colore sbagliato; punte nere appese sotto la pancia; Rampasso a terra affondava le braccia nel terreno; la fila di denti di Tessonasso era troppo piccola per vedersi.
+- Prove: `test_rig.tscn -- --who=0..13 --check`; tutti i movimenti guardati su sfondo verde; `test_duel_bones.tscn` (119 per linea, anche coi tre boss nuovi); tutte quelle del duello, con le ossa accese e spente; `test_duel_balance` identico riga per riga.
+- Aperto: il giudizio di Davide; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK3b: medusa e colibrì (Spillino conviene ridisegnarlo prima).
+
+## 2026-12-26 — Scheletri, passo SK3b: medusa e colibrì nel duello
+
+- Davide: "Vai con SK3b". Sei disegni in più con le ossa nel duello: Gocciolo, Efirella, Ciclomeda; Piumetea, Spillino, Tifoclo. Gocciolo si schiaccia e si allunga sul gambo e si sposta a salti sulla ventosa; Efirella e Ciclomeda nuotano, frustano coi tentacoli e lanciano spalancando l'occhio; i colibrì battono le ali, danno tre beccate, piombano a testa in giù e per lanciare spazzano l'aria. In Tifoclo ogni penna si muove da sé e la tromba d'aria si torce; quando cade si sgonfia.
+- Scelta di Claude: **Spillino ha le ossa sul disegno di oggi**, con le due ali che ha. Se Davide lo ridisegna va rifatto solo il suo taglio.
+- La medusa che salva qualcuno torna Gocciolo a duello aperto: il suo corpo è caricato dall'inizio, così non c'è lo scatto.
+- Trovati e corretti da solo: Gocciolo è disegnato girato a destra e le ossa lo facevano muovere al contrario; piegandosi affondava i lembi nel terreno; il becco di Tifoclo si spezzava a metà; quello di Spillino si piegava; la coda di Spillino finiva sotto terra quando si impennava; Ciclomeda a occhio chiuso sembrava un elmo.
+- Prove: `test_rig.tscn -- --who=N --check` (4, 14-18); tutti i movimenti guardati su sfondo verde; `test_duel_bones.tscn -- --line=medusa|colibri` (121 e 119, anche coi tre boss nuovi); tutte quelle del duello, con le ossa accese e spente; `test_duel_balance` identico riga per riga.
+- Aperto: il giudizio di Davide; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK3c: lumaca e lemure.
+
+## 2026-12-26 — Scheletri, passo SK3c: lumaca e lemure nel duello
+
+- Davide: "Vai con SK3c". Gli ultimi sei disegni con le ossa: Germolo (dalla prova a tutti i momenti), Uncinella, Selvalla; Voltino, Ampero, Lampuro. Ora nel duello le hanno tutti e 24.
+- Le lumache strisciano a onda e gli occhi rientrano quando prendono un colpo. Germolo sbatte il guscio addosso, Uncinella frusta con la felce, Selvalla cala la chioma; a terra appassiscono. Voltino sta seduto nella sua coda e ci rimbalza sopra, anche addosso al nemico; Ampero cala la coda davanti a sé; Lampuro cala la fila di lampadine e per chiamare il fulmine alza braccia e coda.
+- Scelte di Claude: in Voltino la parte nascosta dell'anello di coda, dietro di lui, è fatta con pezzi veri della stessa coda; la prova `test_duel_bones` toglie le ossa a una copia del mostro, perché non c'è più una linea che non le ha.
+- Aperto: il giudizio di Davide su SK3b e SK3c; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK4: gli umori che muovono le ossa e la prova generale.
 
 ## 2026-12-26 — Equipaggiamento del domatore: il progetto dei set
 
@@ -5402,3 +5459,32 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Unito il ramo principale (il boss in 3D "L'ultimo domatore" e la sella nuova): nella mappa la tana dice chi c'è col suo ritratto, e finché non lo si sa se ne vede solo la sagoma nera, come aveva deciso Davide; la barra del gigante usa il nome nuovo. Giro completo rifatto sul gioco unito: 105 lanci, 104 a posto. Falliva solo `test_duel_interventions` (anche sul ramo principale): il corpo in 3D aggiungeva i suoi attacchi al boss di prova, corretto nella prova (143 su 143). Tre partite intere coi menu (brughiera, arena, canyon) fino al duello vinto: 36 giri dei menu, 651 cose guardate, zero sbagli.
 - Unito poi anche il canyon K4a: 285 controlli del canyon su 285, forno 26 su 26, le prove di orda, telecamera, colpi legati e interfaccia, e due partite intere coi menu (brughiera e canyon), a posto. In `test_zones_checks -- --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia di pochissimo (4,1 contro 4,1), anche prima di questa unione: il limite è stretto, il gioco va bene.
 - Aperto: il giudizio di Davide giocando, e gli fps dei menu e della prima schermata sul suo PC (qui non si possono misurare).
+
+## 2026-12-27 — Scheletri, passo SK4: gli umori e la prova generale del duello
+
+- Davide: "Passa a sk4". Ognuno dei 24 disegni ha sei movimenti in più: stanco, impaurito, pronto a intervenire, esulta, trionfa, trasale. Prima gli umori piegavano e schiacciavano l'immagine intera; ora muovono le ossa.
+- Scelte di Claude: chi agisce mette da parte stanchezza e paura, e le riprende da fermo; chi è stanco e impaurito mostra un po' di tutte e due; salto, passo e tempi restano quelli di prima.
+- Verificato: vetrina dei 24 disegni senza sbagliati; `test_duel_bones` 194 su 194 per ognuna delle 8 linee (75 controlli nuovi sugli umori); 80 prove del duello su 80, con le ossa e senza, con 2, 3 e 4 mostri e contro tutti i boss; `test_duel_balance` identica riga per riga a prima; fogli verdi guardati uno per uno, filmati senza errori.
+- Aperto: il giudizio di Davide su SK3b, SK3c e SK4; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK5: il furetto nella partita.
+
+## 2026-12-27 — Scheletri, passo SK5: il furetto nella partita
+
+- Davide: "Vai con SK5". Il furetto, nei tre stadi, si muove con le ossa anche in brughiera, arena e canyon. Movimento nuovo: il galoppo, perché corre a 6 unità al secondo dietro al domatore. Morde, si slancia, trasale, si stanca sotto un terzo di vita, cade e si rialza; contorno, ombra, sella e sagoma seguono la posa. F6 spegne e riaccende le ossa per confrontare.
+- Scelte di Claude: a terra è accucciato e spento, non più girato di lato e mezzo sepolto; lo stadio dopo si legge in sottofondo, così l'evoluzione non dà lo scatto.
+- Unito il ramo principale (boss in 3D e seduta in sella nuova): il domatore sta seduto sul punto della schiena che gli porta l'osso, e si piega con lei per un terzo; la presa del boss tiene i mostri con le ossa per il corpo.
+- Verificato: prova nuova `test_field_bones` 36 su 36 in ognuno dei tre stadi; `test_saddle` 124 su 124 dopo l'unione; circa 100 lanci di prove fra partita, brughiera e duello (tutte e 8 le linee, boss in 3D), 0 sbagliati salvo i due casi qui sotto; canyon, nove gruppi: otto puliti, nelle sagome solo lo scarto già noto di 1 pixel su 88131 (diario del 2026-12-26). La parte delle foto col filtro delle sagome non è arrivata in fondo, i controlli sì. Il canyon è stato provato prima di unire il ramo principale.
+- Costo per la Squadra: 0,14 ms a fotogramma con le ossa, 0,08 senza. L'evoluzione passa da circa 100 ms a 5. Una partita automatica nella brughiera non ha dato scatti nuovi giocando.
+- Trovato: `test_duel_interventions` sbaglia 16 controlli su 143 anche sul ramo principale da solo (sono regole, non scena): da guardare a parte.
+- Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento): si decide se fare gli altri sette (SK6). Scavino e Germolo non tengono quel passo: va scelto con lui come seguono il domatore.
+
+## 2026-12-27 — Scheletri, passo SK6: gli altri sette nella partita
+
+- Davide: "Vai con SK6". Le sette linee che mancavano (talpa, tartaruga, tasso, medusa, colibrì, lumaca, lemure, tre stadi ciascuna) si muovono con le ossa anche in brughiera, arena e canyon. Ognuna ha un passo veloce nuovo, perché nessuna teneva le 6 unità al secondo del domatore.
+- Scelte di Davide: Scavino e Drusore lo seguono **mezzi sepolti**, con la terra che si apre attorno, e fermi escono; Germolo e le sue evoluzioni **scivolano sulla bava**. Solo da vedere: nessuna regola cambia.
+- Scelte di Claude: in sella Scavino e Drusore galoppano fuori dalla terra; chi scava o scivola non alza la polvere dei passi; chi galleggia, a terra, scende e si posa.
+- Corretto: passandosi addosso due mostri si mescolavano, una zampa davanti e il resto dietro. Ora i corpi sono quasi piatti e uno copre l'altro per intero.
+- Verificato dopo aver unito l'interfaccia nuova (I1-I7): `test_field_bones` 24 lanci su 24 senza sbagliati; circa 150 lanci di prove fra partita, brughiera, menu, duello (8 linee, tutti i boss) e vetrina dei 24 disegni, tutti a posto; passi guardati da vicino nel gioco e sui fogli verdi. Canyon: otto gruppi puliti sul gioco unito, `base` prima dell'unione. Le sagome sono state provate prima dell'unione e il lancio è stato chiuso dal limite di tempo prima delle ultime foto: due controlli sbagliavano (Ciclomeda e Spillino, che nei movimenti stanno già sospesi e venivano confrontati a un'altezza diversa), corretto il confronto e rifatti da soli. Non rifatti: `horde`, `births`, `elites`, `shots`, che non toccano i mostri della squadra.
+- Corretto alla fine: Ampero stirava troppo una zampa dietro nel galoppo; `test_field_bones` preme i tre Invio della prima schermata nuova.
+- Costo per la Squadra con tre mostri con le ossa: 0,32 ms a fotogramma, contro 0,10 coi disegni interi.
+- Trovato: in `test_zones_checks --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia per un decimo (4,1 contro 4,1), anche col codice di prima. `test_camera_turn` riesce ma non si chiude da sola.
+- Unito il ramo principale (canyon K4a, interfaccia nuova). Prima schermata e bivacco mostrano ancora i disegni interi. **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
