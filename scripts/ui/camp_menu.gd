@@ -118,6 +118,11 @@ func on_look_chosen(look: TamerLook) -> void:
 	_look_worn = look
 
 
+## Dal tasto di debug (BonesKey): coi mostri a ossa o coi disegni interi.
+func on_bones_toggled() -> void:
+	_stage.on_bones_toggled()
+
+
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_stage.wear(_look_worn, tamer_class)
 

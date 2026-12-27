@@ -20,7 +20,7 @@ uniform float gone = 0.0;
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float feet = feet_on_ground ? ground_at(MODEL_MATRIX[3].xz) : feet_height;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world, feet), 1.0)).xyz;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(planted_point(world, feet, CAMERA_POSITION_WORLD), 1.0)).xyz;
 }
 
 void fragment() {

@@ -104,6 +104,7 @@ var _view: Basis = Basis.IDENTITY
 ## A che punto è del respiro (secondi): ognuna parte da un punto suo.
 var _breath: float = 0.0
 var _shadow: MeshInstance3D
+var _planted: bool = false
 var _tweens: Array[Tween] = []
 var _motion: Tween
 ## Un movimento per ogni stato che cambia (steso, sottoterra).
@@ -171,6 +172,26 @@ func take_lights(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
 	DuelScenery.pack_lights(spots, glows, _config.light_gain, paint)
 
 
+## Dove tocca terra, da sinistra a destra (Footing): così l'ombra parte da ogni zampa. Vuoto = dalla riga
+## più bassa del disegno, uguale per tutta la figura.
+func stand_on(footing: PackedFloat32Array) -> void:
+	_planted = not footing.is_empty()
+	# Un riquadro intero non si può piegare: si taglia in tante fette quanti sono gli appoggi.
+	(mesh as QuadMesh).subdivide_width = maxi(footing.size() - 2, 0)
+	(mesh as QuadMesh).subdivide_depth = maxi(footing.size() - 2, 0)
+	for shade: ShaderMaterial in _shades():
+		shade.set_shader_parameter(&"footings", footing.size())
+		if _planted:
+			shade.set_shader_parameter(&"footing", footing)
+			shade.set_shader_parameter(&"footing_mean", Footing.mean(footing))
+			shade.set_shader_parameter(&"footing_wide", side)
+	pose()
+
+
+func _shades() -> Array[ShaderMaterial]:
+	return [_shadow.material_override as ShaderMaterial]
+
+
 ## Si gira verso la camera.
 func face(tilt: float, turn: float) -> void:
 	_view = CameraConfig.sprite_basis(tilt, turn)
@@ -209,6 +230,9 @@ func pose() -> void:
 	transform = Transform3D(turned.scaled_local(Vector3(size.x, size.y, 1.0)),
 			feet + rush + knock + step + standing.lerp(lying, fallen) + Vector3.UP * (lift + _hovering() + mood.y * side) - _view.y * (side * depth) + _view.x * jolt)
 	transform = in_hand(transform, transform * Vector3(_hold_at.x * side, _hold_at.y * side, 0.0))
+	if _planted:
+		for shade: ShaderMaterial in _shades():
+			shade.set_shader_parameter(&"footing_at", feet)
 
 
 ## Portata dalla mano che la tiene: una posa e il punto in cui è tenuta, tanto quanto dice held_share.

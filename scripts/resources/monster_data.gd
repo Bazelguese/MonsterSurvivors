@@ -415,6 +415,13 @@ func prepare_rig(stage: int) -> void:
 	ResourceLoader.load_threaded_request(stages[stage].rig)
 
 
+## Se lo scheletro di quello stadio è già letto: prenderlo adesso non ferma niente.
+func is_rig_ready(stage: int) -> bool:
+	if stage < 0 or stage >= stages.size() or stages[stage].rig.is_empty():
+		return false
+	return ResourceLoader.has_cached(stages[stage].rig) or ResourceLoader.load_threaded_get_status(stages[stage].rig) == ResourceLoader.THREAD_LOAD_LOADED
+
+
 ## La statistica stat sulla scala da 1 a 5.
 func stat_value(stat: Stat) -> int:
 	match stat:
