@@ -27,7 +27,7 @@ Fino a N7 nel gioco convivono statistiche nuove e mosse vecchie: qualche mostro 
 Sono scelte di design: prima si decidono con lui nella wiki, poi si costruiscono. L'ordine è una proposta di Claude, con il suo perché.
 
 1. **Adattare la curva dei livelli.** Subito dopo N3: ora ogni livello dà punti veri, quindi quanti livelli si fanno in una partita, e quando arrivano mosse ed evoluzioni, conta di più. Prima si misura, poi si propone.
-2. **Individuare gli archetipi.** Un archetipo è un modo di giocare che si riconosce, per esempio "far bruciare tutto e poi incassare". Si cercano nelle mosse che ci sono già, e si guarda quali hanno pezzi mancanti.
+2. **Individuare gli archetipi.** Un archetipo è un modo di giocare che si riconosce, per esempio "far bruciare tutto e poi incassare". Si cercano nelle mosse che ci sono già, e si guarda quali hanno pezzi mancanti. *Cominciato il 2026-12-27: dieci proposte nella wiki, sezione "Archetipi", con le misure nel duello; aspettano il giudizio di Davide.*
 3. **Rifare le passive.** Dopo gli archetipi, perché una passiva buona ne accende uno o ne apre uno nuovo. Quelle di oggi sono segnaposto (Davide).
 4. **Mosse con due scheletri** (mai più di due: deciso). Dopo gli archetipi anche loro: si creano dove manca un pezzo, non a caso.
 5. **Altro ancora aperto:** reliquie e carte (segnaposto), i 28 mostri che non sono nel gioco, il musetto del coniglio sotto la maschera (manca il disegno).

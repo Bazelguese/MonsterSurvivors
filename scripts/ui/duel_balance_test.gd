@@ -19,6 +19,10 @@ extends Control
 ## --life=X le dà un boss con X volte la vita),
 ## --level=N (mostri veri di quel livello, con le loro dieci statistiche, al posto di --power),
 ## --no-stats (gli stessi mostri, ma contano solo Potenza, vita e difese: quanto pesano le altre),
+## --team=furetto_mascherato:riposte+hot_breath;talpa_geode (questi mostri con queste mosse, coi
+## nomi dei file; senza mosse, le sue a caso: così si vede quanto vale un modo di giocare),
+## --plan=ball_lightning,needlestorm/stuzzica,flurry (con --team: le mosse da provare per prime, in
+## ordine; "/" separa i giri, che ricominciano da capo; quando non si può, sceglie come al solito),
 ## --rest=N (N mostri fermi apposta a ogni giro, per misurare la guardia),
 ## --practice (la squadra del duello di prova, con mosse che si aprono fra loro),
 ## --rest-every=N (ma solo un giro ogni N),
@@ -45,6 +49,10 @@ var _duels: int = 60
 var _floored: bool = false
 var _notches: int = 0
 var _saved: DuelSetup
+## Con --team: "linea" o "linea:mossa+mossa", una per mostro.
+var _team: PackedStringArray = PackedStringArray()
+## Con --plan: per ogni giro, le mosse da provare per prime.
+var _plan: PackedStringArray = PackedStringArray()
 var _life: float = 1.0
 var _veins: PackedStringArray = PackedStringArray()
 var _relics: Array[RelicData] = []
@@ -172,6 +180,11 @@ func _ready() -> void:
 			_veins = arg.trim_prefix("--veins=").split(",")
 		elif arg == "--floored":
 			_floored = true
+		elif arg.begins_with("--team="):
+			_team = arg.trim_prefix("--team=").split(";")
+			_count = _team.size()
+		elif arg.begins_with("--plan="):
+			_plan = arg.trim_prefix("--plan=").split("/")
 		elif arg.begins_with("--setup="):
 			_saved = load(arg.trim_prefix("--setup="))
 			_count = _saved.fighters.size()
@@ -477,6 +490,8 @@ func _any_squad() -> DuelSetup:
 	setup.relic_pack = 6
 	var pool: Array = Array(LINES)
 	pool.shuffle()
+	if not _team.is_empty():
+		pool = Array(_team).map(func(row: String) -> String: return row.get_slice(":", 0))
 	var fighters: Array[DuelFighter] = []
 	for k: int in _count:
 		var fighter: DuelFighter = DuelFighter.new()
@@ -484,7 +499,7 @@ func _any_squad() -> DuelSetup:
 		fighter.stage = _stage
 		fighter.power_multiplier = _power * _class().monster_damage_multiplier
 		fighter.line_share = randf_range(0.0, 0.6)
-		fighter.moves = _moves_of(fighter.monster)
+		fighter.moves = _moves_of(fighter.monster) if _team.is_empty() or not _team[k].contains(":") else _named_moves(fighter.monster, _team[k].get_slice(":", 1))
 		fighters.append(fighter)
 	setup.fighters = fighters
 	setup.level = _level
@@ -495,6 +510,26 @@ func _any_squad() -> DuelSetup:
 	setup.tamer_class = _class()
 	setup.boss_damage_multiplier = _boss_damage
 	return setup.grown(CONFIG.wide_stats)
+
+
+# Le mosse chieste con --team, cercate in tutte le cartelle.
+func _named_moves(monster: MonsterData, names: String) -> Array[TechniqueData]:
+	var out: Array[TechniqueData] = []
+	for title: String in names.split("+"):
+		var found: TechniqueData = null
+		for folder: String in DirAccess.get_directories_at("res://data/moves"):
+			var path: String = "res://data/moves/%s/%s.tres" % [folder, title]
+			if ResourceLoader.exists(path):
+				found = load(path)
+		if found == null:
+			push_error("Mossa che non c'è: %s" % title)
+			continue
+		var held: TechniqueData = found.duplicate() as TechniqueData
+		held.origin = found
+		held.type = found.element_in(monster, _stage - 1)
+		held.effect = found.effect_from(monster.zone)
+		out.append(held)
+	return out
 
 
 func _moves_of(monster: MonsterData) -> Array[TechniqueData]:
@@ -575,7 +610,9 @@ func _choose() -> void:
 	if _rests_now():
 		_pass()
 		return
-	var pick: Vector3i = _best_pick(_duel._focus)
+	var pick: Vector3i = _planned_pick()
+	if pick.x < 0:
+		pick = _best_pick(_duel._focus)
 	# "Stesso elemento" paga la mossa: serve anche quando il Focus non basta.
 	var spare: bool = _spare()
 	if spare and _class_kind() == DuelOrderData.Kind.SAME_ELEMENT and _give([_class_kind()]):
@@ -625,6 +662,21 @@ func _class_pays(pick: Vector3i) -> bool:
 		DuelOrderData.Kind.LAST_BOOST:
 			return _duel._acted.count(1) == 0
 	return true
+
+
+# La prima mossa del piano di questo giro che un mostro può ancora fare; x = -1: nessuna.
+func _planned_pick() -> Vector3i:
+	if _plan.is_empty():
+		return Vector3i(-1, 0, 0)
+	for wanted: String in _plan[(maxi(_duel._round, 1) - 1) % _plan.size()].split(",", false):
+		for k: int in _count:
+			var moves: Array[TechniqueData] = _duel._setup.fighters[_fighter].moves
+			for choice: int in range(1, mini(moves.size() + 1, _usable.size())):
+				if _usable[choice] == 1 and _costs[choice] <= _duel._focus and moves[choice - 1].source_file().resource_path.get_file().get_basename() == wanted:
+					_best_matchup = _matchups[choice]
+					return Vector3i(_fighter, choice, roundi(_costs[choice]))
+			_next_monster()
+	return Vector3i(-1, 0, 0)
 
 
 # La scelta migliore di tutti spendendo al massimo budget: (mostro, voce, costo).

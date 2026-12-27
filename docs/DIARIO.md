@@ -5691,3 +5691,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto il giocatore automatico: conosceva solo quattro tasti delle mosse d'inizio e poteva fermarsi alla prima schermata. Corretta anche la prova delle scene di difesa, che girava a vuoto con un mostro che non può più difendere.
 - Noto: un controllo di `test_burst_exit --only=reopen` a volte sbaglia, anche sul ramo principale da solo.
 - Aperto: il giudizio di Davide sulle mosse. Poi, con lui: curva dei livelli, archetipi, passive, mosse a due scheletri.
+
+## 2026-12-27 — Gli archetipi: dieci modi di giocare trovati nelle mosse (proposta, da decidere)
+
+- Davide ha scelto di fare gli archetipi prima della curva dei livelli. Trovati dieci piani di squadra nelle mosse che ci sono già, con chi prepara, chi fa crescere e chi incassa: sono nella wiki, sezione "Archetipi". Nomi, giudizi e pezzi mancanti sono proposte di Claude, niente è cambiato nel gioco.
+- Misurati nel duello (livello 12, quattro boss) contro mosse a caso degli stessi mostri: "Un colpo solo" e "Il miscuglio" guadagnano, "Mille colpi" (29-70% di vittorie contro 76%) e "La catena" (0-46% contro 78%) perdono. Con le scariche a 45 invece di 15 "Mille colpi" seguito in ordine va al 95%; alla catena non basta alzare il danno delle reazioni (62% con 130 invece di 20).
+- `test_duel_balance` ha due opzioni nuove: `--team=mostro:mossa+mossa;...` (una squadra decisa) e `--plan=mossa,mossa/mossa,...` (l'ordine da seguire, un giro per ogni "/").
+- Aperto: il giudizio di Davide sui dieci archetipi. Nell'orda non sono stati misurati.
