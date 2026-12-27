@@ -5,10 +5,13 @@
 # Per le linee che sono già nel gioco (data/monsters/) prende i dati veri dai file .tres,
 # facendoli leggere a Godot con tools/dex_export.gd (nomi, statistiche, passive, mosse coi numeri,
 # frasi del duello); --no-game salta questo passo e usa solo i documenti.
-# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game]
+# Con --idle-project <checkout> registra anche il movimento "fermo" dei mostri con lo scheletro
+# (tools/dex_idle/, lanciato in un checkout che ha gli scheletri: PR 153) e lo mette nella scheda come
+# animazione; --idle-frames <cartella> riusa fotogrammi già registrati.
+# Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game] [--idle-project <checkout> | --idle-frames <cartella>]
 # Scrive <cartella>/index.html (da tools/dex_mostri_template.html), lines.json, types.json e sprites/.
 # La pagina è l'artifact https://claude.ai/artifact/Hwch7rQggfccAJByvctih2 (si ripubblicano tutti i file della cartella).
-import json, os, re, subprocess, sys
+import json, os, re, shutil, subprocess, sys, tempfile
 from PIL import Image
 
 sys.argv, ARGS = sys.argv[:1], sys.argv[1:]
@@ -19,6 +22,17 @@ if not ARGS:
     sys.exit('Uso: python3 tools/dex_mostri.py <cartella di uscita> [--no-game]')
 OUT = ARGS[0]
 USE_GAME = '--no-game' not in ARGS
+
+
+def arg_after(flag):
+    return ARGS[ARGS.index(flag) + 1] if flag in ARGS and ARGS.index(flag) + 1 < len(ARGS) else ''
+
+
+IDLE_PROJECT = arg_after('--idle-project')
+IDLE_FRAMES = arg_after('--idle-frames')
+# Nome dello scheletro -> nome dello sprite, dove sono diversi.
+RIG_TO_SPRITE = {'furetto': 'furetto_mascherato', 'tartaruga': 'tartaruga_cyborg', 'tasso': 'tasso_occhi'}
+IDLE_PIXELS = 250
 REPO = w.REPO
 ORDER = ['Fuoco', 'Acqua', 'Terra', 'Natura', 'Aria', 'Fulmine', 'Metallo', 'Corruzione']
 FILES = {'Fuoco': 'fire', 'Acqua': 'water', 'Terra': 'earth', 'Natura': 'nature', 'Aria': 'air',
@@ -132,12 +146,45 @@ for L in lines:
     for k in (1, 2, 3):
         Image.open(f'{REPO}/art/sprites/{L["sprite"]}_{k}.png').convert('RGBA').resize((192, 192), Image.LANCZOS).save(
             f'{OUT}/sprites/{L["sprite"]}_{k}.png', optimize=True)
+# --- il movimento "fermo" dei mostri con lo scheletro ---
+frames_dir = IDLE_FRAMES
+if IDLE_PROJECT:
+    here = os.path.dirname(os.path.abspath(__file__))
+    frames_dir = tempfile.mkdtemp(prefix='dex_idle_')
+    copied = []
+    for name in ('dex_idle_film.gd', 'dex_idle_film.tscn'):
+        dest = os.path.join(IDLE_PROJECT, 'tools', name)
+        shutil.copy(os.path.join(here, 'dex_idle', name), dest)
+        copied.append(dest)
+    try:
+        subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 800x800x24', os.path.join(IDLE_PROJECT, 'tools', 'godot.sh'),
+                        '--path', IDLE_PROJECT, 'res://tools/dex_idle_film.tscn', '--', f'--out={frames_dir}'],
+                       capture_output=True, text=True, timeout=3000)
+    finally:
+        for dest in copied:
+            os.remove(dest)
+if frames_dir:
+    os.makedirs(f'{OUT}/idle', exist_ok=True)
+    by_sprite = {}
+    for rig in sorted(d for d in os.listdir(frames_dir) if os.path.isdir(os.path.join(frames_dir, d))):
+        base, stage = rig.rsplit('_', 1)
+        secs, count, _room = open(os.path.join(frames_dir, rig + '.txt')).read().split()
+        names = sorted(os.listdir(os.path.join(frames_dir, rig)))
+        ims = [Image.open(os.path.join(frames_dir, rig, x)).convert('RGBA').resize((IDLE_PIXELS, IDLE_PIXELS), Image.LANCZOS) for x in names]
+        sprite = RIG_TO_SPRITE.get(base, base)
+        ims[0].save(f'{OUT}/idle/{sprite}_{stage}.webp', save_all=True, append_images=ims[1:],
+                    duration=round(float(secs) * 1000 / int(count)), loop=0, quality=80, method=6)
+        by_sprite.setdefault(sprite, []).append(int(stage))
+    for L in lines:
+        if L['sprite'] in by_sprite:
+            L['idle'] = sorted(by_sprite[L['sprite']])
+
 with open(f'{OUT}/lines.json', 'w', encoding='utf-8') as f:
     f.write('[\n' + ',\n'.join(json.dumps(L, ensure_ascii=False) for L in lines) + '\n]\n')
 with open(f'{OUT}/types.json', 'w', encoding='utf-8') as f:
     json.dump(types, f, ensure_ascii=False, indent=1)
 page = open(f'{os.path.dirname(os.path.abspath(__file__))}/dex_mostri_template.html', encoding='utf-8').read()
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
-print('linee', len(lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
+print('linee', len(lines), 'animati', sum(len(L.get('idle', [])) for L in lines), 'dal gioco', sum(1 for L in lines if 'game' in L), 'reazioni', len(reactions),
       'tabella del gioco uguale al design' if types.get('game', {}).get('same') else 'tabella del gioco DIVERSA (o non letta)',
       'kB dati', os.path.getsize(f'{OUT}/lines.json') // 1024)
