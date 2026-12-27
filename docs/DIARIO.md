@@ -5499,8 +5499,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: `test_camp_menu` (54, con le tre classi) e `test_squad_screen` (73, compreso che nessuno esca dalla sua immagine); altre 30 prove di menu, squadra, ossa e duello; tre partite automatiche brevi coi menu aperti ogni 15 secondi (arena, canyon, brughiera). Tutte a posto; guardato in foto e filmato prima e dopo.
 - Aperto: il giudizio di Davide e gli fps sul suo PC, giocando e nei menu.
 
-- Unito il ramo principale (canyon K4a, interfaccia nuova). Prima schermata e bivacco mostrano ancora i disegni interi. **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
-
 ## 2026-12-27 — Interfaccia: scritte che si coprivano, e la proposta per le schermate che mancano
 
 - Davide ha chiesto una pagina con tutte le schermate da commentare, poi: "partiamo dalle tue note".
