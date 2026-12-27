@@ -991,13 +991,37 @@ func on_boss_slept() -> void:
 	_changed()
 
 
+## Da collegare al segnale boss_enraged del duello: prima degli attacchi c'è da guardare lui.
+func on_boss_enraged(_attacks: int) -> void:
+	state.in_scene = true
+	_changed()
+
+
 ## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =
 ## il domatore) è il bersaglio dell'attacco che parte.
 func on_boss_target_changed(fighter: int) -> void:
 	state.sweeping = false
+	state.spread = DuelBlows.Spread.ONE
+	state.drawn = PackedInt32Array()
+	state.guarded_target = DuelHudState.NO_TARGET
 	state.target = fighter
 	state.in_scene = false
 	_cinema = false
+	_changed()
+
+
+## Da collegare al segnale blows_told del duello: chi prende i colpi, se non è uno solo.
+func on_blows_told(spread: int, targets: PackedInt32Array) -> void:
+	state.spread = spread
+	state.drawn = targets.duplicate()
+	if state.guarded_target == DuelHudState.NO_TARGET:
+		state.guarded_target = state.target
+	_changed()
+
+
+## Da collegare al segnale hit_turned del duello: il colpo che arriva adesso è su target.
+func on_hit_turned(target: int) -> void:
+	state.target = target - 1
 	_changed()
 
 

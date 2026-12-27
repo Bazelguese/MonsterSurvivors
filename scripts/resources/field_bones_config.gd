@@ -38,6 +38,10 @@ extends Resource
 @export_range(0.01, 2.0, 0.01) var mood_seconds: float = 0.25
 ## Fra un sussulto per un colpo preso e l'altro passa almeno questo tempo.
 @export_range(0.0, 3.0, 0.05) var hurt_rest_seconds: float = 0.5
+
+@export_group("Sella")
+## Quanto il domatore si piega con la schiena di chi galoppa (1 = tutto: lo si vede dondolare).
+@export_range(0.0, 1.0, 0.05) var saddle_lean: float = 0.35
 @export_group("")
 
 

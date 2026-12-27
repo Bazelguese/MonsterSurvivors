@@ -9,7 +9,6 @@
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
 [ext_resource type="Resource" path="res://data/config/all_out.tres" id="all_out"]
 [ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
-[ext_resource type="Shader" path="res://shaders/duel_boss.gdshader" id="boss_shader"]
 [ext_resource type="Resource" path="res://data/config/duel_stage.tres" id="stage_config"]
 [ext_resource type="Script" path="res://scripts/ui/fps_label.gd" id="fps"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
@@ -32,7 +31,6 @@ all_out = ExtResource("all_out")
 script = ExtResource("stage")
 config = ExtResource("stage_config")
 corruption = ExtResource("corruption")
-boss_shader = ExtResource("boss_shader")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 flat_rise = 16.0
@@ -169,10 +167,14 @@ script = ExtResource("bones_key")
 [connection signal="tamer_position_changed" from="DuelStage" to="VolumeEffects" method="on_tamer_position_changed"]
 [connection signal="area_shown" from="DuelStage" to="AttackEffects" method="on_hit_area_shown"]
 [connection signal="boss_target_changed" from="DuelSystem" to="DuelStage" method="on_boss_target_changed"]
+[connection signal="blows_told" from="DuelSystem" to="DuelStage" method="on_blows_told"]
+[connection signal="hit_turned" from="DuelSystem" to="DuelStage" method="on_hit_turned"]
 [connection signal="fighter_knocked_out" from="DuelSystem" to="DuelStage" method="on_fighter_knocked_out"]
 [connection signal="fighter_life_changed" from="DuelSystem" to="Ui/DuelHud" method="on_fighter_life_changed"]
 [connection signal="fighter_knocked_out" from="DuelSystem" to="Ui/DuelHud" method="on_fighter_knocked_out"]
 [connection signal="boss_target_changed" from="DuelSystem" to="Ui/DuelHud" method="on_boss_target_changed"]
+[connection signal="blows_told" from="DuelSystem" to="Ui/DuelHud" method="on_blows_told"]
+[connection signal="hit_turned" from="DuelSystem" to="Ui/DuelHud" method="on_hit_turned"]
 [connection signal="target_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_target_anchor_changed"]
 [connection signal="support_targets_offered" from="DuelSystem" to="Ui/DuelHud" method="on_support_targets_offered"]
 [connection signal="target_chosen" from="Ui/DuelHud" to="DuelSystem" method="on_support_target_chosen"]
@@ -245,6 +247,7 @@ script = ExtResource("bones_key")
 [connection signal="counter_incoming" from="DuelSystem" to="Ui/DuelHud" method="on_counter_incoming"]
 [connection signal="fighter_saved" from="DuelSystem" to="DuelStage" method="on_fighter_saved"]
 [connection signal="boss_enraged" from="DuelSystem" to="DuelStage" method="on_boss_enraged"]
+[connection signal="boss_enraged" from="DuelSystem" to="Ui/DuelHud" method="on_boss_enraged"]
 [connection signal="boss_slept" from="DuelSystem" to="DuelStage" method="on_boss_slept"]
 [connection signal="boss_slept" from="DuelSystem" to="Ui/DuelHud" method="on_boss_slept"]
 [connection signal="boss_shaken" from="DuelSystem" to="Ui/DuelHud" method="on_boss_shaken"]

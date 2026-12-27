@@ -76,10 +76,9 @@ signal time_slowed(slow: bool)
 signal prey_changed(faces: Array[Dictionary])
 signal boss_stomped
 
-## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
+## La corruzione dei nemici (data/config/corruption.tres): da lì la luce degli occhi del boss.
 ## Senza, il boss resta tinto di viola.
 @export var corruption: CorruptionConfig
-@export var boss_shader: Shader
 ## I numeri della scena. Senza, si usano quelli del gioco.
 @export var config: DuelStageConfig
 
@@ -90,11 +89,6 @@ const TAMER: int = -1
 const ORDER_COLOR: Color = Color(1.0, 0.82, 0.25)
 ## La camera guarda tutti, non uno solo.
 const EVERYONE: int = -2
-const BOSS_TINT: Color = Color(0.62, 0.42, 0.9)
-## Il boss a terra: più largo e schiacciato; e quando svanisce.
-const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
-## Quanto resta libero attorno a ogni occhio di un boss che non li ha in alto.
-const EYES_ROOM: float = 0.04
 ## L'anello: parte largo così tante volte il bersaglio e si stringe fino a 1.
 const RING_START: float = 3.4
 const RING_RADIUS: float = 1.05
@@ -149,15 +143,11 @@ var _last_actor: int = EVERYONE
 var _rescued: int = EVERYONE
 var _boosts: PackedStringArray = PackedStringArray()
 var _boss_data: BossData
-## Gli occhi del boss nel suo disegno: il punto a metà (da 0 a 1).
-var _eyes_at: Vector2 = Vector2(0.5, 0.25)
-## E uno per uno: x, y e raggio.
-var _eye_spots: PackedVector3Array = PackedVector3Array()
 ## Le voci di chi ha la parola che adesso chiudono.
 var _closes: PackedByteArray = PackedByteArray()
 var _anim_time: float = 0.0
 var _tamer: DuelTamer
-var _boss: DuelFigure
+var _boss: DuelBoss
 var _fighters: Array[DuelFigure] = []
 ## Come si chiamava chi ha appena cambiato forma.
 var _name_before: String = ""
@@ -230,9 +220,19 @@ var _alarmed: bool = false
 var _slowed: bool = false
 var _first_alarm: bool = true
 var _sweeping: bool = false
+## Chi prende i colpi dell'attacco in corso (DuelBlows.Spread) e, se ognuno ha il suo bersaglio, quale
+## (0 = domatore, i+1) e quali di questi colpi può fermare chi interviene.
+var _spread: int = DuelBlows.Spread.ONE
+var _drawn: PackedInt32Array = PackedInt32Array()
+## I bersagli dei colpi che devono ancora arrivare (-1 = arrivato).
+var _due: PackedInt32Array = PackedInt32Array()
+var _guarded: PackedByteArray = PackedByteArray()
+## Il bersaglio di quei colpi: chi interviene pensa a lui.
+var _guarding: int = TAMER
+## Un cerchio rosso a testa, per gli attacchi che ne prendono più d'uno (0 = domatore, i+1).
+var _marks: Array[DuelFront] = []
 ## L'ultimo colpo dell'attacco in corso è stato parato.
 var _parried_last: bool = false
-var _eyes: Tween
 ## L'ultimo posto di chi ha la parola detto all'interfaccia.
 var _front_seen: Vector2 = Vector2.INF
 ## Interventi: si sta scegliendo chi interviene; il cerchio rosso sotto il
@@ -242,18 +242,24 @@ var _helping: bool = false
 var _aim: DuelFront
 var _bolts: Dictionary[int, int] = {}
 var _threat: int = -1
+## Nel mirino ci sono tutti.
+var _threat_everyone: bool = false
 var _threat_seen: Vector2 = Vector2.INF
 ## Vero se l'ultima volta si è detto dov'è, falso se si è detto che non si vede.
 var _threat_told: bool = true
 var _charged: bool = false
+## Vero se la sua regola l'ha caricato: il prossimo colpo prende tutti.
+var _loaded: bool = false
+## La presa del boss in 3D.
+var _grab: DuelGrab = DuelGrab.new(self)
 ## L'attacco del boss in corso, o l'ultimo.
 var _attack: BossAttackData
 
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	if _boss != null and _boss.material_override is ShaderMaterial:
-		(_boss.material_override as ShaderMaterial).set_shader_parameter(&"anim_time", _anim_time)
+	if _boss != null:
+		_boss.paint(&"anim_time", _anim_time)
 	for ring: Dictionary in _rings:
 		ring["left"] = maxf(ring["left"] - delta, 0.0)
 		var share: float = ring["left"] / ring["total"]
@@ -263,6 +269,9 @@ func _process(delta: float) -> void:
 	if _boss != null:
 		_moods.advance(delta * _speed, is_choosing())
 		_alarm.advance(delta * _speed)
+	if not _bolts.is_empty():
+		_pull_bolts()
+	_grab.advance(delta * _speed)
 	_emit_front_anchor()
 	_emit_threat_anchor()
 
@@ -330,6 +339,8 @@ func _refresh_pace() -> void:
 	_camera.speed = pace
 	_front.speed = pace
 	_aim.speed = pace
+	for mark: DuelFront in _marks:
+		mark.speed = pace
 	_sparks.speed = pace * world
 	_scenery.speed = pace * world
 	for figure: DuelFigure in _fighters + [_tamer, _boss]:
@@ -355,9 +366,11 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_bolts.clear()
 	_helping = false
 	_threat = -1
+	_threat_everyone = false
 	_threat_seen = Vector2.INF
 	_threat_told = true
 	_charged = false
+	_loaded = false
 	_busy_left = 0.0
 	_shake_waiting = 0.0
 	_parried_last = false
@@ -406,6 +419,13 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_aim.name = "Aim"
 	_root.add_child(_aim)
 	_aim.setup(_numbers)
+	_marks.clear()
+	for k: int in setup.fighters.size() + 1:
+		var mark: DuelFront = DuelFront.new()
+		mark.name = "Mark%d" % k
+		_root.add_child(mark)
+		mark.setup(_numbers)
+		_marks.append(mark)
 	_sparks = DuelSparks.new()
 	_sparks.name = "Sparks"
 	_root.add_child(_sparks)
@@ -426,11 +446,10 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 		# Chi salvandosi torna allo stadio 1 (la medusa) avrà pronto anche quel corpo: caricarlo a metà scena farebbe uno scatto.
 		if fighter.monster.rescue_from_stage > 0 and stage > 0:
 			_spare_bones.append(fighter.monster.rig_at(0))
-	var boss_stage: int = boss.stage - 1
-	_boss = _add_figure("Boss", boss.monster.sprite_at(boss_stage), boss.sprite_size, _numbers.boss_at, _faces_right(boss.monster, boss_stage))
-	_boss.fly_to(boss.hover, 0.0)
-	_boss.set_tint(BOSS_TINT)
-	_corrupt_boss(boss.monster.sprite_at(boss_stage), _faces_right(boss.monster, boss_stage))
+	_boss = DuelBoss.new()
+	_boss.name = "Boss"
+	_root.add_child(_boss)
+	_boss.dress(boss, corruption, _numbers)
 	_target_ring = _add_ring(Color.WHITE)
 	_target_ring.visible = false
 	_shield_ring = _add_ring(SHIELD_COLOR)
@@ -583,9 +602,6 @@ func _frame_choice() -> void:
 func _show_only(who: int, seconds: float, aside: Array[int] = []) -> void:
 	_alone = who
 	_aside = aside
-	if _boss_data.hover_watching > 0.0:
-		# Nell'allarme scende: si butta sulla squadra dall'alto.
-		_boss.fly_to((0.0 if _planted else _boss_data.hover) if who == EVERYONE or _helping else _boss_data.hover_watching, seconds)
 	for i: int in range(TAMER, _fighters.size()):
 		figure_of(i).appear(is_seen(i), seconds)
 		if _mounds.has(i):
@@ -605,11 +621,8 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 	var out: Array[int] = []
 	if star == EVERYONE:
 		return out
-	var boss: Rect2 = shot.seen(_alarm.place() + Vector3.UP * _boss.hover, _boss.side, 0.84)
-	# Gli occhi stanno dalla parte della squadra, in alto o in basso secondo la creatura
-	# (il riquadro ha lo zero in basso ed è 0,84 del disegno).
-	var low: float = clampf((0.92 - _eyes_at.y) / 0.84 - 0.2, 0.0, 0.6)
-	var eyes: Rect2 = Rect2(boss.position + boss.size * Vector2(0.0, low), boss.size * Vector2(0.65, 0.4))
+	var boss: Rect2 = shot.seen(_alarm.place(), _boss.side, 0.84)
+	var eyes: Rect2 = _boss.eyes_zone(boss)
 	for i: int in range(TAMER, _fighters.size()):
 		var body: Rect2 = _seen_in(shot, i)
 		if i == star or i == partner or not body.has_area():
@@ -848,7 +861,7 @@ func face_of(fighter: int) -> Dictionary:
 	var level: int = _stages[fighter] - 1
 	var texture: Texture2D = data.sprite_at(level)
 	var mirrored: bool = not _faces_right(data, level)
-	return {"face": texture, "mirrored": mirrored, "eyes": _eyes_in(texture, mirrored), "color": element_color(fighter)}
+	return {"face": texture, "mirrored": mirrored, "eyes": corruption.eyes_middle(texture, mirrored) if corruption != null else CorruptionConfig.NO_EYES, "color": element_color(fighter)}
 
 
 func name_of(fighter: int) -> String:
@@ -864,63 +877,25 @@ func camera() -> DuelCamera:
 	return _camera
 
 
-func boss_figure() -> DuelFigure:
+func boss_figure() -> DuelBoss:
 	return _boss
 
 
 func boss_name() -> String:
-	return _boss_data.display_name
+	return _boss_data.title()
 
 
-## Dove sono adesso gli occhi del boss nella scena.
+## Dove sono gli occhi del boss: vedi DuelBoss.
 func eyes_point() -> Vector3:
-	return _boss.position + _basis.x * ((_eyes_at.x - 0.5) * _boss.side) + _basis.y * ((0.5 - _eyes_at.y) * _boss.side)
+	return _boss.eyes_point()
 
 
-## I pezzi del disegno del boss da non coprire, da 0 a 1 nel suo riquadro. Con gli occhi in
-## alto è la fascia di sopra (band); se stanno più in basso (lo Squalo) è un riquadro
-## attorno a ogni occhio, perché la fascia prenderebbe mezzo corpo.
-func eyes_boxes(band: Rect2) -> Array[Rect2]:
-	if _eyes_at.y < 0.35:
-		return [band]
-	var out: Array[Rect2] = []
-	for eye: Vector3 in corruption.eyes.eyes_for(_boss_data.monster.sprite_at(_boss_data.stage)):
-		out.append(Rect2(eye.x, eye.y, 0.0, 0.0).grow(eye.z + EYES_ROOM))
-	return out
+func eyes_boxes() -> Array[Rect2]:
+	return _boss.eyes_boxes()
 
 
-## Dove si vedrebbero gli occhi del boss in quest'inquadratura (parti dello schermo:
-## 0, 0 = in alto a sinistra), coi piedi in feet, staccato da terra di raised e
-## piegato di degrees gradi verso la squadra (in più di com'è già). Di position
-## contano lo spigolo più a sinistra e il più alto. Vuoto se sono dietro la camera.
-func eyes_seen(shot: DuelShot, feet: Vector3, raised: float, degrees: float) -> Rect2:
-	var view: Basis = shot.view()
-	# Con la camera che guarda in su gli sprite restano dritti in piedi.
-	var standing: Basis = CameraConfig.sprite_basis(maxf(shot.tilt, 0.0), shot.turn)
-	# Sospeso, ondeggia: si conta quando è più in alto.
-	var above: Vector3 = Vector3.UP * (raised + _boss_data.hover * (1.0 + _numbers.hover_sway))
-	var screen: Vector2 = get_viewport().get_visible_rect().size
-	var out: Rect2 = Rect2()
-	for k: int in _eye_spots.size():
-		var eye: Vector3 = _eye_spots[k]
-		var up: Vector2 = (Vector2(eye.x - 0.5, 1.0 - eye.y) * _boss.squash * _boss.side).rotated(deg_to_rad(degrees + _boss.lean))
-		var point: Vector3 = feet + standing.x * up.x + standing.y * up.y + above
-		var depth: float = shot.depth_of(point)
-		if depth <= 0.5:
-			return Rect2()
-		var seen: Vector2 = Vector2((point - shot.eye()).dot(view.x), (point - shot.eye()).dot(view.y)).rotated(-deg_to_rad(shot.roll))
-		var half: float = depth * tan(deg_to_rad(shot.fov) * 0.5)
-		var at: Vector2 = Vector2(0.5 + 0.5 * seen.x / half * screen.y / screen.x, 0.5 - 0.5 * seen.y / half)
-		var wide: float = 0.5 * eye.z * _boss.side / half
-		var box: Rect2 = Rect2(at, Vector2.ZERO).grow_individual(wide * screen.y / screen.x, wide, wide * screen.y / screen.x, wide)
-		out = box if k == 0 else out.merge(box)
-	return out
-
-
-## Quanto del riquadro del boss è disegnato davvero, da 0 a 1.
-func body_box() -> Rect2:
-	var image: Image = _boss_data.monster.sprite_at(_boss_data.stage).get_image()
-	return Rect2(Vector2(image.get_used_rect().position) / Vector2(image.get_size()), Vector2(image.get_used_rect().size) / Vector2(image.get_size()))
+func eyes_seen(shot: DuelShot, feet: Vector3, degrees: float) -> Rect2:
+	return _boss.eyes_seen(shot, feet, degrees, get_viewport().get_visible_rect().size)
 
 
 ## Le cose rimandate non si fanno più.
@@ -1089,13 +1064,16 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 # Il boss va a terra (sdraiato e schiacciato) o si rialza.
 func on_boss_downed(down: bool) -> void:
 	_moods.boss_down(down)
+	if down:
+		_loaded = false
+		_boss.charge(_charged)
 	if _planted:
 		_planted = false
-		_boss.stoop(0.0, _numbers.dim_seconds)
-		_boss.fly_to(_boss_data.hover, _numbers.dim_seconds)
 	# Entra già a terra: ci sta da subito, senza la scena della caduta.
 	var enters: bool = down and _moments.is_entering()
-	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, 0.01 if enters else _numbers.dim_seconds)
+	var waits: float = _boss.go_down(down, enters)
+	if waits > 0.0:
+		occupy(waits)
 	if down and not enters:
 		_moments.downed()
 
@@ -1350,17 +1328,19 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 		DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS:
 			_sparks.flash(DuelSparks.Kind.DRAW, _boss.middle(), color, _boss.side * 1.7, _numbers.dim_seconds)
 			_boss.shake(_numbers.boss_shake, 0.0)
+			_loaded = true
+			_boss.charge(true)
 		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
 			_planted = event == DuelBossRule.Event.STUCK
-			_boss.fly_to(0.0 if _planted else _boss_data.hover, _numbers.dim_seconds)
-			_boss.settle(_numbers.planted_shape if _planted else Vector2.ONE, _numbers.dim_seconds)
-			_boss.stoop(_numbers.planted_bend if _planted else 0.0, _numbers.dim_seconds)
+			_boss.plant(_planted)
 			if _planted:
 				kick_ground(_boss.home)
 		DuelBossRule.Event.FAILED:
 			pass
 		_:
 			_sparks.flash(DuelSparks.Kind.RING, _boss.middle(), color, _boss.side * 0.9, 0.45)
+			if event == DuelBossRule.Event.ASKED:
+				_boss.ask()
 
 
 ## Da collegare al segnale fighter_swept del duello: l'attacco che prende tutti.
@@ -1370,6 +1350,9 @@ func on_fighter_swept(fighter: int, damage: int) -> void:
 		_burst(figure.middle(), SHIELD_COLOR, 1.2, 0.0)
 		return
 	figure.flash(0.0, TAKEN_COLOR)
+	if _boss.hits_by_hand():
+		_boss.hand_lands(figure, not _knocked_out.has(fighter))
+		return
 	figure.shake(_numbers.boss_shake, 0.0)
 	figure.recoil(-_numbers.line() * _numbers.recoil_distance)
 
@@ -1383,6 +1366,11 @@ func on_boss_slept() -> void:
 ## Il cerchio rosso va sotto al bersaglio, un mostro o il domatore.
 func on_boss_target_changed(fighter: int) -> void:
 	_sweeping = false
+	_spread = DuelBlows.Spread.ONE
+	_drawn = PackedInt32Array()
+	_due = PackedInt32Array()
+	_guarded = PackedByteArray()
+	_light_marks()
 	_trap_open = false
 	_target = fighter if fighter < _fighters.size() else TAMER
 	_give_floor(_target)
@@ -1393,11 +1381,55 @@ func on_boss_target_changed(fighter: int) -> void:
 	_emit_target_anchor()
 
 
+## Da collegare al segnale blows_told del duello: l'attacco ne prende più d'uno, e ognuno ha il suo
+## cerchio rosso a terra. Arriva di nuovo se qualcuno si mette in mezzo.
+func on_blows_told(spread: int, targets: PackedInt32Array) -> void:
+	_spread = spread
+	_drawn = targets.duplicate()
+	_due = targets.duplicate()
+	if _guarded.is_empty():
+		_guarding = _target
+		for who: int in targets:
+			_guarded.append(int(who == _target + 1))
+	_light_marks()
+
+
+## Vero se il colpo in corso prende tutti, domatore e mostri.
+func takes_everyone() -> bool:
+	return _spread == DuelBlows.Spread.ALL
+
+
+# Vero se i colpi vanno su più d'uno: si guarda la squadra intera.
+func _is_wide() -> bool:
+	return _sweeping or _spread != DuelBlows.Spread.ONE
+
+
+# Vero se chi interviene non può fermare il colpo hit: ci passa attraverso, o non lo riguarda.
+func _is_open(hit: int) -> bool:
+	return takes_everyone() or (_spread == DuelBlows.Spread.SCATTERED and hit < _guarded.size() and _guarded[hit] == 0)
+
+
+# I cerchi rossi: sotto chi deve ancora prendere un colpo.
+func _light_marks() -> void:
+	for k: int in _marks.size():
+		var lit: bool = _due.has(k) if _spread == DuelBlows.Spread.SCATTERED else (takes_everyone() and (k == 0 or can_move(k - 1)))
+		_marks[k].point_at(place_of(k - 1))
+		_marks[k].light(_numbers.threat_color, 1.0 if lit else 0.0, 0.0)
+
+
+## Da collegare al segnale hit_turned del duello: il colpo che arriva adesso è su target.
+func on_hit_turned(target: int) -> void:
+	_target = target - 1
+	_place_rings()
+	_emit_target_anchor()
+
+
 ## Da collegare al segnale boss_preparing del duello: il boss si alza e gli
 ## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 	look(shot_on(_numbers.defense_shot, _speaker), _numbers.prepare_seconds * 0.7, _speaker)
-	_boss.rear_up(_numbers.prepare_seconds * 0.8)
+	_boss.choose(attack, place_of(_drawn[0] - 1 if _spread == DuelBlows.Spread.SCATTERED and not _drawn.is_empty() else _target), _sweeping or takes_everyone())
+	_boss.prepare(place_of(_target), _numbers.prepare_seconds * 0.8)
 	light_eyes(_numbers.prepare_eyes, _numbers.prepare_seconds * 0.6)
 	occupy(_numbers.prepare_seconds)
 	if _is_special(attack):
@@ -1410,12 +1442,86 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	_refresh_pace()
 	_moods.relax()
 	_camera.hold()
-	_boss.lunge(_alarm.way() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
 	_attack = attack
 	var seconds: float = 0.0
+	var impacts: PackedFloat32Array = PackedFloat32Array()
+	# Con gli occhi spezzati il colpo speciale è più lento (DuelSystem fa lo stesso conto).
+	var ease: float = maxf(_setup.ring_ease, 1.0) if _is_special(attack) else 1.0
 	for delay: float in attack.hit_delays if attack != null else PackedFloat32Array():
 		seconds += delay
-	_help_scenes.attack_starts(seconds)
+		if impacts.is_empty() and ease > 1.0:
+			seconds = maxf(seconds, attack.ring_seconds * ease)
+		impacts.append(seconds)
+	_boss.set_prey(figure_of(_target))
+	_boss.pass_over(_sweep_path())
+	_boss.scatter(_blow_spots())
+	_boss.attack(attack, _blow_spot(attack), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping or takes_everyone())
+	var grabs: bool = attack != null and _boss.seizes()
+	if grabs:
+		_grab.begin(_target, _camera.aim())
+	_help_scenes.attack_starts(seconds, maxf(seconds - _numbers.grab_help_before, 0.0) if grabs else 0.0)
+
+
+# Dove arriva la mano del boss: addosso a chi la prende, dalla parte della camera (se no lo sprite la
+# coprirebbe), con l'altezza del suo corpo; o un po' prima, contro quello che la ferma.
+func _blow_spot(attack: BossAttackData = _attack) -> Vector3:
+	var spot: Vector3 = _help_scenes.blow_spot(_target)
+	if attack != null and attack.gesture != BossAttackData.Gesture.CAST and _help_scenes.lands_whole():
+		return _spot_on(_target)
+	var back: Vector3 = boss_place() - spot
+	back.y = 0.0
+	return spot + back.normalized() * figure_of(_target).side * _numbers.hand_before
+
+
+# Addosso a who, dalla parte della camera, in mezzo al corpo.
+func _spot_on(who: int) -> Vector3:
+	var front: Vector3 = _camera.aim().view().z * Vector3(1.0, 0.0, 1.0)
+	var spot: Vector3 = place_of(who)
+	return spot + front.normalized() * figure_of(who).side * _numbers.hand_front + Vector3.UP * (figure_of(who).middle().y - spot.y)
+
+
+# Dove cade ognuno dei colpi a bersagli diversi (vuoto = vanno tutti nello stesso punto).
+func _blow_spots() -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	if _spread == DuelBlows.Spread.SCATTERED:
+		for hit: int in _drawn.size():
+			if _is_open(hit):
+				out.append(_spot_on(_drawn[hit] - 1))
+			else:
+				var now: int = _target
+				_target = _guarding
+				out.append(_blow_spot())
+				_target = now
+	return out
+
+
+# Da dove a dove passa la mano che prende tutti: i due mostri più lontani fra loro, visti dal boss.
+func _sweep_path() -> PackedVector3Array:
+	if not takes_everyone():
+		return PackedVector3Array()
+	var across: Vector3 = (boss_place() - _numbers.tamer_at).cross(Vector3.UP).normalized()
+	var first: int = TAMER
+	var last: int = TAMER
+	for who: int in standing():
+		if who != TAMER and can_move(who):
+			first = who if first == TAMER or place_of(who).dot(across) < place_of(first).dot(across) else first
+			last = who if last == TAMER or place_of(who).dot(across) > place_of(last).dot(across) else last
+	return PackedVector3Array([_spot_on(first), _spot_on(last)])
+
+
+## Dov'è la mano che colpisce.
+func hand_point() -> Vector3:
+	return _boss.throws_from(0) if _boss.hits_by_hand() else hit_point()
+
+
+## Un'altra inquadratura anche se la camera è ferma per i colpi in arrivo, e poi di nuovo ferma: solo
+## per la presa, che ha il tempo di farla.
+func look_through_hold(shot: DuelShot, seconds: float, star: int) -> void:
+	_camera.release()
+	look(shot, seconds, star)
+	later(seconds + 0.02, func() -> void:
+		if _grab.is_holding() and _camera.aim() == shot:
+			_camera.hold())
 
 
 # Vero se è l'attacco speciale del boss.
@@ -1425,6 +1531,9 @@ func _is_special(attack: BossAttackData) -> bool:
 
 ## Da collegare al segnale boss_attack_finished del duello.
 func on_boss_attack_finished() -> void:
+	_grab.over()
+	_spread = DuelBlows.Spread.ONE
+	_light_marks()
 	_camera.release()
 	_emit_anchors()
 	light_eyes(1.0, _numbers.dim_seconds)
@@ -1435,6 +1544,9 @@ func on_boss_attack_finished() -> void:
 	_parried_last = false
 	_help_scenes.attack_over()
 	_alarm.go_home()
+	if _sweeping:
+		_loaded = false
+	_boss.charge(_charged or _loaded)
 	if _is_special(_attack):
 		_moments.special_over()
 
@@ -1447,7 +1559,8 @@ func on_interventions_offered(fighter: int, _rows: Array[DuelInterventions.Row])
 	if _helping and fighter == _speaker:
 		return
 	if not _helping:
-		_alarm.start(_target)
+		# Se ne prende più d'uno va verso il mezzo della squadra, dove c'è il domatore.
+		_alarm.start(TAMER if _is_wide() else _target)
 		_raise_alarm()
 	_helping = true
 	_give_floor(fighter)
@@ -1475,7 +1588,8 @@ func _raise_alarm() -> void:
 func _prey() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for who: int in standing():
-		if who != _target and not (_sweeping and who != TAMER and can_move(who)):
+		var takes: bool = _drawn.has(who + 1) or (_sweeping and who != TAMER and can_move(who)) or (takes_everyone() and (who == TAMER or can_move(who)))
+		if who != _target and not takes:
 			continue
 		var one: Dictionary = face_of(who) if who != TAMER else {}
 		one["who"] = who + 1
@@ -1513,18 +1627,18 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
-	var shot: DuelShot = _numbers.wide_shot if _sweeping else shot_on(_numbers.defense_shot, _target)
+	var shot: DuelShot = _numbers.wide_shot if _is_wide() else shot_on(_numbers.defense_shot, _target)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
-	look(shot, seconds, EVERYONE if _sweeping else _target)
+	look(shot, seconds, EVERYONE if _is_wide() else _target)
 	occupy(seconds)
 
 
 ## La camera va dove si vedranno i colpi su aimed: dentro ci sono lui, chi lo aiuta
 ## (partner) e il boss, uno accanto all'altro.
 func show_blow(aimed: int, partner: int, seconds: float) -> void:
-	# Un colpo che prende tutti si vede con tutti nell'inquadratura.
-	if _sweeping:
+	# Un attacco che ne prende più d'uno si vede con tutti nell'inquadratura.
+	if _is_wide():
 		look(_numbers.wide_shot, seconds)
 		return
 	var shot: DuelShot = blow_on(aimed)
@@ -1556,6 +1670,7 @@ func _face_the_blow() -> void:
 func on_hits_moved(target: int) -> void:
 	var aimed: int = _target
 	_target = target - 1
+	_guarding = _target
 	_help_scenes.steps_in(_target, aimed)
 	refresh_target()
 
@@ -1565,12 +1680,18 @@ func refresh_target() -> void:
 	_front.point_at(place_of(_speaker))
 	_place_rings()
 	_emit_target_anchor()
+	_boss.blow_moves(_blow_spot())
+	_boss.scatter(_blow_spots())
 
 
 ## Da collegare al segnale hit_launched del duello: un colpo in volo, senza anello.
 func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	_bolts[hit] = _throw_bolt(seconds, color, _numbers.special_bolt if _is_special(_attack) else 1.0)
-	_help_scenes.hit_flies(_bolts[hit], seconds)
+	if _boss.hits_by_hand():
+		_sparks.hide_bolt(_bolts[hit])
+	if takes_everyone() or not _is_open(hit):
+		_help_scenes.hit_flies(_bolts[hit], seconds)
+	_pull_bolts()
 	if _is_special(_attack):
 		_moments.special_flies(_attack, seconds)
 	elif _draws_blow():
@@ -1579,15 +1700,23 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 
 ## Da collegare al segnale sweep_launched del duello: il colpo che prende tutti.
 func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
-	if _attack == null or _attack.hit_sheet == null:
+	if _attack == null or _attack.hit_sheet == null or _boss.hits_by_hand():
 		return
 	for i: int in fighters:
 		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, i))
 
 
+# La luce di un colpo esce dalla mano che cala, o dalla gabbia, finché non è partita.
+func _pull_bolts() -> void:
+	for hit: int in _bolts:
+		var at: Vector3 = _boss.throws_from(hit)
+		if at.is_finite():
+			_sparks.pull(_bolts[hit], at)
+
+
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
 func _draws_blow() -> bool:
-	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole()
+	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand()
 
 
 # Il colpo del boss addosso a chi lo prende.
@@ -1661,6 +1790,14 @@ func on_soak_changed(target: int, amount: int) -> void:
 
 ## Da collegare al segnale threat_changed del duello: chi è nel mirino.
 func on_threat_changed(target: int) -> void:
+	# In pericolo ci sono tutti: lui guarda il domatore, e i segni sono sulle caselle.
+	if target == DuelSystem.THREAT_ALL:
+		_threat = 0
+		_threat_everyone = true
+		_threat_told = false
+		threat_anchor_changed.emit(Vector2.INF)
+		return
+	_threat_everyone = false
 	_threat = target
 	# Un sussulto solo se si sposta mentre si gioca, non a ogni giro.
 	if is_choosing() and target >= 0:
@@ -1673,6 +1810,7 @@ func on_threat_changed(target: int) -> void:
 func on_special_warned(_attack: BossAttackData, active: bool) -> void:
 	_charged = active
 	light_eyes(1.0, _numbers.dim_seconds)
+	_boss.charge(_charged or _loaded)
 	if active:
 		_moments.special_charges()
 	else:
@@ -1686,7 +1824,7 @@ func darken(amount: float, seconds: float) -> void:
 
 # Dove sta sullo schermo la testa di chi è nel mirino.
 func _emit_threat_anchor() -> void:
-	if _threat < 0 or _camera == null or not _camera.is_inside_tree():
+	if _threat < 0 or _threat_everyone or _camera == null or not _camera.is_inside_tree():
 		return
 	var figure: DuelFigure = figure_of(_threat - 1)
 	var top: Vector3 = figure.home + _basis.y * figure.side + Vector3.UP * figure.hop_height()
@@ -1705,16 +1843,8 @@ func _emit_threat_anchor() -> void:
 ## Quanto brillano gli occhi del boss, in volte la loro luce di sempre: non si
 ## spengono mai.
 func light_eyes(times: float, seconds: float) -> void:
-	if corruption == null:
-		return
-	var material: ShaderMaterial = _boss.material_override as ShaderMaterial
-	var now: float = material.get_shader_parameter(&"eye_glow")
-	if _eyes != null and _eyes.is_valid():
-		_eyes.kill()
 	# Finché si carica restano accesi.
-	times = maxf(times, _numbers.prepare_eyes if _charged else 1.0)
-	_eyes = _boss.create_tween()
-	_eyes.tween_method(func(glow: float) -> void: material.set_shader_parameter(&"eye_glow", glow), now, corruption.eye_glow * maxf(times, 1.0), seconds)
+	_boss.light_eyes(maxf(times, _numbers.prepare_eyes if _charged else 1.0), seconds)
 
 
 func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
@@ -1740,6 +1870,7 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	if result == DuelSystem.Defense.SELF:
 		_burst(_boss.middle() + Vector3.UP, TAKEN_COLOR, 1.2, 0.0)
 		_boss.shake(_numbers.boss_shake, 0.0)
+		_boss.blow_stopped()
 		_parried_last = false
 		return
 	_drop_ring(hit)
@@ -1748,8 +1879,20 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	_sparks.stop(_bolts.get(hit, 0))
 	_bolts.erase(hit)
 	_parried_last = result == DuelSystem.Defense.PARRIED
+	var open: bool = _is_open(hit)
+	if _spread == DuelBlows.Spread.SCATTERED and hit < _drawn.size():
+		_due[hit] = -1
+		_light_marks()
+	if _parried_last or (takes_everyone() and result == DuelSystem.Defense.LOST) or (not takes_everyone() and result == DuelSystem.Defense.BLOCKED) or (not open and _help_scenes.stops_blow()):
+		_boss.blow_stopped()
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
+	var by_hand: bool = _boss.hits_by_hand()
+	if _spread == DuelBlows.Spread.SCATTERED:
+		_shake_ground()
+	if by_hand:
+		var whole: bool = (open or _help_scenes.lands_whole()) and not result in [DuelSystem.Defense.PARRIED, DuelSystem.Defense.DODGED, DuelSystem.Defense.LOST]
+		_grab.lands(not whole)
 	match result:
 		DuelSystem.Defense.PARRIED:
 			_burst(figure.middle(), PARRY_COLOR, 1.3, 0.0)
@@ -1764,7 +1907,17 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			if stands:
 				figure.lunge(-_numbers.line() * _numbers.dodge_step, _numbers.dodge_seconds.x, _numbers.dodge_seconds.y)
 		_:
-			if not _draws_blow():
+			if by_hand and (open or _help_scenes.lands_whole()):
+				# Il colpo è la mano: lui incassa come vuole il gesto, e saltano schegge.
+				_shake_waiting = maxf(_shake_waiting, _numbers.hand_shake)
+				if stands:
+					figure.flash(0.0, TAKEN_COLOR)
+				_boss.hand_lands(figure, stands)
+				# Mai prima di un altro colpo: la mano resterebbe indietro.
+				if _bolts.is_empty() and not _boss.strikes_again():
+					freeze(_numbers.hand_freeze)
+				return
+			if not _draws_blow() and not by_hand:
 				_burst(figure.middle(), TAKEN_COLOR, 1.0, 0.0)
 			# Coi colpi in arrivo la camera non trema: la scossa arriva alla fine.
 			_shake_waiting = maxf(_shake_waiting, _numbers.hurt_shake)
@@ -1772,6 +1925,15 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 				figure.flash(0.0, TAKEN_COLOR)
 				figure.shake(_numbers.boss_shake, 0.0)
 				figure.recoil(-_numbers.line() * _numbers.recoil_distance)
+
+
+# Un pugno a terra: trema tutto, e chi non è stato colpito sobbalza.
+func _shake_ground() -> void:
+	if _rings.is_empty():
+		_camera.shake(_numbers.pound_shake, true)
+	for who: int in standing():
+		if who != _target and (who == TAMER or can_move(who)):
+			figure_of(who).jounce(_numbers.pound_jounce.x, _numbers.pound_jounce.y)
 
 
 # --- Vita, scudi e stato dei mostri ---
@@ -2029,47 +2191,6 @@ func _sprite_size(monster: MonsterData, stage: int) -> float:
 func _burst(at: Vector3, color: Color, radius: float, delay: float) -> void:
 	_sparks.flash(DuelSparks.Kind.HALO, at, color, radius * 3.0, 0.3, delay)
 	_sparks.flash(DuelSparks.Kind.RING, at, color, radius * 2.4, 0.32, delay)
-
-
-# Il boss corrotto: lo sprite passa nello shader della corruzione dei nemici,
-# con la maschera dei suoi occhi (sempre rossi).
-func _corrupt_boss(texture: Texture2D, faces_right: bool) -> void:
-	if corruption == null or boss_shader == null or texture == null:
-		return
-	var image: Image = texture.get_image()
-	image.generate_mipmaps()
-	var stack: Texture2DArray = Texture2DArray.new()
-	stack.create_from_images([image])
-	var eyes: Texture2DArray = Texture2DArray.new()
-	eyes.create_from_images([corruption.eye_mask(texture)])
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = boss_shader
-	_eyes_at = _eyes_in(texture, faces_right)
-	_eye_spots = corruption.eyes.eyes_for(texture).duplicate() if corruption != null and corruption.eyes != null else PackedVector3Array()
-	for i: int in _eye_spots.size():
-		if faces_right:
-			_eye_spots[i].x = 1.0 - _eye_spots[i].x
-	material.set_shader_parameter(&"sprites", stack)
-	material.set_shader_parameter(&"eye_masks", eyes)
-	# Il boss guarda a sinistra, verso la squadra: specchiato se il disegno guarda a destra.
-	material.set_shader_parameter(&"mirrored", -1.0 if faces_right else 1.0)
-	material.set_shader_parameter(&"flash", 0.0)
-	material.set_shader_parameter(&"dissolve", 0.0)
-	material.set_shader_parameter(&"anim_time", 0.0)
-	material.set_shader_parameter(&"front_shape", _boss_data.front_shape)
-	corruption.apply(material)
-	_boss.material_override = material
-
-
-# A metà fra gli occhi di un disegno, da 0 a 1 (se non sono segnati: in alto).
-func _eyes_in(texture: Texture2D, mirrored: bool) -> Vector2:
-	var points: PackedVector3Array = corruption.eyes.eyes_for(texture) if corruption != null and corruption.eyes != null else PackedVector3Array()
-	var at: Vector2 = Vector2.ZERO
-	for eye: Vector3 in points:
-		at += Vector2(eye.x, eye.y) / points.size()
-	if points.is_empty():
-		at = Vector2(0.5, 0.35)
-	return Vector2(1.0 - at.x, at.y) if mirrored else at
 
 
 ## Dice agli effetti del gioco di disegnare la mossa, nei punti veri della

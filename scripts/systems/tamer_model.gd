@@ -19,6 +19,7 @@ extends Node3D
 const IDLE: StringName = &"idle"
 const RUN: StringName = &"run"
 const RIDE: StringName = &"ride"
+const SADDLED: StringName = &"saddled"
 const ORDER: StringName = &"order"
 const HIT: StringName = &"hit"
 const DOWN: StringName = &"down"
@@ -47,6 +48,13 @@ var _sim_speed: float = 1.0
 var _speed: float = 0.0
 var _facing: float = 0.0
 var _seated: bool = false
+# Il dorso su cui sta, da che parte guarda il mostro (nel mondo), quanto si inclina con lui, e di quanto
+# è staccato o schiacciato adesso.
+var _seat: Transform3D = Transform3D.IDENTITY
+var _seat_side: Vector2 = Vector2.RIGHT
+var _seat_lean: Quaternion = Quaternion.IDENTITY
+var _seat_loose: float = 0.0
+var _seat_speed: float = 0.0
 var _flash: float = 0.0
 var _hit_rest: float = 0.0
 var _terrain: TerrainData
@@ -124,6 +132,7 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 	_over = &""
 	_cloth = TamerCloth.new()
 	_cloth.setup(_skeleton, config, _mesh, pieces.any(func(piece: TamerPieceData) -> bool: return piece.closed_back))
+	_cloth.seat(_seated)
 	_wait_glance()
 
 
@@ -151,6 +160,10 @@ func _process(delta: float) -> void:
 	_player.advance(step * pace)
 	rotation.y = rotate_toward(rotation.y, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
 	if step > 0.0:
+		if _seated:
+			_seat_speed += (-_seat_loose * config.seated_spring - _seat_speed * config.seated_brake) * step
+			_seat_loose = clampf(_seat_loose + _seat_speed * step, -config.seated_loose, config.seated_loose)
+			_stay_seated()
 		_lay_over(step)
 		_bend(step)
 		_cloth.follow(step, _speed)
@@ -171,7 +184,9 @@ func on_moved(velocity: Vector2) -> void:
 		_lean_speed += (velocity - _velocity) * config.lean_push * (config.lean_brake_share if slows else 1.0)
 	_velocity = velocity
 	_speed = velocity.length()
-	if _speed > config.still_speed:
+	if _seated:
+		_look_ahead()
+	elif _speed > config.still_speed:
 		face(velocity)
 
 
@@ -186,14 +201,59 @@ func face_now(way: Vector2) -> void:
 	_cloth.reset()
 
 
-## In sella: raised = quanto sta sopra il terreno, perché l'ombra resti a terra.
-func on_seat_changed(seated: bool, raised: float) -> void:
-	_seated = seated
-	scale = Vector3.ONE * (config.seated_size if seated else 1.0)
-	_shadow.set_shader_parameter(&"raised", raised)
-	_light.set_shader_parameter(&"raised", raised)
-	# La luce resta grande uguale: è a terra, non addosso a lui.
+## In sella: seat = il dorso, contato da terra, e com'è girato il disegno del mostro; side = da che
+## parte guarda sullo schermo (0 = a piedi).
+func on_seat_changed(seat: Transform3D, side: float) -> void:
+	var was: bool = _seated
+	_seated = side != 0.0
+	if not _seated:
+		_seat_lean = Quaternion.IDENTITY
+		if was:
+			_model.basis = Basis.IDENTITY
+			_cloth.down = Vector3.DOWN
+			_cloth.seat(false)
+			_sit(Vector3.ZERO)
+		return
+	if not was:
+		_seat_loose = 0.0
+		_seat_speed = 0.0
+		# Sale in un attimo: posa e stoffa vanno con lui.
+		_player.play(RIDE if _speed > config.still_speed else SADDLED, 0.0)
+		_player.advance(0.0)
+		_cloth.seat(true)
+		_cloth.reset()
+	else:
+		# Il dorso si è mosso: lui è ancora dov'era.
+		_seat_loose = clampf(_seat_loose - (seat.origin.y - _seat.origin.y), -config.seated_loose, config.seated_loose)
+	_seat = seat
+	_seat_side = Vector2(seat.basis.x.x, seat.basis.x.z).normalized() * side
+	_seat_lean = Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, seat.basis.y), config.seated_tilt)
+	_look_ahead()
+	_stay_seated()
+
+
+# In sella guarda dove guarda il mostro, e verso dove va solo quanto il disegno di fianco lo regge.
+func _look_ahead() -> void:
+	var ahead: float = atan2(_seat_side.x, _seat_side.y)
+	var most: float = deg_to_rad(config.seated_turn)
+	var way: float = atan2(_velocity.x, _velocity.y) if _speed > config.still_speed else ahead
+	_facing = ahead + clampf(angle_difference(ahead, way), -most, most)
+
+
+# Il punto con cui poggia sta sul dorso, col corpo inclinato come il disegno.
+func _stay_seated() -> void:
+	var up: Vector3 = _seat_lean * Vector3.UP
+	_cloth.down = -up * (config.seated_weight if _speed > config.still_speed else config.seated_weight_still)
+	_sit(_seat.origin + up * (_seat_loose - config.seated_hips * config.seated_size))
+
+
+# Il corpo si sposta, ombra e luce restano a terra. La luce resta anche grande uguale e sotto di lui.
+func _sit(at: Vector3) -> void:
+	position = at
+	scale = Vector3.ONE * (config.seated_size if _seated else 1.0)
+	_shadow.set_shader_parameter(&"raised", at.y)
 	_light_mesh.scale = Vector3.ONE / scale.x
+	_light_mesh.position = (-at).rotated(Vector3.UP, -rotation.y) / scale.x
 
 
 ## Il braccio verso way (nel mondo; zero = dove guarda). Chi corre o è in sella lo fa con la sola parte
@@ -326,7 +386,7 @@ func _is_busy() -> bool:
 func _go_on() -> void:
 	var wanted: StringName = resting()
 	if _seated:
-		wanted = RIDE
+		wanted = RIDE if _speed > config.still_speed else SADDLED
 	elif _speed > config.still_speed:
 		wanted = RUN
 	var now: StringName = current_movement()
@@ -409,6 +469,9 @@ func _bend(step: float) -> void:
 	var way: Vector3 = Vector3(_lean.x, 0.0, _lean.y).rotated(Vector3.UP, -rotation.y)
 	var axis: Vector3 = Vector3.UP.cross(way)
 	_model.basis = Basis(axis.normalized(), deg_to_rad(way.length())) if way.length() > 0.01 else Basis.IDENTITY
+	if _seated:
+		var turn := Quaternion(Vector3.UP, rotation.y)
+		_model.basis = Basis(turn.inverse() * _seat_lean * turn) * _model.basis
 
 
 # Il gesto comincia quando il movimento da fermo ricomincia il giro: lì la posa è la stessa.

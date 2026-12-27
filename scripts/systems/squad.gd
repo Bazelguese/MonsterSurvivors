@@ -1095,6 +1095,8 @@ func _process(delta: float) -> void:
 			# La fame: molto affamato, esce dalla sua zona e insegue i nemici
 			# non corrotti, dovunque (il bersaglio lo dice l'orda).
 			_update_hunt(i, data, sim_delta)
+		elif _leaving.has(i):
+			_step_aside(i, sim_delta)
 		else:
 			match _behavior(i):
 				MonsterData.Behavior.GUARD:
@@ -1382,11 +1384,12 @@ func _standing_at(i: int) -> Vector2:
 
 # --- In sella (prova della brughiera) -------------------------------------------
 
-## Quanto è alto da terra il dorso del mostro cavalcato, saltello compreso.
-signal saddle_changed(height: float)
+## Il dorso del mostro cavalcato: dov'è, contato da terra sotto di lui, e com'è girato il disegno
+## (saltello, piega e inclinazione compresi); side = da che parte guarda sullo schermo (1 = destra).
+signal saddle_changed(seat: Transform3D, side: float)
 
-## Il dorso, in parti dell'altezza dello sprite.
-const SADDLE_SHARE: float = 0.5
+## Dove ci si siede se il disegno non lo dice (StageData.saddle_point).
+const SADDLE_POINT: Vector2 = Vector2(0.5, 0.5)
 # Dove corrono tutti, a che distanza si fermano e quanto in fretta (INF = nessun posto).
 var _rush_to: Vector2 = Vector2.INF
 var _rush_near: float = 0.0
@@ -1413,13 +1416,31 @@ func _update_rush(i: int, sim_delta: float) -> void:
 
 # Il mostro che porta il domatore (-1 = nessuno).
 var _ridden: int = -1
+# Chi ha appena smesso di portarlo e si sta spostando: verso dove (rispetto al domatore).
+var _leaving: Dictionary[int, Vector2] = {}
+
+
+# Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.
+func _leave_saddle(i: int) -> void:
+	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT]:
+		_leaving[i] = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (_around_radius + monsters[i].radius + 1.0)
+
+
+func _step_aside(i: int, sim_delta: float) -> void:
+	_offsets[i] = _offsets[i].move_toward(_leaving[i], _move_speed(i) * sim_delta)
+	if _offsets[i] == _leaving[i]:
+		_leaving.erase(i)
+		_waypoints[i] = _offsets[i]
 
 
 ## Da collegare al segnale mounted_changed della sella: il mostro che porta il
 ## domatore (-1 = nessuno) sta sotto di lui e non fa il suo attacco base.
 func on_mounted_changed(monster: int) -> void:
+	if _ridden >= 0 and _ridden != monster:
+		_leave_saddle(_ridden)
 	_ridden = monster
 	if monster >= 0:
+		_leaving.erase(monster)
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster, _world_positions[monster])
@@ -1524,8 +1545,27 @@ func _carry(i: int, data: MonsterData, sim_delta: float) -> void:
 		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
 	_animate(i, data, step, sim_delta)
 	_world_positions[i] = _tamer_pos
-	var back: float = _bones_of(i).back_lift() if _bones_of(i) != null else 0.0
-	saddle_changed.emit(_sprite_size(i) * SADDLE_SHARE + maxf(_view_sprites[i].position.y * data.radius + back, 0.0))
+	saddle_changed.emit(_saddle_of(i), 1.0 if _view_sprites[i].flip_h != _faces_right(i) else -1.0)
+
+
+# Il punto della schiena segnato nel disegno, dove sta adesso.
+func _saddle_of(i: int) -> Transform3D:
+	var sprite: Sprite3D = _view_sprites[i]
+	var stage: StageData = _current_stage(i)
+	var point: Vector2 = stage.saddle_point if stage != null and stage.saddle_point != Vector2.ZERO else SADDLE_POINT
+	var tall: float = sprite.texture.get_height() * sprite.pixel_size
+	var at := Vector3((point.x - 0.5) * sprite.texture.get_width() * sprite.pixel_size, (1.0 - point.y) * tall, 0.0)
+	if sprite.flip_h:
+		at.x = -at.x
+	var drawn: Transform3D = sprite.global_transform
+	var turned: Basis = drawn.basis.orthonormalized()
+	if _bones_of(i) != null:
+		# La schiena si muove con le ossa: il punto va dove lo porta la sua, e si piega con lei.
+		# Si piega in piedi, non lungo il foglio inclinato: così resta girato dalla stessa parte.
+		var back: Vector4 = _bones[i].seat_at(point)
+		at = Vector3(back.x, back.y, back.z)
+		turned = Basis(Vector3(turned.z.x, 0.0, turned.z.z).normalized(), back.w) * turned
+	return Transform3D(turned, drawn * at - _views[i].global_position)
 
 
 # Mette il mostro i in un punto della mappa, con i piedi sul terreno.

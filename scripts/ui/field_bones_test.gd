@@ -191,7 +191,7 @@ func _attack_checks() -> void:
 func _saddle_checks() -> void:
 	var bones: FieldBones = _bones()
 	var seats: PackedFloat32Array = PackedFloat32Array()
-	var heard: Callable = func(height: float) -> void: seats.append(height)
+	var heard: Callable = func(seat: Transform3D, _side: float) -> void: seats.append(seat.origin.y)
 	_squad.saddle_changed.connect(heard)
 	_ride._mount(FERRET)
 	Input.action_press(&"move_right")
@@ -206,7 +206,8 @@ func _saddle_checks() -> void:
 	Input.action_release(&"move_right")
 	_ride.dismount()
 	_squad.saddle_changed.disconnect(heard)
-	await _frames(40)
+	# Chi l'ha portato si fa da parte camminando.
+	await _frames(100)
 
 
 func _life_checks() -> void:

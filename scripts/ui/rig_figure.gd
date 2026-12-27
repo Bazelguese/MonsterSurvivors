@@ -26,6 +26,9 @@ var body: RigBody
 var _faces_left: bool = true
 var _skin: ShaderMaterial
 var _shade: ShaderMaterial
+## Dove la si afferra, nel disegno (da sinistra e dall'alto), e l'osso che porta quel punto.
+var _grip_at: Vector2 = Vector2(0.5, 0.5)
+var _grip_bone: int = 0
 var _last_feet: Vector3 = Vector3.INF
 ## È a terra: resta nell'ultima posa della caduta.
 var _down: bool = false
@@ -73,6 +76,8 @@ func wear(rig: RigData, picture: Texture2D, mirrored: bool) -> void:
 	add_child(body)
 	body.build(rig, _skin, _shade)
 	body.clip_ended.connect(_on_clip_ended)
+	_grip_at = Vector2(0.5 + (-_hold_at.x if mirrored else _hold_at.x), 0.5 - _hold_at.y)
+	_grip_bone = body.bone_near(_grip_at)
 	body.play(move_name("fall" if _down else "stand"), 0.0, INF if _down else 0.0)
 	_last_feet = Vector3.INF
 	_gestures.clear()
@@ -129,8 +134,11 @@ func pose() -> void:
 		return
 	var able: float = (1.0 - fallen) * (1.0 - depth)
 	var way: float = 1.0 if _faces_left else -1.0
-	body.global_transform = Transform3D(_view.scaled_local(Vector3(way * side * swell.x, side * swell.y, side)),
-			feet + knock + _mood_step() * able + Vector3.UP * (lift + hover * _afloat() + _mood().y * able * side) - _view.y * (side * depth) + _view.x * jolt)
+	var size: Vector2 = swell * squeezed * side
+	var stands: Transform3D = Transform3D(_view.scaled_local(Vector3(way * size.x, size.y, side)),
+			feet + knock + _mood_step() * able + Vector3.UP * (lift + _mood().y * able * side) - _view.y * (side * depth) + _view.x * jolt)
+	# La mano del boss la tiene dov'è il suo corpo adesso, non dov'era nel disegno.
+	body.global_transform = in_hand(stands, stands * body.carried_point(_grip_bone, _grip_at)) if held_share > 0.0 else stands
 
 
 # --- Umori ---
@@ -257,6 +265,12 @@ func recoil(push: Vector3, delay: float = 0.0) -> void:
 	super(push, delay)
 	if body != null:
 		_run().tween_callback(_act.bind("hurt", PackedFloat32Array())).set_delay(delay)
+
+
+## Nella mano che la tiene: si dibatte.
+func struggle() -> void:
+	super()
+	_act("hurt", [])
 
 
 func fall() -> void:

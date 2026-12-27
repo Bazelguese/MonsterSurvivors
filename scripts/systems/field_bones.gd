@@ -43,6 +43,9 @@ var _mood_time: float = 0.0
 var _hurt_rest: float = 0.0
 ## I punti del disegno che qualcuno segue (bagliori sulla maschera), con l'osso che li porta.
 var _point_bones: Dictionary[Vector2, int] = {}
+## Il punto della sella (StageData.saddle_point) e l'osso che lo porta.
+var _seat_point: Vector2 = Vector2.INF
+var _seat_bone: int = 0
 
 
 ## sprite = quello già messo a posto dalla Squadra; shadow = l'ombra del disegno intero, da cui
@@ -133,12 +136,6 @@ func _choose_gait() -> void:
 		var named: StringName = _clip("stand") if wanted < 0 else _gaits[wanted]
 		body.play(named, config.blend_seconds, share * body.clip_seconds(named))
 	body.pace = 1.0 if wanted < 0 else clampf(_speed / _gait_speeds[wanted], config.pace_min, config.pace_max)
-
-
-## Di quanto la schiena è più su o più giù che da fermo (unità): ci sta seduto il domatore.
-func back_lift() -> float:
-	var hips: int = body.data.bone_names.find("hips")
-	return body.moved(maxi(hips, 0)).y / body.data.picture_size * _tall
 
 
 # --- Gesti ---
@@ -261,3 +258,18 @@ func place_of(point: Vector2) -> Vector3:
 	if not _point_bones.has(point):
 		_point_bones[point] = body.bone_near(point)
 	return body.transform * body.carried_point(_point_bones[point], point)
+
+
+
+## La schiena in quel punto del disegno, nello spazio dello sprite: dov'è e quanto è piegata (w, radianti). La
+## porta un osso del corpo: mai un mantello o un ciuffo, che ci svolazzano sopra.
+func seat_at(point: Vector2) -> Vector4:
+	if point != _seat_point:
+		_seat_point = point
+		_seat_bone = body.bone_near(point)
+		while body.data.loose[_seat_bone] > 0.0 and body.data.bone_parents[_seat_bone] >= 0:
+			_seat_bone = body.data.bone_parents[_seat_bone]
+	var here: Vector3 = body.transform * body.carried_point(_seat_bone, point)
+	var along: Vector3 = body.transform * body.carried_point(_seat_bone, point + Vector2(0.1, 0.0)) - here
+	var slope: float = atan2(along.y, along.x) if along.x >= 0.0 else -atan2(along.y, -along.x)
+	return Vector4(here.x, here.y, here.z, slope * config.saddle_lean)

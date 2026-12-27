@@ -65,6 +65,12 @@ var rule_notes: PackedStringArray = PackedStringArray()
 var riddle: TypeData
 ## L'attacco in corso colpisce tutti i mostri.
 var sweeping: bool = false
+## Chi prende i colpi dell'attacco in corso (DuelBlows.Spread) e, se ognuno ha il suo bersaglio, quale
+## (0 = domatore, i+1 = mostro i).
+var spread: int = DuelBlows.Spread.ONE
+var drawn: PackedInt32Array = PackedInt32Array()
+## Per chi si interviene, quando i colpi vanno su più d'uno.
+var guarded_target: int = NO_TARGET
 var sleeping: bool = false
 var mark: TypeData
 var boss_states: PackedStringArray = PackedStringArray()
@@ -407,17 +413,35 @@ func target_name(who: int) -> String:
 func outcome_parts(row: int) -> Array[Array]:
 	var out: Array[Array] = []
 	var end: DuelInterventions.Outcome = help_rows[row].outcome
+	# Se ne prende tanti: il totale (quanto a testa lo dicono i musi) e chi cadrebbe.
+	var hurt: Array = end.losses.keys().filter(func(who: int) -> bool: return end.losses[who] > 0)
+	var many: bool = spread != DuelBlows.Spread.ONE and hurt.size() > 1
+	if many:
+		var total: int = 0
+		for who: int in hurt:
+			total += end.losses[who]
+		out.append(["in tutto −%d" % total, LOSS_COLOR])
 	for who: int in end.losses:
-		if end.losses[who] > 0:
+		if many and end.losses[who] > 0:
+			if end.falls.has(who):
+				out.append(["%s KO" % target_name(who), LOSS_COLOR])
+		elif end.losses[who] > 0:
 			out.append(["%s −%d%s" % [target_name(who), end.losses[who], " KO" if end.falls.has(who) else ""], LOSS_COLOR])
 	if out.is_empty():
 		out.append(["nessun danno", GAIN_COLOR])
 	if end.rescuer >= 0:
 		out.append(["%s torna piccola: niente KO" % fighter_name(end.rescuer), SOAK_COLOR])
+	if end.shields.size() > 1:
+		out.append(["scudo a tutti", SOAK_COLOR])
 	for who: int in end.shields:
-		if end.shields[who] > 0:
+		if end.shields[who] > 0 and end.shields.size() == 1:
 			out.append(["%s scudo %d" % [target_name(who), end.shields[who]], SOAK_COLOR])
-	for who: int in end.heals:
+	if spread != DuelBlows.Spread.ONE and end.heals.size() > 2:
+		var given: int = 0
+		for who: int in end.heals:
+			given += end.heals[who]
+		out.append(["cura +%d in tutto" % given, GAIN_COLOR])
+	for who: int in end.heals if spread == DuelBlows.Spread.ONE or end.heals.size() <= 2 else {}:
 		out.append(["%s +%d" % [target_name(who), end.heals[who]], GAIN_COLOR])
 	if end.boss_damage > 0:
 		out.append(["boss −%d" % end.boss_damage, BOSS_COLOR])
@@ -461,6 +485,38 @@ func help_strength_text() -> String:
 	return "è rimasto fermo: a forza piena" if help_factors[fighter] >= 1.0 else "ha già agito: a metà forza"
 
 
+## Per chi vale l'aiuto, quando i colpi vanno su più d'uno ("" = non serve dirlo).
+func help_reach() -> String:
+	match spread:
+		DuelBlows.Spread.ALL:
+			return "chi interviene protegge tutti"
+		DuelBlows.Spread.SCATTERED:
+			return "ferma solo i colpi su %s" % ("domatore" if guarded_target < 0 else fighter_name(guarded_target))
+	return ""
+
+
+## Vero se l'attacco in corso colpisce who (0 = domatore, i+1 = mostro i).
+func is_aimed(who: int) -> bool:
+	if side != DuelSystem.Side.BOSS or target == NO_TARGET or (who > 0 and knocked.has(who - 1)):
+		return false
+	match spread:
+		DuelBlows.Spread.ALL:
+			return true
+		DuelBlows.Spread.SCATTERED:
+			return drawn.has(who)
+	return target == who - 1
+
+
+## Cosa dire sulla casella di chi è colpito.
+func aimed_text(who: int) -> String:
+	return "%d colpi" % drawn.count(who) if spread == DuelBlows.Spread.SCATTERED and drawn.count(who) > 1 else ("un colpo" if spread == DuelBlows.Spread.SCATTERED else "bersaglio!")
+
+
+## Vero se who rischia il prossimo attacco del boss.
+func is_threatened(who: int) -> bool:
+	return threat == who or threat == DuelSystem.THREAT_ALL
+
+
 ## Vero se il mostro è già intervenuto in questo turno del boss.
 func has_helped(index: int) -> bool:
 	return side == DuelSystem.Side.BOSS and index < helped.size() and helped[index] == 1 and not knocked.has(index)
@@ -470,7 +526,16 @@ func has_helped(index: int) -> bool:
 func attack_line() -> String:
 	if attack_hits <= 0 or target == NO_TARGET:
 		return ""
-	var line: String = "%s %s" % ["un colpo" if attack_hits == 1 else "%d colpi" % attack_hits, "sul domatore" if target < 0 else "su %s" % fighter_name(target)]
+	var many: String = "un colpo" if attack_hits == 1 else "%d colpi" % attack_hits
+	if spread == DuelBlows.Spread.ALL:
+		return "%s su tutti, domatore compreso" % many
+	if spread == DuelBlows.Spread.SCATTERED:
+		var shares: PackedStringArray = PackedStringArray()
+		for who: int in fighter_count() + 1:
+			if drawn.count(who) > 0:
+				shares.append("%s %d" % [target_name(who), drawn.count(who)])
+		return "%s: %s" % [many, ", ".join(shares)]
+	var line: String = "%s %s" % [many, "sul domatore" if target < 0 else "su %s" % fighter_name(target)]
 	if sweeping:
 		line += " e su tutti i mostri" if target < 0 else " e sugli altri mostri"
 	return line + " · poi SPAZIO a tempo" if attack_special else line
