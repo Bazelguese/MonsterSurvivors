@@ -1,9 +1,10 @@
 class_name FreeCameraConfig
 extends Resource
 ## Numeri della telecamera libera (docs/PIANO_RILIEVO.md, passo C1).
-## I valori veri sono in data/config/free_camera_wide.tres (brughiera e arena: si guarda più in
-## basso e più dall'alto, Davide 2026-12-26) e in data/config/free_camera.tres (il canyon, il cui
-## contorno è disegnato per 35-50 gradi: lo legge anche il forno delle mappe).
+## I valori veri sono in data/config/free_camera_wide.tres, per tutte le mappe: si guarda più in
+## basso e più dall'alto (Davide: brughiera e arena il 2026-12-26, canyon il 2026-12-27). Lo legge
+## anche il forno delle mappe; il contorno del canyon resta disegnato per 35-50 gradi
+## (CONTOUR_TILTS in tools/map_view.py), e sotto i 28 circa contro il bordo la telecamera si alza.
 
 ## Gradi di rotazione per ogni pixel di mouse, di lato e in su/giù.
 @export_range(0.01, 1.0, 0.01) var turn_per_pixel: float = 0.0
