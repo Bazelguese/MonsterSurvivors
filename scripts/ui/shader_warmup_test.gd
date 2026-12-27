@@ -5,7 +5,7 @@ extends Node3D
 
 const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres")
 ## Quelli del duello e della vetrina delle mappe non servono alla partita.
-const ELSEWHERE: PackedStringArray = ["duel_", "map_"]
+const ELSEWHERE: PackedStringArray = ["duel_", "map_", "rig_actor"]
 
 var _checks: int = 0
 var _wrong: int = 0

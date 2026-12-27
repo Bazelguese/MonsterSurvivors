@@ -5226,3 +5226,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude: chi agisce mette da parte stanchezza e paura, e le riprende da fermo; chi è stanco e impaurito mostra un po' di tutte e due; salto, passo e tempi restano quelli di prima.
 - Verificato: vetrina dei 24 disegni senza sbagliati; `test_duel_bones` 194 su 194 per ognuna delle 8 linee (75 controlli nuovi sugli umori); 80 prove del duello su 80, con le ossa e senza, con 2, 3 e 4 mostri e contro tutti i boss; `test_duel_balance` identica riga per riga a prima; fogli verdi guardati uno per uno, filmati senza errori.
 - Aperto: il giudizio di Davide su SK3b, SK3c e SK4; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK5: il furetto nella partita.
+
+## 2026-12-27 — Scheletri, passo SK5: il furetto nella partita
+
+- Davide: "Vai con SK5". Il furetto, nei tre stadi, si muove con le ossa anche in brughiera, arena e canyon. Movimento nuovo: il galoppo, perché corre a 6 unità al secondo dietro al domatore. Morde, si slancia, trasale, si stanca sotto un terzo di vita, cade e si rialza; contorno, ombra, sella e sagoma seguono la posa. F6 spegne e riaccende le ossa per confrontare.
+- Scelte di Claude: a terra è accucciato e spento, non più girato di lato e mezzo sepolto; lo stadio dopo si legge in sottofondo, così l'evoluzione non dà lo scatto.
+- @@VERIFICHE@@
+- Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento): si decide se fare gli altri sette (SK6). Scavino e Germolo non tengono quel passo: va scelto con lui come seguono il domatore.

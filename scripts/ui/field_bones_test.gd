@@ -3,7 +3,7 @@ extends Node
 ## docs/PIANO_SCHELETRI.md): la brughiera vera, con la squadra furetto, medusa e talpa.
 ## Dopo --: --stage=0|1|2 lo stadio del furetto, --quit-at-end; con lo schermo finto
 ## --shots=<cartella> fotografa i momenti, --tour gira il filmato (con --write-movie; --no-bones lo
-## gira col disegno intero, per confrontare), --bench misura quanto costano. Con --fixed-fps 60.
+## gira col disegno intero, per confrontare; --part=0|1|2 un pezzo solo: corre, combatte, sella e caduta), --bench misura quanto costano. Con --fixed-fps 60.
 
 const FERRET: int = 0
 const STEP: float = 1.0 / 60.0
@@ -46,7 +46,7 @@ func _run() -> void:
 	_draw.with_storm = false
 	_draw.with_quarter = false
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa.
-	RenderingServer.render_loop_enabled = _tour
+	RenderingServer.render_loop_enabled = false
 	await _frames(5)
 	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER] as Array[Key]:
 		await _key(code)
@@ -63,6 +63,10 @@ func _run() -> void:
 	if _has("--no-bones"):
 		_squad.on_bones_toggled()
 	if _tour:
+		for layer: Node in get_tree().get_nodes_in_group(HudCurtain.IN_BURST):
+			layer.set(&"visible", false)
+		RenderingServer.render_loop_enabled = true
+		get_tree().process_frame.connect(_tell_place)
 		await _film()
 	elif _has("--bench"):
 		await _bench()
@@ -250,16 +254,38 @@ func _switch_checks() -> void:
 func _film() -> void:
 	($Main/ZonesWar as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	_horde._count = 0
+	var part: int = -1
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = int(arg.trim_prefix("--part="))
+	for k: int in 3:
+		if part < 0 or part == k:
+			await [_film_run, _film_fight, _film_ride][k].call()
+
+
+# Per il montaggio: a ogni fotogramma, dov'è il furetto sullo schermo.
+func _tell_place() -> void:
+	var at: Vector2 = get_viewport().get_camera_3d().unproject_position(_sprite().global_position + Vector3.UP * _squad._sprite_size(FERRET) * 0.4)
+	print("DOVE %d %.0f %.0f" % [Engine.get_process_frames(), at.x, at.y])
+
+
+func _film_run() -> void:
 	await _wait(1.2)
-	for way: Array in [[&"move_right", 1.8], [&"move_left", 1.5], [&"move_down", 1.0], [&"move_right", 1.2]]:
+	for way: Array in [[&"move_right", 1.6], [&"move_left", 1.4], [&"move_down", 0.8], [&"move_right", 1.0]]:
 		Input.action_press(way[0])
 		await _wait(way[1])
 		Input.action_release(way[0])
 		await _wait(0.4)
+
+
+func _film_fight() -> void:
 	seed(11)
 	_horde.spawn(45)
 	await _wait(6.5)
 	_horde._count = 0
+
+
+func _film_ride() -> void:
 	_ride._mount(FERRET)
 	for way: StringName in [&"move_right", &"move_left"]:
 		Input.action_press(way)
@@ -269,7 +295,7 @@ func _film() -> void:
 	await _wait(0.8)
 	_health.on_monster_struck(FERRET, 100000.0, null, true)
 	await _wait(1.6)
-	_squad.on_monster_revived(FERRET, false)
+	_health._revive(FERRET, false)
 	await _wait(1.6)
 
 
@@ -299,6 +325,7 @@ func _bench() -> void:
 	_squad.on_bones_toggled()
 	print("CONTI della Squadra a fotogramma: %d microsecondi con le ossa, %d senza" % [costs[0], costs[1]])
 	for level: int in 3:
+		await _frames(60)  # lo stadio dopo si legge in sottofondo
 		var began: int = Time.get_ticks_usec()
 		_squad.monsters[FERRET].rig_at(level)
 		var read: int = Time.get_ticks_usec() - began

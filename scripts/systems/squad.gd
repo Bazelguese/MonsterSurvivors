@@ -4955,6 +4955,7 @@ func _apply_bones(i: int) -> void:
 	if i < _life_shares.size():
 		bones.set_life(_life_shares[i])
 	_apply_silhouette(bones.body.mesh_view, rig.atlas)
+	monsters[i].prepare_rig(_stage[i] + 1)
 
 
 ## Da collegare al segnale bones_toggled di BonesKey (F6, debug): ossa o disegno intero.

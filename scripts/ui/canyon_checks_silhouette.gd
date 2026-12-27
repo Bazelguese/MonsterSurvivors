@@ -11,11 +11,13 @@ extends RefCounted
 ## Vuole uno schermo.
 
 ## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
-const CHECKS: int = 57
+const CHECKS: int = 59
 const LINES: String = "res://data/monsters/%s.tres"
 const ELITE: EnemyData = preload("res://data/enemies/earth_elite.tres")
 const MASK: Shader = preload("res://shaders/map_figure.gdshader")
 const MASK_COLOR: Color = Color(1.0, 0.0, 1.0)
+## Di quanto la sagoma delle ossa può differire da quella del disegno intero: la posa è un'altra.
+const BONES_ROOM: float = 0.2
 ## La squadra della prova: il primo ha l'ardore, il secondo all'ultimo stadio è largo in alto.
 const TEAM: Array[String] = ["furetto_mascherato", "lumaca_felce", "tartaruga_cyborg"]
 const NEWCOMER: String = "colibri_vortice"
@@ -210,6 +212,8 @@ func _run(test: CanyonGameTest) -> void:
 			node.set(&"visible", false)
 	var before: Array[MonsterData] = _squad.monsters.slice(0, 3)
 	_clear_horde()
+	# Questi controlli misurano i disegni interi; chi ha le ossa ha i suoi, in fondo.
+	_squad.on_bones_toggled()
 	for i: int in TEAM.size():
 		_put_line(i, TEAM[i], 0)
 	await _settle()
@@ -229,6 +233,8 @@ func _run(test: CanyonGameTest) -> void:
 	_facing_check()
 	await _switch_check()
 	await _risen_checks()
+	_squad.on_bones_toggled()
+	await _bones_checks()
 
 	_clear_horde()
 	_horde._anim_time = horde_clock
@@ -311,6 +317,41 @@ func _covered_checks(view: View) -> void:
 			_aim(view, place.behind, place.turn)
 			var covered: MapChecksSilhouette.Covered = await _covered([body], "a_%s_%s_%s" % [who, rock, view.name])
 			_test._check("%s: %s dietro %s è una sagoma nel pezzo coperto" % [view.name, who, rock], _is_clean(covered), _camera_told() + covered.told())
+
+
+# Il furetto con le ossa dietro la parete: la sagoma è la sua, girato da una parte e dall'altra,
+# e copre quanto quella del disegno intero nello stesso posto.
+func _bones_checks() -> void:
+	for stage: int in [0, 2]:
+		_put_line(0, TEAM[0], stage)
+		await _settle()
+		var sprite: Sprite3D = _squad._view_sprites[0]
+		var place: Place = _best(_views[0], _drawing(sprite), 1)
+		var own: bool = _squad._bones_of(0) != null and _silhouette(_squad._bones[0].body.mesh_view) != null
+		var told := PackedStringArray()
+		var good: bool = own
+		for flip: bool in [false, true]:
+			var counts := PackedInt32Array()
+			for bones: bool in [true, false]:
+				if not bones:
+					_squad.on_bones_toggled()
+				_stand(sprite, place.behind)
+				sprite.flip_h = flip
+				if bones and own:
+					_squad._bones[0].follow(null)
+				_aim(_views[0], place.behind, place.turn)
+				_show([sprite])
+				_silhouettes(false)
+				var plain: Image = await _grab()
+				_silhouettes(true)
+				var with: Image = await _grab()
+				_save(with, "z_ossa_%d_%s_%s" % [stage + 1, "ossa" if bones else "disegno", "specchio" if flip else "dritto"])
+				counts.append(_count_different(plain, with))
+			_squad.on_bones_toggled()
+			own = _squad._bones_of(0) != null
+			told.append("%d pixel, %d col disegno intero" % [counts[0], counts[1]])
+			good = good and counts[1] >= LEAST and absf(counts[0] - counts[1]) <= counts[1] * BONES_ROOM
+		_test._check("il furetto con le ossa, stadio %d, ha la sua sagoma dietro la parete" % (stage + 1), good, "; ".join(told))
 
 
 # In campo aperto, tutti in mezzo all'orda vera.
@@ -538,7 +579,7 @@ func _mirror() -> void:
 
 func _knock_out() -> void:
 	_squad.on_monster_knocked_out(1)
-	_squad._lay_down(1)
+	_squad._lay_down(1, 0.0, 0.0)
 
 
 func _get_up() -> void:
@@ -764,7 +805,7 @@ func _facing_check() -> void:
 	for n: int in LOOKS:
 		_rig.on_looked(MOUSE * (1.0 if n % 8 < 4 else Vector2(1.0, -1.0)))
 		_run_one(0)
-		_squad._lay_down(1)
+		_squad._lay_down(1, 0.0, 0.0)
 		for i: int in 3:
 			most = maxf(most, _squad._view_sprites[i].global_basis.z.angle_to(_rig.global_basis.z))
 		most = maxf(most, _horde._quad_basis.z.angle_to(_rig.global_basis.z))
@@ -1016,6 +1057,9 @@ func _silhouettes(on: bool) -> void:
 	FigureSilhouette.teach_view(_silhouette(_tamer._body), on)
 	for sprite: Sprite3D in _squad._view_sprites:
 		FigureSilhouette.teach_view(_silhouette(sprite), on)
+	for i: int in _squad._view_sprites.size():
+		if _squad._bones_of(i) != null:
+			FigureSilhouette.teach_view(_silhouette(_squad._bones[i].body.mesh_view), on)
 
 
 # Un élite vero, chiesto all'orda come fa la partita, coi piedi in un punto.

@@ -100,7 +100,10 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
   - Quelli che durano si mettono sopra al movimento da fermo e si fanno da parte quando il mostro agisce: in un attacco ci mette tutto. Chi è stanco e impaurito mostra tutt'e due le cose.
   - Quanto salta, quanto si sposta e quando lo decide ancora il regista: posti, tempi e camera del duello non cambiano. Con F6 tornano gli umori di prima, che piegavano l'immagine intera.
   - Gli interventi non chiedevano movimenti nuovi: usano balzo, incitamento, schiva e colpo incassato, che le ossa avevano già.
-- **SK5, il furetto nella partita.** Visto da lontano e in mezzo all'orda. **Qui si decide se vale la pena per gli altri**, guardando la differenza e gli fps.
+- **SK5, il furetto nella partita.** Visto da lontano e in mezzo all'orda. **Qui si decide se vale la pena per gli altri**, guardando la differenza e gli fps. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
+  - Corre con un movimento nuovo, il galoppo: a 6 unità al secondo il passo di prima non bastava. Quale passo usa (cammina, corre, galoppa) lo decide la sua velocità vera, così i piedi non pattinano.
+  - Morde, si slancia, trasale, è stanco sotto un terzo di vita, cade e si rialza con le ossa; il contorno rosso, l'ombra, la sella e la sagoma del canyon seguono la posa.
+  - F6 le spegne e le riaccende anche nella partita, per confrontare.
 - **SK6, gli altri sette nella partita**, solo se SK5 convince.
 
 **Fuori dal piano:**
@@ -120,8 +123,8 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
 ## 8. Rischi
 
 - **I pixel grossi.** Una parte girata ha i pixel storti rispetto al resto. Visto in SK1: ingrandendo si nota, in movimento secondo me no. Giudica Davide.
-- **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato, nemmeno dopo SK2**: serve il PC di Davide, a SK2 e a SK5.
-- **La memoria.** I pezzi di un mostro occupano 2-8 MB sulla scheda video (62 MB i dodici disegni di oggi). **Risolto a SK3a:** nei dati del mostro c'è solo il nome del file, e si carica quando si apre il duello: al massimo quattro mostri, circa 25 MB. Leggerne uno costa circa un decimo di secondo su questa macchina: quello in cui la medusa cambia a duello aperto è già pronto dall'inizio (SK3b); a SK5 va rivisto, perché serviranno anche nella partita.
+- **La fluidità.** Muovere le ossa costa da 0,05 a 0,17 millesimi di secondo a mostro per fotogramma (il massimo è la medusa, con 38 ossa), su questa macchina e senza schermo: per 4 mostri al peggio circa il 4% del tempo di un fotogramma. **Quanto costa disegnarli non è misurato, nemmeno dopo SK2**: serve il PC di Davide, a SK2 e a SK5. **SK5:** nella partita un mostro con le ossa costa circa 0,06 millesimi di secondo in più a fotogramma nei conti; il disegno resta da misurare sul PC di Davide.
+- **La memoria.** I pezzi di un mostro occupano 2-8 MB sulla scheda video (62 MB i dodici disegni di oggi). **Risolto a SK3a:** nei dati del mostro c'è solo il nome del file, e si carica quando si apre il duello: al massimo quattro mostri, circa 25 MB. Leggerne uno costa circa un decimo di secondo su questa macchina: quello in cui la medusa cambia a duello aperto è già pronto dall'inizio (SK3b); a SK5 va rivisto, perché serviranno anche nella partita. **SK5:** nella partita si carica lo stadio che si vede, e quello dopo si legge in sottofondo, così all'evoluzione il gioco non si ferma (da circa 100 millesimi di secondo a 5).
 - **Mostri misti.** Risolto a SK3c: nel duello hanno le ossa tutti e 24 i disegni.
 - **Altre sessioni sullo stesso codice.** Anche il boss in 3D tocca il duello. Qui si toccano solo le figure della squadra.
 

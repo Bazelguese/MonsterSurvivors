@@ -405,6 +405,14 @@ func rig_at(stage: int) -> RigData:
 	return null if path.is_empty() else load(path) as RigData
 
 
+## Fa leggere in sottofondo lo scheletro di quello stadio: quando servirà sarà già pronto,
+## senza fermare il gioco.
+func prepare_rig(stage: int) -> void:
+	if stage < 0 or stage >= stages.size() or stages[stage].rig.is_empty() or ResourceLoader.has_cached(stages[stage].rig):
+		return
+	ResourceLoader.load_threaded_request(stages[stage].rig)
+
+
 ## La statistica stat sulla scala da 1 a 5.
 func stat_value(stat: Stat) -> int:
 	match stat:
