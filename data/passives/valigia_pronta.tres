@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Valigia pronta"
+description = "In riserva la batteria si carica e le mosse tornano pronte."
+duel_text = "in riserva guadagna una tacca di batteria a ogni giro."
+effect = 17
+interval = 3.0
+duel_count = 1

@@ -12,7 +12,7 @@ extends CanvasLayer
 ##
 ## Invio va al passo dopo a cui manca qualcosa e, se non manca niente, parte; Esc torna indietro.
 ## Un tasto diretto porta al suo passo, così non cambia mai una cosa che non si vede: 1-8 i mostri,
-## Q E R F le mosse, Z X C le classi. Finché è aperta nessun tasto arriva al gioco.
+## Q E R F T Y le mosse, Z X C le classi. Finché è aperta nessun tasto arriva al gioco.
 ##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa squadra, la stessa classe,
 ## le stesse passive e le stesse mosse, C riporta qui.
@@ -44,7 +44,6 @@ const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## La grandezza del titolo nel guardaroba, che si apre da qui.
 const HEADER_SIZE: int = 120
 ## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"]]
 ## Il secondo di un doppio clic non conta.
 const CLICK_WAIT: float = 0.3
@@ -178,9 +177,9 @@ func _key(event: InputEvent) -> void:
 	for k: int in roster.classes.size():
 		if event.is_action_pressed(StringName("class_%d" % (k + 1))):
 			_pick_class(k)
-	for k: int in MOVE_KEYS.size():
-		if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))):
-			_press_move(k)
+	var move_key: int = MoveChoice.start_key(event, MoveChoice.START_KEYS.size())
+	if move_key != -1:
+		_press_move(move_key)
 	if event.is_action_pressed(&"open_wardrobe"):
 		_open_wardrobe()
 	elif event.is_action_pressed(&"open_trials"):
@@ -408,7 +407,7 @@ func _press_move(choice: int) -> void:
 
 
 func _other_passive() -> int:
-	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives_at(0).size(), 1))
+	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives.size(), 1))
 
 
 func _pick_passive(choice: int) -> void:
@@ -655,12 +654,12 @@ func _missing_moves(picked: PackedInt32Array) -> PackedInt32Array:
 
 
 func _passive_index(index: int) -> int:
-	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives_at(0).size() - 1, 0))
+	return clampi(_remembered_passives.get(index, 0), 0, maxi(roster.monsters[index].passives.size() - 1, 0))
 
 
 # La passiva scelta per il mostro index del roster (null se non ne ha).
 func _picked_passive(index: int) -> PassiveData:
-	var options: Array[PassiveData] = roster.monsters[index].passives_at(0)
+	var options: Array[PassiveData] = roster.monsters[index].passives
 	return options[_passive_index(index)] if not options.is_empty() else null
 
 
@@ -687,7 +686,7 @@ func _state() -> FirstState:
 		state.left_out = _order.slice(_field_size())
 	var data: MonsterData = roster.monsters[_looked]
 	state.note = _note_for(data)
-	state.passives = data.passives_at(0)
+	state.passives = data.passives
 	state.passive = _passive_index(_looked)
 	state.moves = data.start_move_choices()
 	state.picked = _picked_moves(_looked)

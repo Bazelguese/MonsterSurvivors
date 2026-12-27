@@ -155,6 +155,101 @@ class MawHit(Hit):
         return spray(501, 34, 0, 52, (50, 150), (-20, 170), MawHit.BITE + 0.01)
 
 
+def jaws(frame, x, y, wide, deep, gap, alpha):
+    """Due file di denti che si chiudono attorno a (x, y)."""
+    across = np.clip((frame.px - x) / max(wide, 0.1), -1.0, 1.0)
+    inside = np.abs(frame.px - x) <= wide
+    for way in (-1, 1):
+        far = (frame.py - y) * way - gap - deep * (1.0 - across ** 2)
+        band = deep * 0.62 * np.sqrt(1.0 - across ** 2) + 1.5
+        frame.fill(inside & (far >= -1.2) & (far <= band + 1.2), 5, MAIN, alpha)
+        frame.fill(inside & (far >= 0.0) & (far <= band), 1, MAIN, alpha)
+        frame.fill(inside & (far >= band * 0.5) & (far <= band * 0.82), 3, MAIN, alpha)
+        for k in range(6):
+            share = (k - 2.5 + (0.5 if way > 0 else 0.0)) / 3.3
+            if abs(share) > 0.88:
+                continue
+            fx, base = x + share * wide, y + way * (gap + deep * (1.0 - share * share) + 1.0)
+            fang = deep * (1.6 if k in (1, 4) else 1.1) * (1.0 - 0.5 * share * share)
+            half = wide * 0.13
+            frame.tri(fx - half, base, fx + half, base, fx - share * 3, base - way * fang, 4, GREY, alpha)
+            frame.tri(fx - half * 0.72, base, fx + half * 0.5, base, fx - share * 3, base - way * (fang - 2), 7, GREY, alpha)
+
+
+class FeastHit(Hit):
+    """Feast: tre morsi larghi, in alto, in basso e poi in mezzo, sempre piu' grandi: il boss viene mangiato a bocconi."""
+
+    BITE = 0.14
+    SECONDS = 0.95
+    BEATS = (0.17, 0.36)
+    # Dove, quanto larga la bocca, quanto fonda.
+    SPOTS = ((-17, CHEST - 17, 25.0, 11.0), (17, CHEST + 15, 28.0, 12.0), (0, CHEST, 45.0, 18.0))
+
+    def draw(self, frame):
+        for (x, y, wide, deep), beat in zip(self.SPOTS, (0.0,) + self.BEATS):
+            u = self.t - self.BITE - beat
+            if u < -0.12:
+                continue
+            shut = clamp01((u + 0.12) / 0.12) ** 2
+            last = beat == self.BEATS[-1]
+            alpha = clamp01((u + 0.12) / 0.04) * (1.0 - clamp01((u - (0.2 if last else 0.1)) / 0.14))
+            if alpha <= 0.0:
+                continue
+            tug = 3.0 * math.sin(u * 60.0) * clamp01(1.0 - u / 0.16) if u > 0.0 else 0.0
+            jaws(frame, x + tug, y, wide * ease_out((u + 0.12) / 0.08), deep, deep * 1.7 * (1.0 - shut), alpha)
+            pop(frame, x, y, u, 22 if last else 14, 30.0)
+
+    @staticmethod
+    def particles():
+        return join(*[spray(521 + n, 24 if n == 2 else 13, x, -y, (50, 150), (-30, 150), FeastHit.BITE + beat + 0.01, side=26) for n, ((x, y, _w, _d), beat) in enumerate(zip(FeastHit.SPOTS, (0.0,) + FeastHit.BEATS))])
+
+
+class LatchHit(MawHit):
+    """Latch On: le fauci si chiudono sul boss e non mollano: restano serrate e tirano, a destra e a sinistra."""
+
+    SECONDS = 1.35
+    BEATS = (0.34, 0.64)
+
+    def draw(self, frame):
+        u, alpha = self.after(), self.shown()
+        shut = clamp01((self.t - 0.1) / (self.BITE - 0.1)) ** 2
+        gap = 34.0 * (1.0 - shut)
+        # Il tiro alla fune: tre strattoni che si smorzano.
+        tug = 9.0 * math.sin(u * 21.0) * clamp01(1.0 - u / 1.0) if u > 0.0 else 0.0
+        lean = 0.12 * math.sin(u * 21.0 + 0.8) * clamp01(1.0 - u / 1.0) if u > 0.0 else 0.0
+        out = ease_out(self.t / 0.1)
+        wide = max(38.0 * out, 0.1)
+        px, py = frame.px - tug, frame.py - CHEST
+        px, py = px * math.cos(lean) + py * math.sin(lean), py * math.cos(lean) - px * math.sin(lean)
+        across = np.clip(px / wide, -1.0, 1.0)
+        inside = np.abs(px) <= wide
+        for way in (-1, 1):
+            deep, thick = (19.0, 16.0) if way < 0 else (15.0, 14.0)
+            far = py * way - gap - deep * (1.0 - across ** 2)
+            band = thick * np.sqrt(1.0 - across ** 2) + 2.0
+            frame.fill(inside & (far >= -1.5) & (far <= band + 1.5), 5, MAIN, alpha)
+            frame.fill(inside & (far >= 0.0) & (far <= band), 1, MAIN, alpha)
+            frame.fill(inside & (far >= band * 0.5) & (far <= band * 0.8), 3, MAIN, alpha)
+            for k in range(6):
+                share = (k - 2.5 + (0.5 if way > 0 else 0.0)) / 3.2
+                if abs(share) > 0.9:
+                    continue
+                x, base = share * wide, way * (gap + deep * (1.0 - share * share) + 1.0)
+                fang = (deep * 1.8 if k in (1, 4) else deep * 1.15) * (1.0 - 0.5 * share * share) * out
+                corners = [(x - 6.5, base), (x + 6.5, base), (x - share * 5.0, base - way * fang)]
+                turn = [(a * math.cos(lean) - b * math.sin(lean) + tug, a * math.sin(lean) + b * math.cos(lean) + CHEST) for a, b in corners]
+                (ax, ay), (bx, by), (cx, cy) = turn
+                frame.tri(ax, ay, bx, by, cx, cy, 4, GREY, alpha)
+                frame.tri(ax + 1.6, ay, bx - 2.6, by, cx, cy + way * 2.5, 7, GREY, alpha)
+        pop(frame, 0, CHEST, u - 0.01, 20, 28.0)
+        for beat in self.BEATS:
+            pop(frame, tug, CHEST, u - beat, 9, 26.0)
+
+    @staticmethod
+    def particles():
+        return join(spray(511, 26, 0, 52, (50, 140), (-20, 160), MawHit.BITE + 0.01), spray(512, 12, 8, 50, (40, 110), (-20, 120), MawHit.BITE + 0.36), spray(513, 12, -8, 50, (40, 110), (-20, 120), MawHit.BITE + 0.66))
+
+
 class ViseHit(Hit):
     """Clamp Down: due ganasce d'acciaio coi denti squadrati stringono il boss di lato, poi danno un secondo giro di vite."""
 
@@ -747,6 +842,8 @@ class WitherHit(Hit):
 # mossa (file in data/duel_moves/; quelli da lontano sono in vfx_duel_far.py): (nome del foglio, classe, come reagisce il boss: DuelMoveData.Reaction)
 DUEL_HITS = {
     "body/chomp": ("maw_hit", MawHit, "PULL"),
+    "body/latch_on": ("latch_hit", LatchHit, "PULL"),
+    "body/feast": ("feast_hit", FeastHit, "SQUEEZE"),
     "signatures/clamp_down": ("vise_hit", ViseHit, "SQUEEZE"),
     "body/rend": ("rend_hit", RendHit, "TWIST"),
     "signatures/ravage": ("ravage_hit", RavageHit, "TWIST"),

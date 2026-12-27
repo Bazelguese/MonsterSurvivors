@@ -10,26 +10,25 @@
 [sub_resource type="Resource" id="own_rogue_wave_trade_0"]
 script = ExtResource("alt_change")
 property = &"knockback_distance"
-mode = 0
 amount = 2.0
 
 [sub_resource type="Resource" id="own_rogue_wave_trade_1"]
 script = ExtResource("alt_change")
 property = &"damage"
-mode = 0
 amount = 0.5
 
 [sub_resource type="Resource" id="own_rogue_wave_trade"]
 script = ExtResource("alt_data")
 id = &"rogue_wave_trade"
 family = 4
-short_name = "spinge il doppio, metà danno"
-text = "Spinge lontano il doppio, ma fa metà danno."
+short_name = "il doppio lontano, metà danno"
+text = "Li porta lontano il doppio, ma fa metà danno."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_rogue_wave_trade_0"), SubResource("own_rogue_wave_trade_1")])
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Rogue Wave"
 type = ExtResource("2")
 cooldown = 9.0
@@ -43,6 +42,8 @@ angle_degrees = 100.0
 vfx = 6
 effect = 5
 damage = 8.0
-knockback_distance = 4.0
+knockback_distance = 6.0
+leaves_element_state = false
+gathers = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

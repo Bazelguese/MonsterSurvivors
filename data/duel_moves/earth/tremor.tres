@@ -10,26 +10,20 @@
 script = ExtResource("iv_p")
 amount = 0.4
 
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-kind = 9
-count = 1
-
 [sub_resource type="Resource" id="iv"]
 script = ExtResource("iv_i")
 style = 2
-text = "Il boss inciampa: −40%, sbilanciato."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
+text = "Il boss inciampa: −40%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
 
 [resource]
 script = ExtResource("1")
 weight = 0
 role = 0
 opening = ExtResource("opening")
-text = "Poco danno, ma una spinta: riempie lo Squilibrio del boss."
-note = "spinta"
+text = "Un colpo piccolo che sbilancia il boss: la prossima mossa di un compagno gli fa fare un passo verso la caduta."
+note = "sbilanciato"
 damage = 8.0
-push = 1
 intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")
 reaction = 5

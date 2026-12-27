@@ -19,17 +19,24 @@ property = &"unbalance_seconds"
 mode = 3
 amount = 0.0
 
+[sub_resource type="Resource" id="own_upheaval_trade_2"]
+script = ExtResource("alt_change")
+property = &"unbalance_falls"
+mode = 3
+amount = 1.0
+
 [sub_resource type="Resource" id="own_upheaval_trade"]
 script = ExtResource("alt_data")
 id = &"upheaval_trade"
 family = 4
 short_name = "pilastro doppio"
-text = "Pilastro largo il doppio, ma lo sbilanciato dura quanto quello normale."
+text = "Pilastro largo il doppio, ma lo sbilanciato è quello normale: una caduta sola."
 in_game = true
-changes = Array[ExtResource("alt_change")]([SubResource("own_upheaval_trade_0"), SubResource("own_upheaval_trade_1")])
+changes = Array[ExtResource("alt_change")]([SubResource("own_upheaval_trade_0"), SubResource("own_upheaval_trade_1"), SubResource("own_upheaval_trade_2")])
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Upheaval"
 type = ExtResource("2")
 cooldown = 12.0
@@ -43,6 +50,7 @@ radius = 1.6
 vfx = 4
 effect = 0
 damage = 20.0
-unbalance_seconds = 7.0
+unbalance_seconds = 12.0
+unbalance_falls = 3
 duel = ExtResource("duel_version")
 character = ExtResource("character")

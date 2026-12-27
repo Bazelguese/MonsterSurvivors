@@ -34,6 +34,6 @@ weight = 1
 role = 0
 opening = ExtResource("opening")
 text = "Tutta la squadra fa molto più danno fino alla fine del giro dopo. Il prezzo: il domatore ne prende di più."
-note = "squadra +50% per 2 giri · prezzo: domatore +30%"
+note = "squadra +{boost}% per 2 giri · prezzo: domatore +30%"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

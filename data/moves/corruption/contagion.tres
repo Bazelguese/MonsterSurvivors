@@ -18,12 +18,13 @@ script = ExtResource("alt_data")
 id = &"contagion_finale"
 family = 2
 short_name = "chi lascia prende un colpo"
-text = "Ogni volta che il corrotto salta, il nemico da cui parte prende un colpo."
+text = "Ogni volta che salta, il nemico da cui parte prende un colpo."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_contagion_finale_0")])
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Contagion"
 type = ExtResource("2")
 cooldown = 9.0
@@ -38,6 +39,7 @@ effect = 13
 damage = 6.0
 chain_jumps = 4
 chain_range = 3.5
-corrupt_seconds = 5.0
+leaves_element_state = false
+passes_states = 0.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

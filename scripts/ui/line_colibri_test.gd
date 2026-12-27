@@ -1,14 +1,15 @@
 extends CanvasLayer
 ## Scena di prova del passo 26e: gli stadi 2 e 3 della linea del colibrì-vortice
 ## (Piumetea → Spillino → Tifoclo). Squadra: il colibrì, il furetto (i suoi
-## scatti servono a In formazione) e la talpa (sta nel Perimetro come il
-## colibrì: serve a Vento in poppa).
+## scatti servono a In formazione) e la talpa (la sua mossa che non
+## sposta nessuno, sempre per In formazione).
 ## Porta il colibrì allo stadio 2 (livello 5) col sistema Evoluzione vero;
-## controlla nome, tecniche e movimento; lancia il Colpo al cuore e prova Vento
-## in poppa e In formazione. Poi lo porta allo stadio 3 con l'impresa vera (15
-## nemici sconfitti col Colpo al cuore), lancia la Tempesta di aghi e prova
-## Turbine (dal passo M13 al posto di Occhio del ciclone) e Vento che resta,
-## senza e con. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
+## controlla nome, tecniche e movimento; lancia il Colpo al cuore e prova la
+## passiva In formazione (evolvendo resta quella). Poi lo porta allo stadio 3 con
+## l'impresa vera (15 nemici sconfitti col Colpo al cuore), lancia la Tempesta di
+## aghi e guarda quanti aghi ha la Raffica e quanto durano i segni dei suoi
+## colpi. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]"
+## oppure "[NO]". Alla fine:
 ## "Colibrì stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) il colibrì parte con la firma Wing Frenzy e le
@@ -71,9 +72,9 @@ const TAMER_HP: int = 100000
 const KILL_DAMAGE: float = 10000000.0
 ## Per tenere fermo il colibrì nel suo punto (secondi al prossimo cambio).
 const STAY_PLANTED: float = 1000.0
-## Turbine: per quanti secondi di gioco guardare le Raffiche, e quanti secondi
+## Raffica: per quanti secondi di gioco guardarla, e quanti secondi
 ## di gioco al massimo fra due aghi della stessa Raffica.
-const TURBINE_WATCH: float = 3.0
+const BURST_WATCH: float = 3.0
 const BURST_GAP: float = 0.3
 
 static var _quit_at_end: bool = false
@@ -177,7 +178,7 @@ func _ready() -> void:
 	_start[TALPA] = _start_moves_for(squad_members[TALPA], [BOULDER_TOSS] as Array[TechniqueData])
 	for m: int in _start.size():
 		squad.set_start_moves(m, _start[m])
-	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Nessuna passiva scelta all'inizio: la mette la prova quando serve.
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
 	_spawn_left = spawn_every
@@ -220,7 +221,7 @@ func _run() -> void:
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(COLIBRI, stage_2.evolution_level, 0.0, 1.0)
-	await _evolve(1, 0)
+	await _evolve(1)
 	var heart: int = _slot_of_move(COLIBRI, HEARTPIERCER)
 	var full: Array[TechniqueData] = _expected_moves(_data, _start[COLIBRI], 1)
 	_check("stadio 2", "arriva la firma Heartpiercer, in fondo: %s" % _names_of(full), _has_moves(COLIBRI, full) and _data.stage_signature_moves(1) == ([HEARTPIERCER] as Array[TechniqueData]), "mosse: %s" % _moves_text(COLIBRI))
@@ -232,14 +233,13 @@ func _run() -> void:
 		_report()
 		return
 	await _test_heart(heart)
-	_test_tailwind(stage_2.passives[0])
-	await _test_formation(stage_2.passives[1])
+	await _test_formation(_data.passives[0])
 
 	_current = "stadio 3"
 	print("Stadio 3: %s (con l'impresa)" % stage_3.display_name)
 	squad.set_passive(COLIBRI, null)
 	await _test_feat(heart, stage_3)
-	await _evolve(2, 0)
+	await _evolve(2)
 	var storm: int = _slot_of_move(COLIBRI, NEEDLESTORM)
 	_check("stadio 3", "nessuna mossa nuova (lo stadio 3 non ha firme): %s" % _names_of(full), _has_moves(COLIBRI, full) and _data.stage_signature_moves(2).is_empty() and full == _expected_moves(_data, _start[COLIBRI], 2), "mosse: %s" % _moves_text(COLIBRI))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > COLIBRI and _names[COLIBRI] == stage_3.display_name, "nome: %s" % (_names[COLIBRI] if _names.size() > COLIBRI else "?"))
@@ -249,11 +249,9 @@ func _run() -> void:
 		_report()
 		return
 	await _test_storm(storm)
-	await _test_turbine(storm, stage_3.passives[0])
-	await _test_lingering(storm, heart, stage_3.passives[1])
+	await _test_burst_length(storm)
+	await _test_marks(storm, heart)
 	_test_cards(heart, storm)
-	# Alla fine con la seconda passiva dello stadio 3, per vederla nell'HUD.
-	squad.set_passive(COLIBRI, stage_3.passives[1])
 	_report()
 
 
@@ -271,15 +269,17 @@ func _report() -> void:
 
 
 # Come nel gioco: il sistema Evoluzione apre l'evoluzione (qui si aspetta che
-# la offra) e si sceglie la passiva numero pick; la Squadra cambia stadio.
-func _evolve(stage: int, pick: int) -> void:
+# la offra) e si conferma; la Squadra cambia stadio, e la passiva che il colibrì
+# aveva resta quella.
+func _evolve(stage: int) -> void:
+	var passive: PassiveData = _data.passives[0]
+	squad.set_passive(COLIBRI, passive)
 	await _wait_offered()
 	_check("stadio %d" % (stage + 1), "l'evoluzione parte", _offered, "")
 	_offered = false
-	evolution.on_passive_picked(pick)
+	evolution.on_confirmed()
 	await _wait(0.2)
-	var passive: PassiveData = _data.stages[stage].passives[pick]
-	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > COLIBRI and _passives[COLIBRI] == passive, "attiva: %s" % (_passives[COLIBRI].display_name if _passives.size() > COLIBRI and _passives[COLIBRI] != null else "nessuna"))
+	_check("stadio %d" % (stage + 1), "la passiva resta %s" % passive.display_name, _passives.size() > COLIBRI and _passives[COLIBRI] == passive, "attiva: %s" % (_passives[COLIBRI].display_name if _passives.size() > COLIBRI and _passives[COLIBRI] != null else "nessuna"))
 
 
 func _wait_offered(limit: float = 3.0) -> void:
@@ -296,12 +296,14 @@ func _show_pose() -> void:
 	evolution.on_monster_level_changed(COLIBRI, _data.stages[1].evolution_level, 0.0, 1.0)
 	await _wait_offered()
 	_offered = false
-	evolution.on_passive_picked(1 if _pose == 3 else 0)
+	evolution.on_confirmed()
 	await _wait(0.2)
+	if _pose == 3:
+		squad.set_passive(COLIBRI, _data.passives[0])
 	if _pose == 2:
 		evolution.on_monster_level_changed(COLIBRI, _data.stages[2].fallback_level, 0.0, 1.0)
 		await _wait_offered()
-		evolution.on_passive_picked(0)
+		evolution.on_confirmed()
 		await _wait(0.2)
 	# Un po' di attesa: i nemici arrivano vicino al domatore (si vedono a schermo).
 	await _wait(6.0)
@@ -375,32 +377,6 @@ func _test_heart(slot: int) -> void:
 	_check(group, "l'orda toglie %.2f a un nemico solo (nel cerchio ce n'erano %d), quello più vicino al centro" % [damage, inside], inside >= 2 and reported.size() == 1 and (reported[0][1] as Vector2).distance_to(victim) < SAME_POINT, "%d nemici colpiti con quel danno" % reported.size())
 	_check(group, "il doppio sugli élite è nei dati (x%.0f), per quando ci saranno gli élite" % source.elite_damage_multiplier, _near(source.elite_damage_multiplier, 2.0), "")
 	_check(group, "si vede col foglio dell'ago (pierce), che AttackEffects ha nella libreria", source.vfx_sheet != null and source.vfx_sheet.resource_path.ends_with("pierce.tres") and effects.config.library.has(source.vfx_sheet), source.vfx_sheet.resource_path if source.vfx_sheet != null else "nessun foglio")
-
-
-# --- Vento in poppa ------------------------------------------------------------
-
-# +bonus di velocità di movimento a lui e agli altri mostri della sua zona (la
-# talpa, nel Perimetro), non al furetto (Campo); vale anche per gli scatti
-# delle tecniche, che usano la stessa Velocità di movimento.
-func _test_tailwind(p: PassiveData) -> void:
-	var group: String = p.display_name
-	_current = group
-	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
-	var speeds: Array = []
-	var dashes: Array = []
-	for with: bool in [false, true]:
-		squad.set_passive(COLIBRI, p if with else null)
-		speeds.append([squad._move_speed(COLIBRI), squad._move_speed(FURETTO), squad._move_speed(TALPA)])
-		dashes.append(_techniques[flame].dash_speed)
-	var ratio: Array = []
-	for k: int in 3:
-		ratio.append(speeds[1][k] / speeds[0][k])
-	var detail: String = "colibrì x%.3f, furetto x%.3f, talpa x%.3f" % [ratio[0], ratio[1], ratio[2]]
-	_check(group, "colibrì e talpa stanno nel Perimetro, il furetto no", _data.zone == MonsterData.Zone.PERIMETER and squad_members[TALPA].zone == MonsterData.Zone.PERIMETER and squad_members[FURETTO].zone != MonsterData.Zone.PERIMETER, "")
-	_check(group, "il colibrì si muove +%.0f%%" % (p.bonus * 100.0), _near(ratio[0], 1.0 + p.bonus), detail)
-	_check(group, "anche la talpa (stessa zona) +%.0f%%" % (p.bonus * 100.0), _near(ratio[2], 1.0 + p.bonus), detail)
-	_check(group, "il furetto (Campo) no, né i suoi scatti", _near(ratio[1], 1.0) and _near(dashes[1], dashes[0]), detail)
-	squad.set_passive(COLIBRI, null)
 
 
 # --- In formazione --------------------------------------------------------------
@@ -584,7 +560,7 @@ func _test_storm(slot: int) -> void:
 	squad._check_timer[COLIBRI] = STAY_PLANTED
 	await _wait_free([COLIBRI])
 	await _wait(0.3)
-	# Mirata dove non c'è nessuno (i nemici lì attorno tolti): niente aghi.
+	# Mirata dove non c'è nessuno (i nemici lì attorno tolti): aghi al più vicino al domatore.
 	var empty: Vector2 = _colibri_world() + (_colibri_world() - _tamer_pos).normalized().rotated(PI * 0.5) * technique.attack_range * 0.6
 	_kill_around(empty, technique.radius + 1.0)
 	_ready_now(slot)
@@ -592,7 +568,8 @@ func _test_storm(slot: int) -> void:
 	_cast_at(slot, empty)
 	await _wait(technique.duration + 0.3)
 	var wasted: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= empty_start and (s[3] as AttackInfo).technique == technique)
-	_check(group, "mirata dove entro %.2f non c'è nessuno: nessun ago" % technique.radius, _launches.has(slot) and wasted.is_empty(), "%d aghi" % wasted.size())
+	_check(group, "mirata dove entro %.2f non c'è nessuno: gli aghi vanno al più vicino al domatore" % technique.radius, _launches.has(slot) and not wasted.is_empty() and wasted.all(func(s: Array) -> bool: return absf((s[2] as Vector2).angle_to(horde.nearest_enemy_position(_tamer_pos, technique.attack_range) - (s[1] as Vector2))) < 0.2), "%d aghi" % wasted.size())
+	await _wait(1.6)  # gli ultimi aghi arrivano
 	# Il nemico da mirare: uno a tiro con almeno un vicino entro il raggio.
 	_freeze()
 	var prey: Vector2 = await _crowd_in_range(technique, 2, technique.radius * 0.8)
@@ -624,7 +601,7 @@ func _test_storm(slot: int) -> void:
 		from_ok = from_ok and (needle[1] as Vector2).distance_to(squad._world_positions[COLIBRI]) < SAME_POINT
 		if attack.can_react:
 			reacting += 1
-		attack_ok = attack_ok and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == COLIBRI and attack.can_knock_down and _near(attack.mark_seconds_multiplier, 1.0)
+		attack_ok = attack_ok and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == COLIBRI and attack.can_knock_down
 	_check(group, "ogni ago parte dal colibrì", from_ok, "")
 	# Prima della morsa: tutti sul nemico mirato. Dopo: tutti su un solo altro
 	# nemico, il suo vicino entro il raggio.
@@ -657,27 +634,22 @@ func _end_storm_test() -> void:
 	_spawning = true
 
 
-# --- Turbine -----------------------------------------------------------------------
+# --- La Raffica --------------------------------------------------------------------
 
-# Dal passo M13 al posto di Occhio del ciclone. La prova tiene fermo il
-# battito (al massimo o a metà) e guarda le Raffiche per qualche secondo: con
-# la passiva e il battito al massimo la Raffica più lunga ha count aghi in più;
-# senza la passiva, o sotto il massimo, no. (Una Raffica può finire prima se
-# non c'è più nessuno a tiro: conta la più lunga.) I dettagli del battito sono
-# nella prova test_colibri_beat.
-func _test_turbine(storm: int, p: PassiveData) -> void:
-	_check(p.display_name, "Turbine è la passiva dello stadio 3 al posto di Occhio del ciclone (+%d ago al battito massimo)" % p.count, p.effect == PassiveData.Effect.TURBINE and p.count >= 1 and _data.heartbeat_max > 0.0, "effetto %d" % p.effect)
-	for case: Array in [[false, 1.0], [true, 1.0], [true, 0.5]]:
-		var with: bool = case[0]
-		var share: float = case[1]
-		var group: String = "%s (%s, battito a %.0f%%)" % [p.display_name, "con la passiva" if with else "senza", share * 100.0]
+# La prova tiene fermo il battito (al massimo o a metà) e guarda le Raffiche per
+# qualche secondo: la più lunga ha gli aghi dei dati, comunque batta. (Una
+# Raffica può finire prima se non c'è più nessuno a tiro: conta la più lunga.) I
+# dettagli del battito sono nella prova test_colibri_beat.
+func _test_burst_length(storm: int) -> void:
+	squad.set_passive(COLIBRI, null)
+	for share: float in [1.0, 0.5]:
+		var group: String = "Raffica (battito a %.0f%%)" % (share * 100.0)
 		_current = group
-		squad.set_passive(COLIBRI, p if with else null)
 		await _wait_crowd(_techniques[storm], STORM_MIN_IN_RANGE)
 		_held_beat = _data.heartbeat_max * share
 		await _wait(0.2)
 		var start: float = _time
-		await _wait(TURBINE_WATCH)
+		await _wait(BURST_WATCH)
 		_held_beat = -1.0
 		var raffica: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == null)
 		# Le Raffiche: aghi a meno di BURST_GAP secondi l'uno dall'altro.
@@ -691,53 +663,40 @@ func _test_turbine(storm: int, p: PassiveData) -> void:
 		# La prima e l'ultima possono essere tagliate dalla finestra.
 		var whole: Array = bursts.slice(1, bursts.size() - 1)
 		var longest: int = whole.max() if not whole.is_empty() else 0
-		var expected: int = _data.base_attack_hits + (p.count if with and share >= 1.0 else 0)
-		_check(group, "la Raffica più lunga ha %d aghi" % expected, whole.size() >= 2 and longest == expected, "Raffiche %s" % str(bursts))
+		_check(group, "la Raffica più lunga ha %d aghi" % _data.base_attack_hits, whole.size() >= 2 and longest == _data.base_attack_hits, "Raffiche %s" % str(bursts))
+
+
+# --- I segni ------------------------------------------------------------------------
+
+# Dopo Raffica, Colpo al cuore e aghi della Tempesta, sull'orda ci sono dei
+# segni, e nessuno dura più del normale.
+func _test_marks(storm: int, heart: int) -> void:
+	var group: String = "segni"
+	_current = group
 	squad.set_passive(COLIBRI, null)
-
-
-# --- Vento che resta ---------------------------------------------------------------
-
-# Il segno d'Aria dei suoi colpi (Raffica, Colpo al cuore, aghi della Tempesta)
-# dura multiplier volte tanto: i colpi portano il moltiplicatore e l'orda lo
-# usa (subito dopo, qualche nemico ha un segno più lungo del normale).
-func _test_lingering(storm: int, heart: int, p: PassiveData) -> void:
 	var mark_seconds: float = horde.type_chart.mark_seconds
-	for with: bool in [false, true]:
-		var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
-		_current = group
-		squad.set_passive(COLIBRI, p if with else null)
-		var expected: float = p.multiplier if with else 1.0
-		await _wait_crowd(_techniques[storm], STORM_MIN_IN_RANGE)
-		await _wait_free([COLIBRI])
-		var start: float = _time
-		_ready_now(storm)
-		_cast_at(storm, await _crowd_in_range(_techniques[storm], 2, _techniques[storm].radius))
-		await _wait(0.3)
-		var target: Vector2 = horde.nearest_enemy_position(_colibri_world(), _techniques[heart].attack_range * 0.9)
-		_ready_now(heart)
-		await _wait_free([COLIBRI])
-		_cast_at(heart, target)
-		await _wait(1.0)
-		var raffica: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == null)
-		var needles: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == _techniques[storm])
-		var hearts: Array = _hits_of(_techniques[heart], start)
-		var all_ok: bool = not raffica.is_empty() and not needles.is_empty() and not hearts.is_empty()
-		for shot: Array in raffica + needles:
-			all_ok = all_ok and _near((shot[3] as AttackInfo).mark_seconds_multiplier, expected)
-		for hit: Array in hearts:
-			all_ok = all_ok and _near((hit[4] as AttackInfo).mark_seconds_multiplier, expected)
-		_check(group, "Raffica, Colpo al cuore e aghi della Tempesta lasciano un segno che dura x%.0f" % expected, all_ok, "%d aghi della Raffica, %d della Tempesta, %d Colpi al cuore" % [raffica.size(), needles.size(), hearts.size()])
-		# L'orda: il segno più lungo che c'è adesso.
-		var longest: float = 0.0
-		for i: int in horde._count:
-			if horde._hp[i] > 0.0 and horde._mark[i] != 0:
-				longest = maxf(longest, horde._mark_left[i])
-		if with:
-			_check(group, "l'orda: qualche nemico ha il segno per più di %.1f s (normale %.1f s)" % [mark_seconds * 1.5, mark_seconds], longest > mark_seconds * 1.5, "il più lungo %.2f s" % longest)
-		else:
-			_check(group, "l'orda: nessun segno dura più di %.1f s" % mark_seconds, longest <= mark_seconds + 0.001, "il più lungo %.2f s" % longest)
-		await _wait(_techniques[storm].duration)
+	await _wait_crowd(_techniques[storm], STORM_MIN_IN_RANGE)
+	await _wait_free([COLIBRI])
+	var start: float = _time
+	_ready_now(storm)
+	_cast_at(storm, await _crowd_in_range(_techniques[storm], 2, _techniques[storm].radius))
+	await _wait(0.3)
+	var target: Vector2 = horde.nearest_enemy_position(_colibri_world(), _techniques[heart].attack_range * 0.9)
+	_ready_now(heart)
+	await _wait_free([COLIBRI])
+	_cast_at(heart, target)
+	await _wait(1.0)
+	var raffica: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == null)
+	var needles: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == _techniques[storm])
+	var hearts: Array = _hits_of(_techniques[heart], start)
+	_check(group, "partono Raffica, Colpo al cuore e aghi della Tempesta", not raffica.is_empty() and not needles.is_empty() and not hearts.is_empty(), "%d aghi della Raffica, %d della Tempesta, %d Colpi al cuore" % [raffica.size(), needles.size(), hearts.size()])
+	# Il segno più lungo che c'è adesso sull'orda.
+	var longest: float = 0.0
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._mark[i] != 0:
+			longest = maxf(longest, horde._mark_left[i])
+	_check(group, "l'orda: ci sono dei segni, e nessuno dura più di %.1f s" % mark_seconds, longest > 0.0 and longest <= mark_seconds + 0.001, "il più lungo %.2f s" % longest)
+	await _wait(_techniques[storm].duration)
 
 
 # --- Le carte nuove --------------------------------------------------------------
@@ -774,7 +733,7 @@ func _on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2
 	# In formazione: cosa fa il colibrì in questo stesso frame, e qual è il
 	# nemico più vicino al punto d'arrivo dell'alleato (l'orda non si è mossa).
 	var passive: PassiveData = _passives[COLIBRI] if _passives.size() > COLIBRI else null
-	var radius: float = passive.radius if passive != null and passive.effect == PassiveData.Effect.FORMATION else _data.stages[1].passives[1].radius
+	var radius: float = passive.radius if passive != null and passive.effect == PassiveData.Effect.FORMATION else _data.passives[0].radius
 	var arrival: Vector2 = b if technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN else a
 	_formation_probes[slot] = [_time, frame, squad._dashing[COLIBRI] == 1, squad._formation[COLIBRI] == 1, squad._dash_target[COLIBRI], horde.nearest_enemy_position(arrival, radius), arrival, squad._world_positions[COLIBRI]]
 

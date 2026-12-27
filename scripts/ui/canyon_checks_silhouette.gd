@@ -741,7 +741,7 @@ func _under(thing: Node3D, shown: Array[GeometryInstance3D], title: String) -> V
 # Dopo l'evoluzione, il cambio dalla riserva e un patto la sagoma è quella del disegno nuovo.
 func _change_checks() -> void:
 	var view: View = _views[2]
-	_squad.on_stage_change_requested(0, 1, null)
+	_squad.on_stage_change_requested(0, 1)
 	await _changed_check(view, "dopo l'evoluzione", 0, _squad.monsters[0].stages[1].sprite)
 	var reserve: ReserveSystem = _test.get_node(^"Main/Reserve")
 	if reserve.reserve().is_empty():
@@ -882,7 +882,7 @@ func _switch_check() -> void:
 	_test._check("col tasto le sagome si spengono, e tornano uguali", there >= LEAST and bare and hidden == there and left == 0 and again == there and same == 0,
 			"%d pixel; spente: ne cambiano %d, di sagoma ne restano %d; riaccese %d, diversi %d" % [there, hidden, left, again, same])
 	await _press_switch()
-	_squad.on_stage_change_requested(0, 1, null)
+	_squad.on_stage_change_requested(0, 1)
 	await _settle()
 	var kept: bool = _squad._view_sprites[0].texture == _squad.monsters[0].stages[1].sprite and _squad._view_sprites[0].material_overlay == null
 	_put_line(1, NEWCOMER, 0)

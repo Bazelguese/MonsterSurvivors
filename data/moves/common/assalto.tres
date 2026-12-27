@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/no_element.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/common/assalto.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/assalto.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"kill_recharge"
+mode = 3
+amount = 0.5
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"assalto_finish"
+family = 2
+short_name = "ricarica a metà se finisce"
+text = "Se il colpo finisce il nemico, la ricarica che resta si dimezza."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
+
+[resource]
+script = ExtResource("1")
+trains = 0
+display_name = "Assalto"
+type = ExtResource("2")
+move_kind = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+owner_element = true
+by_zone = true
+leaves_element_state = false
+shape = 1
+attack_range = 8.0
+radius = 1.5
+single_target = true
+damage = 20.0
+cooldown = 4.0
+dash_speed = 24.0
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

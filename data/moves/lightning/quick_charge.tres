@@ -43,6 +43,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_quick_charge_shape_
 
 [resource]
 script = ExtResource("1")
+trains = 2
 display_name = "Quick Charge"
 type = ExtResource("2")
 cooldown = 16.0

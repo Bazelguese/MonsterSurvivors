@@ -546,7 +546,7 @@ func _check_stale_other_ways() -> void:
 
 
 func _check_signature_gem() -> void:
-	_squad.on_stage_change_requested(1, 1, null)
+	_squad.on_stage_change_requested(1, 1)
 	await _frames(3)
 	var signatures: Array[TechniqueData] = _squad.signatures_of(1)
 	var move: TechniqueData = signatures[0] if not signatures.is_empty() else null

@@ -28,6 +28,9 @@ var knockback_sideways: bool = false
 ## La spinta tira verso l'inizio dell'area invece di spingere via (la punta
 ## di Whiplash che tira verso il mostro, passo M20).
 var knockback_inward: bool = false
+## Chi prende lo stato da questo colpo, se cade mentre ce l'ha, lo passa al
+## nemico più vicino entro tante unità (Stuzzica; 0 = no).
+var pass_radius: float = 0.0
 ## Rallenta i nemici colpiti: quota di velocità tolta (0.3 = il 30%) e durata
 ## in secondi di gioco (0 = non rallenta).
 var slow_fraction: float = 0.0
@@ -56,6 +59,36 @@ var burn_seconds: float = 0.0
 var burn_grows: bool = false
 ## Di quanti passi cresce (alterazione Stato più forte di Flare: 2).
 var burn_growth_steps: int = 1
+## Fan the Flames: cresce e basta, chi non brucia non prende niente.
+var only_grows_burn: bool = false
+## Lava Flow: a chi brucia già restano almeno tanti secondi (0 = niente).
+var burn_hold_seconds: float = 0.0
+## Flare: il Focus che torna se prende chi brucia (null = niente). È lo stesso
+## oggetto in tutti i pezzi del lancio, così torna una volta sola.
+var focus_back: FocusBack
+## Ball Lightning: quante scariche tiene il carico. Forked Lightning: i salti gratis.
+var charge_count: int = 1
+var free_jumps: int = 0
+## Bayonet Charge: si ferma sul primo élite, che prende tante volte il danno (0 = no).
+var skewer: float = 0.0
+## Contagion: a che forza passano ai vicini gli stati del primo nemico (0 = no).
+var passes_states: float = 0.0
+## Rend: riapre le ferite, o fa ripartire gli stati. Evil Eye: li allunga, fino a un massimo.
+var reopens_seconds: float = 0.0
+var renews_states: bool = false
+var stretches_states: float = 0.0
+var stretch_max: float = 0.0
+## Eye Beam: chi resiste prende il danno pieno.
+var ignores_resistance: bool = false
+## Latch On: chi colpisce resta attaccato a chi prende.
+var latches: bool = false
+## Lo scatto di un'area che resta: ogni quanti secondi arriva (0 = non è un'area).
+var tick_seconds: float = 0.0
+## Wither: la parte di vita massima, tante volte più grande sui corrotti.
+var life_share_corrupted: float = 1.0
+## Flame Lance: più danno per ogni nemico già attraversato, fino a un massimo.
+var pierce_growth: float = 0.0
+var pierce_growth_max: float = 0.0
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0
@@ -80,25 +113,17 @@ var corrupted_multiplier: float = 1.0
 ## Moltiplicatore del danno sui nemici che hanno già lo stato dell'elemento
 ## del colpo (TypeData.element_state; Chomp: 2). 1 = nessuno.
 var state_multiplier: float = 1.0
-## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla tecnica;
-## Spuntone con Occhi aperti: 1 + il bonus della passiva). 1 = come sui comuni.
+## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla
+## tecnica). 1 = come sui comuni.
 var elite_multiplier: float = 1.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.
 var leaves_mark: bool = true
-## Moltiplicatore del danno sui nemici terrorizzati (passiva Brivido del tasso).
-var terrified_multiplier: float = 1.0
 ## Armatura rotta, lo stato del Metallo: per armor_break_seconds secondi di
 ## gioco il nemico colpito prende +armor_break_bonus di danno da tutto (Can
 ## Opener, Bear Trap, reazione Ruggine). 0 = no.
 var armor_break_bonus: float = 0.0
 var armor_break_seconds: float = 0.0
-## Più danno quanto più il nemico è lontano da distance_origin: fino a
-## +distance_bonus alla distanza distance_full (passiva Mira lontana del
-## colibrì). 0 = no.
-var distance_bonus: float = 0.0
-var distance_origin: Vector2 = Vector2.ZERO
-var distance_full: float = 0.0
 ## La punta di una linea (Whiplash): i nemici più lontani di tip_start da
 ## tip_origin (l'inizio della linea) prendono tip_multiplier volte il danno.
 ## 1 = nessuna punta.
@@ -116,10 +141,6 @@ var single_target: bool = false
 ## parità il più vicino).
 var second_target: float = 0.0
 var strongest_state: bool = false
-## Preda (passiva del colibrì): ogni colpo sullo stesso nemico fa +prey_bonus
-## in più del precedente, fino a prey_count volte. 0 = no.
-var prey_bonus: float = 0.0
-var prey_count: int = 0
 ## Per quanti secondi di gioco il nemico colpito resta inchiodato (tagliola):
 ## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
 var pin_seconds: float = 0.0
@@ -128,16 +149,13 @@ var pin_seconds: float = 0.0
 ## chi era già all'amo prima del colpo (Clamp Down, Bear Trap; 1 = nessuno).
 var hook_seconds: float = 0.0
 var hooked_multiplier: float = 1.0
-## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
-## spingere via, se è sui rovi dello stesso autore (punto dai suoi rovi negli
-## ultimi root_window secondi di gioco), resta invece inchiodato sul posto per
-## root_slowed_seconds secondi di gioco. 0 = no.
-var root_slowed_seconds: float = 0.0
-var root_window: float = 0.0
 ## Il colpo è una puntura dei rovi del suo autore (la scia della lumaca, il
 ## Campo di rovi, i rovi del Frond Fan, i cerchi di Semi): l'orda si ricorda
 ## chi ha punto il nemico e quando (Radici profonde).
 var thorns: bool = false
+## Terra fertile: i rovi hanno preso l'elemento di chi li ha colpiti, e chi ci cammina ne
+## prende il segno.
+var sown: bool = false
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
@@ -149,13 +167,50 @@ var chain_range: float = 0.0
 ## colpi che volano (hit_first_enemy): gli aghi del colibrì, per il battito.
 ## Le copie di with_damage non lo ereditano.
 var counts_struck: bool = false
-## Quante volte più a lungo del solito dura il segno che lascia (passiva
-## Padrona dell'acqua della medusa: 2). 1 = come sempre.
-var mark_seconds_multiplier: float = 1.0
+## L'Affinità di chi colpisce (1 = la media): decide quanto sono forti il carico
+## e il corrotto che lascia, e le reazioni col suo segno.
+var affinity: float = 1.0
 ## Chi ha dato il colpo: serve a dare l'esperienza al mostro che dà il colpo
 ## finale (vedi le costanti SOURCE_ in cima). Le aree a terra e il danno nel
 ## tempo lo ereditano.
 var source: int = SOURCE_NONE
+## Più danno (strong_bonus = +80%: 0.8) a chi è già messo male in un certo modo;
+## con strong_spends quello che lo indeboliva finisce col colpo.
+var strong_against: TechniqueData.Strong = TechniqueData.Strong.NONE
+var strong_bonus: float = 0.0
+var strong_spends: bool = false
+## Chi brucia prende subito tante volte il fuoco che gli restava, e si spegne (Powder
+## Keg). Solo il colpo: le aree che lascia non lo copiano.
+var eats_burn: float = 0.0
+## La vita che torna colpendo chi è già a terra (Feast; null = no).
+var fallen_feed: FallenFeed
+## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
+var mark_uses: int = 1
+## Bagna ognuno una volta sola: chi ha già preso il segno da questa pioggia
+## (stesso numero) non lo riprende. 0 = ogni volta.
+var mark_once: int = 0
+## La spinta li porta tutti nello stesso punto, a knockback dall'inizio del cono.
+var gathers: bool = false
+## Più danno a chi sta entro center_reach dal centro del colpo (Boulder Toss).
+var center_reach: float = 0.0
+var center_bonus: float = 0.0
+## Quante cadute vale lo sbilanciato che lascia.
+var unbalance_falls: int = 1
+## Chi è a terra ci resta almeno tanti secondi (Sinkhole; una volta per caduta).
+var hold_down: float = 0.0
+## Il colpo resta conficcato e scoppia quando il nemico cade (Crystal Shower).
+var lodge_damage: float = 0.0
+var lodge_max: int = 0
+var lodge_seconds: float = 0.0
+## Ferisce solo chi si è mosso: damage è il danno per ogni unità di strada (Bramble Patch).
+var hurts_walkers: bool = false
+## Il vento di Headwind: chi ci cammina contro rallenta di tanto, e solo lui si ferisce.
+var wind_slow: float = 0.0
+## +crowd_growth di danno per ogni altro nemico preso insieme (Dust Devil).
+var crowd_growth: float = 0.0
+var crowd_growth_max: float = 0.0
+## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
+var twice_states: int = 0
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -203,10 +258,48 @@ var execute_elite_below: float = 0.0
 var weakest_target: bool = false
 
 
+## Quanto Focus torna da un lancio, e quanto ne è già tornato.
+class FocusBack:
+	var amount: float = 0.0
+	## Lo stato (bit dell'orda) che deve avere chi è colpito.
+	var status: int = 0
+	## Quante volte tanto se ha finito chi bruciava.
+	var kill_factor: float = 1.0
+	var given: float = 0.0
+
+	## Quello che manca, segnandolo come dato.
+	func take(killed: bool) -> float:
+		var due: float = maxf(amount * (kill_factor if killed else 1.0) - given, 0.0)
+		given += due
+		return due
+
+
+## La vita che torna a ogni nemico a terra colpito, con un massimo per lancio: la
+## stessa copia per tutti i pezzi del lancio, fili compresi.
+class FallenFeed:
+	var each: float = 0.0
+	var most: float = 0.0
+	var both: bool = false
+	var given: float = 0.0
+
+	## Quanta ne torna per count nemici, segnandola come data.
+	func take(count: int) -> float:
+		var due: float = clampf(each * count, 0.0, maxf(most - given, 0.0))
+		given += due
+		return due
+
+
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
 	damage = p_damage
 	attack_type = p_attack_type
 	can_knock_down = p_can_knock_down
+
+
+## Lama rovente: il colpo lascia anche la bruciatura di element (il Fuoco), forte come
+## l'Affinità di chi colpisce. Se bruciava già di suo vale la più forte.
+func lend_burn(element: TypeData, by_affinity: float) -> void:
+	burn_damage_per_second = maxf(burn_damage_per_second, element.state_amount * by_affinity)
+	burn_seconds = maxf(burn_seconds, element.state_seconds)
 
 
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
@@ -216,11 +309,15 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.knockback = knockback
 	copy.knockback_sideways = knockback_sideways
 	copy.knockback_inward = knockback_inward
+	copy.pass_radius = pass_radius
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
 	copy.burn_damage_per_second = burn_damage_per_second
 	copy.burn_seconds = burn_seconds
+	copy.burn_hold_seconds = burn_hold_seconds
+	copy.charge_count = charge_count
+	copy.only_grows_burn = only_grows_burn
 	copy.terror_seconds = terror_seconds
 	copy.unbalance_seconds = unbalance_seconds
 	copy.weaken_fraction = weaken_fraction
@@ -231,12 +328,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.corrupted_multiplier = corrupted_multiplier
 	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
-	copy.terrified_multiplier = terrified_multiplier
 	copy.armor_break_bonus = armor_break_bonus
 	copy.armor_break_seconds = armor_break_seconds
-	copy.distance_bonus = distance_bonus
-	copy.distance_origin = distance_origin
-	copy.distance_full = distance_full
 	copy.tip_multiplier = tip_multiplier
 	copy.tip_origin = tip_origin
 	copy.tip_start = tip_start
@@ -246,16 +339,29 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
 	copy.chain_range = chain_range
-	copy.prey_bonus = prey_bonus
-	copy.prey_count = prey_count
 	copy.pin_seconds = pin_seconds
 	copy.hook_seconds = hook_seconds
 	copy.hooked_multiplier = hooked_multiplier
-	copy.root_slowed_seconds = root_slowed_seconds
-	copy.root_window = root_window
 	copy.thorns = thorns
-	copy.mark_seconds_multiplier = mark_seconds_multiplier
+	copy.affinity = affinity
 	copy.source = source
+	copy.strong_against = strong_against
+	copy.strong_bonus = strong_bonus
+	copy.strong_spends = strong_spends
+	copy.crowd_growth = crowd_growth
+	copy.crowd_growth_max = crowd_growth_max
+	copy.twice_states = twice_states
+	copy.mark_uses = mark_uses
+	copy.ignores_resistance = ignores_resistance
+	copy.latches = latches
+	copy.mark_once = mark_once
+	copy.gathers = gathers
+	copy.center_reach = center_reach
+	copy.center_bonus = center_bonus
+	copy.unbalance_falls = unbalance_falls
+	copy.lodge_damage = lodge_damage
+	copy.lodge_max = lodge_max
+	copy.lodge_seconds = lodge_seconds
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

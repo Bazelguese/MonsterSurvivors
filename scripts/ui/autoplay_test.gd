@@ -10,8 +10,8 @@ extends Node
 ##   sulla riga) e la mira sui nemici, poi chiude il Focus e la coda parte;
 ## - lancia l'All-Out (Q) quando è pieno;
 ## - sceglie una carta del level-up (coi tasti 1-3) come dice --cards, e
-##   scrive quale (anche il potenziamento o l'alterazione); sceglie la passiva
-##   dell'evoluzione come dice --passive; se la firma nuova arriva coi posti
+##   scrive quale (anche il potenziamento o l'alterazione); evolvendo
+##   sceglie una strada a caso; se la firma nuova arriva coi posti
 ##   pieni, toglie la mossa di catalogo con meno potenziamenti (a caso con
 ##   --learn=random); tutto dopo aver lasciato le schermate a schermo un attimo;
 ## - alle proposte delle mosse (a livello, da obiettivo, carta "mossa nuova")
@@ -109,8 +109,6 @@ extends Node
 ##                                         mostro più indietro; first = sempre
 ##                                         la prima (com'era prima); random = a
 ##                                         caso
-##   --passive=random                      la passiva dell'evoluzione: random
-##                                         (senza l'opzione) o first (la prima)
 ##   --duel                                a 10:00 (o con --boss-at) si va al
 ##                                         duello vero (scenes/boss_duel_run.tscn)
 ##                                         con la squadra della partita, e lo
@@ -132,6 +130,7 @@ extends Node
 ## Nel pannello Output scrive cosa fa, col secondo: "[autoplay 23.4 s] ...".
 
 ## Numeri della sola prova (non del gioco).
+const MOVE_KEYS: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_Y]
 const DEFAULT_SQUAD: PackedStringArray = ["furetto", "medusa", "talpa"]
 const DEFAULT_CLASS: String = "specialista"
 ## Secondi di gioco fra un livello regalato e l'altro, con --fast-levels.
@@ -235,7 +234,6 @@ var _swap_refusals: int = 0
 var _goals_reached: int = 0
 var _learn_mode: String = "smart"  # smart, learn, replace, refuse, space, random
 var _card_mode: String = "smart"  # smart, first, random
-var _passive_mode: String = "random"  # random, first
 var _duel: bool = false
 var _boss_at: float = -1.0  # secondi di run; meno di zero = spento
 var _boss_pressed: bool = false
@@ -293,13 +291,13 @@ var _replaced_count: int = 0
 var _refused_count: int = 0
 var _monster_level: Dictionary = {}
 # Le carte proposte adesso (cards_offered della progressione) e cosa si è
-# preso: quante carte per genere, potenziamenti, alterazioni, passive.
+# preso: quante carte per genere, potenziamenti, alterazioni, strade.
 var _offer: Array[CardData] = []
 var _expected_card: CardData = null  # la carta che _pick_card sta per scegliere
 var _card_kinds: Dictionary = {}  # nome del genere -> quante
 var _upgrades_taken: PackedStringArray = PackedStringArray()
 var _alterations_taken: PackedStringArray = PackedStringArray()
-var _passives_taken: PackedStringArray = PackedStringArray()
+var _paths_taken: PackedStringArray = PackedStringArray()
 # I potenziamenti presi da ogni mossa in campo (technique_upgrades_changed,
 # nello stesso ordine di _techniques): per --learn=smart.
 var _upgrades: Array = []
@@ -386,11 +384,11 @@ func _ready() -> void:
 	_evolution.evolution_offered.connect(func(monster: int, _d: MonsterData, _f: int, _t: int, _h: String) -> void: _evolving_monster = monster)
 	_squad.technique_upgrades_changed.connect(func(upgrades: Array) -> void: _upgrades = upgrades)
 	# Medusa immortale: chi salva il domatore, e il salvataggio.
-	_squad.tamer_rescue_changed.connect(func(rescuer: int, _f: float, _e: float) -> void: _rescuer = rescuer)
+	_squad.tamer_rescue_changed.connect(func(rescuer: int, _f: float) -> void: _rescuer = rescuer)
 	_squad.tamer_saved.connect(_on_tamer_saved)
 	_tamer.damaged.connect(func(_amount: int) -> void: _last_damage = _elapsed)
 	_evolution_screen.signature_drop_picked.connect(func(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
-		_log("%s: la firma %s prende il posto di %s" % [_name_of(monster), signature.display_name, dropped.display_name]))
+		_log("%s: la firma %s prende il posto di %s" % [_name_of(monster), signature.display_name, dropped.display_name] if dropped != signature else "%s: la firma %s non entra" % [_name_of(monster), signature.display_name]))
 	_levels.level_changed.connect(_on_monster_level_changed)
 	_squad.techniques_ready.connect(_on_techniques)
 	_squad.techniques_changed.connect(_on_techniques)
@@ -459,8 +457,8 @@ func _ready() -> void:
 		("ogni %.1f s" % _fast_levels) if _fast_levels > 0.0 else "no", _focus_every,
 		("almeno %d (F2)" % _crowd) if _crowd > 0 else "della run",
 		"mortale" if _mortal else "immortale (solo in questa prova)"])
-	_log("scelte: mosse d'inizio %s, carte %s, passive %s, mosse proposte %s" % [
-		"/".join(_start_moves) if not _start_moves.is_empty() else "smart", _card_mode, _passive_mode, _learn_mode])
+	_log("scelte: mosse d'inizio %s, carte %s, mosse proposte %s" % [
+		"/".join(_start_moves) if not _start_moves.is_empty() else "smart", _card_mode, _learn_mode])
 	if _pact:
 		_log("patto acceso: offerta %s, lascia %s" % [
 			str(_pact_offer) if _pact_offer > 0 else "a caso",
@@ -520,8 +518,6 @@ func _read_args() -> void:
 			_learn_mode = arg.trim_prefix("--learn=").to_lower()
 		elif arg.begins_with("--cards="):
 			_card_mode = arg.trim_prefix("--cards=").to_lower()
-		elif arg.begins_with("--passive="):
-			_passive_mode = arg.trim_prefix("--passive=").to_lower()
 		elif arg.begins_with("--pact-slot="):
 			_pact = true
 			_pact_slot = clampi(arg.trim_prefix("--pact-slot=").to_int(), 0, 6)
@@ -634,7 +630,7 @@ func _choose_squad() -> void:
 
 
 # Le mosse d'inizio del mostro index del roster, coi tasti della schermata:
-# A / D fino al mostro, poi Q E R F per lasciare quelle che non servono e
+# A / D fino al mostro, poi Q E R F T Y per lasciare quelle che non servono e
 # prendere quelle chieste. spec: "-" o vuoto = le prime (non tocca niente),
 # "random" = a caso, "smart" = sensate (_smart_start_moves), altrimenti nomi
 # uniti da "+".
@@ -664,7 +660,7 @@ func _choose_start_moves(index: int, spec: String) -> void:
 		if wanted.size() < count:
 			push_warning("Autoplay: per %s servono %d mosse, restano le prime" % [_select.roster.monsters[index].name_at(0), count])
 			return
-	var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+	var keys: Array[Key] = MOVE_KEYS
 	for step: int in 3:
 		if _select.current_monster() == index:
 			break
@@ -726,8 +722,8 @@ func _roster_index(roster: RosterData, wanted: String) -> int:
 	return -1
 
 
-# Carte del level-up e passive dell'evoluzione: un attimo a schermo, poi la
-# prima. Prima, se c'è, la proposta delle mosse a livello (sta sopra).
+# Carte del level-up ed evoluzione (strada, firma): un attimo a schermo, poi si
+# sceglie. Prima, se c'è, la proposta delle mosse a livello (sta sopra).
 func _handle_screens() -> void:
 	_busy = true
 	_release_moves()
@@ -736,8 +732,8 @@ func _handle_screens() -> void:
 			await _handle_learning()
 		elif _evolution_open:
 			await _wait(EVOLUTION_SHOW_SECONDS)
-			if _evolution_open and not _learning_open and _evolution_screen.shown_page() == "passive":
-				await _pick_passive()
+			if _evolution_open and not _learning_open and _evolution_screen.shown_page() in ["strada", "continua"]:
+				await _pick_path()
 				await _wait(0.4)
 				# La firma coi posti pieni: quale mossa lascia il posto.
 				while _evolution_open and _evolution_screen.shown_page() == "firma":
@@ -842,20 +838,19 @@ func _card_kind_name(card: CardData) -> String:
 	return "numero di una mossa"
 
 
-# La passiva dell'evoluzione, come dice --passive (tasti 1-2), e una riga.
-func _pick_passive() -> void:
+# La strada dell'evoluzione, a caso (senza strade c'è solo "Continua"), e una riga.
+func _pick_path() -> void:
 	var cards: PackedStringArray = _evolution_screen.shown_cards()
-	var count: int = maxi(cards.size() - 1, 1)
-	var index: int = randi() % count if _passive_mode == "random" else 0
-	# Il nome della passiva: la prima riga della carta che non è il tasto "[1]".
+	var index: int = randi() % maxi(cards.size() - 1, 1)
+	# Il nome della strada: la prima riga della fascia che non è il tasto "[1]".
 	var title: String = "?"
 	if index + 1 < cards.size():
 		for line: String in cards[index + 1].split(" | "):
 			if not line.begins_with("["):
 				title = line
 				break
-	_passives_taken.append("%s: %s" % [_name_of(_evolving_monster), title])
-	_log("passiva (%s) per %s: %s" % [_passive_mode, _name_of(_evolving_monster), title])
+	_paths_taken.append("%s: %s" % [_name_of(_evolving_monster), title])
+	_log("strada per %s: %s" % [_name_of(_evolving_monster), title])
 	await _key(KEY_1 + index)
 
 
@@ -1329,7 +1324,7 @@ func _choose_recruit_moves(slot: int) -> String:
 			order.append(c)
 		order.shuffle()
 		var wanted: Array[int] = order.slice(0, _pact_screen.move_pick_count())
-		var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+		var keys: Array[Key] = MOVE_KEYS
 		for c: int in mini(choices.size(), keys.size()):
 			if _pact_screen.picked_moves().has(choices[c]) and not wanted.has(c):
 				await _key(keys[c])
@@ -1635,7 +1630,7 @@ func _report() -> void:
 	_log("carte (--cards=%s): %s" % [_card_mode, ", ".join(kinds) if not kinds.is_empty() else "nessuna"])
 	_log("potenziamenti presi: %s" % ("; ".join(_upgrades_taken) if not _upgrades_taken.is_empty() else "nessuno"))
 	_log("alterazioni prese: %s" % ("; ".join(_alterations_taken) if not _alterations_taken.is_empty() else "nessuna"))
-	_log("passive dell'evoluzione (--passive=%s): %s" % [_passive_mode, "; ".join(_passives_taken) if not _passives_taken.is_empty() else "nessuna"])
+	_log("strade dell'evoluzione: %s" % ("; ".join(_paths_taken) if not _paths_taken.is_empty() else "nessuna"))
 	_log("mosse in campo: %s" % _moves_now())
 	for line: String in _links.report():
 		_log(line)

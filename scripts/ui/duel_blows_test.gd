@@ -163,7 +163,7 @@ func _check_promises() -> void:
 		_gesture = kind[0]
 		_scattered = kind[1]
 		var wrong: PackedStringArray = []
-		var moves: Array[TechniqueData] = _all_moves()
+		var moves: Array[TechniqueData] = _helping_moves()
 		for move: TechniqueData in moves:
 			for low: bool in [false, true]:
 				_start(move.resource_path.trim_prefix("res://data/moves/").trim_suffix(".tres"), kind[2], kind[3])

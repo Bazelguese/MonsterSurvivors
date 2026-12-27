@@ -5,6 +5,7 @@ extends LinksTest
 ## campo e due in riserva. Con -- --quit-at-end fa i controlli e si chiude; senza, si
 ## gioca come sempre coi colpi legati accesi.
 
+const WILDFIRE: TechniqueData = preload("res://data/moves/fire/wildfire.tres")
 const LAVA_FLOW: TechniqueData = preload("res://data/moves/fire/lava_flow.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
@@ -14,7 +15,7 @@ const FOUR_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER, KEY
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 141
+const EXPECTED: int = 139
 
 var _wheel: TechniqueWheel
 var _cut_in: FocusCutIn
@@ -682,7 +683,7 @@ func _check_presentation() -> void:
 	await _fire()
 
 
-# Ricarica una volta e mezza più lunga, anche con Voltaggio elevato e Ritorno.
+# Ricarica una volta e mezza più lunga, anche con Ritorno.
 func _check_recharge() -> void:
 	_team()
 	var full: float = _live(FLARE).cooldown
@@ -729,17 +730,17 @@ func _check_recall() -> void:
 	await _until(func() -> bool: return _launches.size() == 2)
 	_check(_numbers[1].left == 0.0, "diventata ultima per un KO: pronta subito", _numbers[1].left)
 	_squad.on_monster_revived(2, true)
-	# Con Overclock armato: la sua carica resta per la prossima.
+	# Con Overclock armato: la usa la prima mossa che parte.
 	_squad._overclock_charges = 1
 	_squad._overclock_left = 1000.0
 	await _open()
 	_confirm([FLARE])
 	await _fire()
-	_check(_numbers[0].left == 0.0 and _squad._overclock_charges == 1, "Overclock non si spreca su una mossa richiamata", _squad._overclock_charges)
+	_check(_numbers[0].left == 0.0 and _squad._overclock_charges == 0, "Overclock vale anche su una mossa richiamata: parte due volte", _squad._overclock_charges)
 	await _open()
 	_confirm([SKYBOLT])
 	await _fire()
-	_check(_squad._cooldown_left[_slot(SKYBOLT)] == 0.0 and _squad._overclock_charges == 0, "e ricarica la mossa dopo")
+	_check(_squad._cooldown_left[_slot(SKYBOLT)] > 0.0, "e la mossa dopo riparte con la sua ricarica")
 	_give(1, [OVERCLOCK])
 	_gem(OVERCLOCK, GEM.RECALL)
 	await _open()
@@ -748,49 +749,34 @@ func _check_recall() -> void:
 	_check(_squad._overclock_charges == 1 and _numbers[0].left == 0.0, "Overclock con Richiamo si arma lo stesso", _squad._overclock_charges)
 	_squad._overclock_charges = 0
 	_squad._overclock_left = 0.0
-	# Voltaggio elevato: ricarica più lunga, ma Richiamo vince.
-	var voltage: PassiveData = PassiveData.new()
-	voltage.effect = PassiveData.Effect.HIGH_VOLTAGE
-	voltage.cooldown_increase = 0.5
-	_squad.set_passive(LEMUR, voltage)
-	_give(LEMUR, [CAN_OPENER])
-	full = _live(CAN_OPENER).cooldown
-	for id: MoveGemData.Id in [GEM.LONG_THREAD, GEM.RECALL]:
-		_gem(CAN_OPENER, id)
-		_squad._battery[LEMUR] = _squad.monsters[LEMUR].battery_sparks
-		await _open()
-		_confirm([CAN_OPENER])
-		await _fire()
-		var times: float = 2.25 if id == GEM.LONG_THREAD else 0.0
-		_check(_near(_numbers[0].left, full * times), "Voltaggio elevato con %s: ricarica per %s" % ["Filo lungo" if times > 0.0 else "Richiamo", times], _numbers[0].left / full)
-	_squad.set_passive(LEMUR, null)
 
 
 # Meno danno, solo per quel lancio.
 func _check_damage() -> void:
-	# Lava Flow alla medusa: non ha un contatore che le cambi il danno.
+	# Wildfire alla medusa: non ha un contatore che le cambi il danno. Al lancio fa
+	# il primo scatto della sua area.
 	_give(0, [SKYBOLT, FLARE])
-	_give(1, [LAVA_FLOW])
+	_give(1, [WILDFIRE])
 	_give(2, [NEEDLESTORM])
 	_give(3, [SIROCCO])
 	_enemies(_ring(_at(6.0), 3))
-	var hit: float = _live(LAVA_FLOW).damage
-	var burn: float = _live(LAVA_FLOW).damage_per_second
+	var hit: float = _live(WILDFIRE).damage
+	var burn: float = _live(WILDFIRE).damage_per_second
 	var strike: float = 0.0  # il primo colpo senza gemma, coi bonus di classe
 	for id: MoveGemData.Id in [GEM.NONE, GEM.STUBBORN, GEM.RELAY]:
 		var share: float = {GEM.NONE: 1.0, GEM.STUBBORN: 0.75, GEM.RELAY: 0.5}[id]
-		_gem(LAVA_FLOW, id)
+		_gem(WILDFIRE, id)
 		await _open()
-		_confirm([LAVA_FLOW, SKYBOLT])
+		_confirm([WILDFIRE, SKYBOLT])
 		await _fire()
 		_check(_near(_numbers[0].damage, hit * share) and _near(_numbers[0].dps, burn * share), "danno e danno al secondo per %s" % share, _numbers[0])
-		var strikes: Array = _damages.filter(func(line: Dictionary) -> bool: return line.live == _live(LAVA_FLOW))
+		var strikes: Array = _damages.filter(func(line: Dictionary) -> bool: return line.live == _live(WILDFIRE))
 		var struck: float = strikes[0].damage if not strikes.is_empty() else -1.0
 		if id == GEM.NONE:
 			strike = struck
 		_check(strike > 0.0 and _near(struck, strike * share), "il colpo che arriva per %s" % share, [struck, strike])
 		_check(_near(_numbers[1].damage, _live(SKYBOLT).damage), "la mossa dopo fa il suo danno intero")
-		_check(_live(LAVA_FLOW).damage == hit and _live(LAVA_FLOW).damage_per_second == burn, "finito il lancio ha il danno di prima")
+		_check(_live(WILDFIRE).damage == hit and _live(WILDFIRE).damage_per_second == burn, "finito il lancio ha il danno di prima")
 	# Testarda paga anche dove il suo carattere varrebbe comunque.
 	_gem(FLARE, GEM.STUBBORN)
 	await _open()
@@ -859,10 +845,12 @@ func _check_shown_numbers() -> void:
 		var presented: float = _cut_in.shown_numbers(0)["damage"]
 		await _fire()
 		var real: Dictionary = _numbers[0]
-		var words: Array = ["Danno %s" % TechniqueInfo._number(real.damage), "ricarica %s s" % TechniqueInfo._number(real.left)]
+		var words: Array = ["ricarica %s s" % TechniqueInfo._number(real.left)]
+		if real.damage > 0.0:
+			words.append("Danno %s" % TechniqueInfo._number(real.damage))
 		if real.dps > 0.0:
 			words.append("%s al secondo" % TechniqueInfo._number(real.dps))
-		_check(words.all(func(word: String) -> bool: return listed.has(word) and aimed.has(word)) and _near(presented, real.damage), "%s con %s: lista, mira e presentazione scrivono i numeri del lancio" % [move.display_name, _gem_file(case[2]).display_name], [words, listed, aimed, presented])
+		_check(words.all(func(word: String) -> bool: return listed.has(word) and aimed.has(word)) and _near(presented, real.damage if real.damage > 0.0 else real.dps), "%s con %s: lista, mira e presentazione scrivono i numeri del lancio" % [move.display_name, _gem_file(case[2]).display_name], [words, listed, aimed, presented])
 
 
 # Le gemme vere arrivano alla raffica del passo L4.
@@ -907,7 +895,7 @@ func _check_follow() -> void:
 	_gem(CAN_OPENER, GEM.RELAY)
 	_check(_squad.monsters[2].stage_signature_moves(1) == [UNDERMINE] and _squad.moves_of(2).size() == 4, "la talpa ha i posti pieni e una firma in arrivo")
 	_squad.on_signature_drop_chosen(2, UNDERMINE, CAN_OPENER)
-	_squad.on_stage_change_requested(2, 1, null)
+	_squad.on_stage_change_requested(2, 1)
 	_check(_parallel() and _slot(UNDERMINE) != -1 and _slot(CAN_OPENER) == -1 and _gem_on(UNDERMINE) == GEM.NONE, "evolvendo la mossa sostituita perde la gemma", _gem_on(UNDERMINE))
 	_check(_gem_on(BALL) == GEM.DOUBLE and _gem_on(FLARE) == GEM.LOAN and _gem_on(SKYBOLT) == GEM.MIRROR, "le altre la tengono")
 	# Una gemma anche sulla firma; una nuova prende il posto della vecchia.

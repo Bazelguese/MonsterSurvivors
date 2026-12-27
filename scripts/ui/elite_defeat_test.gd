@@ -230,7 +230,7 @@ func _test_defeat() -> void:
 	# Il furetto allo stadio 2: così l'impresa (colpo finale a un élite) conta.
 	_evolution.on_monster_level_changed(FURETTO, furetto.stages[1].evolution_level, 0.0, 1.0)
 	await _until(func() -> bool: return not _offers.is_empty())
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 	await _frames(2)
 	var interval_before: float = kind.elite_attack_interval
 	kind.elite_attack_interval = TEST_INTERVAL
@@ -383,7 +383,7 @@ func _test_defeat() -> void:
 	_check(group_3, "in tutti gli 8 s non ha attaccato: né tecniche né contatto", not attacked and is_zero_approx(touched), "tecniche %s, contatto %.1f" % [attacked, touched])
 	_check(group_3, "a terra non si è mosso, anche se non è inchiodato", feet_late.distance_to(feet) <= STILL_SLACK and body.distance_to(lying.get("pos", Vector2.INF)) <= STILL_SLACK, "da %s a %s" % [feet, feet_late])
 	kind.elite_attack_interval = interval_before
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 	await _frames(2)
 
 

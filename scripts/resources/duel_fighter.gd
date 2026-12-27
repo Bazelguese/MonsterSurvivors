@@ -17,6 +17,8 @@ extends Resource
 ## La meccanica della sua linea a fine partita, da 0 (vuota) a 1 (piena): nel
 ## duello diventa tacche in proporzione.
 @export_range(0.0, 1.0, 0.01) var line_share: float = 0.0
+## La sua passiva, una per tutta la partita (DuelPassives).
+@export var passive: PassiveData
 
 @export_group("Vita dei mostri")
 ## Vita dei mostri (passo V9): la vita massima e quella che aveva a 10:00
@@ -28,3 +30,36 @@ extends Resource
 ## Che parte del danno tolgono Difesa e Difesa magica (MonsterStatsConfig.defense_share).
 @export var defense_cut: float = 0.0
 @export var magic_cut: float = 0.0
+
+@export_group("Le dieci statistiche")
+## Quanto vale adesso ogni statistica (50 = la media), in ordine di
+## MonsterData.Stat: le manda la partita. Vuoto (squadre scritte a mano, scala
+## vecchia) = nel duello contano solo Potenza, vita e difese.
+@export var values: PackedFloat32Array = PackedFloat32Array()
+
+
+## Lo stesso mostro come sarebbe in partita a questo livello, allenato dalle mosse che
+## ha e con la strada della sua indole a ogni evoluzione: per le squadre scritte a mano.
+func grown(stats: MonsterStatsConfig, level: int, slots: int = 4) -> DuelFighter:
+	var out: DuelFighter = duplicate() as DuelFighter
+	var trained: PackedInt32Array = PackedInt32Array()
+	var fitted: Array[TechniqueData] = []
+	for move: TechniqueData in moves:
+		trained.append(move.trains)
+		# Come in partita: Assalto e le mosse del corpo hanno l'elemento di chi le usa.
+		fitted.append(move.fitted_to(monster, stage - 1))
+	out.moves = fitted
+	var gained: PackedFloat32Array = stats.points_of_level(monster, trained, slots)
+	var path: GrowthPathData = stats.path_of_nature(monster)
+	var now: PackedFloat32Array = PackedFloat32Array()
+	for stat: int in gained.size():
+		var value: float = stats.start_value(monster, stat as MonsterData.Stat) + gained[stat] * maxi(level - 1, 0) + stats.stage_points * (stage - 1)
+		if path != null and path.has(stat):
+			value += stats.path_points * (stage - 1)
+		now.append(value)
+	out.values = now
+	out.power_multiplier = stats.multiplier_at(now[MonsterData.Stat.POWER])
+	out.max_life = stats.wide_life(stats.multiplier_at(now[MonsterData.Stat.LIFE]))
+	out.defense_cut = stats.wide_defense_share(stats.multiplier_at(now[MonsterData.Stat.DEFENSE]))
+	out.magic_cut = stats.wide_defense_share(stats.multiplier_at(now[MonsterData.Stat.MAGIC_DEFENSE]))
+	return out

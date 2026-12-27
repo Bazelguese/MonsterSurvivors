@@ -86,6 +86,7 @@ tamer = NodePath("../Tamer")
 [connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
 [connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
 [connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
+[connection signal="enemies_defeated_by" from="Horde" to="CombatSystem" method="on_enemies_defeated_by"]
 [connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
 [connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]

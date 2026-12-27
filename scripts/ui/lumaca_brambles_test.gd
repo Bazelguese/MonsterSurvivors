@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Fan allo stadio 3) e con Bramble Patch e Spore Burst (set_start_moves).
 ## Controlla:
 ## 1. i dati: i numeri della crescita, Unfurl che strappa, Frond Fan che fa
-##    crescere, Radici profonde e Fiori di spine (al posto di Corsa verde),
+##    crescere, Radici profonde,
 ##    l'obiettivo "rovi al massimo" → Flytrap, le righe della lista del Focus;
 ## 2. un pezzo di scia che cresce: gradini nei tempi giusti, punture e
 ##    larghezza che crescono, i ciuffi disegnati che crescono, poi sparisce;
@@ -17,14 +17,11 @@ extends CanvasLayer
 ## 6. Radici profonde: chi è sui suoi rovi resta inchiodato; chi è indebolito
 ##    da un suo colpo che non è un rovo (Spore Burst) vola via, e anche chi è
 ##    stato sui rovi ma non più da un po'; senza la passiva volano via tutti;
-## 7. Fiori di spine: i rovi al massimo mettono un fiore; il primo nemico che
-##    lo calpesta lo fa scoppiare sui vicini; se nessuno lo calpesta
-##    appassisce; al massimo count fiori; senza la passiva niente fiori;
-## 8. stadio 3, Frond Fan: i rovi che le foglie toccano vanno al massimo,
+## 7. stadio 3, Frond Fan: i rovi che le foglie toccano vanno al massimo,
 ##    quelli lontani no; lungo ogni foglia nascono rovi già cresciuti; con
 ##    Radici profonde il Frond Fan non inchioda chi lei ha solo indebolito
 ##    (l'errore di prima), ma inchioda chi è sui suoi rovi;
-## 9. il tempo: 300 nemici e tanti rovi e fiori, quanto costano rovi e disegno.
+## 8. il tempo: 300 nemici e tanti rovi, quanto costano rovi e disegno.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Rovi della lumaca: tutto come previsto (N controlli)." oppure cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
@@ -33,8 +30,8 @@ extends CanvasLayer
 ## servono (fermi), e la scia della lumaca non si posa da sola: i pezzi di
 ## scia li posa la prova (con il colpo vero della lumaca), dove e quando servono.
 ##
-## -- --pose=1: la lumaca allo stadio 2 con Fiori di spine che gira e lascia
-## la scia fra i nemici (si vedono i rovi crescere e i fiori); --pose=2:
+## -- --pose=1: la lumaca allo stadio 2 che gira e lascia la scia fra i nemici
+## (si vedono i rovi crescere); --pose=2:
 ## stadio 3, Frond Fan e Unfurl ripetuti fra i rovi.
 
 const LUMACA: int = 0
@@ -71,11 +68,10 @@ const PUSH_WAIT: float = 0.35
 const FREEZE_SECONDS: float = 6.0
 ## Frond Fan: i nemici sulle strade delle foglie a tanto da lei.
 const FAN_DISTANCE: float = 4.2
-## Il tempo: quanti nemici, pezzi di scia e fiori, quante volte si misura, e
-## quanto può costare al massimo un giro di rovi e fiori e uno di disegno (ms).
+## Il tempo: quanti nemici e pezzi di scia, quante volte si misura, e
+## quanto può costare al massimo un giro di rovi e uno di disegno (ms).
 const PERF_ENEMIES: int = 300
 const PERF_PIECES: int = 80
-const PERF_FLOWERS: int = 6
 const PERF_ROUNDS: int = 60
 const PERF_MAX_MS: float = 1.0
 
@@ -112,8 +108,6 @@ var _grown: Array = []  # [frame, tempo, id, forma, a, b, misura, gradino, gradi
 var _removed: Array = []  # [frame, tempo, id, strappato]
 var _maxed: Array = []  # [frame, tempo, mostro]
 var _stripped: Array = []  # [frame, mostro, quanti, crescita]
-var _blooms: Array = []  # [frame, tempo, id, centro]
-var _gone: Array = []  # [frame, tempo, id, scoppiato]
 var _goals: Array = []  # [frame, mostro, riga]
 var _reported: Array = []  # [frame, punto, danno]
 
@@ -149,8 +143,6 @@ func _ready() -> void:
 	combat.bramble_removed.connect(func(id: int, stripped: bool) -> void: _removed.append([Engine.get_process_frames(), _time, id, stripped]))
 	combat.brambles_maxed.connect(func(source: int) -> void: _maxed.append([Engine.get_process_frames(), _time, source]))
 	combat.brambles_stripped.connect(func(source: int, count: int, growth: float) -> void: _stripped.append([Engine.get_process_frames(), source, count, growth]))
-	combat.flower_bloomed.connect(func(id: int, center: Vector2, _seconds: float, _color: Color) -> void: _blooms.append([Engine.get_process_frames(), _time, id, center]))
-	combat.flower_gone.connect(func(id: int, popped: bool) -> void: _gone.append([Engine.get_process_frames(), _time, id, popped]))
 	horde.enemies_hit.connect(_on_enemies_hit)
 	moves.goal_reached.connect(func(monster: int, entry: MoveEntry) -> void: _goals.append([Engine.get_process_frames(), monster, entry]))
 	evolution.evolution_offered.connect(func(_monster: int, _monster_data: MonsterData, _from: int, _to: int, _how: String) -> void: _offered = true)
@@ -194,7 +186,6 @@ func _run() -> void:
 	await _evolve_to(1)
 	await _test_deep_roots(true)
 	await _test_deep_roots(false)
-	await _test_flowers()
 	await _evolve_to(2)
 	await _test_fan()
 	await _test_fan_roots()
@@ -223,10 +214,8 @@ func _test_data() -> void:
 	_check(group, "la scia (%.1f s a terra) arriva al massimo prima di sparire" % _data.base_trail_seconds, _data.base_trail_seconds > _data.bramble_grow_seconds, "")
 	_check(group, "Unfurl strappa i rovi: danno fino a x%.1f e spinta fino a x%.1f" % [1.0 + UNFURL.strip_damage_bonus, 1.0 + UNFURL.strip_knockback_bonus], UNFURL.strips_brambles and UNFURL.strip_damage_bonus > 0.0 and UNFURL.strip_knockback_bonus > 0.0 and not UNFURL.grows_brambles, "")
 	_check(group, "Frond Fan fa crescere i rovi dove passa e ne fa nascere di già cresciuti (a %.0f%%)" % (FROND_FAN.bramble_start_growth * 100.0), FROND_FAN.grows_brambles and not FROND_FAN.strips_brambles and FROND_FAN.bramble_seconds > 0.0 and FROND_FAN.bramble_width > 0.0 and FROND_FAN.bramble_damage_per_second > 0.0 and FROND_FAN.bramble_start_growth > 0.0, "")
-	var stage_2: StageData = _data.stages[1]
-	var roots: PassiveData = stage_2.passives[0]
-	var flowers: PassiveData = stage_2.passives[1]
-	_check(group, "stadio 2: Radici profonde (sui suoi rovi da meno di %.1f s) e Fiori di spine al posto di Corsa verde" % roots.interval, roots.effect == PassiveData.Effect.DEEP_ROOTS and roots.interval > 0.0 and flowers.display_name == "Fiori di spine" and flowers.effect == PassiveData.Effect.THORN_FLOWERS and flowers.count > 0 and flowers.seconds > 0.0 and flowers.width > 0.0 and flowers.radius > 0.0 and flowers.damage > 0.0, "%s, %s" % [roots.display_name, flowers.display_name])
+	var roots: PassiveData = _data.passives[0]
+	_check(group, "la prima passiva è Radici profonde (sui suoi rovi da meno di %.1f s, inchiodato per %.1f)" % [roots.interval, roots.seconds], roots.effect == PassiveData.Effect.DEEP_ROOTS and roots.interval > 0.0 and roots.seconds > 0.0, roots.display_name)
 	_check(group, "l'obiettivo \"rovi al massimo %d volte\" → Flytrap si conta (Flytrap ha il suo file dal passo M24)" % _goal_entry.goal_count if _goal_entry != null else "c'è l'obiettivo dei rovi al massimo", _goal_entry != null and _goal_entry.planned_name == "Flytrap" and _goal_entry.move == FLYTRAP and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.BRAMBLES_MAXED), "")
 	var unfurl_text: String = TechniqueInfo.describe(_techniques[_slot_of_move(LUMACA, UNFURL)]) if _slot_of_move(LUMACA, UNFURL) != -1 else ""
 	var fan_text: String = TechniqueInfo.describe(FROND_FAN)
@@ -307,7 +296,7 @@ func _test_patch() -> void:
 	for k: int in events.size():
 		ok = ok and events[k][7] == k and (events[k][4] as Vector2).distance_to(launch[2]) < SAME_POINT and _near(events[k][6], technique.radius * lerpf(1.0, _data.bramble_max_size_multiplier, float(k) / steps))
 	_check(group, "il cerchio attorno a lei cresce come la scia (raggio %.2f fino a x%.1f)" % [technique.radius, _data.bramble_max_size_multiplier], ok, "%d gradini" % events.size())
-	var tick: float = technique.damage_per_second * CombatSystem.BURN_TICK
+	var tick: float = technique.damage_per_second  # per unità di strada
 	var stings: Array = _areas.filter(func(h: Array) -> bool: return h[0] > launch[4] and (h[2] as Vector2).distance_to(launch[2]) < SAME_POINT and (h[5] as AttackInfo).thorns and (h[5] as AttackInfo).technique == technique)
 	var stings_ok: bool = stings.size() >= 10
 	for h: Array in stings:
@@ -410,7 +399,7 @@ func _unfurl_case(group: String, slot: int, technique: TechniqueData, fresh: int
 # indebolito da Spore Burst (un suo colpo che non è un rovo), C stato su un
 # suo rovo che è sparito da più di interval secondi. Poi Unfurl li spinge.
 func _test_deep_roots(with: bool) -> void:
-	var roots: PassiveData = _data.stages[1].passives[0]
+	var roots: PassiveData = _data.passives[0]
 	var group: String = roots.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
 	squad.set_passive(LUMACA, roots if with else null)
@@ -451,79 +440,7 @@ func _test_deep_roots(with: bool) -> void:
 	await _clear()
 
 
-# --- 7. Fiori di spine -------------------------------------------------------------
-
-func _test_flowers() -> void:
-	var flowers: PassiveData = _data.stages[1].passives[1]
-	var group: String = flowers.display_name
-	_current = group
-	squad.set_passive(LUMACA, flowers)
-	var origin: Vector2 = _lumaca_world() + _away_from_tamer() * 4.0
-	var side: Vector2 = _away_from_tamer().orthogonal()
-	var blooms_before: int = _blooms.size()
-	var piece: Array = _drop_piece(origin - side * PIECE_LENGTH * 0.5, origin + side * PIECE_LENGTH * 0.5, PIECE_SECONDS)
-	await _wait(_data.bramble_grow_seconds + 0.15)
-	var blooms: Array = _blooms.slice(blooms_before)
-	var maxed_at: Array = _grown.filter(func(g: Array) -> bool: return g[2] == piece[0] and g[7] == _data.bramble_growth_steps)
-	_check(group, "arrivato al massimo, il rovo mette un fiore nel suo mezzo, nello stesso frame", blooms.size() == 1 and not maxed_at.is_empty() and blooms[0][0] == maxed_at[0][0] and (blooms[0][3] as Vector2).distance_to(origin) < SAME_POINT, "%d fiori" % blooms.size())
-	_check(group, "il fiore si vede", view.flower_count() == 1, "%d fiori a schermo" % view.flower_count())
-	if blooms.size() != 1:
-		squad.set_passive(LUMACA, null)
-		await _clear()
-		return
-	var id: int = blooms[0][2]
-	# Due nemici fermi: uno vicino (dentro lo scoppio, fuori da dove scatta),
-	# uno lontano; nessuno lo calpesta.
-	var near_at: Vector2 = origin + _away_from_tamer() * (flowers.width + 0.9)
-	var far_at: Vector2 = origin + _away_from_tamer() * (flowers.radius + 1.5)
-	var placed: PackedInt32Array = _place([near_at, far_at])
-	await _wait(0.5)
-	_check(group, "finché nessuno lo calpesta resta", _gone.filter(func(g: Array) -> bool: return g[2] == id).is_empty(), "")
-	var frame: int = Engine.get_process_frames()
-	_place([origin + _away_from_tamer() * 0.2])
-	await _wait(0.2)
-	var gone: Array = _gone.filter(func(g: Array) -> bool: return g[2] == id)
-	var burst: Array = _areas.filter(func(h: Array) -> bool: return h[0] >= frame and h[1] == TechniqueData.Shape.CIRCLE and (h[2] as Vector2).distance_to(origin) < SAME_POINT and _near(h[4], flowers.radius))
-	var attack: AttackInfo = burst[0][5] if burst.size() == 1 else null
-	_check(group, "il primo nemico che lo calpesta lo fa scoppiare: %.0f di Natura entro %.1f, della lumaca" % [flowers.damage, flowers.radius], gone.size() == 1 and gone[0][3] and attack != null and _near(attack.damage, flowers.damage) and attack.source == LUMACA and attack.attack_type == _data.primary_type, "%d scoppi" % burst.size())
-	var hit_near: bool = burst.size() == 1 and _was_hit(horde._pos[placed[0]], burst[0][0], flowers.damage)
-	var hit_far: bool = burst.size() == 1 and _was_hit(horde._pos[placed[1]], burst[0][0], flowers.damage)
-	_check(group, "la pioggia di spine prende il vicino, non il lontano", hit_near and not hit_far, "vicino %s, lontano %s" % [hit_near, hit_far])
-	await _wait(0.5)
-	_check(group, "scoppiato, a schermo non c'è più", view.flower_count() == 0, "%d fiori" % view.flower_count())
-	await _clear()
-	# Un fiore che nessuno calpesta appassisce dopo seconds.
-	blooms_before = _blooms.size()
-	_drop_piece(origin - side * PIECE_LENGTH * 0.5, origin + side * PIECE_LENGTH * 0.5, flowers.seconds + _data.bramble_grow_seconds + 1.0)
-	await _wait(_data.bramble_grow_seconds + 0.15)
-	blooms = _blooms.slice(blooms_before)
-	if blooms.size() == 1:
-		var born: float = blooms[0][1]
-		await _wait(flowers.seconds + 0.2)
-		var wilted: Array = _gone.filter(func(g: Array) -> bool: return g[2] == blooms[0][2])
-		_check(group, "se nessuno lo calpesta appassisce dopo %.0f s" % flowers.seconds, wilted.size() == 1 and not wilted[0][3] and absf(wilted[0][1] - born - flowers.seconds) <= TIME_TOLERANCE, "%s" % str(wilted))
-	else:
-		_check(group, "un altro tratto al massimo, un altro fiore", false, "%d fiori" % blooms.size())
-	await _clear()
-	# Al massimo count fiori insieme: il più vecchio sparisce.
-	var gone_before: int = _gone.size()
-	blooms_before = _blooms.size()
-	for k: int in flowers.count + 1:
-		combat._bloom(origin + side * k, LUMACA, flowers)
-	var made: Array = _blooms.slice(blooms_before)
-	var dropped: Array = _gone.slice(gone_before)
-	_check(group, "al massimo %d fiori insieme: con uno in più sparisce il più vecchio" % flowers.count, made.size() == flowers.count + 1 and dropped.size() == 1 and dropped[0][2] == made[0][2] and not dropped[0][3] and combat._flowers.size() == flowers.count, "%d nati, %d spariti" % [made.size(), dropped.size()])
-	await _clear()
-	# Senza la passiva niente fiori.
-	squad.set_passive(LUMACA, null)
-	blooms_before = _blooms.size()
-	_drop_piece(origin, origin + side * PIECE_LENGTH, PIECE_SECONDS)
-	await _wait(_data.bramble_grow_seconds + 0.2)
-	_check(group + " (senza)", "i rovi al massimo non mettono fiori", _blooms.size() == blooms_before, "%d fiori" % (_blooms.size() - blooms_before))
-	await _clear()
-
-
-# --- 8. Frond Fan ------------------------------------------------------------------
+# --- 7. Frond Fan ------------------------------------------------------------------
 
 func _test_fan() -> void:
 	var group: String = "Frond Fan"
@@ -575,7 +492,7 @@ func _test_fan() -> void:
 # lei ha solo indebolito con Spore Burst (prima sì: era l'errore), e inchioda
 # E2, che è sui suoi rovi. Ognuno sulla strada di una foglia sola.
 func _test_fan_roots() -> void:
-	var roots: PassiveData = _data.stages[1].passives[0]
+	var roots: PassiveData = _data.passives[0]
 	var group: String = "Frond Fan con %s" % roots.display_name
 	_current = group
 	squad.set_passive(LUMACA, roots)
@@ -611,32 +528,26 @@ func _test_fan_roots() -> void:
 	await _clear()
 
 
-# --- 9. Il tempo -------------------------------------------------------------------
+# --- 8. Il tempo -------------------------------------------------------------------
 
 func _test_time() -> void:
 	var group: String = "tempo a frame"
 	_current = group
-	var flowers: PassiveData = _data.stages[1].passives[1]
-	squad.set_passive(LUMACA, flowers)
 	horde.spawn(PERF_ENEMIES, 0)
 	var origin: Vector2 = _lumaca_world()
 	for k: int in PERF_PIECES:
 		var at: Vector2 = origin + Vector2.from_angle(k * 0.4) * (2.0 + k * 0.1)
 		_drop_piece(at, at + Vector2(PIECE_LENGTH, 0.0), PIECE_SECONDS)
-	for k: int in PERF_FLOWERS:
-		combat._bloom(origin + Vector2(30.0 + k, 30.0), LUMACA, flowers)
 	await _wait(0.3)
 	var start: int = Time.get_ticks_usec()
 	for k: int in PERF_ROUNDS:
 		combat._update_brambles(0.0)
-		combat._update_flowers(0.0)
 	var logic_ms: float = (Time.get_ticks_usec() - start) / 1000.0 / PERF_ROUNDS
 	start = Time.get_ticks_usec()
 	for k: int in PERF_ROUNDS:
 		view._process(0.0)
 	var draw_ms: float = (Time.get_ticks_usec() - start) / 1000.0 / PERF_ROUNDS
-	_check(group, "con %d nemici, %d pezzi di scia e %d fiori: rovi e fiori costano meno di %.1f ms a frame, il disegno anche" % [horde._count, combat._brambles.size(), combat._flowers.size(), PERF_MAX_MS], logic_ms < PERF_MAX_MS and draw_ms < PERF_MAX_MS and combat._brambles.size() >= PERF_PIECES, "rovi e fiori %.3f ms, disegno %.3f ms (%d ciuffi)" % [logic_ms, draw_ms, view.tuft_count()])
-	squad.set_passive(LUMACA, null)
+	_check(group, "con %d nemici, %d pezzi di scia: i rovi costano meno di %.1f ms a frame, il disegno anche" % [horde._count, combat._brambles.size(), PERF_MAX_MS], logic_ms < PERF_MAX_MS and draw_ms < PERF_MAX_MS and combat._brambles.size() >= PERF_PIECES, "rovi %.3f ms, disegno %.3f ms (%d ciuffi)" % [logic_ms, draw_ms, view.tuft_count()])
 	await _clear()
 
 
@@ -647,8 +558,7 @@ func _show_pose() -> void:
 	await _wait(0.5)
 	if _pose == 1:
 		await _evolve_to(1)
-		squad.set_passive(LUMACA, _data.stages[1].passives[1])
-		_current = "posa: la scia cresce, Fiori di spine"
+		_current = "posa: la scia cresce"
 		while true:
 			if horde._count < 60:
 				var spots: PackedVector2Array = PackedVector2Array()
@@ -736,7 +646,7 @@ func _was_hit(point: Vector2, frame: int, damage: float) -> bool:
 
 
 # Come nel gioco: il sistema Evoluzione apre l'evoluzione allo stadio stage
-# (1 = il secondo) e si sceglie la prima passiva; poi la prova la toglie.
+# (1 = il secondo) e la si conferma. Senza passiva: la mette la prova dove serve.
 func _evolve_to(stage: int) -> void:
 	_offered = false
 	evolution.on_monster_level_changed(LUMACA, _data.stages[stage].evolution_level, 0.0, 1.0)
@@ -745,9 +655,9 @@ func _evolve_to(stage: int) -> void:
 		await _wait(0.05)
 		waited += 0.05
 	_check("evoluzione", "l'evoluzione allo stadio %d parte" % (stage + 1), _offered, "")
-	evolution.on_passive_picked(0)
+	evolution.on_confirmed()
 	await _wait(0.3)
-	squad.set_passive(LUMACA, null)
+	_check("evoluzione", "la passiva (qui nessuna) non cambia", squad._passives[LUMACA] == null, "")
 
 
 # Ferma tutti i nemici: uno stordimento senza autore, senza danno né segno.
@@ -759,7 +669,7 @@ func _freeze() -> void:
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 1000.0, hold)
 
 
-# Toglie tutti i nemici, i rovi e i fiori, e aspetta che l'orda li tolga
+# Toglie tutti i nemici e i rovi, e aspetta che l'orda li tolga
 # dagli array (così gli indici dei nemici messi dopo restano quelli).
 func _clear() -> void:
 	var at: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
@@ -768,8 +678,6 @@ func _clear() -> void:
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 1000.0, kill)
 	for bramble: CombatSystem.Bramble in combat._brambles:
 		bramble.burn[4] = 0.0
-	for flower: Array in combat._flowers:
-		flower[2] = 0.0
 	await _wait(0.6)
 
 

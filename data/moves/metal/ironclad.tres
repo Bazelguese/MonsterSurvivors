@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_ironclad_trade_0"),
 
 [resource]
 script = ExtResource("1")
+trains = 7
 display_name = "Ironclad"
 type = ExtResource("2")
 cooldown = 16.0
@@ -41,5 +42,6 @@ shape = 3
 effect = 4
 duration = 8.0
 guard_share = 0.5
+ally_target = 3
 duel = ExtResource("duel_version")
 character = ExtResource("character")

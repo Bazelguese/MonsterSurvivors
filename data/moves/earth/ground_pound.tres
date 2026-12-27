@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_ground_pound_burst_
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Ground Pound"
 type = ExtResource("2")
 cooldown = 9.0
@@ -37,8 +38,11 @@ attack_range = 8.0
 radius = 3.0
 vfx = 1
 effect = 15
-damage = 14.0
+damage = 10.0
 dash_speed = 16.0
 leap_height = 2.5
+leap_growth = 0.12
+leap_growth_max = 1.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

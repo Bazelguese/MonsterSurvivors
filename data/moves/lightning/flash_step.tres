@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_flash_step_finale_0
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Flash Step"
 type = ExtResource("2")
 cooldown = 8.0
@@ -45,5 +46,8 @@ vfx_sheet = ExtResource("3")
 effect = 2
 damage = 12.0
 dash_speed = 120.0
+leaves_element_state = false
+opener_damage = 0.6
+passes_walls = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

@@ -46,6 +46,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_bayonet_charge_fina
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Bayonet Charge"
 type = ExtResource("2")
 cooldown = 9.0
@@ -60,5 +61,7 @@ width = 1.4
 effect = 2
 damage = 14.0
 dash_speed = 28.0
+leaves_element_state = false
+skewer = 2.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")
