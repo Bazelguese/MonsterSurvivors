@@ -5683,6 +5683,22 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Visto per strada: in `test_burst_exit` il controllo "il Focus riaperto dopo 0,3 o 0,5 s" ogni tanto sbaglia di un decimillesimo, anche sul ramo principale (limite 0,010, misura fra 0,008 e 0,0105 perché il mostro ondeggia a caso). Non toccato.
 - Aperto: il giudizio di Davide e gli fps sul suo PC durante le tre scene.
 
+## 2026-12-27 — Prova delle carte gemma: il controllo "solo su quella mossa"
+
+- Fatto: `test_gem_cards` sbagliava sempre lì, ma il gioco era giusto: la Squadra mette la gemma su una mossa sola. La prova contava i Prestito di tutta la squadra, e uno era già su Bubble Guard, uscito a caso al level-up provato poco prima; ora confronta le gemme di tutte le mosse prima e dopo, e deve cambiare solo quel posto (54 controlli su 54).
+- Aperto: niente.
+
+## 2026-12-27 — Il cappotto e la sciarpa quando ordina di lato correndo
+
+- Il difetto: correndo e ordinando di lato (busto girato di 80 gradi) le cosce bucavano il cappotto e la schiena la sciarpa, ma solo in certi momenti del passo; la prova passava perché ne guardava uno solo.
+- La causa del cappotto: era appeso alla vita, e girava tutto col busto. Così la falda sinistra finiva davanti alla coscia destra (e viceversa), dove il codice non la proteggeva. Ora la cintola segue il busto al più di 25 gradi (`coat_twist`), e ogni falda resta sulla sua gamba.
+- Le cause della sciarpa, due: lo spessore della schiena era misurato male, quindi del margine restava mezzo centimetro invece di cinque, e in mezzo alla schiena non c'era niente a tenerla fuori. Corrette tutte e due; il margine (`back_gap`) scende da 0,05 a 0,025, che misurato giusto lascia la sciarpa quasi dov'era.
+- La prova del cappotto ora guarda quel gesto in dodici momenti del passo per ogni lato: prima bucava con tutte e tre le teste e tutti e quindici i vestiti, ora zero.
+- Negli altri movimenti il cappotto è identico a prima; la sciarpa si sposta in media di meno di un centimetro.
+- Trovato per strada, c'era già: col Cervo un fotogramma col tallone nell'orlo, passando dalla sella direttamente alla guardia del duello. Nel gioco non succede (nel duello non si arriva in sella), quindi la prova ora lo fa prima scendere.
+- Da filmare: `test_tamer_model.tscn -- --moves=14`.
+- Giudizio di Davide sul video prima/dopo: "Va bene".
+
 ## 2026-12-27 — Ingresso nella tana, regia nuova (BOZZA)
 
 - Chiesto da Davide: "va bene ma secondo me possiamo fare ancora meglio, rendila più cinematografica, usa cambi di camera, gestisci luci e dai un'atmosfera più inquietante, enfatizza il momento e rendi quel primo attacco quasi spaventoso, fai schivare l'attacco al protagonista".
@@ -5698,7 +5714,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Movimenti nuovi: il domatore si gira spostando i piedi (`pivot`), il boss chinato lo studia piegando piano la testa (`leer`). Sei suoni propri: la luna che si spegne, il cuore, la luna che torna, la mano che cala, lo schianto, la schivata. Claude non può ascoltarli: li giudica Davide.
 - Corretti riguardando il video: la terra rotta spariva fra un'inquadratura e l'altra (ora resta finché lui non carica il colpo); la sciarpa copriva il domatore che si china; nella schivata la mano ricominciava da capo, ora arriva da dove l'avevamo lasciata.
 - Verificato: `entrance` 24 (tre tane, tre classi), `entrance_skip`, `fall`, `fall_skip`, `rise`, `trip`, `body`, boss in 3D; guardata a fotogrammi anche col palombaro e col cervo, con 2 e 4 mostri, a Ruggine e di notte. Dodge e pivot non bucano il cappotto con le tre teste.
-- Visto per strada, non toccato: chi corre e ordina a sinistra, a certi punti del passo, buca cappotto e sciarpa per qualche istante (`test_tamer_model.tscn -- --check --part=3 --acts=11-13`). La prova intera passa perché capita su un passo buono. Provati distanza dalla schiena, passi della stoffa, anche e giro del busto: nessuno da solo lo risolve.
+- Visto per strada, non toccato: chi corre e ordina a sinistra, a certi punti del passo, buca cappotto e sciarpa per qualche istante (`test_tamer_model.tscn -- --check --part=3 --acts=11-13`). La prova intera passa perché capita su un passo buono. Provati distanza dalla schiena, passi della stoffa, anche e giro del busto: nessuno da solo lo risolve. (Corretto poi nella voce "Il cappotto e la sciarpa quando ordina di lato correndo".)
 - Aperto: il giudizio di Davide su scena e suoni, e gli fps sul suo PC.
 
 ## 2026-12-27 — Ingresso nella tana: zampata e schivata rifatte
