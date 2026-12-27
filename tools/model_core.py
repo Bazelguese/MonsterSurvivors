@@ -75,8 +75,11 @@ FLAT = 1e-7
 class Model:
     reach = 1.25          # quanto è grande la figura attorno al suo centro: per gli angoli riparati
 
-    def __init__(self, bones, density, atlas):
-        """bones: elenco di (nome, padre, dove sta). density: pixel per unità."""
+    def __init__(self, bones, density, atlas, slots=()):
+        """bones: elenco di (nome, padre, dove sta). density: pixel per unità. slots: i pezzi separati
+        (fino a quattro), ognuno col suo quarto del foglio; si sceglie con `slot` prima dei teli."""
+        self.slots = list(slots)
+        self.slot = self.slots[0] if slots else None
         self.names = [b[0] for b in bones]
         self.parents = [self.names.index(b[1]) if b[1] else -1 for b in bones]
         self.rest = np.array([b[2] for b in bones], float)
@@ -103,7 +106,7 @@ class Model:
         us = np.concatenate([[0], np.cumsum(u_steps)]) / u_steps.sum()
         vs = np.concatenate([[0], np.cumsum(v_steps)]) / v_steps.sum()
         part = len(self.parts)
-        self.parts.append(dict(name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled, hard=hard,
+        self.parts.append(dict(slot=self.slot, name=name, w=widest, h=tallest, paint=paint or name, closed=closed, settled=settled, hard=hard,
                                px=(max(3, round(widest * self.density * density)), max(3, round(tallest * self.density * density)))))
         first = len(self.pos)
         for r in range(rows):
@@ -140,7 +143,7 @@ class Model:
         flat -= flat.min(axis=0)
         wide, tall = flat.max(axis=0)
         first = len(self.pos)
-        self.parts.append(dict(name=name, w=wide, h=tall, paint=paint or name, closed=False, settled=True, hard=True,
+        self.parts.append(dict(slot=self.slot, name=name, w=wide, h=tall, paint=paint or name, closed=False, settled=True, hard=True,
                                px=(max(3, round(wide * self.density * density)), max(3, round(tall * self.density * density))), **more))
         for q, uv in zip(p, flat):
             self.pos.append(q)
@@ -192,22 +195,43 @@ class Model:
     # I pezzi di tessuto uno accanto all'altro, a scaffali.
     def _pack(self):
         pad = 2
-        order = sorted(range(len(self.parts)), key=lambda k: (-self.parts[k]["px"][1], k))
-        x = y = pad
-        shelf = 0
-        for k in order:
-            w, h = self.parts[k]["px"]
-            if x + w + pad > self.atlas:
-                x, y, shelf = pad, y + shelf + 2 * pad, 0
-            self.parts[k]["at"] = (x, y)
-            x += w + 2 * pad
-            shelf = max(shelf, h)
-        self.used = y + shelf + pad
-        if self.used > self.atlas:
-            raise SystemExit("Il tessuto non ci sta: servono %d pixel su %d." % (self.used, self.atlas))
+        self.used = 0
+        for slot in self.slots or [None]:
+            side = self.atlas // 2 if self.slots else self.atlas
+            left, top = self.corner(slot)
+            order = sorted((k for k, q in enumerate(self.parts) if q["slot"] == slot), key=lambda k: (-self.parts[k]["px"][1], k))
+            x = y = pad
+            shelf = 0
+            for k in order:
+                w, h = self.parts[k]["px"]
+                if x + w + pad > side:
+                    x, y, shelf = pad, y + shelf + 2 * pad, 0
+                self.parts[k]["at"] = (left + x, top + y)
+                x += w + 2 * pad
+                shelf = max(shelf, h)
+            used = y + shelf + pad
+            self.used = max(self.used, used)
+            if used > side:
+                raise SystemExit("Il tessuto non ci sta%s: servono %d pixel su %d." % (" (%s)" % slot if slot else "", used, side))
         at = np.array([p["at"] for p in self.parts], float)[self.part_of]
         size = np.array([p["px"] for p in self.parts], float)[self.part_of]
         self.uv = (at + 0.5 + self.local * (size - 1)) / self.atlas
+
+    def corner(self, slot):
+        """L'angolo del quarto di foglio di un pezzo."""
+        k = self.slots.index(slot) if slot else 0
+        return k % 2 * (self.atlas // 2), k // 2 * (self.atlas // 2)
+
+    def only(self, slot):
+        """Un pezzo solo, con le stesse ossa e il suo quarto di foglio che diventa il foglio intero."""
+        out = object.__new__(Model)
+        out.names, out.parents, out.rest = self.names, self.parents, self.rest
+        mine = np.array([self.parts[q]["slot"] == slot for q in self.part_of])
+        number = np.cumsum(mine) - 1
+        out.tris = number[self.tris[mine[self.tris[:, 0]]]]
+        out.pos, out.normal, out.joints, out.amounts = (a[mine] for a in (self.pos, self.normal, self.joints, self.amounts))
+        out.uv = self.uv[mine] * 2 - np.array(self.corner(slot)) / (self.atlas // 2)
+        return out
 
     # Normali morbide dentro un telo, spigolo vivo fra un telo e l'altro.
     def volume(self, part):
@@ -372,10 +396,10 @@ def ramp(scale, value, rows, cols, dither=0.9):
     return scale[np.clip(np.round(step), 0, len(scale) - 1).astype(int)]
 
 
-def paint_model(m, painters, glows):
+def paint_model(m, painters, glows, directions=72):
     """Il tessuto: ogni parte la dipinge il suo pittore. glows = i colori che brillano da soli."""
     tx = Texels(m)
-    tx.occlusion()
+    tx.occlusion(directions)
     img = np.zeros((m.atlas, m.atlas, 3))
     for k, part in enumerate(m.parts):
         rows, cols = np.where(tx.part == k)
@@ -415,8 +439,10 @@ def edged(img, solid, side, edge):
     return np.concatenate([color, around[:, :, None] * 255], 2).round().astype(np.uint8)
 
 
-def write_glb(path, model, png, clips, fps, name="Tamer"):
-    """clips: {nome: (elenco di pose, si ripete)}. Vuoto = una cosa ferma: niente ossa."""
+def write_glb(path, model, png, clips, fps, name="Tamer", skinned=None):
+    """clips: {nome: (elenco di pose, si ripete)}. Vuoto = una cosa ferma: niente ossa, a meno che
+    skinned sia vero (un pezzo da cucire addosso a chi i movimenti li ha)."""
+    skinned = bool(clips) if skinned is None else skinned
     blob = bytearray()
     views, accessors = [], []
 
@@ -447,7 +473,7 @@ def write_glb(path, model, png, clips, fps, name="Tamer"):
         JOINTS_0=accessor(model.joints, "VEC4", 5123, 34962),
         WEIGHTS_0=accessor(model.amounts, "VEC4", 5126, 34962)),
         indices=accessor(model.tris.reshape(-1), "SCALAR", 5123, 34963), material=0)
-    if not clips:
+    if not skinned:
         prim["attributes"].pop("JOINTS_0"), prim["attributes"].pop("WEIGHTS_0")
     binds = []
     for origin in model.rest:
@@ -464,7 +490,7 @@ def write_glb(path, model, png, clips, fps, name="Tamer"):
         if kids:
             node["children"] = kids
         nodes.append(node)
-    nodes.append(dict(name="Body", mesh=0, skin=0) if clips else dict(name="Body", mesh=0))
+    nodes.append(dict(name="Body", mesh=0, skin=0) if skinned else dict(name="Body", mesh=0))
     animations = []
     for clip, (poses, _loop) in clips.items():
         times = accessor(np.arange(len(poses)) / fps, "SCALAR", 5126, None, True)
@@ -491,10 +517,12 @@ def write_glb(path, model, png, clips, fps, name="Tamer"):
                textures=[dict(source=0, sampler=0)], samplers=[dict(magFilter=9728, minFilter=9728)],
                images=[dict(bufferView=image, mimeType="image/png")],
                animations=animations, accessors=accessors, bufferViews=views)
-    if not clips:
-        del doc["skins"], doc["animations"]
+    if not skinned:
+        del doc["skins"]
     while len(blob) % 4:
         blob.append(0)
+    if not animations:
+        del doc["animations"]
     doc["buffers"] = [dict(byteLength=len(blob))]
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)

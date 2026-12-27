@@ -13,6 +13,8 @@ extends Node
 static var pending: DuelSetup
 ## La classe scelta per il duello di prova (tasto B nella scelta della squadra).
 static var practice_class: ClassData
+## Cosa indossa il domatore nel duello di prova.
+static var practice_look: TamerLook
 ## Il boss del duello di prova, e quello di ogni altra prova se si scrive --boss=<nome del
 ## file in data/bosses/> (vuoto = quello della scena).
 static var practice_boss: BossData = _asked_boss()
@@ -42,6 +44,7 @@ var _technique_slots: PackedInt32Array = PackedInt32Array()
 ## I potenziamenti di ogni tecnica (tipo -> quante volte), nello stesso ordine.
 var _upgrades: Array = []
 var _tamer_class: ClassData
+var _tamer_look: TamerLook
 var _tamer_hp: int = 0
 var _tamer_max_hp: int = 0
 ## Vita dei mostri (V9), per mostro: [vita massima, difesa, difesa magica] dalla
@@ -114,6 +117,11 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 ## Da collegare al segnale class_chosen della scelta della squadra.
 func on_class_chosen(tamer_class: ClassData) -> void:
 	_tamer_class = tamer_class
+
+
+## Da collegare al segnale look_chosen della scelta della squadra.
+func on_look_chosen(look: TamerLook) -> void:
+	_tamer_look = look
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
@@ -325,6 +333,7 @@ func snapshot() -> DuelSetup:
 	# Troppa: il duello la riporta al suo massimo.
 	setup.all_out_charge = INF if _all_out_gift else _charge
 	setup.tamer_class = _tamer_class
+	setup.tamer_look = _tamer_look
 	setup.boss_life_multiplier = _boss_life
 	setup.boss_damage_multiplier = _boss_damage
 	setup.boss_starts_down = _boss_floored

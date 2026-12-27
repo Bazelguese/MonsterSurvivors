@@ -16,6 +16,8 @@ extends Resource
 @export var all_out_charge: float = 0.0
 ## La classe del domatore: porta il suo ordine (vuota = DuelConfig.default_class).
 @export var tamer_class: ClassData
+## Cosa indossa il domatore (vuoto = gli abiti della classe).
+@export var tamer_look: TamerLook
 ## Quanto è forte il boss rispetto ai suoi dati: vita e danno (la mappa delle zone,
 ## dove cresce col tempo; altrove 1).
 @export var boss_life_multiplier: float = 1.0
