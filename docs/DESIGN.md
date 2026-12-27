@@ -662,7 +662,7 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 - Il cambio si fa nel Focus, con la voce "Cambia" o il tasto G (confermato da Davide il 2026-12-22): costa 25 Focus e ha una ricarica di 20 s di gioco, una sola per tutta la squadra. Le tecniche in coda di chi esce escono dalla coda e il loro Focus torna.
 - In riserva un mostro tiene livello, stadio, mosse, carte, passiva e vita; non combatte, la sua passiva è spenta e non recupera vita, neanche salendo di livello. Quando un mostro in campo guadagna esperienza, ogni riserva riceve la metà della quota media (guadagno ÷ mostri in campo × 0,5). Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano. Le ricariche delle sue mosse sono ferme, e le carte del level-up escono solo per chi è in campo (confermato da Davide il 2026-12-22).
 - Un mostro KO si può mandare in riserva, dove resta KO: il tempo del rialzo si ferma e riprende in campo. Si perde quando sono KO tutti quelli in campo, anche con una riserva sana.
-- Al duello col boss entra chi è in campo a 10:00. *Deciso da Davide il 2026-12-27, **non ancora nel gioco**: nel duello il domatore può cambiare un mostro con la riserva, spendendo una delle 3 azioni. Regole e passi in `PIANO_CAMBIO_DUELLO.md`.*
+- Al duello col boss entra chi è in campo a 10:00. Durante il duello il domatore può cambiare un mostro con la riserva, spendendo una delle 3 azioni (deciso da Davide il 2026-12-27; regole in "Il boss: duello a turni", "Il cambio con la riserva").
 
 ## Il boss: duello a turni
 
@@ -742,10 +742,21 @@ Ogni mossa ha un ruolo, scritto nella lista: **prepara** (uno stato, una trappol
 | --- | --- | --- |
 | All-Out | tutti | Serve la carica piena; attacca tutta la squadra. Gratis: non usa azioni né l'ordine del giro, e il giro continua |
 | Concentrati | tutti | +20 Focus |
+| Cambia | tutti, con qualcuno in riserva | Un mostro della riserva in piedi entra al posto di chi si vuole, anche di uno a terra; può agire subito, se resta un'azione. Niente Focus (paragrafo qui sotto) |
 | Soccorri | tutti | Rialza un mostro a terra con un quarto della vita; può agire subito, se resta un'azione. Una volta per duello |
 | Punta il debole | Cacciatore | In questo giro la prossima mossa sulla debolezza riempie una tacca di Squilibrio in più |
 | Tutti insieme | Stratega | Se in questo giro agiscono tutti i mostri in piedi, l'ultima mossa fa +50%. **Per ora non c'è:** con 4 mostri e 3 azioni non ci sta; si rifà con gli ordini, e intanto lo Stratega ha solo quelli di tutti |
 | Stesso elemento | Specialista | La prossima mossa non costa Focus, prende l'elemento di quella appena fatta e fa +20%; niente reazione |
+
+**Il cambio con la riserva.** *Deciso da Davide il 2026-12-27: nel duello si può cambiare un mostro, e costa una delle tre azioni. Le altre regole sono di Claude, fatte vedere a lui nella wiki; nel gioco dal 2026-12-27 (`PIANO_CAMBIO_DUELLO.md`).*
+
+- Un cambio per giro, perché è l'ordine di quel giro. Si può dare anche con l'ultima azione: chi entra allora non agisce, ma difende a forza piena.
+- Chi entra può agire subito, anche se chi è uscito aveva già agito; finché non agisce difende a forza piena.
+- Chi esce tiene vita e tacche, ferme; perde potenziamenti e scudo. Chi è a terra resta a terra: la riserva non rialza.
+- Quello che ha lasciato resta: rovi, trappole, creature, stati, preparazioni di quel giro.
+- Per lo Specialista chi entra "rientra" (la sua prima mossa fa di più); per lo Stratega conta fra i compagni.
+- Si perde quando sono a terra tutti quelli in campo, anche con la riserva sana. Nel turno del boss non si cambia.
+- **Il boss ne tiene conto:** per ogni mostro in piedi in riserva all'inizio del duello colpisce i mostri più forte, del 30% con 2 in campo, del 25% con 3 e del 5% con 4 (`reserve_hit_by_squad` di `duel.tres`). Così la difficoltà resta quella di prima: la tabella è più sotto.
 
 Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini di classe valgono per le mosse che colpiscono subito, non per l'attacco base né per quelle che scoppiano il giro dopo; se nessuno li usa finiscono col turno. I bonus stanno nel tetto di +100%. Quando i mostri hanno finito e un ordine serve ancora, il turno non passa da solo. Nel turno del boss niente ordini. La telecamera parte da una vista generale e va addosso a chi si sceglie. **Quando si usa il domatore i mostri restano sempre in vista** (Davide, 2026-12-23): lui in primo piano, la squadra attorno, sia nella scelta sia nella scena dell'ordine.
 
@@ -817,6 +828,16 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | **4 mostri** (Stratega) | 25 / 83 / 100% | 37 / 64 / 90% | 17 / 78 / 98% | 50 / 82 / 98% |
 
 *Lombrico resta il più duro. Con gli attacchi nuovi lo era diventato di più, così la parte che prende chi non è il bersaglio quando è carico è scesa dal 35% al 20% (scelta di Claude).*
+
+*Con la riserva e il cambio (2026-12-27, mostri veri di livello 12, corpo in 3D, 50-60 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene, e KO per duello scegliendo bene). Il finto giocatore cambia chi è a terra o sta per cadere:*
+
+| Squadra | Riserva vuota | Due in riserva, boss com'era | Due in riserva, boss più forte (nel gioco) |
+| --- | --- | --- | --- |
+| **2 mostri** (Cacciatore) | 37 / 97 / 95%, KO 0,45 | 65 / 98 / 100%, KO 0,02 | 40 / 98 / 100%, KO 0,18 |
+| **3 mostri** (Specialista) | 15 / 93 / 95%, KO 0,97 | 43 / 100 / 98%, KO 0,48 | 20 / 97 / 100%, KO 0,95 |
+| **4 mostri** (Stratega) | 10 / - / 98%, KO 0,88 | 34 / - / 100%, KO 0,64 | 10 / 100 / 100%, KO 0,92 |
+
+*Contro Lombrico, il più duro, scegliendo bene con due in riserva: 97%, 93% e 97%.*
 
 *Con le dieci statistiche e il boss alzato, ma prima del corpo in 3D (2026-12-26, mostri veri di livello 12, 40 duelli per casella, scegliendo bene; duelli vinti e giri in media):*
 

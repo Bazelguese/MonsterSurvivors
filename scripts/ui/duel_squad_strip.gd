@@ -57,7 +57,8 @@ func refresh() -> void:
 		_had.fill(0.0)
 	for i: int in count:
 		var life: float = float(state.tamer_hp) if i == count - 1 else (state.life.get(i, Vector2.ZERO) as Vector2).x
-		if life < _had[i] - 0.01:
+		# Dopo un cambio la vita non c'è ancora: quella nuova non è un colpo.
+		if life < _had[i] - 0.01 and (i == count - 1 or state.life.has(i)):
 			_shake[i] = 1.0
 		_had[i] = life
 

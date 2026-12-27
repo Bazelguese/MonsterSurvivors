@@ -30,6 +30,8 @@ extends Control
 ## --road=1|2 (Stratega: chiude appena una chiusura è aperta, o cerca sempre la seconda
 ## preparazione, risparmiando il Focus per tutte e tre; senza, guarda i numeri),
 ## --combo=X (quanto il bot cerca di aprire le chiusure dei compagni, di norma 130),
+## --bench=N (N mostri in riserva, che il bot fa entrare col cambio; al massimo quelli che
+## avanzano delle otto linee), --no-swaps (la riserva c'è ma non entra),
 ## --set=nome:valore,... (numeri di duel.tres da provare), --quit-at-end.
 ## "Di colpo": quanti mostri cadono per duello con un attacco solo partendo
 ## quasi pieni (almeno nove decimi della vita).
@@ -137,6 +139,10 @@ var _boosts: PackedStringArray = []
 var _paid: int = 0
 var _bases: int = 0
 var _actions: int = 0
+## Quanti mostri in riserva (--bench=N), quanti cambi e quanti al posto di chi era a terra.
+var _bench: int = 0
+var _swaps: int = 0
+var _swaps_down: int = 0
 var _orders_of: Dictionary[String, int] = {}
 ## Interventi: quante volte ogni mossa era fra le voci e quante è stata scelta,
 ## e le scelte per etichetta (Difende, Assiste, Devia, Soccorre).
@@ -209,6 +215,10 @@ func _ready() -> void:
 			_road = arg.trim_prefix("--road=").to_int()
 		elif arg.begins_with("--combo="):
 			_combo_worth = arg.trim_prefix("--combo=").to_float()
+		elif arg.begins_with("--bench="):
+			_bench = arg.trim_prefix("--bench=").to_int()
+		elif arg == "--no-swaps":
+			CONFIG.set(&"swaps", false)
 		elif arg == "--no-orders":
 			CONFIG.set(&"orders", false)
 		elif arg.begins_with("--only-order="):
@@ -239,6 +249,7 @@ func _ready() -> void:
 		print("  %s: %d (%.0f%%)" % [names[k], _best_of[names[k]], 100.0 * _best_of[names[k]] / _boss_hp])
 	_print_helps()
 	print("Ordini dati: %s" % str(_orders_of))
+	print("Cambi: %.2f per duello, %d%% al posto di chi era a terra" % [float(_swaps) / maxi(_duels * (3 if _way < 0 else 1), 1), roundi(100.0 * _swaps_down / maxi(_swaps, 1))])
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
@@ -494,14 +505,15 @@ func _any_squad() -> DuelSetup:
 		pool = Array(_team).map(func(row: String) -> String: return row.get_slice(":", 0))
 	var fighters: Array[DuelFighter] = []
 	for k: int in _count:
-		var fighter: DuelFighter = DuelFighter.new()
-		fighter.monster = load("res://data/monsters/%s.tres" % pool[k])
-		fighter.stage = _stage
-		fighter.power_multiplier = _power * _class().monster_damage_multiplier
-		fighter.line_share = randf_range(0.0, 0.6)
-		fighter.moves = _moves_of(fighter.monster) if _team.is_empty() or not _team[k].contains(":") else _named_moves(fighter.monster, _team[k].get_slice(":", 1))
+		var fighter: DuelFighter = _random_fighter(pool[k])
+		if not _team.is_empty() and _team[k].contains(":"):
+			fighter.moves = _named_moves(fighter.monster, _team[k].get_slice(":", 1))
 		fighters.append(fighter)
 	setup.fighters = fighters
+	var bench: Array[DuelFighter] = []
+	for k: int in range(_count, mini(_count + _bench, pool.size())):
+		bench.append(_random_fighter(pool[k]))
+	setup.reserve = bench
 	setup.level = _level
 	setup.tamer_hp = 100
 	setup.tamer_max_hp = 100
@@ -510,6 +522,16 @@ func _any_squad() -> DuelSetup:
 	setup.tamer_class = _class()
 	setup.boss_damage_multiplier = _boss_damage
 	return setup.grown(CONFIG.wide_stats)
+
+
+func _random_fighter(line: String) -> DuelFighter:
+	var fighter: DuelFighter = DuelFighter.new()
+	fighter.monster = load("res://data/monsters/%s.tres" % line)
+	fighter.stage = _stage
+	fighter.power_multiplier = _power * _class().monster_damage_multiplier
+	fighter.line_share = randf_range(0.0, 0.6)
+	fighter.moves = _moves_of(fighter.monster)
+	return fighter
 
 
 # Le mosse chieste con --team, cercate in tutte le cartelle.
@@ -579,6 +601,56 @@ func _give(kinds: Array[DuelOrderData.Kind]) -> bool:
 	return false
 
 
+# --- Il cambio con la riserva ---
+
+# Al posto di slot entra chi ha più vita, meglio se colpisce la debolezza. Vero se si è fatto.
+func _swap(slot: int) -> bool:
+	if not CONFIG.swaps or not _duel._orders.can_order():
+		return false
+	var best: int = -1
+	var best_worth: float = _life_share(slot) if not _duel.is_fighter_down(slot) else 0.0
+	for k: int in _duel._bench.ready():
+		var seat: DuelBench.Seat = _duel._bench.seats[k]
+		var worth: float = seat.life / seat.max_life + (0.2 if _duel._orders.hits_weakness(seat.fighter) else 0.0)
+		if worth > best_worth:
+			best_worth = worth
+			best = k
+	if best < 0:
+		return false
+	var rows: Array[DuelOrders.Row] = _duel._orders.rows()
+	for k: int in rows.size():
+		if rows[k].order != null and rows[k].order.kind == DuelOrderData.Kind.SWAP and rows[k].usable:
+			_duel.on_fighter_picked(_count)
+			_duel.on_action_chosen(k)
+			if _duel._state == DuelSystem._State.ORDERING:
+				_duel.on_action_chosen(best)
+			_swaps += 1
+			_swaps_down += int(_duel.is_fighter_down(slot))
+			_duel.on_support_target_chosen(slot + 1)
+			_orders_of[rows[k].title] = (_orders_of.get(rows[k].title, 0) as int) + 1
+			return true
+	return false
+
+
+func _swap_fallen() -> bool:
+	for i: int in _count:
+		if _duel.is_fighter_down(i):
+			return _swap(i)
+	return false
+
+
+func _weakest() -> int:
+	var worst: int = 0
+	for i: int in _count:
+		if _life_share(i) < _life_share(worst):
+			worst = i
+	return worst
+
+
+func _life_share(i: int) -> float:
+	return _duel.fighter_life(i) / _duel.fighter_max_life(i)
+
+
 # Vero se c'è un'azione che nessun mostro userebbe (o se non si contano).
 func _spare() -> bool:
 	if not CONFIG.counts_actions():
@@ -594,7 +666,12 @@ func _order() -> void:
 	if _duel.is_all_out_full() and CONFIG.counts_actions():
 		_duel.on_all_out_chosen()
 		return
-	if not _give([DuelOrderData.Kind.ALL_OUT, DuelOrderData.Kind.RESCUE, DuelOrderData.Kind.FOCUS]):
+	if _swap_fallen() or _give([DuelOrderData.Kind.ALL_OUT, DuelOrderData.Kind.RESCUE]):
+		return
+	# Un'azione avanza: chi entra adesso difende a forza piena.
+	if _duel._focus >= 40.0 and _swap(_weakest()):
+		return
+	if not _give([DuelOrderData.Kind.FOCUS]) and not _swap(_weakest()):
 		_duel.on_action_chosen(_duel._orders.rows().size() - 1)
 
 
@@ -605,7 +682,9 @@ func _choose() -> void:
 	if _duel.is_all_out_full() and (CONFIG.counts_actions() or not _duel._orders.given):
 		_duel.on_all_out_chosen()
 		return
-	if _give([DuelOrderData.Kind.RESCUE]):
+	if _swap_fallen() or _give([DuelOrderData.Kind.RESCUE]):
+		return
+	if _spare() and _life_share(_weakest()) < 0.35 and _swap(_weakest()):
 		return
 	if _rests_now():
 		_pass()

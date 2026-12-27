@@ -5815,3 +5815,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "può mai avere senso uno che continua a spammare stati da morto?" e "hai un intero catalogo di giochi di successo da cui prendere spunto". Aveva ragione: nel duello avevo fatto valere il KO come "uscire". Letti gli elenchi di Pokémon, Temtem, Aethermancer, Monster Sanctuary e Cassette Beasts, e ripassate tutte una per una. Regole nuove: chi è a terra non attiva niente, cadere non è mai un vantaggio, è un gesto che quell'animale farebbe davvero, la stessa idea in orda e duello. Adesso sono 66 (50 comuni, 16 peculiari); nella wiki c'è cosa è stato tolto o rifatto e da quale gioco viene lo spunto.
 - Deciso da Davide: "Sì, cambio nel duello". Il domatore può cambiare un mostro con la riserva spendendo una delle tre azioni. Scritte le regole nella wiki (pagina "Cambiare mostro nel duello") e il piano in tre passi, `docs/PIANO_CAMBIO_DUELLO.md`; aggiornate le passive di entrata e uscita. Niente è costruito.
 - Aperto: quali passive tenere, poi chi le ha; il suo ok per costruire il cambio.
+
+## 2026-12-27 — Il cambio con la riserva nel duello (C1-C3, "Costruisci il cambio")
+
+- **Fatto**: nel duello il domatore ha l'ordine "Cambia". Si sceglie chi entra e al posto di chi, costa una delle tre azioni e chi entra può agire subito. Chi esce corre dal domatore e svanisce, chi entra gli salta davanti nella luce del suo elemento. La riserva si legge sotto le caselle della squadra. Il duello di prova (tasto B) ha due mostri in riserva, Drusore e Tifoclo.
+- **Equilibrio**: col cambio e basta il duello era più facile (chi non interveniva mai vinceva il 34-65% invece del 10-37%, e i KO quasi sparivano). Ora il boss colpisce i mostri un po' più forte per ogni mostro in piedi in riserva, e la difficoltà è tornata quella di prima (tabella in `DESIGN.md`). Scelta di Claude.
+- I giocatori automatici sanno cambiare. Partita automatica intera con lo Stratega: due cambi nel duello, coi tasti, e vittoria al giro 5; col Cacciatore il bot non ne ha avuto bisogno.
+- Aperto: il giudizio di Davide giocando; quali passive tenere fra le 66 della wiki.

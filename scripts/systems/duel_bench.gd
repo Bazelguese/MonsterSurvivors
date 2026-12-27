@@ -33,6 +33,8 @@ class Seat:
 
 var duel: DuelSystem
 var seats: Array[Seat] = []
+## Quanti potevano entrare quando il duello è cominciato: il boss ne tiene conto (monster_hit).
+var at_start: int = 0
 
 
 func _init(system: DuelSystem, reserve: Array[DuelFighter]) -> void:
@@ -55,6 +57,8 @@ func _init(system: DuelSystem, reserve: Array[DuelFighter]) -> void:
 		seat.life = 0.0 if seat.down else (minf(fighter.life, seat.max_life) if fighter.life > 0.0 else seat.max_life)
 		seat.line = DuelLines.entry(fighter, duel.config.move_versions)
 		seats.append(seat)
+	if duel.config.orders:
+		at_start = ready().size()
 
 
 func is_empty() -> bool:

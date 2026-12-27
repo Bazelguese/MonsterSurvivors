@@ -199,6 +199,7 @@ func _fill_rescue(row: Row) -> void:
 
 func _fill_swap(row: Row) -> void:
 	var ready: PackedInt32Array = duel._bench.ready()
+	var last: bool = duel.config.counts_actions() and duel._actions_left == 1
 	row.aim = DuelSystem.AIM_SQUAD
 	row.lives = leavers()
 	if ready.is_empty():
@@ -208,10 +209,12 @@ func _fill_swap(row: Row) -> void:
 		row.entrant = ready[0]
 		var title: String = duel._bench.seats[ready[0]].title()
 		row.asks = "%s: al posto di chi?" % title
-		row.effect = "può entrare %s, %s" % [title, duel._bench.life_text(ready[0])]
+		row.effect = "entra %s" % title
+		if hits_weakness(duel._bench.seats[ready[0]].fighter) and not last:
+			row.effect += ", colpisce la debolezza"
 	else:
 		row.effect = "scegli chi entra fra %d" % ready.size()
-	if duel.config.counts_actions() and duel._actions_left == 1:
+	if last:
 		row.effect += "; in questo round non agisce"
 
 

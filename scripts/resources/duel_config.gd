@@ -192,6 +192,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## l'ultimo resta l'ultimo). Tanti mostri si dividono i colpi e hanno più
 ## interventi, quindi il boss picchia di più (passo N6).
 @export var monster_hit_by_squad: PackedFloat32Array = PackedFloat32Array()
+## Quanto più forte li colpisce per ogni mostro in piedi che la riserva aveva all'inizio (0.1 =
+## un decimo), con 1, 2, 3... in campo: col cambio la squadra ha più vita da spendere, e chi ne
+## porta pochi ci guadagna di più (docs/PIANO_CAMBIO_DUELLO.md, C3). Vuoto = non conta.
+@export var reserve_hit_by_squad: PackedFloat32Array = PackedFloat32Array()
 ## Un attacco ogni tanti va sul domatore, gli altri sui mostri (0 = mai).
 @export var tamer_target_every: int = 0
 ## Quanti attacchi in meno fa il boss finché un mostro è a terra (ne resta uno).
@@ -332,10 +336,11 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 
 
 ## Quanto più forte colpisce i mostri di una squadra di tanti.
-func monster_hit(squad: int) -> float:
+func monster_hit(squad: int, reserve: int = 0) -> float:
 	if monster_hit_by_squad.is_empty():
 		return 1.0
-	return monster_hit_by_squad[clampi(squad, 1, monster_hit_by_squad.size()) - 1]
+	var more: float = 0.0 if reserve_hit_by_squad.is_empty() else reserve_hit_by_squad[clampi(squad, 1, reserve_hit_by_squad.size()) - 1]
+	return (1.0 + more * reserve) * monster_hit_by_squad[clampi(squad, 1, monster_hit_by_squad.size()) - 1]
 
 
 ## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti

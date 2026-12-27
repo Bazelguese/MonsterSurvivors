@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -845,7 +845,7 @@ func _check_order_rows(who: String) -> void:
 		var label: String = "%s, %s" % [who, order.title]
 		_reads("%s: nome" % label, order.title, "fan")
 		_check("%s: la frase intera" % label, _joined("fan").contains(_flat(order.text)), _joined("fan"))
-		if order.usable and order.order != null:
+		if order.usable and order.order != null and not order.goes_back:
 			_check("%s: cosa succederà" % label, _seen(order.effect if order.damage == 0 else str(order.damage), "fan"), order.effect)
 		elif not order.usable:
 			_reads("%s: perché no" % label, order.reason, "fan")
@@ -942,6 +942,136 @@ func _check_order_flow() -> void:
 	await _settle(3)
 	_reads("Stesso elemento: quale", _longest_type().display_name, "squad")
 	_all_inside("ordine col nome lungo")
+
+
+# --- Il cambio con la riserva (docs/PIANO_CAMBIO_DUELLO.md) ---
+
+const BENCHED: PackedStringArray = ["talpa_geode", "colibri_vortice"]
+
+
+func _with_bench(count: int) -> DuelSetup:
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2])
+	var bench: Array[DuelFighter] = []
+	for file: String in BENCHED:
+		var fighter: DuelFighter = SQUAD.fighters[0].duplicate() as DuelFighter
+		fighter.monster = load("res://data/monsters/%s.tres" % file) as MonsterData
+		fighter.stage = 3
+		bench.append(fighter)
+	setup.reserve = bench
+	return setup
+
+
+# La riserva sta nello schermo, si legge, e non tocca niente: nemmeno i tasti in basso.
+func _check_bench(who: String, bench: Array[String]) -> void:
+	var area: Rect2 = _hud.part_rects()["bench"]
+	_check("%s: la riserva è nello schermo" % who, SCREEN.encloses(area) and area.size.x > 0.0, str(area))
+	_reads(who, "Riserva", "bench")
+	for title: String in bench:
+		_reads("%s: chi c'è in riserva" % who, title, "bench")
+	for part: String in ["squad", "fan", "name", "roster", "boss", "chips"]:
+		_check("%s: la riserva non tocca \"%s\"" % [who, part], not area.intersects(_hud.part_rects()[part]), "%s, %s" % [area, _hud.part_rects()[part]])
+	for line: Dictionary in _hud.shown_texts("meters"):
+		_check("%s: la riserva non tocca \"%s\"" % [who, line["text"]], not area.intersects(line["rect"]), "%s, %s" % [area, line["rect"]])
+	_apart("bench", who)
+	_all_inside(who)
+
+
+func _check_swaps() -> void:
+	_orders_on(true)
+	await _open(_with_class(3, "specialista"))
+	_check("senza riserva non c'è niente da leggere", _hud.shown_texts("bench").is_empty() and not _hud.part_rects()["bench"].has_area())
+	for count: int in [2, 3, 4]:
+		var setup: DuelSetup = _with_bench(count)
+		await _open(setup)
+		var who: String = "cambio, %d mostri" % count
+		var comer: MonsterData = setup.reserve[1].monster
+		var both: Array[String] = [setup.reserve[0].monster.name_at(2), comer.name_at(2)]
+		_check_bench("%s, dall'inizio" % who, both)
+		_reads("%s: la vita di chi è in riserva" % who, "%d / %d" % [roundi(_duel._bench.seats[1].life), roundi(_duel._bench.seats[1].max_life)], "bench")
+		_press(&"move_left")
+		await _settle()
+		await _go_near()
+		_reads("%s: fra gli ordini" % who, "Cambia", "fan")
+		await _check_order_rows(who)
+		_check_places(who)
+		_check_bench("%s, scegliendo l'ordine" % who, both)
+		# Chi entra?
+		_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+		await _settle()
+		_reads("%s: la prima domanda" % who, "chi entra?", "name")
+		_reads("%s: il tasto" % who, "chi entra", "meters")
+		_check("%s: due mostri e Indietro" % who, _hud.state.names == PackedStringArray([both[0], both[1], "Indietro"]), str(_hud.state.names))
+		_check("%s: ognuno del suo colore" % who, _hud.state.row_color(0) == ElectricUi.vivid(setup.reserve[0].monster.primary_type.color) and _hud.state.row_color(1) == ElectricUi.vivid(comer.primary_type.color))
+		await _check_order_rows("%s, chi entra" % who)
+		_check_places("%s, chi entra" % who)
+		_check_bench("%s, chi entra" % who, both)
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: Esc torna agli ordini, da vicino" % who, _hud.state.names.has("Cambia") and _hud.state.picks_what() and _hud.state.ordering and not _hud.state.asks_who_enters())
+		# Al posto di chi?
+		_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+		await _settle()
+		_press(&"pick_2")
+		await _settle()
+		_reads("%s: la seconda domanda" % who, "al posto di chi?", "name")
+		_reads("%s: chi entra resta scritto" % who, comer.name_at(2), "name")
+		_check("%s: in riserva è acceso chi entra" % who, _hud.state.entering_seat() == 1)
+		for i: int in count:
+			while _hud.state.cursor != i + 1:
+				_press(&"move_down")
+			await _settle(12)
+			_reads("%s: %d torna in riserva" % [who, i + 1], "torna in riserva", "fan")
+			_check("%s, al posto di %d: non si parla di rialzarsi" % [who, i + 1], not _seen("si rialza", "fan"))
+		_check_places("%s, al posto di chi" % who)
+		_check_bench("%s, al posto di chi" % who, both)
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: Esc torna indietro" % who, not _hud.state.targeting and _hud.state.ordering)
+		# Si fa: la casella dell'ultimo è di chi entra, e non trema come per un colpo.
+		var last: int = count - 1
+		var leaver: String = _hud.state.fighter_name(last)
+		_hud.on_fighter_shield_changed(last, true)
+		_duel._life[last] = _duel._max_life[last]
+		_duel.fighter_life_changed.emit(last, _duel._life[last], _duel._max_life[last])
+		_duel._bench.seats[1].life = 10.0
+		if not _hud.state.asks_who_enters():
+			_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+			await _settle(6)
+		_press(&"pick_2")
+		await _settle(6)
+		_press(StringName("pick_%d" % (last + 2)))
+		_wait_offer()
+		var shaken: Array = (_hud.get("_parts")["squad"] as DuelSquadStrip).get("_shake")
+		_check("%s: la casella non trema" % who, is_zero_approx(shaken[last]), str(shaken))
+		await _settle()
+		_check("%s: la casella è di chi è entrato" % who, _hud.state.fighter_name(last) == comer.name_at(2) and not _hud.state.shielded.has(last), _hud.state.fighter_name(last))
+		_reads("%s: il suo nome nella squadra" % who, comer.name_at(2), "squad")
+		_reads("%s: la sua vita nella squadra" % who, "10 / ", "squad")
+		_check("%s: può agire subito, e si parte da lui" % who, _hud.state.picks_who() and _hud.state.fighter == last)
+		_check_bench("%s, fatto" % who, [both[0], leaver])
+		_apart("squad", "%s, fatto" % who)
+		await _go_near()
+		await _check_rows("%s, le mosse di chi è entrato" % who)
+		_check_places("%s, le mosse di chi è entrato" % who)
+	# Se ne può entrare uno solo la prima domanda non c'è: si chiede subito al posto di chi.
+	var tired: DuelSetup = _with_bench(3)
+	tired.reserve[0].life = 0.0
+	await _open(tired)
+	_reads("in riserva a terra", "a terra", "bench")
+	_press(&"move_left")
+	await _settle()
+	await _go_near()
+	_press(StringName("pick_%d" % (_hud.state.names.find("Cambia") + 1)))
+	await _settle()
+	_reads("uno solo può entrare: si chiede al posto di chi", "al posto di chi?", "name")
+	_reads("e si legge chi entra", tired.reserve[1].monster.name_at(2), "name")
+	_check_places("uno a terra in riserva")
+	_press(&"ui_cancel")
+	await _settle()
+	_check("Esc torna agli ordini", _hud.state.names.has("Cambia") and _hud.state.picks_what() and not _hud.state.targeting)
+	await _check_order_rows("uno a terra in riserva")
+	_check_bench("uno a terra in riserva", [tired.reserve[0].monster.name_at(2)] as Array[String])
+	_orders_on(false)
 
 
 # Finché un mostro può agire il giro non si butta via premendo due volte lo
@@ -1499,6 +1629,18 @@ func _take_order(moment: String, file: String) -> void:
 			await _settle(60)
 			_duel.on_action_chosen(1)
 			await _settle(20)
+			get_viewport().get_texture().get_image().save_png(file)
+			return
+		"oswap", "oswho":
+			await _open(_with_bench(count))
+			_duel.on_fighter_picked(count)
+			await _settle(60)
+			await _go_near()
+			_duel.on_action_chosen(_hud.state.names.find("Cambia"))
+			await _settle(60)
+			if moment.begins_with("oswho"):
+				_duel.on_action_chosen(1)
+				await _settle(60)
 			get_viewport().get_texture().get_image().save_png(file)
 			return
 		"orescue":

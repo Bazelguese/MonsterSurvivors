@@ -212,6 +212,7 @@ soak_max_share = 0.5
 slowed_cut = 0.15
 rushed_damage_bonus = 0.15
 monster_hit_by_squad = PackedFloat32Array(2, 1.7, 6, 12)
+reserve_hit_by_squad = PackedFloat32Array(0.3, 0.3, 0.25, 0.05)
 tamer_target_every = 4
 attacks_lost_with_ko = 1
 orders = true

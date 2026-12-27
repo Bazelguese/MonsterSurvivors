@@ -27,6 +27,7 @@ func _ready() -> void:
 	_group("Classi", _check_classes)
 	_group("Guardia", _check_guard)
 	_group("Sconfitta", _check_defeat)
+	_group("Forza", _check_strength)
 	_group("Partita", _check_gate)
 	_group("A caso", _check_random)
 	print("Cambio nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
@@ -397,6 +398,23 @@ func _check_prepared() -> void:
 	_same(_duel._class.preparations(1), 1, "lo Stratega conta anche chi ha preparato ed è uscito")
 
 
+# Il boss colpisce i mostri più forte se dalla riserva può entrare qualcuno: quanti sono
+# all'inizio, e chi è a terra non conta. Coi numeri veri, non con quelli della prova.
+func _check_strength() -> void:
+	var config: DuelConfig = load("res://data/config/duel.tres")
+	for squad: int in [2, 3, 4]:
+		var alone: float = config.monster_hit(squad)
+		_check(config.monster_hit(squad, 2) > config.monster_hit(squad, 1) and config.monster_hit(squad, 1) > alone and config.monster_hit(squad, 2) < alone * 1.7, "%d in campo: con la riserva i colpi sono un po' più forti (%.2f, %.2f, %.2f)" % [squad, alone, config.monster_hit(squad, 1), config.monster_hit(squad, 2)])
+	var down: DuelFighter = _fighter(TALPA, [_strike(_fire)])
+	down.life = 0.0
+	_with_bench([_fighter(FURETTO, [_strike(_fire)]), down], 2)
+	_same(_duel._bench.at_start, 1, "chi è a terra in riserva non conta")
+	_swap(0)
+	_same(_duel._bench.at_start, 1, "e durante il duello non cambia")
+	_with_bench([], 2)
+	_same(_duel._bench.at_start, 0, "senza riserva niente in più")
+
+
 func _check_classes() -> void:
 	_with_bench([_fighter(FURETTO, [_strike(_fire)])], 3, "specialista")
 	var bonus: float = _class("specialista").duel_return_bonus
@@ -419,8 +437,8 @@ func _check_classes() -> void:
 	_act(2, 0)
 	_swap(0)
 	_same(_duel._class.return_bonus(0), 0.0, "Specialista: se il premio è già andato, chi entra non lo prende")
-	# Entra e resta fermo: rientra il round dopo.
-	_with_bench([_fighter(FURETTO, [_strike(_fire)])], 3, "specialista")
+	# Entra e resta fermo: rientra il round dopo (il boss qui non fa male: a terra non rientrerebbe).
+	_with_bench([_fighter(FURETTO, [_strike(_fire)])], 3, "specialista", func(config: DuelConfig) -> void: config.monster_hit_by_squad = PackedFloat32Array([0.0]))
 	_act(1, 0)
 	_act(2, 0)
 	_swap(0)

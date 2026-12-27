@@ -409,6 +409,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_last_flash = -INF
 	_acts.rest()
 	_moments.rest()
+	_order_scenes.expect(EVERYONE, null, 1)
 	_help_scenes.rest()
 	_moods.rest()
 	_alarm.rest()
@@ -457,9 +458,14 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 		_stages.append(fighter.stage)
 		_fighters.append(_add_figure("Fighter%d" % i, fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not _faces_right(fighter.monster, stage), RigFigure.new()))
 		_wear_bones(i)
+		if not setup.reserve.is_empty():
+			_keep_bones(fighter)
 		# Chi salvandosi torna allo stadio 1 (la medusa) avrà pronto anche quel corpo: caricarlo a metà scena farebbe uno scatto.
 		if fighter.monster.rescue_from_stage > 0 and stage > 0:
 			_spare_bones.append(fighter.monster.rig_at(0))
+	# Chi è in riserva entra a duello aperto: il suo corpo si carica adesso.
+	for fighter: DuelFighter in setup.reserve:
+		_keep_bones(fighter)
 	_boss = DuelBoss.new()
 	_boss.name = "Boss"
 	_root.add_child(_boss)
@@ -712,6 +718,41 @@ func on_order_given(order: DuelOrderData, target: int, element: TypeData) -> voi
 	_rescued = target - 1 if order.kind == DuelOrderData.Kind.RESCUE else EVERYONE
 	_front.light(ORDER_COLOR, 1.0, 0.0)
 	_order_scenes.play(order, target, element, _last_actor, _can_act)
+
+
+## Da collegare al segnale swap_incoming del duello: chi entra con l'ordine che arriva
+## subito dopo, e al posto di chi.
+func on_swap_incoming(slot: int, comer: DuelFighter, stage: int) -> void:
+	_order_scenes.expect(slot, comer, stage)
+
+
+## Da collegare al segnale fighter_swapped del duello: il cambio è fatto. Se la scena non
+## l'ha già mostrato (le prove senza scena), la figura cambia adesso.
+func on_fighter_swapped(slot: int, comer: DuelFighter, stage: int) -> void:
+	if slot < 0 or slot >= _fighters.size():
+		return
+	_order_scenes.arrive()
+	_stages[slot] = stage
+	_moods.please(slot, false)
+	figure_of(slot).set_tint(_tint_of(slot), _numbers.dim_seconds)
+
+
+## Il mostro slot diventa comer: disegno, ossa e misura, in piedi.
+func dress_fighter(slot: int, comer: DuelFighter, stage: int) -> void:
+	var data: MonsterData = comer.monster
+	var figure: RigFigure = _fighters[slot] as RigFigure
+	_knocked_out.erase(slot)
+	figure.stand_again()
+	figure.show_sprite(data.sprite_at(stage - 1), _sprite_size(data, stage - 1), not _faces_right(data, stage - 1))
+	_wear(figure, data, stage - 1)
+	_place_rings()
+
+
+# Tiene in memoria gli scheletri che questo mostro può usare nel duello.
+func _keep_bones(fighter: DuelFighter) -> void:
+	_spare_bones.append(fighter.monster.rig_at(fighter.stage - 1))
+	if fighter.monster.rescue_from_stage > 0:
+		_spare_bones.append(fighter.monster.rig_at(0))
 
 
 ## Da collegare al segnale who_can_act_changed del duello.
@@ -2155,9 +2196,10 @@ func _add_figure(title: String, texture: Texture2D, height: float, ground: Vecto
 
 # Un mostro che ha lo scheletro si muove con quello, se le ossa sono accese.
 func _wear_bones(fighter: int) -> void:
-	var data: MonsterData = _setup.fighters[fighter].monster
-	var stage: int = _stages[fighter] - 1
-	var figure: RigFigure = _fighters[fighter] as RigFigure
+	_wear(_fighters[fighter] as RigFigure, _setup.fighters[fighter].monster, _stages[fighter] - 1)
+
+
+func _wear(figure: RigFigure, data: MonsterData, stage: int) -> void:
 	figure.wear(data.rig_at(stage) if _bones else null, data.sprite_at(stage), not _faces_right(data, stage))
 	figure.root(data.sprite_at(stage), not _faces_right(data, stage), data.stages[stage].floats if stage < data.stages.size() else data.floats)
 

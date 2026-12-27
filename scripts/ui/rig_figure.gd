@@ -328,6 +328,25 @@ func lie(down: bool, start: float = 0.0) -> void:
 		body.move_on(STEP)
 
 
+## Un altro prende il suo corpo (il cambio con la riserva): in piedi, riposato, senza niente
+## di chi c'era prima.
+func stand_again() -> void:
+	for state: Tween in _states.values():
+		if state.is_valid():
+			state.kill()
+	_states.clear()
+	_down = false
+	fallen = 0.0
+	depth = 0.0
+	visible = true
+	tire(0.0)
+	cower(0.0)
+	brace(0.0)
+	tired = 0.0
+	wary = 0.0
+	poised = 0.0
+
+
 func _has(role: String) -> bool:
 	return body != null and body.data.roles.has(role)
 

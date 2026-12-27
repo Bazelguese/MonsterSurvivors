@@ -116,6 +116,8 @@ var ring: int = -1
 ## l'ultimo mostro).
 var ordering: bool = false
 var order_rows: Array[DuelOrders.Row] = []
+## La riserva: chi può entrare con un cambio.
+var bench: Array[DuelBench.Seat] = []
 ## L'ordine che aspetta la sua mossa ("" = nessuno).
 var order_text: String = ""
 ## Vero se in questo turno del giocatore l'ordine è già stato dato.
@@ -241,6 +243,26 @@ func is_order_given() -> bool:
 	return side == DuelSystem.Side.PLAYER and can_act.size() > fighter_count() and can_act[fighter_count()] == 0
 
 
+## Vero mentre si sceglie chi entra dalla riserva: l'ultima voce torna agli ordini.
+func asks_who_enters() -> bool:
+	return ordering and not targeting and not order_rows.is_empty() and order_rows[-1].goes_back
+
+
+## La domanda di "su chi?".
+func question() -> String:
+	if not ordering:
+		return "su chi?"
+	return "al posto di chi?" if entering_seat() >= 0 else "chi rialzi?"
+
+
+## Chi della riserva sta per entrare con la voce col cursore, o con quella già scelta (-1 = nessuno).
+func entering_seat() -> int:
+	if not ordering or order_rows.is_empty() or picks_who():
+		return -1
+	var row: int = asking_row if targeting else cursor
+	return order_rows[row].entrant if row < order_rows.size() else -1
+
+
 ## Vero se la voce row è "Passa al boss" e un mostro potrebbe ancora agire.
 func wastes_round(row: int) -> bool:
 	return ordering and not targeting and row < order_rows.size() and order_rows[row].order == null and can_act.slice(0, fighter_count()).has(1)
@@ -288,6 +310,10 @@ func _order_promises() -> Array[Array]:
 				out.append(["può rialzare", GAIN_COLOR])
 			DuelOrderData.Kind.FOCUS:
 				pass
+			DuelOrderData.Kind.SWAP:
+				# Mentre si sceglie chi entra ogni voce è un cambio: si dice una volta.
+				if not asks_who_enters():
+					out.append(["può cambiare", GAIN_COLOR])
 			_:
 				out.append([row.title, BOSS_COLOR])
 	return out
@@ -559,6 +585,8 @@ func attack_line() -> String:
 
 
 func row_color(row: int) -> Color:
+	if ordering and not targeting and row < order_rows.size() and order_rows[row].element != null:
+		return ElectricUi.vivid(order_rows[row].element.color)
 	if row < elements.size() and elements[row] != null:
 		return ElectricUi.vivid(elements[row].color)
 	return fighter_color(fighter)
@@ -603,11 +631,13 @@ func note_text(row: int) -> String:
 # Per un bersaglio: la sua vita adesso, o perché non si può scegliere.
 func _target_note(row: int) -> String:
 	if row > fighter_count():
-		return "torna agli ordini" if ordering else "torna alle mosse"
+		return "torna indietro" if ordering else "torna alle mosse"
 	var now: String = "vita %d / %d" % [tamer_hp, tamer_max_hp]
 	if row > 0:
 		var held: Vector2 = life.get(row - 1, Vector2.ONE)
 		now = "a terra" if knocked.has(row - 1) else "vita %d / %d" % [roundi(held.x), roundi(held.y)]
+	if ordering and is_usable(row) and order_rows[asking_row].entrant >= 0:
+		return "%s · torna in riserva%s" % [now, ", e resta a terra" if knocked.has(row - 1) else ""]
 	if ordering and is_usable(row):
 		return "%s · si rialza con %d di vita" % [now, order_rows[asking_row].lives[row]]
 	return now if is_usable(row) else now + " · non gli serve"

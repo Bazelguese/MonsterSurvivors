@@ -2361,7 +2361,7 @@ func hit_size(target: int, share: float) -> int:
 			return roundi(_tamer_max_hp * _attack.tamer_life_share * minf(damage, 1.0) * share)
 		return roundi(_attack.damage_per_hit * damage * share)
 	var i: int = target - 1
-	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size()) * _stats.monster_hit() * _moves.guard_share(i)
+	damage *= _attack.damage_per_hit * config.monster_hit(_setup.fighters.size(), _bench.at_start) * _stats.monster_hit() * _moves.guard_share(i)
 	if _taunt_now != null and i == _taunter and _taunt_now.amount > 0.0:
 		damage *= _moves.taunt_share()
 	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]

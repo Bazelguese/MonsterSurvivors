@@ -1,6 +1,6 @@
 # Il cambio con la riserva nel duello
 
-*2026-12-27. **Deciso da Davide:** nel duello si può cambiare un mostro con la riserva, e costa una delle tre azioni ("Sì, cambio nel duello"). Il resto delle regole e i passi sono proposte di Claude. **Niente è costruito.***
+*2026-12-27. **Deciso da Davide:** nel duello si può cambiare un mostro con la riserva, e costa una delle tre azioni ("Sì, cambio nel duello"). Il resto delle regole e i passi sono proposte di Claude. **Costruito tutto il 2026-12-27 (C1-C3, "Costruisci il cambio"); aspetta il suo giudizio giocando.***
 
 ## 1. A cosa serve
 
@@ -28,6 +28,8 @@ Nel duello un mostro è un numero, e quel numero è il suo **posto**: lo usano l
 | **C1. Le regole** | `reserve` in `DuelSetup`, riempita da `DuelGate`; un pezzo nuovo del duello che tiene chi è fuori e fa lo scambio; l'ordine "Cambia" in `data/duel_orders/`; interruttore in `duel.tres` | Prova nuova, senza schermo: 2, 3 e 4 mostri, le tre classi, chi è a terra, vita e tacche ferme, niente che resta attaccato al posto sbagliato |
 | **C2. Scena e schermata** | Chi esce torna dal domatore, chi entra arriva al suo posto; menu "chi esce?" e "chi entra?" con vita ed elemento; la riserva accanto alle caselle | Schermata a 2, 3 e 4 mostri, foto, e un video per Davide |
 | **C3. Equilibrio** | Il bot dei duelli automatici impara a cambiare; si rimisura la forza del boss sui mostri (`monster_hit_by_squad`) con 0, 1 e 2 in riserva; una partita automatica intera | Tabella prima e dopo |
+
+**Com'è venuto (2026-12-27).** C1: `DuelBench` (`scripts/systems/duel_bench.gd`). C2: la scena è in `DuelOrderScenes._change`, la riserva sotto le caselle è `DuelBenchStrip`. C3: il boss colpisce i mostri più forte per ogni mostro in piedi che la riserva aveva all'inizio (`reserve_hit_by_squad`); la tabella è in `DESIGN.md`, "Quanto dura e quanto è difficile". Scelte di Claude: chi esce ha la sua vita ferma; se ne può entrare uno solo la domanda "chi entra?" si salta; la forza in più del boss.
 
 ## 4. Da guardare con attenzione
 

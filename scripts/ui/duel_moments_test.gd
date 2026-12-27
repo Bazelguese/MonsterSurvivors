@@ -12,6 +12,7 @@ extends Node
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
+const COMER: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const KEG: TechniqueData = preload("res://data/moves/fire/powder_keg.tres")
 const CALTROPS: TechniqueData = preload("res://data/moves/metal/caltrops.tres")
@@ -36,6 +37,10 @@ var _floored: bool = false  # il boss comincia a terra (dopo la tana della brugh
 ## Con --only=orders: un ordine solo (il suo genere) e quanti mostri (0 = tutti).
 var _kind: int = -1
 var _with: int = 0
+## Il duello che si apre ha un mostro in riserva.
+var _benched: bool = false
+## Si gioca con la squadra del duello di prova (tasto B), com'è: per il video.
+var _real_squad: bool = false
 var _checks: int = 0
 var _failures: int = 0
 
@@ -53,6 +58,10 @@ func _ready() -> void:
 			_kind = option.trim_prefix("--kind=").to_int()
 		elif option.begins_with("--with="):
 			_with = option.trim_prefix("--with=").to_int()
+	if OS.get_cmdline_user_args().has("--tour"):
+		await _tour()
+		get_tree().quit()
+		return
 	if not _film.is_empty():
 		await _film_all()
 		get_tree().quit()
@@ -866,7 +875,7 @@ func _film_all() -> void:
 				if _with > 0 and count != _with:
 					continue
 				await _give(order, count)
-				await _shoot("order%d_%d" % [order.kind, count], [0.15, 0.38, 0.65, 0.95, 1.25, 1.55])
+				await _shoot("order%d_%d" % [order.kind, count], [0.15, 0.38, 0.65, 0.95, 1.25, 1.55, 1.85])
 
 
 # --- Le scene degli ordini (docs/PIANO_ORDINI_DOMATORE.md, passo O3) ---
@@ -883,7 +892,9 @@ func _all_orders() -> Array[DuelOrderData]:
 # Apre un duello dove l'ordine serve, e lo dà.
 func _give(order: DuelOrderData, count: int) -> void:
 	CONFIG_DUEL.set(&"orders", true)
+	_benched = order.kind == DuelOrderData.Kind.SWAP
 	await _open(count)
+	_benched = false
 	CONFIG_DUEL.set(&"orders", false)
 	_duel._orders.list = [order] as Array[DuelOrderData]
 	_duel._orders.begin_turn()
@@ -907,6 +918,14 @@ func _give(order: DuelOrderData, count: int) -> void:
 	if _film.is_empty():
 		_check("%s, %d: scegliendo l'ordine si vedono tutti" % [order.display_name, count], _nobody_fades(count))
 	_duel.on_action_chosen(0)
+	if order.kind == DuelOrderData.Kind.SWAP:
+		# Chi entra, poi al posto di chi: il secondo.
+		await _pause(0.3)
+		_duel.on_action_chosen(0)
+		await _pause(0.3)
+		if _film.is_empty():
+			_check("Cambia, %d: anche scegliendo chi esce si vedono tutti" % count, _nobody_fades(count))
+		_duel.on_support_target_chosen(2)
 
 
 # Una foto a ogni istante di times (secondi da adesso).
@@ -938,7 +957,7 @@ func _check_orders() -> void:
 			await _pause(0.4)
 			_check("%s: c'è una luce" % title, _stage.sparks().lit() > 0)
 			_check("%s: la camera è andata dove serve" % title, (_camera.aim().origin() == CONFIG.order_shot) == (order.kind == DuelOrderData.Kind.FOCUS))
-			_check("%s, %d: e nemmeno dopo" % [title, count], _nobody_fades(count))
+			_check("%s, %d: e nemmeno dopo" % [title, count], _nobody_fades(count, 1 if order.kind == DuelOrderData.Kind.SWAP else DuelStage.EVERYONE))
 			await _wait_for("choices_offered", 1, 4.0)
 			var lasted: float = _when("choices_offered") - from
 			_check("%s, %d: dura %.2f s, al massimo 2" % [title, count, lasted], lasted > 0.8 and lasted <= 2.0)
@@ -946,6 +965,8 @@ func _check_orders() -> void:
 			_check("%s: nessuno ha cambiato posto" % title, _homes() == places)
 			if order.kind == DuelOrderData.Kind.RESCUE:
 				_check("Soccorri, %d: si è rialzato prima di tornare a scegliere" % count, _count("fighter_revived") == 1 and _stage.knocked_out_fighters().is_empty() and _stage.figure_of(1).fallen < 0.05, "%.2f" % _stage.figure_of(1).fallen)
+			if order.kind == DuelOrderData.Kind.SWAP:
+				_check_swapped(count)
 			await _pause(0.8)
 			_check("%s, %d: dopo stanno tutti dritti al loro posto" % [title, count], _settled(), _who_is_out())
 			_check("%s, %d: dopo si vedono tutti" % [title, count], _stage.standing().size() == count + 1 and Array(_stage.standing()).all(func(who: int) -> bool: return _stage.is_seen(who)))
@@ -968,9 +989,21 @@ func _check_orders() -> void:
 	_check("all'impatto si legge cosa ha dato l'ordine", said.has(texts[with_order]), str(said))
 
 
+# Il secondo posto è di chi è entrato: corpo, disegno, tacche della sua linea e vita sua.
+func _check_swapped(count: int) -> void:
+	var figure: RigFigure = _stage.figure_of(1) as RigFigure
+	var who: String = "Cambia, %d" % count
+	_check("%s: il cambio è avvisato, poi fatto, una volta sola" % who, _count("swap_incoming") == 1 and _count("fighter_swapped") == 1 and _when("swap_incoming") <= _when("order_given") and _when("fighter_swapped") > _when("order_given") + 1.0)
+	_check("%s: si vede chi è entrato, con le sue ossa" % who, (figure.material_override as ShaderMaterial).get_shader_parameter(&"sprite") == COMER.sprite_at(2) and figure.body != null and figure.body.data == COMER.rig_at(2))
+	_check("%s: la casella è sua" % who, _hud.state.fighter_name(1) == COMER.name_at(2) and is_equal_approx(_hud.state.life[1].x, _duel._life[1]), "%s, %s" % [_hud.state.fighter_name(1), _hud.state.life])
+	_check("%s: in riserva c'è chi è uscito" % who, _hud.state.bench.size() == 1 and _hud.state.bench[0].fighter.monster == SQUAD.fighters[1].monster)
+
+
 # Il domatore e tutti i mostri si vedono per intero.
-func _nobody_fades(count: int) -> bool:
+func _nobody_fades(count: int, but: int = DuelStage.EVERYONE) -> bool:
 	for who: int in range(DuelStage.TAMER, count):
+		if who == but:
+			continue
 		if not _stage.is_seen(who) or _stage.figure_of(who).shown < 0.99:
 			return false
 	return true
@@ -978,6 +1011,50 @@ func _nobody_fades(count: int) -> bool:
 
 func _homes() -> Array:
 	return (_stage.get("_fighters") as Array).map(func(figure: DuelFigure) -> Vector3: return figure.home) + [_stage.figure_of(DuelStage.TAMER).home]
+
+
+# --- Il cambio coi tasti, da filmare (--tour, con --write-movie) ---
+
+func _tour() -> void:
+	(load("res://data/config/duel.tres") as DuelConfig).interventions = true
+	CONFIG_DUEL.set(&"orders", true)
+	_real_squad = true
+	for down: bool in [false, true]:
+		await _open(3)
+		if down:
+			_duel._life[2] = 0.0
+			_duel._fighter_down[2] = 1
+			for node: Node in [_stage, _hud]:
+				node.call(&"on_fighter_life_changed", 2, 0.0, _duel._max_life[2])
+				node.call(&"on_fighter_knocked_out", 2)
+		await _pause(1.6)
+		_press(&"move_left")
+		await _pause(1.0)
+		_press(&"focus_accept")
+		await _pause(1.2)
+		while _hud.state.names[_hud.state.cursor] != "Cambia":
+			_press(&"move_down")
+			await _pause(0.45)
+		await _pause(1.4)
+		_press(&"focus_accept")
+		await _pause(1.6)
+		if _hud.state.asks_who_enters():
+			_press(&"focus_accept")
+			await _pause(1.4)
+		for step: int in (2 if down else 0):
+			_press(&"move_down")
+			await _pause(0.5)
+		await _pause(0.7)
+		_press(&"focus_accept")
+		await _wait_for("fighter_swapped")
+		await _pause(1.6)
+		_press(&"focus_accept")
+		await _pause(1.3)
+		_press(&"move_down")
+		await _pause(1.0)
+		_press(&"focus_accept")
+		await _pause(3.2)
+	_real_squad = false
 
 
 # --- Il duello di prova ---
@@ -995,7 +1072,8 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.boss = _duel.boss.duplicate() as BossData
-	_duel.boss.max_hp = 90000
+	if not _real_squad:
+		_duel.boss.max_hp = 90000
 	# Qui si guarda la scena, non le debolezze: la squadra della prova è fatta per Rampasso, e
 	# parate e KO vogliono un attacco da tre colpi.
 	_duel.boss.types = RAMPASSO.types
@@ -1019,11 +1097,15 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 		return
 	_press(&"focus_accept")
 	await _wait_for("choices_offered")
-	_duel.set("_focus", 999.0)
+	if not _real_squad:
+		_duel.set("_focus", 999.0)
 	await get_tree().process_frame
 
 
 func _squad(count: int) -> DuelSetup:
+	if _real_squad:
+		var tamer: ClassData = load("res://data/classes/specialista.tres")
+		return (load("res://data/duel/prova_classi.tres") as DuelSetup).for_class(tamer).grown(CONFIG_DUEL.wide_stats)
 	var setup: DuelSetup = SQUAD.duplicate(true) as DuelSetup
 	setup.boss_starts_down = _floored
 	var fighters: Array[DuelFighter] = []
@@ -1034,6 +1116,12 @@ func _squad(count: int) -> DuelSetup:
 		fighter.stage = 3
 		fighters.append(fighter)
 	setup.fighters = fighters
+	# La riserva, per l'ordine "Cambia".
+	if _benched:
+		var comer: DuelFighter = SQUAD.fighters[0].duplicate() as DuelFighter
+		comer.monster = COMER
+		comer.stage = 3
+		setup.reserve = [comer] as Array[DuelFighter]
 	return setup
 
 

@@ -57,7 +57,10 @@ var _charge_full: bool = false
 ## questo giro si può ancora darne uno, e quanti ne ha dati.
 var _order_rows: Array[DuelOrders.Row] = []
 var _can_order: bool = false
+## L'elenco dei bersagli che arriva è "al posto di chi?".
+var _swapping: bool = false
 var _orders: PackedStringArray = PackedStringArray()
+var _swaps: PackedStringArray = PackedStringArray()
 ## Ruoli e righe accese dell'ultima offerta, chi può agire, chi è già stato guardato.
 var _roles: PackedInt32Array = PackedInt32Array()
 var _closes: PackedByteArray = PackedByteArray()
@@ -147,6 +150,11 @@ func _hook(duel: DuelSystem) -> void:
 	_duel.order_given.connect(func(order: DuelOrderData, target: int, _element: TypeData) -> void:
 		_orders.append("%s al giro %d" % [order.display_name, _round])
 		_log("ORDINE: %s%s" % [order.display_name, " su %s" % _name(target - 1) if target > 0 else ""]))
+	_duel.fighter_swapped.connect(func(slot: int, comer: DuelFighter, stage: int) -> void:
+		var title: String = comer.monster.name_at(stage - 1)
+		_swaps.append("%s al posto di %s al giro %d" % [title, _name(slot), _round])
+		_log("CAMBIO: entra %s, esce %s" % [title, _name(slot)])
+		_fighter_names[slot] = title)
 	_duel.order_active_changed.connect(func(text: String) -> void: _log("ordine attivo: %s" % (text if not text.is_empty() else "nessuno")))
 	_duel.choice_marks_offered.connect(func(roles: PackedInt32Array, closes: PackedByteArray) -> void:
 		_roles = roles
@@ -330,8 +338,15 @@ func _choose_order() -> void:
 		if not row.usable or (row.order == null and _can_act > 0):
 			continue
 		var score: int = 1
-		if row.order != null:
+		if row.goes_back:
+			score = 0
+		elif row.entrant >= 0 and row.order.kind == DuelOrderData.Kind.SWAP and _order_rows[-1].goes_back:
+			# Chi entra: chi ha più vita.
+			score = 1 + roundi(_duel._bench.seats[row.entrant].life)
+		elif row.order != null:
 			match row.order.kind:
+				DuelOrderData.Kind.SWAP:
+					score = _swap_score()
 				DuelOrderData.Kind.RESCUE:
 					score = 5
 				DuelOrderData.Kind.FOCUS:
@@ -341,6 +356,7 @@ func _choose_order() -> void:
 		if score > best:
 			best = score
 			pick = k
+	_swapping = pick >= 0 and _order_rows[pick].order != null and _order_rows[pick].order.kind == DuelOrderData.Kind.SWAP
 	_order_rows = []
 	if pick < 0:
 		# Adesso non serve: si torna ai mostri.
@@ -348,6 +364,26 @@ func _choose_order() -> void:
 		return
 	_go_near()
 	_tap(PICK_KEYS[mini(pick, PICK_KEYS.size() - 1)])
+
+
+# Il cambio con la riserva: per primo se uno è a terra, poi se uno sta per cadere e
+# un'azione avanza, o quando i mostri hanno finito.
+func _swap_score() -> int:
+	var weakest: int = _weakest()
+	if _duel.is_fighter_down(weakest):
+		return 6
+	if _duel.fighter_life(weakest) < _duel.fighter_max_life(weakest) * 0.35 and _actions_left > _can_act:
+		return 4
+	return 3 if _can_act == 0 else 0
+
+
+# Il mostro in campo messo peggio.
+func _weakest() -> int:
+	var worst: int = 0
+	for i: int in _duel.fighter_count():
+		if _duel.fighter_life(i) / _duel.fighter_max_life(i) < _duel.fighter_life(worst) / _duel.fighter_max_life(worst):
+			worst = i
+	return worst
 
 
 # Guarda le voci di tutti quelli che possono intervenire, poi va da chi ha la
@@ -390,7 +426,8 @@ func _worth(end: DuelInterventions.Outcome) -> float:
 # Bersaglio della Difesa: un mostro a terra, poi il primo dove serve.
 func _choose_target() -> void:
 	var count: int = _target_usable.size()
-	var pick: int = -1
+	var pick: int = _weakest() + 1 if _swapping else -1
+	_swapping = false
 	for i: int in range(1, count - 1):
 		if _target_usable[i] == 1 and _duel.is_fighter_down(i - 1):
 			pick = i
@@ -428,6 +465,7 @@ func _on_duel_ended(won: bool) -> void:
 	_log("interventi: %d su %d attacchi" % [_helps_done, _helps_asked])
 	_log("mosse %d (%d chiudono), attacchi base %d, All-Out %d; stati visti: %s" % [_moves_used, _closed, _base_attacks, _all_outs, ", ".join(_states_seen.keys()) if not _states_seen.is_empty() else "nessuno"])
 	_log("ordini: %s" % ("; ".join(_orders) if not _orders.is_empty() else "nessuno"))
+	_log("cambi: %s" % ("; ".join(_swaps) if not _swaps.is_empty() else "nessuno"))
 	_log("KO: %s; rialzi: %s; medusa: %s" % ["; ".join(_knockouts) if not _knockouts.is_empty() else "nessuno",
 			"; ".join(_revives) if not _revives.is_empty() else "nessuno", "; ".join(_saves) if not _saves.is_empty() else "niente"])
 

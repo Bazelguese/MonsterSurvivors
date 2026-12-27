@@ -142,6 +142,7 @@ func _ready() -> void:
 	_add_part("fan", tail.fan)
 	_add_part("roster", DuelRoster.new())
 	_add_part("squad", DuelSquadStrip.new())
+	_add_part("bench", DuelBenchStrip.new())
 	_add_part("meters", DuelMeters.new())
 	var banner: DuelBanner = DuelBanner.new()
 	_add_part("banner", banner)
@@ -352,7 +353,9 @@ func _step_back() -> void:
 	if state.targeting and state.is_choosing():
 		target_chosen.emit(state.names.size() - 1)
 	elif state.picks_what():
-		if not state.helping:
+		if state.asks_who_enters():
+			action_chosen.emit(state.names.size() - 1)
+		elif not state.helping:
 			_set_overview(true)
 	else:
 		exit_requested.emit()
@@ -500,6 +503,8 @@ func on_choice_marks_offered(roles: PackedInt32Array, closes: PackedByteArray) -
 func on_support_targets_offered(_fighter_index: int, choice: int, names: PackedStringArray, usable: PackedByteArray) -> void:
 	state.asking = state.names[choice] if choice < state.names.size() else ""
 	state.asking_row = choice
+	if state.ordering and choice < state.order_rows.size() and state.order_rows[choice].entrant >= 0:
+		state.asking = state.bench[state.order_rows[choice].entrant].title()
 	state.targeting = true
 	state.names = names
 	state.affordable = usable
@@ -564,6 +569,23 @@ func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> v
 			_focus_coming = row.effect
 	_set_overview(true)
 	_hide_choice()
+
+
+## Da collegare al segnale bench_changed del duello.
+func on_bench_changed(seats: Array[DuelBench.Seat]) -> void:
+	state.bench = seats
+	_changed()
+
+
+## Da collegare al segnale fighter_swapped del duello: la casella è di un altro. La sua
+## vita e le sue tacche arrivano subito dopo.
+func on_fighter_swapped(slot: int, comer: DuelFighter, stage: int) -> void:
+	for about: Dictionary in [state.life, state.knocked, state.shielded, state.dug, state.lines, state.cheers]:
+		about.erase(slot)
+	state.soaks.erase(slot + 1)
+	state.stages[slot] = stage
+	_add_popup("%s!" % comer.monster.name_at(stage - 1).to_upper(), state.fighter_color(slot), GIVEN_POPUP, 48, On.NOBODY)
+	_changed()
 
 
 ## Da collegare al segnale relic_worked del duello: un cimelio ha cambiato qualcosa.
