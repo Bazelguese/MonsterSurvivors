@@ -95,7 +95,11 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
   - **Spillino ha le ossa sul disegno di oggi**, con le due ali che ha: Davide ha detto "Vai con SK3b" senza un disegno nuovo. Se lo ridisegna si rifà il suo taglio, i movimenti restano.
   - Medusa e colibrì stanno sospesi dentro i loro movimenti (nel duello la figura della squadra non lo fa da sé) e toccano terra solo quando cadono.
   - La medusa che salva torna Gocciolo a duello aperto: il suo scheletro si carica all'inizio, così non scatta.
-- **SK4, gli umori e la prova generale del duello**, con 2, 3 e 4 mostri: gioia, paura, stanchezza, interventi.
+- **SK4, gli umori e la prova generale del duello**, con 2, 3 e 4 mostri: gioia, paura, stanchezza, interventi. **Fatto il 2026-12-27, aspetta il giudizio di Davide.**
+  - Sei movimenti in più per ognuno dei 24 disegni, uno per famiglia di corpi (`tools/rig_moods.py`). Tre durano finché serve: **stanco** (sotto un terzo di vita: testa bassa, palpebre a metà, ansima), **impaurito** (il boss lo punta: raccolto, trema, occhi aperti), **pronto** (può intervenire: basso e teso). Tre durano un attimo: **esulta**, **trionfa** (due salti), **trasale**.
+  - Quelli che durano si mettono sopra al movimento da fermo e si fanno da parte quando il mostro agisce: in un attacco ci mette tutto. Chi è stanco e impaurito mostra tutt'e due le cose.
+  - Quanto salta, quanto si sposta e quando lo decide ancora il regista: posti, tempi e camera del duello non cambiano. Con F6 tornano gli umori di prima, che piegavano l'immagine intera.
+  - Gli interventi non chiedevano movimenti nuovi: usano balzo, incitamento, schiva e colpo incassato, che le ossa avevano già.
 - **SK5, il furetto nella partita.** Visto da lontano e in mezzo all'orda. **Qui si decide se vale la pena per gli altri**, guardando la differenza e gli fps.
 - **SK6, gli altri sette nella partita**, solo se SK5 convince.
 

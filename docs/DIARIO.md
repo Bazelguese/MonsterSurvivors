@@ -5218,3 +5218,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: tolta la barba di qualche giorno dal viso di sempre (`paint_face` in `tools/tamer_model.py`) e risfornati domatori e set. Cambia solo il disegno del mento, quasi tutto sotto la sciarpa, in capo scoperto, cappello, Erede e Minatore; le forme sono le stesse.
 - Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
 - Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.
+
+## 2026-12-27 — Scheletri, passo SK4: gli umori e la prova generale del duello
+
+- Davide: "Passa a sk4". Ognuno dei 24 disegni ha sei movimenti in più: stanco, impaurito, pronto a intervenire, esulta, trionfa, trasale. Prima gli umori piegavano e schiacciavano l'immagine intera; ora muovono le ossa.
+- Scelte di Claude: chi agisce mette da parte stanchezza e paura, e le riprende da fermo; chi è stanco e impaurito mostra un po' di tutte e due; salto, passo e tempi restano quelli di prima.
+- Verificato finora: vetrina dei 24 disegni senza sbagliati; `test_duel_bones` 194 su 194 per ognuna delle 8 linee (75 controlli nuovi sugli umori); fogli verdi guardati uno per uno. In corso: il giro completo delle prove del duello e l'equilibrio.
+- Aperto: il giudizio di Davide su SK3b, SK3c e SK4; gli fps sul suo PC (F1, da confrontare con F6). Poi, col suo ok, SK5: il furetto nella partita.
