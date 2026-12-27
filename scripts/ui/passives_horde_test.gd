@@ -77,7 +77,7 @@ func _run() -> void:
 	get_tree().quit(0 if _failed == 0 else 1)
 
 
-# Da filmare: nome e frase della passiva, in basso.
+# Da filmare: nome e frase della passiva, in alto (in basso ci sono le caselle).
 func _caption(group: String) -> void:
 	if not OS.get_cmdline_user_args().has("--film"):
 		return
@@ -88,9 +88,9 @@ func _caption(group: String) -> void:
 		layer.layer = 120
 		var text: Label = Label.new()
 		text.name = "Text"
-		text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		text.offset_top = -92.0
-		text.offset_bottom = -14.0
+		text.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		text.offset_top = 110.0
+		text.offset_bottom = 200.0
 		text.offset_left = 60.0
 		text.offset_right = -60.0
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
