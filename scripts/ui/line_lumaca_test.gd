@@ -652,15 +652,12 @@ func _widths(entries: Array) -> String:
 # Si mira un cono verso un gruppo di nemici fermi (storditi). Partono hits
 # foglie sparse su tutta l'apertura, lunghe quanto la gittata. Ognuna prende
 # il primo nemico che incontra (danno pieno, spinto indietro nel verso della
-# foglia) e poi trapassa gli altri, sempre meno danno, senza spinta. Con
-# Radici profonde (passive) il colpo che spinge porta l'inchiodo, ma questi
-# nemici non sono indeboliti da lei: volano via lo stesso.
+# foglia) e poi trapassa gli altri, sempre meno danno, senza spinta. Radici
+# profonde (passive) non li trattiene: non stanno sui suoi rovi.
 # Niente lasciato al caso: via tutti i nemici e niente rinforzi; nascono
 # nemici nuovi, messi a mano davanti alla lumaca (vedi _place_fan_targets).
 # Con la folla lasciata al caso due foglie vicine a volte prendevano come
-# primo lo stesso nemico: la prima lo indeboliva (dal passo M19 il Ventaglio
-# lascia l'indebolito, lo stato della Natura) e con Radici profonde la
-# seconda lo trovava "indebolito da lei" e lo inchiodava sul posto.
+# primo lo stesso nemico.
 func _test_fan(slot: int, passive: PassiveData) -> void:
 	var group: String = "Ventaglio di foglie" + (" con %s" % passive.display_name if passive != null else "")
 	_current = group
@@ -771,16 +768,14 @@ func _fan_checks(slot: int, passive: PassiveData, group: String, target: Vector2
 			var common: bool = attack.single_target and attack.source == LUMACA and attack.attack_type == source.type and strikes[j][1] == TechniqueData.Shape.CIRCLE
 			if j == 0:
 				var behind: Vector2 = points[0] - direction * CombatSystem.LEAF_PUSH_OFFSET
-				var root: float = passive.seconds if passive != null else 0.0
-				first_ok = first_ok and common and (strikes[0][2] as Vector2).distance_to(behind) < 0.001 and _near(strikes[0][3], CombatSystem.LEAF_PUSH_OFFSET + CombatSystem.TRAP_GRAB_RADIUS) and _near(attack.damage, technique.damage) and _near(attack.knockback, technique.knockback_distance) and _near(attack.root_slowed_seconds, root)
+				first_ok = first_ok and common and (strikes[0][2] as Vector2).distance_to(behind) < 0.001 and _near(strikes[0][3], CombatSystem.LEAF_PUSH_OFFSET + CombatSystem.TRAP_GRAB_RADIUS) and _near(attack.damage, technique.damage) and _near(attack.knockback, technique.knockback_distance)
 				expected_hits.append([points[0], technique.damage])
 			else:
 				var damage: float = technique.damage * pow(source.pierce_falloff, j)
-				pierce_ok = pierce_ok and common and (strikes[j][2] as Vector2).distance_to(points[j]) < 0.001 and _near(attack.damage, damage) and attack.knockback == 0.0 and attack.root_slowed_seconds == 0.0 and not attack.can_react
+				pierce_ok = pierce_ok and common and (strikes[j][2] as Vector2).distance_to(points[j]) < 0.001 and _near(attack.damage, damage) and attack.knockback == 0.0 and not attack.can_react
 				expected_hits.append([points[j], damage])
 	_check(group, "ogni foglia prende al massimo %d nemici, tutti sulla sua strada (entro %.2f), in ordine" % [technique.pierce_max + 1, technique.hit_radius], path_ok, "")
-	var root_text: String = ", inchiodo %.1f s se rallentato da lei" % passive.seconds if passive != null else ""
-	_check(group, "il primo nemico di ogni foglia: %.2f di Natura e spinto indietro di %.1f nel verso della foglia%s" % [technique.damage, technique.knockback_distance, root_text], first_ok and expected_hits.size() == all_hits.size(), "%d colpi per %d nemici presi" % [all_hits.size(), expected_hits.size()])
+	_check(group, "il primo nemico di ogni foglia: %.2f di Natura e spinto indietro di %.1f nel verso della foglia" % [technique.damage, technique.knockback_distance], first_ok and expected_hits.size() == all_hits.size(), "%d colpi per %d nemici presi" % [all_hits.size(), expected_hits.size()])
 	_check(group, "gli altri li trapassa: %.2f, %.2f, %.2f... (x%.2f ognuno), senza spinta" % [technique.damage * source.pierce_falloff, technique.damage * pow(source.pierce_falloff, 2), technique.damage * pow(source.pierce_falloff, 3), source.pierce_falloff], pierce_ok, "")
 	_check(group, "almeno una foglia trapassa 2 nemici o più", most_pierced >= 2, "al massimo %d trapassati" % most_pierced)
 	var first_hit: bool = not (leaves[0][3] as PackedVector2Array).is_empty()
@@ -816,7 +811,7 @@ func _fan_checks(slot: int, passive: PassiveData, group: String, target: Vector2
 		pushed += 1
 		if not horde.nearest_enemy_position(points[0], GONE_SLACK).is_finite():
 			gone += 1
-	_check(group, "i primi nemici volano via (%s)" % ("non sono rallentati da lei" if passive != null else "spinti"), pushed >= 1 and gone == pushed, "%d spinti lontano dal domatore, %d non più lì" % [pushed, gone])
+	_check(group, "i primi nemici volano via (%s)" % ("non stanno sui suoi rovi" if passive != null else "spinti"), pushed >= 1 and gone == pushed, "%d spinti lontano dal domatore, %d non più lì" % [pushed, gone])
 
 
 # --- I morti sui rovi ----------------------------------------------------------

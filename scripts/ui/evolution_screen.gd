@@ -458,7 +458,7 @@ func _show_paths(restart: bool = false) -> void:
 	_back_button.visible = false
 	_light(0)
 	_place_cards()
-	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, PATH_TEXT if _poster_details == "" else _poster_details, restart)
+	_poster.show_choice(_color, _data.sprite_at(_to_stage), PackedColorArray(), _data.name_at(_to_stage), _poster_news, _poster_details + "\n" + PATH_TEXT, restart)
 	_header.announce(TITLE_TEXT, "%s evolve in %s: scegli la strada · clic o tasti 1-%d" % [_data.name_at(_from_stage), _data.name_at(_to_stage), _count], restart)
 
 
