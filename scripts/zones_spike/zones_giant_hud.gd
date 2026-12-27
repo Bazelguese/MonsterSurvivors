@@ -57,7 +57,6 @@ var _missed: bool = true
 var _blow: ZonesGiant.Blow = ZonesGiant.Blow.STOMP
 var _again: bool = false
 var _angry: bool = false
-var _surfaced: bool = false
 var _aim: int = 0
 var _aim_at: Vector3 = Vector3.ZERO
 var _struck: String = ""
@@ -110,10 +109,6 @@ func on_blow_chosen(blow: ZonesGiant.Blow, _from: Vector2, _to: Vector2, again: 
 
 func on_enraged() -> void:
 	_angry = true
-
-
-func on_surfaced(_center: Vector2) -> void:
-	_surfaced = true
 
 
 func on_slammed(at: Vector2, hit_tamer: bool) -> void:
@@ -175,14 +170,12 @@ func shown() -> String:
 ## Cosa fare in questo momento.
 func line() -> String:
 	match _phase:
-		ZonesGiant.Phase.CALLED:
-			return "Entra nella tana: dorme ancora"
 		ZonesGiant.Phase.RISING:
 			return "La terra trema: esci dal cerchio!"
 		ZonesGiant.Phase.DOZING:
-			return "È intontito: colpiscilo con le mosse!" if _surfaced else "Dorme ancora: colpiscilo con le mosse!"
+			return "È intontito: colpiscilo con le mosse!"
 		ZonesGiant.Phase.WAKING:
-			return "%s Fallo cadere: %d tacche" % ["È uscito lui!" if _surfaced else "Si sveglia!", _most]
+			return "È uscito lui! Fallo cadere: %d tacche" % _most
 		ZonesGiant.Phase.RAGING:
 			return "Si arrabbia: due colpi di fila!"
 		ZonesGiant.Phase.WARNING:
@@ -255,7 +248,7 @@ func _task_message() -> HudMessage:
 # --- Disegno ----------------------------------------------------------------------------
 
 func _is_shown() -> bool:
-	return _phase >= ZonesGiant.Phase.CALLED and _phase <= ZonesGiant.Phase.FALLING and (not _choosing or _focus)
+	return _phase >= ZonesGiant.Phase.RISING and _phase <= ZonesGiant.Phase.FALLING and (not _choosing or _focus)
 
 
 func _draw_on(canvas: Control) -> void:

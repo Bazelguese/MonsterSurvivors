@@ -36,6 +36,11 @@ const WAKE: StringName = &"wake"
 const WALK: StringName = &"walk"
 const ROAR: StringName = &"roar"
 const EMERGE: StringName = &"emerge"
+## Solo nella scena in cui entra nella tana: esce piano (una mano, poi le altre, poi il corpo), abbassa il
+## volto fino a un uomo, dà l'ordine.
+const ARISE: StringName = &"arise"
+const BOW: StringName = &"bow"
+const COMMAND: StringName = &"command"
 const FALL: StringName = &"fall"
 const DOWNED: StringName = &"downed"
 const RISE: StringName = &"rise"

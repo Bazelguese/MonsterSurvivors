@@ -1222,11 +1222,11 @@ def asleep(t):
 
 
 def screams(a, t, begins, ends):
-    """L'urlo: la testa indietro, la maschera che si apre e si richiude di colpo, la massa tutta accesa."""
+    """L'urlo della tana, a maschera chiusa (deciso da Davide il 2026-12-27: la prima volta che si apre è nel
+    duello): trema tutto, le costole si spalancano e la massa si accende."""
     on = float(smooth(begins, begins + .08, t) * (1 - smooth(ends - .05, ends + .12, t)))
     shake = shiver(t) * on
-    a.face = float(key(t, (begins - .06, 0), (begins + .08, 1.2, "out"), (begins + .22, .95), (ends, 1.0), (ends + .08, 0, "in")))
-    a.cage = max(a.cage, .55 * on)
+    a.cage = max(a.cage, .85 * on)
     a.rattle = .07 * on * abs(np.sin(2 * np.pi * 9 * t)) + .10 * abs(ring(t - ends - .08, 7, 7))
     a.glow = on
     a.mass = a.mass + V(0, 0, .10) * on + .012 * shiver(t, 1) * on
@@ -1318,6 +1318,128 @@ def emerge(t):
     return a
 
 
+# --- L'ingresso nella tana (docs/superpowers/specs/2026-12-27-ingresso-boss-design.md) --------------
+# La mano che sale resta su fino a HELD_AT, poi si piantano tutte: qui, una alla volta.
+ARISE_SECONDS, HELD_AT, RISEN_AT = 7.6, 3.0, 6.7
+PLANTS = (("FR", HELD_AT, .34), ("FL", 3.62, .36), ("BR", 4.22, .34), ("BL", 4.62, .34))
+
+
+def arise(t):
+    """Esce dalla terra, piano: una mano sola che sale e si apre; poi si pianta, arrivano le altre, e il corpo
+    si tira su a fatica, a strappi. La testa resta giù fino all'ultimo."""
+    a = Look()
+    deep = float(key(t, (0, 1), (4.70, 1), (5.15, .70), (5.42, .74), (5.95, .34), (6.22, .38), (6.85, -.03), (ARISE_SECONDS, 0)))
+    pull = max(deep, 0)
+    a.hips = V(0, -2.80, -.10) * deep
+    a.hips_turn = V(16, 0, 0) * pull + V(0, 5, 5) * np.sin(3 * np.pi * np.clip((t - 4.7) / 2.2, 0, 1)) * pull
+    a.chest = V(12, 0, 0) * pull
+    # Ciondola, poi si alza per ultima.
+    up = float(smooth(6.35, 7.3, t))
+    a.neck = V(18, 0, 0) * (1 - up)
+    a.head = V(26, 4, 20) * (1 - up) + V(2, 3, 11) * up + V(0, 0, 7) * np.sin(3 * np.pi * np.clip((t - 4.7) / 2.2, 0, 1)) * (1 - up)
+    for k, at, takes in PLANTS:
+        s, first = (1 if k[1] == "L" else -1), k == "FR"
+        h, home = a.hands[k], Hand(k)
+        below = V(home.at[0] * .95, -1.35, home.at[2] * .80)
+        high = V(home.at[0] * 1.10, 1.62 if first else 1.20 if k[0] == "F" else .85, home.at[2] * .90)
+        if first:
+            # Sale così piano che chi le dà le spalle non se ne accorge.
+            h.at = key(t, (.10, below), (1.20, below * .45 + high * .55 + V(0, .0, .04)), (2.50, high), (at, high + V(0, .06, -.04)), (at + takes, home.at, "in"))
+        else:
+            h.at = key(t, (at - .34, below), (at - .06, high, "out"), (at, high), (at + takes * .7, home.at, "in"))
+        falls = float(smooth(at, at + takes * (1 if first else .7), t))
+        h.way = home.way * falls + V(s * .10, 1, .30) * (1 - falls)
+        h.up = home.up * falls + V(0, .35, -1) * (1 - falls)
+        h.elbow = home.elbow + V(s * .3, .4, 0) * pull
+        h.broken = deep > .02
+        grip = float(key(t, (at + takes, 1), (6.5, .8), (7.2, 0)))
+        if first:
+            # Le dita escono raccolte e si aprono una alla volta.
+            for i in range(5):
+                open_ = float(key(t, (.9 + .16 * i, .75), (1.75 + .16 * i, -.95), (at, -1), (at + takes, .30, "in"), (5.9, .25), (6.6, 0)))
+                end = np.array(FIST if open_ > 0 else CLAW_OPEN, float)
+                h.bends[i] = h.rest + (end - h.rest) * abs(open_) + V(6, 0, 0) * np.sin(2 * t - i) * (t < at)
+        else:
+            h.curl(key(t, (at - .2, -.6), (at, -1), (at + takes * .7, .30, "in"), (5.9, .25), (6.6, 0)))
+        h.spread = float(key(t, (at, 1.8), (6.6, 1.6), (7.3, home.spread)))
+        # Ogni mano che si pianta scuote il resto.
+        a.rattle += .05 * abs(ring(t - at - takes, 6, 6))
+        a.hips = a.hips + .02 * grip * shiver(t, .3 * s) * (4.7 < t < 6.8)
+    a.cage = .03 + .10 * float(smooth(6.5, 6.9, t) * (1 - smooth(6.9, 7.6, t)))
+    a.glow = .35 * float(smooth(6.6, 7.2, t) * (1 - smooth(7.2, 7.6, t)))
+    return a
+
+
+BOW_SECONDS = 3.6
+
+
+# Per abbassarsi le mani davanti fanno un passo in fuori, una alla volta: da vicino alla spalla il gomito
+# finirebbe dall'altra parte. Mano: (di quanto si sposta, quando parte, quando arriva).
+STEPS = {"FR": (V(-.36, 0, .12), .20, .70), "FL": (V(.48, 0, .34), .72, 1.25)}
+
+
+def bowed(share, t):
+    """Quanto è chinato fino all'altezza di un uomo: le mani restano dov'erano, i gomiti gli salgono sopra."""
+    a = Look()
+    q = 2 * np.pi / 3.6
+    a.hips = V(.02 * np.sin(q * t), -.62 + .012 * np.sin(2 * q * t), .22) * share
+    a.hips_turn = V(40, -4, 0) * share
+    a.chest = V(14, 0, 0) * share
+    a.neck = V(-14, 0, 0) * share
+    a.head = V(2, 3, 11) * (1 - share) + V(-34, 0, 0) * share
+    a.cage = .03 + .05 * share * (.5 + .5 * np.sin(2 * q * t))
+    a.mass = V(0, 0, .07) * share
+    for k in ("FL", "FR", "BL", "BR"):
+        s = 1 if k[1] == "L" else -1
+        h = a.hands[k]
+        if k in STEPS:
+            way, begins, ends = STEPS[k]
+            h.at = h.at + way * float(smooth(begins, ends, t)) + V(0, .30, 0) * np.sin(np.pi * np.clip((t - begins) / (ends - begins), 0, 1))
+        else:
+            h.at = h.at + V(s * .10, 0, 0) * share
+        h.elbow = h.elbow + V(s * 1.3, .45, -.30) * share
+    # Le mani piccole tengono la gabbia da più in alto: sotto c'è la terra.
+    for k, s in (("SL", 1), ("SR", -1)):
+        a.hands[k].at = a.hands[k].at + V(s * .10, .20, .02) * share
+    slow_grasp(a.hands["SL"], t, .3, .5)
+    slow_grasp(a.hands["SR"], t, .3, .5, 1.5)
+    return a
+
+
+def bow(t):
+    """Abbassa il volto fino a quello del domatore e lo guarda: la testa si piega piano da una parte, poi
+    dall'altra. Non minaccia: lo riconosce."""
+    share = float(key(t, (0, 0), (1.75, 1.04), (2.2, 1)))
+    a = bowed(share, t)
+    a.head = a.head + V(0, 0, 1) * key(t, (0, 0), (1.3, 6), (1.9, 6), (2.7, 24), (BOW_SECONDS, 26)) * share + V(0, 0, 0)
+    return a
+
+
+COMMAND_SECONDS = 1.7
+
+
+def command(t):
+    """Dà l'ordine: si rialza, e una mano enorme sale sopra di lui, aperta. Finisce in agguato per schiacciare."""
+    k = float(key(t, (0, 0), (1.25, 1.03), (COMMAND_SECONDS, 1)))
+    lift = float(key(t, (.30, 0), (1.30, 1.02), (COMMAND_SECONDS, 1)))
+    low, high = bowed(1.0, BOW_SECONDS), READIES["ready_slamL"][0](0)
+    low.head = low.head + V(0, 0, 26)
+    a = Look()
+    for name in ("hips", "hips_turn", "chest", "neck", "head", "mass", "mass_turn", "ring", "target"):
+        setattr(a, name, getattr(low, name) * (1 - k) + getattr(high, name) * k)
+    a.cage = low.cage * (1 - k) + high.cage * k
+    for name, h in a.hands.items():
+        q = lift if name == "FL" else k
+        for part in ("at", "way", "up", "elbow", "bends"):
+            setattr(h, part, getattr(low.hands[name], part) * (1 - q) + getattr(high.hands[name], part) * q)
+        h.spread = low.hands[name].spread * (1 - q) + high.hands[name].spread * q
+    # La mano gira larga: il gomito resta sempre in fuori.
+    bump = np.sin(np.pi * np.clip(lift, 0, 1))
+    a.hands["FL"].at = a.hands["FL"].at + V(.75, .05, .05) * bump
+    a.hands["FL"].elbow = a.hands["FL"].elbow + V(1.2, .3, -.3) * bump
+    return a
+
+
 # In agguato prima di ogni colpo: "ready_" e il nome del colpo.
 READIES = {"ready_" + kind + sides: (poised(kind, "LR" if sides == "B" else sides), 3.0, True, None)
            for kind, all_sides in (("slam", "LRB"), ("pound", "LR"), ("sweep", "LR"), ("snap", "LRB"), ("grab", "LR")) for sides in all_sides}
@@ -1334,6 +1456,7 @@ CLIPS = {
     "fall": (fall, 1.6, False, FALL_AT), "downed": (downed, 3.0, True, None), "rise": (rise, 1.6, False, None), "split": (split, 2.6, False, SPLIT_AT), "die": (die, 5.0, False, DIE_AT),
     # Nella tana.
     "walk": (walk, WALK_SECONDS, True, None), "asleep": (asleep, 5.0, True, None), "wake": (wake, WAKE_SECONDS, False, WAKE_AT), "roar": (roar, ROAR_SECONDS, False, ROAR_AT), "emerge": (emerge, EMERGE_SECONDS, False, EMERGE_AT),
+    "arise": (arise, ARISE_SECONDS, False, None), "bow": (bow, BOW_SECONDS, False, None), "command": (command, COMMAND_SECONDS, False, None),
 }
 
 

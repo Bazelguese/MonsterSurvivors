@@ -1,0 +1,64 @@
+class_name ZonesShot
+extends Resource
+## Un'inquadratura della scena in cui il boss entra nella tana (ZonesEntrance). I punti sono contati dal
+## centro della tana: x = a destra guardando verso il varco, y = in alto (o, nei punti a terra, verso il
+## varco), z = verso il varco. I gradi: 0 = verso il varco, 90 = a destra, 180 = verso il fondo. Le coppie da-a sono la
+## spinta lenta della telecamera.
+
+@export var seconds: float = 3.0
+## Cosa guarda, inclinazione (sotto zero = dal basso), da che parte, da quanto lontano, con che lente.
+@export var look_from: Vector3 = Vector3.ZERO
+@export var look_to: Vector3 = Vector3.ZERO
+@export var tilt: Vector2 = Vector2.ZERO
+@export var heading: Vector2 = Vector2.ZERO
+@export var distance: Vector2 = Vector2(10.0, 10.0)
+@export var lens: float = 40.0
+
+@export_group("Luce")
+## La luna sta dietro a questo punto, visto dalla telecamera all'inizio, ed è grande tanto (0 = solo il chiarore).
+@export var moon_behind: Vector3 = Vector3(0.0, 5.0, 8.0)
+@export var moon_size: float = 0.2
+## Da dove comincia la nebbia, quanto è fitta, quanta ce n'è a terra, quanto resta chiaro il resto.
+@export var mist: Vector4 = Vector4(8.0, 0.05, 0.8, 0.5)
+
+@export_group("Domatore")
+@export var tamer_from: Vector2 = Vector2.ZERO
+@export var tamer_to: Vector2 = Vector2.ZERO
+@export var tamer_facing: Vector2 = Vector2(180.0, 180.0)
+## Fra che secondi si sposta o si gira (y = 0: per tutta l'inquadratura).
+@export var tamer_when: Vector2 = Vector2.ZERO
+## Cosa fa quando non cammina, e da che secondo.
+@export var tamer_move: StringName = &"idle"
+@export var tamer_move_at: float = 0.0
+
+@export_group("Squadra e orda")
+## Dove vanno i mostri, per posto. Vuoto = restano dove sono.
+@export var monsters: PackedVector2Array = PackedVector2Array()
+## Vero se ci si trovano già dall'inizio.
+@export var monsters_cut: bool = true
+@export var monster_light: float = 0.62
+## L'orda si dispone a cerchi con tanto vuoto in mezzo (0 = resta com'è), e un corridoio verso il varco.
+@export var crowd_hole: float = 0.0
+@export var crowd_lane: float = 0.0
+## In che secondo si voltano tutti verso il domatore (meno di zero = mai).
+@export var crowd_stares_at: float = 0.0
+
+@export_group("Boss")
+## Cosa fa da qui (vuoto = va avanti con quello di prima) e da che secondo del movimento.
+@export var boss_move: StringName = &""
+@export var boss_from: float = 0.0
+@export var boss_light: float = 0.5
+## In che secondo cala la mano (0 = non colpisce), dove.
+@export var slam_at: float = 0.0
+@export var slam_spot: Vector2 = Vector2.ZERO
+
+@export_group("Il resto")
+## La sciarpa nella terra: c'è, e in che secondo sparisce (0 = non sparisce).
+@export var has_scarf: bool = false
+@export var scarf_torn_at: float = 0.0
+## In che secondo compare il nome (0 = mai).
+@export var name_at: float = 0.0
+## In quanti secondi si apre dal nero all'inizio.
+@export var opens_in: float = 0.0
+@export var sound: SoundData
+@export var sound_at: float = 0.0

@@ -3,6 +3,9 @@ extends Node3D
 ## Il gigante, da vedere (docs/PIANO_TANA.md): quando la partita è sorteggiata crea il corpo in 3D del
 ## boss che è uscito (ZonesGiantBody) e gli passa quello che dice ZonesGiant. Solo disegno.
 
+## Nell'ingresso una mano si è piantata a terra (o cala il colpo, 1).
+signal planted(strength: float)
+
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 
@@ -18,6 +21,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_body = ZonesGiantBody.new()
 	add_child(_body)
 	_body.dress(config.boss.body, config, terrain)
+	_body.planted.connect(planted.emit)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -36,7 +40,8 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 
 
 func on_phase_changed(phase: ZonesGiant.Phase) -> void:
-	visible = not phase in [ZonesGiant.Phase.HIDDEN, ZonesGiant.Phase.RISING]
+	# Nell'ingresso compare quando lo dice la scena.
+	visible = phase >= ZonesGiant.Phase.DOZING and phase != ZonesGiant.Phase.RISING
 
 
 func on_blow_chosen(blow: ZonesGiant.Blow, from: Vector2, to: Vector2, _again: bool) -> void:
@@ -47,10 +52,6 @@ func on_enraged() -> void:
 	_body.on_enraged()
 
 
-func on_surfaced(_center: Vector2) -> void:
-	_body.on_surfaced()
-
-
 func on_paw_struck(_at: Vector2, _notches: int, _weak: bool) -> void:
 	_body.on_paw_struck()
 
@@ -58,6 +59,20 @@ func on_paw_struck(_at: Vector2, _notches: int, _weak: bool) -> void:
 ## Da ZonesGiant: dove sta in questo momento.
 func on_posed(_phase: ZonesGiant.Phase, _share: float, at: Vector2, _paw: Vector2) -> void:
 	_body.on_posed(at)
+
+
+## Da ZonesEntrance: compare, sta lì girato verso way e fa quel movimento da from secondi.
+func on_acted(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
+	visible = true
+	_body.act(movement, from, at, way)
+
+
+func on_slammed(at: Vector2, seconds: float, hand: String) -> void:
+	_body.slam(at, seconds, hand)
+
+
+func on_tinted(tint: Color) -> void:
+	_body.model().paint(&"tint", tint)
 
 
 ## Il suo corpo (per le prove).

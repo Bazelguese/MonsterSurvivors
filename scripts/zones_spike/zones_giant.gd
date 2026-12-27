@@ -1,7 +1,7 @@
 class_name ZonesGiant
 extends Node
-## Il gigante nella tana (prova sulla brughiera, docs/PIANO_TANA.md): il boss dorme in
-## mezzo alla sua ultima orda; entrati, si sveglia e attacca con tre colpi a turno, segnati
+## Il gigante nella tana (prova sulla brughiera, docs/PIANO_TANA.md): il boss è sotto
+## terra, in mezzo alla sua ultima orda; entrati, esce (la scena è ZonesEntrance) e attacca con tre colpi a turno, segnati
 ## a terra prima (Blow). Se manca il domatore la zampa resta piantata: ogni mossa che
 ## la colpisce fa una tacca di Squilibrio, due se è la sua debolezza. A metà barra si
 ## arrabbia: due colpi di fila, e la zampa resta piantata solo dopo il secondo. All'ultima
@@ -10,7 +10,7 @@ extends Node
 ## array dell'orda. Qui ci sono regole e orologi (in secondi di gioco); chi disegna è
 ## ZonesGiantView, la barra è ZonesGiantHud.
 
-enum Phase { HIDDEN, ASLEEP, CALLED, RISING, DOZING, WAKING, CALM, WARNING, STUCK, LIFTING, RAGING, FALLING, DONE }
+enum Phase { HIDDEN, BURIED, ENTERING, RISING, DOZING, WAKING, CALM, WARNING, STUCK, LIFTING, RAGING, FALLING, DONE }
 ## I tre colpi: un cerchio dove sta il domatore; mezzo giro davanti a sé, tranne proprio sotto
 ## di lui; la mossa della sua linea (BossData.line_move), più grande.
 enum Blow { STOMP, SWEEP, LINE }
@@ -27,6 +27,8 @@ signal blow_chosen(blow: Blow, from: Vector2, to: Vector2, again: bool)
 signal enraged
 ## Il tempo è scaduto: sbuca dalla terra qui, e la battaglia è attorno a questo punto.
 signal surfaced(center: Vector2)
+## Si è scesi: comincia la scena in cui esce, attorno a questo centro. Finita, risponde on_entrance_ended.
+signal entrance_wanted(center: Vector2)
 ## Il colpo è arrivato: ha preso il domatore?
 signal slammed(at: Vector2, hit_tamer: bool)
 signal stagger_changed(hits: int, maximum: int)
@@ -76,12 +78,10 @@ signal boss_called
 
 ## Il numero della sua banda: dopo le pattuglie, prima delle colonne.
 const BAND: int = 90
-## Quanto dentro il bordo bisogna arrivare per svegliarlo; quanto fuori si può stare dopo
-## la conferma, e quanto dentro si resta quando il varco è chiuso.
-const WAKES_INSIDE: float = 4.0
-const LEASH: float = 7.0
+## Quanto dentro il bordo sta la sua orda finché lui non esce, e quanto ci resta il domatore a varco chiuso.
+const ORDER_INSIDE: float = 4.0
 const WALL: float = 1.0
-## Attorno a lui, mentre dorme, non c'è nessuno; i rimpiazzi arrivano da fuori.
+## In mezzo, finché non esce, non c'è nessuno; i rimpiazzi arrivano da fuori.
 const CLEAR: float = 6.0
 const ARRIVES: Vector2 = Vector2(4.0, 8.0)
 const TAMER_RADIUS: float = 0.4
@@ -135,7 +135,7 @@ var _scene: bool = false
 var _techniques: Array[TechniqueData] = []
 var _pass: int = FIRST_PASS
 var _drew: bool = false
-# Le vene spezzate: quanto di più resta segnata l'area (occhi), se dorme ancora (sonno).
+# Le vene spezzate: quanto di più resta segnata l'area (occhi), se esce intontito (sonno).
 var _ease: float = 1.0
 var _sleepy: bool = false
 # Il tempo è scaduto ed è sbucato lui: non è nella tana.
@@ -154,9 +154,6 @@ func _process(delta: float) -> void:
 	_left = maxf(_left - sim_delta, 0.0)
 	_refill(sim_delta)
 	match phase:
-		Phase.CALLED:
-			if _tamer.distance_to(_home) <= config.lair_radius - WAKES_INSIDE:
-				_wake()
 		Phase.RISING:
 			_rumble_left -= sim_delta
 			if _rumble_left <= 0.0:
@@ -167,10 +164,7 @@ func _process(delta: float) -> void:
 		Phase.DOZING:
 			# Come a zampa piantata: aspetta che la raffica finisca.
 			if _left <= 0.0 and not _scene:
-				if _surfaced:
-					_rest()
-				else:
-					_rouse()
+				_rest()
 		Phase.WAKING:
 			if _left <= 0.0:
 				if _sleepy:
@@ -219,12 +213,12 @@ func _process(delta: float) -> void:
 	posed.emit(phase, 1.0 - _left / _length, _at, _paw)
 
 
-## Dal risveglio alla caduta.
+## Da quando si combatte alla caduta.
 func is_fighting() -> bool:
 	return phase >= Phase.DOZING and phase <= Phase.FALLING
 
 
-## Le mosse gli fanno tacche: zampa piantata, o dorme ancora (vena del sonno).
+## Le mosse gli fanno tacche: zampa piantata, o è ancora intontito (vena del sonno).
 func is_open() -> bool:
 	return phase == Phase.STUCK or phase == Phase.DOZING
 
@@ -248,21 +242,40 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_army = config.giant_army
 
 
-## Da ZonesLair: la tana è aperta, e lui dentro dorme; si è confermato di entrare.
+## Da ZonesLair: la tana è aperta, e lui è lì sotto; si è confermato di entrare.
 func on_lair_opened() -> void:
 	if phase == Phase.HIDDEN:
-		_begin(Phase.ASLEEP, 1.0)
+		_begin(Phase.BURIED, 1.0)
 
 
 func on_descended() -> void:
 	clock_held.emit(true)
-	fence_changed.emit(_home, config.lair_radius + LEASH)
-	_begin(Phase.CALLED, 1.0)
+	fence_changed.emit(_home, config.lair_radius - WALL)
+	hostile_ground_changed.emit(true)
+	arena_entered.emit(-1)
+	_begin(Phase.ENTERING, 1.0)
+	entrance_wanted.emit(_home)
+
+
+## Da ZonesEntrance: la scena è finita (o è stata saltata), lui è in at e si combatte. Con la vena del
+## sonno spezzata è ancora intontito.
+func on_entrance_ended(at: Vector2) -> void:
+	if phase != Phase.ENTERING:
+		return
+	_at = at
+	_paw = at
+	band_ordered.emit(BAND, true)
+	stagger_changed.emit(hits, config.giant_stagger)
+	if _sleepy:
+		_sleepy = false
+		_begin(Phase.DOZING, config.giant_doze)
+	else:
+		_begin(Phase.CALM, config.giant_calm)
 
 
 ## Da RunSystem: il tempo è scaduto e nella tana non si è entrati. Sbuca lui, sotto il domatore.
 func on_time_ran_out() -> void:
-	if phase > Phase.ASLEEP:
+	if phase > Phase.BURIED:
 		return
 	_surfaced = true
 	var most: float = maxf(arena.size * 0.5 - config.lair_radius - ARRIVES.y, 0.0)
@@ -419,25 +432,6 @@ func _begin(next: Phase, seconds: float) -> void:
 	phase_timed.emit(next, _length)
 	phase_changed.emit(next)
 	rush_called.emit(_paw if is_open() else Vector2.INF, config.paw_near, config.paw_rush)
-
-
-func _wake() -> void:
-	fence_changed.emit(_home, config.lair_radius - WALL)
-	hostile_ground_changed.emit(true)
-	arena_entered.emit(-1)
-	band_ordered.emit(BAND, true)
-	stagger_changed.emit(hits, config.giant_stagger)
-	if _sleepy:
-		_sleepy = false
-		_begin(Phase.DOZING, config.giant_doze)
-	else:
-		_rouse()
-
-
-func _rouse() -> void:
-	sound_wanted.emit(roar_sound)
-	shaken.emit(config.giant_shake.x)
-	_begin(Phase.WAKING, config.giant_wake)
 
 
 # Riprende fiato; appena ha metà barra, prima si arrabbia.
@@ -652,11 +646,11 @@ func _end() -> void:
 	_tell_marks()
 
 
-# I posti vuoti si riempiono: tutti insieme finché dorme (e nessuno lo vede), da fuori
-# della conca quando è sveglio.
+# I posti vuoti si riempiono: tutti insieme finché è sotto terra (e nessuno lo vede), da fuori
+# della conca quando si combatte.
 func _refill(sim_delta: float) -> void:
 	_refill_left -= sim_delta
-	if _refill_left > 0.0 or phase == Phase.RISING or phase == Phase.FALLING or _tamer.distance_to(_home) > config.giant_seen_from:
+	if _refill_left > 0.0 or phase == Phase.ENTERING or phase == Phase.RISING or phase == Phase.FALLING or _tamer.distance_to(_home) > config.giant_seen_from:
 		return
 	_refill_left = config.giant_refill_every
 	var missing: int = mini(config.giant_field, _army) - _alive
@@ -668,7 +662,7 @@ func _refill(sim_delta: float) -> void:
 			posts.append(Vector2.from_angle(_rng.randf() * TAU) * (config.lair_radius + _rng.randf_range(ARRIVES.x, ARRIVES.y)))
 	elif _alive == 0:
 		for n: int in missing:
-			posts.append(Vector2.from_angle(_rng.randf() * TAU) * sqrt(lerpf(CLEAR * CLEAR, pow(config.lair_radius - WAKES_INSIDE, 2.0), _rng.randf())))
+			posts.append(Vector2.from_angle(_rng.randf() * TAU) * sqrt(lerpf(CLEAR * CLEAR, pow(config.lair_radius - ORDER_INSIDE, 2.0), _rng.randf())))
 	if posts.is_empty():
 		return
 	var element: TypeData = config.boss.types[0] if not config.boss.types.is_empty() else null

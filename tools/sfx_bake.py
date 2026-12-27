@@ -1002,7 +1002,54 @@ def relic_shown():
     return finish(room(total, size=1.5, mix=0.35, tail=0.6), fade=0.4)
 
 
+def lair_wind():
+    """Brughiera, il boss entra nella tana: dieci secondi di vento basso che sibila piano,
+    si alza e si spegne da solo."""
+    t = seconds(10.0)
+    gust = 0.62 + 0.24 * np.sin(2 * np.pi * 0.17 * t) + 0.14 * np.sin(2 * np.pi * 0.41 * t + 1.0)
+    low = lowpass(noise(t.size, 971), 260.0 + 160.0 * gust) * 1.5
+    hiss = bandpass(noise(t.size, 972), 480.0 + 260.0 * gust, 900.0 + 420.0 * gust) * gust
+    drone = sine(np.full(t.size, 41.2)) * 0.18 + sine(np.full(t.size, 61.9)) * 0.08
+    ramp = np.clip(np.minimum(t / 1.4, (t[-1] - t) / 2.6), 0.0, 1.0)
+    return finish((low * gust + hiss * 0.5 + drone) * np.sin(ramp * np.pi / 2), fade=0.05)
+
+
+def lair_snatch():
+    """Brughiera, il boss entra nella tana: uno strattone alla stoffa, e la terra si richiude."""
+    t = seconds(0.75)
+    cloth = bandpass(noise(t.size, 973), glide(t, 900.0, 300.0), glide(t, 6500.0, 1500.0)) * envelope(t, 0.004, 0.07)
+    snap = bandpass(noise(t.size, 974), 1200.0, 7000.0) * envelope(t, 0.0005, 0.012)
+    gulp_t = seconds(0.5)
+    gulp = sine(glide(gulp_t, 92.0, 36.0)) * envelope(gulp_t, 0.004, 0.14) + lowpass(noise(gulp_t.size, 975), 480.0) * envelope(gulp_t, 0.004, 0.09) * 0.8
+    return finish(room(cloth * 0.9 + snap * 0.5 + place(0.75, gulp, 0.12), size=1.3, mix=0.25, tail=0.5))
+
+
+def lair_hand():
+    """Brughiera, il boss entra nella tana: una mano enorme sale piano dalla terra. Terra che
+    scricchiola, sassi che rotolano, un legno vecchio che si piega; niente colpi."""
+    t = seconds(2.6)
+    going = np.clip(np.minimum(t / 0.5, (2.4 - t) / 0.9), 0.0, 1.0)
+    earth = lowpass(noise(t.size, 976), 190.0) * 1.3 * going
+    grip = np.clip(np.sin(2 * np.pi * np.cumsum(glide(t, 11.0, 4.0)) / RATE), 0.0, 1.0) ** 3
+    creak = bandpass(saw(glide(t, 74.0, 52.0)) + 0.6 * saw(glide(t, 111.0, 83.0)), 260.0, 1300.0) * grip * going
+    return finish(room(earth * 0.8 + creak * 0.42 + rocks(t, 16, 977) * going * 0.4, size=1.6, mix=0.32, tail=0.7), fade=0.3)
+
+
+def lair_plant():
+    """Brughiera, il boss entra nella tana: una mano si pianta a terra. Un tonfo lento e
+    pesante, col petto della terra che risponde."""
+    t = seconds(1.1)
+    thud = sine(glide(t, 78.0, 31.0)) * envelope(t, 0.003, 0.24)
+    knock = sine(glide(t, 160.0, 74.0)) * envelope(t, 0.002, 0.06)
+    dirt = lowpass(noise(t.size, 978), glide(t, 1500.0, 260.0)) * envelope(t, 0.003, 0.11)
+    return finish(room(np.tanh((thud * 1.2 + knock * 0.5) * 1.3) + dirt * 0.5 + rocks(t, 7, 979, start_at=0.08) * 0.3, size=1.7, mix=0.3, tail=0.7), fade=0.2)
+
+
 SOUNDS = {
+    "lair_wind": lair_wind,
+    "lair_snatch": lair_snatch,
+    "lair_hand": lair_hand,
+    "lair_plant": lair_plant,
     "altar_rise": altar_rise,
     "relic_shown": relic_shown,
     "moor_fire": moor_fire,

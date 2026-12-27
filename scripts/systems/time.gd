@@ -70,6 +70,8 @@ var _duel: bool = false
 # Fermo per la proposta di una mossa da imparare (sistema Mosse).
 var _learning: bool = false
 var _prize: bool = false
+# Fermo mentre si guarda una scena (il boss che entra nella tana).
+var _staged: bool = false
 # Fermo per la pausa.
 var _menu: bool = false
 var _menu_allowed: bool = false
@@ -170,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning and not _prize and not _menu and not _staged:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -249,6 +251,13 @@ func on_learning_changed(active: bool) -> void:
 ## (mappa delle zone; mai aperti insieme): mentre si sceglie il gioco è fermo.
 func on_prize_changed(active: bool) -> void:
 	_prize = active
+	_refresh_speed()
+
+
+## Da collegare al segnale staged_changed dell'ingresso nella tana: durante la scena il gioco è fermo per
+## tutti; chi si deve vedere vivo la velocità la riceve dal regista.
+func on_staged_changed(active: bool) -> void:
+	_staged = active
 	_refresh_speed()
 
 
@@ -576,7 +585,7 @@ func _refresh_menu() -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _prize or _menu or _staged
 	if (stopped or focus_active) != _choosing:
 		_choosing = not _choosing
 		choosing_changed.emit(_choosing)

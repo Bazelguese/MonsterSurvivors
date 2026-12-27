@@ -18,6 +18,8 @@ var _held: bool = false  # tasto destro premuto
 var _pace: float = 1.0  # quanto gira in fretta (Opzioni)
 var _choosing: bool = true  # finché il Tempo non dice che si gioca
 var _looking: bool = false
+# Si guarda una scena: niente mouse e niente cursore.
+var _staged: bool = false
 
 
 func _ready() -> void:
@@ -51,6 +53,12 @@ func on_choosing_changed(active: bool) -> void:
 	_refresh()
 
 
+## Da collegare al segnale staged_changed dell'ingresso nella tana.
+func on_staged_changed(active: bool) -> void:
+	_staged = active
+	_refresh()
+
+
 ## Da collegare ai segnali look_speed_changed e look_hold_changed delle Opzioni.
 func on_look_speed_changed(factor: float) -> void:
 	_pace = factor
@@ -67,7 +75,7 @@ func is_looking() -> bool:
 
 
 func _refresh() -> void:
-	_looking = not _choosing and (_held or not _hold)
-	var wanted: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if _looking else Input.MOUSE_MODE_VISIBLE
+	_looking = not _choosing and not _staged and (_held or not _hold)
+	var wanted: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if _looking or _staged else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != wanted:
 		Input.mouse_mode = wanted
