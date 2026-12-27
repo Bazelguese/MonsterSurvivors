@@ -4,10 +4,10 @@ Si sforna con python3 tools/rig_bake.py ciottolo."""
 
 import numpy as np
 
-import rig_heavy
+import rig_mole_stone
 import rig_moves
-from rig_core import Part, smooth_shape, step, wipe
-from rig_heavy import more
+from rig_core import Part, curve, smooth_shape, step, wipe
+from rig_four import Four
 from rig_moves import cycle, keys, paw, wave
 
 NAME = "talpa_geode_1"
@@ -32,6 +32,7 @@ BONES = [
     ("ff2", "ff1", (58, 164), (52, 182)),
     ("ff3", "ff2", (52, 182), (46, 236)),
     ("hn3", None, (206, 226), (208, 184)),
+    ("lid_sole", "body", (142, 216), (142, 246)),      # la pancia del sasso: da seduto non si vede
 ]
 ROLES = {**rig_moves.ROLES, "hit": "schianta"}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1)]
@@ -54,6 +55,14 @@ def build_parts(src):
                like=lambda c: (c[..., 2] > c[..., 1]) & (c[..., 0] - c[..., 2] < 0.10))
     body.take_rest(src, [(50, 96), (240, 96), (240, 236), (50, 236)], [])
     parts.append(body)
+    # Nel disegno il sasso e' tagliato piatto dove poggia: quando si inclina o rotola, sotto dev'essere tondo.
+    sole = new("lid_sole", ["lid_sole"])
+    round_ = curve([(62, 214), (70, 230), (92, 242), (122, 247), (152, 247), (184, 241), (208, 230), (218, 214)])
+    sole.fill([(66, 205), *round_, (214, 205)], (44, 28, 39))
+    for facet, tone in (([(84, 212), (110, 210), (116, 224), (94, 228)], (54, 36, 48)), ([(122, 220), (150, 218), (158, 234), (130, 238)], (36, 22, 31)), ([(162, 212), (190, 212), (186, 228), (164, 228)], (62, 44, 58)), ([(96, 230), (118, 228), (120, 242), (102, 238)], (34, 20, 29))):
+        sole.fill(facet, tone)
+    sole.stroke(round_, 4.0, INK)
+    parts.append(sole)
 
     foot = new("foot", ["hn3"])
     foot.take(src, FOOT)
@@ -82,6 +91,8 @@ def weigh(part, w):
         back = step(172, 214, x) * (1 - top) * 0.9
         low = step(128, 144, y) * 0.75
         w.put("snout", nose).put("quill_top", top).put("quill_back", back).put("fringe", low).put("head", np.maximum(1 - nose - top - back - low, 0.0))
+    elif part.name == "lid_sole":
+        w.put("lid_sole", np.ones_like(x))
     else:
         w.leg(part.bones, -6.0, 4.0)
 
@@ -137,22 +148,17 @@ def slam():
         t[f"{name}.x"] = k((0, 0), (0.1, 0), (0.28, 8), (0.36, 6), (0.42 + late, 34), (0.47 + late, 30), (0.76, 30), (0.9, 12), (1.06, 0), (s, 0))
         t[f"{name}.y"] = k((0, 0), (0.1, 0), (0.28 + late, 56), (0.37, 62), (0.42 + late, 46), (0.47 + late, 0), (0.76, 0), (0.92, 14), (1.06, 0), (s, 0))
         t[f"{name}.giro"] = k((0, 0), (0.1, 0), (0.28 + late, -46), (0.37, -52), (0.43 + late, -30), (0.47 + late, 0), (0.76, 0), (0.9, 12), (1.06, 0), (s, 0))
-    t["ff.x"] = t["ff.x"] - k((0, 0), (0.12, 0), (0.28, 16), (0.37, 16), (0.44, 0), (s, 0))      # il braccio lontano resta attaccato
+    t["ff.x"] = t["ff.x"] - k((0, 0), (0.12, 0), (0.28, 16), (0.37, 16), (0.44, 15), (0.76, 13), (0.92, 0), (s, 0))      # il braccio lontano resta attaccato
     return {"seconds": s, "loop": False, "beats": (0.36, 0.47, 0.76, 1.06), "tracks": t}
 
 
 def clips():
-    gains = {"body.giro": 0.8, "body.x": 0.7, "head.giro": 0.55, "head.y": 0.9, "fn.giro": -0.6, "ff.giro": -0.6, "hn.giro": 0.4, "chest.x": 0.5, "body.y": 0.8}
-    made = rig_moves.tuned(rig_heavy.fold_neck(rig_moves.clips(down=6.0, nod=26.0, chin=44.0, rump=0.0), 0.7, 25.0), gains, {}, 0.7)
-    del made["morde"]
+    # Seduto: il perno e' il sedere, e quando rotola gira attorno al mezzo della palla.
+    r = Four(BONES, down=6.0, middle=(142.0, 138.0), hip=(172.0, 236.0), shoulder=(100.0, 242.0))
+    made = rig_mole_stone.clips(r)
     made.update(fermo=idle(), cammina=crutches(0.95, 34.0, 9.0), corre=crutches(0.5, 40.0, 15.0), schianta=slam(), galoppa=crutches(0.3, 50.0, 26.0, 0.18))
-    # Il salto addosso finisce con le due zampone, come l'attacco.
-    for name in ("fn", "ff"):
-        more(made, "piomba", **{f"{name}_y": [(0, 0), (0.3, 0), (0.45, 10), (0.6, 22), (0.68, 0), (1.4, 0)]})
-    # A terra: la faccia va giu' in mezzo alle zampone, il sedere resta dov'e'.
-    more(made, "cade", body_giro=[(0, 0), (0.2, 0), (0.45, 12), (1.0, 11)], head_giro=[(0, 0), (0.45, 0), (0.7, 6), (1.0, 6)], snout_giro=[(0, 0), (0.5, 0), (0.66, -16), (0.8, -12), (1.0, -12)],
-         quill_back_giro=[(0, 0), (0.5, -8), (0.72, 10), (0.86, 4), (1.0, 5)])
-    lying = made["cade"]["tracks"]
-    more(made, "si_rialza", **{name: [(0, v), (0.12, v), (0.46, v * 0.12), (0.62, 0), (1.05, 0)] for name, v in
-                               (("body_giro", 11.0), ("head_giro", 6.0), ("snout_giro", float(lying["snout.giro"][-1])), ("quill_back_giro", 5.0))})
-    return rig_heavy.slower(made, colpito=1.05, si_rialza=1.15)
+    for clip in made.values():
+        turn = np.asarray(clip["tracks"]["body.giro"], float)
+        lifted, upside = np.clip((-turn - 3.0) / 10.0, 0, 1), np.clip((np.abs((turn + 180.0) % 360.0 - 180.0) - 16.0) / 24.0, 0, 1)
+        clip["tracks"]["lid_sole.lungo"] = np.maximum(lifted, upside)
+    return made

@@ -6,30 +6,12 @@ import numpy as np
 
 import rig_moves
 from rig_core import step
-from rig_moves import cycle, keys, paw, wave
-
-
+from rig_moves import keys
 def trunk(w, hips, chest):
     """Il busto: dietro segue il bacino, davanti il petto, in mezzo il corpo.
     hips e chest = (dove comincia a seguirlo, dove lo segue tutto), in x."""
     back, front = step(*hips, w.x), step(*chest, w.x)
     w.put("hips", back).put("chest", front).put("body", np.maximum(1 - back - front, 0.0))
-
-
-def heavy_walk(seconds, stride, high=10.0, ground=0.64, sway=1.0):
-    """Il passo di chi pesa: a ogni zampa davanti che si posa il busto cade e la testa va giu' con lui."""
-    c = lambda f: cycle(seconds, f)
-    tracks = {
-        "body.y": c(wave(2.4 * sway, 0.02, 2, 1.0)), "body.giro": c(wave(1.6 * sway, 0.10, 2)), "chest.y": c(wave(2.0, 0.08, 2)), "hips.y": c(wave(2.2, 0.32, 2)),
-        "chest.giro": c(wave(1.6 * sway, 0.2, 1)), "hips.giro": c(wave(2.0 * sway, 0.45, 1)),
-        "head.giro": c(wave(3.5, 0.18, 2, 2.0)), "head.y": c(wave(2.0, 0.12, 2, -1.0)), "head.x": c(wave(1.5, 0.3, 2)),
-        "ruff.giro": c(wave(5.0, 0.3, 2)), "crest.giro": c(wave(-4.0, 0.35, 2)), "ear_near.giro": c(wave(4.0, 0.4, 2)), "ear_far.giro": c(wave(3.0, 0.4, 2)),
-        "tail1.giro": c(wave(4.0, 0.0, 1, 2.0)), "tail2.giro": c(wave(6.0, 0.15)), "tail3.giro": c(wave(7.0, 0.3)),
-    }
-    for name, start in (("hn", 0.0), ("fn", 0.25), ("hf", 0.5), ("ff", 0.75)):
-        for what, values in paw(seconds, start, ground, stride, high, 20.0).items():
-            tracks[f"{name}.{what}"] = values
-    return {"seconds": seconds, "loop": True, "stride": stride / ground, "tracks": tracks}
 
 
 def fold_neck(clips, turn=0.8, out=40.0):
