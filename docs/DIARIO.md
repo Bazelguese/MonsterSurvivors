@@ -5519,7 +5519,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Causa: il gioco faceva poggiare tutta la figura sulla riga più bassa del disegno, ma le zampe lontane sono disegnate più in alto, quindi per l'ombra erano sospese.
 - Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
 - Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
-- Aperto: nel duello e nella partita le ombre sono rimaste come prima; se piace, lì si può fare lo stesso.
+- Aperto: nel duello e nella partita le ombre sono rimaste come prima (il duello è fatto dopo, vedi sotto).
+
+## 2026-12-27 — L'ombra da ogni zampa anche nel duello
+
+- Davide: "Unisci la PR 170", poi "Ombra anche nel duello".
+- Fatto: anche nel duello l'ombra parte da dove il mostro poggia, in piedi e a terra; cadendo passa dall'una all'altra. Chi salta, scava o è in mano al boss la stacca, chi vola pure.
+- Corretto anche nel bivacco: chi ha il fondo tondo (Voltino sulla coda, Germolo) toccava solo al centro.
+- Verificato: `test_duel_bones` con le 8 linee (203 ognuna, 205 la medusa) e altre 18 prove di duello, bivacco e partita; guardati i 24 mostri in filmato, in piedi e a terra, e la presa del boss.
+- Aperto: il giudizio di Davide. Nella partita le ombre sono quelle di prima.
 
 ## 2026-12-27 — Canyon: la telecamera da 20 a 70 gradi
 
