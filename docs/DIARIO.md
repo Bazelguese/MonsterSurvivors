@@ -5645,3 +5645,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Duello: nel duello di prova (tasto B) Tab arriva anche a Il Padrone. Si butta addosso al bersaglio con tutto il corpo: zampata, artigliata, morso; da lontano sputa. Mentre si sceglie chi interviene mostra il colpo che sta per fare. A metà vita si strappa la faccia e continua a quattro zampe; alla fine prova a rimettersela, la posa e aspetta. Vita, elementi e attacchi sono quelli di Rampasso, in prestito; niente presa né pugni, che sono de L'ultimo domatore. Video `docs/bozze/padrone/padrone_duello.mp4`.
 - Verificato: prove del duello col Padrone tutte passate, quelle di attacchi e allarme anche a quattro zampe; le stesse con L'ultimo domatore, che non è cambiato; vetrina 49 su 49 con lo schermo finto e 47 su 47 senza. Il video è fatto di momenti preparati, non di una partita giocata.
 - Aperto: il giudizio di Davide; il posto (rimandato da lui); attacchi suoi e regola "ti imita" (P4); gli fps sul suo PC. Nella partita vera non è cambiato niente.
+
+## 2026-12-27 — Il Padrone nel duello: correzioni di Davide, prove di corpo
+
+- Davide, sul duello: "La forma non lo fa sentire grande, anzi, sembra piccolo"; "le animazioni fanno ridere"; "non guarda mai il bersaglio, sempre a caso"; "sono da rifinire le animazioni da attacco".
+- Cause trovate guardandolo accanto a L'ultimo domatore: testa troppo grossa su un corpo stretto, e Claude l'aveva pure rimpicciolito (1,32 → 1,2) e inquadrato da più lontano; nei balzi vola rigido con le gambe penzoloni; a quattro zampe si impenna con le braccia raccolte; la testa segue solo il movimento scritto, nessuno le dice dov'è il bersaglio.
+- Fatto: due corpi nuovi di prova, stesse parti con altre proporzioni, fotografati nel duello vero ma fermi in posa: "Il gobbo enorme" e "Il lunghissimo". Immagini `docs/bozze/padrone/proporzioni.jpg` e `proporzioni_vicino.jpg`; attrezzi di prova in `docs/bozze/padrone/attrezzi/`.
+- Aperto: quale corpo sceglie Davide. Poi, su quello: tutti i movimenti rifatti, lo sguardo sul bersaglio, gli attacchi. Nel gioco per ora non è cambiato niente.
