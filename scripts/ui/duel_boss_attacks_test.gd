@@ -9,7 +9,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
 
-const ATTACKS: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
+const EVERY_ATTACK: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
 const Gesture = BossAttackData.Gesture
 ## Tre fotogrammi.
 const LATE: float = 0.051
@@ -62,6 +62,16 @@ func _ready() -> void:
 		get_tree().quit(0 if _failures == 0 else 1)
 
 
+# Quelli che il corpo sa fare: la presa e i pugni a terra sono solo de L'ultimo domatore.
+func _attacks() -> PackedStringArray:
+	var boss: BossData = DuelGate.asked_boss()
+	var out: PackedStringArray = EVERY_ATTACK.duplicate()
+	if boss != null and boss.body.attacks.is_empty():
+		out.remove_at(out.find("presa"))
+		out.remove_at(out.find("pugni"))
+	return out
+
+
 func _attack_of(file: String) -> BossAttackData:
 	return load("res://data/bosses/attacks/%s.tres" % file) as BossAttackData
 
@@ -75,6 +85,9 @@ func _squad(count: int) -> DuelSetup:
 # Il boss fa solo quest'attacco, e punta on.
 func _reach_with(attack: BossAttackData, count: int, on: int) -> void:
 	var boss: BossData = (load("res://data/bosses/rampasso.tres") as BossData).duplicate() as BossData
+	# Con --boss=<nome> il corpo è quello di quel boss (gli attacchi restano questi).
+	if DuelGate.asked_boss() != null:
+		boss.body = DuelGate.asked_boss().body
 	boss.attacks = [attack] as Array[BossAttackData]
 	DuelGate.practice_boss = boss
 	await _reach(count, on)
@@ -133,13 +146,13 @@ func _check_times(part: Vector2i) -> void:
 	var n: int = 0
 	for count: int in [2, 3, 4]:
 		for on: int in range(-1, count):
-			for k: int in ATTACKS.size():
+			for k: int in _attacks().size():
 				# Ogni attacco su quattro bersagli diversi.
 				if k % 3 != (count + on) % 3:
 					continue
 				n += 1
 				if n % part.y == part.x - 1:
-					await _time_one(ATTACKS[k], count, on)
+					await _time_one(_attacks()[k], count, on)
 
 
 func _time_one(file: String, count: int, on: int) -> void:
@@ -197,7 +210,7 @@ func _check_alarm() -> void:
 		_press(&"pick_1")
 		await _play_out(seen)
 		await _settle(6)
-		_check("%s: la mano resta giù un attimo" % called, _model().is_striking() and _boss().rush != Vector3.ZERO, _model().current_movement())
+		_check("%s: la mano resta giù un attimo" % called, _model().is_striking() and _boss().rush != Vector3.ZERO, "%s %s" % [_model().current_movement(), _boss().rush])
 		await _settle(20)
 		_check("%s: poi torna correndo" % called, _model().current_movement() == BossModel.RUN or _boss().rush == Vector3.ZERO, _model().current_movement())
 
@@ -262,7 +275,7 @@ func _check_rules() -> void:
 # --- Colpisce lui, non un disegno ---
 
 func _check_hand() -> void:
-	for file: String in ATTACKS:
+	for file: String in _attacks():
 		var attack: BossAttackData = _attack_of(file)
 		var by_hand: bool = attack.gesture != Gesture.CAST
 		await _reach_with(attack, 3, 1)
@@ -371,10 +384,10 @@ func _grab_one(on: int, pick: int, face_open: bool) -> void:
 
 # Quello che si vede mentre si sceglie è il colpo che arriva: stesso gesto, stesso braccio, e parte da lì.
 func _check_wait(part: Vector2i) -> void:
-	for k: int in ATTACKS.size():
+	for k: int in _attacks().size():
 		if k % part.y != part.x - 1:
 			continue
-		var attack: BossAttackData = _attack_of(ATTACKS[k])
+		var attack: BossAttackData = _attack_of(_attacks()[k])
 		for on: int in [-1, 0, 2]:
 			await _wait_one(attack, on)
 
@@ -427,7 +440,7 @@ func _check_hand_seen(called: String, arm: String) -> void:
 	for who: int in range(-1, 3):
 		if _stage.figure_of(who).visible and _stage.figure_of(who).shown > 0.5 and _figure_on_screen(who).has_point(at):
 			hidden.append("mostro %d" % who)
-	if at.distance_to(_stage.camera().unproject_position(_model().joint("head"))) < 90.0 and arm.begins_with("F"):
+	if at.distance_to(_stage.camera().unproject_position(_model().joint("head"))) < 90.0 and arm.begins_with("F") and not _model().bites():
 		hidden.append("la testa")
 	_check("%s: quello che minaccia si vede" % called, at.x > 60.0 and at.x < screen.x - 60.0 and at.y > 60.0 and hidden.is_empty(), "%s su %s, dietro a %s" % [at, screen, hidden])
 

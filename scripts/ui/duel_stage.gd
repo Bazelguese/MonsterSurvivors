@@ -1636,7 +1636,7 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
-	var shot: DuelShot = _numbers.wide_shot if _is_wide() else shot_on(_numbers.defense_shot, _target)
+	var shot: DuelShot = _numbers.wide_shot if _is_wide() else blow_on(_target) if _boss.body().blow_room > 1.0 else shot_on(_numbers.defense_shot, _target)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)
@@ -1665,7 +1665,12 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 ## I colpi su aimed, visti di fianco. Mai più da vicino, nemmeno per i mostri
 ## piccoli: gli occhi del boss finirebbero sotto i cartellini.
 func blow_on(aimed: int) -> DuelShot:
-	return _numbers.follow(_numbers.blow_shot, own_place(aimed), _numbers.full_side)
+	var shot: DuelShot = _numbers.follow(_numbers.blow_shot, own_place(aimed), _numbers.full_side)
+	# Chi si butta addosso con tutto il corpo ha bisogno di più posto.
+	if _boss.body().blow_room > 1.0:
+		shot.distance *= _boss.body().blow_room
+		shot.look_at.y += _boss.body().blow_up
+	return shot
 
 
 # La parola passa a chi prenderà i colpi.

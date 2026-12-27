@@ -19,6 +19,11 @@ uniform float rim_from = 0.35;
 // Quanto brillano gli occhi (alfa 0 nel tessuto), e quante volte di più adesso.
 uniform vec3 eye_boost = vec3(1.0);
 uniform float eye_glow = 1.0;
+// La parte che minaccia (mano o muso, nel mondo) e quella che si sta caricando in gola: w = quanto si accendono.
+uniform vec4 menace_a = vec4(0.0);
+uniform vec4 menace_b = vec4(0.0);
+uniform vec3 menace_color = vec3(1.0, 0.2, 0.12);
+uniform float menace_reach = 1.0;
 
 // Le stesse cose che sanno fare le altre figure del duello.
 uniform vec4 tint : source_color = vec4(1.0);
@@ -29,6 +34,11 @@ uniform float gone = 0.0;
 #include "res://shaders/duel_light.gdshaderinc"
 
 varying vec3 glow;
+
+float menaced(vec4 spot, mat4 view, vec3 place) {
+	float near = 1.0 - smoothstep(0.35, 1.0, length((view * vec4(spot.xyz, 1.0)).xyz - place) / menace_reach);
+	return near * spot.w;
+}
 
 void vertex() {
 	glow = light_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz);
@@ -54,6 +64,8 @@ void fragment() {
 	vec3 rim = rim_color * rim_strength * clamp(dot(n, moon) * 1.4, 0.0, 1.0) * edge * (0.06 + paint.rgb * 1.2);
 	// Accendendosi cresce solo il rosso: tutti e tre i colori insieme li farebbero diventare gialli.
 	vec3 eye = paint.rgb * eye_boost * vec3(eye_glow, 0.55, 0.55);
+	float menace = max(menaced(menace_a, VIEW_MATRIX, VERTEX), menaced(menace_b, VIEW_MATRIX, VERTEX));
+	rim += menace_color * menace * (0.10 + paint.rgb * 2.6) * (0.35 + 0.65 * smoothstep(0.2, 0.85, lit) + 0.7 * edge);
 	vec3 burst = glow * (0.25 + paint.rgb * 2.0) * (0.3 + 0.7 * edge);
 	ALBEDO = mix(mix(paint.rgb * tone + rim + burst, eye, glows) * tint.rgb, flash_color, clamp(flash, 0.0, 1.0));
 }

@@ -2,8 +2,9 @@
 non scivolano, pelle che non si tira, giri che si chiudono, niente scatti. Li lancia padrone_model.py, divisi fra i processori."""
 import numpy as np
 
-from padrone_moves import CLIPS, GROUNDED, TRIALS, make
+from padrone_strikes import CLIPS, GROUNDED, TRIALS, make
 from padrone_rig import FPS, Rig
+from padrone_shape import inside
 from sculpt_core import V
 
 MOST = 6000
@@ -30,6 +31,9 @@ IDLE_BONES = {"up": ("tail1", "flapFL", "flapFR"), "down": ("tail1", "flapSL", "
 SHORT = .15
 # Quanto può girare un osso in un fotogramma.
 SNAP = 60.
+WHIP = 70.       # un lembo spinto dalla zampa schiocca
+# Punti che il gioco legge (occhi, punta del muso): non muovono pelle.
+MARKS = ("eyeL", "eyeR", "muzzle")
 
 
 def solid(m, sheet, part):
@@ -131,13 +135,20 @@ def check_body(pose, m, sheet):
     if abs(m.pos[:, 1].min()) > .06:
         bad.append("non poggia a terra: %.3f" % m.pos[:, 1].min())
     for k, name in enumerate(m.names[1:], 1):
-        if not (m.amounts[m.joints == k] > .3).any() and name not in IDLE_BONES[pose]:
+        if not (m.amounts[m.joints == k] > .3).any() and name not in IDLE_BONES[pose] + MARKS:
             bad.append("l'osso %s non muove niente" % name)
+    if loose_teeth(m, m.pos):
+        bad.append("da fermo %d radici dei denti fuori dalla gengiva" % loose_teeth(m, m.pos))
     return said, bad
 
 
 def told(name, at, found):
     return ["%s, %s: %s buca %s in %d punti che si vedono, per esempio %s (da fermo: %s)" % (name, at, a, b, len(where), np.round(where[0], 2).tolist(), np.round(before.mean(0), 2).tolist()) for a, b, where, before in found]
+
+
+def loose_teeth(m, p):
+    """Quante radici dei denti si vedono, fuori dalla gengiva."""
+    return len(np.unique(p[m.roots][~inside(p[m.roots], p, m.mouth)].round(5), axis=0))
 
 
 def check_clip(pose, m, sheet, name):
@@ -149,7 +160,10 @@ def check_clip(pose, m, sheet, name):
     poses, loop = clips[name]
     bad = []
     for i in range(0, len(poses), EVERY):
-        found = touch.of(m.posed(poses[i]))
+        now = m.posed(poses[i])
+        found = touch.of(now)
+        if loose_teeth(m, now):
+            bad.append("%s, secondo %.2f: %d radici dei denti fuori dalla gengiva" % (name, i / FPS, loose_teeth(m, now)))
         bad += told(name, "secondo %.2f" % (i / FPS), [f for f in found if len(f[2]) > PRESSED.get((name, f[0], f[1]), 0)])
     if short[name][0] > SHORT:
         bad.append("%s: una zampa non arriva dove deve, manca %.2f al secondo %.2f" % (name, *short[name]))
@@ -189,6 +203,7 @@ def check_clip(pose, m, sheet, name):
     for k, bone in enumerate(m.names):
         one = np.array([p.get(bone, (np.eye(3), 0))[0] for p in poses])
         gone = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", one[1:], one[:-1]) - 1) / 2, -1, 1)))
+        gone = gone * (SNAP / WHIP if bone.startswith("flap") else 1.)
         if gone.max() > worst[1]:
             worst = bone, gone.max(), gone.argmax() / FPS
     if worst[1] > SNAP:

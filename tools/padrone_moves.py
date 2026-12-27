@@ -611,6 +611,11 @@ def GROUNDED(pose, name):
             mine = [s for s in STEPS if s[0] == q]
             out += [("foot" + q, (a[2], b[1], speed)) for a, b in zip(mine, mine[1:])] + [("foot" + q, (0, mine[0][1], speed)), ("foot" + q, (mine[-1][2], seconds, speed))]
         return out
+    if name[:4] in ("slam", "swee", "snap"):      # si butta sul bersaglio: stacca da terra
+        return []
+    if name == "run" and pose == "up":
+        from padrone_strikes import RUSH_SECONDS, RUSH_WAY
+        return [("foot" + q, (max((k - off) * seconds, 0), min((k + .40 - off) * seconds, seconds), RUSH_WAY / RUSH_SECONDS)) for q, off in (("L", 0.), ("R", .5)) for k in (0, 1, 2) if (k - off) * seconds < seconds]
     if name in ("walk", "run"):
         way, duty = (WALK_WAY["down"], .64) if name == "walk" else (RUN_WAY, .30)
         offs = dict(footL=0., footR=.5, handL=.27, handR=.77) if name == "walk" else dict(footL=.50, footR=.42, handL=.02, handR=.12)
@@ -626,6 +631,8 @@ def GROUNDED(pose, name):
         return [(b, (0, seconds, 0)) for b in feet + ["handL", "handR"]] if name == "downed" else []
     if pose == "up":
         return [(b, (0, seconds, 0)) for b in feet]
+    if name[:10] in ("ready_slam", "ready_swee"):      # la zampa che colpirà è già alzata
+        return [(b, (0, seconds, 0)) for b in feet + ([] if name[6:10] == "slam" else ["hand" + ("R" if name[-1] == "L" else "L")])]
     return [(b, (.8 if name == "land" else 0, seconds, 0)) for b in feet + ["handL", "handR"]]
 
 

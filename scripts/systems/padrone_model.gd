@@ -114,17 +114,17 @@ func advance(seconds: float) -> void:
 		var rest: float = INF if _movement in LOOPING else maxf(length_of(_movement) - _since, 0.0)
 		var step: float = minf(left, rest)
 		var bursts: float = length_of(_movement) - config.shreds_lead
-		var burst: bool = _movement == TEAR and _since < bursts and _since + step >= bursts
+		var tears: bool = _movement == TEAR and _since < bursts and _since + step >= bursts
 		var fell: bool = _movement == FALL and _since < fall_seconds() and _since + step >= fall_seconds()
 		_players[form].advance(step * _rate)
 		_since += step
 		left -= step
-		if burst:
-			_shreds.burst(to_local(bone_place("chest")), config.shreds, config.shred_color, config.scarf_color)
+		if tears:
+			burst()
 		if fell:
 			touched_down.emit()
 		if _movement == DIE:
-			_dim(smoothstep(config.eyes_from, config.eyes_from + config.eyes_fade, _since))
+			dim(smoothstep(config.eyes_from, config.eyes_from + config.eyes_fade, _since))
 		if left <= 0.0 or not _move_on():
 			return
 
@@ -148,7 +148,7 @@ func set_form(which: Form) -> void:
 	form = which
 	for k: int in _bodies.size():
 		_bodies[k].visible = k == which
-	_dim(0.0)
+	dim(0.0)
 	play(IDLE)
 
 
@@ -282,8 +282,8 @@ func _swap() -> void:
 	swapped.emit()
 
 
-# Quanto sono spenti gli occhi.
-func _dim(share: float) -> void:
+## Quanto sono spenti gli occhi (0-1).
+func dim(share: float) -> void:
 	paint(&"eye_boost", config.eye_boost * (1.0 - share))
 
 
@@ -310,3 +310,28 @@ func bone_place(bone: String) -> Vector3:
 
 func body_mesh() -> Mesh:
 	return _meshes[form].mesh
+
+
+## Il corpo che si vede, chi ne muove le ossa, e il suo colore: servono a chi lo comanda da fuori (PadroneFighter).
+func mesh_view() -> MeshInstance3D:
+	return _meshes[form]
+
+
+func player() -> AnimationPlayer:
+	return _players[form]
+
+
+## I brandelli del cappotto che volano via.
+func burst() -> void:
+	_shreds.burst(to_local(bone_place("chest")), config.shreds, config.shred_color, config.scarf_color)
+
+
+## Solo loro vanno avanti: i movimenti li muove chi lo comanda.
+func advance_shreds(seconds: float) -> void:
+	_shreds.advance(seconds)
+
+
+## Il rilievo su cui sta: l'ombra ci si posa sopra.
+func teach(terrain: TerrainData) -> void:
+	for one: ShaderMaterial in _shadows:
+		TerrainData.teach(terrain, one)

@@ -22,7 +22,7 @@ import model_core as mc
 import padrone_body as body
 import padrone_bones as bones
 from padrone_checks import check_body, check_clip, jobs
-from padrone_moves import CLIPS, make
+from padrone_strikes import CLIPS, make
 from padrone_rig import FPS, Rig
 from padrone_shape import cook, cook_face
 from sculpt_core import V
@@ -59,8 +59,32 @@ def build(pose, clays, forms):
     m.part_of = np.repeat(np.arange(4), [len(q["v"]) for q in forms])
     fours = [s.four() for s in skins]
     m.joints, m.amounts = np.concatenate([a for a, _ in fours]), np.concatenate([b for _, b in fours])
+    # Le basi dei denti e la pelle che le deve coprire: servono ai controlli.
+    of = forms[0]["tooth"]
+    m.mouth = m.tris[:len(forms[0]["f"])][(of < 0)[forms[0]["f"]].all(1)]
+    m.roots = []
+    for k, (root, turn, _wide, tall, *_rest) in enumerate(clays[0].teeth):
+        mine = np.nonzero(of == k)[0]
+        along = (forms[0]["v"][mine] - root) @ turn[:, 1]
+        low = mine[along < along.min() + tall * .1]
+        m.roots += low[np.unique(forms[0]["v"][low].round(5), axis=0, return_index=True)[1]].tolist()
     m.uv, sheet = pack(forms)
+    mark(m, sheet)
     return m, sheet
+
+
+def mark(m, sheet):
+    """Tre ossa senza pelle, sulla testa: dove sono i suoi occhi (il punto acceso del foglio) e la punta del muso."""
+    beast = m.tris[m.part_of[m.tris[:, 0]] == 0]
+    uv = m.uv[beast].mean(1)
+    lit = sheet[(uv[:, 1] * sheet.shape[0]).astype(int), (uv[:, 0] * sheet.shape[1]).astype(int), 3] == 0
+    eyes, head = m.pos[beast[lit]].mean(1), m.names.index("head")
+    hard = np.unique(beast[(m.joints[beast[:, 0], 0] == head) & (m.amounts[beast[:, 0], 0] > .99)])
+    tip = m.pos[hard[np.argsort(-np.linalg.norm(m.pos[hard] - m.rest[head], axis=1))[:12]]]
+    for name, at in (("eyeL", eyes[eyes[:, 0] > eyes[:, 0].mean()].mean(0)), ("eyeR", eyes[eyes[:, 0] <= eyes[:, 0].mean()].mean(0)), ("muzzle", tip.mean(0))):
+        m.names.append(name)
+        m.parents.append(head)
+        m.rest = np.concatenate([m.rest, at[None]])
 
 
 def pack(forms):
@@ -134,6 +158,17 @@ def whole(pose):
         return build(pose, *pickle.load(f))
 
 
+def portrait(m, sheet, pose):
+    """Il suo ritratto per mappa e schermate, senza sfondo: in piedi, quando sembra ancora un uomo."""
+    side, fine, empty = 512, 2, (255, 0, 255)
+    shot = mc.snapshot(m, sheet, pose, -24, 4, side * fine, side * fine, 5.3, 2.5, back=empty, glow=True)
+    seen = (shot != empty).any(2)[:, :, None]
+    fold = lambda a: a.reshape(side, fine, side, fine, -1).mean((1, 3))
+    cover = fold(seen.astype(float))
+    color = fold(shot.astype(float) * seen) / np.maximum(cover, 1e-6)
+    Image.fromarray(np.dstack([np.clip(color, 0, 255), cover * 255]).round().astype(np.uint8)).save(os.path.join(OUT, "padrone_portrait.png"))
+
+
 def write(pose, m, sheet):
     os.makedirs(OUT, exist_ok=True)
     data = io.BytesIO()
@@ -141,7 +176,10 @@ def write(pose, m, sheet):
     with open(os.path.join(OUT, "padrone_%s.png" % pose), "wb") as f:
         f.write(data.getvalue())
     path = os.path.join(OUT, "padrone_%s.glb" % pose)
-    mc.write_glb(path, m, data.getvalue(), make(Rig(m, pose))[0], FPS, name="Padrone", every=True)
+    clips = make(Rig(m, pose))[0]
+    mc.write_glb(path, m, data.getvalue(), clips, FPS, name="Padrone", every=True)
+    if pose == "up":
+        portrait(m, sheet, clips["idle"][0][0])
     print("scritto %s, impronta %s" % (os.path.relpath(path), hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]))
 
 

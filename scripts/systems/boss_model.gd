@@ -9,6 +9,8 @@ extends Node3D
 ## Il momento grosso di un movimento (config.strike_at): il colpo arriva, il corpo tocca terra, la
 ## faccia si apre. at = dove, nel mondo.
 signal landed(id: StringName, at: Vector3)
+## Ha cambiato corpo (chi ne ha più d'uno: body_count).
+signal changed_body()
 ## Nella presa: la mano si è chiusa su chi c'era.
 signal gripped()
 
@@ -442,6 +444,34 @@ func split() -> void:
 	play(SPLIT)
 
 
+## Dopo quanti secondi di split arriva il momento forte.
+func split_seconds() -> float:
+	return config.strike_at[SPLIT]
+
+
+## Quanti corpi ha, e quale si vede (chi è uno solo: sempre lo 0). wear_body lo cambia di colpo, senza scena.
+func body_count() -> int:
+	return 1
+
+
+func worn_body() -> int:
+	return 0
+
+
+func wear_body(_which: int) -> void:
+	pass
+
+
+## Colpisce col muso, non con una mano (chi morde davvero).
+func bites() -> bool:
+	return false
+
+
+## Da dove esce quello che tira da lontano, nel mondo.
+func throat() -> Vector3:
+	return joint(CAGE_BONE)
+
+
 ## Da capo: in piedi, calmo, col volto chiuso.
 func reset() -> void:
 	_poised = &""
@@ -559,7 +589,7 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 	# Chi si alza o ricomincia ad agire non è più a terra; chi ha aperto la faccia la tiene aperta.
 	if id != DOWNED and id != FALL and id != HIT:
 		_down = false
-	if current_movement() == SPLIT and _at >= config.strike_at[SPLIT]:
+	if current_movement() == SPLIT and _at >= config.strike_at.get(SPLIT, INF):
 		_face_open = true
 	if id == IDLE:
 		_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)

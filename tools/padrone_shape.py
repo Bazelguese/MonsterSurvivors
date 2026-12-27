@@ -20,10 +20,26 @@ def geometry(clay, skip):
     g = Clay(clay.groups); g.blend = clay.blend; no = [clay.groups.index(s) for s in skip]; h = getattr(clay, "holes", (0, 0)); g.ops = [o for i, o in enumerate(clay.ops) if o[0] not in (NOISE, WAVES, VEINS) and o[1] not in no and not h[0] <= i < h[1]]; return g
 
 
-def tooth(p, M, w, h, t, point):
-    """Dieci triangoli: quattro lati e la punta. La base sta nella gengiva."""
-    a, d, o = M.T; low = p - d * h * .18; top = p + d * h * (.74 if point else .76); k0, k1 = ((.44, .10) if point else (.40, .47)); q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; v = [low + a * w * k0 * x + o * t * .46 * y for x, y in q] + [top + a * w * k1 * x + o * t * (.10 if point else .34) * y for x, y in q]
+def tooth(p, M, w, h, t, point, gum=None):
+    """Dieci triangoli: quattro lati e la punta. La radice scende (e se serve si stringe) finché tutta la base sta dentro la
+    gengiva vera, quella già ridotta a pochi piani: gum = (punti, triangoli)."""
+    a, d, o = M.T; deep, thin = .18, 1.
+    if gum is not None:
+        around = [a * w * x + o * t * y for x, y in ((-.44, -.46), (.44, -.46), (.44, .46), (-.44, .46))]
+        # con un po' di margine attorno e sotto, perché aprendo la bocca la gengiva si tende
+        safe = lambda k, s: inside(np.array([p - d * h * e + c * s * 1.35 for c in around for e in (k, k + .12)]), *gum).all()
+        deep, thin = next(((k, s) for s in (1., .85, .7, .55, .4, .25) for k in (.18, .24, .30, .36, .42, .48) if safe(k, s)), (.30, .2))
+    low = p - d * h * deep; top = p + d * h * (.74 if point else .76); k0, k1 = ((.44, .10) if point else (.40, .47)); q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; v = [low + (a * w * k0 * x + o * t * .46 * y) * thin for x, y in q] + [top + a * w * k1 * x + o * t * (.10 if point else .34) * y for x, y in q]
     f = [(i, (i + 1) % 4, 4 + (i + 1) % 4) for i in range(4)] + [(i, 4 + (i + 1) % 4, 4 + i) for i in range(4)] + [(4, 5, 6), (4, 6, 7)]; return np.array(v), np.array(f)
+
+
+def inside(q, v, f):
+    """Quali di questi punti stanno dentro una forma chiusa (quanto la vedono girarsi attorno)."""
+    a, b, c = (v[f[:, k]][None] - q[:, None] for k in range(3))
+    la, lb, lc = (np.linalg.norm(x, axis=2) for x in (a, b, c))
+    over = (a * np.cross(b, c)).sum(2)
+    under = la * lb * lc + (a * b).sum(2) * lc + (b * c).sum(2) * la + (c * a).sum(2) * lb
+    return np.abs(np.arctan2(over, under).sum(1)) > np.pi
 
 
 def corners(v, f, limit):
@@ -62,7 +78,7 @@ def cook(clay, part, lo, hi, hidden):
     body, points, tris, owner = len(f), [v], [f], [-1] * len(f)
     count = len(v)
     for k, one in enumerate(getattr(clay, "teeth", [])):
-        a, t = tooth(*one)
+        a, t = tooth(*one, gum=(v, f))
         out = np.cross(a[t[:, 1]] - a[t[:, 0]], a[t[:, 2]] - a[t[:, 0]])
         if (out * (a[t].mean(1) - a.mean(0))).sum() < 0:
             t = t[:, ::-1]

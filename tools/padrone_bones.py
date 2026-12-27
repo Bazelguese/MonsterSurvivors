@@ -154,6 +154,10 @@ class Skin:
         return order, amount / amount.sum(1, keepdims=True)
 
 
+# I punti di un triangolo guardati fitti (quanto pesa ogni angolo).
+SPOTS = np.array([(i, j, 12 - i - j) for i in range(13) for j in range(13 - i)]) / 12.
+
+
 def beast_skin(form, clay, at, bones):
     s = Skin(form, at, bones)
     place, turn, size = clay.frame
@@ -163,10 +167,22 @@ def beast_skin(form, clay, at, bones):
     s.only((q[:, 2] > -.02) & (q[:, 1] > -.10), "head")
     tooth = form["tooth"] >= 0
     s.smooth(2)
-    for k, (root, m, *_rest) in enumerate(clay.teeth):      # un dente è duro: tutto di un osso solo
-        mine = form["tooth"] == k
-        low = (turn.T @ m)[1, 1] > 0
-        s.only(mine, ("jawL" if (turn.T @ (root - place))[0] > 0 else "jawR") if low else "head")
+    # Un dente è duro, e segue la sua gengiva: tutti i suoi punti si muovono come il punto di gengiva in cui sta.
+    gum = form["f"][(~tooth)[form["f"]].all(1)]
+    mine, share = np.zeros_like(s.w), np.zeros(len(s.p))
+    for k, (root, _turn, wide, *_rest) in enumerate(clay.teeth):
+        near = gum[np.argsort(np.linalg.norm(s.p[gum].mean(1) - root, axis=1))[:24]]
+        spots = np.einsum("kw,twx->tkx", SPOTS, s.p[near])
+        t, i = np.unravel_index(np.linalg.norm(spots - root, axis=2).argmin(), spots.shape[:2])
+        whole = SPOTS[i] @ s.w[near[t]]
+        s.w[form["tooth"] == k] = whole
+        close = np.where(tooth, 0., np.clip(2. - np.linalg.norm(s.p - root, axis=1) / wide, 0, 1))
+        mine += close[:, None] * whole
+        share += close
+    # E la gengiva attorno a lui sta ferma con lui.
+    held = share > 0
+    keep = np.minimum(share, 1.)[held, None]
+    s.w[held] = s.w[held] * (1 - keep) + mine[held] / share[held, None] * keep
     assert tooth.any()
     return s
 

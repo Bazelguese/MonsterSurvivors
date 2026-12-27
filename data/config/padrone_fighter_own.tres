@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PadroneFighterConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/padrone_fighter_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+leap_seconds = 0.36
+leap_most = 10.0
+leap_arc = 0.1
+leap_keep = 0.6
+home_seconds = 0.3
+turn_degrees = 50.0
+run_speeds = Vector2(3, 4.5)
+walk_speeds = Vector2(0.55, 0.8125)
+smooth_share = 0.6
+ready_glow = 0.7

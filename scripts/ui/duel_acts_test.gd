@@ -569,7 +569,7 @@ func _check_lone() -> void:
 
 # Quanto dura la scena finale (passo G5).
 func _finale() -> float:
-	return DuelStage.DEFAULT_CONFIG.finale_slow + DuelBoss.LONGEST + DuelStage.DEFAULT_CONFIG.victory_seconds
+	return DuelStage.DEFAULT_CONFIG.finale_slow + DuelBoss.longest(_duel.boss.body) + DuelStage.DEFAULT_CONFIG.victory_seconds
 
 
 # Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.
