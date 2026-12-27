@@ -5520,3 +5520,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: si cerca dove poggia ogni zampa (e chi è steso) e l'ombra parte da lì. Medusa e colibrì in volo restano staccati, perché lo sono.
 - Verificato: `test_camp_menu` (56), le foto del bivacco con ossa e disegni interi, e le prove che usano le stesse ombre.
 - Aperto: nel duello e nella partita le ombre sono rimaste come prima; se piace, lì si può fare lo stesso.
+
+## 2026-12-27 — Canyon: la telecamera da 20 a 70 gradi
+
+- Deciso da Davide: "Dopo K4a, con misura", e vista la misura "Metti il 20-70".
+- La misura, su una copia di prova: a 20-70 il mondo resta chiuso su tutti gli schermi, vetrina 50 su 50 e canyon 285 su 285; non passava solo la regola "occhio fuori" del forno, che chiedeva all'occhio di stare fuori dalla roccia da solo. Nel gioco non ci entra, perché dal passo K3b la telecamera si alza.
+- Fatto: un file solo per i limiti della telecamera, `free_camera_wide.tres`, per brughiera, arena, canyon, vetrina e forno (`free_camera.tres` tolto). Il contorno resta disegnato per 35-50 (`CONTOUR_TILTS` in `tools/map_view.py`): risfornata, la mappa è uscita identica, nessun file cambiato. "Occhio fuori" ora fa due prove: quella di sempre con le viste del contorno (stessi numeri di prima), e una per la camera di oggi: dove il gioco alza l'occhio, da lassù non guarda più ripido di 50 gradi (al peggio 43,8).
+- Verificato sulla modifica vera: forno 26 su 26, vetrina 50 su 50, canyon 285 su 285, telecamera libera 96 su 96, partenza e ritorni, domande della mappa 65, rilievo 26, e una partita automatica nel canyon con nessuno dentro gli ostacoli. Un revisore ha confermato che le viste del contorno sono le stesse di prima.
+- Cosa cambia giocando, contato e non ancora visto: nella vista normale la telecamera comincia ad alzarsi contro il bordo fra 25 e 28 gradi; a 20 si alza al più di 2,65 e resta sotto i 28. Girandola in fretta lì accanto sale e scende svelta (a 90 gradi al secondo fino a 0,8 unità a fotogramma). Contro il bordo il domatore finisce dietro pietra o terreno in circa 3 casi su 10 a 20 gradi (erano 2 su 10 a 35): lì si vede la sagoma chiara.
+- Aperto: il giudizio di Davide giocando (se il su e giù contro il bordo dà fastidio, il rimedio è una falda più dolce attorno alle rocce, da risfornare) e gli fps a 20 gradi sul suo PC, dove si vede più lontano. `docs/DESIGN.md` dice ancora che il canyon resta a 35-50: si corregge col suo sì.
