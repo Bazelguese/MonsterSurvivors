@@ -1,6 +1,6 @@
 # Il cambio con la riserva nel duello
 
-*2026-12-27. **Deciso da Davide:** nel duello si può cambiare un mostro con la riserva, e costa una delle tre azioni ("Sì, cambio nel duello"). Il resto delle regole e i passi sono proposte di Claude. **Costruito tutto il 2026-12-27 (C1-C3, "Costruisci il cambio"); aspetta il suo giudizio giocando.***
+*2026-12-27. **Deciso da Davide:** nel duello si può cambiare un mostro con la riserva, e costa una delle tre azioni ("Sì, cambio nel duello"). Il resto delle regole e i passi sono proposte di Claude. **Costruito tutto il 2026-12-27 (C1-C3, "Costruisci il cambio"); approvato da Davide giocando il 2026-12-27 ("Si sente, vai avanti").***
 
 ## 1. A cosa serve
 

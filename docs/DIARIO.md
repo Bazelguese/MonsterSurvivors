@@ -5872,4 +5872,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Fatto**: nel duello il domatore ha l'ordine "Cambia". Si sceglie chi entra e al posto di chi, costa una delle tre azioni e chi entra può agire subito. Chi esce corre dal domatore e svanisce, chi entra gli salta davanti nella luce del suo elemento. La riserva si legge sotto le caselle della squadra. Il duello di prova (tasto B) ha due mostri in riserva, Drusore e Tifoclo.
 - **Equilibrio**: col cambio e basta il duello era più facile (chi non interveniva mai vinceva il 34-65% invece del 10-37%, e i KO quasi sparivano). Ora il boss colpisce i mostri un po' più forte per ogni mostro in piedi in riserva, e la difficoltà è tornata quella di prima (tabella in `DESIGN.md`). Scelta di Claude.
 - I giocatori automatici sanno cambiare. Partita automatica intera con lo Stratega: due cambi nel duello, coi tasti, e vittoria al giro 5; col Cacciatore il bot non ne ha avuto bisogno.
-- Aperto: il giudizio di Davide giocando; quali passive tenere fra le 66 della wiki.
+- Approvato da Davide giocando ("Si sente, vai avanti").
+- Passive: nella wiki la proposta di quali tre dare a ognuno degli otto mostri (pagina "Chi ha quale passiva"): due normali e una nascosta, 9 peculiari e 15 comuni, ognuna usata una volta. Scelta di Claude guardando le mosse che imparano; niente misurato né nel gioco.
+- Aperto: il sì di Davide su quelle tre a testa, poi si costruiscono.
