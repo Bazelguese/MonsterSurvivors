@@ -100,6 +100,11 @@ button,input{font:inherit;color:inherit}
 @keyframes bob{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(-1.5%) scale(1,1.01)}50%{transform:translateY(-3%) scale(.99,1.02)}75%{transform:translateY(-1.5%) scale(1,1.01)}}
 @keyframes sh{0%{transform:translateX(-50%) scale(1)}25%{transform:translateX(-50%) scale(.95)}50%{transform:translateX(-50%) scale(.9)}75%{transform:translateX(-50%) scale(.95)}}
 .mon.flash{animation:flash .45s steps(3) 1,bob 1.6s steps(1) .45s infinite}
+/* il movimento "fermo" con le ossa: l'animazione si muove da sola, e il riquadro è 1,3 volte il disegno */
+.mon.anim{width:101%;height:101%;animation:none;image-rendering:auto}.mon.anim.s1{width:75%;height:75%}.mon.anim.s3{width:120%;height:120%}
+.mon.anim.flash{animation:flash .45s steps(3) 1}
+.stage.boned .shadow{animation:none}
+.badge.bn{border-color:#c79a3c;color:var(--gold)}
 @keyframes flash{0%{filter:brightness(4) saturate(0)}50%{filter:brightness(2.2)}100%{filter:none}}
 .stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .stages button{border:0;cursor:pointer;padding:6px 4px 8px;background:var(--scr2);color:var(--scr-ink);display:grid;justify-items:center;gap:2px;min-height:44px;
@@ -221,7 +226,7 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  </div>
- <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Le 8 linee già nel gioco (dalla 1 alla 8) mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
+ <p class="foot">Croce e frecce per muoversi, A o Invio per aprire, B o Esc per tornare indietro. Le 8 linee già nel gioco (dalla 1 alla 8) si muovono col loro scheletro, nel movimento da fermo del duello, e mostrano i dati veri dei file del gioco: nomi, statistiche, passive, mosse coi numeri e frasi del duello. Le altre vengono dalle schede scritte: dalla 9 alla 16 decise, dalla 17 alla 24 bozze, dalla 25 alla 36 c'è solo il disegno. Tabella dei tipi: quella del design, confrontata con quella del gioco.</p>
 </main>
 <script>
 {
@@ -312,7 +317,8 @@ function renderCard(){
  const L=byN(S.n);if(!L)return;
  const st=S.stage, nm=L.names[st-1]||`Stadio ${st}`;
  const {weak,res}=matchup(L.els);
- const status=L.game?'<span class="badge gm">Dati del gioco</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>';
+ const boned=L.idle&&L.idle.includes(st)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const status=(L.idle?'<span class="badge bn">Si muove con le ossa</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
  const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img src="sprites/${esc(L.sprite)}_${k}.png" alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
  let info=`<h3>In breve</h3><div class="meta">${L.els.map(tag).join('')}${L.zone?`<span class="badge">${esc(L.zone)}</span>`:''}${status}</div>`;
  if(L.stub)info+=`<p class="role">${esc(L.idea)}</p><p class="small">Il disegno è fatto; zona, mosse, passive e statistiche sono ancora da scrivere.</p>`;
@@ -330,7 +336,7 @@ function renderCard(){
  }
  $('v-card').innerHTML=`<div class="card"><div class="stagecol">
   <div class="chead"><span class="no">${String(L.n).padStart(2,'0')}</span><h2>${esc(L.name)}</h2></div><p class="sname">${L.names[st-1]?esc(nm)+' · stadio '+st:'Stadio '+st}</p>
-  <div class="stage"><span class="shadow"></span><img class="mon s${st}" id="mon" src="sprites/${esc(L.sprite)}_${st}.png" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"></div>
+  <div class="stage${boned?' boned':''}"><span class="shadow"></span><img class="mon s${st}${boned?' anim':''}" id="mon" src="${boned?'idle':'sprites'}/${esc(L.sprite)}_${st}.${boned?'webp':'png'}" alt="${esc(nm)}, stadio ${st} di ${esc(L.name)}"></div>
   <div class="stages" role="group" aria-label="Stadi">${stages}</div>
   <div class="navrow"><button data-step="-1" aria-label="Mostro precedente">◀ prec.</button><button data-step="1" aria-label="Mostro successivo">succ. ▶</button></div>
   </div><div class="info">${info}</div></div>`;
