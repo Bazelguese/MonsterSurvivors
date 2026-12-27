@@ -19,6 +19,10 @@ extends Resource
 ## Di quanto respira, in parti della sua altezza, e ogni quanti secondi.
 @export var breath: float = 0.0
 @export var breath_seconds: float = 0.0
+## Coi mostri a ossa: di quanto ognuno comincia a respirare dopo quello prima, e dopo quanti secondi in
+## luce esulta (chi scorre in fretta non fa esultare tutti).
+@export var breath_apart: float = 0.0
+@export var greet_after: float = 0.0
 
 @export_group("Passiva e mosse")
 @export var alone_x: float = 0.0

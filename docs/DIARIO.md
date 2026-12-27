@@ -5487,4 +5487,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto alla fine: Ampero stirava troppo una zampa dietro nel galoppo; `test_field_bones` preme i tre Invio della prima schermata nuova.
 - Costo per la Squadra con tre mostri con le ossa: 0,32 ms a fotogramma, contro 0,10 coi disegni interi.
 - Trovato: in `test_zones_checks --only=giant` il controllo "i mostri le corrono addosso" ogni tanto sbaglia per un decimo (4,1 contro 4,1), anche col codice di prima. `test_camera_turn` riesce ma non si chiude da sola.
-- Unito il ramo principale (canyon K4a, interfaccia nuova). Prima schermata e bivacco mostrano ancora i disegni interi. **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
+- Unito il ramo principale (canyon K4a, interfaccia nuova). Prima schermata e bivacco mostravano ancora i disegni interi (fatti dopo, vedi sotto). **Il piano SK1-SK6 è finito.** Aperto: il giudizio di Davide e gli fps sul suo PC (F1, con F6 acceso e spento).
+
+## 2026-12-27 — Le ossa anche nei menu
+
+- Davide: "Unisci la PR 153", poi "Ossa anche nei menu".
+- Fatto: nella prima schermata gli otto mostri respirano ognuno per conto suo, anche in ombra; al bivacco stanno attorno al fuoco con le ossa, saltano davanti con le loro zampe, chi è a terra è crollato e chi ha poca vita sta curvo.
+- Scelta di Claude: nella prima schermata chi resta in luce mezzo secondo esulta una volta (chi scorre in fretta non fa esultare tutti).
+- F6 ora vale anche coi menu aperti. Trovato e corretto: premuto prima di scegliere la squadra dava errori.
+- Costo: prepararli prende 2-4 ms a mostro, uno per fotogramma; aprire il bivacco 10-20 ms invece di 4-7; muovere gli otto della prima schermata 0,4 ms a fotogramma.
+- Verificato: `test_camp_menu` (54, con le tre classi) e `test_squad_screen` (73, compreso che nessuno esca dalla sua immagine); altre 30 prove di menu, squadra, ossa e duello; tre partite automatiche brevi coi menu aperti ogni 15 secondi (arena, canyon, brughiera). Tutte a posto; guardato in foto e filmato prima e dopo.
+- Aperto: il giudizio di Davide e gli fps sul suo PC, giocando e nei menu.

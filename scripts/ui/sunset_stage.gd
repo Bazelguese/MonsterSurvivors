@@ -2,6 +2,8 @@ class_name SunsetStage
 extends Control
 ## La scena della prima schermata: il sole basso, le sagome, gli otto mostri in fila in ombra con
 ## uno in luce, e nel passo della classe i tre domatori. Va da sé verso quello che dice FirstState.
+## I mostri hanno le ossa (BonesView): respirano per conto loro, e chi viene in luce dopo un attimo esulta.
+## Gli scheletri si leggono in sottofondo: finché non sono pronti si vede il disegno intero, che è uguale.
 ## Gira a tempo reale; le misure sono in FirstScreenConfig.
 
 const SKY: Shader = preload("res://shaders/dusk_sky.gdshader")
@@ -28,6 +30,9 @@ class Actor:
 	var to_shown: float = 0.0
 	## Il bordo vuoto dell'immagine sotto i piedi, in parti dell'altezza.
 	var under: float = 0.0
+	## Le sue ossa (null = si vede il disegno intero), e quante volte il disegno è grande la loro immagine.
+	var bones: BonesView
+	var room: float = 1.0
 
 
 @export var config: FirstScreenConfig
@@ -39,6 +44,14 @@ var _props: Array[Actor] = []
 var _monsters: Array[Actor] = []
 var _tamers: Array[Actor] = []
 var _views: Array[TamerView] = []
+## --no-bones: le foto si possono rifare anche col disegno intero.
+var _has_bones: bool = not OS.get_cmdline_user_args().has("--no-bones")
+## Chiusa, o coperta dal guardaroba: niente si disegna finché non si mostra di nuovo qualcosa.
+var _resting: bool = false
+## Chi è in luce, da quanto, e se ha già esultato.
+var _lit_one: int = -1
+var _lit_time: float = 0.0
+var _greeted: bool = false
 var _state: FirstState
 var _time: float = 0.0
 
@@ -66,9 +79,11 @@ func _ready() -> void:
 ## Cosa mostrare adesso; at_once = senza andarci piano (appena aperta).
 func show_state(state: FirstState, at_once: bool = false) -> void:
 	_state = state
+	_resting = false
 	if _monsters.is_empty():
 		for data: MonsterData in state.monsters:
 			_monsters.append(_actor(data.sprite_at(0)))
+			data.prepare_rig(0)
 	if state.step == FirstState.Step.CLASS:
 		_dress(state)
 	for view: TamerView in _views:
@@ -80,10 +95,35 @@ func show_state(state: FirstState, at_once: bool = false) -> void:
 		_move(0.0)
 
 
-## Chiusa: i domatori non si disegnano più.
+## Chiusa: domatori e mostri non si disegnano più.
 func rest() -> void:
+	_resting = true
 	for view: TamerView in _views:
 		view.hold(false)
+	for one: Actor in _monsters:
+		if one.bones != null:
+			one.bones.hold(false)
+
+
+## Si comincia a giocare: le ossa si lasciano andare, perché non occupino memoria.
+func close() -> void:
+	rest()
+	for k: int in _monsters.size():
+		if _monsters[k].bones != null:
+			_take_bones(k)
+
+
+## Tutti con le ossa, o tutti col disegno intero.
+func on_bones_toggled() -> void:
+	_has_bones = not _has_bones
+	for k: int in _monsters.size():
+		if _monsters[k].bones != null:
+			_take_bones(k)
+
+
+## Le ossa del mostro k (null = si vede il disegno intero).
+func bones_of(k: int) -> BonesView:
+	return _monsters[k].bones
 
 
 ## Quale figura c'è in questo punto: il mostro, o la classe nel suo passo (-1 = nessuna).
@@ -126,7 +166,9 @@ func _process(delta: float) -> void:
 	if _state == null or not is_visible_in_tree():
 		return
 	_time += delta
+	_give_bones()
 	_move(delta)
+	_live(delta)
 
 
 func _actor(texture: Texture2D) -> Actor:
@@ -140,6 +182,56 @@ func _actor(texture: Texture2D) -> Actor:
 	one.picture.material = one.material
 	add_child(one.picture)
 	return one
+
+
+# --- Le ossa -------------------------------------------------------------------------------
+
+# Uno per fotogramma, appena il suo scheletro è letto.
+func _give_bones() -> void:
+	if not _has_bones or _resting:
+		return
+	for k: int in _monsters.size():
+		if _monsters[k].bones == null and _state.monsters[k].is_rig_ready(0):
+			var view: BonesView = BonesView.new()
+			add_child(view)
+			view.setup(_state.monsters[k].rig_at(0), k * config.breath_apart)
+			_monsters[k].bones = view
+			_monsters[k].picture.texture = view.get_texture()
+			_monsters[k].room = BonesView.ROOM
+			_monsters[k].under = BonesView.UNDER / BonesView.ROOM
+			return
+
+
+func _take_bones(k: int) -> void:
+	_monsters[k].bones.queue_free()
+	_monsters[k].bones = null
+	_monsters[k].picture.texture = _state.monsters[k].sprite_at(0)
+	_monsters[k].room = 1.0
+	_monsters[k].under = 0.0
+
+
+# Le ossa si muovono, e si disegna solo chi si vede, alla grandezza a cui si vede.
+func _live(delta: float) -> void:
+	if _resting:
+		return
+	if _lit_one != _state.looked:
+		_lit_one = _state.looked
+		_lit_time = 0.0
+		_greeted = false
+	_lit_time += delta
+	for k: int in _monsters.size():
+		var one: Actor = _monsters[k]
+		if one.bones == null:
+			continue
+		one.bones.hold(one.shown > 0.0)
+		if one.shown <= 0.0:
+			continue
+		# Mentre cambia grandezza vale la più grande delle due.
+		one.bones.fit(maxf(one.to_size, one.size if one.size > one.to_size * 1.1 else 0.0))
+		if k == _lit_one and not _greeted and _lit_time >= config.greet_after:
+			_greeted = true
+			one.bones.gesture("joy")
+		one.bones.advance(delta)
 
 
 # --- Dove va ognuno ------------------------------------------------------------------------
@@ -238,7 +330,7 @@ func _move(delta: float) -> void:
 		one.shown = 1.0 - minf(_dark * 1.15, 1.0) * smoothstep(night.x, night.y, one.x + one.size * 0.2)
 		_show(one, 0.0)
 	for k: int in _monsters.size():
-		_show(_monsters[k], sin(_time * TAU / config.breath_seconds + k * 1.7) * config.breath)
+		_show(_monsters[k], 0.0 if _monsters[k].bones != null else sin(_time * TAU / config.breath_seconds + k * 1.7) * config.breath)
 	for one: Actor in _tamers:
 		_show(one, 0.0)
 
@@ -248,12 +340,12 @@ func _show(one: Actor, breath: float) -> void:
 	if not one.picture.visible:
 		return
 	var share: Vector2 = one.picture.texture.get_size()
-	var tall: float = one.size * (1.0 + breath)
-	one.picture.size = Vector2(one.size * share.x / share.y * (1.0 - breath * 0.6), tall)
+	var tall: float = one.size * one.room * (1.0 + breath)
+	one.picture.size = Vector2(one.size * one.room * share.x / share.y * (1.0 - breath * 0.6), tall)
 	one.picture.position = Vector2(one.x - one.picture.size.x * 0.5, one.feet - tall * (1.0 - one.under))
 	one.picture.modulate.a = one.shown
 	one.material.set_shader_parameter(&"lit", one.light)
 	# La luce arriva da dov'è il sole.
 	var side: float = clampf((_sun.x - one.x) / 420.0, -1.0, 1.0)
 	var thin: float = clampf(240.0 / maxf(one.size, 1.0), 0.4, 1.0)
-	one.material.set_shader_parameter(&"rim", Vector2(side * RIM.x, -RIM.y * (1.0 - 0.35 * absf(side))) * thin)
+	one.material.set_shader_parameter(&"rim", Vector2(side * RIM.x, -RIM.y * (1.0 - 0.35 * absf(side))) * thin / one.room)

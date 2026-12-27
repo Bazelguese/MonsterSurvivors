@@ -110,6 +110,7 @@ Uno alla volta; dopo ognuno Davide guarda un video, prova e decide.
   - **Germolo, Uncinella e Selvalla scivolano sulla bava** (scelto da Davide): distesi, occhi al vento, e dietro una striscia lucida che si asciuga. Quando combattono la striscia sta sotto i loro rovi, che c'erano già: si vede soprattutto in sella.
   - Balzi del polipo, di Lampuro e quelli oltre gli ostacoli hanno il loro movimento.
   - I corpi sono quasi piatti e ogni mostro della squadra sta un filo più avanti del precedente: se no, passandosi addosso, le zampe di uno finivano in mezzo all'altro.
+- **Dopo il piano, i menu** (chiesti da Davide, 2026-12-27): prima schermata e bivacco. Fatto, aspetta il suo giudizio.
 
 **Fuori dal piano:**
 
