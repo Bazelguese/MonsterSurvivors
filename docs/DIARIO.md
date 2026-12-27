@@ -5154,3 +5154,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: guardaroba 0 sbagliati su 41 (tasti, mouse, pezzi, ritratto); domatore in partita con le tre classi e con due set, 0 sbagliati; duello con gli abiti di classe e con due set, come previsto; schermata del duello (anche ordini e classi), allarme (mirino e colori), scelta della squadra, squadra offerta con le tre classi, giro brughiera-duello-ritorno, schermo pulito, partenza e ritorni, shader preparati e camerino (pezzi e stoffa di tutti e quindici i vestiti): tutto a posto.
 - Trovato, non mio: nel canyon il controllo delle sagome "ombra, aloni, anello, barra e scritta di chi è coperto" sbaglia per un pixel su 88131 (gli altri 70 passano). Rifatto sulla versione di prima di questo passo: esce identico. Il controllo non l'ho allargato.
 - Aperto: il giudizio di Davide, e come si trovano o si sbloccano i set.
+
+## 2026-12-27 — Via l'ombra di barba dal viso del domatore
+
+- Giudizio di Davide su V5: "Va bene, unisci la PR 155 e togli la barba". Il piano dei set (V1-V5) è finito.
+- Fatto: tolta la barba di qualche giorno dal viso di sempre (`paint_face` in `tools/tamer_model.py`) e risfornati domatori e set. Cambia solo il disegno del mento, quasi tutto sotto la sciarpa, in capo scoperto, cappello, Erede e Minatore; le forme sono le stesse.
+- Verificato: vetrina, camerino, guardaroba, domatore in partita e nel duello, 0 sbagliati.
+- Aperto: come si trovano o si sbloccano i set, e il salvataggio della scelta.

@@ -773,9 +773,7 @@ def paint_face(t):
     # La cicatrice: dalla fronte alla guancia, attraverso l'occhio sinistro.
     scar = front & (y > 1.548) & (y < 1.660) & (np.abs(x - .036 - (1.600 - y) * .20) < .0022) & ~slit
     out = line(SKIN[4] * shadow, out, scar, .7)
-    # La barba di qualche giorno.
-    stubble = front & (y < 1.556) & (noise(q * 160, 142) > .52)
-    return line(SKIN[0], out, stubble, .45)
+    return out
 
 
 PAINTERS = dict(pants=paint_pants, boot=paint_boot, foot=paint_foot, sole=lambda t: np.tile(LEATHER[0], (len(t["u"]), 1)), toe=lambda t: shade(t, LEATHER, .36 + t["lit"] * .36), shirt=paint_shirt, belt=paint_belt,
