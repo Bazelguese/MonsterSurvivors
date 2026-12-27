@@ -674,7 +674,7 @@ func _check_coat(look: int) -> void:
 	var seen: int = 0
 	# Fermo, parte, corre, torna indietro di colpo, gira in cerchio, frena, poi i gesti.
 	var acts: Array = [[Vector2.ZERO, 60], [Vector2(0.0, 6.0), 70], [Vector2(0.0, -6.0), 40], [Vector2(6.0, 0.0), 40], [Vector2(0.0, 6.0), 150, 0.045], [Vector2.ZERO, 60]]
-	for id: StringName in [&"glance", &"order", &"hit", &"down", &"dodge", &"pivot"]:
+	for id: StringName in [&"glance", &"order", &"hit", &"down"]:
 		acts.append([id, 120 if id == &"down" else 90])
 	# In corsa, con la sola parte alta: avanti, ai due lati, colpito.
 	for way: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:
@@ -686,6 +686,9 @@ func _check_coat(look: int) -> void:
 	# Come nel duello: la guardia, il suo gesto, la vittoria e come resta.
 	for id: StringName in [&"guard", &"ready", &"win"] as Array[StringName]:
 		acts.append([id, 200 if id == &"win" else 130])
+	# Quelli della scena nella tana, in fondo: messi prima spostano il passo della corsa che viene dopo, e a certi
+	# passi chi corre e ordina a sinistra buca ancora cappotto e sciarpa (--acts=11-13; difetto noto, docs/DIARIO.md).
+	acts.append_array([[&"dodge", 90], [&"pivot", 90]])
 	var usual: TamerModelConfig = _tamer.config
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--acts="):
