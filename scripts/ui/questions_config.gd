@@ -21,7 +21,7 @@ const SUGGESTED: int = 3
 
 @export_group("Tempi")
 ## Il buio prima della prima domanda.
-@export var first_dark: float = 1.4
+@export var first_dark: float = 1.8
 ## Ogni parola arriva dopo quella prima, e ci mette un po' ad accendersi.
 @export var word_gap: float = 0.13
 @export var word_seconds: float = 0.55
@@ -30,35 +30,25 @@ const SUGGESTED: int = 3
 @export var answer_gap: float = 0.14
 ## La risposta data resta da sola, poi tutto si spegne, poi buio.
 @export var answered_seconds: float = 0.9
-@export var fade_seconds: float = 0.5
-@export var dark_seconds: float = 0.45
-## Dopo la frase a chi non ama nessuno: non si salta.
-@export var alone_seconds: float = 2.6
-## Il domatore con la sua sciarpa, prima che si riprenda.
-@export var tamer_seconds: float = 2.6
+@export var fade_seconds: float = 0.7
+@export var dark_seconds: float = 0.35
+## A chi non ama nessuno: quanto dura il vento che cade, e quanto si aspetta dopo la frase (non si salta).
+@export var no_seconds: float = 2.2
+@export var alone_seconds: float = 3.6
+## Lui da vicino mentre la sciarpa gli gira attorno, finché non ha finito di mettersela (con
+## flight_seconds di LakeConfig prima, dura quanto il suo gesto).
+@export var tamer_seconds: float = 6.4
 ## Fra un mostro e l'altro.
 @export var monster_gap: float = 0.75
 
 @export_group("Misure")
 @export var text_size: int = 74
 @export var answer_size: int = 50
-@export var text_width: float = 1080.0
-## Sopra le sciarpe la frase sta in una riga sola.
-@export var text_width_scarves: float = 1720.0
-## Il centro delle scritte, da solo e con accanto il domatore; dove comincia la frase.
-@export var text_x: float = 960.0
-@export var text_x_beside: float = 1210.0
-@export var text_y: float = 330.0
-@export var answer_step: float = 82.0
-## Le sciarpe appese: quanto sono lontane fra loro, lunghe e larghe (unità del loro mondo, alto 10).
-@export var scarf_gap: float = 1.72
-@export var scarf_length: float = 4.7
-@export var scarf_width: float = 0.95
-@export var scarf_dim: float = 0.6
-## Il domatore: dove sta (il centro, i piedi) e quanto è grande.
-@export var tamer_at: Vector2 = Vector2(470.0, 990.0)
-@export var tamer_size: float = 860.0
-@export var tamer_turn: float = 10.0
+@export var color_size: int = 46
+## Fra una risposta e l'altra, nella stessa riga: al più e almeno.
+@export var answer_apart: Vector2 = Vector2(110.0, 50.0)
+## Le bande nere sopra e sotto, come al cinema.
+@export var bars: float = 128.0
 ## I tre mostri.
 @export var monsters_x: PackedFloat32Array = PackedFloat32Array([420.0, 960.0, 1500.0])
 @export var monsters_y: float = 690.0

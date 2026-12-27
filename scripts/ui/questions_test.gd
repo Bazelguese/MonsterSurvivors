@@ -6,7 +6,7 @@ extends Node
 ## Con lo schermo finto: --shots=<cartella> [--alone] fotografa ogni pagina, --tour [--alone] la gioca con
 ## calma, da filmare con --write-movie.
 
-const EXPECTED: int = 27
+const EXPECTED: int = 34
 const SCREEN: Rect2 = Rect2(40.0, 40.0, 1840.0, 1000.0)
 
 @onready var _questions: QuestionsScreen = $Main/Questions
@@ -93,15 +93,18 @@ func _loving_round() -> void:
 	await _until_asking()
 	_check("la prima domanda", _state.text == "Ami qualcuno in questo mondo?" and _state.count() == 2, _state.text)
 	_check_fits("la prima domanda")
+	_check("prima di scegliere il domatore non ha nessuna sciarpa", _bare() == 1.0)
 	await _key(KEY_ESCAPE)
 	_check("Esc non fa niente", _questions.is_open() and _state.beat == QuestionsState.Beat.ASKING)
 	await _answer(0)
 	await _until_asking()
 	_check("chi ama sceglie fra otto colori", _state.kind == QuestionsState.Kind.SCARVES and _state.count() == 8 and _state.text.contains("quale colore"))
 	_check_fits("le sciarpe")
+	_check("sono appese tutte e otto, srotolate, e lui è ancora senza", _bare() == 1.0 and _questions.view().stage().strips().all(func(one: LakeScarf) -> bool: return one.visible and one.roll > 0.95))
 	await _answer(4)
+	await _watch_flight("la sciarpa")
 	await _until_asking()
-	_check("il domatore ha addosso la sua sciarpa", _state.has_tamer and _wears(_questions.view()._tamer_view.model(), _config.scarves[4].cloth))
+	_check("il domatore ha addosso la sua sciarpa", _wears(_questions.view().stage().tamer(), _config.scarves[4].cloth) and _bare() == 0.0)
 	var fits: bool = true
 	for k: int in _config.questions.size():
 		fits = fits and _fits()
@@ -136,7 +139,9 @@ func _alone_round() -> void:
 	_check("\"Mi dispiace.\" non si salta", _state.text == "Mi dispiace." and _state.beat == QuestionsState.Beat.SAYING)
 	await _until_asking()
 	_check("c'è solo la sciarpa nera", _state.count() == 1 and _state.scarves[0] == _config.alone_scarf)
+	_check("anche chi non ama nessuno prima è senza sciarpa", _bare() == 1.0)
 	await _answer(0)
+	await _watch_flight("quella nera")
 	for k: int in 4:
 		await _until_asking()
 		if k == 3:
@@ -151,6 +156,54 @@ func _with_set(look: TamerLook) -> TamerLook:
 	var other: TamerLook = look.copy()
 	other.put_all(_select.wardrobe.sets[5])
 	return other
+
+
+# Dal ramo al collo: sempre una stoffa sola, che non salta, non passa dentro il collo e finisce dove sta la
+# sciarpa del suo modello.
+func _watch_flight(what: String) -> void:
+	var stage: LakeStage = _questions.view().stage()
+	var skeleton: Skeleton3D = stage.tamer().skeleton()
+	var neck: int = skeleton.find_bone("neck")
+	var before: PackedVector3Array = PackedVector3Array()
+	var farthest: float = 0.0
+	var nearest: float = INF
+	var turns: float = 0.0
+	var seen: int = 0
+	# In che fotogramma e in che punto si è mossa di più.
+	var worst: Vector2i = Vector2i.ZERO
+	while stage.flying() != null:
+		var spots: PackedVector3Array = stage.flying().spots.duplicate()
+		var middle: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(neck).origin
+		var turned: float = 0.0
+		for k: int in spots.size():
+			if not before.is_empty() and _far_from(spots[k], before) > farthest:
+				farthest = _far_from(spots[k], before)
+				worst = Vector2i(seen, k)
+			var out_of: Vector2 = Vector2(spots[k].x - middle.x, spots[k].z - middle.z)
+			if absf(spots[k].y - middle.y - 0.06) < 0.10:
+				nearest = minf(nearest, out_of.length())
+				if k > 0 and out_of.length() < 0.25:
+					turned += absf(out_of.angle_to(Vector2(spots[k - 1].x - middle.x, spots[k - 1].z - middle.z)))
+		turns = maxf(turns, turned / TAU)
+		before = spots
+		seen += 1
+		await get_tree().process_frame
+	_check("%s vola senza scatti e non gli attraversa il collo" % what, seen > 300 and farthest < 0.15 and nearest > 0.07, "%d fotogrammi, al più %.3f (%s), mai sotto %.3f" % [seen, farthest, worst, nearest])
+	_check("%s gli fa due giri, e alla fine ha addosso la sua" % what, turns > 1.8 and _bare() == 0.0, "%.2f giri" % turns)
+
+
+# Quanto un punto è lontano da dov'era la stoffa un attimo prima: scorrere lungo sé stessa, mentre lui la
+# tira, non è uno scatto.
+static func _far_from(spot: Vector3, line: PackedVector3Array) -> float:
+	var near: float = INF
+	for k: int in range(1, line.size()):
+		near = minf(near, spot.distance_to(Geometry3D.get_closest_point_to_segment(spot, line[k - 1], line[k])))
+	return near
+
+
+# Se la sciarpa si vede (0) o se per ora non la porta (1).
+func _bare() -> float:
+	return _questions.view().stage().tamer().painted(&"bare")
 
 
 # Il corpo cucito ha proprio quella sciarpa: il suo quarto del foglio è lo stesso disegno.
@@ -199,7 +252,7 @@ func _show(is_alone: bool) -> void:
 		if not calm:
 			await _shot("%d_a" % page)
 		while _state.looked != picks[page]:
-			await _key(KEY_S if _state.kind == QuestionsState.Kind.ANSWERS else KEY_D)
+			await _key(KEY_D)
 			await _seconds(0.55 if calm else 0.05)
 		await _seconds(0.9)
 		if not calm:

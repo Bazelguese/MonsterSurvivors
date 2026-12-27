@@ -330,6 +330,27 @@ func resting() -> StringName:
 	return AFTER if _won else config.resting
 
 
+## Impara un movimento che non è del suo modello (il lago delle domande): si perde a ogni cambio d'abito.
+func learn(movement: StringName, clip: Animation) -> void:
+	_player.get_animation_library(&"").add_animation(movement, clip)
+
+
+## Fa un movimento qualunque, entrandoci in tanti secondi; poi torna fermo (se è fra quelli di passaggio).
+func perform(movement: StringName, blend: float) -> void:
+	_over = &""
+	_play(movement, blend)
+
+
+## Lo stesso vestito con un altro foglio: cambia la sciarpa senza fermare quello che sta facendo.
+func dye(sheet: Texture2D) -> void:
+	cloth = sheet
+	_body.set_shader_parameter(&"cloth", sheet)
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton
+
+
 func movements() -> PackedStringArray:
 	return _player.get_animation_list()
 

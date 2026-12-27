@@ -1,0 +1,90 @@
+class_name LakeConfig
+extends Resource
+## Il lago delle domande dell'inizio (LakeStage): inquadrature, luce, vento, albero e sciarpe
+## (data/config/lake.tres). Progetto: "La regia delle domande: il lago".
+
+@export_group("Inquadrature")
+@export var love_shot: LakeShot
+@export var scarves_shot: LakeShot
+## Dopo "Mi dispiace." a chi non ama nessuno.
+@export var alone_shot: LakeShot
+## Dove va la camera, senza staccare, mentre la sciarpa scelta vola: verso di lui.
+@export var flight_shot: LakeShot
+@export var alone_flight_shot: LakeShot
+## Lui da vicino mentre se la mette.
+@export var tamer_shot: LakeShot
+## Una per domanda, nell'ordine; se sono meno si ricomincia.
+@export var question_shots: Array[LakeShot] = []
+@export var monsters_shot: LakeShot
+## La camera non sta mai del tutto ferma: di quanto ondeggia.
+@export var sway: float = 0.012
+
+@export_group("Luce")
+@export var moon: Vector3 = Vector3(-0.09, 0.105, -1.0)
+@export var moon_size: float = 0.135
+## Quanta luce resta a chi non ama nessuno: subito, e dopo che ha la sua sciarpa.
+@export var alone_light: float = 0.4
+@export var alone_light_after: float = 0.65
+## Quando escono i mostri il lago si fa scuro dietro di loro.
+@export var monsters_light: float = 0.4
+@export var light_seconds: float = 2.2
+@export var filter: Hd2dConfig
+## Quanto è fine il riflesso rispetto alla scena (1 = uguale, meno = più leggero).
+@export_range(0.2, 1.0, 0.05) var mirror_share: float = 0.6
+
+@export_group("Domatore")
+@export var tamer_scene: PackedScene
+@export var tamer_model: TamerModelConfig
+## La seconda sciarpa serve solo a sapere quale parte del foglio è sciarpa.
+@export var other_scarf: Texture2D
+@export var rim_strength: float = 1.9
+
+@export_group("Vento")
+## Quanto è forte di solito, e quando si srotolano le sciarpe.
+@export var breeze: float = 1.0
+@export var gust: float = 1.8
+@export var wind_seconds: float = 1.1
+## Ogni quanto parte un cerchio dai suoi piedi.
+@export var ring_every: float = 5.0
+
+@export_group("Albero e sciarpe")
+@export var tree_at: Vector3 = Vector3(4.9, -0.1, -3.2)
+@export var tree_seed: int = 11
+## Da dove a dove pendono lungo il ramo (x).
+@export var hooks: Vector2 = Vector2(-1.75, 3.35)
+## Dove pende quella nera, da sola.
+@export var alone_hook: float = -0.3
+@export var scarf_length: float = 1.75
+@export var scarf_width: float = 0.3
+## Quanto si apre ognuna, quanto dopo quella prima, e dopo quanto comincia la prima.
+@export var unroll_seconds: float = 1.6
+@export var unroll_gap: float = 0.22
+@export var unroll_after: float = 1.0
+## La nera aspetta che la frase sia finita.
+@export var alone_unroll_after: float = 3.4
+@export var alone_unroll_seconds: float = 2.4
+## Quanta luce hanno: in attesa, le altre quando se ne guarda una, quella guardata.
+@export var scarf_light: Vector3 = Vector3(0.95, 0.68, 1.25)
+@export var alone_scarf_light: float = 0.3
+## Il filo di luce sull'orlo, addosso a lui: la nera senza non si vedrebbe.
+@export var scarf_rim: float = 1.6
+@export var alone_scarf_rim: float = 4.0
+
+@export_group("Il volo e il giro")
+## I secondi dalla scelta: si stacca dal ramo, si passa a lui da vicino, ha finito i giri, lui tira, sotto
+## c'è già la sciarpa vera, è tutta al suo posto. I primi quattro sono anche nel suo gesto
+## (tools/tamer_lake.py): si cambiano insieme.
+@export var leave_seconds: float = 0.35
+@export var flight_seconds: float = 2.2
+@export var wound_seconds: float = 5.0
+@export var tug_seconds: float = 5.35
+@export var seal_seconds: float = 5.75
+@export var sealed_seconds: float = 6.2
+## Quanto sta larga attorno al collo prima che tiri, rispetto a stretta.
+@export var loose: float = 0.6
+## Il giro largo attorno a lui: quanto più lontano comincia, e quanto passa più in basso.
+@export var wide_radius: float = 1.25
+@export var wide_drop: float = 0.22
+## Il suo gesto, e in quanto ci entra.
+@export var moves: PackedScene
+@export var move_blend: float = 0.7

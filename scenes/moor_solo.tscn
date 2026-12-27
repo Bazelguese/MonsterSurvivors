@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/terrain/moor.tres" id="moor_terrain"]
 [ext_resource type="Script" path="res://scripts/ui/questions_screen.gd" id="s_questions"]
 [ext_resource type="Resource" path="res://data/config/questions.tres" id="questions"]
+[ext_resource type="Resource" path="res://data/config/lake.tres" id="lake"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
 
 [node name="Main" instance=ExtResource("moor")]
@@ -45,6 +46,7 @@ layer = 121
 script = ExtResource("s_questions")
 config = ExtResource("questions")
 roster = ExtResource("roster")
+lake = ExtResource("lake")
 
 [connection signal="questions_wanted" from="SquadSelect" to="Questions" method="open"]
 [connection signal="opened" from="Questions" to="Sounds" method="stop_music"]

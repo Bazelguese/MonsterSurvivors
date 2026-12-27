@@ -1,0 +1,187 @@
+[gd_resource type="Resource" script_class="LakeConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/lake_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://scripts/resources/lake_shot.gd" id="shot"]
+[ext_resource type="Resource" path="res://data/config/hd2d_lake.tres" id="filter"]
+[ext_resource type="Resource" path="res://data/config/tamer_model_lake.tres" id="model"]
+[ext_resource type="PackedScene" path="res://scenes/lake_tamer.tscn" id="tamer"]
+[ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_black.png" id="black"]
+[ext_resource type="PackedScene" path="res://art/tamer/lake_moves.glb" id="moves"]
+
+[sub_resource type="Resource" id="love"]
+script = ExtResource("shot")
+eye_from = Vector3(1.22, 0.4, 13.5)
+eye_to = Vector3(0.86, 0.55, 9.6)
+look_from = Vector3(-3.7, 2.1, -3)
+look_to = Vector3(-3.1, 1.95, -3)
+fov_from = 36.0
+fov_to = 33.0
+seconds = 9.0
+open_seconds = 3.8
+words_after = 4.2
+text_at = Vector2(560, 400)
+text_width = 900.0
+answers_at = Vector2(560, 622)
+answers_width = 700.0
+
+[sub_resource type="Resource" id="scarves"]
+script = ExtResource("shot")
+eye_from = Vector3(-2.9, 0.8, 5.9)
+eye_to = Vector3(-2.1, 0.98, 5.2)
+look_from = Vector3(1.2, 2.75, -3)
+look_to = Vector3(1.2, 2.7, -3)
+fov_from = 46.0
+fov_to = 44.0
+seconds = 7.0
+open_seconds = 0.9
+words_after = 2.6
+text_at = Vector2(960, 1022)
+text_width = 1780.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="alone"]
+script = ExtResource("shot")
+eye_from = Vector3(0.6, 2.45, 7.2)
+eye_to = Vector3(0.45, 2.6, 6.4)
+look_from = Vector3(-1.6, 1.95, -3)
+look_to = Vector3(-1.75, 1.8, -3)
+fov_from = 46.0
+fov_to = 44.0
+seconds = 9.0
+open_seconds = 1.4
+words_after = 2.2
+text_at = Vector2(480, 640)
+text_width = 760.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="face"]
+script = ExtResource("shot")
+eye_from = Vector3(0.95, 1.15, -2.15)
+eye_to = Vector3(0.42, 1.52, -1.5)
+look_from = Vector3(-0.05, 1.4, 0.2)
+look_to = Vector3(-0.02, 1.52, 0.2)
+fov_from = 34.0
+fov_to = 29.0
+seconds = 4.0
+open_seconds = 0.0
+words_after = 9.0
+text_at = Vector2(960, 800)
+text_width = 900.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="q0"]
+script = ExtResource("shot")
+eye_from = Vector3(-0.95, 1.62, 2.1)
+eye_to = Vector3(-0.7, 1.66, 1.6)
+look_from = Vector3(0.75, 1.4, -6)
+look_to = Vector3(0.8, 1.36, -6)
+fov_from = 40.0
+fov_to = 37.0
+seconds = 9.0
+open_seconds = 0.7
+words_after = 0.8
+text_at = Vector2(530, 770)
+text_width = 940.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="q1"]
+script = ExtResource("shot")
+eye_from = Vector3(-1.9, 0.55, 3.6)
+eye_to = Vector3(-1.45, 0.7, 2.9)
+look_from = Vector3(1.2, 1.75, -6)
+look_to = Vector3(1.2, 1.65, -6)
+fov_from = 40.0
+fov_to = 38.0
+seconds = 9.0
+open_seconds = 0.7
+words_after = 0.8
+text_at = Vector2(560, 770)
+text_width = 900.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="q2"]
+script = ExtResource("shot")
+eye_from = Vector3(1.1, 1.15, -3.4)
+eye_to = Vector3(0.75, 1.3, -2.7)
+look_from = Vector3(1.0, 1.1, 1.2)
+look_to = Vector3(0.95, 1.25, 1.2)
+fov_from = 38.0
+fov_to = 36.0
+seconds = 9.0
+open_seconds = 0.7
+words_after = 0.8
+text_at = Vector2(520, 560)
+text_width = 640.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="q3"]
+script = ExtResource("shot")
+eye_from = Vector3(0.95, 0.42, 7.6)
+eye_to = Vector3(0.62, 0.6, 6)
+look_from = Vector3(-2.6, 1.75, -3)
+look_to = Vector3(-2.4, 1.7, -3)
+fov_from = 36.0
+fov_to = 34.0
+seconds = 9.0
+open_seconds = 0.7
+words_after = 0.8
+text_at = Vector2(560, 560)
+text_width = 800.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="monsters"]
+script = ExtResource("shot")
+eye_from = Vector3(0.2, 0.62, -0.8)
+eye_to = Vector3(0.1, 0.72, -1.4)
+look_from = Vector3(0, 1.5, -9)
+look_to = Vector3(0, 1.45, -9)
+fov_from = 44.0
+fov_to = 42.0
+seconds = 9.0
+open_seconds = 0.9
+words_after = 0.8
+text_at = Vector2(960, 225)
+text_width = 1080.0
+answers_at = Vector2(960, 1032)
+answers_width = 1780.0
+
+[sub_resource type="Resource" id="flight"]
+script = ExtResource("shot")
+eye_from = Vector3(-1.55, 1.05, 4.1)
+eye_to = Vector3(-1.55, 1.05, 4.1)
+look_from = Vector3(0.15, 1.75, -2.6)
+look_to = Vector3(0.15, 1.75, -2.6)
+fov_from = 42.0
+fov_to = 42.0
+
+[sub_resource type="Resource" id="alone_flight"]
+script = ExtResource("shot")
+eye_from = Vector3(0.15, 1.9, 4.6)
+eye_to = Vector3(0.15, 1.9, 4.6)
+look_from = Vector3(-0.85, 1.75, -3)
+look_to = Vector3(-0.85, 1.75, -3)
+fov_from = 42.0
+fov_to = 42.0
+
+[resource]
+script = ExtResource("cfg")
+flight_shot = SubResource("flight")
+alone_flight_shot = SubResource("alone_flight")
+love_shot = SubResource("love")
+scarves_shot = SubResource("scarves")
+alone_shot = SubResource("alone")
+tamer_shot = SubResource("face")
+question_shots = Array[ExtResource("shot")]([SubResource("q0"), SubResource("q1"), SubResource("q2"), SubResource("q3")])
+monsters_shot = SubResource("monsters")
+filter = ExtResource("filter")
+tamer_scene = ExtResource("tamer")
+tamer_model = ExtResource("model")
+other_scarf = ExtResource("black")
+moves = ExtResource("moves")

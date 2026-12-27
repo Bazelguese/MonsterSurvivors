@@ -1,44 +1,39 @@
 class_name QuestionsView
 extends Control
-## Il disegno delle domande dell'inizio: buio, la frase una parola alla volta, le risposte, le sciarpe
-## appese, il domatore con la sua, i tre mostri che escono dal buio. Va da sé verso quello che dice
-## QuestionsState. Gira a tempo reale; misure e tempi in QuestionsConfig.
+## Il disegno delle domande dell'inizio: il lago (LakeStage) con un'inquadratura per ogni pagina, il buio
+## fra l'una e l'altra, le bande nere, la frase una parola alla volta, le risposte in riga e i tre mostri.
+## Va da sé verso quello che dice QuestionsState. Gira a tempo reale; misure e tempi in QuestionsConfig,
+## inquadrature e luce in LakeConfig.
 
 const NAME_FONT: Font = preload("res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2")
-const DARK: Shader = preload("res://shaders/questions_dark.gdshader")
-const CLOTH: Shader = preload("res://shaders/questions_cloth.gdshader")
-const SCARF: Shader = preload("res://shaders/scarf.gdshader")
 const FIGURE: Shader = preload("res://shaders/dusk_figure.gdshader")
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
 const BONE: Color = Color(0.93, 0.88, 0.79)
 const QUIET: float = 0.36
-## Il mondo delle sciarpe è alto 10 unità.
-const PIXELS: float = 108.0
+## Un'ombra sotto le scritte, perché si leggano anche sulla luna.
+const UNDER: Vector2 = Vector2(2.0, 3.0)
+const UNDER_DARK: float = 0.6
 ## I mostri in ombra: quasi neri, con un filo di luce fredda.
 const RIM: Vector2 = Vector2(-0.006, -0.01)
 const PITCH_SIZE: int = 27
 const PITCH_WIDTH: float = 440.0
-const HINT: String = "W e S per scegliere, Invio per rispondere"
+const HINT: String = "A e D per scegliere, Invio per rispondere"
 const HINT_AFTER: float = 3.5
 
 var config: QuestionsConfig
+var lake: LakeConfig
 
 var _state: QuestionsState = QuestionsState.new()
 var _clock: float = 0.0
-var _dark: ShaderMaterial = ShaderMaterial.new()
-var _halo: Vector2 = Vector2(0.5, 0.42)
-var _glow: float = 1.0
+var _stage: LakeStage
+var _shot: LakeShot
+# Il centro e la larghezza di ogni risposta, e quanto sono grandi le lettere perché ci stiano.
+var _spots: PackedVector2Array = PackedVector2Array()
+var _answer_letters: int = 0
 # La frase già a capo: ogni parola col suo posto.
 var _words: Array[Dictionary] = []
-var _text_bottom: float = 0.0
 # Quanto è accesa ogni voce.
 var _light: PackedFloat32Array = PackedFloat32Array()
-var _world: SubViewport
-var _cloths: TextureRect
-var _strips: Array[ScarfStrip] = []
-var _tamer_view: TamerView
-var _tamer: TextureRect
-var _tamer_light: float = 0.0
 var _figures: Array[TextureRect] = []
 # Come combatte ognuno, già a capo.
 var _pitches: Array[PackedStringArray] = []
@@ -49,12 +44,11 @@ var _ink: Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var back: ColorRect = ColorRect.new()
-	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	back.mouse_filter = MOUSE_FILTER_IGNORE
-	_dark.shader = DARK
-	back.material = _dark
-	add_child(back)
+	_shot = lake.love_shot
+	_stage = LakeStage.new()
+	_stage.config = lake
+	_stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_stage)
 	# Le scritte stanno sopra a tutto.
 	_ink = Control.new()
 	_ink.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -63,18 +57,38 @@ func _ready() -> void:
 	add_child(_ink)
 
 
+## Si comincia: il lago si accende.
+func open() -> void:
+	_stage.start()
+
+
+## È stata data una risposta: il lago reagisce.
+func answer() -> void:
+	if _state.kind == QuestionsState.Kind.SCARVES:
+		_stage.send(_state.looked)
+	elif _state.is_alone and _state.scarf == null:
+		_stage.be_alone()
+
+
 ## Una pagina nuova (o l'inizio).
 func show_state(state: QuestionsState) -> void:
 	_state = state
 	_light.resize(state.count())
 	_light.fill(0.0)
+	_shot = _shot_of(state)
+	_stage.cut_to(_shot)
 	_lay_text()
-	if state.kind == QuestionsState.Kind.SCARVES and state.count() > 0:
-		_hang()
-	elif state.kind == QuestionsState.Kind.TAMER:
-		_dress()
-	elif state.kind == QuestionsState.Kind.MONSTERS:
-		_call_monsters()
+	_lay_answers()
+	match state.kind:
+		QuestionsState.Kind.ANSWERS:
+			_stage.settle()
+		QuestionsState.Kind.SCARVES:
+			_stage.hang(state.scarves)
+		QuestionsState.Kind.TAMER:
+			_stage.shine(lake.alone_light_after if state.is_alone else 1.0)
+		QuestionsState.Kind.MONSTERS:
+			_stage.shine(lake.monsters_light)
+			_call_monsters()
 	_ink.move_to_front()
 
 
@@ -84,23 +98,15 @@ func advance(delta: float) -> void:
 	for k: int in _light.size():
 		var wanted: float = 1.0 if k == _state.looked and _state.beat >= QuestionsState.Beat.ASKING else 0.0
 		_light[k] = lerpf(_light[k], wanted, pull)
-	_halo = _halo.lerp(Vector2(_middle() / FRAME.x, 0.42), 1.0 - exp(-1.8 * delta))
-	_dark.set_shader_parameter(&"at", _halo)
-	_dark.set_shader_parameter(&"clock", _clock)
-	# Dietro la sciarpa nera c'è un po' più di luce, se no non si vede.
-	_glow = lerpf(_glow, 2.6 if _state.kind == QuestionsState.Kind.SCARVES and _state.count() == 1 else 1.0, 1.0 - exp(-1.8 * delta))
-	_dark.set_shader_parameter(&"strength", _glow * (0.85 + 0.15 * sin(_clock * 0.7)))
-	_swing(delta)
-	_stand(delta)
+	if _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.ASKING:
+		_stage.look(_state.looked)
+	_stage.advance(delta)
 	_live(delta)
 	_ink.queue_redraw()
 
 
 func close() -> void:
-	if _world != null:
-		_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if _tamer_view != null:
-		_tamer_view.stop()
+	_stage.stop()
 	for one: BonesView in _bones:
 		one.queue_free()
 	_bones.clear()
@@ -127,10 +133,9 @@ func under(point: Vector2) -> int:
 func spot(k: int) -> Rect2:
 	match _state.kind:
 		QuestionsState.Kind.ANSWERS:
-			var wide: float = _wide(_state.answers[k], config.answer_size) + 80.0
-			return Rect2(_middle() - wide * 0.5, _answer_y(k) - config.answer_step * 0.68, wide, config.answer_step)
+			return Rect2(_spots[k].x - _spots[k].y * 0.5 - config.answer_apart.y * 0.5, _shot.answers_at.y - config.answer_size, _spots[k].y + config.answer_apart.y, config.answer_size * 1.4)
 		QuestionsState.Kind.SCARVES:
-			return Rect2(FRAME.x * 0.5 + _hook(k) * PIXELS - config.scarf_gap * PIXELS * 0.5, 300.0, config.scarf_gap * PIXELS, 640.0)
+			return _stage.scarf_spot(k)
 		QuestionsState.Kind.MONSTERS:
 			return Rect2(config.monsters_x[k] - 240.0, config.monsters_y - config.monster_near_size, 480.0, config.monster_near_size + 270.0)
 	return Rect2()
@@ -145,24 +150,26 @@ func text_box() -> Rect2:
 	return box
 
 
-## Quanto ci mettono tutte le parole ad arrivare.
+func stage() -> LakeStage:
+	return _stage
+
+
+## Quanto passa prima che ci siano tutte le parole: prima si guarda la scena.
 func words_seconds() -> float:
-	return maxf(_words.size() - 1.0, 0.0) * config.word_gap + (config.word_seconds if not _words.is_empty() else 0.0)
+	return _shot.words_after + maxf(_words.size() - 1.0, 0.0) * config.word_gap + (config.word_seconds if not _words.is_empty() else 0.0)
 
 
 # --- Le scritte ------------------------------------------------------------------------------
 
-func _middle() -> float:
-	return config.text_x_beside if _state.has_tamer else config.text_x
-
-
-func _top() -> float:
-	match _state.kind:
+func _shot_of(state: QuestionsState) -> LakeShot:
+	match state.kind:
 		QuestionsState.Kind.SCARVES:
-			return 210.0
+			return lake.alone_shot if state.is_alone else lake.scarves_shot
+		QuestionsState.Kind.TAMER:
+			return lake.tamer_shot
 		QuestionsState.Kind.MONSTERS:
-			return 150.0
-	return config.text_y
+			return lake.monsters_shot
+	return lake.love_shot if state.question < 0 else lake.question_shots[state.question % lake.question_shots.size()]
 
 
 func _wide(text: String, letters: int) -> float:
@@ -173,17 +180,15 @@ func _wide(text: String, letters: int) -> float:
 func _lay_text() -> void:
 	_words.clear()
 	var step: float = config.text_size * 1.12
-	var y: float = _top()
+	var y: float = _shot.text_at.y
 	if not _state.text.is_empty():
-		var most: float = config.text_width_scarves if _state.kind == QuestionsState.Kind.SCARVES else config.text_width
-		var lines: PackedStringArray = _even_rows(_state.text, NAME_FONT, config.text_size, most)
+		var lines: PackedStringArray = _even_rows(_state.text, NAME_FONT, config.text_size, _shot.text_width)
 		for line: String in lines:
-			var x: float = _middle() - _wide(line, config.text_size) * 0.5
+			var x: float = _shot.text_at.x - _wide(line, config.text_size) * 0.5
 			for word: String in line.split(" "):
 				_words.append({"text": word, "at": Vector2(x, y)})
 				x += _wide(word + " ", config.text_size)
 			y += step
-	_text_bottom = y
 
 
 # Le righe che servono, poi la larghezza più stretta che le tiene: così sono lunghe uguali e nessuna
@@ -207,8 +212,25 @@ static func _rows(text: String, font: Font, letters: int, room: float) -> Packed
 	return lines
 
 
-func _answer_y(k: int) -> float:
-	return _text_bottom + 62.0 + config.answer_step * k
+# Le risposte in una riga sola: se non ci stanno si avvicinano, poi si rimpiccioliscono.
+func _lay_answers() -> void:
+	_spots.clear()
+	if _state.kind != QuestionsState.Kind.ANSWERS:
+		return
+	var gaps: int = _state.answers.size() - 1
+	var words: float = 0.0
+	_answer_letters = config.answer_size + 1
+	while _answer_letters > config.answer_size or words + config.answer_apart.y * gaps > _shot.answers_width:
+		_answer_letters -= 1
+		words = 0.0
+		for answer: String in _state.answers:
+			words += _wide(answer, _answer_letters)
+	var apart: float = clampf((_shot.answers_width - words) / maxf(gaps, 1.0), config.answer_apart.y, config.answer_apart.x)
+	var x: float = _shot.answers_at.x - (words + apart * gaps) * 0.5
+	for answer: String in _state.answers:
+		var wide: float = _wide(answer, _answer_letters)
+		_spots.append(Vector2(x + wide * 0.5, wide))
+		x += wide + apart
 
 
 # Il colore che accende le risposte: osso, e poi quello della sua sciarpa.
@@ -234,27 +256,44 @@ func _left(k: int) -> float:
 	return 0.0 if _state.beat != QuestionsState.Beat.ANSWERED else 1.0 - smoothstep(0.0, 0.35, _state.time)
 
 
+# Quanto è coperta la scena (0-1): dal buio si esce piano, e fra una pagina e l'altra ci si torna.
+func _veil() -> float:
+	match _state.beat:
+		QuestionsState.Beat.SAYING:
+			return 1.0 - smoothstep(0.0, _shot.open_seconds, _state.time) if _shot.open_seconds > 0.0 else 0.0
+		QuestionsState.Beat.FADING:
+			return smoothstep(0.0, config.fade_seconds, _state.time)
+		QuestionsState.Beat.DARK:
+			return 1.0
+	return 0.0
+
+
 func _draw_ink() -> void:
+	_ink.draw_rect(Rect2(Vector2.ZERO, FRAME), Color(0.0, 0.0, 0.0, _veil()))
+	_ink.draw_rect(Rect2(0.0, 0.0, FRAME.x, config.bars), Color.BLACK)
+	_ink.draw_rect(Rect2(0.0, FRAME.y - config.bars, FRAME.x, config.bars), Color.BLACK)
 	var all: float = _state.shown(config.fade_seconds)
+	# Mentre la sciarpa vola da lui non c'è altro da leggere.
+	if _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.ANSWERED:
+		all *= 1.0 - smoothstep(0.0, 0.5, _state.time)
 	if all <= 0.0:
 		return
 	for k: int in _words.size():
-		var out: float = 1.0 if _state.beat != QuestionsState.Beat.SAYING else smoothstep(0.0, config.word_seconds, _state.time - k * config.word_gap)
-		var at: Vector2 = _words[k].at + Vector2(0.0, 9.0 * (1.0 - out))
-		_ink.draw_string(NAME_FONT, at, _words[k].text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, config.text_size, Color(BONE, out * all))
+		var out: float = 1.0 if _state.beat != QuestionsState.Beat.SAYING else smoothstep(0.0, config.word_seconds, _state.time - _shot.words_after - k * config.word_gap)
+		_write(NAME_FONT, _words[k].at + Vector2(0.0, 9.0 * (1.0 - out)), _words[k].text, config.text_size, Color(BONE, out * all))
 	match _state.kind:
 		QuestionsState.Kind.ANSWERS:
 			for k: int in _state.count():
 				var tone: Color = BONE.lerp(_warm(), _light[k])
 				tone.a = lerpf(QUIET, 1.0, _light[k]) * _arrived(k, config.answer_gap, 0.4) * _left(k) * all
-				_centered(_state.answers[k], Vector2(_middle(), _answer_y(k)), config.answer_size, tone)
+				_centered(_state.answers[k], Vector2(_spots[k].x, _shot.answers_at.y), _answer_letters, tone)
 			if _state.has_hint and _state.beat == QuestionsState.Beat.ASKING:
-				_small(HINT, Vector2(_middle(), 1000.0), 27, Color(BONE, 0.42 * smoothstep(HINT_AFTER, HINT_AFTER + 1.0, _state.time)))
+				_small(HINT, Vector2(FRAME.x * 0.5, FRAME.y - 52.0), 27, Color(BONE, 0.42 * smoothstep(HINT_AFTER, HINT_AFTER + 1.0, _state.time)))
 		QuestionsState.Kind.SCARVES:
 			for k: int in _state.count():
 				var tone: Color = _state.scarves[k].shades[3].lerp(BONE, 0.25)
 				tone.a = _light[k] * _arrived(k, 0.0, 0.8) * all
-				_centered(_state.scarves[k].title, Vector2(FRAME.x * 0.5 + _hook(k) * PIXELS, 935.0), 46, tone)
+				_centered(_state.scarves[k].title, _stage.scarf_tip(k) + Vector2(0.0, 62.0), config.color_size, tone)
 		QuestionsState.Kind.MONSTERS:
 			for k: int in _state.count():
 				_tell(k, _arrived(k, config.monster_gap, 0.7) * _left(k) * all)
@@ -272,105 +311,17 @@ func _tell(k: int, shown: float) -> void:
 
 
 func _centered(text: String, at: Vector2, letters: int, color: Color) -> void:
-	_ink.draw_string(NAME_FONT, at - Vector2(_wide(text, letters) * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, color)
+	_write(NAME_FONT, at - Vector2(_wide(text, letters) * 0.5, 0.0), text, letters, color)
 
 
 func _small(text: String, at: Vector2, letters: int, color: Color) -> void:
 	var font: Font = ElectricUi.small_font()
-	_ink.draw_string(font, at - Vector2(ElectricUi.text_width(font, text, letters) * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, color)
+	_write(font, at - Vector2(ElectricUi.text_width(font, text, letters) * 0.5, 0.0), text, letters, color)
 
 
-# --- Le sciarpe ------------------------------------------------------------------------------
-
-func _hook(k: int) -> float:
-	return (k - (_state.scarves.size() - 1) * 0.5) * config.scarf_gap
-
-
-func _hang() -> void:
-	if _world == null:
-		_world = SubViewport.new()
-		_world.own_world_3d = true
-		_world.transparent_bg = true
-		_world.msaa_3d = Viewport.MSAA_4X
-		_world.size = Vector2i(FRAME)
-		add_child(_world)
-		var camera: Camera3D = Camera3D.new()
-		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		camera.size = FRAME.y / PIXELS
-		camera.position = Vector3(0.0, 0.0, 5.0)
-		_world.add_child(camera)
-		_cloths = TextureRect.new()
-		_cloths.texture = _world.get_texture()
-		_cloths.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		_cloths.mouse_filter = MOUSE_FILTER_IGNORE
-		_cloths.material = ShaderMaterial.new()
-		(_cloths.material as ShaderMaterial).shader = CLOTH
-		add_child(_cloths)
-	for k: int in _state.scarves.size():
-		var strip: ScarfStrip = ScarfStrip.new()
-		_world.add_child(strip)
-		strip.setup(SCARF, NAME_FONT, 0.5, 0.0, k)
-		strip.dye(_state.scarves[k].shades)
-		strip.root = Vector3(_hook(k), 2.75, 0.0)
-		strip.angle = -PI * 0.5
-		strip.root_width = config.scarf_width * 0.55
-		strip.width = config.scarf_width
-		strip.length = config.scarf_length
-		strip.lit = 0.0
-		_strips.append(strip)
-
-
-func _swing(delta: float) -> void:
-	if _strips.is_empty():
-		return
-	if _state.kind != QuestionsState.Kind.SCARVES:
-		for strip: ScarfStrip in _strips:
-			strip.queue_free()
-		_strips.clear()
-		_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		return
-	_cloths.modulate.a = _state.shown(config.fade_seconds)
-	for k: int in _strips.size():
-		var lit: float = lerpf(config.scarf_dim, 1.12, _light[k]) * _arrived(k, 0.09, 0.9) * _left(k)
-		_strips[k].lit = lit
-		_strips[k].fold = lerpf(0.42, 0.6, _light[k])
-		_strips[k].length = config.scarf_length + 0.45 * _light[k]
-		_strips[k].angle = -PI * 0.5 + 0.035 * sin(_clock * 0.8 + k * 1.3)
-		_strips[k].advance(delta, 0.0, _clock * 0.9)
-		_strips[k].visible = lit > 0.01
-
-
-# --- Il domatore -----------------------------------------------------------------------------
-
-func _dress() -> void:
-	_tamer_view = TamerView.new()
-	_tamer_view.pixels = roundi(config.tamer_size * 1.3)
-	add_child(_tamer_view)
-	var look: TamerLook = TamerLook.new()
-	look.own_scarf = _state.scarf.cloth
-	_tamer_view.stand(look, null)
-	_tamer_view.aim(config.tamer_turn)
-	_tamer_view.hold(true)
-	_tamer = TextureRect.new()
-	_tamer.texture = _tamer_view.get_texture()
-	_tamer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_tamer.mouse_filter = MOUSE_FILTER_IGNORE
-	_tamer.size = Vector2.ONE * config.tamer_size
-	_tamer.position = config.tamer_at - Vector2(config.tamer_size * 0.5, config.tamer_size * 0.955)
-	add_child(_tamer)
-
-
-func _stand(delta: float) -> void:
-	if _tamer == null:
-		return
-	_tamer_light = move_toward(_tamer_light, 1.0 if _state.has_tamer else 0.0, delta / (1.8 if _state.has_tamer else config.fade_seconds))
-	var lit: float = smoothstep(0.0, 1.0, _tamer_light)
-	# Prima la sagoma nel buio, poi i colori.
-	_tamer.modulate = Color(lit, lit, lit, smoothstep(0.0, 0.4, _tamer_light))
-	if _tamer_light <= 0.0 and not _state.has_tamer:
-		_tamer_view.stop()
-		_tamer.queue_free()
-		_tamer = null
+func _write(font: Font, at: Vector2, text: String, letters: int, color: Color) -> void:
+	_ink.draw_string(font, at + UNDER, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, Color(0.0, 0.0, 0.0, color.a * UNDER_DARK))
+	_ink.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, color)
 
 
 # --- I mostri --------------------------------------------------------------------------------

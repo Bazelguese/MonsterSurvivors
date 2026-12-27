@@ -17,8 +17,10 @@ var answers: PackedStringArray = PackedStringArray()
 var scarves: Array[ScarfColorData] = []
 var monsters: Array[MonsterData] = []
 var looked: int = 0
-## Il domatore c'è da quando ha la sua sciarpa fino ai mostri.
-var has_tamer: bool = false
+## Quale domanda è fra quelle dopo la sciarpa (-1 = non è una di quelle).
+var question: int = -1
+## Ha risposto che non ama nessuno.
+var is_alone: bool = false
 var scarf: ScarfColorData
 ## I tasti si leggono solo alla prima domanda.
 var has_hint: bool = false

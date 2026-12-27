@@ -1,7 +1,7 @@
 class_name QuestionsScreen
 extends CanvasLayer
 ## Le domande dell'inizio (progetto "le domande e la collezione", passo Q4, per ora nella prova "partire
-## da soli"): una frase alla volta nel buio, la sciarpa, e alla fine tre mostri fra cui scegliere il primo.
+## da soli"): una frase alla volta sul lago, la sciarpa, e alla fine tre mostri fra cui scegliere il primo.
 ## Qui stanno l'ordine, i tempi e i tasti; i testi sono in QuestionsConfig, il disegno è di QuestionsView.
 ## Non si saltano e non si torna indietro. Di chi è la voce non si dice da nessuna parte.
 
@@ -22,13 +22,13 @@ const HOVER_FROM: float = 6.0
 
 @export var config: QuestionsConfig
 @export var roster: RosterData
+@export var lake: LakeConfig
 
 var _state: QuestionsState = QuestionsState.new()
 var _view: QuestionsView
 var _open: bool = false
 var _page: int = -1
 var _given: Array[AnswerData] = []
-var _is_alone: bool = false
 var _mouse: Vector2 = Vector2.INF
 # Gli shader della partita sono pronti: da qui il suo mondo, coperto dal buio, non serve disegnarlo.
 var _is_warm: bool = false
@@ -37,6 +37,7 @@ var _is_warm: bool = false
 func _ready() -> void:
 	_view = QuestionsView.new()
 	_view.config = config
+	_view.lake = lake
 	add_child(_view)
 	visible = false
 
@@ -45,10 +46,10 @@ func _ready() -> void:
 func open() -> void:
 	_state = QuestionsState.new()
 	_given.clear()
-	_is_alone = false
 	_page = -1
 	_open = true
 	visible = true
+	_view.open()
 	_view.show_state(_state)
 	# Il primo buio dura di più.
 	_state.time = config.dark_seconds - config.first_dark
@@ -87,10 +88,14 @@ func _process(delta: float) -> void:
 			if _state.time >= _saying_seconds():
 				_enter(QuestionsState.Beat.FADING if _state.count() == 0 else QuestionsState.Beat.ASKING)
 		QuestionsState.Beat.ANSWERED:
-			if _state.time >= config.answered_seconds:
-				_enter(QuestionsState.Beat.FADING)
+			if _state.time >= _answered_seconds():
+				# Dalla sciarpa in volo a lui da vicino si stacca in piena azione, senza buio.
+				if _state.kind == QuestionsState.Kind.SCARVES:
+					_turn_page()
+				else:
+					_enter(QuestionsState.Beat.FADING)
 		QuestionsState.Beat.FADING:
-			if _state.kind == QuestionsState.Kind.TAMER or _state.time >= config.fade_seconds:
+			if _state.time >= config.fade_seconds:
 				_enter(QuestionsState.Beat.DARK)
 		QuestionsState.Beat.DARK:
 			if _state.time >= config.dark_seconds:
@@ -111,20 +116,19 @@ func _turn_page() -> void:
 	_state.text = ""
 	_state.has_hint = _page == 0
 	var question: int = _page - 3
+	_state.question = question if question >= 0 and question < config.questions.size() else -1
 	if _page == 0:
 		_ask(config.love)
 	elif _page == 1:
 		_state.kind = QuestionsState.Kind.SCARVES
-		_state.text = config.alone_text if _is_alone else config.color_text
-		_state.scarves.assign([config.alone_scarf] if _is_alone else config.scarves)
+		_state.text = config.alone_text if _state.is_alone else config.color_text
+		_state.scarves.assign([config.alone_scarf] if _state.is_alone else config.scarves)
 	elif _page == 2:
 		_state.kind = QuestionsState.Kind.TAMER
-		_state.has_tamer = true
 	elif question < config.questions.size():
 		_ask(config.questions[question])
 	else:
 		_state.kind = QuestionsState.Kind.MONSTERS
-		_state.has_tamer = false
 		_state.text = config.monster_text
 		_state.monsters = config.suggest(_given, roster.monsters)
 	_enter(QuestionsState.Beat.SAYING)
@@ -133,7 +137,7 @@ func _turn_page() -> void:
 
 func _ask(question: QuestionData) -> void:
 	_state.kind = QuestionsState.Kind.ANSWERS
-	_state.text = question.asked(_is_alone)
+	_state.text = question.asked(_state.is_alone)
 	_state.answers.clear()
 	for answer: AnswerData in question.answers:
 		_state.answers.append(answer.text)
@@ -152,8 +156,15 @@ func _saying_seconds() -> float:
 	return words + (config.alone_seconds if _is_sorry() else config.answers_after)
 
 
+# Data la risposta si guarda cosa succede: il vento che cade, la sciarpa che arriva da lui.
+func _answered_seconds() -> float:
+	if _state.kind == QuestionsState.Kind.SCARVES:
+		return lake.flight_seconds
+	return config.no_seconds if _page == 0 and _state.is_alone else config.answered_seconds
+
+
 func _is_sorry() -> bool:
-	return _is_alone and _state.kind == QuestionsState.Kind.SCARVES
+	return _state.is_alone and _state.kind == QuestionsState.Kind.SCARVES
 
 
 func _choose(which: int) -> void:
@@ -161,7 +172,7 @@ func _choose(which: int) -> void:
 	match _state.kind:
 		QuestionsState.Kind.ANSWERS:
 			if _page == 0:
-				_is_alone = which == 1
+				_state.is_alone = which == 1
 			else:
 				_given.append(config.questions[_page - 3].answers[which])
 		QuestionsState.Kind.SCARVES:
@@ -170,6 +181,7 @@ func _choose(which: int) -> void:
 			_view.greet(which)
 	choice_changed.emit(true)
 	_enter(QuestionsState.Beat.ANSWERED)
+	_view.answer()
 
 
 func _finish() -> void:

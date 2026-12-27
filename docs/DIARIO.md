@@ -5564,3 +5564,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide sulla prima versione: "Buona base ma serve più pathos, più ambiente più cinema".
 - Fatto: solo una bozza filmata, niente nel gioco. Un lago di notte in 3D, luna enorme, albero morto, il domatore sull'acqua; ogni domanda è un'inquadratura e il mondo reagisce alla risposta. Musica e vento di prova. Immagini e sorgenti in `docs/bozze/domande/`, proposta e passi R1-R4 nel progetto (`docs/superpowers/specs/2026-12-27-collezione-e-domande-design.md`, sezione 1b).
 - Aperto: il sì di Davide, e chi c'è nel riflesso all'ultima domanda (tocca la storia). Il lago non è stato misurato sul suo PC: disegna la scena due volte, per il riflesso.
+
+## 2026-12-27 — Le domande sul lago, passo R1
+
+- Davide: "Sì, col riflesso". Poi, mentre costruivo: finché non ha scelto il colore il personaggio non deve avere la sciarpa, quella parte va resa bella e corretta, con la sciarpa che gli si avvolge attorno; e "che cappuccio è che è bucato dietro?".
+- Fatto: il lago nel gioco (tasto O) con un'inquadratura per ogni domanda, e i due rami. Sì: il vento, le otto sciarpe, quella scelta che si stacca, gli gira due volte attorno al collo e lui che se la stringe. No: il vento cade, la luna si spegne, la sciarpa nera scende davanti alla luna. Le domande dopo sono sul lago ma non reagiscono ancora (R2); i tre mostri sono ancora disegni (R3); nessuna musica (R4).
+- Corretto un difetto di sempre: il cappuccio del domatore dietro era aperto. Ora è cucito, ovunque (partita, duello, ritratto dello Stratega); da davanti è uguale.
+- Prove: `test_questions` 34, più quelle del domatore (modello, guardaroba, partita con le tre classi, duello), della prima schermata e della partenza da soli.
+- Aperto: il suo giudizio; gli fps del lago sul suo PC (disegna la scena due volte, per il riflesso: se è pesante si abbassa `mirror_share` in `lake.tres`).
