@@ -4,9 +4,10 @@ extends RefCounted
 ## tre archi (il salto oltre un ostacolo, il balzo del lemure seduto, il balzo di una mossa)
 ## stanno sopra le rocce che hanno sulla strada, e dove non ce ne sono restano quelli di
 ## sempre. E la talpa, saltando un ostacolo, si vede e non ci guadagna niente.
-## Li lancia CanyonChecksMoves.run, che lascia la squadra da sola e senza chi la ascolta.
+## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata, con la squadra da sola e
+## senza chi la ascolta (CanyonChecksMoves.squad_alone).
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 10
 ## Di sbieco: gradi dalla perpendicolare alla roccia.
 const LEANS: Array[float] = [0.0, 45.0, -45.0]
@@ -107,7 +108,11 @@ class Over:
 				leaps, crossed, landed, inside, low, deepest, worst]
 
 
-static func run(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
+static func run(test: CanyonGameTest) -> void:
+	await CanyonChecksMoves.squad_alone(test, _all_checks)
+
+
+static func _all_checks(test: CanyonGameTest, squad: Squad, shape: MapShape) -> void:
 	await _obstacle_checks(test, squad, shape)
 	await _water_check(test, squad, shape)
 	await _usual_check(test, squad, shape)

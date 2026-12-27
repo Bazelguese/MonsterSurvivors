@@ -52,7 +52,9 @@ A. LE SAGOME
    19 pixel nella vista normale, 37 nel Focus, 39 nel primo piano della raffica, 72 con la telecamera alzata a mano
    nella prova. Va e viene col respiro dell'élite: si vede per circa un terzo di secondo ogni secondo e mezzo; nel
    Focus, dove il tempo va dieci volte più piano, può restare circa 3 secondi. Lontano dalla pietra, uno o due pixel in
-   pose rare. Dovrebbe sparire quando i nemici si fermeranno contro le rocce (K4).
+   pose rare. [Corretto il 2026-12-25, scrivendo il piano di K4: NON sparisce da solo quando i nemici si fermeranno
+   contro le rocce. I punti peggiori misurati sono posti in cui un élite potrà stare anche dopo; dipende dal suo
+   disegno, largo 2,8. Si decide in K4b.]
    La regola che riconosce le punte sottili l'ho lasciata com'è: più severa toglierebbe quei due pixel rari, ma
    aprirebbe dei buchi nelle sagome.
    Costo: un piccolo difetto in un caso preciso. Se lo vedi, dimmi se ti dà fastidio.  [TUA]

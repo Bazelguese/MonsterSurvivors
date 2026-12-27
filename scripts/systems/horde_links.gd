@@ -29,6 +29,9 @@ signal link_focus_requested(amount: float)
 ## sono i nemici che resteranno legati alla fine.
 signal link_preview_changed(reach: PackedInt32Array, broken: PackedByteArray, scales: PackedFloat32Array, linked: PackedVector2Array)
 
+## Nell'anteprima, il passo di una spinta contro un ostacolo: quello di un fotogramma.
+const SHOVE_PIECE: float = KNOCKBACK_SPEED / 60.0
+
 ## I numeri dei colpi legati (vuoto = spenti).
 @export var links_config: LinksConfig
 
@@ -725,10 +728,11 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 
 
 # La strada che i tirati da Perno fanno in seconds secondi di gioco, come in
-# _update_enemies: chi è inchiodato perde la spinta.
+# _update_enemies: chi è inchiodato perde la spinta, e chi finisce contro un ostacolo si ferma lì.
 func _rehearse_travel(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
+	var obstacles: MapShape = _obstacles()
 	for i: int in _count:
 		if _knock[i] == Vector2.ZERO:
 			continue
@@ -736,8 +740,33 @@ func _rehearse_travel(seconds: float) -> void:
 			_knock[i] = Vector2.ZERO
 			continue
 		var step: Vector2 = _knock[i].limit_length(KNOCKBACK_SPEED * seconds)
-		_pos[i] += step
-		_knock[i] -= step
+		if obstacles == null or _is_airborne(i):
+			_pos[i] += step
+			_knock[i] -= step
+		else:
+			_knock[i] = _knock[i] - step if _rehearse_shove(i, step, obstacles) else Vector2.ZERO
+
+
+# La spinta `step` del nemico i su una mappa con gli ostacoli: falso se ne trova uno e finisce lì.
+# Come in _update_enemies, il passo che lo tocca può scivolare, e chi lo sfiora appena va avanti.
+func _rehearse_shove(i: int, step: Vector2, obstacles: MapShape) -> bool:
+	var floats: bool = _floats(i) and _state[i] != STATE_DOWNED
+	var direction: Vector2 = step.normalized()
+	var left: float = step.length()
+	while left > 0.0:
+		var from: Vector2 = _pos[i]
+		var to: Vector2 = from + direction * left
+		_pos[i] = obstacles.reached(from, to, floats)
+		if _pos[i] == to:
+			return true
+		left -= from.distance_to(_pos[i])
+		var piece: float = minf(left, SHOVE_PIECE)
+		left -= piece
+		to = _pos[i] + direction * piece
+		_pos[i] = obstacles.nearest_free(to, floats)
+		if (to - _pos[i]).dot(direction) > MapShape.ON_LINE:
+			return false
+	return true
 
 
 # Un colpo dell'anteprima: i conti di _after_strike, senza toccare i nemici.

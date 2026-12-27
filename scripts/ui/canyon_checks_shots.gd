@@ -6,7 +6,7 @@ extends RefCounted
 ## i proiettili vanno avanti a passi dati da qui. Dove finiscono si giudica con le forme
 ## degli ostacoli, misurate qui e non con la domanda che usa il gioco.
 
-## Quanti sono: li somma EXPECTED_CHECKS di canyon_game_test.gd.
+## Quanti sono: li somma expected() di canyon_game_test.gd.
 const CHECKS: int = 9
 ## Un fotogramma lungo: il proiettile lo fa a più passi.
 const FRAME: float = 0.05
