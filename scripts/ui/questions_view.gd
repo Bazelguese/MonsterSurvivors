@@ -6,15 +6,12 @@ extends Control
 ## inquadrature e luce in LakeConfig.
 
 const NAME_FONT: Font = preload("res://art/fonts/grenze_gotisch/GrenzeGotisch-Bold.woff2")
-const FIGURE: Shader = preload("res://shaders/dusk_figure.gdshader")
 const FRAME: Vector2 = Vector2(1920.0, 1080.0)
 const BONE: Color = Color(0.93, 0.88, 0.79)
 const QUIET: float = 0.36
 ## Un'ombra sotto le scritte, perché si leggano anche sulla luna.
 const UNDER: Vector2 = Vector2(2.0, 3.0)
 const UNDER_DARK: float = 0.6
-## I mostri in ombra: quasi neri, con un filo di luce fredda.
-const RIM: Vector2 = Vector2(-0.006, -0.01)
 const PITCH_SIZE: int = 27
 const PITCH_WIDTH: float = 440.0
 const HINT: String = "A e D per scegliere, Invio per rispondere"
@@ -34,10 +31,8 @@ var _answer_letters: int = 0
 var _words: Array[Dictionary] = []
 # Quanto è accesa ogni voce.
 var _light: PackedFloat32Array = PackedFloat32Array()
-var _figures: Array[TextureRect] = []
 # Come combatte ognuno, già a capo.
 var _pitches: Array[PackedStringArray] = []
-var _bones: Array[BonesView] = []
 var _ink: Control
 
 
@@ -67,6 +62,8 @@ func answer() -> void:
 	_stage.pulse()
 	if _state.kind == QuestionsState.Kind.SCARVES:
 		_stage.send(_state.looked)
+	elif _state.kind == QuestionsState.Kind.MONSTERS:
+		_stage.keep_monster(_state.looked)
 	elif _state.is_alone and _state.scarf == null:
 		_stage.be_alone()
 
@@ -100,25 +97,18 @@ func advance(delta: float) -> void:
 		_light[k] = lerpf(_light[k], wanted, pull)
 	if _state.kind == QuestionsState.Kind.SCARVES and _state.beat == QuestionsState.Beat.ASKING:
 		_stage.look(_state.looked)
+	if _state.kind == QuestionsState.Kind.MONSTERS and _state.beat == QuestionsState.Beat.ASKING:
+		_stage.monsters().look(_state.looked)
 	_stage.advance(delta)
-	_live(delta)
 	_ink.queue_redraw()
 
 
 func close() -> void:
 	_stage.stop()
-	for one: BonesView in _bones:
-		one.queue_free()
-	_bones.clear()
-	for one: TextureRect in _figures:
-		one.queue_free()
-	_figures.clear()
 
 
-## Il mostro scelto è contento.
-func greet(which: int) -> void:
-	if which < _bones.size():
-		_bones[which].gesture("joy")
+func arrival_seconds() -> float:
+	return _stage.monsters().arrival_seconds()
 
 
 ## Quale voce c'è in questo punto (-1 = nessuna).
@@ -137,7 +127,7 @@ func spot(k: int) -> Rect2:
 		QuestionsState.Kind.SCARVES:
 			return _stage.scarf_spot(k)
 		QuestionsState.Kind.MONSTERS:
-			return Rect2(config.monsters_x[k] - 240.0, config.monsters_y - config.monster_near_size, 480.0, config.monster_near_size + 270.0)
+			return _stage.monster_spot(k).merge(Rect2(_monster_x(k) - 240.0, config.monsters_y + 20.0, 480.0, 250.0))
 	return Rect2()
 
 
@@ -274,9 +264,9 @@ func _draw_ink() -> void:
 	_ink.draw_rect(Rect2(0.0, FRAME.y - config.bars, FRAME.x, config.bars), Color.BLACK)
 	var all: float = _state.shown(config.fade_seconds)
 	# Le parole vecchie se ne vanno prima che la camera parta; mentre la sciarpa vola non c'è altro da leggere.
-	if _state.beat == QuestionsState.Beat.ANSWERED and _state.kind == QuestionsState.Kind.SCARVES:
-		all *= 1.0 - smoothstep(0.0, 0.5, _state.time)
-	elif _state.beat == QuestionsState.Beat.ANSWERED and _state.kind != QuestionsState.Kind.MONSTERS:
+	if _state.beat >= QuestionsState.Beat.ANSWERED and _state.kind in [QuestionsState.Kind.SCARVES, QuestionsState.Kind.MONSTERS]:
+		all *= 1.0 - smoothstep(0.0, 0.5, _state.time) if _state.beat == QuestionsState.Beat.ANSWERED else 0.0
+	elif _state.beat == QuestionsState.Beat.ANSWERED:
 		all *= 1.0 - smoothstep(_state.lasts - config.fade_seconds, _state.lasts, _state.time)
 	if all <= 0.0:
 		return
@@ -298,18 +288,23 @@ func _draw_ink() -> void:
 				_centered(_state.scarves[k].title, _stage.scarf_tip(k) + Vector2(0.0, 62.0), config.color_size, tone)
 		QuestionsState.Kind.MONSTERS:
 			for k: int in _state.count():
-				_tell(k, _arrived(k, config.monster_gap, 0.7) * _left(k) * all)
+				_tell(k, _stage.monsters().told(k) * all)
 
 
 # Chi è: nome, elemento, ruolo e come combatte.
 func _tell(k: int, shown: float) -> void:
 	var data: MonsterData = _state.monsters[k]
-	var x: float = config.monsters_x[k]
+	var x: float = _monster_x(k)
 	var lit: float = lerpf(0.42, 1.0, _light[k])
 	_centered(data.name_at(0), Vector2(x, config.monsters_y + 88.0), 66, Color(BONE, shown * lit))
 	_small("%s, %s" % [data.primary_type.display_name, data.role.to_lower()], Vector2(x, config.monsters_y + 130.0), 28, Color(ElectricUi.vivid(data.primary_type.color), shown * lit))
 	for row: int in _pitches[k].size():
 		_small(_pitches[k][row], Vector2(x, config.monsters_y + 172.0 + 33.0 * row), PITCH_SIZE, Color(BONE, 0.85 * shown * lit))
+
+
+# La colonna del mostro k: segue il suo posto, che la camera sposta piano.
+func _monster_x(k: int) -> float:
+	return _stage.on_screen(_stage.monsters().seat(k)).x
 
 
 func _centered(text: String, at: Vector2, letters: int, color: Color) -> void:
@@ -330,45 +325,6 @@ func _write(font: Font, at: Vector2, text: String, letters: int, color: Color) -
 
 func _call_monsters() -> void:
 	_pitches.clear()
-	for k: int in _state.monsters.size():
-		_state.monsters[k].prepare_rig(0)
-		var pitch: String = _state.monsters[k].pitch
-		_pitches.append(_even_rows(pitch.left(1).to_upper() + pitch.substr(1), ElectricUi.small_font(), PITCH_SIZE, PITCH_WIDTH))
-		var figure: TextureRect = TextureRect.new()
-		figure.texture = _state.monsters[k].sprite_at(0)
-		figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		figure.mouse_filter = MOUSE_FILTER_IGNORE
-		var skin: ShaderMaterial = ShaderMaterial.new()
-		skin.shader = FIGURE
-		skin.set_shader_parameter(&"rim", RIM)
-		skin.set_shader_parameter(&"shade_dark", Color(0.02, 0.02, 0.03))
-		skin.set_shader_parameter(&"shade_light", Color(0.075, 0.075, 0.1))
-		skin.set_shader_parameter(&"rim_shade", Color(0.36, 0.38, 0.47))
-		skin.set_shader_parameter(&"rim_lit", _warm())
-		figure.material = skin
-		add_child(figure)
-		_figures.append(figure)
-
-
-func _live(delta: float) -> void:
-	for k: int in _figures.size():
-		if k == _bones.size() and _state.monsters[k].is_rig_ready(0):
-			var view: BonesView = BonesView.new()
-			add_child(view)
-			view.setup(_state.monsters[k].rig_at(0), k * 0.77)
-			_bones.append(view)
-			_figures[k].texture = view.get_texture()
-		var tall: float = lerpf(config.monster_size, config.monster_near_size, _light[k])
-		var room: float = 1.0
-		var under_feet: float = 0.0
-		if k < _bones.size():
-			room = BonesView.ROOM
-			under_feet = BonesView.UNDER / BonesView.ROOM
-			_bones[k].fit(config.monster_near_size)
-			_bones[k].hold(true)
-			_bones[k].advance(delta)
-		_figures[k].size = Vector2.ONE * tall * room
-		_figures[k].position = Vector2(config.monsters_x[k] - tall * room * 0.5, config.monsters_y - tall * room * (1.0 - under_feet))
-		var shown: float = _arrived(k, config.monster_gap, 1.1) * _left(k) * _state.shown(config.fade_seconds)
-		(_figures[k].material as ShaderMaterial).set_shader_parameter(&"lit", _light[k])
-		_figures[k].modulate.a = shown
+	for monster: MonsterData in _state.monsters:
+		_pitches.append(_even_rows(monster.pitch.left(1).to_upper() + monster.pitch.substr(1), ElectricUi.small_font(), PITCH_SIZE, PITCH_WIDTH))
+	_stage.call_monsters(_state.monsters)

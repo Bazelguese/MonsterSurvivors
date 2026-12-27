@@ -5579,3 +5579,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Fatto: dal primo buio ai tre mostri la camera non stacca mai. Si apre sul riflesso scambiato per il mondo e si ribalta; scende a pelo d'acqua per le sciarpe; gli gira attorno mentre la sciarpa lo avvolge; gli passa sopra la testa col temporale lontano; la luna rossa si gonfia e sulla riva si aprono gli occhi; dall'acqua salgono le luci; il mondo si capovolge e nel riflesso c'è chi ama (o, per chi ha detto No, i suoi occhi rossi). Dentro ci sono quindi anche R2 e il riflesso di R3.
 - Prove: `test_questions` 41. Il controllo nuovo sugli scatti della camera ne ha trovati tre veri, corretti (lo sguardo che passava da mezzo giro, e chi preme Invio a metà viaggio).
 - Aperto: il suo giudizio. Mancano i tre mostri in 3D sull'acqua, musica e suoni. Gli fps del lago sul suo PC non sono misurati.
+
+## 2026-12-27 — I tre mostri sul lago
+
+- Davide sulla ripresa unica: "Sì, fai i mostri".
+- Fatto: i tre mostri sono figure vere con le ossa. Arrivano correndo sull'acqua mentre il mondo si raddrizza, in ombra contro la luna con gli occhi accesi e un cerchio a ogni passo. Quello guardato fa un balzo avanti e prende i suoi colori; scelto, esulta, la camera gli si stringe addosso e gli altri due tornano nel buio.
+- Scelte di Claude, da confermare: gli occhi in ombra sono color ambra come quelli del domatore (rossi sono dei nemici); dopo la scelta si resta quasi 3 secondi su quello scelto.
+- Prove: `test_questions` 47, prima schermata, bivacco, ossa del duello. Guardati tutti e otto i mostri con questa luce.
+- Aperto: il suo giudizio. Manca R4, musica e suoni. Gli fps del lago sul suo PC non sono misurati.

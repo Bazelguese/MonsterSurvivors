@@ -6,7 +6,7 @@ extends Node
 ## Con lo schermo finto: --shots=<cartella> [--alone] fotografa ogni pagina, --tour [--alone] la gioca con
 ## calma, da filmare con --write-movie.
 
-const EXPECTED: int = 41
+const EXPECTED: int = 47
 const SCREEN: Rect2 = Rect2(40.0, 40.0, 1840.0, 1000.0)
 
 @onready var _questions: QuestionsScreen = $Main/Questions
@@ -123,8 +123,9 @@ func _loving_round() -> void:
 	_check("escono tre mostri, e il primo è quello con più punti", _state.kind == QuestionsState.Kind.MONSTERS and _state.count() == 3 and _state.monsters[0].name_at(0) == "Gocciolo", str(_state.monsters.map(func(one: MonsterData) -> String: return one.name_at(0))))
 	_check_fits("i mostri")
 	_check_take("chi ama")
+	await _check_monsters()
 	var second: MonsterData = _state.monsters[1]
-	await _answer(1)
+	await _farewell(1)
 	await _until(func() -> bool: return not _questions.is_open())
 	await _frames(3)
 	_check("si arriva alla classe, col mostro scelto", _select._screen.visible and _select.step_now() == FirstState.Step.CLASS and _select.roster.monsters[_select.current_monster()] == second and _select.can_start(), "%d, %s" % [_select.step_now(), _select.status_text()])
@@ -158,9 +159,44 @@ func _alone_round() -> void:
 			await _seconds(3.0)
 			_check("nel riflesso è solo, e gli occhi rossi sono i suoi", not _questions.view().stage()._lost.visible and _questions.view().stage()._tamer.painted(&"red_eyes") == 1.0)
 		await _click(k % _state.count())
+	# Chi ha fretta: Invio mentre stanno ancora arrivando.
+	await _until(func() -> bool: return _state.kind == QuestionsState.Kind.MONSTERS)
+	await _seconds(1.0)
+	await _key(KEY_ENTER)
 	await _until_asking()
 	_check_take("chi non ama nessuno")
 	_check("anche così i mostri sono tre", _state.count() == 3 and _state.scarf == _config.alone_scarf)
+	var third: MonsterData = _state.monsters[2]
+	await _farewell(2)
+	_check("si arriva alla classe anche scegliendo in fretta", _select.roster.monsters[_select.current_monster()] == third)
+
+
+# Arrivano correndo sull'acqua, in ombra con gli occhi accesi; si accende solo quello che si guarda.
+func _check_monsters() -> void:
+	var three: LakeMonsters = _questions.view().stage().monsters()
+	var each: Array = range(three.count())
+	_check("sono arrivati tutti e tre, con le ossa, e hanno lasciato cerchi sull'acqua", three.count() == 3 and each.all(func(k: int) -> bool: return three.is_here(k) and three.figure(k).body != null and three.figure(k).shown == 1.0) and _questions.view().stage()._drops.size() >= 3)
+	var blind: Array = _questions.roster.monsters.filter(func(one: MonsterData) -> bool: return _questions.lake.eye_map.eyes_for(one.sprite_at(0)).is_empty())
+	_check("ogni mostro ha gli occhi da accendere nell'ombra, e mai rossi", blind.is_empty())
+	await _key(KEY_D)
+	await _seconds(1.2)
+	_check("solo quello guardato prende i suoi colori, e viene avanti", three.light_of(1) > 0.95 and three.light_of(0) < 0.05 and three.light_of(2) < 0.05 and three.figure(1).feet.is_equal_approx(three.front(1)) and three.figure(0).feet.is_equal_approx(three.seat(0)))
+	await _key(KEY_A)
+	await _seconds(1.0)
+
+
+# Scelto: la camera gli va addosso senza scatti, gli altri tornano nel buio, le scritte se ne vanno.
+func _farewell(which: int) -> void:
+	var stage: LakeStage = _questions.view().stage()
+	_start_take()
+	await _answer(which)
+	await _until(func() -> bool: return _state.beat == QuestionsState.Beat.FADING)
+	get_tree().process_frame.disconnect(_film)
+	var chosen: Rect2 = stage.monster_spot(which)
+	var seen: Rect2 = Rect2(0.0, _config.bars, 1920.0, 1080.0 - _config.bars * 2.0)
+	var alone: bool = range(3).all(func(k: int) -> bool: return stage.monsters().figure(k).shown == (1.0 if k == which else 0.0))
+	_check("alla fine si vede solo lui, intero, e la camera non ha fatto scatti", alone and seen.encloses(chosen) and _take.step < 0.15 and _take.turn < 2.5, "%s, %s" % [chosen, _take])
+	await _until(func() -> bool: return not _questions.is_open())
 
 
 # Una ripresa sola (Davide, 2026-12-27): da quando si esce dal buio ai tre mostri la camera non fa mai uno

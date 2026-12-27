@@ -11,7 +11,7 @@ uniform float clock = 0.0;
 uniform float rough = 1.0;
 uniform vec3 deep = vec3(0.006, 0.011, 0.018);
 // I cerchi: x, z, da quanti secondi si allargano, quanto sono forti (0 = niente).
-uniform vec4 rings[4];
+uniform vec4 rings[12];
 // Quanto è uno specchio pulito anche guardato dall'alto (il riflesso dell'ultima domanda).
 uniform float clear = 0.0;
 
@@ -27,7 +27,10 @@ void fragment() {
 	vec2 waves = vec2(blotches(spot * vec2(1.1, 3.2) + clock * vec2(0.10, 0.22)), blotches(spot * vec2(1.6, 5.0) - clock * vec2(0.07, 0.31) + 9.0)) - 0.5;
 	vec2 push = waves * vec2(0.012, 0.05) * rough * (0.35 + 0.65 * smoothstep(1.0, 14.0, far));
 	float glint = 0.0;
-	for (int k = 0; k < 4; k++) {
+	for (int k = 0; k < 12; k++) {
+		if (rings[k].w <= 0.0) {
+			continue;
+		}
 		vec2 out_of = spot - rings[k].xy;
 		float edge = length(out_of) - rings[k].z * 0.75;
 		float wave = sin(edge * 17.0) * exp(-edge * edge * 5.0) * exp(-rings[k].z * 0.55) * rings[k].w;

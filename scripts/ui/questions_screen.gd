@@ -157,6 +157,9 @@ func _saying_seconds() -> float:
 	if _state.kind == QuestionsState.Kind.TAMER:
 		return config.tamer_seconds
 	var words: float = _view.words_seconds()
+	# Si può scegliere quando sono arrivati tutti.
+	if _state.kind == QuestionsState.Kind.MONSTERS:
+		return _view.arrival_seconds()
 	return words + (config.alone_seconds if _is_sorry() else config.answers_after)
 
 
@@ -164,6 +167,8 @@ func _saying_seconds() -> float:
 func _answered_seconds() -> float:
 	if _state.kind == QuestionsState.Kind.SCARVES:
 		return lake.flight_seconds
+	if _state.kind == QuestionsState.Kind.MONSTERS:
+		return lake.farewell_seconds
 	return config.no_seconds if _page == 0 and _state.is_alone else config.answered_seconds
 
 
@@ -181,8 +186,6 @@ func _choose(which: int) -> void:
 				_given.append(config.questions[_page - 3].answers[which])
 		QuestionsState.Kind.SCARVES:
 			_state.scarf = _state.scarves[which]
-		QuestionsState.Kind.MONSTERS:
-			_view.greet(which)
 	choice_changed.emit(true)
 	_enter(QuestionsState.Beat.ANSWERED)
 	_state.lasts = _answered_seconds()

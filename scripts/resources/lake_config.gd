@@ -59,6 +59,32 @@ extends Resource
 @export var lost_after: float = 4.6
 @export var lost_seconds: float = 2.4
 
+@export_group("I mostri")
+## Dove stanno, a guardarli (x dello schermo), e quanto lontano dalla camera: in fila, e chi si guarda.
+@export var monster_x: PackedFloat32Array = PackedFloat32Array([420.0, 960.0, 1500.0])
+@export var monster_far: Vector2 = Vector2(5.6, 4.5)
+@export var monster_tall: float = 1.4
+## Da quanto lontano arrivano: di lato e in fondo.
+@export var monster_from: Vector2 = Vector2(8.5, 4.5)
+## Quando parte il primo (dall'inizio dell'inquadratura), quanto dopo ognuno, quanto ci mettono.
+@export var monster_after: float = 1.8
+@export var monster_gap: float = 0.6
+@export var monster_seconds: float = 2.1
+## Un cerchio sull'acqua ogni tanti secondi di corsa.
+@export var monster_step: float = 0.24
+@export var monster_hop: float = 0.3
+@export var monster_hop_seconds: float = 0.42
+## In quanto tornano nel buio gli altri due, e come esulta quello scelto.
+@export var monster_leaves: float = 2.0
+@export var monster_joy: DuelGesture
+## Quanta luce ha il loro riflesso: da solo, e quando ci si scrive sopra.
+@export var monster_mirror: Vector2 = Vector2(0.55, 0.13)
+@export var eye_map: EyeMap
+## L'ultima inquadratura, su quello scelto: quanto dura, da quanto vicino, quanto stringe.
+@export var farewell_seconds: float = 2.8
+@export var farewell_near: float = 3.5
+@export var farewell_fov: float = 36.0
+
 @export_group("Albero e sciarpe")
 @export var tree_at: Vector3 = Vector3(4.9, -0.1, -3.2)
 @export var tree_seed: int = 11

@@ -40,8 +40,6 @@ const SUGGESTED: int = 3
 ## Lui da vicino mentre la sciarpa gli gira attorno, finché non ha finito di mettersela (con
 ## flight_seconds di LakeConfig prima, dura quanto il suo gesto).
 @export var tamer_seconds: float = 6.4
-## Fra un mostro e l'altro.
-@export var monster_gap: float = 0.75
 
 @export_group("Misure")
 @export var text_size: int = 74
@@ -51,11 +49,8 @@ const SUGGESTED: int = 3
 @export var answer_apart: Vector2 = Vector2(110.0, 50.0)
 ## Le bande nere sopra e sotto, come al cinema.
 @export var bars: float = 128.0
-## I tre mostri.
-@export var monsters_x: PackedFloat32Array = PackedFloat32Array([420.0, 960.0, 1500.0])
-@export var monsters_y: float = 690.0
-@export var monster_size: float = 330.0
-@export var monster_near_size: float = 430.0
+## Sotto a che altezza si scrive chi sono i tre mostri.
+@export var monsters_y: float = 702.0
 
 
 ## Le tre linee con più punti; a pari punti quella della risposta più recente, poi l'ordine del roster.

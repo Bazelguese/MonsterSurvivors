@@ -28,6 +28,9 @@ const EYE_COUNT: int = 46
 const EYE_FAR: Vector2 = Vector2(68.0, 84.0)
 const EYE_WIDE: float = 0.62
 const EYE_SIZE: Vector2 = Vector2(0.75, 1.7)
+## I cerchi sull'acqua: quattro sono di lui (tre mentre sta fermo e quello della risposta), gli altri dei mostri.
+const RINGS: int = 12
+const RING_LIVES: float = 5.0
 const LIGHT_COUNT: int = 260
 const LIGHT_REACH: Vector2 = Vector2(1.3, 15.0)
 ## Un lampo ogni tanti secondi, e quanto dura: mai due vicini.
@@ -54,6 +57,9 @@ var _camera: Camera3D
 var _under: Camera3D
 var _tamer: TamerModel
 var _lost: TamerModel
+var _monsters: LakeMonsters
+# I cerchi dei mostri: x, z, quando sono nati, quanto sono forti.
+var _drops: Array[Vector4] = []
 var _water: ShaderMaterial
 # Chi si muove da solo e chi si spegne con la luna.
 var _living: Array[ShaderMaterial] = []
@@ -117,6 +123,10 @@ func _ready() -> void:
 	_build_tree()
 	_build_tamer()
 	_build_lost()
+	_monsters = LakeMonsters.new()
+	_monsters.config = config
+	_monsters.stepped.connect(_drip)
+	_world.add_child(_monsters)
 	_build_eyes()
 	_build_lights()
 	var filter: Hd2dFilter = FILTER.instantiate() as Hd2dFilter
@@ -154,6 +164,8 @@ func start(scarves: Array[ScarfColorData] = []) -> void:
 	_clear = 0.0
 	_there = 0.0
 	_pulse_age = INF
+	_drops.clear()
+	_monsters.dismiss()
 	_tamer.paint(&"red_eyes", 0.0)
 	_to_sew.clear()
 	for scarf: ScarfColorData in scarves:
@@ -169,6 +181,7 @@ func start(scarves: Array[ScarfColorData] = []) -> void:
 func stop() -> void:
 	_set_running(false)
 	_take_down()
+	_monsters.dismiss()
 
 
 func is_running() -> bool:
@@ -257,6 +270,41 @@ func wear(scarf: Texture2D) -> void:
 	_tamer.stand()
 
 
+## Arrivano loro tre, dove li guarderà la camera una volta ferma. Da chiamare con la loro inquadratura.
+func call_monsters(monsters: Array[MonsterData]) -> void:
+	var shot: LakeShot = config.monsters_shot
+	_monsters.call_them(monsters, Transform3D(Basis.looking_at(shot.look_to - shot.eye_to), shot.eye_to), shot.fov_to)
+
+
+## Quello scelto esulta e la camera gli si stringe addosso; gli altri tornano nel buio.
+func keep_monster(which: int) -> void:
+	_monsters.choose(which)
+	var shot: LakeShot = config.monsters_shot.duplicate() as LakeShot
+	var spot: Vector3 = _monsters.front(which)
+	var away: Vector3 = (Vector3(shot.eye_to.x, 0.0, shot.eye_to.z) - spot).normalized()
+	shot.eye_from = spot + away * config.farewell_near + Vector3.UP * shot.eye_to.y
+	shot.eye_to = shot.eye_from - away * 0.3
+	shot.look_from = spot + Vector3.UP * config.monster_tall * 0.42
+	shot.look_to = shot.look_from
+	shot.fov_from = config.farewell_fov
+	shot.fov_to = config.farewell_fov
+	shot.rise = 0.0
+	shot.wait = 0.0
+	shot.travel = config.farewell_seconds * 0.9
+	go(shot)
+
+
+func monsters() -> LakeMonsters:
+	return _monsters
+
+
+## Il posto del mostro k sullo schermo, in pixel: dai piedi alla testa, dov'è adesso.
+func monster_spot(k: int) -> Rect2:
+	var feet: Vector2 = on_screen(_monsters.figure(k).feet)
+	var tall: float = feet.y - on_screen(_monsters.figure(k).feet + Vector3.UP * config.monster_tall).y
+	return Rect2(feet.x - tall * 0.5, feet.y - tall, tall, tall)
+
+
 ## Il vento cade, l'acqua si ferma e la luna si spegne a metà: ha risposto che non ama nessuno.
 func be_alone() -> void:
 	_is_alone = true
@@ -320,14 +368,25 @@ func advance(delta: float) -> void:
 	_tamer.paint(&"dim", lerpf(1.0, _light, 0.6) + _flash * 0.9)
 	_tamer.paint(&"rim_strength", config.rim_strength * (1.0 + _flash * 1.6))
 	_water.set_shader_parameter(&"rough", minf(_wind, 1.2))
+	_monsters.advance(delta, _light)
 	var rings: Array[Vector4] = []
 	for k: int in 3:
 		var age: float = fmod(_clock + k * config.ring_every / 3.0, config.ring_every)
 		rings.append(Vector4(0.05 * k, 0.0, age, 0.7 * minf(_wind, 1.0)))
 	# Quello della risposta: più forte e più svelto.
 	rings.append(Vector4(0.0, 0.0, _pulse_age * 1.7, 2.4) if _pulse_age < 5.0 else Vector4.ZERO)
+	for drop: Vector4 in _drops:
+		rings.append(Vector4(drop.x, drop.y, _clock - drop.z, drop.w) if _clock - drop.z < RING_LIVES else Vector4.ZERO)
+	rings.resize(RINGS)
 	_water.set_shader_parameter(&"rings", rings)
 	_swing(delta)
+
+
+# Un passo sull'acqua: prende il posto del cerchio più vecchio.
+func _drip(at: Vector3, strength: float) -> void:
+	_drops.append(Vector4(at.x, at.z, _clock, strength))
+	if _drops.size() > RINGS - 4:
+		_drops.pop_front()
 
 
 # Il tempo che vuole questa inquadratura; con chi non ama nessuno c'è meno luce e meno vento.
@@ -658,5 +717,5 @@ func _set_running(on: bool) -> void:
 	_running = on
 	for board: SubViewport in [_world, _mirror]:
 		board.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	for one: TamerModel in [_tamer, _lost]:
+	for one: Node3D in [_tamer, _lost, _monsters]:
 		one.process_mode = PROCESS_MODE_INHERIT if on else PROCESS_MODE_DISABLED

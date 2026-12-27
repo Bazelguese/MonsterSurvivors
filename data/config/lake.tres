@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="LakeConfig" format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/duel_gesture.gd" id="gesture"]
+[ext_resource type="Resource" path="res://data/config/eyes.tres" id="eyes"]
 [ext_resource type="Script" path="res://scripts/resources/lake_config.gd" id="cfg"]
 [ext_resource type="Script" path="res://scripts/resources/lake_shot.gd" id="shot"]
 [ext_resource type="Resource" path="res://data/config/hd2d_lake.tres" id="filter"]
@@ -191,23 +193,29 @@ watch_share = 0.5
 
 [sub_resource type="Resource" id="monsters"]
 script = ExtResource("shot")
-eye_from = Vector3(0.2, 0.62, -0.8)
-eye_to = Vector3(0.1, 0.72, -1.4)
-look_from = Vector3(0, 1.5, -9)
-look_to = Vector3(0, 1.45, -9)
+eye_from = Vector3(0.12, 0.4, -1.1)
+eye_to = Vector3(0.08, 0.42, -1.3)
+look_from = Vector3(-0.56, 0.86, -9)
+look_to = Vector3(-0.56, 0.84, -9)
 fov_from = 44.0
 fov_to = 42.0
 seconds = 9.0
 roll = 360.0
-travel = 4.2
+travel = 3.7
 rise = 0.5
-words_after = 3.4
+words_after = 3.0
 light = 0.55
 lights = 0.35
 text_at = Vector2(960, 225)
 text_width = 1080.0
 answers_at = Vector2(960, 1032)
 answers_width = 1780.0
+
+[sub_resource type="Resource" id="joy"]
+script = ExtResource("gesture")
+role = "triumph"
+times = PackedFloat32Array(0, 0.55, 0.65, 0.85, 1.05, 1.15, 1.35, 1.55, 1.7)
+lift = PackedFloat32Array(0, 0, 0, 0.26, 0, 0, 0.18, 0, 0)
 
 [resource]
 script = ExtResource("cfg")
@@ -219,6 +227,8 @@ tamer_shot = SubResource("face")
 question_shots = Array[ExtResource("shot")]([SubResource("q0"), SubResource("q1"), SubResource("q2"), SubResource("q3")])
 monsters_shot = SubResource("monsters")
 filter = ExtResource("filter")
+monster_joy = SubResource("joy")
+eye_map = ExtResource("eyes")
 tamer_scene = ExtResource("tamer")
 tamer_model = ExtResource("model")
 other_scarf = ExtResource("black")
