@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 
 ## Lo mostra intero, vestito così; se ha cambiato qualcosa riparte di fronte, perché si veda.
 func show_look(look: TamerLook, tamer_class: ClassData) -> void:
-	if _shown == null or _shown.sets != look.sets:
+	if _shown == null or not _shown.is_same(look):
 		_turn = FIRST_TURN
 	_shown = look.copy()
 	_dress(look, tamer_class)
@@ -83,7 +83,7 @@ func show_look(look: TamerLook, tamer_class: ClassData) -> void:
 ## Quando disegna lo dice hold.
 func stand(look: TamerLook, tamer_class: ClassData) -> void:
 	_is_standing = true
-	if _shown != null and _shown.sets == look.sets and _class == tamer_class:
+	if _shown != null and _shown.is_same(look) and _class == tamer_class:
 		return
 	_shown = look.copy()
 	_class = tamer_class

@@ -35,6 +35,12 @@ signal host_beaten(total: int)
 ## Subito prima: dove è caduto l'ultimo di loro.
 signal host_felled(at: Vector2)
 signal captive_born(id: int, stage: int)
+## Partendo da soli, la prima creatura: dov'è adesso; il domatore le è arrivato vicino; è lontana e sparisce, con questa parte della
+## sua vita; è a terra (il suo numero, per il patto).
+signal first_moved(at: Vector2)
+signal first_reached
+signal first_left(at: Vector2, share: float)
+signal first_fell(elite_id: int, at: Vector2)
 ## Dove la brughiera è in fiore, chi cade lascia un fiore (per Pickups).
 signal flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color)
 signal hunter_left(index: int)
@@ -133,6 +139,15 @@ var _walker: int = -1
 var _walker_goal: Vector2 = Vector2.ZERO
 var _walker_speed: float = 0.0
 var _walker_heavy: bool = false
+# Partendo da soli: le creature da trovare (una per linea, allo stadio 1), quale è in campo (-1 =
+# nessuna), dove sta, se ha visto il domatore e per quanto ancora scappa (-INF = non scappa).
+@export var solo: ZonesSoloConfig
+var _firsts: Dictionary[EnemyData, EnemyData] = {}
+var _first: int = -1
+var _first_home: Vector2 = Vector2.ZERO
+var _first_awake: bool = false
+var _first_near: bool = false
+var _first_flees: float = -INF
 # Il Colosso in campo, in marcia o padrone di una roccaforte; se la camera si è allontanata per lui.
 var _colossus: int = -1
 var _wide: bool = false
@@ -188,6 +203,9 @@ func _ready() -> void:
 		kinds.append(rare)
 		_colossi[kind] = _new_colossus(kind)
 		kinds.append(_colossi[kind])
+		if solo != null:
+			_firsts[kind] = _new_first(kind)
+			kinds.append(_firsts[kind])
 	enemy_types = kinds
 	super()
 	_counted.resize(config.capacity)
@@ -200,6 +218,22 @@ func _ready() -> void:
 	_muddy.resize(config.capacity)
 	_trod.resize(config.capacity)
 	_woken.resize(config.capacity)
+
+
+# La prima creatura di una linea: piccola, allo stadio 1, con una mossa sola.
+func _new_first(kind: EnemyData) -> EnemyData:
+	var one: EnemyData = kind.duplicate()
+	one.display_name = kind.monster.name_at(0)
+	one.stage = 1
+	one.max_hp = solo.creature_life
+	one.attack_damage = solo.creature_touch
+	one.elite_attack_damage = solo.creature_blow
+	one.elite_techniques = kind.elite_techniques.slice(0, 1)
+	one.sprite_size = solo.creature_size
+	one.radius = solo.creature_radius
+	one.move_speed = solo.creature_speed
+	one.defeated_seconds = solo.creature_waits
+	return one
 
 
 # Il Colosso di una linea: enorme, pesta a terra attorno a sé, e a terra resta come chi aspetta il patto.
@@ -560,6 +594,9 @@ func _count_kill(i: int) -> void:
 	if _walker >= 0 and _elite_id[i] == _walker:
 		_walker = -1
 		walker_fell.emit(_elite_id[i])
+	if _first >= 0 and _elite_id[i] == _first:
+		_first = -1
+		first_fell.emit(_elite_id[i], _pos[i])
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
@@ -620,6 +657,8 @@ func _guide_bands(sim_delta: float) -> void:
 			_guide_roamer(i, _elite_id[i])
 		elif band < 0 and _walker >= 0 and _elite_id[i] == _walker:
 			_guide_walker(i)
+		elif band < 0 and _first >= 0 and _elite_id[i] == _first:
+			_guide_first(i, sim_delta)
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		if band == _host and _counted[i] == 0 and _state[i] == STATE_DOWNED:
@@ -963,6 +1002,8 @@ func _flee_elite(i: int) -> void:
 	_dueling.erase(_guardians.get(_elite_id[i], -1))
 	if _walker == _elite_id[i]:
 		_walker = -1
+	if _first == _elite_id[i]:
+		_first = -1
 
 
 ## La grande carica: i suoi cadono al primo travolgimento e fanno meno male.
@@ -996,6 +1037,72 @@ func on_captive_wanted(kind: EnemyData) -> void:
 	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	_apply_damage(one, _hp[one] * 4.0, 0, false, 1.0, false)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
+
+
+## Da ZonesFirst: la prima creatura è abbastanza vicina da vederla, con questa parte della sua vita.
+func on_first_wanted(kind: EnemyData, at: Vector2, share: float) -> void:
+	var i: int = _elite_at(_firsts[kind], at, 1.0)
+	if i < 0:
+		first_left.emit(at, share)  # orda piena: si riprova
+		return
+	_hp[i] *= share
+	_kind_defeated_seconds[_type[i]] = solo.creature_waits
+	_first = _elite_id[i]
+	_first_home = at
+	_first_awake = false
+	_first_near = false
+	_first_flees = -INF
+
+
+## Da ZonesFirst: è troppo tardi per prenderla, scappa.
+func on_first_dismissed() -> void:
+	for i: int in _count:
+		if _first >= 0 and _elite_id[i] == _first:
+			_scare(i)
+			_first_flees = solo.creature_leaves
+			return
+
+
+## Il patto con lei è rifiutato: resta a terra ancora un momento, poi se ne va.
+func on_first_declined(elite_id: int) -> void:
+	for i: int in _count:
+		if _elite_id[i] == elite_id and _defeat_left[i] > 0.0:
+			_kind_defeated_seconds[_type[i]] = solo.creature_leaves
+			_defeat_left[i] = minf(_defeat_left[i], solo.creature_leaves)
+			return
+
+
+# Se ne sta al suo posto finché non vede il domatore o non viene colpita; se resta lontana esce
+# dagli array, e la ricorda ZonesFirst.
+func _guide_first(i: int, sim_delta: float) -> void:
+	if _hp[i] <= 0.0:
+		return
+	var far: float = _pos[i].distance_to(_tamer_pos)
+	var share: float = _hp[i] / _kind_max_hp[_type[i]]
+	var gone: bool = far > zones.elite_leave
+	if _first_flees > -INF:
+		_first_flees -= sim_delta
+		_guided[i] = 1
+		_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY
+		_elite_holds[_first] = HEAVY_SECONDS
+		gone = gone or _first_flees <= 0.0
+	else:
+		_first_awake = _first_awake or far < solo.creature_near or _flash_left[i] > 0.0
+		if not _first_near and far < solo.creature_near:
+			_first_near = true
+			first_reached.emit()
+		_guided[i] = 0 if _first_awake else 1
+		_guides[i] = _first_home
+		first_moved.emit(_pos[i])
+	if not gone:
+		return
+	_hp[i] = 0.0
+	_dead_pending += 1
+	_removed_ids.append(_first)
+	_removed_positions.append(_pos[i])
+	_first = -1
+	if _first_flees == -INF:
+		first_left.emit(_pos[i], share)
 
 
 ## Da ZonesEvents: la creatura rara è abbastanza vicina da vederla, con questa parte della sua vita.
