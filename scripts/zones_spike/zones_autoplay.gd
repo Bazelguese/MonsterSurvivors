@@ -47,6 +47,7 @@ const CIRCLE_STEP: float = 0.5
 const GUARDIAN_CIRCLE: float = 5.5
 ## Da solo con chi batte a terra attorno a sé (la medusa): addosso alla creatura, se no non ci arriva.
 const FIRST_CIRCLE: float = 2.5
+const FIRST_AFTER: float = 5.0
 ## Va a prendere un premio acceso se è lontano meno di così (la Cura solo da ferito).
 const PRIZE_FAR: float = 60.0
 const PRIZE_SHOW_SECONDS: float = 0.8
@@ -373,7 +374,8 @@ func _watch_first() -> void:
 		elif state == ZonesFirst.State.TAKEN:
 			_log("PRIMA CREATURA: %s, raggiunta a %.0f s, a terra in %.0f s, il mostro a terra %d volte, patto a %.0f s, domatore al %d%%" % [kind.monster.name_at(0), _first_met, _first_fell - _first_met, _first_downs, _run_clock, roundi(_hp_fraction * 100.0)])
 			if _only_first:
-				get_tree().quit.call_deferred(0))
+				await _wait(FIRST_AFTER)  # il tempo di vederla arrivare
+				get_tree().quit(0))
 
 
 func _walk(delta: float, can_move: bool) -> void:
