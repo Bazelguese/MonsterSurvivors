@@ -248,7 +248,7 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
     ne' un bordo tagliato, ne' una riga nera di un altro."""
     shown = [k for k, part in enumerate(parts) if not hidden(part.name)]
     whole = src[..., 3] > 0.5
-    ink = whole & (src[..., :3].max(-1) < ink_max)
+    ink = whole & find_line(src, whole, ink_max)
     owner = np.full(whole.shape, -1)
     for k in shown:
         if parts[k].real is not None:
@@ -260,21 +260,9 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
     kept = np.isin(owner, [k for k in shown if parts[k].keeps])
     line = ink & ~kept
     owner[line] = -1
-    for k in shown:
-        if parts[k].real is not None and not parts[k].keeps:
-            owner[line & near_to(owner == k, parts[k].ink_reach or reach)] = k
-    # (scritti in ordine: quello davanti passa per ultimo e vince)
+    owner = give_back(parts, settle(owner, whole & ~line), line)
+    owner, usual = share_line(parts, owner, line, reach)
     owner = settle(owner, whole)
-    # Un mozzicone di contorno che sporge da un pezzo e' la riga di quello dietro: torna a lui.
-    before = owner.copy()
-    for k in shown:
-        if parts[k].real is None or parts[k].keeps:
-            continue
-        mine = before == k
-        stub = mine & line & ~near_to(~spread(~mine, STUB * RES), STUB + 0.6)
-        for j in shown:
-            if j != k and parts[j].real is not None and not parts[j].keeps:
-                owner[stub & near_to((before == j) & ~ink, reach + 1.0)] = j
     # Le briciole: pezzetti staccati o schegge sottili vanno al vicino.
     for k in shown:
         if parts[k].real is None or parts[k].keeps:
@@ -286,11 +274,7 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
         for patch in patches(owner == k)[1:]:
             if patch.sum() < ISLAND * RES * RES:
                 owner[patch] = -1
-    owner = settle(owner, whole)
-    if spur > 0:
-        owner = share_spurs(parts, owner, line, ink, spur)
-    if tidy:
-        owner = sweep_up(parts, owner, line)
+    owner = settle(clip_thorns(parts, settle(owner, whole), line, usual), whole)
     for k, part in enumerate(parts):
         if part.exact:
             stray = (owner == k) & (part.real[..., 3] <= 0.5)
@@ -302,12 +286,195 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
             continue
         mine = src.copy()
         mine[..., 3] *= owner == k
+        if not part.keeps:
+            fade_out(mine, (owner == k) & ~ink, whole & (owner > k))
         back = complete(part, mine, ink, whole & (owner > k))
         if spur > 0 and part.outlined and not part.keeps:
             skin = ((mine[..., 3] > 0.5) & ~ink) | ((back[..., 3] > 0.5) & (np.abs(back[..., :3] - np.array(part.ink) / 255.0).max(-1) > 0.012))
             back[..., 3] *= near_to(skin, spur)
+        if not part.keeps:
+            rub_out(mine, back, (owner == k) & ink, whole & (owner > k), ink, usual)
+            done = over(back, mine)
+            threads = hairlines(done, whole & (owner > k), owner == k, ink)
+            images.append(repaint(done, threads))
+            continue
         images.append(over(back, mine))
     return images, alone
+
+
+def mean_around(values, mask, half):
+    """La media dei valori di una maschera in un quadrato attorno a ogni pixel (0 dove non ce ne sono)."""
+    sums = []
+    for grid_ in (values * mask, mask.astype(np.float64)):
+        total = np.pad(np.cumsum(np.cumsum(np.pad(grid_, half), 0), 1), ((1, 0), (1, 0)))
+        n = 2 * half + 1
+        sums.append(total[n:, n:] - total[:-n, n:] - total[n:, :-n] + total[:-n, :-n])
+    return sums[0] / np.maximum(sums[1], 1.0)
+
+
+def find_line(src, whole, ink_max):
+    """Il contorno: i pixel quasi neri, piu' quelli scuri attaccati a loro (una riga ha spesso un pezzo un po' meno
+    nero). Quanto e' scuro lo dice la pelle li' attorno: chi ha la pelle scura non perde la sua."""
+    light = src[..., :3].max(-1)
+    ink = whole & (light < ink_max)
+    skin = whole & (light >= ink_max * 1.8)
+    dim = whole & ~ink & (light < ink_max * 1.8) & (light < 0.42 * mean_around(light, skin, 8 * RES))
+    return creep(ink, dim, 12 * RES)
+
+
+def nearest(mask):
+    """Per ogni pixel, dove sta il pixel piu' vicino della maschera: (righe, colonne) di distanza, in pixel dei pezzi."""
+    far = 10 ** 4
+    ys, xs = np.mgrid[0:mask.shape[0], 0:mask.shape[1]].astype(np.int32)
+    ty, tx = np.where(mask, ys, far * 3), np.where(mask, xs, far * 3)
+    best = (ty - ys) ** 2 + (tx - xs) ** 2
+    hop = 64
+    while hop:
+        for dy, dx in ((0, hop), (0, -hop), (hop, 0), (-hop, 0), (hop, hop), (hop, -hop), (-hop, hop), (-hop, -hop)):
+            into = np.s_[max(dy, 0):mask.shape[0] + min(dy, 0), max(dx, 0):mask.shape[1] + min(dx, 0)]
+            out_of = np.s_[max(-dy, 0):mask.shape[0] - max(dy, 0), max(-dx, 0):mask.shape[1] - max(dx, 0)]
+            ny, nx = ty[out_of], tx[out_of]
+            off = (ny - ys[into]) ** 2 + (nx - xs[into]) ** 2
+            won = off < best[into]
+            for grid_, new in ((ty, ny), (tx, nx), (best, off)):
+                grid_[into] = np.where(won, new, grid_[into])
+        hop //= 2
+    return ty - ys, tx - xs, np.sqrt(best)
+
+
+def thickness(line, most):
+    """Quanto e' grossa la riga in ogni suo punto: il disco piu' largo che ci sta dentro (pixel dei pezzi)."""
+    wide = np.where(line, 1.0, 0.0)
+    for r in range(1, int(np.ceil(most / 2)) + 1):
+        inside = ~spread(~line, r)
+        if not inside.any():
+            break
+        wide[spread(inside, r) & line] = 2.0 * r + 1.0
+    return wide
+
+
+def give_back(parts, owner, line):
+    """Le schegge di pelle che il taglio della ricetta ha preso al vicino: pezzetti divisi dal corpo del loro pezzo
+    da una riga, e attaccati senza riga alla pelle di un altro. Tornano a lui."""
+    owner = owner.copy()
+    for k in range(len(parts)):
+        skin = (owner == k) & ~line
+        if parts[k].real is None or parts[k].keeps or parts[k].exact or not skin.any():
+            continue
+        islands = patches(skin)
+        most = islands[0].sum()
+        for island in islands[1:]:
+            if island.sum() > 0.2 * most:
+                continue
+            around_ = spread(island, 2.0) & (owner >= 0) & (owner != k) & ~line
+            if around_.sum() < 3 * RES * RES:
+                continue
+            found = np.bincount(owner[around_])
+            if not parts[int(found.argmax())].keeps and not parts[int(found.argmax())].exact:
+                owner[island] = int(found.argmax())
+    return owner
+
+
+def clip_thorns(parts, owner, line, usual):
+    """L'ultima passata sulle spine: contorno che sporge dalla sagoma del suo pezzo piu' sottile di una riga
+    va a chi gli sta accanto."""
+    out, r = owner.copy(), min(usual, 5 * RES) * 0.62
+    for k in range(len(parts)):
+        mine = owner == k
+        if parts[k].real is None or parts[k].keeps or not mine.any():
+            continue
+        thorn = mine & line & ~near_to(~spread(~mine, r), r / RES + 0.5) & near_to((owner >= 0) & ~mine, 1.0)
+        for patch in patches(thorn):
+            if patch.sum() >= 1.5 * RES * RES:
+                out[patch] = -1
+    return out
+
+
+def share_line(parts, owner, line, reach):
+    """Di chi e' ogni pixel di contorno. Una riga e' di chi ha la pelle li' accanto; se sta in mezzo a due
+    pezzi (la pelle dell'uno da una parte, quella dell'altro dall'altra) e' di quello davanti, tutta quanta
+    e' grossa. L'inizio della riga di quello dietro, che arriva di fianco, resta a quello dietro: se la
+    prendesse chi sta davanti, muovendosi si porterebbe via una spina nera.
+    Torna chi possiede cosa e quanto e' grossa di solito una riga (pixel dei pezzi)."""
+    owner = owner.copy()
+    ys, xs = np.nonzero(line)
+    if not len(ys):
+        return owner, 0.0
+    box = np.s_[max(ys.min() - 40, 0):ys.max() + 41, max(xs.min() - 40, 0):xs.max() + 41]
+    here, mine = line[box].copy(), owner[box]
+    wide = np.minimum(thickness(here, reach * RES), reach * RES)
+    usual = float(np.median(wide[here]))
+    # La pelle vera: quella larga. Il filo sfumato lungo una riga o sul bordo del ritaglio va con la riga.
+    who, skins = [], []
+    for k in range(len(parts)):
+        skin = (mine == k) & ~line[box]
+        if parts[k].keeps or not skin.any():
+            continue
+        solid = spread(~spread(~skin, 2.0), 2.4) & skin
+        if solid.any():
+            here |= skin & ~solid & spread(line[box], 3.0)
+            who.append(k)
+            skins.append(solid)
+    if not who:
+        return owner, usual
+    at = [[side[here] for side in nearest(skin)] for skin in skins]
+    room = np.minimum(np.maximum(wide[here], usual), usual * 2.0) + 0.5 * RES
+    far, down, right = (np.stack([a[n] for a in at]) for n in (2, 0, 1))
+    won = far.argmin(0)
+    pick = np.arange(far.shape[1])
+    for j in range(len(who)):
+        across = down[j] * down[won, pick] + right[j] * right[won, pick] < -0.45 * far[j] * far[won, pick]
+        won = np.where((j > won) & (far[j] <= room) & across, j, won)
+    mine[here] = np.array(who)[won]
+    owner[box] = mine
+    return owner, usual
+
+
+def fade_out(mine, skin, front):
+    """Il filo sfumato fra la pelle di un pezzo e quello che ha davanti (la sua riga, o il giallo di un lampo): quando
+    l'altro se ne va resterebbe una traccia sottile. Prende il colore della pelle pulita piu' vicina."""
+    edge = skin & near_to(front, 1.7)
+    clean = skin & ~near_to(front, 1.7)
+    if not edge.any() or not clean.any():
+        return
+    dy, dx, off = nearest(clean)
+    ys, xs = np.nonzero(edge & (off < 5 * RES))
+    fresh = mine[ys + dy[ys, xs], xs + dx[ys, xs], :3]
+    other = np.abs(mine[ys, xs, :3] - fresh).max(-1) > 0.08
+    mine[ys[other], xs[other], :3] = fresh[other]
+
+
+def rub_out(mine, back, own, front, ink, usual):
+    """Le scaglie di riga rimaste a un pezzo proprio lungo il taglio: con la parte nascosta di fianco finirebbero in
+    mezzo alla sua pelle, e si vedrebbero appena quello davanti si sposta. Diventano pelle."""
+    body = (mine[..., 3] > 0.5) | (back[..., 3] > 0.5)
+    skin = (mine[..., 3] > 0.5) & ~ink
+    flakes = creep(spread(front, 1.0), own, 4) & own & ~spread(~body, usual * 1.3)
+    if not flakes.any() or not skin.any():
+        return
+    dy, dx, off = nearest(skin)
+    ys, xs = np.nonzero(flakes & (off < 6 * RES))
+    mine[ys, xs, :3] = mine[ys + dy[ys, xs], xs + dx[ys, xs], :3]
+
+
+def hairlines(image, front, own, ink):
+    """I fili scuri, piu' sottili di una riga, rimasti in mezzo alla pelle di un pezzo proprio lungo il taglio."""
+    body = image[..., 3] > 0.5
+    band = spread(front, 5.0) & spread(own, 5.0) & body & ~spread(~body, 4.0)
+    if not band.any():
+        return band
+    light = image[..., :3].max(-1)
+    dark = body & (light < 0.62 * mean_around(light, body & ~ink & ~spread(~body, 4.0), 5 * RES))
+    return band & dark & ~spread(~spread(~dark, 3.0), 3.4)
+
+
+def repaint(image, spots):
+    """Ridipinge dei punti col colore pulito piu' vicino."""
+    if spots.any():
+        dy, dx, _ = nearest((image[..., 3] > 0.5) & ~spread(spots, 1.0))
+        ys, xs = np.nonzero(spots)
+        image[ys, xs, :3] = image[ys + dy[ys, xs], xs + dx[ys, xs], :3]
+    return image
 
 
 def sweep_up(parts, owner, line):

@@ -5,7 +5,7 @@ extends Node3D
 ## destra le ossa.
 ## Tasti: frecce destra e sinistra (o Tab) il mostro dopo e quello prima, su e giu' la linea; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
 ## Gli umori: V stanco, B paura, N pronto, J esulta, K trionfa, L trasale.
-## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST, tre stadi per linea nel secondo giro) o il nome del suo scheletro (--who=falena_3); --tour il giro da
+## Opzioni dopo "--": --trace=<cartella> scrive dove sta ogni osso (per tools/rig_feel.py); --frames=N quante pose per foglio; --who=N il mostro (l'ordine e' quello di CAST, tre stadi per linea nel secondo giro) o il nome del suo scheletro (--who=falena_3); --tour il giro da
 ## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --moods solo gli umori); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
@@ -185,6 +185,9 @@ func _ready() -> void:
 		elif arg.begins_with("--sheet="):
 			_by_hand = true
 			_shoot_sheets.call_deferred(arg.get_slice("=", 1))
+		elif arg.begins_with("--trace="):
+			_by_hand = true
+			_trace.call_deferred(arg.get_slice("=", 1))
 
 
 # Mette in scena un mostro: quello di oggi e quello con le ossa.
@@ -599,6 +602,37 @@ func _check_all() -> void:
 	get_tree().quit(0 if _failures == 0 else 1)
 
 
+# Dove sta ogni osso a ogni fotogramma di ogni movimento: lo legge tools/rig_feel.py, che cerca scatti, strappi e parti ferme.
+func _trace(folder: String) -> void:
+	var body: RigBody = _new.body
+	var all: Dictionary = {}
+	for role: String in _rig.roles:
+		var clip: StringName = _new.move_name(role)
+		var loop: bool = _rig.clips[String(clip)]["loop"]
+		# Come nel gioco: ci si rialza da stesi, il resto parte da fermo, e un movimento sfuma nell'altro.
+		body.play(_new.move_name("fall" if role == "rise" else "stand"), 0.0)
+		for frame: int in ceili(body.clip_seconds(body.clip) * 60.0) + 40:
+			body.move_on(1.0 / 60.0)
+		body.play(clip)
+		var many: int = ceili(body.clip_seconds(clip) * 60.0)
+		if loop:
+			for frame: int in many * 2:
+				body.move_on(body.clip_seconds(clip) / many)
+		var frames: Array = []
+		for frame: int in many + 1:
+			var row: Array = []
+			for i: int in _rig.bone_names.size():
+				var line: PackedVector3Array = body.bone_line(i)
+				row.append_array([snappedf(line[0].x, 0.0001), snappedf(line[0].y, 0.0001), snappedf(line[1].x, 0.0001), snappedf(line[1].y, 0.0001)])
+			frames.append(row)
+			body.move_on(body.clip_seconds(clip) / many)
+		all[role] = {"clip": clip, "loop": loop, "seconds": body.clip_seconds(clip), "beats": _rig.clips[String(clip)].get("beats", []), "frames": frames}
+	var file: FileAccess = FileAccess.open("%s/%s.json" % [folder, CAST[_who]["rig"]], FileAccess.WRITE)
+	file.store_string(JSON.stringify({"bones": _rig.bone_names, "moves": all}))
+	file.close()
+	get_tree().quit()
+
+
 # Per ogni movimento, dodici momenti del furetto con le ossa in un foglio solo.
 func _shoot_sheets(folder: String) -> void:
 	var only: String = ""
@@ -629,8 +663,11 @@ func _shoot_sheets(folder: String) -> void:
 			for i: int in 60:
 				_new.body.move_on(seconds / 30.0)
 			_new.body.clip_time = 0.0
+		else:
+			_new.body.move_on(0.0001)
+		_new.pose()
 		var sheet: Image
-		var count: int = 6 if big else 12
+		var count: int = _option("--frames=", 6 if big else 12)
 		var size: Vector2i = Vector2i(900, 720) if big else Vector2i(500, 400)
 		var across: int = 3 if big else 4
 		for i: int in count:
@@ -646,7 +683,7 @@ func _shoot_sheets(folder: String) -> void:
 			shot = shot.get_region(Rect2i((shot.get_width() - wide) / 2, 0, wide, shot.get_height()))
 			shot.resize(size.x, size.y)
 			if sheet == null:
-				sheet = Image.create(size.x * across, size.y * count / across, false, shot.get_format())
+				sheet = Image.create(size.x * across, size.y * ceili(float(count) / across), false, shot.get_format())
 			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(i % across, i / across) * size)
 			for sub: int in 4:
 				_new.body.move_on(seconds / count / 4.0 * 0.999)
