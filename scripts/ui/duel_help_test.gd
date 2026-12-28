@@ -510,7 +510,10 @@ func _behind(who: int) -> bool:
 
 # La camera è di fianco: dentro ci sono chi era nel mirino (who), chi aiuta e il boss.
 func _beside(who: int) -> bool:
-	return _stage.camera().aim().origin() == _stage.config.blow_shot and _stage.camera().aim().eye().is_equal_approx(_stage.blow_on(who).eye())
+	# Con un boss molto alto guarda più in su e si allarga (roomy): da che parte sta e chi guarda restano quelli.
+	var aim: DuelShot = _stage.camera().aim()
+	var beside: DuelShot = _stage.blow_on(who)
+	return aim.origin() == _stage.config.blow_shot and aim.look_at.is_equal_approx(beside.look_at) and is_equal_approx(aim.turn, beside.turn) and is_equal_approx(aim.distance, beside.distance)
 
 
 func _check_whole() -> void:
@@ -678,7 +681,7 @@ func _eyes_now() -> Array[Rect2]:
 	# Il boss sa dove sono i suoi; attorno a ognuno resta un po' di volto.
 	for eye: Vector3 in _stage.boss_figure().model().eyes():
 		var on: Vector2 = _stage.camera().unproject_position(eye)
-		out.append(Rect2(on, Vector2.ZERO).grow(on.distance_to(_stage.camera().unproject_position(eye + _stage.camera().global_basis.x * DuelBoss.EYE_SIDE))))
+		out.append(Rect2(on, Vector2.ZERO).grow(on.distance_to(_stage.camera().unproject_position(eye + _stage.camera().global_basis.x * _stage.boss_figure().eye_side()))))
 	return out
 
 

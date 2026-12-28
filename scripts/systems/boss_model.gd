@@ -356,6 +356,11 @@ func announce(_attack: BossAttackData) -> void:
 	pass
 
 
+## Da adesso lo si guarda da eye, di colpo: serve a chi si volta verso chi guarda.
+func meet_view(_eye: Vector3) -> void:
+	pass
+
+
 ## Il bersaglio del colpo in corso si è spostato.
 func retarget(target: Vector3) -> void:
 	_target = target

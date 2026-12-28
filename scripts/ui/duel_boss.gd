@@ -213,7 +213,7 @@ func eyes_boxes() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var flat: Transform3D = global_transform.affine_inverse()
 	var from: Vector3 = flat * get_viewport().get_camera_3d().global_position
-	var room: float = EYE_SIDE / side + EYES_ROOM
+	var room: float = eye_side() / side + EYES_ROOM
 	for eye: Vector3 in _model.eyes():
 		var at: Vector3 = flat * eye
 		var on: Vector3 = from.lerp(at, from.z / (from.z - at.z)) / side
@@ -247,16 +247,21 @@ func eyes_seen(shot: DuelShot, at: Vector3, degrees: float, screen: Vector2) -> 
 	return out
 
 
+## Quanto posto si tiene libero attorno a un suo occhio (unità).
+func eye_side() -> float:
+	return EYE_SIDE * _body.eyes_size
+
+
 # Il corpo che ha; mentre lo cambia conta già quello nuovo, così la camera gli fa posto in tempo.
 func _coming_body() -> int:
 	return _model.body_count() - 1 if _model.current_movement() == BossModel.SPLIT else _model.worn_body()
 
 
 ## Quanto è alta la cima della sua testa, se la camera le deve fare posto (0 = no).
-func crown() -> float:
-	if _model == null or _model.is_down() or _body.crowns.is_empty():
-		return 0.0
-	return _body.crowns[_coming_body()]
+func crown() -> Vector2:
+	if _model == null or _model.is_down() or _model.is_dying() or _body.crowns.is_empty():
+		return Vector2.ZERO
+	return _body.crowns[_coming_body()] + Vector2(_body.crown_striking if _model.is_striking() else 0.0, 0.0)
 
 
 ## Dove si vedrebbe un punto del mondo in quest'inquadratura (0, 0 = in alto a sinistra); INF = dietro.
@@ -289,8 +294,13 @@ func _eye_places(standing: Basis, degrees: float) -> PackedVector4Array:
 		var from: int = _model.looming().find(pose) * many
 		for k: int in range(from, from + many):
 			var place: Vector3 = bent * rest[k % rest.size()].lerp(turned * loom[k], share)
-			out.append(Vector4(place.x, place.y, place.z, EYE_SIDE + _model.eyes_wander() * share))
+			out.append(Vector4(place.x, place.y, place.z, eye_side() + _model.eyes_wander() * share))
 	return out
+
+
+## La camera ci è appena arrivata, senza passaggio: chi si volta verso chi guarda è già voltato.
+func meet_view(eye: Vector3) -> void:
+	_model.meet_view(eye)
 
 
 # --- Quello che gli succede ---

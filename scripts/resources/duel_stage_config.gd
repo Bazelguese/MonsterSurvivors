@@ -487,13 +487,13 @@ const FRAME_SIDE: float = 1.35
 ## Un boss molto più alto degli altri (crowns del suo corpo): in ogni inquadratura la camera guarda più in su e si
 ## allarga, al massimo di tanti gradi, finché la cima della testa sta sotto quest'altezza dello schermo (0 = in cima).
 @export_range(0.0, 0.5, 0.01) var tall_top: float = 0.095
-@export var tall_tilt_most: float = 3.5
-@export var tall_lens_most: float = 14.0
+@export var tall_tilt_most: float = 5.0
+@export var tall_lens_most: float = 18.0
 ## Quanto spazio resta fra gli occhi del boss e il mostro che si guarda (parti dello schermo): se no la camera
 ## gli gira attorno.
 @export var alarm_eyes_beside: float = 0.02
 ## Dove cominciano "CHI LO FERMA?" e il menu (parti dello schermo): gli occhi non ci devono finire sotto.
-@export var alarm_eyes_menu: Vector2 = Vector2(0.645, 0.44)
+@export var alarm_eyes_menu: Vector2 = Vector2(0.645, 0.435)
 ## L'angolo in alto a destra coi foglietti del boss (parti dello schermo: da dove comincia, fin dove
 ## scende): se gli occhi ci finiscono, la camera guarda più in su.
 @export var alarm_eyes_corner: Vector2 = Vector2(0.815, 0.21)

@@ -252,6 +252,7 @@ func face_viewer() -> void:
 	_yaws.fill(side)
 	_face_yaw = side
 	_rise = _eye_rise()
+	_pose(INF)
 
 
 ## Guardano questo punto del mondo, tutte insieme tranne una.

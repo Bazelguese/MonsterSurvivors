@@ -974,10 +974,13 @@ func eyes_seen(shot: DuelShot, feet: Vector3, degrees: float) -> Rect2:
 ## La stessa inquadratura, ma con posto per la testa di un boss molto più alto degli altri: la camera guarda più
 ## in su e si allarga. Per gli altri, o se lui non c'entra, è quella di prima.
 func roomy(shot: DuelShot) -> DuelShot:
-	var top: float = _boss.crown()
-	if top <= 0.0:
+	var top: Vector2 = _boss.crown()
+	if top.x <= 0.0:
 		return shot
-	var head: Vector3 = _alarm.place() + Vector3.UP * top
+	var place: Vector3 = _alarm.place()
+	var way: Vector3 = shot.eye() - place
+	way.y = 0.0
+	var head: Vector3 = place + Vector3.UP * top.x + way.normalized() * top.y
 	var seen: Vector2 = _boss.seen_at(shot, head, get_viewport().get_visible_rect().size)
 	if seen == Vector2.INF or seen.x < 0.0 or seen.x > 1.0 or seen.y >= _numbers.tall_top:
 		return shot

@@ -21,7 +21,7 @@ enum Phase {
 ## Di quanto si prova ad avvicinarlo di meno, se uscirebbe dall'inquadratura.
 const STEP: float = 0.2
 ## Di quanti gradi per volta la camera guarda più in su, e stringe.
-const TILT_STEP: float = 0.5
+const TILT_STEP: float = 0.25
 const TURN_STEP: float = 2.0
 const LENS_STEP: float = 1.0
 
@@ -154,8 +154,9 @@ func _aimed_at(who: int) -> DuelShot:
 	var most_up: float = config.alarm_tilt_most + stage.boss_figure().body().alarm_tilt_more
 	while more < most_up and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
 		var up: DuelShot = _looking_up(who, minf(more + TILT_STEP, most_up), around)
-		# Più su del solito solo se gli occhi uscirebbero in alto, e finché non scendono sotto al menu.
-		if more >= config.alarm_tilt_most and (_fits(shot, _most, 1.0) or (_clears_call(shot) and not _clears_call(up))):
+		# Più su del solito solo se gli occhi uscirebbero in alto. E si ferma prima che scendano sotto al menu.
+		var sinks: bool = _clears_call(shot) and not _clears_call(up)
+		if (more >= config.alarm_tilt_most and (sinks or _fits(shot, _most, 1.0))) or (sinks and _fits(shot, _most, 1.0)):
 			break
 		more = minf(more + TILT_STEP, most_up)
 		shot = up

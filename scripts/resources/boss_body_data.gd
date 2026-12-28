@@ -41,9 +41,14 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
-## Quanto è alta la cima della testa, per ogni corpo che ha (unità), se è così alta che la camera deve farle
-## posto: guarda più in su e si allarga (numeri tall_* di duel_stage.tres). 0 o vuoto = non serve.
-@export var crowns: PackedFloat32Array = PackedFloat32Array()
+## Dove arriva la cima della testa, per ogni corpo che ha, se è così alta che la camera deve farle posto (guarda
+## più in su e si allarga: numeri tall_* di duel_stage.tres): x = altezza, y = quanto sta verso chi guarda
+## (unità). Zero o vuoto = non serve.
+@export var crowns: PackedVector2Array = PackedVector2Array()
+## Quanto sono grandi i suoi occhi rispetto a quelli de L'ultimo domatore: è lo spazio che barre e menu gli lasciano.
+@export var eyes_size: float = 1.0
+## Quanto più in alto arriva mentre colpisce e si ricompone.
+@export var crown_striking: float = 0.0
 ## Nell'allarme, di quanti gradi in più la camera può guardare in su per lui (alarm_tilt_most di duel_stage.tres): così
 ## chi ha la testa alta si fa sotto lo stesso.
 @export var alarm_tilt_more: float = 0.0

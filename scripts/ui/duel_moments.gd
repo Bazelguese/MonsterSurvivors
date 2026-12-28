@@ -37,6 +37,8 @@ func enter() -> void:
 	_entering = true
 	var eyes: DuelShot = config.eyes_shot.duplicate() as DuelShot
 	eyes.look_at = stage.eyes_point()
+	stage.boss_figure().meet_view(eyes.eye())
+	eyes.look_at = stage.eyes_point()
 	stage.camera().go(eyes, 0.0, 1.0)
 	stage.camera().advance(0.0)
 	stage.curtain_opened.emit(config.curtain_seconds)

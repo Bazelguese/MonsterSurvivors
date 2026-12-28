@@ -101,6 +101,17 @@ func _look_back(_seconds: float) -> void:
 	_last_view = view
 
 
+func meet_view(eye: Vector3) -> void:
+	_choir.see_from(eye)
+	_choir.face_viewer()
+	var left: float = fighter.settle_seconds
+	while left > 0.0:
+		_choir.advance(0.05)
+		left -= 0.05
+	var here: Vector3 = to_local(eye)
+	_last_view = atan2(here.x, here.z)
+
+
 # Vero se ha nel mirino qualcuno: lo ha scelto, gli sta addosso, lo colpisce.
 func _is_aiming() -> bool:
 	return _has_target and (_pointing > 0.0 or is_poised() or is_striking() or not _watches)
