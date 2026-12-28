@@ -298,11 +298,11 @@ func note(i: int) -> String:
 				elif not parts.has(ALONE):
 					parts.append(ALONE)
 			Duel.GHOST:
-				parts.append("fantasma %s" % amount if _is_due(i, numbers) else "poi un fantasma")
+				parts.append("fantasma %s" % amount if _is_due(i, numbers) else "poi fantasma")
 			Duel.GAMBLE:
 				parts.append("da %d a %d" % [duel.base_strike(i) + added(i), duel.base_strike(i, 1.0) + added(i)])
 			Duel.TIRED:
-				parts.append("+%s, non interviene" % amount)
+				parts.append("+%s, non difende" % amount)
 			Duel.STREAK:
 				parts.append("+%d di fila" % roundi(numbers.duel_amount * mini(_streak(i), numbers.duel_count)))
 			Duel.CHARGE:

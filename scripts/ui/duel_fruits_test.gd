@@ -474,7 +474,7 @@ func _check_gamble() -> void:
 func _check_tired() -> void:
 	_play([_full(FURETTO, ["mangostanco"], [_strike(_fire)]), _plain(TALPA, [_strike(_fire)])])
 	_same(_card(0, 0), 30, "Mangostanco: +20")
-	_check(_said(0, 0).contains("non interviene"), "e la carta dice il prezzo: %s" % _said(0, 0))
+	_check(_said(0, 0).contains("non difende"), "e la carta dice il prezzo: %s" % _said(0, 0))
 	_act(0, 0)
 	_to_attack()
 	_same([_duel._help.can(0), _duel._help.can(1)], [false, true], "in quel turno non può intervenire")
