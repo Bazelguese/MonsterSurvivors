@@ -6922,4 +6922,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Misurato** nel duello: tabella in `DESIGN.md`.
 - **Tre partite automatiche intere** nella brughiera, una per classe, coi mostri nuovi: tutte vinte (duello in 4, 6 e 11 giri), nessun errore. Senza mappa e con gli stessi nemici l'orda dà le impronte del ramo principale.
 - **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
+- **Aperto**: coniglio e lombrico, stadio 3, hanno un disegno nuovo nella PR 222 (scheletri), non ancora unita: quando arriva vanno rimisurati muso (`face_rect`), sella (`saddle_point`) e passo di corsa, e rilanciate `test_enamel`, `test_saddle`, `test_field_bones` e `test_duel_bones` per quelle due linee.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
