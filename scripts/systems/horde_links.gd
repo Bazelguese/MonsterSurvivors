@@ -394,6 +394,7 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.burn_growth_steps = attack.burn_growth_steps
 	along.focus_back = attack.focus_back
 	along.fallen_feed = attack.fallen_feed
+	along.reap = attack.reap
 	along.eats_burn = attack.eats_burn
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null

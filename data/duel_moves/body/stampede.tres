@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/stampede_hit.tres" id="hit"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 39
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 1
+act = 1
+text = "Se il boss è a terra gli corre sopra e l'azione torna: una volta sola per ogni caduta."
+note = "col boss a terra l'azione torna, una volta per caduta"
+damage = 22.0
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 4
+hit_beats = PackedFloat32Array(0.11, 0.22, 0.34)

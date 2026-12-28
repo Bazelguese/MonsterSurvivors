@@ -42,6 +42,13 @@ enum Kind {
 	KEEP_NOTCHES,  ## la prossima mossa di chi la lancia usa le tacche senza spenderle
 	LATCH,  ## chi la lancia resta attaccato al boss nel suo turno: tutti i suoi attacchi fanno amount in meno, e lui non interviene
 	FEED,  ## se il boss era a terra al lancio, amount di vita a chi sta peggio fra chi la lancia e il domatore
+	PASS_STATE,  ## le prossime count mosse dei compagni che colpiscono lasciano anche tick_state (tick_amount)
+	HONE,  ## la prossima mossa che colpisce del compagno scelto non sente la resistenza del boss
+	GIVE_ACTION,  ## se il boss era a terra al lancio questa mossa non costa un'azione: una volta per caduta
+	HEAL_THINGS,  ## amount di vita a chi sta peggio per ogni cosa diversa in campo, fino a maximum cose
+	DRAIN,  ## se il boss è corrotto smette di esserlo, e il domatore recupera amount
+	SPRING_TRAPS,  ## tutte le trappole in campo scattano subito
+	SWAP_OUT,  ## finita l'azione chi la lancia va in riserva, ed entra chi si è scelto
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -86,6 +93,8 @@ enum Kind {
 @export_group("Trappole")
 ## Agisce sempre, anche se un'altra trappola è già scattata.
 @export var always: bool = false
+## Scatta una volta per turno del boss, al suo primo attacco; count = per quanti turni.
+@export var each_turn: bool = false
 ## Ferma l'attacco (se il boss non è in guardia).
 @export var stops: bool = false
 ## Dopo lo scatto si riapre per il turno dopo con questo danno, senza fermare.
@@ -109,4 +118,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER]
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE]

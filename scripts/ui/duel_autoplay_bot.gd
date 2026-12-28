@@ -335,12 +335,14 @@ func _choose_order() -> void:
 	for k: int in _order_rows.size():
 		var row: DuelOrders.Row = _order_rows[k]
 		# Si passa al boss solo quando i mostri hanno finito.
-		if not row.usable or (row.order == null and _can_act > 0):
+		# Chi entra dopo una mossa che fa uscire (Hit and Run) non è un ordine: le righe non ne hanno uno.
+		var enters: bool = row.entrant >= 0 and _order_rows[-1].goes_back
+		if not row.usable or (row.order == null and _can_act > 0 and not enters):
 			continue
 		var score: int = 1
 		if row.goes_back:
 			score = 0
-		elif row.entrant >= 0 and row.order.kind == DuelOrderData.Kind.SWAP and _order_rows[-1].goes_back:
+		elif enters:
 			# Chi entra: chi ha più vita.
 			score = 1 + roundi(_duel._bench.seats[row.entrant].life)
 		elif row.order != null:

@@ -189,6 +189,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var gesture: Gesture = Gesture.NONE
 ## La parte del corpo (solo per le mosse del catalogo del corpo).
 @export var body_part: BodyPart = BodyPart.NONE
+## Un'altra parte che basta avere al posto di quella (Hit and Run: zampe o ali).
+@export var other_body_part: BodyPart = BodyPart.NONE
 ## Fisica o magica (vedi DamageClass): conta quando la mossa la usa un élite
 ## o il boss contro un mostro.
 @export var damage_class: DamageClass = DamageClass.AUTO
@@ -1062,6 +1064,42 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## TRAP che si riapre (reopen_seconds): quante volte scatta in tutto (0 = finché dura).
 @export var trap_springs: int = 0
 
+@export_group("Mosse a due scheletri")
+## Pass the Torch: la fiamma che passa. La prossima mossa che ferisce di un altro mostro
+## lascia anche lo stato del suo elemento (la bruciatura), forte flame_share volte;
+## vale per tante mosse (0 = non passa niente).
+@export var flame_uses: int = 0
+@export var flame_share: float = 1.0
+## Whetstone: affila i compagni in piedi più vicini (quanti: 0 = nessuno), o chi la usa
+## con sharpen_self. Per duration secondi i loro colpi fanno danno pieno a chi resiste.
+@export var sharpen_count: int = 0
+@export var sharpen_self: bool = false
+## Raccoglie qualcosa da chi colpisce: chi è già a terra (Stampede), chi sta sopra una
+## cosa della squadra (Taproot), chi è corrotto, che smette di esserlo (Bloodletting).
+## Ognuno vale reap_each, fino a reap_max per lancio.
+enum Reap { NONE, FALLEN, OVER_THINGS, CORRUPTED }
+@export var reaps: Reap = Reap.NONE
+@export var reap_each: float = 0.0
+@export var reap_max: float = 0.0
+## Cosa ne fa. HASTE: tanta corsa e velocità d'attacco in più per duration secondi, a
+## tutti (domatore compreso) o ai mostri. HEAL: tanta vita massima a chi sta peggio, al
+## domatore, o al mostro ferito peggio.
+enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER }
+@export var reap_gift: ReapGift = ReapGift.HASTE_ALL
+## Live Wire: l'area che resta non ferisce e non segna: a chi ci passa lascia lo stato,
+## una volta sola a testa.
+@export var ground_state_only: bool = false
+## Flotsam: le cose della squadra che tocca la seguono e si fermano in fondo; con
+## carries_home tornano dal domatore.
+@export var carries_things: bool = false
+@export var carries_home: bool = false
+## Hit and Run: dopo il colpo chi la usa va in riserva, e al suo posto entra un compagno.
+## swap_boost: la prima mossa di chi entra vale tanto di più (0.4 = +40%);
+## swap_recharge_times: quante volte più lunga è la ricarica del cambio.
+@export var swaps_out: bool = false
+@export var swap_boost: float = 0.0
+@export var swap_recharge_times: float = 1.0
+
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
@@ -1126,6 +1164,8 @@ func stage_factor(stage: int) -> float:
 func element_in(monster: MonsterData, stage: int) -> TypeData:
 	if move_kind == MoveKind.BODY and monster != null:
 		var part_type: TypeData = monster.body_part_type(stage, body_part)
+		if part_type == null and other_body_part != BodyPart.NONE:
+			part_type = monster.body_part_type(stage, other_body_part)
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
@@ -1150,6 +1190,16 @@ func fitted_to(monster: MonsterData, stage: int) -> TechniqueData:
 	copy.type = element
 	copy.effect = way
 	return copy
+
+
+## Se fa danno ai nemici, adesso o dopo (Pass the Torch: solo queste portano la fiamma).
+func hurts() -> bool:
+	return (damage > 0.0 or damage_per_second > 0.0) and effect != Effect.SHIELD
+
+
+## Se affila qualcuno.
+func sharpens() -> bool:
+	return sharpen_self or sharpen_count > 0
 
 
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto

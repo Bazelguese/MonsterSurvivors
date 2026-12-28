@@ -286,6 +286,8 @@ config = ExtResource("settings_data")
 [connection signal="intervention_struck" from="DuelSystem" to="Sounds" method="on_duel_intervention_struck"]
 [connection signal="soak_changed" from="DuelSystem" to="Ui/DuelHud" method="on_soak_changed"]
 [connection signal="cheer_changed" from="DuelSystem" to="Ui/DuelHud" method="on_cheer_changed"]
+[connection signal="honed_changed" from="DuelSystem" to="Ui/DuelHud" method="on_honed_changed"]
+[connection signal="swap_played" from="DuelSystem" to="DuelStage" method="on_swap_played"]
 [connection signal="trap_told" from="DuelSystem" to="Ui/DuelHud" method="on_trap_told"]
 [connection signal="soak_changed" from="DuelSystem" to="DuelStage" method="on_soak_changed"]
 [connection signal="fighter_paid" from="DuelSystem" to="Ui/DuelHud" method="on_fighter_paid"]

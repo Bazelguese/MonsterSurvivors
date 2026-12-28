@@ -36,8 +36,8 @@ const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 74
-const CATALOG_EXISTING: int = 74
+const CATALOG_TOTAL: int = 82
+const CATALOG_EXISTING: int = 82
 ## Mosse che dal passo N7 nessuna delle 8 linee impara: aspettano i mostri che verranno.
 const WAITING: Array[String] = ["lightning/thunderhead.tres", "metal/bayonet_charge.tres", "metal/coup_de_grace.tres"]
 const SIGNATURE_TOTAL: int = 16
@@ -171,14 +171,18 @@ func _check_catalog(data: MonsterData, entry: MoveEntry) -> void:
 			_check(who, "catalogo di un suo elemento (%s), gesto di quell'elemento (%s)" % [element.display_name, GESTURE_NAMES[move.gesture]], data.elements().has(element) and move.gesture != TechniqueData.Gesture.NONE and element.gestures.has(move.gesture) and move.body_part == TechniqueData.BodyPart.NONE, "gesti di %s: %s" % [element.display_name, _gesture_list(element)])
 		TechniqueData.MoveKind.BODY:
 			_check(who, "nella cartella del catalogo del corpo (%s/)" % BODY_FOLDER, file.get_base_dir() == BODY_FOLDER, file)
-			var stage: int = _first_stage_with(data, move.body_part)
-			var part_type: TypeData = null if stage == -1 else _part_at(data, stage, move.body_part).type
-			_check(who, "catalogo del corpo (%s, gesto %s): il mostro ha la parte" % [PART_NAMES[move.body_part], GESTURE_NAMES[move.gesture]], move.body_part != TechniqueData.BodyPart.NONE and move.gesture != TechniqueData.Gesture.NONE and stage != -1 and data.elements().has(part_type), "dallo stadio %d, %s" % [stage + 1, part_type.display_name if part_type != null else "-"])
+			# Qualche mossa si accontenta di un'altra parte (Hit and Run: zampe o ali).
+			var part_kind: TechniqueData.BodyPart = move.body_part
+			if move.other_body_part != TechniqueData.BodyPart.NONE and _first_stage_with(data, part_kind) == -1:
+				part_kind = move.other_body_part
+			var stage: int = _first_stage_with(data, part_kind)
+			var part_type: TypeData = null if stage == -1 else _part_at(data, stage, part_kind).type
+			_check(who, "catalogo del corpo (%s, gesto %s): il mostro ha la parte" % [PART_NAMES[part_kind], GESTURE_NAMES[move.gesture]], move.body_part != TechniqueData.BodyPart.NONE and move.gesture != TechniqueData.Gesture.NONE and stage != -1 and data.elements().has(part_type), "dallo stadio %d, %s" % [stage + 1, part_type.display_name if part_type != null else "-"])
 			# L'elemento viene dalla parte del corpo, a ogni stadio in cui c'è.
 			var follows: bool = stage != -1
 			var seen: PackedStringArray = PackedStringArray()
 			for k: int in range(maxi(stage, 0), data.stages.size()):
-				var part: BodyPartData = _part_at(data, k, move.body_part)
+				var part: BodyPartData = _part_at(data, k, part_kind)
 				if part == null:
 					continue
 				var element: TypeData = move.element_in(data, k)
