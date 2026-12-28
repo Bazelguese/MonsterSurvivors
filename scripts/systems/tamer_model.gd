@@ -78,6 +78,11 @@ var _seat_speed: float = 0.0
 var _ride_beat: float = -1.0
 # Quanto è grande in sella (0 = come dice la configurazione).
 var _rides_as: float = 0.0
+# Sceso dalla sella: quanto è ancora in alto, e quanto in fretta va giù.
+var _landing: float = 0.0
+var _landing_speed: float = 0.0
+## Quanto pesa chi scende.
+const LANDING_PULL: float = 42.0
 var _flash: float = 0.0
 var _hit_rest: float = 0.0
 var _terrain: TerrainData
@@ -228,6 +233,10 @@ func _process(delta: float) -> void:
 		_player.seek(_ride_beat * _player.current_animation_length, true)
 	rotation.y = rotate_toward(rotation.y, _facing, deg_to_rad(config.turn_degrees_per_second) * step)
 	if step > 0.0:
+		if _landing > 0.0 and not _seated:
+			_landing_speed += LANDING_PULL * step
+			_landing = maxf(_landing - _landing_speed * step, 0.0)
+			_sit(Vector3(position.x, _landing, position.z))
 		if _seated:
 			_seat_speed += (-_seat_loose * config.seated_spring - _seat_speed * config.seated_brake) * step
 			_seat_loose = clampf(_seat_loose + _seat_speed * step, -config.seated_loose, config.seated_loose)
@@ -281,8 +290,9 @@ func on_seat_changed(seat: Transform3D, side: float) -> void:
 			_model.basis = Basis.IDENTITY
 			_cloth.down = Vector3.DOWN
 			_cloth.seat(false)
-			_sit(Vector3.ZERO)
+			_sit(Vector3.UP * _landing)
 		return
+	_landing = 0.0
 	if not was:
 		_seat_loose = 0.0
 		_seat_speed = 0.0
@@ -309,6 +319,12 @@ func ride_along(beat: float) -> void:
 ## In sella è grande così, invece che seated_size (0 = quello): sulla Bardatura ci sta intero.
 func ride_as(size: float) -> void:
 	_rides_as = size
+
+
+## Appena sceso, da quell'altezza: tocca terra in un attimo, e intanto si muove già.
+func land_from(height: float) -> void:
+	_landing = height
+	_landing_speed = 0.0
 
 
 ## Quanto è grande in sella.

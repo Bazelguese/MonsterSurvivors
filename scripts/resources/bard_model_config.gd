@@ -76,6 +76,26 @@ extends Resource
 ## In quanti secondi le crepe si spengono (o si accendono) quando lo spirito esce (o rientra).
 @export var settle_seconds: float = 0.5
 
+@export_group("La trasformazione")
+## Il ferro: in quanti secondi si chiude sulla bestia una volta saliti.
+@export var close_seconds: float = 0.42
+## La bestia sale da sotto terra e solleva il domatore: da quanto in basso, e in quanti secondi.
+@export var surge_depth: float = 1.3
+@export var surge_seconds: float = 0.3
+## Quanto si accende in quel momento, e in quanti secondi si calma.
+@export_range(0.0, 1.0) var flash: float = 0.5
+@export var flash_seconds: float = 0.4
+## I pezzi che cadono: quanto restano a terra, in quanto spariscono, quanto pesano e quanto rimbalzano.
+@export var fall_seconds: float = 0.85
+@export var fall_fade: float = 0.35
+@export var fall_gravity: float = 17.0
+@export_range(0.0, 1.0) var fall_bounce: float = 0.34
+## Entrando in una roccaforte a slancio pieno volano avanti: quanto veloci.
+@export var throw_speed: float = 13.0
+## La luce che corre fra il mostro e la bestia: quante scintille, in quanti secondi.
+@export var spark_count: int = 34
+@export var spark_seconds: float = 0.34
+
 @export_group("Nella partita")
 ## Il segno di ogni elemento, e quello di quando non se ne sa uno.
 @export var signs: Array[BardSignData] = []

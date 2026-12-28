@@ -8,7 +8,7 @@ EXT = [
     ("PackedScene", "res://scenes/main.tscn", "main"), ("Resource", "res://data/terrain/moor.tres", "moor"),
     ("Resource", "res://data/config/moor_arena.tres", "arena"), ("Resource", "res://data/config/zones_spike.tres", "zones"),
     ("Resource", "res://data/config/zones_monster_levels.tres", "levels"), ("Resource", "res://data/waves/moor.tres", "wave"),
-    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"), ("Script", "res://scripts/zones_spike/zones_bard.gd", "s_bard"), ("PackedScene", "res://scenes/bard_model.tscn", "bard_model"),
+    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"), ("Script", "res://scripts/zones_spike/zones_bard.gd", "s_bard"), ("PackedScene", "res://scenes/bard_model.tscn", "bard_model"), ("Resource", "res://data/sounds/bard_melt.tres", "bard_melt"), ("Resource", "res://data/sounds/bard_close.tres", "bard_close"), ("Resource", "res://data/sounds/bard_fall.tres", "bard_fall"), ("Resource", "res://data/sounds/bard_hoof.tres", "bard_hoof"),
     ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
@@ -305,6 +305,15 @@ alighted ZonesBard Tamer on_alighted
 stood_aside ZonesBard Tamer on_stood_aside
 turn_changed CameraRig ZonesBard on_turn_changed
 steed_changed ZonesBard Squad on_steed_changed
+steed_ready ZonesBard Squad on_steed_ready
+climb_changed ZonesRide Squad on_climb_changed
+climb_changed ZonesRide ZonesBard on_climb_changed
+charged ZonesRide ZonesBard on_charged
+steed_lit Squad ZonesBard on_steed_lit
+staged_changed ZonesEntrance ZonesBard on_staged_changed
+staged_changed EvolutionScene ZonesBard on_staged_changed
+run_ended RunSystem ZonesBard on_run_ended
+sound_wanted ZonesBard Sounds play
 steed_entered Squad ZonesBard on_steed_entered
 mounted_changed ZonesRide ZonesBard on_mounted_changed
 momentum_changed ZonesRide ZonesBard on_momentum_changed
@@ -1042,7 +1051,7 @@ out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResourc
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
-out.append('[node name="ZonesBard" type="Node3D" parent="."]\nscript = ExtResource("s_bard")\nmodel_scene = ExtResource("bard_model")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesBard" type="Node3D" parent="."]\nscript = ExtResource("s_bard")\nmodel_scene = ExtResource("bard_model")\nterrain = ExtResource("moor")\nmelt_sound = ExtResource("bard_melt")\nclose_sound = ExtResource("bard_close")\nfall_sound = ExtResource("bard_fall")\nhoof_sound = ExtResource("bard_hoof")\n')
 out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource("s_day")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesRoads" type="Node" parent="."]\nscript = ExtResource("s_roads")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResource("s_trail")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\n')

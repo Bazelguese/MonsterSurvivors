@@ -1120,6 +1120,9 @@ func _process(delta: float) -> void:
 			continue
 		if _inborn.carry(i):
 			continue
+		if i == _coming and i != _ridden and _held[i] == 0 and _gather_left <= 0.0:
+			_come(i, data, sim_delta)
+			continue
 		if i == _ridden and _held[i] == 0 and _gather_left <= 0.0:
 			_carry(i, data, sim_delta)
 			if _rider_fights:
@@ -1246,6 +1249,8 @@ func _process(delta: float) -> void:
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	_settle_inside()
+	if sim_delta > 0.0:
+		_show_melt(delta)
 	_update_storms(sim_delta)
 	_update_dirt(sim_delta)
 	_tamer_before = _tamer_pos
@@ -1516,7 +1521,89 @@ var _leaving: Dictionary[int, Vector2] = {}
 ## in_the_way = è fuori, ma sta ancora nello stesso posto della bestia: è lui che si deve vedere.
 signal steed_entered(monster: int, in_the_way: bool)
 
+## Il mostro si è sciolto in luce ed è corso dentro la bestia, o ne è uscito: da dove a dove.
+signal steed_lit(monster: int, from: Vector2, to: Vector2)
+
+## Chi deve entrare corre dal domatore al massimo così in fretta, e si scioglie in questa parte finale della salita.
+const COMING_SPEED: float = 24.0
+const MELT_SHARE: float = 0.45
+## In quanti secondi veri si ricompone chi esce, e quanto è acceso mentre è di luce.
+const MELT_BACK: float = 0.3
+const MELT_LIGHT: float = 5.0
+## Se la luce ha meno strada di così non si vede correre.
+const LIGHT_FROM: float = 0.6
+
+# Chi sta correndo a farsi cavalcare (-1 = nessuno), fra quanto deve esserci, e quanto ognuno è di luce (0-1).
+var _coming: int = -1
+var _coming_left: float = 0.0
+var _coming_seconds: float = 1.0
+var _melt: Dictionary[int, float] = {}
+
+
+## Da collegare al segnale climb_changed della sella: con la Bardatura il mostro corre dal domatore e si scioglie.
+func on_climb_changed(monster: int, seconds: float) -> void:
+	_coming = monster if _steed_ready else -1
+	_coming_left = seconds
+	_coming_seconds = maxf(seconds, 0.01)
+
+
+## Da collegare al segnale steed_ready della Bardatura: si cavalca lei, non il disegno.
+func on_steed_ready(ready: bool) -> void:
+	_steed_ready = ready
+	if not ready:
+		_coming = -1
+
+
+func _come(i: int, data: MonsterData, sim_delta: float) -> void:
+	_cancel_sit_leap(i)
+	_cancel_obstacle_leap(i)
+	if _lure_left[i] > 0.0:
+		_end_lure(i)
+	_coming_left = maxf(_coming_left - sim_delta, 0.0)
+	# Arriva un po' prima della fine: gli ultimi attimi è già luce.
+	var left: float = maxf(_coming_left - _coming_seconds * MELT_SHARE * 0.5, 0.02)
+	var speed: float = minf(_offsets[i].length() / left, COMING_SPEED)
+	_offsets[i] = _offsets[i].move_toward(Vector2.ZERO, speed * sim_delta)
+	var world: Vector2 = _free_place(_tamer_pos + _offsets[i], _floats(i))
+	_place_view(i, world)
+	_set_underground(i, false, world)
+	var step: Vector2 = world - _world_positions[i]
+	if absf(step.dot(_screen_right)) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (step.dot(_screen_right) > 0.0) != _faces_right(i)
+	_animate(i, data, step, sim_delta)
+	_world_positions[i] = world
+	_melt[i] = clampf(1.0 - _coming_left / (_coming_seconds * MELT_SHARE), 0.0, 1.0)
+
+
+# Chi è di luce: acceso del suo colore, più stretto e più alto. Chi non sta andando dalla bestia si ricompone.
+func _show_melt(delta: float) -> void:
+	for i: int in _melt.keys():
+		if i != _coming:
+			_melt[i] = maxf(_melt[i] - delta / MELT_BACK, 0.0)
+		var share: float = _melt[i]
+		if share <= 0.0 or _is_down(i) or _is_out(i):
+			_melt.erase(i)
+			if not _is_down(i):
+				_view_sprites[i].modulate = Color.WHITE
+			continue
+		var tone: Color = monsters[i].primary_type.color
+		_view_sprites[i].modulate = Color.WHITE.lerp(Color(1.0 + tone.r * MELT_LIGHT, 1.0 + tone.g * MELT_LIGHT, 1.0 + tone.b * MELT_LIGHT), share)
+		_view_sprites[i].scale *= Vector3(1.0 - 0.8 * share * share, 1.0 + 0.35 * share, 1.0)
+		if _bones_of(i) != null:
+			_bones[i].follow(_shadow_look(i))
+
+
+# Chi esce dalla bestia si ricompone di fianco, dalla sua parte.
+func _step_out(i: int) -> void:
+	_offsets[i] = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (1.3 + monsters[i].radius)
+	_world_positions[i] = _free_place(_tamer_pos + _offsets[i], _floats(i))
+	_offsets[i] = _world_positions[i] - _tamer_pos
+	_waypoints[i] = _offsets[i]
+	_place_view(i, _world_positions[i])
+
+
 # C'è la bestia sotto il domatore, e chi c'è dentro (-1 = nessuno).
+var _steed_ready: bool = false
 var _steed: bool = false
 var _in_steed: int = -1
 var _in_the_way: bool = false
@@ -1550,12 +1637,26 @@ func _settle_inside() -> void:
 	_in_the_way = blocked
 	var was: int = _in_steed
 	_in_steed = now
+	if was >= 0 and was != now and not _is_out(was) and not _is_down(was) and was != _actor:
+		if was != _ridden:
+			_step_out(was)
+		_melt[was] = 1.0
+		_tell_light(was, _tamer_pos, _world_positions[was])
+	if now >= 0:
+		_melt.erase(now)
+		_view_sprites[now].modulate = Color.WHITE
+		_tell_light(now, _world_positions[now], _tamer_pos)
 	if was >= 0 and was != now:
 		_views[was].visible = not _is_out(was) and _arriving[was] == 0 and _underground[was] == 0 and was != _actor
 	if now >= 0:
 		_set_underground(now, false, _world_positions[now], true)
 		_views[now].visible = false
 	steed_entered.emit(now, blocked)
+
+
+func _tell_light(i: int, from: Vector2, to: Vector2) -> void:
+	if from.distance_to(to) > LIGHT_FROM:
+		steed_lit.emit(i, from, to)
 
 
 # Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.

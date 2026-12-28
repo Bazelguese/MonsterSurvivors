@@ -1118,6 +1118,65 @@ def altar_rise():
     return finish(room(total + place(2.5, thud, 1.76) * 1.1, size=1.4, mix=0.25, tail=0.6), fade=0.3)
 
 
+def clang(length, freqs, decay, seed, bright=5200.0):
+    """Un pezzo di ferro che batte: poche note stonate e un colpo secco davanti."""
+    t = seconds(length)
+    rng = np.random.default_rng(seed)
+    x = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t / (decay * (420.0 / f) ** 0.45)) / (k + 1) ** 0.6 for k, f in enumerate(freqs))
+    return x * 0.5 + bandpass(noise(t.size, seed + 1), 900.0, bright) * envelope(t, 0.001, 0.014) * 1.3
+
+
+def bard_melt():
+    """Bardatura: il mostro si scioglie in luce, un soffio che sale mentre il ferro si alza da terra."""
+    t = seconds(0.62)
+    up = swell(t, 0.52, 2.2)
+    air = bandpass(noise(t.size, 1101), 500.0, 2600.0) * up * 0.55
+    hum = sum(sine(glide(t, f, f * 1.9)) * g for f, g in ((130.0, 0.5), (196.0, 0.32), (393.0, 0.16))) * up
+    total = air + hum
+    # Le piastre che si staccano dalla terra, piano.
+    for k, at in enumerate((0.03, 0.10, 0.19, 0.27, 0.36, 0.43)):
+        total += place((total.size + 0.5) / RATE, clang(0.16, (310.0 + 47 * k, 742.0 + 61 * k, 1390.0 + 90 * k), 0.05, 1110 + 3 * k) * (0.10 + 0.02 * k), at)
+    return finish(room(total, size=0.8, mix=0.2, tail=0.25), fade=0.08)
+
+
+def bard_close():
+    """Bardatura: il ferro si chiude sulla bestia, dagli zoccoli in su, e per ultima la testiera."""
+    total = np.zeros(seconds(1.15).size)
+    for k, at in enumerate((0.10, 0.145, 0.185, 0.22, 0.255, 0.285, 0.315)):
+        total += place((total.size + 0.5) / RATE, clang(0.3, (196.0 + 21 * k, 471.0 + 38 * k, 903.0 + 70 * k, 1610.0 + 85 * k), 0.07, 1130 + 3 * k) * (0.34 + 0.05 * k), at)
+    # La testiera: il colpo grosso, con sotto il peso della bestia che si posa.
+    total += place((total.size + 0.5) / RATE, clang(0.75, (147.0, 349.0, 662.0, 1187.0, 1975.0), 0.17, 1160) * 1.0, 0.40)
+    thud_t = seconds(0.45)
+    total += place((total.size + 0.5) / RATE, sine(glide(thud_t, 96.0, 44.0)) * envelope(thud_t, 0.003, 0.13) * 0.95, 0.385)
+    # E chi c'è dentro che prende fiato.
+    t = seconds(0.6)
+    total += place((total.size + 0.5) / RATE, bandpass(noise(t.size, 1170), 180.0, 900.0) * swell(t, 0.2, 1.6) * 0.30, 0.0)
+    return finish(room(total, size=1.0, mix=0.2, tail=0.4), fade=0.12)
+
+
+def bard_fall():
+    """Bardatura: i pezzi di ferro cadono a terra, rimbalzano e si fermano."""
+    total = np.zeros(seconds(1.3).size)
+    rng = np.random.default_rng(1180)
+    for k in range(17):
+        # Fitti all'inizio, poi gli ultimi rimbalzi.
+        at = 0.10 + 0.85 * (k / 17) ** 1.7 + rng.uniform(0, 0.03)
+        f = rng.uniform(170.0, 420.0)
+        total += place((total.size + 0.5) / RATE, clang(0.26, (f, f * 2.37, f * 4.61, f * 7.9), rng.uniform(0.03, 0.08), 1181 + 3 * k) * rng.uniform(0.35, 0.8) * (1 - k / 21), at)
+    t = seconds(0.35)
+    total += place((total.size + 0.5) / RATE, lowpass(noise(t.size, 1240), 320.0) * envelope(t, 0.004, 0.09) * 1.1, 0.12)
+    return finish(room(total, size=0.9, mix=0.18, tail=0.3), fade=0.12)
+
+
+def bard_hoof():
+    """Bardatura: uno zoccolo di ferro sulla terra, corto e pesante."""
+    t = seconds(0.2)
+    thump = sine(glide(t, 128.0, 58.0)) * envelope(t, 0.002, 0.045)
+    dirt = lowpass(noise(t.size, 1250), 900.0) * envelope(t, 0.002, 0.03) * 0.9
+    iron = clang(0.2, (384.0, 911.0, 1720.0), 0.022, 1252, 3600.0) * 0.26
+    return finish(thump + dirt + iron, fade=0.03)
+
+
 def relic_shown():
     """Brughiera, il cimelio compare sull'altare: un soffio che sale, poi una nota vecchia e
     calda che resta sospesa."""
@@ -1429,6 +1488,10 @@ SOUNDS = {
     "lair_plant": lair_plant,
     "altar_rise": altar_rise,
     "relic_shown": relic_shown,
+    "bard_melt": bard_melt,
+    "bard_close": bard_close,
+    "bard_fall": bard_fall,
+    "bard_hoof": bard_hoof,
     "moor_fire": moor_fire,
     "bell_toll": bell_toll,
     "thunder_far": thunder_far,

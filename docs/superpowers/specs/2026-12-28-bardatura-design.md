@@ -1,6 +1,6 @@
 # La Bardatura: progetto
 
-**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28.** Visto, Davide ha chiesto di migliorare il modello e di fare **spirito e pezzi come modelli separati, "che funzionano assieme ma anche no"**: rifatto lo stesso giorno (sezione "Due modelli", `docs/bozze/bardatura/tavola_due_modelli.jpg`), approvato ("Modelli ok, fai BD3"). **BD3, nella brughiera, è fatto il 2026-12-28** (sezione "BD3, come è fatto"), aspetta il suo giudizio. Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, approvato ("Corpo ok, fai BD2")** (`docs/bozze/bardatura/tavola.jpg`). **BD2, i movimenti, è fatto il 2026-12-28.** Visto, Davide ha chiesto di migliorare il modello e di fare **spirito e pezzi come modelli separati, "che funzionano assieme ma anche no"**: rifatto lo stesso giorno (sezione "Due modelli", `docs/bozze/bardatura/tavola_due_modelli.jpg`), approvato ("Modelli ok, fai BD3"). **BD3, nella brughiera, è fatto il 2026-12-28**, approvato ("Si gioca bene, fai BD4"). **BD4, la trasformazione e i suoni, è fatto il 2026-12-28** (sezioni "come è fatto"), aspetta il suo giudizio. Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
@@ -113,6 +113,13 @@ Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle co
 - **F5** (debug) passa dalla Bardatura alla sella di prima e viceversa, anche in corsa.
 - Arriva anche nella prova da soli e nella notte nel Bosco, che ereditano la brughiera. **La Terra intatta (tasto J) ha ancora la sella di prima.**
 
+## BD4, come è fatto
+- **Si sale:** il mostro corre dal domatore e negli ultimi attimi diventa luce; intanto i 57 pezzi del ferro si alzano da terra e gli girano attorno (`BardPieces`: è lo stesso ferro, diviso dove i triangoli non si toccano). Saliti, la bestia esce ardente da sotto terra e solleva il domatore, e i pezzi le si chiudono addosso dagli zoccoli in su, la testiera per ultima. Sale dal terreno invece di far saltare lui: niente salti in sella.
+- **Si scende:** il ferro cade con la velocità che aveva, rimbalza e sparisce in poco più di un secondo; la luce corre di fianco, dove il mostro si ricompone.
+- **In corsa** cambia solo chi c'è dentro: vampata, colore e segno nuovi, il ferro resta addosso.
+- **Roccaforte a slancio pieno:** i pezzi volano avanti con l'onda. **KO:** cadono e lui resta steso. **Annullata:** ricadono. **Scene e fine partita:** niente in giro.
+- **Suoni** (`bard_melt`, `bard_close`, `bard_fall`, `bard_hoof`): gli zoccoli battono quando nel movimento toccano terra, quattro colpi al galoppo e due al trotto.
+
 ## Suoni
 Quattro, fatti dal forno dei suoni: il mostro che si scioglie, il ferro che si chiude, il galoppo (zoccoli di ferro, col passo vero), i pezzi che cadono. Li giudica Davide.
 
@@ -134,7 +141,7 @@ Uno alla volta. Dopo ognuno un video o una partita, e il giudizio di Davide.
 - **BD4, la trasformazione e i suoni.** Salire, scendere, cambiare, carica, KO. *Viene voglia di rifarlo?*
 - **BD5, prova generale.** Partite automatiche intere, tutti i set del guardaroba in sella, tutte le ore del giorno, gli fps sul PC di Davide.
 
-Fino al sì su BD3 il tutto resta sul ramo di lavoro. I mostri nelle altre scene non cambiano.
+Fino al sì di Davide il tutto resta sul ramo di lavoro. I mostri nelle altre scene non cambiano.
 
 ## I controlli
 1. Zoccoli che non pattinano (da 8 a 12 unità al secondo) e non vanno sotto terra, anche in salita.

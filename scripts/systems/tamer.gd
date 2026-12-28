@@ -412,6 +412,8 @@ func on_ridden(seat: Transform3D, beat: float, size: float) -> void:
 ## Da collegare al segnale alighted della Bardatura: non è più lei a portarlo.
 func on_alighted() -> void:
 	if _model != null:
+		if _model.is_seated():
+			_model.land_from(_seat)
 		_model.ride_as(0.0)
 		_model.ride_along(-1.0)
 		if not _model.is_seated():

@@ -51,6 +51,10 @@ var _held: bool = false
 var _kindled: float = 1.0
 # Quanto si vede attraverso, e quanto deve arrivarci.
 var _faded: float = 0.0
+# Il ferro è al suo posto (se no lo fa vedere BardPieces); quanto è ancora sotto terra (0-1); quanto è accesa di colpo.
+var _dressed: bool = true
+var _sunk: float = 0.0
+var _flash: float = 0.0
 var _fade_to: float = 0.0
 
 
@@ -104,7 +108,7 @@ func carry(spirit: bool, armor: bool, at_once: bool = false) -> void:
 	has_spirit = spirit
 	has_armor = armor
 	_spirit_mesh.visible = spirit
-	_armor_mesh.visible = armor
+	_armor_mesh.visible = armor and _dressed
 	if _sign_mesh != null:
 		_sign_mesh.visible = spirit
 	if at_once:
@@ -125,6 +129,42 @@ func _set_faded(amount: float) -> void:
 	_model.visible = amount < 1.0
 	for paint: ShaderMaterial in _paints():
 		paint.set_shader_parameter(&"faded", _faded)
+
+
+## Il ferro c'è, o lo sta facendo vedere qualcun altro (BardPieces, mentre si chiude).
+func dress(on: bool) -> void:
+	_dressed = on
+	_armor_mesh.visible = has_armor and on
+
+
+## Sale da sotto terra, sollevando chi ha in sella.
+func surge() -> void:
+	_sunk = 1.0
+	_sink()
+	flare()
+
+
+## Si accende tutta per un attimo.
+func flare() -> void:
+	_flash = config.flash
+
+
+func _sink() -> void:
+	# Prima in fretta, poi si posa.
+	_model.position.y = -config.surge_depth * _sunk * _sunk
+	_shadow.set_shader_parameter(&"raised", _model.position.y)
+
+
+func armor_mesh() -> MeshInstance3D:
+	return _armor_mesh
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton
+
+
+func iron() -> ShaderMaterial:
+	return _iron
 
 
 ## Lo spirito esce: qui restano i finimenti vuoti, e lui è il modello che torna indietro, nella stessa posa e nello
@@ -242,6 +282,10 @@ func _process(delta: float) -> void:
 	_seconds += step
 	if step > 0.0 and not _held:
 		_go(step)
+	if _sunk > 0.0 and step > 0.0:
+		_sunk = maxf(_sunk - step / config.surge_seconds, 0.0)
+		_sink()
+	_flash = maxf(_flash - config.flash * step / config.flash_seconds, 0.0)
 	var kindled: float = move_toward(_kindled, 1.0 if has_spirit else 0.0, step / config.settle_seconds)
 	if kindled != _kindled:
 		_kindled = kindled
@@ -249,7 +293,7 @@ func _process(delta: float) -> void:
 	if _faded != _fade_to:
 		# A tempo vero: nel Focus il gioco è quasi fermo.
 		_set_faded(move_toward(_faded, _fade_to, delta / config.fade_seconds))
-	var lift: float = config.breath * sin(_seconds * TAU / config.breath_seconds) + config.full_glow * _momentum
+	var lift: float = config.breath * sin(_seconds * TAU / config.breath_seconds) + config.full_glow * _momentum + _flash
 	for paint: ShaderMaterial in _paints():
 		paint.set_shader_parameter(&"clock", _seconds)
 		paint.set_shader_parameter(&"lift", lift)

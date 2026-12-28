@@ -3,10 +3,11 @@ extends Node
 ## ogni caso in cui la bestia deve comparire, sparire, svuotarsi o cambiare segno. Alla fine di ogni caso il mostro
 ## dev'essere al suo posto, visibile, uno solo.
 ## Dopo --: --half=0|1 la squadra (otto linee in due metà, da lanciare insieme), --only=sale,verso,cambia,fretta,focus,
-## tuttinsieme,ferita,evolve,terra,carica,riserva,tasto,ore solo quei casi, --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
-## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione), --tour il giro da filmare.
+## tuttinsieme,ferita,evolve,terra,carica,riserva,tasto,ferro solo quei casi, --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
+## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione), --tour il giro da filmare,
+## e --tour --change la trasformazione da vicino.
 
-const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "terra"]
+const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "ferro", "terra"]
 const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2(1, -1), Vector2(-1, 1)]
 const WHERE: Vector2 = Vector2(60.0, 60.0)
 
@@ -68,9 +69,15 @@ func _run() -> void:
 		for link: Dictionary in fired.get_connections():
 			fired.disconnect(link["callable"])
 	if tours:
-		await _tour()
+		if "--change" in OS.get_cmdline_user_args():
+			await _tour_change()
+		else:
+			await _tour()
 		get_tree().quit()
 		return
+	if _view > 0.0:
+		_rig._look_tilt = _view
+		await _frames(40)
 	for case: String in _only:
 		_go(Vector2.ZERO)
 		_ride.dismount()
@@ -263,6 +270,87 @@ func _case_tasto() -> void:
 	await _photo("adesso")
 
 
+# La trasformazione (BD4): i pezzi si alzano, si chiudono e cadono, e alla fine non resta niente in giro.
+func _case_ferro() -> void:
+	var bard: BardModel = _place.bard()
+	_check("i finimenti si smontano in pezzi", _place._piles[0].count() > 40, "%d pezzi" % _place._piles[0].count())
+	var spot: Vector2 = _at() + Vector2(6.0, 3.0)
+	_squad._offsets[0] = Vector2(6.0, 3.0)
+	_squad._world_positions[0] = spot
+	await _key(KEY_1)
+	await _frames(8)
+	_check("salendo il ferro si alza da terra, e lui corre dal domatore", _place.piles_in(BardPieces.State.RISE) == 1 and not _place.is_here() and _squad._world_positions[0].distance_to(_at()) < 5.5, "a %.1f" % _squad._world_positions[0].distance_to(_at()))
+	await _photo("ferro_1_sale")
+	await _frames(14)
+	_check("poi si scioglie in luce", _squad._melt.get(0, 0.0) > 0.2, "%.2f" % _squad._melt.get(0, 0.0))
+	await _photo("ferro_2_luce")
+	for n: int in 20:
+		if _place.is_here():
+			break
+		await _frames(1)
+	await _frames(3)
+	_check("salito, il ferro si chiude e la bestia esce da terra", _place.piles_in(BardPieces.State.CLOSE) == 1 and not bard.armor_mesh().visible and bard._sunk > 0.0 and _place.sparks().alive() > 0)
+	await _photo("ferro_3_chiude")
+	await _frames(8)
+	await _photo("ferro_4_chiude")
+	await _frames(26)
+	_check("chiuso: un ferro solo, quello vero, e la bestia è tutta fuori", _place.piles_in(BardPieces.State.IDLE) == 3 and bard.armor_mesh().visible and bard._sunk == 0.0 and _off_saddle() < 0.12, "a %.2f" % _off_saddle())
+	_go(Vector2.RIGHT)
+	await _frames(50)
+	await _key(KEY_1)
+	await _frames(6)
+	_check("scendendo i pezzi cadono, il domatore no: è già giù", _place.piles_in(BardPieces.State.FALL) == 1 and not _place.is_here() and not _tamer._model.is_seated() and _tamer._model.position.y < 1.4)
+	await _photo("ferro_5_cade")
+	await _frames(14)
+	_check("lui è a terra e il mostro è di nuovo intero, di fianco", _tamer._model.position == Vector3.ZERO and _hidden() == [] and _squad._world_positions[0].distance_to(_at()) > 0.6, "%s" % _tamer._model.position)
+	await _photo("ferro_6_cade")
+	_go(Vector2.ZERO)
+	var pile: BardPieces = _place._piles.filter(func(one: BardPieces) -> bool: return one.state == BardPieces.State.FALL)[0]
+	var deepest: float = 0.0
+	for k: int in pile.count():
+		deepest = minf(deepest, pile._at[k].y - pile._ground(pile._at[k]))
+	_check("nessun pezzo finisce sotto terra", deepest > -0.001, "%.3f" % deepest)
+	await _frames(80)
+	_check("dopo un po' non resta niente", _place.piles_in(BardPieces.State.IDLE) == 3 and _place.sparks().alive() == 0 and _squad._melt.is_empty() and _squad._view_sprites[0].modulate == Color.WHITE)
+	# Annullata a metà.
+	await _key(KEY_1)
+	await _frames(12)
+	await _key(KEY_1)
+	await _frames(3)
+	_check("annullata, il ferro ricade", _place.piles_in(BardPieces.State.FALL) == 1 and _place.piles_in(BardPieces.State.RISE) == 0 and not _place.is_here())
+	await _frames(90)
+	# La carica d'ingresso lancia i pezzi avanti.
+	await _climb(0)
+	_go(Vector2.RIGHT)
+	await _frames(200)
+	_check("a slancio pieno", _ride.momentum() >= 1.0)
+	_ride.on_stronghold_entered(0)
+	_go(Vector2.ZERO)
+	await _frames(12)
+	pile = _place._piles.filter(func(one: BardPieces) -> bool: return one.state == BardPieces.State.FALL)[0]
+	var middle: Vector3 = Vector3.ZERO
+	for at: Vector3 in pile._at:
+		middle += at / pile.count()
+	_check("con la carica d'ingresso il ferro vola avanti", middle.x > 1.2, "%.1f" % middle.x)
+	await _photo("ferro_7_carica")
+	await _frames(90)
+	# Le scene e la fine della partita: niente che cade.
+	await _climb(0)
+	_ride.dismount()
+	_place.on_staged_changed(true)
+	_check("quando comincia una scena non c'è niente in giro", _place.piles_in(BardPieces.State.IDLE) == 3 and _place.sparks().alive() == 0 and not _place.is_here())
+	_place.on_staged_changed(false)
+	await _frames(10)
+	# Tutto in fretta: mai più di tre mucchi, mai uno che resta.
+	for n: int in 5:
+		_ride._mount(n % 2)
+		await _frames(5)
+		_ride.dismount()
+		await _frames(3)
+	await _frames(90)
+	_check("salendo e scendendo di continuo non resta niente", _place.piles_in(BardPieces.State.IDLE) == 3 and _on_foot(0), _state())
+
+
 # In fondo: lo lascia a terra.
 func _case_terra() -> void:
 	await _climb(0)
@@ -325,6 +413,72 @@ func _tour() -> void:
 	await _frames(50)
 	await _key(KEY_1)
 	await _frames(70)
+	_say("fine")
+
+
+# La trasformazione, da vicino: una camera sua che gli sta di fianco. I tempi sono per --fixed-fps 30.
+func _tour_change() -> void:
+	var near: Camera3D = Camera3D.new()
+	near.fov = 34.0
+	add_child(near)
+	near.make_current()
+	var follow: Callable = func() -> void:
+		near.global_position = _tamer.global_position + Vector3(3.6, 3.5, 8.4)
+		near.look_at(_tamer.global_position + Vector3(0.0, 0.85, 0.0))
+	get_tree().process_frame.connect(follow)
+	await _put(WHERE)
+	# In tre pezzi, da filmare insieme: --part=0|1 i quattro mostri, --part=2 i casi.
+	var part: int = 2
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = int(arg.trim_prefix("--part="))
+	for k: int in ([[0, 1], [2, 3], []] as Array[Array])[part]:
+		_say("sale %d" % k)
+		await _climb(k)
+		await _frames(22)
+		_go([Vector2.RIGHT, Vector2.LEFT, Vector2.RIGHT, Vector2.LEFT][k])
+		await _frames(18)
+		_say("scende %d" % k)
+		await _key((KEY_1 + k) as Key)
+		await _frames(9)
+		_go(Vector2.ZERO)
+		await _frames(35)
+	if part < 2:
+		_say("fine")
+		return
+	# In corsa: la salita non ferma, e poi cambia chi c'è dentro.
+	_say("cambia")
+	_go(Vector2.RIGHT)
+	for k: int in [0, 1, 3]:
+		await _key((KEY_1 + k) as Key)
+		await _frames(38)
+	_go(Vector2.ZERO)
+	await _frames(10)
+	_say("terra")
+	await _put(WHERE + Vector2(0.0, 20.0))
+	await _key(KEY_1)
+	_go(Vector2.LEFT)
+	await _frames(35)
+	_health.on_monster_struck(0, 1000000.0, null, true)
+	await _frames(6)
+	_go(Vector2.ZERO)
+	await _frames(40)
+	get_tree().process_frame.disconnect(follow)
+	_rig.make_current()
+	# Dalla camera del gioco: si entra in una roccaforte a slancio pieno.
+	_say("carica")
+	var place: StrongholdData = ($Main/ZonesWar as ZonesWar).config.strongholds[0]
+	await _put(place.center + Vector2(place.radius + 34.0, 0.0))
+	_ride._mount(1)
+	_go(Vector2.LEFT)
+	await _frames(30)
+	for n: int in 260:
+		if _ride.mounted() < 0:
+			break
+		await _frames(1)
+	await _frames(10)
+	_go(Vector2.ZERO)
+	await _frames(50)
 	_say("fine")
 
 
@@ -395,9 +549,6 @@ func _photo(title: String) -> void:
 	if _shots.is_empty():
 		return
 	DirAccess.make_dir_recursive_absolute(_shots)
-	if _view > 0.0:
-		_rig._look_tilt = _view
-		await _frames(30)
 	RenderingServer.render_loop_enabled = true
 	for n: int in 2:
 		await RenderingServer.frame_post_draw

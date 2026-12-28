@@ -10,6 +10,10 @@ extends Node
 signal mounted_changed(monster: int)
 ## Quante volte più veloce va il domatore, quanto sta in alto, quanto si allontana la camera.
 signal pace_changed(multiplier: float)
+## Comincia a salire su questo mostro, e ci mette tanti secondi (-1 = non sta più salendo: è su, o ci ha ripensato).
+signal climb_changed(monster: int, seconds: float)
+## Entra in terra nemica a slancio pieno: scende e la carica va da quella parte. Arriva prima di mounted_changed.
+signal charged(way: Vector2)
 signal seat_changed(seat: Transform3D, side: float)
 signal camera_pulled(multiplier: float)
 ## Lo slancio, da 0 a 1.
@@ -92,6 +96,7 @@ func _process(delta: float) -> void:
 			_wanted = -1
 			if not _hostile and _can_carry(monster):
 				_mount(monster)
+			climb_changed.emit(-1, 0.0)
 	if _charging and _mounted < 0:
 		_mount_any()
 	if _mounted >= 0:
@@ -154,12 +159,14 @@ func on_hostile_ground_changed(hostile: bool) -> void:
 ## Da collegare al segnale stronghold_entered di ZonesWar: in terra nemica si
 ## combatte a piedi; chi arriva a slancio pieno entra con la carica.
 func on_stronghold_entered(_index: int) -> void:
-	_wanted = -1
+	_forget_climb()
 	if _mounted < 0:
 		return
 	var monster: int = _mounted
 	var full: bool = _momentum >= config.full_momentum
 	var way: Vector2 = _way
+	if full:
+		charged.emit(way)
 	dismount()
 	if full:
 		var center: Vector2 = _tamer + way * config.charge_ahead
@@ -256,7 +263,7 @@ func _choose(place: int) -> void:
 		if not _charging:
 			dismount()
 	elif monster == _wanted:
-		_wanted = -1  # ripremuto a metà: ci ha ripensato
+		_forget_climb()  # ripremuto a metà: ci ha ripensato
 	elif _hostile:
 		refused.emit("In terra nemica si combatte a piedi")
 	elif not _can_carry(monster):
@@ -264,6 +271,13 @@ func _choose(place: int) -> void:
 	else:
 		_wanted = monster
 		_wait = config.mount_seconds
+		climb_changed.emit(monster, _wait)
+
+
+func _forget_climb() -> void:
+	if _wanted >= 0:
+		_wanted = -1
+		climb_changed.emit(-1, 0.0)
 
 
 func _can_carry(monster: int) -> bool:
@@ -293,7 +307,7 @@ func _mount(monster: int) -> void:
 
 
 func dismount() -> void:
-	_wanted = -1
+	_forget_climb()
 	if _mounted < 0:
 		return
 	_mounted = -1

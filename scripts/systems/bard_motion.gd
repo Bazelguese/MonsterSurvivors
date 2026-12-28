@@ -115,6 +115,11 @@ func beat() -> float:
 	return _phase if _state == RUN else -1.0
 
 
+## Se corre al galoppo (se no trotta).
+func is_loping() -> bool:
+	return _lope > 0.5
+
+
 func state() -> StringName:
 	return _state
 

@@ -6891,3 +6891,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **F5** confronta con la sella di prima.
 - **Prove**: nuova `test_bard_ride` (63 per metà della squadra); passano sella, andature, strada, grande carica, tana, evoluzione in sella, ossa, domatore, Bosco, Terra intatta, schermo pulito, raffica.
 - **Aperto**: il giudizio di Davide giocando e i suoi fps; compare e scompare di colpo (BD4); la Terra intatta ha ancora la sella di prima; le partite intere e i dodici set in sella (BD5).
+
+## 2026-12-28 — La Bardatura, passo BD4: la trasformazione e i suoni
+- **Giudizio di Davide su BD3**: "Si gioca bene, fai BD4".
+- **Fatto**: il mostro corre dal domatore e diventa luce mentre il ferro si alza da terra a pezzi; la bestia esce dal terreno e lo solleva, i pezzi si chiudono dagli zoccoli alla testiera. Scendendo il ferro cade, rimbalza e sparisce, e il mostro si ricompone di fianco. In corsa cambia solo la luce; con la carica d'ingresso i pezzi volano avanti; annullando ricadono; nelle scene niente.
+- **Quattro suoni** dal forno: si scioglie, si chiude, cadono, zoccoli a tempo col passo.
+- **Prove**: `test_bard_ride` 77 per metà della squadra; ripassate sella, andature, carica, tana, evoluzione, ossa, Bosco, Terra intatta, da soli.
+- **Trovato, non nostro**: `test_zones_checks -- --only=trip` fallisce anche sul ramo principale da solo (3 su 10: la partita non viene sorteggiata). Da sistemare a parte.
+- **Aperto**: il giudizio di Davide su trasformazione e suoni (Claude non li può ascoltare); BD5, la prova generale.
