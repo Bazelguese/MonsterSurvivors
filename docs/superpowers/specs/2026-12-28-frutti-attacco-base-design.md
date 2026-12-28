@@ -1,6 +1,6 @@
 # I frutti che cambiano l'attacco base
 
-*Progetto del 2026-12-28, da approvare. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
+*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
 
 ## Perché
 

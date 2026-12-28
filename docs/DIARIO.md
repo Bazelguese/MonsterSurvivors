@@ -6465,7 +6465,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide, sulla lista da nove: "ne voglio molto di più, devono dare tanti effetti sia in arena che in duello". Il catalogo adesso ne ha 45, in sette gruppi.
 - Davide ha scartato due versioni dell'orda: la prima ("effetti tristi") e la seconda, con cose enormi ogni tanto. Il paragone giusto è suo: le lacrime di The Binding of Isaac. Ogni frutto dà una proprietà al colpo, sempre attiva, e le proprietà si sommano; trasformano "l'attacco che ha già" (deciso da lui), non proiettili uguali per tutti.
 - Per farlo ogni attacco base ha una sua versione che vola (una lama, un anello, una fila di spuntoni...), e su quella valgono tutte le strade. F1: otto frutti su furetto, medusa e colibrì.
-- Aperto: il suo ok sul progetto. `docs/DESIGN.md` non è toccato: ci va l'eccezione "i frutti possono dare stati" quando approva.
+- Approvato da Davide ("Sì, prepara F1"). Scritta la regola in `docs/DESIGN.md` e il piano di F1, `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`.
+- Aperto: il suo ok sul piano di F1.
 
 ## 2026-12-28 — Lo smalto in DESIGN.md
 
