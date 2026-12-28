@@ -334,7 +334,7 @@ func stays_full(fighter: int) -> bool:
 ## La vita del domatore che serve per una mossa che costa cost, se il Focus non basta (0 =
 ## non serve, o non può pagarla così).
 func debt(fighter: int, cost: float) -> int:
-	var missing: float = cost - duel._focus
+	var missing: float = cost - duel.purse()
 	if missing <= 0.0 or not has(fighter, Effect.BLOOD_DEBT):
 		return 0
 	var price: int = maxi(ceili(missing * of(fighter).duel_amount * duel._tamer_max_hp), 1)

@@ -165,6 +165,7 @@ func _check_reactions() -> void:
 	for pair: Array in [[50.0, 50.0], [150.0, 50.0], [50.0, 150.0], [150.0, 150.0]]:
 		_new_duel([_known(TALPA, {Stat.AFFINITY: pair[0]}, [_move()]), _known(LEMURE, {Stat.AFFINITY: pair[1]}, [_move()])])
 		_duel.chart.reactions = CHART.reactions
+		_duel._reactions._set = null
 		var marked: TypeData
 		for reaction: ReactionData in CHART.reactions:
 			if _duel._reaction_effect(reaction) == DuelReactionRule.Effect.VULNERABLE:

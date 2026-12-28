@@ -58,6 +58,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var dazed_multiplier: float = 1.0
 ## Che effetto lascia ogni reazione (quelle che non ci sono: solo il danno).
 @export var reaction_rules: Array[DuelReactionRule] = []
+## Le 28 reazioni, ognuna col suo effetto (DuelReactions). Vuoto = i tre effetti qui sopra.
+@export var reactions: DuelReactionSet
 
 @export_group("Famiglie delle mosse")
 ## La famiglia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,

@@ -201,7 +201,7 @@ func fighter_left(fighter: int) -> void:
 
 ## Vero se il mostro può intervenire su questo attacco.
 func can(fighter: int) -> bool:
-	return is_able(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by))
+	return is_able(fighter) and not duel._reactions.outruns(fighter) and (not done.has(fighter) or (again > 0 and fighter != _again_by))
 
 
 ## Vero se il mostro è in campo e ha una mossa con cui intervenire.
@@ -430,7 +430,7 @@ func count_of(bonus: DuelMoveBonus, made: Plan) -> int:
 func real_hits() -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	for hit: int in duel._impacts.size():
-		if not duel.hits_itself(hit):
+		if not duel.hits_itself(hit) and not duel._reactions.misses(hit):
 			out.append(hit)
 	return out
 
@@ -537,6 +537,9 @@ func predict(made: Plan) -> Outcome:
 			held += _shell_part(made, other, kept)
 			_lose(out, left, other, blow - kept, false)
 		for who: int in victims:
+			# Nel vapore il domatore non lo trova.
+			if who == 0 and duel._reactions.hides_tamer():
+				continue
 			# Chi è già caduto non lo prende più.
 			if who > 0 and left.get(who, _life_of(who)) <= 0.0 and victims.size() == 1 and duel._blows.spread != DuelBlows.Spread.ONE:
 				continue
@@ -613,7 +616,7 @@ func _others_stand(fighter: int) -> bool:
 
 # Quanti colpi tira davvero il boss (anche quelli che si dà da solo).
 func _thrown(lost_hits: Dictionary) -> int:
-	return duel._impacts.size() - lost_hits.size()
+	return duel._impacts.size() - lost_hits.size() - duel._reactions.missed_hits()
 
 
 func _lose(out: Outcome, left: Dictionary[int, float], who: int, amount: float, stands: bool) -> void:
@@ -784,7 +787,7 @@ func drop_soak(target: int) -> void:
 
 ## Vero se il colpo hit non arriva.
 func is_lost(hit: int) -> bool:
-	return _lost_hits.has(hit)
+	return _lost_hits.has(hit) or duel._reactions.misses(hit)
 
 
 ## Il boss ha tirato un colpo (non quelli persi): quello che gli costa.

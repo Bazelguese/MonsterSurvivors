@@ -1,0 +1,395 @@
+[gd_resource type="Resource" script_class="DuelReactionSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_reaction_set.gd" id="e0"]
+[ext_resource type="Script" path="res://scripts/resources/duel_reaction_data.gd" id="e1"]
+[ext_resource type="Resource" path="res://data/reactions/incendio.tres" id="e2"]
+[ext_resource type="Resource" path="res://data/vfx/wildfire_hit.tres" id="e3"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="e4"]
+[ext_resource type="Resource" path="res://data/reactions/vampata.tres" id="e5"]
+[ext_resource type="Resource" path="res://data/vfx/fan_flames_hit.tres" id="e6"]
+[ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="e7"]
+[ext_resource type="Resource" path="res://data/vfx/miasma_hit.tres" id="e8"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="e9"]
+[ext_resource type="Resource" path="res://data/reactions/fusione.tres" id="e10"]
+[ext_resource type="Resource" path="res://data/vfx/lava_again_hit.tres" id="e11"]
+[ext_resource type="Resource" path="res://data/reactions/vetrificato.tres" id="e12"]
+[ext_resource type="Resource" path="res://data/vfx/crystal_hit.tres" id="e13"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="e14"]
+[ext_resource type="Resource" path="res://data/reactions/detonazione.tres" id="e15"]
+[ext_resource type="Resource" path="res://data/vfx/keg_hit.tres" id="e16"]
+[ext_resource type="Resource" path="res://data/reactions/ruggine.tres" id="e17"]
+[ext_resource type="Resource" path="res://data/vfx/can_opener_hit.tres" id="e18"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="e19"]
+[ext_resource type="Resource" path="res://data/reactions/corrente.tres" id="e20"]
+[ext_resource type="Resource" path="res://data/vfx/live_wire_hit.tres" id="e21"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="e22"]
+[ext_resource type="Resource" path="res://data/reactions/sabbie_mobili.tres" id="e23"]
+[ext_resource type="Resource" path="res://data/vfx/sinkhole_hit.tres" id="e24"]
+[ext_resource type="Resource" path="res://data/reactions/fioritura.tres" id="e25"]
+[ext_resource type="Resource" path="res://data/vfx/unfurl_hit.tres" id="e26"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="e27"]
+[ext_resource type="Resource" path="res://data/reactions/risacca.tres" id="e28"]
+[ext_resource type="Resource" path="res://data/vfx/ripple_hit.tres" id="e29"]
+[ext_resource type="Resource" path="res://data/reactions/radici.tres" id="e30"]
+[ext_resource type="Resource" path="res://data/vfx/bramble_hit.tres" id="e31"]
+[ext_resource type="Resource" path="res://data/reactions/tempesta_di_sabbia.tres" id="e32"]
+[ext_resource type="Resource" path="res://data/vfx/dust_devil_hit.tres" id="e33"]
+[ext_resource type="Resource" path="res://data/reactions/folgorite.tres" id="e34"]
+[ext_resource type="Resource" path="res://data/vfx/stormcatcher_hit.tres" id="e35"]
+[ext_resource type="Resource" path="res://data/vfx/skybolt_hit.tres" id="e36"]
+[ext_resource type="Resource" path="res://data/reactions/filone.tres" id="e37"]
+[ext_resource type="Resource" path="res://data/vfx/upheaval_hit.tres" id="e38"]
+[ext_resource type="Resource" path="res://data/reactions/polline.tres" id="e39"]
+[ext_resource type="Resource" path="res://data/vfx/spore_hit.tres" id="e40"]
+[ext_resource type="Resource" path="res://data/reactions/rigoglio.tres" id="e41"]
+[ext_resource type="Resource" path="res://data/vfx/taproot_hit.tres" id="e42"]
+[ext_resource type="Resource" path="res://data/reactions/innesto.tres" id="e43"]
+[ext_resource type="Resource" path="res://data/vfx/tangle_hit.tres" id="e44"]
+[ext_resource type="Resource" path="res://data/vfx/whip_hit.tres" id="e45"]
+[ext_resource type="Resource" path="res://data/reactions/affilatura.tres" id="e46"]
+[ext_resource type="Resource" path="res://data/vfx/whetstone_hit.tres" id="e47"]
+[ext_resource type="Resource" path="res://data/reactions/calamita.tres" id="e48"]
+[ext_resource type="Resource" path="res://data/vfx/pulse_hit.tres" id="e49"]
+[ext_resource type="Resource" path="res://data/reactions/corrente_ascensionale.tres" id="e50"]
+[ext_resource type="Resource" path="res://data/vfx/sirocco_hit.tres" id="e51"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="e52"]
+[ext_resource type="Resource" path="res://data/reactions/mutazione.tres" id="e53"]
+[ext_resource type="Resource" path="res://data/vfx/contagion_hit.tres" id="e54"]
+[ext_resource type="Resource" path="res://data/vfx/grave_hit.tres" id="e55"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="e56"]
+[ext_resource type="Resource" path="res://data/reactions/oblio.tres" id="e57"]
+[ext_resource type="Resource" path="res://data/vfx/wither_hit.tres" id="e58"]
+[ext_resource type="Resource" path="res://data/reactions/spolpato.tres" id="e59"]
+[ext_resource type="Resource" path="res://data/vfx/bloodletting_hit.tres" id="e60"]
+[ext_resource type="Resource" path="res://data/reactions/escrescenza.tres" id="e61"]
+[ext_resource type="Resource" path="res://data/vfx/brood_hit.tres" id="e62"]
+[ext_resource type="Resource" path="res://data/reactions/ritorno.tres" id="e63"]
+[ext_resource type="Resource" path="res://data/vfx/transfix_hit.tres" id="e64"]
+[ext_resource type="Resource" path="res://data/reactions/fermo_immagine.tres" id="e65"]
+[ext_resource type="Resource" path="res://data/vfx/third_eye_hit.tres" id="e66"]
+[ext_resource type="Resource" path="res://data/reactions/proiettile_vivo.tres" id="e67"]
+[ext_resource type="Resource" path="res://data/vfx/ram_hit.tres" id="e68"]
+
+[sub_resource type="Resource" id="incendio"]
+script = ExtResource("e1")
+reaction = ExtResource("e2")
+kind = 0
+text = "Prende fuoco quello che avete in campo: bruciatura ×{n}."
+idle = "In campo non avete niente che prenda fuoco."
+told = "bruciatura ×{n}"
+count = 3
+sheet = ExtResource("e3")
+element = ExtResource("e4")
+
+[sub_resource type="Resource" id="vampata"]
+script = ExtResource("e1")
+reaction = ExtResource("e5")
+kind = 1
+text = "Fino a fine giro ogni mossa che lo colpisce lascia uno strato di bruciatura."
+told = "ogni mossa lo brucia"
+chip = "vampata: ogni mossa lo brucia"
+count = 1
+sheet = ExtResource("e6")
+element = ExtResource("e4")
+
+[sub_resource type="Resource" id="vapore"]
+script = ExtResource("e1")
+reaction = ExtResource("e7")
+kind = 2
+text = "Non vede più il domatore: il suo prossimo attacco non può prenderlo."
+told = "non vede più il domatore"
+chip = "vapore: il prossimo attacco non prende il domatore"
+sheet = ExtResource("e8")
+element = ExtResource("e9")
+
+[sub_resource type="Resource" id="fusione"]
+script = ExtResource("e1")
+reaction = ExtResource("e10")
+kind = 3
+text = "I suoi attacchi del prossimo turno si fondono in uno solo, più forte del {n}%."
+told = "farà un attacco solo"
+chip = "fuso: un attacco solo, +{n}%"
+amount = 0.5
+sheet = ExtResource("e11")
+element = ExtResource("e4")
+
+[sub_resource type="Resource" id="vetrificato"]
+script = ExtResource("e1")
+reaction = ExtResource("e12")
+kind = 4
+text = "È di vetro per due giri: se intanto cade a terra si crepa e perde {n} vita."
+told = "è di vetro"
+chip = "di vetro: se cade perde {n} ({t})"
+amount = 0.05
+turns = 2
+sheet = ExtResource("e13")
+element = ExtResource("e14")
+
+[sub_resource type="Resource" id="detonazione"]
+script = ExtResource("e1")
+reaction = ExtResource("e15")
+kind = 5
+text = "Il fuoco che gli resta scoppia adesso, {n} danni, e poi si spegne."
+idle = "Non brucia: niente da far scoppiare."
+told = "scoppia il fuoco: {n}"
+amount = 1.5
+sheet = ExtResource("e16")
+element = ExtResource("e4")
+
+[sub_resource type="Resource" id="ruggine"]
+script = ExtResource("e1")
+reaction = ExtResource("e17")
+kind = 6
+text = "Tutti gli stati che ha durano un giro in più."
+idle = "Non ha stati da far durare."
+told = "gli stati durano di più"
+sheet = ExtResource("e18")
+element = ExtResource("e19")
+
+[sub_resource type="Resource" id="corrente"]
+script = ExtResource("e1")
+reaction = ExtResource("e20")
+kind = 7
+text = "Resta una pozza per due giri: ogni volta che attacca prende {n}. È una cosa in campo."
+told = "una pozza elettrica"
+chip = "pozza elettrica: {n} a ogni attacco ({t})"
+amount = 0.007
+turns = 2
+sheet = ExtResource("e21")
+again_sheet = ExtResource("e21")
+element = ExtResource("e22")
+
+[sub_resource type="Resource" id="sabbie_mobili"]
+script = ExtResource("e1")
+reaction = ExtResource("e23")
+kind = 8
+text = "Affonda: nel prossimo turno ogni attacco è più debole di quello prima ({n}% in meno alla volta)."
+told = "affonda"
+chip = "affonda: −{n}% a ogni attacco"
+amount = 0.15
+sheet = ExtResource("e24")
+element = ExtResource("e14")
+
+[sub_resource type="Resource" id="fioritura"]
+script = ExtResource("e1")
+reaction = ExtResource("e25")
+kind = 9
+text = "Sboccia un fiore: il prossimo mostro che agisce lo raccoglie, +{n} Focus."
+told = "sboccia un fiore"
+chip = "un fiore: +{n} Focus a chi agisce"
+amount = 15.0
+sheet = ExtResource("e26")
+element = ExtResource("e27")
+
+[sub_resource type="Resource" id="risacca"]
+script = ExtResource("e1")
+reaction = ExtResource("e28")
+kind = 10
+text = "La mossa torna indietro: colpisce di nuovo, a metà, all'inizio del tuo prossimo turno."
+idle = "È già una mossa che torna."
+told = "la mossa tornerà"
+amount = 0.5
+sheet = ExtResource("e29")
+element = ExtResource("e9")
+
+[sub_resource type="Resource" id="radici"]
+script = ExtResource("e1")
+reaction = ExtResource("e30")
+kind = 11
+text = "Resta girato verso chi agisce adesso: nel prossimo turno i suoi attacchi vanno tutti su di lui."
+told = "ce l'ha solo con lui"
+chip = "radicato: attacca solo {who}"
+sheet = ExtResource("e31")
+element = ExtResource("e27")
+
+[sub_resource type="Resource" id="tempesta_di_sabbia"]
+script = ExtResource("e1")
+reaction = ExtResource("e32")
+kind = 12
+text = "Ha la sabbia negli occhi: il suo prossimo attacco con più colpi ne sbaglia metà."
+told = "non ci vede bene"
+chip = "sabbia: metà dei colpi a vuoto"
+sheet = ExtResource("e33")
+element = ExtResource("e14")
+
+[sub_resource type="Resource" id="folgorite"]
+script = ExtResource("e1")
+reaction = ExtResource("e34")
+kind = 13
+text = "Un pilastro di vetro per tre giri: colpisce da solo a fine turno, {n}. È una cosa in campo."
+told = "un pilastro di vetro"
+chip = "pilastro: {n} a fine turno ({t})"
+amount = 0.012
+turns = 3
+sheet = ExtResource("e35")
+again_sheet = ExtResource("e36")
+element = ExtResource("e22")
+
+[sub_resource type="Resource" id="filone"]
+script = ExtResource("e1")
+reaction = ExtResource("e37")
+kind = 14
+text = "Chi agisce adesso trova il filone: +{n} {line}."
+idle = "Non ha tacche da riempire."
+told = "+{n} {line}"
+count = 2
+sheet = ExtResource("e38")
+element = ExtResource("e19")
+
+[sub_resource type="Resource" id="polline"]
+script = ExtResource("e1")
+reaction = ExtResource("e39")
+kind = 15
+text = "Il segno di Natura resta: la prossima mossa può fare subito un'altra reazione."
+told = "resta il segno di Natura"
+sheet = ExtResource("e40")
+element = ExtResource("e27")
+
+[sub_resource type="Resource" id="rigoglio"]
+script = ExtResource("e1")
+reaction = ExtResource("e41")
+kind = 16
+text = "Tutto quello che avete in campo ricomincia da capo."
+idle = "In campo non avete niente."
+told = "tutto ricomincia"
+sheet = ExtResource("e42")
+element = ExtResource("e27")
+
+[sub_resource type="Resource" id="innesto"]
+script = ExtResource("e1")
+reaction = ExtResource("e43")
+kind = 17
+text = "Un ramo obbedisce a voi: a fine turno il boss si colpisce da solo, {n}."
+told = "un ramo obbedisce a voi"
+chip = "innesto: si colpirà da solo, {n}"
+amount = 0.02
+sheet = ExtResource("e44")
+again_sheet = ExtResource("e45")
+element = ExtResource("e27")
+
+[sub_resource type="Resource" id="affilatura"]
+script = ExtResource("e1")
+reaction = ExtResource("e46")
+kind = 18
+text = "Fino a fine giro le mosse della squadra costano {n} Focus in meno."
+told = "mosse a −{n} Focus"
+chip = "affilatura: mosse a −{n} Focus"
+amount = 8.0
+sheet = ExtResource("e47")
+element = ExtResource("e19")
+
+[sub_resource type="Resource" id="calamita"]
+script = ExtResource("e1")
+reaction = ExtResource("e48")
+kind = 19
+text = "Ogni mostro che ha già agito gli tira un attacco base, gratis: {n}."
+idle = "Nessun altro ha ancora agito."
+told = "attira tutti"
+sheet = ExtResource("e49")
+element = ExtResource("e22")
+
+[sub_resource type="Resource" id="corrente_ascensionale"]
+script = ExtResource("e1")
+reaction = ExtResource("e50")
+kind = 20
+text = "Vola e ricade: un passo verso la caduta, anche se non è debole."
+idle = "È già a terra."
+told = "vola e ricade"
+count = 1
+sheet = ExtResource("e51")
+element = ExtResource("e52")
+
+[sub_resource type="Resource" id="mutazione"]
+script = ExtResource("e1")
+reaction = ExtResource("e53")
+kind = 21
+text = "Si gonfia: dopo il suo prossimo attacco gli scoppia addosso, {n}."
+price = "quell'attacco è più forte del {m}%"
+told = "si gonfia"
+chip = "gonfio: attacca più forte, poi perde {n}"
+amount = 0.05
+price_amount = 0.3
+sheet = ExtResource("e54")
+again_sheet = ExtResource("e55")
+element = ExtResource("e56")
+
+[sub_resource type="Resource" id="oblio"]
+script = ExtResource("e1")
+reaction = ExtResource("e57")
+kind = 22
+text = "Perde vita per ogni stato che ha: {n}."
+price = "li perde tutti"
+idle = "Non ha stati da perdere."
+told = "dimentica tutto: {n}"
+amount = 0.014
+sheet = ExtResource("e58")
+element = ExtResource("e56")
+
+[sub_resource type="Resource" id="spolpato"]
+script = ExtResource("e1")
+reaction = ExtResource("e59")
+kind = 23
+text = "Fino alla fine del giro dopo ogni colpo gli toglie {n} in più."
+price = "contro il suo primo attacco difende solo chi è rimasto fermo"
+told = "ogni colpo: {n} in più"
+chip = "spolpato: ogni colpo {n} in più ({t})"
+amount = 0.004
+turns = 2
+sheet = ExtResource("e60")
+element = ExtResource("e56")
+
+[sub_resource type="Resource" id="escrescenza"]
+script = ExtResource("e1")
+reaction = ExtResource("e61")
+kind = 24
+text = "Cresce per tre giri: fa {n} a fine turno, e ogni volta di più. È una cosa in campo."
+price = "punge anche il domatore, −{m}"
+told = "qualcosa gli cresce addosso"
+chip = "escrescenza: {n} a fine turno ({t})"
+amount = 0.01
+turns = 3
+price_amount = 0.03
+sheet = ExtResource("e62")
+again_sheet = ExtResource("e62")
+element = ExtResource("e56")
+
+[sub_resource type="Resource" id="ritorno"]
+script = ExtResource("e1")
+reaction = ExtResource("e63")
+kind = 25
+text = "Riprende gli stati che ha perso in questo giro."
+price = "chi agisce adesso riposa il giro dopo"
+idle = "In questo giro non ha perso stati."
+told = "riprende i suoi stati"
+sheet = ExtResource("e64")
+element = ExtResource("e56")
+
+[sub_resource type="Resource" id="fermo_immagine"]
+script = ExtResource("e1")
+reaction = ExtResource("e65")
+kind = 26
+text = "Perde il prossimo attacco."
+price = "fino a fine giro non lo ferisce più niente"
+idle = "Un attacco l'ha già perso da poco: non ne perde altri."
+told = "fermo del tutto"
+chip = "fermo: non lo ferisce niente, e perde un attacco"
+sheet = ExtResource("e66")
+element = ExtResource("e56")
+
+[sub_resource type="Resource" id="proiettile_vivo"]
+script = ExtResource("e1")
+reaction = ExtResource("e67")
+kind = 27
+text = "Viene scagliato contro quello che avete in campo: {n}."
+price = "qualcosa rimbalza sul domatore, −{m}"
+idle = "In campo non avete niente contro cui scagliarlo."
+told = "scagliato: {n}"
+amount = 0.014
+count = 5
+price_amount = 0.05
+sheet = ExtResource("e68")
+element = ExtResource("e56")
+
+[resource]
+script = ExtResource("e0")
+list = Array[ExtResource("e1")]([SubResource("incendio"), SubResource("vampata"), SubResource("vapore"), SubResource("fusione"), SubResource("vetrificato"), SubResource("detonazione"), SubResource("ruggine"), SubResource("corrente"), SubResource("sabbie_mobili"), SubResource("fioritura"), SubResource("risacca"), SubResource("radici"), SubResource("tempesta_di_sabbia"), SubResource("folgorite"), SubResource("filone"), SubResource("polline"), SubResource("rigoglio"), SubResource("innesto"), SubResource("affilatura"), SubResource("calamita"), SubResource("corrente_ascensionale"), SubResource("mutazione"), SubResource("oblio"), SubResource("spolpato"), SubResource("escrescenza"), SubResource("ritorno"), SubResource("fermo_immagine"), SubResource("proiettile_vivo")])

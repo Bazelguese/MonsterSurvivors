@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -468,6 +468,85 @@ func _check_interlocks() -> void:
 			for box: Rect2 in _hud.popup_rects():
 				_check("%d mostri: sta nello schermo" % count, SCREEN.encloses(box), str(box))
 			await _settle(90)
+
+
+# Le 28 reazioni: il foglietto dice nome, cosa succede e prezzo, con uno e con due segni sul
+# boss, e quando la reazione scatta la scritta sta nello schermo.
+func _check_reactions() -> void:
+	_orders_on(true)
+	var most: int = 0
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		await _go_near()
+		_check("%d mostri: senza segno niente foglietto" % count, _hud.shown_texts("slip").is_empty())
+		for data: DuelReactionData in _duel.config.reactions.list:
+			var who: String = "%d mostri, %s" % [count, data.reaction.display_name]
+			_give_reaction(data)
+			# La prima volta il foglietto si sta ancora aprendo.
+			await _settle(30 if data == _duel.config.reactions.list[0] else 4)
+			_reads(who, "REAZIONE: %s" % data.reaction.display_name, "slip")
+			var card: PackedStringArray = _hud.state.reaction_card(_hud.state.cursor)
+			_check("%s: dice cosa succede" % who, _joined("slip").contains(_flat(card[1])), _joined("slip"))
+			_check("%s: e il prezzo" % who, card[2].is_empty() or _joined("slip").contains(_flat("Prezzo: %s" % card[2])), _joined("slip"))
+			_check_slip(who)
+			most = maxi(most, _hud.shown_texts("slip").size())
+			_duel.reaction_triggered.emit(data.reaction, 120, 0)
+			_duel.reaction_worked.emit(data, data.told, false)
+			await _settle(6)
+			for box: Rect2 in _hud.popup_rects():
+				_check("%s: la scritta sta nello schermo" % who, SCREEN.encloses(box), str(box))
+		# Due segni: due foglietti, uno sotto l'altro.
+		_give_reaction(_wordiest())
+		_hud.on_choice_reactions_offered(_doubled_cards())
+		await _settle(60)
+		_check("%d mostri, due segni: due reazioni" % count, _hud.shown_texts("slip").filter(func(line: Dictionary) -> bool: return str(line["text"]).begins_with("REAZIONE")).size() == 2)
+		_check_slip("%d mostri, due segni" % count)
+		# Mentre si gioca e nella vista generale non c'è.
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%d mostri: nella vista generale niente foglietto" % count, _hud.shown_texts("slip").is_empty())
+	print("Il foglietto più lungo ha %d righe" % most)
+
+
+# Il boss ha il segno del primo elemento, e la mossa sotto il cursore è del secondo.
+func _give_reaction(data: DuelReactionData) -> void:
+	var fighter: DuelFighter = _duel._setup.fighters[_hud.state.fighter]
+	var move: TechniqueData = fighter.moves[0].duplicate() as TechniqueData
+	move.type = data.reaction.element_b
+	fighter.moves[0] = move
+	_duel._reactions._done.clear()
+	_duel._set_mark(data.reaction.element_a, 0)
+	_duel._actor = _hud.state.fighter
+	_duel._offer()
+	while _hud.state.cursor != 1:
+		_press(&"move_down")
+
+
+# Quella col testo più lungo.
+func _wordiest() -> DuelReactionData:
+	var best: DuelReactionData = null
+	for data: DuelReactionData in _duel.config.reactions.list:
+		if best == null or (data.text + data.price).length() > (best.text + best.price).length():
+			best = data
+	return best
+
+
+func _doubled_cards() -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	for card: PackedStringArray in _hud.state.reaction_cards:
+		out.append(card + card)
+	return out
+
+
+func _check_slip(who: String) -> void:
+	var rects: Dictionary[String, Rect2] = _hud.part_rects()
+	_check("%s: il foglietto è nello schermo" % who, SCREEN.encloses(rects["slip"]), str(rects["slip"]))
+	_check("%s: non copre gli occhi del boss" % who, not _covers_eyes(rects["slip"]), "%s, testa %s" % [rects["slip"], _head()])
+	for part: String in ["fan", "boss", "chips", "banner", "squad", "name", "meters"]:
+		_check("%s: non tocca \"%s\"" % [who, part], not rects["slip"].intersects(rects[part]), "%s, %s" % [rects["slip"], rects[part]])
+	for line: Dictionary in _hud.shown_texts("slip"):
+		_check("%s: \"%s\" sta nel foglietto e si legge" % [who, line["text"]], rects["slip"].grow(4.0).encloses(line["rect"]) and (line["size"] as float) >= SMALLEST, "%s a %.0f in %s" % [line["rect"], line["size"], rects["slip"]])
+	_apart("slip", who)
 
 
 func _moves_in(folder: String, out: PackedStringArray) -> void:
@@ -1736,6 +1815,26 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		if moment.begins_with("lockpop"):
 			_duel.interlock_worked.emit(_duel.config.interlocks.list[0])
+			await _settle(14)
+		await _save(file)
+		return
+	if moment.begins_with("react"):
+		# react3: la carta di una mossa che fa reazione; reactdouble3: con due segni;
+		# reactpop3: la scritta quando scatta. --reaction=N sceglie quale (da 0).
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		await _open(_squad(moment.right(1).to_int()))
+		await _go_near()
+		var which: DuelReactionData = _wordiest()
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--reaction="):
+				which = _duel.config.reactions.list[arg.trim_prefix("--reaction=").to_int()]
+		_give_reaction(which)
+		if moment.begins_with("reactdouble"):
+			_hud.on_choice_reactions_offered(_doubled_cards())
+		await _settle(60)
+		if moment.begins_with("reactpop"):
+			_duel.reaction_worked.emit(which, which.told, false)
 			await _settle(14)
 		await _save(file)
 		return

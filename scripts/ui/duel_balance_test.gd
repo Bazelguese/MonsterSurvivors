@@ -130,6 +130,10 @@ var _ring_skill: float = 0.5
 ## La scelta degli interventi, come la offre il duello.
 var _helper: int = 0
 var _rows: Array[DuelInterventions.Row] = []
+## Quante reazioni sono scoppiate, e quante volte ognuna ha fatto la sua cosa (--no-reactions
+## rimette i tre effetti di prima).
+var _bursts: int = 0
+var _reacted: Dictionary[String, int] = {}
 ## Quante volte è scattato ogni incastro (--no-interlocks li spegne).
 var _locked: Dictionary[String, int] = {}
 var _can_help: PackedByteArray = []
@@ -273,6 +277,8 @@ func _ready() -> void:
 	if not _worked.is_empty():
 		print("Passive: %s" % str(_worked))
 	print("Incastri per duello (senza sbilanciato e carico): %.2f %s" % [float(_locked.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / maxi(_duels * (3 if _way < 0 else 1), 1), _locked])
+	var games: float = maxf(_duels * (3 if _way < 0 else 1), 1)
+	print("Reazioni per duello: %.2f scoppi, %.2f con la loro cosa %s" % [_bursts / games, float(_reacted.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / games, _reacted])
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
@@ -404,6 +410,12 @@ func _play(way: int) -> bool:
 			_worked[passive.display_name] = (_worked.get(passive.display_name, 0) as int) + 1)
 	if OS.get_cmdline_user_args().has("--no-interlocks"):
 		_duel.config.interlocks = null
+	if OS.get_cmdline_user_args().has("--no-reactions"):
+		_duel.config.reactions = null
+	_duel.reaction_triggered.connect(func(_reaction: ReactionData, _damage: int, _effect: int) -> void: _bursts += 1)
+	_duel.reaction_worked.connect(func(data: DuelReactionData, _text: String, again: bool) -> void:
+		if not again:
+			_reacted[data.reaction.display_name] = _reacted.get(data.reaction.display_name, 0) + 1)
 	_duel.interlock_worked.connect(func(lock: InterlockData) -> void: _locked[lock.display_name] = _locked.get(lock.display_name, 0) + 1)
 	_duel.start(_squad())
 	var guard: int = 0

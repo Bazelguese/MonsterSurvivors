@@ -309,6 +309,9 @@ const FRAME_SIDE: float = 1.35
 ## disegno di una mossa che cresce.
 @export var again_after: float = 0.95
 @export var again_strength: float = 0.7
+## Una reazione: il suo disegno parte tanto dopo il colpo, e la scena lo aspetta per tanto.
+@export var reaction_after: float = 0.35
+@export var reaction_seconds: float = 0.75
 @export var again_growth: float = 0.14
 ## Più aree che restano insieme: ognuna si rimpicciolisce di tanto per ogni altra
 ## (fino a again_smallest) e si affiancano, larghe in tutto così (parte

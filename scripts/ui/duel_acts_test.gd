@@ -79,7 +79,10 @@ func _ready() -> void:
 		for option: String in OS.get_cmdline_user_args():
 			if option.begins_with("--who="):
 				_holder = option.trim_prefix("--who=").to_int()
-		await _film(film)
+		if OS.get_cmdline_user_args().has("--reactions"):
+			await _film_reactions(film)
+		else:
+			await _film(film)
 		get_tree().quit()
 		return
 	if _part("data"):
@@ -99,6 +102,8 @@ func _ready() -> void:
 		await _check_burst()
 	if _part("hits"):
 		await _check_hits()
+	if _part("reactions"):
+		await _check_reactions()
 	if _part("traps"):
 		await _check_traps()
 	if _part("boss"):
@@ -504,6 +509,95 @@ func _film(folder: String) -> void:
 		strip.save_png("%s/%s.png" % [folder, title.replace("/", "-")])
 
 
+# --- Le reazioni: ognuna col suo disegno, un attimo dopo il colpo ---
+
+func _reactions() -> Array:
+	var all: Array = (load("res://data/config/duel_reactions.tres") as DuelReactionSet).list
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--part="):
+			var part: PackedStringArray = option.trim_prefix("--part=").split("/")
+			return range(part[0].to_int(), all.size(), part[1].to_int()).map(func(k: int) -> DuelReactionData: return all[k])
+	return all
+
+
+# Il boss ha il segno e tutto quello che serve perché la reazione abbia senso.
+func _open_reaction(data: DuelReactionData, count: int) -> void:
+	# Per il Filone serve chi ha delle tacche.
+	_holder = 1 if data.kind == DuelReactionData.Kind.VEIN else 0
+	var move: TechniqueData = (all_moves()["fire/flare"] as TechniqueData).duplicate() as TechniqueData
+	move.type = data.reaction.element_b
+	await _open(count, move)
+	if data.kind == DuelReactionData.Kind.MAGNET:
+		_duel.on_fighter_selected(1)
+		_duel.on_action_chosen(0)
+		await _wait_for("choices_offered", 2)
+		while _duel._actor != _holder:
+			_duel.on_fighter_selected(1)
+	_duel._lines.spend(_holder)
+	for state: TypeData.ElementState in [TypeData.ElementState.BURN, TypeData.ElementState.WEAKENED]:
+		_duel._states.apply(state)
+	if data.kind == DuelReactionData.Kind.REWIND:
+		_duel._states.consume(TypeData.ElementState.BURN)
+	for k: int in 2:
+		var item: DuelMoves.Placed = DuelMoves.Placed.new()
+		item.kind = DuelMoveEffect.Kind.LINGER
+		item.effect = DuelMoveEffect.new()
+		item.move = all_moves()["fire/burnt_offering"] if all_moves().has("fire/burnt_offering") else move
+		item.element = move.type
+		item.turns = 1
+		_duel._moves.placed.append(item)
+	_duel._set_mark(data.reaction.element_a, 0)
+	_duel._offer()
+	await get_tree().process_frame
+	_events.clear()
+
+
+func _check_reactions() -> void:
+	for data: DuelReactionData in _reactions():
+		var title: String = data.reaction.display_name
+		var count: int = [2, 3, 4][data.kind % 3]
+		await _open_reaction(data, count)
+		var from: float = _clock
+		_play(1)
+		while _count("choices_offered") == 0 and _count("duel_ended") == 0 and _clock - from < 8.0:
+			await get_tree().process_frame
+		var hit: Array = _events.filter(func(event: Array) -> bool: return event[0] == "reaction_triggered")
+		var drawn: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2].has(data.sheet))
+		_check("%s: scatta" % title, hit.size() == 1, "%d" % hit.size())
+		if hit.is_empty():
+			continue
+		_check("%s: il suo disegno, una volta" % title, drawn.size() == 1, "%d" % drawn.size())
+		if not drawn.is_empty():
+			_check("%s: un attimo dopo il colpo" % title, drawn[0][1] - hit[0][1] > 0.2 and drawn[0][1] - hit[0][1] < 0.6, "%.2f" % (drawn[0][1] - hit[0][1]))
+			_check("%s: del suo colore" % title, drawn[0][2].has(data.element.color))
+		# Calamita fa colpire anche un altro: due mosse di fila.
+		var most: float = GOOD_MAX + CONFIG.reaction_after + CONFIG.reaction_seconds + (MOVE_MAX if data.kind == DuelReactionData.Kind.MAGNET else 0.0)
+		_check("%s: sta in %.1f s" % [title, most], _clock - from <= most + FRAME, "%.2f" % (_clock - from))
+		await _pause(0.6)
+		_check("%s: poi tutti al loro posto" % title, _all_home())
+		_check("%s: la scena non è rimasta bloccata" % title, _stage.get("_busy_left") as float <= 0.0)
+
+
+# Tre momenti: il colpo, il disegno della reazione, e com'è finita.
+func _film_reactions(folder: String) -> void:
+	for data: DuelReactionData in _reactions():
+		await _open_reaction(data, maxi(_holder + 1, 3))
+		var numbers: DuelAct = CONFIG.numbers_of(CONFIG.act_of(all_moves()["fire/flare"]))
+		var from: float = _clock
+		_play(1)
+		var strip: Image = Image.create_empty(2400, 450, false, Image.FORMAT_RGB8)
+		var moments: Array[float] = [numbers.impact() + 0.1, numbers.impact() + CONFIG.reaction_after + 0.25, numbers.impact() + CONFIG.reaction_after + 0.6]
+		for k: int in 3:
+			while _clock - from < moments[k]:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var photo: Image = get_viewport().get_texture().get_image()
+			photo.resize(800, 450, Image.INTERPOLATE_BILINEAR)
+			photo.convert(Image.FORMAT_RGB8)
+			strip.blit_rect(photo, Rect2i(0, 0, 800, 450), Vector2i(800 * k, 0))
+		strip.save_png("%s/%02d_%s.png" % [folder, data.kind, data.reaction.display_name.replace(" ", "_")])
+
+
 # --- Gli effetti che partono da soli ---
 
 func _check_lone() -> void:
@@ -701,7 +795,7 @@ func _check_hits() -> void:
 	await _check_again(moves)
 	await _check_answers(moves)
 	await _check_wounds(moves)
-	_check("i colpi disegnati per il duello sono 79", found == 79, "%d" % found)
+	_check("i colpi disegnati per il duello sono 87", found == 87, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.

@@ -133,6 +133,8 @@ var actions_total: int = 0
 var boosts: PackedStringArray = PackedStringArray()
 ## Per ogni voce, cosa farà il boss se è l'ultima del giro ("" = niente di suo).
 var echoes: PackedStringArray = PackedStringArray()
+## Per ogni voce, le reazioni che farebbe: [nome, cosa succede, prezzo], una dopo l'altra.
+var reaction_cards: Array[PackedStringArray] = []
 
 # --- Preparazioni (docs/PIANO_CLASSI.md, sezione 2) ---
 ## Lo stato comune che ogni voce lascia, o che vuole (null = nessuno).
@@ -222,6 +224,8 @@ func idle_reason(index: int) -> String:
 		return "dorme"
 	if index < can_act.size() and can_act[index] == DuelSystem.SHUT_OUT:
 		return "agisce solo un altro"
+	if index < can_act.size() and can_act[index] == DuelSystem.TIRED:
+		return "riposa un giro"
 	return "azioni finite" if index < can_act.size() and can_act[index] == DuelSystem.NO_ACTIONS else "ha agito"
 
 
@@ -759,6 +763,11 @@ func return_text(index: int) -> String:
 	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended or (actions_total > 0 and actions_left <= 0):
 		return ""
 	return ClassData.return_text(returning[index])
+
+
+## Le reazioni che la voce farebbe, se si può usare (vuoto = nessuna).
+func reaction_card(row: int) -> PackedStringArray:
+	return PackedStringArray() if targeting or helping or ordering or row < 0 or row >= reaction_cards.size() or not is_usable(row) else reaction_cards[row]
 
 
 ## Cosa torna indietro se la voce è l'ultima del giro ("" = niente).

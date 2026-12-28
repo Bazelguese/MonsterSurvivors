@@ -34,6 +34,9 @@ const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
 const NEXT_SQUAD_AT: Vector2 = Vector2(46.0, 152.0)
 const NEXT_PASSIVE_AT: Vector2 = Vector2(46.0, 204.0)
 const STATES_AT: Vector2 = Vector2(46.0, 256.0)
+const MARK_AT: Vector2 = Vector2(46.0, 308.0)
+## In che ordine il tasto O dà i segni.
+const MARKS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
 const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 
 @export var squad: DuelSetup
@@ -52,7 +55,10 @@ const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 ## Si gioca con la squadra delle mosse comuni (tasto M): resta fra un duello e l'altro.
 static var _with_commons: bool = false
 ## Quale delle tre passive hanno i mostri: resta anche ricominciando.
-static var _which_passive: int = 0
+static var _which_mark: int = -1
+var _mark_mini: ChoiceMini
+var _keys_layer: CanvasLayer
+var _which_passive: int = 0
 var _duel: DuelSystem
 var _hud: DuelHud
 ## Quante volte l'interfaccia ha chiesto di ricominciare.
@@ -131,6 +137,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# I comandi di prova stanno dove va il foglietto della reazione: gli lasciano il posto.
+	if _keys_layer != null:
+		_keys_layer.visible = not _hud.shows_part("slip")
 	if _check_mode or _bot == "":
 		return
 	_bot_tick(delta)
@@ -153,6 +162,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not _check_mode and event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_I and event.is_pressed() and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		give_states()
+	elif not _check_mode and event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_O and event.is_pressed() and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		give_mark()
+
+
+## Il segno dell'elemento dopo sul boss, per provare le reazioni (tasto O).
+func give_mark() -> void:
+	_which_mark = (_which_mark + 1) % MARKS.size()
+	_duel._set_mark(load("res://data/types/%s.tres" % MARKS[_which_mark]) as TypeData, 0)
+	# Le carte del menu dicono subito cosa farebbero.
+	if _duel._state == DuelSystem._State.CHOOSING:
+		_duel._offer()
+	if _mark_mini != null:
+		_mark_mini.setup("O", _mark_text())
+
+
+func _mark_text() -> String:
+	return "Un segno sul boss: %s" % (load("res://data/types/%s.tres" % MARKS[(_which_mark + 1) % MARKS.size()]) as TypeData).display_name
 
 
 ## Tutti gli stati al boss, per provare gli incastri fra stati e mosse (tasto I).
@@ -229,6 +256,13 @@ func _show_next_boss() -> void:
 	states.position = STATES_AT
 	states.pressed.connect(give_states)
 	layer.add_child(states)
+	_mark_mini = ChoiceMini.new()
+	_mark_mini.name = "GiveMark"
+	_mark_mini.setup("O", _mark_text())
+	_mark_mini.position = MARK_AT
+	_mark_mini.pressed.connect(give_mark)
+	layer.add_child(_mark_mini)
+	_keys_layer = layer
 
 
 func _on_exit_requested() -> void:
@@ -445,6 +479,13 @@ func _check_states_key() -> void:
 		if not _duel._states.has(state):
 			missing.append(state)
 	_check(missing.is_empty(), "I: il boss ha tutti gli stati (ne mancano %d)" % missing.size())
+	# Il tasto O: gli otto segni, uno alla volta.
+	var marks: Array[TypeData] = []
+	for k: int in MARKS.size():
+		give_mark()
+		marks.append(_duel._mark)
+	_check(marks.size() == 8 and range(8).all(func(k: int) -> bool: return marks.find(marks[k]) == k), "O: ogni segno una volta")
+	_duel._set_mark(null, 0)
 
 
 # Il giro di Tab: ognuno una volta, chi ha il corpo compreso, e poi da capo.
@@ -472,6 +513,7 @@ func _run_checks() -> void:
 	var no_states: DuelConfig = _duel.config.duplicate() as DuelConfig
 	no_states.element_states = false
 	no_states.move_versions = false
+	no_states.reactions = null
 	_duel.config = no_states
 	_check_data()
 	_check_next()

@@ -40,6 +40,8 @@ var armor_bonus: float = 0.0
 var _powers: Dictionary[int, float] = {}
 ## Gli stati già allungati: "un giro in più" vale una volta sola finché restano.
 var _extended: Dictionary = {}
+## Il meglio che ha avuto in questo giro, per stato: quanto, quanto forte (Ritorno).
+var _seen: Dictionary[int, Dictionary] = {}
 
 
 func _init(duel_config: DuelConfig) -> void:
@@ -71,6 +73,59 @@ func apply(state: int, amount: int = 1, longer: bool = false, extra_rounds: int 
 			until[state] = maxi(until.get(state, 0) as int, round + 1 + extra_rounds)
 			if longer:
 				extend(state)
+	_note(state)
+
+
+# --- Gli stati persi in questo giro (Ritorno) ---
+
+## Comincia un giro: da adesso si ricorda quello che ha.
+func note_round() -> void:
+	_seen.clear()
+	for state: int in NAMES:
+		_note(state)
+
+
+func _note(state: int) -> void:
+	if state == STUNNED or not has(state):
+		return
+	var seen: Dictionary = _seen.get_or_add(state, {})
+	var now: Dictionary = {"uses": uses.get(state, 0), "marked": marked_until.get(state, 0), "until": until.get(state, 0),
+		"stacks": burn_stacks if state == TypeData.ElementState.BURN else 0, "turns": burn_turns if state == TypeData.ElementState.BURN else 0,
+		"power": power_of(state), "armor": armor_bonus, "weak": 1.0 - weakened_share}
+	for key: String in now:
+		seen[key] = maxf(seen.get(key, 0.0), now[key])
+
+
+# Cosa manca, rispetto al meglio di questo giro.
+func _lost(state: int) -> bool:
+	var seen: Dictionary = _seen[state]
+	if state == TypeData.ElementState.BURN:
+		return burn_stacks < seen["stacks"] or burn_turns < seen["turns"]
+	return (uses.get(state, 0) as int) < seen["uses"] or (until.get(state, 0) as int) < seen["until"] or not has(state)
+
+
+## Vero se in questo giro ne ha perso qualcuno, anche solo in parte.
+func lost_some() -> bool:
+	return _seen.keys().any(_lost)
+
+
+## Li riprende com'erano.
+func take_back() -> void:
+	for state: int in _seen:
+		if not _lost(state):
+			continue
+		var seen: Dictionary = _seen[state]
+		if state == TypeData.ElementState.BURN:
+			burn_stacks = maxi(burn_stacks, int(seen["stacks"]))
+			burn_turns = maxi(burn_turns, int(seen["turns"]))
+		for held: Array in [[uses, "uses"], [marked_until, "marked"], [until, "until"]]:
+			if seen[held[1]] > 0:
+				held[0][state] = maxi(held[0].get(state, 0) as int, int(seen[held[1]]))
+		_powers[state] = maxf(_powers.get(state, 0.0), seen["power"])
+		if state == TypeData.ElementState.ARMOR_BROKEN:
+			armor_bonus = maxf(armor_bonus, seen["armor"])
+		elif state == TypeData.ElementState.WEAKENED:
+			weakened_share = minf(weakened_share, 1.0 - seen["weak"])
 
 
 ## Quanto è forte lo stato, per l'Affinità di chi l'ha lasciato (1 = come sempre).
@@ -162,6 +217,7 @@ func act(state: int) -> bool:
 ## Agirà una volta di più (il confuso che sbatte contro una protezione).
 func act_again(state: int) -> void:
 	uses[state] = (uses.get(state, 0) as int) + 1
+	_note(state)
 
 
 ## Uno stato appena lasciato entra a fondo: un giro in più, anche se durava già di più.
@@ -178,6 +234,7 @@ func deepen(state: int) -> void:
 		TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED:
 			if not is_endless(state):
 				until[state] = (until[state] as int) + 1
+	_note(state)
 
 
 ## Un giro in più a uno stato che c'è (una volta sola finché resta; mai allo stordito).
@@ -195,6 +252,7 @@ func extend(state: int) -> void:
 		_:
 			if not is_endless(state):
 				until[state] = (until[state] as int) + 1
+	_note(state)
 
 
 func extend_all() -> void:

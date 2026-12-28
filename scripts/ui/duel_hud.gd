@@ -150,6 +150,7 @@ func _ready() -> void:
 	_add_part("meters", DuelMeters.new())
 	var banner: DuelBanner = DuelBanner.new()
 	_add_part("banner", banner)
+	_add_part("slip", DuelReactionSlip.new())
 	var prey: DuelAlarmPrey = DuelAlarmPrey.new()
 	prey.banner = banner
 	_add_part("prey", prey)
@@ -401,6 +402,11 @@ func part_rects() -> Dictionary[String, Rect2]:
 	return out
 
 
+## Vero se quel pezzo adesso si vede.
+func shows_part(title: String) -> bool:
+	return _parts[title].wanted()
+
+
 ## Quanto sono dentro le bande nere (0 = non ci sono, 1 = del tutto).
 func bands() -> float:
 	return _bands
@@ -629,6 +635,18 @@ func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 ## Da collegare al segnale choice_echoes_offered del duello.
 func on_choice_echoes_offered(texts: PackedStringArray) -> void:
 	state.echoes = texts
+
+
+## Da collegare al segnale choice_reactions_offered del duello.
+func on_choice_reactions_offered(cards: Array[PackedStringArray]) -> void:
+	state.reaction_cards = cards
+
+
+## Da collegare al segnale reaction_worked del duello: cosa ha appena fatto la reazione, sotto
+## al suo nome. Quando colpisce ancora lo dice il suo numero.
+func on_reaction_worked(data: DuelReactionData, text: String, _again: bool) -> void:
+	if not text.is_empty():
+		_add_popup(text, data.element.color.lightened(0.35), _boss_popup + Vector2(0.0, 0.23), 34)
 
 
 ## Da collegare al segnale choice_openings_offered del duello.
@@ -1373,6 +1391,9 @@ func _popup_at(popup: Dictionary) -> Vector2:
 		var limit: float = ((popup["from"] as Vector2).x + (popup["shift"] as Vector2).x + config.popup_reach) * size.x
 		var end: float = at.x + ElectricUi.text_width(ElectricUi.title_font(), popup["text"], popup["size"], 2.0) * 0.5
 		at.x -= maxf(end - limit, 0.0) * clampf(_beside_now / 0.05, 0.0, 1.0)
+	# Un nome lungo ("Corrente ascensionale") non esce dallo schermo.
+	var half: float = ElectricUi.text_width(ElectricUi.title_font(), popup["text"], popup["size"], 2.0) * 0.5 + 14.0
+	at.x = clampf(at.x, minf(half, size.x * 0.5), maxf(size.x - half, size.x * 0.5))
 	at.y = maxf(at.y, _parts["boss"].area().end.y + (popup["size"] as int) * 0.76)
 	return at
 

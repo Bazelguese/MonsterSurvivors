@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="v_wide_stats"]
 [ext_resource type="Resource" path="res://data/duel_moves/default_intervention.tres" id="default_iv"]
 [ext_resource type="Resource" path="res://data/config/interlocks.tres" id="interlocks"]
+[ext_resource type="Resource" path="res://data/config/duel_reactions.tres" id="reactions"]
 [ext_resource type="Script" path="res://scripts/resources/duel_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_reaction_rule.gd" id="2"]
 [ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="r_vapore"]
@@ -149,6 +150,7 @@ effect = 2
 [resource]
 script = ExtResource("1")
 interlocks = ExtResource("interlocks")
+reactions = ExtResource("reactions")
 focus_max = 100.0
 move_focus_cost = 25.0
 focus_per_turn = 10.0
