@@ -6027,3 +6027,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
 - Linee in bozza: Davide tiene sia il chitone sia la vespa per il Metallo (più linee a un elemento vanno bene); le tre teste della planaria sono volute (l'occhio diventa il corpo principale). La linea d'Aria non è ancora arrivata su GitHub.
 - Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
+- Bozze 40-44: Davide dice che vanno bene così, non si rifanno.

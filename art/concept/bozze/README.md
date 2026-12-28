@@ -2,7 +2,7 @@
 
 [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
 
-Immagini di riferimento ancora da preparare per il gioco. Per il calamaro e la rana pescatrice sono incluse le versioni ritoccate.
+Immagini di riferimento. **Davide, 2026-12-28: vanno bene così come sono**, non si rifanno nello stile a pixel grossi. Per il calamaro e la rana pescatrice sono incluse le versioni ritoccate.
 
 | Linea | Stadio 1 | Stadio 2 | Stadio 3 |
 |---|---|---|---|
