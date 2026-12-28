@@ -65,11 +65,11 @@ def wide(name, title, line, pic, crop, marks, cells):
     im.save(f"{ROOT}/docs/bozze/hub/{name}.jpg", quality=88)
 
 
-wide("tavola_3_hub", "L'hub intero", "tagliato davanti, come una casa di bambole: tre ali, e chi ci vive", "hub_intero", (0, 90, 1920, 880),
+wide("tavola_3_hub", "L'hub intero", "tagliato davanti, come una casa di bambole: tre ali, per ora vuote", "hub_intero", (0, 90, 1920, 880),
      [(.17, .42, "La via"), (.525, .02, "Il pozzo"), (.83, .42, "I bagni")], [
     ("hub_gioco_via", "La via, giocando", "Quattro botteghe aperte, le altre hanno la saracinesca giù. La tavola è di tutti."),
     ("hub_via", "La via, da dentro", "Lanterne di carta, rete arrugginita, insegne con un disegno e mai una parola."),
-    ("hub_banco", "I banchi", "La roba vecchia e la zuppa. Chi vende porta le stesse cose che porti tu."),
+    ("hub_banco", "I banchi", "La roba vecchia e la zuppa. Le luci sono accese, dietro non c'è nessuno."),
     ("hub_chiavi", "La portineria", "Accanto alla porta: una chiave per ogni porta del cortile. Tanti ganci sono vuoti."),
     ("hub_gioco_bagni", "I bagni, giocando", "Una vasca che fa luce da sotto, docce, armadietti, un ventilatore controluce."),
-    ("hub_bagni", "I bagni, da dentro", "C'è chi entra in acqua già vestito.")])
+    ("hub_bagni", "I bagni, da dentro", "L'acqua è ferma, le lampade accese.")])

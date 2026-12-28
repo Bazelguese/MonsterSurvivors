@@ -4,7 +4,7 @@ Bozza usa e getta, fuori dal gioco. `tavola_1_fuori.jpg` è la cabina nella conc
 
 La cabina è un modello del forno, come domatore e boss: `sorgenti/cabin_model.py` (circa un minuto e mezzo) scrive modello e tessuto. Si costruisce e si dipinge dritta e poi si storce (`bent`), così i mattoni seguono il muro che cede. Circa 20.700 triangoli: per il gioco andrà alleggerita. La conca è in `sorgenti/hub.gd`.
 
-**L'hub intero** (2026-12-28, `tavola_3_hub.jpg`): Davide non vuole mostri lì dentro, "al massimo npc simili al domatore", e ha chiesto di allargare il cortile. Al centro il pozzo, a ovest la via delle botteghe, a est i bagni. Le persone sono i set del guardaroba (`data/tamer/sets/`) con sciarpe di altri colori: quella ocra è solo di chi gioca.
+**L'hub intero** (2026-12-28, `tavola_3_hub.jpg`): Davide non vuole mostri lì dentro, "al massimo npc simili al domatore", e ha chiesto di allargare il cortile. Al centro il pozzo, a ovest la via delle botteghe, a est i bagni. **Per ora è vuoto** (Davide, 2026-12-28: "non mettere ancora npc, vedrò poi"). Le persone di prova, fatte coi set del guardaroba, sono in `crowd()` di `hub.gd`, spente (`people`).
 
 Sono diciotto modelli dello stesso forno: il cortile in `sorgenti/yard_model.py` (quattro muri, `fondo`, `aria`), le due ali in `sorgenti/wings_model.py` (quattro muri, pavimento e soffitto per ciascuna), circa 143.000 triangoli in tutto. La luce di finestre, porte, neon e lanterne è cotta in un secondo tessuto (`_luce.png`), perché il gioco regge poche luci insieme; vere, con le ombre, ce ne sono quattro. **I modelli non sono nel repository: si rifanno in circa sei minuti** coi comandi qui sotto. Cosa c'è in ogni vano di ogni muro lo dicono le tabelle `SPEC` (cortile) e `WALLS` (ali).
 

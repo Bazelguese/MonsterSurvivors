@@ -586,6 +586,25 @@ func walk_through(part: String) -> void:
 		root.get_texture().get_image().save_jpg(OUT + "%04d.jpg" % f, 0.93)
 	print("fatto pezzo ", part)
 
+# Deciso da Davide (2026-12-28): per ora l'hub è vuoto. Con true tornano le persone di prova.
+var people := false
+func crowd() -> void:
+	npc("bell", 1, Vector3(-3.0, 0.02, -4.72), Vector2(0.1, 1), AMBER)
+	npc("straw", 2, Vector3(-2.65, 0.0, 0.10), Vector2(0.9, -0.5), AMBER)
+	npc("raven", 3, Vector3(-0.75, 0.0, -1.15), Vector2(-1, 0.5), AMBER)
+	npc("storm", 4, Vector3(-0.2, 2.75, -3.45), Vector2(0.4, 1), SICK)
+	# La via
+	npc("heir", 5, Vector3(-15.75, 0.02, -2.74), Vector2(0.15, 1), AMBER, &"glance")
+	npc("scrap", 1, Vector3(-11.70, 0.02, -2.74), Vector2(-0.1, 1), AMBER)
+	npc("smith", 2, Vector3(-9.62, 0.02, -2.74), Vector2(0.2, 1), AMBER)
+	npc("bees", 6, Vector3(-5.85, 0.02, -2.74), Vector2(-0.1, 1), AMBER)
+	npc("miner", 3, Vector3(-10.6, 0.0, -0.75), Vector2(0.8, -0.8), AMBER)
+	npc("stag", 8, Vector3(-13.9, 0.0, -0.2), Vector2(-0.7, -0.9), AMBER, &"walk")
+	npc("healed", 4, Vector3(-9.0, 0.0, 1.30), Vector2(-0.7, 0.8), AMBER)
+	# I bagni
+	npc("diver", 5, Vector3(7.75, 0.0, 2.55), Vector2(0.8, -0.35), DEEP)
+	npc("hood", 5, Vector3(15.3, 0.0, 0.0), Vector2(-1, 0.4), DEEP)
+
 func hub() -> void:
 	await begin()
 	mobs.clear(); rng.seed = 5
@@ -605,22 +624,7 @@ func hub() -> void:
 	s.material_override = mat("sky", {"low": Color("7a3a20"), "mid": Color("a85a34"), "high": Color("eab384"), "cloud": Color("ffe2b8"), "cover": 0.42}); world.add_child(s)
 	# Chi gioca: la sciarpa ocra è solo sua.
 	tamer(Vector3(0.75, 0.0, 0.9), Vector2(-0.2, -1), SICK, &"walk", Color(1.0, 0.72, 0.36, 0.55))
-	# Il cortile
-	npc("bell", 1, Vector3(-3.0, 0.02, -4.72), Vector2(0.1, 1), AMBER)
-	npc("straw", 2, Vector3(-2.65, 0.0, 0.10), Vector2(0.9, -0.5), AMBER)
-	npc("raven", 3, Vector3(-0.75, 0.0, -1.15), Vector2(-1, 0.5), AMBER)
-	npc("storm", 4, Vector3(-0.2, 2.75, -3.45), Vector2(0.4, 1), SICK)
-	# La via
-	npc("heir", 5, Vector3(-15.75, 0.02, -2.74), Vector2(0.15, 1), AMBER, &"glance")
-	npc("scrap", 1, Vector3(-11.70, 0.02, -2.74), Vector2(-0.1, 1), AMBER)
-	npc("smith", 2, Vector3(-9.62, 0.02, -2.74), Vector2(0.2, 1), AMBER)
-	npc("bees", 6, Vector3(-5.85, 0.02, -2.74), Vector2(-0.1, 1), AMBER)
-	npc("miner", 3, Vector3(-10.6, 0.0, -0.75), Vector2(0.8, -0.8), AMBER)
-	npc("stag", 8, Vector3(-13.9, 0.0, -0.2), Vector2(-0.7, -0.9), AMBER, &"walk")
-	npc("healed", 4, Vector3(-9.0, 0.0, 1.30), Vector2(-0.7, 0.8), AMBER)
-	# I bagni
-	npc("diver", 5, Vector3(7.75, 0.0, 2.55), Vector2(0.8, -0.35), DEEP)
-	npc("hood", 5, Vector3(15.3, 0.0, 0.0), Vector2(-1, 0.4), DEEP)
+	if people: crowd()
 	for q in 9: puff(Vector3(9.0 + q * 0.62, 0.35 + 0.25 * sin(q * 2.0), 1.2 + 0.7 * cos(q * 2.4)), Vector2(2.2, 1.1), Color(0.55, 0.85, 0.66, 0.10), 0)
 	if OS.get_cmdline_user_args().size() > 3: await walk_through(OS.get_cmdline_user_args()[3]); quit(); return
 	var want := OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else ""
