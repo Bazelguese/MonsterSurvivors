@@ -6185,3 +6185,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Contro il Padrone: imita Hit and Run e le altre come tutte le mosse; chi esce col colpo non ha il suo rancore, e la carta lo dice ("esce: niente rancore").
 - Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
 - Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
+
+## 2026-12-28 — La scena dell'evoluzione: il progetto
+
+- Davide vuole una sequenza animata per quando i mostri evolvono, e la vuole **sul campo** (scartato: un luogo a parte). Scritto il progetto in `docs/superpowers/specs/2026-12-28-scena-evoluzione-design.md`: un involucro per elemento, 4 secondi per lo stadio 2 e 6 per lo stadio 3, si salta con Invio o un clic. Quattro passi, si comincia dal furetto.
+- Aperto: il suo ok. Non è stato costruito niente.
