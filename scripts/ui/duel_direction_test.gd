@@ -90,9 +90,9 @@ func _squad(count: int, stage: int) -> DuelSetup:
 
 # L'inquadratura è quella dei dati, portata alle spalle di who.
 func _follows(view: DuelShot, plain: DuelShot, who: int) -> bool:
-	# Con un boss molto alto la camera guarda più in su (roomy).
-	var wanted: DuelShot = _stage.roomy(_stage.config.follow(plain, _stage.place_of(who), _stage.figure_of(who).side))
-	return view.eye().is_equal_approx(wanted.eye()) and is_equal_approx(view.turn, wanted.turn)
+	# Con un boss molto alto la camera guarda più in su e si allarga (roomy): il resto è uguale.
+	var wanted: DuelShot = _stage.config.follow(plain, _stage.place_of(who), _stage.figure_of(who).side)
+	return view.look_at.is_equal_approx(wanted.look_at) and is_equal_approx(view.distance, wanted.distance) and is_equal_approx(view.turn, wanted.turn) and (_stage.boss_figure().crown().x > 0.0 or is_equal_approx(view.tilt, wanted.tilt))
 
 
 # --- La scelta ---

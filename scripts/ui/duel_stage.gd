@@ -677,7 +677,7 @@ func _in_the_way(shot: DuelShot, star: int, partner: int = EVERYONE) -> Array[in
 			continue
 		var nearer: bool = shot.depth_of(place_of(i)) < maxf(shot.depth_of(place_of(star)), _numbers.too_near)
 		var lane: Vector3 = Geometry3D.get_closest_point_to_segment(place_of(i), place_of(star), _numbers.boss_at)
-		if nearer or body.intersects(eyes) or lane.distance_to(place_of(i)) < _numbers.lane:
+		if nearer or body.intersects(eyes) or lane.distance_to(place_of(i)) < _numbers.lane + _boss.body().lane_more:
 			out.append(i)
 	return out
 

@@ -45,6 +45,8 @@ extends Resource
 ## più in su e si allarga: numeri tall_* di duel_stage.tres): x = altezza, y = quanto sta verso chi guarda
 ## (unità). Zero o vuoto = non serve.
 @export var crowns: PackedVector2Array = PackedVector2Array()
+## Quanto è più larga la strada dei suoi colpi (unità): chi ci sta dentro si fa da parte.
+@export var lane_more: float = 0.0
 ## Quanto più lontano dalla squadra si ferma nell'allarme (unità): chi si tende verso il bersaglio ci arriva col collo.
 @export var alarm_room_more: float = 0.0
 ## Quanto sono grandi i suoi occhi rispetto a quelli de L'ultimo domatore: è lo spazio che barre e menu gli lasciano.
