@@ -6566,3 +6566,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Davide ha chiesto le bozze. Tre strade in `docs/bozze/interfaccia/24_guardaroba/`, ognuna a set intero e con un pezzo solo: A il filo dei panni al tramonto (la vecchia bozza 11, rifatta), B un campo di grano coi set su pali da spaventapasseri, C smalto. I vestiti sono i modelli veri del gioco; cielo, grano e corda sono disegnati per la bozza (sorgenti usa e getta accanto).
 - Nel gioco non è cambiato niente. Aperto: quale sceglie, poi piano e costruzione.
+
+## 2026-12-28 — Il guardaroba in smalto
+
+- Davide: "B è incredibilmente cinematografico ma credo sia il caso di mettere C". Costruita la C nel gioco: il domatore grande sui raggi del colore del set, quattro lame (tutto, testa, mani, vestito) con scritto da dove viene ogni pezzo, i 13 set in fila sotto. W/S la lama, A/D il set, N a caso, il mouse prova e il clic mette. Dopo cinque secondi fermo fa un giro intero, così si vede la schiena.
+- Scelte di Claude: i colori dei set sono più accesi e diversi fra loro (tabella `SHOWN`); la fila in basso parte sempre dagli abiti della classe.
+- La B resta fra le bozze, da riusare: gli è piaciuta molto.
+- Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
+- Aperto: il giudizio di Davide; tre righe di DESIGN.md dicono ancora che il guardaroba ha lo stile di prima, da correggere col suo ok. Manca la schermata col titolo.
