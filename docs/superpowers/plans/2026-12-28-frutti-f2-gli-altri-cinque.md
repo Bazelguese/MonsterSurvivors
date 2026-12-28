@@ -31,7 +31,7 @@ Cocomerone (enormi), Pomodorosso (bruciano) e Fichiodi (chiodi a terra) fanno qu
 **Scelte mie, da correggere se non ti tornano:**
 
 - **La lumaca tiene sempre la sua scia.** Agli altri, con Boomerancia o Orbitangerino, il colpo si stacca e *prende il posto* di quello da vicino. A lei no: tante sue mosse usano i rovi a terra, e senza scia non funzionerebbero più. Quindi la scia resta, e in più ogni secondo un pezzo di rovo si stacca e va a cercare un nemico. Fa male anche da ferma, che oggi non succede.
-- **La seconda scia non conta come rovi in più** per le mosse che contano i rovi e per l'obiettivo "rovi al massimo": con Doppianana sarebbero sempre il doppio.
+- **La seconda scia è fatta di rovi veri:** crescono, e le sue mosse li fanno crescere o li strappano insieme agli altri. Quelle mosse guardano quanto i rovi sono cresciuti in media, non quanti sono, quindi non diventano più forti.
 - **La carica della talpa vale per uno spuntone solo**, quello vero; i gemelli fanno il danno normale.
 - **Col raggio la talpa non esce da sotto terra:** la cresta spunta da sotto. Se la facesse uscire, resterebbe ferma lì finché ci sono nemici.
 - **Il tasso con tanti graffi si sazia più in fretta**, e più è sazio meno fa danno: la fame cala con ogni nemico che finisce, gemelli compresi. Lo lascio così, perché si frena da solo.
@@ -48,7 +48,7 @@ Cocomerone (enormi), Pomodorosso (bruciano) e Fichiodi (chiodi a terra) fanno qu
 - **Senza frutti niente cambia**, cifra per cifra, anche per questi cinque: `tools/horde_fingerprint.gd` e le prove di sempre.
 - Mai un `if` sul nome di un mostro o di un frutto: le differenze sono campi di `BaseShotData`, scritti dalla tabella `SHOTS` di `tools/fruits.py`. Numeri solo nei `.tres`.
 - Nessuna funzione di domanda nuova all'orda: per i salti si usa `nearest_enemy_position`, come fa già `Projectiles`.
-- Le copie portano tutto, tranne quello che le ha fatte. Batteria del lemure, carica della talpa e crescita dei rovi che conta (`brambles_maxed`) solo dal colpo originale. Le copie sugli élite fanno `copy_elite_share` (0.35).
+- Le copie portano tutto, tranne quello che le ha fatte. Batteria del lemure e carica della talpa solo dal colpo originale; `brambles_maxed` una volta per gruppo, come oggi (la seconda scia è nello stesso gruppo della prima). Le copie sugli élite fanno `copy_elite_share` (0.35).
 - Un mostro che colpisce sul posto e ha una strada vola *al posto* del colpo; la lumaca (`keeps_trail`) in più.
 - Tutto col tempo del gioco; gruppo dei colpi già creato; peggiore dei casi sotto 3 ms a fotogramma con 300 nemici.
 - Domatore e segni a terra dei colpi in arrivo si vedono sempre sopra.
@@ -59,7 +59,7 @@ Cocomerone (enormi), Pomodorosso (bruciano) e Fichiodi (chiodi a terra) fanno qu
 
 1. **Un frutto tolto o mangiato a metà:** raffica del tasso a metà e arriva Susinferno, scia già a terra e arriva Doppianana. Quello che è in campo finisce com'era, il colpo dopo è nuovo, nessuna raffica resta bloccata. (Task 2, 4)
 2. **Il lemure senza un secondo nemico a cui saltare:** la scintilla finisce, o con Boomerancia torna subito; mai due nemici che si rimbalzano la stessa scintilla per sempre. (Task 3)
-3. **Le mosse della lumaca che usano i rovi** (strapparli, farli crescere, spostarli con Flotsam) con due scie: contano e consumano solo quelli veri, e i gemelli non restano orfani. (Task 4)
+3. **Le mosse della lumaca che usano i rovi** (strapparli, farli crescere, spostarli con Flotsam) con due scie: prendono tutte e due, e danno lo stesso danno che con una (`growth` è una media). (Task 4)
 4. **La talpa sotto terra, in ogni stadio,** con strada, raggio e tre maturi: attacca, si sposta, la carica si spende una volta. (Task 2)
 5. **Medusa, colibrì e furetto dopo le modifiche comuni:** identici a F1. (tutti)
 
@@ -72,7 +72,7 @@ Cocomerone (enormi), Pomodorosso (bruciano) e Fichiodi (chiodi a terra) fanno qu
 | `scripts/systems/squad_fruits.gd` | cono, cerchio lontano, colpo caricato, scia |
 | `scripts/systems/fruit_shots.gd`, `shot_road.gd` | salti, ritorno per la stessa strada, coda del disegno |
 | `scripts/systems/fruit_beams.gd` | l'arco fra i nemici |
-| `scripts/systems/combat.gd`, `combat_passives.gd`, `combat_mixed.gd` | i rovi gemelli |
+| `scripts/systems/combat.gd` | il colore dei rovi, e il segnale quando un pezzo di scia finisce |
 | `tools/vfx_fruits.py` | nove disegni |
 | `scripts/ui/fruit_attacks_test.gd`, `fruit_tour.gd`, `duel_fruits_test.gd` | prove, foto, filmato |
 
@@ -102,7 +102,7 @@ Cocomerone (enormi), Pomodorosso (bruciano) e Fichiodi (chiodi a terra) fanno qu
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | talpa | 0.7 | 8 | 9 | 2.2 | 1.4 | 5, 1.0, 120° | at_target, stands, wake 4 a 0.7 |
 | lumaca | 0.5 | 4 | 6 | 1.8 | 0.9 | 4, 0.6, 300° | keeps_trail, every 1.0, power 2.5, stands, wake 3 a 0.5 |
-| lemure | 0.25 | 12 | 8 | 2.0 | 0.5 | 5, 0.3, 240° | flies, pierces no, jumps 2, jump_range 4, beam_chains |
+| lemure | 0.25 | 12 | 9 | 2.0 | 0.5 | 5, 0.3, 240° | flies, pierces no, jumps 2, jump_range 4, beam_chains |
 | tartaruga | 1.1 | 7 | 6 | 2.6 | 1.8 | 3, 1.8, 150° | |
 | tasso | 0.55 | 12 | 6 | 1.6 | 0.7 | 3.5, 0.7, 360° | at_target |
 
@@ -169,7 +169,7 @@ class Shot: var jumps_left: int; var stops: PackedVector2Array   # i nemici da c
 
 ### Task 4: La lumaca
 
-**Files:** Modify `squad.gd` (ramo TRAIL, `_update_trail`), `squad_fruits.gd`, `combat.gd`, `combat_passives.gd`, `combat_mixed.gd`, `scenes/main.tscn`
+**Files:** Modify `squad.gd` (ramo TRAIL, `_update_trail`), `squad_fruits.gd`, `combat.gd`, `scenes/main.tscn`
 
 **Interfaces — Produces:**
 
@@ -177,15 +177,13 @@ class Shot: var jumps_left: int; var stops: PackedVector2Array   # i nemici da c
 # SquadFruits
 func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, seconds: float) -> bool   # falso = senza frutti
 func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void   # i pezzi in più, uno ogni shot.every
-# AttackInfo.Trace
-var is_twin: bool = false        # un rovo gemello
 # CombatSystem
 signal fruit_area_ended(attack: AttackInfo, a: Vector2, b: Vector2)   # -> FruitShots: il rovo è finito, lascia il chiodo
 ```
 
 - [ ] **Step 1: prove `--only=mostri`:**
   - senza frutti: `la scia posa gli stessi pezzi di sempre`
-  - Doppianana: `due scie, 0.9 una dall'altra, tutte e due crescono e pungono`; `i gemelli non contano per brambles_maxed né per le mosse che contano i rovi, e se quelle strappano i rovi se ne vanno anche loro`
+  - Doppianana: `due scie, 0.9 una dall'altra, tutte e due crescono e pungono`; `brambles_maxed arriva una volta per gruppo, non due`; `Unfurl strappa tutte e due e fa lo stesso danno che con una`; `con Frond Fan e Flotsam si comportano come rovi veri`
   - Cocomerone: `larga il doppio, danno doppio, punge ogni 0.75 s`
   - Boomerancia e Orbitangerino: `la scia resta`; `ogni secondo un pezzo di rovo parte, anche da ferma, solo se c'è un nemico a tiro, e fa 2,5 volte una puntura`
   - Uvalanga: `ogni pezzo di scia che punge germoglia tre pezzetti, una volta sola`
@@ -193,7 +191,7 @@ signal fruit_area_ended(attack: AttackInfo, a: Vector2, b: Vector2)   # -> Fruit
   - Susinferno: `il tralcio è acceso mentre la scia continua`
   - Doppianana mangiata con una scia già a terra: `quella vecchia resta singola`
 - [ ] **Step 2: lanciarle:** falliscono.
-- [ ] **Step 3: scrivere.** Ogni pezzo di scia porta un `Trace` con un `Volley` suo, il cui attacco è una copia senza `Trace` (così non si tengono a vicenda in memoria). I gemelli sono `Bramble` col segno `is_twin`, saltati in `_bramble_maxed`, `_count_things`, nella media di `_strip_brambles` e nelle altre letture di `_brambles` che contano; quelle che li fanno crescere, spostano o tingono li prendono. Il colore dei rovi passa da `trace.tint` come `AttackEffects.color_of`.
+- [ ] **Step 3: scrivere.** Ogni pezzo di scia porta un `Trace` con un `Volley` suo, il cui attacco è una copia senza `Trace` (così non si tengono a vicenda in memoria). La seconda scia passa dallo stesso `trail_dropped`, spostata di lato: `on_trail_dropped` la mette da sé nel gruppo di quel mostro. Il colore dei rovi passa da `trace.tint` come `AttackEffects.color_of`.
 - [ ] **Step 4: prove verdi,** più `test_line_lumaca`, `test_moves_nature_tentacles`, `test_mixed_moves -- --only=radice,onda`, `test_passives_horde`.
 - [ ] **Step 5: commit** "Frutti F2: la lumaca".
 
