@@ -6920,5 +6920,6 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Aperto nei testi**: fuori dal bivacco una mossa può ancora dire "carica la batteria" anche a chi non ha la batteria.
 - **Corse più veloci** per Martellotto, i tre lombrichi e Corteccino, perché tengano il passo del domatore.
 - **Misurato** nel duello: tabella in `DESIGN.md`.
+- **Tre partite automatiche intere** nella brughiera, una per classe, coi mostri nuovi: tutte vinte (duello in 4, 6 e 11 giri), nessun errore. Senza mappa e con gli stessi nemici l'orda dà le impronte del ramo principale.
 - **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
 - **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
