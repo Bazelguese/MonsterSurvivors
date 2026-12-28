@@ -41,7 +41,38 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 **Parere di Claude:** non una regola per tutte. Mappe singole di norma, perché ognuna resta un posto che si riconosce e che si ha voglia di sbloccare; un'unione solo quando i due ambienti insieme fanno un posto nuovo, come B. Altre coppie che reggerebbero: vulcano e foresta bruciata, costa e grotta, neve e cratere.
 
-## Due brughiere, un solo passo (2026-12-28)
+## La mappa grande (2026-12-28): quella buona
+
+Vista la prima pianta (`conquista.jpg`, sezione sotto), Davide: *"Tipo sì ma molto, molto più grande e interessante"*. La struttura è quindi approvata, la scala e il contenuto no: questa è la risposta, da giudicare.
+
+- `mondo.jpg`: tutta la mappa come un plastico, coi nomi, e quattro luoghi da vicino. `mondo_pianta.jpg`: solo il plastico. Nel plastico case, torri e bandiere sono molto più grandi del vero, perché si leggano.
+
+**Misure (proposta di Claude):** 2400 per 1800 unità, circa 19 volte la brughiera di oggi (480 per 480, il quadrato tratteggiato). In sella, lungo la strada: poco più di 2 minuti dal primo accampamento al passo, 4 minuti e mezzo fino alla rocca del boss; a piedi 9.
+
+**Cosa la rende interessante (tutto proposta di Claude):**
+
+| Dove | Luogo | L'idea |
+|---|---|---|
+| Prima brughiera | Cerchio di pietre, Torre caduta, Fonte calda, Torbiera, Quercia folgorata | i luoghi di oggi, vicini alla partenza: si impara qui |
+| | Lago nero | un villaggio su palafitte: si combatte sulle passerelle, in sella non si entra |
+| | Bosco morto | alberi fitti attorno a un ceppo gigante: si vede poco, l'orda spunta da vicino |
+| | Villaggio vuoto | una terra di case intere e nessuno dentro: riconquistato, può tornare abitato |
+| Canyon | Le guglie | un labirinto di colonne di roccia |
+| | Ossario | le ossa di qualcosa di enorme, si passa fra le costole |
+| | Grande arco, Cascata, Grotte | punti che si riconoscono da lontano; nelle grotte si entra |
+| | **Il passo** | il guado, l'unico modo per andare dall'altra parte |
+| Seconda brughiera | Mulino spezzato, Grande nido, Cresta di ferro | gli altri tre luoghi di oggi |
+| | Campi abbandonati | grano alto: chi ci sta dentro non si vede |
+| | Cratere | è caduta una pietra viva: nemici più forti, premio più grosso |
+| | Bosco bruciato | terra nera, brucia ancora sotto |
+| | Rocca del boss | su un'altura, si vede da mezza mappa: sai sempre dove devi arrivare |
+| Nella gola | L'isola | un pilastro con un albero fiorito in mezzo al vuoto: la vedi dal primo minuto, non sai come arrivarci. È il segreto della mappa |
+
+Dalla gola partono tre rami che tagliano le brughiere: obbligano a fare il giro e danno a ogni pezzo una forma sua.
+
+**Cosa costa, detto chiaro:** tutto il gioco di oggi (terreno, eserciti, mappa col libro, radar, giornata) è fatto e misurato su 480 per 480. Una mappa così va caricata a pezzi attorno al giocatore, e questo nel gioco non c'è: è un lavoro da provare prima di disegnare i luoghi veri. E in 20 minuti di partita non la si finisce: ha senso solo se quello che si libera resta, cioè insieme al progetto della conquista.
+
+## Due brughiere, un solo passo: la prima pianta (2026-12-28)
 
 La scelta di Davide fra mappe singole e unioni, per la prossima mappa: brughiera e canyon insieme. La prima lettura di Claude (il canyon come terza zona in mezzo, con sei discese) era sbagliata; la sua correzione: *"Le due brughiere devono essere grandi e soprattutto intendo che il canyon le spacca a metà ma che poi più avanti c'è proprio una porzione di canyon!, userei un punto lì come unico punto da cui si può andare da una brughiera all'altra, costringendo quindi ad esplorare anche quello"*.
 
@@ -68,4 +99,4 @@ La scelta di Davide fra mappe singole e unioni, per la prossima mappa: brughiera
     xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --fixed-fps 60 --path . --resolution 1920x1080 --script $PWD/docs/bozze/ambienti/sorgenti/mappe.gd -- <cartella>/ lago,palude
     python3 docs/bozze/ambienti/sorgenti/tavole.py <cartella>
 
-I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`). La mappa delle due brughiere: `conquista.gd` (`gola`, `passo`) e `pianta_conquista.py`, poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
+I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`). La mappa delle due brughiere: `conquista.gd` (`gola`, `passo`) e `pianta_conquista.py`. La mappa grande: `plastico.gd` (il comando è scritto in cima) e `tavola_mondo.py`, poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.

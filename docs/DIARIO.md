@@ -6563,3 +6563,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Correzione di Davide: due brughiere grandi, il canyon le spacca a metà e più avanti si apre in una porzione di canyon vera, con l'unico punto per passare dall'altra parte. La tavola a tre zone, sbagliata, è stata tolta.
 - Rifatta la pianta (960 per 720 unità, proposta di Claude) con le viste della gola e del passo: `docs/bozze/ambienti/conquista.jpg`.
 - Aperto: il suo giudizio sulla pianta, sulla strada fuori dall'hub e sull'accampamento. Poi un progetto da approvare: come cambia la partita se la mappa si riconquista in più volte.
+
+## 2026-12-28 — La mappa grande: un plastico di tutto il mondo
+
+- Davide sulla prima pianta: "Tipo sì ma molto, molto più grande e interessante". Rifatta come plastico in 3D: 2400 per 1800 unità (circa 19 volte la brughiera di oggi), venti luoghi, sette accampamenti, tre rami della gola, un'isola che si vede e non si sa come raggiungere, la rocca del boss visibile da lontano (`docs/bozze/ambienti/mondo.jpg`).
+- Aperto: il suo giudizio. Una mappa così va caricata a pezzi, cosa che il gioco non sa fare: va provata prima dei luoghi veri, insieme al progetto della conquista che resta fra le partite.
