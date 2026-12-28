@@ -50,7 +50,14 @@ func _process(delta: float) -> void:
 	_sheet.queue_redraw()
 
 
-func on_first_changed(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> void:
+func on_tracks_changed(tracks: Array[ZonesFirst.Track], chosen: int) -> void:
+	if tracks.is_empty():
+		_state = ZonesFirst.State.NONE
+		return
+	var one: ZonesFirst.Track = tracks[maxi(chosen, 0)]
+	var state: ZonesFirst.State = one.state
+	var at: Vector2 = one.at
+	var kind: EnemyData = one.kind
 	var before: ZonesFirst.State = _state
 	_state = state
 	_at = at

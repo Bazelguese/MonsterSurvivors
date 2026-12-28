@@ -2,7 +2,7 @@ extends Node
 ## I controlli della prova "partire da soli" (docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md):
 ## la creatura vicino alla partenza, dal sorteggio al patto. Gira in scenes/moor_solo.tscn.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
-## A pezzi, da lanciare insieme: --only=draw|meet|leave. Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
+## A pezzi, da lanciare insieme: --only=draw|choice|meet|leave. Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
 
 const EXPECTED: int = 56
 const CODES: int = 30
@@ -21,6 +21,8 @@ const CODES: int = 30
 @onready var _notices: HudNotices = ($Main/Hud as Hud).piece(HudMessage.Zone.NOTICE)
 
 var _config: ZonesConfig
+# La traccia che la prova segue.
+var _k: int = 0
 var _field: PackedInt32Array = PackedInt32Array()
 var _radar: PackedVector2Array = PackedVector2Array()
 var _shots: String = ""
@@ -73,7 +75,7 @@ func _run() -> void:
 	for wire: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired]:
 		for link: Dictionary in wire.get_connections():
 			wire.disconnect(link["callable"])
-	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
+	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
 	for group: String in groups:
 		if _only.is_empty() or _only == group:
 			await groups[group].call()
@@ -197,17 +199,93 @@ func _room(drawn: ZonesConfig, spot: Vector2) -> float:
 	return room
 
 
+# --- La scelta -----------------------------------------------------------------------------
+
+func _choice_checks() -> void:
+	await _put(_config.start)
+	await _seconds(1.0)
+	_check("all'inizio sono tre, tutte da scegliere", _first.tracks().size() == 3 and _first.chosen() == -1 and _first.tracks().all(func(one: ZonesFirst.Track) -> bool: return one.state == ZonesFirst.State.WAITING))
+	_check("e tutte sul radar", _first.tracks().all(func(one: ZonesFirst.Track) -> bool: return _radar.has(one.at)))
+	# In mezzo a due.
+	var pair: Vector2i = _nearest_pair()
+	var a: ZonesFirst.Track = _first.tracks()[pair.x]
+	var b: ZonesFirst.Track = _first.tracks()[pair.y]
+	await _put((a.at + b.at) * 0.5)
+	await _until(func() -> bool: return _creature(pair.x) >= 0 and _creature(pair.y) >= 0)
+	await _seconds(3.0)
+	var life: Callable = func(k: int) -> float: return _horde._hp[_creature(k)] / _draw.solo.creature_life
+	_check("in mezzo a due sono in campo tutte e due, e non si è ancora scelto", _creature(pair.x) >= 0 and _creature(pair.y) >= 0 and _first.chosen() == -1)
+	_check("ognuna al suo posto, intera", _horde._pos[_creature(pair.x)].distance_to(_config.first_spots[pair.x]) < 1.5 and _horde._pos[_creature(pair.y)].distance_to(_config.first_spots[pair.y]) < 1.5 and life.call(pair.x) > 0.99 and life.call(pair.y) > 0.99)
+	# Colpite nello stesso momento: la più vicina.
+	await _put((a.at + b.at) * 0.5 + (b.at - a.at).normalized() * 6.0)
+	_wound(5.0, pair.x)
+	_wound(5.0, pair.y)
+	_k = pair.y
+	await _frames(3)
+	_check("colpite insieme, si sceglie la più vicina", _alone(), str(_first.chosen()))
+	var away: float = _horde._pos[_creature(pair.x)].distance_to(_at())
+	await _seconds(1.0)
+	var now: float = _horde._pos[_creature(pair.x)].distance_to(_at()) if _creature(pair.x) >= 0 else -1.0
+	_check("l'altra scappa", now > away + 3.0, "da %.0f a %.0f" % [away, now])
+	_wound(1000.0, pair.x)
+	await _frames(5)
+	_check("buttata a terra mentre scappa sparisce: la scelta è una", _pact._kinds.is_empty() and _first.chosen() == pair.y and _creature(pair.x) < 0)
+	# Lontana e ritrovata.
+	_wound(45.0, pair.y)
+	await _frames(3)
+	var left: Vector2 = _horde._pos[_creature(pair.y)]
+	await _put(left + (left - _config.start).normalized() * 90.0)
+	await _frames(20)
+	_check("la scelta resta anche se ci si allontana", _alone() and _mine().state == ZonesFirst.State.WAITING and absf(_mine().share - 0.5) < 0.1, "%.2f" % _mine().share)
+	# Colpita da lontano.
+	await _again()
+	await _put(_mine().at + Vector2(30.0, 0.0))
+	await _until(func() -> bool: return _creature() >= 0)
+	_check("a trenta passi si può ancora cambiare idea", _first.chosen() == -1)
+	_wound(5.0)
+	await _frames(3)
+	_check("colpita da lontano è scelta", _alone(), str(_first.chosen()))
+	# Avvicinandosi, senza colpirla.
+	await _again()
+	await _put(_mine().at + (_config.start - _mine().at).normalized() * (_draw.solo.creature_near + 2.0))
+	await _until(func() -> bool: return _creature() >= 0)
+	await _seconds(1.0)
+	var still: bool = _first.chosen() == -1
+	await _put(_mine().at + (_config.start - _mine().at).normalized() * (_draw.solo.creature_near - 2.0))
+	await _frames(3)
+	_check("arrivando vicino è scelta, prima no", still and _alone(), str(_first.chosen()))
+	# Orda piena.
+	await _again()
+	var room: int = _horde.config.capacity
+	_horde.config.capacity = 0
+	await _put(_mine().at + Vector2(30.0, 0.0))
+	await _seconds(1.0)
+	var held: bool = _creature() < 0 and _mine().is_there() and _mine().at == _config.first_spots[_k] and _first.chosen() == -1
+	_horde.config.capacity = room
+	await _until(func() -> bool: return _creature() >= 0)
+	_check("con l'orda piena aspetta il suo turno, poi compare", held and _creature() >= 0)
+	await _again()
+
+
+func _nearest_pair() -> Vector2i:
+	var best: Vector2i = Vector2i(0, 1)
+	for pair: Vector2i in [Vector2i(0, 2), Vector2i(1, 2)]:
+		if _config.first_spots[pair.x].distance_to(_config.first_spots[pair.y]) < _config.first_spots[best.x].distance_to(_config.first_spots[best.y]):
+			best = pair
+	return best
+
+
 # --- L'incontro ----------------------------------------------------------------------------
 
 func _meet_checks() -> void:
-	var kind: EnemyData = _config.first_kinds[0]
+	var kind: EnemyData = _mine().kind
 	await _put(_config.start)
 	await _frames(20)
 	_check("all'inizio lo si legge, e la freccia la indica", _reads("Una creatura qui vicino") and _hud.points(), _titles())
-	_check("è un punto sul radar", _radar.has(_first.at()))
+	_check("è un punto sul radar", _radar.has(_mine().at))
 	await _seconds(11.0)
-	_check("dopo dieci secondi resta la freccia", not _reads("Una creatura qui vicino") and _hud.points() and _first.state() == ZonesFirst.State.WAITING and _creature() < 0, _titles())
-	await _put(_first.at() + Vector2(25.0, 0.0))
+	_check("dopo dieci secondi resta la freccia", not _reads("Una creatura qui vicino") and _hud.points() and _mine().state == ZonesFirst.State.WAITING and _creature() < 0, _titles())
+	await _put(_mine().at + Vector2(25.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	var i: int = _creature()
 	var own: EnemyData = _horde.enemy_types[_horde._type[i]]
@@ -221,7 +299,7 @@ func _meet_checks() -> void:
 	await _key(KEY_1)
 	await _seconds(1.0)
 	var rode: bool = _ride.mounted() == 0
-	await _put(_first.at() + Vector2(10.0, 0.0))
+	await _put(_mine().at + Vector2(10.0, 0.0))
 	await _seconds(2.0)
 	_check("in sella si scende da soli: chi porta non combatte", rode and _ride.mounted() < 0, str(rode))
 	_check("poi viene addosso", _horde._pos[_creature()].distance_to(_at()) < 9.0, "%.1f" % _horde._pos[_creature()].distance_to(_at()))
@@ -231,8 +309,8 @@ func _meet_checks() -> void:
 	at = _horde._pos[_creature()]
 	await _put(at + Vector2(0.0, 90.0))
 	await _frames(20)
-	_check("lontana non è più in campo, e la si può ritrovare", _creature() < 0 and _first.state() == ZonesFirst.State.WAITING and _first.at().distance_to(at) < 3.0 and _hud.points())
-	await _put(_first.at() + Vector2(0.0, 20.0))
+	_check("lontana non è più in campo, e la si può ritrovare", _creature() < 0 and _mine().state == ZonesFirst.State.WAITING and _mine().at.distance_to(at) < 3.0 and _hud.points())
+	await _put(_mine().at + Vector2(0.0, 20.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	_check("ritrovata ha la vita di prima", absf(_horde._hp[_creature()] / _draw.solo.creature_life - 0.5) < 0.05, "%.0f" % _horde._hp[_creature()])
 
@@ -242,15 +320,15 @@ func _meet_checks() -> void:
 func _pact_checks() -> void:
 	_wound(1000.0)
 	await _frames(5)
-	_check("a zero va a terra, e resta lì", _first.state() == ZonesFirst.State.DOWN and _reads("%s è a terra" % _config.first_kinds[0].monster.name_at(0)), _titles())
-	var down: Vector2 = _first.at()
+	_check("a zero va a terra, e resta lì", _mine().state == ZonesFirst.State.DOWN and _reads("%s è a terra" % _mine().kind.monster.name_at(0)), _titles())
+	var down: Vector2 = _mine().at
 	_check("e lo si legge anche se si è appena andati via", _hud._open_left > 0.0)
 	await _put(down + Vector2(0.0, 80.0))
 	await _seconds(30.0)
 	var signs: Array = ($Main/EliteBars as EliteBars).shown_bars().map(func(bar: Dictionary) -> String: return str(bar.get("text", "")))
 	_check("senza un conto alla rovescia", signs == [EliteBars.DEFEATED_WORD], str(signs))
-	_check("aspetta anche se ci si allontana", _first.state() == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points() and _radar.has(down), str(_first.state()))
-	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _config.first_kinds[0].monster.name_at(0)), _titles())
+	_check("aspetta anche se ci si allontana", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points() and _radar.has(down), str(_mine().state))
+	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _mine().kind.monster.name_at(0)), _titles())
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	await _key(KEY_E)
@@ -263,23 +341,23 @@ func _pact_checks() -> void:
 	if _pact._step == PactSystem.Step.MOVES:
 		_pact.on_moves_picked(_pact_screen.picked_moves())
 	await _frames(5)
-	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _config.first_kinds[0].monster and _field.has(1), str(_squad.monsters.size()))
-	_check("e non la si cerca più", _first.state() == ZonesFirst.State.TAKEN and not _hud.points() and not _radar.has(down))
-	var kept_name: String = "%s è con te per sempre" % _config.first_kinds[0].monster.name_at(0)
-	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_config.first_kinds[0].monster], _titles())
+	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _mine().kind.monster and _field.has(1), str(_squad.monsters.size()))
+	_check("e non la si cerca più", _mine().state == ZonesFirst.State.TAKEN and not _hud.points() and not _radar.has(down))
+	var kept_name: String = "%s è con te per sempre" % _mine().kind.monster.name_at(0)
+	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_mine().kind.monster], _titles())
 	await _seconds(2.0)
 	_check("la partita va avanti", _time.sim_speed == 1.0 and _squad._world_positions[1].distance_to(_at()) < 12.0, "%.1f" % _squad._world_positions[1].distance_to(_at()))
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _frames(3)
-	_pact.pact_accepted.emit(77, _config.first_kinds[0], null, 1)
+	_pact.pact_accepted.emit(77, _mine().kind, null, 1)
 	await _frames(3)
 	_check("un secondo patto con la stessa linea non annuncia niente", ($Main/StoryKeeper as StoryKeeper).story().kept.size() == 1)
-	_check("la prima roccaforte non cambia niente per chi l'ha presa", _first.state() == ZonesFirst.State.TAKEN)
+	_check("la prima roccaforte non cambia niente per chi l'ha presa", _mine().state == ZonesFirst.State.TAKEN)
 
 
 func _decline_checks() -> void:
 	await _again()
-	await _put(_first.at() + Vector2(12.0, 0.0))
+	await _put(_mine().at + Vector2(12.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	_wound(1000.0)
 	await _frames(5)
@@ -289,10 +367,10 @@ func _decline_checks() -> void:
 	await _frames(5)
 	_pact.on_declined()
 	await _frames(5)
-	_check("rifiutata resta a terra ancora un momento", _first.state() == ZonesFirst.State.DOWN and _pact._kinds.size() == 1)
-	await _put(_first.at() + Vector2(6.0, 0.0))
+	_check("rifiutata resta a terra ancora un momento", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1)
+	await _put(_mine().at + Vector2(6.0, 0.0))
 	await _seconds(_draw.solo.creature_leaves + 1.0)
-	_check("poi se ne va, e lo si legge", _first.state() == ZonesFirst.State.GONE and _pact._kinds.is_empty() and _reads("La creatura se n'è andata") and not _hud.points(), _titles())
+	_check("poi se ne va, e lo si legge", _mine().state == ZonesFirst.State.GONE and _pact._kinds.is_empty() and _reads("La creatura se n'è andata") and not _hud.points(), _titles())
 
 
 func _leave_checks() -> void:
@@ -301,10 +379,10 @@ func _leave_checks() -> void:
 	await _put(_config.start)
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _frames(3)
-	_check("caduta la prima roccaforte, quella mai cercata non c'è più", _first.state() == ZonesFirst.State.GONE and not _hud.points())
+	_check("caduta la prima roccaforte, quella mai cercata non c'è più", _mine().state == ZonesFirst.State.GONE and not _hud.points())
 	# In campo.
 	await _again()
-	await _put(_first.at() + Vector2(12.0, 0.0))
+	await _put(_mine().at + Vector2(12.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	await _seconds(1.0)
 	var near: float = _horde._pos[_creature()].distance_to(_at())
@@ -312,37 +390,37 @@ func _leave_checks() -> void:
 	await _seconds(3.0)
 	_check("quella in campo scappa", _creature() >= 0 and _horde._pos[_creature()].distance_to(_at()) > near + 5.0, "%.1f" % near)
 	await _until(func() -> bool: return _creature() < 0)
-	_check("e sparisce senza patto", _first.state() == ZonesFirst.State.GONE and _pact._kinds.is_empty())
+	_check("e sparisce senza patto", _mine().state == ZonesFirst.State.GONE and _pact._kinds.is_empty())
 	# A terra: ci si pensa quando si vuole.
 	await _again()
-	await _put(_first.at() + Vector2(12.0, 0.0))
+	await _put(_mine().at + Vector2(12.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	_wound(1000.0)
 	await _frames(5)
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _seconds(10.0)
-	_check("a terra aspetta anche dopo la roccaforte", _first.state() == ZonesFirst.State.DOWN and _pact._kinds.size() == 1)
+	_check("a terra aspetta anche dopo la roccaforte", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1)
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	_check("e il patto si può ancora fare", _pact.prompt_id() >= 0)
 	# Colpita mentre scappa.
 	await _again()
-	await _put(_first.at() + Vector2(12.0, 0.0))
+	await _put(_mine().at + Vector2(12.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _seconds(1.0)
 	_wound(1000.0)
 	await _frames(5)
-	_check("mandata a terra mentre scappa si può ancora prendere", _first.state() == ZonesFirst.State.DOWN)
+	_check("mandata a terra mentre scappa si può ancora prendere", _mine().state == ZonesFirst.State.DOWN)
 	await _again()
-	await _put(_first.at() + Vector2(12.0, 0.0))
+	await _put(_mine().at + Vector2(12.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	($Main/ZonesGiant as ZonesGiant).arena_entered.emit(-1)
 	await _frames(3)
-	_check("scesi nella tana non c'è più", _first.state() == ZonesFirst.State.GONE)
+	_check("scesi nella tana non c'è più", _mine().state == ZonesFirst.State.GONE)
 	# Colpita da lontano mentre si passa in sella.
 	await _again()
-	await _put(_first.at() + Vector2(25.0, 0.0))
+	await _put(_mine().at + Vector2(25.0, 0.0))
 	await _until(func() -> bool: return _creature() >= 0)
 	await _key(KEY_1)
 	await _seconds(1.0)
@@ -355,20 +433,21 @@ func _leave_checks() -> void:
 	await _frames(5)
 	($Main/ZonesGiant as ZonesGiant).arena_entered.emit(-1)
 	await _frames(3)
-	_check("scesi nella tana con lei a terra, le scritte spariscono", _first.state() == ZonesFirst.State.GONE and not _hud.points() and not _radar.has(_first.at()))
+	_check("scesi nella tana con lei a terra, le scritte spariscono", _mine().state == ZonesFirst.State.GONE and not _hud.points() and not _radar.has(_mine().at))
 	await _put(_at() + Vector2(150.0, 0.0))
 	await _seconds(1.0)
 	_check("nessuna roccaforte è stata liberata davvero", ($Main/ZonesWar as ZonesWar)._freed.count(1) == 0)
 
 
-# Una partita nuova, con la stessa mappa: la creatura di nuovo al suo posto.
+# Una partita nuova, con la stessa mappa: le creature di nuovo al loro posto, e se ne segue un'altra.
 func _again() -> void:
 	for i: int in _horde._count:
 		if _horde._elite_id[i] >= 0 and _horde._defeat_left[i] > 0.0:
 			_horde._defeat_left[i] = 0.01
 	await _put(_config.start)
-	await _until(func() -> bool: return _creature() < 0 and _pact._kinds.is_empty())
+	await _until(func() -> bool: return _horde._first_ones.is_empty() and _pact._kinds.is_empty())
 	_first.on_run_drawn(_config)
+	_k = (_k + 1) % 3
 	await _frames(3)
 
 
@@ -380,7 +459,7 @@ func _photograph() -> void:
 	await _shot("1_partenza")
 	for tilt: float in [20.0, 45.0, 70.0]:
 		($Main/CameraRig as CameraRig)._look_tilt = tilt
-		await _put(_first.at() + Vector2(6.0, 9.0))
+		await _put(_mine().at + Vector2(6.0, 9.0))
 		await _until(func() -> bool: return _creature() >= 0)
 		await _frames(20)
 		await _shot("2_vicina_%d" % roundi(tilt))
@@ -411,21 +490,35 @@ func _shot(what: String) -> void:
 
 # --- Attrezzi ----------------------------------------------------------------------------------
 
-func _creature() -> int:
+func _creature(track: int = _k) -> int:
 	for i: int in _horde._count:
-		if _horde._first >= 0 and _horde._elite_id[i] == _horde._first and _horde._hp[i] > 0.0:
+		var one: ZonesHorde.FirstOne = _horde._first_ones.get(_horde._elite_id[i])
+		if one != null and one.track == track and _horde._hp[i] > 0.0:
 			return i
 	return -1
 
 
+func _mine() -> ZonesFirst.Track:
+	return _first.tracks()[_k]
+
+
+func _others() -> Array[int]:
+	return ([0, 1, 2] as Array[int]).filter(func(k: int) -> bool: return k != _k)
+
+
+# Le altre due se ne sono andate.
+func _alone() -> bool:
+	return _first.chosen() == _k and _others().all(func(k: int) -> bool: return _first.tracks()[k].state == ZonesFirst.State.GONE)
+
+
 # Dov'è il corpo di quella a terra.
 func _body() -> Vector2:
-	return _pact._bodies[_first._elite]
+	return _pact._bodies[_mine().elite]
 
 
-func _wound(damage: float) -> void:
+func _wound(damage: float, track: int = _k) -> void:
 	_horde._set_hitter(AttackInfo.SOURCE_SQUAD, null)
-	_horde._apply_damage(_creature(), damage, 0, false, 1.0, false)
+	_horde._apply_damage(_creature(track), damage, 0, false, 1.0, false)
 
 
 func _reads(title: String) -> bool:

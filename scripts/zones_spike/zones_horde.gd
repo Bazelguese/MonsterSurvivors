@@ -35,12 +35,12 @@ signal host_beaten(total: int)
 ## Subito prima: dove è caduto l'ultimo di loro.
 signal host_felled(at: Vector2)
 signal captive_born(id: int, stage: int)
-## Partendo da soli, la prima creatura: dov'è adesso; il domatore le è arrivato vicino; è lontana e sparisce, con questa parte della
+## Partendo da soli, le creature vicine alla partenza (track = quale): dov'è adesso, e se ha visto il domatore; il domatore le è arrivato vicino; è lontana e sparisce, con questa parte della
 ## sua vita; è a terra (il suo numero, per il patto).
-signal first_moved(at: Vector2)
+signal first_moved(track: int, at: Vector2, awake: bool)
 signal first_reached
-signal first_left(at: Vector2, share: float)
-signal first_fell(elite_id: int, at: Vector2)
+signal first_left(track: int, at: Vector2, share: float)
+signal first_fell(track: int, elite_id: int, at: Vector2)
 ## Dove la brughiera è in fiore, chi cade lascia un fiore (per Pickups).
 signal flower_wanted(spot: Vector2, focus: float, seconds: float, petals: Color, heart: Color)
 signal hunter_left(index: int)
@@ -53,6 +53,17 @@ signal walker_fell(id: int)
 signal camera_widened(multiplier: float)
 
 @export var zones: ZonesConfig
+
+## Partendo da soli, una delle creature in campo.
+class FirstOne:
+	extends RefCounted
+	var track: int = 0
+	var home: Vector2 = Vector2.ZERO
+	var awake: bool = false
+	var near: bool = false
+	## Quanto le manca per sparire (-INF = non scappa).
+	var flees: float = -INF
+
 
 ## Di quanto chi viene travolto vola nel verso della corsa, oltre che di lato.
 const ALONG: float = 0.9
@@ -143,11 +154,7 @@ var _walker_heavy: bool = false
 # nessuna), dove sta, se ha visto il domatore e per quanto ancora scappa (-INF = non scappa).
 @export var solo: ZonesSoloConfig
 var _firsts: Dictionary[EnemyData, EnemyData] = {}
-var _first: int = -1
-var _first_home: Vector2 = Vector2.ZERO
-var _first_awake: bool = false
-var _first_near: bool = false
-var _first_flees: float = -INF
+var _first_ones: Dictionary[int, FirstOne] = {}  # per numero di élite
 # Il Colosso in campo, in marcia o padrone di una roccaforte; se la camera si è allontanata per lui.
 var _colossus: int = -1
 var _wide: bool = false
@@ -594,9 +601,10 @@ func _count_kill(i: int) -> void:
 	if _walker >= 0 and _elite_id[i] == _walker:
 		_walker = -1
 		walker_fell.emit(_elite_id[i])
-	if _first >= 0 and _elite_id[i] == _first:
-		_first = -1
-		first_fell.emit(_elite_id[i], _pos[i])
+	if _first_ones.has(_elite_id[i]):
+		var track: int = _first_ones[_elite_id[i]].track
+		_first_ones.erase(_elite_id[i])
+		first_fell.emit(track, _elite_id[i], _pos[i])
 	if _band[i] >= 0:
 		_lost[_band[i]] = int(_lost.get(_band[i], 0)) + 1
 	if _mark[i] != 0 and _has(RelicData.Kind.SEED) and _seeds.size() < MOST_SEEDS:
@@ -657,8 +665,8 @@ func _guide_bands(sim_delta: float) -> void:
 			_guide_roamer(i, _elite_id[i])
 		elif band < 0 and _walker >= 0 and _elite_id[i] == _walker:
 			_guide_walker(i)
-		elif band < 0 and _first >= 0 and _elite_id[i] == _first:
-			_guide_first(i, sim_delta)
+		elif band < 0 and _first_ones.has(_elite_id[i]):
+			_guide_first(i, _first_ones[_elite_id[i]], sim_delta)
 		if band < 0 or _hp[i] <= 0.0:
 			continue
 		if band == _host and _counted[i] == 0 and _state[i] == STATE_DOWNED:
@@ -1002,8 +1010,7 @@ func _flee_elite(i: int) -> void:
 	_dueling.erase(_guardians.get(_elite_id[i], -1))
 	if _walker == _elite_id[i]:
 		_walker = -1
-	if _first == _elite_id[i]:
-		_first = -1
+	_first_ones.erase(_elite_id[i])
 
 
 ## La grande carica: i suoi cadono al primo travolgimento e fanno meno male.
@@ -1039,70 +1046,70 @@ func on_captive_wanted(kind: EnemyData) -> void:
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
 
 
-## Da ZonesFirst: la prima creatura è abbastanza vicina da vederla, con questa parte della sua vita.
-func on_first_wanted(kind: EnemyData, at: Vector2, share: float) -> void:
+## Da ZonesFirst: una delle creature è abbastanza vicina da vederla, con questa parte della sua vita.
+func on_first_wanted(track: int, kind: EnemyData, at: Vector2, share: float) -> void:
 	var i: int = _elite_at(_firsts[kind], at, 1.0)
 	if i < 0:
-		first_left.emit(at, share)  # orda piena: si riprova
+		first_left.emit(track, at, share)  # orda piena: si riprova
 		return
 	_hp[i] *= share
 	_kind_defeated_seconds[_type[i]] = solo.creature_waits
-	_first = _elite_id[i]
-	_first_home = at
-	_first_awake = false
-	_first_near = false
-	_first_flees = -INF
+	var one: FirstOne = FirstOne.new()
+	one.track = track
+	one.home = at
+	_first_ones[_elite_id[i]] = one
 
 
-## Da ZonesFirst: è troppo tardi per prenderla, scappa.
-func on_first_dismissed() -> void:
+## Da ZonesFirst: non è la scelta, o è troppo tardi per prenderla: scappa.
+func on_first_dismissed(track: int) -> void:
 	for i: int in _count:
-		if _first >= 0 and _elite_id[i] == _first:
+		if _first_ones.has(_elite_id[i]) and _first_ones[_elite_id[i]].track == track:
 			_scare(i)
-			_first_flees = solo.creature_leaves
+			_first_ones[_elite_id[i]].flees = solo.creature_leaves
 			return
 
 
-## Il patto con lei è rifiutato: resta a terra ancora un momento, poi se ne va.
-func on_first_declined(elite_id: int) -> void:
+## Il patto con lei non si fa: resta a terra ancora questi secondi, poi se ne va.
+func on_first_declined(elite_id: int, seconds: float) -> void:
 	for i: int in _count:
-		if _elite_id[i] == elite_id and _defeat_left[i] > 0.0:
-			_kind_defeated_seconds[_type[i]] = solo.creature_leaves
-			_defeat_left[i] = minf(_defeat_left[i], solo.creature_leaves)
+		if _elite_id[i] == elite_id:
+			_kind_defeated_seconds[_type[i]] = seconds
+			if _defeat_left[i] > 0.0:
+				_defeat_left[i] = minf(_defeat_left[i], maxf(seconds, 0.001))
 			return
 
 
 # Se ne sta al suo posto finché non vede il domatore o non viene colpita; se resta lontana esce
 # dagli array, e la ricorda ZonesFirst.
-func _guide_first(i: int, sim_delta: float) -> void:
+func _guide_first(i: int, one: FirstOne, sim_delta: float) -> void:
 	if _hp[i] <= 0.0:
 		return
 	var far: float = _pos[i].distance_to(_tamer_pos)
 	var share: float = _hp[i] / _kind_max_hp[_type[i]]
 	var gone: bool = far > zones.elite_leave
-	if _first_flees > -INF:
-		_first_flees -= sim_delta
+	if one.flees > -INF:
+		one.flees -= sim_delta
 		_guided[i] = 1
 		_guides[i] = _pos[i] + (_pos[i] - _tamer_pos).normalized() * AWAY
-		_elite_holds[_first] = HEAVY_SECONDS
-		gone = gone or _first_flees <= 0.0
+		_elite_holds[_elite_id[i]] = HEAVY_SECONDS
+		gone = gone or one.flees <= 0.0
 	else:
-		_first_awake = _first_awake or far < solo.creature_near or _flash_left[i] > 0.0
-		if not _first_near and far < solo.creature_near:
-			_first_near = true
+		one.awake = one.awake or far < solo.creature_near or _flash_left[i] > 0.0
+		if not one.near and far < solo.creature_near:
+			one.near = true
 			first_reached.emit()
-		_guided[i] = 0 if _first_awake else 1
-		_guides[i] = _first_home
-		first_moved.emit(_pos[i])
+		_guided[i] = 0 if one.awake else 1
+		_guides[i] = one.home
+		first_moved.emit(one.track, _pos[i], one.awake)
 	if not gone:
 		return
 	_hp[i] = 0.0
 	_dead_pending += 1
-	_removed_ids.append(_first)
+	_removed_ids.append(_elite_id[i])
 	_removed_positions.append(_pos[i])
-	_first = -1
-	if _first_flees == -INF:
-		first_left.emit(_pos[i], share)
+	_first_ones.erase(_elite_id[i])
+	if one.flees == -INF:
+		first_left.emit(one.track, _pos[i], share)
 
 
 ## Da ZonesEvents: la creatura rara è abbastanza vicina da vederla, con questa parte della sua vita.
