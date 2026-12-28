@@ -538,7 +538,17 @@ Regole che valgono per tutti:
 - **Passive:** Basta un soffio (l'Aria di un compagno, o una mossa che sposta, fa soffiare subito i fiori che tocca), Entrata di scena (appena entra dalla riserva lancia gratis la prima delle sue mosse, come a criniera piena), Collezionista (nascosta: tre stati diversi mandano a terra, una volta per nemico).
 - **Evoluzione:** 60 nemici seminati, o livello 6; poi 50 denti di leone, o livello 12.
 
-@@MISURA@@
+*Misurato (2026-12-28, livello 12, boss di sempre, 60 duelli per caso, 3 mostri; duelli vinti intervenendo a caso / scegliendo bene, e giri in media scegliendo bene):*
+
+| Squadra | Vinti | Giri |
+|---|---|---|
+| Lombrico, colibrì, talpa | 98 / 100% | 5,9 |
+| Squalo, tartaruga, medusa | 92 / 100% | 6,7 |
+| Coniglio, tasso, medusa | 97 / 98% | 7,3 |
+| Leone, colibrì, tartaruga | 72 / 92% | 7,3 |
+| I quattro insieme (Stratega, 40 duelli) | 83 / 95% | 7,5 |
+
+Sono i numeri del primo gruppo (85-100%): non è stato toccato niente. Il leone è quello che perdona meno, perché i suoi compagni sono fragili e il suo danno arriva un giro dopo.
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

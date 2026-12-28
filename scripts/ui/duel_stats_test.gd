@@ -374,6 +374,7 @@ func _check_every_stat() -> void:
 	for title: String in moves:
 		for floored: bool in [false, true]:
 			_new_duel([_known(TARTARUGA, high, [moves[title]], 3), _fighter(LEMURE)])
+			_duel._moves.flowers = 1  # Lion's Tooth ne vuole uno.
 			_duel._down = floored
 			_row(0)
 			var promised: int = _damages[1]

@@ -103,7 +103,7 @@ func _check_config() -> void:
 
 
 func _check_moves() -> void:
-	_check(_moves.size() == 124, "le mosse sono 124 (%d)" % _moves.size())
+	_check(_moves.size() == 133, "le mosse sono 133 (%d)" % _moves.size())
 	var known: Array[MoveCharacterData] = (load(CONFIG_PATH) as LinksConfig).characters
 	var counts: Dictionary = {}
 	var without: PackedStringArray = []

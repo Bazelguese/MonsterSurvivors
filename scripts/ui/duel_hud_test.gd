@@ -928,6 +928,8 @@ func _check_class_notes() -> void:
 		# Doomlight vuole dei presagi: li ha la falena.
 		if move.fulfils_omens:
 			_duel._lines.hold(0, [(load("res://data/monsters/falena.tres") as MonsterData).duel_line, 3, 0])
+		# E Lion's Tooth dei denti di leone.
+		_duel._moves.flowers = 2
 		_duel.on_fighter_picked(0)
 		_duel._offer()
 		await _go_near()

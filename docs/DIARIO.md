@@ -6907,4 +6907,15 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Unito il ramo principale** con la revisione delle ossa: tenute le sue pose, rimesse sopra le corse che reggono il passo del domatore. Dati della notte nel Bosco rifatti coi mostri nuovi. Sulla mappa due nomi che si incastravano ora si spostano insieme.
 - Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti".
 - **Secondo gruppo (coniglio, leone, lombrico, squalo)**: scritta la pagina nella wiki coi numeri, le passive e i livelli che mancavano; copia in `docs/nuovo_sistema/`.
-- **Aperto**: il sì di Davide a quella pagina, poi si costruisce.
+- Risposta di Davide, lo stesso giorno: "Sì, costruiscili".
+
+## 2026-12-28 — Squalo, lombrico, coniglio e leone: finito il secondo gruppo
+
+- **Fatto**: Martellotto, Lombrillo, Corteccino e Gemmaleo coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, guardiani della brughiera e del Bosco, impronte, domande sul lago, habitat di "Chi ti segue?". Otto firme nuove (Pile Driver, Full Throttle, Buried Bolt, Glass Quake, Peekaboo, Last Laugh, Make a Wish, Lion's Tooth), Bodyguard fra le mosse di corpo (ora le mosse sono 133) e dodici passive.
+- **Novità di gioco**: la pressione dello squalo, gli anelli di vetro che si accendono correndo, il sorriso del coniglio, i semi del leone che diventano un prato di denti di leone; mosse che danno un colpo a testa a nemici scelti; un mostro che nel duello prende il colpo al posto di un altro; una passiva che fa agire chi entra dalla riserva.
+- **Scelto da Claude, da dire a Davide**: tutto il prato conta come una cosa sola per le mosse che contano le cose in campo; Make a Wish che apre la raffica semina la metà in più; Entrata di scena lancia la mossa come a riserva piena, senza spenderla, e nello Specialista prende anche il bonus di chi rientra; Peekaboo usa un movimento che il coniglio aveva già, senza un disegno nuovo.
+- **Corretto per strada**: la Calamita fatta in difesa prometteva anche il colpo di un mostro che poi cadeva durante l'attacco (difetto già nel gioco): adesso quel colpo arriva. Nella schermata "Chi ti segue?" il tasto J copriva la descrizione e un nome lungo mandava fuori l'elemento.
+- **Corse più veloci** per Martellotto, i tre lombrichi e Corteccino, perché tengano il passo del domatore.
+- **Misurato** nel duello: tabella in `DESIGN.md`.
+- **Unito il ramo principale** col Padrone nella brughiera, gli habitat e il Bosco di notte: la sua vecchia regola dell'imitazione è tolta anche qui.
+- **Aperto**: il giudizio di Davide giocando; poi la pagina del terzo gruppo, da approvare prima di costruirlo.
