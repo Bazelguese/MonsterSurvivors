@@ -16,7 +16,8 @@ class Show:
 	## Dov'è (la caccia: la roccaforte da cui viene), e da che parte rispetto al domatore.
 	var at: Vector2 = Vector2.ZERO
 	var side: String = ""
-	var place: String = ""
+	## Il luogo di cui parla, se ce n'è uno (nelle frasi va col suo articolo: StrongholdData.after).
+	var home: StrongholdData
 	var left: float = 0.0
 	var total: float = 1.0
 	var count: int = 0
@@ -528,8 +529,8 @@ func _call(event: ZonesEventData) -> void:
 			if _target < 0:
 				return  # sono tutte libere: non ha senso
 			_show.at = config.strongholds[_target].center
-			_show.place = config.strongholds[_target].display_name
-			told.emit("Un guardiano ti cerca", "Lascia %s: arriva fra %d secondi" % [_show.place, roundi(event.call_seconds)], event.color)
+			_show.home = config.strongholds[_target]
+			told.emit("Un guardiano ti cerca", "Lascia %s: arriva fra %d secondi" % [_show.home.after(""), roundi(event.call_seconds)], event.color)
 		ZonesEventData.Kind.CHARGE:
 			_show.at = _plain()
 			if _pack <= 0:
@@ -554,9 +555,9 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.ASSAULT:
 			_target = _besieger()
 			_show.at = config.strongholds[_target].center
-			_show.place = config.strongholds[_target].display_name
+			_show.home = config.strongholds[_target]
 			_show.size = floori(_armies[_target] * config.assault_share)
-			told.emit("Assalto da %s!" % _show.place, "Escono in %d: arrivano da due lati fra %d secondi" % [_show.size, roundi(event.call_seconds)], event.color)
+			told.emit("Assalto %s!" % _show.home.after("da"), "Escono in %d: arrivano da due lati fra %d secondi" % [_show.size, roundi(event.call_seconds)], event.color)
 			host_called.emit(event, _show.at, _show.size)
 		ZonesEventData.Kind.MOON:
 			_show.at = _tamer
@@ -564,20 +565,20 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.STORM:
 			_target = _closest_standing()
 			_show.at = config.strongholds[_target].center
-			_show.place = config.strongholds[_target].display_name
-			told.emit("Il temporale si ferma", "Le nuvole corrono su %s" % _show.place, event.color)
+			_show.home = config.strongholds[_target]
+			told.emit("Il temporale si ferma", "Le nuvole corrono %s" % _show.home.after("su"), event.color)
 			storm_called.emit(_show.at, event.call_seconds)
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
-			told.emit("Sale la nebbia", "Avvicinati a %s: fra %d secondi non ti vedranno" % [_show.place, roundi(event.call_seconds)], event.color)
+			told.emit("Sale la nebbia", "Avvicinati %s: fra %d secondi non ti vedranno" % [_show.home.after("a"), roundi(event.call_seconds)], event.color)
 		ZonesEventData.Kind.RARE:
 			_draw_road()
 			told.emit("Una creatura rara!", "%s passerà %s: tagliale la strada" % [event.line.monster.name_at(0), ZonesErrands.side_of(_tamer, _show.at)], event.color)
 		ZonesEventData.Kind.COLOSSUS:
 			_target = _closest_freed()
-			_show.place = config.strongholds[_target].display_name
+			_show.home = config.strongholds[_target]
 			_draw_march(config.strongholds[_target].center)
-			told.emit("Arriva il Colosso!", "Marcia su %s con %d nemici: è %s" % [_show.place, _show.size, ZonesErrands.side_of(_tamer, _show.at)], event.color)
+			told.emit("Arriva il Colosso!", "Marcia %s con %d nemici: è %s" % [_show.home.after("su"), _show.size, ZonesErrands.side_of(_tamer, _show.at)], event.color)
 		ZonesEventData.Kind.MUSTER:
 			_aim_fog(_closest_holding())
 			told.emit("L'ultimo schieramento", "Fra %d secondi escono tutti gli eserciti" % roundi(event.call_seconds), event.color)
@@ -646,14 +647,14 @@ func _run_call() -> void:
 			if _show.left <= 0.0:
 				_begin()
 				army_thinned.emit(_target, config.storm_keeps)
-				told.emit("Fulmini su %s!" % _show.place, "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
+				told.emit("Fulmini %s!" % _show.home.after("su"), "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
 				shaken.emit(config.giant_shake.x)
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
 			if _show.left <= 0.0:
 				_begin()
 				fog_changed.emit(true)
-				told.emit("NEBBIA", "Ti vedono solo da vicino. Arriva al centro: %s" % _show.place, _show.event.color)
+				told.emit("NEBBIA", "Ti vedono solo da vicino. Arriva al centro: %s" % _show.home.display_name, _show.event.color)
 		ZonesEventData.Kind.RARE:
 			if _show.left <= 0.0:
 				_begin()
@@ -667,7 +668,7 @@ func _run_call() -> void:
 				_show.total = _show.from.distance_to(_show.to) / config.colossus_speed
 				_show.left = _show.total
 				host_called.emit(_show.event, _show.at, _show.size)
-				told.emit("Il Colosso è in marcia", "Fra %d secondi è a %s" % [roundi(_show.total), _show.place], _show.event.color)
+				told.emit("Il Colosso è in marcia", "Fra %d secondi è %s" % [roundi(_show.total), _show.home.after("a")], _show.event.color)
 				shaken.emit(config.giant_shake.x)
 				sound_wanted.emit(charge_sound)
 		ZonesEventData.Kind.MUSTER:
@@ -839,9 +840,9 @@ func _finish(won: bool, tells: bool = true) -> void:
 		ZonesEventData.Kind.ASSAULT:
 			host_left.emit(not won)
 			if won:
-				told.emit("Assalto respinto!", "%s resta mezza vuota" % _show.place, WON_COLOR)
+				told.emit("Assalto respinto!", "%s: resta mezza vuota" % _show.home.display_name, WON_COLOR)
 			else:
-				told.emit("Rientrano a %s" % _show.place, "Sono stanchi: un quarto in meno", LOST_COLOR)
+				told.emit("Rientrano %s" % _show.home.after("a"), "Sono stanchi: un quarto in meno", LOST_COLOR)
 		ZonesEventData.Kind.MOON:
 			if ran:
 				_end_moon()
@@ -1050,7 +1051,7 @@ func _aim_fog(index: int) -> void:
 		return
 	_target = index
 	_show.at = config.strongholds[index].center
-	_show.place = config.strongholds[index].display_name
+	_show.home = config.strongholds[index]
 
 
 # La roccaforte più vicina che ha ancora un esercito, anche quella in cui si è (-1 = nessuna).

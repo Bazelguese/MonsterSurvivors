@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Minatore"
 phrase = "Elmetto ammaccato con la lampada accesa, nocche di pietra, il piccone sulla schiena."
-color = Color(0.733, 0.518, 0.212, 1)
+color = Color(0.851, 0.541, 0.169, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_miner.tres"

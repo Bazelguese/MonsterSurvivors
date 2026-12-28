@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Apicoltore"
 phrase = "Un alveare di paglia per cappello, con la porta accesa e il miele che cola."
-color = Color(0.851, 0.604, 0.180, 1)
+color = Color(1.000, 0.702, 0.039, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_bees.tres"

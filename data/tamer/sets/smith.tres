@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Fornaciaio"
 phrase = "Una stufa al posto della testa: dallo sportello si vede la brace."
-color = Color(0.847, 0.376, 0.173, 1)
+color = Color(0.941, 0.322, 0.110, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_smith.tres"
