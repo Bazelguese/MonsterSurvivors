@@ -41,6 +41,9 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
+## Dove gli restano attaccati gli acini di Uvalanga: quanta strada dai piedi agli occhi, a terra e in
+## alto. Chi ha la testa molto in avanti li vuole più indietro, sul corpo.
+@export var pips_at: Vector2 = Vector2(0.6, 0.6)
 ## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
 @export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.

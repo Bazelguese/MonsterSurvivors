@@ -15,6 +15,8 @@ const ROOM: int = 48
 const GROWS: float = 0.18
 ## Di un'onda che si allarga si usa questo fotogramma: un anello piccolo.
 const RING_FRAME: int = 2
+## Acini e scoppi stanno addosso al boss: si vedono davanti al suo corpo.
+const STUCK_NEARER: float = 3.0
 
 
 ## Una cosa sul campo.
@@ -182,7 +184,10 @@ func chest() -> Vector3:
 
 
 func _chest_now() -> Vector3:
-	return _stage.boss_place().lerp(_stage.boss_figure().eyes_point(), _config.fruit_pip_height)
+	var feet: Vector3 = _stage.boss_place()
+	var eyes: Vector3 = _stage.boss_figure().eyes_point()
+	var share: Vector2 = _stage.boss_figure().body().pips_at
+	return feet + Vector3(eyes.x - feet.x, 0.0, eyes.z - feet.z) * share.x + Vector3.UP * (eyes.y - feet.y) * share.y
 
 
 func _toward() -> Vector3:
@@ -311,7 +316,7 @@ func _draw_all() -> void:
 		var share: float = flight.age / flight.seconds
 		_draw_shot(flight.mark, _along(flight, share), _along(flight, share + 0.05) - _along(flight, share), flight.size)
 	for pop: Pop in _pops:
-		_draw(_config.fruit_pop_sheet, pop.at, Vector2.RIGHT, pop.size / _config.fruit_pop_sheet.radius, pop.age * _config.fruit_pop_sheet.fps, pop.row)
+		_draw(_config.fruit_pop_sheet, pop.at, Vector2.RIGHT, pop.size / _config.fruit_pop_sheet.radius, pop.age * _config.fruit_pop_sheet.fps, pop.row, STUCK_NEARER)
 	for view: View in _views.values():
 		view.multimesh.visible_instance_count = view.count
 		if view.count > 0:
@@ -328,7 +333,7 @@ func _draw_thing(thing: Thing) -> void:
 	match thing.mark.fruit.duel:
 		Duel.PIPS:
 			for k: int in thing.mark.uses:
-				_draw_looped(_config.fruit_pip_sheet, _pip_place(thing.mark.id, k), grown * _config.fruit_pip_size, _clock + k * 0.27, row)
+				_draw_looped(_config.fruit_pip_sheet, _pip_place(thing.mark.id, k), grown * _config.fruit_pip_size, _clock + k * 0.27, row, STUCK_NEARER)
 		Duel.TOLL:
 			for k: int in _config.fruit_nails:
 				_draw_looped(_config.fruit_config.nail_sheet, _nail_place(thing.mark.id, k), _config.fruit_nail_size, thing.age - k * 0.05, row)
@@ -361,16 +366,17 @@ func _draw_shot(mark: DuelFruits.Mark, at: Vector3, toward: Vector3, size: float
 
 
 # Un foglio che spunta una volta e poi si ripete. size: il raggio, in unità.
-func _draw_looped(sheet: VfxSheet, at: Vector3, size: float, age: float, row: int) -> void:
+func _draw_looped(sheet: VfxSheet, at: Vector3, size: float, age: float, row: int, nearer: float = 0.0) -> void:
 	if age < 0.0:
 		return
 	var frame: float = floorf(age * sheet.fps)
 	if frame >= sheet.intro_frames and sheet.loop_frames > 0:
 		frame = sheet.intro_frames + fposmod(frame - sheet.intro_frames, sheet.loop_frames)
-	_draw(sheet, at, Vector2.RIGHT, size / sheet.radius, frame, row)
+	_draw(sheet, at, Vector2.RIGHT, size / sheet.radius, frame, row, nearer)
 
 
-func _draw(sheet: VfxSheet, at: Vector3, seen: Vector2, grow: float, frame: float, row: int) -> void:
+# nearer: conta come se fosse di tanto più vicino alla camera, così il corpo del boss non lo copre.
+func _draw(sheet: VfxSheet, at: Vector3, seen: Vector2, grow: float, frame: float, row: int, nearer: float = 0.0) -> void:
 	var view: View = _views[sheet]
 	var b: int = view.count * STRIDE
 	if b >= view.buffer.size() or grow <= 0.0:
@@ -392,6 +398,7 @@ func _draw(sheet: VfxSheet, at: Vector3, seen: Vector2, grow: float, frame: floa
 	view.buffer[b + 12] = fposmod(floorf(frame), sheet.frame_count)
 	view.buffer[b + 13] = row
 	view.buffer[b + 14] = 1.0
+	view.buffer[b + 15] = nearer
 
 
 func _add_view(sheet: VfxSheet) -> void:

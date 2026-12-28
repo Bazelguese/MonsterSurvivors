@@ -2,6 +2,7 @@ extends "res://scripts/ui/duel_acts_test.gd"
 ## Prova del colpo dell'attacco base nel duello e di come lo cambiano i frutti
 ## (docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md).
 ## -- --only=colpo|frutti|resta --quit-at-end   (--headless --fixed-fps 60)
+## -- --only=tutte --part=1/8 ... 8/8: ogni coppia di frutti e venti terne su tutti e otto i mostri
 ## Con xvfb-run: --shots=<cartella> --takes=furetto_mascherato:doppianana+pomodorosso*,lemure  (* = maturo)
 ## Con --left in più: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
@@ -32,6 +33,8 @@ func _ready() -> void:
 				await _shoot(option.trim_prefix("--shots="))
 			get_tree().quit()
 			return
+	var errors: ScriptErrors = ScriptErrors.new()
+	OS.add_logger(errors)
 	if _part("colpo"):
 		await _check_hit()
 	if _part("frutti"):
@@ -39,6 +42,10 @@ func _ready() -> void:
 		await _check_pairs()
 	if _part("resta"):
 		await _check_left()
+	if _only == "tutte":
+		await _check_all()
+	OS.remove_logger(errors)
+	_check("nessun errore di script", errors.count == 0, errors.told())
 	print("Il colpo dell'attacco base: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -388,6 +395,46 @@ func _check_hurried() -> void:
 	await _round_over()
 	await _pause(1.5)
 	_check("senza aspettare la scena: niente resta per aria", _view().flying() == 0 and _view().popping() == 0 and _view().places(Duel.THORNS).is_empty())
+
+
+# --- Tutte le combinazioni ---
+
+# Un giro intero (tre attacchi, il turno del boss, i ritorni) con tre mostri che hanno mangiato cose
+# diverse: niente errori, niente appeso, nessuno sfora.
+func _check_all() -> void:
+	var fruits: Array = (load("res://data/config/fruits.tres") as FruitConfig).fruits.map(func(one: FruitData) -> String: return one.resource_path.get_file().get_basename())
+	var meals: Array[PackedStringArray] = []
+	for a: int in fruits.size():
+		for b: int in range(a, fruits.size()):
+			meals.append(PackedStringArray([fruits[a] + "*"] if a == b else [fruits[a], fruits[b]]))
+	var luck: RandomNumberGenerator = RandomNumberGenerator.new()
+	luck.seed = 7
+	for n: int in 20:
+		var three: PackedStringArray = PackedStringArray()
+		while three.size() < 3:
+			var one: String = fruits[luck.randi() % fruits.size()]
+			if not three.has(one) and not three.has(one + "*"):
+				three.append(one + ("*" if luck.randf() < 0.4 else ""))
+		meals.append(three)
+	# Tutte le portate per tutti i mostri, a tre a tre.
+	var cases: Array[Array] = []
+	for m: int in meals.size():
+		for who: int in LOOKS.size():
+			cases.append([LOOKS[who], meals[(m + who) % meals.size()]])
+	var part: PackedStringArray = _option("part", "1/1").split("/")
+	for k: int in range((part[0].to_int() - 1) * 3, cases.size(), part[1].to_int() * 3):
+		var three: Array[Array] = cases.slice(k, k + 3)
+		_crew = PackedStringArray(three.map(func(one: Array) -> String: return one[0]))
+		_eaten.assign(three.map(func(one: Array) -> PackedStringArray: return one[1]))
+		await _open(three.size(), null)
+		_events.clear()
+		var title: String = " | ".join(PackedStringArray(three.map(func(one: Array) -> String: return "%s: %s" % [one[0], "+".join(one[1])])))
+		var from: float = _clock
+		await _round_over()
+		_check("%s: il giro finisce" % title, _clock - from < 30.0, "%.1f s" % (_clock - from))
+		await _pause(0.9)
+		_check("%s: niente resta per aria" % title, _view().flying() == 0 and _view().popping() == 0, "%d in volo, %d scoppi" % [_view().flying(), _view().popping()])
+		_check("%s: a schermo c'è quello che c'è nel duello" % title, _view().get("_things").size() == _duel._fruits._left.size())
 
 
 # --- Le foto ---
