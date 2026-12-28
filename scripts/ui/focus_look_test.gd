@@ -29,9 +29,6 @@ var _slots: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--word="):
-			EnamelWord.look = int(arg.trim_prefix("--word=")) as EnamelWord.Look
 	OS.add_logger(_errors)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
@@ -392,8 +389,7 @@ func _check_all_out() -> void:
 		_all_out._process(0.0)
 		if count == 3:
 			_check(_all_out.is_shown() and _all_out.shown_team() == 3, "All-Out: i musi di chi è in campo", _all_out.shown_team())
-			var last: PackedVector2Array = _all_out._letters[-1][5]
-			_check(last[2].x < SCREEN.end.x - 20.0 and _all_out._letters[0][5][3].y < SCREEN.end.y - 20.0, "All-Out: la scritta sta nello schermo", last)
+			_check(_all_out._word.rooms().all(func(slice: Rect2) -> bool: return SCREEN.grow(-10.0).encloses(slice)), "All-Out: la scritta sta nello schermo", _all_out._word.rooms())
 		await _photo("6_all_out_%d" % count)
 		_all_out.on_all_out_hit()
 		_all_out._process(1.0)

@@ -8,7 +8,7 @@
 - **Pezzi storti e strappati** in nero e bianco netti; i musi escono dal riquadro, su raggi del colore del loro elemento.
 - **Gemme** per ciò che si conta o si preme: tasti, mosse pronte, riserva, posto nella coda, costo in Focus.
 - **Un carattere solo**, Grenze nero corsivo con le cifre alte (licenza OFL), parente del Grenze Gotisch dei menu. Bianco per leggere, giallo per ciò che conta, rosso per il pericolo.
-- **Lettere ritagliate solo nei momenti forti**: patto, evoluzione, All-Out. Altrove, l'iniziale su una tessera d'osso.
+- **Parole grandi di smalto solo nei momenti forti**: patto, evoluzione, All-Out. Niente lettere ritagliate né iniziali su una tessera (tolte il 2026-12-28, Davide: "è troppo uguale a persona"; lo smalto l'ha scelto lui fra tre).
 - **Ogni momento ha la sua composizione**: mai due schermate di scelta uguali (regola di Davide per i menu, estesa qui).
 
 ## Dove sta ogni cosa
@@ -50,7 +50,7 @@ Tre strade considerate:
 2. Pezzi sfornati come immagini: identici ai bozzetti, ma ogni misura e inclinazione vuole la sua.
 3. Tutta l'interfaccia a 640x360 ingrandita: la più semplice, ma le scritte diventano illeggibili.
 
-- Un attrezzo comune (`scripts/ui/enamel.gd`, shader `enamel`, misure e colori in `data/config/enamel.tres`): lama, lastra, gemma, scheggia, raggi, muso, scritta, lettere ritagliate. Vetrina: `scenes/tests/test_enamel.tscn`.
+- Un attrezzo comune (`scripts/ui/enamel.gd`, shader `enamel`, misure e colori in `data/config/enamel.tres`): lama, lastra, gemma, scheggia, raggi, muso, scritta, parola grande (`EnamelWord`). Vetrina: `scenes/tests/test_enamel.tscn`.
 - I sistemi non cambiano: stessi segnali, stesse frasi, stessi tasti. `HudMessage` e le zone restano; cambia chi disegna.
 - La veste Elettrico resta per il duello.
 - Lo shader nuovo va in `shader_warmup.tres`.

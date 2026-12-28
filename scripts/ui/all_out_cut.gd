@@ -1,7 +1,7 @@
 class_name AllOutCut
 extends CanvasLayer
 ## L'All-Out (smalto, passo S3): appena lo si lancia i musi della squadra attraversano lo schermo in una
-## striscia, con la scritta a lettere ritagliate; quando il colpo arriva la striscia se ne va e si vede cosa ha
+## striscia, con la scritta grande; quando il colpo arriva la striscia se ne va e si vede cosa ha
 ## fatto. Non allunga niente: sta nel tempo in cui la squadra si raccoglie. Solo disegno, tempo reale.
 
 ## Quanto ci mette a entrare, quanto resta dopo il colpo e quanto ci mette a uscire (secondi).
@@ -18,9 +18,9 @@ const LEAN: float = 190.0
 const SPREAD: float = 2040.0
 const GAP: float = 28.0
 const TEXT: String = "All-Out!"
-const TEXT_AT: Vector2 = Vector2(300.0, 862.0)
-const TEXT_SIZE: float = 250.0
-const TEXT_RISE: float = 12.0
+const TEXT_AT: Vector2 = Vector2(360.0, 922.0)
+const TEXT_SIZE: int = 330
+const TEXT_TURN: float = -0.08
 
 var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
@@ -29,7 +29,6 @@ var _field: PackedInt32Array = PackedInt32Array()
 var _down: Dictionary = {}
 var _age: float = INF
 var _hit_age: float = -1.0
-var _letters: Array[Array] = []
 var _team: Array[Array] = []  # [disegno, muso, tavolozza, a terra]
 var _band: Control = Control.new()
 var _back: EnamelSheet = EnamelSheet.new()
@@ -55,7 +54,6 @@ func _ready() -> void:
 	_title.add_child(_ink)
 	_title.add_child(_word)
 	_title.pivot_offset = TEXT_AT + Vector2(620.0, -60.0)
-	_letters = EnamelLetters.placed(TEXT, TEXT_AT, TEXT_SIZE, TEXT_RISE)
 	_show(false)
 
 
@@ -168,7 +166,7 @@ func _carve() -> void:
 		_back.rays(shape, colors.off if _team[k][3] else _team[k][2], (shape[0] + shape[2]) * 0.5, k * 0.2, 430.0)
 	_back.commit()
 	_cards.begin()
-	_word.say(TEXT, TEXT_AT + Vector2(60.0, 60.0), 330, Enamel.CONFIG.charge, -0.08)
+	_word.say(TEXT, TEXT_AT, TEXT_SIZE, Enamel.CONFIG.charge, TEXT_TURN)
 	_cards.commit()
 	_faces.queue_redraw()
 	_ink.queue_redraw()

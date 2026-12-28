@@ -10,8 +10,9 @@ const CORRUPTED: Shader = preload("res://shaders/enamel_corrupted.gdshader")
 const EYES: EyeMap = preload("res://data/config/eyes.tres")
 const PURPLE: PackedColorArray = [Color(0.07, 0.024, 0.122), Color(0.137, 0.051, 0.239), Color(0.231, 0.094, 0.4), Color(0.353, 0.165, 0.58), Color(0.541, 0.31, 0.816)]
 const LILAC: Color = Color(0.85, 0.72, 1.0)
-const LETTERS_AT: Vector2 = Vector2(84.0, 110.0)
-const LETTERS: float = 112.0
+const WORD_AT: Vector2 = Vector2(84.0, 144.0)
+const WORD: int = 132
+const WORD_TURN: float = -0.03
 const HINT: int = 38
 const HINT_AT: Vector2 = Vector2(84.0, 248.0)
 const HINT_ROOM: float = 600.0
@@ -243,9 +244,9 @@ func _carve() -> void:
 	for k: int in torn.size() - 1:
 		_rip.flat(PackedVector2Array([torn[k] - Vector2(RIP_WIDE, 0.0), torn[k] + Vector2(RIP_WIDE, 0.0), torn[k + 1] + Vector2(RIP_WIDE, 0.0), torn[k + 1] - Vector2(RIP_WIDE, 0.0)]), colors.paper)
 	if _is_offer:
-		var wide: float = EnamelLetters.width(_title, LETTERS)
+		var wide: float = Enamel.wide(_title, WORD) + 90.0
 		_rip.flat(PackedVector2Array([Vector2(40.0, 58.0), Vector2(150.0, 24.0), Vector2(wide + 40.0, 18.0), Vector2(wide + 88.0, 118.0), Vector2(wide + 20.0, 178.0), Vector2(70.0, 192.0)]), colors.ink)
-		_word.say(_title, LETTERS_AT + Vector2(0.0, 34.0), 132, _tones, -0.03)
+		_word.say(_title, WORD_AT, WORD, _tones, WORD_TURN)
 		var end: float = _last_line() + 24.0
 		_rip.flat(PackedVector2Array([Vector2(INFO_LEFT - 30.0, INFO_TOP - 40.0), Vector2(1960.0, INFO_TOP - 58.0), Vector2(1960.0, end - 10.0), Vector2(INFO_LEFT - 44.0, end + 8.0)]), colors.ink)
 	else:

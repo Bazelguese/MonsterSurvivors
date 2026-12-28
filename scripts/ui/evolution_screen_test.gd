@@ -27,9 +27,6 @@ var _failed: int = 0
 
 
 func _ready() -> void:
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--word="):
-			EnamelWord.look = int(arg.trim_prefix("--word=")) as EnamelWord.Look
 	var pose: int = 0
 	var shots: String = ""
 	for arg: String in OS.get_cmdline_user_args():
@@ -136,10 +133,9 @@ func _page_wrong() -> PackedStringArray:
 	var free: Array = []
 	for text: Array in board.texts():
 		free.append([text[0], text[1], Rect2((text[2] as Vector2).x, (text[2] as Vector2).y - text[1] * 0.72, Enamel.wide(text[0], text[1]), text[1] * 0.9)])
-	var letters: Array[Array] = board.letters()
-	var first: PackedVector2Array = letters[0][5]
-	var last: PackedVector2Array = letters[-1][5]
-	free.append([board.shown_name(), 60, Rect2(first[0].x, first[0].y + 20.0, last[2].x - first[0].x, 130.0)])
+	# La parola grande, a fette: fra loro si toccano, col resto no.
+	for slice: Rect2 in board.word_rooms():
+		free.append([board.shown_name() + "!", 60, slice])
 	var keys: Array[ChoiceKey] = []
 	if _screen.shown_page() == "firma":
 		keys.append(_screen._back_button)
@@ -152,7 +148,7 @@ func _page_wrong() -> PackedStringArray:
 		if not Rect2(Vector2.ZERO, VIEW).encloses(rect):
 			out.append("\"%s\" fuori (%s)" % [free[k][0], rect])
 		for n: int in k:
-			if (free[n][2] as Rect2).grow(-3.0).intersects(rect.grow(-3.0)):
+			if free[n][0] != free[k][0] and (free[n][2] as Rect2).grow(-3.0).intersects(rect.grow(-3.0)):
 				out.append("\"%s\" sopra \"%s\"" % [free[k][0], free[n][0]])
 	var under: Array[Rect2] = []
 	for k: int in _screen.slabs().size():

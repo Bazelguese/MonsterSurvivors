@@ -79,7 +79,7 @@ func _carve() -> void:
 func _write() -> void:
 	var x: float = AT.x + _head_wide()
 	if _hits > 0:
-		Enamel.write(_ink, Vector2(AT.x, AT.y + 128.0), str(_hits), NUMBER, EnamelLetters.GOLD, 0.0, TURN)
+		Enamel.write(_ink, Vector2(AT.x, AT.y + 128.0), str(_hits), NUMBER, Enamel.GOLD, 0.0, TURN)
 		Enamel.write(_ink, Vector2(x, AT.y + 60.0), _word(), WORD, Enamel.CONFIG.paper, 0.0, TURN)
 	for k: int in _lines.size():
 		Enamel.write(_ink, Vector2(x + 4.0, AT.y + 60.0 + LINE_STEP * (k + 1)), _lines[k][0], LINE, _lines[k][1], 0.0, TURN)

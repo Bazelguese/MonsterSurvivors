@@ -19,10 +19,11 @@ const STAGE_STEP: float = 72.0
 const HOW: int = 30
 const OLD_AT: Vector2 = Vector2(180.0, 596.0)
 const OLD_NAME: int = 46
-const LETTERS_AT: Vector2 = Vector2(110.0, 962.0)
-const LETTERS: float = 190.0
-const LETTERS_ROOM: float = 900.0
-const LETTERS_ROOM_SIGNATURE: float = 560.0
+const WORD_AT: Vector2 = Vector2(96.0, 985.0)
+const WORD: int = 200
+const WORD_TURN: float = -0.03
+const WORD_ROOM: float = 900.0
+const WORD_ROOM_SIGNATURE: float = 520.0
 const GAIN_AT: Vector2 = Vector2(1300.0, 124.0)
 const GAIN: int = 118
 const LINE: int = 28
@@ -156,11 +157,8 @@ func notes_end() -> float:
 	return (texts()[-1][2] as Vector2).y
 
 
-func letters() -> Array[Array]:
-	var text: String = _name + "!"
-	var room: float = LETTERS_ROOM_SIGNATURE if _is_signature else LETTERS_ROOM
-	var big: float = LETTERS * minf(1.0, room / EnamelLetters.width(text, LETTERS))
-	return EnamelLetters.placed(text, LETTERS_AT, big, 0.0 if _is_signature else 5.0)
+func word_rooms() -> Array[Rect2]:
+	return _word.rooms()
 
 
 # --- Disegno -----------------------------------------------------------------------------------
@@ -220,7 +218,7 @@ func _carve() -> void:
 		if not _news.is_empty():
 			_high.flat(_shard(NEWS_AT, _last(NEWS_AT.x, 900.0, 2000.0)), colors.ink)
 	var text: String = _name + "!"
-	_word.say(text, LETTERS_AT + Vector2(-10.0, 46.0), Enamel.fit(text, 215 if EnamelWord.look == EnamelWord.Look.ENAMEL else 180, 520.0 if _is_signature else 900.0), _tones, -0.03)
+	_word.say(text, WORD_AT, Enamel.fit(text, WORD, WORD_ROOM_SIGNATURE if _is_signature else WORD_ROOM), _tones, WORD_TURN)
 	_low.commit()
 	_high.commit()
 

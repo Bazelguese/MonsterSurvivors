@@ -5,6 +5,8 @@ extends RefCounted
 
 const CONFIG: EnamelConfig = preload("res://data/config/enamel.tres")
 const TONES: int = 5
+## Il giallo dei numeri che contano, quando stanno da soli sul mondo.
+const GOLD: Color = Color(1.0, 0.82, 0.0)
 const MOST_PALETTES: int = 256
 const MOST_WIDES: int = 400
 ## L'ombra di un muso: quanto è spostata.

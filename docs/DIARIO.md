@@ -6404,5 +6404,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-28 — Via le lettere ritagliate
 
 - Davide, sul nome "Efirella!": "Il testo in questo stile non mi piace, è troppo uguale a persona". Tolte da evoluzione, patto e All-Out, e tolta la tessera chiara sull'iniziale dei titoli.
-- Al loro posto una parola intera di un materiale solo. Tre versioni da scegliere: smalto, sciarpa, pietra (`docs/bozze/interfaccia/22_parole_grandi.jpg`). Per ora nel gioco è accesa la prima.
-- Aperto: la scelta di Davide; poi si tolgono le altre due e `EnamelLetters`, e si girano i filmati di S6.
+- Al loro posto una parola intera di un materiale solo. Tre versioni fra cui scegliere: smalto, sciarpa, pietra (`docs/bozze/interfaccia/22_parole_grandi.jpg`).
+- Scelta di Davide, lo stesso giorno: "Mi piace molto lo smalto". Tolte le altre due versioni e il codice delle lettere ritagliate; le prove misurano la parola nuova, coda e ombra comprese (stava troppo in basso, alzata).
+- Aperto: il giudizio di Davide su S6; poi S7, la prova generale.

@@ -291,7 +291,7 @@ func _draw_pop() -> void:
 	_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-wide - 34.0, -84.0), Vector2(-wide * 0.4, -106.0), Vector2(130.0, -96.0), Vector2(130.0, 26.0), Vector2(-wide * 0.5, 34.0), Vector2(-wide - 52.0, 22.0)]), Color(Enamel.CONFIG.ink, alpha))
 	# Enamel.write rimette a posto la trasformazione: qui le lettere si scrivono a mano.
 	var x: float = -wide
-	for piece: Array in ([[words[0], POP_NUMBER, EnamelLetters.GOLD], [word, POP_WORD, Enamel.CONFIG.paper]] if has_number else [[word, POP_WORD, _pop_color]]):
+	for piece: Array in ([[words[0], POP_NUMBER, Enamel.GOLD], [word, POP_WORD, Enamel.CONFIG.paper]] if has_number else [[word, POP_WORD, _pop_color]]):
 		_canvas.draw_string(Enamel.CONFIG.font, Vector2(x, 0.0), piece[0], HORIZONTAL_ALIGNMENT_LEFT, -1, piece[1], Color(piece[2] as Color, alpha))
 		x += Enamel.wide(piece[0], piece[1]) + 14.0
 	_canvas.draw_set_transform(Vector2.ZERO)
