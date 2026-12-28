@@ -58,9 +58,12 @@ func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last:
 			var calls: float = maxf(impacts[0] - stage.boss_figure().body().voice_seconds - flow.voice_early, 0.2)
 			var close: DuelShot = stage.throat_shot(aimed)
 			close.distance *= 1.0 - flow.blow_near
-			shots = [close, stage.blow_on(aimed)]
-			# Se la strada è lunga ci mette di più: non corre mai più del solito.
-			times = PackedFloat32Array([calls, maxf(impacts[0] + flow.voice_late, calls + flow.seconds_for(close, shots[1]) * flow.voice_calm)])
+			# Se la strada è lunga sta meno vicina: quando il colpo arriva deve già farlo vedere, senza correre.
+			var back: float = impacts[0] + flow.voice_late - calls
+			var wide: DuelShot = stage.blow_on(aimed)
+			close = DuelShot.between(wide, close, minf(back / (flow.seconds_for(close, wide) * flow.voice_calm), 1.0))
+			shots = [close, wide]
+			times = PackedFloat32Array([calls, calls + back])
 			shots.append(_around(stage.blow_on(aimed), PackedInt32Array([aimed])))
 			times.append(maxf(ends, times[1] + 0.3))
 			# Chi arriva da lontano (da chi interviene) non fa in tempo a passare dalla gola: va dritto dove arriva il colpo.

@@ -11,6 +11,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
 ## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
+## Con --acts=latrato,3,1,1/... solo quelli (attacco, mostri, su chi, scelta).
 
 const EVERY_ATTACK: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
 const Gesture = BossAttackData.Gesture
@@ -884,6 +885,13 @@ const TOUR_SET: Array[Array] = [["zampata", 3, 1, 1, ""], ["morsi", 3, 0, 1, ""]
 
 func _tour(part: int, parts: int) -> void:
 	var list: Array[Array] = TOUR if _attacks().has("presa") else TOUR_SET
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--acts="):
+			# --acts=latrato,3,1,1/latrato,2,0,2: solo questi, invece del giro di sempre.
+			list = []
+			for one: String in arg.trim_prefix("--acts=").split("/"):
+				var bits: PackedStringArray = one.split(",")
+				list.append([bits[0], int(bits[1]), int(bits[2]), int(bits[3]), ""])
 	for k: int in list.size():
 		if k % parts != part - 1:
 			continue

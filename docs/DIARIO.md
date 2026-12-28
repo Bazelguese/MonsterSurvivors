@@ -6801,3 +6801,11 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - La catena in anteprima è un esempio attorno al mostro: chi colpirà davvero lo sa solo l'orda.
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
+
+## 2026-12-28 — Il Padrone: il latrato è la sua voce
+
+- Fatto (scelta di Davide: "La sua voce"): niente più pallina bianca. Tossisce due volte, si gonfia con la gola che si accende, abbaia due volte di fila; da ogni latrato parte un'onda d'aria che piega l'erba, alza polvere e brace e sbatte indietro il mostro. In piedi e a quattro zampe, con il suo suono. Vale per tutti gli attacchi da lontano quando il corpo è il suo.
+- La camera gli sta addosso mentre si gonfia e si allarga insieme all'onda. Bolla, scudi e onde dei mostri la fermano o la spostano a vista. Danni e tempi del duello non cambiano.
+- Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
+- Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
+- Aperto: il giudizio di Davide. Dopo: un attacco speciale tutto suo, da progettare insieme.
