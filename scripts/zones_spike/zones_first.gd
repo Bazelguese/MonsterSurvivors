@@ -42,6 +42,8 @@ signal creature_declined(elite_id: int, seconds: float)
 signal tracks_changed(tracks: Array[Track], chosen: int)
 ## Le linee che non si sanno ancora: il loro nome non si legge finché non si sceglie.
 signal names_veiled(monsters: Array[MonsterData])
+## Finché ce n'è una, gli élite vaganti stanno al loro posto: nessuno disturba la prima cattura.
+signal roamers_held(held: bool)
 
 @export var config: ZonesConfig
 @export var solo: ZonesSoloConfig
@@ -50,6 +52,7 @@ var _tracks: Array[Track] = []
 var _chosen: int = -1
 var _kept: Array[MonsterData] = []
 var _tamer: Vector2 = Vector2.ZERO
+var _held: bool = false
 
 
 func _process(_delta: float) -> void:
@@ -220,3 +223,7 @@ func _change(k: int, state_now: State) -> void:
 
 func _tell() -> void:
 	tracks_changed.emit(_tracks, _chosen)
+	var held: bool = _tracks.any(func(one: Track) -> bool: return one.is_there())
+	if held != _held:
+		_held = held
+		roamers_held.emit(held)
