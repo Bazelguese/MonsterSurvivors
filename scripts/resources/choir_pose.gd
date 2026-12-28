@@ -9,7 +9,7 @@ enum Frame { BODY, WAY, TARGET }
 ## Come ci si arriva: piano all'inizio e alla fine, partendo piano, arrivando piano, sempre uguale.
 enum Pace { SMOOTH, IN, OUT, EVEN }
 ## L'ordine dei numeri in numbers().
-enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOUTH, EYES, LIT, BULGE_AT, BULGE, ALIVE, EMPTY, PRESS, FACE_SIDE, FACE_UP, FACE_WAY, PITCH, AIMED, GAPE, SMILE, RAISED, COUNT }
+enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOUTH, EYES, LIT, BULGE_AT, BULGE, ALIVE, EMPTY, PRESS, FACE_SIDE, FACE_UP, FACE_WAY, PITCH, AIMED, GAPE, RAISED, COUNT }
 
 @export var at: float = 0.0
 @export var pace: Pace = Pace.SMOOTH
@@ -36,17 +36,18 @@ enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOU
 ## Quanto le maschere si stringono alla stoffa.
 @export var press: float = 0.0
 ## Il volto grande: di lato, in alto, a che parte della strada verso il bersaglio; quanto si china (gradi);
-## quanto è girato verso il bersaglio invece che verso chi guarda; le espressioni; quanto è alzato da terra.
+## quanto è girato verso il bersaglio invece che verso chi guarda; quanto è caduta la mandibola; quanto è alzato
+## da terra; e che smorfia fa (ChoirModel.Look; -1 = quella che ha a riposo): cambia appena si va verso questa posa.
 @export var face: Vector3 = Vector3.ZERO
 @export var pitch: float = 0.0
 @export var aimed: float = 0.0
 @export var gape: float = 0.0
-@export var smile: float = 0.0
 @export var raised: float = 1.0
+@export var look: int = -1
 
 
 func numbers() -> PackedFloat32Array:
-	return PackedFloat32Array([inward, turned, late_turned, mouths.x, mouths.y, mouths.z, late_mouth, eyes, lit, bulge.x, bulge.y, alive, empty, press, face.x, face.y, face.z, pitch, aimed, gape, smile, raised])
+	return PackedFloat32Array([inward, turned, late_turned, mouths.x, mouths.y, mouths.z, late_mouth, eyes, lit, bulge.x, bulge.y, alive, empty, press, face.x, face.y, face.z, pitch, aimed, gape, raised])
 
 
 ## Quanta strada ha fatto a una parte u (0-1) del suo tempo.

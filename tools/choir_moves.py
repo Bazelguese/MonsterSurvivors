@@ -15,7 +15,7 @@ import sys
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "config", "choir_moves.tres")
 SMOOTH, IN, OUT_, EVEN = 0, 1, 2, 3
-DROP, GATHER, ASSEMBLE = 0, 1, 2
+DROP, GATHER, ASSEMBLE, LIMP, SLIDE = range(5)
 B = lambda x, y, z: (0, x, y, z)
 W = lambda x, y, s: (1, x, y, s)
 T = lambda x, y, z: (2, x, y, z)
@@ -51,6 +51,9 @@ def move(seconds, *keys, hits=(), events=(), holds=False, next="", lag=0.):
     return dict(seconds=seconds, keys=list(keys), hits=list(hits), events=list(events), holds=holds, next=next, lag=lag)
 
 
+# Le smorfie del volto, nell'ordine di ChoirModel.Look. Una posa senza la sua tiene quella di prima; l'ultima, tornando a
+# riposo, la lascia decidere al volto.
+SCORN, SCREAM, GRIN, WEEP, RAGE, HUSH = range(6)
 F = lambda side=0, up=0, way=0: (side, up, way)
 M = lambda top, neck=None, coils=None: (top, top if neck is None else neck, top if coils is None else coils)
 
@@ -86,51 +89,57 @@ MOVES = {
         pose(1.85, REAR, IN, mouths=M(0), eyes=.25, alive=0), pose(2.35, CONFIDE, mouths=M(0), eyes=.25, alive=.2),
         pose(2.5, CONFIDE, IN, mouths=M(0), late_mouth=1, eyes=1.9, alive=.1), pose(3.1, CONFIDE, late_mouth=.7, eyes=1.2, alive=.3), pose(4.0), hits=[2.5], lag=.10),
     "hit": move(.9, pose(0), pose(.12, FLUNG, OUT_, mouths=M(.35)), pose(.9), lag=.05),
-    # A terra: le facce cadono, la stoffa resta su, vuota, e poi si affloscia.
-    "fall": move(2.2, pose(0), pose(.22, TALL, OUT_, eyes=.4, alive=.2, mouths=M(.3)), pose(.30, TALL, eyes=.15, alive=0), pose(1.15, TALL, eyes=.15, alive=.25),
-        pose(1.85, FLUNG, IN, eyes=.15, alive=.2, empty=1), pose(2.2, FLUNG, eyes=.15, alive=0, empty=1), events=[(.22, DROP)], next="down"),
+    # A terra: le facce cadono, le mani le cercano, poi le braccia si spengono e cadono anche loro, come quelle di un
+    # burattino; la stoffa resta su, vuota, e si affloscia.
+    "fall": move(2.9, pose(0), pose(.22, TALL, OUT_, eyes=.4, alive=.2, mouths=M(.3)), pose(.30, TALL, eyes=.15, alive=0), pose(1.7, TALL, eyes=.15, alive=.25),
+        pose(2.45, FLUNG, IN, eyes=.15, alive=.2, empty=1), pose(2.9, FLUNG, eyes=.15, alive=0, empty=1), events=[(.22, DROP), (1.0, LIMP)], next="down"),
     "down": move(1.0, pose(0, FLUNG, eyes=.15, alive=0, empty=1), holds=True),
     "rise": move(3.0, pose(0, FLUNG, eyes=.15, alive=0, empty=1), pose(.9, TALL, eyes=.15, turned=1, empty=0, alive=.4), pose(2.25, eyes=.15, turned=1),
         pose(2.6, TALL, eyes=1, turned=0), pose(3.0), events=[(.45, GATHER)], lag=.1),
     # Metà vita: la stoffa cade, e dal buio esce il volto, di schiena; poi si volta.
-    "split": move(5.4, pose(0), pose(.35, TALL, turned=1, raised=0, alive=.3), pose(.55, TALL, turned=1, raised=0, alive=0), pose(1.1, TALL, IN, turned=1, raised=0, empty=1, alive=0),
+    "split": move(6.8, pose(0, look=SCORN), pose(.35, TALL, turned=1, raised=0, alive=.3), pose(.55, TALL, turned=1, raised=0, alive=0), pose(1.1, TALL, IN, turned=1, raised=0, empty=1, alive=0),
         pose(1.15, TALL, turned=1, raised=0, empty=1, eyes=.2), pose(2.6, TALL, turned=1, raised=1, empty=1, eyes=.2), pose(3.35, TALL, turned=1, empty=1, eyes=.2),
-        pose(3.75, TALL, IN, turned=0, empty=1, eyes=1), pose(4.05, TALL, IN, empty=1, eyes=1.6, gape=1, mouths=M(1), pitch=9), pose(4.7, TALL, empty=1, eyes=1.3, gape=1, mouths=M(1), pitch=6), pose(5.4, TALL, empty=1),
-        events=[(1.12, ASSEMBLE)]),
+        pose(3.75, TALL, IN, turned=0, empty=1, eyes=1), pose(4.35, TALL, empty=1, pitch=2), pose(4.8, TALL, IN, empty=1, eyes=1.6, gape=1, mouths=M(1), pitch=9, look=SCREAM), pose(5.5, TALL, empty=1, eyes=1.3, gape=1, mouths=M(1), pitch=6),
+        pose(6.3, TALL, empty=1, pitch=3, look=GRIN), pose(6.8, TALL, empty=1),
+        events=[(.42, SLIDE), (1.12, ASSEMBLE)]),
     # Vinto: smettono di guardarti una alla volta; resta quella in ritardo; si volta, e cadono tutte.
     "die": move(8.0, pose(0), pose(.7, TALL, alive=.5), pose(3.6, ASK, EVEN, turned=1, late_turned=-1, alive=.35), pose(4.9, ASK, turned=1, late_turned=-1, alive=.1), pose(5.5, ASK, turned=1, eyes=.5, alive=0),
         pose(6.0, ASK, turned=1, eyes=.1, alive=0), pose(6.7, ASK, turned=1, eyes=.02, alive=0), pose(7.6, FLUNG, IN, turned=1, eyes=0, alive=0, empty=1), pose(8.0, FLUNG, turned=1, eyes=0, alive=0, empty=1),
-        events=[(6.0, DROP)], holds=True),
-    # --- Col volto grande ------------------------------------------------------------------------------
-    "twitch_face": move(2.6, pose(0), pose(.6, late_turned=1), pose(1.6, late_turned=1), pose(2.1), pose(2.6)),
-    "loom_face": move(.7, pose(0, face=F(0, .1, .22), pitch=13, aimed=.7, mouths=M(.1)), holds=True),
-    "ready_embrace_face": move(.7, pose(0, face=F(0, .35, .20), pitch=-9, aimed=.85, gape=1, mouths=M(.2)), holds=True),
-    "ready_canon_face": move(.7, pose(0, face=F(0, 0, -.06), pitch=-7, aimed=.6, gape=0, mouths=M(.1)), holds=True),
+        events=[(6.0, DROP), (6.25, LIMP)], holds=True),
+    # --- Col volto grande: ogni momento ha la sua smorfia (look). -------------------------------------
+    # Gli scappa un ghigno, e si ricompone.
+    "twitch_face": move(2.6, pose(0), pose(.5, look=GRIN), pose(1.5, look=GRIN, pitch=3), pose(2.6)),
+    "loom_face": move(.7, pose(0, face=F(0, .1, .22), pitch=13, aimed=.7, look=RAGE), holds=True),
+    "ready_embrace_face": move(.7, pose(0, face=F(0, .35, .20), pitch=-9, aimed=.85, gape=.3, mouths=M(.2), look=SCREAM), holds=True),
+    "ready_canon_face": move(.7, pose(0, face=F(0, 0, -.06), pitch=-7, aimed=.6, mouths=M(.1), look=HUSH), holds=True),
     "ready_turn_face": move(.7, pose(0, aimed=.3, pitch=-4, turned=1), holds=True),
-    "ready_stare_face": move(1.6, pose(0, face=F(0, .1, .06), pitch=8, aimed=.7, eyes=.25), pose(1.6, face=F(0, .1, .06), pitch=10, aimed=.7, eyes=.25, lit=.4), holds=True),
-    "ready_voice_face": move(.8, pose(0, pitch=-8, aimed=.7, gape=1, mouths=M(1)), holds=True),
-    # L'Abbraccio diventa un morso: si butta avanti a bocca aperta, e la chiude su di lui.
-    "embrace_face": move(2.8, pose(0), pose(.6, face=F(0, .35, -.05), pitch=-13, aimed=.8, gape=1, mouths=M(.5)), pose(1.08, [], IN, face=F(0, .42, .70), pitch=30, aimed=1, gape=1, mouths=M(1)),
-        pose(1.2, [], IN, face=F(0, .25, .78), pitch=36, aimed=1, gape=0, mouths=M(0)), pose(1.7, face=F(0, .25, .77), pitch=35, aimed=1, smile=.5), pose(2.8), hits=[1.2]),
-    "canon_face": move(2.9, pose(0), pose(.7, face=F(0, 0, -.08), pitch=-9, aimed=.6, gape=0), pose(.9, [], IN, face=F(0, 0, .02), pitch=3, aimed=.7, gape=.45, mouths=(1, 0, 0)), pose(1.18, pitch=-3, aimed=.7, gape=.25, mouths=(.4, 0, 0)),
-        pose(1.35, [], IN, face=F(0, 0, .05), pitch=6, aimed=.7, gape=.72, mouths=(.5, 1, 0)), pose(1.63, pitch=-2, aimed=.7, gape=.45, mouths=(.4, .4, 0)), pose(1.8, [], IN, face=F(0, 0, .09), pitch=11, aimed=.7, gape=1, mouths=M(1)),
-        pose(2.2, face=F(0, 0, .06), pitch=8, aimed=.7, gape=.9, mouths=M(.8)), pose(2.9), hits=[.9, 1.35, 1.8]),
-    "turn_face": move(2.6, pose(0), pose(.45, turned=1, pitch=-3), pose(1.0, face=F(0, 0, -.07), turned=1, pitch=-10), pose(1.2, [], IN, face=F(0, 0, .06), turned=0, pitch=12, mouths=M(1), gape=.4),
-        pose(1.6, face=F(0, 0, .04), pitch=8, mouths=M(.6), gape=.2), pose(2.6), hits=[1.2]),
-    "stare_face": move(3.0, pose(0), pose(.5, face=F(0, .1, .06), pitch=8, aimed=.7, eyes=.05), pose(.7, face=F(0, .1, .06), pitch=8, aimed=.7, eyes=.05), pose(1.4, [], EVEN, face=F(0, .1, .06), pitch=10, aimed=.7, eyes=.05, lit=.8),
-        pose(1.5, [], IN, face=F(0, .1, .12), pitch=15, aimed=.8, eyes=1.9, lit=1), pose(2.1, face=F(0, .1, .12), pitch=15, aimed=.8, eyes=1.9, lit=1), pose(3.0), hits=[1.5]),
-    "voice_face": move(4.0, pose(0), pose(.6, pitch=-8, aimed=.6, gape=1, mouths=M(.6)), pose(1.6, pitch=-9, aimed=.6, gape=1, mouths=M(1), eyes=.5), pose(1.85, [], IN, pitch=-6, aimed=.7, gape=0, eyes=.1), pose(2.35, face=F(0, 0, .16), pitch=15, aimed=.9, eyes=.1),
+    "ready_stare_face": move(1.6, pose(0, face=F(0, .1, .06), pitch=8, aimed=.7, eyes=.25, look=HUSH), pose(1.6, face=F(0, .1, .06), pitch=10, aimed=.7, eyes=.25, lit=.4), holds=True),
+    "ready_voice_face": move(.8, pose(0, pitch=-8, aimed=.7, gape=.6, mouths=M(1), look=WEEP), holds=True),
+    # L'Abbraccio diventa un morso: si butta avanti a bocca aperta, la chiude su di lui, e quando torna su ride.
+    "embrace_face": move(2.8, pose(0, look=SCREAM), pose(.6, face=F(0, .35, -.05), pitch=-13, aimed=.8, gape=1, mouths=M(.5)), pose(1.08, [], IN, face=F(0, .42, .70), pitch=30, aimed=1, gape=1, mouths=M(1)),
+        pose(1.2, [], IN, face=F(0, .25, .78), pitch=36, aimed=1, gape=0, mouths=M(0)), pose(1.7, face=F(0, .25, .77), pitch=35, aimed=1, look=GRIN), pose(2.3, face=F(0, .1, .20), pitch=4, aimed=.7), pose(2.8), hits=[1.2]),
+    # Inspira a bocca stretta, e poi tre voci: la mandibola cade ogni volta di più.
+    "canon_face": move(2.9, pose(0, look=HUSH), pose(.45, face=F(0, 0, -.08), pitch=-9, aimed=.6), pose(.9, [], IN, face=F(0, 0, .02), pitch=3, aimed=.7, gape=.5, mouths=(1, 0, 0), look=SCREAM), pose(1.18, pitch=-3, aimed=.7, gape=.05, mouths=(.4, 0, 0)),
+        pose(1.35, [], IN, face=F(0, 0, .05), pitch=6, aimed=.7, gape=.75, mouths=(.5, 1, 0)), pose(1.63, pitch=-2, aimed=.7, gape=.2, mouths=(.4, .4, 0)), pose(1.8, [], IN, face=F(0, 0, .09), pitch=11, aimed=.7, gape=1, mouths=M(1)),
+        pose(2.3, face=F(0, 0, .06), pitch=8, aimed=.7, gape=.8, mouths=M(.8)), pose(2.9), hits=[.9, 1.35, 1.8]),
+    # Di schiena era una faccia; quando si rigira è un'altra.
+    "turn_face": move(2.6, pose(0), pose(.45, turned=1, pitch=-3), pose(1.0, face=F(0, 0, -.07), turned=1, pitch=-10, look=RAGE), pose(1.2, [], IN, face=F(0, 0, .06), turned=0, pitch=12, mouths=M(1), gape=.5),
+        pose(1.9, face=F(0, 0, .04), pitch=8, mouths=M(.6), gape=.2), pose(2.6), hits=[1.2]),
+    "stare_face": move(3.0, pose(0, look=HUSH), pose(.5, face=F(0, .1, .06), pitch=8, aimed=.7, eyes=.05), pose(.7, face=F(0, .1, .06), pitch=8, aimed=.7, eyes=.05), pose(1.4, [], EVEN, face=F(0, .1, .06), pitch=10, aimed=.7, eyes=.05, lit=.8),
+        pose(1.5, [], IN, face=F(0, .1, .12), pitch=15, aimed=.8, eyes=1.9, lit=1), pose(2.3, face=F(0, .1, .12), pitch=15, aimed=.8, eyes=1.9, lit=1), pose(3.0), hits=[1.5]),
+    # Piange forte, poi zittisce di colpo, e parla solo quella in ritardo.
+    "voice_face": move(4.0, pose(0, look=WEEP), pose(.6, pitch=-8, aimed=.6, gape=.6, mouths=M(.6)), pose(1.6, pitch=-9, aimed=.6, gape=1, mouths=M(1), eyes=.5), pose(1.85, [], IN, pitch=-6, aimed=.7, gape=0, eyes=.1, look=HUSH), pose(2.35, face=F(0, 0, .16), pitch=15, aimed=.9, eyes=.1),
         pose(2.5, [], IN, face=F(0, 0, .18), pitch=17, aimed=.9, eyes=1.5, late_mouth=1), pose(3.1, face=F(0, 0, .16), pitch=15, aimed=.9, late_mouth=.7), pose(4.0), hits=[2.5]),
-    "hit_face": move(.9, pose(0), pose(.12, [], OUT_, face=F(0, 0, -.06), pitch=-10, mouths=M(.4), gape=.2), pose(.9)),
+    "hit_face": move(1.1, pose(0, look=WEEP), pose(.12, [], OUT_, face=F(0, 0, -.06), pitch=-10, mouths=M(.4), gape=.4), pose(.7, pitch=-2), pose(1.1)),
     # Le facce cadono e il cappuccio resta su, vuoto; poi cede all'indietro.
     "fall_face": move(2.4, pose(0), pose(.22, pitch=-3, eyes=.4), pose(.30, pitch=-3, eyes=.1), pose(1.25, pitch=1, eyes=.1), pose(2.05, [], IN, eyes=.1, raised=.12), pose(2.4, eyes=.1, raised=.10), events=[(.22, DROP)], next="down_face"),
     "down_face": move(1.0, pose(0, eyes=.1, raised=.10), holds=True),
-    "rise_face": move(3.4, pose(0, eyes=.1, raised=.10), pose(1.0, eyes=.1, turned=1), pose(2.7, eyes=.1, turned=1), pose(3.05, eyes=1), pose(3.4), events=[(.5, GATHER)]),
-    "die_face": move(8.6, pose(0), pose(.7, pitch=-2), pose(4.0, [], EVEN, turned=1, late_turned=-1, pitch=2), pose(5.4, turned=1, late_turned=-1, pitch=3), pose(6.0, turned=1, eyes=.5, pitch=3), pose(6.5, turned=1, eyes=.1, pitch=3), pose(7.3, turned=1, eyes=.02, pitch=4),
+    "rise_face": move(3.4, pose(0, eyes=.1, raised=.10, look=RAGE), pose(1.0, eyes=.1, turned=1), pose(2.7, eyes=.1, turned=1), pose(3.05, eyes=1), pose(3.4), events=[(.5, GATHER)]),
+    "die_face": move(8.6, pose(0, look=WEEP), pose(.7, pitch=-2), pose(4.0, [], EVEN, turned=1, late_turned=-1, pitch=2), pose(5.4, turned=1, late_turned=-1, pitch=3), pose(6.0, turned=1, eyes=.5, pitch=3), pose(6.5, turned=1, eyes=.1, pitch=3), pose(7.3, turned=1, eyes=.02, pitch=4),
         pose(8.2, [], IN, turned=1, eyes=0, raised=.12), pose(8.6, turned=1, eyes=0, raised=.08), events=[(6.5, DROP)], holds=True),
 }
 
-NUMBERS = ("inward", "turned", "late_turned", "late_mouth", "eyes", "lit", "alive", "empty", "press", "pitch", "aimed", "gape", "smile", "raised")
+NUMBERS = ("inward", "turned", "late_turned", "late_mouth", "eyes", "lit", "alive", "empty", "press", "pitch", "aimed", "gape", "raised")
 
 
 def check():
@@ -149,7 +158,7 @@ def check():
             if last["neck"] or any(last.get(n, d) != d for n, d in (("turned", 0), ("empty", 0), ("raised", 1), ("gape", 0), ("lit", 0))):
                 wrong.append("%s: non finisce a riposo, e ci tornerebbe di scatto" % name)
         for k in m["keys"]:
-            odd = set(k) - set(NUMBERS) - {"at", "neck", "pace", "mouths", "bulge", "face"}
+            odd = set(k) - set(NUMBERS) - {"at", "neck", "pace", "mouths", "bulge", "face", "look"}
             if odd:
                 wrong.append("%s: non so cosa sono %s" % (name, odd))
     for name in ("embrace", "canon", "turn", "stare", "voice"):
@@ -168,13 +177,16 @@ def write():
     row = lambda kind, a: "%s(%s)" % (kind, ", ".join(g(x) for x in a))
     names = []
     for name, m in MOVES.items():
-        ids = []
+        ids = []; look = -1
         for i, k in enumerate(m["keys"]):
             ids.append("%s_%d" % (name, i)); lines += ['[sub_resource type="Resource" id="%s"]' % ids[-1], 'script = ExtResource("3")', "at = " + g(k["at"])]
             if k["pace"]:
                 lines.append("pace = %d" % k["pace"])
             if k["neck"]:
                 lines += ["neck = " + row("PackedVector3Array", [c for p in k["neck"] for c in p[1:]]), "frames = " + row("PackedInt32Array", [p[0] for p in k["neck"]])]
+            look = k.get("look", look if i < len(m["keys"]) - 1 or m["holds"] or m["next"] else -1)
+            if look >= 0:
+                lines.append("look = %d" % look)
             lines += ["%s = %s" % (n, g(k[n])) for n in NUMBERS if n in k]
             lines += ["%s = %s" % (n, row(kind, k[n])) for n, kind in (("mouths", "Vector3"), ("bulge", "Vector2"), ("face", "Vector3")) if n in k]
             lines.append("")

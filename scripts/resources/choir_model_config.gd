@@ -47,9 +47,9 @@ extends Resource
 @export var knock_reach: float = 1.5
 ## Il gonfiore nella stoffa: quanto è lungo (parte della strada).
 @export var bulge_long: float = 0.07
-## Quanto in fretta una mano rientra nella stoffa vuota o ne esce; e quando la sua maschera è caduta, quanto la
-## cerca: gradi, spostamento, quanto in fretta.
-@export var hand_speed: float = 5.0
+## Quando la sua maschera è caduta una mano la cerca: in quanto comincia e smette (parti al secondo), gradi,
+## spostamento, quanto in fretta.
+@export var hand_speed: float = 2.5
 @export var grope: float = 34.0
 @export var grope_reach: float = 0.12
 @export var grope_speed: float = 5.5
@@ -131,6 +131,13 @@ extends Resource
 @export var arm_clear: float = 0.56
 @export var arm_thinks: int = 2
 @export var arm_speed: float = 5.0
+## Le braccia cadono una dopo l'altra (sparse in tanti secondi): quanto penzolano prima di staccarsi.
+@export var limp_wave: float = 0.45
+@export var limp_seconds: float = 0.3
+## Scivolano nella stoffa: quanto sono sparse, e quanto ci mette ognuna. E quanto ci mette a tornare su.
+@export var slide_wave: float = 0.25
+@export var slide_seconds: float = 0.4
+@export var limb_back_seconds: float = 0.6
 
 @export_group("Dove guardano")
 ## Quanto in fretta scivolano sulla stoffa per restare dalla parte di chi guarda: in cima e in coda.
@@ -153,21 +160,27 @@ extends Resource
 ## Di quanti gradi al massimo guardano di lato, e quanto rimpiccioliscono di schiena.
 @export var face_aside: float = 26.0
 @export var face_back: float = 0.1
-## Mentre si muovono, quanto dista chi sta davanti da chi copre (parte della loro grandezza).
-@export var face_tile: float = 0.5
-## E al massimo di quanto si alza, se no galleggerebbero davanti al volto.
-@export var face_lift_most: float = 1.0
 ## Di che colore sono in ombra e in luce, e quanto brillano i loro occhi (i due grandi restano accesi).
 @export var face_shadow: Color = Color(0.10, 0.07, 0.16)
 @export var face_light: Color = Color(1.0, 0.97, 0.92)
 @export var face_eyes: float = 0.35
-## Quanto in fretta il volto si gira verso chi guarda, e in quanti secondi cambia espressione.
+## Le maschere che fanno i denti.
+@export var tooth_color: Color = Color(1.0, 0.94, 0.78)
+## Quanto in fretta il volto si gira verso chi guarda.
 @export var face_turn: float = 1.6
-@export var face_change: float = 0.4
-## Le pupille: quanto sono più grandi delle altre, quanto si spostano (parte dell'altezza del volto) e
-## quanto stanno in fuori.
+## Cambia smorfia: un'onda lo attraversa in face_wave secondi, e ogni maschera ci mette face_flip a voltarsi e
+## altrettanto a rigirarsi, già al suo posto nuovo.
+@export var face_wave: float = 0.3
+@export var face_flip: float = 0.09
+## Di quanto scende la mandibola quando cade del tutto (parte dell'altezza del volto).
+@export var face_jaw: float = 0.05
+## A riposo: le smorfie che tiene, una dopo l'altra, e ogni quanti secondi cambia.
+@export var rest_looks: PackedInt32Array = PackedInt32Array([0, 3, 0, 4])
+@export var rest_look_seconds: float = 6.5
+## Le pupille: quanto sono più grandi delle altre, quanto si spostano dentro l'occhio (parte della sua mezza
+## misura) e quanto stanno in fuori.
 @export var pupil_scale: float = 1.4
-@export var pupil_reach: Vector2 = Vector2(0.045, 0.02)
+@export var pupil_reach: Vector2 = Vector2(0.4, 0.25)
 @export var pupil_ahead: float = 0.035
 
 @export_group("Colori e luce")

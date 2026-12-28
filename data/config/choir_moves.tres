@@ -519,7 +519,7 @@ alive = 0
 
 [sub_resource type="Resource" id="fall_3"]
 script = ExtResource("3")
-at = 1.15
+at = 1.7
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
 eyes = 0.15
@@ -527,7 +527,7 @@ alive = 0.25
 
 [sub_resource type="Resource" id="fall_4"]
 script = ExtResource("3")
-at = 1.85
+at = 2.45
 pace = 1
 neck = PackedVector3Array(0.8, 1.05, -0.8, 0.1, 1.65, -0.95, 0.25, 2.3, -0.95, 0.35, 2.55, -0.55)
 frames = PackedInt32Array(0, 0, 0, 0)
@@ -537,7 +537,7 @@ empty = 1
 
 [sub_resource type="Resource" id="fall_5"]
 script = ExtResource("3")
-at = 2.2
+at = 2.9
 neck = PackedVector3Array(0.8, 1.05, -0.8, 0.1, 1.65, -0.95, 0.25, 2.3, -0.95, 0.35, 2.55, -0.55)
 frames = PackedInt32Array(0, 0, 0, 0)
 eyes = 0.15
@@ -547,10 +547,10 @@ empty = 1
 [sub_resource type="Resource" id="fall"]
 script = ExtResource("2")
 id = &"fall"
-seconds = 2.2
+seconds = 2.9
 next = &"down"
-event_at = PackedFloat32Array(0.22)
-events = PackedInt32Array(0)
+event_at = PackedFloat32Array(0.22, 1)
+events = PackedInt32Array(0, 3)
 keys = Array[ExtResource("3")]([SubResource("fall_0"), SubResource("fall_1"), SubResource("fall_2"), SubResource("fall_3"), SubResource("fall_4"), SubResource("fall_5")])
 
 [sub_resource type="Resource" id="down_0"]
@@ -618,12 +618,14 @@ keys = Array[ExtResource("3")]([SubResource("rise_0"), SubResource("rise_1"), Su
 [sub_resource type="Resource" id="split_0"]
 script = ExtResource("3")
 at = 0
+look = 0
 
 [sub_resource type="Resource" id="split_1"]
 script = ExtResource("3")
 at = 0.35
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 1
 alive = 0.3
 raised = 0
@@ -633,6 +635,7 @@ script = ExtResource("3")
 at = 0.55
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 1
 alive = 0
 raised = 0
@@ -643,6 +646,7 @@ at = 1.1
 pace = 1
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 1
 alive = 0
 empty = 1
@@ -653,6 +657,7 @@ script = ExtResource("3")
 at = 1.15
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 1
 eyes = 0.2
 empty = 1
@@ -663,6 +668,7 @@ script = ExtResource("3")
 at = 2.6
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 1
 eyes = 0.2
 empty = 1
@@ -673,6 +679,7 @@ script = ExtResource("3")
 at = 3.35
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 1
 eyes = 0.2
 empty = 1
@@ -683,36 +690,57 @@ at = 3.75
 pace = 1
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
 turned = 0
 eyes = 1
 empty = 1
 
 [sub_resource type="Resource" id="split_8"]
 script = ExtResource("3")
-at = 4.05
+at = 4.35
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
+frames = PackedInt32Array(0, 0, 0, 0)
+look = 0
+empty = 1
+pitch = 2
+
+[sub_resource type="Resource" id="split_9"]
+script = ExtResource("3")
+at = 4.8
 pace = 1
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 1
 eyes = 1.6
 empty = 1
 pitch = 9
 gape = 1
 mouths = Vector3(1, 1, 1)
 
-[sub_resource type="Resource" id="split_9"]
+[sub_resource type="Resource" id="split_10"]
 script = ExtResource("3")
-at = 4.7
+at = 5.5
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
+look = 1
 eyes = 1.3
 empty = 1
 pitch = 6
 gape = 1
 mouths = Vector3(1, 1, 1)
 
-[sub_resource type="Resource" id="split_10"]
+[sub_resource type="Resource" id="split_11"]
 script = ExtResource("3")
-at = 5.4
+at = 6.3
+neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
+frames = PackedInt32Array(0, 0, 0, 0)
+look = 2
+empty = 1
+pitch = 3
+
+[sub_resource type="Resource" id="split_12"]
+script = ExtResource("3")
+at = 6.8
 neck = PackedVector3Array(0.8, 1.05, -0.8, -0.05, 1.8, -0.75, 0, 2.7, -0.2, 0.04, 3.15, 0.2)
 frames = PackedInt32Array(0, 0, 0, 0)
 empty = 1
@@ -720,10 +748,10 @@ empty = 1
 [sub_resource type="Resource" id="split"]
 script = ExtResource("2")
 id = &"split"
-seconds = 5.4
-event_at = PackedFloat32Array(1.12)
-events = PackedInt32Array(2)
-keys = Array[ExtResource("3")]([SubResource("split_0"), SubResource("split_1"), SubResource("split_2"), SubResource("split_3"), SubResource("split_4"), SubResource("split_5"), SubResource("split_6"), SubResource("split_7"), SubResource("split_8"), SubResource("split_9"), SubResource("split_10")])
+seconds = 6.8
+event_at = PackedFloat32Array(0.42, 1.12)
+events = PackedInt32Array(4, 2)
+keys = Array[ExtResource("3")]([SubResource("split_0"), SubResource("split_1"), SubResource("split_2"), SubResource("split_3"), SubResource("split_4"), SubResource("split_5"), SubResource("split_6"), SubResource("split_7"), SubResource("split_8"), SubResource("split_9"), SubResource("split_10"), SubResource("split_11"), SubResource("split_12")])
 
 [sub_resource type="Resource" id="die_0"]
 script = ExtResource("3")
@@ -808,8 +836,8 @@ script = ExtResource("2")
 id = &"die"
 seconds = 8
 holds = true
-event_at = PackedFloat32Array(6)
-events = PackedInt32Array(0)
+event_at = PackedFloat32Array(6, 6.25)
+events = PackedInt32Array(0, 3)
 keys = Array[ExtResource("3")]([SubResource("die_0"), SubResource("die_1"), SubResource("die_2"), SubResource("die_3"), SubResource("die_4"), SubResource("die_5"), SubResource("die_6"), SubResource("die_7"), SubResource("die_8")])
 
 [sub_resource type="Resource" id="twitch_face_0"]
@@ -818,19 +846,16 @@ at = 0
 
 [sub_resource type="Resource" id="twitch_face_1"]
 script = ExtResource("3")
-at = 0.6
-late_turned = 1
+at = 0.5
+look = 2
 
 [sub_resource type="Resource" id="twitch_face_2"]
 script = ExtResource("3")
-at = 1.6
-late_turned = 1
+at = 1.5
+look = 2
+pitch = 3
 
 [sub_resource type="Resource" id="twitch_face_3"]
-script = ExtResource("3")
-at = 2.1
-
-[sub_resource type="Resource" id="twitch_face_4"]
 script = ExtResource("3")
 at = 2.6
 
@@ -838,14 +863,14 @@ at = 2.6
 script = ExtResource("2")
 id = &"twitch_face"
 seconds = 2.6
-keys = Array[ExtResource("3")]([SubResource("twitch_face_0"), SubResource("twitch_face_1"), SubResource("twitch_face_2"), SubResource("twitch_face_3"), SubResource("twitch_face_4")])
+keys = Array[ExtResource("3")]([SubResource("twitch_face_0"), SubResource("twitch_face_1"), SubResource("twitch_face_2"), SubResource("twitch_face_3")])
 
 [sub_resource type="Resource" id="loom_face_0"]
 script = ExtResource("3")
 at = 0
+look = 4
 pitch = 13
 aimed = 0.7
-mouths = Vector3(0.1, 0.1, 0.1)
 face = Vector3(0, 0.1, 0.22)
 
 [sub_resource type="Resource" id="loom_face"]
@@ -858,9 +883,10 @@ keys = Array[ExtResource("3")]([SubResource("loom_face_0")])
 [sub_resource type="Resource" id="ready_embrace_face_0"]
 script = ExtResource("3")
 at = 0
+look = 1
 pitch = -9
 aimed = 0.85
-gape = 1
+gape = 0.3
 mouths = Vector3(0.2, 0.2, 0.2)
 face = Vector3(0, 0.35, 0.2)
 
@@ -874,9 +900,9 @@ keys = Array[ExtResource("3")]([SubResource("ready_embrace_face_0")])
 [sub_resource type="Resource" id="ready_canon_face_0"]
 script = ExtResource("3")
 at = 0
+look = 5
 pitch = -7
 aimed = 0.6
-gape = 0
 mouths = Vector3(0.1, 0.1, 0.1)
 face = Vector3(0, 0, -0.06)
 
@@ -904,6 +930,7 @@ keys = Array[ExtResource("3")]([SubResource("ready_turn_face_0")])
 [sub_resource type="Resource" id="ready_stare_face_0"]
 script = ExtResource("3")
 at = 0
+look = 5
 eyes = 0.25
 pitch = 8
 aimed = 0.7
@@ -912,6 +939,7 @@ face = Vector3(0, 0.1, 0.06)
 [sub_resource type="Resource" id="ready_stare_face_1"]
 script = ExtResource("3")
 at = 1.6
+look = 5
 eyes = 0.25
 lit = 0.4
 pitch = 10
@@ -928,9 +956,10 @@ keys = Array[ExtResource("3")]([SubResource("ready_stare_face_0"), SubResource("
 [sub_resource type="Resource" id="ready_voice_face_0"]
 script = ExtResource("3")
 at = 0
+look = 3
 pitch = -8
 aimed = 0.7
-gape = 1
+gape = 0.6
 mouths = Vector3(1, 1, 1)
 
 [sub_resource type="Resource" id="ready_voice_face"]
@@ -943,10 +972,12 @@ keys = Array[ExtResource("3")]([SubResource("ready_voice_face_0")])
 [sub_resource type="Resource" id="embrace_face_0"]
 script = ExtResource("3")
 at = 0
+look = 1
 
 [sub_resource type="Resource" id="embrace_face_1"]
 script = ExtResource("3")
 at = 0.6
+look = 1
 pitch = -13
 aimed = 0.8
 gape = 1
@@ -957,6 +988,7 @@ face = Vector3(0, 0.35, -0.05)
 script = ExtResource("3")
 at = 1.08
 pace = 1
+look = 1
 pitch = 30
 aimed = 1
 gape = 1
@@ -967,6 +999,7 @@ face = Vector3(0, 0.42, 0.7)
 script = ExtResource("3")
 at = 1.2
 pace = 1
+look = 1
 pitch = 36
 aimed = 1
 gape = 0
@@ -976,12 +1009,20 @@ face = Vector3(0, 0.25, 0.78)
 [sub_resource type="Resource" id="embrace_face_4"]
 script = ExtResource("3")
 at = 1.7
+look = 2
 pitch = 35
 aimed = 1
-smile = 0.5
 face = Vector3(0, 0.25, 0.77)
 
 [sub_resource type="Resource" id="embrace_face_5"]
+script = ExtResource("3")
+at = 2.3
+look = 2
+pitch = 4
+aimed = 0.7
+face = Vector3(0, 0.1, 0.2)
+
+[sub_resource type="Resource" id="embrace_face_6"]
 script = ExtResource("3")
 at = 2.8
 
@@ -990,60 +1031,66 @@ script = ExtResource("2")
 id = &"embrace_face"
 seconds = 2.8
 hits = PackedFloat32Array(1.2)
-keys = Array[ExtResource("3")]([SubResource("embrace_face_0"), SubResource("embrace_face_1"), SubResource("embrace_face_2"), SubResource("embrace_face_3"), SubResource("embrace_face_4"), SubResource("embrace_face_5")])
+keys = Array[ExtResource("3")]([SubResource("embrace_face_0"), SubResource("embrace_face_1"), SubResource("embrace_face_2"), SubResource("embrace_face_3"), SubResource("embrace_face_4"), SubResource("embrace_face_5"), SubResource("embrace_face_6")])
 
 [sub_resource type="Resource" id="canon_face_0"]
 script = ExtResource("3")
 at = 0
+look = 5
 
 [sub_resource type="Resource" id="canon_face_1"]
 script = ExtResource("3")
-at = 0.7
+at = 0.45
+look = 5
 pitch = -9
 aimed = 0.6
-gape = 0
 face = Vector3(0, 0, -0.08)
 
 [sub_resource type="Resource" id="canon_face_2"]
 script = ExtResource("3")
 at = 0.9
 pace = 1
+look = 1
 pitch = 3
 aimed = 0.7
-gape = 0.45
+gape = 0.5
 mouths = Vector3(1, 0, 0)
 face = Vector3(0, 0, 0.02)
 
 [sub_resource type="Resource" id="canon_face_3"]
 script = ExtResource("3")
 at = 1.18
+look = 1
 pitch = -3
 aimed = 0.7
-gape = 0.25
+gape = 0.05
 mouths = Vector3(0.4, 0, 0)
 
 [sub_resource type="Resource" id="canon_face_4"]
 script = ExtResource("3")
 at = 1.35
 pace = 1
+look = 1
 pitch = 6
 aimed = 0.7
-gape = 0.72
+gape = 0.75
 mouths = Vector3(0.5, 1, 0)
 face = Vector3(0, 0, 0.05)
 
 [sub_resource type="Resource" id="canon_face_5"]
 script = ExtResource("3")
 at = 1.63
+look = 1
 pitch = -2
 aimed = 0.7
-gape = 0.45
+gape = 0.2
 mouths = Vector3(0.4, 0.4, 0)
 
 [sub_resource type="Resource" id="canon_face_6"]
 script = ExtResource("3")
 at = 1.8
 pace = 1
+look = 1
 pitch = 11
 aimed = 0.7
 gape = 1
@@ -1052,10 +1099,11 @@ face = Vector3(0, 0, 0.09)
 
 [sub_resource type="Resource" id="canon_face_7"]
 script = ExtResource("3")
-at = 2.2
+at = 2.3
+look = 1
 pitch = 8
 aimed = 0.7
-gape = 0.9
+gape = 0.8
 mouths = Vector3(0.8, 0.8, 0.8)
 face = Vector3(0, 0, 0.06)
 
@@ -1083,6 +1131,7 @@ pitch = -3
 [sub_resource type="Resource" id="turn_face_2"]
 script = ExtResource("3")
 at = 1
+look = 4
 turned = 1
 pitch = -10
 face = Vector3(0, 0, -0.07)
@@ -1091,15 +1140,17 @@ face = Vector3(0, 0, -0.07)
 script = ExtResource("3")
 at = 1.2
 pace = 1
+look = 4
 turned = 0
 pitch = 12
-gape = 0.4
+gape = 0.5
 mouths = Vector3(1, 1, 1)
 face = Vector3(0, 0, 0.06)
 
 [sub_resource type="Resource" id="turn_face_4"]
 script = ExtResource("3")
-at = 1.6
+at = 1.9
+look = 4
 pitch = 8
 gape = 0.2
 mouths = Vector3(0.6, 0.6, 0.6)
@@ -1119,10 +1170,12 @@ keys = Array[ExtResource("3")]([SubResource("turn_face_0"), SubResource("turn_fa
 [sub_resource type="Resource" id="stare_face_0"]
 script = ExtResource("3")
 at = 0
+look = 5
 
 [sub_resource type="Resource" id="stare_face_1"]
 script = ExtResource("3")
 at = 0.5
+look = 5
 eyes = 0.05
 pitch = 8
 aimed = 0.7
@@ -1131,6 +1184,7 @@ face = Vector3(0, 0.1, 0.06)
 [sub_resource type="Resource" id="stare_face_2"]
 script = ExtResource("3")
 at = 0.7
+look = 5
 eyes = 0.05
 pitch = 8
 aimed = 0.7
@@ -1140,6 +1194,7 @@ face = Vector3(0, 0.1, 0.06)
 script = ExtResource("3")
 at = 1.4
 pace = 3
+look = 5
 eyes = 0.05
 lit = 0.8
 pitch = 10
@@ -1150,6 +1205,7 @@ face = Vector3(0, 0.1, 0.06)
 script = ExtResource("3")
 at = 1.5
 pace = 1
+look = 5
 eyes = 1.9
 lit = 1
 pitch = 15
@@ -1158,7 +1214,8 @@ face = Vector3(0, 0.1, 0.12)
 
 [sub_resource type="Resource" id="stare_face_5"]
 script = ExtResource("3")
-at = 2.1
+at = 2.3
+look = 5
 eyes = 1.9
 lit = 1
 pitch = 15
@@ -1179,18 +1236,21 @@ keys = Array[ExtResource("3")]([SubResource("stare_face_0"), SubResource("stare_
 [sub_resource type="Resource" id="voice_face_0"]
 script = ExtResource("3")
 at = 0
+look = 3
 
 [sub_resource type="Resource" id="voice_face_1"]
 script = ExtResource("3")
 at = 0.6
+look = 3
 pitch = -8
 aimed = 0.6
-gape = 1
+gape = 0.6
 mouths = Vector3(0.6, 0.6, 0.6)
 
 [sub_resource type="Resource" id="voice_face_2"]
 script = ExtResource("3")
 at = 1.6
+look = 3
 eyes = 0.5
 pitch = -9
 aimed = 0.6
@@ -1201,6 +1261,7 @@ mouths = Vector3(1, 1, 1)
 script = ExtResource("3")
 at = 1.85
 pace = 1
+look = 5
 eyes = 0.1
 pitch = -6
 aimed = 0.7
@@ -1209,6 +1270,7 @@ gape = 0
 [sub_resource type="Resource" id="voice_face_4"]
 script = ExtResource("3")
 at = 2.35
+look = 5
 eyes = 0.1
 pitch = 15
 aimed = 0.9
@@ -1218,6 +1280,7 @@ face = Vector3(0, 0, 0.16)
 script = ExtResource("3")
 at = 2.5
 pace = 1
+look = 5
 late_mouth = 1
 eyes = 1.5
 pitch = 17
@@ -1227,6 +1290,7 @@ face = Vector3(0, 0, 0.18)
 [sub_resource type="Resource" id="voice_face_6"]
 script = ExtResource("3")
 at = 3.1
+look = 5
 late_mouth = 0.7
 pitch = 15
 aimed = 0.9
@@ -1246,25 +1310,33 @@ keys = Array[ExtResource("3")]([SubResource("voice_face_0"), SubResource("voice_
 [sub_resource type="Resource" id="hit_face_0"]
 script = ExtResource("3")
 at = 0
+look = 3
 
 [sub_resource type="Resource" id="hit_face_1"]
 script = ExtResource("3")
 at = 0.12
 pace = 2
+look = 3
 pitch = -10
-gape = 0.2
+gape = 0.4
 mouths = Vector3(0.4, 0.4, 0.4)
 face = Vector3(0, 0, -0.06)
 
 [sub_resource type="Resource" id="hit_face_2"]
 script = ExtResource("3")
-at = 0.9
+at = 0.7
+look = 3
+pitch = -2
+
+[sub_resource type="Resource" id="hit_face_3"]
+script = ExtResource("3")
+at = 1.1
 
 [sub_resource type="Resource" id="hit_face"]
 script = ExtResource("2")
 id = &"hit_face"
-seconds = 0.9
-keys = Array[ExtResource("3")]([SubResource("hit_face_0"), SubResource("hit_face_1"), SubResource("hit_face_2")])
+seconds = 1.1
+keys = Array[ExtResource("3")]([SubResource("hit_face_0"), SubResource("hit_face_1"), SubResource("hit_face_2"), SubResource("hit_face_3")])
 
 [sub_resource type="Resource" id="fall_face_0"]
 script = ExtResource("3")
@@ -1326,24 +1398,28 @@ keys = Array[ExtResource("3")]([SubResource("down_face_0")])
 [sub_resource type="Resource" id="rise_face_0"]
 script = ExtResource("3")
 at = 0
+look = 4
 eyes = 0.1
 raised = 0.1
 
 [sub_resource type="Resource" id="rise_face_1"]
 script = ExtResource("3")
 at = 1
+look = 4
 turned = 1
 eyes = 0.1
 
 [sub_resource type="Resource" id="rise_face_2"]
 script = ExtResource("3")
 at = 2.7
+look = 4
 turned = 1
 eyes = 0.1
 
 [sub_resource type="Resource" id="rise_face_3"]
 script = ExtResource("3")
 at = 3.05
+look = 4
 eyes = 1
 
 [sub_resource type="Resource" id="rise_face_4"]
@@ -1361,16 +1437,19 @@ keys = Array[ExtResource("3")]([SubResource("rise_face_0"), SubResource("rise_fa
 [sub_resource type="Resource" id="die_face_0"]
 script = ExtResource("3")
 at = 0
+look = 3
 
 [sub_resource type="Resource" id="die_face_1"]
 script = ExtResource("3")
 at = 0.7
+look = 3
 pitch = -2
 
 [sub_resource type="Resource" id="die_face_2"]
 script = ExtResource("3")
 at = 4
 pace = 3
+look = 3
 turned = 1
 late_turned = -1
 pitch = 2
@@ -1378,6 +1457,7 @@ pitch = 2
 [sub_resource type="Resource" id="die_face_3"]
 script = ExtResource("3")
 at = 5.4
+look = 3
 turned = 1
 late_turned = -1
 pitch = 3
@@ -1385,6 +1465,7 @@ pitch = 3
 [sub_resource type="Resource" id="die_face_4"]
 script = ExtResource("3")
 at = 6
+look = 3
 turned = 1
 eyes = 0.5
 pitch = 3
@@ -1392,6 +1473,7 @@ pitch = 3
 [sub_resource type="Resource" id="die_face_5"]
 script = ExtResource("3")
 at = 6.5
+look = 3
 turned = 1
 eyes = 0.1
 pitch = 3
@@ -1399,6 +1481,7 @@ pitch = 3
 [sub_resource type="Resource" id="die_face_6"]
 script = ExtResource("3")
 at = 7.3
+look = 3
 turned = 1
 eyes = 0.02
 pitch = 4
@@ -1407,6 +1490,7 @@ pitch = 4
 script = ExtResource("3")
 at = 8.2
 pace = 1
+look = 3
 turned = 1
 eyes = 0
 raised = 0.12
@@ -1414,6 +1498,7 @@ raised = 0.12
 [sub_resource type="Resource" id="die_face_8"]
 script = ExtResource("3")
 at = 8.6
+look = 3
 turned = 1
 eyes = 0
 raised = 0.08

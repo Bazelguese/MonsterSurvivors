@@ -11,6 +11,8 @@ var at: float = 0.0
 ## Il collo adesso, dalle spire alla cima, e i numeri della posa (ChoirPose).
 var neck: PackedVector3Array = PackedVector3Array()
 var now: PackedFloat32Array = PackedFloat32Array()
+## Che smorfia fa il volto (-1 = quella che ha a riposo).
+var look: int = -1
 ## Quello che è successo nell'ultimo passo.
 var events: Array[ChoirMove.Event] = []
 var hits: int = 0
@@ -148,6 +150,7 @@ func _sample() -> void:
 	var when: Vector2 = _spot(at)
 	var k: int = int(when.x)
 	now = _numbers[k].duplicate()
+	look = -1 if move == null else move.keys[k + int(when.y > 0.0)].look
 	if when.y > 0.0:
 		for n: int in now.size():
 			now[n] = lerpf(now[n], _numbers[k + 1][n], when.y)

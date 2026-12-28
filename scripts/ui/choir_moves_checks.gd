@@ -71,7 +71,7 @@ func _ready_as(face: bool, on: int) -> void:
 	if from.size() == 2:
 		_test.set(&"_view", Vector4(19.0, from[1], from[0], 4.2))
 	_test.call(&"_look")
-	_choir.set_expression(ChoirModel.Look.CALM)
+	_choir.set_expression(ChoirModel.Look.OWN)
 	_choir.set_form(ChoirModel.Form.FACE if face else ChoirModel.Form.BODY)
 	_choir.reset()
 	_run(0.5)
@@ -109,7 +109,7 @@ func _other(id: StringName, face: bool) -> void:
 	_ready_as(face, 1)
 	if id == &"rise":
 		_choir.fall()
-		_run(3.0)
+		_run(3.6)
 	_test.call(&"_start_move", String(id))
 	var long: float = _choir.length_of(id) if not face else _choir.length_of(StringName(id + ChoirModel.OF_FACE))
 	_watch(name, long + 1.0, 1)
@@ -117,6 +117,8 @@ func _other(id: StringName, face: bool) -> void:
 		&"fall":
 			_test.call(&"_expect", _choir.is_down(), "%s: resta a terra" % name)
 			_check_ground(name)
+			if not face:
+				_check_arms(name)
 		&"rise", &"hit", &"twitch":
 			var loose: int = 0
 			for i: int in _choir.masks_shown():
@@ -137,6 +139,27 @@ func _check_ground(name: String) -> void:
 		for j: int in i:
 			closest = minf(closest, _choir.mask_place(i).origin.distance_to(_choir.mask_place(j).origin))
 	_test.call(&"_expect", closest > size * 0.7, "%s: a terra stanno una accanto all'altra (le più vicine a %.2f, una è larga %.2f)" % [name, closest, size * 0.7])
+
+
+# E le braccia sono cadute tutte: stese, non in piedi né sotto terra, e mai attraverso una maschera.
+func _check_arms(name: String) -> void:
+	var size: float = _choir.mask_place(0).basis.x.length()
+	var low: float = INF
+	var high: float = 0.0
+	var through: int = 0
+	var standing: int = 0
+	for i: int in _choir.masks_shown():
+		standing += int(not _choir.is_limp(i))
+		var arm: PackedVector3Array = _choir.arm_of(i)
+		for point: Vector3 in arm:
+			low = minf(low, point.y)
+			high = maxf(high, point.y)
+		for j: int in _choir.masks_shown():
+			var at: Vector3 = _choir.mask_place(j).origin
+			for bone: int in 2:
+				through += int(Geometry3D.get_closest_point_to_segment(at, arm[bone], arm[bone + 1]).distance_to(at) < size * 0.2)
+	_test.call(&"_expect", standing == 0 and low > 0.0 and high < size * 0.75, "%s: le braccia sono a terra, stese (%d ancora su, da %.2f a %.2f)" % [name, standing, low, high])
+	_test.call(&"_expect", through <= 2, "%s: e non attraversano le maschere (%d)" % [name, through])
 
 
 # Gioca per tanti secondi e guarda tutto; on = chi è il bersaglio.

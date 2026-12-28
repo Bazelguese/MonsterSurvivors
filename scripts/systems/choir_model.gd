@@ -19,7 +19,8 @@ signal dropped()
 signal changed_body()
 
 enum Form { BODY, FACE }
-enum Look { CALM, GAPE, SMILE }
+## Le smorfie del volto grande, nell'ordine di tools/choir_looks.py; OWN = quella che dice il movimento, o a riposo.
+enum Look { OWN = -1, SCORN, SCREAM, GRIN, WEEP, RAGE, HUSH }
 
 @export var config: ChoirModelConfig
 @export var moves: ChoirMovesData
@@ -43,9 +44,6 @@ const DOWN: Array[StringName] = [&"fall", &"down", &"fall_face", &"down_face"]
 const DYING: Array[StringName] = [&"die", &"die_face"]
 ## Ogni quanti secondi si ricorda dove guardavano: serve a quella in ritardo.
 const MEMORY_STEP: float = 0.05
-# Quanto è larga una maschera del volto rispetto a quanto è alta: come nel forno (stacked), se no si
-# crederebbero sovrapposte anche da ferme.
-const FACE_WIDE: float = 0.72
 ## Mezza larghezza e mezza altezza di una maschera a grandezza 1 (tools/choir_model.py), e in quanti punti
 ## si guarda la stoffa per starne fuori.
 const HALF: Vector2 = Vector2(0.39, 0.5)
@@ -75,7 +73,7 @@ const BACKS: Array[float] = [1.0, -1.5, 3.5, -3.0]
 const RIM: Array[Vector3] = [Vector3(0.36, 0.1, 0.0), Vector3(-0.36, 0.1, 0.0), Vector3(0.33, 0.31, 0.0), Vector3(-0.33, 0.31, 0.0), Vector3(0.25, -0.29, 0.0), Vector3(-0.25, -0.29, 0.0), Vector3(0.0, 0.5, 0.0), Vector3(0.0, -0.5, 0.0)]
 
 var form: Form = Form.BODY
-var expression: Look = Look.CALM
+var expression: Look = Look.OWN
 
 var _sheath: MeshInstance3D
 ## Dove sta ogni maschera adesso, nel suo spazio (il MultiMesh, senza schermo, non lo ricorda).
@@ -119,11 +117,13 @@ var _sides: PackedVector3Array = PackedVector3Array()
 ## Dove guarda ognuna (se è di schiena, dove guarderebbe).
 var _looks: PackedVector3Array = PackedVector3Array()
 var _kept: PackedVector3Array = PackedVector3Array()
-## Nel volto grande: le vicine che una maschera può arrivare a coprire.
-var _mates: Array[PackedInt32Array] = []
-## E di quanto si è alzata ognuna, mentre l'espressione cambia.
-var _lifts: PackedFloat32Array = PackedFloat32Array()
-var _lifted: bool = false
+## La smorfia che il volto ha adesso, quella che ha ognuna (cambiano a onda), da quanto è cominciata l'onda e
+## da che parte arriva.
+var _look: int = 0
+var _worn: PackedInt32Array = PackedInt32Array()
+var _changing: float = INF
+var _from_left: bool = true
+var _rested: float = 0.0
 ## Dove sta il gomito di ognuna adesso e dove sta andando (radianti), e a chi tocca ripensarci.
 var _swings: PackedFloat32Array = PackedFloat32Array()
 var _swing_goals: PackedFloat32Array = PackedFloat32Array()
@@ -149,9 +149,11 @@ var _way: PackedVector3Array = PackedVector3Array()
 var _mover: ChoirMover
 var _path: ChoirPath
 var _shed: ChoirShed
-## Dove starebbe ogni maschera se la reggesse la sua mano, e quanto la mano c'è (0 = nella stoffa, 1 = la tiene).
+## Dove starebbe ogni maschera se la reggesse la sua mano; le braccia che non reggono più niente, e fra quanto
+## cade ognuna di quelle a cui tocca (INF = resta su).
 var _held: Array[Transform3D] = []
-var _holding: PackedFloat32Array = PackedFloat32Array()
+var _limbs: ChoirLimbs
+var _limp_in: PackedFloat32Array = PackedFloat32Array()
 var _hands: Array[MultiMesh] = []
 ## Quanto ogni mano sta cercando la sua maschera, che è caduta (0-1).
 var _groping: PackedFloat32Array = PackedFloat32Array()
@@ -193,6 +195,12 @@ func _ready() -> void:
 		_crowds.append(_crowd(_near[kind], kind, dress))
 		_hands.append(_crowd((one.find_child("hand_%d" % kind, true, false) as MeshInstance3D).mesh, kind, dress))
 	one.free()
+	var hands: Array[Mesh] = []
+	var sides: PackedFloat32Array = PackedFloat32Array()
+	for i: int in _seats.size():
+		hands.append(hand_mesh(i))
+		sides.append(GRIPS[_kinds[i]])
+	_limbs = ChoirLimbs.new(config, hands, sides, elbow_of)
 	var back: Node = shroud_scene.instantiate()
 	add_child(back)
 	_shroud = back.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
@@ -372,9 +380,11 @@ func reset() -> void:
 	_splitting = false
 	_mover.settle()
 	_shed.reset()
-	_holding.fill(1.0)
+	_limbs.reset()
+	_limp_in.fill(INF)
 	_past_turned.fill(0.0)
 	_knocked = INF
+	_rested = 0.0
 	_aim = _eye if _watches_viewer else _watched
 	_past.fill(_aim)
 	_yaws.fill(atan2(_eye.x, _eye.z))
@@ -399,7 +409,7 @@ func _wear(which: Form) -> void:
 		_hands[kind].visible_instance_count = _crowds[kind].visible_instance_count if form == Form.BODY else 0
 
 
-## Il volto cambia espressione: si voltano solo le maschere che servono.
+## Il volto tiene questa smorfia, qualunque cosa faccia (OWN = torna a decidere da sé).
 func set_expression(which: Look) -> void:
 	expression = which
 
@@ -411,6 +421,7 @@ func advance(seconds: float) -> void:
 	_seconds += seconds
 	_mover.advance(seconds)
 	_shed.advance(seconds)
+	_limbs.advance(seconds)
 	_knocked += seconds
 	for what: ChoirMove.Event in _mover.events:
 		_happen(what)
@@ -468,15 +479,27 @@ func hand_mesh(i: int) -> Mesh:
 
 
 func hand_place(i: int) -> Transform3D:
-	var u: float = smoothstep(0.0, 1.0, _holding[i])
+	return _limbs.place(i) if _limbs.is_free(i) else _hand_held(i)
+
+
+## Un braccio che non sta reggendo la sua maschera: a terra, in volo o dentro la stoffa (allora non si vede).
+func is_limp(i: int) -> bool:
+	return _limbs.is_free(i)
+
+
+func is_arm_gone(i: int) -> bool:
+	return _limbs.is_gone(i)
+
+
+# La mano al suo posto sulla stoffa, anche se la maschera è caduta e la sta cercando.
+func _hand_held(i: int) -> Transform3D:
 	var held: Transform3D = _held[i]
-	var part: float = maxf(_seats[i].x - config.arm_back, 0.0)
 	if _groping[i] > 0.0:
 		var clock: float = _seconds * config.grope_speed + i * 1.9
 		var wild: float = deg_to_rad(config.grope) * _groping[i]
 		held.basis *= Basis.from_euler(Vector3(sin(clock), 0.8 * cos(clock * 0.73), 0.6 * sin(clock * 1.31)) * wild)
 		held.origin += Vector3(cos(clock * 0.9), sin(clock * 1.2), sin(clock * 0.7)) * config.grope_reach * _groping[i]
-	return Transform3D(held.basis.scaled_local(Vector3.ONE * lerpf(0.5, 1.0, u)), (_along(_way, part)).lerp(held.origin, u))
+	return held
 
 
 func is_loose(i: int) -> bool:
@@ -565,7 +588,7 @@ func _lay_out() -> void:
 	# Quella in ritardo finisce in mezzo al volto: è l'ultima a voltarsi.
 	var middle: int = 0
 	for i: int in _cells.size():
-		if face.cells[_cells[i]].length() < face.cells[_cells[middle]].length():
+		if face.shown[_cells[i]] > 0.5 and face.cells[_cells[i]].length() < face.cells[_cells[middle]].length():
 			middle = i
 	_swap_cells(config.late, middle)
 	_cells.append_array(PackedInt32Array([-1, -1]))
@@ -595,12 +618,12 @@ func _lay_out() -> void:
 	_shown.resize(_cells.size())
 	_spots.resize(_cells.size())
 	_deep.resize(_cells.size())
-	_lifts.resize(_cells.size())
+	_worn.resize(_cells.size())
 	_lit.resize(_cells.size())
 	_skin.resize(_cells.size())
 	_places.resize(_cells.size())
 	_held.resize(_seats.size())
-	_holding.resize(_seats.size())
+	_limp_in.resize(_seats.size())
 	_groping.resize(_seats.size())
 	_knocks.resize(_cells.size())
 	var order: Array[int] = []
@@ -640,6 +663,14 @@ func _happen(what: ChoirMove.Event) -> void:
 		ChoirMove.Event.GATHER:
 			for i: int in _visible:
 				_shed.recall(i, _places[i], _turns[i] * config.gather_wave, config.gather_seconds)
+				_limbs.recall(i, _turns[i] * config.gather_wave * 0.6, config.limb_back_seconds)
+				_limp_in[i] = INF
+		ChoirMove.Event.LIMP:
+			for i: int in _seats.size():
+				_limp_in[i] = _turns[i] * config.limp_wave
+		ChoirMove.Event.SLIDE:
+			for i: int in _seats.size():
+				_limbs.slide(i, _turns[i] * config.slide_wave, config.slide_seconds)
 		ChoirMove.Event.ASSEMBLE:
 			var bodies: int = _visible
 			_wear(Form.FACE)
@@ -687,8 +718,8 @@ func _pose(seconds: float) -> void:
 				_held[i] = _places[i]
 			_swing_arms(seconds)
 		for i: int in _seats.size():
-			_holding[i] = 1.0 if seconds == INF else move_toward(_holding[i], 0.0 if gone else 1.0, config.hand_speed * seconds)
-			_groping[i] = 0.0 if seconds == INF else move_toward(_groping[i], float(_shed.is_loose(i)), config.hand_speed * 0.5 * seconds)
+			_groping[i] = 0.0 if seconds == INF else move_toward(_groping[i], float(_shed.is_loose(i)), config.hand_speed * seconds)
+		_move_limbs(seconds)
 	for i: int in _visible:
 		if form == Form.FACE:
 			_places[i] = _on_face(i, _goal_of(i))
@@ -705,6 +736,9 @@ func _pose(seconds: float) -> void:
 		elif form == Form.FACE:
 			dye = Color(config.face_shadow.lerp(config.face_light, _lit[i]), 0.0)
 			gaze *= config.face_eyes
+			# Più chiara della luce piena: è un dente.
+			if _lit[i] > 1.1:
+				dye = Color(config.tooth_color, TINTED)
 		if _marked and i == DYED:
 			dye = Color(_mark, TINTED)
 		# Bocca e occhi stanno in un numero solo: la parte intera è la bocca in 64 passi, il resto gli occhi.
@@ -714,11 +748,12 @@ func _pose(seconds: float) -> void:
 		_crowds[_kinds[i]].set_instance_custom_data(_ranks[i], Color(told, 0.0, 0.0, 0.0))
 		if form == Form.BODY:
 			var hand: Transform3D = hand_place(i)
-			var root: Vector3 = _root_of(i, hand, _backs[i])
-			if _holding[i] < 0.02:
+			var root: Vector3 = _limbs.root(i) if _limbs.is_free(i) else _root_of(i, hand, _backs[i])
+			var swing: float = _limbs.swing(i) if _limbs.is_free(i) else _swings[i]
+			if _limbs.is_free(i) and _limbs.is_gone(i):
 				hand = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), hand.origin)
 			_hands[_kinds[i]].set_instance_transform(_ranks[i], hand)
-			_hands[_kinds[i]].set_instance_color(_ranks[i], Color(light, light, light, fposmod(_swings[i] / TAU + 0.5, 1.0)))
+			_hands[_kinds[i]].set_instance_color(_ranks[i], Color(light, light, light, fposmod(swing / TAU + 0.5, 1.0)))
 			_hands[_kinds[i]].set_instance_custom_data(_ranks[i], Color(0.5, root.x, root.y, root.z))
 	_shroud.visible = form == Form.FACE and now[ChoirPose.RAISED] > 0.01
 	_shroud.transform = _shroud_place(now[ChoirPose.RAISED])
@@ -881,13 +916,22 @@ func _root_of(i: int, hand: Transform3D, back: float) -> Vector3:
 ## Il braccio che regge una maschera sul corpo, nello spazio del modello: polso, gomito, spalla. Gli stessi
 ## conti di shaders/choir_arm.gdshaderinc.
 func arm_of(i: int) -> PackedVector3Array:
-	return _arm(i, _swings[i], _backs[i])
+	if not _limbs.is_free(i):
+		return _arm(i, _swings[i], _backs[i])
+	var place: Transform3D = _limbs.place(i)
+	var side: float = GRIPS[_kinds[i]]
+	return PackedVector3Array([place * (config.arm_wrist * Vector3(side, 1.0, 1.0)), elbow_of(place, _limbs.root(i), side, _limbs.swing(i)), place * _limbs.root(i)])
 
 
 func _arm(i: int, swing: float, back: float) -> PackedVector3Array:
-	var place: Transform3D = hand_place(i)
+	var place: Transform3D = _hand_held(i)
 	var side: float = GRIPS[_kinds[i]]
 	var root: Vector3 = _root_of(i, place, back)
+	return PackedVector3Array([place * (config.arm_wrist * Vector3(side, 1.0, 1.0)), elbow_of(place, root, side, swing), place * root])
+
+
+## Il gomito di un braccio: place = la mano, root = la spalla nel suo spazio, side = da che parte sta la mano.
+func elbow_of(place: Transform3D, root: Vector3, side: float, swing: float) -> Vector3:
 	var wrist: Vector3 = config.arm_wrist * Vector3(side, 1.0, 1.0)
 	var whole: Vector3 = root - wrist
 	var reach: float = maxf(whole.length(), 0.01)
@@ -897,8 +941,36 @@ func _arm(i: int, swing: float, back: float) -> PackedVector3Array:
 	var bend: Vector3 = (-down).lerp(down, smoothstep(config.arm_low.x, config.arm_low.y, high)) + Vector3(config.arm_bend.x * side, 0.0, config.arm_bend.y)
 	bend = (bend - axis * bend.dot(axis)).normalized().rotated(axis, swing)
 	var longer: float = maxf(config.arm_length, reach * 1.02)
-	var elbow: Vector3 = wrist + whole * 0.5 + bend * 0.5 * sqrt(longer * longer - reach * reach)
-	return PackedVector3Array([place * wrist, place * elbow, place * root])
+	return place * (wrist + whole * 0.5 + bend * 0.5 * sqrt(longer * longer - reach * reach))
+
+
+# Le braccia che non reggono: quelle a cui tocca cadono, e le altre vanno dove devono.
+func _move_limbs(seconds: float) -> void:
+	var cloth: PackedVector4Array = PackedVector4Array()
+	for i: int in _seats.size():
+		if _limp_in[i] != INF:
+			_limp_in[i] -= seconds
+			if _limp_in[i] <= 0.0:
+				_limp_in[i] = INF
+				if cloth.is_empty():
+					cloth = _cloth_down()
+				var hand: Transform3D = _hand_held(i)
+				_limbs.drop(i, hand, hand * _root_of(i, hand, _backs[i]), _swings[i], _shed_spots(), cloth)
+		if not _limbs.is_free(i):
+			continue
+		var held: Transform3D = _hand_held(i)
+		var inside: PackedVector3Array = PackedVector3Array()
+		for k: int in 5:
+			inside.append(_along(_way, clampf(_seats[i].x - config.arm_back * _backs[i] - 0.035 * k, 0.0, 1.0)))
+		_limbs.follow(i, held, held * _root_of(i, held, _backs[i]), _swings[i], inside)
+
+
+func _shed_spots() -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for i: int in _visible:
+		if _shed.is_loose(i):
+			out.append(_shed.spot(i))
+	return out
 
 
 # Ogni braccio cerca dove mettere il gomito per girare attorno alle altre facce: pochi per volta, e piano.
@@ -1073,8 +1145,9 @@ func _shroud_place(raised: float) -> Transform3D:
 # Al suo posto nel volto grande: la faccia verso goal (e un po' come la pelle lì sotto), o voltata.
 func _on_face(i: int, goal: Vector3) -> Transform3D:
 	var frame: Transform3D = _face_frame()
-	var spot: Vector2 = _pupil_spot(i, frame) if _cells[i] < 0 else _spots[i]
-	var at: Vector3 = frame * (Vector3(spot.x, spot.y, _deep[i] + _lifts[i]) * config.face_height)
+	var eye: int = _worn[i] * 2 + (1 if i == _cells.size() - 1 else 0)
+	var spot: Vector2 = _spots[i] + (_pupil_shift(eye, frame) if _cells[i] < 0 else Vector2.ZERO)
+	var at: Vector3 = frame * (Vector3(spot.x, spot.y, _deep[i]) * config.face_height)
 	var way: Vector3 = (goal - at).normalized().lerp(frame.basis * _skin[i], 0.0 if _cells[i] < 0 else config.face_follow)
 	# Di lato più di tanto no: entrerebbe nelle vicine.
 	var ahead: Vector3 = frame.basis.z
@@ -1082,15 +1155,14 @@ func _on_face(i: int, goal: Vector3) -> Transform3D:
 	if off > deg_to_rad(config.face_aside):
 		way = ahead.slerp(way.normalized(), deg_to_rad(config.face_aside) / off)
 	# Di schiena il naso va all'indietro: un filo più piccola, se no tocca chi ha dietro.
-	var size: float = face.size * config.face_height * (config.pupil_scale if _cells[i] < 0 else config.face_scale) * (1.0 - config.face_back * turned_of(i))
+	var size: float = face.size * config.face_height * (config.pupil_scale * face.pupils[eye] if _cells[i] < 0 else config.face_scale) * (1.0 - config.face_back * turned_of(i))
 	return Transform3D((_facing(at, at + way, _crooked[i] * 0.6) * _spun(i, smoothstep(0.0, 1.0, _shown[i]))).scaled_local(Vector3.ONE * size), at)
 
 
 # Le pupille vanno, dentro gli occhi, dalla parte di chi guardano.
-func _pupil_spot(i: int, frame: Transform3D) -> Vector2:
+func _pupil_shift(eye: int, frame: Transform3D) -> Vector2:
 	var to: Vector3 = frame.basis.inverse() * (_aim - frame.origin)
-	var moved: Vector2 = (Vector2(to.x, to.y) * 1.6 / maxf(to.length(), 0.01)).limit_length(1.0) * config.pupil_reach
-	return Vector2(face.eye_at.x * (1.0 if i == _cells.size() - 1 else -1.0), face.eye_at.y) + moved
+	return (Vector2(to.x, to.y) * 1.6 / maxf(to.length(), 0.01)).limit_length(1.0) * config.pupil_reach * face.eye_halves[eye]
 
 
 func _facing(from: Vector3, to: Vector3, roll: float) -> Basis:
@@ -1099,83 +1171,55 @@ func _facing(from: Vector3, to: Vector3, roll: float) -> Basis:
 
 
 # Ogni maschera va verso l'espressione di adesso: chi si deve voltare si volta, e la pelle si muove.
+# Che smorfia deve avere: quella chiesta, quella del movimento, o a riposo una dopo l'altra.
+func _wanted_look(seconds: float) -> int:
+	if expression != Look.OWN:
+		return expression
+	if _mover.look >= 0:
+		return _mover.look
+	if _mover.move == null and seconds != INF:
+		_rested += seconds
+	return config.rest_looks[int(_rested / config.rest_look_seconds) % config.rest_looks.size()]
+
+
+# La smorfia cambia a onda, da un lato all'altro: dove passa, ogni maschera si volta, e si rigira dove serve
+# nella smorfia nuova. Così non si attraversano: chi non ha ancora un posto non si vede.
 func _ease_face(seconds: float) -> void:
-	var turn: float = seconds / (config.turn_seconds * 2.0)
-	var blend: float = 1.0 - exp(-3.0 * seconds / config.face_change)
-	var moving: bool = false
+	var wants: int = _wanted_look(seconds)
+	if wants != _look:
+		_look = wants
+		_changing = 0.0
+		_from_left = not _from_left
+	_changing += seconds
+	var turn: float = seconds / config.face_flip
 	for i: int in _cells.size():
+		if _worn[i] != _look or seconds == INF:
+			# Già di schiena, o appena finito di voltarsi: è al posto nuovo.
+			if seconds == INF or _shown[i] <= 0.0 or turned_of(i) > 0.9:
+				_worn[i] = _look
+			elif _changing > _front(_spots[i].x):
+				_shown[i] = move_toward(_shown[i], 0.0, turn)
+		var worn: int = _worn[i]
 		if _cells[i] < 0:
-			_shown[i] = 1.0
-			_deep[i] = face.eye_depth + config.pupil_ahead
+			var eye: int = worn * 2 + (1 if i == _cells.size() - 1 else 0)
+			_spots[i] = Vector2(face.eyes[eye].x, face.eyes[eye].y)
+			_deep[i] = face.eyes[eye].z + config.pupil_ahead
 			_skin[i] = Vector3.BACK
-			continue
-		var c: int = _cells[i]
-		var wants: Vector3 = Vector3(0.0, _mover.now[ChoirPose.GAPE], _mover.now[ChoirPose.SMILE])
-		if expression != Look.CALM:
-			wants[expression] = 1.0
-		_shown[i] = move_toward(_shown[i], _told(face.shown, c, wants), turn)
-		var spot: Vector2 = face.cells[c] + (face.cells[c + face.count] - face.cells[c]) * wants.y + (face.cells[c + face.count * 2] - face.cells[c]) * wants.z
-		moving = moving or absf(wants.y - roundf(wants.y)) + absf(wants.z - roundf(wants.z)) > 0.001 or _spots[i].distance_squared_to(spot) > 1e-6
-		_spots[i] = _spots[i].lerp(spot, blend)
-		_deep[i] = lerpf(_deep[i], _told(face.depths, c, wants), blend)
-		_lit[i] = lerpf(_lit[i], _told(face.lights, c, wants), blend)
-		_skin[i] = _skin[i].lerp(face.normals[c] + (face.normals[c + face.count] - face.normals[c]) * wants.y + (face.normals[c + face.count * 2] - face.normals[c]) * wants.z, blend)
-	if moving or _lifted:
-		_stack_face(1.0 if seconds == INF else 1.0 - exp(-config.lift_speed * seconds))
+		else:
+			var c: int = worn * face.count + _cells[i]
+			_spots[i] = face.cells[c] + Vector2(0.0, -config.face_jaw * face.jaws[c] * _mover.now[ChoirPose.GAPE])
+			_deep[i] = face.depths[c]
+			_lit[i] = face.lights[c]
+			_skin[i] = face.normals[c]
+		if worn == _look:
+			var full: float = 1.0 if _cells[i] < 0 else face.shown[worn * face.count + _cells[i]]
+			if seconds == INF:
+				_shown[i] = full
+			elif full < 1.0 or _changing > _front(_spots[i].x) + config.face_flip:
+				_shown[i] = move_toward(_shown[i], full, turn)
 
 
-# A metà strada fra due espressioni le maschere si coprirebbero: chi è più avanti si alza, come fa il forno per
-# le tre espressioni intere (stacked, tools/choir_giant.py).
-func _stack_face(blend: float) -> void:
-	if _mates.is_empty():
-		_find_mates()
-	var order: PackedVector2Array = PackedVector2Array()
-	for i: int in _cells.size():
-		if _cells[i] >= 0 and _shown[i] >= 0.35:
-			order.append(Vector2(_deep[i] + _spots[i].y * 0.001, i))
-	order.sort()
-	# A che profondità starebbe ognuna (-INF = non ancora vista).
-	var high: PackedFloat32Array = PackedFloat32Array()
-	high.resize(_cells.size())
-	high.fill(-INF)
-	for each: Vector2 in order:
-		var i: int = int(each.y)
-		var deep: float = _deep[i]
-		for j: int in _mates[i]:
-			if high[j] == -INF:
-				continue
-			var apart: Vector2 = (_spots[i] - _spots[j]) / face.size
-			var over: float = 1.04 - Vector2(apart.x / FACE_WIDE, apart.y).length()
-			if over > 0.0:
-				deep = maxf(deep, high[j] + config.face_tile * face.size * sqrt(minf(over * 7.0, 1.0)))
-		high[i] = deep
-	_lifted = false
-	for i: int in _lifts.size():
-		_lifts[i] = lerpf(_lifts[i], clampf(high[i] - _deep[i], 0.0, config.face_lift_most * face.size), blend)
-		_lifted = _lifted or _lifts[i] > 0.0005
-
-
-# Chi può arrivare a coprire chi, in una delle tre espressioni o passando dall'una all'altra.
-func _find_mates() -> void:
-	for i: int in _cells.size():
-		_mates.append(PackedInt32Array())
-		for j: int in _cells.size():
-			if i == j or _cells[i] < 0 or _cells[j] < 0:
-				continue
-			var least: float = INF
-			for way: Vector2 in [Vector2(1.1, 0.0), Vector2(0.0, 1.0), Vector2(1.1, 1.0)]:
-				for k: int in 9:
-					var wants: Vector2 = way * k / 8.0
-					var apart: Vector2 = Vector2.ZERO
-					for sign_of: float in [1.0, -1.0]:
-						var c: int = _cells[i] if sign_of > 0.0 else _cells[j]
-						apart += sign_of * (face.cells[c] + (face.cells[c + face.count] - face.cells[c]) * wants.x + (face.cells[c + face.count * 2] - face.cells[c]) * wants.y)
-					least = minf(least, apart.length())
-			if least < face.size * 1.3:
-				_mates[i].append(j)
-
-
-# Un numero di un posto del volto, con le espressioni mescolate (y = spalancato, z = sorride).
-func _told(numbers: PackedFloat32Array, cell: int, wants: Vector3) -> float:
-	var calm: float = numbers[cell]
-	return calm + (numbers[cell + face.count] - calm) * wants.y + (numbers[cell + face.count * 2] - calm) * wants.z
+# Quando l'onda passa di qui (secondi).
+func _front(x: float) -> float:
+	var part: float = clampf(x / 0.84 + 0.5, 0.0, 1.0)
+	return config.face_wave * (part if _from_left else 1.0 - part)

@@ -49,6 +49,11 @@ func all_fallen(count: int) -> bool:
 	return true
 
 
+## Dove finisce una maschera che cade.
+func spot(i: int) -> Vector3:
+	return _to[i].origin
+
+
 func advance(seconds: float) -> void:
 	for i: int in _states.size():
 		if _states[i] == State.HELD:

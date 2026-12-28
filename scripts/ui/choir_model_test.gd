@@ -18,7 +18,7 @@ const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
 const MOST_MASK: int = 230
 const MOST_BODY: int = 20000
-const MOST_FACE: int = 15000
+const MOST_FACE: int = 20000
 const MOST_MILLISECONDS: float = 4.0
 ## Due maschere possono sfiorarsi per così tanti secondi mentre si scambiano di posto, e in così poche volte su 12 viste.
 const PASSING: float = 0.8
@@ -37,7 +37,7 @@ const CLOSE: Vector4 = Vector4(6.5, 0.0, -48.0, 6.6)
 const ASIDE: Vector4 = Vector4(24.0, 6.0, 14.0, 3.0)
 const FRONT: Vector4 = Vector4(14.0, -2.0, -60.0, 5.6)
 const FACE: Vector4 = Vector4(20.0, 0.0, -48.0, 5.2)
-const LOOKS: Array[String] = ["calmo", "bocca spalancata", "sorride"]
+const LOOKS: Array[String] = ["sdegno", "urlo", "ghigno", "pianto", "furia", "zitto"]
 ## Gli elementi dell'enigma da far vedere.
 const RIDDLES: Array[Color] = [Color(0.35, 0.85, 1.0), Color(0.45, 1.0, 0.35), Color(1.0, 0.85, 0.2)]
 ## Foto: nome, volto grande, vista, espressione, chi guardano (-1 = la telecamera), bocche, enigma.
@@ -54,9 +54,12 @@ const SHOTS: Array[Array] = [
 	["corpo_mostro", false, Vector4(19.0, 5.0, -44.0, 4.2), 0, 0, 0.0, -1],
 	["corpo_canta", false, Vector4(12.0, 0.0, -48.0, 5.6), 0, -1, 1.0, -1],
 	["corpo_enigma", false, Vector4(12.0, 0.0, -48.0, 5.6), 0, -1, 0.0, 0],
-	["volto_calmo", true, Vector4(20.0, 0.0, -48.0, 5.2), 0, -1, 0.0, -1],
-	["volto_spalancato", true, Vector4(20.0, 0.0, -48.0, 5.2), 1, -1, 1.0, -1],
-	["volto_sorride", true, Vector4(20.0, 0.0, -48.0, 5.2), 2, -1, 0.0, -1],
+	["volto_sdegno", true, Vector4(20.0, 0.0, -48.0, 5.2), 0, -1, 0.0, -1],
+	["volto_urlo", true, Vector4(20.0, 0.0, -48.0, 5.2), 1, -1, 1.0, -1],
+	["volto_ghigno", true, Vector4(20.0, 0.0, -48.0, 5.2), 2, -1, 0.0, -1],
+	["volto_pianto", true, Vector4(20.0, 0.0, -48.0, 5.2), 3, -1, 0.4, -1],
+	["volto_furia", true, Vector4(20.0, 0.0, -48.0, 5.2), 4, -1, 0.0, -1],
+	["volto_zitto", true, Vector4(20.0, 0.0, -48.0, 5.2), 5, -1, 0.0, -1],
 	["volto_squadra", true, Vector4(25.0, 6.0, -20.0, 5.0), 0, 0, 0.0, -1],
 	["volto_vicino", true, Vector4(8.0, 0.0, -48.0, 6.6), 0, -1, 0.0, -1],
 	["volto_alto", true, Vector4(28.0, 45.0, -44.0, 4.0), 0, -1, 0.0, -1],
@@ -206,7 +209,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_R:
 			_choir.reset()
 		KEY_V:
-			_choir.set_expression(((_choir.expression + 1) % LOOKS.size()) as ChoirModel.Look)
+			_choir.set_expression((_choir.expression + 1 if _choir.expression < LOOKS.size() - 1 else ChoirModel.Look.OWN) as ChoirModel.Look)
 		KEY_TAB:
 			_on = _on + 1 if _on < _monsters() else -1
 		KEY_M:
@@ -580,36 +583,43 @@ func _check_time() -> void:
 func _check_face() -> void:
 	_view = FACE
 	_look()
-	_choir.set_expression(ChoirModel.Look.CALM)
+	_choir.set_expression(ChoirModel.Look.SCORN)
 	_choir.set_form(ChoirModel.Form.FACE)
-	var dark: Array[int] = []
-	var moved: Array[int] = []
-	var calm: PackedVector2Array = _choir._spots.duplicate()
-	for look: int in 3:
+	var before: PackedVector2Array = PackedVector2Array()
+	for look: int in LOOKS.size():
+		var took: int = 0
 		_choir.set_expression(look as ChoirModel.Look)
-		_steps(1.0)
-		var count: int = 0
+		while took < 120 and _choir._worn.count(look) < _choir.masks_shown():
+			_steps(1.0 / 60.0)
+			took += 1
+		_steps(0.4)
+		var hidden: int = 0
+		var away: int = 0
 		for i: int in _choir.masks_shown():
-			count += int(_choir.faces_shown(i) < 0.5)
-		dark.append(count)
-		var gone: int = 0
-		for i: int in calm.size():
-			gone += int(calm[i].distance_to(_choir._spots[i]) > _choir.face.size * 0.3)
-		moved.append(gone)
-	_expect(dark[1] > dark[0] and dark[2] != dark[0], "il volto cambia voltando le maschere (di schiena: %d calmo, %d spalancato, %d sorride)" % dark)
-	_expect(moved[1] > 20 and moved[2] > 20, "e spostandole (%d spalancato, %d sorride)" % [moved[1], moved[2]])
+			hidden += int(_choir.faces_shown(i) < 0.5)
+			away += int(not before.is_empty() and before[i].distance_to(_choir._spots[i]) > _choir.face.size * 0.3)
+		_expect(took < 45, "%s: ci arriva in %.2f secondi" % [LOOKS[look], took / 60.0])
+		_expect(hidden < 70 and (look == 0 or away > 40), "%s: è un'altra faccia (%d si spostano, %d restano al buio)" % [LOOKS[look], away, hidden])
+		before = _choir._spots.duplicate()
+	# A riposo non tiene sempre la stessa.
+	_choir.set_expression(ChoirModel.Look.OWN)
+	_choir.reset()
+	var seen: Dictionary[int, bool] = {}
+	for k: int in 30:
+		_steps(1.0)
+		seen[_choir._look] = true
+	_expect(seen.size() >= 3, "a riposo cambia smorfia da solo (%d in 30 secondi)" % seen.size())
 	_expect(_choir.eyes().size() == 2 and _choir.eyes()[0].y > 6.0, "gli occhi del boss sono due, in alto")
-	_choir.set_expression(ChoirModel.Look.CALM)
 
 
 # Da ogni parte e in movimento: nessuna maschera ne buca un'altra, entra nella stoffa o va sotto terra.
 func _check_touching() -> void:
-	# Il corpo che guarda te, un mostro e il domatore; il volto nelle sue tre espressioni.
-	for round_of: int in 6:
+	# Il corpo che guarda te, un mostro e il domatore; il volto nelle sue sei smorfie.
+	for round_of: int in 9:
 		if _option("--round=") != "" and int(_option("--round=")) != round_of:
 			continue
 		var face: bool = round_of >= 3
-		_on = [-1, 0, _monsters(), -1, -1, -1][round_of]
+		_on = [-1, 0, _monsters()][round_of] if not face else -1
 		_choir.set_expression(maxi(round_of - 3, 0) as ChoirModel.Look)
 		var pierced: Dictionary[Vector2i, int] = {}
 		var brushed: int = 0
@@ -661,7 +671,7 @@ func _check_touching() -> void:
 							var deep: float = _choir.girth_at(k / 40.0) * 0.9 - at.distance_to(_choir.spine_at(k / 40.0))
 							if deep > 0.0:
 								inside[i] = maxf(inside.get(i, 0.0), deep)
-		var name: String = ["corpo", "corpo che guarda un mostro", "corpo che guarda il domatore", "volto calmo", "volto spalancato", "volto che sorride"][round_of]
+		var name: String = ["corpo", "corpo che guarda un mostro", "corpo che guarda il domatore", "volto"][mini(round_of, 3)] + (", " + LOOKS[round_of - 3] if face else "")
 		# Per capire chi tocca chi.
 		if "--pairs" in OS.get_cmdline_user_args():
 			for pair: Vector2i in pierced:
@@ -725,6 +735,8 @@ func _hand_edges(points: PackedVector3Array, moves: PackedVector2Array, order: P
 # Le mani che entrano nella faccia di un'altra maschera.
 func _hands_through(crossed: Dictionary[Vector2i, int]) -> void:
 	for i: int in _choir.masks_shown():
+		if _choir.is_limp(i):
+			continue
 		_face_of(i)
 		if not _hands.has(_choir.hand_mesh(i)):
 			var arrays: Array = _choir.hand_mesh(i).surface_get_arrays(0)
@@ -758,6 +770,8 @@ func _rim_of(i: int) -> PackedVector3Array:
 # Le braccia che passano dentro la faccia di un'altra maschera.
 func _arms_through(crossed: Dictionary[Vector2i, int]) -> void:
 	for i: int in _choir.masks_shown():
+		if _choir.is_limp(i):
+			continue
 		var arm: PackedVector3Array = _choir.arm_of(i)
 		for j: int in _choir.masks_shown():
 			if i == j:

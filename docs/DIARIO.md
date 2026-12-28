@@ -6243,3 +6243,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Cambiato nel corpo: la cima finisce con uno strappo aperto invece che a punta (senza facce sembrava un dito).
 - Prova nuova, movimento per movimento e contro ogni bersaglio: scatti, incastri, facce nella stoffa o sotto terra, coda che si stacca, vicini investiti, colpi in orario. La prima volta erano sbagliati 52 controlli (facce che saltavano dall'altra parte del corpo in un fotogramma, facce di schiena spinte nella stoffa, stoffa che scattava a fine colpo); corretti guardando da più lati.
 - Aperto: il giudizio di Davide; onde, suoni ed effetti (C4); fps sul suo PC mai misurati.
+
+## 2026-12-28 — Il Coro: le braccia da burattino e sei volti da scegliere
+
+- Giudizio di Davide su C2: "tutto molto bello"; da rifare le mani che spariscono e il volto grande ("non smorfia, ho detto grottesco", "devono mettere tensione, dare fastidio").
+- Braccia, fatte: a terra e alla fine penzolano, si staccano, sbattono e restano sparse; rialzandosi tornano su per prime; a metà vita scivolano dentro la stoffa. Video `docs/bozze/coro/braccia.mp4`. Prove di caduta, rialzo, colpito e fine da quattro lati: 0 sbagliati.
+- Volto grande: sei proposte in `docs/bozze/coro/volti_inquietanti.jpg`, luce dal basso e fronte al buio. Nel gioco non ci sono ancora: ci sono sei smorfie provvisorie, da sostituire.
+- Aperto: la sua scelta dei volti. Con le smorfie provvisorie la prova di metà vita ha 2 controlli sbagliati (una faccia che scatta cambiando smorfia, due che si toccano): si rifanno coi volti scelti, insieme al giro completo delle prove.

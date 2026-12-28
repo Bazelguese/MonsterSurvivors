@@ -136,7 +136,7 @@ STRIP = 840
 # Nel secondo paio di coordinate: di quanto si sposta un punto a bocca spalancata; 100 = la mano, ferma con la
 # maschera; da 200 a 201 = il braccio, dal polso alla spalla (lo piega lo shader), e poi da che parte sta.
 HAND, ARM = 100., 200.
-MOST = dict(near=230, hand=380, far=84)
+MOST = dict(near=230, hand=400, far=84)
 # Il polso, dietro la maschera (come arm_wrist in ChoirModelConfig), e da che parte la prende ogni volto: di
 # lato (1 a destra, -1 a sinistra) o da sopra la fronte.
 WRIST = (.05, -.17, -.20)
@@ -306,7 +306,8 @@ def held(k):
     v, uv, tri = tube([[.035, .10, -.128], palm + [0, .02, 0], palm + [.01, -.08, -.02], wrist + [0, -.02, 0]], [.085, .135, .100, .062], [.34, .40, .46, .52], 5, .36)
     out.append((v * [turn, 1, 1], uv, still(v), tri if turn > 0 else tri[:, ::-1]))
     # Il braccio: per ogni giro solo di quanto sta fuori dall'osso; dove sta l'osso lo sa lo shader.
-    along = [(0., .058), (.26, .088), (.46, .066), (.53, .078), (.76, .092), (1., .105)]
+    # Oltre la spalla c'è una testa tonda, come nei burattini: si vede solo quando il braccio si stacca.
+    along = [(0., .058), (.26, .088), (.46, .066), (.53, .078), (.76, .092), (1., .105), (1.05, .092), (1.09, .02)]
     for rings, cloth in ((along, False), ([(.70, .125), (.80, .165), (1., .27)], True)):      # e l'orlo dello strappo da cui esce
         n = 6 if cloth else 5
         a = 2 * np.pi * np.arange(n) / n; V, T, M, F = [], [], [], []
