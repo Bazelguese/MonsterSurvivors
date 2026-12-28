@@ -600,15 +600,19 @@ func _choose_squad() -> void:
 	for wanted: String in _squad_names:
 		var index: int = _roster_index(roster, wanted.strip_edges())
 		if index == -1:
-			push_warning("Autoplay: mostro '%s' non trovato nel roster" % wanted)
+			_refuse("il mostro '%s' non c'è nel roster (vuole il nome del file o quello che si legge)" % wanted)
+			return
 		elif not picked.has(index):
 			picked.append(index)
 	# Prima la classe: dice quanti mostri si scelgono.
-	var class_index: int = 0
+	var class_index: int = 0 if _class_name.is_empty() else -1
 	for c: int in roster.classes.size():
 		var data: ClassData = roster.classes[c]
 		if data.display_name.to_lower() == _class_name or data.resource_path.get_file().get_basename() == _class_name:
 			class_index = c
+	if class_index < 0:
+		_refuse("la classe '%s' non c'è (cacciatore, specialista, stratega)" % _class_name)
+		return
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
 	var size: int = _select._field_size()
 	picked = picked.slice(0, size)
@@ -642,6 +646,13 @@ func _choose_squad() -> void:
 		chosen.append(roster.monsters[index].name_at(0))
 	_log("scelti %s, classe %s" % [", ".join(chosen), roster.classes[class_index].display_name])
 	_log("mosse d'inizio: %s" % "; ".join(moves))
+
+
+# Un nome sbagliato ferma tutto: ripiegando in silenzio si credeva di provare una squadra e se ne provava
+# un'altra (successo il 2026-12-28).
+func _refuse(why: String) -> void:
+	printerr("[NO] AUTOPLAY FERMATO: %s" % why)
+	get_tree().quit(1)
 
 
 # Le mosse d'inizio del mostro index del roster, coi tasti della schermata:

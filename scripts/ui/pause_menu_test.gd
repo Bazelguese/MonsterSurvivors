@@ -237,13 +237,16 @@ func _set_options() -> void:
 	await _frames(40)
 	await _photo("7_opzioni_cambiate")
 	var tight: PackedStringArray = PackedStringArray()
+	var low: float = 0.0
 	for k: int in _settings.config.settings.size():
 		await _key(KEY_S)
 		await _frames(30)
 		for each: ScarfStrip in _pause.stage().strips():
 			if each.name_span().y > each.value_span().x:
 				tight.append(_pause.rows()[k].text)
+		low = maxf(low, _pause.stage().bottom_of(_pause.rows().size() - 1))
 	_check(tight.is_empty(), "nessun nome arriva sul suo valore, qualunque striscia sia scelta", tight)
+	_check(low < PauseMenu.NOTE_TOP, "e l'ultima striscia sta sopra le istruzioni", low)
 	await _key(KEY_S)
 	await _key(KEY_ENTER)
 	_check(_look._hold and _pause.chosen_row().value == "col destro", "Invio cambia una scelta fra parole", _pause.chosen_row().value)

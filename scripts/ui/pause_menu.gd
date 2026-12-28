@@ -55,6 +55,8 @@ const EDGE: float = 64.0
 const BOTTOM: float = 1046.0
 const KEY_SIZE: int = 24
 const NOTE_SIZE: int = 26
+## Dove comincia, dall'alto, la frase dell'opzione: le strisce si fermano prima.
+const NOTE_TOP: float = BOTTOM - 46.0 - NOTE_SIZE
 const TITLE_SIZE: int = 62
 const QUESTION_SIZE: int = 104
 const QUESTION_AT: Vector2 = Vector2(800.0, 190.0)

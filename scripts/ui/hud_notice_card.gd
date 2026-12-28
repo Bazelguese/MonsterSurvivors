@@ -128,9 +128,12 @@ func _write() -> void:
 		Enamel.write(_ink, Vector2(27.0, BASE), "!", SECONDS_SIZE, tones.tones[3], 0.5)
 	for k: int in (0 if is_tab else plan.titles.size()):
 		Enamel.write(_ink, Vector2(plan.left, BASE + k * TITLE_STEP), plan.titles[k], plan.title_size, Enamel.CONFIG.paper.darkened(0.25) if is_past else Enamel.CONFIG.paper, 0.0, TURN)
-	if opened >= 1.0:
-		for k: int in plan.rows.size():
-			Enamel.write(_ink, Vector2(plan.left, BASE + (plan.titles.size() - 1) * TITLE_STEP + (k + 1) * ROW_STEP), plan.rows[k], ROW_SIZE, tones.tones[3].lerp(Color.WHITE, 0.35), 0.0, TURN)
+	# Aprendosi, ogni riga compare appena il nastro le arriva sotto: mai un nastro aperto e vuoto.
+	var deep: float = lerpf(TALL, plan.tall + plan.more, opened)
+	for k: int in plan.rows.size():
+		var line: float = BASE + (plan.titles.size() - 1) * TITLE_STEP + (k + 1) * ROW_STEP
+		if not is_tab and line + ROW_END <= deep + 1.0:
+			Enamel.write(_ink, Vector2(plan.left, line), plan.rows[k], ROW_SIZE, tones.tones[3].lerp(Color.WHITE, 0.35), 0.0, TURN)
 	# Il muso esce dal nastro.
 	var middle: float = (TALL if is_tab else plan.tall) * 0.5
 	if message.face != null:
