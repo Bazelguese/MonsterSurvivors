@@ -64,6 +64,8 @@ signal menu_root_changed(at: Vector2)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
 ## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
 signal target_anchor_changed(at: Vector2)
+## Il colpo che prende tutti è arrivato anche su questo mostro: quanto, e dov'è sullo schermo.
+signal swept_shown(damage: int, at: Vector2)
 ## Interventi: la testa di chi è nel mirino del boss, da 0 a 1 sullo schermo.
 signal threat_anchor_changed(at: Vector2)
 ## Il boss minaccia mentre si sceglie: ringhia, o sbatte la zampa.
@@ -141,6 +143,10 @@ var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
 var _help_scenes: DuelHelpScenes = DuelHelpScenes.new(self)
 var _moods: DuelMoods = DuelMoods.new(self)
 var _alarm: DuelAlarm = DuelAlarm.new(self)
+var _blow_scenes: DuelBlowViews = DuelBlowViews.new(self)
+var _quiet_views: DuelQuietViews = DuelQuietViews.new(self)
+## Vero nel turno del boss.
+var _boss_turn: bool = false
 ## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
 ## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
 var _can_act: PackedInt32Array = PackedInt32Array()
@@ -901,6 +907,20 @@ func moods() -> DuelMoods:
 	return _moods
 
 
+func quiet_views() -> DuelQuietViews:
+	return _quiet_views
+
+
+## Quanti mostri sono in campo, in piedi o a terra.
+func fighter_count() -> int:
+	return _fighters.size()
+
+
+## Come la camera riprende i colpi del boss.
+func blow_scenes() -> DuelBlowViews:
+	return _blow_scenes
+
+
 func alarm() -> DuelAlarm:
 	return _alarm
 
@@ -1278,6 +1298,18 @@ func on_move_struck(move: TechniqueData) -> void:
 	_boss.react(_numbers.reactions[data.reaction], _numbers.line(), _numbers.again_strength, 1.0)
 
 
+## Da collegare al segnale reaction_worked del duello: il disegno della reazione, subito dopo
+## quello della mossa che l'ha fatta scattare; quando colpisce ancora, da solo.
+func on_reaction_worked(data: DuelReactionData, _text: String, again: bool) -> void:
+	if again:
+		_answered = data.reaction.display_name
+		show_hit(data.again(), data.element.color)
+		_boss.react(_numbers.reactions[DuelMoveData.Reaction.SHOCK], _numbers.line(), _numbers.again_strength, 1.0)
+		return
+	later(_numbers.reaction_after, show_hit.bind(data.sheet, data.element.color))
+	occupy(_numbers.reaction_after + _numbers.reaction_seconds)
+
+
 # Vero se il danno è di una mossa che si è appena rivista: il boss incassa come
 # al lancio, senza il lampo piccolo.
 func _struck_again(kind: String) -> bool:
@@ -1308,6 +1340,8 @@ func on_burn_ticked(_damage: int) -> void:
 func on_lone_moment_started() -> void:
 	_lone_left = _numbers.lone_seconds
 	_lone_count = 0
+	if _boss_turn and _quiet_views.on():
+		_quiet_views.lone()
 	occupy(_numbers.lone_seconds)
 
 
@@ -1338,7 +1372,7 @@ func on_trap_told(_text: String) -> void:
 ## mosse insieme colpiscono nello stesso momento; due uguali si vedono una volta.
 func on_strikes_incoming(moves: Array[TechniqueData], growths: PackedInt32Array) -> void:
 	_wounds = false
-	occupy(_show_strikes(moves, growths, 0.0))
+	occupy(_show_strikes(moves, growths, _quiet_views.lone() if _quiet_views.on() and not moves.is_empty() else 0.0))
 
 
 ## Da collegare al segnale wounds_incoming del duello: le mosse che restano si
@@ -1457,6 +1491,7 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 	_lower_alarm()
 	_first_alarm = true
 	_trap_open = false
+	_boss_turn = side == DuelSystem.Side.BOSS
 	# Prima di metà vita il cielo è rosso solo mentre attacca, e meno.
 	if not _enraged:
 		_scenery.set_rage(_numbers.attack_rage if side == DuelSystem.Side.BOSS else 0.0, _numbers.rage_seconds)
@@ -1464,7 +1499,10 @@ func on_side_changed(side: DuelSystem.Side, _round: int) -> void:
 		return
 	_tamer.rest()
 	_front.light(_numbers.threat_color, 0.35, 0.0)
-	look(_numbers.wide_shot, _numbers.pass_seconds)
+	if _quiet_views.on():
+		_quiet_views.pass_to_boss(_numbers.pass_seconds)
+	else:
+		look(_numbers.wide_shot, _numbers.pass_seconds)
 	_moods.gather()
 	occupy(_numbers.pass_seconds)
 
@@ -1520,6 +1558,7 @@ func _eye(color: Color) -> void:
 ## Da collegare al segnale fighter_swept del duello: l'attacco che prende tutti.
 func on_fighter_swept(fighter: int, damage: int) -> void:
 	var figure: DuelFigure = _fighters[fighter]
+	swept_shown.emit(damage, _camera.project_at_arrival(figure.home + Vector3.UP * (figure.side * 0.6)))
 	if damage <= 0:
 		_burst(figure.middle(), SHIELD_COLOR, 1.2, 0.0)
 		return
@@ -1628,6 +1667,11 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 			seconds = maxf(seconds, attack.ring_seconds * ease)
 		impacts.append(seconds)
 	_boss.set_prey(figure_of(_target))
+	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
+	if attack != null and attack.gesture != BossAttackData.Gesture.GRAB:
+		var passes: Vector2i = _sweep_ends()
+		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos())
+		_emit_anchors()
 	_boss.pass_over(_sweep_path())
 	_boss.scatter(_blow_spots())
 	_boss.attack(attack, _blow_spot(attack), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping or takes_everyone())
@@ -1672,8 +1716,18 @@ func _blow_spots() -> PackedVector3Array:
 
 # Da dove a dove passa la mano che prende tutti: i due mostri più lontani fra loro, visti dal boss.
 func _sweep_path() -> PackedVector3Array:
-	if not takes_everyone() or (_attack != null and _attack.takes_all):
-		return PackedVector3Array()
+	var ends: Vector2i = _sweep_ends()
+	return PackedVector3Array([_spot_on(ends.x), _spot_on(ends.y)]) if _sweeps() else PackedVector3Array()
+
+
+func _sweeps() -> bool:
+	return takes_everyone() and not (_attack != null and _attack.takes_all)
+
+
+# Da chi a chi passa quella mano (lo stesso due volte = non passa da nessuna parte).
+func _sweep_ends() -> Vector2i:
+	if not _sweeps():
+		return Vector2i(TAMER, TAMER)
 	var across: Vector3 = (boss_place() - _numbers.tamer_at).cross(Vector3.UP).normalized()
 	var first: int = TAMER
 	var last: int = TAMER
@@ -1681,7 +1735,16 @@ func _sweep_path() -> PackedVector3Array:
 		if who != TAMER and can_move(who):
 			first = who if first == TAMER or place_of(who).dot(across) < place_of(first).dot(across) else first
 			last = who if last == TAMER or place_of(who).dot(across) > place_of(last).dot(across) else last
-	return PackedVector3Array([_spot_on(first), _spot_on(last)])
+	return Vector2i(first, last)
+
+
+# Chi prende ogni pugno a terra: quello sorteggiato, o chi si è messo in mezzo (vuoto = non sono pugni).
+func _drawn_whos() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	if _spread == DuelBlows.Spread.SCATTERED:
+		for hit: int in _drawn.size():
+			out.append(_drawn[hit] - 1 if _is_open(hit) else _guarding)
+	return out
 
 
 ## Dov'è la mano che colpisce.
@@ -1847,6 +1910,8 @@ func blow_views(aimed: int) -> Array[DuelShot]:
 ## piccoli: gli occhi del boss finirebbero sotto i cartellini.
 func blow_on(aimed: int) -> DuelShot:
 	var shot: DuelShot = _numbers.follow(_numbers.blow_shot, own_place(aimed), _numbers.full_side)
+	if _numbers.flow != null:
+		shot.distance *= _numbers.flow.blow_wide
 	# Chi si butta addosso con tutto il corpo ha bisogno di più posto.
 	if _boss.body().blow_room > 1.0:
 		shot.distance *= _boss.body().blow_room
@@ -2430,7 +2495,11 @@ func show_move(fighter: int, choice: int) -> void:
 		# Solo il disegno: la mossa vera resta com'è.
 		move = move.duplicate() as TechniqueData
 		move.radius = _numbers.area_radius_max
-	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
+	if act == DuelMoveData.Act.SUPPORT and move.shape == TechniqueData.Shape.CIRCLE and _acts.wearer() >= 0:
+		# Scapegoat: nella partita segna un nemico, qui il compagno che prenderà la colpa.
+		var blamed: DuelFigure = figure_of(_acts.wearer())
+		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(blamed.home), _flat(blamed.home), blamed.side * _numbers.worn_share, move.type.color, move.vfx, move.vfx_sheet)
+	elif move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
 		# Le catene non hanno mira: nella partita partono dal primo nemico.
 		technique_shown.emit(fighter, move, origin, target, target)
 	elif _acts.wearer() >= 0 and (move.effect == TechniqueData.Effect.SHIELD or move.effect == TechniqueData.Effect.HEAL_AND_SCALD):

@@ -174,7 +174,7 @@ func _errand_message(k: int) -> HudMessage:
 	var message: HudMessage = HudMessage.say(errand.title(), task_line(k), errand.shade())
 	message.rank = HudMessage.Rank.ERRAND
 	message.symbol = errand.draw_symbol
-	message.more.append("Premio: %s" % errand.gift())
+	message.more.append("Premio: %s" % ZonesMapFacts.low(errand.gift()))
 	if errand.kind == ZonesErrandData.Kind.VEIN:
 		message.notches = config.vein_hits
 		message.lit = _hits.get(k, 0)

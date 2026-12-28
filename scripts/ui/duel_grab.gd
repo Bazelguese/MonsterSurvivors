@@ -117,9 +117,13 @@ func _look_close(turn: int) -> void:
 	var aside: float = rad_to_deg(Vector2(ahead.x, ahead.z).angle_to(Vector2(eye.x, eye.z)))
 	shot.turn = _shot.turn + aside - clampf(aside, -config.grab_side, config.grab_side)
 	shot.source = _shot.origin()
+	if config.flow != null:
+		var lasts: float = config.grab_times.z - config.grab_times.x
+		stage.blow_scenes().grab(shot, _shot, config.grab_times.y, lasts, _who)
+		return
 	stage.look_through_hold(shot, config.grab_times.y, _who)
 
 
 func _look_back(turn: int) -> void:
-	if turn == _turn and _held:
+	if turn == _turn and _held and stage.numbers().flow == null:
 		stage.look_through_hold(_shot, stage.numbers().grab_times.w, _who)

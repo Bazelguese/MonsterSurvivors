@@ -420,7 +420,7 @@ func _check_parry() -> void:
 	var sizes: Array = _popup_sizes("PARATA!")
 	_check("parata: in mezzo alla serie scritte piccole, l'ultima grande", sizes.size() == 3 and sizes[0] <= 40 and sizes[1] <= 40 and sizes[2] >= 90, str(sizes))
 	_check("parata: nessun rallentatore coi colpi in arrivo, poi sì", _slowest_until("boss_attack_finished") >= 1.0 and _slowest() <= CONFIG.slow_pace, "%.2f e %.2f" % [_slowest_until("boss_attack_finished"), _slowest()])
-	_check("contrattacco: niente suggerimenti di parata", _hud.state.is_playing())
+	_check("contrattacco: niente suggerimenti di parata", _hud.state.is_playing() or _hud.state.away)
 	_check("contrattacco: annunciato, i numeri aspettano", _count("counter_incoming") == 1 and _count("counter_resolved") == 0)
 	var hp: int = _duel._boss_hp
 	var from: float = _clock
@@ -461,6 +461,8 @@ func _check_fallen() -> void:
 	await _open(3)
 	await _attack("TPP", 1, func() -> void: _duel._life[1] = 1.0)
 	_check("KO: cade subito, al suo colpo", _when("fighter_knocked_out") < _when("boss_attack_finished") - 0.2 and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
+	# Con la camera sempre in movimento il nome compare quando è quasi su di lui.
+	await _wait_for("title_shown")
 	var title: Array = _args("title_shown")
 	_check("KO: la sua scena dopo l'ultimo colpo, col suo nome", _count("title_shown") == 1 and _when("title_shown") >= _when("boss_attack_finished") and title[0] == _name_of(1), str(title))
 	await _pause(0.6)
@@ -485,6 +487,7 @@ func _check_saved() -> void:
 	await _open(3)
 	await _attack("TPP", 0, func() -> void: _duel._life[0] = 1.0)
 	_check("medusa: cambia forma subito", _count("fighter_saved") == 1 and _when("fighter_saved") < _when("boss_attack_finished") - 0.2)
+	await _wait_for("title_shown")
 	_check("medusa: la sua scena dopo l'ultimo colpo", _count("title_shown") == 1 and _when("title_shown") >= _when("boss_attack_finished") and _args("title_shown")[0] == _name_of(0), str(_args("title_shown")))
 	_events.clear()
 	await _wait_for("boss_preparing")
@@ -524,7 +527,7 @@ func _check_rage() -> void:
 	_duel._end_player_turn()
 	await _wait_for("boss_enraged")
 	_check("metà vita: dice quanti attacchi fa", _args("boss_enraged") == [CONFIG_DUEL.attacks_low_hp])
-	_check("metà vita: niente suggerimenti di parata mentre ruggisce", _hud.state.is_playing())
+	_check("metà vita: niente suggerimenti di parata mentre ruggisce", _hud.state.is_playing() or _hud.state.away)
 	_check("metà vita: prima apre la faccia", _count("title_shown") == 0)
 	await _wait_for("boss_roared")
 	_check("metà vita: ruggisce, col titolo", _count("boss_roared") == 1 and "%d volte" % CONFIG_DUEL.attacks_low_hp in str(_args("title_shown")), str(_args("title_shown")))
@@ -660,7 +663,7 @@ func _check_won(how: String, blow: String) -> void:
 
 func _check_lost(how: String, blow: String) -> void:
 	await _wait_for("duel_ending", 1, 30.0)
-	_check("perso, %s: niente suggerimenti di parata nella scena" % how, _hud.state.is_playing())
+	_check("perso, %s: niente suggerimenti di parata nella scena" % how, _hud.state.is_playing() or _hud.state.away)
 	_check("perso, %s: annunciato una volta, il risultato aspetta" % how, _args("duel_ending") == [false] and _count("duel_ended") == 0 and _when(blow) >= 0.0)
 	await _wait_for("ground_kicked", _count("ground_kicked") + 1)
 	_check("perso, %s: la polvere quando tocca terra" % how, _stage.figure_of(DuelStage.TAMER).fallen > 0.9, "%.2f" % _stage.figure_of(DuelStage.TAMER).fallen)
@@ -969,7 +972,7 @@ func _check_orders() -> void:
 			_check("%s: niente sfere in volo" % title, not _stage.sparks().flying())
 			var focus: float = _duel._focus
 			await _pause(0.3)
-			_check("%s, %d: chiama da vicino" % [title, count], _camera.aim().origin() == CONFIG.order_shot)
+			_check("%s, %d: chiama da vicino" % [title, count], _camera.aim().origin() == CONFIG.order_shot if CONFIG.flow == null else _camera.place().eye().distance_to(CONFIG.order_shot.eye()) < 1.5, "%.1f" % _camera.place().eye().distance_to(CONFIG.order_shot.eye()))
 			_check("%s, %d: nella chiamata nessuno sparisce" % [title, count], _nobody_fades(count))
 			_check("%s: gli effetti arrivano con la scena, non prima" % title, is_equal_approx(focus, _duel._focus) and not _duel._orders.given)
 			await _pause(0.4)

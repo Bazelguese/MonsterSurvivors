@@ -733,6 +733,9 @@ const TABLE: Dictionary = {
 	# Le mosse a due scheletri. Bloodletting e Taproot non dipendono da stati o cose in campo.
 	"fire/pass_the_torch": [L, PUSH, 15], "metal/whetstone": [M, PUSH, 14], "body/stampede": [M, PUSH, 22], "nature/taproot": [M, PUSH, 22],
 	"corruption/bloodletting": [M, PUSH, 22], "lightning/live_wire": [L, PREP, 10], "water/flotsam": [M, PUSH, 22], "body/hit_and_run": [L, PUSH, 15],
+	# La seconda serie.
+	"fire/backdraft": [M, PREP, 0], "water/flash_flood": [M, PUSH, 15], "earth/mud_pack": [M, PREP, 0], "nature/nectar_theft": [L, PUSH, 15],
+	"air/crosswind": [M, PREP, 0], "lightning/jump_start": [M, PUSH, 0], "metal/shrapnel": [M, PUSH, 22], "corruption/scapegoat": [M, PREP, 0],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -763,13 +766,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 108, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 116, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 108, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 116, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -785,7 +788,7 @@ func _check_table() -> void:
 		_row(0)
 		var ok: bool = move.duel.weight == want[0] and move.duel.role == want[1] and is_equal_approx(_costs[1], CONFIG.weight_costs[want[0]]) and _usable[1] == 1
 		var note: String = _notes[1]
-		var dealt: int = _use(0, 1, 2 if move.duel.effect_of(Kind.CHEER) != null or move.duel.effect_of(Kind.HONE) != null else 0)
+		var dealt: int = _use(0, 1, 2 if move.duel.effect_of(Kind.CHEER) != null or move.duel.effect_of(Kind.HONE) != null or path == "corruption/scapegoat" else 0)
 		_check(ok and dealt == want[2], "%s: peso %d, ruolo %d, danno %d%s — %s" % [path, move.duel.weight, move.duel.role, dealt,
 				"" if dealt == want[2] else " (atteso %d)" % want[2], note])
 		_check(not move.duel.text.is_empty() and not note.is_empty() and not note.contains("{"), "%s: ha la frase per la partita e una nota nella riga" % path)
@@ -1433,7 +1436,10 @@ func _check_body() -> void:
 	_with(TASSO, ["body/chomp"], 0.4)
 	_states().apply(S.CORRUPTED)
 	_same(_use(0, 1), 61, "Chomp con il suo stato: +60% (fame +12%, e il +30% per tutti)")
-	_same(_duel._lines.value(0), 1, "e la fame cala di 1")
+	_same([_duel._lines.value(0), _states().has(S.CORRUPTED)], [4, false], "glielo mangia, e la fame sale di 2")
+	_with(TASSO, ["body/chomp"], 0.4)
+	_use(0, 1)
+	_same(_duel._lines.value(0), 1, "senza stato la fame cala di 1")
 	_with(FURETTO, ["body/rend", "fire/lava_flow"], 0.0, 1, ["fire/lava_flow"])
 	_use(1, 1)
 	_states().apply(S.BURN, 1)

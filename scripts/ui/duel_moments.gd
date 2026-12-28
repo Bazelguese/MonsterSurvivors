@@ -235,10 +235,16 @@ func counter(fighter: int, color: Color) -> void:
 func fallen(fighter: int) -> void:
 	_waiting = func() -> void:
 		var config: DuelStageConfig = stage.numbers()
-		stage.look(stage.shot_on(config.fallen_shot, fighter), config.close_seconds, fighter)
+		stage.look(stage.shot_on(config.fallen_shot, fighter), stage.quiet_views().seconds(config.close_seconds, _flow().fall_look), fighter)
 		stage.slow(config.parry_slow)
-		stage.title_shown.emit(stage.name_of(fighter), "è a terra", config.threat_color, config.fallen_seconds)
-		stage.occupy(config.fallen_seconds)
+		_name_it(stage.name_of(fighter), "è a terra", config.threat_color, config.fallen_seconds)
+
+
+# Il titolo di chi è caduto o si è salvato, quando la camera è quasi su di lui.
+func _name_it(title: String, subtitle: String, color: Color, seconds: float) -> void:
+	var wait: float = stage.quiet_views().seconds(0.0, _flow().fall_look * _flow().fall_title)
+	_in(wait, func() -> void: stage.title_shown.emit(title, subtitle, color, seconds))
+	stage.occupy(wait + seconds)
 
 
 ## La medusa ha salvato sé stessa o il domatore, tornando alla prima forma
@@ -247,19 +253,18 @@ func saved(fighter: int, title: String, saved_tamer: bool) -> void:
 	_waiting = func() -> void:
 		var config: DuelStageConfig = stage.numbers()
 		var figure: DuelFigure = stage.figure_of(fighter)
-		stage.look(config.squad_shot if saved_tamer else stage.shot_on(config.fallen_shot, fighter), config.close_seconds, DuelStage.EVERYONE if saved_tamer else fighter)
-		stage.title_shown.emit(title, "salva il domatore: torna alla prima forma" if saved_tamer else "si salva: torna alla prima forma", DuelStage.SHIELD_COLOR, config.saved_seconds)
+		stage.look(config.squad_shot if saved_tamer else stage.shot_on(config.fallen_shot, fighter), stage.quiet_views().seconds(config.close_seconds, _flow().fall_look), DuelStage.EVERYONE if saved_tamer else fighter)
+		_name_it(title, "salva il domatore: torna alla prima forma" if saved_tamer else "si salva: torna alla prima forma", DuelStage.SHIELD_COLOR, config.saved_seconds)
 		stage.sparks().flash(Kind.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, config.saved_seconds * 0.7)
 		if saved_tamer:
 			stage.sparks().flash(Kind.RING, stage.figure_of(DuelStage.TAMER).middle(), DuelStage.SHIELD_COLOR, figure.side * 2.0, 0.5, 0.15)
-		stage.occupy(config.saved_seconds)
 
 
 ## Il boss va a terra: cade, e quando tocca terra trema tutto.
 func downed() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var falls: float = stage.boss_figure().touch_down_seconds()
-	stage.look_close(config.close_seconds)
+	stage.look_close(stage.quiet_views().seconds(config.close_seconds, _flow().down_look))
 	stage.later(falls, func() -> void:
 		var spot: Vector3 = config.boss_at - config.line() * config.hit_before_boss * 0.5
 		stage.quake(config.down_shake)
@@ -276,13 +281,18 @@ func enraged(attacks: int, calm: bool = false) -> void:
 	# Se si sta rialzando, prima finisce.
 	var after: float = stage.boss_figure().rising_seconds()
 	_in(after, func() -> void:
-		stage.look(config.roar_shot, config.roar_look_seconds)
+		stage.look(config.roar_shot, stage.quiet_views().seconds(config.roar_look_seconds, _flow().roar_look))
 		var strong: float = stage.boss_figure().enrage()
 		_in(strong, func() -> void:
 			stage.flash_screen(config.threat_color)
 			roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds))
 		stage.occupy(strong + config.enraged_seconds))
 	stage.occupy(after + config.enraged_seconds)
+
+
+# I numeri della camera sempre in movimento (con quella di prima non si usano).
+func _flow() -> DuelFlow:
+	return stage.numbers().flow if stage.numbers().flow != null else DuelFlow.new()
 
 
 # Fra seconds secondi della scena, o subito.
@@ -297,7 +307,7 @@ func _in(seconds: float, what: Callable) -> void:
 func slept() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var boss: DuelFigure = stage.boss_figure()
-	stage.look_close(config.close_seconds)
+	stage.look_close(stage.quiet_views().seconds(config.close_seconds, _flow().sleep_look))
 	boss.settle(config.sleep_shape, config.sleep_seconds * 0.35)
 	stage.kick_ground(config.boss_at - config.line() * config.hit_before_boss * 0.5)
 	stage.later(config.sleep_seconds * 0.7, boss.settle.bind(Vector2.ONE, config.sleep_seconds * 0.3))
@@ -311,7 +321,10 @@ func slept() -> void:
 func special_charges() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var boss: DuelFigure = stage.boss_figure()
-	stage.look(config.roar_shot, config.roar_look_seconds * 1.5)
+	if config.flow != null:
+		stage.blow_scenes().special_charges(config.special_seconds)
+	else:
+		stage.look(config.roar_shot, config.roar_look_seconds * 1.5)
 	stage.darken(config.special_dark, config.special_seconds * 0.6)
 	stage.light_eyes(config.roar_eyes, config.special_seconds * 0.6)
 	boss.rear_up(config.special_seconds * 0.7)
@@ -364,7 +377,7 @@ func won() -> void:
 	var slow: float = config.finale_slow
 	var boss: DuelBoss = stage.boss_figure()
 	var ends: float = boss.ending_seconds()
-	stage.look_close(config.impact_seconds)
+	stage.look_close(stage.quiet_views().to_boss(config.impact_seconds))
 	stage.slow(slow)
 	stage.flash_screen(Color.WHITE)
 	stage.darken(0.0, slow)

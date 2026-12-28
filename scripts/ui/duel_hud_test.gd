@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -469,6 +469,85 @@ func _check_interlocks() -> void:
 			for box: Rect2 in _hud.popup_rects():
 				_check("%d mostri: sta nello schermo" % count, SCREEN.encloses(box), str(box))
 			await _settle(90)
+
+
+# Le 28 reazioni: il foglietto dice nome, cosa succede e prezzo, con uno e con due segni sul
+# boss, e quando la reazione scatta la scritta sta nello schermo.
+func _check_reactions() -> void:
+	_orders_on(true)
+	var most: int = 0
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		await _go_near()
+		_check("%d mostri: senza segno niente foglietto" % count, _hud.shown_texts("slip").is_empty())
+		for data: DuelReactionData in _duel.config.reactions.list:
+			var who: String = "%d mostri, %s" % [count, data.reaction.display_name]
+			_give_reaction(data)
+			# La prima volta il foglietto si sta ancora aprendo.
+			await _settle(30 if data == _duel.config.reactions.list[0] else 4)
+			_reads(who, "REAZIONE: %s" % data.reaction.display_name, "slip")
+			var card: PackedStringArray = _hud.state.reaction_card(_hud.state.cursor)
+			_check("%s: dice cosa succede" % who, _joined("slip").contains(_flat(card[1])), _joined("slip"))
+			_check("%s: e il prezzo" % who, card[2].is_empty() or _joined("slip").contains(_flat("Prezzo: %s" % card[2])), _joined("slip"))
+			_check_slip(who)
+			most = maxi(most, _hud.shown_texts("slip").size())
+			_duel.reaction_triggered.emit(data.reaction, 120, 0)
+			_duel.reaction_worked.emit(data, data.told, false)
+			await _settle(6)
+			for box: Rect2 in _hud.popup_rects():
+				_check("%s: la scritta sta nello schermo" % who, SCREEN.encloses(box), str(box))
+		# Due segni: due foglietti, uno sotto l'altro.
+		_give_reaction(_wordiest())
+		_hud.on_choice_reactions_offered(_doubled_cards())
+		await _settle(60)
+		_check("%d mostri, due segni: due reazioni" % count, _hud.shown_texts("slip").filter(func(line: Dictionary) -> bool: return str(line["text"]).begins_with("REAZIONE")).size() == 2)
+		_check_slip("%d mostri, due segni" % count)
+		# Mentre si gioca e nella vista generale non c'è.
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%d mostri: nella vista generale niente foglietto" % count, _hud.shown_texts("slip").is_empty())
+	print("Il foglietto più lungo ha %d righe" % most)
+
+
+# Il boss ha il segno del primo elemento, e la mossa sotto il cursore è del secondo.
+func _give_reaction(data: DuelReactionData) -> void:
+	var fighter: DuelFighter = _duel._setup.fighters[_hud.state.fighter]
+	var move: TechniqueData = fighter.moves[0].duplicate() as TechniqueData
+	move.type = data.reaction.element_b
+	fighter.moves[0] = move
+	_duel._reactions._done.clear()
+	_duel._set_mark(data.reaction.element_a, 0)
+	_duel._actor = _hud.state.fighter
+	_duel._offer()
+	while _hud.state.cursor != 1:
+		_press(&"move_down")
+
+
+# Quella col testo più lungo.
+func _wordiest() -> DuelReactionData:
+	var best: DuelReactionData = null
+	for data: DuelReactionData in _duel.config.reactions.list:
+		if best == null or (data.text + data.price).length() > (best.text + best.price).length():
+			best = data
+	return best
+
+
+func _doubled_cards() -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	for card: PackedStringArray in _hud.state.reaction_cards:
+		out.append(card + card)
+	return out
+
+
+func _check_slip(who: String) -> void:
+	var rects: Dictionary[String, Rect2] = _hud.part_rects()
+	_check("%s: il foglietto è nello schermo" % who, SCREEN.encloses(rects["slip"]), str(rects["slip"]))
+	_check("%s: non copre gli occhi del boss" % who, not _covers_eyes(rects["slip"]), "%s, testa %s" % [rects["slip"], _head()])
+	for part: String in ["fan", "boss", "chips", "banner", "squad", "name", "meters"]:
+		_check("%s: non tocca \"%s\"" % [who, part], not rects["slip"].intersects(rects[part]), "%s, %s" % [rects["slip"], rects[part]])
+	for line: Dictionary in _hud.shown_texts("slip"):
+		_check("%s: \"%s\" sta nel foglietto e si legge" % [who, line["text"]], rects["slip"].grow(4.0).encloses(line["rect"]) and (line["size"] as float) >= SMALLEST, "%s a %.0f in %s" % [line["rect"], line["size"], rects["slip"]])
+	_apart("slip", who)
 
 
 func _moves_in(folder: String, out: PackedStringArray) -> void:
@@ -1180,6 +1259,69 @@ func _check_mixed() -> void:
 		_reads("%s: la fiamma aspetta un compagno" % who, "la prossima mossa di un compagno", "chips")
 		_check_places("%s, fiamma" % who)
 		_apart("chips", "%s, fiamma" % who)
+	await _check_mixed_two()
+
+
+# La seconda serie: le voci con e senza quello che chiedono, "su chi?", e cosa resta in attesa.
+func _check_mixed_two() -> void:
+	for count: int in [2, 3, 4]:
+		for files: Array in [["water/flash_flood", "nature/nectar_theft", "metal/shrapnel", "lightning/jump_start"], ["earth/mud_pack", "air/crosswind", "corruption/scapegoat", "fire/backdraft"], ["body/chomp", "earth/boulder_toss", "body/battering_ram", "body/eye_beam"]]:
+			var who: String = "%s e compagne, %d mostri" % [(files[0] as String).get_file(), count]
+			var setup: DuelSetup = _with_bench(count)
+			var moves: Array[TechniqueData] = []
+			for file: String in files:
+				moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+			for fighter: DuelFighter in setup.fighters:
+				fighter.moves = moves
+				fighter.life = fighter.max_life * 0.5
+			await _open(setup)
+			await _go_near()
+			await _check_rows(who)
+			for state: int in [TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CHARGED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.SLOW]:
+				_duel._states.apply(state, 3 if state == TypeData.ElementState.CHARGED else 1)
+			_duel._emit_states()
+			_duel._offer()
+			await _settle()
+			await _check_rows("%s, con gli stati" % who)
+			_check_places("%s, con gli stati" % who)
+			_apart("chips", "%s, con gli stati" % who)
+			if files[0] == "water/flash_flood":
+				_press(&"pick_2")
+				_wait_offer()
+				await _settle()
+				_reads("%s: la pozza" % who, "il segno torna", "chips")
+				await _go_near()
+				_press(&"pick_3")
+				_wait_offer()
+				await _settle()
+				_reads("%s: il nettare" % who, "la prossima mossa di un compagno", "chips")
+				_check_places("%s, in attesa" % who)
+				_apart("chips", "%s, in attesa" % who)
+			elif files[0] == "earth/mud_pack":
+				var actor: int = _hud.state.fighter
+				var mate: int = (actor + 1) % count
+				_press(&"pick_4")
+				await _settle()
+				_reads("%s: Scapegoat chiede su chi" % who, "su chi?", "name")
+				for title: String in _hud.state.names:
+					_reads("%s, su chi" % who, title, "fan")
+				_apart("fan", "%s, su chi" % who)
+				_apart("name", "%s, su chi" % who)
+				_check("%s, su chi: il ventaglio è nello schermo e non copre gli occhi del boss" % who, SCREEN.encloses(_hud.part_rects()["fan"]) and not _covers_eyes(_hud.part_rects()["fan"]))
+				# La telecamera va sul compagno col cursore: è lui che si deve vedere.
+				var eyed: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(mate).middle())
+				_check("%s, su chi: chi si sceglie si vede" % who, SCREEN.has_point(eyed) and not _hud.part_rects()["fan"].has_point(eyed), str(eyed))
+				_press(&"ui_cancel")
+				await _settle()
+				_press(&"pick_2")
+				await _settle()
+				_reads("%s: anche Mud Pack" % who, "su chi?", "name")
+				_press(StringName("pick_%d" % (mate + 2)))
+				_wait_offer()
+				await _settle()
+				_reads("%s: la crosta aspetta" % who, "prossimo attacco −", "chips")
+				_check_places("%s, crosta" % who)
+				_apart("chips", "%s, crosta" % who)
 
 
 # La riserva sta nello schermo, si legge, e non tocca niente: nemmeno i tasti in basso.
@@ -1459,26 +1601,51 @@ func _check_moments() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for i: int in 3:
 		names.append(_hud.state.fighter_name(i))
-	# Una mossa qualunque: restano vita del boss e squadra, niente bande.
+	# Una mossa qualunque: la schermata se ne va tutta, e intanto la vita persa aspetta.
+	_check("prima della mossa è tutto al suo posto", _hud.is_home())
 	_duel.on_action_chosen(0)
-	await _settle()
+	await _settle(40)
+	_check("mentre la mossa si gioca la schermata è via", _hud.is_away(), str(_hud.state.gone))
 	_check("mentre la mossa si gioca il ventaglio e il nome non ci sono", _hud.shown_texts("fan").is_empty() and _hud.shown_texts("name").is_empty())
 	for part: String in ["chips", "banner"]:
 		_check("mentre la mossa si gioca \"%s\" non c'è" % part, _hud.shown_texts(part).is_empty())
 	_check("mentre la mossa si gioca niente Focus e All-Out", not _seen("Focus") and not _seen("All-Out"))
-	_reads("durante la mossa: vita del boss", "/ %d" % roundi(_duel.boss.max_hp), "boss")
-	for i: int in 3:
-		_reads("durante la mossa: %s" % names[i], names[i], "squad")
-	_reads("durante la mossa: come andare più in fretta", "più veloce", "meters")
-	_check("un colpo qualunque: niente bande", _hud.bands() == 0.0, str(_hud.bands()))
+	for part: String in ["boss", "squad", "meters", "eye"]:
+		_check("mentre la mossa si gioca \"%s\" non si legge" % part, _hud.shown_texts(part).is_empty(), _joined(part))
+	_check("la mossa di un mostro: morbida, senza bande", not _hud.state.blades and _hud.bands() == 0.0, str(_hud.bands()))
+	_hud.on_fighter_life_changed(1, 20.0, 90.0)
 	_check("i tasti delle voci, a ventaglio chiuso, non lanciano niente", _picks_nothing())
-	# Tocca al prossimo: torna tutto.
+	# Tocca al prossimo: torna tutto, e solo allora si vede chi ha perso vita.
 	_wait_offer()
+	var strip: DuelSquadStrip = _hud.get("_parts")["squad"]
+	var early: bool = false
+	for k: int in 200:
+		early = early or strip.gone() > 0.0 and strip.get("_shake")[1] > 0.0
+		if _hud.is_home():
+			break
+		await get_tree().process_frame
+	_check("alla scelta dopo la schermata è tornata", _hud.is_home(), str(_hud.state.gone))
+	_check("la casella di chi è stato colpito trema quando è tornata, non prima", strip.get("_shake")[1] > 0.0 and not early)
+	_check("e la vita persa si vede calare", strip.get("_trail")[1] > 20.0 / 90.0 + 0.05, str(strip.get("_trail")))
 	await _settle()
+	for part: String in ["boss", "squad", "meters", "banner"]:
+		_check("poi \"%s\" è dov'era" % part, (_hud.get("_parts")[part] as Control).position == Vector2.ZERO and not _hud.shown_texts(part).is_empty())
 	_reads("poi tornano i nomi", names[1], "roster")
 	await _go_near()
 	_reads("e da vicino il ventaglio", _hud.state.names[0], "fan")
 	_reads("e il Focus", "Focus", "meters")
+	# Dopo un attacco del boss il titolo dell'allarme non torna.
+	_hud.on_alarm_changed(true, true)
+	_hud._send_away(true, true)
+	_hud.on_alarm_changed(false, false)
+	var red: DuelBanner = _hud.get("_parts")["banner"]
+	await _settle(40)
+	_check("quando ci si difende: a lame, con le bande", _hud.is_away() and _hud.state.blades and _hud.bands() == 1.0, str(_hud.state.gone))
+	_check("mentre se ne va il titolo resta quello dell'allarme", red.get("_leaves_red"))
+	_hud.on_boss_attack_finished()
+	_check("e al ritorno non c'è più", not red.get("_leaves_red"))
+	await _settle(80)
+	_check("e torna tutto al suo posto, senza bande", _hud.is_home() and _hud.bands() == 0.0 and _hud.get("_parts").values().all(func(part: DuelHudPart) -> bool: return part.leave_slot < 0 or part.position == Vector2.ZERO), "%s, bande %.1f, %s" % [_hud.state.gone, _hud.bands(), _hud.get("_parts").values().map(func(part: DuelHudPart) -> Vector2: return part.position)])
 	# Una mossa che chiude: le bande, fino alla scelta dopo.
 	_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0]), PackedByteArray([0, 1, 0, 0, 0]))
 	_duel.on_action_chosen(1)
@@ -1775,6 +1942,26 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		if moment.begins_with("lockpop"):
 			_duel.interlock_worked.emit(_duel.config.interlocks.list[0])
+			await _settle(14)
+		await _save(file)
+		return
+	if moment.begins_with("react"):
+		# react3: la carta di una mossa che fa reazione; reactdouble3: con due segni;
+		# reactpop3: la scritta quando scatta. --reaction=N sceglie quale (da 0).
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		await _open(_squad(moment.right(1).to_int()))
+		await _go_near()
+		var which: DuelReactionData = _wordiest()
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--reaction="):
+				which = _duel.config.reactions.list[arg.trim_prefix("--reaction=").to_int()]
+		_give_reaction(which)
+		if moment.begins_with("reactdouble"):
+			_hud.on_choice_reactions_offered(_doubled_cards())
+		await _settle(60)
+		if moment.begins_with("reactpop"):
+			_duel.reaction_worked.emit(which, which.told, false)
 			await _settle(14)
 		await _save(file)
 		return

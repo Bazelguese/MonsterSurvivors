@@ -69,6 +69,8 @@ func _run() -> void:
 			_tamer.on_heal_requested.call_deferred(1.0))
 	($Main/ZonesDraw as ZonesDraw).code = "PROVA2"
 	await _frames(5)
+	# Da lì Esc porta al titolo (lo guarda test_start_scene): qui la scena non deve cambiare.
+	_select.title_scene = ""
 	await _key(KEY_ESCAPE)
 	_check(_pause.page() == PauseMenu.Page.NONE and _select._open, "mentre si sceglie la squadra Esc non apre la pausa")
 	await _start_playing()
@@ -177,7 +179,7 @@ func _walk_pages() -> void:
 	await _key(KEY_W)
 	await _key(KEY_W)
 	await _key(KEY_ENTER)
-	_check(_words() == PackedStringArray(["Ricomincia", "Cambia squadra", "Chiudi il gioco", "Indietro"]), "Esci: le tre cose, e Indietro", _words())
+	_check(_words() == PackedStringArray(["Ricomincia", "Cambia squadra", "Torna al titolo", "Chiudi il gioco", "Indietro"]), "Esci: le quattro cose, e Indietro", _words())
 	await _frames(40)
 	await _photo("4_esci")
 	_check(_spilled().is_empty(), "le scritte stanno tutte sulla stoffa", _spilled())

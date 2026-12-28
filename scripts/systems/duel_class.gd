@@ -105,9 +105,8 @@ func extra_preparations(fighter: int) -> int:
 ## Quanti compagni hanno preparato in questo round, in qualunque modo.
 func preparations(fighter: int) -> int:
 	var others: int = 0
-	var prepared: Array[DuelOpeningData] = duel._moves.prepared
-	for i: int in prepared.size():
-		others += int(i != fighter and prepared[i] != null)
+	for i: int in duel._moves.prepared.size():
+		others += int(i != fighter and duel._moves.has_prepared(i))
 	return others + duel._moves.prepared_gone.size()
 
 

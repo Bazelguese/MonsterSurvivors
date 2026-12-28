@@ -11,6 +11,16 @@ var _beat: float = 0.0
 var _was_full: bool = true
 
 
+# L'anello da premere si legge anche quando il resto è via.
+func gone() -> float:
+	return 0.0 if state != null and state.ring >= 0 else super()
+
+
+# Quando il domatore si concentra, della casella in basso a destra resta il Focus.
+func _is_out() -> bool:
+	return super() and not state.focus_stays
+
+
 func refresh() -> void:
 	super()
 	var full: bool = state.focus >= state.focus_max
@@ -36,9 +46,15 @@ func _is_calling() -> bool:
 
 
 func _paint() -> void:
+	if state.away and state.ring >= 0:
+		_paint_guard()
+		return
 	# Durante l'allarme no: intervenire non costa niente, e l'All-Out lì non si usa.
 	if not state.is_playing() and not state.alarm:
+		if state.focus_stays:
+			_lay(-position)
 		_paint_focus()
+		_lay(Vector2.ZERO)
 		_paint_all_out()
 	if state.side == DuelSystem.Side.BOSS and not state.ended and not state.in_scene and (state.ring >= 0 or not state.with_help):
 		_paint_guard()
@@ -49,7 +65,7 @@ func _paint() -> void:
 ## I tasti di adesso: [tasto, cosa fa].
 func _keys() -> Array[Array]:
 	if state.ended:
-		return [["R", "ricomincia"], ["ESC", "torna al gioco"]]
+		return [["R", "ricomincia"], ["ESC", "esci"]]
 	if state.is_playing():
 		return [["INVIO", "tieni premuto: più veloce"], ["ESC", "esci"]]
 	if state.side == DuelSystem.Side.BOSS and not state.helping:

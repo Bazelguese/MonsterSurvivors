@@ -6,6 +6,9 @@
 [ext_resource type="Resource" path="res://data/duel/prova_famiglie.tres" id="play_squad"]
 [ext_resource type="Resource" path="res://data/duel/prova_classi.tres" id="class_squad"]
 [ext_resource type="Resource" path="res://data/duel/prova_comuni.tres" id="common_squad"]
+[ext_resource type="Resource" path="res://data/duel/prova_miste_1.tres" id="mixed_1"]
+[ext_resource type="Resource" path="res://data/duel/prova_miste_2.tres" id="mixed_2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_setup.gd" id="setup_script"]
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="boss_script"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="b0"]
 [ext_resource type="Resource" path="res://data/bosses/lombrico.tres" id="b1"]
@@ -18,7 +21,8 @@ script = ExtResource("test")
 squad = ExtResource("squad")
 play_squad = ExtResource("play_squad")
 class_squad = ExtResource("class_squad")
-common_squad = ExtResource("common_squad")
+other_squads = Array[ExtResource("setup_script")]([ExtResource("common_squad"), ExtResource("mixed_1"), ExtResource("mixed_2")])
+squad_titles = PackedStringArray("di sempre", "mosse comuni", "mosse miste 1", "mosse miste 2")
 bosses = Array[ExtResource("boss_script")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2"), ExtResource("b3"), ExtResource("b4")])
 
 [node name="BossDuel" parent="." instance=ExtResource("duel")]

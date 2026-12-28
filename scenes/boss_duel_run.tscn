@@ -15,4 +15,5 @@ fallback_squad = ExtResource("fallback")
 
 [connection signal="again_wanted" from="EndScreen" to="." method="on_again_wanted"]
 [connection signal="change_wanted" from="EndScreen" to="." method="on_change_wanted"]
+[connection signal="title_wanted" from="EndScreen" to="." method="on_title_wanted"]
 [connection signal="moved" from="EndScreen" to="BossDuel/Sounds" method="on_squad_choice_changed"]

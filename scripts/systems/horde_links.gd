@@ -395,6 +395,7 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.focus_back = attack.focus_back
 	along.fallen_feed = attack.fallen_feed
 	along.reap = attack.reap
+	along.twist = attack.twist
 	along.eats_burn = attack.eats_burn
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null
@@ -574,11 +575,11 @@ func _went_wide(shot: LinkShot) -> bool:
 	return shot.strikes and not shot.hit
 
 
-# Perno: dà ai legati la spinta verso il centro (gli élite no).
+# Perno: dà ai legati la spinta verso il centro (gli élite e chi è inchiodato no).
 func _pull_linked(shot: LinkShot, linked: PackedInt32Array) -> void:
 	if shot.has(MoveCharacterData.Id.PIVOT):
 		for i: int in linked:
-			if _elite_id[i] < 0:
+			if _elite_id[i] < 0 and _pin_left[i] <= 0.0:
 				_knock[i] = _pull_to(shot.center, i)
 
 
@@ -708,10 +709,8 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
 		if shot.strikes:
-			var end: Vector2 = points[1]
-			if big.flow_speed > 0.0:
-				end = _flow_end(big, points[0], end, links_config.grace_seconds if shot.last else forecast.interval)
-			for strike: Array in _would_strike(big, from, points[0], end):
+			var strikes: Array[Array] = _would_flow(big, points[0], points[1], links_config.grace_seconds if shot.last else forecast.interval) if big.flow_speed > 0.0 else _would_strike(big, from, points[0], points[1])
+			for strike: Array in strikes:
 				_rehearse(shot, strike[0], strike[1])
 		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
 			for i: int in _strike_now.struck:
@@ -810,14 +809,28 @@ func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 
 # Una colata (Lava Flow) scorre: la mossa si chiude settle_seconds dopo aver
 # preso il primo, o quando parte la prossima. Risponde fin dove arriva per allora.
-func _flow_end(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) -> Vector2:
+# Con la forma a ventaglio sono tre, ognuna dal suo punto: basta che una prenda qualcuno.
+func _would_flow(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) -> Array[Array]:
 	var tick: float = CombatSystem.BURN_TICK
 	var time: float = tick
-	while time < seconds and a.distance_to(b) > move.flow_speed * time:
-		if not _in_area(TechniqueData.Shape.LINE, a, a.move_toward(b, move.flow_speed * time), move.width).is_empty():
+	var lines: PackedVector2Array = move.line_pieces(a, b, move.width)
+	while time < seconds and lines[0].distance_to(lines[1]) > move.flow_speed * time:
+		var found: bool = false
+		for strike: Array in _flowed(move, lines, time):
+			found = found or not (strike[0] as PackedInt32Array).is_empty()
+		if found:
 			break
 		time += tick
-	return a.move_toward(b, move.flow_speed * maxf(minf(time + links_config.settle_seconds, seconds), tick))
+	return _flowed(move, lines, maxf(minf(time + links_config.settle_seconds, seconds), tick))
+
+
+# Chi hanno sotto le colate dopo seconds secondi.
+func _flowed(move: TechniqueData, lines: PackedVector2Array, seconds: float) -> Array[Array]:
+	var strikes: Array[Array] = []
+	for k: int in range(0, lines.size(), 2):
+		var end: Vector2 = lines[k].move_toward(lines[k + 1], move.flow_speed * seconds)
+		strikes.append([_in_area(TechniqueData.Shape.LINE, lines[k], end, move.width), lines[k].lerp(end, LaunchForecast.AIMED_SHARE)])
+	return strikes
 
 
 # I colpi di lancio della mossa (già cresciuta) da a a b, col mostro in from:

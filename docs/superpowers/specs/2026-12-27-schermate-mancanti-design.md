@@ -34,5 +34,5 @@
 
 - **F1, la fine della partita** (12, 13), compresa la fine del duello. È il pezzo più indietro. **Fatto il 2026-12-27, aspetta il giudizio di Davide.** Nella brughiera la prima voce è "Riparti con Scintillo" (il primo mostro), perché lì gli altri si scelgono di nuovo; "Torna al titolo" arriva con F4.
 - **F2, chi ti segue?** (10).
-- **F3, il guardaroba** (11).
-- **F4, il titolo** (9). Per ultimo perché si appoggia alla stessa scena di F2.
+- **F3, il guardaroba** (11). *Fatto il 2026-12-28 in smalto: Davide ha scelto la bozza C di `docs/bozze/interfaccia/24_guardaroba/`; il filo dei panni non si fa.*
+- **F4, il titolo** (9). **Fatto il 2026-12-28** (`2026-12-28-menu-principale-design.md`); giudizio di Davide: "Va bene". Per ultimo perché si appoggia alla stessa scena di F2.

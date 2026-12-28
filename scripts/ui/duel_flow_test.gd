@@ -10,6 +10,7 @@ extends Node3D
 ##   --plan=3:4,2:4  mostro:tasto di ogni azione (contano da 1; vuoto = sceglie il bot)
 ##   --seed=N        un altro caso (i colpi del boss)
 ##   --class=X       cacciatore, specialista o stratega
+##   --hud-stays     la schermata non se ne va durante gli attacchi
 ##   --tell          scrive i momenti in cui corre oltre i limiti
 ##   --quit-at-end   si chiude alla fine
 
@@ -31,6 +32,12 @@ var _spins: PackedFloat32Array = PackedFloat32Array()
 var _worst: Dictionary = {}
 var _clock: float = 0.0
 var _cuts: int = 0
+var _away: bool = false
+## Le inquadrature chieste: quante, quante durano meno di mezzo secondo, dov'era l'ultima.
+var _aims: int = 0
+var _short: int = 0
+var _aim_at: float = 0.0
+var _aim: Vector3 = Vector3.INF
 @onready var _duel: DuelSystem = $BossDuel/DuelSystem
 @onready var _stage: DuelStage = $BossDuel/DuelStage
 
@@ -80,6 +87,8 @@ func _ready() -> void:
 			_quits = true
 		elif arg.begins_with("--turns="):
 			_turns = int(arg.trim_prefix("--turns="))
+		elif arg == "--hud-stays":
+			(load("res://data/config/duel_hud.tres") as DuelHudConfig).goes_away = false
 		elif arg.begins_with("--seed="):
 			seed(int(arg.trim_prefix("--seed=")))
 		elif arg.begins_with("--class="):
@@ -96,6 +105,9 @@ func _ready() -> void:
 		_attacks += 1
 		if _attacks >= _turns:
 			_ends_in = 4.0)
+	_duel.duel_ended.connect(func(_won: bool) -> void: _ends_in = 1.0)
+	for info: Dictionary in _duel.get_script().get_script_signal_list():
+		_duel.connect(info["name"], func(..._args: Array) -> void: _last_said = info["name"])
 	_stage.camera_cut.connect(func() -> void:
 		_cuts += 1
 		_seen = false)
@@ -104,8 +116,17 @@ func _ready() -> void:
 	_duel.start(setup)
 
 
+## L'ultima cosa successa nel duello (con --tell).
+var _last_said: String = ""
+
+
 func _process(delta: float) -> void:
 	_clock += delta
+	# Quando la schermata se ne va e torna: per tagliare i filmati.
+	var hud: DuelHud = $BossDuel/Ui/DuelHud
+	if hud.state != null and hud.state.away != _away:
+		_away = hud.state.away
+		print("%s %d" % ["VIA" if _away else "TORNA", Engine.get_process_frames()])
 	if _ends_in >= 0.0:
 		_ends_in -= delta
 		if _ends_in < 0.0:
@@ -115,6 +136,13 @@ func _process(delta: float) -> void:
 	_camera = _stage.camera()
 	if _camera == null:
 		return
+	if _camera.aim().eye().distance_to(_aim) > 0.5:
+		_short += int(_aims > 0 and _clock - _aim_at < 0.5)
+		_aims += 1
+		_aim_at = _clock
+		_aim = _camera.aim().eye()
+		if OS.get_cmdline_user_args().has("--tell"):
+			print("%.2f s: va a %s in %.2f, %s" % [_clock, _aim, _camera.get("_seconds"), _last_said])
 	if _seen:
 		var speed: float = _eye().origin.distance_to(_last.origin) / delta
 		var spin: float = rad_to_deg(_eye().basis.z.angle_to(_last.basis.z)) / delta
@@ -146,5 +174,6 @@ func _tell() -> void:
 	var spun: float = 0.0
 	for spin: float in _spins:
 		spun = maxf(spun, spin)
+	print("INQUADRATURE: %d in %.0f secondi, il %.0f%% dura meno di mezzo secondo" % [_aims, _clock, 100.0 * _short / maxi(_aims, 1)])
 	print("CAMERA: %.1f secondi, %d stacchi; massimo %.0f unità al secondo (a %.1f s) e %.0f gradi; ferma il %.0f%% del tempo, oltre 30 unità il %.1f%%" % [
 			_clock, _cuts, _worst.get("speed", 0.0), _worst.get("at", 0.0), spun, 100.0 * _stills / _speeds.size(), 100.0 * fast / _speeds.size()])

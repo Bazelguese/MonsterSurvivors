@@ -250,6 +250,9 @@ zones = ExtResource("zones")
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("moor")
 
+[node name="ReactionHints" parent="."]
+terrain = ExtResource("moor")
+
 [node name="LinkView" parent="."]
 terrain = ExtResource("moor")
 
@@ -430,9 +433,6 @@ has_relics = true
 
 [node name="SquadSelect" parent="."]
 script = ExtResource("s_squad_select")
-other_game_scene = "res://scenes/main.tscn"
-other_game_text = "L'arena da 10 minuti"
-solo_game_scene = "res://scenes/moor_solo.tscn"
 
 [node name="ZonesDraw" type="Node" parent="."]
 script = ExtResource("s_draw")
