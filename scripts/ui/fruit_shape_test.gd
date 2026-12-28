@@ -5,7 +5,7 @@ extends FruitAttacksTest
 ## Scena: scenes/tests/test_fruit_shape.tscn. Dopo "--": --quit-at-end, --only=<gruppi>.
 ## Va lanciata con --headless --fixed-fps 60.
 
-const SHAPE: PackedStringArray = ["quanti", "ospiti"]
+const SHAPE: PackedStringArray = ["quanti", "ospiti", "ritmo"]
 const TALPA_SHOT: BaseShotData = preload("res://data/base_shots/talpa_geode.tres")
 
 
@@ -191,3 +191,59 @@ func _mates() -> void:
 	await _attacks(FERRET, ["concedro"], 1.2, Vector2(1.2, 0.0), false)
 	_check(_volleys.is_empty() and not _areas.is_empty(), "da solo attacca come sempre", _volleys.size())
 	_squad._team = team
+
+
+# --- Ritmo e misura -------------------------------------------------------------
+
+func _sizes() -> Array:
+	return _areas.map(func(one: Dictionary) -> float: return snappedf(one.size, 0.001))
+
+
+func _test_ritmo() -> void:
+	_listen()
+	await _attacks(FERRET, [], 5.0)
+	var usual: int = _areas.size()
+	var wide: float = _areas[0].size
+	var hurt: float = _areas[0].attack.damage
+	await _attacks(FERRET, ["dattilografo"], 5.0)
+	var times: float = float(_areas.size()) / usual
+	_check(times > 2.5 and times < 3.1 and _near(_areas[0].size, wide * 0.5, 0.01) and _near(times * _areas[0].attack.damage / hurt, 1.28, 0.15), "Dattilografo: quasi il triplo degli attacchi, larghi la metà, un po' più danno in tutto", [times, _areas[0].size / wide, times * _areas[0].attack.damage / hurt])
+	await _attacks(BIRD, ["dattilografo"], 3.0, Vector2(1.0, 0.0), false)
+	var fast: int = _volleys.size()
+	await _attacks(BIRD, ["doppianana"], 3.0, Vector2(1.0, 0.0), false)
+	_check(float(fast) / _volleys.size() > 2.2, "anche chi fa raffiche", [fast, _volleys.size()])
+	# Mangostanco: il primo parte carico, quelli dopo quanto hanno aspettato.
+	await _attacks(FERRET, ["mangostanco"], 4.0)
+	_check(_near(_areas[0].attack.damage, hurt * 2.5, 0.01) and _near(_areas[0].size, wide * 2.5, 0.01), "Mangostanco: il primo colpo è 2,5 volte", _areas[0].attack.damage / hurt)
+	var gap: float = _areas[1].at - _areas[0].at
+	_check(_near(_areas[1].attack.damage, hurt * (1.0 + 1.5 * gap / 3.0), hurt * 0.03), "il secondo quanto ha aspettato (%.2f s)" % gap, _areas[1].attack.damage / hurt)
+	await _attacks(FERRET, ["mangostanco", "dattilografo"], 2.0)
+	_check(_areas[-1].attack.damage < hurt * 0.45 * 1.5, "con Dattilografo: tanti e quasi mai carichi", _areas[-1].attack.damage / hurt)
+	# Pompelmotore: sempre più svelto, poi si ferma.
+	await _attacks(FERRET, ["pompelmotore"], 12.0)
+	_check(_near((_areas[-1].at - _areas[-2].at) / (5.0 / usual), 0.45, 0.06) and _near(_squad._fruits.wait(FERRET), 0.45, 0.001), "Pompelmotore: l'attesa scende fino a 0,45", [_areas[-1].at - _areas[-2].at, _squad._fruits.wait(FERRET)])
+	await _wait_fruits(3.0)
+	_areas.clear()
+	_squad._attack_timer[FERRET] = 0.0
+	await _keep(FERRET, 0.1)
+	_check(_near(_squad._fruits.wait(FERRET), 0.92, 0.001), "dopo una pausa ricomincia", _squad._fruits.wait(FERRET))
+	await _greedy(hurt)
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _greedy(hurt: float) -> void:
+	await _clear_all()
+	var row: Array[int] = _row([1.5, 2.5, 3.5, 4.5])
+	_fire(["fragolosa"], FERRET_SHOT)
+	await _landed()
+	_check(range(4).all(func(k: int) -> bool: return _near(_lost(row[k]), 10.0 + 1.2 * k, 0.01)), "Fragolosa: ogni nemico toccato vale il 12% in più per quello dopo", row.map(_lost))
+	await _clear_all()
+	row = _row([1.5, 3.0, 4.5, 6.0])
+	_fire(["fragolosa"], BIRD_SHOT)
+	await _landed()
+	_same(row.map(func(i: int) -> bool: return _lost(i) > 0.0), [true, true, true, false], "un ago ne attraversa due in più")
+	await _attacks(FERRET, ["fragolosa"], 1.4)
+	_check(_areas.size() >= 2 and _near(_areas[0].attack.damage, hurt, 0.01) and _near(_areas[1].attack.damage, hurt * 1.12, 0.01) and _areas[1].size > _areas[0].size, "sul posto cresce il colpo dopo, per quanti ne ha presi quello prima", _damages())

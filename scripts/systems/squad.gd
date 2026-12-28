@@ -3612,6 +3612,11 @@ func empty_fruits(monster: int) -> void:
 	_fruits.forget(monster)
 
 
+## Da collegare al segnale fruit_struck dell'orda.
+func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
+	_fruits.touched(attack, places.size())
+
+
 # BURST e CLAWS: i colpi dopo il primo, uno ogni _hit_gap secondi di gioco.
 # Ogni colpo cerca di nuovo il nemico più vicino; se non ce n'è più nessuno a
 # tiro, l'attacco finisce lì.
@@ -3658,7 +3663,7 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 # d'attacco (e il battito del colibrì) li accorcia come accorcia
 # l'intervallo fra un attacco e l'altro.
 func _hit_gap(i: int, data: MonsterData) -> float:
-	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
+	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * minf(_fruits.wait(i), 1.0)
 
 
 # TRAIL: ogni base_trail_step di strada fatta nel mondo posa un pezzo di scia

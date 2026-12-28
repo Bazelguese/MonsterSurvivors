@@ -119,6 +119,7 @@ func call_mates(i: int, made: FruitRecipe, from: Vector2, every: float) -> void:
 		var recipe: FruitRecipe = _squad._fruits.recipe(j)
 		if recipe == null:
 			recipe = FruitRecipe.make([], data.base_shot)
+		recipe.fired += 1
 		var target: Vector2 = _squad.horde.nearest_enemy_position(from, data.base_shot.reach * _squad._stat_multiplier(j, MonsterData.Stat.REACH))
 		if not target.is_finite():
 			continue

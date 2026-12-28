@@ -30,6 +30,16 @@ class Held:
 	var lit: bool = false
 	## Come stanno i raggi: si ritira solo quando lo scatto conta come un attacco.
 	var copies: Array[FruitRecipe.Copy] = []
+	var made: FruitRecipe
+
+
+## Il ritmo di un mostro: da quanto non attacca, quanti attacchi di fila, quanti ne ha toccati l'ultimo
+## colpo sul posto, e com'è il colpo adesso.
+class Pace:
+	var waited: float = INF
+	var rush: int = 0
+	var eaten: float = 0.0
+	var now: FruitRecipe
 
 
 var _squad: Squad
@@ -40,6 +50,7 @@ var _recipes: Array[FruitRecipe] = []
 var _late: Array[Late] = []
 var _held: Dictionary[int, Held] = {}
 var _guests: FruitGuests
+var _paces: Array[Pace] = []
 
 
 func _init(squad: Squad) -> void:
@@ -89,6 +100,7 @@ func refresh(monster: int) -> void:
 	_make_room()
 	var awake: Array[FruitRecipe.Eaten] = []
 	awake.assign(_eaten[monster].slice(0, _slots(monster)))
+	_paces[monster] = Pace.new()
 	_recipes[monster] = null if awake.is_empty() else FruitRecipe.make(awake, _squad.monsters[monster].base_shot)
 	_squad.fruits_changed.emit(_eaten)
 
@@ -102,6 +114,7 @@ func _make_room() -> void:
 	while _eaten.size() < _squad.monsters.size():
 		_eaten.append([])
 		_recipes.append(null)
+		_paces.append(Pace.new())
 
 
 # --- L'attacco ------------------------------------------------------------------
@@ -123,14 +136,42 @@ func sight(i: int, usual: float) -> float:
 ## Quanto dura di più l'attesa fra un attacco e l'altro.
 func wait(i: int) -> float:
 	var made: FruitRecipe = recipe(i)
-	return made.interval if made != null else 1.0
+	return made.interval * made.rushed(_paces[i].rush) if made != null else 1.0
+
+
+# La ricetta con cui parte questo attacco: carica, fila e bocconi compresi. I colpi dopo il primo di
+# una raffica sono come il primo.
+func _attack_now(i: int) -> FruitRecipe:
+	var made: FruitRecipe = recipe(i)
+	if made == null:
+		return null
+	made.fired += 1
+	var pace: Pace = _paces[i]
+	if pace.now == null or _squad._hits_left[i] <= 0:
+		if pace.waited > wait(i) * _squad.monsters[i].base_attack_interval + _squad.fruit_config.rush_rest:
+			pace.rush = 0
+		pace.rush += 1 if made.rush_step > 0.0 else 0
+		pace.now = made.tuned(clampf(pace.waited / _squad.fruit_config.wait_seconds, 0.0, 1.0), pace.eaten)
+		pace.eaten = 0.0
+	pace.waited = 0.0
+	pace.now.fired = made.fired
+	return pace.now
+
+
+## Il colpo di un frutto ha toccato qualcuno: chi colpisce sul posto si ricorda quanti.
+func touched(attack: AttackInfo, count: int) -> void:
+	var i: int = attack.source
+	if i < 0 or i >= _paces.size() or attack.trace.flight != null or not attack.trace.runs or _recipes[i] == null or attack.elite_multiplier < 1.0:
+		return
+	var steady: bool = _recipes[i].beam or _recipes[i].shot.keeps_trail
+	_paces[i].eaten += count * (_squad.fruit_config.steady_touch if steady else 1.0)
 
 
 ## L'attacco che colpisce sul posto: falso = niente frutti, lo fa la Squadra come sempre. a = da dove
 ## parte, b = fin dove arriva (il nemico, per chi colpisce lì). boost e wider: quanto è più forte e
 ## più largo solo il colpo vero (la carica della talpa).
 func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, boost: float = 1.0, wider: float = 1.0) -> bool:
-	var made: FruitRecipe = recipe(i)
+	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
 	var attack: AttackInfo = _squad._base_attack(i, _squad.monsters[i])
@@ -207,7 +248,7 @@ func _strike_spot(i: int, volley: FruitShots.Volley, shape: TechniqueData.Shape,
 
 ## L'attacco che vola già di suo (gli aghi): falso = niente frutti.
 func fire_shot(i: int, from: Vector2, to: Vector2) -> bool:
-	var made: FruitRecipe = recipe(i)
+	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
 	var attack: AttackInfo = _squad._shot_attack(i, _squad.monsters[i], _squad._base_damage(i))
@@ -220,7 +261,7 @@ func fire_shot(i: int, from: Vector2, to: Vector2) -> bool:
 ## Un pezzo di scia (la lumaca), da from a to: falso = niente frutti. È fatta di rovi veri anche la
 ## seconda, che finisce nello stesso gruppo della prima.
 func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, seconds: float) -> bool:
-	var made: FruitRecipe = recipe(i)
+	var made: FruitRecipe = _attack_now(i)
 	if made == null:
 		return false
 	var attack: AttackInfo = _squad._base_attack(i, _squad.monsters[i])
@@ -235,11 +276,11 @@ func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, s
 		hit.trace.tint = made.tint(k)
 		# Le scie in più stanno sempre una accanto all'altra, anche quelle a ventaglio.
 		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, volley.copies.size()) * made.shot.copy_gap * made.size
-		_squad.trail_dropped.emit(from + side, to + side, width * made.size, hit, sting * made.interval, seconds)
+		_squad.trail_dropped.emit(from + side, to + side, width * made.size, hit, sting * wait(i), seconds)
 		if made.ghosts > 0:
 			# Il fantasma ricalca la scia.
 			var again: AttackInfo = FruitShots.nth(volley.attack, 1, _squad.fruit_config.copy_elite_share)
-			_guests.echo(i, made, func(_n: int) -> void: _squad.trail_dropped.emit(from + side, to + side, width * made.size, again.with_damage(again.damage), sting * made.interval, seconds))
+			_guests.echo(i, made, func(_n: int) -> void: _squad.trail_dropped.emit(from + side, to + side, width * made.size, again.with_damage(again.damage), sting * wait(i), seconds))
 	return true
 
 
@@ -257,6 +298,7 @@ func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: flo
 		_squad._attack_timer[i] += _between(i, data, made)
 		_guests.call_mates(i, made, origin, 0.0)
 		return
+	made = _attack_now(i)
 	_guests.call_mates(i, made, origin, 0.0)
 	var target: Vector2 = _squad._base_target(data, origin, sight(i, 0.0))
 	if not target.is_finite():
@@ -274,7 +316,7 @@ func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: flo
 # Secondi di gioco fra un attacco e l'altro, per chi non segue l'attesa della Squadra.
 func _between(i: int, data: MonsterData, made: FruitRecipe) -> float:
 	var usual: float = made.shot.every if made.shot.every > 0.0 else data.base_attack_interval
-	return usual * made.interval / (_squad._stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _squad._heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
+	return usual * wait(i) / (_squad._stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _squad._heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
 
 
 ## Il raggio, al posto degli attacchi: falso = non ce l'ha. Resta acceso finché c'è qualcuno a tiro.
@@ -298,6 +340,9 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	if not target.is_finite():
 		_douse(i)
 		return true
+	if held.count_left <= 0.0 or held.made == null:
+		held.made = _attack_now(i)
+	made = held.made
 	var every: float = _between(i, data, made) / maxi(data.base_attack_hits, 1)
 	var attack: AttackInfo = _squad._base_attack(i, data)
 	attack.damage *= made.shot.power
@@ -350,7 +395,6 @@ func _update_beams(sim_delta: float) -> void:
 # L'attacco pronto: il danno e gli stati della ricetta sul colpo vero, da dove e verso dove.
 func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: Vector2) -> FruitShots.Volley:
 	attack.damage *= made.damage
-	made.fired += 1
 	# Per ora c'è solo il frutto del Fuoco: ogni altro stato vuole il suo modo di stare sul colpo.
 	for state: Array in made.states:
 		attack.lend_burn(state[0], attack.affinity * float(state[1]))
@@ -382,6 +426,8 @@ func _wave(i: int, k: int, shape: TechniqueData.Shape, start: Vector2, far: Vect
 
 ## Le onde in ritardo: partono da dove il mostro è adesso, se è ancora in piedi.
 func advance(sim_delta: float) -> void:
+	for pace: Pace in _paces:
+		pace.waited += sim_delta
 	_update_beams(sim_delta)
 	_guests.advance(sim_delta)
 	var k: int = 0

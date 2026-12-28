@@ -90,6 +90,12 @@ class Shot:
 	var length: float = 0.0
 	var speed: float = 0.0
 	var radius: float = 0.0
+	## Appena partito: quanto era largo e quanto faceva, prima di crescere toccando (eaten nemici).
+	var first_radius: float = 0.0
+	var first_damage: float = 0.0
+	var eaten: int = 0
+	## Quanti ne attraversa ancora chi si ferma sul primo.
+	var pierces_left: int = 0
 	## Dove ha chiesto l'ultima volta, e quanto era larga l'onda.
 	var asked: float = 0.0
 	var asked_swell: float = 0.0
@@ -345,7 +351,7 @@ func _set_out(one: Shot, heading: float, phase: float = 0.0) -> void:
 	var steps: Array[ShotRoad.Step] = []
 	if circles:
 		steps.append(one.plan.pop_front())
-	one.jumps_left = one.volley.shot.jumps
+	one.jumps_left = one.volley.shot.jumps + one.volley.recipe.pierces
 	one.stops.clear()
 	one.homeward = false
 	_take_road(one, ShotRoad.make(steps, one.at, heading, one.volley.shot, phase, one.volley.reach))
@@ -424,6 +430,8 @@ func on_volley_fired(volley: Volley) -> void:
 	if volley.copies.is_empty():
 		volley.copies = volley.recipe.arrange(config.stem_lane)
 	var sent: Array[Shot] = []
+	if volley.recipe.touch_growth > 0.0 and volley.whole <= 0.0:
+		volley.whole = volley.attack.damage  # il colpo cresce, i suoi acini no
 	for k: int in volley.copies.size():
 		sent.append(_launch(volley, k))
 	for k: int in sent.size():
@@ -473,6 +481,7 @@ func _launch(volley: Volley, k: int) -> Shot:
 		one.travelled = -wait * one.speed
 		if k == 0:
 			one.radius *= volley.wider
+			one.first_radius = one.radius
 		if shot.jumps > 0:
 			_set_out(one, volley.heading + copy.turn, phase - copy.turn)
 	return one
@@ -558,6 +567,10 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.length = road.length()
 	one.speed = maxf(volley.shot.speed * volley.recipe.pace, 0.001)
 	one.radius = volley.shot.radius * volley.recipe.size * volley.area
+	one.first_radius = one.radius
+	one.first_damage = attack.damage
+	one.eaten = 0
+	one.pierces_left = volley.recipe.pierces
 	one.step = config.smallest_step if volley.shot.spreads else maxf(one.radius, config.smallest_step)
 	# Quella di un acino è più corta: sono piccoli e tanti.
 	one.tail = one.step * ceilf(volley.shot.wake * (0.5 if volley.is_pip else 1.0))
@@ -707,13 +720,26 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 	if volley == null or places.is_empty():
 		return
 	var one: Shot = trace.flight as Shot
+	if one != null and volley.recipe.touch_growth > 0.0:
+		_grow(one, places.size())
 	if not trace.split and volley.recipe.pips > 0:
 		trace.split = true
 		_split(volley, attack, places[0], one.direction.angle() if one != null else trace.heading)
 	if one == null or not trace.single or (volley.shot.jumps > 0 and _jump(one, places[0])):
 		return
+	if one.pierces_left > 0:
+		one.pierces_left -= 1
+		return
 	if not _turn(one):
 		_stop(one)
+
+
+# Fragolosa: più ne tocca più è grosso, e più fa male a quelli dopo.
+func _grow(one: Shot, count: int) -> void:
+	one.eaten += count
+	var grown: float = one.volley.recipe.grown(one.eaten)
+	one.radius = one.first_radius * grown
+	one.attack.damage = one.first_damage * grown
 
 
 ## Da collegare al segnale base_area_attack_fired della Squadra: un colpo sul posto coi frutti è

@@ -1363,6 +1363,7 @@ script = ExtResource("duel_announce")
 [connection signal="staged_changed" from="EvolutionScene" to="FruitShots" method="on_staged_changed"]
 [connection signal="shot_moved" from="FruitShots" to="Horde" method="on_shot_moved"]
 [connection signal="fruit_struck" from="Horde" to="FruitShots" method="on_fruit_struck"]
+[connection signal="fruit_struck" from="Horde" to="Squad" method="on_fruit_struck"]
 [connection signal="volley_fired" from="Squad" to="FruitShots" method="on_volley_fired"]
 [connection signal="stem_wanted" from="Squad" to="FruitShots" method="on_stem_wanted"]
 [connection signal="ghosts_changed" from="Squad" to="FruitShots" method="on_ghosts_changed"]

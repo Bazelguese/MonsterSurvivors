@@ -46,7 +46,7 @@ FRUITS = {
     "pompelmotore": ("Pompelmotore", "BUILD", "STREAK", "sono sempre più rapidi, se non si ferma", "+4 per ogni giro di fila che attacca, fino a +20", {},
         {"rush_step": 0.08, "rush_least": 0.45, "duel_amount": 4, "duel_count": 5}, {"rush_step": 0.14, "rush_least": 0.25, "duel_amount": 6, "duel_count": 5}),
     "fragolosa": ("Fragolosa", "BUILD", "CHARGE", "crescono a ogni nemico che toccano", "+10 alla carica dell'All-Out", {},
-        {"touch_growth": 0.12, "touch_most": 3, "duel_amount": 10}, {"touch_growth": 0.2, "touch_most": 5, "duel_amount": 15}),
+        {"touch_growth": 0.12, "touch_most": 3, "pierces": 2, "duel_amount": 10}, {"touch_growth": 0.2, "touch_most": 5, "pierces": 2, "duel_amount": 15}),
     # --- Che strada fanno
     "boomerancia": ("Boomerancia", "ROAD", "RETURN", "arrivano in fondo e tornano indietro", "il giro dopo torna, a metà danno", {"road": "BACK"},
         {"rounds": 1, "duel_amount": 0.5}, {"rounds": 2, "duel_amount": 0.75}),
@@ -139,7 +139,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "duel_rolls", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 

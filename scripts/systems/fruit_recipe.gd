@@ -55,6 +55,14 @@ var damage: float = 1.0
 var interval: float = 1.0
 var spreads: Array[Spread] = []
 var tie_share: float = 0.0
+## Ritmo: quanto cresce aspettando; quanto accorcia l'attesa a ogni attacco, e fin dove; quanto cresce
+## a ogni nemico toccato, fin dove, e quanti ne attraversa in più.
+var wait_growth: float = 0.0
+var rush_step: float = 0.0
+var rush_least: float = 1.0
+var touch_growth: float = 0.0
+var touch_most: float = 1.0
+var pierces: int = 0
 var ghosts: int = 0
 var mates: int = 0
 ## Cosa questo colpo non può più rifare (Maker).
@@ -82,6 +90,12 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 	for one: Eaten in eaten:
 		var numbers: FruitNumbers = one.numbers()
 		recipe._spread(one.fruit.layout, numbers)
+		recipe.wait_growth += numbers.wait_growth
+		recipe.rush_step = maxf(recipe.rush_step, numbers.rush_step)
+		recipe.rush_least = minf(recipe.rush_least, numbers.rush_least)
+		recipe.touch_growth = maxf(recipe.touch_growth, numbers.touch_growth)
+		recipe.touch_most = maxf(recipe.touch_most, numbers.touch_most)
+		recipe.pierces = maxi(recipe.pierces, numbers.pierces)
 		recipe.size *= numbers.size
 		recipe.pace *= numbers.pace
 		recipe.damage *= numbers.damage
@@ -161,6 +175,29 @@ func _leave(element: TypeData, power: float) -> void:
 	states.append([element, power])
 
 
+## Quanto è cresciuto un colpo che ha toccato eaten nemici.
+func grown(eaten: float) -> float:
+	return minf(1.0 + touch_growth * eaten, touch_most)
+
+
+## Quanto dura l'attesa dopo rush attacchi di fila, rispetto a sempre.
+func rushed(rush: int) -> float:
+	return maxf(pow(1.0 - rush_step, rush), rush_least)
+
+
+## Com'è adesso, dopo aver aspettato una parte waited (0-1) della carica e aver toccato eaten nemici
+## col colpo prima. Se non cambia niente è questa stessa.
+func tuned(waited: float, eaten: float) -> FruitRecipe:
+	var more: float = (1.0 + wait_growth * waited) * grown(eaten)
+	if more == 1.0:
+		return self
+	var now: FruitRecipe = clone()
+	now.size *= more
+	now.damage *= more
+	now.long = (1.0 + now.size) * 0.5
+	return now
+
+
 ## Una copia tutta uguale.
 func clone() -> FruitRecipe:
 	var made: FruitRecipe = FruitRecipe.new()
@@ -198,6 +235,9 @@ func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	pip.roads = roads
 	pip.states = states
 	pip.nail_share = nail_share
+	pip.touch_growth = touch_growth
+	pip.touch_most = touch_most
+	pip.pierces = pierces
 	return pip
 
 

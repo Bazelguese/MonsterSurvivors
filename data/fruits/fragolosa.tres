@@ -7,12 +7,14 @@
 script = ExtResource("2")
 touch_growth = 0.12
 touch_most = 3.0
+pierces = 2
 duel_amount = 10.0
 
 [sub_resource type="Resource" id="ripe"]
 script = ExtResource("2")
 touch_growth = 0.2
 touch_most = 5.0
+pierces = 2
 duel_amount = 15.0
 
 [resource]

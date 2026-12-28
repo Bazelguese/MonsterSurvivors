@@ -24,6 +24,12 @@ extends Resource
 @export var stem_lane: float = 0.9
 @export var stem_width: float = 0.3
 @export var stem_seconds: float = 0.25
+@export_group("Ritmo")
+## In quanto si carica del tutto chi aspetta, e dopo quanto fermo chi va sempre più svelto ricomincia.
+@export var wait_seconds: float = 3.0
+@export var rush_rest: float = 1.5
+## Chi colpisce di continuo (una scia, un raggio) cresce di meno per ogni nemico toccato.
+@export var steady_touch: float = 0.25
 @export_group("Fantasmi e compagni")
 ## Quanto dopo il fantasma ripete il gesto.
 @export var ghost_seconds: float = 0.6

@@ -27,6 +27,8 @@ extends Resource
 ## Quanto cresce a ogni nemico toccato, e fino a quante volte.
 @export var touch_growth: float = 0.0
 @export var touch_most: float = 1.0
+## Quanti nemici in più attraversa chi si ferma sul primo.
+@export var pierces: int = 0
 ## Giri dell'orbita o della spirale, andate e ritorni, rimbalzi, sparizioni, volte che si rimette in guardia.
 @export var rounds: int = 0
 ## Insegue: gradi al secondo. Quanto va più lontano. In guardia: quanti insieme.
