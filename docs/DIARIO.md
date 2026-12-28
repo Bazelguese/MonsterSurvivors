@@ -6574,3 +6574,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - La B resta fra le bozze, da riusare: gli è piaciuta molto.
 - Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
 - Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
+
+## 2026-12-28 — Il menù principale e i caricamenti
+
+- Chiesto da Davide: un menù che raccolga le modalità e la partita, con le schermate di caricamento. Progetto approvato ("La brughiera, procedi"). Fatto: il titolo sul tramonto (Parti, Modalità, Opzioni, Esci), una schermata di caricamento sola per tutti i passaggi, "Torna al titolo" in pausa e a fine partita. L'elenco delle prove (P) non c'è più nella scelta del mostro.
+- La brughiera si legge in sottofondo mentre si guarda il titolo. La preparazione dei disegni (`ShaderWarmup`) adesso avviene sotto la schermata di caricamento. La musica del menù continua da una scena all'altra.
+- Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
+- Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
+- Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.
