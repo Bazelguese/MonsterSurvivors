@@ -8,8 +8,7 @@ const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres
 ## disfa il boss: succede solo nel duello.
 ## Il Coro si vede solo nella sua vetrina, il Padrone lì e nel duello di prova. Quando il Padrone entra nella
 ## brughiera "padrone_" va tolto da qui e il suo shader messo nell'elenco, come boss_model.
-## Lo stesso per "bard_", la bestia da sella, col passo BD3.
-const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "padrone_", "hub_", "wilds", "bard_"]
+const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "padrone_", "hub_", "wilds"]
 
 var _checks: int = 0
 var _wrong: int = 0

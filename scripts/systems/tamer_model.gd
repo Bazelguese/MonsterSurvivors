@@ -76,6 +76,8 @@ var _seat_loose: float = 0.0
 var _seat_speed: float = 0.0
 # A che punto è il galoppo di chi lo porta (-1 = va da sé).
 var _ride_beat: float = -1.0
+# Quanto è grande in sella (0 = come dice la configurazione).
+var _rides_as: float = 0.0
 var _flash: float = 0.0
 var _hit_rest: float = 0.0
 var _terrain: TerrainData
@@ -304,6 +306,16 @@ func ride_along(beat: float) -> void:
 	_ride_beat = beat
 
 
+## In sella è grande così, invece che seated_size (0 = quello): sulla Bardatura ci sta intero.
+func ride_as(size: float) -> void:
+	_rides_as = size
+
+
+## Quanto è grande in sella.
+func seated_size() -> float:
+	return _rides_as if _rides_as > 0.0 else config.seated_size
+
+
 # In sella guarda dove guarda il mostro, e verso dove va solo quanto il disegno di fianco lo regge.
 func _look_ahead() -> void:
 	var ahead: float = atan2(_seat_side.x, _seat_side.y)
@@ -316,13 +328,13 @@ func _look_ahead() -> void:
 func _stay_seated() -> void:
 	var up: Vector3 = _seat_lean * Vector3.UP
 	_cloth.down = -up * (config.seated_weight if _speed > config.still_speed else config.seated_weight_still)
-	_sit(_seat.origin + up * (_seat_loose - config.seated_hips * config.seated_size))
+	_sit(_seat.origin + up * (_seat_loose - config.seated_hips * seated_size()))
 
 
 # Il corpo si sposta, ombra e luce restano a terra. La luce resta anche grande uguale e sotto di lui.
 func _sit(at: Vector3) -> void:
 	position = at
-	scale = Vector3.ONE * (config.seated_size if _seated else 1.0)
+	scale = Vector3.ONE * (seated_size() if _seated else 1.0)
 	_shadow.set_shader_parameter(&"raised", at.y)
 	_light_mesh.scale = Vector3.ONE / scale.x
 	_light_mesh.position = (-at).rotated(Vector3.UP, -rotation.y) / scale.x

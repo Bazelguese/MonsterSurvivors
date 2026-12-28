@@ -1245,6 +1245,7 @@ func _process(delta: float) -> void:
 		_animate(i, data, world - _world_positions[i], sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
+	_settle_inside()
 	_update_storms(sim_delta)
 	_update_dirt(sim_delta)
 	_tamer_before = _tamer_pos
@@ -1511,6 +1512,52 @@ var _ridden: int = -1
 var _leaving: Dictionary[int, Vector2] = {}
 
 
+## Il mostro cavalcato è entrato nella Bardatura, e non si vede (-1 = ne è uscito, o non c'è nessuno).
+## in_the_way = è fuori, ma sta ancora nello stesso posto della bestia: è lui che si deve vedere.
+signal steed_entered(monster: int, in_the_way: bool)
+
+# C'è la bestia sotto il domatore, e chi c'è dentro (-1 = nessuno).
+var _steed: bool = false
+var _in_steed: int = -1
+var _in_the_way: bool = false
+## Più vicino di così al domatore, chi è uscito dalla bestia le sta addosso.
+const STEED_ROOM: float = 1.5
+
+
+## Da collegare al segnale steed_changed della Bardatura (ZonesBard): lei c'è, o non c'è più.
+func on_steed_changed(here: bool) -> void:
+	_steed = here
+	_settle_inside()
+
+
+# Chi sta dentro la bestia adesso: il cavalcato, finché non deve fare qualcosa di suo e nel Focus non si sceglie lui.
+func _rides_inside() -> int:
+	var i: int = _ridden
+	if not _steed or i < 0 or i >= monsters.size() or i == _actor or _is_out(i) or _is_down(i) or _arriving[i] == 1:
+		return -1
+	if _held[i] == 1 or _gather_left > 0.0 or (_focus_active and _spotlight == i) or not _scene_spots.is_empty():
+		return -1
+	return i
+
+
+func _settle_inside() -> void:
+	var now: int = _rides_inside()
+	# Nell'All-Out no: lì sono tutti in cerchio attorno, e lei resta.
+	var blocked: bool = _steed and now < 0 and _gather_left <= 0.0 and _ridden >= 0 and _ridden < monsters.size() and _ridden != _actor and not _is_down(_ridden) \
+			and _world_positions[_ridden].distance_to(_tamer_pos) < STEED_ROOM
+	if now == _in_steed and blocked == _in_the_way:
+		return
+	_in_the_way = blocked
+	var was: int = _in_steed
+	_in_steed = now
+	if was >= 0 and was != now:
+		_views[was].visible = not _is_out(was) and _arriving[was] == 0 and _underground[was] == 0 and was != _actor
+	if now >= 0:
+		_set_underground(now, false, _world_positions[now], true)
+		_views[now].visible = false
+	steed_entered.emit(now, blocked)
+
+
 # Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.
 func _leave_saddle(i: int) -> void:
 	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT]:
@@ -1535,6 +1582,7 @@ func on_mounted_changed(monster: int) -> void:
 		_cancel_sit_leap(monster)
 		if _lure_left[monster] > 0.0:
 			_end_lure(monster)
+	_settle_inside()
 
 
 # --- In scena (l'ingresso del boss nella tana, ZonesEntrance) ---
@@ -1643,9 +1691,10 @@ func on_actor_wanted(monster: int, tint: Color, room: float) -> void:
 		return
 	# La talpa di solito sta arrivando sotto terra: affiora, senza che conti.
 	_set_underground(monster, false, _world_positions[monster], true)
-	if not _views[monster].visible:
+	if not _views[monster].visible and monster != _in_steed:
 		return
 	_actor = monster
+	_settle_inside()
 	_mates_tint = tint
 	_actor_room = room
 	_cheering = -1.0
@@ -1686,6 +1735,7 @@ func on_actor_released() -> void:
 		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
 		_view_sprites[i].modulate = Color.WHITE
 		_view_sprites[i].flip_h = _actor_flips.get(i, _view_sprites[i].flip_h)
+	_settle_inside()
 
 
 # Il gioco è fermo: gli altri respirano (tempo vero) e guardano chi evolve.
@@ -5262,7 +5312,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 		_hop_phase[i] = 0.0
 	else:
 		var phase: float = _hop_phase[i] + moved / anim_config.hop_length
-		if phase >= 1.0 and blend > 0.5 and _underground[i] == 0:
+		if phase >= 1.0 and blend > 0.5 and _underground[i] == 0 and i != _in_steed:
 			monster_stepped.emit(_world_positions[i] + step)
 		_hop_phase[i] = fposmod(phase, 1.0)
 	_breath_time[i] = fposmod(_breath_time[i] + sim_delta / anim_config.breath_seconds, 1.0)
@@ -5344,6 +5394,8 @@ func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float) 
 	var deep: float = _bones[i].buried
 	var stepped: bool = _bones[i].advance(step.length(), lifted, _held[i] == 1 and _dashing[i] == 0, sim_delta)
 	_bones[i].follow(_shadow_look(i))
+	if i == _in_steed:
+		return
 	if stepped and _underground[i] == 0 and not _floats(i) and _bones[i].buried == 0.0 and not _bones[i].is_sliding():
 		monster_stepped.emit(_world_positions[i] + step)
 	if _underground[i] == 0:

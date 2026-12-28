@@ -6713,3 +6713,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Limite dei triangoli** alzato da 4500 a 7500 per tutti e tre insieme (ce n'è una sola in campo): da confermare con gli fps sul PC di Davide.
 - **Prova**: `test_bard_model` 82 con lo schermo, 72 senza; il forno controlla che nessuna piastra entri nello spirito (da fermi). Tavola: `docs/bozze/bardatura/tavola_due_modelli.jpg`.
 - **Aperto**: il giudizio di Davide, poi BD3.
+
+## 2026-12-28 — La Bardatura, passo BD3: nella brughiera
+- **Fatto**: salendo in sella compare la bestia, col segno del tipo e grande secondo lo stadio; il mostro è lo spirito che la riempie, quindi non si vede. Se esce per una mossa o per l'All-Out restano i finimenti vuoti; nel Focus su di lui la bestia si dissolve e il domatore gli sta accanto. Tutti i casi del progetto: cambio in corsa, KO, riserva, terra nemica, grande carica, evoluzione, tana. Nuovo: ripremere il tasto a metà salita la annulla. Cerchio dello slancio più largo.
+- **F5** confronta con la sella di prima.
+- **Prove**: nuova `test_bard_ride` (63 per metà della squadra); passano sella, andature, strada, grande carica, tana, evoluzione in sella, ossa, domatore, Bosco, Terra intatta, schermo pulito, raffica.
+- **Aperto**: il giudizio di Davide giocando e i suoi fps; compare e scompare di colpo (BD4); la Terra intatta ha ancora la sella di prima; le partite intere e i dodici set in sella (BD5).

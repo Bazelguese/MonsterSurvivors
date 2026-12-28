@@ -8,7 +8,7 @@ EXT = [
     ("PackedScene", "res://scenes/main.tscn", "main"), ("Resource", "res://data/terrain/moor.tres", "moor"),
     ("Resource", "res://data/config/moor_arena.tres", "arena"), ("Resource", "res://data/config/zones_spike.tres", "zones"),
     ("Resource", "res://data/config/zones_monster_levels.tres", "levels"), ("Resource", "res://data/waves/moor.tres", "wave"),
-    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"),
+    ("Resource", "res://data/config/tamer.tres", "tamer"), ("Script", "res://scripts/zones_spike/zones_moor.gd", "s_moor"), ("Shader", "res://shaders/moor_shade.gdshader", "shade_shader"), ("Script", "res://scripts/zones_spike/zones_ride.gd", "s_ride"), ("Script", "res://scripts/zones_spike/zones_bard.gd", "s_bard"), ("PackedScene", "res://scenes/bard_model.tscn", "bard_model"),
     ("Script", "res://scripts/zones_spike/zones_war.gd", "s_war"), ("Script", "res://scripts/zones_spike/zones_horde.gd", "s_horde"),
     ("Script", "res://scripts/zones_spike/zones_hud.gd", "s_hud"), ("Script", "res://scripts/zones_spike/zones_guard.gd", "s_guard"),
     ("Script", "res://scripts/zones_spike/zones_draw.gd", "s_draw"), ("Script", "res://scripts/zones_spike/zones_prizes.gd", "s_prizes"),
@@ -298,7 +298,24 @@ mounted_changed ZonesRide Squad on_mounted_changed
 mounted_changed ZonesRide ZonesHud on_mounted_changed
 momentum_changed ZonesRide ZonesHud on_momentum_changed
 pace_changed ZonesRide Tamer on_pace_changed
-seat_changed ZonesRide Tamer on_seat_changed
+seat_changed ZonesRide ZonesBard on_seat_changed
+seat_changed ZonesBard Tamer on_seat_changed
+ridden ZonesBard Tamer on_ridden
+alighted ZonesBard Tamer on_alighted
+stood_aside ZonesBard Tamer on_stood_aside
+turn_changed CameraRig ZonesBard on_turn_changed
+steed_changed ZonesBard Squad on_steed_changed
+steed_entered Squad ZonesBard on_steed_entered
+mounted_changed ZonesRide ZonesBard on_mounted_changed
+momentum_changed ZonesRide ZonesBard on_momentum_changed
+position_changed Tamer ZonesBard on_tamer_position_changed
+walked Tamer ZonesBard on_tamer_walked
+monster_damaged MonsterHealth ZonesBard on_monster_damaged
+sim_speed_changed TimeSystem ZonesBard on_sim_speed_changed
+techniques_ready Squad ZonesBard on_techniques_ready
+techniques_changed Squad ZonesBard on_techniques_ready
+monster_stages_changed Squad ZonesBard on_monster_stages_changed
+hoof_fell ZonesBard AttackEffects on_monster_stepped
 camera_pulled ZonesRide CameraRig on_pull_changed
 trample_requested ZonesRide Horde on_trample_requested
 charge_shown ZonesRide AttackEffects on_hit_area_shown
@@ -1020,6 +1037,7 @@ out.append('[node name="ZonesStorm" type="Node" parent="."]\nscript = ExtResourc
            'warning_sound = ExtResource("bolt_warning")\nstrike_sound = ExtResource("bolt_strike")\nfar_sound = ExtResource("thunder_far")\nrain_sound = ExtResource("storm_rain")\n')
 out.append('[node name="ZonesStormView" type="Node" parent="."]\nscript = ExtResource("s_storm_view")\nrain_shader = ExtResource("rain_shader")\n')
 out.append('[node name="ZonesFogView" type="Node" parent="."]\nscript = ExtResource("s_fog_view")\nterrain = ExtResource("moor")\nfog_shader = ExtResource("fog_shader")\n')
+out.append('[node name="ZonesBard" type="Node3D" parent="."]\nscript = ExtResource("s_bard")\nmodel_scene = ExtResource("bard_model")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesDay" type="Node" parent="."]\nscript = ExtResource("s_day")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesRoads" type="Node" parent="."]\nscript = ExtResource("s_roads")\nconfig = ExtResource("zones")\n')
 out.append('[node name="ZonesTrail" type="Node" parent="."]\nscript = ExtResource("s_trail")\nconfig = ExtResource("zones")\narena = ExtResource("arena")\n')

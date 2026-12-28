@@ -75,3 +75,18 @@ extends Resource
 @export_group("Spirito e finimenti")
 ## In quanti secondi le crepe si spengono (o si accendono) quando lo spirito esce (o rientra).
 @export var settle_seconds: float = 0.5
+
+@export_group("Nella partita")
+## Il segno di ogni elemento, e quello di quando non se ne sa uno.
+@export var signs: Array[BardSignData] = []
+@export var neutral: BardSignData
+## Nel Focus, quando si sceglie il mostro che ti porta, si vede lui: in quanti secondi veri lei si dissolve.
+@export var fade_seconds: float = 0.18
+
+
+## Il segno dei mostri di questo elemento.
+func sign_of(element: TypeData) -> BardSignData:
+	for sign: BardSignData in signs:
+		if sign.element == element:
+			return sign
+	return neutral

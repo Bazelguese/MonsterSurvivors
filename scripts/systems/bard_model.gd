@@ -7,7 +7,7 @@ extends Node3D
 ## wear mette allo spirito il segno del suo elemento (criniera, coda), grande secondo lo stadio; il segno neutro è lo
 ## spirito di nessuno. Va col tempo del gioco (on_sim_speed_changed).
 ## Come si muove lo decide BardMotion: chi la usa le dice la velocità con on_moved, lei si gira, si piega e segue il
-## pendio. Numeri: data/config/bard_model.tres. Per ora la usa solo la vetrina (passo BD2).
+## pendio. Numeri: data/config/bard_model.tres. Nella brughiera la guida ZonesBard (passo BD3).
 
 @export var config: BardModelConfig
 @export var shade_config: SpriteShadeConfig
@@ -49,6 +49,9 @@ var _terrain: TerrainData
 var _held: bool = false
 # Quanto sono accesi i finimenti: va dietro a has_spirit.
 var _kindled: float = 1.0
+# Quanto si vede attraverso, e quanto deve arrivarci.
+var _faded: float = 0.0
+var _fade_to: float = 0.0
 
 
 func _ready() -> void:
@@ -108,6 +111,20 @@ func carry(spirit: bool, armor: bool, at_once: bool = false) -> void:
 		_kindled = 1.0 if spirit else 0.0
 		_iron.set_shader_parameter(&"kindled", _kindled)
 	_motion.settle(BardMotion.STAND if spirit else BardMotion.HOLLOW, 0.0 if at_once else config.settle_seconds)
+
+
+## Si vede attraverso, a quadretti (0 = intera, 1 = non si vede più, ombra compresa). at_once = subito.
+func fade(amount: float, at_once: bool = false) -> void:
+	_fade_to = amount
+	if at_once:
+		_set_faded(amount)
+
+
+func _set_faded(amount: float) -> void:
+	_faded = amount
+	_model.visible = amount < 1.0
+	for paint: ShaderMaterial in _paints():
+		paint.set_shader_parameter(&"faded", _faded)
 
 
 ## Lo spirito esce: qui restano i finimenti vuoti, e lui è il modello che torna indietro, nella stessa posa e nello
@@ -229,6 +246,9 @@ func _process(delta: float) -> void:
 	if kindled != _kindled:
 		_kindled = kindled
 		_iron.set_shader_parameter(&"kindled", _kindled)
+	if _faded != _fade_to:
+		# A tempo vero: nel Focus il gioco è quasi fermo.
+		_set_faded(move_toward(_faded, _fade_to, delta / config.fade_seconds))
 	var lift: float = config.breath * sin(_seconds * TAU / config.breath_seconds) + config.full_glow * _momentum
 	for paint: ShaderMaterial in _paints():
 		paint.set_shader_parameter(&"clock", _seconds)

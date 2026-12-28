@@ -35,6 +35,8 @@ uniform float glow_rim = 0.2;
 uniform float lift = 0.0;
 // I finimenti: quanto è acceso chi c'è dentro. A zero, vuoti, crepe e occhi sono fori bui.
 uniform float kindled = 1.0;
+// Quanto si vede attraverso (0-1), a quadretti: nel Focus si guarda il mostro, non lei.
+uniform float faded = 0.0;
 const vec3 HOLLOW = vec3(0.0021, 0.0024, 0.0030);
 
 vec3 glow_at(float x) {
@@ -45,7 +47,18 @@ vec3 glow_at(float x) {
 	return mix(glow_scale[k], glow_scale[k + 1], at - float(k));
 }
 
+// La scacchiera 4x4 dei retini: ogni punto dello schermo ha la sua soglia.
+float sieve(vec2 at) {
+	ivec2 p = ivec2(at) % 4;
+	int low = (p.x & 1) ^ (p.y & 1);
+	int high = ((p.x >> 1) & 1) ^ ((p.y >> 1) & 1);
+	return (float(low * 8 + (p.y & 1) * 4 + high * 2 + ((p.y >> 1) & 1)) + 0.5) / 16.0;
+}
+
 void fragment() {
+	if (faded > 0.0 && sieve(FRAGCOORD.xy) < faded) {
+		discard;
+	}
 	vec3 n = normalize(NORMAL);
 	vec4 paint = texture(cloth, UV);
 	float edge = 1.0 - min(abs(dot(n, normalize(VIEW))), 1.0);

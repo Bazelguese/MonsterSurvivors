@@ -2,6 +2,16 @@
 
 [ext_resource type="Script" path="res://scripts/resources/bard_model_config.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/tamer_model.tres" id="2"]
+[ext_resource type="Resource" path="res://data/bard/air.tres" id="air"]
+[ext_resource type="Resource" path="res://data/bard/corruption.tres" id="corruption"]
+[ext_resource type="Resource" path="res://data/bard/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/bard/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/bard/lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://data/bard/metal.tres" id="metal"]
+[ext_resource type="Resource" path="res://data/bard/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/bard/water.tres" id="water"]
+[ext_resource type="Resource" path="res://data/bard/neutral.tres" id="neutral"]
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="s_sign"]
 
 [resource]
 script = ExtResource("1")
@@ -14,3 +24,5 @@ fray_from = 0.4
 full_glow = 0.05
 rider_size = 1.0
 rider_sinks = 0.02
+signs = Array[ExtResource("s_sign")]([ExtResource("air"), ExtResource("corruption"), ExtResource("earth"), ExtResource("fire"), ExtResource("lightning"), ExtResource("metal"), ExtResource("nature"), ExtResource("water")])
+neutral = ExtResource("neutral")

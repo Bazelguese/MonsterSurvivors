@@ -1,0 +1,427 @@
+extends Node
+## Prova della Bardatura nella brughiera (scenes/tests/test_bard_ride.tscn): si sale davvero, coi tasti, e si guarda
+## ogni caso in cui la bestia deve comparire, sparire, svuotarsi o cambiare segno. Alla fine di ogni caso il mostro
+## dev'essere al suo posto, visibile, uno solo.
+## Dopo --: --half=0|1 la squadra (otto linee in due metà, da lanciare insieme), --only=sale,verso,cambia,fretta,focus,
+## tuttinsieme,ferita,evolve,terra,carica,riserva,tasto,ore solo quei casi, --quit-at-end. Si lancia con --fixed-fps 60, anche --headless.
+## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione), --tour il giro da filmare.
+
+const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "terra"]
+const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2(1, -1), Vector2(-1, 1)]
+const WHERE: Vector2 = Vector2(60.0, 60.0)
+
+@onready var _tamer: Tamer = $Main/Tamer
+@onready var _squad: Squad = $Main/Squad
+@onready var _ride: ZonesRide = $Main/ZonesRide
+@onready var _draw: ZonesDraw = $Main/ZonesDraw
+@onready var _place: ZonesBard = $Main/ZonesBard
+@onready var _health: MonsterHealth = $Main/MonsterHealth
+@onready var _rig: CameraRig = $Main/CameraRig
+
+var _half: int = 0
+var _only: PackedStringArray = CASES
+var _shots: String = ""
+var _view: float = 0.0
+var _checks: int = 0
+var _wrong: int = 0
+var _errors: ScriptErrors = ScriptErrors.new()
+
+
+func _enter_tree() -> void:
+	OS.add_logger(_errors)
+	($Main/SquadSelect as ZonesSquadSelect).offers = false
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--half="):
+			_half = int(arg.trim_prefix("--half="))
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=").split(",")
+		elif arg.begins_with("--shots="):
+			_shots = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--view="):
+			_view = float(arg.trim_prefix("--view="))
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_draw.code = "PROVA2"
+	_draw.with_events = false
+	_draw.with_storm = false
+	_draw.with_quarter = false
+	_draw.with_errands = false
+	var tours: bool = "--tour" in OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = tours
+	await _frames(5)
+	var first: int = KEY_1 + _half * 4
+	for code: int in [KEY_X, first, first + 1, first + 2, first + 3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
+		await _key(code as Key)
+	await _frames(20)
+	# Un livello aprirebbe la scelta delle carte, che ferma il gioco: nelle prove nessuno combatte, nel giro
+	# filmato non arriva l'esperienza.
+	if tours:
+		var horde: ZonesHorde = $Main/Horde
+		horde.enemies_defeated.disconnect(($Main/ProgressionSystem as ProgressionSystem).on_enemies_defeated)
+		horde.enemies_defeated_by.disconnect(($Main/MonsterLevels as MonsterLevels).on_enemies_defeated_by)
+	for fired: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired] as Array[Signal]:
+		for link: Dictionary in fired.get_connections():
+			fired.disconnect(link["callable"])
+	if tours:
+		await _tour()
+		get_tree().quit()
+		return
+	for case: String in _only:
+		_go(Vector2.ZERO)
+		_ride.dismount()
+		await _put(WHERE)
+		await call("_case_" + case)
+	_go(Vector2.ZERO)
+	OS.remove_logger(_errors)
+	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
+	print("IN SELLA ALLA BARDATURA: %d controlli, %d sbagliati" % [_checks, _wrong])
+	if "--quit-at-end" in OS.get_cmdline_user_args():
+		get_tree().quit(1 if _wrong > 0 else 0)
+
+
+# --- I casi -----------------------------------------------------------------------------------
+
+func _case_sale() -> void:
+	_check("a piedi la bestia non c'è", not _place.is_here() and not _place.bard().visible and _hidden() == [])
+	for k: int in 4:
+		await _climb(k)
+		var data: MonsterData = _squad.monsters[k]
+		var bard: BardModel = _place.bard()
+		_check("%s: sale, c'è la bestia col suo segno e lui non si vede" % data.display_name, _place.is_here() and bard.visible and _hidden() == [k] and bard.sign.element == data.primary_type and bard.signs_worn() == 1 and bard.has_spirit and bard.has_armor, "%s %s" % [_hidden(), bard.sign.title])
+		_check("%s: ci sta seduto sopra, intero" % data.display_name, _off_saddle() < 0.12 and _tamer._model.scale.x == 1.0 and _tamer._model.is_seated(), "a %.2f" % _off_saddle())
+		await _photo("sale_%d" % k)
+		await _key((KEY_1 + k) as Key)
+		await _frames(4)
+		_check("%s: sceso, è lì accanto e la bestia non c'è più" % data.display_name, _on_foot(k), _state())
+		await _frames(90)
+		_check("%s: e non sta addosso al domatore" % data.display_name, _squad._world_positions[k].distance_to(_at()) > 0.5, "a %.1f" % _squad._world_positions[k].distance_to(_at()))
+
+
+func _case_verso() -> void:
+	await _climb(0)
+	for way: Vector2 in WAYS:
+		_go(way)
+		await _frames(45)
+		var ahead: Vector3 = _place.bard().global_basis.z
+		var real: Vector2 = CameraConfig.turn_ground(way.normalized(), _tamer._view_turn)
+		var off: float = rad_to_deg(absf(Vector2(ahead.x, ahead.z).angle_to(real)))
+		var his: float = rad_to_deg(absf(Vector2(sin(_tamer._model.rotation.y), cos(_tamer._model.rotation.y)).angle_to(real)))
+		_check("verso %s: bestia e domatore guardano dove vanno" % way, off < 14.0 and his < 25.0, "%.0f e %.0f gradi" % [off, his])
+		_check("verso %s: sta sotto di lui e lui poggia sulla sella" % way, Vector2(_place.bard().global_position.x, _place.bard().global_position.z).distance_to(_at()) < 0.02 and _off_saddle() < 0.2, "a %.2f" % _off_saddle())
+		_check("verso %s: corre" % way, _place.bard().motion().state() == BardMotion.RUN and _tamer._model.current_movement() == TamerModel.RIDE)
+		await _photo("verso_%d" % WAYS.find(way))
+	_go(Vector2.ZERO)
+	await _frames(70)
+	_check("fermandosi si ferma anche lei", _place.bard().motion().state() != BardMotion.RUN and _tamer._model.current_movement() == TamerModel.SADDLED, str(_place.bard().motion().state()))
+
+
+func _case_cambia() -> void:
+	await _climb(0)
+	_go(Vector2.RIGHT)
+	await _frames(40)
+	var beat: float = _place.bard().motion().beat()
+	await _key(KEY_2)
+	await _frames(40)
+	_check("cambiando in corsa non si scende: cambia il segno", _ride.mounted() == 1 and _place.is_here() and _place.bard().sign.element == _squad.monsters[1].primary_type and beat >= 0.0 and _place.bard().motion().state() == BardMotion.RUN, _state())
+	_check("dentro c'è solo quello nuovo, l'altro si vede", _hidden() == [1], str(_hidden()))
+	_go(Vector2.ZERO)
+
+
+func _case_fretta() -> void:
+	# Ripremere a metà della salita la annulla.
+	await _key(KEY_1)
+	await _frames(6)
+	await _key(KEY_1)
+	await _frames(60)
+	_check("ripremuto a metà della salita, si resta a piedi", _ride.mounted() == -1 and _on_foot(0), _state())
+	for code: Key in [KEY_1, KEY_2, KEY_1, KEY_1, KEY_3, KEY_3, KEY_2, KEY_4, KEY_4, KEY_1] as Array[Key]:
+		await _key(code)
+		await _frames(7)
+	await _frames(60)
+	_check("premendo tutto in fretta resta una bestia, con dentro uno solo", _ride.mounted() == 0 and _hidden() == [0] and _bards() == 1, _state())
+	for n: int in 6:
+		await _key(KEY_1)
+		await _frames(33 if n % 2 == 0 else 2)
+	await _frames(60)
+	var mounted: int = _ride.mounted()
+	_check("e scendendo e risalendo di continuo pure", _bards() == 1 and (_hidden() == [mounted] if mounted >= 0 else _hidden() == []) and _place.is_here() == (mounted >= 0), _state())
+
+
+func _case_focus() -> void:
+	await _climb(0)
+	_go(Vector2.RIGHT)
+	await _frames(40)
+	_go(Vector2.ZERO)
+	await _key(KEY_SPACE)
+	await _frames(20)
+	_squad.on_spotlight_changed(1, 1.0)
+	await _frames(20)
+	_check("nel Focus, su un altro, resta la bestia intera", _hidden() == [0] and _place.bard()._faded == 0.0, _state())
+	_squad.on_spotlight_changed(0, 1.0)
+	await _frames(25)
+	_check("su chi ti porta si vede lui, lei si dissolve e il domatore gli sta accanto, in piedi", _hidden() == [] and _place.bard()._faded == 1.0 and not _tamer._model.is_seated() and _tamer._model.position.length() > 0.8 and _squad._world_positions[0].distance_to(_at()) < 0.05, "%s %.2f" % [_state(), _place.bard()._faded])
+	await _photo("focus")
+	var slot: int = Array(_squad._technique_owner).find(0)
+	var to: Vector2 = _at() + Vector2(4.0, 0.0)
+	_squad.on_technique_confirmed(slot, to, to + Vector2(2.0, 0.0))
+	_check("la mossa entra in coda", _squad._queue_slots.size() == 1)
+	await _key(KEY_SPACE)
+	var twice: bool = false
+	for n: int in 300:
+		await _frames(1)
+		twice = twice or (_place.bard().has_spirit and _hidden() == [] and not _squad._in_the_way)
+		if n > 30 and _hidden() == [0]:
+			break
+	_check("lui e la bestia piena non si vedono mai insieme", not twice, _state())
+	_check("poi rientra, e lei torna intera", _hidden() == [0] and _place.bard().has_spirit and _ride.mounted() == 0 and _tamer._model.is_seated(), _state())
+	await _frames(40)
+	_check("e non si vede più attraverso", _place.bard()._faded == 0.0 and _place.bard()._kindled == 1.0)
+
+
+func _case_tuttinsieme() -> void:
+	await _climb(0)
+	_go(Vector2.RIGHT)
+	_squad.on_gather_requested(1.2)
+	await _frames(30)
+	_check("con l'All-Out esce anche lui, lei resta sotto il domatore", _hidden() == [] and _place.is_here() and not _place.bard().has_spirit and _off_saddle() < 0.2, _state())
+	await _photo("tuttinsieme")
+	await _frames(90)
+	_check("finito, rientra", _hidden() == [0] and _place.bard().has_spirit, _state())
+	_go(Vector2.ZERO)
+
+
+func _case_ferita() -> void:
+	await _climb(0)
+	await _frames(20)
+	_health.on_monster_struck(0, 5.0, null, true)
+	await _frames(3)
+	_check("colpito lui, lei trasale", _place.bard().motion().state() == BardMotion.SHY, str(_place.bard().motion().state()))
+	_go(Vector2.RIGHT)
+	await _frames(60)
+	_health.on_monster_struck(0, 5.0, null, true)
+	await _frames(3)
+	_check("in corsa trema e continua", _place.bard().motion()._shiver > 0.5 and _place.bard().motion().state() == BardMotion.RUN)
+	_go(Vector2.ZERO)
+
+
+func _case_evolve() -> void:
+	await _climb(0)
+	var small: float = _place.bard().tail_length()
+	_squad.set_stage(0, 1)
+	await _frames(5)
+	_check("quando cresce, cresce il segno", _place.bard().stage == 1 and _place.bard().tail_length() > small * 1.1 and _hidden() == [0], "%.2f e %.2f" % [small, _place.bard().tail_length()])
+	_squad.set_stage(0, 2)
+	await _frames(5)
+	_check("e all'ultimo stadio è il più grande", _place.bard().stage == 2 and _place.bard().signs_worn() == 1)
+	await _photo("evolve")
+
+
+func _case_carica() -> void:
+	_ride.on_charge_changed(true)
+	await _frames(3)
+	_check("la grande carica fa salire subito", _place.is_here() and _ride.mounted() == 0 and _hidden() == [0] and _off_saddle() < 0.3, _state())
+	_ride.on_charge_changed(false)
+	# Entrando in terra nemica.
+	_ride.on_stronghold_entered(0)
+	await _frames(3)
+	_check("in terra nemica si combatte a piedi", _on_foot(0), _state())
+	await _climb(0)
+	_ride.on_run_ended(false, 1.0)
+	await _frames(3)
+	_check("a partita finita non c'è più", _on_foot(0), _state())
+	_ride._playing = true
+
+
+func _case_riserva() -> void:
+	await _climb(0)
+	var field: PackedInt32Array = PackedInt32Array([1, 2, 3])
+	_squad.on_field_changed(field, PackedInt32Array([0]))
+	_ride.on_field_changed(field, PackedInt32Array([0]))
+	await _frames(4)
+	_check("se va in riserva la bestia se ne va, e lui non si vede", not _place.is_here() and not _squad._views[0].visible and _tamer.seat_height() == 0.0, _state())
+	field = PackedInt32Array([0, 1, 2, 3])
+	_squad.on_field_changed(field, PackedInt32Array())
+	_ride.on_field_changed(field, PackedInt32Array())
+	await _frames(4)
+	_check("tornato in campo si vede", _on_foot(0), _state())
+
+
+func _case_tasto() -> void:
+	await _climb(0)
+	await _hold_f5()
+	await _frames(4)
+	_check("F5: si cavalca il disegno, come prima", not _place.is_here() and _hidden() == [] and _tamer.seat_height() > 0.1 and _tamer._model.scale.x < 1.0 and _ride.mounted() == 0, _state())
+	await _photo("prima")
+	await _hold_f5()
+	await _frames(4)
+	_check("F5 di nuovo: la bestia", _place.is_here() and _hidden() == [0] and _tamer._model.scale.x == 1.0, _state())
+	await _photo("adesso")
+
+
+# In fondo: lo lascia a terra.
+func _case_terra() -> void:
+	await _climb(0)
+	_go(Vector2.RIGHT)
+	await _frames(30)
+	_health.on_monster_struck(0, 1000000.0, null, true)
+	await _frames(5)
+	_check("chi va a terra resta lì, e la bestia non c'è più", not _place.is_here() and _squad._views[0].visible and _squad._is_down(0) and _tamer.seat_height() == 0.0, _state())
+	_go(Vector2.ZERO)
+	await _key(KEY_1)
+	await _frames(50)
+	_check("a terra non può portarti", _ride.mounted() == -1 and not _place.is_here(), _state())
+
+
+# --- Il giro da filmare ---------------------------------------------------------------------------
+
+# La squadra attacca come sempre. Ogni pezzo scrive il fotogramma in cui comincia: "TAGLIO".
+func _tour() -> void:
+	var horde: ZonesHorde = $Main/Horde
+	await _put(WHERE)
+	_say("inizio")
+	await _frames(30)
+	for k: int in 4:
+		await _climb(k)
+		for way: Vector2 in ([Vector2.UP, Vector2(1, -1), Vector2.RIGHT] if k % 2 == 0 else [Vector2(1, 1), Vector2.DOWN, Vector2.LEFT]) as Array[Vector2]:
+			_go(way)
+			await _frames(34)
+	_say("orda")
+	# A slancio pieno contro l'orda.
+	await _climb(0)
+	_go(Vector2.RIGHT)
+	for n: int in 3:
+		await _frames(70)
+		var ring: PackedVector2Array = PackedVector2Array()
+		for i: int in 24:
+			ring.append(Vector2.from_angle(i * 2.4) * sqrt(i) * 0.62)
+		horde.on_band_wanted(60 + n, _at() + Vector2(15.0, 0.0), ring, null, 0.0, 0.0)
+	await _frames(120)
+	_go(Vector2.ZERO)
+	_say("mossa")
+	await _frames(50)
+	await _key(KEY_SPACE)
+	await _frames(50)
+	_squad.on_spotlight_changed(0, 1.0)
+	await _frames(60)
+	var slot: int = Array(_squad._technique_owner).find(0)
+	_squad.on_technique_confirmed(slot, _at() + Vector2(5.0, 0.0), _at() + Vector2(7.0, 0.0))
+	await _key(KEY_SPACE)
+	_go(Vector2.UP)
+	await _frames(170)
+	_say("prima")
+	_go(Vector2.RIGHT)
+	await _frames(30)
+	await _hold_f5()
+	await _frames(110)
+	_say("adesso")
+	await _hold_f5()
+	await _frames(120)
+	_go(Vector2.ZERO)
+	await _frames(50)
+	await _key(KEY_1)
+	await _frames(70)
+	_say("fine")
+
+
+func _say(what: String) -> void:
+	print("TAGLIO %s %d" % [what, Engine.get_process_frames()])
+
+
+# --- Attrezzi --------------------------------------------------------------------------------------
+
+func _climb(k: int) -> void:
+	await _key((KEY_1 + k) as Key)
+	await _frames(int(_ride.config.mount_seconds * 60.0) + 6)
+
+
+# Chi della squadra non si vede, e dovrebbe essere dentro la bestia.
+func _hidden() -> Array:
+	return range(4).filter(func(i: int) -> bool: return not _squad._views[i].visible and _squad._underground[i] == 0)
+
+
+func _bards() -> int:
+	return _place.get_children().filter(func(node: Node) -> bool: return node is BardModel).size()
+
+
+func _on_foot(k: int) -> bool:
+	return not _place.is_here() and not _place.bard().visible and (_squad._views[k].visible or _squad._underground[k] == 1) and _hidden() == [] and _tamer.seat_height() == 0.0 and _tamer._model.scale.x == 1.0 and not _tamer._model.is_seated()
+
+
+func _state() -> String:
+	return "porta %d, bestia %s, spirito %s, nascosti %s, dorso %.2f" % [_ride.mounted(), _place.is_here(), _place.bard().has_spirit, _hidden(), _tamer.seat_height()]
+
+
+# Quanto è lontano dal cuoio il punto con cui poggia (quel poco che il dorso lo sbalza è voluto).
+func _off_saddle() -> float:
+	var model: TamerModel = _tamer._model
+	var bottom: Vector3 = model.position + model._model.global_basis.y.normalized() * (model.config.seated_hips * model.seated_size())
+	return bottom.distance_to(_place.bard().seat().origin)
+
+
+func _at() -> Vector2:
+	return Vector2(_tamer.global_position.x, _tamer.global_position.z)
+
+
+func _put(at: Vector2) -> void:
+	_tamer.global_position = Vector3(at.x, 0.0, at.y)
+	_tamer._stand_on_ground()
+	_tamer.position_changed.emit(_tamer.global_position)
+	await _frames(20)
+
+
+func _go(way: Vector2) -> void:
+	for pair: Array in [[&"move_right", way.x > 0.0], [&"move_left", way.x < 0.0], [&"move_down", way.y > 0.0], [&"move_up", way.y < 0.0]]:
+		if pair[1]:
+			Input.action_press(pair[0])
+		else:
+			Input.action_release(pair[0])
+
+
+func _hold_f5() -> void:
+	# Il tasto si vede solo nel fotogramma in cui è premuto: si parte dall'inizio di uno.
+	await _frames(1)
+	Input.action_press(&"debug_saddle")
+	await _frames(1)
+	Input.action_release(&"debug_saddle")
+	await _frames(1)
+
+
+func _photo(title: String) -> void:
+	if _shots.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(_shots)
+	if _view > 0.0:
+		_rig._look_tilt = _view
+		await _frames(30)
+	RenderingServer.render_loop_enabled = true
+	for n: int in 2:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_shots, title])
+	RenderingServer.render_loop_enabled = false
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
+
+
+func _check(what: String, good: bool, detail: String = "") -> void:
+	_checks += 1
+	if not good:
+		_wrong += 1
+	print("%s %s%s" % ["ok  " if good else "[NO]", what, "" if detail.is_empty() else " (%s)" % detail])

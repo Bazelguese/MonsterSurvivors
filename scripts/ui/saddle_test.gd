@@ -28,6 +28,8 @@ var _errors: ScriptErrors = ScriptErrors.new()
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	# Qui si guarda la sella sul disegno del mostro, quella di prima (F5) e della Terra intatta: la Bardatura ha la sua prova.
+	($Main/ZonesBard as ZonesBard).model_scene = null
 
 
 func _ready() -> void:

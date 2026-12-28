@@ -255,6 +255,8 @@ func _choose(place: int) -> void:
 	if monster == _mounted:
 		if not _charging:
 			dismount()
+	elif monster == _wanted:
+		_wanted = -1  # ripremuto a metà: ci ha ripensato
 	elif _hostile:
 		refused.emit("In terra nemica si combatte a piedi")
 	elif not _can_carry(monster):
