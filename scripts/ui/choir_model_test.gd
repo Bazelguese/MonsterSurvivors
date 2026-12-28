@@ -17,7 +17,7 @@ const BODY: PackedScene = preload("res://scenes/choir_model.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
 const MOST_MASK: int = 230
-const MOST_BODY: int = 20000
+const MOST_BODY: int = 36000
 const MOST_FACE: int = 20000
 const MOST_MILLISECONDS: float = 4.0
 ## Due maschere possono sfiorarsi per così tanti secondi mentre si scambiano di posto, e in così poche volte su 12 viste.

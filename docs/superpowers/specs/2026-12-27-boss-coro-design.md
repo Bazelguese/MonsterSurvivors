@@ -135,3 +135,4 @@ Davide: "Il passaggio da una fase all'altra non è ancora animato bene e anche i
 - **Cosa non andava nelle braccia:** dita a salsicciotto senza nocche né unghie, braccia a tubo, polso staccato come in un manichino, il polsino un cono rigido.
 - **Le braccia nuove** sono scolpite e poi ridotte a pochi piani (904 triangoli l'una, mano compresa): falangi, nocche, unghie sporche, tendini, l'osso del polso, l'ulna, il gomito a punta, vene e lividi disegnati, la stoffa strappata attorno. L'avambraccio si torce come quello vero. La presa è sotto l'occhio: gli sguardi restano liberi.
 - **Tolto:** il pollice sulla guancia opposta. Con una mano vera non ci arriva; adesso spinge da dietro.
+- **Quanto pesa:** col corpo intero ora sono circa 35.000 triangoli (il tetto della prova è salito da 20.000 a 36.000); i conti a fotogramma costano 3,5-3,7 millesimi su questa macchina senza scheda grafica. Gli fps sul PC di Davide non sono misurati.
