@@ -3376,6 +3376,25 @@ Lo [zinco nella punta dell'ovopositore](https://www.abc.net.au/science/archive/a
 
 Da controllare a dimensione di gioco le zampe e il bordo delle ali del terzo stadio.
 
+
+
+## 44. Corruzione — Planaria (bozza, 2026-12-28)
+
+Tre forme viste in chat. La [scissione delle planarie](https://biology.ucsd.edu/about/news/article_092517.html) si interrompe nella creatura immaginaria. L'occhio del fianco diventa il centro del corpo condiviso. Rosa acceso, segni petrolio, punte viola, occhi menta e sorrisi innocenti.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Prima gemma | Sviluppo dell'occhio | Proliferazione |
+| Cosa c'è di nuovo | Occhietto sul fianco | Collo eretto | Tre colli indipendenti e base lobata |
+| Cosa si aggiorna | Macchie scure e lobi ricurvi | Occhio laterale dominante e lobi striati | Occhio centrale e disegni ramificati |
+| Posa | Raccolta | Testa alta e coda arricciata | Teste ad altezze diverse |
+| Da nero | Corpo basso con due punte | Curva verticale | Ventaglio a tre bracci |
+
+Proposta per Attorno al domatore. Le tre teste collegano tre avversari e condividono parte dei danni fra loro. Da provare in gioco.
+
+## Settimo giro — Candidati monoelementali
+
+Ordine di lavoro proposto per questo giro – Fuoco, Acqua, Terra, Aria, Fulmine e Corruzione. Natura e Metallo restano fuori per scelta di Davide, avendo già due design candidati ciascuno.
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
