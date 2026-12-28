@@ -7,7 +7,7 @@ from padrone_master import BACK, CLAW, SIDE, beast, gaze, mirrored, once, path, 
 from padrone_moves import BOTH, CLIPS, downed_up, key, more, ring, shiver
 from padrone_rig import mix, turn
 
-PINNED, ASLEEP, ROAR, WAKE, STIR = 3., 4., 1.9, 1.3, 4.
+PINNED, ASLEEP, ROAR, WAKE, STIR, SNIFF = 3., 4., 1.9, 1.3, 4., 12.
 
 
 def pinned(t):
@@ -72,5 +72,25 @@ def stirring(t):
     return a
 
 
-CLIPS["up"].update(stuckL=(pinned, PINNED, True), stuck=(mirrored(pinned), PINNED, True), roar=(raging, ROAR, False), asleep=(sleeping, ASLEEP, True), wake=(waking, WAKE, False),
+def sniffing(t):
+    """L'ingresso: fermo, poi si china senza un rumore finché il muso è all'altezza di chi ha davanti. Lo annusa, a strappi. Poi non si muove
+    più: la testa si inclina, piano. 12 secondi: 0-3 si china, 3-5 scende, 5,2-7,4 annusa, da 8 la testa si inclina."""
+    a = stand(0)
+    bow, low = key(t, .5, 0, 3., 1), key(t, 2.8, 0, 5., 1)
+    fnf = sum(once(t, at, .24) for at in (5.25, 5.55, 5.80, 6.50, 6.72, 7.15))
+    b = np.sin(2 * np.pi * t / 4) * (1 - .6 * np.clip(fnf, 0, 1))
+    tilt = key(t, 8., 0, 9.6, 1)
+    a.move = a.move + np.array([0, -.10 * bow - .26 * low + .015 * b, -.10 * bow - .25 * low])
+    a.hips = more(a.hips, (10 * bow + 4 * low, 0, 0))
+    a.spine, a.chest = more(a.spine, (25 * bow + 17 * low + .7 * b, 0, 0)), more(a.chest, (23 * bow + 15 * low - .8 * b, 0, 0))
+    a.neck1, a.neck2 = more(a.neck1, (-24 * bow + 13 * low + 6 * fnf, 0, 0)), more(a.neck2, (-25 * bow + 11 * low - 9 * fnf, 0, 0))
+    a.jaw, a.part = 2 + 3 * bow + 1.5 * fnf, 1.5 * fnf
+    for q, s in BOTH:
+        # il sedere scende e va indietro: le mani restano dietro la giacca
+        a.hands[q].at = a.hands[q].at + np.array([0, -.10, -.42]) * low + np.array([0, 0, -.06]) * bow
+        a.hands[q].curl += 8 * np.sin(2 * np.pi * t / 3 + s) * low
+    return gaze(a, 9 + 3 * bow + 14 * low - 9 * fnf, 0, 8 * bow - 6 * low + 20 * tilt)
+
+
+CLIPS["up"].update(sniff=(sniffing, SNIFF, False), stuckL=(pinned, PINNED, True), stuck=(mirrored(pinned), PINNED, True), roar=(raging, ROAR, False), asleep=(sleeping, ASLEEP, True), wake=(waking, WAKE, False),
                    stir=(stirring, STIR, False))

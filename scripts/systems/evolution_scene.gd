@@ -157,7 +157,7 @@ func on_learning_changed(active: bool) -> void:
 
 
 ## Da collegare al segnale boss_requested di RunSystem: il boss chiama, niente più scene.
-func on_boss_requested() -> void:
+func on_boss_requested(_elapsed: float = 0.0) -> void:
 	_boss_called = true
 	if _playing:
 		_hand_over()

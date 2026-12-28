@@ -6298,3 +6298,11 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Corretto nella prova, in `ELSEWHERE` di `shader_warmup_test.gd`: esclusi "choir_" e "padrone_", col motivo scritto lì. Non sono nell'elenco da preparare perché allungherebbero la preparazione per cose che in partita non si vedono.
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
+
+## 2026-12-28 — Il Padrone entra nella tana: la scena
+
+- Davide sulla tavola: "Il colpo non mi è chiaro, comunque direi che va bene, ricordati sempre di giocare con la telecamera, fare qualcosa di cinematografico, close up, grandi campi".
+- Fatto: 26 inquadrature, 59 secondi (`tools/padrone_scene.py`). Lui non si vede mai muoversi: la luna si spegne e quando torna è più vicino, poi addosso, poi alle spalle. Il colpo ora è in sei stacchi: il domatore gli sta di fronte, un suo mostro gli prende la mano al rallentatore, e la mano si pianta di fianco a lui.
+- Movimento nuovo `sniff`, otto suoni fatti dal codice, attrezzi nuovi per il regista (spenti per L'ultimo domatore, la cui scena non cambia).
+- Aperto: il giudizio di Davide sul video; poi la caduta e le 20:00 per il Padrone, la regola "Il buio" nel duello, e il suo posto nella partita vera.
+- Corretto passando: la scena dell'evoluzione non sentiva l'arrivo del boss (il segnale porta il minuto, la funzione non lo accettava), quindi non si fermava.

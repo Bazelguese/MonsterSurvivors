@@ -55,7 +55,7 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 
 **Le braccia (2026-12-28).** Davide: "non sembra manco essere collegato alla spalla". Ora una scapola accompagna il braccio, il braccio non si avvita più su se stesso, e le mani dietro la schiena stanno più in basso: escono oscillando dalla spalla. Il carattere dei movimenti non cambia.
 
-## La regola nuova: "Il buio" (da approvare)
+## La regola nuova: "Il buio" (approvata da Davide il 2026-12-28, da costruire)
 
 *2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone** (oggi non ha nessuna regola), e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude: non è costruito.
 

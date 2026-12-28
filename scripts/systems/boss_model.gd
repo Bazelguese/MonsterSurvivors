@@ -135,6 +135,8 @@ var _flat_turns: Dictionary[String, Basis] = {}
 ## Vero se la mano va proprio sul punto dato, qualunque strada faccia il gesto: nella tana, dove il corpo
 ## le si mette davanti da solo.
 var exact: bool = false
+## Da fermo ogni tanto fa un gesto; in una scena no, i gesti li decide la regia.
+var restless: bool = true
 ## Vero se le sue braccia si allungano di più: l'attacco ne prende più d'uno.
 var far_reach: bool = false
 ## La presa in corso: verso chi guarda si gira la mano (nel mondo), quanto è grande e quanto è larga.
@@ -189,7 +191,7 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 func advance(seconds: float) -> void:
 	if not _player.is_playing() and current_movement() != DIE:
 		_start(resting())
-	if current_movement() == IDLE:
+	if current_movement() == IDLE and restless:
 		_next_twitch -= seconds
 		if _next_twitch <= 0.0:
 			_start(TWITCH)

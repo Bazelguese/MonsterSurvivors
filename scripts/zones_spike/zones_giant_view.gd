@@ -87,8 +87,14 @@ func on_slammed(at: Vector2, seconds: float, hand: String, gone: float) -> void:
 	_body.slam(at, seconds, hand, gone)
 
 
+## Un mostro gli ha preso la mano mentre calava: finisce qui.
+func on_parried(at: Vector2) -> void:
+	_body.turn_aside(at)
+
+
 func on_tinted(tint: Color) -> void:
-	_body.model().paint(&"tint", tint)
+	_body.model().paint(&"tint", Color(tint, 1.0))
+	_body.model().paint(&"eye_boost", _body.model().config.eye_boost * tint.a)
 
 
 ## Il suo corpo (per le prove).

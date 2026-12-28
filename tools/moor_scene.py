@@ -947,6 +947,9 @@ shot_moved ZonesEntrance ZonesEntranceView on_shot_moved
 name_shown ZonesEntrance ZonesEntranceView on_name_shown
 closed ZonesEntrance ZonesEntranceView on_closed
 run_drawn ZonesDraw ZonesEntranceView on_run_drawn
+run_drawn ZonesDraw ZonesEntrance on_run_drawn
+boss_parried ZonesEntrance ZonesGiantView on_parried
+monster_led ZonesEntrance Squad on_stage_leap
 opened ZonesLair ZonesEntranceView on_opened
 surfaced ZonesGiant ZonesEntranceView on_surfaced
 surfaced ZonesGiant Moor on_surfaced

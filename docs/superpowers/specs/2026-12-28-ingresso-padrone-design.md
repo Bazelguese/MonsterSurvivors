@@ -1,6 +1,6 @@
 # L'ingresso del Padrone nella tana
 
-*2026-12-28. Chiesto da Davide: "C'è un altro boss, il padrone, vorrei per lui una super cut scene". Fra "anche un po' pena" e "solo paura" ha scelto **"Solo paura"**. **Aspetta il suo giudizio sulla tavola: non è stato costruito niente.***
+*2026-12-28. Chiesto da Davide: "C'è un altro boss, il padrone, vorrei per lui una super cut scene". Fra "anche un po' pena" e "solo paura" ha scelto **"Solo paura"**. **Tavola approvata ("Il colpo non mi è chiaro, comunque direi che va bene", con la richiesta di giocare di più con la telecamera: "close up, grandi campi"). Scena costruita lo stesso giorno: aspetta il suo giudizio sul video.***
 
 *Terza versione, stesso giorno.* Davide, sulla seconda: "togliamo sto concept dell'imitazione di te, deve solo far paura, deve essere inquietante". Via anche gli ordini da cane («Vieni qui», «Giù!»): scelta sua.
 
@@ -23,7 +23,11 @@ Tavola: `docs/bozze/ingresso_padrone/tavola.jpg`, girata nella tana vera col mod
 11. **Il colpo.** All'improvviso. Il suo mostro gli prende la mano in volo.
 12. **Il nome.** Buio. È di nuovo laggiù, fermo, com'era all'inizio. I corrotti sono tornati.
 
-## Cosa non cambia
+## Com'è stata costruita
+26 inquadrature, 59 secondi, in `tools/padrone_scene.py` (si cambiano lì, una riga ciascuna). Rispetto alla tavola:
+- **Più regia:** gran campo d'apertura con loro piccoli in fondo alla conca; primo piano del domatore; lo stesso posto alle sue spalle per tutto l'inizio, che stringe a ogni buio; rasoterra sulle zampe; un solo movimento dai piedi agli occhi; campo largo di fianco contro la luna; la scena vista coi suoi occhi mentre annusa; primissimo piano della faccia; la conca vuota che gli viene addosso (la camera si allontana e la lente stringe).
+- **Il colpo in sei stacchi, perché si capisca:** la mano che si alza; campo largo, per vedere dove sono tutti; dalle spalle del domatore, la mano che comincia a cadere; al rallentatore il mostro gli prende la mano; campo largo sullo schianto; da vicino, la mano piantata **di fianco** al domatore, che non si è spostato. Prima del colpo il domatore si gira verso di lui.
+
 - Le regole di regia dell'ingresso de L'ultimo domatore (`2026-12-27-ingresso-boss-design.md`): ogni sguardo ha un bersaglio, tutti restano al loro posto, un movimento di camera per inquadratura, la linea fra i due non si scavalca senza motivo, il rosso viene dai suoi occhi.
 - **La faccia non si strappa qui:** è la sorpresa di metà vita, come la maschera de L'ultimo domatore.
 - Il domatore non è mai intimorito. Niente sangue. Prima che si entri la tana è vuota.

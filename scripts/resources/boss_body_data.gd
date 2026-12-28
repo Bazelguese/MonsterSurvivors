@@ -96,6 +96,9 @@ extends Resource
 @export var lair_crater: Vector2 = Vector2(2.9, 1.3)
 @export var lair_ground_color: Color = Color(0.17, 0.155, 0.135)
 
+## La scena in cui entra (vuota = quella di ZonesEntrance).
+@export var entrance_scene: ZonesEntranceConfig
+
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
 @export var end_seconds: float = 5.9

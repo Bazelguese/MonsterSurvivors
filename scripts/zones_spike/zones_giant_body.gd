@@ -27,6 +27,10 @@ const FLASH_SECONDS: float = 0.22
 const FLASH: float = 0.55
 ## Quanto lo scuote una mossa che gli prende la mano, in unità.
 const JOLT: float = 0.35
+## Oltre questa distanza (unità), in una scena, è uno stacco. E in quanto la mano presa finisce di lato (secondi).
+const JUMPS: float = 0.5
+const ASIDE_FLASH: float = 0.3
+const ASIDE_SECONDS: float = 0.1
 ## A che altezza passa la mano mentre spazza, in parti della grandezza.
 const SWEEP_HEIGHT: float = 0.3
 const HAND_HEIGHT: float = 0.1
@@ -72,6 +76,8 @@ var _hands: int = 0
 var _is_out: bool = false
 ## Quanto sono accesi i suoi occhi (0-1): caduto si spegne, e quasi non si muove più.
 var _lit: float = 1.0
+# A che punto è la mano spinta via (0-1).
+var _aside: float = 1.0
 
 
 func dress(body: BossBodyData, drawn: ZonesConfig, ground: TerrainData) -> void:
@@ -144,6 +150,9 @@ func _process(delta: float) -> void:
 	var eyes: PackedVector3Array = _model.eyes()
 	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
 	if _phase == ZonesGiant.Phase.ENTERING:
+		if _aside < 1.0:
+			_aside = minf(_aside + sim / ASIDE_SECONDS, 1.0)
+			_model.retarget(_on_ground(_from.lerp(_to, smoothstep(0.0, 1.0, _aside)), HAND_HEIGHT))
 		hand_moved.emit(strikes_at())
 		_break_ground()
 	_model.paint(&"flash", _flash * FLASH)
@@ -184,6 +193,7 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 	var before: ZonesGiant.Phase = _phase
 	_phase = phase
 	_length = seconds
+	_model.restless = phase != ZonesGiant.Phase.ENTERING
 	_left = seconds
 	_start = _stand
 	_start_yaw = _yaw
@@ -216,12 +226,15 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 
 ## Sta lì girato verso way, e da adesso fa quel movimento, cominciando da from secondi.
 func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
+	var jumps: bool = _stand.distance_to(at) > JUMPS
 	_stand = at
 	_yaw = _yaw_to(way)
 	if movement.begins_with(BossModel.READY):
-		# Prima del colpo la terra ricade: chi si butta di lato ha la strada libera.
+		# Prima del colpo la terra ricade: chi si butta di lato ha la strada libera. E si sa con che mano.
+		_kind = String(movement).trim_prefix(BossModel.READY).left(-1)
+		_hand = String(movement).right(1)
 		_crater.close()
-	if movement == _model.current_movement():
+	if movement == _model.current_movement() and from >= _model.position_in_movement():
 		# Lo stesso di prima: va avanti, o salta fin lì.
 		_model.advance(maxf(from - _model.position_in_movement(), 0.0))
 		return
@@ -238,7 +251,8 @@ func act(movement: StringName, from: float, at: Vector2, way: Vector2) -> void:
 	if movement == BossModel.FALL:
 		_model.reset()
 		_model.fall()
-	elif movement.begins_with(BossModel.READY):
+	elif movement.begins_with(BossModel.READY) or jumps:
+		# A uno stacco è già lì, in quella posa.
 		_model.cut_to(movement)
 	else:
 		_model.play(movement)
@@ -261,6 +275,14 @@ func slam(at: Vector2, seconds: float, hand: String, gone: float = 0.0) -> void:
 	var high: bool = _model.current_movement() == StringName(BossModel.READY + BossModel.CRUSH + hand)
 	_model.strike(BossModel.CRUSH if high else BossModel.SLAM, _on_ground(at, HAND_HEIGHT), seconds, hand)
 	_model.advance(gone)
+
+
+## La mano che sta calando viene spinta da un'altra parte: ci arriva piegando, non di colpo.
+func turn_aside(at: Vector2) -> void:
+	_from = _to
+	_to = at
+	_aside = 0.0
+	_flash = ASIDE_FLASH
 
 
 # Mentre esce: la terra si apre dove sale la prima mano, dove si pianta ognuna e dove passa il corpo.
