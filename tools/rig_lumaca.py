@@ -6,7 +6,7 @@ import numpy as np
 
 import rig_snail
 import rig_snail_eyes
-from rig_core import RES, SIDE, Part, cut, grid, smooth_shape, step, wipe
+from rig_core import RES, SIDE, Part, cut, grid, over, poly_mask, smooth_shape, step, wipe
 from rig_moves import keys
 
 NAME = "lumaca_felce_1"
@@ -42,7 +42,17 @@ BONES = [
     ("pn", "en", (83, 152), (83, 146)),
     ("lid_far", "ef", (24, 118), (24, 158)),
     ("lid_near", "en", (80, 129), (80, 175)),
+    # Portano la striscia dell'occhio vicino al suo posto (UNLIT): gate, schiacciato, annulla lo scarto.
+    ("gate", "en", (80, 129), (90, 129)),
+    ("show_white", "gate", (102, 129), (102, 175)),
+    ("show_ring", "gate", (102, 129), (102, 175)),
+    ("lid_side", "gate", (102, 129), (102, 175)),
 ]
+# Fra i due occhi il disegno ha un buchino, e il gioco ci accende il filo di luce viola: resterebbe attaccato
+# all'occhio vicino anche quando si sposta. Questa striscia dell'occhio nel disegno sta SHIFT pixel piu' in dentro,
+# dove luce non ce n'e', e i movimenti la riportano sul bordo.
+UNLIT = [(50, 143), (71, 143), (71, 184), (50, 184)]
+SHIFT = 22
 ROLES = {**rig_snail.ROLES, "hit": "guscio"}
 LEGS = []
 MARKS = (48, 95, 145, 192)
@@ -95,6 +105,17 @@ def build_parts(src):
     parts.append(leaf)
     # --- Occhi sui gambi; pupille e palpebre a parte.
     parts += rig_snail_eyes.eyes(src, BONES, BLOCK, INK, EYES, SKIN, TEAL_DARK, SKIN, SKIN_LIGHT, CREAM)
+    inside = {part.name: part for part in parts}
+    inside = (inside["en"].real[..., 3] > 0.5) | (inside["white_en"].real[..., 3] > 0.5)
+    for name, of in (("show_white", "white_en"), ("lid_side", "lid_near"), ("show_ring", "en")):
+        at = [part.name for part in parts].index(of)
+        whole = parts[at].painted() if parts[at].real is None else over(parts[at].painted(), parts[at].real)
+        side = new(name, [name]).reach(outlined=False, keeps=True)
+        # Come fondo, non come disegno vero: li' in dentro i pixel sono gia' dell'occhio, e non deve portarglieli via.
+        whole = whole.copy()
+        whole[..., 3] *= (poly_mask(UNLIT) > 0.5) & inside
+        side.under = np.roll(whole, SHIFT * RES, axis=1)
+        parts.insert(at + 1, side)
     return parts
 
 
@@ -172,4 +193,12 @@ def slam():
 def clips():
     made = rig_snail.clips(SNAIL, slam())
     made["guscio"] = made.pop("frusta")
-    return rig_snail_eyes.narrow(made, BONES, EYES)
+    for title in ("piomba", "balza"):
+        rig_snail_eyes.tread(made[title], BONES, MARKS)
+    rig_snail_eyes.narrow(made, BONES, EYES)
+    for clip in made.values():
+        t = clip["tracks"]
+        always = np.ones(len(t["lid_near.largo"]))
+        t["gate.largo"], t["show_white.lungo"], t["show_ring.lungo"] = -0.999 * always, always, always
+        t["lid_side.lungo"], t["lid_side.largo"] = np.asarray(t.get("lid_near.lungo", 0.0 * always)), t["lid_near.largo"]
+    return made

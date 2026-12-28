@@ -19,7 +19,7 @@ MID = (0, 66, 134)
 PALE = (140, 180, 246)
 SCLERA = (152, 188, 242)
 LID = (66, 104, 176)
-LID_DARK = (44, 74, 140)
+LID_DARK = (56, 90, 160)
 
 # Dal piu' lontano: linea di mezzo (attacco, due snodi, punta), mezza grossezza, colore della punta.
 TENTACLES = {
@@ -41,7 +41,8 @@ BONES = [
     ("rim3", "bell", (160, 168), (180, 212)),
     ("rim4", "bell", (184, 120), (250, 120)),
     ("eye", "bell", (111, 121), (111, 90)),
-    ("lid", "bell", (117, 70), (117, 164)),
+    ("lid", "bell", (117, 69), (117, 132)),
+    ("lid_low", "bell", (117, 168), (117, 132)),
 ]
 for _name, (_line, _, _) in TENTACLES.items():
     BONES += [(f"{_name}a", "body", _line[0], _line[1]), (f"{_name}b", f"{_name}a", _line[1], _line[2]), (f"{_name}c", f"{_name}b", _line[2], _line[3])]
@@ -81,15 +82,11 @@ def build_parts(src):
     white.take_mask(src, globe & ~iris)
     eye = Part("eye", ["eye"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
     eye.take_mask(src, iris)
-    lid = Part("lid", ["lid"], BLOCK, INK)
     # A sinistra la stella e' stretta: la palpebra arriva fin quasi al suo bordo di fuori, se no il suo orlo prende luce.
-    lid.fill(HOOD, LID_DARK)
-    lid.fill([(px, min(py, 108 + (py - 108) * 0.82)) for px, py in HOOD], LID)
-    # La riga dell'occhio chiuso: piu' in alto del bordo, se no la copre la stella.
-    lid.stroke(ellipse(117, 113, 44, 34, 30, 0.08 * np.pi, 0.92 * np.pi), 4.0, (22, 46, 100))
+    lids = rig_jelly.lids(BLOCK, INK, HOOD, (117, 118), 130, 6.0, 53, LID, LID_DARK, (22, 46, 100), (78, 122, 206))
     bell = Part("bell", ["bell", "rim1", "rim2", "rim3", "rim4", "horn1", "horn2"], BLOCK, INK).reach(outlined=False, grow=2.5)
     bell.take_mask(src, star & ~globe)
-    return parts + [white, eye, lid, bell]
+    return parts + [white, eye, *lids, bell]
 
 
 def weigh(part, w):

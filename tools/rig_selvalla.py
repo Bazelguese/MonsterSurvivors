@@ -6,6 +6,7 @@ import numpy as np
 
 import rig_snail
 import rig_snail_eyes
+from rig_moves import keys
 from rig_core import Part, segment_distance, smooth_shape, step, wipe
 from rig_snail import late
 
@@ -115,5 +116,31 @@ def plant(whip, curl, open_):
 SNAIL = rig_snail.Snail(plant, roll=(4.5, 4.5), sunk=8.0, wilt=(-78.0, -10.0, 0.55), sway=2.2)
 
 
+def collapse():
+    """Il cespo si affloscia di lato, all'indietro: prima perde la spinta, poi cede tutto insieme e batte per terra,
+    e le fronde si aprono a ventaglio una dopo l'altra: quelle dietro stese al suolo, le altre appoggiate sopra."""
+    clip = rig_snail.fall(SNAIL)
+    s, t = clip["seconds"], clip["tracks"]
+    # Quanto e' ceduto: esita, cade, rimbalza appena.
+    def down(at, wait=0.0, bounce=0.06):
+        return at * keys(s, [(0, 0), (0.1 + wait, -0.10), (0.24 + wait, 0.12), (0.46 + wait, 1.0 + bounce), (0.58 + wait, 1.0 - bounce), (0.7 + wait, 1.0), (s, 1.0)])
+    t["crown1.giro"], t["crown2.giro"] = down(-55.0), down(-40.0, 0.03)
+    t["crown1.lungo"], t["crown2.lungo"] = down(-0.48), down(-0.34, 0.03)
+    t["crown1.largo"], t["crown2.largo"] = down(0.02), down(0.04, 0.03)
+    for i, (name, (turn, long)) in enumerate(LYING.items()):
+        t[f"{name}.giro"] = down(turn, 0.06 + 0.02 * i, 0.10)
+        t[f"{name}.lungo"] = down(long, 0.06 + 0.02 * i, 0.0)
+    return clip
+
+
+# Da stesa: di quanto gira e si allunga ogni fronda, dalla piu' avanti alla piu' indietro.
+LYING = {"a": (-14.0, 0.0), "b": (-24.0, 0.0), "c": (-12.0, 0.0), "d": (19.0, 0.0), "e": (18.0, 0.0), "g": (40.0, 0.0), "h": (60.0, 0.0)}
+
+
 def clips():
-    return rig_snail_eyes.narrow(rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-44.0, 118.0), (24.0, -16.0))), BONES, EYES)
+    made = rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-44.0, 118.0), (24.0, -16.0)))
+    made["cade"] = collapse()
+    made["si_rialza"] = rig_snail.rise(made["cade"])
+    for title in ("piomba", "balza", "cade", "si_rialza"):
+        rig_snail_eyes.tread(made[title], BONES, MARKS)
+    return rig_snail_eyes.narrow(made, BONES, EYES)

@@ -16,7 +16,7 @@ INK = (0, 0, 0)
 NAVY = (59, 73, 121)
 DEEP = (24, 33, 62)
 MID = (72, 95, 150)
-LID_DARK = (46, 58, 100)
+LID_DARK = (46, 58, 101)
 PALE = (140, 166, 242)
 SCLERA = (148, 172, 248)
 
@@ -42,7 +42,8 @@ BONES = [
     ("rim3", "bell", (156, 130), (158, 166)),
     ("rim4", "bell", (182, 98), (226, 114)),
     ("eye", "bell", (101, 93), (101, 70)),
-    ("lid", "bell", (108, 46), (108, 138)),
+    ("lid", "bell", (108, 44), (108, 106)),
+    ("lid_low", "bell", (108, 142), (108, 106)),
 ]
 for _name, (_line, _, _) in TENTACLES.items():
     BONES += [(f"{_name}a", "body", _line[0], _line[1]), (f"{_name}b", f"{_name}a", _line[1], _line[2]), (f"{_name}c", f"{_name}b", _line[2], _line[3])]
@@ -87,13 +88,7 @@ def build_parts(src):
     eye = Part("eye", ["eye"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
     eye.take_mask(src, iris)
     parts.append(eye)
-    lid = Part("lid", ["lid"], BLOCK, INK)
-    lid.fill(ellipse(108, 90, 65, 50), LID_DARK)
-    lid.fill(ellipse(108, 80, 63, 44), NAVY)
-    lid.fill(ellipse(110, 62, 34, 9), MID)
-    # La riga dell'occhio chiuso: piu' in alto del bordo, se no la copre la campana.
-    lid.stroke(ellipse(108, 86, 46, 36, 30, 0.08 * np.pi, 0.92 * np.pi), 5.0, DEEP)
-    parts.append(lid)
+    parts += rig_jelly.lids(BLOCK, INK, ellipse(109, 91, 65, 51, 72), (109, 91), 102, 6.0, 56, NAVY, LID_DARK, DEEP, MID)
     bell = Part("bell", ["bell", "rim1", "rim2", "rim3", "rim4"], BLOCK, INK).reach(outlined=False, grow=2.5)
     bell.take_mask(src, (poly_mask(BELL) > 0.5) & ~hole)
     parts.append(bell)
@@ -128,10 +123,13 @@ def weigh(part, w):
         w.chain(part.bones, 3.0)
 
 
+# Stesa a terra: un ventaglio, quelli davanti lontani in avanti, quelli in mezzo verso chi guarda. t4, t5 e t11 restano sotto.
+GROUND = {
+    "t1": [(16, 170), (-14, 186), (-44, 194)], "t2": [(38, 186), (6, 202), (-24, 216)], "t3": [(70, 188), (52, 206), (36, 221)],
+    "t6": [(104, 184), (88, 199), (72, 212)], "t7": [(140, 186), (142, 204), (146, 219)], "t8": [(178, 186), (188, 202), (200, 217)],
+    "t9": [(196, 180), (216, 194), (238, 206)], "t10": [(214, 162), (246, 176), (276, 186)],
+    "t4": [(96, 170), (94, 178), (92, 186)], "t5": [(112, 170), (114, 178), (116, 186)], "t11": [(134, 170), (134, 178), (134, 186)]}
+
+
 def clips():
-    made = rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=46.0, splay=20.0)
-    for title in ("cade", "si_rialza"):
-        # A terra il tentacolo di dietro resta steso: se gira quanto gli altri si arriccia sopra l'orlo.
-        for bone in "abc":
-            made[title]["tracks"][f"t10{bone}.giro"] = 0.45 * np.asarray(made[title]["tracks"][f"t10{bone}.giro"])
-    return made
+    return rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=27.0, splay=20.0, ground=GROUND, bones=BONES)

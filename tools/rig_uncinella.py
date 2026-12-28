@@ -6,6 +6,7 @@ import numpy as np
 
 import rig_snail
 import rig_snail_eyes
+from rig_moves import keys
 from rig_core import Part, smooth_shape, step, wipe
 from rig_snail import late
 
@@ -99,7 +100,39 @@ def plant(whip, curl, open_):
 
 
 SNAIL = rig_snail.Snail(plant, roll=(5.0, 5.0), wilt=(-160.0, 30.0, 0.0), sway=3.0)
+# Da stesa la felce si piega di piu', finche' la punta si posa per terra.
+DOWN = rig_snail.Snail(plant, roll=(5.0, 5.0), wilt=(-178.0, -4.0, 0.0), sway=3.0)
+
+
+def pounce():
+    """Il balzo addosso: si raccoglie con la felce arrotolata indietro, si stende in volo tutta lunga, e all'impatto
+    la felce le passa sopra la testa e frusta giu' davanti. Preme un'altra volta, torna indietro con un saltello e si assesta."""
+    s = 1.4
+    clip = rig_snail.act(SNAIL, s, (0.3, 0.68, 0.88, 1.18),
+        eyes=[(0, 0), (0.22, -0.5), (0.3, -0.45), (0.42, 0.45), (0.58, 0.3), (0.67, -0.6), (0.9, -0.5), (1.06, 0.3), (1.24, -0.1), (s, 0)],
+        look=[(0, 0), (0.24, 14), (0.42, -34), (0.58, -22), (0.68, 26), (0.88, 18), (1.05, -14), (1.22, 5), (s, 0)],
+        lids=[(0, 0), (0.2, 0.45), (0.3, 0.45), (0.42, 0.15), (0.6, 0.3), (0.67, 1), (0.86, 0.85), (1.02, 0), (s, 0)],
+        bend=[(0, 0), (0.24, 7), (0.3, 5), (0.4, -19), (0.5, -8), (0.62, 14), (0.7, 13), (0.78, 7), (0.88, 11), (1.03, -11), (1.18, 3), (1.28, -1), (s, 0)],
+        up=[(0, 0), (0.29, 0), (0.42, 12), (0.58, 16), (0.67, 5), (0.7, 1), (0.88, 1), (1.03, 15), (1.17, 0), (s, 0)],
+        sink=[(0, 0), (0.24, 5), (0.3, 4), (0.36, 0), (1.17, 0), (1.22, 4), (1.32, 0), (s, 0)],
+        ahead=[(0, 0), (0.27, -14), (0.42, 4), (0.68, 14), (0.78, 9), (0.88, 13), (1.18, 0), (s, 0)],
+        bunch=[(0, 0), (0.24, 1.5), (0.3, 1.4), (0.42, -1.5), (0.57, -1.2), (0.7, 1.2), (0.78, 0.6), (0.88, 1.0), (1.02, -0.8), (1.2, 0.9), (1.3, -0.1), (s, 0)],
+        whip=[(0, 0), (0.24, -50), (0.3, -56), (0.42, -86), (0.55, -66), (0.65, 162), (0.75, 122), (0.86, 158), (0.93, 138), (1.07, -24), (1.22, 10), (1.32, -2), (s, 0)],
+        curl=[(0, 0), (0.24, 46), (0.32, 44), (0.46, -26), (0.56, 20), (0.66, -60), (0.76, -20), (0.87, -56), (1.05, 12), (1.24, -4), (s, 0)],
+        open_=[(0, 0), (0.26, -0.45), (0.44, 0.5), (0.68, 0.7), (0.9, 0.3), (1.15, 0), (s, 0)],
+        nod=[(0, 0), (0.26, 7), (0.42, -14), (0.58, -4), (0.69, 12), (0.88, 8), (1.05, -7), (1.2, 3), (s, 0)])
+    t = clip["tracks"]
+    t["body.lungo"] = keys(s, [(0, 0), (0.24, -0.13), (0.3, -0.11), (0.4, 0.06), (0.52, -0.04), (0.64, 0.02), (0.71, -0.14), (0.8, -0.04), (0.88, -0.1), (1.02, 0.07), (1.2, -0.08), (1.3, 0.01), (s, 0)])
+    t["body.largo"] = keys(s, [(0, 0), (0.28, -0.05), (0.44, 0.09), (0.6, 0.06), (0.7, 0.0), (s, 0)])
+    return clip
 
 
 def clips():
-    return rig_snail_eyes.narrow(rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-52.0, 158.0), (40.0, -52.0))), BONES, EYES)
+    made = rig_snail.clips(SNAIL, rig_snail.lash(SNAIL, (-52.0, 158.0), (40.0, -52.0)))
+    made["piomba"] = pounce()
+    made["cade"] = rig_snail.fall(DOWN)
+    made["si_rialza"] = rig_snail.rise(made["cade"])
+    for title, clip in made.items():
+        if not clip["loop"]:
+            rig_snail_eyes.tread(clip, BONES, MARKS)
+    return rig_snail_eyes.narrow(made, BONES, EYES)

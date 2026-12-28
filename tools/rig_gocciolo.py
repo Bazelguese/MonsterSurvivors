@@ -5,6 +5,7 @@ Si sforna con python3 tools/rig_bake.py gocciolo."""
 
 import numpy as np
 
+import rig_jelly
 import rig_moods
 
 from rig_core import Part, creep, ellipse, poly_mask, smooth_shape, step, wipe
@@ -44,7 +45,8 @@ BONES = [
     ("stalk", "foot", (138, 234), (138, 208)),
     ("body", "stalk", (138, 208), (138, 60)),
     ("eye", "body", (152, 114), (152, 90)),
-    ("lid", "body", (149, 83), (149, 158)),
+    ("lid", "body", (149, 81), (149, 130)),
+    ("lid_low", "body", (149, 161), (149, 130)),
     ("drip1", "body", (47, 158), (45, 196)),
     ("drip2", "body", (62, 190), (61, 214)),
     ("drip3", "body", (92, 188), (91, 230)),
@@ -87,11 +89,7 @@ def build_parts(src):
     white.take_mask(src, globe & ~iris)
     eye = Part("eye", ["eye"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
     eye.take_mask(src, iris)
-    lid = Part("lid", ["lid"], BLOCK, INK)
-    lid.fill(ellipse(149, 120.5, 39, 40), SHADE)
-    lid.fill(ellipse(149, 112, 38, 34), SKIN)
-    # La riga dell'occhio chiuso sta un po' piu' su del bordo, se no la copre il corpo e l'occhio sembra vuoto.
-    lid.stroke(ellipse(149, 119, 30, 30, 30, 0.1 * np.pi, 0.9 * np.pi), 4.0, NAVY)
+    lids = rig_jelly.lids(BLOCK, NAVY, ellipse(149, 120.5, 39, 40, 60), (149, 120.5), 128, 5.0, 33, SKIN, SHADE, SHADE, SHADE)
     front = [tuft(name, points) for name, (_, points) in FRONT.items()]
     body = Part("body", ["body"] + [f"drip{k}" for k in range(1, 6)], BLOCK, INK).reach(line=6.0, grow=0.0, exact=True)
     body.fill(SKULL, SIDE_SKIN)
@@ -100,7 +98,7 @@ def build_parts(src):
     body.fill([(70, 52), (80, 38), (150, 38), (155, 52)], SLATE)
     body.stroke([(74, 51.5), (150, 51.5)], 2.4, RIM)
     body.take_rest(src, DOME, back + sides + [leg, white, eye] + front)
-    return back + [leg, white, eye, lid, body] + sides + front
+    return back + [leg, white, eye, *lids, body] + sides + front
 
 
 def weigh(part, w):
@@ -275,7 +273,7 @@ def fall():
     """Il gambo cede e lui si scioglie a terra come una pozza, coi ciuffi giu'. L'ultima posa resta."""
     s = 1.0
     clip = act(s, (0.35,), [(0, 0), (0.08, 0.8), (0.35, -1.9), (0.45, -1.3), (0.56, -1.85), (0.68, -1.7), (1.0, -1.8)], [(0, 0), (0.08, -15), (0.3, 3), (0.42, 4), (0.56, 1), (0.7, 3), (1.0, 3)], [(0, 0), (1.0, 0)],
-               [(0, 0), (0.1, -14), (0.36, 10), (0.5, 70), (0.64, 46), (0.78, 58), (1.0, 56)], [(0, 0), (0.05, 0.9), (0.2, 0.4), (0.42, 0.6), (0.66, 0.74), (1.0, 0.72)], ahead=[(0, 0), (0.08, -5), (0.35, 2), (1.0, 2)], eye_x=[(0, 0), (0.06, -6), (0.2, 3), (0.5, 0), (1.0, 0)])
+               [(0, 0), (0.1, -14), (0.36, 10), (0.5, 70), (0.64, 46), (0.78, 58), (1.0, 56)], [(0, 0), (0.05, 0.9), (0.2, 0.4), (0.42, 0.6), (0.66, 1.0), (1.0, 1.0)], ahead=[(0, 0), (0.08, -5), (0.35, 2), (1.0, 2)], eye_x=[(0, 0), (0.06, -6), (0.2, 3), (0.5, 0), (1.0, 0)])
     t = clip["tracks"]
     melt = keys(s, [(0, 0), (0.14, 0), (0.36, 1.0), (0.46, 0.7), (0.58, 1.08), (0.72, 0.97), (1.0, 1.0)])
     t["body.lungo"], t["body.largo"] = t["body.lungo"] - 0.24 * melt, t["body.largo"] + 0.04 * melt
@@ -298,5 +296,5 @@ def rise(lying):
 
 def clips():
     lying = fall()
-    return afloat({"fermo": idle(), "saltella": bounce(), "galoppa": bounce(0.4, 0.13, 58.0, 52.0), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
-            "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.polyp(act)})
+    return rig_jelly.pair(afloat({"fermo": idle(), "saltella": bounce(), "galoppa": bounce(0.4, 0.13, 58.0, 52.0), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
+            "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.polyp(act)}), "body")
