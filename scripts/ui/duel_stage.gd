@@ -35,6 +35,8 @@ signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: floa
 ## Prima e dopo il disegno di un colpo del boss: va visto allo specchio, perché i disegni
 ## nascono per colpire da sinistra a destra.
 signal mirror_changed(mirrored: bool)
+## I disegni chiesti da qui in poi stanno più in alto (o in basso) di così: i colpi dei frutti.
+signal hits_raised(height: float)
 ## Un colpo è arrivato sul boss: stessi argomenti di enemies_hit dell'orda.
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Un lampo su tutto lo schermo (al massimo uno ogni flash_gap secondi): quanto
@@ -813,6 +815,11 @@ func on_support_aimed(target: int) -> void:
 	_acts.aim_support(target - 1)
 
 
+## Da collegare al segnale base_look_told del duello: come i frutti cambiano il suo attacco base.
+func on_base_look_told(_fighter: int, look: FruitRecipe) -> void:
+	_acts.dress_base(look)
+
+
 ## Da collegare al segnale action_confirmed del duello: il domatore dà
 ## l'ordine, il mostro si carica e la sua coreografia parte.
 func on_action_confirmed(fighter: int, choice: int, element: TypeData, _hits_boss: bool) -> void:
@@ -1429,12 +1436,16 @@ func show_trap(sheet: VfxSheet, aside: float, color: Color) -> void:
 
 ## Il colpo disegnato per il duello, addosso al boss e in scala con lui (a terra
 ## è più basso, e il disegno anche); scaling lo
-## allarga, aside lo sposta di lato lungo lo schermo.
-func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0) -> void:
+## allarga, aside lo sposta di lato lungo lo schermo, rise lo alza.
+func show_hit(sheet: VfxSheet, color: Color, scaling: float = 1.0, aside: float = 0.0, rise: float = 0.0) -> void:
 	var toward: Vector3 = Vector3(_basis.z.x, 0.0, _basis.z.z).normalized()
 	var at: Vector2 = _flat(_alarm.place() + toward * _numbers.hit_ahead + _basis.x * aside)
-	var size: float = _boss.side * _numbers.hit_size_share * scaling * lerpf(_boss.rest_squash.y, 1.0, 0.35)
-	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, size, color, TechniqueData.Vfx.AUTO, sheet)
+	var low: float = lerpf(_boss.rest_squash.y, 1.0, 0.35)
+	if rise != 0.0:
+		hits_raised.emit(rise * low)
+	area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, _boss.side * _numbers.hit_size_share * scaling * low, color, TechniqueData.Vfx.AUTO, sheet)
+	if rise != 0.0:
+		hits_raised.emit(0.0)
 
 
 ## Un disegno in piedi in un punto del campo, grande size, un passo verso la camera.

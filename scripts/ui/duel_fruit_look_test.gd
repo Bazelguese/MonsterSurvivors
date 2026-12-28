@@ -11,6 +11,8 @@ const LEAD_SLACK: float = 0.04
 var _crew: PackedStringArray = ["furetto_mascherato"]
 var _eaten: Array[PackedStringArray] = []
 var _bright: bool = false
+## Di quanto erano alzati i colpi disegnati.
+var _rises: Array[float] = []
 
 
 func _ready() -> void:
@@ -28,6 +30,9 @@ func _ready() -> void:
 			return
 	if _part("colpo"):
 		await _check_hit()
+	if _part("frutti"):
+		await _check_fruits()
+		await _check_pairs()
 	print("Il colpo dell'attacco base: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -45,6 +50,9 @@ func _squad(count: int, move: TechniqueData) -> DuelSetup:
 	for i: int in count:
 		var fighter: DuelFighter = setup.fighters[i]
 		fighter.monster = load("res://data/monsters/%s.tres" % _crew[i % _crew.size()])
+		# Elenchi nuovi: quelli copiati sono ancora di SQUAD.
+		fighter.fruits = [] as Array[FruitData]
+		fighter.ripe = [] as Array[FruitData]
 		for what: String in _eaten[i] if i < _eaten.size() else PackedStringArray():
 			var fruit: FruitData = load("res://data/fruits/%s.tres" % what.trim_suffix("*"))
 			fighter.fruits.append(fruit)
@@ -56,11 +64,19 @@ func _squad(count: int, move: TechniqueData) -> DuelSetup:
 # Un attacco base del primo mostro; risponde quanto è durato.
 func _attack() -> float:
 	_events.clear()
+	_rises.clear()
+	if not _stage.hits_raised.is_connected(_note_rise):
+		_stage.hits_raised.connect(_note_rise)
 	_bright = false
 	var from: float = _clock
 	_duel.on_action_chosen(0)
 	await _wait_for("action_resolved")
 	return from
+
+
+func _note_rise(height: float) -> void:
+	if height != 0.0:
+		_rises.append(height)
 
 
 func _drawn(sheet: VfxSheet) -> Array[Array]:
@@ -108,6 +124,91 @@ func _check_hit() -> void:
 	await _pause(0.1)
 	_check("spento: niente disegno e il lampo di prima", _count("area_shown") == 0 and _bright)
 	DuelStage.DEFAULT_CONFIG.set(&"base_hits", true)
+
+
+# --- I frutti lo cambiano ---
+
+# Un attacco base di chi ha mangiato questi frutti; i disegni che si sono visti (nell'ordine) e il boss.
+func _strike(who: String, eaten: String, wounded: bool = false) -> Array[Array]:
+	_crew = [who]
+	_eaten = [eaten.split("+", false)]
+	await _open(1, null)
+	if wounded:
+		var life: PackedFloat32Array = _duel._life.duplicate()
+		life[0] *= 0.5
+		_duel._life = life
+	var from: float = await _attack()
+	await _wait_for("turn_changed")
+	_check("%s con %s: la scena sta in %.1f s" % [who, eaten, BASE_MAX], _clock - from <= BASE_MAX + FRAME, "%.2f" % (_clock - from))
+	var shot: BaseShotData = _duel._setup.fighters[0].monster.base_shot
+	return _drawn(shot.duel_sheet) + _drawn(shot.duel_beam)
+
+
+func _spots(drawn: Array[Array]) -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for event: Array in drawn:
+		spots.append(event[2][1])
+	return spots
+
+
+func _check_fruits() -> void:
+	var config: DuelStageConfig = DuelStage.DEFAULT_CONFIG
+	var who: String = "furetto_mascherato"
+	var fire: Color = (load("res://data/types/fire.tres") as TypeData).color
+	var plain: Array[Array] = await _strike(who, "")
+	_check("senza frutti: un colpo", plain.size() == 1)
+	var size: float = plain[0][2][3]
+	for case: Array in [["doppianana", 2], ["doppianana*", 4]]:
+		var drawn: Array[Array] = await _strike(who, case[0])
+		_check("%s: %d colpi" % case, drawn.size() == case[1], str(drawn.size()))
+		var spots: Array[Vector2] = _spots(drawn)
+		var across: Array = spots.map(func(at: Vector2) -> float: return Vector3(at.x, 0.0, at.y).dot(_stage.get("_basis").x))
+		across.sort()
+		for k: int in range(1, across.size()):
+			_check("%s: affiancati a un passo" % case[0], absf(across[k] - across[k - 1] - config.fruit_copy_step * _stage.boss_figure().side) < 0.05, str(across))
+	var big: Array[Array] = await _strike(who, "cocomerone")
+	var sunk: float = _rises[0] if _rises.size() == 1 else 0.0
+	var chest: float = config.fruit_chest * _stage.boss_figure().side
+	_check("Cocomerone: cresce attorno al petto, non dai piedi", absf(sunk + (big[0][2][3] / size - 1.0) * chest) < 0.05, str(sunk))
+	var ripe: Array[Array] = await _strike(who, "cocomerone*")
+	var hurt: Array[Array] = await _strike(who, "cocomerone", true)
+	_check("Cocomerone: enorme, maturo ancora di più, normale da ferito", big[0][2][3] > size * 1.35 and ripe[0][2][3] > big[0][2][3] * 1.1 and ripe[0][2][3] <= size * config.fruit_size_max + 0.01 and is_equal_approx(hurt[0][2][3], size), "%s" % [[size, big[0][2][3], ripe[0][2][3], hurt[0][2][3]]])
+	var red: Array[Array] = await _strike("medusa_ciclope", "pomodorosso")
+	_check("Pomodorosso: la medusa colpisce col fuoco", red.size() == 1 and red[0][2][4] == fire)
+	var ray: Array[Array] = await _strike(who, "susinferno")
+	_check("Susinferno: è il raggio", ray.size() == 1 and ray[0][2][6] == _duel._setup.fighters[0].monster.base_shot.duel_beam)
+	await _strike(who, "susinferno+doppianana")
+	_check("due raggi: uno sopra l'altro", _rises.size() == 2 and _rises[0] * _rises[1] < 0.0, str(_rises))
+	await _strike("talpa_geode", "cocomerone+doppianana")
+	_check("gli spuntoni partono sempre da terra", _rises.is_empty(), str(_rises))
+	var all: Array[Array] = await _strike("medusa_ciclope", "doppianana+cocomerone+pomodorosso")
+	_check("tre frutti: due colpi enormi e di fuoco", all.size() == 2 and all.all(func(event: Array) -> bool: return event[2][3] > size * 1.35 and event[2][4] == fire), str(all.size()))
+	# Quello oltre i posti dorme.
+	var over: Array[Array] = await _strike(who, "pomodorosso+uvalanga+fichiodi+doppianana")
+	_check("un frutto oltre i posti non conta", over.size() == 1)
+	# L'attacco regalato ha i frutti, il contrattacco no.
+	_eaten = [PackedStringArray(["doppianana"])]
+	await _open(1, null)
+	var sheet: VfxSheet = _duel._setup.fighters[0].monster.base_shot.duel_sheet
+	_duel._confirm(0, _duel._base_attack.bind(true))
+	await _wait_for("action_resolved")
+	await _pause(0.3)
+	_check("attacco base regalato: due colpi", _drawn(sheet).size() == 2)
+	_events.clear()
+	_duel.counter_incoming.emit(0, _duel._setup.fighters[0].monster.primary_type)
+	_duel.counter_resolved.emit(0, _duel._setup.fighters[0].monster.primary_type, 5, 0)
+	await _pause(0.3)
+	_check("contrattacco: resta com'è", _drawn(sheet).is_empty())
+
+
+# Ogni coppia di frutti, normali e maturi, su un colpo che vola e uno che esce da terra.
+func _check_pairs() -> void:
+	var fruits: Array = (load("res://data/config/fruits.tres") as FruitConfig).fruits.map(func(one: FruitData) -> String: return one.resource_path.get_file().get_basename())
+	for who: String in ["furetto_mascherato", "talpa_geode"]:
+		for a: int in fruits.size():
+			for b: int in range(a, fruits.size()):
+				var drawn: Array[Array] = await _strike(who, fruits[a] + "*" if a == b else "%s+%s" % [fruits[a], fruits[b]])
+				_check("%s con %s e %s: si vede" % [who, fruits[a], fruits[b]], not drawn.is_empty())
 
 
 # --- Le foto ---

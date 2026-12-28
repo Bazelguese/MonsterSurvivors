@@ -63,6 +63,16 @@ func bonus(i: int) -> float:
 	return sum
 
 
+## Com'è il suo attacco base adesso, per chi lo disegna: la stessa somma dell'orda (null = nessun
+## frutto sveglio). Il colpo è enorme solo quando vale di più, cioè a vita piena.
+func look(i: int) -> FruitRecipe:
+	var eaten: Array[FruitRecipe.Eaten] = []
+	for fruit: FruitData in _awake(i):
+		if fruit.duel != Duel.FULL_LIFE or _is_whole(i):
+			eaten.append(FruitRecipe.Eaten.new(fruit, duel._setup.fighters[i].ripe.has(fruit)))
+	return FruitRecipe.make(eaten, duel._setup.fighters[i].monster.base_shot) if not eaten.is_empty() else null
+
+
 ## Cosa farà il suo attacco base, per la carta.
 func note(i: int) -> String:
 	var parts: PackedStringArray = PackedStringArray()

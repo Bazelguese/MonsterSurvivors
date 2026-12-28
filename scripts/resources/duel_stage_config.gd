@@ -365,6 +365,21 @@ const FRAME_SIDE: float = 1.35
 @export var pound_shake: float = 0.35
 @export var pound_jounce: Vector2 = Vector2(0.45, 0.24)
 
+@export_group("Frutti")
+## I colpi in più della Doppianana: quanto distano di lato e in alto (parti dell'altezza del boss), e
+## dopo quanto parte ognuno. Un raggio di lato non si vedrebbe: ognuno sta sopra al vicino.
+@export var fruit_copy_step: float = 0.15
+@export var fruit_copy_rise: float = 0.09
+@export var fruit_beam_rise: float = 0.15
+@export var fruit_copy_delay: float = 0.05
+## A che altezza è il petto nei disegni (parte dell'altezza del boss): un colpo più grande cresce
+## attorno a lì, non dai piedi.
+@export var fruit_chest: float = 0.54
+## Quanto si vede della grandezza del Cocomerone, e il più che un colpo può crescere: poco dopo gli
+## occhi del boss devono tornare a vedersi.
+@export var fruit_size_share: float = 0.5
+@export var fruit_size_max: float = 1.8
+
 @export_group("La presa")
 ## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna
 ## indietro e quanto ci mette.

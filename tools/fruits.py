@@ -136,6 +136,8 @@ def shot_file(name: str) -> str:
     text += rows(ints_kept(SHOTS[name] | jumps_of(name)))
     text += 'duel_sheet = ExtResource("4")\nduel_beam = ExtResource("5")\n'
     text += f"duel_reaction = {REACTIONS.index(reaction)}\n"
+    if drawn.ROOTED:
+        text += "duel_rooted = true\n"
     if drawn.BEATS:
         text += f"duel_beats = PackedFloat32Array({', '.join(map(str, drawn.BEATS))})\n"
     return text + f"duel_beam_beats = PackedFloat32Array({', '.join(map(str, BaseBeam.BEATS))})\n"

@@ -31,6 +31,8 @@ var _strikes: bool = false
 var _hit: DuelMoveData
 ## Il colpo dell'attacco base in corso (null = la corsa e il lampo bianco).
 var _base_hit: DuelMoveData
+## Come lo cambiano i frutti di chi attacca (null = nessun frutto).
+var _look: FruitRecipe
 ## Su chi va una mossa di sostegno (-1 = il domatore), e il bersaglio scelto.
 var _receivers: PackedInt32Array = PackedInt32Array()
 var _aimed: int = NOBODY
@@ -72,6 +74,11 @@ func receivers() -> PackedInt32Array:
 ## Il bersaglio scelto per scudi, cure e protezioni (-1 = il domatore).
 func aim_support(who: int) -> void:
 	_aimed = who
+
+
+## Come sarà il prossimo attacco base (null = senza frutti).
+func dress_base(look: FruitRecipe) -> void:
+	_look = look
 
 
 ## Nessuno sta agendo.
@@ -151,7 +158,9 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 		_base_hit = _base_hit_of(fighter)
 		hit = _base_hit.hit_sheet if _base_hit != null else null
 		lead = config.lead_of_sheet(hit)
-	if hit != null and not DuelMoveData.strikes_later(move):
+	if _is_base and hit != null:
+		_show_base(hit, color, maxf(_numbers.impact() - lead, 0.0))
+	elif hit != null and not DuelMoveData.strikes_later(move):
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
 	elif move != null and DuelMoveData.strikes_later(move) and _lay_of(move) != null:
 		lead = config.lead_of_sheet(_lay_of(move))
@@ -164,7 +173,26 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 # Il colpo disegnato del suo attacco base, o null.
 func _base_hit_of(fighter: int) -> DuelMoveData:
 	var shot: BaseShotData = stage.base_shot_of(fighter)
-	return shot.duel_hit() if shot != null else null
+	return shot.duel_hit(_look != null and _look.beam) if shot != null else null
+
+
+# Il colpo dell'attacco base, come lo cambiano i frutti: quanti, quanto grandi, di che colore.
+func _show_base(hit: VfxSheet, color: Color, delay: float) -> void:
+	if _look == null:
+		stage.later(delay, stage.show_hit.bind(hit, color))
+		return
+	var config: DuelStageConfig = stage.numbers()
+	var size: float = minf(1.0 + (_look.size - 1.0) * config.fruit_size_share, config.fruit_size_max)
+	var rooted: bool = _look.shot.duel_rooted
+	var tall: float = stage.boss_figure().side
+	# Cresce attorno al petto del boss, se no gli passerebbe sopra la testa.
+	var sinks: float = 0.0 if rooted else (1.0 - size) * config.fruit_chest
+	for k: int in _look.copies:
+		var lane: float = FruitRecipe.lane(k, _look.copies)
+		var tint: TypeData = _look.tint(k)
+		var aside: float = 0.0 if _look.beam and not rooted else lane * config.fruit_copy_step
+		var rise: float = 0.0 if rooted else -lane * (config.fruit_beam_rise if _look.beam else config.fruit_copy_rise)
+		stage.later(delay + k * config.fruit_copy_delay, stage.show_hit.bind(hit, tint.color if tint != null else color, size, aside * tall, (rise + sinks) * tall))
 
 
 # Il disegno del lancio di una mossa che scoppia dopo, o null.

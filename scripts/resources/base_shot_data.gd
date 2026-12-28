@@ -57,6 +57,8 @@ extends Resource
 @export var duel_reaction: DuelMoveData.Reaction = DuelMoveData.Reaction.PUSH
 @export var duel_beats: PackedFloat32Array = PackedFloat32Array()
 @export var duel_beam_beats: PackedFloat32Array = PackedFloat32Array()
+## Esce da terra (gli spuntoni): più grande cresce dai piedi, e i colpi in più stanno di lato.
+@export var duel_rooted: bool = false
 
 ## Per il regista del duello: il colpo (o il raggio) come se fosse quello di una mossa.
 func duel_hit(beam: bool = false) -> DuelMoveData:

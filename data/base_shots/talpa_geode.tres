@@ -25,4 +25,5 @@ beam_stands = true
 duel_sheet = ExtResource("4")
 duel_beam = ExtResource("5")
 duel_reaction = 5
+duel_rooted = true
 duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)

@@ -98,6 +98,8 @@ signal support_aimed(target: int)
 ## Regia (G2): il mostro fighter ha scelto la voce choice e l'ha pagata; il
 ## colpo parte appena la scena è libera (subito, se nessuno si dichiara occupato).
 signal action_confirmed(fighter: int, choice: int, element: TypeData, hits_boss: bool)
+## Subito prima di action_confirmed di un attacco base: com'è coi frutti mangiati (null = nessuno).
+signal base_look_told(fighter: int, look: FruitRecipe)
 ## Regia (G4): parte da solo un gruppo di effetti (creature, bruciatura, mosse
 ## che restano; colpi che tornano e cure): si vedono insieme, poi si va avanti.
 signal lone_moment_started
@@ -951,6 +953,8 @@ func _confirm(choice: int, then: Callable, target: int = -1) -> void:
 	var hits_now: bool = _choice_hits_boss(fighter, choice) and not (data != null and data.delayed)
 	if target >= 0:
 		support_aimed.emit(target)
+	if choice == 0:
+		base_look_told.emit(_actor, _fruits.look(_actor))
 	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
 	if hits_now and data != null and data.effect_of(DuelMoveEffect.Kind.TICK_NOW) != null:
 		_announce_strikes(_moves.wounds(), wounds_incoming)

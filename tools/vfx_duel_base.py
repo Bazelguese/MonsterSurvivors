@@ -23,6 +23,7 @@ class Base(Hit):
     SECONDS = 0.5
     BITE = 0.1
     FADE = 0.18
+    ROOTED = False  # esce da terra
 
 
 class StabHit(Base):
@@ -116,6 +117,7 @@ class SpikeHit(Base):
 
     PREVIEW = "earth"
     SECONDS = 0.6
+    ROOTED = True
 
     def draw(self, frame):
         u, alpha = self.after(), 1.0 - clamp01((self.t - 0.46) / 0.12)
@@ -251,14 +253,16 @@ class BaseBeam(Base):
     SECONDS = 0.7
     BITE = 0.08
     BEATS = (0.14, 0.28, 0.42)
-    FROM, TO = -84.0, 12.0
+    FROM, TO = -68.0, 12.0
 
     def lit(self, frame):
         """Fin dove e' arrivato, e quanto e' largo adesso (0-1)."""
         head = self.FROM + (self.TO - self.FROM) * clamp01(self.t / self.BITE)
-        # La coda si assottiglia: parte dalla bocca del mostro.
-        start = np.clip((frame.px - self.FROM) / 14.0, 0.0, 1.0) ** 0.5
-        return (frame.px >= self.FROM) & (frame.px <= head) & (np.abs(frame.py - CHEST) <= 24.0 * start), 1.0 - clamp01((self.t - self.SECONDS + 0.14) / 0.12)
+        return (frame.px >= self.FROM) & (frame.px <= head), 1.0 - clamp01((self.t - self.SECONDS + 0.14) / 0.12)
+
+    def tail(self, frame):
+        """La coda si affila: il raggio arriva dalla squadra, non comincia a mezz'aria con un taglio."""
+        return np.clip((frame.px - self.FROM) / 46.0, 0.0, 1.0) ** 0.6
 
     def tip(self, frame):
         for late in (0.0,) + self.BEATS:
@@ -278,7 +282,7 @@ class RayHit(BaseBeam):
     def draw(self, frame):
         inside, left = self.lit(frame)
         along = frame.px / 13.0 - self.t * 26.0
-        half = self.WIDE * left + (1.5 * np.sin(along * 2.0) + np.sin(along * 3.3 + 1.0)) * left
+        half = (self.WIDE + 1.5 * np.sin(along * 2.0) + np.sin(along * 3.3 + 1.0)) * left * self.tail(frame)
         for share, step in ((1.0, 2), (0.76, 4), (0.5, 6), (0.24, 7)):
             frame.fill(inside & (np.abs(frame.py - CHEST) <= half * share), step)
         frame.glow(self.TO, CHEST, 26.0, 0.4 * left)
@@ -295,7 +299,7 @@ class JetHit(RayHit):
         super().draw(frame)
         inside, left = self.lit(frame)
         for k in range(3):
-            swirl = CHEST + 7.0 * np.sin(frame.px / 9.0 - self.t * 30.0 + k * 2.1)
+            swirl = CHEST + 7.0 * self.tail(frame) * np.sin(frame.px / 9.0 - self.t * 30.0 + k * 2.1)
             frame.fill(inside & (np.abs(frame.py - swirl) <= 0.9 * left), 7)
         for k in range(6):
             a = k * 1.05 + self.t * 9.0
@@ -310,11 +314,11 @@ class GaleHit(BaseBeam):
     def draw(self, frame):
         inside, left = self.lit(frame)
         for half, step in ((3.4, 3), (2.0, 5), (0.9, 7)):
-            frame.fill(inside & (np.abs(frame.py - CHEST) <= half * left), step)
+            frame.fill(inside & (np.abs(frame.py - CHEST) <= half * left * self.tail(frame)), step)
         for k in range(5):
             x = self.FROM + ((k * 20.0 + self.t * 190.0) % (self.TO - self.FROM))
             dist = np.hypot((frame.px - x) / 0.42, frame.py - CHEST)
-            frame.fill(inside & (np.abs(dist - 9.0) <= 1.3 * left), 5)
+            frame.fill(inside & (np.abs(dist - 9.0 * clamp01((x - self.FROM) / 46.0)) <= 1.3 * left), 5)
         self.tip(frame)
 
 
@@ -326,7 +330,7 @@ class CrestHit(BaseBeam):
     def draw(self, frame):
         left = 1.0 - clamp01((self.t - self.SECONDS + 0.2) / 0.18) ** 2
         for k in range(8):
-            x = -76.0 + k * 11.5
+            x = -62.0 + k * 9.5
             grown = ease_out(clamp01((self.t - k * 0.009) / 0.06))
             high = (17.0 + k * 5.0 + 3.0 * math.sin(self.t * 34.0 + k * 1.9)) * grown * left
             crag(frame, x, 6 + (k % 2) * 2, high, 15.0 + k * 0.7, 5.0)
@@ -346,15 +350,16 @@ class TendrilHit(BaseBeam):
         inside, left = self.lit(frame)
         turn = frame.px / 10.0 - self.t * 20.0
         for shift, dark, light in ((math.pi, 1, 3), (0.0, 3, 5)):
-            far = np.abs(frame.py - CHEST - 6.0 * left * np.sin(turn + shift))
+            far = np.abs(frame.py - CHEST - 6.0 * left * self.tail(frame) * np.sin(turn + shift)) / np.maximum(self.tail(frame), 0.05)
             frame.fill(inside & (far <= 4.0 * left), dark)
             frame.fill(inside & (far <= 2.4 * left), light)
             frame.fill(inside & (far <= 0.8 * left), light + 1)
         for k in range(9):
             x = self.FROM + ((k * 11.0 + self.t * 200.0) % (self.TO - self.FROM))
             way = 1.0 if k % 2 else -1.0
-            if self.t > self.BITE:
-                frame.tri(x - 3, CHEST + way * 6 * left, x + 3, CHEST + way * 6 * left, x + 3, CHEST + way * (6 + 9 * left), 7)
+            grown = left * clamp01((x - self.FROM) / 46.0)
+            if self.t > self.BITE and grown > 0.1:
+                frame.tri(x - 3, CHEST + way * 6 * grown, x + 3, CHEST + way * 6 * grown, x + 3, CHEST + way * (6 + 9 * grown), 7)
         self.tip(frame)
 
 
@@ -369,7 +374,7 @@ class ArcHit(BaseBeam):
         head = self.FROM + (self.TO - self.FROM) * clamp01(self.t / self.BITE)
         if head > self.FROM + 6.0:
             for n, thick in ((0, 3.2), (1, 1.6)):
-                lightning(frame, 80 + shape * 3 + n, self.FROM, CHEST + 8 - n * 5, head, CHEST, 8.0 + n * 5.0, 9, thick * left)
+                lightning(frame, 80 + shape * 3 + n, self.FROM, CHEST, head, CHEST, 8.0 + n * 5.0, 9, thick * left)
         if self.t > self.BITE:
             for k in range(3):
                 a = k * 2.1 + shape * 1.3
@@ -399,10 +404,13 @@ class FrenzyHit(BaseBeam):
     def draw(self, frame):
         inside, left = self.lit(frame)
         high = np.abs(frame.py - CHEST) / 22.0
-        thin = np.clip(1.0 - high ** 2, 0.0, 1.0)
         for k in range(9):
             back = self.FROM + k * 17.0 + (self.t * 210.0) % 17.0 - 11.0 * high ** 2 - frame.px
-            there = inside & (high <= 1.0) & (back >= 0.0)
+            # Le prime sono piccole: crescono correndo verso il boss.
+            size = 0.25 + 0.75 * clamp01((k * 17.0 + (self.t * 210.0) % 17.0) / 60.0)
+            tall = np.abs(frame.py - CHEST) / (22.0 * size)
+            thin = np.clip(1.0 - tall ** 2, 0.0, 1.0) * size
+            there = inside & (tall <= 1.0) & (back >= 0.0)
             for wide, step in ((8.0, 1), (5.0, 3), (3.2, 5), (1.4, 7)):
                 frame.fill(there & (back <= wide * thin * left), step)
         self.tip(frame)
