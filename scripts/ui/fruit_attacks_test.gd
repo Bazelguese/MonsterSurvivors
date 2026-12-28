@@ -802,7 +802,7 @@ func _test_tutte() -> void:
 					most = _flying.active_count()
 					worst = names
 			var hurt: int = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size()
-			var flies: bool = names.any(func(name: String) -> bool: return not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.STATE])
+			var flies: bool = names.any(func(name: String) -> bool: return not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.TOUCH, FruitData.Part.STATE])
 			if hurt == 0 or (drawn[0] == 0 and flies):
 				bad.append("%s: colpiti %d, disegnati %d" % [names, hurt, drawn[0]])
 			if _flying._sim_speed == 0.0:
@@ -850,7 +850,11 @@ func _grown(stage: int) -> void:
 		_squad._world_positions[monster] = Vector2.ZERO
 
 
-# Uno, tutte le coppie, e una terna su tre (--seed=1..3 dice quali).
+## Lasciano uno stato e basta: nelle terne vale per tutti il Pomodorosso.
+const ONLY_STATES: PackedStringArray = ["languria", "fiacco_india", "albiscossa", "limalimone", "melamarcia"]
+
+
+# Uno, tutte le coppie, e una terna su sei (--seed=1..3 dice quali).
 func _groups() -> Array[Array]:
 	var seed_of: int = 1
 	for arg: String in OS.get_cmdline_user_args():
@@ -863,7 +867,7 @@ func _groups() -> Array[Array]:
 		for b: int in range(a + 1, names.size()):
 			made.append([names[a], names[b]])
 			for c: int in range(b + 1, names.size()):
-				if (a + b + c) % 3 == seed_of % 3:
+				if (a + b + c) % 6 == seed_of % 6 and not [names[a], names[b], names[c]].any(func(name: String) -> bool: return ONLY_STATES.has(name)):
 					made.append([names[a], names[b], names[c]])
 	# Le due strade valgono nell'ordine in cui si mangiano.
 	for group: Array in made.duplicate():
