@@ -6446,3 +6446,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovati e corretti: l'opzione "Avvisi" finiva fuori dallo schermo; un avviso si apriva vuoto per un attimo; "Liv. N!" e il nome di chi si è evoluto avevano ancora il carattere di Godot; gli elementi di un ostacolo potevano finire sotto un avviso.
 - Errore mio nelle prove dei passi S2-S6: davo alla partita automatica i numeri al posto dei nomi (`--class=1`), e lei giocava sempre con lo Specialista. Ora un nome sbagliato la ferma.
 - Aperto: il giudizio di Davide sul piano intero; gli fps sul suo PC; se scrivere lo smalto in `docs/DESIGN.md`; il guardaroba e il titolo, ancora nella veste di prima.
+
+## 2026-12-28 — I frutti che cambiano l'attacco base (solo progetto)
+
+- Idea di Davide: frutti dai nomi buffi che danno effetti all'attacco base, uno nel duello e uno nell'orda (esempi suoi: Doppianana, Pomodorosso). Sono un'altra famiglia rispetto a quelli delle MT.
+- Deciso da lui: li mangia chiunque; un mostro ne tiene 2, poi 3, poi 3 secondo lo stadio, uguale per tutti e fuori dai 500 punti finché non farà il bilanciamento; si trovano solo sugli alberi.
+- Scritto il progetto, `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`: nove frutti (sette proposti da Claude), otto alberi a partita, passi F1-F5. Nel gioco non c'è niente.
+- Aperto: il suo ok sul progetto. `docs/DESIGN.md` non è toccato: ci va l'eccezione "i frutti possono dare stati" quando approva.
