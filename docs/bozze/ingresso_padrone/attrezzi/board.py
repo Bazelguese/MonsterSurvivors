@@ -3,18 +3,18 @@ S="/tmp/claude-0/s/030121839073/scratchpad/padrone/"; R="/home/user/MonsterSurvi
 T=S+"g.ttf"
 W,H,G,C=1100,619,28,118
 cells=[
-("Qualcuno","In fondo, fra i corrotti, c'è una persona. Mani dietro la schiena. Aspetta."),
-("«Vieni qui»","Si china e tende la mano, come si chiama un cane. Il domatore non si muove."),
-("Il buio","Una nuvola copre la luna. Quando si accendono gli occhi, è molto più vicino."),
-("Non sono piedi","Torna la luce. È qui, e quelle non sono gambe da persona."),
-("Non finisce mai","La camera sale lungo il corpo, e il corpo continua. In cima, due occhi rossi."),
-("Si china","Come si guarda un cane che non ha obbedito. Le mani restano dietro la schiena."),
-("Il muso","La testa scende ancora, fino a lui. Lo annusa. Il domatore non arretra."),
-("La faccia","È la faccia di un uomo, ed è ferma. Gli occhi dentro no. Lui se la liscia."),
-("«Giù!»","Di colpo è dritto, la mano alzata. È l'ordine che davano a lui. Sta per cadere."),
-("L'ordine, il tuo","Il domatore non sta giù: stende il braccio. E il suo mostro obbedisce."),
-("Deviato","Il mostro gli prende la mano in volo. Per un attimo è una bestia bastonata."),
-("Il nome","Si ricompone. Le mani tornano dietro la schiena, come se niente fosse.")]
+("Qualcuno","In fondo, fra i corrotti, c'è qualcuno. Non si muove."),
+("Più vicino","La luna si spegne per un attimo. Quando torna, è più vicino. Fermo, uguale."),
+("Il buio","Si spegne ancora. Stavolta si accendono due occhi, e sono qui davanti."),
+("Non sono piedi","Torna la luce. I corrotti sono spariti. Quelle non sono gambe da persona."),
+("Non finisce mai","La camera sale lungo il corpo, e il corpo continua. In cima, gli occhi."),
+("Si china","Senza un rumore, le mani dietro la schiena. Il domatore non arretra."),
+("Il muso","La testa scende fino a lui. Lo annusa, a lungo."),
+("La faccia","È la faccia di un uomo, ed è ferma. Gli occhi dentro si muovono. Se la liscia."),
+("Non c'è più","Buio. Poi la luna torna, e davanti non c'è più niente. Silenzio."),
+("Dietro","È alle sue spalle. Il domatore se ne accorge dal respiro. Non si volta subito."),
+("Il colpo","All'improvviso, senza preavviso. Il suo mostro gli prende la mano in volo."),
+("Il nome","Buio. È di nuovo laggiù, fermo, le mani dietro la schiena. Com'era all'inizio.")]
 rows=6; im=Image.new("RGB",(W*2+G*3,150+rows*(H+C+G)),(12,12,13)); d=ImageDraw.Draw(im)
 ft=ImageFont.truetype(T,76); d.text((G,20),"L'ingresso del Padrone",font=ft,fill=(238,228,205))
 d.text((G+d.textlength("L'ingresso del Padrone",font=ft)+30,60),"solo paura, circa 45 secondi, INVIO salta",font=ImageFont.truetype(R+"SemiBold.ttf",34),fill=(165,158,145))

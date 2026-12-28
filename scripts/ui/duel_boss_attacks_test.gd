@@ -785,6 +785,7 @@ const MIMICS: Array[String] = ["fire/flare", "body/flurry", "body/rend", "earth/
 # il boss comincia a guardarlo.
 func _reach_mimic(k: int, count: int) -> void:
 	var boss: BossData = (load("res://data/bosses/padrone.tres") as BossData).duplicate() as BossData
+	boss.rule = load("res://data/bosses/rules/padrone.tres")
 	boss.max_hp = 40000.0
 	DuelGate.practice_boss = boss
 	var setup: DuelSetup = _squad(count)

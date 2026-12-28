@@ -26,6 +26,9 @@ func _ready() -> void:
 
 
 func _rule_of(boss: String) -> BossRuleData:
+	if boss == "padrone":
+		# Tolta dal Padrone (Davide, 2026-12-28): il codice si prova finché "Il buio" non ne prende il posto.
+		return load("res://data/bosses/rules/padrone.tres")
 	return (load("res://data/bosses/%s.tres" % boss) as BossData).rule
 
 
@@ -47,6 +50,7 @@ func _events_of(event: int) -> int:
 
 func _check_rules() -> void:
 	_check(_rule_of("rampasso") == null, "Rampasso non ne ha")
+	_check((load("res://data/bosses/padrone.tres") as BossData).rule == null, "il Padrone non imita più")
 	var kinds: Dictionary[int, bool] = {}
 	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
 		var rule: BossRuleData = _rule_of(boss)

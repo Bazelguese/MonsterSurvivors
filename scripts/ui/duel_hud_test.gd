@@ -1369,7 +1369,9 @@ func _check_rules() -> void:
 	var before: BossData = DuelGate.practice_boss
 	_orders_on(true)
 	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
-		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
+		DuelGate.practice_boss = (load("res://data/bosses/%s.tres" % boss) as BossData).duplicate() as BossData
+		if boss == "padrone":
+			DuelGate.practice_boss.rule = load("res://data/bosses/rules/padrone.tres")
 		for count: int in [2, 3, 4]:
 			await _open(_squad(count))
 			var who: String = "%s, %d mostri" % [boss, count]

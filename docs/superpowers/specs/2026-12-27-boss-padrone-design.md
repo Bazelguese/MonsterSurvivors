@@ -55,9 +55,38 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 
 **Le braccia (2026-12-28).** Davide: "non sembra manco essere collegato alla spalla". Ora una scapola accompagna il braccio, il braccio non si avvita più su se stesso, e le mani dietro la schiena stanno più in basso: escono oscillando dalla spalla. Il carattere dei movimenti non cambia.
 
+## La regola nuova: "Il buio" (da approvare)
+
+*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone** (oggi non ha nessuna regola), e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude: non è costruito.
+
+### Come funziona
+- **Un giro sì e uno no**, dal secondo, il primo attacco normale del suo turno arriva al buio. La luna si spegne: restano due occhi rossi, il menu e le caselle della squadra.
+- **Non sai chi sta puntando.** L'occhio "nel mirino" e il riquadro del bersaglio dicono "?".
+- **Un indizio c'è, per chi guarda.** Prima che si spenga la luna il suo sguardo passa piano su tutti, e su uno si ferma di più. È lui.
+- **Scegli due cose:** chi interviene, come sempre, e **chi coprire**. Se indovini, l'intervento vale tutto. Se sbagli, la protezione va a vuoto; il danno al boss e gli stati valgono lo stesso.
+- **I numeri si leggono prima:** per ogni voce, quanto perde ognuno se è lui.
+- **Sotto metà vita** succede a ogni giro, e lo sguardo dura meno.
+- Mai al buio: l'attacco speciale, e quelli che prendono tutti.
+
+### Come si vede
+Quando la luna torna è già addosso a chi ha scelto, senza un passo, e colpisce. È la stessa cosa dell'ingresso: non lo vedi mai muoversi.
+
+### Strade scartate
+- **Alla cieca e basta, senza indizio:** sarebbe un dado, e perdere per un dado fa rabbia, non paura.
+- **Tutto il turno al buio:** tre scelte di fila senza sapere niente stancano, e la paura si consuma.
+- **Una luce coi colpi di Fuoco o Fulmine:** bello, ma aiuta solo certe squadre. Si può aggiungere dopo.
+
+### Per chi costruisce
+- Oggi l'intervento copre da solo il bersaglio (`aimed` di `DuelInterventions`): serve un bersaglio **creduto**, diverso da quello vero, per previsione e colpi. Chi coprire si sceglie con la lista "su chi?", che c'è già.
+- È un genere nuovo di `BossRuleData`, al posto di `MIMIC`: con lui si toglie il codice di "Ti imita" e del rancore (`DuelBossRule`, `duel.gd`, scena, foglietti, carte, bot, prove). Fino ad allora quel codice resta, ma nessun boss lo usa; le prove se lo caricano da sé.
+- Lo schermo scuro c'è già (`DuelScenery.set_dark`). `threat_changed` e i cerchi rossi non devono svelare il bersaglio.
+- Due parti, dopo ognuna un video e il giudizio di Davide: prima regola e menu, poi la scena. Difficoltà misurata con 2, 3 e 4 mostri, contro Rampasso.
+
 ## P4: gli attacchi e la regola
 
 **Deciso da Davide il 2026-12-28:** il posto (Rampasso), quanto imita (elemento e forma), cosa cambia a metà vita (il rancore). Il resto è una proposta di Claude, da approvare.
+
+*Le parti "L'idea", "Prima di metà vita", "Dopo metà vita" e "Come si legge" qui sotto non valgono più: vedi "Il buio" qui sopra. Posto e attacchi restano.*
 
 ### L'idea
 **Conta l'ultimo.** Tutta la regola gira attorno all'ultimo mostro che fai agire nel giro. Prima di metà vita decide *con cosa* ti colpisce, dopo decide *chi* colpisce. È anche il suo tema: prima vuole essere come te, poi ce l'ha con chi ha avuto il tuo ultimo ordine.

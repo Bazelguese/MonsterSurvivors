@@ -12,7 +12,6 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/fauci.tres" id="11"]
 [ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="12"]
 [ext_resource type="Resource" path="res://data/bosses/bodies/padrone.tres" id="body"]
-[ext_resource type="Resource" path="res://data/bosses/rules/padrone.tres" id="rule"]
 
 [resource]
 script = ExtResource("1")
@@ -25,4 +24,3 @@ stagger_growth = 1
 attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 line_move = ExtResource("12")
 special = ExtResource("11")
-rule = ExtResource("rule")

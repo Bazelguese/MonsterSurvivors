@@ -6283,3 +6283,11 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Non copia più il domatore: lo tratta come il suo cane. Lo chiama («Vieni qui»), non viene, arriva lui, ordina «Giù!»; il domatore risponde coi suoi ordini. Dodici inquadrature rigirate coi movimenti nuovi: `docs/bozze/ingresso_padrone/tavola.jpg`, progetto in `docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md`.
 - Nel gioco non è cambiato niente.
 - Aperto: il giudizio di Davide sulla tavola. Per costruire la scena serve prima il corpo del Padrone nella tana (P5).
+
+## 2026-12-28 — Il Padrone: via l'imitazione, solo paura
+
+- Davide, sulla tavola coi due ordini: "No togliamo sto concept dell'imitazione di te, deve solo far paura, deve essere inquietante".
+- Ingresso: tavola rifatta (terza versione). Non lo si vede mai muoversi: a ogni buio è da un'altra parte, poi sparisce ed è alle spalle.
+- Duello di prova: tolta la regola "Ti imita" (e il rancore) dal Padrone; oggi non ne ha. Le prove del vecchio codice se la caricano da sé e passano.
+- Scelto da Davide al suo posto "Il buio": progetto in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`, non costruito.
+- Aperto: il suo giudizio sulla tavola e sul progetto del buio.
