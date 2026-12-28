@@ -318,8 +318,8 @@ const KNOCKBACK_SPEED: float = 18.0
 ## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
 ## cambiata. L'alfa dice quale sprite della pila usare (1 = nessuno, disco).
 const SPRITE_TINT: float = 0.5
-const SPRITE_LAYER_STEP: float = 1.0 / 32.0
-const MAX_SPRITE_LAYERS: int = 31
+const SPRITE_LAYER_STEP: float = 1.0 / 128.0
+const MAX_SPRITE_LAYERS: int = 127
 ## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
 ## muove in orizzontale più veloce di così (unità al secondo).
 const FACING_MIN_SPEED: float = 0.1

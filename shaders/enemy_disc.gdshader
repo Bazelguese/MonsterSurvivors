@@ -65,7 +65,7 @@ const float PIP_ROW = 0.14;
 const float MARK_RADIUS = 0.2;
 const vec3 PIP_BORDER = vec3(0.03);
 const float SPRITE_TINT = 0.5;
-const float SPRITE_LAYERS_SCALE = 32.0;
+const float SPRITE_LAYERS_SCALE = 128.0;
 
 // Sprite lisci (non pixel art): filtro lineare con le mipmap, cosi' rimpiccioliti non tremolano.
 uniform sampler2DArray sprites : source_color, filter_linear_mipmap;

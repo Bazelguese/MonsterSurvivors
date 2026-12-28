@@ -30,7 +30,7 @@ uniform float landing_squash = 0.0;
 uniform float hit_shake = 0.0;
 // Chi fluttua (uno per ogni sprite della pila: 1 = fluttua) sta sospeso e
 // ondeggia invece di saltellare.
-uniform float layer_floats[32];
+uniform float layer_floats[128];
 uniform float float_height = 0.0;
 uniform float float_bob = 0.0;
 uniform float float_bob_seconds = 1.0;
@@ -43,7 +43,7 @@ const float BREATH_OFFSET = 0.618;
 // Lo slancio arriva in fondo dopo questa quota del tempo, poi torna indietro piano.
 const float STRIKE_PEAK = 0.25;
 // Come lo shader dei nemici trova lo sprite nella pila dall'alfa del colore d'istanza.
-const float POSE_LAYERS_SCALE = 32.0;
+const float POSE_LAYERS_SCALE = 128.0;
 
 // La posizione di un vertice del riquadro dopo l'animazione, nelle coordinate
 // del riquadro. tint e custom sono colore e dato extra dell'istanza.
