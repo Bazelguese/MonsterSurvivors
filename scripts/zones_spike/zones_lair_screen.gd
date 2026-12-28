@@ -23,6 +23,8 @@ const ACCEPT_DELAY: float = 0.3
 const VEIL: Color = Color(0.03, 0.04, 0.08, 0.9)
 const VEIL_FULL_ABOVE: float = 330.0
 const VEIL_ENDS_ABOVE: float = 190.0
+## Partendo da soli: quello che nella partita non succede, e nel duello sì.
+const ALONE_TEXT: String = "Hai un mostro solo: nel duello, se va a terra è finita."
 const CALM: Color = Color(0.5, 0.62, 0.78)
 
 var _screen: Control
@@ -44,6 +46,7 @@ var _seeds: Array[TypeData] = []
 var _marking: bool = false
 # I numeri dell'ultima conferma, per tornarci.
 var _asked: Array = []
+var _alone: bool = false
 
 
 func _ready() -> void:
@@ -105,6 +108,11 @@ func facts() -> Array:
 	return _ribbons.map(func(ribbon: ChoiceRibbon) -> ChoiceFacts: return ribbon.facts)
 
 
+## Per le prove: la frase del poster con questa fascia accesa.
+func sentence(index: int) -> String:
+	return _sentences[index]
+
+
 func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 
@@ -126,6 +134,11 @@ func on_vein_broken(called: String) -> void:
 ## Da ZonesRelics: col Seme testardo, gli elementi della squadra in campo.
 func on_seed_elements_changed(elements: Array[TypeData]) -> void:
 	_seeds = elements
+
+
+## Da MonsterHealth, nella prova "partire da soli".
+func on_alone_changed(alone: bool) -> void:
+	_alone = alone
 
 
 ## Vero se si sta scegliendo il segno (per le prove).
@@ -191,7 +204,7 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 	if not _sight.rule.is_empty():
 		enter.add_row("Regola", "", _sight.rule)
 	wait.sentence = "La squadra può ancora crescere, ma dalle %d:%02d cresce anche lui." % [int(config.boss_grows.x) / 60, int(config.boss_grows.x) % 60]
-	_sentences = PackedStringArray(["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.", "La tana resta aperta: torna quando vuoi."])
+	_sentences = PackedStringArray(["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.%s" % (" " + ALONE_TEXT if _alone else ""), "La tana resta aperta: torna quando vuoi."])
 	_add(0, ZonesLair.COLOR, enter)
 	_add(1, CALM, wait)
 	_header.announce("La tana del boss", "Entri? · clic o tasti 1-2", true, ChoiceHeader.NORMAL_SIZE, 190.0)

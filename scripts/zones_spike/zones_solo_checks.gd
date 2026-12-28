@@ -2,15 +2,16 @@ extends Node
 ## I controlli della prova "partire da soli" (docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md):
 ## la creatura vicino alla partenza, dal sorteggio al patto. Gira in scenes/moor_solo.tscn.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
-## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
+## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|lair|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 105
+const EXPECTED: int = 108
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _horde: ZonesHorde = $Main/Horde
 @onready var _first: ZonesFirst = $Main/ZonesFirst
 @onready var _hud: ZonesFirstHud = $Main/ZonesFirstHud
+@onready var _lair_screen: ZonesLairScreen = $Main/ZonesLairScreen
 @onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _view: ZonesTracksView = $Main/ZonesTracksView
 @onready var _draw: ZonesDraw = $Main/ZonesDraw
@@ -83,7 +84,7 @@ func _run() -> void:
 	for wire: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired]:
 		for link: Dictionary in wire.get_connections():
 			wire.disconnect(link["callable"])
-	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "prints": _print_checks, "signs": _sign_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
+	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "prints": _print_checks, "signs": _sign_checks, "lair": _lair_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
 	for group: String in groups:
 		if _only.is_empty() or _only == group:
 			await groups[group].call()
@@ -95,6 +96,24 @@ func _run() -> void:
 	print("DA SOLI, LA PRIMA CREATURA: %d controlli, %d sbagliati" % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
+
+
+# --- Davanti alla tana --------------------------------------------------------------------------
+
+const ALONE: String = "Hai un mostro solo: nel duello, se va a terra è finita."
+
+
+func _lair_words() -> String:
+	return "%s | %s" % [_lair_screen.sentence(0), _lair_screen.sentence(1)]
+
+
+func _lair_checks() -> void:
+	_lair_screen.on_confirm_offered(1.0, 1.0, 4, 2, 2)
+	await _seconds(1.0)
+	_check("da solo la conferma della tana avvisa", _lair_screen.sentence(0).ends_with(ALONE) and not _lair_screen.sentence(1).contains(ALONE), _lair_words())
+	_check("e dice ancora quello che si lascia indietro", (_lair_screen.facts()[0] as ChoiceFacts).sentence.begins_with("Lasci indietro 4 roccaforti"))
+	_lair_screen._pick(1)
+	await _frames(3)
 
 
 func _meet_and_pact() -> void:
@@ -517,6 +536,11 @@ func _pact_checks() -> void:
 	await _frames(5)
 	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _mine().kind.monster and _field.has(1), str(_squad.monsters.size()))
 	_check("e non la si cerca più", _mine().state == ZonesFirst.State.TAKEN and not _hud.points(_k) and not _radar.has(down))
+	_lair_screen.on_confirm_offered(1.0, 1.0, 5, 1, 1)
+	_check("in due la conferma della tana non avvisa più", not _lair_words().contains(ALONE), _lair_words())
+	await _seconds(1.0)
+	_lair_screen._pick(1)
+	await _frames(3)
 	var kept_name: String = "%s è con te per sempre" % _mine().kind.monster.name_at(0)
 	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_mine().kind.monster], _titles())
 	await _seconds(2.0)
@@ -678,6 +702,11 @@ func _again() -> void:
 func _photograph() -> void:
 	if _hour > 0:
 		($Main/ZonesDay as ZonesDay)._ahead = _config.hours[_hour].from + _config.hour_seconds
+	if _only == "lair":
+		_lair_screen.on_confirm_offered(1.0, 1.0, 4, 2, 2)
+		await _seconds(1.5)
+		await _shot("0_tana")
+		return
 	# Di una delle tre si sa già il nome.
 	_first.on_collection_told([_squad.monsters[0], _first.tracks()[0].kind.monster], null, null)
 	await _put(_config.start)
