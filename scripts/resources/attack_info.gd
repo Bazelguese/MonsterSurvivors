@@ -282,6 +282,8 @@ class Trace:
 	var counted: bool = false
 	## Si è già diviso.
 	var split: bool = false
+	## Con Chiusura corre lungo i fili (un chiodo a terra no).
+	var runs: bool = true
 	## Verso dove va, in radianti (chi vola lo dice da sé).
 	var heading: float = 0.0
 	## L'elemento che gli dà il colore, quando un frutto gli fa lasciare uno stato (vuoto = il suo).

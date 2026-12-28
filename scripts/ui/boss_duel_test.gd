@@ -192,21 +192,17 @@ func _mark_text() -> String:
 
 # I frutti dell'attacco base (F5): quelli mangiati restano anche ricominciando.
 func _serve_fruits(played: DuelSetup) -> void:
-	for fighter: DuelFighter in played.fighters:
+	for fighter: DuelFighter in played.fighters + played.reserve:
 		var kept: Array = _fruits_kept.get(fighter.monster, [[], []])
 		fighter.fruits.assign(kept[0])
 		fighter.ripe.assign(kept[1])
 	_panel = PANEL.instantiate() as FruitPanel
 	_panel.in_duel = true
 	add_child(_panel)
-	var monsters: Array[MonsterData] = []
-	var stages: PackedInt32Array = PackedInt32Array()
-	for fighter: DuelFighter in played.fighters:
-		monsters.append(fighter.monster)
-		stages.append(fighter.stage - 1)
-	_panel.on_squad_chosen(monsters)
-	_panel.on_monster_stages_changed(stages)
 	_panel.eat_wanted.connect(_eat)
+	# Il duello avvisa a metà dei suoi conti: il pannello guarda appena ha finito.
+	_duel.fighter_swapped.connect(func(_slot: int, _comer: DuelFighter, _stage: int) -> void: _tell_fruits.call_deferred())
+	_duel.fighter_stage_changed.connect(func(_fighter: int, _stage: int) -> void: _tell_fruits.call_deferred())
 	_panel.empty_wanted.connect(_empty)
 
 
@@ -228,9 +224,15 @@ func _empty(who: int) -> void:
 # Il pannello e la carta dell'attacco base dicono subito quello che c'è.
 func _tell_fruits() -> void:
 	var eaten: Array = []
-	for fighter: DuelFighter in _duel._setup.fighters:
+	var monsters: Array[MonsterData] = []
+	var stages: PackedInt32Array = PackedInt32Array()
+	for i: int in _duel._setup.fighters.size():
+		var fighter: DuelFighter = _duel._setup.fighters[i]
+		monsters.append(fighter.monster)
+		stages.append(_duel._stage_now[i] - 1)
 		_fruits_kept[fighter.monster] = [fighter.fruits.duplicate(), fighter.ripe.duplicate()]
 		eaten.append(fighter.fruits.map(func(fruit: FruitData) -> FruitRecipe.Eaten: return FruitRecipe.Eaten.new(fruit, fighter.ripe.has(fruit))))
+	_panel.show_fighters(monsters, stages)
 	_panel.on_fruits_changed(eaten)
 	if _duel._state == DuelSystem._State.CHOOSING:
 		_duel._offer()

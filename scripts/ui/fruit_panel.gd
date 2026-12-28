@@ -124,6 +124,13 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_tell()
 
 
+## Nel duello di prova: chi c'è adesso nei posti (un cambio, la medusa che torna polipo). Il cursore resta lì.
+func show_fighters(monsters: Array[MonsterData], stages: PackedInt32Array) -> void:
+	_monsters = monsters
+	_stages = stages
+	_tell()
+
+
 ## Da collegare al segnale monster_replaced della squadra (patto).
 func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive: PassiveData) -> void:
 	if monster >= _monsters.size():

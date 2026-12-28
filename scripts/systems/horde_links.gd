@@ -215,6 +215,21 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	return hit
 
 
+# I colpi cambiati dai frutti passano sopra a tanti nemici: quando toccano un legato arrivano a
+# tutti una volta sola, e chi l'ha preso lungo i fili non lo riprende dal colpo stesso.
+func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo) -> void:
+	if not _counts(attack):
+		super(at, radius, hollow, attack)
+		return
+	var outer: Strike = _begin(attack)
+	super(at, radius, hollow, attack)
+	if attack.trace.runs and _closer_on and not _strike_now.struck.is_empty():
+		_after_strike(TechniqueData.Shape.CIRCLE, at, at, radius, attack, at)
+		for i: int in _strike_now.struck:
+			attack.trace.touched[_uid[i]] = true
+	_end(outer)
+
+
 # L'All-Out non lega e non spezza, ma i fili di chi muore passano.
 func on_screen_damage_requested(attack: AttackInfo) -> void:
 	if not _counts(attack):

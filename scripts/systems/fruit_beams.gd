@@ -107,9 +107,9 @@ func _strike(beam: Beam) -> void:
 		# Così fitto che la punta non scavalca nessuno.
 		tick = minf(tick, volley.shot.beam_width / (volley.shot.beam_length * spin))
 	beam.tick_left += tick
+	# Passato il suo tempo si divide al primo che tocca: il raggio che gira può non toccare nessuno a lungo.
 	var splits: bool = beam.split_left <= 0.0
-	if splits:
-		beam.split_left += _shots.config.beam_split_seconds
+	var split: bool = false
 	var radius: float = _width(volley) * 0.5
 	for k: int in beam.lines.size():
 		var hit: AttackInfo = beam.hits[k]
@@ -122,7 +122,11 @@ func _strike(beam: Beam) -> void:
 		hit.trace.heading = beam.angle
 		for point: Vector2 in beam.lines[k]:
 			_shots.shot_moved.emit(point, radius, 0.0, hit)
+		split = split or (splits and hit.trace.split)
 		hit.trace.volley = null  # se no l'attacco e il suo colpo si tengono a vicenda, in memoria
+	if split:
+		# Il ritardo di uno scatto si recupera, quello di chi non toccava nessuno no.
+		beam.split_left = _shots.config.beam_split_seconds + maxf(beam.split_left, -tick)
 
 
 # Chi è stato preso si può riprendere dopo mezzo giro o poco più, prima che il raggio ripassi.

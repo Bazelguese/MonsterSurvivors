@@ -61,6 +61,7 @@ func advance(sim_delta: float) -> void:
 		if nail.age >= (nail.pricks + 1) * config.nail_tick:
 			nail.pricks += 1
 			nail.attack.trace = AttackInfo.Trace.new()
+			nail.attack.trace.runs = false
 			_shots.shot_moved.emit(nail.at, config.nail_radius, 0.0, nail.attack)
 		if nail.age >= config.nail_seconds:
 			_nails.remove_at(k)

@@ -544,6 +544,17 @@ func _test_raggio() -> void:
 	_squad._ardor[FERRET] = 0.0
 	await _attacks(FERRET, ["susinferno", "doppianana"], 3.0, Vector2(1.6, 0.0), false)
 	_check(_near(_squad._ardor[FERRET], stabs, 0.51), "l'ardore col raggio sale come con le stoccate", [_squad._ardor[FERRET], stabs])
+	# Quello della medusa gira, e tocca un nemico solo una volta ogni tre secondi.
+	_squad.empty_fruits(JELLY)
+	var most: Array[int] = [0]
+	for place: float in [0.5, 2.5, 4.5] as Array[float]:
+		await _attacks(JELLY, ["susinferno", "uvalanga"], 0.0, Vector2.from_angle(place) * 1.6, false)
+		var split: bool = false
+		for n: int in 20:
+			await _keep(JELLY, 0.17)
+			split = split or _flying.active_count() > 0
+		most[0] += 1 if split else 0
+	_check(most[0] == 3, "medusa: il suo raggio si divide ogni volta che tocca qualcuno", most[0])
 	# Mangiato a raggio acceso.
 	_squad.empty_fruits(FERRET)
 	_squad.eat(FERRET, _fruit("susinferno"))
@@ -654,6 +665,16 @@ func _test_duello() -> void:
 		RenderingServer.render_loop_enabled = false
 	await _key(KEY_X)
 	_check(duel._setup.fighters[who].fruits.is_empty(), "X lo svuota")
+	# Dopo un cambio il pannello parla di chi è entrato, e chi esce si tiene il suo.
+	await _key(KEY_1)
+	var leaver: DuelFighter = duel._setup.fighters[who]
+	var comer: DuelFighter = duel._setup.reserve[0]
+	duel._bench.swap(who, 0)
+	duel.fighter_swapped.emit(who, duel._setup.fighters[who], duel._setup.fighters[who].stage)
+	await _steps(2)
+	_check(panel._monsters[who] == comer.monster and panel._who == who and panel._of(who).is_empty(), "dopo un cambio il pannello mostra chi è entrato", panel._monsters[who].display_name)
+	await _key(KEY_1)
+	_check(comer.fruits.size() == (1 if comer.monster.base_shot != null else 0) and leaver.fruits.size() == 1, "e il frutto va a lui, se può mangiarlo", [comer.fruits.size(), leaver.fruits.size(), panel.said()])
 	scene.queue_free()
 	await _steps(5)
 
