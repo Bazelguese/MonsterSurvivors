@@ -3203,6 +3203,24 @@ feathered dinosaur earth monster charging with its head lowered and body held ho
 
 **Cosa guardare:** stadio 2 con la coda lunga e le braccine ad artiglio (non solo un collo più lungo); stadio 3 orizzontale con la cupola di cristallo davanti e la coda tesa dietro, senza bargigli da tacchino. Se Midjourney resta sul casuario vero, si toglie "cassowary" dal prompt dello stadio 3.
 
+**Stadio 2 scelto (2026-12-28):** `art/concept/casuario_2.png`, sprite `art/sprites/casuario_2.png`: piccolo dinosauro con coda, braccine ad artiglio, righe che sbiadiscono e la scheggia di cristallo alta.
+
+**Stadio 3, seconda prova:** la posa orizzontale con la coda tesa funziona, ma l'elmo è una mezza sfera appoggiata come un cappello che copre gli occhi: "così è solo buffo" (Davide). **Scelte di Davide (2026-12-28):** l'elmo diventa un **cuneo in avanti**, la scheggia dello stadio 2 cresciuta e piegata come la prua di un ariete, che esce dal cranio e lascia vedere l'occhio; e **altri cristalli**, sempre ocra-ambra, **in punta alla coda** (un grappolo come una mazza) e **negli artigli dei piedi**. Si fa nell'editor di Midjourney sulla seconda prova, in due passaggi ([documentazione](https://docs.midjourney.com/docs/the-web-editor)).
+
+**Passaggio 1, l'elmo.** Col pennello Erase si cancellano tutta la mezza sfera e la cima della testa sotto di essa, più un po' d'aria davanti alla fronte (dove andrà la punta del cuneo); becco, collo e braccine non si toccano.
+
+```text
+a large wedge-shaped ochre amber crystal ram growing out of the top of its skull and pointing forward like the prow of a battering ram, faceted crystal with darker amber veins, its big round eye visible under the crystal brow, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, plain light grey background --no text, hat, mushroom, shell, round dome, helmet covering the eyes, blue, purple, pink, green, multicolored crystals, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Passaggio 2, coda e artigli** (sull'immagine uscita dal passaggio 1). Si cancellano l'ultimo terzo della coda con un po' d'aria attorno, e gli artigli dei due piedi.
+
+```text
+the tip of its tail ending in a cluster of ochre amber crystal shards like a club, its long toe claws made of ochre amber crystal, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, plain light grey background --no text, blue, purple, pink, green, multicolored crystals, crystals all over the body, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Cosa guardare:** il cuneo esce dal cranio e punta in avanti, a facce, con l'occhio visibile sotto; niente cappello né guscio. In punta alla coda un grappolo di schegge, artigli color ambra; il resto del corpo resta piume brune. Dopo l'editor si confrontano i colori col resto, come per le ali del grillo.
+
 ---
 
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
