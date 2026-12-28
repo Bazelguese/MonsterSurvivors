@@ -7,7 +7,7 @@ extends "res://scripts/ui/tamer_model_test.gd"
 
 const BODIES: Array[String] = ["base/base", "base/base_no_scarf", "tamer_bare"]
 const BODY_NAMES: Array[String] = ["corpo base", "corpo base, senza sciarpa", "come nel gioco oggi"]
-const MOST: int = 3600
+const MOST: int = 4200
 # Aspetto, secondi, vista, inclinazione, telecamera (dove parte, giro al secondo), velocità, giro della
 # corsa, folla, scritta, movimento da fermo.
 const REEL: Array[Array] = [
