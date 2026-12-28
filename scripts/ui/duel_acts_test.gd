@@ -966,7 +966,9 @@ func _check_again(moves: Dictionary) -> void:
 	await _pass_turns(1)
 	for title: String in ["fire/wildfire", "nature/bramble_patch", "earth/sinkhole"]:
 		_check("insieme: %s si vede una volta" % title, _shown_sizes((moves[title] as TechniqueData).duel.hit_sheet).size() == 1)
-	var spots: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] != null).map(func(event: Array) -> Vector2: return event[2][1])
+	# Solo le aree: anche gli attacchi base di chi passa il turno hanno il loro disegno.
+	var areas: Array = ["fire/wildfire", "nature/bramble_patch", "earth/sinkhole"].map(func(title: String) -> VfxSheet: return (moves[title] as TechniqueData).duel.hit_sheet)
+	var spots: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] in areas).map(func(event: Array) -> Vector2: return event[2][1])
 	_check("insieme: sono affiancate", spots.size() == 3 and spots[0].distance_to(spots[1]) > 0.3 and spots[1].distance_to(spots[2]) > 0.3, str(spots))
 	_check("insieme: più piccole che da sole", _shown_sizes(wildfire.duel.hit_sheet)[0] < sizes[0] * 0.75)
 	var times: Array = _times_of("linger_ticked")

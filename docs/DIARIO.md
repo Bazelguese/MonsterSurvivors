@@ -6634,3 +6634,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide su F2: "Tutti ok, fai il duello".
 - Scritto il piano del colpo che cambia aspetto nel duello: `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`. Si è visto che oggi lì l'attacco base non ha nessun disegno (corsa e lampo bianco): prima serve un colpo per mostro. Nel gioco non è cambiato niente.
 - Aperto: il suo ok, e se il colpo disegnato si vede anche senza frutti (Claude propone di sì).
+
+## 2026-12-28 — I frutti nel duello: il colpo che cambia aspetto ("Approvo, anche senza")
+
+- **Fatto**: nel duello l'attacco base di ogni mostro ha il suo colpo disegnato sul boss, anche senza frutti (prima: una corsa e un lampo bianco). I frutti lo cambiano: due o quattro colpi, più grande, del colore del Fuoco, un raggio, un colpo che passa oltre e torna. Quello che lasciano si vede sul campo: acini sul petto del boss, chiodi davanti, pozza sotto, colpi che girano attorno al mostro.
+- **I conti del duello non sono cambiati**: `test_duel_balance` con lo stesso seme dà le stesse righe di prima.
+- **Per provarlo**: dal titolo, Modalità, B; F5 apre il pannello dei frutti (1-8 un frutto, E il mostro dopo, X svuota); poi si attacca con l'attacco base.
+- **Corretto guardando le foto**: i colpi grandi coprivano la testa del boss, due stoccate sembravano una, gli acini sembravano fari, sul Padrone stavano per aria.
+- **Verificato**: `test_duel_fruit_look` (tutte le coppie e venti terne su tutti e otto, anche col Padrone), `test_duel_fruits` (145), e le prove di coreografie, interventi, attacchi del boss, momenti forti, schermata e cambio.
+- **Trovato, non toccato**: `test_duel_alarm -- --only=rush --boss=padrone --boss-torn` ha un errore da prima (con quattro mostri, in un caso, gli occhi del Padrone escono di pochi pixel dallo schermo).
+- Aperto: il giudizio di Davide ("guardando il campo capisci che frutti ha mangiato chi attacca?"). Poi, col suo sì, F3.

@@ -224,7 +224,7 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 
 Se F1 non dà gusto ci si ferma lì, prima di fare modelli e alberi.
 
-**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. **F2 è fatto il 2026-12-28.** Subito dopo, a parte e per tutti e otto i mostri: il colpo che cambia aspetto nel duello (approvato con quel piano; giudizio di Davide su F2: "Tutti ok, fai il duello"). Il suo piano, approvato ("Approvo, anche senza"): `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`.
+**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. **F2 è fatto il 2026-12-28.** Subito dopo, a parte e per tutti e otto i mostri: il colpo che cambia aspetto nel duello (approvato con quel piano; giudizio di Davide su F2: "Tutti ok, fai il duello"). Il suo piano, approvato ("Approvo, anche senza"): `docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md`. **Fatto il 2026-12-28, aspetta il suo giudizio**; scelte in `docs/superpowers/plans/2026-12-28-frutti-duello-scelte-di-claude.md`.
 
 ### Quanto pesano, misurato con F1
 
