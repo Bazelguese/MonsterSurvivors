@@ -4,6 +4,7 @@ extends "res://scripts/ui/duel_acts_test.gd"
 ## -- --only=colpo|frutti|resta --quit-at-end   (--headless --fixed-fps 60)
 ## -- --only=tutte --part=1/8 ... 8/8: ogni coppia di frutti e venti terne su tutti e otto i mostri
 ## Con xvfb-run: --shots=<cartella> --takes=furetto_mascherato:doppianana+pomodorosso*,lemure  (* = maturo)
+## Con --film --part=k/n e --write-movie: il giro da filmare (le righe TAGLIO dicono i fotogrammi buoni).
 ## Con --left in più: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
 const LOOKS: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
@@ -33,6 +34,11 @@ func _ready() -> void:
 				await _shoot(option.trim_prefix("--shots="))
 			get_tree().quit()
 			return
+	if OS.get_cmdline_user_args().has("--film"):
+		played.interventions = true
+		await _film_tour()
+		get_tree().quit()
+		return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
 	if _part("colpo"):
@@ -512,6 +518,70 @@ func _shoot_left(folder: String) -> void:
 			await _round_over()
 		photos.append(await _photo())
 		_save(photos, "%s/%s.png" % [folder, take.replace(":", "-").replace("*", "X")])
+
+
+# Le riprese: chi, cosa ha mangiato, cosa si guarda dopo l'attacco (mate = il colpo di un compagno,
+# boss = il suo attacco, next = l'inizio del giro dopo) e quanti mostri in campo.
+const FILM: Array[Array] = [
+	["furetto_mascherato", "", ""], ["medusa_ciclope", "", ""], ["colibri_vortice", "", ""], ["talpa_geode", "", ""],
+	["lumaca_felce", "", ""], ["lemure", "", ""], ["tartaruga_cyborg", "", ""], ["tasso_occhi", "", ""],
+	["furetto_mascherato", "doppianana", ""], ["medusa_ciclope", "pomodorosso", ""], ["tartaruga_cyborg", "cocomerone", ""],
+	["talpa_geode", "uvalanga", "mate"], ["colibri_vortice", "fichiodi", "boss"], ["lumaca_felce", "susinferno", "next"],
+	["medusa_ciclope", "orbitangerino", "boss"], ["lemure", "boomerancia", "next"],
+	["furetto_mascherato", "doppianana*+cocomerone+uvalanga", "mate"], ["colibri_vortice", "pomodorosso+doppianana+boomerancia", "next"],
+	["tasso_occhi", "cocomerone*+susinferno+orbitangerino", "boss"],
+]
+
+
+func _film_tour() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var title: Label = Label.new()
+	title.position = Vector2(60.0, 150.0)
+	title.add_theme_font_size_override("font_size", 44)
+	title.add_theme_constant_override("outline_size", 14)
+	title.add_theme_color_override("font_outline_color", Color.BLACK)
+	layer.add_child(title)
+	var part: PackedStringArray = _option("part", "1/1").split("/")
+	for k: int in range(part[0].to_int() - 1, FILM.size(), part[1].to_int()):
+		var take: Array = FILM[k]
+		await _open_with(take[1], 3 if take[2] == "mate" else 1, take[0])
+		_duel.interventions_offered.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null) -> void: _duel.on_action_chosen.call_deferred(0))
+		var lines: PackedStringArray = [(load("res://data/monsters/%s.tres" % take[0]) as MonsterData).stages[2].display_name + (": l'attacco base" if take[1] == "" else "")]
+		for fruit: String in (take[1] as String).split("+", false):
+			var data: FruitData = load("res://data/fruits/%s.tres" % fruit.trim_suffix("*"))
+			lines.append(data.display_name + (" maturo" if fruit.ends_with("*") else "") + ": " + data.duel_text)
+		title.text = "\n".join(lines)
+		await _pause(0.6)
+		var cut: int = Engine.get_frames_drawn()
+		await _one_more()
+		await _pause(0.7)
+		_cut(k, 0, cut)
+		if take[2] == "mate":
+			cut = Engine.get_frames_drawn()
+			await _one_more()
+			await _pause(0.5)
+			_cut(k, 1, cut)
+		elif take[2] == "boss":
+			await _until(func() -> bool: return _count("boss_attack_started") > 0)
+			cut = Engine.get_frames_drawn()
+			await _until(func() -> bool: return _count("boss_attack_finished") > 0)
+			await _pause(1.0)
+			_cut(k, 1, cut)
+		elif take[2] == "next":
+			var kind: Duel = Duel.POOL if (take[1] as String).contains("susinferno") else Duel.RETURN
+			while _when_fruit("fruit_incoming", kind) == INF:
+				if _duel._state == DuelSystem._State.CHOOSING and not _stage.get("_boss_turn"):
+					_duel.on_action_chosen(0)
+				await get_tree().process_frame
+			cut = Engine.get_frames_drawn()
+			await _pause(1.9)
+			_cut(k, 1, cut)
+
+
+func _cut(take: int, piece: int, from: int) -> void:
+	print("TAGLIO %02d %d %d %d" % [take, piece, from, Engine.get_frames_drawn()])
 
 
 # Le foto in fila, a metà grandezza.
