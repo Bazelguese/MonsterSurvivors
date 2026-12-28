@@ -161,14 +161,14 @@ extends Resource
 ## Quanto le maschere seguono la pelle del volto invece di guardare tutte dritto (0-1).
 @export_range(0.0, 1.0, 0.05) var face_follow: float = 0.3
 ## Quanto è grande una maschera del volto rispetto al suo posto: un filo meno, così due vicine non si toccano girandosi.
-@export var face_scale: float = 0.97
+@export var face_scale: float = 0.98
 ## Di quanti gradi al massimo guardano di lato, e quanto rimpiccioliscono di schiena.
-@export var face_aside: float = 26.0
+@export var face_aside: float = 22.0
 @export var face_back: float = 0.1
 ## Di che colore sono in ombra e in luce, e quanto brillano i loro occhi (i due grandi restano accesi).
 @export var face_shadow: Color = Color(0.10, 0.07, 0.16)
 @export var face_light: Color = Color(1.0, 0.97, 0.92)
-@export var face_eyes: float = 0.35
+@export var face_eyes: float = 0.55
 ## Le maschere che fanno i denti.
 @export var tooth_color: Color = Color(1.0, 0.94, 0.78)
 ## Quanto in fretta il volto si gira verso chi guarda.
@@ -188,7 +188,7 @@ extends Resource
 @export var rest_look_seconds: float = 6.5
 ## Le pupille: quanto sono più grandi delle altre, quanto si spostano dentro l'occhio (parte della sua mezza
 ## misura) e quanto stanno in fuori.
-@export var pupil_scale: float = 1.4
+@export var pupil_scale: float = 1.7
 @export var pupil_reach: Vector2 = Vector2(0.4, 0.25)
 @export var pupil_ahead: float = 0.035
 

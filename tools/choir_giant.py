@@ -5,23 +5,11 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from choir_faces import ease, width
-from choir_looks import LOOKS, SIZE, STEP, height, jaw, light, place
+from choir_looks import LOOKS, SIZE, height, jaw, light, place
 from model_core import hexes, noise, ramp
 
 BEHIND = .10               # e chi aspetta, ancora più indietro
 SPARE = 2                  # quante maschere in più di quelle che servono alla faccia più fitta
-
-
-def stacked(p, z):
-    """Dove due si coprono, quella più avanti si alza finché non tocca l'altra."""
-    z = z.copy(); done = []
-    for i in np.argsort(z + p[:, 1] * 1e-3):
-        for j in done:
-            over = 1.04 - np.hypot((p[i, 0] - p[j, 0]) / (SIZE * .72), (p[i, 1] - p[j, 1]) / SIZE)
-            if over > 0:
-                z[i] = max(z[i], z[j] + .46 * SIZE * min(over * 7, 1) ** .5)
-        done.append(i)
-    return z
 
 
 BACK = .075                # quanto il fondo nero sta dietro al volto più incavato
@@ -35,20 +23,24 @@ def floor(p):
 def build():
     """I volti uno per uno: in ognuno le maschere sono le stesse, e ci arrivano facendo meno strada possibile. Chi non
     serve aspetta dietro al fondo nero: non si vede, e chi passa non ci sbatte."""
-    drawn = [(f,) + place(f) for f in LOOKS]; count = max(len(p) for _f, p, _k in drawn) + SPARE; looks = []
-    g = np.array([(x, y) for y in np.arange(-.40, .41, STEP[1] * 1.25) for x in np.arange(-.30, .31, STEP[0] * 1.25)])
+    drawn = [(f,) + place(f) for f in LOOKS]; count = max(len(p) for _f, p, _s, _k in drawn) + SPARE; looks = []
+    g = np.array([(x, y) for y in np.arange(-.36, .37, .10) for x in np.arange(-.24, .25, .08)])
     wait = g[np.abs(g[:, 0]) < width(g[:, 1]) - .06]
-    for f, p, kind in drawn:
-        value, n = light(p, kind, f); z = stacked(p, height(p[:, 0], p[:, 1], f))
-        at = np.zeros((count, 2)); deep, lit, fall, shown = np.zeros(count), np.zeros(count), np.zeros(count), np.zeros(count); skin = np.tile([0., 0., 1.], (count, 1))
+    for f, p, s, kind in drawn:
+        value, n = light(p, s, kind, f); z = height(p[:, 0], p[:, 1], f)
+        # Il mento non resta dietro ai denti: chi guarda dall'alto non lo vedrebbe.
+        teeth = np.flatnonzero(np.char.startswith(kind, "tooth")); under = np.flatnonzero(p[:, 1] < p[teeth, 1].min() - .02)
+        for i in under: z[i] = max(z[i], z[teeth[np.argmin(np.linalg.norm(p[teeth] - p[i], axis=1))]] - .004)
+        at = np.zeros((count, 2)); deep, lit, fall, shown, tall = np.zeros(count), np.zeros(count), np.zeros(count), np.zeros(count), np.full(count, .07); skin = np.tile([0., 0., 1.], (count, 1))
         if looks:
-            far = np.linalg.norm((p[:, None] - looks[0]["p"][None]) / STEP, axis=2); mine = linear_sum_assignment(far)[1]; spare = np.setdiff1d(np.arange(count), mine)
-            h = wait[linear_sum_assignment(np.linalg.norm((looks[0]["p"][spare][:, None] - wait[None]) / STEP, axis=2))[1]]
+            # Poca strada, e di grandezza simile.
+            far = np.linalg.norm(p[:, None] - looks[0]["p"][None], axis=2) + .6 * np.abs(s[:, None] - looks[0]["tall"][None]); mine = linear_sum_assignment(far)[1]; spare = np.setdiff1d(np.arange(count), mine)
+            h = wait[linear_sum_assignment(np.linalg.norm(looks[0]["p"][spare][:, None] - wait[None], axis=2))[1]]
         else:
             mine, spare = np.arange(len(p)), np.arange(len(p), count); h = wait[np.linspace(0, len(wait) - 1, len(spare)).astype(int)]
-        at[mine], deep[mine], lit[mine], skin[mine], fall[mine], shown[mine] = p, z, value, n, jaw(p, f), 1
+        at[mine], deep[mine], lit[mine], skin[mine], fall[mine], shown[mine], tall[mine] = p, z, value, n, jaw(p, s, f), 1, s
         at[spare], deep[spare] = h, floor(h) - BEHIND
-        looks.append(dict(name=f["name"], p=at, z=deep, n=skin, light=lit, shown=shown, jaw=fall, eyes=pupils(f), face=f))
+        looks.append(dict(name=f["name"], p=at, z=deep, n=skin, light=lit, shown=shown, jaw=fall, tall=tall, eyes=pupils(f), face=f))
     return looks[0]["p"], looks
 
 
@@ -65,14 +57,14 @@ def pupils(f):
 
 
 # --- La stoffa dietro --------------------------------------------------------------------------------
-AROUND, SHEET = 30, 1024
+AROUND, SHEET = 48, 1024
 # Il giro del cappuccio, dal bordo del volto al fondo: quanto è largo (parti del contorno), quanto è avanti.
 RINGS = [(.93, -.035), (1.03, .100), (1.11, .235), (1.17, .100), (1.20, -.18), (1.00, -.42), (.58, -.56), (.02, -.60)]
 INK = hexes("010102 04050a 0a0d15 131924 202a38 324052")
 
 
 # Dove le mani si aggrappano all'orlo mentre si apre, da dentro: a che punto del giro (non in basso: lì è a terra).
-HOLDS = [2, 5, 7, 10, 19, 21, 24, 26, 28, 29, 1, 9]
+HOLDS = [round(k * AROUND / 30) for k in (2, 5, 7, 10, 19, 21, 24, 26, 28, 29, 1, 9)]
 
 
 def shroud(looks):
@@ -90,7 +82,7 @@ def shroud(looks):
     z = floor(flat)
     grid(np.dstack([p, z.reshape(p.shape[:2])]), np.dstack([np.full(p.shape[:2], .02) + (p[..., 0] + .5) * .1, .9 + (p[..., 1] + .5) * .05]), np.zeros(p.shape[:2]))
     turn = np.pi / 2 - 2 * np.pi * np.arange(AROUND + 1) / AROUND; rng = np.random.default_rng(6)
-    wild = rng.normal(0, 1, (len(RINGS), AROUND)); wild = np.c_[wild, wild[:, :1]]
+    wild = rng.normal(0, 1, (len(RINGS), AROUND)); wild = sum(np.roll(wild, k, 1) * w for k, w in ((-1, .5), (0, .8), (1, .5))); wild = np.c_[wild, wild[:, :1]]
     x0 = np.array([np.sign(np.cos(a)) * min(abs(np.cos(a)) * .42, float(width(np.clip(np.sin(a) * .5, -.5, .5)))) for a in turn]); y0 = np.sin(turn) * .5
     rings = []
     for k, (wide, ahead) in enumerate(RINGS):
@@ -131,6 +123,7 @@ def write_places(path, p, looks, holds):
     """Dove sta ognuna, per il gioco (ChoirFaceData)."""
     line = lambda name, kind, a: "%s = %s(%s)" % (name, kind, ", ".join("%.4g" % x for x in np.asarray(a, float).ravel()))
     text = ['[gd_resource type="Resource" script_class="ChoirFaceData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/choir_face_data.gd" id="1"]', "", "[resource]", 'script = ExtResource("1")', "size = %.4g" % SIZE, "count = %d" % len(p),
+            line("sizes", "PackedFloat32Array", [l["tall"] / SIZE for l in looks]),
             line("cells", "PackedVector2Array", [l["p"] for l in looks]), line("depths", "PackedFloat32Array", [l["z"] for l in looks]), line("normals", "PackedVector3Array", [l["n"] for l in looks]),
             line("lights", "PackedFloat32Array", [l["light"] for l in looks]), line("shown", "PackedFloat32Array", [l["shown"] for l in looks]),
             line("jaws", "PackedFloat32Array", [l["jaw"] for l in looks]), line("eyes", "PackedVector3Array", [e[:3] for l in looks for e in l["eyes"]]),

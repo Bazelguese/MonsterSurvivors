@@ -134,7 +134,7 @@ DENSITY = 400.
 TILE = (320, 416)
 STRIP = 840
 # Nel secondo paio di coordinate: di quanto si sposta un punto a bocca spalancata (mani e braccia: choir_limbs.py).
-MOST = dict(near=230, far=84)
+MOST = dict(near=230)
 
 
 def tile_uv(k, x, y):
@@ -150,31 +150,26 @@ def opened(x, y, f):
     return -x * .30 * np.exp(-((y - line) / .075) ** 2) * ease(.20, .10, np.abs(x)) * more, (lift - drop) * more
 
 
-def outline(fine):
-    ys = [.5, .475, .40, .27, .10, -.08, -.25, -.39, -.475, -.5] if fine else [.5, .43, .26, .04, -.20, -.39, -.5]
+def outline():
+    ys = [.5, .475, .40, .27, .10, -.08, -.25, -.39, -.475, -.5]
     return [(0. if i in (0, len(ys) - 1) else float(width(y)), y) for i, y in enumerate(ys)]
 
 
-def half_points(f, fine):
+def half_points(f):
     """I punti di mezza faccia, sulle linee dove un volto gira. Torna anche i giri dei buchi."""
     L = lambda x: float(lip_line(x, f)); B = lambda x: float(brow_line(x, f)); w = LIP * f["wide"]; up = .022 * f["lift"]; g = .036 * f["gape"]
     eye = [(EYE[0] + EYE_HALF[0] * u, EYE[1] + EYE_HALF[1] * f["lids"] * v) for u, v in ((-1, -.06), (-.42, .88), (.45, .90), (1, .06), (.42, -.70), (-.40, -.70))]
     mouth = [(0., L(0) + g + .002), (w * .55, L(w * .55) + g * .8 + .002), (w, L(w)), (w * .55, L(w * .55) - g * 1.5 - .002), (0., L(0) - g * 1.9 - .002)]
-    if not fine:
-        mouth = [mouth[0], mouth[2], mouth[4]]
-        pts = outline(False) + [(0, .33), (0, .175), (0, -.080), (0, -.130), (.072, B(.072)), (.235, B(.235)), (.062, .06), (.066, -.100), (.235, .03),
-                                (.152, .060), (.225, -.02 + up), (.200, -.165), (0, L(0) + .038 + g), (w * 1.05 + .02, L(w) - .055), (0, L(0) - .055 - g * 2), (0, -.415), (.105, -.40)]
-        return pts, [mouth]
-    pts = outline(True) + [(0, .36), (.145, .345), (0, .215), (0, .130), (.050, B(.05)), (.150, B(.15)), (.252, B(.25)), (.030, .115), (0, .02), (.040, .015), (0, -.080), (0, -.128),
+    pts = outline() + [(0, .36), (.145, .345), (0, .215), (0, .130), (.050, B(.05)), (.150, B(.15)), (.252, B(.25)), (.030, .115), (0, .02), (.040, .015), (0, -.080), (0, -.128),
                            (.070, -.092), (.048, -.128), (.140, .010), (.238, .000 + up), (.155, -.085 + up), (.225, -.175), (0, L(0) + .034 + g), (.050 * f["wide"], L(.05) + .030 + g),
                            (0, L(0) - .040 - g * 2), (.055 * f["wide"], L(.05) - .036 - g * 2), (w + .050, L(w) - .005), (.095, -.345 - g), (0, -.350 - g), (0, -.430), (.105, -.430)]
     return pts, [eye, mouth]
 
 
-def mesh_of(k, fine):
+def mesh_of(k):
     """La maschera k: punti, coordinate del tessuto, spostamenti, triangoli (coi piani separati, a tinta netta)."""
     f = FACES[k][1]
-    pts, holes = half_points(f, fine)
+    pts, holes = half_points(f)
     names = {}
 
     def put(p):
@@ -212,7 +207,7 @@ def mesh_of(k, fine):
         add(np.stack([P[:, 0] * s, P[:, 1], z], 1), tile_uv(k, P[:, 0] * s, P[:, 1]), np.stack([dx * s, dy], 1), way)
         # I buchi: pareti nere che vanno in fondo; in fondo all'occhio, il rosso.
         for n, ring in enumerate(rings):
-            is_eye = fine and n == 0
+            is_eye = n == 0
             q = np.array(ring); r = P[q]; c = np.array([EYE[0], EYE[1]]) if is_eye else r.mean(0) * (0, 1)
             deep = np.concatenate([np.stack([r[:, 0] * s, r[:, 1], z[q]], 1), np.stack([(c + (r - c) * (1.12 if is_eye else .85))[:, 0] * s, (c + (r - c) * (1.12 if is_eye else .85))[:, 1], np.full(len(q), z[q].min() - (.070 if is_eye else .085))], 1)])
             m, move = len(q), np.tile(np.stack([dx[q] * s, dy[q]], 1), (2, 1))
@@ -359,9 +354,8 @@ def write(path, meshes, png):
 
 
 def make_faces():
-    """Le maschere: near_0..5 sul corpo, coi buchi veri; far_0..5 nel volto grande,
-    più povere."""
-    return {"near_%d" % k: mesh_of(k, True) for k in range(len(FACES))} | {"far_%d" % k: mesh_of(k, False) for k in range(len(FACES))}
+    """Le maschere: near_0..5, coi buchi veri. Le stesse sul corpo e nel volto grande."""
+    return {"near_%d" % k: mesh_of(k) for k in range(len(FACES))}
 
 
 def check_faces(meshes, image):

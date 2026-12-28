@@ -4,8 +4,9 @@ extends Resource
 ## (ChoirModel.Look, nello stesso ordine: gli elenchi le hanno in fila; le disegna tools/choir_looks.py). Lo scrive tools/choir_model.py: non si
 ## ritocca a mano. Misure con il volto alto 1.
 
-## Quanto è alta una maschera.
+## La misura di riferimento, e quante volte tanto è alta ognuna: grandi sulla pelle, piccole lungo i tratti.
 @export var size: float = 0.07
+@export var sizes: PackedFloat32Array = PackedFloat32Array()
 ## Quante sono, e dove stanno (di lato e in alto).
 @export var count: int = 0
 @export var cells: PackedVector2Array = PackedVector2Array()

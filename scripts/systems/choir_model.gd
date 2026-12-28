@@ -96,7 +96,6 @@ var _bones: Skeleton3D
 ## Un disegno solo per ogni espressione, e le sue due forme: da vicino e nel volto grande.
 var _crowds: Array[MultiMesh] = []
 var _near: Array[Mesh] = []
-var _far: Array[Mesh] = []
 ## Per ogni maschera: che espressione ha e quale è fra le sue; e quante se ne vedono adesso.
 var _kinds: PackedInt32Array = PackedInt32Array()
 var _ranks: PackedInt32Array = PackedInt32Array()
@@ -111,6 +110,7 @@ var _cells: PackedInt32Array = PackedInt32Array()
 ## Dove sta (di lato, in alto), quanto è avanti, quanto è in luce e verso dove è voltata la pelle sotto ognuna, adesso.
 var _spots: PackedVector2Array = PackedVector2Array()
 var _deep: PackedFloat32Array = PackedFloat32Array()
+var _big: PackedFloat32Array = PackedFloat32Array()
 var _lit: PackedFloat32Array = PackedFloat32Array()
 var _skin: PackedVector3Array = PackedVector3Array()
 var _crooked: PackedFloat32Array = PackedFloat32Array()
@@ -211,7 +211,6 @@ func _ready() -> void:
 		(flesh.next_pass as ShaderMaterial).set_shader_parameter(what, config.get(what))
 	for kind: int in KINDS:
 		_near.append((one.find_child("near_%d" % kind, true, false) as MeshInstance3D).mesh)
-		_far.append((one.find_child("far_%d" % kind, true, false) as MeshInstance3D).mesh)
 		_crowds.append(_crowd(_near[kind], kind, dress))
 		_hands.append(_crowd((arms.find_child("hand_%d" % kind, true, false) as MeshInstance3D).mesh, kind, flesh))
 	one.free()
@@ -454,7 +453,6 @@ func _wear(which: Form) -> void:
 	form = which
 	_visible = _cells.size() if form == Form.FACE else _seats.size()
 	for kind: int in KINDS:
-		_crowds[kind].mesh = (_far if form == Form.FACE else _near)[kind]
 		_crowds[kind].visible_instance_count = _kinds.slice(0, _visible).count(kind)
 		_hands[kind].visible_instance_count = _kinds.slice(0, _seats.size()).count(kind) if form == Form.BODY or _splitting else 0
 
@@ -677,6 +675,7 @@ func _lay_out() -> void:
 	_shown.resize(_cells.size())
 	_spots.resize(_cells.size())
 	_deep.resize(_cells.size())
+	_big.resize(_cells.size())
 	_worn.resize(_cells.size())
 	_glides.resize(_cells.size())
 	_lit.resize(_cells.size())
@@ -1263,7 +1262,7 @@ func _on_face(i: int, goal: Vector3) -> Transform3D:
 	if off > deg_to_rad(config.face_aside):
 		way = ahead.slerp(way.normalized(), deg_to_rad(config.face_aside) / off)
 	# Di schiena il naso va all'indietro: un filo più piccola, se no tocca chi ha dietro.
-	var size: float = face.size * config.face_height * (config.pupil_scale * face.pupils[eye] if _cells[i] < 0 else config.face_scale) * (1.0 - config.face_back * turned_of(i)) * (lerpf(config.surface_small, 1.0, out) if out > 0.0 else 0.0001)
+	var size: float = face.size * config.face_height * (config.pupil_scale * face.pupils[eye] if _cells[i] < 0 else config.face_scale * _big[i]) * (1.0 - config.face_back * turned_of(i)) * (lerpf(config.surface_small, 1.0, out) if out > 0.0 else 0.0001)
 	return Transform3D((_facing(at, at + way, _crooked[i] * 0.6) * _spun(i, smoothstep(0.0, 1.0, _shown[i]))).scaled_local(Vector3.ONE * size), at)
 
 
@@ -1369,6 +1368,7 @@ func _ease_face(seconds: float) -> void:
 			var c: int = worn * face.count + _cells[i]
 			_spots[i] = _spots[i].lerp(face.cells[c] + Vector2(0.0, -config.face_jaw * face.jaws[c] * _mover.now[ChoirPose.GAPE]), near)
 			_deep[i] = lerpf(_deep[i], face.depths[c], near)
+			_big[i] = lerpf(_big[i], face.sizes[c], near)
 			_lit[i] = lerpf(_lit[i], face.lights[c], near)
 			_skin[i] = _skin[i].lerp(face.normals[c], near)
 		if worn == _look:
@@ -1384,7 +1384,7 @@ func _glides_to(i: int, look: int) -> bool:
 	if _cells[i] < 0:
 		return _has_eyes(look) and _shown[i] > 0.9
 	var c: int = look * face.count + _cells[i]
-	return face.shown[c] > 0.5 and _shown[i] > 0.9 and _spots[i].distance_to(face.cells[c]) < config.face_glide_most * face.size
+	return face.shown[c] > 0.5 and _shown[i] > 0.9 and _spots[i].distance_to(face.cells[c]) < config.face_glide_most * face.size * face.sizes[c]
 
 
 # Un volto senza occhi ha le orbite larghe zero.

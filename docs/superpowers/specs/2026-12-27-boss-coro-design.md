@@ -136,3 +136,14 @@ Davide: "Il passaggio da una fase all'altra non è ancora animato bene e anche i
 - **Le braccia nuove** sono scolpite e poi ridotte a pochi piani (904 triangoli l'una, mano compresa): falangi, nocche, unghie sporche, tendini, l'osso del polso, l'ulna, il gomito a punta, vene e lividi disegnati, la stoffa strappata attorno. L'avambraccio si torce come quello vero. La presa è sotto l'occhio: gli sguardi restano liberi.
 - **Tolto:** il pollice sulla guancia opposta. Con una mano vera non ci arriva; adesso spinge da dietro.
 - **Quanto pesa:** col corpo intero ora sono circa 35.000 triangoli (il tetto della prova è salito da 20.000 a 36.000); i conti a fotogramma costano 3,5-3,7 millesimi su questa macchina senza scheda grafica. Gli fps sul PC di Davide non sono misurati.
+
+## Il volto grande rifatto (2026-12-28)
+
+Davide: "devi rifinire la seconda fase, è troppo abbozzata la qualità", "le maschere clippano, non si vedono bene". Le scelte qui sotto sono di Claude, da giudicare; i quattro volti scelti da lui restano gli stessi disegni.
+
+- **Cosa non andava:** 203 maschere minuscole (circa 30 pixel l'una), fatte con la forma povera senza occhi né bocca scolpiti, più fitte di quanto erano alte: ognuna tagliava quella sotto. E la pelle era quasi nera.
+- **Adesso:** 83 maschere, le stesse scolpite del corpo, grandi fino al doppio e di misure diverse. Nessuna ne copre un'altra, anche girandosi e aprendo la bocca. Le due metà del volto sono uguali, le orbite sono tonde, i denti sono due file piene.
+- **Luce:** più pelle in vista; la fronte resta in ombra e i denti chiari. Gli occhi rossi di ogni faccia si vedono; quelli grandi restano i più accesi.
+- **Il cappuccio** ha un bordo meno spigoloso.
+- **L'urlo:** gli anelli rossi non gli coprono più il volto.
+- **Quanto pesa:** circa 18.000 triangoli, e i conti a fotogramma costano meno di prima (0,9 millesimi).

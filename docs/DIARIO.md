@@ -6668,3 +6668,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova generale**: tre duelli interi, prima e dopo; tabella nel progetto. La camera era ferma il 21-31% del tempo, adesso quasi mai; la velocità massima scende da 189 a 39.
 - **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
 - **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
+
+## 2026-12-28 — Il Coro: il volto grande rifatto
+
+- Giudizio di Davide su braccia e passaggio: "Perfetto". Sulla seconda fase: "è troppo abbozzata la qualità", "le maschere clippano, non si vedono bene".
+- Rifatta la disposizione delle maschere nei quattro volti: 83 invece di 203, scolpite come quelle del corpo, più grandi e di misure diverse, nessuna sopra un'altra. Pelle più chiara, denti in due file piene, cappuccio meno spigoloso, niente anelli rossi davanti al volto mentre urla.
+- Aperto: il giudizio di Davide; C4 non parte prima. Fps sul suo PC mai misurati.

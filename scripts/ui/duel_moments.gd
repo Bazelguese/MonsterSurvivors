@@ -120,12 +120,14 @@ func roar(title: String, subtitle: String, seconds: float) -> void:
 	stage.light_eyes(config.roar_eyes, 0.1)
 	stage.boss_roared.emit()
 	stage.title_shown.emit(title, subtitle, config.threat_color, seconds)
-	# L'onda parte dagli occhi; da chi è molto alto, attorno a tutto il volto: se no glieli coprirebbe.
+	# L'onda parte dagli occhi. A chi è molto alto coprirebbe il volto proprio mentre urla: per lui una sola, tenue e larga.
 	var tall: float = stage.boss_figure().crown().x
 	var from: Vector3 = stage.boss_place() + Vector3.UP * tall * 0.5 if tall > 0.0 else stage.eyes_point()
-	var wide: float = maxf(boss.side, tall * 1.25)
 	for k: int in 3:
-		stage.sparks().flash(Kind.RING, from - config.line() * 0.6, config.threat_color, wide * (0.9 + 0.45 * k), 0.55, 0.12 * k)
+		if tall <= 0.0:
+			stage.sparks().flash(Kind.RING, from - config.line() * 0.6, config.threat_color, boss.side * (0.9 + 0.45 * k), 0.55, 0.12 * k)
+		elif k == 0:
+			stage.sparks().flash(Kind.RING, from, config.threat_color.darkened(0.6), tall * 2.2, 0.45, 0.0)
 		stage.later(config.shake_seconds * 0.9 * k, stage.quake.bind(config.roar_shake))
 	for who: int in stage.standing():
 		stage.figure_of(who).recoil(-config.line() * config.recoil_distance * 0.8, 0.1)
