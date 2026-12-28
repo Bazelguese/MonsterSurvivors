@@ -6405,6 +6405,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Per ora lo lascio vuoto, non mettere ancora npc, vedrò poi". Tolte le persone di prova, tavole rifatte vuote; banchi e portineria restano.
 - Aperto: il suo giudizio sulle tre ali; poi giorno o notte, gli ambienti nuovi. Le persone sono rimandate da lui. Per il gioco cabina e cortile vanno alleggeriti; gli fps non sono misurati.
 
+## 2026-12-28 — I segni a terra dei colpi in arrivo, rifatti
+
+- Davide: il riquadro delle mosse sul terreno "fatto meglio, soprattutto quello dei boss". Gli ho mostrato cinque proposte girate in partita (crepe, graffi, occhi, elettrico, ombra), poi la fusione delle due che gli piacevano e tre bordi. Scelta: Ombra + Crepe col bordo a crepa per il boss; Ombra col bordo ad alone per gli élite; per fulmini e trappole un velo più sobrio, stesso bordo.
+- Fatto: uno shader solo (`danger_mark`), tre aspetti nei dati (`data/marks/`), un pezzo solo (`GroundMark`) usato da élite (arena, canyon, brughiera) e da boss, luoghi e temporale. Il "!" sopra il mostro preso di mira è diventato rosso come le aree. La luce ai piedi del domatore resta accesa sopra il segno.
+- Trovato per strada e corretto: se il boss veniva chiamato mentre si giocava la scena di un'evoluzione, la scena non se ne accorgeva (il segnale portava un numero in più e la chiamata falliva: due prove della brughiera sbagliavano già per questo).
+- Verificato: prova nuova `test_ground_marks`, 59 su 59, e rotta apposta in due modi se ne accorge; élite 480, 56, 36, 31, patto 82; colline 20; brughiera, gruppi giant, blows, surface, rise, body, tricks, tricks_new, storm, errands, guard, obstacles, events_colossus; preparazione degli shader 6. Foto guardate di tutti i casi.
+- Le foto delle cose dei luoghi (`--only=shots --part=24..30`) adesso disegnano solo quando fotografano: 18 secondi invece di più di 100.
+- Aperto: gli fps sul PC di Davide con la spazzata del boss a schermo (le crepe costano più del disegno di prima, qui non si può misurare), e il suo giudizio giocando.
+
 ## 2026-12-28 — L'interfaccia mentre si gioca, S5: il patto e l'evoluzione
 
 - Giudizio di Davide su S4: "Va bene, fai S5". Unito il ramo principale (la scena di luce dell'evoluzione).

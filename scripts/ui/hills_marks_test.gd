@@ -140,10 +140,7 @@ func _check_all(where: String) -> void:
 	_check(where, "le barrette stanno sotto i piedi dei mostri", life_bars == 2 and off < NEAR, off)
 	var ring: MeshInstance3D = _bars._ring_quads[1]
 	_check(where, "il cerchio del rialzo non entra nel pendio", ring.visible and _sinks_decal(ring) > 0.0, _sinks_decal(ring))
-	var points: PackedVector3Array = PackedVector3Array()
-	var areas: ImmediateMesh = _telegraphs._mesh
-	for surface: int in areas.get_surface_count():
-		points.append_array(areas.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var points: PackedVector3Array = _telegraphs.drawn_points()
 	var least: float = INF
 	var most: float = -INF
 	for k: int in range(0, points.size(), 3):

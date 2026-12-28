@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MarkLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mark_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+fill = 0
+rim = 1
+danger_hot = Color(1, 0.14, 0.09, 1)
+danger_deep = Color(0.13, 0.02, 0.22, 1)
+safe_hot = Color(0.25, 1, 0.45, 1)
+safe_deep = Color(0.02, 0.16, 0.08, 1)
+rim_force = Vector2(0.75, 1)
+rim_pulse = 0.15
+glow_width = 1.1
+crack_width = 0.055
