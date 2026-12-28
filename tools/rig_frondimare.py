@@ -3,7 +3,7 @@ chiudere attorno a se'. Si sforna con python3 tools/rig_bake.py frondimare."""
 
 import rig_moves
 import rig_seahorse_disguise
-from rig_core import Part, smooth_shape, step
+from rig_core import Part, grid, smooth_shape, step
 from rig_float import Float, off_ground
 
 NAME = "cavalluccio_2"
@@ -88,6 +88,10 @@ def build_parts(src):
     tail = new("tail", ["trunk", "c1", "c2", "c3"]).reach(smooth_shape([(108, 198), (103, 188), (109, 177), (121, 172), (133, 177), (138, 190), (133, 202), (122, 206)]), like=blue, grow=0.0)
     tail.take_rest(src, TAIL, parts + [head, back, curl])
     tail.exact = True
+    # L'ultima riga verde della pancia va con la pancia: sulla coda, quando si piega, restava una lineetta in vita.
+    xx, yy = grid()
+    belly = (yy < 194) & (xx > 106) & (xx < 126.5) & (tail.real[..., 1] > tail.real[..., 2])
+    tail.real[belly, 3] = 0.0
     body = new("body", ["trunk"]).reach(smooth_shape([(104, 134), (104, 106), (118, 92), (132, 102), (134, 124), (124, 140)]), smooth_shape([(112, 184), (108, 160), (112, 136), (124, 126), (136, 134), (138, 160), (134, 184), (124, 192)]), like=blue)
     body.take_rest(src, [(84, 122), (108, 112), (126, 106), (134, 112), (150, 120), (150, 178), (134, 186), (133, 200), (100, 200), (84, 180)], parts + [head, back, far, near, tail, curl])
     iris = new("iris", ["look"]).reach(keeps=True, outlined=False)

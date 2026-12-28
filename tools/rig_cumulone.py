@@ -6,7 +6,7 @@ import numpy as np
 
 import rig_moves
 import rig_squirrel_cloud
-from rig_core import Part, ellipse, grid, poly_mask, smooth_shape, step
+from rig_core import Part, ellipse, grid, poly_mask, segment_distance, smooth_shape, step
 from rig_float import Float
 
 NAME = "scoiattolo_3"
@@ -35,6 +35,7 @@ BONES = [
     ("armf1", "body", (60, 150), (28, 112)), ("armf2", "armf1", (28, 112), (6, 97)),
     ("pufa1", "armf1", (54, 112), (60, 73)), ("pufa2", "armf2", (24, 98), (25, 64)),
     ("zap1", "arm2", (182, 114), (182, 100)), ("zap2", "body", (148, 160), (148, 150)),
+    ("web", "body", (128, 186), (178, 146)),
     ("ln1", "hips", (130, 206), (148, 227)), ("ln2", "ln1", (148, 227), (154, 250)),
     ("lf1", "hips", (94, 204), (95, 227)), ("lf2", "lf1", (95, 227), (96, 247)),
 ]
@@ -51,6 +52,9 @@ FAR_WING = [(0, 58), (62, 58), (100, 84), (100, 92), (84, 98), (78, 90), (66, 10
 TAIL = [(168, 160), (172, 158), (180, 151), (188, 153), (189, 170), (191, 175), (189, 188), (182, 200), (182, 210), (170, 217), (155, 224), (145, 219), (141, 203), (150, 198), (158, 181), (168, 172)]
 LEG = [(119, 206), (124, 192), (136, 197), (144, 209), (150, 220), (158, 226), (162, 240), (154, 254), (146, 246), (144, 232), (130, 231), (120, 219)]
 FAR_LEG = [(82, 198), (90, 200), (99, 206), (106, 214), (104, 222), (110, 228), (104, 241), (96, 251), (90, 245), (91, 232), (83, 225), (79, 215)]
+
+
+ARM_SIDE = [(110, 170), (108, 158), (120, 142), (128, 120), (134, 103), (143, 103), (141, 112), (136, 132), (130, 146), (118, 158)]
 
 
 def build_parts(src):
@@ -77,11 +81,14 @@ def build_parts(src):
     lf.take(src, FAR_LEG)
     ln = new("leg_near", ["ln1", "ln2"]).reach(smooth_shape([(118, 212), (120, 192), (134, 188), (146, 202), (148, 220), (132, 226)]), like=dark, outlined=False)
     ln.take(src, LEG)
+    # Le briciole del braccio rimaste sull'orlo della nuvola diventano nuvola, se no quando si piega restano li'.
+    crumbs = (src[..., 2] - src[..., 0] < 0.25) & (src[..., 2] > 0.4) & (src[..., 2] < 0.9) & (y > 104) & (poly_mask(ARM_SIDE) > 0.5)
+    src[crumbs, :3] = (0.6, 0.74, 0.95)
     arm = new("arm", ["arm1", "arm2"]).reach(smooth_shape([(94, 170), (94, 154), (110, 148), (116, 162), (106, 174)]), smooth_shape([(98, 156), (106, 142), (118, 136), (124, 122), (131, 120), (128, 138), (116, 152)]), like=dark, outlined=False, exact=True, grow=0.0)
     # Il braccio col suo filo nero intero: alla nuvola dietro resta solo il celeste, se no il filo resterebbe li'.
     arm.stroke([(97, 147.4), (107, 145.8), (114.6, 142.6), (116.8, 135), (120.2, 126.6), (124.4, 117.6), (127.6, 111)], 3.6)      # sopra, dove il pelo lo copre, il filo va rifatto
-    arm.take_mask(src, (poly_mask(ARM) > 0.5) & (src[..., 2] < 0.8))
-    wing = new("wing_near", ["arm1", "arm2", "arm3", "puff1", "puff2", "puff3", "body", "hips"]).reach(smooth_shape([(114, 170), (118, 157), (129, 145), (134, 132), (138, 118), (141, 104), (152, 97), (148, 150), (140, 194), (124, 184)]), like=sky, shade=1.0)
+    arm.take_mask(src, (poly_mask(ARM) > 0.5) & (src[..., 2] < 0.6))
+    wing = new("wing_near", ["arm1", "arm2", "arm3", "puff1", "puff2", "puff3", "web", "body", "hips"]).reach(smooth_shape([(117, 172), (121, 160), (133, 147), (138, 133), (142, 119), (145, 107), (154, 98), (148, 150), (140, 194), (124, 184)]), like=sky, shade=1.0, outlined=False)
     wing.take_mask(src, (poly_mask(WING) > 0.5) & ~zap1.real[..., 3].astype(bool) & ~zap2.real[..., 3].astype(bool))
     ear = new("ear_near", ["ear_near"]).reach(like=dark)
     ear.take(src, EAR)
@@ -94,7 +101,7 @@ def build_parts(src):
     lid = new("lid", ["lid"])
     lid.fill(ellipse(72, 148.5, 8.6, 9.0), SKIN)
     lid.fill(ellipse(72, 151.5, 7.8, 5.8), SKIN_DARK)
-    lid.stroke([(72 + 7.2 * a, 148.5 + 9.0 * (0.62 - 0.5 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 2.6)
+    lid.stroke([(72 + 7.2 * a, 148.5 + 9.0 * (0.5 - 0.12 * a * a) + 1.2 * a) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 2.6)
     return [far_wing, tail, wing] + zaps + [lf, body, ln, arm, head, lid, hair, ear]
 
 
@@ -108,14 +115,18 @@ def weigh(part, w):
         drop, away = np.maximum(y - spar, 0), np.maximum(x - side, 0)
         free = np.clip(away / (away + 0.62 * drop + 1e-3), 0, 1)
         free = np.where(y < spar + 4, 1.0, free)
+        # Accanto al braccio il telo e' cucito al braccio: quando le ali cedono non resta su da solo sopra la spalla.
+        free = np.maximum(free, np.where(y >= spar + 4, step(26, 10, segment_distance(np.stack([x, y], 1), (106, 158), (134, 104))) * step(168, 156, y), 0.0))
         third, second = step(178, 202, x), step(130, 148, x)
         puffs = {"puff1": step(166, 158, x), "puff2": step(158, 166, x) * step(208, 200, x), "puff3": step(200, 208, x)}
         for name, much in puffs.items():
             w.put(name, up * much)
         rest = (1 - up) * free
         w.put("arm3", rest * third).put("arm2", rest * (1 - third) * second).put("arm1", rest * (1 - third) * (1 - second))
-        low = step(168, 196, y)
-        w.put("hips", (1 - up) * (1 - free) * low).put("body", (1 - up) * (1 - free) * (1 - low))
+        # Cio' che non segue la stecca: l'orlo resta cucito al fianco, il resto e' un telo che puo' cedere da solo (web).
+        low, loose = step(168, 196, y), step(4, 22, away)
+        held = (1 - up) * (1 - free)
+        w.put("web", held * loose).put("hips", held * (1 - loose) * low).put("body", held * (1 - loose) * (1 - low))
     elif part.name == "wing_far":
         # La stecca di la' e' il bordo di sotto; il resto e' tutto nuvola.
         spar = np.interp(x, [4, 28, 54], [97, 112, 146])
