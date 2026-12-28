@@ -1,0 +1,114 @@
+diff --git a/data/bosses/rampasso.tres b/data/bosses/rampasso.tres
+index c45ea888..79e82feb 100644
+--- a/data/bosses/rampasso.tres
++++ b/data/bosses/rampasso.tres
+@@ -11,7 +11,7 @@
+ [ext_resource type="Resource" path="res://data/bosses/attacks/vampata.tres" id="10"]
+ [ext_resource type="Resource" path="res://data/bosses/attacks/fauci.tres" id="11"]
+ [ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="12"]
+-[ext_resource type="Resource" path="res://data/bosses/bodies/last_tamer.tres" id="body"]
++[ext_resource type="Resource" path="res://data/bosses/bodies/padrone.tres" id="body"]
+ 
+ [resource]
+ script = ExtResource("1")
+diff --git a/scripts/systems/squad.gd b/scripts/systems/squad.gd
+index 21969cf6..4eb30771 100644
+--- a/scripts/systems/squad.gd
++++ b/scripts/systems/squad.gd
+@@ -396,6 +396,7 @@ const HUNT_STOP_SHARE: float = 0.5
+ ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
+ @export var links_config: LinksConfig
+ 
++static var bz_lift: float = 0.0
+ var _silhouettes_shown: bool = true
+ var _views: Array[Node3D] = []
+ var _view_sprites: Array[Sprite3D] = []
+@@ -5039,7 +5040,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
+ 	if _floats(i):
+ 		_bob_time[i] = fposmod(_bob_time[i] + sim_delta / anim_config.float_bob_seconds, 1.0)
+ 		hover = (anim_config.float_height + sin(TAU * _bob_time[i]) * anim_config.float_bob) * size
+-	sprite.position = Vector3(lunge.x + shake * _screen_right.x, hop * anim_config.hop_height * size + jump + hover + _leap_lift[i], lunge.y + shake * _screen_right.y) / data.radius
++	sprite.position = Vector3(lunge.x + shake * _screen_right.x, hop * anim_config.hop_height * size + jump + hover + _leap_lift[i] + (bz_lift if i == 0 else 0.0), lunge.y + shake * _screen_right.y) / data.radius
+ 	# Piegato verso dove corre o colpisce; da fermo dondola appena.
+ 	var step_side: float = step.dot(_screen_right)
+ 	var run_side: float = signf(step_side) if moving and absf(step_side) > FACING_MIN_STEP else 0.0
+@@ -5073,7 +5074,7 @@ func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float)
+ 		hover = sin(PI * clampf(1.0 - _hop_left[i] / data.hop_seconds, 0.0, 1.0)) * bones_config.hop_lift * _sprite_size(i)
+ 	var sprite: Sprite3D = _view_sprites[i]
+ 	sprite.scale = Vector3.ONE
+-	sprite.position = Vector3(lunge.x, hover + _leap_lift[i], lunge.y) / data.radius
++	sprite.position = Vector3(lunge.x, hover + _leap_lift[i] + (bz_lift if i == 0 else 0.0), lunge.y) / data.radius
+ 	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), 0.0)
+ 	# Mezzo sepolto scende lungo il suo foglio: così entra nella terra proprio dove sta.
+ 	sprite.position -= sprite.basis.y * _bones[i].buried * bones_config.dig_sink * _sprite_size(i) / data.radius
+diff --git a/scripts/zones_spike/zones_entrance.gd b/scripts/zones_spike/zones_entrance.gd
+index 21ba2391..e27d023b 100644
+--- a/scripts/zones_spike/zones_entrance.gd
++++ b/scripts/zones_spike/zones_entrance.gd
+@@ -234,11 +234,17 @@ func _start_shot(index: int) -> void:
+ 	if shot.crowd_hole > 0.0:
+ 		crowd_hushed.emit(_home, shot.crowd_hole, _way, shot.crowd_lane, false)
+ 	if not shot.boss_move.is_empty():
+-		boss_acted.emit(shot.boss_move, shot.boss_from, boss_at(), -_way)
++		if shot.bz_on:
++			ZonesGiantBody.bz = shot
++			ZonesGiantBody.bz_eye = _spot(Vector3(shot.tamer_to.x, 1.6, shot.tamer_to.y))
++			boss_acted.emit(shot.boss_move, shot.boss_from, _ground(shot.bz_at), _way.rotated(deg_to_rad(shot.bz_face)))
++		else:
++			boss_acted.emit(shot.boss_move, shot.boss_from, boss_at(), -_way)
+ 	boss_tinted.emit(Color(shot.boss_light, shot.boss_light, shot.boss_light * 1.1))
+ 	boss_seen.emit(shot.boss_seen)
+ 	if shot.crowd_gone:
+ 		crowd_gone.emit()
++	Squad.bz_lift = shot.bz_hero_lift
+ 	if not shot.monsters.is_empty():
+ 		_place_squad(shot)
+ 	var eye: Vector3 = _seen(shot, shot.look_from) + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.x))) * CameraConfig.eye_offset_for(shot.tilt.x, shot.distance.x)
+diff --git a/scripts/zones_spike/zones_giant_body.gd b/scripts/zones_spike/zones_giant_body.gd
+index c8160ef7..909e43bd 100644
+--- a/scripts/zones_spike/zones_giant_body.gd
++++ b/scripts/zones_spike/zones_giant_body.gd
+@@ -33,6 +33,8 @@ const HAND_HEIGHT: float = 0.1
+ ## Dove si apre ancora la terra se il colpo è lungo una riga, in parti della strada fino alla mano.
+ const LINE_CRACKS: Array[float] = [0.55, 1.35]
+ 
++static var bz: ZonesShot
++static var bz_eye: Vector3
+ var config: ZonesConfig
+ var terrain: TerrainData
+ 
+@@ -133,6 +135,16 @@ func _process(delta: float) -> void:
+ 	_place()
+ 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
+ 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
++	if bz != null and _phase == ZonesGiant.Phase.ENTERING:
++		if bz.bz_watch:
++			_model.watch(bz_eye)
++		var sk: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
++		for bone: String in bz.bz_bend:
++			var b: int = sk.find_bone(bone)
++			var way: Vector3 = bz.bz_bend[bone]
++			var up: Basis = sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.orthonormalized()
++			var turn: Basis = Basis.from_euler(Vector3(deg_to_rad(way.x), deg_to_rad(way.y), deg_to_rad(way.z)))
++			sk.set_bone_pose_rotation(b, (up.inverse() * turn * up * Basis(sk.get_bone_pose_rotation(b))).get_rotation_quaternion())
+ 	var eyes: PackedVector3Array = _model.eyes()
+ 	eyes_moved.emit((eyes[0] + eyes[1]) * 0.5)
+ 	if _phase == ZonesGiant.Phase.ENTERING:
+diff --git a/scripts/zones_spike/zones_shot.gd b/scripts/zones_spike/zones_shot.gd
+index 36a9a982..6c808ab6 100644
+--- a/scripts/zones_spike/zones_shot.gd
++++ b/scripts/zones_spike/zones_shot.gd
+@@ -114,3 +114,13 @@ enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
+ ## Altri suoni, e in che secondo.
+ @export var sounds: Array[SoundData] = []
+ @export var sounds_at: PackedFloat32Array = PackedFloat32Array()
++
++@export_group("Bozza")
++@export var bz_on: bool = false
++@export var bz_at: Vector2 = Vector2.ZERO
++@export var bz_face: float = 0.0
++@export var bz_watch: bool = true
++@export var bz_freeze: bool = false
++@export var bz_bend: Dictionary[String, Vector3] = {}
++@export var bz_hero: int = -1
++@export var bz_hero_lift: float = 0.0

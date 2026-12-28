@@ -6028,3 +6028,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Linee in bozza: Davide tiene sia il chitone sia la vespa per il Metallo (più linee a un elemento vanno bene); le tre teste della planaria sono volute (l'occhio diventa il corpo principale). La linea d'Aria non è ancora arrivata su GitHub.
 - Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
 - Bozze 40-44: Davide dice che vanno bene così, non si rifanno.
+
+## 2026-12-28 — L'ingresso del Padrone: tavola da approvare
+
+- Davide vuole "una super cut scene" per Il Padrone, "solo paura". Fatta la tavola delle 12 inquadrature nella tana vera, col suo modello in posa a mano (`docs/bozze/ingresso_padrone/tavola.jpg`), e il progetto (`docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md`). Nel gioco non è cambiato niente.
+- Aperto: il suo giudizio. Poi servono il corpo del Padrone nella tana (richiesta 162, passo P5) e i movimenti nuovi.
