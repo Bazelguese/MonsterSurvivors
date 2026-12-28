@@ -6605,3 +6605,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misurato** (tabella nella spec): gli attacchi base battono già oggi dall'80 al 90% dei nemici; con tre frutti maturi a testa il 99%, e nell'arena il Focus non serve quasi più. Nel duello i frutti accorciano di un terzo di giro. In F1 non si è ritoccato niente.
 - **Verificato**: `test_fruit_attacks` (tutte le combinazioni comprese), `test_duel_fruits` (53), gruppo `fruits` di `test_duel_hud`; senza frutti l'orda dà le stesse impronte di prima.
 - Aperto: il giudizio di Davide ("viene voglia di provarne altri?"). Poi F2, gli altri cinque mostri.
+
+## 2026-12-28 — Frutti: F1 giudicato, piano di F2
+
+- Giudizio di Davide su F1 ("ti viene voglia di provarne altri?"): "Sì, prepara F2".
+- Scritto il piano di F2, gli altri cinque mostri: `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. Nel gioco non è cambiato niente.
+- Aperto: il suo ok sul piano; e se il colpo che cambia aspetto nel duello si fa subito dopo, a parte (proposta di Claude).

@@ -224,6 +224,8 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 
 Se F1 non dà gusto ci si ferma lì, prima di fare modelli e alberi.
 
+**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`.
+
 ### Quanto pesano, misurato con F1
 
 Sei partite automatiche intere nell'arena (furetto, medusa, colibrì, Specialista, raffiche da tre), due per riga. I frutti sono mangiati tutti al primo secondo: nella partita vera arriveranno un po' alla volta, quindi l'ultima riga è il caso estremo.
