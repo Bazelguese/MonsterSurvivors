@@ -73,7 +73,9 @@ vec3 enemy_pose(vec3 posed, vec4 tint, vec4 custom, mat4 model, int which) {
 	float upright = 1.0 - abs(normalize(model[1].xyz).x);
 	float hover = floats * upright * (float_height
 			+ sin(TAU * (anim_time / float_bob_seconds + float(which) * BREATH_OFFSET)) * float_bob);
-	float breath = sin(TAU * (anim_time / breath_seconds + float(which) * BREATH_OFFSET))
+	// Di pietra (Horde.STONE_LOOK) non respira.
+	float alive = custom.g < 64.0 ? 1.0 : 0.0;
+	float breath = alive * sin(TAU * (anim_time / breath_seconds + float(which) * BREATH_OFFSET))
 			* breath_amount * (1.0 - walk);
 	float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash + pop - landing;
 	float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5 + pop + landing * 0.6;

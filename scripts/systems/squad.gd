@@ -218,6 +218,10 @@ signal reserve_healed(monster: int, share: float)
 signal only_move_changed(monster: int, move: TechniqueData)
 ## Risparmiatore: la prossima coda ha count posti in più.
 signal spare_places_changed(count: int)
+## La sfinge monster chiede asks (vuoto = più niente): restano left secondi su total.
+signal riddles_changed(monster: int, asks: Array[RiddleAsk], left: float, total: float)
+## La squadra ha risposto all'enigma della sfinge monster: tanti sigilli.
+signal riddle_solved(monster: int, seals: int)
 ## Angelo custode: chi può scegliere chi proteggere (-1 = nessuno), chi protegge (-1 = il
 ## domatore) e con quanta vita lo lascia.
 signal guard_changed(guardian: int, guarded: int, share: float)
@@ -569,6 +573,7 @@ var _inborn: SquadPassives = SquadPassives.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
 var _gauges: SquadGauges = SquadGauges.new(self)
+var _riddles: SquadRiddles = SquadRiddles.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
 var _launch_timer: float = 0.0
@@ -1086,6 +1091,7 @@ func _setup() -> void:
 		if monsters[i].hunger_max > 0.0:
 			hunger_changed.emit(i, _hunger[i], monsters[i].hunger_max)
 	_gauges.reset()
+	_riddles.reset()
 	_inborn.refresh()
 	_emit_rescue()
 
@@ -1109,6 +1115,7 @@ func _process(delta: float) -> void:
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
 	_gauges.advance(sim_delta)
+	_riddles.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
@@ -2367,6 +2374,8 @@ func on_terrified_changed(positions: PackedVector2Array) -> void:
 ## Da collegare al segnale damaged del domatore (ha perso HP): Riposte lo vendica.
 func on_tamer_damaged(_amount: int) -> void:
 	_since_tamer_hit = 0.0
+	_riddles.tamer_hurt()
+	_inborn.tamer_struck()
 
 
 ## Da collegare al segnale enemies_struck dell'orda: count nemici hanno preso
@@ -2387,6 +2396,7 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 			_gain_heartbeat(source, data.heartbeat_per_needle * count)
 		return
 	_mixed.struck(source, technique)
+	_riddles.struck(count)
 	# La fame: i morsi di Chomp la calano un po'.
 	if technique.hunger_relief_per_hit > 0.0 and monsters[source].hunger_max > 0.0:
 		_set_hunger(source, _hunger[source] - technique.hunger_relief_per_hit * count)
@@ -2455,6 +2465,7 @@ func _harvest(corrupted: PackedByteArray, kinds: Array[EnemyData], positions: Pa
 		_harvested[technique] = _harvested.get(technique, 0.0) + given[technique]
 	if not given.is_empty():
 		interlock_worked.emit(TypeData.ElementState.CORRUPTED, spots)
+		_riddles.locked()
 
 
 # Di quanto si allunga adesso quello che ha dato la mossa: lo stesso per tutti quelli che ce
@@ -2938,6 +2949,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		_ardor_shown[monster] = _ardor[monster]
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
 	_gauges.reset(monster)
+	_riddles.reset(monster)
 	if data.heartbeat_max > 0.0 or old.heartbeat_max > 0.0:
 		_heartbeat_shown[monster] = _heartbeat[monster]
 		heartbeat_changed.emit(monster, _heartbeat[monster], data.heartbeat_max)
@@ -3642,6 +3654,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, seen, seen, data.base_attack_radius, glance)
 				fired = true
 				aim = seen - origin
+		MonsterData.BaseAttack.SENTRY:
+			var near: Vector2 = _throw_splinter(i, data)
+			if near.is_finite():
+				fired = true
+				aim = near - origin
 		_:
 			var target: Vector2 = _base_target(data, origin, shot_range)
 			if target.is_finite():
@@ -3653,6 +3670,17 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
 		_charge_battery(i, data, 1)
+
+
+# SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro. Risponde
+# dove è caduta (INF = non c'era nessuno).
+func _throw_splinter(i: int, data: MonsterData) -> Vector2:
+	var near: Vector2 = horde.nearest_enemy_position(_tamer_pos, data.base_attack_range * _stat_multiplier(i, MonsterData.Stat.REACH))
+	if near.is_finite():
+		var attack: AttackInfo = _base_attack(i, data)
+		attack.single_target = true
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, near, near, data.base_attack_radius, attack)
+	return near
 
 
 # BURST e CLAWS: i colpi dopo il primo, uno ogni _hit_gap secondi di gioco.
@@ -4525,6 +4553,11 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if not burst_before.has("duration"):
 			burst_before["duration"] = technique.duration
 		technique.duration *= longer
+	var wider: float = _gauges.radius_factor(monster, technique)
+	if wider != 1.0:
+		if not burst_before.has("radius"):
+			burst_before["radius"] = technique.radius
+		technique.radius *= wider
 	_start_moving(monster, technique, origin, a, b)
 	_inborn.escort(monster, origin)
 	match technique.effect:
@@ -4598,6 +4631,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_shot_glow_left[monster] = focus_glow.launch_seconds
 	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
+	_riddles.launched(technique)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)
 	_inborn.launched(monster, _queue_slots.is_empty())
@@ -6345,7 +6379,7 @@ func _overclock_launch(technique: TechniqueData) -> float:
 # attirano o tengono una cosa sola in campo durano di più, invece.
 static func _repeats(technique: TechniqueData) -> bool:
 	return not technique.one_per_monster and not technique.latches and technique.barrier_life <= 0.0 and not technique.effect in [TechniqueData.Effect.SHIELD, \
-			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM]
+			TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH, TechniqueData.Effect.DECOY, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.WARD]
 
 
 # La seconda volta arriva appena la prima è finita: dopo la corsa o il volo. Uno
@@ -6420,6 +6454,9 @@ func _base_target(data: MonsterData, origin: Vector2, max_distance: float) -> Ve
 ## + Aria), il prezzo: le tecniche della squadra usate negli ultimi
 ## rewind_seconds secondi di gioco tornano in ricarica dall'inizio.
 func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if reaction != null:
+		_riddles.reacted()
+		_inborn.reacted(reaction)
 	if reaction == null or not reaction.rewind_recharges or reaction.rewind_seconds <= 0.0:
 		return
 	var changed: bool = false
@@ -6457,6 +6494,16 @@ func on_sparks_wanted(most: int) -> void:
 		if _battery[m] == 0:
 			_battery_emptied(m)
 	sparks_given.emit(given)
+
+
+## Da collegare al segnale interlock_worked di orda e combattimento: un incastro è scattato.
+func on_interlock_worked(_state: TypeData.ElementState, _positions: PackedVector2Array) -> void:
+	_riddles.locked()
+
+
+## Da collegare al segnale enemies_knocked_down dell'orda.
+func on_enemies_knocked_down(count: int) -> void:
+	_riddles.fell(count)
 
 
 ## Da collegare al segnale burning_told dell'orda: chi brucia.

@@ -19,6 +19,9 @@ const MATE_GAP: float = 1.1
 const RESERVE_TICK: float = 1.0
 ## Risparmiatore: di quante mosse dev'essere la raffica corta.
 const SAVER_SHOTS: int = 2
+## Curioso: quante reazioni diverse, e fin quanto dopo la fine della raffica.
+const CURIOUS_REACTIONS: int = 2
+const LATE_SECONDS: float = 2.0
 ## Ultimo colpo: mira a chi è almeno a tanto.
 const FAR_ENOUGH: float = 2.0
 const AGAIN_NOTE: String = "Finisce gli anelli: poi un altro colpo, gratis"
@@ -51,6 +54,10 @@ var _only_told: Dictionary[int, TechniqueData] = {}
 ## Risparmiatore: i posti in più della prossima coda, e quante mosse ha avuto questa raffica.
 var spare_places: int = 0
 var _shots: int = 0
+## Curioso: le reazioni diverse di questa raffica, se è finita, e da quanto.
+var _seen: Array[ReactionData] = []
+var _over_for: float = 0.0
+var _is_over: bool = true
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
@@ -108,6 +115,7 @@ func advance(sim_delta: float) -> void:
 	refresh()
 	if sim_delta <= 0.0:
 		return
+	_over_for += sim_delta
 	for i: int in _asleep.keys():
 		_asleep[i] -= sim_delta
 		if _asleep[i] <= 0.0 or with(i, Effect.SLEEPER) == null:
@@ -460,6 +468,8 @@ func open_burst() -> void:
 	_launchers.clear()
 	_rebounded.clear()
 	_shots = 0
+	_seen.clear()
+	_is_over = false
 	if not _squad._queue_slots.is_empty():
 		_set_spare(0)
 
@@ -487,11 +497,46 @@ func _close_burst() -> void:
 	tell_only()
 	if _shots == SAVER_SHOTS and _anyone(Effect.SAVER):
 		_set_spare(1)
+	_is_over = true
+	_over_for = 0.0
+	_please_curious()
 	for i: int in _launchers:
 		var sleeper: PassiveData = with(i, Effect.SLEEPER)
 		if sleeper != null:
 			_asleep[i] = sleeper.seconds
 	_squad.asleep_changed.emit(PackedInt32Array(_asleep.keys()))
+
+
+## È scattata una reazione. Quelle dell'ultima mossa arrivano un attimo dopo che la raffica è
+## finita: contano lo stesso.
+func reacted(reaction: ReactionData) -> void:
+	if not _seen.has(reaction) and (not _is_over or _over_for <= LATE_SECONDS):
+		_seen.append(reaction)
+		_please_curious()
+
+
+# Curioso: due reazioni diverse in una raffica, e la prossima coda ha un posto in più. Non
+# si somma con quello del Risparmiatore.
+func _please_curious() -> void:
+	if _is_over and _seen.size() >= CURIOUS_REACTIONS and _anyone(Effect.CURIOUS):
+		_seen.clear()
+		_set_spare(1)
+
+
+# --- Il domatore è colpito: Braccio destro ------------------------------------
+
+## Il domatore ha perso vita: chi gli sta a fianco tira una scheggia a chi l'ha toccato.
+func tamer_struck() -> void:
+	for i: int in _squad.monsters.size():
+		var answer: PassiveData = with(i, Effect.RIGHT_HAND)
+		if answer == null or _squad._passive_timer[i] > 0.0 or _squad.horde == null or _squad._arriving[i] == 1:
+			continue
+		var data: MonsterData = _squad.monsters[i]
+		var near: Vector2 = _squad._throw_splinter(i, data)
+		if near.is_finite():
+			_squad._passive_timer[i] = answer.interval
+			if _squad.anim_config != null:
+				_squad._start_attack_pose(i, data, near - _squad._world_positions[i])
 
 
 func _wake(i: int) -> void:

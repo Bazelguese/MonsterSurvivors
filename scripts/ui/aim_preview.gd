@@ -289,6 +289,9 @@ func _process(delta: float) -> void:
 		TechniqueData.Shape.CONE:
 			_draw_area(technique, a, b, fill, border, 1.0)
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
+		_ when technique.effect == TechniqueData.Effect.WARD:
+			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
+			_set_area(true, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius)
 		_:
 			_set_area(false, technique.shape, a, b, 0.0)
 	_aim_ready = true
@@ -834,7 +837,7 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): il cerchio lì.
 		if technique.radius > 0.0:
-			_draw_ring(camera, monster, technique.radius, tones, grow)
+			_draw_ring(camera, _tamer_pos if technique.from_tamer else monster, technique.radius, tones, grow)
 		if technique.strips_brambles:
 			# I rovi che strapperebbe si accendono.
 			for spot: Vector2 in _strip_spots:

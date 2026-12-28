@@ -14,6 +14,8 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES }
 @export var display_name: String = ""
 @export var unit: String = ""
 @export var fill: Fill = Fill.NEAR_BURNING
+## RIDDLES: cosa può chiedere, e ogni quanto.
+@export var riddles: RiddleConfig
 ## Quanta ne sta, stadio per stadio.
 @export var maximums: PackedInt32Array = PackedInt32Array([10])
 ## Secondi di gioco per salire di uno.

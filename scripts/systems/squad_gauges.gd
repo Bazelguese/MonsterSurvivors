@@ -197,12 +197,18 @@ func seconds_factor(m: int, move: TechniqueData) -> float:
 	return 1.0 + move.gauge_seconds_bonus * share(m) if of(m) != null else 1.0
 
 
+## Quanto è più largo il cerchio attorno al domatore: lo dice la mossa stessa, perché mira,
+## camera e disegno leggono il suo raggio. Va chiesto prima di spent.
+func radius_factor(m: int, move: TechniqueData) -> float:
+	return 1.0 + move.gauge_area_bonus * share(m) if of(m) != null and move.effect == TechniqueData.Effect.WARD else 1.0
+
+
 ## La mossa slot parte: dice al combattimento quanto vale la riserva, e la spende.
 func spent(m: int, slot: int, move: TechniqueData) -> void:
 	if of(m) == null or move.gauge_spend == 0:
 		return
 	var full: float = share(m)
-	if move.gauge_damage_bonus > 0.0 or move.gauge_area_bonus > 0.0:
+	if move.effect != TechniqueData.Effect.WARD and (move.gauge_damage_bonus > 0.0 or move.gauge_area_bonus > 0.0):
 		_squad.technique_ardor_used.emit(slot, 1.0 + move.gauge_damage_bonus * full, 1.0 + move.gauge_area_bonus * full)
 	var before: float = value(m)
 	_put(m, before - price(move, before))

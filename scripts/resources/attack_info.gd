@@ -82,6 +82,8 @@ var stretch_max: float = 0.0
 var ignores_resistance: bool = false
 ## Latch On: chi colpisce resta attaccato a chi prende.
 var latches: bool = false
+## Chi stordisce diventa di pietra (Gatekeeper).
+var petrifies: bool = false
 ## Lo scatto di un'area che resta: ogni quanti secondi arriva (0 = non è un'area).
 var tick_seconds: float = 0.0
 ## Wither: la parte di vita massima, tante volte più grande sui corrotti.
@@ -431,6 +433,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.mark_uses = mark_uses
 	copy.ignores_resistance = ignores_resistance
 	copy.latches = latches
+	copy.petrifies = petrifies
 	copy.mark_once = mark_once
 	copy.state_once = state_once
 	copy.pool = pool

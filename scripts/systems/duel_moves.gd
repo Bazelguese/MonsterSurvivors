@@ -1329,7 +1329,7 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 		Kind.GUARD:
 			var guard: Placed = _place(effect, fighter, choice)
 			guard.turns += effect.per_notch * launch.spent
-			guard.count = target - 1
+			guard.count = -1 if effect.on_tamer else target - 1
 			placed.append(guard)
 		Kind.REWIND:
 			duel.rewind_life(launch.heal)

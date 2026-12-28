@@ -107,6 +107,7 @@
 [ext_resource type="Script" path="res://scripts/ui/camera_hint.gd" id="camera_hint"]
 [ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="stats_wide"]
 [ext_resource type="Script" path="res://scripts/ui/foe_headline.gd" id="foe_headline"]
+[ext_resource type="Script" path="res://scripts/ui/riddle_hud.gd" id="riddle_hud"]
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://scenes/camp_menu.tscn" id="camp_menu"]
 [ext_resource type="Script" path="res://scripts/systems/settings.gd" id="settings"]
@@ -122,6 +123,9 @@
 [ext_resource type="Resource" path="res://data/enemies/barracuda.tres" id="enemy_barracuda"]
 [ext_resource type="Resource" path="res://data/enemies/barracuda_2.tres" id="enemy_barracuda_2"]
 [ext_resource type="Resource" path="res://data/enemies/barracuda_elite.tres" id="enemy_barracuda_elite"]
+[ext_resource type="Resource" path="res://data/enemies/sfinge.tres" id="enemy_sfinge"]
+[ext_resource type="Resource" path="res://data/enemies/sfinge_2.tres" id="enemy_sfinge_2"]
+[ext_resource type="Resource" path="res://data/enemies/sfinge_elite.tres" id="enemy_sfinge_elite"]
 
 [node name="Main" type="Node3D"]
 
@@ -149,6 +153,9 @@ config = ExtResource("free_camera")
 [node name="FoeHeadline" type="Node" parent="."]
 script = ExtResource("foe_headline")
 
+[node name="RiddleHud" type="Node" parent="."]
+script = ExtResource("riddle_hud")
+
 [node name="CameraHint" type="CanvasLayer" parent="."]
 script = ExtResource("camera_hint")
 config = ExtResource("free_camera")
@@ -164,7 +171,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -1380,3 +1387,13 @@ script = ExtResource("duel_announce")
 [connection signal="active_passives_changed" from="Squad" to="EliteAttacks" method="on_passives_changed"]
 [connection signal="monster_vitals_changed" from="Squad" to="EliteAttacks" method="on_monster_vitals_changed"]
 [connection signal="enemies_struck" from="Horde" to="EvolutionSystem" method="on_enemies_struck"]
+[connection signal="monster_names_changed" from="Squad" to="RiddleHud" method="on_names_changed"]
+[connection signal="riddles_changed" from="Squad" to="RiddleHud" method="on_riddles_changed"]
+[connection signal="riddle_solved" from="Squad" to="RiddleHud" method="on_riddle_solved"]
+[connection signal="message_told" from="RiddleHud" to="Hud" method="on_message_told"]
+[connection signal="riddles_changed" from="Squad" to="TechniqueWheel" method="on_riddles_changed"]
+[connection signal="riddle_solved" from="Squad" to="EvolutionSystem" method="on_riddle_solved"]
+[connection signal="riddle_solved" from="Squad" to="MovesSystem" method="on_riddle_solved"]
+[connection signal="interlock_worked" from="Horde" to="Squad" method="on_interlock_worked"]
+[connection signal="enemies_knocked_down" from="Horde" to="Squad" method="on_enemies_knocked_down"]
+[connection signal="linked_knocked_down" from="Horde" to="Squad" method="on_enemies_knocked_down"]

@@ -99,6 +99,8 @@ enum Kind {
 @export var at_once: bool = false
 ## GUARD: vale per un attacco solo, quando arriva.
 @export var one_attack: bool = false
+## GUARD: sempre sul domatore, senza scegliere.
+@export var on_tamer: bool = false
 ## TAUNT: il boss se la prende col compagno scelto, non con chi la lancia.
 @export var on_mate: bool = false
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
@@ -132,4 +134,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] or (kind == Kind.TAUNT and on_mate)
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] and not on_tamer or (kind == Kind.TAUNT and on_mate)

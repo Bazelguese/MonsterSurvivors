@@ -139,6 +139,8 @@
 [ext_resource type="Resource" path="res://data/vfx/fire_lily_hit.tres" id="fire_lily_hit"]
 [ext_resource type="Resource" path="res://data/vfx/coil_shot_hit.tres" id="coil_shot_hit"]
 [ext_resource type="Resource" path="res://data/vfx/tide_cannon_hit.tres" id="tide_cannon_hit"]
+[ext_resource type="Resource" path="res://data/vfx/khamsin_hit.tres" id="khamsin_hit"]
+[ext_resource type="Resource" path="res://data/vfx/stone_snap.tres" id="stone_snap"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -600,6 +602,7 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("stone_snap"): 0.27,
 ExtResource("boulder_snap"): 0.43,
 ExtResource("splinter_snap"): 0.43,
 ExtResource("live_wire_snap"): 0.43,
@@ -616,6 +619,7 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("khamsin_hit"): 0.29,
 ExtResource("tide_cannon_hit"): 0.23,
 ExtResource("coil_shot_hit"): 0.1,
 ExtResource("fire_lily_hit"): 0.33,

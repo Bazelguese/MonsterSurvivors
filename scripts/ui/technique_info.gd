@@ -95,6 +95,11 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 				parts.append("pozza sotto il domatore per %s s: cura lui e i mostri dentro del %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
 			else:
 				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+		TechniqueData.Effect.WARD:
+			if technique.petrifies:
+				parts.append("per %s s chi arriva vicino al domatore diventa di pietra: resta fermo %s s" % [_number(technique.duration), _number(technique.stun_seconds)])
+			else:
+				parts.append("per %s s un vento attorno al domatore spinge via chi si avvicina" % _number(technique.duration))
 		TechniqueData.Effect.REWIND:
 			parts.append("a domatore e mostri torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:

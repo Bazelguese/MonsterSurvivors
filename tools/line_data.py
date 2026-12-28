@@ -134,6 +134,37 @@ LINES = {
         enemies=("Barracuda corrotto", ["water/water_jet", "lightning/skybolt"]),
         eyes=[[(0.33, 0.42, 0.08)], [(0.2, 0.72, 0.028)], [(0.305, 0.655, 0.022)]],
     ),
+    "sfinge": dict(
+        name="Sfinge",
+        elements=("earth", "air"),
+        role="La guardiana dell'enigma",
+        pitch="chiede una cosa alla squadra: se la fate in tempo vi dà un sigillo, e coi sigilli difende il domatore.",
+        zone="AROUND",
+        own=dict(radius=0.5, move_speed=9.0, base_attack_kind="SENTRY", base_damage=6.5, base_attack_interval=1.5, base_attack_range=7.0, base_attack_radius=0.8,
+                 guard_distance=1.6, hop_pause=0.6, hop_slack=2.2, leap_speed=12.0, leap_height=1.0,
+                 power=2, attack_speed=3, cooldown=4, area=3, reach=3, movement=2, life=3, defense=3, magic_defense=3, growth_main_a=9, growth_main_b=2),
+        gauge=dict(display_name="Sigilli", unit="sigillo", fill="RIDDLES", maximums=(3, 3, 3), riddles="data/config/riddles.tres"),
+        attack_sheet="sand_splinter",
+        stages=[
+            dict(name="Scolpino", face=(4, 84, 124, 104), size=1.1, saddle=(0.60, 0.20), behavior="SIT_BESIDE",
+                 parts=[("CLAWS", 0), ("TAIL", 0)], signatures=[("signatures/gatekeeper", "Gatekeeper")]),
+            dict(name="Arenigma", face=(4, 44, 130, 112), size=1.6, saddle=(0.60, 0.55), behavior="SIT_BESIDE",
+                 parts=[("CLAWS", 0), ("TAIL", 0), ("WINGS", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="RIDDLES_SOLVED", evolution_count=5, fallback_level=6)),
+            dict(name="Erosfinge", face=(0, 30, 92, 80), size=2.3, saddle=(0.45, 0.48), behavior="GUARD",
+                 parts=[("CLAWS", 0), ("TAIL", 0), ("WINGS", 1)], signatures=[("signatures/khamsin", "Khamsin")],
+                 when=dict(evolution="FEAT", evolution_feat="RIDDLES_SOLVED", evolution_count=10, fallback_level=12)),
+        ],
+        start=["earth/tremor", "earth/rampart", "air/headwind"],
+        levels=[("earth/sinkhole", 6), ("earth/ground_pound", 9)],
+        late=[("body/feather_dart", 2), ("air/crosswind", 2), ("body/wing_buffet", 3), ("air/wind_shear", 3)],
+        goals=[("air/second_wind", "RIDDLES_SOLVED", 6, "enigmi risolti"),
+               ("earth/upheaval", "ENEMIES_KNOCKED_DOWN", 60, "nemici mandati a terra")],
+        duel=dict(display_name="sigilli", one_name="sigillo", maximum=3, moves=[]),
+        enemies=("Sfinge corrotta", ["earth/tremor", "air/headwind"]),
+        eyes=[[(0.275, 0.54, 0.06), (0.10, 0.53, 0.045)], [(0.255, 0.41, 0.038), (0.09, 0.39, 0.026)],
+              [(0.17, 0.33, 0.024), (0.065, 0.31, 0.017)]],
+    ),
 }
 
 # Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
@@ -199,8 +230,10 @@ def monster_file(file, line):
              for k, (key, goal, count, text) in enumerate(line["goals"], 1)]
     if "gauge" in line:
         refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
+        if "riddles" in line["gauge"]:
+            refs.append(ext("Resource", line["gauge"]["riddles"], "riddles"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else 'ExtResource("riddles")' if k == 'riddles' else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]

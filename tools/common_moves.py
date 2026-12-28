@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MONSTERS = ["colibri_vortice", "furetto_mascherato", "lemure", "lumaca_felce", "medusa_ciclope", "talpa_geode", "tartaruga_cyborg", "tasso_occhi", "falena", "scarabeo", "barracuda"]
+MONSTERS = ["colibri_vortice", "furetto_mascherato", "lemure", "lumaca_felce", "medusa_ciclope", "talpa_geode", "tartaruga_cyborg", "tasso_occhi", "falena", "scarabeo", "barracuda", "sfinge"]
 
 # I numeri degli elenchi (enum) di TechniqueData.
 LINE, CIRCLE, CONE, NO_AIM = 0, 1, 2, 3
@@ -88,7 +88,8 @@ SHEETS = ("hit_sheet", "reaction", "hit_beats", "again_sheet", "lay_sheet", "ans
 
 def enum_of(path, name):
     text = (ROOT / path).read_text(encoding="utf-8")
-    return [part.split("=")[0].strip() for part in re.search(rf"^enum {name} \{{([^}}]*)\}}", text, re.M | re.S)[1].split(",")]
+    inside = re.sub(r"#.*", "", re.search(rf"^enum {name} \{{([^}}]*)\}}", text, re.M | re.S)[1])
+    return [part.split("=")[0].strip() for part in inside.split(",") if part.strip()]
 
 
 def kinds_of(path):

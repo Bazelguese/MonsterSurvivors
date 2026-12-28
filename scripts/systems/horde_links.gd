@@ -883,7 +883,7 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 				skip = a.distance_to(target) + CombatSystem.NEAREST_STEP
 				strikes.append([_one(_single_target(target, CombatSystem.TRAP_GRAB_RADIUS)), target])
 			return strikes
-		TechniqueData.Effect.HEAL_AND_SCALD:
+		TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.WARD:
 			return [[_in_area(circle, _tamer_pos, _tamer_pos, size), _tamer_pos]]
 		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
 			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.

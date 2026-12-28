@@ -20,6 +20,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
+## WARD: un cerchio attorno al domatore che lo segue per duration secondi; chi ci sta dentro,
+## ogni CombatSystem.WARD_TICK, prende quello che la mossa lascia: pietra (petrifies), spinta,
+## stati (Gatekeeper, Khamsin).
 ## Con duration > 0 (Hot Spring, passo M21) è invece una pozza sotto il
 ## domatore, dove si trova al lancio: per duration secondi, finché lui ci sta
 ## dentro, lo cura di heal_fraction al secondo; i nemici dentro prendono lo
@@ -114,7 +117,7 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
 ## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
 ## (Riparo, Incoraggia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND }
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -690,6 +693,8 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Latch On: il mostro va addosso al nemico preso e non lo molla: restano fermi
 ## tutti e due per i secondi dello stordimento, e intanto lui non attacca.
 @export var latches: bool = false
+## Chi stordisce diventa di pietra (Gatekeeper): si vede, e per il resto è uno stordito.
+@export var petrifies: bool = false
 ## Mentre lo tiene, chi è preso subisce questa parte di danno in più da tutti (0.3 = +30%).
 @export var latch_bonus: float = 0.0
 ## Evil Eye: tutti gli stati del nemico durano tante volte quello che resta, ma mai

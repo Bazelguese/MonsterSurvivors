@@ -21,11 +21,11 @@ MOVES = os.path.join(ROOT, "data", "duel_moves")
 LEAVES = {
     # spinto, tirato, senza più la terra sotto i piedi
     "spiazzato": """slipstream wing_buffet lava_flow ball_lightning tangle grapple flytrap maelstrom
-        sea_spray tremor upheaval bear_trap tripwire bloodlust spallata buca mud_pack""",
+        sea_spray khamsin tremor upheaval bear_trap tripwire bloodlust spallata buca mud_pack""",
     # guarda altrove: creature, esche, aiuti alla squadra, cose nei piedi
     "distratto": """sirocco dust_devil wing_frenzy wildfire riposte quick_charge overclock puffball
         honeypot sproutlings transfix bubble_guard sinkhole rampart caltrops ironclad third_eye
-        shadow_brood incoraggia lecca_ferite riparo crosswind scapegoat harbinger""",
+        shadow_brood incoraggia lecca_ferite riparo crosswind scapegoat harbinger gatekeeper""",
     # consumato poco a poco: fuoco, veleni, ruggine, stanchezza
     "logorato": """second_wind blaze_trail hot_breath fan_the_flames static_pulse stormcatcher
         bramble_patch spore_burst fairy_ring frond_fan evil_eye hot_spring crystal_shower hedgehog

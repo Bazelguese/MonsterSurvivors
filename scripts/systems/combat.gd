@@ -153,6 +153,8 @@ signal tamer_vulnerability_changed(multiplier: float)
 const PLANTED_SIZE: float = 0.5
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
+## Ogni quanto il cerchio attorno al domatore (WARD) prende chi c'è dentro.
+const WARD_TICK: float = 0.25
 ## Una trappola che scatta afferra il nemico più vicino entro questo raggio
 ## dal punto in cui è lui (un nemico solo).
 const TRAP_GRAB_RADIUS: float = 0.05
@@ -378,6 +380,7 @@ var _trail_groups: Dictionary = {}
 # foglio della libreria]); gli anelli che si ritirano (Ripple col suo Finale:
 # ognuno [secondi al ritiro, centro, raggio, colpo che tira, colore]).
 var _springs: Array[Spring] = []
+var _wards: Array[Ward] = []
 var _sweeps: Array = []
 var _recoils: Array = []
 # I colpi che tornano indietro (Feather Dart, Tail Sweep). Ogni voce: [secondi che
@@ -766,6 +769,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
 				tamer_heal_requested.emit(technique.heal_fraction)
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+		TechniqueData.Effect.WARD:
+			_raise_ward(technique, attack, size)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
 			_rewind(technique, attack)
@@ -1663,7 +1668,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
 
 
 func _tell_things() -> void:
@@ -1940,6 +1945,14 @@ func _bramble_touches(bramble: Bramble, p: Vector2, q: Vector2, reach: float) ->
 		var closest: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, p, q)
 		return closest[0].distance_to(closest[1]) <= reach + size * 0.5
 	return Geometry2D.get_closest_point_to_segment(a, p, q).distance_to(a) <= reach + size
+
+
+## Un cerchio attorno al domatore, che lo segue (Gatekeeper, Khamsin).
+class Ward:
+	var attack: AttackInfo
+	var radius: float = 0.0
+	var left: float = 0.0
+	var tick: float = 0.0
 
 
 # --- Passo M20: Fuoco e morso (Forma, Finale e Scia) -------------------------
@@ -2721,6 +2734,32 @@ func _guard_finale(attack: AttackInfo, radius: float, center: Vector2 = _tamer_p
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
 
 
+# Gatekeeper e Khamsin: il cerchio attorno al domatore, che lo segue. Il primo scatto è il
+# colpo di lancio (segna e fa reazione), gli altri lasciano solo quello che lasciano.
+func _raise_ward(technique: TechniqueData, attack: AttackInfo, size: float) -> void:
+	attack.stun_seconds = technique.stun_seconds
+	attack.petrifies = technique.petrifies
+	attack.knockback = technique.knockback_distance
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
+	var ward: Ward = Ward.new()
+	ward.attack = attack.with_damage(0.0)
+	ward.radius = size
+	ward.left = technique.duration
+	_wards.append(ward)
+
+
+func _update_wards(sim_delta: float) -> void:
+	for k: int in range(_wards.size() - 1, -1, -1):
+		var ward: Ward = _wards[k]
+		ward.left -= sim_delta
+		ward.tick += sim_delta
+		while ward.tick >= WARD_TICK:
+			ward.tick -= WARD_TICK
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, ward.radius, ward.attack)
+		if ward.left <= 0.0:
+			_wards.remove_at(k)
+
+
 # Hot Spring: la pozza nasce sotto il domatore; la prima cura dopo un secondo.
 func _start_spring(technique: TechniqueData, attack: AttackInfo) -> void:
 	var spring: Spring = Spring.new()
@@ -2775,6 +2814,7 @@ func _water_extras(technique: TechniqueData, shape: TechniqueData.Shape, a: Vect
 
 func _update_water(sim_delta: float) -> void:
 	_update_springs(sim_delta)
+	_update_wards(sim_delta)
 	_update_sweeps(sim_delta)
 	_update_recoils(sim_delta)
 	_update_returns(sim_delta)

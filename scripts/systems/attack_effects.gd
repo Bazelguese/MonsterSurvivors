@@ -437,6 +437,8 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:
 			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
+		TechniqueData.Effect.WARD:
+			_circle(Sheet.WAVES, _tamer_pos, technique.radius, color, technique.duration, true)
 		_:
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
@@ -815,6 +817,8 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND:
 			# Sul domatore, e lo segue.
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
+		TechniqueData.Effect.WARD:
+			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, color, config.ghost_max_seconds if ghost else technique.duration, true)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			if sheet.loop_frames > 0:
 				# Lo fa partire l'area che resta a terra. L'anteprima della mira

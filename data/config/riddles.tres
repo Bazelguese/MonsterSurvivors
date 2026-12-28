@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="RiddleConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/riddle_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/riddle_data.gd" id="2"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("2")
+kind = 0
+text = "Fate una reazione"
+short_text = "una reazione"
+count = 1
+in_horde = true
+in_duel = true
+is_hard = false
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("2")
+kind = 1
+text = "Usate una mossa di tipo {element}"
+short_text = "una mossa di {element}"
+count = 1
+in_horde = true
+in_duel = true
+is_hard = false
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("2")
+kind = 2
+text = "Usate una mossa che non fa danno"
+short_text = "una mossa senza danno"
+count = 1
+in_horde = true
+in_duel = true
+is_hard = false
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("2")
+kind = 3
+text = "Fate un incastro"
+short_text = "un incastro"
+count = 1
+in_horde = true
+in_duel = true
+is_hard = true
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("2")
+kind = 4
+text = "Mandate a terra {n} nemici"
+short_text = "{n} a terra"
+count = 5
+in_horde = true
+in_duel = false
+is_hard = true
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("2")
+kind = 5
+text = "Prendetene {n} con una mossa sola"
+short_text = "{n} in un colpo"
+count = 15
+in_horde = true
+in_duel = false
+is_hard = true
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("2")
+kind = 6
+text = "Nessuno ti colpisca per {n} secondi"
+short_text = "{n} s senza colpi"
+count = 10
+in_horde = true
+in_duel = false
+is_hard = false
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("2")
+kind = 7
+text = "Uno prepara, un altro chiude"
+short_text = "prepara e chiudi"
+count = 1
+in_horde = false
+in_duel = true
+is_hard = true
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("2")
+kind = 8
+text = "Lasciate fermo un mostro"
+short_text = "uno resta fermo"
+count = 1
+in_horde = false
+in_duel = true
+is_hard = false
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("2")
+kind = 9
+text = "Avvicinate il boss alla caduta"
+short_text = "spingi il boss"
+count = 1
+in_horde = false
+in_duel = true
+is_hard = true
+
+[resource]
+script = ExtResource("1")
+list = Array[ExtResource("2")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10")])

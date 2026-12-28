@@ -318,6 +318,8 @@ const WIND_HOLD_SECONDS: float = 0.4
 ## diviso per questo numero.
 const LOOK_CODE_SCALE: float = 32768.0
 const LOOK_MARK_STEP: int = 2048
+## Chi è diventato di pietra: si aggiunge al numero degli elementi, sopra i presagi (fino a 63).
+const STONE_LOOK: float = 64.0
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
 ## Quando reagiscono in tanti insieme, gli effetti ad area (i vicini, gli
@@ -418,6 +420,7 @@ var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco an
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _slow_source: PackedInt32Array = PackedInt32Array()  # chi l'ha rallentato per ultimo (Radici profonde)
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
+var _stone: PackedByteArray = PackedByteArray()  # 1 = lo stordito è diventato di pietra (Gatekeeper)
 # Il segno: l'elemento dell'ultimo colpo preso (0 = nessuno, poi il numero
 # dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
 var _mark: PackedByteArray = PackedByteArray()
@@ -829,6 +832,7 @@ func _ready() -> void:
 	_m34_ready(config.capacity)  # Passo M34
 	_resize_m33b(config.capacity)  # Passo M33b
 	_stun_left.resize(config.capacity)
+	_stone.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
 	_mark_twin.resize(config.capacity)
@@ -1373,7 +1377,7 @@ func _write_look(i: int) -> void:
 	# Il quarto numero del dato extra dice allo shader stati e segno.
 	_buffer[b + 19] = (_status[i] + (_second_mark[i] if _second_shown[i] == 1 else _mark[i]) * LOOK_MARK_STEP) / LOOK_CODE_SCALE
 	if _kind_is_sprite[kind] == 1:
-		_buffer[b + 17] = _kind_element_code[kind] + _omens.look(i)
+		_buffer[b + 17] = _kind_element_code[kind] + _omens.look(i) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -2472,7 +2476,10 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 		_slow_source[i] = _hit_source
 		updated |= STATUS_SLOW
 	if stun_seconds > 0.0:
-		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
+		if status & STATUS_STUN == 0:
+			_stun_left[i] = 0.0
+			_stone[i] = 0
+		_stun_left[i] = maxf(_stun_left[i], stun_seconds)
 		updated |= STATUS_STUN
 	if updated != status:
 		_status[i] = updated
@@ -2491,6 +2498,9 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
 		if attack.stun_seconds > 0.0:
 			_stunned_now += 1
+			if attack.petrifies and _stone[i] == 0:
+				_stone[i] = 1
+				_write_look(i)
 			if attack.latches:
 				latched.emit(attack.source, _pos[i], _radius[i], _stun_left[i])
 	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
@@ -4809,7 +4819,7 @@ func _update_enemies(sim_delta: float) -> void:
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
-			_buffer[b + 17] = _kind_element_code[sprite_kind] + _omens.look(i)
+			_buffer[b + 17] = _kind_element_code[sprite_kind] + _omens.look(i) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
 			# Lampo e cammino, per l'animazione fatta dallo shader.
 			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
 			_move_blend[i] = blend
@@ -5053,6 +5063,7 @@ func _remove_dead() -> void:
 		_m34_copy(i, last)  # Passo M34
 		_copy_m33b(i, last)  # Passo M33b
 		_stun_left[i] = _stun_left[last]
+		_stone[i] = _stone[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
 		_mark_twin[i] = _mark_twin[last]

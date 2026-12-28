@@ -11,10 +11,10 @@ import numpy as np
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_duel import CHEST, Hit, clamp01, join, lightning, oval, pop, spray
-from vfx_duel_far import HOT, MUZZLE, Shot, flame, mix, stream
+from vfx_duel_far import HOT, MUZZLE, Shot, coil, flame, mix, stream
 from vfx_line_volumes import burst, dust_ring, part, stood
 from vfx_lines import Effect, bolt, capsule, star, zigzag
-from vfx_moves import span_volume
+from vfx_moves import Lasting, ground_lines, loop_times, span_volume
 from vfx_volume import Emitter, around
 
 
@@ -423,17 +423,213 @@ class TideBurst3D:
         return out
 
 
+# ---------------------------------------------------------------------------
+# La sfinge nella partita
+# ---------------------------------------------------------------------------
+
+def facet(frame, points, step, ramp=MAIN, alpha=1.0):
+    """Una faccia di pietra: un poligono convesso d'un tono solo."""
+    for k in range(1, len(points) - 1):
+        frame.tri(*points[0], *points[k], *points[k + 1], step, ramp, alpha)
+
+
+def chip(frame, x, y, size, turn, ramp=MAIN, alpha=1.0):
+    """Un pezzo d'arenaria: due facce, una in luce e una in ombra, col bordo scuro."""
+    def at(angle, far):
+        return x + math.cos(turn + angle) * size * far, y + math.sin(turn + angle) * size * far
+    tip, low, back, high = at(0.0, 1.25), at(1.5, 0.62), at(3.0, 0.8), at(-1.4, 0.7)
+    facet(frame, [at(0.0, 1.5), at(1.5, 0.86), at(3.0, 1.05), at(-1.4, 0.95)], 1, ramp, alpha)
+    facet(frame, [tip, low, back], 4, ramp, alpha)
+    facet(frame, [tip, back, high], 6, ramp, alpha)
+
+
+class SandSplinter(Effect):
+    """Scheggia d'arenaria: un cuneo di pietra cade di punta sul nemico, si pianta e va in pezzi in uno sbuffo di sabbia."""
+
+    RADIUS = 0.8
+    SIZE = (64, 84)
+    ORIGIN = (32, 66)
+    SECONDS = 0.44
+    PREVIEW = "earth"
+    FALL = 0.11
+
+    def draw(self, frame):
+        t = self.t
+        u = t - self.FALL
+        if u < 0.06:
+            v = clamp01(t / self.FALL)
+            y = -52 * (1.0 - v * v)
+            x = 13 * (1.0 - v * v)
+            for n, (wide, step) in enumerate(((8.0, 1), (6.2, 4), (3.0, 6))):
+                shift = 0.0 if n < 2 else -1.6
+                facet(frame, [(x + shift, y), (x - wide * 0.6 + shift + 3, y - 20), (x + 6 + shift, y - 27), (x + wide + 4 + shift, y - 18)], step)
+            if v < 1.0:
+                for n in range(3):
+                    capsule(frame, x + 3 + 4 * n, y - 30 - 3 * n, x + 7 + 4 * n, y - 42 - 4 * n, 0.8, 6, MAIN, 0.8)
+        if u >= 0.0:
+            gone = clamp01((u - 0.12) / 0.2)
+            out = ease_out(clamp01(u / 0.14))
+            frame.ring(0, 0, 4 + 11 * out, 3.0 * (1.0 - gone) + 0.6, 5, MAIN, 1.0 - gone)
+            for n, (turn, far, size) in enumerate(((-2.6, 13, 5.0), (-1.9, 17, 4.0), (-1.1, 16, 4.4), (-0.4, 13, 5.2))):
+                x = math.cos(turn) * far * out
+                y = math.sin(turn) * far * out * 1.1 + 46 * clamp01(u / 0.33) ** 2
+                chip(frame, x, min(y, 1.0), size * (1.0 - 0.7 * gone), turn + 5 * u * (1 if n % 2 else -1))
+            for n in range(6):
+                turn = math.tau * n / 6 + 0.4
+                frame.disc(math.cos(turn) * 13 * out, math.sin(turn) * 8 * out - 2 - 6 * out, 3.8 * (1.0 - gone), 5 if n % 2 else 4)
+
+
+class SandSplinter3D:
+    """La scheggia della sfinge: il cuneo in piedi, l'anello a terra, granelli che schizzano."""
+
+    RADIUS = SandSplinter.RADIUS
+    GROUND = "sand_splinter3d_ground"
+    BODY = "sand_splinter3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(1501)
+        out = Emitter()
+        for _ in range(14):
+            turn, push = around(r), r.range(40, 100)
+            out.add(GRIT, (math.cos(turn) * 3, 4, math.sin(turn) * 3), (math.cos(turn) * push, r.range(50, 120), math.sin(turn) * push), r.range(0.25, 0.4), r.pick([1, 1, 2]), step=r.pick([4, 5, 6]), delay=SandSplinter.FALL)
+        return out
+
+
+def glyph_eye(frame, x, y, wide, lid, look, alpha=1.0):
+    """L'occhio della sfinge inciso a terra: una mandorla, la pupilla che guarda in fuori, la coda del trucco. lid: quanto e' aperto."""
+    tall = wide * 0.5 * lid
+    for k in range(int(wide * 2) + 1):
+        s = k / (wide * 2) * 2 - 1
+        arc = tall * math.cos(s * math.pi * 0.5) * GROUND
+        for side in (-1, 1):
+            frame.put(x + s * wide, y + side * arc, 7, MAIN, alpha)
+            frame.put(x + s * wide, y + side * arc + 1, 5, MAIN, alpha)
+    if lid > 0.4:
+        frame.disc(x + look[0] * wide * 0.28, y + look[1] * tall * 0.3, wide * 0.32, 7, MAIN, alpha, GROUND)
+
+
+class Gatekeeper(Lasting):
+    """Gatekeeper: la soglia: un cerchio inciso attorno al domatore, con gli occhi della guardiana che si aprono uno dopo l'altro e guardano in fuori."""
+
+    RADIUS = 2.6
+    SIZE = (112, 96)
+    ORIGIN = (56, 48)
+    LOOP = 1.2
+    SECONDS = 1.9
+    PREVIEW = "earth"
+    EYES = 6
+
+    def draw(self, frame):
+        show, phase, gone = loop_times(self)
+        reach = self.RADIUS * PPU
+        alpha = 1.0 - gone
+        drawn = ease_out(clamp01(self.t / self.INTRO))
+        # Il cerchio si incide, da due parti insieme: fuori grosso, dentro un filo.
+        for size, thick, step in ((0.97, 2.6, 2), (0.95, 1.2, 6), (0.7, 0.9, 5)):
+            frame.ring(0, 0, reach * size * (0.4 + 0.6 * drawn), thick, step, MAIN, alpha * drawn)
+        # Tacche fra i due cerchi, come su una meridiana.
+        marks = []
+        for n in range(self.EYES * 4):
+            if n % 4 == 0:
+                continue
+            a = math.tau * n / (self.EYES * 4)
+            near, far = (0.8, 0.9) if n % 4 == 2 else (0.84, 0.9)
+            marks.append((math.cos(a) * reach * near, math.sin(a) * reach * near, math.cos(a) * reach * far, math.sin(a) * reach * far, 5))
+        if drawn > 0.7:
+            ground_lines(frame, marks, MAIN, alpha)
+        for n in range(self.EYES):
+            a = math.tau * n / self.EYES
+            # Un battito di ciglia che gira tutto attorno.
+            wink = abs(((phase - n / self.EYES + 0.5) % 1.0) - 0.5)
+            lid = clamp01((self.t - 0.1 - 0.03 * n) / 0.14) * (0.25 + 0.75 * clamp01(wink / 0.07)) * (1.0 - gone)
+            glyph_eye(frame, math.cos(a) * reach * 0.83, math.sin(a) * reach * 0.83 * GROUND, 6.0, lid, (math.cos(a), math.sin(a)), alpha)
+
+
+class Gatekeeper3D:
+    """Gatekeeper: tutto inciso a terra; dal bordo salgono granelli di sabbia, a ogni giro."""
+
+    RADIUS = Gatekeeper.RADIUS
+    GROUND = "gatekeeper3d_ground"
+    BODY = None
+    REPEAT = Gatekeeper.LOOP
+
+    @staticmethod
+    def particles():
+        r = Rng(1511)
+        out = Emitter()
+        reach = Gatekeeper.RADIUS * PPU
+        for _ in range(16):
+            turn = around(r)
+            out.add(SPARK, (math.cos(turn) * reach * 0.96, 1, math.sin(turn) * reach * 0.96), (0, r.range(14, 34), 0), r.range(0.5, 0.9), r.pick([1, 1, 2]), step=r.pick([5, 6, 7]), delay=r.range(0.0, 1.1))
+        return out
+
+
+class Khamsin(Lasting):
+    """Khamsin: il vento del deserto gira attorno al domatore: spire di sabbia alte come lui sul bordo, strisce basse che corrono a terra, e in mezzo la calma."""
+
+    RADIUS = 4.4
+    SIZE = (192, 168)
+    ORIGIN = (96, 98)
+    LOOP = 0.6
+    SECONDS = 1.3
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        show, phase, gone = loop_times(self)
+        reach = self.RADIUS * PPU * (0.5 + 0.5 * ease_out(clamp01(self.t / self.INTRO)))
+        alpha = clamp01(self.t / 0.12) * (1.0 - gone)
+        turn = phase / 3.0
+        # La sabbia che corre a terra: archi spezzati, ognuno alla sua distanza.
+        air, sand = [], []
+        for n in range(16):
+            size = reach * (0.66 + 0.3 * ((n * 0.618) % 1.0))
+            start = math.tau * (turn + n / 16.0)
+            for k in range(5):
+                a, b = start + 0.06 * k, start + 0.06 * (k + 1)
+                (sand if n % 2 else air).append((math.cos(a) * size, math.sin(a) * size, math.cos(b) * size, math.sin(b) * size, 7 if n % 2 else 3 + k // 2))
+        ground_lines(frame, air, MAIN, alpha)
+        ground_lines(frame, sand, WARM, alpha)
+        # Le spire in piedi: tre lingue di vento per giro, a due altezze.
+        for level, late, wide in ((-5, 0.0, 0.98), (-17, 0.17, 0.92)):
+            for n in range(3):
+                coil(frame, level, reach * wide, reach * wide * GROUND * 0.98, 6.5, turn + late + n / 3.0, 0.24, alpha, ((1.0, 3), (0.7, 5), (0.34, 7)), 0.1)
+
+
+class Khamsin3D:
+    """Khamsin: le spire in piedi, le strisce a terra, e la sabbia che gira tutto attorno."""
+
+    RADIUS = Khamsin.RADIUS
+    GROUND = "khamsin3d_ground"
+    BODY = "khamsin3d_body"
+    REPEAT = Khamsin.LOOP
+
+    @staticmethod
+    def particles():
+        r = Rng(1521)
+        out = Emitter()
+        reach = Khamsin.RADIUS * PPU
+        for n in range(44):
+            turn, far, push = around(r), r.range(0.78, 1.0), r.range(170, 260)
+            out.add(GRIT if n % 3 == 0 else SPARK, (math.cos(turn) * reach * far, r.range(2, 26), math.sin(turn) * reach * far), (-math.sin(turn) * push, r.range(4, 26), math.cos(turn) * push), r.range(0.14, 0.26), r.pick([1, 1, 2]), WARM if n % 2 else MAIN, step=7 if n % 2 else r.pick([4, 5, 6]), delay=r.range(0.0, 0.55))
+        return out
+
+
 ONE_SHEETS = {"heat_flash": HeatFlash, "heat_flash3d_ground": part(HeatFlash, "ground"), "heat_flash3d_body": part(HeatFlash, "body"),
               "heatseeker": Heatseeker, "heatseeker3d_ground": part(Heatseeker, "ground"), "heatseeker3d_body": part(Heatseeker, "body"),
               "fire_lily": FireLily, "fire_lily3d_ground": part(FireLily, "ground"), "fire_lily3d_one": LilyOne,
               "coil_shot": CoilShot, "coil_shot3d_one": stood(CoilShot), "tide_cannon": TideCannon, "tide_cannon3d_one": stood(TideCannon),
-              "tide_burst": TideBurst, "tide_burst3d_ground": part(TideBurst, "ground"), "tide_burst3d_body": part(TideBurst, "body")}
+              "tide_burst": TideBurst, "tide_burst3d_ground": part(TideBurst, "ground"), "tide_burst3d_body": part(TideBurst, "body"),
+              "sand_splinter": SandSplinter, "sand_splinter3d_ground": part(SandSplinter, "ground"), "sand_splinter3d_body": part(SandSplinter, "body"),
+              "gatekeeper": Gatekeeper, "gatekeeper3d_ground": part(Gatekeeper, "ground"),
+              "khamsin": Khamsin, "khamsin3d_ground": part(Khamsin, "ground"), "khamsin3d_body": part(Khamsin, "body")}
 ONE_VOLUMES = {"heat_flash3d": HeatFlash3D, "heatseeker3d": Heatseeker3D, "fire_lily3d": FireLily3D,
                "coil_shot3d": span_volume("CoilShot3D", CoilShot.__doc__, "coil_shot3d_one", CoilShot.RADIUS, 11, 3.0, coil_shot_bits, (0.8, 1.4, 0.0, 0.25)),
                "tide_cannon3d": span_volume("TideCannon3D", TideCannon.__doc__, "tide_cannon3d_one", TideCannon.RADIUS, 13, 14.0, tide_cannon_bits),
-               "tide_burst3d": TideBurst3D}
-ONE_LINKS = {"signatures/heatseeker": "heatseeker", "signatures/fire_lily": "fire_lily", "signatures/coil_shot": "coil_shot", "signatures/tide_cannon": "tide_cannon"}
-ONE_EXTRA_LIBRARY = ["heat_flash", "tide_burst"]
+               "tide_burst3d": TideBurst3D, "sand_splinter3d": SandSplinter3D, "gatekeeper3d": Gatekeeper3D, "khamsin3d": Khamsin3D}
+ONE_LINKS = {"signatures/heatseeker": "heatseeker", "signatures/fire_lily": "fire_lily", "signatures/coil_shot": "coil_shot", "signatures/tide_cannon": "tide_cannon",
+             "signatures/gatekeeper": "gatekeeper", "signatures/khamsin": "khamsin"}
+ONE_EXTRA_LIBRARY = ["heat_flash", "tide_burst", "sand_splinter"]
 
 
 # ---------------------------------------------------------------------------
@@ -640,10 +836,129 @@ class TideCannonHit(Shot):
                     spray(1472, 34, 0, 60, (30, 120), (40, 170), 0.4, steps=(4, 6, 7), size=(1, 2), life=(0.4, 0.8)))
 
 
+class KhamsinHit(Shot):
+    """Khamsin: una tromba di sabbia si alza sotto il boss e lo ingoia: giri di vento sempre più larghi verso l'alto, coi granelli che gli frustano la faccia, poi si apre e lo lascia stordito."""
+
+    PREVIEW = "water"
+    SIZE = (230, 180)
+    ORIGIN = (115, 160)
+    BITE = 0.26
+    SECONDS = 1.6
+    FADE = 0.35
+    BEATS = (0.3, 0.6)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        rise = ease_out(clamp01(t / self.BITE))
+        out = clamp01((u - 0.72) / 0.5)
+        bands = ((1.0, 3), (0.7, 5), (0.34, 7))
+        levels = 7
+        # Da sotto in su: ogni giro è più largo, e gira un po' più piano.
+        for n in range(levels):
+            v = n / (levels - 1)
+            if v > rise + 0.05:
+                continue
+            y = 0 - 132 * v
+            wide = (26 + 58 * v ** 1.2) * (1.0 + 0.5 * out) + 3 * math.sin(t * 9 + n * 1.7)
+            lean = 8 * math.sin(t * 6 + n * 0.8) * v
+            hold = frame.px
+            frame.px = frame.px - lean
+            turn = t * (2.4 - 0.7 * v) + n * 0.23
+            for k in range(2):
+                coil(frame, y, wide, wide * 0.26, 19 - 3 * v, turn + 0.5 * k, 0.47, alpha * (1.0 - out), bands, 0.1)
+            frame.px = hold
+        # Il velo di polvere dentro la tromba: a quadretti, si vede il boss.
+        up = np.clip(-frame.py / 132.0, 0.0, 1.0)
+        inside = (np.abs(frame.px) < (20 + 54 * up ** 1.2) * (1.0 + 0.5 * out)) & (frame.py < 2) & (frame.py > -132 * rise)
+        streak = np.sin(frame.py * 0.42 + frame.px * 0.05 - t * 30 + 2.0 * np.sin(frame.px * 0.06 + t * 8))
+        frame.fill(inside & (streak > 0.1), 3, MAIN, 0.42 * alpha * (1.0 - out))
+        # La sabbia: strisce chiare che corrono sul davanti.
+        for n in range(26):
+            v = ((n * 0.618) % 1.0)
+            if v > rise:
+                continue
+            a = (t * (2.1 - 0.5 * v) + n * 0.377) % 1.0
+            x = math.cos(a * math.tau) * (24 + 60 * v) * (1.0 + 0.6 * out)
+            if math.sin(a * math.tau) > -0.15:
+                y = -132 * v + math.sin(a * math.tau) * 14
+                long = 7 + 6 * ((n * 0.37) % 1.0)
+                way = 1.0 if math.sin(a * math.tau) > 0 else -1.0
+                capsule(frame, x + long * way, y, x - long * way, y + 1.5, 1.2, 7, WARM, alpha * (1.0 - out))
+        for n in range(3):
+            w = (u - 0.24 * n) / 0.45
+            if 0.0 < w < 1.0:
+                oval(frame, 0, 2, 26 + 70 * ease_out(w), 6 + 12 * ease_out(w), 3.4 * (1.0 - w) + 0.8, 6, MAIN, 1.0 - w)
+        frame.glow(0, CHEST, 80, 0.3 * alpha * (1.0 - out))
+
+    @staticmethod
+    def particles():
+        return join(spray(1531, 46, 0, 40, (60, 200), (20, 200), 0.3, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.8), size=(1, 2)),
+                    spray(1532, 40, 0, 80, (60, 220), (-20, 140), 0.75, steps=(5, 6, 7), life=(0.3, 0.7), size=(1, 2)))
+
+
+class StoneSnap(Shot):
+    """Gatekeeper in difesa: due occhi si aprono davanti al boss, e la pietra gli sale addosso a lastre finché resta fermo a metà del colpo; poi si sbriciola."""
+
+    PREVIEW = "earth"
+    SIZE = (200, 180)
+    ORIGIN = (100, 160)
+    BITE = 0.24
+    SECONDS = 1.35
+    FADE = 0.2
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        state = np.random.RandomState(1541)
+        broke = clamp01((u - 0.62) / 0.42)
+        for row in range(6):
+            for n in range(5):
+                x = (n - 2) * 15.5 + (7 if row % 2 else -3) + state.uniform(-2.5, 2.5)
+                y = -8 - 19 * row + state.uniform(-3, 3)
+                late, wide, tilt = state.uniform(0, 0.05), state.uniform(8.5, 11.5), state.uniform(-0.3, 0.3)
+                if abs(x) > (38, 36, 34, 33, 30, 19)[row]:
+                    continue
+                k = clamp01((t - 0.035 * row - late) / 0.07)
+                if k <= 0.0:
+                    continue
+                grow = 0.4 + 0.6 * ease_out(k)
+                bx = x * (1.0 + 1.3 * broke)
+                by = min(y - 26 * math.sin(math.pi * min(broke * 0.7, 1.0)) * (0.4 + 0.1 * row) + 150 * broke ** 2, 4)
+                size = wide * grow * (1.0 - 0.55 * broke)
+                turn = tilt + 3.0 * broke * (1 if n % 2 else -1)
+                def at(px, py):
+                    return bx + (px * math.cos(turn) - py * math.sin(turn)) * size, by + (px * math.sin(turn) + py * math.cos(turn)) * size
+                for shape, step in (((( -1.12, -0.7), (-0.4, -1.22), (0.95, -0.95), (1.15, 0.4), (0.3, 1.18), (-0.98, 0.8)), 1),
+                                    (((-0.92, -0.55), (-0.32, -1.0), (0.76, -0.76), (0.94, 0.3), (0.24, 0.96), (-0.8, 0.62)), 3 + (row + n) % 2),
+                                    (((-0.92, -0.55), (-0.32, -1.0), (0.76, -0.76), (-0.1, -0.1)), 6)):
+                    facet(frame, [at(px, py) for px, py in shape], 7 if k < 0.6 else step, MAIN, 1.0 if broke < 0.8 else 1.0 - (broke - 0.8) / 0.2)
+        # Gli occhi della guardiana, davanti a tutto, che si aprono e si chiudono.
+        lid = clamp01(t / 0.1) * (1.0 - clamp01((t - 0.42) / 0.14))
+        if lid > 0.02:
+            for side in (-1, 1):
+                x, y = side * 27, CHEST - 6
+                for grow, step in ((1.0, 1), (0.84, 7)):
+                    for k in range(45):
+                        s = k / 44 * 2 - 1
+                        tall = 11 * lid * grow * math.cos(s * math.pi * 0.5)
+                        capsule(frame, x + s * 21 * grow, y - tall, x + s * 21 * grow, y + tall, 0.8, step)
+                frame.disc(x, y, 7 * lid, 1)
+                frame.disc(x - 2, y - 2, 2.2 * lid, 7)
+                capsule(frame, x + side * 20, y, x + side * 32, y + 6, 1.8 * lid, 7)
+                capsule(frame, x - side * 4, y + 9 * lid, x - side * 9, y + 23 * lid, 1.5 * lid, 7)
+        pop(frame, 0, CHEST, u, 22, 60.0, 0.14)
+        frame.glow(0, CHEST, 70, 0.3 * alpha)
+
+    @staticmethod
+    def particles():
+        return join(spray(1551, 24, 0, 30, (30, 110), (40, 150), 0.24, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.7), size=(1, 2)),
+                    spray(1552, 40, 0, 60, (40, 130), (10, 120), 0.9, kind=GRIT, steps=(3, 5, 6), life=(0.4, 0.7), size=(2, 3)))
+
+
 ONE_HITS = {
     "signatures/heatseeker": ("heatseeker_hit", HeatseekerHit, "PUSH"),
     "signatures/fire_lily": ("fire_lily_hit", FireLilyHit, "SQUEEZE"),
     "signatures/coil_shot": ("coil_shot_hit", CoilShotHit, "SHOCK"),
     "signatures/tide_cannon": ("tide_cannon_hit", TideCannonHit, "PUSH"),
+    "signatures/khamsin": ("khamsin_hit", KhamsinHit, "TWIST"),
 }
-ONE_MOMENTS = {}
+ONE_MOMENTS = {"trigger_sheet": {"signatures/gatekeeper": ("stone_snap", StoneSnap, None)}}

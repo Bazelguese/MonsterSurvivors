@@ -114,6 +114,7 @@ var _stages: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (per
 # Batteria (lemure) di ogni mostro: [carica, capienza]; capienza 0 = niente batteria.
 var _battery: Array[Vector2i] = []
 var _gauges: Dictionary = {}  # mostro -> (quanta riserva ha, massimo)
+var _riddles: Dictionary = {}  # mostro -> gli enigmi che fa adesso (Array[RiddleAsk])
 var _ardor: Array[Vector2] = []  # per mostro: (ardore, massimo); massimo 0 = non ce l'ha
 var _heartbeat: Array[Vector2] = []  # per mostro: (battito, massimo); massimo 0 = non ce l'ha
 var _burrow: Array[Vector2] = []  # per mostro: (carica sotto terra, massimo); massimo 0 = non ce l'ha
@@ -368,7 +369,18 @@ func tab_note(m: int) -> String:
 		notes.append("HA LA FIAMMA")
 	if _nectar > 0.0 and m != _nectar_giver and not _knocked_out.has(m):
 		notes.append("NETTARE +%d%%" % roundi(_nectar * 100.0))
+	if _riddles.has(m):
+		for ask: RiddleAsk in _riddles[m]:
+			notes.append("%s%s" % [ask.short_text(), " " + ask.progress() if ask.progress() != "" else ""])
 	return "  ·  ".join(notes)
+
+
+## Da collegare al segnale riddles_changed della squadra: cosa chiede la sfinge.
+func on_riddles_changed(monster: int, asks: Array[RiddleAsk], _left: float, _total: float) -> void:
+	if asks.is_empty():
+		_riddles.erase(monster)
+	else:
+		_riddles[monster] = asks
 
 
 ## Da collegare al segnale flame_changed della squadra: chi ha passato la fiamma.
@@ -1266,6 +1278,9 @@ func footer_lines() -> Array[Array]:
 	var character: String = MoveChoice.character_line(technique, links_config, _gem_of(slot))
 	if character != "":
 		out.append([character, Enamel.CONFIG.bright])
+	for asks: Array in _riddles.values():
+		if asks.any(func(ask: RiddleAsk) -> bool: return ask.is_answered_by(technique)):
+			out.append(["Risponde all'enigma", Enamel.CONFIG.bright])
 	return out
 
 

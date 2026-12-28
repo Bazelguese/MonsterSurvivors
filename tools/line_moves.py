@@ -35,6 +35,12 @@ MOVES = {
     "tide_cannon": ("Tide Cannon", "water", "snowball", dict(
         shape=LINE, attack_range=16.0, width=1.5, damage=14.0, cooldown=14.0, end_burst=1.5, end_burst_damage=1.0, end_burst_sheet="tide_burst",
         gauge_spend=ALL, gauge_text="spende tutti gli anelli", gauge_damage_bonus=2.0, gauge_area_bonus=0.5, effect="DAMAGE")),
+    "gatekeeper": ("Gatekeeper", "earth", "helper", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.6, damage=0.0, cooldown=14.0, duration=4.0, stun_seconds=2.0, petrifies=True, leaves_element_state=False,
+        gauge_spend=ALL, gauge_text="spende tutti i sigilli", gauge_seconds_bonus=1.5, effect="WARD")),
+    "khamsin": ("Khamsin", "air", "opener", dict(
+        shape=NO_AIM, from_tamer=True, radius=2.4, damage=0.0, cooldown=22.0, duration=3.0, knockback_distance=1.6, confuse_seconds=3.0,
+        gauge_spend=ALL, gauge_text="spende tutti i sigilli", gauge_seconds_bonus=1.0, gauge_area_bonus=0.6, effect="WARD")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -53,6 +59,12 @@ DUEL = {
                    [("CUT", dict(amount=0.25)), ("DAMAGE", dict(amount=8.0)), ("NOTCHES", dict(count=-1))])),
     "tide_cannon": (HEAVY, CLOSE, "SHOT", "Una cannonata d'acqua. Preparata, spende tutti gli anelli: ognuno aggiunge danno. Il boss resta rallentato.",
                     "lo rallenta", dict(damage=34.0, notch_spend=ALL, notch_damage=0.14), [], []),
+    "gatekeeper": (MEDIUM, PREPARE, "SUPPORT", "Nel prossimo turno del boss il domatore prende metà danno. Spende tutti i sigilli: ognuno la fa durare un turno in più.",
+                   "domatore −{guard}%, turni: {turns}", dict(notch_spend=ALL), [], [("GUARD", dict(turns=1, amount=0.5, per_notch=1, on_tamer=True))],
+                   (DEFLECTS, "La zampa del boss diventa di pietra: −40%. Se ha un sigillo lo spende: −80%.",
+                    [("CUT", dict(amount=0.4, bonus=dict(when="LINE", multiply=1.0))), ("NOTCHES", dict(count=-1, only_if=True, bonus=dict(when="LINE")))])),
+    "khamsin": (HEAVY, PREPARE, "SKY", "Il vento del deserto confonde il boss e lo avvicina alla caduta. Spende tutti i sigilli: ognuno fa durare la confusione un attacco in più.",
+                "confuso, attacchi: {lasts}", dict(notch_spend=ALL), [], [("STATE", dict(tick_amount=1, per_notch=1)), ("SHOVE", dict())]),
 }
 
 
