@@ -6219,3 +6219,12 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — Il Padrone: le braccia attaccate alla spalla
+
+- Davide, sul video dei movimenti: "va bene ma vanno messe apposto ste braccia": sembravano staccate dalla spalla, facevano cose strane, e alcuni scatti confondevano.
+- La causa, misurata: alla spalla il braccio si avvitava su se stesso fino a 146 gradi, e la manica si strizzava. E le mani dietro la schiena stavano troppo in alto: gomiti larghi come ali, e una frustata all'inizio e alla fine di ogni gesto.
+- Ora c'è una scapola che accompagna il braccio (due ossa in più, 46), la manica ha l'ascella più alta, il braccio non si avvita e il giro della mano se lo dividono gomito e polso (al più 57 gradi). Mani raccolte dietro in basso; nel «Giù!» il braccio è alzato davvero e cala ad arco; nella carezza il gomito sta giù. Veloci solo i colpi e i momenti della bestia.
+- Il forno ha un controllo in più sulle braccia (`arms` in `tools/padrone_checks.py`), solo per il corpo in piedi. A quattro zampe misurato: i passi vanno bene, non toccato.
+- Prove passate col Padrone: attacchi, attesa, sguardo, copia, allarme, entrata, corpo, misure, regia, schermata, interventi; vetrina 49 su 49.
+- Aperto: il giudizio di Davide sul video nuovo. Poi la tavola dell'ingresso.

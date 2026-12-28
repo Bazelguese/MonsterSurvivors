@@ -286,7 +286,7 @@ func _tour(part: String) -> void:
 		_help.text = "Aspetta. Ogni tanto si liscia la faccia di lui"
 		await _fly(Vector4(21.0, 0.0, -46.0, 6.0), 1.5)
 		_boss.smooth()
-		await _fly(Vector4(11.0, -2.0, -40.0, 7.0), 5.4)
+		await _fly(Vector4(12.5, -2.0, -40.0, 7.6), 5.4)
 		_help.text = "Chiama, come lui chiamava il suo cane. Nessuno viene"
 		_boss.order()
 		await _fly(Vector4(24.0, 0.5, -34.0, 5.6), 1.2)
@@ -312,8 +312,8 @@ func _tour(part: String) -> void:
 		_help.text = "Metà vita: si strappa la faccia e smette di fingere"
 		await _fly(_view, 0.8)
 		_boss.split()
-		await _fly(Vector4(8.5, -2.0, -40.0, 7.0), 1.5)
-		await _fly(Vector4(9.5, -1.0, -36.0, 6.2), 0.5)
+		await _fly(Vector4(12.0, -2.0, -40.0, 7.8), 1.5)
+		await _fly(Vector4(13.0, -1.0, -36.0, 7.2), 0.5)
 		await _fly(Vector4(15.0, 2.0, -30.0, 3.4), 0.6)
 		await _fly(Vector4(14.0, 2.0, -26.0, 3.6), 3.8)
 		_help.text = "La faccia gli resta appesa al collo"

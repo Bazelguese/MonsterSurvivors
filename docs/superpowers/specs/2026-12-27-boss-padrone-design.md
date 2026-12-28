@@ -53,6 +53,8 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 
 "Deve imitare l'umano che lo teneva ma deve restare mostruoso", e niente copie del domatore ("non mi piace questa cosa di copiare"). In piedi rifà i gesti con cui il suo padrone trattava lui: mani dietro la schiena, «Vieni qui», «Giù!», il manrovescio a braccio teso, il guinzaglio che non c'è. È composto e lento; poi per un attimo gli scappa la bestia, e subito si ricompone. A quattro zampe non finge più. "Sì, rifalli tutti": fatti, aspettano il suo giudizio sul video. Codice in `tools/padrone_master.py`.
 
+**Le braccia (2026-12-28).** Davide: "non sembra manco essere collegato alla spalla". Ora una scapola accompagna il braccio, il braccio non si avvita più su se stesso, e le mani dietro la schiena stanno più in basso: escono oscillando dalla spalla. Il carattere dei movimenti non cambia.
+
 ## P4: gli attacchi e la regola
 
 **Deciso da Davide il 2026-12-28:** il posto (Rampasso), quanto imita (elemento e forma), cosa cambia a metà vita (il rancore). Il resto è una proposta di Claude, da approvare.

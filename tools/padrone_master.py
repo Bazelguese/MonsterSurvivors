@@ -141,13 +141,14 @@ def mirrored(way):
 
 # --- Le due pose di sempre ---------------------------------------------------------------------
 def BACK(s):
-    """La mano dietro la schiena; i gomiti lunghissimi restano fuori."""
-    return (s * .22, 3.05 + .12 * s, -1.62), (s, .1, -.35), (-s * .75, -.65, .05), (-s * .1, .1, -1), 20.
+    """Le mani raccolte dietro, in basso: con braccia così lunghe arrivano sotto la giacca, e da lì oscillano dalla spalla. Tenute
+    più in alto i gomiti spuntavano come ali, e ogni gesto cominciava con una frustata (Davide, 2026-12-28)."""
+    return (s * .24, 1.42 + .10 * s, -1.30), (s * .8, .05, -.6), (-s * .45, -.9, .05), (-s * .1, .1, -1), 20.
 
 
 def SIDE(s):
-    """Dove passa la mano per uscire da dietro la schiena: larga, di fianco al cappotto."""
-    return (s * 1.95, 3.15, -.50), (s * .7, .45, -.9), (s * .25, -.9, .2), (s, .25, -.35), 16.
+    """Dove passa la mano per uscire da dietro la schiena: il braccio pende di fianco."""
+    return (s * 1.50, 1.30, -.55), (s * .7, .1, -.8), (s * .1, -1, .1), (s, .1, -.45), 14.
 
 
 def CLAW(s):
@@ -225,10 +226,10 @@ def calling(t):
     a.neck1, a.neck2 = more(a.neck1, (-21 * bow, 0, 0)), more(a.neck2, (-28 * bow, 0, 0))
     beast(a, k, t, 1., .45)
     beck = once(t, 2.3, .5) + once(t, 2.85, .5)
-    thigh = (1.22 + .26 * pat, 2.62, .30 + .06 * pat), (1, .1, -.6), (0, -1, .15), (1, 0, .1), 6.
+    thigh = (1.06 + .24 * pat, 1.62, .42 + .10 * pat), (1, .1, -.7), (0, -1, .15), (1, 0, .1), 6.
     out = (.60, 2.80, 2.35), (1, -.5, -.2), (-.1, .05, 1), (.1, -1, .1), 4 + 36 * beck
-    put(a.hands["L"], path(t, .10, BACK(1), .40, SIDE(1), .68, thigh, 1.35, thigh, 2.15, out, 3.86, out, 4.02, ((1.35, 1.75, 2.75), (1, .4, -.4), (0, -.5, .9), (.3, .8, .4), 14.), 4.18, CLAW(1), 4.80, CLAW(1), 4.97, SIDE(1), 5.16, BACK(1)))
-    put(a.hands["R"], path(t, 3.84, BACK(-1), 4.0, SIDE(-1), 4.16, CLAW(-1), 4.80, CLAW(-1), 4.97, SIDE(-1), 5.18, BACK(-1)))
+    put(a.hands["L"], path(t, .10, BACK(1), .40, SIDE(1), .68, thigh, 1.35, thigh, 2.15, out, 3.86, out, 4.02, ((1.35, 1.75, 2.75), (1, .4, -.4), (0, -.5, .9), (.3, .8, .4), 14.), 4.18, CLAW(1), 4.80, CLAW(1), 5.16, SIDE(1), 5.55, BACK(1)))
+    put(a.hands["R"], path(t, 3.84, BACK(-1), 4.0, SIDE(-1), 4.16, CLAW(-1), 4.84, CLAW(-1), 5.22, SIDE(-1), 5.62, BACK(-1)))
     for h in a.hands.values():
         h.curl += 14 * shiver(t * .5) * k
     return gaze(a, 9 + 4 * bow - 14 * k, 0, snap(t, 0, 0, .65, 9, 3.2, -20, 4.0, 0, 4.4, 44, 4.85, 0))
@@ -238,6 +239,12 @@ def preening(t):
     """Si liscia la faccia di lui, dritto davanti a uno specchio che non c'è."""
     a = upright(smoothing(t))
     a.feet["L"].at, a.feet["R"].at = FEET_UP, FEET_UP * V(-1, 1, 1)
+    h = a.hands["L"]
+    on = key(t, .45, 0, 1.15, 1, 3.95, 1, 4.55, 0)
+    tips, thumb = h.tips, h.thumb
+    here = h.at, (.9, -.8, -.15), h.fingers, h.back, h.curl      # il gomito sta giù, come quando ci si tocca la faccia davvero
+    put(h, path(t, 0, BACK(1), .50, SIDE(1), 1.15, here, 3.95, here, 4.50, SIDE(1), 5., BACK(1)))
+    h.head, h.tips, h.thumb = on, h.tips * (1 - on) + tips * on, thumb * on
     put(a.hands["R"], BACK(-1))
     return a
 
@@ -258,12 +265,12 @@ def leaning(t):
 def pointing(t):
     """Tu. Il braccio esce da dietro la schiena e ti indica, teso, dall'alto. 1,6 secondi."""
     a = stand(t)
-    up = key(t, 0, 0, .34, 1, 1.12, 1, 1.6, 0)
+    up = key(t, 0, 0, .40, 1, 1.06, 1, 1.6, 0)
     a.hips, a.chest = more(a.hips, (2 * up, 0, 0)), more(a.chest, (5 * up, -10 * up, 0))
     a.jaw += 5 * up
-    out = straight(a, "L", around(4, -16 + 2 * ring(t - .34, 13, 6)), 0, 0.)
+    out = straight(a, "L", around(4, -16 + 2 * ring(t - .42, 13, 6)), 0, 0.)
     out = (out[0], out[1], out[2], (0, 1, .1), -4.)
-    put(a.hands["L"], path(t, 0, BACK(1), .17, SIDE(1), .36, out, 1.10, out, 1.36, SIDE(1), 1.6, BACK(1)))
+    put(a.hands["L"], path(t, 0, BACK(1), .20, SIDE(1), .44, out, 1.02, out, 1.34, SIDE(1), 1.6, BACK(1)))
     return gaze(a, 10, 0, snap(t, 0, 0, .55, 14, 1.3, 0))
 
 
@@ -307,8 +314,8 @@ def struck(t):
     s = key(t, .04, 0, .20, 1, .60, 1, .86, 0)
     f.at, f.lean = f.at + V(-.05 * s, .20 * (bump(t, .13, .10) + bump(t, .73, .14)), -.34 * s), 14 * s
     for q, m in BOTH:
-        claw = (m * 1.45, 2.0, 1.0), *CLAW(m)[1:]
-        put(a.hands[q], path(t, -.05, BACK(m), .11, SIDE(m), .26, claw, .44, claw, .68, SIDE(m), .92, BACK(m)))
+        claw, side = ((m * 1.45, 2.0, 1.0), *CLAW(m)[1:]), ((m * 1.95, 1.45, -.75), *SIDE(m)[1:])
+        put(a.hands[q], path(t, 0, BACK(m), .13, side, .32, claw, .46, claw, .78, SIDE(m), 1.06, BACK(m)))
     return gaze(a, 6 - 8 * k, 24 * whip, 26 * whip)
 
 
@@ -355,12 +362,12 @@ def slam(t):
     beast(a, hit, t, .98, .55, 1., .20)
     step(a, "R", key(t, .62, 0, SLAM_AT, 1) * (1 - key(t, 1.42, 0, 1.85, 1)), (-.10, 0, .95))
     a.feet["L"].lean = 26 * hit
-    over = (2.05, 5.10 + .15 * wind, .90 - .25 * wind), (1, .1, -.1), (.05, .75, .65), (0, .65, -.75), 2.
-    mid = (1.15, 5.2, 2.9), (1, .5, -.3), (0, .35, 1), (0, 1, -.35), -8.
+    over = (2.75 - .10 * wind, 5.42 + .20 * wind, .10 - .30 * wind), (.6, -.5, -.6), (-.05, .85, .50), (0, .50, -.85), 2.
+    mid = (1.55, 4.75, 2.55), (1, .3, -.5), (0, .35, 1), (0, 1, -.35), -8.
     floor = (.55, .42, 3.45), (1, .8, -.4), (0, 0, 1), (0, 1, 0), 3.
     rest = (-1.35, .42, 2.05), (-1, .8, -.4), (-.1, 0, 1), (0, 1, 0), 6.
-    put(a.hands["L"], path(t, 0, BACK(1), .14, SIDE(1), .26, ((1.95, 4.3, .5), (1, .3, -.5), (.4, .5, .6), (.7, .1, -.7), 10.), .44, over, .72, over, .88, mid, SLAM_AT, floor, 1.36, floor, 1.66, SIDE(1), 1.94, BACK(1)))
-    put(a.hands["R"], path(t, .40, BACK(-1), .60, SIDE(-1), SLAM_AT + .06, rest, 1.38, rest, 1.66, SIDE(-1), 1.96, BACK(-1)))
+    put(a.hands["L"], path(t, 0, BACK(1), .14, SIDE(1), .30, ((2.65, 3.1, .45), (.7, -.1, -.8), (.6, .1, .7), (.6, .5, -.5), 8.), .47, over, .70, over, .85, mid, SLAM_AT, floor, 1.34, floor, 1.68, SIDE(1), 1.98, BACK(1)))
+    put(a.hands["R"], path(t, .34, BACK(-1), .62, SIDE(-1), SLAM_AT + .06, rest, 1.34, rest, 1.68, SIDE(-1), 1.98, BACK(-1)))
     return gaze(a, 9 - 15 * hit, 0, -6 * up * (1 - hit))
 
 
@@ -392,15 +399,15 @@ def slap(t):
     deep = (-1.75, 3.80, 2.10), (.6, -.3, 1), (-.85, .45, -.2), (.2, .2, 1), 22.
     h = a.hands["L"]
     if t < SWING:
-        put(h, path(t, 0, BACK(1), .13, SIDE(1), .25, ((1.0, 3.7, 1.95), (1, -.1, -.2), (-.3, .1, .9), (.8, .3, .3), 12.), .38, ready, .44, ready, SWING, deep))
+        put(h, path(t, 0, BACK(1), .13, SIDE(1), .27, ((1.35, 2.5, 1.55), (1, -.1, -.4), (-.1, .1, .9), (.8, .3, .3), 12.), .41, ready, .44, ready, SWING, deep))
     else:
         az = float(np.interp(t, marks, [-72, -58, -22, 40, 98, 114])) + 1. * sh * roar
-        lift = float(np.interp(t, marks, [6, -8, -20, -14, 6, 8])) + 1.2 * shiver(t + 3) * roar
+        lift = float(np.interp(t, marks, [-4, -20, -26, -14, 6, 8])) + 1.2 * shiver(t + 3) * roar
         lag = float(np.interp(t, marks, [-10, -34, -26, 4, 22, 0]))
         open_ = float(np.interp(t, [SWING, SWING + .05, SWING + .10], [0, .6, 1]))
         out = straight(a, "L", around(az, lift), lag, -5 + 20 * roar)
         now = [np.asarray(b, float) * open_ + np.asarray(d, float) * (1 - open_) for b, d in zip(out, deep)]
-        put(h, path(t, 1.36, now, 1.58, SIDE(1), 1.80, ((1.15, 3.2, -1.70), (1, .3, -.6), (-.25, -.9, -.1), (.1, 0, -1), 18.), 1.94, BACK(1)))
+        put(h, path(t, 1.36, now, 1.68, SIDE(1), 1.94, BACK(1)))
     claw = (-1.65, 1.7, .95), (-1, .5, -.6), (-.3, -.7, .5), (-.5, .6, .3), 24.
     put(a.hands["R"], path(t, SWING - .08, BACK(-1), SWING + .10, SIDE(-1), SWING + .28, claw, 1.38, claw, 1.64, SIDE(-1), 1.94, BACK(-1)))
     step(a, "L", key(t, SWING - .06, 0, SWEEP_AT, 1) * (1 - key(t, 1.42, 0, 1.85, 1)), (.10, 0, 1.0))
@@ -427,8 +434,8 @@ def bite(t):
     for (q, s), late in zip(BOTH, (0., .03)):
         down = (s * 1.30, .42, 2.55), (s, .8, -.5), (s * .1, 0, 1), (0, 1, 0), 6 + 3 * grip
         lifted = (s * 1.55, 1.9, 2.0), (s, .6, -.6), (s * .1, -.2, 1), (0, 1, .2), 0.
-        go = (0, BACK(s), .15, SIDE(s), .34, offer, .50, offer) if q == "L" else (.42, BACK(s), .54, SIDE(s))
-        put(a.hands[q], path(t, *go, .67 + late, lifted, SNAP_AT + late, down, 1.22 + late, down, 1.56, SIDE(s), 1.86, BACK(s)))
+        go = (0, BACK(s), .17, SIDE(s), .40, offer, .52, offer) if q == "L" else (.32, BACK(s), .50, SIDE(s))
+        put(a.hands[q], path(t, *go, .67 + late, lifted, SNAP_AT + late, down, 1.20 + late, down, 1.58, SIDE(s), 1.88, BACK(s)))
     step(a, "R", key(t, .52, 0, SNAP_AT, 1) * (1 - key(t, 1.28, 0, 1.80, 1)), (-.05, 0, .80))
     a.feet["L"].lean = 24 * out
     return gaze(a, 9 + 3 * bow - 8 * out, 8 * rip, -15 * bow * (1 - out) + 11 * rip)
@@ -437,8 +444,8 @@ def bite(t):
 def cough(t):
     """Da lontano: un colpetto di tosse nel pugno, da persona educata. Un altro. Poi gli viene su, e te lo abbaia addosso. 2,1 secondi."""
     a = stand(t)
-    fist = key(t, 0, 0, .28, 1, .84, 1, .96, 0)
-    hem = once(t, .26, .16) + once(t, .44, .18)
+    fist = key(t, 0, 0, .36, 1, .84, 1, .96, 0)
+    hem = once(t, .38, .14) + once(t, .54, .16)
     swell = key(t, .55, 0, .92, 1, CAST_AT - .02, 0)
     out = key(t, .92, 0, CAST_AT, 1, 1.50, .92, 1.98, 0)
     gag = np.sin(t * 15) * key(t, .55, 0, .68, 1, .90, 1, .98, 0)
@@ -453,9 +460,9 @@ def cough(t):
             head, r = place_of(a, "head")
             mouth = head + V(.30, -1.42, 1.72 + .08 * hem)
             fist_ = mouth, (1, -.8, -.1), (-.75, .55, .1), (.35, .25, 1), 58.
-            put(a.hands[q], path(t, 0, BACK(1), .14, SIDE(1), .32, fist_, .84, fist_, CAST_AT, wide, 1.50, wide, 1.76, SIDE(1), 2.05, BACK(1)))
+            put(a.hands[q], path(t, 0, BACK(1), .17, SIDE(1), .40, fist_, .84, fist_, CAST_AT, wide, 1.48, wide, 1.78, SIDE(1), 2.08, BACK(1)))
         else:
-            put(a.hands[q], path(t, .80, BACK(-1), .94, SIDE(-1), CAST_AT + .03, wide, 1.50, wide, 1.76, SIDE(-1), 2.06, BACK(-1)))
+            put(a.hands[q], path(t, .66, BACK(-1), .88, SIDE(-1), CAST_AT + .03, wide, 1.48, wide, 1.78, SIDE(-1), 2.08, BACK(-1)))
     return gaze(a, 10 + 5 * hem - 9 * swell - 13 * out + 2 * gag, 0, 7 * fist)
 
 

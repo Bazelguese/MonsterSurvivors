@@ -43,6 +43,7 @@ HANDS = both(hand=HAND, fingers=HAND, tips=HAND, thumb=HAND)
 # Dove va ogni osso, e quanto si ingrossa (un numero, o di lato, in alto e avanti). Chi non è scritto segue quello da cui pende.
 PLACES = dict(
     up=dict(hips=(0, 3.05, -.45), spine=(0, 3.65, -.42), chest=(0, 4.35, -.22), neck1=(0, 4.90, .30), neck2=(0, 4.80, .92), head=(0, 4.50, 1.42), tail1=(0, 2.98, -.6),
+            **sides(clav=(.20, 4.92, -.06)),
             scarf1=(.58, 4.24, .92), scarf2=(.76, 3.60, .92), flapB=(0, 3.0, -.72),
             **sides(arm=(.72, 4.72, 0), fore=(1.10, 2.95, -.10), hand=(1.02, 1.20, .50), thigh=(.24, 3.05, -.42), shin=(.42, 1.85, .28), hock=(.36, 1.12, -.62), foot=(.38, .07, -.38), flapF=(.42, 3.0, -.05), flapS=(.52, 3.0, -.40))),
     down=dict(hips=(0, 3.05, -1.72), spine=(0, 3.38, -.92), chest=(0, 3.35, .2), neck1=(0, 3.25, .95), neck2=(0, 3.02, 1.60), head=(0, 2.72, 2.30), tail1=(0, 3.0, -1.92), flapB=(0, 2.98, -2.04),
@@ -50,8 +51,8 @@ PLACES = dict(
               **sides(arm=(.50, 3.05, .55), fore=(.98, 1.85, .05), hand=(.86, .30, .85), thigh=(.28, 2.95, -1.67), shin=(.60, 1.85, -.90), hock=(.48, 1.2, -2.02), foot=(.52, .08, -1.72), flapF=(.55, 2.8, -.1), flapS=(.55, 2.8, -1.25))),
 )
 FAT = dict(
-    up=dict(hips=(1.42, 1.2, 1.45), spine=(1.36, 1, 1.35), chest=(1.5, 1.2, 1.4), neck1=(1.25, 1.2, 1.2), neck2=1.25, scarf1=1.2, scarf2=1.2, flapB=(1.2, 1.5, 1.1), **both(arm=1.27, fore=1.34, flapF=(1.2, 1.5, 1.2), flapS=(1.2, 1.5, 1.2)), **HANDS, **LEGS),
-    down=dict(hips=(1.48, 1.3, 1.45), spine=(1.36, 1.35, 1.4), chest=(1.4, 1.4, 1.4), neck1=(1.3, 1.3, 1.3), neck2=1.35, scarf1=1.2, scarf2=1.2, flapB=(1.2, 1.4, 1.3), **both(arm=1.24, fore=1.52, flapF=(1.2, 1.4, 1.4), flapS=(1.2, 1.4, 1.4)), **HANDS, **LEGS),
+    up=dict(hips=(1.42, 1.2, 1.45), spine=(1.36, 1, 1.35), chest=(1.5, 1.2, 1.4), neck1=(1.25, 1.2, 1.2), neck2=1.25, scarf1=1.2, scarf2=1.2, flapB=(1.2, 1.5, 1.1), **both(clav=1.27, arm=1.27, fore=1.34, flapF=(1.2, 1.5, 1.2), flapS=(1.2, 1.5, 1.2)), **HANDS, **LEGS),
+    down=dict(hips=(1.48, 1.3, 1.45), spine=(1.36, 1.35, 1.4), chest=(1.4, 1.4, 1.4), neck1=(1.3, 1.3, 1.3), neck2=1.35, scarf1=1.2, scarf2=1.2, flapB=(1.2, 1.4, 1.3), **both(clav=1.24, arm=1.24, fore=1.52, flapF=(1.2, 1.4, 1.4), flapS=(1.2, 1.4, 1.4)), **HANDS, **LEGS),
 )
 
 

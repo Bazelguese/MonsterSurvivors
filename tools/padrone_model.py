@@ -147,7 +147,7 @@ def main():
 def whole(pose):
     """La scultura è la parte lenta: finché le sue ricette non cambiano si riprende da una copia messa da parte."""
     here = os.path.dirname(os.path.abspath(__file__))
-    recipe = b"".join(open(os.path.join(here, f), "rb").read() for f in ("sculpt_core.py", "padrone_body.py", "padrone_face.py", "padrone_paint.py", "padrone_shape.py"))
+    recipe = b"".join(open(os.path.join(here, f), "rb").read() for f in ("sculpt_core.py", "padrone_body.py", "padrone_coat.py", "padrone_face.py", "padrone_paint.py", "padrone_shape.py"))
     kept = os.path.join(tempfile.gettempdir(), "padrone_%s_%s.pkl" % (pose, hashlib.sha256(recipe).hexdigest()[:16]))
     if not os.path.exists(kept):
         clays, forms = shapes(pose)
