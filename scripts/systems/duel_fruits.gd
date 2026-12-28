@@ -344,12 +344,12 @@ func note(i: int) -> String:
 			Duel.STATE:
 				parts.append("%d%% %s" % [_chance(i, numbers.duel_amount), DuelStates.NAMES[fruit.state.element_state]])
 			Duel.FRIGHTEN:
-				parts.append("%d%%: attacco dopo -%d%%" % [_chance(i, numbers.duel_amount), roundi(numbers.duel_depth * 100.0)])
+				parts.append("%d%% spavento -%d%%" % [_chance(i, numbers.duel_amount), roundi(numbers.duel_depth * 100.0)])
 			Duel.FEWER:
-				var fewer: String = "un colpo in meno" if numbers.duel_count == 1 else "%d colpi in meno" % numbers.duel_count
-				parts.append(("al boss %s" if _is_due(i, numbers) else "poi al boss %s") % fewer)
+				var fewer: String = "-1 colpo" if numbers.duel_count == 1 else "-%d colpi" % numbers.duel_count
+				parts.append(("al boss %s" if _is_due(i, numbers) else "poi %s") % fewer)
 			Duel.LURE:
-				parts.append("il boss attacca solo lui")
+				parts.append("attira il boss")
 			Duel.PIERCE:
 				if duel._matchup(duel._setup.fighters[i].monster.primary_type) < 0:
 					parts.append("passa la resistenza")

@@ -1212,15 +1212,29 @@ func _with_fruits(count: int, names: Array, monster: String = "") -> DuelSetup:
 
 
 # Le frasi più lunghe che tre frutti possono scrivere sulla carta dell'attacco base.
-const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"], ["mirtilotto", "ciliegemelle", "concedro"], ["avvocado", "fantasmango", "mangostanco"], ["kumquattro", "trottoliva", "carambolata"], ["pompelmotore", "fragolosa", "pesca_grossa"], ["dattilografo", "ventananas", "avvocado"]]
+const LONG_FRUITS: Array = [["cocomerone", "pomodorosso", "boomerancia"], ["uvalanga", "fichiodi", "susinferno"], ["orbitangerino", "pomodorosso", "cocomerone"], ["mirtilotto", "ciliegemelle", "concedro"], ["avvocado", "fantasmango", "mangostanco"], ["kumquattro", "trottoliva", "carambolata"], ["pompelmotore", "fragolosa", "pesca_grossa"], ["dattilografo", "ventananas", "avvocado"],
+	["nocciolo_duro", "ribrezzo", "inchiodurian"], ["limalimone", "tamarapido", "dominespola"], ["lamponembo", "melagranata", "corazzucca"], ["semelone", "succhiamora", "scivolanana"], ["trapera", "coccolpo", "fiacco_india"]]
 
 
 func _check_fruits() -> void:
 	_orders_on(true)
-	for count: int in [1, 2, 3, 4]:
-		for names: Array in LONG_FRUITS:
+	# --part=k/n ne fa una parte: insieme, in quattro, ci stanno in un minuto.
+	var part_of: PackedStringArray = PackedStringArray(["1", "1"])
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--part="):
+			part_of = option.trim_prefix("--part=").split("/")
+	for case: int in range(part_of[0].to_int() - 1, LONG_FRUITS.size() * 4, part_of[1].to_int()):
+		for count: int in [case % 4 + 1]:
+			var names: Array = LONG_FRUITS[case / 4]
 			var who: String = "%s, %d mostri" % [", ".join(names), count]
 			await _open(_with_fruits(count, names))
+			# Col boss messo male e il mostro ferito scrivono tutto quello che possono.
+			_duel._states.apply(TypeData.ElementState.WEAKENED)
+			_duel._down = names.has("coccolpo")
+			if names.has("succhiamora"):
+				_duel._life[0] *= 0.5
+			_duel._offer()
+			await _settle(3)
 			await _go_near()
 			while _hud.state.cursor != 1:
 				_press(&"move_down")
@@ -1234,6 +1248,17 @@ func _check_fruits() -> void:
 				_reads(who, part, "fan")
 			_check_places(who)
 			_all_inside(who)
+	if part_of[0] != part_of[1]:
+		_orders_on(false)
+		return
+	# Quello che hanno fatto al boss si legge nei suoi foglietti.
+	await _open(_with_fruits(3, ["nocciolo_duro", "inchiodurian"]))
+	_duel._fruits._tally(0).attacks = 1
+	_duel._fruits.struck(0, 10, true)
+	await _settle(3)
+	_reads("Nocciolo duro", "2 colpi in meno", "chips")
+	_reads("Inchiodurian", "attacca solo Ciclomeda", "chips")
+	_all_inside("i foglietti dei frutti")
 	# Chi scrive sulla carta anche la meccanica della sua linea.
 	for monster: String in ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
 		await _open(_with_fruits(3, LONG_FRUITS[0], monster))

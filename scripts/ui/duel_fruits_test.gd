@@ -746,7 +746,7 @@ func _check_fright() -> void:
 		got += 1 if _duel._moves.next_cut > 0.0 else 0
 	_check(got > 205 and got < 295, "Ribrezzo: una volta su quattro (%d su 1000)" % got)
 	_same(snappedf(_duel._moves.next_cut if _duel._moves.next_cut > 0.0 else 0.3, 0.001), 0.3, "il 30% in meno")
-	_check(_said(0, 0).contains("25%") and _said(0, 0).contains("-30%"), "la carta: %s" % _said(0, 0))
+	_check(_said(0, 0).contains("25% spavento -30%"), "la carta: %s" % _said(0, 0))
 
 
 # Quanti colpi dà il primo attacco del boss, e quanto fanno tutti insieme, col mostro 0 che ha mangiato names
