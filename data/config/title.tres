@@ -54,7 +54,7 @@ is_trial = true
 [sub_resource type="Resource" id="wilds"]
 script = ExtResource("2")
 title = "La Terra intatta"
-note = "Costa e Bosco, di giorno e senza nemici, da attraversare in sella. Dal Bosco, a est, c'è un punto da cui guardare lontano."
+note = "Costa e Bosco, di giorno e senza nemici, da attraversare in sella. A nord-est del secondo falò c'è un punto da cui guardare lontano."
 scene = "res://scenes/wilds.tscn"
 action = &"open_wilds"
 key = "J"
