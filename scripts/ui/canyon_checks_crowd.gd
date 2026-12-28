@@ -11,9 +11,12 @@ const CHECKS: int = 4
 const STEP: float = 1.0 / 60.0
 ## Il mucchio: quanti nemici attorno al primo guado, per quanti secondi di gioco col domatore fermo
 ## accanto al guado, e quanti al più in un quadretto da 1 unità.
+## Il limite viene da una misura: con dieci semi diversi il quadretto più pieno ne aveva da 8 a 10, e
+## 12 è il peggiore più 2. Quello che si cerca è un mucchio che cresce col passare dei secondi (senza
+## la regola della folla contro i muri passa i 70), non la ressa davanti al guado, che resta uguale.
 const PILE_COUNT: int = 1000
 const PILE_SECONDS: float = 60.0
-const PILE_MOST: int = 8
+const PILE_MOST: int = 12
 ## Quanto dista il domatore dal guado, e ogni quanti secondi si conta.
 const PILE_TAMER: float = 12.0
 const PILE_EVERY: int = 10
