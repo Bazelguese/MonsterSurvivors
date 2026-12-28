@@ -385,7 +385,6 @@ def paint_face(t):
     x, y, z = ((t["p"] - base) / tm.HEAD_SCALE + base).T
     ax, front = np.abs(x), z > .02
     v = .44 + t["lit"] * .30
-    v -= .30 * smooth(1.512, 1.488, y)                                   # sotto il mento
     v -= .26 * np.exp(-((y - 1.606) / .013) ** 2 - ((ax - .035) / .022) ** 2) * front     # le orbite
     v += .12 * np.exp(-(x / .006) ** 2) * (y > 1.553) * (y < 1.612)
     out = ramp(FACE_SKIN, v, t["rows"], t["cols"], 0)
