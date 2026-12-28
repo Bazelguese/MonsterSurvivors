@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 94
+const EXPECTED: int = 98
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -240,8 +240,21 @@ func _choice_checks() -> void:
 	_wound(1000.0, pair.x)
 	await _frames(5)
 	_check("buttata a terra mentre scappa sparisce: la scelta è una", _pact._kinds.is_empty() and _first.chosen() == pair.y and _creature(pair.x) < 0)
+	# A terra tutte e due nello stesso fotogramma: il patto è con una sola.
+	await _again()
+	await _put((a.at + b.at) * 0.5 + (b.at - a.at).normalized() * 6.0)
+	await _until(func() -> bool: return _creature(pair.x) >= 0 and _creature(pair.y) >= 0)
+	_wound(1000.0, pair.x)
+	_wound(1000.0, pair.y)
+	_k = pair.y
+	await _frames(5)
+	_check("a terra insieme, resta la più vicina", _alone() and _mine().state == ZonesFirst.State.DOWN and _pact._kinds.keys() == [_mine().elite], str(_pact._kinds.size()))
 	# Lontana e ritrovata.
-	_wound(45.0, pair.y)
+	await _again()
+	_k = pair.y
+	await _put(_mine().at + Vector2(12.0, 0.0))
+	await _until(func() -> bool: return _creature() >= 0)
+	_wound(50.0, pair.y)
 	await _frames(3)
 	var left: Vector2 = _horde._pos[_creature(pair.y)]
 	await _put(left + (left - _config.start).normalized() * 90.0)
@@ -317,6 +330,10 @@ func _print_checks() -> void:
 	var half: bool = _others().all(func(k: int) -> bool: return _view.strength(k) > 0.05 and _view.strength(k) < 0.95)
 	await _seconds(solo.print_fade)
 	_check("scelta una, le altre si spengono piano e la sua resta", half and _others().all(func(k: int) -> bool: return _view.strength(k) == 0.0) and _view.strength(_k) == 1.0)
+	($Main/ZonesEntrance as ZonesEntrance).staged_changed.emit(true)
+	var hidden: bool = not _view.is_visible_in_tree()
+	($Main/ZonesEntrance as ZonesEntrance).staged_changed.emit(false)
+	_check("nelle scene le impronte non si vedono", hidden and _view.is_visible_in_tree())
 	_wound(1000.0)
 	await _seconds(2.0)
 	_check("a terra la sua strada c'è ancora", _view.strength(_k) == 1.0)
@@ -348,7 +365,7 @@ func _sign_checks() -> void:
 			touching += 1 if rects[k].intersects(rects[other]) else 0
 		for board: Rect2 in _hud._boards:
 			touching += 1 if rects[k].intersects(board) else 0
-	_check("i cartellini non si toccano, né finiscono sotto un cartello", rects.size() == 3 and touching == 0, "%d: %s" % [touching, str(rects)])
+	_check("i cartellini non si toccano, né finiscono sotto un cartello", rects.size() == 3 and not _hud._boards.is_empty() and touching == 0, "%d: %s" % [touching, str(rects)])
 	_check("nessuna scritta è troppo piccola", ZonesFirstHud.NAME_SIZE >= HudPiece.SMALLEST and ZonesFirstHud.ELEMENT_SIZE >= HudPiece.SMALLEST)
 	# Vicino a ognuna, senza sceglierla: in campo, con la barra in alto accesa.
 	var leaks: Array[String] = []
@@ -377,6 +394,12 @@ func _sign_checks() -> void:
 	_check("scelta si legge chi è", _reads(names[_k]) and _center().contains(names[_k]), "%s %s" % [_titles(), _center()])
 	_check("e che le altre sono scappate", _lines().has(ZonesFirstHud.CHOSEN), str(_lines()))
 	_check("resta indicata solo lei", _others().all(func(k: int) -> bool: return not _hud.points(k) and not _radar.has(_first.tracks()[k].at)) and _radar.has(_mine().at) and _hud.words().is_empty())
+	# Più tardi un altro della linea scappata si chiama col suo nome.
+	var later: EnemyData = _horde._firsts[_first.tracks()[_others()[0]].kind]
+	var foe: FoeHeadline = $Main/FoeHeadline
+	foe.on_elite_spawned(9999, later, _at())
+	foe.on_elites_changed([9999], [_at()], [1.0], [1.0], [], [], [], [], [])
+	_check("fatta la scelta non c'è più niente da nascondere", _center() == later.monster.name_at(0), _center())
 	await _again()
 	_first.on_collection_told([_squad.monsters[0], _first.tracks()[0].kind.monster], null, null)
 	await _seconds(1.0)
@@ -578,6 +601,16 @@ func _leave_checks() -> void:
 	_check("scesi nella tana con lei a terra, le scritte spariscono", _mine().state == ZonesFirst.State.GONE and not _hud.points(_k) and not _radar.has(_mine().at))
 	await _put(_at() + Vector2(150.0, 0.0))
 	await _seconds(1.0)
+	# Si perde con lei in campo.
+	await _again()
+	await _put(_mine().at + Vector2(12.0, 0.0))
+	await _until(func() -> bool: return _creature() >= 0)
+	var before: int = _errors.count
+	_first.on_run_ended(false, 10.0)
+	await _frames(20)
+	_wound(1000.0)
+	await _frames(5)
+	_check("finita la partita con lei in campo, niente errori e niente scritte", _errors.count == before and _first.tracks().is_empty() and not _hud.points(_k), str(_errors.count - before))
 	_check("nessuna roccaforte è stata liberata davvero", ($Main/ZonesWar as ZonesWar)._freed.count(1) == 0)
 
 

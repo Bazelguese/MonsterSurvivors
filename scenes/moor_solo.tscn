@@ -117,3 +117,4 @@ questions = ExtResource("questions")
 [connection signal="names_veiled" from="ZonesFirst" to="FoeHeadline" method="on_names_veiled"]
 [connection signal="run_drawn" from="ZonesDraw" to="ZonesFirstHud" method="on_run_drawn"]
 [connection signal="boards_changed" from="Hud" to="ZonesFirstHud" method="on_boards_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="ZonesTracksView" method="on_staged_changed"]

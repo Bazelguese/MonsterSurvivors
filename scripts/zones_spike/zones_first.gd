@@ -94,20 +94,22 @@ func on_tamer_position_changed(position: Vector3) -> void:
 
 
 func on_first_moved(track: int, position: Vector2, awake: bool) -> void:
-	if _tracks[track].state == State.OUT:
+	if _is_out(track):
 		_tracks[track].at = position
 		_tracks[track].is_awake = awake
 		_tell()
 
 
 func on_first_left(track: int, position: Vector2, share: float) -> void:
-	if _tracks[track].state == State.OUT:
+	if _is_out(track):
 		_tracks[track].at = position
 		_tracks[track].share = share
 		_change(track, State.WAITING)
 
 
 func on_first_fell(track: int, elite_id: int, position: Vector2) -> void:
+	if track >= _tracks.size():
+		return
 	if _chosen >= 0 and track != _chosen:
 		creature_declined.emit(elite_id, 0.0)
 		return
@@ -149,6 +151,7 @@ func on_arena_entered(_index: int) -> void:
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_tracks = []
 	_chosen = -1
+	_veil()
 	_tell()
 
 
@@ -182,7 +185,13 @@ func _give_up() -> void:
 	for k: int in _tracks.size():
 		if _tracks[k].state in [State.WAITING, State.OUT]:
 			_send_away(k)
+	_veil()
 	_tell()
+
+
+# A partita finita le creature in campo si muovono ancora, ma qui non ce n'è più nessuna.
+func _is_out(track: int) -> bool:
+	return track < _tracks.size() and _tracks[track].state == State.OUT
 
 
 func _is_down(elite_id: int) -> bool:
@@ -198,9 +207,9 @@ func _recall() -> void:
 
 func _veil() -> void:
 	var hidden: Array[MonsterData] = []
-	for k: int in _tracks.size():
-		if k != _chosen and not _tracks[k].is_known:
-			hidden.append(_tracks[k].kind.monster)
+	for one: Track in _tracks:
+		if _chosen < 0 and one.is_there() and not one.is_known:
+			hidden.append(one.kind.monster)
 	names_veiled.emit(hidden)
 
 

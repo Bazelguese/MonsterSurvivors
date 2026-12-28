@@ -62,15 +62,15 @@
 **Interfaces:**
 - Produces: in `ZonesConfig`, `first_kinds: Array[EnemyData]` e `first_spots: PackedVector2Array` (al posto di `first_kind`, `first_at`; vuoti senza `solo`); in `ZonesSoloConfig`, `tracks: int = 3`, `tracks_apart: float = 100.0` (gradi).
 
-- [ ] **Step 1: Controlli** in `_draw_checks` e `_collection_checks`, sugli 8 primi mostri e 30 codici, con 0, 1, 4, 7 e 8 linee prese:
+- [x] **Step 1: Controlli** in `_draw_checks` e `_collection_checks`, sugli 8 primi mostri e 30 codici, con 0, 1, 4, 7 e 8 linee prese:
   - tre linee diverse, mai quella del primo, nessuna che resiste (`chart.is_resisted`);
   - almeno una con `ZonesOffers.covers`; almeno una fuori da `_kept` se ne esiste una adatta;
   - fra due direzioni qualunque almeno 100 gradi; distanza e spazio come oggi (`creature_far`, `creature_clear`);
   - stesso codice e stessa collezione: stesse tre negli stessi posti; il resto della partita identico (`_told`).
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
-- [ ] **Step 3: `_first(drawn, first)`** pesca nell'ordine: una che manca, una che copre (se la prima non copre già), poi a caso fra quelle che non resistono; infine le mescola, così la nuova non sta sempre nella stessa direzione. I posti: si prova a girare la terna di direzioni finché tutte e tre hanno `creature_clear`.
-- [ ] **Step 4: Rilanciare.** Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Tracce: il sorteggio di tre".
+- [x] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
+- [x] **Step 3: `_first(drawn, first)`** pesca nell'ordine: una che manca, una che copre (se la prima non copre già), poi a caso fra quelle che non resistono; infine le mescola, così la nuova non sta sempre nella stessa direzione. I posti: si prova a girare la terna di direzioni finché tutte e tre hanno `creature_clear`.
+- [x] **Step 4: Rilanciare.** Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Tracce: il sorteggio di tre".
 
 ### Task 2: Le regole della scelta
 
@@ -80,17 +80,17 @@
 - Consumes: Task 1.
 - Produces: `ZonesFirst.Track` (`kind: EnemyData`, `at: Vector2`, `share: float`, `state: State`, `elite: int`, `is_known: bool`); `signal tracks_changed(tracks: Array[Track], chosen: int)` (-1 = non ancora), al posto di `first_changed`; `func tracks() -> Array[Track]`, `func chosen() -> int`; `on_collection_told(kept, newest, scarf)`. I segnali fra `ZonesFirst` e orda portano per primo il numero della traccia; nell'orda `_first` diventa un elenco per traccia.
 
-- [ ] **Step 1: Controlli** nella scena vera:
+- [x] **Step 1: Controlli** nella scena vera:
   - camminando fra due, sono in campo tutte e due; ferita una e allontanandosi, tornando ha la vita di prima e l'altra è intera;
   - entro `creature_near` da una: `chosen` è lei, le altre due `GONE`; chi era in campo scappa e dopo `creature_leaves` non c'è più;
   - colpita da lontano: scelta; colpite due insieme: scelta la più vicina;
   - lontano da tutte, `chosen` resta -1; caduta la prima roccaforte senza scelta, tutte `GONE`; scesi nella tana, idem;
   - orda piena: resta `WAITING` e ricompare quando c'è posto;
   - patto accettato, rifiutato e attesa a terra come oggi, su ognuna delle tre; ripartendo con R tutto da capo.
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono.
-- [ ] **Step 3: Costruire.** Si scende di sella solo per la scelta (`first_reached`).
-- [ ] **Step 4: Rilanciare**, più `test_zones_checks -- --only=guard` ed `errands` (gli altri élite dell'orda). Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Tracce: se ne sceglie una".
+- [x] **Step 2: Lanciarla.** Atteso: falliscono.
+- [x] **Step 3: Costruire.** Si scende di sella solo per la scelta (`first_reached`).
+- [x] **Step 4: Rilanciare**, più `test_zones_checks -- --only=guard` ed `errands` (gli altri élite dell'orda). Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Tracce: se ne sceglie una".
 
 ### Task 3: Le impronte
 
@@ -100,11 +100,11 @@
 - Consumes: `tracks_changed`.
 - Produces: `class_name ZonesTracksView extends Node3D`: un `MultiMesh` per traccia; numeri `print_step` (1,6), `print_size`, `print_from` (4), `print_to` (8 prima della creatura), `print_fade` (1,5 secondi).
 
-- [ ] **Step 1: Controlli:** ogni fila parte a `print_from` dalla partenza e finisce a `print_to` dalla creatura; le impronte stanno sul terreno (`TerrainData.ground`) e guardano avanti; il disegno è quello della sua linea; scelta una, le altre due si spengono in `print_fade` e la sua resta fino al patto; nella partita di sempre il nodo non c'è.
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono.
-- [ ] **Step 3: Disegnare e costruire.** Otto impronte in pixel, una per linea, riconoscibili a 32 pixel; la strada fa una curva dolce, non una riga dritta; la luce che corre va col tempo del gioco e non lampeggia.
-- [ ] **Step 4: Rilanciare**, più `test_shader_warmup`; foto con `xvfb-run` alla partenza, a 20, 45 e 70 gradi, di giorno e di notte (`--hour=2`), e guardarle: le tre file si devono distinguere dall'erba e fra loro, e non sembrare un colpo in arrivo. Atteso: 0 sbagliati, nessuno "SHADER ERROR".
-- [ ] **Step 5: Commit** "Tracce: le impronte".
+- [x] **Step 1: Controlli:** ogni fila parte a `print_from` dalla partenza e finisce a `print_to` dalla creatura; le impronte stanno sul terreno (`TerrainData.ground`) e guardano avanti; il disegno è quello della sua linea; scelta una, le altre due si spengono in `print_fade` e la sua resta fino al patto; nella partita di sempre il nodo non c'è.
+- [x] **Step 2: Lanciarla.** Atteso: falliscono.
+- [x] **Step 3: Disegnare e costruire.** Otto impronte in pixel, una per linea, riconoscibili a 32 pixel; la strada fa una curva dolce, non una riga dritta; la luce che corre va col tempo del gioco e non lampeggia.
+- [x] **Step 4: Rilanciare**, più `test_shader_warmup`; foto con `xvfb-run` alla partenza, a 20, 45 e 70 gradi, di giorno e di notte (`--hour=2`), e guardarle: le tre file si devono distinguere dall'erba e fra loro, e non sembrare un colpo in arrivo. Atteso: 0 sbagliati, nessuno "SHADER ERROR".
+- [x] **Step 5: Commit** "Tracce: le impronte".
 
 ### Task 4: Cartellini, avvisi, radar
 
@@ -113,22 +113,22 @@
 **Interfaces:**
 - Consumes: `tracks_changed`, `Track.is_known`, `boards_changed` dell'HUD (`HudPiece.below`).
 
-- [ ] **Step 1: Controlli:**
+- [x] **Step 1: Controlli:**
   - prima della scelta: avviso "Tre tracce qui vicino" / "Seguine una: le altre due scappano"; un cartellino per traccia (nome, o sagoma, "???" ed elemento); tre punti sul radar; tre frecce ai piedi;
   - il nome di una linea che manca non compare in nessun testo a schermo prima della scelta, con la creatura in campo compresa;
   - dopo la scelta: avviso col nome / "Le altre sono scappate. Mandala a terra e fai il patto"; una freccia e un punto soli;
   - i cartellini non si coprono fra loro, non finiscono sotto un cartello dell'HUD e spariscono nel Focus e nella raffica.
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono.
-- [ ] **Step 3: Costruire.**
-- [ ] **Step 4: Rilanciare**, più `test_hud_zones`, `test_focus_clean`, `test_minimap`; foto della partenza e della scelta. Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Tracce: cartellini e avvisi".
+- [x] **Step 2: Lanciarla.** Atteso: falliscono.
+- [x] **Step 3: Costruire.**
+- [x] **Step 4: Rilanciare**, più `test_hud_zones`, `test_focus_clean`, `test_minimap`; foto della partenza e della scelta. Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Tracce: cartellini e avvisi".
 
 ### Task 5: Il giro intero
 
 **Files:** Modify `scripts/zones_spike/zones_autoplay.gd`, `scripts/ui/collection_tour.gd`, `CLAUDE.md`, `docs/DIARIO.md`, la spec (stato di Q2)
 
-- [ ] **Step 1:** la partita automatica segue la traccia più vicina, o quella di `--creature=<mostro>`; `test_collection_tour` sceglie una delle tre coi tasti veri.
-- [ ] **Step 2:** `test_zones_solo_autoplay -- --pact --only-first` su 8 primi mostri: a terra in meno di 100 secondi, patto fatto. Se una coppia supera il limite si riferisce a Davide, senza cambiare numeri di nascosto.
-- [ ] **Step 3:** `git diff origin/main -- scenes/main.tscn scenes/moor.tscn` vuoto; `test_collection`, `test_collection_tour`, `test_questions`, `test_start_scene`, `test_zones_squad`, `test_zones_checks` (draw, errands, guard, lair), `test_end_screen`.
-- [ ] **Step 4:** video della partenza (tre tracce, una seguita, le altre che scappano, patto), guardato fotogramma per fotogramma; un lettore nuovo rilegge tutto il ramo.
-- [ ] **Step 5:** documenti, commit "Tracce: il giro intero", PR in bozza, video a Davide.
+- [x] **Step 1:** la partita automatica segue la traccia più vicina, o quella di `--creature=<mostro>`; `test_collection_tour` sceglie una delle tre coi tasti veri.
+- [x] **Step 2:** `test_zones_solo_autoplay -- --pact --only-first` su 8 primi mostri: a terra in meno di 100 secondi, patto fatto. Se una coppia supera il limite si riferisce a Davide, senza cambiare numeri di nascosto.
+- [x] **Step 3:** `git diff origin/main -- scenes/main.tscn scenes/moor.tscn` vuoto; `test_collection`, `test_collection_tour`, `test_questions`, `test_start_scene`, `test_zones_squad`, `test_zones_checks` (draw, errands, guard, lair), `test_end_screen`.
+- [x] **Step 4:** video della partenza (tre tracce, una seguita, le altre che scappano, patto), guardato fotogramma per fotogramma; un lettore nuovo rilegge tutto il ramo.
+- [x] **Step 5:** documenti, commit "Tracce: il giro intero", PR in bozza, video a Davide.

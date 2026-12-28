@@ -59,6 +59,11 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+## Durante una scena (l'ingresso nella tana) il campo è solo suo.
+func on_staged_changed(active: bool) -> void:
+	visible = not active
+
+
 ## Da ZonesDay: la luce di quest'ora.
 func on_light_changed(look: ZonesHourData) -> void:
 	_look = look

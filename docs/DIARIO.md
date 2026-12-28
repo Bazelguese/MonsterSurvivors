@@ -6038,3 +6038,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
 - Giudizio di Davide: "Sì", gli viene voglia di ricominciare col mostro nuovo. PR 179 unita.
 - Aperto: la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.
+
+## 2026-12-28 — Le tre tracce (Q2, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: appena si parte, dai piedi escono tre file di impronte, del colore dell'elemento e col disegno della loro linea. Se ne segue una; arrivando vicino (o colpendola) si è scelto, si legge chi è, e le altre due scappano. Da lì tutto come prima.
+- Delle tre almeno una manca alla collezione, almeno una aiuta contro una debolezza del primo mostro, nessuna resiste ai suoi colpi. Di chi non si ha si vedono solo sagoma, "???" ed elemento, anche nella barra in alto.
+- Misurato con la partita automatica, un primo mostro alla volta contro creature difficili per lui: a terra in 8-76 secondi (la più lunga Gocciolo contro Demonasso).
+- Corretto guardando le foto: una fila passava in mezzo a un gruppo di nemici; adesso le strade stanno al largo anche dalle attività.
+- La freccia ai piedi si vede solo dove il cartellino non c'è: insieme dicevano la stessa cosa.
+- Trovato dalla rilettura e corretto: perdendo con una creatura in campo partivano errori a ripetizione.
+- Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
+- Aperto: il giudizio di Davide ("la prima cattura è un bel momento?"); le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
