@@ -6,15 +6,22 @@ extends Node
 signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessage)
 
 const SOURCE: StringName = &"foe"
+const UNKNOWN: String = "???"
 
 var _kinds: Dictionary[int, EnemyData] = {}
 var _tamer: Vector2 = Vector2.ZERO
 var _told: bool = false
+var _veiled: Array[MonsterData] = []
 
 
 ## Dall'orda.
 func on_elite_spawned(id: int, kind: EnemyData, _position: Vector2) -> void:
 	_kinds[id] = kind
+
+
+## Da ZonesFirst (solo partendo da soli): di queste linee, allo stadio 1, non si dice ancora il nome.
+func on_names_veiled(monsters: Array[MonsterData]) -> void:
+	_veiled = monsters
 
 
 ## Dal domatore.
@@ -37,7 +44,10 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps
 		return
 	var kind: EnemyData = _kinds[ids[best]]
 	var stage: StageData = kind.stage_data()
-	var message: HudMessage = HudMessage.say(stage.display_name if stage != null else kind.display_name, "", kind.types[0].color if not kind.types.is_empty() else Color.WHITE)
+	var called: String = stage.display_name if stage != null else kind.display_name
+	if kind.stage == 1 and _veiled.has(kind.monster):
+		called = UNKNOWN
+	var message: HudMessage = HudMessage.say(called, "", kind.types[0].color if not kind.types.is_empty() else Color.WHITE)
 	message.rank = HudMessage.Rank.FOE
 	message.share = hps[best] / maxf(max_hps[best], 0.001)
 	message.value = "%d%%" % clampi(ceili(message.share * 100.0), 0, 100)

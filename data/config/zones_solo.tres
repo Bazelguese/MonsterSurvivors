@@ -1,6 +1,14 @@
 [gd_resource type="Resource" script_class="ZonesSoloConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_solo_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="talpa"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="tartaruga"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="tasso"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="lemure"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="medusa"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="colibri"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="lumaca"]
 
 [resource]
 script = ExtResource("1")
@@ -10,8 +18,21 @@ creature_blow = 6.0
 creature_size = 1.8
 creature_radius = 0.5
 creature_speed = 1.8
+tracks = 3
+tracks_apart = 100.0
+tracks_clear = 12.0
 creature_far = Vector2(50, 70)
 creature_clear = 22.0
 creature_near = 14.0
 creature_waits = 3600.0
 creature_leaves = 8.0
+print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca")]
+print_step = 2.0
+print_sway = 3.5
+print_from = 4.0
+print_to = 8.0
+print_fade = 1.5
+print_reveal = 32.0
+print_glow_speed = 16.0
+print_glow_every = 34.0
+print_glow_long = 7.0
