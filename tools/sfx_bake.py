@@ -754,6 +754,25 @@ def evolve_note(index):
     return finish(room(pluck(freq, 0.9, 0.5) * 0.7 + bell(freq * 2.0, t, 0.3) * 0.16 + pluck(freq * 0.5, 0.9, 0.5) * 0.3, size=1.4, mix=0.32, tail=0.7), fade=0.1)
 
 
+def return_shed():
+    """La corruzione si stacca da un elite battuto: un sospiro scuro che si apre e se ne va in alto."""
+    t = seconds(1.1)
+    breath = lowpass(noise(t.size, 631), curve(t, 380.0, 2600.0)) * swell(t, 0.3, 1.5)
+    hiss = highpass(noise(t.size, 632), 3500.0) * swell(t, 0.5, 2.5)
+    moan = sine(curve(t, 92.0, 150.0)) * swell(t, 0.25, 1.6) + 0.4 * sine(curve(t, 139.0, 221.0)) * swell(t, 0.35, 2.0)
+    return finish(room(breath * 0.9 + hiss * 0.12 + moan * 0.35, size=1.5, mix=0.34, tail=0.6), fade=0.2)
+
+
+def return_wake():
+    """Il piccolo apre gli occhi: due note d'arpa leggere e un campanellino, come un "oh!"."""
+    t = seconds(1.0)
+    out = np.zeros_like(t)
+    for start, freq, gain in ((0.0, 587.33, 0.6), (0.1, 880.0, 0.8)):
+        out += place(1.0, pluck(freq, 0.8, 0.5) * gain, start)[: t.size]
+    out += place(1.0, bell(1760.0, seconds(0.8), 0.3) * 0.16, 0.1)[: t.size]
+    return finish(room(out, size=1.2, mix=0.3, tail=0.5), fade=0.1)
+
+
 def evolve_bloom():
     """La luce si apre: l'arpa corre in su, e l'accordo pieno di Re maggiore arriva largo, con le campane."""
     t = seconds(3.0)
@@ -1336,6 +1355,8 @@ SOUNDS = {
     "evolution_start": evolution_start,
     "evolution_done": evolution_done,
     "evolve_glow": evolve_glow,
+    "return_shed": return_shed,
+    "return_wake": return_wake,
     **{f"evolve_note_{k + 1}": (lambda k=k: evolve_note(k)) for k in range(len(EVOLVE_NOTES))},
     "evolve_bloom": evolve_bloom,
     "evolve_name": evolve_name,

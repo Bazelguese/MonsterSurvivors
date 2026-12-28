@@ -6284,3 +6284,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Misure su quattro duelli di due minuti: mai ferma; al massimo 42 unità e 175 gradi al secondo (prima 100-122 e oltre 400), oltre le 30 unità per meno dell'1% del tempo. Le punte che restano sono negli ordini, nel CHIUDE! e nel passaggio fra interventi. In ogni mossa presa da sola i limiti (30 e 150) sono rispettati.
 - Prove: `test_duel_acts -- --only=ways` (nuova: 2079 controlli con `DuelCameraWatch`), `test_duel_camera` (18 controlli nuovi), tempi e limiti nuovi nelle altre. Aggiornato anche il numero dei colpi disegnati, 87: la prova ne aspettava 79 da prima delle mosse a due scheletri.
 - Aperto: il giudizio di Davide giocando. **K3** (spazzata, pugni, presa, attacco speciale) e **K4** (ordini, effetti che partono da soli, KO) girano già con la camera nuova e non si rompono, ma le loro riprese sono ancora quelle di prima. Con Il Padrone, che ha il volto più alto, la barra può sfiorargli gli occhi per qualche fotogramma.
+
+## 2026-12-28 — L'élite battuto torna piccolo
+
+- Fatto (chiesto da Davide: "quando viene battuto l'elite poi torna allo stadio base", appena battuto, senza farne un momento a parte): il viola si stacca a brandelli, una sagoma chiara scende di uno stadio alla volta con una nota più bassa, e il piccolo aspetta coi suoi colori. Circa 1,7 secondi, la partita va avanti. Col patto corre al suo posto, in riserva corre dal domatore, senza patto scappa via libero. Gli 8 secondi si contano da quando è piccolo.
+- Chi col patto arriva già cresciuto (Raduno, Colosso) si ferma allo stadio con cui arriva; la creatura rara torna piccola come gli altri. Tolto il lampo dorato della purificazione: la liberazione ora si vede prima.
+- Corretto: con la telecamera girata il cartello di un élite battuto non stava sopra di lui (difetto noto). Nelle prove della brughiera la scena dell'evoluzione ora è spenta: due gruppi (premi, creatura rara) erano rossi da quando è stata unita.
+- Prove: `test_elite_return` (49, in arena, brughiera e canyon), quelle di élite, patto, riserva, guardiani, eventi e prima creatura; l'orda senza élite fa gli stessi conti di prima.
+- Aperto: il giudizio di Davide. `docs/DESIGN.md` dice ancora che gli occhi rossi si spengono solo col patto: da aggiornare col suo sì.

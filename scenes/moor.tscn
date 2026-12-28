@@ -222,6 +222,9 @@ terrain = ExtResource("moor")
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("moor")
 
+[node name="EliteReturn" parent="."]
+terrain = ExtResource("moor")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("moor")
 
@@ -1448,6 +1451,7 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesEntrance" to="BarrierView" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Summons" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="LinkView" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="EliteReturn" method="on_staged_changed"]
 [connection signal="framed" from="ZonesEntrance" to="CameraRig" method="on_directed"]
 [connection signal="released" from="ZonesEntrance" to="CameraRig" method="on_released"]
 [connection signal="shaken" from="ZonesEntrance" to="CameraRig" method="on_shaken"]

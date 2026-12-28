@@ -97,6 +97,8 @@ var _errors: ScriptErrors = ScriptErrors.new()
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	# La scena dell'evoluzione ha la sua prova (test_evolution_scene.tscn).
+	($Main/EvolutionScene as EvolutionScene).plays = false
 	# E nella tana c'è sempre Rampasso, o quello di --boss= (lo legge ZonesDraw).
 	($Main/ZonesDraw as ZonesDraw).only_boss = preload("res://data/bosses/rampasso.tres")
 
@@ -2935,7 +2937,7 @@ func _event_shots() -> void:
 		await _shot("eventi_2_raduno")
 		await _put(at + Vector2(0.0, 7.0))
 		_lay_down(20)
-		await _frames(12)
+		await _until(func() -> bool: return not _pact._bodies.is_empty())
 		await _put(_pact._bodies.get(_captive(), at) + Vector2(0.0, 1.0))
 		await _frames(30)
 		await _shot("eventi_3_patto")
@@ -3174,6 +3176,7 @@ func _rally_checks(told: PackedStringArray) -> void:
 			lying = i
 	_check("uno resta a terra, allo stadio 2", lying >= 0 and _horde._elite_id[lying] == _captive() and _horde.enemy_types[_horde._type[lying]].stage == 2 and _horde.enemy_types[_horde._type[lying]].monster == line.monster and _horde._defeat_left[lying] > 10.0, "")
 	_check("gli altri scappano", _war._host == null, "")
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.get(_captive(), Vector2.ZERO) + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	_check("il patto si può fare", _pact._prompt_id == _captive() and _captive() >= 0, "%s, %s, %s, %.1f, %s" % [_pact._prompt_id, _captive(), _pact._bodies, _pact._sim_speed, _pact._kinds.keys()])
@@ -4297,6 +4300,7 @@ func _events_rare_checks() -> void:
 	_wound(5000.0)
 	await _frames(5)
 	_check("messa a terra è presa", ended == [false, true] and _heard.has("%s è a terra!" % line.name_at(0)) and _events.phase() == ZonesEvents.Phase.IDLE, str(ended))
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	await _key(KEY_E)
@@ -4849,6 +4853,7 @@ func _events_colossus_checks() -> void:
 	await _frames(20)
 	_check("battuto, è di nuovo libera e il premio resta preso", _war.is_free(target) and _gate._freed == freed + 1 and _lair._freed == 2, "")
 	# Il patto: direttamente allo stadio 3.
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	await _key(KEY_E)
@@ -5003,6 +5008,7 @@ func _colossus_shots() -> void:
 	else:
 		_wound(50000.0)
 		await _frames(20)
+		await _until(func() -> bool: return not _pact._bodies.is_empty())
 		await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 		await _until(func() -> bool: return _pact._prompt_id >= 0)
 		await _still("colosso_7_a_terra")
@@ -5043,6 +5049,7 @@ func _rare_shots() -> void:
 		return
 	_wound(5000.0)
 	await _frames(20)
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	await _key(KEY_E)

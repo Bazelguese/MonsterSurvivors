@@ -929,6 +929,7 @@ staged_changed ZonesEntrance BrambleView on_staged_changed
 staged_changed ZonesEntrance BarrierView on_staged_changed
 staged_changed ZonesEntrance Summons on_staged_changed
 staged_changed ZonesEntrance LinkView on_staged_changed
+staged_changed ZonesEntrance EliteReturn on_staged_changed
 framed ZonesEntrance CameraRig on_directed
 released ZonesEntrance CameraRig on_released
 shaken ZonesEntrance CameraRig on_shaken

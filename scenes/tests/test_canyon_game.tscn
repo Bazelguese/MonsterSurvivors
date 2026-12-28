@@ -84,6 +84,10 @@ map_shape = ExtResource("shape")
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="EliteReturn" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("canyon")
 
