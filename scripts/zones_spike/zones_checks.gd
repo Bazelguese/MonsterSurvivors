@@ -7595,7 +7595,7 @@ func _boss_checks() -> void:
 
 # Se il primo mostro o uno dei guardiani gli è superefficace.
 func _has_answer(drawn: ZonesConfig, first: MonsterData, boss: BossData) -> bool:
-	return _draw.chart.hits_weakness(first.primary_type, boss.types) or drawn.strongholds.any(func(place: StrongholdData) -> bool: return _draw.chart.hits_weakness(place.guardian.types[0], boss.types))
+	return first.elements().any(func(element: TypeData) -> bool: return _draw.chart.hits_weakness(element, boss.types)) or drawn.strongholds.any(func(place: StrongholdData) -> bool: return _draw.chart.hits_weakness(place.guardian.types[0], boss.types))
 
 
 func _spots(drawn: ZonesConfig) -> Array:
