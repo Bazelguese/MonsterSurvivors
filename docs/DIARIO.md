@@ -6610,3 +6610,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Prima di prrogettarla chiariamo bene come va fatta altrimenti buttiamo tempo". Tre giri di domande a scelta: di giorno si esplora quello che è libero (frutti, cimeli, segreti), di notte si libera una regione in circa 20 minuti col suo boss, e alla fine i mostri tornano sempre al livello 1. Resta la collezione, più un dono per regione.
 - Scritto il progetto con decisioni sue e proposte di Claude segnate una per una: `docs/superpowers/specs/2026-12-28-terra-intatta-design.md`.
 - Aperto: il suo sì. Poi il passo T1, due regioni senza nemici, per vedere se il mondo a pezzi regge e resta fluido.
+- Correzione di Davide lo stesso giorno: "Stai sempre dando per scontato che uno debba vincere sempre". Il progetto ora parte dalla sconfitta come caso normale: cosa lascia una notte persa, e il giorno che c'è anche senza aver liberato niente. Da decidere: quante notti per regione.

@@ -8,6 +8,8 @@ Di chi è ogni punto: **[D]** deciso da Davide il 2026-12-28, a parole sue o fra
 
 Davide vuole più ambienti e un mondo che si riconquista: *"il mondo in questa mappa è incontaminato"*, con le regioni lontane sempre visibili, *"come tipo dark souls"*. Una partita non è più una storia a sé: è una notte dentro una storia più lunga.
 
+**Perdere è la norma [D].** Davide, sulla prima stesura: *"Stai sempre dando per scontato che uno debba vincere sempre, ma quando mai succede in sti giochi"*. Una regione si prende dopo più notti perse; il giro va giudicato prima di tutto da come ci si sente dopo una sconfitta.
+
 **Riuscito se:** guardi lontano e riconosci dove sei stato e dove devi andare; dopo una notte vinta hai voglia di girare di giorno in quello che hai liberato; dopo una persa riparti senza sentirti derubato.
 
 **Da evitare:** un giorno che è solo una raccolta obbligatoria prima di giocare; un mondo grande e vuoto; undici regioni che sembrano la stessa.
@@ -17,13 +19,24 @@ Davide vuole più ambienti e un mondo che si riconquista: *"il mondo in questa m
 1. **Hub.** Si esce sulla strada, che si vede ma non si cammina, e si sceglie il falò da cui partire **[D]**. All'inizio ce n'è uno; gli altri si accendono arrivandoci **[D]**.
 2. **Giorno.** Si esplorano le regioni libere **[D]**. Non scade **[D]**. I mostri non salgono di livello **[D]**. Chi entra in una regione corrotta viene attaccato subito e perde per forza **[D]**.
 3. **Si dorme al falò.** Si scelgono squadra e regione, e comincia la notte **[D]**.
-4. **Notte.** Circa 20 minuti, una regione **[D]**. La corruzione cresce e imbestialisce le creature; le tue crescono di livello, cosa che di giorno non possono fare **[D]**. In fondo c'è il boss della regione, in duello **[D]**.
+4. **Notte.** Circa 20 minuti, una regione **[D]**. La corruzione cresce e imbestialisce le creature; le tue crescono di livello, cosa che di giorno non possono fare **[D]**. In fondo c'è il boss della regione, in duello **[D]**; la maggior parte delle notti finisce prima di arrivarci.
 5. **Come finisce.**
    - **Vinta:** la regione è libera per sempre **[D]**.
    - **Persa:** si torna all'hub e la giornata è passata. Le roccaforti si rifanno; resta solo il falò, se era stato acceso, e la volta dopo si parte da lì dentro **[D]**.
    - **In ogni caso** i mostri tornano al livello 1 e allo stadio base **[D]**.
 
 Il numero dei giorni dà solo il ritmo: nessun limite, nessun contrattacco **[D]**.
+
+### Cosa lascia una notte persa
+
+È il caso normale, quindi deve lasciare qualcosa ogni volta:
+
+- **I mostri del patto**, anche se la notte è persa **[D]**.
+- **Il falò**, se è stato acceso **[D]**. **[P]** Attorno a un falò acceso di giorno c'è una **radura libera**, anche in una regione ancora corrotta: si può stare lì, raccogliere i suoi frutti e guardare la regione. Così ogni sconfitta può spostare il confine un po' più in là.
+- **Quello che si è imparato [P]:** il mondo è fisso, quindi roccaforti, guardiani, elementi e boss visti restano segnati sulla mappa. La notte dopo si sceglie la squadra sapendo contro chi si va.
+- **Un giorno nuovo [P]:** gli alberi hanno rifatto i frutti e ci si prepara meglio.
+
+Le roccaforti prese invece si perdono **[D]**.
 
 ## 3. Il giorno
 
@@ -41,14 +54,16 @@ Il numero dei giorni dà solo il ritmo: nessun limite, nessun contrattacco **[D]
 
 **[P]** È la partita della brughiera di oggi, dentro una regione: eserciti, roccaforti, guardiani, patto, altari, eventi, tana, boss, 20 minuti. Si riusa quello che funziona e si cambia solo questo:
 
-- **Quale regione:** una di quelle che toccano una regione libera. L'ordine è quindi in parte libero. Dalla Costa dei fiori al Dente nero servono almeno otto notti su undici: Conca del lago e Bosco vecchio sono una alternativa all'altra, Mare d'erba e Bosco rosso si possono saltare. Il canyon si attraversa tutto.
+- **Quale regione:** una di quelle che toccano una regione libera. L'ordine è quindi in parte libero. Dalla Costa dei fiori al Dente nero vanno liberate almeno otto regioni su undici, ognuna dopo più tentativi: Conca del lago e Bosco vecchio sono una alternativa all'altra, Mare d'erba e Bosco rosso si possono saltare. Il canyon si attraversa tutto.
 - **Da dove:** dal falò acceso più vicino. Se è fuori si entra dal varco; il falò dentro la regione è la prima cosa utile da raggiungere.
 - **Di notte si resta lì:** gli altri varchi sono chiusi dalla corruzione. Anche per il gioco è più leggero: gli eserciti veri sono in una regione sola.
 - **La luce:** dal tramonto alla notte fonda, e il boss cade all'alba. I colori ci sono già per le tre ore di oggi; l'alba è da fare.
 - **Uscire a metà** vale come perderla.
 - **Il boss alle 20:00** viene fuori da solo, come oggi.
 
-**Il primo inizio [P]:** il gioco comincia di sera, alla Costa dei fiori, con un mostro solo. La prima alba, e il primo giorno, arrivano dopo aver liberato la prima regione.
+**Il primo inizio [P]:** il gioco comincia di sera, alla Costa dei fiori, con un mostro solo, e quella notte di solito si perde. Dalla mattina dopo il giorno c'è sempre, anche senza aver liberato niente: si gira nella radura attorno al falò, dove c'è già un albero.
+
+**Quante notti per regione:** da decidere con Davide. I numeri (vita, danni, orda) si misurano su quello, non sul vincere al primo colpo.
 
 ## 5. Cosa ti rende più forte
 
@@ -94,9 +109,9 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 |---|---|---|
 | **T1** | Costa dei fiori e Bosco vecchio, di giorno, senza nemici: si passa il varco in sella, si vedono canyon e Dente nero, un affaccio | Sembra un mondo? Il passaggio si sente? Quanti fps? |
 | **T2** | Pareti e gola che fermano tutti, nemici compresi, su quella terra | L'orda gira attorno bene? |
-| **T3** | La prima notte alla Costa dei fiori, dall'inizio all'alba; la regione resta libera e il gioco se lo ricorda | Vale come partita? |
+| **T3** | Le notti alla Costa dei fiori, perse e vinte: cosa resta dopo una sconfitta, l'alba dopo una vittoria, il gioco che se lo ricorda | Persa la notte, hai voglia di rifarla subito? |
 | **T4** | Il giorno: frutti, sacca, un segreto, il falò dove si dorme | Hai voglia di uscire di giorno, o lo salti? |
-| **T5** | La seconda notte, al Bosco vecchio: più dura, col suo boss e il primo dono | La seconda notte è diversa dalla prima? |
+| **T5** | Le notti al Bosco vecchio: più dure, col suo boss; il dono della Costa dei fiori | È un posto diverso, o la stessa notte più difficile? |
 | **T6+** | Le altre regioni, una alla volta | – |
 
 ## 10. Cosa cambia rispetto alle idee del 19 dicembre
