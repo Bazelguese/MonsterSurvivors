@@ -132,6 +132,12 @@ func advance(seconds: float) -> void:
 	super(seconds)
 
 
+func stop_here() -> void:
+	_leap = Vector3.ZERO
+	_turn = 0.0
+	super()
+
+
 # Il corpo di prima sparisce e compare l'altro, nello stesso punto.
 func _change() -> void:
 	_beast.set_form(CRAWLING)

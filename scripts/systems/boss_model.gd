@@ -238,6 +238,12 @@ func cut_to(id: StringName) -> void:
 	_start(id, 0.0)
 
 
+## Fermo dov'è, subito.
+func stop_here() -> void:
+	_poised = &""
+	cut_to(resting())
+
+
 func _loops(id: String) -> bool:
 	return StringName(id) in config.looping or id.begins_with(READY)
 

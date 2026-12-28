@@ -46,6 +46,9 @@ var _to: Vector3 = Vector3.ZERO
 var _stays: float = 0.0
 ## Fra quanto ringhia.
 var _growl: float = 0.0
+## È comparso dov'è senza muoversi ("Il buio"), e allo stesso modo se ne va.
+var _appeared: bool = false
+var _leaving: bool = false
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -57,6 +60,7 @@ func _init(director: DuelStage) -> void:
 func rest() -> void:
 	_phase = Phase.NONE
 	_stays = 0.0
+	_appeared = false
 	_dice.seed = 11
 
 
@@ -246,9 +250,75 @@ func release() -> void:
 	stage.refresh_pace()
 
 
-## Finiti i colpi, o finito tutto: torna al suo posto.
-func go_home() -> void:
+## Il giocatore ha scelto al buio: quando torna la luce è già addosso a target, pronto a colpire, senza aver
+## fatto un passo.
+func appear(target: int) -> void:
+	if _phase != Phase.SURGE and _phase != Phase.CREEP:
+		return
+	_hidden = false
+	if stage.is_planted():
+		release()
+		return
+	_free = true
+	_appeared = true
+	_phase = Phase.READY
+	_time = INF
+	_to = _beside(target) - stage.boss_figure().home
+	_from = _to
+	_way = (stage.place_of(target) - stage.boss_figure().home - _to).normalized()
+	_show(_to, 0.0)
+	stage.boss_lurks()
+	stage.refresh_pace()
+
+
+# Il posto più vicino a target dove non tocca nessuno, da dove lo ha davanti e gli occhi si vedranno mentre
+# colpisce.
+func _beside(target: int) -> Vector3:
+	var config: DuelStageConfig = stage.numbers()
+	var home: Vector3 = stage.boss_figure().home
+	var place: Vector3 = stage.place_of(target)
+	var back: Vector3 = place.direction_to(home)
+	for sees: bool in [true, false]:
+		var far: float = config.dark_near
+		while far < place.distance_to(home):
+			var around: float = 0.0
+			while around <= config.dark_around:
+				for side: float in [1.0, -1.0]:
+					var spot: Vector3 = place + back.rotated(Vector3.UP, deg_to_rad(around * side)) * far
+					if _is_clear(spot, target) and (not sees or _is_seen(spot, target)):
+						return spot
+				around += TURN_STEP * 2.0
+			far += STEP
+	return home
+
+
+func _is_clear(spot: Vector3, target: int) -> bool:
+	for who: int in stage.standing():
+		if who != target and stage.place_of(who).distance_to(spot) < stage.numbers().dark_room:
+			return false
+	return true
+
+
+func _is_seen(spot: Vector3, target: int) -> bool:
+	return stage.blow_views(target).all(func(shot: DuelShot) -> bool:
+		# In agguato la testa cambia posto.
+		var eyes: Rect2 = stage.eyes_seen(shot, spot, 0.0).merge(stage.eyes_seen(shot, spot, stage.numbers().alarm_lean))
+		return eyes.has_area() and eyes.position.y >= stage.numbers().alarm_eyes_top and eyes.position.x >= 0.03 and eyes.end.x <= 0.97)
+
+
+## Finiti i colpi, o finito tutto (at_once): torna al suo posto.
+func go_home(at_once: bool = false) -> void:
 	if _phase == Phase.NONE or _phase == Phase.BACK:
+		return
+	if _appeared:
+		_phase = Phase.BACK
+		_stays = 0.0 if at_once else stage.numbers().dark_linger
+		_leaving = false
+		_time = 0.0
+		if not at_once:
+			stage.occupy(_stays + stage.numbers().dark_leave)
+		else:
+			_go_dark()
 		return
 	_stays = stage.boss_figure().recover_seconds()
 	_enter(Phase.BACK, _stays <= 0.0)
@@ -315,6 +385,9 @@ func advance(delta: float) -> void:
 			var share: float = minf(_time / maxf(config.help_charge, 0.01), 1.0)
 			_pull(smoothstep(0.0, 1.0, share), 1.0 - share)
 		Phase.BACK:
+			if _appeared:
+				_vanish(delta)
+				return
 			# Prima si vede la mano che ha colpito.
 			if _stays > 0.0:
 				_stays -= delta
@@ -329,6 +402,26 @@ func advance(delta: float) -> void:
 				stage.boss_figure().rush = Vector3.ZERO
 				_phase = Phase.NONE
 				stage.boss_figure().alarm_moves(_phase, 0.0)
+
+
+func _go_dark() -> void:
+	_leaving = true
+	_time = 0.0
+	stage.go_black(stage.numbers().dark_leave)
+
+
+# Resta su chi ha colpito finché la scena non finisce; poi un istante di nero, ed è di nuovo al suo posto.
+func _vanish(delta: float) -> void:
+	_stays -= delta
+	if not _leaving:
+		if _stays <= 0.0 and stage.busy_left() <= stage.numbers().dark_leave + 0.02:
+			_go_dark()
+	elif _time >= stage.numbers().dark_leave * 0.5:
+		_appeared = false
+		stage.boss_figure().rush = Vector3.ZERO
+		stage.boss_figure().rush_effort = 0.0
+		_phase = Phase.NONE
+		stage.boss_is_back()
 
 
 # Da dov'era a dove deve andare; effort = quanto è ancora slanciato.

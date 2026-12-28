@@ -383,6 +383,14 @@ turn = -29.6
 fov = 56.0
 roll = -2.0
 
+[sub_resource type="Resource" id="gaze"]
+script = ExtResource("shot")
+distance = 4.6
+tilt = -4.0
+turn = -52.0
+fov = 34.0
+roll = -5.0
+
 [sub_resource type="Resource" id="roar"]
 script = ExtResource("shot")
 look_at = Vector3(3.9, 2.9, -1.9)
@@ -785,6 +793,7 @@ shadow_reach = Vector2(-0.75, 0.5)
 shadow_color = Color(0.01, 0, 0.04, 0.62)
 light_gain = 0.7
 eyes_shot = SubResource("eyes")
+gaze_shot = SubResource("gaze")
 roar_shot = SubResource("roar")
 downed_eyes_shot = SubResource("downed_eyes")
 entrance = true

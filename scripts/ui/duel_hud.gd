@@ -42,9 +42,9 @@ enum On { BOSS, TAMER, TARGET, NOBODY }
 ## La regola del boss, sopra le altre scritte sul boss.
 const RULE_POPUP_OFFSET: Vector2 = Vector2(0.0, -0.13)
 ## Tornata la luce: se si è coperto chi puntava davvero.
-const GUESS_POPUP: Vector2 = Vector2(0.4, 0.2)
+const GUESS_POPUP: Vector2 = Vector2(0.215, 0.3)
 ## Mentre guarda tutti, prima del buio.
-const GAZE_POPUP: Vector2 = Vector2(0.42, 0.26)
+const GAZE_POPUP: Vector2 = Vector2(0.17, 0.29)
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -703,13 +703,16 @@ func on_covers_offered(fighter: int, choice: int, rows: Array[DuelInterventions.
 ## Da collegare al segnale gaze_told del duello: guarda tutti, e si deve guardare lui.
 func on_gaze_told(_over: PackedInt32Array, _prey: int, _seconds: Vector2) -> void:
 	state.in_scene = true
-	_add_popup("guarda su chi si ferma", WHITE, GAZE_POPUP, 38, On.NOBODY)
+	_cinema = true
+	_add_popup("guarda su chi si ferma", WHITE, GAZE_POPUP + Vector2(0.0, 0.07), 38, On.NOBODY)
 	_changed()
 
 
 ## Da collegare al segnale darkness_changed del duello.
 func on_darkness_changed(on: bool, guess: int) -> void:
 	state.dark = on
+	# Mentre guarda, e quando ricompare addosso a qualcuno, è cinema; mentre si sceglie no.
+	_cinema = not on
 	if on:
 		on_boss_target_changed(DuelHudState.NO_TARGET)
 	elif guess >= 0:
@@ -1088,6 +1091,9 @@ func on_boss_rule_worked(event: int, text: String, element: TypeData) -> void:
 	if text.is_empty():
 		return
 	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK, DuelBossRule.Event.DARKENS]
+	if event == DuelBossRule.Event.DARKENS:
+		_add_popup(text, WHITE, GAZE_POPUP, 64, On.NOBODY)
+		return
 	_add_popup(text, _element_color(element) if element != null else WHITE, _boss_popup + RULE_POPUP_OFFSET, 64 if loud else 42)
 
 

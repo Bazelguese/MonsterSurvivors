@@ -142,11 +142,6 @@ const FRAME_SIDE: float = 1.35
 @export var good_shake: float = 0.22
 @export var hurt_shake: float = 0.18
 @export var boss_shake: float = 0.22
-## Il buio: quanto ci mette la camera prima che cominci a guardare tutti, quanto ci mette a spegnersi
-## la luna, e quanto a tornare di colpo.
-@export var gaze_lead: float = 0.5
-@export var lights_out_seconds: float = 0.4
-@export var lights_on_seconds: float = 0.12
 @export var shake_seconds: float = 0.3
 @export var shake_beats: float = 4.0
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
@@ -473,6 +468,50 @@ const FRAME_SIDE: float = 1.35
 @export var blow_least: float = 1.8
 @export var special_shake: float = 0.4
 @export var special_after: float = 0.5
+
+@export_group("Il buio")
+## Gli occhi da vicinissimo: angolo, e di quanto sta più in là dei suoi occhi il punto guardato; da che distanza
+## parte e a che distanza arriva, in quanti secondi.
+@export var gaze_shot: DuelShot
+@export var gaze_far: float = 3.6
+@export var gaze_near: float = 2.4
+@export var gaze_lead: float = 0.8
+## Coi suoi occhi: quanto sta davanti a loro la camera, che lente, quanto pende, e in quanto passa da uno all'altro.
+@export var gaze_ahead: float = 2.6
+@export var gaze_fov: float = 30.0
+@export var gaze_roll: float = 4.0
+@export var gaze_turn: float = 0.2
+## Finché guarda qualcuno gli si avvicina, di tante unità al secondo, al massimo per tanti secondi.
+@export var gaze_push: float = 2.4
+@export var gaze_stare: float = 1.2
+## Il battito di palpebre fra un'inquadratura e l'altra.
+@export var blink_shut: float = 0.06
+@export var blink_opens: float = 0.16
+## Il campo largo prima che si spenga la luna, e in quanto si spegne.
+@export var moon_seconds: float = 0.35
+@export var lights_out_seconds: float = 0.45
+## Torna la luce: quanto dura il nero, poi per quanto lui sta lì e nessuno si muove, e la scossa.
+@export var dark_shut: float = 0.3
+@export var dark_stare: float = 0.7
+@export var dark_shake: float = 0.3
+## Quanto è vicino a chi colpirà, quanto agli altri almeno, e di quanti gradi può stargli di fianco.
+@export var dark_near: float = 4.8
+@export var dark_room: float = 3.6
+@export var dark_around: float = 40.0
+## Dopo il colpo resta lì almeno tanto; poi il nero con cui se ne va.
+@export var dark_linger: float = 0.55
+@export var dark_leave: float = 0.22
+## L'inquadratura di quando compare, contata da chi è nel mirino: dove sta la camera (di lato, in alto,
+## indietro), a che punto fra i due guarda e quanto in alto.
+@export var reveal_eye: Vector3 = Vector3(1.6, 0.9, 4.2)
+@export_range(0.0, 1.0, 0.01) var reveal_share: float = 0.5
+@export var reveal_up: float = 2.6
+## Fin dove arretra, e fra che altezze dello schermo si devono vedere i piedi di uno e gli occhi dell'altro (-1 = in
+## fondo, 1 = in cima).
+@export var reveal_most: float = 9.0
+@export var reveal_room: Vector2 = Vector2(-0.6, 0.72)
+@export var reveal_fov: float = 50.0
+@export var reveal_roll: float = -4.0
 
 @export_group("Allarme")
 ## Il boss attacca e si sceglie chi interviene (docs/PIANO_ALLARME.md). Spento =

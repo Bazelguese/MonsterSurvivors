@@ -42,6 +42,8 @@ signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, co
 signal screen_flashed(color: Color)
 ## Lo schermo parte dal nero e si apre in seconds secondi.
 signal curtain_opened(seconds: float)
+## Lo schermo diventa nero di colpo, ci resta shut secondi e si riapre in opens; lids = come una palpebra.
+signal screen_blinked(shut: float, opens: float, lids: bool)
 ## Il duello riparte dall'ultima cosa che si vedeva nella partita, che si scioglie in tanti secondi.
 signal frame_opened(frame: Texture2D, seconds: float)
 ## Un titolo grande a tutto schermo per seconds secondi, e via tutto prima del tempo.
@@ -143,6 +145,7 @@ var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
 var _help_scenes: DuelHelpScenes = DuelHelpScenes.new(self)
 var _moods: DuelMoods = DuelMoods.new(self)
 var _alarm: DuelAlarm = DuelAlarm.new(self)
+var _dark_scenes: DuelDarkScenes = DuelDarkScenes.new(self)
 ## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
 ## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
 var _can_act: PackedInt32Array = PackedInt32Array()
@@ -254,6 +257,8 @@ var _bolts: Dictionary[int, int] = {}
 ## Il buio: non si vede chi punta, e l'attacco che farà.
 var _dark: bool = false
 var _hidden_attack: BossAttackData
+## È appena tornata la luce: lui compare, e fino ad allora chi risponde aspetta.
+var _appearing: bool = false
 var _threat: int = -1
 ## Nel mirino ci sono tutti.
 var _threat_everyone: bool = false
@@ -319,6 +324,11 @@ func occupy(seconds: float) -> void:
 	_busy_left = maxf(_busy_left, seconds)
 	if _busy_left > 0.0:
 		scene_busy_changed.emit(true, _busy_left)
+
+
+## Quanto manca perché la scena sia libera.
+func busy_left() -> float:
+	return _busy_left
 
 
 ## Fa what fra seconds secondi della scena.
@@ -392,6 +402,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_threat_everyone = false
 	_dark = false
 	_hidden_attack = null
+	_appearing = false
 	_threat_seen = Vector2.INF
 	_threat_told = true
 	_charged = false
@@ -1510,25 +1521,35 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 ## Da collegare al segnale gaze_told del duello: prima che si spenga la luna guarda ognuno di loro, e su
 ## chi sta per colpire si ferma di più. Tutto il resto deve essere uguale per tutti.
 func on_gaze_told(over: PackedInt32Array, prey: int, seconds: Vector2) -> void:
-	var view: DuelShot = everyone_shot()
-	look(view, _unless_far(view, _numbers.gaze_lead))
-	light_eyes(_numbers.prepare_eyes, _numbers.gaze_lead)
-	_front.light(_numbers.threat_color, 0.0, 0.0)
-	var at: float = _numbers.gaze_lead
-	for who: int in over:
-		later(at, _gaze_at.bind(who - 1))
-		at += seconds.y if who == prey else seconds.x
-	later(at, func() -> void:
-		_front.light(_numbers.threat_color, 0.0, 0.0)
-		darken(1.0, _numbers.lights_out_seconds))
-	occupy(at + _numbers.lights_out_seconds)
+	_dark_scenes.gaze(over, prey, seconds)
 
 
-# Guarda who: sotto di lui si accende il cerchio rosso, e lui si ritrae.
-func _gaze_at(who: int) -> void:
-	_give_floor(who)
-	_front.light(_numbers.threat_color, 1.0, 0.0)
-	_moods.flinch(who)
+## Il boss fissa who: sotto di lui si accende il cerchio rosso, e lui si ritrae. EVERYONE = nessuno.
+func stare_at(who: int) -> void:
+	_give_floor(TAMER if who == EVERYONE else who)
+	_front.light(_numbers.threat_color, 0.0 if who == EVERYONE else 1.0, 0.0)
+	if who != EVERYONE:
+		_moods.flinch(who)
+
+
+## Dove ha gli occhi il boss quando sta fermo al suo posto.
+func rest_eyes_point() -> Vector3:
+	return _boss.rest_eyes_point()
+
+
+## Il boss è comparso addosso a chi colpirà, già in agguato; o è di nuovo al suo posto.
+func boss_lurks() -> void:
+	_boss.pose()
+	_boss.lurk()
+
+
+func boss_is_back() -> void:
+	_boss.stand_still()
+
+
+## Un istante di nero.
+func go_black(seconds: float) -> void:
+	screen_blinked.emit(seconds * 0.6, seconds * 0.4, false)
 
 
 ## Da collegare al segnale darkness_changed del duello: finché si sceglie non si vede chi punta, e niente
@@ -1539,7 +1560,7 @@ func on_darkness_changed(on: bool, _guess: int) -> void:
 		_forget_target(TAMER)
 		_front.light(_numbers.threat_color, 0.0, 0.0)
 	else:
-		darken(0.0, _numbers.lights_on_seconds)
+		_appearing = true
 
 
 ## Da collegare al segnale fighter_swept del duello: l'attacco che prende tutti.
@@ -1825,16 +1846,29 @@ func _lower_alarm() -> void:
 func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: TypeData, aimed: int) -> void:
 	_helping = false
 	_view_of = []
+	if _appearing:
+		_alarm.appear(_target)
 	_alarm.release()
 	_lower_alarm()
 	_moods.relax()
 	_show_only(EVERYONE, _numbers.show_seconds)
 	_aim.light(_numbers.threat_color, 0.0, 0.0)
+	if _appearing:
+		_dark_scenes.appear(_target)
+		later(_dark_scenes.appear_seconds(), func() -> void:
+			_answer(fighter, choice, element, aimed)
+			_appearing = false)
+	else:
+		_answer(fighter, choice, element, aimed)
+
+
+# Chi interviene si carica e parte; se si incassa la camera va su chi prenderà i colpi.
+func _answer(fighter: int, choice: int, element: TypeData, aimed: int) -> void:
 	if fighter >= 0 and fighter < _fighters.size():
 		var color: Color = element.color if element != null else element_color(fighter)
 		_tamer.order()
 		_front.light(color, 1.0, _numbers.thread_bright)
-		_help_scenes.begin(fighter, choice, color, aimed - 1, _target)
+		_help_scenes.begin(fighter, choice, color, aimed - 1, _target, _appearing)
 		later(_numbers.help_charge, _face_the_blow)
 	else:
 		_help_scenes.nobody()
@@ -1922,6 +1956,9 @@ func _face_the_blow() -> void:
 
 ## Da collegare al segnale hits_moved del duello: i colpi li prende un altro.
 func on_hits_moved(target: int) -> void:
+	if _appearing:
+		later(_dark_scenes.appear_seconds(), on_hits_moved.bind(target))
+		return
 	var aimed: int = _target
 	_target = target - 1
 	_guarding = _target
@@ -2319,7 +2356,7 @@ func on_duel_ending(won: bool) -> void:
 	_moods.hush()
 	_camera.release()
 	_help_scenes.go_home()
-	_alarm.go_home()
+	_alarm.go_home(true)
 	_front.light(Color.WHITE, 0.0, 0.0)
 	for ring: Dictionary in _rings:
 		(ring["node"] as MeshInstance3D).queue_free()

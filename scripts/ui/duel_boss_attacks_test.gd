@@ -824,17 +824,25 @@ func _night_one(count: int, prey: int, right: bool, torn: bool) -> void:
 	# Lo sguardo: quanto si ferma su ognuno, e se intanto i suoi occhi si vedono.
 	var dwell: Dictionary[int, int] = {}
 	var frames: int = 0
-	var seen_eyes: int = 0
+	var close: Array[int] = [0, 0]
+	var lost: PackedStringArray = PackedStringArray()
 	while _stage.get("_scenery").dark() < 0.05 and frames < 1200:
 		await get_tree().process_frame
 		frames += 1
-		seen_eyes += int(Array(_model().eyes()).any(func(eye: Vector3) -> bool: return SCREEN.has_point(_stage.camera().unproject_position(eye))))
 		if (_stage.get("_front") as DuelFront).wanted()[1] > 0.5:
-			dwell[_stage.speaker() + 1] = dwell.get(_stage.speaker() + 1, 0) + 1
+			var who: int = _stage.speaker() + 1
+			dwell[who] = dwell.get(who, 0) + 1
+			# Girato verso di lui, lo si vede in mezzo allo schermo.
+			if dwell[who] > roundi((_stage.numbers().gaze_turn + 0.08) * 60.0) and not MIDDLE.has_point(_seen_at(_stage.figure_of(who - 1).middle())):
+				lost.append("%d a %s" % [who, _seen_at(_stage.figure_of(who - 1).middle())])
+		elif dwell.is_empty() and _shade() < 0.5:
+			close[0] += 1
+			close[1] += int(Array(_model().eyes()).any(func(eye: Vector3) -> bool: return SCREEN.has_point(_seen_at(eye))))
 	_check("%s: guarda tutti" % called, dwell.size() == count + 1, str(dwell))
 	var others: Array = dwell.keys().filter(func(who: int) -> bool: return who != prey).map(func(who: int) -> int: return dwell[who])
 	_check("%s: su chi punta si ferma di più, sugli altri uguale" % called, dwell.get(prey, 0) > others.max() * 1.45 and others.max() - others.min() <= 2, str(dwell))
-	_check("%s: e intanto i suoi occhi si vedono" % called, seen_eyes > frames * 0.9, "%d su %d" % [seen_eyes, frames])
+	_check("%s: prima si vedono i suoi occhi da vicino" % called, close[0] > 20 and close[1] == close[0], str(close))
+	_check("%s: poi, coi suoi occhi, chi sta guardando" % called, lost.is_empty(), str(lost.slice(0, 3)))
 	var flashes: Array[int] = [0]
 	_stage.screen_flashed.connect(func(_c: Color) -> void: flashes[0] += 1)
 	await _until_choosing()
@@ -857,11 +865,36 @@ func _night_one(count: int, prey: int, right: bool, torn: bool) -> void:
 	_check("%s: poi chiede chi coprire" % called, _hud.state.covering and _hud.state.names.size() == count + 2, str(_hud.state.names))
 	_read_covered("%s, chi coprire" % called)
 	var cover: int = prey if right else (prey + 1) % (count + 1)
+	# Da qui a quando ha finito: se cambia posto lo schermo è nero.
+	var steps: PackedStringArray = PackedStringArray()
+	var last: Array[Vector3] = [_body().rush]
+	var stepped: Array[int] = [0]
+	var follow: Callable = func() -> void:
+		if _body().rush.distance_to(last[0]) > 0.01:
+			stepped[0] += 1
+			if _shade() < 0.99:
+				steps.append("%.2f con lo schermo nero a %.2f" % [_body().rush.distance_to(last[0]), _shade()])
+		last[0] = _body().rush
 	_press(StringName("pick_%d" % (cover + 1)))
+	get_tree().process_frame.connect(follow)
 	await _settle(12)
 	_check("%s: torna la luce, e si vede su chi va" % called, not _hud.state.dark and _stage.get("_scenery").dark() < 0.05 and _duel._target == prey - 1)
 	_check("%s: e dice se si è indovinato" % called, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == ("INDOVINATO!" if right else "BERSAGLIO SBAGLIATO!")))
+	while _shade() > 0.01:
+		await get_tree().process_frame
+	await _settle(2)
+	var gap: float = _stage.boss_place().distance_to(_stage.place_of(prey - 1))
+	_check("%s: ed è già addosso a lui" % called, _body().rush.length() > 1.0 and gap <= NEAR_IN_DARK and _model().is_poised(), "a %.1f, %s" % [gap, _model().current_movement()])
+	var crowded: Array = Array(_stage.standing()).filter(func(who: int) -> bool: return who != prey - 1 and _stage.place_of(who).distance_to(_stage.boss_place()) < _stage.numbers().dark_room - 0.01)
+	_check("%s: senza toccare gli altri" % called, crowded.is_empty(), str(crowded))
+	_check("%s: si vedono tutti e due" % called, SCREEN.has_point(_seen_at(_stage.figure_of(prey - 1).middle())) and Array(_model().eyes()).all(func(eye: Vector3) -> bool: return SCREEN.has_point(_seen_at(eye))) and _stage.is_seen(prey - 1))
 	await _play_out(seen)
+	for step: int in 240:
+		if _body().rush.length() < 0.01:
+			break
+		await get_tree().process_frame
+	get_tree().process_frame.disconnect(follow)
+	_check("%s: non lo si vede mai spostarsi, e alla fine è al suo posto" % called, steps.is_empty() and stepped[0] == 2 and _body().rush.length() < 0.01, "%d %s" % [stepped[0], steps.slice(0, 3)])
 	var attack: BossAttackData = _duel._attack
 	var many: int = attack.hit_delays.size()
 	_check("%s: un gesto per colpo" % called, seen.hits.size() == many and seen.lands.size() == many, "%s %s" % [seen.hits, seen.lands])
@@ -870,6 +903,16 @@ func _night_one(count: int, prey: int, right: bool, torn: bool) -> void:
 		var late: Array = range(many).map(func(hit: int) -> float: return seen.hits[hit] - seen.lands[hit] - wait)
 		_check("%s: e arriva in tempo" % called, late.all(func(gap: float) -> bool: return absf(gap) <= LATE), str(late))
 	_check("%s: gli occhi restano liberi" % called, seen.covered.is_empty(), str(seen.covered))
+
+
+# Dove si vede un punto; fuori da tutto se è dietro la camera.
+func _seen_at(point: Vector3) -> Vector2:
+	return Vector2(-9999.0, -9999.0) if _stage.camera().is_position_behind(point) else _stage.camera().unproject_position(point)
+
+
+# Quanto è nero lo schermo.
+func _shade() -> float:
+	return (_stage.get_parent().find_child("DuelCut", true, false) as DuelCut).darkness()
 
 
 # I suoi occhi non finiscono fuori dallo schermo o sotto un pezzo della schermata.
@@ -888,6 +931,9 @@ func _read_covered(called: String) -> void:
 
 # Al buio gli occhi sono tutto quello che si vede: quanto stanno staccati dai pezzi della schermata, in pixel.
 const EYES_FREE: float = 14.0
+# Mentre lo guarda sta qui, sopra le caselle; e a quanto da lui può comparire, al più.
+const MIDDLE: Rect2 = Rect2(560.0, 200.0, 800.0, 600.0)
+const NEAR_IN_DARK: float = 8.0
 # Quello che si fa in un giro al buio: [mostri, chi punta, chi si copre, sotto metà vita].
 const DARK_TOUR: Array[Array] = [[3, 2, 2, false], [4, 1, 3, false], [3, 0, 0, true]]
 

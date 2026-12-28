@@ -340,6 +340,31 @@ func _lie_in_wait() -> void:
 	_model.poise(StringName(STRIKES[gesture] + _next_side) if STRIKES.has(gesture) else BossModel.CAST, _next_at + Vector3.UP)
 
 
+## Compare già in agguato, senza passarci.
+func lurk() -> void:
+	if _model.is_down() or _model.is_dying():
+		return
+	_lie_in_wait()
+	_raising = 0.0
+	_model.advance(_model.config.poise_seconds)
+	_model.advance(0.0)
+
+
+## È di nuovo al suo posto, fermo, senza averci messo un passo.
+func stand_still() -> void:
+	if not _model.is_down() and not _model.is_dying():
+		_model.stop_here()
+
+
+## Dove ha gli occhi quando sta fermo al suo posto.
+func rest_eyes_point() -> Vector3:
+	var sum: Vector3 = Vector3.ZERO
+	var eyes: PackedVector3Array = _rest_eyes[_model.worn_body()]
+	for eye: Vector3 in eyes:
+		sum += eye / eyes.size()
+	return home + sum
+
+
 # Si alza sulle braccia e incombe, senza schiacciarsi come uno sprite; hop_home, lunge e il primo
 # colpo lo riportano calmo.
 func rear_up(_seconds: float) -> void:

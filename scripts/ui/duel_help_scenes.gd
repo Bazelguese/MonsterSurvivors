@@ -55,7 +55,7 @@ func rest() -> void:
 ## Scelto l'intervento: chi aiuta si carica, da vicino; poi la camera va dove si
 ## vedranno i colpi, e lui parte. aimed = il bersaglio del boss.
 ## hit = chi prenderà i colpi: un altro, se al buio si è coperto quello sbagliato.
-func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int) -> void:
+func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int, there: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var duel: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
 	_helper = fighter
@@ -68,7 +68,10 @@ func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int) -> voi
 	_drawn_until = 0.0
 	_striking = false
 	var figure: DuelFigure = stage.figure_of(fighter)
-	if config.flow != null:
+	if there:
+		# Il boss è già addosso a qualcuno: si va dritti dove colpirà.
+		stage.look(stage.blow_view(_seen_from()), config.help_charge + config.help_move, _seen_from(), fighter)
+	elif config.flow != null:
 		# Se il bersaglio è lontano la camera parte un po' prima di chi aiuta, per non correre.
 		var near: DuelShot = stage.shot_on(config.confirm_shot, fighter)
 		var ends: float = config.help_charge + config.help_move
