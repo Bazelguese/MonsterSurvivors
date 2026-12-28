@@ -4,23 +4,25 @@ extends Node
 ## figure), tutte le mosse con la scena vera entro la loro durata massima, gli
 ## effetti che partono da soli, i colpi del boss.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
-## --only=<pezzo> una parte sola (data, sparks, figure, moves, lone, boss);
+## --only=<pezzo> una parte sola (data, sparks, figure, moves, ways, lone, boss, hits, traps);
 ## --who=0..3: chi lancia la mossa fotografata.
 ## --film=<cartella> niente controlli: fotografa le mosse (in volo, all'impatto
 ## e poco dopo; vuole lo schermo), con --names=fire/flare,... solo quelle, con
-## --part=k/n una fetta dell'elenco.
+## --part=k/n una fetta dell'elenco e --way=1..3 il modo di riprenderla.
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
 const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
-const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const Act = DuelMoveData.Act
 const Gesture = TechniqueData.Gesture
-## Le durate massime della sezione 6 del piano (secondi).
-const BASE_MAX: float = 0.9
-const MOVE_MAX: float = 1.3
-const GOOD_MAX: float = 1.8
 const LONE_MAX: float = 0.6
+## I limiti della camera sempre in movimento (sezione 4 del suo progetto), e quanto
+## può passare vicino a una figura.
+const RUN_MAX: float = 30.0
+const TURN_MAX: float = 150.0
+const CLOSEST: float = 1.6
+## Per quanti fotogrammi chi corre può sfiorare il bordo dello schermo.
+const GLIMPSE: int = 3
 const FRAME: float = 0.035
 const NEAR: float = 0.03
 ## La tabella della sezione 5.
@@ -48,6 +50,15 @@ const OWN: Dictionary = {
 	# Le mosse a due scheletri che non seguono il loro gesto.
 	"metal/whetstone": Act.ASSAULT, "nature/taproot": Act.SHOT, "corruption/bloodletting": Act.ASSAULT,
 }
+
+static var CONFIG: DuelStageConfig = (load("res://data/config/duel_stage.tres") as DuelStageConfig).played()
+## Le durate massime (secondi): con la camera sempre in movimento sono quelle di
+## docs/superpowers/specs/2026-12-28-camera-duello-design.md, sezione 5; con
+## --old-camera quelle del piano di prima, sezione 6.
+static var FLOWS: bool = CONFIG.flow != null
+static var BASE_MAX: float = 1.4 if FLOWS else 0.9
+static var MOVE_MAX: float = 1.7 if FLOWS else 1.3
+static var GOOD_MAX: float = 2.45 if FLOWS else 1.8
 
 var _scene: Node3D
 var _duel: DuelSystem
@@ -97,6 +108,8 @@ func _ready() -> void:
 		await _check_base()
 		await _check_light()
 		await _check_repeat()
+	if _part("ways") and FLOWS:
+		await _check_ways()
 	if _part("lone"):
 		await _check_lone()
 		await _check_burst()
@@ -339,6 +352,67 @@ func _check_moves() -> void:
 	_holder = 0
 
 
+# La camera sempre in movimento, con ogni mossa come si gioca davvero (da vicino, poi
+# la conferma): da ogni posto, con 2, 3 e 4 mostri, nei tre modi di riprenderla.
+# --part=k/n una fetta dell'elenco; --tell scrive i numeri di ognuna.
+func _check_ways() -> void:
+	var moves: Dictionary = all_moves()
+	var titles: Array = moves.keys()
+	var seats: Array[Vector2i] = []
+	for count: int in [2, 3, 4]:
+		for who: int in count:
+			seats.append(Vector2i(count, who))
+	var cases: Array[Array] = []
+	for k: int in titles.size():
+		cases.append([titles[k], moves[titles[k]], seats[k % seats.size()], k])
+	# Una mossa per coreografia, da ogni posto e in ogni modo; e l'attacco base.
+	for title: String in ["", "metal/whetstone", "earth/boulder_toss", "water/water_jet", "water/hot_spring", "fire/powder_keg", "signatures/undermine"]:
+		for seat: Vector2i in seats:
+			for way: int in CONFIG.flow.ways.size():
+				cases.append([title, moves.get(title), seat, way])
+	var part: PackedStringArray = PackedStringArray(["1", "1"])
+	var tells: bool = OS.get_cmdline_user_args().has("--tell")
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--part="):
+			part = option.trim_prefix("--part=").split("/")
+	for n: int in cases.size():
+		if n % part[1].to_int() != part[0].to_int() - 1:
+			continue
+		var case: Array = cases[n]
+		var seat: Vector2i = case[2]
+		_holder = seat.y
+		await _open(seat.x, case[1])
+		# Da vicino, come quando si è scelta la mossa: ci si mette subito.
+		_stage.on_overview_changed(false)
+		_camera.go(_camera.aim(), 0.0, 1.0)
+		await _pause(0.1)
+		_events.clear()
+		var acts: DuelActs = _stage.get("_acts")
+		acts.set("_way", (case[3] as int) - 1)
+		var hud: DuelHud = _scene.get_node(^"Ui/DuelHud") as DuelHud
+		var watch: DuelCameraWatch = DuelCameraWatch.new(_stage, (hud.part_rects()["boss"] as Rect2).end.y)
+		_play(0 if case[1] == null else 1)
+		var landed: float = INF
+		var from: float = _clock
+		while _count("choices_offered") == 0 and _clock - from < 6.0:
+			await get_tree().process_frame
+			if landed == INF and _count("action_resolved") + _count("support_resolved") > 0:
+				landed = _clock
+			var helps: bool = CONFIG.act_of(case[1]) == Act.SUPPORT
+			watch.step(get_process_delta_time(), _holder if landed == INF else -2, landed < _clock - 0.1 and not helps)
+		var called: String = "%s in %d, il %d, modo %d" % [case[0] if case[0] != "" else "attacco base", seat.x, seat.y + 1, (case[3] as int) % 3 + 1]
+		if tells:
+			print("%s: %s %s" % [called, watch.text(), watch.where])
+		_check("%s: la camera non corre" % called, watch.fastest <= RUN_MAX, "%.0f %s" % [watch.fastest, watch.where.get(&"fastest")])
+		_check("%s: e non gira di scatto" % called, watch.fastest_turn <= TURN_MAX, "%.0f %s" % [watch.fastest_turn, watch.where.get(&"fastest_turn")])
+		_check("%s: non è mai ferma" % called, watch.still == 0, "%d su %d" % [watch.still, watch.frames])
+		_check("%s: nessuno stacco" % called, watch.cuts == 0, "%d" % watch.cuts)
+		_check("%s: non passa addosso a nessuno" % called, watch.nearest > CLOSEST, "%.1f da %d" % [watch.nearest, watch.nearest_who])
+		_check("%s: dopo il colpo si vedono gli occhi del boss" % called, watch.eyes_out == 0 and watch.eyes_covered == 0, "fuori %d, coperti %d %s" % [watch.eyes_out, watch.eyes_covered, watch.where.get(&"eyes_out")])
+		_check("%s: chi agisce resta nello schermo fino al colpo" % called, watch.actor_out <= GLIMPSE, "%d fotogrammi %s" % [watch.actor_out, watch.where.get(&"actor_out")])
+	_holder = 0
+
+
 # Da dove parte il disegno: un colpo dato da vicino sta fra il mostro e il boss,
 # non dal posto da cui il mostro è partito; una carica parte da lì ma insieme a
 # lui; chi resta in punta deve avere qualcosa che arriva fino al boss.
@@ -388,9 +462,10 @@ func _check_weight() -> void:
 		await get_tree().process_frame
 		var good: bool = case[1]
 		_check("%s: è %s" % [case[0], "buona" if good else "normale"], _is_good() == good)
-		_check("%s: la camera %s" % [case[0], "stringe sul boss" if good else "resta dov'era"], (_camera.aim() == CONFIG.impact_shot) == good)
+		_check("%s: la camera %s" % [case[0], "stringe sul boss" if good else "resta dov'era"], (_camera.aim().origin() == CONFIG.impact_shot) == good)
 		_check("%s: le figure %s" % [case[0], "si fermano sull'impatto" if good else "non si fermano"], (_stage.figure_of(0).speed < 0.5) == good, "%.2f" % _stage.figure_of(0).speed)
-		await _pause(CONFIG.hit_stop_seconds + 0.05)
+		# Dopo il fermo, sul colpo buono, c'è il rallentatore.
+		await _pause(CONFIG.hit_stop_seconds + 0.05 + (CONFIG.flow.slow_seconds if FLOWS and good else 0.0))
 		_check("%s: poi si muovono di nuovo" % case[0], _stage.figure_of(0).speed == 1.0)
 	# Il fermo con Invio tenuto, e R proprio in quel momento.
 	await _open(3, moves["water/water_jet"])
@@ -433,7 +508,7 @@ func _check_base() -> void:
 	_play(1)
 	await _wait_for("support_resolved")
 	await _pause(0.06)
-	_check("sostegno che incassa: la camera resta sulla squadra", _camera.aim() == CONFIG.squad_shot and _stage.figure_of(0).speed == 1.0)
+	_check("sostegno che incassa: la camera resta sulla squadra", _camera.aim().origin() == CONFIG.squad_shot and _stage.figure_of(0).speed == 1.0)
 
 
 # Il sostegno: la luce va su chi lo riceve.
@@ -490,6 +565,11 @@ func _film(folder: String) -> void:
 	for title: String in titles:
 		var move: TechniqueData = all_moves().get(title)
 		await _open(maxi(_holder + 1, 3), move)
+		_stage.on_overview_changed(false)
+		_camera.go(_camera.aim(), 0.0, 1.0)
+		for option: String in OS.get_cmdline_user_args():
+			if option.begins_with("--way="):
+				(_stage.get("_acts") as DuelActs).set("_way", option.trim_prefix("--way=").to_int() - 2)
 		for k: int in 3:
 			await get_tree().process_frame
 		var numbers: DuelAct = CONFIG.numbers_of(CONFIG.act_of(move), move == null)
@@ -1058,6 +1138,7 @@ func _check_boss_hits() -> void:
 		await _wait_for("boss_attack_started", attack + 1)
 		await _wait_for("hit_incoming", _count("hit_resolved") + 1)
 		var view: Transform3D = _camera.transform
+		var began: float = _clock
 		var target: DuelFigure = _stage.figure_of(_stage.get("_target") as int)
 		var gap: float = -1.0
 		var moved: float = 0.0
@@ -1071,6 +1152,9 @@ func _check_boss_hits() -> void:
 				elif (ring["left"] as float) < 0.03:
 					gap = maxf(gap, at.distance_to(target.middle()))
 					hits += 1
+			# La camera sempre in movimento ci mette un attimo a fermarsi.
+			if CONFIG.flow != null and _clock - began < CONFIG.flow.still_seconds * 2.0:
+				view = _camera.transform
 			moved = maxf(moved, _camera.position.distance_to(view.origin))
 			await get_tree().process_frame
 		_check("attacco %d: ogni anello ha il suo colpo in volo" % attack, missing == 0 and hits > 0, "%d senza, %d arrivati" % [missing, hits])
