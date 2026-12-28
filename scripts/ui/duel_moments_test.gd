@@ -7,7 +7,7 @@ extends Node
 ## Con --only=orders anche --kind=<genere> e --with=<mostri>.
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
 ## --only=<pezzo> una parte sola (tools, entrance, closing, allout, boss, rage,
-## ending, orders, whole).
+## ending, orders, whole: per whole anche --count=N, da lanciare insieme).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
@@ -32,6 +32,8 @@ var _clock: float = 0.0
 ## Quanto correva la scena a ogni fotogramma: [quando, velocità degli effetti].
 var _pace: float = 1.0
 var _only: String = ""
+## Con --only=whole: con quanti mostri (--count=N; senza, tutti).
+var _counts: Array[int] = [1, 2, 3, 4]
 var _film: String = ""
 var _floored: bool = false  # il boss comincia a terra (dopo la tana della brughiera)
 ## Con --only=orders: un ordine solo (il suo genere) e quanti mostri (0 = tutti).
@@ -54,6 +56,8 @@ func _ready() -> void:
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--only="):
 			_only = option.trim_prefix("--only=")
+		elif option.begins_with("--count="):
+			_counts = [int(option.trim_prefix("--count="))]
 		elif option.begins_with("--film="):
 			_film = option.trim_prefix("--film=")
 		elif option.begins_with("--kind="):
@@ -91,7 +95,7 @@ func _ready() -> void:
 	if _part("orders"):
 		await _check_orders()
 	if _part("whole"):
-		for count: int in [1, 2, 3, 4]:
+		for count: int in _counts:
 			for hurried: bool in [false, true]:
 				await _play_whole(count, hurried)
 	print("I momenti forti del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -111,11 +115,13 @@ func _process(delta: float) -> void:
 
 func _check_tools() -> void:
 	await _open(3)
+	# I numeri con cui si gioca; la camera non rallenta: intanto gira attorno (duel_flow.tres).
+	var slowest: float = CONFIG.played().slow_pace
 	_stage.slow(0.4)
-	_check("rallentatore: gli effetti rallentano", is_equal_approx(_pace, CONFIG.slow_pace) and CONFIG.slow_pace < 0.5, "%.2f" % _pace)
-	_check("rallentatore: camera, bagliori e figure con loro", _paces() == [CONFIG.slow_pace, CONFIG.slow_pace, CONFIG.slow_pace], str(_paces()))
+	_check("rallentatore: gli effetti rallentano", is_equal_approx(_pace, slowest) and slowest < 0.5, "%.2f" % _pace)
+	_check("rallentatore: bagliori e figure con loro, la camera no", _paces() == [1.0, snappedf(slowest, 0.001), snappedf(slowest, 0.001)], str(_paces()))
 	await _pause(0.3)
-	_check("rallentatore: dura quanto si è chiesto", is_equal_approx(_pace, CONFIG.slow_pace))
+	_check("rallentatore: dura quanto si è chiesto", is_equal_approx(_pace, slowest))
 	await _pause(0.15)
 	_check("rallentatore: poi tutto torna normale", is_equal_approx(_pace, 1.0) and _paces() == [1.0, 1.0, 1.0], str(_paces()))
 	_stage.slow(5.0)
@@ -126,7 +132,7 @@ func _check_tools() -> void:
 	_stage.on_boss_attack_finished()
 	_stage.on_pace_changed(3.0)
 	_stage.slow(0.6)
-	_check("con Invio tenuto anche il rallentatore corre", is_equal_approx(_pace, 3.0 * CONFIG.slow_pace), "%.2f" % _pace)
+	_check("con Invio tenuto anche il rallentatore corre", is_equal_approx(_pace, 3.0 * slowest), "%.2f" % _pace)
 	await _pause(0.25)
 	_check("e finisce prima", is_equal_approx(_pace, 3.0), "%.2f" % _pace)
 	_stage.on_pace_changed(1.0)

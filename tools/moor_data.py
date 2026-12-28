@@ -290,7 +290,7 @@ ERRANDS = [  # file, ZonesErrandData.Kind, nome, colore, cosa fare, cosa dà, ch
 PASSAGES = [  # file, ZonesPassageData.Kind, nome, colore, chi ci riesce, in due parole, chiamata, stadi (da, a), vola, sempre, nemici
     ("tunnel", 0, "Cunicolo", "0.95, 0.75, 0.5", "Ci passa chi è piccolo: stadio 1, o la linea della talpa", "Piccoli", "C'è un cunicolo", 0, 0, False, "talpa_geode", 0),
     ("boulder", 1, "Masso in bilico", "0.8, 0.85, 0.95", "Lo spinge chi è grosso: stadio 3, o la linea della tartaruga", "Grossi", "C'è un masso in bilico", 2, 2, False, "tartaruga_cyborg", 40),
-    ("ledge", 2, "Sporgenza", "0.65, 0.95, 0.95", "Ci arriva chi vola o galleggia: colibrì, medusa cresciuta", "Chi vola", "C'è una sporgenza", 0, 2, True, "", 0),
+    ("ledge", 2, "Sporgenza", "0.65, 0.95, 0.95", "Ci arriva chi vola, galleggia o ha le ali", "Chi vola", "C'è una sporgenza", 0, 2, True, "", 0),
 ]
 for name, kind, label, color, who, short, call, first, last, wings, always, guards in PASSAGES:
     line = f'[ext_resource type="Resource" path="res://data/monsters/{always}.tres" id="m"]\n' if always else ""

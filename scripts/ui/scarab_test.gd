@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const SCARAB_GROUPS: PackedStringArray = ["dati", "calore", "vampa", "cerca", "giglio", "corazza", "copre", "goloso", "mira", "cresce"]
-const SCARAB_EXPECTED: int = 50
+const SCARAB_EXPECTED: int = 52
 const SEEK: String = "signatures/heatseeker"
 const LILY: String = "signatures/fire_lily"
 const RAM: String = "body/battering_ram"

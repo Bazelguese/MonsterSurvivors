@@ -414,8 +414,8 @@ static func reaches(technique: TechniqueData, origin: Vector2, a: Vector2, b: Ve
 			if far <= width:
 				return true
 			return far <= a.distance_to(b) + width and absf((b - a).angle_to(point - a)) <= deg_to_rad(technique.angle_degrees) * 0.5 + asin(clampf(width / far, 0.0, 1.0))
-	# Senza mira: attorno a chi lancia (la catena, fin dove salta il primo lampo).
-	return origin.distance_to(point) <= maxf(maxf(technique.radius, technique.attack_range), technique.chain_range) + width
+	# Senza mira: attorno a chi lancia (la catena, fin dove salta il primo lampo), o al domatore, che allora è a.
+	return (a if technique.from_tamer else origin).distance_to(point) <= maxf(maxf(technique.radius, technique.attack_range), technique.chain_range) + width
 
 
 # --- Il gigante -------------------------------------------------------------------------

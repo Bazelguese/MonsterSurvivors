@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const SPHINX_GROUPS: PackedStringArray = ["dati", "scheggia", "enigma", "risposte", "soglia", "vento", "doppia", "braccio", "curioso", "mira", "cresce"]
-const SPHINX_EXPECTED: int = 60
+const SPHINX_EXPECTED: int = 63
 const GATE: String = "signatures/gatekeeper"
 const WIND: String = "signatures/khamsin"
 const RIDDLES: RiddleConfig = preload("res://data/config/riddles.tres")
@@ -381,6 +381,8 @@ func _test_cresce() -> void:
 	var evolution: EvolutionSystem = _game.get_node("EvolutionSystem")
 	var moves: MovesSystem = _game.get_node("MovesSystem")
 	_check(_squad.riddle_solved.is_connected(evolution.on_riddle_solved) and _squad.riddle_solved.is_connected(moves.on_riddle_solved), "evoluzione e mosse sentono gli enigmi risolti")
+	evolution._pending.clear()  # gli altri gruppi ne hanno già risolti: qui si riparte
+	evolution._progress[SELF] = 0
 	var before: int = evolution._progress[SELF]
 	_squad.riddle_solved.emit(SELF, 1)
 	_check(evolution._progress[SELF] == before + 1, "un enigma risolto conta per evolvere", evolution._progress[SELF])

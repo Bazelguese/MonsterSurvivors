@@ -716,6 +716,8 @@ var _elite_holds: Dictionary = {}
 # le ondate dicono quanta parte dei nemici deve essere di stadio 2.
 var _kinds_by_element: Dictionary = {}
 var _stage_two_by_element: Dictionary = {}
+# Mentre nasce un gruppo tutto di una linea (il Raduno): la linea. Più linee hanno lo stesso elemento.
+var _line_wanted: MonsterData = null
 var _base_kinds: PackedInt32Array = PackedInt32Array()
 var _stage_two_kinds: PackedInt32Array = PackedInt32Array()
 # Per quanto restano a terra i nemici: la regola normale, o quella della classe.
@@ -1232,6 +1234,15 @@ func spawn(amount: int, type_index: int = -1) -> void:
 	_spawn_many(amount, type_index, null, 0.0, 1.0, stage_two_share)
 
 
+# Fra queste specie, solo quelle della linea chiesta.
+func _of_line(kinds: PackedInt32Array) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for kind: int in kinds:
+		if enemy_types[kind].monster == _line_wanted:
+			out.append(kind)
+	return out
+
+
 # Fa nascere dei nemici. La specie è type_index se è dato; altrimenti, con la
 # probabilità "share", una specie dell'elemento dato (se ce n'è una), e per il
 # resto una qualsiasi. Con la probabilità "stage_two_share" si sceglie fra le
@@ -1242,6 +1253,9 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		return
 	var of_element: PackedInt32Array = _kinds_by_element.get(element, PackedInt32Array())
 	var two_of_element: PackedInt32Array = _stage_two_by_element.get(element, PackedInt32Array())
+	if _line_wanted != null:
+		of_element = _of_line(of_element)
+		two_of_element = _of_line(two_of_element)
 	var free_slots: int = config.capacity - _count
 	for n: int in mini(amount, free_slots):
 		var kind: int = type_index
