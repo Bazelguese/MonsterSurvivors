@@ -7,7 +7,7 @@ extends Node
 ## Con lo schermo finto: --shots=<cartella> le foto (--view=20|45|70 l'inclinazione), --tour il giro da filmare,
 ## e --tour --change la trasformazione da vicino.
 
-const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "ferro", "terra"]
+const CASES: PackedStringArray = ["sale", "verso", "cambia", "fretta", "focus", "tuttinsieme", "ferita", "evolve", "carica", "riserva", "tasto", "ferro", "lanterna", "terra"]
 const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2(1, -1), Vector2(-1, 1)]
 const WHERE: Vector2 = Vector2(60.0, 60.0)
 
@@ -352,6 +352,85 @@ func _case_ferro() -> void:
 	_check("salendo e scendendo di continuo non resta niente", _place.piles_in(BardPieces.State.IDLE) == 3 and _on_foot(0), _state())
 
 
+# La lanterna: c'è sempre quando lei non c'è, e mai insieme a lei.
+func _case_lanterna() -> void:
+	var lantern: TamerLantern = _place.lantern()
+	var near: Callable = _near() if "--near" in OS.get_cmdline_user_args() else Callable()
+	if near.is_valid():
+		get_tree().process_frame.connect(near)
+		($Main/CameraHint as CanvasLayer).visible = false
+		($Main/Hud as CanvasLayer).visible = false
+	await _frames(20)
+	_check("a piedi ha la lanterna in mano, chiusa e accesa", lantern.is_lit() and lantern.global_position.distance_to(_tamer._model.hand()) < 0.05, "a %.2f" % lantern.global_position.distance_to(_tamer._model.hand()))
+	await _photo("lanterna_0_ferma")
+	_go(Vector2.RIGHT)
+	await _frames(40)
+	_check("correndo pende dalla mano e dondola indietro", lantern.is_lit() and lantern.heart().y < lantern.global_position.y - 0.1)
+	await _photo("lanterna_1_corre")
+	var most: float = 0.0
+	var inside: float = INF
+	for n: int in 60:
+		_go(Vector2.RIGHT if n < 30 else Vector2.LEFT)
+		await _frames(1)
+		most = maxf(most, rad_to_deg(Vector3.UP.angle_to(lantern.global_basis.y)))
+		inside = minf(inside, Vector2(lantern.heart().x - _tamer.global_position.x, lantern.heart().z - _tamer.global_position.z).length())
+	_check("girando di colpo non si ribalta e non entra nel cappotto", most <= lantern.config.swing_most + 1.0 and inside > 0.24, "al più %.0f gradi, a %.2f da lui" % [most, inside])
+	_go(Vector2.RIGHT)
+	await _frames(25)
+	_go(Vector2.ZERO)
+	await _frames(30)
+	for k: int in 2:
+		await _key((KEY_1 + k) as Key)
+		await _frames(4)
+		_check("salendo la lanterna si apre: non è più in mano (%d)" % (k + 1), not lantern.visible)
+		if k == 0:
+			await _photo("lanterna_2_si_apre")
+		await _frames(60)
+		_check("in sella non c'è (%d)" % (k + 1), _place.is_here() and not lantern.visible)
+		_go(Vector2.RIGHT)
+		await _frames(12)
+		_go(Vector2.ZERO)
+		await _frames(12)
+		await _key((KEY_1 + k) as Key)
+		await _frames(18)
+		_check("appena sceso si sta chiudendo (%d)" % (k + 1), lantern.visible and not lantern.is_shut())
+		await _frames(6)
+		await _photo("lanterna_3_si_chiude_%d" % k)
+		await _frames(8)
+		await _photo("lanterna_4_si_chiude_%d" % k)
+		await _frames(40)
+		var told: PackedColorArray = lantern._paint.get_shader_parameter(&"glow_scale")
+		_check("poi è chiusa, accesa e del colore di chi l'ha portato (%d)" % (k + 1), lantern.is_lit() and told == _place.bard().config.sign_of(_squad.monsters[k].primary_type).light)
+		_check("e la luce ai piedi ha quel colore (%d)" % (k + 1), _place._tinted > 0.5)
+		await _photo("lanterna_5_accesa_%d" % k)
+	await _frames(60 * 8)
+	_check("dopo un po' la luce ai piedi torna la sua, la fiamma no", _place._tinted == 0.0 and lantern.is_lit())
+	# In fretta: mai senza lanterna a piedi, mai con la lanterna in sella.
+	for n: int in 6:
+		_ride._mount(n % 2)
+		await _frames(4)
+		_check("in fretta, in sella (%d)" % n, not lantern.visible)
+		_ride.dismount()
+		await _frames([3, 14, 20, 26, 5, 40][n])
+	await _frames(70)
+	_check("salendo e scendendo di continuo resta intera", lantern.is_lit())
+	await _key(KEY_1)
+	await _frames(12)
+	await _key(KEY_1)
+	await _frames(70)
+	_check("annullata la salita, torna in mano", lantern.is_lit())
+	await _climb(0)
+	_place.on_staged_changed(true)
+	_ride.dismount()
+	await _frames(2)
+	_check("se comincia una scena è subito intera", lantern.is_lit())
+	_place.on_staged_changed(false)
+	await _frames(20)
+	if near.is_valid():
+		get_tree().process_frame.disconnect(near)
+		_rig.make_current()
+
+
 # In fondo: lo lascia a terra.
 func _case_terra() -> void:
 	await _climb(0)
@@ -415,6 +494,17 @@ func _tour() -> void:
 	await _key(KEY_1)
 	await _frames(70)
 	_say("fine")
+
+
+# Quello che le foto e i filmati da vicino usano al posto della camera del gioco (--near).
+func _near() -> Callable:
+	var near: Camera3D = Camera3D.new()
+	near.fov = 34.0
+	add_child(near)
+	near.make_current()
+	return func() -> void:
+		near.global_position = _tamer.global_position + Vector3(2.6, 2.6, 6.2)
+		near.look_at(_tamer.global_position + Vector3(0.0, 0.8, 0.0))
 
 
 # La trasformazione, da vicino: una camera sua che gli sta di fianco. I tempi sono per --fixed-fps 30.

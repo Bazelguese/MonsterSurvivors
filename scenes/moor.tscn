@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://data/sounds/bard_close.tres" id="bard_close"]
 [ext_resource type="Resource" path="res://data/sounds/bard_fall.tres" id="bard_fall"]
 [ext_resource type="Resource" path="res://data/sounds/bard_hoof.tres" id="bard_hoof"]
+[ext_resource type="Resource" path="res://data/sounds/lantern_shut.tres" id="lantern_shut"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_war.gd" id="s_war"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_horde.gd" id="s_horde"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_hud.gd" id="s_hud"]
@@ -406,6 +407,7 @@ melt_sound = ExtResource("bard_melt")
 close_sound = ExtResource("bard_close")
 fall_sound = ExtResource("bard_fall")
 hoof_sound = ExtResource("bard_hoof")
+lantern_sound = ExtResource("lantern_shut")
 
 [node name="ZonesDay" type="Node" parent="."]
 script = ExtResource("s_day")
@@ -841,6 +843,9 @@ chart = ExtResource("chart")
 [connection signal="turn_changed" from="CameraRig" to="ZonesBard" method="on_turn_changed"]
 [connection signal="steed_changed" from="ZonesBard" to="Squad" method="on_steed_changed"]
 [connection signal="steed_ready" from="ZonesBard" to="Squad" method="on_steed_ready"]
+[connection signal="hand_moved" from="Tamer" to="ZonesBard" method="on_hand_moved"]
+[connection signal="light_tinted" from="ZonesBard" to="Tamer" method="on_light_tinted"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesBard" method="on_monster_knocked_out"]
 [connection signal="climb_changed" from="ZonesRide" to="Squad" method="on_climb_changed"]
 [connection signal="climb_changed" from="ZonesRide" to="ZonesBard" method="on_climb_changed"]
 [connection signal="charged" from="ZonesRide" to="ZonesBard" method="on_charged"]

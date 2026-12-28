@@ -10,6 +10,8 @@ extends Node3D
 ## saliti, la bestia esce dal terreno e lo solleva, e i pezzi le si chiudono addosso, la testiera per ultima. Scendendo il
 ## ferro cade e rimbalza, e la luce corre dove il mostro si ricompone (BardSparks). Durante le scene, e a partita finita,
 ## niente di tutto questo: non c'è più e basta.
+## Quando lei non c'è il domatore ha in mano la lanterna (TamerLantern): scendendo qualche piastra gli vola in mano e si
+## chiude attorno alla fiamma del mostro che lo portava; salendo si apre e quelle piastre tornano bestia.
 
 ## Il dorso del mostro disegnato, quando si cavalca quello; side = 0: a piedi.
 signal seat_changed(seat: Transform3D, side: float)
@@ -27,6 +29,8 @@ signal hoof_fell(at: Vector2)
 ## Se si cavalca lei: allora chi porta il domatore corre a farsi cavalcare.
 signal steed_ready(ready: bool)
 signal sound_wanted(sound: SoundData)
+## La luce ai piedi del domatore prende questo colore, tanto così (0 = la sua).
+signal light_tinted(color: Color, share: float)
 
 @export var model_scene: PackedScene
 @export var terrain: TerrainData
@@ -36,6 +40,8 @@ signal sound_wanted(sound: SoundData)
 @export var close_sound: SoundData
 @export var fall_sound: SoundData
 @export var hoof_sound: SoundData
+## La lanterna che si chiude e si accende.
+@export var lantern_sound: SoundData
 
 ## A che punto del giro batte ogni zoccolo, al trotto e al galoppo (step in tools/bard_moves.py).
 const TROT_FALLS: PackedFloat32Array = [0.0, 0.5]
@@ -66,6 +72,17 @@ var _piles: Array[BardPieces] = []
 # I pezzi che si stanno alzando o chiudendo (null = nessuno).
 var _iron: BardPieces
 var _sparks: BardSparks
+var _lantern: TamerLantern
+# Il mucchio da cui le stanno arrivando le piastre (null = nessuno), di che colore è la fiamma, chi c'era dentro, e da
+# quanto è accesa.
+var _folding: BardPieces
+var _flame: Color = Color.WHITE
+var _light_of_flame: PackedColorArray = PackedColorArray()
+var _tinted: float = 0.0
+var _carrier: int = -1
+# Chi c'era dentro la bestia per ultimo.
+var _worn: int = -1
+var _lit_for: float = INF
 var _velocity: Vector2 = Vector2.ZERO
 # Dove li lancia la carica d'ingresso (zero = cadono).
 var _throw: Vector2 = Vector2.ZERO
@@ -82,11 +99,16 @@ func _ready() -> void:
 	add_child(_bard)
 	_bard.set_terrain(terrain)
 	_bard.wear(_bard.config.neutral, 0)
+	_lantern = TamerLantern.new()
+	add_child(_lantern)
+	_lantern.setup(_bard.iron(), terrain)
+	_light_flame(_bard.config.neutral)
 	for n: int in PILES:
 		var pile: BardPieces = BardPieces.new()
 		add_child(pile)
-		pile.setup(_bard, _bard.iron(), terrain)
+		pile.setup(_bard, _bard.iron(), terrain, _lantern.config)
 		pile.closed.connect(_on_closed)
+		pile.plate_arrived.connect(_on_plate_arrived.bind(pile))
 		_piles.append(pile)
 	_sparks = BardSparks.new()
 	add_child(_sparks)
@@ -107,7 +129,9 @@ func _process(delta: float) -> void:
 	if _iron != null:
 		_iron.global_position = TerrainData.ground(terrain, _tamer)
 	for pile: BardPieces in _piles:
+		pile.lantern_at = _lantern.heart()
 		pile.advance(step)
+	_shine(step)
 	_sparks.advance(step)
 	if not _here:
 		return
@@ -160,7 +184,11 @@ func on_climb_changed(monster: int, seconds: float) -> void:
 		if not _here and _iron == null:
 			_iron = _free_pile()
 			_iron.global_position = TerrainData.ground(terrain, _tamer)
-			_iron.rise(seconds)
+			_iron.lantern_at = _lantern.heart()
+			_iron.rise(seconds, _lantern.plates() if _lantern.is_shut() else 0)
+			# La lanterna si apre, e la fiamma che c'era lo raggiunge.
+			_sparks.run(_lantern.heart(), TerrainData.ground(terrain, _tamer) + Vector3.UP * 0.5, 12, _light_of_flame, seconds)
+			_drop_lantern()
 	elif _iron != null and not _here:
 		# Ci ha ripensato: ricade.
 		_let_fall()
@@ -189,6 +217,19 @@ func on_staged_changed(active: bool) -> void:
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_over = true
 	_sweep()
+
+
+## Dal domatore: dov'è la mano che tiene la lanterna. Il tempo è il suo, scene comprese.
+func on_hand_moved(hand: Vector3, body: Vector3, facing: float, step: float) -> void:
+	if _lantern != null and _lantern.visible:
+		_lantern.carry(hand, body, facing, step)
+
+
+## Chi è caduto non ha più luce da dare: se la fiamma era sua resta la brace.
+func on_monster_knocked_out(monster: int) -> void:
+	if _lantern != null and monster == _carrier:
+		_carrier = -1
+		_light_flame(_bard.config.neutral)
 
 
 func on_momentum_changed(share: float) -> void:
@@ -259,6 +300,10 @@ func piles_in(state: BardPieces.State) -> int:
 	return _piles.filter(func(pile: BardPieces) -> bool: return pile.state == state).size()
 
 
+func lantern() -> TamerLantern:
+	return _lantern
+
+
 func sparks() -> BardSparks:
 	return _sparks
 
@@ -313,6 +358,7 @@ func _build() -> void:
 		_iron = _free_pile()
 		_iron.global_position = _bard.global_position
 		_iron.rise(0.0)
+	_drop_lantern()
 	_bard.dress(false)
 	_bard.surge()
 	_iron.close(_bard.config.close_seconds)
@@ -336,14 +382,22 @@ func _let_fall() -> void:
 	var pile: BardPieces = _iron
 	_iron = null
 	_bard.dress(true)
+	if pile == null or pile.state == BardPieces.State.CLOSE:
+		# Se no non era ancora salito: resta la fiamma di prima.
+		_carrier = _worn
+		_light_flame(_bard.sign)
 	if _staged or _over or not _on:
 		if pile != null:
 			pile.stop()
+		_lantern.whole()
 		return
 	if pile == null:
 		pile = _free_pile()
 		pile.global_position = _bard.global_position
-	pile.fall(Vector3(push.x, 0.0, push.y))
+	pile.fall(Vector3(push.x, 0.0, push.y), _lantern.plates())
+	_lantern.empty()
+	_folding = pile
+	_lit_for = 0.0
 	sound_wanted.emit(fall_sound)
 
 
@@ -357,7 +411,47 @@ func _free_pile() -> BardPieces:
 		if pile.age() > oldest.age():
 			oldest = pile
 	oldest.stop()
+	if oldest == _folding:
+		_folding = null
+		_lantern.whole()
 	return oldest
+
+
+# Una piastra è arrivata in mano: con l'ultima la fiamma si accende.
+func _on_plate_arrived(plate: int, pile: BardPieces) -> void:
+	if pile != _folding:
+		return
+	_lantern.lock(plate)
+	if _lantern.is_shut():
+		_folding = null
+		_sparks.burst(_lantern.heart() + Vector3.DOWN * 0.3, 10, _light_of_flame)
+		sound_wanted.emit(lantern_sound)
+
+
+func _drop_lantern() -> void:
+	if _folding != null:
+		_folding.let_go()
+		_folding = null
+	_lantern.put_out()
+	_lit_for = INF
+
+
+func _light_flame(sign: BardSignData) -> void:
+	_lantern.wear(sign)
+	_light_of_flame = sign.light
+	_flame = sign.light[3]
+	if sign == _bard.config.neutral:
+		_lit_for = INF
+
+
+# Appena sceso la luce ai piedi ha il colore della fiamma, poi torna la sua.
+func _shine(step: float) -> void:
+	_lit_for += step
+	var how: LanternConfig = _lantern.config
+	var share: float = how.tint * clampf(1.0 - (_lit_for - how.tint_seconds) / how.tint_fade, 0.0, 1.0) if _lantern.is_shut() else 0.0
+	if share != _tinted:
+		_tinted = share
+		light_tinted.emit(_flame, share)
 
 
 # Via tutto subito: pezzi e scintille.
@@ -367,14 +461,18 @@ func _sweep() -> void:
 	for pile: BardPieces in _piles:
 		pile.stop()
 	_iron = null
+	_folding = null
 	_throw = Vector2.ZERO
 	_bard.dress(true)
 	_sparks.clear()
+	if not _here:
+		_lantern.whole()
 
 
 func _wear() -> void:
 	if _bard == null or _monster < 0 or _monster >= _squad.size() or _squad[_monster] == null:
 		return
+	_worn = _monster
 	_bard.wear(_bard.config.sign_of(_squad[_monster].primary_type), _stages[_monster] if _monster < _stages.size() else 0)
 
 

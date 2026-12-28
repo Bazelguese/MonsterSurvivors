@@ -3,11 +3,15 @@ extends Node3D
 ## I finimenti della Bardatura smontati: ogni piastra di art/bard/armor.glb per conto suo (passo BD4). Si alzano da terra
 ## attorno al domatore (rise), si chiudono sulla bestia una dopo l'altra, la testiera per ultima (close), o cadono,
 ## rimbalzano e spariscono (fall). È un disegno solo: lo stesso ferro, ma con un osso per pezzo.
+## Cadendo, qualcuno invece vola in mano al domatore e si fa piccolo: diventa una piastra della lanterna (TamerLantern); e
+## salendo riparte da lì.
 ## Sta dove sta il domatore, coi piedi a terra: i pezzi che si alzano e si chiudono vanno con lui. Va col tempo del gioco.
 ## Numeri: BardModelConfig, "La trasformazione".
 
 ## I pezzi sono al loro posto: da qui si vede il ferro vero.
 signal closed
+## Questa piastra della lanterna è arrivata nella mano del domatore.
+signal plate_arrived(plate: int)
 
 enum State { IDLE, RISE, CLOSE, FALL }
 
@@ -29,6 +33,8 @@ static var _sizes: PackedFloat32Array = PackedFloat32Array()
 
 var config: BardModelConfig
 var state: State = State.IDLE
+## Dove sta la lanterna adesso, nel mondo.
+var lantern_at: Vector3 = Vector3.ZERO
 
 var _loose: Skeleton3D
 var _paint: ShaderMaterial
@@ -42,12 +48,17 @@ var _from: PackedVector3Array = PackedVector3Array()
 var _from_turns: Array[Quaternion] = []
 var _speeds: PackedVector3Array = PackedVector3Array()
 var _spins: PackedVector3Array = PackedVector3Array()
+# Quanto è grande ogni pezzo (1 = com'è sulla bestia), e quale piastra della lanterna diventa (-1 = nessuna).
+var _grown: PackedFloat32Array = PackedFloat32Array()
+var _plate: PackedInt32Array = PackedInt32Array()
+var _fold: LanternConfig
 var _age: float = 0.0
 var _seconds: float = 1.0
 
 
 ## bard = la bestia di cui sono i finimenti; iron = il suo ferro (qui se ne usa una copia, spenta).
-func setup(bard: BardModel, iron: ShaderMaterial, terrain: TerrainData) -> void:
+func setup(bard: BardModel, iron: ShaderMaterial, terrain: TerrainData, fold: LanternConfig) -> void:
+	_fold = fold
 	_bard = bard
 	config = bard.config
 	_terrain = terrain
@@ -79,6 +90,8 @@ func setup(bard: BardModel, iron: ShaderMaterial, terrain: TerrainData) -> void:
 	_spins.resize(many)
 	_turns.resize(many)
 	_from_turns.resize(many)
+	_grown.resize(many)
+	_plate.resize(many)
 	stop()
 
 
@@ -96,8 +109,10 @@ func stop() -> void:
 
 
 ## Si alzano da terra attorno a lui: in tanti secondi sono in aria, e lì girano piano finché non si chiama close.
-func rise(seconds: float) -> void:
+## Con plates sopra zero, tanti partono dalla lanterna, che si apre.
+func rise(seconds: float, plates: int = 0) -> void:
 	_begin(State.RISE, maxf(seconds, 0.001))
+	_choose(plates)
 	for k: int in _centers.size():
 		_from_turns[k] = Quaternion.from_euler(Vector3(randf_range(-0.5, 0.5) + PI * 0.5, randf() * TAU, 0.0))
 		_spins[k] = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 1.7
@@ -113,17 +128,31 @@ func close(seconds: float) -> void:
 
 
 ## Cadono: dalla bestia se erano al loro posto, se no da dove sono. push = quanto andava veloce lei (o dove li si lancia).
-func fall(push: Vector3) -> void:
+## Con plates sopra zero, tanti diventano la lanterna.
+func fall(push: Vector3, plates: int = 0) -> void:
 	if state == State.IDLE:
 		for k: int in _centers.size():
 			var place: Transform3D = _place_on_bard(k)
 			_at[k] = place * _centers[k]
 			_turns[k] = place.basis.get_rotation_quaternion()
 	_begin(State.FALL, config.fall_seconds + config.fall_fade)
+	_choose(plates)
 	for k: int in _centers.size():
 		var out: Vector3 = Vector3(_at[k].x, 0.0, _at[k].z).normalized()
 		_speeds[k] = push * randf_range(0.45, 1.0) + out * randf_range(0.5, 1.9) + Vector3.UP * randf_range(0.6, 2.8)
 		_spins[k] = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 11.0
+
+
+## La lanterna non serve più: chi ci stava volando cade con gli altri.
+func let_go() -> void:
+	_plate.fill(-1)
+
+
+# Presi un po' dappertutto, dagli zoccoli alla testa.
+func _choose(plates: int) -> void:
+	_plate.fill(-1)
+	for n: int in plates:
+		_plate[n * _centers.size() / plates] = n
 
 
 ## Un passo del tempo del gioco.
@@ -155,6 +184,7 @@ func _begin(next: State, seconds: float) -> void:
 	_age = 0.0
 	_seconds = seconds
 	visible = true
+	_grown.fill(1.0)
 	_paint.set_shader_parameter(&"faded", 0.0)
 	_shade.set_shader_parameter(&"gone", 0.0)
 
@@ -168,6 +198,9 @@ func _float() -> void:
 		# Chi sta in alto sulla bestia si alza di più.
 		_at[k] = Vector3(sin(angle) * far, lerpf(-0.12, 0.25 + _ranks[k] * 1.15 + 0.06 * sin(_age * 7.0 + k), up), cos(angle) * far)
 		_turns[k] = (Quaternion.from_euler(_spins[k] * _age) * _from_turns[k]).normalized()
+		if _plate[k] >= 0:
+			_at[k] = (lantern_at - global_position).lerp(_at[k], up)
+			_grown[k] = lerpf(_fold.fold_size, 1.0, up)
 
 
 func _go_home() -> void:
@@ -182,6 +215,12 @@ func _go_home() -> void:
 
 func _drop(step: float) -> void:
 	for k: int in _centers.size():
+		if _plate[k] >= 0 and _age >= _fold.fold_after + _plate[k] * _fold.fold_step:
+			_fly_home(k)
+			continue
+		if _grown[k] < 0.001:
+			continue
+		_from[k] = _at[k]
 		_speeds[k].y -= config.fall_gravity * step
 		_at[k] += _speeds[k] * step
 		var spin: Vector3 = _spins[k] * step
@@ -191,6 +230,20 @@ func _drop(step: float) -> void:
 			_at[k].y = floor_at
 			_speeds[k] = Vector3(_speeds[k].x * 0.55, absf(_speeds[k].y) * config.fall_bounce, _speeds[k].z * 0.55)
 			_spins[k] *= 0.5
+
+
+# Verso la mano, facendosi piccolo: parte piano e arriva di colpo.
+func _fly_home(k: int) -> void:
+	var u: float = clampf((_age - _fold.fold_after - _plate[k] * _fold.fold_step) / _fold.fold_seconds, 0.0, 1.0)
+	_at[k] = _from[k].lerp(lantern_at - global_position, u * u) + Vector3.UP * sin(PI * u) * 0.3
+	_turns[k] = (Quaternion.from_euler(_spins[k] * 0.012) * _turns[k]).normalized()
+	_grown[k] = lerpf(1.0, _fold.fold_size, u)
+	if u >= 1.0:
+		_grown[k] = 0.0001
+		var plate: int = _plate[k]
+		_plate[k] = -1
+		_at[k] = Vector3.DOWN * 50.0
+		plate_arrived.emit(plate)
 
 
 func _ground(at: Vector3) -> float:
@@ -208,7 +261,8 @@ func _place_on_bard(k: int) -> Transform3D:
 func _put() -> void:
 	for k: int in _centers.size():
 		_loose.set_bone_pose_rotation(k, _turns[k])
-		_loose.set_bone_pose_position(k, _at[k] - _turns[k] * _centers[k])
+		_loose.set_bone_pose_scale(k, Vector3.ONE * _grown[k])
+		_loose.set_bone_pose_position(k, _at[k] - _turns[k] * (_centers[k] * _grown[k]))
 
 
 # Divide il ferro nei suoi pezzi: i triangoli che si toccano. Quello che si piega (la coperta, le redini) qui non c'è:

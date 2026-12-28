@@ -1177,6 +1177,18 @@ def bard_hoof():
     return finish(thump + dirt + iron, fade=0.03)
 
 
+def lantern_shut():
+    """La lanterna del domatore: le piastrine che scattano una sull'altra, e la fiamma che prende."""
+    total = np.zeros(seconds(0.75).size)
+    for k in range(6):
+        f = 520.0 + 70 * k
+        total += place((total.size + 0.5) / RATE, clang(0.12, (f, f * 2.31, f * 4.2), 0.03, 1260 + 3 * k) * (0.25 + 0.07 * k), 0.028 * k)
+    total += place((total.size + 0.5) / RATE, clang(0.4, (610.0, 1440.0, 2790.0), 0.10, 1290) * 0.62, 0.175)
+    t = seconds(0.45)
+    total += place((total.size + 0.5) / RATE, bandpass(noise(t.size, 1294), 260.0, 1500.0) * swell(t, 0.16, 1.5) * 0.7, 0.16)
+    return finish(room(total, size=0.7, mix=0.18, tail=0.25), fade=0.08)
+
+
 def relic_shown():
     """Brughiera, il cimelio compare sull'altare: un soffio che sale, poi una nota vecchia e
     calda che resta sospesa."""
@@ -1492,6 +1504,7 @@ SOUNDS = {
     "bard_close": bard_close,
     "bard_fall": bard_fall,
     "bard_hoof": bard_hoof,
+    "lantern_shut": lantern_shut,
     "moor_fire": moor_fire,
     "bell_toll": bell_toll,
     "thunder_far": thunder_far,

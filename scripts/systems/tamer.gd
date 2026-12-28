@@ -6,6 +6,8 @@ signal position_changed(new_position: Vector3)
 signal hp_changed(hp: int, max_hp: int)
 ## A ogni fotogramma di gioco: a che velocità va da sé (zero = fermo, o spinto).
 signal walked(velocity: Vector2)
+## Dov'è il palmo della sua destra, da che parte guarda e quanti secondi suoi sono passati: la lanterna.
+signal hand_moved(hand: Vector3, body: Vector3, facing: float, step: float)
 signal died
 ## Il domatore ha perso HP (non scatta se lo scudo ha fermato il colpo).
 signal damaged(amount: int)
@@ -118,6 +120,7 @@ func _ready() -> void:
 		_model = model_scene.instantiate() as TamerModel
 		add_child(_model)
 		_model.set_terrain(terrain)
+		_model.hand_moved.connect(func(hand: Vector3, step: float) -> void: hand_moved.emit(hand, _model.global_position, _model.rotation.y, step))
 		_body = _model.body()
 	else:
 		# Un materiale tutto suo, per farlo lampeggiare quando viene colpito.
@@ -407,6 +410,12 @@ func on_ridden(seat: Transform3D, beat: float, size: float) -> void:
 		_model.ride_as(size)
 		_model.ride_along(beat)
 	on_seat_changed(seat, 1.0)
+
+
+## Da collegare al segnale light_tinted della Bardatura: la luce ai piedi prende il colore della fiamma.
+func on_light_tinted(color: Color, share: float) -> void:
+	if _model != null:
+		_model.tint_light(color, share)
 
 
 ## Da collegare al segnale alighted della Bardatura: non è più lei a portarlo.

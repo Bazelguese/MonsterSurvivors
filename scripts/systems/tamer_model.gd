@@ -5,6 +5,12 @@ extends Node3D
 ## usa gli passa la velocità con on_moved e il tempo con on_sim_speed_changed.
 ## Numeri: data/config/tamer_model.tres.
 
+## La mano destra è qui (il centro del palmo), a tanti secondi da prima: la lanterna (ZonesBard).
+signal hand_moved(hand: Vector3, step: float)
+
+## Quanto è più in là del polso il centro del palmo.
+const PALM: float = 0.09
+
 @export var config: TamerModelConfig
 @export var shade_config: SpriteShadeConfig
 @export var model_scene: PackedScene
@@ -248,6 +254,7 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(_flash - step / config.hit_flash_seconds, 0.0)
 		_body.set_shader_parameter(&"hit_flash", _flash)
+	hand_moved.emit(hand(), step)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -445,6 +452,20 @@ func perform(movement: StringName, blend: float) -> void:
 func dye(sheet: Texture2D) -> void:
 	cloth = sheet
 	_body.set_shader_parameter(&"cloth", sheet)
+
+
+## Il palmo della destra, nel mondo.
+func hand() -> Vector3:
+	var wrist: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("handR")).origin
+	var elbow: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("foreR")).origin
+	return _skeleton.global_transform * (wrist + (wrist - elbow).normalized() * PALM)
+
+
+## La luce ai piedi prende un po' di questo colore (0 = la sua di sempre).
+func tint_light(color: Color, share: float) -> void:
+	var tone: Color = config.feet_light.lerp(color, share)
+	tone.a = config.feet_light.a
+	_light.set_shader_parameter(&"light_color", tone)
 
 
 func skeleton() -> Skeleton3D:

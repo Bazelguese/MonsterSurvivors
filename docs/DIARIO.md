@@ -6899,3 +6899,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Prove**: `test_bard_ride` 78 per metà della squadra; ripassate sella, andature, carica, tana, evoluzione, ossa, Bosco, Terra intatta, da soli.
 - **Trovato, non nostro**: `test_zones_checks -- --only=trip` fallisce anche sul ramo principale da solo (3 su 10: la partita non viene sorteggiata). Da sistemare a parte.
 - **Aperto**: il giudizio di Davide su trasformazione e suoni (Claude non li può ascoltare); BD5, la prova generale.
+
+## 2026-12-28 — La lanterna del domatore, passo LA1
+- **Giudizio di Davide su BD4**: "Bellissima". Ha chiesto che i pezzi della bestia tornino assieme in qualcosa di utile; fra lanterna, stendardo e corazza ha scelto la lanterna.
+- **Fatto**: scendendo quattordici piastre volano in mano al domatore e si chiudono attorno alla fiamma del mostro che lo portava; salendo la lanterna si apre e torna bestia. Appena sceso la luce ai piedi prende quel colore. Suono `lantern_shut`.
+- **Aperto**: il suo giudizio; LA2 (i nemici nella luce prendono il segno), LA3 (duello, bivacco, menu, arena); BD5, la prova generale della Bardatura, dopo.
