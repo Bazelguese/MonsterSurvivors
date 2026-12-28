@@ -681,7 +681,7 @@ In italiano: Morso. È una mossa di corpo: serve la parte giusta, e ora la impar
 - i nemici sono tanti e piccoli
 - nessuno in squadra mette quello stato
 
-Cosa non fa: non trattiene, non cura e non mette stati.
+Cosa non fa: non trattiene e non cura.
 
 #### Chomp
 
@@ -805,7 +805,7 @@ Hanno il becco, che ha già le sue mosse: Pinpoint e Shriek.
 
 ### Effetto
 
-Nell’orda. Morde il nemico più vicino davanti a sé. Se per esempio un morso di Fuoco prende uno che brucia, fa molto più male.
+Nell’orda. Morde il nemico più vicino davanti a sé. Se per esempio un morso di Fuoco prende uno che brucia, fa molto più male. E glielo mangia: il nemico torna pulito, e per 6 secondi quello stato lo lasciano gli attacchi base di chi ha morso.
 
 | | |
 | --- | --- |
@@ -815,7 +815,7 @@ Nell’orda. Morde il nemico più vicino davanti a sé. Se per esempio un morso 
 | Ricarica | media |
 | Carattere | Linfa: se non è la prima della raffica, cura il domatore per ogni legato |
 
-Nel duello. Un morso solo. Se un compagno ha logorato il boss, fa molto più male.
+Nel duello. Un morso solo. Se un compagno ha logorato il boss, fa molto più male. Se il boss ha lo stato dell’elemento del morso glielo toglie, e chi morde prende due tacche della sua Meccanica.
 
 | | |
 | --- | --- |
@@ -1617,7 +1617,7 @@ Il suo sguardo inquieta, non colpisce. Per lui c’è Evil Eye.
 
 ### Effetto
 
-Nell’orda. Parte dal mostro e attraversa tutta la fila. Chi resiste, che di solito prende metà danno, lo prende intero.
+Nell’orda. Parte dal mostro e attraversa tutta la fila. Chi resiste, che di solito prende metà danno, lo prende intero. Il raggio porta gli stati del primo nemico all’ultimo della fila.
 
 | | |
 | --- | --- |
@@ -1627,7 +1627,7 @@ Nell’orda. Parte dal mostro e attraversa tutta la fila. Chi resiste, che di so
 | Ricarica | media |
 | Carattere | Chiusura: se è l’ultima, i fili fra i nemici durano di più |
 
-Nel duello. Il raggio ignora la resistenza del boss. Se un compagno lo ha distratto, è molto più forte.
+Nel duello. Il raggio ignora la resistenza del boss. Se un compagno lo ha distratto, è molto più forte. Se il boss ha due stati addosso, li tiene un giro in più.
 
 | | |
 | --- | --- |
@@ -1779,7 +1779,7 @@ Allo stadio 2 è un bozzolo fermo. Allo stadio 3 ha già il corno: per lui c’�
 
 ### Effetto
 
-Nell’orda. Carica lungo una linea. Chi incontra prende il colpo e finisce a destra o a sinistra: per un attimo il passaggio resta libero.
+Nell’orda. Carica lungo una linea. Chi incontra prende il colpo e finisce a destra o a sinistra: per un attimo il passaggio resta libero. Chi è rallentato non fa in tempo a scansarsi: lo porta con sé fino in fondo alla corsa.
 
 | | |
 | --- | --- |
@@ -1789,7 +1789,7 @@ Nell’orda. Carica lungo una linea. Chi incontra prende il colpo e finisce a de
 | Ricarica | media |
 | Carattere | Gancio: prende anche i legati che manca, e non spezza la catena |
 
-Nel duello. Un colpo con la spinta: ferisce il boss e gli fa fare un passo verso la caduta. Se il mostro ha più di tre quarti della vita, il danno è più alto.
+Nel duello. Un colpo con la spinta: ferisce il boss e gli fa fare un passo verso la caduta. Se il mostro ha più di tre quarti della vita, il danno è più alto. Se il boss è rallentato, il suo prossimo attacco perde anche l’ultimo colpo.
 
 | | |
 | --- | --- |

@@ -13,13 +13,13 @@ enum Kind {
 	CRYSTALS,  ## scoppiano la prima volta che il boss va a terra: count, damage
 	BARRIER,  ## Barriera: amount (vita), damage e tick_state (a ogni colpo che assorbe)
 	EXPOSED,  ## Scoperto: count (per quante mosse)
-	TAUNT,  ## Provoca: amount (parte del danno che prende chi provoca), heal (cura di tutti se chi provoca resta in piedi)
+	TAUNT,  ## Provoca: amount (parte del danno che prende chi provoca), heal (cura di tutti se chi provoca resta in piedi); con on_mate provoca il compagno scelto; tick_state al boss se resta in piedi
 	STUN,  ## salta un attacco (terror: per la scritta)
 	STATE,  ## un altro stato: tick_state (NONE = quello dell'elemento della mossa), tick_amount, longer
 	SHIELD,  ## scudo su chi si sceglie
 	HEAL,  ## cura chi si sceglie: amount (parte della vita massima); rialza un KO solo con revives
 	HEAL_LATER,  ## cura tutti (con one_target solo il bersaglio) all'inizio dei prossimi turni: turns, amount
-	GUARD,  ## chi si sceglie prende amount del danno per turns turni del boss
+	GUARD,  ## chi si sceglie prende amount del danno per turns turni del boss; con one_attack solo dal prossimo attacco che riceve, che lascia al boss tick_state
 	REWIND,  ## ridà la vita persa nell'ultimo turno del boss
 	BOOST,  ## squadra potenziata: amount (0.5 = +50%), turns (giri, questo compreso), price (il domatore prende di più)
 	DISCOUNT,  ## le mosse costano amount in meno per turns giri, questo compreso
@@ -49,11 +49,17 @@ enum Kind {
 	DRAIN,  ## se il boss è corrotto smette di esserlo, e il domatore recupera amount
 	SPRING_TRAPS,  ## tutte le trappole in campo scattano subito
 	SWAP_OUT,  ## finita l'azione chi la lancia va in riserva, ed entra chi si è scelto
+	FLOOD,  ## per turns turni del boss il segno di questo elemento torna dopo ogni reazione, al più count volte
+	NEXT_MATE,  ## la prossima mossa di un compagno che colpisce fa amount in più
+	TAKE_CHARGES,  ## cura chi si sceglie: amount, più step per ogni carica che toglie al boss; con count cariche, chi si sceglie non riposa più
 }
 
 @export var kind: Kind = Kind.LINGER
 ## Solo da questo stadio in su di chi la usa.
 @export_range(1, 3) var from_stage: int = 1
+## L'effetto c'è solo se questa condizione è vera quando la mossa parte: usa when, at_least
+## e share, e text_off per dire cosa serve.
+@export var needs: DuelMoveBonus
 ## In più nella riga della lista, da quello stadio in su.
 @export var note: String = ""
 @export var turns: int = 0
@@ -88,9 +94,14 @@ enum Kind {
 @export var pit_bonus: float = 0.0
 ## HEAL_LATER: cura anche subito, al lancio.
 @export var at_once: bool = false
+## GUARD: vale per un attacco solo, quando arriva.
+@export var one_attack: bool = false
+## TAUNT: il boss se la prende col compagno scelto, non con chi la lancia.
+@export var on_mate: bool = false
 ## HEAL: rialza anche chi è a terra (solo le cure date a uno solo: DESIGN.md).
 @export var revives: bool = false
 @export_group("Trappole")
+## Con turns scatta a ogni attacco (con always) e finisce dopo tanti turni del boss.
 ## Agisce sempre, anche se un'altra trappola è già scattata.
 @export var always: bool = false
 ## Scatta una volta per turno del boss, al suo primo attacco; count = per quanti turni.
@@ -118,4 +129,4 @@ func for_squad() -> bool:
 
 
 func needs_target() -> bool:
-	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE]
+	return kind in [Kind.SHIELD, Kind.HEAL, Kind.GUARD, Kind.SOAK, Kind.CHEER, Kind.HONE, Kind.TAKE_CHARGES] or (kind == Kind.TAUNT and on_mate)

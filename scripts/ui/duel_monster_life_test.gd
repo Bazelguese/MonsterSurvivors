@@ -290,7 +290,10 @@ func _states_have(text: String) -> bool:
 
 func _check_states() -> void:
 	# Bruciatura: Hot Breath (Fuoco) lascia lo stato; brucia all'inizio del turno del boss.
-	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/hot_breath"]), _fighter("lemure", 1, ["lightning/ball_lightning"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]))
+	# Senza le reazioni nuove: Fuoco poi Fulmine la farebbe scoppiare (la prova test_duel_reactions).
+	var plain: DuelConfig = CONFIG.duplicate() as DuelConfig
+	plain.reactions = null
+	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/hot_breath"]), _fighter("lemure", 1, ["lightning/ball_lightning"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]), plain)
 	_plan = [1, 1, 1]
 	await _run(6.0)
 	_check(_states_have("bruciatura ×1"), "bruciatura: una mossa di Fuoco la lascia sul boss")

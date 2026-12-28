@@ -50,5 +50,6 @@ damage = 15.0
 dash_speed = 26.0
 knockback_distance = 4.0
 leaves_element_state = false
+drags_slowed = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")
