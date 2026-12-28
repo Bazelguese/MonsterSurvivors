@@ -6645,3 +6645,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Revisione indipendente**: corretto un difetto (quando il Padrone si buttava addosso a qualcuno gli acini restavano per aria); le piccolezze rimandate sono nel documento delle scelte.
 - **Trovato, non toccato**: `test_duel_alarm -- --only=rush --boss=padrone --boss-torn` ha un errore da prima (con quattro mostri, in un caso, gli occhi del Padrone escono di pochi pixel dallo schermo).
 - Aperto: il giudizio di Davide ("guardando il campo capisci che frutti ha mangiato chi attacca?"). Poi, col suo sì, F3.
+
+## 2026-12-28 — I frutti nel duello giudicati; il piano di F3 ("Sì, prepara F3")
+
+- **Giudizio di Davide** sul colpo che cambia aspetto nel duello: guardando il campo si capisce cosa ha mangiato chi attacca.
+- **Scritto il piano dei 37 frutti che mancano** (`docs/superpowers/plans/2026-12-28-frutti-f3-gli-altri-trentasette.md`): tre giri, 15 (forma e strada), 19 (cosa succede ai nemici) e 3 (cos'è il colpo), ognuno con un video e il suo giudizio. Ci sono i numeri di ognuno, da normale e da maturo.
+- **Trovato scrivendolo**: due frutti che generano colpi potevano rilanciarsi a vicenda per sempre (un acino pianta un seme, il seme fa acini): nel piano ogni copia si ricorda anche cosa ha fatto chi l'ha fatta.
+- Aperto: l'ok di Davide. Niente di costruito.
