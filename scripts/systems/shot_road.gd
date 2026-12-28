@@ -27,6 +27,8 @@ class Piece:
 	var angle: float = 0.0
 	## Da dove comincia (OUT, HOME); INF = non ci si è ancora arrivati.
 	var start: Vector2 = Vector2.INF
+	## HOME: un punto da cui ripassa prima (INF = va dal mostro).
+	var to: Vector2 = Vector2.INF
 
 
 ## Il centro di un'onda che non sta attorno al mostro (un acino); INF = sta attorno a lui.
@@ -66,6 +68,28 @@ static func make(steps: Array[Step], from: Vector2, heading: float, shot: BaseSh
 			for k: int in step.rounds:
 				road._add(Leg.OUT, far, toward)
 				road._add(Leg.HOME, far, toward)
+	road._pieces[0].start = from
+	return road
+
+
+## Dritto per far unità (un salto).
+static func straight(from: Vector2, heading: float, far: float) -> ShotRoad:
+	var road: ShotRoad = ShotRoad.new()
+	road._add(Leg.OUT, far, heading)
+	road._pieces[0].start = from
+	return road
+
+
+## Torna dal mostro ripassando da places, uno dopo l'altro (la scintilla del lemure).
+static func back_through(from: Vector2, places: PackedVector2Array, owner: Vector2) -> ShotRoad:
+	var road: ShotRoad = ShotRoad.new()
+	var at: Vector2 = from
+	for k: int in places.size() + 1:
+		var next: Vector2 = places[k] if k < places.size() else owner
+		road._add(Leg.HOME, maxf(at.distance_to(next), 0.01), 0.0)
+		if k < places.size():
+			road._pieces[-1].to = next
+		at = next
 	road._pieces[0].start = from
 	return road
 
@@ -199,6 +223,8 @@ func turn_back(travelled: float) -> bool:
 
 
 func _turns(piece: Piece) -> int:
+	if piece.to.is_finite():
+		return 0
 	return maxi(roundi(piece.length / (TAU * _radius)), 1) if piece.kind == Leg.RING else 1
 
 
@@ -232,7 +258,7 @@ func _spot(k: int, gone: float, owner: Vector2) -> Vector2:
 		piece.start = _spot(k - 1, _pieces[k - 1].length, owner)
 	if piece.kind == Leg.OUT:
 		return piece.start + Vector2.from_angle(piece.angle) * along
-	return piece.start.lerp(owner, along / maxf(piece.length, 0.001))
+	return piece.start.lerp(piece.to if piece.to.is_finite() else owner, along / maxf(piece.length, 0.001))
 
 
 # Un'onda che viene dopo un giro resta dov'era il suo anello.

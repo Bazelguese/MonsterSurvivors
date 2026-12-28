@@ -202,6 +202,8 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 		held.count_left = maxf(held.count_left + every, 0.0)
 		volley.burst = attack.damage * made.beam_share * data.burrow_spike_damage_bonus * _squad._spend_burrow(i)
 		_squad.fruit_attack_fired.emit(attack)
+		if data.battery_sparks > 0:
+			_squad._charge_battery(i, data)
 		if _squad.anim_config != null:
 			_squad._start_attack_pose(i, data, target - origin)
 	else:

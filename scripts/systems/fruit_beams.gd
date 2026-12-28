@@ -21,6 +21,8 @@ class Beam:
 	var row: int = 0
 	## Da quanto è acceso.
 	var age: float = 0.0
+	## Chi va di nemico in nemico (BaseShotData.beam_chains): da chi passa, una fila per copia.
+	var chains: Array[PackedVector2Array] = []
 
 
 var _shots: FruitShots
@@ -65,6 +67,8 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 			beam.hits[k] = hit
 		else:
 			beam.hits.append(hit)
+	if volley.shot.beam_chains:
+		_find_chains(monster, beam)
 	_trace(monster, beam)
 
 
@@ -171,8 +175,72 @@ func _trace(monster: int, beam: Beam) -> void:
 	beam.lines.clear()
 	for k: int in recipe.copies:
 		var side: float = FruitRecipe.lane(k, recipe.copies) * (width + _shots.config.beam_gap)
+		if volley.shot.beam_chains and not circles:
+			beam.lines.append(_cut(_linked(owner, beam.chains[k], side * 0.5, not roads.is_empty(), maxf(width, _shots.config.smallest_step))))
+			continue
 		var line: PackedVector2Array = road.traced(maxf(width, _shots.config.smallest_step), owner, side, width)
 		beam.lines.append(line if circles else _cut(line))
+
+
+# Da chi passa l'arco: il nemico più vicino, poi un salto dopo l'altro sempre in avanti, senza
+# tornare su chi c'è già. Le copie cercano di lato.
+func _find_chains(monster: int, beam: Beam) -> void:
+	var volley: FruitShots.Volley = beam.volley
+	var recipe: FruitRecipe = volley.recipe
+	var owner: Vector2 = _shots.home_of(monster, volley.from)
+	var grown: float = volley.reach * recipe.long * recipe.beam_reach * (_shots.config.beam_ripe_road if recipe.ripe_road else 1.0)
+	beam.chains.clear()
+	for k: int in recipe.copies:
+		var chain: PackedVector2Array = PackedVector2Array()
+		var at: Vector2 = owner
+		var toward: float = volley.heading
+		for n: int in volley.shot.jumps + 1:
+			var far: float = (volley.shot.beam_length if n == 0 else volley.shot.jump_range) * grown
+			var next: Vector2 = _shots.next_foe(at, toward, far, k) if n == 0 else _ahead(at, toward, far, k, chain)
+			if not next.is_finite():
+				break
+			chain.append(next)
+			toward = (next - at).angle()
+			at = next
+		beam.chains.append(chain)
+
+
+func _ahead(at: Vector2, toward: float, far: float, number: int, chain: PackedVector2Array) -> Vector2:
+	var next: Vector2 = _shots.next_foe(at, toward, far, number)
+	if next.is_finite() and not _is_near(next, chain):
+		return next
+	if _shots.horde == null:
+		return Vector2.INF
+	# Il più vicino c'è già: si cerca davanti e ai due lati, e si tiene il migliore.
+	var best: Vector2 = Vector2.INF
+	for turn: float in [0.0, 0.5, -0.5]:
+		next = _shots.horde.nearest_enemy_position(at + Vector2.from_angle(toward + PI * turn) * (far * 0.5 + FruitShots.JUMP_CLEARANCE), far * 0.5)
+		if next.is_finite() and not _is_near(next, chain) and next.distance_to(at) < best.distance_to(at):
+			best = next
+	return best
+
+
+func _is_near(place: Vector2, chain: PackedVector2Array) -> bool:
+	for point: Vector2 in chain:
+		if point.distance_to(place) <= FruitShots.JUMP_CLEARANCE:
+			return true
+	return false
+
+
+# La linea che passa da tutta la catena, un punto ogni step; closes = torna dal mostro.
+func _linked(owner: Vector2, chain: PackedVector2Array, side: float, closes: bool, step: float) -> PackedVector2Array:
+	var stops: PackedVector2Array = PackedVector2Array([owner])
+	stops.append_array(chain)
+	if closes or chain.is_empty():
+		stops.append(owner)
+	var line: PackedVector2Array = PackedVector2Array([owner])
+	for k: int in range(1, stops.size()):
+		var count: int = maxi(ceili(stops[k - 1].distance_to(stops[k]) / step), 1)
+		var across: Vector2 = stops[k - 1].direction_to(stops[k]).orthogonal() * side
+		for n: int in range(1, count + 1):
+			var share: float = float(n) / count
+			line.append(stops[k - 1].lerp(stops[k], share) + across * sin(PI * share))
+	return line
 
 
 # La roccia ferma un raggio dritto: oltre non c'è (un cerchio invece la passa, come i colpi in giro).

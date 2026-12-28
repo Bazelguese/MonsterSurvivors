@@ -180,8 +180,9 @@ script = ExtResource("bones_key")
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
-[node name="FruitShots" parent="." instance=ExtResource("fruit_shots")]
+[node name="FruitShots" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("fruit_shots")]
 terrain = ExtResource("hills")
+horde = NodePath("../Horde")
 
 [node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
 interlocks_config = ExtResource("interlocks")

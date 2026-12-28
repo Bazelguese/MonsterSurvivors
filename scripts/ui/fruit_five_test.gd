@@ -11,6 +11,8 @@ const WHO: int = 0
 
 ## Quanto toglie al nemico di prova un colpo senza frutti (debolezza compresa).
 var _dealt: float = 0.0
+## I gruppi di acini visti in volo.
+var _pips_seen: Dictionary[int, bool] = {}
 
 
 func _all_groups() -> PackedStringArray:
@@ -178,3 +180,100 @@ func _test_tasso() -> void:
 	_squad.empty_fruits(WHO)
 	await _keep(WHO, 1.5)
 	_check(_areas.size() >= before + 4 and not _flying.beams().is_lit(WHO), "tolto il frutto i graffi ripartono", _areas.size() - before)
+
+
+# --- Lemure --------------------------------------------------------------------
+
+# Il lemure attacca una volta con names, e la prova mette i nemici in foes.
+func _spark(names: Array, foes: Array, seconds: float = 0.1) -> void:
+	await _attacks(WHO, names, 0.0, foes[0])
+	for k: int in range(1, foes.size()):
+		_place(foes[k])
+	await _steps(2)
+	_squad._battery[WHO] = 0
+	_squad._attack_timer[WHO] = 0.0
+	await _keep(WHO, seconds)
+
+
+func _hit_ones() -> Array[int]:
+	var made: Array[int] = []
+	for i: int in _horde._count:
+		if _lost(i) > 0.0:
+			made.append(i)
+	return made
+
+
+func _test_lemure() -> void:
+	_bring("lemure", 2)
+	var row: Array = [Vector2(2.0, 0.0), Vector2(5.0, 0.0), Vector2(7.6, 0.0), Vector2(9.8, 0.0)]
+	await _attacks(WHO, [], 0.1, Vector2(2.0, 0.0))
+	_check(_needles.size() == 1 and _volleys.is_empty() and _sounded == 0, "senza frutti: la scintilla di oggi, da Projectiles", [_needles.size(), _volleys.size()])
+	await _attacks(WHO, ["pomodorosso"], 0.1, Vector2(2.0, 0.0))
+	_dealt = _lost(0)
+	_check(_dealt > 0.0 and _flying.active_count() == 0, "un nemico solo: lo prende una volta e finisce lì", _dealt)
+	await _spark(["pomodorosso"], row)
+	await _landed()
+	_same(_hit_ones(), [0, 1, 2], "Pomodorosso: ne prende tre, saltando")
+	_check([0, 1, 2].all(func(i: int) -> bool: return _horde._status[i] & Horde.STATUS_BURN != 0), "e bruciano tutti e tre")
+	await _spark(["pomodorosso"], [Vector2(2.0, 0.0), Vector2(4.0, 0.0)])
+	await _landed()
+	var both: float = _lost(0) + _lost(1)
+	_check(_near(both, _dealt * 3.0, _dealt * 0.6), "due nemici soli: tre colpi in tutto, mai di più", [both, _dealt])
+	await _spark(["boomerancia"], row)
+	await _landed()
+	_check(_lost(0) > _dealt * 1.8 and _lost(1) > _dealt * 1.8 and _near(_lost(2), _dealt, _dealt * 0.2) and _lost(3) == 0.0, "Boomerancia: finiti i salti ripassa dagli stessi al contrario", [_lost(0), _lost(1), _lost(2), _lost(3)])
+	await _spark(["boomerancia*"], row)
+	await _landed()
+	_check(_lost(0) > _dealt * 3.6, "matura: rifà tutto da capo", [_lost(0), _dealt])
+	await _spark(["boomerancia"], [Vector2(2.0, 0.0)], 0.2)
+	_check(_flying.active_count() == 1 and _first().road.now_leg == ShotRoad.Leg.HOME, "con un nemico solo torna subito", _flying.active_count())
+	await _landed()
+	await _spark(["doppianana"], [Vector2(2.0, 0.0), Vector2(4.0, 2.4), Vector2(4.0, -2.0)])
+	await _landed()
+	_same(_hit_ones(), [0, 1, 2], "Doppianana: dopo il primo le due scintille vanno da due nemici diversi")
+	await _spark(["uvalanga"], row, 0.0)
+	_squad._fruits.fire_shot(WHO, Vector2.ZERO, row[0])
+	var most: int = 0
+	_pips_seen.clear()
+	for n: int in 120:
+		await _steps(1)
+		most = maxi(most, _split_count())
+	_check(most == 3, "Uvalanga: si divide a ogni nemico toccato, tre volte", most)
+	await _landed()
+	await _spark(["orbitangerino"], [Vector2(2.0, 0.0), Vector2(5.0, 0.0)])
+	await _landed()
+	_check(_lost(0) > 0.0 and _lost(1) > 0.0, "Orbitangerino: gira, e da chi tocca salta sull'altro", [_lost(0), _lost(1)])
+	await _test_arc(row)
+	for names: Array in [["doppianana*"], ["uvalanga"], ["boomerancia"]]:
+		await _spark(names, [Vector2(2.0, 0.0)], 0.1)
+		_check(_squad._battery[WHO] == 1, "la batteria sale di una sola tacca ad attacco (%s)" % ", ".join(names), _squad._battery[WHO])
+		await _landed()
+
+
+# Quanti nemici ha già toccato la scintilla vera dividendosi: gli acini nascono a tre per volta.
+func _split_count() -> int:
+	var seen: Dictionary[int, bool] = {}
+	for k: int in _flying.active_count():
+		var one: FruitShots.Shot = _flying._shots[k]
+		if one.volley.recipe.pips == 0:
+			seen[one.volley.get_instance_id()] = true
+	_pips_seen.merge(seen)
+	return _pips_seen.size()
+
+
+func _test_arc(row: Array) -> void:
+	await _spark(["susinferno"], row, 0.4)
+	_check(_flying.beams().is_lit(WHO) and _lost(0) > 0.0 and _lost(1) > 0.0 and _lost(2) > 0.0 and _lost(3) == 0.0, "Susinferno: un arco da lui al più vicino, e poi agli altri due", [_lost(0), _lost(1), _lost(2), _lost(3)])
+	var line: PackedVector2Array = _flying.beams().lines(WHO)[0]
+	_check(line[0].length() < 0.01 and line[-1].distance_to(row[2]) < 0.6, "finisce sul terzo", [line[0], line[-1]])
+	_horde._pos[2] = Vector2(5.0, 3.0)
+	await _keep(WHO, 0.4)
+	line = _flying.beams().lines(WHO)[0]
+	_check(line[-1].distance_to(_horde._pos[2]) < 0.8, "e lo segue se si sposta", [line[-1], _horde._pos[2]])
+	_check(_squad._battery[WHO] >= 1 and _squad._battery[WHO] <= 2, "col raggio la batteria sale come con gli attacchi", _squad._battery[WHO])
+	await _spark(["susinferno", "boomerancia"], row, 0.3)
+	line = _flying.beams().lines(WHO)[0]
+	_check(line[-1].length() < 0.01, "con Boomerancia l'arco si chiude su di lui", line[-1])
+	await _spark(["susinferno", "orbitangerino"], row, 0.3)
+	line = _flying.beams().lines(WHO)[0]
+	_check(Array(line).all(func(p: Vector2) -> bool: return _near(p.length(), 2.0, 0.6)), "con Orbitangerino è un cerchio", line.size())

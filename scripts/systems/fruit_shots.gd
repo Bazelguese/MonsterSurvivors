@@ -16,11 +16,15 @@ const OWNER_JUMP: float = 3.0
 const WAVE_BAND: float = 0.6
 ## Quanto è largo il raggio dentro il suo disegno, in unità.
 const RIBBON_DRAWN: float = 0.8
+## Chi salta non torna su chi ha appena preso.
+const JUMP_CLEARANCE: float = 0.7
 
 @export var config: FruitConfig
 @export var camera_config: CameraConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## A chi saltare (le scintille del lemure).
+@export var horde: Horde
 ## La forma della mappa: rocce e bordo fermano i colpi, l'acqua no (vuoto = non li ferma niente).
 @export var map_shape: MapShape
 
@@ -85,6 +89,14 @@ class Shot:
 	var is_copy: bool = false
 	var is_over: bool = false
 	var row: int = 0
+	## Che copia è (0 = il colpo vero).
+	var number: int = 0
+	## Chi salta (BaseShotData.jumps): quanti salti gli restano, i nemici da cui è passato, le strade
+	## che deve ancora fare, e se sta tornando.
+	var jumps_left: int = 0
+	var stops: PackedVector2Array = PackedVector2Array()
+	var plan: Array[ShotRoad.Step] = []
+	var homeward: bool = false
 
 
 ## Un foglio e i suoi disegni di questo fotogramma.
@@ -181,7 +193,7 @@ func _move(one: Shot, sim_delta: float) -> void:
 	while not one.is_over and one.asked < one.length and (one.travelled >= one.asked + one.step or one.travelled >= one.length):
 		one.asked = minf(one.asked + one.step, one.length)
 		_ask(one)
-	if one.travelled >= one.length + one.tail:
+	if one.travelled >= one.length + one.tail and not _goes_on(one):
 		one.is_over = true
 
 
@@ -243,6 +255,8 @@ func _feel_ground(one: Shot) -> void:
 
 # Torna indietro da dov'è, se sa farlo.
 func _turn(one: Shot) -> bool:
+	if one.volley.shot.jumps > 0:
+		return _go_home(one)
 	if not one.road.turn_back(one.asked):
 		return false
 	one.length = one.road.length()
@@ -250,6 +264,90 @@ func _turn(one: Shot) -> bool:
 	# Chi l'ha fermato l'ha già preso: tornando non lo riprende.
 	one.road.go(one.asked + 0.001, one.home)
 	one.lap = one.road.now_lap
+	return true
+
+
+# --- Chi salta ------------------------------------------------------------------
+# Le sue strade si fanno una alla volta: avanti fino al primo nemico (o in giro, e il primo è chi
+# tocca), un salto dopo l'altro, e con Boomerancia indietro ripassando da tutti.
+
+# Comincia dalla prossima strada che ha mangiato.
+func _set_out(one: Shot, heading: float, phase: float = 0.0) -> void:
+	var circles: bool = not one.plan.is_empty() and one.plan[0].kind == FruitData.Road.ORBIT
+	var steps: Array[ShotRoad.Step] = []
+	if circles:
+		steps.append(one.plan.pop_front())
+	one.jumps_left = one.volley.shot.jumps
+	one.stops.clear()
+	one.homeward = false
+	_take_road(one, ShotRoad.make(steps, one.at, heading, one.volley.shot, phase, one.volley.reach))
+
+
+func _take_road(one: Shot, road: ShotRoad) -> void:
+	one.road = road
+	one.length = road.length()
+	one.travelled = 0.0
+	one.asked = 0.0
+	one.lap = 0
+
+
+# Ha preso qualcuno in place: salta al prossimo. Falso = non può più.
+func _jump(one: Shot, place: Vector2) -> bool:
+	one.stops.append(place)
+	if one.jumps_left <= 0:
+		return false
+	var far: float = one.volley.shot.jump_range * one.volley.reach
+	var next: Vector2 = next_foe(place, one.direction.angle(), far, one.number)
+	if not next.is_finite():
+		return false
+	one.jumps_left -= 1
+	var trace: AttackInfo.Trace = one.attack.trace
+	var last: int = trace.touched.keys()[-1]
+	trace.touched = {last: true}
+	trace.split = false
+	_take_road(one, ShotRoad.straight(one.at, (next - one.at).angle(), far + JUMP_CLEARANCE))
+	return true
+
+
+## Il nemico su cui saltare da place, arrivandoci verso heading. Le copie guardano prima di lato, una
+## di qua e una di là: così non vanno tutte dallo stesso.
+func next_foe(place: Vector2, heading: float, far: float, number: int) -> Vector2:
+	if horde == null:
+		return Vector2.INF
+	if number > 0:
+		var aside: Vector2 = place + Vector2.from_angle(heading + PI * (0.35 if number % 2 == 1 else -0.35)) * far * 0.5
+		var other: Vector2 = horde.nearest_enemy_position(aside, far * 0.5)
+		if other.is_finite() and other.distance_to(place) > JUMP_CLEARANCE:
+			return other
+	return horde.nearest_enemy_position(place, far, JUMP_CLEARANCE)
+
+
+# Con Boomerancia ripassa da tutti quelli che ha preso, l'ultimo per primo, e torna dal mostro.
+func _go_home(one: Shot) -> bool:
+	if one.homeward or one.plan.is_empty() or one.plan[0].kind != FruitData.Road.BACK:
+		return false
+	one.plan.pop_front()
+	one.homeward = true
+	one.stops.reverse()
+	_take_road(one, ShotRoad.back_through(one.at, one.stops, one.home))
+	var touched: Dictionary[int, bool] = one.attack.trace.touched
+	if not touched.is_empty():
+		one.attack.trace.touched = {touched.keys()[-1]: true}
+	return true
+
+
+# Finita una strada: c'è altro da fare?
+func _goes_on(one: Shot) -> bool:
+	if one.volley.shot.jumps <= 0:
+		return false
+	var ringed: bool = one.road.now_leg == ShotRoad.Leg.RING
+	if not ringed and _go_home(one):
+		return true
+	if one.plan.is_empty():
+		return false
+	one.attack.trace.touched.clear()
+	one.attack.trace.split = one.homeward and one.attack.trace.split
+	_set_out(one, one.direction.angle() if ringed else one.volley.heading)
 	return true
 
 
@@ -282,6 +380,8 @@ func _launch(volley: Volley, k: int, copies: int) -> void:
 		one.travelled = -wait * one.speed
 		if k == 0:
 			one.radius *= volley.wider
+		if shot.jumps > 0:
+			_set_out(one, volley.heading, TAU * k / copies)
 
 
 # Mette in volo un colpo su road; null se il gruppo è pieno e questo è una copia.
@@ -317,6 +417,13 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.climb = 0.0
 	_feel_ground(one)
 	one.row = row_of(volley, k)
+	one.number = k if is_copy else 0
+	one.plan.clear()
+	if volley.shot.jumps > 0:
+		for step: ShotRoad.Step in volley.recipe.roads:
+			# Un giro maturo è un giro solo più lungo; andata e ritorno invece si rifanno.
+			for n: int in 1 if step.kind == FruitData.Road.ORBIT else step.rounds:
+				one.plan.append(step)
 	return one
 
 
@@ -351,6 +458,9 @@ func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) 
 			return
 		pip.direction = Vector2.from_angle(angle)
 		pip.attack.trace.touched = attack.trace.touched.duplicate()
+		if volley.shot.jumps > 0:
+			pip.number = 0  # cercano solo il più vicino: sono tanti
+			_set_out(pip, angle, turn)
 
 
 # Il colpo è finito: se lascia chiodi, restano lì.
@@ -433,7 +543,9 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 	if not trace.split and volley.recipe.pips > 0:
 		trace.split = true
 		_split(volley, attack, places[0], one.direction.angle() if one != null else trace.heading)
-	if one != null and trace.single and not _turn(one):
+	if one == null or not trace.single or (volley.shot.jumps > 0 and _jump(one, places[0])):
+		return
+	if not _turn(one):
 		_stop(one)
 
 
