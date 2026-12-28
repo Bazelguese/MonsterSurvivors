@@ -7,6 +7,7 @@ import numpy as np
 
 import rig_moves
 from rig_moves import keys
+from rig_ferret import back_up
 from rig_core import RES, Part, curve, poly_mask, step
 
 NAME = "furetto_1"
@@ -161,7 +162,8 @@ def build_parts(src):
         lid = Part(name, [name], 0.0, INK)
         ring = [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 28, endpoint=False)]
         lid.fill(ring, MASK)
-        low = [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(0.12 * np.pi, 0.88 * np.pi, 12)]
+        # Chiuso e' una riga quasi dritta: tonda sembrava un sorriso.
+        low = [(cx + rx * 0.86 * u, cy + ry * (0.5 + 0.12 * (1 - u * u))) for u in np.linspace(-1, 1, 12)]
         lid.stroke(low, 3.2, MASK_DARK)
         parts.append(lid)
     return parts
@@ -285,8 +287,47 @@ def pounce():
     return clip
 
 
+def flop():
+    """La caduta del cucciolo: un sobbalzo, le zampe gli scappano da tutte le parti e casca molle di pancia, una gamba indietro;
+    il muso batte per ultimo e la coda gli ricade dietro. Resta spalmato per terra. Momento come nella caduta comune."""
+    s = 1.0
+    k = lambda *p: keys(s, p)
+    t = {
+        "body.y": k((0, 0), (0.07, 9), (0.15, -4), (0.24, -11), (0.35, -30), (0.42, -24), (0.5, -29), (s, -29)), "body.x": k((0, 0), (0.07, -8), (0.2, -10), (0.35, -2), (s, -2)),
+        "body.giro": k((0, 0), (0.07, -13), (0.17, 6), (0.24, -5), (0.35, 6), (0.42, 2), (0.52, 5), (s, 5)), "hips.x": k((0, 0), (0.15, 7), (0.24, -5), (0.36, -5), (s, -5)),
+        "chest.giro": k((0, 0), (0.24, 0), (0.38, 12), (0.6, 14), (s, 14)), "chest.x": k((0, 0), (0.07, -5), (0.36, 6), (s, 6)),
+        "neck.giro": k((0, 0), (0.07, -20), (0.17, 14), (0.25, -4), (0.36, 22), (0.44, 26), (0.56, 62), (0.63, 54), (0.72, 60), (s, 60)),
+        "neck.lungo": k((0, 0), (0.36, -0.08), (0.56, 0.12), (s, 0.1)),
+        "head.giro": k((0, 0), (0.07, -10), (0.17, 12), (0.26, -12), (0.36, 4), (0.44, -20), (0.57, -56), (0.64, -48), (0.73, -54), (s, -54)), "head.y": k((0, 0), (0.44, 0), (0.57, -16), (0.63, -12), (0.72, -16), (s, -16)),
+        "jaw.giro": k((0, 0), (0.06, 30), (0.3, 18), (0.5, 10), (0.58, 14), (0.68, 3), (s, 3)),
+        "lid_near.lungo": k((0, 0), (0.05, 0.9), (0.13, 0.25), (0.3, 0.45), (0.5, 0.7), (0.58, 1), (s, 1)), "lid_far.lungo": k((0, 0), (0.05, 0.9), (0.13, 0.25), (0.3, 0.45), (0.5, 0.7), (0.58, 1), (s, 1)),
+        "ear_near.giro": k((0, 0), (0.08, -26), (0.34, 14), (0.46, -10), (0.58, 16), (0.7, -24), (s, -22)), "ear_far.giro": k((0, 0), (0.08, -14), (0.34, 8), (0.58, 8), (0.7, -14), (s, -12)),
+        "flame.giro": k((0, 0), (0.1, -14), (0.38, 14), (0.6, 8), (s, 4)), "flame.lungo": k((0, 0), (0.3, 0.1), (0.7, -0.28), (s, -0.3)),
+        "tail1.giro": k((0, 0), (0.09, 22), (0.25, 14), (0.38, 46), (0.52, 34), (0.66, 2), (0.72, 7), (0.8, 3), (s, 3)), "tail2.giro": k((0, 0), (0.11, 14), (0.28, 6), (0.42, 26), (0.56, 26), (0.69, 0), (0.76, 5), (s, 3)),
+        "tail3.giro": k((0, 0), (0.13, 12), (0.3, -8), (0.45, 18), (0.59, 24), (0.72, -8), (s, -4)), "tail4.giro": k((0, 0), (0.15, 14), (0.33, -12), (0.48, 14), (0.62, 26), (0.76, -14), (0.84, -8), (s, -10)),
+        "fn.x": k((0, 0), (0.12, 0), (0.2, 6), (0.34, 34), (s, 36)), "fn.y": k((0, 0), (0.05, 0), (0.08, 9), (0.13, 0), (0.17, 7), (0.21, 0), (s, 0)),
+        "ff.x": k((0, 0), (0.15, 0), (0.24, 8), (0.36, 24), (s, 25)), "ff.y": k((0, 0), (0.06, 0), (0.09, 9), (0.14, 0), (0.2, 7), (0.25, 0), (s, 0)),
+        "hn.x": k((0, 0), (0.2, 0), (0.35, -20), (s, -22)), "hn.y": k((0, 0), (0.05, 0), (0.08, 7), (0.13, 0), (0.22, 0), (0.28, 6), (0.35, 0), (s, 0)),
+        "hf.x": k((0, 0), (0.18, 0), (0.33, 14), (s, 15)), "hf.y": k((0, 0), (0.06, 0), (0.09, 7), (0.14, 0), (s, 0)),
+    }
+    return {"seconds": s, "loop": False, "beats": (0.35,), "tracks": t}
+
+
+def scramble(lying):
+    """Si rialza: apre un occhio, alza prima il muso, si tira su di scatto un pezzo per volta e si scrolla dalla testa alla coda."""
+    return back_up(lying, {
+        "body.y": [(0.42, 0), (0.55, 7), (0.65, -4), (0.75, 1), (0.9, 0)], "body.giro": [(0.12, 0), (0.28, -12), (0.46, 6), (0.58, -4), (0.7, 0)],
+        "neck.giro": [(0.1, 0), (0.27, -16), (0.5, 0)], "head.giro": [(0.54, 0), (0.6, 14), (0.67, -14), (0.74, 12), (0.81, -9), (0.9, 0)],
+        "lid_near.lungo": [(0.12, 0), (0.18, -0.6), (0.24, -0.1), (0.3, -0.4), (0.4, 0)], "ear_near.giro": [(0.56, 0), (0.63, -24), (0.7, 24), (0.77, -18), (0.86, 0)],
+        "flame.lungo": [(0.5, 0.05), (0.66, 0.34), (0.9, 0)], "hips.giro": [(0.66, 0), (0.72, 5), (0.79, -5), (0.86, 4), (0.94, 0)],
+        "tail1.giro": [(0.12, 0), (0.22, 7), (0.4, 12), (0.6, 20), (0.74, 28), (0.81, 12), (0.88, 24), (0.96, 6)], "tail3.giro": [(0.6, -8), (0.76, 16), (0.83, -12), (0.9, 12), (0.97, -4)],
+        "fn.y": [(0.16, 0), (0.26, 8), (0.35, 0)], "ff.y": [(0.26, 0), (0.36, 8), (0.45, 0)], "hn.y": [(0.33, 0), (0.42, 6), (0.51, 0)], "hf.y": [(0.38, 0), (0.47, 6), (0.55, 0)],
+    })
+
+
 def clips():
     """La corsa e il resto sono quelli comuni; schivata, balzo e salto addosso sono da cucciolo: molle, rimbalzi e tanta coda."""
     out = rig_moves.clips()
-    out.update({"schiva": startle(), "balza": buck(), "piomba": pounce()})
+    down = flop()
+    out.update({"cade": down, "si_rialza": scramble(down), "schiva": startle(), "balza": buck(), "piomba": pounce()})
     return rig_moves.tuned(out, GAINS, {})

@@ -4,6 +4,7 @@ seguono il corpo in ritardo. Si sforna con python3 tools/rig_bake.py fioretto.""
 import numpy as np
 
 import rig_moves
+from rig_ferret import back_up
 from rig_moves import cycle, keys, wave
 from rig_core import Part, curve, step, wipe
 
@@ -144,11 +145,11 @@ def build_parts(src):
     parts.append(head)
 
     for name, ring, low in (
-            ("lid_near", [(33, 155), (39, 151), (47, 146.5), (50, 147), (49.5, 153), (45, 157.5), (37, 157.5)], [(34, 156), (42, 157), (49, 152)]),
+            ("lid_near", [(33, 155), (39, 151), (47, 146.5), (50, 147), (49.5, 153), (45, 157.5), (37, 157.5)], [(34.5, 156.5), (42, 155.8), (49, 153)]),
             ("lid_far", [(9, 145), (12, 146), (16, 151), (14.5, 155), (11, 154), (9, 150)], [(10, 152), (12.5, 154.5), (15, 153)])):
         lid = Part(name, [name], BLOCK, INK)
         lid.fill(curve(ring + [ring[0]], 5), MASK)
-        lid.stroke(low, 2.2, MASK_DARK)
+        lid.stroke(low, 2.6, (58, 8, 14))
         parts.append(lid)
     return parts
 
@@ -317,7 +318,50 @@ def grand_jump():
     return {"seconds": s, "loop": False, "beats": (0.42,), "tracks": t}
 
 
+def last_bow():
+    """La caduta a effetto: barcolla indietro col muso al cielo, ondeggia avanti, si piega sulle zampe davanti come in un inchino e si
+    accascia. Il mantello gli si posa addosso e le fiamme si abbassano per ultime. Momento come nella caduta comune."""
+    s = 1.0
+    k = lambda *p: keys(s, p)
+    t = {
+        "body.y": k((0, 0), (0.09, 7), (0.18, -4), (0.26, -7), (0.35, -9), (0.45, -5), (0.54, -12), (0.6, -9), (0.68, -13), (s, -13)), "body.x": k((0, 0), (0.09, -13), (0.2, 6), (0.35, 4), (s, 2)),
+        "body.giro": k((0, 0), (0.09, -20), (0.2, 7), (0.26, 5), (0.35, 21), (0.44, 20), (0.55, 5), (0.68, 6), (s, 6)), "hips.y": k((0, 0), (0.35, 0), (0.55, -11), (s, -11)), "hips.x": k((0, 0), (0.4, 0), (0.56, -5), (s, -5)),
+        "chest.giro": k((0, 0), (0.35, 0), (0.56, 15), (s, 15)),
+        "neck.giro": k((0, 0), (0.09, -26), (0.2, 14), (0.27, 4), (0.36, 20), (0.45, 22), (0.6, 60), (0.67, 53), (0.75, 57), (s, 57)), "neck.lungo": k((0, 0), (0.09, 0.08), (0.36, -0.05), (0.6, 0.06), (s, 0.06)),
+        "head.giro": k((0, 0), (0.09, -22), (0.2, 12), (0.28, -6), (0.37, 12), (0.46, -10), (0.61, -43), (0.68, -36), (0.76, -40), (s, -40)), "head.y": k((0, 0), (0.46, 0), (0.6, -7), (0.67, -4), (0.75, -6), (s, -6)),
+        "jaw.giro": k((0, 0), (0.08, 26), (0.24, 10), (0.36, 16), (0.6, 8), (0.72, 0), (s, 0)), "goatee.giro": k((0, 0), (0.1, 16), (0.24, 10), (0.35, 40), (0.45, 46), (0.6, 84), (s, 88)), "goatee.lungo": k((0, 0), (0.5, 0), (0.72, -0.5), (s, -0.5)),
+        "lid_near.lungo": k((0, 0), (0.06, 1), (0.16, 0.5), (0.36, 0.65), (0.56, 0.8), (0.66, 1), (s, 1)), "lid_far.lungo": k((0, 0), (0.06, 1), (0.16, 0.5), (0.36, 0.65), (0.56, 0.8), (0.66, 1), (s, 1)),
+        "ear_near.giro": k((0, 0), (0.1, -14), (0.3, 8), (0.62, 10), (0.74, -16), (s, -14)),
+        "flame.giro": k((0, 0), (0.11, 14), (0.26, -10), (0.42, 12), (0.6, 14), (0.76, -9), (0.84, -3), (0.93, -6), (s, -6)), "flame.lungo": k((0, 0), (0.12, 0.2), (0.4, 0.06), (0.72, -0.18), (0.9, -0.24), (s, -0.24)),
+        "flame2.lungo": k((0, 0), (0.45, 0), (0.8, -0.24), (s, -0.26)), "flame3.lungo": k((0, 0), (0.48, 0), (0.86, -0.3), (s, -0.34)), "flame2.giro": k((0, 0), (0.5, 8), (0.64, 12), (0.8, -20), (0.88, -13), (s, -16)),
+        "tail1.giro": k((0, 0), (0.11, 14), (0.24, -4), (0.38, 22), (0.5, 24), (0.7, -8), (0.78, -4), (s, -7)), "tail2.giro": k((0, 0), (0.13, 10), (0.27, -6), (0.41, 14), (0.54, 18), (0.73, -5), (s, -2)),
+        "tail3.giro": k((0, 0), (0.15, 8), (0.3, -8), (0.44, 12), (0.57, 16), (0.76, -22), (s, -18)), "tail4.giro": k((0, 0), (0.17, 10), (0.33, -10), (0.47, 12), (0.6, 18), (0.79, -26), (0.88, -20), (s, -22)),
+        "fn.x": k((0, 0), (0.12, 0), (0.2, 12), (0.3, 14), (0.44, 26), (0.56, 34), (s, 35)), "fn.y": k((0, 0), (0.04, 0), (0.1, 20), (0.18, 0), (s, 0)), "fn.giro": k((0, 0), (0.1, 22), (0.18, 0), (s, 0)),
+        "ff.x": k((0, 0), (0.24, 0), (0.32, 12), (0.5, 18), (s, 20)), "ff.y": k((0, 0), (0.06, 0), (0.11, 9), (0.16, 0), (0.24, 0), (0.28, 8), (0.32, 0), (s, 0)),
+        "hn.x": k((0, 0), (0.4, 0), (0.56, -14), (s, -15)), "hf.x": k((0, 0), (0.4, 0), (0.56, 12), (s, 13)),
+        **{f"mantle{i + 1}.giro": k((0, 0), (0.1 + 0.03 * i, -9 * m), (0.24 + 0.03 * i, 13 * m), (0.38 + 0.03 * i, 26 * m), (0.52 + 0.03 * i, 20 * m), (0.72 + 0.03 * i, rest - 4), (0.81 + 0.03 * i, rest), (s, rest)) for i, (m, rest) in enumerate(((0.6, -15), (0.7, -9), (0.85, -6), (1.0, -3)))},
+    }
+    return {"seconds": s, "loop": False, "beats": (0.35,), "tracks": t}
+
+
+def last_word(lying):
+    """Si rialza con calma da signore: prima il mento, poi il petto, e quando e' in piedi il mantello si riapre con uno schiocco."""
+    s = 1.05
+    rise = back_up(lying, {
+        "body.y": [(0.5, 0), (0.62, -5), (0.76, 7), (0.92, 1)], "body.giro": [(0.12, 0), (0.3, -8), (0.5, -10), (0.62, 3), (0.76, -8), (0.92, -1)],
+        "neck.giro": [(0.1, 0), (0.3, -24), (0.5, -6), (0.62, 8), (0.76, -12), (0.92, -2)], "head.giro": [(0.3, 6), (0.62, 8), (0.76, -12), (0.92, -2)],
+        "lid_near.lungo": [(0.6, 0.3), (0.7, 0.7), (0.84, 0.1), (0.94, 0)], "lid_far.lungo": [(0.6, 0.3), (0.7, 0.7), (0.84, 0.1), (0.94, 0)],
+        "flame.lungo": [(0.5, -0.04), (0.76, 0.3), (0.94, 0.04)], "flame.giro": [(0.12, 4), (0.3, 14), (0.6, -4), (0.78, 12), (0.94, 2)], "ear_near.giro": [(0.6, -8), (0.76, 8), (0.92, 0)],
+        "tail1.giro": [(0.4, 6), (0.62, -6), (0.78, 18), (0.95, 3)], "tail3.giro": [(0.46, 4), (0.68, -8), (0.84, 12), (0.98, 0)],
+        "fn.y": [(0.18, 0), (0.29, 9), (0.4, 0)], "ff.y": [(0.3, 0), (0.4, 7), (0.49, 0)], "hn.y": [(0.38, 0), (0.48, 6), (0.57, 0)], "hf.y": [(0.42, 0), (0.52, 6), (0.6, 0)],
+    }, 0.12, 0.5)
+    for name, values in unfurl(s, (0.62, -10), (0.76, 28), (0.88, 6)).items():
+        rise["tracks"][name] = rise["tracks"].get(name, 0.0) + values
+    return rise
+
+
 def clips():
     out = rig_moves.clips(down=22.0, nod=40.0, chin=12.0, rump=2.0)
-    out.update({"soffia": cape_snap(), "esulta": stamp_joy(), "trionfa": stand_tall(), "schiva": veronica(), "balza": grand_jump()})
+    down = last_bow()
+    out.update({"cade": down, "si_rialza": last_word(down), "soffia": cape_snap(), "esulta": stamp_joy(), "trionfa": stand_tall(), "schiva": veronica(), "balza": grand_jump()})
     return cape(rig_moves.tuned(out, GAINS, STANCE, 0.8))

@@ -32,6 +32,7 @@ BONES = [
     ("ff2", "ff1", (58, 164), (52, 182)),
     ("ff3", "ff2", (52, 182), (46, 236)),
     ("hn3", None, (206, 226), (208, 184)),
+    ("lid_faint", "head", (102, 71), (102, 93)),      # l'occhio da svenuto: si vede solo quando e' a terra
     ("lid_sole", "body", (142, 216), (142, 246)),      # la pancia del sasso: da seduto non si vede
 ]
 ROLES = {**rig_moves.ROLES, "hit": "schianta"}
@@ -77,6 +78,13 @@ def build_parts(src):
     head = new("head", ["head", "snout", "quill_top", "quill_back", "fringe"])
     head.take(src, HEAD)
     parts.append(head)
+    # Svenuto: al posto dell'occhio che ride, una croce.
+    faint = new("lid_faint", ["lid_faint"])
+    faint.fill([(88, 78), (92, 73), (102, 71), (112, 73), (117, 78), (117, 86), (112, 91), (102, 93), (92, 92), (88, 88)], (134, 75, 74))
+    faint.stroke([(94, 75), (110, 89)], 4.0, (34, 3, 7))
+    faint.stroke([(110, 75), (94, 89)], 4.0, (34, 3, 7))
+    faint.outlined = False
+    parts.append(faint)
     return parts
 
 
@@ -91,6 +99,8 @@ def weigh(part, w):
         back = step(172, 214, x) * (1 - top) * 0.9
         low = step(128, 144, y) * 0.75
         w.put("snout", nose).put("quill_top", top).put("quill_back", back).put("fringe", low).put("head", np.maximum(1 - nose - top - back - low, 0.0))
+    elif part.name == "lid_faint":
+        w.put("lid_faint", np.ones_like(x))
     elif part.name == "lid_sole":
         w.put("lid_sole", np.ones_like(x))
     else:

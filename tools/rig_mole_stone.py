@@ -4,7 +4,7 @@ testa e torna un sasso. Le zampone fanno tutto il lavoro: camminare, battere, co
 
 import numpy as np
 
-from rig_four import act, rise
+from rig_four import act, curve, rise
 from rig_moods import FLINCH, JOY, TRIUMPH
 from rig_moves import RATE, wave
 
@@ -50,10 +50,14 @@ def clips(r):
     do("schiva", 0.55, (0.13, 0.36), y=".08:-4 .32:-4 .46:0", kneel=".08:6 .15:3 .32:4 .46:0", head=".07:13 .34:12 .48:0", nod=".07:12 .34:12 .48:0", reach=".07:-14 .34:-14 .48:0", snout=".07:-18 .34:-18 .48:0", snout_lungo=".07:-.15 .34:-.15 .46:0", squash=".08:.05 .16:.03 .34:.03 .46:0", hn_g=".08:-20 .34:-20 .48:0", quill_top=".07:-20 .2:-10 .34:-14 .5:0", quill_back=".07:18 .2:8 .34:12 .5:0", **hide)
     # Il saltello: a sedere, tonf.
     do("balza", 0.7, (0.42,), y="0:-8 .1:4 .26:7 .42:-8 .5:0 .57:-3 .66:0", rear="0:0 .12:9 .3:3 .4:0 .5:4 .62:0", kneel="0:5 .08:0 .38:0 .43:8 .5:0", head="0:6 .14:-6 .32:0 .44:8 .56:-3 .66:0", snout="0:4 .14:-10 .44:12 .58:0", squash="0:.05 .12:-.03 .38:0 .43:.08 .52:0", front="0:0 .06:1 .34:1 .42:0", back="0:0 .06:1 .36:1 .42:0", fn_y="0:0 .16:14 .36:4 .42:0", ff_y="0:0 .16:16 .36:4 .42:0", quill_top="0:-6 .16:10 .45:-18 .58:6 .68:0", quill_back="0:6 .16:-10 .45:18 .58:-6 .68:0", fringe="0:0 .16:10 .45:-14 .6:0")
-    # A terra: il misirizzi che non torna su. Dondola avanti e indietro, sempre piu' basso, e finisce col naso a terra fra le zampone.
-    do("cade", 1.0, (0.35,), x=".08:-6 .24:7 .4:0 .56:7 .7:6 1.0:6", rear=".08:12 .18:0 .36:0 .42:5 .5:0", kneel=".14:0 .26:12 .36:0 .46:0 .6:13 .7:11 .8:13 1.0:13", y=".26:-2 .4:0 .6:-5 1.0:-5", head=".08:-10 .26:6 .42:-3 .6:8 .7:4 .8:6 1.0:6", nod=".4:0 .62:7 1.0:7", snout=".08:-12 .26:8 .44:-4 .62:-20 .7:-12 .8:-14 1.0:-14", squash=".57:0 .62:.05 .72:0", front=".06:.8 .12:.8 .18:0", fn_x=".3:0 .5:14 1.0:14", ff_x=".3:0 .5:10 1.0:10", hn_g=".08:-14 .26:14 .42:-6 .62:18 1.0:14", quill_top=".08:16 .28:-14 .44:8 .64:-14 .78:4 1.0:-2", quill_back=".08:-16 .28:16 .44:-8 .64:16 .78:-2 1.0:4", fringe=".08:12 .28:-12 .64:-10 .8:0")
-    # Si rialza prendendo la rincorsa col sedere: un dondolio, due, e oplà.
-    made["si_rialza"] = rise(r, made["cade"], 1.15, (0.1, 0.42), rear=".1:0 .24:3 .34:0 .5:0 .64:10 .74:0 .86:4 .96:0", kneel=".24:0 .36:6 .5:0 .7:0 .78:5 .88:0", x=".24:-4 .36:4 .64:-6 .78:3 .95:0", head=".24:-4 .36:4 .64:8 .78:-6 .92:3 1.05:0", snout=".3:6 .64:-10 .8:8 .95:0", front=".5:0 .58:.6 .68:.6 .75:0", quill_top=".36:-8 .64:12 .8:-10 .96:0", quill_back=".36:8 .64:-12 .8:10 .96:0")
+    # A terra: il misirizzi che non torna su. Va indietro, torna, e la seconda volta passa il punto: rotola sulla schiena, dondola
+    # sul guscio e resta li' a zampe molli, col naso per aria che si affloscia per ultimo.
+    do("cade", 1.0, (0.35,), x=".08:-6 .17:5 .35:-16 .5:-26 .62:-19 .74:-23 1.0:-22", y=".08:0 .2:0 .35:11 .43:-2 .5:-12 .62:-13 .74:-13 1.0:-13", kneel=".08:0 .17:10 .24:0", roll=".05:0 .08:-9 .15:0 .22:0 .35:-68 .5:-116 .62:-92 .74:-106 .86:-100 1.0:-101", tumble=".2:0 .28:1 1.0:1",
+       front=".05:0 .08:.6 .15:0 .22:0 .3:1 1.0:1", back=".22:0 .3:1 1.0:1", head=".08:-12 .17:9 .3:-4 .42:10 .52:-7 .64:5 .78:-3 .9:0 1.0:0", nod=".17:4 .3:0", snout=".08:-14 .17:8 .36:-12 .5:14 .62:-20 .78:16 .88:10 1.0:12", squash=".34:0 .42:.05 .52:0", lid_faint=".03:0 .06:1 1.0:1",
+       fn_g=".3:0 .42:-26 .54:20 .68:-10 .82:6 1.0:4", ff_g=".32:0 .45:-30 .57:24 .72:-12 .86:8 1.0:5", hn_g=".08:-14 .17:10 .36:-24 .5:22 .64:-14 .8:8 1.0:4", quill_top=".08:16 .17:-12 .36:18 .52:-16 .66:8 .8:0", quill_back=".08:-16 .17:14 .36:-16 .52:-6 1.0:-6", fringe=".08:12 .17:-10 .36:14 .54:-16 .7:8 .85:0")
+    # Si rialza dondolando sul guscio: un colpo di zampe, un altro piu' forte, e il sedere lo rimette dritto.
+    c = made["si_rialza"] = rise(r, made["cade"], 1.15, (0.3, 0.62), y=".08:0 .18:16 .28:0", kneel=".6:0 .7:11 .8:0 .88:4 .97:0", rear=".72:0 .8:6 .88:0", x=".1:0 .18:-4 .28:6 .4:0", head=".1:0 .18:-6 .28:8 .5:0 .7:8 .8:-6 .9:3 1.04:0", snout=".1:0 .2:-14 .3:0 .7:8 .82:-10 .95:0", fn_g=".08:0 .16:-26 .28:20 .45:0", ff_g=".08:0 .18:-26 .3:20 .47:0", hn_g=".08:0 .17:-20 .29:18 .46:0", quill_top=".5:0 .7:-14 .82:12 .98:0", quill_back=".5:0 .7:12 .82:-10 .98:0")
+    c["tracks"]["body.giro"] = c["tracks"]["body.giro"] + curve(1.15, ".08:0 .18:-13 .28:0")
     # Stanco sonnecchia appoggiato in avanti; impaurito e' un sasso che trema; pronto dondola e alza un'unghia.
     do("stanco", 3.4, loop=True, kneel=wave(1.6, 0.0, 1, 7.0), y=-3.0, puff=wave(0.016, 0.0, 1), head=wave(2.0, 0.1, 1, 6.0), nod=wave(1.5, 0.1, 1, 7.0), snout=wave(4.0, 0.15, 1, 8.0), fn_x=8.0, ff_x=5.0, quill_top=-6.0, quill_back=8.0, hn_g=10.0)
     do("teme", 1.2, loop=True, x=lambda p: 0.9 * np.sin(TAU * 14 * p), y=-4.0, kneel=5.0, head=12.0, nod=11.0, reach=-13.0, snout="0:-18 .45:-18 .56:-4 .8:-4 .92:-18", squash=0.02, fn_x=4.0, fn_y=lambda p: 28.0 + 1.0 * np.sin(TAU * 14 * p), fn_g=-10.0, ff_x=-14.0, ff_y=lambda p: 32.0 - 1.0 * np.sin(TAU * 14 * p), ff_g=-10.0, hn_g=-18.0, quill_top=lambda p: -12.0 + 3.0 * np.sin(TAU * 14 * p), quill_back=lambda p: 12.0 - 3.0 * np.sin(TAU * 14 * p))
