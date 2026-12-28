@@ -6601,3 +6601,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Prova generale**: tre duelli interi, prima e dopo; tabella nel progetto. La camera era ferma il 21-31% del tempo, adesso quasi mai; la velocità massima scende da 189 a 39.
 - **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
 - **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
+
+## 2026-12-28 — Scheletri: gruppo 5 (elefante d'argilla, pesce palla, upupa, formica corazzata)
+
+- **Fatto**: 12 mostri nuovi con ossa e 21 movimenti, solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo all'elenco: ora sono 84). Nel gioco non cambia niente.
+- **Corretto per strada**: guardando i filmati, qualcuno da svenuto restava sospeso; sistemati i nuovi e tre di quelli già approvati (Nefalena, Ciclomeda, Crisalume). Ora c'è un controllo apposta, e passano tutti e 84.
+- **Resta**: il giudizio di Davide sul video, i nomi delle linee nuove (li sceglie lui), i gruppi 6, 7 e 8. In `formica_3.png` c'è un buchino trasparente nell'occhio: lo scheletro lo riempie, il disegno va corretto quando la formica entrerà nel gioco.

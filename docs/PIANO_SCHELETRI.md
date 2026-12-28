@@ -156,9 +156,9 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
 | 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
 | 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4") |
-| 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | in corso dal 2026-12-28 |
-| 6 | cuculo, martin pescatore, istrice, lucciola | |
-| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | |
+| 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | **fatto il 2026-12-28**, video mandato, aspetta il giudizio di Davide |
+| 6 | cuculo, martin pescatore, istrice, lucciola | in corso dal 2026-12-28 |
+| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | cominciato il 2026-12-28 (ghepardo e rana) |
 | 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | |
 
 Davide, il 2026-12-28, giudicata la revisione: "aggiungi anche tutti gli altri che mancano". Quindi 16 linee e non 12: le quattro del gruppo 8 allora non c'erano. Dopo ogni gruppo gli si manda il video, ma si va avanti senza aspettare.
@@ -194,6 +194,14 @@ Aggiunti col gruppo 4 (ogni mostro ha il suo file di gesti; chi è e come si muo
 - In `rig_core.py`: `around`, una cosa tonda (il sole, il collare) resa intera anche dov'è coperta, coi suoi stessi spicchi: così può girare e chiudersi.
 - In `rig_four.py`: `tumble` (in capriola, o da steso, le zampe girano col corpo; va insieme a `front` e `back`); `lid_…` da solo chiude l'occhio.
 - In `rig_float.py`: `EVEN`, da usare in `both` per ciò che deve crescere o sparire restando delle stesse proporzioni (un lampo spento: `-0.985`); `off_ground` alza anche i piedi che seguono il corpo, e **chi ha le zampe gli passa `legs=r.legs`**: senza, ogni accucciata veniva annullata in silenzio (trovato guardando i fogli, i controlli non lo vedono). Non guarda le ossa che cominciano per `w`, `fan` o `lid`.
+
+Aggiunti col gruppo 5 (i nomi li sceglie Davide: per ora "Elefante 1, 2, 3"):
+
+- **Elefante d'argilla** (parti comuni in `rig_elephant.py`): il piccolo (`rig_clay_baby.py`) è argilla molle, si schiaccia e si rimodella; il secondo (`rig_clay_mountain.py`) è una montagna che cammina sulle nocche; il terzo (`rig_clay_sage.py`) è un saggio seduto su un'onda, e quasi tutto lo fa l'onda.
+- **Pesce palla** (aculei in `rig_spines.py`, uno per osso): il piccolo (`rig_puffer_shy.py`) si gonfia per lo spavento; il secondo (`rig_puffer_mine.py`) è una mina che rotola e si accende; il terzo (`rig_puffer_hunter.py`) serpeggia, con la lava che gli corre sul fianco.
+- **Upupa** (parti comuni in `rig_hoopoe.py`): il pulcino (`rig_hoopoe_chick.py`) becchetta e apre la cresta a ventaglio; la seconda (`rig_hoopoe_dancer.py`) balla e tira di scherma col becco; la terza (`rig_hoopoe_sun.py`) ha un girasole attorno al viso che si chiude e risboccia.
+- **Formica corazzata** (conti in `rig_ant.py`: dove tocca terra ogni guscio): la piccola (`rig_ant_baby.py`) tasta tutto con le antenne; l'operaia (`rig_ant_worker.py`) pinza e sega; il soldato (`rig_ant_soldier.py`) usa la testa come un maglio.
+- **Chi sviene poggia a terra.** Guardando i filmati, qualcuno da svenuto restava sospeso con la sua ombra sotto (anche Nefalena, Ciclomeda e Crisalume, già approvati: corretti). Sui fogli verdi non si vede, perché lì il terreno non c'è. Ora lo controlla la vetrina ("alla fine poggia a terra", `_check_lying` di `rig_test.gd`), e per chi sta sospeso c'è `lay_down` in `rig_float.py`.
 
 ## 12. I movimenti devono rispecchiare il mostro (Davide, 2026-12-27)
 
