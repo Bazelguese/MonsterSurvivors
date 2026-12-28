@@ -109,7 +109,7 @@ func _take() -> void:
 # Dove arriva ogni colpo, com'è scritto: lo si guarda una volta sola.
 func _learn_strikes(which: PadroneModel.Form) -> void:
 	for id: StringName in config.strike_hand:
-		if id == CAST or not config.strike_at.has(id) or not _player.has_animation(id):
+		if id in [CAST, AGAIN] or not config.strike_at.has(id) or not _player.has_animation(id):
 			continue
 		_player.play(id, 0.0)
 		_player.seek(config.strike_at[id], true)
@@ -349,7 +349,7 @@ func _paced(share: float) -> float:
 
 # Vero se in questo movimento i piedi li tiene fermi lui: corsa e camminata hanno già i loro passi, e a terra non cammina.
 func _keeps_feet(id: StringName) -> bool:
-	return is_poised() or _planned[_beast.form].has(id) or id in [CAST, IDLE, LOOM, POINT, POINT_LEFT]
+	return is_poised() or _planned[_beast.form].has(id) or id in [CAST, AGAIN, IDLE, LOOM, POINT, POINT_LEFT]
 
 
 func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
@@ -492,9 +492,10 @@ func _menace_at(side: String) -> Vector4:
 
 ## Quanto gli brucia in gola quello che sta per sputare.
 func glow() -> float:
-	if String(current_movement()).trim_prefix(READY) != String(CAST):
+	var id: StringName = StringName(String(current_movement()).trim_prefix(READY))
+	if not id in [CAST, AGAIN]:
 		return 0.0
-	var hits: float = config.strike_at[CAST]
+	var hits: float = config.strike_at[id]
 	return fighter.ready_glow if is_poised() else smoothstep(0.0, hits, _at) * (1.0 - smoothstep(hits, hits + 0.5, _at))
 
 
