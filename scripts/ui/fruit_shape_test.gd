@@ -5,7 +5,7 @@ extends FruitAttacksTest
 ## Scena: scenes/tests/test_fruit_shape.tscn. Dopo "--": --quit-at-end, --only=<gruppi>.
 ## Va lanciata con --headless --fixed-fps 60.
 
-const SHAPE: PackedStringArray = ["quanti", "ospiti", "ritmo", "strade"]
+const SHAPE: PackedStringArray = ["quanti", "ospiti", "ritmo", "strade", "misti"]
 const TALPA_SHOT: BaseShotData = preload("res://data/base_shots/talpa_geode.tres")
 
 
@@ -249,6 +249,62 @@ func _greedy(hurt: float) -> void:
 	_check(_areas.size() >= 2 and _near(_areas[0].attack.damage, hurt, 0.01) and _near(_areas[1].attack.damage, hurt * 1.12, 0.01) and _areas[1].size > _areas[0].size, "sul posto cresce il colpo dopo, per quanti ne ha presi quello prima", _damages())
 
 
+# --- Quello che ha trovato la revisione di F3a -------------------------------------
+
+func _test_misti() -> void:
+	_listen()
+	# Più onde insieme: ognuna un po' più larga, mai più di quattro volte Doppianana.
+	var widest: float = pow(CONFIG.wave_growth, CONFIG.wave_most)
+	for names: Array in [["mirtilotto*"], ["doppianana", "mirtilotto"], ["kumquattro*", "mirtilotto*", "doppianana*"], ["ventananas*", "doppianana*"], ["doppianana*", "ventananas*"]]:
+		var last: float = 0.0
+		for n: int in 12:
+			for copy: FruitRecipe.Copy in _recipe(names).arrange(0.9, CONFIG.wave_most):
+				last = maxf(last, copy.order)
+		_check(last > 0.9 and last <= CONFIG.wave_most + 0.001, "%s: l'ultima onda è larga al più %.1f volte" % [names, widest], last)
+	# Chi striscia e non ha nessuno a tiro non attacca: non chiama, non si stanca, si carica.
+	_squad.replace_monster(BIRD, load("res://data/monsters/lumaca_felce.tres"), 1, null)
+	_squad.replace_monster(JELLY, load("res://data/monsters/talpa_geode.tres"), 1, null)
+	await _attacks(BIRD, ["concedro", "boomerancia"], 2.0, Vector2(8.0, 0.0), false)
+	_check(_volleys.size() <= 1, "la lumaca non chiama i compagni dieci volte al secondo", _volleys.size())
+	await _attacks(BIRD, ["pompelmotore", "boomerancia"], 3.0, Vector2(30.0, 0.0), false)
+	_check(_squad._fruits._paces[BIRD].rush == 0, "né prende la rincorsa da sola", _squad._fruits._paces[BIRD].rush)
+	await _attacks(BIRD, ["mangostanco", "boomerancia"], 3.2, Vector2(30.0, 0.0), false)
+	_check(_squad._fruits._paces[BIRD].waited > 3.0, "e intanto si carica", _squad._fruits._paces[BIRD].waited)
+	_squad.replace_monster(BIRD, load("res://data/monsters/tasso_occhi.tres"), 1, null)
+	_squad.replace_monster(JELLY, load("res://data/monsters/medusa_ciclope.tres"), 1, null)
+	# Il tetto ai colpi al secondo non toglie danno: ne fa di meno, più forti.
+	var share: Array[float] = []
+	for names: Array in [["kumquattro*"], ["kumquattro*", "dattilografo*"]]:
+		await _attacks(BIRD, names, 6.0, Vector2(1.0, 0.0))
+		share.append(_areas.reduce(func(sum: float, one: Dictionary) -> float: return sum + one.attack.damage, 0.0))
+	_check(share[1] / share[0] > 1.2, "Dattilografo non fa mai fare meno danno", share[1] / share[0])
+	# Chi esce dal campo porta via i colpi in guardia, e le onde in ritardo non passano a chi arriva.
+	await _attacks(FERRET, ["avvocado"], 1.5, Vector2(30.0, 0.0), false)
+	await _clear_all()
+	_flying.on_volley_fired(_guard_volley())
+	await _steps(30)
+	_squad.on_field_changed(PackedInt32Array([JELLY, BIRD]), PackedInt32Array([FERRET]))
+	await _steps(3)
+	_check(_flying.active_count() == 0, "in riserva: i colpi in guardia finiscono", _flying.active_count())
+	_squad.on_field_changed(PackedInt32Array([FERRET, JELLY, BIRD]), PackedInt32Array())
+	await _attacks(JELLY, ["doppianana*"], 0.05, Vector2(1.0, 0.0), false)
+	var waiting: int = _squad._fruits._late.size()
+	_squad._fruits.forget(JELLY)
+	_check(waiting > 0 and _squad._fruits._late.is_empty(), "col patto le onde in ritardo si perdono", [waiting, _squad._fruits._late.size()])
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Un Avvocado del furetto, che aspetta attorno al domatore.
+func _guard_volley() -> FruitShots.Volley:
+	_squad.empty_fruits(FERRET)
+	_squad.eat(FERRET, _fruit("avvocado"))
+	var attack: AttackInfo = _squad._base_attack(FERRET, _squad.monsters[FERRET])
+	return _squad._fruits._volley(FERRET, _squad._fruits.recipe(FERRET), attack, Vector2.ZERO, Vector2(2.0, 0.0))
+
+
 # --- Le cinque strade ------------------------------------------------------------
 
 const LEMUR_SHOT: BaseShotData = preload("res://data/base_shots/lemure.tres")
@@ -429,7 +485,7 @@ func _guards() -> void:
 	_check(_flying.active_count() == 0, "poi spariscono", _flying.active_count())
 	_fire(["avvocado"], FERRET_SHOT)
 	await _steps(60)
-	_flying.on_monster_positions_changed(PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF]))
+	_flying.on_fruits_left(0)
 	await _steps(3)
 	_check(_flying.active_count() == 0, "se il mostro lascia il campo finiscono lì", _flying.active_count())
 	_owner_at(Vector2.ZERO)

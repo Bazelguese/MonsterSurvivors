@@ -109,10 +109,13 @@ func call_mates(i: int, made: FruitRecipe, from: Vector2, every: float) -> void:
 	if made.mates <= 0 or _call_left.get(i, 0.0) > 0.0:
 		return
 	_call_left[i] = every
+	var called: PackedInt32Array = PackedInt32Array()
 	for n: int in made.mates:
 		var j: int = mate_of(i)
-		if j < 0:
+		# Con un compagno solo, da maturo non lo chiama due volte.
+		if j < 0 or called.has(j):
 			return
+		called.append(j)
 		var data: MonsterData = _squad.monsters[j]
 		var attack: AttackInfo = _squad._base_attack(j, data)
 		attack.damage *= data.base_shot.power

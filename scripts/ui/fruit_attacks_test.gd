@@ -769,6 +769,9 @@ func _test_tutte() -> void:
 		if arg.begins_with("--part="):
 			part = arg.trim_prefix("--part=").split("/")
 	_grown(1)
+	# Niente esperienza né obiettivi: un'evoluzione fermerebbe il gioco a metà.
+	for system: Node in [_game.get_node(^"MovesSystem"), _game.get_node(^"MonsterLevels")] as Array[Node]:
+		_cut_links_to(system)
 	var groups: Array[Array] = _groups()
 	var bad: Array[String] = []
 	var most: int = 0
@@ -803,6 +806,9 @@ func _test_tutte() -> void:
 			var flies: bool = names.any(func(name: String) -> bool: return not _fruit(name.trim_suffix("*")).part in [FruitData.Part.COUNT, FruitData.Part.BUILD, FruitData.Part.STATE])
 			if hurt == 0 or (drawn[0] == 0 and flies):
 				bad.append("%s: colpiti %d, disegnati %d" % [names, hurt, drawn[0]])
+			if _flying._sim_speed == 0.0:
+				bad.append("%s: il gioco si è fermato" % [names])
+				break
 			if _errors.count > 0:
 				bad.append("%s: %s" % [names, _errors.told()])
 				break
@@ -819,6 +825,12 @@ func _test_tutte() -> void:
 	_check(left < 2400, "finiti gli attacchi il gruppo si svuota", "" if _flying.active_count() == 0 else [_first().travelled, _first().length, _first().asked, _first().speed, _first().is_over])
 	await _clear_all()
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Da qui in poi system non sente più niente.
+func _cut_links_to(system: Node) -> void:
+	for link: Dictionary in system.get_incoming_connections():
+		(link["signal"] as Signal).disconnect(link["callable"])
 
 
 # Chi lascia una scia deve camminare: in tondo. Gli altri stanno fermi.

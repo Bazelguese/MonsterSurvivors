@@ -20,6 +20,9 @@ extends Resource
 ## Onde in più: ognuna parte dopo, ed è più larga.
 @export var wave_gap_seconds: float = 0.18
 @export var wave_growth: float = 1.35
+## Con più onde di così stanno più fitte: l'ultima non parte mai più tardi, né è più larga, della
+## numero wave_most.
+@export var wave_most: float = 3.0
 ## Il morso più largo che c'è, in gradi.
 @export var widest_cone: float = 300.0
 @export_group("Disposizione")

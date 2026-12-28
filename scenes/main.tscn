@@ -1367,6 +1367,7 @@ script = ExtResource("duel_announce")
 [connection signal="volley_fired" from="Squad" to="FruitShots" method="on_volley_fired"]
 [connection signal="stem_wanted" from="Squad" to="FruitShots" method="on_stem_wanted"]
 [connection signal="ghosts_changed" from="Squad" to="FruitShots" method="on_ghosts_changed"]
+[connection signal="fruits_left" from="Squad" to="FruitShots" method="on_fruits_left"]
 [connection signal="position_changed" from="Tamer" to="FruitShots" method="on_tamer_position_changed"]
 [connection signal="ground_view_changed" from="CameraRig" to="FruitShots" method="on_ground_view_changed"]
 [connection signal="fruit_attack_fired" from="Squad" to="Sounds" method="on_fruit_attack_fired"]

@@ -44,8 +44,8 @@ func steer(one: FruitShots.Shot, before: float) -> bool:
 				_appear(one)
 		ShotRoad.Leg.GUARD:
 			road.guarded = tamer
-			# Il suo tempo è finito senza nessuno da colpire, o il suo mostro non è più in campo.
-			if road.left(one.asked) <= 0.0 or not _shots.home_of(one.attack.source, tamer).is_finite():
+			# Il suo tempo è finito senza nessuno da colpire.
+			if road.left(one.asked) <= 0.0:
 				return false
 	return true
 

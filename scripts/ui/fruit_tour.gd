@@ -12,13 +12,14 @@ extends Node
 
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn"}
 const KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_5, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const TOUR: PackedStringArray = ["", "doppianana", "cocomerone", "boomerancia", "orbitangerino", "uvalanga", "pomodorosso", "fichiodi", "susinferno",
-	"doppianana*+orbitangerino", "cocomerone+uvalanga*", "doppianana*+susinferno", "boomerancia+fichiodi*", "orbitangerino*+cocomerone+pomodorosso", "uvalanga*+doppianana*+pomodorosso*"]
+const TOUR: PackedStringArray = ["", "ventananas", "kumquattro", "ciliegemelle", "mirtilotto", "fantasmango", "concedro", "dattilografo", "mangostanco", "pompelmotore", "fragolosa",
+	"pesca_grossa", "trottoliva", "carambolata", "ananascosto", "avvocado",
+	"ventananas*+pesca_grossa", "ciliegemelle*+trottoliva", "kumquattro+carambolata*", "dattilografo*+cocomerone+fantasmango"]
 ## Quanti nemici attorno, a che distanza nascono e quanta vita hanno.
 const CROWD: int = 70
 const RING: Vector2 = Vector2(9.0, 15.0)
 const LIFE: float = 34.0
-const TAKE_SECONDS: float = 5.0
+const TAKE_SECONDS: float = 4.6
 ## Ogni quanto il domatore cambia verso.
 const WALK_SECONDS: float = 1.6
 ## Le foto: a quanti fotogrammi dal colpo, e quanto è grande il ritaglio attorno a chi attacca.

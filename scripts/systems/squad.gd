@@ -26,6 +26,8 @@ signal volley_fired(volley: FruitShots.Volley)
 signal stem_wanted(volley: FruitShots.Volley, a: Vector2, b: Vector2)
 ## Frutti: i fantasmi che ripetono un attacco, per chi li disegna.
 signal ghosts_changed(ghosts: Array[FruitGuests.Echo])
+## Frutti: un mostro ha lasciato il campo, o la squadra: i suoi colpi in guardia finiscono.
+signal fruits_left(monster: int)
 ## Frutti: un attacco base cambiato è partito. Una volta per attacco, non per copia: è il suo suono.
 signal fruit_attack_fired(attack: AttackInfo)
 ## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.
@@ -2764,6 +2766,7 @@ func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> voi
 func _leave_field(monster: int) -> Vector2:
 	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
 	_withdraw_techniques(monster)
+	fruits_left.emit(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
 	_mixed.forget(monster)

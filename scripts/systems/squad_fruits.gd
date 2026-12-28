@@ -91,6 +91,10 @@ func close() -> void:
 func forget(monster: int) -> void:
 	_make_room()
 	_guests.forget(monster)
+	_late = _late.filter(func(one: Late) -> bool: return one.monster != monster)
+	_douse(monster)
+	_held.erase(monster)
+	_squad.fruits_left.emit(monster)
 	_eaten[monster] = []
 	refresh(monster)
 
@@ -138,10 +142,21 @@ func wait(i: int) -> float:
 	var made: FruitRecipe = recipe(i)
 	if made == null:
 		return 1.0
+	return _asked_wait(i, made) * _slowed(i, made)
+
+
+func _asked_wait(i: int, made: FruitRecipe) -> float:
+	return made.interval * made.rushed(_paces[i].rush)
+
+
+# Tanti colpi, tante volte al secondo, non si distinguono più e pesano: c'è un tetto. Quanto si
+# aspetta di più per starci sotto; quel danno non si perde, va nei colpi (_attack_now).
+func _slowed(i: int, made: FruitRecipe) -> float:
+	if made.beam:
+		return 1.0
 	var data: MonsterData = _squad.monsters[i]
-	# Tanti colpi, tante volte al secondo, non si distinguono più e pesano: c'è un tetto.
-	var least: float = made.count() * maxi(data.base_attack_hits, 1) / (_squad.fruit_config.strikes_most * _usual(i, data, made))
-	return maxf(made.interval * made.rushed(_paces[i].rush), minf(least, 1.0))
+	var least: float = minf(made.count() * maxi(data.base_attack_hits, 1) / (_squad.fruit_config.strikes_most * _usual(i, data, made)), 1.0)
+	return maxf(least / _asked_wait(i, made), 1.0)
 
 
 # La ricetta con cui parte questo attacco: carica, fila e bocconi compresi. I colpi dopo il primo di
@@ -158,6 +173,10 @@ func _attack_now(i: int) -> FruitRecipe:
 		pace.rush += 1 if made.rush_step > 0.0 else 0
 		pace.now = made.tuned(clampf(pace.waited / _squad.fruit_config.wait_seconds, 0.0, 1.0), pace.eaten)
 		pace.eaten = 0.0
+		var slowed: float = _slowed(i, made)
+		if slowed > 1.0:
+			pace.now = pace.now.clone()
+			pace.now.damage *= slowed
 	pace.waited = 0.0
 	pace.now.fired = made.fired
 	return pace.now
@@ -303,12 +322,12 @@ func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: flo
 		_squad._attack_timer[i] += _between(i, data, made)
 		_guests.call_mates(i, made, origin, 0.0)
 		return
-	made = _attack_now(i)
-	_guests.call_mates(i, made, origin, 0.0)
 	var target: Vector2 = _squad._base_target(data, origin, sight(i, 0.0))
 	if not target.is_finite():
 		_squad._attack_timer[i] = Squad.RETRY_INTERVAL
 		return
+	made = _attack_now(i)
+	_guests.call_mates(i, made, origin, 0.0)
 	_squad._attack_timer[i] += _between(i, data, made)
 	var attack: AttackInfo = _squad._base_attack(i, data)
 	attack.damage *= made.shot.power
@@ -415,17 +434,17 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.from = from
 	volley.heading = (to - from).angle() if to.is_finite() else 0.0
 	volley.owner = i
-	volley.copies = made.arrange(_squad.fruit_config.stem_lane)
+	volley.copies = made.arrange(_squad.fruit_config.stem_lane, _squad.fruit_config.wave_most)
 	# Un'onda è un'area: la allarga l'Area, non la Portata.
 	volley.reach = 1.0 if made.shot.spreads else _squad._stat_multiplier(i, MonsterData.Stat.REACH)
 	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA)
 	return volley
 
 
-func _wave(i: int, k: int, shape: TechniqueData.Shape, start: Vector2, far: Vector2, size: float, attack: AttackInfo) -> Late:
+func _wave(i: int, order: float, shape: TechniqueData.Shape, start: Vector2, far: Vector2, size: float, attack: AttackInfo) -> Late:
 	var late: Late = Late.new()
 	late.monster = i
-	late.left = _squad.fruit_config.wave_gap_seconds * k
+	late.left = _squad.fruit_config.wave_gap_seconds * order
 	late.shape = shape
 	late.start = start
 	late.far = far

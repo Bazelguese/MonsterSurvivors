@@ -389,6 +389,10 @@ func _check_hits() -> void:
 		var rolls: int = 3 if names[1].ends_with("*") else 2
 		_check(absf(burned / 2000.0 - (1.0 - pow(0.75, rolls))) < 0.04, "la bruciatura si tira %d volte (%d su 2000)" % [rolls, burned])
 	_check(_said(0, 0).contains("5 colpi"), "la carta lo dice: %s" % _said(0, 0))
+	_play([_full(FURETTO, ["pomodorosso", "dattilografo"]), _plain(TALPA)])
+	_check(_said(0, 0).contains("44% bruciatura"), "e quanto è probabile che bruci, tirando due volte: %s" % _said(0, 0))
+	_play([_full(FURETTO, ["ventananas", "dattilografo"]), _plain(TALPA)])
+	_check(_said(0, 0).contains("9 colpi") and _said(0, 0).count("colpi") == 1, "due frutti che moltiplicano: un numero solo, quello vero: %s" % _said(0, 0))
 
 
 func _check_fourth() -> void:
@@ -435,6 +439,9 @@ func _check_mates() -> void:
 	_play([_full(FURETTO, ["ciliegemelle", "concedro"])], "cacciatore")
 	_same(_card(0, 0), 10, "un mostro solo: niente")
 	_check(_said(0, 0).contains("nessun compagno"), "e la carta lo dice: %s" % _said(0, 0))
+	_duel._bench.seats.append(null)
+	_check(_said(0, 0).contains("al compagno +15%"), "ma con qualcuno in riserva Concedro lo aspetta: %s" % _said(0, 0))
+	_duel._bench.seats.clear()
 	_act(0, 0)
 	_same(roundi(_boss_lost()), 10, "senza errori")
 
@@ -526,6 +533,7 @@ func _check_distract() -> void:
 		_check(_duel._moves.is_opened(1, data) and not _duel._moves.is_opened(0, data), "Trottoliva: il boss è distratto per un compagno, non per lui")
 		_check((_last("preparations_changed")[0] as Array).any(func(one: DuelOpeningData) -> bool: return one == data.opening), "e si legge accanto al boss")
 		_pass_round()
+		_same((_last("preparations_changed")[0] as Array).has(data.opening), ripe, "accanto al boss c'è scritto finché vale")
 		_same(_duel._moves.is_opened(1, data), ripe, "il giro dopo%s" % (" ancora, matura" if ripe else " no"))
 
 

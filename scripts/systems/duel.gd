@@ -1086,7 +1086,7 @@ func _base_attack(free: bool) -> void:
 		_lines.spend(_actor)
 	hurt_boss(damage, _actor)
 	action_resolved.emit(_actor, 0, element, damage, _matchup(element))
-	var hits: int = mini(_stats.base_hits(_actor) * _fruits.hits(_actor), maxi(config.hits_max, _stats.base_hits(_actor)))
+	var hits: int = base_hits_of(_actor)
 	if hits > 1:
 		flurry_resolved.emit(hits, damage / hits)
 	_passives.struck(_actor, hits)
@@ -3743,6 +3743,11 @@ func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
 	if choice == 0 or _is_dig(fighter, choice):
 		return fighter.monster.primary_type
 	return _orders.element_of(fighter.moves[choice - 1], _version(fighter, choice))
+
+
+## Quanti colpi dà un suo attacco base, frutti compresi.
+func base_hits_of(i: int) -> int:
+	return mini(_stats.base_hits(i) * _fruits.hits(i), maxi(config.hits_max, _stats.base_hits(i)))
 
 
 ## Il danno dell'attacco base del mostro i adesso. luck: vedi DuelFruits.bonus.

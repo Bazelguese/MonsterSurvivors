@@ -259,6 +259,14 @@ func clear() -> void:
 		_release(_active - 1)
 
 
+## Da collegare al segnale fruits_left della Squadra: chi non c'è più porta via i colpi che aspettano
+## attorno al domatore. Quelli già partiti finiscono la loro strada.
+func on_fruits_left(monster: int) -> void:
+	for k: int in range(_active - 1, -1, -1):
+		if _shots[k].attack.source == monster and _shots[k].road.piece().kind == ShotRoad.Leg.GUARD:
+			_release(k)
+
+
 # --- Come si muovono -----------------------------------------------------------
 
 func _move(one: Shot, sim_delta: float) -> void:
@@ -476,7 +484,7 @@ func _goes_on(one: Shot) -> bool:
 ## Da collegare al segnale volley_fired della Squadra.
 func on_volley_fired(volley: Volley) -> void:
 	if volley.copies.is_empty():
-		volley.copies = volley.recipe.arrange(config.stem_lane)
+		volley.copies = volley.recipe.arrange(config.stem_lane, config.wave_most)
 	var sent: Array[Shot] = []
 	if volley.recipe.touch_growth > 0.0 and volley.whole <= 0.0:
 		volley.whole = volley.attack.damage  # il colpo cresce, i suoi acini no

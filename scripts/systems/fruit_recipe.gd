@@ -27,7 +27,7 @@ enum Maker { COUNT, PIPS, GHOST, MATE, SEED }
 class Copy:
 	## Quanto di lato, in passi, e a che posto parte (un'onda in più invece parte dopo).
 	var side: float = 0.0
-	var order: int = 0
+	var order: float = 0.0
 	## Di lato per il picciolo: anche un'onda.
 	var aside: float = 0.0
 	## Quanto è girato, in radianti, e quanto di questo è il ventaglio; leans = sta in un ventaglio, o
@@ -137,9 +137,11 @@ func _spread(layout: FruitData.Layout, numbers: FruitNumbers) -> void:
 
 
 ## Come stanno i colpi di questo attacco, il primo è quello vero: ogni frutto moltiplica quelli di
-## prima. Chi è a caso si tira qui.
-func arrange(stem_lane: float = 0.9) -> Array[Copy]:
+## prima. Chi è a caso si tira qui. order_most: il posto dell'ultima onda, al più.
+func arrange(stem_lane: float = 0.9, order_most: float = 3.0) -> Array[Copy]:
 	var all: Array[Copy] = [Copy.new()]
+	# Quante onde diverse ci sono: chi si apre a ventaglio sta tutto nella stessa.
+	var waves: int = 1
 	for more: Spread in spreads:
 		var count: int = randi_range(more.count, more.most) if more.most > 0 else more.count
 		var before: Array[Copy] = all
@@ -157,7 +159,7 @@ func arrange(stem_lane: float = 0.9) -> Array[Copy]:
 				match more.layout:
 					FruitData.Layout.SIDE:
 						copy.side += lane(k, count)
-						copy.order += k * before.size()
+						copy.order += k * waves
 					FruitData.Layout.FAN:
 						var opened: float = lane(k, count) * more.fan / maxi(count - 1, 1)
 						copy.turn += opened
@@ -170,6 +172,11 @@ func arrange(stem_lane: float = 0.9) -> Array[Copy]:
 						copy.aside += stem_lane * (1.0 if k % 2 == 1 else -1.0)
 						copy.tied_to = all.size() + (before.size() if k % 2 == 0 else -before.size())
 				all.append(copy)
+		if more.layout == FruitData.Layout.SIDE:
+			waves *= count
+	if waves - 1 > order_most:
+		for copy: Copy in all:
+			copy.order *= order_most / (waves - 1)
 	return all
 
 

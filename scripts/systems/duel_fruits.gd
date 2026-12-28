@@ -280,20 +280,23 @@ func note(i: int) -> String:
 			Duel.PIPS:
 				parts.append("%d acini" % numbers.duel_count)
 			Duel.STATE:
-				parts.append("%d%% bruciatura" % roundi(numbers.duel_amount * 100.0))
+				parts.append("%d%% bruciatura" % roundi((1.0 - pow(1.0 - numbers.duel_amount, _rolls(i))) * 100.0))
 			Duel.TOLL:
 				parts.append("chiodi %s" % amount)
 			Duel.POOL:
 				parts.append("pozza %s" % amount)
 			Duel.HITS:
-				parts.append("%d colpi" % numbers.duel_count)
+				# Un numero solo, quello vero, anche se sono più frutti a moltiplicare.
+				var told: String = "%d colpi" % duel.base_hits_of(i)
+				if not parts.has(told):
+					parts.append(told)
 			Duel.NTH_ROUND:
 				var left: int = numbers.duel_turns - duel._round % numbers.duel_turns
 				parts.append("danno x%s" % amount if left == numbers.duel_turns else "x%s fra %d giri" % [amount, left])
 			Duel.MATE_ADDS:
 				parts.append("compagno +%d" % added(i) if not _mates(i).is_empty() else ALONE)
 			Duel.MATE_BOOST:
-				if not _mates(i).is_empty():
+				if _has_next(i):
 					parts.append("al compagno %s" % ClassData.percent(numbers.duel_amount))
 				elif not parts.has(ALONE):
 					parts.append(ALONE)
@@ -322,6 +325,11 @@ func note(i: int) -> String:
 	if not promise.is_empty():
 		parts.append(promise)
 	return WORD + " · ".join(parts) if not parts.is_empty() else ""
+
+
+# Se c'è, o può entrare, un compagno che colpisca dopo di lui.
+func _has_next(i: int) -> bool:
+	return not _mates(i).is_empty() or not duel._bench.is_empty()
 
 
 # Se il suo prossimo attacco è quello buono, di uno che vale ogni tanti.
@@ -375,7 +383,7 @@ func struck(i: int, damage: int, free: bool) -> void:
 				if _is_due(i, numbers):
 					_leave(i, fruit, numbers.duel_amount).uses = numbers.duel_turns
 			Duel.MATE_BOOST:
-				if not _mates(i).is_empty() or not duel._bench.is_empty():
+				if _has_next(i):
 					_leave(i, fruit, numbers.duel_amount)
 			Duel.TIRED:
 				tally.tired_round = duel._round
@@ -462,6 +470,7 @@ func turn_began() -> void:
 	_left = _left.filter(func(one: Left) -> bool: return not one.fruit.duel in [Duel.THORNS, Duel.DISTRACT] or one.until_round >= duel._round)
 	if _left.size() != before:
 		tell()
+		duel._moves._tell_preparations()
 
 
 ## I colpi di Boomerancia tornano, i fantasmi colpiscono. Vero se se n'è visto uno.
