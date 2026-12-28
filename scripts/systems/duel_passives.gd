@@ -11,7 +11,7 @@ const Effect = PassiveData.Effect
 const ACTS_PATH: String = "res://data/config/duel_stage.tres"
 ## Le cose in campo che si possono tenere vive (Custode). Lo scudo che restituisce no:
 ## colpirebbe due volte.
-const KEPT: PackedInt32Array = [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.HEAL_LATER, DuelMoveEffect.Kind.BARRIER, DuelMoveEffect.Kind.HIT_TOLL, DuelMoveEffect.Kind.GUARD, DuelMoveEffect.Kind.PARRY_FOCUS, DuelMoveEffect.Kind.PARRY_SHOCK, DuelMoveEffect.Kind.TAMER_RIPOSTE]
+const KEPT: PackedInt32Array = [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.HEAL_LATER, DuelMoveEffect.Kind.BARRIER, DuelMoveEffect.Kind.HIT_TOLL, DuelMoveEffect.Kind.GUARD, DuelMoveEffect.Kind.PARRY_FOCUS, DuelMoveEffect.Kind.PARRY_SHOCK, DuelMoveEffect.Kind.TAMER_RIPOSTE, DuelMoveEffect.Kind.FLOOD]
 
 
 ## Quello che le passive ricordano di un mostro.
@@ -447,7 +447,9 @@ func _has_cover() -> bool:
 
 ## Vero se la cosa può durare di più di quanto è già durata.
 func can_keep(item: DuelMoves.Placed) -> bool:
-	if item.effect == null or not KEPT.has(item.kind) or item.effect.kind == DuelMoveEffect.Kind.SOAK:
+	if item.effect == null or item.effect.kind == DuelMoveEffect.Kind.SOAK or item.effect.one_attack:
+		return false
+	if not KEPT.has(item.kind) and not (item.kind == DuelMoveEffect.Kind.TRAP and item.effect.turns > 0):
 		return false
 	var keeper: int = find(Effect.KEEPER)
 	return keeper >= 0 and item.kept < roundi(maxi(item.effect.turns, 1) * (of(keeper).multiplier - 1.0))

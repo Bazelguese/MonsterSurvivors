@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/nectar_hit.tres" id="hit"]
+
+[sub_resource type="Resource" id="effect_needs_1"]
+script = ExtResource("2")
+when = 3
+text_off = "se è indebolito, un compagno fa di più"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 45
+amount = 0.3
+note = "la prossima mossa di un compagno +{nectar}%"
+needs = SubResource("effect_needs_1")
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 1
+act = 1
+text = "Un colpo leggero. Se il boss è indebolito, la prossima mossa di un compagno fa molto più danno. Lui resta indebolito."
+note = ""
+damage = 15.0
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 2

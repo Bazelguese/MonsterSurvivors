@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/flash_flood_hit.tres" id="hit"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 44
+turns = 2
+count = 3
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 1
+act = 3
+text = "Un colpo leggero, e il boss resta allagato fino alla fine del giro dopo: quando una reazione usa il segno, il segno dell'Acqua torna. Poi riposa un giro."
+note = "resta allagato per 2 giri: dopo ogni reazione il segno torna, al massimo 3 volte · poi riposa"
+damage = 15.0
+rests = true
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 5

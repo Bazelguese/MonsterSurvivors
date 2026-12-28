@@ -212,6 +212,8 @@ var _hover_tab: int = -1
 var _chosen: int = -1  # slot della tecnica in mira
 ## La fiamma di Pass the Torch (chi l'ha passata, -1 = nessuna) e chi è affilato.
 var _flame_giver: int = -1
+var _nectar_giver: int = -1
+var _nectar: float = 0.0
 var _sharp: PackedInt32Array = PackedInt32Array()
 var _paused: bool = false  # si sta scegliendo una carta o un'evoluzione
 # Il pannello appare in dissolvenza quando si apre o si cambia mostro: mentre
@@ -449,12 +451,21 @@ func tab_note(m: int) -> String:
 		notes.append("AFFILATO")
 	if _flame_giver >= 0 and m != _flame_giver and not _knocked_out.has(m):
 		notes.append("HA LA FIAMMA")
+	if _nectar > 0.0 and m != _nectar_giver and not _knocked_out.has(m):
+		notes.append("NETTARE +%d%%" % roundi(_nectar * 100.0))
 	return "  ·  ".join(notes)
 
 
 ## Da collegare al segnale flame_changed della squadra: chi ha passato la fiamma.
 func on_flame_changed(giver: int, _uses: int) -> void:
 	_flame_giver = giver
+	_refresh()
+
+
+## Da collegare al segnale nectar_changed della squadra (Nectar Theft).
+func on_nectar_changed(giver: int, bonus: float) -> void:
+	_nectar_giver = giver
+	_nectar = bonus
 	_refresh()
 
 

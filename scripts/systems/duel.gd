@@ -485,6 +485,8 @@ var _life_lost: PackedFloat32Array = PackedFloat32Array()
 ## Chi provoca nell'attacco in corso (l'effetto della mossa, o null) e se un
 ## colpo dell'attacco è andato a segno.
 var _taunt_now: DuelMoveEffect
+## Lo stesso, finito l'attacco: cosa lascia al boss lo si vede dopo l'intervento.
+var _bait_left: DuelMoveEffect
 var _landed: bool = false
 ## Regia (G2): la scena è occupata, ancora per quanto al massimo, cosa fare
 ## dopo, il risultato che aspetta (0 = nessuno, 1 = vinto, -1 = perso).
@@ -907,7 +909,7 @@ func _launch(choice: int, target: int) -> void:
 		_passives.move_launched(_actor, charged)
 		_add_charge(all_out.charge_per_technique if all_out != null else 0.0)
 	var data: DuelMoveData = _version(fighter, choice)
-	if data != null and data.weight == DuelMoveData.Weight.HEAVY:
+	if data != null and (data.weight == DuelMoveData.Weight.HEAVY or data.rests):
 		_stats.heavy_used(_actor, choice)
 		_rest[Vector2i(_actor, choice)] = _round + _stats.rest_rounds(_actor)
 	_choice = choice
@@ -1587,6 +1589,7 @@ func _end_player_turn() -> void:
 		second_mark_changed.emit(null)
 	if _mark != null and _round >= _mark_until_round:
 		_drop_mark()
+		refill_mark(false)
 	_lines.end_player_turn()
 	_states.expire_marks()
 	# L'ultima azione può aver spostato la rabbia del boss su un altro.
@@ -1946,6 +1949,19 @@ func clear_rest() -> void:
 	_rest.clear()
 
 
+## Lo stesso, per un mostro solo.
+func clear_rest_of(fighter: int) -> void:
+	_stats.clear_rest_of(fighter)
+	for key: Vector2i in _rest.keys():
+		if key.x == fighter:
+			_rest.erase(key)
+
+
+## Vero se una mossa del mostro riposa, adesso o nel prossimo giro.
+func is_tired(fighter: int) -> bool:
+	return _rest.keys().any(func(key: Vector2i) -> bool: return key.x == fighter and _rest[key] >= _round)
+
+
 func _emit_line(fighter: int) -> void:
 	var line: DuelLineData = _lines.line(fighter)
 	if line != null:
@@ -2109,6 +2125,9 @@ func _finish_attack() -> void:
 	_reactions.attack_over(_special_now)
 	if is_over():
 		return
+	_bait_left = _taunt_now
+	if not _help.has_ending():
+		_attack_leaves()
 	if config.interventions:
 		_finish_with_help()
 		return
@@ -2183,6 +2202,7 @@ func _take_on_tamer(hit: int) -> void:
 		hit_resolved.emit(hit, Defense.BLOCKED, 0)
 		return
 	var full: int = roundi(_attack.damage_per_hit * _boss_dealt_multiplier() * _moves.tamer_taken_multiplier() * _moves.guard_share(-1))
+	_moves.guard_struck(0)
 	var damage: int = _moves.absorb(full)
 	if is_over():
 		return
@@ -2340,6 +2360,7 @@ func _choose_target() -> int:
 		_moves.taunt_by = -1
 		if _targetable(taunter):
 			_taunt_now = _moves.taunt
+			_taunter = taunter
 			return taunter
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
 		return _moves.hooked_by
@@ -2376,6 +2397,7 @@ func _take_on_fighter(hit: int) -> void:
 	var share: float = _moves.guard_share(i)
 	if _taunt_now != null and _taunt_now.amount > 0.0:
 		share *= _moves.taunt_share()
+	_moves.guard_struck(i + 1)
 	var full: int = roundi(MonsterStatsConfig.damage_to_monster(_attack.damage_per_hit * _boss_dealt_multiplier() * share, _attack.type, fighter.monster.elements(), cut, chart))
 	var damage: int = _moves.absorb(full)
 	if is_over():
@@ -2671,8 +2693,12 @@ func _sweep_all(hit: int) -> bool:
 
 # Chi ha una protezione che toglie una parte del danno (Ironclad): anche lei ferma il colpo.
 func _told_guard(target: int, full: int) -> void:
-	if full > 0 and _moves.guard_share(target - 1) < 1.0:
+	if full <= 0:
+		return
+	var braced: bool = _taunt_now != null and target - 1 == _taunter and _taunt_now.amount > 0.0 and _taunt_now.amount < 1.0
+	if _moves.guard_share(target - 1) < 1.0 or braced:
 		_interlocks.stopped()
+		_moves.guard_struck(target)
 
 
 func _break_shield(target: int) -> void:
@@ -2897,6 +2923,24 @@ func turn_back(target: int, amount: float) -> void:
 	fighter_life_changed.emit(i, _life[i], _max_life[i])
 
 
+# Quello che le mosse lasciano al boss quando un attacco è finito: dopo l'intervento, che
+# deve valere quanto la sua carta aveva promesso.
+func _attack_leaves() -> void:
+	_moves.attack_over()
+	_bait_over()
+
+
+# Chi si era preso l'attacco al posto degli altri è ancora in piedi: il boss resta com'è
+# scritto nella mossa (Scapegoat).
+func _bait_over() -> void:
+	var bait: DuelMoveEffect = _bait_left
+	_bait_left = null
+	if bait != null and bait.tick_state != TypeData.ElementState.NONE and _taunter >= 0 and not is_fighter_down(_taunter) and not is_over():
+		move_struck.emit(_moves.taunt_move)
+		_states.apply(bait.tick_state, bait.tick_amount, false, 0, 0.0, _moves.taunt_power)
+		_emit_states()
+
+
 # Finiti i colpi: il miele, poi quello che fa l'intervento, poi la pausa.
 func _finish_with_help() -> void:
 	if _taunt_now != null and _taunt_now.heal > 0.0 and _taunter >= 0 and not is_fighter_down(_taunter):
@@ -2913,6 +2957,7 @@ func _settle_help() -> void:
 	_state = _State.BOSS_GAP
 	_gap_left = config.attack_gap_seconds
 	_help.settle()
+	_attack_leaves()
 
 
 # --- Attacco speciale e "nel mirino" ---
@@ -3427,6 +3472,9 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 	# Doppia traccia: con due segni la mossa li fa reagire tutti e due.
 	var other: ReactionData = _reaction_with(_second_mark, element) if is_move else null
 	if reaction == null and other == null:
+		if not is_move and _mark != null and _moves.pool() != null and _mark == _moves.pool().element:
+			# Allagato: un attacco base non lava via il segno dell'Acqua.
+			return
 		_set_mark(element, who, uses)
 		return
 	if other != null:
@@ -3435,6 +3483,7 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 		second_mark_changed.emit(null)
 		_react(other, worth, who)
 	if reaction == null:
+		refill_mark(true)
 		return
 	# Conta la coppia: chi ha lasciato il segno e chi la fa scattare.
 	var power: float = _stats.pair(_mark_power, who) * _mark_worth
@@ -3448,6 +3497,20 @@ func _mark_or_react(element: TypeData, is_move: bool, uses: int = 1, who: int = 
 	else:
 		_drop_mark()
 	_react(reaction, power, who)
+	refill_mark(true)
+
+
+## Il boss è allagato e non ha più nessun segno: torna quello della pozza. spends = una
+## reazione se l'è appena preso (la prima volta, quando si allaga, è gratis).
+func refill_mark(spends: bool) -> void:
+	var pool: DuelMoves.Placed = _moves.pool()
+	if pool == null or _mark != null or is_over():
+		return
+	if spends:
+		pool.count -= 1
+		trap_told.emit("%s: il segno torna" % pool.move.display_name)
+	_set_mark(pool.element, pool.owner)
+	_mark_power = pool.affinity
 
 
 ## Le reazioni che un colpo di elemento element di who farebbe adesso, nell'ordine:

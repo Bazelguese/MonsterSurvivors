@@ -150,7 +150,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 108", moves.size() == 108, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 116", moves.size() == 116, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]

@@ -34,6 +34,8 @@
 [ext_resource type="Resource" path="res://data/passives/atterraggio_pesante.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/imboscata.tres" id="passive_3"]
 
+[ext_resource type="Resource" path="res://data/moves/earth/mud_pack.tres" id="mix_mud_pack"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 2
@@ -169,6 +171,12 @@ move = ExtResource("mix_stampede")
 planned_name = "Stampede"
 stage = 2
 
+[sub_resource type="Resource" id="row_mud_pack"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_mud_pack")
+planned_name = "Mud Pack"
+level = 10
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -211,7 +219,7 @@ growth_main_a = 0
 growth_main_b = 4
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("row_mud_pack"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1"), SubResource("row_stampede")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")

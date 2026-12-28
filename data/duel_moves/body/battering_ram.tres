@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="DuelMoveData" format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/ram_hit.tres" id="hit"]
@@ -12,15 +13,27 @@ multiply = 0.3
 text_on = "+30%: è in salute"
 text_off = "+30% sopra i tre quarti di vita"
 
+[sub_resource type="Resource" id="needs_1"]
+script = ExtResource("2")
+when = 1
+text_off = "se è lento perde anche un colpo"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 22
+note = "il prossimo attacco perde l'ultimo colpo"
+needs = SubResource("needs_1")
+
 [resource]
 script = ExtResource("1")
 weight = 1
 role = 1
-text = "Colpo con spinta, più forte se chi lo usa è ancora in salute."
+text = "Colpo con spinta, più forte se chi lo usa è ancora in salute. Se il boss è rallentato, il suo prossimo attacco perde l'ultimo colpo."
 note = "spinta"
 damage = 26.0
 push = 1
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
 attack_only = true
 leaves_state = false
 hit_sheet = ExtResource("hit")

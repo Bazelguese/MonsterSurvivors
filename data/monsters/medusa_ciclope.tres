@@ -32,6 +32,8 @@
 [ext_resource type="Resource" path="res://data/passives/niente_sprechi.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/doppia_traccia.tres" id="passive_3"]
 
+[ext_resource type="Resource" path="res://data/moves/water/flash_flood.tres" id="mix_flash_flood"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -167,6 +169,12 @@ move = ExtResource("mix_flotsam")
 planned_name = "Flotsam"
 level = 5
 
+[sub_resource type="Resource" id="row_flash_flood"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_flash_flood")
+planned_name = "Flash Flood"
+level = 7
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -211,7 +219,7 @@ growth_main_a = 3
 growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_flotsam"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_flotsam"), SubResource("level_2"), SubResource("row_flash_flood"), SubResource("level_3"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 common_moves = ExtResource("common")

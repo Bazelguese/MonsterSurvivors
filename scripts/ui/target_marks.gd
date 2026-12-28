@@ -7,10 +7,15 @@ extends Node3D
 ## (tilt_changed) e rotazione (turn_changed), come gli sprite (regola 4).
 ## Tutto arriva dai segnali: monster_targeted di EliteAttacks e
 ## monster_positions_changed della Squadra. I segni sono pochi, creati
-## all'avvio e riusati.
+## all'avvio e riusati. Lo stesso segno, rosa, sta sui nemici che gli altri nemici attaccano
+## al posto del domatore (Scapegoat, baits_changed dell'orda).
 
 ## Quanti mostri al massimo (la squadra ne ha 3).
 const MAX_MARKS: int = 6
+## Quanti capri espiatori al massimo si segnano, e di che colore (quello della Corruzione).
+const MAX_BAITS: int = 4
+const BAIT_COLOR: Color = Color(0.93, 0.36, 0.66)
+const FALLBACK: Color = Color(0.86, 0.12, 0.42)
 ## Grandezza del disegno (pixel) e nel mondo (unità).
 const CANVAS_SIZE: Vector2i = Vector2i(128, 128)
 const WORLD_SIZE: float = 0.9
@@ -28,6 +33,7 @@ const PULSE_HZ: float = 2.5
 
 var _canvases: Array[MarkCanvas] = []
 var _quads: Array[MeshInstance3D] = []
+var _bait_quads: Array[MeshInstance3D] = []
 ## Per ogni mostro: quanti attacchi lo stanno mirando adesso.
 var _targeted: PackedInt32Array = PackedInt32Array()
 var _positions: PackedVector2Array = PackedVector2Array()
@@ -58,38 +64,45 @@ func _ready() -> void:
 	if camera_config != null:
 		_set_tilt(camera_config.tilt_degrees)
 	for k: int in MAX_MARKS:
-		var viewport: SubViewport = SubViewport.new()
-		viewport.size = CANVAS_SIZE
-		viewport.transparent_bg = true
-		viewport.disable_3d = true
-		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
-		add_child(viewport)
-		var canvas: MarkCanvas = MarkCanvas.new()
-		canvas.size = Vector2(CANVAS_SIZE)
-		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if elite_config != null:
-			canvas.color = elite_config.telegraph_color
-		viewport.add_child(canvas)
-		var quad: MeshInstance3D = MeshInstance3D.new()
-		var mesh: QuadMesh = QuadMesh.new()
-		mesh.size = Vector2(WORLD_SIZE, WORLD_SIZE)
-		quad.mesh = mesh
-		quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var material: StandardMaterial3D = StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.no_depth_test = true
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.render_priority = 10
-		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-		material.albedo_texture = viewport.get_texture()
-		quad.material_override = material
-		quad.visible = false
-		add_child(quad)
-		_canvases.append(canvas)
-		_quads.append(quad)
+		_quads.append(_make(elite_config.telegraph_color if elite_config != null else FALLBACK))
+		_canvases.append(_quads[k].get_meta(&"canvas"))
+	for k: int in MAX_BAITS:
+		_bait_quads.append(_make(BAIT_COLOR))
 	_targeted.resize(MAX_MARKS)
 	_targeted.fill(0)
+
+
+# Un segno di colore color: il quad, che si ricorda il suo disegno.
+func _make(color: Color) -> MeshInstance3D:
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = CANVAS_SIZE
+	viewport.transparent_bg = true
+	viewport.disable_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	add_child(viewport)
+	var canvas: MarkCanvas = MarkCanvas.new()
+	canvas.size = Vector2(CANVAS_SIZE)
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.color = color
+	viewport.add_child(canvas)
+	var quad: MeshInstance3D = MeshInstance3D.new()
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = Vector2(WORLD_SIZE, WORLD_SIZE)
+	quad.mesh = mesh
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.render_priority = 10
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	material.albedo_texture = viewport.get_texture()
+	quad.material_override = material
+	quad.visible = false
+	add_child(quad)
+	quad.set_meta(&"canvas", canvas)
+	return quad
 
 
 func _process(delta: float) -> void:
@@ -99,6 +112,19 @@ func _process(delta: float) -> void:
 			_canvases[k].pulse = _pulse
 			_canvases[k].queue_redraw()
 			_place(k)
+	for quad: MeshInstance3D in _bait_quads:
+		if quad.visible:
+			var canvas: MarkCanvas = quad.get_meta(&"canvas")
+			canvas.pulse = _pulse
+			canvas.queue_redraw()
+
+
+## Da collegare al segnale baits_changed dell'orda: dove sono i capri espiatori adesso.
+func on_baits_changed(spots: PackedVector2Array) -> void:
+	for k: int in _bait_quads.size():
+		_bait_quads[k].visible = k < spots.size()
+		if k < spots.size():
+			_stand(_bait_quads[k], spots[k])
 
 
 ## Da collegare al segnale monster_targeted di EliteAttacks.
@@ -170,9 +196,13 @@ func _place_all() -> void:
 func _place(k: int) -> void:
 	if k >= _positions.size():
 		return
-	var feet: Vector3 = TerrainData.ground(terrain, _positions[k])
+	_stand(_quads[k], _positions[k])
+
+
+func _stand(quad: MeshInstance3D, at: Vector2) -> void:
+	var feet: Vector3 = TerrainData.ground(terrain, at)
 	var lift: float = HEIGHT + BOB * sin(_pulse * TAU * PULSE_HZ * 0.5)
-	_quads[k].transform = Transform3D(_basis, feet + _basis.y * lift)
+	quad.transform = Transform3D(_basis, feet + _basis.y * lift)
 
 
 func _set_tilt(tilt_degrees: float) -> void:

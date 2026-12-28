@@ -52,6 +52,8 @@ class Plan:
 	## Gli incastri con gli stati del boss, e quanto valgono le cure.
 	var locks: Array[InterlockData] = []
 	var heal: float = 1.0
+	## Vita in più oltre a quella scritta, per quello che la cura si prende (le cariche).
+	var heal_more: float = 0.0
 	## Come lascia il boss per il turno dopo (null = niente).
 	var opening: DuelOpeningData
 
@@ -356,6 +358,8 @@ func plan_of(fighter: int, choice: int) -> Plan:
 					made.fading += _firm(duel.config.hold_on_tamer_cut, made)
 				else:
 					made.holds = true
+			Kind.HEAL:
+				made.heal_more += amount - part.amount
 			Kind.SPLIT:
 				made.split = 0.0 if special or duel._blows.shields_all() else amount
 			Kind.THORNS:
@@ -625,7 +629,7 @@ func predict(made: Plan) -> Outcome:
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.HEAL or part.kind == Kind.TURN_BACK:
 			for target: int in _healed(part, made):
-				var amount: float = _max_of(target) * part.amount * made.affinity * made.heal * (_spread() if part.who == Who.TARGET else 1.0) if part.kind == Kind.HEAL else float(out.losses.get(target, 0)) * minf(part.amount * made.affinity * made.heal, 1.0)
+				var amount: float = _max_of(target) * (part.amount + made.heal_more) * made.affinity * made.heal * (_spread() if part.who == Who.TARGET else 1.0) if part.kind == Kind.HEAL else float(out.losses.get(target, 0)) * minf(part.amount * made.affinity * made.heal, 1.0)
 				var revived: bool = part.kind == Kind.TURN_BACK and out.falls.has(target) and target > 0 and _others_stand(target - 1)
 				if revived:
 					out.falls.remove_at(out.falls.find(target))
@@ -981,8 +985,10 @@ func _finish(part: DuelInterventionPart, made: Plan) -> void:
 				for target: int in helped():
 					give_soak(target, part.amount * made.affinity * made.factor * _spread())
 		Kind.HEAL:
+			if part.bonus != null and part.bonus.consumes:
+				moves.states.consume(DuelMoves.STATE_OF.get(part.bonus.when, 0))
 			for target: int in _healed(part, made):
-				duel.heal_target(target, part.amount * made.affinity * made.heal * made.factor * (_spread() if part.who == Who.TARGET else 1.0), false, made.fighter)
+				duel.heal_target(target, (part.amount + made.heal_more) * made.affinity * made.heal * made.factor * (_spread() if part.who == Who.TARGET else 1.0), false, made.fighter)
 		Kind.TURN_BACK:
 			for target: int in _healed(part, made):
 				duel.turn_back(target, (_lives_at_start[target] - _life_of(target)) * minf(minf(part.amount * made.affinity * made.heal, 1.0) * made.factor, 1.0))

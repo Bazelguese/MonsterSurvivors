@@ -307,7 +307,7 @@ func on_monster_shielded(monster: int, share: float, seconds: float, part: float
 	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
 		return
 	var amount: float = _max_life[monster] * share if share > 0.0 else INF
-	if _shield[monster] > amount or (_shield[monster] == amount and _shield_part[monster] > part):
+	if _shield[monster] > amount or (_shield[monster] == amount and _shield_part[monster] > part + 0.001):
 		return
 	_shield_part[monster] = clampf(part, 0.0, 1.0)
 	_shield_hits[monster] = hits

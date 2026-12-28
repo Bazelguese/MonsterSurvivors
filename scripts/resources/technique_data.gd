@@ -1083,15 +1083,19 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var sharpen_self: bool = false
 ## Raccoglie qualcosa da chi colpisce: chi è già a terra (Stampede), chi sta sopra una
 ## cosa della squadra (Taproot), chi è corrotto, che smette di esserlo (Bloodletting).
+## chi è indebolito, che lo resta (Nectar Theft), chi ha l'armatura rotta (Shrapnel).
 ## Ognuno vale reap_each, fino a reap_max per lancio.
-enum Reap { NONE, FALLEN, OVER_THINGS, CORRUPTED }
+enum Reap { NONE, FALLEN, OVER_THINGS, CORRUPTED, WEAKENED, ARMOR_BROKEN }
 @export var reaps: Reap = Reap.NONE
 @export var reap_each: float = 0.0
 @export var reap_max: float = 0.0
 ## Cosa ne fa. HASTE: tanta corsa e velocità d'attacco in più per duration secondi, a
 ## tutti (domatore compreso) o ai mostri. HEAL: tanta vita massima a chi sta peggio, al
 ## domatore, o al mostro ferito peggio.
-enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER }
+## NEXT_STRONGER: la prossima mossa di un altro mostro che ferisce vale tanto di più.
+## FASTER_FOCUS: per duration secondi il Focus torna più in fretta di tanto. SPLINTERS: da
+## ognuno cade un mucchio di schegge (shed_*); SPLINTERS_FLY: volano subito sui vicini.
+enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER, NEXT_STRONGER, FASTER_FOCUS, SPLINTERS, SPLINTERS_FLY }
 @export var reap_gift: ReapGift = ReapGift.HASTE_ALL
 ## Live Wire: l'area che resta non ferisce e non segna: a chi ci passa lascia lo stato,
 ## una volta sola a testa.
@@ -1106,6 +1110,60 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER 
 @export var swaps_out: bool = false
 @export var swap_boost: float = 0.0
 @export var swap_recharge_times: float = 1.0
+## Le schegge di Shrapnel: quanto restano, quanto è largo un mucchio, quanto feriscono
+## per ogni unità di strada fatta lì sopra (o in un colpo solo, se volano) e come si vedono.
+@export var shed_seconds: float = 0.0
+@export var shed_radius: float = 0.0
+@export var shed_damage: float = 0.0
+@export var shed_sheet: VfxSheet
+## Non manda mai a terra nessuno, nemmeno chi è debole o sbilanciato.
+@export var never_fells: bool = false
+## KNOCKBACK che tira (pull_in): chi arriva si ferma a tanto da chi lo tira, senza
+## passargli attraverso (0 = fa tutta la strada).
+@export var pull_gap: float = 0.0
+## Flash Flood: l'area che resta rimette il suo segno a chi ci sta sopra, anche dopo una
+## reazione: per tante reazioni a testa (0 = no). Non ferisce. pool_learns: prende
+## l'elemento dell'ultima mossa che la tocca.
+@export var refills_mark: int = 0
+@export var pool_learns: bool = false
+## Mud Pack, Crosswind (SHIELD): chi dà un colpo che lo scudo ferma resta con lo stato
+## dell'elemento della mossa, e con lui chi è entro answer_radius da chi lo porta.
+@export var answers_state: bool = false
+@export var answer_radius: float = 0.0
+## SHIELD: a tutti i mostri in campo invece che a uno.
+@export var guards_squad: bool = false
+## Jump Start: prende la carica dei nemici carichi entro takes_radius da chi la lancia
+## (con takes_mates anche le scintille dei compagni). Ognuna dà tanta vita in più a chi si
+## cura, fino a takes_max; da quickens_from in su le mosse di chi si cura sono pronte
+## quickens secondi prima.
+@export var takes_charge: float = 0.0
+@export var takes_max: float = 0.0
+@export var takes_radius: float = 0.0
+@export var takes_mates: bool = false
+@export var quickens: float = 0.0
+@export var quickens_from: int = 3
+## Scapegoat: per tanti secondi i nemici entro bait_radius attaccano lui invece del
+## domatore; se cade restano fermi bait_pause secondi. bait_pair: anche il nemico più
+## vicino a lui. Un élite non attira nessuno.
+@export var bait_seconds: float = 0.0
+@export var bait_radius: float = 0.0
+@export var bait_pause: float = 0.0
+@export var bait_pair: bool = false
+
+@export_group("Il caso speciale che fa qualcosa")
+## Chomp: se il nemico aveva lo stato del suo elemento glielo toglie, e per tanti secondi
+## lo lasciano gli attacchi base del mostro (0 = no).
+@export var chews_seconds: float = 0.0
+## Boulder Toss: se proprio nel mezzo c'è uno sbilanciato il masso rotola avanti e colpisce
+## anche il nemico dopo, entro tante unità.
+@export var rolls_on: float = 0.0
+## Coup de Grâce: le soglie se il nemico è indebolito (0 = le solite).
+@export var execute_weakened: float = 0.0
+@export var execute_elite_weakened: float = 0.0
+## Battering Ram: chi è rallentato non si scansa, va con lui fino in fondo alla corsa.
+@export var drags_slowed: bool = false
+## Eye Beam: gli stati del primo nemico della fila passano anche all'ultimo.
+@export var ferries_states: bool = false
 
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
@@ -1213,6 +1271,16 @@ func sharpens() -> bool:
 ## farebbe adesso).
 func spends_reserve() -> bool:
 	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
+
+
+## Se quello che lascia dura di più con l'Affinità di chi la lancia.
+func lasts_with_affinity() -> bool:
+	return sharpens() or refills_mark > 0
+
+
+## Se il suo colpo ha una regola in più da portare all'orda (AttackInfo.twist).
+func twists() -> bool:
+	return pull_gap > 0.0 or bait_seconds > 0.0 or chews_seconds > 0.0 or rolls_on > 0.0 or drags_slowed or ferries_states
 
 
 func has_skeleton(skeleton: Skeleton) -> bool:

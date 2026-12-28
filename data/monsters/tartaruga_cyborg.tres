@@ -34,6 +34,8 @@
 [ext_resource type="Resource" path="res://data/passives/provocatore.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/ne_vado_ghiotto.tres" id="passive_3"]
 
+[ext_resource type="Resource" path="res://data/moves/metal/shrapnel.tres" id="mix_shrapnel"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -177,6 +179,12 @@ move = ExtResource("mix_whetstone")
 planned_name = "Whetstone"
 level = 5
 
+[sub_resource type="Resource" id="row_shrapnel"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_shrapnel")
+planned_name = "Shrapnel"
+level = 7
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -214,7 +222,7 @@ growth_main_a = 0
 growth_main_b = 3
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_5"), SubResource("row_whetstone"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_5"), SubResource("row_whetstone"), SubResource("level_2"), SubResource("row_shrapnel"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1")])
 common_moves = ExtResource("common")

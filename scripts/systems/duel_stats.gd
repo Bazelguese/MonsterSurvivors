@@ -153,6 +153,13 @@ func clear_rest() -> void:
 	_heavy.clear()
 
 
+## Lo stesso, solo per un mostro.
+func clear_rest_of(fighter: int) -> void:
+	for key: Vector2i in _heavy.keys():
+		if key.x == fighter:
+			_heavy.erase(key)
+
+
 # --- Area ---
 
 ## Quante tacche di Squilibrio fa una mossa sulla debolezza, o una spinta.

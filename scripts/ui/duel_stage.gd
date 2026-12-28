@@ -2442,7 +2442,11 @@ func show_move(fighter: int, choice: int) -> void:
 		# Solo il disegno: la mossa vera resta com'è.
 		move = move.duplicate() as TechniqueData
 		move.radius = _numbers.area_radius_max
-	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
+	if act == DuelMoveData.Act.SUPPORT and move.shape == TechniqueData.Shape.CIRCLE and _acts.wearer() >= 0:
+		# Scapegoat: nella partita segna un nemico, qui il compagno che prenderà la colpa.
+		var blamed: DuelFigure = figure_of(_acts.wearer())
+		area_shown.emit(TechniqueData.Shape.CIRCLE, _flat(blamed.home), _flat(blamed.home), blamed.side * _numbers.worn_share, move.type.color, move.vfx, move.vfx_sheet)
+	elif move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
 		# Le catene non hanno mira: nella partita partono dal primo nemico.
 		technique_shown.emit(fighter, move, origin, target, target)
 	elif _acts.wearer() >= 0 and (move.effect == TechniqueData.Effect.SHIELD or move.effect == TechniqueData.Effect.HEAL_AND_SCALD):
