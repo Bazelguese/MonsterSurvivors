@@ -5,6 +5,10 @@ extends Resource
 @export var shots: Array[ZonesShot] = []
 ## Dove esce il boss, verso il varco: è alle spalle del domatore.
 @export var boss_ahead: float = 5.6
+## Da che parte guarda quando la scena è finita (gradi: 180 = verso il fondo, dove sta il domatore).
+@export var boss_facing: float = 180.0
+## E da che parte guarda la telecamera quando si ricomincia a giocare: verso di lui (0 = verso il varco).
+@export var leaves_heading: float = 0.0
 ## Con quale mano dà l'ordine e colpisce, e quanto ci mette a calare.
 @export var hand: String = "L"
 @export var slam_seconds: float = 0.55
@@ -17,6 +21,8 @@ extends Resource
 @export var leaves_seconds: float = 0.9
 @export var hush_seconds: float = 1.2
 @export var music_back_seconds: float = 0.5
+## La musica torna col nome, non col colpo.
+@export var music_at_name: bool = false
 ## Da che secondo si può saltare, e quando compare la scritta.
 @export var skip_from: float = 0.4
 @export var skip_text_at: float = 1.2
@@ -26,6 +32,8 @@ extends Resource
 @export var hand_sound: SoundData
 @export var plant_sound: SoundData
 @export var slam_sound: SoundData
+## Un mostro gli prende la mano.
+@export var parry_sound: SoundData
 
 @export_group("Sciarpa nella terra")
 @export var scarf_tall: float = 1.35

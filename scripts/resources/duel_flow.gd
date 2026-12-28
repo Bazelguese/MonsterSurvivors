@@ -25,6 +25,8 @@ const CURVE_STEPS: int = 16
 @export var leap_up: float = 0.5
 ## E quanto di più, rispetto ai suoi colpi (blow_up del corpo), per un boss dal volto alto.
 @export_range(0.0, 1.0, 0.05) var tall_up: float = 0.45
+## Chi posa qualcosa a terra resta davanti alla camera: per lui si alza solo di tanto.
+@export_range(0.0, 1.0, 0.05) var tall_place: float = 0.25
 ## L'attacco base, più corto, gira solo di questa parte.
 @export_range(0.0, 1.0, 0.05) var base_turn: float = 0.5
 ## Il colpo buono: il mondo rallenta per tanti secondi, a questo passo, e intanto la
@@ -38,6 +40,13 @@ const CURVE_STEPS: int = 16
 ## Quanto più da lontano e più in alto guarda, perché il volto del boss resti sotto la sua barra.
 @export var orbit_room: float = 1.18
 @export var orbit_up: float = 0.45
+
+## Chi si carica si vede da vicino, col boss dietro: la camera si abbassa, al più di tanti gradi, finché gli
+## occhi del boss stanno sotto questa parte dello schermo (se no dietro c'è un corpo senza testa).
+@export_range(0.0, 0.3, 0.01) var face_top: float = 0.07
+@export var face_tilt: float = 11.0
+## Con le bande nere (CHIUDE!, All-Out) ancora più giù: ne coprono tanta parte.
+@export_range(0.0, 0.2, 0.01) var face_bands: float = 0.08
 
 @export_group("La scelta")
 @export var choice_seconds: float = 0.75

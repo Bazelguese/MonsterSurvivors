@@ -16,7 +16,7 @@ SPINE = [
     ("flapB", "hips", (0, -2.42, -.78), (0, -1.12, -3.06)),
 ]
 SIDES = [
-    ("arm", "chest", (.48, -1.36, -.42), (.30, -1.08, -1.40)), ("fore", "arm", (.70, -2.10, -.38), (.485, -1.80, -1.70)), ("hand", "fore", (.69, -2.88, -.03), (.455, -2.55, -1.47)),
+    ("clav", "chest", (.12, -1.24, -.46), (.10, -1.00, -1.50)), ("arm", "clav", (.48, -1.36, -.42), (.30, -1.08, -1.40)), ("fore", "arm", (.70, -2.10, -.38), (.485, -1.80, -1.70)), ("hand", "fore", (.69, -2.88, -.03), (.455, -2.55, -1.47)),
     ("fingers", "hand", None, None), ("tips", "fingers", None, None), ("thumb", "hand", None, None),
     ("thigh", "hips", (.16, -2.40, -.56), (.17, -1.18, -2.78)), ("shin", "thigh", (.235, -3.10, -.20), (.30, -1.82, -2.38)), ("hock", "shin", (.21, -3.52, -.80), (.245, -2.13, -3.05)), ("foot", "hock", (.22, -4.095, -.60), (.25, -2.695, -2.88)),
     ("flapF", "hips", (.30, -2.44, -.36), (.36, -1.30, -2.10)), ("flapS", "hips", (.38, -2.44, -.62), (.36, -1.30, -2.66)),
@@ -247,6 +247,8 @@ def cloth_skin(form, clay, at, bones, pose, legs):
     for name, share in shares.items():
         flap[:, bones.index(name)] = share / total
     low = low * (sum(shares.values()) > 1e-5)
+    if up:
+        shoulders(s, at, bones)
     coat = group == "coat"
     if not up:      # sotto l'ascella la stoffa cede piano: a quattro zampe il braccio tira molto
         s.smooth(4)
@@ -277,6 +279,20 @@ def cloth_skin(form, clay, at, bones, pose, legs):
     s.toward("scarf1", np.where(scarf, step(-y, .84, .98) if up else step(-y, .74, .92) * step(-x, .12, .22), 0.))
     s.toward("scarf2", np.where(scarf, step(-y, 1.05, 1.25) if up else step(-y, 1.0, 1.2) * step(-x, .12, .22), 0.))
     return s
+
+
+def shoulders(s, at, bones):
+    """La spalla della giacca va con la scapola: sta fra il busto e il braccio, e così il braccio alzato non la strizza."""
+    for q in "LR":
+        arm, fore = at["arm" + q], at["fore" + q]
+        clav, upper, chest = (bones.index(n) for n in ("clav" + q, "arm" + q, "chest"))
+        along = (s.p - arm) @ unit(fore - arm)
+        gone = s.w[:, upper] * (1 - step(along, -.12, .34))
+        near = (1 - step(np.linalg.norm(s.p - arm, axis=1), .14, .46)) * step(s.p[:, 0] * np.sign(arm[0]), .10, .34)
+        lent = s.w[:, chest] * near * .75
+        s.w[:, upper] -= gone
+        s.w[:, chest] -= lent
+        s.w[:, clav] += gone + lent
 
 
 def limbs_skin(form, clay, at, bones, pose):

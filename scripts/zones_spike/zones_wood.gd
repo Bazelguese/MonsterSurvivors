@@ -70,6 +70,15 @@ func _plant_banners() -> void:
 	pass
 
 
+# L'Albero padre no: è troppo grande e antico, non brucia e non si infesta.
+func _changing() -> Array[ShaderMaterial]:
+	return land.grounds() + growth.sick_materials()
+
+
+func _grounds_shown() -> Array[ShaderMaterial]:
+	return land.grounds()
+
+
 func on_light_changed(look: ZonesHourData) -> void:
 	super(look)
 	var wild: WildsHourData = look as WildsHourData

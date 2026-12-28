@@ -166,7 +166,7 @@ func shown() -> String:
 func line() -> String:
 	match _phase:
 		ZonesGiant.Phase.RISING:
-			return "La terra trema: esci dal cerchio!"
+			return config.boss.body.rise_warning if config.boss.body != null else "La terra trema: esci dal cerchio!"
 		ZonesGiant.Phase.DOZING:
 			return "È intontito: colpiscilo con le mosse!"
 		ZonesGiant.Phase.RAGING:

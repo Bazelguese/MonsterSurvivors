@@ -1,66 +1,10 @@
 [gd_resource type="Resource" script_class="BossRuleData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/boss_rule_data.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="2"]
-
-[sub_resource type="Resource" id="near_one"]
-script = ExtResource("2")
-display_name = "manata"
-damage_per_hit = 14.0
-hit_delays = PackedFloat32Array(1.0)
-ring_seconds = 0.7
-tints_hand = true
-
-[sub_resource type="Resource" id="near_many"]
-script = ExtResource("2")
-display_name = "tre morsi"
-damage_per_hit = 5.0
-hit_delays = PackedFloat32Array(0.9, 0.5, 0.5)
-ring_seconds = 0.5
-gesture = 2
-tints_hand = true
-
-[sub_resource type="Resource" id="near_all"]
-script = ExtResource("2")
-display_name = "artigliata su tutti"
-damage_per_hit = 14.0
-hit_delays = PackedFloat32Array(1.0)
-ring_seconds = 0.7
-gesture = 1
-tints_hand = true
-
-[sub_resource type="Resource" id="far_one"]
-script = ExtResource("2")
-display_name = "un colpo da lontano"
-damage_per_hit = 14.0
-hit_delays = PackedFloat32Array(1.0)
-ring_seconds = 0.7
-gesture = 3
-
-[sub_resource type="Resource" id="far_many"]
-script = ExtResource("2")
-display_name = "tre colpi da lontano"
-damage_per_hit = 5.0
-hit_delays = PackedFloat32Array(0.9, 0.45, 0.45)
-ring_seconds = 0.7
-gesture = 3
-
-[sub_resource type="Resource" id="far_all"]
-script = ExtResource("2")
-display_name = "da lontano, su tutti"
-damage_per_hit = 14.0
-hit_delays = PackedFloat32Array(1.1)
-ring_seconds = 0.8
-gesture = 3
-takes_all = true
 
 [resource]
 script = ExtResource("1")
 kind = 3
-display_name = "Ti imita"
-text = "il primo attacco del turno copia la tua ultima mossa: elemento e forma. Sotto metà vita va contro l'ultimo mostro che ha agito."
-count = 1
-amount = 1.0
-echoes = Array[ExtResource("2")]([SubResource("near_one"), SubResource("near_many"), SubResource("near_all"), SubResource("far_one"), SubResource("far_many"), SubResource("far_all")])
-area_gestures = PackedInt32Array(5, 6, 8, 9, 11)
-near_gestures = PackedInt32Array(1, 2, 3, 7)
+display_name = "Il buio"
+text = "un giro sì e uno no attacca al buio: guarda su chi si ferma, e copri lui."
+count = 2

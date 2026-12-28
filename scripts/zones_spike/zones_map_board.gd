@@ -277,11 +277,17 @@ func _place_names() -> void:
 	ZonesMapNames.place(_tags, solid, SHEET, CONFIG.name_gap)
 
 
+## Dove sta il nome del quarto, dal centro (0) al bordo della mappa (1), e dove se lì c'è la tana.
+const NAME_OUT: Vector2 = Vector2(0.77, 0.925)
+const NAME_IN: float = 0.25
+
+
 # Lungo il bordo di fuori del quarto, dalla parte dove non c'è la tana: lì sta il suo nome.
 func _corner_of(quarter: ZonesQuarterData) -> Vector2:
-	var side: Vector2 = quarter.area.get_center().sign()
-	var out: Vector2 = side * Vector2(185.0, 222.0)
-	var inner: Vector2 = side * Vector2(60.0, 222.0)
+	var middle: Vector2 = quarter.edge.get_center()
+	var way: Vector2 = (quarter.area.get_center() - middle).sign() * quarter.edge.size * 0.5
+	var out: Vector2 = middle + way * NAME_OUT
+	var inner: Vector2 = middle + way * Vector2(NAME_IN, NAME_OUT.y)
 	return _seen(_book.data.ground(out if out.distance_to(_s.config.lair) >= inner.distance_to(_s.config.lair) else inner))
 
 
