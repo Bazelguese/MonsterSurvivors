@@ -1079,8 +1079,10 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			torch = _place(effect, fighter, choice)
 			torch.count += _more_moves(launch)
 		Kind.HONE:
-			set_honed(target - 1, true)
-			honed[target - 1] = 1 + _more_moves(launch)
+			# Senza un compagno in piedi il colpo parte lo stesso, e nessuno si affila.
+			if target > 0:
+				set_honed(target - 1, true)
+				honed[target - 1] = 1 + _more_moves(launch)
 		Kind.GIVE_ACTION:
 			if _was_down and not action_given and duel.config.counts_actions():
 				action_given = true

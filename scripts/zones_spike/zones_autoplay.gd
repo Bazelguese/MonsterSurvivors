@@ -486,7 +486,9 @@ func _walk(delta: float, can_move: bool) -> void:
 			if _tricks.can_ring() and _bell_wait <= 0.0:
 				_bell_wait = 1.0
 				_tap(KEY_E)
-	_errand = _wanted_errand() if _with_errands and _war._inside < 0 else -1
+	# Prima la prima creatura: tutto il resto, e la sella, aspettano.
+	var followed: ZonesFirst.Track = _followed()
+	_errand = _wanted_errand() if _with_errands and _war._inside < 0 and followed == null else -1
 	if _errand >= 0:
 		goal = _errands.spots()[_errand]
 		var far: float = _tamer_pos.distance_to(goal)
@@ -507,7 +509,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				_mount_wait = MOUNT_EVERY
 				_tap(KEY_1)
 	var chased: ZonesWar.March = _chased()
-	if _war._inside < 0 and chased != null:
+	if _war._inside < 0 and chased != null and followed == null:
 		# Va dove saranno quando li raggiunge.
 		goal = chased.center
 		if not chased.waiting:
@@ -544,7 +546,7 @@ func _walk(delta: float, can_move: bool) -> void:
 		if $Main/ZonesLair._prompt and _lair_wait <= 0.0:
 			_lair_wait = 1.0
 			_tap(KEY_E)
-	if _with_events and _events.current() != null:
+	if _with_events and _events.current() != null and followed == null:
 		goal = _event_goal(goal, delta)
 	if _giant.is_fighting():
 		# Gli gira attorno; esce dall'area, e non torna sotto la zampa.
@@ -554,7 +556,6 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _giant_escape()
 		elif _giant.is_open():
 			goal = _tamer_pos
-	var followed: ZonesFirst.Track = _followed()
 	if followed != null:
 		goal = followed.at
 		var gap: float = _tamer_pos.distance_to(goal)
