@@ -908,7 +908,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 Una pozza d’acqua calda. Finché gli alleati ci stanno dentro, recuperano vita un po’ alla volta, tutti insieme.
 
-In italiano: Fonte termale. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 4. È un Cura: ridà la vita persa.
+In italiano: Fonte termale. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 4. È una Cura: ridà la vita persa.
 
 ### Quando usarla
 
@@ -1058,7 +1058,7 @@ Nel duello cura e basta: non rialza chi è a terra. Per quello ci sono Lecca fer
 
 L’acqua ricorda com’eravate un momento fa. Domatore e mostri recuperano la vita appena persa. Si usa anche in difesa.
 
-In italiano: Riflusso. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È un Cura: ridà la vita persa.
+In italiano: Riflusso. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È una Cura: ridà la vita persa.
 
 ### Quando usarla
 

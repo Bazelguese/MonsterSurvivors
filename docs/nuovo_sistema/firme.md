@@ -4992,7 +4992,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 Le branchie si aprono e un’onda si allarga dal domatore. Lo cura, tanto più quante branchie mancano all’axolotl, e poi ricrescono tutte. I nemici attorno rallentano. Nessun danno. Si usa anche in difesa.
 
-In italiano: Marea delle branchie. È una Mossa firma: ce l’ha solo l’axolotl, dallo stadio 2. È un Cura e un Disturbo insieme, quindi è mista: ridà la vita persa e lascia uno stato che continua a lavorare.
+In italiano: Marea delle branchie. È una Mossa firma: ce l’ha solo l’axolotl, dallo stadio 2. È una Cura e un Disturbo insieme, quindi è mista: ridà la vita persa e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -5618,7 +5618,7 @@ Uno stato vale chiunque l’abbia messo: vedi Regole uguali per tutte le mosse.
 
 La cresta sboccia, e da ogni mucchietto di cenere spunta un fiore. Chi dei tuoi ci passa sopra lo coglie e recupera vita. I nemici vicini ai fiori si indeboliscono. Nessun danno. Si usa anche in difesa.
 
-In italiano: Piena fioritura. È una Mossa firma: ce l’ha solo l’upupa, dallo stadio 3. È un Cura e un Disturbo insieme, quindi è mista: ridà la vita persa e lascia uno stato che continua a lavorare.
+In italiano: Piena fioritura. È una Mossa firma: ce l’ha solo l’upupa, dallo stadio 3. È una Cura e un Disturbo insieme, quindi è mista: ridà la vita persa e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 

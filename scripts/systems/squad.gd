@@ -205,6 +205,8 @@ signal technique_empowered(slot: int, damage_multiplier: float)
 ## che era carica per charge (0 = vuota, 1 = piena): più era carica, più è
 ## forte (Blow a Fuse, DISCHARGE). Arriva appena prima di technique_launched.
 signal technique_battery_drained(slot: int, charge: float)
+## Un incastro della Squadra è scattato: i corrotti battuti allungano i potenziamenti.
+signal interlock_worked(state: TypeData.ElementState, positions: PackedVector2Array)
 ## Un potenziamento a tempo (Slancio, Frenesia d'ali, Scintilla a tutti,
 ## Carica condivisa, Occhio della tempesta) è cambiato: la statistica stat del
 ## mostro monster ora vale multiplier volte tanto (1 = finito).
@@ -405,6 +407,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var stats_config: MonsterStatsConfig
 ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
 @export var links_config: LinksConfig
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks_config: InterlockConfig
 
 var _silhouettes_shown: bool = true
 var _views: Array[Node3D] = []
@@ -442,6 +446,8 @@ var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì):
 var _latch_left: PackedFloat32Array = PackedFloat32Array()
 var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
+# Quanto i corrotti battuti hanno già allungato il potenziamento di ogni mossa.
+var _harvested: Dictionary[TechniqueData, float] = {}
 ## Secondi di gioco dall'ultimo colpo preso dal domatore (Riposte).
 var _since_tamer_hit: float = INF
 ## Dove sono i nemici terrorizzati (Ravage).
@@ -2210,7 +2216,7 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 
 ## Da collegare al segnale enemies_defeated_by dell'orda. La fame (tasso):
 ## ogni nemico che sbrana col suo attacco base la fa calare.
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
 	# Colpo singolo forte, Finale (passo M20): se il colpo di una mossa lanciata
@@ -2224,6 +2230,8 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		if slot != -1 and _cooldown_left[slot] > 0.0:
 			_cooldown_left[slot] *= killer.kill_recharge
 			technique_cooldowns_changed.emit(_cooldown_left)
+	if interlocks_config != null and corrupted.has(1):
+		_harvest(corrupted, kinds, positions)
 	for k: int in sources.size():
 		if sources[k] < 0 or sources[k] >= monsters.size():
 			continue
@@ -2233,6 +2241,46 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		var data: MonsterData = monsters[sources[k]]
 		if data.hunger_max > 0.0 and data.hunger_per_kill > 0.0 and techniques[k] == null and causes[k] == Horde.KILL_HIT:
 			_set_hunger(sources[k], _hunger[sources[k]] - data.hunger_per_kill)
+
+
+# Incastro (corrotto e Potenziamento): ogni corrotto battuto allunga i potenziamenti della
+# squadra, ognuno fino a un massimo per lancio.
+func _harvest(corrupted: PackedByteArray, kinds: Array[EnemyData], positions: PackedVector2Array) -> void:
+	var seconds: float = 0.0
+	var spots: PackedVector2Array = PackedVector2Array()
+	for k: int in corrupted.size():
+		if corrupted[k] == 1:
+			seconds += interlocks_config.harvest_seconds * (0.5 if kinds[k] != null and kinds[k].stagger_hits > 0 else 1.0)
+			spots.append(positions[k])
+	var given: Dictionary[TechniqueData, float] = {}
+	for boost: Array in _boosts:
+		var slot: int = boost[1]
+		if slot >= 0 and slot < _techniques.size() and is_finite(boost[4] as float):
+			boost[4] += _harvest_for(_techniques[slot], seconds, given)
+	for technique: TechniqueData in _techniques:
+		if technique.effect == TechniqueData.Effect.HEARTBEAT_RUSH:
+			for m: int in _heartbeat_hold.size():
+				if _heartbeat_hold[m] > 0.0:
+					_heartbeat_hold[m] += _harvest_for(technique, seconds, given)
+		elif technique.overclock_count > 0 and _overclock_left > 0.0:
+			_overclock_left += _harvest_for(technique, seconds, given)
+		elif technique.sharpens():
+			_mixed.lengthen(_harvest_for(technique, seconds, given))
+	for technique: TechniqueData in given:
+		_harvested[technique] = _harvested.get(technique, 0.0) + given[technique]
+	if not given.is_empty():
+		interlock_worked.emit(TypeData.ElementState.CORRUPTED, spots)
+
+
+# Di quanto si allunga adesso quello che ha dato la mossa: lo stesso per tutti quelli che ce
+# l'hanno (given lo ricorda), e mai oltre il massimo.
+func _harvest_for(technique: TechniqueData, seconds: float, given: Dictionary[TechniqueData, float]) -> float:
+	if not technique.has_skeleton(TechniqueData.Skeleton.BOOST):
+		return 0.0
+	var more: float = clampf(interlocks_config.harvest_max - _harvested.get(technique, 0.0), 0.0, seconds)
+	if more > 0.0:
+		given[technique] = more
+	return more
 
 
 # Incoraggia con la sua alterazione: chi è incoraggiato ha finito un nemico, e la
@@ -4297,6 +4345,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Nella raffica chi lancia si accende del suo contorno per un attimo.
 	if focus_glow != null and monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = focus_glow.launch_seconds
+	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)

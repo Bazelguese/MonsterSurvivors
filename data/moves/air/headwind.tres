@@ -35,6 +35,7 @@ display_name = "Headwind"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 64
 gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_headwind_shape")])
 gesture_alterations_ready = PackedInt32Array(1)

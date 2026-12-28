@@ -34,6 +34,7 @@ display_name = "Railshot"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 2
+skeletons = 1
 gesture = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_railshot_stronger")])
 gesture_alterations_ready = PackedInt32Array(1)

@@ -53,6 +53,8 @@ signal aim_moved(slot: int, a: Vector2, b: Vector2)
 ## Clic di conferma su una mira che non può colpire nessuno (contro il bordo o un
 ## ostacolo): non è partito technique_confirmed e la mira resta aperta.
 signal aim_blocked(slot: int)
+## Mentre si mira: quanti nemici hanno ogni stato? at = attorno a chi si cura (INF = il domatore).
+signal interlocks_asked(active: bool, at: Vector2)
 ## Imboscata: da dove parte la mossa che si sta mirando (INF = da dove sta il mostro).
 signal aim_start_chosen(slot: int, at: Vector2)
 ## Mentre si mira una mossa che strappa i rovi: quali prenderebbe (strip_told del
@@ -113,6 +115,8 @@ const NOTE_RESIST: Color = Color(0.72, 0.7, 0.78)
 ## Colpi legati: l'area si disegna alla misura che avrà davvero nella raffica.
 ## Vuoto: quella di sempre.
 @export var links_config: LinksConfig
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks_config: InterlockConfig
 
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _overlay: Control = %Overlay
@@ -152,6 +156,9 @@ var _weak_marks: PackedVector2Array = PackedVector2Array()
 var _strip_spots: PackedVector2Array = PackedVector2Array()
 var _strip_growth: float = 0.0
 var _hooked: PackedVector2Array = PackedVector2Array()
+# Quanti nemici hanno ogni stato, per gli incastri; e se lo si sta chiedendo.
+var _states: PackedInt32Array = PackedInt32Array()
+var _asking: bool = false
 var _prey: PackedVector2Array = PackedVector2Array()
 var _resist_marks: PackedVector2Array = PackedVector2Array()
 # Gli élite dentro l'area mirata (vedi on_aim_elites_changed).
@@ -239,7 +246,14 @@ func _process(delta: float) -> void:
 	if _chosen == -1:
 		_open = 0.0
 		_card.show_aim("", Enamel.CONFIG.off, [])
+		if _asking:
+			_asking = false
+			_states = PackedInt32Array()
+			interlocks_asked.emit(false, Vector2.ZERO)
 		return
+	if interlocks_config != null:
+		_asking = true
+		interlocks_asked.emit(true, _monster_positions[_ally] if _ally >= 0 and _ally < _monster_positions.size() else Vector2.INF)
 	var technique: TechniqueData = drawn_move(_chosen)
 	var target: Array = _target_for(_chosen)
 	_aim_a = target[0]
@@ -927,10 +941,44 @@ func card_lines() -> Array:
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 26, NOTE_RESIST])
 	lines.append_array(_now_lines())
+	for text: String in interlock_texts(technique):
+		lines.append(["Incastro: %s" % text, 28, NOTE_REACT])
 	var owner: int = _owner_slots[_chosen]
 	lines.append(["%s  ·  %s" % [_names[owner] if owner < _names.size() else _owners[_chosen].display_name, technique.type.display_name], 26, Enamel.element(technique.type).tones[4]])
 	lines.append([_detail_of(technique), 26, white])
 	return lines
+
+
+## Gli incastri che la mossa farebbe adesso: "chi cade sbilancia i vicini".
+func interlock_texts(technique: TechniqueData) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if interlocks_config == null or _states.is_empty():
+		return out
+	for lock: InterlockData in interlocks_config.of_move(technique):
+		if _states[lock.state] > 0 and _serves(lock.state, technique):
+			out.append(lock.horde_text)
+	return out
+
+
+# Se la mossa ha quello che serve all'incastro di questo stato.
+func _serves(state: TypeData.ElementState, technique: TechniqueData) -> bool:
+	match state:
+		TypeData.ElementState.BURN:
+			return technique.moves_enemies()
+		TypeData.ElementState.SLOW:
+			return technique.leaves_ground()
+		TypeData.ElementState.WEAKENED:
+			return not technique.helps_ally() or _ally != TechniqueData.ALLY_NONE
+		TypeData.ElementState.ARMOR_BROKEN:
+			return technique.leaves_other_state()
+		TypeData.ElementState.CORRUPTED:
+			return technique.duration > 0.0
+	return true
+
+
+## Da collegare al segnale aim_states_told dell'orda.
+func on_aim_states_told(counts: PackedInt32Array) -> void:
+	_states = counts
 
 
 # Quanto farebbe la mossa adesso, con quello che il mostro ha da parte: solo per

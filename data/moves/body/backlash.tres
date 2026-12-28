@@ -37,6 +37,7 @@ display_name = "Backlash"
 type = ExtResource("2")
 cooldown = 12.0
 move_kind = 3
+skeletons = 17
 gesture = 14
 body_part = 6
 alterations = Array[ExtResource("alt_data")]([SubResource("own_backlash_trade")])

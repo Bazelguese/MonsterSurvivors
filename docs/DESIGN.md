@@ -315,6 +315,36 @@ Ognuna è un Colpo più un altro scheletro, e le due metà sono più deboli dell
 
 *Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
 
+### Gli incastri fra stati e mosse
+
+*Approvati da Davide il 2026-12-28 ("Sì, parti dagli incastri") e nel gioco dallo stesso giorno. È il primo di quattro pezzi: dopo vengono, uno alla volta e col suo giudizio, le 28 reazioni nel duello, le difese che preparano e otto mosse miste nuove. Numeri segnaposto.*
+
+Ogni stato rende più forte **un tipo di mossa**, con un effetto in più. Conta lo scheletro della mossa, non il suo elemento.
+
+| Stato | Mossa | Nell'orda | Nel duello | In difesa |
+| --- | --- | --- | --- | --- |
+| Bruciatura | Movimento | Chi viene spostato accende quelli che tocca | Uno strato di bruciatura in più | Devia: uno strato in più |
+| Rallentato | Campo | Chi è lento e sta su una cosa lasciata a terra non riesce a uscirne finché è lento | La cosa lasciata in campo resta un giro in più | Due trappole scattano nello stesso attacco |
+| Sbilanciato | Colpo | Cade, e cadendo sbilancia chi ha vicino | Lo avvicina alla caduta | Assiste: lo avvicina alla caduta |
+| Indebolito | Cura | Ogni indebolito vicino a chi si cura gli dà un po' di vita | Cura +50% | Soccorre: cura +50% |
+| Confuso | Difesa | Se sbatte contro uno scudo o un muro va a terra da solo | Se una protezione ferma un suo colpo resta confuso per un attacco in più | Difende: lo stesso |
+| Carico | Colpo | La scarica corre ai carichi vicini | Ogni scarica è più forte della precedente | Assiste: anche il colpo in difesa fa la scarica |
+| Armatura rotta | Disturbo | Lo stato nuovo dura il doppio | Un giro in più | Se la difesa lascia uno stato, un giro in più |
+| Corrotto | Potenziamento | Ogni corrotto battuto allunga i potenziamenti di mezzo secondo | Un giro in più | Se rende più forte un compagno, vale per due turni |
+
+- Lo stato deve esserci **prima** della mossa. Resta anche dopo: si consumano solo sbilanciato e carico.
+- Una mossa a due scheletri può fare due incastri.
+- Sugli élite vale metà. Caduta e scarica a catena prendono al massimo sei nemici per volta.
+- Nel duello ogni incastro vale una volta per giro, attacco e difesa insieme; sbilanciato e carico sempre, come prima.
+- La carta scrive "Incastro: ..." prima della conferma, solo se lo stato c'è; quando scatta compare "INCASTRO: ...".
+- Una mossa che usa già uno stato a modo suo tiene la sua regola.
+
+*Scelte di Claude, da confermare:* un élite confuso contro uno scudo prende una tacca di Squilibrio ogni 2 secondi invece di cadere; un élite trattenuto cammina a metà velocità; chi è rallentato dalla stessa cosa che ha sotto i piedi non viene trattenuto; il fuoco che si sparge è quello base del Fuoco, più forte con l'Affinità; una trappola che si riapre in difesa vale metà e non ferma il colpo; allungando Bloodlust si allunga anche il suo prezzo.
+
+*Limiti:* gli scudi dati ai mostri non fanno cadere chi è confuso; Thunderhead, Dust Devil, trappole, esche e creature evocate non trattengono chi è lento. In difesa solo Miasma lascia uno stato e solo Bloodlust rende più forte un compagno.
+
+*Misurato:* nel duello, livello 12, interventi scelti a caso, 80 duelli: con gli incastri si vince il 98, 89 e 81% con 2, 3 e 4 mostri, senza il 93, 91 e 83%. Non cambia l'equilibrio: scattano circa una volta e mezza a duello quando nessuno li cerca, quasi sempre la bruciatura.
+
 ### Le dieci statistiche
 
 Da 10 a 100, media 50, totale 500 per ogni mostro. Un punto sopra la media vale l'1% in più, uno sotto l'1% in meno. Crescendo si può superare 100.
@@ -1167,3 +1197,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Il boss in 3D (Davide, 2026-12-26):** "L'ultimo domatore" prende il posto di tutti e quattro ("Al posto di tutti"). Sue le scelte: la massa generica nella gabbia, il mistero fino alla seconda roccaforte, la fine "Esce e svanisce", la presa, la spazzata su tutti, i quattro pugni a caso, niente disegni in pixel sui colpi del corpo. Regole in Il boss: duello a turni, "Chi è il boss" e "Gli attacchi del boss"; progetto e passi B1-B6 in `docs/superpowers/specs/2026-12-26-boss-3d-design.md`. Proposte di Claude, da confermare: mano rossa e mano verde, il nome "Manata", e contro i pugni l'aiuto va a chi ne prende di più.
 - **Le passive nuove (Davide, 2026-12-27):** "le vorrei come le abilità su Pokémon, qualcuna peculiare, qualcuna comune", che tocchino le meccaniche (entrare e uscire, stati, debolezze) e non solo numeri. Una sola per mostro per tutta la partita, tre possibili a testa: approvate con "Sì, costruiscile". Regole in I mostri, "Passive"; elenco e passi in `PIANO_PASSIVE.md`.
 - **Il tono del gioco (Davide, 2026-12-27):** alla domanda se volesse un gioco horror o un gioco d'azione cupo con boss horror ha scelto "Cupo con boss horror". Non cambia quello che era già deciso su orda, mostri e sfondi (`AMBIENTAZIONE.md`). Proposte di Claude su cosa vuol dire, da confermare: i boss possono spingere sull'orrore quanto serve; i mostri della squadra restano carini, perché è il contrasto a far funzionare i boss; la brughiera è cupa ma leggibile e bella da attraversare, non deve fare paura; il domatore è serio e minaccioso, mai spaventoso; per la pagina Steam, quando sarà il momento, "Dark Fantasy" fra le prime etichette e "Horror" al massimo fra le ultime.
+- **Gli incastri fra stati e mosse (Davide, 2026-12-28):** "è ora di occuparci di tutti quegli effetti secondari, degli stati, delle reazioni, degli interventi". Ogni stato rende più forte un tipo di mossa: otto coppie, nell'orda, nel duello e in difesa. Regole in Mosse, statistiche e crescita, "Gli incastri fra stati e mosse".

@@ -139,6 +139,9 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## COMMON: comune, la impara qualunque mostro (CommonMovesData): prende l'elemento di
 ## chi la usa (owner_element) o non ne ha (type: data/config/no_element.tres).
 enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY, COMMON }
+## Gli scheletri: che tipo di mossa è (docs/nuovo_sistema/scheletri.md). Sono bit, perché
+## una mossa mista ne ha due.
+enum Skeleton { STRIKE = 1, HARM = 2, BOOST = 4, HEAL = 8, GUARD = 16, MOVE = 32, FIELD = 64 }
 ## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
 ## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
 ## ogni elemento lo dice TypeData.gestures.
@@ -194,6 +197,10 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## Fisica o magica (vedi DamageClass): conta quando la mossa la usa un élite
 ## o il boss contro un mostro.
 @export var damage_class: DamageClass = DamageClass.AUTO
+## Gli scheletri della mossa (docs/nuovo_sistema/scheletri.md): uno, o due per una mista.
+## Contano per gli incastri con gli stati (data/config/interlocks.tres). Li scrive
+## tools/skeletons.py.
+@export_flags("Colpo", "Disturbo", "Potenziamento", "Cura", "Difesa", "Movimento", "Campo") var skeletons: int = 0
 ## La statistica che la mossa allena: a ogni livello il mostro che la porta la
 ## fa crescere (sistema nuovo, DESIGN.md, "Come cresce un mostro"). La scrive
 ## tools/monster_values.py.
@@ -1206,6 +1213,32 @@ func sharpens() -> bool:
 ## farebbe adesso).
 func spends_reserve() -> bool:
 	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
+
+
+func has_skeleton(skeleton: Skeleton) -> bool:
+	return skeletons & skeleton != 0
+
+
+## Se sposta i nemici: li spinge, li tira o li trascina.
+func moves_enemies() -> bool:
+	return knockback_distance > 0.0 or pull_speed > 0.0 or grab_count > 0
+
+
+## Se lascia a terra un'area su cui i nemici camminano.
+func leaves_ground() -> bool:
+	return bramble_seconds > 0.0 or duration > 0.0 and effect in [Effect.DAMAGE_AND_BURN, Effect.DASH_AND_BURN, Effect.DASH_TO_TAMER, Effect.RAIN]
+
+
+## Se lascia uno stato che non sia l'armatura rotta.
+func leaves_other_state() -> bool:
+	var probe: AttackInfo = AttackInfo.new()
+	fill_states(probe)
+	return maxf(maxf(maxf(probe.burn_seconds, probe.slow_seconds), maxf(probe.unbalance_seconds, probe.weaken_seconds)), maxf(maxf(probe.confuse_seconds, probe.charge_seconds), maxf(probe.corrupt_seconds, probe.terror_seconds))) > 0.0
+
+
+## Se potenzia la squadra per un po' di secondi.
+func boosts_for_a_while() -> bool:
+	return duration > 0.0 and (effect in [Effect.STAT_BOOST, Effect.SQUAD_BOOST] and not (is_equal_approx(boost_multiplier, 1.0) and is_equal_approx(recharge_speed, 1.0)) or sharpens())
 
 
 ## Vero se si mira un alleato e non i nemici.

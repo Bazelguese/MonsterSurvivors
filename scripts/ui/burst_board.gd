@@ -12,6 +12,7 @@ const TURN: float = -0.04
 const POP_SECONDS: float = 0.12
 const FADE: float = 0.25
 const REACTION: Color = Color(1.0, 0.62, 0.88)
+const INTERLOCK: Color = Color(0.6, 1.0, 0.85)
 
 var _hits: int = 0
 var _lines: Array[Array] = []  # [testo, colore]
@@ -19,8 +20,9 @@ var _age: float = INF
 var _seconds: float = 1.0
 
 
-## hits = quanti colpiti; weak = quanti deboli; down = quanti a terra; reactions = le reazioni partite.
-func show_shot(hits: int, weak: int, down: int, reactions: PackedStringArray, seconds: float) -> void:
+## hits = quanti colpiti; weak = quanti deboli; down = quanti a terra; reactions = le reazioni partite;
+## locks = gli incastri scattati.
+func show_shot(hits: int, weak: int, down: int, reactions: PackedStringArray, locks: PackedStringArray, seconds: float) -> void:
 	_hits = hits
 	_lines.clear()
 	if weak > 0:
@@ -29,6 +31,8 @@ func show_shot(hits: int, weak: int, down: int, reactions: PackedStringArray, se
 		_lines.append(["%d a terra" % down, Enamel.CONFIG.paper])
 	for reaction: String in reactions:
 		_lines.append([reaction, REACTION])
+	for lock: String in locks:
+		_lines.append(["incastro: %s" % lock, INTERLOCK])
 	_seconds = seconds
 	_age = INF if hits <= 0 and _lines.is_empty() else 0.0
 

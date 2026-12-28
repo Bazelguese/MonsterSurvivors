@@ -366,10 +366,10 @@ func _check_burst() -> void:
 			small.append(move.display_name)
 	_check(small.is_empty(), "raffica: i nomi delle mosse restano grandi", small)
 	var board: BurstBoard = _cinema.board()
-	board.show_shot(6, 6, 4, PackedStringArray(["Vampata"]), 1.2)
-	_check(board.shown() == "6 colpiti | tutti deboli | 4 a terra | Vampata", "raffica: quanti colpiti e cosa gli è successo", board.shown())
+	board.show_shot(6, 6, 4, PackedStringArray(["Vampata"]), PackedStringArray(["caduta a catena"]), 1.2)
+	_check(board.shown() == "6 colpiti | tutti deboli | 4 a terra | Vampata | incastro: caduta a catena", "raffica: quanti colpiti e cosa gli è successo", board.shown())
 	await _photo("5_raffica")
-	board.show_shot(0, 0, 0, PackedStringArray(), 1.2)
+	board.show_shot(0, 0, 0, PackedStringArray(), PackedStringArray(), 1.2)
 	_check(board.shown() == "", "un colpo che non prende nessuno non scrive niente")
 	_stars._strike_age = 5.0
 	await _frames(2)

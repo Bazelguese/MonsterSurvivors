@@ -14,6 +14,9 @@ extends CanvasLayer
 ## Gira a tempo reale. Solo disegno. Numeri in data/config/focus_cinema.tres.
 
 @export var config: FocusCinemaConfig
+## Gli incastri: da qui i nomi (vuoto = non si scrivono).
+@export var interlocks_config: InterlockConfig
+
 @onready var _canvas: Control = %Canvas
 
 var _bands: float = 0.0  # 0 = bande via, 1 = bande dentro
@@ -116,7 +119,7 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			at = a
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			at = a.lerp(b, 0.5)
-	_shots.append({"at": at, "age": 0.0, "hits": 0, "weak": 0, "down": 0, "reactions": PackedStringArray()})
+	_shots.append({"at": at, "age": 0.0, "hits": 0, "weak": 0, "down": 0, "reactions": PackedStringArray(), "locks": PackedStringArray()})
 	if _queue_size == 0:
 		_flash_age = 0.0
 
@@ -150,12 +153,23 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 
 # Finito di contare un colpo: cosa ha fatto.
 func _announce(shot: Dictionary) -> void:
-	_board.show_shot(shot.hits, shot.weak, shot.down, shot.reactions, config.callout_seconds)
+	_board.show_shot(shot.hits, shot.weak, shot.down, shot.reactions, shot.locks, config.callout_seconds)
 
 
 ## Il riquadro dei colpiti. Per le prove.
 func board() -> BurstBoard:
 	return _board
+
+
+## Da collegare al segnale interlock_worked di orda e squadra.
+func on_interlock_worked(state: TypeData.ElementState, _positions: PackedVector2Array) -> void:
+	if _shots.is_empty() or interlocks_config == null:
+		return
+	var lock: InterlockData = interlocks_config.of(state)
+	var names: PackedStringArray = _shots[-1].locks
+	if lock != null and not names.has(lock.display_name):
+		names.append(lock.display_name)
+		_shots[-1].locks = names
 
 
 # --- Disegno ------------------------------------------------------------------
