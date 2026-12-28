@@ -6197,3 +6197,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — Partire da soli, la prova generale (Q5): il piano
+
+- Scritto il piano (`docs/superpowers/plans/2026-12-28-collezione-q5-prova-generale.md`), da approvare: tocca roccaforti e duello, che Davide aveva fermato.
+- Misurato prima con la partita automatica: la prima roccaforte cade in 53-69 secondi in due e in 116 da soli, contro gli 82-103 della partita di sempre: l'esercito non va alleggerito.
+- Trovato: a circa una prima creatura su otto passa accanto un élite vagante nei primi 90 secondi; il duello con un mostro solo funziona ma si perde sempre (0 su 20).
+- Aperto: Davide sceglie se da soli il boss dev'essere una sfida possibile o una sconfitta annunciata.
