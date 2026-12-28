@@ -247,7 +247,9 @@ func _know(monster: MonsterData, meal: int) -> void:
 		push_warning("Nessun habitat per %s" % monster.primary_type.display_name)
 		home.data = CONFIG.places[0]
 	monster.prepare_rig(0)
-	if not ResourceLoader.has_cached(home.data.model):
+	# Senza schermo (le prove) il modello si legge in _build: lì il motore non regge forme create mentre se
+	# ne leggono altre in sottofondo, e ogni tanto ne perde una.
+	if DisplayServer.get_name() != "headless" and not ResourceLoader.has_cached(home.data.model):
 		ResourceLoader.load_threaded_request(home.data.model)
 	_homes[monster] = home
 

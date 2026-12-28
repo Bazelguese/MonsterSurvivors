@@ -28,6 +28,7 @@ blends = Dictionary[StringName, float]({
 &"walk": 0.3
 })
 strike_at = Dictionary[StringName, float]({
+&"again": 0.4333,
 &"cast": 1.0667,
 &"die": 7.1,
 &"fall": 1.0,
@@ -51,6 +52,7 @@ loaded_at = Dictionary[String, float]({
 "sweep": 0.42
 })
 strike_hand = Dictionary[StringName, String]({
+&"again": "cage",
 &"cast": "cage",
 &"poundL": "FL",
 &"poundR": "FR",

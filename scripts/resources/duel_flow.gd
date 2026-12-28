@@ -75,6 +75,16 @@ const CURVE_STEPS: int = 16
 @export_range(0.0, 1.0, 0.01) var sweep_lean: float = 0.2
 @export_range(0.0, 0.5, 0.01) var sweep_near: float = 0.07
 @export var sweep_seconds: Vector2 = Vector2(0.45, 0.35)
+## Il boss colpisce con la voce: mentre si gonfia, quanto si sporge verso la gola e quanto si avvicina;
+## da quanti secondi prima che abbai a quanti dopo l'impatto torna a far vedere tutti e due.
+@export_range(0.0, 1.0, 0.01) var voice_lean: float = 0.72
+@export_range(0.0, 0.6, 0.01) var voice_near: float = 0.36
+## E di quante unità guarda più in alto della gola: gonfiandosi alza la testa.
+@export var voice_up: float = 0.9
+@export var voice_early: float = 0.18
+@export var voice_late: float = 0.04
+## Se la strada è lunga, quante volte il tempo che ci metterebbe andando al suo massimo.
+@export var voice_calm: float = 1.25
 ## I pugni a terra: quanto si sporge su ogni bersaglio e quanto si avvicina.
 @export_range(0.0, 1.0, 0.01) var pound_lean: float = 0.22
 @export_range(0.0, 0.5, 0.01) var pound_near: float = 0.09

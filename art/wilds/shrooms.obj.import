@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bgvr0tf7brhr6"
+path="res://.godot/imported/shrooms.obj-0d6c4400469ac3268474e5d38901837d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/shrooms.obj-0d6c4400469ac3268474e5d38901837d.mesh"]
+
+source_file="res://art/wilds/shrooms.obj"
+dest_files=["res://.godot/imported/shrooms.obj-0d6c4400469ac3268474e5d38901837d.mesh", "res://.godot/imported/shrooms.obj-0d6c4400469ac3268474e5d38901837d.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -1,6 +1,10 @@
 # Restyling approvati · 28 dicembre 2026
 
-Sette linee con restyling approvati. Dal 28 dicembre 2026 i sei terzi stadi prendono il posto dei vecchi ("Sostituisci tutti e 6"): coniglio, lombrico, cavalluccio e martin pescatore sono già in `art/sprites/`; Drusore e Fortezzuga entrano insieme ai loro scheletri nuovi. Anche gli stadi 2 e 3 del cuculo sono già in `art/sprites/` ("Sostituisci il cuculo").
+Giro concluso con otto linee approvate e nove immagini. Per il cuculo sono inclusi il secondo e il terzo stadio. Per le altre sette linee è incluso il terzo stadio.
+
+Dal 28 dicembre 2026 prendono il posto dei disegni vecchi ("Sostituisci tutti e 6", poi "Sostituisci il cuculo"): sono già tutti in `art/sprites/`, tranne Drusore e Fortezzuga, che entrano nel gioco insieme ai loro scheletri nuovi.
+
+Restano confermati i disegni di tasso, pipistrello, barracuda, lumaca e colibrì.
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
@@ -21,3 +25,9 @@ Sette linee con restyling approvati. Dal 28 dicembre 2026 i sei terzi stadi pren
 |---|---|
 | ![Cuculo a terra](29_cuculo_2.webp) | ![Cuculo in volo](29_cuculo_3.png) |
 | Becco spalancato e due filamenti fucsia ai lati della gola. | Collare di piume aperto, ala lontana visibile dietro la spalla e coda azzurra a ventaglio. |
+
+## 35 · Gipeto
+
+![Gipeto al terzo stadio](35_gipeto.webp)
+
+Terzo stadio con becco ricurvo aperto, cresta ossea e costole chiare sul petto rosa.

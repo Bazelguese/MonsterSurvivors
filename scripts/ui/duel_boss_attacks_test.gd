@@ -11,6 +11,7 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
 ## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
 ## --tour=1/4: un pezzo del giro da filmare con --write-movie; scrive i fotogrammi da tenere (TAGLIO).
+## Con --acts=latrato,3,1,1/... solo quelli (attacco, mostri, su chi, scelta).
 
 const EVERY_ATTACK: PackedStringArray = ["artigliata", "colpo_ala", "crollo", "fauci", "finta", "frustata", "fulmine_fossile", "getti", "maglio", "morsi", "morso_pietra", "picchiata_acciaio", "pinnata", "presa", "pugni", "raffica_sabbia", "scosse", "sguardo_pietra", "tempesta_deserto", "testata", "vampata", "zampata"]
 const Gesture = BossAttackData.Gesture
@@ -182,10 +183,10 @@ func _time_one(file: String, count: int, on: int) -> void:
 	var melee: bool = attack.gesture != Gesture.CAST
 	var gaps: PackedFloat32Array = PackedFloat32Array()
 	for k: int in many:
-		gaps.append(seen.hits[k] - seen.lands[k] - (0.0 if melee else attack.ring_seconds * 0.5))
-	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else "il colpo scatta dalla gabbia a metà volo"], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
+		gaps.append(seen.hits[k] - seen.lands[k] - _flight(attack))
+	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else ("la voce parte quanto basta per arrivare col colpo" if _calls(attack) else "il colpo scatta dalla gabbia a metà volo")], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
 	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound"][attack.gesture]
-	_check("%s: è il suo gesto" % called, seen.moves.all(func(id: StringName) -> bool: return String(id).begins_with(named)), str(seen.moves))
+	_check("%s: è il suo gesto" % called, range(many).all(func(k: int) -> bool: return String(seen.moves[k]).begins_with(named) if not _calls(attack) or k == 0 else seen.moves[k] == BossModel.AGAIN), str(seen.moves))
 	if melee:
 		var swaps: bool = true
 		for k: int in range(1, many):
@@ -202,6 +203,18 @@ func _time_one(file: String, count: int, on: int) -> void:
 			_check("%s: la mano va verso di lui" % called, aside < 1.3 and hand.dot(way.normalized()) > way.length() * 0.5 and hand.length() < way.length() + 0.6, "di lato %.2f, %.2f su %.2f" % [aside, hand.length(), way.length()])
 	await _settle(70 + ceili(_body().back_seconds() * 60.0))
 	_check("%s: poi torna al suo posto" % called, _boss().rush == Vector3.ZERO or _hud.state.helping)
+
+
+# Quanto passa fra il gesto e il colpo: da vicino niente, da lontano mezzo volo, con la voce quanto ci mette l'onda.
+func _flight(attack: BossAttackData) -> float:
+	if attack.gesture != Gesture.CAST:
+		return 0.0
+	return _body().body().voice_seconds if _calls(attack) else attack.ring_seconds * 0.5
+
+
+# Questo boss gli attacchi da lontano li fa con la voce.
+func _calls(attack: BossAttackData) -> bool:
+	return _body().will_call(attack, false)
 
 
 # --- L'allarme ---
@@ -296,6 +309,10 @@ func _check_hand() -> void:
 		var attack: BossAttackData = _attack_of(file)
 		var by_hand: bool = attack.gesture != Gesture.CAST
 		await _reach_with(attack, 3, 1)
+		var calls: bool = _calls(attack)
+		var waves: Array[Vector3] = []
+		if calls:
+			_body().voice().called.connect(func(_from: Vector3, to: Vector3, _seconds: float, _reach: float) -> void: waves.append(to))
 		await _settle(30)
 		var sheets: Array[int] = [0]
 		_stage.mirror_changed.connect(func(on: bool) -> void: sheets[0] += int(on))
@@ -322,10 +339,20 @@ func _check_hand() -> void:
 			for i: int in 3 if attack.gesture == Gesture.SWEEP else 1:
 				var hit: DuelFigure = _stage.figure_of(i) if attack.gesture == Gesture.SWEEP else figure
 				far = minf(far, Vector2(at.x - hit.home.x, at.z - hit.home.z).length())
-		_check("%s: %s" % [attack.display_name, "niente luce in volo né disegno del colpo" if by_hand else "da lontano la luce c'è"], (bolts == 0 and sheets[0] == 0) if by_hand else bolts > 0, "%d luci, %d disegni" % [bolts, sheets[0]])
+		_check("%s: %s" % [attack.display_name, "niente luce in volo né disegno del colpo" if by_hand or calls else "da lontano la luce c'è"], (bolts == 0 and sheets[0] == 0) if by_hand or calls else bolts > 0, "%d luci, %d disegni" % [bolts, sheets[0]])
+		if calls:
+			_check("%s: un latrato per colpo, e l'onda va su di lui" % attack.display_name, waves.size() == attack.hit_delays.size() and waves.all(func(to: Vector3) -> bool: return Vector2(to.x - figure.home.x, to.z - figure.home.z).length() < figure.side), str(waves))
+			_check("%s: lui viene sbattuto indietro, e saltano schegge" % attack.display_name, moved > 0.3 and chips > 0, "%.2f, %d" % [moved, chips])
 		if by_hand:
-			_check("%s: la mano gli arriva addosso" % attack.display_name, far < figure.side, "%.2f su %.2f" % [far, figure.side])
+			# Nella spazzata conta quanto passa vicino a tutti, come in "all".
+			var near: float = figure.side if attack.gesture != Gesture.SWEEP or not _boss_plants() else _row_gap()
+			_check("%s: la mano gli arriva addosso" % attack.display_name, far < near, "%.2f su %.2f" % [far, near])
 			_check("%s: lui incassa, e saltano schegge" % attack.display_name, moved > (0.3 if attack.gesture != Gesture.GRAB else 0.15) and chips > 0, "%.2f, %d" % [moved, chips])
+
+
+# Quanto vicino a ognuno deve passare la mano in una spazzata: chi la fa coi piedi piantati non può andare da tutti.
+func _row_gap() -> float:
+	return 2.3 if _boss_plants() else 2.0
 
 
 # --- La presa ---
@@ -613,7 +640,7 @@ func _all_one(count: int, pick: int) -> void:
 		if after > 28:
 			break
 	# Chi si pianta e gira il braccio non lo porta proprio sopra ognuno: non scivola da nessuna parte per arrivarci.
-	var passes: float = 2.3 if _boss_plants() else 2.0
+	var passes: float = _row_gap()
 	_check("%s: la mano passa da ognuno" % called, Array(near).all(func(gap: float) -> bool: return gap < passes), str(near))
 	_check("%s: e ognuno la sente" % called, Array(moved).all(func(much: float) -> bool: return much > 0.2), str(moved))
 	_check("%s: si vede tutta la squadra" % called, wide)
@@ -858,6 +885,13 @@ const TOUR_SET: Array[Array] = [["zampata", 3, 1, 1, ""], ["morsi", 3, 0, 1, ""]
 
 func _tour(part: int, parts: int) -> void:
 	var list: Array[Array] = TOUR if _attacks().has("presa") else TOUR_SET
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--acts="):
+			# --acts=latrato,3,1,1/latrato,2,0,2: solo questi, invece del giro di sempre.
+			list = []
+			for one: String in arg.trim_prefix("--acts=").split("/"):
+				var bits: PackedStringArray = one.split(",")
+				list.append([bits[0], int(bits[1]), int(bits[2]), int(bits[3]), ""])
 	for k: int in list.size():
 		if k % parts != part - 1:
 			continue
@@ -1019,7 +1053,7 @@ func _night_one(count: int, prey: int, right: bool, torn: bool) -> void:
 	var many: int = attack.hit_delays.size()
 	_check("%s: un gesto per colpo" % called, seen.hits.size() == many and seen.lands.size() == many, "%s %s" % [seen.hits, seen.lands])
 	if seen.hits.size() == many and seen.lands.size() == many:
-		var wait: float = 0.0 if attack.gesture != Gesture.CAST else attack.ring_seconds * 0.5
+		var wait: float = _flight(attack)
 		var late: Array = range(many).map(func(hit: int) -> float: return seen.hits[hit] - seen.lands[hit] - wait)
 		_check("%s: e arriva in tempo" % called, late.all(func(gap: float) -> bool: return absf(gap) <= LATE), str(late))
 	_check("%s: gli occhi restano liberi" % called, seen.covered.is_empty(), str(seen.covered))

@@ -6,9 +6,11 @@ render_mode unshaded;
 
 #include "res://shaders/duel_noise.gdshaderinc"
 #include "res://shaders/duel_light.gdshaderinc"
+#include "res://shaders/duel_gust.gdshaderinc"
 
 const float PIXELS_PER_UNIT = 20.0;
 
+uniform float clock = 0.0;
 uniform vec2 boss;
 uniform vec2 tamer;
 // Fin dove arriva la corruzione attorno al boss.
@@ -46,6 +48,16 @@ void fragment() {
 	lit = max(lit, smoothstep(0.035, 0.0, abs(blotch(p * 1.9) - 0.5)) * inside * 0.8);
 	color += vec3(0.72, 0.16, 1.0) * lit * (0.55 + 0.45 * sin(far * 1.8 - TIME * 3.0)) * 1.6 * corruption;
 	color += vec3(0.32, 0.07, 0.55) * exp(-far * 0.36) * corruption;
+	// La voce del boss raschia la terra: polvere e brace strisciano nel suo verso.
+	vec2 gust = gusted(p, clock);
+	float blown = length(gust);
+	if (blown > 0.01) {
+		vec2 way = gust / blown;
+		float along = dot(p, way);
+		float across = dot(p, vec2(-way.y, way.x));
+		float dust = blotch(vec2(along * 1.6 - clock * 22.0, across * 9.0));
+		color += vec3(0.42, 0.27, 0.46) * blown * smoothstep(0.42, 0.75, dust) + vec3(1.0, 0.20, 0.08) * blown * smoothstep(0.80, 0.90, dust);
+	}
 	color += light_at(p) * (0.35 + wide * 0.6);
 	// Lontano sfuma nella nebbia.
 	color = mix(color, vec3(0.13, 0.08, 0.25), smoothstep(10.0, 26.0, length(world.xz - middle)));
