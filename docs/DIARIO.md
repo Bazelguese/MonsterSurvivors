@@ -6195,3 +6195,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Verificato**: prove nuove `test_interlocks` (54) e `test_duel_interlocks`, gruppo `interlocks` di `test_duel_hud` e `test_duel_help`; le prove di mosse, stati, colpi legati, firme, passive e duello; partite automatiche in arena, brughiera e canyon. L'orda senza incastri dà le stesse impronte di prima.
 - `test_common_moves`, gruppo "assalto", ogni tanto fallisce a caso: lo fa anche sul ramo principale senza questo lavoro (4 volte su 8).
 - Aperto: il giudizio di Davide. Poi, uno alla volta: le 28 reazioni nel duello, le difese che preparano, le otto mosse miste nuove.
+
+## 2026-12-28 — Le tre tracce (Q2, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: appena si parte, dai piedi escono tre file di impronte, del colore dell'elemento e col disegno della loro linea. Se ne segue una; arrivando vicino (o colpendola) si è scelto, si legge chi è, e le altre due scappano. Da lì tutto come prima.
+- Delle tre almeno una manca alla collezione, almeno una aiuta contro una debolezza del primo mostro, nessuna resiste ai suoi colpi. Di chi non si ha si vedono solo sagoma, "???" ed elemento, anche nella barra in alto.
+- Misurato con la partita automatica, un primo mostro alla volta contro creature difficili per lui: a terra in 8-76 secondi (la più lunga Gocciolo contro Demonasso).
+- Corretto guardando le foto: una fila passava in mezzo a un gruppo di nemici; adesso le strade stanno al largo anche dalle attività.
+- La freccia ai piedi si vede solo dove il cartellino non c'è: insieme dicevano la stessa cosa.
+- Trovato dalla rilettura e corretto: perdendo con una creatura in campo partivano errori a ripetizione.
+- Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
+- Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
+- Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.

@@ -57,9 +57,9 @@ const STORM_MEETS: Vector2 = Vector2(100.0, 260.0)
 const STORM_WALK: float = 45.0
 const STORM_STAY: float = 150.0
 const STORM_STEP: float = 5.0
-## Partendo da soli: in quante direzioni si cerca il posto della prima creatura, e a quante distanze.
-const FIRST_WAYS: int = 24
-const FIRST_STEPS: int = 3
+## Partendo da soli: in quante direzioni si cerca posto per le creature, e a quante distanze.
+const FIRST_WAYS: int = 72
+const FIRST_STEPS: int = 5
 
 # Le roccaforti della partita prima (Landmark): resta anche quando la scena riparte.
 static var _last: PackedInt32Array = PackedInt32Array()
@@ -198,43 +198,75 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 
 
 # Partendo da soli: chi aspetta vicino alla partenza, con un caso suo. Mai la linea del primo
-# mostro; se si può una che non gli resiste (da solo ci vorrebbero minuti), che manca alla
-# collezione, e che batte un elemento a cui lui è debole. In quest'ordine.
+# mostro né, se si può, una che gli resiste (da solo ci vorrebbero minuti). Una manca alla
+# collezione, una batte un elemento a cui lui è debole (può essere la stessa), le altre a caso.
 func _first(drawn: ZonesConfig, first: MonsterData) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (drawn.code + " prima creatura").hash()
+	var lacks: Callable = func(kind: EnemyData) -> bool: return not _kept.is_empty() and not _kept.has(kind.monster)
+	var covers: Callable = func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster)
 	var others: Array[EnemyData] = config.guardians.filter(func(kind: EnemyData) -> bool: return kind.monster != first)
-	for wanted: Callable in [
-			func(kind: EnemyData) -> bool: return not chart.is_resisted(first.primary_type, kind.monster.elements()),
-			func(kind: EnemyData) -> bool: return not _kept.is_empty() and not _kept.has(kind.monster),
-			func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster)]:
-		var good: Array[EnemyData] = others.filter(wanted)
-		if not good.is_empty():
-			others = good
-	drawn.first_kind = others[rng.randi() % others.size()]
-	# Il primo posto libero; se non ce n'è, quello che ha più spazio attorno.
+	_shuffle(others, rng)
+	var fair: Array[EnemyData] = others.filter(func(kind: EnemyData) -> bool: return not chart.is_resisted(first.primary_type, kind.monster.elements()))
+	fair.append_array(others.filter(func(kind: EnemyData) -> bool: return not fair.has(kind)))
+	var kinds: Array[EnemyData] = []
+	for wanted: Callable in [lacks, covers]:
+		if kinds.any(wanted):
+			continue
+		for kind: EnemyData in fair:
+			if wanted.call(kind) and not chart.is_resisted(first.primary_type, kind.monster.elements()):
+				kinds.append(kind)
+				break
+	for kind: EnemyData in fair:
+		if kinds.size() < solo.tracks and not kinds.has(kind):
+			kinds.append(kind)
+	_shuffle(kinds, rng)
+	drawn.first_kinds = kinds
+	# In ogni direzione il primo posto libero, dal più vicino; dove non ce n'è, quello con più spazio.
+	var spots: Array = []
+	var rooms: Dictionary[Vector2, float] = {}
 	var turn: float = rng.randf() * TAU
-	var best: float = -INF
-	for step: int in FIRST_STEPS:
-		var ways: Array = range(FIRST_WAYS)
-		_shuffle(ways, rng)
-		for way: int in ways:
+	for way: int in FIRST_WAYS:
+		var best: Vector2 = Vector2.INF
+		for step: int in FIRST_STEPS:
 			var spot: Vector2 = drawn.start + Vector2.from_angle(turn + TAU * way / FIRST_WAYS) * lerpf(solo.creature_far.x, solo.creature_far.y, step / float(FIRST_STEPS - 1))
-			var room: float = _first_room(drawn, spot)
-			if room > best:
-				best = room
-				drawn.first_at = spot
-			if room >= solo.creature_clear:
-				return
+			rooms[spot] = _first_room(drawn, spot)
+			if best == Vector2.INF or (rooms[best] < solo.creature_clear and rooms[spot] > rooms[best]):
+				best = spot
+		spots.append(best)
+	_shuffle(spots, rng)
+	drawn.first_spots = _spread(spots.filter(func(spot: Vector2) -> bool: return rooms[spot] >= solo.creature_clear), drawn.start, PackedVector2Array())
+	if drawn.first_spots.is_empty():
+		spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return rooms[a] > rooms[b])
+		drawn.first_spots = _spread(spots, drawn.start, PackedVector2Array())
 
 
-# Quanto spazio c'è attorno: fino al luogo, alla tana o all'attività più vicina.
+# Dei posti in cui le direzioni sono abbastanza lontane fra loro (vuoto = non ce ne sono).
+func _spread(spots: Array, start: Vector2, taken: PackedVector2Array) -> PackedVector2Array:
+	if taken.size() == solo.tracks:
+		return taken
+	for spot: Vector2 in spots:
+		var fits: bool = true
+		for other: Vector2 in taken:
+			fits = fits and absf(rad_to_deg((spot - start).angle_to(other - start))) >= solo.tracks_apart - 0.05
+		if fits:
+			var more: PackedVector2Array = taken.duplicate()
+			more.append(spot)
+			more = _spread(spots, start, more)
+			if not more.is_empty():
+				return more
+	return PackedVector2Array()
+
+
+# Quanto spazio c'è attorno: fino al luogo, alla tana o all'attività più vicina. Conta anche la strada:
+# se passa troppo vicino a un'attività lo spazio non basta.
 func _first_room(drawn: ZonesConfig, spot: Vector2) -> float:
 	var room: float = spot.distance_to(drawn.lair) - drawn.lair_radius
 	for place: StrongholdData in drawn.places:
 		room = minf(room, place.depth(spot))
 	for errand: ZonesErrandData in drawn.errands:
-		room = minf(room, spot.distance_to(errand.at))
+		var beside: float = Geometry2D.get_closest_point_to_segment(errand.at, drawn.start, spot).distance_to(errand.at)
+		room = minf(room, minf(spot.distance_to(errand.at), beside - solo.tracks_clear + solo.creature_clear))
 	return room
 
 
