@@ -187,6 +187,14 @@ signal elite_removed(id: int, position: Vector2)
 ## svanita, è tornato carino) ed è sparito in una luce, in position (il centro
 ## del corpo sdraiato, alto height). Arriva subito prima del suo elite_removed.
 signal elite_purified(id: int, position: Vector2, height: float)
+## L'élite battuto torna piccolo (return_config; li ascolta EliteReturn). È caduto:
+## to_stage = lo stadio a cui scende (da 0), feet = dove poggia, center = dov'è il corpo steso,
+## side = il lato del suo disegno.
+signal elite_returning(id: int, kind: EnemyData, to_stage: int, feet: Vector2, center: Vector2, side: float, looks_right: bool)
+## Da qui l'orda non lo disegna più.
+signal elite_body_left(id: int)
+## È piccolo, in piedi in position, e il tempo del patto comincia.
+signal elite_returned(id: int, position: Vector2, height: float)
 ## A ogni frame, finché c'è almeno un élite sconfitto a terra (e una volta con
 ## elenchi vuoti quando non ce n'è più): numero, dove sta il suo corpo
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
@@ -355,6 +363,8 @@ const STRIKE_PEAK: float = 0.25
 ## La corruzione: i nemici con uno sprite diventano sagome viola con gli occhi
 ## rossi (shaders/corruption.gdshaderinc). Senza, gli sprite restano come sono.
 @export var corruption: CorruptionConfig
+## L'élite battuto torna piccolo e aspetta (vuoto = resta steso com'è, e cambia solo col patto).
+@export var return_config: EliteReturnConfig
 
 @onready var _sprites: MultiMeshInstance3D = %Sprites
 
@@ -473,6 +483,16 @@ var _defeat_left: PackedFloat32Array = PackedFloat32Array()
 # 1 = élite sconfitto col patto fatto: si sta purificando (_defeat_left conta
 # i secondi che restano della purificazione) e poi sparisce in una luce.
 var _purifying: PackedByteArray = PackedByteArray()
+# L'élite battuto che torna piccolo: a che punto è, e quanto manca al prossimo.
+enum Return { NONE, FALLING, HOLDING, CHANGING, DONE }
+var _return: PackedByteArray = PackedByteArray()
+var _return_left: PackedFloat32Array = PackedFloat32Array()
+# A che stadio si ferma chi col patto arriva già cresciuto (da 0).
+var _return_stage: Dictionary[int, int] = {}
+# Dove si rimette in piedi: il centro del corpo steso, a caduta finita.
+var _return_spots: Dictionary[int, Vector2] = {}
+# Da annunciare alla fine del fotogramma, in ordine: [segnale, argomenti...].
+var _return_news: Array[Array] = []
 # Chi è caduto dove non può stare è già nel posto giusto, ma il disegno ci scivola (_bring_down):
 # da dove (x e z dai piedi, y quanto è alto), e i secondi di gioco che mancano.
 var _slide_from: PackedVector3Array = PackedVector3Array()
@@ -844,6 +864,8 @@ func _ready() -> void:
 	_slide_left.resize(config.capacity)
 	_defeat_left.resize(config.capacity)
 	_purifying.resize(config.capacity)
+	_return.resize(config.capacity)
+	_return_left.resize(config.capacity)
 	_pulled_serial.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
@@ -917,7 +939,7 @@ func _ready() -> void:
 		if layer < 0 and texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
 			layer = sprite_images.size()
 			layer_floats[layer] = floats
-			sprite_images.append(_sprite_image(texture))
+			sprite_images.append(sprite_image(texture))
 			sprite_textures.append(texture)
 		if layer >= 0:
 			var code: float = (layer + 1) * SPRITE_LAYER_STEP
@@ -1043,7 +1065,7 @@ func _ready() -> void:
 
 # Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
 # (gli sprite sono più grandi di quanto appaiono a schermo).
-func _sprite_image(texture: Texture2D) -> Image:
+static func sprite_image(texture: Texture2D) -> Image:
 	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
@@ -1244,6 +1266,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_elite_id[i] = -1
 		_defeat_left[i] = 0.0
 		_purifying[i] = 0
+		_return[i] = Return.NONE
+		_return_left[i] = 0.0
 		_pulled_serial[i] = 0
 		_mark_once[i] = 0
 		_state_once[i] = 0
@@ -2029,10 +2053,14 @@ func _begin_defeat(i: int) -> void:
 	if not was_lying:
 		# Cade come per un knockdown, dalla parte opposta al domatore.
 		_down_age[i] = 0.0
-		_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
+		var side: Vector2 = _screen_side() if _can_return(i) else Vector2.RIGHT
+		_fall_right[i] = 1 if (_pos[i] - _tamer_pos).dot(side) >= 0.0 else 0
 		if _fell_positions.size() < config.hit_reports_per_frame:
 			_fell_positions.append(_pos[i])
 			_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
+	if _can_return(i):
+		_return[i] = Return.FALLING
+		_return_left[i] = maxf(_fall_seconds - _down_age[i], 0.001)
 	# Sulla mappa il corpo finisce dove il domatore arriva a piedi: il patto si può fare sempre.
 	_bring_down(i, _elite_lift(i))
 	_defeat_positions[-1] = _pos[i]
@@ -2050,13 +2078,15 @@ func _end_defeat(i: int) -> void:
 		# Patto fatto: è tornato carino e se ne va in una luce, non con lo sbuffo.
 		_purified_ids.append(_elite_id[i])
 		_purified_positions.append(body)
-		_purified_heights.append(_kind_draw_half[_type[i]] * 2.0 * LYING_HEIGHT)
-	elif _died_positions.size() < config.hit_reports_per_frame:
+		_purified_heights.append(_fallen_height(i))
+	elif _return[i] != Return.DONE and _died_positions.size() < config.hit_reports_per_frame:
+		# (Chi è tornato piccolo scappa: niente sbuffo.)
 		_died_positions.append(body)
 		_died_heights.append(_kind_draw_half[_type[i]] * 2.0)
 		_died_colors.append(_kind_color[_type[i]])
 	_removed_ids.append(_elite_id[i])
 	_removed_positions.append(_pos[i])
+	_return_stage.erase(_elite_id[i])
 
 
 # Vero per un élite sconfitto: a terra in attesa di sparire, o appena sparito
@@ -2069,8 +2099,72 @@ func _is_defeated_elite(i: int) -> bool:
 # Dove sta il corpo di un nemico sdraiato sul fianco (x = X, y = Z): spostato
 # di mezza altezza dalla parte in cui è caduto.
 func _lying_center(i: int) -> Vector2:
+	if _return[i] == Return.DONE:
+		return _pos[i]
 	var half: float = _kind_draw_half[_type[i]]
-	return _pos[i] + Vector2(half if _fall_right[i] == 1 else -half, 0.0)
+	var side: Vector2 = Vector2.RIGHT if _return[i] == Return.NONE else _screen_side()
+	return _pos[i] + side * (half if _fall_right[i] == 1 else -half)
+
+
+# La destra dello schermo, sul terreno.
+func _screen_side() -> Vector2:
+	return Vector2(_quad_basis.x.x, _quad_basis.x.z)
+
+
+# --- L'élite battuto torna piccolo ---
+
+func _can_return(i: int) -> bool:
+	if return_config == null:
+		return false
+	var kind: EnemyData = enemy_types[_type[i]]
+	var line: MonsterData = kind.monster
+	return line != null and kind.stage_data() != null and not kind.stage_data().rig.is_empty() and not line.stages[0].rig.is_empty()
+
+
+# Il suo tempo a terra comincia quando ha finito.
+func _step_return(i: int, sim_delta: float) -> void:
+	_return_left[i] -= sim_delta
+	while _return_left[i] <= 0.0 and _return[i] < Return.DONE:
+		_return[i] += 1
+		var kind: EnemyData = enemy_types[_type[i]]
+		var to_stage: int = mini(_return_stage.get(_elite_id[i], 0), kind.stage - 1)
+		match _return[i]:
+			Return.HOLDING:
+				_return_left[i] += return_config.hold_seconds
+				_return_spots[_elite_id[i]] = _lying_center(i)
+				_return_news.append([elite_returning, _elite_id[i], kind, to_stage, _pos[i], _lying_center(i), _kind_draw_half[_type[i]] * _grown(i) * 2.0, _facing_right[i] == 1])
+			Return.CHANGING:
+				_return_left[i] += return_config.change_seconds
+				_return_news.append([elite_body_left, _elite_id[i]])
+			Return.DONE:
+				_pos[i] = _return_spots[_elite_id[i]]
+				_return_spots.erase(_elite_id[i])
+				_return_news.append([elite_returned, _elite_id[i], _pos[i], _returned_height(i)])
+
+
+# Sta ancora tornando piccolo: il patto non si può fare e il suo tempo non passa.
+func _is_returning(i: int) -> bool:
+	return _return[i] > Return.NONE and _return[i] < Return.DONE
+
+
+# Quanto è alto adesso chi è tornato piccolo.
+func _returned_height(i: int) -> float:
+	var kind: EnemyData = enemy_types[_type[i]]
+	return kind.monster.stages[mini(_return_stage.get(_elite_id[i], 0), kind.stage - 1)].sprite_size
+
+
+# Quanto è alto il corpo di un élite battuto: steso, più o meno quanto è largo il disegno.
+func _fallen_height(i: int) -> float:
+	return _returned_height(i) if _return[i] == Return.DONE else _kind_draw_half[_type[i]] * 2.0 * LYING_HEIGHT
+
+
+# Al suo posto c'è la controfigura: qui non si disegna, né lui né l'ombra.
+func _hide_drawing(i: int) -> void:
+	var b: int = i * STRIDE
+	for k: int in 3:
+		_buffer[b + k] = 0.0
+		_buffer[b + 4 + k] = 0.0
+		_buffer[b + 8 + k] = 0.0
 
 
 # L'élite i non è più in volo, o il nemico i è steso, dove magari non può stare (sopra una roccia,
@@ -3455,13 +3549,12 @@ func _report_elites() -> void:
 	var lying_total: PackedFloat32Array = PackedFloat32Array()
 	if _elites_alive > 0:
 		for i: int in _count:
-			if _elite_id[i] < 0 or _defeat_left[i] <= 0.0 or _purifying[i] == 1:
+			if _elite_id[i] < 0 or _defeat_left[i] <= 0.0 or _purifying[i] == 1 or _is_returning(i):
 				continue
 			var kind: int = _type[i]
 			lying_ids.append(_elite_id[i])
 			lying_positions.append(_lying_center(i))
-			# Sdraiato, il corpo è alto più o meno quanto è largo il disegno.
-			lying_heights.append(_kind_draw_half[kind] * 2.0 * LYING_HEIGHT)
+			lying_heights.append(_fallen_height(i))
 			lying_left.append(_defeat_left[i])
 			lying_total.append(_kind_defeated_seconds[kind])
 	if not lying_ids.is_empty() or _defeated_shown:
@@ -3869,6 +3962,9 @@ func _update_enemies(sim_delta: float) -> void:
 			_vel[i] = Vector2.ZERO
 			if _defeat_left[i] > 0.0:
 				_down_age[i] += sim_delta
+				if _is_returning(i):
+					_step_return(i, sim_delta)
+					continue
 				_defeat_left[i] -= sim_delta
 				if _defeat_left[i] <= 0.0:
 					_end_defeat(i)
@@ -4461,6 +4557,8 @@ func _update_enemies(sim_delta: float) -> void:
 			var squashed: float = _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
 			_buffer[b + 3] = drawn.x + up_x * squashed
 			_buffer[b + 11] = drawn.y + up_z * squashed
+		elif downed and _return[i] >= Return.CHANGING:
+			_hide_drawing(i)
 		elif downed:
 			# Cade ruotando con un saltello, rimbalza appena e resta sul fianco.
 			var fall: float = _down_age[i] / _fall_seconds if _fall_seconds > 0.0 else 2.0
@@ -4590,7 +4688,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_pop_left[i] = pop
 			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
-		if _purifying[i] == 1:
+		if _purifying[i] == 1 and _return[i] == Return.NONE:
 			_write_purify(i, b)
 	# Passo M23: le spine di Hedgehog e i colpi presi dalle barriere.
 	if bar_count > 0:
@@ -4680,6 +4778,11 @@ func _update_enemies(sim_delta: float) -> void:
 		_defeat_seconds = PackedFloat32Array()
 		for k: int in ids.size():
 			elite_defeated.emit(ids[k], positions[k], kinds[k], sources[k], seconds[k])
+	if not _return_news.is_empty():
+		var news: Array[Array] = _return_news
+		_return_news = []
+		for told: Array in news:
+			(told[0] as Signal).emit.callv(told.slice(1))
 	if not _purified_ids.is_empty():
 		var clean_ids: PackedInt32Array = _purified_ids
 		var clean_positions: PackedVector2Array = _purified_positions
@@ -4885,6 +4988,8 @@ func _remove_dead() -> void:
 		_elite_id[i] = _elite_id[last]
 		_defeat_left[i] = _defeat_left[last]
 		_purifying[i] = _purifying[last]
+		_return[i] = _return[last]
+		_return_left[i] = _return_left[last]
 		_pulled_serial[i] = _pulled_serial[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]

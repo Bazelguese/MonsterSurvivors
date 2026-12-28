@@ -6463,6 +6463,16 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prove nuove: `test_duel_boss_rules` (gruppi Buio, Mai, Coperti, Al sicuro), `test_duel_help -- --only=dark`, `test_duel_boss_attacks -- --boss=padrone --only=dark`.
 - Aperto: il giudizio di Davide, poi la seconda parte (la scena: primi piani, e lui che appare già addosso).
 
+## 2026-12-28 — L'élite battuto torna piccolo
+
+- Chiesto da Davide: "quando viene battuto l'elite poi torna allo stadio base", appena battuto, senza farne un momento a parte. La prima versione (il viola che si stacca, una sagoma chiara, il piccolo già coi suoi colori) non gli è piaciuta: "un po' banale, il colore deve essere un altro, lui mica viene sanato torna solo al primo stadio".
+- Rifatta con due scelte sue: "si strizza a colpi" (contro sciogliersi o spaccarsi come un guscio) e il piccolo "ancora corrotto". A ogni battito il corpo si strizza verso il cuore, diventa nero col bordo lilla, sputa fumo viola e scende di uno stadio; gli occhi restano rossi. Circa 1,7 secondi, la partita va avanti. Gli 8 secondi si contano da quando è piccolo.
+- Col patto il viola si stacca a brandelli, tornano i colori, esulta e corre al suo posto (in riserva, dal domatore). Senza, scappa ancora corrotto. Chi arriva già cresciuto (Raduno, Colosso) si ferma allo stadio con cui arriva; la creatura rara torna piccola come gli altri.
+- Suoni nuovi: due battiti (il secondo più acuto) e il ringhio del piccolo.
+- Corretto: con la telecamera girata il cartello di un élite battuto non stava sopra di lui (difetto noto). Nelle prove della brughiera la scena dell'evoluzione ora è spenta: due gruppi (premi, creatura rara) erano rossi da quando è stata unita.
+- Prove: `test_elite_return` (49, in arena, brughiera e canyon), quelle di élite, patto, riserva, guardiani, eventi e prima creatura; l'orda senza élite fa gli stessi conti di prima.
+- Giudizio di Davide, 2026-12-28: "Sì, va bene così".
+
 ## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
 
 - Chiesto da Davide: pensare insieme all'hub e a molti più ambienti oltre a canyon e brughiera. Si parte dall'hub. Deciso da lui: una conca con la cascata, quasi un paradiso, con in mezzo una cabina nello stile del domatore; dentro la cabina è enorme. Scritto in `docs/IDEE_MONDO.md`, sezione 3.
@@ -6548,3 +6558,8 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Restano indietro, senza correzione: se il boss esce da solo alle 20:00 non c'è l'avviso "mostro solo"; la tana scrive la vita del boss senza contare quanti si è (3000 scritto, 1800 nel duello da soli; già prima 3000 contro 3750); le tre creature non si vedono sulla mappa.
 - Falliscono anche sul ramo principale, per la camera nuova del duello: `test_duel_moments -- --only=tools` (4 su 25) e `test_boss_duel -- --check` (2 su 252).
 - Giudizio di Davide, 2026-12-28, visti il video e la tabella: "Va bene, unisci la 196". Il boss da soli resta così.
+
+## 2026-12-28 — Partire da soli resta una prova
+
+- PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
+- Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.

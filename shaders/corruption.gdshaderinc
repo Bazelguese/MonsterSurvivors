@@ -24,7 +24,13 @@ uniform bool corruption_on = false;
 uniform vec3 horde_tones[3] : source_color;
 uniform vec3 corruption_outline : source_color;
 // Le maschere degli occhi, una per sprite, nello stesso ordine della pila.
+// Chi ha un disegno solo (shaders/return_body.gdshader) scrive le sue tre letture prima dell'include.
+#ifndef CORRUPTION_SPRITE
 uniform sampler2DArray eye_masks : hint_default_black, filter_linear_mipmap;
+#define CORRUPTION_SPRITE(p, which, lod) textureLod(sprites, vec3(p, which), lod)
+#define CORRUPTION_EYE(p, which) texture(eye_masks, vec3(p, which)).r
+#define CORRUPTION_SIDE float(textureSize(sprites, 0).x)
+#endif
 uniform vec3 eye_color : source_color = vec3(1.0, 0.1, 0.08);
 uniform vec3 eye_hot_color : source_color = vec3(1.0, 0.65, 0.5);
 uniform float eye_glow = 1.0;
@@ -93,7 +99,7 @@ float corruption_fbm(vec2 p) {
 // fermi sullo schermo); anchor è dove sta il nemico nel mondo (x, z).
 vec3 corrupted_color(vec2 uv, float layer, float mirror, vec2 anchor) {
 	// 1. Luce del corpo, dallo sprite sfocato: le fattezze non ci sono più.
-	vec4 soft = textureLod(sprites, vec3(uv, layer), feature_blur);
+	vec4 soft = CORRUPTION_SPRITE(uv, layer, feature_blur);
 	float lum = dot(soft.rgb / max(soft.a, 0.01), CORRUPTION_LUMA);
 	vec2 screen_uv = vec2((uv.x - 0.5) * mirror, uv.y - 0.5);
 	lum += -dot(screen_uv, CORRUPTION_LIGHT) * light_slope;
@@ -123,25 +129,25 @@ vec3 corrupted_color(vec2 uv, float layer, float mirror, vec2 anchor) {
 	// volte si guarda la sua trasparenza sfocata (una mipmap grande quanto lo
 	// spessore): vicino al bordo è meno piena. Il bordo luminoso guarda anche
 	// un punto spostato verso la luce: se lì è vuoto, questo lato prende luce.
-	float side_texels = float(textureSize(sprites, 0).x);
+	float side_texels = CORRUPTION_SIDE;
 	float edge = 0.0;
 	if (outline_strength > 0.0) {
 		float lod = log2(max(outline_width * side_texels, 1.0));
-		edge = 1.0 - smoothstep(0.55, 0.95, textureLod(sprites, vec3(uv, layer), lod).a);
+		edge = 1.0 - smoothstep(0.55, 0.95, CORRUPTION_SPRITE(uv, layer, lod).a);
 	}
 	float rim = 0.0;
 	if (rim_strength > 0.0) {
 		float lod = log2(max(rim_width * side_texels, 1.0));
-		float around = textureLod(sprites, vec3(uv, layer), lod).a;
+		float around = CORRUPTION_SPRITE(uv, layer, lod).a;
 		vec2 to_light = vec2(CORRUPTION_LIGHT.x * mirror, CORRUPTION_LIGHT.y);
-		float lit_side = textureLod(sprites, vec3(uv + to_light * rim_width, layer), lod).a;
+		float lit_side = CORRUPTION_SPRITE(uv + to_light * rim_width, layer, lod).a;
 		float all_round = 1.0 - smoothstep(0.45, 0.9, around);
 		float toward_light = 1.0 - smoothstep(0.3, 0.8, lit_side);
 		rim = mix(all_round, max(all_round * 0.35, toward_light * 1.3), rim_light_side);
 	}
 	color = mix(color, rim_color, clamp(rim * rim_strength, 0.0, 1.0));
 	// 5. Gli occhi rossi, sempre.
-	float eye = texture(eye_masks, vec3(uv, layer)).r;
+	float eye = CORRUPTION_EYE(uv, layer);
 	float eye_core = smoothstep(0.45, 0.55, eye);
 	float eye_hot = smoothstep(0.78, 0.95, eye);
 	color += eye_color * smoothstep(0.0, 0.5, eye) * (1.0 - eye_core) * max(eye_glow, 0.0);

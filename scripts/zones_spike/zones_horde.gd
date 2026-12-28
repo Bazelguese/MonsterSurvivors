@@ -1040,7 +1040,7 @@ func on_captive_wanted(kind: EnemyData) -> void:
 	var one: int = _elite_at(_captives[kind], at, 1.0)
 	if one < 0:
 		return
-	captive_born.emit(_elite_id[one], 1)
+	_grown_captive(_elite_id[one], 1)
 	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	_apply_damage(one, _hp[one] * 4.0, 0, false, 1.0, false)
 	_set_hitter(AttackInfo.SOURCE_NONE, null)
@@ -1076,6 +1076,10 @@ func on_first_declined(elite_id: int, seconds: float) -> void:
 			_kind_defeated_seconds[_type[i]] = seconds
 			if _defeat_left[i] > 0.0:
 				_defeat_left[i] = minf(_defeat_left[i], maxf(seconds, 0.001))
+				if seconds <= 0.0:
+					# Subito: non sta ad aspettare di essere tornata piccola.
+					_return[i] = Return.NONE
+					_return_spots.erase(elite_id)
 			return
 
 
@@ -1123,6 +1127,12 @@ func on_rare_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -
 	_send_walker(i, goal, zones.rare_speed, false)
 
 
+# Chi, col patto, arriva già cresciuto: battuto, non scende sotto quello stadio (da 0).
+func _grown_captive(id: int, stage: int) -> void:
+	_return_stage[id] = stage
+	captive_born.emit(id, stage)
+
+
 ## Da ZonesEvents: il Colosso è abbastanza vicino da vederlo. Finché marcia pesta e basta.
 func on_colossus_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: float) -> void:
 	if _walker >= 0:
@@ -1134,7 +1144,7 @@ func on_colossus_wanted(kind: EnemyData, at: Vector2, goal: Vector2, share: floa
 		return
 	_hp[i] *= share
 	_send_walker(i, goal, zones.colossus_speed, true)
-	captive_born.emit(_elite_id[i], 2)
+	_grown_captive(_elite_id[i], 2)
 
 
 ## Da ZonesGuard: il Colosso chiuso nella roccaforte index esce, con la vita che gli restava. Qui
@@ -1148,7 +1158,7 @@ func on_lord_wanted(index: int, kind: EnemyData, at: Vector2, share: float) -> v
 		if _elite_id[i] >= 0 and _hp[i] > 0.0 and _guardians.get(_elite_id[i], -1) == index:
 			_hp[i] *= share
 			_colossus = _elite_id[i]
-			captive_born.emit(_colossus, 2)
+			_grown_captive(_colossus, 2)
 
 
 # Da vicino la camera si allontana, finché è in piedi.

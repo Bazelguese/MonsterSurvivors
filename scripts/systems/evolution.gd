@@ -81,6 +81,8 @@ var _level: PackedInt32Array = PackedInt32Array()  # livello di ogni mostro
 var _progress: PackedInt32Array = PackedInt32Array()
 # Mostri arrivati alla condizione che aspettano il loro turno: [mostro, come].
 var _pending: Array = []
+# Un mostro preso col patto non è ancora arrivato: si aspetta di vederlo.
+var _traveling: bool = false
 # Medusa immortale: quanto valgono le condizioni mentre ricresce (0 = non
 # ricresce, condizioni di sempre) e da che livello si contano i livelli del
 # prossimo stadio.
@@ -330,6 +332,11 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_busy = not slots.is_empty()
 
 
+## Da collegare al segnale traveling_changed di EliteReturn.
+func on_traveling_changed(active: bool) -> void:
+	_traveling = active
+
+
 ## Da collegare al segnale level_up_changed della progressione: mentre si
 ## sceglie una carta si aspetta; dopo si evolve.
 func on_level_up_changed(active: bool) -> void:
@@ -431,7 +438,7 @@ func progress_text(monster: int) -> String:
 
 # Fa partire la prima evoluzione in attesa, se niente lo impedisce.
 func _try_start() -> void:
-	if _current >= 0 or _pending.is_empty() or _focus_active or _queue_busy or _scene or _level_up_active or _run_over:
+	if _current >= 0 or _traveling or _pending.is_empty() or _focus_active or _queue_busy or _scene or _level_up_active or _run_over:
 		return
 	# Il primo che è in campo: chi è in riserva aspetta di tornare.
 	var first: int = -1
