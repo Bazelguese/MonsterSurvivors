@@ -243,9 +243,6 @@ back_scene = "res://scenes/wood.tscn"
 art = ExtResource("map_art")
 outside = "nel Bosco vecchio"
 
-[node name="PauseMenu" parent="."]
-has_map = false
-
 [node name="ZonesDraw" parent="."]
 config = ExtResource("wood_zones")
 with_obstacles = false
@@ -269,7 +266,6 @@ config = ExtResource("wood_zones")
 [node name="ZonesHud" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
-has_map = false
 
 [node name="ZonesPrizeScreen" parent="."]
 config = ExtResource("wood_zones")

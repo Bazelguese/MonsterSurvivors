@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(_root)
 	_root.add_child(_night())
 	_board = ZonesMapBoard.new()
+	_board.setup(config.map_book)
 	_page = ZonesMapPage.new()
 	_sheet = Control.new()
 	for part: Control in [_board, _page, _sheet]:
@@ -244,7 +245,7 @@ func _on_click(click: InputEventMouseButton) -> void:
 		_mark_under(click.position)
 
 
-# Un clic: il segno su quello che c'è sotto, o su quel punto di brughiera.
+# Un clic: il segno su quello che c'è sotto, o su quel punto di terra.
 func _mark_under(at: Vector2) -> void:
 	_board.hand().tap()
 	var under: ZonesMapThing = _board.thing_at(at)
