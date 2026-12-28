@@ -16,6 +16,8 @@ extends Resource
 ## Quante sono, e quanto sono lontane fra loro le direzioni in cui stanno (gradi).
 @export var tracks: int = 0
 @export var tracks_apart: float = 0.0
+## Quanto la strada per arrivarci sta alla larga dalle attività.
+@export var tracks_clear: float = 0.0
 ## Quanto è lontana dalla partenza, da quanto a quanto, e quanto sta alla larga da luoghi,
 ## tana e attività.
 @export var creature_far: Vector2 = Vector2.ZERO
@@ -26,3 +28,20 @@ extends Resource
 ## scappa, dopo quanto non c'è più.
 @export var creature_waits: float = 0.0
 @export var creature_leaves: float = 0.0
+
+@export_group("Impronte")
+## Le linee nell'ordine del foglio art/moor/prints.png (tools/track_prints.py).
+@export var print_lines: Array[MonsterData] = []
+## Lunghezza di un passo (il lato di un quadretto del foglio) e quanto la strada piega di lato.
+@export var print_step: float = 1.0
+@export var print_sway: float = 0.0
+## Da quanto lontano dalla partenza cominciano, e quanto prima della creatura finiscono.
+@export var print_from: float = 0.0
+@export var print_to: float = 0.0
+## In quanti secondi si spengono quelle delle altre; a che velocità si disegnano alla partenza.
+@export var print_fade: float = 1.0
+@export var print_reveal: float = 1.0
+## La luce che ci corre sopra: velocità, ogni quante unità ce n'è una, quanto è lunga.
+@export var print_glow_speed: float = 0.0
+@export var print_glow_every: float = 1.0
+@export var print_glow_long: float = 1.0

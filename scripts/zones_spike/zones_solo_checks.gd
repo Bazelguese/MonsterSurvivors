@@ -2,7 +2,7 @@ extends Node
 ## I controlli della prova "partire da soli" (docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md):
 ## la creatura vicino alla partenza, dal sorteggio al patto. Gira in scenes/moor_solo.tscn.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
-## A pezzi, da lanciare insieme: --only=draw|choice|meet|leave. Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
+## A pezzi, da lanciare insieme: --only=draw|choice|prints|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
 const EXPECTED: int = 56
 const CODES: int = 30
@@ -11,6 +11,7 @@ const CODES: int = 30
 @onready var _horde: ZonesHorde = $Main/Horde
 @onready var _first: ZonesFirst = $Main/ZonesFirst
 @onready var _hud: ZonesFirstHud = $Main/ZonesFirstHud
+@onready var _view: ZonesTracksView = $Main/ZonesTracksView
 @onready var _draw: ZonesDraw = $Main/ZonesDraw
 @onready var _squad: Squad = $Main/Squad
 @onready var _reserve: ReserveSystem = $Main/Reserve
@@ -27,6 +28,8 @@ var _field: PackedInt32Array = PackedInt32Array()
 var _radar: PackedVector2Array = PackedVector2Array()
 var _shots: String = ""
 var _only: String = ""
+var _hour: int = 0
+var _code: String = "PROVA2"
 var _checks: int = 0
 var _failures: int = 0
 var _errors: ScriptErrors = ScriptErrors.new()
@@ -45,6 +48,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--hour="):
+			_hour = int(arg.trim_prefix("--hour="))
+		if arg.begins_with("--code="):
+			_code = arg.trim_prefix("--code=")
 		if arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=")
 		if arg.begins_with("--shots="):
@@ -61,7 +68,7 @@ func _run() -> void:
 	($Main/ProgressionSystem as ProgressionSystem).on_xp_scaled(0.0)
 	($Main/MonsterLevels as MonsterLevels).on_xp_scaled(0.0)
 	_reserve.field_changed.connect(func(field: PackedInt32Array, _out: PackedInt32Array) -> void: _field = field)
-	_draw.code = "PROVA2"
+	_draw.code = _code
 	await _frames(5)
 	for code: Key in [KEY_1, KEY_Z, KEY_ENTER]:
 		await _key(code)
@@ -75,7 +82,7 @@ func _run() -> void:
 	for wire: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired]:
 		for link: Dictionary in wire.get_connections():
 			wire.disconnect(link["callable"])
-	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
+	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "prints": _print_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
 	for group: String in groups:
 		if _only.is_empty() or _only == group:
 			await groups[group].call()
@@ -108,7 +115,7 @@ func _draw_checks() -> void:
 			lines.append(kind.monster)
 	var solo: ZonesSoloConfig = _draw.solo
 	var wrong: Dictionary[String, int] = {}
-	for told: String in ["number", "own", "hard", "cover", "new", "apart", "far", "tight", "same", "changed", "plain"]:
+	for told: String in ["number", "own", "hard", "cover", "new", "apart", "far", "tight", "road", "same", "changed", "plain"]:
 		wrong[told] = 0
 	var seen: Dictionary[MonsterData, bool] = {}
 	var new_first: int = 0
@@ -152,6 +159,8 @@ func _draw_checks() -> void:
 					var away: float = spot.distance_to(drawn.start)
 					wrong["far"] += 1 if away < solo.creature_far.x - 0.1 or away > solo.creature_far.y + 0.1 else 0
 					wrong["tight"] += 1 if _room(drawn, spot) < solo.creature_clear - 0.1 or maxf(absf(spot.x), absf(spot.y)) > 225.0 else 0
+					for errand: ZonesErrandData in drawn.errands:
+						wrong["road"] += 1 if Geometry2D.get_closest_point_to_segment(errand.at, drawn.start, spot).distance_to(errand.at) < solo.tracks_clear - 0.1 else 0
 				if n % 5 == 0:
 					var again: ZonesConfig = _drawn(code, [one], tamer_class)
 					wrong["same"] += 0 if again.first_kinds == drawn.first_kinds and again.first_spots == drawn.first_spots else 1
@@ -168,6 +177,7 @@ func _draw_checks() -> void:
 	_check("in tre direzioni ben diverse", wrong["apart"] == 0, str(wrong["apart"]))
 	_check("a poca strada dalla partenza", wrong["far"] == 0, str(wrong["far"]))
 	_check("fuori da luoghi, tana e attività, e dentro la mappa", wrong["tight"] == 0, str(wrong["tight"]))
+	_check("la strada non passa in mezzo a un'attività coi suoi nemici", wrong["road"] == 0, str(wrong["road"]))
 	_check("con lo stesso codice sono le stesse, negli stessi posti", wrong["same"] == 0, str(wrong["same"]))
 	_check("il resto della partita è quello di sempre", wrong["changed"] == 0, str(wrong["changed"]))
 	_check("e nella partita di sempre non ci sono", wrong["plain"] == 0, str(wrong["plain"]))
@@ -265,6 +275,56 @@ func _choice_checks() -> void:
 	await _until(func() -> bool: return _creature() >= 0)
 	_check("con l'orda piena aspetta il suo turno, poi compare", held and _creature() >= 0)
 	await _again()
+
+
+# --- Le impronte ---------------------------------------------------------------------------
+
+func _print_checks() -> void:
+	await _put(_config.start)
+	await _seconds(4.0)
+	var solo: ZonesSoloConfig = _draw.solo
+	var ends: int = 0
+	var loose: int = 0
+	var back: int = 0
+	var apart: int = 0
+	var drawings: Dictionary[int, bool] = {}
+	for k: int in 3:
+		var spots: PackedVector2Array = _view.path(k)
+		var goal: Vector2 = _config.first_spots[k]
+		ends += 0 if absf(spots[0].distance_to(_config.start) - solo.print_from) < 1.0 and absf(spots[-1].distance_to(goal) - solo.print_to) < solo.print_step + 0.5 else 1
+		var many: Array[Transform3D] = _view.placed(k)
+		_check("la fila %d ha un'impronta per passo" % k, many.size() == spots.size() and spots.size() > 12, str(spots.size()))
+		drawings[_view.drawing(k)] = true
+		loose += 0 if solo.print_lines[_view.drawing(k)] == _first.tracks()[k].kind.monster else 1
+		for n: int in many.size():
+			var way: Vector3 = -many[n].basis.z
+			back += 0 if Vector2(way.x, way.z).normalized().dot((spots[mini(n + 1, spots.size() - 1)] - spots[maxi(n - 1, 0)]).normalized()) > 0.95 else 1
+			if n > 0:
+				apart += 0 if absf(spots[n].distance_to(spots[n - 1]) - solo.print_step) < solo.print_step * 0.15 else 1
+	_check("partono dai piedi e finiscono poco prima della creatura", ends == 0, str(ends))
+	_check("ognuna ha il disegno della sua linea", drawings.size() == 3 and loose == 0)
+	_check("guardano dove si va, una attaccata all'altra", back == 0 and apart == 0, "%d %d" % [back, apart])
+	_check("c'è un disegno per ogni linea", solo.print_lines.size() == 8 and _draw.config.guardians.all(func(kind: EnemyData) -> bool: return solo.print_lines.has(kind.monster)))
+	_check("si vedono tutte e tre", [0, 1, 2].all(func(k: int) -> bool: return _view.strength(k) == 1.0))
+	var ran: float = _view.clock()
+	_time.sim_speed_changed.emit(0.0)
+	await _frames(10)
+	_check("a gioco fermo la luce non corre", _view.clock() == ran)
+	_time.sim_speed_changed.emit(_time.sim_speed)
+	await _put(_mine().at + (_config.start - _mine().at).normalized() * (_draw.solo.creature_near - 2.0))
+	await _until(func() -> bool: return _alone())
+	await _seconds(solo.print_fade * 0.5)
+	var half: bool = _others().all(func(k: int) -> bool: return _view.strength(k) > 0.05 and _view.strength(k) < 0.95)
+	await _seconds(solo.print_fade)
+	_check("scelta una, le altre si spengono piano e la sua resta", half and _others().all(func(k: int) -> bool: return _view.strength(k) == 0.0) and _view.strength(_k) == 1.0)
+	_wound(1000.0)
+	await _seconds(2.0)
+	_check("a terra la sua strada c'è ancora", _view.strength(_k) == 1.0)
+	_first.on_pact_accepted(_mine().elite, _mine().kind, null, 1)
+	await _seconds(solo.print_fade + 0.5)
+	_check("fatto il patto sparisce", _view.strength(_k) == 0.0)
+	await _again()
+	_check("una partita nuova, impronte nuove", [0, 1, 2].all(func(k: int) -> bool: return _view.strength(k) == 1.0))
 
 
 func _nearest_pair() -> Vector2i:
@@ -454,30 +514,39 @@ func _again() -> void:
 # --- Le foto ----------------------------------------------------------------------------------
 
 func _photograph() -> void:
+	if _hour > 0:
+		($Main/ZonesDay as ZonesDay)._ahead = _config.hours[_hour].from + _config.hour_seconds
 	await _put(_config.start)
-	await _seconds(2.0)
-	await _shot("1_partenza")
-	for tilt: float in [20.0, 45.0, 70.0]:
+	for tilt: float in [45.0, 20.0, 70.0]:
 		($Main/CameraRig as CameraRig)._look_tilt = tilt
-		await _put(_mine().at + Vector2(6.0, 9.0))
+		await _seconds(2.0)
+		await _shot("1_partenza_%d" % roundi(tilt))
+	if _hour > 0:
+		return
+	for k: int in 3:
+		_k = k
+		await _put(_mine().at + (_config.start - _mine().at).normalized() * 22.0)
 		await _until(func() -> bool: return _creature() >= 0)
 		await _frames(20)
-		await _shot("2_vicina_%d" % roundi(tilt))
+		await _shot("2_vista_%d" % k)
+	await _put(_mine().at + (_config.start - _mine().at).normalized() * 12.0)
+	await _seconds(0.7)
+	await _shot("3_scelta")
 	_wound(1000.0)
 	await _seconds(1.0)
 	await _put(_body() + Vector2(1.0, 1.0))
 	await _frames(30)
-	await _shot("3_a_terra")
+	await _shot("4_a_terra")
 	await _key(KEY_E)
 	await _frames(60)
-	await _shot("4_patto")
+	await _shot("5_patto")
 	_pact_screen._pick(0)
 	await _frames(60)
-	await _shot("5_mosse")
+	await _shot("6_mosse")
 	if _pact._step == PactSystem.Step.MOVES:
 		_pact.on_moves_picked(_pact_screen.picked_moves())
 	await _seconds(3.0)
-	await _shot("6_in_due")
+	await _shot("7_in_due")
 
 
 func _shot(what: String) -> void:

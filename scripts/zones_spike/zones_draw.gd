@@ -258,13 +258,15 @@ func _spread(spots: Array, start: Vector2, taken: PackedVector2Array) -> PackedV
 	return PackedVector2Array()
 
 
-# Quanto spazio c'è attorno: fino al luogo, alla tana o all'attività più vicina.
+# Quanto spazio c'è attorno: fino al luogo, alla tana o all'attività più vicina. Conta anche la strada:
+# se passa troppo vicino a un'attività lo spazio non basta.
 func _first_room(drawn: ZonesConfig, spot: Vector2) -> float:
 	var room: float = spot.distance_to(drawn.lair) - drawn.lair_radius
 	for place: StrongholdData in drawn.places:
 		room = minf(room, place.depth(spot))
 	for errand: ZonesErrandData in drawn.errands:
-		room = minf(room, spot.distance_to(errand.at))
+		var beside: float = Geometry2D.get_closest_point_to_segment(errand.at, drawn.start, spot).distance_to(errand.at)
+		room = minf(room, minf(spot.distance_to(errand.at), beside - solo.tracks_clear + solo.creature_clear))
 	return room
 
 
