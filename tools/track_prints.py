@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# Le impronte delle otto linee (docs/superpowers/plans/2026-12-28-tracce-q2-scegli-il-primo-compagno.md):
+# un quadretto per linea, lungo un passo, con dentro le due zampe (o la bava, le gocce, le piume). Si va
+# verso l'alto e i quadretti si mettono in fila uno dopo l'altro. R = tono (contorno scuro, pieno, chiaro),
+# A = forma: il colore lo mette lo shader. L'ordine è quello di print_lines in data/config/zones_solo.tres.
+# Si lancia dalla radice: python3 tools/track_prints.py [--preview <file.png>], poi si importa.
+import math, sys
+import numpy as np
+from PIL import Image, ImageDraw
+
+C = 64  # lato di un quadretto, in pixel
+S = 8  # si disegna più grande e poi si riduce
+OUT = "art/moor/prints.png"
+
+
+class Pen:
+    """Disegna in coordinate del quadretto; flip = la zampa destra è la sinistra allo specchio."""
+    def __init__(self):
+        self.body = Image.new("L", (C * S, C * S * 3), 0)
+        self.lit = Image.new("L", (C * S, C * S * 3), 0)
+        self.at = (32.0, 32.0); self.flip = 1; self.turn = 0.0; self.size = 1.0
+
+    def foot(self, x, y, flip=1, turn=0.0, size=1.0):
+        self.at = (x, y); self.flip = flip; self.turn = math.radians(turn); self.size = size
+
+    def spot(self, x, y):
+        x, y = x * self.size, y * self.size
+        x, y = x * math.cos(self.turn) - y * math.sin(self.turn), x * math.sin(self.turn) + y * math.cos(self.turn)
+        return ((self.at[0] + x * self.flip) * S, (self.at[1] + y + C) * S)
+
+    def oval(self, x, y, rx, ry, turn=0.0, lit=False):
+        a = math.radians(turn)
+        ring = [(math.cos(t) * rx, math.sin(t) * ry) for t in np.linspace(0, math.tau, 40)]
+        self.shape([(x + p * math.cos(a) - q * math.sin(a), y + p * math.sin(a) + q * math.cos(a)) for p, q in ring], lit)
+
+    def shape(self, points, lit=False):
+        ImageDraw.Draw(self.lit if lit else self.body).polygon([self.spot(*p) for p in points], fill=255)
+
+    # Un dito o un'unghia: largo wa in a, wb in b.
+    def bar(self, a, b, wa, wb, lit=False):
+        dx, dy = b[0] - a[0], b[1] - a[1]; far = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / far / 2, dx / far / 2
+        self.shape([(a[0] + nx * wa, a[1] + ny * wa), (b[0] + nx * wb, b[1] + ny * wb), (b[0] - nx * wb, b[1] - ny * wb), (a[0] - nx * wa, a[1] - ny * wa)], lit)
+
+    def cell(self):
+        def small(im):
+            # Quello che esce da un'estremità rientra dall'altra: in fila non si vede il taglio.
+            big = np.asarray(im.resize((C, C * 3), Image.BOX), float) / 255
+            return np.maximum.reduce([big[:C], big[C:2 * C], big[2 * C:]]) > 0.5
+        body, lit = small(self.body), small(self.lit)
+        ring = body.copy()
+        for dy, dx in [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)]:
+            ring |= np.roll(np.roll(body, dy, 0), dx, 1)
+        out = np.zeros((C, C, 4), np.uint8)
+        out[ring] = (0, 0, 0, 255); out[body] = (150, 0, 0, 255); out[body & lit] = (255, 0, 0, 255)
+        return out
+
+
+# Le due zampe di un passo: la sinistra indietro, la destra avanti.
+def pair(draw, wide=12.0, turn=0.0, size=1.0):
+    pen = Pen()
+    for side, y in ((-1, 48), (1, 16)):
+        pen.foot(32 + side * wide, y, side, turn, size)
+        draw(pen)
+    return pen
+
+
+# Furetto: una zampina con quattro dita tonde e un'unghietta per dito.
+def ferret(pen):
+    pen.oval(0, 5, 6.2, 5.0); pen.oval(0, 5, 3.4, 2.4, lit=True)
+    for x, y in ((-7, -1), (-2.6, -5), (2.6, -5), (7, -1)):
+        pen.oval(x, y, 2.4, 3.0); pen.bar((x * 1.05, y - 4.0), (x * 1.15, y - 6.6), 1.8, 0.8)
+
+
+# Talpa: una pala larga con cinque unghioni aperti.
+def mole(pen):
+    pen.oval(0, 6, 8.6, 5.4); pen.oval(0, 6, 5.0, 2.6, lit=True)
+    for k in range(5):
+        a = math.radians(-58 + k * 29)
+        pen.bar((math.sin(a) * 6, 4 - math.cos(a) * 4), (math.sin(a) * 16, 4 - math.cos(a) * 15), 4.0, 1.2)
+
+
+# Tartaruga: la suola squadrata di una zampa di ferro, con tre placche e il bullone.
+def turtle(pen):
+    pen.shape([(-8, -2), (8, -2), (8, 9), (5, 12), (-5, 12), (-8, 9)])
+    pen.oval(0, 5, 2.6, 2.6, lit=True)
+    for x in (-6, 0, 6):
+        pen.shape([(x - 2.3, -11), (x + 2.3, -11), (x + 2.3, -4), (x - 2.3, -4)])
+
+
+# Tasso: un cuscinetto largo, cinque dita in fila e cinque graffi staccati.
+def badger(pen):
+    pen.shape([(-9, 11), (-9, 4), (-4, 1), (4, 1), (9, 4), (9, 11), (4, 9), (-4, 9)])
+    for k in range(5):
+        x = -9.6 + k * 4.8; y = -2.4 - 2.0 * (1 - abs(k - 2) / 2)
+        pen.oval(x, y, 2.0, 2.2); pen.bar((x, y - 4.6), (x * 1.12, y - 12.0), 1.9, 0.9, )
+    pen.oval(0, 5, 4.6, 1.8, lit=True)
+
+
+# Lemure: una mano, dita lunghe coi polpastrelli e il pollice di lato.
+def lemur(pen):
+    pen.oval(0, 7, 5.6, 5.2); pen.oval(0, 7, 3.0, 2.6, lit=True)
+    for tip in ((-8.4, -7), (-3.0, -11), (3.0, -10), (7.6, -5)):
+        pen.bar((tip[0] * 0.42, 5), tip, 2.8, 2.4); pen.oval(*tip, 2.3, 2.3)
+    pen.bar((-3, 9), (-11.4, 5), 3.0, 2.6); pen.oval(-11.4, 5, 2.4, 2.4)
+
+
+# Medusa: niente zampe, le gocce che lascia: una pozzetta e gli schizzi.
+def jelly():
+    pen = Pen()
+    for x, y, r in ((24, 46, 8.5), (41, 17, 7.0)):
+        pen.foot(x, y)
+        pen.oval(0, 0, r, r * 0.86); pen.oval(-r * 0.25, -r * 0.25, r * 0.42, r * 0.3, lit=True)
+    for x, y, r in ((40, 40, 3.2), (24, 24, 3.6), (47, 53, 2.4), (16, 60, 2.6), (30, 7, 2.6), (51, 30, 2.2)):
+        pen.foot(x, y); pen.oval(0, 0, r, r)
+        pen.shape([(-r * 0.8, 0.4), (0, r * 2.3), (r * 0.8, 0.4)])
+    return pen
+
+
+# Colibrì: niente zampe, due piume cadute.
+def bird():
+    pen = Pen()
+    for x, y, turn, size in ((22, 47, -28, 1.0), (42, 17, 34, 0.86)):
+        pen.foot(x, y, 1, turn, size)
+        pen.shape([(0, -15), (4.6, -8), (5.6, 0), (4.0, 7), (0, 10), (-4.0, 7), (-5.6, 0), (-4.6, -8)])
+        pen.bar((0, 9), (0, 16), 1.9, 1.4)
+        pen.bar((0, -11), (0, 9), 1.8, 1.8, lit=True)
+        # Le barbe: tacche nel bordo.
+        for side, yy in ((1, -3), (1, 4), (-1, 0)):
+            box = [(side * 7.0, yy - 1.6), (side * 2.4, yy + 1.8), (side * 7.0, yy + 1.4)]
+            ImageDraw.Draw(pen.body).polygon([pen.spot(*p) for p in box], fill=0)
+    return pen
+
+
+# Lumaca: la bava, un nastro che serpeggia senza interrompersi, coi riflessi.
+def snail():
+    pen = Pen(); pen.foot(0, 0)
+    mid = lambda y: 32 + 6.0 * math.sin(math.tau * y / C)
+    ys = np.arange(-C, C * 2 + 1, 1.0)
+    wide = lambda y: 8.4 + 1.6 * math.sin(math.tau * 2 * y / C + 1.0)
+    pen.shape([(mid(y) - wide(y), y) for y in ys] + [(mid(y) + wide(y), y) for y in ys[::-1]])
+    for y0, side, long in ((8, -3.6, 15), (30, 3.2, 10), (44, -2.6, 13)):
+        for y in np.arange(y0, y0 + long, 0.5):
+            pen.oval(mid(y) + side, y, 1.5, 1.5, lit=True)
+    return pen
+
+
+LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
+         ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail)]
+
+
+def main():
+    sheet = np.zeros((C * 2, C * 4, 4), np.uint8)
+    for k, (_, draw) in enumerate(LINES):
+        sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C] = draw().cell()
+    Image.fromarray(sheet).save(OUT)
+    if "--preview" in sys.argv:
+        big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90)]
+        for k in range(len(LINES)):
+            cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
+            t = cell[..., :1] / 255; tint = np.array(tones[k], float)
+            c = np.where(t < 0.1, tint * 0.22, np.where(t < 0.8, tint, tint * 0.55 + 115))
+            im = Image.fromarray(np.dstack([c, cell[..., 3]]).astype(np.uint8)).resize((192, 192), Image.NEAREST)
+            for row in range(3):
+                big.paste(im, (k * 200 + 4, 610 - 192 * (row + 1)), im)
+        big.save(sys.argv[sys.argv.index("--preview") + 1])
+    print("scritto", OUT)
+
+
+if __name__ == "__main__":
+    main()

@@ -184,6 +184,11 @@ var strong_spends: bool = false
 var eats_burn: float = 0.0
 ## La vita che torna colpendo chi è già a terra (Feast; null = no).
 var fallen_feed: FallenFeed
+## Quello che raccoglie da chi colpisce (Stampede, Taproot, Bloodletting; null = no).
+var reap: Reap
+## Lascia lo stato una volta sola a testa: chi ha già preso questo numero non lo riprende
+## (Live Wire; 0 = ogni volta).
+var state_once: int = 0
 ## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
 var mark_uses: int = 1
 ## Bagna ognuno una volta sola: chi ha già preso il segno da questa pioggia
@@ -289,6 +294,29 @@ class FallenFeed:
 		return due
 
 
+## Quello che una mossa raccoglie da chi colpisce: la stessa copia per tutti i pezzi del
+## lancio, fili compresi, così il massimo vale per tutto il lancio.
+class Reap:
+	var technique: TechniqueData
+	var kind: TechniqueData.Reap = TechniqueData.Reap.NONE
+	var gift: TechniqueData.ReapGift = TechniqueData.ReapGift.HASTE_ALL
+	var each: float = 0.0
+	var most: float = 0.0
+	var seconds: float = 0.0
+	## Dove sono le cose della squadra al lancio: [forma, a, b, misura].
+	var zones: Array[Array] = []
+	var given: float = 0.0
+
+	func hastes() -> bool:
+		return gift == TechniqueData.ReapGift.HASTE_ALL or gift == TechniqueData.ReapGift.HASTE_MONSTERS
+
+	## Quanto vale prenderne altri count, segnandolo come dato.
+	func take(count: int) -> float:
+		var due: float = clampf(each * count, 0.0, maxf(most - given, 0.0))
+		given += due
+		return due
+
+
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
 	damage = p_damage
 	attack_type = p_attack_type
@@ -355,6 +383,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.ignores_resistance = ignores_resistance
 	copy.latches = latches
 	copy.mark_once = mark_once
+	copy.state_once = state_once
 	copy.gathers = gathers
 	copy.center_reach = center_reach
 	copy.center_bonus = center_bonus

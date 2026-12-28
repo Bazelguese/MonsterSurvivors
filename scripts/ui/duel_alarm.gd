@@ -83,7 +83,7 @@ func start(target: int) -> void:
 	for who: int in stage.standing():
 		while who != DuelStage.TAMER and _most > 0.0 and not _fits(_aimed_at(who), _most, 1.0):
 			_most = maxf(_most - STEP, 0.0)
-	_ready_at = _seen_whole([stage.blow_on(target), stage.shot_on(config.defense_shot, target)] as Array[DuelShot], minf(config.alarm_blow, _most), 0.0)
+	_ready_at = _seen_whole(stage.blow_views(target), minf(config.alarm_blow, _most), 0.0)
 	_enter(Phase.SURGE)
 	_growl = _dice.randf_range(config.alarm_growl.x, config.alarm_growl.y)
 	if _free:
@@ -119,7 +119,7 @@ func view_of(who: int) -> DuelShot:
 		lens = maxf(lens - LENS_STEP, config.alarm_lens_least)
 		closer.distance *= tan(deg_to_rad(closer.fov) * 0.5) / tan(deg_to_rad(lens) * 0.5)
 		closer.fov = lens
-		if not _fits(closer, _most, 1.0) or not _clears_title(closer) or not _clears_chips(closer):
+		if not _fits(closer, _most, 1.0) or not _clears_title(closer) or not _clears_chips(closer) or (_clears_monster(shot, who) and not _clears_monster(closer, who)) or (_clears_call(shot) and not _clears_call(closer)):
 			break
 		shot = closer
 	return shot
@@ -134,6 +134,23 @@ func _aimed_at(who: int) -> DuelShot:
 	while around < config.alarm_turn_most and not _clears_title(shot):
 		around = minf(around + TURN_STEP, config.alarm_turn_most)
 		shot = _looking_up(who, more, around)
+	# Già sotto al menu da subito: gira un po' dall'altra parte, se basta a liberarli.
+	if around <= 0.0 and not _clears_call(shot):
+		var back: float = TURN_STEP
+		while back <= config.alarm_turn_back:
+			var turned: DuelShot = _looking_up(who, more, -back)
+			if _clears_call(turned) and _clears_title(turned):
+				around = -back
+				shot = turned
+				break
+			back += TURN_STEP
+	while around < config.alarm_turn_most and not _clears_monster(shot, who):
+		var next: float = minf(around + TURN_STEP, config.alarm_turn_most)
+		var turned: DuelShot = _looking_up(who, more, next)
+		if not _clears_call(turned):
+			break
+		around = next
+		shot = turned
 	while more < config.alarm_tilt_most and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
 		more = minf(more + TILT_STEP, config.alarm_tilt_most)
 		shot = _looking_up(who, more, around)
@@ -177,6 +194,26 @@ func _clears_chips(shot: DuelShot) -> bool:
 func _clears_title(shot: DuelShot) -> bool:
 	var config: DuelStageConfig = stage.numbers()
 	return minf(_eyes(shot, _most * config.alarm_surge, 1.0).position.x, _eyes(shot, _most, 1.0).position.x) >= config.alarm_eyes_left
+
+
+# Vero se gli occhi non finiscono sotto "CHI LO FERMA?" e il menu.
+func _clears_call(shot: DuelShot) -> bool:
+	var corner: Vector2 = stage.numbers().alarm_eyes_menu
+	var eyes: Rect2 = _eyes(shot, _most, 1.0)
+	return eyes.end.x <= corner.x or eyes.end.y <= corner.y
+
+
+# Vero se chi si sta guardando non copre gli occhi del boss (chi tiene la testa bassa ci finirebbe dietro).
+func _clears_monster(shot: DuelShot, who: int) -> bool:
+	if who == DuelStage.TAMER:
+		return true
+	# Dalle misure dell'inquadratura (mezze altezze, da in mezzo) alle parti dello schermo.
+	var body: Rect2 = stage.seen_in(shot, who)
+	var middle: Vector2 = body.get_center().rotated(-deg_to_rad(shot.roll))
+	var tall: Vector2 = Vector2(0.5 / stage.screen_shape(), 0.5)
+	var half: Vector2 = body.size * 0.5 * tall
+	var box: Rect2 = Rect2(Vector2(0.5 + middle.x * tall.x, 0.5 - middle.y * tall.y) - half, half * 2.0)
+	return not _eyes(shot, _most, 1.0).grow(stage.numbers().alarm_eyes_beside).intersects(box)
 
 
 # Fin dove può farsi avanti (al massimo most) senza che in queste inquadrature gli

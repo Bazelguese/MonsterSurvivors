@@ -13,6 +13,7 @@ display_name = "Frond Fan"
 type = ExtResource("2")
 cooldown = 10.0
 move_kind = 1
+skeletons = 65
 shape = 2
 vfx_sheet = ExtResource("vfx_own")
 attack_range = 8.0

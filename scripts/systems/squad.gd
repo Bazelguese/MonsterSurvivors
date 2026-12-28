@@ -175,6 +175,16 @@ signal aim_starts_changed(starts: PackedVector2Array)
 ## Lama rovente: la mossa slot lascia anche lo stato di element (null = no). Arriva prima di
 ## technique_launched.
 signal state_lent(slot: int, element: TypeData)
+## Appena prima che la mossa slot parta: porta la fiamma di Pass the Torch, cioè lascia
+## anche lo stato di element, forte strength volte.
+signal flame_lent(slot: int, element: TypeData, strength: float)
+## Chi ha passato la fiamma (-1 = non c'è più) e per quante mosse dei compagni vale.
+signal flame_changed(giver: int, uses: int)
+## Chi è affilato adesso (Whetstone): i suoi colpi non sentono le resistenze.
+signal sharpened_changed(monsters: PackedInt32Array)
+## Hit and Run: leaving ha colpito ed esce, entering entra dove sta lui. recharge_times:
+## quante volte più lunga del solito è la ricarica del cambio.
+signal slipped_out(leaving: int, entering: int, recharge_times: float)
 ## Debito di sangue: la mossa che sta entrando in coda può costare vita, tanta per ogni punto
 ## di Focus che manca (0 = no). Arriva prima di technique_queued.
 signal debt_opened(life_per_focus: float)
@@ -195,6 +205,8 @@ signal technique_empowered(slot: int, damage_multiplier: float)
 ## che era carica per charge (0 = vuota, 1 = piena): più era carica, più è
 ## forte (Blow a Fuse, DISCHARGE). Arriva appena prima di technique_launched.
 signal technique_battery_drained(slot: int, charge: float)
+## Un incastro della Squadra è scattato: i corrotti battuti allungano i potenziamenti.
+signal interlock_worked(state: TypeData.ElementState, positions: PackedVector2Array)
 ## Un potenziamento a tempo (Slancio, Frenesia d'ali, Scintilla a tutti,
 ## Carica condivisa, Occhio della tempesta) è cambiato: la statistica stat del
 ## mostro monster ora vale multiplier volte tanto (1 = finito).
@@ -395,6 +407,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var stats_config: MonsterStatsConfig
 ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
 @export var links_config: LinksConfig
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks_config: InterlockConfig
 
 var _silhouettes_shown: bool = true
 var _views: Array[Node3D] = []
@@ -432,6 +446,8 @@ var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì):
 var _latch_left: PackedFloat32Array = PackedFloat32Array()
 var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
+# Quanto i corrotti battuti hanno già allungato il potenziamento di ogni mossa.
+var _harvested: Dictionary[TechniqueData, float] = {}
 ## Secondi di gioco dall'ultimo colpo preso dal domatore (Riposte).
 var _since_tamer_hit: float = INF
 ## Dove sono i nemici terrorizzati (Ravage).
@@ -522,6 +538,8 @@ var _queue_b: PackedVector2Array = PackedVector2Array()
 var _queue_from: PackedVector2Array = PackedVector2Array()
 # Le passive nella partita, un pezzo della Squadra.
 var _inborn: SquadPassives = SquadPassives.new(self)
+# Le mosse a due scheletri.
+var _mixed: SquadMixed = SquadMixed.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
 var _launch_timer: float = 0.0
@@ -1056,6 +1074,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
+	_mixed.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
@@ -2182,6 +2201,7 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 		if data.heartbeat_max > 0.0 and data.heartbeat_per_needle > 0.0:
 			_gain_heartbeat(source, data.heartbeat_per_needle * count)
 		return
+	_mixed.struck(source, technique)
 	# La fame: i morsi di Chomp la calano un po'.
 	if technique.hunger_relief_per_hit > 0.0 and monsters[source].hunger_max > 0.0:
 		_set_hunger(source, _hunger[source] - technique.hunger_relief_per_hit * count)
@@ -2196,7 +2216,7 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 
 ## Da collegare al segnale enemies_defeated_by dell'orda. La fame (tasso):
 ## ogni nemico che sbrana col suo attacco base la fa calare.
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
 	# Colpo singolo forte, Finale (passo M20): se il colpo di una mossa lanciata
@@ -2210,6 +2230,8 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		if slot != -1 and _cooldown_left[slot] > 0.0:
 			_cooldown_left[slot] *= killer.kill_recharge
 			technique_cooldowns_changed.emit(_cooldown_left)
+	if interlocks_config != null and corrupted.has(1):
+		_harvest(corrupted, kinds, positions)
 	for k: int in sources.size():
 		if sources[k] < 0 or sources[k] >= monsters.size():
 			continue
@@ -2219,6 +2241,46 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		var data: MonsterData = monsters[sources[k]]
 		if data.hunger_max > 0.0 and data.hunger_per_kill > 0.0 and techniques[k] == null and causes[k] == Horde.KILL_HIT:
 			_set_hunger(sources[k], _hunger[sources[k]] - data.hunger_per_kill)
+
+
+# Incastro (corrotto e Potenziamento): ogni corrotto battuto allunga i potenziamenti della
+# squadra, ognuno fino a un massimo per lancio.
+func _harvest(corrupted: PackedByteArray, kinds: Array[EnemyData], positions: PackedVector2Array) -> void:
+	var seconds: float = 0.0
+	var spots: PackedVector2Array = PackedVector2Array()
+	for k: int in corrupted.size():
+		if corrupted[k] == 1:
+			seconds += interlocks_config.harvest_seconds * (0.5 if kinds[k] != null and kinds[k].stagger_hits > 0 else 1.0)
+			spots.append(positions[k])
+	var given: Dictionary[TechniqueData, float] = {}
+	for boost: Array in _boosts:
+		var slot: int = boost[1]
+		if slot >= 0 and slot < _techniques.size() and is_finite(boost[4] as float):
+			boost[4] += _harvest_for(_techniques[slot], seconds, given)
+	for technique: TechniqueData in _techniques:
+		if technique.effect == TechniqueData.Effect.HEARTBEAT_RUSH:
+			for m: int in _heartbeat_hold.size():
+				if _heartbeat_hold[m] > 0.0:
+					_heartbeat_hold[m] += _harvest_for(technique, seconds, given)
+		elif technique.overclock_count > 0 and _overclock_left > 0.0:
+			_overclock_left += _harvest_for(technique, seconds, given)
+		elif technique.sharpens():
+			_mixed.lengthen(_harvest_for(technique, seconds, given))
+	for technique: TechniqueData in given:
+		_harvested[technique] = _harvested.get(technique, 0.0) + given[technique]
+	if not given.is_empty():
+		interlock_worked.emit(TypeData.ElementState.CORRUPTED, spots)
+
+
+# Di quanto si allunga adesso quello che ha dato la mossa: lo stesso per tutti quelli che ce
+# l'hanno (given lo ricorda), e mai oltre il massimo.
+func _harvest_for(technique: TechniqueData, seconds: float, given: Dictionary[TechniqueData, float]) -> float:
+	if not technique.has_skeleton(TechniqueData.Skeleton.BOOST):
+		return 0.0
+	var more: float = clampf(interlocks_config.harvest_max - _harvested.get(technique, 0.0), 0.0, seconds)
+	if more > 0.0:
+		given[technique] = more
+	return more
 
 
 # Incoraggia con la sua alterazione: chi è incoraggiato ha finito un nemico, e la
@@ -2503,7 +2565,8 @@ func _field_size() -> int:
 
 ## Da collegare al segnale field_changed della riserva: chi non è più in un
 ## posto esce, e chi c'è adesso compare nello stesso punto.
-func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
+	_mixed.reserve_changed(reserve)
 	var before: PackedInt32Array = _team
 	_team = field
 	if not _is_set_up or before.is_empty():
@@ -2543,6 +2606,7 @@ func _leave_field(monster: int) -> Vector2:
 	_withdraw_techniques(monster)
 	_inborn.settle(monster)
 	_inborn.release_mate(monster)
+	_mixed.forget(monster)
 	_arriving[monster] = 0
 	_arrive_left[monster] = 0.0
 	_held[monster] = 0
@@ -2636,6 +2700,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		_underground[monster] = 0
 		burrow_changed.emit(monster, false, _world_positions[monster])
 	monsters[monster] = data
+	_mixed.forget(monster)
 	_reset_monster(monster, level, passive)
 	# Un corpo nuovo (nome, colori e sprite del nuovo), con la sua ombra.
 	var old_view: Node3D = _views[monster]
@@ -3825,6 +3890,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	attack.burn_seconds = data.base_burn_seconds
 	attack.terror_seconds = data.base_terror_seconds * (stats_config.time_factor(affinity) if _is_wide() else 1.0)
 	attack.vfx_sheet = data.base_attack_vfx_sheet
+	attack.ignores_resistance = _mixed.is_sharp(i)
 	# Ardore: l'orda dice quando la stoccata va a segno (enemies_struck senza
 	# tecnica), e l'ardore cresce.
 	attack.counts_struck = data.ardor_max > 0.0 and data.ardor_per_thrust > 0.0
@@ -3996,6 +4062,14 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	# Carica sotto terra, battito e fame: [quanto resta, per mostro].
 	var stores: Dictionary = {}
 	var starts: PackedVector2Array = _inborn.starts(aimed if slots.size() > _queue_slots.size() else -1, a, b)
+	# La fiamma e chi è affilato, come saranno quando tocca a ogni mossa.
+	var fire: SquadMixed.Flame = null
+	if _mixed.flame != null:
+		fire = SquadMixed.Flame.new()
+		fire.giver = _mixed.flame.giver
+		fire.uses = _mixed.flame.uses
+	var sharp: Dictionary = _mixed.sharp_now()
+	var fresh: Dictionary = {}
 	for place: int in slots.size():
 		var slot: int = slots[place]
 		var monster: int = _technique_owner[slot]
@@ -4008,9 +4082,24 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.interval = config.launch_interval
 		forecast.from = starts[place] if starts[place].is_finite() else _hold_position[monster] if _queued_count(monster) > 0 else _standing_at(monster)
 		forecast.note = _inborn.note_for(monster, move, starts[place], _technique_owner[slots[place - 1]] if place > 0 else -1, ardors.get(monster, _ardor[monster]))
+		var mixed: String = _mixed.note_for(monster, _techniques[slot], forecast.from, fire, sharp)
+		if mixed != "":
+			forecast.note = mixed if forecast.note == "" else "%s  ·  %s" % [forecast.note, mixed]
+		forecast.full_damage = move.ignores_resistance or sharp.has(monster)
+		if SquadMixed.takes_flame(monster, move, fire):
+			fire.uses -= 1
+			fire = fire if fire.uses > 0 else null
+		if move.flame_uses > 0:
+			fire = SquadMixed.lit_by(monster, move)
+		if move.sharpens():
+			for mate: int in _mixed.sharpened_by(monster, move, forecast.from):
+				sharp[mate] = true
 		move.keeps_character = _techniques[slot].keeps_character
 		forecast.floats = _floats(monster)
 		forecast.power = _forecast_power(monster, move, charges, ardors, stores) * _forecast_place(move, place)
+		if not fresh.has(monster):
+			fresh[monster] = true
+			forecast.power *= 1.0 + _mixed.fresh_bonus(monster)
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
@@ -4240,6 +4329,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_heartbeat(monster, slot, technique)
 	_use_burrow_charge(monster, slot, technique)
 	_use_hunger(monster, slot, technique)
+	_mixed.launched(monster, slot, technique)
 	if anim_config != null:
 		# Scatta verso dove ha mirato; le tecniche senza mira e quelle che
 		# spostano il mostro (scatti, balzo, Trivella) lo fanno saltare sul posto.
@@ -4255,6 +4345,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Nella raffica chi lancia si accende del suo contorno per un attimo.
 	if focus_glow != null and monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = focus_glow.launch_seconds
+	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)
@@ -4383,7 +4474,7 @@ func _start_storm(monster: int, slot: int, technique: TechniqueData, center: Vec
 	var interval: float = technique.duration / maxi(technique.hits, 1)
 	# In fondo, di quanto è cresciuta al lancio e il danno per la sua gemma
 	# (colpi legati): gli aghi partono dopo.
-	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center, technique.launch_growth, _gem_damage(slot)])
+	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center, technique.launch_growth, _gem_damage(slot), null, 1.0])
 	needle_storm_changed.emit(monster, technique.duration)
 
 
@@ -4393,6 +4484,14 @@ func on_needles_strengthened(slot: int, factor: float) -> void:
 	for storm: Array in _storms:
 		if storm[1] == slot:
 			storm[10] *= factor
+
+
+## La tempesta della mossa slot porta la fiamma di Pass the Torch.
+func lend_storm(slot: int, element: TypeData, strength: float) -> void:
+	for storm: Array in _storms:
+		if storm[1] == slot:
+			storm[11] = element
+			storm[12] = strength
 
 
 # Le tempeste scorrono col tempo di gioco. A ogni intervallo un ago, dal punto
@@ -4445,6 +4544,9 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	attack.counts_struck = technique.heartbeat_per_hit > 0.0 and monsters[i].heartbeat_max > 0.0
 	# Lo stato del suo elemento (Needlestorm: il confuso).
 	technique.fill_states(attack)
+	attack.ignores_resistance = technique.ignores_resistance or _mixed.is_sharp(i)
+	if storm[11] != null:
+		attack.lend_burn(storm[11], storm[12])
 	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
@@ -4710,6 +4812,8 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.shield_share = base.shield_share * affinity
 	live.fallen_heal = base.fallen_heal * affinity
 	live.fallen_heal_max = base.fallen_heal_max * affinity
+	live.reap_each = base.reap_each * affinity
+	live.reap_max = base.reap_max * affinity
 	live.kill_heal = base.kill_heal * affinity
 	live.barrier_life = base.barrier_life * affinity
 	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)
@@ -4719,6 +4823,8 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	# Una protezione che para tutto non può parare di più: dura di più.
 	live.guard_share = MonsterStatsConfig.stronger_share(base.guard_share, affinity)
 	if base.effect == TechniqueData.Effect.SHIELD and base.guard_share >= 1.0:
+		live.duration = base.duration * steady
+	if base.sharpens():
 		live.duration = base.duration * steady
 	# Più forti con lo stadio, come in _refresh_technique.
 	var strength: float = base.stage_factor(stage)
@@ -6054,6 +6160,17 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 			changed = true
 	if changed:
 		technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso.
+func on_reaped(source: int, reap: AttackInfo.Reap, _gain: float) -> void:
+	_mixed.reaped(source, reap)
+
+
+## Da collegare al segnale entrant_wanted della mira: con Hit and Run entra un altro.
+func on_entrant_wanted(slot: int) -> void:
+	if slot >= 0 and slot < _techniques.size():
+		_mixed.next_entrant(_techniques[slot])
 
 
 ## Da collegare al segnale latched dell'orda: Latch On ha preso qualcuno. Il mostro

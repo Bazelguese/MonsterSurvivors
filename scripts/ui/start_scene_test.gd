@@ -23,6 +23,7 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	CollectionSandbox.enter()
 	_move_to_root.call_deferred()
 
 
@@ -93,7 +94,7 @@ func _check_solo() -> void:
 			break
 		await _key(KEY_ENTER)
 	_check("in fondo alle domande si sceglie la classe", _select()._open and not _asks())
-	for code: Key in [KEY_1, KEY_Z, KEY_ENTER]:
+	for code: Key in [KEY_Z, KEY_ENTER]:
 		await _key(code)
 	await _frames(20)
 	var squad: Squad = get_tree().current_scene.get_node("Squad") as Squad
@@ -111,6 +112,14 @@ func _check_solo() -> void:
 	await _arrive(MOOR)
 	var moor: ZonesSquadSelect = _select() as ZonesSquadSelect
 	_check("tornando alla partita di sempre la sciarpa è quella della classe", SquadSelect._look.own_scarf == null and SquadSelect._look.is_plain())
+	var scarf: Texture2D = moor._look.own_scarf
+	await _key(KEY_O)
+	await _arrive(SOLO)
+	_check("tornando da soli niente domande, e la sciarpa è di nuovo la sua", _select()._open and not _asks() and SquadSelect._look.own_scarf != null and scarf == null)
+	await _key(KEY_V)
+	await _arrive(MOOR)
+	moor = _select() as ZonesSquadSelect
+	_check("nella partita di sempre si hanno tutti", moor._state().missing_lines.is_empty() and not moor.questions_first and moor.trials().size() == 5 and get_tree().current_scene.get_node_or_null("Collection") == null)
 	_check("la partita di sempre ha ancora la squadra offerta", moor.offers and not moor.solo and not (get_tree().current_scene.get_node("Reserve") as ReserveSystem).places_from_class and not (get_tree().current_scene.get_node("MonsterHealth") as MonsterHealth).lone_gets_up)
 
 
@@ -172,5 +181,6 @@ func _check(what: String, right: bool, detail: String = "") -> void:
 
 
 func _finish() -> void:
+	CollectionSandbox.leave()
 	print("PARTENZA E RITORNI: %d controlli, %d sbagliati" % [_checks, _failures])
 	get_tree().quit(0 if _failures == 0 else 1)

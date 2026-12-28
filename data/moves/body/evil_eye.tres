@@ -50,6 +50,7 @@ display_name = "Evil Eye"
 type = ExtResource("2")
 cooldown = 6.0
 move_kind = 3
+skeletons = 2
 gesture = 7
 body_part = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_evil_eye_burst"), SubResource("own_evil_eye_trade")])

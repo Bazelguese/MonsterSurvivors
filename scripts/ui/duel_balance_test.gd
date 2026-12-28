@@ -130,6 +130,8 @@ var _ring_skill: float = 0.5
 ## La scelta degli interventi, come la offre il duello.
 var _helper: int = 0
 var _rows: Array[DuelInterventions.Row] = []
+## Quante volte è scattato ogni incastro (--no-interlocks li spegne).
+var _locked: Dictionary[String, int] = {}
 var _can_help: PackedByteArray = []
 var _ring_left: float = -1.0
 var _knocked_out: int = 0
@@ -270,6 +272,7 @@ func _ready() -> void:
 	print("Cambi: %.2f per duello, %d%% al posto di chi era a terra" % [float(_swaps) / maxi(_duels * (3 if _way < 0 else 1), 1), roundi(100.0 * _swaps_down / maxi(_swaps, 1))])
 	if not _worked.is_empty():
 		print("Passive: %s" % str(_worked))
+	print("Incastri per duello (senza sbilanciato e carico): %.2f %s" % [float(_locked.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / maxi(_duels * (3 if _way < 0 else 1), 1), _locked])
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
@@ -399,6 +402,9 @@ func _play(way: int) -> bool:
 	_duel.passive_worked.connect(func(_who: int, passive: PassiveData, _text: String) -> void:
 		if passive != null:
 			_worked[passive.display_name] = (_worked.get(passive.display_name, 0) as int) + 1)
+	if OS.get_cmdline_user_args().has("--no-interlocks"):
+		_duel.config.interlocks = null
+	_duel.interlock_worked.connect(func(lock: InterlockData) -> void: _locked[lock.display_name] = _locked.get(lock.display_name, 0) + 1)
 	_duel.start(_squad())
 	var guard: int = 0
 	while not _duel.is_over() and _duel._round <= MAX_ROUNDS:
@@ -821,6 +827,7 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				# L'enigma della Sfinge: la carta giusta lo dice.
 				if not _duel._rule.boost_text(_elements[choice]).is_empty():
 					score += 40.0
+			score -= _echo_cost(choice)
 			# Chi rientra non spreca il premio con una mossa debole.
 			var back: float = _duel._class.return_bonus(_fighter)
 			if back > 0.0:
@@ -831,6 +838,26 @@ func _best_pick(budget: float, but: int = -1) -> Vector3i:
 				_best_matchup = _matchups[choice]
 		_next_monster()
 	return out
+
+
+# Il Padrone: quanto costa finire il giro con questa voce, perché la copia o se la prende con chi l'ha
+# fatta. Conta solo per l'ultima azione.
+func _echo_cost(choice: int) -> float:
+	var rule: DuelBossRule = _duel._rule
+	if not rule._is(BossRuleData.Kind.MIMIC) or not _duel.is_last_action(_fighter):
+		return 0.0
+	if rule.resents():
+		# Meglio che agisca per ultimo chi sta bene.
+		return 40.0 * (1.0 - _life_share(_fighter))
+	var copy: BossAttackData = rule.echo_of(_duel._setup.fighters[_fighter], choice)
+	if copy == null:
+		return 0.0
+	var worst: float = 0.0
+	for i: int in _count:
+		if _duel._targetable(i):
+			var on: Array[TypeData] = _duel._setup.fighters[i].monster.elements()
+			worst = maxf(worst, 1.5 if _duel.chart.hits_weakness(copy.type, on) else (0.6 if _duel.chart.is_resisted(copy.type, on) else 1.0))
+	return 25.0 * worst
 
 
 # Con --road=2: vero se in questo round si va di attacchi base, perché il Focus

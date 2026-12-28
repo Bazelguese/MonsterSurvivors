@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/lightning/live_wire.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/pivot.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/live_wire.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/vfx/live_ring.tres" id="vfx_altered"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"shape"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"live_wire_ring"
+family = 0
+short_name = "un cerchio attorno al mostro"
+text = "Il filo fa un cerchio attorno al mostro invece di una linea."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
+sheet = ExtResource("vfx_altered")
+
+[resource]
+script = ExtResource("1")
+skeletons = 65
+trains = 3
+display_name = "Live Wire"
+type = ExtResource("2")
+move_kind = 2
+gesture = 4
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_element_state = true
+shape = 0
+attack_range = 8.0
+width = 0.7
+radius = 3.0
+damage = 5.0
+cooldown = 5.0
+duration = 6.0
+ground_state_only = true
+effect = 1
+duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -24,6 +24,10 @@ extends Resource
 @export var breath_apart: float = 0.0
 @export var greet_after: float = 0.0
 
+## Chi non si ha ancora: il nero e il filo di luce attorno.
+@export var hidden_color: Color = Color.BLACK
+@export var hidden_rim: Color = Color.BLACK
+
 @export_group("Passiva e mosse")
 @export var alone_x: float = 0.0
 @export var alone_size: float = 0.0

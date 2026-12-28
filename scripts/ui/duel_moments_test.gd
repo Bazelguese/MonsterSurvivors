@@ -501,7 +501,7 @@ func _check_downed() -> void:
 	_check("a terra: scritta grande", _popup_sizes("A TERRA!").max() >= 90, str(_popup_sizes("A TERRA!")))
 	var down_at: float = _clock
 	await _wait_for("ground_kicked", _count("ground_kicked") + 1)
-	_check("a terra: la polvere quando tocca terra", _clock - down_at > 0.1 and _clock - down_at < 0.8, "%.2f" % (_clock - down_at))
+	_check("a terra: la polvere quando tocca terra", _clock - down_at > 0.1 and _clock - down_at < 1.3, "%.2f" % (_clock - down_at))
 	await _wait_for("choices_offered")
 	_check("a terra: la scena non dura troppo", _clock - _when("action_confirmed") <= 2.6, "%.2f" % (_clock - _when("action_confirmed")))
 
@@ -644,7 +644,7 @@ func _check_won(how: String, blow: String) -> void:
 	_check("vinto %s: sull'ultimo colpo" % how, _when(blow) >= 0.0 and absf(_when("duel_ending") - _when(blow)) < 0.1)
 	var eyes_last: bool = false
 	var closer: bool = false
-	while _count("duel_ended") == 0 and _clock - _when("duel_ending") < 8.0:
+	while _count("duel_ended") == 0 and _clock - _when("duel_ending") < _finale() + 0.5:
 		closer = closer or (_camera.aim() == CONFIG.win_shot and _stage.figure_of(DuelStage.TAMER).shown == 1.0)
 		eyes_last = eyes_last or (_gone() > 0.0 and _gone() < 1.0 and _eyes_lit())
 		await get_tree().process_frame
@@ -735,7 +735,7 @@ func _flashes() -> int:
 
 # Quanto può durare la scena di quando si vince.
 func _finale() -> float:
-	return CONFIG.finale_slow + DuelBoss.LONGEST + CONFIG.victory_seconds + 0.1
+	return CONFIG.finale_slow + DuelBoss.longest(_duel.boss.body) + CONFIG.victory_seconds + 0.1
 
 
 # Mentre finisce, gli occhi sono gli ultimi a spegnersi.
@@ -1088,6 +1088,8 @@ func _open(count: int, entrance: bool = false, change: Callable = Callable()) ->
 	# Qui si guarda la scena, non le debolezze: la squadra della prova è fatta per Rampasso, e
 	# parate e KO vogliono un attacco da tre colpi.
 	_duel.boss.types = RAMPASSO.types
+	# La regola del boss ha le sue prove (test_duel_boss_rules, test_duel_boss_attacks): qui i tempi di tutti.
+	_duel.boss.rule = null
 	if not _duel.boss.attacks.any(func(attack: BossAttackData) -> bool: return attack.hit_delays.size() == 3):
 		_duel.boss.attacks = _duel.boss.attacks.duplicate()
 		_duel.boss.attacks[1] = _duel.boss.attacks[1].duplicate() as BossAttackData

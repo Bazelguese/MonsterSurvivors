@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/bosses/lombrico.tres" id="b1"]
 [ext_resource type="Resource" path="res://data/bosses/squalo.tres" id="b2"]
 [ext_resource type="Resource" path="res://data/bosses/sfinge.tres" id="b3"]
+[ext_resource type="Resource" path="res://data/bosses/padrone.tres" id="b4"]
 
 [node name="TestBossDuel" type="Node3D"]
 script = ExtResource("test")
@@ -18,6 +19,6 @@ squad = ExtResource("squad")
 play_squad = ExtResource("play_squad")
 class_squad = ExtResource("class_squad")
 common_squad = ExtResource("common_squad")
-bosses = Array[ExtResource("boss_script")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2"), ExtResource("b3")])
+bosses = Array[ExtResource("boss_script")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2"), ExtResource("b3"), ExtResource("b4")])
 
 [node name="BossDuel" parent="." instance=ExtResource("duel")]

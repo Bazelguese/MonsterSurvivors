@@ -121,6 +121,12 @@ func strikes() -> bool:
 	return damage > 0.0 or boss_life_share > 0.0
 
 
+## Vero se fa male al boss di suo, adesso o nei turni dopo (fuoco che resta, creature). Le trappole
+## no: aspettano lui.
+func attacks() -> bool:
+	return strikes() or effects.any(func(effect: DuelMoveEffect) -> bool: return effect.damage > 0.0 and effect.kind in [DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.CREATURES])
+
+
 ## Vero se la sua chiusura può aprirla un compagno: chiude, colpisce, e non
 ## toglie una parte fissa della vita (che non si moltiplica).
 func closes_with_companion() -> bool:

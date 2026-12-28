@@ -58,6 +58,8 @@ class Member:
 var steps: Array[Step] = []
 var squad: Array[Member] = []
 var won: bool = false
+## Le linee nuove della collezione, nell'ordine in cui sono arrivate.
+var kept: Array[MonsterData] = []
 ## Quanto è durata la partita, in secondi di gioco.
 var seconds: float = 0.0
 var defeated: int = 0
@@ -126,10 +128,22 @@ func told(most: int) -> String:
 	for step: Step in shown(most):
 		lines.append("  %s %s" % [clock(step.seconds), step.text])
 	lines.append("  " + left_out(most))
+	if not kept.is_empty():
+		lines.append("  " + kept_line())
 	for row: PackedStringArray in numbers():
 		lines.append("  %s %s" % [row[0], row[1]])
 	lines.append("  squadra: %s" % ", ".join(squad.map(func(member: Member) -> String: return "%s %d" % [member.monster.name_at(member.stage), member.level])))
 	return "\n".join(lines)
+
+
+## Chi da adesso resta ("" = nessuno di nuovo). Oltre i quattro i nomi non ci starebbero: si contano.
+func kept_line() -> String:
+	if kept.is_empty():
+		return ""
+	if kept.size() > 4:
+		return "%d mostri nuovi sono con te per sempre." % kept.size()
+	var names: PackedStringArray = PackedStringArray(kept.map(func(data: MonsterData) -> String: return data.name_at(0)))
+	return "%s %s con te per sempre." % [listed(names), "è" if names.size() == 1 else "sono"]
 
 
 func title() -> String:

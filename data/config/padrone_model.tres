@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="PadroneModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/padrone_model_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = 1.9
+light_from = Vector3(-0.6, 0.75, 0.45)
+tone_dark = Vector3(0.3, 0.27, 0.42)
+tone_middle = Vector3(0.72, 0.66, 0.8)
+tone_light = Vector3(1.22, 1.12, 1.08)
+steps = Vector4(0.25, 0.6, 0.55, 0.92)
+rim_color = Vector3(0.62, 0.52, 1)
+rim_strength = 2.0
+rim_from = 0.35
+eye_boost = Vector3(1.6, 1, 1)
+blend_seconds = 0.22
+blends = Dictionary[StringName, float]({
+&"hit": 0.06,
+&"land": 0.0,
+&"run": 0.15,
+&"die": 0.35
+})
+hit_rest_seconds = 0.35
+walk_way = Vector2(2.4, 2.3)
+run_way = 4.6
+fall_at = Vector2(1, 0.8)
+shreds_lead = 0.1
+shreds = 64
+shred_color = Color(0.2, 0.15, 0.12, 1)
+scarf_color = Color(0.62, 0.38, 0.1, 1)
+eyes_from = 8.6
+eyes_fade = 1.0

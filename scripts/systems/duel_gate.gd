@@ -17,7 +17,7 @@ static var practice_class: ClassData
 static var practice_look: TamerLook
 ## Il boss del duello di prova, e quello di ogni altra prova se si scrive --boss=<nome del
 ## file in data/bosses/> (vuoto = quello della scena).
-static var practice_boss: BossData = _asked_boss()
+static var practice_boss: BossData = asked_boss()
 
 @export var config: DuelConfig
 ## Per sapere quanto vale un potenziamento del danno di una mossa.
@@ -424,7 +424,8 @@ func _damage_factor(k: int) -> float:
 	return 1.0
 
 
-static func _asked_boss() -> BossData:
+## Il boss scritto con --boss=, o niente.
+static func asked_boss() -> BossData:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--boss="):
 			return load("res://data/bosses/%s.tres" % arg.trim_prefix("--boss=")) as BossData
