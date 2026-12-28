@@ -98,7 +98,8 @@ def weigh(part, w):
     elif part.name == "head":
         ruff = step(160, 200, x) * step(98, 86, y) * 0.85
         cheek = step(150, 196, x) * step(92, 104, y) * 0.8
-        beard = step(168, 184, y) * 0.8
+        # Solo il ciuffo del mento: quello davanti, lontano dal perno, si tirerebbe in un filo.
+        beard = step(168, 184, y) * step(70, 86, x) * 0.8
         w.put("ruff", ruff).put("cheek", cheek).put("beard", beard).put("head", 1 - ruff - cheek - beard)
     else:
         w.leg(part.bones, -14.0, 4.0)
@@ -110,4 +111,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_badger_cub.clips(Four(BONES, down=25.0, splay=(24.0, 16.0, -14.0, -10.0), middle=(140, 150)))
+    return rig_badger_cub.clips(Four(BONES, down=25.0, splay=(38.0, 28.0, -26.0, -20.0), middle=(140, 150)))

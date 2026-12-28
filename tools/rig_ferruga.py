@@ -77,8 +77,9 @@ def build_parts(src):
 
     # Collo, petto e pancia: continuano sotto la testa e sotto il guscio.
     belly = new("belly", ["chest", "body", "hips", "head"])
-    belly.reach(smooth_shape([(46, 184), (54, 160), (70, 136), (90, 112), (108, 100), (126, 112), (132, 150), (170, 170), (206, 170), (213, 192), (200, 209), (176, 221), (150, 226), (122, 226), (98, 222), (78, 212)]))
+    belly.reach(smooth_shape([(46, 184), (54, 160), (70, 136), (90, 112), (108, 100), (126, 112), (132, 150), (170, 170), (206, 170), (213, 192), (200, 209), (176, 221), (150, 226), (122, 225), (100, 221), (78, 212)]))
     belly.like = lambda rgb: rgb.max(-1) < 0.27      # niente riflessi delle unghie
+    belly.grow = 1.5      # di piu', davanti alla zampa ne spunterebbe un pezzetto
     belly.take_rest(src, [(36, 172), (214, 172), (214, 226), (74, 226), (60, 206)], [tail, ff])
     parts.append(belly)
 
@@ -140,4 +141,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_turtle_cub.clips(rig_turtle.Shell(BONES, bite=22.0, gape=12.0, wide=1.4, down=16.0, splay=(6.0, 4.0, -8.0, -6.0), whip=(0.5, 0.5)))
+    return rig_turtle_cub.clips(rig_turtle.Shell(BONES, bite=22.0, gape=12.0, wide=1.4, down=16.0, splay=(30.0, 24.0, -24.0, -20.0), whip=(0.5, 0.5)))
