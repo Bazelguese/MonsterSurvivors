@@ -286,7 +286,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var points: PackedVector2Array = PackedVector2Array([a, b])
 	# Una tecnica senza mira (scudo, cura...) non ha punti: si inquadra il
 	# domatore, attorno a cui succede.
-	if slot < _techniques.size() and _techniques[slot].shape == TechniqueData.Shape.NO_AIM:
+	if slot < _techniques.size() and _techniques[slot].shape == TechniqueData.Shape.NO_AIM and not _techniques[slot].helps_ally():
 		points = PackedVector2Array([_tamer])
 	# Il mostro che lancia è quello della tecnica (non quello in risalto: alla
 	# conferma la lista è già passata al mostro dopo).
@@ -516,7 +516,7 @@ func on_shaken(amount: float) -> void:
 ## Da collegare al segnale framed dell'ingresso nella tana, a ogni fotogramma: guarda look (nel mondo)
 ## con quell'inclinazione (sotto zero = dal basso), girata, a quella distanza, con quella lente. L'occhio
 ## resta sopra il terreno.
-func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens: float) -> void:
+func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens: float, roll: float = 0.0) -> void:
 	_directed = true
 	fov = lens
 	_offset = Vector2(look.x, look.z) - _tamer
@@ -535,7 +535,7 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 		if terrain != null:
 			eye.y = maxf(eye.y, terrain.height_at(Vector2(eye.x, eye.z)) + SCENE_MARGIN)
 	global_position = eye
-	rotation_degrees = Vector3(-_eye_tilt, turn, 0.0)
+	rotation_degrees = Vector3(-_eye_tilt, turn, roll)
 	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.
 	_sent_tilt = maxf(_eye_tilt, SCENE_SPRITES)
 	_sent_turn = turn
@@ -728,6 +728,8 @@ func _frame_shot(index: int, technique: TechniqueData, origin: Vector2, a: Vecto
 				# Il lampo corre dal mostro al primo nemico, e di lì salta agli altri.
 				points = PackedVector2Array([origin, a])
 				pad = technique.chain_range * 0.5
+			elif technique.helps_ally():
+				points = PackedVector2Array([origin, a])
 			elif technique.effect == TechniqueData.Effect.HEAL_AND_SCALD:
 				points = PackedVector2Array([_tamer])
 			elif not technique.strikes_at_launch():

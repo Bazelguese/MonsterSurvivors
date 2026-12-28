@@ -5,7 +5,9 @@ import numpy as np
 
 import rig_heavy
 import rig_mole
+import rig_mole_geode
 from rig_core import Part, cut, ellipse, moved, over, poly_mask, smooth_shape, step
+from rig_four import Four
 
 NAME = "talpa_geode_3"
 PICTURE = "talpa_geode_3"
@@ -151,4 +153,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_mole.clips(down=36.0, nod=10.0, chin=8.0, rump=0.0, gallop=1.45)
+    return rig_mole_geode.clips(Four(BONES, down=36.0, splay=(24.0, 18.0, -14.0, -10.0)))

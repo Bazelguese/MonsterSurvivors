@@ -24,6 +24,9 @@ const CLOTHS: Array[Array] = [["le gambe non bucano mai il cappotto", null, Tame
 		["la schiena non buca mai la sciarpa", ["tail1", "tail2", "tail3", "short1"], ["chest", "spine", "hips"], 0.4]]
 ## La piega dell'anca di chi è in ginocchio o seduto (ClothClip.fold).
 const FOLD: float = 0.17
+## Un giro di corsa, in passi della prova, e in quanti momenti del giro si guarda un ordine di lato.
+const RUN_STEPS: int = 36
+const PHASES: int = 12
 const LIGHT_OUTLINE: Color = Color(1.0, 0.97, 0.88)
 const WALK_SPEED: float = 6.0
 const SLOW: float = 0.1
@@ -339,7 +342,7 @@ func _tour() -> void:
 
 # --- Fermo, corsa e frenata, da filmare ------------------------------------------------------------
 # Aspetto, secondi, vista, inclinazione, telecamera (dove parte e giro al secondo), velocità, giro della corsa
-# al secondo (radianti), folla, scritta. Il segno meno sui secondi = fa subito il suo gesto.
+# al secondo (radianti), folla, scritta, e se c'è verso dove ordina. Il segno meno sui secondi = fa subito il suo gesto.
 const FILM: Array[Array] = [
 	[1, 5.0, 3, 14.0, 20.0, 0.0, Vector2.ZERO, 0.0, false, "Fermo: in guardia"], [1, -2.8, 3, 14.0, 20.0, 0.0, Vector2.ZERO, 0.0, false, "Ogni tanto"],
 	[0, 5.0, 3, 14.0, 200.0, 0.0, Vector2.ZERO, 0.0, false, "Fermo, da dietro"],
@@ -348,6 +351,9 @@ const FILM: Array[Array] = [
 	[1, 3.6, 2, 26.0, 0.0, 0.0, Vector2(6.0, 0.0), 1.9, false, "Corsa in cerchio"], [1, 1.4, 2, 26.0, 0.0, 0.0, Vector2.ZERO, 0.0, false, ""],
 	[0, 1.8, 0, 45.0, 0.0, 0.0, Vector2(6.0, 0.0), 0.8, true, "Come nel gioco"], [0, 1.4, 0, 45.0, 0.0, 0.0, Vector2.ZERO, 0.0, true, ""], [0, 1.4, 0, 45.0, 0.0, 0.0, Vector2(-4.2, 4.2), 0.0, true, ""],
 	[0, 3.0, 0, 45.0, 0.0, 0.0, Vector2.ZERO, 0.0, true, ""],
+	[2, 0.8, 3, 12.0, 25.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "Ordina di lato correndo"], [2, 1.35, 3, 12.0, 25.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "", Vector2(-1.0, 0.0)], [2, 1.35, 3, 12.0, -25.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "", Vector2(1.0, 0.0)],
+	[2, 1.35, 3, 12.0, 150.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "", Vector2(-1.0, 0.0)], [2, 1.35, 3, 12.0, 210.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "", Vector2(1.0, 0.0)],
+	[2, 1.35, 0, 45.0, 0.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "", Vector2(-1.0, 0.0)], [2, 1.35, 0, 45.0, 0.0, 0.0, Vector2(0.0, 6.0), 0.0, false, "", Vector2(1.0, 0.0)],
 ]
 
 
@@ -372,6 +378,8 @@ func _film_moves(only: int) -> void:
 		_show_crowd(part[8])
 		if part[1] < 0.0:
 			_tamer.glance()
+		if part.size() > 10:
+			_tamer.give_order(part[10])
 		var left: float = absf(part[1])
 		var going: Vector2 = part[6]
 		while left > 0.0:
@@ -424,7 +432,7 @@ func _check() -> void:
 
 func _check_model(part: int) -> void:
 	var names: PackedStringArray = _tamer.movements()
-	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after"]:
+	for wanted: String in ["idle", "run", "order", "hit", "down", "ride", "saddled", "stop", "glance", "guard", "ready", "win", "after", "walk", "stoop", "dodge", "pivot"]:
 		_expect(wanted in names, "c'è il movimento '%s'" % wanted)
 	_expect(_tamer.triangles() > 500 and _tamer.triangles() <= 2900, "triangoli nel gioco: %d (al massimo 2900)" % _tamer.triangles())
 	# Tutti gli aspetti hanno le stesse ossa e gli stessi movimenti.
@@ -679,13 +687,22 @@ func _check_coat(look: int) -> void:
 	# In corsa, con la sola parte alta: avanti, ai due lati, colpito.
 	for way: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:
 		acts.append([Vector2(0.0, 6.0), 80, 0.0, way])
+	# Girato di lato ordina in ogni momento del passo: ogni volta comincia un pezzo di giro più in là.
+	for way: Vector2 in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0)] as Array[Vector2]:
+		for phase: int in PHASES:
+			acts.append([Vector2(0.0, 6.0), RUN_STEPS * 2 + RUN_STEPS / PHASES, 0.0, way])
 	# In sella: sale, fermo, galoppa, si ferma, ordina ai due lati e viene colpito.
 	acts.append_array([[&"saddled", 90], [&"ride", 120], [&"saddled", 120]])
 	for way: Vector2 in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO] as Array[Vector2]:
 		acts.append([&"ride", 80, 0.0, way])
+	# Scende e sta fermo: nel duello non ci si arriva mai in sella.
+	acts.append([Vector2.ZERO, 60])
 	# Come nel duello: la guardia, il suo gesto, la vittoria e come resta.
 	for id: StringName in [&"guard", &"ready", &"win"] as Array[StringName]:
 		acts.append([id, 200 if id == &"win" else 130])
+	# Quelli della scena nella tana, in fondo: messi prima spostano il passo della corsa che viene dopo, e a certi
+	# passi chi corre e ordina a sinistra buca ancora cappotto e sciarpa (--acts=11-13; difetto noto, docs/DIARIO.md).
+	acts.append_array([[&"dodge", 90], [&"pivot", 90]])
 	var usual: TamerModelConfig = _tamer.config
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--acts="):

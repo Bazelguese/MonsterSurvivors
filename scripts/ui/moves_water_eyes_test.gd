@@ -59,7 +59,8 @@ const POSES: Array = [
 	[SEA_SPRAY, [&"cone_shape"]],
 	[ROGUE_WAVE, [&"cone_shape", &"rogue_wave_trade"]],
 	[RIPPLE, [&"ripple_finale"]],
-	[DOWNPOUR, [&"downpour_shape"]],
+	[DOWNPOUR, []],
+	[DOWNPOUR, [&"downpour_clouds"]],
 	[DOWNPOUR, [&"rain_shape"]],
 	[EYE_BEAM, [&"long_line_shape"]],
 	[HOT_SPRING, [&"hot_spring_shape", &"guard_finale"]],
@@ -168,6 +169,11 @@ func _run() -> void:
 	_check_data()
 	_label.text = "Mosse nuove"
 	await _test_rogue_wave()
+	await _test_water_jet()
+	await _test_sea_spray()
+	await _test_deep_mark()
+	await _test_downpour()
+	_test_guarded_monsters()
 	await _test_evil_eye()
 	await _test_eye_beam()
 	await _test_hot_spring()
@@ -180,7 +186,7 @@ func _run() -> void:
 	await _test_rogue_trade()
 	await _test_ripple()
 	await _test_downpour_follows()
-	await _test_downpour_strip()
+	await _test_downpour_clouds()
 	await _test_evil_eye_alterations()
 	await _test_bubble_guard()
 	await _test_spring_alterations()
@@ -200,7 +206,10 @@ func _check_data() -> void:
 		else:
 			kind_ok = kind_ok and move.type == WATER and WATER.gestures.has(move.gesture)
 		_check(tag, "%s, gesto giusto" % ("catalogo del corpo (occhi)" if body else "catalogo dell'Acqua"), kind_ok, "genere %d, gesto %d" % [move.move_kind, move.gesture])
-		_check(tag, "lascia il rallentato (lo stato dell'Acqua)", move.element_in(MEDUSA, 0).element_state == TypeData.ElementState.SLOW and move.leaves_element_state, "")
+		if move == ROGUE_WAVE or move == EYE_BEAM:
+			_check(tag, "lascia solo il segno: non rallenta", not move.leaves_element_state and move.leaves_mark, "")
+		else:
+			_check(tag, "lascia il rallentato (lo stato dell'Acqua)", move.element_in(MEDUSA, 0).element_state == TypeData.ElementState.SLOW and move.leaves_element_state, "")
 		var entry: MoveEntry = _row(MEDUSA, move.display_name)
 		var where_ok: bool = entry != null and entry.move == move
 		if entry != null and int(row[2]) > 0:
@@ -225,7 +234,7 @@ func _rules() -> MoveUpgradesConfig:
 	return load("res://data/config/move_upgrades.tres") as MoveUpgradesConfig
 
 
-# Rogue Wave: un cono largo che fa danno, rallenta e spinge lontano dal mostro.
+# Rogue Wave: un cono largo che fa danno e porta tutti nello stesso punto.
 func _test_rogue_wave() -> void:
 	var tag: String = "Rogue Wave"
 	var live: TechniqueData = _live(ROGUE_WAVE)
@@ -245,15 +254,15 @@ func _test_rogue_wave() -> void:
 	var hit_ok: bool = true
 	for p: Vector2 in inside:
 		var i: int = _find(origin + p)
-		var expected: Vector2 = p.normalized() * live.knockback_distance * horde._kind_knockback[horde._type[i]]
+		var expected: Vector2 = (AIM * live.knockback_distance - p) * horde._kind_knockback[horde._type[i]]
 		push_ok = push_ok and i != -1 and horde._knock[i].distance_to(expected) <= SIZE_TOLERANCE
-		hit_ok = hit_ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _slowed_for(i, WATER.state_seconds) and is_equal_approx(horde._slow_factor[i], 1.0 - WATER.state_amount)
+		hit_ok = hit_ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] == 0 and horde._mark[i] != 0
 	var out_ok: bool = true
 	for p: Vector2 in outside:
 		var i: int = _find(origin + p)
 		out_ok = out_ok and i != -1 and is_equal_approx(horde._hp[i], ENEMY_HP) and horde._status[i] == 0 and horde._knock[i] == Vector2.ZERO
-	_check(tag, "i 2 nel cono: %s di danno e rallentati (numeri dell'Acqua: %s s, -%d%%)" % [_num(live.damage), _num(WATER.state_seconds), roundi(WATER.state_amount * 100.0)], hit_ok, "")
-	_check(tag, "spinti lontano dal mostro di %s" % _num(live.knockback_distance), push_ok, "")
+	_check(tag, "i 2 nel cono: %s di danno e il segno, senza rallentarli" % _num(live.damage), hit_ok, "")
+	_check(tag, "vanno tutti nello stesso punto, a %s dal mostro" % _num(live.knockback_distance), push_ok, "")
 	_check(tag, "i 2 fuori (lontano e dietro): niente", out_ok, "")
 	await _wait(WAIT_SHORT)
 	_capturing = false
@@ -317,12 +326,26 @@ func _test_eye_beam() -> void:
 	var hit_ok: bool = true
 	for p: Vector2 in inside:
 		var i: int = _find(origin + p)
-		hit_ok = hit_ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and _slowed_for(i, WATER.state_seconds)
+		hit_ok = hit_ok and i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._status[i] == 0
 	var out_ok: bool = true
 	for p: Vector2 in outside:
 		out_ok = out_ok and is_equal_approx(_hp_at(origin + p), ENEMY_HP)
-	_check(tag, "trapassa: i 3 sulla linea lunga %s prendono %s e sono rallentati" % [_num(live.attack_range), _num(live.damage)], hit_ok, "")
+	_check(tag, "trapassa: i 3 sulla linea lunga %s prendono %s, solo il segno" % [_num(live.attack_range), _num(live.damage)], hit_ok, "")
 	_check(tag, "i 2 fuori (oltre e di lato): niente", out_ok, "")
+	# La resistenza non conta: si fa resistere all'Acqua la specie di prova.
+	var kind: int = horde._type[_find(origin + inside[0])]
+	var bits: int = horde._kind_resist_bits[kind]
+	horde._kind_resist_bits[kind] = bits | (horde._type_bit[WATER] as int)
+	for move: TechniqueData in [EYE_BEAM, WATER_JET]:
+		var shot: TechniqueData = _live(move)
+		await _clear_field()
+		_place(origin + inside[0], ENEMY_HP)
+		await get_tree().process_frame
+		horde._pin_left[_find(origin + inside[0])] = 0.0
+		_launch(shot, origin)
+		var share: float = 1.0 if move == EYE_BEAM else horde.type_chart.resistance_multiplier
+		_check(tag, "su chi resiste %s fa %s" % [move.display_name, "il danno pieno" if share == 1.0 else "il danno ridotto"], absf(ENEMY_HP - _hp_at(origin + inside[0]) - shot.damage * share) <= DAMAGE_TOLERANCE, _num(ENEMY_HP - _hp_at(origin + inside[0])))
+	horde._kind_resist_bits[kind] = bits
 	await _wait(WAIT_SHORT)
 	_capturing = false
 	var launch: Array = _technique_areas(live)
@@ -330,8 +353,8 @@ func _test_eye_beam() -> void:
 	_check_volumes(tag, [attack_effects.config.beam_volume])
 
 
-# Hot Spring: la pozza dove era il domatore: dentro rallenta (senza danno né
-# segno), lo cura a scatti finché ci sta dentro; non si sposta con lui.
+# Hot Spring: la pozza dove era il domatore: lo cura a scatti finché ci sta
+# dentro, non si sposta con lui; ai nemici non fa niente.
 func _test_hot_spring() -> void:
 	var tag: String = "Hot Spring"
 	var live: TechniqueData = _live(HOT_SPRING)
@@ -352,7 +375,7 @@ func _test_hot_spring() -> void:
 	_launch(live, _caster())
 	var i: int = _find(inside)
 	var j: int = _find(outside)
-	_check(tag, "chi è nella pozza: rallentato (%s s, -%d%%), niente danno né segno" % [_num(live.slow_seconds), roundi(live.slow_fraction * 100.0)], i != -1 and _slowed_for(i, live.slow_seconds) and is_equal_approx(horde._slow_factor[i], 1.0 - live.slow_fraction) and is_equal_approx(horde._hp[i], ENEMY_HP) and horde._mark[i] == 0, "")
+	_check(tag, "un nemico nella pozza: niente rallentato, danno o segno", i != -1 and horde._status[i] == 0 and is_equal_approx(horde._hp[i], ENEMY_HP) and horde._mark[i] == 0, "")
 	_check(tag, "chi è fuori: niente", j != -1 and horde._status[j] == 0, "")
 	var tick: int = ceili(tamer.data.max_hp * live.heal_fraction)
 	await _first_heal()
@@ -360,7 +383,7 @@ func _test_hot_spring() -> void:
 	_move_tamer(spot + Vector2(live.radius + 2.0, 0.0))
 	_heals.clear()
 	await _wait(1.0 + WAIT_SHORT)
-	_check(tag, "uscito dalla pozza: niente più cura, la pozza resta dov'era (chi è dentro è ancora rallentato)", _heals.is_empty() and _find(inside) != -1 and horde._status[_find(inside)] & Horde.STATUS_SLOW != 0 and horde._slow_left[_find(inside)] >= live.slow_seconds - CombatSystem.BURN_TICK - SECONDS_TOLERANCE, "hp %d" % tamer.hp)
+	_check(tag, "uscito dalla pozza: niente più cura, la pozza resta dov'era", _heals.is_empty() and combat._springs.size() == 1 and combat._springs[0].center.distance_to(spot) <= SIZE_TOLERANCE, "hp %d" % tamer.hp)
 	var inside_heals: int = 0
 	var outside_heals: int = 0
 	for h: Array in monster_heals:
@@ -374,13 +397,7 @@ func _test_hot_spring() -> void:
 	_move_tamer(spot)
 	await _wait(live.duration)
 	_capturing = false
-	var centers_ok: bool = true
-	var ticks: int = 0
-	for area: Array in _technique_areas(live):
-		centers_ok = centers_ok and (area[1] as Vector2).distance_to(spot) <= SIZE_TOLERANCE and absf(area[3] - live.radius) <= SIZE_TOLERANCE and (area[4] as AttackInfo).damage == 0.0 and not (area[4] as AttackInfo).leaves_mark
-		ticks += 1
-	var expected_ticks: int = int(live.duration / CombatSystem.BURN_TICK)
-	_check(tag, "a scatti per %s s, sempre nello stesso cerchio (%d scatti)" % [_num(live.duration), ticks], centers_ok and absi(ticks - expected_ticks) <= 2 and combat._springs.is_empty(), "")
+	_check(tag, "dopo %s s la pozza non c'è più, e non ha mai colpito nessuno" % _num(live.duration), _technique_areas(live).is_empty() and combat._springs.is_empty(), "")
 	_check_volumes(tag, [attack_effects.config.mist_volume, attack_effects.config.heal_volume])
 	tamer.hp = tamer.data.max_hp
 
@@ -424,15 +441,15 @@ func _test_jet_fan() -> void:
 	await _clear_field()
 	var origin: Vector2 = _caster()
 	var side: Vector2 = Vector2.from_angle(deg_to_rad(live.fan_degrees) * 0.5) * live.attack_range * 0.8
-	_place(origin + side, ENEMY_HP)
+	_free(_place(origin + side, ENEMY_HP))
 	await get_tree().process_frame
 	_begin_capture()
 	_launch(live, origin)
 	var lines: Array = _technique_areas(live)
 	var same: bool = lines.size() == 3
 	for area: Array in lines:
-		same = same and area[0] == TechniqueData.Shape.LINE and absf(area[3] - plain.width) <= SIZE_TOLERANCE and is_equal_approx((area[4] as AttackInfo).damage, plain.damage) and is_equal_approx((area[4] as AttackInfo).slow_seconds, plain.slow_seconds)
-	_check(tag, "3 linee lunghe %s (0,7 volte), stesso danno, larghezza e rallentato" % _num(live.attack_range), same and absf(live.attack_range - plain.attack_range * 0.7) <= SIZE_TOLERANCE, "%d linee" % lines.size())
+		same = same and area[0] == TechniqueData.Shape.LINE and absf(area[3] - plain.width) <= SIZE_TOLERANCE and is_equal_approx((area[4] as AttackInfo).damage, plain.damage) and is_equal_approx((area[4] as AttackInfo).strong_bonus, plain.strong_bonus)
+	_check(tag, "3 linee lunghe %s (0,7 volte), stesso danno e larghezza" % _num(live.attack_range), same and absf(live.attack_range - plain.attack_range * 0.7) <= SIZE_TOLERANCE, "%d linee" % lines.size())
 	_check(tag, "quella di lato prende il nemico che la linea sola non prenderebbe", absf(ENEMY_HP - _hp_at(origin + side) - plain.damage) <= DAMAGE_TOLERANCE, "")
 	_capturing = false
 
@@ -449,8 +466,8 @@ func _test_jet_sweep() -> void:
 	var turn: float = deg_to_rad(live.sweep_degrees) / steps
 	var reached: Vector2 = Vector2.from_angle(turn * 3) * plain.attack_range * 0.6
 	var other_side: Vector2 = Vector2.from_angle(-turn * 2) * plain.attack_range * 0.6
-	_place(origin + reached, ENEMY_HP)
-	_place(origin + other_side, ENEMY_HP)
+	_free(_place(origin + reached, ENEMY_HP))
+	_free(_place(origin + other_side, ENEMY_HP))
 	await get_tree().process_frame
 	_begin_capture()
 	_launch(live, origin)
@@ -520,13 +537,13 @@ func _test_cone_rings() -> void:
 		var i: int = _find(origin + behind)
 		var areas: Array = _technique_areas(live)
 		_check(tag, "senza mira, raggio %s (0,6 volte la gittata %s)" % [_num(live.radius), _num(plain.attack_range)], live.shape == TechniqueData.Shape.NO_AIM and absf(live.radius - plain.attack_range * 0.6) <= SIZE_TOLERANCE and areas.size() == 1 and areas[0][0] == TechniqueData.Shape.CIRCLE and (areas[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE, "")
-		var ok: bool = i != -1 and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_SLOW != 0 and is_equal_approx(_hp_at(origin + far), ENEMY_HP)
+		var ok: bool = i != -1 and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE and (horde._status[i] & Horde.STATUS_SLOW != 0) == (move == SEA_SPRAY) and is_equal_approx(_hp_at(origin + far), ENEMY_HP)
 		if move == ROGUE_WAVE:
 			ok = ok and horde._knock[i].distance_to(behind.normalized() * plain.knockback_distance * horde._kind_knockback[horde._type[i]]) <= SIZE_TOLERANCE
-		_check(tag, "chi è dietro il mostro: stesso danno e rallentato%s; chi è oltre il cerchio no" % (", spinto via dal mostro" if move == ROGUE_WAVE else ""), ok, "")
+		_check(tag, "chi è dietro il mostro: %s; chi è oltre il cerchio no" % ("stesso danno, spinto via dal mostro" if move == ROGUE_WAVE else "rallentato, senza danno"), ok, "")
 
 
-# Rogue Wave, lo Scambio: spinge il doppio, metà danno.
+# Rogue Wave, lo Scambio: li porta lontano il doppio, metà danno.
 func _test_rogue_trade() -> void:
 	var tag: String = "Rogue Wave, Scambio"
 	var plain: TechniqueData = _live(ROGUE_WAVE)
@@ -538,7 +555,7 @@ func _test_rogue_trade() -> void:
 	await get_tree().process_frame
 	_launch(live, origin)
 	i = _find(origin + p)
-	_check(tag, "spinge il doppio (%s) e fa metà danno (%s), stesso cono" % [_num(plain.knockback_distance * 2.0), _num(plain.damage * 0.5)], i != -1 and horde._knock[i].distance_to(p.normalized() * plain.knockback_distance * 2.0 * horde._kind_knockback[horde._type[i]]) <= SIZE_TOLERANCE and absf(ENEMY_HP - horde._hp[i] - plain.damage * 0.5) <= DAMAGE_TOLERANCE and live.angle_degrees == plain.angle_degrees, "")
+	_check(tag, "li porta a %s dal mostro, il doppio, e fa metà danno (%s), stesso cono" % [_num(plain.knockback_distance * 2.0), _num(plain.damage * 0.5)], i != -1 and horde._knock[i].distance_to((AIM * plain.knockback_distance * 2.0 - p) * horde._kind_knockback[horde._type[i]]) <= SIZE_TOLERANCE and absf(ENEMY_HP - horde._hp[i] - plain.damage * 0.5) <= DAMAGE_TOLERANCE and live.angle_degrees == plain.angle_degrees, "")
 
 
 # Ripple: la Forma (parte dal domatore) è un numero che la squadra legge; il
@@ -558,7 +575,7 @@ func _test_ripple() -> void:
 	_begin_capture()
 	_launch(live, origin)
 	i = _find(origin + inside)
-	_check(tag, "al lancio: danno %s e rallentato, nessuna spinta" % _num(live.damage), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._knock[i] == Vector2.ZERO and _technique_areas(live).size() == 1, "")
+	_check(tag, "al lancio: danno %s, nessuna spinta" % _num(live.damage), i != -1 and absf(ENEMY_HP - horde._hp[i] - live.damage) <= DAMAGE_TOLERANCE and horde._knock[i] == Vector2.ZERO and _technique_areas(live).size() == 1, "")
 	await _wait(live.recoil_seconds * 0.5)
 	_check(tag, "prima di %s s non si ritira" % _num(live.recoil_seconds), _pulls().is_empty(), "")
 	await _wait(live.recoil_seconds * 0.5 + WAIT_SHORT)
@@ -596,28 +613,144 @@ func _test_downpour_follows() -> void:
 	_move_tamer(Vector2.ZERO)
 
 
-# Downpour, la sua Forma: una striscia di pioggia lunga invece del cerchio.
-func _test_downpour_strip() -> void:
-	var tag: String = "Downpour, striscia"
+# Downpour, la sua Forma: due nuvole più piccole, su due nemici diversi.
+func _test_downpour_clouds() -> void:
+	var tag: String = "Downpour, due nuvole"
 	var plain: TechniqueData = _live(DOWNPOUR)
-	var live: TechniqueData = _live(DOWNPOUR, [&"downpour_shape"])
+	var live: TechniqueData = _live(DOWNPOUR, [&"downpour_clouds"])
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	var other: Vector2 = center + Vector2(0.0, live.radius * 2.0)
+	_place(center, ENEMY_HP)
+	_place(other, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(live, _caster())
+	await _wait(1.5)
+	var spots: Array = combat._living.map(func(area: CombatSystem.LivingArea) -> Vector2: return area.a)
+	_check(tag, "due nuvole di raggio %s, una su ognuno (%s)" % [_num(plain.radius * 0.7), str(spots)], spots.size() == 2 and (spots[0] as Vector2).distance_to(center) <= FIND_TOLERANCE and (spots[1] as Vector2).distance_to(other) <= FIND_TOLERANCE and is_equal_approx(live.radius, plain.radius * 0.7), "")
+	_check(tag, "piove su tutti e due", _hp_at(center) < ENEMY_HP and _hp_at(other) < ENEMY_HP, "")
+
+
+# Water Jet: +80% a chi è rallentato, stordito o fermo; agli altri il danno normale.
+func _test_water_jet() -> void:
+	var tag: String = "Water Jet"
+	var live: TechniqueData = _live(WATER_JET)
 	await _clear_field()
 	var origin: Vector2 = _caster()
-	var on_strip: Vector2 = origin + Vector2(live.attack_range * 0.9, live.width * 0.3)
-	var off_strip: Vector2 = origin + Vector2(live.attack_range * 0.4, live.width * 0.5 + 1.0)
-	_place(on_strip, ENEMY_HP)
-	_place(off_strip, ENEMY_HP)
-	await get_tree().process_frame
-	_begin_capture()
+	var spots: Array[Vector2] = []
+	for k: int in 4:
+		spots.append(origin + Vector2(2.0 + k * 2.0, 0.0))
+		_free(_place(spots[k], ENEMY_HP))
+	horde._apply_statuses(_find(spots[1]), 0.5, 5.0, 0.0)
+	horde._apply_statuses(_find(spots[2]), 0.0, 0.0, 5.0)
+	horde._pin_left[_find(spots[3])] = 5.0
 	_launch(live, origin)
-	await _wait(0.6)
-	_capturing = false
-	var areas: Array = _technique_areas(live)
-	var lines: bool = not areas.is_empty()
-	for area: Array in areas:
-		lines = lines and area[0] == TechniqueData.Shape.LINE and absf(area[3] - plain.radius * 0.7) <= SIZE_TOLERANCE and absf((area[1] as Vector2).distance_to(area[2]) - plain.attack_range * 1.5) <= SIZE_TOLERANCE
-	_check(tag, "una striscia lunga %s e larga %s, al lancio e a terra (%d colpi)" % [_num(plain.attack_range * 1.5), _num(plain.radius * 0.7), areas.size()], lines and areas.size() > 1, "")
-	_check(tag, "chi è in fondo alla striscia è preso, chi è di lato no", _hp_at(on_strip) < ENEMY_HP - plain.damage + DAMAGE_TOLERANCE and is_equal_approx(_hp_at(off_strip), ENEMY_HP), "")
+	var taken: Array = spots.map(func(p: Vector2) -> float: return ENEMY_HP - _hp_at(p))
+	var strong: float = live.damage * (1.0 + live.strong_bonus)
+	_check(tag, "libero %s, rallentato, stordito o in trappola %s (%s)" % [_num(live.damage), _num(strong), str(taken)], is_equal_approx(taken[0], live.damage) and taken.slice(1).all(func(hit: float) -> bool: return absf(hit - strong) <= DAMAGE_TOLERANCE), "")
+	_check(tag, "lascia solo il segno: chi era libero non è rallentato", horde._status[_find(spots[0])] == 0 and horde._mark[_find(spots[0])] != 0, "")
+
+
+# Sea Spray: nessun danno né segno, quasi fermi; su un élite metà.
+func _test_sea_spray() -> void:
+	var tag: String = "Sea Spray"
+	var live: TechniqueData = _live(SEA_SPRAY)
+	await _clear_field()
+	var spot: Vector2 = _caster() + Vector2(2.0, 0.0)
+	_place(spot, ENEMY_HP)
+	_launch(live, _caster())
+	var i: int = _find(spot)
+	_check(tag, "niente danno né segno, rallentato del %d%% per %s s" % [roundi(live.slow_fraction * 100.0), _num(live.slow_seconds)], is_equal_approx(horde._hp[i], ENEMY_HP) and horde._mark[i] == 0 and _slowed_for(i, live.slow_seconds) and is_equal_approx(horde._slow_factor[i], 1.0 - live.slow_fraction) and live.slow_fraction >= 0.8, "")
+
+
+# Ripple: il segno resta dopo la prima reazione; la seconda vale metà, poi basta.
+func _test_deep_mark() -> void:
+	var tag: String = "Ripple, bagnato a fondo"
+	var live: TechniqueData = _live(RIPPLE)
+	await _clear_field()
+	var spot: Vector2 = _caster() + Vector2(1.5, 0.0)
+	_place(spot, ENEMY_HP * 100.0)
+	_launch(live, _caster())
+	var i: int = _find(spot)
+	_check(tag, "segno per 2 reazioni, senza rallentare", horde._mark_uses[i] == 2 and horde._status[i] == 0, "")
+	var worth: Array = []
+	for name: String in ["fire", "lightning"]:
+		var spark: AttackInfo = AttackInfo.new(1.0, load("res://data/types/%s.tres" % name), true)
+		spark.can_react = true
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, spot, spot, 0.3, spark)
+		worth.append([horde._spent_worth[_find(spot)], horde._mark[_find(spot)] != 0])
+	_check(tag, "Fuoco e poi Fulmine reagiscono tutti e due: la prima intera col segno che resta, la seconda a metà (%s)" % str(worth), worth == [[1.0, true], [0.5, false]], "")
+	var normal: TechniqueData = _live(WATER_JET)
+	_launch(normal, _caster())
+	_check(tag, "un segno normale vale una reazione sola", horde._mark_uses[_find(spot)] == 1 and is_equal_approx(horde._mark_worth[_find(spot)], 1.0), "")
+
+
+# Downpour: la nuvola segue il suo nemico; se cade passa al più vicino; bagna
+# ognuno una volta sola.
+func _test_downpour() -> void:
+	var tag: String = "Downpour"
+	var live: TechniqueData = _live(DOWNPOUR)
+	await _clear_field()
+	var center: Vector2 = _caster() + CIRCLE_AT
+	_place(center, ENEMY_HP)
+	var other: Vector2 = center + Vector2(0.0, live.radius + 3.0)
+	_place(other, ENEMY_HP)
+	await get_tree().process_frame
+	_launch(live, _caster())
+	var i: int = _find(center)
+	_check(tag, "al lancio %s di danno e il segno, senza rallentare" % _num(live.damage), horde._mark[i] != 0 and horde._status[i] == 0 and is_equal_approx(ENEMY_HP - horde._hp[i], live.damage), "")
+	horde._mark[i] = 0
+	# Cammina: la nuvola gli resta sopra.
+	var at: Vector2 = center
+	for step: int in 60:
+		var walker: int = _find(at)
+		at += Vector2(0.05, 0.0)
+		horde._pos[walker] = at
+		await get_tree().process_frame
+	_check(tag, "il nemico si sposta di 3 e la nuvola è sempre su di lui", combat._living.size() == 1 and combat._living[0].a.distance_to(at) <= 0.15, str(combat._living[0].a - at))
+	_check(tag, "non lo bagna una seconda volta", horde._mark[_find(at)] == 0, "")
+	_check(tag, "chi è lontano dalla nuvola non prende niente", is_equal_approx(_hp_at(other), ENEMY_HP), "")
+	horde._hp[_find(at)] = 0.0
+	await _wait(1.2)
+	_check(tag, "caduto lui, passa al più vicino e lo bagna", combat._living.size() == 1 and combat._living[0].a.distance_to(other) <= 0.15 and _hp_at(other) < ENEMY_HP and horde._mark[_find(other)] != 0, "")
+
+
+# Bubble Guard ed Ebb Tide sui mostri (li fa MonsterHealth).
+func _test_guarded_monsters() -> void:
+	var health: MonsterHealth = MonsterHealth.new()
+	health.config = load("res://data/config/monster_health.tres")
+	add_child(health)
+	health.set_process(false)
+	var none: Array[TypeData] = [WATER]
+	for m: int in 2:
+		health.on_vitals_changed(m, 100.0, 0.0, 0.0, none)
+	var metal: TypeData = load("res://data/types/metal.tres")
+	var bubble: TechniqueData = _live(BUBBLE_GUARD)
+	health.on_monster_shielded(0, bubble.shield_share, bubble.duration, bubble.guard_share, bubble.shield_hits)
+	for k: int in 3:
+		health.on_monster_struck(0, 500.0, metal, true)
+	_check("Bubble Guard", "si mira un alleato, anche un mostro: per %s s i colpi non gli fanno niente" % _num(bubble.duration), bubble.ally_target == TechniqueData.AllyTarget.STANDING and is_equal_approx(health.life_of(0), 100.0), "")
+	health.advance(bubble.duration + 0.1)
+	health.on_monster_struck(0, 30.0, metal, true)
+	_check("Bubble Guard", "finita la bolla il colpo arriva", health.life_of(0) < 100.0, str(health.life_of(0)))
+	var once: TechniqueData = _live(BUBBLE_GUARD, [&"bubble_guard_trade"])
+	health.on_monster_shielded(1, once.shield_share, once.duration, once.guard_share, once.shield_hits)
+	health.on_monster_struck(1, 30.0, metal, true)
+	var kept: bool = is_equal_approx(health.life_of(1), 100.0)
+	health.on_monster_struck(1, 30.0, metal, true)
+	_check("Bubble Guard", "col suo Scambio regge un colpo solo anche su un mostro", kept and health.life_of(1) < 100.0, "")
+	# Ebb Tide: il mostro 0 ha perso vita adesso, il mostro 1 va a terra.
+	var tide: TechniqueData = _live(EBB_TIDE)
+	health.advance(tide.duration + 0.5)
+	var before: PackedFloat32Array = [health.life_of(0), health.life_of(1)]
+	health.on_monster_struck(0, 20.0, metal, true)
+	health.on_monster_struck(1, 5000.0, metal, true)
+	var fell: bool = health.is_down(1)
+	health.on_rewind_requested(tide.duration, tide.guard_share)
+	_check("Ebb Tide", "ai mostri torna la vita persa negli ultimi %s s, non quella di prima; chi è appena caduto si rialza" % _num(tide.duration), fell and not health.is_down(1) and is_equal_approx(health.life_of(0), before[0]) and is_equal_approx(health.life_of(1), before[1]) and before[0] < 100.0, "%s da %s" % [str([health.life_of(0), health.life_of(1)]), str(before)])
+	health.on_rewind_requested(tide.duration, tide.guard_share)
+	_check("Ebb Tide", "una volta sola", is_equal_approx(health.life_of(0), before[0]), "")
+	health.queue_free()
 
 
 # Evil Eye: la Forma del colpo singolo forte (anche un secondo nemico, metà
@@ -637,19 +770,34 @@ func _test_evil_eye_alterations() -> void:
 	await get_tree().process_frame
 	_launch(live, origin)
 	var j: int = _find(second)
-	_check(tag, "Forma: anche il secondo nel cerchio, con metà danno (%s) e lo stato che dura il doppio" % _num(plain.damage * 0.5), absf(ENEMY_HP - _hp_at(near) - plain.damage) <= DAMAGE_TOLERANCE and j != -1 and absf(ENEMY_HP - horde._hp[j] - plain.damage * 0.5) <= DAMAGE_TOLERANCE and _slowed_for(j, WATER.state_seconds * 2.0), "")
+	_check(tag, "Forma: anche il secondo nel cerchio, e i suoi stati durano il doppio", absf(ENEMY_HP - _hp_at(near) - plain.damage) <= DAMAGE_TOLERANCE and j != -1 and absf(ENEMY_HP - horde._hp[j] - plain.damage * 0.5) <= DAMAGE_TOLERANCE and _slowed_for(j, WATER.state_seconds * 2.0), "")
+	# Gli altri stati che ha già: anche loro il doppio, mai oltre il massimo.
+	await _clear_field()
+	_place(near, ENEMY_HP)
+	await get_tree().process_frame
+	var k: int = _find(near)
+	var burn: AttackInfo = AttackInfo.new(0.0, null, false)
+	burn.leaves_mark = false
+	burn.burn_damage_per_second = 0.01
+	burn.burn_seconds = 3.0
+	burn.stun_seconds = 1.0
+	burn.unbalance_seconds = plain.stretch_max * 0.9
+	burn.charge_seconds = plain.stretch_max * 2.0
+	horde._apply_attack_states(k, burn)
+	_launch(plain, origin)
+	_check(tag, "raddoppia tutti gli stati che ha: brucia %s s (erano 3), stordito %s s (era 1), sbilanciato %s s (si ferma a %s); chi durava di più resta com'è" % [_num(horde._burn_left[k]), _num(horde._stun_left[k]), _num(horde._unbalance_left[k]), _num(plain.stretch_max)], absf(horde._burn_left[k] - 6.0) <= SECONDS_TOLERANCE and absf(horde._stun_left[k] - 2.0) <= SECONDS_TOLERANCE and absf(horde._unbalance_left[k] - plain.stretch_max) <= SECONDS_TOLERANCE and absf(horde._charge_left[k] - plain.stretch_max * 2.0) <= SECONDS_TOLERANCE, "")
 	var trade: TechniqueData = _live(EVIL_EYE, [&"evil_eye_trade"])
 	await _clear_field()
 	_place(near, ENEMY_HP)
 	await get_tree().process_frame
 	_launch(trade, origin)
 	var i: int = _find(near)
-	_check(tag, "Scambio: lo stato dura il triplo (%s s), ricarica doppia (%s s), stesso danno" % [_num(WATER.state_seconds * 3.0), _num(plain.cooldown * 2.0)], i != -1 and _slowed_for(i, WATER.state_seconds * 3.0) and is_equal_approx(trade.cooldown, plain.cooldown * 2.0) and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE, "")
+	_check(tag, "Scambio: gli stati durano il triplo (%s s), ricarica doppia (%s s)" % [_num(WATER.state_seconds * 3.0), _num(plain.cooldown * 2.0)], i != -1 and _slowed_for(i, WATER.state_seconds * 3.0) and is_equal_approx(trade.cooldown, plain.cooldown * 2.0) and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE, "")
 	var burst: MoveAlterationData = _rules().alteration_of(EVIL_EYE, &"evil_eye_burst")
 	var copy: TechniqueData = plain.duplicate() as TechniqueData
 	if burst != null:
 		burst.apply_to(copy, burst.burst_times(true, false, 1, false))
-	_check(tag, "Raffica: da prima lo stato dura il triplo (x%s), non da seconda" % _num(copy.state_seconds_multiplier), burst != null and burst.burst == MoveAlterationData.Burst.FIRST and is_equal_approx(copy.state_seconds_multiplier, 3.0) and burst.burst_times(false, true, 1, false) == 0, "")
+	_check(tag, "Raffica: da prima gli stati durano il triplo (x%s), non da seconda" % _num(copy.stretches_states), burst != null and burst.burst == MoveAlterationData.Burst.FIRST and is_equal_approx(copy.stretches_states, 3.0) and burst.burst_times(false, true, 1, false) == 0, "")
 
 
 # Bubble Guard: il Finale (finito lo scudo, i vicini rallentati), lo Scambio
@@ -704,7 +852,7 @@ func _test_bubble_guard() -> void:
 	_launch(once, _caster())
 	tamer.take_damage(TAMER_HIT)
 	i = _find(near)
-	_check(tag, "il suo Scambio: para il primo colpo e scoppia subito (col Finale: i vicini rallentati)", tamer.hp == tamer.data.max_hp and _broken == 1 and combat._shield_left <= 0.0 and i != -1 and horde._status[i] & Horde.STATUS_SLOW != 0, "hp %d, scoppi %d" % [tamer.hp, _broken])
+	_check(tag, "il suo Scambio: para il primo colpo e scoppia subito (col Finale: i vicini rallentati)", tamer.hp == tamer.data.max_hp and _broken == 1 and combat.guard_left() <= 0.0 and i != -1 and horde._status[i] & Horde.STATUS_SLOW != 0, "hp %d, scoppi %d" % [tamer.hp, _broken])
 	tamer.take_damage(TAMER_HIT)
 	_check(tag, "il suo Scambio: il secondo colpo arriva; ricarica a metà (%s s)" % _num(plain.cooldown * 0.5), tamer.hp == tamer.data.max_hp - int(TAMER_HIT) and is_equal_approx(once.cooldown, plain.cooldown * 0.5), "hp %d" % tamer.hp)
 	_reset_tamer()
@@ -726,8 +874,7 @@ func _test_spring_alterations() -> void:
 	_move_tamer(spot + TAMER_STEP)
 	await _first_heal()
 	await get_tree().process_frame
-	var last: Array = _technique_areas(live).back() if not _technique_areas(live).is_empty() else []
-	_check(tag, "Forma: la pozza (raggio %s, 0,6 volte) gli resta sotto quando si sposta, e lo cura" % _num(live.radius), absf(live.radius - plain.radius * 0.6) <= SIZE_TOLERANCE and not last.is_empty() and (last[1] as Vector2).distance_to(spot + TAMER_STEP) <= SIZE_TOLERANCE and absf(last[3] - live.radius) <= SIZE_TOLERANCE and _heals_ok(plain.heal_fraction) and tamer.hp == 50 + ceili(tamer.data.max_hp * plain.heal_fraction) * _heals.size(), "hp %d, cure %s" % [tamer.hp, str(_heals)])
+	_check(tag, "Forma: la pozza (raggio %s, 0,6 volte) gli resta sotto quando si sposta, e lo cura" % _num(live.radius), absf(live.radius - plain.radius * 0.6) <= SIZE_TOLERANCE and combat._springs[0].center.distance_to(spot + TAMER_STEP) <= SIZE_TOLERANCE and _heals_ok(plain.heal_fraction) and tamer.hp == 50 + ceili(tamer.data.max_hp * plain.heal_fraction) * _heals.size(), "hp %d, cure %s" % [tamer.hp, str(_heals)])
 	_capturing = false
 	await _wait(live.duration)
 	_move_tamer(Vector2.ZERO)
@@ -883,6 +1030,8 @@ func _live(move: TechniqueData, ids: Array[StringName] = [], monster: MonsterDat
 	var copy: TechniqueData = move.duplicate() as TechniqueData
 	copy.type = move.element_in(monster, 0)
 	copy.origin = move
+	if copy.helps_ally():
+		copy.ally = TechniqueData.ALLY_TAMER
 	for id: StringName in ids:
 		var found: MoveAlterationData = null
 		for alteration: MoveAlterationData in ALTERATIONS.alterations_for(move):
@@ -972,7 +1121,7 @@ func _check_volumes(tag: String, expected: Array) -> void:
 func _clear_field() -> void:
 	# Prima finiscono le aree, gli scudi e i colpi lasciati dalle prove di prima.
 	var waited: float = 0.0
-	while waited < CLEAR_WAIT and not (combat._burns.is_empty() and combat._living.is_empty() and combat._springs.is_empty() and combat._sweeps.is_empty() and combat._recoils.is_empty() and combat._shield_left <= 0.0):
+	while waited < CLEAR_WAIT and not (combat._burns.is_empty() and combat._living.is_empty() and combat._springs.is_empty() and combat._sweeps.is_empty() and combat._recoils.is_empty() and combat.guard_left() <= 0.0):
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)

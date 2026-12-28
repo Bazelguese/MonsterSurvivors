@@ -29,6 +29,6 @@ weight = 0
 role = 0
 opening = ExtResource("opening")
 text = "Un muro che assorbe i primi colpi del prossimo turno del boss, per tutta la squadra."
-note = "barriera da 20 per tutti"
+note = "barriera da {wall} per tutti"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

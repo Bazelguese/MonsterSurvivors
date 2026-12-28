@@ -176,7 +176,10 @@ func _check_data() -> void:
 		var move: TechniqueData = row[0]
 		var tag: String = move.display_name
 		_check(tag, "catalogo dell'elemento, gesto Barriera dell'elemento, file in %s/" % row[2], move.move_kind == TechniqueData.MoveKind.ELEMENT and move.gesture == TechniqueData.Gesture.BARRIER and move.type.gestures.has(move.gesture) and move.resource_path.get_base_dir().ends_with("/" + String(row[2])), "")
-		_check(tag, "lascia lo stato del suo elemento", move.element_state() == row[3], "")
+		if move == HEDGEHOG:
+			_check(tag, "lascia solo il segno, non l'armatura rotta", not move.leaves_element_state, "")
+		else:
+			_check(tag, "lascia lo stato del suo elemento", move.element_state() == row[3], "")
 		_check(tag, "è una barriera: vita %s, dura %s s, spessa %s" % [_num(move.barrier_life), _num(move.duration), _num(move.barrier_thickness)], move.barrier_life > 0.0 and move.duration > 0.0 and move.barrier_thickness > 0.0, "")
 		var entry: MoveEntry = _row_of(row[1], move.display_name)
 		var where_ok: bool = entry != null and entry.move == move
@@ -374,8 +377,8 @@ func _test_ring() -> void:
 	_check(tag, "l'anello nasce attorno al mostro (raggio %s, spesso %s)" % [_num(live.radius), _num(live.barrier_thickness)], info.ring and info.center.distance_to(m) < NUMBER_TOLERANCE and is_equal_approx(info.radius, live.radius) and info.thorns != null, "")
 	var launch: Array = _technique_areas(live)
 	_check(tag, "il colpo di lancio: il cerchio dentro l'anello, del Metallo, fa reagire", launch.size() == 1 and launch[0][0] == TechniqueData.Shape.CIRCLE and is_equal_approx(launch[0][3], live.radius + live.barrier_thickness * 0.5) and (launch[0][4] as AttackInfo).can_react, "")
-	var armor_ok: bool = horde._status[inside_1] & Horde.STATUS_ARMOR_BROKEN != 0 and is_equal_approx(horde._armor_bonus[inside_1], live.type.state_amount)
-	_check(tag, "chi è dentro prende %s e l'armatura rotta; chi è lontano niente" % _num(live.damage), absf(ENEMY_HP - horde._hp[inside_1] - live.damage) < NUMBER_TOLERANCE and absf(ENEMY_HP - horde._hp[inside_2] - live.damage) < NUMBER_TOLERANCE and armor_ok and is_equal_approx(horde._hp[far], ENEMY_HP), "")
+	var armor_ok: bool = horde._status[inside_1] & Horde.STATUS_ARMOR_BROKEN == 0
+	_check(tag, "chi è dentro prende %s, senza armatura rotta; chi è lontano niente" % _num(live.damage), absf(ENEMY_HP - horde._hp[inside_1] - live.damage) < NUMBER_TOLERANCE and absf(ENEMY_HP - horde._hp[inside_2] - live.damage) < NUMBER_TOLERANCE and armor_ok and is_equal_approx(horde._hp[far], ENEMY_HP), "")
 	await get_tree().process_frame
 	_check(tag, "a schermo: gli spuntoni nell'anello, nell'elenco degli effetti a volume", _volumes.has(attack_effects.config.spikes_volume) and volume_effects.config.volumes.has(attack_effects.config.spikes_volume), _volume_names())
 	var pieces: int = maxi(ceili(TAU * live.radius / barrier_view.config.spacing), 3)
@@ -397,9 +400,8 @@ func _test_ring() -> void:
 	var taken: float = float(_struck.get(info.id, 0.0))
 	var blows: int = roundi(taken / ENEMY_BLOW)
 	var lost: float = ENEMY_HP - horde._hp[arriving]
-	# Il primo colpo di spine senza armatura, gli altri con l'armatura rotta.
-	var expected: float = live.damage + live.damage * (1.0 + live.type.state_amount) * (blows - 1)
-	_check(tag, "lo colpisce (%d colpi): a ogni colpo prende %s e l'armatura rotta (perso %.1f, atteso %.1f)" % [blows, _num(live.damage), lost, expected], blows >= 2 and absf(lost - expected) < 0.01 and horde._status[arriving] & Horde.STATUS_ARMOR_BROKEN != 0, "")
+	var expected: float = live.damage * blows
+	_check(tag, "lo colpisce (%d colpi): a ogni colpo prende %s, senza armatura rotta (perso %.1f, atteso %.1f)" % [blows, _num(live.damage), lost, expected], blows >= 2 and absf(lost - expected) < 0.01 and horde._status[arriving] & Horde.STATUS_ARMOR_BROKEN == 0, "")
 	_check(tag, "niente terrore", _terrified == 0, "%d terrorizzati" % _terrified)
 	_capturing = false
 
@@ -520,7 +522,7 @@ func _test_hedgehog_trade() -> void:
 	_check(tag, "al primo colpo chi lo tocca prende %s invece di %s" % [_num(base.damage * 2.0), _num(base.damage)], absf(lost - base.damage * 2.0) < NUMBER_TOLERANCE, "perso %.2f" % lost)
 
 
-# 5e. Stato più forte di Hedgehog: l'armatura rotta di chi lo tocca dura il doppio.
+# 5e. Stato più forte di Hedgehog: chi lo tocca ha anche l'armatura rotta.
 func _test_hedgehog_stronger() -> void:
 	for with: bool in [false, true]:
 		var tag: String = "Hedgehog, Stato più forte (%s)" % ("con" if with else "senza")
@@ -534,15 +536,15 @@ func _test_hedgehog_stronger() -> void:
 		if info == null:
 			_check(tag, "nasce", false, "")
 			continue
-		var seconds: float = base.type.state_seconds * (2.0 if with else 1.0)
-		_check(tag, "le spine lasciano l'armatura rotta per %s s, forte come prima (+%d%%)" % [_num(seconds), roundi(base.type.state_amount * 100.0)], is_equal_approx(info.thorns.armor_break_seconds, seconds) and is_equal_approx(info.thorns.armor_break_bonus, base.type.state_amount) and is_equal_approx(info.thorns.damage, base.damage), "")
+		var seconds: float = base.type.state_seconds if with else 0.0
+		_check(tag, "le spine lasciano l'armatura rotta per %s s, forte come prima (+%d%%)" % [_num(seconds), roundi(base.type.state_amount * 100.0)], is_equal_approx(info.thorns.armor_break_seconds, seconds) and (not with or is_equal_approx(info.thorns.armor_break_bonus, base.type.state_amount)) and is_equal_approx(info.thorns.damage, base.damage), "")
 		var waited: float = 0.0
 		while waited < WAIT_LIMIT and float(_struck.get(info.id, 0.0)) <= 0.0:
 			await get_tree().process_frame
 			waited += get_process_delta_time()
 		_check(tag, "chi lo colpisce ha l'armatura rotta per %s s" % _num(seconds), absf(horde._armor_left[arriving] - seconds) < 0.1, "%.2f s" % horde._armor_left[arriving])
 		if with:
-			_check(tag, "cambia solo quanto dura lo stato", _changed(base, live) == PackedStringArray(["state_seconds_multiplier"]), ", ".join(_changed(base, live)))
+			_check(tag, "cambia solo se lascia lo stato", _changed(base, live) == PackedStringArray(["leaves_element_state"]), ", ".join(_changed(base, live)))
 
 
 # 6. Il tempo a frame: 300 nemici contro 4 muri attorno al domatore e 2 anelli.

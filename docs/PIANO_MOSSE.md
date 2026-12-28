@@ -10,7 +10,7 @@ Scritto il 2026-12-04, dopo aver letto `docs/MOSSE.md`, le 8 schede di `docs/MOS
 
 Oggi ogni mostro ha **4 tecniche fisse, una per stadio** (2 allo stadio 1, poi una al 2 e una al 3), con nomi italiani. Con il metodo delle mosse:
 
-- Ogni linea ha **2 mosse firma**, solo sue, che arrivano allo stadio scritto nella scheda e **non si tolgono più**. Tutte le altre mosse vengono da **cataloghi condivisi** (8 dell'elemento, 1 del corpo).
+- Ogni linea ha **2 mosse firma**, solo sue, che arrivano allo stadio scritto nella scheda e **non si tolgono più** *(dal 2026-12-26 una resta sempre, l'altra si può togliere)*. Tutte le altre mosse vengono da **cataloghi condivisi** (8 dell'elemento, 1 del corpo).
 - **A inizio run**, insieme alla squadra e alle passive, si scelgono **2 mosse per mostro** dal suo **gruppo d'inizio** (4 mosse scritte nella scheda).
 - Durante la run il mostro **impara mosse nuove** in tre modi: **al livello** scritto nella sua lista, completando un **obiettivo** (per esempio "rallenta 100 nemici"), o con una **carta** del level-up. La mossa imparata non ferma il gioco: si propone **alla prossima pausa**.
 - **Al massimo 4 mosse**: se i posti sono pieni la nuova **sostituisce una mossa a scelta (mai una firma)**, oppure si **rifiuta**. Una mossa sostituita perde i suoi potenziamenti.

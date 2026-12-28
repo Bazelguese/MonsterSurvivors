@@ -1607,7 +1607,7 @@ func _test_m34_targets() -> void:
 	_hit_one(ids[1], corrupt)
 	var corrupt_before: float = horde._hp[ids[1]]
 	_hit_one(ids[1], _m34_damage(100.0))
-	_check(group, "lo stato corrotto sì (x%s)" % _num(horde._corrupted_taken), _near(corrupt_before - horde._hp[ids[1]], 100.0 * horde._corrupted_taken), _num(corrupt_before - horde._hp[ids[1]]))
+	_check(group, "lo stato corrotto sì (x%s)" % _num((1.0 + horde._corrupted_bonus)), _near(corrupt_before - horde._hp[ids[1]], 100.0 * (1.0 + horde._corrupted_bonus)), _num(corrupt_before - horde._hp[ids[1]]))
 	var from: Vector2 = _at(TARGET + Vector2(-1.0, 0.0))
 	var plain: Vector2 = horde.nearest_enemy_position(from, 20.0)
 	var avoiding: Vector2 = horde.nearest_enemy_position(from, 20.0, 0.0, corruption)

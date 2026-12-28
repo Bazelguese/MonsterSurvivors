@@ -127,7 +127,7 @@ func _check_class(index: int) -> void:
 	_check("%s: %d caselle nell'HUD" % [who, count], _panels() == count, "%d" % _panels())
 	for i: int in _squad.monsters.size():
 		var data: MonsterData = _squad.monsters[i]
-		var plain: float = _squad.stats_config.scale_multipliers[data.stat_value(MonsterData.Stat.POWER)]
+		var plain: float = _squad.stats_config.start_multiplier(data, MonsterData.Stat.POWER)
 		var expected: float = plain * DAMAGE[index]
 		_check("%s, %s: attacco base x%s" % [who, data.name_at(0), DAMAGE[index]], absf(_squad._base_damage(i) - data.base_damage * expected) < TOLERANCE)
 		for slot: int in _squad._techniques.size():

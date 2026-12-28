@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 23, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0, "entrance": 19, "entrance_skip": 10, "fall": 14, "fall_skip": 6, "rise": 18}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0, "entrance": 25, "entrance_skip": 10, "fall": 14, "fall_skip": 6, "rise": 18}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -681,8 +681,8 @@ func _prize_checks() -> void:
 	await _frames(25)
 	await _key(KEY_2)
 	await _frames(30)
-	var opened: bool = _evolution._current == 1 and _time.sim_speed == 0.0
-	await _key(KEY_1)
+	var opened: bool = _evolution._current == 1 and _time.sim_speed == 0.0 and _evolution_screen.shown_page() == "strada"
+	await _pick_path()
 	await _frames(10)
 	_check("il mostro scelto evolve subito, a livello 1", opened and _squad_stage(1) == 1 and _prizes.state_of(1) == ZonesPrizes.State.TAKEN, "stadio %d" % (_squad_stage(1) + 1))
 	await _light_up(1)
@@ -1399,8 +1399,43 @@ func _entrance_checks() -> void:
 	var index: int = 0
 	var turn: float = _tamer._model.rotation.y
 	Input.action_press(&"move_right")
-	while _entrance.is_playing() and frames < 60 * 40:
+	var scene: Array[ZonesShot] = _entrance.config.shots
+	var slowest: float = 1.0
+	var hits: PackedVector2Array = PackedVector2Array()
+	var struck: Callable = func(strength: float) -> void:
+		if strength >= 1.0:
+			hits.append(Vector2(_hand_off_spot(scene), _at().distance_to(_entrance._ground(scene[_entrance.shot_index()].slam_spot))))
+	_giant_view.planted.connect(struck)
+	var dodged: int = -1
+	# Per quanto il domatore guarda dalla parte sbagliata, quando ha avuto il tempo di girarsi; e quanto si spostano i mostri.
+	var away_for: float = 0.0
+	var astray: float = 0.0
+	var astray_in: String = ""
+	var strayed: float = 0.0
+	var places: PackedVector2Array = PackedVector2Array()
+	var clear: float = 99.0
+	var clear_in: String = ""
+	while _entrance.is_playing() and frames < 60 * 60:
 		var shot: int = _entrance.shot_index()
+		var plan: ZonesShot = scene[shot]
+		var since: float = _entrance._at - (plan.tamer_look_then_at if plan.tamer_look_then_at > 0.0 and _entrance._at > plan.tamer_look_then_at else 0.0)
+		# Una cosa svelta la insegue: conta per quanto tempo guarda altrove. Gli ultimi gradi li fanno gli occhi: il boss in piedi è quasi sopra di lui, e il collo arriva a 62.
+		away_for = away_for + 1.0 / 60.0 if shot == index and since > 0.7 and _tamer._model.gaze_off() > 18.0 else 0.0
+		if away_for > astray:
+			astray = away_for
+			astray_in = "inquadratura %d a %.1f, di %.0f gradi" % [shot + 1, _entrance._at, _tamer._model.gaze_off()]
+		if places.is_empty() and frames > 5:
+			places = _squad._world_positions.duplicate()
+		for i: int in places.size():
+			strayed = maxf(strayed, places[i].distance_to(_squad._world_positions[i]) if not _squad._is_out(i) else 0.0)
+		slowest = minf(slowest, _entrance._pace)
+		if _tamer._model.current_movement() == TamerModel.DODGE and dodged < 0:
+			dodged = shot
+		if dodged >= 0:
+			var room: Array = _room_to_boss(model)
+			if room[0] < clear:
+				clear = room[0]
+				clear_in = "inquadratura %d a %.2f, %s" % [shot + 1, _entrance._at, room[1]]
 		if not shot in shots:
 			shots.append(shot)
 		if _giant_view.visible:
@@ -1409,12 +1444,12 @@ func _entrance_checks() -> void:
 		eye = minf(eye, _rig.global_position.y - _tamer.terrain.height_at(Vector2(_rig.global_position.x, _rig.global_position.z)))
 		off = maxf(off, _at().distance_to(center) - _config.lair_radius)
 		if shot == index:
-			if _at().distance_to(before) * 60.0 > fast:
+			if _at().distance_to(before) * 60.0 > fast and not scene[shot].tamer_darts:
 				fast = _at().distance_to(before) * 60.0
 				worst_step = "inquadratura %d" % (shot + 1)
 			turned = maxf(turned, absf(angle_difference(turn, _tamer._model.rotation.y)) * 60.0)
 		scarf_in = scarf_in or (shot == 1 and _entrance_view.has_scarf())
-		scarf_out = scarf_out and (shot < 2 or not _entrance_view.has_scarf())
+		scarf_out = scarf_out and (shot < 3 or not _entrance_view.has_scarf())
 		bright += 1 if _entrance_view.light_share() >= 1.0 else 0
 		if not _entrance_view.shown_name().is_empty():
 			named = _entrance_view.shown_name()
@@ -1429,11 +1464,18 @@ func _entrance_checks() -> void:
 		await _frames(1)
 		frames += 1
 	Input.action_release(&"move_right")
-	_check("otto inquadrature, in ordine", shots == PackedInt32Array([0, 1, 2, 3, 4, 5, 6, 7]), str(shots))
-	_check("lui si vede solo dalla terza", seen_from == 2, str(seen_from))
+	_giant_view.planted.disconnect(struck)
+	_check("tutte le inquadrature, in ordine", shots == PackedInt32Array(range(scene.size())), str(shots))
+	_check("lui si vede solo da quando la mano sale", seen_from == 3, str(seen_from))
+	_check("il colpo cade una volta sola, dov'era il domatore, e lui non c'è più", hits.size() == 1 and hits[0].x < 1.0 and hits[0].y > 1.7, str(hits))
+	_check("si è buttato di lato, al rallentatore", dodged >= 0 and scene[dodged].tamer_darts and slowest < 0.3, "inquadratura %d, tempo a %.2f" % [dodged + 1, slowest])
+	_check("buttandosi non attraversa mai braccia e mani del boss", clear > 0.3, "%.2f, %s" % [clear, clear_in])
 	_check("la maschera non si apre mai", gap < 0.02, "%.3f" % gap)
 	_check("la telecamera non va mai sotto terra", eye >= CameraRig.SCENE_MARGIN - 0.05, "%.2f" % eye)
 	_check("il domatore resta nella tana, e cammina piano anche tenendo premuto un tasto", off < 0.0 and fast < 1.6 and fast > 0.9, "%.2f al secondo, %s" % [fast, worst_step])
+	_check("guarda sempre quello che deve guardare", astray < 0.5, "%.2f secondi, %s" % [astray, astray_in])
+	_check("i suoi mostri restano dove stanno, da uno stacco all'altro", strayed < 0.3, "%.2f" % strayed)
+	_check("la luna non cambia posto", scene.all(func(one: ZonesShot) -> bool: return one.slam_at > 1.0 or one.moon_behind == scene[0].moon_behind))
 	_check("si volta senza scatti", turned < 9.0, "%.1f" % turned)
 	_check("la sciarpa c'è, poi la terra se la mangia", scarf_in and scarf_out)
 	_check("la luce della scena resta accesa fino in fondo", bright >= frames - 2, "%d su %d" % [bright, frames])
@@ -1441,6 +1483,35 @@ func _entrance_checks() -> void:
 	_check("nessuno si è fatto male, e l'orologio è fermo", _tamer.hp == life[0] and _health._life == life[1] and _run_system._elapsed == clock)
 	await _entrance_end_checks()
 	_check("i tasti premuti nella scena non hanno fatto niente", not _time.focus_active and not _time._menu)
+
+
+# Quanto spazio c'è fra le ossa del domatore e quelle di braccia e mani del boss, e quali sono le più vicine.
+func _room_to_boss(model: BossModel) -> Array:
+	var mine: Array = _bars(_tamer._model._skeleton, ["hips-chest", "chest-head", "thighL-shinL", "shinL-footL", "thighR-shinR", "shinR-footR", "foreL-handL", "foreR-handR"])
+	var links: Array = []
+	for arm: String in ["FL", "FR", "BL", "BR"]:
+		links.append("fore%s-hand%s" % [arm, arm])
+		for i: int in 5:
+			links.append("hand%s-f%s%da" % [arm, arm, i])
+			links.append("f%s%da-f%s%db" % [arm, i, arm, i])
+	var best: Array = [99.0, ""]
+	for his: Array in _bars(model._skeleton, links):
+		for own: Array in mine:
+			var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(his[1], his[2], own[1], own[2])
+			if near[0].distance_to(near[1]) < best[0]:
+				best = [near[0].distance_to(near[1]), "%s e %s" % [his[0], own[0]]]
+	return best
+
+
+# Un dito finisce più in là del suo ultimo osso: si allunga di altrettanto.
+func _bars(skeleton: Skeleton3D, links: Array) -> Array:
+	var bars: Array = []
+	for link: String in links:
+		var ends: PackedStringArray = link.split("-")
+		var from: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(ends[0])).origin
+		var to: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(ends[1])).origin
+		bars.append([link, from, to + (to - from if ends[1].begins_with("f") and ends[1].ends_with("b") else Vector3.ZERO)])
+	return bars
 
 
 # La stessa scena saltata con Invio, con la vena del sonno spezzata.
@@ -1722,17 +1793,18 @@ func _entrance_end_checks(scene: ZonesEntranceConfig = _entrance.config) -> void
 	_check("e il domatore si muove", _at().distance_to(from) > 0.8, "%.1f" % _at().distance_to(from))
 
 
-# L'ingresso del boss, in quattro pezzi (--part=4..7: due inquadrature ognuno; 8 = tutte). Con --shots fotografa invece
-# di filmare: quante per inquadratura lo dice --frames=.
+# L'ingresso del boss, in quattro pezzi (--part=4..7; 8 = tutto, o da --first= a --last=, contate da 1). Con --shots
+# fotografa invece di filmare: quante per inquadratura lo dice --frames=.
 func _entrance_film() -> void:
 	_lair._open_up()
 	await _put(_config.lair + _config.lair.direction_to(Vector2.ZERO) * (_config.lair_radius + 6.0))
 	_look(-_config.lair.direction_to(Vector2.ZERO))
 	await _frames(150)
-	var first: int = (_part - 4) * 2 if _part < 8 else 0
-	var last: int = first + 1 if _part < 8 else 7
+	var many: int = _entrance.config.shots.size()
+	var first: int = (_part - 4) * many / 4 if _part < 8 else int(_option("--first=", 1.0)) - 1
+	var last: int = (_part - 3) * many / 4 - 1 if _part < 8 else int(_option("--last=", many)) - 1
 	if _shots.is_empty():
-		var from: int = _roll() if _part in [4, 8] else -1
+		var from: int = _roll() if _part == 4 or _part == 8 and first == 0 else -1
 		if from >= 0:
 			await _frames(40)
 		_lair.on_entered()
@@ -1740,7 +1812,7 @@ func _entrance_film() -> void:
 			await _until(func() -> bool: return _entrance.shot_index() >= first)
 			from = _roll()
 		await _until(func() -> bool: return _entrance.shot_index() > last or not _entrance.is_playing())
-		if _part >= 7:
+		if last == many - 1:
 			await _frames(130)
 		_cut(from)
 		return
@@ -1749,13 +1821,19 @@ func _entrance_film() -> void:
 	for index: int in range(first, last + 1):
 		for k: int in each:
 			await _until(func() -> bool: return _entrance.shot_index() > index or _entrance._at >= _entrance.config.shots[index].seconds * (k + 0.5) / each and _entrance.shot_index() == index)
-			await _still("ingresso_%d_%d" % [index + 1, k])
-	if _part >= 7:
+			await _still("ingresso_%02d_%d" % [index + 1, k])
+	if last == many - 1:
 		await _until(func() -> bool: return not _entrance.is_playing())
 		await _frames(25)
-		await _still("ingresso_9_esce")
+		await _still("ingresso_98_esce")
 		await _frames(90)
-		await _still("ingresso_9_gioco")
+		await _still("ingresso_99_gioco")
+
+
+# Nell'ingresso: quanto è lontana la mano che colpisce dal punto del colpo.
+func _hand_off_spot(scene: Array[ZonesShot]) -> float:
+	var at: Vector3 = _giant_view.body().strikes_at()
+	return Vector2(at.x, at.z).distance_to(_entrance._ground(scene[_entrance.shot_index()].slam_spot))
 
 
 # Quanto è lontana la mano dal punto dove deve stare, in piano.
@@ -3114,7 +3192,7 @@ func _rally_checks(told: PackedStringArray) -> void:
 	await _frames(20)
 	await _until(func() -> bool: return _evolution._current >= 0)
 	_check("il mostro nuovo evolve subito allo stadio 2", _evolution._current == slot, "%d" % slot)
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 	await _frames(5)
 	await _close_learning()
 	_check("ed è allo stadio 2", _squad_stage(slot) == 1, str(_squad_stage(slot)))
@@ -4225,55 +4303,44 @@ func _events_rare_checks() -> void:
 	await _frames(25)
 	_pact_screen._pick(0)
 	await _frames(3)
-	_check("dopo il prezzo si sceglie la passiva, fra tutte e sei", _pact_screen.shown_page() == "passive" and _pact_screen.shown_ribbons().size() == 6 and _pact_screen.poster().shown_detail().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.shown_ribbons().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.poster().shown_detail().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
 	await _key(KEY_ESCAPE)
 	var back: bool = _pact_screen.shown_page() == "offerte"
 	_pact_screen._pick(0)
 	await _frames(2)
-	var last: PassiveData = line.passives_at(2)[1]
-	await _key(KEY_6)
-	_check("Esc torna al prezzo, il 6 sceglie l'ultima", back and _pact._passive == last and _pact_screen.shown_page() in ["mostri", "mosse"], _pact_screen.shown_page())
+	var hidden: PassiveData = line.hidden_passive
+	await _key(KEY_3)
+	_check("Esc torna al prezzo, il 3 sceglie la nascosta", back and hidden != null and _pact._passive == hidden and _pact_screen.shown_page() in ["mostri", "mosse"], _pact_screen.shown_page())
 	await _key(KEY_ESCAPE)
 	var again: bool = _pact_screen.shown_page() == "passive"
-	await _key(KEY_6)
-	_check("e da lì si torna alla passiva", again and _pact._passive == last, "")
+	await _key(KEY_3)
+	_check("e da lì si torna alla passiva", again and _pact._passive == hidden, "")
 	if _pact._step == PactSystem.Step.REPLACEMENT:
 		_pact.on_slot_picked(0)
 	var slot: int = _pact._slot
 	if _pact._step == PactSystem.Step.MOVES:
 		_pact.on_moves_picked(_pact_screen.picked_moves())
 	await _frames(5)
-	_check("arriva allo stadio 1 con quella passiva", _squad.monsters[slot] == line and _squad._passives[slot] == last and _squad_stage(slot) == 0, "%d" % slot)
-	# Le evoluzioni: la tiene, poi la cambia.
-	await _until(func() -> bool: return _time.sim_speed == 1.0)
-	_evolution._pending.append([slot, "prova", true])
-	await _until(func() -> bool: return _evolution._current == slot)
-	await _frames(3)
-	var texts: PackedStringArray = _evolution_screen.shown_cards()
-	_check("evolvendo c'è una voce in più: tenerla", texts.size() == 4 and texts[3].contains("Tieni %s" % last.display_name), str(texts))
-	await _frames(30)
-	await _key(KEY_3)
-	await _frames(3)
-	await _finish_evolution()
-	_check("tenuta, resta anche allo stadio 2", _squad_stage(slot) == 1 and _squad._passives[slot] == last, "%d" % _squad_stage(slot))
-	_evolution._pending.append([slot, "prova", true])
-	await _until(func() -> bool: return _evolution._current == slot)
-	await _frames(3)
-	texts = _evolution_screen.shown_cards()
-	_check("se è già fra quelle dello stadio non si ripete", texts.size() == 3, str(texts))
-	_evolution.on_passive_picked(0)
-	await _frames(3)
-	_check("presa un'altra, la sua è persa", _squad._passives[slot] == line.passives_at(2)[0] and not _evolution._kept.has(slot), "")
-	await _close_learning()
-	# Gli altri mostri evolvono come sempre.
+	_check("arriva allo stadio 1 con quella passiva", _squad.monsters[slot] == line and _squad._passives[slot] == hidden and _squad_stage(slot) == 0, "%d" % slot)
+	# Le evoluzioni: la tiene fino all'ultimo stadio, senza che nessuno la chieda.
+	for stage: int in [1, 2]:
+		await _until(func() -> bool: return _time.sim_speed == 1.0)
+		_evolution._pending.append([slot, "prova", true])
+		await _until(func() -> bool: return _evolution._current == slot)
+		await _frames(3)
+		var texts: PackedStringArray = _evolution_screen.shown_cards()
+		_check("evolvendo si sceglie solo la strada", _evolution_screen.shown_page() == "strada" and texts.size() == 4 and not "".join(texts).contains(hidden.display_name), str(texts))
+		await _finish_evolution()
+		_check("la sua passiva resta anche allo stadio %d" % (stage + 1), _squad_stage(slot) == stage and _squad._passives[slot] == hidden, "%d" % _squad_stage(slot))
+	# Gli altri mostri evolvono allo stesso modo.
 	var other: int = 1 if slot == 0 else 0
+	var own: PassiveData = _squad._passives[other]
 	_evolution.on_stage_gifted(other)
 	await _until(func() -> bool: return _evolution._current == other)
 	await _frames(3)
-	_check("gli altri scelgono fra due, come sempre", _evolution_screen.shown_cards().size() == 3, str(_evolution_screen.shown_cards()))
-	_evolution.on_passive_picked(0)
-	await _frames(3)
-	await _close_learning()
+	_check("gli altri scelgono la strada fra tre", _evolution_screen.shown_page() == "strada" and _evolution_screen.shown_cards().size() == 4, str(_evolution_screen.shown_cards()))
+	await _finish_evolution()
+	_check("e tengono la loro passiva", own != null and _squad._passives[other] == own, "")
 	# Il boss.
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.RARE)
@@ -4287,11 +4354,22 @@ func _events_rare_checks() -> void:
 
 
 # Se la firma nuova chiede un posto, lo si dà; poi le mosse da imparare.
+# La pagina della strada, se c'è: si prende la prima.
+func _pick_path() -> void:
+	if _evolution_screen.shown_page() == "strada":
+		_evolution_screen._page_seconds = 1.0
+		_evolution_screen._pick(0)
+		await _frames(2)
+
+
 func _finish_evolution() -> void:
 	for n: int in 6:
 		if _evolution._current < 0:
 			break
 		_evolution_screen._page_seconds = 1.0
+		if _evolution_screen.shown_page() == "strada":
+			await _pick_path()
+			_evolution_screen._page_seconds = 1.0
 		var free: PackedInt32Array = _evolution_screen.signature_choices()
 		if free.is_empty():
 			break
@@ -4785,9 +4863,10 @@ func _events_colossus_checks() -> void:
 	await _until(func() -> bool: return _evolution._current == slot)
 	await _frames(3)
 	var line: MonsterData = _squad.monsters[slot]
+	var passive: PassiveData = _squad._passives[slot]
 	var texts: PackedStringArray = _evolution_screen.shown_cards()
-	_check("col patto evolve subito, dallo stadio 1 al 3", line == event.line.monster and _evolution._current_to == 2 and texts.size() == 3 and texts[1].contains(line.passives_at(2)[0].display_name), str(texts))
-	_check("la schermata conta tutte e due le evoluzioni", str(_evolution_screen.info_rows()).contains("+%d%%" % roundi(_evolution_screen.stats_config.evolution_jump * 200.0)) and _evolution_screen._new_signatures().size() == line.stage_signature_moves(1).size() + line.stage_signature_moves(2).size(), str(_evolution_screen.info_rows()))
+	_check("col patto evolve subito, dallo stadio 1 al 3", line == event.line.monster and _evolution._current_to == 2 and _evolution_screen.shown_page() == "strada" and texts.size() == 4, str(texts))
+	_check("la schermata conta tutte e due le evoluzioni", str(_evolution_screen.info_rows()).contains(_evolution_screen.stats_config.evolution_text(2)) and _evolution_screen._new_signatures().size() == line.stage_signature_moves(1).size() + line.stage_signature_moves(2).size(), str(_evolution_screen.info_rows()))
 	await _frames(30)
 	await _key(KEY_1)
 	await _frames(3)
@@ -4796,7 +4875,7 @@ func _events_colossus_checks() -> void:
 	for stage: int in 3:
 		for move: TechniqueData in line.stage_signature_moves(stage):
 			missing += 0 if (_moves._moves[slot] as Array).has(move) else 1
-	_check("è allo stadio 3, con la passiva scelta e le sue firme", _squad_stage(slot) == 2 and _squad._passives[slot] == line.passives_at(2)[0] and missing == 0, "%d, mancano %d firme" % [_squad_stage(slot), missing])
+	_check("è allo stadio 3, con la passiva con cui è entrato e le sue firme", _squad_stage(slot) == 2 and line.passives.has(passive) and _squad._passives[slot] == passive and missing == 0, "%d, mancano %d firme" % [_squad_stage(slot), missing])
 	_check("il premio non si è riacceso", _prizes.state_of(target) == ZonesPrizes.State.TAKEN, "")
 	# Battuto per strada.
 	await _until(func() -> bool: return _time.sim_speed == 1.0)
@@ -4938,8 +5017,8 @@ func _colossus_shots() -> void:
 		await _still("colosso_8_stadio_3")
 
 
-# 68: la creatura rara annunciata, sulla mappa e mentre corre; 69: le sei passive; 70: tenerla
-# evolvendo.
+# 68: la creatura rara annunciata, sulla mappa e mentre corre; 69: le tre passive; 70: la
+# sua evoluzione.
 func _rare_shots() -> void:
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.RARE)
@@ -4972,7 +5051,7 @@ func _rare_shots() -> void:
 	await _frames(60)
 	if _part == 69:
 		await _still("rara_4_passive")
-	await _key(KEY_6)
+	await _key(KEY_3)
 	if _pact._step == PactSystem.Step.REPLACEMENT:
 		_pact.on_slot_picked(0)
 	var slot: int = _pact._slot
@@ -4983,7 +5062,7 @@ func _rare_shots() -> void:
 	await _until(func() -> bool: return _evolution._current == slot)
 	await _frames(70)
 	if _part == 70:
-		await _still("rara_5_tieni")
+		await _still("rara_5_strada")
 
 
 # 65: la nebbia che sale, e scesa davanti a una roccaforte; 66: dentro, col guardiano; 67:

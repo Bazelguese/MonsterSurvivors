@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Angelo custode"
+description = "Quando è pronta a salvare, nel Focus scegli tu chi protegge: te, o un compagno."
+duel_text = "scegli tu chi protegge, senza spendere azioni."
+effect = 7
+works_from_stage = 3

@@ -10,9 +10,9 @@
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("3")
-kind = 1
+kind = 0
 turns = 2
-tick_state = 1
+damage = 14.0
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
@@ -35,9 +35,9 @@ script = ExtResource("1")
 weight = 1
 role = 0
 opening = ExtResource("opening")
-text = "Colpo e uno strato di bruciatura; la scia ne aggiunge un altro all'inizio dei tuoi prossimi 2 turni."
-note = "+1 bruciatura adesso e nei prossimi 2 turni"
-damage = 22.0
+text = "Non colpisce subito: il fuoco resta davanti al boss, che si scotta all'inizio dei suoi prossimi 2 turni."
+note = "niente subito, poi {a} per 2 turni"
+leaves_mark = true
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")
 hit_sheet = ExtResource("hit")

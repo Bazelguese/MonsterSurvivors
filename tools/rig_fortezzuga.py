@@ -5,6 +5,7 @@ Si sforna con python3 tools/rig_bake.py fortezzuga."""
 import rig_heavy
 import rig_moves
 import rig_turtle
+import rig_turtle_fort
 from rig_core import Part, smooth_shape, step
 
 NAME = "tartaruga_3"
@@ -135,5 +136,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_turtle.clips(shut=35.0, wide=0.25, snout=19.0, down=16.0, nod=6.0, chin=6.0, rump=1.0, turn=0.5, out=45.0, gallop=1.45,
-                            gains={"head.giro": 0.8})
+    return rig_turtle_fort.clips(rig_turtle.Shell(BONES, bite=35.0, snout=19.0, wide=0.2, down=16.0, splay=(14.0, 10.0, -7.0, -5.0), whip=(0.3, 0.32, 0.38)))

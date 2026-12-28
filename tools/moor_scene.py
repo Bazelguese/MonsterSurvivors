@@ -39,7 +39,7 @@ EXT = [
     ("Resource", "res://data/sounds/elite_warning.tres", "warning"),
     ("Texture2D", "res://art/moor/trader.png", "trader"),
     ("Resource", "res://data/sounds/duel_stomp.tres", "stomp"), ("Resource", "res://data/sounds/duel_roar.tres", "roar"), ("Resource", "res://data/sounds/hit_weak.tres", "hit"),
-    ("Resource", "res://data/types/earth.tres", "earth"), ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
+    ("Resource", "res://data/types/earth.tres", "earth"), ("Resource", "res://data/types/chart.tres", "chart"), ("Resource", "res://data/config/monster_stats_wide.tres", "stats"), ("Resource", "res://data/config/links.tres", "links"),
 ] + [("Material", f"res://data/zones_spike/moor_{n}.tres", n) for n in ("ground", "plants", "banners", "oak", "rocks", "prize", "wood", "iron", "shell", "dead", "reeds", "stone")] \
   + [("ArrayMesh", f"res://art/maps/canyon/rock_{n}.obj", f"rock{n}") for n in (1, 2, 3, 6, 9, 12, 13, 14, 15)]
 MORE = {  # che altro cambia nei nodi della partita
@@ -701,8 +701,6 @@ stronghold_retaken ZonesWar DuelGate on_stronghold_retaken
 passives_asked PactSystem PactScreen on_passives_asked
 passive_picked PactScreen PactSystem on_passive_picked
 recruit_passive_chosen PactSystem Squad on_recruit_passive_chosen
-recruit_passive_chosen PactSystem EvolutionSystem on_recruit_passive_chosen
-keep_offered EvolutionSystem EvolutionScreen on_keep_offered
 guardian_surprised ZonesGuard ZonesWar on_guardian_surprised
 muster_changed ZonesEvents ZonesWar on_muster_changed
 aways_changed ZonesWar ZonesGuard on_aways_changed
@@ -961,10 +959,16 @@ fall_ended ZonesEntrance ZonesGiant on_fall_ended
 crowd_swept ZonesEntrance Horde on_swept
 crowd_gone ZonesEntrance Horde on_swept_away
 boss_eyes_lit ZonesEntrance ZonesGiantView on_eyes_lit
+boss_eyes_lit ZonesEntrance ZonesEntranceView on_eyes_lit
 eyes_moved ZonesGiantView ZonesEntrance on_eyes_moved
+hand_moved ZonesGiantView ZonesEntrance on_hand_moved
+tamer_looked ZonesEntrance Tamer on_looked
+boss_seen ZonesEntrance ZonesGiantView on_boss_seen
+eyes_moved ZonesGiantView ZonesEntranceView on_eyes_moved
 run_ended RunSystem ZonesEntrance on_run_ended
 boss_requested RunSystem ZonesEntrance on_boss_requested
 pace_wanted ZonesEntrance Horde on_sim_speed_changed
+pace_wanted ZonesEntrance Tamer on_stage_pace
 pace_wanted ZonesEntrance ZonesGiantView on_sim_speed_changed
 pace_wanted ZonesEntrance ZonesLairView on_sim_speed_changed
 sim_speed_changed TimeSystem ZonesEntrance on_sim_speed_changed

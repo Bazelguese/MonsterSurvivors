@@ -130,11 +130,10 @@ func _ready() -> void:
 		_recruit_moves.append([id, slot, moves.duplicate()])
 		_final_order.append("mosse"))
 	_pact.pact_declined.connect(func(id: int) -> void: _declined.append(id))
-	# Una passiva per mostro (la seconda del primo stadio), come dalla scelta della squadra.
+	# Una passiva per mostro (la seconda delle due normali), come dalla scelta della squadra.
 	var passives: Array[PassiveData] = []
 	for member: MonsterData in squad_members:
-		var choices: Array[PassiveData] = member.passives_at(0)
-		passives.append(choices[1] if choices.size() > 1 else null)
+		passives.append(member.passives[1])
 	_squad.on_passives_chosen(passives)
 	_squad.on_squad_chosen(squad_members)
 	print("Patto: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
@@ -416,7 +415,7 @@ func _test_moves_page(id: int, kind: EnemyData, offer: PactOfferData, titles: Pa
 	var line: MonsterData = kind.monster
 	var choices: Array[TechniqueData] = line.start_move_choices()
 	var count: int = _pact.squad_config.start_move_count
-	_check(group, "la creatura (%s) ha %d mosse nel gruppo d'inizio, se ne scelgono %d" % [line.name_at(0), choices.size(), count], choices.size() == 4 and count == 2 and _screen.move_pick_count() == count and _pact.move_pick_count(kind) == count, "%d, %d" % [choices.size(), _screen.move_pick_count()])
+	_check(group, "la creatura (%s) ha %d mosse nel gruppo d'inizio, se ne scelgono %d" % [line.name_at(0), choices.size(), count], choices.size() == 6 and count == 2 and _screen.move_pick_count() == count and _pact.move_pick_count(kind) == count, "%d, %d" % [choices.size(), _screen.move_pick_count()])
 	_check(group, "il clic sul mostro apre la pagina delle mosse (moves_asked: élite %d, %s, slot %d)" % [id, offer.display_name, TALPA], _screen.shown_page() == "mosse" and _moves_asked.size() == 1 and _moves_asked[0][0] == id and _moves_asked[0][1] == kind and _moves_asked[0][2] == offer and _moves_asked[0][3] == TALPA, "pagina \"%s\", %s" % [_screen.shown_page(), _moves_asked])
 	_check(group, "ancora fermo, nessun patto fatto", _time_system.sim_speed == 0.0 and _pact.is_open() and _accepted.is_empty() and _recruit_moves.is_empty(), "")
 	var texts: PackedStringArray = _screen.shown_moves_texts()
@@ -431,16 +430,16 @@ func _test_moves_page(id: int, kind: EnemyData, offer: PactOfferData, titles: Pa
 	# Le carte: tutto il gruppo d'inizio, coi tasti Q E R F.
 	var cards: PackedStringArray = _screen.shown_card_texts()
 	var cards_ok: bool = cards.size() == choices.size() and _screen.move_choices() == choices
-	var keys: PackedStringArray = ["Q", "E", "R", "F"]
+	var keys: PackedStringArray = MoveChoice.START_KEYS
 	for k: int in mini(cards.size(), choices.size()):
 		var move: TechniqueData = choices[k]
-		for piece: String in ["[%s]" % keys[k], move.display_name, move.element_in(line, 0).display_name, TechniqueInfo.describe(move)]:
+		for piece: String in ["[%s]" % keys[k], move.display_name, move.element_in(line, 0).display_name, TechniqueInfo.describe(move, move.element_in(line, 0))]:
 			cards_ok = cards_ok and cards[k].contains(piece)
 		for signature: TechniqueData in signatures:
 			cards_ok = cards_ok and not cards[k].contains("| %s |" % signature.display_name)
 	_check(group, "una carta per mossa del gruppo d'inizio: tasto, nome, elemento, descrizione (le firme no)", cards_ok, " / ".join(cards).left(260))
 	var first: Array[TechniqueData] = [choices[0], choices[1]]
-	_check(group, "già scelte le prime 2 (%s), segnate \"✓ Scelta\"" % _names_of(first), _screen.picked_moves() == first and _marked(cards) == [true, true, false, false] and texts[4].contains(choices[0].display_name), "%s" % [_marked(cards)])
+	_check(group, "già scelte le prime 2 (%s), segnate \"✓ Scelta\"" % _names_of(first), _screen.picked_moves() == first and _marked(cards) == [true, true, false, false, false, false] and texts[4].contains(choices[0].display_name), "%s" % [_marked(cards)])
 	# R: la terza è rifiutata.
 	await _wait(0.05)
 	await _key(KEY_R)
@@ -448,7 +447,7 @@ func _test_moves_page(id: int, kind: EnemyData, offer: PactOfferData, titles: Pa
 	# Q: lascia la prima.
 	await _key(KEY_Q)
 	var one: Array[TechniqueData] = [choices[1]]
-	_check(group, "Q lascia %s; la riga dice che ne manca una" % choices[0].display_name, _screen.picked_moves() == one and _marked(_screen.shown_card_texts()) == [false, true, false, false] and _screen.shown_moves_texts()[4].contains("manca"), _screen.shown_moves_texts()[4])
+	_check(group, "Q lascia %s; la riga dice che ne manca una" % choices[0].display_name, _screen.picked_moves() == one and _marked(_screen.shown_card_texts()) == [false, true, false, false, false, false] and _screen.shown_moves_texts()[4].contains("manca"), _screen.shown_moves_texts()[4])
 	await _key(KEY_ENTER)
 	_check(group, "con una sola Invio non chiude", _screen.shown_page() == "mosse" and _pact.is_open() and _accepted.is_empty() and _screen.move_refusals() == 2, "")
 	await _click(_screen.click_point(-2))
@@ -467,11 +466,11 @@ func _test_moves_page(id: int, kind: EnemyData, offer: PactOfferData, titles: Pa
 	# F prende la quarta; poi il clic lascia la seconda e prende la terza.
 	await _key(KEY_F)
 	var pair: Array[TechniqueData] = [choices[1], choices[3]]
-	_check(group, "F prende %s" % choices[3].display_name, _screen.picked_moves() == pair and _marked(_screen.shown_card_texts()) == [false, true, false, true], _names_of(_screen.picked_moves()))
+	_check(group, "F prende %s" % choices[3].display_name, _screen.picked_moves() == pair and _marked(_screen.shown_card_texts()) == [false, true, false, true, false, false], _names_of(_screen.picked_moves()))
 	await _click(_screen.click_point(1))
 	await _click(_screen.click_point(2))
 	pair = [choices[2], choices[3]]
-	_check(group, "il clic lascia %s e prende %s" % [choices[1].display_name, choices[2].display_name], _screen.picked_moves() == pair and _marked(_screen.shown_card_texts()) == [false, false, true, true], _names_of(_screen.picked_moves()))
+	_check(group, "il clic lascia %s e prende %s" % [choices[1].display_name, choices[2].display_name], _screen.picked_moves() == pair and _marked(_screen.shown_card_texts()) == [false, false, true, true, false, false], _names_of(_screen.picked_moves()))
 	await _click(_screen.click_point(0))
 	_check(group, "il clic su una terza: rifiutata", _screen.picked_moves() == pair and _screen.move_refusals() == 4, _names_of(_screen.picked_moves()))
 	# Indietro: Esc, poi il clic, poi il tasto 4.
@@ -600,8 +599,7 @@ func _distinct_from_list(offers: Array) -> bool:
 
 # La passiva che la squadra ha detto per lo slot (dalla prova: quella scelta).
 func _squad_passive(slot: int) -> PassiveData:
-	var choices: Array[PassiveData] = squad_members[slot].passives_at(0)
-	return choices[1] if choices.size() > 1 else null
+	return squad_members[slot].passives[1]
 
 
 # Il domatore in quel punto (come se ci fosse arrivato camminando).

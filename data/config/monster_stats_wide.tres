@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="MonsterStatsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_stats_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/growth_path_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/growth_paths/zanna.tres" id="zanna"]
+[ext_resource type="Resource" path="res://data/growth_paths/artiglio.tres" id="artiglio"]
+[ext_resource type="Resource" path="res://data/growth_paths/occhio.tres" id="occhio"]
+[ext_resource type="Resource" path="res://data/growth_paths/soffio.tres" id="soffio"]
+[ext_resource type="Resource" path="res://data/growth_paths/guscio.tres" id="guscio"]
+
+[resource]
+script = ExtResource("1")
+scale_multipliers = PackedFloat32Array(1, 0.7, 0.85, 1, 1.2, 1.4)
+growth_main_per_level = 0.06
+growth_other_per_level = 0.02
+evolution_jump = 0.2
+life_by_value = PackedFloat32Array(0, 40, 55, 70, 90, 110)
+defense_points_per_value = 20.0
+defense_half_points = 100.0
+wide_scale = true
+mean_value = 50.0
+point_share = 0.01
+lowest_multiplier = 0.1
+life_at_mean = 70.0
+defense_at_mean = 60.0
+level_points = 1.0
+nature_points = 3.0
+training_points = 3.0
+training_same_max = 2
+stage_points = 10.0
+path_points = 25.0
+paths = Array[ExtResource("2")]([ExtResource("zanna"), ExtResource("artiglio"), ExtResource("occhio"), ExtResource("soffio"), ExtResource("guscio")])
+paths_offered = 3
+affinity_time_max = 2.0

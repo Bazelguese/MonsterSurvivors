@@ -110,7 +110,7 @@ func offers_for(code: String, team: Array[MonsterData], refused: Array[MonsterDa
 
 ## La passiva con cui arriva: una delle due del suo stadio 1.
 func passive_for(code: String, monster: MonsterData) -> PassiveData:
-	var options: Array[PassiveData] = monster.passives_at(0)
+	var options: Array[PassiveData] = monster.passives
 	return null if options.is_empty() else options[_luck("%s passiva %s" % [code, monster.name_at(0)]).randi() % options.size()]
 
 

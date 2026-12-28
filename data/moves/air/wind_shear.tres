@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_wind_shear_finale_0
 
 [resource]
 script = ExtResource("1")
+trains = 2
 display_name = "Wind Shear"
 type = ExtResource("2")
 cooldown = 6.0
@@ -38,5 +39,7 @@ attack_range = 14.0
 width = 0.5
 effect = 0
 damage = 10.0
+twice_states = 2
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

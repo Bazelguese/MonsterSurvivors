@@ -11,7 +11,7 @@
 script = ExtResource("3")
 kind = 7
 count = 1
-note = "scoperto: +50% alla mossa di un altro"
+note = "scoperto: +{exposed}% alla mossa di un altro"
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("3")

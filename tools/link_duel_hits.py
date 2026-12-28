@@ -17,10 +17,11 @@ from vfx_duel import DUEL_HITS
 from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
 from vfx_duel_rest import REST_HITS, REST_MOMENTS
+from vfx_duel_common import COMMON_HITS, COMMON_MOMENTS
 
-HITS = {**DUEL_HITS, **FAR_HITS, **AREA_HITS, **REST_HITS}
+HITS = {**DUEL_HITS, **FAR_HITS, **AREA_HITS, **REST_HITS, **COMMON_HITS}
 # Gli altri momenti di una mossa: campo della versione da duello -> mossa -> disegno.
-MOMENTS = {**REST_MOMENTS, "again_sheet": {**AGAIN_HITS, **REST_MOMENTS["again_sheet"]}}
+MOMENTS = {**REST_MOMENTS, **COMMON_MOMENTS, "again_sheet": {**AGAIN_HITS, **REST_MOMENTS["again_sheet"]}}
 STAGE = ROOT / "data" / "config" / "duel_stage.tres"
 # L'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]

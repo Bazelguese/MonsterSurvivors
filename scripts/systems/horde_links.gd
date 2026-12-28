@@ -38,6 +38,9 @@ const SHOVE_PIECE: float = KNOCKBACK_SPEED / 60.0
 # Il filo di ogni nemico: 0 = slegato, altrimenti il numero del giro in cui è
 # stato legato. Un numero negativo aspetta un posto: preso da una mossa che
 # forse spezza la catena, quando i legati sono già il massimo.
+## Nella previsione: chi avrà già uno stato addosso per le mosse prima della coda
+## (Forked Lightning ci salta gratis).
+var _will_have_state: Dictionary[int, bool] = {}
 var _link: PackedInt32Array = PackedInt32Array()
 var _link_order: int = 0
 # 1 = sollevato da una reazione arrivata lungo i fili (Corrente ascensionale):
@@ -240,7 +243,7 @@ func _shot_of(attack: AttackInfo) -> LinkShot:
 # reagisce solo il primo nemico della prima foglia (Thorn Volley, Frond Fan; le
 # foglie prendono un nemico alla volta, i rovi che lasciano no).
 func _launches(shot: LinkShot, attack: AttackInfo) -> bool:
-	return attack.can_react or (shot.landed and not shot.hit) or not shot.technique.leaves_mark or (shot.technique.effect == TechniqueData.Effect.LEAF_FAN and attack.single_target)
+	return attack.can_react or (shot.landed and not shot.hit) or (not shot.technique.leaves_mark and shot.technique.strikes_at_launch()) or (shot.technique.effect == TechniqueData.Effect.LEAF_FAN and attack.single_target)
 
 
 # Comincia a contare un colpo. Risponde quello in corso, da ridare a _end.
@@ -389,15 +392,20 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	along.can_react = attack.can_react
 	along.burn_grows = attack.burn_grows
 	along.burn_growth_steps = attack.burn_growth_steps
+	along.focus_back = attack.focus_back
+	along.fallen_feed = attack.fallen_feed
+	along.eats_burn = attack.eats_burn
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null
 	along.max_hp_share = attack.max_hp_share
 	along.elite_max_hp_share = attack.elite_max_hp_share
+	along.life_share_corrupted = attack.life_share_corrupted
 	# Prende proprio loro: niente scelta del bersaglio, salti o punta.
 	along.single_target = false
 	along.second_target = 0.0
 	along.weakest_target = false
 	along.chain_jumps = 0
+	along.center_bonus = 0.0
 	along.tip_multiplier = 1.0
 	for i: int in who:
 		_strike_now.targets[i] = true
@@ -675,6 +683,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 	var chain: PackedByteArray = PackedByteArray()
 	var scales: PackedFloat32Array = PackedFloat32Array()
 	var homes: Dictionary = {}  # dove sono arrivati i mostri che si spostano
+	_will_have_state.clear()
 	for place: int in moves.size():
 		var move: TechniqueData = moves[place]
 		var forecast: LaunchForecast = move.forecast if move.forecast != null else LaunchForecast.new()
@@ -682,7 +691,7 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		var big: TechniqueData = forecast.grown(move, scale, links_config)
 		var from: Vector2 = homes.get(forecast.monster, forecast.from)
 		var a: Vector2 = aims[place * 2]
-		var points: PackedVector2Array = LaunchForecast.launch_points(big, from, _tamer_pos, forecast.opens_eyes, a, forecast.far_end(move, big, a, aims[place * 2 + 1]), self)
+		var points: PackedVector2Array = LaunchForecast.launch_points(big, from, _tamer_pos, a, forecast.far_end(move, big, a, aims[place * 2 + 1]), self, _terrified)
 		points = LaunchForecast.kept(big, from, points[0], points[1], map_shape, forecast.floats)
 		homes[forecast.monster] = LaunchForecast.home_after(big, from, points[0], points[1])
 		var shot: LinkShot = LinkShot.new()
@@ -691,15 +700,21 @@ func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemD
 		shot.strikes = move.strikes_at_launch()
 		shot.last = place == moves.size() - 1
 		# Come fa la Squadra al lancio vero: il punto mirato non è allargato.
-		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, forecast.opens_eyes, a, aims[place * 2 + 1], self)
+		var aimed: PackedVector2Array = LaunchForecast.launch_points(move, from, _tamer_pos, a, aims[place * 2 + 1], self, _terrified)
 		aimed = LaunchForecast.kept(move, from, aimed[0], aimed[1], map_shape, forecast.floats)
 		shot.point = LaunchForecast.aimed_point(aimed)
 		shot.landing = move.landing_seconds(from, aimed[0])
 		_strike_now = Strike.new()
 		_strike_now.shot = shot
 		if shot.strikes:
-			for strike: Array in _would_strike(big, from, points[0], points[1]):
+			var end: Vector2 = points[1]
+			if big.flow_speed > 0.0:
+				end = _flow_end(big, points[0], end, links_config.grace_seconds if shot.last else forecast.interval)
+			for strike: Array in _would_strike(big, from, points[0], end):
 				_rehearse(shot, strike[0], strike[1])
+		if move.leaves_element_state and move.type != null and move.type.element_state != TypeData.ElementState.NONE:
+			for i: int in _strike_now.struck:
+				_will_have_state[i] = true
 		var broken: bool = not _went_wide(shot) and _settle_chain(shot)
 		reach.append(_strike_now.struck.size())
 		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
@@ -792,6 +807,18 @@ func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
 	_bind(direct, center, not shot.ran)
 
 
+# Una colata (Lava Flow) scorre: la mossa si chiude settle_seconds dopo aver
+# preso il primo, o quando parte la prossima. Risponde fin dove arriva per allora.
+func _flow_end(move: TechniqueData, a: Vector2, b: Vector2, seconds: float) -> Vector2:
+	var tick: float = CombatSystem.BURN_TICK
+	var time: float = tick
+	while time < seconds and a.distance_to(b) > move.flow_speed * time:
+		if not _in_area(TechniqueData.Shape.LINE, a, a.move_toward(b, move.flow_speed * time), move.width).is_empty():
+			break
+		time += tick
+	return a.move_toward(b, move.flow_speed * maxf(minf(time + links_config.settle_seconds, seconds), tick))
+
+
 # I colpi di lancio della mossa (già cresciuta) da a a b, col mostro in from:
 # [chi prende, centro] per ognuno, con le scelte di CombatSystem.
 func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -> Array[Array]:
@@ -851,6 +878,11 @@ func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -
 	var hole: float = 0.0
 	if move.effect in [TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER]:
 		hole = size * move.ring_hole
+	if move.skewer > 0.0 and shape == TechniqueData.Shape.LINE:
+		var way: Vector2 = (b - a).normalized()
+		var stop: int = _first_elite(shape, a, way, a.distance_to(b), size)
+		if stop != -1:
+			pieces[1] = a + way * maxf((_pos[stop] - a).dot(way), 0.1)
 	for k: int in range(0, pieces.size(), 2):
 		var center: Vector2 = pieces[k] if shape == circle else pieces[k].lerp(pieces[k + 1], LaunchForecast.AIMED_SHARE)
 		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY
@@ -925,10 +957,16 @@ func _chain_from(first: int, move: TechniqueData) -> PackedInt32Array:
 	var touched: Dictionary = {first: true}
 	for branch: int in (2 if move.chain_split else 1):
 		var current: Vector2 = _pos[first]
-		for jump: int in move.chain_jumps:
+		var jumps: int = move.chain_jumps
+		var free: int = move.free_jumps
+		while jumps > 0:
 			var next: int = _next_in_chain(current, touched, move.chain_range * move.chain_range, move.chain_farthest)
 			if next == -1:
 				break
+			if free > 0 and (_states_on(next) > 0 or _will_have_state.has(next)):
+				free -= 1
+			else:
+				jumps -= 1
 			touched[next] = true
 			current = _pos[next]
 	return PackedInt32Array(touched.keys())

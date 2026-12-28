@@ -127,7 +127,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 90", moves.size() == 90, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 100", moves.size() == 100, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -350,7 +350,7 @@ func _check_drawing(title: String, move: TechniqueData, act: Act) -> void:
 		if not close or (move.duel.hit_sheet != null and name_of == "area_shown") or (shape != TechniqueData.Shape.LINE and shape != TechniqueData.Shape.CONE):
 			continue
 		if DuelStageConfig.is_dash(move):
-			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved")[0][1]
+			var resolved: float = _events.filter(func(other: Array) -> bool: return other[0] == "action_resolved" or other[0] == "support_resolved")[0][1]
 			_check("%s: la scia parte col mostro" % title, resolved - (event[1] as float) > CONFIG.numbers_of(act).travel * 0.5, "%.2f prima" % (resolved - (event[1] as float)))
 		else:
 			_check("%s: il disegno sta fra il mostro e il boss" % title, a.distance_to(boss_at) < 4.5, "%.1f" % a.distance_to(boss_at))
@@ -430,7 +430,7 @@ func _check_base() -> void:
 func _check_light() -> void:
 	var moves: Dictionary = all_moves()
 	var everyone: Array[int] = [-1, 0, 1, 2]
-	for case: Array in [["water/bubble_guard", 0, [-1]], ["water/bubble_guard", 2, [1]], ["corruption/bloodlust", -1, everyone], ["signatures/wing_frenzy", -1, [0]]]:
+	for case: Array in [["water/bubble_guard", 0, [-1]], ["water/bubble_guard", 2, [1]], ["corruption/bloodlust", -1, everyone], ["water/hot_spring", -1, everyone], ["signatures/wing_frenzy", -1, [0]]]:
 		await _open(3, moves[case[0]])
 		_play(1, case[1])
 		await _wait_for("support_resolved")
@@ -438,7 +438,7 @@ func _check_light() -> void:
 		lit.sort()
 		_check("%s: la luce va su %s" % [case[0], case[2]], lit == case[2], str(lit))
 	# Uno scudo o una cura su un mostro si disegna su di lui, non sul domatore.
-	for title: String in ["water/bubble_guard", "metal/ironclad", "water/hot_spring"]:
+	for title: String in ["water/bubble_guard", "metal/ironclad", "common/lecca_ferite"]:
 		for who: int in [0, 2]:
 			await _open(3, moves[title])
 			var drawn: Array[Vector2] = []
@@ -550,10 +550,11 @@ func _check_lone() -> void:
 	await _pause(1.0)
 	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
 	# Anche se a finirlo è una trappola, a scena ferma: prima si vede il colpo.
+	# Una trappola che ferisce: la Buca no.
 	await _open(3, null)
 	for title: String in moves:
 		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
-			if effect.kind == DuelMoveEffect.Kind.TRAP and (_duel.get("_moves") as DuelMoves).placed.is_empty():
+			if effect.kind == DuelMoveEffect.Kind.TRAP and effect.damage > 0.0 and (_duel.get("_moves") as DuelMoves).placed.is_empty():
 				_place(moves[title], effect)
 	_play(0)
 	for k: int in 2:
@@ -648,7 +649,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
-const NO_DAMAGE: Array[String] = ["signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
+const NO_DAMAGE: Array[String] = ["body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
 func _check_hits() -> void:
@@ -670,7 +671,7 @@ func _check_hits() -> void:
 		var boss: DuelFigure = _stage.boss_figure()
 		_check("%s: è grande come il boss, non come un mostro" % title, tall > boss.side * 0.4, "%.1f contro %.1f" % [tall, boss.side])
 		_play(1)
-		await _wait_for("support_resolved" if title in NO_DAMAGE else "action_resolved")
+		await _wait_for("support_resolved" if title in NO_DAMAGE or data.leaves_mark or title == "fire/fan_the_flames" else "action_resolved")
 		var shown: Array = _events.filter(func(event: Array) -> bool: return event[0] == "area_shown" and event[2][6] == data.hit_sheet)
 		_check("%s: si vede una volta, addosso al boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(boss.home.x, boss.home.z)) < 1.6, "%d volte" % shown.size())
 		_check("%s: il disegno della partita non c'è più, salvo la scia" % title, _count("technique_shown") == (1 if DuelStageConfig.is_dash(move) else 0), "%d" % _count("technique_shown"))
@@ -695,7 +696,7 @@ func _check_hits() -> void:
 	await _check_again(moves)
 	await _check_answers(moves)
 	await _check_wounds(moves)
-	_check("i colpi disegnati per il duello sono 74", found == 74, "%d" % found)
+	_check("i colpi disegnati per il duello sono 79", found == 79, "%d" % found)
 
 
 # Le creature di Shadow Brood: lo sciame arriva prima, i numeri col morso.
@@ -757,7 +758,7 @@ func _check_again(moves: Dictionary) -> void:
 				continue
 			found += 1
 			await _check_strikes_again(title, move, effect)
-	_check("le mosse che si rivedono nei turni dopo sono 14", found == 14, "%d" % found)
+	_check("le mosse che si rivedono nei turni dopo sono 13", found == 13, "%d" % found)
 	# Una mossa che cresce si allarga ogni volta.
 	var wildfire: TechniqueData = moves["fire/wildfire"]
 	await _open(3, null)
@@ -923,6 +924,15 @@ func _check_traps() -> void:
 		_check("%s: la trappola si vede ai piedi del boss" % title, shown.size() == 1 and (shown[0][2][1] as Vector2).distance_to(Vector2(CONFIG.boss_at.x, CONFIG.boss_at.z)) < 2.2, "%d disegni" % shown.size())
 		var boss: DuelFigure = _stage.boss_figure()
 		var step: float = 0.0
+		if is_zero_approx(effect.damage):
+			# Buca non fa danno: resta sotto gli occhi, poi l'attacco parte più debole.
+			while _count("boss_target_changed") == 0 and _clock - began < 2.6:
+				await get_tree().process_frame
+				step = maxf(step, boss.feet.distance_to(boss.home))
+			_check("%s: il boss ci mette il piede" % title, step > CONFIG.trap_step * 0.7, "%.2f" % step)
+			_check("%s: si vede tutta, poi si va avanti, senza danno" % title, _clock - began >= lead + CONFIG.trap_after - FRAME and _clock - began <= 2.6 and _duel.get("_boss_hp") == hp, "%.2f" % (_clock - began))
+			_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
+			continue
 		while _count("boss_state_damage") == 0 and _clock - began < 2.0:
 			await get_tree().process_frame
 			step = maxf(step, boss.feet.distance_to(boss.home))
@@ -933,7 +943,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono quattro", found == 4, "%d" % found)
+	_check("le trappole sono cinque", found == 5, "%d" % found)
 
 
 # --- I colpi del boss volano ---
@@ -1105,6 +1115,10 @@ func _open(count: int, move: TechniqueData) -> void:
 	lost.resize(count + 1)
 	lost.fill(5.0)
 	_duel.set("_life_lost", lost)
+	# Fan the Flames fa solo crescere il fuoco che c'è già.
+	if move != null and move.only_grows_burn:
+		_duel._states.apply(TypeData.ElementState.BURN)
+		_duel._offer()
 	await get_tree().process_frame
 	_events.clear()
 

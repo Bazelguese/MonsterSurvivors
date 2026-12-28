@@ -38,6 +38,13 @@ var _knocked_out: Dictionary = {}
 var _field: PackedInt32Array = PackedInt32Array()
 
 
+# Debug (Maiusc+L): un livello a tutti i mostri, riserva compresa, per provare
+# in fretta come crescono. L da solo resta il livello della squadra (le carte).
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.is_action_pressed(&"debug_level_up") and (event as InputEventKey).shift_pressed and not _run_over:
+		on_levels_shared(1.0)
+
+
 ## Da collegare al segnale field_changed della riserva.
 func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
 	_field = field

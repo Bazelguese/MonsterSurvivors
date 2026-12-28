@@ -5,7 +5,7 @@ extends Node
 ## xvfb-run fotografa le schermate.
 
 const CLASS_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
-const MOVE_KEYS: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+const MOVE_KEYS: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_Y]
 const PAUSE: int = 24
 
 @onready var _select: ZonesSquadSelect = $Main/SquadSelect
@@ -146,6 +146,7 @@ func _choose() -> void:
 		if place == 1:
 			_check("poi le sue mosse", _screen.page() == ZonesOfferScreen.Page.MOVES and _screen.picked_moves().size() == 2)
 			_check("le scritte delle mosse stanno nelle fasce", _texts_fit(), _misfits())
+			_check("e le fasce col pulsante stanno sopra i posti della squadra", _screen._go.get_global_rect().end.y <= ZonesOfferScreen.TEAM_TOP, str(_screen._go.get_global_rect()))
 			await _shot("mosse")
 			await _key(KEY_ESCAPE)
 			await _frames(PAUSE)

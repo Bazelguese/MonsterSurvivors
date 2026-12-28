@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_slipstream_finale_0
 
 [resource]
 script = ExtResource("1")
+trains = 5
 display_name = "Slipstream"
 type = ExtResource("2")
 cooldown = 7.0
@@ -45,5 +46,7 @@ width = 1.2
 effect = 2
 damage = 12.0
 dash_speed = 44.0
+carries_tamer = true
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

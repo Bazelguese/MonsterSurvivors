@@ -5,6 +5,7 @@ Si sforna con python3 tools/rig_bake.py ferruga."""
 import rig_heavy
 import rig_moves
 import rig_turtle
+import rig_turtle_cub
 from rig_core import Part, cut, ellipse, moved, smooth_shape, step
 
 NAME = "tartaruga_1"
@@ -124,4 +125,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_turtle.clips(shut=13.0, wide=0.9, down=16.0, nod=8.0, chin=14.0, rump=1.0, turn=0.55, out=55.0, gallop=1.0)
+    return rig_turtle_cub.clips(rig_turtle.Shell(BONES, bite=13.0, wide=0.9, down=16.0, splay=(18.0, 12.0, -8.0, -6.0), whip=(0.5, 0.5)))

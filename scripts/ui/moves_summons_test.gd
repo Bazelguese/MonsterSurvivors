@@ -31,8 +31,8 @@ const TASSO: MonsterData = preload("res://data/monsters/tasso_occhi.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
 ## Le mosse: [mossa, chi la impara, cartella, obiettivo della riga, stato, alterazioni nel gioco].
 const MOVES: Array = [
-	[SPROUTLINGS, LUMACA, "/nature", MoveEntry.Goal.BRAMBLE_KILLS, TypeData.ElementState.WEAKENED, ["summon_shape", "summon_finale", "sproutlings_shape"]],
-	[SHADOW_BROOD, TASSO, "/corruption", MoveEntry.Goal.ENEMIES_CORRUPTED, TypeData.ElementState.CORRUPTED, ["summon_shape", "summon_finale", "shadow_brood_trade"]],
+	[SPROUTLINGS, LUMACA, "/nature", MoveEntry.Goal.BRAMBLE_KILLS, TypeData.ElementState.NONE, ["summon_shape", "summon_finale", "sproutlings_shape"]],
+	[SHADOW_BROOD, TASSO, "/corruption", MoveEntry.Goal.ENEMIES_CORRUPTED, TypeData.ElementState.NONE, ["summon_shape", "summon_finale", "shadow_brood_trade"]],
 ]
 ## Le pose: [mossa, alterazioni prese].
 const POSES: Array = [
@@ -148,6 +148,7 @@ func _run() -> void:
 	await _test_end(SPROUTLINGS, LUMACA)
 	await _test_brood()
 	await _test_brood_cost()
+	await _test_brood_feeds()
 	_label.text = "Alterazioni"
 	await _test_big(SPROUTLINGS, LUMACA)
 	await _test_big(SHADOW_BROOD, TASSO)
@@ -218,7 +219,7 @@ func _test_sproutlings() -> void:
 	var lost: float = ENEMY_HP - horde._hp[i] if i != -1 else 0.0
 	var bites: int = roundi(lost / live.damage)
 	_check(tag, "chi è dentro il cerchio è morso più volte, %s a morso (%s in %s s)" % [_num(live.damage), _num(lost), _num(WAIT_BITES)], i != -1 and bites >= 2 and absf(lost - bites * live.damage) <= DAMAGE_TOLERANCE * bites, "")
-	_check(tag, "ed è indebolito (lo stato della Natura)", i != -1 and horde._status[i] & Horde.STATUS_WEAKENED != 0, "")
+	_check(tag, "e porta il segno della Natura, senza indebolito", i != -1 and horde._mark[i] != 0 and horde._status[i] & Horde.STATUS_WEAKENED == 0, "")
 	_check(tag, "chi è fuori dal cerchio: mai morso", is_equal_approx(_hp_at(outside), ENEMY_HP), "")
 	var bite_shown: Array = _shown.filter(func(s: Array) -> bool: return s[3] == live.vfx_sheet)
 	_check(tag, "a ogni morso l'effetto del morso (il foglio della mossa) sul nemico", bite_shown.size() == bites, "%d effetti, %d morsi" % [bite_shown.size(), bites])
@@ -303,7 +304,7 @@ func _test_end(move: TechniqueData, learner: MonsterData) -> void:
 	_check(tag, "senza il Finale, sparendo non scoppiano", _areas.is_empty() and _shown.filter(func(s: Array) -> bool: return s[2] == TechniqueData.Vfx.BURST).is_empty(), str(_areas.size()))
 
 
-# Shadow Brood: cinque creature, mordono e corrompono chi è nel cerchio.
+# Shadow Brood: cinque creature, mordono chi è nel cerchio.
 func _test_brood() -> void:
 	var tag: String = "Shadow Brood"
 	var live: TechniqueData = _ready_move(SHADOW_BROOD, TASSO)
@@ -321,12 +322,34 @@ func _test_brood() -> void:
 	await _wait(WAIT_BITES)
 	_capturing = false
 	var i: int = _find(inside)
-	_check(tag, "chi è dentro è morso (almeno %s) e corrotto" % _num(live.damage), i != -1 and ENEMY_HP - horde._hp[i] >= live.damage - DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CORRUPTED != 0, "vita persa %s" % (_num(ENEMY_HP - horde._hp[i]) if i != -1 else "?"))
+	_check(tag, "chi è dentro è morso (almeno %s), senza corrotto" % _num(live.damage), i != -1 and ENEMY_HP - horde._hp[i] >= live.damage - DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_CORRUPTED == 0, "vita persa %s" % (_num(ENEMY_HP - horde._hp[i]) if i != -1 else "?"))
 	_check(tag, "chi è fuori dal cerchio: mai morso", is_equal_approx(_hp_at(outside), ENEMY_HP), "")
 	var theirs: bool = true
 	for k: int in summons.creature_count():
 		theirs = theirs and summons._group[k].bite.source == 0 and summons._group[k].bite.technique == live
 	_check(tag, "i morsi sono del tasso (posto 0) e della mossa (le imprese, l'obiettivo dei corrotti)", theirs, "")
+
+
+# Shadow Brood: ogni nemico finito le fa restare un po' di più, fino a un massimo.
+func _test_brood_feeds() -> void:
+	var tag: String = "Shadow Brood"
+	var live: TechniqueData = _ready_move(SHADOW_BROOD, TASSO)
+	await _clear_field()
+	_launch(live, _caster())
+	var group: SummonSystem.SummonGroup = summons._groups[0]
+	var before: float = group.seconds_left
+	var eaten: Callable = func(count: int) -> void:
+		var many: Array[TechniqueData] = []
+		many.resize(count)
+		many.fill(live)
+		var places: PackedVector2Array = PackedVector2Array()
+		places.resize(count)
+		summons.on_enemies_defeated_by(PackedInt32Array(), many, [] as Array[EnemyData], PackedByteArray(), PackedByteArray(), places)
+	eaten.call(3)
+	_check(tag, "tre nemici finiti: restano %s s in più, senza aumentare di numero" % _num(live.feed_seconds * 3.0), absf(group.seconds_left - before - live.feed_seconds * 3.0) <= DAMAGE_TOLERANCE and summons.alive_of(live) == live.summon_count, _num(group.seconds_left - before))
+	eaten.call(40)
+	_check(tag, "con tanti si fermano a %s s in più" % _num(live.feed_max), absf(group.seconds_left - before - live.feed_max) <= DAMAGE_TOLERANCE, _num(group.seconds_left - before))
+	summons.clear()
 
 
 # Shadow Brood: costa vita al domatore, al lancio, mai fino a morire; lo

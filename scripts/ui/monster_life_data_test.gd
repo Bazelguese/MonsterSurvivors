@@ -79,7 +79,7 @@ func _near(a: float, b: float) -> bool:
 
 func _check_stats_list() -> void:
 	var count: int = MonsterData.Stat.size()
-	_check(count == 9, "le statistiche sono 9 (sono %d)" % count)
+	_check(count == 10, "le statistiche sono 10 (sono %d)" % count)
 	_check(MonsterData.STAT_NAMES.size() == count and MonsterData.STAT_EFFECTS.size() == count, "ognuna ha nome e descrizione")
 	_check(MonsterData.STAT_NAMES[MonsterData.Stat.LIFE] == "Vita" and MonsterData.STAT_NAMES[MonsterData.Stat.DEFENSE] == "Difesa" and MonsterData.STAT_NAMES[MonsterData.Stat.MAGIC_DEFENSE] == "Difesa magica", "le ultime tre sono Vita, Difesa e Difesa magica")
 	_check(int(MonsterData.Stat.MOVE_SPEED) == 5, "le prime sei restano coi loro numeri (Velocità di movimento è ancora la 5)")

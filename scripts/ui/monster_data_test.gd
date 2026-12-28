@@ -38,6 +38,8 @@ const TEST_FOLDER: String = "test"
 ## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
 const CATALOG_TOTAL: int = 74
 const CATALOG_EXISTING: int = 74
+## Mosse che dal passo N7 nessuna delle 8 linee impara: aspettano i mostri che verranno.
+const WAITING: Array[String] = ["lightning/thunderhead.tres", "metal/bayonet_charge.tres", "metal/coup_de_grace.tres"]
 const SIGNATURE_TOTAL: int = 16
 const SIGNATURE_EXISTING: int = 16
 
@@ -71,10 +73,15 @@ func _check_line(data: MonsterData) -> void:
 	var who: String = _who(data)
 	_check(who, "ha un elemento", data.primary_type != null, "")
 	_check(who, "ha 3 stadi", data.stages.size() == 3, "%d" % data.stages.size())
+	# Le passive (docs/PIANO_PASSIVE.md): tre diverse, con le due frasi e il loro effetto.
+	var passives: Array[PassiveData] = data.all_passives()
+	_check(who, "2 passive normali e una nascosta", data.passives.size() == 2 and data.hidden_passive != null and passives.size() == 3, "%d" % passives.size())
+	for k in passives.size():
+		var passive: PassiveData = passives[k]
+		_check(who, "passiva %d: diversa dalle altre, con effetto e frasi per partita e duello" % (k + 1), passives.find(passive) == k and passive.effect != PassiveData.Effect.NONE and not passive.display_name.is_empty() and not passive.description.is_empty() and not passive.duel_text.is_empty(), passive.display_name)
 	for k in data.stages.size():
 		var stage: StageData = data.stages[k]
 		_check(who, "stadio %d: nome e sprite" % (k + 1), not stage.display_name.is_empty() and stage.sprite != null, stage.display_name)
-		_check(who, "stadio %d: 2 passive" % (k + 1), stage.passives.size() == 2, "%d" % stage.passives.size())
 		_check(who, "stadio %d: evoluzione giusta" % (k + 1), (k == 0) == (stage.evolution == StageData.Evolution.NONE), "%d" % stage.evolution)
 		# Dal passo M4 lo stadio non ha più tecniche fisse: porta solo le firme.
 		_check(who, "stadio %d: niente più tecniche fisse dello stadio" % (k + 1), not "techniques" in stage, "")
@@ -212,6 +219,10 @@ func _check_all_lines() -> void:
 			catalog[entry.planned_name] = catalog.get(entry.planned_name, false) or entry.move != null
 			if entry.move != null:
 				listed_files.append(entry.move)
+		# Le mosse comuni sono di tutti: non stanno nelle liste delle linee.
+		for entry: MoveEntry in data.common_moves.entries:
+			if not listed_files.has(entry.move):
+				listed_files.append(entry.move)
 	# Ogni firma è di una linea sola, e nessuna linea la impara dalle liste.
 	for signature: String in owners:
 		_check("Firme", "%s è di una linea sola" % signature, (owners[signature] as Array).size() == 1 and not catalog.has(signature), ", ".join(owners[signature]))
@@ -243,13 +254,15 @@ func _check_all_lines() -> void:
 		if move != null and move.move_kind != TechniqueData.MoveKind.NONE and move.move_kind != TechniqueData.MoveKind.SIGNATURE and not listed_files.has(move) and catalog.has(move.display_name) and not catalog[move.display_name]:
 			ready.append(file)
 			continue
+		if WAITING.has(file) and not listed_files.has(move):
+			continue
 		if move == null or move.move_kind == TechniqueData.MoveKind.NONE or not listed_files.has(move):
 			orphans.append(file)
 			continue
 		var signature_folder: bool = file.get_base_dir() == SIGNATURES_FOLDER
 		if signature_folder != (move.move_kind == TechniqueData.MoveKind.SIGNATURE):
 			orphans.append(file + " (cartella)")
-	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + ready.size() and orphans.is_empty(), ", ".join(orphans))
+	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + monsters[0].common_moves.entries.size() + ready.size() + WAITING.size() and orphans.is_empty(), ", ".join(orphans))
 	if not ready.is_empty():
 		print("Mosse col file ma non ancora nelle righe dei mostri (%d): %s" % [ready.size(), ", ".join(ready)])
 	# Nessuna mossa ha più il nome italiano di prima: ogni file ha il nome
@@ -320,7 +333,7 @@ func _print_missing() -> void:
 	for data: MonsterData in monsters:
 		var parts: PackedStringArray = PackedStringArray()
 		var count: int = 0
-		var groups: Array = [["firme", data.signatures_at(2)], ["gruppo d'inizio", data.start_moves], ["a livello", data.level_moves], ["da obiettivo", data.goal_moves]]
+		var groups: Array = [["firme", data.signatures_at(2)], ["gruppo d'inizio", data.start_moves], ["a livello", data.level_moves], ["da obiettivo", data.goal_moves], ["a stadio", data.stage_moves]]
 		for group: Array in groups:
 			var missing: PackedStringArray = PackedStringArray()
 			for entry: MoveEntry in group[1]:
@@ -370,12 +383,13 @@ func _who(data: MonsterData) -> String:
 	return data.name_at(0)
 
 
-## Le mosse delle tre liste (gruppo d'inizio, a livello, da obiettivo).
+## Le mosse delle liste (gruppo d'inizio, a livello, da obiettivo, a stadio).
 func _learnable(data: MonsterData) -> Array[MoveEntry]:
 	var list: Array[MoveEntry] = []
 	list.append_array(data.start_moves)
 	list.append_array(data.level_moves)
 	list.append_array(data.goal_moves)
+	list.append_array(data.stage_moves)
 	return list
 
 
@@ -451,6 +465,8 @@ func _row(data: MonsterData) -> Control:
 	info.add_child(_label(" · ".join(stats), 13, Color(1, 1, 1, 0.8)))
 	info.add_child(_label("Cresce in: %s e %s" % [STAT_NAMES[data.growth_main_a], STAT_NAMES[data.growth_main_b]], 13, Color(1, 1, 1, 0.8)))
 	info.add_child(_label("Parti: %s" % ", ".join(_part_names(data.body_parts_at(2))), 13, Color(1, 1, 1, 0.8)))
+	for passive: PassiveData in data.all_passives():
+		info.add_child(_label("Passiva: %s%s" % [passive.display_name, " (nascosta)" if passive == data.hidden_passive else ""], 13, Color(1, 1, 1, 0.8)))
 	row.add_child(info)
 	for k in data.stages.size():
 		row.add_child(_stage_box(data.stages[k], k))
@@ -473,8 +489,6 @@ func _stage_box(stage: StageData, index: int) -> Control:
 	box.add_child(_label(_evolution_text(stage), 12, Color(1, 0.9, 0.6)))
 	for entry: MoveEntry in stage.signatures:
 		box.add_child(_move_label("Firma: ", entry, ""))
-	for passive: PassiveData in stage.passives:
-		box.add_child(_label("• " + passive.display_name, 12, Color(1, 1, 1, 0.75)))
 	return box
 
 

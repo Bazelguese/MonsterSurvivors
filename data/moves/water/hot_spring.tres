@@ -30,6 +30,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_hot_spring_shape_0"
 
 [resource]
 script = ExtResource("1")
+trains = 6
 display_name = "Hot Spring"
 type = ExtResource("2")
 cooldown = 18.0
@@ -43,7 +44,5 @@ effect = 6
 duration = 6.0
 heal_fraction = 0.03
 leaves_mark = false
-slow_fraction = 0.45
-slow_seconds = 1.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

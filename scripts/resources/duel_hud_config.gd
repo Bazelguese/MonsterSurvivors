@@ -75,6 +75,11 @@ extends Resource
 @export var squad_corner: Vector2 = Vector2(44.0, 948.0)
 @export var cell_size: Vector2 = Vector2(226.0, 76.0)
 @export var cell_gap: float = 14.0
+## La riserva, sotto le caselle: dove comincia, quanto è larga la scritta, un riquadro.
+@export var bench_corner: Vector2 = Vector2(48.0, 1036.0)
+@export var bench_title: float = 92.0
+@export var bench_chip: Vector2 = Vector2(208.0, 33.0)
+@export var bench_gap: float = 14.0
 ## Di quanto si alza la casella di chi agisce, o di chi è preso di mira.
 @export var cell_lift: float = 12.0
 ## Quanto in fretta lampeggia la vita che si perderebbe (radianti al secondo).

@@ -210,12 +210,28 @@ func _tag(at: Vector2, value: String, color: Color, text_size: int = 18, align: 
 
 
 # Le tacche: rombi pieni e vuoti da at (il centro del primo). Torna la larghezza.
-func _notches(at: Vector2, full: int, total: int, radius: float, color: Color, empty: Color = Color(INK, 0.85), edge: Color = CREAM) -> float:
+func _notches(at: Vector2, full: int, total: int, radius: float, color: Color, empty: Color = Color(INK, 0.85), edge: Color = CREAM, part: float = 0.0) -> float:
 	var step: float = radius * 2.7
 	for k: int in total:
 		var points: PackedVector2Array = _diamond(at + Vector2(step * k, 0.0), radius, color if k < full else empty)
+		# La tacca riempita a metà: la parte bassa del rombo.
+		if k == full and part > 0.0:
+			_diamond_part(at + Vector2(step * k, 0.0), radius, part, color)
 		ElectricUi.outline(self, points, edge if k < full else GREY, maxf(radius * 0.2, 1.5))
 	return step * total
+
+
+# Un rombo riempito dal basso fin dove dice part (0-1).
+func _diamond_part(center: Vector2, radius: float, part: float, color: Color) -> void:
+	var y: float = radius - 2.0 * radius * clampf(part, 0.0, 1.0)
+	var points: PackedVector2Array = PackedVector2Array([center + Vector2(0.0, radius)])
+	if y < 0.0:
+		points.append(center + Vector2(radius, 0.0))
+	points.append(center + Vector2(radius - absf(y), y))
+	points.append(center + Vector2(absf(y) - radius, y))
+	if y < 0.0:
+		points.append(center + Vector2(-radius, 0.0))
+	draw_colored_polygon(points, color)
 
 
 # Un rombo pieno. Torna la sua sagoma.

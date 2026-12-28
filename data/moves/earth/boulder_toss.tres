@@ -37,6 +37,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_boulder_toss_finale
 
 [resource]
 script = ExtResource("1")
+trains = 0
 display_name = "Boulder Toss"
 type = ExtResource("2")
 cooldown = 9.0
@@ -50,6 +51,9 @@ radius = 2.5
 vfx = 1
 vfx_sheet = ExtResource("vfx_own")
 effect = 0
-damage = 12.0
+damage = 8.0
+center_share = 0.4
+center_bonus = 2.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

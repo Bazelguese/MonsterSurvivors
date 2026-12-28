@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_tangle_trade_0"), S
 
 [resource]
 script = ExtResource("1")
+trains = 6
 display_name = "Tangle"
 type = ExtResource("2")
 cooldown = 9.0
@@ -44,8 +45,9 @@ vfx_sheet = ExtResource("vfx_own")
 attack_range = 4.0
 angle_degrees = 70.0
 effect = 7
-damage = 4.0
-stun_seconds = 1.2
+damage = 0.0
+stun_seconds = 2.0
 leaves_element_state = false
+leaves_mark = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

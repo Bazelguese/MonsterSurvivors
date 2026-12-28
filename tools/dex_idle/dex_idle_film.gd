@@ -8,14 +8,14 @@ extends Node3D
 ## toglie tools/dex_mostri.py --idle-project <checkout con gli scheletri> (anche "." per questo).
 ## A mano: copiare i due file in <checkout>/tools/ e lanciare
 ## xvfb-run tools/godot.sh --path . res://tools/dex_idle_film.tscn -- --out=<cartella> [--who=N] [--roles=stand,hit]
-## Scrive <cartella>/<movimento>/<scheletro>/NNN.png e <cartella>/<movimento>/<scheletro>.txt
+## Scrive <cartella>/<movimento>/<disegno>/NNN.png e <cartella>/<movimento>/<disegno>.txt
 ## (secondi, fotogrammi, riquadro), con movimento = stand o hit.
 
 const STAGE: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 const CAST: Array[Dictionary] = preload("res://scripts/ui/rig_test.gd").CAST
 const SIDE: float = 2.2
 ## Quanto si vede attorno al riquadro del disegno: code, tentacoli e colpi escono.
-const ROOM: float = 1.6
+const ROOM: float = 1.8
 const FPS: float = 15.0
 ## Dopo l'attacco, quanto si registra ancora mentre torna alla posa da fermo.
 const SETTLE: float = 0.3
@@ -63,9 +63,11 @@ func _film() -> void:
 
 
 func _film_one(out: String, who: int, role: String, view: Basis, turn: float) -> void:
-	var rig: RigData = CAST[who]["rig"]
-	var picture: Texture2D = CAST[who]["picture"]
-	var name: String = rig.resource_path.get_file().get_basename()
+	# L'elenco della vetrina dà i nomi: scheletro in data/rig/, disegno in art/sprites/.
+	var rig: RigData = load("res://data/rig/%s.tres" % CAST[who]["rig"])
+	var picture: Texture2D = load("res://art/sprites/%s.png" % CAST[who]["picture"])
+	# La cartella prende il nome del disegno (come nel Registro), non quello dello scheletro.
+	var name: String = CAST[who]["picture"]
 	var figure: RigFigure = RigFigure.new()
 	add_child(figure)
 	var feet: Vector3 = Vector3.ZERO

@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="CommonMovesData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/common_moves_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/common/assalto.tres" id="assalto"]
+[ext_resource type="Resource" path="res://data/moves/common/stuzzica.tres" id="stuzzica"]
+[ext_resource type="Resource" path="res://data/moves/common/incoraggia.tres" id="incoraggia"]
+[ext_resource type="Resource" path="res://data/moves/common/lecca_ferite.tres" id="lecca_ferite"]
+[ext_resource type="Resource" path="res://data/moves/common/riparo.tres" id="riparo"]
+[ext_resource type="Resource" path="res://data/moves/common/spallata.tres" id="spallata"]
+[ext_resource type="Resource" path="res://data/moves/common/buca.tres" id="buca"]
+
+[sub_resource type="Resource" id="row_assalto"]
+script = ExtResource("2")
+move = ExtResource("assalto")
+planned_name = "Assalto"
+level = 0
+
+[sub_resource type="Resource" id="row_stuzzica"]
+script = ExtResource("2")
+move = ExtResource("stuzzica")
+planned_name = "Stuzzica"
+level = 0
+
+[sub_resource type="Resource" id="row_incoraggia"]
+script = ExtResource("2")
+move = ExtResource("incoraggia")
+planned_name = "Incoraggia"
+level = 3
+
+[sub_resource type="Resource" id="row_lecca_ferite"]
+script = ExtResource("2")
+move = ExtResource("lecca_ferite")
+planned_name = "Lecca ferite"
+level = 6
+
+[sub_resource type="Resource" id="row_riparo"]
+script = ExtResource("2")
+move = ExtResource("riparo")
+planned_name = "Riparo"
+level = 3
+
+[sub_resource type="Resource" id="row_spallata"]
+script = ExtResource("2")
+move = ExtResource("spallata")
+planned_name = "Spallata"
+level = 3
+
+[sub_resource type="Resource" id="row_buca"]
+script = ExtResource("2")
+move = ExtResource("buca")
+planned_name = "Buca"
+level = 6
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("row_assalto"), SubResource("row_stuzzica"), SubResource("row_incoraggia"), SubResource("row_lecca_ferite"), SubResource("row_riparo"), SubResource("row_spallata"), SubResource("row_buca")])

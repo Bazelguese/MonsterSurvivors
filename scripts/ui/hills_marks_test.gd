@@ -91,10 +91,9 @@ func _place(where: String, at: Vector2, id: int) -> void:
 	# Oggetti e fiori.
 	_pickups.on_item_drop_requested(at + Vector2(-1.8, 2.2), 0, COLOR)
 	_pickups.on_reactions_triggered(load("res://data/reactions/fioritura.tres") as ReactionData, [at + Vector2(0.5, 3.5)], [], -1)
-	# Rovi in cerchio e in fila, un fiore di spine, un muro e un anello.
+	# Rovi in cerchio e in fila, un muro e un anello.
 	_brambles.on_bramble_grown(id, TechniqueData.Shape.CIRCLE, at + Vector2(-5.0, 3.0), Vector2.ZERO, 1.6, 2, 2, 9.0, COLOR)
 	_brambles.on_bramble_grown(id + 1, TechniqueData.Shape.LINE, at + Vector2(-7.0, -4.5), at + Vector2(-2.0, -5.5), 1.0, 2, 2, 9.0, COLOR)
-	_brambles.on_flower_bloomed(id, at + Vector2(-2.5, 4.0), 9.0, COLOR)
 	var wall: BarrierInfo = BarrierInfo.new()
 	wall.id = id
 	wall.center = at + Vector2(4.5, 5.0)
@@ -113,7 +112,6 @@ func _place(where: String, at: Vector2, id: int) -> void:
 	_marks.on_monster_targeted(0, id, false)
 	_brambles.on_bramble_removed(id, false)
 	_brambles.on_bramble_removed(id + 1, false)
-	_brambles.on_flower_gone(id, false)
 	_barriers.on_barriers_changed([])
 	_summons.clear()
 
@@ -172,7 +170,6 @@ func _check_all(where: String) -> void:
 			least = minf(least, spot.y - _terrain.height_at(_flat(spot)))
 	_check(where, "i petali non entrano nel pendio", least > 0.0, least)
 	_check(where, "i rovi crescono dal terreno", _quads_off(_brambles._tuft_mesh, _brambles.config.bramble_sheet) < NEAR, _quads_off(_brambles._tuft_mesh, _brambles.config.bramble_sheet))
-	_check(where, "i fiori di spine anche", _quads_off(_brambles._flower_mesh, _brambles.config.flower_sheet) < NEAR, _quads_off(_brambles._flower_mesh, _brambles.config.flower_sheet))
 	_check(where, "le barriere anche", _quads_off(_barriers._mesh, _barriers.config.piece_sheet) < NEAR, _quads_off(_barriers._mesh, _barriers.config.piece_sheet))
 	# Le creature saltellano: da terra in su, mai sotto.
 	least = INF

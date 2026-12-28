@@ -50,6 +50,14 @@ def wipe(src, *spots):
         src[..., 3] *= (poly_mask(spot) <= 0.5) | ~pale
 
 
+def dust(src, area=60):
+    """Toglie i granelli rimasti nel ritaglio lontano dal corpo: macchie staccate piu' piccole di area (pixel dello sprite)."""
+    for patch in patches(src[..., 3] > 0.05)[1:]:
+        if patch.sum() < area * RES * RES:
+            src[..., 3] *= ~near_to(patch, 1.0)
+    return src
+
+
 def ellipse(cx, cy, rx, ry, count=40, start=0.0, end=2 * np.pi):
     return [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(start, end, count)]
 
@@ -75,7 +83,9 @@ class Part:
         self.grow = GROW
         self.outlined = True
         self.keeps = False    # il suo contorno resta suo (occhi, denti, bocca)
+        self.exact = False    # solo quello che gli da' la ricetta: niente briciole di contorno dei vicini (una ventola che gira)
         self.ink_reach = None # quanto contorno si prende attorno (None = quello della ricetta)
+        self.tones = None     # i soli colori che puo' avere cio' che e' dipinto (None = quelli che vengono)
         self.like = None      # quali dei suoi colori usare per la parte nascosta
 
     def reach(self, *shapes, **how):
@@ -103,6 +113,13 @@ class Part:
         r = width * FINE / 2
         for x, y in pts:
             d.ellipse((x - r, y - r, x + r, y + r), fill=color)
+        return self
+
+    def band(self, points, *layers):
+        """Una fascia curva a strati, dal piu' largo al piu' stretto (larghezza, colore): la meta' di un anello che passa dietro."""
+        self.tones = [color for _, color in layers]
+        for width, color in layers:
+            self.stroke(curve(points), width, color)
         return self
 
     def take(self, source, points, minus=()):
@@ -138,6 +155,9 @@ class Part:
             cells = int(round(SIZE / self.block))
             small = np.array(self.img.resize((cells, cells), Image.BOX))
             small[..., 3] = np.where(small[..., 3] > 127, 255, 0)
+            if self.tones:
+                tones = np.array(self.tones, np.int32)
+                small[..., :3] = tones[((small[..., None, :3].astype(np.int32) - tones) ** 2).sum(-1).argmin(-1)]
             base = Image.fromarray(small).resize((SIDE, SIDE), Image.NEAREST)
         else:
             base = self.img.resize((SIDE, SIDE), Image.BICUBIC)
@@ -271,6 +291,10 @@ def assemble(parts, src, ink_max=INK_MAX, reach=INK_REACH, spur=0.0, tidy=False)
         owner = share_spurs(parts, owner, line, ink, spur)
     if tidy:
         owner = sweep_up(parts, owner, line)
+    for k, part in enumerate(parts):
+        if part.exact:
+            stray = (owner == k) & (part.real[..., 3] <= 0.5)
+            owner[stray] = settle(np.where(owner == k, -1, owner), whole)[stray]
     images = []
     for k, part in enumerate(parts):
         if hidden(part.name):
@@ -413,6 +437,27 @@ def rotated(img, center, degrees):
     return np.asarray(pic, dtype=np.float32) / 255.0
 
 
+def around(img, center, ring, covered, turns=(180, 150, -150, 120, -120, 90, -90, 60, -60, 30, -30)):
+    """Una cosa tonda (una ruota di fiamme, un ventaglio) intera anche dov'e' coperta: li' si mettono i suoi stessi pezzi, presi
+    piu' avanti lungo il giro. ring = dove si vede lei, covered = dove le sta davanti qualcos'altro."""
+    x, y = grid()
+    out = img.copy()
+    out[..., 3] *= ring
+    left = covered & ~ring
+    for turn in turns:
+        a = np.deg2rad(turn)
+        dx, dy = x - center[0], y - center[1]
+        sx = np.round((center[0] + dx * np.cos(a) - dy * np.sin(a)) * RES).astype(int)
+        sy = np.round((center[1] + dx * np.sin(a) + dy * np.cos(a)) * RES).astype(int)
+        inside = (sx >= 0) & (sy >= 0) & (sx < SIDE) & (sy < SIDE)
+        sx, sy = np.clip(sx, 0, SIDE - 1), np.clip(sy, 0, SIDE - 1)
+        good = left & (~inside | ~covered[sy, sx])
+        out[good] = img[sy, sx][good]
+        out[..., 3][good] *= (ring[sy, sx] & inside)[good]
+        left &= ~good
+    return out
+
+
 def curve(points, steps=8):
     """Una linea morbida che passa per i punti."""
     p = [np.array(q, float) for q in points]
@@ -501,6 +546,13 @@ def bake(recipe, preview=None):
     src = load_source(recipe.PICTURE)
     parts = recipe.build_parts(src)
     images, alone = assemble(parts, src, getattr(recipe, "INK_MAX", INK_MAX), getattr(recipe, "INK_REACH", INK_REACH), getattr(recipe, "SPUR", 0.0), getattr(recipe, "TIDY", False))
+    if getattr(recipe, "CRUMBS", 0):
+        for image in images:
+            kept = np.zeros(image.shape[:2], bool)
+            for patch in patches(image[..., 3] > 0.05):
+                if patch.sum() >= recipe.CRUMBS * RES * RES:
+                    kept |= patch
+            image[..., 3] *= near_to(kept, 1.5)
     images = [bleed(i) for i in images]
     boxes = [box_of(i) for i in images]
     # I pezzi in fila nell'atlante, dal piu' alto.

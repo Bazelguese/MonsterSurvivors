@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/downdraft_hit.tres" id="hit"]
 [ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
 
@@ -15,21 +13,6 @@ consumes = true
 text_on = "+70%: consuma il confuso"
 text_off = "+70% se è confuso"
 
-[sub_resource type="Resource" id="iv_part_1"]
-script = ExtResource("iv_p")
-kind = 2
-amount = 20.0
-
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-amount = 0.25
-
-[sub_resource type="Resource" id="iv"]
-script = ExtResource("iv_i")
-style = 1
-text = "Lo schiaccia: danno 20, −25%."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2")])
-
 [resource]
 script = ExtResource("1")
 weight = 2
@@ -38,6 +21,6 @@ opening = ExtResource("opening")
 text = "Un gran colpo dall'alto. Quando chiude consuma il confuso."
 damage = 50.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
-intervention = SubResource("iv")
+attack_only = true
 hit_sheet = ExtResource("hit")
 reaction = 4

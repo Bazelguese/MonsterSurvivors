@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_flytrap_shape_0"), 
 
 [resource]
 script = ExtResource("1")
+trains = 7
 display_name = "Flytrap"
 type = ExtResource("2")
 cooldown = 10.0
@@ -49,5 +50,6 @@ stun_seconds = 1.5
 max_active = 2
 reopen_seconds = 2.0
 leaves_element_state = false
+holds_prey = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

@@ -57,7 +57,8 @@ func refresh() -> void:
 		_had.fill(0.0)
 	for i: int in count:
 		var life: float = float(state.tamer_hp) if i == count - 1 else (state.life.get(i, Vector2.ZERO) as Vector2).x
-		if life < _had[i] - 0.01:
+		# Dopo un cambio la vita non c'è ancora: quella nuova non è un colpo.
+		if life < _had[i] - 0.01 and (i == count - 1 or state.life.has(i)):
 			_shake[i] = 1.0
 		_had[i] = life
 
@@ -144,6 +145,10 @@ func _paint_monster(i: int) -> void:
 		tags.append(["è intervenuto" if state.side == DuelSystem.Side.BOSS else "ha agito", GREY])
 	if not state.return_text(i).is_empty() and not knocked:
 		tags.append([state.return_text(i), GOLD])
+	if (state.cheers.get(i, 0.0) as float) > 0.0 and not knocked:
+		tags.append(["incoraggiato %s" % ClassData.percent(state.cheers[i]), GOLD])
+	if state.passive_tags.has(i + 1) and not knocked:
+		tags.append([state.passive_tags[i + 1], color.lightened(0.25)])
 	if state.helps_fully(i):
 		tags.append(["forza piena", GOLD])
 	_add_help_tags(tags, i + 1)
@@ -176,6 +181,8 @@ func _paint_tamer() -> void:
 		tags.append(["scudo: annulla un colpo", SHIELD])
 	if counts and state.barrier > 0:
 		tags.append(["barriera %d" % state.barrier, SHIELD])
+	if state.passive_tags.has(0):
+		tags.append([state.passive_tags[0], SHIELD])
 	# L'ordine che aspetta la sua mossa, o che per questo giro è già dato.
 	if not state.order_text.is_empty():
 		tags.append([state.order_text, DuelHudState.TAMER_COLOR])

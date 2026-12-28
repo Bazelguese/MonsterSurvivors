@@ -25,7 +25,6 @@ monster = ExtResource("4")
 stage = 3
 elite = true
 stagger_hits = 3
-knockback_taken = 0.0
 defeated_seconds = 8.0
 xp_worth = 40.0
 elite_techniques = Array[ExtResource("tech_script")]([ExtResource("elite_tech_1"), ExtResource("elite_tech_2")])

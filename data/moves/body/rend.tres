@@ -10,21 +10,22 @@
 
 [sub_resource type="Resource" id="own_rend_stronger_0"]
 script = ExtResource("alt_change")
-property = &"state_seconds_multiplier"
-mode = 0
-amount = 2.0
+property = &"renews_states"
+mode = 3
+amount = 1.0
 
 [sub_resource type="Resource" id="own_rend_stronger"]
 script = ExtResource("alt_data")
 id = &"rend_stronger"
 family = 1
-short_name = "stato doppio"
-text = "Lo stato dura il doppio."
+short_name = "gli stati ripartono"
+text = "Gli stati che il nemico ha già ripartono da capo."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_rend_stronger_0")])
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Rend"
 type = ExtResource("2")
 cooldown = 8.0
@@ -39,5 +40,7 @@ attack_range = 3.0
 angle_degrees = 90.0
 effect = 0
 damage = 18.0
+leaves_element_state = false
+reopens_seconds = 2.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")
