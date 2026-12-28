@@ -3504,6 +3504,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		if _obstacle_leap[i] == 0:
 			_update_trail(i, data, origin)
+		if horde != null and not _fruits.hold_beam(i, data, origin, sim_delta * _haste):
+			_fruits.throw_from_trail(i, data, origin, sim_delta * _haste)
 		return
 	if horde != null and _fruits.hold_beam(i, data, origin, sim_delta * _haste):
 		return
@@ -3668,9 +3670,9 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 		return
 	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
-	var attack: AttackInfo = _base_attack(i, data)
 	var seconds: float = data.base_trail_seconds
-	trail_dropped.emit(anchor, origin, width, attack, sting, seconds)
+	if not _fruits.lay_trail(i, anchor, origin, width, sting, seconds):
+		trail_dropped.emit(anchor, origin, width, _base_attack(i, data), sting, seconds)
 	_trail_anchor[i] = origin
 
 

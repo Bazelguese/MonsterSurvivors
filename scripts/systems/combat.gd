@@ -116,6 +116,8 @@ signal trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array
 signal bramble_grown(id: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, level: int, steps: int, seconds_left: float, color: Color)
 ## Il rovo id non c'è più: scaduto, o strappato (stripped) da Unfurl.
 signal bramble_removed(id: int, stripped: bool)
+## Un pezzo di scia cambiato dai frutti è finito, da a a b.
+signal fruit_area_ended(attack: AttackInfo, a: Vector2, b: Vector2)
 ## I rovi del mostro source sono arrivati al massimo: una volta per gruppo
 ## (un lancio del Campo di rovi o del Frond Fan; un tratto di scia: tutta
 ## quella posata da quando un tratto è arrivato al massimo l'ultima volta).
@@ -1294,8 +1296,7 @@ func _add_burn(burn: Array, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> v
 	if burn.size() == 9:
 		burn.append_array([burn[4], vfx, sheet])
 	_burns.append(burn)
-	var element: TypeData = burn[6]
-	var color: Color = element.color if element != null else Color.WHITE
+	var color: Color = _color_of(burn)
 	ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, vfx, sheet)
 
 
@@ -1331,14 +1332,22 @@ func _update_burns(sim_delta: float) -> void:
 			_show_again(burn)
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
+			if (burn[3] as AttackInfo).trace != null:
+				fruit_area_ended.emit(burn[3], burn[0], burn[1])
 		else:
 			k += 1
 
 
+# Il colore di un'area a terra: il suo elemento, o quello dello stato che le ha dato un frutto.
+static func _color_of(burn: Array) -> Color:
+	var trace: AttackInfo.Trace = (burn[3] as AttackInfo).trace
+	var element: TypeData = trace.tint if trace != null and trace.tint != null else burn[6]
+	return element.color if element != null else Color.WHITE
+
+
 # Custode: un'area che ricomincia si vede da capo.
 func _show_again(burn: Array) -> void:
-	var element: TypeData = burn[6]
-	var color: Color = element.color if element != null else Color.WHITE
+	var color: Color = _color_of(burn)
 	for bramble: Bramble in _brambles:
 		if is_same(bramble.burn, burn):
 			if not bramble_grown.get_connections().is_empty():
@@ -1820,8 +1829,7 @@ func _add_bramble(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: floa
 	_brambles.append(bramble)
 	if bramble_grown.get_connections().is_empty():
 		# Nessuno li disegna mentre crescono: si vedono come prima, fissi.
-		var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
-		ground_area_started.emit(shape, a, b, size, seconds, color, vfx, sheet)
+		ground_area_started.emit(shape, a, b, size, seconds, _color_of(bramble.burn), vfx, sheet)
 	_set_bramble_level(bramble, _bramble_level(bramble))
 	return bramble
 
@@ -1845,8 +1853,7 @@ func _set_bramble_level(bramble: Bramble, level: int) -> void:
 	var burn: Array = bramble.burn
 	(burn[3] as AttackInfo).damage = bramble.base_damage * damage
 	burn[2] = bramble.base_size * lerpf(1.0, data.bramble_max_size_multiplier, share)
-	var element: TypeData = burn[6]
-	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], level, data.bramble_growth_steps, burn[4], element.color if element != null else Color.WHITE)
+	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], level, data.bramble_growth_steps, burn[4], _color_of(burn))
 	if level == data.bramble_growth_steps:
 		_bramble_maxed(bramble)
 
@@ -3037,8 +3044,7 @@ func _move_bramble(bramble: Bramble) -> void:
 		return
 	burn[0] = a
 	burn[1] = bramble.start_b + shift
-	var element: TypeData = burn[6]
-	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], bramble.level, bramble.data.bramble_growth_steps, burn[4], element.color if element != null else Color.WHITE)
+	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], bramble.level, bramble.data.bramble_growth_steps, burn[4], _color_of(burn))
 
 
 # Fairy Ring col suo Finale: quando sparisce lascia le vesce, sparse dentro
@@ -3979,8 +3985,7 @@ func _renew_near(points: PackedVector2Array, reach: float) -> void:
 		var burn: Array = bramble.burn
 		if float(burn[4]) > 0.0 and _touches(points, reach, burn[7], burn[0], burn[1], burn[2]):
 			burn[4] = burn[9]
-			var element: TypeData = burn[6]
-			var color: Color = element.color if element != null else Color.WHITE
+			var color: Color = _color_of(burn)
 			if bramble_grown.get_connections().is_empty():
 				ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, burn[10], burn[11])
 			else:

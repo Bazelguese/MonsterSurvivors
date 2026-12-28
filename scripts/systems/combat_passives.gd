@@ -139,6 +139,8 @@ func feed_brambles(monster: int, technique: TechniqueData, shape: TechniqueData.
 		sting.attack_type = technique.type
 		sting.leaves_mark = true
 		sting.sown = true
+		if sting.trace != null:
+			sting.trace.tint = null
 		bramble.burn[6] = technique.type
 		_combat._show_again(bramble.burn)
 

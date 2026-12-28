@@ -5,7 +5,8 @@ extends CommonMovesTest
 ## Scena: scenes/tests/test_fruit_attacks.tscn. Dopo "--":
 ##   --quit-at-end   fa i controlli e si chiude (codice 1 se qualcosa non va)
 ##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
-##                   --part=1/4 ... 4/4) e "peso" (quanto costa) si fanno solo chiedendole
+##                   --part=1/12 ... 12/12) e "peso" (quanto costa) si fanno solo chiedendole
+##   --crew=2|3      "tutte" e "peso" con altri tre mostri (vedi CREWS)
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
@@ -15,6 +16,8 @@ const FERRET_SHOT: BaseShotData = preload("res://data/base_shots/furetto_mascher
 const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.tres")
 const BIRD_SHOT: BaseShotData = preload("res://data/base_shots/colibri_vortice.tres")
 const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
+## Chi si prova in "tutte" e "peso": tre per volta. La talpa due volte: metà storia è sotto terra.
+const CREWS: PackedStringArray = ["", "talpa_geode,lumaca_felce,lemure", "tartaruga_cyborg,tasso_occhi,talpa_geode"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -732,9 +735,9 @@ func _test_tutte() -> void:
 			var drawn: PackedInt32Array = [0, 0, 0]
 			for n: int in 90:
 				for monster: int in 3:
-					_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+					_squad._update_base_attack(monster, _squad.monsters[monster], _stroll(monster, n), 1.0 / 60.0)
 				_squad._fruits.advance(1.0 / 60.0)
-				_owner_at(Vector2.ZERO)
+				_flying.on_monster_positions_changed(PackedVector2Array([_stroll(0, n), _stroll(1, n), _stroll(2, n)]))
 				await get_tree().process_frame
 				drawn[0] = maxi(drawn[0], _flying._views.values().reduce(func(sum: int, view: FruitShots.View) -> int: return sum + view.count, 0))
 				most = maxi(most, _flying.active_count())
@@ -759,8 +762,19 @@ func _test_tutte() -> void:
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
 
 
-# Tutti e tre allo stadio che tiene tre frutti, o di nuovo piccoli.
+# Chi lascia una scia deve camminare: in tondo. Gli altri stanno fermi.
+func _stroll(monster: int, n: int) -> Vector2:
+	return Vector2.from_angle(n * 0.05) * 1.3 if _squad.monsters[monster].base_attack_kind == MonsterData.BaseAttack.TRAIL else Vector2.ZERO
+
+
+# I tre che si provano, tutti allo stadio che tiene tre frutti.
 func _grown(stage: int) -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--crew="):
+			var crew: PackedStringArray = CREWS[int(arg.trim_prefix("--crew=")) - 1].split(",", false)
+			for monster: int in crew.size():
+				_squad.replace_monster(monster, load("res://data/monsters/%s.tres" % crew[monster]), 1, null)
+			_listen()
 	for monster: int in 3:
 		_squad.set_stage(monster, stage)
 		_squad._world_positions[monster] = Vector2.ZERO
@@ -812,7 +826,7 @@ func _test_peso() -> void:
 			_owner_at(Vector2.ZERO)
 			var from: int = Time.get_ticks_usec()
 			for monster: int in 3:
-				_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+				_squad._update_base_attack(monster, _squad.monsters[monster], _stroll(monster, n), 1.0 / 60.0)
 			_squad._fruits.advance(1.0 / 60.0)
 			_flying._process(1.0 / 60.0)
 			spent += Time.get_ticks_usec() - from

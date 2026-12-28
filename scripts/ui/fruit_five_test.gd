@@ -11,6 +11,8 @@ const WHO: int = 0
 
 ## Quanto toglie al nemico di prova un colpo senza frutti (debolezza compresa).
 var _dealt: float = 0.0
+## I pezzi di scia posati (_crawl).
+var _trails: Array[Dictionary] = []
 ## I gruppi di acini visti in volo.
 var _pips_seen: Dictionary[int, bool] = {}
 
@@ -277,3 +279,93 @@ func _test_arc(row: Array) -> void:
 	await _spark(["susinferno", "orbitangerino"], row, 0.3)
 	line = _flying.beams().lines(WHO)[0]
 	_check(Array(line).all(func(p: Vector2) -> bool: return _near(p.length(), 2.0, 0.6)), "con Orbitangerino è un cerchio", line.size())
+
+
+# --- Lumaca --------------------------------------------------------------------
+
+# La lumaca cammina verso est per tanti secondi, a 4 unità al secondo; from = da dove.
+func _crawl(names: Array, seconds: float, foe: Vector2, from: Vector2 = Vector2.ZERO) -> void:
+	await _attacks(WHO, names, 0.0, foe)
+	_clear_trails()
+	_trails.clear()
+	_squad._trail_anchor[WHO] = from
+	for n: int in roundi(seconds * 60.0):
+		_clock = n / 60.0
+		var at: Vector2 = from + Vector2(4.0 * n / 60.0, 0.0)
+		_owner_at(at)
+		_squad._update_base_attack(WHO, _squad.monsters[WHO], at, 1.0 / 60.0)
+		_squad._fruits.advance(1.0 / 60.0)
+		await get_tree().process_frame
+
+
+func _clear_trails() -> void:
+	_combat._burns.clear()
+	_combat._brambles.clear()
+	_combat._trail_groups.clear()
+
+
+# Aspetta i colpi in volo, coi rovi che restano a terra.
+func _wait(seconds: float) -> void:
+	await _steps(roundi(seconds * 60.0))
+
+
+func _test_lumaca() -> void:
+	var data: MonsterData = _bring("lumaca_felce", 2)
+	var area: float = _stat(MonsterData.Stat.AREA)
+	var quick: float = _stat(MonsterData.Stat.ATTACK_SPEED)
+	var hurt: float = _squad._base_damage(WHO)
+	var maxed: Array[int] = [0]
+	_squad.trail_dropped.connect(func(a: Vector2, b: Vector2, width: float, attack: AttackInfo, sting: float, seconds: float) -> void:
+		_trails.append({"a": a, "b": b, "size": width, "attack": attack, "sting": sting, "seconds": seconds}))
+	_combat.brambles_maxed.connect(func(_source: int) -> void: maxed[0] += 1)
+	var away: Vector2 = Vector2(0.0, 40.0)
+	await _crawl([], 1.0, away)
+	var usual: int = _trails.size()
+	_check(usual >= 4 and _trails.all(func(one: Dictionary) -> bool: return _near(one.size, data.base_attack_width * area, 0.01) and _near(one.attack.damage, hurt, 0.01) and _near(one.sting, data.base_attack_interval / quick, 0.01) and one.attack.trace == null) and _volleys.is_empty(), "senza frutti: la scia di oggi", _trails)
+	await _wait(2.6)
+	var once: int = maxed[0]
+	await _crawl(["doppianana"], 1.0, away)
+	_check(_trails.size() == usual * 2 and _near(_trails[0].a.distance_to(_trails[1].a), 0.9, 0.01) and _combat._brambles.size() == usual * 2, "Doppianana: due scie affiancate, di rovi veri", [_trails.size(), usual])
+	_same(_trails[1].attack.elite_multiplier, CONFIG.copy_elite_share, "la seconda agli élite fa un terzo")
+	maxed[0] = 0
+	await _wait(2.6)
+	_check(maxed[0] == once and once > 0, "crescono tutte e due, e l'obiettivo conta lo stesso", [maxed[0], once])
+	var grown: float = _combat._strip_brambles(WHO, Vector2(2.0, 0.0), 10.0)
+	_check(_combat._brambles.is_empty() and grown > 0.0 and grown <= 1.0, "Unfurl le strappa tutte e due, e conta quanto sono cresciute in media", grown)
+	await _crawl(["cocomerone"], 0.5, away)
+	_check(_near(_trails[0].size, data.base_attack_width * area * 2.0, 0.01) and _near(_trails[0].attack.damage, hurt * 2.0, 0.01) and _near(_trails[0].sting, data.base_attack_interval * 1.5 / quick, 0.01), "Cocomerone: larga il doppio, danno doppio, punge più di rado", _trails[0])
+	# I pezzi che strisciano via.
+	for road: String in ["boomerancia", "orbitangerino"]:
+		await _crawl([road], 1.0, Vector2(4.0, 1.5))
+		_check(_trails.size() == usual and _volleys.size() >= 1, "%s: la scia resta, e un pezzo di rovo parte" % road, [_trails.size(), _volleys.size()])
+		await _attacks(WHO, [road], 2.0, Vector2(2.0, 0.0), false)
+		_check(_volleys.size() == ceili(2.0 * quick) and _near(_volleys[0].attack.damage, hurt * 2.5, 0.01), "anche da ferma, uno al secondo, e fa due volte e mezza una puntura", [_volleys.size(), quick, _volleys[0].attack.damage, hurt])
+	await _attacks(WHO, ["boomerancia"], 1.0, away, false)
+	_check(_volleys.is_empty(), "senza nessuno a tiro non parte niente", _volleys.size())
+	# Chi ci sta sopra.
+	var there: Vector2 = Vector2(1.6, 0.0)
+	await _crawl(["uvalanga"], 1.0, there)
+	var born: int = 0
+	_pips_seen.clear()
+	for n: int in 90:
+		_split_count()
+		await _steps(1)
+	born = _pips_seen.size()
+	_check(born >= 1 and born <= usual, "Uvalanga: ogni pezzo di scia che punge germoglia una volta sola", [born, usual])
+	await _crawl(["pomodorosso"], 1.0, there)
+	await _wait(0.5)
+	_check(_horde._status[0] & Horde.STATUS_BURN != 0, "Pomodorosso: chi è punto brucia")
+	_same(_combat._color_of(_combat._burns[0]), FIRE.color, "e i rovi hanno il colore del fuoco")
+	await _crawl(["fichiodi"], 0.5, away)
+	_check(_flying.nails().count() == 0, "Fichiodi: finché la scia c'è niente chiodi", _flying.nails().count())
+	await _wait(data.base_trail_seconds)
+	_check(_flying.nails().count() == _trails.size(), "quando sparisce resta un chiodo per pezzo", [_flying.nails().count(), _trails.size()])
+	await _crawl(["susinferno"], 1.0, Vector2(3.0, 1.0))
+	_check(_flying.beams().is_lit(WHO) and _trails.size() == usual and _lost(0) > 0.0, "Susinferno: il tralcio frusta, e la scia continua", [_flying.beams().is_lit(WHO), _trails.size(), _lost(0)])
+	# Un frutto mangiato con la scia già a terra.
+	await _crawl([], 0.6, away)
+	var before: int = _combat._brambles.size()
+	_squad.eat(WHO, _fruit("doppianana"))
+	await _steps(5)
+	_check(_combat._brambles.size() == before, "mangiata dopo, la scia che c'era resta com'era", [_combat._brambles.size(), before])
+	_clear_trails()

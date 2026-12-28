@@ -50,6 +50,8 @@ class Volley:
 	var per_second: float = 0.0
 	var burst: float = 0.0
 	var whole: float = 0.0
+	## Sono gli acini di un altro attacco.
+	var is_pip: bool = false
 
 	func whole_damage() -> float:
 		return whole if whole > 0.0 else attack.damage
@@ -229,7 +231,7 @@ func _ask(one: Shot) -> void:
 	_feel_ground(one)
 	if one.tail > 0.0:
 		one.steps.append(Vector3(next.x, one.floor_y, next.y))
-		if one.steps.size() > one.volley.shot.wake + 1:
+		if one.steps.size() > one.tail / one.step + 1.5:
 			one.steps.remove_at(0)
 	one.asked_home = one.home
 	one.swell = swell
@@ -399,7 +401,8 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.speed = maxf(volley.shot.speed * volley.recipe.pace, 0.001)
 	one.radius = volley.shot.radius * volley.recipe.size * volley.area
 	one.step = config.smallest_step if volley.shot.spreads else maxf(one.radius, config.smallest_step)
-	one.tail = one.step * volley.shot.wake
+	# Quella di un acino è più corta: sono piccoli e tanti.
+	one.tail = one.step * ceilf(volley.shot.wake * (0.5 if volley.is_pip else 1.0))
 	one.steps.clear()
 	one.travelled = 0.0
 	one.asked = 0.0
@@ -434,6 +437,7 @@ func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) 
 	var pips: Volley = Volley.new()
 	pips.recipe = recipe.for_pip()
 	pips.shot = volley.shot
+	pips.is_pip = true
 	pips.owner = volley.owner
 	pips.heading = heading
 	pips.from = place
@@ -447,6 +451,8 @@ func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) 
 		hit.damage = pips.whole
 		var turn: float = TAU * n / recipe.pips
 		var angle: float = heading + (deg_to_rad(config.pip_fan) * (float(n) / (recipe.pips - 1) - 0.5) if recipe.pips > 1 else 0.0)
+		if volley.shot.keeps_trail:
+			angle = heading + turn  # da un rovo a terra germogliano tutto attorno
 		var from: Vector2 = place
 		if volley.shot.spreads:
 			from += Vector2.from_angle(heading + turn) * config.pip_spread
@@ -561,6 +567,13 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 		_nails.plant_around(volley, a, size, row_of(volley, 0))
 	else:
 		_nails.plant(volley, b, row_of(volley, 0))
+
+
+## Da collegare al segnale fruit_area_ended del combattimento: un pezzo di scia è appassito.
+func on_fruit_area_ended(attack: AttackInfo, a: Vector2, b: Vector2) -> void:
+	var volley: Volley = attack.trace.volley as Volley
+	if volley != null:
+		_nails.plant(volley, (a + b) * 0.5, row_of(volley, 0))
 
 
 ## Da collegare ai segnali beam_held e beam_ended della Squadra.
@@ -680,13 +693,42 @@ func _draw_flat(sheet: VfxSheet, at: Vector2, direction: Vector2, grow: float, f
 
 # La fila: un disegno in piedi a ogni passo fatto, più vecchio quanto più è indietro. ahead: quanti
 # passi sono passati dall'ultimo.
+# Sono tanti disegni: quello che è uguale per tutta la fila si conta una volta sola.
 func _draw_wake(sheet: VfxSheet, one: Shot, ahead: float) -> void:
 	var last: int = one.steps.size() - 1
-	var grow: float = one.radius / one.volley.shot.drawn_radius
+	var view: View = _views[sheet]
+	var buffer: PackedFloat32Array = view.buffer
+	var unit: float = one.radius / one.volley.shot.drawn_radius / sheet.pixels_per_unit
+	var x: Vector3 = _right * (sheet.frame_size.x * unit)
+	var y: Vector3 = _up * (sheet.frame_size.y * unit)
+	var z: Vector3 = _right.cross(_up)
+	var off: Vector3 = _right * ((sheet.frame_size.x * 0.5 - sheet.origin.x) * unit) + _up * ((sheet.origin.y - sheet.frame_size.y * 0.5) * unit)
+	off.y += GroundShapes.HEIGHT
+	var share: float = sheet.frame_count / (one.tail / one.step + 1.0)
+	var row: float = float(one.row)
+	var b: int = view.count * STRIDE
 	for k: int in one.steps.size():
-		var old: float = (last - k + ahead) / (one.volley.shot.wake + 1)
-		if old < 1.0:
-			_write(sheet, one.steps[k] + Vector3(0.0, GroundShapes.HEIGHT, 0.0), _right, _up, _right.cross(_up), grow, floorf(old * sheet.frame_count), one.row)
+		var frame: float = floorf((last - k + ahead) * share)
+		if frame >= sheet.frame_count or b >= buffer.size():
+			continue
+		var at: Vector3 = one.steps[k] + off
+		buffer[b] = x.x
+		buffer[b + 1] = y.x
+		buffer[b + 2] = z.x
+		buffer[b + 3] = at.x
+		buffer[b + 4] = x.y
+		buffer[b + 5] = y.y
+		buffer[b + 6] = z.y
+		buffer[b + 7] = at.y
+		buffer[b + 8] = x.z
+		buffer[b + 9] = y.z
+		buffer[b + 10] = z.z
+		buffer[b + 11] = at.z
+		buffer[b + 12] = frame
+		buffer[b + 13] = row
+		buffer[b + 14] = 1.0
+		b += STRIDE
+	view.count = b / STRIDE
 
 
 # In piedi davanti alla camera, a mezz'aria, girato verso dove vola: sale e scende col pendio.

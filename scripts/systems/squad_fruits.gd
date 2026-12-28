@@ -170,6 +170,56 @@ func fire_shot(i: int, from: Vector2, to: Vector2) -> bool:
 	return true
 
 
+## Un pezzo di scia (la lumaca), da from a to: falso = niente frutti. È fatta di rovi veri anche la
+## seconda, che finisce nello stesso gruppo della prima.
+func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, seconds: float) -> bool:
+	var made: FruitRecipe = recipe(i)
+	if made == null:
+		return false
+	var attack: AttackInfo = _squad._base_attack(i, _squad.monsters[i])
+	var volley: FruitShots.Volley = _volley(i, made, attack, from, to)
+	volley.whole = attack.damage * made.shot.power
+	for k: int in made.copies:
+		# Ogni pezzo ha il suo colpo: volley.attack resta fuori, e non si tengono a vicenda in memoria.
+		var hit: AttackInfo = attack.with_damage(attack.damage) if k == 0 else FruitShots.nth(attack, k, _squad.fruit_config.copy_elite_share)
+		hit.trace = AttackInfo.Trace.new()
+		hit.trace.volley = volley
+		hit.trace.heading = volley.heading
+		hit.trace.tint = made.tint(k)
+		hit.trace.runs = false
+		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, made.copies) * made.shot.copy_gap * made.size
+		_squad.trail_dropped.emit(from + side, to + side, width * made.size, hit, sting * made.interval, seconds)
+	return true
+
+
+## I pezzi che si staccano da chi lascia una scia, quando ha una strada: partono verso il nemico più
+## vicino, uno ogni tanto, anche da fermo.
+func throw_from_trail(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	var made: FruitRecipe = recipe(i)
+	if made == null or not made.in_flight():
+		return
+	_squad._attack_timer[i] -= sim_delta
+	if _squad._attack_timer[i] > 0.0:
+		return
+	var target: Vector2 = _squad._base_target(data, origin, sight(i, 0.0))
+	if not target.is_finite():
+		_squad._attack_timer[i] = Squad.RETRY_INTERVAL
+		return
+	_squad._attack_timer[i] += _between(i, data, made)
+	var attack: AttackInfo = _squad._base_attack(i, data)
+	attack.damage *= made.shot.power
+	_squad.fruit_attack_fired.emit(attack)
+	_squad.volley_fired.emit(_volley(i, made, attack, origin, target))
+	if _squad.anim_config != null:
+		_squad._start_attack_pose(i, data, target - origin)
+
+
+# Secondi di gioco fra un attacco e l'altro, per chi non segue l'attesa della Squadra.
+func _between(i: int, data: MonsterData, made: FruitRecipe) -> float:
+	var usual: float = made.shot.every if made.shot.every > 0.0 else data.base_attack_interval
+	return usual * made.interval / (_squad._stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _squad._heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
+
+
 ## Il raggio, al posto degli attacchi: falso = non ce l'ha. Resta acceso finché c'è qualcuno a tiro.
 func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> bool:
 	var made: FruitRecipe = recipe(i)
@@ -191,9 +241,9 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	if not target.is_finite():
 		_douse(i)
 		return true
-	var hits: int = maxi(data.base_attack_hits, 1)
-	var every: float = data.base_attack_interval * made.interval / (_squad._stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _squad._heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED) * hits)
+	var every: float = _between(i, data, made) / maxi(data.base_attack_hits, 1)
 	var attack: AttackInfo = _squad._base_attack(i, data)
+	attack.damage *= made.shot.power
 	var volley: FruitShots.Volley = _volley(i, made, attack, origin, target)
 	volley.whole = attack.damage
 	volley.per_second = attack.damage * made.beam_share / every
