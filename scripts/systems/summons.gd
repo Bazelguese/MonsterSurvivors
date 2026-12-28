@@ -338,9 +338,10 @@ func _update_creatures(sim_delta: float) -> void:
 			_vanish(i)
 			i += 1
 			continue
-		# La preda: la più vicina dentro il cerchio della caccia.
+		# La preda: la più vicina dentro il cerchio della caccia. Chi aspetta di cercare una strada
+		# sceglie di nuovo anche appena è il suo turno.
 		_retarget[i] -= sim_delta
-		if _retarget[i] <= 0.0:
+		if _retarget[i] <= 0.0 or (map_shape != null and _is_its_turn(i)):
 			_retarget[i] = config.retarget_seconds
 			_target[i] = _find_prey(group, _pos[i])
 			if map_shape != null and map_shape.has_routes():
@@ -410,7 +411,8 @@ func _rest_of(i: int, group: SummonGroup) -> Vector2:
 
 # La preda che la creatura i ha appena scelto, se a piedi ci arriva; se no la prossima, e dopo
 # path_tries che non vanno torna al suo posto. Quelle che si sa già di non raggiungere non
-# contano fra le provate, e il posto ha la sua ricerca a parte. Se in questo passo non si può più cercare, continua al prossimo.
+# contano fra le provate, e il posto ha la sua ricerca a parte. Se in questo passo non si può più
+# cercare, continua quando è il suo turno.
 func _plan(i: int, group: SummonGroup) -> void:
 	if _walks[i] == null:
 		_walks[i] = Walk.new()
@@ -443,10 +445,13 @@ func _plan(i: int, group: SummonGroup) -> void:
 			beyond = 0.0
 		prey = horde.nearest_enemy_position(from, limit, beyond)
 	var goes_back: bool = _finds_way(i, _rest_of(i, group), true)
-	if walk.waits:
-		_retarget[i] = 0.0
-	elif not goes_back:
+	if not goes_back and not walk.waits:
 		walk.corners.clear()
+
+
+# Vero se la creatura i aspettava di cercare una strada, e adesso si può.
+func _is_its_turn(i: int) -> bool:
+	return _searches_left > 0 and _walks[i] != null and _walks[i].waits
 
 
 # Vero se la creatura i arriva a piedi in goal: dritta, per la strada che ha già, o per una nuova,

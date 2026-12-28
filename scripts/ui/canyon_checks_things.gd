@@ -6,7 +6,7 @@ class_name CanyonChecksThings
 ## sistemi si fanno avanzare da qui.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 25
+const CHECKS: int = 26
 const PUFFBALL: TechniqueData = preload("res://data/moves/nature/puffball.tres")
 const FAIRY_RING: TechniqueData = preload("res://data/moves/nature/fairy_ring.tres")
 const HONEYPOT: TechniqueData = preload("res://data/moves/nature/honeypot.tres")
@@ -49,6 +49,8 @@ const AT_REST: float = 0.35
 ## punto, e quanto oltre la zona in cui si cerca.
 const LOST_PREY: int = 24
 const LOST_GAP: float = 2.0
+## Una folla rada: ogni preda in una casella sua, così ognuna va cercata a parte.
+const CROWD_GAP: float = 1.6
 const LOST_FROM: float = 3.0
 ## La vita di chi non fa in tempo a fare il giro (parte di quella che serve), e di chi fa in tempo
 ## (secondi in più).
@@ -57,6 +59,23 @@ const LIFE_MORE: float = 1.0
 ## Il domatore raccoglie da qui (quota del raggio con cui si raccoglie).
 const PICK_FROM: float = 0.9
 const LIMIT: int = 200
+
+
+## L'orda vera, che in più conta le domande che scorrono tutti i nemici, e quante sono la prima di
+## una scelta della preda (da vicino, senza una distanza minima, e larghe `first_reach`).
+class Counter extends Horde:
+	var real: Horde
+	var first_reach: float = 0.0
+	var asked: int = 0
+	var choices: int = 0
+
+	func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null) -> Vector2:
+		asked += 1
+		choices += int(min_distance == 0.0 and max_distance == first_reach)
+		return real.nearest_enemy_position(point, max_distance, min_distance, avoid)
+
+	func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
+		return real.hit_first_enemy(center, radius, attack)
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -93,6 +112,7 @@ static func run(test: CanyonGameTest) -> void:
 	_moved_prey_check(test, summons, shape)
 	_way_back_check(test, summons, shape)
 	_long_way_checks(test, summons, shape)
+	_questions_check(test, summons, shape)
 	_searches_checks(test, summons, shape)
 	_item_check(test, pickups, shape, places)
 	_flower_check(test, pickups, shape, places)
@@ -666,6 +686,45 @@ static func _long_way_checks(test: CanyonGameTest, summons: SummonSystem, shape:
 	test._check("la preda per cui non basta la vita la lasciano, e restano al loro posto", tries > 0 and left == tries, "%d su %d" % [left, tries])
 	test._check("quella per cui basta la mordono", tries > 0 and hunted == tries, "%d su %d" % [hunted, tries])
 	test._check("e la mordono anche se la vita cresce dopo", tries > 0 and renewed == tries, "%d su %d" % [renewed, tries])
+
+
+# Tante creature e tante prede di là dall'acqua, e una ricerca per fotogramma: chi aspetta il suo
+# turno non chiede di nuovo a tutta l'orda. Una creatura sceglie quando è ora, e quando tocca a lei
+# cercare: mai più di così.
+static func _questions_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var counter := Counter.new()
+	counter.real = test._horde
+	summons.horde = counter
+	var allowed: int = 0
+	var most: int = 0
+	var frames: int = 0
+	var searched: int = summons._searches
+	var count: int = BROODS[0].summon_max + BROODS[1].summon_count
+	for water: Vector2 in _far_waters(shape):
+		var banks: PackedVector2Array = _banks(shape, water)
+		_call(summons, banks[0], count, BROODS[0].radius * 3.0)
+		counter.first_reach = (BROODS[0].radius * 3.0 + summons.config.home_slack) * 2.0
+		var crowd := PackedVector2Array()
+		for k: int in LIMIT * PREY:
+			var p: Vector2 = banks[1] + Vector2.from_angle(k * 2.4) * sqrt(k) * CROWD_GAP
+			# Solo di là: chi è sulla riva delle creature lo morderebbero e basta.
+			if crowd.size() < count * PREY and shape.is_free(p, false) and shape.reached(banks[1], p, false) == p \
+					and shape.reached(banks[0], p, false) != p:
+				crowd.append(p)
+		_enemies_at(test._horde, crowd)
+		allowed += count * (ceili(HUNT_SECONDS / summons.config.retarget_seconds) + 1)
+		for frame: int in roundi(HUNT_SECONDS / STEP):
+			var before: int = counter.asked
+			summons.step(STEP)
+			most = maxi(most, counter.asked - before)
+			frames += 1
+	summons.clear()
+	summons.horde = test._horde
+	test._horde._count = 0
+	allowed += summons._searches - searched
+	test._check("chi aspetta di cercare la strada non interroga l'orda a ogni fotogramma", counter.choices > 0 and counter.choices <= allowed,
+			"%d scelte, al più %d; %.1f domande per fotogramma, al più %d" % [counter.choices, allowed, float(counter.asked) / frames, most])
+	counter.free()
 
 
 # Tante creature e tante prede di là dall'acqua: quante ricerche in un fotogramma, coi numeri veri e

@@ -4,7 +4,8 @@ extends RefCounted
 ## strade della mappa (MapShape.routes). Per chi ha una meta tutta sua e pochi passi da fare: le
 ## creature evocate (SummonSystem). L'orda, che va tutta dal domatore, ha HordeField. Si cerca prima
 ## dalla parte della meta (A*), così bastano poche caselle anche dietro una parete lunga. Conti
-## puri: non ricorda niente.
+## puri: le stesse domande hanno sempre le stesse risposte. Siccome la mappa non cambia, quelle che
+## costano di più si ricordano: fra quali caselle non c'è strada, e se fra due vicine si passa.
 
 ## Quanto costa passare alla casella accanto, dritto e di sbieco (decimi di casella).
 const STRAIGHT: int = 10
@@ -17,6 +18,16 @@ const TAKEN: int = 2
 ## Per quanti giri di caselle attorno a un punto si cerca quella da cui entrare nella griglia: chi
 ## è appoggiato a una riva sta in una casella chiusa.
 const DOOR_RINGS: int = 2
+## Quante risposte si ricordano al più, per ognuna delle due domande: poi si ricomincia da capo.
+const MOST_KNOWN: int = 20000
+
+# La mappa a cui si riferisce ciò che si ricorda (il suo numero), con quale zona e quale tetto.
+static var _known_shape: int = 0
+static var _known_limits: Vector2i = Vector2i.ZERO
+# La casella di chi chiede, quella da cui si parte e la meta, se non c'è strada.
+static var _no_way: Dictionary[Vector3i, bool] = {}
+# Se fra due caselle vicine si passa: la prima, e quale delle altre attorno.
+static var _passes: Dictionary[int, bool] = {}
 
 
 ## I punti da toccare, in fila, per andare a piedi da `from` a `to` restando entro `window` caselle
@@ -37,9 +48,14 @@ static func find(shape: MapShape, from: Vector2, to: Vector2, window: int, most_
 	var goal: int = _door(shape, to)
 	if start < 0 or goal < 0 or not _is_within(start, columns, corner, side) or not _is_within(goal, columns, corner, side):
 		return PackedVector2Array()
+	_remember_for(shape, window, most_cells)
+	var asked := Vector3i(here, start, goal)
+	if _no_way.has(asked):
+		return PackedVector2Array()
 	var line: PackedInt32Array = _search(shape, _cut(shape, corner, side), corner, side,
 			_local(start, columns, corner, side), _local(goal, columns, corner, side), most_cells)
 	if line.is_empty():
+		_no_way[asked] = true
 		return PackedVector2Array()
 	# Solo i centri dove la direzione cambia, e poi la meta.
 	var turns := PackedVector2Array()
@@ -48,6 +64,20 @@ static func find(shape: MapShape, from: Vector2, to: Vector2, window: int, most_
 			turns.append(shape.route_point((corner.y + line[i] / side) * columns + corner.x + line[i] % side))
 	turns.append(to)
 	return _tightened(shape, from, turns)
+
+
+# Con un'altra mappa, un'altra zona o un altro tetto le risposte ricordate non valgono.
+static func _remember_for(shape: MapShape, window: int, most_cells: int) -> void:
+	var limits := Vector2i(window, most_cells)
+	if shape.get_instance_id() != _known_shape or limits != _known_limits:
+		_known_shape = shape.get_instance_id()
+		_known_limits = limits
+		_no_way.clear()
+		_passes.clear()
+	if _no_way.size() >= MOST_KNOWN:
+		_no_way.clear()
+	if _passes.size() >= MOST_KNOWN:
+		_passes.clear()
 
 
 # Le caselle della zona, riga per riga: OPEN o SHUT.
@@ -156,7 +186,10 @@ static func _search(shape: MapShape, cells: PackedByteArray, corner: Vector2i, s
 				var half: int = y * marks_columns + x
 				if not (reads and marks[mark] | marks[mark + half] | marks[mark + half * 2] == 0):
 					var cell: int = row * columns + column
-					if not _is_open_line(shape, shape.route_point(cell), shape.route_point(cell + y * columns + x)):
+					var key: int = cell * 9 + (y + 1) * 3 + x + 1
+					if not _passes.has(key):
+						_passes[key] = _is_open_line(shape, shape.route_point(cell), shape.route_point(cell + y * columns + x))
+					if not _passes[key]:
 						continue
 				cost[n] = total
 				before[n] = c

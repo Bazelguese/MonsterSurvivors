@@ -8,7 +8,7 @@ extends Node
 ## chiude da sola.
 
 ## Quanti sono i controlli: se uno script si interrompe a metà, ne mancano.
-const EXPECTED_CHECKS: int = 73
+const EXPECTED_CHECKS: int = 74
 const SHAPE: String = "res://data/maps/canyon_shape.tres"
 const RULE_POINTS: int = 20000
 const BLOCKED_POINTS: int = 2000
@@ -937,6 +937,25 @@ func _short_paths() -> void:
 		longest = maxi(longest, Time.get_ticks_usec() - began)
 	_check("lontano dai guadi non c'è strada (%d su %d)" % [none, far], far > 0 and none == far)
 	print("     la ricerca più lunga che non trova niente: %d us" % longest)
+	# Con le risposte già ricordate, e nell'ordine contrario, le strade sono le stesse di quelle
+	# cercate da capo. Le mete sono vicine fra loro: qualcuna c'è, qualcuna no.
+	var asked: Array[PackedVector2Array] = []
+	for place: Transform2D in _bank_places():
+		for k: int in WAYS:
+			var way := Vector2.from_angle(TAU * k / WAYS) * RUN_UP * 2.0
+			asked.append(PackedVector2Array([place.origin, _shape.nearest_free(place.origin + place.y * RUN_UP * 3.0 + way, false)]))
+	var fresh: Array[PackedVector2Array] = []
+	var empty: int = 0
+	for pair: PackedVector2Array in asked:
+		ShortPath._known_shape = 0
+		fresh.append(_short_path(pair[0], pair[1]))
+		empty += int(fresh[-1].is_empty())
+	var other: int = 0
+	for turn: int in 2:
+		for i: int in range(asked.size() - 1, -1, -1):
+			other += int(_short_path(asked[i][0], asked[i][1]) != fresh[i])
+	_check("ricordando le risposte le strade non cambiano (%d domande, %d senza strada, %d diverse)" % [asked.size(), empty, other],
+			empty > 0 and empty < asked.size() and other == 0)
 
 
 func _short_path(from: Vector2, to: Vector2) -> PackedVector2Array:
