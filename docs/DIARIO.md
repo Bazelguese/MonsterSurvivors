@@ -6652,3 +6652,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Scritto il piano dei 37 frutti che mancano** (`docs/superpowers/plans/2026-12-28-frutti-f3-gli-altri-trentasette.md`): tre giri, 15 (forma e strada), 19 (cosa succede ai nemici) e 3 (cos'è il colpo), ognuno con un video e il suo giudizio. Ci sono i numeri di ognuno, da normale e da maturo.
 - **Trovato scrivendolo**: due frutti che generano colpi potevano rilanciarsi a vicenda per sempre (un acino pianta un seme, il seme fa acini): nel piano ogni copia si ricorda anche cosa ha fatto chi l'ha fatta.
 - Aperto: l'ok di Davide. Niente di costruito.
+
+## 2026-12-28 — Frutti, passo F3a: quindici frutti che cambiano forma e strada del colpo ("Approvo, parti da F3a")
+
+- **Fatto**: Ventananas, Kumquattro, Ciliegemelle, Mirtilotto, Fantasmango, Concedro, Dattilografo, Mangostanco, Pompelmotore, Fragolosa, Pesca grossa, Trottoliva, Carambolata, Ananascosto e Avvocado, da normali e da maturi, su tutti e otto i mostri, nell'orda e nel duello. Con gli otto di prima sono 23.
+- **Per provarli**: F5 in partita (o nel duello di prova, tasto B dal titolo), poi Q volta pagina, 1-9 danno il frutto, E passa al mostro dopo, X svuota.
+- **Corretto guardando le foto**: il fantasma era scuro e il doppio del mostro; nel duello i colpi che arrivano di lato erano minuscoli, e il frutto davanti al domatore copriva lo schermo quando ci si avvicinava a un mostro.
+- **Corretto dalla revisione indipendente**: con due frutti che moltiplicano le onde della medusa diventavano larghe come la mappa; la lumaca attaccava "a nessuno" dieci volte al secondo; Dattilografo poteva dimezzare il danno; sulla carta del duello alcune frasi dicevano il falso.
+- **Tetti nuovi**: 24 colpi al secondo per mostro (il danno che si perde torna in ogni colpo), un colpo largo al più quattro volte. Caso peggiore 2,7 ms a fotogramma con 300 nemici (prima dei tetti 12).
+- **Verificato**: senza frutti orda e duello danno gli stessi numeri di prima, cifra per cifra; ogni coppia e ogni terna di frutti colpisce e si vede; prove `test_fruit_shape`, `test_fruit_attacks`, `test_fruit_five`, `test_duel_fruits` (230), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits`.
+- Aperto: il giudizio di Davide ("ce n'è uno, dei quindici, che non cambia davvero il tuo colpo?"). Poi, col suo sì, F3b (19 frutti: cosa succede a chi viene colpito).

@@ -646,10 +646,18 @@ const FILM: Array[Array] = [
 ]
 
 
+## Le riprese del passo F3a (--set=f3a). ghost = il fantasma, da quando c'è a quando si butta sul boss.
+const FILM_F3A: Array[Array] = [
+	["medusa_ciclope", "kumquattro", ""], ["furetto_mascherato", "ciliegemelle", ""], ["tasso_occhi", "dattilografo", ""],
+	["colibri_vortice", "pesca_grossa", ""], ["talpa_geode", "carambolata", ""], ["lumaca_felce", "avvocado", "boss"], ["furetto_mascherato", "fantasmango", "ghost"],
+]
+
+
 func _film_tour() -> void:
+	var takes: Array[Array] = FILM_F3A if _option("set", "") == "f3a" else FILM
 	var part: PackedStringArray = _option("part", "1/1").split("/")
-	for k: int in range(part[0].to_int() - 1, FILM.size(), part[1].to_int()):
-		var take: Array = FILM[k]
+	for k: int in range(part[0].to_int() - 1, takes.size(), part[1].to_int()):
+		var take: Array = takes[k]
 		await _open_with(take[1], 3 if take[2] == "mate" else 1, take[0])
 		_duel.interventions_offered.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null) -> void: _duel.on_action_chosen.call_deferred(0))
 		var lines: PackedStringArray = [(load("res://data/monsters/%s.tres" % take[0]) as MonsterData).stages[2].display_name + (": l'attacco base" if take[1] == "" else "")]
@@ -682,6 +690,19 @@ func _film_tour() -> void:
 			cut = Engine.get_frames_drawn()
 			await _pause(1.9)
 			_cut(k, 1, cut)
+		elif take[2] == "ghost":
+			_duel._tamer_hp = 100000
+			while _view().ghosts_shown() == 0:
+				if _duel._state == DuelSystem._State.CHOOSING and not _stage.get("_boss_turn"):
+					_duel.on_action_chosen(0)
+				await get_tree().process_frame
+			cut = Engine.get_frames_drawn()
+			await _pause(1.6)
+			_cut(k, 1, cut)
+			await _until(func() -> bool: return _when_fruit("fruit_incoming", Duel.GHOST) < INF)
+			cut = Engine.get_frames_drawn()
+			await _pause(1.9)
+			_cut(k, 2, cut)
 
 
 func _cut(take: int, piece: int, from: int) -> void:
