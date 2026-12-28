@@ -108,6 +108,9 @@ map_shape = ExtResource("shape")
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="ReactionHints" parent="."]
+terrain = ExtResource("canyon")
+
 [node name="LinkView" parent="."]
 terrain = ExtResource("canyon")
 

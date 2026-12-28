@@ -131,6 +131,8 @@ signal enemies_struck(count: int, source: int, technique: TechniqueData)
 signal charge_stopped(source: int, at: Vector2)
 ## Un incastro è scattato (di che stato, e su chi).
 signal interlock_worked(state: TypeData.ElementState, positions: PackedVector2Array)
+## Le reazioni che farebbe la mossa guardata nel Focus (vuoto = nessuna).
+signal reaction_hints_told(hints: Array[HordeHints.Hint])
 ## La mira ha chiesto quanti nemici hanno ogni stato (per TypeData.ElementState).
 signal aim_states_told(counts: PackedInt32Array)
 ## Vicino a chi si sta curando ci sono tanti indeboliti: source cura who (-1 = il domatore).
@@ -432,6 +434,7 @@ var _spent_worth: PackedFloat32Array = PackedFloat32Array()
 var _mark_once: PackedInt32Array = PackedInt32Array()
 var _state_once: PackedInt32Array = PackedInt32Array()
 var _locks: HordeInterlocks  # gli incastri (null = spenti)
+var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
 var _struck_before: int = 0
@@ -1136,6 +1139,8 @@ func _process(delta: float) -> void:
 	_update_enemies(delta * _sim_speed)
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
+	if _hints != null:
+		_hints.tick(delta)
 	if radar != null:
 		_update_radar(delta)
 
@@ -2201,7 +2206,7 @@ func _write_lying(i: int, p: Vector2, lying: float, lift: float) -> void:
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
 # sostituisce quello che c'era e fa ripartire il tempo, che dura
 # seconds_multiplier volte il solito (Padrona dell'acqua: 2). Con 0 non fa niente.
-func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: float = 1.0, uses: int = 1) -> void:
+func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: float = 1.0, uses: int = 1, of_move: bool = false) -> void:
 	if mark == 0:
 		return
 	if _mark[i] != mark or uses >= _mark_uses[i]:
@@ -2209,10 +2214,17 @@ func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0, affinity: flo
 		_mark_worth[i] = 1.0
 	# Rinnovato con lo stesso elemento, resta il più forte dei due.
 	_mark_power[i] = maxf(_mark_power[i], affinity) if _mark[i] == mark else affinity
-	_mark_left[i] = type_chart.mark_seconds * seconds_multiplier
+	# Un attacco base non accorcia il segno della mossa del suo stesso elemento.
+	var lasts: float = _mark_time(of_move) * seconds_multiplier
+	_mark_left[i] = maxf(_mark_left[i], lasts) if _mark[i] == mark else lasts
 	if _mark[i] != mark:
 		_mark[i] = mark
 		_write_look(i)
+
+
+# Quanto resta un segno: quello di una mossa più di quello di un attacco base.
+func _mark_time(of_move: bool) -> float:
+	return type_chart.move_mark_seconds if of_move and type_chart.move_mark_seconds > 0.0 else type_chart.mark_seconds
 
 
 # Il segno che lascia il colpo attack.
@@ -2223,7 +2235,7 @@ func _mark_from(i: int, mark: int, attack: AttackInfo) -> void:
 		_mark_once[i] = attack.mark_once
 	if not _twin_markers.is_empty() and _keep_twin(i, mark, attack):
 		return
-	_set_mark(i, mark, 1.0, attack.affinity, attack.mark_uses)
+	_set_mark(i, mark, 1.0, attack.affinity, attack.mark_uses, attack.technique != null)
 
 
 # Doppia traccia: il segno di chi ha la passiva e quello di un altro stanno insieme sul
@@ -2231,7 +2243,7 @@ func _mark_from(i: int, mark: int, attack: AttackInfo) -> void:
 func _keep_twin(i: int, mark: int, attack: AttackInfo) -> bool:
 	var mine: int = 1 if _twin_markers.has(attack.source) else 0
 	if mark != 0 and mark == _second_mark[i]:
-		_second_left[i] = type_chart.mark_seconds
+		_second_left[i] = maxf(_second_left[i], _mark_time(attack.technique != null))
 		return true
 	if mark != 0 and _mark[i] != 0 and _mark[i] != mark and (mine == 1 or _mark_twin[i] == 1):
 		_second_mark[i] = _mark[i]
@@ -2701,6 +2713,16 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 	_aim_size = size
 	_aim_length = a.distance_to(b)
 	_aim_direction = (b - a) / _aim_length if _aim_length > 0.0001 else Vector2.ZERO
+
+
+## Da collegare al segnale technique_watched della lista del Focus: la mossa che si sta
+## guardando (null = nessuna) e dov'è chi la lancia. Risponde reaction_hints_told.
+func on_technique_watched(technique: TechniqueData, at: Vector2) -> void:
+	if _hints == null:
+		if technique == null:
+			return
+		_hints = HordeHints.new(self)
+	_hints.watch(technique, at)
 
 
 ## Da collegare al segnale interlocks_asked della mira: quanti nemici hanno ogni stato
@@ -3237,7 +3259,7 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 		_apply_burn(i, reaction.burn_damage_per_second, reaction.burn_seconds, false)
 	# Polline: il segno di un elemento, per le reazioni dopo.
 	if reaction.spread_mark != null:
-		_set_mark(i, _type_index.get(reaction.spread_mark, 0))
+		_set_mark(i, _type_index.get(reaction.spread_mark, 0), 1.0, 1.0, 1, true)
 	_m33a_apply_to(i, reaction)  # Passo M33a
 	_apply_m34_to(i, reaction)  # Passo M34: le reazioni della Corruzione
 
@@ -5179,7 +5201,7 @@ func _thorn_strike(i: int, attack: AttackInfo) -> void:
 	if knocked:
 		_report_knockdowns(1)
 	if mark != 0 and _hp[i] > 0.0:
-		_set_mark(i, mark, 1.0, attack.affinity)
+		_set_mark(i, mark, 1.0, attack.affinity, 1, attack.technique != null)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:

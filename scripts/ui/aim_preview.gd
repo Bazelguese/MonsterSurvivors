@@ -161,6 +161,7 @@ var _enemy_count: int = 0
 var _weak_count: int = 0
 var _resist_count: int = 0
 var _reaction_count: int = 0
+var _hints: Array[HordeHints.Hint] = []
 var _weak_marks: PackedVector2Array = PackedVector2Array()
 # I rovi che la mossa strapperebbe, i nemici all'amo sotto la mira, quelli terrorizzati.
 var _strip_spots: PackedVector2Array = PackedVector2Array()
@@ -954,7 +955,7 @@ func card_lines() -> Array:
 		if _tamer_known and technique.takes_tamer(_tamer_pos, _aim_a, _aim_b):
 			lines.append(["Porta via il domatore", 22, NOTE_WEAK])
 		if _reaction_count > 0:
-			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 22, NOTE_REACT])
+			lines.append([_reaction_text(), 22, NOTE_REACT])
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 20, NOTE_RESIST])
 	return lines
@@ -1028,6 +1029,21 @@ func on_strip_told(slot: int, spots: PackedVector2Array, growth: float) -> void:
 ## Da collegare al segnale terrified_changed dell'orda.
 func on_terrified_changed(positions: PackedVector2Array) -> void:
 	_prey = positions
+
+
+## Da collegare al segnale reaction_hints_told dell'orda: quali reazioni, non solo quante.
+func on_reaction_hints_told(hints: Array[HordeHints.Hint]) -> void:
+	_hints = hints
+
+
+# "Reazione: Vapore" o "3 reazioni: Vapore ×2, Incendio".
+func _reaction_text() -> String:
+	var count: String = "%d reazioni" % _reaction_count if _reaction_count > 1 else "Reazione"
+	if _hints.is_empty():
+		return count if _reaction_count > 1 else "1 reazione"
+	if _hints.size() == 1:
+		return "%s: %s" % [count, _hints[0].reaction.display_name]
+	return "%s: %s" % [count, ", ".join(_hints.map(func(hint: HordeHints.Hint) -> String: return ReactionHints.text_of(hint)))]
 
 
 ## Da collegare al segnale aim_hooked_changed dell'orda.

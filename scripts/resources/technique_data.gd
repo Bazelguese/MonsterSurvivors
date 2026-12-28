@@ -1241,6 +1241,18 @@ func boosts_for_a_while() -> bool:
 	return duration > 0.0 and (effect in [Effect.STAT_BOOST, Effect.SQUAD_BOOST] and not (is_equal_approx(boost_multiplier, 1.0) and is_equal_approx(recharge_speed, 1.0)) or sharpens())
 
 
+## Se trovando il segno di un altro elemento fa scattare la reazione: colpisce, disturba,
+## sposta o resta a terra, e lascia il suo segno (scudi, cure e potenziamenti no).
+func can_start_reactions() -> bool:
+	return type != null and leaves_mark and not helps_ally() \
+			and skeletons & (Skeleton.STRIKE | Skeleton.HARM | Skeleton.MOVE | Skeleton.FIELD) != 0
+
+
+## Fin dove può arrivare a prendere qualcuno, da chi la lancia.
+func full_reach() -> float:
+	return attack_range + (radius if shape in [Shape.CIRCLE, Shape.NO_AIM] else 0.0)
+
+
 ## Vero se si mira un alleato e non i nemici.
 func helps_ally() -> bool:
 	return ally_target != AllyTarget.NONE

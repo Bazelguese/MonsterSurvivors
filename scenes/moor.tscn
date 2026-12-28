@@ -245,6 +245,9 @@ zones = ExtResource("zones")
 [node name="FocusConstellation" parent="."]
 terrain = ExtResource("moor")
 
+[node name="ReactionHints" parent="."]
+terrain = ExtResource("moor")
+
 [node name="LinkView" parent="."]
 terrain = ExtResource("moor")
 

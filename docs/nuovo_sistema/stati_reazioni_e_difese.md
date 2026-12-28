@@ -30,8 +30,8 @@ Il tipo di mossa è lo scheletro, e quello lo hanno già tutte e 108. Quindi con
 
 | | |
 | --- | --- |
-| 1. Otto incastri | Uno per stato, uguali per tutti: orda, duello e difesa |
-| 2. 28 reazioni vere | Nel duello ognuna torna a fare la sua cosa, presa da quella dell’orda |
+| 1. Otto incastri | Uno per stato, uguali per tutti: orda, duello e difesa. Sono nel gioco |
+| 2. 28 reazioni vere | Nel duello ognuna fa la sua cosa, presa da quella dell’orda. Sono nel gioco |
 | 3. Difese che preparano | Difendere usa gli stati, fa reazione e apre il tuo turno dopo |
 | 4. Otto mosse miste | Una per elemento, cinque si usano anche in difesa |
 
@@ -135,81 +135,87 @@ Se nessuno li cerca scattano di rado: circa una volta e mezza a duello, quasi se
 
 ## Le 28 reazioni nel duello
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco così, nell’orda e nel duello
 
-Nel duello ognuna torna a fare una cosa sua, presa da quella che fa nell’orda.
+Nel duello ognuna fa una cosa sua, presa da quella che fa nell’orda. Sono nel gioco dal 28 dicembre 2026.
 
-Una reazione scatta quando una mossa trova il segno di un altro elemento. Nell’orda ognuna delle 28 ha il suo effetto. Nel duello no: oggi 9 lasciano il boss frastornato, 7 vulnerabile, 6 lo fanno bruciare, e 6 fanno solo danno.
+Una reazione scatta quando una mossa trova il segno di un altro elemento. Nell’orda ognuna delle 28 ha il suo effetto. Adesso anche nel duello: prima lasciavano tre effetti in tutto.
 
-### Cosa propongo
+### Come funziona
 
-- Tutte e 28 hanno un effetto diverso. Il danno dello scoppio resta quello di oggi.
-- La carta scrive prima di confermare quale reazione farai e cosa succede. Non devi impararle.
+- Tutte e 28 hanno un effetto diverso, oltre al danno dello scoppio.
+- Prima di confermare un foglietto dice quale reazione farai, cosa succede e il prezzo. Non devi impararle.
+- Se adesso non servirebbe, il foglietto lo dice: c’è solo lo scoppio, e il prezzo non si paga.
 - La stessa reazione due volte nello stesso giro fa solo il danno.
-- Quelle di Corruzione sono le più forti, e hanno sempre un prezzo.
+- Quelle di Corruzione hanno sempre un prezzo.
+- L’attacco speciale del boss non lo cambia nessuna.
+
+### Come provarle
+
+Nella schermata della squadra premi B: si apre il duello di prova. Invio per andare da un mostro, poi O per mettere un segno sul boss: ogni volta cambia elemento. Scegli una mossa di un altro elemento e leggi il foglietto in alto a sinistra.
 
 ### Con il Fuoco
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
-| Incendio | Natura | le fiamme saltano ai vicini | Prende fuoco tutto quello che avete lasciato in campo: uno strato di bruciatura per ogni cosa, da uno a tre. |
+| Incendio | Natura | le fiamme saltano ai vicini | Prende fuoco tutto quello che avete lasciato in campo: uno strato di bruciatura per ogni cosa, al massimo 3. |
 | Vampata | Aria | l’area della mossa si allarga | Fino a fine giro ogni mossa che lo colpisce gli lascia uno strato di bruciatura. Conviene farla per prima. |
-| Vapore | Acqua | perdono di vista il domatore | Non vede più il domatore: il suo prossimo attacco non può prenderlo. |
+| Vapore | Acqua | perdono di vista il domatore | Non vede più il domatore: il suo prossimo attacco non può prenderlo. Va su un mostro, e se non c’è nessuno va a vuoto. |
 | Fusione | Metallo | restano saldati in un blocco | I suoi attacchi del prossimo turno si fondono in uno solo, una volta e mezza più forte. Basta una difesa. |
-| Vetrificato | Terra | con poca vita va in frantumi | È di vetro per due giri: se cade a terra intanto, si crepa e perde un bel pezzo di vita. |
-| Detonazione | Fulmine | la bruciatura esplode tutta insieme | Tutto il fuoco che gli restava scoppia adesso, più forte, e poi si spegne. |
+| Vetrificato | Terra | con poca vita va in frantumi | È di vetro per due giri: se cade a terra intanto, si crepa e perde il 5% della vita. |
+| Detonazione | Fulmine | la bruciatura esplode tutta insieme | Tutto il fuoco che gli restava scoppia adesso, una volta e mezza, e poi si spegne. |
 
 ### Con l’Acqua
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
 | Ruggine | Metallo | gli stati durano il doppio | Tutti gli stati che ha durano un giro in più. |
-| Corrente | Fulmine | resta una pozza elettrica | Una pozza per due giri: ogni volta che attacca prende la scossa. Conta come cosa in campo. |
-| Sabbie mobili | Terra | affondano e perdono vita | Affonda mentre attacca: nel prossimo turno ogni attacco è più debole di quello prima. |
-| Fioritura | Natura | fiori che danno Focus | Sboccia un fiore: il prossimo mostro che agisce lo raccoglie e ridà Focus. |
+| Corrente | Fulmine | resta una pozza elettrica | Una pozza per due giri: ogni volta che attacca perde lo 0,7% della vita. Conta come cosa in campo. |
+| Sabbie mobili | Terra | affondano e perdono vita | Affonda mentre attacca: nel prossimo turno ogni attacco è più debole di quello prima, 15% in meno alla volta. |
+| Fioritura | Natura | fiori che danno Focus | Sboccia un fiore: il prossimo mostro che agisce lo raccoglie: +15 Focus. |
 | Risacca | Aria | la mossa si ripete gratis | La mossa torna indietro: si ripete a metà all’inizio del tuo prossimo turno. |
 
 ### Con la Terra
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
-| Radici | Natura | fermo, e blocca gli altri | Resta girato verso chi l’ha fatta scattare: nel prossimo turno i suoi attacchi vanno tutti su di lui. |
-| Tempesta di sabbia | Aria | un vortice li trascina | Ha la sabbia negli occhi: nel prossimo turno i suoi attacchi con tanti colpi ne sbagliano metà. |
-| Folgorite | Fulmine | un pilastro che colpisce da solo | Un pilastro di vetro per tre giri: colpisce da solo a fine turno. Conta come cosa in campo. |
-| Filone | Metallo | doppia esperienza | Chi l’ha fatta scattare trova il filone: due tacche della sua Meccanica. |
+| Radici | Natura | fermo, e blocca gli altri | Resta girato verso chi l’ha fatta scattare: nel prossimo turno i suoi attacchi vanno tutti su di lui, anche la spazzata e i pugni. |
+| Tempesta di sabbia | Aria | un vortice li trascina | Ha la sabbia negli occhi: il suo prossimo attacco con più colpi ne sbaglia metà. |
+| Folgorite | Fulmine | un pilastro che colpisce da solo | Un pilastro di vetro per tre giri: colpisce da solo a fine turno, 1,2% della vita. Conta come cosa in campo. |
+| Filone | Metallo | doppia esperienza | Chi l’ha fatta scattare trova il filone: due tacche della sua Meccanica. A chi non ne ha da riempire non serve. |
 
 ### Con la Natura
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
 | Polline | Aria | il segno di Natura sui vicini | Il segno di Natura resta: può partire subito un’altra reazione. |
 | Rigoglio | Fulmine | zone e trappole ripartono | Tutto quello che avete in campo ricomincia da capo. |
-| Innesto | Metallo | combatte per la squadra | Un ramo obbedisce a voi: a fine turno il boss si colpisce da solo, forte la metà del suo attacco. |
+| Innesto | Metallo | combatte per la squadra | Un ramo obbedisce a voi: a fine turno il boss si colpisce da solo, 2% della vita. |
 
 ### Con l’Aria
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
-| Affilatura | Metallo | le mosse costano meno Focus | Fino a fine giro le mosse della squadra costano meno Focus. |
+| Affilatura | Metallo | le mosse costano meno Focus | Fino a fine giro le mosse della squadra costano 8 Focus in meno. |
 
 ### Con il Fulmine
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
 | Calamita | Metallo | i colpi curvano verso di lui | Attira tutto: ogni mostro che ha già agito gli tira un attacco base, gratis. |
 | Corrente ascensionale | Aria | volano e ricadono a terra | Vola e ricade: un passo verso la caduta, anche se non è debole. |
 
 ### Con la Corruzione
 
-| Reazione | Con | Nell’orda, come oggi | Nel duello, nuova |
+| Reazione | Con | Nell’orda | Nel duello |
 | --- | --- | --- | --- |
-| Mutazione | Fuoco | quando muore esplode | Si gonfia: dopo il suo prossimo attacco gli scoppia addosso un bel danno. Prezzo: quell’attacco è più forte. |
-| Oblio | Acqua | perde vita per ogni stato, poi li perde | Perde vita per ogni stato che ha. Prezzo: li perde tutti. |
-| Spolpato | Terra | ogni colpo gli toglie vita in più | Fino alla fine del giro dopo ogni colpo gli toglie vita in più. Prezzo: diventa veloce, e contro il suo primo attacco può difendere solo chi è rimasto fermo. |
-| Escrescenza | Natura | una zona che cresce | Cresce per tre giri, e ogni giro fa più male. Prezzo: punge anche il domatore. |
+| Mutazione | Fuoco | quando muore esplode | Si gonfia: dopo il suo prossimo attacco gli scoppia addosso, 5% della vita. Prezzo: quell’attacco è più forte del 30%. |
+| Oblio | Acqua | perde vita per ogni stato, poi li perde | Perde l’1,4% della vita per ogni stato che ha. Prezzo: li perde tutti. |
+| Spolpato | Terra | ogni colpo gli toglie vita in più | Fino alla fine del giro dopo ogni colpo gli toglie lo 0,4% della vita in più. Prezzo: contro il suo primo attacco può difendere solo chi è rimasto fermo. |
+| Escrescenza | Natura | una zona che cresce | Cresce per tre giri: 1% della vita a fine turno, e ogni volta di più. Prezzo: punge anche il domatore, 3% della sua. |
 | Ritorno | Aria | tornano dov’erano poco prima | Il tempo torna indietro per lui: riprende gli stati che ha perso in questo giro. Prezzo: chi l’ha fatta scattare riposa un giro. |
-| Fermo immagine | Fulmine | si fermano del tutto | Perde il prossimo attacco. Prezzo: fino a fine giro non lo ferisce nessuno. Va fatta per ultima. |
-| Proiettile vivo | Metallo | viene scagliato sugli altri | Viene scagliato contro quello che avete in campo: danno per ogni cosa. Prezzo: qualcosa rimbalza sul domatore. |
+| Fermo immagine | Fulmine | si fermano del tutto | Perde il prossimo attacco. Prezzo: fino a fine giro non lo ferisce niente. Va fatta per ultima. |
+| Proiettile vivo | Metallo | viene scagliato sugli altri | Viene scagliato contro quello che avete in campo: 1,4% della vita per ogni cosa, al massimo 5. Prezzo: qualcosa rimbalza sul domatore, 5% della sua. |
 
 ### Perché l’ordine conta
 
@@ -217,18 +223,18 @@ Alcune vanno fatte per prime, come Vampata e Affilatura. Altre per ultime, come 
 
 ### E nell’orda?
 
-Lì gli effetti vanno bene: il problema è che se ne vedono poche. Propongo due cose.
+Gli effetti sono quelli di prima. Il problema era che se ne vedevano poche, quindi sono cambiate due cose.
 
 | | |
 | --- | --- |
 | Il segno di una mossa dura di più | 8 secondi invece di 4. Quello dell’attacco base resta a 4. Così una mossa di adesso prepara la raffica dopo |
-| Il Focus te le mostra | Scorrendo le mosse, sopra i nemici compare il nome della reazione che faresti, e su quanti |
+| Il Focus te le mostra | Scorrendo le mosse, sopra i nemici compare il nome della reazione che faresti, e su quanti. Mirando conta solo chi è nell’area |
 
 In più c’è Flash Flood, la mossa fatta apposta.
 
-#### Da misurare
+### Quanto cambiano il duello
 
-Fusione, Radici e Vapore cambiano chi viene colpito: contro il boss che prende tutti insieme vanno provate con cura. L’attacco speciale non lo tocca nessuna.
+Provato con tanti duelli giocati dal computer, difese scelte a caso: con 2, 3 e 4 mostri si vince tra l’87 e il 92% delle volte. Con gli effetti di prima 97, 90 e 83%. In un duello ne scattano 5 o 6.
 
 ---
 

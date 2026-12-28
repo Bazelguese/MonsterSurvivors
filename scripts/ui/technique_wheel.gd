@@ -58,6 +58,8 @@ signal entrant_wanted(slot: int)
 signal aim_refused
 ## Angelo custode: chi deve proteggere la medusa (-1 = il domatore).
 signal guard_requested(who: int)
+## La mossa sotto il cursore, o quella che si sta mirando (null = nessuna), e dov'è chi la lancia.
+signal technique_watched(technique: TechniqueData, at: Vector2)
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
 ## La classe: chi rientra e di quanto, e quanto vale ogni posto della coda.
@@ -66,6 +68,8 @@ var _return_bonus: float = 0.0
 var _class_factors: PackedFloat32Array = PackedFloat32Array()
 
 const BOOST_SIZE: int = 15
+## Di quanto deve spostarsi chi lancia perché le reazioni si ricontino da lì.
+const WATCH_STEP: float = 0.3
 
 ## Le scritte di un posto della coda: nome, chi la lancia, carattere acceso o
 ## spento, quanti nemici prende, catena spezzata.
@@ -217,6 +221,8 @@ var _panel_alpha: float = 1.0
 var _turn: float = 0.0
 # Dove sono i mostri nel mondo (per mettere le stelle attorno a quello aperto).
 var _monster_positions: PackedVector2Array = PackedVector2Array()
+var _watched: TechniqueData
+var _watched_at: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -226,6 +232,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_tell_watched()
 	if _state != State.HIDDEN:
 		_panel_alpha = minf(_panel_alpha + delta / PANEL_FADE_SECONDS, 1.0)
 		_canvas.modulate.a = PANEL_FADE_FROM + (1.0 - PANEL_FADE_FROM) * _panel_alpha
@@ -951,6 +958,23 @@ func _refresh() -> void:
 				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), _price_text(_chosen)]
 	_canvas.queue_redraw()
 	_emit_spotlight()
+
+
+# Dice quale mossa si guarda, quando cambia o quando chi la lancia si è spostato.
+func _tell_watched() -> void:
+	var technique: TechniqueData = null
+	var owner_slot: int = _current
+	if _state == State.CHOSEN and _chosen >= 0 and _chosen < _techniques.size():
+		technique = _techniques[_chosen]
+		owner_slot = _owner_slots[_chosen]
+	elif _state == State.TECHNIQUES and not _paused and _cursor >= 0 and _cursor < _row_count():
+		technique = _techniques[_monster_techniques[_current][_cursor]]
+	var at: Vector2 = _monster_positions[owner_slot] if owner_slot >= 0 and owner_slot < _monster_positions.size() else Vector2.ZERO
+	if technique == _watched and (technique == null or at.distance_squared_to(_watched_at) < WATCH_STEP * WATCH_STEP):
+		return
+	_watched = technique
+	_watched_at = at
+	technique_watched.emit(technique, at)
 
 
 func _emit_spotlight() -> void:

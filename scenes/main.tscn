@@ -80,6 +80,7 @@
 [ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
+[ext_resource type="PackedScene" path="res://scenes/reaction_hints.tscn" id="reaction_hints"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
 [ext_resource type="Resource" path="res://data/config/interlocks.tres" id="interlocks"]
 [ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
@@ -310,6 +311,9 @@ terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+terrain = ExtResource("hills")
+
+[node name="ReactionHints" parent="." instance=ExtResource("reaction_hints")]
 terrain = ExtResource("hills")
 
 [node name="LinkView" parent="." instance=ExtResource("link_view")]
@@ -1225,3 +1229,6 @@ script = ExtResource("duel_announce")
 [connection signal="interlock_worked" from="Squad" to="FocusCinema" method="on_interlock_worked"]
 [connection signal="interlock_worked" from="Horde" to="AttackEffects" method="on_interlock_worked"]
 [connection signal="interlock_worked" from="Squad" to="AttackEffects" method="on_interlock_worked"]
+[connection signal="technique_watched" from="TechniqueWheel" to="Horde" method="on_technique_watched"]
+[connection signal="reaction_hints_told" from="Horde" to="ReactionHints" method="on_reaction_hints_told"]
+[connection signal="reaction_hints_told" from="Horde" to="AimPreview" method="on_reaction_hints_told"]

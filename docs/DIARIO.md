@@ -6207,3 +6207,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — Le 28 reazioni ("Passa alle reazioni")
+
+- **Fatto, nel duello**: ogni reazione ha un effetto suo (tabella in `DESIGN.md`, "Le 28 reazioni nel duello"), con la sua scena sul boss. Prima di confermare un foglietto in alto a sinistra dice quale farai, cosa succede e il prezzo.
+- **Fatto, nell'orda**: il segno di una mossa dura 8 secondi invece di 4; nel Focus, scorrendo le mosse, sopra i nemici c'è il nome della reazione e su quanti.
+- **Tasto di prova**: O nel duello di prova dà al boss un segno, ogni volta dell'elemento dopo.
+- **Trovato e corretto per strada**: nel duello ogni Flare finiva con un lampo a tutto schermo (gli ultimi due fotogrammi del disegno erano pieni); Whetstone e Incoraggia senza compagni in piedi davano un errore; le scritte volanti lunghe uscivano dallo schermo.
+- **Misurato**: con le reazioni si vince tra l'87 e il 92% con 2, 3 e 4 mostri; prima 97, 90 e 83%.
+- **Verificato**: prove nuove `test_duel_reactions` (125) e `test_reaction_hints` (24), gruppo `reactions` di `test_duel_hud` e `test_duel_acts`, e le prove di duello, orda, mosse, colpi legati e passive. Senza segni l'orda dà le stesse impronte di prima.
+- Rosse anche senza questo lavoro, provate sulle due versioni: `test_burst_exit` lanciata intera (telecamera col Focus riaperto dopo 0,3 e 0,5 secondi; il gruppo `reopen` da solo passa) e, ogni tanto, `test_common_moves` "assalto".
+- Aperto: il giudizio di Davide. Poi le difese che preparano e le otto mosse miste nuove.

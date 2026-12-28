@@ -128,9 +128,10 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 *Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`, un file per reazione) **tutte e 28**, ognuna con la sua carta del level-up: dal passo M32 delle mosse (2026-12-05) le 7 che si fanno con gli stati e le aree che c'erano già (Incendio, Detonazione, Ruggine, Corrente, Folgorite, Polline, Sabbie mobili; le 12 reazioni di prima sono tolte); dal passo M33a le 7 che cambiano come i nemici si muovono o agiscono (Vapore, Fusione, Vetrificato, Radici, Tempesta di sabbia, Innesto, Corrente ascensionale); dal passo M33b le 7 che passano da altri sistemi (Vampata, Fioritura, Risacca, Filone, Rigoglio, Affilatura, Calamita); dal passo M34 le 7 della Corruzione (Mutazione, Oblio, Spolpato, Escrescenza, Ritorno, Fermo immagine, Proiettile vivo). Come le fa il codice: `docs/DIARIO.md`, voci dei passi M32, M33a, M33b e M34.*
 
-- **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
+- **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento: per 4 s se è un attacco base, per **8 s se è una mossa** (Davide, 2026-12-28), così una raffica prepara quella dopo. Un attacco base dello stesso elemento non accorcia il segno di una mossa. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
 - **Gli attacchi base** lasciano il segno ma non fanno mai reazioni.
+- **Le reazioni si vedono prima** (2026-12-28). Nel Focus, scorrendo le mosse, sopra i nemici a portata compare il nome della reazione che la mossa farebbe e su quanti ("Vapore ×3"), con un segnetto su ognuno. Mirando contano solo quelli nell'area, e la carta della mira scrive quali sono.
 - **L'ordine non conta:** Acqua poi Fulmine fa la stessa reazione di Fulmine poi Acqua.
 - **Debolezza e reazione sono indipendenti:** lo stesso colpo può mandare a terra (debolezza) e fare una reazione.
 
@@ -760,7 +761,52 @@ Mentre si sceglie, il boss tiene la posa del colpo che sta per fare, col braccio
 
 **Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza riempie di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
 
-**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Nel duello una reazione è il suo nome, uno scoppio di danno e uno fra tre effetti: **vulnerabile** (il boss prende più danno fino alla fine del giro dopo), **bruciatura** (danno all'inizio dei suoi prossimi turni), **frastornato** (il primo attacco del suo prossimo turno fa meno danno). Quale effetto ha ogni reazione è una tabella a parte, perché gli effetti della partita sono quasi tutti legati allo spazio (nubi, alberi, tempeste). *Gli abbinamenti di oggi sono una proposta di Claude, da rivedere.*
+**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Una reazione è il suo nome, uno scoppio di danno e **un effetto suo, diverso per tutte e 28** (sezione "Le 28 reazioni nel duello", qui sotto).
+
+#### Le 28 reazioni nel duello
+
+*Approvate da Davide il 2026-12-28 e nel gioco dallo stesso giorno: secondo dei quattro pezzi su stati, reazioni e difese. Ognuna riprende quello che fa nell'orda. Prima lasciavano tre effetti in tutto. Numeri segnaposto.*
+
+| Reazione | Segni | Cosa succede | Prezzo |
+| --- | --- | --- | --- |
+| Incendio | Fuoco + Natura | Prende fuoco quello che avete in campo: uno strato di bruciatura per ogni cosa, al massimo 3 |  |
+| Vampata | Fuoco + Aria | Fino a fine giro ogni mossa che lo colpisce lascia uno strato di bruciatura |  |
+| Vapore | Fuoco + Acqua | Il suo prossimo attacco non può prendere il domatore: va su un mostro, e se non c'è nessun altro va a vuoto |  |
+| Fusione | Fuoco + Metallo | I suoi attacchi del prossimo turno diventano uno solo, più forte del 50% |  |
+| Vetrificato | Fuoco + Terra | Per due giri, se cade a terra si crepa e perde il 5% della vita |  |
+| Detonazione | Fuoco + Fulmine | Il fuoco che gli resta scoppia adesso, una volta e mezza, e si spegne |  |
+| Ruggine | Acqua + Metallo | Tutti gli stati che ha durano un giro in più |  |
+| Corrente | Acqua + Fulmine | Una pozza per due giri: a ogni suo attacco perde lo 0,7%. È una cosa in campo |  |
+| Sabbie mobili | Acqua + Terra | Nel prossimo turno ogni attacco è più debole di quello prima, 15% in meno alla volta |  |
+| Fioritura | Acqua + Natura | Un fiore: il prossimo mostro che agisce lo raccoglie, +15 Focus |  |
+| Risacca | Acqua + Aria | La mossa torna a colpire, a metà, all'inizio del prossimo turno della squadra |  |
+| Radici | Terra + Natura | Nel prossimo turno i suoi attacchi vanno tutti su chi l'ha fatta scattare |  |
+| Tempesta di sabbia | Terra + Aria | Il suo prossimo attacco con più colpi ne sbaglia metà |  |
+| Folgorite | Terra + Fulmine | Un pilastro per tre giri: a fine turno gli toglie l'1,2%. È una cosa in campo |  |
+| Filone | Terra + Metallo | Chi l'ha fatta scattare riempie due tacche della sua meccanica |  |
+| Polline | Natura + Aria | Il segno di Natura resta: la prossima mossa può fare subito un'altra reazione |  |
+| Rigoglio | Natura + Fulmine | Tutto quello che avete in campo ricomincia da capo |  |
+| Innesto | Natura + Metallo | A fine turno il boss si colpisce da solo, 2% della vita |  |
+| Affilatura | Aria + Metallo | Fino a fine giro le mosse della squadra costano 8 Focus in meno |  |
+| Calamita | Fulmine + Metallo | Ogni mostro che ha già agito gli tira un attacco base, gratis |  |
+| Corrente ascensionale | Fulmine + Aria | Una tacca di Squilibrio, anche se non è debole |  |
+| Mutazione | Corruzione + Fuoco | Dopo il suo prossimo attacco gli scoppia addosso, 5% della vita | quell'attacco è più forte del 30% |
+| Oblio | Corruzione + Acqua | Perde l'1,4% per ogni stato che ha | li perde tutti |
+| Spolpato | Corruzione + Terra | Per due giri ogni colpo gli toglie lo 0,4% in più | contro il suo primo attacco difende solo chi è rimasto fermo |
+| Escrescenza | Corruzione + Natura | Cresce per tre giri: 1% a fine turno, ogni volta di più. È una cosa in campo | punge anche il domatore, 3% della sua vita |
+| Ritorno | Corruzione + Aria | Riprende gli stati che ha perso in questo giro | chi l'ha fatta scattare riposa il giro dopo |
+| Fermo immagine | Corruzione + Fulmine | Perde il prossimo attacco | fino a fine giro niente lo ferisce (stati, segni e Squilibrio valgono) |
+| Proiettile vivo | Corruzione + Metallo | Viene scagliato contro quello che avete in campo: 1,4% per ogni cosa, al massimo 5 | ne rimbalza una sul domatore, 5% della sua vita |
+
+- Le percentuali sono della vita massima del boss e crescono con l'Affinità di chi ha lasciato il segno e di chi lo usa.
+- **Prima di confermare** un foglietto dice quale reazione si farà, cosa succede e il prezzo. Se adesso non servirebbe (non brucia, non ha stati) lo dice: allora c'è solo lo scoppio e il prezzo non si paga.
+- La stessa reazione due volte nello stesso giro fa solo lo scoppio.
+- Quelle di Corruzione hanno sempre un prezzo.
+- L'attacco speciale del boss non lo cambia nessuna.
+
+*Scelte di Claude, da confermare:* Radici attira su uno solo anche la spazzata e i pugni; Filone non serve a chi non ha tacche da riempire (medusa, tartaruga); la mossa che torna con Risacca non fa un'altra Risacca; Tempesta di sabbia aspetta il primo attacco con più colpi, di due ne sbaglia uno e di quattro due.
+
+*Misurato:* livello 12, interventi scelti a caso: con 2, 3 e 4 mostri si vince tra l'87 e il 92% delle volte; con i tre effetti di prima il 97, 90 e 83%. Le classi sono più vicine fra loro. In un duello ne scattano 5 o 6.
 
 **Le mosse: una versione da duello per ognuna.** *Deciso da Davide il 2026-12-21 e approvato il 2026-12-22; prende il posto delle sei famiglie. Le 90 tabelle, mossa per mossa, sono in `MOSSE_DUELLO.md`; i numeri nel gioco sono in `data/duel_moves/`.* Ogni mossa funziona in due modi: nell'orda usa lo spazio, nel duello racconta la stessa cosa con altre parole (Powder Keg scoppia un attimo dopo nell'orda, al giro dopo nel duello). Il piacere del duello è **preparare e poi incassare**: si mettono stati, si fanno crescere, e una mossa li trasforma in un colpo enorme.
 
