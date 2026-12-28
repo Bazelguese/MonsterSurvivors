@@ -6,7 +6,7 @@ import numpy as np
 
 import rig_moods
 
-from rig_core import Part, curve, ellipse
+from rig_core import Part, ellipse
 from rig_moves import MOODS, RATE, keys
 
 ROLES = {"stand": "fermo", "go": "cammina", "run": "corre", "hit": "sferza", "leap": "piomba", "cast": "scarica", "place": "posa", "call": "chiama",
@@ -27,7 +27,8 @@ def lids(eyes, block, ink, skin):
     for name, (x, y, wide, high) in eyes.items():
         lid = Part(name, [name], block, ink)
         lid.fill(ellipse(x, y, wide, high), skin, 1.6)
-        lid.stroke([tuple(p) for p in curve([(x - wide * 0.72, y + high * 0.30), (x - wide * 0.3, y + high * 0.54), (x + wide * 0.3, y + high * 0.54), (x + wide * 0.72, y + high * 0.30)])], 2.2)
+        # Chiuso e' una riga quasi dritta: ad arco sembrerebbe un sorriso.
+        lid.stroke([(x - wide * 0.78, y + high * 0.26), (x - wide * 0.2, y + high * 0.36), (x + wide * 0.78, y + high * 0.30)], max(2.6, 1.1 * block))
         parts.append(lid)
     return parts
 

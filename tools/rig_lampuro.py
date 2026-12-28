@@ -4,6 +4,7 @@ Attacca calando la coda dall'alto. Si sforna con python3 tools/rig_bake.py lampu
 import numpy as np
 
 import rig_lemur
+import rig_lemur_lamp
 from rig_core import Part, ellipse, smooth_shape, step
 from rig_lemur import late
 from rig_moves import cycle, keys, paw, wave
@@ -14,6 +15,8 @@ BLOCK = 3.34
 INK = (33, 12, 15)
 INK_MAX = 0.15
 INK_REACH = 5.5
+SPUR = 8.0
+CRUMBS = 6
 TIDY = True
 ROLES = rig_lemur.ROLES
 LEGS = [("hf1", "hf2", "hf3", -1), ("hn1", "hn2", "hn3", -1)]
@@ -45,6 +48,15 @@ def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     tail = new("tail", list(TAIL))
     tail.reach(smooth_shape([(150, 120), (160, 150), (158, 180), (140, 206), (134, 226), (150, 234), (180, 232), (200, 200), (200, 150), (170, 118)]), shade=0.94)
+    # Sotto il braccio la coda continua: un tratto scuro bombato, con la piega come negli altri, e la sua lampadina con le punte.
+    tail.fill(smooth_shape([(164, 146), (157, 155), (154, 165), (158, 180), (182, 182), (207, 177), (211, 165), (207, 154), (201, 147), (182, 145)]), (58, 62, 76))
+    tail.fill(smooth_shape([(172, 149), (190, 148), (197, 154), (190, 159), (174, 160), (167, 155)]), (74, 80, 102))
+    tail.fill(smooth_shape([(155, 165), (170, 170), (190, 168), (210, 162), (208, 177), (182, 182), (158, 180)]), (44, 47, 58))
+    tail.stroke([(155, 163), (166, 168), (182, 169), (198, 167), (210, 161)], 2.4, (48, 26, 32))
+    for points in ([(160, 182), (147, 177), (158, 190)], [(160, 188), (149, 191), (160, 195)], [(172, 175), (174, 162), (178, 174)], [(188, 172), (192, 160), (194, 171)], [(203, 175), (217, 170), (209, 182)]):
+        tail.fill(points, (244, 214, 40))
+    tail.fill([(156, 178), (172, 171), (194, 169), (208, 176), (210, 186), (196, 189), (174, 189), (158, 196)], (222, 190, 40)).fill([(162, 181), (176, 175), (194, 174), (202, 180), (190, 184), (174, 184), (162, 189)], (250, 244, 226))
+    tail.exact = True
     af = new("arm_far", ["af1", "af2", "chest"])
     af.reach(ellipse(108, 160, 12, 11), shade=0.94)
     af.take(src, ARM_FAR)
@@ -59,9 +71,9 @@ def build_parts(src):
     hn.take(src, LEG_NEAR)
     head = new("head", ["head", "ear_far", "ear_near"])
     head.take(src, HEAD)
-    torso.take_rest(src, [(98, 136), (142, 136), (152, 148), (150, 190), (150, 240), (100, 240), (100, 180)], [af, an, hf, hn, head])
+    torso.take_rest(src, [(98, 136), (142, 136), (152, 148), (159, 160), (159, 196), (150, 198), (150, 237), (100, 237), (100, 180)], [af, an, hf, hn, head])
     tail.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], [af, an, torso, hf, hn, head])
-    return [tail, af, an, torso, hf, hn, head] + rig_lemur.lids(EYES, BLOCK, INK, (92, 96, 124))
+    return [tail, af, an, torso, hf, hn, head] + rig_lemur.lids(EYES, BLOCK, INK, (62, 66, 92))
 
 
 def weigh(part, w):
@@ -138,5 +150,7 @@ def waddle(s, far, high, lean, ground=0.6, flight=0.0):
 
 
 def clips():
-    lying = rig_lemur.fall(body, down=17.0, lean=8.0, trunk=22.0, head=30.0, arms=-42.0, tail=-158.0, curl=-10.0)
-    return rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), waddle(0.36, 50.0, 24.0, 16.0, 0.24, 18.0), lying, droop=-46.0)
+    lying = rig_lemur_lamp.laid(rig_lemur.fall(body, down=16.0, lean=12.0, trunk=34.0, head=38.0, arms=-20.0, tail=-120.0, curl=0.0), [bone[1:] for bone in BONES if bone[0] in TAIL])
+    made = rig_lemur.clips(body, idle(), waddle(0.86, 24.0, 9.0, 3.0), waddle(0.5, 34.0, 13.0, 9.0), waddle(0.36, 50.0, 24.0, 16.0, 0.24, 18.0), lying, droop=-46.0)
+    made.update(rig_lemur_lamp.own(body))
+    return made

@@ -4,6 +4,7 @@ La palla sta davanti: dove lui si alza, si vede il resto delle zampe. Si sforna 
 import numpy as np
 
 import rig_lemur
+import rig_lemur_ball
 from rig_core import Part, cut, ellipse, moved, poly_mask, smooth_shape, step
 from rig_lemur import late
 from rig_moves import cycle, keys, wave
@@ -34,19 +35,19 @@ BONES = [
 LOOSE = [("tip", 0.5, 110.0, 8.0), ("ear_near", 0.4, 150.0, 9.0), ("ear_far", 0.4, 150.0, 9.0), ("bib", 0.5, 110.0, 8.0), ("head", 0.12, 160.0, 13.0)]
 
 TIP = [(0, 144), (34, 144), (38, 154), (35, 166), (33, 185), (34, 207), (22, 216), (0, 216)]
-BALL = [(36, 160), (38, 140), (56, 126), (79, 124), (81, 133), (90, 140), (93, 146), (100, 149), (102, 163), (112, 166), (126, 169), (150, 170), (170, 168), (186, 163), (201, 154), (208, 145), (212, 137), (218, 133), (226, 130), (236, 130), (260, 150), (260, 256), (20, 256), (34, 212), (33, 190)]
+BALL = [(36, 160), (38, 140), (56, 126), (79, 124), (81, 133), (90, 140), (93, 146), (100, 149), (102, 160), (112, 163), (126, 166), (150, 167), (170, 165), (186, 160), (199, 151), (205, 142), (207, 133), (211, 126), (222, 119), (240, 118), (260, 146), (260, 256), (20, 256), (34, 212), (33, 190)]
 HEAD = [(40, 20), (170, 20), (170, 71), (160, 73), (152, 85), (140, 89), (133, 99), (122, 106), (106, 112), (90, 118.5), (82, 127), (60, 127), (40, 100)]
 ARM = [(131, 102), (137, 108), (141, 120), (138, 136), (129, 143), (126, 156), (125, 170), (102, 170), (103, 150), (107, 135), (113, 119), (122, 108)]
 BIB = [(84, 122), (90, 118), (106, 112), (122, 106), (131, 100), (122, 109), (113, 119), (107, 135), (103, 150), (92, 146), (80, 130)]
 
 RIM = smooth_shape([(42, 150), (54, 134), (84, 125), (118, 119), (150, 117), (188, 119), (222, 121), (241, 134), (238, 156), (200, 172), (150, 176), (90, 172)])
-TRUNK = smooth_shape([(98, 116), (118, 92), (146, 74), (168, 76), (214, 116), (212, 142), (188, 180), (150, 192), (114, 184), (96, 160)])
+TRUNK = smooth_shape([(98, 116), (118, 92), (146, 74), (168, 76), (212, 112), (229, 138), (222, 162), (194, 184), (150, 192), (114, 184), (96, 160)])
 
 
 def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     tip = new("tip", ["tip", "ball"])
-    tip.reach(ellipse(42, 184, 16, 19), shade=0.94)
+    tip.fill(ellipse(56, 178, 21, 30), (44, 40, 46))
     tip.take(src, TIP)
     # La coda gli gira anche dietro: da fermo la copre il corpo, ma se lui si china o si alza l'anello resta chiuso
     # e l'attacco della coda (la punta in alto a destra) non rimane mai da solo.
@@ -64,12 +65,14 @@ def build_parts(src):
     arm.reach(ellipse(113, 166, 13, 14), ellipse(128, 106, 11, 11), shade=0.92)
     arm.take(src, ARM, [BALL])
     ball = new("ball", ["ball"])
+    # Anche l'attacco della coda, il pezzetto chiaro dietro la schiena, e' suo: se no si alzerebbe col corpo.
     ball.reach(outlined=False, ink_reach=2.5)
+    ball.exact = True
     ball.take(src, BALL)
     head = new("head", ["head", "ear_near", "ear_far"])
     head.take(src, HEAD)
     trunk.take_rest(src, [(84, 60), (240, 60), (240, 200), (84, 200)], [tip, bib, arm, ball, head])
-    return [tip, back, trunk, bib, arm, ball, head] + rig_lemur.lids(EYES, BLOCK, INK, (104, 94, 112))
+    return [tip, back, trunk, bib, arm, ball, head] + rig_lemur.lids(EYES, BLOCK, INK, (74, 66, 82))
 
 
 def weigh(part, w):
@@ -94,11 +97,17 @@ def weigh(part, w):
         w.put(part.bones[0], np.ones(len(x)))
 
 
+def tilted(degrees):
+    """Di quanto sale la palla quando si inclina: dondola sul suo fondo tondo, senza entrare nella terra."""
+    a = np.radians(degrees)
+    return np.hypot(122.0 * np.sin(a), 46.0 * np.cos(a)) - 46.0
+
+
 def body(s, g):
     """La palla si schiaccia e si allunga, e chi ci sta seduto sale e scende con lei."""
     tall = -0.017 * g["crouch"]
     top = 82.0 * tall
-    t = {"body.y": g["up"] + 0.25 * np.abs(g["lean"]), "body.x": g["ahead"], "body.giro": 0.5 * g["lean"], "ball.lungo": tall, "ball.largo": -0.55 * np.minimum(tall, 0.0) - 0.3 * np.maximum(tall, 0.0),
+    t = {"body.y": g["up"] + tilted(0.5 * g["lean"]), "body.x": g["ahead"], "body.giro": 0.5 * g["lean"], "ball.lungo": tall, "ball.largo": -0.55 * np.minimum(tall, 0.0) - 0.3 * np.maximum(tall, 0.0),
          "tip.x": -52.0 * tall, "tip.y": 60.0 * tall, "tip.giro": late(-0.55 * g["tail"] + 0.9 * g["curl"], 0.03), "tip.lungo": late(0.009 * np.maximum(g["tail"], 0.0), 0.02), "tip.largo": late(0.002 * np.maximum(g["tail"], 0.0), 0.02),
          "hips.y": late(top, 0.02) - 0.25 * g["crouch"], "hips.giro": 0.9 * g["trunk"], "hips.x": late(-0.3 * g["trunk"], 0.02), "chest.giro": late(0.6 * g["trunk"], 0.02), "chest.lungo": -0.006 * g["crouch"],
          "head.giro": late(0.8 * g["head"], 0.02), "arm.giro": late(-1.5 * g["arms"], 0.02), "bib.giro": late(0.8 * g["trunk"], 0.05),
@@ -151,4 +160,5 @@ def clips():
     lying = rig_lemur.fall(body, down=17.0, lean=6.0, trunk=24.0, head=26.0, arms=-6.0, tail=-46.0, curl=10.0)
     made = rig_lemur.clips(body, idle(), bounce(0.62, 12.0, 46.0), bounce(0.44, 18.0, 64.0), bounce(0.33, 40.0, 370.0, 0.06), lying)
     made["sferza"] = slam()
+    made.update(rig_lemur_ball.own(body))
     return made
