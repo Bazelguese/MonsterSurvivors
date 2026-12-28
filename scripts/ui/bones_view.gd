@@ -45,6 +45,12 @@ func setup(rig: RigData, start: float) -> void:
 	add_child(camera)
 
 
+## Corre verso destra, dov'era fermo (la schermata di caricamento).
+func run_right() -> void:
+	body.scale.x = -1.0
+	body.play(StringName(body.data.roles["gallop"] as String))
+
+
 ## Quanto sarà grande il disegno sullo schermo, in pixel.
 func fit(pixels: float) -> void:
 	var wanted: Vector2i = Vector2i.ONE * roundi(pixels * ROOM * FINE)

@@ -4,8 +4,8 @@ extends Node3D
 ## Senza opzioni si gioca: squadra fissa (data/duel/prova_classi.tres, 2, 3 o 4
 ## mostri secondo la classe) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
-## D o Shift schiva, Tab cambia boss, I dà tutti gli stati al boss, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
-## nella schermata della squadra, pulsante o tasto B.
+## D o Shift schiva, Tab cambia boss, I dà tutti gli stati al boss, R ricomincia, Esc torna al titolo. Si apre anche dal gioco:
+## dal titolo, in Modalità (tasto B).
 ## Opzioni (dopo "--"):
 ##   --check         niente partita: i controlli automatici. Nel pannello
 ##                   Output un "[ok]" o "[NO]" per controllo, poi la riga
@@ -51,7 +51,7 @@ const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 ## I boss fra cui si gira con Tab, giocando.
 @export var bosses: Array[BossData] = []
 ## La scena a cui si torna con Esc.
-@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
+@export_file("*.tscn") var exit_scene: String = "res://scenes/title.tscn"
 
 ## Quale squadra (tasto M; 0 = quella di sempre): resta fra un duello e l'altro.
 static var _which_squad: int = 0
@@ -130,10 +130,10 @@ func _ready() -> void:
 	_show_next_boss()
 	# Con la classe scelta nella schermata della squadra (null = quella di riserva), e
 	# tanti mostri quanti ne porta in campo.
-	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
+	var tamer: ClassData = LastPlayed.tamer_class if LastPlayed.tamer_class != null else _duel.config.default_class
 	var chosen: DuelSetup = other_squads[_which_squad - 1] if _which_squad > 0 and _which_squad <= other_squads.size() else class_squad
 	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).with_passives(_which_passive).grown(_duel.config.wide_stats)
-	played.tamer_look = DuelGate.practice_look
+	played.tamer_look = LastPlayed.look
 	_duel.start(played)
 
 
@@ -271,7 +271,7 @@ func _show_next_boss() -> void:
 func _on_exit_requested() -> void:
 	_exits += 1
 	if not _check_mode and not exit_scene.is_empty():
-		get_tree().change_scene_to_file(exit_scene)
+		LoadingScreen.travel(self, exit_scene)
 
 
 func _on_restart_requested() -> void:

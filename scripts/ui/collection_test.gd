@@ -204,7 +204,7 @@ func _screen_checks() -> void:
 	# I comandi di prova.
 	var saved: String = FileAccess.get_file_as_string(_file)
 	await _key(KEY_P)
-	_check(_select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V", "K", "U"] and _says("rifai le domande") and _says("tutti i mostri") and _covered() == "", "fra le prove ci sono K e U, e niente si copre", _covered())
+	_check(_select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["K", "U"] and _says("rifai le domande") and _says("tutti i mostri") and _covered() == "", "P apre i comandi di prova, K e U, e niente si copre", _covered())
 	await _key(KEY_P)
 	await _key(KEY_U)
 	_check(not _says("???") and not _says("di 8"), "U: si vedono tutti")
@@ -260,7 +260,7 @@ func _sandbox_checks() -> void:
 	for folder: String in ["res://scripts/ui/", "res://scripts/zones_spike/", "res://scripts/systems/"]:
 		for path: String in DirAccess.get_files_at(folder):
 			var code: String = FileAccess.get_file_as_string(folder + path) if path.ends_with(".gd") else ""
-			var opens: bool = code.contains("change_scene_to_file") or code.contains("load(SOLO)")
+			var opens: bool = code.contains("change_scene_to_file") or code.contains("LoadingScreen.travel") or code.contains("load(SOLO)")
 			if opens and code.contains("\"%s\"" % SOLO) and not code.contains("CollectionSandbox.enter()"):
 				careless.append(path)
 	_check(careless.is_empty(), "nessuna prova tocca la collezione vera", ", ".join(careless))

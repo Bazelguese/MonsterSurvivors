@@ -108,8 +108,10 @@ func _loving_round() -> void:
 	_check("la prima domanda", _state.text == "Ami qualcuno in questo mondo?" and _state.count() == 2, _state.text)
 	_check_fits("la prima domanda")
 	_check("prima di scegliere il domatore non ha nessuna sciarpa", _bare() == 1.0)
+	# Dove porta davvero lo guarda test_start_scene: qui la scena deve restare.
+	_select.title_scene = ""
 	await _key(KEY_ESCAPE)
-	_check("Esc non fa niente", _questions.is_open() and _state.beat == QuestionsState.Beat.ASKING)
+	_check("Esc, senza un titolo, non fa niente", _questions.is_open() and _state.beat == QuestionsState.Beat.ASKING)
 	await _answer(0)
 	await _until_asking()
 	_check("alla prima domanda c'è il vento, e le due note d'arpa salgono", _sounds.held_db(_own.wind_low) > -12.0 and _notes_heard().slice(0, 2) == [62, 69], str(_notes_heard()))

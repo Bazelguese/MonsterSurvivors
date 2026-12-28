@@ -1,47 +1,34 @@
 class_name WardrobeScreen
 extends Control
-## Il guardaroba del domatore (docs/superpowers/specs/2026-12-26-set-domatore-design.md, passo V5), aperto dalla
-## scelta della squadra, nello stile delle altre schermate: a sinistra il poster col domatore che gira vestito
-## così, a destra un set per casella. Si cambia tutto insieme o un pezzo per volta (le linguette, Q ed E); il mouse
-## su una casella la fa provare, il clic la mette. I tasti glieli passa la schermata della squadra (take).
+## Il guardaroba del domatore, aperto dalla scelta della squadra: tiene cosa indossa, tasti e mouse, e riempie
+## WardrobeBoard che disegna. Si cambia tutto insieme o un pezzo per volta (W / S), il set con A / D; il mouse su
+## un ritratto lo fa provare, il clic lo mette. I tasti glieli passa la schermata della squadra (take).
 ## Gira a tempo reale.
 
 signal look_changed(look: TamerLook)
 signal closed
 signal choice_changed(added: bool)
 
-const TABS: PackedStringArray = ["Set intero", "Testa", "Mani", "Vestito"]
-const PART_NAMES: PackedStringArray = ["testa", "mani", "vestito"]
-const TAB_COLOR: Color = Color(0.93, 0.62, 0.22)
-const BACK_COLOR: Color = Color(0.04, 0.045, 0.08, 1.0)
-const COLUMNS: int = 3
-const TILE_SIZE: Vector2 = Vector2(328.0, 112.0)
-const TILE_GAP: Vector2 = Vector2(8.0, 16.0)
-const TILES_TOP: float = 292.0
-const TAB_SIZE: Vector2 = Vector2(214.0, 46.0)
-const TABS_TOP: float = 218.0
-const EDGE_MARGIN: float = 26.0
-const FOOT_TOP: float = 956.0
-const FIGURE: Rect2 = Rect2(-905.0, 4.0, 640.0, 640.0)
+const KEYS_AT: Vector2 = Vector2(40.0, 1000.0)
+const KEYS_GAP: float = 14.0
+const MIXED: String = "Mescolato"
 
 var _wardrobe: TamerWardrobeData
 var _class: ClassData
 var _look: TamerLook = TamerLook.new()
-## Quello che si sta provando col mouse (null = niente).
+## Quello che si sta provando col mouse (null = niente), e su quale set sta il mouse.
 var _tried: TamerLook
-## I set delle caselle; il primo è null, gli abiti della classe.
-var _choices: Array[TamerSetData] = [null]
-var _tab: int = 0
-var _cursor: int = 0
 var _hover: int = -1
+## I set della fila; il primo è null, gli abiti della classe.
+var _choices: Array[TamerSetData] = [null]
+## La lama: 0 = tutto, poi un pezzo.
+var _row: int = 0
+var _cursor: int = 0
 
-var _poster: ChoicePoster
-var _header: ChoiceHeader
+var _board: WardrobeBoard = WardrobeBoard.new()
 var _view: TamerView
-var _tabs: Array[ChoiceTile] = []
-var _tiles: Array[ChoiceTile] = []
-var _random: ChoiceMini
-var _done: ChoiceButton
+var _random: ChoiceKey = ChoiceKey.new()
+var _done: ChoiceKey = ChoiceKey.new()
 
 
 func setup(wardrobe: TamerWardrobeData) -> void:
@@ -54,45 +41,22 @@ func setup(wardrobe: TamerWardrobeData) -> void:
 
 
 func _ready() -> void:
-	var back: ColorRect = _sheet(ColorRect.new())
-	back.color = BACK_COLOR
-	_poster = ChoicePoster.new()
-	_poster.fade_bottom = false
-	_poster.detail_height = 150.0
-	_poster.picture_place = FIGURE
-	_sheet(_poster)
 	_view = TamerView.new()
 	add_child(_view)
-	_header = _sheet(ChoiceHeader.new())
-	for k: int in TABS.size():
-		var tab: ChoiceTile = ChoiceTile.new()
-		tab.setup(TAB_SIZE, "", TABS[k], "", TAB_COLOR)
-		tab.pressed.connect(_pick_tab.bind(k))
-		add_child(tab)
-		_tabs.append(tab)
-	for k: int in _choices.size():
-		var tile: ChoiceTile = ChoiceTile.new()
-		tile.pressed.connect(_pick.bind(k))
-		tile.mouse_entered.connect(_try.bind(k))
-		tile.mouse_exited.connect(_untry.bind(k))
-		add_child(tile)
-		_tiles.append(tile)
-	_random = ChoiceMini.new()
-	_random.setup("N", "A caso")
+	add_child(_board)
+	_board.pointed.connect(_try)
+	_board.picked.connect(_pick)
+	_board.row_picked.connect(_pick_row)
+	_board.mouse_exited.connect(_try.bind(-1))
+	_random.setup("N", "a caso")
 	_random.pressed.connect(_shuffle)
-	add_child(_random)
-	_done = ChoiceButton.new()
-	_done.setup("Invio", "Va bene così", "torna alla squadra", Color(1.0, 0.8, 0.3))
+	_done.setup("Invio", "va bene così")
 	_done.pressed.connect(close)
-	add_child(_done)
-	resized.connect(_place)
-	_place()
-
-
-func _sheet(sheet: Control) -> Control:
-	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(sheet)
-	return sheet
+	for key: ChoiceKey in [_random, _done] as Array[ChoiceKey]:
+		add_child(key)
+		key.mouse_entered.connect(_try.bind(-1))
+	_random.position = Vector2(1880.0 - _done.size.x - KEYS_GAP - _random.size.x, KEYS_AT.y)
+	_done.position = Vector2(1880.0 - _done.size.x, KEYS_AT.y)
 
 
 ## Si apre con quello che indossa adesso, sopra gli abiti di questa classe.
@@ -101,8 +65,8 @@ func open(look: TamerLook, tamer_class: ClassData) -> void:
 	_class = tamer_class
 	_tried = null
 	_hover = -1
+	_row = 0
 	visible = true
-	_dress_tiles()
 	_find_cursor()
 	_refresh(true)
 
@@ -125,18 +89,14 @@ func take(event: InputEvent) -> void:
 		close()
 	elif event.is_action_pressed(&"wardrobe_random"):
 		_shuffle()
-	elif event.is_action_pressed(&"focus_technique_1"):
-		_pick_tab(posmod(_tab - 1, TABS.size()))
-	elif event.is_action_pressed(&"focus_technique_2"):
-		_pick_tab(posmod(_tab + 1, TABS.size()))
-	elif event.is_action_pressed(&"move_left", true):
-		_step(-1)
-	elif event.is_action_pressed(&"move_right", true):
-		_step(1)
-	elif event.is_action_pressed(&"move_up", true):
-		_step(-COLUMNS)
-	elif event.is_action_pressed(&"move_down", true):
-		_step(COLUMNS)
+	elif event.is_action_pressed(&"move_up", true) or event.is_action_pressed(&"ui_up", true):
+		_pick_row(posmod(_row - 1, WardrobeBoard.ROWS.size()))
+	elif event.is_action_pressed(&"move_down", true) or event.is_action_pressed(&"ui_down", true):
+		_pick_row(posmod(_row + 1, WardrobeBoard.ROWS.size()))
+	elif event.is_action_pressed(&"move_left", true) or event.is_action_pressed(&"ui_left", true):
+		_pick(posmod(_cursor - 1, _choices.size()))
+	elif event.is_action_pressed(&"move_right", true) or event.is_action_pressed(&"ui_right", true):
+		_pick(posmod(_cursor + 1, _choices.size()))
 
 
 ## Per le prove.
@@ -144,37 +104,24 @@ func look() -> TamerLook:
 	return _look
 
 
-func tiles() -> Array[ChoiceTile]:
-	return _tiles
-
-
-func tabs() -> Array[ChoiceTile]:
-	return _tabs
-
-
-func poster() -> ChoicePoster:
-	return _poster
+func board() -> WardrobeBoard:
+	return _board
 
 
 func view() -> TamerView:
 	return _view
 
 
-func buttons() -> Array[Control]:
+func keys() -> Array[ChoiceKey]:
 	return [_random, _done]
 
 
-func _step(by: int) -> void:
-	var to: int = _cursor + by
-	# In fondo a una colonna più corta ci si ferma, di lato si va in giro.
-	if absi(by) == 1:
-		to = posmod(to, _choices.size())
-	if to >= 0 and to < _choices.size():
-		_pick(to)
+func choices() -> Array[TamerSetData]:
+	return _choices
 
 
-func _pick_tab(tab: int) -> void:
-	_tab = tab
+func _pick_row(row: int) -> void:
+	_row = row
 	_tried = null
 	choice_changed.emit(true)
 	_find_cursor()
@@ -191,9 +138,10 @@ func _pick(index: int) -> void:
 
 
 func _shuffle() -> void:
-	_look = TamerLook.new()
-	for slot: int in PART_NAMES.size():
-		_look.put(slot, _choices.pick_random())
+	var mixed: TamerLook = _look.copy()
+	for slot: int in mixed.sets.size():
+		mixed.put(slot, _choices.pick_random())
+	_look = mixed
 	_tried = null
 	choice_changed.emit(true)
 	look_changed.emit(_look)
@@ -201,87 +149,53 @@ func _shuffle() -> void:
 	_refresh()
 
 
-# Il mouse su una casella: si vede addosso, finché ci resta.
+# Il mouse su un ritratto: si vede addosso finché ci resta (-1 = su nessuno).
 func _try(index: int) -> void:
+	if index == _hover:
+		return
 	_hover = index
-	_tried = _with(index)
+	_tried = _with(index) if index >= 0 else null
 	_refresh()
 
 
-func _untry(index: int) -> void:
-	if _hover == index:
-		_hover = -1
-		_tried = null
-		_refresh()
-
-
-# Quello che indosserebbe scegliendo questa casella.
+# Quello che indosserebbe scegliendo questo set.
 func _with(index: int) -> TamerLook:
 	var out: TamerLook = _look.copy()
-	if _tab == 0:
+	if _row == 0:
 		out.put_all(_choices[index])
 	else:
-		out.put(_tab - 1, _choices[index])
+		out.put(_row - 1, _choices[index])
 	return out
 
 
 # Il cursore parte da quello che c'è addosso.
 func _find_cursor() -> void:
-	_cursor = _choices.find(_look.sets[maxi(_tab - 1, 0)])
-
-
-func _dress_tiles() -> void:
-	for k: int in _tiles.size():
-		var one: TamerSetData = _choices[k] if _choices[k] != null else _own()
-		_tiles[k].setup(TILE_SIZE, "", one.title if k > 0 else "Di classe", "" if k > 0 else _class_name(), one.color, one.face)
+	_cursor = _choices.find(_look.sets[maxi(_row - 1, 0)])
 
 
 func _own() -> TamerSetData:
 	return _class.tamer_set if _class != null else _wardrobe.sets[0]
 
 
-func _class_name() -> String:
-	return _class.display_name if _class != null else ""
+func _named(one: TamerSetData) -> String:
+	return one.title if one != null else "Di classe"
 
 
 func _refresh(restart: bool = false) -> void:
-	for k: int in _tabs.size():
-		_tabs[k].set_chosen(k == _tab)
-	for k: int in _tiles.size():
-		var parts: PackedStringArray = PackedStringArray()
-		for slot: int in PART_NAMES.size():
-			if _look.sets[slot] == _choices[k]:
-				parts.append(PART_NAMES[slot])
-		var worn: bool = parts.size() == PART_NAMES.size() if _tab == 0 else _look.sets[_tab - 1] == _choices[k]
-		_tiles[k].set_chosen(worn, "✓" if parts.size() == PART_NAMES.size() else " + ".join(parts))
-	_header.announce("Guardaroba", "WASD o il mouse: cosa mette · Q / E tutto o un pezzo · N a caso", restart, SquadSelect.HEADER_SIZE)
-	_show_poster(restart)
-
-
-func _show_poster(restart: bool) -> void:
-	var shown: TamerLook = _tried if _tried != null else _look
-	_view.show_look(shown, _class)
-	# Un pezzo per volta: il poster parla di quello che si sta scegliendo.
-	var leading: TamerSetData = shown.sets[maxi(_tab - 1, 0)]
-	var one: TamerSetData = leading if leading != null else _own()
-	var title: String = "Mescolato" if not shown.is_whole() else one.title if leading != null else "Di classe"
-	var info: PackedStringArray = PackedStringArray()
-	if not shown.is_whole():
-		for slot: int in PART_NAMES.size():
-			info.append("%s: %s" % [PART_NAMES[slot], shown.sets[slot].title if shown.sets[slot] != null else "di classe"])
-	_poster.show_choice(one.color.darkened(0.25), _view.get_texture(), PackedColorArray(), title, " · ".join(info) if not info.is_empty() else _class_name(), one.phrase, restart)
-
-
-func _place() -> void:
-	for k: int in _tabs.size():
-		_tabs[k].position = Vector2(_left_at(TABS_TOP + TAB_SIZE.y) + k * (TAB_SIZE.x + 8.0), TABS_TOP)
-	for k: int in _tiles.size():
-		@warning_ignore("integer_division")
-		var top: float = TILES_TOP + (k / COLUMNS) * (TILE_SIZE.y + TILE_GAP.y)
-		_tiles[k].position = Vector2(_left_at(top + TILE_SIZE.y) + (k % COLUMNS) * (TILE_SIZE.x + TILE_GAP.x), top)
-	_random.position = Vector2(_left_at(FOOT_TOP + 71.0), FOOT_TOP + 25.0)
-	_done.position = Vector2(size.x * 0.5 + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, FOOT_TOP)
-
-
-func _left_at(bottom: float) -> float:
-	return ChoicePoster.edge_at(size.x, bottom) + EDGE_MARGIN
+	var worn: TamerLook = _tried if _tried != null else _look
+	var index: int = _hover if _tried != null else _cursor
+	_view.show_big(worn, _class)
+	var shown: WardrobeBoard.Look = WardrobeBoard.Look.new()
+	for one: TamerSetData in _choices:
+		var dressed: TamerSetData = one if one != null else _own()
+		shown.faces.append(dressed.face)
+		shown.tones.append(Enamel.tinted(dressed.color))
+	shown.role = _class.display_name if _class != null else ""
+	shown.row = _row
+	shown.names[0] = _named(worn.sets[0]) if worn.is_whole() else MIXED
+	shown.from[0] = _choices.find(worn.sets[0]) if worn.is_whole() else -1
+	for slot: int in worn.sets.size():
+		shown.names[slot + 1] = _named(worn.sets[slot])
+		shown.from[slot + 1] = _choices.find(worn.sets[slot])
+	shown.phrase = (_choices[index] if _choices[index] != null else _own()).phrase
+	_board.fill(shown, index, _view.get_texture(), restart)
