@@ -1,8 +1,8 @@
 class_name SilhouetteKey
 extends Node
 ## Tasto di debug (F11) della partita nel canyon: spegne e riaccende le sagome di domatore e
-## mostri coperti dalla mappa. Serve a misurare quanto costano: la copia della profondità che
-## chiedono alla scheda video c'è finché un alleato ha la sagoma addosso, coperto o no.
+## mostri coperti dalla mappa. Serve a misurare quanto costano: un secondo disegno di ogni
+## figura, che la scheda video scarta subito dove non è coperta.
 
 ## Le sagome sono state accese (vero) o spente.
 signal silhouettes_toggled(shown: bool)

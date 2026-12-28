@@ -5266,7 +5266,7 @@ func _apply_sprite(i: int) -> void:
 
 # Dove terreno o rocce coprono un mostro, il suo corpo si vede come sagoma chiara: solo il
 # corpo, non ciò che gli è attaccato. Si rifà a ogni disegno nuovo; lo stesso corpo tiene
-# la sua sagoma. Senza map_look, su una mappa senza tetto o spente col tasto, non c'è.
+# la sua sagoma. Senza map_look, su una mappa senza le quote del terreno o spente col tasto, non c'è.
 func _apply_silhouette(body: GeometryInstance3D, texture: Texture2D) -> void:
 	var silhouette: ShaderMaterial = body.material_overlay as ShaderMaterial
 	if silhouette == null and _silhouettes_shown:
