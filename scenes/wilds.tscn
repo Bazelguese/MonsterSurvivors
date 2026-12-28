@@ -22,7 +22,10 @@
 [ext_resource type="Material" path="res://data/wilds/water.tres" id="water"]
 [ext_resource type="Material" path="res://data/wilds/fall.tres" id="fall"]
 [ext_resource type="Material" path="res://data/wilds/sky.tres" id="sky"]
-[ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="monster_data"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="furetto"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="talpa"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="tasso"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="nature"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="lightning"]
 [ext_resource type="Resource" path="res://data/config/free_camera_wilds.tres" id="free_camera"]
@@ -46,7 +49,7 @@ script = ExtResource("visit")
 config = ExtResource("config")
 data = ExtResource("data")
 shape = ExtResource("shape")
-roster = ExtResource("roster")
+team = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtResource("talpa"), ExtResource("tasso")])
 name_tones = Array[ExtResource("type")]([ExtResource("lightning"), ExtResource("nature")])
 
 [node name="Arena" parent="." instance=ExtResource("arena")]

@@ -38,6 +38,7 @@ var _outside: int = 0
 var _buried: int = 0
 var _lowest: float = INF
 var _hidden: int = 0
+var _behind: float = 0.0
 var _watched: int = 0
 var _gated: float = INF
 # Quante volte si è finiti dritti contro qualcosa.
@@ -77,6 +78,7 @@ func _travel() -> void:
 	await _frames(60)
 	_check("con 1 si sale in sella", _ride.mounted() == 0 and not str(_wilds.told()).contains("sali in sella"))
 	var started: int = Engine.get_process_frames()
+	_behind = 0.0
 	for spot: Vector2 in TRIP:
 		await _go(spot)
 		if spot == TRIP[3]:
@@ -118,7 +120,7 @@ func _travel() -> void:
 	_check("tornandoci si riapre, e camminando si chiude", again and not _lookout.is_open())
 	_tell_watch("in tutto il viaggio")
 	_check("poche volte dritti contro un tronco", _bumps <= 6, "%d" % _bumps)
-	await _check_followers()
+	_check_followers()
 
 
 func _borders() -> void:
@@ -138,10 +140,7 @@ func _borders() -> void:
 
 
 func _check_followers() -> void:
-	var farthest: float = 0.0
-	for at: Vector2 in ($Wilds/Squad as Squad)._world_positions:
-		farthest = maxf(farthest, at.distance_to(_place()))
-	_check("i mostri stanno col domatore", farthest < 16.0, "il più lontano a %.0f" % farthest)
+	_check("in tutto il viaggio nessun mostro resta indietro", _behind < 14.0, "il più lontano a %.0f" % _behind)
 
 
 func _tell_watch(when: String) -> void:
@@ -164,6 +163,8 @@ func _process(_delta: float) -> void:
 	if above < 0.3:
 		_buried += 1
 	_watched += 1
+	for at: Vector2 in ($Wilds/Squad as Squad)._world_positions:
+		_behind = maxf(_behind, at.distance_to(_place()))
 	# La terra in mezzo fra l'occhio e il petto di chi si guarda.
 	var chest: Vector3 = _tamer.global_position + Vector3(0.0, 1.3, 0.0)
 	for k: int in range(1, 12):

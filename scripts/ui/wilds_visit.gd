@@ -15,7 +15,6 @@ signal level_wanted(sound: SoundData, level: float)
 enum Region { COAST, WOODS }
 
 const LANDS: Texture2D = preload("res://art/wilds/lands.png")
-const TEAM: int = 3
 ## Da quanto dentro una regione se ne legge il nome.
 const INSIDE: float = 0.6
 const GOLD: Color = Color(1.0, 0.82, 0.29)
@@ -23,7 +22,8 @@ const GOLD: Color = Color(1.0, 0.82, 0.29)
 @export var config: WildsConfig
 @export var data: WildsLandData
 @export var shape: MapShape
-@export var roster: RosterData
+## Chi viene: tre che al galoppo tengono il passo (chi segue a balzi, come la medusa, resta indietro).
+@export var team: Array[MonsterData] = []
 @export var name_tones: Array[TypeData] = []
 @export_file("*.tscn") var exit_scene: String = "res://scenes/title.tscn"
 
@@ -64,11 +64,11 @@ func _exit_tree() -> void:
 
 
 func _start() -> void:
-	# Gli abiti dell'ultima partita; i mostri sono i primi tre del roster.
+	# Gli abiti dell'ultima partita.
 	if LastPlayed.tamer_class != null:
 		_tamer.on_look_chosen(LastPlayed.look if LastPlayed.look != null else TamerLook.new())
 		_tamer.on_class_chosen(LastPlayed.tamer_class)
-	squad_ready.emit(roster.monsters.slice(0, TEAM))
+	squad_ready.emit(team)
 	_look.on_choosing_changed(false)
 
 
