@@ -351,10 +351,13 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var corrupted_dealt_multiplier: float = 1.0
 
 
-## Quanto più forte colpisce i mostri di una squadra di tanti.
+## Quanto più forte colpisce i mostri di una squadra di tanti. Il numero di chi è solo vale se
+## è solo in tutto: con qualcuno in riserva è quello di due.
 func monster_hit(squad: int, reserve: int = 0) -> float:
 	if monster_hit_by_squad.is_empty():
 		return 1.0
+	if reserve > 0:
+		squad = maxi(squad, 2)
 	var more: float = 0.0 if reserve_hit_by_squad.is_empty() else reserve_hit_by_squad[clampi(squad, 1, reserve_hit_by_squad.size()) - 1]
 	return (1.0 + more * reserve) * monster_hit_by_squad[clampi(squad, 1, monster_hit_by_squad.size()) - 1]
 

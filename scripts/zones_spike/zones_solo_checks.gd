@@ -2,15 +2,17 @@ extends Node
 ## I controlli della prova "partire da soli" (docs/superpowers/plans/2026-12-27-collezione-q1-partire-da-soli.md):
 ## la creatura vicino alla partenza, dal sorteggio al patto. Gira in scenes/moor_solo.tscn.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
-## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
+## A pezzi, da lanciare insieme: --only=draw|choice|prints|signs|lair|meet|leave. Con --shots=<cartella> [--hour=1|2 --code=XXXXXX] e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 98
+const EXPECTED: int = 109
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _horde: ZonesHorde = $Main/Horde
 @onready var _first: ZonesFirst = $Main/ZonesFirst
 @onready var _hud: ZonesFirstHud = $Main/ZonesFirstHud
+@onready var _lair_screen: ZonesLairScreen = $Main/ZonesLairScreen
+@onready var _errands: ZonesErrands = $Main/ZonesErrands
 @onready var _view: ZonesTracksView = $Main/ZonesTracksView
 @onready var _draw: ZonesDraw = $Main/ZonesDraw
 @onready var _squad: Squad = $Main/Squad
@@ -82,7 +84,7 @@ func _run() -> void:
 	for wire: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired]:
 		for link: Dictionary in wire.get_connections():
 			wire.disconnect(link["callable"])
-	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "prints": _print_checks, "signs": _sign_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
+	var groups: Dictionary[String, Callable] = {"draw": _draw_checks, "choice": _choice_checks, "prints": _print_checks, "signs": _sign_checks, "lair": _lair_checks, "meet": _meet_and_pact, "leave": _decline_and_leave}
 	for group: String in groups:
 		if _only.is_empty() or _only == group:
 			await groups[group].call()
@@ -94,6 +96,25 @@ func _run() -> void:
 	print("DA SOLI, LA PRIMA CREATURA: %d controlli, %d sbagliati" % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
+
+
+# --- Davanti alla tana --------------------------------------------------------------------------
+
+const ALONE: String = "Hai un mostro solo: nel duello, se va a terra è finita."
+
+
+# Quello che c'è scritto sotto una delle due strade.
+func _lair_words(way: int = 0) -> String:
+	return " ".join(_lair_screen.board()._ways[way].lines.map(func(line: Array) -> String: return line[0]))
+
+
+func _lair_checks() -> void:
+	_lair_screen.on_confirm_offered(1.0, 1.0, 4, 2, 2)
+	await _seconds(1.0)
+	_check("da solo la conferma della tana avvisa", _lair_words().contains(ALONE) and not _lair_words(1).contains(ALONE), _lair_words())
+	_check("e dice ancora quello che si lascia indietro", (_lair_screen.facts()[0] as ChoiceFacts).sentence.begins_with("Lasci indietro 4 roccaforti"))
+	_lair_screen._pick(1)
+	await _frames(3)
 
 
 func _meet_and_pact() -> void:
@@ -216,6 +237,8 @@ func _choice_checks() -> void:
 	await _seconds(1.0)
 	_check("all'inizio sono tre, tutte da scegliere", _first.tracks().size() == 3 and _first.chosen() == -1 and _first.tracks().all(func(one: ZonesFirst.Track) -> bool: return one.state == ZonesFirst.State.WAITING))
 	_check("e tutte sul radar", _first.tracks().all(func(one: ZonesFirst.Track) -> bool: return _radar.has(one.at)))
+	await _seconds(20.0)
+	_check("gli élite vaganti aspettano al loro posto", not _roamers().is_empty() and _roamed(_homes()) == 0.0, "%.1f" % _roamed(_homes()))
 	# In mezzo a due.
 	var pair: Vector2i = _nearest_pair()
 	var a: ZonesFirst.Track = _first.tracks()[pair.x]
@@ -287,6 +310,12 @@ func _choice_checks() -> void:
 	_horde.config.capacity = room
 	await _until(func() -> bool: return _creature() >= 0)
 	_check("con l'orda piena aspetta il suo turno, poi compare", held and _creature() >= 0)
+	await _again()
+	# Chi va a cercare un élite vagante lo trova lo stesso.
+	var roamer: int = _roamers()[0]
+	await _put(_config.errands[roamer].at + Vector2(14.0, 0.0))
+	await _seconds(3.0)
+	_check("un élite vagante a cui si va vicino è in campo, e se ne accorge", _errands._tasks[roamer].is_out and _errands._tasks[roamer].is_alerted)
 	await _again()
 
 
@@ -494,12 +523,13 @@ func _pact_checks() -> void:
 	_check("senza un conto alla rovescia", signs == [EliteBars.DEFEATED_WORD], str(signs))
 	_check("aspetta anche se ci si allontana", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1 and _hud.points(_k) and _radar.has(down), str(_mine().state))
 	_check("dopo un po' da lontano resta solo la freccia", not _reads("%s è a terra" % _mine().kind.monster.name_at(0)), _titles())
+	await _until(func() -> bool: return _pact._bodies.has(_mine().elite))
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	await _key(KEY_E)
 	await _frames(25)
 	_check("E apre il patto", _pact.is_open() and _time.sim_speed == 0.0, _pact_screen.shown_page())
-	_check("e dice che entra in campo", _pact_screen.poster().shown_info().contains("entra in campo") and _pact_screen.poster().shown_detail().ends_with(PactScreen.FIELD_TEXT), _pact_screen.poster().shown_info())
+	_check("e dice che entra in campo", _pact_screen.board().shown_info().contains("entra in campo") and _pact_screen.board().shown_info().contains(PactScreen.FIELD_TEXT), _pact_screen.board().shown_info())
 	_pact_screen._pick(0)
 	await _frames(3)
 	_check("con un posto libero non si lascia nessuno", _pact._step in [PactSystem.Step.MOVES, PactSystem.Step.CLOSED], _pact_screen.shown_page())
@@ -508,6 +538,11 @@ func _pact_checks() -> void:
 	await _frames(5)
 	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _mine().kind.monster and _field.has(1), str(_squad.monsters.size()))
 	_check("e non la si cerca più", _mine().state == ZonesFirst.State.TAKEN and not _hud.points(_k) and not _radar.has(down))
+	_lair_screen.on_confirm_offered(1.0, 1.0, 5, 1, 1)
+	_check("in due la conferma della tana non avvisa più", not _lair_words().contains(ALONE), _lair_words())
+	await _seconds(1.0)
+	_lair_screen._pick(1)
+	await _frames(3)
 	var kept_name: String = "%s è con te per sempre" % _mine().kind.monster.name_at(0)
 	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_mine().kind.monster], _titles())
 	await _seconds(2.0)
@@ -518,6 +553,7 @@ func _pact_checks() -> void:
 	await _frames(3)
 	_check("un secondo patto con la stessa linea non annuncia niente", ($Main/StoryKeeper as StoryKeeper).story().kept.size() == 1)
 	_check("la prima roccaforte non cambia niente per chi l'ha presa", _mine().state == ZonesFirst.State.TAKEN)
+	await _check_roaming("presa la prima creatura, gli élite vaganti camminano", true)
 
 
 func _decline_checks() -> void:
@@ -526,6 +562,7 @@ func _decline_checks() -> void:
 	await _until(func() -> bool: return _creature() >= 0)
 	_wound(1000.0)
 	await _frames(5)
+	await _until(func() -> bool: return _pact._bodies.has(_mine().elite))
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	await _key(KEY_E)
@@ -536,15 +573,18 @@ func _decline_checks() -> void:
 	await _put(_mine().at + Vector2(6.0, 0.0))
 	await _seconds(_draw.solo.creature_leaves + 1.0)
 	_check("poi se ne va, e lo si legge", _mine().state == ZonesFirst.State.GONE and _pact._kinds.is_empty() and _reads("La creatura se n'è andata") and not _hud.points(_k), _titles())
+	await _check_roaming("andata via lei, gli élite vaganti camminano", true)
 
 
 func _leave_checks() -> void:
 	# Mai vista.
 	await _again()
 	await _put(_config.start)
+	await _check_roaming("con una creatura che aspetta gli élite vaganti stanno fermi", false)
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _frames(3)
 	_check("caduta la prima roccaforte, quelle mai cercate non ci sono più", _first.tracks().all(func(one: ZonesFirst.Track) -> bool: return one.state == ZonesFirst.State.GONE) and not _hud.points(_k))
+	await _check_roaming("caduta la prima roccaforte gli élite vaganti camminano", true)
 	# In campo.
 	await _again()
 	await _put(_mine().at + Vector2(12.0, 0.0))
@@ -565,6 +605,8 @@ func _leave_checks() -> void:
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _seconds(10.0)
 	_check("a terra aspetta anche dopo la roccaforte", _mine().state == ZonesFirst.State.DOWN and _pact._kinds.size() == 1)
+	await _check_roaming("ma gli élite vaganti non aspettano più lei", true)
+	await _until(func() -> bool: return _pact._bodies.has(_mine().elite))
 	await _put(_body())
 	await _until(func() -> bool: return _pact.prompt_id() >= 0)
 	_check("e il patto si può ancora fare", _pact.prompt_id() >= 0)
@@ -611,7 +653,41 @@ func _leave_checks() -> void:
 	_wound(1000.0)
 	await _frames(5)
 	_check("finita la partita con lei in campo, niente errori e niente scritte", _errors.count == before and _first.tracks().is_empty() and not _hud.points(_k), str(_errors.count - before))
+	_check("e gli élite vaganti non sono più trattenuti", not _errands._roamers_held)
 	_check("nessuna roccaforte è stata liberata davvero", ($Main/ZonesWar as ZonesWar)._freed.count(1) == 0)
+
+
+# Gli élite vaganti non ancora battuti.
+func _roamers() -> Array[int]:
+	var found: Array[int] = []
+	for n: int in _config.errands.size():
+		if _config.errands[n].kind == ZonesErrandData.Kind.ELITE and not _errands.is_done(n):
+			found.append(n)
+	return found
+
+
+func _homes() -> PackedVector2Array:
+	var homes: PackedVector2Array = PackedVector2Array()
+	for n: int in _roamers():
+		homes.append(_config.errands[n].at)
+	return homes
+
+
+# Quanta strada ha fatto da lì quello che ne ha fatta di più.
+func _roamed(from: PackedVector2Array) -> float:
+	var most: float = 0.0
+	for n: int in from.size():
+		most = maxf(most, _errands._tasks[_roamers()[n]].center.distance_to(from[n]))
+	return most
+
+
+func _check_roaming(what: String, walks: bool) -> void:
+	var from: PackedVector2Array = PackedVector2Array()
+	for n: int in _roamers():
+		from.append(_errands._tasks[n].center)
+	await _seconds(5.0)
+	var way: float = _roamed(from)
+	_check(what, not from.is_empty() and (way > 5.0 if walks else way == 0.0), "%.1f" % way)
 
 
 # Una partita nuova, con la stessa mappa: le creature di nuovo al loro posto, e se ne segue un'altra.
@@ -631,6 +707,11 @@ func _again() -> void:
 func _photograph() -> void:
 	if _hour > 0:
 		($Main/ZonesDay as ZonesDay)._ahead = _config.hours[_hour].from + _config.hour_seconds
+	if _only == "lair":
+		_lair_screen.on_confirm_offered(1.0, 1.0, 4, 2, 2)
+		await _seconds(1.5)
+		await _shot("0_tana")
+		return
 	# Di una delle tre si sa già il nome.
 	_first.on_collection_told([_squad.monsters[0], _first.tracks()[0].kind.monster], null, null)
 	await _put(_config.start)
@@ -651,6 +732,7 @@ func _photograph() -> void:
 	await _shot("3_scelta")
 	_wound(1000.0)
 	await _seconds(1.0)
+	await _until(func() -> bool: return _pact._bodies.has(_mine().elite))
 	await _put(_body() + Vector2(1.0, 1.0))
 	await _frames(30)
 	await _shot("4_a_terra")

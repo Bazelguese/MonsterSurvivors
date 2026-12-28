@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><script src=kit.js></script><script src=parts.js></script><script src=parts2.js></script><script src=parts3.js></script><script>
+start(()=>{bg('f',.05);const D=mix(V.fire,K,.45);
+stro(740,1220,300,58,D,23,1,{a:-.07});Y('E',764,324,42,WH,'Kne');Y('Blaze Trail',820,320,48,WH,'Kne','left',{r:-.07});
+stro(740,1220,556,58,D,27,1,{a:.05});Y('R',764,574,42,WH,'Kne');Y('Flame Lance',820,580,48,WH,'Kne','left',{r:.05});
+stro(690,1420,440,118,V.fire,31,1);Y('Q',726,466,64,YE,'Kne','left',{sh:4});Y('Riposte',806,476,98,WH,'Kne','left',{sh:5});blot(1330,440,44,CY,6);Y('25',1330,458,50,K,'Kne','center');
+stro(760,1440,668,96,K,41,0);Y('danno 10  scatto  brucia  ricarica 10 s',776,662,34,WH,'Kne');Y('Spalla: ingrandisce la mossa dopo',776,702,32,YE,'Kne');
+stro(320,640,240,84,V.fire,51,1,{a:-.03});Y('Scintillo',340,264,66,WH,'Kne','left',{sh:3});
+[['Transfix','water','14 presi'],['Riposte','fire','mira!'],['','','']].forEach(([t,e,s],i)=>{const y=92+i*96;stro(1440,1920,y,68,e?V[e]:K,61+i,e?1:0);blot(1430,y,34,e?WH:'#4a4353',i+2);Y(i+1+'',1430,y+18,50,K,'Kne','center');if(t){Y(t,1484,y+20,52,WH,'Kne','left',{sh:3});Y(s,1896,y+14,30,WH,'Kne','right',{sh:3})}});
+hudE({face:'hat',life:.96,foc:.75,sq:S3,res:[0,0],xp:.1});stro(1590,1900,1010,64,K,71,0);Y('spazio',1610,1026,46,YE,'Kne');Y('lancia',1764,1026,46,WH,'Kne')},{f:'1_lista_pulita.jpg'})</script>

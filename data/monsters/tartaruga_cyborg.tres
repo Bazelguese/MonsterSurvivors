@@ -132,6 +132,7 @@ goal_text = "nemici presi dalle tagliole"
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(0, 80, 132, 122)
 display_name = "Ferruga"
 sprite = ExtResource("6")
 rig = "res://data/rig/tartaruga_1.tres"
@@ -143,6 +144,7 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(0, 90, 140, 126)
 display_name = "Elmuga"
 sprite = ExtResource("7")
 rig = "res://data/rig/tartaruga_2.tres"
@@ -156,6 +158,7 @@ evolution_level = 5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(4, 84, 130, 126)
 display_name = "Fortezzuga"
 sprite = ExtResource("8")
 rig = "res://data/rig/tartaruga_3.tres"

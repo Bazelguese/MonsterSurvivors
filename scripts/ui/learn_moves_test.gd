@@ -250,7 +250,7 @@ func _test_level_up_pause() -> bool:
 		print("Posa: la proposta di Rend sopra le carte.")
 		return false
 	# Un clic dove sotto c'è una carta non la sceglie.
-	var card_point: Vector2 = (_level_up_screen._cards.get_child(0) as Control).get_global_rect().get_center()
+	var card_point: Vector2 = _level_up_screen.shown_cards()[0].get_global_rect().get_center()
 	var chosen_before: int = _log._cards_chosen.size()
 	await _click_at(card_point)
 	await _frames(3)

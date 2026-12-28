@@ -662,7 +662,7 @@ func _check_whole_duels() -> void:
 	dice.seed = 5
 	var fired: Dictionary[String, int] = {}
 	var stuck: int = 0
-	for game: int in 90:
+	for game: int in 160:
 		seed(500 + game)
 		_real(SQUADS[game % SQUADS.size()], dice, ["rampasso", "lombrico", "squalo", "sfinge", "padrone"][game % 5])
 		for k: int in 12000:

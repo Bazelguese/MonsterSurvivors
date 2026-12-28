@@ -590,7 +590,10 @@ static func nature_line(data: MonsterData) -> String:
 	if not STATS_CONFIG.wide_scale or data.values == null:
 		return ""
 	var order: Array = Array(MonsterData.STAT_ORDER)
-	order.sort_custom(func(a: int, b: int) -> bool: return data.values.value(a as MonsterData.Stat) > data.values.value(b as MonsterData.Stat))
+	# A pari valore resta l'ordine in cui si mostrano: se no la frase cambierebbe da una volta all'altra.
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var gap: int = data.values.value(a as MonsterData.Stat) - data.values.value(b as MonsterData.Stat)
+		return gap > 0 or gap == 0 and MonsterData.STAT_ORDER.find(a) < MonsterData.STAT_ORDER.find(b))
 	return "Indole: %s · forte in %s %d e %s %d" % [MonsterData.STAT_SHORT[data.values.nature],
 			MonsterData.STAT_SHORT[order[0]], data.values.value(order[0]), MonsterData.STAT_SHORT[order[1]], data.values.value(order[1])]
 

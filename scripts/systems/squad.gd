@@ -307,7 +307,7 @@ const LEVEL_LABEL_SECONDS: float = 1.3
 const LEVEL_LABEL_RISE: float = 1.2
 const LEVEL_LABEL_FONT_SIZE: int = 56
 const LEVEL_LABEL_PIXEL_SIZE: float = 0.012
-const LEVEL_LABEL_COLOR: Color = Color(1.0, 0.88, 0.35)
+const LEVEL_LABEL_OUTLINE: int = 16
 ## Sotto terra (UNDERGROUND_EDGE): il mostro va sotto quando in un frame si
 ## sposta nella sua zona di più di tanto (unità). Mentre è sotto lascia una
 ## striscia di terra smossa: un mucchietto ogni DIRT_STEP di strada, che
@@ -5080,11 +5080,12 @@ func _emit_base_damages() -> void:
 # Guarda la camera fissa con la sua inclinazione, come i numeri del danno.
 func _build_level_label() -> Label3D:
 	var label: Label3D = Label3D.new()
+	label.font = Enamel.CONFIG.font
 	label.font_size = LEVEL_LABEL_FONT_SIZE
 	label.pixel_size = LEVEL_LABEL_PIXEL_SIZE
-	label.outline_size = 12
-	label.modulate = LEVEL_LABEL_COLOR
-	label.outline_modulate = Color.BLACK
+	label.outline_size = LEVEL_LABEL_OUTLINE
+	label.modulate = Enamel.GOLD
+	label.outline_modulate = Enamel.CONFIG.shadow
 	label.shaded = false
 	label.no_depth_test = true
 	label.render_priority = 10
@@ -5095,7 +5096,7 @@ func _build_level_label() -> Label3D:
 	return label
 
 
-# La scritta sale sopra lo sprite e svanisce, a tempo reale: si legge anche in Focus.
+# La scritta sale sopra lo sprite, piena fin quasi alla fine, e svanisce, a tempo reale: si legge anche in Focus.
 func _update_level_labels(delta: float) -> void:
 	for i: int in _level_labels.size():
 		var label: Label3D = _level_labels[i]
@@ -5109,7 +5110,7 @@ func _update_level_labels(delta: float) -> void:
 		var done: float = 1.0 - maxf(_level_label_left[i], 0.0) / LEVEL_LABEL_SECONDS
 		var world: Vector2 = _world_positions[i]
 		label.position = TerrainData.ground(terrain, world, _sprite_size(i) + LEVEL_LABEL_RISE * done)
-		label.modulate.a = clampf((1.0 - done) * 3.0, 0.0, 1.0)
+		label.modulate.a = clampf((1.0 - done) * 9.0, 0.0, 1.0)
 		label.outline_modulate.a = label.modulate.a
 		label.visible = true
 

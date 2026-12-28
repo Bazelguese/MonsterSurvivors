@@ -46,7 +46,7 @@ def scarf(t):
                spine=(-2 * up + 2 * sink, 4 * aside, 0), chest=(-3.5 * up - 4 * breath + 3 * sink + 2 * jolt, 5 * aside + 3 * hand - 4 * jolt, 1.5 * hand),
                neck=(-8 * up - 5 * still + 6 * sink + 3 * jolt, -7 * up + 14 * aside, 0), head=(-11 * up + 3 * aside - 6 * still + 11 * sink, -9 * up + 20 * aside - 3 * sink, -3 * sink),
                armL=(2 * still, 4 * still, 26 * hand, 10 * hand, 4 * hand), armR=(-2 * still, 5 * still, 4 * hand, 0, 0))
-    spot = np.array((.105, 1.335, .205)) + np.array((.045, -.085, .045)) * pull + np.array((0, .006, 0)) * breath
+    spot = np.array((.077, 1.364, .197)) + np.array((.045, -.085, .045)) * pull + np.array((0, .006, 0)) * breath
     return mv.solve(b.but(hold=(*spot, hand)))
 
 

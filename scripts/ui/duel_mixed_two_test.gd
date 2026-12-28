@@ -27,6 +27,7 @@ func _ready() -> void:
 	_group("Jump Start", _check_jump)
 	_group("Shrapnel", _check_shards)
 	_group("Scapegoat", _check_goat)
+	_group("Da solo", _check_alone)
 	_group("Le cinque", _check_five)
 	_group("In difesa", _check_helps)
 	print("Seconda serie nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
@@ -220,6 +221,27 @@ func _check_goat() -> void:
 	_to_attack()
 	_step_in(0)
 	_check(_duel.is_fighter_down(1) and not _boss_states().has(S.CORRUPTED), "se cade, niente")
+
+
+# Chi è rimasto solo, o duella da solo: Scapegoat non ha a chi darlo, le altre funzionano.
+func _check_alone() -> void:
+	_with_moves([GOAT, MUD, WINDS, JUMP])
+	_one_attack()
+	for who: int in [1, 2]:
+		_duel._life[who] = 0.0
+		_duel._fighter_down[who] = 1
+	_duel._tamer_hp = 50
+	_duel._offer()
+	_same(Array(_last("choices_offered")[6]).slice(1, 5), [0, 1, 1, 1], "da solo: Scapegoat è spenta, le altre no")
+	_use(0, 3, 0)
+	_to_attack()
+	_check(_duel._state != State.ENDED, "e il duello va avanti")
+	_with_moves([NECTAR])
+	for who: int in [1, 2]:
+		_duel._life[who] = 0.0
+		_duel._fighter_down[who] = 1
+	_boss_states().apply(S.WEAKENED)
+	_check(_use(0, 1) > 0, "Nectar Theft da soli è un colpo e basta")
 
 
 func _check_five() -> void:

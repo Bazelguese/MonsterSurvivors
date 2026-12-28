@@ -355,13 +355,13 @@ func _check_moves() -> void:
 
 
 # La camera sempre in movimento, con ogni mossa come si gioca davvero (da vicino, poi
-# la conferma): da ogni posto, con 2, 3 e 4 mostri, nei tre modi di riprenderla.
+# la conferma): da ogni posto, con 1, 2, 3 e 4 mostri, nei tre modi di riprenderla.
 # --part=k/n una fetta dell'elenco; --tell scrive i numeri di ognuna.
 func _check_ways() -> void:
 	var moves: Dictionary = all_moves()
 	var titles: Array = moves.keys()
 	var seats: Array[Vector2i] = []
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for who: int in count:
 			seats.append(Vector2i(count, who))
 	var cases: Array[Array] = []
@@ -396,7 +396,8 @@ func _check_ways() -> void:
 		_play(0 if case[1] == null else 1)
 		var landed: float = INF
 		var from: float = _clock
-		while _count("choices_offered") == 0 and _clock - from < 6.0:
+		# Da soli dopo la mossa tocca al boss, e lì la camera deve stare ferma: ci si ferma prima.
+		while _count("choices_offered") + _count("turn_changed") == 0 and _clock - from < 6.0:
 			await get_tree().process_frame
 			if landed == INF and _count("action_resolved") + _count("support_resolved") > 0:
 				landed = _clock

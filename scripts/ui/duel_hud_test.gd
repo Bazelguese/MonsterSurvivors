@@ -3,9 +3,9 @@ extends Node3D
 ## Controlla che ogni informazione dell'elenco in
 ## docs/superpowers/plans/2026-12-22-regia-duello-g3.md si legga davvero: i
 ## pezzi della schermata annotano ogni scritta che disegnano e dove. Poi che
-## niente esca dallo schermo o copra gli occhi del boss, con 2, 3 e 4 mostri.
+## niente esca dallo schermo o copra gli occhi del boss, con 1, 2, 3 e 4 mostri.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_hud.tscn -- --quit-at-end
-## --only=bars|roster|fan|moves|targets|orders|relics|moments: solo quel gruppo.
+## --only=bars|roster|fan|moves|targets|orders|relics|moments|alone: solo quel gruppo.
 ## Ordini del domatore: --moment=owide2-4 (lui scelto nella generale), order2-4 (i
 ## suoi ordini), olast3 (mostri finiti), oboost3 (ordine attivo), orescue3, ogive3 (mentre lo dà).
 ## Cimeli della mappa delle zone: --moment=relic2-4 (la carta di una mossa e l'avviso).
@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "reactions": _check_reactions, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -109,7 +109,7 @@ func _settle(frames: int = SETTLE) -> void:
 # --- Barre, targa, squadra (passo 1) ---
 
 func _check_bars() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var setup: DuelSetup = _squad(count)
 		await _open(setup)
 		var who: String = "%d mostri" % count
@@ -207,7 +207,7 @@ func _go_near() -> void:
 # --- La vista generale: chi agisce (docs/PIANO_ORDINI_DOMATORE.md, passo O1) ---
 
 func _check_roster() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var setup: DuelSetup = _squad(count)
 		await _open(setup)
 		var who: String = "generale, %d mostri" % count
@@ -281,7 +281,7 @@ func _check_roster() -> void:
 # --- Il ventaglio e il nome da vicino (passo 2) ---
 
 func _check_fan() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var setup: DuelSetup = _squad(count)
 		await _open(setup)
 		await _go_near()
@@ -293,7 +293,8 @@ func _check_fan() -> void:
 			await _settle()
 			_reads("%s: nome ai piedi" % who, setup.fighters[i].monster.name_at(2), "name")
 			_reads("%s: contatore ai piedi" % who, "tacche", "name")
-			_reads("%s: chi altro può agire" % who, "fai agire", "name")
+			if count > 1:
+				_reads("%s: chi altro può agire" % who, "fai agire", "name")
 			await _check_rows(who)
 			_check_places(who)
 	# Sei voci, con ogni segno possibile.
@@ -609,6 +610,7 @@ func _acts(who: int, choice: int) -> void:
 
 func _check_preparations() -> void:
 	_orders_on(true)
+	# Uno prepara, un altro chiude: da soli li guarda _check_alone.
 	for count: int in [2, 3, 4]:
 		var who: String = "preparazioni, %d mostri" % count
 		await _open(_with_openings(count))
@@ -650,6 +652,41 @@ func _check_preparations() -> void:
 	_orders_on(false)
 
 
+# --- Un mostro solo ---
+
+# Quello che vuole un compagno lo dice, e non lascia bloccati.
+func _check_alone() -> void:
+	_orders_on(true)
+	await _open(_with_openings(1))
+	await _go_near()
+	_check("da solo: chi prepara dice che non serve", _joined("fan").contains(_flat("inutile: nessun altro in piedi")), _joined("fan"))
+	_check_places("da solo, chi prepara")
+	_all_inside("da solo, chi prepara")
+	# Col Focus da recuperare resta un ordine da dare: il turno non passa da sé.
+	_duel.set("_focus", 40.0)
+	await _acts(0, 0)
+	_check("da solo: fatta la sua mossa tocca al domatore", _hud.state.side == DuelSystem.Side.PLAYER and _hud.state.is_tamer_picked(), str(_hud.state.fighter))
+	await _go_near()
+	for text: String in ["Concentrati", "Passa al boss"]:
+		_reads("da solo, dopo la mossa: \"%s\"" % text, text, "fan")
+	_check_places("da solo, gli ordini che restano")
+	_all_inside("da solo, gli ordini che restano")
+	var setup: DuelSetup = _squad(1)
+	var moves: Array[TechniqueData] = []
+	for file: String in ["body/hit_and_run", "metal/whetstone", "fire/pass_the_torch"]:
+		moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+	setup.fighters[0].moves = moves
+	for k: int in moves.size():
+		await _open(setup)
+		await _go_near()
+		await _check_rows("da solo, %s" % moves[k].display_name)
+		_press(StringName("pick_%d" % (k + 2)))
+		_wait_offer()
+		await _settle()
+		_check("da solo: %s non chiede niente e non blocca" % moves[k].display_name, not _hud.state.targeting and (_hud.state.side != DuelSystem.Side.PLAYER or _hud.state.is_tamer_picked() or not _hud.state.names.is_empty()), "%s %s" % [_hud.state.names, _hud.state.side])
+	_orders_on(false)
+
+
 # --- Le classi (docs/PIANO_CLASSI.md, sezioni 3 e 4) ---
 
 func _of_class(count: int, title: String) -> DuelSetup:
@@ -662,7 +699,7 @@ func _of_class(count: int, title: String) -> DuelSetup:
 # metà. Mostri con tanto di tutto: le note sono le più lunghe che ci possono essere.
 func _check_stats() -> void:
 	_orders_on(true)
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var who: String = "statistiche, %d mostri" % count
 		await _open(_of_high(count))
 		_hud.on_stagger_part_changed(0.5)
@@ -731,7 +768,7 @@ func _check_classes() -> void:
 	_floors_boss()
 	await _settle()
 	_check("con le altre classi la targa dice solo A TERRA!", _seen("A TERRA!") and not _seen("+50%"))
-	# Specialista: chi rientra.
+	# Specialista: chi rientra. (Da solo, chi sta fermo non lascia agire nessuno al suo posto.)
 	for count: int in [2, 3, 4]:
 		var who: String = "Specialista, %d mostri" % count
 		await _open(_of_class(count, "specialista"))
@@ -898,7 +935,7 @@ func _with_class(count: int, title: String, charge: float = 60.0) -> DuelSetup:
 func _check_orders() -> void:
 	_orders_on(true)
 	var classes: PackedStringArray = PackedStringArray(["cacciatore", "specialista", "stratega"])
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var setup: DuelSetup = _with_class(count, classes[count - 2], 100.0)
 		await _open(setup)
 		var who: String = "ordini, %d mostri" % count
@@ -1062,7 +1099,7 @@ func _check_order_flow() -> void:
 # --- Le passive dei mostri (docs/PIANO_PASSIVE.md) ---
 
 func _with_passive(count: int, names: PackedStringArray, effects: Array) -> DuelSetup:
-	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2])
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)])
 	for k: int in names.size():
 		var fighter: DuelFighter = setup.fighters[k].duplicate() as DuelFighter
 		fighter.monster = load("res://data/monsters/%s.tres" % names[k]) as MonsterData
@@ -1077,6 +1114,7 @@ func _with_passive(count: int, names: PackedStringArray, effects: Array) -> Duel
 func _check_passives() -> void:
 	const Effect = PassiveData.Effect
 	_orders_on(true)
+	# Queste due passive vogliono un compagno: da soli non ci sono.
 	for count: int in [2, 3, 4]:
 		var who: String = "passive, %d mostri" % count
 		await _open(_with_passive(count, ["medusa_ciclope", "talpa_geode"], [Effect.GUARDIAN_ANGEL, Effect.SHARED_BURROW]))
@@ -1168,7 +1206,7 @@ const BENCHED: PackedStringArray = ["talpa_geode", "colibri_vortice"]
 
 
 func _with_bench(count: int) -> DuelSetup:
-	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2])
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)])
 	var bench: Array[DuelFighter] = []
 	for file: String in BENCHED:
 		var fighter: DuelFighter = SQUAD.fighters[0].duplicate() as DuelFighter
@@ -1182,6 +1220,7 @@ func _with_bench(count: int) -> DuelSetup:
 # Le mosse a due scheletri: chi entra dopo Hit and Run, chi è affilato, la fiamma che aspetta e il filo teso.
 func _check_mixed() -> void:
 	_orders_on(true)
+	# Fiamma e lama passano da un compagno: da soli li guarda _check_alone.
 	for count: int in [2, 3, 4]:
 		var who: String = "due scheletri, %d mostri" % count
 		var setup: DuelSetup = _with_bench(count)
@@ -1304,7 +1343,7 @@ func _check_swaps() -> void:
 	_orders_on(true)
 	await _open(_with_class(3, "specialista"))
 	_check("senza riserva non c'è niente da leggere", _hud.shown_texts("bench").is_empty() and not _hud.part_rects()["bench"].has_area())
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var setup: DuelSetup = _with_bench(count)
 		await _open(setup)
 		var who: String = "cambio, %d mostri" % count
@@ -1401,9 +1440,9 @@ func _check_swaps() -> void:
 # Finché un mostro può agire il giro non si butta via premendo due volte lo
 # stesso tasto: "Passa al boss" va scelto apposta.
 func _check_pass_by_mistake() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		var who: String = "%d mostri, tasti premuti due volte" % count
-		await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)]))
 		# Focus pieno, nessuno a terra, carica a metà: per lo Stratega nessun ordine serve.
 		_duel._focus = _duel._focus_max
 		_duel.on_fighter_picked(count)
@@ -1436,7 +1475,7 @@ func _check_pass_by_mistake() -> void:
 
 # Tutti i cimeli insieme, dopo un intervento: è la carta con più scritte.
 func _with_relics(count: int) -> DuelSetup:
-	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0)
+	var setup: DuelSetup = _with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)], 100.0)
 	setup.relics = []
 	for file: String in DirAccess.get_files_at("res://data/zones_spike"):
 		if file.begins_with("relic_"):
@@ -1446,7 +1485,7 @@ func _with_relics(count: int) -> DuelSetup:
 
 func _check_relics() -> void:
 	_orders_on(true)
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _open(_with_relics(count))
 		var who: String = "cimeli, %d mostri" % count
 		_duel._relics._strong = true
@@ -1457,7 +1496,7 @@ func _check_relics() -> void:
 		await _go_near()
 		_press(&"move_down")
 		await _settle()
-		_reads("%s: la carta dice cosa cambia" % who, "cimelio: gratis, +40%, si ripete", "fan")
+		_reads("%s: la carta dice cosa cambia" % who, "cimelio: gratis, +40%, si ripete" if count > 1 else "cimelio: gratis, +40%", "fan")
 		await _check_rows(who)
 		_check_places(who)
 		_all_inside(who)
@@ -1512,7 +1551,7 @@ func _check_rules() -> void:
 	_orders_on(true)
 	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
 		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
-		for count: int in [2, 3, 4]:
+		for count: int in [1, 2, 3, 4]:
 			await _open(_squad(count))
 			var who: String = "%s, %d mostri" % [boss, count]
 			_hud._changed()
@@ -1912,7 +1951,7 @@ func _take_shots(moment: String, file: String) -> void:
 		RenderingServer.render_loop_enabled = false
 		_orders_on(true)
 		var count: int = moment.substr(5, 1).to_int()
-		await _open(_of_class(count, ["cacciatore", "specialista", "stratega"][count - 2]))
+		await _open(_of_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)]))
 		if count == 2:
 			_floors_boss()
 		elif count == 3:
@@ -1979,7 +2018,7 @@ func _take_shots(moment: String, file: String) -> void:
 	if moment.begins_with("o"):
 		await _take_order(moment, file)
 		return
-	await _open(_squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("pick") or moment.begins_with("wide") else 4))
+	await _open(_squad(clampi(moment.right(1).to_int(), 1, 4) if moment.begins_with("pick") or moment.begins_with("wide") else 4))
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--who="):
 			_duel.on_fighter_picked(arg.trim_prefix("--who=").to_int())
@@ -2039,7 +2078,7 @@ func _take_passive(what: String, count: int) -> void:
 func _take_order(moment: String, file: String) -> void:
 	_orders_on(true)
 	var count: int = moment.right(1).to_int()
-	await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][count - 2], 100.0 if count == 3 and moment != "olast3" else 60.0))
+	await _open(_with_class(count, ["cacciatore", "specialista", "stratega"][maxi(count - 2, 0)], 100.0 if count == 3 and moment != "olast3" else 60.0))
 	match moment.left(-1):
 		"olast":
 			for k: int in count:

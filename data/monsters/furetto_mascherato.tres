@@ -123,6 +123,7 @@ goal_text = "nemici morti mentre bruciano"
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
+face_rect = Rect2(0, 44, 140, 140)
 display_name = "Scintillo"
 sprite = ExtResource("6")
 rig = "res://data/rig/furetto_1.tres"
@@ -135,6 +136,7 @@ ardor_glow_point = Vector2(0.14, 0.4)
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
+face_rect = Rect2(0, 140, 118, 116)
 display_name = "Mascardo"
 sprite = ExtResource("7")
 rig = "res://data/rig/furetto_2.tres"
@@ -149,6 +151,7 @@ evolution_level = 5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
+face_rect = Rect2(0, 40, 160, 150)
 display_name = "Fioretto"
 sprite = ExtResource("8")
 rig = "res://data/rig/furetto_3.tres"
