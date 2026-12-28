@@ -6315,3 +6315,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: prova nuova `test_ground_marks`, 59 su 59, e rotta apposta in due modi se ne accorge; élite 480, 56, 36, 31, patto 82; colline 20; brughiera, gruppi giant, blows, surface, rise, body, tricks, tricks_new, storm, errands, guard, obstacles, events_colossus; preparazione degli shader 6. Foto guardate di tutti i casi.
 - Le foto delle cose dei luoghi (`--only=shots --part=24..30`) adesso disegnano solo quando fotografano: 18 secondi invece di più di 100.
 - Aperto: gli fps sul PC di Davide con la spazzata del boss a schermo (le crepe costano più del disegno di prima, qui non si può misurare), e il suo giudizio giocando.
+
+## 2026-12-28 — L'equipaggiamento a pezzi sopra il corpo base (solo una bozza)
+
+- Chiesto da Davide ("Prepara la bozza"): quattro tavole in `docs/bozze/equipaggiamento_a_pezzi/`, niente nel gioco. Tredici pezzi veri (cappuccio, occhialoni, spallaccio, mezza cerata, gilet, mezza corazza, guanto della presa, cima col rampino, mezza falda, cintura con lanterna, gambale, stivaloni, zaino col laccio) messi sul corpo base da soli e mescolati, fermi e in corsa. Li fa `pezzi.py`, li fotografa `foto.gd`.
+- Alla grandezza della partita si riconoscono metallo, cerata, stivaloni e laccio; gilet, occhialoni e cima quasi no: servono più al duello e ai menu.
+- Non controllato: gli incastri in tutti i movimenti, la sella, il peso dei modelli. Da fare solo se la strada piace.
+- Aperto, da decidere con Davide: se si va avanti a pezzi piccoli, quanti posti (proposta di Claude: cinque), che fine fanno i dodici set.
