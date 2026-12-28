@@ -6305,3 +6305,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelta di Claude: in più si guarda con W/S (A/D per le tre scelte in riga) o le frecce, e Invio prende. 1-4, Esc e clic come prima.
 - Prove: `test_card_facts` 44, `test_gem_cards` 54, `test_learn_screen` 46, `test_learn_moves` 91, `test_cards` 154, nuova `test_choice_tour` 21 nella brughiera vera. AUTOPLAY
 - Aperto: giudizio di Davide; gli fps con lo smalto sul suo PC; poi S5 (patto ed evoluzione).
+
+## 2026-12-28 — La prova dell'uscita dalla raffica che sbagliava 2 controlli
+
+- Causa, un difetto della prova e non della telecamera: nel Focus il lemure continua a girare attorno al domatore (0,6 unità al secondo) e la telecamera, che è morbida, lo segue restando sempre 0,072 unità indietro. Sullo schermo sono al più 0,005 dal suo posto, ma la prova confrontava due momenti presi in punti diversi del giro: in due punti opposti la differenza arriva a 0,0103, e il limite era 0,010. Dove si trova il lemure cambia da un lancio all'altro, quindi falliva "ogni tanto", anche col solo gruppo `reopen`.
+- Misurato in 24 inquadrature: tolto quel ritardo il lemure sta sempre in (0,3; 0,5), dopo una raffica come in un Focus aperto con calma. Terreno (lì è piatto), scosse e casi precedenti non c'entrano.
+- Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
+- Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
+- Aperto: niente.
