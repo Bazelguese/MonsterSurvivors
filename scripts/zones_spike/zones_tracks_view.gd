@@ -47,7 +47,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	_strengths = PackedFloat32Array()
 	_clock = 0.0
 	for k: int in drawn.first_kinds.size():
-		_lay(drawn.start, drawn.first_spots[k], drawn.first_kinds[k], 1.0 if k % 2 == 0 else -1.0)
+		_lay(drawn.start, drawn.first_spots[k], drawn.first_kinds[k], k)
 	_light()
 
 
@@ -86,14 +86,18 @@ func clock() -> float:
 	return _clock
 
 
+## Dove passa la strada della fila k, a gone unità dalla partenza.
+static func road(gone: float, from: Vector2, to: Vector2, k: int, numbers: ZonesSoloConfig) -> Vector2:
+	var far: float = from.distance_to(to) - numbers.print_to
+	var share: float = clampf((gone - numbers.print_from) / (far - numbers.print_from), 0.0, 1.0)
+	var across: Vector2 = from.direction_to(to).orthogonal() * (1.0 if k % 2 == 0 else -1.0)
+	return from + from.direction_to(to) * gone + across * sin(share * TAU) * sin(share * PI) * numbers.print_sway
+
+
 # Una fila: piega prima da una parte e poi dall'altra, a passi uguali.
-func _lay(from: Vector2, to: Vector2, kind: EnemyData, side: float) -> void:
-	var way: Vector2 = from.direction_to(to)
-	var across: Vector2 = way.orthogonal() * side
+func _lay(from: Vector2, to: Vector2, kind: EnemyData, side: int) -> void:
 	var far: float = from.distance_to(to) - solo.print_to
-	var spot: Callable = func(gone: float) -> Vector2:
-		var share: float = (gone - solo.print_from) / (far - solo.print_from)
-		return from + way * gone + across * sin(share * TAU) * solo.print_sway * sin(share * PI)
+	var spot: Callable = road.bind(from, to, side, solo)
 	var spots: PackedVector2Array = PackedVector2Array([spot.call(solo.print_from)])
 	var gone: float = solo.print_from
 	while true:

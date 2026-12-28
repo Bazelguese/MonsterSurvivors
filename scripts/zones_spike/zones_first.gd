@@ -40,6 +40,8 @@ signal creature_dismissed(track: int)
 signal creature_declined(elite_id: int, seconds: float)
 ## Per chi le segna; chosen = quella scelta (-1 = non ancora).
 signal tracks_changed(tracks: Array[Track], chosen: int)
+## Le linee che non si sanno ancora: il loro nome non si legge finché non si sceglie.
+signal names_veiled(monsters: Array[MonsterData])
 
 @export var config: ZonesConfig
 @export var solo: ZonesSoloConfig
@@ -163,6 +165,7 @@ func _choose() -> void:
 	for k: int in _tracks.size():
 		if k != best:
 			_send_away(k)
+	_veil()
 	_tell()
 
 
@@ -189,7 +192,16 @@ func _is_down(elite_id: int) -> bool:
 func _recall() -> void:
 	for one: Track in _tracks:
 		one.is_known = _kept.is_empty() or _kept.has(one.kind.monster)
+	_veil()
 	_tell()
+
+
+func _veil() -> void:
+	var hidden: Array[MonsterData] = []
+	for k: int in _tracks.size():
+		if k != _chosen and not _tracks[k].is_known:
+			hidden.append(_tracks[k].kind.monster)
+	names_veiled.emit(hidden)
 
 
 func _change(k: int, state_now: State) -> void:

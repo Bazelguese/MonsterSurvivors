@@ -49,6 +49,7 @@ solo = ExtResource("solo")
 
 [node name="ZonesFirstHud" type="CanvasLayer" parent="."]
 script = ExtResource("s_first_hud")
+solo = ExtResource("solo")
 terrain = ExtResource("moor_terrain")
 
 [node name="ZonesTracksView" type="Node3D" parent="."]
@@ -113,3 +114,6 @@ questions = ExtResource("questions")
 [connection signal="tracks_changed" from="ZonesFirst" to="ZonesTracksView" method="on_tracks_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="ZonesTracksView" method="on_sim_speed_changed"]
 [connection signal="light_changed" from="ZonesDay" to="ZonesTracksView" method="on_light_changed"]
+[connection signal="names_veiled" from="ZonesFirst" to="FoeHeadline" method="on_names_veiled"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesFirstHud" method="on_run_drawn"]
+[connection signal="boards_changed" from="Hud" to="ZonesFirstHud" method="on_boards_changed"]
