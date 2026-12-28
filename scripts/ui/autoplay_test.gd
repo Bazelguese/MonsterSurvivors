@@ -66,6 +66,7 @@ extends Node
 ##                                         aggiunge nemici): nel primo minuto di
 ##                                         una run vera i nemici sono pochi
 ##   --mortal                              il domatore può morire
+##   --skip-evolution                      senza la scena dell'evoluzione
 ##   --no-links                            coi colpi legati spenti (nel gioco sono
 ##                                         accesi), per confrontare
 ##   --burst=3                             nel Focus aspetta di poter pagare
@@ -345,6 +346,8 @@ var _monster_life: Dictionary = {}  # mostro -> [vita, massimo]
 
 # I colpi legati si spengono prima che la scena di gioco si prepari.
 func _enter_tree() -> void:
+	if OS.get_cmdline_user_args().has("--skip-evolution"):
+		($Main/EvolutionScene as EvolutionScene).plays = false
 	if OS.get_cmdline_user_args().has("--no-links"):
 		LinksTest.turn_off($Main)
 
