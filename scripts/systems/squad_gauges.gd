@@ -117,12 +117,14 @@ func advance(sim_delta: float) -> void:
 					gain(m, sim_delta / gauge.seconds_each)
 
 
-# L'orda dice chi brucia solo se in campo c'è chi si scalda.
+# L'orda dice chi brucia solo se in campo c'è chi si scalda, o chi ha una mossa che cerca il fuoco.
 func _watch() -> void:
 	var wanted: bool = false
 	for m: int in _squad.monsters.size():
 		var gauge: GaugeData = of(m)
 		wanted = wanted or gauge != null and gauge.fill == GaugeData.Fill.NEAR_BURNING and not _squad._is_out(m)
+	for slot: int in _squad._techniques.size():
+		wanted = wanted or _squad._techniques[slot].seeks_burning > 0.0 and not _squad._is_out(_squad._technique_owner[slot])
 	if wanted != _watching:
 		_watching = wanted
 		_squad.burning_wanted.emit(wanted)

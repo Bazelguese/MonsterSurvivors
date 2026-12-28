@@ -337,6 +337,15 @@ func _still() -> void:
 		_horde._pin_left[i] = INF
 
 
+# Heatseeker va da sola su chi brucia: qui brucia solo il nemico i, senza spegnersi.
+func _set_fire(i: int) -> Vector2:
+	_horde._status[i] |= Horde.STATUS_BURN
+	_horde._burn_left[i] = INF
+	_horde._burn_steps[i] = 1
+	await _frames(10)
+	return _horde._pos[i]
+
+
 # Un punto a cui mirare: vicino a un nemico a caso.
 func _some_target() -> Vector2:
 	return _horde._pos[_rng.randi_range(0, _horde._count - 1)] + Vector2(_rng.randf_range(-0.6, 0.6), _rng.randf_range(-0.6, 0.6))
@@ -367,7 +376,10 @@ func _check_every_move() -> void:
 		_scatter(40, 7.0)
 		_give(tried % 4, [move])
 		await _open(true)
-		await _line_up([[move, _some_target()]])
+		var target: Vector2 = _some_target()
+		if move.seeks_burning > 0.0:
+			target = await _set_fire(0)
+		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)
 		wrong.append_array(_differences([move], said))
@@ -376,12 +388,13 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check(tried == 105 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check(tried == 111 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.
 func _check_random_queues() -> void:
-	var pool: Array[TechniqueData] = _catalog().filter(func(move: TechniqueData) -> bool: return move.character == null or move.character.id != TRAIT.PIVOT)
+	# Senza Heatseeker: in mezzo a una coda va dove le mosse prima hanno acceso il fuoco, e mirando non si sa ancora.
+	var pool: Array[TechniqueData] = _catalog().filter(func(move: TechniqueData) -> bool: return (move.character == null or move.character.id != TRAIT.PIVOT) and move.seeks_burning <= 0.0)
 	var wrong: Array = []
 	var ran: int = 0
 	var broke: int = 0
@@ -615,6 +628,8 @@ func _check_every_pull() -> void:
 			_horde._link[i] = 1
 		_horde._link_order = 1
 		_horde._links_left = CONFIG.grace_seconds
+		if move.seeks_burning > 0.0:
+			await _set_fire(0)
 		await _line_up([[FLARE, home + Vector2(1.0, 0.0)], [move, home + Vector2(1.0, 0.0)], [BALL, home + Vector2(1.0, 0.0)]])
 		await _fire(3)
 		_squad.set_gem(_slot(move), null)
