@@ -63,8 +63,24 @@ FRUITS = {
     "avvocado": ("Avvocado", "ROAD", "GUARD_TAMER", "stanno attorno al domatore, poi scattano", "il prossimo colpo sul domatore fa un quarto in meno", {"road": "GUARD"},
         {"rounds": 1, "guards": 8, "duel_amount": 0.25}, {"rounds": 2, "guards": 12, "duel_amount": 0.37}),
     # --- Che succede quando toccano
+    "trapera": ("Trapera", "TOUCH", "PIERCE", "trapassano nemici e rocce, e vanno più lontano", "la resistenza del boss non conta", {},
+        {"drills": True, "reach": 1.3, "pierces": 4, "duel_amount": 0}, {"drills": True, "reach": 2, "pierces": 8, "duel_amount": 5}),
+    "melagranata": ("Melagranata", "TOUCH", "BURST", "esplodono", "ogni due attacchi scoppia: +15 danni", {},
+        {"blast_radius": 1.2, "blast_share": 0.5, "duel_amount": 15, "duel_every": 2}, {"blast_radius": 1.8, "blast_share": 1, "duel_amount": 22, "duel_every": 2}),
+    "lamponembo": ("Lamponembo", "TOUCH", "BOLT", "fanno saltare un fulmine sui vicini", "ogni due attacchi un fulmine: 12 danni", {"tint": "types/lightning"},
+        {"bolts": 2, "bolt_share": 0.4, "duel_amount": 12, "duel_every": 2}, {"bolts": 5, "bolt_share": 0.6, "duel_amount": 18, "duel_every": 2}),
+    "coccolpo": ("Coccolpo", "TOUCH", "DOWNED", "fanno volare via chi toccano, addosso agli altri", "+50% di danno se il boss è a terra", {},
+        {"shove": 3, "shove_share": 0.5, "duel_amount": 0.5}, {"shove": 5, "shove_share": 1, "duel_amount": 0.75}),
     "uvalanga": ("Uvalanga", "TOUCH", "PIPS", "si dividono in tre acini", "tre acini sul boss: ne scoppia uno a ogni colpo di un compagno", {},
         {"pips": 3, "duel_amount": 4, "duel_count": 3}, {"pips": 6, "duel_amount": 6, "duel_count": 3}),
+    "semelone": ("Semelone", "TOUCH", "SEED", "piantano un seme: poi sboccia e spara altri colpi", "pianta un seme: fiorisce il giro dopo, 12 danni", {},
+        {"seeds": 4, "duel_amount": 12}, {"seeds": 8, "duel_amount": 18}),
+    "succhiamora": ("Succhiamora", "TOUCH", "LEECH", "restano attaccati e succhiano la vita", "recupera il 30% del danno che fa", {},
+        {"bite_share": 0.3, "leech_share": 0.1, "leech_most": 0.02, "duel_amount": 0.3}, {"bite_share": 0.6, "leech_share": 0.15, "leech_most": 0.03, "duel_amount": 0.45}),
+    "dominespola": ("Dominespola", "TOUCH", "LENGTHEN", "passano al vicino il danno che avanza", "uno stato del boss dura un giro in più", {},
+        {"spills": 5, "spill_share": 1, "duel_count": 1}, {"spills": 10, "spill_share": 2, "duel_count": 2}),
+    "tamarapido": ("Tamarapido", "TOUCH", "READY", "accorciano le ricariche a ogni nemico toccato", "dopo l'attacco interviene lo stesso a forza piena", {},
+        {"recharge": 0.15, "recharge_most": 1, "duel_amount": 0}, {"recharge": 0.3, "recharge_most": 2, "duel_amount": 0.25}),
     # --- Cosa lasciano addosso
     "pomodorosso": ("Pomodorosso", "STATE", "STATE", "bruciano", "25% di bruciatura", {"state": "fire"},
         {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
@@ -92,6 +108,8 @@ FRUITS = {
     # --- Cosa resta dopo
     "fichiodi": ("Fichiodi", "AFTER", "TOLL", "lasciano chiodi dove finiscono", "il primo attacco del boss gli costa 10", {},
         {"nail_share": 0.3, "duel_amount": 10}, {"nail_share": 0.6, "duel_amount": 15}),
+    "corazzucca": ("Corazzucca", "AFTER", "SHIELD", "si piantano dove finiscono e fanno muro", "scudo di 10 a chi ha meno vita", {},
+        {"wall_width": 1.2, "wall_seconds": 2, "duel_amount": 10}, {"wall_width": 1.8, "wall_seconds": 4, "duel_amount": 15}),
     # --- Cosa sono
     "susinferno": ("Susinferno", "BODY", "POOL", "sono un raggio continuo", "una pozza sotto il boss: 5 danni a turno, per 2 turni", {"body": "BEAM"},
         {"beam_share": 1.25, "duel_amount": 5, "duel_turns": 2}, {"beam_share": 2.5, "beam_reach": 1.5, "duel_amount": 7.5, "duel_turns": 2}),
@@ -101,9 +119,9 @@ PAGES = [
     ["doppianana", "ventananas", "kumquattro", "ciliegemelle", "fantasmango", "concedro", "mirtilotto"],
     ["cocomerone", "dattilografo", "mangostanco", "pompelmotore", "fragolosa"],
     ["boomerancia", "orbitangerino", "pesca_grossa", "trottoliva", "carambolata", "ananascosto", "avvocado"],
-    ["uvalanga"],
+    ["trapera", "melagranata", "lamponembo", "coccolpo", "uvalanga", "semelone", "succhiamora", "dominespola", "tamarapido"],
     ["pomodorosso", "languria", "scivolanana", "fiacco_india", "cacaos", "albiscossa", "limalimone", "melamarcia"],
-    ["ribrezzo", "nocciolo_duro", "inchiodurian", "fichiodi"],
+    ["ribrezzo", "nocciolo_duro", "inchiodurian", "fichiodi", "corazzucca"],
     ["susinferno"],
 ]
 
@@ -139,7 +157,8 @@ SHEETS = {
 }
 NAIL_SHEET = "fruit_nail"
 # I disegni che non sono di nessun mostro.
-COMMON = {"nail_sheet": NAIL_SHEET, "stem_sheet": "fruit_stem"}
+COMMON = {"nail_sheet": NAIL_SHEET, "stem_sheet": "fruit_stem", "blast_sheet": "fruit_blast", "seed_sheet": "fruit_seed",
+    "mouth_sheet": "fruit_mouth", "spill_sheet": "fruit_spill"}
 # Nell'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]
 MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
@@ -160,7 +179,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "pierces", "duel_rolls", "duel_every", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake", "bolts", "seeds", "spills"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 
@@ -176,6 +195,8 @@ def fruit_file(name: str) -> str:
         text += f'[ext_resource type="Resource" path="res://data/duel_openings/{more["opening"]}.tres" id="4"]\n'
     if "hold" in more:
         text += f'[ext_resource type="Resource" path="res://data/config/fruit_{more["hold"].lower()}.tres" id="5"]\n'
+    if "tint" in more:
+        text += f'[ext_resource type="Resource" path="res://data/{more["tint"]}.tres" id="5"]\n'
     for called, numbers in (("normal", normal), ("ripe", ripe)):
         text += f'\n[sub_resource type="Resource" id="{called}"]\nscript = ExtResource("2")\n{rows(ints_kept(numbers))}'
     text += f'\n[resource]\nscript = ExtResource("1")\ndisplay_name = "{title}"\nhorde_text = "{horde}"\nduel_text = "{fight}"\n'
@@ -187,6 +208,8 @@ def fruit_file(name: str) -> str:
         text += 'state = ExtResource("3")\n'
     if "hold" in more:
         text += f'hold = {holds[more["hold"]]}\ntint = ExtResource("5")\n'
+    if "tint" in more:
+        text += 'tint = ExtResource("5")\n'
     if "layout" in more:
         text += f'layout = {layouts[more["layout"]]}\n'
     if "body" in more:

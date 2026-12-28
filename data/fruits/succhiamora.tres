@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+bite_share = 0.3
+leech_share = 0.1
+leech_most = 0.02
+duel_amount = 0.3
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+bite_share = 0.6
+leech_share = 0.15
+leech_most = 0.03
+duel_amount = 0.45
+
+[resource]
+script = ExtResource("1")
+display_name = "Succhiamora"
+horde_text = "restano attaccati e succhiano la vita"
+duel_text = "recupera il 30% del danno che fa"
+part = 3
+page = 3
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 31

@@ -1804,6 +1804,18 @@ func on_recharge_wanted() -> void:
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
+## Da collegare al segnale recharge_wanted dei colpi dei frutti: le mosse di monster sono pronte seconds
+## prima.
+func on_fruit_recharge(monster: int, seconds: float) -> void:
+	var changed: bool = false
+	for slot: int in _cooldown_left.size():
+		if _technique_owner[slot] == monster and _cooldown_left[slot] > 0.0:
+			_cooldown_left[slot] = maxf(_cooldown_left[slot] - seconds, 0.0)
+			changed = true
+	if changed:
+		technique_cooldowns_changed.emit(_cooldown_left)
+
+
 ## Il mostro lancia una sua mossa senza pagarla né farla ricaricare, appena il Focus è
 ## chiuso, la coda è vuota e c'è un nemico a tiro.
 func on_free_launch_wanted(monster: int) -> void:

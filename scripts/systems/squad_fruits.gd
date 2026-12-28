@@ -133,8 +133,8 @@ func sight(i: int, usual: float) -> float:
 	if made.in_flight() and made.shot.spreads:
 		return made.shot.reach * made.long * _squad._stat_multiplier(i, MonsterData.Stat.AREA)
 	if made.in_flight():
-		return made.shot.reach * _squad._stat_multiplier(i, MonsterData.Stat.REACH)
-	return usual if made.shot.at_target else usual * made.long
+		return made.shot.reach * _squad._stat_multiplier(i, MonsterData.Stat.REACH) * made.far
+	return usual * (made.far if made.shot.at_target else made.long)
 
 
 ## Quanto dura di più l'attesa fra un attacco e l'altro.
@@ -428,7 +428,7 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.owner = i
 	volley.copies = made.arrange(_squad.fruit_config.stem_lane, _squad.fruit_config.wave_most)
 	# Un'onda è un'area: la allarga l'Area, non la Portata.
-	volley.reach = 1.0 if made.shot.spreads else _squad._stat_multiplier(i, MonsterData.Stat.REACH)
+	volley.reach = 1.0 if made.shot.spreads else _squad._stat_multiplier(i, MonsterData.Stat.REACH) * (1.0 if made.beam else made.far)
 	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA)
 	return volley
 

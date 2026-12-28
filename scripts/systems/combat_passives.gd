@@ -157,6 +157,8 @@ func _tell_spots() -> void:
 		for area: CombatSystem.LivingArea in _combat._living:
 			hideouts.append(area.a.lerp(area.b, 0.5) if area.shape == TechniqueData.Shape.LINE else area.a)
 		for barrier: CombatSystem.Barrier in _combat._barriers:
+			if barrier.small:
+				continue
 			hideouts.append(barrier.info.center)
 		for spring: CombatSystem.Spring in _combat._springs:
 			hideouts.append(spring.center)

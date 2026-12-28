@@ -290,8 +290,21 @@ class Trace:
 	## Verso dove va, in radianti; outward = spinge via dal punto da cui viene (un'onda, dei rovi).
 	var heading: float = 0.0
 	var outward: bool = false
-	## Quanta strada fa fare a chi tocca.
+	## Quanta strada fa fare a chi tocca, e quanto fa chi vola via a chi urta (in parti del colpo).
 	var shove: float = 0.0
+	var shove_share: float = 0.0
+	## Il danno che avanza: quante volte passa, e per quanto si moltiplica la prima.
+	var spills: int = 0
+	var spill_share: float = 1.0
+	## Pianta un seme in chi tocca; ci resta attaccato (danno di un morso, vita che torna e quanta al più
+	## al secondo), al più su bites_left nemici.
+	var seeds: bool = false
+	var bite_share: float = 0.0
+	var leech_share: float = 0.0
+	var leech_most: float = 0.0
+	var bites_left: int = 0
+	## Un raggio fa tutto questo solo ogni tanto: adesso no.
+	var quiet: bool = false
 	## L'elemento che gli dà il colore, quando un frutto gli fa lasciare uno stato (vuoto = il suo).
 	var tint: TypeData
 	## Da chi viene: FruitShots.Volley e, se vola, FruitShots.Shot.

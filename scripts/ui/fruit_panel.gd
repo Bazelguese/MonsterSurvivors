@@ -10,8 +10,8 @@ signal empty_wanted(monster: int)
 
 ## Nella partita sta in basso a destra, su due colonne, per non coprire chi attacca; nel duello in
 ## alto, su una (le sue frasi sono più lunghe). Dove, quanto è larga una colonna, quante righe.
-const PLAY_AT: Vector2 = Vector2(716.0, 784.0)
-const PLAY_COLUMN: float = 590.0
+const PLAY_AT: Vector2 = Vector2(610.0, 784.0)
+const PLAY_COLUMN: float = 645.0
 const PLAY_ROWS: int = 5
 const DUEL_AT: Vector2 = Vector2(510.0, 112.0)
 const DUEL_COLUMN: float = 830.0

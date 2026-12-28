@@ -1656,7 +1656,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
+	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.filter(func(barrier: Barrier) -> bool: return not barrier.small).size() + _creatures
 
 
 func _tell_things() -> void:
@@ -3212,6 +3212,8 @@ class Barrier:
 	var seconds_left: float = 0.0
 	var burst: AttackInfo
 	var burst_reach: float = 0.0
+	## Il muretto di un frutto: nessuno lo rompe, e non conta fra le cose in campo.
+	var small: bool = false
 
 var _barriers: Array[Barrier] = []
 var _next_barrier: int = 0
@@ -3248,6 +3250,33 @@ func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size:
 	_emit_barriers()
 
 
+## Da collegare al segnale wall_wanted dei colpi dei frutti: un muretto in at, di traverso a heading, che
+## solo il tempo toglie. Oltre walls_most dello stesso mostro sparisce il più vecchio.
+func on_fruit_wall(at: Vector2, heading: float, width: float, seconds: float, attack: AttackInfo) -> void:
+	var mine: Array[Barrier] = _barriers.filter(func(barrier: Barrier) -> bool: return barrier.small and barrier.info.source == attack.source)
+	if mine.size() >= FruitShots.CONFIG.walls_most:
+		_barriers.erase(mine[0])
+		barrier_fallen.emit(mine[0].info.id, false)
+	var info: BarrierInfo = BarrierInfo.new()
+	info.id = _next_barrier
+	_next_barrier += 1
+	info.center = at
+	info.direction = Vector2.from_angle(heading).orthogonal()
+	info.half_length = width * 0.5
+	info.thickness = FruitShots.CONFIG.wall_thickness
+	info.color = attack.attack_type.color
+	info.source = attack.source
+	info.life = INF
+	info.seconds = seconds
+	var barrier: Barrier = Barrier.new()
+	barrier.info = info
+	barrier.life = INF
+	barrier.seconds_left = seconds
+	barrier.small = true
+	_barriers.append(barrier)
+	_emit_barriers()
+
+
 # Le barriere scadono col tempo di gioco.
 func _update_barriers(sim_delta: float) -> void:
 	if _barriers.is_empty():
@@ -3257,7 +3286,7 @@ func _update_barriers(sim_delta: float) -> void:
 	while k < _barriers.size():
 		var barrier: Barrier = _barriers[k]
 		barrier.seconds_left -= sim_delta
-		if barrier.seconds_left <= 0.0 and _inborn.keeps(barrier, barrier.info.center, barrier.info.seconds):
+		if barrier.seconds_left <= 0.0 and not barrier.small and _inborn.keeps(barrier, barrier.info.center, barrier.info.seconds):
 			barrier.seconds_left += barrier.info.seconds
 		if barrier.seconds_left <= 0.0:
 			_barriers.remove_at(k)

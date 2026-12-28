@@ -28,8 +28,11 @@ enum Hold { NONE, TERROR, STUN, PIN }
 ## torna di più. DISTRACT: apre le chiusure dei compagni. STAGGER: Squilibrio. AMBUSH: di più se nel
 ## giro prima non ha agito. GUARD_TAMER: il prossimo colpo sul domatore è più debole. FRIGHTEN: a volte
 ## il prossimo attacco del boss è più debole. FEWER: ogni due attacchi il prossimo del boss ha meno
-## colpi. LURE: in quel turno il boss attacca solo lui.
-enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HITS, NTH_ROUND, MATE_ADDS, GHOST, MATE_BOOST, GAMBLE, TIRED, STREAK, CHARGE, FOCUS, DISTRACT, STAGGER, AMBUSH, GUARD_TAMER, FRIGHTEN, FEWER, LURE }
+## colpi. LURE: in quel turno il boss attacca solo lui. PIERCE: la resistenza non conta. BURST, BOLT:
+## ogni due attacchi, danni in più o un fulmine. DOWNED: di più se il boss è a terra. SEED: fiorisce il
+## giro dopo. LEECH: recupera una parte del danno. LENGTHEN: gli stati del boss durano di più. READY:
+## interviene a forza piena anche se ha agito. SHIELD: uno scudo a chi ha meno vita.
+enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HITS, NTH_ROUND, MATE_ADDS, GHOST, MATE_BOOST, GAMBLE, TIRED, STREAK, CHARGE, FOCUS, DISTRACT, STAGGER, AMBUSH, GUARD_TAMER, FRIGHTEN, FEWER, LURE, PIERCE, BURST, BOLT, DOWNED, SEED, LEECH, LENGTHEN, READY, SHIELD }
 
 @export var display_name: String = ""
 ## "Nell'orda, i colpi ..." e "Nel duello: ...".
@@ -45,7 +48,7 @@ enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HI
 @export var road: Road = Road.NONE
 ## L'elemento di cui lascia lo stato.
 @export var state: TypeData
-## Come ferma chi tocca, e il colore che dà al colpo (non è di nessun elemento).
+## Come ferma chi tocca. tint: il colore che dà al colpo, o quello dei suoi fulmini.
 @export var hold: Hold = Hold.NONE
 @export var tint: TypeData
 @export var body: Body = Body.NONE

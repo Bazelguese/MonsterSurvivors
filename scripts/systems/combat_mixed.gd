@@ -273,6 +273,8 @@ func zones() -> Array[Array]:
 	for vortex: Array in _combat._vortices:
 		out.append([Shape.CIRCLE, vortex[1], vortex[1], vortex[2]])
 	for barrier: CombatSystem.Barrier in _combat._barriers:
+		if barrier.small:
+			continue
 		var info: BarrierInfo = barrier.info
 		if info.ring:
 			out.append([Shape.CIRCLE, info.center, info.center, info.radius + info.thickness])

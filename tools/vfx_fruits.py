@@ -374,6 +374,113 @@ class FruitRayShadow(RayPiece):
         frame.light += np.where(inside, 0.15 * np.exp(-(frame.py / 7.0) ** 2), 0.0)
 
 
+class FruitBlast(Effect):
+    """Lo scoppio di Melagranata: un lampo basso, chicchi che schizzano ai lati e un anello di polvere a terra."""
+
+    SIZE = (76, 52)
+    ORIGIN = (38, 38)
+    SECONDS = 0.35
+    FPS = 24
+    RADIUS = 1.2
+
+    def draw(self, frame):
+        u = self.t / self.SECONDS
+        out = ease_out(min(u * 1.4, 1.0))
+        left = 1.0 - max(u - 0.3, 0.0) / 0.7
+        dist, turn = frame.polar(0, 0, 0.5)
+        ring = 6.0 + 14.0 * out
+        wave = ring + 1.4 * np.sin(turn * 6 + u * 5)
+        frame.fill(np.abs(dist - wave) <= 2.6 * left + 0.4, 2, MAIN, 0.8 * left)
+        frame.fill(np.abs(dist - wave) <= 1.2 * left, 5, MAIN, left)
+        if u < 0.4:
+            for size, step in ((11.0, 3), (8.0, 5), (5.0, 7)):
+                frame.disc(0, -5, size * (0.6 + 0.9 * u), step, MAIN, 1.0, 0.8)
+        for k in range(9):
+            angle = math.pi * (0.06 + 0.88 * k / 8.0)
+            reach = (12.0 + 7.0 * (k * 0.37 % 1.0)) * out
+            x, y = math.cos(angle) * reach * 1.2, -4 - math.sin(angle) * reach * 0.75 + 12.0 * u * u
+            fat = (2.0 if k % 2 else 2.8) * left
+            capsule(frame, x * 0.7, -4 + (y + 4) * 0.7, x, y, fat * 0.6, 3)
+            frame.disc(x, y, fat, 5)
+            if fat > 1.0:
+                frame.disc(x - 0.6, y - 0.6, fat * 0.45, 7)
+        frame.glow(0, -5, 20.0, 0.55 * max(1.0 - u * 2.0, 0.0))
+
+
+class FruitSeed(Effect):
+    """Il seme piantato addosso a un nemico: una goccia scura e lucida, che pulsa, e il germoglio che spunta."""
+
+    SIZE = (22, 28)
+    ORIGIN = (11, 18)
+    INTRO = 1.2
+    LOOP = 0.4
+    SECONDS = 1.6
+    FPS = 10
+    RADIUS = 0.4
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        grown = min(self.t / self.INTRO, 1.0)
+        beat = 0.5 + 0.5 * math.sin(self.t / 0.4 * math.tau)
+        size = 3.6 + 1.2 * grown + 0.5 * beat
+        if grown > 0.25:
+            tall = 9.0 * (grown - 0.25) / 0.75
+            capsule(frame, 0, -size + 1, 0.8, -size - tall, 0.9, 4)
+            if tall > 4.0:
+                for side in (-1, 1):
+                    frame.tri(0.8, -size - tall + 1, 0.8, -size - tall - 1.4, side * 5.0, -size - tall - 3.0, 6)
+        frame.tri(-size * 0.8, -1.5, size * 0.8, -1.5, 0, -size - 3.0, 0)
+        frame.disc(0, 0, size + 1.2, 0)
+        frame.disc(0, 0, size, 2, MAIN)
+        frame.disc(-0.8, -0.8, size * 0.6, 4)
+        frame.disc(-1.3, -1.5, 1.2, 7)
+        frame.glow(0, 0, 8.0, 0.08 + 0.2 * beat * grown)
+
+
+class FruitMouth(Effect):
+    """La bocca di Succhiamora: due file di denti che mordono e gocce che salgono."""
+
+    SIZE = (26, 28)
+    ORIGIN = (13, 17)
+    SECONDS = 0.5
+    LOOP = 0.5
+    FPS = 12
+    RADIUS = 0.45
+
+    def draw(self, frame):
+        phase = self.t / self.SECONDS
+        gap = 4.2 * (0.5 + 0.5 * math.cos(phase * math.tau))
+        frame.disc(0, 0, 8.6, 0, MAIN, 1.0, 0.85)
+        frame.disc(0, 0, 7.4, 3, MAIN, 1.0, 0.85)
+        frame.disc(0, 0, 5.2, 1, MAIN, 1.0, 0.8)
+        for side in (-1, 1):
+            for k in range(3):
+                x = -4.0 + k * 4.0
+                frame.tri(x - 2.0, side * 5.4, x + 2.0, side * 5.4, x, side * gap * 0.5, 7)
+        for k in range(3):
+            u = (phase + k / 3.0) % 1.0
+            x = -4 + k * 4 + 1.5 * math.sin(u * 6)
+            frame.disc(x, -7 - 8 * u, 1.7 * (1.0 - u * 0.7), 5)
+            frame.put(x, -8 - 8 * u, 7)
+        frame.glow(0, 0, 9.0, 0.15)
+
+
+class FruitSpill(RayPiece):
+    """Il danno che passa al vicino: tre frecce chiare che corrono avanti, una dietro l'altra."""
+
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        inside = np.abs(frame.px) <= 8.0
+        high = np.abs(frame.py)
+        run = (frame.px / 16.0 * 2.0 - self.t / self.SECONDS * 2.0 + high / 14.0) % 1.0
+        frame.fill(inside & (high <= 6.0), 2, MAIN, 0.5)
+        frame.fill(inside & (high <= 5.5) & (run <= 0.55), 4)
+        frame.fill(inside & (high <= 4.0) & (run <= 0.4), 6)
+        frame.fill(inside & (high <= 2.0) & (run <= 0.3), 7)
+        frame.light += np.where(inside, 0.3 * np.exp(-(frame.py / 7.0) ** 2), 0.0)
+
+
 # ---------------------------------------------------------------------------
 # Solo nel duello: quello che resta sul campo (scripts/ui/duel_fruit_view.gd)
 # ---------------------------------------------------------------------------
@@ -461,6 +568,7 @@ class FruitPool(Effect):
 
 
 FRUIT_SHEETS = {
+    "fruit_blast": FruitBlast, "fruit_seed": FruitSeed, "fruit_mouth": FruitMouth, "fruit_spill": FruitSpill,
     "fruit_stem": FruitStem,
     "fruit_pip": FruitPip, "fruit_pop": FruitPop, "fruit_pool": FruitPool,
     "fruit_blade": FruitBlade, "fruit_ring": FruitRing, "fruit_nail": FruitNail, "fruit_ray": FruitRay,

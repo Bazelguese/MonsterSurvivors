@@ -7,7 +7,14 @@ extends Node3D
 
 ## Il colpo è in at: chi tocca? hollow = il buco di un'onda (0 = pieno).
 signal shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo)
+## Dai nemici in from partono fulmini, su count vicini l'uno che attack non ha ancora preso.
+signal bolts_wanted(from: PackedVector2Array, count: int, attack: AttackInfo)
+## Le mosse di monster sono pronte seconds prima.
+signal recharge_wanted(monster: int, seconds: float)
+## Un muretto in at, di traverso a chi va verso heading (radianti).
+signal wall_wanted(at: Vector2, heading: float, width: float, seconds: float, attack: AttackInfo)
 
+const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 ## Numeri per colpo nel buffer del MultiMesh: 12 di posizione e forma, 4 di dato extra.
 const STRIDE: int = 16
 ## Un mostro che in un fotogramma si sposta più di così non ha camminato: se n'è andato.
@@ -63,6 +70,20 @@ class Volley:
 	var is_copy: bool = false
 	## Come stanno i colpi (vuoto = si decide alla partenza).
 	var copies: Array[FruitRecipe.Copy] = []
+	## Un raggio dura: ogni volta che può dividersi scoppi e fulmini si contano da capo.
+	func rest() -> void:
+		blasts = 0
+		blasted = null
+		bolted = 0
+		struck_by_bolts = null
+
+	## Quanti scoppi e quanti fulmini sono già partiti (con chi hanno preso), e quanti secondi di
+	## ricarica ha già dato.
+	var blasts: int = 0
+	var blasted: AttackInfo.Trace
+	var bolted: int = 0
+	var struck_by_bolts: AttackInfo.Trace
+	var given: float = 0.0
 	## Chi sparisce: i nemici che le copie hanno già scelto.
 	var taken: PackedVector2Array = PackedVector2Array()
 
@@ -76,6 +97,14 @@ class Volley:
 		trace.heading = toward
 		trace.outward = shot.spreads or shot.keeps_trail
 		trace.shove = recipe.shove
+		trace.shove_share = recipe.shove_share
+		trace.spills = recipe.spills
+		trace.spill_share = recipe.spill_share
+		trace.seeds = recipe.seeds > 0
+		trace.bite_share = recipe.bite_share
+		trace.leech_share = recipe.leech_share
+		trace.leech_most = recipe.leech_most
+		trace.bites_left = FruitShots.CONFIG.bites_per_shot if recipe.bite_share > 0.0 else 0
 		hit.trace = trace
 		return trace
 
@@ -178,6 +207,7 @@ class View:
 var _nails: FruitNails = FruitNails.new(self)
 var _beams: FruitBeams = FruitBeams.new(self)
 var _steer: FruitSteer = FruitSteer.new(self)
+var _touch: FruitTouch = FruitTouch.new(self)
 var _shots: Array[Shot] = []
 var _stems: Array[Stem] = []
 var _serial: int = 0
@@ -229,6 +259,7 @@ func _process(delta: float) -> void:
 		_advance_stems(sim_delta)
 		_nails.advance(sim_delta)
 		_beams.advance(sim_delta)
+		_touch.advance(sim_delta)
 	_draw_all()
 
 
@@ -242,6 +273,10 @@ func nails() -> FruitNails:
 
 func beams() -> FruitBeams:
 	return _beams
+
+
+func touch() -> FruitTouch:
+	return _touch
 
 
 func stems() -> Array[Stem]:
@@ -261,6 +296,7 @@ func tamer() -> Vector2:
 func clear() -> void:
 	_nails.clear()
 	_beams.clear()
+	_touch.clear()
 	_stems.clear()
 	while _active > 0:
 		_release(_active - 1)
@@ -319,11 +355,12 @@ func _ask(one: Shot) -> void:
 		trace.touched.clear()
 	var next: Vector2 = road.now_at
 	var swell: float = road.now_swell
-	trace.single = one.bounces_left > 0 or (not one.volley.shot.pierces and road.now_leg != ShotRoad.Leg.HOME)
+	var drills: bool = one.volley.recipe.drills
+	trace.single = one.bounces_left > 0 or (not one.volley.shot.pierces and not (drills and one.volley.shot.jumps == 0) and road.now_leg != ShotRoad.Leg.HOME)
 	if road.now_leg == ShotRoad.Leg.HIDE:
 		one.steps.clear()
 		return
-	if map_shape != null and swell <= 0.0 and road.now_leg in [ShotRoad.Leg.OUT, ShotRoad.Leg.SEEK, ShotRoad.Leg.BOUNCE]:
+	if map_shape != null and not drills and swell <= 0.0 and road.now_leg in [ShotRoad.Leg.OUT, ShotRoad.Leg.SEEK, ShotRoad.Leg.BOUNCE]:
 		var end: Vector2 = map_shape.shot_end(one.at, next)
 		if not end.is_equal_approx(next):
 			if _steer.bounce_back(one, end):
@@ -678,12 +715,13 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	return one
 
 
-# Il colpo ha toccato qualcuno in place e si divide: tante piccole copie con tutto quello che ha
-# lui, a ventaglio; un'onda ne fa altre attorno al punto toccato.
-func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) -> void:
+## Il colpo ha toccato qualcuno in place e si divide in count: tante piccole copie con tutto quello che
+## ha lui, tranne quello che le fa (maker), a ventaglio; un'onda ne fa altre attorno al punto toccato.
+## touched: chi non riprendono subito; around = tutto attorno invece che a ventaglio.
+func split(volley: Volley, maker: FruitRecipe.Maker, count: int, touched: Dictionary[int, bool], place: Vector2, heading: float, around: bool = false) -> void:
 	var recipe: FruitRecipe = volley.recipe
 	var pips: Volley = Volley.new()
-	pips.recipe = recipe.for_pip()
+	pips.recipe = recipe.for_pip(maker)
 	pips.shot = volley.shot
 	pips.is_pip = true
 	pips.owner = volley.owner
@@ -694,12 +732,12 @@ func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) 
 	pips.attack = volley.attack
 	# Quelli di un raggio fanno quanto ha fatto lui da quando si è diviso l'ultima volta.
 	pips.whole = volley.per_second * config.beam_split_seconds if volley.per_second > 0.0 else volley.whole_damage()
-	for n: int in recipe.pips:
+	for n: int in count:
 		var hit: AttackInfo = nth(volley.attack, 1, config.copy_elite_share)
 		hit.damage = pips.whole
-		var turn: float = TAU * n / recipe.pips
-		var angle: float = heading + (deg_to_rad(config.pip_fan) * (float(n) / (recipe.pips - 1) - 0.5) if recipe.pips > 1 else 0.0)
-		if volley.shot.keeps_trail:
+		var turn: float = TAU * n / count
+		var angle: float = heading + (deg_to_rad(config.pip_fan) * (float(n) / (count - 1) - 0.5) if count > 1 else 0.0)
+		if volley.shot.keeps_trail or around:
 			angle = heading + turn  # da un rovo a terra germogliano tutto attorno
 		var from: Vector2 = place
 		if volley.shot.spreads:
@@ -711,20 +749,18 @@ func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) 
 		if pip == null:
 			return
 		pip.direction = Vector2.from_angle(angle)
-		pip.attack.trace.touched = attack.trace.touched.duplicate()
+		pip.attack.trace.touched = touched.duplicate()
 		if volley.shot.jumps > 0:
 			pip.number = 0  # cercano solo il più vicino: sono tanti
 			_set_out(pip, angle, turn)
 
 
-# Il colpo è finito: se lascia chiodi, restano lì.
+# Il colpo è finito: se lascia chiodi o un muretto, restano lì.
 func _plant(one: Shot) -> void:
-	if one.volley.recipe.nail_share <= 0.0:
-		return
 	if one.swell > 0.0:
-		_nails.plant_around(one.volley, one.at, one.swell, one.row)
+		_touch.leave_around(one.volley, one.at, one.swell, one.row)
 	else:
-		_nails.plant(one.volley, one.at, one.row)
+		_touch.leave(one.volley, one.at, one.direction.angle(), one.row)
 
 
 ## Il colpo numero k di un attacco: il primo è quello vero; gli altri sono copie, che agli élite
@@ -797,9 +833,12 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 	var one: Shot = trace.flight as Shot
 	if one != null and volley.recipe.touch_growth > 0.0:
 		_grow(one, places.size())
-	if not trace.split and volley.recipe.pips > 0:
+	if not trace.quiet:
+		_touch.struck(volley, attack, places)
+	if not trace.split:
 		trace.split = true
-		_split(volley, attack, places[0], one.direction.angle() if one != null else trace.heading)
+		if volley.recipe.pips > 0:
+			split(volley, FruitRecipe.Maker.PIPS, volley.recipe.pips, trace.touched, places[0], one.direction.angle() if one != null else trace.heading)
 	if one != null and _steer.bounce_off(one, places[0]):
 		return
 	if one == null or not trace.single or (volley.shot.jumps > 0 and _jump(one, places[0])):
@@ -825,19 +864,32 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 	if attack.trace == null:
 		return
 	var volley: Volley = attack.trace.volley as Volley
-	if volley == null or volley.recipe.nail_share <= 0.0:
+	if volley == null:
 		return
 	if volley.shot.spreads:
-		_nails.plant_around(volley, a, size, row_of(volley, 0))
+		_touch.leave_around(volley, a, size, row_of(volley, 0))
 	else:
-		_nails.plant(volley, b, row_of(volley, 0))
+		_touch.leave(volley, b, attack.trace.heading, row_of(volley, 0))
 
 
 ## Da collegare al segnale fruit_area_ended del combattimento: un pezzo di scia è appassito.
 func on_fruit_area_ended(attack: AttackInfo, a: Vector2, b: Vector2) -> void:
 	var volley: Volley = attack.trace.volley as Volley
 	if volley != null:
-		_nails.plant(volley, (a + b) * 0.5, row_of(volley, 0))
+		_touch.leave(volley, (a + b) * 0.5, (b - a).angle(), row_of(volley, 0))
+
+
+## Da collegare ai segnali clinging_changed, seed_bloomed e damage_spilled dell'orda.
+func on_clinging_changed(kinds: PackedByteArray, places: PackedVector2Array, ages: PackedFloat32Array, volleys: Array[RefCounted]) -> void:
+	_touch.show_clinging(kinds, places, ages, volleys)
+
+
+func on_seed_bloomed(volley: RefCounted, place: Vector2, bearer: int) -> void:
+	_touch.bloom(volley as Volley, place, bearer)
+
+
+func on_damage_spilled(from: Vector2, to: Vector2, attack: AttackInfo) -> void:
+	_touch.show_spill(from, to, attack)
 
 
 ## Da collegare ai segnali beam_held e beam_ended della Squadra.
@@ -995,6 +1047,7 @@ func _draw_all() -> void:
 			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + high, at.y), Vector3(one.direction.x, one.climb, one.direction.y), grow, frame, one.row)
 	_draw_stems()
 	_nails.draw()
+	_touch.draw()
 	_beams.draw()
 	for view: View in _views.values():
 		view.multimesh.visible_instance_count = view.count
@@ -1063,11 +1116,11 @@ func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, f
 
 
 ## Un disegno dritto in piedi coi piedi in at, nato age secondi fa: prima spunta, poi si ripete.
-func draw_standing(sheet: VfxSheet, at: Vector2, age: float, row: int, grow: float = 1.0) -> void:
+func draw_standing(sheet: VfxSheet, at: Vector2, age: float, row: int, grow: float = 1.0, high: float = 0.0) -> void:
 	var frame: float = floorf(age * sheet.fps)
 	if frame >= sheet.intro_frames:
 		frame = sheet.intro_frames + fposmod(frame - sheet.intro_frames, sheet.loop_frames)
-	var foot: Vector3 = TerrainData.ground(terrain, at, GroundShapes.HEIGHT)
+	var foot: Vector3 = TerrainData.ground(terrain, at, GroundShapes.HEIGHT + high)
 	_write(sheet, foot, _right, _up, _right.cross(_up), grow, frame, row)
 
 

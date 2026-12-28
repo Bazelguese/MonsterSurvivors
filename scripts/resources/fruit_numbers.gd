@@ -37,12 +37,38 @@ extends Resource
 @export var guards: int = 0
 ## In quanti acini si divide.
 @export var pips: int = 0
+## Trapassa tutto, rocce comprese (chi salta di nemico in nemico fa pierces salti in più).
+@export var drills: bool = false
+## Scoppio attorno a chi tocca: quanto è largo e quanto fa, in parti del colpo.
+@export var blast_radius: float = 0.0
+@export var blast_share: float = 0.0
+## Fulmini: su quanti vicini, e quanto fanno.
+@export var bolts: int = 0
+@export var bolt_share: float = 0.0
+## Il seme: in quanti colpi piccoli sboccia.
+@export var seeds: int = 0
+## La bocca che resta attaccata: quanto fa un morso, in parti del colpo; quanta vita ne torna, e al più
+## quanta al secondo, in parti di quella massima.
+@export var bite_share: float = 0.0
+@export var leech_share: float = 0.0
+@export var leech_most: float = 0.0
+## Il danno che avanza passa al vicino: per quante volte, e moltiplicato per quanto la prima.
+@export var spills: int = 0
+@export var spill_share: float = 1.0
+## Ogni nemico toccato toglie tanti secondi alle ricariche di quel mostro, al più tanti ad attacco.
+@export var recharge: float = 0.0
+@export var recharge_most: float = 0.0
 ## Quanto è forte lo stato che lascia (1 = quello del suo elemento).
 @export var state_power: float = 0.0
 ## Per quanti secondi ferma chi tocca (FruitData.hold).
 @export var hold_seconds: float = 0.0
 ## Quanta strada fa fare a chi tocca.
 @export var shove: float = 0.0
+## Chi vola via ferisce chi urta, in parti del colpo.
+@export var shove_share: float = 0.0
+## Il muretto dove finisce: quanto è largo e quanto dura.
+@export var wall_width: float = 0.0
+@export var wall_seconds: float = 0.0
 ## Danno di una puntura del chiodo, in parti del danno del colpo.
 @export var nail_share: float = 0.0
 ## Raggio: danno nello stesso tempo, in parti dell'attacco di sempre, e quanto è più lungo.

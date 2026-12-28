@@ -112,7 +112,7 @@ func advance(sim_delta: float) -> void:
 		if beam.nail_left <= 0.0:
 			beam.nail_left += _shots.config.beam_nail_seconds
 			for line: PackedVector2Array in beam.lines:
-				_shots.nails().plant(beam.volley, _tip(line, _shots.home_of(monster, beam.volley.from)), beam.row)
+				_shots.touch().leave(beam.volley, _tip(line, _shots.home_of(monster, beam.volley.from)), beam.angle, beam.row)
 		_forget_old(beam, sim_delta)
 
 
@@ -139,6 +139,8 @@ func _strike(beam: Beam) -> void:
 	# Passato il suo tempo si divide al primo che tocca: il raggio che gira può non toccare nessuno a lungo.
 	var splits: bool = beam.split_left <= 0.0
 	var split: bool = false
+	if splits:
+		volley.rest()
 	var radius: float = _width(volley) * 0.5
 	for k: int in beam.lines.size():
 		var hit: AttackInfo = beam.hits[k]
@@ -147,6 +149,8 @@ func _strike(beam: Beam) -> void:
 			hit.trace.touched.clear()
 		hit.trace.counted = false
 		hit.trace.split = not splits
+		hit.trace.quiet = not splits
+		hit.trace.bites_left = _shots.config.bites_per_shot if volley.recipe.bite_share > 0.0 else 0
 		hit.trace.volley = volley
 		hit.trace.heading = beam.angle
 		for point: Vector2 in beam.lines[k]:
@@ -206,14 +210,14 @@ func _trace(monster: int, beam: Beam) -> void:
 		# Rimbalza a spigoli; chi insegue curva.
 		var bends: bool = recipe.road_of(FruitData.Road.SEEK) != null and recipe.road_of(FruitData.Road.BOUNCE) == null
 		for k: int in volley.copies.size():
-			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, maxf(_width(volley), _shots.config.smallest_step), bends)))
+			beam.lines.append(_cut(_linked(_start(monster, beam, k), beam.chains[k], _side(volley, k) * 0.5, recipe.road_of(FruitData.Road.BACK) != null, maxf(_width(volley), _shots.config.smallest_step), bends), recipe))
 		return
 	# La forma si conta una volta a ogni scatto; in mezzo si sposta e si gira tutta insieme.
 	if beam.shapes.is_empty():
 		_shape(beam, circles)
 	for k: int in volley.copies.size():
 		var line: PackedVector2Array = Transform2D(beam.angle, _start(monster, beam, k)) * beam.shapes[k]
-		beam.lines.append(line if circles else _cut(line))
+		beam.lines.append(line if circles else _cut(line, recipe))
 
 
 func _side(volley: FruitShots.Volley, k: int) -> float:
@@ -308,8 +312,8 @@ func _linked(owner: Vector2, chain: PackedVector2Array, side: float, closes: boo
 
 
 # La roccia ferma un raggio dritto: oltre non c'è (un cerchio invece la passa, come i colpi in giro).
-func _cut(line: PackedVector2Array) -> PackedVector2Array:
-	if _shots.map_shape == null:
+func _cut(line: PackedVector2Array, recipe: FruitRecipe) -> PackedVector2Array:
+	if _shots.map_shape == null or recipe.drills:
 		return line
 	for k: int in range(1, line.size()):
 		var end: Vector2 = _shots.map_shape.shot_end(line[k - 1], line[k])

@@ -4,7 +4,7 @@ extends FruitAttacksTest
 ## viene colpito, nell'orda. Scena: scenes/tests/test_fruit_touch.tscn. Dopo "--": --quit-at-end,
 ## --only=<gruppi>. Va lanciata con --headless --fixed-fps 60.
 
-const TOUCH: PackedStringArray = ["stati"]
+const TOUCH: PackedStringArray = ["stati", "tocco", "resta"]
 const State := TypeData.ElementState
 ## Frutto: lo stato che lascia.
 const LEAVES: Dictionary[String, State] = {"pomodorosso": State.BURN, "languria": State.SLOW, "scivolanana": State.UNBALANCED, "fiacco_india": State.WEAKENED, "cacaos": State.CONFUSED, "albiscossa": State.CHARGED, "limalimone": State.ARMOR_BROKEN, "melamarcia": State.CORRUPTED}
@@ -15,10 +15,10 @@ func _all_groups() -> PackedStringArray:
 
 
 # Un colpo del furetto che vola su un nemico in (3, 0), libero di muoversi.
-func _hit(names: Array, hp: float = LIFE) -> int:
+func _hit(names: Array, hp: float = LIFE, shot: BaseShotData = FERRET_SHOT) -> int:
 	await _clear_all()
 	var i: int = _place(Vector2(3.0, 0.0), hp, true)
-	_fire(names, FERRET_SHOT)
+	_fire(names, shot)
 	await _until(func() -> bool: return _lost(i) > LIFE - hp, 300)
 	return i
 
@@ -149,3 +149,312 @@ func _pairs() -> void:
 	await _attacks(FERRET, ["melamarcia"], 0.3)
 	_check(_horde._has_element_state(0, State.CORRUPTED), "anche la stoccata sul posto")
 	_squad.empty_fruits(FERRET)
+
+
+func _all_at(places: Array) -> Array[int]:
+	var made: Array[int] = []
+	for place: Vector2 in places:
+		made.append(_place(place, LIFE))
+	return made
+
+
+# --- Quello che succede subito ------------------------------------------------------
+
+func _test_tocco() -> void:
+	_squad.process_mode = Node.PROCESS_MODE_DISABLED
+	_owner_at(Vector2.ZERO)
+	await _pierces()
+	await _blasts()
+	await _bolts()
+	await _flies()
+	await _spills()
+	await _recharges()
+	await _beams_too()
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _pierces() -> void:
+	await _clear_all()
+	var row: Array[int] = _all_at([Vector2(2, 0), Vector2(4, 0), Vector2(6, 0)])
+	_fire(["trapera"], BIRD_SHOT)
+	await _landed()
+	_check(row.all(func(i: int) -> bool: return _near(_lost(i), 10.0, 0.01)), "Trapera: attraversa tutti", row.map(_lost))
+	_check(_near(_recipe(["trapera"]).far, 1.3, 0.001) and _near(_recipe(["trapera*"]).far, 2.0, 0.001) and _recipe([]).far == 1.0, "e arriva più lontano: 1,3 e 2 volte")
+	await _clear_all()
+	_flying.map_shape = CANYON
+	var spot: Vector2 = _beside_rock()
+	var toward: Vector2 = CANYON.nearest_free(spot, false)
+	_owner_at(toward)
+	_fire(["trapera"], BIRD_SHOT, toward, (spot - toward).angle())
+	var walked: float = 0.0
+	while _flying.active_count() > 0:
+		walked = maxf(walked, _first().travelled)
+		await _steps(1)
+	_check(walked > BIRD_SHOT.reach - 0.3, "e passa la roccia", walked)
+	_owner_at(Vector2.ZERO)
+	_flying.map_shape = null
+
+
+func _blasts() -> void:
+	await _clear_all()
+	var hit: int = _place(Vector2(3, 0), LIFE)
+	var near: int = _place(Vector2(3, 1.2), LIFE)
+	var away: int = _place(Vector2(3, 3.5), LIFE)
+	_fire(["melagranata", "pomodorosso"], BIRD_SHOT)
+	await _landed()
+	_check(_near(_horde._burn_dps[near], FIRE.state_amount, 0.01) and _horde._burn_dps[away] == 0.0, "Melagranata: chi sta entro 1,2 prende lo scoppio, e brucia se c'è Pomodorosso", [_horde._burn_dps[near], _horde._burn_dps[away]])
+	await _clear_all()
+	hit = _place(Vector2(3, 0), LIFE)
+	near = _place(Vector2(3, 1.2), LIFE)
+	away = _place(Vector2(3, 2.6), LIFE)
+	_fire(["melagranata"], BIRD_SHOT)
+	await _landed()
+	_check(_near(_lost(near), 5.0, 0.01) and _near(_lost(hit), 15.0, 0.01), "a metà danno, anche chi è toccato", [_lost(hit), _lost(near)])
+	_check(_lost(away) == 0.0, "uno scoppio non ne fa partire altri", _lost(away))
+	await _clear_all()
+	var row: Array[int] = _all_at(range(12).map(func(n: int) -> Vector2: return Vector2(1.0 + n * 0.5, 0)))
+	_fire(["melagranata", "trapera"], BIRD_SHOT)
+	var most: int = 0
+	while _flying.active_count() > 0:
+		if not _flying._shots.is_empty():
+			most = maxi(most, _first().volley.blasts)
+		await _steps(1)
+	_check(most == CONFIG.bursts_most and row.size() == 12, "al massimo sei per attacco", most)
+
+
+func _bolts() -> void:
+	await _clear_all()
+	var hit: int = _place(Vector2(3, 0), LIFE)
+	var near: Array[int] = _all_at([Vector2(3, 1.5), Vector2(3, -1.6)])
+	var third: int = _place(Vector2(3, 3), LIFE)
+	var struck: Array[TypeData] = []
+	var see: Callable = func(_links: PackedVector2Array, element: TypeData) -> void: struck.append(element)
+	_horde.chain_struck.connect(see)
+	_fire(["lamponembo"], BIRD_SHOT)
+	await _landed()
+	_check(near.all(func(i: int) -> bool: return _near(_lost(i), 4.0, 0.01)) and _lost(third) == 0.0 and _near(_lost(hit), 10.0, 0.01), "Lamponembo: i due più vicini, il 40%, mai chi ha appena preso", [_lost(hit), near.map(_lost), _lost(third)])
+	_check(struck.size() == 1 and struck[0] == load("res://data/types/lightning.tres"), "e il fulmine è giallo", struck.size())
+	_horde.chain_struck.disconnect(see)
+	await _clear_all()
+	hit = _place(Vector2(3, 0), LIFE)
+	var other: int = _place(Vector2(3, 1.5), LIFE)
+	_fire(["lamponembo", "languria"], BIRD_SHOT)
+	await _landed()
+	_check(_horde._has_element_state(other, State.SLOW), "e porta gli stati")
+
+
+func _flies() -> void:
+	await _clear_all()
+	var i: int = _place(Vector2(3, 0), LIFE, true)
+	var bumped: int = _place(Vector2(4.5, 0), LIFE)
+	_horde._pin_left[bumped] = 100.0
+	_fire(["coccolpo"], BIRD_SHOT)
+	await _until(func() -> bool: return _lost(i) > 0.0)
+	await _steps(60)
+	_check(_near(_lost(bumped), 5.0, 0.01) and _near(_lost(i), 10.0, 0.01), "Coccolpo: chi viene urtato prende metà danno, una volta sola", [_lost(i), _lost(bumped)])
+	await _clear_all()
+	i = _place(Vector2(3, 0), LIFE, true)
+	_fire(["coccolpo"], BIRD_SHOT)
+	await _until(func() -> bool: return _lost(i) > 0.0)
+	await _steps(60)
+	_check(_near(_horde._pos[i].x, 3.0 + 3.0 * _horde._kind_knockback[_horde._type[i]], 0.1), "vola di 3", _horde._pos[i])
+	await _clear_all()
+	i = _place(Vector2(3, 0), LIFE)
+	bumped = _place(Vector2(4.2, 0), LIFE)
+	_fire(["coccolpo*"], BIRD_SHOT)
+	await _landed()
+	_check(_horde._pos[i].is_equal_approx(Vector2(3, 0)) and _lost(bumped) == 0.0, "un inchiodato non si muove", _horde._pos[i])
+
+
+func _spills() -> void:
+	await _clear_all()
+	var weak: int = _place(Vector2(3, 0), 4.0)
+	var next: int = _place(Vector2(4, 0), LIFE)
+	var id: int = _horde._uid[next]
+	_fire(["dominespola"], BIRD_SHOT)
+	await _until(func() -> bool: return _horde._hp[weak] <= 0.0 or _horde._count == 1)
+	await _landed()
+	next = _horde._uid.find(id)
+	_check(_near(_lost(next), 6.0, 0.01), "Dominespola: quello che avanza passa al vicino", _lost(next))
+	await _clear_all()
+	weak = _place(Vector2(3, 0), 4.0)
+	var ids: Array = [Vector2(4, 0), Vector2(5, 0), Vector2(6, 0)].map(func(at: Vector2) -> int: return _horde._uid[_place(at, 4.0 if at.x < 6.0 else LIFE)])
+	_fire(["dominespola*"], BIRD_SHOT)
+	await _landed()
+	_check(_horde._count == 1 and _near(_lost(_horde._uid.find(ids[2])), 4.0, 0.01), "maturo parte doppio, e va avanti finché ne resta", _horde._count)
+	await _clear_all()
+	for n: int in 9:
+		_place(Vector2(2.0 + n, 0), 0.5)
+	_fire(["dominespola"], BIRD_SHOT)
+	await _landed()
+	_check(_horde._count == 3, "al massimo cinque volte", _horde._count)
+	await _clear_all()
+	_place(Vector2(3, 0), 4.0)
+	_place(Vector2(8.5, 0), LIFE)
+	_fire(["dominespola"], BIRD_SHOT)
+	await _landed()
+	_check(_horde._count == 1 and _lost(0) == 0.0, "e non più lontano di 4", _lost(0))
+
+
+func _recharges() -> void:
+	await _clear_all()
+	var given: Array[Vector2] = []
+	var see: Callable = func(monster: int, seconds: float) -> void: given.append(Vector2(monster, seconds))
+	_flying.recharge_wanted.connect(see)
+	_all_at(range(5).map(func(n: int) -> Vector2: return Vector2.from_angle(n * TAU / 5.0) * 1.5))
+	var slot: int = _squad._technique_owner.find(0)
+	var other: int = _squad._technique_owner.find(1)
+	_squad._cooldown_left[slot] = 5.0
+	_squad._cooldown_left[other] = 5.0
+	_fire(["tamarapido"], JELLY_SHOT)
+	await _landed()
+	_check(_near(_squad._cooldown_left[slot], 4.25, 0.001) and _squad._cooldown_left[other] == 5.0, "Tamarapido: cinque toccati, 0,75 secondi in meno, solo alle mosse di quel mostro", [_squad._cooldown_left[slot], _squad._cooldown_left[other]])
+	await _clear_all()
+	given.clear()
+	_all_at(range(12).map(func(n: int) -> Vector2: return Vector2.from_angle(n * TAU / 12.0) * 1.5))
+	_fire(["tamarapido"], JELLY_SHOT)
+	await _landed()
+	_check(_near(given.reduce(func(sum: float, one: Vector2) -> float: return sum + one.y, 0.0), 1.0, 0.001), "al massimo un secondo ad attacco", given)
+	_flying.recharge_wanted.disconnect(see)
+	_squad._cooldown_left[slot] = 0.0
+	_squad._cooldown_left[other] = 0.0
+
+
+# Col raggio tutto questo succede ogni mezzo secondo, non a ogni scatto.
+func _beams_too() -> void:
+	_listen()
+	var given: Array[float] = []
+	var see: Callable = func(_monster: int, seconds: float) -> void: given.append(seconds)
+	_flying.recharge_wanted.connect(see)
+	await _attacks(FERRET, ["susinferno", "tamarapido"], 3.0, Vector2(1.6, 0.0), false)
+	_check(given.size() >= 5 and given.size() <= 7, "col raggio: una volta ogni mezzo secondo", given.size())
+	_flying.recharge_wanted.disconnect(see)
+	await _attacks(FERRET, ["susinferno", "trapera"], 0.5, Vector2(1.6, 0.0), false)
+	var far: Array = _flying.beams().lines(FERRET)
+	var long: float = far[0][-1].length()
+	await _attacks(FERRET, ["susinferno"], 0.5, Vector2(1.6, 0.0), false)
+	_check(_near(long / _flying.beams().lines(FERRET)[0][-1].length(), 1.3, 0.05), "Trapera: anche il raggio è più lungo", long)
+	_squad.empty_fruits(FERRET)
+	_flying.beams().douse(FERRET)
+
+
+# --- Quello che resta addosso e per terra -------------------------------------------
+
+func _test_resta() -> void:
+	_squad.process_mode = Node.PROCESS_MODE_DISABLED
+	_owner_at(Vector2.ZERO)
+	await _seeds()
+	await _mouths()
+	await _walls()
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _clings() -> Array[HordeFruits.Cling]:
+	return _horde._fruits.clings()
+
+
+func _seeds() -> void:
+	await _clear_all()
+	var bloomed: Array[Vector2] = []
+	var see: Callable = func(_volley: RefCounted, place: Vector2, _bearer: int) -> void: bloomed.append(place)
+	_horde.seed_bloomed.connect(see)
+	var i: int = await _hit(["semelone"], LIFE, BIRD_SHOT)
+	_check(_clings().size() == 1 and bloomed.is_empty(), "Semelone: un seme addosso", _clings().size())
+	_fire(["semelone"], BIRD_SHOT)
+	await _landed()
+	_check(_clings().size() == 1, "uno solo per mostro", _clings().size())
+	_horde._pos[i] = Vector2(3, 2)
+	await _until(func() -> bool: return not bloomed.is_empty(), 130)
+	await _steps(1)
+	_check(bloomed.size() == 1 and bloomed[0].is_equal_approx(_horde._pos[i]) and _flying.active_count() == 4, "dopo due secondi si apre dov'è il nemico: quattro colpi", [bloomed, _flying.active_count()])
+	await _landed()
+	_check(_clings().is_empty(), "che non piantano altri semi", _clings().size())
+	await _clear_all()
+	bloomed.clear()
+	i = await _hit(["semelone*"], LIFE, BIRD_SHOT)
+	await _steps(20)
+	_horde._hp[i] = 0.5
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[i], _horde._pos[i], 1.0, AttackInfo.new(5.0, FIRE, false))
+	await _steps(3)
+	_check(bloomed.size() == 1 and _flying.active_count() == 8, "se cade prima si apre lì, e maturo ne spara otto", [bloomed, _flying.active_count()])
+	await _landed()
+	bloomed.clear()
+	await _clear_all()
+	_place(Vector2(3, 0), 1.0)
+	_fire(["semelone", "languria"], BIRD_SHOT)
+	await _until(func() -> bool: return not bloomed.is_empty(), 300)
+	await _steps(1)
+	_check(_flying.active_count() == 4 and _first().attack.slow_fraction > 0.0, "si apre anche se il colpo lo fa cadere, e porta gli stati", _flying.active_count())
+	await _landed()
+	_horde.seed_bloomed.disconnect(see)
+
+
+func _mouths() -> void:
+	var drained: Array = []
+	var see: Callable = func(monster: int, amount: float, most: float) -> void: drained.append([monster, amount, most])
+	_horde.fruit_drained.connect(see)
+	var i: int = await _hit(["succhiamora"], LIFE, BIRD_SHOT)
+	_check(_clings().size() == 1 and _clings()[0].kind == FruitTouch.MOUTH, "Succhiamora: resta attaccato")
+	await _steps(130)
+	_check(drained.size() == 4 and _near(_lost(i), 22.0, 0.01) and _clings().is_empty(), "quattro morsi del 30% in due secondi, poi si stacca", [drained.size(), _lost(i)])
+	_check(drained.all(func(one: Array) -> bool: return one[0] == 0 and _near(one[1], 0.3, 0.001) and one[2] == 0.02), "e il 10% torna al mostro", drained)
+	await _clear_all()
+	_all_at(range(8).map(func(n: int) -> Vector2: return Vector2.from_angle(n * TAU / 8.0) * 1.5))
+	_fire(["succhiamora"], JELLY_SHOT)
+	await _landed()
+	_check(_clings().size() == CONFIG.bites_per_shot, "al massimo tre bocche per colpo", _clings().size())
+	_horde.on_fruits_left(0)
+	_check(_clings().is_empty(), "un mostro che esce dal campo non succhia più")
+	_horde.fruit_drained.disconnect(see)
+	# Quanta ne torna davvero.
+	var health: MonsterHealth = _game.get_node("MonsterHealth")
+	health.process_mode = Node.PROCESS_MODE_DISABLED
+	var fed: Array[float] = []
+	var sip: Callable = func(share: float) -> void: fed.append(share)
+	health.tamer_fed.connect(sip)
+	var full: float = health._max_life[0]
+	health.advance(1.0)
+	health._life[0] = full * 0.5
+	for n: int in 20:
+		health.on_fruit_drained(0, full * 0.005, 0.02)
+	_check(_near(health._life[0] / full, 0.52, 0.0001) and fed.is_empty(), "al massimo il 2% della sua vita al secondo", health._life[0] / full)
+	health.advance(1.0)
+	health._life[0] = full
+	for n: int in 20:
+		health.on_fruit_drained(0, full * 0.005, 0.02)
+	_check(_near(fed.reduce(func(a: float, b: float) -> float: return a + b, 0.0), 0.02, 0.0001), "a vita piena beve il domatore, con lo stesso tetto", fed)
+	health.advance(1.0)
+	health._down[0] = 1
+	health._life[0] = 0.0
+	health.on_fruit_drained(0, full, 0.02)
+	_check(health._life[0] == 0.0 and health._down[0] == 1, "chi è a terra non si rialza")
+	health._down[0] = 0
+	health._life[0] = full
+	health.tamer_fed.disconnect(sip)
+	health.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _walls() -> void:
+	await _clear_all()
+	var combat: CombatSystem = _game.get_node("CombatSystem")
+	_place(Vector2(3, 0), LIFE)
+	_fire(["corazzucca", "fichiodi"], BIRD_SHOT)
+	await _until(func() -> bool: return not combat._barriers.is_empty(), 300)
+	_check(combat._barriers.size() == 1 and _flying.nails().count() == 1, "Corazzucca: un muretto dove finisce, e con Fichiodi anche il chiodo", [combat._barriers.size(), _flying.nails().count()])
+	var info: BarrierInfo = combat._barriers[0].info
+	_check(absf(info.direction.x) < 0.001 and _near(info.half_length, 0.6, 0.001) and absf(info.center.x - 3.0) < 1.0, "di traverso al colpo, largo 1,2", info.center)
+	_check(combat._count_things() == 0, "non conta fra le cose in campo", combat._count_things())
+	await _steps(130)
+	_check(combat._barriers.is_empty(), "dopo due secondi cade", combat._barriers.size())
+	await _clear_all()
+	var i: int = _place(Vector2(6, 0), LIFE, true)
+	combat.on_fruit_wall(Vector2(4, 0), 0.0, 1.8, 60.0, AttackInfo.new(1.0, FIRE, false))
+	await _steps(240)
+	_check(_horde._pos[i].x > 4.0 and not combat._barriers.is_empty(), "l'orda si ferma lì, e non lo rompe", _horde._pos[i])
+	for n: int in 4:
+		combat.on_fruit_wall(Vector2(8, n), 0.0, 1.2, 60.0, AttackInfo.new(1.0, FIRE, false))
+	_check(combat._barriers.size() == 3 and combat._barriers.all(func(one: CombatSystem.Barrier) -> bool: return one.info.center.x == 8.0), "al quarto sparisce il primo", combat._barriers.size())
+	combat._barriers.clear()
+	combat._emit_barriers()

@@ -126,6 +126,15 @@ signal downed_struck(source: int, technique: TechniqueData)
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## Un colpo dei frutti (attack.trace) ha toccato qualcuno: dove stavano.
 signal fruit_struck(attack: AttackInfo, places: PackedVector2Array)
+## Il danno che avanzava è passato da un nemico caduto al vicino.
+signal damage_spilled(from: Vector2, to: Vector2, attack: AttackInfo)
+## Quello che i frutti tengono attaccato ai nemici: cosa (0 un seme, 1 una bocca), dove, da quanto, di
+## quale attacco (FruitShots.Volley).
+signal clinging_changed(kinds: PackedByteArray, places: PackedVector2Array, ages: PackedFloat32Array, volleys: Array[RefCounted])
+## Un seme si apre in place, addosso al nemico bearer (il suo _uid), che i suoi colpi non riprendono.
+signal seed_bloomed(volley: RefCounted, place: Vector2, bearer: int)
+## Un morso ha succhiato damage di vita: al mostro ne torna amount, al più most della sua vita al secondo.
+signal fruit_drained(monster: int, amount: float, most: float)
 ## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
 ## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
@@ -1519,6 +1528,17 @@ func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo
 	fruit_struck.emit(attack, places)
 
 
+## Da collegare al segnale bolts_wanted dei colpi dei frutti.
+func on_bolts_wanted(from: PackedVector2Array, count: int, attack: AttackInfo) -> void:
+	_fruits.bolt(from, count, attack)
+
+
+## Da collegare al segnale fruits_left della Squadra: chi non è più in campo non tiene niente addosso
+## ai nemici.
+func on_fruits_left(monster: int) -> void:
+	_fruits.drop(monster)
+
+
 # Il colpo che vola attack, arrivato in center, si abbatte sul nemico best.
 func _land_shot(best: int, center: Vector2, attack: AttackInfo) -> void:
 	_m34_origin = center  # Passo M34
@@ -1634,6 +1654,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_burning_struck = true
 		_burning_killed = _burning_killed or _hp[i] <= 0.0
 	if _hp[i] <= 0.0:
+		if attack.trace != null:
+			_fruits.felled(i, attack)
 		return knocked
 	if attack.reopens_seconds > 0.0:
 		_reopen(i, attack.reopens_seconds)
@@ -4020,6 +4042,7 @@ func _update_enemies(sim_delta: float) -> void:
 	if luring:
 		_mixed.age_baits(sim_delta)
 	_mixed.advance(sim_delta)
+	_fruits.advance(sim_delta)
 	if _dead_pending > 0:
 		_remove_dead()
 	if luring:
@@ -5053,6 +5076,7 @@ func _remove_dead() -> void:
 			continue
 		if _elite_id[i] >= 0:
 			_elites_alive -= 1
+		_fruits.gone(i)
 		_count -= 1
 		if i == _count:
 			break

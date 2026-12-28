@@ -658,7 +658,7 @@ func _test_pannello() -> void:
 	await _key(KEY_8)
 	_check(_squad._fruits._eaten[JELLY].size() == 1, "un tasto senza frutto non fa niente", _squad._fruits._eaten[JELLY].size())
 	await _key(KEY_Q)
-	await _key(KEY_1)
+	await _key(KEY_5)
 	await _key(KEY_Q)
 	await _key(KEY_1)
 	_check(_squad._fruits.recipe(JELLY).pips == 3 and _squad._fruits.recipe(JELLY).states.is_empty() and panel.said() == FruitPanel.FULL, "a posti pieni lo dice", panel.said())

@@ -64,6 +64,22 @@ extends Resource
 ## insieme) prima di tanti secondi, né lo spinge di nuovo prima di tanti.
 @export var hold_rest: float = 6.0
 @export var shove_rest: float = 0.5
+## Scoppi e fulmini partono al più da tanti nemici ad attacco; un fulmine arriva fin qui.
+@export var bursts_most: int = 6
+@export var bolt_range: float = 4.0
+## Il danno che avanza cerca un vicino fin qui.
+@export var spill_range: float = 4.0
+@export_group("Semi e succhi")
+## Quanto aspetta un seme; ogni quanto morde una bocca, e quante volte; quante bocche per colpo; quante
+## cose attaccate ai nemici in tutto.
+@export var seed_seconds: float = 2.0
+@export var bite_seconds: float = 0.5
+@export var bites: int = 4
+@export var bites_per_shot: int = 3
+@export var clings_most: int = 40
+@export_group("Muretti")
+@export var wall_thickness: float = 0.5
+@export var walls_most: int = 3
 @export_group("Acini")
 ## Apertura del ventaglio, in gradi, e quanta strada fanno rispetto al colpo intero.
 @export var pip_fan: float = 100.0
@@ -78,6 +94,14 @@ extends Resource
 @export var nails_max: int = 60
 ## Quanti ne lascia un'onda, sul bordo.
 @export var nails_per_wave: int = 3
+@export_group("Cosa si vede di chi tocca")
+@export var blast_sheet: VfxSheet
+@export var seed_sheet: VfxSheet
+@export var mouth_sheet: VfxSheet
+@export var spill_sheet: VfxSheet
+## Quanto stanno in alto seme e bocca sul nemico, e quanto resta la striscia del danno che passa.
+@export var cling_height: float = 0.7
+@export var spill_seconds: float = 0.2
 @export_group("Raggi")
 @export var beam_tick: float = 0.25
 ## Ogni quanto un raggio si divide, e ogni quanto lascia un chiodo in punta.

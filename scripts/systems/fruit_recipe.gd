@@ -81,6 +81,27 @@ var states: Array[Array] = []
 ## Come ferma chi tocca: [FruitData.Hold, secondi, colore]; e quanta strada gli fa fare.
 var holds: Array[Array] = []
 var shove: float = 0.0
+var shove_share: float = 0.0
+## Trapassa tutto, e quanto arriva più lontano.
+var drills: bool = false
+var far: float = 1.0
+## Quello che succede quando tocca: scoppi, fulmini, semi, morsi, danno che passa, ricariche.
+var blast_radius: float = 0.0
+var blast_share: float = 0.0
+var bolts: int = 0
+var bolt_share: float = 0.0
+var bolt_tint: TypeData
+var seeds: int = 0
+var bite_share: float = 0.0
+var leech_share: float = 0.0
+var leech_most: float = 0.0
+var spills: int = 0
+var spill_share: float = 1.0
+var recharge: float = 0.0
+var recharge_most: float = 0.0
+## Il muretto dove finisce.
+var wall_width: float = 0.0
+var wall_seconds: float = 0.0
 ## Quanti attacchi sono partiti: con più stati il colore cambia a ogni attacco e a ogni copia.
 var fired: int = 0
 var nail_share: float = 0.0
@@ -118,13 +139,43 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 			recipe._leave(one.fruit.state, numbers.state_power)
 		if one.fruit.hold != FruitData.Hold.NONE:
 			recipe.holds.append([one.fruit.hold, numbers.hold_seconds, one.fruit.tint])
-		recipe.shove += numbers.shove
+		recipe._touch(one.fruit, numbers)
 		if one.fruit.body == FruitData.Body.BEAM:
 			recipe.beam = true
 			recipe.beam_share = maxf(recipe.beam_share, numbers.beam_share)
 			recipe.beam_reach = maxf(recipe.beam_reach, numbers.beam_reach)
-	recipe.long = (1.0 + recipe.size) * 0.5
+	recipe.long = recipe._length()
 	return recipe
+
+
+# Cosa succede a chi tocca, e dove finisce.
+func _touch(fruit: FruitData, numbers: FruitNumbers) -> void:
+	shove += numbers.shove
+	shove_share = maxf(shove_share, numbers.shove_share)
+	if numbers.drills:
+		drills = true
+		far *= numbers.reach
+	blast_radius = maxf(blast_radius, numbers.blast_radius)
+	blast_share = maxf(blast_share, numbers.blast_share)
+	if numbers.bolts > bolts:
+		bolts = numbers.bolts
+		bolt_share = numbers.bolt_share
+		bolt_tint = fruit.tint
+	seeds = maxi(seeds, numbers.seeds)
+	bite_share = maxf(bite_share, numbers.bite_share)
+	leech_share = maxf(leech_share, numbers.leech_share)
+	leech_most = maxf(leech_most, numbers.leech_most)
+	spills = maxi(spills, numbers.spills)
+	spill_share = maxf(spill_share, numbers.spill_share)
+	recharge = maxf(recharge, numbers.recharge)
+	recharge_most = maxf(recharge_most, numbers.recharge_most)
+	wall_width = maxf(wall_width, numbers.wall_width)
+	wall_seconds = maxf(wall_seconds, numbers.wall_seconds)
+
+
+# Quanto sono più lunghi i colpi sul posto: la metà di quanto sono più grossi, e di più se trapassano.
+func _length() -> float:
+	return (1.0 + size) * 0.5 * far
 
 
 func _spread(layout: FruitData.Layout, numbers: FruitNumbers) -> void:
@@ -222,7 +273,7 @@ func tuned(waited: float, eaten: float, size_most: float) -> FruitRecipe:
 	var now: FruitRecipe = clone()
 	now.size = minf(size * more, maxf(size_most, size))
 	now.damage *= more
-	now.long = (1.0 + now.size) * 0.5
+	now.long = now._length()
 	return now
 
 
@@ -280,6 +331,22 @@ func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	pip.states = states
 	pip.holds = holds
 	pip.shove = shove
+	pip.shove_share = shove_share
+	pip.drills = drills
+	pip.far = far
+	pip.blast_radius = blast_radius * 0.5
+	pip.blast_share = blast_share
+	pip.bolts = bolts
+	pip.bolt_share = bolt_share
+	pip.bolt_tint = bolt_tint
+	pip.seeds = 0 if pip.spent.has(Maker.SEED) else seeds
+	pip.bite_share = bite_share
+	pip.leech_share = leech_share
+	pip.leech_most = leech_most
+	pip.spills = spills
+	pip.spill_share = spill_share
+	pip.wall_width = wall_width * 0.5
+	pip.wall_seconds = wall_seconds
 	pip.nail_share = nail_share
 	pip.touch_growth = touch_growth
 	pip.touch_most = touch_most

@@ -34,8 +34,6 @@ func clear() -> void:
 
 ## Un colpo dell'attacco volley è finito in place: se lascia chiodi, ne resta uno lì.
 func plant(volley: FruitShots.Volley, place: Vector2, row: int) -> void:
-	if volley.recipe.nail_share <= 0.0:
-		return
 	if _nails.size() >= _shots.config.nails_max:
 		_nails.pop_front()
 	var nail: Nail = Nail.new()
