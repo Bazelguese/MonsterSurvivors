@@ -6662,3 +6662,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Difetti trovati e corretti: le pozze non si vedevano finché una non ribolliva; la fine della partita non aveva la miniatura dell'Albero padre.
 - Scelte di Claude, da confermare: la grande carica nel bosco non esce (vuole un campo aperto); via passerella e segni incisi, perché il mondo è intatto; tramonto per il primo minuto e mezzo, poi notte.
 - Aperto: quarto che cambia, ostacoli da rompere, libro della mappa (M non fa niente), prova generale con le tre classi, fps sul PC di Davide, il suo giudizio.
+
+## 2026-12-28 — Il boss chiama: il collegamento con la scena dell'evoluzione, verificato
+
+- Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
+- Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
