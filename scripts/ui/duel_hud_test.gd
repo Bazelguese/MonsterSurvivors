@@ -1493,6 +1493,15 @@ func _check_moments() -> void:
 	await _go_near()
 	_reads("e da vicino il ventaglio", _hud.state.names[0], "fan")
 	_reads("e il Focus", "Focus", "meters")
+	# Dopo un attacco del boss il titolo dell'allarme non torna.
+	_hud.on_alarm_changed(true, true)
+	_hud._send_away(true)
+	_hud.on_alarm_changed(false, false)
+	var red: DuelBanner = _hud.get("_parts")["banner"]
+	_check("mentre se ne va il titolo resta quello dell'allarme", red.get("_leaves_red"))
+	_hud.on_boss_attack_finished()
+	_check("e al ritorno non c'è più", not red.get("_leaves_red"))
+	await _settle(60)
 	# Una mossa che chiude: le bande, fino alla scelta dopo.
 	_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0]), PackedByteArray([0, 1, 0, 0, 0]))
 	_duel.on_action_chosen(1)

@@ -204,6 +204,7 @@ func _send_away(on: bool) -> void:
 	_leave_wait.resize(state.gone.size())
 	for slot: int in _leave_wait.size():
 		_leave_wait[slot] = _away_times().z * slot + (0.0 if on else config.back_wait)
+	_changed()
 
 
 func _away_times() -> Vector3:
