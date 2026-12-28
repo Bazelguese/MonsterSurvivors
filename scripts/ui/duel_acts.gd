@@ -126,7 +126,7 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 		if _act == Act.SUPPORT:
 			stage.clear_way(_first_view(fighter), fighter, lerpf(_numbers.charge, ends, 0.6))
 	else:
-		stage.look(stage.shot_on(config.confirm_shot, fighter), _numbers.charge - (config.cut_seconds if closing else 0.0), fighter)
+		stage.look(stage.with_face(stage.shot_on(config.confirm_shot, fighter), true), _numbers.charge - (config.cut_seconds if closing else 0.0), fighter)
 	match _act:
 		Act.ASSAULT:
 			figure.strike(stage.reach_of(fighter), _numbers.charge, _numbers.travel, config.back_seconds)
@@ -205,7 +205,7 @@ func _last_view(fighter: int) -> DuelShot:
 		return shot
 	var view: DuelShot = config.flow.bent(shot, _way, true, config.flow.base_turn if _is_base else 1.0)
 	# Chi ha il volto più in alto si guarda un po' più in alto, se no finisce sotto la sua barra.
-	view.look_at.y += stage.boss_figure().body().blow_up * config.flow.tall_up
+	view.look_at.y += stage.boss_figure().body().blow_up * (config.flow.tall_place if _act == Act.PLACE else config.flow.tall_up)
 	if _act == Act.LEAP:
 		view.look_at.y += config.flow.leap_up
 	return view
@@ -214,7 +214,7 @@ func _last_view(fighter: int) -> DuelShot:
 # Da dove si vede chi si carica, con la camera sempre in movimento.
 func _first_view(fighter: int) -> DuelShot:
 	var config: DuelStageConfig = stage.numbers()
-	return config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false, config.flow.base_turn if _is_base else 1.0)
+	return stage.with_face(config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false, config.flow.base_turn if _is_base else 1.0), _closing)
 
 
 # Chi colpisce non ha compagni davanti; chi aiuta li vuole tutti in vista.

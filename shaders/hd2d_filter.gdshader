@@ -29,6 +29,8 @@ uniform float spot_desaturate = 0.0;
 uniform vec3 spot_color = vec3(1.0);
 // Nella scena dell'evoluzione quello che è già rosso acceso (gli occhi dell'orda) non si scurisce.
 uniform float spare_red = 0.0;
+// La luna si spegne su tutto (il boss che arriva col buio); anche qui i rossi accesi restano.
+uniform float dimmed = 0.0;
 uniform float spot_warmth = 0.0;
 // Fotogramma d'impatto (2026-12-04): per un istante l'immagine diventa a due
 // toni, nero e il colore dell'elemento del colpo.
@@ -87,6 +89,7 @@ void fragment() {
 	color = mix(color, vec3(luma(color)), outside * spot_desaturate);
 	color *= 1.0 - outside * spot_dim;
 	color = mix(color, color * spot_color * 1.15, (1.0 - outside) * spot_amount * spot_warmth);
+	color *= 1.0 - dimmed * (1.0 - smoothstep(0.3, 0.55, color.r - max(color.g, color.b)));
 	// Angoli scuri.
 	float corner = length((uv - 0.5) * vec2(aspect, 1.0));
 	color *= 1.0 - smoothstep(0.35, 1.05, corner) * vignette;

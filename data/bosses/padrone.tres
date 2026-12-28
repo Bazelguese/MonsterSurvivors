@@ -18,6 +18,7 @@
 script = ExtResource("1")
 display_name = "Il Padrone"
 body = ExtResource("body")
+rule = ExtResource("rule")
 types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
 max_hp = 2000.0
 stagger_hits = 5
@@ -25,4 +26,3 @@ stagger_growth = 1
 attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 line_move = ExtResource("12")
 special = ExtResource("11")
-rule = ExtResource("rule")

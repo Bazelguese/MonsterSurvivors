@@ -40,6 +40,9 @@ var _choose_at: float = -1.0
 var _target_at: float = -1.0
 ## Interventi: quando scegliere, le voci di ogni mostro già guardato, chi è scelto.
 var _help_at: float = -1.0
+## Al buio: chi crede che il boss stia puntando, e le voci di chi si può coprire.
+var _believed: int = 0
+var _covers: Array[DuelInterventions.Row] = []
 var _help_rows: Dictionary = {}
 var _helper: int = -1
 var _help_count: int = 0
@@ -170,6 +173,13 @@ func _hook(duel: DuelSystem) -> void:
 		_helper = fighter
 		_help_rows[fighter] = rows
 		_help_at = _elapsed + (THINK_SECONDS if _help_rows.size() == 1 else THINK_SECONDS * 0.4))
+	_duel.gaze_told.connect(func(over: PackedInt32Array, prey: int, _seconds: Vector2) -> void:
+		# Una volta su quattro guarda male.
+		_believed = prey if _helps_asked % 4 != 3 else over[(over.find(prey) + 1) % over.size()]
+		_log("IL BUIO: punta %d, crede %d" % [prey, _believed]))
+	_duel.covers_offered.connect(func(_f: int, _c: int, rows: Array[DuelInterventions.Row]) -> void:
+		_covers = rows
+		_help_at = _elapsed + THINK_SECONDS * 0.4)
 	_duel.intervention_confirmed.connect(func(fighter: int, choice: int, _style: int, _e: TypeData, _aimed: int) -> void:
 		if fighter >= 0:
 			_helps_done += 1
@@ -394,6 +404,14 @@ func _weakest() -> int:
 # Guarda le voci di tutti quelli che possono intervenire, poi va da chi ha la
 # migliore e la sceglie.
 func _choose_help() -> void:
+	if not _covers.is_empty():
+		var on: int = 0
+		for k: int in _covers.size():
+			if _covers[k].cover == _believed:
+				on = k
+		_covers = []
+		_tap(PICK_KEYS[on])
+		return
 	if _help_rows.size() < _help_count:
 		_tap(KEY_D)
 		return
@@ -418,6 +436,7 @@ func _choose_help() -> void:
 
 
 func _worth(end: DuelInterventions.Outcome) -> float:
+	end = end.cases.get(_believed, end)
 	var out: float = end.boss_damage * 0.5 - end.falls.size() * 200.0
 	for who: int in end.losses:
 		out -= end.losses[who] * (1.5 if who == 0 else 1.0)

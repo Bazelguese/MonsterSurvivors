@@ -26,6 +26,8 @@ const TWITCH: StringName = &"twitch"
 const POINT: StringName = &"point"
 const POINT_LEFT: StringName = &"pointL"
 const CAST: StringName = &"cast"
+## Il colpo da lontano dopo il primo, per chi ce l'ha: riparte da dov'è, senza ricaricarsi.
+const AGAIN: StringName = &"again"
 const RUN: StringName = &"run"
 const LOOM: StringName = &"loom"
 const HIT: StringName = &"hit"
@@ -135,6 +137,8 @@ var _flat_turns: Dictionary[String, Basis] = {}
 ## Vero se la mano va proprio sul punto dato, qualunque strada faccia il gesto: nella tana, dove il corpo
 ## le si mette davanti da solo.
 var exact: bool = false
+## Da fermo ogni tanto fa un gesto; in una scena no, i gesti li decide la regia.
+var restless: bool = true
 ## Vero se le sue braccia si allungano di più: l'attacco ne prende più d'uno.
 var far_reach: bool = false
 ## La presa in corso: verso chi guarda si gira la mano (nel mondo), quanto è grande e quanto è larga.
@@ -189,7 +193,7 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 func advance(seconds: float) -> void:
 	if not _player.is_playing() and current_movement() != DIE:
 		_start(resting())
-	if current_movement() == IDLE:
+	if current_movement() == IDLE and restless:
 		_next_twitch -= seconds
 		if _next_twitch <= 0.0:
 			_start(TWITCH)
@@ -203,7 +207,7 @@ func advance(seconds: float) -> void:
 	if not _has_gripped and config.grip_at.has(id) and _at >= config.grip_at[id] - 0.001:
 		_has_gripped = true
 		gripped.emit()
-	if not _has_landed and config.strike_at.has(id) and _at >= config.strike_at[id] - 0.001:
+	if not _has_landed and config.strike_at.has(id) and _at >= strike_time(id) - 0.001:
 		_has_landed = true
 		landed.emit(id, strike_point())
 
@@ -234,6 +238,12 @@ func play(id: StringName) -> void:
 func cut_to(id: StringName) -> void:
 	_has_target = false
 	_start(id, 0.0)
+
+
+## Fermo dov'è, subito.
+func stop_here() -> void:
+	_poised = &""
+	cut_to(resting())
 
 
 func _loops(id: String) -> bool:
@@ -280,13 +290,35 @@ func strike(kind: String, target: Vector3, seconds: float = 0.0, side: String = 
 	return _aim_in(id, target, seconds)
 
 
+## A che secondo del movimento arriva quel colpo.
+func strike_time(id: StringName) -> float:
+	return config.strike_at[id]
+
+
+## Il prossimo colpo prende tutti questi punti insieme (vuoto = uno solo). Falso se questo corpo non sa farlo da
+## fermo: allora la mano segue la strada che le si dice.
+func sweep_row(_points: PackedVector3Array) -> bool:
+	return false
+
+
+## Fra quanti secondi dal colpo la mano passa da chi sta in at (sweep_row).
+func row_reaches(_at_point: Vector3) -> float:
+	return 0.0
+
+
+## Con che mano dà quel colpo ("FL", "FR"...; vuoto = nessuna).
+func hand_of(id: StringName) -> String:
+	return config.strike_hand.get(id, "")
+
+
 ## Tira da lontano: il colpo lascia la gabbia fra seconds secondi (0 = quando gli viene).
 func cast_at(target: Vector3, seconds: float = 0.0) -> float:
-	return _aim_in(CAST, target, seconds)
+	var again: bool = current_movement() in [CAST, AGAIN] and config.strike_at.has(AGAIN)
+	return _aim_in(AGAIN if again else CAST, target, seconds)
 
 
 func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
-	var hits: float = config.strike_at[id]
+	var hits: float = strike_time(id)
 	if seconds <= 0.0:
 		aim(id, target)
 		return hits
@@ -343,7 +375,7 @@ func grip() -> Transform3D:
 
 ## La mano che sta colpendo ("FL", "FR", "FB"), vuoto = nessuna.
 func striking_arm() -> String:
-	return config.strike_hand.get(current_movement(), "")
+	return hand_of(current_movement())
 
 
 ## Chi deve guardare quando non sta attaccando nessuno (nel mondo). Chi non sa girare la testa non fa niente.
@@ -552,9 +584,9 @@ func face_gap() -> float:
 ## Dove colpisce la mano adesso, nel mondo: il centro della zampata, non il polso.
 func strike_point() -> Vector3:
 	var id: StringName = current_movement()
-	if not config.strike_hand.has(id) or config.strike_hand[id].begins_with("S"):
+	if hand_of(id).is_empty() or hand_of(id).begins_with("S"):
 		return global_position
-	return palm(config.strike_hand[id])
+	return palm(hand_of(id))
 
 
 ## Il centro di una mano ("FL", "FR"...; "FB" = in mezzo alle due grandi), nel mondo.
@@ -639,8 +671,8 @@ func _finish_pose() -> void:
 			_skeleton.set_bone_pose_rotation(_bones[FACE_BONES[k]], rest.basis.get_rotation_quaternion().slerp(_open_turns[k], share))
 			_skeleton.set_bone_pose_position(_bones[FACE_BONES[k]], rest.origin.lerp(_open_places[k], share))
 	var weight: float = _news(AIM_BONE).y
-	if _has_target and maxf(weight, _news(AIM_BONE).x) > 0.001 and config.strike_hand.has(current_movement()):
-		var arm: String = config.strike_hand[current_movement()]
+	if _has_target and maxf(weight, _news(AIM_BONE).x) > 0.001 and not hand_of(current_movement()).is_empty():
+		var arm: String = hand_of(current_movement())
 		for each: String in ["FL", "FR"] if arm.ends_with(BOTH) else [arm]:
 			_reach(each, weight)
 	paint(&"cage_glow", maxf(maxf(glow(), ember), config.cage_rest * (0.8 + 0.2 * sin(_clock * TAU / config.cage_rest_seconds))) * config.cage_glow)
@@ -667,7 +699,7 @@ func _menace_at(side: String) -> Vector4:
 func _light_menace(delta: float) -> void:
 	var id: String = String(current_movement())
 	var waits: bool = is_poised() and id == String(_poised)
-	var arm: String = config.strike_hand.get(StringName(id.trim_prefix(READY)), "")
+	var arm: String = hand_of(StringName(id.trim_prefix(READY)))
 	var on: bool = arm.begins_with("F") and (waits or (_menace > 0.0 and is_striking() and not _has_landed and not _has_gripped))
 	if open_color != Color.BLACK:
 		var stuck: bool = _has_target and id in [String(STUCK), String(STUCK_LEFT)]
@@ -677,11 +709,6 @@ func _light_menace(delta: float) -> void:
 	if on:
 		_menacing = arm.right(1)
 	_menace = move_toward(_menace, 1.0 if on else 0.0, delta / maxf(config.menace_seconds, 0.01))
-
-
-## La mano che minaccia prende questo colore (nero = il suo rosso).
-func tint_hand(color: Color) -> void:
-	paint(&"menace_color", (config.menace_color if color == Color.BLACK else Vector3(color.r, color.g, color.b)) * config.menace_strength)
 
 
 func _news(bone: String) -> Vector3:
@@ -862,3 +889,12 @@ func _dress() -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# L'ombra finisce lontano dal corpo: senza margine sparirebbe quando lui esce dallo schermo.
 	_mesh.extra_cull_margin = 4.0
+
+
+## Quello che appoggia a terra (vuoto = non serve saperlo), e l'altezza sotto cui è appoggiato.
+func soles() -> PackedStringArray:
+	return PackedStringArray()
+
+
+func sole_height(_foot: String) -> float:
+	return 0.0

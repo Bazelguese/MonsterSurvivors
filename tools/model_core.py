@@ -540,8 +540,8 @@ def write_glb(path, model, png, clips, fps, name="Tamer", every=False, skinned=N
         f.write(struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
 
 
-def snapshot(model, texture, pose, turn, tilt=12.0, w=420, h=560, tall=2.0, middle=0.88, wire=False, back=(38, 44, 52), glow=False):
-    """Una foto veloce del modello in posa, senza Godot (per guardarlo mentre si lavora)."""
+def snapshot(model, texture, pose, turn, tilt=12.0, w=420, h=560, tall=2.0, middle=0.88, wire=False, back=(38, 44, 52), glow=False, gone=None):
+    """Una foto veloce del modello in posa, senza Godot (per guardarlo mentre si lavora). gone: l'alfa dei buchi del tessuto."""
     p, n = model.posed(pose, True)
     view = axis_rot((1, 0, 0), tilt) @ axis_rot((0, 1, 0), turn)
     q = (p - (0, middle, 0)) @ view.T
@@ -558,6 +558,9 @@ def snapshot(model, texture, pose, turn, tilt=12.0, w=420, h=560, tall=2.0, midd
     def visit(t, rows, cols, weights, depth):
         ids = model.tris[keep][t]
         ok = depth > near[rows, cols]
+        if gone is not None:
+            uv = (weights @ model.uv[ids] * a).astype(int)
+            ok &= texture[uv[:, 1] % a, uv[:, 0] % a, 3] != gone
         rows, cols, weights = rows[ok], cols[ok], weights[ok]
         near[rows, cols] = depth[ok]
         uv = (weights @ model.uv[ids] * a).astype(int)

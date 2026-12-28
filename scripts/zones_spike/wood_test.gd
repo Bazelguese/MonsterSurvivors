@@ -3,7 +3,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_wood.tscn -- --quit-at-end
 ## Con xvfb-run: --shots=<cartella> [--only=fire,father,...] [--clock=S] [--tilt=20,45,70] [--turn=gradi] [--freed]
 ## [--storm] [--focus] [--break=0|1] (rompe gli ostacoli con quell'elemento) [--quarter=bloom|fire|flood|infested]
-## [--at=x,z] (un punto in più, "at") fotografa. Con --reel=S filma S secondi per posto (--fixed-fps 30), girando piano.
+## [--moon] (la Luna rossa) [--at=x,z] (un punto in più, "at") fotografa. Con --reel=S filma S secondi per posto (--fixed-fps 30), girando piano (con --walk cammina).
 
 const SHAPE: MapShape = preload("res://data/wilds/wood_shape.tres")
 const LAND: WildsLandData = preload("res://data/wilds/land.tres")
@@ -26,6 +26,7 @@ func _ready() -> void:
 		await _shoot()
 	else:
 		_check_shape()
+		_check_things()
 		_check_places()
 		_check_quarters()
 		await _check_game()
@@ -42,9 +43,26 @@ func _check(good: bool, name_: String, told: String = "") -> void:
 	print("[%s] %s%s" % ["si" if good else "NO", name_, "" if told.is_empty() else ": " + told])
 
 
+# Le cose a terra: fuori da radure, falò e strade larghe, e chi le tocca si ferma.
+func _check_things() -> void:
+	var kinds: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+	var wrong: int = 0
+	for k: int in LAND.thing_count():
+		var at: int = k * WildsLandData.THING
+		var here: Vector2 = Vector2(LAND.things[at], LAND.things[at + 2])
+		kinds[roundi(LAND.things[at + 5])] += 1
+		for place: StrongholdData in ZONES.places:
+			wrong += int(place.depth(here) < 3.0)
+		for spot: Vector2 in ZONES.starts + ZONES.lairs:
+			wrong += int(here.distance_to(spot) < 10.0)
+		if roundi(LAND.things[at + 5]) < 3:
+			wrong += int(SHAPE.is_free(here, false) or not SHAPE.blocks(here, false))
+	_check(wrong == 0 and Array(kinds).min() > 80, "tronchi caduti, ceppi, sassi e funghi stanno fra gli alberi, e i primi tre fermano chi cammina", "%s, %d sbagliati" % [kinds, wrong])
+
+
 # I segni non devono mai dire "libero" dove non lo è: è la promessa su cui corre l'orda.
 func _check_shape() -> void:
-	LAND.plant_in(SHAPE, NUMBERS.trunk_radius)
+	LAND.plant_in(SHAPE, NUMBERS.trunk_radius, true)
 	_check(SHAPE.has_marks() and SHAPE.has_routes(), "la forma ha segni e strade per l'orda")
 	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
 	dice.seed = 3
@@ -248,6 +266,8 @@ func _shoot() -> void:
 			for k: int in war.config.strongholds.size():
 				wood._reach[k] = float(_options["freed"]) if not _options["freed"].is_empty() else ZonesMoor.WAVE_END
 			wood._tell_places()
+		if _options.has("moon"):
+			game.get_node("ZonesDay").on_moon_changed(true)
 		if _options.has("storm"):
 			wood.on_storm_moved(spots[name_], 60.0, 1.0)
 		if _options.has("turn"):
@@ -291,6 +311,8 @@ func _reel(game: Node, name_: String) -> void:
 		here = Vector2(tamer.global_position.x, tamer.global_position.z)
 		if n > 90 and (quarter.fire() == null or name_ != "quarter" or (quarter.fire().distance_to(here) > 9.0 and quarter.fire().distance_to(here) < 14.0)):
 			break
+	if _options.has("walk"):
+		Input.action_press(&"move_up")
 	RenderingServer.render_loop_enabled = true
 	for n: int in roundi(float(_options["reel"]) * 30.0):
 		if n == 45 and _options.has("break"):
@@ -302,4 +324,5 @@ func _reel(game: Node, name_: String) -> void:
 		tamer.on_heal_requested(999.0)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [_options["shots"], name_, n], 0.93)
+	Input.action_release(&"move_up")
 	RenderingServer.render_loop_enabled = false

@@ -13,6 +13,8 @@ extends RefCounted
 const STEPS: int = 8
 ## Quanto del corpo di chi si guarda deve stare nello schermo.
 const IN_VIEW: float = 0.8
+## Se le manca di più (secondi) la camera non è ancora arrivata.
+const ON_THE_WAY: float = 0.1
 
 var stage: DuelStage
 
@@ -22,8 +24,8 @@ func _init(director: DuelStage) -> void:
 
 
 ## Partono i colpi: impacts = fra quanti secondi arriva ognuno, first e last = da chi a chi passa una
-## spazzata, drawn = chi prende ogni pugno (vuoto = non sono pugni).
-func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last: int, drawn: PackedInt32Array) -> void:
+## spazzata, drawn = chi prende ogni pugno (vuoto = non sono pugni), voice = colpisce con la voce.
+func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last: int, drawn: PackedInt32Array, voice: bool = false) -> void:
 	var flow: DuelFlow = stage.numbers().flow
 	if flow == null or impacts.is_empty():
 		return
@@ -45,8 +47,33 @@ func begin(aimed: int, impacts: PackedFloat32Array, all: bool, first: int, last:
 			shots.append(_around(stage.numbers().wide_shot, stage.standing()))
 			times.append(ends)
 	else:
+		var ends: float = impacts[-1] + flow.settle
+		# Se sta ancora arrivando dove si vedono i colpi, prima ci arriva: se no, di corsa, passerebbe oltre.
+		var left: float = stage.camera().time_left()
+		if left > ON_THE_WAY and left < ends - flow.settle:
+			shots.append(stage.camera().aim())
+			times.append(left)
+		if voice:
+			# Gli sta addosso mentre si gonfia; poi torna indietro insieme alla sua voce, in un movimento solo.
+			var calls: float = maxf(impacts[0] - stage.boss_figure().body().voice_seconds - flow.voice_early, 0.2)
+			var close: DuelShot = stage.throat_shot(aimed)
+			close.distance *= 1.0 - flow.blow_near
+			# Se la strada è lunga sta meno vicina: quando il colpo arriva deve già farlo vedere, senza correre.
+			var back: float = impacts[0] + flow.voice_late - calls
+			var wide: DuelShot = stage.blow_on(aimed)
+			close = DuelShot.between(wide, close, minf(back / (flow.seconds_for(close, wide) * flow.voice_calm), 1.0))
+			shots = [close, wide]
+			times = PackedFloat32Array([calls, calls + back])
+			shots.append(_around(stage.blow_on(aimed), PackedInt32Array([aimed])))
+			times.append(maxf(ends, times[1] + 0.3))
+			# Chi arriva da lontano (da chi interviene) non fa in tempo a passare dalla gola: va dritto dove arriva il colpo.
+			if flow.seconds_for(stage.camera().place(), close) > calls:
+				shots.remove_at(0)
+				times.remove_at(0)
+			stage.camera().travel(shots, times, 0.0, false)
+			return
 		shots.append(_around(stage.camera().aim(), PackedInt32Array([aimed])))
-		times.append(impacts[-1] + flow.settle)
+		times.append(ends)
 	stage.camera().travel(shots, times, 0.0, not drawn.is_empty())
 
 
@@ -103,7 +130,7 @@ func _leaning(who: Array[int], lean: float, near: float) -> DuelShot:
 	var at: Vector3 = stage.place_of(who[0])
 	return _widest(func(share: float) -> DuelShot:
 		var out: DuelShot = wide.duplicate() as DuelShot
-		out.source = wide
+		out.source = wide.origin()
 		out.look_at += Vector3(at.x - wide.look_at.x, 0.0, at.z - wide.look_at.z) * lean * share
 		out.distance *= 1.0 - near * share
 		out.look_at.y += stage.numbers().flow.blow_up * share
