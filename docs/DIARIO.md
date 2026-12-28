@@ -6585,3 +6585,28 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide sulla mappa grande: natura incontaminata, canyon più grande che chiuda quel lato, contorno irregolare, divisa in regioni che si caricano a vicinanza, con le lontane sempre visibili "come tipo dark souls".
 - Rifatta così (`docs/bozze/ambienti/regioni.jpg`): undici regioni circondate dal mare, canyon da costa a costa, due vedute da terra. Ogni regione è grande almeno quanto la brughiera di oggi.
 - Aperto: il suo giudizio; se "incontaminato" vuol dire senza costruzioni ma coi corrotti; il progetto della conquista. Prima cosa da provare: due regioni vicine con un varco.
+
+## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
+
+- Rifatta su richiesta di Davide la pagina con tutte le schermate: 47 schermate e 117 foto col gioco di adesso, segnate "Rifatta" o "Nuova" quelle cambiate, con le parti nuove (avvisi, segno sulla mappa, la notte e l'alba, partire da soli). Le sue note restano.
+- Le frasi degli eventi usano l'articolo del luogo ("Assalto dal Cerchio di pietre!", "Batti il guardiano della Torbiera": `after` di `StrongholdData`, da usare per ogni frase nuova che nomina un luogo) e dopo "Premio:" la minuscola. Prove degli eventi, delle zone e della mappa passate.
+- Aperto: nello stile vecchio restano guardaroba e duello, manca la schermata col titolo; Davide deve dire da dove ripartire.
+
+## 2026-12-28 — Bozze del guardaroba
+
+- Davide ha chiesto le bozze. Tre strade in `docs/bozze/interfaccia/24_guardaroba/`, ognuna a set intero e con un pezzo solo: A il filo dei panni al tramonto (la vecchia bozza 11, rifatta), B un campo di grano coi set su pali da spaventapasseri, C smalto. I vestiti sono i modelli veri del gioco; cielo, grano e corda sono disegnati per la bozza (sorgenti usa e getta accanto).
+- Nel gioco non è cambiato niente. Aperto: quale sceglie, poi piano e costruzione.
+
+## 2026-12-28 — Il guardaroba in smalto
+
+- Davide: "B è incredibilmente cinematografico ma credo sia il caso di mettere C". Costruita la C nel gioco: il domatore grande sui raggi del colore del set, quattro lame (tutto, testa, mani, vestito) con scritto da dove viene ogni pezzo, i 13 set in fila sotto. W/S la lama, A/D il set, N a caso, il mouse prova e il clic mette. Dopo cinque secondi fermo fa un giro intero, così si vede la schiena.
+- Scelte di Claude: i colori dei set sono più accesi e diversi fra loro (tabella `SHOWN`); la fila in basso parte sempre dagli abiti della classe.
+- La B resta fra le bozze, da riusare: gli è piaciuta molto.
+- Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
+- Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
+
+## 2026-12-28 — Terra intatta: le regole del mondo, da approvare
+
+- Davide: "Prima di prrogettarla chiariamo bene come va fatta altrimenti buttiamo tempo". Tre giri di domande a scelta: di giorno si esplora quello che è libero (frutti, cimeli, segreti), di notte si libera una regione in circa 20 minuti col suo boss, e alla fine i mostri tornano sempre al livello 1. Resta la collezione, più un dono per regione.
+- Scritto il progetto con decisioni sue e proposte di Claude segnate una per una: `docs/superpowers/specs/2026-12-28-terra-intatta-design.md`.
+- Aperto: il suo sì. Poi il passo T1, due regioni senza nemici, per vedere se il mondo a pezzi regge e resta fluido.

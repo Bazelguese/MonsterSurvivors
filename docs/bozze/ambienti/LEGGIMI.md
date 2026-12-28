@@ -41,7 +41,7 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 **Parere di Claude:** non una regola per tutte. Mappe singole di norma, perché ognuna resta un posto che si riconosce e che si ha voglia di sbloccare; un'unione solo quando i due ambienti insieme fanno un posto nuovo, come B. Altre coppie che reggerebbero: vulcano e foresta bruciata, costa e grotta, neve e cratere.
 
-## Terra intatta: undici regioni (2026-12-28): quella da giudicare
+## Terra intatta: undici regioni (2026-12-28): quella di adesso
 
 Davide, vista la mappa grande: *"il mondo in questa mappa è incontaminato, il canyon poi lo vorrei più grande e che chiudesse proprio quella parte di mappa, non voglio nemmeno una mappa per forza quadrata, mi va bene di forma irregolare anzi forse è più credibile, poi la gestirei a regione, passi da una e dall'altra e magari ti carica le vicine e lasciamo invece l'illusione che siano visibili anche da lontano come tipo dark souls"*.
 
@@ -49,7 +49,9 @@ Davide, vista la mappa grande: *"il mondo in questa mappa è incontaminato, il c
 
 **Deciso da Davide:** natura incontaminata; canyon più grande, che chiude quel lato della mappa; contorno irregolare; il mondo è diviso in regioni, si caricano le vicine e quelle lontane si vedono comunque.
 
-**Come Claude ha letto "incontaminato", da confermare:** niente costruito dall'uomo (via villaggi, mulino, torre, campi, rocca), ma i mostri corrotti ci sono, se no non c'è partita. Se vale, due degli otto luoghi di oggi (Torre caduta e Mulino spezzato) restano nella brughiera di adesso e non passano qui.
+**"Incontaminato", confermato da Davide:** "Natura intatta, ma coi corrotti". Niente costruito dall'uomo (via villaggi, mulino, torre, campi, rocca). Due degli otto luoghi di oggi (Torre caduta e Mulino spezzato) restano quindi nella brughiera di adesso e non passano qui.
+
+**Come ci si gioca:** `docs/superpowers/specs/2026-12-28-terra-intatta-design.md` (da approvare).
 
 **Com'è fatta (proposte di Claude):**
 
