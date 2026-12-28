@@ -31,10 +31,11 @@ const DOWN_COLOR: Color = Color(0.6, 0.6, 0.68)
 ## Lo scudo (Riparo): una striscia chiara sopra la vita.
 const SHIELD_COLOR: Color = Color(1.0, 0.95, 0.8)
 ## I segni sotto i piedi: la fiamma da portare (Pass the Torch) e la lama (Whetstone).
-const MARKS_CANVAS: Vector2i = Vector2i(128, 64)
-const MARKS_WORLD_WIDTH: float = 0.95
+const MARKS_CANVAS: Vector2i = Vector2i(256, 64)
+const MARKS_WORLD_WIDTH: float = 1.9
 const FLAME_COLOR: Color = Color(1.0, 0.55, 0.2)
 const BLADE_COLOR: Color = Color(0.85, 0.92, 1.0)
+const NECTAR_COLOR: Color = Color(0.72, 0.93, 0.4)
 const SELF_RING_COLOR: Color = Color(0.85, 0.85, 0.92, 0.75)
 const TAMER_RING_COLOR: Color = Color(0.5, 1.0, 0.55, 0.95)
 
@@ -50,6 +51,8 @@ var _marks: Array[MarksCanvas] = []
 var _mark_quads: Array[MeshInstance3D] = []
 ## Chi ha passato la fiamma (-1 = nessuno) e chi è affilato.
 var _flame_giver: int = -1
+var _nectar_giver: int = -1
+var _fangs: Dictionary[int, Color] = {}
 var _sharp: PackedInt32Array = PackedInt32Array()
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _max: PackedFloat32Array = PackedFloat32Array()
@@ -121,17 +124,28 @@ class RingCanvas extends Control:
 			draw_arc(center, radius - 12.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(tamer_share, 0.0, 1.0), 64, MonsterBars.TAMER_RING_COLOR, 14.0, true)
 
 
-## Il disegno dei segni: una fiammella, una lama, o tutte e due.
+## Il disegno dei segni, uno accanto all'altro: una fiammella (Pass the Torch), una lama
+## (Whetstone), una goccia (Nectar Theft), una zanna (Chomp).
 class MarksCanvas extends Control:
 	var flame: bool = false
 	var blade: bool = false
+	var nectar: bool = false
+	## Di che colore è lo stato che ha in bocca (trasparente = niente).
+	var fang: Color = Color.TRANSPARENT
 
 	func _draw() -> void:
-		var places: float = 32.0 if flame and blade else 0.0
+		var left: float = size.x * 0.5 - 32.0 * (int(flame) + int(blade) + int(nectar) + int(fang.a > 0.0) - 1)
 		if flame:
-			_badge(Vector2(size.x * 0.5 - places, 32.0), MonsterBars.FLAME_COLOR, PackedVector2Array([Vector2(0, -20), Vector2(8, -7), Vector2(12, 4), Vector2(8, 14), Vector2(0, 18), Vector2(-8, 14), Vector2(-12, 4), Vector2(-6, -4), Vector2(-4, 2)]))
+			_badge(Vector2(left, 32.0), MonsterBars.FLAME_COLOR, PackedVector2Array([Vector2(0, -20), Vector2(8, -7), Vector2(12, 4), Vector2(8, 14), Vector2(0, 18), Vector2(-8, 14), Vector2(-12, 4), Vector2(-6, -4), Vector2(-4, 2)]))
+			left += 64.0
 		if blade:
-			_badge(Vector2(size.x * 0.5 + places, 32.0), MonsterBars.BLADE_COLOR, PackedVector2Array([Vector2(15, -18), Vector2(13, -6), Vector2(-3, 10), Vector2(1, 14), Vector2(-3, 17), Vector2(-15, 5), Vector2(-12, 1), Vector2(-8, 5), Vector2(6, -11)]))
+			_badge(Vector2(left, 32.0), MonsterBars.BLADE_COLOR, PackedVector2Array([Vector2(15, -18), Vector2(13, -6), Vector2(-3, 10), Vector2(1, 14), Vector2(-3, 17), Vector2(-15, 5), Vector2(-12, 1), Vector2(-8, 5), Vector2(6, -11)]))
+			left += 64.0
+		if nectar:
+			_badge(Vector2(left, 32.0), MonsterBars.NECTAR_COLOR, PackedVector2Array([Vector2(0, -19), Vector2(6, -8), Vector2(12, 3), Vector2(12, 9), Vector2(7, 16), Vector2(0, 18), Vector2(-7, 16), Vector2(-12, 9), Vector2(-12, 3), Vector2(-6, -8)]))
+			left += 64.0
+		if fang.a > 0.0:
+			_badge(Vector2(left, 32.0), fang, PackedVector2Array([Vector2(-14, -13), Vector2(14, -13), Vector2(11, 0), Vector2(7, 17), Vector2(3, 0), Vector2(-3, 0), Vector2(-7, 17), Vector2(-11, 0)]))
 
 	func _badge(at: Vector2, color: Color, points: PackedVector2Array) -> void:
 		draw_circle(at, 28.0, Color(0.0, 0.0, 0.0, 0.7))
@@ -249,6 +263,20 @@ func on_flame_changed(giver: int, _uses: int) -> void:
 	_refresh_all()
 
 
+## Da collegare al segnale nectar_changed della Squadra: chi non l'ha bevuto può usarlo.
+func on_nectar_changed(giver: int, bonus: float) -> void:
+	_nectar_giver = giver if bonus > 0.0 else -1
+	_refresh_all()
+
+
+## Da collegare al segnale chewing_changed dell'orda (Chomp).
+func on_chewing_changed(source: int, element: TypeData) -> void:
+	if source < 0 or source >= _bars.size():
+		return
+	_fangs[source] = element.color if element != null else Color.TRANSPARENT
+	_refresh(source)
+
+
 ## Da collegare al segnale sharpened_changed della Squadra.
 func on_sharpened_changed(monsters: PackedInt32Array) -> void:
 	_sharp = monsters
@@ -309,6 +337,8 @@ func shown() -> Array[Dictionary]:
 				"self_share": _rings[k].self_share,
 				"flame": _marks[k].flame,
 				"blade": _marks[k].blade,
+				"nectar": _marks[k].nectar,
+				"fang": _marks[k].fang.a > 0.0,
 				"position": _bar_quads[k].global_position,
 				"up": _bar_quads[k].global_basis.y.normalized(),
 				"ring_up": _ring_quads[k].global_basis.z.normalized(),
@@ -325,11 +355,15 @@ func _refresh(k: int) -> void:
 	var here: bool = not out and not down and k < _positions.size()
 	var flame: bool = here and _flame_giver >= 0 and k != _flame_giver
 	var blade: bool = here and _sharp.has(k)
-	if flame != _marks[k].flame or blade != _marks[k].blade:
+	var nectar: bool = here and _nectar_giver >= 0 and k != _nectar_giver
+	var fang: Color = _fangs.get(k, Color.TRANSPARENT) if here else Color.TRANSPARENT
+	if flame != _marks[k].flame or blade != _marks[k].blade or nectar != _marks[k].nectar or fang != _marks[k].fang:
 		_marks[k].flame = flame
 		_marks[k].blade = blade
+		_marks[k].nectar = nectar
+		_marks[k].fang = fang
 		_marks[k].queue_redraw()
-	_mark_quads[k].visible = flame or blade
+	_mark_quads[k].visible = flame or blade or nectar or fang.a > 0.0
 	_place(k)
 
 

@@ -88,6 +88,7 @@
 [ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
+[ext_resource type="PackedScene" path="res://scenes/reaction_hints.tscn" id="reaction_hints"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
 [ext_resource type="Resource" path="res://data/config/interlocks.tres" id="interlocks"]
 [ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
@@ -337,6 +338,9 @@ terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+terrain = ExtResource("hills")
+
+[node name="ReactionHints" parent="." instance=ExtResource("reaction_hints")]
 terrain = ExtResource("hills")
 
 [node name="LinkView" parent="." instance=ExtResource("link_view")]
@@ -1245,6 +1249,18 @@ script = ExtResource("duel_announce")
 [connection signal="sharpened_changed" from="Squad" to="CombatSystem" method="on_sharpened_changed"]
 [connection signal="reaped" from="Horde" to="CombatSystem" method="on_reaped"]
 [connection signal="reaped" from="Horde" to="Squad" method="on_reaped"]
+[connection signal="nectar_changed" from="Squad" to="MonsterBars" method="on_nectar_changed"]
+[connection signal="nectar_changed" from="Squad" to="TechniqueWheel" method="on_nectar_changed"]
+[connection signal="chewing_changed" from="Horde" to="MonsterBars" method="on_chewing_changed"]
+[connection signal="baits_changed" from="Horde" to="TargetMarks" method="on_baits_changed"]
+[connection signal="shield_answered" from="CombatSystem" to="Horde" method="on_shield_answered"]
+[connection signal="charges_wanted" from="CombatSystem" to="Horde" method="on_charges_wanted"]
+[connection signal="charges_taken" from="Horde" to="CombatSystem" method="on_charges_taken"]
+[connection signal="boulder_rolled" from="Horde" to="CombatSystem" method="on_boulder_rolled"]
+[connection signal="sparks_wanted" from="CombatSystem" to="Squad" method="on_sparks_wanted"]
+[connection signal="sparks_given" from="Squad" to="CombatSystem" method="on_sparks_given"]
+[connection signal="monster_quickened" from="CombatSystem" to="Squad" method="on_monster_quickened"]
+[connection signal="focus_hurried" from="CombatSystem" to="TimeSystem" method="on_focus_hurried"]
 [connection signal="slipped_out" from="Squad" to="Reserve" method="on_slipped_out"]
 [connection signal="entrant_wanted" from="TechniqueWheel" to="Squad" method="on_entrant_wanted"]
 [connection signal="flame_changed" from="Squad" to="TechniqueWheel" method="on_flame_changed"]
@@ -1310,6 +1326,10 @@ script = ExtResource("duel_announce")
 [connection signal="interlock_worked" from="Squad" to="FocusCinema" method="on_interlock_worked"]
 [connection signal="interlock_worked" from="Horde" to="AttackEffects" method="on_interlock_worked"]
 [connection signal="interlock_worked" from="Squad" to="AttackEffects" method="on_interlock_worked"]
+[connection signal="monster_positions_changed" from="Squad" to="TechniqueWheel" method="on_monster_positions_changed"]
+[connection signal="technique_watched" from="TechniqueWheel" to="Horde" method="on_technique_watched"]
+[connection signal="reaction_hints_told" from="Horde" to="ReactionHints" method="on_reaction_hints_told"]
+[connection signal="reaction_hints_told" from="Horde" to="AimPreview" method="on_reaction_hints_told"]
 [connection signal="elite_spawned" from="Horde" to="EliteReturn" method="on_elite_spawned"]
 [connection signal="elite_returning" from="Horde" to="EliteReturn" method="on_elite_returning"]
 [connection signal="elite_body_left" from="Horde" to="EliteReturn" method="on_elite_body_left"]

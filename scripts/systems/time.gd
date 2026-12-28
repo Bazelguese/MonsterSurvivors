@@ -110,6 +110,9 @@ var _show_left: float = 0.0
 # della ricarica da solo resta.
 var _first_free: bool = false
 var _regen_share: float = 1.0
+## Nectar Theft col suo Scambio: di quanto torna più in fretta, e per quanto.
+var _hurry: float = 0.0
+var _hurry_left: float = 0.0
 var _rest_left: float = 0.0
 var _scene: bool = false
 var _scene_held: bool = false
@@ -165,7 +168,11 @@ func _process(delta: float) -> void:
 	# restare al rallentatore non riempie la barra.
 	_give_returned()
 	var before: float = focus
-	focus = minf(focus + config.focus_regen_per_second * _regen_share * delta * sim_speed, config.focus_max)
+	focus = minf(focus + config.focus_regen_per_second * _regen_share * (1.0 + _hurry) * delta * sim_speed, config.focus_max)
+	if _hurry_left > 0.0:
+		_hurry_left -= delta * sim_speed
+		if _hurry_left <= 0.0:
+			_hurry = 0.0
 	if focus != before:
 		focus_amount_changed.emit(focus, config.focus_max)
 
@@ -300,6 +307,13 @@ func on_first_free_changed(active: bool) -> void:
 
 func on_regen_changed(share: float) -> void:
 	_regen_share = share
+
+
+## Da collegare al segnale focus_hurried del combattimento: per seconds secondi di gioco il
+## Focus torna più in fretta di share.
+func on_focus_hurried(share: float, seconds: float) -> void:
+	_hurry = maxf(share, _hurry)
+	_hurry_left = seconds
 
 
 ## Da collegare al segnale card_applied della progressione: le carte del

@@ -186,6 +186,12 @@ var eats_burn: float = 0.0
 var fallen_feed: FallenFeed
 ## Quello che raccoglie da chi colpisce (Stampede, Taproot, Bloodletting; null = no).
 var reap: Reap
+## Le regole in più della mossa (TechniqueData.twists); solo sul colpo di lancio.
+var twist: Twist
+## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere
+## il segno a testa.
+var pool: int = 0
+var pool_uses: int = 0
 ## Lascia lo stato una volta sola a testa: chi ha già preso questo numero non lo riprende
 ## (Live Wire; 0 = ogni volta).
 var state_once: int = 0
@@ -306,6 +312,9 @@ class Reap:
 	## Dove sono le cose della squadra al lancio: [forma, a, b, misura].
 	var zones: Array[Array] = []
 	var given: float = 0.0
+	## Dov'erano quelli presi (schegge), e quanti di loro hanno già dato.
+	var spots: PackedVector2Array = PackedVector2Array()
+	var used: int = 0
 
 	func hastes() -> bool:
 		return gift == TechniqueData.ReapGift.HASTE_ALL or gift == TechniqueData.ReapGift.HASTE_MONSTERS
@@ -315,6 +324,18 @@ class Reap:
 		var due: float = clampf(each * count, 0.0, maxf(most - given, 0.0))
 		given += due
 		return due
+
+
+## Le regole in più del colpo di una mossa, e quello che è successo: la stessa copia per
+## tutti i pezzi del lancio.
+class Twist:
+	var technique: TechniqueData
+	## Da dove è partita la mossa.
+	var origin: Vector2 = Vector2.ZERO
+	## Chomp: lo stato che il mostro si mangia (solo stati).
+	var state: AttackInfo
+	## Boulder Toss: nel mezzo c'era uno sbilanciato.
+	var rolls: bool = false
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -384,6 +405,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.latches = latches
 	copy.mark_once = mark_once
 	copy.state_once = state_once
+	copy.pool = pool
+	copy.pool_uses = pool_uses
 	copy.gathers = gathers
 	copy.center_reach = center_reach
 	copy.center_bonus = center_bonus

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/charge_answer.tres" id="answer"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 46
+amount = 0.1
+step = 0.07
+count = 3
+
+[sub_resource type="Resource" id="iv_part_bonus_1"]
+script = ExtResource("2")
+when = 5
+per_count = 0.07
+consumes = true
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 7
+amount = 0.1
+bonus = SubResource("iv_part_bonus_1")
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 3
+text = "Lascia arrivare il colpo, poi recupera il 10% della vita, e il 7% in più per ogni carica che toglie al boss."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 1
+act = 6
+text = "Cura chi scegli, di più per ogni carica che toglie al boss: con tre non deve più riposare."
+note = "a chi scegli +{heal}% di vita, togliendo le cariche al boss ({charges}) · con 3 smette anche di riposare"
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+intervention = SubResource("iv")
+answer_sheet = ExtResource("answer")

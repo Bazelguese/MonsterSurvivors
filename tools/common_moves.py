@@ -98,6 +98,8 @@ def kinds_of(path):
 
 
 def value(v):
+    if isinstance(v, str):
+        return '"%s"' % v
     return ("true" if v else "false") if isinstance(v, bool) else repr(v)
 
 

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/shrapnel_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/splinter_snap.tres" id="trigger"]
+
+[sub_resource type="Resource" id="effect_needs_1"]
+script = ExtResource("2")
+when = 6
+text_off = "con l'armatura rotta restano le schegge"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 2
+damage = 8.0
+turns = 2
+always = true
+one_each = true
+note = "le schegge restano 2 giri: {sting} a ogni suo attacco"
+needs = SubResource("effect_needs_1")
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 1
+act = 3
+text = "Un colpo medio. Se il boss ha l'armatura rotta le schegge restano fino alla fine del giro dopo, e a ogni attacco ci mette il piede."
+note = ""
+damage = 22.0
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 0
+trigger_sheet = ExtResource("trigger")
