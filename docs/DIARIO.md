@@ -6215,3 +6215,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
+
+## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
+
+- Chiesto da Davide: pensare insieme all'hub e a molti più ambienti oltre a canyon e brughiera. Si parte dall'hub. Deciso da lui: una conca con la cascata, quasi un paradiso, con in mezzo una cabina nello stile del domatore; dentro la cabina è enorme. Scritto in `docs/IDEE_MONDO.md`, sezione 3.
+- Fatte due tavole nel motore del gioco, fuori dal gioco (`docs/bozze/hub/`): la conca di giorno e di notte, e due interni, il corridoio e il cortile. Nel gioco non è cambiato niente.
+- Aperto: corridoio o cortile; giorno, notte o tutti e due; chi c'è alla finestra; cosa si fa nell'hub. Poi gli ambienti nuovi.
