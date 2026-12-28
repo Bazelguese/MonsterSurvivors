@@ -45,23 +45,15 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 
 ### E5b. Il guardaroba e la partita
 
-- **Prima un'immagine del guardaroba da approvare**, poi si costruisce. Resta la veste che ha scelto (domatore enorme sui raggi, lame a destra); cambiano due cose:
-
-```
- [ domatore enorme ]     TUTTO    Corvo
-                         TESTA    Corvo        <- W / S
-                         SPALLE   Mantellina
-                         BUSTO    Cappotto
-                         BRACCIA  Artigli
-                         GAMBE    Palombaro
- < le scelte di quel posto, viste da vicino addosso >   <- A / D
-```
-
-- Sei lame invece di quattro. In basso solo le scelte di quel posto (4-6, non più 13): più grandi, e mostrano il pezzo, non sempre il volto. Con "Tutto" si mette un set intero.
+- **Il guardaroba c'è già e non si rifà** (Davide, 2026-12-28: "C'è già il guardaroba, controlla"): è la sartoria nella via delle botteghe, approvata da lui in un'altra chat (PR 217, ramo `claude/gifted-mendel-setbry`, non ancora unita). Restano luogo, luce, telecamera senza stacchi, bande nere, lame, nome grande, tasti. Si aggiunge solo:
+  - **due lame:** da "tutto, testa, mani, vestito" a "tutto, testa, spalle, busto, braccia, gambe" (`ROWS` di `WardrobeBoard`; le lame vanno strette o avvicinate, perché sotto c'è il nome);
+  - **due inquadrature** in `data/config/wardrobe_stage.tres`: quella delle mani diventa braccia, quella del vestito si divide in busto e gambe, nuova quella delle spalle, da dietro la spalla (sono dati, `WardrobeShot`);
+  - **la fila in basso**, con le sole scelte del posto che si guarda (4-6; con "Tutto" i set interi), quindi con i rombi più grandi. Dentro, il ritratto del pezzo e non sempre il volto.
+- **Si comincia solo quando la PR 217 è nel ramo principale**, per non lavorare in due sugli stessi file (`wardrobe_screen.gd`, `wardrobe_board.gd`, `tamer_view.gd`). E5a non li tocca e può partire prima.
 - `TamerLook` passa a cinque posti; vestito di classe, scelto e mescolato diventano la stessa cosa, montata allo stesso modo. Si tolgono i modelli interi delle tre classi, se nessuno li usa più.
 - Partita e sella col modello nuovo, prima schermata, titolo, pausa, bivacco, volto nel medaglione.
 - **Prove:** guardaroba, prima schermata, domatore nella partita, sella con tutte le linee, pausa, bivacco, titolo.
-- **Lui vede:** il guardaroba filmato, e una corsa nella brughiera con un domatore mescolato.
+- **Lui vede:** la sartoria filmata coi cinque posti, e una corsa nella brughiera con un domatore mescolato.
 
 ### E5c. Il duello, le scene e la prova generale
 
