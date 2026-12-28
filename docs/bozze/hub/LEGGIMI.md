@@ -1,6 +1,6 @@
 # L'hub: tavole (2026-12-28)
 
-Bozza usa e getta, fuori dal gioco. `tavola_1_fuori.jpg` è la cabina nella conca (seconda versione: la prima, fatta di scatole, a Davide sembrava "un modello voxel"), `tavola_2_dentro.jpg` il cortile dentro (seconda versione, 2026-12-28: Davide lo vuole "opprimente, quasi da incubo"). La cabina gli piace ("molto molto bello").
+**Dal 2026-12-28 si visita dal gioco** (prima schermata, P, poi H: `scenes/hub.tscn`); questa cartella resta il posto dove i modelli si sfornano, e `tools/hub_pack.gd` li porta in `art/hub/`. `tavola_1_fuori.jpg` è la cabina nella conca (seconda versione: la prima, fatta di scatole, a Davide sembrava "un modello voxel"), `tavola_2_dentro.jpg` il cortile dentro (seconda versione, 2026-12-28: Davide lo vuole "opprimente, quasi da incubo"). La cabina gli piace ("molto molto bello").
 
 La cabina è un modello del forno, come domatore e boss: `sorgenti/cabin_model.py` (circa un minuto e mezzo) scrive modello e tessuto. Si costruisce e si dipinge dritta e poi si storce (`bent`), così i mattoni seguono il muro che cede. Circa 20.700 triangoli: per il gioco andrà alleggerita. La conca è in `sorgenti/hub.gd`.
 

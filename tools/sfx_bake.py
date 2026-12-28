@@ -1081,6 +1081,20 @@ def storm_rain():
     return finish((sheet * 0.5 + body * 0.5 + crackle(t, 60, 933, 0.003) * 0.25) * np.sin(ramp * np.pi / 2), fade=0.05)
 
 
+def hub_fall():
+    """Hub: la cascata, sei secondi che ricominciano senza stacco (la coda si scioglie nell'inizio)."""
+    t = seconds(7.0)
+    deep = bandpass(noise(t.size, 1501), 60.0, 420.0) * (0.85 + 0.15 * np.sin(2 * np.pi * 0.31 * t))
+    wash = bandpass(noise(t.size, 1502), 420.0, 2600.0)
+    spray = bandpass(noise(t.size, 1503), 2600.0, 7000.0) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.23 * t + 1.0))
+    x = deep * 1.3 + wash * 0.55 + spray * 0.22
+    over = seconds(1.0).size
+    join = np.linspace(0.0, np.pi / 2, over)
+    x[:over] = x[:over] * np.sin(join) + x[-over:] * np.cos(join)
+    x = x[:-over]
+    return x / np.max(np.abs(x)) * 0.8
+
+
 def moor_fire():
     """Brughiera, l'incendio: cinque secondi di fuoco che scoppietta, che si alza e si spegne
     piano, cosi' due copie si sfumano una nell'altra."""
@@ -1419,6 +1433,7 @@ SOUNDS = {
     "bell_toll": bell_toll,
     "thunder_far": thunder_far,
     "storm_rain": storm_rain,
+    "hub_fall": hub_fall,
     "monster_swap": monster_swap,
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
