@@ -115,6 +115,7 @@
 [ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
 [ext_resource type="PackedScene" path="res://scenes/fruit_shots.tscn" id="fruit_shots"]
 [ext_resource type="Resource" path="res://data/config/fruits.tres" id="fruits"]
+[ext_resource type="PackedScene" path="res://scenes/fruit_panel.tscn" id="fruit_panel"]
 
 [node name="Main" type="Node3D"]
 
@@ -364,6 +365,8 @@ back_scene = "res://scenes/main.tscn"
 
 [node name="DuelAnnounce" type="CanvasLayer" parent="."]
 script = ExtResource("duel_announce")
+
+[node name="FruitPanel" parent="." instance=ExtResource("fruit_panel")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -1363,3 +1366,10 @@ script = ExtResource("duel_announce")
 [connection signal="beam_ended" from="Squad" to="FruitShots" method="on_beam_ended"]
 [connection signal="base_area_attack_fired" from="Squad" to="FruitShots" method="on_base_area_attack_fired"]
 [connection signal="fruits_changed" from="Squad" to="DuelGate" method="on_fruits_changed"]
+[connection signal="eat_wanted" from="FruitPanel" to="Squad" method="eat"]
+[connection signal="empty_wanted" from="FruitPanel" to="Squad" method="empty_fruits"]
+[connection signal="squad_chosen" from="SquadSelect" to="FruitPanel" method="on_squad_chosen"]
+[connection signal="monster_replaced" from="Squad" to="FruitPanel" method="on_monster_replaced"]
+[connection signal="monster_stages_changed" from="Squad" to="FruitPanel" method="on_monster_stages_changed"]
+[connection signal="fruits_changed" from="Squad" to="FruitPanel" method="on_fruits_changed"]
+[connection signal="choosing_changed" from="TimeSystem" to="FruitPanel" method="on_choosing_changed"]

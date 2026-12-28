@@ -1,0 +1,186 @@
+class_name FruitPanel
+extends CanvasLayer
+## Pannello di prova (F5): dà ai mostri i frutti che cambiano l'attacco base, finché non ci saranno
+## gli alberi. Il gioco va avanti: si guarda subito cosa succede. Da aperto si tiene 1-8, E, Q e X;
+## da chiuso, nel Focus o davanti a una scelta, non tocca niente. Vale nella partita e nel duello di prova.
+
+signal eat_wanted(monster: int, fruit: FruitData)
+signal empty_wanted(monster: int)
+
+## Nella partita sta in basso a destra, su due colonne, per non coprire chi attacca; nel duello in
+## alto, su una (le sue frasi sono più lunghe). Dove, quanto è larga una colonna, quante righe.
+const PLAY_AT: Vector2 = Vector2(716.0, 850.0)
+const PLAY_COLUMN: float = 590.0
+const PLAY_ROWS: int = 4
+const DUEL_AT: Vector2 = Vector2(510.0, 112.0)
+const DUEL_COLUMN: float = 830.0
+const ROW: float = 33.0
+const TEXT: int = 24
+const NOT_YET: String = "arriva col prossimo passo"
+const FULL: String = "è pieno: X lo svuota"
+const RIPE: String = "maturo"
+
+@export var config: FruitConfig
+## Si leggono gli effetti del duello invece di quelli dell'orda.
+@export var in_duel: bool = false
+
+var _monsters: Array[MonsterData] = []
+var _stages: PackedInt32Array = PackedInt32Array()
+## Per mostro, i suoi FruitRecipe.Eaten.
+var _eaten: Array = []
+var _who: int = 0
+var _open: bool = false
+var _busy: bool = false
+var _said: String = ""
+@onready var _board: Control = $Board
+
+
+func _ready() -> void:
+	add_to_group(HudCurtain.IN_FOCUS)
+	add_to_group(HudCurtain.IN_BURST)
+	_board.visible = false
+	_board.draw.connect(_draw_board)
+
+
+func is_open() -> bool:
+	return _open
+
+
+func _input(event: InputEvent) -> void:
+	if _monsters.is_empty() or not event is InputEventKey or _busy or not visible:
+		return
+	if event.is_action_pressed(&"debug_fruits"):
+		_open = not _open
+		_said = ""
+		_tell()
+		get_viewport().set_input_as_handled()
+		return
+	var code: Key = (event as InputEventKey).physical_keycode
+	var digit: int = code - KEY_1
+	var ours: bool = (digit >= 0 and digit < config.fruits.size()) or code in [KEY_E, KEY_Q, KEY_X]
+	if not _open or not ours:
+		return
+	get_viewport().set_input_as_handled()
+	if not event.is_pressed() or event.is_echo():
+		return
+	match code:
+		KEY_E:
+			_who = (_who + 1) % _monsters.size()
+			_said = ""
+		KEY_X:
+			_said = "a digiuno"
+			empty_wanted.emit(_who)
+		KEY_Q:
+			pass  # solo perché non parta l'All-Out
+		_:
+			_give(config.fruits[digit])
+	_tell()
+
+
+# Lo dà, se il mostro può mangiarlo; se no dice perché.
+func _give(fruit: FruitData) -> void:
+	if _monsters[_who].base_shot == null:
+		_said = NOT_YET
+		return
+	var had: FruitRecipe.Eaten = null
+	for one: FruitRecipe.Eaten in _of(_who):
+		had = one if one.fruit == fruit else had
+	if had != null and had.ripe:
+		_said = "%s è già %s" % [fruit.display_name, RIPE]
+	elif had == null and _of(_who).size() >= _slots():
+		_said = FULL
+	else:
+		_said = "%s: %s!" % [fruit.display_name, RIPE if had != null else "mangiato"]
+		eat_wanted.emit(_who, fruit)
+
+
+func _of(monster: int) -> Array:
+	return _eaten[monster] if monster < _eaten.size() else []
+
+
+func _slots() -> int:
+	var slots: PackedInt32Array = _monsters[_who].fruit_slots
+	return slots[clampi(_stages[_who] if _who < _stages.size() else 0, 0, slots.size() - 1)]
+
+
+## L'ultima risposta (prove).
+func said() -> String:
+	return _said
+
+
+func _tell() -> void:
+	if _board == null:
+		return  # la partita parla prima che il pannello sia pronto
+	_board.visible = _open and not _busy
+	_board.queue_redraw()
+
+
+# --- Collegamenti ---
+
+## Da collegare al segnale squad_chosen della schermata della squadra.
+func on_squad_chosen(monsters: Array[MonsterData]) -> void:
+	_monsters = monsters.duplicate()
+	_who = 0
+	_tell()
+
+
+## Da collegare al segnale monster_replaced della squadra (patto).
+func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive: PassiveData) -> void:
+	if monster >= _monsters.size():
+		_monsters.resize(monster + 1)
+	_monsters[monster] = data
+	_tell()
+
+
+## Da collegare al segnale monster_stages_changed della squadra (0 = il primo stadio).
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_stages = stages.duplicate()
+	_tell()
+
+
+## Da collegare al segnale fruits_changed della squadra.
+func on_fruits_changed(fruits: Array) -> void:
+	_eaten = fruits.duplicate()
+	_tell()
+
+
+## Da collegare al segnale choosing_changed del sistema Tempo: nel Focus e quando c'è una scelta
+## a schermo i tasti sono suoi.
+func on_choosing_changed(active: bool) -> void:
+	_busy = active
+	_tell()
+
+
+# --- Il disegno ---
+
+func _draw_board() -> void:
+	var at: Vector2 = DUEL_AT if in_duel else PLAY_AT
+	var wide: float = DUEL_COLUMN if in_duel else PLAY_COLUMN
+	var rows: int = config.fruits.size() if in_duel else PLAY_ROWS
+	var data: MonsterData = _monsters[_who]
+	var tint: Color = ElectricUi.vivid(data.primary_type.color).lightened(0.25)
+	var yellow: Color = Color(1.0, 0.82, 0.2)
+	var frame: Rect2 = Rect2(at, Vector2(wide * ceili(float(config.fruits.size()) / rows), ROW * (rows + 2) + 16.0))
+	_board.draw_rect(frame, Color(0.05, 0.05, 0.09, 0.94))
+	_board.draw_rect(frame, Color.WHITE, false, 2.0)
+	at += Vector2(20.0, 32.0)
+	var names: PackedStringArray = PackedStringArray()
+	for one: FruitRecipe.Eaten in _of(_who):
+		var awake: bool = names.size() < _slots()
+		names.append("%s%s%s" % [one.fruit.display_name, " (%s)" % RIPE if one.ripe else "", "" if awake else " (dorme)"])
+	_say(at.x, at.y, data.name_at(_stages[_who] if _who < _stages.size() else 0), tint)
+	_say(at.x + 200.0, at.y, " · ".join(names) if not names.is_empty() else (NOT_YET if data.base_shot == null else "a digiuno"), Color.WHITE)
+	for k: int in config.fruits.size():
+		var fruit: FruitData = config.fruits[k]
+		var x: float = at.x + wide * (k / rows)
+		var y: float = at.y + ROW * (k % rows + 1)
+		_say(x, y, str(k + 1), yellow)
+		_say(x + 28.0, y, fruit.display_name, Color.WHITE)
+		_say(x + 200.0, y, fruit.duel_text if in_duel else fruit.horde_text, Color(0.78, 0.82, 0.9))
+	var last: float = at.y + ROW * (rows + 1)
+	_say(at.x, last, "E un altro   X svuota   F5 chiude", yellow)
+	_say(at.x + 400.0, last, _said, tint)
+
+
+func _say(x: float, y: float, text: String, color: Color) -> void:
+	_board.draw_string(ElectricUi.body_font(), Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, color)

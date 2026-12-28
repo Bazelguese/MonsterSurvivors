@@ -4,12 +4,12 @@ extends CommonMovesTest
 ## i conti del colpo, i colpi che volano, furetto, medusa e colibrì coi loro frutti.
 ## Scena: scenes/tests/test_fruit_attacks.tscn. Dopo "--":
 ##   --quit-at-end   fa i controlli e si chiude (codice 1 se qualcosa non va)
-##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "tutte" (ogni combinazione, da dividere con
+##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "duello" (il pannello nel duello di prova), "tutte" (ogni combinazione, da dividere con
 ##                   --part=1/4 ... 4/4) e "peso" (quanto costa) si fanno solo chiedendole
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
-const KINDS: PackedStringArray = ["ricetta", "volo", "mostri", "tocco", "raggio", "tutte", "peso"]
+const KINDS: PackedStringArray = ["ricetta", "volo", "mostri", "tocco", "raggio", "pannello", "duello", "tutte", "peso"]
 const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 const FERRET_SHOT: BaseShotData = preload("res://data/base_shots/furetto_mascherato.tres")
 const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.tres")
@@ -27,17 +27,19 @@ var _listening: bool = false
 var _clock: float = 0.0
 
 
-# I conti non hanno bisogno della partita.
+# I conti e il duello di prova non hanno bisogno della partita.
 func _enter_tree() -> void:
 	for arg: String in OS.get_cmdline_user_args():
-		if arg == "--only=ricetta":
+		if arg in ["--only=ricetta", "--only=duello"]:
 			return
+	OS.add_logger(_errors)
 	super()
 
 
 func _run() -> void:
-	OS.add_logger(_errors)
-	if _game != null:
+	if _game == null:
+		OS.add_logger(_errors)
+	else:
 		await _start_game()
 	for group: String in KINDS:
 		if _wants(group):
@@ -72,7 +74,7 @@ func _start_game() -> void:
 
 # "tutte" e "peso" sono lunghe: solo se le si chiede.
 func _wants(group: String) -> bool:
-	return (_only.is_empty() and not group in ["tutte", "peso"]) or _only.split(",").has(group)
+	return (_only.is_empty() and not group in ["duello", "tutte", "peso"]) or _only.split(",").has(group)
 
 
 # --- I conti ------------------------------------------------------------------
@@ -552,6 +554,103 @@ func _test_raggio() -> void:
 	_grown(0)
 	await _clear_all()
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Il pannello F5, coi tasti veri.
+func _test_pannello() -> void:
+	var panel: FruitPanel = _game.get_node("FruitPanel")
+	var board: Control = panel.get_node("Board")
+	var out: AllOutSystem = _game.get_node("AllOutSystem")
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+	_check(not board.visible and not panel.is_open(), "parte nascosto")
+	await _key(KEY_1)
+	_check(_squad._fruits.recipe(FERRET) == null, "chiuso, 1 non dà niente")
+	await _key(KEY_F5)
+	var before: float = _game_clock()
+	await _frames(5)
+	_check(board.visible and _game_clock() > before, "F5 lo apre, e il gioco va avanti")
+	await _key(KEY_1)
+	_check(_squad._fruits.recipe(FERRET).copies == 2 and _squad._fruits.recipe(JELLY) == null, "1 dà la Doppianana al primo", panel.said())
+	await _key(KEY_1)
+	_check(_squad._fruits.recipe(FERRET).copies == 4 and panel.said().contains("maturo"), "di nuovo 1: è matura", panel.said())
+	await _key(KEY_1)
+	_check(panel.said().contains("già"), "la terza no, e dice perché", panel.said())
+	await _key(KEY_E)
+	await _key(KEY_3)
+	await _key(KEY_6)
+	await _key(KEY_7)
+	_check(_squad._fruits.recipe(JELLY).roads.size() == 1 and _squad._fruits.recipe(JELLY).nail_share == 0.0 and panel.said() == FruitPanel.FULL, "E passa al secondo; a posti pieni lo dice", panel.said())
+	await _photo("pannello")
+	_health.set_process(true)
+	out.charge = out.config.charge_max
+	_place(_at(JELLY) + Vector2(3.0, 0.0))
+	await _key(KEY_Q)
+	_check(out.charge >= out.config.charge_max, "Q non lancia l'All-Out")
+	out.charge = 0.0
+	_health.set_process(false)
+	await _key(KEY_X)
+	_check(_squad._fruits.recipe(JELLY) == null, "X lo svuota")
+	panel.on_monster_replaced(JELLY, load("res://data/monsters/talpa_geode.tres"), 1, null)
+	await _key(KEY_1)
+	_check(panel.said() == FruitPanel.NOT_YET, "chi non ha ancora il suo colpo: arriva col prossimo passo", panel.said())
+	panel.on_monster_replaced(JELLY, _squad.monsters[JELLY], 1, null)
+	await _open_focus()
+	_check(not board.visible, "nel Focus sparisce")
+	await _key(KEY_1)
+	_check(_squad._fruits.recipe(JELLY) == null, "e i tasti sono del Focus")
+	await _press(&"focus")
+	await _until(func() -> bool: return board.visible, 300)
+	_check(board.visible, "chiuso il Focus torna")
+	await _key(KEY_F5)
+	_check(not board.visible, "F5 lo chiude")
+	_squad.empty_fruits(FERRET)
+	await _clear_all()
+
+
+# Nel duello di prova (tasto B): gli stessi tasti, e il frutto vale dal colpo dopo.
+func _test_duello() -> void:
+	# Si disegna solo per la foto (vuole --fixed-fps).
+	RenderingServer.render_loop_enabled = false
+	var scene: Node = (load("res://scenes/tests/test_boss_duel.tscn") as PackedScene).instantiate()
+	add_child(scene)
+	var duel: DuelSystem = scene.find_child("DuelSystem", true, false)
+	var hud: DuelHud = scene.find_child("DuelHud", true, false)
+	var panel: FruitPanel = scene.get("_panel")
+	for n: int in 1500:
+		if duel._state == DuelSystem._State.CHOOSING and not hud.state.damages.is_empty():
+			break
+		await get_tree().process_frame
+	await _steps(30)
+	while duel._setup.fighters[panel._who].monster.base_shot == null and panel._who < duel._setup.fighters.size() - 1:
+		panel._who += 1
+	var who: int = panel._who
+	var able: bool = duel._setup.fighters[who].monster.base_shot != null
+	var usual: int = duel._choice_damage(duel._setup.fighters[who], 0) if who == duel._actor else 0
+	await _key(KEY_1)
+	_check(duel._state == DuelSystem._State.CHOOSING and duel._setup.fighters[who].fruits.is_empty(), "chiuso, 1 resta del menu")
+	await _key(KEY_ESCAPE)
+	await _key(KEY_F5)
+	_check(panel.get_node("Board").visible, "F5 lo apre anche nel duello")
+	await _key(KEY_1)
+	_check(able and duel._setup.fighters[who].fruits.size() == 1, "1 dà la Doppianana a %s" % duel._setup.fighters[who].monster.display_name, panel.said())
+	duel._actor = who
+	_check(duel._choice_damage(duel._setup.fighters[who], 0) > usual, "e il colpo dopo fa già di più", [usual, duel._choice_damage(duel._setup.fighters[who], 0)])
+	if not _shots.is_empty():
+		RenderingServer.render_loop_enabled = true
+		await _steps(5)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/pannello_duello.jpg" % _shots, 0.88)
+		RenderingServer.render_loop_enabled = false
+	await _key(KEY_X)
+	_check(duel._setup.fighters[who].fruits.is_empty(), "X lo svuota")
+	scene.queue_free()
+	await _steps(5)
+
+
+# Un orologio che va solo se il gioco va.
+func _game_clock() -> float:
+	return _flying._anim_time
 
 
 # Ogni gruppo da uno a tre frutti, normali e maturi, sui tre mostri in mezzo alla folla.
