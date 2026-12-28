@@ -53,14 +53,19 @@ func _check_moves(part: Vector2i) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files.sort()
-	_check("ci sono tutte le mosse", files.size() == 90, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 100, str(files.size()))
 	for n: int in files.size():
 		if n % part.y != part.x - 1:
 			continue
 		var count: int = 2 + n % 3
 		var who: int = n % count
 		# Ogni bersaglio a turno, domatore compreso: anche chi aiuta sé stesso.
-		await _play(load(files[n]) as TechniqueData, count, who, (n / count) % (count + 1) - 1)
+		# Chi serve solo ad attaccare non interviene (passo N7); gli interventi tolti
+		# da parte si guardano ancora, perché provano i pezzi delle scene.
+		var move: TechniqueData = DuelHelpSamples.with_help(load(files[n]))
+		if move.duel.attack_only:
+			continue
+		await _play(move, count, who, (n / count) % (count + 1) - 1)
 
 
 ## Quello che si è visto di un attacco.
@@ -97,8 +102,11 @@ func _aim(who: int, on: int) -> void:
 		_duel.get("_help").call("begin_attack", on + 1)
 		_duel.boss_target_changed.emit(on)
 		_duel.call("_offer_help")
-	while _helper != who:
+	for k: int in 8:
+		if _helper == who:
+			return
 		_press(&"move_right")
+	_check("il mostro %d può intervenire" % who, false)
 
 
 func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
@@ -238,7 +246,8 @@ func _box(figure: DuelFigure) -> Rect2:
 
 func _check_cases() -> void:
 	# Chi si mette in mezzo va KO: resta a terra al suo posto, non in mezzo al campo.
-	var setup: DuelSetup = _with(3, 2, load("res://data/moves/body/battering_ram.tres") as TechniqueData)
+	var guard: TechniqueData = DuelHelpSamples.with_help(load("res://data/moves/body/battering_ram.tres") as TechniqueData)
+	var setup: DuelSetup = _with(3, 2, guard)
 	setup.fighters[2].life = 1.0
 	await _open(setup)
 	await _aim(2, 0)
@@ -272,7 +281,7 @@ func _check_cases() -> void:
 	for i: int in 4:
 		_check("alla fine %d è al suo posto" % i, _stage.figure_of(i).home == _stage.own_place(i))
 	# Un duello nuovo a metà di un intervento.
-	await _open(_squad(3))
+	await _open(_with(3, 2, guard))
 	await _aim(2, 0)
 	_press(&"pick_2")
 	await _settle(40)
@@ -389,7 +398,7 @@ func _film_one(folder: String, title: String, who: int, on: int) -> void:
 	RenderingServer.render_loop_enabled = _movie and special
 	var plain: bool = title.begins_with("attack")
 	if not special and not plain:
-		setup.fighters[who].moves = [load("res://data/moves/%s.tres" % title) as TechniqueData] as Array[TechniqueData]
+		setup.fighters[who].moves = [DuelHelpSamples.move(title)] as Array[TechniqueData]
 	await _open(setup)
 	var file: String = folder.path_join(title.replace("/", "_"))
 	if special:

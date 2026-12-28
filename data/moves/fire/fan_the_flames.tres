@@ -9,27 +9,28 @@
 
 [sub_resource type="Resource" id="own_fan_the_flames_trade_0"]
 script = ExtResource("alt_change")
-property = &"damage"
-mode = 3
-amount = 0.0
-
-[sub_resource type="Resource" id="own_fan_the_flames_trade_1"]
-script = ExtResource("alt_change")
 property = &"burn_growth_steps"
 mode = 3
 amount = 3.0
+
+[sub_resource type="Resource" id="own_fan_the_flames_trade_1"]
+script = ExtResource("alt_change")
+property = &"attack_range"
+mode = 0
+amount = 0.6
 
 [sub_resource type="Resource" id="own_fan_the_flames_trade"]
 script = ExtResource("alt_data")
 id = &"fan_the_flames_trade"
 family = 4
-short_name = "niente danno, bruciatura +3 passi"
-text = "Non fa danno, ma la bruciatura cresce di tre passi."
+short_name = "bruciatura +3 passi, più vicino"
+text = "La bruciatura cresce di tre passi invece di due, ma la ventata arriva più vicino."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_fan_the_flames_trade_0"), SubResource("own_fan_the_flames_trade_1")])
 
 [resource]
 script = ExtResource("1")
+trains = 9
 display_name = "Fan the Flames"
 type = ExtResource("2")
 cooldown = 8.0
@@ -42,9 +43,11 @@ attack_range = 5.0
 angle_degrees = 80.0
 vfx = 6
 effect = 0
-damage = 2.0
+damage = 0.0
 burn_damage_per_second = 3.0
 burn_seconds = 3.0
 burn_growth_steps = 2
+leaves_mark = false
+only_grows_burn = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

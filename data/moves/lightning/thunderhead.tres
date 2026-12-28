@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_thunderhead_shape_0
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Thunderhead"
 type = ExtResource("2")
 cooldown = 18.0
@@ -40,5 +41,6 @@ damage = 10.0
 duration = 5.0
 hits = 15
 hit_radius = 1.2
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

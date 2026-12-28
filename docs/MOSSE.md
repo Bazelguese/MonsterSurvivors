@@ -160,17 +160,19 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 
 #### Fuoco (approvato da Davide il 2026-12-03)
 
+*Riviste col passo N7 (2026-12-27): a far bruciare i nemici sono solo Hot Breath e Fan the Flames (che fa crescere la bruciatura che c'è). Le altre lasciano il segno del Fuoco. Schede in `nuovo_sistema/mosse_di_fuoco.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
-| 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
+| 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira. Se chi la prende brucia già, ridà un po' di Focus | Leggera | nuova |
+| 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno. Chi brucia prende subito il fuoco che gli restava, una volta e mezza, e si spegne (dal 2026-12-27, come faceva già nel duello) | Pesante | nuova |
 | 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa da Flèche del furetto, che resta lì e consuma l'ardore |
-| 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
-| 5 | **Lava Flow** | Colata lavica | Linea lunga | Una linea di fuoco che resta a terra e brucia chi ci passa | Media | dal codice (Colata) |
-| 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
-| 7 | **Hot Breath** | Fiato rovente | Cono | Un soffio di fiamme corto davanti a sé | Leggera | nuova |
-| 8 | **Fan the Flames** | Soffiare sul fuoco | Cono | Quasi niente danno, ma la bruciatura dei nemici nel cono cresce di molto | Leggera (forte di effetto) | nuova |
-| 9 | **Wildfire** | Rogo | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
+| 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea senza ferire e lascia una striscia di fuoco che brucia chi ci passa | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
+| 5 | **Lava Flow** | Colata lavica | Linea lunga | Scorre piano in avanti e resta a terra; a chi ci sta sopra la bruciatura non si spegne | Media | dal codice (Colata) |
+| 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto che trapassa la fila: +15% di danno per ogni nemico già attraversato, al massimo +75% | Leggera | nuova |
+| 7 | **Hot Breath** | Fiato rovente | Cono | Un soffio corto: poco danno, ma fa bruciare tutti | Leggera | nuova |
+| 8 | **Fan the Flames** | Soffiare sul fuoco | Cono | Niente danno: a chi brucia già la bruciatura cresce di due passi | Leggera (forte di effetto) | nuova |
+| 9 | **Wildfire** | Rogo | Area che resta | Un cerchio di fuoco che resta e si allarga ogni volta che un nemico ci cade dentro, al massimo del doppio | Pesante | nuova |
 
 La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) passa al catalogo dell'**Acqua** (Davide, 2026-12-03): il Fuoco non protegge.
 
@@ -178,31 +180,35 @@ La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) 
 
 Il flusso e la memoria: cura, protezione e controllo. Ha più mosse di protezione degli altri elementi, perché è il suo ruolo.
 
+*Riviste col passo N7 (2026-12-27): a rallentare è solo Sea Spray; le altre che colpiscono lasciano il segno dell'Acqua. Schede in `nuovo_sistema/mosse_di_acqua.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Water Jet** | Getto d'acqua | Linea lunga | Un getto che trapassa la fila e la rallenta | Leggera | nuova |
-| 2 | **Sea Spray** | Spruzzo di mare | Cono | Poco danno, ma rallenta molto chi è nel cono | Leggera (forte di effetto) | nuova |
-| 3 | **Rogue Wave** | Onda anomala | Cono | Un'onda larga che spinge lontano i nemici | Media | dal codice (la Marea dell'Ondina) |
-| 4 | **Ripple** | Increspatura | Onda attorno a sé | Un anello d'acqua attorno al mostro: piccolo danno, rallenta | Leggera | nuova |
-| 5 | **Downpour** | Acquazzone | Pioggia | Per qualche secondo cadono gocce pesanti su un'area | Media | dal codice (il Diluvio), senza la cura del domatore: un effetto principale per mossa |
+| 1 | **Water Jet** | Getto d'acqua | Linea lunga | Un getto che trapassa la fila. +80% di danno a chi è rallentato, stordito o fermo in una trappola | Leggera | nuova |
+| 2 | **Sea Spray** | Spruzzo di mare | Cono | Niente danno né segno: chi è nel cono resta quasi fermo per qualche secondo | Leggera (forte di effetto) | nuova |
+| 3 | **Rogue Wave** | Onda anomala | Cono | Un'onda larga che porta tutti nello stesso punto, ammucchiati | Media | dal codice (la Marea dell'Ondina) |
+| 4 | **Ripple** | Increspatura | Onda attorno a sé | Un anello d'acqua attorno al mostro: piccolo danno, e il segno vale per due reazioni (la seconda a metà) | Leggera | nuova |
+| 5 | **Downpour** | Acquazzone | Pioggia | Una nuvola sta sopra un nemico e lo segue; se lui cade passa al più vicino. Bagna ognuno una volta sola | Media | dal codice (il Diluvio), senza la cura del domatore: un effetto principale per mossa |
 | 6 | **Undertow** | Corrente di ritorno | Risucchio | Trascina verso il mostro i nemici attorno, per raggrupparli per gli altri | Media | nuova; diversa da Maelstrom della medusa, che li tira in un punto lontano. In italiano non "Risacca": è la reazione Acqua + Aria |
-| 7 | **Bubble Guard** | Bolla protettiva | Protezione del domatore | Una bolla sul domatore: per poco non prende danno | Leggera | dal codice (la Bolla sul domatore) |
-| 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: finché ci sta dentro guarisce, e i nemici che entrano rallentano | Media | dal codice, spostata dal Fuoco |
-| 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Il domatore recupera la vita persa negli ultimi secondi, come se l'acqua tornasse indietro | Pesante | nuova: è la memoria dell'Acqua |
+| 7 | **Bubble Guard** | Bolla protettiva | Protezione del domatore | Una bolla su chi si sceglie, domatore o mostro: per 3 secondi non prende danno | Leggera | dal codice (la Bolla sul domatore) |
+| 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: guariscono lui e i mostri che ci stanno dentro. Ai nemici non fa niente | Media | dal codice, spostata dal Fuoco |
+| 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Domatore e mostri recuperano la vita persa negli ultimi secondi; chi è appena andato a terra si rialza | Pesante | nuova: è la memoria dell'Acqua |
 
 #### Terra (approvato da Davide il 2026-12-03)
 
 Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le firme della talpa restano fuori (Fault Line apre una crepa lungo una linea, Undermine esce sotto i nemici), quindi qui le mosse fanno altro. **Nessuna mossa manda a terra direttamente** (Davide: sarebbe troppo forte): lo fanno lo sbilanciato e le debolezze, come per tutti.
 
+*Riviste col passo N7 (2026-12-27): a sbilanciare sono solo Tremor e Upheaval; le altre che colpiscono lasciano il segno della Terra. Schede in `nuovo_sistema/mosse_di_terra.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Boulder Toss** | Lancio di macigno | Colpo su un punto | Un macigno lanciato dove si mira, colpisce chi è attorno | Media | dal codice (Sasso lanciato) |
-| 2 | **Upheaval** | Sollevamento | Colpo su un punto | Un pilastro di roccia spunta sotto il punto e solleva i nemici: lo sbilanciato che lascia dura molto più a lungo | Pesante | nuova |
-| 3 | **Ground Pound** | Schianto | Salto su un punto | Il mostro salta e piomba giù: un'onda d'urto all'atterraggio | Media | nuova |
+| 1 | **Boulder Toss** | Lancio di macigno | Colpo su un punto | Un macigno lanciato dove si mira: chi sta proprio nel mezzo prende il triplo, chi è attorno il danno normale | Media | dal codice (Sasso lanciato) |
+| 2 | **Upheaval** | Sollevamento | Colpo su un punto | Un pilastro di roccia spunta sotto il punto: lo sbilanciato che lascia fa cadere tre volte invece di una | Pesante | nuova |
+| 3 | **Ground Pound** | Schianto | Salto su un punto | Il mostro salta e piomba giù: più lungo è il salto, più fa male (al massimo il doppio) | Media | nuova |
 | 4 | **Rolling Stone** | Masso che rotola | Linea lunga | Un masso rotola lungo la linea e travolge chi incontra | Media | nuova |
 | 5 | **Tremor** | Scossa | Onda attorno a sé | Il mostro batte a terra: poco danno, ma sbilancia tutti attorno | Leggera (forte di effetto) | nuova |
-| 6 | **Sinkhole** | Voragine | Area che resta | Un cerchio dove il terreno cede: chi ci passa prende danno ed è sbilanciato | Media | nuova |
-| 7 | **Crystal Shower** | Pioggia di cristalli | Pioggia | Cristalli che cadono su un'area per un attimo | Media | dal codice |
+| 6 | **Sinkhole** | Voragine | Area che resta | Un cerchio dove il terreno cede: ferisce chi ci passa, e chi è a terra lì dentro ci resta finché non si richiude | Media | nuova |
+| 7 | **Crystal Shower** | Pioggia di cristalli | Pioggia | Cristalli che cadono su un'area e restano conficcati, al massimo 4 per nemico: quando il nemico cade scoppiano tutti | Media | dal codice |
 | 8 | **Rampart** | Bastione | Barriera | Un muro di roccia dove si mira: i nemici non passano e devono girarci attorno | Leggera | nuova |
 | 9 | **Standing Stones** | Cerchio di pietre | Barriera | Un anello di pietre attorno al domatore: per qualche secondo i nemici restano fuori | Pesante | nuova |
 
@@ -218,7 +224,7 @@ Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Meta
 - Rampart si mette **di traverso** rispetto alla direzione della mira, come una T.
 - Quando nasce un anello, i nemici già dentro vengono **spinti fuori**.
 - Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, Maelstrom...) si ferma lì e non la attraversa.
-- **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
+- **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno.
 
 Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene il combattimento (vita e durata) e le passa all'orda come dati, che le usa come ostacoli nel suo ciclo; le disegna BarrierView. Standing Stones non è ancora scritta (non è in nessuna lista delle 8 linee). Fermano solo i corpi dei nemici: colpi, onde, anelli che si allargano e aree le attraversano; spinte, risucchi e ritiri si fermano contro.
 
@@ -226,15 +232,17 @@ Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene 
 
 La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumaca restano fuori (Unfurl strappa i rovi, Frond Fan spinge e fa crescere i rovi), e i rovi che crescono col tempo sono la sua meccanica: restano solo suoi. Lo **Slancio** del codice passa al catalogo dell'**Aria** (Davide, 2026-12-03): il potenziamento di velocità è dell'Aria, la Natura non ha quel gesto.
 
+*Riviste col passo N7 (2026-12-27): a indebolire sono solo Spore Burst e Fairy Ring; le altre che colpiscono lasciano il segno della Natura. Schede in `nuovo_sistema/mosse_di_natura.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Spore Burst** | Sbuffo di spore | Cono | Poco danno, ma indebolisce molto chi è nel cono | Leggera (forte di effetto) | nuova |
-| 2 | **Thorn Volley** | Raffica di spine | Cono | Una raffica di spine davanti a sé | Media | nuova |
+| 1 | **Spore Burst** | Sbuffo di spore | Cono | Uno sbuffo di spore a cono: poco danno, e chi è preso resta molto indebolito | Leggera (forte di effetto) | nuova |
+| 2 | **Thorn Volley** | Raffica di spine | Cono | Spine a ventaglio, ognuna sul primo nemico che trova. Una in più per ogni trappola, zona, muro o creatura della squadra, al massimo 6 | Media | nuova |
 | 3 | **Bloom** | Sboccio | Onda attorno a sé | Un anello di petali si apre attorno al mostro e si allarga piano | Leggera | nuova; in italiano non "Fioritura": è la reazione Acqua + Natura |
-| 4 | **Bramble Patch** | Roveto | Area che resta | Un cerchio di rovi che ferisce chi ci sta dentro | Media | dal codice (Campo di rovi) |
-| 5 | **Fairy Ring** | Cerchio delle fate | Area che resta | Un cerchio di funghi che dura a lungo: poco danno, ma indebolisce chi ci entra | Leggera | nuova |
-| 6 | **Flytrap** | Pianta carnivora | Trappola | Una pianta a terra si chiude sul primo nemico che la tocca: tanto danno e lo tiene fermo (**stordito**, è una mossa di controllo); poi si riapre per il prossimo | Media | nuova |
-| 7 | **Puffball** | Vescia | Trappola | Semina tre funghi a terra: chi li calpesta li fa scoppiare in una nube di spore | Leggera | nuova |
+| 4 | **Bramble Patch** | Roveto | Area che resta | Rovi attorno al mostro: ferisce solo chi ci si muove dentro, anche spinto, di più se fa tanta strada. Durano di più per ogni altra mossa di Natura usata intanto | Media | dal codice (Campo di rovi) |
+| 5 | **Fairy Ring** | Cerchio delle fate | Area che resta | Un cerchio di funghi che resta a lungo: chi è dentro è indebolito, appena esce torna forte. Uno per mostro | Leggera | nuova |
+| 6 | **Flytrap** | Pianta carnivora | Trappola | Una pianta carnivora: morde forte il primo che la tocca e lo tiene chiuso finché non si riapre | Media | nuova |
+| 7 | **Puffball** | Vescia | Trappola | Tre funghi: chi ne pesta uno lo fa scoppiare, un po' di danno e il segno a chi è attorno | Leggera | nuova |
 | 8 | **Honeypot** | Vaso di miele | Esca | Un fiore dolcissimo dove si mira: per qualche secondo attira i nemici vicini | Media | nuova |
 | 9 | **Sproutlings** | Germogli | Evocazione | Tre germogli che combattono da soli per qualche secondo; ogni nemico che uccidono ne fa nascere un altro, fino a un massimo | Pesante | nuova |
 
@@ -242,62 +250,70 @@ La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumac
 
 Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e velocità d'attacco. Le firme del colibrì restano fuori (Wing Frenzy porta al massimo il suo battito, Heartpiercer è un colpo enorme su un solo nemico): qui i potenziamenti vanno alla squadra o al domatore, e i colpi singoli sono più leggeri.
 
+*Riviste col passo N7 (2026-12-27): a confondere è solo Sirocco. Schede in `nuovo_sistema/mosse_di_aria.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Slipstream** | Scia di vento | Scatto in linea | Il mostro sfreccia lungo la linea e confonde chi attraversa | Media | nuova |
-| 2 | **Wind Shear** | Lama di vento | Linea lunga | Una lama d'aria sottile che trapassa tutta la fila | Leggera | nuova |
-| 3 | **Sirocco** | Scirocco | Cono | Vento caldo e soffocante: poco danno, ma confonde molto | Leggera (forte di effetto) | nuova |
-| 4 | **Headwind** | Vento contrario | Cono | Una folata che spinge indietro i nemici | Media | nuova |
-| 5 | **Needlestorm** | Tempesta di aghi | Colpo singolo | Per qualche secondo aghi a raffica sul nemico più vicino al cursore; se muore, passano al prossimo | Media | dal codice; prima colpiva a caso attorno al mostro, ma l'Aria non ha pioggia né onda (Davide, 2026-12-03) |
-| 6 | **Downdraft** | Raffica discendente | Colpo singolo forte | Una colonna d'aria piomba su un solo nemico: tanto danno | Pesante | nuova |
-| 7 | **Dust Devil** | Mulinello | Risucchio | Un mulinello dove si mira: risucchia i nemici e li fa girare finché sono confusi | Media | nuova |
-| 8 | **Second Wind** | Secondo fiato | Potenziamento | Tutta la squadra si muove e attacca più in fretta per qualche secondo | Media | dal codice (lo Slancio, dalla Natura) |
+| 1 | **Slipstream** | Scia di vento | Scatto in linea | Il mostro sfreccia lungo la linea e ferisce chi attraversa; se passa sul domatore lo porta con sé fino in fondo, e intanto nessuno lo colpisce | Media | nuova |
+| 2 | **Wind Shear** | Lama di vento | Linea lunga | Una lama d'aria sottile che trapassa tutta la fila: due tagli a chi ha due stati diversi | Leggera | nuova |
+| 3 | **Sirocco** | Scirocco | Cono | Vento caldo e soffocante: poco danno, ma confonde a lungo. È l'unica d'Aria che confonde | Leggera (forte di effetto) | nuova |
+| 4 | **Headwind** | Vento contrario | Cono | Un vento che resta qualche secondo: chi ci cammina contro è quasi fermo e si ferisce | Media | nuova |
+| 5 | **Needlestorm** | Tempesta di aghi | Colpo singolo | Per qualche secondo aghi a raffica sul nemico più vicino al cursore; se cade passano a chi gli sta vicino, o al più vicino al domatore | Media | dal codice; prima colpiva a caso attorno al mostro, ma l'Aria non ha pioggia né onda (Davide, 2026-12-03) |
+| 6 | **Downdraft** | Raffica discendente | Colpo singolo forte | Una colonna d'aria piomba su un solo nemico: tanto danno, quasi il doppio se è confuso, e la confusione finisce | Pesante | nuova |
+| 7 | **Dust Devil** | Mulinello | Risucchio | Un mulinello dove si mira: risucchia i nemici e li ferisce, di più se dentro sono in tanti | Media | nuova |
+| 8 | **Second Wind** | Secondo fiato | Potenziamento | Tutta la squadra si muove e attacca più in fretta per qualche secondo, e anche il domatore corre di più | Media | dal codice (lo Slancio, dalla Natura) |
 | 9 | **Fleetfoot** | Piè veloce | Potenziamento | Il domatore corre più veloce per qualche secondo, per scappare | Leggera | nuova |
 
 #### Fulmine (approvato da Davide il 2026-12-03)
 
 L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le ricariche. Le firme del lemure restano fuori (Blow a Fuse svuota la batteria, Stormcatcher attira i fulmini su di lui). **Otto mosse** invece di nove: i suoi gesti sono più stretti (Davide, 2026-12-03).
 
+*Riviste col passo N7 (2026-12-27): a caricare è solo Ball Lightning. Schede in `nuovo_sistema/mosse_di_fulmine.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Skybolt** | Saetta | Colpo su un punto | Un fulmine dove si mira, con una ricarica molto breve | Leggera | dal codice (Fulmine mirato) |
-| 2 | **Ball Lightning** | Fulmine globulare | Colpo su un punto | Una sfera che scoppia dove si mira: poco danno, ma carica tutti quelli nell'area | Leggera (forte di effetto) | nuova |
-| 3 | **Flash Step** | Passo di lampo | Scatto in linea | Il mostro diventa un lampo, riappare in fondo alla linea e colpisce tutto in mezzo | Media | nuova |
-| 4 | **Static Pulse** | Impulso statico | Onda attorno a sé | Un anello di scariche attorno al mostro, con una ricarica breve | Leggera | nuova |
-| 5 | **Forked Lightning** | Fulmine ramificato | Catena | Il colpo salta da un nemico ai vicini | Media | dal codice (Lampo a catena) |
+| 1 | **Skybolt** | Saetta | Colpo su un punto | Un fulmine dove si mira, con una ricarica molto breve; se prende chi è carico torna un po' di Focus | Leggera | dal codice (Fulmine mirato) |
+| 2 | **Ball Lightning** | Fulmine globulare | Colpo su un punto | Una sfera che scoppia dove si mira: poco danno, ma carica tutti quelli nell'area, e ogni carico dà due scariche | Leggera (forte di effetto) | nuova |
+| 3 | **Flash Step** | Passo di lampo | Scatto in linea | Il mostro diventa un lampo, riappare in fondo alla linea (anche oltre rocce e acqua) e colpisce tutto in mezzo; se apre la raffica fa molto più male | Media | nuova |
+| 4 | **Static Pulse** | Impulso statico | Onda attorno a sé | Un anello di scariche attorno al mostro, che poi resta elettrico qualche secondo: chi gli passa vicinissimo prende la scossa | Leggera | nuova |
+| 5 | **Forked Lightning** | Fulmine ramificato | Catena | Il colpo salta da un nemico ai vicini; i salti su chi ha già uno stato non si contano, fino a un massimo | Media | dal codice (Lampo a catena) |
 | 6 | **Thunderhead** | Cumulonembo | Pioggia | Per qualche secondo cadono fulmini a caso attorno al mostro | Pesante | dal codice (il Temporale, rinominato) |
-| 7 | **Quick Charge** | Ricarica rapida | Potenziamento | Per qualche secondo le tecniche della squadra si ricaricano più in fretta | Media | dal codice (Scintilla a tutti), **solo le ricariche**: attaccare più in fretta è di Second Wind dell'Aria (Davide, 2026-12-03) |
-| 8 | **Overclock** | Sovraccarico | Potenziamento | La prossima tecnica della squadra si ricarica subito | Pesante | nuova |
+| 7 | **Quick Charge** | Ricarica rapida | Potenziamento | Per qualche secondo le tecniche della squadra si ricaricano più in fretta, tranne sé stessa | Media | dal codice (Scintilla a tutti), **solo le ricariche**: attaccare più in fretta è di Second Wind dell'Aria (Davide, 2026-12-03) |
+| 8 | **Overclock** | Sovraccarico | Potenziamento | La prossima mossa della squadra parte due volte: la seconda è gratis e vale metà | Pesante | nuova |
 
 #### Metallo (approvato da Davide il 2026-12-03)
 
 Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, trappole. Le firme della tartaruga restano fuori (Bear Trap inchioda e mette all'amo, Clamp Down è il morso enorme); la Carica d'acciaio è nel catalogo del corpo. Le protezioni si distinguono da quelle dell'Acqua: Bubble Guard annulla tutto il danno per un attimo, Ironclad lo riduce per più tempo.
 
+*Riviste col passo N7 (2026-12-27): a rompere l'armatura sono solo Can Opener e, finché ci si sta sopra, Caltrops. Schede in `nuovo_sistema/mosse_di_metallo.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Bayonet Charge** | Carica alla baionetta | Scatto in linea | Il mostro scatta lungo la linea e rompe l'armatura a chi incontra | Media | nuova |
-| 2 | **Railshot** | Colpo di rotaia | Linea lunga | Un proiettile d'acciaio velocissimo che trapassa tutta la fila | Media | nuova |
+| 1 | **Bayonet Charge** | Carica alla baionetta | Scatto in linea | Il mostro scatta lungo la linea; si ferma sul primo élite che incontra e lo infilza, con molto più danno | Media | nuova |
+| 2 | **Railshot** | Colpo di rotaia | Linea lunga | Un proiettile d'acciaio velocissimo che trapassa tutta la fila; più danno a chi ha l'armatura rotta | Media | nuova |
 | 3 | **Coup de Grâce** | Colpo di grazia | Colpo singolo forte | Un colpo su un solo nemico; se ha poca vita, sotto una soglia piccola, lo finisce subito (la regola dei colpi che uccidono delle reazioni: soglia piccola, più debole sugli élite; Davide, 2026-12-03) | Pesante | nuova |
 | 4 | **Can Opener** | Apriscatole | Colpo singolo | Poco danno, ma l'armatura rotta che lascia è forte e lunga | Leggera (forte di effetto) | nuova |
-| 5 | **Caltrops** | Triboli | Trappola | Sparge triboli dove si mira: chi ci passa prende danno e armatura rotta | Leggera | nuova |
-| 6 | **Tripwire** | Filo d'inciampo | Trappola | Un filo teso dal mostro al cursore: il primo nemico che lo tocca fa scattare lame su tutto il filo | Media | nuova |
-| 7 | **Ironclad** | Corazzato | Protezione del domatore | Il domatore prende meno danno per qualche secondo | Media | nuova |
+| 5 | **Caltrops** | Triboli | Trappola | Sparge triboli dove si mira: chi ci passa prende danno e, finché ci sta sopra, ha l'armatura rotta | Leggera | nuova |
+| 6 | **Tripwire** | Filo d'inciampo | Trappola | Un filo teso dal mostro al cursore: il primo nemico che lo tocca lo fa scattare, e un attimo dopo escono le lame su tutto il filo | Media | nuova |
+| 7 | **Ironclad** | Corazzato | Protezione del domatore | Chi scegli, domatore o mostro, prende meno danno per qualche secondo | Media | nuova |
 | 8 | **Parry** | Parata | Protezione del domatore | Il domatore para il prossimo colpo e lo restituisce a chi l'ha dato | Leggera | nuova |
-| 9 | **Hedgehog** | Riccio | Barriera | Un anello di spuntoni d'acciaio attorno al mostro: i nemici non passano, e chi li tocca prende danno e armatura rotta | Pesante | dal codice (Dominio minerale), ora barriera: niente terrore quando uccide né sanguinamento (Davide, 2026-12-03). Il Panico della tartaruga funziona con qualunque mossa di controllo |
+| 9 | **Hedgehog** | Riccio | Barriera | Un anello di spuntoni d'acciaio attorno al mostro: i nemici non passano, e chi li tocca prende danno | Pesante | dal codice (Dominio minerale), ora barriera: niente terrore quando uccide né sanguinamento (Davide, 2026-12-03). Il Panico della tartaruga funziona con qualunque mossa di controllo |
 
 #### Corruzione (approvato da Davide il 2026-12-03)
 
 Ciò che non dovrebbe succedere: danno alto, a doppio taglio, mai knockdown. Le firme del tasso restano fuori (l'occhio terrorizza e fa salire la fame, Ravage la sazia). Ogni mossa paga un prezzo: quasi tutte solo col **corrotto**, che è già a doppio taglio; quattro hanno un prezzo in più (Davide, 2026-12-03).
 
+*Riviste col passo N7 (2026-12-27): a corrompere è solo Miasma. Schede in `nuovo_sistema/mosse_di_corruzione.md`.*
+
 | # | Nome | Italiano | Gesto | Cosa fa | Il prezzo | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Grave Burst** | Scoppio dalla fossa | Colpo su un punto | Un'esplosione esce dal terreno dove si mira; se uccide, corrompe i nemici vicini | il corrotto | Pesante | dal codice (Raggio dal sottosuolo) |
+| 1 | **Grave Burst** | Scoppio dalla fossa | Colpo su un punto | Un'esplosione esce dal terreno dove si mira; chi è corrotto prende molto più danno, e il corrotto finisce | nessuno | Pesante | dal codice (Raggio dal sottosuolo) |
 | 2 | **Miasma** | Miasma | Cono | Poco danno, ma corrompe tutti quelli nel cono | il corrotto | Leggera (forte di effetto) | nuova |
-| 3 | **Wither** | Avvizzimento | Colpo singolo forte | Un nemico solo perde una parte della sua vita massima, meno sugli élite | il corrotto | Pesante | nuova |
-| 4 | **Blight** | Piaga | Area che resta | Un'area che fa tanto danno e corrompe chi ci sta dentro | i nemici dentro si muovono più in fretta | Media | nuova |
-| 5 | **Contagion** | Contagio | Catena | Il corrotto salta da un nemico ai vicini | il corrotto | Media | nuova |
+| 3 | **Wither** | Avvizzimento | Colpo singolo forte | Un nemico solo perde una parte della sua vita massima, meno sugli élite; di più se è corrotto | nessuno | Pesante | nuova |
+| 4 | **Blight** | Piaga | Area che resta | Un'area che fa tanto danno a chi ci sta dentro | i nemici dentro si muovono più in fretta | Media | nuova |
+| 5 | **Contagion** | Contagio | Catena | Tocca un nemico e passa ai vicini tutti gli stati che ha addosso, a metà | nessuno | Media | nuova |
 | 6 | **False Idol** | Falso idolo | Esca | Un idolo deforme dove si mira attira i nemici vicini; chi lo tocca diventa corrotto | il corrotto | Media | nuova |
-| 7 | **Shadow Brood** | Covata | Evocazione | Una covata di piccole creature deformi che sbranano i nemici per qualche secondo | costa un po' di vita al domatore | Pesante | nuova |
+| 7 | **Shadow Brood** | Covata | Evocazione | Una covata di piccole creature deformi che sbranano i nemici per qualche secondo; ogni nemico finito le fa restare un po' di più, fino a un massimo | costa un po' di vita al domatore | Pesante | nuova |
 | 8 | **Bloodlust** | Sete di sangue | Potenziamento a costo | Per qualche secondo la squadra fa molto più danno | intanto il domatore prende più danno | Media | nuova |
 | 9 | **Borrowed Time** | Tempo in prestito | Potenziamento a costo | La prossima tecnica della squadra non costa Focus ("prendi ora, paghi dopo": il tempo, come il significato degli elementi) | quella dopo costa il doppio | Media | nuova |
 
@@ -327,22 +343,27 @@ Le mosse del corpo lasciano lo **stato del loro elemento** (quello della parte; 
 
 Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, non l'elemento (lo prendono dalla parte del corpo del mostro). Il catalogo non ripete le firme che usano una parte: lo sguardo in cono è della medusa e del tasso, la crepa degli artigli della talpa, il morso enorme della tartaruga. **Mantello** (furetto), **felce** (lumaca) e **cristalli** (la corona della talpa allo stadio 3) non sono parti del catalogo (Davide, 2026-12-03).
 
+*Riviste col passo N7 (2026-12-27): schede in `nuovo_sistema/mosse_di_corpo.md`. A lasciare lo stato del proprio elemento è solo Evil Eye; le altre lasciano il segno, e Wing Buffet, Tangle, Grapple ed Evil Eye non fanno danno.*
+
 | Parte | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
 | Morso | **Snap** | Schiocco | Cono | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
 | Morso | **Chomp** | Morso | Colpo singolo forte | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
+| Morso | **Latch On** | Non mollare la presa | Colpo singolo forte | Salta addosso a un nemico e non lo molla: restano fermi tutti e due per 4 secondi (2 se è un élite) e intanto il mostro non attacca. Se il nemico cade, è subito libero. Niente danno né segno | Media | nuova del passo N7 (2026-12-27), al posto di Snap. Alterazione: **Stato più forte:** finché lo tiene, il nemico prende il 30% di danno in più |
+| Morso | **Feast** | Banchetto | Cono | Un morso largo davanti a sé. Chi è a terra prende il doppio, e per ogni nemico a terra che morde recupera l'1,5% di vita (al massimo il 9%, cresce con l'Affinità) chi sta peggio fra chi morde e il domatore | Media | nuova (2026-12-27, "Sì, tutti e quattro" di Davide), per l'archetipo Tutti giù. Alterazione: **Scambio:** cura tutti e due, ma la metà |
 | Artigli e zampe | **Flurry** | Raffica di graffi | Colpo singolo forte | Graffi a raffica sul nemico più vicino | Leggera | nuova |
-| Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto, con tanto danno | Media | nuova |
+| Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto che riapre le ferite: chi brucia, o è dentro un'area che fa danno, prende subito 2 secondi di quel danno in più, senza accorciarlo | Media | nuova |
 | Coda | **Whiplash** | Colpo di frusta | Linea lunga | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
-| Coda | **Tail Sweep** | Spazzata di coda | Onda attorno a sé | Una spazzata attorno a sé che spinge via i nemici | Media | dal codice (Frustata di coda) |
-| Ali | **Wing Buffet** | Colpo d'ali | Cono | Un battito d'ali in cono che spinge indietro | Leggera | nuova |
-| Ali | **Feather Dart** | Dardo di piuma | Linea lunga | Una piuma che vola lontano in linea e trapassa | Media | dal codice (Piuma tagliente) |
-| Occhi | **Evil Eye** | Malocchio | Colpo singolo forte | Uno sguardo su un nemico solo: lo stato della mossa dura il doppio (con due elementi, quello della parte) | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
-| Occhi | **Eye Beam** | Raggio dagli occhi | Linea lunga | Un raggio sottile in linea lunga | Media | nuova |
+| Coda | **Tail Sweep** | Spazzata di coda | Onda attorno a sé | Due giri di coda attorno a sé, uno all'andata e uno al ritorno; niente spinta | Media | dal codice (Frustata di coda) |
+| Ali | **Wing Buffet** | Colpo d'ali | Cono | Un battito d'ali in cono che spinge molto indietro; niente danno | Leggera | nuova |
+| Ali | **Feather Dart** | Dardo di piuma | Linea lunga | Una piuma che trapassa, si pianta in fondo e dopo 2 secondi torna, riprendendo chi trova al 70% del danno | Media | dal codice (Piuma tagliente) |
+| Occhi | **Evil Eye** | Malocchio | Colpo singolo forte | Uno sguardo su un nemico solo: lascia lo stato del suo elemento e raddoppia quanto durano tutti quelli che ha addosso, al massimo 12 secondi; niente danno | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
+| Occhi | **Eye Beam** | Raggio dagli occhi | Linea lunga | Un raggio sottile in linea lunga: la resistenza dei nemici non conta | Media | nuova |
 | Corpo e guscio | **Bodyguard** | Guardia del corpo | Protezione del domatore | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
 | Corpo e guscio | **Battering Ram** | Ariete | Scatto in linea | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
-| Tentacoli e appendici | **Tangle** | Groviglio | Cono | I tentacoli si allungano in cono e trattengono tutti per un attimo (**stordito**, è una mossa di controllo) | Leggera | nuova |
-| Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro | Media | nuova |
+| Corpo e guscio | **Backlash** | Contraccolpo | Protezione | Uno scudo su un alleato, domatore compreso: il 20% della sua vita, 7 secondi. Si ricorda ogni colpo che ferma; quando si rompe, finisce o cade chi lo porta, scoppia e restituisce tutto a chi è vicino (danno pieno se si è consumato tutto). Se non ferma niente non succede niente | Media | nuova (2026-12-27, "Sì, tutti e quattro" di Davide), per l'archetipo Il muro che morde. Alterazione: **Scambio:** lo scudo è la metà, ma restituisce il doppio |
+| Tentacoli e appendici | **Tangle** | Groviglio | Cono | I tentacoli si allungano in cono e trattengono tutti per 2 secondi (**stordito**); niente danno | Leggera | nuova |
+| Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro; niente danno | Media | nuova |
 
 Le linee del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) potranno portare parti nuove: si aggiungono qui quando arrivano.
 
@@ -381,7 +402,7 @@ Sei famiglie. La regola "un effetto principale e al massimo uno stato" (sezione 
 | Famiglia | Cosa cambia | Esempi su mosse dei cataloghi |
 | --- | --- | --- |
 | **Forma** | Cambia la mira | Flame Lance diventa tre lance a ventaglio; Hot Breath diventa un cerchio attorno al mostro |
-| **Stato più forte** (era "Stato in più": ogni mossa di catalogo lascia già lo stato del suo elemento; Davide, 2026-12-04) | Lo stato della mossa dura di più o cresce di più | Flare: su chi brucia già, la bruciatura cresce di due passi |
+| **Stato più forte** (era "Stato in più": ogni mossa di catalogo lascia già lo stato del suo elemento; Davide, 2026-12-04) | Lo stato della mossa dura di più o cresce di più | Sea Spray: rallenta il doppio |
 | **Finale** | Alla fine succede qualcos'altro | Boulder Toss si spacca in tre sassi; Rolling Stone, quando si ferma, lascia una voragine |
 | **Scia** | Lascia qualcosa lungo il percorso | Slipstream lascia una scia di vento che confonde; Bayonet Charge lascia triboli |
 | **Scambio** | Dà una cosa e ne toglie un'altra | Powder Keg molto più grande ma con ricarica doppia; Ripple con area metà ma danno doppio |
@@ -427,14 +448,14 @@ Una per mossa (due se la sostituzione toglie un'alterazione del gesto). Si fanno
 
 | Mossa | Gesto | Alterazione propria |
 | --- | --- | --- |
-| Flare | Colpo su un punto | **Stato più forte:** su chi brucia già, la bruciatura cresce di due passi invece di uno |
-| Powder Keg | Colpo su un punto | **Finale:** dopo lo scoppio lascia fuoco a terra |
+| Flare | Colpo su un punto | **Focus:** se finisce un nemico che brucia, il Focus che torna è il doppio |
+| Powder Keg | Colpo su un punto | **Finale:** se un'altra mossa di Fuoco la colpisce prima del tempo, scoppia subito |
 | Hot Hop | Salto su un punto | **Scia:** lascia fuoco a terra all'andata e al ritorno |
 | Blaze Trail | Scatto in linea | Lascia già una scia: al posto della Scia del gesto ne ha due sue. **Scambio:** la scia dura il doppio, lo scatto è lungo metà. **Finale:** quando arriva, la scia si accende tutta insieme e colpisce chi ci sta sopra |
-| Lava Flow | Linea lunga | **Forma:** la colata si allunga piano finché dura |
+| Lava Flow | Linea lunga | **Forma:** dove finisce, la lava si raccoglie in una pozza larga |
 | Flame Lance | Linea lunga | **Finale:** in fondo alla linea si pianta a terra e brucia lì |
 | Hot Breath | Cono | **Scambio:** soffia per 2 secondi nella stessa direzione, ma ogni colpo fa meno danno |
-| Fan the Flames | Cono | **Scambio:** non fa danno, ma la bruciatura cresce di tre passi |
+| Fan the Flames | Cono | **Scambio:** la bruciatura cresce di tre passi invece di due, ma arriva più vicino |
 | Wildfire | Area che resta | **Finale:** quando si spegne lascia braci, piccole fiamme sparse che durano ancora un po' |
 
 **Acqua** (Davide, 2026-12-04). Niente pozze che restano (l'Acqua non ha "area che resta"), niente Focus al domatore (è Fioritura), niente nemici che tornano dov'erano (è Ritorno), niente danno restituito (è Parry del Metallo), e Downpour resta senza cura del domatore.
@@ -443,9 +464,9 @@ Una per mossa (due se la sostituzione toglie un'alterazione del gesto). Si fanno
 | --- | --- | --- |
 | Water Jet | Linea lunga | **Forma:** mentre spara, il getto gira piano di lato e copre un arco |
 | Sea Spray | Cono | **Stato più forte:** il rallentato dura il doppio |
-| Rogue Wave | Cono | **Scambio:** spinge lontano il doppio, ma fa metà danno |
+| Rogue Wave | Cono | **Scambio:** li porta lontano il doppio, ma fa metà danno |
 | Ripple | Onda attorno a sé | **Finale:** arrivato al bordo, l'anello si ritira verso il centro e tira un po' i nemici con sé |
-| Downpour | Pioggia | **Forma:** invece di un cerchio diventa una striscia di pioggia lunga |
+| Downpour | Pioggia | **Forma:** due nuvole più piccole, su due nemici diversi |
 | Undertow | Risucchio | **Stato più forte:** chi viene trascinato resta rallentato il doppio |
 | Bubble Guard | Protezione | **Scambio:** la bolla para un colpo solo, ma si ricarica in metà tempo |
 | Hot Spring | Protezione | **Forma:** la pozza segue il domatore, ma è più piccola |
@@ -458,7 +479,7 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Mossa | Gesto | Alterazione propria |
 | --- | --- | --- |
 | Boulder Toss | Colpo su un punto | **Finale:** il macigno rimbalza una volta più avanti, nella direzione del lancio, con metà danno |
-| Upheaval | Colpo su un punto | **Scambio:** pilastro largo il doppio, ma lo sbilanciato dura quanto quello normale |
+| Upheaval | Colpo su un punto | **Scambio:** pilastro largo il doppio, ma lo sbilanciato è quello normale: una caduta sola |
 | Ground Pound | Salto su un punto | **Raffica:** se è l'ultima della raffica, piomba giù col doppio del danno |
 | Rolling Stone | Linea lunga | **Finale:** quando si ferma, lascia una piccola voragine |
 | Tremor | Onda attorno a sé | **Stato più forte:** lo sbilanciato dura il doppio |
@@ -488,10 +509,10 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Slipstream | Scatto in linea | **Finale:** dove arriva, una folata spinge via i nemici attorno |
 | Wind Shear | Linea lunga | **Finale:** in fondo alla linea si apre una folata che confonde chi è attorno |
 | Sirocco | Cono | **Stato più forte:** il confuso dura il doppio |
-| Headwind | Cono | **Forma:** spinge i nemici di lato invece che indietro, e li ammucchia |
+| Headwind | Cono | **Forma:** il primo soffio spinge i nemici di lato e li ammucchia |
 | Needlestorm | Colpo singolo | **Scambio:** aghi il doppio più veloci, ma dura metà (per il colibrì il battito sale più in fretta, per meno tempo) |
 | Downdraft | Colpo singolo forte | **Scambio:** colpisce un attimo dopo, ma col doppio del danno |
-| Dust Devil | Risucchio | **Stato più forte:** chi esce dal mulinello resta confuso il doppio |
+| Dust Devil | Risucchio | **Stato più forte:** chi gira nel mulinello ne esce confuso |
 | Second Wind | Potenziamento | **Scambio:** più forte, ma dura metà |
 | Fleetfoot | Potenziamento | **Scia:** il domatore lascia una scia di vento che confonde chi lo insegue |
 
@@ -502,25 +523,25 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Skybolt | Colpo su un punto | **Finale:** se colpisce un nemico carico, Skybolt si ricarica subito |
 | Ball Lightning | Colpo su un punto | **Scambio:** area doppia, ma niente danno: carica e basta |
 | Flash Step | Scatto in linea | **Finale:** dove riappare scarica un piccolo anello attorno a sé |
-| Static Pulse | Onda attorno a sé | **Stato più forte:** il carico dura il doppio |
+| Static Pulse | Onda attorno a sé | **Stato più forte:** oltre a ferire, lascia il carico |
 | Forked Lightning | Catena | **Forma:** salta al nemico più lontano entro la portata invece che al più vicino (per il lemure la batteria si carica come prima) |
 | Thunderhead | Pioggia | **Forma:** i fulmini cadono sui nemici carichi invece che a caso |
 | Quick Charge | Potenziamento | **Forma:** vale per un mostro solo, ma il doppio |
-| Overclock | Potenziamento | **Scambio:** si ricaricano subito le prossime due tecniche, ma Overclock ha ricarica doppia |
+| Overclock | Potenziamento | **Scambio:** partono due volte le prossime due mosse, ma Overclock ha ricarica doppia |
 
 **Metallo** (Davide, 2026-12-04). Le firme della tartaruga restano sue; Coup de Grâce finisce solo sotto la soglia piccola; gli anelli restano dove nascono (le barriere). Niente nemici saldati (Fusione), scagliati (Proiettile vivo), colpi che curvano (Calamita), tecniche che costano meno Focus (Affilatura).
 
 | Mossa | Gesto | Alterazione propria |
 | --- | --- | --- |
 | Bayonet Charge | Scatto in linea | **Scia:** lascia triboli lungo il percorso (sostituisce la Scia del gesto). **Finale:** dove si ferma rompe l'armatura a tutti quelli attorno |
-| Railshot | Linea lunga | **Stato più forte:** l'armatura rotta dura il doppio |
+| Railshot | Linea lunga | **Stato più forte:** lascia l'armatura rotta, e per il doppio del tempo |
 | Coup de Grâce | Colpo singolo forte | **Forma:** colpisce il nemico con meno vita vicino al cursore, invece del più vicino |
 | Can Opener | Colpo singolo | **Scambio:** armatura rotta forte il doppio, ma dura metà |
 | Caltrops | Trappola | **Forma:** i triboli si spargono in una linea dal mostro al cursore |
 | Tripwire | Trappola | **Forma:** due fili incrociati a X |
 | Ironclad | Protezione | **Scambio:** riduce di più il danno, ma il domatore è più lento finché dura |
 | Parry | Protezione | **Forma:** restituisce il colpo a tutti i nemici attorno al domatore, con metà danno |
-| Hedgehog | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Scambio:** ferisce il doppio chi lo tocca, ma ha metà vita. **Stato più forte:** l'armatura rotta di chi lo tocca dura il doppio |
+| Hedgehog | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Scambio:** ferisce il doppio chi lo tocca, ma ha metà vita. **Stato più forte:** chi lo tocca ha anche l'armatura rotta |
 
 **Corruzione** (Davide, 2026-12-04). Come le sue mosse, molte alterazioni hanno un prezzo. Niente nemici che esplodono morendo (Mutazione), che perdono vita per ogni stato (Oblio), colpi che tolgono vita in più (Spolpato), zone che crescono (Escrescenza), nemici che tornano dov'erano (Ritorno) o fermi del tutto (Fermo immagine), nemici scagliati (Proiettile vivo).
 
@@ -530,7 +551,7 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Miasma | Cono | **Stato più forte:** il corrotto dura il doppio | il corrotto stesso |
 | Wither | Colpo singolo forte | **Scambio:** toglie il doppio della vita massima (sempre meno sugli élite) | costa un po' di vita al domatore |
 | Blight | Area che resta | **Scambio:** i nemici dentro non corrono più (toglie il prezzo di base) | il danno è metà |
-| Contagion | Catena | **Finale:** ogni volta che il corrotto salta, il nemico da cui parte prende un colpo | — |
+| Contagion | Catena | **Finale:** ogni volta che salta, il nemico da cui parte prende un colpo | — |
 | False Idol | Esca | **Stato più forte:** chi lo tocca resta corrotto il doppio | il corrotto stesso |
 | Shadow Brood | Evocazione | **Scambio:** il doppio delle creature | costa il doppio di vita al domatore |
 | Bloodlust | Potenziamento | **Finale:** quando finisce, il domatore recupera un po' di vita per ogni nemico ucciso intanto | il prezzo di base resta |
@@ -543,17 +564,17 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Snap | Cono | **Finale:** se morde tre nemici o più, la ricarica si dimezza |
 | Chomp | Colpo singolo forte | **Forma:** morde il nemico vicino al cursore che ha lo stato più forte, invece del più vicino |
 | Flurry | Colpo singolo forte | **Raffica:** un graffio in più per ogni altra tecnica della raffica |
-| Rend | Cono | **Stato più forte:** lo stato dura il doppio |
+| Rend | Cono | **Stato più forte:** gli stati che i nemici hanno già ripartono da capo |
 | Whiplash | Linea lunga | Al posto delle tre linee a ventaglio (una coda sola): **Scambio:** lunga il doppio, ma colpisce solo con la punta. Sua: **Finale:** la punta tira il nemico verso il mostro |
-| Tail Sweep | Onda attorno a sé | Al posto di "parte dal domatore": **Stato più forte:** lo stato dura il doppio. Sua: **Scambio:** spinge il doppio, danno a metà |
-| Wing Buffet | Cono | **Scambio:** spinge il doppio, ma niente danno |
-| Feather Dart | Linea lunga | **Scambio:** piuma più lenta e più grossa, che trapassa senza perdere danno |
-| Evil Eye | Colpo singolo forte | Al posto di "se uccide, ricarica a metà" (non uccide quasi mai): **Raffica:** se è la prima della raffica, lo stato dura il triplo. Sua: **Scambio:** lo stato dura il triplo, ma ricarica doppia |
+| Tail Sweep | Onda attorno a sé | Al posto di "parte dal domatore": **Stato più forte:** lascia lo stato del suo elemento. Sua: **Scambio:** il secondo giro è più largo, danno un po' minore |
+| Wing Buffet | Cono | **Scambio:** spinge il doppio, ma il ventaglio è largo la metà |
+| Feather Dart | Linea lunga | **Scambio:** larga il doppio, ma torna dopo il doppio del tempo |
+| Evil Eye | Colpo singolo forte | Al posto di "se uccide, ricarica a metà": **Raffica:** se è la prima della raffica, gli stati durano il triplo. Sua: **Scambio:** gli stati durano il triplo, ma ricarica doppia |
 | Eye Beam | Linea lunga | **Scambio:** non trapassa, ma fa il triplo del danno sul primo nemico |
 | Bodyguard | Protezione del domatore | **Raffica:** se è la prima della raffica, il domatore prende un terzo del danno invece di metà |
 | Battering Ram | Scatto in linea | **Scambio:** scatto lungo metà, ma spinge il doppio |
 | Tangle | Cono | **Scambio:** cono largo il doppio, stordimento a metà |
-| Grapple | Risucchio | **Scambio:** afferra due nemici, ma li trascina meno |
+| Grapple | Risucchio | **Scambio:** afferra due nemici, ma li trascina meno. Al posto dello scoppio finale: **Raffica:** un nemico afferrato in più per ogni altra tecnica della raffica |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04; con le gemme dal 2026-12-22)
@@ -604,6 +625,20 @@ Le due firme nuove del lemure usano la sua coda-batteria (che l'attacco base car
 
 - **Blow a Fuse** (stadio 1, dalla scintilla in punta alla coda): svuota la batteria in un colpo solo; più è carica, più fa danno e più è grande l'area. Il giocatore sceglie se tenere la batteria per il Focus o scaricarla.
 - **Stormcatcher** (stadio 3, dalla coda-antenna): per qualche secondo il lemure attira i fulmini su di sé; colpiscono i nemici attorno a lui e ogni colpo ricarica la batteria.
+
+**Riviste col passo N7** (2026-12-27; schede in `nuovo_sistema/firme.md`; numeri segnaposto). Quello che cambia:
+
+| Firma | Cosa fa in più |
+|---|---|
+| Riposte | Danno x2,5 se il domatore è stato colpito negli ultimi 2 secondi; la mira lo dice |
+| Fault Line, Undermine | La crepa resta a terra 6 secondi: se intanto la talpa riemerge con Undermine si riapre, al 50% del danno |
+| Wing Frenzy | Per 4 secondi il battito resta al massimo: non cala, e Heartpiercer lo usa senza spenderlo |
+| Ravage | Se davanti c'è un nemico terrorizzato gli salta addosso, fin dove arriva Third Eye (6 unità), e colpisce lì |
+| Unfurl | Mentre si mira si accendono i rovi che strapperebbe, e il foglietto dice quanti sono |
+| Clamp Down | Mentre si mira, sopra chi è all'amo compare "x4" |
+| Third Eye | La mira avvisa se la fame che dà lo farebbe uscire dalla sua zona |
+
+Le firme che spendono una riserva (Flèche, Fault Line, Undermine, Unfurl, Heartpiercer, Blow a Fuse, Ravage) scrivono nella mira **quanto danno farebbero adesso** ("Adesso: 86 danni (x2,7)"), e l'area disegnata è quella vera. Transfix, Maelstrom, Frond Fan, Stormcatcher e Bear Trap restano com'erano.
 
 **Evoluzioni legate a una mossa:** la medusa (Maelstrom), il colibrì (Heartpiercer) e il tasso (Third Eye) evolvono usando una loro mossa; tutte e tre sono rimaste firme, così l'evoluzione funziona sempre.
 
@@ -666,18 +701,18 @@ Come si sceglie:
 
 | Carattere | Quando vale | Mosse |
 | --- | --- | --- |
-| **Apripista** (8) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Wing Buffet |
-| **Ancora** (7) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Thunderhead, Transfix |
-| **Spalla** (12) | se ne ha una dopo | Bloodlust, Can Opener, Fan the Flames, Overclock, Puffball, Quick Charge, Rampart, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
-| **Perno** (7) | se è in mezzo | Bear Trap, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
+| **Apripista** (9) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Stuzzica, Wing Buffet |
+| **Ancora** (9) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Latch On, Spallata, Thunderhead, Transfix |
+| **Spalla** (15) | se ne ha una dopo | Backlash, Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
+| **Perno** (8) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
 | **Valanga** (8) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stormcatcher |
-| **Linfa** (7) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Unfurl, Wither |
+| **Linfa** (8) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Lecca ferite, Unfurl, Wither |
 | **Miccia** (5) | se non è la prima | Contagion, Flurry, Forked Lightning, Whiplash, Wildfire |
 | **Chiusura** (9) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
 | **Detonatore** (6) | se è l'ultima | Blow a Fuse, Feather Dart, Grave Burst, Powder Keg, Skybolt, Upheaval |
-| **Raccolto** (6) | se è l'ultima | Clamp Down, Coup de Grâce, Flare, Ripple, Static Pulse, Wind Shear |
+| **Raccolto** (7) | se è l'ultima | Clamp Down, Coup de Grâce, Feast, Flare, Ripple, Static Pulse, Wind Shear |
 | **Gancio** (8) | sempre | Battering Ram, Bayonet Charge, Flame Lance, Flèche, Slipstream, Thorn Volley, Undermine, Water Jet |
-| **Domino** (7) | sempre | Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
+| **Domino** (8) | sempre | Assalto, Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
 
 La stessa cosa mossa per mossa, un catalogo alla volta:
 
@@ -691,7 +726,8 @@ La stessa cosa mossa per mossa, un catalogo alla volta:
 | Fulmine | Ball Lightning: Valanga · Flash Step: Apripista · Forked Lightning: Miccia · Overclock: Spalla · Quick Charge: Spalla · Skybolt: Detonatore · Static Pulse: Raccolto · Thunderhead: Ancora |
 | Metallo | Bayonet Charge: Gancio · Caltrops: Ancora · Can Opener: Spalla · Coup de Grâce: Raccolto · Hedgehog: Perno · Ironclad: Linfa · Railshot: Valanga · Tripwire: Chiusura |
 | Corruzione | Blight: Valanga · Bloodlust: Spalla · Contagion: Miccia · Grave Burst: Detonatore · Miasma: Apripista · Shadow Brood: Chiusura · Wither: Linfa |
-| Corpo | Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
+| Corpo | Backlash: Spalla · Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feast: Raccolto · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
+| Comuni (N6) | Assalto: Domino · Buca: Perno · Incoraggia: Spalla · Lecca ferite: Linfa · Riparo: Spalla · Spallata: Ancora · Stuzzica: Apripista |
 | Firme | Bear Trap: Perno · Blow a Fuse: Detonatore · Clamp Down: Raccolto · Fault Line: Domino · Flèche: Gancio · Frond Fan: Apripista · Heartpiercer: Chiusura · Maelstrom: Perno · Ravage: Valanga · Riposte: Spalla · Stormcatcher: Valanga · Third Eye: Spalla · Transfix: Ancora · Undermine: Gancio · Unfurl: Linfa · Wing Frenzy: Spalla |
 
 ---

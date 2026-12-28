@@ -1,0 +1,172 @@
+class_name CombatPassives
+extends RefCounted
+## Le passive dei mostri nella partita (docs/PIANO_PASSIVE.md), la parte che riguarda i
+## colpi e le cose che restano sul campo: Lama rovente, Niente sprechi, Custode, Terra
+## fertile, e i punti che servono a Imboscata e a Pesca a strascico. È un pezzo del
+## combattimento: i segnali sono i suoi. Le passive accese le dice la Squadra
+## (active_passives_changed).
+
+const Effect := PassiveData.Effect
+## Ogni quanti fotogrammi si ridice dove sono le cose sul campo.
+const SPOT_FRAMES: int = 10
+## Quanto è largo, al più, il cono di una mossa per i rovi (parte della sua lunghezza).
+const CONE_REACH: float = 0.35
+## Quanto un'area ricominciata si ricorda oltre la sua durata.
+const KEPT_MARGIN: float = 1.0
+
+var _combat: CombatSystem
+var _passives: Array[PassiveData] = []
+var _lent: Dictionary[int, TypeData] = {}
+## Custode: le cose già ricominciate [cosa, secondi che restano da ricordarla].
+var _kept: Array[Array] = []
+## Niente sprechi: quanto scudo ha già ognuno (-1 = il domatore), e per quanto.
+var _spare: Dictionary[int, float] = {}
+var _spare_left: Dictionary[int, float] = {}
+var _frames: int = 0
+var _hideouts: PackedVector2Array = PackedVector2Array()
+var _snags: PackedVector2Array = PackedVector2Array()
+
+
+func _init(combat: CombatSystem) -> void:
+	_combat = combat
+
+
+func choose(passives: Array[PassiveData]) -> void:
+	_passives = passives
+	_frames = 0
+
+
+func with(monster: int, effect: Effect) -> PassiveData:
+	var passive: PassiveData = _passives[monster] if monster >= 0 and monster < _passives.size() else null
+	return passive if passive != null and passive.effect == effect else null
+
+
+func _anyone(effect: Effect) -> bool:
+	return _passives.any(func(passive: PassiveData) -> bool: return passive != null and passive.effect == effect)
+
+
+func advance(sim_delta: float) -> void:
+	for k: int in range(_kept.size() - 1, -1, -1):
+		_kept[k][1] -= sim_delta
+		if _kept[k][1] <= 0.0:
+			_kept.remove_at(k)
+	for who: int in _spare_left.keys():
+		_spare_left[who] -= sim_delta
+		if _spare_left[who] <= 0.0:
+			drop_spare(who)
+	if _frames <= 0:
+		_frames = SPOT_FRAMES
+		_tell_spots()
+	_frames -= 1
+
+
+# --- Lama rovente ------------------------------------------------------------
+
+## La Squadra dice che stato presta il mostro alla mossa slot (null = niente).
+func on_state_lent(slot: int, element: TypeData) -> void:
+	if element == null:
+		_lent.erase(slot)
+	else:
+		_lent[slot] = element
+
+
+func lend(slot: int, attack: AttackInfo) -> void:
+	if _lent.has(slot):
+		attack.lend_burn(_lent[slot], attack.affinity)
+
+
+# --- Niente sprechi ----------------------------------------------------------
+
+## Il mostro healer sta per curare who (-1 = il domatore) di share della sua vita massima:
+## quello che avanza diventa scudo.
+func healed(healer: int, who: int, share: float) -> void:
+	var saver: PassiveData = with(healer, Effect.NO_WASTE)
+	if saver == null:
+		return
+	var life: float = _combat._tamer_life if who < 0 else _combat._life_shares.get(who, 1.0)
+	var over: float = share - maxf(1.0 - life, 0.0)
+	if over <= 0.0:
+		return
+	_spare[who] = minf(_spare.get(who, 0.0) + over, saver.bonus)
+	_spare_left[who] = saver.seconds
+	if who >= 0:
+		_combat.monster_shield_requested.emit(who, _spare[who], saver.seconds, 1.0, 0)
+	else:
+		_combat._raise_spare_guard(_spare[who], saver.seconds)
+
+
+## Lo scudo di who è finito o si è rotto.
+func drop_spare(who: int) -> void:
+	_spare.erase(who)
+	_spare_left.erase(who)
+
+
+# --- Custode -----------------------------------------------------------------
+
+## Una cosa della squadra sta finendo nel punto at, dopo seconds secondi: vero se la
+## Custode è lì vicino e la fa ricominciare, una volta sola.
+func keeps(thing: Variant, at: Vector2, seconds: float) -> bool:
+	for k: int in _passives.size():
+		var keeper: PassiveData = with(k, Effect.KEEPER)
+		if keeper == null or k >= _combat._monster_positions.size() or _combat._monster_positions[k].distance_to(at) > keeper.radius:
+			continue
+		for kept: Array in _kept:
+			if is_same(kept[0], thing):
+				return false
+		_kept.append([thing, seconds + KEPT_MARGIN])
+		return true
+	return false
+
+
+# --- Terra fertile -----------------------------------------------------------
+
+## La mossa di un compagno passa sui rovi di chi ha la passiva: prendono il suo elemento.
+func feed_brambles(monster: int, technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if technique.type == null or _combat._brambles.is_empty() or not _anyone(Effect.FERTILE_GROUND):
+		return
+	var reach: float = size
+	match shape:
+		TechniqueData.Shape.LINE:
+			reach = size * 0.5
+		TechniqueData.Shape.CONE:
+			reach = a.distance_to(b) * CONE_REACH
+		_:
+			b = a
+	for bramble: CombatSystem.Bramble in _combat._brambles:
+		if bramble.source == monster or bramble.burn[6] == technique.type or with(bramble.source, Effect.FERTILE_GROUND) == null or not _combat._bramble_touches(bramble, a, b, reach):
+			continue
+		var sting: AttackInfo = bramble.burn[3]
+		sting.attack_type = technique.type
+		sting.leaves_mark = true
+		sting.sown = true
+		bramble.burn[6] = technique.type
+		_combat._show_again(bramble.burn)
+
+
+# --- Dove sono le cose sul campo ---------------------------------------------
+
+func _tell_spots() -> void:
+	var hideouts: PackedVector2Array = PackedVector2Array()
+	if _anyone(Effect.AMBUSH):
+		for trap: Array in _combat._traps:
+			hideouts.append(trap[0])
+		for burn: Array in _combat._burns:
+			hideouts.append((burn[0] as Vector2).lerp(burn[1], 0.5))
+		for area: CombatSystem.LivingArea in _combat._living:
+			hideouts.append(area.a.lerp(area.b, 0.5) if area.shape == TechniqueData.Shape.LINE else area.a)
+		for barrier: CombatSystem.Barrier in _combat._barriers:
+			hideouts.append(barrier.info.center)
+		for spring: CombatSystem.Spring in _combat._springs:
+			hideouts.append(spring.center)
+	if hideouts != _hideouts:
+		_hideouts = hideouts
+		_combat.hideouts_changed.emit(hideouts)
+	var snags: PackedVector2Array = PackedVector2Array()
+	if _anyone(Effect.TRAWL):
+		for trap: Array in _combat._traps:
+			snags.append(trap[0])
+		for bramble: CombatSystem.Bramble in _combat._brambles:
+			snags.append((bramble.burn[0] as Vector2).lerp(bramble.burn[1], 0.5))
+	if snags != _snags:
+		_snags = snags
+		_combat.snags_changed.emit(snags)

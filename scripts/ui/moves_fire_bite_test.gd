@@ -12,9 +12,11 @@ extends CanvasLayer
 ##    lista del furetto collegata al file, la descrizione, le 3 alterazioni
 ##    di ognuna nel gioco.
 ## 2. Le mosse nuove: ognuna fa quello che dice (misure, danno dentro e
-##    niente fuori, bruciatura, Fan the Flames che la fa crescere di due
-##    passi, Powder Keg che scoppia dopo la miccia, Wildfire che si allarga,
-##    Lava Flow che resta a terra), con gli effetti a schermo della libreria.
+##    niente fuori, Fan the Flames che fa crescere di due passi la bruciatura
+##    di chi brucia già, Powder Keg che scoppia dopo la miccia, Wildfire che si
+##    allarga quando un nemico ci cade, Lava Flow che scorre), con gli effetti a
+##    schermo della libreria. Dal passo N7 anche Flare (il Focus che torna) e
+##    Flame Lance (più forte a ogni nemico attraversato).
 ## 3. Ogni alterazione di Forma, Finale e Scia (e gli Scambi che chiedono
 ##    codice: il soffio di Hot Breath), presa sulla copia della mossa come fa
 ##    la squadra (MoveAlterationData.apply_to): cambia quello che dice e niente
@@ -34,13 +36,15 @@ const FLARE: TechniqueData = preload("res://data/moves/fire/flare.tres")
 const FLAME_LANCE: TechniqueData = preload("res://data/moves/fire/flame_lance.tres")
 const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
+## Le due che lasciano la bruciatura; le altre lasciano solo il segno (N7).
+const BURNING: Array[TechniqueData] = [HOT_BREATH, FAN_THE_FLAMES]
 const FURETTO: MonsterData = preload("res://data/monsters/furetto_mascherato.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
 ## Le mosse nuove, il loro gesto e la riga della lista del furetto: [mossa,
 ## gesto, livello (0 = da obiettivo), obiettivo].
 const NEW_MOVES: Array = [
 	[HOT_BREATH, TechniqueData.Gesture.CONE, 3, MoveEntry.Goal.NONE],
-	[FAN_THE_FLAMES, TechniqueData.Gesture.CONE, 0, MoveEntry.Goal.BURN_GROWN],
+	[FAN_THE_FLAMES, TechniqueData.Gesture.CONE, 11, MoveEntry.Goal.NONE],
 	[LAVA_FLOW, TechniqueData.Gesture.LONG_LINE, 9, MoveEntry.Goal.NONE],
 	[POWDER_KEG, TechniqueData.Gesture.POINT_STRIKE, 0, MoveEntry.Goal.ARDOR_MAXED],
 	[WILDFIRE, TechniqueData.Gesture.LINGERING_AREA, 0, MoveEntry.Goal.KILLS_WHILE_BURNING],
@@ -102,6 +106,7 @@ var _areas: Array = []  # [forma, a, b, misura, colpo]
 var _grounds: Array = []  # [forma, a, b, misura, secondi]
 var _shown: Array = []  # [forma, a, b, misura, variante]
 var _volumes: Array[VfxVolume] = []
+var _focus_back: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -114,6 +119,7 @@ func _ready() -> void:
 	combat.ground_area_started.connect(_on_ground)
 	combat.hit_area_shown.connect(_on_shown)
 	attack_effects.volume_requested.connect(_on_volume)
+	horde.focus_returned.connect(func(amount: float) -> void: _focus_back.append(amount))
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -155,12 +161,16 @@ func _run() -> void:
 	await _test_lava_flow()
 	await _test_powder_keg()
 	await _test_wildfire()
+	await _test_flare_focus()
+	await _test_lance_heats()
+	await _test_blaze_trail()
 	_label.text = "Alterazioni"
 	await _test_triangle()
-	await _test_keg_triangle_and_finale()
+	await _test_keg_triangle()
+	await _test_keg_sparked()
 	await _test_fan_lines()
 	await _test_lance_finale()
-	await _test_lava_grows()
+	await _test_lava_pool()
 	await _test_cone_ring()
 	await _test_breath()
 	await _test_fan_trade()
@@ -177,7 +187,8 @@ func _check_data() -> void:
 		var move: TechniqueData = row[0]
 		var tag: String = move.display_name
 		_check(tag, "catalogo del Fuoco, gesto giusto e del Fuoco", move.move_kind == TechniqueData.MoveKind.ELEMENT and move.gesture == row[1] and move.type.gestures.has(move.gesture) and move.resource_path.get_base_dir().ends_with("/fire"), "genere %d, gesto %d" % [move.move_kind, move.gesture])
-		_check(tag, "lascia la bruciatura (lo stato del Fuoco)", move.element_state() == TypeData.ElementState.BURN, "")
+		var burns: bool = BURNING.has(move)
+		_check(tag, "lascia la bruciatura" if burns else "lascia solo il segno, non la bruciatura", move.element_state() == (TypeData.ElementState.BURN if burns else TypeData.ElementState.NONE) and move.leaves_mark == (move != FAN_THE_FLAMES), "")
 		var entry: MoveEntry = _furetto_row(move.display_name)
 		var where_ok: bool = entry != null and entry.move == move
 		if entry != null and int(row[2]) > 0:
@@ -204,8 +215,8 @@ func _test_hot_breath() -> void:
 	await _area_move(live, "Hot Breath")
 
 
-# Fan the Flames: poco danno, la bruciatura di chi brucia già cresce di due
-# passi; chi non brucia prende la bruciatura.
+# Fan the Flames: niente danno, la bruciatura di chi brucia già cresce di due
+# passi; a chi non brucia non succede niente.
 func _test_fan_the_flames() -> void:
 	var tag: String = "Fan the Flames"
 	var live: TechniqueData = _live(FAN_THE_FLAMES)
@@ -213,10 +224,8 @@ func _test_fan_the_flames() -> void:
 	var origin: Vector2 = _caster()
 	var burning: Vector2 = Vector2(live.attack_range * 0.5, 0.0)
 	var fresh: Vector2 = Vector2(live.attack_range * 0.7, 0.6)
-	var out: Vector2 = Vector2(live.attack_range + 1.5, 0.0)
 	var b_i: int = _place(origin + burning, ENEMY_HP)
 	_place(origin + fresh, ENEMY_HP)
-	_place(origin + out, ENEMY_HP)
 	horde._apply_burn(b_i, 3.0, 3.0, false)
 	await get_tree().process_frame
 	_begin_capture()
@@ -225,20 +234,51 @@ func _test_fan_the_flames() -> void:
 	var b_after: int = _find(origin + burning)
 	var f_after: int = _find(origin + fresh)
 	_check(tag, "chi brucia già: la bruciatura cresce di due passi (%d)" % horde._burn_steps[b_after], horde._burn_steps[b_after] == 2, "")
-	_check(tag, "chi non bruciava ora brucia (passo 0)", f_after != -1 and horde._status[f_after] & Horde.STATUS_BURN != 0 and horde._burn_steps[f_after] == 0, "")
-	_check(tag, "quasi niente danno: %s a chi è dentro, niente fuori" % _num(live.damage), absf(hp_before - horde._hp[b_after] - live.damage) <= DAMAGE_TOLERANCE and absf(ENEMY_HP - horde._hp[f_after] - live.damage) <= DAMAGE_TOLERANCE and is_equal_approx(_hp_at(origin + out), ENEMY_HP), "")
+	_check(tag, "chi non bruciava non comincia, e non prende neanche il segno", f_after != -1 and horde._status[f_after] == 0 and horde._mark[f_after] == 0, "stato %d" % horde._status[f_after])
+	_check(tag, "nessun danno a nessuno", is_equal_approx(hp_before, horde._hp[b_after]) and is_equal_approx(horde._hp[f_after], ENEMY_HP), "")
 	await _wait(WAIT_SHORT)
 	_capturing = false
 	_check_volumes(tag, [attack_effects.config.waves_volume])
 
 
-# Lava Flow: una linea che colpisce e resta a terra in fiamme.
+# Lava Flow: scorre piano in avanti, scotta chi raggiunge e chi ci resta sopra,
+# non fa bruciare nessuno ma non lascia spegnere chi brucia già.
 func _test_lava_flow() -> void:
 	var tag: String = "Lava Flow"
 	var live: TechniqueData = _live(LAVA_FLOW)
-	await _area_move(live, tag)
-	_check(tag, "resta a terra in fiamme %s s, lunga %s" % [_num(live.duration), _num(live.attack_range)], _grounds.size() == 1 and _grounds[0][0] == TechniqueData.Shape.LINE and is_equal_approx(_grounds[0][4], live.duration) and absf((_grounds[0][1] as Vector2).distance_to(_grounds[0][2]) - live.attack_range) <= SIZE_TOLERANCE, str(_grounds))
-	_check_volumes(tag, [attack_effects.config.beam_volume, attack_effects.config.flames_volume])
+	await _clear_field()
+	var origin: Vector2 = _caster()
+	var near: Vector2 = origin + AIM * 1.0
+	var far: Vector2 = origin + AIM * live.attack_range * 0.9
+	var beyond: Vector2 = origin + AIM * (live.attack_range + 1.5)
+	_place(near, ENEMY_HP)
+	var f: int = _place(far, ENEMY_HP)
+	_place(beyond, ENEMY_HP)
+	horde._apply_burn(f, 1.0, live.attack_range / live.flow_speed + 0.5, false)
+	await get_tree().process_frame
+	_begin_capture()
+	_launch(live, origin)
+	var tick: float = live.damage_per_second * CombatSystem.BURN_TICK
+	_check(tag, "al lancio nessun colpo grosso: al più uno scatto da %s" % _num(tick), ENEMY_HP - _hp_at(near) <= tick + DAMAGE_TOLERANCE, "vita %s" % _num(_hp_at(near)))
+	await _wait(live.attack_range / live.flow_speed * 0.5)
+	_check(tag, "a metà strada ha preso il vicino e non ancora il lontano", _hp_at(near) < ENEMY_HP and _technique_areas(live).all(func(h: Array) -> bool: return (h[2] as Vector2).x < far.x - 1.0), "")
+	_check(tag, "chi ci sta sopra non comincia a bruciare", horde._status[_find(near)] & Horde.STATUS_BURN == 0, "")
+	await _wait(live.attack_range / live.flow_speed * 0.5 + 0.5)
+	var burning: int = _find(far)
+	_check(tag, "arriva in fondo (%s unità in %s s)" % [_num(live.attack_range), _num(live.attack_range / live.flow_speed)], _technique_areas(live).any(func(h: Array) -> bool: return absf((h[2] as Vector2).distance_to(origin) - live.attack_range) <= SIZE_TOLERANCE), "")
+	await _wait(1.5)
+	_check(tag, "chi bruciava già, sulla lava non si spegne", burning != -1 and horde._status[_find(far)] & Horde.STATUS_BURN != 0, "")
+	await _wait(live.duration - live.attack_range / live.flow_speed - 2.0 + 0.3)
+	var hits: Array = _technique_areas(live)
+	var lost: float = ENEMY_HP - _hp_at(near)
+	_check(tag, "chi ci resta dall'inizio alla fine perde circa %s (%s): un pezzo nuovo e uno vecchio non lo prendono insieme" % [_num(live.damage_per_second * live.duration), _num(lost)], absf(lost - live.damage_per_second * live.duration) <= tick * 3.0, "")
+	_check(tag, "fa reagire chi raggiunge, non chi ci resta", hits.any(func(h: Array) -> bool: return (h[4] as AttackInfo).can_react) and hits.any(func(h: Array) -> bool: return not (h[4] as AttackInfo).can_react), "")
+	_check(tag, "chi è oltre la fine niente", is_equal_approx(_hp_at(beyond), ENEMY_HP), "")
+	await _wait(live.burn_hold_seconds + 0.5)
+	_capturing = false
+	_check(tag, "spenta la lava, la bruciatura finisce", horde._status[_find(far)] & Horde.STATUS_BURN == 0, "")
+	_check(tag, "a terra si vede avanzare (%d pezzi, uno dopo l'altro)" % _grounds.size(), _grounds.size() >= 5 and range(1, _grounds.size()).all(func(k: int) -> bool: return (_grounds[k][1] as Vector2).distance_to(_grounds[k - 1][2]) <= SIZE_TOLERANCE), "")
+	_check_volumes(tag, [attack_effects.config.flames_volume])
 
 
 # Powder Keg: niente al lancio (si vede la miccia), lo scoppio dopo fuse_seconds.
@@ -262,50 +302,138 @@ func _test_powder_keg() -> void:
 	var ok: bool = hits.size() == 1 and hits[0][0] == TechniqueData.Shape.CIRCLE and (hits[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE and absf(hits[0][3] - live.radius) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).damage, live.damage)
 	_check(tag, "dopo %s s lo scoppio: cerchio di raggio %s nel punto mirato, %s di danno" % [_num(live.fuse_seconds), _num(live.radius), _num(live.damage)], ok, str(hits.size()))
 	var lost: float = ENEMY_HP - _hp_at(center + Vector2(live.radius * 0.6, 0.0))
-	_check(tag, "chi è dentro perde il danno (%s) e brucia; chi è fuori niente" % _num(lost), lost >= live.damage - DAMAGE_TOLERANCE and lost <= live.damage + BURN_SLACK and horde._status[_find(center + Vector2(live.radius * 0.6, 0.0))] & Horde.STATUS_BURN != 0 and is_equal_approx(_hp_at(center + Vector2(0.0, live.radius + 1.0)), ENEMY_HP), "")
+	_check(tag, "chi è dentro perde il danno (%s) e prende il segno, senza bruciare; chi è fuori niente" % _num(lost), absf(lost - live.damage) <= DAMAGE_TOLERANCE and horde._mark[_find(center + Vector2(live.radius * 0.6, 0.0))] == horde._type_bit[live.type] and horde._status[_find(center + Vector2(live.radius * 0.6, 0.0))] & Horde.STATUS_BURN == 0 and is_equal_approx(_hp_at(center + Vector2(0.0, live.radius + 1.0)), ENEMY_HP), "")
 	_check_volumes(tag, [attack_effects.config.flames_volume, attack_effects.config.blast_volume])
 
 
-# Wildfire: un cerchio che resta e si allarga piano mentre brucia.
+# Wildfire: un cerchio che resta, senza colpo di lancio, e si allarga ogni volta
+# che un nemico ci cade dentro, fino al suo massimo.
 func _test_wildfire() -> void:
 	var tag: String = "Wildfire"
 	var live: TechniqueData = _live(WILDFIRE)
-	await _clear_field()
 	var origin: Vector2 = _caster()
 	var center: Vector2 = origin + CIRCLE_AT
 	var near: Vector2 = center + Vector2(live.radius * 0.5, 0.0)
-	var later: Vector2 = center + Vector2(0.0, live.radius * 1.5)
-	var never: Vector2 = center + Vector2(0.0, -live.radius * (1.0 + live.area_growth) - 1.5)
+	var later: Vector2 = center + Vector2(0.0, live.radius * 1.4)
+	var never: Vector2 = center + Vector2(0.0, -live.radius * (1.0 + live.catch_growth_max) - 1.5)
+	var tick: float = live.damage_per_second * CombatSystem.BURN_TICK
+	# Prima senza nessuno che cade: resta com'è.
+	await _clear_field()
 	_place(near, ENEMY_HP)
+	_place(later, ENEMY_HP)
+	await get_tree().process_frame
+	_begin_capture()
+	_launch(live, origin)
+	_check(tag, "al lancio solo il primo scatto (%s), niente colpo grosso" % _num(tick), absf(ENEMY_HP - _hp_at(near) - tick) <= DAMAGE_TOLERANCE, "vita %s" % _num(_hp_at(near)))
+	_check(tag, "lascia il segno e non fa bruciare", horde._mark[_find(near)] == horde._type_bit[live.type] and horde._status[_find(near)] & Horde.STATUS_BURN == 0, "")
+	await _wait(live.duration + 0.3)
+	_check(tag, "se non cade nessuno non si allarga: chi è appena fuori non si scotta", is_equal_approx(_hp_at(later), ENEMY_HP), "vita %s" % _num(_hp_at(later)))
+	_check(tag, "chi ci resta dentro perde circa %s (%s)" % [_num(live.damage_per_second * live.duration), _num(ENEMY_HP - _hp_at(near))], absf(ENEMY_HP - _hp_at(near) - live.damage_per_second * live.duration) <= tick * 2.0, "")
+	# Poi con tanti nemici deboli che ci cadono.
+	await _clear_field()
+	for k: int in 14:
+		_place(center + Vector2.from_angle(TAU * k / 14.0) * live.radius * 0.6, tick * 0.5)
 	_place(later, ENEMY_HP)
 	_place(never, ENEMY_HP)
 	await get_tree().process_frame
 	_begin_capture()
 	_launch(live, origin)
-	_check(tag, "il colpo di lancio prende chi è dentro (%s di danno)" % _num(live.damage), absf(ENEMY_HP - _hp_at(near) - live.damage) <= DAMAGE_TOLERANCE, "")
-	await _wait(WAIT_TICKS * 0.5)
-	_check(tag, "chi è appena fuori dal cerchio di partenza (a %s) per ora no" % _num(live.radius * 1.5), is_equal_approx(_hp_at(later), ENEMY_HP), "vita %s" % _num(_hp_at(later)))
-	await _wait(live.duration - WAIT_TICKS * 0.5 + 0.2)
+	await _wait(live.duration + 0.3)
 	_capturing = false
-	_check(tag, "allargandosi lo prende (vita %s)" % _num(_hp_at(later)), _hp_at(later) < ENEMY_HP, "")
-	_check(tag, "chi è fuori anche dal cerchio finale (%s) mai" % _num(live.radius * (1.0 + live.area_growth)), is_equal_approx(_hp_at(never), ENEMY_HP), "")
+	_check(tag, "ci cadono in 14: si allarga e prende chi era appena fuori (vita %s)" % _num(_hp_at(later)), _hp_at(later) < ENEMY_HP, "")
+	_check(tag, "chi è fuori anche dal cerchio più grande (%s) mai" % _num(live.radius * (1.0 + live.catch_growth_max)), is_equal_approx(_hp_at(never), ENEMY_HP), "")
+	var biggest: float = 0.0
+	for area: Array in _technique_areas(live):
+		biggest = maxf(biggest, area[3])
+	_check(tag, "si ferma al suo massimo, %s volte (raggio %s)" % [_num(1.0 + live.catch_growth_max), _num(biggest)], absf(biggest - live.radius * (1.0 + live.catch_growth_max)) <= SIZE_TOLERANCE, "")
 	var sizes: PackedFloat32Array = PackedFloat32Array()
 	for ground: Array in _grounds:
 		sizes.append(ground[3])
 	_check(tag, "a terra si vede crescere (cerchi di raggio %s)" % str(sizes), sizes.size() >= 3 and absf(sizes[0] - live.radius) <= SIZE_TOLERANCE and sizes[sizes.size() - 1] > live.radius * 1.5, "")
-	var last: Array = _technique_areas(live)
-	var biggest: float = 0.0
-	for area: Array in last:
-		biggest = maxf(biggest, area[3])
-	_check(tag, "gli scatti colpiscono il cerchio che cresce fino a %s (raggio massimo %s)" % [_num(live.radius * (1.0 + live.area_growth)), _num(biggest)], biggest > live.radius * (1.0 + live.area_growth) * 0.95 and biggest <= live.radius * (1.0 + live.area_growth) + SIZE_TOLERANCE, "")
-	_check_volumes(tag, [attack_effects.config.blast_volume, attack_effects.config.flames_volume])
+	_check_volumes(tag, [attack_effects.config.flames_volume])
+
+
+# Flare: se prende chi brucia già torna un po' di Focus, una volta per lancio;
+# con la sua alterazione il doppio se lo finisce.
+func _test_flare_focus() -> void:
+	var tag: String = "Flare, il Focus che torna"
+	var plain: TechniqueData = _live(FLARE)
+	var double: TechniqueData = _live(FLARE, [&"flare_stronger"])
+	var origin: Vector2 = _caster()
+	var center: Vector2 = origin + CIRCLE_AT
+	await _clear_field()
+	_place(center, ENEMY_HP)
+	await get_tree().process_frame
+	_focus_back.clear()
+	_launch(plain, origin)
+	var i: int = _find(center)
+	_check(tag, "su chi non brucia non torna niente, e non lo fa bruciare: resta il segno", _focus_back.is_empty() and i != -1 and horde._status[i] & Horde.STATUS_BURN == 0 and horde._mark[i] == horde._type_bit[plain.type], str(_focus_back))
+	for case: Array in [[plain, ENEMY_HP, FLARE.burning_focus, "due che bruciano: torna una volta sola"], [plain, 1.0, FLARE.burning_focus, "se li finisce, senza alterazione, lo stesso"], [double, ENEMY_HP, FLARE.burning_focus, "con l'alterazione, se restano in piedi, lo stesso"], [double, 1.0, FLARE.burning_focus * 2.0, "con l'alterazione, se ne finisce uno, il doppio"]]:
+		await _clear_field()
+		horde._apply_burn(_place(center, case[1]), 0.1, 3.0, false)
+		horde._apply_burn(_place(center + Vector2(0.6, 0.0), ENEMY_HP), 0.1, 3.0, false)
+		await get_tree().process_frame
+		_focus_back.clear()
+		_launch(case[0], origin)
+		_check(tag, "%s (%s)" % [case[3], _num(case[2])], _focus_back.size() == 1 and is_equal_approx(_focus_back[0], case[2]), str(_focus_back))
+	# Con la Forma i colpi sono tre, ma il lancio è uno.
+	var split: TechniqueData = _live(FLARE, [&"point_strike_shape"])
+	await _clear_field()
+	for point: Vector2 in split.strike_points(origin, center, split.radius):
+		horde._apply_burn(_place(point, ENEMY_HP), 0.1, 3.0, false)
+	await get_tree().process_frame
+	_focus_back.clear()
+	_launch(split, origin)
+	_check(tag, "coi tre colpi a triangolo torna comunque una volta sola", _focus_back.size() == 1 and is_equal_approx(_focus_back[0], FLARE.burning_focus), str(_focus_back))
+
+
+# Flame Lance: più nemici attraversa, più fa male, fino al massimo.
+func _test_lance_heats() -> void:
+	var tag: String = "Flame Lance, si scalda"
+	var live: TechniqueData = _live(FLAME_LANCE)
+	var origin: Vector2 = _caster()
+	await _clear_field()
+	# Messi in disordine: conta dove sono, non quando sono nati.
+	for k: int in [4, 0, 6, 2, 7, 1, 5, 3]:
+		_place(origin + AIM * (1.5 + k * 1.1), ENEMY_HP)
+	await get_tree().process_frame
+	_launch(live, origin)
+	var ok: bool = true
+	var lost: PackedStringArray = PackedStringArray()
+	for k: int in 8:
+		var loss: float = ENEMY_HP - _hp_at(origin + AIM * (1.5 + k * 1.1))
+		lost.append(_num(loss))
+		ok = ok and absf(loss - live.damage * (1.0 + minf(live.pierce_growth * k, live.pierce_growth_max))) <= DAMAGE_TOLERANCE
+	_check(tag, "ognuno prende il %d%% in più di quello prima, fino a +%d%% (%s)" % [roundi(live.pierce_growth * 100.0), roundi(live.pierce_growth_max * 100.0), ", ".join(lost)], ok, "")
+	_check(tag, "lascia il segno e non fa bruciare", horde._status[_find(origin + AIM * 1.5)] & Horde.STATUS_BURN == 0 and horde._mark[_find(origin + AIM * 1.5)] == horde._type_bit[live.type], "")
+
+
+# Blaze Trail: la corsa non ferisce, la striscia sì, finché ci si sta sopra.
+func _test_blaze_trail() -> void:
+	var tag: String = "Blaze Trail"
+	var live: TechniqueData = _live(BLAZE_TRAIL)
+	var origin: Vector2 = _caster()
+	var on_trail: Vector2 = origin + AIM * live.attack_range * 0.5
+	var beside: Vector2 = on_trail + Vector2(0.0, live.width + 1.5)
+	var tick: float = live.damage_per_second * CombatSystem.BURN_TICK
+	await _clear_field()
+	_place(on_trail, ENEMY_HP)
+	_place(beside, ENEMY_HP)
+	await get_tree().process_frame
+	_begin_capture()
+	_launch(live, origin)
+	_check(tag, "la corsa non fa un colpo suo: solo il primo scatto (%s), col segno e senza bruciatura" % _num(tick), absf(ENEMY_HP - _hp_at(on_trail) - tick) <= DAMAGE_TOLERANCE and horde._mark[_find(on_trail)] == horde._type_bit[live.type] and horde._status[_find(on_trail)] & Horde.STATUS_BURN == 0, "vita %s" % _num(_hp_at(on_trail)))
+	await _wait(live.duration + 0.5)
+	_capturing = false
+	var lost: float = ENEMY_HP - _hp_at(on_trail)
+	_check(tag, "chi ci resta sopra %s s perde circa %s (%s), chi è accanto niente" % [_num(live.duration), _num(live.damage_per_second * live.duration), _num(lost)], absf(lost - live.damage_per_second * live.duration) <= tick * 2.0 and is_equal_approx(_hp_at(beside), ENEMY_HP), "")
 
 
 # --- 3. Le alterazioni ------------------------------------------------------
 
 # Flare con la Forma del colpo su un punto: tre colpi più piccoli a
 # triangolo. Senza: un nemico fra due punte (a 60 gradi, 0,9 raggi) è preso;
-# con: le tre punte sì, lui no. Stesso danno per colpo, stessa bruciatura.
+# con: le tre punte sì, lui no. Stesso danno per colpo.
 func _test_triangle() -> void:
 	var tag: String = "Flare, tre colpi a triangolo"
 	var plain: TechniqueData = _live(FLARE)
@@ -335,15 +463,14 @@ func _test_triangle() -> void:
 	var each: bool = true
 	for point: Vector2 in points:
 		var i: int = _find(point)
-		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE and horde._status[i] & Horde.STATUS_BURN != 0
-	_check(tag, "ogni punta prende lo stesso danno di prima (%s) e brucia" % _num(plain.damage), each, "")
+		each = each and i != -1 and absf(ENEMY_HP - horde._hp[i] - plain.damage) <= DAMAGE_TOLERANCE and horde._mark[i] == horde._type_bit[split.type]
+	_check(tag, "ogni punta prende lo stesso danno di prima (%s) e il segno" % _num(plain.damage), each, "")
 	_check(tag, "il nemico fra due punte no", is_equal_approx(_hp_at(between), ENEMY_HP), "vita %s" % _num(_hp_at(between)))
-	_check(tag, "fanno reagire e crescere la bruciatura tutti e tre i colpi", hits.size() == 3 and hits.all(func(h: Array) -> bool: return (h[4] as AttackInfo).can_react and (h[4] as AttackInfo).burn_grows), "")
+	_check(tag, "fanno reagire tutti e tre i colpi", hits.size() == 3 and hits.all(func(h: Array) -> bool: return (h[4] as AttackInfo).can_react), "")
 
 
-# Powder Keg con la Forma (tre scoppi a triangolo, dopo la miccia) e col suo
-# Finale (fuoco a terra dove scoppia).
-func _test_keg_triangle_and_finale() -> void:
+# Powder Keg con la Forma: tre scoppi a triangolo, dopo la miccia.
+func _test_keg_triangle() -> void:
 	var tag: String = "Powder Keg"
 	var origin: Vector2 = _caster()
 	var center: Vector2 = origin + CIRCLE_AT
@@ -356,32 +483,35 @@ func _test_keg_triangle_and_finale() -> void:
 	_capturing = false
 	var hits: Array = _technique_areas(split)
 	_check(tag + ", tre a triangolo", "dopo la miccia tre scoppi di raggio %s, %s di danno ognuno" % [_num(split.radius), _num(split.damage)], hits.size() == 3 and hits.all(func(h: Array) -> bool: return absf(h[3] - split.radius) <= SIZE_TOLERANCE and is_equal_approx((h[4] as AttackInfo).damage, POWDER_KEG.damage)), "%d" % hits.size())
-	# Il Finale: fuoco a terra dove scoppia.
-	tag = "Powder Keg, fuoco dopo lo scoppio"
-	var plain: TechniqueData = _live(POWDER_KEG)
-	var fire: TechniqueData = _live(POWDER_KEG, [&"powder_keg_finale"])
-	await _clear_field()
-	var inside: Vector2 = center + Vector2(plain.radius * 0.3, 0.0)
-	_place(inside, ENEMY_HP)
-	_begin_capture()
-	_launch(plain, origin)
-	await _wait(plain.fuse_seconds + 0.2)
-	_capturing = false
-	_check(tag, "senza: niente a terra dopo lo scoppio", _grounds.is_empty(), str(_grounds.size()))
-	await _clear_field()
-	_place(inside, ENEMY_HP)
-	_begin_capture()
-	_launch(fire, origin)
-	await _wait(fire.fuse_seconds + 0.1)
-	var after_blast: float = _hp_at(inside)
-	await _wait(WAIT_TICKS)
-	_capturing = false
-	var ground_ok: bool = _grounds.size() == 1 and (_grounds[0][1] as Vector2).distance_to(center) <= SIZE_TOLERANCE and absf(_grounds[0][3] - fire.radius * fire.finale_fire) <= SIZE_TOLERANCE and is_equal_approx(_grounds[0][4], fire.duration)
-	_check(tag, "con: dopo lo scoppio un cerchio di fuoco di raggio %s per %s s" % [_num(fire.radius * fire.finale_fire), _num(fire.duration)], ground_ok, str(_grounds))
-	var ticks: Array = _technique_areas(fire).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, fire.damage_per_second * CombatSystem.BURN_TICK))
-	_check(tag, "chi è dentro continua a bruciare (%d scatti da %s)" % [ticks.size(), _num(fire.damage_per_second * CombatSystem.BURN_TICK)], ticks.size() >= 3 and _hp_at(inside) < after_blast, "")
-	var blasts: Array = _technique_areas(fire).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, POWDER_KEG.damage))
-	_check(tag, "lo scoppio è lo stesso di prima (uno, %s di danno, raggio %s)" % [_num(POWDER_KEG.damage), _num(POWDER_KEG.radius)], blasts.size() == 1 and absf(blasts[0][3] - POWDER_KEG.radius) <= SIZE_TOLERANCE, "")
+
+
+# Powder Keg con la sua alterazione: un'altra mossa di Fuoco che tocca la carica
+# la fa scoppiare subito. Una di un altro elemento, un attacco base o la carica
+# stessa no.
+func _test_keg_sparked() -> void:
+	var tag: String = "Powder Keg, scoppia prima col fuoco"
+	var origin: Vector2 = _caster()
+	var center: Vector2 = origin + CIRCLE_AT
+	var flare: TechniqueData = _live(FLARE)
+	var other: TechniqueData = _live(WHIPLASH)
+	for case: Array in [[_live(POWDER_KEG), flare, false, "senza: Flare sopra la carica non cambia niente"], [_live(POWDER_KEG, [&"powder_keg_finale"]), flare, true, "con: Flare sopra la carica la fa scoppiare subito"], [_live(POWDER_KEG, [&"powder_keg_finale"]), other, false, "con: un colpo di un altro elemento no"], [_live(POWDER_KEG, [&"powder_keg_finale"]), null, false, "con: da sola aspetta la miccia"]]:
+		await _clear_field()
+		var keg: TechniqueData = case[0]
+		_place(center, ENEMY_HP)
+		_begin_capture()
+		_launch(keg, origin)
+		await _wait(WAIT_SHORT)
+		if case[1] == flare:
+			_launch(flare, origin)
+		elif case[1] != null:
+			var hit: AttackInfo = AttackInfo.new(1.0, load("res://data/types/water.tres") as TypeData, false)
+			hit.technique = other
+			combat.area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, 2.0, hit)
+		await _wait(WAIT_SHORT)
+		_check(tag, case[3], (_technique_areas(keg).size() == 1) == case[2], "%d scoppi" % _technique_areas(keg).size())
+		await _wait(keg.fuse_seconds)
+		_capturing = false
+		_check(tag, "e scoppia una volta sola", _technique_areas(keg).size() == 1 and is_equal_approx((_technique_areas(keg)[0][4] as AttackInfo).damage, POWDER_KEG.damage), "%d" % _technique_areas(keg).size())
 
 
 # La Forma della linea lunga (tre linee a ventaglio, più corte) su Flame
@@ -418,15 +548,19 @@ func _test_fan_lines() -> void:
 	_check(tag, "prende quello di lato, non più il lontano in mezzo", _hp_at(origin + on_side) < ENEMY_HP and is_equal_approx(_hp_at(origin + far_middle), ENEMY_HP), "")
 	var side_start: float = (hits[0][1] as Vector2).distance_to(origin) if hits.size() == 3 else 0.0
 	_check(tag, "le linee di lato partono dove si staccano da quella di mezzo (%s dal mostro)" % _num(side_start), hits.size() == 3 and (hits[1][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and absf(side_start - plain.width / sin(deg_to_rad(20.0))) <= SIZE_TOLERANCE, "")
-	# Lava Flow: tre linee, ognuna col suo fuoco a terra.
+	# Lava Flow: tre colate.
 	tag = "Lava Flow, tre linee a ventaglio"
 	var lava: TechniqueData = _live(LAVA_FLOW, [&"long_line_shape"])
 	await _clear_field()
 	_begin_capture()
 	_launch(lava, origin)
+	await _wait(LAVA_FLOW.attack_range / LAVA_FLOW.flow_speed + 0.2)
 	_capturing = false
-	var launches: Array = _technique_areas(lava).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, LAVA_FLOW.damage))
-	_check(tag, "tre colpi in linea e tre strisce di fuoco a terra lunghe %s" % _num(LAVA_FLOW.attack_range * 0.7), launches.size() == 3 and _grounds.size() == 3 and _grounds.all(func(g: Array) -> bool: return g[0] == TechniqueData.Shape.LINE and absf((g[2] as Vector2).distance_to(origin) - LAVA_FLOW.attack_range * 0.7) <= SIZE_TOLERANCE and is_equal_approx(g[4], LAVA_FLOW.duration)), "%d, %d" % [launches.size(), _grounds.size()])
+	var ends: Dictionary[int, bool] = {}
+	for ground: Array in _grounds:
+		if absf((ground[2] as Vector2).distance_to(origin) - LAVA_FLOW.attack_range * 0.7) <= SIZE_TOLERANCE:
+			ends[roundi(rad_to_deg(((ground[2] as Vector2) - origin).angle()))] = true
+	_check(tag, "tre colate lunghe %s, una per direzione (%s)" % [_num(LAVA_FLOW.attack_range * 0.7), str(ends.keys())], ends.size() == 3 and _grounds.all(func(g: Array) -> bool: return g[0] == TechniqueData.Shape.LINE), "")
 
 
 # Flame Lance col suo Finale: in fondo alla linea si pianta e brucia.
@@ -456,27 +590,26 @@ func _test_lance_finale() -> void:
 	_check(tag, "la lancia è la stessa (una linea lunga %s, %s di danno)" % [_num(plain.attack_range), _num(plain.damage)], lances.size() == 1 and is_equal_approx((lances[0][4] as AttackInfo).damage, plain.damage) and absf((lances[0][1] as Vector2).distance_to(lances[0][2]) - plain.attack_range) <= SIZE_TOLERANCE, "")
 
 
-# Lava Flow con la sua Forma: la colata si allunga piano finché dura.
-func _test_lava_grows() -> void:
-	var tag: String = "Lava Flow, si allunga"
-	var grow: TechniqueData = _live(LAVA_FLOW, [&"lava_flow_shape"])
+# Lava Flow con la sua Forma: in fondo si raccoglie in una pozza larga.
+func _test_lava_pool() -> void:
+	var tag: String = "Lava Flow, pozza in fondo"
+	var plain: TechniqueData = _live(LAVA_FLOW)
+	var pool: TechniqueData = _live(LAVA_FLOW, [&"lava_flow_shape"])
 	var origin: Vector2 = _caster()
-	var ahead: Vector2 = origin + AIM * grow.attack_range * 1.5
-	await _clear_field()
-	_place(ahead, ENEMY_HP)
-	_begin_capture()
-	_launch(grow, origin)
-	_check(tag, "al lancio la colata è lunga come prima (%s): chi è oltre non è preso" % _num(grow.attack_range), is_equal_approx(_hp_at(ahead), ENEMY_HP), "")
-	await _wait(grow.duration * 0.25)
-	_check(tag, "dopo un quarto del tempo ancora no", is_equal_approx(_hp_at(ahead), ENEMY_HP), "")
-	await _wait(grow.duration * 0.75)
-	_capturing = false
-	_check(tag, "allungandosi lo prende (vita %s)" % _num(_hp_at(ahead)), _hp_at(ahead) < ENEMY_HP, "")
-	var longest: float = 0.0
-	for area: Array in _technique_areas(grow):
-		longest = maxf(longest, (area[1] as Vector2).distance_to(area[2]))
-	_check(tag, "alla fine lunga il doppio (%s)" % _num(longest), longest > grow.attack_range * 1.9 and longest <= grow.attack_range * 2.0 + SIZE_TOLERANCE, "")
-	_check(tag, "a terra si vedono i pezzi nuovi in fondo", _grounds.size() >= 3 and (_grounds[_grounds.size() - 1][1] as Vector2).distance_to(origin) > grow.attack_range * 0.9, "%d" % _grounds.size())
+	var end: Vector2 = origin + AIM * pool.attack_range
+	var beside: Vector2 = end + Vector2(0.0, pool.width * pool.flow_pool * 0.7)
+	for case: Array in [[plain, false], [pool, true]]:
+		await _clear_field()
+		_place(beside, ENEMY_HP)
+		_begin_capture()
+		_launch(case[0], origin)
+		await _wait(pool.attack_range / pool.flow_speed - 0.3)
+		_check(tag, "prima che arrivi, chi è accanto al fondo non si scotta", is_equal_approx(_hp_at(beside), ENEMY_HP), "")
+		await _wait(1.5)
+		_capturing = false
+		_check(tag, "con: si scotta nella pozza (raggio %s)" % _num(pool.width * pool.flow_pool) if case[1] else "senza: nemmeno dopo", (_hp_at(beside) < ENEMY_HP) == case[1], "vita %s" % _num(_hp_at(beside)))
+	var pools: Array = _grounds.filter(func(g: Array) -> bool: return g[0] == TechniqueData.Shape.CIRCLE)
+	_check(tag, "a terra si vede la pozza, e finisce con la colata", pools.size() == 1 and (pools[0][1] as Vector2).distance_to(end) <= SIZE_TOLERANCE and absf(pools[0][4] - (pool.duration - pool.attack_range / pool.flow_speed)) <= 0.3, str(pools))
 
 
 # La Forma del cono: diventa un cerchio attorno al mostro, più corto.
@@ -488,15 +621,19 @@ func _test_cone_ring() -> void:
 		var behind: Vector2 = origin - AIM * move.attack_range * 0.5
 		var front: Vector2 = origin + AIM * move.attack_range * 0.9
 		await _clear_field()
-		_place(behind, ENEMY_HP)
-		_place(front, ENEMY_HP)
+		var b: int = _place(behind, ENEMY_HP)
+		var f: int = _place(front, ENEMY_HP)
+		# Fan the Flames non ferisce: si guarda la bruciatura che cresce.
+		if move.only_grows_burn:
+			horde._apply_burn(b, 0.1, 3.0, false)
+			horde._apply_burn(f, 0.1, 3.0, false)
 		await get_tree().process_frame
 		_begin_capture()
 		_launch(ring, origin)
 		_capturing = false
 		var hits: Array = _technique_areas(ring)
 		_check(tag, "un cerchio attorno al mostro di raggio %s (0,6 volte la gittata)" % _num(move.attack_range * 0.6), hits.size() == 1 and hits[0][0] == TechniqueData.Shape.CIRCLE and (hits[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and absf(hits[0][3] - move.attack_range * 0.6) <= SIZE_TOLERANCE and is_equal_approx((hits[0][4] as AttackInfo).damage, move.damage), str(hits.size()))
-		_check(tag, "prende chi è dietro, non più chi era in fondo al cono", _hp_at(behind) < ENEMY_HP and is_equal_approx(_hp_at(front), ENEMY_HP), "")
+		_check(tag, "prende chi è dietro, non più chi era in fondo al cono", (horde._burn_steps[b] > 0 and horde._burn_steps[f] == 0) if move.only_grows_burn else (_hp_at(behind) < ENEMY_HP and is_equal_approx(_hp_at(front), ENEMY_HP)), "")
 
 
 # Hot Breath col suo Scambio: soffia per 2 secondi, ogni colpo fa meno danno;
@@ -527,19 +664,21 @@ func _test_breath() -> void:
 	_caster_shift = Vector2.ZERO
 
 
-# Fan the Flames col suo Scambio: niente danno, la bruciatura cresce di tre passi.
+# Fan the Flames col suo Scambio: la bruciatura cresce di tre passi, ma il cono è
+# più corto.
 func _test_fan_trade() -> void:
-	var tag: String = "Fan the Flames, niente danno"
+	var tag: String = "Fan the Flames, cresce di più ma da vicino"
 	var trade: TechniqueData = _live(FAN_THE_FLAMES, [&"fan_the_flames_trade"])
 	var origin: Vector2 = _caster()
-	var burning: Vector2 = origin + AIM * FAN_THE_FLAMES.attack_range * 0.5
 	await _clear_field()
-	var i: int = _place(burning, ENEMY_HP)
-	horde._apply_burn(i, 3.0, 3.0, false)
+	var near: int = _place(origin + AIM * trade.attack_range * 0.5, ENEMY_HP)
+	var far: int = _place(origin + AIM * FAN_THE_FLAMES.attack_range * 0.9, ENEMY_HP)
+	horde._apply_burn(near, 0.1, 3.0, false)
+	horde._apply_burn(far, 0.1, 3.0, false)
 	await get_tree().process_frame
-	var hp: float = horde._hp[i]
 	_launch(trade, origin)
-	_check(tag, "nessun danno, la bruciatura cresce di tre passi (%d)" % horde._burn_steps[i], is_equal_approx(horde._hp[i], hp) and horde._burn_steps[i] == 3, "vita %s" % _num(horde._hp[i]))
+	_check(tag, "da vicino cresce di tre passi (%d)" % horde._burn_steps[near], horde._burn_steps[near] == 3, "")
+	_check(tag, "chi prima era in fondo al cono non è più preso (gittata %s, prima %s)" % [_num(trade.attack_range), _num(FAN_THE_FLAMES.attack_range)], horde._burn_steps[far] == 0 and trade.attack_range < FAN_THE_FLAMES.attack_range, "")
 
 
 # Wildfire con la Forma dell'area che resta: segue il mostro.
@@ -567,7 +706,7 @@ func _test_wildfire_follows() -> void:
 	var late: Array = _areas.slice(mark).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).technique == follow)
 	var all_moved: bool = late.size() >= 2 and late.all(func(h: Array) -> bool: return (h[1] as Vector2).distance_to(center + shift) <= SIZE_TOLERANCE)
 	_check(tag, "spostato il mostro, il fuoco va con lui: gli scatti dopo (%d) sono tutti nel posto nuovo, nessuno al centro di prima" % late.size(), all_moved, "")
-	_check(tag, "chi è dove il fuoco è arrivato brucia (%s → %s); chi era al centro di prima resta fuori (%s da lì)" % [_num(reached), _num(_hp_at(center + shift)), _num(shift.length())], _hp_at(center + shift) < reached and shift.length() > follow.radius * (1.0 + follow.area_growth) + 1.0, "")
+	_check(tag, "chi è dove il fuoco è arrivato brucia (%s → %s); chi era al centro di prima resta fuori (%s da lì)" % [_num(reached), _num(_hp_at(center + shift)), _num(shift.length())], _hp_at(center + shift) < reached and shift.length() > follow.radius * (1.0 + follow.catch_growth_max) + 1.0, "")
 	_check(tag, "a terra si rivede dov'è, ogni tanto", _grounds.size() >= 2 and (_grounds[_grounds.size() - 1][1] as Vector2).distance_to(center + shift) <= SIZE_TOLERANCE, "%d" % _grounds.size())
 	_caster_shift = Vector2.ZERO
 
@@ -588,7 +727,7 @@ func _test_embers() -> void:
 	_capturing = false
 	_check(tag, "senza: spenta, niente braci", _grounds.size() == before and _grounds.all(func(g: Array) -> bool: return (g[1] as Vector2).distance_to(center) <= SIZE_TOLERANCE), "")
 	await _clear_field()
-	var final_radius: float = ember.radius * (1.0 + ember.area_growth)
+	var final_radius: float = ember.radius
 	var first: Vector2 = center + Vector2.from_angle(0.0) * final_radius * CombatSystem.EMBER_SPREAD * sqrt(0.5 / ember.embers)
 	_begin_capture()
 	_launch(ember, origin)
@@ -615,8 +754,9 @@ func _test_trail_flash() -> void:
 	_launch(plain, origin)
 	await _wait(WAIT_TICKS * 0.5)
 	_capturing = false
-	var big_plain: Array = _technique_areas(plain).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, plain.damage))
-	_check(tag, "senza: un colpo solo pieno (il lancio)", big_plain.size() == 1, "%d" % big_plain.size())
+	var full: float = plain.damage_per_second * CombatSystem.BURN_TICK * flash.trail_flash
+	var big_plain: Array = _technique_areas(plain).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, full))
+	_check(tag, "senza: solo scatti, nessun colpo pieno", big_plain.is_empty(), "%d" % big_plain.size())
 	await _clear_field()
 	var on_trail: Vector2 = origin + AIM * plain.attack_range * 0.5
 	_place(on_trail, ENEMY_HP)
@@ -627,10 +767,10 @@ func _test_trail_flash() -> void:
 	var travel: float = plain.attack_range / plain.dash_speed
 	await _wait(travel + 0.1)
 	_capturing = false
-	var big: Array = _technique_areas(flash).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, plain.damage * flash.trail_flash))
-	var lit: bool = big.size() == 2 and big[1][0] == TechniqueData.Shape.LINE and (big[1][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and absf((big[1][1] as Vector2).distance_to(big[1][2]) - plain.attack_range) <= SIZE_TOLERANCE and not (big[1][4] as AttackInfo).can_react
-	_check(tag, "con: all'arrivo (%s s) tutta la scia colpisce ancora (%s di danno, senza reazioni)" % [_num(travel), _num(plain.damage * flash.trail_flash)], lit, "%d colpi pieni" % big.size())
-	_check(tag, "chi è sulla scia lo prende (%s → %s)" % [_num(after_launch), _num(_hp_at(on_trail))], after_launch - _hp_at(on_trail) >= plain.damage * flash.trail_flash - DAMAGE_TOLERANCE, "")
+	var big: Array = _technique_areas(flash).filter(func(h: Array) -> bool: return is_equal_approx((h[4] as AttackInfo).damage, full))
+	var lit: bool = big.size() == 1 and big[0][0] == TechniqueData.Shape.LINE and (big[0][1] as Vector2).distance_to(origin) <= SIZE_TOLERANCE and absf((big[0][1] as Vector2).distance_to(big[0][2]) - plain.attack_range) <= SIZE_TOLERANCE and not (big[0][4] as AttackInfo).can_react
+	_check(tag, "con: all'arrivo (%s s) tutta la scia colpisce ancora (%s di danno, senza reazioni)" % [_num(travel), _num(full)], lit, "%d colpi pieni" % big.size())
+	_check(tag, "chi è sulla scia lo prende (%s → %s)" % [_num(after_launch), _num(_hp_at(on_trail))], after_launch - _hp_at(on_trail) >= full - DAMAGE_TOLERANCE, "")
 	var beams: Array = _shown.filter(func(s: Array) -> bool: return s[0] == TechniqueData.Shape.LINE and s[4] == TechniqueData.Vfx.BEAM)
 	_check(tag, "si vede la scia che si accende", beams.size() == 1, "%d" % beams.size())
 

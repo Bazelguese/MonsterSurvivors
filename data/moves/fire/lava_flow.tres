@@ -9,21 +9,22 @@
 
 [sub_resource type="Resource" id="own_lava_flow_shape_0"]
 script = ExtResource("alt_change")
-property = &"area_growth"
+property = &"flow_pool"
 mode = 3
-amount = 1.0
+amount = 1.5
 
 [sub_resource type="Resource" id="own_lava_flow_shape"]
 script = ExtResource("alt_data")
 id = &"lava_flow_shape"
 family = 0
-short_name = "la colata si allunga"
-text = "La colata si allunga piano finché dura: alla fine è lunga il doppio."
+short_name = "pozza in fondo"
+text = "Dove finisce, la lava si raccoglie in una pozza larga che scotta come lei."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_lava_flow_shape_0")])
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Lava Flow"
 type = ExtResource("2")
 cooldown = 9.0
@@ -32,13 +33,15 @@ gesture = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_lava_flow_shape")])
 gesture_alterations_ready = PackedInt32Array(1)
 shape = 0
-attack_range = 10.0
-width = 1.4
+attack_range = 13.0
+width = 1.8
 effect = 1
-damage = 8.0
-duration = 4.0
-damage_per_second = 5.0
-burn_damage_per_second = 3.0
-burn_seconds = 3.0
+damage = 0.0
+duration = 7.0
+damage_per_second = 4.0
+leaves_element_state = false
+no_launch_hit = true
+flow_speed = 4.5
+burn_hold_seconds = 1.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")

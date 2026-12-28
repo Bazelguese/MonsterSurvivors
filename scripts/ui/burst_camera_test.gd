@@ -206,7 +206,7 @@ func _check_screens() -> void:
 			progression.on_card_picked(0)
 		await _frames(5)
 		if evolution._current >= 0:
-			evolution.on_passive_picked(0)
+			evolution.on_confirmed()
 		await _frames(5)
 		while _time._learning:
 			moves.on_refuse_chosen()

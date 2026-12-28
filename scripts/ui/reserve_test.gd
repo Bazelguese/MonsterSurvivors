@@ -174,7 +174,7 @@ func _check_waiting() -> void:
 	_evolution._try_start()
 	_check("ma in riserva non evolve", _evolution._current != 3, str(_evolution._current))
 	if _evolution._current >= 0:
-		_evolution.on_passive_picked(0)
+		_evolution.on_confirmed()
 	var batch: Array = _moves._batch_for_pause()
 	_check("e non gli si propongono mosse", batch.all(func(entry: Array) -> bool: return entry[0] != 3) and not _moves.pending_moves(3).is_empty())
 	var goal: MoveEntry = null
@@ -190,7 +190,7 @@ func _check_waiting() -> void:
 	_reserve.swap(2, 3)
 	_evolution._try_start()
 	_check("tornato in campo evolve", _evolution._current == 3, str(_evolution._current))
-	_evolution.on_passive_picked(0)
+	_evolution.on_confirmed()
 	_check("ed è allo stadio 2", _squad._stage[3] == 1)
 	_reserve.swap(3, 2)
 	_check("lo stadio resta anche in riserva", _squad._stage[3] == 1 and _field() == [0, 1, 2])
@@ -212,7 +212,7 @@ func _check_queue() -> void:
 	for k: int in 12:
 		await _frames(2)
 		if _evolution._current >= 0:
-			_evolution.on_passive_picked(0)
+			_evolution.on_confirmed()
 	while _moves.is_open():
 		_moves.on_refuse_chosen()
 	_time.on_focus_granted(1000.0)

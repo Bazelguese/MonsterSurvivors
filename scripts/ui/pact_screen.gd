@@ -13,7 +13,7 @@ extends CanvasLayer
 ##    dello stadio 1 col rombo ◆ (ci sono da sole) e il suo gruppo d'inizio, da
 ##    cui se ne scelgono 2 come nella scelta della squadra (stessa regola:
 ##    MonsterData.start_move_pick_count); già scelte le prime 2; clic o tasti
-##    Q, E, R, F per prendere o lasciare una mossa (con 2 già prese la terza è
+##    Q, E, R, F, T, Y per prendere o lasciare una mossa (con 2 già prese la terza è
 ##    rifiutata), Invio o clic su "Stringi il patto" per finire; "Indietro"
 ##    (tasto 4, Esc o clic) torna alla scelta del mostro.
 ## Quello che si sceglie lo decide il sistema Patto: qui si mostra e si
@@ -49,7 +49,6 @@ enum Page { NONE, OFFERS, REPLACEMENT, MOVES, PASSIVES }
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 ## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4), come
 ## nella scelta della squadra e nella lista del Focus.
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 ## Le mosse non scelte, nella pagina delle mosse, sono un po' spente.
 const IDLE_TINT: Color = Color(0.62, 0.62, 0.68)
 ## Per tanti secondi dopo l'apertura i tasti e i clic non scelgono (un tasto
@@ -60,7 +59,7 @@ const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livel
 const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
 const FIELD_TEXT: String = "C'è posto in campo: non lasci nessuno."
 const FULL_TEXT: String = "La riserva è piena: dovrai lasciare un mostro."
-const KEEP_TEXT: String = "A ogni evoluzione potrai tenerla."
+const KEEP_TEXT: String = "La tiene per tutta la partita."
 const DECLINE_TEXT: String = "Rifiuta: l'élite resta a terra il tempo che gli resta"
 const MOVES_TEXT: String = "Le altre mosse le potrà imparare salendo di livello o con le carte."
 ## Col conto delle gemme perse la frase sul poster ha una riga in più (pixel).
@@ -152,6 +151,8 @@ var _moves_back_button: ChoiceMini
 var _confirm_button: ChoiceButton
 # La riga "offerta · dove va" della pagina delle mosse: la leggono le prove.
 var _moves_offer: Label
+# Dove va la creatura che arriva ("in riserva"): lo ridice il poster.
+var _moves_goes: String = ""
 
 
 func _ready() -> void:
@@ -169,9 +170,9 @@ func _input(event: InputEvent) -> void:
 	if _page == Page.NONE or not event is InputEventKey:
 		return
 	if _open_seconds >= ACCEPT_DELAY and _page == Page.MOVES:
-		for k: int in MOVE_KEYS.size():
-			if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))):
-				_toggle_move(k)
+		var key: int = MoveChoice.start_key(event, _move_choices.size())
+		if key != -1:
+			_toggle_move(key)
 		if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
 			_confirm_moves()
 		elif event.is_action_pressed(&"pick_4") or event.is_action_pressed(&"pact_back"):
@@ -252,8 +253,8 @@ func on_passives_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, pa
 	_count = passives.size()
 	for k: int in _count:
 		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.tag = "Stadio %d" % (_stage_of(passives[k]) + 1)
-		facts.who = _late_text(passives[k])
+		facts.tag = "Nascosta" if passives[k] == kind.monster.hidden_passive else "Passiva"
+		facts.who = passives[k].late_text()
 		facts.title = passives[k].display_name
 		facts.sentence = passives[k].description
 		var card: ChoiceRibbon = ChoiceRibbon.new()
@@ -266,7 +267,7 @@ func on_passives_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, pa
 		_add_card(card, " | ".join(PackedStringArray(["[%d]" % (k + 1), facts.title, facts.tag, facts.sentence, facts.who])))
 	_back_button.setup(back_key(), "Indietro")
 	_show_page(Page.PASSIVES)
-	_header.announce("Quale passiva?", "%s · è una creatura rara: scegli fra tutte quelle di %s" % [offer.display_name if offer != null else "", kind.monster.name_at(0)], false, 130, _back_button.size.x)
+	_header.announce("Quale passiva?", "%s · è una creatura rara: una la porta solo lei · %s" % [offer.display_name if offer != null else "", kind.monster.name_at(0)], false, 130, _back_button.size.x)
 	_place_cards()
 	_highlight = -1
 	_show_passive(0)
@@ -279,20 +280,8 @@ func _show_passive(index: int) -> void:
 	_highlight = index
 	_light(index)
 	var passive: PassiveData = _passive_choices[index]
-	var late: String = _late_text(passive)
-	_show_creature("con %s" % passive.display_name, "%s: %s\n%s" % [passive.display_name, passive.description, KEEP_TEXT if late == "" else "%s. %s" % [late, KEEP_TEXT]], false)
-
-
-func _stage_of(passive: PassiveData) -> int:
-	for stage: int in _kind.monster.stages.size():
-		if _kind.monster.passives_at(stage).has(passive):
-			return stage
-	return 0
-
-
-# Alcune da piccolo non fanno ancora niente: si dice da quando.
-func _late_text(passive: PassiveData) -> String:
-	return "Fa effetto dallo stadio %d" % passive.works_from_stage if passive.works_from_stage > 1 else ""
+	var late: String = passive.late_text()
+	_show_creature("con %s" % passive.display_name, "%s: %s\n%s" % [passive.display_name, passive.full_text(), KEEP_TEXT if late == "" else "%s. %s" % [late, KEEP_TEXT]], false)
 
 
 ## Da collegare al segnale room_changed della riserva.
@@ -344,24 +333,27 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 		var move: TechniqueData = _move_choices[k]
 		var element: TypeData = move.element_in(line, 0)
 		var facts: ChoiceFacts = ChoiceFacts.new()
-		facts.who = element.display_name if element != null else ""
+		facts.who = MoveChoice.who_line(move, element, links_config, _move_choices.size())
 		facts.title = move.display_name
 		for row: PackedStringArray in MoveChoice.numbers(move):
 			facts.add_row(row[0], "", row[1])
 		facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
-		facts.duel = MoveChoice.notes(move, links_config)
+		facts.duel = MoveChoice.notes(move, links_config) if _move_choices.size() <= MoveChoice.FULL_RIBBONS else ""
 		var card: ChoiceRibbon = ChoiceRibbon.new()
 		card.ribbon_width = SLOT_WIDTH
 		card.compact = true
 		card.slim = true
-		card.setup(MOVE_KEYS[k] if k < MOVE_KEYS.size() else "-", element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
+		MoveChoice.crowd(card, _move_choices.size(), SLOT_STEP)
+		card.setup(MoveChoice.start_key_name(k), element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
 		card.pressed.connect(func() -> void: _toggle_move(k))
+		card.mouse_entered.connect(func() -> void: _look_at_move(k))
 		_add_card(card, "")
 	_count = _move_choices.size()
 	_show_page(Page.MOVES)
 	_refresh_moves()
-	_header.announce(_moves_title_text, "%s · scegli %d mosse d'inizio: Q, E, R, F le prendono o le lasciano" % [_moves_offer.text, _move_count], false, 110, _moves_back_button.size.x)
+	_header.announce(_moves_title_text, "%s · scegli %d mosse d'inizio: %s le prendono o le lasciano" % [_moves_offer.text, _move_count, MoveChoice.start_keys(_move_choices.size())], false, 110, _moves_back_button.size.x)
 	_place_cards()
+	_moves_goes = goes
 	_show_creature(goes, "%s\n%s" % [_moves_signatures_text, MOVES_TEXT], false)
 
 
@@ -506,7 +498,7 @@ func picked_moves() -> Array[TechniqueData]:
 
 
 ## Per le prove e la partita automatica: le mosse fra cui si sceglie nella
-## pagina delle mosse (il gruppo d'inizio della creatura, coi tasti Q, E, R, F).
+## pagina delle mosse (il gruppo d'inizio della creatura, coi tasti Q, E, R, F, T, Y).
 func move_choices() -> Array[TechniqueData]:
 	return _move_choices.duplicate()
 
@@ -579,7 +571,7 @@ func _leave() -> void:
 		back_requested.emit()
 
 
-# Clic, o Q, E, R, F: prende o lascia la mossa choice del gruppo d'inizio. Se
+# Clic, o Q, E, R, F, T, Y: prende o lascia la mossa choice del gruppo d'inizio. Se
 # ne sono già prese tante quante se ne scelgono, prima se ne lascia una.
 func _toggle_move(choice: int) -> void:
 	if _open_seconds < ACCEPT_DELAY or _page != Page.MOVES or choice < 0 or choice >= _move_choices.size():
@@ -592,7 +584,15 @@ func _toggle_move(choice: int) -> void:
 	else:
 		_picked.append(choice)
 		_picked.sort()
+	_look_at_move(choice)
 	_refresh_moves()
+
+
+# Con tante mosse le fasce non hanno la frase del duello: si legge sul poster, di
+# quella sotto il mouse o presa coi tasti.
+func _look_at_move(choice: int) -> void:
+	if _page == Page.MOVES and _move_choices.size() > MoveChoice.FULL_RIBBONS and choice < _move_choices.size():
+		_show_creature(_moves_goes, "%s\n%s" % [_moves_signatures_text, MoveChoice.poster_note(_move_choices[choice], links_config)], false)
 
 
 # Invio, o clic su "Stringi il patto": con tutte le mosse scelte il patto è
@@ -754,6 +754,8 @@ func _show_creature(goes: String, extra: String, restart: bool) -> void:
 		if _keys.has(element):
 			details.append(_keys[element])
 	if line != null and _page == Page.OFFERS:
+		if TechniqueInfo.nature_line(line) != "":
+			details.append(TechniqueInfo.nature_line(line))
 		for move: TechniqueData in line.signature_moves_at(0):
 			var numbers: String = MoveChoice.numbers_line(move).to_lower()
 			details.append("Firma ◆ %s%s" % [move.display_name, " · " + numbers if numbers != "" else ""])
@@ -819,7 +821,7 @@ func _show_monster(card_index: int) -> void:
 	news.append("livello %d" % _level_of(slot))
 	var details: PackedStringArray = PackedStringArray()
 	if passive != null:
-		details.append("%s: %s" % [passive.display_name, passive.description])
+		details.append("%s: %s" % [passive.display_name, passive.full_text()])
 	var gems: PackedStringArray = _gems_of(slot)
 	if not gems.is_empty():
 		details.append("Gemme che perdi: %s" % ", ".join(gems))

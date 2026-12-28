@@ -32,11 +32,16 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## lei (non i terrorizzati, che ne scappano) vengono tirati verso di lei a
 ## lure_pull_speed (tartaruga, stadio 3: Luce esca).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT }
-## Le 9 statistiche (DESIGN.md, "I mostri"). Le ultime tre (vita dei mostri,
-## 2026-12-19) sono in fondo, così i numeri delle prime sei nei file non cambiano.
-enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED, LIFE, DEFENSE, MAGIC_DEFENSE }
+## Le 10 statistiche (DESIGN.md, "I mostri"). Le aggiunte (vita dei mostri,
+## 2026-12-19; Affinità, 2026-12-26) sono in fondo, così i numeri delle altre
+## nei file non cambiano.
+enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED, LIFE, DEFENSE, MAGIC_DEFENSE, AFFINITY }
+## L'ordine in cui si leggono sullo schermo (quello della wiki).
+const STAT_ORDER: PackedInt32Array = [Stat.POWER, Stat.AFFINITY, Stat.ATTACK_SPEED, Stat.COOLDOWN, Stat.AREA, Stat.REACH, Stat.MOVE_SPEED, Stat.LIFE, Stat.DEFENSE, Stat.MAGIC_DEFENSE]
 ## I nomi delle statistiche e che cosa cambiano, nell'ordine di Stat (per le carte).
-const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica"]
+const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica", "Affinità"]
+## Gli stessi nomi, corti: per le caselle strette.
+const STAT_SHORT: PackedStringArray = ["Potenza", "Vel. attacco", "Ricarica", "Area", "Portata", "Vel. movimento", "Vita", "Difesa", "Dif. magica", "Affinità"]
 const STAT_EFFECTS: PackedStringArray = [
 	"Più danno dall'attacco base e dalle tecniche",
 	"L'attacco base parte più spesso",
@@ -47,6 +52,7 @@ const STAT_EFFECTS: PackedStringArray = [
 	"Regge più colpi di élite e boss",
 	"Prende meno danno dai colpi fisici",
 	"Prende meno danno dai colpi magici",
+	"Stati, cure, scudi e potenziamenti più forti",
 ]
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
@@ -257,7 +263,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export_group("Fame")
 ## La fame (tasso, MOSSE.md sezione 8; passo M17): da 0 a hunger_max (0 = il
 ## mostro non ce l'ha). Sale di hunger_per_second a ogni secondo di gioco
-## (Stomaco senza fondo: più in fretta) e cala di hunger_per_kill per ogni
+## e cala di hunger_per_kill per ogni
 ## nemico che sbrana (ucciso dal suo attacco base: graffi e Morso mostruoso).
 ## Third Eye la fa salire di colpo, Chomp la cala un po', Ravage la sazia del
 ## tutto (TechniqueData, gruppo "Effetti delle linee"). Più è affamato, più fa
@@ -329,6 +335,10 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var lure_pull_speed: float = 0.0
 
 @export_group("Statistiche e stadi")
+## Il sistema nuovo: le dieci statistiche da 10 a 100 e l'indole (data/values/).
+## Contano se wide_scale è acceso in monster_stats.tres; allora i valori da 1 a
+## 5 e il profilo di crescita qui sotto non si usano.
+@export var values: MonsterValues
 ## Le statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
 ## diventano numeri lo dice data/config/monster_stats.tres; le applica il
 ## sistema Squadra ai numeri qui sopra e a quelli delle tecniche.
@@ -352,18 +362,28 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## sprite, grandezza, verso dello sprite e movimento li prende la Squadra dallo
 ## stadio in cui è il mostro; velocità e numeri del movimento restano qui.
 @export var stages: Array[StageData] = []
+## Le due passive normali (docs/PIANO_PASSIVE.md): il mostro ne ha una sola, per tutta la
+## partita. Le scrive tools/passives.py.
+@export var passives: Array[PassiveData] = []
+## Quella nascosta: la porta solo la creatura rara.
+@export var hidden_passive: PassiveData
 
 @export_group("Mosse da imparare")
 ## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
 ## Le righe senza file sono mosse che non ci sono ancora: il gioco le salta.
-## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio
+## Il gruppo d'inizio: 3-4 mosse di catalogo (più le comuni d'inizio), fra cui si scelgono le 2 d'inizio
 ## run nella schermata di scelta (start_move_choices; senza scelta la Squadra
 ## prende le prime che hanno un file: first_start_moves).
 @export var start_moves: Array[MoveEntry] = []
 ## La lista a livello: mossa e livello (MoveEntry.level), in ordine crescente.
 @export var level_moves: Array[MoveEntry] = []
+## La lista a stadio: mosse che vogliono una parte del corpo che arriva
+## evolvendo (MoveEntry.stage). Si propongono come quelle a livello.
+@export var stage_moves: Array[MoveEntry] = []
 ## La lista da obiettivo: mossa e obiettivo (MoveEntry.goal e goal_count).
 @export var goal_moves: Array[MoveEntry] = []
+## Le mosse comuni, uguali per tutti (data/config/common_moves.tres; vuoto = nessuna).
+@export var common_moves: CommonMovesData
 
 
 ## Gli elementi del mostro: il primo e, se c'è, il secondo.
@@ -384,12 +404,11 @@ func name_at(stage: int) -> String:
 	return stages[clampi(stage, 0, stages.size() - 1)].display_name
 
 
-## Le passive fra cui si sceglie allo stadio stage (0 = il primo); vuoto per
-## i mostri senza stadi.
-func passives_at(stage: int) -> Array[PassiveData]:
-	var list: Array[PassiveData] = []
-	if not stages.is_empty():
-		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].passives)
+## Tutte le passive della linea: le normali e poi quella nascosta.
+func all_passives() -> Array[PassiveData]:
+	var list: Array[PassiveData] = passives.duplicate()
+	if hidden_passive != null:
+		list.append(hidden_passive)
 	return list
 
 
@@ -449,6 +468,8 @@ func stat_value(stat: Stat) -> int:
 			return life
 		Stat.DEFENSE:
 			return defense
+		Stat.AFFINITY:
+			return 3
 		_:
 			return magic_defense
 
@@ -483,8 +504,15 @@ func signature_moves_at(stage: int) -> Array[TechniqueData]:
 	return list
 
 
-## Se move è una firma della linea, a qualunque stadio (le firme hanno il
-## loro posto e non si tolgono mai).
+## Se la mossa move può lasciare il posto a arriving (null = a niente) fra quelle che il
+## mostro ha: tutte, tranne l'ultima firma, che resta sempre (DESIGN.md, "I quattro posti").
+func can_leave(move: TechniqueData, owned: Array[TechniqueData], arriving: TechniqueData) -> bool:
+	if not is_signature(move) or is_signature(arriving):
+		return true
+	return owned.any(func(other: TechniqueData) -> bool: return other != move and is_signature(other))
+
+
+## Se move è una firma della linea, a qualunque stadio.
 func is_signature(move: TechniqueData) -> bool:
 	if move == null:
 		return false
@@ -505,6 +533,16 @@ func level_move_entries() -> Array[MoveEntry]:
 	return list
 
 
+## Le righe della lista a stadio che hanno un file e valgono fino allo stadio
+## stage (3 = tutte).
+func stage_move_entries(stage: int) -> Array[MoveEntry]:
+	var list: Array[MoveEntry] = []
+	for entry: MoveEntry in stage_moves:
+		if entry != null and entry.exists() and entry.stage > 0 and entry.stage <= stage:
+			list.append(entry)
+	return list
+
+
 ## Le mosse del gruppo d'inizio che hanno un file, in ordine e senza doppioni:
 ## quelle fra cui il giocatore sceglie le mosse d'inizio run (schermata di
 ## scelta della squadra, piano delle mosse M5).
@@ -513,7 +551,15 @@ func start_move_choices() -> Array[TechniqueData]:
 	for entry: MoveEntry in start_moves:
 		if entry != null and entry.exists() and not list.has(entry.move):
 			list.append(entry.move)
+	if common_moves != null:
+		list.append_array(common_moves.moves_at(0))
 	return list
+
+
+## Le mosse comuni che arrivano dopo, a un mostro di livello level: non si
+## propongono da sole, le danno le carte "mossa nuova".
+func later_common_moves(level: int) -> Array[TechniqueData]:
+	return common_moves.moves_at(level, 1) if common_moves != null else [] as Array[TechniqueData]
 
 
 ## Quante mosse del gruppo d'inizio sceglie il giocatore per questo mostro

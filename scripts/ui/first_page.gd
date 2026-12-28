@@ -8,7 +8,6 @@ const CHART: TypeChart = preload("res://data/types/chart.tres")
 const HELP_TEXT: String = "In partita: Spazio apre il Focus, Tab la scheda dei mostri, R ricomincia con la stessa squadra, C torna qui, F1 il pannello di debug."
 const ZONE_WORDS: PackedStringArray = ["Sta attorno a te.", "Sta nel campo, in mezzo ai nemici.", "Sta sul perimetro, lontano da te."]
 const STEP_NAMES: PackedStringArray = ["Chi viene con te", "La passiva e le mosse", "La tua classe"]
-const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 const CLASS_KEYS: PackedStringArray = ["Z", "X", "C"]
 const EMBER: Color = Color(0.95, 0.51, 0.25)
 const KEY: Color = Color(0.965, 0.64, 0.22)
@@ -283,6 +282,8 @@ func _tell_monster() -> void:
 	var element: String = " e ".join(data.elements().map(func(one: TypeData) -> String: return one.display_name))
 	_say([[element + ".", BONE], ["%s: %s" % [data.role, data.pitch], BONE]], config.line_size, 0.0)
 	_say([[ZONE_WORDS[data.zone], DUSK]], config.line_size, 0.0)
+	if TechniqueInfo.nature_line(data) != "":
+		_say(_split(TechniqueInfo.nature_line(data) + "."), config.line_size, 0.0)
 	for move: TechniqueData in data.signature_moves_at(0):
 		_say([["Firma:", KEY], ["%s, %s." % [move.display_name, _numbers(move)], BONE]], config.line_size, 0.0)
 	_say([["Forte su %s." % _names(true) if _names(true) != "" else "Non è forte su nessuno.", DUSK], ["Debole contro %s." % _names(false), DUSK]], config.line_size, 0.0)
@@ -302,10 +303,20 @@ func _names(beats: bool) -> String:
 	return "%s e %s" % [", ".join(found.slice(0, -1)), found[-1]]
 
 
+# Cosa fa una passiva: nella partita e, più spento, nel duello.
+func _passive_words(passive: PassiveData, is_in: bool) -> Array[Array]:
+	var words: Array[Array] = [[passive.description, BONE if is_in else DUSK]]
+	if passive.late_text() != "":
+		words.append([passive.late_text() + ".", OCHRE if is_in else DUSK])
+	if passive.duel_text != "":
+		words.append(["Nel duello: " + passive.duel_text, DUSK])
+	return words
+
+
 func _tell_moves() -> void:
 	_head("La sua passiva", "")
 	for k: int in _state.passives.size():
-		_option("", _state.passives[k].display_name, "", k == _state.passive, &"passive", k, [[_state.passives[k].description, BONE if k == _state.passive else DUSK]])
+		_option("", _state.passives[k].display_name, "", k == _state.passive, &"passive", k, _passive_words(_state.passives[k], k == _state.passive))
 	_y += 14.0 * _share
 	_head("Le sue mosse", "%d di %d" % [_state.picked.size(), _state.move_count])
 	for k: int in _state.moves.size():
@@ -315,17 +326,27 @@ func _tell_moves() -> void:
 		var words: Array[Array] = []
 		if element != null and element != _state.monster().primary_type:
 			words.append([element.display_name + ".", BONE])
-		words.append([_does(move, element) + ".", BONE if is_in else DUSK])
-		_option(MOVE_KEYS[k], move.display_name, _numbers(move), is_in, &"move", k, words)
+		# Una mossa comune si racconta solo quando la si guarda: per sei descrizioni non c'è posto.
+		if not _is_common(move):
+			words.append([_does(move, element) + ".", BONE if is_in else DUSK])
+		_option(MoveChoice.start_key_name(k), move.display_name, _numbers(move), is_in, &"move", k, words)
 	for move: TechniqueData in _state.monster().signature_moves_at(0):
 		_say([["%s, la sua firma, ce l'ha già." % move.display_name, KEY], ["%s: %s." % [_capital(_numbers(move)), _low(_does(move, move.element_in(_state.monster(), 0)))], DUSK]], config.note_size, 10.0)
 	_tell_all(_state.moves[_state.told])
+
+
+func _is_common(move: TechniqueData) -> bool:
+	return _state.monster().common_moves != null and _state.monster().common_moves.entries.any(func(entry: MoveEntry) -> bool: return entry.move == move)
 
 
 # Tutto quello che si sa della mossa guardata: carattere, duello, aiuto.
 func _tell_all(move: TechniqueData) -> void:
 	_y += 16.0 * _share
 	_head(move.display_name, "")
+	if _is_common(move):
+		_say([["La imparano tutti.", KEY], [_capital(_does(move, move.element_in(_state.monster(), 0))) + ".", BONE]], config.note_size, 0.0)
+	if TechniqueInfo.trains_line(move) != "":
+		_say([[TechniqueInfo.trains_line(move) + ".", BONE]], config.note_size, 0.0)
 	if _state.has_characters and move.character != null:
 		_say([[move.character.display_name + ".", KEY], ["%s, %s." % [_capital(move.character.when_text), move.character.text], BONE]], config.note_size, 0.0)
 	# Come aiuta lo dice per intero la seconda frase: nella prima sarebbe scritto due volte.
@@ -373,7 +394,8 @@ static func _numbers(move: TechniqueData) -> String:
 
 
 static func _does(move: TechniqueData, element: TypeData) -> String:
-	return ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element)).replace(" · ", ", ").trim_suffix(".")
+	var said: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element)).replace(" · ", ", ").trim_suffix(".")
+	return said if said != "" else "Solo danno"  # Whiplash
 
 
 static func _capital(said: String) -> String:
@@ -411,7 +433,8 @@ func _option(key: String, words: String, numbers: String, is_in: bool, what: Str
 	if numbers != "":
 		_put(small, Vector2(_column.end.x - _wide(small, numbers, least + 1), _y), numbers, least + 1, BONE if is_in else DUSK)
 	_y += 14.0 * _share
-	_say(says, config.note_size, 0.0, 34.0)
+	if not says.is_empty():
+		_say(says, config.note_size, 0.0, 34.0)
 	_y += 5.0 * _share
 	_spot(Rect2(_column.position.x - 10.0, top, _column.size.x + 20.0, _y - top), what, which)
 

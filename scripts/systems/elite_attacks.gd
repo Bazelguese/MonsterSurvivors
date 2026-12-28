@@ -67,6 +67,8 @@ var _last_monster_pos: PackedVector2Array = PackedVector2Array()
 var _monster_velocity: PackedVector2Array = PackedVector2Array()
 var _positions_sim_delta: float = 0.0
 var _attack_serial: int = 0
+## Provocatore: mostro -> per quanti secondi di gioco ancora lo mirano tutti.
+var _taunts: Dictionary[int, float] = {}
 ## numero dell'élite -> stato (vedi _new_state).
 var _elites: Dictionary = {}
 
@@ -80,6 +82,10 @@ func _process(delta: float) -> void:
 			_tamer_velocity = _tamer_velocity.limit_length(tamer_data.move_speed)
 	_last_tamer_pos = _tamer_pos
 	_positions_sim_delta += sim_delta
+	for monster: int in _taunts.keys():
+		_taunts[monster] -= sim_delta
+		if _taunts[monster] <= 0.0:
+			_taunts.erase(monster)
 	for id: int in _elites.keys():
 		var state: Dictionary = _elites[id]
 		var kind: EnemyData = state["kind"]
@@ -236,18 +242,43 @@ func charging_count() -> int:
 # il domatore e riprova col mostro all'attacco dopo. Se nessuna tecnica
 # arriva al domatore, riprova al prossimo frame.
 func _try_attack(id: int, state: Dictionary, kind: EnemyData) -> void:
+	var taunter: int = _taunter(state["pos"])
+	if taunter >= 0 and _start_attack(id, state, kind, _monster_pos[taunter], _lead_of(taunter), taunter):
+		return
 	var every: int = config.monster_target_every if config != null else 0
 	if every > 0 and (state["count"] as int) % every == every - 1:
 		var monster: int = _strongest_attacker(state)
 		if monster >= 0:
-			var lead: Vector2 = _monster_velocity[monster] if monster < _monster_velocity.size() else Vector2.ZERO
-			if _start_attack(id, state, kind, _monster_pos[monster], lead, monster):
+			if _start_attack(id, state, kind, _monster_pos[monster], _lead_of(monster), monster):
 				return
 		# Niente mostro da mirare: attacca il domatore, e il prossimo resta del mostro.
 		if _start_attack(id, state, kind, _tamer_pos, _tamer_velocity, -1):
 			state["count"] = (state["count"] as int) - 1
 		return
 	_start_attack(id, state, kind, _tamer_pos, _tamer_velocity, -1)
+
+
+func _lead_of(monster: int) -> Vector2:
+	return _monster_velocity[monster] if monster < _monster_velocity.size() else Vector2.ZERO
+
+
+## Da collegare al segnale taunted della Squadra (Provocatore).
+func on_taunted(monster: int, seconds: float) -> void:
+	_taunts[monster] = seconds
+
+
+# Chi sta provocando, fra quelli che si possono mirare: il più vicino a at (-1 = nessuno).
+func _taunter(at: Vector2) -> int:
+	var best: int = -1
+	for monster: int in _taunts:
+		if _can_target(monster) and (best == -1 or at.distance_squared_to(_monster_pos[monster]) < at.distance_squared_to(_monster_pos[best])):
+			best = monster
+	return best
+
+
+# Un mostro si può mirare se è in campo, in piedi e non sotto terra.
+func _can_target(monster: int) -> bool:
+	return monster < _monster_pos.size() and not _knocked_out.has(monster) and not _underground.has(monster) and not ReserveSystem.is_out(_field, monster)
 
 
 # Prova a far partire un attacco verso "target" (che si muove a "velocity"):
@@ -287,7 +318,7 @@ func _strongest_attacker(state: Dictionary) -> int:
 	var best_damage: float = 0.0
 	var dealt_by: Dictionary = state["dealt_by"]
 	for monster: int in dealt_by:
-		if monster >= _monster_pos.size() or _knocked_out.has(monster) or _underground.has(monster) or ReserveSystem.is_out(_field, monster):
+		if not _can_target(monster):
 			continue
 		var amount: float = dealt_by[monster]
 		if amount > best_damage:

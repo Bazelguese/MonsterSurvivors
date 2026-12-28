@@ -56,6 +56,9 @@ var compact: bool = false
 ## Vero: ancora più bassa (SLIM volte quella bassa), per le pagine con cinque
 ## o sei scelte o con un pulsante sotto (va dato prima di setup).
 var slim: bool = false
+## Di quanto è più bassa una fascia slim: con sei mosse d'inizio meno di SLIM
+## (MoveChoice.crowd).
+var slim_scale: float = SLIM
 
 
 func _init() -> void:
@@ -140,7 +143,7 @@ func _note_size() -> int:
 # Una misura: quella normale, quella della fascia bassa, o (slim) un po' meno.
 func _m(normal: float, small: float) -> float:
 	if slim:
-		return small * SLIM
+		return small * slim_scale
 	return small if compact else normal
 
 
@@ -236,7 +239,7 @@ func _hover_offset() -> Vector2:
 
 
 func _ticket_rect() -> Rect2:
-	return Rect2(size.x - TICKET_RIGHT - _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(TICKET_TOP, 10.0), _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (SLIM if slim else 1.0)), _m(WORDY_TICKET_HEIGHT, COMPACT_WORDY_TICKET_HEIGHT) if facts != null and facts.wordy else _m(TICKET_SIZE.y, COMPACT_TICKET_SIZE.y))
+	return Rect2(size.x - TICKET_RIGHT - _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (slim_scale if slim else 1.0)), _m(TICKET_TOP, 10.0), _m(TICKET_SIZE.x, COMPACT_TICKET_SIZE.x / (slim_scale if slim else 1.0)), _m(WORDY_TICKET_HEIGHT, COMPACT_WORDY_TICKET_HEIGHT) if facts != null and facts.wordy else _m(TICKET_SIZE.y, COMPACT_TICKET_SIZE.y))
 
 
 # La grandezza delle righe sotto il titolo: la prima, la seconda.

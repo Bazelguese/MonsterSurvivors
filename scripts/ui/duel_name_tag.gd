@@ -43,7 +43,7 @@ func _paint() -> void:
 	_slab(Rect2(-10.0, 9.0, width + 24.0, 9.0), color, 4.0)
 	_title(Vector2.ZERO, title, text_size, CREAM, 0.0, INK)
 	if state.targeting:
-		var ask: float = _title(Vector2(0.0, 50.0), "chi rialzi?" if state.ordering else "su chi?", 34, GOLD, 0.0, INK)
+		var ask: float = _title(Vector2(0.0, 50.0), state.question(), 34, GOLD, 0.0, INK)
 		_small(Vector2(ask + 16.0, 49.0), state.asking, 23, CREAM, 0.0, INK)
 		return
 	var line: Array = state.line_of(state.fighter)
@@ -58,7 +58,7 @@ func _paint() -> void:
 			_small(Vector2(at, y - 1.0), strength, size_of, GOLD if state.helps_fully(state.fighter) else CREAM, 0.0, INK)
 		y += 38.0
 	elif state.ordering:
-		_title(Vector2(0.0, y), "che ordine dà?", 28, GOLD, 0.0, INK)
+		_title(Vector2(0.0, y), "chi entra?" if state.asks_who_enters() else "che ordine dà?", 28, GOLD, 0.0, INK)
 		y += 38.0
 	elif not state.return_text(state.fighter).is_empty():
 		_title(Vector2(0.0, y), state.return_text(state.fighter), 28, GOLD, 0.0, INK)
@@ -68,6 +68,12 @@ func _paint() -> void:
 		var named: float = _small(Vector2(0.0, y), line[0], 25, CREAM, 0.0, INK)
 		_notches(Vector2(named + 24.0, y - 9.0), line[1], line[2], 9.0, GOLD)
 		y += 34.0
+	var passive: String = state.passive_name(state.fighter)
+	if not passive.is_empty():
+		var said: String = "passiva: %s" % passive
+		_slab(Rect2(-10.0, y - 21.0, ElectricUi.text_width(ElectricUi.small_font(), said, 21, 0.5) + 20.0, 28.0), Color(INK, 0.85), 6.0)
+		_small(Vector2(0.0, y - 1.0), said, 21, CREAM, 0.0, INK)
+		y += 32.0
 	var others: String = state.others_to_act()
 	if not others.is_empty():
 		# Sotto c'è il corpo del mostro, chiaro o scuro: serve un fondo.

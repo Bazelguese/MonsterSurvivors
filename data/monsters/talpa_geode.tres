@@ -24,6 +24,14 @@
 [ext_resource type="Resource" path="res://data/moves/earth/upheaval.tres" id="m22_upheaval"]
 [ext_resource type="Resource" path="res://data/moves/earth/ground_pound.tres" id="m22_ground_pound"]
 [ext_resource type="Resource" path="res://data/duel_lines/talpa_geode.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/talpa_geode.tres" id="values"]
+
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="a_backlash"]
+[ext_resource type="Resource" path="res://data/passives/tana_comune.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/atterraggio_pesante.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/imboscata.tres" id="passive_3"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 2
@@ -63,6 +71,12 @@ planned_name = "Sinkhole"
 script = ExtResource("m1_1")
 move = ExtResource("m3_flurry")
 planned_name = "Flurry"
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("m1_1")
+move = ExtResource("a_backlash")
+planned_name = "Backlash"
+stage = 2
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
@@ -104,24 +118,6 @@ goal = 7
 goal_count = 10
 goal_text = "uscite con la carica piena"
 
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Spuntoni a grappolo"
-description = "Ogni quattro Spuntoni, uno spunta sotto tre nemici."
-effect = 5
-every = 4
-count = 3
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Terreno franoso"
-description = "Dove colpisce lo Spuntone resta terra smossa che rallenta."
-effect = 6
-seconds = 3.0
-interval = 0.25
-slow_fraction = 0.4
-slow_seconds = 0.5
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 face_rect = Rect2(6, 0, 200, 186)
@@ -131,26 +127,8 @@ rig = "res://data/rig/talpa_geode_1.tres"
 sprite_size = 1.1
 saddle_point = Vector2(0.66, 0.2)
 behavior = 2
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Riemersione"
-description = "Ogni volta che esce dal terreno fa uno Spuntone attorno a sé."
-works_from_stage = 2
-effect = 25
-radius = 2.0
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Scavo rapido"
-description = "Ogni nemico colpito da Undermine accorcia la ricarica delle sue tecniche."
-works_from_stage = 2
-effect = 26
-count = 10
-seconds = 0.4
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -161,26 +139,10 @@ rig = "res://data/rig/talpa_geode_2.tres"
 sprite_size = 1.6
 saddle_point = Vector2(0.47, 0.37)
 behavior = 9
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 1
 evolution_level = 5
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Occhi aperti"
-description = "Lo Spuntone colpisce il nemico più forte nel suo raggio, con più danno sugli élite."
-effect = 27
-bonus = 0.5
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Gallerie profonde"
-description = "Sotto terra la carica cresce il doppio più in fretta: anche spostamenti brevi danno uscite forti."
-works_from_stage = 2
-effect = 28
-multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -191,7 +153,6 @@ rig = "res://data/rig/talpa_geode_3.tres"
 sprite_size = 2.2
 saddle_point = Vector2(0.55, 0.34)
 behavior = 9
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 3
@@ -205,6 +166,7 @@ item_color = Color(0.75, 0.9, 1, 1)
 
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Ciottolo"
 role = "Imboscata dal sottosuolo"
 pitch = "fa spuntare punte di pietra sotto i nemici; quando cresce attacca da sotto terra."
@@ -245,6 +207,10 @@ growth_main_b = 4
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

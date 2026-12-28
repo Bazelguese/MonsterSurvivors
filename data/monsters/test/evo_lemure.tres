@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
-[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="7"]
@@ -13,21 +12,6 @@
 
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
-
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Salto in più"
-description = "La scintilla dell'attacco base salta su un nemico in più."
-effect = 11
-count = 1
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Voltaggio elevato"
-description = "La batteria piena resta piena: la prossima tecnica la svuota e fa più danno, ma si ricarica più lentamente."
-effect = 12
-bonus = 0.6
-cooldown_increase = 0.5
 
 [sub_resource type="Resource" id="sig_stage_1_1"]
 script = ExtResource("move_entry")
@@ -44,17 +28,6 @@ sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 3
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Carica condivisa"
-description = "Quando la batteria si svuota, gli altri mostri fanno più danno per qualche secondo."
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Pelo statico"
-description = "I nemici vicini al lemure prendono una piccola scossa ogni secondo."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
@@ -65,23 +38,12 @@ script = ExtResource("2")
 display_name = "Ampero"
 sprite = ExtResource("7")
 sprite_size = 1.6
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 3
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 2
 evolution_feat = 4
 evolution_count = 2
 fallback_level = 30
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Scarico continuo"
-description = "Ogni tanto scarica attorno a sé un cerchio di energia elettrica."
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Occhio della tempesta"
-description = "Durante Thunderhead gli altri mostri attaccano più in fretta."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")
@@ -92,7 +54,6 @@ script = ExtResource("2")
 display_name = "Lampuro"
 sprite = ExtResource("8")
 sprite_size = 2.2
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 3
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 4

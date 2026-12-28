@@ -27,8 +27,8 @@ extends CanvasLayer
 ## 6. Pallini del colore della famiglia (un rombo nella lista del Focus, un
 ##    quadratino nell'HUD);
 ##    la Raffica di Flare nel colpo vero del combattimento.
-## 7. Nel mondo, con nemici messi a mano: Flare fa crescere la bruciatura di
-##    due passi, Whiplash colpisce solo con la punta, Sea Spray rallenta il doppio.
+## 7. Nel mondo, con nemici messi a mano: Flare che finisce chi brucia ridà il
+##    doppio del Focus, Whiplash colpisce solo con la punta, Sea Spray rallenta il doppio.
 ## 8. Forma e Finale nella squadra (passo M20; il resto di Forma, Finale e
 ##    Scia è in test_moves_fire_bite): Chomp col Finale del colpo singolo
 ##    forte (se uccide la ricarica si dimezza, se no no), con la sua Forma e
@@ -73,7 +73,7 @@ const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
 const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
-const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
+const GRAPPLE: TechniqueData = preload("res://data/moves/body/grapple.tres")
 const BLOODLUST: TechniqueData = preload("res://data/moves/corruption/bloodlust.tres")
 const WITHER: TechniqueData = preload("res://data/moves/corruption/wither.tres")
 ## Le alterazioni nel gioco di ogni mossa di catalogo (le 2 del gesto, meno le
@@ -100,7 +100,7 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/water/sea_spray.tres": ["cone_shape", "cone_burst", "sea_spray_stronger"],
 	"res://data/moves/water/rogue_wave.tres": ["cone_shape", "cone_burst", "rogue_wave_trade"],
 	"res://data/moves/water/ripple.tres": ["ring_shape", "ring_burst", "ripple_finale"],
-	"res://data/moves/water/downpour.tres": ["rain_shape", "rain_burst", "downpour_shape"],
+	"res://data/moves/water/downpour.tres": ["rain_shape", "rain_burst", "downpour_clouds"],
 	"res://data/moves/water/bubble_guard.tres": ["guard_finale", "guard_trade", "bubble_guard_trade"],
 	"res://data/moves/water/hot_spring.tres": ["guard_finale", "guard_trade", "hot_spring_shape"],
 	"res://data/moves/water/ebb_tide.tres": ["guard_finale", "guard_trade", "ebb_tide_finale"],
@@ -154,13 +154,13 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/corruption/shadow_brood.tres": ["summon_shape", "summon_finale", "shadow_brood_trade"],
 	"res://data/moves/body/battering_ram.tres": ["dash_trail", "dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
-	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst"],
+	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst", "feather_dart_trade"],
 	"res://data/moves/body/wing_buffet.tres": ["cone_shape", "cone_burst", "wing_buffet_trade"],
 	"res://data/moves/body/flurry.tres": ["single_strike_shape", "single_strike_finale", "flurry_burst"],
 	"res://data/moves/body/rend.tres": ["cone_shape", "cone_burst", "rend_stronger"],
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
 	"res://data/moves/body/tangle.tres": ["cone_shape", "cone_burst", "tangle_trade"],
-	"res://data/moves/body/grapple.tres": ["pull_finale", "pull_trade", "grapple_trade"],
+	"res://data/moves/body/grapple.tres": ["pull_trade", "grapple_trade", "grapple_burst"],
 	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade", "whiplash_finale"],
 	"res://data/moves/body/evil_eye.tres": ["single_strike_shape", "evil_eye_burst", "evil_eye_trade"],
 	"res://data/moves/body/eye_beam.tres": ["long_line_shape", "long_line_burst", "eye_beam_trade"],
@@ -383,7 +383,7 @@ func _test_data() -> void:
 	var flare_all: PackedStringArray = PackedStringArray()
 	for alteration: MoveAlterationData in families.alterations_for(FLARE):
 		flare_all.append("%s%s" % [alteration.id, "" if alteration.in_game else " (non ancora)"])
-	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
+	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, Focus doppio se finisce chi brucia (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
 	var shape: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_shape")
 	# (Dal passo M28 anche Grave Burst li accende: si prova con una sua copia
 	# che non li accende per sé, senza gesture_alterations_ready.)
@@ -527,16 +527,13 @@ func _test_rules() -> void:
 	_send(FAULT_LINE, &"cone_burst", TALPA)
 	var fault: int = _slot_of(TALPA, FAULT_LINE)
 	_check(group, "Fault Line (firma): nessuna alterazione entra, né la progressione ne propone", _taken(fault).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and _options_of(TALPA, FAULT_LINE).all(func(id: StringName) -> bool: return rules.kind(id) != null), str(_taken(fault)))
-	# Quelle non ancora nel gioco no: lo Scambio di Feather Dart (la piuma
-	# trapassa già senza perdere danno: resta fuori, passo M26). Prima del
-	# passo M28 la prova usava i tre colpi a triangolo di Grave Burst, che
-	# ora li accende.
-	_put_on_talpa(FEATHER_DART)
-	var dart: int = _slot_of(TALPA, FEATHER_DART)
-	var dart_before: Dictionary = _taken(dart).duplicate()
+	# Quelle del gesto che la mossa ha sostituito no: lo scoppio finale di Grapple (passo N7).
+	_put_on_talpa(GRAPPLE)
+	var grab: int = _slot_of(TALPA, GRAPPLE)
+	var grab_before: Dictionary = _taken(grab).duplicate()
 	before = _all_props(_techniques)
-	_send(FEATHER_DART, &"feather_dart_trade", TALPA)
-	_check(group, "Feather Dart: il suo Scambio (non ancora nel gioco) non entra né si propone", _taken(dart) == dart_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, FEATHER_DART).has(&"feather_dart_trade"), str(_taken(dart)))
+	_send(GRAPPLE, &"pull_finale", TALPA)
+	_check(group, "Grapple: lo scoppio finale (sostituito) non entra né si propone", _taken(grab) == grab_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, GRAPPLE).has(&"pull_finale"), str(_taken(grab)))
 	_put_on_talpa(FLARE)
 
 
@@ -589,7 +586,7 @@ func _test_dots_and_combat() -> void:
 	card_applied.emit(CardData.upgrade_card(FLARE, &"damage", TALPA))
 	_send(FLARE, &"point_strike_burst", TALPA)
 	_send(FLARE, &"flare_stronger", TALPA)
-	_check(group, "Flare: danno 1, area doppia in raffica, bruciatura di due passi (%s)" % str(_taken(flare)), _taken(flare).size() == 3, "")
+	_check(group, "Flare: danno 1, area doppia in raffica, Focus doppio (%s)" % str(_taken(flare)), _taken(flare).size() == 3, "")
 	_check(group, "HUD: sotto Flare tre gruppi da un pallino (\"%s\")" % hud.shown_upgrades(flare), hud.shown_upgrades(flare) == "1 1 1", "")
 	var burst: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_burst")
 	var stronger: MoveAlterationData = rules.alteration_of(FLARE, &"flare_stronger")
@@ -599,7 +596,7 @@ func _test_dots_and_combat() -> void:
 	wheel._cursor = squad.moves_of(TALPA).find(FLARE)
 	var shown: Dictionary = wheel.shown()
 	var footer: String = shown.footer
-	_check(group, "lista del Focus: i pallini di Flare e in fondo \"%s\"" % footer, (shown.upgrades as PackedStringArray)[wheel._cursor] == "1 1 1" and footer.contains("Danno 1/3") and footer.contains("Area doppia in raffica") and footer.contains("Bruciatura +2 passi"), str(shown.upgrades))
+	_check(group, "lista del Focus: i pallini di Flare e in fondo \"%s\"" % footer, (shown.upgrades as PackedStringArray)[wheel._cursor] == "1 1 1" and footer.contains("Danno 1/3") and footer.contains("Area doppia in raffica") and footer.contains("Focus doppio se finisce chi brucia"), str(shown.upgrades))
 	wheel.on_focus_changed(false)
 	# La Raffica di Flare arriva al combattimento: con un'altra tecnica di
 	# Fuoco il colpo è grande il doppio, con una d'Acqua no.
@@ -624,16 +621,21 @@ func _test_world() -> void:
 	var away: Vector2 = _away_from_tamer(TALPA)
 	var side: Vector2 = away.orthogonal()
 	var origin: Vector2 = squad._world_positions[TALPA]
-	# Flare: Gocciolo senza alterazione, Ciottolo con la bruciatura di due passi.
+	# Flare: Gocciolo senza alterazione, Ciottolo col Focus doppio se finisce chi brucia.
 	var spots: PackedVector2Array = PackedVector2Array([origin + away * WORLD_GAP, origin + away * WORLD_GAP + side * WORLD_GAP])
 	var burning: PackedInt32Array = _place(spots)
 	var plain: int = _slot_of(MEDUSA, FLARE)
 	var strong: int = _slot_of(TALPA, FLARE)
-	for n: int in 2:
-		combat.on_technique_launched(plain, _techniques[plain], squad._world_positions[MEDUSA], spots[0], spots[0])
-		combat.on_technique_launched(strong, _techniques[strong], origin, spots[1], spots[1])
-		await _wait(0.05)
-	_check(group, "Flare due volte: senza alterazione la bruciatura cresce di un passo (%d), con Stato più forte di due (%d)" % [horde._burn_steps[burning[0]], horde._burn_steps[burning[1]]], horde._burn_steps[burning[0]] == 1 and horde._burn_steps[burning[1]] == 2, "")
+	for i: int in burning:
+		horde._apply_burn(i, 0.1, 3.0, false)
+		horde._hp[i] = 1.0
+	var back: PackedFloat32Array = PackedFloat32Array()
+	var listen: Callable = func(amount: float) -> void: back.append(amount)
+	horde.focus_returned.connect(listen)
+	combat.on_technique_launched(plain, _techniques[plain], squad._world_positions[MEDUSA], spots[0], spots[0])
+	combat.on_technique_launched(strong, _techniques[strong], origin, spots[1], spots[1])
+	horde.focus_returned.disconnect(listen)
+	_check(group, "Flare finisce uno che brucia: senza alterazione torna il suo Focus, con lei il doppio (%s)" % str(back), back == PackedFloat32Array([FLARE.burning_focus, FLARE.burning_focus * 2.0]), "")
 	await _clear()
 	# Whiplash: prima colpisce tutta la linea, con lo Scambio solo la punta
 	# (e la linea è lunga il doppio).
@@ -827,40 +829,69 @@ func _test_part_f_air() -> void:
 	var skybolt: int = _slot_of(LEMURE, SKYBOLT)
 	var ripple: int = _slot_of(MEDUSA, RIPPLE)
 	var quick: int = _slot_of(LEMURE, QUICK_CHARGE)
-	# Overclock: la prossima tecnica della squadra si ricarica subito.
+	# Overclock: la prossima mossa della squadra parte due volte.
 	_put_on_talpa(OVERCLOCK)
 	var overclock: int = _slot_of(TALPA, OVERCLOCK)
+	var twice: Array = []
+	var note: Callable = func(slot: int, _move: TechniqueData, _origin: Vector2, a: Vector2, _b: Vector2, share: float) -> void: twice.append([slot, a, share])
+	squad.technique_repeated.connect(note)
 	await _burst([[LEMURE, SKYBOLT]])
-	_check(group, "senza Overclock: Skybolt lanciato riparte con la ricarica (%.2f s)" % squad._cooldown_left[skybolt], squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.5, "")
+	await _wait(0.6)
+	_check(group, "senza Overclock: Skybolt parte una volta sola", twice.is_empty(), str(twice))
 	await _burst([[TALPA, OVERCLOCK], [LEMURE, SKYBOLT], [MEDUSA, RIPPLE]])
-	await _wait(0.05)
-	_check(group, "Overclock, poi Skybolt e Ripple: Skybolt (la prossima) si ricarica subito, Ripple no, Overclock riparte con la sua ricarica (%.2f, %.2f, %.2f s)" % [squad._cooldown_left[skybolt], squad._cooldown_left[ripple], squad._cooldown_left[overclock]], is_zero_approx(squad._cooldown_left[skybolt]) and squad._cooldown_left[ripple] > _techniques[ripple].cooldown * 0.5 and squad._cooldown_left[overclock] > _techniques[overclock].cooldown * 0.9 and squad._overclock_charges == 0, "")
+	await _wait(0.6)
+	_check(group, "Overclock, poi Skybolt e Ripple: Skybolt parte due volte nello stesso punto, la seconda vale metà; Ripple no", twice.size() == 1 and twice[0][0] == skybolt and _near(twice[0][2], _techniques[overclock].overclock_share) and squad._overclock_charges == 0, str(twice))
+	_check(group, "le ricariche partono una volta sola, da intere (%.2f, %.2f, %.2f s)" % [squad._cooldown_left[skybolt], squad._cooldown_left[ripple], squad._cooldown_left[overclock]], squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.4 and squad._cooldown_left[overclock] > _techniques[overclock].cooldown * 0.8, "")
 	_check(group, "Overclock non mette potenziamenti a tempo", squad._boosts.is_empty(), str(squad._boosts.size()))
+	# Il danno: chi sta nel punto prende il colpo, e poi metà.
+	await _clear()
+	squad._overclock_charges = 1
+	squad._overclock_left = 10.0
+	squad._overclock_share = 0.5
+	var struck: Array = []
+	var hear: Callable = func(_s: TechniqueData.Shape, _a: Vector2, _b: Vector2, _z: float, attack: AttackInfo) -> void:
+		if attack.technique == _techniques[skybolt]:
+			struck.append(attack.damage)
+	combat.area_damage_requested.connect(hear)
+	await _burst([[LEMURE, SKYBOLT]])
+	await _wait(0.6)
+	combat.area_damage_requested.disconnect(hear)
+	_check(group, "il secondo colpo fa metà del primo (%s)" % str(struck), struck.size() == 2 and _near(struck[1], struck[0] * 0.5), "")
+	# Quello che potenzia non parte due volte: dura di più.
+	squad._overclock_charges = 1
+	squad._overclock_left = 10.0
+	twice.clear()
+	await _burst([[LEMURE, QUICK_CHARGE]])
+	var lasts: float = squad._boosts[0][4] if not squad._boosts.is_empty() else 0.0
+	_check(group, "Quick Charge con Overclock dura una volta e mezza (%.2f s)" % lasts, twice.is_empty() and lasts > _techniques[quick].duration * 1.3 and lasts <= _techniques[quick].duration * 1.5 + 0.01, "")
+	squad._overclock_charges = 0
 	# Col suo Scambio: le prossime due, e la sua ricarica doppia.
 	var cooldown: float = _techniques[overclock].cooldown
 	_send(OVERCLOCK, &"overclock_trade", TALPA)
-	_check(group, "Overclock con lo Scambio: due tecniche e ricarica doppia (%.2f s)" % _techniques[overclock].cooldown, _techniques[overclock].overclock_count == 2 and _near(_techniques[overclock].cooldown, cooldown * 2.0), "")
+	_check(group, "Overclock con lo Scambio: due mosse e ricarica doppia (%.2f s)" % _techniques[overclock].cooldown, _techniques[overclock].overclock_count == 2 and _near(_techniques[overclock].cooldown, cooldown * 2.0), "")
+	twice.clear()
 	await _burst([[TALPA, OVERCLOCK], [LEMURE, SKYBOLT], [MEDUSA, RIPPLE]])
-	await _wait(0.05)
-	var both: bool = is_zero_approx(squad._cooldown_left[skybolt]) and is_zero_approx(squad._cooldown_left[ripple]) and squad._overclock_charges == 0
-	await _burst([[LEMURE, QUICK_CHARGE]])
-	_check(group, "Overclock con lo Scambio, poi Skybolt e Ripple: si ricaricano subito tutte e due; la terza (Quick Charge, nella raffica dopo) no (%.2f s)" % squad._cooldown_left[quick], both and squad._cooldown_left[quick] > _techniques[quick].cooldown * 0.5, "")
-	# Finito il suo tempo, Overclock non ricarica più niente.
+	await _wait(0.6)
+	_check(group, "Overclock con lo Scambio, poi Skybolt e Ripple: partono due volte tutte e due", twice.size() == 2 and squad._overclock_charges == 0, str(twice))
+	# Finito il suo tempo, Overclock non vale più.
 	await _burst([[TALPA, OVERCLOCK]])
 	var armed: bool = squad._overclock_charges == 2 and squad._overclock_left > _techniques[overclock].duration - 0.5
 	squad._overclock_left = 0.1
 	await _wait(0.3)
+	twice.clear()
 	await _burst([[LEMURE, SKYBOLT]])
-	_check(group, "Overclock lanciato da solo resta armato %.0f s; finito il tempo, Skybolt riparte con la ricarica (%.2f s)" % [_techniques[overclock].duration, squad._cooldown_left[skybolt]], armed and squad._overclock_charges == 0 and squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.5, "")
-	_check(group, "la lista del Focus lo dice: \"%s\"" % TechniqueInfo.describe(_techniques[overclock]), TechniqueInfo.describe(_techniques[overclock]).contains("le prossime 2 tecniche della squadra si ricaricano subito"), "")
+	await _wait(0.6)
+	_check(group, "Overclock lanciato da solo resta armato %.0f s; finito il tempo, Skybolt parte una volta sola" % _techniques[overclock].duration, armed and squad._overclock_charges == 0 and twice.is_empty(), str(twice))
+	_check(group, "la lista del Focus lo dice: \"%s\"" % TechniqueInfo.describe(_techniques[overclock]), TechniqueInfo.describe(_techniques[overclock]).contains("le prossime 2 mosse della squadra partono due volte"), "")
+	squad.technique_repeated.disconnect(note)
 	await _clear()
 	# Quick Charge con la sua Forma: solo il lemure, ma il doppio.
 	await _burst([[LEMURE, QUICK_CHARGE]])
-	var speeds: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m))
+	var speeds: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m, -1))
 	_check(group, "Quick Charge senza: ricariche +50%% per tutti (%s)" % str(speeds), speeds.all(func(v: float) -> bool: return _near(v, QUICK_CHARGE.recharge_speed)), "")
 	_send(QUICK_CHARGE, &"quick_charge_shape", LEMURE)
 	await _burst([[LEMURE, QUICK_CHARGE]])
-	speeds = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m))
+	speeds = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m, -1))
 	var doubled: float = 1.0 + (QUICK_CHARGE.recharge_speed - 1.0) * 2.0
 	_check(group, "Quick Charge con la sua Forma: solo il lemure, ricariche x%.2f; gli altri niente (%s)" % [doubled, str(speeds)], _near(speeds[LEMURE], doubled) and _near(speeds[TALPA], 1.0) and _near(speeds[MEDUSA], 1.0), "")
 	await _clear()

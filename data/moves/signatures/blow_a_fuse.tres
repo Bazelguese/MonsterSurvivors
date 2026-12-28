@@ -7,6 +7,7 @@
 
 [resource]
 script = ExtResource("1")
+trains = 3
 display_name = "Blow a Fuse"
 type = ExtResource("2")
 cooldown = 8.0

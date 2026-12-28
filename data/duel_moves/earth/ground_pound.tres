@@ -2,46 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
-[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
 [ext_resource type="Resource" path="res://data/vfx/pound_hit.tres" id="hit"]
-[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
 
 [sub_resource type="Resource" id="bonus_1"]
 script = ExtResource("2")
 when = 13
 per_count = 8.0
-closes_from = 2
 text_on = "più forte: Squilibrio a {n}"
 text_off = "più forte con lo Squilibrio pieno"
-
-[sub_resource type="Resource" id="iv_part_1"]
-script = ExtResource("iv_p")
-kind = 2
-amount = 10.0
-
-[sub_resource type="Resource" id="iv_part_2"]
-script = ExtResource("iv_p")
-amount = 0.3
-
-[sub_resource type="Resource" id="iv_part_3"]
-script = ExtResource("iv_p")
-kind = 10
-
-[sub_resource type="Resource" id="iv"]
-script = ExtResource("iv_i")
-style = 1
-text = "Danno 10, −30%, un colpo di Squilibrio."
-parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
 
 [resource]
 script = ExtResource("1")
 weight = 1
-role = 2
-opening = ExtResource("opening")
-text = "Un pugno a terra che sbilancia il boss."
+role = 1
+text = "Un colpo dall'alto: più il boss è vicino a cadere, più fa male."
 damage = 20.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
-intervention = SubResource("iv")
+attack_only = true
+leaves_state = false
 hit_sheet = ExtResource("hit")
 reaction = 5

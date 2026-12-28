@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
-[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="7"]
@@ -13,21 +12,6 @@
 
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
-
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Duellista"
-description = "Se la sua tecnica è la prima della raffica nel Focus, fa più danno."
-effect = 1
-bonus = 0.4
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Passo ardente"
-description = "Ogni scatto delle sue tecniche lascia una scia di fuoco; il fuoco che già lasciano dura il doppio."
-effect = 2
-multiplier = 2.0
-width = 0.8
 
 [sub_resource type="Resource" id="sig_stage_1_1"]
 script = ExtResource("move_entry")
@@ -44,17 +28,6 @@ sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 5
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Brace viva"
-description = "L'ardore non si spegne più del tutto: resta sempre almeno a metà."
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Fiamma purificatrice"
-description = "La bruciatura non svanisce più: i nemici bruciano fino alla morte."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
@@ -65,21 +38,10 @@ script = ExtResource("2")
 display_name = "Mascardo"
 sprite = ExtResource("7")
 sprite_size = 1.6
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 3
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 1
 evolution_level = 2
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Momento eroico"
-description = "Se la sua tecnica è la terza della raffica nel Focus, fa più danno e più area."
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Punizione"
-description = "Quando la bruciatura finisce o il nemico muore bruciando, esplode: 10% della sua vita massima (5% sugli élite) a lui e a chi gli sta attorno."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")
@@ -90,7 +52,6 @@ script = ExtResource("2")
 display_name = "Fioretto"
 sprite = ExtResource("8")
 sprite_size = 2.2
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 0
 signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 2

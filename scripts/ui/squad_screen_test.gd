@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 74
+const EXPECTED: int = 75
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
 const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
@@ -95,7 +95,7 @@ func _loadout() -> void:
 	_check(_select.current_monster() == 7, "D: un altro della squadra")
 	await _key(KEY_D)
 	_check(_select.current_monster() == 0, "in giro, fino al primo")
-	var passives: Array[PassiveData] = _roster.monsters[0].passives_at(0)
+	var passives: Array[PassiveData] = _roster.monsters[0].passives
 	await _key(KEY_S)
 	_check(_select._picked_passive(0) == passives[1], "S: l'altra passiva")
 	await _key(KEY_W)
@@ -113,6 +113,9 @@ func _loadout() -> void:
 	_check(_select.moves_for(0) == [first[1], first[2]] and _says_all(TechniqueInfo.help_line(first[2])), "R prende la terza, e se ne legge tutto")
 	await _key(KEY_F)
 	_check(_select.moves_for(0) == [first[1], first[2]] and _refused == 5, "una mossa in più è rifiutata")
+	await _key(KEY_R)
+	await _key(KEY_Y)
+	_check(first.size() == 6 and _select.moves_for(0) == [first[1], first[5]], "R la lascia, Y prende la sesta: una mossa comune")
 
 
 func _classes() -> void:
@@ -185,7 +188,7 @@ func _reads_all() -> void:
 func _look(unsaid: PackedStringArray, wrong: PackedStringArray, facts: PackedStringArray) -> void:
 	for fact: String in facts:
 		if not _says_all(fact):
-			unsaid.append(fact)
+			unsaid.append("%s, %s: \"%s\"" % [_select.roster.monsters[_select._looked].name_at(0), _select._told, fact])
 	if _covered() != "":
 		wrong.append(_covered())
 	if _page.column_end() > _page.column().end.y + 6.0:
@@ -204,16 +207,25 @@ func _monster_facts(index: int) -> PackedStringArray:
 func _move_facts(index: int, told: TechniqueData, links: LinksConfig) -> PackedStringArray:
 	var data: MonsterData = _roster.monsters[index]
 	var facts: PackedStringArray = PackedStringArray()
-	for passive: PassiveData in data.passives_at(0):
+	for passive: PassiveData in data.passives:
 		facts.append(passive.display_name)
 		facts.append(passive.description)
+		facts.append(passive.duel_text)
+		if passive.late_text() != "":
+			facts.append(passive.late_text())
 	for move: TechniqueData in data.start_move_choices() + data.signature_moves_at(0):
 		facts.append(move.display_name)
-		facts.append_array(ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.element_in(data, 0))).split(" · "))
+		# Le mosse comuni si raccontano solo quando le si guarda.
+		if move == told or not data.common_moves.entries.any(func(entry: MoveEntry) -> bool: return entry.move == move):
+			var does: String = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, move.element_in(data, 0)))
+			facts.append_array(does.split(" · ") if does != "" else PackedStringArray(["Solo danno"]))
 		for row: PackedStringArray in MoveChoice.numbers(move):
 			facts.append(row[1])
 	facts.append_array(TechniqueInfo.duel_line(told).split(" · se attacca")[0].split(" · "))
-	facts.append(TechniqueInfo.help_line(told))
+	# Chi non si usa in difesa non ha la frase dell'aiuto.
+	if TechniqueInfo.help_line(told) != "":
+		facts.append(TechniqueInfo.help_line(told))
+	facts.append(TechniqueInfo.trains_line(told))
 	if links != null and told.character != null:
 		facts.append_array([told.character.display_name, told.character.when_text, told.character.text])
 	return facts
@@ -276,7 +288,7 @@ func _start_and_again() -> void:
 	var was: Array[MonsterData] = [_roster.monsters[0], _roster.monsters[3], _roster.monsters[5]]
 	await _key(KEY_ENTER)
 	var sent: bool = _sent.size() == 1 and _sent[0][0] == _roster.classes[0] and _sent[0][3] == was
-	_check(sent and (_sent[0][2] as Array)[2] == _roster.monsters[5].passives_at(0)[1] and (_sent[0][1] as Array).size() == 3, "\"Z, Invio\" con tutto pronto: partono classe, mosse, passive e squadra")
+	_check(sent and (_sent[0][2] as Array)[2] == _roster.monsters[5].passives[1] and (_sent[0][1] as Array).size() == 3, "\"Z, Invio\" con tutto pronto: partono classe, mosse, passive e squadra")
 	_check(not _select._open and not (_select._screen as Control).visible and _select.stage().views().all(func(view: TamerView) -> bool: return not view.is_running()), "e la schermata si chiude, senza più disegnare")
 	# R: la scena si ricarica e si riparte subito.
 	await _open(false)

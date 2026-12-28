@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_downdraft_trade_0")
 
 [resource]
 script = ExtResource("1")
+trains = 0
 display_name = "Downdraft"
 type = ExtResource("2")
 cooldown = 12.0
@@ -45,5 +46,9 @@ vfx_sheet = ExtResource("3")
 effect = 0
 damage = 40.0
 single_target = true
+strong_against = 2
+strong_bonus = 0.9
+strong_spends = true
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

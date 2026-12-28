@@ -22,6 +22,14 @@
 [ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m21_rogue_wave"]
 [ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="m21_eye_beam"]
 [ext_resource type="Resource" path="res://data/moves/water/ebb_tide.tres" id="m21_ebb_tide"]
+[ext_resource type="Resource" path="res://data/values/medusa_ciclope.tres" id="values"]
+
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="n7_grapple"]
+[ext_resource type="Resource" path="res://data/passives/angelo_custode.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/niente_sprechi.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/doppia_traccia.tres" id="passive_3"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -102,22 +110,6 @@ goal = 5
 goal_count = 1
 goal_text = "ritorno a polipo per salvare il domatore"
 
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Veleno urticante"
-description = "I nemici paralizzati prendono più danno da tutta la squadra."
-effect = 3
-bonus = 0.3
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Occhio vigile"
-description = "Più nemici ci sono vicino al domatore, più spesso pulsa."
-effect = 4
-bonus = 0.06
-count = 10
-radius = 4.0
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 face_rect = Rect2(20, 0, 220, 190)
@@ -128,32 +120,8 @@ rig = "res://data/rig/medusa_ciclope_1.tres"
 saddle_point = Vector2(0.36, 0.15)
 sprite_faces_right = true
 behavior = 8
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Fare materno"
-description = "Quando il domatore prende danno, scatta verso chi l'ha colpito ferendo chi incontra (al massimo ogni qualche secondo)."
-effect = 21
-damage = 5.0
-interval = 6.0
-width = 1.0
-speed = 20.0
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Gemmazione"
-description = "Ogni tanto lascia a terra una sfera che rallenta e, quando scoppia, paralizza."
-effect = 22
-seconds = 5.0
-interval = 8.0
-radius = 2.0
-slow_fraction = 0.4
-slow_seconds = 0.8
-pulse_interval = 0.5
-stun_seconds = 1.5
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -165,27 +133,10 @@ rig = "res://data/rig/medusa_ciclope_2.tres"
 saddle_point = Vector2(0.62, 0.25)
 floats = true
 behavior = 0
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 1
 evolution_level = 5
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Ritorno veloce"
-description = "Quando torna polipo per salvare il domatore, ricresce il doppio più in fretta."
-works_from_stage = 3
-effect = 23
-multiplier = 2.0
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Abbraccio"
-description = "Quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessuno può colpirlo."
-works_from_stage = 3
-effect = 47
-seconds = 3.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -197,7 +148,6 @@ rig = "res://data/rig/medusa_ciclope_3.tres"
 saddle_point = Vector2(0.62, 0.09)
 floats = true
 behavior = 0
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 2
@@ -206,8 +156,15 @@ fallback_level = 10
 evolution_feat = 3
 feat_technique = ExtResource("tech_3")
 
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("m1_1")
+planned_name = "Grapple"
+stage = 3
+move = ExtResource("n7_grapple")
+
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Gocciolo"
 role = "Guardiana che paralizza"
 pitch = "manda onde tutto attorno a sé e, da grande, torna polipo per salvarti la vita."
@@ -250,5 +207,9 @@ growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
+common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

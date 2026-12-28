@@ -90,6 +90,11 @@ const FRAME_SIDE: float = 1.35
 ## "Tutti insieme": quanto passa fra un mostro e l'altro, quanto dura il salto.
 @export var rally_gap: float = 0.13
 @export var rally_hop: float = 0.3
+## "Cambia": quanto vicino al domatore svanisce chi esce e nasce chi entra (0 = addosso a
+## lui, 1 = al suo posto), e che parte della scena prendono l'uscita e l'entrata.
+@export_range(0.0, 1.0, 0.05) var swap_beside: float = 0.3
+@export_range(0.1, 0.6, 0.01) var swap_leave_share: float = 0.36
+@export_range(0.1, 0.6, 0.01) var swap_enter_share: float = 0.38
 @export_group("Inquadrature di fine duello")
 ## Il finale: sulla squadra che ha vinto, o in basso sul domatore a terra (il
 ## suo look_at si conta da lui).
@@ -670,6 +675,9 @@ func act_of(move: TechniqueData) -> DuelMoveData.Act:
 	if move == null:
 		return DuelMoveData.Act.ASSAULT
 	var data: DuelMoveData = move.duel if move.duel != null else move.source_file().duel
+	if data != null and data.act == DuelMoveData.Act.BY_ZONE:
+		# Lo dice già la sua copia (TechniqueData.fitted_to): chi sta vicino corre.
+		return DuelMoveData.Act.ASSAULT if move.effect == TechniqueData.Effect.LEAP_AND_BURN else DuelMoveData.Act.SHOT
 	if data != null and data.act != DuelMoveData.Act.BY_GESTURE:
 		return data.act
 	# Una mossa che scoppia il giro dopo, al lancio, è una cosa messa a terra.

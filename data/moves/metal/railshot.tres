@@ -9,21 +9,27 @@
 
 [sub_resource type="Resource" id="own_railshot_stronger_0"]
 script = ExtResource("alt_change")
+property = &"leaves_element_state"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_railshot_stronger_1"]
+script = ExtResource("alt_change")
 property = &"state_seconds_multiplier"
-mode = 0
 amount = 2.0
 
 [sub_resource type="Resource" id="own_railshot_stronger"]
 script = ExtResource("alt_data")
 id = &"railshot_stronger"
 family = 1
-short_name = "armatura rotta lunga"
-text = "L'armatura rotta dura il doppio."
+short_name = "rompe l'armatura"
+text = "Lascia anche l'armatura rotta, e per il doppio del tempo."
 in_game = true
-changes = Array[ExtResource("alt_change")]([SubResource("own_railshot_stronger_0")])
+changes = Array[ExtResource("alt_change")]([SubResource("own_railshot_stronger_0"), SubResource("own_railshot_stronger_1")])
 
 [resource]
 script = ExtResource("1")
+trains = 4
 display_name = "Railshot"
 type = ExtResource("2")
 cooldown = 8.0
@@ -37,5 +43,8 @@ width = 0.7
 vfx = 3
 effect = 0
 damage = 16.0
+leaves_element_state = false
+strong_against = 3
+strong_bonus = 0.5
 duel = ExtResource("duel_version")
 character = ExtResource("character")

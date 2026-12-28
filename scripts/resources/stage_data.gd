@@ -34,8 +34,6 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var floats: bool = false
 ## Come si muove nella sua zona a questo stadio.
 @export var behavior: MonsterData.Behavior = MonsterData.Behavior.GUARD
-## Le 2 passive fra cui si sceglie a questo stadio.
-@export var passives: Array[PassiveData] = []
 ## Le firme che si sbloccano a questo stadio (0, 1 o 2; MOSTRI.md): arrivano
 ## nei posti del mostro (sistema Squadra) a inizio run (stadio 1) o quando
 ## evolve, e non si tolgono più. Una riga senza file è una firma che manca:

@@ -19,10 +19,19 @@
 [ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="m3_can_opener"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="m15_1"]
 [ext_resource type="Resource" path="res://data/moves/metal/ironclad.tres" id="m27_ironclad"]
-[ext_resource type="Resource" path="res://data/moves/metal/bayonet_charge.tres" id="m27_bayonet_charge"]
 [ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="m27_railshot"]
 [ext_resource type="Resource" path="res://data/moves/metal/tripwire.tres" id="m27_tripwire"]
-[ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="m27_coup_de_grace"]
+[ext_resource type="Resource" path="res://data/values/tartaruga_cyborg.tres" id="values"]
+
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/body/backlash.tres" id="a_backlash"]
+[ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="a_feast"]
+[ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="n7_rend"]
+[ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="n7_tail"]
+[ext_resource type="Resource" path="res://data/passives/pesca_a_strascico.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/provocatore.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/ne_vado_ghiotto.tres" id="passive_3"]
+
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -36,6 +45,11 @@ type = ExtResource("5")
 [sub_resource type="Resource" id="body_part_3"]
 script = ExtResource("m1_2")
 part = 2
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_4"]
+script = ExtResource("m1_2")
+part = 3
 type = ExtResource("5")
 
 [sub_resource type="Resource" id="signature_1"]
@@ -68,6 +82,18 @@ script = ExtResource("m1_1")
 move = ExtResource("m3_can_opener")
 planned_name = "Can Opener"
 
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("m1_1")
+move = ExtResource("a_backlash")
+planned_name = "Backlash"
+level = 4
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("m1_1")
+move = ExtResource("a_feast")
+planned_name = "Feast"
+level = 8
+
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
 move = ExtResource("m1_3")
@@ -82,8 +108,8 @@ level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
-move = ExtResource("m27_bayonet_charge")
-planned_name = "Bayonet Charge"
+move = ExtResource("n7_rend")
+planned_name = "Rend"
 level = 9
 
 [sub_resource type="Resource" id="level_4"]
@@ -100,31 +126,6 @@ goal = 14
 goal_count = 30
 goal_text = "nemici presi dalle tagliole"
 
-[sub_resource type="Resource" id="goal_2"]
-script = ExtResource("m1_1")
-move = ExtResource("m27_coup_de_grace")
-planned_name = "Coup de Grâce"
-goal = 15
-goal_count = 50
-goal_text = "nemici all'amo morsi da Clamp Down"
-goal_techniques = Array[ExtResource("m15_1")]([ExtResource("tech_2")])
-
-[sub_resource type="Resource" id="passive_1_1"]
-script = ExtResource("3")
-display_name = "Più tagliole"
-description = "Può tenere 5 tagliole a terra invece di 3."
-effect = 13
-count = 2
-
-[sub_resource type="Resource" id="passive_1_2"]
-script = ExtResource("3")
-display_name = "Guscio a punte"
-description = "I nemici che la toccano prendono danno."
-effect = 14
-damage = 4.0
-interval = 0.5
-radius = 0.9
-
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 face_rect = Rect2(0, 80, 132, 122)
@@ -134,23 +135,8 @@ rig = "res://data/rig/tartaruga_1.tres"
 sprite_size = 1.1
 saddle_point = Vector2(0.55, 0.42)
 behavior = 7
-passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1"), SubResource("signature_2")])
-body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
-
-[sub_resource type="Resource" id="passive_2_1"]
-script = ExtResource("3")
-display_name = "Esca nelle tagliole"
-description = "Ogni tagliola a terra attira un poco i nemici vicini, come una piccola esca."
-effect = 39
-radius = 3.0
-
-[sub_resource type="Resource" id="passive_2_2"]
-script = ExtResource("3")
-display_name = "Tagliola ampia"
-description = "Quando una tagliola scatta, afferra tutti i nemici in una zona attorno, non uno solo."
-effect = 40
-radius = 2.2
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -161,27 +147,10 @@ rig = "res://data/rig/tartaruga_2.tres"
 sprite_size = 1.6
 saddle_point = Vector2(0.53, 0.5)
 behavior = 7
-passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([])
-body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])
 evolution = 1
 evolution_level = 5
-
-[sub_resource type="Resource" id="passive_3_1"]
-script = ExtResource("3")
-display_name = "Panico"
-description = "I nemici terrorizzati prendono il 40% di danno in più da tutta la squadra."
-effect = 41
-bonus = 0.4
-
-[sub_resource type="Resource" id="passive_3_2"]
-script = ExtResource("3")
-display_name = "Pestone finale"
-description = "Quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo i nemici attorno."
-works_from_stage = 3
-effect = 42
-radius = 3.0
-stun_seconds = 1.2
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -192,14 +161,20 @@ rig = "res://data/rig/tartaruga_3.tres"
 sprite_size = 2.2
 saddle_point = Vector2(0.52, 0.42)
 behavior = 11
-passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([])
-body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3"), SubResource("body_part_4")])
 evolution = 1
 evolution_level = 12
 
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("m1_1")
+planned_name = "Tail Sweep"
+stage = 2
+move = ExtResource("n7_tail")
+
 [resource]
 script = ExtResource("1")
+values = ExtResource("values")
 display_name = "Ferruga"
 role = "Esca e morso"
 pitch = "morde largo davanti a sé e, da grande, attira i nemici lontano da te."
@@ -234,6 +209,10 @@ growth_main_a = 0
 growth_main_b = 3
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
-goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_5"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
+stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1")])
+common_moves = ExtResource("common")
 bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

@@ -35,6 +35,6 @@ weight = 1
 role = 0
 opening = ExtResource("opening")
 text = "Il prossimo attacco va su chi la usa, che prende metà danno. Se resta in piedi, il miele cura tutti."
-note = "lo attira: metà danno; se resta in piedi cura tutti"
+note = "lo attira: −{guard}% di danno; se resta in piedi cura tutti"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

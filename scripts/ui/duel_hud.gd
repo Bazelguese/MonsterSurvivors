@@ -61,6 +61,8 @@ const ORDER_POPUP: Vector2 = Vector2(0.4, 0.16)
 const GIVEN_POPUP: Vector2 = Vector2(0.4, 0.25)
 ## Cosa ha cambiato un cimelio, sotto ancora e lontano dagli occhi del boss.
 const RELIC_POPUP: Vector2 = Vector2(0.3, 0.34)
+## Dove si legge che una passiva ha cambiato qualcosa: sotto ai cimeli.
+const PASSIVE_POPUP: Vector2 = Vector2(0.3, 0.43)
 const BOSS_POPUP_TOP: float = 0.26
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
@@ -142,6 +144,7 @@ func _ready() -> void:
 	_add_part("fan", tail.fan)
 	_add_part("roster", DuelRoster.new())
 	_add_part("squad", DuelSquadStrip.new())
+	_add_part("bench", DuelBenchStrip.new())
 	_add_part("meters", DuelMeters.new())
 	var banner: DuelBanner = DuelBanner.new()
 	_add_part("banner", banner)
@@ -352,7 +355,9 @@ func _step_back() -> void:
 	if state.targeting and state.is_choosing():
 		target_chosen.emit(state.names.size() - 1)
 	elif state.picks_what():
-		if not state.helping:
+		if state.asks_who_enters():
+			action_chosen.emit(state.names.size() - 1)
+		elif not state.helping:
 			_set_overview(true)
 	else:
 		exit_requested.emit()
@@ -500,6 +505,8 @@ func on_choice_marks_offered(roles: PackedInt32Array, closes: PackedByteArray) -
 func on_support_targets_offered(_fighter_index: int, choice: int, names: PackedStringArray, usable: PackedByteArray) -> void:
 	state.asking = state.names[choice] if choice < state.names.size() else ""
 	state.asking_row = choice
+	if state.ordering and choice < state.order_rows.size() and state.order_rows[choice].entrant >= 0:
+		state.asking = state.bench[state.order_rows[choice].entrant].title()
 	state.targeting = true
 	state.names = names
 	state.affordable = usable
@@ -556,7 +563,7 @@ func on_orders_offered(rows: Array[DuelOrders.Row]) -> void:
 ## Da collegare al segnale order_given del duello: il domatore parla.
 func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> void:
 	_struck = false
-	state.order_done = true
+	state.order_done = state.order_done or order.kind != DuelOrderData.Kind.PROTECT
 	_add_popup("%s!" % order.display_name.to_upper(), ALL_OUT_COLOR, ORDER_POPUP, 58, On.NOBODY)
 	_rescuing = order.kind == DuelOrderData.Kind.RESCUE
 	for row: DuelOrders.Row in state.order_rows:
@@ -566,9 +573,38 @@ func on_order_given(order: DuelOrderData, _target: int, _element: TypeData) -> v
 	_hide_choice()
 
 
+## Da collegare al segnale bench_changed del duello.
+func on_bench_changed(seats: Array[DuelBench.Seat]) -> void:
+	state.bench = seats
+	_changed()
+
+
+## Da collegare al segnale fighter_swapped del duello: la casella è di un altro. La sua
+## vita e le sue tacche arrivano subito dopo.
+func on_fighter_swapped(slot: int, comer: DuelFighter, stage: int) -> void:
+	for about: Dictionary in [state.life, state.knocked, state.shielded, state.dug, state.lines, state.cheers]:
+		about.erase(slot)
+	state.soaks.erase(slot + 1)
+	state.stages[slot] = stage
+	_add_popup("%s!" % comer.monster.name_at(stage - 1).to_upper(), state.fighter_color(slot), GIVEN_POPUP, 48, On.NOBODY)
+	_changed()
+
+
 ## Da collegare al segnale relic_worked del duello: un cimelio ha cambiato qualcosa.
 func on_relic_worked(relic: RelicData, text: String) -> void:
 	_add_popup("%s: %s" % [relic.display_name, text], relic.color.lightened(0.2), RELIC_POPUP, 38, On.NOBODY)
+
+
+## Da collegare al segnale passive_worked del duello: una passiva ha cambiato qualcosa.
+func on_passive_worked(fighter: int, passive: PassiveData, text: String) -> void:
+	if passive != null:
+		_add_popup("%s: %s" % [passive.display_name, text], state.fighter_color(fighter).lightened(0.2), PASSIVE_POPUP, 34, On.NOBODY)
+
+
+## Da collegare al segnale passive_tags_changed del duello.
+func on_passive_tags_changed(tags: Dictionary[int, String]) -> void:
+	state.passive_tags = tags
+	_changed()
 
 
 ## Da collegare al segnale order_active_changed del duello.
@@ -683,6 +719,17 @@ func on_soak_changed(target: int, amount: int) -> void:
 		_add_popup("SCUDO %d" % amount, SHIELD_COLOR, _tamer_popup if target == 0 else _target_popup, 44, On.TAMER if target == 0 else On.TARGET)
 	state.soaks[target] = amount
 	_changed()
+
+
+## Da collegare al segnale cheer_changed del duello: la prossima mossa farà di più.
+func on_cheer_changed(fighter: int, bonus: float) -> void:
+	state.cheers[fighter] = bonus
+	_changed()
+
+
+## Da collegare al segnale trap_told del duello: una trappola che non ferisce è scattata.
+func on_trap_told(text: String) -> void:
+	_add_lone_popup(text, WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET, 36)
 
 
 ## Da collegare al segnale fighter_paid del duello: il prezzo di chi interviene.
@@ -878,6 +925,12 @@ func on_stagger_changed(hits: int, maximum: int) -> void:
 	_changed()
 
 
+## Da collegare al segnale stagger_part_changed del duello.
+func on_stagger_part_changed(part: float) -> void:
+	state.stagger_part = part
+	_changed()
+
+
 func on_boss_downed(down: bool) -> void:
 	state.down = down
 	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.
@@ -891,6 +944,18 @@ func on_boss_downed(down: bool) -> void:
 
 func on_mark_changed(element: TypeData) -> void:
 	state.mark = element
+	_changed()
+
+
+## Da collegare al segnale second_mark_changed del duello.
+func on_second_mark_changed(element: TypeData) -> void:
+	state.second_mark = element
+	_changed()
+
+
+## Da collegare al segnale mark_depth_changed del duello.
+func on_mark_depth_changed(uses: int) -> void:
+	state.mark_depth = uses
 	_changed()
 
 

@@ -36,6 +36,12 @@ extends Resource
 @export var shadow_height: float = 1.0
 ## Altezza minima (unità) a cui si disegnano le cose che volano: un filo sopra il terreno.
 @export var floor_height: float = 0.0
+## Un colpo molto più largo che lungo (un cono aperto dalla statistica Area) non
+## ingrandisce ciò che vola o sta in piedi oltre queste volte la sua lunghezza.
+@export var tallest_per_length: float = 1.5
+## Quanto si ingrandiscono al massimo i disegni in piedi di un'area che resta
+## (le lingue di fuoco): se è più larga si spargono, non diventano giganti.
+@export var lasting_body_max: float = 1.4
 
 @export_group("Raffica")
 ## Durante la carica di un colpo della raffica il gioco è fermo e gli effetti

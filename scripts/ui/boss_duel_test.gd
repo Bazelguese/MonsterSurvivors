@@ -31,10 +31,15 @@ const BOT_THINK_SECONDS: float = 1.1
 
 ## Dove sta il comando che cambia boss.
 const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
+const NEXT_SQUAD_AT: Vector2 = Vector2(46.0, 152.0)
+const NEXT_PASSIVE_AT: Vector2 = Vector2(46.0, 204.0)
+const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 
 @export var squad: DuelSetup
 ## La squadra con cui si gioca: mosse che si aprono fra loro, per le tre classi.
 @export var class_squad: DuelSetup
+## La stessa squadra con le mosse comuni: col tasto M si passa dall'una all'altra.
+@export var common_squad: DuelSetup
 ## I controlli usano "squad", che ha solo mosse da un colpo, così i loro numeri
 ## restano fermi, e questa, con tutte le famiglie di mosse.
 @export var play_squad: DuelSetup
@@ -43,6 +48,10 @@ const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
 ## La scena a cui si torna con Esc.
 @export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
 
+## Si gioca con la squadra delle mosse comuni (tasto M): resta fra un duello e l'altro.
+static var _with_commons: bool = false
+## Quale delle tre passive hanno i mostri: resta anche ricominciando.
+static var _which_passive: int = 0
 var _duel: DuelSystem
 var _hud: DuelHud
 ## Quante volte l'interfaccia ha chiesto di ricominciare.
@@ -114,7 +123,8 @@ func _ready() -> void:
 	# Con la classe scelta nella schermata della squadra (null = quella di riserva), e
 	# tanti mostri quanti ne porta in campo.
 	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
-	var played: DuelSetup = (class_squad if class_squad != null else squad).for_class(tamer)
+	var chosen: DuelSetup = common_squad if _with_commons and common_squad != null else class_squad
+	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).with_passives(_which_passive).grown(_duel.config.wide_stats)
 	played.tamer_look = DuelGate.practice_look
 	_duel.start(played)
 
@@ -133,6 +143,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _check_mode and event.is_action_pressed(&"hud_details"):
 		get_viewport().set_input_as_handled()
 		change_boss()
+	elif not _check_mode and event.is_action_pressed(&"open_map_view") and common_squad != null:
+		get_viewport().set_input_as_handled()
+		change_squad()
+	elif not _check_mode and event.is_action_pressed(&"open_trials"):
+		get_viewport().set_input_as_handled()
+		change_passives()
+
+
+## Il duello ricomincia con la passiva dopo di ogni mostro: prima, seconda, nascosta.
+func change_passives() -> void:
+	_which_passive = (_which_passive + 1) % PASSIVE_NAMES.size()
+	get_tree().reload_current_scene()
+
+
+## Il duello ricomincia con l'altra squadra di prova.
+func change_squad() -> void:
+	_with_commons = not _with_commons
+	get_tree().reload_current_scene()
 
 
 ## Il duello ricomincia contro il boss dopo; lo ricorda anche chi torna qui dal gioco.
@@ -169,6 +197,19 @@ func _show_next_boss() -> void:
 	next.position = NEXT_BOSS_AT
 	next.pressed.connect(change_boss)
 	layer.add_child(next)
+	if common_squad != null:
+		var other: ChoiceMini = ChoiceMini.new()
+		other.name = "NextSquad"
+		other.setup("M", "Squadra di sempre" if _with_commons else "Squadra con le mosse comuni")
+		other.position = NEXT_SQUAD_AT
+		other.pressed.connect(change_squad)
+		layer.add_child(other)
+	var passive: ChoiceMini = ChoiceMini.new()
+	passive.name = "NextPassive"
+	passive.setup("P", "Passiva: %s (poi %s)" % [PASSIVE_NAMES[_which_passive], PASSIVE_NAMES[(_which_passive + 1) % PASSIVE_NAMES.size()]])
+	passive.position = NEXT_PASSIVE_AT
+	passive.pressed.connect(change_passives)
+	layer.add_child(passive)
 
 
 func _on_exit_requested() -> void:
@@ -1379,7 +1420,8 @@ func _check_direction() -> void:
 			var before: int = effects.active_count() + volumes.active_count()
 			stage.call("show_move", f, c)
 			await get_tree().process_frame
-			if effects.active_count() + volumes.active_count() <= before:
+			# Downpour parte dal suo colpo sul boss: la nuvola della partita la mostra il combattimento.
+			if effects.active_count() + volumes.active_count() <= before and move.duel.hit_sheet == null:
 				silent.append(move.display_name)
 			await get_tree().create_timer(0.05).timeout
 	_check(silent.is_empty(), "regia: ogni mossa della squadra fa partire un disegno (senza: %s)" % [silent])

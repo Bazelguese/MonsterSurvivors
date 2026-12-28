@@ -297,7 +297,7 @@ func _check_monster_cards() -> void:
 	var linked: CardData = _offer(_card("mossa_nuova"), SCINTILLO)
 	_progression.links_config = null
 	var notes: String = TechniqueInfo.notes(linked.technique)
-	_check(linked.facts.duel == notes and notes.begins_with(linked.technique.character.display_name + " · ") and linked.description.ends_with(notes) and not linked.facts.sentence.contains(linked.technique.character.text), "mossa nuova coi colpi legati: il carattere sopra la frase del duello (\"%s\")" % linked.facts.duel)
+	_check(linked.facts.duel == notes and notes.begins_with("%s · %s · " % [TechniqueInfo.trains_line(linked.technique), linked.technique.character.display_name]) and linked.description.ends_with(notes) and not linked.facts.sentence.contains(linked.technique.character.text), "mossa nuova coi colpi legati: il carattere sopra la frase del duello (\"%s\")" % linked.facts.duel)
 
 
 # Apre il level-up col tasto di debug e aspetta le carte.

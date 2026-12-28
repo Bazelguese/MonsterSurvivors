@@ -649,6 +649,10 @@ func _allowed_new_moves(slot: int) -> Array[TechniqueData]:
 	for entry: MoveEntry in data.level_moves:
 		if entry != null and entry.move != null:
 			all.append(entry.move)
+	# Le comuni: Assalto e Stuzzica dall'inizio, le altre dal loro livello.
+	for entry: MoveEntry in data.common_moves.entries:
+		if entry.level <= _levels[slot]:
+			all.append(entry.move)
 	for move: TechniqueData in all:
 		if not list.has(move) and not _squad.moves_of(slot).has(move) and not data.is_signature(move):
 			list.append(move)

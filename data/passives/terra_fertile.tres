@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Terra fertile"
+description = "I suoi rovi prendono l'elemento di chi li colpisce, e lasciano il suo segno."
+duel_text = "i suoi rovi segnano il boss con l'elemento dell'ultimo compagno che ha agito."
+effect = 14

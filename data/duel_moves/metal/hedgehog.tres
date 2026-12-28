@@ -11,7 +11,6 @@ script = ExtResource("3")
 kind = 6
 amount = 25.0
 damage = 10.0
-tick_state = 7
 
 [sub_resource type="Resource" id="iv_part_1"]
 script = ExtResource("iv_p")
@@ -34,7 +33,7 @@ script = ExtResource("1")
 weight = 2
 role = 0
 opening = ExtResource("opening")
-text = "Una barriera di punte: ogni colpo che assorbe ferisce il boss e gli rompe l'armatura."
-note = "barriera da 25 · ogni colpo assorbito: {a}"
+text = "Una barriera di punte: ogni colpo che assorbe ferisce il boss."
+note = "barriera da {wall} · ogni colpo assorbito: {a}"
 effects = Array[ExtResource("3")]([SubResource("effect_1")])
 intervention = SubResource("iv")

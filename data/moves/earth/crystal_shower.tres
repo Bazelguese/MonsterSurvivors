@@ -4,9 +4,9 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
-[ext_resource type="Resource" path="res://data/vfx/crystal_hit.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/earth/crystal_shower.tres" id="duel_version"]
 [ext_resource type="Resource" path="res://data/characters/anchor.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/crystal_drop.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_crystal_shower_finale_0"]
 script = ExtResource("alt_change")
@@ -31,6 +31,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("own_crystal_shower_fina
 
 [resource]
 script = ExtResource("1")
+trains = 1
 display_name = "Crystal Shower"
 type = ExtResource("2")
 cooldown = 12.0
@@ -48,5 +49,9 @@ damage = 3.0
 duration = 1.2
 hits = 24
 hit_radius = 0.7
+lodge_damage = 6.0
+lodge_max = 4
+lodge_seconds = 10.0
+leaves_element_state = false
 duel = ExtResource("duel_version")
 character = ExtResource("character")

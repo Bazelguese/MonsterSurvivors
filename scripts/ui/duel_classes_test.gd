@@ -331,7 +331,7 @@ func _check_boss_turn() -> void:
 			_class_duel(tamer, [_fighter(TALPA, 1, [path]), _fighter(LEMURE)])
 			_duel._end_player_turn()
 			var effect: DuelMoveEffect
-			for part: DuelInterventionPart in (load("res://data/moves/%s.tres" % path) as TechniqueData).duel.intervention.parts:
+			for part: DuelInterventionPart in DuelHelpSamples.move(path).duel.intervention.parts:
 				effect = part.effect if part.effect != null else effect
 			_duel._moves.place_from(effect, 0, 1, 0, 1.0)
 			powers.append((_duel._moves.placed.back() as DuelMoves.Placed).power)

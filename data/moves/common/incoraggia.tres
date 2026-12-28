@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/no_element.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/common/incoraggia.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/incoraggia.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"renews_on_kill"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"incoraggia_renew"
+family = 1
+short_name = "riparte a ogni nemico finito"
+text = "Se il compagno finisce un nemico, la durata riparte."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
+
+[resource]
+script = ExtResource("1")
+trains = 8
+display_name = "Incoraggia"
+type = ExtResource("2")
+move_kind = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_mark = false
+leaves_element_state = false
+shape = 3
+ally_target = 1
+cooldown = 12.0
+duration = 6.0
+boost_stat = 0
+boost_multiplier = 1.4
+effect = 21
+duel = ExtResource("duel_version")
+character = ExtResource("character")

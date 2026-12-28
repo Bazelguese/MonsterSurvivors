@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/pit_snap.tres" id="trigger"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 2
+weakens = 0.4
+one_each = true
+falls_on_shove = true
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+opening = ExtResource("opening")
+act = 5
+text = "Una trappola: il boss ci cade quando attacca, e quell'attacco è più debole. Con Spallata ci cade subito."
+note = "al prossimo attacco: −{cut}% · con Spallata ci cade subito"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+trigger_sheet = ExtResource("trigger")

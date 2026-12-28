@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/riparo3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/riparo3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.3
+light_strength = 0.4
+light_reach = 1.6900000000000002
+light_delay = 0.16
+light_seconds = 0.3
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(-0.7475, 0.938, 0.5605, -1.109, 1.378, -0.1261, -0.8204, 0.5547, 0.5132, -0.8807, 1.18, -0.4667, -0.4602, 1.418, -0.6844, 0.6328, 1.269, -0.6201, 1.016, 1.181, 0.322, -0.6515, 0.4993, -0.6115, -1.027, 0.378, 0.3059, 0.1188, 1.032, 0.7458, 1.065, 0.6873, 0.2408, 0.1239, 1.007, -0.7454)
+velocities = PackedVector3Array(-2.202, 3.449, 1.868, -3.891, 1.28, -0.4205, -3.172, 3.573, 1.711, -2.609, 4.206, -1.556, -1.099, 1.032, -2.281, 1.97, 3.741, -2.067, 4.069, 3.725, 1.073, -1.422, 2.444, -2.038, -3.355, 0.6925, 1.02, 0.314, 4.008, 2.486, 3.652, 4.217, 0.8025, 0.3227, 4.205, -2.485)
+lives = PackedFloat32Array(0.1885, 0.1535, 0.1786, 0.1455, 0.1609, 0.2066, 0.1506, 0.1876, 0.2246, 0.2064, 0.122, 0.1933)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

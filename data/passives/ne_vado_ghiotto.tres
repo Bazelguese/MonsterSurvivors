@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ne vado ghiotto"
+description = "L'attacco di un élite a cui resiste non le fa niente, e una sua mossa è subito pronta."
+duel_text = "un attacco a cui resiste non le fa niente e ti ridà Focus, anche se si mette in mezzo."
+effect = 21
+duel_amount = 15.0

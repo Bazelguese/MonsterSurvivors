@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Provocatore"
+description = "Dopo una sua mossa élite e guardiani attaccano lei per un po'."
+duel_text = "se è l'ultima ad agire, il primo attacco del boss è su di lei."
+effect = 20
+seconds = 8.0
