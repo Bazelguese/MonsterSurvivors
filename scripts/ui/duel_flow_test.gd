@@ -10,6 +10,7 @@ extends Node3D
 ##   --plan=3:4,2:4  mostro:tasto di ogni azione (contano da 1; vuoto = sceglie il bot)
 ##   --seed=N        un altro caso (i colpi del boss)
 ##   --class=X       cacciatore, specialista o stratega
+##   --hud-stays     la schermata non se ne va durante gli attacchi
 ##   --tell          scrive i momenti in cui corre oltre i limiti
 ##   --quit-at-end   si chiude alla fine
 
@@ -31,6 +32,7 @@ var _spins: PackedFloat32Array = PackedFloat32Array()
 var _worst: Dictionary = {}
 var _clock: float = 0.0
 var _cuts: int = 0
+var _away: bool = false
 @onready var _duel: DuelSystem = $BossDuel/DuelSystem
 @onready var _stage: DuelStage = $BossDuel/DuelStage
 
@@ -80,6 +82,8 @@ func _ready() -> void:
 			_quits = true
 		elif arg.begins_with("--turns="):
 			_turns = int(arg.trim_prefix("--turns="))
+		elif arg == "--hud-stays":
+			(load("res://data/config/duel_hud.tres") as DuelHudConfig).goes_away = false
 		elif arg.begins_with("--seed="):
 			seed(int(arg.trim_prefix("--seed=")))
 		elif arg.begins_with("--class="):
@@ -106,6 +110,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	# Quando la schermata se ne va e torna: per tagliare i filmati.
+	var hud: DuelHud = $BossDuel/Ui/DuelHud
+	if hud.state != null and hud.state.away != _away:
+		_away = hud.state.away
+		print("%s %d" % ["VIA" if _away else "TORNA", Engine.get_process_frames()])
 	if _ends_in >= 0.0:
 		_ends_in -= delta
 		if _ends_in < 0.0:
