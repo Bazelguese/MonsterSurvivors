@@ -6849,3 +6849,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La catena in anteprima è un esempio attorno al mostro: chi colpirà davvero lo sa solo l'orda.
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
+
+## 2026-12-28 — La conferma della tana nel luogo vero (BOZZA, da approvare)
+
+- "Chi ti segue?" negli habitat e il guardaroba sono nel ramo principale (PR 217).
+- Bozza filmata nella brughiera vera (17 secondi; `docs/bozze/interfaccia/25_luoghi/18_tana_entra.jpg`, `19_tana_non_ancora.jpg`, sorgenti in `sorgenti/tana/`): premuto E la telecamera scende alle spalle del domatore. Guardando "Entra adesso" si ha davanti la tana, con l'orda e gli occhi rossi, e in alto quello che si sa del boss; con "Non ancora" gli gira attorno: il suo volto, la luna, la brughiera, e in alto quello che resta da prendere là fuori. I numeri mostrano quanto cresce il boss aspettando (2250 › 3000). Scelto "Entra", la telecamera passa oltre e parte la scena d'ingresso.
+- Proposte di Claude: le due strade sono due inquadrature; il boss non si vede mai nella tana, solo il suo volto nel riquadro (deciso da Davide il 2026-12-27: compare solo nella scena d'ingresso); la luna sta dove sta nella scena d'ingresso; l'erba si apre davanti alla telecamera.
+- Da fare costruendola: le tre tane e il Bosco (la telecamera non deve entrare in un masso né dietro un tronco), 2, 3 e 4 mostri, il segno del Seme testardo, chi è in sella, il ritorno a "Non ancora". Nel gioco non è cambiato niente.
+- Corretta la prova delle scelte nella partita vera (`test_choice_tour`): i mostri salgono di livello da soli mentre gira, e la loro evoluzione teneva fermo il tasto E; la prova la dava per un errore. Otto giri di fila a posto. In uno dei giri prima dell'ultima correzione il gioco era rimasto fermo dopo il premio "Mosse" senza che si capisse perché: non è più ricapitato, e adesso, se succede, la prova scrive chi lo tiene fermo.
