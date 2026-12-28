@@ -33,6 +33,8 @@ class Piece:
 
 ## Il centro di un'onda che non sta attorno al mostro (un acino); INF = sta attorno a lui.
 var fixed_at: Vector2 = Vector2.INF
+## Quanto il centro di un'onda è spostato dal mostro.
+var beside: Vector2 = Vector2.ZERO
 ## Dove si è dopo l'ultimo go: il punto, il raggio dell'onda (0 = non lo è), il giro, il pezzo.
 var now_at: Vector2 = Vector2.ZERO
 var now_swell: float = 0.0
@@ -253,7 +255,7 @@ func _spot(k: int, gone: float, owner: Vector2) -> Vector2:
 	if _spreads:
 		if fixed_at.is_finite():
 			return fixed_at
-		return owner + (_ring_end(k) if _after_ring(k) else Vector2.ZERO)
+		return owner + (_ring_end(k) if _after_ring(k) else beside)
 	if not piece.start.is_finite():
 		piece.start = _spot(k - 1, _pieces[k - 1].length, owner)
 	if piece.kind == Leg.OUT:

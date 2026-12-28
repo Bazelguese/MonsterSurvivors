@@ -6,13 +6,33 @@ extends Resource
 @export_group("Nell'orda")
 ## Quanti colpi al posto di uno.
 @export var copies: int = 1
+## Quando è a caso, fino a quanti (0 = sempre copies).
+@export var copies_most: int = 0
+## Ventaglio: quanto è aperto, in gradi. Picciolo: quanto fa a chi ci passa in mezzo, in parti del colpo.
+@export var fan: float = 0.0
+@export var tie_share: float = 0.0
+## Quante volte un fantasma lo ripete, e quanti compagni attaccano con lui.
+@export var ghosts: int = 0
+@export var mates: int = 0
 ## Larghezza, velocità, danno del colpo, e tempo fra un attacco e l'altro (1 = come sempre).
 @export var size: float = 1.0
 @export var pace: float = 1.0
 @export var damage: float = 1.0
 @export var interval: float = 1.0
-## Giri dell'orbita, o andate e ritorni.
+## Quanto cresce, al massimo, aspettando fra un colpo e l'altro (1.5 = +150%).
+@export var wait_growth: float = 0.0
+## Di quanto si accorcia l'attesa a ogni attacco di fila, e fin dove (0 = no).
+@export var rush_step: float = 0.0
+@export var rush_least: float = 1.0
+## Quanto cresce a ogni nemico toccato, e fino a quante volte.
+@export var touch_growth: float = 0.0
+@export var touch_most: float = 1.0
+## Giri dell'orbita o della spirale, andate e ritorni, rimbalzi, sparizioni, volte che si rimette in guardia.
 @export var rounds: int = 0
+## Insegue: gradi al secondo. Quanto va più lontano. In guardia: quanti insieme.
+@export var turn_speed: float = 0.0
+@export var reach: float = 1.0
+@export var guards: int = 0
 ## In quanti acini si divide.
 @export var pips: int = 0
 ## Quanto è forte lo stato che lascia (1 = quello del suo elemento).
@@ -26,3 +46,5 @@ extends Resource
 @export var duel_amount: float = 0.0
 @export var duel_turns: int = 0
 @export var duel_count: int = 0
+## Quante volte si tirano le percentuali degli altri suoi frutti.
+@export var duel_rolls: int = 1

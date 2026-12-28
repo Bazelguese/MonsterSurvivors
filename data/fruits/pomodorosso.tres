@@ -20,6 +20,7 @@ display_name = "Pomodorosso"
 horde_text = "bruciano"
 duel_text = "25% di bruciatura"
 part = 4
+page = 4
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 state = ExtResource("3")

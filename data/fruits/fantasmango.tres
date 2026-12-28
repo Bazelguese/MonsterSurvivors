@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+ghosts = 1
+duel_amount = 8.0
+duel_turns = 2
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+ghosts = 2
+duel_amount = 12.0
+duel_turns = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Fantasmango"
+horde_text = "sono ripetuti da un fantasma"
+duel_text = "ogni due attacchi un fantasma: 8 a fine giro, per 2 giri"
+part = 0
+page = 0
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+duel = 12

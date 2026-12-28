@@ -19,6 +19,7 @@ display_name = "Orbitangerino"
 horde_text = "girano attorno al mostro"
 duel_text = "fino al giro dopo il boss che lo colpisce perde 8"
 part = 2
+page = 2
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 road = 2

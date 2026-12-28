@@ -19,6 +19,7 @@ display_name = "Boomerancia"
 horde_text = "arrivano in fondo e tornano indietro"
 duel_text = "il giro dopo torna, a metà danno"
 part = 2
+page = 2
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 road = 1

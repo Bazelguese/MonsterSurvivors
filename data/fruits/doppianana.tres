@@ -19,6 +19,7 @@ display_name = "Doppianana"
 horde_text = "sono due, uno accanto all'altro"
 duel_text = "+5 danni"
 part = 0
+page = 0
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 duel = 1

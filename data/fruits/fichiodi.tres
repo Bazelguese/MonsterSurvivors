@@ -19,6 +19,7 @@ display_name = "Fichiodi"
 horde_text = "lasciano chiodi dove finiscono"
 duel_text = "il primo attacco del boss gli costa 10"
 part = 5
+page = 5
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 duel = 7

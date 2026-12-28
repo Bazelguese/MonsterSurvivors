@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FruitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+rounds = 1
+turn_speed = 240.0
+duel_amount = 5.0
+
+[sub_resource type="Resource" id="ripe"]
+script = ExtResource("2")
+rounds = 1
+turn_speed = 540.0
+reach = 2.0
+duel_amount = 8.0
+
+[resource]
+script = ExtResource("1")
+display_name = "Pesca grossa"
+horde_text = "inseguono i nemici, tirati da una lenza"
+duel_text = "+5 Focus"
+part = 2
+page = 2
+normal = SubResource("normal")
+ripe = SubResource("ripe")
+road = 3
+duel = 18

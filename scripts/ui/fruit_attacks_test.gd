@@ -88,7 +88,7 @@ func _wants(group: String) -> bool:
 # --- I conti ------------------------------------------------------------------
 
 func _test_ricetta() -> void:
-	_check(CONFIG.fruits.size() == 8 and CONFIG.fruits.all(func(fruit: FruitData) -> bool: return fruit.display_name != "" and fruit.horde_text != "" and fruit.duel_text != "" and fruit.normal != null and fruit.ripe != null), "otto frutti, ognuno coi suoi due effetti e i numeri da maturo", CONFIG.fruits.size())
+	_check(CONFIG.fruits.size() >= 8 and CONFIG.fruits.all(func(fruit: FruitData) -> bool: return fruit.display_name != "" and fruit.horde_text != "" and fruit.duel_text != "" and fruit.normal != null and fruit.ripe != null), "ogni frutto coi suoi due effetti e i numeri da maturo", CONFIG.fruits.size())
 	_same(_recipe([]).copies, 1, "senza frutti: un colpo")
 	_check(not _recipe([]).in_flight() and not _recipe([], JELLY_SHOT).in_flight() and _recipe([], BIRD_SHOT).in_flight(), "senza frutti furetto e medusa colpiscono sul posto, il colibrì vola già")
 	_same(_recipe(["doppianana"]).copies, 2, "Doppianana: due colpi")
@@ -652,10 +652,31 @@ func _test_pannello() -> void:
 	await _key(KEY_1)
 	_check(panel.said().contains("già"), "la terza no, e dice perché", panel.said())
 	await _key(KEY_E)
-	await _key(KEY_3)
-	await _key(KEY_6)
-	await _key(KEY_7)
-	_check(_squad._fruits.recipe(JELLY).roads.size() == 1 and _squad._fruits.recipe(JELLY).nail_share == 0.0 and panel.said() == FruitPanel.FULL, "E passa al secondo; a posti pieni lo dice", panel.said())
+	await _key(KEY_Q)
+	await _key(KEY_Q)
+	await _key(KEY_1)
+	_check(_squad._fruits.recipe(JELLY).roads.size() == 1, "E passa al secondo, Q volta pagina: alla terza 1 è Boomerancia", panel.said())
+	await _key(KEY_8)
+	_check(_squad._fruits._eaten[JELLY].size() == 1, "un tasto senza frutto non fa niente", _squad._fruits._eaten[JELLY].size())
+	await _key(KEY_Q)
+	await _key(KEY_1)
+	await _key(KEY_Q)
+	await _key(KEY_1)
+	_check(_squad._fruits.recipe(JELLY).pips == 3 and _squad._fruits.recipe(JELLY).states.is_empty() and panel.said() == FruitPanel.FULL, "a posti pieni lo dice", panel.said())
+	for n: int in panel.page_count() - 4:
+		await _key(KEY_Q)
+	_check(panel.shown()[0] == _fruit("doppianana"), "dopo l'ultima pagina torna la prima", panel.shown()[0].display_name)
+	var pages: Dictionary[int, int] = {}
+	for fruit: FruitData in CONFIG.fruits:
+		pages[fruit.page] = pages.get(fruit.page, 0) + 1
+	_check(pages.size() == panel.page_count() and pages.values().max() <= 9 and pages.size() <= FruitPanel.PAGES.size(), "ogni frutto sta in una pagina, al più nove per pagina", pages)
+	var widest: float = 0.0
+	for fruit: FruitData in CONFIG.fruits:
+		var over: float = maxf(ElectricUi.body_font().get_string_size(fruit.horde_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.PLAY_COLUMN - 230.0), ElectricUi.body_font().get_string_size(fruit.duel_text, 0, -1, FruitPanel.TEXT).x - (FruitPanel.DUEL_COLUMN - 230.0))
+		if over > 0.0:
+			print("troppo lunga di %d: %s" % [over, fruit.display_name])
+		widest = maxf(widest, over)
+	_check(widest <= 0.0, "le frasi stanno nella loro colonna", widest)
 	await _photo("pannello")
 	_health.set_process(true)
 	out.charge = out.config.charge_max

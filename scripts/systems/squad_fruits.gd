@@ -11,7 +11,8 @@ class Late:
 	var monster: int = -1
 	var left: float = 0.0
 	var shape: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
-	## Fin dove arriva, contato dal mostro (zero = attorno a lui).
+	## Da dove parte, contato dal mostro, e fin dove arriva da lì (zero = un cerchio).
+	var start: Vector2 = Vector2.ZERO
 	var far: Vector2 = Vector2.ZERO
 	var size: float = 0.0
 	var attack: AttackInfo
@@ -25,6 +26,8 @@ class Held:
 	## Da quanto nessuno lo tiene acceso.
 	var idle: float = 0.0
 	var lit: bool = false
+	## Come stanno i raggi: si ritira solo quando lo scatto conta come un attacco.
+	var copies: Array[FruitRecipe.Copy] = []
 
 
 var _squad: Squad
@@ -133,28 +136,39 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 		return true
 	volley.whole = attack.damage
 	attack.damage *= boost
-	for k: int in made.copies:
+	# Dove colpisce ognuno: serve al picciolo.
+	var ends: PackedVector2Array = PackedVector2Array()
+	for k: int in volley.copies.size():
+		var copy: FruitRecipe.Copy = volley.copies[k]
 		var hit: AttackInfo = FruitShots.nth(attack, k, _squad.fruit_config.copy_elite_share)
 		if k > 0:
 			hit.damage = volley.whole
 		hit.trace = AttackInfo.Trace.new()
 		hit.trace.volley = volley
-		hit.trace.heading = volley.heading
+		hit.trace.heading = volley.heading + copy.turn
 		hit.trace.tint = made.tint(k)
-		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, made.copies) * made.shot.copy_gap * made.size
+		var side: Vector2 = FruitShots.sideways(volley, copy)
+		var reach: Vector2 = (b - a).rotated(copy.turn)
 		if shape == TechniqueData.Shape.LINE:
-			_squad.base_area_attack_fired.emit(shape, a + side, a + side + (b - a) * made.long, size * made.size, hit)
+			_squad.base_area_attack_fired.emit(shape, a + side, a + side + reach * made.long, size * made.size, hit)
+			ends.append(a + side + reach * made.long * 0.6)
 		elif not around and shape == TechniqueData.Shape.CIRCLE:
-			_squad.base_area_attack_fired.emit(shape, b + side, b + side, size * made.size * (wider if k == 0 else 1.0), hit)
+			_squad.base_area_attack_fired.emit(shape, a + reach + side, a + reach + side, size * made.size * (wider if k == 0 else 1.0), hit)
+			ends.append(a + reach + side)
 		else:
 			# Un'onda o un morso: gli altri partono dopo, un po' più lunghi.
-			var grown: float = made.long * pow(_squad.fruit_config.wave_growth, k)
-			var far: Vector2 = (b - a) * grown
+			var start: Vector2 = FruitShots.wave_start(volley, copy, _squad.fruit_config) if around else Vector2.from_angle(volley.heading).orthogonal() * copy.aside * made.shot.copy_gap
+			var grown: float = made.long * pow(_squad.fruit_config.wave_growth, copy.order)
+			var far: Vector2 = reach * grown
 			var broad: float = size * grown if around else maxf(size, minf(size * made.long, _squad.fruit_config.widest_cone))
-			if k == 0:
-				_squad.base_area_attack_fired.emit(shape, a, a + far, broad, hit)
+			if copy.order == 0:
+				_squad.base_area_attack_fired.emit(shape, a + start, a + start + far, broad, hit)
 			else:
-				_late.append(_wave(i, k, shape, far, broad, hit))
+				_late.append(_wave(i, copy.order, shape, start, far, broad, hit))
+			ends.append(a + start + far * 0.6)
+	for k: int in volley.copies.size():
+		if volley.copies[k].tied_to > k:
+			_squad.stem_wanted.emit(volley.bare(), ends[k], ends[volley.copies[k].tied_to])
 	attack.trace.volley = null  # l'attacco e il suo colpo si terrebbero a vicenda, in memoria
 	return true
 
@@ -179,14 +193,15 @@ func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, s
 	var attack: AttackInfo = _squad._base_attack(i, _squad.monsters[i])
 	var volley: FruitShots.Volley = _volley(i, made, attack, from, to)
 	volley.whole = attack.damage * made.shot.power
-	for k: int in made.copies:
+	for k: int in volley.copies.size():
 		# Ogni pezzo ha il suo colpo: volley.attack resta fuori, e non si tengono a vicenda in memoria.
 		var hit: AttackInfo = attack.with_damage(attack.damage) if k == 0 else FruitShots.nth(attack, k, _squad.fruit_config.copy_elite_share)
 		hit.trace = AttackInfo.Trace.new()
 		hit.trace.volley = volley
 		hit.trace.heading = volley.heading
 		hit.trace.tint = made.tint(k)
-		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, made.copies) * made.shot.copy_gap * made.size
+		# Le scie in più stanno sempre una accanto all'altra, anche quelle a ventaglio.
+		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, volley.copies.size()) * made.shot.copy_gap * made.size
 		_squad.trail_dropped.emit(from + side, to + side, width * made.size, hit, sting * made.interval, seconds)
 	return true
 
@@ -246,6 +261,9 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	var volley: FruitShots.Volley = _volley(i, made, attack, origin, target)
 	volley.whole = attack.damage
 	volley.per_second = attack.damage * made.beam_share / every * _squad._haste
+	if held.copies.is_empty() or held.count_left <= 0.0:
+		held.copies = volley.copies
+	volley.copies = held.copies
 	# Ogni tanto lo scatto vale come un attacco: carica le meccaniche, suona, e il mostro si muove.
 	if held.count_left <= 0.0:
 		held.count_left = maxf(held.count_left + every, 0.0)
@@ -295,17 +313,19 @@ func _volley(i: int, made: FruitRecipe, attack: AttackInfo, from: Vector2, to: V
 	volley.from = from
 	volley.heading = (to - from).angle() if to.is_finite() else 0.0
 	volley.owner = i
+	volley.copies = made.arrange(_squad.fruit_config.stem_lane)
 	# Un'onda è un'area: la allarga l'Area, non la Portata.
 	volley.reach = 1.0 if made.shot.spreads else _squad._stat_multiplier(i, MonsterData.Stat.REACH)
 	volley.area = _squad._stat_multiplier(i, MonsterData.Stat.AREA)
 	return volley
 
 
-func _wave(i: int, k: int, shape: TechniqueData.Shape, far: Vector2, size: float, attack: AttackInfo) -> Late:
+func _wave(i: int, k: int, shape: TechniqueData.Shape, start: Vector2, far: Vector2, size: float, attack: AttackInfo) -> Late:
 	var late: Late = Late.new()
 	late.monster = i
 	late.left = _squad.fruit_config.wave_gap_seconds * k
 	late.shape = shape
+	late.start = start
 	late.far = far
 	late.size = size
 	late.attack = attack
@@ -324,5 +344,5 @@ func advance(sim_delta: float) -> void:
 			continue
 		_late.remove_at(k)
 		if not _squad._is_out(late.monster) and not _squad._is_down(late.monster):
-			var at: Vector2 = _squad._world_positions[late.monster]
+			var at: Vector2 = _squad._world_positions[late.monster] + late.start
 			_squad.base_area_attack_fired.emit(late.shape, at, at + late.far, late.size, late.attack)

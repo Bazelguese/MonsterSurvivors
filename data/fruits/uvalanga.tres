@@ -21,6 +21,7 @@ display_name = "Uvalanga"
 horde_text = "si dividono in tre acini"
 duel_text = "tre acini sul boss: ne scoppia uno a ogni colpo di un compagno"
 part = 3
+page = 3
 normal = SubResource("normal")
 ripe = SubResource("ripe")
 duel = 5

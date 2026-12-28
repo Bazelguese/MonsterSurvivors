@@ -6,27 +6,41 @@ extends Resource
 
 ## Quale parte del colpo tocca, nell'ordine in cui si montano.
 enum Part { COUNT, BUILD, ROAD, TOUCH, STATE, AFTER, BODY }
-## BACK: va e torna. ORBIT: gira attorno al mostro.
-enum Road { NONE, BACK, ORBIT }
+## Come stanno i colpi in più: di lato (SIDE), a ventaglio (FAN), uno per lato (AROUND), a coppie
+## legate da un picciolo (TIED).
+enum Layout { SIDE, FAN, AROUND, TIED }
+## Cos'è il colpo: un raggio continuo (BEAM), una cosa che cade dal cielo (SKY), l'attacco di un
+## compagno (MATE), ogni volta un frutto a caso (SURPRISE).
+enum Body { NONE, BEAM, SKY, MATE, SURPRISE }
+## BACK: va e torna. ORBIT: gira attorno al mostro. SEEK: insegue. SPIRAL: gira e si allarga.
+## BOUNCE: rimbalza. HIDE: sparisce e riappare su un nemico. GUARD: aspetta attorno al domatore.
+enum Road { NONE, BACK, ORBIT, SEEK, SPIRAL, BOUNCE, HIDE, GUARD }
 ## DAMAGE: danni in più. FULL_LIFE: danni in più a vita piena. RETURN: torna il giro dopo.
 ## THORNS: chi lo colpisce si ferisce. PIPS: acini che scoppiano coi colpi dei compagni.
 ## STATE: lascia lo stato, a volte. TOLL: il primo attacco del boss gli costa vita.
-## POOL: una pozza sotto il boss.
-enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL }
+## POOL: una pozza sotto il boss. HITS: tanti colpi più piccoli. NTH_ROUND: enorme ogni tanti giri.
+## MATE_ADDS: un compagno ci mette del suo. GHOST: ogni due attacchi, un fantasma che colpisce a fine
+## giro. MATE_BOOST: il prossimo compagno fa di più. GAMBLE: danni in più a caso. TIRED: di più, ma
+## quel turno non interviene. STREAK: di più per ogni giro di fila. CHARGE: carica l'All-Out. FOCUS: ne
+## torna di più. DISTRACT: apre le chiusure dei compagni. STAGGER: Squilibrio. AMBUSH: di più se nel
+## giro prima non ha agito. GUARD_TAMER: il prossimo colpo sul domatore è più debole.
+enum Duel { NONE, DAMAGE, FULL_LIFE, RETURN, THORNS, PIPS, STATE, TOLL, POOL, HITS, NTH_ROUND, MATE_ADDS, GHOST, MATE_BOOST, GAMBLE, TIRED, STREAK, CHARGE, FOCUS, DISTRACT, STAGGER, AMBUSH, GUARD_TAMER }
 
 @export var display_name: String = ""
 ## "Nell'orda, i colpi ..." e "Nel duello: ...".
 @export var horde_text: String = ""
 @export var duel_text: String = ""
 @export var part: Part = Part.COUNT
+## La pagina del pannello di prova.
+@export var page: int = 0
 @export var normal: FruitNumbers
 ## Mangiato due volte.
 @export var ripe: FruitNumbers
+@export var layout: Layout = Layout.SIDE
 @export var road: Road = Road.NONE
 ## L'elemento di cui lascia lo stato.
 @export var state: TypeData
-## Il colpo diventa un raggio continuo.
-@export var beam: bool = false
+@export var body: Body = Body.NONE
 @export var duel: Duel = Duel.NONE
 
 

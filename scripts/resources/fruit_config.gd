@@ -15,6 +15,15 @@ extends Resource
 @export var wave_growth: float = 1.35
 ## Il morso più largo che c'è, in gradi.
 @export var widest_cone: float = 300.0
+@export_group("Disposizione")
+## Onde a ventaglio o una per lato: quanto lontano dal mostro nascono, e quanto più aperte.
+@export var wave_aside: float = 1.2
+@export var wave_fan: float = 3.0
+## Due colpi legati: quanti passi stanno di lato, quanto è largo il picciolo, quanto si vede sul posto.
+@export var stem_sheet: VfxSheet
+@export var stem_lane: float = 0.9
+@export var stem_width: float = 0.3
+@export var stem_seconds: float = 0.25
 @export_group("Acini")
 ## Apertura del ventaglio, in gradi, e quanta strada fanno rispetto al colpo intero.
 @export var pip_fan: float = 100.0
@@ -47,3 +56,4 @@ extends Resource
 @export var brightness: float = 1.0
 ## Altezza da terra dei colpi in piedi.
 @export var flight_height: float = 0.6
+

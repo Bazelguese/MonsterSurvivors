@@ -62,9 +62,9 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		volley.burst += beam.volley.burst
 	beam.volley = volley
 	beam.row = _shots.row_of(volley, 0)
-	while beam.hits.size() > volley.recipe.copies:
+	while beam.hits.size() > volley.copies.size():
 		beam.hits.pop_back()
-	for k: int in volley.recipe.copies:
+	for k: int in volley.copies.size():
 		var hit: AttackInfo = volley.attack if k == 0 else FruitShots.nth(volley.attack, k, _shots.config.copy_elite_share)
 		hit.trace = beam.hits[k].trace if k < beam.hits.size() else AttackInfo.Trace.new()
 		if k < beam.hits.size():
@@ -135,10 +135,26 @@ func _strike(beam: Beam) -> void:
 			_shots.shot_moved.emit(point, radius, 0.0, hit)
 		split = split or (splits and hit.trace.split)
 		hit.trace.volley = null  # se no l'attacco e il suo colpo si tengono a vicenda, in memoria
+	for pair: PackedVector2Array in _stems(beam):
+		var stem: AttackInfo = FruitShots.nth(volley.attack, 1, _shots.config.copy_elite_share)
+		stem.damage = volley.per_second * tick * volley.recipe.tie_share
+		stem.trace = AttackInfo.Trace.new()
+		stem.trace.runs = false
+		_shots.cut(pair[0], pair[1], stem)
 	volley.burst = 0.0
 	if split:
 		# Il ritardo di uno scatto si recupera, quello di chi non toccava nessuno no.
 		beam.split_left = _shots.config.beam_split_seconds + maxf(beam.split_left, -tick)
+
+
+# I piccioli fra le punte dei raggi legati: i due capi di ognuno.
+func _stems(beam: Beam) -> Array[PackedVector2Array]:
+	var made: Array[PackedVector2Array] = []
+	for k: int in mini(beam.lines.size(), beam.volley.copies.size()):
+		var tied_to: int = beam.volley.copies[k].tied_to
+		if tied_to > k and tied_to < beam.lines.size():
+			made.append(PackedVector2Array([beam.lines[k][-1], beam.lines[tied_to][-1]]))
+	return made
 
 
 # Chi è stato preso si può riprendere dopo mezzo giro o poco più, prima che il raggio ripassi.
@@ -174,11 +190,13 @@ func _trace(monster: int, beam: Beam) -> void:
 		roads.append(ShotRoad.Step.new(step.kind, 1))
 	# Una strada matura non fa rifare il giro al raggio: lo fa più grande.
 	var grown: float = _shots.config.beam_ripe_road if recipe.ripe_road else 1.0
-	var road: ShotRoad = ShotRoad.make(roads, owner, beam.angle, _beam_shot(volley.shot), 0.0, volley.reach * recipe.long * recipe.beam_reach * grown)
-	road.widen(grown)
+	var long: float = volley.reach * recipe.long * recipe.beam_reach * grown
 	beam.lines.clear()
-	for k: int in recipe.copies:
-		var side: float = FruitRecipe.lane(k, recipe.copies) * (width + _shots.config.beam_gap)
+	for k: int in volley.copies.size():
+		var copy: FruitRecipe.Copy = volley.copies[k]
+		var side: float = (copy.side + copy.aside * 2.0) * (width + _shots.config.beam_gap)
+		var road: ShotRoad = ShotRoad.make(roads, owner, beam.angle + copy.turn, _beam_shot(volley.shot), 0.0, long)
+		road.widen(grown)
 		if volley.shot.beam_chains and not circles:
 			beam.lines.append(_cut(_linked(owner, beam.chains[k], side * 0.5, not roads.is_empty(), maxf(width, _shots.config.smallest_step))))
 			continue
@@ -194,7 +212,7 @@ func _find_chains(monster: int, beam: Beam) -> void:
 	var owner: Vector2 = _shots.home_of(monster, volley.from)
 	var grown: float = volley.reach * recipe.long * recipe.beam_reach * (_shots.config.beam_ripe_road if recipe.ripe_road else 1.0)
 	beam.chains.clear()
-	for k: int in recipe.copies:
+	for k: int in volley.copies.size():
 		var chain: PackedVector2Array = PackedVector2Array()
 		var at: Vector2 = owner
 		var toward: float = volley.heading
@@ -281,6 +299,8 @@ func _tip(line: PackedVector2Array, owner: Vector2) -> Vector2:
 func draw() -> void:
 	for beam: Beam in _beams.values():
 		var shot: BaseShotData = beam.volley.shot
+		for pair: PackedVector2Array in _stems(beam):
+			_shots.draw_ribbon(_shots.config.stem_sheet, pair, _shots.config.stem_width * 2.0, beam.row, true)
 		for line: PackedVector2Array in beam.lines:
 			if not shot.beam_stands:
 				_shots.draw_ribbon(shot.beam_sheet, line, _width(beam.volley), beam.row)

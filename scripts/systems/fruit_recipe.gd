@@ -18,12 +18,47 @@ class Eaten:
 		return fruit.numbers(ripe)
 
 
+## Chi può generare altri colpi. Una copia non rifà quello che l'ha fatta, né quello che ha fatto
+## chi l'ha fatta: se no due frutti così si rilancerebbero a vicenda per sempre.
+enum Maker { COUNT, PIPS, GHOST, MATE, SEED }
+
+
+## Dove sta un colpo fra le copie.
+class Copy:
+	## Quanto di lato, in passi, e a che posto parte (un'onda in più invece parte dopo).
+	var side: float = 0.0
+	var order: int = 0
+	## Di lato per il picciolo: anche un'onda.
+	var aside: float = 0.0
+	## Quanto è girato, in radianti, e quanto di questo è il ventaglio; leans = sta in un ventaglio, o
+	## uno per lato.
+	var turn: float = 0.0
+	var fanned: float = 0.0
+	var leans: bool = false
+	## A chi è legato (-1 = a nessuno).
+	var tied_to: int = -1
+
+
+## Un frutto che moltiplica i colpi.
+class Spread:
+	var layout: FruitData.Layout = FruitData.Layout.SIDE
+	var count: int = 1
+	var most: int = 0
+	var fan: float = 0.0
+
+
 var shot: BaseShotData
 var copies: int = 1
 var size: float = 1.0
 var pace: float = 1.0
 var damage: float = 1.0
 var interval: float = 1.0
+var spreads: Array[Spread] = []
+var tie_share: float = 0.0
+var ghosts: int = 0
+var mates: int = 0
+## Cosa questo colpo non può più rifare (Maker).
+var spent: Dictionary[int, bool] = {}
 ## Quanto sono più lunghi i colpi sul posto, e più larghe le onde: la metà di quanto è più grosso.
 var long: float = 1.0
 ## Le strade, nell'ordine in cui i frutti sono stati mangiati.
@@ -46,7 +81,7 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 	recipe.shot = p_shot
 	for one: Eaten in eaten:
 		var numbers: FruitNumbers = one.numbers()
-		recipe.copies *= numbers.copies
+		recipe._spread(one.fruit.layout, numbers)
 		recipe.size *= numbers.size
 		recipe.pace *= numbers.pace
 		recipe.damage *= numbers.damage
@@ -58,12 +93,64 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 			recipe.ripe_road = recipe.ripe_road or one.ripe
 		if one.fruit.state != null:
 			recipe._leave(one.fruit.state, numbers.state_power)
-		if one.fruit.beam:
+		if one.fruit.body == FruitData.Body.BEAM:
 			recipe.beam = true
 			recipe.beam_share = maxf(recipe.beam_share, numbers.beam_share)
 			recipe.beam_reach = maxf(recipe.beam_reach, numbers.beam_reach)
 	recipe.long = (1.0 + recipe.size) * 0.5
 	return recipe
+
+
+func _spread(layout: FruitData.Layout, numbers: FruitNumbers) -> void:
+	tie_share = maxf(tie_share, numbers.tie_share)
+	ghosts = maxi(ghosts, numbers.ghosts)
+	mates = maxi(mates, numbers.mates)
+	if numbers.copies <= 1 and numbers.copies_most <= 1:
+		return
+	copies *= numbers.copies
+	var more: Spread = Spread.new()
+	more.layout = layout
+	more.count = numbers.copies
+	more.most = numbers.copies_most
+	more.fan = deg_to_rad(numbers.fan)
+	spreads.append(more)
+
+
+## Come stanno i colpi di questo attacco, il primo è quello vero: ogni frutto moltiplica quelli di
+## prima. Chi è a caso si tira qui.
+func arrange(stem_lane: float = 0.9) -> Array[Copy]:
+	var all: Array[Copy] = [Copy.new()]
+	for more: Spread in spreads:
+		var count: int = randi_range(more.count, more.most) if more.most > 0 else more.count
+		var before: Array[Copy] = all
+		all = []
+		for k: int in count:
+			for base: Copy in before:
+				var copy: Copy = Copy.new()
+				copy.side = base.side
+				copy.order = base.order
+				copy.aside = base.aside
+				copy.turn = base.turn
+				copy.fanned = base.fanned
+				copy.leans = base.leans
+				copy.tied_to = base.tied_to + k * before.size() if base.tied_to >= 0 else -1
+				match more.layout:
+					FruitData.Layout.SIDE:
+						copy.side += lane(k, count)
+						copy.order += k * before.size()
+					FruitData.Layout.FAN:
+						var opened: float = lane(k, count) * more.fan / maxi(count - 1, 1)
+						copy.turn += opened
+						copy.fanned += opened
+						copy.leans = true
+					FruitData.Layout.AROUND:
+						copy.turn += TAU * k / count
+						copy.leans = true
+					FruitData.Layout.TIED:
+						copy.aside += stem_lane * (1.0 if k % 2 == 1 else -1.0)
+						copy.tied_to = all.size() + (before.size() if k % 2 == 0 else -before.size())
+				all.append(copy)
+	return all
 
 
 func _leave(element: TypeData, power: float) -> void:
@@ -85,9 +172,14 @@ static func lane(k: int, count: int) -> float:
 	return side * (k / 2 + 0.5) if count % 2 == 0 else side * -((k + 1) / 2)
 
 
-## La ricetta di un acino: tutto quello che ha il colpo, a metà misura, ma non si divide più.
-func for_pip() -> FruitRecipe:
+## La ricetta di un colpo piccolo nato da questo (un acino): tutto quello che ha, a metà misura, uno
+## solo, e senza quello che l'ha fatto (maker).
+func for_pip(maker: Maker = Maker.PIPS) -> FruitRecipe:
 	var pip: FruitRecipe = FruitRecipe.new()
+	pip.spent = spent.duplicate()
+	pip.spent[maker] = true
+	pip.spent[Maker.COUNT] = true
+	pip.pips = 0 if pip.spent.has(Maker.PIPS) else pips
 	pip.shot = shot
 	pip.size = size * 0.5
 	pip.long = long * 0.5

@@ -17,11 +17,27 @@
 [ext_resource type="Resource" path="res://data/vfx/fruit_ray_vine.tres" id="fruit_ray_vine"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_ring.tres" id="fruit_ring"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_spike.tres" id="fruit_spike"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_stem.tres" id="fruit_stem"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_vine.tres" id="fruit_vine"]
 [ext_resource type="Resource" path="res://data/fruits/doppianana.tres" id="doppianana"]
+[ext_resource type="Resource" path="res://data/fruits/ventananas.tres" id="ventananas"]
+[ext_resource type="Resource" path="res://data/fruits/kumquattro.tres" id="kumquattro"]
+[ext_resource type="Resource" path="res://data/fruits/ciliegemelle.tres" id="ciliegemelle"]
+[ext_resource type="Resource" path="res://data/fruits/fantasmango.tres" id="fantasmango"]
+[ext_resource type="Resource" path="res://data/fruits/concedro.tres" id="concedro"]
+[ext_resource type="Resource" path="res://data/fruits/mirtilotto.tres" id="mirtilotto"]
 [ext_resource type="Resource" path="res://data/fruits/cocomerone.tres" id="cocomerone"]
+[ext_resource type="Resource" path="res://data/fruits/dattilografo.tres" id="dattilografo"]
+[ext_resource type="Resource" path="res://data/fruits/mangostanco.tres" id="mangostanco"]
+[ext_resource type="Resource" path="res://data/fruits/pompelmotore.tres" id="pompelmotore"]
+[ext_resource type="Resource" path="res://data/fruits/fragolosa.tres" id="fragolosa"]
 [ext_resource type="Resource" path="res://data/fruits/boomerancia.tres" id="boomerancia"]
 [ext_resource type="Resource" path="res://data/fruits/orbitangerino.tres" id="orbitangerino"]
+[ext_resource type="Resource" path="res://data/fruits/pesca_grossa.tres" id="pesca_grossa"]
+[ext_resource type="Resource" path="res://data/fruits/trottoliva.tres" id="trottoliva"]
+[ext_resource type="Resource" path="res://data/fruits/carambolata.tres" id="carambolata"]
+[ext_resource type="Resource" path="res://data/fruits/ananascosto.tres" id="ananascosto"]
+[ext_resource type="Resource" path="res://data/fruits/avvocado.tres" id="avvocado"]
 [ext_resource type="Resource" path="res://data/fruits/uvalanga.tres" id="uvalanga"]
 [ext_resource type="Resource" path="res://data/fruits/pomodorosso.tres" id="pomodorosso"]
 [ext_resource type="Resource" path="res://data/fruits/fichiodi.tres" id="fichiodi"]
@@ -29,7 +45,8 @@
 
 [resource]
 script = ExtResource("1")
-fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("cocomerone"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("uvalanga"), ExtResource("pomodorosso"), ExtResource("fichiodi"), ExtResource("susinferno")])
+fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("ventananas"), ExtResource("kumquattro"), ExtResource("ciliegemelle"), ExtResource("fantasmango"), ExtResource("concedro"), ExtResource("mirtilotto"), ExtResource("cocomerone"), ExtResource("dattilografo"), ExtResource("mangostanco"), ExtResource("pompelmotore"), ExtResource("fragolosa"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("pesca_grossa"), ExtResource("trottoliva"), ExtResource("carambolata"), ExtResource("ananascosto"), ExtResource("avvocado"), ExtResource("uvalanga"), ExtResource("pomodorosso"), ExtResource("fichiodi"), ExtResource("susinferno")])
 ramps = ExtResource("3")
 nail_sheet = ExtResource("fruit_nail")
-sheets = Array[ExtResource("4")]([ExtResource("bolt"), ExtResource("fruit_blade"), ExtResource("fruit_crescent"), ExtResource("fruit_crest"), ExtResource("fruit_jaw"), ExtResource("fruit_nail"), ExtResource("fruit_ray"), ExtResource("fruit_ray_arc"), ExtResource("fruit_ray_shadow"), ExtResource("fruit_ray_teeth"), ExtResource("fruit_ray_vine"), ExtResource("fruit_ring"), ExtResource("fruit_spike"), ExtResource("fruit_vine")])
+stem_sheet = ExtResource("fruit_stem")
+sheets = Array[ExtResource("4")]([ExtResource("bolt"), ExtResource("fruit_blade"), ExtResource("fruit_crescent"), ExtResource("fruit_crest"), ExtResource("fruit_jaw"), ExtResource("fruit_nail"), ExtResource("fruit_ray"), ExtResource("fruit_ray_arc"), ExtResource("fruit_ray_shadow"), ExtResource("fruit_ray_teeth"), ExtResource("fruit_ray_vine"), ExtResource("fruit_ring"), ExtResource("fruit_spike"), ExtResource("fruit_stem"), ExtResource("fruit_vine")])

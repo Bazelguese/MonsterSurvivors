@@ -286,6 +286,21 @@ class RayPiece(Effect):
         return np.sin((frame.px / 16.0 * turns - self.t / self.SECONDS * speed) * math.tau + shift)
 
 
+class FruitStem(RayPiece):
+    """Il picciolo teso fra due colpi: un filo doppio e tagliente, con la luce che ci corre sopra."""
+
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        inside = np.abs(frame.px) <= 8.0
+        middle = 0.9 * self.wave(frame, 1, 1.0)
+        far = np.abs(frame.py - middle)
+        for half, step in ((3.4, 2), (2.2, 4), (1.2, 6)):
+            frame.fill(inside & (far <= half), step)
+        frame.fill(inside & (far <= 1.2) & (self.wave(frame, 1, 2.0) > 0.3), 7)
+        frame.light += np.where(inside, 0.25 * np.exp(-(frame.py / 5.0) ** 2), 0.0)
+
+
 class FruitRayVine(RayPiece):
     """Il tralcio che frusta: due gambi che si intrecciano, con le spine."""
 
@@ -446,6 +461,7 @@ class FruitPool(Effect):
 
 
 FRUIT_SHEETS = {
+    "fruit_stem": FruitStem,
     "fruit_pip": FruitPip, "fruit_pop": FruitPop, "fruit_pool": FruitPool,
     "fruit_blade": FruitBlade, "fruit_ring": FruitRing, "fruit_nail": FruitNail, "fruit_ray": FruitRay,
     "fruit_spike": FruitSpike, "fruit_vine": FruitVine, "fruit_jaw": FruitJaw, "fruit_crescent": FruitCrescent,

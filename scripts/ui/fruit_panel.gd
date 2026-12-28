@@ -1,7 +1,8 @@
 class_name FruitPanel
 extends CanvasLayer
 ## Pannello di prova (F5): dà ai mostri i frutti che cambiano l'attacco base, finché non ci saranno
-## gli alberi. Il gioco va avanti: si guarda subito cosa succede. Da aperto si tiene 1-8, E, Q e X;
+## gli alberi. Il gioco va avanti: si guarda subito cosa succede. I frutti stanno a pagine, una per
+## parte del colpo (FruitData.page). Da aperto si tiene 1-9, E, Q e X;
 ## da chiuso, nel Focus o davanti a una scelta, non tocca niente. Vale nella partita e nel duello di prova.
 
 signal eat_wanted(monster: int, fruit: FruitData)
@@ -9,9 +10,9 @@ signal empty_wanted(monster: int)
 
 ## Nella partita sta in basso a destra, su due colonne, per non coprire chi attacca; nel duello in
 ## alto, su una (le sue frasi sono più lunghe). Dove, quanto è larga una colonna, quante righe.
-const PLAY_AT: Vector2 = Vector2(716.0, 850.0)
+const PLAY_AT: Vector2 = Vector2(716.0, 784.0)
 const PLAY_COLUMN: float = 590.0
-const PLAY_ROWS: int = 4
+const PLAY_ROWS: int = 5
 const DUEL_AT: Vector2 = Vector2(510.0, 112.0)
 const DUEL_COLUMN: float = 830.0
 const ROW: float = 33.0
@@ -19,6 +20,7 @@ const TEXT: int = 24
 const NOT_YET: String = "arriva col prossimo passo"
 const FULL: String = "è pieno: X lo svuota"
 const RIPE: String = "maturo"
+const PAGES: PackedStringArray = ["Quanti sono", "Come sono fatti", "Che strada fanno", "Cosa succede quando toccano", "Cosa lasciano addosso", "Cosa resta dopo", "Cosa sono"]
 
 @export var config: FruitConfig
 ## Si leggono gli effetti del duello invece di quelli dell'orda.
@@ -29,6 +31,7 @@ var _stages: PackedInt32Array = PackedInt32Array()
 ## Per mostro, i suoi FruitRecipe.Eaten.
 var _eaten: Array = []
 var _who: int = 0
+var _page: int = 0
 var _open: bool = false
 var _busy: bool = false
 var _said: String = ""
@@ -57,7 +60,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var code: Key = (event as InputEventKey).physical_keycode
 	var digit: int = code - KEY_1
-	var ours: bool = (digit >= 0 and digit < config.fruits.size()) or code in [KEY_E, KEY_Q, KEY_X]
+	var ours: bool = (digit >= 0 and digit < 9) or code in [KEY_E, KEY_Q, KEY_X]
 	if not _open or not ours:
 		return
 	get_viewport().set_input_as_handled()
@@ -71,10 +74,22 @@ func _input(event: InputEvent) -> void:
 			_said = "a digiuno"
 			empty_wanted.emit(_who)
 		KEY_Q:
-			pass  # solo perché non parta l'All-Out
+			# E intanto non parte l'All-Out.
+			_page = (_page + 1) % page_count()
+			_said = ""
 		_:
-			_give(config.fruits[digit])
+			if digit < shown().size():
+				_give(shown()[digit])
 	_tell()
+
+
+## Quante pagine ci sono, e i frutti di quella aperta.
+func page_count() -> int:
+	return config.fruits[-1].page + 1
+
+
+func shown() -> Array[FruitData]:
+	return config.fruits.filter(func(fruit: FruitData) -> bool: return fruit.page == _page)
 
 
 # Lo dà, se il mostro può mangiarlo; se no dice perché.
@@ -163,11 +178,12 @@ func on_choosing_changed(active: bool) -> void:
 func _draw_board() -> void:
 	var at: Vector2 = DUEL_AT if in_duel else PLAY_AT
 	var wide: float = DUEL_COLUMN if in_duel else PLAY_COLUMN
-	var rows: int = config.fruits.size() if in_duel else PLAY_ROWS
+	var fruits: Array[FruitData] = shown()
+	var rows: int = 9 if in_duel else PLAY_ROWS
 	var data: MonsterData = _monsters[_who]
 	var tint: Color = ElectricUi.vivid(data.primary_type.color).lightened(0.25)
 	var yellow: Color = Color(1.0, 0.82, 0.2)
-	var frame: Rect2 = Rect2(at, Vector2(wide * ceili(float(config.fruits.size()) / rows), ROW * (rows + 2) + 16.0))
+	var frame: Rect2 = Rect2(at, Vector2(wide * (1.0 if in_duel else 2.0), ROW * (rows + 3) + 16.0))
 	_board.draw_rect(frame, Color(0.05, 0.05, 0.09, 0.94))
 	_board.draw_rect(frame, Color.WHITE, false, 2.0)
 	at += Vector2(20.0, 32.0)
@@ -177,16 +193,18 @@ func _draw_board() -> void:
 		names.append("%s%s%s" % [one.fruit.display_name, " (%s)" % RIPE if one.ripe else "", "" if awake else " (dorme)"])
 	_say(at.x, at.y, data.name_at(_stages[_who] if _who < _stages.size() else 0), tint)
 	_say(at.x + 200.0, at.y, " · ".join(names) if not names.is_empty() else (NOT_YET if data.base_shot == null else "a digiuno"), Color.WHITE)
-	for k: int in config.fruits.size():
-		var fruit: FruitData = config.fruits[k]
+	at.y += ROW
+	_say(at.x, at.y, "%s  (pagina %d di %d, Q la volta)" % [PAGES[_page], _page + 1, page_count()], yellow)
+	for k: int in fruits.size():
+		var fruit: FruitData = fruits[k]
 		var x: float = at.x + wide * (k / rows)
 		var y: float = at.y + ROW * (k % rows + 1)
 		_say(x, y, str(k + 1), yellow)
 		_say(x + 28.0, y, fruit.display_name, Color.WHITE)
 		_say(x + 200.0, y, fruit.duel_text if in_duel else fruit.horde_text, Color(0.78, 0.82, 0.9))
 	var last: float = at.y + ROW * (rows + 1)
-	_say(at.x, last, "E un altro   X svuota   F5 chiude", yellow)
-	_say(at.x + 400.0, last, _said, tint)
+	_say(at.x, last, "E un altro   Q volta   X svuota   F5 chiude", yellow)
+	_say(at.x + 500.0, last, _said, tint)
 
 
 func _say(x: float, y: float, text: String, color: Color) -> void:

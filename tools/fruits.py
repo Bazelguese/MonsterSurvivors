@@ -17,26 +17,74 @@ SHOTS_DIR = ROOT / "data/base_shots"
 CONFIG = ROOT / "data/config/fruits.tres"
 
 # file: (nome, parte, effetto nel duello, frase dell'orda ("i colpi ..."), frase del duello,
-#        in più, numeri normali, numeri da maturo). L'ordine è quello dei tasti 1-8 del pannello.
+#        in più, numeri normali, numeri da maturo). L'ordine è quello del pannello (PAGES).
 FRUITS = {
+    # --- Quanti sono
     "doppianana": ("Doppianana", "COUNT", "DAMAGE", "sono due, uno accanto all'altro", "+5 danni", {},
         {"copies": 2, "duel_amount": 5}, {"copies": 4, "duel_amount": 7.5}),
+    "ventananas": ("Ventananas", "COUNT", "HITS", "sono tre, a ventaglio", "tre colpi invece di uno, al 45% l'uno", {"layout": "FAN"},
+        {"copies": 3, "fan": 40, "duel_amount": 0.45, "duel_count": 3}, {"copies": 5, "fan": 70, "duel_amount": 0.6, "duel_count": 3}),
+    "kumquattro": ("Kumquattro", "COUNT", "NTH_ROUND", "sono quattro, uno per lato", "nei giri 4, 8 e 12 fa quattro volte il danno", {"layout": "AROUND"},
+        {"copies": 4, "duel_amount": 4, "duel_turns": 4}, {"copies": 8, "duel_amount": 6, "duel_turns": 4}),
+    "ciliegemelle": ("Ciliegemelle", "COUNT", "MATE_ADDS", "sono due, legati da un picciolo che taglia", "un compagno aggiunge metà del suo attacco", {"layout": "TIED"},
+        {"copies": 2, "tie_share": 0.5, "duel_amount": 0.5}, {"copies": 2, "tie_share": 1, "duel_amount": 0.75}),
+    "fantasmango": ("Fantasmango", "COUNT", "GHOST", "sono ripetuti da un fantasma", "ogni due attacchi un fantasma: 8 a fine giro, per 2 giri", {},
+        {"ghosts": 1, "duel_amount": 8, "duel_turns": 2}, {"ghosts": 2, "duel_amount": 12, "duel_turns": 2}),
+    "concedro": ("Concedro", "COUNT", "MATE_BOOST", "si portano dietro quello di un compagno", "il prossimo compagno che agisce fa +15%", {},
+        {"mates": 1, "duel_amount": 0.15}, {"mates": 2, "duel_amount": 0.22}),
+    "mirtilotto": ("Mirtilotto", "COUNT", "GAMBLE", "sono da uno a cinque, a caso", "da 0 a 30 danni in più, a caso", {},
+        {"copies": 1, "copies_most": 5, "duel_amount": 30}, {"copies": 3, "copies_most": 7, "duel_amount": 45}),
+    # --- Come sono fatti
     "cocomerone": ("Cocomerone", "BUILD", "FULL_LIFE", "sono enormi, lenti e pesanti", "+10 danni se è a vita piena", {},
         {"size": 2, "pace": 0.55, "damage": 2, "interval": 1.5, "duel_amount": 10},
         {"size": 3, "pace": 0.45, "damage": 3, "interval": 1.5, "duel_amount": 15}),
+    "dattilografo": ("Dattilografo", "BUILD", "HITS", "sono minuscoli e velocissimi", "cinque colpetti: le percentuali si tirano due volte", {},
+        {"size": 0.5, "pace": 1.8, "damage": 0.45, "interval": 0.35, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 2},
+        {"size": 0.4, "pace": 1.8, "damage": 0.35, "interval": 0.2, "duel_amount": 0.2, "duel_count": 5, "duel_rolls": 3}),
+    "mangostanco": ("Mangostanco", "BUILD", "TIRED", "si caricano: più aspettano, più sono grossi", "+20 danni, ma in quel turno non interviene", {},
+        {"interval": 1.5, "wait_growth": 1.5, "duel_amount": 20}, {"interval": 1.5, "wait_growth": 3, "duel_amount": 30}),
+    "pompelmotore": ("Pompelmotore", "BUILD", "STREAK", "sono sempre più rapidi, se non si ferma", "+4 per ogni giro di fila che attacca, fino a +20", {},
+        {"rush_step": 0.08, "rush_least": 0.45, "duel_amount": 4, "duel_count": 5}, {"rush_step": 0.14, "rush_least": 0.25, "duel_amount": 6, "duel_count": 5}),
+    "fragolosa": ("Fragolosa", "BUILD", "CHARGE", "crescono a ogni nemico che toccano", "+10 alla carica dell'All-Out", {},
+        {"touch_growth": 0.12, "touch_most": 3, "duel_amount": 10}, {"touch_growth": 0.2, "touch_most": 5, "duel_amount": 15}),
+    # --- Che strada fanno
     "boomerancia": ("Boomerancia", "ROAD", "RETURN", "arrivano in fondo e tornano indietro", "il giro dopo torna, a metà danno", {"road": "BACK"},
         {"rounds": 1, "duel_amount": 0.5}, {"rounds": 2, "duel_amount": 0.75}),
     "orbitangerino": ("Orbitangerino", "ROAD", "THORNS", "girano attorno al mostro", "fino al giro dopo il boss che lo colpisce perde 8", {"road": "ORBIT"},
         {"rounds": 2, "duel_amount": 8}, {"rounds": 4, "duel_amount": 12}),
+    "pesca_grossa": ("Pesca grossa", "ROAD", "FOCUS", "inseguono i nemici, tirati da una lenza", "+5 Focus", {"road": "SEEK"},
+        {"rounds": 1, "turn_speed": 240, "duel_amount": 5}, {"rounds": 1, "turn_speed": 540, "reach": 2, "duel_amount": 8}),
+    "trottoliva": ("Trottoliva", "ROAD", "DISTRACT", "partono a spirale e si allargano", "il boss resta distratto: apre la chiusura di un compagno", {"road": "SPIRAL"},
+        {"rounds": 2, "duel_turns": 1}, {"rounds": 4, "duel_turns": 2}),
+    "carambolata": ("Carambolata", "ROAD", "STAGGER", "rimbalzano sui nemici e sui bordi", "mezza tacca di Squilibrio", {"road": "BOUNCE"},
+        {"rounds": 4, "duel_amount": 0.5}, {"rounds": 8, "duel_amount": 0.75}),
+    "ananascosto": ("Ananascosto", "ROAD", "AMBUSH", "spariscono e riappaiono su un nemico", "danno doppio se nel giro prima non ha agito", {"road": "HIDE"},
+        {"rounds": 1, "duel_amount": 2}, {"rounds": 2, "duel_amount": 2.5}),
+    "avvocado": ("Avvocado", "ROAD", "GUARD_TAMER", "stanno attorno al domatore, poi scattano", "il prossimo colpo sul domatore fa un quarto in meno", {"road": "GUARD"},
+        {"rounds": 1, "guards": 8, "duel_amount": 0.25}, {"rounds": 2, "guards": 12, "duel_amount": 0.37}),
+    # --- Che succede quando toccano
     "uvalanga": ("Uvalanga", "TOUCH", "PIPS", "si dividono in tre acini", "tre acini sul boss: ne scoppia uno a ogni colpo di un compagno", {},
         {"pips": 3, "duel_amount": 4, "duel_count": 3}, {"pips": 6, "duel_amount": 6, "duel_count": 3}),
+    # --- Cosa lasciano addosso
     "pomodorosso": ("Pomodorosso", "STATE", "STATE", "bruciano", "25% di bruciatura", {"state": "fire"},
         {"state_power": 1, "duel_amount": 0.25}, {"state_power": 2, "duel_amount": 0.375}),
+    # --- Cosa resta dopo
     "fichiodi": ("Fichiodi", "AFTER", "TOLL", "lasciano chiodi dove finiscono", "il primo attacco del boss gli costa 10", {},
         {"nail_share": 0.3, "duel_amount": 10}, {"nail_share": 0.6, "duel_amount": 15}),
-    "susinferno": ("Susinferno", "BODY", "POOL", "sono un raggio continuo", "una pozza sotto il boss: 5 danni a turno, per 2 turni", {"beam": True},
+    # --- Cosa sono
+    "susinferno": ("Susinferno", "BODY", "POOL", "sono un raggio continuo", "una pozza sotto il boss: 5 danni a turno, per 2 turni", {"body": "BEAM"},
         {"beam_share": 1.25, "duel_amount": 5, "duel_turns": 2}, {"beam_share": 2.5, "beam_reach": 1.5, "duel_amount": 7.5, "duel_turns": 2}),
 }
+# Le pagine del pannello di prova, al massimo nove frutti l'una (i tasti 1-9).
+PAGES = [
+    ["doppianana", "ventananas", "kumquattro", "ciliegemelle", "fantasmango", "concedro", "mirtilotto"],
+    ["cocomerone", "dattilografo", "mangostanco", "pompelmotore", "fragolosa"],
+    ["boomerancia", "orbitangerino", "pesca_grossa", "trottoliva", "carambolata", "ananascosto", "avvocado"],
+    ["uvalanga"],
+    ["pomodorosso"],
+    ["fichiodi"],
+    ["susinferno"],
+]
 
 # mostro: i numeri del suo colpo quando vola
 SHOTS = {
@@ -69,6 +117,8 @@ SHEETS = {
     "tasso_occhi": ("fruit_crescent", "fruit_ray_shadow"),
 }
 NAIL_SHEET = "fruit_nail"
+# I disegni che non sono di nessun mostro.
+COMMON = {"nail_sheet": NAIL_SHEET, "stem_sheet": "fruit_stem"}
 # Nell'ordine di DuelMoveData.Reaction.
 REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]
 MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
@@ -89,13 +139,13 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
+    whole = {"copies", "copies_most", "ghosts", "mates", "guards", "duel_rolls", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 
 def fruit_file(name: str) -> str:
     title, part, duel, horde, fight, more, normal, ripe = FRUITS[name]
-    parts, duels, roads = enum("Part"), enum("Duel"), enum("Road")
+    parts, duels, roads, layouts, bodies = map(enum, ("Part", "Duel", "Road", "Layout", "Body"))
     text = '[gd_resource type="Resource" script_class="FruitData" format=3]\n\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="1"]\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_numbers.gd" id="2"]\n'
@@ -104,13 +154,16 @@ def fruit_file(name: str) -> str:
     for called, numbers in (("normal", normal), ("ripe", ripe)):
         text += f'\n[sub_resource type="Resource" id="{called}"]\nscript = ExtResource("2")\n{rows(ints_kept(numbers))}'
     text += f'\n[resource]\nscript = ExtResource("1")\ndisplay_name = "{title}"\nhorde_text = "{horde}"\nduel_text = "{fight}"\n'
-    text += f'part = {parts[part]}\nnormal = SubResource("normal")\nripe = SubResource("ripe")\n'
+    page = next(k for k, names in enumerate(PAGES) if name in names)
+    text += f'part = {parts[part]}\npage = {page}\nnormal = SubResource("normal")\nripe = SubResource("ripe")\n'
     if "road" in more:
         text += f'road = {roads[more["road"]]}\n'
     if "state" in more:
         text += 'state = ExtResource("3")\n'
-    if "beam" in more:
-        text += "beam = true\n"
+    if "layout" in more:
+        text += f'layout = {layouts[more["layout"]]}\n'
+    if "body" in more:
+        text += f'body = {bodies[more["body"]]}\n'
     return text + f"duel = {duels[duel]}\n"
 
 
@@ -149,14 +202,15 @@ def config_file() -> str:
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="2"]\n'
     text += '[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="4"]\n'
-    sheets = sorted({sheet for pair in SHEETS.values() for sheet in pair} | {NAIL_SHEET})
+    sheets = sorted({sheet for pair in SHEETS.values() for sheet in pair} | set(COMMON.values()))
     for sheet in sheets:
         text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{sheet}"]\n'
     for name in FRUITS:
         text += f'[ext_resource type="Resource" path="res://data/fruits/{name}.tres" id="{name}"]\n'
     listed = ", ".join(f'ExtResource("{name}")' for name in FRUITS)
     text += f'\n[resource]\nscript = ExtResource("1")\nfruits = Array[ExtResource("2")]([{listed}])\nramps = ExtResource("3")\n'
-    text += f'nail_sheet = ExtResource("{NAIL_SHEET}")\n'
+    for field, sheet in COMMON.items():
+        text += f'{field} = ExtResource("{sheet}")\n'
     return text + 'sheets = Array[ExtResource("4")]([' + ", ".join(f'ExtResource("{sheet}")' for sheet in sheets) + "])\n"
 
 
@@ -174,6 +228,8 @@ def main() -> None:
     long = [n for n, f in FRUITS.items() if max(len(f[3]), len(f[4])) > MOST_TEXT]
     if long:
         raise SystemExit("frasi troppo lunghe: " + ", ".join(long))
+    if sorted(n for page in PAGES for n in page) != sorted(FRUITS) or [n for page in PAGES for n in page] != list(FRUITS) or max(map(len, PAGES)) > 9:
+        raise SystemExit("le pagine del pannello non tornano con l'elenco dei frutti")
     files = {FRUITS_DIR / f"{n}.tres": fruit_file(n) for n in FRUITS}
     files |= {SHOTS_DIR / f"{n}.tres": shot_file(n) for n in SHOTS}
     files[CONFIG] = config_file()

@@ -22,6 +22,8 @@ signal base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInfo
 signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
 ## Frutti: un attacco base che si stacca dal mostro e vola (FruitShots).
 signal volley_fired(volley: FruitShots.Volley)
+## Frutti: due colpi sul posto legati da un picciolo, che taglia da a a b.
+signal stem_wanted(volley: FruitShots.Volley, a: Vector2, b: Vector2)
 ## Frutti: un attacco base cambiato è partito. Una volta per attacco, non per copia: è il suo suono.
 signal fruit_attack_fired(attack: AttackInfo)
 ## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.

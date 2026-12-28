@@ -52,9 +52,24 @@ class Volley:
 	var whole: float = 0.0
 	## Sono gli acini di un altro attacco.
 	var is_pip: bool = false
+	## Come stanno i colpi (vuoto = si decide alla partenza).
+	var copies: Array[FruitRecipe.Copy] = []
 
 	func whole_damage() -> float:
 		return whole if whole > 0.0 else attack.damage
+
+	## Lo stesso attacco per una cosa che ne nasce, con un colpo suo.
+	func bare() -> Volley:
+		var made: Volley = Volley.new()
+		made.recipe = recipe
+		made.shot = shot
+		made.attack = attack.with_damage(whole_damage())
+		made.from = from
+		made.heading = heading
+		made.owner = owner
+		made.reach = reach
+		made.area = area
+		return made
 
 
 ## Un colpo in volo.
@@ -89,6 +104,8 @@ class Shot:
 	var home: Vector2 = Vector2.ZERO
 	var owner_gone: bool = false
 	var is_copy: bool = false
+	## Cambia ogni volta che il posto nel gruppo passa a un altro colpo.
+	var serial: int = 0
 	var is_over: bool = false
 	var row: int = 0
 	## Che copia è (0 = il colpo vero).
@@ -99,6 +116,25 @@ class Shot:
 	var stops: PackedVector2Array = PackedVector2Array()
 	var plan: Array[ShotRoad.Step] = []
 	var homeward: bool = false
+
+
+## Il picciolo fra due colpi (Ciliegemelle): taglia chi ci passa in mezzo.
+class Stem:
+	var volley: Volley
+	var attack: AttackInfo
+	var row: int = 0
+	## I due colpi, e che posto avevano nel gruppo quando è nato; sul posto (null) sta fermo.
+	var one: Shot
+	var other: Shot
+	var serials: Vector2i = Vector2i.ZERO
+	var asked: float = -1.0
+	var lap: int = 0
+	var a: Vector2 = Vector2.ZERO
+	var b: Vector2 = Vector2.ZERO
+	var left: float = 0.0
+
+	func holds() -> bool:
+		return one != null and one.serial == serials.x and other.serial == serials.y
 
 
 ## Un foglio e i suoi disegni di questo fotogramma.
@@ -112,6 +148,8 @@ class View:
 var _nails: FruitNails = FruitNails.new(self)
 var _beams: FruitBeams = FruitBeams.new(self)
 var _shots: Array[Shot] = []
+var _stems: Array[Stem] = []
+var _serial: int = 0
 var _active: int = 0
 var _positions: PackedVector2Array = PackedVector2Array()
 var _sim_speed: float = 1.0
@@ -151,6 +189,7 @@ func _process(delta: float) -> void:
 				_release(i)  # al posto i arriva un altro colpo: non si avanza
 			else:
 				i += 1
+		_advance_stems(sim_delta)
 		_nails.advance(sim_delta)
 		_beams.advance(sim_delta)
 	_draw_all()
@@ -168,6 +207,10 @@ func beams() -> FruitBeams:
 	return _beams
 
 
+func stems() -> Array[Stem]:
+	return _stems
+
+
 ## Dov'è il mostro; otherwise se non si sa.
 func home_of(monster: int, otherwise: Vector2) -> Vector2:
 	return _positions[monster] if monster >= 0 and monster < _positions.size() else otherwise
@@ -177,6 +220,7 @@ func home_of(monster: int, otherwise: Vector2) -> Vector2:
 func clear() -> void:
 	_nails.clear()
 	_beams.clear()
+	_stems.clear()
 	while _active > 0:
 		_release(_active - 1)
 
@@ -360,23 +404,48 @@ func _goes_on(one: Shot) -> bool:
 
 ## Da collegare al segnale volley_fired della Squadra.
 func on_volley_fired(volley: Volley) -> void:
-	for k: int in volley.recipe.copies:
-		_launch(volley, k, volley.recipe.copies)
+	if volley.copies.is_empty():
+		volley.copies = volley.recipe.arrange(config.stem_lane)
+	var sent: Array[Shot] = []
+	for k: int in volley.copies.size():
+		sent.append(_launch(volley, k))
+	for k: int in sent.size():
+		var tied_to: int = volley.copies[k].tied_to
+		if tied_to > k and sent[k] != null and sent[tied_to] != null:
+			_tie(volley, sent[k], sent[tied_to])
 
 
-# Il colpo numero k di copies: il primo è quello del mostro, gli altri sono copie.
-func _launch(volley: Volley, k: int, copies: int) -> void:
+## Di quanto sta di lato una copia, sul terreno.
+static func sideways(volley: Volley, copy: FruitRecipe.Copy) -> Vector2:
+	return Vector2.from_angle(volley.heading + copy.turn).orthogonal() * (copy.side + copy.aside) * volley.shot.copy_gap * volley.recipe.size
+
+
+## Da dove nasce un'onda, contato dal mostro: chi sta in un ventaglio, o uno per lato, si sposta da
+## quella parte.
+static func wave_start(volley: Volley, copy: FruitRecipe.Copy, with: FruitConfig) -> Vector2:
+	var start: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * copy.aside * with.wave_aside
+	if copy.leans:
+		start += Vector2.from_angle(volley.heading + copy.turn + copy.fanned * (with.wave_fan - 1.0)) * with.wave_aside
+	return start
+
+
+# Il colpo numero k: il primo è quello del mostro, gli altri sono copie. Null se non c'è posto.
+func _launch(volley: Volley, k: int) -> Shot:
 	var recipe: FruitRecipe = volley.recipe
 	var shot: BaseShotData = volley.shot
+	var copy: FruitRecipe.Copy = volley.copies[k]
 	var from: Vector2 = volley.from
 	var stretch: float = recipe.long * volley.area
 	var wait: float = 0.0
+	var phase: float = TAU * k / volley.copies.size()
 	if shot.spreads:
-		wait = config.wave_gap_seconds * k
-		stretch *= pow(config.wave_growth, k)
+		wait = config.wave_gap_seconds * copy.order
+		stretch *= pow(config.wave_growth, copy.order)
 	else:
-		from += Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, copies) * shot.copy_gap * recipe.size
-	var road: ShotRoad = ShotRoad.make(recipe.roads, from, volley.heading, shot, TAU * k / copies, volley.reach, stretch)
+		from += sideways(volley, copy)
+	var road: ShotRoad = ShotRoad.make(recipe.roads, from, volley.heading + copy.turn, shot, phase - copy.turn, volley.reach, stretch)
+	if shot.spreads:
+		road.beside = wave_start(volley, copy, config)
 	var hit: AttackInfo = nth(volley.attack, k, config.copy_elite_share)
 	if k == 0 and volley.boost != 1.0:
 		var counts: bool = hit.counts_struck
@@ -388,7 +457,74 @@ func _launch(volley: Volley, k: int, copies: int) -> void:
 		if k == 0:
 			one.radius *= volley.wider
 		if shot.jumps > 0:
-			_set_out(one, volley.heading, TAU * k / copies)
+			_set_out(one, volley.heading + copy.turn, phase - copy.turn)
+	return one
+
+
+# --- Il picciolo -------------------------------------------------------------------
+
+func _tie(volley: Volley, one: Shot, other: Shot) -> void:
+	var stem: Stem = _new_stem(volley.bare(), one.row)
+	stem.one = one
+	stem.other = other
+	stem.serials = Vector2i(one.serial, other.serial)
+
+
+func _new_stem(volley: Volley, row: int) -> Stem:
+	var stem: Stem = Stem.new()
+	stem.volley = volley
+	stem.row = row
+	stem.attack = nth(volley.attack, 1, config.copy_elite_share)
+	stem.attack.damage *= volley.recipe.tie_share
+	stem.attack.trace = AttackInfo.Trace.new()
+	stem.attack.trace.runs = false
+	_stems.append(stem)
+	return stem
+
+
+## Da collegare al segnale stem_wanted della Squadra: due colpi sul posto legati, da a a b.
+func on_stem_wanted(volley: Volley, a: Vector2, b: Vector2) -> void:
+	var stem: Stem = _new_stem(volley, row_of(volley, 0))
+	stem.a = a
+	stem.b = b
+	stem.left = config.stem_seconds
+	cut(a, b, stem.attack)
+
+
+## Taglia tutto quello che sta fra a e b.
+func cut(a: Vector2, b: Vector2, attack: AttackInfo) -> void:
+	var count: int = clampi(ceili(a.distance_to(b) / (config.stem_width * 2.0)), 1, 16)
+	for k: int in range(1, count):
+		shot_moved.emit(a.lerp(b, float(k) / count), config.stem_width, 0.0, attack)
+
+
+func _advance_stems(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _stems.size():
+		var stem: Stem = _stems[k]
+		if stem.one == null:
+			stem.left -= sim_delta
+		if (stem.one == null and stem.left <= 0.0) or (stem.one != null and not stem.holds()):
+			_stems.remove_at(k)
+			continue
+		k += 1
+		if stem.one == null:
+			continue
+		stem.a = stem.one.at
+		stem.b = stem.other.at
+		if stem.one.travelled < 0.0 or stem.one.asked == stem.asked:
+			continue
+		stem.asked = stem.one.asked
+		if stem.one.lap != stem.lap:
+			stem.lap = stem.one.lap
+			stem.attack.trace.touched.clear()
+		cut(stem.a, stem.b, stem.attack)
+
+
+func _draw_stems() -> void:
+	for stem: Stem in _stems:
+		if stem.one == null or stem.one.travelled >= 0.0:
+			draw_ribbon(config.stem_sheet, PackedVector2Array([stem.a, stem.b]), config.stem_width * 2.0, stem.row, true)
 
 
 # Mette in volo un colpo su road; null se il gruppo è pieno e questo è una copia.
@@ -421,6 +557,8 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.owner_gone = false
 	one.direction = Vector2.from_angle(volley.heading)
 	one.is_over = false
+	_serial += 1
+	one.serial = _serial
 	one.floor_y = 0.0
 	one.climb = 0.0
 	_feel_ground(one)
@@ -535,6 +673,7 @@ func _release(i: int) -> void:
 
 # Il colpo e il suo attacco si tengono a vicenda: vanno staccati, o resterebbero in memoria.
 func _forget(one: Shot) -> void:
+	one.serial = 0
 	one.attack.trace.volley = null
 	one.attack.trace.flight = null
 	one.attack = null
@@ -675,6 +814,7 @@ func _draw_all() -> void:
 			_draw_flat(sheet, at, one.direction, one.radius / one.volley.shot.drawn_radius, frame, one.row)
 		else:
 			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + config.flight_height, at.y), Vector3(one.direction.x, one.climb, one.direction.y), one.radius / one.volley.shot.drawn_radius, frame, one.row)
+	_draw_stems()
 	_nails.draw()
 	_beams.draw()
 	for view: View in _views.values():
@@ -753,7 +893,14 @@ func draw_standing(sheet: VfxSheet, at: Vector2, age: float, row: int, grow: flo
 
 
 ## Un nastro a mezz'aria lungo line, largo width: un pezzo del foglio per ogni tratto.
-func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: int) -> void:
+func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: int, in_pieces: bool = false) -> void:
+	if in_pieces:
+		# Un tratto lungo tutto in un pezzo stirerebbe il disegno.
+		var count: int = maxi(roundi(line[0].distance_to(line[-1])), 1)
+		var cutup: PackedVector2Array = PackedVector2Array()
+		for k: int in count + 1:
+			cutup.append(line[0].lerp(line[-1], float(k) / count))
+		line = cutup
 	var view: View = _views[sheet]
 	var toward: Vector3 = _right.cross(_up)
 	var tall: float = sheet.frame_size.y / sheet.pixels_per_unit * width / RIBBON_DRAWN

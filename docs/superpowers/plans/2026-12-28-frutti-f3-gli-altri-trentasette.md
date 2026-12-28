@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: aspetta il suo ok.**
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, parti da F3a"): un giro alla volta, dopo ognuno il suo giudizio.**
 
 **Sono tanti, quindi propongo tre giri.** Ogni giro finisce con un video e col tuo giudizio, e il successivo parte solo dopo.
 
