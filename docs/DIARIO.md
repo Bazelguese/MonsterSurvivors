@@ -6451,9 +6451,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Idea di Davide: frutti dai nomi buffi che danno effetti all'attacco base, uno nel duello e uno nell'orda (esempi suoi: Doppianana, Pomodorosso). Sono un'altra famiglia rispetto a quelli delle MT.
 - Deciso da lui: li mangia chiunque; un mostro ne tiene 2, poi 3, poi 3 secondo lo stadio, uguale per tutti e fuori dai 500 punti finché non farà il bilanciamento; si trovano solo sugli alberi.
-- Scritto il progetto, `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`: all'inizio nove frutti (sette proposti da Claude), otto alberi a partita, passi F1-F5. Nel gioco non c'è niente.
-- Davide, sulla lista da nove: "ne voglio molto di più, devono dare tanti effetti sia in arena che in duello". Il catalogo adesso ne ha 45, in sette famiglie; F1 ne prova otto.
-- Davide, sull'orda: "effetti tristi", "diamogli effetti degni di un gioco del genere". Rifatti tutti e 45 in grande (frutta gigante, piogge, catene, eserciti di fantasmi), ognuno con la sua versione matura. Da confermare con lui: vale come eccezione alla regola "niente di gigante".
+- Scritto il progetto, `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`: all'inizio nove frutti (sette proposti da Claude), otto alberi a partita, passi F1-F6. Nel gioco non c'è niente.
+- Davide, sulla lista da nove: "ne voglio molto di più, devono dare tanti effetti sia in arena che in duello". Il catalogo adesso ne ha 45, in sette gruppi.
+- Davide ha scartato due versioni dell'orda: la prima ("effetti tristi") e la seconda, con cose enormi ogni tanto. Il paragone giusto è suo: le lacrime di The Binding of Isaac. Ogni frutto dà una proprietà al colpo, sempre attiva, e le proprietà si sommano; trasformano "l'attacco che ha già" (deciso da lui), non proiettili uguali per tutti.
+- Per farlo ogni attacco base ha una sua versione che vola (una lama, un anello, una fila di spuntoni...), e su quella valgono tutte le strade. F1: otto frutti su furetto, medusa e colibrì.
 - Aperto: il suo ok sul progetto. `docs/DESIGN.md` non è toccato: ci va l'eccezione "i frutti possono dare stati" quando approva.
 
 ## 2026-12-28 — Lo smalto in DESIGN.md

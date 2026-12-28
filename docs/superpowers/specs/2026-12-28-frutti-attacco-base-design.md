@@ -4,7 +4,7 @@
 
 ## Perché
 
-L'attacco base è la cosa che si vede di più, perché parte da solo di continuo, ma in tutta la partita cresce solo nei numeri. Davide vuole quello che fanno i survivor: effetti secondari e forme nuove sugli attacchi base, presi da frutti buffi.
+L'attacco base è la cosa che si vede di più, perché parte da solo di continuo, ma in tutta la partita cresce solo nei numeri. Davide vuole che i frutti gli facciano quello che gli oggetti fanno alle lacrime in The Binding of Isaac: lo trasformano, si sommano fra loro, e ogni partita ha un attacco diverso.
 
 **Riesce se** dopo due o tre frutti il giocatore guarda il suo mostro e vede che attacca in un altro modo, diverso da una partita all'altra.
 
@@ -16,7 +16,7 @@ L'attacco base è la cosa che si vede di più, perché parte da solo di continuo
 2. **Ogni frutto ha un nome buffo e due effetti** sull'attacco base: uno nel duello e uno nell'orda [Davide].
 3. **Appetito:** quanti frutti diversi tiene un mostro. **2 allo stadio 1, 3 allo stadio 2, 3 allo stadio 3**, uguale per tutti per ora, fuori dai 500 punti [Davide]. È un numero nella scheda di ogni mostro, uno per stadio, e altre cose potranno cambiarlo (una passiva, un cimelio) [Davide]. Tetto 5 [Claude]. In questo progetto niente lo cambia ancora.
 4. **Si trovano solo sugli alberi** [Davide].
-5. **Un frutto che il mostro ha già lo fa maturare** [Claude]: l'effetto cresce, una volta sola, e non occupa un altro posto.
+5. **Un frutto che il mostro ha già lo fa maturare** [Claude]: la proprietà raddoppia, una volta sola, e non occupa un altro posto.
 6. **A posti pieni** il nuovo prende il posto di uno vecchio, a scelta; il vecchio è perso [Claude].
 7. **Durano tutta la partita** e restano col loro mostro: quando evolve, in riserva, a terra. Chi se ne va col patto se li porta via; chi arriva è a digiuno [Claude].
 8. **La medusa che torna allo stadio 1** ha un posto in meno: il suo terzo frutto si addormenta e si risveglia quando ricresce [Claude].
@@ -24,111 +24,152 @@ L'attacco base è la cosa che si vede di più, perché parte da solo di continuo
 10. **Eccezione alla regola "gli stati li danno solo le mosse":** i frutti possono darli, come già le passive [Davide, col Pomodorosso]. Sono stati interi; nel duello a limitarli è la percentuale [Claude].
 11. **Uno stato lasciato da un frutto è uno stato vero** [Claude]: le mosse che lo sfruttano e gli incastri fra stati e mosse lo contano. Così l'attacco base prepara e il Focus raccoglie, invece di farsi concorrenza. Quanto spesso scattano gli incastri si misura in F1.
 12. **All-Out e contrattacco non cambiano** [Claude], anche se si calcolano dal danno dell'attacco base: i frutti valgono solo per l'attacco base vero.
-13. **I frutti falciano la folla, il Focus abbatte i grossi** [Claude]. Sui nemici comuni gli effetti sono a piena forza; su élite, guardiani e gigante valgono molto meno (il danno ridotto si misura in F1; quello che non è danno è a metà, come sempre). Così il gioco esplode senza che il Focus diventi inutile.
+13. **I frutti falciano la folla, il Focus abbatte i grossi** [Claude]. Le copie in più (secondo colpo, acini, sbocci, esplosioni) fanno danno pieno ai nemici comuni e molto ridotto a élite, guardiani e gigante; quanto, si misura in F1. Così il colpo può diventare folle senza che il Focus diventi inutile.
 14. **L'orda cresce insieme** [Claude]: se coi frutti il campo resta vuoto, arrivano più nemici, non frutti più deboli.
+
+## Come funziona: il colpo e le sue proprietà
+
+*Paragone di Davide, 2026-12-28: "tipo le lacrime di Isaac... quello è l'effetto in orda, quello proprio dell'attacco". E sui mostri che non sparano: i frutti trasformano **"l'attacco che ha già"**. La prima lista (ritocchi) e la seconda (una cosa enorme ogni tanto) sono scartate.*
+
+- **Ogni frutto dà al colpo una proprietà**, che vale a ogni attacco, non ogni tanto.
+- **Le proprietà si sommano tutte.** Due colpi (Doppianana) che si dividono (Uvalanga) e tornano (Boomerancia): tornano tutti gli acini.
+- **Si vede.** Il colpo cambia numero, misura, strada, forma e colore: guardandolo si capisce cosa ha mangiato il mostro.
+- **Maturo** (un secondo frutto uguale): la proprietà raddoppia. Due colpi diventano quattro, tre acini sei, l'inseguimento più stretto, lo stato più forte.
+
+**L'ordine in cui si montano:** cosa sono → quanti → come sono fatti → che strada fanno → cosa succede al tocco → cosa lasciano addosso → cosa resta dopo. Ogni pezzo riceve quello di prima e non deve sapere quali frutti ci sono.
+
+**Due frutti della stessa parte**
+- *Quanti:* si moltiplicano (Doppianana + Ventananas = tre coppie).
+- *Strada:* una dopo l'altra, nell'ordine in cui sono stati mangiati (Orbitangerino + Boomerancia = fanno un giro, partono, tornano).
+- *Come sono fatti:* si moltiplicano, anche se tirano in versi opposti.
+- *Cosa sono:* si fondono (Susinferno + Melontano = un raggio dal cielo). Le coppie sono sei: si scrivono una per una.
+
+### L'attacco che ogni mostro ha già
+
+Per dare una strada a un morso serve la sua **versione che vola**: il gesto si stacca dal mostro e viaggia. È una per attacco, otto in tutto, e su quella funzionano tutte le strade. Il gesto da vicino resta.
+
+| Mostro | Attacco di oggi | Quando si stacca |
+| --- | --- | --- |
+| Furetto | stoccata | una lama di fuoco che vola dritta |
+| Medusa | onda attorno a sé | anelli d'acqua che viaggiano |
+| Talpa | spuntone sotto il nemico | una fila di spuntoni che corre nel terreno |
+| Lumaca | scia di rovi | pezzi di rovo che strisciano via da soli |
+| Colibrì | tre aghi | gli aghi (volano già) |
+| Lemure | scintilla che salta | la scintilla (vola già) |
+| Tartaruga | morso ampio | una mascella fantasma che vola e morde |
+| Tasso | graffi rapidi | mezzelune di graffi |
+
+**Lo stesso frutto su mostri diversi**
+
+| | Doppianana | Boomerancia | Orbitangerino | Uvalanga | Susinferno |
+| --- | --- | --- | --- | --- | --- |
+| **Furetto** | due stoccate affiancate | la lama va e torna in mano | lame che gli girano attorno | la lama si apre in tre lamette | una fiamma continua dalla punta |
+| **Medusa** | due onde, una dentro l'altra | l'onda si allarga, poi si richiude | anelli che le orbitano attorno | dove tocca nascono tre onde piccole | un getto d'acqua che gira |
+| **Talpa** | due spuntoni | la fila arriva in fondo e torna | spuntoni che spuntano in cerchio attorno a lei | da ogni spuntone ne escono tre piccoli | una cresta di pietra sempre in piedi davanti a lei |
+| **Lumaca** | due scie parallele | i rovi strisciano via e tornano | rovi che le girano attorno | ogni rovo che punge ne germoglia tre | un tralcio continuo che frusta davanti |
+| **Colibrì** | aghi a coppie | gli aghi tornano al becco | una corona di aghi | ogni ago si apre in tre | un ago solo, lungo e sempre acceso |
+| **Lemure** | due scintille | la scintilla rifà la strada al contrario | scintille in orbita | a ogni salto si divide in tre | un arco elettrico fisso fra lui e i nemici |
+| **Tartaruga** | due morsi | la mascella vola, morde e rientra | mascelle che le girano attorno | tre mascelline | una mascella che non smette di masticare |
+| **Tasso** | il doppio dei graffi | le mezzelune tornano | graffi in cerchio | ogni graffio ne apre tre | una lama d'ombra continua |
 
 ## Il catalogo: 45 frutti
 
-*Davide, 2026-12-28, sulla prima lista da nove: "ne voglio molto di più, devono dare tanti effetti sia in arena che in duello". Doppianana e Pomodorosso sono suoi, gli altri proposte di Claude. "Attacco" vuol dire sempre attacco base.*
+*Doppianana e Pomodorosso sono di Davide, gli altri proposte di Claude. "Nell'orda, i colpi…" si legge di seguito: "Boomerancia: i colpi arrivano in fondo e tornano indietro". Nel duello, di norma, maturo = l'effetto cresce di metà.*
 
-*Davide, sulla parte dell'orda della prima versione: "effetti tristi", "è un vampire survivor like comunque, diamogli effetti degni di un gioco del genere". Rifatta tutta: ogni frutto deve cambiare quello che succede sullo schermo, non un numero.*
+### Quanti sono (7)
 
-**La regola per l'orda:** la frutta invade il campo. Si deve riconoscere un frutto guardando la partita da lontano, senza leggere niente. **Maturo** è l'evoluzione dell'arma: nell'orda ha la sua colonna; nel duello di norma l'effetto cresce di metà.
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Doppianana** | doppia + banana | due, uno accanto all'altro | +5 danni |
+| **Ventananas** | ventaglio + ananas | tre, a ventaglio | tre colpi invece di uno, al 45% l'uno |
+| **Kumquattro** | kumquat + quattro | quattro, uno per lato | nei giri 4, 8 e 12 fa quattro volte il danno |
+| **Ciliegemelle** | ciliegie gemelle | due, legati da un picciolo che taglia chi ci passa in mezzo | un compagno aggiunge metà del suo attacco |
+| **Fantasmango** | fantasma + mango | un fantasma del mostro ripete ogni colpo un attimo dopo, da dove stava | ogni due attacchi, un fantasma colpisce a fine giro per 2 giri, 8 danni |
+| **Concedro** | concedo + cedro | a ogni attacco se ne aggiunge uno di un compagno, coi frutti di quel compagno | il prossimo compagno che agisce fa +15% |
+| **Mirtilotto** | mirtillo + lotto | da uno a cinque, a caso ogni volta | da 0 a 30 danni, a caso |
 
-### Colpiscono in un altro modo (11)
+### Come sono fatti (5)
 
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Doppianana** | doppia + banana | ogni attacco è seguito subito da un altro | ne partono quattro, uno per lato | +5 danni |
-| **Ventananas** | ventaglio + ananas | ogni attacco spara tutto attorno una corona di 8 foglie taglienti che trapassano | la corona diventa una spirale che non si ferma mai | tre colpi invece di uno, al 45% l'uno |
-| **Carambolata** | carambola | il colpo rimbalza su 6 nemici, più forte a ogni rimbalzo | rimbalza fino a 20 volte, anche contro i bordi dello schermo | mezza tacca di Squilibrio |
-| **Boomerancia** | boomerang + arancia | un'arancia enorme falcia l'orda fino in fondo allo schermo, poi torna | ne partono tre a ventaglio | all'inizio del giro dopo torna, a metà danno |
-| **Trottoliva** | trottola + oliva | ogni 5 attacchi il mostro diventa una trottola: 3 secondi di vortice che trita chi tocca | non smette più di girare | il boss resta distratto: la mossa di un compagno che chiude è più forte |
-| **Trapera** | trapano + pera | una trivella attraversa tutto lo schermo e prende chiunque sia in fila | il raggio gira tutto attorno come un faro | la resistenza del boss non conta |
-| **Uvalanga** | uva + valanga | dove colpisce viene giù una grandinata di 12 acini che scoppiano | grandina senza sosta dove la folla è più fitta | attacca 3 acini al boss: ognuno scoppia quando un compagno lo colpisce, +4 danni |
-| **Ciliegemelle** | ciliegie gemelle | lancia due ciliegie-bomba legate dal picciolo: il picciolo taglia chi sta in mezzo, poi scoppiano | ognuna si divide in altre due coppie | un compagno aggiunge metà del suo attacco |
-| **Melontano** | melone + lontano | ogni 3 attacchi un melone-meteora si schianta sul gruppo più fitto | pioggia di meteore | in quel turno il boss lo punta meno |
-| **Cocomerone** | cocomero, ma grosso | ogni 4 attacchi un cocomero gigante rotola nell'orda, cresce a ogni nemico schiacciato e alla fine esplode in semi | ne rotolano due, e tornano indietro | +10 danni se il mostro è a vita piena |
-| **Dattilografo** | dattero + dattilografo | mitraglia: una raffica continua di datteri verso i nemici | due mitraglie che girano in versi opposti | cinque colpetti: le percentuali degli altri suoi frutti si tirano due volte |
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Cocomerone** | cocomero, ma grosso | enormi, lenti e pesanti | +10 danni se il mostro è a vita piena |
+| **Dattilografo** | dattero + dattilografo | minuscoli e velocissimi, una mitraglia | cinque colpetti: le percentuali degli altri suoi frutti si tirano due volte |
+| **Mangostanco** | mangostano stanco | si caricano: più passa fra un colpo e l'altro, più il prossimo è grosso | +20 danni, ma in quel turno non interviene |
+| **Pompelmotore** | pompelmo + motore | sempre più rapidi finché ha nemici davanti; se si ferma, ricomincia | +4 danni per ogni giro di fila che attacca, fino a +20 |
+| **Fragolosa** | fragola golosa | golosi: crescono a ogni nemico che toccano | carica di più l'All-Out |
 
-### Lasciano uno stato (10)
+### Che strada fanno (7)
 
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Pomodorosso** | pomodoro rosso | i colpi bruciano, e chi brucia incendia chi tocca: il fuoco corre nella folla | chi muore bruciando lascia una pozza di sugo bollente | 25% di bruciatura |
-| **Languria** | languire + anguria | i colpi rallentano, al terzo il nemico si congela; colpito ancora, va in mille pezzi che feriscono i vicini | chi va in pezzi congela tutti attorno | 25% di rallentare |
-| **Scivolanana** | scivolare + banana | semina bucce: chi le pesta parte come una palla da bowling e travolge gli altri | anche chi viene travolto parte: strike | 20% di sbilanciare |
-| **Fiacco d'India** | fiacco + fico d'India | i colpiti si coprono di spine e indeboliscono; dopo 2 secondi le sparano in tutte le direzioni | chi è preso dalle spine si copre di spine anche lui | 25% di indebolire |
-| **Cacaos** | cacao + caos | i colpiti impazziscono e si picchiano fra loro | chi impazzito batte qualcuno fa impazzire tutti i vicini: rivolta | 20% di confondere |
-| **Albiscossa** | albicocca + scossa | i colpiti restano carichi, e fra tutti i carichi corre una rete di fulmini | la rete resta accesa finché ce ne sono due in piedi | 25% di lasciare carico |
-| **Limalimone** | lima + limone | ogni colpo spruzza un lago d'acido: chi ci sta dentro perde l'armatura e si scioglie | chi muore dentro allarga il lago | 25% di rompere l'armatura |
-| **Melamarcia** | mela marcia | i colpiti si corrompono; quando cadono ne escono 3 vermi che cercano altri nemici | i vermi crescono a ogni nemico mangiato | 20% di corrompere |
-| **Ribrezzo** | ribes + ribrezzo | una nuvola di puzza segue il mostro: tutti scappano e perdono vita finché la respirano | la nuvola raddoppia, e chi scappa la attacca agli altri | 25%: il prossimo attacco del boss è più debole |
-| **Nocciolo duro** | il nocciolo duro | ogni 4 attacchi un colpo che spacca il terreno: l'onda stordisce tutti attorno | tre onde, una più larga dell'altra | ogni due attacchi, il prossimo attacco del boss ha un colpo in meno |
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Boomerancia** | boomerang + arancia | arrivano in fondo e tornano indietro | all'inizio del giro dopo torna, a metà danno |
+| **Orbitangerino** | orbita + tangerino | girano attorno al mostro | fino al giro dopo, chi colpisce questo mostro prende 8 danni |
+| **Pesca grossa** | la pesca, quella con la lenza | inseguono i nemici, come tirati da una lenza | +5 Focus |
+| **Trottoliva** | trottola + oliva | partono a spirale e si allargano | il boss resta distratto: la mossa di un compagno che chiude è più forte |
+| **Carambolata** | carambola | rimbalzano sui nemici e sui bordi dello schermo | mezza tacca di Squilibrio |
+| **Ananascosto** | ananas nascosto | spariscono appena partiti e riappaiono addosso a un nemico | danno doppio se nel giro prima non ha agito |
+| **Avvocado** | avvocato + avocado | restano sospesi attorno al domatore e scattano su chi gli si avvicina | il prossimo colpo sul domatore fa un quarto in meno |
 
-### Quando qualcuno cade (6)
+### Che succede quando toccano (9)
 
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Melagranata** | melagrana + granata | chi cade esplode, e chi muore nell'esplosione esplode a sua volta: reazione a catena | ogni scoppio lancia chicchi che ne fanno partire altri lontano | ogni due attacchi, +15 danni |
-| **Semelone** | seme + melone | chi cade diventa una pianta-torretta che spara semi per 6 secondi | le torrette crescono e sparano raffiche | pianta un seme: fiorisce il giro dopo, 12 danni |
-| **Succhiamora** | succhiare + mora | ogni caduto manda una goccia che cura; ogni 40 gocce il mostro fa esplodere una rosa di rovi attorno a sé | la rosa prende mezzo schermo e cura tutta la squadra | recupera il 30% del danno fatto |
-| **Fragolosa** | fragola golosa | ogni tanto chi cade lascia una fragola d'oro: raccolta, per 5 secondi tutta la squadra attacca il doppio e l'esperienza vale doppia | le fragole raccolte in fila allungano la febbre senza limite | carica di più l'All-Out |
-| **Fantasmango** | fantasma + mango | chi cade si rialza come fantasma dalla tua parte: fino a 30 insieme, per 8 secondi | fino a 60, e quando svaniscono esplodono | ogni due attacchi, un fantasma colpisce a fine giro per 2 giri, 8 danni |
-| **Dominespola** | domino + nespola | chi cade crolla addosso al prossimo, e quello al prossimo: una fila di crolli attraversa l'orda | la fila si divide in tre rami, e porta con sé tutti gli stati | uno stato del boss dura un giro in più |
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Trapera** | trapano + pera | trapassano tutto | la resistenza del boss non conta |
+| **Uvalanga** | uva + valanga | si dividono in tre acini, piccole copie del colpo con tutte le sue proprietà | attacca 3 acini al boss: ognuno scoppia quando un compagno lo colpisce, +4 danni |
+| **Melagranata** | melagrana + granata | esplodono | ogni due attacchi, +15 danni |
+| **Lamponembo** | lampone + nembo | un fulmine salta dal colpito ai vicini | ogni due attacchi un fulmine, 12 danni |
+| **Coccolpo** | cocco + colpo | fanno volare via chi toccano, addosso agli altri | +50% di danno se il boss è a terra |
+| **Semelone** | seme + melone | piantano un seme nel nemico: dopo due secondi sboccia e spara altri colpi | pianta un seme: fiorisce il giro dopo, 12 danni |
+| **Succhiamora** | succhiare + mora | restano attaccati e succhiano: la vita torna al mostro | recupera il 30% del danno fatto |
+| **Dominespola** | domino + nespola | il danno che avanza quando uno cade passa intero al prossimo | uno stato del boss dura un giro in più |
+| **Tamarapido** | tamarindo + rapido | ogni nemico toccato accorcia le ricariche delle mosse di quel mostro | dopo l'attacco può intervenire a forza piena |
 
-### Restano a terra o tengono fermo (3)
+### Cosa lasciano addosso (11)
 
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Fichiodi** | fichi + chiodi | dove passa il mostro spuntano chiodi: un tappeto che infilza chi lo attraversa | da ogni nemico infilzato spuntano altri chiodi attorno | il primo attacco del boss gli costa 10 danni |
-| **Susinferno** | susina + inferno | ogni 4 attacchi un'eruzione sotto il gruppo più fitto, che lascia un lago di lava | un vulcano resta aperto e sputa susine infuocate | una pozza sotto il boss: 5 danni a ogni suo turno, per 2 giri |
-| **Inchiodurian** | inchiodare + durian | ogni 5 attacchi un durian gigante cade dal cielo, schiaccia, e spara spine che inchiodano tutto attorno | poi si mette a rotolare | in quel turno il boss punta questo mostro e lascia stare gli altri |
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Pomodorosso** | pomodoro rosso | bruciano | 25% di bruciatura |
+| **Languria** | languire + anguria | rallentano | 25% di rallentare |
+| **Scivolanana** | scivolare + banana | sbilanciano: chi è toccato scivola via | 20% di sbilanciare |
+| **Fiacco d'India** | fiacco + fico d'India | indeboliscono | 25% di indebolire |
+| **Cacaos** | cacao + caos | confondono | 20% di confondere |
+| **Albiscossa** | albicocca + scossa | lasciano carichi | 25% di lasciare carico |
+| **Limalimone** | lima + limone | rompono l'armatura | 25% di rompere l'armatura |
+| **Melamarcia** | mela marcia | corrompono | 20% di corrompere |
+| **Ribrezzo** | ribes + ribrezzo | terrorizzano | 25%: il prossimo attacco del boss è più debole |
+| **Nocciolo duro** | il nocciolo duro | stordiscono | ogni due attacchi, il prossimo attacco del boss ha un colpo in meno |
+| **Inchiodurian** | inchiodare + durian | inchiodano a terra | in quel turno il boss punta questo mostro e lascia stare gli altri |
 
-### Spostano e sorprendono (4)
+### Cosa resta dopo (2)
 
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Pesca grossa** | la pesca, quella con la lenza | ogni 4 attacchi una lenza gigante tira mezza orda in un mucchio solo | il mucchio implode | +5 Focus |
-| **Coccolpo** | cocco + colpo | i colpi fanno volare via i nemici come birilli, e chi vola abbatte gli altri | chi vola esplode dove atterra | +50% di danno se il boss è a terra |
-| **Orbitangerino** | orbita + tangerino | 6 spicchi taglienti girano attorno al mostro; ogni 10 battuti se ne aggiunge uno, fino a 12 | due anelli che girano in versi opposti | fino al giro dopo, chi colpisce questo mostro prende 8 danni |
-| **Ananascosto** | ananas nascosto | ogni 4 attacchi sparisce e riappare cinque volte in mezzo alla folla, con un taglio a ogni salto | lascia un'ombra a ogni salto, e le ombre rifanno il taglio insieme | danno doppio se nel giro prima non ha agito |
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Fichiodi** | fichi + chiodi | dove finiscono restano chiodi a terra | il primo attacco del boss gli costa 10 danni |
+| **Corazzucca** | corazza + zucca | dove finiscono si piantano e per due secondi fanno muro | scudo di 10 a chi ha meno vita |
 
-### Aiutano la squadra (5)
+### Cosa sono (le trasformazioni) (4)
 
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Concedro** | concedo + cedro | ogni 10 attacchi tutta la squadra attacca insieme, in tutte le direzioni | tre volte di fila | il prossimo compagno che agisce fa +15% |
-| **Corazzucca** | corazza + zucca | ogni 25 battuti il domatore si ritrova dentro una zucca-corazza: para tutto, e quando si rompe esplode e fa il vuoto | la zucca copre anche i mostri | scudo di 10 a chi ha meno vita |
-| **Tamarapido** | tamarindo + rapido | ogni 30 battuti va in furia: per 4 secondi attacca tre volte più svelto e le ricariche delle sue mosse corrono | ogni battuto in furia la allunga | dopo l'attacco può intervenire a forza piena |
-| **Avvocado** | avvocato + avocado | due noccioli enormi girano attorno al domatore e schiacciano chi si avvicina | diventano quattro, e partono contro chi lo punta | il prossimo colpo sul domatore fa un quarto in meno |
-| **Lamponembo** | lampone + nembo | una nuvola segue il mostro e fulmina senza sosta chi ha sotto | temporale su tutto lo schermo | ogni due attacchi un fulmine, 12 danni |
+| Frutto | Da cosa nasce | Nell'orda, i colpi… | Nel duello |
+| --- | --- | --- | --- |
+| **Susinferno** | susina + inferno | un raggio continuo | una pozza sotto il boss: 5 danni a ogni suo turno, per 2 giri |
+| **Melontano** | melone + lontano | cadono dal cielo sul gruppo più fitto | in quel turno il boss lo punta meno |
+| **Camamelonte** | camaleonte + melone | hanno la forma dell'attacco di un compagno, a turno | lascia il segno dell'elemento del compagno che ha agito prima |
+| **Macedonia** | la macedonia | a ogni attacco una proprietà a caso di tutto il catalogo, sopra a quelle che ha | l'effetto di un frutto a caso di tutto il catalogo |
 
-### Matti (6)
-
-| Frutto | Da cosa nasce | Nell'orda | Nell'orda, maturo | Nel duello |
-| --- | --- | --- | --- | --- |
-| **Mirtilotto** | mirtillo + lotto | ogni 5 attacchi gira la slot: meteora, gelo, bomba, pioggia d'esperienza, niente… o jackpot, che ripulisce lo schermo | due giri alla volta | da 0 a 30 danni, a caso |
-| **Pompelmotore** | pompelmo + motore | più attacca più va veloce, senza limite; quando si surriscalda esplode ad anello e ricomincia | esplode senza più perdere velocità | +4 danni per ogni giro di fila che attacca, fino a +20 |
-| **Kumquattro** | kumquat + quattro | ogni quarto attacco è colossale: quattro volte più grande e più forte | quattro colossali di fila | nei giri 4, 8 e 12 fa quattro volte il danno |
-| **Mangostanco** | mangostano stanco | un pugno solo ogni 3 secondi, ma l'onda attraversa tutto lo schermo | l'onda torna indietro | +20 danni, ma in quel turno non interviene |
-| **Camamelonte** | camaleonte + melone | a ogni attacco copia quello di un compagno, a turno, col suo segno | li fa tutti insieme | lascia il segno dell'elemento del compagno che ha agito prima |
-| **Macedonia** | la macedonia | a ogni attacco, l'effetto di un frutto a caso di tutto il catalogo | due alla volta | l'effetto di un frutto a caso di tutto il catalogo |
-
-**Perché reggono insieme.** Pesca grossa ammucchia mezza orda e Melagranata la fa saltare in aria a catena; il fuoco di Pomodorosso corre lungo i crolli di Dominespola; Dattilografo fa arrivare subito il durian di Inchiodurian. È lì che ogni partita diventa diversa.
+**Qualche combinazione, per capirsi**
+- **Tasso + Dattilografo + Carambolata + Pomodorosso:** una nuvola di graffietti infuocati che rimbalzano per tutto lo schermo.
+- **Tartaruga + Cocomerone + Boomerancia + Trapera:** una mascella gigante che attraversa l'orda masticando, e torna.
+- **Medusa + Kumquattro + Pesca grossa + Albiscossa:** quattro anelli che inseguono i nemici e li lasciano carichi.
+- **Furetto + Susinferno + Ventananas + Melagranata:** tre fiamme continue, e tutto quello che toccano esplode.
 
 **Casi particolari** [Claude]
-- **Le combinazioni devono esplodere.** Quello che nasce da un frutto porta gli stati degli altri e fa scattare i frutti di chi cade: un cocomero che rotola può accendere una catena di Melagranata. Non conta però come attacco, quindi non fa ripartire Doppianana e simili: è l'unico freno, per non bloccare il gioco.
-- **I frutti che contano** (ogni 4 attacchi, ogni 25 battuti) contano gli attacchi veri e i battuti dal mostro, frutti compresi. Il conto si vede.
-- **I tetti sono alti e servono solo alla fluidità:** quante esplosioni nello stesso istante (le altre partono subito dopo, a onda), quanti fantasmi, torrette, laghi insieme.
-- **Terrore, gelo e inchiodato** valgono sullo stesso nemico al massimo una volta ogni 6 secondi, come la confusione di Cacaos, se no nessuno arriva più al domatore.
-- **Macedonia** non pesca sé stessa. Vedere cosa è uscito deve essere parte del divertimento.
-- **Le meccaniche dei mostri** (ardore, battito, batteria, carica della talpa) si caricano e si spendono solo col primo attacco, se no con Doppianana sarebbero sempre piene.
-- **Cacaos** confonde lo stesso nemico al massimo una volta ogni 6 secondi, se no l'orda intera smette di attaccare.
-- **Coccolpo e Pesca grossa** fanno il contrario: un mostro non li tiene insieme. Mangiarne uno manda via l'altro, e la schermata lo dice prima. Lo stesso per Dattilografo e Mangostanco, che cambiano la velocità in versi opposti.
-- **La lumaca** non dà colpi, lascia una scia: ogni puntura della scia vale come un colpo. Con Doppianana ogni puntura arriva due volte.
-- **Chi quella cosa la fa già** la fa di più: il lemure rimbalza già, e con Carambolata i suoi rimbalzi si aggiungono ai 6; la medusa rallenta già, e con Languria congela al secondo colpo invece che al terzo.
-- **Gli attacchi che prendono tanti nemici insieme** fanno partire una cosa sola per attacco (un'arancia, un rimbalzo), non una per nemico.
+- **Le copie portano tutto, tranne quello che le ha fatte.** Un acino di Uvalanga insegue, brucia ed esplode, ma non si divide ancora; lo stesso per gli sbocci di Semelone e i fantasmi. Senza questo limite il gioco si bloccherebbe.
+- **Esplosioni e fulmini non sono colpi:** portano gli stati, non le strade.
+- **Le meccaniche dei mostri** (ardore, battito, batteria, carica della talpa) si caricano e si spendono solo col colpo originale, se no sarebbero sempre piene.
+- **Confusione, terrore, stordimento e inchiodato** valgono sullo stesso nemico al massimo una volta ogni 6 secondi, se no nessuno arriva più al domatore.
+- **Chi quella cosa la fa già** la fa di più: i salti del lemure si aggiungono a Carambolata, il rallentato della medusa a Languria.
+- **Avvocado** su chi ha un attacco da vicino: i colpi si staccano e lo aspettano accanto al domatore.
+- **Concedro e Camamelonte** con un mostro solo in campo non fanno niente, e la schermata lo dice.
 - **Nel duello**, un mostro veloce dà più colpi in un attacco solo: la percentuale si tira una volta per attacco, non per colpo (con Dattilografo due), e i danni in più si sommano una volta, ai 10 di partenza, prima di Potenza e debolezze: così +5 vale sempre metà attacco in più. Gli attacchi base regalati da mosse e passive contano come gli altri, ma non danno il Focus di Pesca grossa.
 
 ## Come si trovano
@@ -147,7 +188,7 @@ Quando arriva il boss, o si scende nella tana, gli alberi non si usano più. In 
 
 - **Sull'albero:** al contrario delle MT, che hanno forma vera e colore strano, questi hanno **colore vero e forma strana, che racconta il nome** [Claude]. La Doppianana è due banane attaccate, la Melagranata ha la spoletta, il Pomodorosso fuma, il Limalimone ha la buccia da lima.
 - **Alberi:** i sei generici che esistono già, coi colori naturali [Claude].
-- **Nell'attacco:** la frutta si vede davvero, grande e coi suoi colori: il cocomero rotola, gli acini piovono, le bucce restano a terra. È un'eccezione alla regola "niente di gigante" del 2026-12-05, che resta per le mosse. **Una cosa sola non va mai coperta:** il domatore e i segni a terra dei colpi in arrivo si disegnano sempre sopra.
+- **Nell'attacco:** il colpo resta quello del mostro, coi suoi disegni, e i frutti gli cambiano numero, misura, strada e colore. Quando gli stati sono più d'uno i colori si alternano sulle copie. **Il domatore e i segni a terra dei colpi in arrivo si vedono sempre sopra.** Cocomerone e Fragolosa possono farlo diventare grande: è un'eccezione alla regola "niente di gigante" del 2026-12-05, da confermare. Nel duello il colpo cambia aspetto allo stesso modo.
 - **Sul mostro:** i frutti mangiati si leggono nella pagina Squadra della pausa, tenendo Tab nella partita e, nel duello, sulla carta dell'attacco base, che dice già il risultato vero ("38 danni · 25% bruciatura").
 - **Schermata di scelta** nella veste di adesso, lo smalto.
 
@@ -155,19 +196,18 @@ Quando arriva il boss, o si scende nella tana, gli alberi non si usano più. In 
 
 | Modo | Pro | Contro |
 | --- | --- | --- |
-| **Un frutto = una regola sola che si appoggia a qualunque attacco base** (scelto) | 45 regole, e ogni mostro nuovo le ha già tutte | la forma dell'attacco cambia meno che con un disegno su misura |
-| Un attacco nuovo per ogni coppia mostro-frutto | il più bello da vedere | 360 attacchi oggi, e 45 in più per ogni mostro nuovo |
-| Bonus come le carte del level-up | pochissimo lavoro | sono solo numeri, e il gioco non cambia faccia |
-
-Il primo l'ha scelto Claude, perché Davide pensa a frutti che chiunque può mangiare. Se un frutto su un certo mostro meriterà un disegno suo, si aggiunge dopo.
+| **Il colpo come una catena di proprietà**, più una versione che vola per ogni attacco (scelto da Claude) | le combinazioni vengono da sole; un mostro nuovo aggiunge una sola versione che vola, un frutto nuovo una sola proprietà | va costruita bene all'inizio, e ogni combinazione va provata |
+| Un attacco disegnato per ogni coppia mostro-frutto | il più curato | 360 attacchi, e le combinazioni non si sommano |
+| Tutti sparano proiettili | il più semplice | **scartato da Davide**: i mostri si somiglierebbero |
 
 **Vincoli per chi costruisce**
-- Un frutto è un file di dati (`data/`): genere, nome, due frasi, i suoi numeri, i numeri da maturo. Molti frutti sono fatti degli stessi pezzi (ogni quanti attacchi, che stato, cosa parte): i pezzi si scrivono una volta sola e si combinano nei dati. Mai un `if` sul nome del frutto o del mostro.
+- Un frutto è un file di dati (`data/`): genere, nome, due frasi, la parte del colpo che tocca, i suoi numeri, i numeri da maturo. Le proprietà si scrivono una volta sola e si combinano nei dati. L'attacco base di un mostro senza frutti resta quello di oggi, cifra per cifra. Mai un `if` sul nome del frutto o del mostro.
 - Le regole stanno in due pezzi, uno per l'orda e uno per il duello, come per passive e cimeli. La carta del duello e il colpo vero usano lo stesso conto.
 - Senza frutti la partita e il duello sono identici a oggi: i campi vuoti spengono tutto.
 - Nella partita passano dalla Squadra (chi ha cosa) e arrivano al duello con la "fotografia" di `DuelGate`, riserva compresa.
 - Gli alberi seguono le regole della brughiera: rilievo, giorno e notte, sprofondano quando sbuca il gigante, spariscono nelle scene del boss, e il tasto E non si accavalla con quello degli altari.
-- La fluidità decide i tetti: 300 nemici, tre mostri con tre frutti maturi a testa, 60 fotogrammi al secondo sul PC di Davide. Niente nodi creati al momento: la frutta sta in gruppi pronti e riusati, come proiettili e orda.
+- La fluidità decide i tetti: 300 nemici, quattro mostri con tre frutti maturi a testa, 60 fotogrammi al secondo sul PC di Davide. I colpi stanno in un gruppo pronto e riusato, come i proiettili di oggi. A gruppo pieno si perdono prima le copie, mai il colpo originale.
+- Una prova automatica passa tutte le combinazioni di tre frutti su ogni attacco: niente errori, niente copie infinite, il colpo si vede.
 
 ## I passi
 
@@ -175,11 +215,12 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 
 | Passo | Cosa | Come lo prova Davide |
 | --- | --- | --- |
-| **F1** | Le regole, con **otto frutti, almeno uno per famiglia**: Doppianana, Cocomerone, Pomodorosso, Melagranata, Inchiodurian, Orbitangerino, Concedro, Kumquattro. Con la frutta grande già da vedere, anche se in modelli semplici. Su tutti e otto i mostri, nell'orda e nel duello, maturi compresi. Niente alberi: un tasto di prova dà un frutto al mostro | in arena e nel duello di prova: è esaltante? |
-| **F2** | Il resto del catalogo, una famiglia alla volta | lo stesso tasto, una famiglia per volta |
-| **F3** | I 45 modelli in 3D, a gruppi | una vetrina, come per i cimeli |
-| **F4** | Gli alberi nella brughiera, la schermata di scelta, radar e mappa, pagina Squadra | una partita vera |
-| **F5** | Prova generale: partite automatiche con e senza frutti, combinazioni troppo forti, forza del boss rimisurata, fluidità | una partita intera |
+| **F1** | La catena, con **un frutto per parte più uno**: Doppianana, Cocomerone, Boomerancia, Orbitangerino, Uvalanga, Pomodorosso, Fichiodi, Susinferno. Su tre mostri molto diversi: **furetto, medusa, colibrì**. Orda e duello, tutte le combinazioni. Un tasto di prova dà un frutto al mostro | in arena: mangia due o tre frutti e guarda l'attacco. Viene voglia di provarne altri? |
+| **F2** | Gli altri cinque mostri | lo stesso tasto |
+| **F3** | Gli altri 37 frutti, una parte del colpo alla volta | lo stesso tasto |
+| **F4** | I 45 modelli in 3D dei frutti, a gruppi | una vetrina, come per i cimeli |
+| **F5** | Gli alberi nella brughiera, la schermata di scelta, radar e mappa, pagina Squadra | una partita vera |
+| **F6** | Prova generale: partite automatiche con e senza frutti, combinazioni troppo forti, quanti nemici arrivano, forza del boss, fluidità | una partita intera |
 
 Se F1 non dà gusto ci si ferma lì, prima di fare modelli e alberi.
 
