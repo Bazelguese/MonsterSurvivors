@@ -6014,3 +6014,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide sul video, poi il gruppo 5 col suo ok. Mancano ancora gli fps sul suo PC con le ossa accese e spente (F1, F6).
 - 2026-12-28. Canocchia chiusa: le clave a C dello stadio 3 restano (Davide). Si passa alla seconda linea di Terra (39).
 - Linea 39 (Terra): Davide ha scelto il casuario (fra fornaio e armadillo), con l'elmo di cristallo che cresce e i colori bruno scuro e ocra. Scheda e prompt dello stadio 1 in `docs/LINEE_EVOLUTIVE.md`; un cristallo solo ocra-ambra, per non somigliare alla corona multicolore della talpa-geode.
+- Casuario: stadio 1 scelto e importato (`art/sprites/casuario_1.png`). Prompt degli stadi 2 e 3 a pixel grossi, con la posa nuova in testa e lo stadio 1 solo come `--sref`.

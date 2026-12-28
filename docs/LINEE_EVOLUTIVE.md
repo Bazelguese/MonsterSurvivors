@@ -3121,7 +3121,7 @@ huge armored mantis shrimp champion monster standing tall and upright, wide heav
 
 **Stadi 2 e 3 scelti (2026-12-27, Davide: "ora è andato molto meglio"):** `art/concept/canocchia_2.png` e `canocchia_3.png`, sprite in `art/sprites/`. Da nero: orizzontale, poi ritto a S, poi ritto col disco del ventaglio dietro. Ritocchi di Claude (`canocchia_2` e `canocchia_3` in `tools/sprite_retouch.json`): occhi ambra come allo stadio 1 (erano arancio-rossi e pesca); tolte le bolle che galleggiavano a sinistra dello stadio 3, una delle quali restava attaccata al contorno della clava; restano quelle sopra le clave. Allo stadio 3 le clave sono aperte a C, più vicine a una chela che a un pugno: **Davide le tiene così** (2026-12-28, "vanno bene così").
 
-## 39. Terra — Casuario dall'elmo di cristallo (idea scelta, 2026-12-28)
+## 39. Terra — Casuario dall'elmo di cristallo (stadio 1 scelto, 2026-12-28)
 
 ### L'idea: l'elmo che cresce
 
@@ -3158,7 +3158,21 @@ Da noi **l'elmo è un cristallo di roccia che cresce**: un punto appena visibile
 baby cassowary earth monster, round fluffy chick standing on sturdy thick legs with three-toed feet, bold cream and dark brown stripes along its whole body, a tiny ochre amber crystal tip poking out of the top of its head, short neck, small beak, big round eyes, sand-colored throat, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, adult bird --sref [LINK_STILE]
 ```
 
-**Cosa guardare:** pulcino tondo a righe crema e bruno, zampe grosse a tre dita, in testa solo una punta piccola di cristallo ocra (non una corona, non tanti cristalli). Gli stadi 2 e 3 si scrivono dopo, sullo stile dello stadio 1 scelto.
+**Stadio 1 scelto (2026-12-28):** `art/concept/casuario_1.png`, sprite `art/sprites/casuario_1.png`. Pulcino a righe crema e bruno, zampe ocra a tre dita, punta di cristallo ocra in testa, occhi neri; a pixel grossi come grillo e canocchia. Il collo è già un po' lungo: allo stadio 2 dev'essere molto più lungo e il corpo alto e snello.
+
+**Stadio 2** (la posa in testa al prompt; lo stadio 1 solo come `--sref`, senza immagine di riferimento)
+
+```text
+cassowary earth monster standing tall and upright mid-stride, very long thin neck stretched high, long powerful legs with big three-toed feet, a tall pointed ochre amber crystal shard growing on top of its head as a casque, dark brown feathers with faint fading cream stripes, sand-colored neck, small terracotta wattles on its throat, big round eyes, tall slim silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, short neck, crouching, bold stripes, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Stadio 3**
+
+```text
+huge cassowary earth monster leaning forward with one huge leg raised high to kick, a long dagger claw on its inner toe, a large ochre amber crystal casque on its head, its small wings ending in a few stiff ochre crystal quills, massive dark brown shaggy body, sand-colored neck, long terracotta wattles hanging from its throat, big round eyes, fierce, heavy forward-leaning silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, stripes, standing still, blue, purple, pink, green, multicolored crystals, crystals all over the body, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Cosa guardare:** da nero lo stadio 2 è alto e snello col collo in su (non il pulcino ingrandito); lo stadio 3 è piegato in avanti con una zampa alzata, e il cristallo sta solo sull'elmo e sugli aculei delle ali, non su tutto il corpo. Se viene ancora simile allo stadio 1, `--sw 25`.
 
 ---
 
