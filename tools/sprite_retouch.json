@@ -16,7 +16,16 @@
   "pixelate: {cells, e facoltativi colors, dark_share, dark_val} rende a pixel uno sprite disegnato liscio, alla fine (sullo sprite da 256 px): cells quadretti per lato, scelti perche' sullo schermo siano grandi come i pixel dello stadio 2 della stessa linea (misurati sull'immagine di Midjourney: grandezza del pixel e della creatura), tenendo conto che lo stadio 1 nel gioco e' piu' piccolo. Deciso da Davide il 2026-12-04 per i cinque stadi 1 lisci (cavalluccio, lombrico, barracuda, colibri', clamidosauro).",
   "thin_outline: {px, max_val} assottiglia il contorno scuro dall'esterno, sull'immagine grande prima di rimpicciolirla (cosi' il bordo resta liscio): i pixel scuri (canale piu' alto sotto max_val) entro px pixel dallo sfondo diventano trasparenti. Per lo scoiattolo 3 (Davide, 2026-12-04): contorno rosso scuro reso nero come gli stadi 1 e 2, e sottile circa la meta' (px 12)."
  ],
- "lemure_2": {"keep": [[1395, 360, 1720, 680]]},
+ "lemure_2": {
+  "keep": [
+   [
+    1395,
+    360,
+    1720,
+    680
+   ]
+  ]
+ },
  "squalo_2": {
   "cut": {
    "recover_body": true
@@ -78,26 +87,27 @@
   "stage_scale": 1.45
  },
  "coniglio_3": {
-  "clear": [
-   {
-    "max_dist": 6
-   }
-  ],
   "colors": [
    {
     "hue": [
-     0,
-     24
+     195,
+     235
     ],
     "sat": [
-     0.55,
-     1
+     0.08,
+     0.32
     ],
     "val": [
-     0.5,
-     1
+     0.2,
+     0.4
     ],
-    "set_hue": 342
+    "box": [
+     0.26,
+     0.74,
+     0.79,
+     0.88
+    ],
+    "erase": true
    }
   ]
  },
@@ -443,11 +453,6 @@
   ]
  },
  "cavalluccio_3": {
-  "clear": [
-   {
-    "max_dist": 20
-   }
-  ],
   "colors": [
    {
     "hue": [
@@ -456,147 +461,59 @@
     ],
     "sat": [
      0,
-     0.06
+     0.16
     ],
     "val": [
-     0.4,
-     0.95
+     0.72,
+     1
     ],
-    "erase": true
+    "box": [
+     0.3467,
+     0.2227,
+     0.3789,
+     0.2676
+    ],
+    "seed": [
+     0.3638,
+     0.3841
+    ],
+    "set_hue": 192,
+    "set_sat": 0.38
    },
    {
     "hue": [
      0,
-     40
+     360
     ],
     "sat": [
-     0.2,
-     1
-    ],
-    "val": [
-     0.2,
-     1
-    ],
-    "box": [
-     0.25,
-     0.35,
-     0.4,
-     0.65
-    ],
-    "set_hue": 145,
-    "set_sat": 0.4,
-    "val_mul": 1.1
-   },
-   {
-    "hue": [
-     15,
-     50
-    ],
-    "sat": [
-     0.3,
-     1
-    ],
-    "val": [
-     0.3,
-     1
-    ],
-    "box": [
-     0.3,
-     0.22,
-     0.4,
-     0.32
-    ],
-    "set_hue": 145
-   },
-   {
-    "hue": [
-     330,
-     40
-    ],
-    "sat": [
-     0.2,
-     1
-    ],
-    "val": [
-     0.2,
-     1
-    ],
-    "box": [
-     0.25,
-     0.15,
-     0.47,
-     0.35
-    ],
-    "set_hue": 225,
-    "set_sat": 0.6
-   },
-   {
-    "hue": [
-     150,
-     200
-    ],
-    "sat": [
-     0.15,
-     1
-    ],
-    "val": [
-     0.15,
-     1
-    ],
-    "box": [
-     0.2,
-     0.15,
-     0.42,
-     0.36
-    ],
-    "set_hue": 218,
-    "set_sat": 0.6,
-    "val_mul": 1.45
-   },
-   {
-    "hue": [
-     330,
-     55
-    ],
-    "sat": [
-     0.25,
-     1
-    ],
-    "val": [
-     0.12,
-     1
-    ],
-    "box": [
      0,
-     0,
-     1,
-     0.36
-    ],
-    "set_hue": 225,
-    "set_sat": 0.6
-   },
-   {
-    "hue": [
-     330,
-     55
-    ],
-    "sat": [
-     0.25,
-     1
+     0.16
     ],
     "val": [
-     0.12,
+     0.72,
      1
     ],
     "box": [
-     0,
-     0.36,
-     1,
-     1
+     0.3184,
+     0.1719,
+     0.3379,
+     0.1953
     ],
-    "set_hue": 125,
-    "set_sat": 0.6
+    "seed": [
+     0.3247,
+     0.1855
+    ],
+    "set_hue": 192,
+    "set_sat": 0.38
    }
+  ],
+  "keep": [
+   [
+    640,
+    190,
+    1290,
+    740
+   ]
   ]
  },
  "cervo_1": {
@@ -1756,85 +1673,6 @@
    "erode": 1
   }
  },
- "lombrico_3": {
-  "colors": [
-   {
-    "hue": [
-     10,
-     40
-    ],
-    "sat": [
-     0.5,
-     1
-    ],
-    "val": [
-     0.6,
-     1
-    ],
-    "box": [
-     0.15,
-     0.04,
-     0.31,
-     0.19
-    ],
-    "seed": [
-     0.27,
-     0.07
-    ],
-    "set_hue": 52,
-    "set_sat": 0.9
-   },
-   {
-    "hue": [
-     345,
-     16
-    ],
-    "sat": [
-     0.7,
-     1
-    ],
-    "val": [
-     0.55,
-     1
-    ],
-    "set_hue": 34,
-    "set_sat": 0.6,
-    "val_mul": 0.75
-   },
-   {
-    "hue": [
-     33,
-     52
-    ],
-    "sat": [
-     0.2,
-     0.68
-    ],
-    "val": [
-     0.88,
-     1
-    ],
-    "set_hue": 54,
-    "set_sat": 0.85
-   },
-   {
-    "hue": [
-     8,
-     50
-    ],
-    "sat": [
-     0.3,
-     1
-    ],
-    "val": [
-     0.66,
-     1
-    ],
-    "set_hue": 40,
-    "sat_mul": 0.5
-   }
-  ]
- },
  "barracuda_2": {
   "colors": [
    {
@@ -2594,230 +2432,6 @@
   ]
  },
  "martin_3": {
-  "colors": [
-   {
-    "val": [
-     0,
-     0.3
-    ],
-    "box": [
-     0.42,
-     0.785,
-     0.7,
-     0.95
-    ],
-    "away": 28,
-    "erase": true
-   },
-   {
-    "sat": [
-     0,
-     0.12
-    ],
-    "val": [
-     0.3,
-     0.82
-    ],
-    "box": [
-     0.42,
-     0.79,
-     0.7,
-     0.95
-    ],
-    "erase": true
-   },
-   {
-    "val": [
-     0,
-     0.3
-    ],
-    "box": [
-     0.72,
-     0.77,
-     0.81,
-     0.86
-    ],
-    "away": 22,
-    "erase": true
-   },
-   {
-    "hue": [
-     190,
-     235
-    ],
-    "sat": [
-     0.15,
-     1
-    ],
-    "val": [
-     0.3,
-     1
-    ],
-    "seed": [
-     0.2,
-     0.29
-    ],
-    "set_hue": 212,
-    "set_sat": 0.1,
-    "val_mul": 0.72
-   },
-   {
-    "hue": [
-     190,
-     235
-    ],
-    "sat": [
-     0.15,
-     1
-    ],
-    "val": [
-     0.3,
-     1
-    ],
-    "seed": [
-     0.2765,
-     0.286
-    ],
-    "set_hue": 212,
-    "set_sat": 0.1,
-    "val_mul": 0.72
-   },
-   {
-    "hue": [
-     185,
-     235
-    ],
-    "sat": [
-     0.12,
-     1
-    ],
-    "val": [
-     0.2,
-     1
-    ],
-    "share": {
-     "hue": [
-      188,
-      212
-     ],
-     "sat": [
-      0.47,
-      1
-     ],
-     "min": 0.3
-    },
-    "set_hue": 212,
-    "set_sat": 0.1,
-    "val_mul": 0.74
-   },
-   {
-    "hue": [
-     188,
-     212
-    ],
-    "sat": [
-     0.47,
-     1
-    ],
-    "set_hue": 212,
-    "set_sat": 0.1,
-    "val_mul": 0.74
-   },
-   {
-    "hue": [
-     198,
-     228
-    ],
-    "sat": [
-     0.15,
-     0.47
-    ],
-    "val": [
-     0.6,
-     1
-    ],
-    "seed": [
-     0.5565,
-     0.5545
-    ],
-    "set_hue": 212,
-    "set_sat": 0.08,
-    "val_mul": 0.82
-   },
-   {
-    "hue": [
-     198,
-     228
-    ],
-    "sat": [
-     0.15,
-     0.8
-    ],
-    "val": [
-     0.8,
-     1
-    ],
-    "box": [
-     0.525,
-     0.572,
-     0.555,
-     0.605
-    ],
-    "set_hue": 212,
-    "set_sat": 0.08,
-    "val_mul": 0.82
-   },
-   {
-    "hue": [
-     235,
-     275
-    ],
-    "sat": [
-     0.06,
-     0.35
-    ],
-    "val": [
-     0.6,
-     1
-    ],
-    "set_hue": 205,
-    "set_sat": 0.14
-   },
-   {
-    "hue": [
-     345,
-     25
-    ],
-    "sat": [
-     0.4,
-     1
-    ],
-    "val": [
-     0,
-     0.7
-    ],
-    "set_hue": 215,
-    "set_sat": 0.15,
-    "val_mul": 0.35
-   },
-   {
-    "hue": [
-     285,
-     340
-    ],
-    "sat": [
-     0.2,
-     1
-    ],
-    "val": [
-     0.1,
-     0.85
-    ],
-    "set_hue": 210,
-    "set_sat": 0.12,
-    "val_mul": 0.9
-   }
-  ],
   "stage_scale": 1.5
  },
  "martin_1": {

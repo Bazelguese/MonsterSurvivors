@@ -1,6 +1,6 @@
 # Restyling approvati · 28 dicembre 2026
 
-Sei proposte approvate per il terzo stadio. Gli sprite in gioco restano invariati.
+Sei proposte approvate per il terzo stadio. Dal 28 dicembre 2026 prendono il posto dei vecchi ("Sostituisci tutti e 6"): coniglio, lombrico, cavalluccio e martin pescatore sono già in `art/sprites/`; Drusore e Fortezzuga entrano insieme ai loro scheletri nuovi.
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
