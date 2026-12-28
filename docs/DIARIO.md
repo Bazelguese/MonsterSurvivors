@@ -6322,3 +6322,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Alla grandezza della partita si riconoscono metallo, cerata, stivaloni e laccio; gilet, occhialoni e cima quasi no: servono più al duello e ai menu.
 - Non controllato: gli incastri in tutti i movimenti, la sella, il peso dei modelli. Da fare solo se la strada piace.
 - Aperto, da decidere con Davide: se si va avanti a pezzi piccoli, quanti posti (proposta di Claude: cinque), che fine fanno i dodici set.
+
+## 2026-12-28 — Corvo, Palombaro e Cervo rifatti a pezzi (passo E1)
+
+- Davide sulla bozza: d'accordo su tutto, ma i dodici set di oggi vanno rielaborati, non messi da parte. Quindi cinque pezzi per set (testa, spalle, busto, braccia, gambe) sopra il corpo base; piano E1-E5 in fondo a `docs/superpowers/specs/2026-12-26-set-domatore-design.md`.
+- Fatti i primi tre: quindici pezzi in `tools/gear_beasts.py`. Restano cappello, penne e maschera (adesso mezza, gli occhi si vedono), elmo d'ottone (sportello aperto, dentro c'è il viso), corna e pelliccia; sparisce il cappotto. Tavole `set_1_*.jpg` in `docs/bozze/equipaggiamento_a_pezzi/`: prima e adesso, pezzi, mescolati anche con quelli della bozza.
+- Gli attrezzi della bozza sono diventati veri: `gear_core.py`, `gear_street.py`, `tamer_gear.py` in `tools/`.
+- Controllato in tutti i movimenti (2088 momenti ciascuno): le gambe non bucano la coda di penne né il gonnellino, braccia e schiena non bucano la sciarpa (penne e pelliccia, dietro a sinistra, seguono la schiena e non il braccio: `held`). Non controllati gli incastri fra un pezzo e l'altro in movimento, tranne che a occhio fermo e in corsa.
+- Un set intero sta fra 7500 e 9200 triangoli, più dei 6300 di prima: da misurare gli fps quando entra nel gioco.
+- Aperto: il suo giudizio; poi E2 (Fornaciaio, Minatore, Tempestaio). Nel gioco non è cambiato niente.

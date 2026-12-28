@@ -1,6 +1,6 @@
 extends SceneTree
-# Bozza: fotografa nel motore i modelli fatti da pezzi.py (vuole xvfb-run e --fixed-fps 60).
-# Argomenti: cartella nome:gradi@movimento@alto@quota@lato/... (gli ultimi quattro si possono lasciare fuori)
+# Fotografa nel motore i modelli fatti da tools/tamer_gear.py (vuole xvfb-run e --fixed-fps 60).
+# Argomenti: cartella nome:gradi@movimento@alto@quota@lato/... (gli ultimi si possono lasciare fuori; set3 = un set di oggi).
 var view: SubViewport
 var cam: Camera3D
 var m: TamerModel
@@ -60,5 +60,5 @@ func go() -> void:
 			RenderingServer.render_loop_enabled = true
 			for w: int in 3: await process_frame
 			await RenderingServer.frame_post_draw
-			view.get_texture().get_image().save_png(a[0].path_join("%s_%s_%s%s.png" % [name_, move, parts[0], ("_z" if parts.size() > 2 else "")]))
+			view.get_texture().get_image().save_png(a[0].path_join("%s_%s_%s%s.png" % [name_, move, parts[0], ("_z" + parts[2] if parts.size() > 2 else "")]))
 	print("FINITO"); quit()

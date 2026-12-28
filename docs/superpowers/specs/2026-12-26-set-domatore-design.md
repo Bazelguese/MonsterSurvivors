@@ -96,3 +96,16 @@ Passi, dopo ognuno video e giudizio di Davide:
   Misurato: dal collo in giù la sagoma coincideva con quella di sempre all'85-93% (stesso cappotto per tutti), contro il 75-84% dei set che gli erano piaciuti. Regola `[P]` da qui in poi: **un set nuovo non parte dal cappotto di sempre** e si comincia dai volumi grezzi, senza tessuti, da far giudicare a lui; sotto il 70% circa.
   I primi volumi (nido, conchiglia, ali d'ossa, vela) bocciati anche loro: costumi, non equipaggiamento. Seconda proposta, `docs/bozze/set_domatore/`: Gazza (giubbotto corto bianco e nero, spallaccio a lame, visiera a becco), Ossario (corazza leggera a costole d'osso, mezzo elmo), Fondale (muta stagna, bombole, collare d'ottone, lampada su braccio), Arpione (cerata corta, lamiere sulla spalla, cima, arpione). Fermi: "per ora lasciamo stare" (2026-12-27).
 - **P2.** Bosco e Forgia. **P3.** Miniera e Tempesta. **P4.** Ferro e Convalescenti. **P5.** Sciame e Campi. **P6.** Campane e Regno caduto.
+
+## L'equipaggiamento a pezzi (2026-12-28)
+`[D]` Davide, vista la bozza dei tredici pezzi sul corpo base (`docs/bozze/equipaggiamento_a_pezzi/`): "Ok sono d'accordo con tutto ma voglio che rielabori ora correttamente quelli già presenti, la base già l'abbiamo perché buttarla?". Quindi:
+- `[D]` **Pezzi piccoli sopra il corpo base** (`tools/tamer_base.py`), non più vestiti interi: attorno al pezzo il domatore si vede.
+- `[D]` **Cinque posti:** testa, spalle, busto, braccia, gambe (la cintura sta con le gambe). La schiena resta fuori.
+- `[D]` **I dodici set di oggi si rifanno a pezzi**, cinque ciascuno, invece di tenerli come abiti interi (era la mia proposta) o buttarli. Resta quello che li fa riconoscere, sparisce il cappotto comune.
+- `[P]` I tredici pezzi della bozza restano, sciolti, e vanno con tutti gli altri; zaino e laccio aspettano, perché il posto della schiena non c'è.
+- `[P]` In ogni set il viso si vede, e almeno una parte del corpo resta scoperta. Materiali a toni pieni coi segni disegnati, come il corpo base: niente retino a macchie.
+
+Passi, dopo ognuno immagini e giudizio di Davide:
+- **E1. Corvo, Palombaro, Cervo.** Fatto il 2026-12-28, aspetta il giudizio. `tools/gear_beasts.py`.
+- **E2.** Fornaciaio, Minatore, Tempestaio. **E3.** Ferrovecchio, Risanato, Apicoltore. **E4.** Spaventapasseri, Campanaro, Erede senza regno.
+- **E5. Nel gioco:** corpo base e cinque posti al posto di testa, mani e vestito, nella partita, nel duello, in sella e nel guardaroba. Da decidere con lui prima: cosa portano di partenza le tre classi, e la schermata del guardaroba con cinque posti.
