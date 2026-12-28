@@ -6239,6 +6239,37 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prove passate col Padrone: attacchi, attesa, sguardo, copia, allarme, entrata, corpo, misure, regia, schermata, interventi; vetrina 49 su 49.
 - Aperto: il giudizio di Davide sul video nuovo. Poi la tavola dell'ingresso.
 
+## 2026-12-28 — La scena dell'evoluzione: il progetto
+
+- Davide vuole una sequenza animata per quando i mostri evolvono, e la vuole **sul campo** (scartato: un luogo a parte). Scritto il progetto in `docs/superpowers/specs/2026-12-28-scena-evoluzione-design.md`: un involucro per elemento, 4 secondi per lo stadio 2 e 6 per lo stadio 3, si salta con Invio o un clic. Quattro passi, si comincia dal furetto.
+- Giudizio di Davide, 2026-12-28: "Approvo".
+
+## 2026-12-28 — La scena dell'evoluzione, EV1: il furetto
+
+- Fatto: quando il furetto evolve la telecamera gli scende addosso, il resto si fa buio, brucia dai piedi in su e resta di cenere, la cenere si rompe e ne esce il corpo nuovo in fiamme, che si raccolgono in coda, mantello e criniera; esulta, il suo nome, poi la scelta della strada di sempre. 4,2 secondi per Mascardo, 6 per Fioretto (due battiti nel silenzio). Invio o un clic la saltano. Vale in brughiera, arena e canyon.
+- I nemici davanti spariscono, erba e cespugli si aprono, la telecamera gira se una costruzione o un compagno copre; chi è in sella scende per la scena e poi è di nuovo su, con lo slancio di prima. Gli altri sette evolvono come prima, e così chi è in riserva o a terra.
+- Scelte di Claude: due movimenti nuovi per il furetto (si raccoglie, esce), tre suoni nuovi più il battito che c'era, i numeri dei tempi.
+- Prove: `test_evolution_scene` nuova; quelle di prima passano (impronte dell'orda identiche). Falliscono come sul ramo principale: `test_shader_warmup` (gli shader dei prototipi Coro e Padrone non sono nell'elenco) e la musica di `test_sounds` senza schermo.
+- Giudizio di Davide, 2026-12-28: "Scena ok, fai EV2". Restano da vedere gli fps sul suo PC.
+
+## 2026-12-28 — La scena dell'evoluzione, EV2: talpa, lumaca, tartaruga
+
+- Fatto: la talpa si chiude in un sasso (verso Drusore lo bucano prima i cristalli, poi apre gli occhi); la lumaca in una felce che le si arrotola attorno e poi si srotola (verso Selvalla col ventaglio); la tartaruga in una cupola di piastre imbullonate, che verso Fortezzuga si apre a spicchi. Pezzi veri in 3D, dodici gesti nuovi, uno per disegno, sei suoni.
+- Trovato e corretto: i cristalli di Scavino e Drusore avevano ossa e tintinnii già scritti ma il forno non li collegava. Adesso oscillano anche in partita e nel duello.
+- La talpa che evolve mentre si sposta sotto terra affiora per la scena (prima l'avrebbe saltata).
+- Prove: `test_evolution_scene` 57 controlli, più `--line=talpa|lumaca|tartaruga` (gruppo nuovo `guscio`), in arena, brughiera e canyon.
+- Giudizio di Davide, 2026-12-28: "No ho cambiato idea": niente effetti 3D, niente differenze di tipo; luce, "un momento gioioso, di speranza".
+
+## 2026-12-28 — La scena dell'evoluzione: la luce, per tutti
+
+- Tolti gli involucri di fuoco, pietra, felce e piastre coi loro gesti e suoni. Resta la regia: telecamera, sella, folla, salto.
+- Fatto: scintille dal prato, il corpo si riempie di luce, le due sagome si danno il cambio crescendo con note che salgono, poi si apre come un'alba, sbocciano fiori di luce e i compagni esultano. Uguale per tutte e 8 le linee: 5,5 secondi verso lo stadio 2, 7,1 verso il 3.
+- I compagni troppo vicini si fanno da parte, e i nemici in primo piano spariscono (prima no). Resta la correzione dei cristalli di Scavino e Drusore.
+- Prove: `test_evolution_scene` con le 8 linee, in arena, brughiera e canyon.
+- Giudizio di Davide, 2026-12-28: "Sì, va bene così".
+- Prova generale: tre partite automatiche intere fino al duello (arena, canyon, brughiera), con la scena accesa e i menu aperti ogni tanto; nessun errore di script.
+- Aperto: gli fps sul PC di Davide.
+
 ## 2026-12-28 — La prova dell'uscita dalla raffica che sbagliava 2 controlli
 
 - Causa, un difetto della prova e non della telecamera: nel Focus il lemure continua a girare attorno al domatore (0,6 unità al secondo) e la telecamera, che è morbida, lo segue restando sempre 0,072 unità indietro. Sullo schermo sono al più 0,005 dal suo posto, ma la prova confrontava due momenti presi in punti diversi del giro: in due punti opposti la differenza arriva a 0,0103, e il limite era 0,010. Dove si trova il lemure cambia da un lancio all'altro, quindi falliva "ogni tanto", anche col solo gruppo `reopen`.

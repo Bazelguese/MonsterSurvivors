@@ -712,6 +712,74 @@ def evolution_done():
     return finish(room(chord + burst * 0.6, size=1.4, mix=0.35, tail=0.6))
 
 
+# La scena dell'evoluzione e' tutta in Re maggiore: la luce che sale, le note del cambio, l'accordo che si apre.
+EVOLVE_NOTES = (587.33, 659.26, 739.99, 880.0, 987.77, 1174.66, 1318.51, 1479.98, 1760.0)
+
+
+def pluck(freq, length, decay=0.7):
+    """Una corda d'arpa: armoniche vere, le alte si spengono prima, con un'unghiata di campana in cima."""
+    t = seconds(length)
+    out = np.zeros_like(t)
+    for k in range(1, 9):
+        if freq * k < 15000.0:
+            out += np.sin(2.0 * np.pi * freq * k * t) / k ** 1.5 * np.exp(-t * (0.6 + 0.4 * k) / decay)
+    return (out + 0.12 * np.sin(2.0 * np.pi * freq * 3.98 * t) * np.exp(-t / 0.12)) * np.minimum(t / 0.003, 1.0)
+
+
+def warm_chord(freqs, t, bright=1500.0):
+    """Archi e voci lontane: ogni nota tre volte, appena scordata, con un respiro lento."""
+    out = np.zeros_like(t)
+    for n, freq in enumerate(freqs):
+        for d, detune in enumerate((0.9965, 1.0, 1.0035)):
+            wave_ = freq * detune * (1.0 + 0.0025 * np.sin(2.0 * np.pi * (4.6 + 0.3 * n) * t + n + d))
+            out += saw(wave_, harmonics=10) / (1.0 + 0.25 * n)
+    return lowpass(out, bright) / len(freqs)
+
+
+def evolve_glow():
+    """La luce sale e lo riempie: un accordo caldo che cresce da niente, e l'arpa che lo accompagna in su."""
+    t = seconds(2.4)
+    pad = warm_chord((146.83, 220.0, 293.66, 369.99, 440.0), t, curve(t, 500.0, 2200.0)) * swell(t, 0.72, 1.3)
+    harp = np.zeros_like(t)
+    for start, freq, gain in ((0.12, 293.66, 0.5), (0.34, 369.99, 0.55), (0.54, 440.0, 0.6), (0.72, 587.33, 0.7), (0.88, 739.99, 0.75)):
+        harp += place(2.4, pluck(freq, 1.2) * gain, start)[: t.size]
+    air = highpass(noise(t.size, 621), 5000.0) * swell(t, 0.7, 2.5)
+    return finish(room(pad * 0.75 + harp * 0.42 + air * 0.05, size=1.7, mix=0.36, tail=0.8), fade=0.2)
+
+
+def evolve_note(index):
+    """Una nota del cambio: arpa e campanella insieme, ogni volta piu' in alto."""
+    freq = EVOLVE_NOTES[index]
+    t = seconds(0.9)
+    return finish(room(pluck(freq, 0.9, 0.5) * 0.7 + bell(freq * 2.0, t, 0.3) * 0.16 + pluck(freq * 0.5, 0.9, 0.5) * 0.3, size=1.4, mix=0.32, tail=0.7), fade=0.1)
+
+
+def evolve_bloom():
+    """La luce si apre: l'arpa corre in su, e l'accordo pieno di Re maggiore arriva largo, con le campane."""
+    t = seconds(3.0)
+    pad = warm_chord((146.83, 220.0, 293.66, 369.99, 440.0, 587.33, 739.99), t, 2600.0) * envelope(t, 0.07, 0.95, hold=0.5)
+    low = (sine(73.42, t) + 0.5 * sine(146.83, t)) * envelope(t, 0.02, 0.8, hold=0.2)
+    run = np.zeros_like(t)
+    for k, freq in enumerate((293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.26, 739.99, 880.0, 987.77, 1174.66, 1479.98)):
+        run += place(3.0, pluck(freq, 1.4) * (0.4 + 0.03 * k), 0.028 * k)[: t.size]
+    bells = np.zeros_like(t)
+    for start, freq, gain in ((0.3, 1174.66, 0.5), (0.3, 1479.98, 0.35), (0.62, 1760.0, 0.3), (0.86, 2349.32, 0.22), (1.14, 2959.96, 0.14)):
+        bells += place(3.0, bell(freq, seconds(1.6), 0.7) * gain, start)[: t.size]
+    air = highpass(noise(t.size, 622), 6000.0) * envelope(t, 0.12, 0.5)
+    return finish(room(pad * 0.9 + low * 0.3 + run * 0.42 + bells * 0.3 + air * 0.05, size=1.8, mix=0.36, tail=0.9), fade=0.25)
+
+
+def evolve_name():
+    """Il nome nuovo: tre note che salgono e si fermano sull'accordo, come un saluto."""
+    t = seconds(1.8)
+    out = np.zeros_like(t)
+    for start, freq, gain in ((0.0, 440.0, 0.7), (0.11, 587.33, 0.8), (0.22, 739.99, 1.0), (0.22, 880.0, 0.6)):
+        out += place(1.8, pluck(freq, 1.5, 0.8) * gain, start)[: t.size]
+        out += place(1.8, bell(freq * 2.0, seconds(1.2), 0.45) * gain * 0.12, start)[: t.size]
+    horns = warm_chord((146.83, 220.0, 293.66, 369.99), t, 1300.0) * envelope(np.maximum(t - 0.2, 0.0), 0.05, 0.5, hold=0.15)
+    return finish(room(out * 0.6 + horns * 0.5, size=1.6, mix=0.34, tail=0.7), fade=0.15)
+
+
 def item_pickup():
     """Un oggetto (frammento) raccolto: un 'pling' brillante."""
     return finish(room(melody(0.35, [(0.0, 1567.98, 0.25, 0.08, "bell", 0.8), (0.06, 2093.0, 0.3, 0.12, "bell", 1.0)]), size=0.6, mix=0.2, tail=0.2))
@@ -1267,6 +1335,10 @@ SOUNDS = {
     "reroll": reroll,
     "evolution_start": evolution_start,
     "evolution_done": evolution_done,
+    "evolve_glow": evolve_glow,
+    **{f"evolve_note_{k + 1}": (lambda k=k: evolve_note(k)) for k in range(len(EVOLVE_NOTES))},
+    "evolve_bloom": evolve_bloom,
+    "evolve_name": evolve_name,
     "item_pickup": item_pickup,
     "monster_level_up": monster_level_up,
     "enemy_die": enemy_die,
