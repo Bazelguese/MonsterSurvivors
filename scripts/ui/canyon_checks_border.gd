@@ -294,7 +294,7 @@ static func _wrong_answers(horde: Horde, at: Vector2, inward: Vector2) -> Packed
 	# La scarica rimette a posto l'autore del colpo in corso, qui un numero qualsiasi.
 	var source: int = horde._hit_source
 	horde._hit_source = 77
-	horde._discharges.append([at, 0, AttackInfo.SOURCE_NONE, null])
+	horde._discharges.append([at, 0, AttackInfo.SOURCE_NONE, null, 1.0])  # forza 1: il danno scritto nei dati
 	horde._flush_discharges()
 	if horde._hit_source != 77 or horde._hp[1] >= ASK_HP * 2.0 or horde._hp[2] != ASK_HP * 3.0:
 		wrong.append("la scarica")
