@@ -258,11 +258,11 @@ func _write() -> void:
 		var room: float = _symbol_room(message) if k == 0 else 0.0
 		for n: int in lines[k].size():
 			var text: String = lines[k][n]
-			var spot: Vector2 = Vector2(size.x * 0.5 + room * 0.5, y)
+			var spot: Vector2 = Vector2(size.x * 0.5 + room * 0.5, y + n * ROW_STEP)
 			strip(_ink, spot, text, _row_size(k), Color(colors.bright if k == 0 else colors.paper, _opens[k]))
 			if room > 0.0 and n == 0 and _opens[k] >= 1.0:
 				message.symbol.call(_ink, spot + Vector2(-Enamel.wide(text, _row_size(k)) * 0.5 - SYMBOL * 0.5 - 14.0, -9.0), SYMBOL)
-			y += ROW_STEP * _opens[k]
+		y += lines[k].size() * ROW_STEP * _opens[k]
 
 
 func _value_color(message: HudMessage) -> Color:

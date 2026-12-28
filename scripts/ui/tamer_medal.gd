@@ -172,7 +172,7 @@ func life_share() -> float:
 func shown() -> Dictionary:
 	var wide: float = LIFE_WIDE_AT.x + LIFE_WIDE.x if _swell > 0.0 else LIFE_AT.x + LIFE_AREA.x + 10.0
 	return {"life": _life_text(), "focus": _focus_text(), "level": _level_text(), "note": _note, "life_share": life_share(), "grown": _swell >= 1.0,
-			"focus_share": _focus / _focus_max, "low": _low(), "face": _picture, "rect": Rect2(global_position, Vector2(wide, CENTER.y + REACH + 6.0))}
+			"focus_share": _focus / _focus_max, "low": _low(), "face": _picture, "rect": Rect2(global_position - position, Vector2(wide, CENTER.y + REACH + 6.0))}
 
 
 func _life_text() -> String:
