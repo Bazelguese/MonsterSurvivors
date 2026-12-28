@@ -10,6 +10,8 @@ const PIXELS: int = 900
 const FULL_TALL: float = 2.5
 const FULL_MIDDLE: float = 1.13
 const FULL_TILT: float = 9.0
+## Dove finiscono i piedi in quell'immagine, in parti dell'altezza.
+const FEET: float = 0.955
 ## Grande, dalle cosce in su, visto un po' dal basso (il guardaroba): quanto è l'immagine, da che altezza
 ## comincia, quanto è alta al minimo e al massimo (con un cappello alto si allarga), quanto posto resta sopra.
 const BIG_PIXELS: Vector2i = Vector2i(1200, 860)

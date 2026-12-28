@@ -1,7 +1,7 @@
 class_name HubVisit
 extends Node3D
-## L'hub da visitare (scenes/hub.tscn), una prova fuori dalla partita: si apre dalla schermata della
-## squadra col tasto H, ed Esc torna al gioco. Si arriva nella conca (HubBasin), si cammina col domatore
+## L'hub da visitare (scenes/hub.tscn), una prova fuori dalla partita: si apre dal titolo
+## (Modalità, tasto H), ed Esc ci torna. Si arriva nella conca (HubBasin), si cammina col domatore
 ## vestito com'è, si entra nella cabina con E, e dentro (HubYard) si gira per il pozzo, la via e i bagni.
 ## WASD cammina, il mouse gira la telecamera (HubCamera), la rotella avvicina e allontana, V dentro cambia
 ## modo di guardare, N fa giorno o notte nella conca, F1 gli fps. Per ora non c'è nessuno (Davide,
@@ -24,13 +24,10 @@ const BONE: Color = Color(0.93, 0.89, 0.80)
 const KEY: Color = Color(0.86, 0.58, 0.22)
 const INK: Color = Color(0.03, 0.03, 0.03)
 
-## Chi si è scelto prima di aprire l'hub: classe (null = lo Stratega di sempre) e abiti.
-static var tamer_class: ClassData
-static var tamer_look: TamerLook
 
 @export var config: HubConfig
 ## Dove si torna con Esc.
-@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
+@export_file("*.tscn") var exit_scene: String = "res://scenes/title.tscn"
 
 @onready var _paper: Control = %Paper
 @onready var _black: ColorRect = %Black
@@ -106,8 +103,8 @@ func _ready() -> void:
 	_build_mirror()
 	_tamer = MODEL.instantiate() as TamerModel
 	add_child(_tamer)
-	if tamer_class != null:
-		_tamer.wear_look(tamer_look, tamer_class)
+	if LastPlayed.tamer_class != null:
+		_tamer.wear_look(LastPlayed.look, LastPlayed.tamer_class)
 	_night = config.starts_at_night
 	_hint_left = config.hint_seconds
 	_go_out(config.basin_start, Vector2(0.0, -1.0))
@@ -141,7 +138,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"pause_menu"):
 		get_viewport().set_input_as_handled()
-		get_tree().change_scene_to_file(exit_scene)
+		LoadingScreen.travel(self, exit_scene)
 		return
 	match (event as InputEventKey).physical_keycode:
 		KEY_E:
@@ -358,7 +355,7 @@ func _draw_words() -> void:
 		_line([["E", "esci nella conca" if _inside else "entra nella cabina"]], Vector2(size_now.x * 0.5, size_now.y - 150.0), WORDS_SIZE, 1.0)
 	var seen: float = clampf(_hint_left, 0.0, 1.0)
 	if seen > 0.0:
-		var rows: Array = [["WASD", "cammina"], ["MOUSE", "guarda"], ["ROTELLA", "vicino o lontano"], ["V", "cambia vista"] if _inside else ["N", "giorno o notte"], ["ESC", "torna al gioco"]]
+		var rows: Array = [["WASD", "cammina"], ["MOUSE", "guarda"], ["ROTELLA", "vicino o lontano"], ["V", "cambia vista"] if _inside else ["N", "giorno o notte"], ["ESC", "torna al titolo"]]
 		_line(rows, Vector2(size_now.x * 0.5, size_now.y - 56.0), HINT_SIZE, seen)
 
 
