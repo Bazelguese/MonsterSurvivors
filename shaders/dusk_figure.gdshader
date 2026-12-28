@@ -10,6 +10,11 @@ uniform vec3 shade_light : source_color = vec3(0.3, 0.07, 0.085);
 uniform vec3 rim_shade : source_color = vec3(0.93, 0.33, 0.135);
 uniform vec3 rim_lit : source_color = vec3(1.0, 0.84, 0.45);
 
+// Chi non si ha ancora: nero anche in luce, con un filo che ne fa leggere la forma e basta.
+uniform float hidden = 0.0;
+uniform vec3 hidden_color : source_color = vec3(0.0);
+uniform vec3 hidden_rim : source_color = vec3(0.0);
+
 varying vec4 tint;
 
 void vertex() {
@@ -29,5 +34,6 @@ void fragment() {
 	vec3 shade = mix(shade_dark, shade_light, bright * bright);
 	color = mix(shade, color, lit);
 	color = mix(color, mix(rim_shade, rim_lit, lit), edge * mix(0.95, 0.85, lit));
+	color = mix(color, mix(hidden_color, hidden_rim, edge), hidden);
 	COLOR = vec4(color, own.a) * tint;
 }
