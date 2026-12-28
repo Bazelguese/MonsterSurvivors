@@ -453,6 +453,7 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	var from: DuelShot
 	var strays: float = 0.0
 	var hidden: int = 0
+	var highest_eye: PackedFloat32Array = PackedFloat32Array([INF])
 	for k: int in 1200:
 		await get_tree().process_frame
 		if _duel.get("_ring_open"):
@@ -463,10 +464,12 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 				from = camera.place()
 			hits.step(1.0 / 60.0, -2, false)
 			# Quelli del volto; nella presa la camera gli passa accanto.
-			var plate: Rect2 = _hud.part_rects()["boss"]
+			# Durante i colpi la barra del boss non c'è: in alto resta la banda nera.
+			var top: float = _hud.config.band_height if _hud.is_away() else (_hud.part_rects()["boss"] as Rect2).end.y
 			hidden += int(not _stage.get("_grab").is_holding() and Array(_model().eyes()).any(func(eye: Vector3) -> bool:
 				var seen_at: Vector2 = camera.unproject_position(eye)
-				return not SCREEN.has_point(seen_at) or seen_at.y < plate.end.y))
+				highest_eye[0] = minf(highest_eye[0], seen_at.y)
+				return not SCREEN.has_point(seen_at) or seen_at.y < top))
 			strays = maxf(strays, from.eye().distance_to(camera.place().eye()))
 		if seen.over[0]:
 			break
@@ -477,7 +480,7 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 	# Con l'anello da premere sta ferma apposta.
 	_check("%s: si muove mentre arrivano i colpi" % called, strays >= TRAVELS or special, "%.1f" % strays)
 	_check("%s: non stacca" % called, hits.cuts == 0, str(hits.cuts))
-	_check("%s: gli occhi del boss si vedono" % called, hidden <= EYES_OUT, str(hidden))
+	_check("%s: gli occhi del boss si vedono" % called, hidden <= EYES_OUT, "%d, il più alto a %.0f" % [hidden, highest_eye[0]])
 	# Nella presa è a testa in giù sotto la mano: lo guarda --only=grab.
 	_check("%s: chi prende il colpo è nello schermo" % called, lost.is_empty() or file == "presa", str(lost))
 	_check("%s: e non sta dietro le caselle" % called, lowest[0] < LOWEST or file == "presa", "%.2f" % lowest[0])

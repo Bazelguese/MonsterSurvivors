@@ -139,11 +139,13 @@ Davide: "Il passaggio da una fase all'altra non è ancora animato bene e anche i
 
 ## Il volto grande rifatto (2026-12-28)
 
-Davide: "devi rifinire la seconda fase, è troppo abbozzata la qualità", "le maschere clippano, non si vedono bene". Le scelte qui sotto sono di Claude, da giudicare; i quattro volti scelti da lui restano gli stessi disegni.
+Davide: "devi rifinire la seconda fase, è troppo abbozzata la qualità", "le maschere clippano, non si vedono bene". Una prima versione con 83 maschere grandi l'ha scartata: "era meglio tante, il problema è che si clippano ai bordi e tra loro". Le scelte qui sotto sono di Claude, da giudicare; i quattro volti scelti da lui restano gli stessi disegni.
 
-- **Cosa non andava:** 203 maschere minuscole (circa 30 pixel l'una), fatte con la forma povera senza occhi né bocca scolpiti, più fitte di quanto erano alte: ognuna tagliava quella sotto. E la pelle era quasi nera.
-- **Adesso:** 83 maschere, le stesse scolpite del corpo, grandi fino al doppio e di misure diverse. Nessuna ne copre un'altra, anche girandosi e aprendo la bocca. Le due metà del volto sono uguali, le orbite sono tonde, i denti sono due file piene.
+- **Cosa non andava:** 203 maschere con la forma povera, senza occhi né bocca scolpiti, più fitte di quanto erano alte. In più il naso e le guance stavano molto avanti alle orbite e alle tempie: la telecamera del duello guarda dal basso e di lato, e da lì chi stava avanti copriva chi stava dietro.
+- **Adesso:** 192 maschere, le stesse scolpite del corpo. Da 24 punti di vista misurati nel duello nessuna ne copre un'altra e il cappuccio non ne taglia nessuna, anche a bocca aperta.
+- **Come:** le misure sono un filo più piccole, il rilievo è più basso (la luce resta quella di prima), e ogni faccia si scosta di pochissimo seguendo chi guarda, come fanno già sul corpo.
 - **Luce:** più pelle in vista; la fronte resta in ombra e i denti chiari. Gli occhi rossi di ogni faccia si vedono; quelli grandi restano i più accesi.
-- **Il cappuccio** ha un bordo meno spigoloso.
+- **Il cappuccio** è un filo più largo e meno spigoloso.
+- **Quando morde** la telecamera sta un filo più larga e più alta: prima, nel momento del morso, i suoi occhi uscivano dallo schermo (`blow_torn` di `BossBodyData`).
 - **L'urlo:** gli anelli rossi non gli coprono più il volto.
-- **Quanto pesa:** circa 18.000 triangoli, e i conti a fotogramma costano meno di prima (0,9 millesimi).
+- **Quanto pesa:** circa 38.000 triangoli in tutto (prima circa 18.000), un solo disegno per espressione. Fps sul PC di Davide non misurati.

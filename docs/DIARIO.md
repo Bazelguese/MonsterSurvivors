@@ -6703,6 +6703,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Giudizio di Davide su braccia e passaggio: "Perfetto". Sulla seconda fase: "è troppo abbozzata la qualità", "le maschere clippano, non si vedono bene".
 - Rifatta la disposizione delle maschere nei quattro volti: 83 invece di 203, scolpite come quelle del corpo, più grandi e di misure diverse, nessuna sopra un'altra. Pelle più chiara, denti in due file piene, cappuccio meno spigoloso, niente anelli rossi davanti al volto mentre urla.
+- Giudizio di Davide sulle 83: "No era meglio tante, il problema è che si clippano ai bordi e tra loro".
+- Quindi 192 facce, tutte intere: causa trovata nel rilievo del volto (chi stava avanti copriva chi stava dietro, dalle viste vere del duello). Prova nuova da 24 punti di vista: zero coperte, zero tagliate dal cappuccio.
+- Camera sugli attacchi col Coro (gruppo `camera` di `test_duel_boss_attacks`, mai lanciato prima con lui): 42 casi con gli occhi fuori mentre morde, ora zero col volto grande. Restano: 2 casi a 30 unità al secondo contro il limite di 30, e col corpo uno di 2 pixel e uno di un mostro un filo basso.
+- Da guardare in C4, c'erano già prima: `test_duel_boss_attacks` `--only=alarm|stop|times` e `test_duel_acts --only=boss` col volto grande hanno 2, 2, 2 e 1 rossi (ritorno dopo l'allarme, rimbalzo contro due mosse d'Acqua, barra del boss, contrattacco un filo basso).
 - Aperto: il giudizio di Davide; C4 non parte prima. Fps sul suo PC mai misurati.
 
 ## 2026-12-28 — Terra intatta: le regole del mondo, da approvare

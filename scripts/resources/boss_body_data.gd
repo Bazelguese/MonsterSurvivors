@@ -41,6 +41,8 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
+## Lo stesso dopo metà vita, per chi cambia corpo (larga, alta; zero = come prima).
+@export var blow_torn: Vector2 = Vector2.ZERO
 ## Dove arriva la cima della testa, per ogni corpo che ha, se è così alta che la camera deve farle posto (guarda
 ## più in su e si allarga: numeri tall_* di duel_stage.tres): x = altezza, y = quanto sta verso chi guarda
 ## (unità). Zero o vuoto = non serve.

@@ -1946,8 +1946,11 @@ func blow_on(aimed: int) -> DuelShot:
 		shot.distance *= _numbers.flow.blow_wide
 	# Chi si butta addosso con tutto il corpo ha bisogno di più posto.
 	if _boss.body().blow_room > 1.0:
-		shot.distance *= _boss.body().blow_room
-		shot.look_at.y += _boss.body().blow_up
+		var room: Vector2 = Vector2(_boss.body().blow_room, _boss.body().blow_up)
+		if _boss.model().worn_body() > 0 and _boss.body().blow_torn != Vector2.ZERO:
+			room = _boss.body().blow_torn
+		shot.distance *= room.x
+		shot.look_at.y += room.y
 	return shot
 
 
