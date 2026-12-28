@@ -15,11 +15,13 @@ extends Resource
 @export var follow_seconds: float = 0.15
 
 ## Mentre minaccia, il collo si tende al massimo verso un punto a tante unità da lui: a farsi sotto è già il corpo.
-@export var threat_reach: float = 5.0
+@export var threat_reach: float = 4.0
 ## Quando la camera ci arriva di colpo da vicino: per quanti secondi le maschere si sono già sistemate.
 @export var settle_seconds: float = 1.2
 ## Quanto ondeggiano ancora gli occhi mentre minaccia (unità): la camera ne tiene conto.
-@export var eyes_wander: float = 0.25
+@export var eyes_wander: float = 0.15
+## Arrivato nell'agguato continua a ondeggiare: per quanti secondi la camera impara dove finiscono gli occhi.
+@export var wander_seconds: float = 6.0
 
 @export_group("Quando aspetta")
 ## Per quanto guardano chi hanno scelto, prima di tornare a guardare chi ha la parola.

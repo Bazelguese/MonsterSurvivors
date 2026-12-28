@@ -454,11 +454,16 @@ func looming() -> Array[StringName]:
 
 
 func looming_now() -> Array[StringName]:
-	return looming() if _attack_move == REST else [LOOM, StringName(READY + _attack_move)] as Array[StringName]
+	return looming() if _attack_move == REST else [StringName(READY + _attack_move)] as Array[StringName]
 
 
 func leans_to_target() -> bool:
 	return true
+
+
+# Nell'agguato ci arriva a tempo vero (poise_seconds), prima che il mondo rallenti: conta dove sta dopo.
+func looming_moment(pose: StringName, share: float) -> float:
+	return length_of(pose) + fighter.wander_seconds * share
 
 
 func eyes_wander() -> float:

@@ -28,3 +28,4 @@ strike_at = Dictionary[StringName, float]({
 })
 twitch_every = Vector2(6, 12)
 die_from_down = 0.0
+poise_seconds = 1.0

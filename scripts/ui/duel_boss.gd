@@ -114,11 +114,17 @@ func _learn_eyes() -> void:
 	var loom: PackedVector3Array = PackedVector3Array()
 	for eye: Vector3 in _model.eyes():
 		rest.append(eye - home)
+	# Chi si tende verso il bersaglio lo fa dritto davanti a sé; _eye_places poi lo gira verso quello vero.
+	if _model.leans_to_target():
+		_model.watch(home + face_way() * _config.boss_at.distance_to(_config.tamer_at))
 	# Sospeso sul bersaglio dondola: si guarda in più momenti, in ogni posa da cui minaccia.
 	for pose: StringName in _model.looming():
 		_model.play(pose)
+		var before: float = 0.0
 		for k: int in LOOM_LOOKS:
-			_model.advance(_model.length_of(pose) / LOOM_LOOKS)
+			var at: float = _model.looming_moment(pose, float(k + 1) / LOOM_LOOKS)
+			_model.advance(at - before)
+			before = at
 			for eye: Vector3 in _model.eyes():
 				loom.append(eye - home)
 	_rest_eyes.append(rest)

@@ -508,6 +508,11 @@ func leans_to_target() -> bool:
 	return false
 
 
+## In che momenti di quella posa vanno guardati gli occhi, per sapere dove possono finire (share va da 0 a 1).
+func looming_moment(pose: StringName, share: float) -> float:
+	return length_of(pose) * share
+
+
 ## Di quanto gli occhi vanno ancora in giro in quelle pose (unità), per chi non sta mai fermo.
 func eyes_wander() -> float:
 	return 0.0

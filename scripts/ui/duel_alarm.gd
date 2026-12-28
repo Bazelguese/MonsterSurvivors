@@ -92,7 +92,7 @@ func start(target: int) -> void:
 
 # Quanta strada c'è prima di arrivare troppo vicino a qualcuno della squadra.
 func _room_ahead(from: Vector3) -> float:
-	var room: float = stage.numbers().alarm_room
+	var room: float = stage.numbers().alarm_room + stage.boss_figure().body().alarm_room_more
 	var most: float = INF
 	for who: int in stage.standing():
 		var gap: Vector3 = stage.place_of(who) - from
@@ -119,7 +119,7 @@ func view_of(who: int) -> DuelShot:
 		lens = maxf(lens - LENS_STEP, config.alarm_lens_least)
 		closer.distance *= tan(deg_to_rad(closer.fov) * 0.5) / tan(deg_to_rad(lens) * 0.5)
 		closer.fov = lens
-		if not _fits(closer, _most, 1.0) or not _clears_title(closer) or not _clears_chips(closer) or (_clears_monster(shot, who) and not _clears_monster(closer, who)) or (_clears_call(shot) and not _clears_call(closer)):
+		if not _fits(closer, _most, 1.0) or (_in_frame(shot) and not _in_frame(closer)) or not _clears_title(closer) or not _clears_chips(closer) or (_clears_monster(shot, who) and not _clears_monster(closer, who)) or (_clears_call(shot) and not _clears_call(closer)):
 			break
 		shot = closer
 	return shot
@@ -144,10 +144,20 @@ func _aimed_at(who: int) -> DuelShot:
 				shot = turned
 				break
 			back += TURN_STEP
+	# O fuori dallo schermo a destra: chi allunga il collo ci arriva.
+	if around <= 0.0 and not _in_frame(shot):
+		var back: float = -around + TURN_STEP
+		while back <= config.alarm_turn_back and not _in_frame(shot):
+			var turned: DuelShot = _looking_up(who, more, -back)
+			if not _clears_title(turned):
+				break
+			around = -back
+			shot = turned
+			back += TURN_STEP
 	while around < config.alarm_turn_most and not _clears_monster(shot, who):
 		var next: float = minf(around + TURN_STEP, config.alarm_turn_most)
 		var turned: DuelShot = _looking_up(who, more, next)
-		if not _clears_call(turned):
+		if not _clears_call(turned) or (_in_frame(shot) and not _in_frame(turned)):
 			break
 		around = next
 		shot = turned
@@ -200,6 +210,11 @@ func _clears_chips(shot: DuelShot) -> bool:
 func _clears_title(shot: DuelShot) -> bool:
 	var config: DuelStageConfig = stage.numbers()
 	return minf(_eyes(shot, _most * config.alarm_surge, 1.0).position.x, _eyes(shot, _most, 1.0).position.x) >= config.alarm_eyes_left
+
+
+# Vero se gli occhi non escono a destra.
+func _in_frame(shot: DuelShot) -> bool:
+	return _eyes(shot, _most, 1.0).end.x <= 1.0
 
 
 # Vero se gli occhi non finiscono sotto "CHI LO FERMA?" e il menu.

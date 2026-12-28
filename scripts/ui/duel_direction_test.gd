@@ -90,7 +90,8 @@ func _squad(count: int, stage: int) -> DuelSetup:
 
 # L'inquadratura è quella dei dati, portata alle spalle di who.
 func _follows(view: DuelShot, plain: DuelShot, who: int) -> bool:
-	var wanted: DuelShot = _stage.config.follow(plain, _stage.place_of(who), _stage.figure_of(who).side)
+	# Con un boss molto alto la camera guarda più in su (roomy).
+	var wanted: DuelShot = _stage.roomy(_stage.config.follow(plain, _stage.place_of(who), _stage.figure_of(who).side))
 	return view.eye().is_equal_approx(wanted.eye()) and is_equal_approx(view.turn, wanted.turn)
 
 
@@ -225,7 +226,7 @@ func _check_boss_turn() -> void:
 		# Da qui all'ultimo colpo la camera non si muove di un millimetro, neanche
 		# se i colpi vanno a segno. Quella sempre in movimento ci mette un attimo a fermarsi.
 		if _stage.numbers().flow != null:
-			await _pause(_stage.numbers().flow.still_seconds * 2.0)
+			await _pause(_stage.numbers().flow.still_seconds * 3.0)
 		var still: Transform3D = _camera.transform
 		var moved: float = 0.0
 		while _times("boss_attack_finished") == 0:

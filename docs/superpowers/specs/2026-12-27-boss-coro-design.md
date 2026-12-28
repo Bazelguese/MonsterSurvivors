@@ -90,8 +90,8 @@ Le prime maschere erano una forma sola, liscia e bianca: da vicino sembravano uo
 Uno alla volta. Dopo ognuno guardi e decidi tu.
 
 - **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Rifatto il 2026-12-28 con le braccia e approvato.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
-- **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video. *Fatto il 2026-12-28, da giudicare.*
-- **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Da qui in poi L'ultimo domatore dev'essere nel ramo principale.*
+- **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video. *Fatto il 2026-12-28 e approvato ("Movimenti ok, fai C3").*
+- **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Fatto il 2026-12-28 nel duello di prova, da giudicare (sotto, "Nel duello").*
 - **C4, attacca.** I colpi veri, l'allarme, lo speciale, l'enigma. Equilibrio rimisurato.
 - **C5, nella tana**, e la macchia nera uguale per tutti nelle roccaforti.
 - **C6, i suoni e la prova generale.** Partite automatiche intere col Coro.
@@ -114,3 +114,14 @@ Tutti i momenti e i cinque colpi del progetto, col corpo e col volto. Quello che
 - **Il volto grande** ("non smorfia, ho detto grottesco", "devono mettere tensione, dare fastidio"). Dopo due giri di bozze (`docs/bozze/coro/volti_inquietanti.jpg`, `volti_secondo_giro.jpg`) Davide ne ha scelti quattro: **Fisso**; **Aperto** (1B, Fisso che si apre); **Sganciato** (1A); **Senza occhi** (6C).
 - **Quando si vedono** (proposta di Claude, nei dati delle pose): a riposo è Fisso, e ogni tanto resta senza occhi. A metà vita nasce senza occhi, poi gli si accendono, poi si apre. Aperto nel morso, nel Canone e nella Voltata; Sganciato nella Voce, quando è colpito e alla fine; nello Sguardo è senza occhi finché non colpisce.
 - **Il tema**, detto da Davide lo stesso giorno, è in `docs/TEMI_BOSS.md`. Idea di Claude da proporgli con C3, non decisa: il giudizio cade su chi ha più identità, cioè sul mostro che si è fatto più notare.
+
+## Nel duello (C3, 2026-12-28)
+
+Tasto B, poi Tab fino a "Il Coro". Numeri, attacchi e regola dell'enigma sono quelli della Sfinge, in prestito.
+
+- **Il volto è a misura intera.** Avevo provato a rimpicciolirlo perché usciva dallo schermo; Davide: "non cambiare per forza la dimensione, si può adattare la telecamera". Adesso la telecamera si alza e si allarga quando c'è lui, e non finisce sotto la sua barra.
+- **Metà vita:** si taglia il volo delle maschere, non la voltata. Dura circa 5 secondi, con un'inquadratura sua dal basso.
+- **Allarme:** il corpo si sposta poco, è il collo che si allunga fin sopra al mostro puntato.
+- **Il ritratto** viene dal modello, non è un disegno.
+- **Restano a C4:** onde ed effetti dei colpi da lontano, l'enigma detto dalle facce, lo speciale, l'equilibrio.
+- **Idea di Claude per C4, non decisa:** il giudizio cade sul mostro che ha fatto più danno, cioè su chi si è fatto più notare.

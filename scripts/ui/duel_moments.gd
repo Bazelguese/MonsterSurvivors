@@ -93,7 +93,7 @@ func enter_on_eyes(frame: Texture2D) -> void:
 # La camera arretra fino alla generale, il boss si ricompone.
 func _step_back(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
-	stage.camera().go(config.wide_shot, seconds, 1.0)
+	stage.camera().go(stage.roomy(config.wide_shot), seconds, 1.0)
 	stage.boss_figure().hop_home(0.0, config.dim_seconds)
 	stage.light_eyes(1.0, config.dim_seconds)
 	stage.later(seconds, func() -> void: _entering = false)
