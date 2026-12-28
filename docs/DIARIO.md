@@ -6647,7 +6647,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Braccia: rifatte da zero scolpendole (nocche, falangi, unghie, tendini, polso, gomito), cucite in un pezzo solo, con l'avambraccio che si torce. Forno nuovo `tools/choir_limbs.py`.
 - Metà vita: niente più facce che volano di schiena né ovale nero fermo. Il Coro ingoia le sue facce, le mani spalancano il cappuccio da dentro, le facce affiorano dal buio e di scatto ti guardano tutte; poi gli occhi, poi l'urlo. La telecamera si avvicina alla fessura e sbalza indietro. Dura circa 6 secondi.
 - I cambi di espressione del volto grande non lasciano più mezza faccia nera: chi si sposta di poco scivola.
-- Aperto: il giudizio di Davide; C4 non parte prima. Fps sul suo PC mai misurati.
+- Unita la camera K4: con "Concentrati" dato in fretta la telecamera scendeva troppo e un mostro copriva il boss; ora prima finisce di arrivare.
+- Aperto: il giudizio di Davide; C4 non parte prima. Col volto grande e tre mostri, negli ordini "Stesso elemento" e "Tutti insieme" un mostro passa davanti a un occhio per meno di un terzo di secondo (`test_duel_calm_views -- --boss=coro --boss-torn`, 2 rossi; "si infuria" lì non conta, è già trasformato). Col Padrone la stessa prova dà 2 rossi sulla velocità della camera ("Punta il debole" e "Tutti insieme" con un mostro solo): arrivano dal passo K4, non sono stati toccati. Fps sul suo PC mai misurati.
 
 ## 2026-12-28 — La camera del duello, passo K4: ordini, effetti da soli, KO
 
