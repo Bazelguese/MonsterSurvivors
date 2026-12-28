@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/water/flash_flood.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/helper.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/flash_flood.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"pool_learns"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"flash_flood_learns"
+family = 4
+short_name = "prende l'ultimo elemento"
+text = "La pozza prende il segno dell'ultimo elemento che la tocca, invece di restare d'Acqua."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
+
+[resource]
+script = ExtResource("1")
+skeletons = 65
+trains = 9
+display_name = "Flash Flood"
+type = ExtResource("2")
+move_kind = 2
+gesture = 5
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_element_state = false
+shape = 0
+attack_range = 6.5
+width = 3.4
+damage = 6.0
+cooldown = 9.0
+duration = 6.0
+refills_mark = 3
+effect = 1
+duel = ExtResource("duel_version")
+character = ExtResource("character")

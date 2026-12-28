@@ -135,6 +135,13 @@ var _eyes: float = 0.7
 var _believed: int = 0
 var _darks: int = 0
 var _guesses: Vector2i = Vector2i.ZERO
+## Quante reazioni sono scoppiate, e quante volte ognuna ha fatto la sua cosa (--no-reactions
+## rimette i tre effetti di prima).
+var _bursts: int = 0
+## Quante in difesa, e quante difese hanno lasciato il boss aperto (--no-defences le spegne).
+var _help_bursts: int = 0
+var _help_opened: int = 0
+var _reacted: Dictionary[String, int] = {}
 ## Quante volte è scattato ogni incastro (--no-interlocks li spegne).
 var _locked: Dictionary[String, int] = {}
 var _can_help: PackedByteArray = []
@@ -280,6 +287,9 @@ func _ready() -> void:
 	if not _worked.is_empty():
 		print("Passive: %s" % str(_worked))
 	print("Incastri per duello (senza sbilanciato e carico): %.2f %s" % [float(_locked.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / maxi(_duels * (3 if _way < 0 else 1), 1), _locked])
+	var games: float = maxf(_duels * (3 if _way < 0 else 1), 1)
+	print("Reazioni per duello: %.2f scoppi, %.2f con la loro cosa %s" % [_bursts / games, float(_reacted.values().reduce(func(sum: int, each: int) -> int: return sum + each, 0)) / games, _reacted])
+	print("Difese per duello: %.2f reazioni, %.2f aperture" % [_help_bursts / games, _help_opened / games])
 	print("Ordini di classe usati da una mossa: %d; attacchi base %d%% delle azioni" % [_paid, roundi(100.0 * _bases / maxi(_actions, 1))])
 	print("Chiusure: %d, aperte da un compagno %d%%; duelli senza nemmeno una aperta: %d" % [_closings, roundi(100.0 * _opened_closings / maxi(_closings, 1)), _never_opened])
 	print("Classe: chiusure con due preparazioni %d%%, rientri %d%% delle azioni, azioni col boss a terra %d%%, danno dato dalla classe %d%%" % [roundi(100.0 * _doubled / maxi(_closings, 1)), roundi(100.0 * _returns / maxi(_actions, 1)), roundi(100.0 * _downed_hits / maxi(_actions, 1)), roundi(100.0 * _class_damage / maxf(_all_damage, 1.0))])
@@ -420,6 +430,17 @@ func _play(way: int) -> bool:
 			_worked[passive.display_name] = (_worked.get(passive.display_name, 0) as int) + 1)
 	if OS.get_cmdline_user_args().has("--no-interlocks"):
 		_duel.config.interlocks = null
+	if OS.get_cmdline_user_args().has("--no-reactions"):
+		_duel.config.reactions = null
+	if OS.get_cmdline_user_args().has("--no-defences"):
+		_duel.config.help_reacts = false
+		_duel.config.help_openings = [] as Array[DuelOpeningData]
+	_duel.reaction_triggered.connect(func(_reaction: ReactionData, _damage: int, _effect: int) -> void:
+		_bursts += 1
+		_help_bursts += int(_duel._help.in_boss_turn()))
+	_duel.reaction_worked.connect(func(data: DuelReactionData, _text: String, again: bool) -> void:
+		if not again:
+			_reacted[data.reaction.display_name] = _reacted.get(data.reaction.display_name, 0) + 1)
 	_duel.interlock_worked.connect(func(lock: InterlockData) -> void: _locked[lock.display_name] = _locked.get(lock.display_name, 0) + 1)
 	_duel.start(_squad())
 	var guard: int = 0
@@ -474,7 +495,7 @@ func _intervene(way: int) -> void:
 			if _rows[choice].usable:
 				_helps_offered[_rows[choice].title] = _helps_offered.get(_rows[choice].title, 0) + 1
 				picks.append(Vector2i(_helper, choice))
-				scores.append(_worth(_rows[choice].outcome))
+				scores.append(_worth(_rows[choice].outcome) + _worth_open(_rows[choice].opening))
 		_duel.on_fighter_selected(1)
 	var pick: Vector2i = Vector2i(first, 0)
 	if way == 1 and not picks.is_empty():
@@ -491,10 +512,23 @@ func _intervene(way: int) -> void:
 		if _helper != pick.x:
 			_duel.on_fighter_selected(1)
 	if pick.y > 0:
+		_help_opened += int(_rows[pick.y].opening != null)
 		var style: String = DuelIntervention.STYLE_NAMES[_rows[pick.y].style]
 		_styles_picked[style] = _styles_picked.get(style, 0) + 1
 		_helps_picked[_rows[pick.y].title] = _helps_picked.get(_rows[pick.y].title, 0) + 1
 	_duel.on_action_chosen(pick.y)
+
+
+# Lasciare il boss aperto conviene se un compagno ha una chiusura che lo vuole così.
+func _worth_open(opening: DuelOpeningData) -> float:
+	if opening == null or _duel._moves.guarded.has(opening):
+		return 0.0
+	for i: int in _count:
+		if i != _helper and not _duel.is_fighter_down(i):
+			for move: TechniqueData in _duel._setup.fighters[i].moves:
+				if move.duel != null and move.duel.role == DuelMoveData.Role.CLOSE and move.duel.opening == opening:
+					return 12.0
+	return 0.0
 
 
 # Quanto è buono un esito: vita persa in parte della massima, KO, danno.

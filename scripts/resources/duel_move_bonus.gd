@@ -64,6 +64,8 @@ enum When {
 ## Quello che ha contato finisce (stato, tacche, amo). Lo stato consumato la
 ## mossa non lo rimette.
 @export var consumes: bool = false
+## Se ha consumato qualcosa, tante tacche a chi la usa.
+@export var line_gain: int = 0
 ## La riga si accende e dice "CHIUDE!" da questo conto in su (solo le mosse
 ## che chiudono; 0 = mai).
 @export var closes_from: int = 1
@@ -78,4 +80,4 @@ enum When {
 ## Vero se non dà niente di suo: racconta solo un effetto che la mossa ha già.
 func only_tells() -> bool:
 	return is_zero_approx(multiply) and is_zero_approx(per_count) and hits_per_count == 0 and extra_hits == 0 and extra_push == 0 \
-			and extra_state == 0 and is_zero_approx(focus_back) and is_zero_approx(extra_life_share) and not consumes
+			and extra_state == 0 and is_zero_approx(focus_back) and is_zero_approx(extra_life_share) and line_gain == 0 and not consumes

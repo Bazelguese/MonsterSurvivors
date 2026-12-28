@@ -114,7 +114,7 @@ func _pick_riddle() -> TypeData:
 		var fighter: DuelFighter = duel._setup.fighters[i]
 		for choice: int in range(1, fighter.moves.size() + 1):
 			var element: TypeData = duel._choice_element(fighter, choice)
-			if element != null and not found.has(element) and duel._choice_cost(fighter, choice) <= duel._focus and not duel.is_resting(i, choice):
+			if element != null and not found.has(element) and duel._choice_cost(fighter, choice) <= duel.purse() and not duel.is_resting(i, choice):
 				found.append(element)
 	duel._actor = actor
 	if found.size() > 1:
@@ -171,7 +171,7 @@ func is_quick() -> bool:
 ## tiene all'amo si sa già che è il bersaglio; e se qualcuno si è messo in mezzo per tutto il turno, il colpo è suo. E se nessuno può intervenire non c'è niente da indovinare.
 func darkens() -> bool:
 	var able: bool = duel.config.interventions and range(duel._setup.fighters.size()).any(func(i: int) -> bool: return duel._help.can(i))
-	return is_dark_round() and able and not _first_done and duel._lure() == NOBODY and not duel._help.has_taker() and duel._blows.standing().size() > 1
+	return is_dark_round() and able and not _first_done and duel._lure() == NOBODY and not duel._help.has_taker() and duel._blows.in_sight(true).size() > 1
 
 
 ## L'attacco normale che viene adesso, al posto cursor del suo giro. Al buio va su uno solo: chi prende
@@ -197,7 +197,7 @@ func _place_of_next() -> int:
 func announce() -> bool:
 	if not darkens():
 		return false
-	var able: PackedInt32Array = duel._blows.standing()
+	var able: PackedInt32Array = duel._blows.in_sight(true)
 	prey = always if able.has(always) else able[randi_range(0, able.size() - 1)]
 	_tell(Event.DARKENS, "IL BUIO")
 	duel.gaze_told.emit(able, prey, data.glances_low if is_quick() else data.glances)

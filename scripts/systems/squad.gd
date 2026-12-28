@@ -182,6 +182,11 @@ signal flame_lent(slot: int, element: TypeData, strength: float)
 signal flame_changed(giver: int, uses: int)
 ## Chi è affilato adesso (Whetstone): i suoi colpi non sentono le resistenze.
 signal sharpened_changed(monsters: PackedInt32Array)
+## Nectar Theft: la prossima mossa che ferisce di un mostro diverso da giver vale tanto di
+## più (0 = niente).
+signal nectar_changed(giver: int, bonus: float)
+## Jump Start con la sua alterazione: quante scintille hanno dato le batterie.
+signal sparks_given(count: int)
 ## Hit and Run: leaving ha colpito ed esce, entering entra dove sta lui. recharge_times:
 ## quante volte più lunga del solito è la ricarica del cambio.
 signal slipped_out(leaving: int, entering: int, recharge_times: float)
@@ -4224,6 +4229,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		fire.uses = _mixed.flame.uses
 	var sharp: Dictionary = _mixed.sharp_now()
 	var fresh: Dictionary = {}
+	var drunk: bool = false
 	for place: int in slots.size():
 		var slot: int = slots[place]
 		var monster: int = _technique_owner[slot]
@@ -4254,6 +4260,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		if not fresh.has(monster):
 			fresh[monster] = true
 			forecast.power *= 1.0 + _mixed.fresh_bonus(monster)
+		if not drunk and _mixed.drinks(monster, move):
+			drunk = true
+			forecast.power *= 1.0 + _mixed.nectar
+			forecast.note = SquadMixed.nectar_note(_mixed.nectar) if forecast.note == "" else "%s  ·  %s" % [forecast.note, SquadMixed.nectar_note(_mixed.nectar)]
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
@@ -4910,6 +4920,10 @@ func _refresh_technique(slot: int) -> void:
 	live.damage_per_second = base.damage_per_second * power
 	live.lodge_damage = base.lodge_damage * power
 	live.payback_radius = base.payback_radius * area
+	live.answer_radius = base.answer_radius * area
+	live.takes_radius = base.takes_radius * area
+	live.bait_radius = base.bait_radius * area
+	live.quickens = base.quickens * _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
 	live.extra_hits = live.extra_for(_things)
 	# La bruciatura (lo stato del Fuoco) segue la Potenza: quella della mossa o,
 	# se non ne ha, quella del suo elemento (TechniqueData.fill_states).
@@ -4966,8 +4980,14 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.shield_share = base.shield_share * affinity
 	live.fallen_heal = base.fallen_heal * affinity
 	live.fallen_heal_max = base.fallen_heal_max * affinity
-	live.reap_each = base.reap_each * affinity
-	live.reap_max = base.reap_max * affinity
+	# Quanti mucchi di schegge cadono non cambia: cambia quanto pungono.
+	var counts: bool = base.reap_gift == TechniqueData.ReapGift.SPLINTERS or base.reap_gift == TechniqueData.ReapGift.SPLINTERS_FLY
+	live.reap_each = base.reap_each * (1.0 if counts else affinity)
+	live.reap_max = base.reap_max * (1.0 if counts else affinity)
+	live.shed_damage = base.shed_damage * affinity
+	live.takes_charge = base.takes_charge * affinity
+	live.takes_max = base.takes_max * affinity
+	live.bait_seconds = base.bait_seconds * steady
 	live.kill_heal = base.kill_heal * affinity
 	live.barrier_life = base.barrier_life * affinity
 	live.boost_multiplier = _stronger_boost(base.boost_multiplier, affinity)
@@ -4978,7 +4998,7 @@ func _apply_affinity(base: TechniqueData, live: TechniqueData, affinity: float, 
 	live.guard_share = MonsterStatsConfig.stronger_share(base.guard_share, affinity)
 	if base.effect == TechniqueData.Effect.SHIELD and base.guard_share >= 1.0:
 		live.duration = base.duration * steady
-	if base.sharpens():
+	if base.lasts_with_affinity():
 		live.duration = base.duration * steady
 	# Più forti con lo stadio, come in _refresh_technique.
 	var strength: float = base.stage_factor(stage)
@@ -6318,7 +6338,33 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 		technique_cooldowns_changed.emit(_cooldown_left)
 
 
-## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso.
+## Da collegare al segnale monster_quickened del combattimento (Jump Start): le mosse del
+## mostro sono pronte seconds secondi prima.
+func on_monster_quickened(monster: int, seconds: float) -> void:
+	for slot: int in mini(_cooldown_left.size(), _techniques.size()):
+		if _technique_owner[slot] == monster:
+			_cooldown_left[slot] = maxf(_cooldown_left[slot] - seconds, 0.0)
+	technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale sparks_wanted del combattimento (Jump Start con la sua
+## alterazione): al massimo most scintille dalle batterie dei mostri in campo.
+func on_sparks_wanted(most: int) -> void:
+	var given: int = 0
+	for m: int in monsters.size():
+		var taken: int = mini(_battery[m], most - given)
+		if taken <= 0 or _is_out(m) or _is_down(m):
+			continue
+		_battery[m] -= taken
+		given += taken
+		battery_changed.emit(m, _battery[m], monsters[m].battery_sparks)
+		if _battery[m] == 0:
+			_battery_emptied(m)
+	sparks_given.emit(given)
+
+
+## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso, Nectar
+## Theft ha bevuto dagli indeboliti.
 func on_reaped(source: int, reap: AttackInfo.Reap, _gain: float) -> void:
 	_mixed.reaped(source, reap)
 

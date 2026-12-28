@@ -23,7 +23,7 @@ In italiano: Lancio di macigno. È una mossa di elemento: serve la Terra, e degl
 - i nemici sono tanti e tutti piccoli
 - il bersaglio corre: rischi di prenderlo solo di striscio
 
-Cosa non fa: non sbilancia e non resta a terra: il macigno si rompe.
+Cosa non fa: non sbilancia. E se nel mezzo non c’è uno sbilanciato, il macigno si rompe.
 
 #### Boulder Toss
 
@@ -105,7 +105,7 @@ No come nella scheda
 
 ### Effetto
 
-Nell’orda. Il macigno vola e cade dove hai puntato. Per esempio la Lumaca blocca un élite con Tangle: lo Scorpione gli tira il macigno proprio in testa.
+Nell’orda. Il macigno vola e cade dove hai puntato. Per esempio la Lumaca blocca un élite con Tangle: lo Scorpione gli tira il macigno proprio in testa. Se chi è nel mezzo è sbilanciato, il macigno rotola avanti e prende anche il nemico dopo.
 
 | | |
 | --- | --- |
@@ -115,7 +115,7 @@ Nell’orda. Il macigno vola e cade dove hai puntato. Per esempio la Lumaca bloc
 | Ricarica | media |
 | Carattere | Valanga: se non è la prima della raffica, più legati ci sono, più è grande |
 
-Nel duello. Un colpo solo, in pieno. Se un compagno ha spiazzato il boss, fa molto più male.
+Nel duello. Un colpo solo, in pieno. Se un compagno ha spiazzato il boss, fa molto più male. Se il boss è sbilanciato il macigno gli resta davanti: al prossimo attacco ci inciampa.
 
 | | |
 | --- | --- |

@@ -337,6 +337,16 @@ func _check_never_dark() -> void:
 	_same(_last("threat_changed")[0], 3, "se uno lo provoca si sa chi colpisce")
 	_to_attack()
 	_same([_duel._target, _events_of(E.DARKENS)], [2, 0], "e niente buio")
+	# Le reazioni: Radici dice chi colpisce, Vapore gli nasconde il domatore.
+	_dark_duel()
+	_duel._reactions._waiting[DuelReactionData.Kind.ROOT] = true
+	_duel._reactions._rooted_on = _duel._setup.fighters[1]
+	_same([_duel._rule.darkens(), _duel._next_target(true)], [false, 1], "Radici: si sa chi colpisce, niente buio")
+	for turn: int in 6:
+		_dark_duel()
+		_duel._reactions._waiting[DuelReactionData.Kind.HIDE_TAMER] = true
+		_to_attack()
+		_check(_duel._rule.prey > 0 and not _duel._blows.in_sight().has(0), "Vapore: al buio non punta il domatore (%d)" % _duel._rule.prey)
 	_dark_duel()
 	_duel._fighter_down[0] = 1
 	_duel._fighter_down[1] = 1

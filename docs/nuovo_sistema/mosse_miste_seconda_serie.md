@@ -4,7 +4,7 @@
 
 ## Le otto nuove
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Una per elemento. Ognuna gira attorno a uno stato, e cinque si usano anche in difesa.
 
@@ -36,11 +36,26 @@ Con gli incastri una mossa mista ne può fare due insieme: per questo hanno sens
 
 Fino a oggi una mossa mista era un Colpo più qualcos’altro. Per queste cinque la regola si allarga: due scheletri qualsiasi, sempre tutti e due più deboli dei puri.
 
+### Come provarle
+
+Nel duello. Nella schermata della squadra premi B. Con M cambi squadra: “mosse miste 1” ha Backdraft, Flash Flood, Shrapnel e Jump Start, “mosse miste 2” le altre quattro. Accanto a ognuna c’è una mossa che mette lo stato che le serve. Se non vuoi aspettarlo, I dà al boss tutti gli stati.
+
+In partita. Ctrl+Maiusc+F9 insegna una mossa mista a un mostro in campo. Maiusc+F2 dà tutti gli stati ai nemici vicini.
+
+### Quello che ho deciso io
+
+Se una non ti torna, si cambia.
+
+- La pozza di Flash Flood ridà il segno al massimo tre volte.
+- Le schegge di Shrapnel nel duello contano fra le trappole: in campo ce ne stanno tre in tutto.
+- La crosta di Mud Pack nel duello resta finché non arriva un attacco.
+- Alcuni mostri le imparano uno o due livelli più in là della scheda, perché due mosse nello stesso livello non le voglio.
+
 ---
 
 ## Backdraft
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Risucchia l’aria, e con lei i nemici attorno. Chi arriva prende fuoco, chi bruciava già accende gli altri per strada.
 
@@ -87,7 +102,7 @@ Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fuoco. “
 
 #### Furetto
 
-Sì, livello 7 nuovo
+Sì, livello 8 nuovo
 
 Gira la coda accesa e l’aria gli corre dietro.
 
@@ -170,7 +185,7 @@ Devia. Il colpo perde il 40%. Se il boss brucia, le fiamme gli tornano addosso: 
 
 ### Come cresce
 
-Le carte possono dare: cerchio più largo, brucia più a lungo, ricarica più breve.
+Le carte possono dare: cerchio più largo, brucia più a lungo, ricarica più breve. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: Invece di tirarli a sé, li tira verso il punto che scegli.
 
@@ -178,7 +193,7 @@ Come può cambiare: Invece di tirarli a sé, li tira verso il punto che scegli.
 
 ## Flash Flood
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Un’onda che colpisce e lascia il terreno allagato. Chi ci sta sopra è sempre bagnato: ogni mossa di un altro elemento fa reazione.
 
@@ -273,7 +288,7 @@ Ha il muso a tubo: ne esce un filo.
 
 ### Effetto
 
-Nell’orda. Un’onda corta davanti a sé. Dove passa resta una pozza per 6 secondi. Chi è nella pozza ha sempre il segno dell’Acqua, anche subito dopo una reazione. Per esempio: onda, poi il lemure con Forked Lightning ed è Corrente su tutti, poi il furetto con Lava Flow ed è Vapore sugli stessi nemici.
+Nell’orda. Un’onda corta davanti a sé. Dove passa resta una pozza per 6 secondi. Chi è nella pozza ha sempre il segno dell’Acqua, anche subito dopo una reazione: torna fino a tre volte a testa. Per esempio: onda, poi il lemure con Forked Lightning ed è Corrente su tutti, poi il furetto con Lava Flow ed è Vapore sugli stessi nemici.
 
 | | |
 | --- | --- |
@@ -283,7 +298,7 @@ Nell’orda. Un’onda corta davanti a sé. Dove passa resta una pozza per 6 sec
 | Ricarica | media |
 | Carattere | Spalla: la mossa dopo nella raffica è molto più grande |
 
-Nel duello. Un colpo leggero. Il boss resta allagato fino alla fine del giro dopo: ogni volta che una reazione usa il segno dell’Acqua, il segno torna.
+Nel duello. Un colpo leggero. Il boss resta allagato fino alla fine del giro dopo: ogni volta che una reazione usa il segno dell’Acqua, il segno torna, al massimo tre volte. Gli attacchi base degli altri elementi non lo lavano via.
 
 | | |
 | --- | --- |
@@ -304,19 +319,15 @@ Nel duello. Un colpo leggero. Il boss resta allagato fino alla fine del giro dop
 
 ### Come cresce
 
-Le carte possono dare: più danno, pozza più larga, la pozza resta di più.
+Le carte possono dare: più danno, pozza più larga, la pozza resta di più. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: La pozza prende il segno dell’ultimo elemento che la tocca, invece di restare d’Acqua.
-
-### Dettagli decisi
-
-- Quante reazioni al massimo sullo stesso nemico: abbiamo deciso tre per pozza, da misurare.
 
 ---
 
 ## Mud Pack
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Fango fresco su un compagno. Lo cura un po’, poi si secca: il prossimo colpo si rompe sulla crosta, e chi l’ha dato perde l’equilibrio.
 
@@ -363,7 +374,7 @@ Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Terra. “
 
 #### Talpa
 
-Sì, livello 9 nuovo
+Sì, livello 10 nuovo
 
 Fango ne ha sempre sotto le unghie.
 
@@ -446,7 +457,7 @@ Soccorre. Il colpo perde il 25%, poi il bersaglio recupera il 10%. Il boss resta
 
 ### Come cresce
 
-Le carte possono dare: cura di più, la crosta ferma di più, ricarica più breve.
+Le carte possono dare: cura di più, la crosta ferma di più, ricarica più breve. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: La crosta regge due colpi, ma non cura.
 
@@ -454,7 +465,7 @@ Come può cambiare: La crosta regge due colpi, ma non cura.
 
 ## Nectar Theft
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Una puntura che beve. La forza che manca ai nemici indeboliti finisce al compagno dopo.
 
@@ -501,7 +512,7 @@ Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. �
 
 #### Lumaca
 
-Sì, livello 6 nuovo
+Sì, livello 7 nuovo
 
 Le lumache assaggiano ogni fiore che incontrano.
 
@@ -580,7 +591,7 @@ Nel duello. Un colpo leggero. Se il boss è indebolito, la prossima mossa di un 
 
 ### Come cresce
 
-Le carte possono dare: più danno, passa più forza, arco più largo.
+Le carte possono dare: più danno, passa più forza, arco più largo. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: La forza va al domatore: per qualche secondo il Focus torna più in fretta.
 
@@ -588,7 +599,7 @@ Come può cambiare: La forza va al domatore: per qualche secondo il Focus torna 
 
 ## Crosswind
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Un vento che gira attorno a un alleato. I colpi vanno di lato, e chi li ha dati non sa più chi sta colpendo.
 
@@ -718,7 +729,7 @@ Devia. Il colpo perde il 45%, e il boss resta confuso per il suo attacco dopo.
 
 ### Come cresce
 
-Le carte possono dare: ferma un colpo in più, confonde più a lungo, ricarica più breve.
+Le carte possono dare: ferma un colpo in più, confonde più a lungo, ricarica più breve. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: Protegge tutti i mostri invece di uno, ma ferma un colpo solo a testa.
 
@@ -726,7 +737,7 @@ Come può cambiare: Protegge tutti i mostri invece di uno, ma ferma un colpo sol
 
 ## Jump Start
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Una scossa che rimette in piedi l’umore. Cura un compagno, e se attorno c’è della carica la prende tutta per lui.
 
@@ -773,7 +784,7 @@ Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. �
 
 #### Lemure
 
-Sì, livello 6 nuovo
+Sì, livello 7 nuovo
 
 Stacca la coda e la attacca a un amico. Come con le macchine in panne.
 
@@ -856,7 +867,7 @@ Soccorre. Lascia arrivare il colpo, poi cura il 10%, e il 7% in più per ogni ca
 
 ### Come cresce
 
-Le carte possono dare: cura di più, prende la carica da più lontano, ricarica più breve.
+Le carte possono dare: cura di più, prende la carica da più lontano, ricarica più breve. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: Prende la carica anche dai compagni che ce l’hanno, come la batteria del lemure.
 
@@ -864,7 +875,7 @@ Come può cambiare: Prende la carica anche dai compagni che ce l’hanno, come l
 
 ## Shrapnel
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Un colpo secco. Se l’armatura era già rotta, i pezzi saltano via e restano a terra come punte.
 
@@ -911,7 +922,7 @@ Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. �
 
 #### Tartaruga
 
-Sì, livello 6 nuovo
+Sì, livello 7 nuovo
 
 Un colpo di guscio, e volano i pezzi.
 
@@ -990,7 +1001,7 @@ Nel duello. Un colpo medio. Se il boss ha l’armatura rotta, le schegge restano
 
 ### Come cresce
 
-Le carte possono dare: più danno, schegge che pungono di più, un mucchio in più.
+Le carte possono dare: più danno, schegge che pungono di più, un mucchio in più. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: Le schegge volano subito sui vicini, invece di restare a terra.
 
@@ -998,7 +1009,7 @@ Come può cambiare: Le schegge volano subito sui vicini, invece di restare a ter
 
 ## Scapegoat
 
-Proposta. Non è ancora nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Segna un nemico col suo odore. Per un po’ gli altri se la prendono con lui, invece che col domatore.
 
@@ -1045,7 +1056,7 @@ Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione
 
 #### Tasso
 
-Sì, livello 6 nuovo
+Sì, livello 5 nuovo
 
 Lascia il suo odore su qualcuno, e poi fa finta di niente.
 
@@ -1128,6 +1139,6 @@ Difende. Prende lui il colpo, con il 35% in meno. Il boss ha assaggiato la corru
 
 ### Come cresce
 
-Le carte possono dare: dura di più, attira da più lontano, ricarica più breve.
+Le carte possono dare: dura di più, attira da più lontano, ricarica più breve. Nel gioco per ora ci sono solo quelle uguali per tutte: danno, area, gittata, ricarica e durata.
 
 Come può cambiare: Segna due nemici: si attaccano fra loro.

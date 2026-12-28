@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Le otto mosse a due scheletri (docs/nuovo_sistema/mosse_a_due_scheletri.md):
-un colpo e un altro scheletro insieme. Numeri, frasi, alterazioni e chi le impara si
+"""Le sedici mosse a due scheletri (docs/nuovo_sistema/mosse_a_due_scheletri.md e
+mosse_miste_seconda_serie.md): due tipi di mossa insieme, tutti e due più deboli dei puri. Numeri, frasi, alterazioni e chi le impara si
 cambiano nelle tabelle qui sotto e si rilancia
 
     python3 tools/mixed_moves.py            scrive i file
@@ -23,8 +23,8 @@ PHYSICAL = 1
 # Gesti: servono per l'elenco dei gesti di ogni elemento e per la famiglia nel duello.
 POINT, DASH, LONG_LINE, CONE_GESTURE, RING, SINGLE = 1, 3, 4, 5, 6, 7
 # Cosa raccoglie (TechniqueData.Reap) e cosa ne fa (ReapGift).
-FALLEN, OVER_THINGS, CORRUPTED = 1, 2, 3
-HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER = 0, 1, 2, 3, 4
+FALLEN, OVER_THINGS, CORRUPTED, WEAKENED, ARMOR_BROKEN = 1, 2, 3, 4, 5
+HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER, NEXT_STRONGER, FASTER_FOCUS, SPLINTERS, SPLINTERS_FLY = range(9)
 
 # File: (nome, elemento o "body", gesto, carattere, numeri, alterazione (id, famiglia,
 # nome breve, frase, cambi)).
@@ -70,11 +70,57 @@ MOVES = {
         ("boost", TRADE, "chi entra colpisce più forte", "La prima mossa di chi entra vale il 40% in più, ma il cambio si ricarica in una volta e mezza.",
          [("swap_boost", SET, 0.4), ("swap_recharge_times", SET, 1.5)])),
 }
+# A chi va una mossa per la squadra: chiunque sia in piedi, domatore compreso.
+STANDING = 3
+FOR_ALLY = dict(leaves_mark=False, shape=NO_AIM, ally_target=STANDING)
+# La seconda serie: una per elemento, attorno al suo stato.
+MOVES |= {
+    "fire/backdraft": ("Backdraft", "fire", RING, "helper", dict(
+        leaves_element_state=True, shape=NO_AIM, radius=5.5, damage=0.0, cooldown=9.0, knockback_distance=4.5, pull_in=True,
+        pull_gap=1.0, never_fells=True, effect="KNOCKBACK"),
+        ("away", TRADE, "li tira dove scegli", "Invece di tirarli a sé, li tira verso il punto che scegli.",
+         [("shape", SET, float(CIRCLE)), ("attack_range", SET, 9.0)])),
+    "water/flash_flood": ("Flash Flood", "water", CONE_GESTURE, "helper", dict(
+        shape=LINE, attack_range=6.5, width=3.4, damage=6.0, cooldown=9.0, duration=6.0, refills_mark=3, effect="DAMAGE_AND_BURN"),
+        ("learns", TRADE, "prende l'ultimo elemento", "La pozza prende il segno dell'ultimo elemento che la tocca, invece di restare d'Acqua.",
+         [("pool_learns", SET, 1.0)])),
+    "earth/mud_pack": ("Mud Pack", "earth", RING, "sap", FOR_ALLY | dict(
+        heal_fraction=0.1, cooldown=14.0, duration=8.0, guard_share=0.5, shield_hits=1, answers_state=True, answer_radius=2.2,
+        effect="SHIELD"),
+        ("thick", TRADE, "regge due colpi, non cura", "La crosta regge due colpi, ma non cura.",
+         [("shield_hits", SET, 2.0), ("heal_fraction", SET, 0.0)])),
+    "nature/nectar_theft": ("Nectar Theft", "nature", CONE_GESTURE, "helper", dict(
+        shape=CONE, attack_range=4.5, angle_degrees=90.0, damage=7.0, cooldown=5.0, reaps=WEAKENED, reap_gift=NEXT_STRONGER,
+        reap_each=0.1, reap_max=0.4, effect="DAMAGE"),
+        ("tamer", TRADE, "la forza va al Focus", "La forza va al domatore: per qualche secondo il Focus torna più in fretta.",
+         [("reap_gift", SET, float(FASTER_FOCUS)), ("reap_each", SET, 0.25), ("reap_max", SET, 1.0), ("duration", SET, 6.0)])),
+    "air/crosswind": ("Crosswind", "air", RING, "pivot", FOR_ALLY | dict(
+        cooldown=14.0, duration=5.0, guard_share=1.0, shield_hits=3, answers_state=True, effect="SHIELD"),
+        ("all", TRADE, "tutti i mostri, un colpo a testa", "Protegge tutti i mostri invece di uno, ma ferma un colpo solo a testa.",
+         [("guards_squad", SET, 1.0), ("ally_target", SET, 0.0), ("shield_hits", SET, 1.0)])),
+    "lightning/jump_start": ("Jump Start", "lightning", RING, "sap", FOR_ALLY | dict(
+        heal_fraction=0.08, cooldown=14.0, takes_charge=0.03, takes_max=0.15, takes_radius=5.0, quickens=3.0, effect="MEND"),
+        ("mates", TRADE, "anche dai compagni", "Prende la carica anche dai compagni che ce l'hanno, come la batteria del lemure.",
+         [("takes_mates", SET, 1.0)])),
+    "metal/shrapnel": ("Shrapnel", "metal", POINT, "snowball", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=7.0, radius=2.0, damage=11.0, cooldown=8.0, reaps=ARMOR_BROKEN,
+        reap_gift=SPLINTERS, reap_each=1.0, reap_max=5.0, shed_seconds=6.0, shed_radius=0.9, shed_damage=3.0, effect="DAMAGE"),
+        ("fly", TRADE, "le schegge volano sui vicini", "Le schegge volano subito sui vicini, invece di restare a terra.",
+         [("reap_gift", SET, float(SPLINTERS_FLY))])),
+    "corruption/scapegoat": ("Scapegoat", "corruption", SINGLE, "pivot", dict(
+        leaves_element_state=True, shape=CIRCLE, attack_range=8.0, radius=1.5, single_target=True, damage=0.0, cooldown=12.0,
+        corrupt_seconds=6.0, bait_seconds=6.0, bait_radius=4.5, bait_pause=1.0, never_fells=True, effect="DAMAGE"),
+        ("pair", TRADE, "due, uno contro l'altro", "Segna due nemici: si attaccano fra loro.", [("bait_pair", SET, 1.0)])),
+}
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, effetti.
 LIGHT, MEDIUM = 0, 1
 PREPARE, PUSH = 0, 1
-BURN, CHARGED = 1, 6
+BURN, SLOW, UNBALANCED, STATE_WEAKENED, CONFUSED, CHARGED, STATE_ARMOR, STATE_CORRUPTED = 1, 2, 3, 4, 5, 6, 7, 8
+# Le condizioni (DuelMoveBonus.When).
+IF_UNBALANCED, IF_WEAKENED, IF_CHARGED, IF_ARMOR = 2, 3, 5, 6
+# Le etichette degli interventi (DuelIntervention.Style).
+DEFENDS, ASSISTS, DEFLECTS, RESCUES = 0, 1, 2, 3
 DUEL = {
     "fire/pass_the_torch": (LIGHT, PUSH, "ASSAULT", "Un colpo leggero. La prossima mossa di un compagno che colpisce fa anche bruciare il boss.",
                             "la prossima mossa di un compagno lo fa anche bruciare", dict(damage=15.0),
@@ -96,6 +142,44 @@ DUEL = {
     "body/hit_and_run": (LIGHT, PUSH, "ASSAULT", "Colpisce ed esce: entra il compagno che scegli, con una sola azione.",
                          "poi esce, ed entra chi scegli", dict(damage=15.0), [("SWAP_OUT", {})]),
 }
+# La seconda serie: in fondo, per chi si usa anche in difesa, (etichetta, frase, pezzi).
+DUEL |= {
+    "fire/backdraft": (MEDIUM, PREPARE, "SHOT", "Niente danno: il boss si brucia, di più se bruciava già. Il suo prossimo attacco va su chi la lancia.",
+                       "uno strato di bruciatura, e il suo prossimo attacco va su chi la lancia", dict(leaves_mark=True),
+                       [("STATE", dict(tick_state=BURN)), ("TAUNT", dict(amount=1.0))],
+                       (DEFLECTS, "−40%. Se il boss brucia, le fiamme gli tornano addosso.", [("CUT", dict(amount=0.4))])),
+    "water/flash_flood": (MEDIUM, PUSH, "SHOT", "Un colpo leggero. Fino alla fine del giro dopo, quando una reazione usa il segno dell'Acqua, il segno torna. Poi riposa un giro.",
+                          "resta allagato per 2 giri: dopo ogni reazione il segno torna, al massimo 3 volte · poi riposa", dict(damage=15.0, rests=True),
+                          [("FLOOD", dict(turns=2, count=3))]),
+    "earth/mud_pack": (MEDIUM, PREPARE, "SUPPORT", "Cura un po' chi scegli. Il prossimo attacco che riceve fa di meno e sbilancia il boss.",
+                       "a chi scegli: +{heal}% di vita, il prossimo attacco −{guard}%, e il boss resta sbilanciato", {},
+                       [("HEAL", dict(amount=0.1)), ("GUARD", dict(amount=0.6, turns=1, one_attack=True, tick_state=UNBALANCED))],
+                       (RESCUES, "−25%, poi recupera il 10% della vita. Il boss resta sbilanciato.",
+                        [("CUT", dict(amount=0.25)), ("HEAL", dict(amount=0.1)), ("STATE", dict(state=UNBALANCED))])),
+    "nature/nectar_theft": (LIGHT, PUSH, "SHOT", "Un colpo leggero. Se il boss è indebolito, la prossima mossa di un compagno fa molto più danno. Lui resta indebolito.",
+                            "", dict(damage=15.0),
+                            [("NEXT_MATE", dict(amount=0.3, note="la prossima mossa di un compagno +{nectar}%",
+                                                needs=dict(when=IF_WEAKENED, text_off="se è indebolito, un compagno fa di più")))]),
+    "air/crosswind": (MEDIUM, PREPARE, "SUPPORT", "Il prossimo attacco contro chi scegli fa la metà. Dopo, il boss resta confuso.",
+                      "su chi scegli il prossimo attacco −{guard}%, e il boss resta confuso", {},
+                      [("GUARD", dict(amount=0.5, turns=1, one_attack=True, tick_state=CONFUSED))],
+                      (DEFLECTS, "−45%, e il boss resta confuso per il suo attacco dopo.",
+                       [("CUT", dict(amount=0.45)), ("STATE", dict(state=CONFUSED))])),
+    "lightning/jump_start": (MEDIUM, PUSH, "SUPPORT", "Cura chi scegli, di più per ogni carica che toglie al boss: con tre non deve più riposare.",
+                             "a chi scegli +{heal}% di vita, togliendo le cariche al boss ({charges}) · con 3 smette anche di riposare", {},
+                             [("TAKE_CHARGES", dict(amount=0.1, step=0.07, count=3))],
+                             (RESCUES, "Lascia arrivare il colpo, poi recupera il 10% della vita, e il 7% in più per ogni carica che toglie al boss.",
+                              [("HEAL", dict(amount=0.1, bonus=dict(when=IF_CHARGED, per_count=0.07, consumes=True)))])),
+    "metal/shrapnel": (MEDIUM, PUSH, "SHOT", "Un colpo medio. Se il boss ha l'armatura rotta le schegge restano fino alla fine del giro dopo, e a ogni attacco ci mette il piede.",
+                       "", dict(damage=22.0),
+                       [("TRAP", dict(damage=8.0, turns=2, always=True, one_each=True, note="le schegge restano 2 giri: {sting} a ogni suo attacco",
+                                      needs=dict(when=IF_ARMOR, text_off="con l'armatura rotta restano le schegge")))]),
+    "corruption/scapegoat": (MEDIUM, PREPARE, "SUPPORT", "Il prossimo attacco va su un compagno, e fa di meno. Se resta in piedi, corrompe il boss.",
+                             "il prossimo attacco va su chi scegli, −{guard}%: se resta in piedi, il boss resta corrotto", {},
+                             [("TAUNT", dict(amount=0.6, on_mate=True, tick_state=STATE_CORRUPTED))],
+                             (DEFENDS, "Prende lui il colpo, −35%. Il boss resta corrotto.",
+                              [("TAKE", dict(amount=0.35)), ("STATE", dict(state=STATE_CORRUPTED))])),
+}
 
 # Chi le impara, fra gli otto mostri: (mostro, mossa, livello) o (mostro, mossa, 0, stadio).
 # Due mosse nello stesso livello no: stanno al livello libero più vicino a quello della scheda.
@@ -105,6 +189,10 @@ LEARN = [
     ("lumaca_felce", "nature/taproot", 5), ("tasso_occhi", "corruption/bloodletting", 7),
     ("lemure", "lightning/live_wire", 4), ("lemure", "body/hit_and_run", 8),
     ("medusa_ciclope", "water/flotsam", 5), ("colibri_vortice", "body/hit_and_run", 5),
+    # La seconda serie: una per mostro.
+    ("furetto_mascherato", "fire/backdraft", 8), ("medusa_ciclope", "water/flash_flood", 7), ("talpa_geode", "earth/mud_pack", 10),
+    ("lumaca_felce", "nature/nectar_theft", 7), ("colibri_vortice", "air/crosswind", 7), ("lemure", "lightning/jump_start", 7),
+    ("tartaruga_cyborg", "metal/shrapnel", 7), ("tasso_occhi", "corruption/scapegoat", 5),
 ]
 
 
@@ -112,7 +200,7 @@ def move_file(key, effects):
     name, element, gesture, character, numbers, (alt, family, short, sentence, changes) = MOVES[key]
     path = ROOT / f"data/moves/{key}.tres"
     stem = key.split("/")[1]
-    lines, refs = kept(path, "skeletons", "trains", "vfx", "vfx_sheet")
+    lines, refs = kept(path, "skeletons", "trains", "vfx", "vfx_sheet", "shed_sheet")
     numbers = {"leaves_element_state": False, **numbers}
     drawn = ALTERED_SHEETS.get(key)
     if drawn:
@@ -140,24 +228,49 @@ def move_file(key, effects):
     return path, "\n".join(out) + "\n"
 
 
+def pieces(name, script, source, rows):
+    """Gli effetti di una mossa o i pezzi di un intervento, con le loro condizioni."""
+    out = []
+    kinds = kinds_of(source)
+    for k, (kind, fields) in enumerate(rows):
+        body = []
+        for field, v in fields.items():
+            if isinstance(v, dict):
+                out += [f'[sub_resource type="Resource" id="{name}_{field}_{k + 1}"]', 'script = ExtResource("2")']
+                out += [f"{key} = {value(it)}" for key, it in v.items()] + [""]
+                body.append(f'{field} = SubResource("{name}_{field}_{k + 1}")')
+            else:
+                body.append(f"{field} = {value(v)}")
+        out += [f'[sub_resource type="Resource" id="{name}_{k + 1}"]', f'script = ExtResource("{script}")', f"kind = {kinds.index(kind)}"] + body + [""]
+    return out
+
+
 def duel_file(key):
-    weight, role, act, text, note, numbers, effects = DUEL[key]
+    weight, role, act, text, note, numbers, effects, *more = DUEL[key]
     path = ROOT / f"data/duel_moves/{key}.tres"
     lines, refs = kept(path, *SHEETS)
     out = ['[gd_resource type="Resource" script_class="DuelMoveData" format=3]', "",
            '[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]',
-           '[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]'] + refs + [""]
-    kinds = kinds_of("scripts/resources/duel_move_effect.gd")
-    for k, (kind, fields) in enumerate(effects):
-        out += [f'[sub_resource type="Resource" id="effect_{k + 1}"]', 'script = ExtResource("3")', f"kind = {kinds.index(kind)}"]
-        out += [f"{field} = {value(v)}" for field, v in fields.items()] + [""]
+           '[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]']
+    if any("needs" in fields or "bonus" in fields for _, fields in effects + (more[0][2] if more else [])):
+        out.append('[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]')
+    if more:
+        out += ['[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]',
+                '[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]']
+    out += refs + [""]
+    out += pieces("effect", "3", "scripts/resources/duel_move_effect.gd", effects)
+    if more:
+        style, said, parts = more[0]
+        out += pieces("iv_part", "iv_p", "scripts/resources/duel_intervention_part.gd", parts)
+        out += ['[sub_resource type="Resource" id="iv"]', 'script = ExtResource("iv_i")', f"style = {style}", f'text = "{said}"',
+                'parts = Array[ExtResource("iv_p")]([%s])' % ", ".join(f'SubResource("iv_part_{k + 1}")' for k in range(len(parts))), ""]
     acts = enum_of("scripts/resources/duel_move_data.gd", "Act")
     out += ["[resource]", 'script = ExtResource("1")', f"weight = {weight}", f"role = {role}"]
     out += [line for line in lines if line.startswith("opening")]
     out += [f"act = {acts.index(act)}", f'text = "{text}"', f'note = "{note}"']
     out += [f"{field} = {value(v)}" for field, v in numbers.items()] + ["leaves_state = false"]
     out.append('effects = Array[ExtResource("3")]([%s])' % ", ".join(f'SubResource("effect_{k + 1}")' for k in range(len(effects))))
-    out.append("attack_only = true")
+    out.append('intervention = SubResource("iv")' if more else "attack_only = true")
     return path, "\n".join(out + [line for line in lines if not line.startswith("opening")]) + "\n"
 
 

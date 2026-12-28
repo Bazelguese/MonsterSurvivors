@@ -129,6 +129,7 @@ Riposte (stadio 1), Flèche (stadio 3). Solo sue.
 | --- | --- | --- |
 | Pass the Torch | Sì, livello 5 | È uno schermidore con la fiamma addosso: tocca il nemico e passa la mano. |
 | Hit and Run | Sì, livello 7 | Tocca e si ritira: è scherma. |
+| Backdraft | Sì, livello 8 | Gira la coda accesa e l’aria gli corre dietro. |
 
 ---
 
@@ -222,6 +223,7 @@ Transfix (stadio 1), Maelstrom (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Flotsam | Sì, livello 5 | Galleggia, e tutto quello che la corrente porta passa da lei. |
+| Flash Flood | Sì, livello 7 | L’onda è già il suo mestiere: questa volta l’acqua resta. |
 
 ---
 
@@ -316,6 +318,7 @@ Fault Line (stadio 1), Undermine (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Stampede | Sì, dallo stadio 2 | Dallo stadio 2 è un blocco di pietra su quattro zampe. E di solito è lei che li ha fatti cadere. |
+| Mud Pack | Sì, livello 10 | Fango ne ha sempre sotto le unghie. |
 
 ---
 
@@ -409,6 +412,7 @@ Unfurl (stadio 1), Frond Fan (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Taproot | Sì, livello 5 | È una felce che cammina: le radici le ha sotto la pancia. |
+| Nectar Theft | Sì, livello 7 | Le lumache assaggiano ogni fiore che incontrano. |
 
 ---
 
@@ -502,6 +506,7 @@ Wing Frenzy (stadio 1), Heartpiercer (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Hit and Run | Sì, livello 5 | Il più fragile di tutti: per lui uscire in tempo è vivere. |
+| Crosswind | Sì, livello 7 | Gli gira attorno così in fretta che il vento resta. |
 
 ---
 
@@ -596,6 +601,7 @@ Blow a Fuse (stadio 1), Stormcatcher (stadio 3). Solo sue.
 | --- | --- | --- |
 | Live Wire | Sì, livello 4 | Dallo stadio 2 ha la coda lunga con la scintilla in punta: la striscia per terra. |
 | Hit and Run | Sì, livello 8 | Un balzo dentro e uno fuori. |
+| Jump Start | Sì, livello 7 | Stacca la coda e la attacca a un amico. Come con le macchine in panne. |
 
 ---
 
@@ -697,6 +703,7 @@ Bear Trap (stadio 1), Clamp Down (stadio 1). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Whetstone | Sì, livello 5 | Ha un guscio di metallo pieno di spigoli: ci si affila sopra chiunque. |
+| Shrapnel | Sì, livello 7 | Un colpo di guscio, e volano i pezzi. |
 
 ---
 
@@ -792,6 +799,7 @@ Third Eye (stadio 1), Ravage (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Bloodletting | Sì, livello 7 | È lui che mette il patto: è giusto che sappia anche chiuderlo. |
+| Scapegoat | Sì, livello 5 | Lascia il suo odore su qualcuno, e poi fa finta di niente. |
 
 ---
 
@@ -875,6 +883,8 @@ Doomlight (stadio 1), Harbinger (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Pass the Torch | Sì, livello 6 | Ha una candela in testa. Meglio di così. |
+| Backdraft | Sì, dallo stadio 3 | Le ali di fuoco battono all’indietro. E tutti vanno verso la luce. |
+| Scapegoat | Sì, dallo stadio 3 | La polvere delle ali segna chi deve cadere. |
 
 ---
 
@@ -1038,6 +1048,7 @@ Coil Shot (stadio 1), Tide Cannon (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Live Wire | Sì, livello 6 | Spara dritto, e il filo gli resta davanti a proteggerlo. |
+| Jump Start | Sì, livello 9 | Le bobine cariche le ha già: basta un contatto. |
 
 ---
 
@@ -1116,6 +1127,12 @@ Gatekeeper (stadio 1), Khamsin (stadio 3). Solo sue.
 | Downdraft | No | Il suo vento gira basso, attorno alle zampe: solleva la sabbia, non cade dal cielo. |
 | Needlestorm | No | È di pietra: tira schegge, non aghi. |
 | Second Wind | Sì, da obiettivo | Risolvi i suoi enigmi, e ti premia col vento a favore. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Crosswind | Sì, dallo stadio 2 | Con le ali alza la sabbia attorno a chi ha risposto bene. |
 
 ---
 
@@ -1204,6 +1221,7 @@ Peekaboo (stadio 1), Last Laugh (stadio 3). Solo sue.
 | --- | --- | --- |
 | Taproot | Sì, livello 6 | Mezzo coniglio e mezzo albero secco: beve quello che trova. |
 | Bloodletting | Sì, dallo stadio 2 | Gli artigli rosa arrivano lì, e sono fatti per questo. |
+| Scapegoat | Sì, livello 6 | Indica l’altro, sorridendo. |
 
 ---
 
@@ -1291,6 +1309,7 @@ Make a Wish (stadio 2), Lion’s Tooth (stadio 3). Solo sue.
 | --- | --- | --- |
 | Stampede | Sì, dallo stadio 2 | Prima è un cucciolo seduto. Poi corre, e il ruggito trascina gli altri. |
 | Taproot | Sì, livello 6 | La criniera è di foglie, e le radici vanno insieme. |
+| Crosswind | Sì, livello 9 | I semi girano col vento, e davanti agli occhi non si vede più niente. |
 
 ---
 
@@ -1369,6 +1388,13 @@ Buried Bolt (stadio 1), Glass Quake (stadio 3). Solo sue.
 | Flash Step | No | È un verme: va piano, e sta accanto al domatore. |
 | Quick Charge | Sì, livello 9 | Sta accanto al domatore, e da lì arriva a tutti. |
 | Overclock | Sì, da obiettivo | È pieno di fulmini presi dai passi del domatore: li regala tutti insieme. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Mud Pack | Sì, livello 9 | Il fango fresco lo fa lui. |
+| Jump Start | Sì, livello 6 | Sta accanto al domatore: arriva dove serve. |
 
 ---
 
@@ -1450,6 +1476,13 @@ Pile Driver (stadio 1), Full Throttle (stadio 3). Solo sue.
 | Tripwire | No | Lui piomba addosso: non prepara il terreno. |
 | Ironclad | No | Le sue piastre servono a colpire, non a coprirsi. |
 | Hedgehog | No | Non sta fermo nemmeno per sbaglio. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Flash Flood | Sì, dallo stadio 2 | Per nuotare a terra l’acqua se la deve portare. |
+| Shrapnel | Sì, livello 6 | La testa è un martello. |
 
 ---
 
@@ -1533,6 +1566,7 @@ Hothead (stadio 1), Hardheaded (stadio 3). Solo sue.
 | --- | --- | --- |
 | Pass the Torch | Sì, livello 6 | Il ciuffo acceso sulla fronte è già una fiaccola. |
 | Stampede | Sì, livello 6 | Un montone parte, e gli altri gli vanno dietro. |
+| Backdraft | Sì, dallo stadio 2 | Prende fiato prima di partire: la criniera tira a sé tutto. |
 
 ---
 
@@ -1612,6 +1646,12 @@ Ballast Drop (stadio 1), Lodestone (stadio 2). Solo sue.
 | Tripwire | No | Con quelle chele il filo lo taglia. |
 | Ironclad | No | Il metallo che trova se lo attacca addosso lui: non lo dà a nessuno. |
 | Hedgehog | Sì, livello 12, dallo stadio 2 | I cubi gli si staccano di dosso e gli si piantano attorno. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Shrapnel | Sì, dallo stadio 2 | Spacca con la coda. I pezzi li lascia lì, per dopo. |
 
 ---
 
@@ -1788,6 +1828,7 @@ Spare Gill (stadio 1), Gill Tide (stadio 2). Solo sue.
 | --- | --- | --- |
 | Bloodletting | Sì, livello 6 | Un animale che ricresce da solo: la vita sa dove metterla. |
 | Flotsam | Sì, livello 6 | La sua acqua fa onde larghe. |
+| Flash Flood | Sì, dallo stadio 2 | Si porta addosso l’acqua del suo stagno, e la rovescia. |
 
 ---
 
@@ -1873,6 +1914,7 @@ Snout Shot (stadio 1), Drifting Garden (stadio 2). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Flotsam | Sì, livello 6 | Vive attaccato a quello che trova: qui lo trascina con sé. |
+| Nectar Theft | Sì, dallo stadio 2 | Aspira tutto dal muso a tubo. |
 
 ---
 
@@ -2040,6 +2082,7 @@ Hair Trigger (stadio 1), Updraft Glide (stadio 2). Solo sue.
 | --- | --- | --- |
 | Live Wire | Sì, livello 6 | Il pelo carico lascia la scossa dove passa. |
 | Hit and Run | Sì, livello 6 | Plana, graffia, sparisce. |
+| Crosswind | Sì, dallo stadio 2 | La coda fa da ventaglio. |
 
 ---
 
@@ -2120,6 +2163,12 @@ Frill Fright (stadio 1), Corona Dash (stadio 3). Solo sue.
 | Downdraft | Sì, da obiettivo | Alza il collare, poi lo abbassa di colpo. |
 | Needlestorm | No | La pelle è liscia: punte non ne ha. |
 | Second Wind | No | Quando apre il collare si ferma: far correre tutti è il contrario del suo gesto. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Backdraft | Sì, dallo stadio 3 | Chiude il collare di colpo e l’aria gli va dietro. |
 
 ---
 
@@ -2206,6 +2255,8 @@ Clay Cast (stadio 1), Memory Lane (stadio 3). Solo sue.
 | --- | --- | --- |
 | Stampede | Sì, dallo stadio 2 | Pesante e largo. Allo stadio 3 sta seduto, ma si alza quando serve. |
 | Flotsam | Sì, dallo stadio 3 | Allo stadio 3 siede già in mezzo alle onde. |
+| Flash Flood | Sì, dallo stadio 3 | Una proboscide piena, tutta in una volta. |
+| Mud Pack | Sì, livello da decidere | È fatto di argilla, e gli elefanti si spalmano il fango da soli. |
 
 ---
 
@@ -2281,6 +2332,12 @@ Puff Up (stadio 1), Hot Air (stadio 2). Solo sue.
 | Bubble Guard | Sì, dall’inizio | Bocca tonda e guance piene d’aria: è nato per soffiare bolle. |
 | Hot Spring | Sì, dallo stadio 2 | Acqua e Fuoco insieme: la pozza la scalda davvero. |
 | Ebb Tide | No | Dallo stadio 2 brucia, e quello che brucia non torna com’era. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Backdraft | Sì, dallo stadio 3 | Si gonfia risucchiando. È quello che fa sempre. |
 
 ---
 
@@ -2363,6 +2420,7 @@ Rekindle (stadio 1), Full Bloom (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Pass the Torch | Sì, livello 6 | Dallo stadio 2 la cresta perde scintille: volano sul compagno. |
+| Nectar Theft | Sì, dallo stadio 3 | Ha un becco lungo fatto apposta, e un fiore in testa. |
 
 ---
 
@@ -2442,6 +2500,13 @@ Follow the Leader (stadio 1), Crunch Time (stadio 3). Solo sue.
 | Honeypot | Sì, dall’inizio | Ci sono formiche che tengono il miele nella pancia, come un vaso. |
 | Sproutlings | Sì, livello da decidere | È una formica: non combatte mai da sola. |
 
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Mud Pack | Sì, dallo stadio 2 | Ripara i compagni come ripara il formicaio. |
+| Nectar Theft | Sì, livello da decidere | Porta a casa quello che trova e lo divide. |
+
 ---
 
 ## Cuculo
@@ -2518,6 +2583,12 @@ Big Mouth (stadio 1), Empty Nest (stadio 3). Solo sue.
 | Blight | No | Il posto degli altri lo ruba, non lo rovina. |
 | Shadow Brood | No | Nel nido vuole stare da solo: gli altri li butta fuori. |
 | Bloodlust | Sì, dall’inizio | Urla che ha fame finché nessuno ragiona più. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Scapegoat | Sì, livello da decidere | Far prendere la colpa a un altro è la sua vita. |
 
 ---
 
@@ -2681,6 +2752,7 @@ Pins and Needles (stadio 1), Bolt from the Blue (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Live Wire | Sì, dallo stadio 3 | Pianta due aculei, e fra i due passa la corrente. |
+| Shrapnel | Sì, dallo stadio 2 | Pezzi appuntiti dappertutto: si sente a casa. |
 
 ---
 
@@ -2758,6 +2830,13 @@ Spotlight (stadio 1), Lights Out (stadio 3). Solo sue.
 | Blight | No | Resta sospesa in aria con la sua lanterna. |
 | Shadow Brood | Sì, dallo stadio 3 | Accende tante piccole luci attorno a sé. Nessuna è una lucciola. |
 | Bloodlust | No | Fa perdere la strada, non la testa. |
+
+#### A due scheletri
+
+| Mossa | La impara? | Perché |
+| --- | --- | --- |
+| Jump Start | Sì, livello da decidere | Una luce che si riaccende, e tu con lei. |
+| Scapegoat | Sì, dallo stadio 3 | Accende la luce sulla persona sbagliata. |
 
 ---
 
@@ -2844,6 +2923,7 @@ Hot Pursuit (stadio 1), Burnout (stadio 3). Solo sue.
 | --- | --- | --- |
 | Live Wire | Sì, dallo stadio 3 | La saetta in punta alla coda tocca terra mentre corre. |
 | Hit and Run | Sì, livello 6 | Uno scatto, e poi deve riposare: è proprio così anche quello vero. |
+| Jump Start | Sì, dallo stadio 2 | Un colpetto con la coda, e l’altro è già in piedi che corre. |
 
 ---
 
@@ -2925,6 +3005,8 @@ Deep Breath (stadio 1), Eye of the Storm (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Flotsam | Sì, livello 6 | Muove lo stagno, e con lui le ninfee. |
+| Flash Flood | Sì, livello da decidere | Dove si siede lei, c’è sempre una pozza. |
+| Crosswind | Sì, dallo stadio 3 | Un respiro lungo, e tutto le gira intorno. |
 
 ---
 
@@ -3094,6 +3176,8 @@ All Wrapped Up (stadio 1), Cutting Edge (stadio 3). Solo sue.
 | Mossa | La impara? | Perché |
 | --- | --- | --- |
 | Whetstone | Sì, dallo stadio 3 | Le due falci sono la pietra e la lama. |
+| Nectar Theft | Sì, livello da decidere | Mangia le foglie a tutti: è il suo lavoro. |
+| Shrapnel | Sì, dallo stadio 3 | Le falci tagliano, e qualcosa cade sempre. |
 
 ---
 

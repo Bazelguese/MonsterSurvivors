@@ -311,7 +311,10 @@ func slept() -> void:
 func special_charges() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var boss: DuelFigure = stage.boss_figure()
-	stage.look(config.roar_shot, config.roar_look_seconds * 1.5)
+	if config.flow != null:
+		stage.blow_scenes().special_charges(config.special_seconds)
+	else:
+		stage.look(config.roar_shot, config.roar_look_seconds * 1.5)
 	stage.darken(config.special_dark, config.special_seconds * 0.6)
 	stage.light_eyes(config.roar_eyes, config.special_seconds * 0.6)
 	boss.rear_up(config.special_seconds * 0.7)
