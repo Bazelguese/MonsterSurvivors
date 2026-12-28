@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/maps/canyon.tres" id="map"]
 [ext_resource type="Resource" path="res://data/maps/canyon_look.tres" id="look"]
 [ext_resource type="Script" path="res://scripts/ui/silhouette_key.gd" id="silhouette_key"]
+[ext_resource type="Resource" path="res://data/config/projectile.tres" id="projectile"]
 
 [node name="Main" instance=ExtResource("main")]
 
@@ -31,6 +32,7 @@ map_look = ExtResource("look")
 [node name="Horde" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
+projectile_config = ExtResource("projectile")
 
 [node name="Squad" parent="."]
 terrain = ExtResource("canyon")

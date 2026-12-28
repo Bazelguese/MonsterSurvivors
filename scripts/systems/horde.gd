@@ -332,6 +332,9 @@ const STRIKE_PEAK: float = 0.25
 ## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma e fuori dagli
 ## ostacoli (vuoto = il quadrato dell'arena; senza linea il quadrato, e gli ostacoli valgono).
 @export var map_shape: MapShape
+## I proiettili dei mostri: quanto sono grossi, per sapere se un colpo fermato da una roccia tocca
+## lo stesso il nemico (serve solo con map_shape).
+@export var projectile_config: ProjectileConfig
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
 @export var radar: MinimapConfig
@@ -1342,7 +1345,11 @@ func _write_look(i: int) -> void:
 ## Passo M34, la regola dei bersagli della Corruzione (DESIGN.md): con avoid
 ## (un elemento) si preferisce il più vicino che non ha né il segno né lo
 ## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null) -> Vector2:
+## Passo K4b: shot_from è il punto da cui parte un colpo che le rocce fermano. Con una mappa, fra
+## i nemici a tiro risponde il più vicino che quel colpo raggiunge (fra loro, prima chi non è da
+## evitare); se nessuno, la risposta di sempre. Vector2.INF = la risposta di sempre.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null,
+		shot_from: Vector2 = Vector2.INF) -> Vector2:
 	var best: Vector2 = NO_ENEMY
 	var best_sq: float = max_distance * max_distance
 	var min_sq: float = min_distance * min_distance
@@ -1368,7 +1375,45 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 		if avoid_mark != 0 and dist_sq < clean_sq and _mark[i] != avoid_mark and _status[i] & avoid_bit == 0:
 			clean_sq = dist_sq
 			clean = _pos[i]
-	return clean if avoid_mark != 0 and clean.is_finite() else best
+	var answer: Vector2 = clean if avoid_mark != 0 and clean.is_finite() else best
+	if map_shape != null and shot_from.is_finite() and answer.is_finite():
+		return _nearest_reached(answer, point, max_distance * max_distance, min_sq, avoid_mark, avoid_bit, shot_from)
+	return answer
+
+
+# Il più vicino a point che un colpo da shot_from raggiunge. Quasi sempre è answer, la risposta di
+# sempre: allora costa un conto esatto. Se no si chiede agli altri a tiro, dal più vicino, fino a
+# config.shot_tests_most conti in tutto; se non ne raggiunge nessuno resta answer.
+func _nearest_reached(answer: Vector2, point: Vector2, max_sq: float, min_sq: float, avoid_mark: int, avoid_bit: int, shot_from: Vector2) -> Vector2:
+	if config.shot_tests_most <= 0 or _is_shot_reaching(shot_from, _pos.find(answer)):
+		return answer
+	# (distanza al quadrato, numero del nemico): in ordine, sono dal più vicino.
+	var clean := PackedVector2Array()
+	var others := PackedVector2Array()
+	for i: int in _count:
+		if _hp[i] <= 0.0 or (_m33a_on and _graft_left[i] > 0.0) or (not _spared.is_empty() and _spared[i] == 1) or _pos[i] == answer:
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq < min_sq or dist_sq >= max_sq:
+			continue
+		if avoid_mark != 0 and (_mark[i] == avoid_mark or _status[i] & avoid_bit != 0):
+			others.append(Vector2(dist_sq, i))
+		else:
+			clean.append(Vector2(dist_sq, i))
+	clean.sort()
+	others.sort()
+	clean.append_array(others)
+	for k: int in mini(clean.size(), config.shot_tests_most - 1):
+		var i: int = int(clean[k].y)
+		if _is_shot_reaching(shot_from, i):
+			return _pos[i]
+	return answer
+
+
+# Vero se un proiettile tirato da from al nemico i lo tocca prima che una roccia o il bordo lo fermi.
+func _is_shot_reaching(from: Vector2, i: int) -> bool:
+	var contact: float = _radius[i] + (projectile_config.radius if projectile_config != null else 0.0)
+	return map_shape.shot_end(from, _pos[i]).distance_to(_pos[i]) < contact
 
 
 ## Funzione di domanda: la posizione del nemico più forte (quello con più

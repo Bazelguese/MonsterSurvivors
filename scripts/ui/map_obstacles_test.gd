@@ -32,6 +32,7 @@ const DENSER: int = 8
 const DENSER_WAVE: float = 0.002
 const TIMES: int = 5
 const TIMED_POINTS: int = 2000
+const PROJECTILE: String = "res://data/config/projectile.tres"
 const MOST_SLOWER: float = 2.0
 ## Il pavimento dell'occhio si legge fino a tanto oltre il terreno.
 const PAST_EDGE: float = 5.0
@@ -643,6 +644,43 @@ func _cost_of_horde_questions(on_line: PackedVector2Array, beyond: PackedVector2
 		var step: float = _timed(func(i: int) -> void: _shape.stepped(from[i], to[i], false)) - idle
 		var read: float = _timed(func(i: int) -> void: _shape.blocks(to[i], false)) - idle
 		print("     passo %s: stepped %.2f us, blocks %.2f us" % [asked[0], step, read])
+	_cost_of_shots(on_line, idle)
+
+
+# Quanto costa chiedere dove si ferma un proiettile (shot_end), su tiri lunghi quanto la gittata, e
+# quanto costerebbe leggere prima i segni lungo tutta la strada. Si stampa e basta.
+func _cost_of_shots(on_line: PackedVector2Array, idle: float) -> void:
+	var length: float = (load(PROJECTILE) as ProjectileConfig).attack_range
+	var rocks: Array[MapObstacle] = _shape.obstacles.filter(func(obstacle: MapObstacle) -> bool:
+		return obstacle.kind == MapObstacle.Kind.ROCK)
+	# [da dove, verso dove]: in ogni gruppo le direzioni girano tutto attorno.
+	var places: Dictionary[String, Array] = {"in campo aperto": [], "accanto a una roccia": [], "lungo il bordo": []}
+	for i: int in TIMED_POINTS:
+		var way := Vector2.from_angle(i * 2.4)
+		var rock: MapObstacle = rocks[i % rocks.size()]
+		places["in campo aperto"].append(_shape.start + way * (i % 20) * 0.1)
+		places["accanto a una roccia"].append(_shape.nearest_free(rock.points[i % rock.points.size()] + way * rock.radius, false))
+		places["lungo il bordo"].append(on_line[i])
+	for title: String in places:
+		var from := PackedVector2Array(places[title])
+		var to := PackedVector2Array()
+		var stopped: int = 0
+		for i: int in TIMED_POINTS:
+			to.append(from[i] + Vector2.from_angle(i * 1.7) * length)
+			stopped += int(_shape.shot_end(from[i], to[i]) != to[i])
+		var exact: float = _timed(func(i: int) -> void: _shape.shot_end(from[i], to[i])) - idle
+		var read: float = _timed(func(i: int) -> void: _is_marked_free(from[i], to[i])) - idle
+		print("     tiro lungo %.0f %s: shot_end %.2f us (%d%% fermati), i segni lungo la strada %.2f us"
+				% [length, title, exact, stopped * 100 / TIMED_POINTS, read])
+
+
+# Vero se per i segni della griglia si può stare in ogni punto della strada.
+func _is_marked_free(from: Vector2, to: Vector2) -> bool:
+	var pieces: int = ceili(from.distance_to(to) / _shape.cell)
+	for i: int in pieces + 1:
+		if _shape.blocks(from.lerp(to, float(i) / pieces), true):
+			return false
+	return true
 
 
 # ---------------------------------------------------------------------------

@@ -78,3 +78,7 @@ extends Resource
 ## E per quante file, da un muro, la pressione torna indietro (una per fotogramma). Senza un limite
 ## una folla che ha toccato un muro una volta resterebbe cambiata per sempre, anche in campo aperto.
 @export_range(1, 255) var crowd_cut_rows: int = 1
+## Chi tira proiettili preferisce un nemico che il colpo raggiunge, cioè senza rocce in mezzo: a quanti
+## nemici al massimo, dal più vicino, si chiede se ci arriva. Se non ne raggiunge nessuno tira lo
+## stesso al più vicino.
+@export var shot_tests_most: int = 0
