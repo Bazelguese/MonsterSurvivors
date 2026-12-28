@@ -73,6 +73,8 @@ class Mark:
 	var harms: bool = false
 	## Un colpo del gigante, o la sua mano piantata: ha un aspetto suo.
 	var is_boss: bool = false
+	## Un aspetto tutto suo invece di quello del gigante (null = quello).
+	var look: MarkLook
 	## Da dove ripartirebbe la tecnica che si sta mirando: ha il colore del suo elemento.
 	var is_echo: bool = false
 	var color: Color = Color.WHITE

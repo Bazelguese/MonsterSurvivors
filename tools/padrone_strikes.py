@@ -300,22 +300,23 @@ def sweep_down(q):
         a = rest_down(Act(), t, key(t, 0, .6, .3, 0, 1.5, 0, 1.95, .6))
         load = key(t, 0, 0, .40, 1, .52, 1.12, SWEEP_AT - .06, 0)
         lead = key(t, .46, 0, SWEEP_AT - .04, 1, 1.28, 1, 1.80, 0)
-        swing, off = key(t, .50, 0, SWEEP_AT, 1, 1.14, 1.7), key(t, 1.20, 0, 1.78, 1)
+        swing, off = key(t, .50, 0, SWEEP_AT, 1, 1.10, 1.7), key(t, 1.26, 0, 1.80, 1)
+        past = key(t, SWEEP_AT - .02, 0, 1.10, 1, 1.26, 1, 1.80, 0)      # la mano passa dall'altra parte e si porta dietro le spalle
         a.move = a.move + V(s * (-.24 * load + .10 * lead), -.50 * load - .40 * lead, -.42 * load + .52 * lead)
-        a.hips = (-3 * load, (4 * load - 4 * lead) * s, 0)
-        a.spine, a.chest = more(a.spine, (-2 * load + 2 * lead, (6 * load - 6 * lead) * s, 0)), more(a.chest, (-2 * load + 5 * lead, (7 * load - 9 * lead) * s, (6 * load - 6 * lead) * s))
-        a.neck1, a.neck2 = more(a.neck1, (3 * load - 30 * lead, (-7 * load + 7 * lead) * s, 0)), more(a.neck2, (3 * load - 22 * lead, (-7 * load + 7 * lead) * s, 0))
+        a.hips = (-3 * load, (4 * load - 4 * lead - 12 * past) * s, 0)
+        a.spine, a.chest = more(a.spine, (-2 * load + 2 * lead, (6 * load - 6 * lead - 9 * past) * s, 0)), more(a.chest, (-2 * load + 5 * lead, (7 * load - 9 * lead - 7 * past) * s, (6 * load - 6 * lead) * s))
+        a.neck1, a.neck2 = more(a.neck1, (3 * load - 30 * lead, (-7 * load + 7 * lead + 3 * past) * s, 0)), more(a.neck2, (3 * load - 22 * lead, (-7 * load + 7 * lead + 3 * past) * s, 0))
         a.head = more(a.head, (-1 * load + 40 * lead, (-6 * load + 6 * lead) * s, (-9 * load + 8 * lead) * s))
         a.jaw, a.part = a.jaw + 6 * load + 12 * lead, 4 * lead
         bound(a, t, SWEEP_AT, lead, .60)
         dash = np.sin(np.pi * key(t, SWEEP_AT - DASH, 0, SWEEP_AT + .04, 1))
         paw(a, far, REST_HANDS[far] + V(-s * .22, 0, .75) * lead + V(-s * .10, .40, .10) * dash, bend=26 * dash)
         up, x, over = key(t, 0, 0, .40, 1), np.clip(swing, 0, 1), np.clip((swing - 1) / .7, 0, 1)
-        wide, round_, mid, end = V(s * 2.45, 3.75, .10), V(s * 2.90, .95, 3.10), V(s * .15, .95, 3.90), V(-s * .50, 1.05, 3.75)
+        wide, round_, mid, end = V(s * 2.45, 3.75, .10), V(s * 2.90, .95, 3.10), V(s * .15, .95, 3.90), V(-s * 2.05, 1.05, 3.55)
         at = wide * (1 - x) ** 2 + 2 * x * (1 - x) * round_ + mid * x * x + (end - mid) * over
         at = (REST_HANDS[near] * (1 - up) + at * up) * (1 - off) + REST_HANDS[near] * off + V(s * .45, .40, .15) * np.sin(np.pi * off)
         turned = up * (1 - off)
-        a.hands[near].reach(1., at, V(s * .55, .10, -1) * (1 - turned) + V(s, .75, -.6) * turned, V(s * .10, -.10, 1) * (1 - turned) + (V(s, -.1, .5) * (1 - x) + V(-s * .55, -.1, 1) * x) * turned, V(0, 1, 0) * (1 - turned) + (V(0, .8, -.5) * (1 - x) + V(s * .7, .7, .25) * x) * turned)
+        a.hands[near].reach(1., at, V(s * .55, .10, -1) * (1 - turned) + V(s, .75, -.6) * turned, V(s * .10, -.10, 1) * (1 - turned) + (V(s, -.1, .5) * (1 - x) + V(-s * .55, -.1, 1) * x * (1 - over) + V(-s, -.1, .45) * over) * turned, V(0, 1, 0) * (1 - turned) + (V(0, .8, -.5) * (1 - x) + V(s * .7, .7, .25) * x) * turned)
         a.hands[near].curl = 8 * load - 14 * np.sin(np.pi * x) + 12 * over * (1 - off)
         return a
     return go

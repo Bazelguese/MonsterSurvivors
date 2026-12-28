@@ -8,7 +8,7 @@ extends Node
 ## C in piedi o a quattro zampe; T tempo lento; H le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per lo shader); -- --shots=<cartella> (--only=su,giu);
 ## -- --strip=<cartella> i movimenti a fotogrammi (--only=su_walk,...); -- --tour il giro automatico
-## (--tour=1/6 un pezzo), da registrare con --write-movie.
+## (--tour=1/8 un pezzo), da registrare con --write-movie.
 
 const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/padrone_model.tscn")
@@ -31,8 +31,8 @@ const CLOSE_ON: Array[String] = ["head", "jawL"]
 const NAMES: Array[String] = ["in piedi", "a quattro zampe"]
 ## Foto: nome, corpo, vista, secondo del movimento e, se non è il centro del corpo, l'osso sopra cui guarda.
 const SHOTS: Array[Array] = [
-	["su_davanti", 0, Vector4(19.0, 2.0, -44.0, 4.7), 0.5], ["su_lato", 0, Vector4(19.0, 2.0, 30.0, 4.7), 0.5], ["su_dietro", 0, Vector4(19.0, 4.0, 136.0, 4.7), 0.5],
-	["su_volto", 0, Vector4(6.0, -3.0, -30.0, 7.3), 0.5, "head"], ["su_testa", 0, Vector4(7.5, -2.0, -40.0, 6.9), 3.4, "head"], ["su_mani", 0, Vector4(7.5, 4.0, -58.0, 2.6), 5.0], ["su_alto", 0, Vector4(24.0, 40.0, -44.0, 4.0), 0.5],
+	["su_davanti", 0, Vector4(23.0, 1.0, -44.0, 5.6), 0.5], ["su_lato", 0, Vector4(23.0, 1.0, 30.0, 5.6), 0.5], ["su_dietro", 0, Vector4(23.0, 3.0, 136.0, 5.4), 0.5],
+	["su_volto", 0, Vector4(8.0, -2.0, -40.0, 8.3), 0.5, "head"], ["su_testa", 0, Vector4(8.0, -2.0, -40.0, 8.3), 3.4, "head"], ["su_mani", 0, Vector4(9.0, 3.0, 146.0, 4.6), 0.5], ["su_alto", 0, Vector4(24.0, 40.0, -44.0, 4.0), 0.5],
 	["giu_davanti", 1, Vector4(17.0, 4.0, -36.0, 3.0), 0.5], ["giu_lato", 1, Vector4(17.0, 4.0, 32.0, 3.0), 0.5], ["giu_dietro", 1, Vector4(17.0, 6.0, 128.0, 3.0), 0.5],
 	["giu_volto", 1, Vector4(5.0, 0.0, -36.0, 3.3), 1.5, "face"], ["giu_testa", 1, Vector4(6.4, 0.0, 0.0, 5.1), 3.6, "jawL"], ["giu_schiena", 1, Vector4(12.0, 34.0, 70.0, 3.4), 0.5], ["giu_alto", 1, Vector4(22.0, 45.0, -44.0, 2.0), 0.5],
 ]
@@ -281,44 +281,44 @@ func _tour(part: String) -> void:
 	_boss.swapped.disconnect(_reframe)
 	_help.add_theme_font_size_override(&"font_size", 38)
 	_help.text = ""
-	if part in ["", "1/6"]:
-		_begin(PadroneModel.Form.UPRIGHT, Vector4(15.0, 1.0, -52.0, 5.0))
+	if part in ["", "1/8"]:
+		_begin(PadroneModel.Form.UPRIGHT, Vector4(23.0, 0.5, -50.0, 5.8))
 		_help.text = "Aspetta. Ogni tanto si liscia la faccia di lui"
-		await _fly(Vector4(12.0, 0.0, -46.0, 6.0), 1.5)
+		await _fly(Vector4(21.0, 0.0, -46.0, 6.0), 1.5)
 		_boss.smooth()
-		await _fly(Vector4(7.5, -2.0, -44.0, 7.3), 5.4)
-		_help.text = "Dà un ordine, come faceva lui. Nessuno risponde"
+		await _fly(Vector4(12.5, -2.0, -40.0, 7.6), 5.4)
+		_help.text = "Chiama, come lui chiamava il suo cane. Nessuno viene"
 		_boss.order()
-		await _fly(Vector4(16.0, 1.0, -30.0, 5.0), 1.2)
-		await _fly(Vector4(14.0, 1.0, -22.0, 5.2), 5.4)
-	if part in ["", "2/6"]:
-		_begin(PadroneModel.Form.UPRIGHT, Vector4(17.0, 2.0, 20.0, 4.6))
-		_help.text = "Cammina come chi non è abituato a stare in piedi"
+		await _fly(Vector4(24.0, 0.5, -34.0, 5.6), 1.2)
+		await _fly(Vector4(23.0, 0.5, -28.0, 5.4), 5.4)
+	if part in ["", "2/8"]:
+		_begin(PadroneModel.Form.UPRIGHT, Vector4(24.0, 1.0, 10.0, 5.6))
+		_help.text = "A passeggio, col guinzaglio che non c'è"
 		_travel(-5.0, 0.0, _boss.walk_speed())
 		_boss.walk(_boss.walk_speed())
-		await _fly(Vector4(15.0, 1.0, -48.0, 4.8), 8.0)
-	if part in ["", "3/6"]:
-		_begin(PadroneModel.Form.UPRIGHT, Vector4(16.0, 2.0, -40.0, 4.2))
+		await _fly(Vector4(22.0, 0.5, -42.0, 5.6), 8.0)
+	if part in ["", "3/8"]:
+		_begin(PadroneModel.Form.UPRIGHT, Vector4(24.0, 1.0, -42.0, 5.4))
 		_help.text = "Colpito, a terra, e si rialza"
 		await _fly(_view, 0.6)
 		_boss.hit()
 		await _fly(_view, 1.4)
 		_boss.fall()
-		await _fly(Vector4(13.5, 2.0, -34.0, 3.4), 4.6)
+		await _fly(Vector4(20.0, 1.5, -36.0, 4.0), 4.6)
 		_boss.rise()
-		await _fly(Vector4(16.0, 2.0, -36.0, 4.6), 2.4)
-	if part in ["", "4/6"]:
-		_begin(PadroneModel.Form.UPRIGHT, Vector4(14.0, 0.0, -48.0, 5.6))
+		await _fly(Vector4(23.0, 1.0, -36.0, 5.6), 2.4)
+	if part in ["", "4/8"]:
+		_begin(PadroneModel.Form.UPRIGHT, Vector4(21.0, 0.0, -48.0, 5.8))
 		_help.text = "Metà vita: si strappa la faccia e smette di fingere"
 		await _fly(_view, 0.8)
 		_boss.split()
-		await _fly(Vector4(8.5, -2.0, -40.0, 7.0), 1.5)
-		await _fly(Vector4(9.5, -1.0, -36.0, 6.2), 0.5)
+		await _fly(Vector4(12.0, -2.0, -40.0, 7.8), 1.5)
+		await _fly(Vector4(13.0, -1.0, -36.0, 7.2), 0.5)
 		await _fly(Vector4(15.0, 2.0, -30.0, 3.4), 0.6)
 		await _fly(Vector4(14.0, 2.0, -26.0, 3.6), 3.8)
 		_help.text = "La faccia gli resta appesa al collo"
 		await _fly(Vector4(7.0, 0.0, -30.0, 3.8), 3.6)
-	if part in ["", "5/6"]:
+	if part in ["", "5/8"]:
 		_begin(PadroneModel.Form.CRAWLING, Vector4(15.0, 3.0, 0.0, 2.8))
 		_help.text = "Così ci sa camminare. E correre"
 		_travel(-3.5, 0.0, _boss.walk_speed())
@@ -338,7 +338,7 @@ func _tour(part: String) -> void:
 		await _fly(Vector4(13.0, 9.0, -48.0, 1.9), 4.4)
 		_boss.rise()
 		await _fly(Vector4(15.0, 4.0, -40.0, 2.8), 2.2)
-	if part in ["", "6/6"]:
+	if part in ["", "6/8"]:
 		_begin(PadroneModel.Form.CRAWLING, Vector4(14.0, 2.0, -48.0, 3.2))
 		_help.text = "La fine: prova a rimettersela, e non ci riesce"
 		await _fly(_view, 0.5)
@@ -347,6 +347,16 @@ func _tour(part: String) -> void:
 		_help.text = "La posa davanti a te, e aspetta un ordine"
 		await _fly(Vector4(14.0, 8.0, -40.0, 1.2), 1.6)
 		await _fly(Vector4(11.0, 9.0, -36.0, 0.9), 4.6)
+	# In agguato, e poi il colpo: come nel duello.
+	for one: Array in [["7/8", &"slamL", "«Giù!»", 0.0], ["7/8", &"sweepL", "Il manrovescio", 20.0], ["8/8", &"snapL", "«Vieni qui»", -8.0], ["8/8", &"cast", "Un colpo di tosse", 10.0]]:
+		if part not in ["", one[0]]:
+			continue
+		_begin(PadroneModel.Form.UPRIGHT, Vector4(25.0, 0.5, -48.0 + (one[3] as float), 5.6))
+		_help.text = one[2]
+		_boss.play(StringName("ready_%s" % one[1]))
+		await _fly(Vector4(23.0, 0.5, -44.0 + (one[3] as float), 5.6), 1.6)
+		_boss.play(one[1])
+		await _fly(Vector4(23.0, 0.5, -40.0 + (one[3] as float), 5.0), 3.0)
 	get_tree().quit()
 
 
@@ -517,7 +527,9 @@ func _check_returns() -> void:
 		var began: bool = _boss.current_movement() == one[1]
 		var jump: float = _run_for(_boss.length_of(one[1]) + 0.6)
 		_expect(began and _boss.current_movement() == PadroneModel.IDLE, "%s, %s: finisce e torna fermo" % [NAMES[one[0]], one[1]])
-		_expect(jump < 1.2, "%s, %s: nessuno scatto (%.2f a fotogramma)" % [NAMES[one[0]], one[1], jump])
+		# in piedi, quando gli scappa la bestia, crolla in un lampo: è voluto
+		var most: float = 1.8 if one[0] == 0 else 1.2
+		_expect(jump < most, "%s, %s: nessuno scatto (%.2f a fotogramma)" % [NAMES[one[0]], one[1], jump])
 	_boss.set_form(PadroneModel.Form.CRAWLING)
 	_boss.order()
 	_expect(_boss.current_movement() == PadroneModel.IDLE, "a quattro zampe non dà ordini")

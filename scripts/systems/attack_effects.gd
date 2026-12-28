@@ -393,6 +393,10 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 				play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
 		TechniqueData.Effect.CHAIN:
 			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
+			# Il fantasma della mira non ha l'orda: li mostra attorno al mostro.
+			if ghost:
+				_ghost_chain(technique, origin, color)
+				return
 			_chain_link(origin, a, technique.type, color, maxf(technique.radius, config.reaction_min_radius))
 		TechniqueData.Effect.RAIN:
 			# Il colpo di lancio, poi la pioggia che resta nel cerchio (o lungo
@@ -439,8 +443,11 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
 			# Un Campo (passo N7) al lancio non colpisce: si vede solo l'area che
-			# resta, che manda il combattimento (il fantasma della mira la mostra).
-			if technique.no_launch_hit and not ghost:
+			# resta, che manda il combattimento. Il fantasma della mira non ha il
+			# combattimento: l'area la mostra lui.
+			if ghost and technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+				_ghost_area(technique, a, b, size, color)
+			if technique.no_launch_hit:
 				return
 			var vfx: TechniqueData.Vfx = _launch_vfx(technique)
 			if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
@@ -711,7 +718,8 @@ func play_sheet(sheet: VfxSheet, shape: TechniqueData.Shape, a: Vector2, b: Vect
 func on_aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
 	if not ghost:
 		return
-	var restart: bool = technique != _ghost_technique
+	# La stessa mossa? Coi colpi legati la mira ne manda ogni volta una copia cresciuta.
+	var restart: bool = technique == null or _ghost_technique == null or technique.source_file() != _ghost_technique.source_file()
 	_ghost_technique = technique
 	_ghost_a = a
 	_ghost_b = b
@@ -778,6 +786,34 @@ func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2, size:
 	for k: int in count:
 		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
 		_circle(sheet, point, size if size > 0.0 else technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
+
+
+# Il fantasma di un'area che resta senza un disegno suo (rovi, triboli, fuochi):
+# la stessa che manda il combattimento, per il tempo dell'anteprima.
+func _ghost_area(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> void:
+	var shape: TechniqueData.Shape = technique.shape if technique.shape != TechniqueData.Shape.NO_AIM else TechniqueData.Shape.CIRCLE
+	var ground: float = size * (technique.ground_share if technique.ground_share > 0.0 else 1.0)
+	for spot: Array in CombatSystem.ground_spots(technique, shape, a, b, ground):
+		on_ground_area_started(shape, spot[0], spot[1], spot[2], minf(technique.duration, config.ghost_max_seconds), color, technique.vfx)
+
+
+# Il fantasma di una catena: dal mostro a un punto lì vicino, poi i salti in giro
+# attorno a lui (due catene, una per parte, con la Forma che la divide). È un
+# esempio: chi colpirà davvero lo sa solo l'orda.
+func _ghost_chain(technique: TechniqueData, origin: Vector2, color: Color) -> void:
+	var out: Vector2 = origin - _tamer_pos  # dalla parte opposta al domatore: è da lì che arrivano
+	out = out.normalized() if out.length_squared() > 0.0001 else Vector2.RIGHT
+	var reach: float = minf(technique.chain_range, technique.attack_range) * config.ghost_chain_reach
+	var first: Vector2 = origin + out * reach
+	_chain_link(origin, first, technique.type, color, config.reaction_min_radius)
+	for way: float in ([1.0, -1.0] if technique.chain_split else [1.0]):
+		var from: Vector2 = first
+		for k: int in mini(technique.chain_jumps, config.ghost_chain_jumps):
+			# Un po' più vicino e un po' più lontano, a turno: una saetta, non un cerchio.
+			var far: float = reach * (1.0 if k % 2 == 1 else config.ghost_chain_zigzag)
+			var to: Vector2 = origin + out.rotated(way * deg_to_rad(config.ghost_chain_turn) * (k + 1)) * far
+			_chain_link(from, to, technique.type, color, config.reaction_min_radius)
+			from = to
 
 
 # L'anello di una catena, da a a b: col disegno del suo elemento se ce n'è
