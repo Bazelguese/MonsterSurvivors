@@ -128,9 +128,10 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 *Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`, un file per reazione) **tutte e 28**, ognuna con la sua carta del level-up: dal passo M32 delle mosse (2026-12-05) le 7 che si fanno con gli stati e le aree che c'erano già (Incendio, Detonazione, Ruggine, Corrente, Folgorite, Polline, Sabbie mobili; le 12 reazioni di prima sono tolte); dal passo M33a le 7 che cambiano come i nemici si muovono o agiscono (Vapore, Fusione, Vetrificato, Radici, Tempesta di sabbia, Innesto, Corrente ascensionale); dal passo M33b le 7 che passano da altri sistemi (Vampata, Fioritura, Risacca, Filone, Rigoglio, Affilatura, Calamita); dal passo M34 le 7 della Corruzione (Mutazione, Oblio, Spolpato, Escrescenza, Ritorno, Fermo immagine, Proiettile vivo). Come le fa il codice: `docs/DIARIO.md`, voci dei passi M32, M33a, M33b e M34.*
 
-- **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
+- **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento: per 4 s se è un attacco base, per **8 s se è una mossa** (Davide, 2026-12-28), così una raffica prepara quella dopo. Un attacco base dello stesso elemento non accorcia il segno di una mossa. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
 - **Gli attacchi base** lasciano il segno ma non fanno mai reazioni.
+- **Le reazioni si vedono prima** (2026-12-28). Nel Focus, scorrendo le mosse, sopra i nemici a portata compare il nome della reazione che la mossa farebbe e su quanti ("Vapore ×3"), con un segnetto su ognuno. Mirando contano solo quelli nell'area, e la carta della mira scrive quali sono.
 - **L'ordine non conta:** Acqua poi Fulmine fa la stessa reazione di Fulmine poi Acqua.
 - **Debolezza e reazione sono indipendenti:** lo stesso colpo può mandare a terra (debolezza) e fare una reazione.
 
@@ -314,6 +315,37 @@ Ognuna è un Colpo più un altro scheletro, e le due metà sono più deboli dell
 *Misurato: Stampede con lo Stratega fa vincere in 7 giri invece di 8 se il boss comincia a terra, come dopo la tana; se comincia in piedi non cambia quasi niente.*
 
 *Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
+
+### Le mosse a due scheletri, seconda serie
+
+*Approvate da Davide il 2026-12-28 ("Sì, parti dagli incastri", il progetto intero; "Si sente, vai avanti" sul pezzo) e nel gioco dallo stesso giorno. È l'ultimo dei quattro pezzi. Schede intere in `nuovo_sistema/mosse_miste_seconda_serie.md`. Numeri segnaposto.*
+
+Una per elemento, ognuna attorno al suo stato. La regola si allarga: non serve più un Colpo, vanno bene due scheletri qualsiasi, sempre tutti e due più deboli dei puri. Cinque si usano anche in difesa.
+
+| Mossa | Chi la impara | Nell'orda | Nel duello | In difesa |
+| --- | --- | --- | --- | --- |
+| **Backdraft** (Fuoco; Movimento e Disturbo) | furetto, 8 | Tira a sé chi ha attorno e lo fa bruciare; chi bruciava già accende chi tocca | Uno strato di bruciatura, due se bruciava; il prossimo attacco del boss va su chi la lancia. Logorato | Devia: -40% |
+| **Flash Flood** (Acqua; Colpo e Campo) | medusa, 7 | Una pozza per 6 secondi: chi ci sta sopra ha sempre il segno dell'Acqua, anche dopo una reazione (fino a 3 volte a testa) | Il boss resta allagato fino alla fine del giro dopo: il segno torna, al massimo 3 volte. Poi riposa | no |
+| **Mud Pack** (Terra; Cura e Difesa) | talpa, 10 | +10% di vita a chi si sceglie; per 8 secondi il primo colpo fa la metà e sbilancia chi l'ha dato e i vicini | +10%, il prossimo attacco -40%, e il boss resta sbilanciato. Spiazzato | Soccorre: -25%, +10% di vita, boss sbilanciato |
+| **Nectar Theft** (Natura; Colpo e Potenziamento) | lumaca, 7 | Ogni indebolito: +10% alla prossima mossa di un compagno (al massimo +40%) | Se il boss è indebolito, +30% alla prossima mossa di un compagno. Il boss resta indebolito | no |
+| **Crosswind** (Aria; Difesa e Disturbo) | colibrì, 7 | Per 5 secondi i primi 3 colpi non fanno niente, e chi li dà resta confuso | Il prossimo attacco fa la metà, e il boss resta confuso. Distratto | Devia: -45%, boss confuso |
+| **Jump Start** (Fulmine; Cura e Potenziamento) | lemure, 7 | +8% di vita, e +3% per ogni nemico carico vicino, che torna normale (al massimo +15%); da 3 in su le mosse di chi è curato sono pronte 3 secondi prima | +10%, e +7% per ogni carica tolta al boss; con 3 chi è curato non riposa più | Soccorre: lo stesso, dopo il colpo |
+| **Shrapnel** (Metallo; Colpo e Campo) | tartaruga, 7 | Da ogni armatura rotta cadono schegge (al massimo 5 mucchi) che pungono per 6 secondi | Con l'armatura rotta le schegge restano fino alla fine del giro dopo: pungono a ogni attacco | no |
+| **Scapegoat** (Corruzione; Disturbo e Difesa) | tasso, 5 | Un nemico corrotto per 6 secondi: gli altri attaccano lui, e se cade restano fermi un secondo. Un élite si corrompe e basta | Il prossimo attacco va su un compagno, -40%; se resta in piedi il boss resta corrotto. Distratto | Difende: prende lui il colpo, -35%, boss corrotto |
+
+**Le cinque sistemate.** Avevano solo un numero più grande in un certo caso; adesso quel caso fa succedere una cosa.
+
+| Mossa | Nell'orda | Nel duello |
+| --- | --- | --- |
+| **Chomp** | Mangia lo stato: lo toglie, e per 6 secondi lo lasciano gli attacchi base di chi ha morso | Lo toglie, e chi morde prende due tacche (al tasso la fame sale di 2; se non mangia, scende di 1 come prima) |
+| **Boulder Toss** | Se nel mezzo c'è uno sbilanciato il masso rotola sul nemico dopo | Se il boss è sbilanciato il masso resta lì: al prossimo attacco ci inciampa |
+| **Coup de Grâce** | Un indebolito lo finisce sotto il 25% (élite: 8%) | Se il boss è indebolito chiude anche senza un compagno |
+| **Battering Ram** | Un rallentato lo porta con sé fino in fondo | Se è rallentato, il suo prossimo attacco perde l'ultimo colpo |
+| **Eye Beam** | Gli stati del primo della fila passano anche all'ultimo | Con due stati addosso li tiene un giro in più |
+
+*Misurato (130 duelli a caso per riga, livello 12): con 2, 3 e 4 mostri si vince il 93, 92 e 89% difendendo a caso e il 98, 97 e 100% difendendo bene; prima di queste mosse 93, 88 e 90%, e 98, 98 e 99%. Niente da ritoccare.*
+
+*Letture di Claude, da confermare: nel duello un attacco base di un altro elemento non lava via il segno di un boss allagato; la crosta di Mud Pack resta finché arriva un attacco; le schegge contano fra le trappole; il masso, quando il boss ci inciampa, lo fa tornare sbilanciato; Scapegoat e le protezioni lasciano il loro stato dopo che l'intervento ha fatto i suoi conti, così la carta dice il vero.*
 
 ### Gli incastri fra stati e mosse
 
@@ -739,6 +771,12 @@ Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. 
 
 - Ogni mostro interviene **una volta per turno del boss**, anche se il bersaglio è lui; non può chi è KO o sottoterra.
 - **La guardia** (Davide, 2026-12-24; nel gioco dal 2026-12-25): chi nel giro è rimasto fermo interviene a forza piena, chi ha già agito a **metà forza**. Si dimezzano danno tolto, danno fatto, cure e scudi; restano interi un KO evitato, i colpi persi, gli stati, il Focus e i prezzi. L'All-Out non toglie la guardia *(proposte di Claude)*. La carta lo dice, coi numeri già giusti.
+- **Difese che preparano** (approvate da Davide il 2026-12-28 e nel gioco dallo stesso giorno; terzo dei quattro pezzi su stati, reazioni e difese):
+  - **Un colpo dato in difesa fa reazione**, come una mossa del turno della squadra: così il segno lasciato per ultimo lo usa chi difende. Quello che dura "fino a fine giro" vale per tutto il turno dopo.
+  - **Chi è rimasto fermo, difendendo, lascia il boss aperto** per tutto il turno dopo: Devia lo lascia spiazzato, Difende distratto, Assiste logorato, Soccorre niente. Chiude un altro mostro, come dopo una mossa che prepara, e chi ha difeso può ancora agire. Chi ha già agito difende a metà e non apre niente; chi va KO difendendo nemmeno.
+  - Un foglietto sotto le voci dice prima di confermare quale reazione si farà e il prezzo, come resterà il boss e quale compagno può chiudere.
+  - *Scelte di Claude, da confermare:* con Fermo immagine in difesa il boss perde un attacco nel turno dopo, e il prezzo è che il primo colpo della squadra non lo ferisce; Calamita fa tirare subito i mostri che hanno agito; Radici vale dal turno dopo; Corrente ascensionale conta come lo Squilibrio che le difese possono dare in quel turno.
+  - *Misurato* (livello 12, 130 duelli per caso, con e senza): le vittorie cambiano al massimo di 5 punti; il duello si accorcia di mezzo giro con 2 e 3 mostri, di circa un giro con 4. Per questo non c'è il limite di una volta per turno.
 - Un intervento riesce sempre, non costa Focus (ne ridà 6) e non mette a riposo la mossa. La carta dice prima come finirà: chi perde quanto, chi riceve lo scudo.
 - Tutti insieme, gli interventi riempiono al massimo un colpo di Squilibrio per turno del boss.
 
@@ -762,7 +800,52 @@ Mentre si sceglie, il boss tiene la posa del colpo che sta per fare, col braccio
 
 **Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza riempie di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
 
-**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Nel duello una reazione è il suo nome, uno scoppio di danno e uno fra tre effetti: **vulnerabile** (il boss prende più danno fino alla fine del giro dopo), **bruciatura** (danno all'inizio dei suoi prossimi turni), **frastornato** (il primo attacco del suo prossimo turno fa meno danno). Quale effetto ha ogni reazione è una tabella a parte, perché gli effetti della partita sono quasi tutti legati allo spazio (nubi, alberi, tempeste). *Gli abbinamenti di oggi sono una proposta di Claude, da rivedere.*
+**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Una reazione è il suo nome, uno scoppio di danno e **un effetto suo, diverso per tutte e 28** (sezione "Le 28 reazioni nel duello", qui sotto).
+
+#### Le 28 reazioni nel duello
+
+*Approvate da Davide il 2026-12-28 e nel gioco dallo stesso giorno: secondo dei quattro pezzi su stati, reazioni e difese. Ognuna riprende quello che fa nell'orda. Prima lasciavano tre effetti in tutto. Numeri segnaposto.*
+
+| Reazione | Segni | Cosa succede | Prezzo |
+| --- | --- | --- | --- |
+| Incendio | Fuoco + Natura | Prende fuoco quello che avete in campo: uno strato di bruciatura per ogni cosa, al massimo 3 |  |
+| Vampata | Fuoco + Aria | Fino a fine giro ogni mossa che lo colpisce lascia uno strato di bruciatura |  |
+| Vapore | Fuoco + Acqua | Il suo prossimo attacco non può prendere il domatore: va su un mostro, e se non c'è nessun altro va a vuoto |  |
+| Fusione | Fuoco + Metallo | I suoi attacchi del prossimo turno diventano uno solo, più forte del 50% |  |
+| Vetrificato | Fuoco + Terra | Per due giri, se cade a terra si crepa e perde il 5% della vita |  |
+| Detonazione | Fuoco + Fulmine | Il fuoco che gli resta scoppia adesso, una volta e mezza, e si spegne |  |
+| Ruggine | Acqua + Metallo | Tutti gli stati che ha durano un giro in più |  |
+| Corrente | Acqua + Fulmine | Una pozza per due giri: a ogni suo attacco perde lo 0,7%. È una cosa in campo |  |
+| Sabbie mobili | Acqua + Terra | Nel prossimo turno ogni attacco è più debole di quello prima, 15% in meno alla volta |  |
+| Fioritura | Acqua + Natura | Un fiore: il prossimo mostro che agisce lo raccoglie, +15 Focus |  |
+| Risacca | Acqua + Aria | La mossa torna a colpire, a metà, all'inizio del prossimo turno della squadra |  |
+| Radici | Terra + Natura | Nel prossimo turno i suoi attacchi vanno tutti su chi l'ha fatta scattare |  |
+| Tempesta di sabbia | Terra + Aria | Il suo prossimo attacco con più colpi ne sbaglia metà |  |
+| Folgorite | Terra + Fulmine | Un pilastro per tre giri: a fine turno gli toglie l'1,2%. È una cosa in campo |  |
+| Filone | Terra + Metallo | Chi l'ha fatta scattare riempie due tacche della sua meccanica |  |
+| Polline | Natura + Aria | Il segno di Natura resta: la prossima mossa può fare subito un'altra reazione |  |
+| Rigoglio | Natura + Fulmine | Tutto quello che avete in campo ricomincia da capo |  |
+| Innesto | Natura + Metallo | A fine turno il boss si colpisce da solo, 2% della vita |  |
+| Affilatura | Aria + Metallo | Fino a fine giro le mosse della squadra costano 8 Focus in meno |  |
+| Calamita | Fulmine + Metallo | Ogni mostro che ha già agito gli tira un attacco base, gratis |  |
+| Corrente ascensionale | Fulmine + Aria | Una tacca di Squilibrio, anche se non è debole |  |
+| Mutazione | Corruzione + Fuoco | Dopo il suo prossimo attacco gli scoppia addosso, 5% della vita | quell'attacco è più forte del 30% |
+| Oblio | Corruzione + Acqua | Perde l'1,4% per ogni stato che ha | li perde tutti |
+| Spolpato | Corruzione + Terra | Per due giri ogni colpo gli toglie lo 0,4% in più | contro il suo primo attacco difende solo chi è rimasto fermo |
+| Escrescenza | Corruzione + Natura | Cresce per tre giri: 1% a fine turno, ogni volta di più. È una cosa in campo | punge anche il domatore, 3% della sua vita |
+| Ritorno | Corruzione + Aria | Riprende gli stati che ha perso in questo giro | chi l'ha fatta scattare riposa il giro dopo |
+| Fermo immagine | Corruzione + Fulmine | Perde il prossimo attacco | fino a fine giro niente lo ferisce (stati, segni e Squilibrio valgono) |
+| Proiettile vivo | Corruzione + Metallo | Viene scagliato contro quello che avete in campo: 1,4% per ogni cosa, al massimo 5 | ne rimbalza una sul domatore, 5% della sua vita |
+
+- Le percentuali sono della vita massima del boss e crescono con l'Affinità di chi ha lasciato il segno e di chi lo usa.
+- **Prima di confermare** un foglietto dice quale reazione si farà, cosa succede e il prezzo. Se adesso non servirebbe (non brucia, non ha stati) lo dice: allora c'è solo lo scoppio e il prezzo non si paga.
+- La stessa reazione due volte nello stesso giro fa solo lo scoppio.
+- Quelle di Corruzione hanno sempre un prezzo.
+- L'attacco speciale del boss non lo cambia nessuna.
+
+*Scelte di Claude, da confermare:* Radici attira su uno solo anche la spazzata e i pugni; Filone non serve a chi non ha tacche da riempire (medusa, tartaruga); la mossa che torna con Risacca non fa un'altra Risacca; Tempesta di sabbia aspetta il primo attacco con più colpi, di due ne sbaglia uno e di quattro due.
+
+*Misurato:* livello 12, interventi scelti a caso: con 2, 3 e 4 mostri si vince tra l'87 e il 92% delle volte; con i tre effetti di prima il 97, 90 e 83%. Le classi sono più vicine fra loro. In un duello ne scattano 5 o 6.
 
 **Le mosse: una versione da duello per ognuna.** *Deciso da Davide il 2026-12-21 e approvato il 2026-12-22; prende il posto delle sei famiglie. Le 90 tabelle, mossa per mossa, sono in `MOSSE_DUELLO.md`; i numeri nel gioco sono in `data/duel_moves/`.* Ogni mossa funziona in due modi: nell'orda usa lo spazio, nel duello racconta la stessa cosa con altre parole (Powder Keg scoppia un attimo dopo nell'orda, al giro dopo nel duello). Il piacere del duello è **preparare e poi incassare**: si mettono stati, si fanno crescere, e una mossa li trasforma in un colpo enorme.
 
@@ -1236,5 +1319,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Le passive nuove (Davide, 2026-12-27):** "le vorrei come le abilità su Pokémon, qualcuna peculiare, qualcuna comune", che tocchino le meccaniche (entrare e uscire, stati, debolezze) e non solo numeri. Una sola per mostro per tutta la partita, tre possibili a testa: approvate con "Sì, costruiscile". Regole in I mostri, "Passive"; elenco e passi in `PIANO_PASSIVE.md`.
 - **Il tono del gioco (Davide, 2026-12-27):** alla domanda se volesse un gioco horror o un gioco d'azione cupo con boss horror ha scelto "Cupo con boss horror". Non cambia quello che era già deciso su orda, mostri e sfondi (`AMBIENTAZIONE.md`). Proposte di Claude su cosa vuol dire, da confermare: i boss possono spingere sull'orrore quanto serve; i mostri della squadra restano carini, perché è il contrasto a far funzionare i boss; la brughiera è cupa ma leggibile e bella da attraversare, non deve fare paura; il domatore è serio e minaccioso, mai spaventoso; per la pagina Steam, quando sarà il momento, "Dark Fantasy" fra le prime etichette e "Horror" al massimo fra le ultime.
 - **Gli incastri fra stati e mosse (Davide, 2026-12-28):** "è ora di occuparci di tutti quegli effetti secondari, degli stati, delle reazioni, degli interventi". Ogni stato rende più forte un tipo di mossa: otto coppie, nell'orda, nel duello e in difesa. Regole in Mosse, statistiche e crescita, "Gli incastri fra stati e mosse".
+- **Le difese che preparano (Davide, 2026-12-28):** un colpo in difesa fa reazione, e chi è rimasto fermo, difendendo, lascia il boss aperto per il turno dopo. Regole in Il boss: duello a turni, sugli interventi.
+- **Le mosse a due scheletri, seconda serie (Davide, 2026-12-28):** otto mosse nuove, una per elemento, e cinque di oggi che non erano altro che un numero. Regole in Mosse, statistiche e crescita, "Le mosse a due scheletri, seconda serie".
 - **I segni a terra dei colpi in arrivo (Davide, 2026-12-28):** scelti fra sei proposte viste in partita. Boss nella tana: buio a puntini, brace che avanza e crepe che si aprono, col bordo a crepa sottile. Élite: solo il buio e la brace, col bordo che è una luce sfumata. Trappole dei luoghi e fulmini: "qualcosa di più sobrio", un velo leggero. Il bordo "deve essere chiaro ma non per forza così marcato". Rosso se colpisce il domatore, verde se no. Misure, tempi e danni non cambiano; mira nel Focus e duello restano com'erano.
 - **Lo smalto è lo stile dell'interfaccia (Davide, 2026-12-28):** provato e approvato un passo alla volta (S1-S7). Cambia due decisioni di prima: il radar passa da sinistra a destra, e la striscia bassa al centro non c'è più. Sue le scelte: la dose "in equilibrio", lo schermo che respira, il radar più grande, l'All-Out come barra gialla sotto il Focus, gli avvisi come notifiche che si possono chiudere, le parole grandi di smalto. Vedi Interfaccia: lo smalto.

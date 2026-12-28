@@ -16,7 +16,7 @@ const UPGRADES: MoveUpgradesConfig = preload("res://data/config/move_upgrades.tr
 const STATS: MonsterStatsConfig = preload("res://data/config/monster_stats_wide.tres")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
 const GROUPS: PackedStringArray = ["dati", "assalto", "stuzzica", "incoraggia", "lecca", "riparo", "spallata", "buca", "mira", "legati"]
-const EXPECTED: int = 72
+const EXPECTED: int = 73
 ## Furetto (Fuoco), medusa (Acqua) e colibrì, che combatte da lontano. Z = tre mostri.
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_5, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const FERRET: int = 0
@@ -89,6 +89,13 @@ func _run() -> void:
 	Input.parse_input_event(press)
 	await _frames(5)
 	_check(_commons_known() == before + 1, "Maiusc+F9 insegna una mossa comune", [before, _commons_known()])
+	# Con anche Ctrl: una a due scheletri.
+	var mixed: int = _mixed_known()
+	var both: InputEventKey = press.duplicate() as InputEventKey
+	both.ctrl_pressed = true
+	Input.parse_input_event(both)
+	await _frames(5)
+	_check(_mixed_known() == mixed + 1 and _commons_known() == before + 1, "Ctrl+Maiusc+F9 insegna una mossa a due scheletri", [mixed, _mixed_known()])
 	for monster: int in 3:
 		for name: String in ["assalto", "stuzzica", "incoraggia", "lecca_ferite", "riparo", "spallata", "buca"]:
 			if not _squad._has_move(monster, _file(name)):
@@ -111,6 +118,10 @@ func _run() -> void:
 # Quante mosse comuni ci sono in campo.
 func _commons_known() -> int:
 	return _squad._technique_sources.filter(func(move: TechniqueData) -> bool: return COMMON.entries.any(func(entry: MoveEntry) -> bool: return entry.move == move)).size()
+
+
+func _mixed_known() -> int:
+	return _squad._technique_sources.filter(func(move: TechniqueData) -> bool: return move != null and move.is_mixed()).size()
 
 
 # --- I dati ---

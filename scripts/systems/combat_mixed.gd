@@ -15,6 +15,9 @@ const CARRY_GAP: float = 0.2
 const CARRY_ROW: float = 1.5
 ## Riportate indietro, si fermano a tanto dal domatore.
 const HOME_GAP: float = 1.5
+## Boulder Toss che rotola: quanto ci mette, e quanto è larga la botta rispetto alla prima.
+const ROLL_SECONDS: float = 0.35
+const ROLL_SIZE: float = 0.6
 
 
 ## Una cosa in viaggio: chi la sposta (di un tanto) e chi la rifà vedere all'arrivo.
@@ -67,7 +70,15 @@ func sharpen(monsters: PackedInt32Array) -> void:
 
 
 ## Il colpo di lancio della mossa slot, con quello che le hanno dato gli altri.
-func prepare(slot: int, technique: TechniqueData, attack: AttackInfo) -> void:
+func prepare(slot: int, technique: TechniqueData, attack: AttackInfo, origin: Vector2) -> void:
+	if technique.never_fells:
+		attack.can_knock_down = false
+	if technique.twists():
+		attack.twist = AttackInfo.Twist.new()
+		attack.twist.technique = technique
+		attack.twist.origin = origin
+		if technique.chews_seconds > 0.0:
+			attack.twist.state = CombatSystem._state_only(attack, technique)
 	if slot == _flame_slot and _flame_element != null:
 		attack.lend_burn(_flame_element, _flame_strength)
 	_flame_slot = -1
@@ -84,6 +95,8 @@ func prepare(slot: int, technique: TechniqueData, attack: AttackInfo) -> void:
 		attack.reap.each = technique.reap_each
 		attack.reap.most = technique.reap_max
 		attack.reap.seconds = technique.duration
+		if technique.reap_gift == TechniqueData.ReapGift.SPLINTERS or technique.reap_gift == TechniqueData.ReapGift.SPLINTERS_FLY:
+			_splinter_scale = attack.damage / technique.damage if technique.damage > 0.0 else 1.0
 		if technique.reaps == TechniqueData.Reap.OVER_THINGS:
 			attack.reap.zones = zones()
 
@@ -101,6 +114,10 @@ func reaped(source: int, reap: AttackInfo.Reap, gain: float) -> void:
 			_heal(source, TechniqueData.ALLY_TAMER, gain)
 		TechniqueData.ReapGift.HEAL_MONSTER:
 			_heal(source, _worst_off(false), gain)
+		TechniqueData.ReapGift.FASTER_FOCUS:
+			_combat.focus_hurried.emit(reap.given, reap.seconds)
+		TechniqueData.ReapGift.SPLINTERS, TechniqueData.ReapGift.SPLINTERS_FLY:
+			_shed(source, reap, roundi(gain))
 
 
 func _heal(source: int, who: int, share: float) -> void:
@@ -112,6 +129,118 @@ func _heal(source: int, who: int, share: float) -> void:
 	else:
 		_combat.monster_heal_requested.emit(who, share)
 	_combat.ask_weak(source, who, 1.0)
+
+
+## Mud Pack: cura chi è stato scelto, senza rialzarlo.
+func mend(source: int, who: int, share: float) -> void:
+	if who == TechniqueData.ALLY_NONE:
+		return
+	_combat._inborn.healed(source, who, share)
+	if who == TechniqueData.ALLY_TAMER:
+		_combat.tamer_heal_requested.emit(share)
+	else:
+		_combat.monster_heal_requested.emit(who, share)
+
+
+# --- Jump Start ---------------------------------------------------------------
+
+## Le cariche appena prese ai nemici, e le scintille date dai compagni.
+var charges: PackedVector2Array = PackedVector2Array()
+var sparks: int = 0
+
+
+## Cura chi è stato scelto, di più per ogni carica che prende; con tante, le sue mosse sono
+## pronte prima.
+func jump_start(technique: TechniqueData, monster: int, at: Vector2) -> void:
+	var most: int = ceili(technique.takes_max / technique.takes_charge - 0.001)
+	charges = PackedVector2Array()
+	sparks = 0
+	_combat.charges_wanted.emit(at, technique.takes_radius, most)
+	if technique.takes_mates and charges.size() < most:
+		_combat.sparks_wanted.emit(most - charges.size())
+	var taken: int = charges.size() + sparks
+	mend(monster, technique.ally, technique.heal_fraction + minf(technique.takes_charge * taken, technique.takes_max))
+	if taken >= technique.quickens_from and technique.quickens > 0.0 and technique.ally >= 0:
+		_combat.monster_quickened.emit(technique.ally, technique.quickens)
+	for spot: Vector2 in charges:
+		_combat.hit_area_shown.emit(Shape.CIRCLE, spot, spot, 0.7, technique.type.color, TechniqueData.Vfx.AUTO, technique.shed_sheet)
+
+
+# --- Shrapnel, Boulder Toss, Flash Flood ---------------------------------------
+
+## Quanto vale il danno del lancio in corso rispetto a quello scritto sulla mossa.
+var _splinter_scale: float = 1.0
+var _pools: int = 0
+
+
+# Le schegge degli ultimi count nemici presi: restano a terra, o volano sui vicini.
+func _shed(source: int, reap: AttackInfo.Reap, count: int) -> void:
+	var technique: TechniqueData = reap.technique
+	for k: int in count:
+		if reap.used >= reap.spots.size():
+			return
+		var spot: Vector2 = reap.spots[reap.used]
+		reap.used += 1
+		var hit: AttackInfo = AttackInfo.new(technique.shed_damage * _splinter_scale, technique.type, false)
+		hit.source = source
+		hit.technique = technique
+		hit.can_react = false
+		if reap.gift == TechniqueData.ReapGift.SPLINTERS_FLY:
+			# Non torna su chi le ha perse.
+			hit.inner_radius = 0.0
+			_combat.area_damage_requested.emit(Shape.CIRCLE, spot, spot, technique.shed_radius * 2.0, hit)
+			_combat.hit_area_shown.emit(Shape.CIRCLE, spot, spot, technique.shed_radius * 2.0, technique.type.color, TechniqueData.Vfx.AUTO, technique.shed_sheet)
+			continue
+		hit.hurts_walkers = true
+		_combat._add_burn([spot, spot, technique.shed_radius, hit, technique.shed_seconds, 0.0, technique.type, Shape.CIRCLE, CombatSystem.WALK_TICK], TechniqueData.Vfx.AUTO, technique.shed_sheet)
+
+
+## Boulder Toss: il masso rotola da at nel verso del lancio e colpisce il nemico dopo.
+func roll_on(attack: AttackInfo, at: Vector2) -> void:
+	var technique: TechniqueData = attack.twist.technique
+	var way: Vector2 = at - attack.twist.origin
+	way = way.normalized() if way.length_squared() > 0.0001 else Vector2.RIGHT
+	var land: Vector2 = at + way * technique.rolls_on * 0.5
+	if _combat.horde != null:
+		var next: Vector2 = _combat.horde.nearest_enemy_position(at + way * (technique.radius + technique.rolls_on * 0.5), technique.rolls_on * 0.5)
+		if next.is_finite():
+			land = next
+	var hit: AttackInfo = attack.with_damage(attack.damage)
+	hit.center_bonus = 0.0
+	_combat._leaps.append([ROLL_SECONDS, land, technique.radius * ROLL_SIZE, hit, [], technique.type.color, CombatSystem._landing_vfx(technique)])
+
+
+## Flash Flood: il colpo dell'area che resta. Mette solo il segno, tante volte a testa.
+func flood(ground: AttackInfo, technique: TechniqueData) -> void:
+	_pools += 1
+	ground.pool = _pools
+	ground.pool_uses = technique.refills_mark
+	ground.damage = 0.0
+	ground.can_knock_down = false
+
+
+## Una mossa di un altro elemento colpisce (forma, a, b, misura): le pozze che imparano e
+## che tocca prendono il suo elemento.
+func teach_pools(technique: TechniqueData, shape: Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if technique.helps_ally() or not technique.leaves_mark:
+		return
+	for burn: Array in _combat._burns:
+		var hit: AttackInfo = burn[3]
+		if hit.pool == 0 or not hit.technique.pool_learns or hit.attack_type == technique.type:
+			continue
+		var end: Vector2 = b
+		var reach: float = size * 0.5
+		match shape:
+			Shape.CIRCLE:
+				end = a
+				reach = size
+			Shape.CONE:
+				reach = a.distance_to(b) * tan(deg_to_rad(minf(size, 150.0)) * 0.25)
+		if _touches(burn[7], burn[0], burn[1], burn[2], a, end, reach):
+			hit.attack_type = technique.type
+			burn[6] = technique.type
+			_combat.ground_area_ended.emit(burn[0])
+			_combat._show_again(burn)
 
 
 # Chi è messo peggio fra i mostri in piedi in campo e, con tamer, il domatore.

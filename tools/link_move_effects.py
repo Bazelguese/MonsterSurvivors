@@ -17,6 +17,7 @@ from pathlib import Path
 
 from vfx_common import COMMON_LINKS
 from vfx_mixed import MIXED_EXTRA_LIBRARY, MIXED_LINKS
+from vfx_mixed_two import TWO_SHED
 from vfx_moves import MOVE_EXTRA_LIBRARY
 from vfx_moves import MOVE_LINKS as CATALOG_LINKS
 
@@ -73,13 +74,13 @@ def register(names):
     VOLUME.write_text(volume)
 
 
-def link(move, name):
-    """Scrive il campo vfx_sheet di una mossa. Risponde True se ha cambiato il file."""
+def link(move, name, field="vfx_sheet", own="vfx_own"):
+    """Scrive il campo vfx_sheet (o field) di una mossa. Risponde True se ha cambiato il file."""
     path = ROOT / "data" / "moves" / f"{move}.tres"
     text = path.read_text()
     head, body = text[:text.rindex("[resource]")], text[text.rindex("[resource]"):]
     wanted = f"res://data/vfx/{name}.tres"
-    old = re.search(r'^vfx_sheet = ExtResource\("([^"]+)"\)\n', body, re.M)
+    old = re.search(rf'^{field} = ExtResource\("([^"]+)"\)\n', body, re.M)
     if old is not None:
         ident = old.group(1)
         if re.search(rf'path="{re.escape(wanted)}"[^\n]*id="{re.escape(ident)}"', head):
@@ -88,9 +89,9 @@ def link(move, name):
         # La risorsa di prima, se non serve ad altro, si toglie.
         if f'ExtResource("{ident}")' not in body and f'ExtResource("{ident}")' not in head:
             head = re.sub(rf'^\[ext_resource [^\n]*id="{re.escape(ident)}"\]\n', "", head, flags=re.M)
-    head = add_resource(head, wanted, "vfx_own")
+    head = add_resource(head, wanted, own)
     after = re.search(r"^vfx = .*\n", body, re.M) or re.search(r"^shape = .*\n", body, re.M) or re.search(r"^type = .*\n", body, re.M)
-    body = body[:after.end()] + 'vfx_sheet = ExtResource("vfx_own")\n' + body[after.end():]
+    body = body[:after.end()] + f'{field} = ExtResource("{own}")\n' + body[after.end():]
     path.write_text(head + body)
     return True
 
@@ -99,6 +100,8 @@ def main():
     names = list(dict.fromkeys(list(MOVE_LINKS.values()) + list(MOVE_EXTRA_LIBRARY) + MIXED_EXTRA_LIBRARY))
     register(names)
     changed = [move for move, name in MOVE_LINKS.items() if link(move, name)]
+    # Quello che una mossa lascia o toglie ai nemici (schegge, cariche).
+    changed += [move for move, name in TWO_SHED.items() if link(move, name, "shed_sheet", "shed_own")]
     print(f"In libreria: {len(names)} disegni. Mosse collegate ora: {', '.join(changed) if changed else 'nessuna, erano gia a posto'}")
 
 

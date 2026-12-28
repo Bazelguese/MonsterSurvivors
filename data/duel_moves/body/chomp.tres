@@ -9,6 +9,8 @@
 script = ExtResource("2")
 when = 9
 multiply = 0.6
+consumes = true
+line_gain = 2
 text_on = "+60%: ha già il suo stato"
 text_off = "+60% se ha già il suo stato"
 
@@ -17,7 +19,7 @@ script = ExtResource("1")
 weight = 1
 role = 2
 opening = ExtResource("opening")
-text = "Un morso forte su un boss già logorato, più forte se ha lo stato di chi morde."
+text = "Un morso forte su un boss già logorato. Se ha lo stato di chi morde glielo toglie, e prende due tacche."
 damage = 26.0
 bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])
 attack_only = true

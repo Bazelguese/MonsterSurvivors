@@ -674,7 +674,7 @@ func _test_marks(storm: int, heart: int) -> void:
 	var group: String = "segni"
 	_current = group
 	squad.set_passive(COLIBRI, null)
-	var mark_seconds: float = horde.type_chart.mark_seconds
+	var mark_seconds: float = maxf(horde.type_chart.mark_seconds, horde.type_chart.move_mark_seconds)
 	await _wait_crowd(_techniques[storm], STORM_MIN_IN_RANGE)
 	await _wait_free([COLIBRI])
 	var start: float = _time
