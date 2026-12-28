@@ -116,7 +116,7 @@ func _strike(beam: Beam) -> void:
 	var radius: float = _width(volley) * 0.5
 	for k: int in beam.lines.size():
 		var hit: AttackInfo = beam.hits[k]
-		hit.damage = volley.per_second * (TAU / spin if sweeps else tick)
+		hit.damage = volley.per_second * (TAU / spin if sweeps else tick) + (volley.burst if k == 0 else 0.0)
 		if not sweeps:
 			hit.trace.touched.clear()
 		hit.trace.counted = false
@@ -127,6 +127,7 @@ func _strike(beam: Beam) -> void:
 			_shots.shot_moved.emit(point, radius, 0.0, hit)
 		split = split or (splits and hit.trace.split)
 		hit.trace.volley = null  # se no l'attacco e il suo colpo si tengono a vicenda, in memoria
+	volley.burst = 0.0
 	if split:
 		# Il ritardo di uno scatto si recupera, quello di chi non toccava nessuno no.
 		beam.split_left = _shots.config.beam_split_seconds + maxf(beam.split_left, -tick)

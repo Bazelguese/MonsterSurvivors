@@ -38,8 +38,13 @@ class Volley:
 	## Le sue statistiche: Portata e Area.
 	var reach: float = 1.0
 	var area: float = 1.0
-	## Raggio: danno al secondo, e quello di un colpo intero (acini e chiodi).
+	## Quanto è più forte e più largo solo il colpo vero (la carica della talpa).
+	var boost: float = 1.0
+	var wider: float = 1.0
+	## Raggio: danno al secondo, e quello in più del prossimo scatto. whole = il danno di un colpo
+	## intero (acini e chiodi).
 	var per_second: float = 0.0
+	var burst: float = 0.0
 	var whole: float = 0.0
 
 	func whole_damage() -> float:
@@ -267,9 +272,16 @@ func _launch(volley: Volley, k: int, copies: int) -> void:
 	else:
 		from += Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, copies) * shot.copy_gap * recipe.size
 	var road: ShotRoad = ShotRoad.make(recipe.roads, from, volley.heading, shot, TAU * k / copies, volley.reach, stretch)
-	var one: Shot = _send(volley, nth(volley.attack, k, config.copy_elite_share), road, from, k > 0, k)
+	var hit: AttackInfo = nth(volley.attack, k, config.copy_elite_share)
+	if k == 0 and volley.boost != 1.0:
+		var counts: bool = hit.counts_struck
+		hit = hit.with_damage(hit.damage * volley.boost)
+		hit.counts_struck = counts
+	var one: Shot = _send(volley, hit, road, from, k > 0, k)
 	if one != null:
 		one.travelled = -wait * one.speed
+		if k == 0:
+			one.radius *= volley.wider
 
 
 # Mette in volo un colpo su road; null se il gruppo è pieno e questo è una copia.
@@ -433,7 +445,7 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 	var volley: Volley = attack.trace.volley as Volley
 	if volley == null or volley.recipe.nail_share <= 0.0:
 		return
-	if shape == TechniqueData.Shape.CIRCLE:
+	if volley.shot.spreads:
 		_nails.plant_around(volley, a, size, row_of(volley, 0))
 	else:
 		_nails.plant(volley, b, row_of(volley, 0))

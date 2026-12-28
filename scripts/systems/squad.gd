@@ -3527,10 +3527,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				fired = true
 		MonsterData.BaseAttack.CONE:
-			var cone_target: Vector2 = _base_target(data, origin, attack_range)
+			var cone_target: Vector2 = _base_target(data, origin, _fruits.sight(i, attack_range))
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area), _base_attack(i, data))
+				_fire_base_area(i, data, TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area))
 				fired = true
 				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
@@ -3543,14 +3543,14 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
-			var root_target: Vector2 = _base_target(data, origin, attack_range)
+			var root_target: Vector2 = _base_target(data, origin, _fruits.sight(i, attack_range))
 			if root_target.is_finite():
 				# Sotto e sopra: sotto terra, lo Spuntone la fa uscire (attacca da
 				# fuori, ferma un momento, poi torna sotto per spostarsi).
 				if _underground[i] == 1 and _held[i] == 0:
 					_set_underground(i, false, origin)
 					_emerge_left[i] = data.surface_seconds
-				_fire_spike(i, data, root_target, data.base_attack_radius * area)
+				_fire_spike(i, data, origin, root_target, data.base_attack_radius * area)
 				fired = true
 				aim = root_target - origin
 		MonsterData.BaseAttack.HOMING:
@@ -3634,11 +3634,12 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 			return true
 		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 		return true
-	var claw_target: Vector2 = _base_target(data, origin, data.base_attack_range * reach)
+	var claw_target: Vector2 = _base_target(data, origin, _fruits.sight(i, data.base_attack_range * reach))
 	if not claw_target.is_finite():
 		return false
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
+	if not _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, claw_target, claw_radius):
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
 	return true
 
 
@@ -4038,13 +4039,21 @@ func _end_storm_eye(i: int) -> void:
 
 # Lo Spuntone (ROOT) sotto il nemico più vicino, target.
 # Sotto e sopra: spende tutta la carica, per un colpo più forte e più largo.
-func _fire_spike(i: int, data: MonsterData, target: Vector2, radius: float) -> void:
-	var share: float = _burrow_share(i)
-	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
-		_set_burrow_charge(i, 0.0)
+func _fire_spike(i: int, data: MonsterData, origin: Vector2, target: Vector2, radius: float) -> void:
+	var share: float = _spend_burrow(i)
+	if _fruits.fire_area(i, TechniqueData.Shape.CIRCLE, origin, target, radius, 1.0 + data.burrow_spike_damage_bonus * share, 1.0 + data.burrow_spike_area_bonus * share):
+		return
 	var spike: AttackInfo = _base_attack(i, data)
 	spike.damage *= 1.0 + data.burrow_spike_damage_bonus * share
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, target, target, radius * (1.0 + data.burrow_spike_area_bonus * share), spike)
+
+
+# Quanto era carica la talpa (0-1): lo Spuntone se la prende tutta.
+func _spend_burrow(i: int) -> float:
+	var share: float = _burrow_share(i)
+	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
+		_set_burrow_charge(i, 0.0)
+	return share
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,

@@ -13,6 +13,8 @@ extends Resource
 ## Onde in più: ognuna parte dopo, ed è più larga.
 @export var wave_gap_seconds: float = 0.18
 @export var wave_growth: float = 1.35
+## Il morso più largo che c'è, in gradi.
+@export var widest_cone: float = 300.0
 @export_group("Acini")
 ## Apertura del ventaglio, in gradi, e quanta strada fanno rispetto al colpo intero.
 @export var pip_fan: float = 100.0

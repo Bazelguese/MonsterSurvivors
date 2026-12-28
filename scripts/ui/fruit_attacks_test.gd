@@ -42,7 +42,7 @@ func _run() -> void:
 		OS.add_logger(_errors)
 	else:
 		await _start_game()
-	for group: String in KINDS:
+	for group: String in _all_groups():
 		if _wants(group):
 			print("— %s" % group)
 			await call("_test_%s" % group)
@@ -71,6 +71,10 @@ func _start_game() -> void:
 	_horde.enemies_defeated.disconnect(_game.get_node("ProgressionSystem").on_enemies_defeated)
 	_health.set_process(false)
 	await _clear()
+
+
+func _all_groups() -> PackedStringArray:
+	return KINDS
 
 
 # "tutte" e "peso" sono lunghe: solo se le si chiede.
