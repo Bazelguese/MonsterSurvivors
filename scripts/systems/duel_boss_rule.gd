@@ -6,7 +6,8 @@ extends RefCounted
 
 const Kind = BossRuleData.Kind
 ## Quello che succede, per la scena.
-enum Event { CHARGED, FULL, SWEEPS, STUCK, FREED, ASKED, SOLVED, FAILED }
+enum Event { CHARGED, FULL, SWEEPS, STUCK, FREED, ASKED, SOLVED, FAILED, MIMICS, RESENTS }
+const NOBODY: int = -1
 
 var duel: DuelSystem
 var data: BossRuleData
@@ -18,6 +19,15 @@ var stuck_round: int = 0
 ## L'elemento chiesto in questo giro (null = nessuno, o già risposto).
 var riddle: TypeData
 var _last_riddle: TypeData
+## Ti imita: l'attacco che copia l'ultima mossa del giro (null = nessuna lo ha colpito), l'ultimo
+## mostro che ha agito, e se in questo turno il primo attacco normale c'è già stato.
+var echo: BossAttackData
+var last_actor: int = NOBODY
+# Chi ha fatto la mossa copiata.
+var _echoed: int = NOBODY
+var _first_done: bool = false
+# I suoi attacchi in fila, coi numeri di attack_list.
+var _order: Array[int] = []
 
 
 func _init(system: DuelSystem, rule: BossRuleData) -> void:
@@ -36,7 +46,7 @@ func _tell(event: Event, text: String, element: TypeData = null) -> void:
 
 ## Come sta la regola, in due righe corte per i foglietti accanto al boss.
 func emit() -> void:
-	duel.boss_rule_changed.emit(notes(), riddle)
+	duel.boss_rule_changed.emit(notes(), riddle if riddle != null else (echo.type if echo != null and not resents() else null))
 
 
 func notes() -> PackedStringArray:
@@ -54,6 +64,14 @@ func notes() -> PackedStringArray:
 		Kind.RIDDLE:
 			if riddle != null:
 				return ["ENIGMA: %s" % riddle.display_name, "come prima mossa:", "Squilibrio +%d" % data.count]
+		Kind.MIMIC:
+			if resents():
+				if duel._setup == null or not duel._targetable(last_actor):
+					return ["RANCORE", "contro l'ultimo che agisce"]
+				return ["RANCORE: contro %s" % _title_of(last_actor)]
+			if echo == null:
+				return ["TI IMITA", "copia la tua ultima mossa"]
+			return ["TI IMITA: %s" % _echo_text(echo)]
 	return PackedStringArray()
 
 
@@ -68,6 +86,9 @@ func begin_turn() -> void:
 	if data == null:
 		return
 	riddle = null
+	echo = null
+	last_actor = NOBODY
+	_first_done = false
 	if duel._down:
 		emit()
 		return
@@ -137,6 +158,128 @@ func fell() -> void:
 	emit()
 
 
+# --- Ti imita, poi il rancore ---
+
+## Vero se non finge più: sotto metà vita, anche prima che si strappi la faccia.
+func resents() -> bool:
+	return _is(Kind.MIMIC) and (duel._enraged or duel._is_low())
+
+
+func _title_of(fighter: int) -> String:
+	return duel._setup.fighters[fighter].monster.name_at(duel._stage_now[fighter] - 1)
+
+
+func _echo_text(copy: BossAttackData) -> String:
+	return "%s, %s" % [copy.type.display_name, data.echoes[_shape_in(copy)].display_name]
+
+
+# Di quale forma è un attacco copiato.
+func _shape_in(copy: BossAttackData) -> int:
+	return copy.get_meta(&"shape", 0) as int
+
+
+## L'attacco che copia la voce choice di un mostro; null se non gli fa male.
+func echo_of(fighter: DuelFighter, choice: int) -> BossAttackData:
+	if not _is(Kind.MIMIC):
+		return null
+	var drawn: DuelMoveData = duel._version(fighter, choice)
+	if not (drawn.attacks() if drawn != null else duel._choice_hits_boss(fighter, choice)):
+		return null
+	var move: TechniqueData = fighter.moves[choice - 1] if choice > 0 else null
+	var shape: BossRuleData.Shape = data.shape_of(move, drawn)
+	var out: BossAttackData = data.echoes[shape].duplicate() as BossAttackData
+	out.set_meta(&"shape", shape)
+	out.display_name = "Imita %s" % (move.display_name if move != null else "il colpo base")
+	out.type = duel._choice_element(fighter, choice)
+	out.physical = move.is_physical() if move != null else true
+	out.damage_per_hit *= data.amount
+	if out.gesture == BossAttackData.Gesture.CAST and drawn != null:
+		out.hit_sheet = drawn.hit_sheet
+	return out
+
+
+## Un mostro ha finito la sua azione.
+func action_done(fighter: int, choice: int) -> void:
+	if not _is(Kind.MIMIC):
+		return
+	last_actor = fighter
+	var copy: BossAttackData = echo_of(duel._setup.fighters[fighter], choice)
+	if copy != null:
+		echo = copy
+		_echoed = fighter
+	emit()
+
+
+## È uscito dal campo: il rancore contro di lui non vale più.
+func fighter_left(fighter: int) -> void:
+	if last_actor == fighter:
+		last_actor = NOBODY
+		emit()
+
+
+## Cosa scrive la carta: quello che torna indietro se quella voce è l'ultima del giro ("" = niente).
+func echo_text(fighter: DuelFighter, choice: int) -> String:
+	if not _is(Kind.MIMIC) or duel._down:
+		return ""
+	if resents():
+		# Chi esce col colpo (Hit and Run) il rancore non lo trova più.
+		return "se è l'ultimo, colpisce lui" if not duel.leaves_after(duel._version(fighter, choice)) else "esce: niente rancore"
+	var copy: BossAttackData = echo_of(fighter, choice)
+	return "se è l'ultima ti torna: %s" % _echo_text(copy) if copy != null else ""
+
+
+## Contro chi va il primo attacco del turno, per rancore (-1 = sceglie come sempre).
+func grudge() -> int:
+	return last_actor if resents() and not _first_done and last_actor >= 0 and duel._targetable(last_actor) else NOBODY
+
+
+## L'attacco normale che viene adesso: quello del suo giro al posto cursor, o la copia. Per rancore
+## il primo del turno va su uno solo: chi prende tutti aspetta quello dopo.
+func coming(cursor: int) -> BossAttackData:
+	var list: Array[BossAttackData] = duel.boss.attack_list()
+	if not _is(Kind.MIMIC):
+		return list[cursor % list.size()]
+	return echo if copies_now() else list[_order[_place_of_next()]]
+
+
+## Vero se il prossimo attacco normale è la copia: allora il suo ordine non va avanti.
+func copies_now() -> bool:
+	return _is(Kind.MIMIC) and not resents() and not _first_done and echo != null
+
+
+# A che posto della fila sta il prossimo.
+func _place_of_next() -> int:
+	if _order.is_empty():
+		_order.assign(range(duel.boss.attack_list().size()))
+	if grudge() >= 0:
+		for place: int in _order.size():
+			if DuelBlows.spread_of(duel.boss, duel.boss.attack_list()[_order[place]]) == DuelBlows.Spread.ONE:
+				return place
+	return 0
+
+
+## Prima dell'attacco: vero se c'è da guardarlo mentre copia, o mentre se la prende.
+func announce() -> bool:
+	if copies_now():
+		duel.boss_rule_eyed.emit(_echoed)
+		_tell(Event.MIMICS, "TI IMITA!", echo.type)
+		return true
+	# Chi lo provoca o lo tiene all'amo vale di più.
+	if grudge() >= 0 and duel._next_target(true) == grudge():
+		duel.boss_rule_eyed.emit(last_actor)
+		_tell(Event.RESENTS, "RANCORE!")
+		return true
+	return false
+
+
+## Parte un attacco normale: se non è la copia, torna in fondo alla fila. Va detto prima di scegliere
+## l'attacco dopo, e dopo aver scelto il bersaglio di questo.
+func _normal_begins() -> void:
+	if not copies_now():
+		_order.append(_order.pop_at(_place_of_next()))
+	_first_done = true
+
+
 # --- Il turno del boss ---
 
 ## Quanti attacchi fa in meno in questo turno.
@@ -146,12 +289,19 @@ func fewer_attacks() -> int:
 
 ## Parte un attacco (special = quello speciale).
 func attack_begins(special: bool) -> void:
+	if _is(Kind.MIMIC) and not special:
+		_normal_begins()
 	sweeping = _is(Kind.CHARGE) and charge >= data.count and not special
 	if sweeping:
 		_tell(Event.SWEEPS, "SU TUTTI!", duel.boss.types[0])
 
 
 func attack_over(special: bool) -> void:
+	if _is(Kind.MIMIC) and _first_done and (echo != null or last_actor != NOBODY):
+		# Fatto: quelli dopo sono attacchi suoi.
+		echo = null
+		last_actor = NOBODY
+		emit()
 	if sweeping:
 		sweeping = false
 		charge = 0

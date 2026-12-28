@@ -55,6 +55,7 @@ from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
 from vfx_duel_rest import REST_HITS, REST_MOMENTS
 from vfx_duel_common import COMMON_HITS, COMMON_MOMENTS
+from vfx_mixed import MIXED_HITS, MIXED_MOMENTS, MIXED_SHEETS, MIXED_VOLUMES
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
 PREVIEW_AS = None
@@ -944,11 +945,13 @@ EFFECTS.update(VOLUME_SHEETS)
 EFFECTS.update(LINE_VOLUME_SHEETS)
 EFFECTS.update(MOVE_SHEETS)
 EFFECTS.update(COMMON_SHEETS)
-HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **FAR_HITS, **AREA_HITS, **REST_HITS, **COMMON_HITS, **{f"{move} ({field})": hit for field, moves in {"again": AGAIN_HITS, **REST_MOMENTS, **COMMON_MOMENTS}.items() for move, hit in moves.items()}})
+EFFECTS.update(MIXED_SHEETS)
+HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **FAR_HITS, **AREA_HITS, **REST_HITS, **COMMON_HITS, **MIXED_HITS, **{f"{move} ({field})": hit for field, moves in {"again": AGAIN_HITS, **{key: {**REST_MOMENTS.get(key, {}), **COMMON_MOMENTS.get(key, {}), **MIXED_MOMENTS.get(key, {})} for key in {**REST_MOMENTS, **COMMON_MOMENTS, **MIXED_MOMENTS}}}.items() for move, hit in moves.items()}})
 EFFECTS.update(HIT_SHEETS)
 VOLUMES.update(LINE_VOLUMES)
 VOLUMES.update(MOVE_VOLUMES)
 VOLUMES.update(COMMON_VOLUMES)
+VOLUMES.update(MIXED_VOLUMES)
 VOLUMES.update(HIT_VOLUMES)
 
 

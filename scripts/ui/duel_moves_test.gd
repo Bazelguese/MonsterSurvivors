@@ -679,7 +679,7 @@ func _check_free_actions() -> void:
 	_check(_all("duel_ended") == [[true]] and _count("boss_attack_started") == 0, "e anche per una trappola")
 
 
-# --- La tabella delle 90 mosse: peso, ruolo e danno al lancio ---
+# --- La tabella delle mosse: peso, ruolo e danno al lancio ---
 
 const L: int = DuelMoveData.Weight.LIGHT
 const M: int = DuelMoveData.Weight.MEDIUM
@@ -730,6 +730,9 @@ const TABLE: Dictionary = {
 	"body/eye_beam": [M, CLOSE, 18],
 	# Battering Ram a vita piena: 26 + 30%.
 	"body/battering_ram": [M, PUSH, 34], "body/grapple": [M, PREP, 0],
+	# Le mosse a due scheletri. Bloodletting e Taproot non dipendono da stati o cose in campo.
+	"fire/pass_the_torch": [L, PUSH, 15], "metal/whetstone": [M, PUSH, 14], "body/stampede": [M, PUSH, 22], "nature/taproot": [M, PUSH, 22],
+	"corruption/bloodletting": [M, PUSH, 22], "lightning/live_wire": [L, PREP, 10], "water/flotsam": [M, PUSH, 22], "body/hit_and_run": [L, PUSH, 15],
 	"common/assalto": [L, PUSH, 18], "common/stuzzica": [L, PREP, 0], "common/incoraggia": [M, PREP, 0],
 	"common/lecca_ferite": [M, PREP, 0], "common/riparo": [L, PREP, 0], "common/spallata": [L, PREP, 0], "common/buca": [M, PREP, 0],
 }
@@ -760,13 +763,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 100, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 108, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 100, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 108, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -782,7 +785,7 @@ func _check_table() -> void:
 		_row(0)
 		var ok: bool = move.duel.weight == want[0] and move.duel.role == want[1] and is_equal_approx(_costs[1], CONFIG.weight_costs[want[0]]) and _usable[1] == 1
 		var note: String = _notes[1]
-		var dealt: int = _use(0, 1, 2 if move.duel.effect_of(Kind.CHEER) != null else 0)
+		var dealt: int = _use(0, 1, 2 if move.duel.effect_of(Kind.CHEER) != null or move.duel.effect_of(Kind.HONE) != null else 0)
 		_check(ok and dealt == want[2], "%s: peso %d, ruolo %d, danno %d%s — %s" % [path, move.duel.weight, move.duel.role, dealt,
 				"" if dealt == want[2] else " (atteso %d)" % want[2], note])
 		_check(not move.duel.text.is_empty() and not note.is_empty() and not note.contains("{"), "%s: ha la frase per la partita e una nota nella riga" % path)

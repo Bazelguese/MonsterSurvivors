@@ -16,10 +16,11 @@ import re
 from pathlib import Path
 
 from vfx_common import COMMON_LINKS
+from vfx_mixed import MIXED_EXTRA_LIBRARY, MIXED_LINKS
 from vfx_moves import MOVE_EXTRA_LIBRARY
 from vfx_moves import MOVE_LINKS as CATALOG_LINKS
 
-MOVE_LINKS = {**CATALOG_LINKS, **COMMON_LINKS}
+MOVE_LINKS = {**CATALOG_LINKS, **COMMON_LINKS, **MIXED_LINKS}
 
 ROOT = Path(__file__).resolve().parent.parent
 ATTACK = ROOT / "data" / "config" / "attack_effects.tres"
@@ -95,7 +96,7 @@ def link(move, name):
 
 
 def main():
-    names = list(dict.fromkeys(list(MOVE_LINKS.values()) + list(MOVE_EXTRA_LIBRARY)))
+    names = list(dict.fromkeys(list(MOVE_LINKS.values()) + list(MOVE_EXTRA_LIBRARY) + MIXED_EXTRA_LIBRARY))
     register(names)
     changed = [move for move, name in MOVE_LINKS.items() if link(move, name)]
     print(f"In libreria: {len(names)} disegni. Mosse collegate ora: {', '.join(changed) if changed else 'nessuna, erano gia a posto'}")

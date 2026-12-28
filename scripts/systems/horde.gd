@@ -103,6 +103,9 @@ signal focus_returned(amount: float)
 ## Feast ha preso nemici già a terra: torna share della vita massima al mostro
 ## source o al domatore, a chi sta peggio, o a tutti e due (CombatSystem.on_fallen_fed).
 signal fallen_fed(source: int, share: float, both: bool)
+## Un colpo ha raccolto qualcosa da chi ha preso (Stampede, Taproot, Bloodletting): gain è
+## quanto vale adesso, reap.given quanto in tutto il lancio.
+signal reaped(source: int, reap: AttackInfo.Reap, gain: float)
 ## Dei nemici all'amo (l'esca della tartaruga, passo M15; lo erano già prima
 ## del colpo) hanno preso il danno di una tecnica: quanti, chi l'ha lanciata e
 ## quale (quella in campo della squadra). Serve all'obiettivo "all'amo morsi
@@ -419,6 +422,7 @@ var _mark_uses: PackedByteArray = PackedByteArray()
 var _mark_worth: PackedFloat32Array = PackedFloat32Array()
 var _spent_worth: PackedFloat32Array = PackedFloat32Array()
 var _mark_once: PackedInt32Array = PackedInt32Array()
+var _state_once: PackedInt32Array = PackedInt32Array()
 # Il vento di Headwind: secondi che restano, da che parte soffia, quanto rallenta.
 var _wind_left: PackedFloat32Array = PackedFloat32Array()
 var _wind_way: PackedVector2Array = PackedVector2Array()
@@ -481,6 +485,8 @@ var _burning_struck: bool = false
 var _burning_killed: bool = false
 # Quanti nemici già a terra ha preso il colpo in corso (Feast).
 var _fallen_struck: int = 0
+# Quanti ne ha raccolti il colpo in corso (AttackInfo.reap).
+var _reaped_now: int = 0
 # Il colpo in corso (Flame Lance): quanti ne ha già attraversati prima di ognuno.
 var _pierced_before: Dictionary[int, int] = {}
 # Quanti nemici all'amo ha preso il colpo in corso, e con quale tecnica
@@ -802,6 +808,7 @@ func _ready() -> void:
 	_pass_attack.resize(config.capacity)
 	_mark_uses.resize(config.capacity)
 	_mark_once.resize(config.capacity)
+	_state_once.resize(config.capacity)
 	_wind_left.resize(config.capacity)
 	_wind_way.resize(config.capacity)
 	_wind_slow.resize(config.capacity)
@@ -1218,6 +1225,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_purifying[i] = 0
 		_pulled_serial[i] = 0
 		_mark_once[i] = 0
+		_state_once[i] = 0
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_wound_time[i] = -INF
@@ -1392,7 +1400,9 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
 	var rooted: bool = _rooted_before(best, attack)
+	_full_damage = attack.ignores_resistance
 	var knocked: bool = _strike(best, attack, attack_bit, deals_damage)
+	_full_damage = false
 	if knocked:
 		_report_knockdowns(1)
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
@@ -1473,6 +1483,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var discharge: bool = deals_damage and _status[i] & STATUS_CHARGED != 0
 	if attack.fallen_feed != null and deals_damage and _state[i] == STATE_DOWNED:
 		_fallen_struck += 1
+	var reaped_here: bool = attack.reap != null and deals_damage and _is_reaped(i, attack.reap)
+	if reaped_here:
+		_reaped_now += 1
 	if not _rebounders.is_empty() and deals_damage and attack.technique != null and _state[i] == STATE_DOWNED and _rebounders.has(attack.source):
 		downed_struck.emit(attack.source, attack.technique)
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
@@ -1480,6 +1493,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_queue_discharge(i)
 	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
 		_eat_burn(i, attack.eats_burn)
+	if reaped_here and attack.reap.kind == TechniqueData.Reap.CORRUPTED:
+		_spend_weakness(i, TechniqueData.Strong.CORRUPTED)
 	if attack.strong_spends and _is_strong(i, attack):
 		_spend_weakness(i, attack.strong_against)
 	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
@@ -1534,6 +1549,22 @@ func _eat_burn(i: int, share: float) -> void:
 		_burn_left[i] = 0.0
 		_status[i] &= ~STATUS_BURN
 		_write_look(i)
+
+
+# Se il nemico i ha quello che la mossa raccoglie, prima del colpo.
+func _is_reaped(i: int, reap: AttackInfo.Reap) -> bool:
+	match reap.kind:
+		TechniqueData.Reap.FALLEN:
+			return _state[i] == STATE_DOWNED
+		TechniqueData.Reap.CORRUPTED:
+			return _status[i] & STATUS_CORRUPTED != 0
+		TechniqueData.Reap.OVER_THINGS:
+			for zone: Array in reap.zones:
+				var length: float = (zone[1] as Vector2).distance_to(zone[2])
+				var direction: Vector2 = ((zone[2] as Vector2) - (zone[1] as Vector2)) / length if length > 0.0001 else Vector2.ZERO
+				if _inside_area(i, zone[0], zone[1], direction, length, zone[3], deg_to_rad(zone[3]) * 0.5):
+					return true
+	return false
 
 
 # Quanti stati degli elementi ha addosso il nemico i.
@@ -2689,6 +2720,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_burning_struck = false
 	_burning_killed = false
 	_fallen_struck = 0
+	_reaped_now = 0
 	# Bayonet Charge: oltre il primo élite non arriva.
 	var skewered: int = _first_elite(shape, a, direction, length, size) if attack.skewer > 0.0 else -1
 	if skewered != -1:
@@ -2727,6 +2759,11 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.sown and mark != 0 and _hp[i] > 0.0:
 				_mark_from(i, mark, attack)
 			continue
+		if attack.state_once != 0:
+			# Live Wire: carica ognuno una volta sola.
+			if _state_once[i] == attack.state_once:
+				continue
+			_state_once[i] = attack.state_once
 		if attack.tick_seconds > 0.0 and attack.damage > 0.0:
 			_note_wound(i, attack.damage / attack.tick_seconds, attack_bit)
 		if attack.wind_slow > 0.0:
@@ -2809,6 +2846,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var fed: float = attack.fallen_feed.take(_fallen_struck)
 		if fed > 0.0:
 			fallen_fed.emit(attack.source, fed, attack.fallen_feed.both)
+	if _reaped_now > 0 and attack.reap != null:
+		var gain: float = attack.reap.take(_reaped_now)
+		if gain > 0.0:
+			reaped.emit(attack.source, attack.reap, gain)
 	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
 	_echo_reactions(reacting, shape, a, b, size, attack)
 
@@ -4699,6 +4740,7 @@ func _remove_dead() -> void:
 		_mark_worth[i] = _mark_worth[last]
 		_spent_worth[i] = _spent_worth[last]
 		_mark_once[i] = _mark_once[last]
+		_state_once[i] = _state_once[last]
 		_wind_left[i] = _wind_left[last]
 		_wind_way[i] = _wind_way[last]
 		_wind_slow[i] = _wind_slow[last]

@@ -29,7 +29,7 @@ LEAVES = {
     # consumato poco a poco: fuoco, veleni, ruggine, stanchezza
     "logorato": """second_wind blaze_trail hot_breath fan_the_flames static_pulse stormcatcher
         bramble_patch spore_burst fairy_ring frond_fan evil_eye hot_spring crystal_shower hedgehog
-        can_opener miasma blight stuzzica latch_on""",
+        can_opener live_wire miasma blight stuzzica latch_on""",
 }
 WANTS = {
     "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash",
