@@ -24,9 +24,7 @@ MORE = {  # che altro cambia nei nodi della brughiera
     "ZonesEvents": 'map_shape = ExtResource("shape")\n',
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": "middle = Vector2(-300, 60)\n",
-    # Con la mappa e quello che ha ancora i posti della brughiera: passi N4 e N5.
-    "PauseMenu": "has_map = false\n",
-    "ZonesHud": "has_map = false\n",
+    # Quello che ha ancora i posti della brughiera: passo N4.
     "ZonesDraw": "with_obstacles = false\nwith_quarter = false\n",
 }
 LISTS = {"Moor": 'node_paths=PackedStringArray("land", "growth", "camera")'}
@@ -53,7 +51,7 @@ plant_material = ExtResource("w_plants")
 tree_material = ExtResource("w_trees")
 '''
 parts = []
-for name in list(nodes) + [n for n in {*shaped, *MORE} if n not in nodes]:
+for name in list(nodes) + sorted({*shaped, *MORE} - set(nodes)):
     body = nodes.get(name, "")
     lines = [line.split(" = ")[0] + " = " + SWAP[line.split(" = ", 1)[1]] for line in body.splitlines() if line.split(" = ", 1)[-1] in SWAP]
     own = MORE.get(name, "")

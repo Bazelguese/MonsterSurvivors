@@ -6,19 +6,15 @@ extends TextureRect
 ## Modello e misure li fa tools/book_model.py.
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
-const BOOK: ZonesMapBookData = preload("res://data/zones_spike/map_book.tres")
 const EYES: EyeMap = preload("res://data/config/eyes.tres")
 const ROSTER: RosterData = preload("res://data/config/roster.tres")
 const PAPER_SHADER: Shader = preload("res://shaders/book_paper.gdshader")
 const PAGE_SHADER: Shader = preload("res://shaders/book_page.gdshader")
 const CUTOUT_SHADER: Shader = preload("res://shaders/book_cutout.gdshader")
 const FRAME: Vector2i = Vector2i(1920, 1080)
-const LAIR: int = 8
 const OAK: int = StrongholdData.Landmark.OAK
 const PROPS: PackedStringArray = ["bush", "flame", "wave", "thorn"]
 const SPARE: PackedStringArray = ["spine", "bush", "flame", "wave", "thorn", "cloud", "bolt", "ring", "look", "hole_lair", "spur_0", "spur_1", "spur_2"]
-## Mezzo lato della brughiera, fin dove arrivano i segni.
-const EDGE: float = 236.0
 const OCHRE: Color = Color(0.878, 0.541, 0.133)
 const OCHRE_DARK: Color = Color(0.54, 0.27, 0.063)
 const STORM: Color = Color(0.45, 0.56, 0.86)
@@ -52,6 +48,8 @@ class Rider:
 	var local: Vector3 = Vector3.ZERO
 
 
+## Il libro di questa terra, da dare prima che entri in scena.
+var data: ZonesMapBookData
 ## Il domatore ritagliato nella carta: la figura la fa qualcun altro (ZonesMap).
 var tamer_picture: Texture2D
 
@@ -179,11 +177,11 @@ func camera() -> Camera3D:
 func fold(degrees: float) -> void:
 	var turn: float = deg_to_rad(degrees)
 	for k: int in 2:
-		_halves[k].transform = Transform3D(Basis(Vector3.BACK, turn * (k * 2 - 1)), Vector3.UP * BOOK.fold)
+		_halves[k].transform = Transform3D(Basis(Vector3.BACK, turn * (k * 2 - 1)), Vector3.UP * data.fold)
 	# Il dorso unisce i bordi interni delle copertine.
-	var reach: float = BOOK.fold + 0.055
+	var reach: float = data.fold + 0.055
 	_spine.visible = degrees > 1.0
-	_spine.position.y = BOOK.fold - reach * cos(turn)
+	_spine.position.y = data.fold - reach * cos(turn)
 	_spine.scale.x = maxf(2.0 * reach * sin(turn), 0.01)
 
 
@@ -258,7 +256,7 @@ func advance(delta: float) -> void:
 		props.set_shader_parameter(&"grow", lerpf(1.0, CONFIG.quarter_grown + 0.08 * sin(_clock * 3.0), _bloomed) * clampf(_raised * 1.6 - 0.6, 0.002, 1.0))
 		props.set_shader_parameter(&"shade", lerpf(1.0, 1.15, _bloomed))
 	if _cloud != null:
-		_cloud.position.y = cloud_spot(_s.storm_at).y + sin(_clock * 0.9) * 0.02
+		_cloud.position.y = cloud_spot(_s.storm_at, _s).y + sin(_clock * 0.9) * 0.02
 		for k: int in _cloud.get_child_count():
 			var bolt: MeshInstance3D = _cloud.get_child(k) as MeshInstance3D
 			bolt.visible = k == 0 or fposmod(_clock * 0.8 + k * 0.37, 1.0) < 0.55
@@ -272,11 +270,12 @@ func advance(delta: float) -> void:
 
 ## I piedi di una cosa sul libro.
 static func spot(thing: ZonesMapThing, s: ZonesMapState) -> Vector3:
-	var at: Vector2 = thing.at.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE)
-	var foot: Vector3 = BOOK.ground(at)
+	var book: ZonesMapBookData = s.config.map_book
+	var at: Vector2 = book.kept_in_sky(thing.at) if thing.look == ZonesMapThing.Look.STORM else book.kept(thing.at)
+	var foot: Vector3 = book.ground(at)
 	match thing.look:
 		ZonesMapThing.Look.PLACE, ZonesMapThing.Look.QUIET:
-			foot.y = BOOK.tops[landmark(thing, s)]
+			foot.y = book.tops[landmark(thing, s)]
 		ZonesMapThing.Look.LAIR:
 			foot.y = _lair_top(s)
 		ZonesMapThing.Look.ERRAND, ZonesMapThing.Look.ALTAR, ZonesMapThing.Look.EVENT, ZonesMapThing.Look.MARCH:
@@ -286,8 +285,9 @@ static func spot(thing: ZonesMapThing, s: ZonesMapState) -> Vector3:
 
 ## Il cartoncino di un luogo: raggio e quanto è alto quello che ci sta sopra.
 static func stand_size(thing: ZonesMapThing, s: ZonesMapState) -> Vector2:
-	var k: int = LAIR if thing.look == ZonesMapThing.Look.LAIR else landmark(thing, s)
-	return Vector2(BOOK.radii[k], BOOK.talls[k]) * (CONFIG.quiet_size if thing.look == ZonesMapThing.Look.QUIET else 1.0)
+	var book: ZonesMapBookData = s.config.map_book
+	var k: int = book.lair() if thing.look == ZonesMapThing.Look.LAIR else landmark(thing, s)
+	return Vector2(book.radii[k], book.talls[k]) * (CONFIG.quiet_size if thing.look == ZonesMapThing.Look.QUIET else 1.0)
 
 
 static func landmark(thing: ZonesMapThing, s: ZonesMapState) -> int:
@@ -296,20 +296,21 @@ static func landmark(thing: ZonesMapThing, s: ZonesMapState) -> int:
 
 ## La quota di chi ci sta sopra: del cartoncino, se lì c'è un luogo, se no della pagina.
 static func floor_at(at: Vector2, s: ZonesMapState) -> float:
+	var book: ZonesMapBookData = s.config.map_book
 	for place: StrongholdData in s.config.places:
 		var size: float = 1.0 if s.config.strongholds.any(func(taken: StrongholdData) -> bool: return taken.landmark == place.landmark) else CONFIG.quiet_size
-		if at.distance_to(place.center) < BOOK.radii[place.landmark] * BOOK.unit * size:
-			return BOOK.tops[place.landmark]
-	if at.distance_to(s.config.lair) < BOOK.lair_radius() * BOOK.unit:
+		if at.distance_to(place.center) < book.radii[place.landmark] * book.unit * size:
+			return book.tops[place.landmark]
+	if at.distance_to(s.config.lair) < book.lair_radius() * book.unit:
 		return _lair_top(s)
-	return BOOK.ground(at).y
+	return book.ground(at).y
 
 
 static func _lair_top(s: ZonesMapState) -> float:
 	for k: int in s.config.lairs.size():
 		if s.config.lairs[k].distance_to(s.config.lair) < 1.0:
-			return BOOK.lair_tops[k]
-	return BOOK.ground(s.config.lair).y
+			return s.config.map_book.lair_tops[k]
+	return s.config.map_book.ground(s.config.lair).y
 
 
 ## Quanto è grande il gettone di un segno (0 = non ne ha).
@@ -328,13 +329,13 @@ static func above(foot: Vector3, tall: float) -> Vector3:
 
 
 ## Dove è appesa la nuvola del temporale, e quanto è larga a metà.
-static func cloud_spot(at: Vector2) -> Vector3:
-	var spot_on: Vector2 = at.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE) / BOOK.unit
-	return Vector3(spot_on.x, CONFIG.cloud_lift, spot_on.y)
+static func cloud_spot(at: Vector2, s: ZonesMapState) -> Vector3:
+	var foot: Vector3 = s.config.map_book.ground(s.config.map_book.kept_in_sky(at))
+	return Vector3(foot.x, CONFIG.cloud_lift, foot.z)
 
 
 static func cloud_size(s: ZonesMapState) -> float:
-	return s.storm_radius / BOOK.unit * CONFIG.cloud_size
+	return s.storm_radius / s.config.map_book.unit * CONFIG.cloud_size
 
 
 func _spot_of(thing: ZonesMapThing) -> Vector3:
@@ -385,7 +386,7 @@ func _build_world() -> void:
 
 
 func _build_book() -> void:
-	var model: Node = BOOK.model.instantiate()
+	var model: Node = data.model.instantiate()
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		_parts[String(node.name)] = (node as MeshInstance3D).mesh
 	model.free()
@@ -396,9 +397,9 @@ func _build_book() -> void:
 		_halves.append(half)
 		var page: ShaderMaterial = ShaderMaterial.new()
 		page.shader = PAGE_SHADER
-		page.set_shader_parameter(&"page", BOOK.page)
+		page.set_shader_parameter(&"page", data.page)
 		for view: MeshInstance3D in [_put(half, "cover_" + side, paper), _put(half, "wild_" + side, paper), _put(half, "land_" + side, page)]:
-			view.position.y = -BOOK.fold
+			view.position.y = -data.fold
 	_spine = _put(_root, "spine", paper)
 	fold(0.0)
 	_ring = _put(_root, "ring", _paper())
@@ -423,9 +424,10 @@ func _build_sheet() -> void:
 # Una cosa per genere, per il fotogramma di preparazione.
 func _try_everything() -> void:
 	for part: String in SPARE:
-		_put(_loose, part, _paper())
+		if _parts.has(part):
+			_put(_loose, part, _paper())
 	_scatter("bush", [Transform3D.IDENTITY])
-	_cut(BOOK.oak, 0.5, _loose)
+	_cut(data.oak, 0.5, _loose)
 	_loose.add_child(_ribbon(PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.RIGHT * 2.0]), 0.02, [OCHRE], 0.0))
 
 
@@ -448,7 +450,7 @@ func _stand_up(thing: ZonesMapThing) -> void:
 	var is_lair: bool = thing.look == ZonesMapThing.Look.LAIR
 	var is_quiet: bool = thing.look == ZonesMapThing.Look.QUIET
 	var is_free: bool = thing.look == ZonesMapThing.Look.PLACE and _s.freed[thing.index] == 1
-	var which: int = LAIR if is_lair else landmark(thing, _s)
+	var which: int = data.lair() if is_lair else landmark(thing, _s)
 	var stand: Stand = Stand.new()
 	stand.node = Node3D.new()
 	stand.base = _spot_of(thing)
@@ -458,21 +460,21 @@ func _stand_up(thing: ZonesMapThing) -> void:
 	_loose.add_child(stand.node)
 	_stands[thing] = stand
 	var color: Color = CONFIG.lair_card if is_lair else CONFIG.quiet_card if is_quiet else CONFIG.free_card if is_free else CONFIG.held_card
-	_put(stand.node, "card_" + BOOK.names[which], _paper(Color(color, 1.0)))
-	if _parts.has("place_" + BOOK.names[which]):
-		_put(stand.node, "place_" + BOOK.names[which], _paper(CONFIG.free_tint if is_free else Color(1.0, 1.0, 1.0, 0.0)))
+	_put(stand.node, "card_" + data.names[which], _paper(Color(color, 1.0)))
+	if _parts.has("place_" + data.names[which]):
+		_put(stand.node, "place_" + data.names[which], _paper(CONFIG.free_tint if is_free else Color(1.0, 1.0, 1.0, 0.0)))
 	if which == OAK:
-		var tree: MeshInstance3D = _cut(BOOK.oak, CONFIG.oak_tall, stand.node)
+		var tree: MeshInstance3D = _cut(data.oak, CONFIG.oak_tall, stand.node)
 		tree.position = Vector3(0.0, 0.0, -0.04)
 	if is_lair:
 		_hole = _paper()
 		_put(stand.node, "hole_lair", _hole)
 		_pink.position = stand.base + Vector3.UP * 0.35
 		# Il ferro di cavallo si apre verso il centro della mappa: nel modello è quello della prima tana.
-		var way: Vector2 = _s.config.lairs[0].direction_to(Vector2.ZERO)
-		stand.node.rotation.y = -way.angle_to(_s.config.lair.direction_to(Vector2.ZERO))
+		var way: Vector2 = _s.config.lairs[0].direction_to(_s.config.middle)
+		stand.node.rotation.y = -way.angle_to(_s.config.lair.direction_to(_s.config.middle))
 	elif thing.look == ZonesMapThing.Look.PLACE and not is_free:
-		_garrison(thing.index, stand.node, BOOK.radii[which])
+		_garrison(thing.index, stand.node, data.radii[which])
 
 
 # Chi ci sta: il guardiano in fondo, e attorno tante figure quanti sono i nemici.
@@ -562,8 +564,8 @@ func _cutout_material(picture: Texture2D) -> ShaderMaterial:
 func _stand_tamer() -> void:
 	if tamer_picture == null:
 		return
-	var at: Vector2 = _s.tamer.clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE)
-	var foot: Vector3 = BOOK.ground(at)
+	var at: Vector2 = data.kept(_s.tamer)
+	var foot: Vector3 = data.ground(at)
 	foot.y = maxf(foot.y, floor_at(at, _s)) + 0.01
 	var me: MeshInstance3D = _cut(tamer_picture, CONFIG.tamer_tall, _loose)
 	me.position = foot
@@ -604,7 +606,7 @@ func _lay_done() -> void:
 	for k: int in mini(_s.errand_spots.size(), _s.errands_done.size()):
 		if _s.errands_done[k] == 1:
 			var token: MeshInstance3D = _token(_draw_errand.bind(_s.config.errands[k]), BONE.darkened(0.45), CONFIG.token_size * 0.8)
-			token.position = BOOK.ground(_s.errand_spots[k], 0.03) + Vector3(0.0, 0.0, CONFIG.token_size * 0.4)
+			token.position = data.ground(_s.errand_spots[k], 0.03) + Vector3(0.0, 0.0, CONFIG.token_size * 0.4)
 			token.rotation_degrees.x = -84.0
 
 
@@ -653,12 +655,12 @@ func _draw_altar(middle: Vector2) -> void:
 
 func _march() -> void:
 	for k: int in _s.marcher_centers.size():
-		var at: Vector2 = _s.marcher_centers[k].clamp(Vector2.ONE * -EDGE, Vector2.ONE * EDGE)
+		var at: Vector2 = data.kept(_s.marcher_centers[k])
 		var count: int = 1 if _s.marcher_kinds[k] == ZonesWar.Kind.PATROL else clampi(ceili(_s.marcher_sizes[k] / MARCH_EACH), 2, MARCH_MOST)
 		for n: int in count:
 			var foe: MeshInstance3D = _foe(ROSTER.monsters[(k * 3 + n) % ROSTER.monsters.size()], 0, CONFIG.enemy_tall * (0.8 if count == 1 else 0.95), _loose)
 			var spread: Vector2 = Vector2.from_angle(n * 2.4) * 5.0 * sqrt(n)
-			foe.position = BOOK.ground(at + spread)
+			foe.position = data.ground(at + spread)
 			foe.position.y = maxf(foe.position.y, floor_at(at + spread, _s))
 
 
@@ -666,15 +668,18 @@ func _march() -> void:
 
 func _lay_spur() -> void:
 	for k: int in _s.config.lairs.size():
-		if _s.config.lairs[k].distance_to(_s.config.lair) < 1.0:
+		if _s.config.lairs[k].distance_to(_s.config.lair) < 1.0 and _parts.has("spur_%d" % k):
 			_put(_loose, "spur_%d" % k, _paper())
+		# Il bosco dove potrebbe esserci una tana, e stanotte non c'è.
+		elif _s.config.lairs[k].distance_to(_s.config.lair) >= 1.0 and _parts.has("grove_%d" % k):
+			_put(_loose, "grove_%d" % k, _paper())
 
 
 # Le strade libere: una striscia di stoffa cucita sul sentiero.
 func _lay_roads() -> void:
-	for k: int in mini(_s.config.paths.size(), BOOK.roads.size()):
+	for k: int in mini(_s.config.paths.size(), data.roads.size()):
 		if _s.free_roads.has(_s.config.paths[k]):
-			_loose.add_child(_ribbon(_on_page(BOOK.roads[k], 0.03), 0.024, [OCHRE, OCHRE, OCHRE_DARK], 0.0))
+			_loose.add_child(_ribbon(_on_page(data.roads[k], 0.03), 0.024, [OCHRE, OCHRE, OCHRE_DARK], 0.0))
 
 
 # La strada di chi cammina (creatura rara, Colosso): tratteggiata, con la punta dove arriva.
@@ -684,7 +689,7 @@ func _lay_way() -> void:
 	_loose.add_child(_ribbon(_on_page(_line(_s.event.from, _s.event.to - way * 8.0), 0.05), 0.016, [color], 0.5))
 	var tip: PackedVector3Array = PackedVector3Array()
 	for corner: Vector2 in [way * 4.0, way * -10.0 + way.orthogonal() * 7.0, way * -10.0 - way.orthogonal() * 7.0]:
-		tip.append(BOOK.ground(_s.event.to + corner, 0.06))
+		tip.append(data.ground(_s.event.to + corner, 0.06))
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_flat(tool, tip[0], tip[1], tip[2], color)
@@ -696,11 +701,11 @@ func _hang_storm() -> void:
 	_loose.add_child(_ribbon(_on_page(_line(Vector2(road.x, road.y), Vector2(road.z, road.w)), 0.03), 0.010, [STORM], 0.5))
 	var around: PackedVector2Array = PackedVector2Array()
 	for n: int in 65:
-		around.append((_s.storm_at + Vector2.from_angle(TAU * n / 64.0) * _s.storm_radius).clamp(Vector2.ONE * -240.0, Vector2.ONE * 240.0))
+		around.append(data.kept_in_sky(_s.storm_at + Vector2.from_angle(TAU * n / 64.0) * _s.storm_radius))
 	_loose.add_child(_ribbon(_on_page(around, 0.035), 0.014, [STORM], 0.4))
 	_cloud = Node3D.new()
 	_loose.add_child(_cloud)
-	_cloud.position = cloud_spot(_s.storm_at)
+	_cloud.position = cloud_spot(_s.storm_at, _s)
 	var size: float = cloud_size(_s)
 	var puffs: MeshInstance3D = _put(_cloud, "cloud", _paper())
 	puffs.scale = Vector3.ONE * size
@@ -715,14 +720,14 @@ func _line(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var line: PackedVector2Array = PackedVector2Array()
 	var steps: int = maxi(ceili(from.distance_to(to) / 4.0), 2)
 	for n: int in steps + 1:
-		line.append(from.lerp(to, n / float(steps)).clamp(Vector2.ONE * -240.0, Vector2.ONE * 240.0))
+		line.append(data.kept_in_sky(from.lerp(to, n / float(steps))))
 	return line
 
 
 func _on_page(line: PackedVector2Array, lift: float) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	for at: Vector2 in line:
-		out.append(BOOK.ground(at, lift))
+		out.append(data.ground(at, lift))
 	return out
 
 
@@ -783,7 +788,7 @@ func _seed(quarter: ZonesQuarterData) -> MultiMeshInstance3D:
 	var poses: Array[Transform3D] = []
 	_quarter_spots.clear()
 	var size: float = CONFIG.quarter_sizes[quarter.kind]
-	for at: Vector2 in BOOK.spots:
+	for at: Vector2 in data.spots:
 		if poses.size() >= CONFIG.quarter_counts[quarter.kind]:
 			break
 		# A macchie, e col bordo che non è una riga.
@@ -791,17 +796,17 @@ func _seed(quarter: ZonesQuarterData) -> MultiMeshInstance3D:
 			continue
 		var turned: Basis = Basis(Vector3.UP, chance.randf() * TAU if quarter.kind == ZonesQuarterData.Kind.BLOOM else chance.randf_range(-0.5, 0.5))
 		_quarter_spots.append(at)
-		poses.append(Transform3D(turned.scaled(Vector3.ONE * size * chance.randf_range(0.7, 1.35)), BOOK.ground(at, 0.004)))
+		poses.append(Transform3D(turned.scaled(Vector3.ONE * size * chance.randf_range(0.7, 1.35)), data.ground(at, 0.004)))
 	return _scatter(PROPS[quarter.kind], poses, false)
 
 
 # Fuori dalla tana e dal suo sentiero: gli altri posti li ha già scartati il forno.
 func _is_open(at: Vector2) -> bool:
-	if at.distance_to(_s.config.lair) < BOOK.lair_radius() * BOOK.unit + 7.0:
+	if at.distance_to(_s.config.lair) < data.lair_radius() * data.unit + 7.0:
 		return false
-	for k: int in BOOK.roads.size():
-		if BOOK.spurs[k] >= 0 and _s.config.lairs[BOOK.spurs[k]].distance_to(_s.config.lair) < 1.0:
-			for along: Vector2 in BOOK.roads[k]:
+	for k: int in data.roads.size():
+		if data.spurs[k] >= 0 and _s.config.lairs[data.spurs[k]].distance_to(_s.config.lair) < 1.0:
+			for along: Vector2 in data.roads[k]:
 				if at.distance_to(along) < 7.5:
 					return false
 	return true
