@@ -6186,3 +6186,36 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Altro difetto di prima: a quattro zampe, da vicino, i suoi occhi finiscono dietro le voci del menu (`test_duel_moods -- --boss=padrone --boss-torn --only=eyes`, 16 su 48, uguale sul ramo di partenza). Non corretto.
 - Difetto che c'era già prima (visto rifacendo la prova sul ramo di partenza): in `test_duel_boss_attacks -- --boss=padrone --only=all` 7 controlli su 946 non passano (la mano che spazza non arriva vicina a tutti, e i cerchi rossi restano accesi un attimo). Non corretto.
 - Aperto: il giudizio di Davide sul video. Poi la tavola dell'ingresso (inquadrature 2 e 9 da rifare). La regola del duello "ti imita" (P4a) va riguardata con lui, visto che non gli piace che copi.
+
+## 2026-12-28 — La collezione: i mostri presi restano (Q3, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: ogni linea presa col patto si salva subito e resta, anche perdendo o chiudendo il gioco. Le domande sul lago si fanno una volta sola. Chi manca è una sagoma nera di cui si sa solo l'elemento.
+- La creatura vicina alla partenza è una che manca, finché ce n'è una che non resiste ai colpi del primo mostro.
+- Misurato con la partita automatica, un mostro solo: le 17 coppie che prima non capitavano finiscono tutte, da 7 a 73 secondi; le più lente sono Gocciolo contro Demonasso (72-73) e Germolo contro Voltino (62).
+- Trovato dalla rilettura e corretto: con "Riparti" (R) la creatura vicina poteva essere una che si aveva già; aprire la prova cambiava il mostro in memoria nella partita di sempre; chi era nuovo tornava in luce ogni volta.
+- Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
+- Giudizio di Davide: "Sì", gli viene voglia di ricominciare col mostro nuovo. PR 179 unita.
+- Aperto: la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.
+
+## 2026-12-28 — Le otto mosse a due scheletri nel gioco ("Sì, costruiscile")
+
+- **Fatto**: Pass the Torch, Whetstone, Stampede, Taproot, Bloodletting, Live Wire, Flotsam, Hit and Run. Funzionano nell'orda e nel duello, ognuna coi suoi disegni, e le imparano gli otto mostri del gioco. Ora le mosse sono 108.
+- **Cambiato rispetto alla scheda, costruendo**: Stampede nel duello ridà l'azione spesa (stesso risultato di "la prossima è gratis"); Whetstone nel duello vale per la prossima mossa, non per l'attacco base; i livelli spostati di uno o due perché un mostro non impari due mosse insieme; l'alterazione di Hit and Run ora ha un numero (+40% alla prima mossa di chi entra, ricarica del cambio x1,5); Flotsam non porta muri, vortici e creature evocate. Le schede e la wiki dicono già così.
+- **Non c'è ancora**: le carte particolari scritte nelle schede ("cura di più", "la fiamma vale per due mosse"). Nel gioco le carte sono le cinque uguali per tutte, per queste come per le altre.
+- **Misurato** (Stratega, livello 20, stadio 2, stessa squadra con e senza Stampede): se il boss comincia a terra si vince in 7 giri invece di 8; se comincia in piedi non cambia quasi niente (82% e 87% di vittorie, 100 duelli).
+- **Verificato**: prove nuove `test_mixed_moves` (69) e `test_duel_mixed` (58), gruppo `mixed` della schermata del duello; tutte le prove di mosse, duello, colpi legati, passive, riserva e schermate; partite automatiche in arena, canyon e brughiera, una fino al duello, senza errori. Senza le mosse nuove l'orda dà le stesse impronte di prima.
+- Contro il Padrone: imita Hit and Run e le altre come tutte le mosse; chi esce col colpo non ha il suo rancore, e la carta lo dice ("esce: niente rancore").
+- Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
+- Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
+
+## 2026-12-28 — Le tre tracce (Q2, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: appena si parte, dai piedi escono tre file di impronte, del colore dell'elemento e col disegno della loro linea. Se ne segue una; arrivando vicino (o colpendola) si è scelto, si legge chi è, e le altre due scappano. Da lì tutto come prima.
+- Delle tre almeno una manca alla collezione, almeno una aiuta contro una debolezza del primo mostro, nessuna resiste ai suoi colpi. Di chi non si ha si vedono solo sagoma, "???" ed elemento, anche nella barra in alto.
+- Misurato con la partita automatica, un primo mostro alla volta contro creature difficili per lui: a terra in 8-76 secondi (la più lunga Gocciolo contro Demonasso).
+- Corretto guardando le foto: una fila passava in mezzo a un gruppo di nemici; adesso le strade stanno al largo anche dalle attività.
+- La freccia ai piedi si vede solo dove il cartellino non c'è: insieme dicevano la stessa cosa.
+- Trovato dalla rilettura e corretto: perdendo con una creatura in campo partivano errori a ripetizione.
+- Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
+- Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
+- Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.

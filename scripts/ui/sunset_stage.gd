@@ -84,6 +84,8 @@ func show_state(state: FirstState, at_once: bool = false) -> void:
 		for data: MonsterData in state.monsters:
 			_monsters.append(_actor(data.sprite_at(0)))
 			data.prepare_rig(0)
+	for k: int in _monsters.size():
+		_monsters[k].material.set_shader_parameter(&"hidden", 1.0 if state.is_missing(k) else 0.0)
 	if state.step == FirstState.Step.CLASS:
 		_dress(state)
 	for view: TamerView in _views:
@@ -179,6 +181,8 @@ func _actor(texture: Texture2D) -> Actor:
 	one.picture.mouse_filter = MOUSE_FILTER_IGNORE
 	one.material = ShaderMaterial.new()
 	one.material.shader = FIGURE
+	one.material.set_shader_parameter(&"hidden_color", config.hidden_color)
+	one.material.set_shader_parameter(&"hidden_rim", config.hidden_rim)
 	one.picture.material = one.material
 	add_child(one.picture)
 	return one
@@ -228,7 +232,7 @@ func _live(delta: float) -> void:
 			continue
 		# Mentre cambia grandezza vale la più grande delle due.
 		one.bones.fit(maxf(one.to_size, one.size if one.size > one.to_size * 1.1 else 0.0))
-		if k == _lit_one and not _greeted and _lit_time >= config.greet_after:
+		if k == _lit_one and not _greeted and not _state.is_missing(k) and _lit_time >= config.greet_after:
 			_greeted = true
 			one.bones.gesture("joy")
 		one.bones.advance(delta)

@@ -52,6 +52,9 @@ enum Burst { NONE, FIRST, LAST, PER_OTHER, SAME_ELEMENT }
 @export var burst: Burst = Burst.NONE
 ## I numeri della mossa che cambia.
 @export var changes: Array[MoveAlterationChange] = []
+## Il disegno che la mossa prende con questa alterazione, per quelle che le
+## cambiano forma. Vuoto = resta il suo. Non cambia il gioco.
+@export var sheet: VfxSheet
 
 
 ## Se cambia la mossa per sempre appena presa (Scambio, Stato più forte) e non
@@ -65,6 +68,8 @@ func apply_to(move: TechniqueData, times: int = 1) -> void:
 	for change: MoveAlterationChange in changes:
 		if change != null:
 			change.apply_to(move, times)
+	if sheet != null:
+		move.vfx_sheet = sheet
 
 
 ## I nomi dei numeri che cambia.
@@ -73,6 +78,8 @@ func properties() -> PackedStringArray:
 	for change: MoveAlterationChange in changes:
 		if change != null and not list.has(String(change.property)):
 			list.append(String(change.property))
+	if sheet != null:
+		list.append("vfx_sheet")
 	return list
 
 

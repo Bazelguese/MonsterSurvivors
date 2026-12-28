@@ -651,7 +651,7 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	var hits_nobody: bool = _is_a_point(shape, a, b)
 	if hits_nobody:
 		_forget_aimed()
-	aim_full_damage_changed.emit(_chosen != -1 and _techniques[_chosen].ignores_resistance)
+	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
 	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
@@ -664,6 +664,9 @@ static func _is_a_point(shape: TechniqueData.Shape, a: Vector2, b: Vector2) -> b
 func _aims_at_nobody() -> bool:
 	if _techniques[_chosen].helps_ally():
 		return _ally == TechniqueData.ALLY_NONE
+	if _techniques[_chosen].swaps_out:
+		# Hit and Run: se non trova un nemico, non parte.
+		return _enemy_count == 0
 	return map_shape != null and _is_a_point(drawn_move(_chosen).shape, _aim_a, _aim_b)
 
 

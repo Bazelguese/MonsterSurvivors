@@ -96,13 +96,13 @@ TRAINS = {
     ],
     "COOLDOWN": [
         "Whiplash", "Flare", "Wind Shear", "Quick Charge", "Overclock", "Velvet Rub", "Hall of Mirrors",
-        "Deep Breath",
+        "Deep Breath", "Pass the Torch",
     ],
     "AREA": [
         "Tail Sweep", "Buca", "Lava Flow", "Wildfire", "Downpour", "Upheaval", "Bramble Patch", "Puffball",
         "Dust Devil", "Static Pulse", "Caltrops", "Blight", "Maelstrom", "Frond Fan", "Blow a Fuse",
         "Fire Lily", "Khamsin", "Glass Quake", "Lodestone", "Corona Dash", "Memory Lane", "Burnout",
-        "Eye of the Storm",
+        "Eye of the Storm", "Live Wire",
     ],
     "REACH": [
         "Feather Dart", "Eye Beam", "Flame Lance", "Water Jet", "Forked Lightning", "Railshot", "Fault Line",
@@ -111,11 +111,11 @@ TRAINS = {
     "MOVE_SPEED": [
         "Wing Buffet", "Battering Ram", "Grapple", "Hoist", "Spallata", "Blaze Trail", "Rogue Wave",
         "Ground Pound", "Slipstream", "Flash Step", "Bayonet Charge", "Undermine", "Heatseeker",
-        "Full Throttle", "Updraft Glide", "Hot Air", "Empty Nest",
+        "Full Throttle", "Updraft Glide", "Hot Air", "Empty Nest", "Stampede", "Flotsam", "Hit and Run",
     ],
     "LIFE": [
         "Latch On", "Feast", "Tangle", "Lecca ferite", "Hot Spring", "Ebb Tide", "Honeypot", "Sproutlings",
-        "Shadow Brood", "Make a Wish", "Gill Tide", "Full Bloom",
+        "Shadow Brood", "Make a Wish", "Gill Tide", "Full Bloom", "Taproot", "Bloodletting",
     ],
     "DEFENSE": [
         "Bodyguard", "Riparo", "Bubble Guard", "Sinkhole", "Rampart", "Flytrap", "Tripwire", "Ironclad",
@@ -123,7 +123,7 @@ TRAINS = {
     ],
     "MAGIC_DEFENSE": [
         "Evil Eye", "Shriek", "Incoraggia", "Fairy Ring", "Headwind", "Bloodlust", "Transfix", "Harbinger",
-        "Peekaboo", "Grim Visage", "Frill Fright", "Follow the Leader", "Big Mouth", "Spotlight",
+        "Peekaboo", "Grim Visage", "Frill Fright", "Follow the Leader", "Big Mouth", "Spotlight", "Whetstone",
     ],
 }
 

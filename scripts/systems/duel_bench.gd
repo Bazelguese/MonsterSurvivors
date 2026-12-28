@@ -170,8 +170,13 @@ static func _to_slot(all: Dictionary, slot: int, mine: Dictionary) -> void:
 
 # --- Le voci ---
 
-## "Chi entra?": una voce per mostro, e in fondo "Indietro".
+## "Chi entra?": una voce per mostro, e in fondo "Indietro". Senza order la domanda è di una
+## mossa (Hit and Run): il posto si sa già.
 func rows(order: DuelOrderData) -> Array[DuelOrders.Row]:
+	var of_move: bool = order == null
+	if of_move:
+		order = DuelOrderData.new()
+		order.kind = DuelOrderData.Kind.SWAP
 	var out: Array[DuelOrders.Row] = []
 	for k: int in seats.size():
 		var row: DuelOrders.Row = DuelOrders.Row.new()
@@ -181,7 +186,7 @@ func rows(order: DuelOrderData) -> Array[DuelOrders.Row]:
 		row.title = seats[k].title()
 		row.text = about(k)
 		row.effect = life_text(k)
-		row.asks = "%s: al posto di chi?" % row.title
+		row.asks = "" if of_move else "%s: al posto di chi?" % row.title
 		row.lives = duel._orders.leavers()
 		if seats[k].down:
 			row.reason = "è a terra"
@@ -191,7 +196,7 @@ func rows(order: DuelOrderData) -> Array[DuelOrders.Row]:
 	back.order = order
 	back.goes_back = true
 	back.title = "Indietro"
-	back.text = "Torna agli ordini."
+	back.text = "Torna alle mosse." if of_move else "Torna agli ordini."
 	out.append(back)
 	return out
 

@@ -193,7 +193,7 @@ Dipende dall’elemento del mostro. Chi ne ha due sceglie quale: vedi Mostri con
 | Terra | Sbilanciato | il prossimo colpo di una mossa lo manda a terra, anche senza debolezza | la prossima mossa riempie una tacca di Squilibrio, anche senza debolezza |
 | Natura | Indebolito | fa meno male al domatore | i suoi colpi fanno meno male |
 | Aria | Confuso | colpisce chi ha vicino, anche gli altri nemici | metà dei colpi del suo prossimo attacco li prende lui |
-| Fulmine | Carico | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso [[giro]] ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
+| Fulmine | Carico | il prossimo colpo che prende fa scattare una scarica attorno a lui | ogni colpo della squadra consuma una carica e fa una scarica. Nello stesso giro ognuna è più forte di quella prima: la seconda fa il doppio, la terza il triplo, fino a cinque volte |
 | Metallo | Armatura rotta | prende più danno da tutti | la squadra gli fa più danno |
 | Corruzione | Corrotto | prende più danno dalla squadra, ma ne fa di più al domatore | prende e fa più danno |
 

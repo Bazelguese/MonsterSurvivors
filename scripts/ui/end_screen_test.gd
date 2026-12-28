@@ -17,7 +17,7 @@ const ROSTER: RosterData = preload("res://data/config/roster.tres")
 const ART: ZonesMapArt = preload("res://data/zones_spike/map_art.tres")
 const PLACES: PackedStringArray = ["stones", "oak", "springs", "tower", "ridge", "mill", "bog", "nest"]
 const VIEW: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
-const EXPECTED: Dictionary[String, int] = {"story": 15, "look": 12, "moor": 17, "arena": 8, "duel": 10}
+const EXPECTED: Dictionary[String, int] = {"story": 19, "look": 13, "moor": 18, "arena": 8, "duel": 11}
 
 var _screen: EndScreen
 var _checks: int = 0
@@ -103,7 +103,19 @@ func _test_story() -> void:
 	_check(in_order, "nell'ordine in cui sono successe")
 	_check(big.steps.size() - 7 == _counted(big.left_out(7)), "le altre si contano tutte", big.left_out(7))
 	_check(_sample(true, 5, 4).left_out(7).is_empty(), "se ci stanno tutte non si conta niente")
+	var fresh: RunStory = RunStory.new()
+	_check(fresh.kept_line() == "", "senza mostri nuovi non si dice niente")
+	fresh.kept = _some(1)
+	_check(fresh.kept_line() == "Scintillo è con te per sempre.", "un mostro nuovo", fresh.kept_line())
+	fresh.kept = _some(3)
+	_check(fresh.kept_line() == "Scintillo, Gocciolo e Ciottolo sono con te per sempre.", "tre", fresh.kept_line())
+	fresh.kept = _some(7)
+	_check(fresh.kept_line() == "7 mostri nuovi sono con te per sempre.", "tanti si contano", fresh.kept_line())
 	_check(RunStory.new().shown(7).is_empty() and RunStory.new().left_out(7).is_empty(), "un racconto vuoto non rompe niente")
+
+
+func _some(count: int) -> Array[MonsterData]:
+	return ROSTER.monsters.slice(0, count)
 
 
 # Quante tappe dice "E anche 2 patti e un cimelio.".
@@ -123,7 +135,9 @@ func _test_look() -> void:
 	for won: bool in [true, false]:
 		for steps: int in range(1, 16):
 			for squad: int in [1, 2, 3, 4, 5, 6]:
-				_open(_sample(won, steps, squad, count))
+				var sample: RunStory = _sample(won, steps, squad, count)
+				sample.kept = _some(count % 8)
+				_open(sample)
 				_screen.finish()
 				await _frames(2)
 				count += 1
@@ -134,6 +148,15 @@ func _test_look() -> void:
 					if one[2] < 19:
 						small.append(one[0])
 	_check(bad.is_empty(), "in %d finali niente si copre e niente esce" % count, " | ".join(bad))
+	var longest: RunStory = _sample(true, 9, 4)
+	longest.kept = [ROSTER.monsters[7], ROSTER.monsters[4], ROSTER.monsters[0], ROSTER.monsters[2]] as Array[MonsterData]
+	_open(longest)
+	_screen.finish()
+	await _frames(2)
+	_check(_page_says(_screen, longest.kept_line()) and _clashes().is_empty(), "i mostri che restano si leggono", _clashes())
+	for one: Array in _screen.page().written():
+		if one[2] < 19:
+			small.append(one[0])
 	_check(small.is_empty(), "e niente scende sotto i 19 punti", str(small.slice(0, 4)))
 	for story: RunStory in [_arena(), _lost_to_boss(), RunStory.new()]:
 		_open(story)
@@ -238,6 +261,7 @@ func _test_moor() -> void:
 	_check(story.steps.all(func(step: RunStory.Step) -> bool: return step.genre != RunStory.Genre.ELITE), "qui gli élite non sono tappe")
 	(game.get_node("Horde") as Horde).best_hit_changed.emit(1234.0, 0)
 	_check(story.best_name == "Mascardo" and story.best_hit == 1234.0, "il colpo più grosso ha un nome", story.best_name)
+	(game.get_node("StoryKeeper") as StoryKeeper).on_line_kept(ROSTER.monsters[5])
 	(game.get_node("ZonesWar") as ZonesWar).stronghold_entered.emit(1)
 	(game.get_node("Tamer") as Tamer).take_damage(99999.0)
 	await _frames(60)
@@ -250,6 +274,7 @@ func _test_moor() -> void:
 	await _frames(300)
 	_check(end.road().is_done() and end.page().views().all(func(view: BonesView) -> bool: return view != null and view.is_running()), "i mostri della squadra hanno le ossa")
 	_check(_page_says(end, "Riparti con Scintillo") and _page_says(end, "0 su 5") and _page_says(end, "Mascardo"), "tutto questo si legge")
+	_check(_page_says(end, "%s è con te per sempre." % ROSTER.monsters[5].name_at(0)), "compreso chi resta, anche se in squadra non c'è")
 	await _shoot("partita_persa")
 	var paused: PauseMenu = game.get_node("PauseMenu")
 	await _key(KEY_ESCAPE)
@@ -311,6 +336,7 @@ func _test_duel() -> void:
 		var story: RunStory = _sample(false, 6, 4)
 		story.boss_name = ""
 		story.best_hit = 10.0
+		story.kept = _some(1 if won else 0)
 		StoryKeeper.pending = story
 		var setup: DuelSetup = (load("res://data/duel/prova_classi.tres") as DuelSetup).duplicate() as DuelSetup
 		DuelGate.pending = setup
@@ -337,6 +363,8 @@ func _test_duel() -> void:
 		end.finish()
 		await _frames(3)
 		_check(_page_says(end, "L'alba" if won else "La notte") and story.sentence().containsn("ultimo domatore"), "e com'è finita", story.sentence())
+		if won:
+			_check(_page_says(end, "Scintillo è con te per sempre."), "e chi resta con te")
 		await _shoot("duello_%s" % ("vinto" if won else "perso"))
 		run.queue_free()
 		await _frames(3)
@@ -452,6 +480,14 @@ func _photos() -> void:
 		_screen.finish()
 		await _frames(70)
 		await _shoot(one[0])
+	for won: bool in [true, false]:
+		var kept: RunStory = _sample(won, 8, 4, 2)
+		kept.kept = _some(1 if won else 3)
+		_open(kept)
+		await _frames(1)
+		_screen.finish()
+		await _frames(70)
+		await _shoot("restano_%s" % ("vinta" if won else "persa"))
 	_open(_sample(true, 11, 4))
 	await _frames(110)
 	await _shoot("vinta_a_meta")

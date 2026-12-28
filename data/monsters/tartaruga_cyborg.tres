@@ -28,6 +28,8 @@
 [ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="a_feast"]
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="n7_rend"]
 [ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="n7_tail"]
+
+[ext_resource type="Resource" path="res://data/moves/metal/whetstone.tres" id="mix_whetstone"]
 [ext_resource type="Resource" path="res://data/passives/pesca_a_strascico.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/provocatore.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/ne_vado_ghiotto.tres" id="passive_3"]
@@ -169,6 +171,12 @@ planned_name = "Tail Sweep"
 stage = 2
 move = ExtResource("n7_tail")
 
+[sub_resource type="Resource" id="row_whetstone"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_whetstone")
+planned_name = "Whetstone"
+level = 5
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -206,7 +214,7 @@ growth_main_a = 0
 growth_main_b = 3
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_5"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_5"), SubResource("row_whetstone"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1")])
 common_moves = ExtResource("common")

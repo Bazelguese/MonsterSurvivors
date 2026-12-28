@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -1062,6 +1062,49 @@ func _with_bench(count: int) -> DuelSetup:
 		bench.append(fighter)
 	setup.reserve = bench
 	return setup
+
+
+# Le mosse a due scheletri: chi entra dopo Hit and Run, chi è affilato, la fiamma che aspetta e il filo teso.
+func _check_mixed() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "due scheletri, %d mostri" % count
+		var setup: DuelSetup = _with_bench(count)
+		var moves: Array[TechniqueData] = []
+		for file: String in ["body/hit_and_run", "metal/whetstone", "fire/pass_the_torch", "lightning/live_wire"]:
+			moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+		for fighter: DuelFighter in setup.fighters:
+			fighter.moves = moves
+		await _open(setup)
+		await _go_near()
+		await _check_rows(who)
+		var both: Array[String] = [setup.reserve[0].monster.name_at(2), setup.reserve[1].monster.name_at(2)]
+		var actor: int = _hud.state.fighter
+		_press(&"pick_2")
+		await _settle()
+		_reads("%s: Hit and Run chiede chi entra" % who, "chi entra?", "name")
+		_check("%s: i due della riserva e Indietro" % who, _hud.state.names == PackedStringArray([both[0], both[1], "Indietro"]), str(_hud.state.names))
+		await _check_order_rows("%s, chi entra" % who)
+		_check_places("%s, chi entra" % who)
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: Esc torna alle sue mosse" % who, _hud.state.fighter == actor and not _hud.state.ordering and _hud.state.names.has("Hit and Run"), str(_hud.state.names))
+		_press(&"pick_3")
+		await _settle()
+		_reads("%s: Whetstone chiede su chi" % who, "su chi?", "name")
+		_press(StringName("pick_%d" % ((actor + 1) % count + 2)))
+		_wait_offer()
+		await _settle()
+		_reads("%s: chi è affilato" % who, "affilato", "squad")
+		_apart("squad", "%s, affilato" % who)
+		_reads("%s: la riserva resta scritta" % who, both[0], "bench")
+		await _go_near()
+		_press(&"pick_4")
+		_wait_offer()
+		await _settle()
+		_reads("%s: la fiamma aspetta un compagno" % who, "la prossima mossa di un compagno", "chips")
+		_check_places("%s, fiamma" % who)
+		_apart("chips", "%s, fiamma" % who)
 
 
 # La riserva sta nello schermo, si legge, e non tocca niente: nemmeno i tasti in basso.
