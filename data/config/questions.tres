@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="piumetea"]
 [ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="voltino"]
 [ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="germolo"]
+[ext_resource type="Resource" path="res://data/monsters/falena.tres" id="lumarva"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_ochre.png" id="c_ochre"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rust.png" id="c_rust"]
 [ext_resource type="Texture2D" path="res://art/tamer/wardrobe/scarf_rose.png" id="c_rose"]
@@ -49,7 +50,7 @@ lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("demonass
 [sub_resource type="Resource" id="q0_2"]
 script = ExtResource("a")
 text = "Aspetto il momento giusto."
-lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("piumetea")])
+lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("piumetea"), ExtResource("lumarva")])
 
 [sub_resource type="Resource" id="q0_3"]
 script = ExtResource("a")
@@ -69,7 +70,7 @@ lines = Array[ExtResource("m")]([ExtResource("voltino"), ExtResource("gocciolo")
 [sub_resource type="Resource" id="q1_1"]
 script = ExtResource("a")
 text = "Arrivare tardi."
-lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("piumetea")])
+lines = Array[ExtResource("m")]([ExtResource("scintillo"), ExtResource("piumetea"), ExtResource("lumarva")])
 
 [sub_resource type="Resource" id="q1_2"]
 script = ExtResource("a")
@@ -104,7 +105,7 @@ lines = Array[ExtResource("m")]([ExtResource("piumetea"), ExtResource("demonasso
 [sub_resource type="Resource" id="q2_3"]
 script = ExtResource("a")
 text = "Al buio."
-lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("germolo")])
+lines = Array[ExtResource("m")]([ExtResource("ciottolo"), ExtResource("germolo"), ExtResource("lumarva")])
 
 [sub_resource type="Resource" id="q2"]
 script = ExtResource("q")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Le impronte delle otto linee (docs/superpowers/plans/2026-12-28-tracce-q2-scegli-il-primo-compagno.md):
+# Le impronte delle linee, quattro per riga (docs/superpowers/plans/2026-12-28-tracce-q2-scegli-il-primo-compagno.md):
 # un quadretto per linea, lungo un passo, con dentro le due zampe (o la bava, le gocce, le piume). Si va
 # verso l'alto e i quadretti si mettono in fila uno dopo l'altro. R = tono (contorno scuro, pieno, chiaro),
 # A = forma: il colore lo mette lo shader. L'ordine è quello di print_lines in data/config/zones_solo.tres.
@@ -145,18 +145,31 @@ def snail():
     return pen
 
 
+# Falena: la larva, due file di piedini fitti che si stringono e si allargano a gobbe, e in mezzo le gocce di cera della candela.
+def moth():
+    pen = Pen()
+    for k in range(8):
+        y = 4 + k * 8; wide = 10.5 + 2.6 * math.sin(math.tau * k / 8)
+        for side in (-1, 1):
+            pen.foot(32 + side * wide, y + side, side); pen.oval(0, 0, 3.0, 2.3, 24)
+    for x, y, r in ((31, 14, 4.4), (35, 45, 3.6), (28, 56, 2.0)):
+        pen.foot(x, y); pen.oval(0, 0, r, r); pen.oval(-r * 0.2, -r * 0.2, r * 0.5, r * 0.45, lit=True)
+    return pen
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
-         ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail)]
+         ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
+         ("falena", moth)]
 
 
 def main():
-    sheet = np.zeros((C * 2, C * 4, 4), np.uint8)
+    sheet = np.zeros((C * math.ceil(len(LINES) / 4), C * 4, 4), np.uint8)
     for k, (_, draw) in enumerate(LINES):
         sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C] = draw().cell()
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

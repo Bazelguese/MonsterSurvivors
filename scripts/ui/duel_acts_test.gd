@@ -833,6 +833,7 @@ func _check_burst() -> void:
 # I colpi disegnati per il duello: in scala col boss e addosso a lui, senza il
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
+const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
 const NO_DAMAGE: Array[String] = ["body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
@@ -879,7 +880,7 @@ func _check_hits() -> void:
 		_check("%s: il boss lo sente" % title, moved > 0.3, "%.2f" % moved)
 		await _pause(0.9)
 		_check("%s: poi il boss torna com'era" % title, boss.knock.length() < 0.01 and absf(boss.bend) < 0.1 and boss.crush.is_equal_approx(Vector2.ONE), "%s %.1f %s" % [boss.knock, boss.bend, boss.crush])
-	_check("i colpi disegnati per il duello sono 91", found == 91, "%d" % found)
+	_check("i colpi disegnati per il duello sono 93", found == 93, "%d" % found)
 	if part[0] != part[1]:
 		return
 	await _check_swarm(moves["corruption/shadow_brood"])
@@ -1331,6 +1332,10 @@ func _open(count: int, move: TechniqueData) -> void:
 	lost.resize(count + 1)
 	lost.fill(5.0)
 	_duel.set("_life_lost", lost)
+	# Doomlight vuole dei presagi: li ha la falena.
+	if move != null and move.fulfils_omens:
+		_duel._lines.hold(_holder, [MOTH.duel_line, 3, 0])
+		_duel._offer()
 	# Fan the Flames fa solo crescere il fuoco che c'è già.
 	if move != null and move.only_grows_burn:
 		_duel._states.apply(TypeData.ElementState.BURN)

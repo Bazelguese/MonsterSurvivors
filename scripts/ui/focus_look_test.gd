@@ -5,7 +5,7 @@ extends Node
 ## --shots=<cartella> (con lo schermo finto).
 
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
-const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "tasso_occhi", "colibri_vortice", "lumaca_felce"]
+static var LINES: PackedStringArray = RosterLines.files()
 const SCREEN: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
 const EXPECTED: int = 37
 

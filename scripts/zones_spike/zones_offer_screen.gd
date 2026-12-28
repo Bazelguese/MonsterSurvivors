@@ -24,6 +24,7 @@ const ACCEPT_DELAY: float = 0.3
 ## I comandi, in fondo a destra: dove finisce l'ultimo, e lo spazio fra uno e l'altro.
 const KEYS_AT: Vector2 = Vector2(1880.0, 978.0)
 const KEYS_GAP: float = 14.0
+const ELEMENT_Y: float = 896.0
 
 @export var chart: TypeChart
 @export var squad_config: SquadConfig
@@ -269,11 +270,13 @@ func _seats(team: Array[MonsterData], places: int) -> Array[ZonesOfferBoard.Seat
 # I comandi in fila, l'ultimo contro il bordo.
 func _place_keys() -> void:
 	var x: float = KEYS_AT.x
-	for key: ChoiceKey in [_back, _reroll, _element, _go]:
+	for key: ChoiceKey in [_back, _reroll, _go]:
 		if key.visible:
 			x -= key.size.x
 			key.position = Vector2(x, KEYS_AT.y)
 			x -= KEYS_GAP
+	# Sulla riga sopra: in fila con gli altri coprirebbe i posti della squadra.
+	_element.position = Vector2(KEYS_AT.x - _element.size.x, ELEMENT_Y)
 
 
 func _signatures(line: MonsterData) -> PackedStringArray:

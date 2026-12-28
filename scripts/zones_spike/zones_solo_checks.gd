@@ -346,7 +346,7 @@ func _print_checks() -> void:
 	_check("partono dai piedi e finiscono poco prima della creatura", ends == 0, str(ends))
 	_check("ognuna ha il disegno della sua linea", drawings.size() == 3 and loose == 0)
 	_check("guardano dove si va, una attaccata all'altra", back == 0 and apart == 0, "%d %d" % [back, apart])
-	_check("c'è un disegno per ogni linea", solo.print_lines.size() == 8 and _draw.config.guardians.all(func(kind: EnemyData) -> bool: return solo.print_lines.has(kind.monster)))
+	_check("c'è un disegno per ogni linea", solo.print_lines.size() == _draw.config.guardians.size() and _draw.config.guardians.all(func(kind: EnemyData) -> bool: return solo.print_lines.has(kind.monster)))
 	_check("si vedono tutte e tre", [0, 1, 2].all(func(k: int) -> bool: return _view.strength(k) == 1.0))
 	var ran: float = _view.clock()
 	_time.sim_speed_changed.emit(0.0)

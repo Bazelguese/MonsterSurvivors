@@ -869,6 +869,9 @@ func _check_class_notes() -> void:
 		await _open(setup)
 		_duel._moves.prepared[1] = move.duel.opening
 		_duel._acted[1] = 1
+		# Doomlight vuole dei presagi: li ha la falena.
+		if move.fulfils_omens:
+			_duel._lines.hold(0, [(load("res://data/monsters/falena.tres") as MonsterData).duel_line, 3, 0])
 		_duel.on_fighter_picked(0)
 		_duel._offer()
 		await _go_near()
@@ -1195,7 +1198,7 @@ func _check_passives() -> void:
 
 func _every_passive() -> Array[PassiveData]:
 	var out: Array[PassiveData] = []
-	for file: String in ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "lumaca_felce", "colibri_vortice", "lemure", "tartaruga_cyborg", "tasso_occhi"]:
+	for file: String in RosterLines.files():
 		out.append_array((load("res://data/monsters/%s.tres" % file) as MonsterData).all_passives())
 	return out
 

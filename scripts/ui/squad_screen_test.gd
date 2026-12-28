@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 86
+const EXPECTED: int = 89
 ## L'ultimo mostro del roster (una linea nuova va in fondo).
 static var LAST: int = (load("res://data/config/roster.tres") as RosterData).monsters.size() - 1
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
@@ -99,6 +99,14 @@ func _loadout() -> void:
 	_check(_page.spots(&"passive") == 2 and _page.spots(&"move") == choices.size() and _select.moves_for(2) == [choices[0], choices[1]], "due passive e le mosse d'inizio, già scelte le prime")
 	await _key(KEY_D)
 	_check(_select.current_monster() == LAST, "D: un altro della squadra")
+	# La falena ha due elementi: J dice quale usa per Assalto e Stuzzica.
+	var moth: MonsterData = _roster.monsters[LAST]
+	var taunt: TechniqueData = moth.start_move_choices().filter(func(move: TechniqueData) -> bool: return move.owner_element)[0]
+	_check(taunt.element_in(moth, 0) == moth.primary_type and _says("Assalto e Stuzzica di %s" % moth.primary_type.display_name) and _page.spots(&"element") == 1, "con due elementi, Assalto e Stuzzica partono dal primo")
+	await _key(KEY_J)
+	_check(taunt.element_in(moth, 0) == moth.secondary_type and taunt.fitted_to(moth, 0).type == moth.secondary_type and _says("Assalto e Stuzzica di %s" % moth.secondary_type.display_name), "J: passano al secondo")
+	await _key(KEY_J)
+	_check(taunt.element_in(moth, 0) == moth.primary_type, "J di nuovo: tornano al primo")
 	await _key(KEY_D)
 	_check(_select.current_monster() == 0, "in giro, fino al primo")
 	var passives: Array[PassiveData] = _roster.monsters[0].passives
