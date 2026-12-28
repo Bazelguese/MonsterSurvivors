@@ -114,7 +114,7 @@ Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle co
 - Arriva anche nella prova da soli e nella notte nel Bosco, che ereditano la brughiera. **La Terra intatta (tasto J) ha ancora la sella di prima.**
 
 ## BD4, come è fatto
-- **Si sale:** il mostro corre dal domatore e negli ultimi attimi diventa luce; intanto i 57 pezzi del ferro si alzano da terra e gli girano attorno (`BardPieces`: è lo stesso ferro, diviso dove i triangoli non si toccano). Saliti, la bestia esce ardente da sotto terra e solleva il domatore, e i pezzi le si chiudono addosso dagli zoccoli in su, la testiera per ultima. Sale dal terreno invece di far saltare lui: niente salti in sella.
+- **Si sale:** il mostro corre dal domatore e negli ultimi attimi diventa luce; intanto i 58 pezzi del ferro si alzano da terra e gli girano attorno (`BardPieces`: è lo stesso ferro, diviso dove i triangoli non si toccano). Saliti, la bestia esce ardente da sotto terra e solleva il domatore, e i pezzi le si chiudono addosso dagli zoccoli in su, la testiera per ultima. Sale dal terreno invece di far saltare lui: niente salti in sella.
 - **Si scende:** il ferro cade con la velocità che aveva, rimbalza e sparisce in poco più di un secondo; la luce corre di fianco, dove il mostro si ricompone.
 - **In corsa** cambia solo chi c'è dentro: vampata, colore e segno nuovi, il ferro resta addosso.
 - **Roccaforte a slancio pieno:** i pezzi volano avanti con l'onda. **KO:** cadono e lui resta steso. **Annullata:** ricadono. **Scene e fine partita:** niente in giro.
