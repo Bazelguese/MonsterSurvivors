@@ -133,11 +133,14 @@ ATLAS = 1024
 DENSITY = 400.
 TILE = (320, 416)
 STRIP = 840
-HOOD_SIDES = 10
-# Nel secondo paio di coordinate: di quanto si sposta un punto a bocca spalancata, o (oltre 100) quanto
-# un punto del cappuccio va verso la stoffa da cui esce.
-TO_CLOTH = 100.
-MOST_NEAR, MOST_FAR = 230, 84
+# Nel secondo paio di coordinate: di quanto si sposta un punto a bocca spalancata; 100 = la mano, ferma con la
+# maschera; da 200 a 201 = il braccio, dal polso alla spalla (lo piega lo shader), e poi da che parte sta.
+HAND, ARM = 100., 200.
+MOST_NEAR, MOST_FAR = 560, 84
+# Il polso, dietro la maschera (come arm_wrist in ChoirModelConfig), e da che parte la prende ogni volto: di
+# lato (1 a destra, -1 a sinistra) o da sopra la fronte.
+WRIST = (.05, -.17, -.20)
+GRIPS = [(1, "side"), (-1, "side"), (1, "side"), (-1, "side"), (1, "top"), (-1, "side")]
 
 
 def tile_uv(k, x, y):
@@ -174,7 +177,7 @@ def half_points(f, fine):
     return pts, [eye, mouth]
 
 
-def mesh_of(k, fine, hood):
+def mesh_of(k, fine, hands):
     """La maschera k: punti, coordinate del tessuto, spostamenti, triangoli (coi piani separati, a tinta netta)."""
     f = FACES[k][1]
     pts, holes = half_points(f, fine)
@@ -229,38 +232,92 @@ def mesh_of(k, fine, hood):
             back = shown(floor, lambda t: np.array([0, 0, 1.]))
             uv = dark if not is_eye else np.stack([(96 + (deep[:, 0] * s - c[0]) * s * 330) / ATLAS, (STRIP + 32 - (deep[:, 1] - c[1]) * 330) / ATLAS], 1)
             add(deep, uv, move, back)
-    if hood:
-        turn = np.pi / 2 - 2 * np.pi * np.arange(HOOD_SIDES) / HOOD_SIDES
-        rng = np.random.default_rng(40 + k)
-        side = lambda grow: np.array([(np.sign(np.cos(a)) * min(abs(np.cos(a)) * .40, float(width(np.clip(np.sin(a) * .5, -.5, .5))) * 1.0) * grow, np.sin(a) * .5 * grow) for a in turn])
-        loose = 1 + .10 * (rng.random(HOOD_SIDES) - .3); loose[0] += .10
-        inner = np.c_[side(.93), np.full(HOOD_SIDES, -.10)]
-        under = np.where(np.sin(turn) < -.5, .92, 1.)[:, None]
-        lip = np.c_[side(1.) * (1.09 * loose)[:, None] * under, .075 + .05 * rng.random(HOOD_SIDES)]
-        lip[0, 2] += .06
-        far = np.c_[side(.62), np.zeros(HOOD_SIDES)]
-        ring3 = np.concatenate([inner, lip, far]); H = HOOD_SIDES
-        u = np.arange(H) / H
-        uv = np.concatenate([np.stack([(160 + u * 800) / ATLAS, np.full(H, (STRIP + d) / ATLAS)], 1) for d in (6, 60, 168)])
-        move = np.zeros((3 * H, 2)); move[:, 0] = TO_CLOTH; move[2 * H:, 0] += 1
-        t = []
-        for a in range(H):
-            b = (a + 1) % H
-            t += [(a, H + b, b), (a, H + a, H + b), (H + a, 2 * H + b, H + b), (H + a, 2 * H + a, 2 * H + b)]
-        # La cucitura del giro cade su un lato solo: lì il tessuto si ripete, non si stira.
-        uv2 = uv.copy(); add(ring3, uv2, move, [x for i, x in enumerate(t) if i < 4 * (H - 1)])
-        end = ring3.copy(); euv = uv.copy(); euv[::H, 0] = (160 + 800) / ATLAS; add(end, euv, move, t[4 * (H - 1):])
+    if hands:
+        for v, uv, move, tris in held(k):
+            add(v, uv, move, tris)
     V, T, M, F = np.concatenate(V), np.concatenate(T), np.concatenate(M), np.concatenate(F)
     # Piani netti, ma non del tutto: la luce sta a metà fra il piano e la curva.
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-    good = np.linalg.norm(n, axis=1) > 1e-9; F, n = F[good], n[good]
+    good = (np.linalg.norm(n, axis=1) > 1e-9) | (M[F][:, :, 0].min(1) >= ARM - 1); F, n = F[good], n[good]
     key = np.unique(np.round(V, 4), axis=0, return_inverse=True)[1].reshape(-1)
     soft = np.zeros((key.max() + 1, 3))
     for c in range(3):
         np.add.at(soft, key[F[:, c]], n)
-    flat = n / np.linalg.norm(n, axis=1, keepdims=True); soft /= np.maximum(np.linalg.norm(soft, axis=1, keepdims=True), 1e-9)
-    N = flat[:, None] * .42 + soft[key[F]] * .58; N /= np.linalg.norm(N, axis=2, keepdims=True)
+    flat = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); soft /= np.maximum(np.linalg.norm(soft, axis=1, keepdims=True), 1e-9)
+    limb = np.where(M[F][:, :, 0].min(1) >= HAND - 1, .12, .42)[:, None, None]      # la pelle delle mani è tonda, i volti a piani
+    N = flat[:, None] * limb + soft[key[F]] * (1 - limb); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    bent = M[F][:, :, 0] >= ARM - 1; N[bent] = V[F][bent] / np.linalg.norm(V[F][bent], axis=1, keepdims=True)
     return V[F].reshape(-1, 3), N.reshape(-1, 3), T[F].reshape(-1, 2), M[F].reshape(-1, 2)
+
+
+# --- La mano e il braccio ----------------------------------------------------------------------------
+def skin_uv(h, n):
+    """Un giro di pelle: h = 0 le dita, 1 la spalla. Il disegno va e torna, così non c'è cucitura."""
+    return np.array([((8 + 40 * abs(w / n - .5) * 2) / ATLAS, (STRIP + 70 + 110 * h) / ATLAS) for w in range(n)])
+
+
+def tube(points, radii, heights, n, flat=1.):
+    """Un tubo a n lati lungo i punti, chiuso in punta. flat = quanto è schiacciato."""
+    P = np.array(points, float); V, T, F = [], [], []
+    side = None
+    for q in range(len(P)):
+        d = P[min(q + 1, len(P) - 1)] - P[max(q - 1, 0)]; d /= np.linalg.norm(d)
+        if side is None:
+            side = np.cross(d, [0, 0, 1.] if abs(d[2]) < .8 else [0, 1., 0])
+        side = side - d * (side @ d); side /= np.linalg.norm(side); up = np.cross(d, side)
+        a = 2 * np.pi * (np.arange(n) + .5) / n
+        V.append(P[q] + (np.outer(np.cos(a), side) + np.outer(np.sin(a), up) * flat) * radii[q]); T.append(skin_uv(heights[q], n))
+    for q in range(len(P) - 1):
+        for a in range(n):
+            b = (a + 1) % n; F += [(q * n + a, q * n + b, q * n + n + b), (q * n + a, q * n + n + b, q * n + n + a)]
+    F += [(0, a + 1, a) for a in range(1, n - 1)]
+    return np.concatenate(V), np.concatenate(T), np.array(F)
+
+
+def edge_at(how, s):
+    """Un punto del contorno, e da lì il verso verso l'interno: di lato s è l'altezza, da sopra è la distanza dal centro."""
+    if how != "top":
+        return np.array([float(width(s)), s]), np.array([-1., .10])
+    y = np.linspace(.2, .5, 400); y = y[width(y) >= abs(s) + 1e-4].max()
+    return np.array([s, y]), np.array([-s * .8, -1.])
+
+
+def held(k):
+    """La mano che regge il volto k da dietro, le dita girate sul bordo, e il braccio (diritto: lo piega lo shader)."""
+    turn, how = GRIPS[k]; f = FACES[k][1]; out = []; rng = np.random.default_rng(70 + k)
+    still = lambda v: np.tile([HAND, 0.], (len(v), 1))
+    palm = np.array([.02, -.03, -.135]); wrist = np.array(WRIST)
+    # Ogni dito: dove passa il bordo, quanto arriva sulla faccia, quanto è grosso, dove nasce sul palmo.
+    if how == "side":
+        fingers = [("side", .105, .085, .035, (.13, .085)), ("side", .018, .145, .037, (.14, .025)), ("side", -.070, .150, .036, (.135, -.035)), ("side", -.150, .110, .031, (.115, -.090)), ("thumb", -.105, .120, .043, (-.09, -.07))]
+    else:
+        fingers = [("top", -.120, .120, .034, (-.075, .10)), ("top", -.036, .165, .037, (-.02, .115)), ("top", .052, .170, .036, (.04, .11)), ("top", .134, .125, .032, (.09, .085)), ("thumb", .150, .075, .042, (-.10, .0))]
+    for how_, s, reach, r, root in fingers:
+        e, d = edge_at(how_, s + rng.uniform(-.006, .006)); reach *= rng.uniform(.93, 1.07)
+        if how_ == "thumb":
+            e = e * [-1, 1]; d = np.array([1., .32])
+        d = d / np.linalg.norm(d); tip = e + d * reach; joint = e + d * reach * .42
+        front = lambda q, up: np.array([q[0], q[1], float(relief(np.array(q[0]), np.array(q[1]), f)) + up])
+        bow = max(front(joint, 0)[2], (front(tip, 0)[2] + .02) * .55)      # la nocca sta più alta della pelle: il dito fa arco
+        pts = [front(tip, r * .45), np.r_[joint, bow + r * 1.5], np.r_[e - d * r * .9, .070], np.r_[e - d * r * 2.0, .012], np.r_[e - d * r * 1.75, -.070], [root[0], root[1], -.135]]
+        v, uv, tri = tube(pts, [r * .52, r * .98, r * 1.04, r * 1.12, r * 1.05, r * 1.10], [0, .11, .18, .23, .28, .36], 5)
+        out.append((v * [turn, 1, 1], uv, still(v), tri if turn > 0 else tri[:, ::-1]))
+    # Il palmo: un ventaglio schiacciato dalle nocche al polso.
+    v, uv, tri = tube([[.035, .10, -.128], palm + [0, .02, 0], palm + [.01, -.08, -.02], wrist + [0, -.02, 0]], [.085, .135, .100, .062], [.34, .40, .46, .52], 5, .36)
+    out.append((v * [turn, 1, 1], uv, still(v), tri if turn > 0 else tri[:, ::-1]))
+    # Il braccio: per ogni giro solo di quanto sta fuori dall'osso; dove sta l'osso lo sa lo shader.
+    along = [(0., .058), (.26, .088), (.46, .066), (.53, .078), (.76, .092), (1., .105)]
+    for rings, cloth in ((along, False), ([(.70, .125), (.80, .165), (1., .27)], True)):      # e l'orlo dello strappo da cui esce
+        n = 6 if cloth else 5
+        a = 2 * np.pi * np.arange(n) / n; V, T, M, F = [], [], [], []
+        for q, (h, r) in enumerate(rings):
+            rough = r * (1 + (.22 * (rng.random(n) - .5) if cloth else 0)); V.append(np.c_[np.cos(a) * rough, np.sin(a) * rough, np.zeros(n)])
+            T.append(np.stack([(200 + 700 * np.abs(np.arange(n) / n - .5) * 2) / ATLAS, np.full(n, (STRIP + 20 + 60 * q) / ATLAS)], 1) if cloth else skin_uv(.50 + .5 * h, n)); M.append(np.c_[ARM + h + (rng.uniform(-.03, .03, n) if cloth and q == 0 else np.zeros(n)), np.full(n, float(turn))])
+        for q in range(len(rings) - 1):
+            for x in range(n):
+                y = (x + 1) % n; F += [(q * n + x, q * n + y, q * n + n + y), (q * n + x, q * n + n + y, q * n + n + x)]
+        out.append((np.concatenate(V), np.concatenate(T), np.concatenate(M), np.array(F)))
+    return out
 
 
 # --- Il tessuto --------------------------------------------------------------------------------------
@@ -347,6 +404,13 @@ def paint_atlas():
     for k in range(len(FACES)):
         r, c = k // 3 * TILE[1], k % 3 * TILE[0]; out[r:r + TILE[1], c:c + TILE[0]] = paint_tile(k)
     rows, cols = np.mgrid[0:64, 0:64]; d = np.hypot(rows - 31.5, cols - 31.5); eye = out[STRIP:STRIP + 64, 64:128]; eye[d < 8.2] = (*RED, GLOW); eye[(d >= 8.2) & (d < 11)] = (70, 8, 8, 255)
+    rows, cols = np.mgrid[0:120, 0:160]; q = np.stack([cols.ravel(), rows.ravel(), rows.ravel() * 0], 1) / 1.
+    M = lambda s, seed: noise(q * np.array(s), seed).reshape(rows.shape)      # pelle livida: tendini per il lungo, nocche, unghie scure, sporca verso la spalla
+    value = .62 + .14 * (M((.12, .09, 1), 6) - .5) + .10 * (M((.35, .30, 1), 7) - .5) - .62 * ease(66, 119, rows)
+    value += .12 * np.exp(-((rows - 14) / 2.5) ** 2) + .16 * np.exp(-((rows - 25) / 3.) ** 2) - .16 * np.exp(-((rows - 19) / 2.) ** 2)      # le nocche prendono luce
+    tones = np.array(hexes("0a080a 231d22 443a40 6c5f63 958783 b5a89e"), float); at = np.clip(value, 0, .999) * (len(tones) - 1)      # sfumata: su dita così piccole i toni netti fanno scalini
+    skin = tones[at.astype(int)] + (tones[at.astype(int) + 1] - tones[at.astype(int)]) * (at % 1)[..., None]; skin[rows < 9.5] *= (.42, .30, .32)
+    out[STRIP + 64:STRIP + 184, :160, :3] = skin
     rows, cols = np.mgrid[0:184, 0:864]; q = np.stack([cols.ravel(), rows.ravel(), rows.ravel() * 0], 1) / 1.
     N = lambda s, seed: noise(q * np.array(s), seed).reshape(rows.shape)
     folds = np.abs(np.sin(cols * .058 + 2.4 * N((.02, .012, 1), 3))) ; value = .30 + .42 * folds * ease(0, 40, rows) + .22 * (N((.30, .05, 1), 5) - .5) + .10 * (N((.5, .5, 1), 6) - .5) - .30 * ease(90, 184, rows) - .18 * ease(26, 0, rows)
@@ -388,7 +452,7 @@ def write(path, meshes, png):
 
 
 def make_faces():
-    """Le maschere: near_0..5 sul corpo, coi buchi veri; far_0..5 nel volto grande, più povere e senza cappuccio."""
+    """Le maschere: near_0..5 sul corpo, coi buchi veri e la mano che le regge; far_0..5 nel volto grande, più povere e senza mano."""
     return {"%s_%d" % (name, k): mesh_of(k, fine, fine) for name, fine in (("near", True), ("far", False)) for k in range(len(FACES))}
 
 

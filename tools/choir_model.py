@@ -5,8 +5,8 @@
   python3 tools/choir_model.py --preview <cartella> due foto veloci, senza Godot
 
 Due cose: la stoffa, un tubo dritto con le ossa in fila (BONES), e sei maschere (choir_faces.py), calchi
-dello stesso volto con sei espressioni, che il gioco ripete quante volte vuole: ognuna col suo cappuccio,
-che lo shader tira fino alla stoffa da cui esce. Come si dispongono e come si muovono lo decide
+dello stesso volto con sei espressioni, che il gioco ripete quante volte vuole: ognuna con la mano che
+la regge da dietro e il braccio, che lo shader piega fino alla stoffa da cui esce. Come si dispongono e come si muovono lo decide
 ChoirModel, coi numeri di data/config/choir_model.tres.
 Misure a grandezza 1: nel gioco si moltiplicano.
 """
@@ -28,9 +28,11 @@ INK = hexes("020204 07080c 0e1118 191f2a 2a3442 465667")
 # La stoffa: quante ossa, quanto è lunga, quanto è grossa lungo la strada (parte, raggio).
 BONES = 30
 LENGTH = 9.0
-GIRTH = ([0, .10, .5, .8, .95, 1], [.04, .24, .34, .32, .25, .10])
-RINGS, SIDES, RAGS = 40, 10, 110
-MAX_SHEATH = 1500
+GIRTH = ([0, .10, .3, .55, .8, .93, 1], [.05, .30, .50, .52, .42, .34, .10])
+RINGS, SIDES, RAGS = 46, 14, 46
+# Le pieghe: quante attorno al corpo, quanto si avvitano lungo la strada, quanto sono profonde.
+FOLDS, TWIST, DEPTH = 4, 1.15, .13
+MAX_SHEATH = 1600
 
 
 def base_of(t):
@@ -43,6 +45,12 @@ def girth(s):
     return np.interp(s, *GIRTH)
 
 
+def fold(x, y, z):
+    """Quanto è in cima (1) o in fondo (0) a una piega un punto del corpo: la stessa per la forma e per il colore."""
+    a = np.arctan2(y, x) + TWIST * z + .5 * np.sin(z * 1.7)
+    return (.5 + .5 * np.sin(a * FOLDS)) * .7 + .3 * (.5 + .5 * np.sin(a * 2 + z * 2.3))
+
+
 def pull(point):
     """Quali ossa tirano questo punto: le due più vicine."""
     x = np.clip(point[2] / LENGTH * (BONES - 1), 0, BONES - 1)
@@ -50,25 +58,23 @@ def pull(point):
     return {"b%02d" % i: 1 - (x - i) + 1e-6, "b%02d" % (i + 1): x - i + 1e-6}
 
 
-def paint_cloth(dark, folds):
-    """Stoffa girata attorno al corpo: pieghe lunghe che si avvitano, trama, e un telo cucito all'altro."""
+def paint_cloth(dark, seams):
+    """Stoffa pesante che si avvita: scura in fondo alle pieghe, la trama, e i teli cuciti a punti larghi."""
     def f(t):
         x, y, z = t["p"].T
-        turn = np.arctan2(y, x) - z * 1.1
-        q = np.stack([np.cos(turn) * 1.6, np.sin(turn) * 1.6, z * .8], 1)
-        bend = noise(q + 5, 5) * 5
-        fold = np.abs(np.sin(turn * folds + bend)) ** .8
-        value = base_of(t) * .42 - dark + .50 * fold - .10 + .16 * (noise(t["p"] * np.array([30, 30, 9]), 8) - .5)
-        apart = np.abs((z + .16 * np.sin(np.arctan2(y, x) * 2)) % 1.3 - .65)
-        if folds > 3:
-            value = np.where(apart < .010, .02, value)
-            value = np.where((apart < .045) & (np.sin(np.arctan2(y, x) * 26) > .80), .92, value)
-        return ramp(INK, value, t["rows"], t["cols"], .4)
+        q = np.stack([np.cos(np.arctan2(y, x) + TWIST * z) * 2, np.sin(np.arctan2(y, x) + TWIST * z) * 2, z * .7], 1)
+        small = np.abs(np.sin(np.arctan2(y, x) * 7 + TWIST * 7 * z + 4 * noise(q + 5, 5))) ** .7
+        value = base_of(t) * .45 - dark + .40 * fold(x, y, z) + .30 * small - .24 + .05 * (noise(t["p"] * np.array([26, 26, 9]), 8) - .5) + .08 * (noise(t["p"] * 70, 9) - .5)
+        if seams:
+            a = np.arctan2(y, x); apart = np.abs((z + .12 * np.sin(a * 2 + 1)) % 1.7 - .85)
+            value = value - .16 * np.exp(-(apart / .016) ** 2) + .08 * np.exp(-((apart - .05) / .02) ** 2)
+            value = np.where((apart < .036) & (np.sin(a * 30) > .72), .66, value)
+        return ramp(INK, value, t["rows"], t["cols"], .7)
     return f
 
 
 def make_sheath():
-    m = Model([("b%02d" % i, None, (0, 0, LENGTH * i / (BONES - 1))) for i in range(BONES)], 125., 1300)
+    m = Model([("b%02d" % i, None, (0, 0, LENGTH * i / (BONES - 1))) for i in range(BONES)], 150., 2048)
     m.reach = 4.8
     rng = np.random.default_rng(3)
 
@@ -79,7 +85,7 @@ def make_sheath():
     rows = []
     for s in np.linspace(0, 1, RINGS):
         turn = 2 * np.pi * np.arange(SIDES) / SIDES
-        r = girth(s) * (1 + .10 * (rng.random(SIDES) - .5) * 2)
+        r = girth(s) * (1 + DEPTH * 2 * (fold(np.cos(turn), np.sin(turn), s * LENGTH) - .5) + .05 * (rng.random(SIDES) - .5))
         rows.append(np.stack([np.cos(turn) * r, np.sin(turn) * r, np.full(SIDES, s * LENGTH)], 1))
     sheet("sheath", rows, closed=True)
     # Gli stracci: strisce sottili che pendono verso la coda. Lo shader le mostra da tutte e due le parti.
@@ -95,7 +101,7 @@ def make_sheath():
         middle, tip = root + out * .03 + fall * long * .5, root + fall * long
         sheet("rag", [[root - side, root + side], [middle - side * .9, middle + side * .9], [tip - side * .12, tip + side * .12]], settled=True)
     m.finish()
-    return m, dict(sheath=paint_cloth(.02, 5), rag=paint_cloth(.06, 3)), []
+    return m, dict(sheath=paint_cloth(.0, True), rag=paint_cloth(.05, False)), []
 
 
 # --- Il forno -------------------------------------------------------------------------------------

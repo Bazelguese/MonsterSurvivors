@@ -12,8 +12,8 @@ const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/choir_model.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
-const MOST_MASK: int = 230
-const MOST_BODY: int = 9500
+const MOST_MASK: int = 560
+const MOST_BODY: int = 20000
 const MOST_FACE: int = 15000
 const MOST_MILLISECONDS: float = 4.0
 ## Due maschere possono sfiorarsi per così tanti secondi mentre si scambiano di posto, e in così poche volte su 12 viste.
@@ -36,6 +36,9 @@ const RIDDLES: Array[Color] = [Color(0.35, 0.85, 1.0), Color(0.45, 1.0, 0.35), C
 ## Foto: nome, volto grande, vista, espressione, chi guardano (-1 = la telecamera), bocche, enigma.
 const SHOTS: Array[Array] = [
 	["corpo_lontano", false, Vector4(19.0, 4.0, -44.0, 4.2), 0, -1, 0.0, -1],
+	["corpo_intero", false, Vector4(15.0, 2.0, -44.0, 4.4), 0, -1, 0.0, -1],
+	["corpo_mani", false, Vector4(4.5, 2.0, -36.0, 7.0), 0, -1, 0.0, -1],
+	["corpo_fianco", false, Vector4(15.0, 4.0, 20.0, 4.4), 0, 0, 0.0, -1],
 	["corpo_vicino", false, Vector4(6.5, 0.0, -48.0, 7.0), 0, -1, 0.0, -1],
 	["corpo_spire", false, Vector4(9.0, 12.0, -48.0, 2.0), 0, -1, 0.0, -1],
 	["corpo_lato", false, Vector4(19.0, 4.0, 46.0, 4.2), 0, -1, 0.0, -1],
@@ -68,6 +71,7 @@ var _checks: int = 0
 var _wrong: int = 0
 var _faces: Dictionary[Mesh, PackedVector3Array] = {}
 var _rims: Dictionary[Mesh, PackedVector3Array] = {}
+var _hands: Dictionary[Mesh, PackedVector3Array] = {}
 var _errors: ScriptErrors = ScriptErrors.new()
 
 
@@ -268,6 +272,9 @@ func _tour(part: String) -> void:
 		_help.text = "Guardano un mostro. Una arriva dopo"
 		_on = 0
 		await _fly(Vector4(18.0, 5.0, 14.0, 4.2), 2.8)
+		_help.text = "Ogni faccia è retta da una mano. Di chi sia non si vede"
+		await _fly(Vector4(9.0, 4.0, 16.0, 5.6), 2.4)
+		await _fly(Vector4(8.0, 3.0, 30.0, 5.0), 3.2)
 		_help.text = "Guardano il domatore"
 		_on = _monsters()
 		await _fly(Vector4(18.0, 5.0, 14.0, 4.2), 2.4)
@@ -467,8 +474,11 @@ func _check_touching() -> void:
 		var pierced: Dictionary[Vector2i, int] = {}
 		var brushed: int = 0
 		var inside: Dictionary[int, float] = {}
+		var crossed: Dictionary[Vector2i, int] = {}
 		var lowest: float = INF
-		_view = FACE if face else WIDE
+		# Da dove si comincia a girargli attorno: --from=giro,inclinazione per provarne altri.
+		var from: PackedFloat64Array = _option("--from=").split_floats(",", false)
+		_view = (FACE if face else WIDE) + (Vector4(0.0, from[1], from[0], 0.0) if from.size() == 2 else Vector4.ZERO)
 		_look()
 		_choir.set_form(ChoirModel.Form.FACE if face else ChoirModel.Form.BODY)
 		_choir.reset()
@@ -479,11 +489,23 @@ func _check_touching() -> void:
 			_steps(2.5)
 			var now: Dictionary[Vector2i, int] = {}
 			_touching(now)
-			if not now.is_empty():
+			var arms: Dictionary[Vector2i, int] = {}
+			if not face:
+				_arms_through(arms)
+				_hands_through(arms)
+			if not now.is_empty() or not arms.is_empty():
 				# Due che si scambiano di posto si sfiorano: conta chi, un attimo dopo, è ancora dentro.
 				_steps(PASSING)
 				var after: Dictionary[Vector2i, int] = {}
 				_touching(after)
+				# Lo stesso per un braccio che sta girando attorno a una faccia.
+				var still: Dictionary[Vector2i, int] = {}
+				if not face:
+					_arms_through(still)
+					_hands_through(still)
+				for pair: Vector2i in arms:
+					if still.has(pair):
+						crossed[pair] = crossed.get(pair, 0) + 1
 				for pair: Vector2i in now:
 					if after.has(pair):
 						pierced[pair] = pierced.get(pair, 0) + 1
@@ -508,11 +530,13 @@ func _check_touching() -> void:
 				print("stoffa ", i, " ", inside[i], " ", _choir._offs[i])
 		_expect(pierced.is_empty(), "%s: nessuna maschera resta dentro un'altra (%d coppie: %s; %d si sfiorano passando)" % [name, pierced.size(), str(pierced).left(300), brushed])
 		_expect(brushed <= MOST_BRUSHED, "%s: di passaggio si sfiorano al massimo in %d" % [name, MOST_BRUSHED])
+		if not face:
+			_expect(crossed.is_empty(), "%s: nessun braccio e nessuna mano entrano in un'altra faccia (%d: %s)" % [name, crossed.size(), str(crossed).left(300)])
 		_expect(inside.is_empty(), "%s: nessuna entra nella stoffa (%s)" % [name, str(inside).left(300)])
 		_expect(lowest > 0.0, "%s: nessuna va sotto terra (la più bassa a %.2f)" % [name, lowest])
 
 
-# La faccia di una maschera, senza cappuccio: i suoi triangoli (tre punti l'uno) e il contorno, in ordine.
+# La faccia di una maschera, senza mano e braccio: i suoi triangoli (tre punti l'uno) e il contorno, in ordine.
 func _face_of(i: int) -> PackedVector3Array:
 	var mesh: Mesh = _choir.mask_mesh(i)
 	if not _faces.has(mesh):
@@ -521,8 +545,9 @@ func _face_of(i: int) -> PackedVector3Array:
 		var moves: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 		var face: PackedVector3Array = PackedVector3Array()
 		var rim: Array[Vector3] = []
+		_hands[mesh] = _hand_edges(points, moves, arrays[Mesh.ARRAY_INDEX])
 		for at: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
-			if moves[at].x > ChoirModel.CLOTH_FROM:
+			if moves[at].x > ChoirModel.LIMB_FROM:
 				continue
 			face.append(points[at])
 			if absf(points[at].z) < 0.002 and not rim.any(func(q: Vector3) -> bool: return q.distance_to(points[at]) < 0.001):
@@ -533,9 +558,75 @@ func _face_of(i: int) -> PackedVector3Array:
 	return _faces[mesh]
 
 
+# I lati dei triangoli della mano di una maschera (due punti l'uno), ognuno una volta sola.
+func _hand_edges(points: PackedVector3Array, moves: PackedVector2Array, order: PackedInt32Array) -> PackedVector3Array:
+	var edges: PackedVector3Array = PackedVector3Array()
+	var seen: Dictionary[Vector3, bool] = {}
+	for at: int in range(0, order.size(), 3):
+		if absf(moves[order[at]].x - 100.0) > 0.5:
+			continue
+		for side: int in 3:
+			var a: Vector3 = points[order[at + side]]
+			var b: Vector3 = points[order[at + (side + 1) % 3]]
+			var middle: Vector3 = ((a + b) * 0.5).snapped(Vector3.ONE * 0.0005)
+			if not seen.has(middle):
+				seen[middle] = true
+				edges.append(a)
+				edges.append(b)
+	return edges
+
+
+# Le mani che entrano nella faccia di un'altra maschera.
+func _hands_through(crossed: Dictionary[Vector2i, int]) -> void:
+	for i: int in _choir.masks_shown():
+		_face_of(i)
+		var hand: PackedVector3Array = _hands[_choir.mask_mesh(i)]
+		for j: int in _choir.masks_shown():
+			var mine: Transform3D = _choir.mask_place(i)
+			var other: Transform3D = _choir.mask_place(j)
+			if i == j or mine.origin.distance_to(other.origin) > 1.2 * mine.basis.x.length():
+				continue
+			var into: Transform3D = other.affine_inverse() * mine
+			var face: PackedVector3Array = _face_of(j)
+			var hit: bool = false
+			for k: int in range(0, hand.size(), 2):
+				var a: Vector3 = into * hand[k]
+				var b: Vector3 = into * hand[k + 1]
+				if maxf(a.z, b.z) < 0.0 or minf(a.z, b.z) > 0.42 or minf(absf(a.x), absf(b.x)) > 0.4 or minf(absf(a.y), absf(b.y)) > 0.52:
+					continue
+				for q: int in range(0, face.size(), 3):
+					if Geometry3D.segment_intersects_triangle(a, b, face[q], face[q + 1], face[q + 2]) != null:
+						hit = true
+						break
+				if hit:
+					break
+			if hit:
+				crossed[Vector2i(i, j)] = crossed.get(Vector2i(i, j), 0) + 1
+
+
 func _rim_of(i: int) -> PackedVector3Array:
 	_face_of(i)
 	return _rims[_choir.mask_mesh(i)]
+
+
+# Le braccia che passano dentro la faccia di un'altra maschera.
+func _arms_through(crossed: Dictionary[Vector2i, int]) -> void:
+	for i: int in _choir.masks_shown():
+		var arm: PackedVector3Array = _choir.arm_of(i)
+		for j: int in _choir.masks_shown():
+			if i == j:
+				continue
+			var into: Transform3D = _choir.mask_place(j).affine_inverse()
+			var face: PackedVector3Array = _face_of(j)
+			for bone: int in 2:
+				var a: Vector3 = into * arm[bone]
+				var b: Vector3 = into * arm[bone + 1]
+				if Geometry3D.get_closest_point_to_segment(Vector3(0.0, 0.0, 0.15), a, b).distance_to(Vector3(0.0, 0.0, 0.15)) > 0.7:
+					continue
+				for t: int in range(0, face.size(), 3):
+					if Geometry3D.segment_intersects_triangle(a, b, face[t], face[t + 1], face[t + 2]) != null:
+						crossed[Vector2i(i, j)] = crossed.get(Vector2i(i, j), 0) + 1
+						break
 
 
 func _touching(pierced: Dictionary[Vector2i, int]) -> void:

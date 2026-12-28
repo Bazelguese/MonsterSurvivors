@@ -6195,3 +6195,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
 
 - Il Coro, giudizio di Davide: le facce "molto belle", ma il tessuto che esce attorno alle maschere no, e il corpo non lo convince. Preparate tre bozze di corpo con le stesse facce (serpente più grosso, braccia che le reggono, manto in piedi): aspettano la sua scelta. Il gioco non è cambiato.
+
+## 2026-12-28 — Il Coro: le braccia e il corpo grosso
+
+- Deciso da Davide fra le tre bozze: "Le braccia, ma col corpo grosso del serpente".
+- Fatto: via il tessuto attorno alle maschere; ogni faccia è retta da una mano (dita e pollice sul bordo) con braccio e gomito che escono da uno strappo; corpo più grosso, con pieghe modellate e cuciture; maschere cave dietro. Le facce sul davanti e il volto grande non sono cambiati.
+- I gomiti si spostano da soli per non attraversare le altre facce. Prova nuova: braccia e dita contro tutte le facce. Dal solito punto di vista dava zero, da altri tre no (1-3 braccia per giro): sistemato distanziando le maschere e cambiando i loro posti; ora zero da tutti e quattro i punti, per ognuno dei tre bersagli.
+- Peso: circa 18.700 triangoli col corpo (31 maschere), 15.000 col volto; conti 1,6 e 0,5 millesimi di secondo a fotogramma in questa macchina. Fps sul PC di Davide mai misurati.
+- Aperto: il suo giudizio sul corpo; poi C2, i movimenti.

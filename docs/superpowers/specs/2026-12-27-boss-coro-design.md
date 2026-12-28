@@ -1,6 +1,6 @@
 # Il Coro, boss in 3D: progetto
 
-**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezione "Il corpo rifatto") e aspetta il suo giudizio. C2 non parte prima.
+**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezioni "Il corpo rifatto" e "Le braccia") e aspetta il suo giudizio. C2 non parte prima.
 
 **Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
 
@@ -69,11 +69,18 @@ Numeri, elementi e ritmo sono quelli di oggi.
 ## Il corpo rifatto (2026-12-28)
 Le prime maschere erano una forma sola, liscia e bianca: da vicino sembravano uova, e alcune galleggiavano. Cosa è cambiato, tutto proposta di Claude:
 - **Sei calchi dello stesso volto umano**, con sei espressioni: calmo, piange, canta, ride, vecchio, rotto. Occhi e bocca sono buchi veri, col rosso in fondo; la bocca si apre muovendo labbra e mandibola.
-- **Ognuna ha un cappuccio** che nasce dalla stoffa del corpo: nessuna sembra staccata.
+- ~~Ognuna ha un cappuccio che nasce dalla stoffa del corpo.~~ Tolto lo stesso giorno: a Davide non piaceva. Al suo posto ci sono le braccia (sotto).
 - **Il volto di metà vita è la loro stessa faccia, enorme.** Le maschere stanno sul rilievo di fronte, naso e zigomi, in luce o in ombra, dentro un cappuccio unico. Cambia espressione voltandone alcune e **spostandone** altre: gli angoli della bocca salgono, la mandibola scende.
-- **Peso:** più del doppio di prima col corpo, sopra il tetto di 5.000 che ci eravamo dati. I conti a fotogramma restano sotto 2 millesimi di secondo qui; gli fps vanno visti sul PC di Davide. Se pesa, le maschere lontane possono usare la forma povera del volto (80 triangoli invece di 224).
+- **Peso (con le braccia: 31 maschere e circa 18.700 triangoli col corpo, 161 e 15.000 col volto):** molto più di prima, sopra il tetto di 5.000 che ci eravamo dati. I conti a fotogramma restano sotto 2 millesimi di secondo qui; gli fps vanno visti sul PC di Davide. Se pesa, le maschere lontane possono usare la forma povera del volto (80 triangoli invece di 556, senza mano).
 
-**Giudizio di Davide, 2026-12-28:** le facce "sono molto belle"; il tessuto che esce fuori dalle maschere non gli piace, e il corpo ancora non lo convince. Tre bozze da scegliere (`docs/bozze/coro/tre_corpi.jpg`): A il serpente più grosso, con le facce come teste avvolte; B le braccia che reggono ogni faccia da dentro la stoffa (consigliata da Claude); C una figura in piedi coperta di facce.
+**Giudizio di Davide, 2026-12-28:** le facce "sono molto belle"; il tessuto che esce fuori dalle maschere non gli piace, e il corpo ancora non lo convince. Tre bozze da scegliere (`docs/bozze/coro/tre_corpi.jpg`): A il serpente più grosso, con le facce come teste avvolte; B le braccia che reggono ogni faccia da dentro la stoffa (consigliata da Claude); C una figura in piedi coperta di facce. **Ha scelto: "Le braccia, ma col corpo grosso del serpente".**
+
+## Le braccia (2026-12-28)
+- **Ogni faccia è retta da una mano** pallida, dalle unghie scure: quattro dita e il pollice girano sul bordo e poggiano sulla pelle. Il braccio, col suo gomito, esce da uno strappo della stoffa. Di chi siano quelle braccia non si vede mai. Due facce hanno la mano a destra, tre a sinistra, il vecchio da sopra la fronte (proposta di Claude, come tutto quello che segue).
+- **Il corpo è quello della bozza A:** più grosso, con le pieghe modellate che si avvitano e i teli cuciti.
+- **I gomiti si spostano da soli** per non passare in mezzo a un'altra faccia, piano, mentre le maschere girano per guardarti.
+- **Dietro le maschere sono cave e nere.**
+- **Nel volto grande le braccia non ci sono:** lì c'è il cappuccio unico, che non è cambiato.
 
 ## Rischi
 - **La telecamera vicina.** Il volto è largo: potrebbe finire dietro al menu, o coprire un mostro. Si controlla con 2, 3 e 4 mostri.
@@ -82,7 +89,7 @@ Le prime maschere erano una forma sola, liscia e bianca: da vicino sembravano uo
 ## Passi
 Uno alla volta. Dopo ognuno guardi e decidi tu.
 
-- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Rifatto il 2026-12-28, da giudicare: 32 maschere e circa 8.400 triangoli col corpo, 161 e 14.760 col volto.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
+- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Rifatto il 2026-12-28 con le braccia, da giudicare.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
 - **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video.
 - **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Da qui in poi L'ultimo domatore dev'essere nel ramo principale.*
 - **C4, attacca.** I colpi veri, l'allarme, lo speciale, l'enigma. Equilibrio rimisurato.

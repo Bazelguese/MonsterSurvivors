@@ -2,7 +2,8 @@ class_name ChoirModel
 extends Node3D
 ## Il Coro, il boss fatto di maschere (tools/choir_model.py sforna stoffa e maschere in art/choir/). La
 ## stoffa ha le ossa in fila lungo una strada; le maschere sono sei calchi dello stesso volto, ripetuti,
-## ognuna col suo posto, la sua bocca, il suo colore e un cappuccio che la tiene attaccata alla stoffa. Le facce scivolano sulla stoffa per restare dalla parte di chi
+## ognuna col suo posto, la sua bocca, il suo colore e, sul corpo, una mano che la regge da dietro: il
+## braccio esce da uno strappo della stoffa, e di chi sia non si vede mai. Le facce scivolano sulla stoffa per restare dalla parte di chi
 ## guarda (see_from) e guardano dove si dice (watch): una sola arriva sempre in ritardo.
 ## Il volto grande è la loro stessa faccia, enorme (data/config/choir_face.tres): stanno sul suo rilievo, in
 ## luce o in ombra, davanti a un cappuccio solo; chi si volta lascia il buio, e così cambia espressione.
@@ -34,9 +35,15 @@ const HALF: Vector2 = Vector2(0.37, 0.5)
 const KINDS: int = 6
 ## L'espressione delle due pupille.
 const PUPIL: int = 0
+## Da qui in su la trasparenza del colore dice che la maschera è tinta (il resto è il gomito).
+const TINTED: float = 2.0
+## I versi del gomito fra cui sceglie un braccio (radianti da come cadrebbe).
+const SWINGS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 3.0]
+## Da che parte sta la mano di ogni espressione (GRIPS in tools/choir_faces.py).
+const GRIPS: Array[float] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
 const ORDER: Array[int] = [0, 1, 4, 2, 5, 0, 3, 4, 1, 0, 2, 5]
-## Da questo numero in su, nel secondo tessuto, un punto è del cappuccio (TO_CLOTH in tools/choir_faces.py).
-const CLOTH_FROM: float = 50.0
+## Da questo numero in su, nel secondo tessuto, un punto è della mano o del braccio (tools/choir_faces.py).
+const LIMB_FROM: float = 50.0
 const SQUARE: float = 3.0
 const STUFF: int = 46
 const PUSHES: int = 10
@@ -82,6 +89,12 @@ var _face_yaw: float = 0.0
 var _rise: float = 0.0
 ## Di quanto ognuna si scosta in avanti per non bucare la vicina o la stoffa.
 var _offs: PackedVector3Array = PackedVector3Array()
+## Da che parte della stoffa sta ognuna.
+var _outs: PackedVector3Array = PackedVector3Array()
+## Dove sta il gomito di ognuna adesso e dove sta andando (radianti), e a chi tocca ripensarci.
+var _swings: PackedFloat32Array = PackedFloat32Array()
+var _swing_goals: PackedFloat32Array = PackedFloat32Array()
+var _thinking: int = 0
 ## Quanto mostra la faccia ognuna nel volto grande (0 = schiena, 1 = faccia).
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _eye: Vector3 = Vector3(0.0, 3.0, 10.0)
@@ -111,6 +124,10 @@ func _ready() -> void:
 	_sheath.extra_cull_margin = 20.0
 	var one: Node = mask_scene.instantiate()
 	var dress: ShaderMaterial = _dress(mask_shader, mask_cloth)
+	dress.set_shader_parameter(&"tint", config.tint)
+	for what: StringName in [&"arm_wrist", &"arm_length", &"arm_bend", &"arm_low"]:
+		dress.set_shader_parameter(what, config.get(what))
+		(dress.next_pass as ShaderMaterial).set_shader_parameter(what, config.get(what))
 	for kind: int in KINDS:
 		_near.append((one.find_child("near_%d" % kind, true, false) as MeshInstance3D).mesh)
 		_far.append((one.find_child("far_%d" % kind, true, false) as MeshInstance3D).mesh)
@@ -247,7 +264,7 @@ func mask_place(i: int) -> Transform3D:
 	return _places[i]
 
 
-## La forma di una maschera adesso, col cappuccio.
+## La forma di una maschera adesso, con mano e braccio.
 func mask_mesh(i: int) -> Mesh:
 	return _crowds[_kinds[i]].mesh
 
@@ -351,6 +368,9 @@ func _lay_out() -> void:
 		seen[kind] += 1
 	_yaws.resize(_seats.size())
 	_offs.resize(_seats.size())
+	_outs.resize(_seats.size())
+	_swings.resize(_seats.size())
+	_swing_goals.resize(_seats.size())
 	_shown.resize(_cells.size())
 	_spots.resize(_cells.size())
 	_deep.resize(_cells.size())
@@ -374,6 +394,7 @@ func _pose(seconds: float) -> void:
 		for i: int in _seats.size():
 			_places[i] = _on_body(i, _goal_of(i))
 		_stack(seconds)
+		_swing_arms(seconds)
 	for i: int in _visible:
 		if form == Form.FACE:
 			_places[i] = _on_face(i, _goal_of(i))
@@ -382,21 +403,23 @@ func _pose(seconds: float) -> void:
 		var dye: Color = Color(light, light, light, 0.0)
 		var gaze: float = 1.0
 		if form == Form.FACE and _cells[i] < 0:
-			dye = Color(config.pupil_color, config.pupil_tint)
+			dye = Color(config.pupil_color, TINTED)
 		elif form == Form.FACE:
 			dye = Color(config.face_shadow.lerp(config.face_light, _lit[i]), 0.0)
 			gaze = config.face_eyes
 		if _marked and i == DYED:
-			dye = Color(_mark, 0.95)
+			dye = Color(_mark, TINTED)
 		# Bocca e occhi stanno in un numero solo: la parte intera è la bocca in 64 passi, il resto gli occhi.
 		var root: Vector3 = _root_of(i) if form == Form.BODY else Vector3.ZERO
 		var many: MultiMesh = _crowds[_kinds[i]]
 		many.set_instance_transform(_ranks[i], _places[i])
+		if form == Form.BODY:
+			dye.a += fposmod(_swings[i] / TAU + 0.5, 1.0)
 		many.set_instance_color(_ranks[i], dye)
 		many.set_instance_custom_data(_ranks[i], Color(roundf(_open * 64.0) + 0.5 * gaze, root.x, root.y, root.z))
 	_shroud.transform = Transform3D(Basis(Vector3.UP, _face_yaw).scaled(Vector3.ONE * config.face_height), config.face_center)
-	for shadow: ShaderMaterial in _shadows:
-		shadow.set_shader_parameter(&"ground", global_position.y)
+	for material: ShaderMaterial in _materials + _shadows:
+		material.set_shader_parameter(&"ground", global_position.y)
 
 
 # La strada del corpo adesso: striscia sul posto e la cima ondeggia. Vuoto, sta fermo.
@@ -453,17 +476,75 @@ func _on_body(i: int, goal: Vector3) -> Transform3D:
 	var flat: float = sqrt(maxf(1.0 - _rise * _rise, 0.01))
 	var out: Vector3 = Vector3(sin(_yaws[i]) * flat, _rise + 0.12, cos(_yaws[i]) * flat)
 	out = (out - way * out.dot(way)).normalized().rotated(way, deg_to_rad(seat.y))
-	var at: Vector3 = spot + out * (girth_at(seat.x) + config.gap)
+	_outs[i] = out
+	var at: Vector3 = spot + out * (girth_at(seat.x) + config.gap * (1.0 + config.gap_wild * sin(i * 2.4)))
 	at.y = maxf(at.y, config.lowest)
 	return Transform3D(_facing(at, goal, _crooked[i] + 0.03 * sin(_seconds * 1.1 + i * 2.0)).scaled_local(Vector3.ONE * config.mask_size), at)
 
 
-# Da dove esce il cappuccio di una maschera, nel suo spazio: dal cuore della stoffa, un po' più giù, ma
-# sempre dietro di lei, se no la stoffa le passerebbe negli occhi.
+# Da dove esce il braccio che regge una maschera, nel suo spazio: appena dentro la stoffa, un po' più giù.
 func _root_of(i: int) -> Vector3:
-	var root: Vector3 = _places[i].affine_inverse() * _along(_way, maxf(_seats[i].x - config.hood_back, 0.0))
-	root.z = minf(root.z, -config.hood_deep)
-	return root
+	var part: float = maxf(_seats[i].x - config.arm_back, 0.0)
+	return _places[i].affine_inverse() * (_along(_way, part) + _outs[i] * girth_at(part) * config.arm_root)
+
+
+## Il braccio che regge una maschera sul corpo, nello spazio del modello: polso, gomito, spalla. Gli stessi
+## conti di shaders/choir_arm.gdshaderinc.
+func arm_of(i: int) -> PackedVector3Array:
+	return _arm(i, _swings[i])
+
+
+func _arm(i: int, swing: float) -> PackedVector3Array:
+	var place: Transform3D = _places[i]
+	var side: float = GRIPS[_kinds[i]]
+	var root: Vector3 = _root_of(i)
+	var wrist: Vector3 = config.arm_wrist * Vector3(side, 1.0, 1.0)
+	var whole: Vector3 = root - wrist
+	var reach: float = maxf(whole.length(), 0.01)
+	var axis: Vector3 = whole / reach
+	var down: Vector3 = (place.basis.transposed() * Vector3.DOWN).normalized()
+	var high: float = place.origin.y * config.size
+	var bend: Vector3 = (-down).lerp(down, smoothstep(config.arm_low.x, config.arm_low.y, high)) + Vector3(config.arm_bend.x * side, 0.0, config.arm_bend.y)
+	bend = (bend - axis * bend.dot(axis)).normalized().rotated(axis, swing)
+	var longer: float = maxf(config.arm_length, reach * 1.02)
+	var elbow: Vector3 = wrist + whole * 0.5 + bend * 0.5 * sqrt(longer * longer - reach * reach)
+	return PackedVector3Array([place * wrist, place * elbow, place * root])
+
+
+# Ogni braccio cerca dove mettere il gomito per girare attorno alle altre facce: pochi per volta, e piano.
+func _swing_arms(seconds: float) -> void:
+	var all: bool = seconds == INF
+	for k: int in (_seats.size() if all else config.arm_thinks):
+		var i: int = _thinking
+		_thinking = (_thinking + 1) % _seats.size()
+		var best: float = INF
+		for swing: float in SWINGS:
+			# A parità resta dov'è, o dove cadrebbe da solo.
+			var cost: float = _arm_cost(i, swing) + 0.04 * absf(swing) + (0.12 if absf(angle_difference(swing, _swing_goals[i])) > 0.1 and not all else 0.0)
+			if cost < best:
+				best = cost
+				_swing_goals[i] = swing
+	for i: int in _seats.size():
+		_swings[i] = _swing_goals[i] if all else lerp_angle(_swings[i], _swing_goals[i], 1.0 - exp(-config.arm_speed * seconds))
+
+
+# Quanto questo braccio, col gomito lì, passa vicino alle facce delle altre o finisce sotto terra.
+func _arm_cost(i: int, swing: float) -> float:
+	var arm: PackedVector3Array = _arm(i, swing)
+	var clear: float = config.arm_clear * config.mask_size
+	var cost: float = maxf(0.12 - arm[1].y, 0.0) * 20.0
+	for j: int in _seats.size():
+		if j == i:
+			continue
+		if _places[j].origin.distance_squared_to(arm[1]) > 2.2:
+			continue
+		# Una faccia è alta: due palle, una sulla fronte e una sul mento.
+		for high: float in [0.2, -0.22]:
+			var face: Vector3 = _places[j] * Vector3(0.0, high, 0.1)
+			for bone: int in 2:
+				var away: float = Geometry3D.get_closest_point_to_segment(face, arm[bone], arm[bone + 1]).distance_to(face)
+				cost += maxf(1.0 - away / clear, 0.0) * 3.0
+	return cost
 
 
 # Dalla più lontana alla più vicina a chi guardano: ognuna si scosta in avanti finché non tocca né la

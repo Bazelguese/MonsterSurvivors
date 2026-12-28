@@ -34,21 +34,36 @@ extends Resource
 @export var coil_step: float = 0.0225
 @export var coil_degrees: PackedFloat32Array = PackedFloat32Array()
 ## Quanto stanno staccate dalla stoffa.
-@export var gap: float = 0.15
+@export var gap: float = 0.30
+## E quanto cambia da una all'altra (parte di gap).
+@export var gap_wild: float = 0.35
 ## Quanto sono in luce quelle in fondo alla coda (in cima sempre 1).
 @export var coil_light: float = 0.5
-## Quanto più giù, lungo la strada, il cappuccio di ognuna esce dalla stoffa (parte della strada).
-@export var hood_back: float = 0.035
-## Quanto sta dietro ognuna, almeno, il punto da cui esce il cappuccio (parte della sua grandezza).
-@export var hood_deep: float = 0.4
 ## Dove si coprono stanno una sull'altra come tegole: quanto dista chi sta davanti (parte della loro
 ## grandezza), quanto si possono scostare al massimo, e quanto in fretta.
-@export var tile: float = 0.46
+@export var tile: float = 0.66
 @export var most_lift: float = 0.6
 @export var lift_speed: float = 9.0
 ## Quanto stanno storte (gradi, al massimo o quasi) e quanto in basso possono arrivare.
 @export var crooked: float = 7.0
 @export var lowest: float = 0.27
+
+@export_group("Le braccia")
+## Ogni maschera è retta da una mano: dove sta il polso (come WRIST in tools/choir_faces.py), quanto è lungo il
+## braccio, quanto il gomito va di lato e all'indietro. In parti della grandezza di una maschera.
+@export var arm_wrist: Vector3 = Vector3(0.05, -0.17, -0.2)
+@export var arm_length: float = 1.7
+@export var arm_bend: Vector2 = Vector2(0.5, -0.3)
+## Sotto la prima altezza (nel mondo) il gomito sta in alto, sopra la seconda pende.
+@export var arm_low: Vector2 = Vector2(1.0, 2.6)
+## Quanto più giù lungo la strada esce dalla stoffa, e quanto in fuori (1 = a filo della stoffa).
+@export var arm_back: float = 0.02
+@export var arm_root: float = 0.8
+## Ogni braccio gira il gomito per non passare nella faccia di un'altra maschera: quanto le sta lontano (parte
+## della loro grandezza), quanti ne ripensano a ogni fotogramma, e quanto in fretta si sposta.
+@export var arm_clear: float = 0.5
+@export var arm_thinks: int = 2
+@export var arm_speed: float = 5.0
 
 @export_group("Dove guardano")
 ## Quanto in fretta scivolano sulla stoffa per restare dalla parte di chi guarda: in cima e in coda.
@@ -91,9 +106,9 @@ extends Resource
 @export var rim_strength: float = 2.0
 @export var rim_from: float = 0.35
 @export var eye_boost: Vector3 = Vector3(1.6, 1.0, 1.0)
-## Le maschere che fanno la pupilla del volto: di che rosso, e quanto.
+## Le maschere che fanno la pupilla del volto: di che rosso; e quanto prende colore una maschera tinta.
 @export var pupil_color: Color = Color(1.0, 0.1, 0.06)
-@export_range(0.0, 1.0, 0.05) var pupil_tint: float = 0.85
+@export_range(0.0, 1.0, 0.05) var tint: float = 0.9
 ## L'ombra: quanto si allunga per ogni unità di altezza, e di che colore.
 @export var shadow_reach: Vector2 = Vector2(0.4, 0.7)
 @export var shadow_color: Color = Color(0.0, 0.0, 0.02, 0.5)
