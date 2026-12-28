@@ -6378,7 +6378,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide ha trovato righe nere che si muovono da sole e movimenti poco convincenti: si riguardano tutti e 72 i mostri, contorni e 21 movimenti ognuno.
 - Finite e giudicate dai due video le prime 8 linee (furetto, talpa, medusa, lumaca, cervo, clamidosauro, cavalluccio, scoiattolo): "Vanno bene, continua". Rifatti i tagli, i gesti deboli o copiati e quasi tutte le cadute, dove molti restavano accucciati a testa alta.
 - Corretto un difetto comune: finita una capriola il corpo si srotolava di un giro. Vetrina: prova nuova e giro `--review` da vicino.
-- Finite anche colibrì, lemure, falena e scarabeo (Davide non le ha ancora viste). In lavorazione le altre 12.
+- Seconde 8 linee (colibrì, lemure, tartaruga, tasso, falena, scarabeo, barracuda, sfinge) riviste e giudicate da Davide dai due video: "Vanno bene, continua". Restano coniglio, leone, lombrico, squalo, montone, scorpione, pipistrello e axolotl.
+- Corretto un altro difetto comune: ciò che pende da una zampa (gli sbuffi di Erosfinge) restava indietro di un fotogramma; prova nuova nella vetrina.
 - Aperto: come si vede Lampuro steso nel duello (la coda è lunga); gli fps sul PC di Davide.
 
 ## 2026-12-28 — Il corpo base del domatore
