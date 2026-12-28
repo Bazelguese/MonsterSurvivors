@@ -26,7 +26,6 @@ plants_seeds = true
 full_heal = 0.1
 gauge_spend = -1
 gauge_needs = 1
-gauge_text = "spende tutti i semi"
 effect = 28
 duel = ExtResource("duel_version")
 character = ExtResource("character")

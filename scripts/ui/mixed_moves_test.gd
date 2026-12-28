@@ -9,8 +9,8 @@ extends CommonMovesTest
 ## Va lanciata con --fixed-fps 60.
 
 const MIXED: Dictionary = {
-	"fire/pass_the_torch": ["falena", "furetto_mascherato"], "metal/whetstone": ["tartaruga_cyborg"], "body/stampede": ["talpa_geode"],
-	"nature/taproot": ["lumaca_felce"], "corruption/bloodletting": ["tasso_occhi"], "lightning/live_wire": ["barracuda", "lemure"],
+	"fire/pass_the_torch": ["falena", "furetto_mascherato"], "metal/whetstone": ["tartaruga_cyborg"], "body/stampede": ["leone", "talpa_geode"],
+	"nature/taproot": ["coniglio", "leone", "lumaca_felce"], "corruption/bloodletting": ["coniglio", "tasso_occhi"], "lightning/live_wire": ["barracuda", "lemure"],
 	"water/flotsam": ["medusa_ciclope"], "body/hit_and_run": ["colibri_vortice", "furetto_mascherato", "lemure"],
 }
 const MIXED_GROUPS: PackedStringArray = ["dati", "fiaccola", "lama", "mandria", "radice", "salasso", "filo", "onda", "fuga"]

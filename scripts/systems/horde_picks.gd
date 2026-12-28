@@ -37,7 +37,7 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 		_bites.clear()
 		_blows.clear()
 		for i: int in horde._count:
-			var taken: int = mini(horde._seeds.biting(i, bite), count) if horde._hp[i] > 0.0 and not horde._seeds.flowers.is_empty() else 0
+			var taken: int = mini(horde._sowing.biting(i, bite), count) if horde._hp[i] > 0.0 and not horde._sowing.flowers.is_empty() else 0
 			if taken > 0:
 				_bites[i] = taken
 				out[i] = true
@@ -58,7 +58,7 @@ func chosen(horde: Horde, center: Vector2) -> Dictionary[int, bool]:
 ## Dove si vedono i colpi.
 func spots(horde: Horde, picked: Dictionary[int, bool]) -> PackedVector2Array:
 	if bites():
-		return horde._seeds.spots()
+		return horde._sowing.spots()
 	var out: PackedVector2Array = PackedVector2Array()
 	for i: int in picked:
 		out.append(horde._pos[i])

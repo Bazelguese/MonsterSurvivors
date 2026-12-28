@@ -45,7 +45,7 @@ func _center() -> Vector2:
 
 
 func _seeds() -> HordeSeeds:
-	return _horde._seeds
+	return _horde._sowing
 
 
 func _seeded() -> int:

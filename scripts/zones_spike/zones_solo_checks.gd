@@ -151,7 +151,7 @@ func _draw_checks() -> void:
 			var plain: ZonesConfig = _drawn(code, [one], tamer_class)
 			_draw.solo = solo
 			wrong["plain"] += 0 if plain.first_kinds.is_empty() and plain.first_spots.is_empty() else 1
-			for count: int in [0, 1, 4, 7, 8]:
+			for count: int in [0, 1, 4, lines.size() - 1, lines.size()]:
 				var kept: Array[MonsterData] = []
 				for k: int in count:
 					kept.append(lines[(first + k * (1 + 2 * (n % 2))) % lines.size()])
@@ -171,7 +171,7 @@ func _draw_checks() -> void:
 				wrong["cover"] += 1 if fair.any(covers) and not three.any(covers) else 0
 				var lacks: Callable = func(line: MonsterData) -> bool: return not kept.has(line)
 				wrong["new"] += 1 if fair.any(lacks) and not three.any(lacks) else 0
-				new_first += 1 if count == 7 and lacks.call(three[0]) else 0
+				new_first += 1 if count == lines.size() - 1 and lacks.call(three[0]) else 0
 				for k: int in three.size():
 					var spot: Vector2 = drawn.first_spots[k]
 					for other: int in k:

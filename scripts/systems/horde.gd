@@ -483,7 +483,7 @@ var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
 var _omens: HordeOmens  # il presagio della falena
 var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
-var _seeds: HordeSeeds  # i semi e i fiori del leone
+var _sowing: HordeSeeds  # i semi e i fiori del leone
 var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri nuovi
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
@@ -928,7 +928,7 @@ func _ready() -> void:
 	_omens = HordeOmens.new(self, config.capacity)
 	_heat = HordeHeat.new(self)
 	_notes = HordeNotes.new(self, config.capacity)
-	_seeds = HordeSeeds.new(self, config.capacity)
+	_sowing = HordeSeeds.new(self, config.capacity)
 	if interlocks_config != null:
 		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
@@ -1218,7 +1218,7 @@ func _process(delta: float) -> void:
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
 	_heat.tell(delta)
-	_seeds.advance(delta * _sim_speed)
+	_sowing.advance(delta * _sim_speed)
 	_notes.tell()
 	if _hints != null:
 		_hints.tick(delta)
@@ -1348,7 +1348,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_mixed.born(i)
 		_omens.born(i)
 		_notes.born(i)
-		_seeds.born(i)
+		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_wound_time[i] = -INF
@@ -1415,7 +1415,7 @@ func _write_look(i: int) -> void:
 	# Il quarto numero del dato extra dice allo shader stati e segno.
 	_buffer[b + 19] = (_status[i] + (_second_mark[i] if _second_shown[i] == 1 else _mark[i]) * LOOK_MARK_STEP) / LOOK_CODE_SCALE
 	if _kind_is_sprite[kind] == 1:
-		_buffer[b + 17] = _kind_element_code[kind] + _omens.look(i) + (SEED_LOOK if _seeds.has(i) else 0.0) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
+		_buffer[b + 17] = _kind_element_code[kind] + _omens.look(i) + (SEED_LOOK if _sowing.has(i) else 0.0) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -1660,7 +1660,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if attack.omen != null:
 		_omens.struck(i, attack)
 	if attack.technique != null:
-		_seeds.struck(i, attack)
+		_sowing.struck(i, attack)
 	if attack.topples_held or not _notes.collectors.is_empty():
 		_notes.after(i, attack)
 	if attack.twist != null:
@@ -2123,7 +2123,7 @@ func _count_kill(i: int) -> void:
 	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
 	_omens.died(i)
 	_notes.died(i)
-	_seeds.died(i)
+	_sowing.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -2758,7 +2758,7 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_notes.stubborn = _with(passives, PassiveData.Effect.HARD_HEADED)
 	_notes.collectors = _with(passives, PassiveData.Effect.COLLECTOR)
 	_notes.contagious = _with(passives, PassiveData.Effect.CONTAGIOUS)
-	_seeds.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
+	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
 	for source: int in _leftovers.keys():
 		if not _scavengers.has(source):
 			_leftovers.erase(source)
@@ -2774,7 +2774,7 @@ static func _with(passives: Array[PassiveData], effect: PassiveData.Effect) -> D
 
 ## Da collegare al segnale seeds_told della squadra: quanti semi ha il mostro source.
 func on_seeds_told(source: int, held: int, seeds: SeedData, strength: float, affinity: float) -> void:
-	_seeds.told(source, held, seeds, strength, affinity)
+	_sowing.told(source, held, seeds, strength, affinity)
 
 
 ## Da collegare al segnale burning_wanted della squadra: qualcuno vuole sapere chi brucia.
@@ -3256,9 +3256,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if gain > 0.0:
 			reaped.emit(attack.source, attack.reap, gain)
 	if attack.picks != null and attack.picks.bites():
-		_seeds.harvested()
-	elif not _seeds.breathers.is_empty():
-		_seeds.fanned(shape, a, direction, length, size, half_angle, attack)
+		_sowing.harvested()
+	elif not _sowing.breathers.is_empty():
+		_sowing.fanned(shape, a, direction, length, size, half_angle, attack)
 	if attack.twist != null and attack.twist.rolls:
 		attack.twist.rolls = false
 		boulder_rolled.emit(attack, a)
@@ -4920,7 +4920,7 @@ func _update_enemies(sim_delta: float) -> void:
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
-			_buffer[b + 17] = _kind_element_code[sprite_kind] + _omens.look(i) + (SEED_LOOK if _seeds.has(i) else 0.0) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
+			_buffer[b + 17] = _kind_element_code[sprite_kind] + _omens.look(i) + (SEED_LOOK if _sowing.has(i) else 0.0) + (STONE_LOOK if _stone[i] == 1 and _status[i] & STATUS_STUN != 0 else 0.0)
 			# Lampo e cammino, per l'animazione fatta dallo shader.
 			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
 			_move_blend[i] = blend
@@ -5207,7 +5207,7 @@ func _remove_dead() -> void:
 		_mixed.copied(i, last)
 		_omens.copied(i, last)
 		_notes.copied(i, last)
-		_seeds.copied(i, last)
+		_sowing.copied(i, last)
 		_wind_left[i] = _wind_left[last]
 		_wind_way[i] = _wind_way[last]
 		_wind_slow[i] = _wind_slow[last]

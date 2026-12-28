@@ -96,7 +96,8 @@ func _point_checks() -> void:
 					recent = recent and c.lines.has(three[0]) and c.lines.has(three[1])
 	_check("tutte le 64 combinazioni danno tre mostri diversi, dai punti più alti", right and rounds == 64)
 	_check("a pari punti vince la risposta più recente", recent)
-	_check("ogni linea può uscire, e nessuna esce sempre", seen.size() == roster.size() and seen.values().min() >= 12 and seen.values().max() <= 36, str(seen.values()))
+	# In media escono 64 x 3 / linee volte: nessuna meno della metà, nessuna più di una volta e mezza.
+	_check("ogni linea può uscire, e nessuna esce sempre", seen.size() == roster.size() and seen.values().min() * roster.size() >= rounds * 1.5 and seen.values().max() * roster.size() <= rounds * 4.5, str(seen.values()))
 	_check("le sciarpe sono otto, più quella nera", _config.scarves.size() == 8 and not _config.scarves.has(_config.alone_scarf))
 
 

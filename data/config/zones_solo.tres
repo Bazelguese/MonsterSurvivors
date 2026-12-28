@@ -13,6 +13,10 @@
 [ext_resource type="Resource" path="res://data/monsters/scarabeo.tres" id="scarabeo"]
 [ext_resource type="Resource" path="res://data/monsters/barracuda.tres" id="barracuda"]
 [ext_resource type="Resource" path="res://data/monsters/sfinge.tres" id="sfinge"]
+[ext_resource type="Resource" path="res://data/monsters/squalo.tres" id="squalo"]
+[ext_resource type="Resource" path="res://data/monsters/lombrico.tres" id="lombrico"]
+[ext_resource type="Resource" path="res://data/monsters/coniglio.tres" id="coniglio"]
+[ext_resource type="Resource" path="res://data/monsters/leone.tres" id="leone"]
 
 [resource]
 script = ExtResource("1")
@@ -30,7 +34,7 @@ creature_clear = 22.0
 creature_near = 14.0
 creature_waits = 3600.0
 creature_leaves = 8.0
-print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge")]
+print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone")]
 print_step = 2.0
 print_sway = 3.5
 print_from = 4.0

@@ -73,9 +73,9 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
 			parts.append("ogni dente di leone sul campo morde chi ha entro %s, al più %d morsi a testa, poi sparisce" % [_number(technique.hit_radius), technique.pick_count])
 		TechniqueData.Effect.SCATTER when technique.plants_seeds:
-			parts.append("spende tutti i semi: uno a testa sui nemici più lontani dal domatore, che poi germogliano")
+			parts.append("tutti i semi, uno a testa, sui nemici più lontani: poi germogliano")
 			if technique.full_heal > 0.0:
-				parts.append("a criniera piena cura il domatore del %d%%" % roundi(technique.full_heal * 100.0))
+				parts.append("a criniera piena cura il domatore: %d%%" % roundi(technique.full_heal * 100.0))
 		TechniqueData.Effect.SCATTER:
 			parts.append("un colpo a testa sui nemici più %s, entro %s" % ["vicini al domatore" if technique.picks == TechniqueData.Picks.NEAR_TAMER else "lontani dal domatore", _number(technique.radius)])
 		TechniqueData.Effect.SHIELD when technique.answers_state:

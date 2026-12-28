@@ -192,9 +192,61 @@ def sphinx(pen):
         pen.oval(x, y, r, r)
 
 
+# Squalo: picchia a terra col martello che ha in testa: la forma a T coi bordi tondi, e le crepe.
+def shark():
+    pen = Pen()
+    for x, y, turn in ((25, 47, -9), (40, 16, 8)):
+        pen.foot(x, y, 1, turn, 0.9)
+        pen.bar((-12, -6), (12, -6), 6.4, 6.4); pen.bar((0, -6), (0, 8), 7.0, 4.2)
+        pen.bar((-9, -6.6), (9, -6.6), 2.2, 2.2, lit=True)
+        for a, b in (((15, -10), (20, -14)), ((-15, -10), (-20, -13)), ((-6, 3), (-12, 7)), ((6, 2), (12, 8))):
+            pen.bar(a, b, 2.0, 0.8)
+    return pen
+
+
+# Lombrico: il corpo ad anelli che striscia a onde: una fila di anelli stretti, e ogni tanto uno acceso.
+def worm():
+    pen = Pen()
+    for k in range(-1, 12):
+        y = 3 + k * 6.4; x = 32 + 8.0 * math.sin(math.tau * k / 10)
+        lean = 26 * math.cos(math.tau * k / 10)
+        pen.foot(x, y, 1, lean)
+        pen.bar((-7.0, 0), (7.0, 0), 4.2, 4.2)
+        if k % 5 == 2:
+            pen.bar((-5.4, -0.4), (5.4, -0.4), 1.9, 1.9, lit=True)
+    return pen
+
+
+# Coniglio: un balzo: le due zampe davanti una dietro l'altra, e più avanti le due lunghe di dietro.
+def rabbit():
+    pen = Pen()
+    for x, y in ((29, 58), (36, 47)):
+        pen.foot(x, y); pen.oval(0, 0, 3.6, 4.4); pen.oval(0, 0.8, 1.5, 1.7, lit=True)
+    for side in (-1, 1):
+        pen.foot(32 + side * 10.5, 21 + side * 1.5, side, 7)
+        pen.shape([(-3.6, 12), (-4.6, 4), (-5.2, -8), (-3, -13), (3, -13), (5.2, -8), (4.6, 4), (3.6, 12)])
+        pen.bar((0, 8), (0, -3), 2.8, 3.4, lit=True)
+        for x in (-3.4, 0, 3.4):
+            pen.bar((x, -12.5), (x * 1.15, -17), 1.7, 0.7)
+    return pen
+
+
+# Leone: zampa tonda e piena, coi quattro polpastrelli, e un seme di soffione caduto di lato.
+def lion(pen):
+    pen.shape([(-7, 10), (-8.6, 4), (-4, -1.5), (0, 0.5), (4, -1.5), (8.6, 4), (7, 10), (0, 8)])
+    for x, y in ((-9.4, -5), (-3.4, -9.4), (3.4, -9.4), (9.4, -5)):
+        pen.oval(x, y, 2.9, 3.3)
+    pen.oval(0, 4.4, 3.4, 1.8, lit=True)
+    pen.bar((10.6, 18), (12, 11), 1.3, 1.1)
+    for tip in ((8.6, 7.4), (11.6, 5.6), (14.6, 6.6), (16.4, 9.4)):
+        pen.bar((12, 11), tip, 0.9, 1.1)
+    pen.oval(10.4, 19, 1.5, 1.9)
+
+
 LINES = [("furetto", lambda: pair(ferret, 9.5, 6)), ("talpa", lambda: pair(mole, 14.0, 14, 0.92)), ("tartaruga", lambda: pair(turtle, 14.0)),
          ("tasso", lambda: pair(badger, 13.5, 5)), ("lemure", lambda: pair(lemur, 13.0, 10)), ("medusa", jelly), ("colibri", bird), ("lumaca", snail),
-         ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6))]
+         ("falena", moth), ("scarabeo", scarab), ("barracuda", pike), ("sfinge", lambda: pair(sphinx, 13.0, 6)),
+         ("squalo", shark), ("lombrico", worm), ("coniglio", rabbit), ("leone", lambda: pair(lion, 12.0, 4))]
 
 
 def main():
@@ -204,7 +256,7 @@ def main():
     Image.fromarray(sheet).save(OUT)
     if "--preview" in sys.argv:
         big = Image.new("RGB", (len(LINES) * 200, 620), (66, 74, 60))
-        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62)]
+        tones = [(226, 72, 50), (170, 118, 62), (150, 160, 170), (225, 110, 170), (240, 210, 70), (70, 130, 225), (150, 215, 235), (90, 190, 90), (225, 110, 170), (226, 72, 50), (70, 130, 225), (170, 118, 62), (70, 130, 225), (240, 210, 70), (90, 190, 90), (150, 215, 235)]
         for k in range(len(LINES)):
             cell = sheet[k // 4 * C:k // 4 * C + C, k % 4 * C:k % 4 * C + C].astype(float)
             t = cell[..., :1] / 255; tint = np.array(tones[k], float)

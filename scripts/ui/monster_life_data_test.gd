@@ -22,12 +22,17 @@ const MONSTERS: Array[String] = [
 	"res://data/monsters/scarabeo.tres",
 	"res://data/monsters/barracuda.tres",
 	"res://data/monsters/sfinge.tres",
+	"res://data/monsters/squalo.tres",
+	"res://data/monsters/lombrico.tres",
+	"res://data/monsters/coniglio.tres",
+	"res://data/monsters/leone.tres",
 ]
 ## Vita, Difesa e Difesa magica delle schede di docs/MOSTRI.md, nello stesso ordine.
 const SHEET: Array[Vector3i] = [
 	Vector3i(3, 2, 2), Vector3i(2, 2, 4), Vector3i(3, 4, 2), Vector3i(4, 3, 3),
 	Vector3i(2, 1, 3), Vector3i(3, 2, 3), Vector3i(5, 5, 2), Vector3i(4, 3, 2),
 	Vector3i(3, 1, 3), Vector3i(3, 4, 2), Vector3i(3, 2, 2), Vector3i(3, 3, 3),
+	Vector3i(4, 4, 1), Vector3i(4, 2, 3), Vector3i(2, 2, 3), Vector3i(3, 2, 3),
 ]
 ## Le 16 mosse degli élite e se sono fisiche (DESIGN.md, "Vita dei mostri").
 const ELITE_MOVES: Dictionary = {
