@@ -72,3 +72,9 @@ extends Resource
 ## E chi è tirato contro un ostacolo ci scivola lungo, ma se così si avvicina di meno di questa
 ## parte del suo passo sta fermo (0 = scivola sempre).
 @export_range(0.0, 1.0, 0.05) var pull_held_below: float = 0.0
+## La folla contro un muro: se di una spinta passa meno di questa parte, chi l'ha presa non può più
+## arretrare, e nel fotogramma dopo cede chi gli sta addosso (0 = mai: cede sempre il più lontano).
+@export_range(0.0, 1.0, 0.05) var crowd_cut_below: float = 0.0
+## E per quante file, da un muro, la pressione torna indietro (una per fotogramma). Senza un limite
+## una folla che ha toccato un muro una volta resterebbe cambiata per sempre, anche in campo aperto.
+@export_range(1, 255) var crowd_cut_rows: int = 1

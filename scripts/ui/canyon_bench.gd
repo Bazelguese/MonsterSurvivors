@@ -13,6 +13,9 @@ extends Node
 ## corre (dopo, quindi anche con la folla più fitta).
 ## In più, ogni 10 secondi di gioco da quando i nemici sono in campo, e alla fine della misura col
 ## domatore fermo, la riga MUCCHIO: quanti ne stanno nel quadretto da 1 unità più pieno, e dove.
+## E il giro nei primi e negli ultimi 10 secondi della misura col domatore fermo (con meno di 20
+## le due finestre si accavallano): dice se una folla ferma costa sempre di più. Per l'obiettivo di
+## K4b, 1000 nemici fermi 55 secondi: --seconds=53, che coi 2 di assestamento fanno 55.
 ## Come misura: spegne il giro dell'orda (set_process) e lo fa lei, a ogni fotogramma, con gli
 ## stessi passi di Horde._process: l'orologio è attorno al solo _update_enemies, e a parte
 ## attorno alla fetta di ricerca della strada (_advance_field). Nell'orda non c'è niente per la
@@ -35,6 +38,7 @@ const RUN_SECONDS: float = 5.0
 const RUN_ROUND: float = 6.0
 const RUN_SPEED: float = 6.0
 const PILE_EVERY: float = 10.0
+const EDGE_SECONDS: float = 10.0
 
 @onready var _horde: Horde = $Main/Horde
 @onready var _tamer: Tamer = $Main/Tamer
@@ -289,6 +293,10 @@ func _report(across_before: int) -> void:
 	print("     passi esatti: %.1f per fotogramma" % (float(_exact_total) / _update_ms.size()))
 	print("     la fetta di strada: %s" % _summary(_slice_ms))
 	print("     _update_enemies: %s" % _summary(_update_ms))
+	var edge: int = mini(roundi(EDGE_SECONDS * _update_ms.size() / _seconds), _update_ms.size())
+	var first: float = _mean(_update_ms.slice(0, edge))
+	var last: float = _mean(_update_ms.slice(_update_ms.size() - edge))
+	print("     _update_enemies, primi %d fotogrammi %.3f ms, ultimi %d %.3f ms: %+.0f%%" % [edge, first, edge, last, (last / first - 1.0) * 100.0])
 	print("     il resto dell'orda: %s" % _summary(_rest_ms))
 	print("     %s" % _pile_line())
 

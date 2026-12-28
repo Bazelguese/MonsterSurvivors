@@ -1,18 +1,22 @@
 class_name CanyonChecksCrowd
 extends RefCounted
 ## Controlli del passo K4b di docs/PIANO_CANYON.md: la folla contro i muri. Non si ammucchia col
-## passare dei secondi, e di due che si toccano si sposta chi ha più strada da fare.
+## passare dei secondi, e lasciato il muro torna quella di sempre; di due che si toccano si sposta chi
+## ha più strada da fare; e la folla da sola non toglie a nessuno la spinta di un colpo.
 ## Li lancia scripts/ui/canyon_game_test.gd, a partita cominciata. Tutto il resto è fermo: l'orda
 ## va avanti a passi dati da qui, e nessuno cade.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 2
+const CHECKS: int = 4
 const STEP: float = 1.0 / 60.0
 ## Il mucchio: quanti nemici attorno al primo guado, per quanti secondi di gioco col domatore fermo
 ## accanto al guado, e quanti al più in un quadretto da 1 unità.
+## Il limite viene da una misura: con dieci semi diversi il quadretto più pieno ne aveva da 8 a 10, e
+## 12 è il peggiore più 2. Quello che si cerca è un mucchio che cresce col passare dei secondi (senza
+## la regola della folla contro i muri passa i 70), non la ressa davanti al guado, che resta uguale.
 const PILE_COUNT: int = 1000
 const PILE_SECONDS: float = 60.0
-const PILE_MOST: int = 8
+const PILE_MOST: int = 12
 ## Quanto dista il domatore dal guado, e ogni quanti secondi si conta.
 const PILE_TAMER: float = 12.0
 const PILE_EVERY: int = 10
@@ -27,6 +31,19 @@ const PAIR_LONGEST: float = 40.0
 const PAIR_REACH: int = 5
 const PAIR_LEAST: int = 20
 const MOVED: float = 0.001
+## La spinta di un colpo in campo aperto: quanti sono nel mucchio, quanto è lunga, quanto è scostato
+## chi la prende, quanto dista il domatore, in quante direzioni si prova e quanto dev'essere sgombro.
+const SHOVE_COUNT: int = 40
+const SHOVE_LONG: float = 6.0
+const SHOVE_APART: float = 0.1
+const SHOVE_TAMER: float = 10.0
+const SHOVE_WAYS: int = 8
+const SHOVE_ROOM: float = 20.0
+## La folla che lascia il muro: quanti sono, quanto restano contro la riva, e dopo quanto, in campo
+## aperto, nessuno deve più cedere al contrario (secondi).
+const LEAVE_COUNT: int = 200
+const LEAVE_PRESSED: float = 1.0
+const LEAVE_AFTER: float = 1.0
 
 
 static func run(test: CanyonGameTest) -> void:
@@ -43,6 +60,8 @@ static func run(test: CanyonGameTest) -> void:
 	horde._sim_speed = 1.0
 	test._empty_horde()
 	_order_check(test, shape)
+	_shove_check(test, shape)
+	_leave_check(test, shape)
 	await test._frames(1)
 	await _pile_check(test, shape)
 	horde._tamer_pos = tamer
@@ -134,6 +153,64 @@ static func _pairs_near(shape: MapShape, roads: CanyonChecksHorde.Roads, bank: V
 	return pairs
 
 
+# In campo aperto, in mezzo a un mucchio che lo lancia lontano nello stesso verso, chi è respinto da
+# un colpo tiene il resto della sua spinta: lì non c'è nessun ostacolo che gliela tolga.
+static func _shove_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var at: Vector2 = shape.start
+	var tried: int = 0
+	var kept: int = 0
+	var longest: float = 0.0
+	for k: int in SHOVE_WAYS:
+		var way := Vector2.from_angle(TAU * k / SHOVE_WAYS)
+		if shape.reached(at, at + way * SHOVE_ROOM, false) != at + way * SHOVE_ROOM:
+			continue
+		var pile: Array[Vector2] = []
+		pile.resize(SHOVE_COUNT)
+		pile.fill(at)
+		pile[0] = at + way * SHOVE_APART
+		CanyonChecksHorde._send(horde, at - way * SHOVE_TAMER, pile, false)
+		horde._knock[0] = way * SHOVE_LONG
+		horde._process(STEP)
+		var thrown: float = horde._push[0].length() * minf(horde.config.separation_strength * STEP, 1.0)
+		if thrown <= shape.sure_step():
+			continue
+		tried += 1
+		longest = maxf(longest, thrown)
+		kept += int(is_equal_approx(horde._knock[0].length(), SHOVE_LONG - Horde.KNOCKBACK_SPEED * STEP))
+	test._check("chi è respinto in campo aperto, in mezzo a una folla, tiene la sua spinta", tried > 0 and kept == tried,
+			"%d su %d; la folla li lancia fino a %.1f" % [kept, tried, longest])
+
+
+# Una folla schiacciata contro una riva, spostata tutta intera in campo aperto: la pressione del muro
+# si spegne, e la folla torna quella di sempre anche se sono ancora uno addosso all'altro.
+static func _leave_check(test: CanyonGameTest, shape: MapShape) -> void:
+	var horde: Horde = test._horde
+	var pressed: int = 0
+	var after: int = 0
+	var tried: int = 0
+	for push: CanyonChecksHorde.Push in CanyonChecksHorde._crossings(shape).slice(0, 5):
+		var pile: Array[Vector2] = []
+		pile.resize(LEAVE_COUNT)
+		pile.fill(shape.reached(push.target, push.from, false))
+		CanyonChecksHorde._send(horde, push.from, pile, false)
+		for frame: int in roundi(LEAVE_PRESSED / STEP):
+			horde._process(STEP)
+		pressed += horde.config.capacity - horde._cut.count(0)
+		var middle := Vector2.ZERO
+		for i: int in horde._count:
+			middle += horde._pos[i] / horde._count
+		for i: int in horde._count:
+			horde._pos[i] += shape.start - middle
+		horde._tamer_pos = shape.start
+		for frame: int in roundi(LEAVE_AFTER / STEP):
+			horde._process(STEP)
+		after += horde.config.capacity - horde._cut.count(0)
+		tried += 1
+	test._check("una folla che lascia il muro torna quella di sempre", tried > 0 and pressed > 0 and after == 0,
+			"%d folle da %d; segnati contro il muro %d, dopo %.0f secondo in campo aperto %d" % [tried, LEAVE_COUNT, pressed, LEAVE_AFTER, after])
+
+
 # Mille nemici sull'altra riva del primo guado, e il domatore fermo dietro una lingua d'acqua, dove la
 # strada è più difficile. Nessuno cade: la folla si stringe attorno a lui, ma non uno sull'altro.
 static func _pile_check(test: CanyonGameTest, shape: MapShape) -> void:
@@ -155,8 +232,10 @@ static func _pile_check(test: CanyonGameTest, shape: MapShape) -> void:
 			starts.append(p)
 			if starts.size() == PILE_COUNT:
 				break
-	# Stesso caso e strada da cercare da capo: il numero non dipende dai gruppi fatti prima.
+	# Stesso caso, strada da cercare da capo e una mappa che non ricorda le rive già toccate
+	# (MapShape.pushed_free): il numero non dipende dai gruppi fatti prima.
 	seed(SEED)
+	horde.map_shape = shape.duplicate()
 	horde._field = null
 	CanyonChecksHorde._send(horde, tamer, starts, false)
 	var most := Vector3i.ZERO
@@ -169,6 +248,7 @@ static func _pile_check(test: CanyonGameTest, shape: MapShape) -> void:
 			if fullest(horde).z > most.z:
 				most = fullest(horde)
 			await test._frames(1)
+	horde.map_shape = shape
 	test._check("la folla ferma al guado non si ammucchia", horde._count == PILE_COUNT and most.z <= PILE_MOST,
 			"al più %d in un quadretto da 1, in (%d, %d); ogni %d secondi: %s; %d nemici, domatore in %s" % [
 			most.z, most.x, most.y, PILE_EVERY, " ".join(steps), horde._count, tamer.round()])

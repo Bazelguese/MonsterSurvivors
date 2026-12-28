@@ -27,3 +27,5 @@ obstacle_leap_clearance = 0.5
 obstacle_leap_rise = 1.0
 pull_queue_speed = 0.5
 pull_held_below = 0.15
+crowd_cut_below = 0.5
+crowd_cut_rows = 30
