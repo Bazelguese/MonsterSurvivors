@@ -129,6 +129,9 @@ func _see_moves() -> void:
 					await _wait(_calm)
 				seen["done"] = true
 				await _key(KEY_ENTER)
+				if _calm > 1.0:
+					await _wait(0.8)
+					return
 			await _wait(0.6)
 		if seen.has("done"):
 			break

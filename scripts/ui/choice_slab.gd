@@ -40,7 +40,7 @@ const RIM_OUT: Vector2 = Vector2(40.0, 27.0)
 const RIM_PLAIN: Vector2 = Vector2(27.0, 16.0)
 ## Entrata e uscita.
 const ENTER_SECONDS: float = 0.2
-const ENTER_FROM: float = 300.0
+const ENTER_FROM: float = 1080.0
 const PICKED_SECONDS: float = 0.42
 const DROPPED_SECONDS: float = 0.26
 const DROP_DISTANCE: float = 170.0
@@ -167,16 +167,16 @@ func _move() -> void:
 	position = _place + Vector2((ENTER_FROM * (1.0 - enter) + KICK * _kick) * side, 0.0)
 	rotation = turn
 	var light: float = 1.0
-	var alpha: float = enter
+	# Mai semitrasparente: entra piena da fuori schermo, ed esce chiudendosi come una lama.
+	var alpha: float = 1.0 if _appear > 0.0 else 0.0
 	if _fate == Fate.PICKED:
 		var t: float = clampf(_fate_time / PICKED_SECONDS, 0.0, 1.0)
-		scale = Vector2.ONE * (1.0 + 0.1 * sin(t * PI * 0.5))
+		scale = Vector2(1.0 + 0.1 * sin(t * PI * 0.5), 1.0 if t < 0.55 else maxf(1.0 - pow((t - 0.55) / 0.45, 2.0), 0.01))
 		light = 1.0 + 3.0 * maxf(1.0 - t * 2.2, 0.0)
-		alpha = clampf((1.0 - t) * 2.5, 0.0, 1.0)
 	elif _fate == Fate.DROPPED:
 		var t: float = clampf(_fate_time / DROPPED_SECONDS, 0.0, 1.0)
 		position.y += DROP_DISTANCE * t * t
-		alpha = 1.0 - t
+		scale.y = maxf(1.0 - t * t, 0.01)
 	modulate = Color(light, light, light, alpha)
 
 
