@@ -477,48 +477,6 @@ def repaint(image, spots):
     return image
 
 
-def sweep_up(parts, owner, line):
-    """L'ultima passata sulle briciole di contorno: chi e' sottile o staccato va al corpo del pezzo piu' vicino,
-    tutto insieme (settle, un pixel per volta, fra due pezzi alla pari farebbe righe alterne)."""
-    owner, cores, loose = owner.copy(), {}, np.zeros_like(line)
-    for k in range(len(parts)):
-        mine = owner == k
-        if parts[k].real is None or parts[k].keeps or not mine.any():
-            continue
-        core = ~spread(~mine, 1.5 * RES)
-        big = [patch for patch in patches(core) if patch.sum() > ISLAND]
-        if not big:
-            continue
-        cores[k] = np.any(big, 0)
-        loose |= mine & line & ~near_to(cores[k], 1.5 + 0.7)
-    for wide in np.arange(1.0, 14.0, 1.0):
-        for k in sorted(cores, reverse=True):
-            taken = loose & near_to(cores[k], wide)
-            owner[taken] = k
-            loose &= ~taken
-        if not loose.any():
-            break
-    return owner
-
-
-def share_spurs(parts, owner, line, ink, spur):
-    """Le punte nere: contorno piu' lontano di spur dalla pelle del suo pezzo. Quando il pezzo si sposta
-    resterebbero appese da sole; vanno a chi ha la pelle piu' vicina."""
-    owner = owner.copy()
-    skins = {k: near for k, near in ((k, (owner == k) & ~ink) for k in range(len(parts)) if not parts[k].keeps) if near.any()}
-    lone = np.zeros_like(line)
-    for k, skin in skins.items():
-        lone |= (owner == k) & line & ~near_to(skin, spur)
-    for wide in np.arange(1.0, 12.0, 1.0):
-        if not lone.any():
-            break
-        for k in sorted(skins, reverse=True):
-            mine = lone & near_to(skins[k], wide)
-            owner[mine] = k
-            lone &= ~mine
-    return owner
-
-
 def complete(part, mine, ink, room):
     """La parte nascosta di un pezzo, dentro room (dove qualcosa lo copre)."""
     side = int(RES * (part.block or 1.0))
