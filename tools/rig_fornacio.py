@@ -24,7 +24,7 @@ BONES = [
     ("head", "chest", (106, 160), (44, 168)),
     ("ear_near", "head", (72, 146), (68, 96)), ("ear_near2", "ear_near", (68, 96), (96, 38)),
     ("ear_far", "head", (56, 142), (16, 92)), ("ear_far2", "ear_far", (16, 92), (32, 32)),
-    ("lid_near", "head", (88, 164), (89, 181)),
+    ("lid_near", "head", (88, 160), (89, 184)),
     ("shell", "body", (120, 164), (206, 120)),
     ("fn1", "chest", (128, 182), (128, 208)), ("fn2", "fn1", (128, 208), (129, 230)), ("fn3", "fn2", (129, 230), (131, 252)),
     ("ff1", "chest", (48, 188), (42, 202)), ("ff2", "ff1", (42, 202), (38, 216)), ("ff3", "ff2", (38, 216), (20, 232)),
@@ -48,31 +48,42 @@ MID_FAR = [(62, 226), (65, 212), (69, 204), (69, 188), (93, 188), (97, 214), (88
 HIND_FAR = [(103, 219), (105, 206), (110, 196), (122, 200), (120, 220)]
 
 
+# La piastra dietro, sotto la crepa: e' del guscio, non della zampa.
+PLATE = [(185.5, 160), (190, 153), (203, 146), (214, 156), (220, 168), (218, 174.5), (204, 171), (192, 168), (185.5, 168)]
+
+
 def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
-    leg = lambda name, shape, root: new(name, [f"{name}{k}" for k in (1, 2, 3)]).reach(smooth_shape(root)).take(src, shape)
-    parts = [leg("hf", HIND_FAR, [(110, 204), (112, 180), (124, 176), (132, 190), (124, 206)]), leg("mf", MID_FAR, [(68, 200), (68, 176), (82, 170), (94, 178), (94, 200)]), leg("ff", FRONT_FAR, [(32, 198), (38, 176), (52, 172), (64, 184), (56, 204)])]
+    dark = lambda c: c.max(-1) < 0.2          # i colori della pancia e delle zampe in ombra: niente grigi chiari ne' brace
+    iron = lambda c: (c[..., 0] < c[..., 2] + 0.06) & (c.max(-1) < 0.35)
+    leg = lambda name, shape, root, **how: new(name, [f"{name}{k}" for k in (1, 2, 3)]).reach(smooth_shape(root), **how).take(src, shape)
+    parts = [leg("hf", HIND_FAR, [(105, 206), (106, 186), (114, 176), (126, 178), (132, 194), (126, 210), (110, 216)], like=dark, grow=0.0), leg("mf", MID_FAR, [(69, 202), (68, 176), (82, 170), (94, 178), (93, 202)], like=dark, grow=0.0), leg("ff", FRONT_FAR, [(33, 198), (38, 176), (52, 172), (62, 184), (57, 202)], like=dark, grow=0.0)]
     belly = new("belly", ["chest", "body", "hips"])
-    belly.reach(smooth_shape([(44, 182), (50, 164), (84, 150), (120, 146), (170, 150), (206, 160), (214, 180), (196, 200), (150, 206), (110, 202)]))
+    # Sotto finisce con una linea liscia: quando le zampe si spostano non restano denti.
+    belly.reach(smooth_shape([(60, 184), (56, 168), (84, 150), (120, 146), (170, 142), (204, 148), (216, 172), (198, 194), (168, 203), (140, 205), (112, 202), (84, 194)]), like=dark, grow=0.0)
     belly.take_rest(src, [(104, 158), (134, 156), (220, 168), (214, 190), (190, 206), (140, 210), (104, 202)], parts)
     parts.append(belly)
     ear = new("ear_far", ["ear_far", "ear_far2"])
     ear.take(src, EAR_FAR)
     parts.append(ear)
-    shell = new("shell", ["shell"]).reach(smooth_shape([(78, 156), (84, 136), (100, 122), (112, 116), (140, 112), (180, 126), (204, 160), (176, 176), (130, 170), (106, 164)]))
-    shell.take(src, SHELL)
+    plate = new("plate", ["shell"]).reach(smooth_shape([(184, 158), (200, 150), (214, 160), (218, 176), (210, 186), (190, 184), (182, 172)]), like=dark, grow=0.0)
+    plate.take(src, PLATE)
+    parts.append(plate)
+    shell = new("shell", ["shell"]).reach(smooth_shape([(80, 154), (84, 136), (100, 122), (112, 116), (140, 112), (170, 126), (180, 150), (170, 172), (130, 168), (106, 162)]), like=iron, grow=0.0)
+    shell.take(src, SHELL, [PLATE])
     parts.append(shell)
-    parts += [leg("hn", HIND, [(192, 188), (198, 166), (214, 162), (226, 178), (218, 200)]), leg("mn", MID, [(162, 192), (166, 166), (180, 164), (192, 180), (184, 204)]), leg("fn", FRONT, [(114, 194), (118, 168), (130, 164), (142, 176), (142, 200)])]
-    head = new("head", ["head"])
+    parts += [leg("hn", HIND, [(190, 190), (194, 170), (208, 164), (222, 176), (216, 198)], like=dark, grow=0.0), leg("mn", MID, [(164, 192), (167, 170), (180, 168), (190, 182), (184, 202)], grow=0.0), leg("fn", FRONT, [(118, 194), (120, 172), (130, 168), (140, 176), (140, 198)], grow=0.0)]
+    head = new("head", ["head"]).reach(smooth_shape([(50, 150), (58, 138), (72, 131), (88, 130), (92, 144), (74, 156), (58, 160)]), grow=0.0)
     head.take(src, HEAD)
     parts.append(head)
     near = new("ear_near", ["ear_near", "ear_near2"])
     near.take(src, EAR_NEAR)
     parts.append(near)
+    # La palpebra: copre l'occhio col suo contorno; chiuso e' una riga quasi dritta.
     lid = new("lid_near", ["lid_near"])
-    lid.fill([(75, 172), (86, 166), (100, 163), (101, 172), (97, 180), (84, 181), (78, 178)], METAL_DARK)
-    lid.fill([(75, 172), (86, 166), (100, 163), (100, 170), (94, 176), (80, 177)], METAL)
-    lid.stroke([(77, 178), (86, 181), (97, 180), (101, 172)], 2.0)
+    shape = [(68.5, 166), (80, 162), (91, 160), (101, 160), (102.5, 170), (101, 179), (96, 184), (84, 184), (76, 181), (69, 177)]
+    lid.fill(shape, METAL)
+    lid.stroke([(74, 176.5), (87, 176), (99, 174.5)], 3.2)
     parts.append(lid)
     return parts
 

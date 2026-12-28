@@ -5,7 +5,8 @@ occhi sui gambi arrivano dopo. Si sforna con python3 tools/rig_bake.py lumaca.""
 import numpy as np
 
 import rig_snail
-from rig_core import RES, SIDE, Part, cut, grid, smooth_shape, step, wipe
+import rig_snail_eyes
+from rig_core import RES, SIDE, Part, cut, grid, over, poly_mask, smooth_shape, step, wipe
 from rig_moves import keys
 
 NAME = "lumaca_felce_1"
@@ -41,24 +42,40 @@ BONES = [
     ("pn", "en", (83, 152), (83, 146)),
     ("lid_far", "ef", (24, 118), (24, 158)),
     ("lid_near", "en", (80, 129), (80, 175)),
+    # Portano la striscia dell'occhio vicino al suo posto (UNLIT): gate, schiacciato, annulla lo scarto.
+    ("gate", "en", (80, 129), (90, 129)),
+    ("show_white", "gate", (102, 129), (102, 175)),
+    ("show_ring", "gate", (102, 129), (102, 175)),
+    ("lid_side", "gate", (102, 129), (102, 175)),
 ]
+# Fra i due occhi il disegno ha un buchino, e il gioco ci accende il filo di luce viola: resterebbe attaccato
+# all'occhio vicino anche quando si sposta. Questa striscia dell'occhio nel disegno sta SHIFT pixel piu' in dentro,
+# dove luce non ce n'e', e i movimenti la riportano sul bordo.
+UNLIT = [(50, 143), (71, 143), (71, 184), (50, 184)]
+SHIFT = 22
 ROLES = {**rig_snail.ROLES, "hit": "guscio"}
 LEGS = []
 MARKS = (48, 95, 145, 192)
 LOOSE = [("kf", 0.5, 110.0, 8.0), ("ef", 0.6, 130.0, 9.0), ("kn", 0.4, 130.0, 9.0), ("en", 0.6, 120.0, 8.0),
          ("tip", 0.6, 90.0, 7.0), ("back", 0.5, 110.0, 8.0), ("s5", 0.6, 80.0, 7.0)]
 
-EYE_FAR = [(1, 146), (1, 128), (8, 117), (20, 109), (40, 109), (50, 118), (57, 128), (57, 146), (50, 152), (47, 159), (28, 163), (18, 165), (6, 154)]
+EYE_FAR = [(1, 146), (1, 128), (8, 117), (20, 109), (40, 109), (50, 117), (56, 127), (55.3, 139), (55.3, 151), (50, 152), (47, 159), (28, 163), (18, 165), (6, 154)]
 STALK_FAR = [(28, 162), (46, 158), (50, 170), (50, 186), (44, 188.5), (37, 188.5), (31, 182)]
-EYE_NEAR = [(56, 146), (57, 134), (70, 123), (98, 121), (108, 130), (112, 142), (109.5, 150), (108, 164), (100, 174), (92, 180), (74, 180), (66, 174), (57, 164)]
+EYE_NEAR = [(55.3, 151), (55.3, 139), (58, 131), (70, 122), (98, 121), (108, 130), (112, 142), (109, 150), (108.6, 160), (107, 163), (105.5, 167), (103.5, 171.5), (101.5, 174.5), (98, 177), (93, 180), (74, 180), (66.2, 176.5), (65.8, 172.5), (63, 169.8), (54.6, 169.8), (53.4, 151)]
 STALK_NEAR = [(70, 179), (90, 179), (88, 190), (84, 198.5), (71, 198.5), (68.5, 186)]
-SHELL = [(116, 116), (130, 100), (145, 74), (180, 62), (224, 66), (252, 92), (256, 130), (256, 186), (238, 186), (226, 203.5), (168, 203.5),
-         (184, 188), (184, 176), (167, 174), (157, 160), (143, 150), (130, 145), (118, 144)]
-LEAVES = [(18, 180), (30, 179), (36, 189), (46, 189), (52, 172), (62, 168), (72, 178), (92, 178), (106, 164), (107, 143), (130, 145), (143, 150), (157, 160), (167, 174),
-          (184, 176), (184, 188), (170, 203), (150, 215), (138, 226), (100, 226), (80, 217), (60, 212), (42, 210), (20, 196)]
+# Dove la foglia finisce davanti al guscio: l'orlo di fuori della sua riga.
+LEAF_EDGE = [(168.5, 201.5), (172, 199), (175, 196), (178, 193), (180.5, 188.5), (183, 186.5), (183, 180.5), (165, 180.5), (165, 177), (160, 176.5), (160, 171), (157.5, 167.5), (152, 164.5), (150.5, 160.5), (147, 157.5), (142, 155), (139.5, 152.5), (130, 150.5), (124, 146)]
+SHELL = [(116, 116), (130, 100), (145, 74), (180, 62), (224, 66), (252, 92), (256, 130), (256, 186), (238, 186), (226, 203.5), (168, 203.5), *LEAF_EDGE, (118, 144)]
+LEAVES = [(18, 180), (30, 179), (36, 189), (46, 189), (52, 172), (62, 168), (72, 178), (92, 178), (106, 164), (107, 143), *LEAF_EDGE[::-1],
+          (163.5, 207.5), (160, 211.5), (155, 214), (152, 217), (145, 220), (137.5, 224.6), (100, 223.6), (80, 217), (60, 212), (42, 210), (20, 196)]
 FEET = {"f1": [(26, 236), (26, 214), (36, 209), (46, 210), (60, 220), (62, 236)],
         "f2": [(88, 256), (90, 238), (100, 230), (112, 225), (134, 225), (140, 232), (140, 248), (130, 256)],
         "f3": [(172, 238), (174, 208), (198, 206), (206, 214), (214, 216), (214, 240)]}
+
+# Ogni occhio: gambo, occhio, le loro forme, pupilla, palpebra (centro e raggi), grossezza del gambo.
+EYES = (
+    ("kf", "ef", STALK_FAR, EYE_FAR, "pf", [(16.5, 146.5), (16.5, 139), (22, 139), (22, 135), (26.5, 135), (26.5, 146.5)], "lid_far", (24, 138, 16.0, 20.5), 17.0),
+    ("kn", "en", STALK_NEAR, EYE_NEAR, "pn", [(77.5, 157), (77.5, 150), (80, 146.5), (87.5, 146.5), (87.5, 154), (84, 157)], "lid_near", (80, 152, 22.5, 23.0), 17.0))
 
 
 def build_parts(src):
@@ -72,6 +89,8 @@ def build_parts(src):
     parts.append(slab)
     for name, shape in FEET.items():
         foot = new(name, [name, "s1", "s2", "s3", "s4"])
+        # Dove il corpo lo copriva niente riga: spostandosi resterebbe un ciuffo nero sopra il piede.
+        foot.reach(outlined=False)
         foot.take(src, shape, [LEAVES])
         parts.append(foot)
     # --- Guscio: la parte sotto la foglia si rifa' con quella opposta, girata.
@@ -85,10 +104,18 @@ def build_parts(src):
     leaf.take(src, LEAVES, [EYE_NEAR, STALK_NEAR, STALK_FAR, EYE_FAR])
     parts.append(leaf)
     # --- Occhi sui gambi; pupille e palpebre a parte.
-    parts += rig_snail.eyes(src, BONES, BLOCK, INK, (
-        ("kf", "ef", STALK_FAR, EYE_FAR, "pf", [(16.5, 146.5), (16.5, 139), (22, 139), (22, 135), (26.5, 135), (26.5, 146.5)], "lid_far", (24, 138, 16.0, 20.5), 17.0),
-        ("kn", "en", STALK_NEAR, EYE_NEAR, "pn", [(77.5, 157), (77.5, 150), (80, 146.5), (87.5, 146.5), (87.5, 154), (84, 157)], "lid_near", (80, 152, 22.5, 23.0), 17.0)),
-        SKIN, TEAL_DARK, SKIN, SKIN_LIGHT, CREAM)
+    parts += rig_snail_eyes.eyes(src, BONES, BLOCK, INK, EYES, SKIN, TEAL_DARK, SKIN, SKIN_LIGHT, CREAM)
+    inside = {part.name: part for part in parts}
+    inside = (inside["en"].real[..., 3] > 0.5) | (inside["white_en"].real[..., 3] > 0.5)
+    for name, of in (("show_white", "white_en"), ("lid_side", "lid_near"), ("show_ring", "en")):
+        at = [part.name for part in parts].index(of)
+        whole = parts[at].painted() if parts[at].real is None else over(parts[at].painted(), parts[at].real)
+        side = new(name, [name]).reach(outlined=False, keeps=True)
+        # Come fondo, non come disegno vero: li' in dentro i pixel sono gia' dell'occhio, e non deve portarglieli via.
+        whole = whole.copy()
+        whole[..., 3] *= (poly_mask(UNLIT) > 0.5) & inside
+        side.under = np.roll(whole, SHIFT * RES, axis=1)
+        parts.insert(at + 1, side)
     return parts
 
 
@@ -101,7 +128,7 @@ def whole_shell(src):
     far, angle = np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx)) % 360
     first, last = 68.0, 196.0     # l'arco coperto, in gradi (in giu' e' 90)
     tuft = (np.sin(far * 0.9) + np.sin(far * 0.37 + 2.0)) * 9.0
-    side = angle + tuft < (first + last) / 2 - 10
+    side = angle + tuft < 150.0     # dove il guscio vero passa dallo scuro al chiaro
     there = np.radians(np.where(side, 2 * first - angle, 2 * last - angle))
     px = np.clip(((187 + far * np.cos(there)) * RES).astype(int), 0, SIDE - 1)
     py = np.clip(((135 + far * np.sin(there)) * RES).astype(int), 0, SIDE - 1)
@@ -166,4 +193,12 @@ def slam():
 def clips():
     made = rig_snail.clips(SNAIL, slam())
     made["guscio"] = made.pop("frusta")
+    for title in ("piomba", "balza"):
+        rig_snail_eyes.tread(made[title], BONES, MARKS)
+    rig_snail_eyes.narrow(made, BONES, EYES)
+    for clip in made.values():
+        t = clip["tracks"]
+        always = np.ones(len(t["lid_near.largo"]))
+        t["gate.largo"], t["show_white.lungo"], t["show_ring.lungo"] = -0.999 * always, always, always
+        t["lid_side.lungo"], t["lid_side.largo"] = np.asarray(t.get("lid_near.lungo", 0.0 * always)), t["lid_near.largo"]
     return made

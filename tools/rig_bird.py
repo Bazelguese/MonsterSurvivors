@@ -2,12 +2,15 @@
 
 Ossa: body, head, lid (e lid2), crest, le ali, le zampe che pendono e la coda; chi ha il corpo a tromba
 d'aria ha anche twist1..3 e gust1..3. Quali sono e da che parte si alzano lo dice la ricetta (Bird).
-Ogni movimento dice poche cose (act): dove va il corpo, quanto battono le ali, quanto stanno alzate."""
+Ogni movimento dice poche cose (act): dove va il corpo, quanto battono le ali, quanto stanno alzate.
+I gesti di ognuno stanno in un file suo: rig_bird_chick (Piumetea), rig_bird_needle (Spillino), rig_bird_storm (Tifoclo);
+qui ci sono quelli che vanno bene a tutti. I momenti si scrivono anche in una riga, come in rig_four."""
 
 import numpy as np
 
 import rig_moods
 
+from rig_four import curve
 from rig_moves import MOODS, RATE, keys
 
 ROLES = {"stand": "fermo", "go": "vola", "run": "vola", "hit": "stoccata", "leap": "picchiata", "cast": "raffica", "place": "posa",
@@ -17,10 +20,11 @@ ROLES = {"stand": "fermo", "go": "vola", "run": "vola", "hit": "stoccata", "leap
 class Bird:
     """wings: (ossa dalla spalla alla punta, +1 se alzarsi e' girare in senso antiorario, gradi del battito, quanto sente l'alzata, ritardo)."""
 
-    def __init__(self, wings, beats=16, tails=(), legs=(), hover=14.0, down=4.0, lids=("lid",), size=1.0, twister=False, limp=-46.0, dive=38.0):
+    def __init__(self, wings, beats=16, tails=(), legs=(), hover=14.0, down=4.0, lids=("lid",), size=1.0, twister=False, limp=-46.0, dive=38.0, heart=None, ruffle=1.0):
         self.wings, self.beats, self.tails, self.legs = wings, beats, tails, legs
         self.hover, self.down, self.lids, self.size, self.twister = hover, down, lids, size, twister
         self.limp, self.dive = limp, dive      # quanto cadono le ali a terra, quanto si inclina in picchiata
+        self.heart, self.ruffle = heart, ruffle  # il mezzo del corpo contato dal perno (avanti, in su), per rotolare; quanto si muove il ciuffo
 
 
 def late(values, seconds):
@@ -28,12 +32,17 @@ def late(values, seconds):
     return np.interp(at - seconds, at, values)
 
 
-def act(bird, s, beats, x, y, turn, flap=1.0, lift=0.0, rate=1.0, head=0.0, tail=0.0, legs=0.0, lid=0.0, thrust=0.0, crest=0.0, spin=1.0, sink=0.0, loop=False):
+def act(bird, s, beats, x, y, turn, flap=1.0, lift=0.0, rate=1.0, head=0.0, tail=0.0, legs=0.0, lid=0.0, thrust=0.0, crest=0.0, spin=1.0, sink=0.0, loop=False, roll=0.0, squash=0.0, trail=0.0):
     """flap = quanto battono le ali (1 = come da ferme), lift = quanto stanno alzate (gradi), rate = quanto in fretta,
     head = il muso che scende, thrust = la testa che si allunga avanti, tail = la coda alzata, legs = le zampe tirate indietro,
-    spin = quanto si agita la tromba d'aria, sink = quanto si e' sgonfiata."""
+    spin = quanto si agita la tromba d'aria, sink = quanto si e' sgonfiata (sotto zero = cresce), trail = quanto resta indietro,
+    roll = rotola attorno al suo mezzo (gradi, + = in avanti), squash = schiacciato."""
     n = int(round(s * RATE)) + 1
-    k = lambda points: keys(s, points) if isinstance(points, (list, tuple)) else np.full(n, float(points))
+    def k(points):
+        """Un canale: momenti, una riga, un numero, una curva gia' fatta, o una lista di queste cose da sommare."""
+        if isinstance(points, (list, tuple)) and isinstance(points[0], tuple):
+            return keys(s, points)
+        return curve(s, points, loop)
     size, t, at = bird.size, {}, np.arange(n) / RATE
     fast, much, high = k(rate) * bird.beats / 2.4, k(flap), k(lift)
     turns = np.concatenate([[0.0], np.cumsum((fast[1:] + fast[:-1]) / 2 / RATE)])
@@ -42,13 +51,21 @@ def act(bird, s, beats, x, y, turn, flap=1.0, lift=0.0, rate=1.0, head=0.0, tail
     t["body.x"], t["body.y"], t["body.giro"] = size * k(x), size * k(y), k(turn)
     # A ogni colpo d'ala il corpo sale un poco: piu' le ali sono lente, piu' si vede.
     t["body.y"] = t["body.y"] - size * min(12.0 / bird.beats, 2.0) * much * np.sin(2 * np.pi * turns - 0.5)
+    flat = k(squash)
+    t["body.lungo"], t["body.largo"] = -flat, 0.6 * flat
+    round_ = k(roll)
+    fore, up = bird.heart or (0.0, 0.0)
+    a = np.radians(round_)
+    # Il mezzo resta dov'era: si sposta il perno.
+    t["body.x"] += fore - fore * np.cos(a) - up * np.sin(a)
+    t["body.y"] += up - up * np.cos(a) + fore * np.sin(a)
     for bones, way, swing, share, after in bird.wings:
         for i, bone in enumerate(bones):
             stroke = np.sin(2 * np.pi * turns - after - 0.95 * i) * (1.0 if i == 0 else 0.7)
             t[f"{bone}.giro"] = way * (swing * much * stroke + share * high * (1.0 if i == 0 else 0.45))
     t["head.giro"], t["head.x"] = k(head), size * k(thrust)
     if crest is not None:
-        t["crest.giro"] = k(crest) + 2.0 * np.sin(2 * np.pi * at * max(round(s * 1.6), 1) / s)
+        t["crest.giro"] = bird.ruffle * k(crest) + 2.0 * np.sin(2 * np.pi * at * max(round(s * 1.6), 1) / s)
     slow = max(round(s * 0.8), 1) / s
     for j, chain in enumerate(bird.tails):
         for i, bone in enumerate(chain):
@@ -59,16 +76,18 @@ def act(bird, s, beats, x, y, turn, flap=1.0, lift=0.0, rate=1.0, head=0.0, tail
         t[f"{bone}.giro"] = late(k(legs), 0.03 * i) + 3.0 * np.sin(2 * np.pi * (at * slow - 0.2 * i))
     for bone in bird.lids:
         t[f"{bone}.lungo"] = k(lid)
+    t["body.giro"] = t["body.giro"] + round_
     if bird.twister:
-        whirl, flat, quick = k(spin), k(sink), max(round(s * 2.4), 1) / s
+        whirl, flat, quick, behind = k(spin), k(sink), max(round(s * 2.4), 1) / s, k(trail)
         for i in (1, 2, 3):
             phase = 2 * np.pi * (at * quick - 0.22 * i)
             t[f"twist{i}.x"] = (0.8 + 1.1 * i) * whirl * np.sin(phase)
-            t[f"twist{i}.giro"] = 2.2 * whirl * np.sin(phase + 0.9)
+            t[f"twist{i}.giro"] = 2.2 * whirl * np.sin(phase + 0.9) + late(behind, 0.035 * i) / 3
             t[f"twist{i}.lungo"] = -0.62 * flat + 0.03 * whirl * np.sin(phase)
             t[f"twist{i}.largo"] = -0.1 * flat
-            t[f"gust{i}.x"] = 4.0 * whirl * np.sin(phase + 1.2)
-            t[f"gust{i}.giro"] = 5.0 * whirl * np.sin(phase + 2.4)
+            # Gli anelli di vento non si staccano dal corpo, per quanto giri in fretta.
+            t[f"gust{i}.x"] = 4.0 * np.minimum(whirl, 1.5) * np.sin(phase + 1.2)
+            t[f"gust{i}.giro"] = 5.0 * np.minimum(whirl, 1.8) * np.sin(phase + 2.4)
             t[f"gust{i}.largo"] = 0.09 * whirl * np.sin(phase + 0.3) + 0.3 * flat
             t[f"gust{i}.lungo"] = 0.08 * whirl * np.sin(phase + 1.8)
     return {"seconds": s, "loop": loop, "beats": beats, "tracks": t}
@@ -205,15 +224,17 @@ def rise(b, lying):
         if abs(v) < 1e-6:
             continue
         leave = [(0, v), (0.16, v), (0.32, v * 0.4), (0.42, 0), (s, 0)] if name.startswith("lid") else [(0, v), (0.16, v), (0.46, v * 0.12), (0.58, -0.1 * v), (0.74, 0), (s, 0)]
-        t[name] = np.asarray(t[name]) + keys(s, leave)
+        t[name] = np.asarray(t.get(name, 0.0)) + keys(s, leave)
     return back
 
 
-def clips(b, tail_rest=None):
+def clips(b, tail_rest=None, own=None):
+    """own = i gesti di quel mostro solo, al posto di quelli di tutti."""
     b.tail_rest = tail_rest or {}
-    lying = fall(b)
+    own = own(b) if own else {}
+    lying = own.get("cade") or fall(b)
     made = {"fermo": idle(b), "vola": fly(b), "sfreccia": dash(b), "stoccata": peck(b), "picchiata": dive(b), "raffica": gust(b), "posa": lay(b), "chiama": call(b), "festa": cheer(b),
-            "colpito": hurt(b), "schiva": dodge(b), "balza": hop(b), "cade": lying, "si_rialza": rise(b, lying), **rig_moods.birds(act, b)}
+            "colpito": hurt(b), "schiva": dodge(b), "balza": hop(b), "cade": lying, "si_rialza": rise(b, lying), **rig_moods.birds(act, b), **own}
     for title, clip in made.items():
         y = clip["tracks"]["body.y"]
         part = np.linspace(0, 1, len(y))

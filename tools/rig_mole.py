@@ -96,10 +96,10 @@ def swim():
         t[f"show_{name}.lungo"] = square(s, 0.0, s, 3 / s, turn)
     for at, name in enumerate(CRYSTALS):
         t[f"{name}.giro"] = c(wave(1.6, 0.17 * at, 3))
-    for name, start in (("fn", 0.0), ("ff", 0.5)):
-        # 0-0.5 tira sotto terra, da davanti a dietro; 0.5-1 esce e si butta avanti.
-        t[f"{name}.x"] = c(lambda p, k=start: 14.0 + 34.0 * np.cos(2 * np.pi * ((p - k) % 1.0)))
-        t[f"{name}.y"] = c(lambda p, k=start: 34.0 - 46.0 * np.sin(2 * np.pi * ((p - k) % 1.0)))
+    for name, start, middle, wide in (("fn", 0.0, 24.0, 38.0), ("ff", 0.5, 14.0, 22.0)):
+        # 0-0.5 tira sotto terra, da davanti a dietro; 0.5-1 torna passando bassa ed esce davanti. Alta sotto la spalla si accartocciava.
+        t[f"{name}.x"] = c(lambda p, k=start, m=middle, w=wide: m + w * np.cos(2 * np.pi * ((p - k) % 1.0)))
+        t[f"{name}.y"] = c(lambda p, k=start: 10.0 + 24.0 * np.cos(2 * np.pi * ((p - k - 0.92) % 1.0)))
         t[f"{name}.giro"] = c(lambda p, k=start: 10.0 - 30.0 * np.cos(2 * np.pi * ((p - k) % 1.0) - 0.8))
     for name in ("hn", "hf"):
         t[f"{name}.x"] = c(wave(10.0, 0.0 if name == "hn" else 0.5, 1, -8.0))
