@@ -6677,3 +6677,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
 - Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
+
+## 2026-12-28 — Bosco: ostacoli e zona che cambia (fine di N4), prova generale (N6)
+
+- Davide: "Unisci e vai avanti". PR 223 unita. Nel Bosco ci sono i quattro ostacoli e le quattro regole della zona che cambia: la terra rotta e quella del quarto hanno gli stessi disegni della brughiera (ora in comune), schiariti per la notte; nell'incendio bruciano anche le chiome degli alberi, l'Albero padre no. La mappa mostra la zona.
+- Difetto trovato e corretto: attività e ostacoli avevano la foschia della brughiera, che oltre 240 unità dal centro copre tutto, e nel Bosco sparivano.
+- Provato: 26 controlli sul Bosco e quelli della mappa e della brughiera toccati, 0 sbagliati; tre notti del bot con attività, eventi e ostacoli (4 o 5 roccaforti libere in 11-12 minuti di gioco, mai nessuno dentro un tronco, menu a posto), ognuna con una regola diversa.
