@@ -120,8 +120,18 @@ Tutti i momenti e i cinque colpi del progetto, col corpo e col volto. Quello che
 Tasto B, poi Tab fino a "Il Coro". Numeri, attacchi e regola dell'enigma sono quelli della Sfinge, in prestito.
 
 - **Il volto è a misura intera.** Avevo provato a rimpicciolirlo perché usciva dallo schermo; Davide: "non cambiare per forza la dimensione, si può adattare la telecamera". Adesso la telecamera si alza e si allarga quando c'è lui, e non finisce sotto la sua barra.
-- **Metà vita:** si taglia il volo delle maschere, non la voltata. Dura circa 5 secondi, con un'inquadratura sua dal basso.
+- **Metà vita:** rifatta lo stesso giorno (sotto). Dura circa 6 secondi, con un viaggio della camera suo.
 - **Allarme:** il corpo si sposta poco, è il collo che si allunga fin sopra al mostro puntato.
 - **Il ritratto** viene dal modello, non è un disegno.
 - **Restano a C4:** onde ed effetti dei colpi da lontano, l'enigma detto dalle facce, lo speciale, l'equilibrio.
 - **Idea di Claude per C4, non decisa:** il giudizio cade sul mostro che ha fatto più danno, cioè su chi si è fatto più notare.
+
+## Braccia e metà vita rifatte (2026-12-28, dopo il giudizio su C3)
+
+Davide: "Il passaggio da una fase all'altra non è ancora animato bene e anche i modelli delle braccia sono troppo abbozzati". Le scelte qui sotto sono di Claude, da giudicare.
+
+- **Cosa non andava nel passaggio:** le facce volavano mostrando il dietro nero, per due secondi c'era solo un ovale nero fermo, il cappuccio compariva dal nulla, e a ogni cambio di espressione mezza faccia diventava nera.
+- **La storia nuova:** si bloccano e ti fissano tutte; le mani tirano le facce dentro la stoffa, dalla coda in su, e quello che ha ingoiato sale lungo il collo; in cima si apre una fessura e le mani, da dentro, spalancano il cappuccio mentre il corpo ci finisce dentro; dal buio affiorano le facce, agitate, ognuna per conto suo; di scatto ti guardano tutte insieme; si aprono gli occhi; si carica e urla. È il tema: i mille pensieri che diventano una voce sola che giudica.
+- **Cosa non andava nelle braccia:** dita a salsicciotto senza nocche né unghie, braccia a tubo, polso staccato come in un manichino, il polsino un cono rigido.
+- **Le braccia nuove** sono scolpite e poi ridotte a pochi piani (904 triangoli l'una, mano compresa): falangi, nocche, unghie sporche, tendini, l'osso del polso, l'ulna, il gomito a punta, vene e lividi disegnati, la stoffa strappata attorno. L'avambraccio si torce come quello vero. La presa è sotto l'occhio: gli sguardi restano liberi.
+- **Tolto:** il pollice sulla guancia opposta. Con una mano vera non ci arriva; adesso spinge da dietro.

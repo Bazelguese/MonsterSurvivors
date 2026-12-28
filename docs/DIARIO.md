@@ -6640,3 +6640,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
 - Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
 - Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.
+
+## 2026-12-28 — Il Coro: braccia scolpite e metà vita rifatta
+
+- Giudizio di Davide su C3: "Il passaggio da una fase all'altra non è ancora animato bene e anche i modelli delle braccia sono troppo abbozzati".
+- Braccia: rifatte da zero scolpendole (nocche, falangi, unghie, tendini, polso, gomito), cucite in un pezzo solo, con l'avambraccio che si torce. Forno nuovo `tools/choir_limbs.py`.
+- Metà vita: niente più facce che volano di schiena né ovale nero fermo. Il Coro ingoia le sue facce, le mani spalancano il cappuccio da dentro, le facce affiorano dal buio e di scatto ti guardano tutte; poi gli occhi, poi l'urlo. La telecamera si avvicina alla fessura e sbalza indietro. Dura circa 6 secondi.
+- I cambi di espressione del volto grande non lasciano più mezza faccia nera: chi si sposta di poco scivola.
+- Aperto: il giudizio di Davide; C4 non parte prima. Fps sul suo PC mai misurati.
