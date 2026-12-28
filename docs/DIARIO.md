@@ -6884,3 +6884,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
 - Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
+
+## 2026-12-28 — Il Padrone: tre idee per l'attacco speciale
+
+- Fatte tre tavole con pose vere del Padrone nella radura del duello: la carezza, dentro la bocca, al guinzaglio (`docs/bozze/padrone_speciale/`; confronto in `docs/superpowers/specs/2026-12-28-padrone-attacco-speciale-idee.md`). Nel gioco non è cambiato niente.
+- Aperto: Davide sceglie; solo dopo il progetto e la costruzione.
