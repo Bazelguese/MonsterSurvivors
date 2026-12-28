@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StrongholdData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/wood/trick_father.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Albero padre"
+article = "l'"
+landmark = 8
+center = Vector2(-222.0, 109.0)
+radius = 29.0
+prize_spot = Vector2(0, -7)
+trick = ExtResource("2")
+obstacle_spots = PackedVector2Array(-11.3, 6.5, 11.3, 19.5)

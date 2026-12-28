@@ -61,7 +61,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			clock_skipped.emit(SKIP_LEAVES)
 			return
 		_open_up()
-		brought.emit(config.lair + config.lair.direction_to(Vector2.ZERO) * (config.lair_radius + config.lair_reach * 0.9))
+		brought.emit(config.lair + config.lair.direction_to(config.middle) * (config.lair_radius + config.lair_reach * 0.9))
 		return
 	if _prompt and not _asking and event.is_action_pressed(&"pact"):
 		get_viewport().set_input_as_handled()

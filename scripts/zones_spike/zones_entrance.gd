@@ -49,6 +49,10 @@ signal fall_ended
 ## La scena in cui sbuca alle 20:00, dovunque sia.
 @export var rise_config: ZonesEntranceConfig
 @export var terrain: TerrainData
+## La mappa coi suoi tronchi, se ne ha: chi sbuca fra gli alberi si guarda da dove non lo coprono.
+@export var map_shape: MapShape
+## Il centro della mappa: la tana si apre da quella parte (come in ZonesConfig).
+@export var middle: Vector2 = Vector2.ZERO
 ## Spento, si passa subito alla fine: per le prove che parlano d'altro.
 @export var plays: bool = true
 
@@ -60,6 +64,7 @@ const LAST_GLANCE: float = 0.04
 ## strada dello sguardo e quanto deve stare sopra la terra, quanto pesano una costruzione in mezzo e un giro intero.
 const WAYS: int = 24
 const TURN_WEIGHT: float = 0.6
+const SIGHT_FAR: float = 45.0
 
 ## La scena che si gioca, e se è la caduta.
 var _now: ZonesEntranceConfig
@@ -71,6 +76,8 @@ var _is_out: bool = false
 var _tamer: Vector2 = Vector2.ZERO
 ## Le costruzioni della brughiera: dove, e quanto sono larghe.
 var _solids: PackedVector3Array = PackedVector3Array()
+## Quelle, e i tronchi, vicini alla scena che si sta girando.
+var _between: PackedVector3Array = PackedVector3Array()
 var _home: Vector2 = Vector2.ZERO
 ## Verso il varco, e a destra guardando di là.
 var _way: Vector2 = Vector2.DOWN
@@ -130,7 +137,7 @@ func shot_index() -> int:
 func on_entrance_wanted(center: Vector2) -> void:
 	_now = config
 	_falls = false
-	_face(center.direction_to(Vector2.ZERO))
+	_face(center.direction_to(middle))
 	_begin(center)
 
 
@@ -148,7 +155,7 @@ func on_rise_wanted(at: Vector2) -> void:
 func on_fall_wanted(center: Vector2) -> void:
 	_now = fall_config
 	_falls = true
-	_face(_clearest(_way, func(_to: Vector2) -> Vector2: return center) if _is_out else center.direction_to(Vector2.ZERO))
+	_face(_clearest(_way, func(_to: Vector2) -> Vector2: return center) if _is_out else center.direction_to(middle))
 	_begin(center)
 
 
@@ -402,6 +409,7 @@ func _clearest(wanted: Vector2, center_of: Callable) -> Vector2:
 	var before: Array[Vector2] = [_home, _way]
 	var best: Vector2 = wanted
 	var least: float = INF
+	_between = SightLine.around(center_of.call(wanted), SIGHT_FAR, _solids, terrain, map_shape)
 	for n: int in WAYS if _now != null else 0:
 		var turned: float = TAU * n / WAYS
 		_face(wanted.rotated(turned))
@@ -421,7 +429,7 @@ func _clearest(wanted: Vector2, center_of: Callable) -> Vector2:
 func _hidden(shot: ZonesShot) -> float:
 	var look: Vector3 = _spot(shot.look_to)
 	var eye: Vector3 = look + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.y))) * CameraConfig.eye_offset_for(shot.tilt.y, shot.distance.y)
-	return SightLine.hidden(eye, look, terrain, null, _solids)
+	return SightLine.hidden(eye, look, terrain, map_shape, _between)
 
 ## Dove sta il boss alla fine della scena.
 func boss_at() -> Vector2:

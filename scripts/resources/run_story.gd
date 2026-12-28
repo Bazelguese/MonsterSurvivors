@@ -77,6 +77,8 @@ var squad_down: bool = false
 var boss_name: String = ""
 var boss_inside: String = ""
 var duel_rounds: int = 0
+## Le miniature della mappa da cui si viene: lì c'è la tana.
+var art: ZonesMapArt = preload("res://data/zones_spike/map_art.tres")
 ## Cosa fa davvero "riparti": nella brughiera si riparte col primo mostro e gli altri si scelgono.
 var again_text: String = "Riparti con la stessa squadra"
 

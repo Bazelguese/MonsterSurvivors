@@ -13,6 +13,8 @@ const CANYON: String = "res://scenes/tests/test_canyon_game.tscn"
 const SOLO: String = "res://scenes/moor_solo.tscn"
 const MAP_VIEW: String = "res://scenes/tests/test_map_view.tscn"
 const HUB: String = "res://scenes/hub.tscn"
+const WILDS: String = "res://scenes/wilds.tscn"
+const WOOD: String = "res://scenes/wood.tscn"
 const PRACTICE: String = "res://scenes/tests/test_boss_duel.tscn"
 const DUEL: String = "res://scenes/boss_duel_run.tscn"
 ## Classe, tre mostri, si parte.
@@ -53,6 +55,8 @@ func _run() -> void:
 	await _round_trip("O: da un mostro solo, anche dalle domande", KEY_O, SOLO)
 	await _round_trip("M: la vetrina", KEY_M, MAP_VIEW)
 	await _round_trip("H: l'hub", KEY_H, HUB)
+	await _round_trip("J: la Terra intatta", KEY_J, WILDS)
+	await _round_trip("L: la notte nel Bosco", KEY_L, WOOD)
 	await _round_trip("B: il duello di prova", KEY_B, PRACTICE)
 	await _check_moor()
 
