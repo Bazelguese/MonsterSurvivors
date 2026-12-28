@@ -3344,6 +3344,38 @@ Natura pura, proposta per il Perimetro. La [cholla](https://www.nps.gov/places/c
 
 Da decidere se mantenere il quarto piccolo sotto il grappolo, quanto ravvivare il verde e come rendere il centro del fiore.
 
+## 43. Metallo — Due linee in bozza (2026-12-28)
+
+Davide ha chiesto di conservare entrambe le proposte allo stesso livello. La scelta della linea 43 resta aperta. Le tre forme di ciascuna sono state disegnate in chat. Zone, tecniche e ritocchi restano proposte. Nessun inserimento nel gioco.
+
+### 43A. Chitone di magnetite — Bozza
+
+La [magnetite dei denti](https://www.mccormick.northwestern.edu/materials-science/documents/newsletters/spring-2011.pdf) ispira la radula che raschia le difese dei gruppi vicini al domatore (Attorno). Argento, antracite, lingua rosa e denti neri lucidi.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Raschiamento | Triturazione | Divoramento |
+| Cosa c'è di nuovo | Due dentoni neri e linguetta rosa | Denti laterali sulla lingua | Cresta sulla testa e punte dorsali rivolte indietro |
+| Cosa si aggiorna | Placche tonde e piede scuro | Placche sovrapposte, zanne ricurve | Lingua a uncino, zanne lunghe e placche sporgenti |
+| Posa | Schiacciato a terra | Anteriore sollevato | Proteso in avanti, coda alzata |
+| Da nero | Ciottolo | Virgola alta | Arco seghettato e lingua sporgente |
+
+Da valutare la distinzione tra le ultime due sagome. Prima di un eventuale uso riportare gli occhi all'ambra, perché il rosso è riservato ai nemici corrotti.
+
+### 43B. Vespa iridescente — Bozza
+
+Lo [zinco nella punta dell'ovopositore](https://www.abc.net.au/science/archive/articles/2014/05/29/4014973.htm) ispira la perforatrice che cerca i punti deboli dei bersagli corazzati sul Perimetro. Metallo blu petrolio, occhi verde menta e ali lavanda.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Puntura | Perforazione | Affondo |
+| Cosa c'è di nuovo | Piccolo ago ricurvo | Vita sottile e ago lungo | Due guaine aperte ai lati dell'ago e cresta sul capo |
+| Cosa si aggiorna | Addome tondo e ali ovali | Addome segmentato, testa triangolare e ali affusolate | Quattro ali divaricate, segmenti appuntiti e ago centrale molto più lungo |
+| Posa | Raccolta in volo | Addome ripiegato in avanti | Addome pendente e punta obliqua |
+| Da nero | Chicco alato | Falce | Ventaglio alato e tre punte inferiori |
+
+Da controllare a dimensione di gioco le zampe e il bordo delle ali del terzo stadio.
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
