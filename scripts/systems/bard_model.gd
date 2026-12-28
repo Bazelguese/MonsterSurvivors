@@ -144,6 +144,10 @@ func surge() -> void:
 	flare()
 
 
+func is_surging() -> bool:
+	return _sunk > 0.0
+
+
 ## Si accende tutta per un attimo.
 func flare() -> void:
 	_flash = config.flash

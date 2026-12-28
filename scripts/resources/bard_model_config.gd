@@ -82,6 +82,8 @@ extends Resource
 ## La bestia sale da sotto terra e solleva il domatore: da quanto in basso, e in quanti secondi.
 @export var surge_depth: float = 1.3
 @export var surge_seconds: float = 0.3
+## A che altezza ha i fianchi il domatore in piedi: finché la sella è più in basso resta lì.
+@export var surge_hips: float = 0.8
 ## Quanto si accende in quel momento, e in quanti secondi si calma.
 @export_range(0.0, 1.0) var flash: float = 0.5
 @export var flash_seconds: float = 0.4

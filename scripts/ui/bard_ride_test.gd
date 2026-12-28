@@ -288,6 +288,7 @@ func _case_ferro() -> void:
 		if _place.is_here():
 			break
 		await _frames(1)
+	_check("lui non affonda con lei", _tamer._model.position.y > -0.05, "%.2f" % _tamer._model.position.y)
 	await _frames(3)
 	_check("salito, il ferro si chiude e la bestia esce da terra", _place.piles_in(BardPieces.State.CLOSE) == 1 and not bard.armor_mesh().visible and bard._sunk > 0.0 and _place.sparks().alive() > 0)
 	await _photo("ferro_3_chiude")
@@ -432,6 +433,9 @@ func _tour_change() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--part="):
 			part = int(arg.trim_prefix("--part="))
+	($Main/CameraHint as CanvasLayer).visible = false
+	if part < 2:
+		($Main/Hud as CanvasLayer).visible = false
 	for k: int in ([[0, 1], [2, 3], []] as Array[Array])[part]:
 		_say("sale %d" % k)
 		await _climb(k)

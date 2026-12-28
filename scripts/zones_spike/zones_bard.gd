@@ -379,4 +379,8 @@ func _wear() -> void:
 
 
 func _tell_seat() -> void:
-	ridden.emit(_bard.seat(), _bard.rider_beat(), _bard.config.rider_size)
+	var seat: Transform3D = _bard.seat()
+	if _bard.is_surging():
+		# Lei sale da sotto terra, lui no: aspetta la sella coi piedi dov'erano.
+		seat.origin.y = maxf(seat.origin.y, _bard.config.surge_hips)
+	ridden.emit(seat, _bard.rider_beat(), _bard.config.rider_size)
