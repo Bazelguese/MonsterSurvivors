@@ -31,6 +31,7 @@ var _errors: ScriptErrors = ScriptErrors.new()
 
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
+	CollectionSandbox.enter()
 	# Le domande hanno la loro prova (test_questions.tscn).
 	($Main/SquadSelect as ZonesSquadSelect).questions_first = false
 	var draw: ZonesDraw = $Main/ZonesDraw
@@ -75,6 +76,7 @@ func _run() -> void:
 	await _decline_checks()
 	await _leave_checks()
 	OS.remove_logger(_errors)
+	CollectionSandbox.leave()
 	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	if _checks != EXPECTED:
 		_check("i controlli sono tutti", false, "%d su %d" % [_checks, EXPECTED])

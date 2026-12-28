@@ -151,8 +151,13 @@ var _first_fell: float = -1.0
 
 
 func _enter_tree() -> void:
+	CollectionSandbox.enter()
 	($Main/SquadSelect as ZonesSquadSelect).questions_first = false
 	($Main/SquadSelect as ZonesSquadSelect).offers = "--offers" in OS.get_cmdline_user_args()
+
+
+func _exit_tree() -> void:
+	CollectionSandbox.leave()
 
 
 func _choose_squad() -> void:
