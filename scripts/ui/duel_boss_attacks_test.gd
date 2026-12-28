@@ -416,11 +416,16 @@ func _check_camera(part: Vector2i) -> void:
 	if not wanted.is_empty():
 		await _camera_one(wanted[0] if wanted[0] != "speciale" else "", int(wanted[1]), int(wanted[2]), int(wanted[3]))
 		return
-	for count: int in [2, 3, 4]:
+	# --count=N: solo con tanti mostri.
+	var counts: Array[int] = [1, 2, 3, 4]
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--count="):
+			counts = [arg.trim_prefix("--count=").to_int()]
+	for count: int in counts:
 		for on: int in range(-1, count):
 			for k: int in _attacks().size() + 1:
-				# Ogni attacco su più bersagli, e in fondo quello speciale.
-				if k % 3 != (count + on) % 3:
+				# Ogni attacco su più bersagli (da soli tutti), e in fondo quello speciale.
+				if count > 1 and k % 3 != (count + on) % 3:
 					continue
 				n += 1
 				if n % part.y == part.x - 1:
