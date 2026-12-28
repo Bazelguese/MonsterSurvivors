@@ -498,7 +498,7 @@ Regole che valgono per tutti:
 - **Passive:** Domanda doppia (due richieste insieme, una facile e una difficile da due sigilli), Braccio destro (risponde a chi colpisce il domatore), Curioso (nascosta: due reazioni diverse in una raffica danno un posto in più alla prossima).
 - **Evoluzione:** 5 enigmi risolti, o livello 6; poi altri 10, o livello 12.
 
-**Misurato nel duello** (2026-12-28, 3 mostri, livello 12, scegliendo bene): scarabeo con furetto e falena 85%, barracuda con tartaruga e talpa 100%, sfinge con medusa e lemure 98%, i tre insieme 98%. Numeri segnaposto.
+**Misurato nel duello** (2026-12-28, 3 mostri, livello 12, scegliendo bene): scarabeo con furetto e falena 85%, barracuda con tartaruga e talpa 100%, sfinge con medusa e lemure 98%, i tre insieme 98%. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

@@ -6698,4 +6698,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misurato** nel duello: 85% con lo scarabeo e due compagni fragili, 98-100% gli altri (tabella in `DESIGN.md`).
 - **Rosse da prima, sistemate**: i quattro controlli del rallentatore di `test_duel_moments` leggevano i numeri di prima della camera sempre in movimento.
 - **Unito il ramo principale** con la revisione delle ossa: tenute le sue pose, rimesse sopra le corse che reggono il passo del domatore. Dati della notte nel Bosco rifatti coi mostri nuovi. Sulla mappa due nomi che si incastravano ora si spostano insieme.
-- **Aperto**: il giudizio di Davide. Poi il secondo gruppo (coniglio, leone, lombrico, squalo), con prima la sua pagina nella wiki.
+- Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti".
+- **Secondo gruppo (coniglio, leone, lombrico, squalo)**: scritta la pagina nella wiki coi numeri, le passive e i livelli che mancavano; copia in `docs/nuovo_sistema/`.
+- **Aperto**: il sì di Davide a quella pagina, poi si costruisce.

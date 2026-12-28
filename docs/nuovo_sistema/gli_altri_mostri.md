@@ -20,7 +20,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Le due firme a testa | Scritte tutte e 56, costruite le otto del primo gruppo. Ognuna vuole un disegno per l’orda e uno per il duello |
 | La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi quattro. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi quattro: le trovi in il primo gruppo. Mancano a tutti gli altri |
+| Le tre passive | Fatte per i primi quattro: le trovi in il primo gruppo. Quelle del gruppo 2 sono proposte in il secondo gruppo. Mancano agli altri 20 |
 
 ### In che ordine
 
@@ -39,8 +39,8 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 ### Come si lavora
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
-- Gli altri tre del gruppo, insieme. Fatti: sono nel gioco. Ora li giochi, e mi dici se vanno.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina come questa: la leggi, correggi, e poi costruisco.
+- Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Adesso tocca al secondo gruppo.
 
 ### Le regole che valgono per tutti
 
@@ -332,3 +332,292 @@ Con Medusa e Lemure: con i suoi due fanno quattro elementi, quindi tante reazion
 
 - La sfinge chiede cose a tempo: è l’unica che ti fa cambiare piano. Se dà fastidio, allunghiamo il tempo o le facciamo parlare di meno.
 - Lesto sulla falena può essere troppo forte con Harbinger. Se lo è, vale solo per le mosse che costano poco.
+
+---
+
+## Il secondo gruppo
+
+È una proposta, da decidere insieme. Non è nel gioco
+
+Coniglio, leone, lombrico e squalo: cosa fanno, con che numeri, e le loro tre passive.
+
+È il secondo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Coniglio, Leone, Lombrico, Squalo. Qui c’è solo quello che mancava. Leggilo, dimmi cosa non va, e poi li costruisco. I numeri sono un punto di partenza.
+
+### In breve
+
+| | |
+| --- | --- |
+| Coniglio | Ti difende, ma la sua maschera sorride sempre di più. Decidi tu quando fermarla |
+| Leone | Semina i nemici lontani, il prato si allarga da solo, poi lo fa mordere |
+| Lombrico | Si carica coi tuoi passi, e scarica quando ti fermi |
+| Squalo | Prima l’Acqua per caricarsi, poi il Metallo per schiacciare |
+
+### Coniglio
+
+#### Attacco base: Spina
+
+Dalle orecchie parte una spina sul nemico più vicino al domatore. Poco danno, ma veloce. Lascia il segno di Natura.
+
+#### Il sorriso, coi numeri
+
+| | |
+| --- | --- |
+| Quanto è largo | Da 0 a 5 denti, uguale nell’orda e nel duello |
+| Nell’orda | Un dente ogni 6 secondi. Ogni 3 se ci sono nemici vicino al domatore |
+| Nel duello | Uno a ogni giro, due se il boss ha colpito il domatore |
+| Cosa cambia | Ogni dente rende più forti le sue mosse di Corruzione (+10%) e più deboli quelle di Natura (−6%) |
+| Come si riporta a zero | Con Peekaboo. Last Laugh invece lo spalanca del tutto, e lo lascia così |
+
+#### Le passive
+
+##### Una faccia sola
+
+Comanda la faccia che si vede.
+
+| | |
+| --- | --- |
+| Nell’orda | Fino a 2 denti tutte le sue mosse diventano di Natura. Da 3 in su, tutte di Corruzione. Le due firme restano com’erano |
+| Nel duello | Uguale, con le tacche |
+| Come si gioca | Cambi elemento a tutto il mostro con una mossa sola. Decidi tu quale debolezza colpire e quale reazione fare |
+
+##### Contagioso
+
+Un sorriso è contagioso.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un nemico cade con uno stato messo da lui, lo prende il più vicino |
+| Nel duello | Quando un suo stato sul boss finisce, resta il segno: è pronto per una reazione |
+| Come si gioca | Vuole un compagno che finisce tanti nemici in fretta |
+
+##### Anch’io (nascosta)
+
+È l’amico immaginario: fa quello che fai tu.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per raffica |
+| Nel duello | Uguale, una volta per giro. Non conta come sua azione |
+| Come si gioca | Per la prima volta conviene avere la stessa mossa in due. Due Assalti, o due Ripari |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Porta il sorriso al massimo 4 volte, o al livello 6 |
+| Stadio 3 | Corrompe 100 nemici con almeno 3 denti, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tasso e Medusa. Il tasso finisce chi il coniglio ha corrotto. La medusa tiene in vita il domatore mentre il sorriso cresce.
+
+### Leone
+
+#### Attacco base: Folata
+
+Un soffio sul nemico più vicino a lui, da lontano. Poco danno. Non porta via semi: quelli partono solo con le mosse.
+
+#### I semi, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne ha | 4 nel bocciolo, 10 nel soffione, 15 allo stadio 3. Ne ricresce uno ogni 2 secondi |
+| Come partono | Ogni mossa d’Aria lascia un seme su ogni nemico che colpisce, finché ce n’è |
+| Quando germogliano | Dopo 4 secondi, o appena il nemico cade. Fanno un po’ di danno, e lì spunta un dente di leone |
+| Il dente di leone | Resta 8 secondi, poi soffia due semi sui nemici vicini e sparisce. I fiori nati da quei semi non soffiano più. Al massimo 20 fiori sul campo |
+| Nel duello | Fino a 5 tacche, una a ogni giro. Una mossa d’Aria ne spende una e pianta un seme: al giro dopo ferisce il boss e lascia un fiore a terra, al massimo 5 |
+| Il desiderio | Make a Wish a criniera piena ridà al domatore il 10% della vita |
+
+Per le mosse che contano le cose sul campo, tutto il prato vale come una cosa sola. Se no Thorn Volley avrebbe venti spine in più.
+
+#### Le passive
+
+##### Basta un soffio
+
+Non importa chi soffia.
+
+| | |
+| --- | --- |
+| Nell’orda | Se una mossa di un compagno è d’Aria, o sposta i nemici, i fiori che tocca soffiano subito i loro semi. E restano lì |
+| Nel duello | Se un compagno usa una mossa d’Aria, o spinge il boss, i semi già piantati germogliano subito |
+| Come si gioca | Il prato non è più solo del leone. Il colibrì ci passa sopra e lo raddoppia |
+
+##### Entrata di scena
+
+Entra ruggendo.
+
+| | |
+| --- | --- |
+| Nell’orda | Appena entra dalla riserva lancia gratis la prima delle sue mosse. Quale tenere per prima lo decidi tu |
+| Nel duello | Uguale, ogni volta che entra |
+| Come si gioca | Con Make a Wish per prima, farlo entrare vuol dire seminare mezzo campo |
+
+##### Collezionista (nascosta)
+
+Tre stati insieme sono troppi.
+
+| | |
+| --- | --- |
+| Nell’orda | Un nemico con tre stati diversi addosso va a terra. Una volta sola per nemico |
+| Nel duello | Il terzo stato diverso avvicina il boss alla caduta. Una volta, finché non cade |
+| Come si gioca | Lui ne sa mettere due. Il terzo lo porta un compagno |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Semina 60 nemici, o al livello 6 |
+| Stadio 3 | Fa spuntare 50 denti di leone, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Colibrì e Tartaruga. Il colibrì soffia sui fiori, la tartaruga raduna i nemici in mezzo al prato.
+
+### Lombrico
+
+#### Attacco base: Scossetta
+
+Una scintilla sul nemico più vicino a lui, da vicino. Poco danno, veloce. Lascia il segno di Fulmine.
+
+#### Gli anelli di vetro, coi numeri
+
+| | |
+| --- | --- |
+| Quanti ne ha | 2 allo stadio 1, 5 allo stadio 2, 9 allo stadio 3 |
+| Nell’orda | Se ne accende uno ogni 2 secondi di corsa del domatore. In sella ci vuole il doppio della strada. Da fermi, niente |
+| Nel duello | Fino a 5 tacche. Una a ogni attacco del boss: è la terra che trema |
+| Come si usano | Buried Bolt li spende tutti, un fulmine per anello. Glass Quake diventa più grande con ogni anello, ma non li spegne |
+
+È il contrario del Barracuda: quello si carica da fermo, questo quando corri.
+
+#### Le passive
+
+##### Sente tremare
+
+Non servono solo i tuoi passi.
+
+| | |
+| --- | --- |
+| Nell’orda | Si accende un anello anche quando un nemico va a terra vicino a voi, o quando un compagno atterra da un salto. Al massimo 3 per raffica |
+| Nel duello | Un anello a ogni tacca di Squilibrio, e tutti quando il boss cade |
+| Come si gioca | Con una squadra che fa cadere i nemici si ricarica senza correre |
+
+##### Mal comune
+
+Il colpo se lo dividono.
+
+| | |
+| --- | --- |
+| Nell’orda | Se un compagno vicino sta per andare a terra, metà del colpo la prende lui. Una volta ogni 20 secondi |
+| Nel duello | Uguale, una volta per turno del boss |
+| Come si gioca | Ha tanta vita e sta sempre accanto al domatore. Mettigli vicino uno fragile |
+
+##### Straordinari (nascosta)
+
+Una cosa in più adesso, poi si ferma.
+
+| | |
+| --- | --- |
+| Nell’orda | Può usare una mossa che è ancora in ricarica. Dopo ricominciano tutte da capo |
+| Nel duello | Può intervenire due volte nello stesso turno. Al giro dopo non agisce |
+| Come si gioca | Due Buried Bolt di fila, o due difese contro l’attacco speciale. Ma dopo resti senza di lui |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Accende 20 anelli, o al livello 6 |
+| Stadio 3 | Lascia carichi 60 nemici con Buried Bolt, o al livello 12 |
+
+#### Una mossa nuova: Bodyguard
+
+Il lombrico è il primo che la sa fare, quindi la costruisco con lui. Sta addosso al domatore per 5 secondi e gli dimezza il danno. Nel duello, e in difesa, prende lui il colpo al posto di un altro.
+
+#### Una squadra per provarlo
+
+Con Colibrì e Talpa. Il colibrì colpisce tante volte e fa scattare le cariche. La talpa li manda a terra.
+
+### Squalo
+
+#### Attacco base: Testata
+
+Un colpo di testa sul nemico più vicino. Danno medio, ma lento. Lascia il segno di Metallo e non spende pressione.
+
+#### La pressione, coi numeri
+
+| | |
+| --- | --- |
+| Quanta ne tiene | Da 0 a 5, uguale nell’orda e nel duello |
+| Nell’orda | Una ogni 5 secondi, più due a ogni sua mossa d’Acqua |
+| Nel duello | Una a ogni giro, più due a ogni sua mossa d’Acqua |
+| Come si spende | Le mosse di Metallo ne spendono metà, e fanno il 15% di danno in più per ognuna. Pile Driver le spende tutte, e fa il 25% in più per ognuna |
+| Oltre il massimo | Con Full Throttle arriva a 10 per 8 secondi, o fino alla fine del giro dopo. Un Pile Driver a 10 fa tre volte e mezzo il danno |
+
+#### Le passive
+
+##### Stesso tubo
+
+L’acqua è acqua, chiunque la porti.
+
+| | |
+| --- | --- |
+| Nell’orda | Anche le mosse d’Acqua dei compagni gli danno una pressione |
+| Nel duello | Uguale |
+| Come si gioca | Con un altro mostro d’Acqua lui non deve più caricarsi da solo: colpisce e basta |
+
+##### Testardo
+
+Per lui tutto è un chiodo.
+
+| | |
+| --- | --- |
+| Nell’orda | La seconda mossa sullo stesso nemico gli toglie la resistenza a quell’elemento, per tutta la squadra |
+| Nel duello | Dopo due sue mosse il boss non resiste più al loro elemento, fino alla fine |
+| Come si gioca | Per quando il boss resiste proprio a te |
+
+##### Sull’incudine (nascosta)
+
+Uno lo tiene fermo, lui batte.
+
+| | |
+| --- | --- |
+| Nell’orda | A pressione piena, le sue mosse di Metallo mandano a terra chi è trattenuto: all’amo, inchiodato o stordito |
+| Nel duello | A pressione piena, se il boss è rallentato o all’amo, la mossa lo avvicina alla caduta. Una volta per giro |
+| Come si gioca | È quello che fa lo squalo martello vero: tiene schiacciata la preda. Qui a tenerla è un compagno |
+
+#### Quando evolve
+
+| | |
+| --- | --- |
+| Stadio 2 | Rompe l’armatura a 80 nemici, o al livello 6 |
+| Stadio 3 | 10 Pile Driver a pressione piena, o al livello 12 |
+
+#### Una squadra per provarlo
+
+Con Tartaruga e Medusa. La tartaruga tiene fermi i nemici, la medusa porta altra Acqua.
+
+### I livelli che mancavano
+
+Come per il primo gruppo: una mossa per livello, e al massimo quattro mosse loro fra cui scegliere all’inizio.
+
+| | |
+| --- | --- |
+| Coniglio | Thorn Volley al 2, Puffball al 3, Evil Eye al 5, Taproot al 6, Scapegoat al 7, Contagion all’8, Sproutlings al 9. Da obiettivo: Fairy Ring dopo 200 nemici indeboliti, Shadow Brood dopo un minuto a sorriso pieno, Bloodlust dopo 100 nemici battuti vicino al domatore |
+| Leone | Whiplash al 3, Sirocco al 6, Taproot al 7, Fairy Ring al 9, Crosswind al 10, Second Wind al 12. Da obiettivo: Sproutlings dopo 150 nemici seminati, Bramble Patch dopo 50 reazioni Polline, Downdraft seminandone 10 con un Make a Wish solo |
+| Lombrico | Forked Lightning al 3, Jump Start al 6, Rampart al 7, Sinkhole all’8, Quick Charge al 9, Mud Pack al 10. Da obiettivo: Upheaval dopo 60 nemici mandati a terra, Thunderhead dopo 50 reazioni Folgorite, Overclock dopo 10 Buried Bolt con tutti gli anelli accesi |
+| Squalo | Tail Sweep al 2, Sea Spray al 3, Battering Ram al 6, Feast al 7, Shrapnel all’8, Water Jet al 9, Downpour al 12. Da obiettivo: Coup de Grâce dopo 100 nemici battuti con l’armatura rotta, Railshot colpendone 10 con un Pile Driver |
+
+### Cosa cambio rispetto alle schede
+
+| | |
+| --- | --- |
+| Mosse d’inizio | Leone e squalo ne avevano cinque. Whiplash al leone arriva al livello 3, Tail Sweep allo squalo al 2. Chomp resta dall’inizio, come avevi deciso |
+| Quanti semi ha il leone | Erano 3, 10 e 20. Venti insieme riempivano lo schermo |
+| Il musetto del coniglio | Per Peekaboo non serve un disegno nuovo. Uso un movimento che ha già: si copre con l’orecchio e poi salta fuori. Se un giorno disegni il musetto, lo mettiamo |
+| Le passive di prima | “più danno a chi è indebolito”, “dura di più” e simili non ci sono: avevi chiesto regole, non numeri |
+
+#### Da provare giocando
+
+- Se il prato del leone fa confusione. Se sì, i fiori si fanno più piccoli o meno.
+- Se Pile Driver dopo Full Throttle è troppo forte.
+- Se il sorriso cresce troppo in fretta quando sei circondato.
