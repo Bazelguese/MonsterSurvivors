@@ -24,7 +24,7 @@ func _paint() -> void:
 		chips.append({"text": text, "color": ElectricUi.vivid(state.riddle.color if state.riddle != null else state.boss.types[0].color), "alone": true})
 	# Come l'hanno lasciato i mostri che hanno preparato: serve a chi chiude.
 	for opening: DuelOpeningData in state.boss_openings():
-		chips.append({"text": "%s, per questo giro" % opening.display_name, "color": opening.color})
+		chips.append({"text": "%s, per %s" % [opening.display_name, "il tuo turno" if state.side == DuelSystem.Side.BOSS else "questo giro"], "color": opening.color})
 	for text: String in state.boss_notes():
 		var marked: bool = state.mark != null and text.begins_with("segno")
 		chips.append({"text": text, "color": ElectricUi.vivid(state.mark.color) if marked else GOLD})

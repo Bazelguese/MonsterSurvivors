@@ -47,5 +47,6 @@ effect = 0
 damage = 10.0
 leaves_element_state = false
 ignores_resistance = true
+ferries_states = true
 duel = ExtResource("duel_version")
 character = ExtResource("character")

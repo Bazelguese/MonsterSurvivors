@@ -92,24 +92,6 @@ static func _is(technique: TechniqueData, skeleton: Skeleton) -> bool:
 	return technique != null and technique.has_skeleton(skeleton)
 
 
-# I nemici vivi entro reach da center (contando quanto sono larghi).
-func _around(center: Vector2, reach: float) -> PackedInt32Array:
-	var out: PackedInt32Array = PackedInt32Array()
-	var grid: SpatialGrid = _horde._grid
-	var span: int = ceili(reach / _horde.config.grid_cell_size) + 1
-	var middle: int = grid.cell_of(center)
-	var col: int = middle % grid.cols
-	var row: int = middle / grid.cols
-	for r: int in range(maxi(row - span, 0), mini(row + span, grid.rows - 1) + 1):
-		for c: int in range(maxi(col - span, 0), mini(col + span, grid.cols - 1) + 1):
-			var j: int = grid.head[r * grid.cols + c]
-			while j != -1:
-				if j < _horde._count and _horde._hp[j] > 0.0 and _horde._pos[j].distance_to(center) <= reach + _horde._radius[j]:
-					out.append(j)
-				j = grid.next[j]
-	return out
-
-
 # --- Bruciatura e Movimento: il fuoco si sparge ------------------------------
 
 ## Il nemico i è stato spostato dalla mossa technique; before = i suoi stati prima della mossa.
@@ -141,7 +123,7 @@ func spread(sim_delta: float) -> void:
 			_torch[i] = 0.0
 			continue
 		_torches = _torches or _torch[i] > 0.0
-		for j: int in _around(_horde._pos[i], _horde._radius[i] + _config.torch_gap):
+		for j: int in _horde._mixed.around(_horde._pos[i], _horde._radius[i] + _config.torch_gap):
 			if j == i or _horde._status[j] & Horde.STATUS_BURN != 0 or _horde._is_defeated_elite(j):
 				continue
 			var source: int = _horde._hit_source
@@ -226,7 +208,7 @@ func settle() -> void:
 	var left: int = _config.domino_max
 	var seconds: float = _elements[State.UNBALANCED].state_seconds * _fallen_time
 	for spot: Vector2 in spots:
-		for j: int in _around(spot, _config.domino_radius):
+		for j: int in _horde._mixed.around(spot, _config.domino_radius):
 			if left <= 0:
 				return
 			if _horde._status[j] & Horde.STATUS_UNBALANCED != 0 or _horde._state[j] == Horde.STATE_DOWNED or _horde._is_defeated_elite(j):
@@ -316,7 +298,7 @@ func deepen(i: int, attack: AttackInfo) -> void:
 ## Quanti indeboliti ci sono vicino a at: un élite vale una parte.
 func weak_near(at: Vector2) -> float:
 	var found: float = 0.0
-	for i: int in _around(at, _config.drain_radius):
+	for i: int in _horde._mixed.around(at, _config.drain_radius):
 		if _horde._status[i] & Horde.STATUS_WEAKENED != 0 and found < _config.drain_max:
 			found += _horde._effect_share(i)
 			_works(State.WEAKENED, _horde._pos[i])
@@ -360,7 +342,7 @@ func _count_states() -> void:
 ## Debug (Maiusc+F2): tutti gli stati ai nemici attorno al domatore, per provare gli incastri.
 func give_all_states() -> void:
 	var count: int = 0
-	for i: int in _around(_horde._tamer_pos, _config.debug_radius):
+	for i: int in _horde._mixed.around(_horde._tamer_pos, _config.debug_radius):
 		if _horde._state[i] != Horde.STATE_NORMAL:
 			continue
 		count += 1
