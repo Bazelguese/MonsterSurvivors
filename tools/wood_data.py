@@ -179,6 +179,7 @@ def main():
         text, times = re.subn(rf"^{field} = .*$", lambda m: line, text, flags=re.M)
         if not times:
             text = text.rstrip("\n") + "\n" + line + "\n"
+    text = text.replace("res://data/zones_spike/map_book.tres", "res://data/wood/map_book.tres")
     refs = lambda letter, count: ", ".join(f'ExtResource("{letter}{k}")' for k in range(count))
     put("places", 'Array[ExtResource("2")]([%s])' % refs("p", len(names)))
     put("starts", pack([wood.START]))

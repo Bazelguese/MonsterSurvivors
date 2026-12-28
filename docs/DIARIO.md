@@ -6665,6 +6665,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scelte di Claude, da confermare: la grande carica nel bosco non esce (vuole un campo aperto); via passerella e segni incisi, perché il mondo è intatto; tramonto per il primo minuto e mezzo, poi notte.
 - Aperto: quarto che cambia, ostacoli da rompere, libro della mappa (M non fa niente), prova generale con le tre classi, fps sul PC di Davide, il suo giudizio.
 
+## 2026-12-28 — Il libro della mappa del Bosco (N5)
+
+- Davide: "Unisci e fai la mappa". PR 214 unita. Nel Bosco M apre lo stesso libro della brughiera con un'altra pagina: ogni albero è un alberello di carta nel suo posto vero, i sentieri sono quelli che si vedono a terra, l'Albero padre sta in piedi dietro al suo cartoncino, attorno ci sono le pareti a china, i prati, la costa e il canyon col fiume. Il varco è chiuso dalla frana, il falò è acceso.
+- Funziona come nella brughiera: chi c'è, premi, attività, eventi, temporale, boss, segno con la strada. In più la strada costa di più fuori dai sentieri e non attraversa mai una parete.
+- Il libro adesso è un dato di ogni terra: una regione nuova ha il suo con lo stesso forno. Quello della brughiera è uscito identico, pagina e modello.
+- Provato: 120 controlli sul Bosco e 123 sulla brughiera, 0 sbagliati (150 partite per i nomi, 300 strade); foto guardate.
+- Aperto: quarto che cambia, ostacoli da rompere, prova generale; fps e giudizio di Davide.
+
 ## 2026-12-28 — Il boss chiama: il collegamento con la scena dell'evoluzione, verificato
 
 - Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
