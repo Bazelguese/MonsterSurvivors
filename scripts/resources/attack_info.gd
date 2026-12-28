@@ -236,6 +236,8 @@ var twice_states: int = 0
 var launch: int = 0
 ## Sull'incudine: manda a terra chi è all'amo, inchiodato o stordito.
 var topples_held: bool = false
+## Un colpo a testa, solo su chi dice lei (SCATTER; null = tutti quelli nell'area).
+var picks: HordePicks
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData

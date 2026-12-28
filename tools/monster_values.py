@@ -78,6 +78,7 @@ IN_GAME = {
     "Barracuda": "barracuda",
     "Sfinge": "sfinge",
     "Squalo": "squalo",
+    "Lombrico": "lombrico",
 }
 
 # Che statistica allena ogni mossa, per nome.

@@ -138,6 +138,16 @@ PASSIVES = {
     "sull_incudine": ("Sull'incudine", "ANVIL",
         "A pressione piena il suo Metallo manda a terra chi è all'amo, inchiodato o stordito.",
         "a pressione piena il Metallo avvicina alla caduta il boss trattenuto. Una volta per giro.", {}),
+    "sente_tremare": ("Sente tremare", "FEELS_TREMORS",
+        "Si accende un anello anche quando un nemico va a terra vicino, o un compagno atterra da un salto.",
+        "un anello a ogni tacca di Squilibrio del boss, e tutti quando il boss cade.", {"count": 3, "radius": 5.0}),
+    "mal_comune": ("Mal comune", "SHARED_PAIN",
+        "Se un compagno vicino sta per andare a terra, metà del colpo la prende lui. Ogni 20 secondi.",
+        "se un compagno sta per andare a terra, metà del colpo la prende lui. Una volta per turno.",
+        {"bonus": 0.5, "radius": 5.0, "interval": 20.0}),
+    "straordinari": ("Straordinari", "OVERTIME",
+        "Può usare una mossa ancora in ricarica. Dopo ricominciano tutte da capo.",
+        "può intervenire due volte nello stesso turno del boss. Al giro dopo non agisce.", {}),
 }
 
 # mostro: normale, normale, nascosta
@@ -155,6 +165,7 @@ WHO = {
     "barracuda": ("ultimo_colpo", "risparmiatore", "idea_fissa"),
     "sfinge": ("domanda_doppia", "braccio_destro", "curioso"),
     "squalo": ("stesso_tubo", "testardo", "sull_incudine"),
+    "lombrico": ("sente_tremare", "mal_comune", "straordinari"),
 }
 
 

@@ -47,6 +47,12 @@ MOVES = {
     "full_throttle": ("Full Throttle", "water", "helper", dict(
         shape=CONE, attack_range=4.5, angle_degrees=60.0, damage=0.0, cooldown=24.0, leaves_mark=False, slow_fraction=0.5, slow_seconds=3.0, blows_behind=True,
         gauge_gain=5.0, gauge_over=5.0, gauge_over_seconds=8.0, effect="DAMAGE")),
+    "buried_bolt": ("Buried Bolt", "lightning", "hook", dict(
+        shape=NO_AIM, radius=8.0, hit_radius=0.55, damage=12.0, cooldown=5.0, picks=0,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="spende tutti gli anelli: un fulmine l'uno", effect="SCATTER")),
+    "glass_quake": ("Glass Quake", "earth", "domino", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, radius=2.2, damage=16.0, cooldown=15.0,
+        gauge_text="cresce con gli anelli accesi, e non li spegne", gauge_damage_bonus=0.8, gauge_area_bonus=0.9, effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -77,6 +83,12 @@ DUEL = {
                       "+5 pressione, fino a 10; rallentato", dict(), [],
                       [("OVERFILL", dict(count=5, maximum=5, turns=2)), ("SHOVE", dict()), ("STATE", dict(tick_amount=2))],
                       (RESCUES, "Porta via il bersaglio: −60%. +1 pressione.", [("CUT", dict(amount=0.6)), ("NOTCHES", dict(count=1))])),
+    "buried_bolt": (LIGHT, PREPARE, "SKY", "Spende tutti gli anelli: un fulmine da sotto terra per ognuno. Il boss resta carico.",
+                    "lascia una carica", dict(damage=6.0, notch_spend=ALL, notch_needs=1, notch_hits=True), [], []),
+    "glass_quake": (HEAVY, CLOSE, "ASSAULT", "Il lombrico cade lungo disteso e la terra trema. Preparata, ogni anello acceso aggiunge danno, e resta acceso. Il boss è sbilanciato.",
+                    "lo sbilancia", dict(damage=32.0, notch_spend=ALL, notch_keeps=True, notch_damage=0.12), [], [],
+                    (DEFLECTS, "La terra trema e il boss inciampa: −33%, e un altro 5% per ogni anello acceso. Gli anelli restano.",
+                     [("CUT", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.05)))])),
 }
 
 

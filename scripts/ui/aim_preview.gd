@@ -36,6 +36,8 @@ extends Node3D
 signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
 ## La mossa mirata non sente la resistenza dei nemici (Eye Beam).
 signal aim_full_damage_changed(full: bool)
+## La mossa mirata dà un colpo a testa (null = no): a chi, lo sceglie l'orda.
+signal aim_picks_changed(technique: TechniqueData)
 ## La tecnica che si sta mirando e dove colpirebbe (null = nessuna), per il
 ## fantasma dell'effetto. Stessi punti di technique_confirmed.
 signal aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2)
@@ -147,6 +149,8 @@ var _ally: int = TechniqueData.ALLY_NONE
 var _chosen: int = -1
 var _mouse_position: Vector2 = Vector2.ZERO
 var _area_active: bool = false
+## La mossa mirata, se dà un colpo a testa (l'ultima detta all'orda).
+var _scattered: TechniqueData
 var _enemy_count: int = 0
 var _weak_count: int = 0
 var _resist_count: int = 0
@@ -289,7 +293,7 @@ func _process(delta: float) -> void:
 		TechniqueData.Shape.CONE:
 			_draw_area(technique, a, b, fill, border, 1.0)
 			_set_area(true, technique.shape, a, b, technique.angle_degrees)
-		_ when technique.effect == TechniqueData.Effect.WARD:
+		_ when technique.effect == TechniqueData.Effect.WARD or technique.effect == TechniqueData.Effect.SCATTER:
 			# Il cerchio attorno al domatore: chi c'è dentro adesso si conta e si segna.
 			_set_area(true, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius)
 		_:
@@ -647,6 +651,9 @@ func _stop_aiming() -> void:
 	_forget_aimed()
 	if _area_active:
 		_area_active = false
+		if _scattered != null:
+			_scattered = null
+			aim_picks_changed.emit(null)
 		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
 	if links_config != null:
 		aim_moved.emit(-1, Vector2.ZERO, Vector2.ZERO)
@@ -677,6 +684,10 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	if hits_nobody:
 		_forget_aimed()
 	aim_full_damage_changed.emit(_chosen != -1 and (_techniques[_chosen].ignores_resistance or (_planned.has(_chosen) and (_planned[_chosen] as TechniqueData).forecast.full_damage)))
+	var scattered: TechniqueData = drawn_move(_chosen) if active and _chosen != -1 and _techniques[_chosen].effect == TechniqueData.Effect.SCATTER else null
+	if scattered != _scattered:
+		_scattered = scattered
+		aim_picks_changed.emit(scattered)
 	aim_area_changed.emit(active and not hits_nobody, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 

@@ -92,7 +92,7 @@ func _is_taken(i: int) -> bool:
 	if _fulfils:
 		return _horde._omens.has(i)
 	if _horde._aim_active:
-		return _horde._inside_area(i, _horde._aim_shape, _horde._aim_a, _horde._aim_direction, _horde._aim_length, _horde._aim_size, _horde._aim_half_angle)
+		return _horde.aim_covers(i)
 	var reach: float = _reach + _horde._radius[i]
 	return _horde._pos[i].distance_squared_to(_at) <= reach * reach
 

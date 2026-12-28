@@ -315,7 +315,7 @@ func _count_states() -> void:
 		if _horde._hp[i] <= 0.0 or _horde._status[i] == 0:
 			continue
 		var status: int = _horde._status[i]
-		var inside: bool = _horde._aim_active and _horde._inside_area(i, _horde._aim_shape, _horde._aim_a, _horde._aim_direction, _horde._aim_length, _horde._aim_size, _horde._aim_half_angle)
+		var inside: bool = _horde._aim_active and _horde.aim_covers(i)
 		for state: State in _elements:
 			if status & _horde._state_bit(state) == 0:
 				continue

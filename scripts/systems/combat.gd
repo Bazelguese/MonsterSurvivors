@@ -773,6 +773,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
 		TechniqueData.Effect.WARD:
 			_raise_ward(technique, attack, size)
+		TechniqueData.Effect.SCATTER:
+			attack.picks = HordePicks.of(technique)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
 			_rewind(technique, attack)
@@ -1059,6 +1062,13 @@ func on_state_lent(slot: int, element: TypeData) -> void:
 ## parte subito dopo.
 func on_knack_lent(slot: int, effect: PassiveData.Effect) -> void:
 	_inborn.knacks[slot] = effect
+
+
+## Da collegare al segnale picks_struck dell'orda: ogni colpo si vede sotto chi l'ha preso.
+func on_picks_struck(points: PackedVector2Array, attack: AttackInfo) -> void:
+	var move: TechniqueData = attack.technique
+	for at: Vector2 in points:
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, move.hit_radius, move.type.color, move.vfx, move.vfx_sheet)
 
 
 ## Da collegare al segnale appetite_lent della squadra (Goloso), che arriva appena prima che la
@@ -2601,6 +2611,10 @@ func _shield_monster(technique: TechniqueData, attack: AttackInfo, monster: int)
 
 # Mud Pack, Crosswind: gli stati che prende chi colpisce lo scudo (null = niente).
 static func _answer_of(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
+	if technique.answers_push > 0.0:
+		var shove: AttackInfo = _state_only(attack)
+		shove.knockback = technique.answers_push
+		return shove
 	return _state_only(attack, technique) if technique.answers_state else null
 
 

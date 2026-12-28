@@ -95,6 +95,10 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## le conta e le spende solo se è preparata.
 @export var notch_spend: int = 0
 @export var notch_needs: int = 0
+## Le conta ma non le spende (Glass Quake).
+@export var notch_keeps: bool = false
+## Un colpo per ogni tacca che spende (Buried Bolt).
+@export var notch_hits: bool = false
 ## Danno in più per ogni tacca che spende (0.12 = +12%).
 @export var notch_damage: float = 0.0
 

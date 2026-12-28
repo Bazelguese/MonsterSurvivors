@@ -267,6 +267,10 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 		return
 	if technique.grows_with_gauge() and not ghost:
 		return
+	# Un colpo a testa: li mostra il combattimento, sotto chi li prende. Nella mira si
+	# accendono i nemici scelti.
+	if technique.effect == TechniqueData.Effect.SCATTER:
+		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
 			# Scintilla a tutti: la carica sul mostro (il suo foglio, o la

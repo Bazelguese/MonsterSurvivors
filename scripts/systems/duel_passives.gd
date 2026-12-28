@@ -50,6 +50,10 @@ class Memory:
 	var blows: int = 0
 	## In questo giro ha già battuto il boss trattenuto (Sull'incudine).
 	var hammered: bool = false
+	## Ha già diviso un colpo in questo turno del boss (Mal comune).
+	var shared: bool = false
+	## È intervenuto due volte: nel giro dopo questo non agisce (Straordinari).
+	var overtime: int = 0
 	## È sottoterra perché ce l'ha portato un altro.
 	var carried: bool = false
 
@@ -172,6 +176,7 @@ func begin_turn() -> void:
 		about.shot = false
 		about.answered = false
 		about.hammered = false
+		about.shared = false
 	if _spare:
 		_spare = false
 		_tell(find(Effect.SAVER), "un'azione in più")
@@ -720,6 +725,56 @@ func eats(fighter: int) -> bool:
 	return has(fighter, Effect.GLUTTON) and duel._attack != null and duel.chart.matchup(duel._attack.type, duel._setup.fighters[fighter].monster.elements()) < 0
 
 
+# --- Il lombrico ---
+
+## Sente tremare: il boss ha preso count tacche di Squilibrio, o è caduto (falls = anelli tutti accesi).
+func trembled(count: int, falls: bool = false) -> void:
+	for i: int in duel._setup.fighters.size():
+		if not has(i, Effect.FEELS_TREMORS) or duel._lines.is_full(i):
+			continue
+		duel._lines.gain(i, duel._lines.maximum(i) if falls else count)
+		_tell(i, "si accendono tutti" if falls else "la terra trema")
+
+
+## Mal comune: chi dividerebbe adesso col mostro un colpo di damage che lo manda a terra (-1 = nessuno).
+## left = quanta vita ha ognuno, per la previsione (0 = domatore, i+1; vuoto = quella di adesso).
+func sharer_of(fighter: int, damage: float, left: Dictionary[int, float] = {}) -> int:
+	var life: float = left.get(fighter + 1, duel._life[fighter])
+	if damage < life or life <= 0.0:
+		return -1
+	for i: int in duel._setup.fighters.size():
+		if i != fighter and has(i, Effect.SHARED_PAIN) and not _of(i).shared and (left.get(i + 1, duel._life[i]) as float) > 1.0 and damage - roundf(damage * of(i).bonus) < life:
+			return i
+	return -1
+
+
+## Quanto resta del colpo al mostro: l'altra metà la prende chi la divide con lui.
+func shared_pain(fighter: int, damage: int, stands: bool) -> int:
+	var sharer: int = -1 if stands or duel.is_fighter_down(fighter) else sharer_of(fighter, damage)
+	if sharer < 0:
+		return damage
+	var half: int = roundi(damage * of(sharer).bonus)
+	_of(sharer).shared = true
+	_tell(sharer, "metà la prende lui")
+	duel.pay_fighter_life(sharer, half)
+	return damage - half
+
+
+## Straordinari: può intervenire una seconda volta in questo turno del boss.
+func helps_twice(fighter: int) -> bool:
+	return has(fighter, Effect.OVERTIME) and duel._help.done.count(fighter) == 1
+
+
+## L'ha fatto: al giro dopo riposa.
+func helped_twice(fighter: int) -> void:
+	_of(fighter).overtime = duel._round + 1
+	_tell(fighter, "al prossimo giro riposa")
+
+
+func is_worn_out(fighter: int) -> bool:
+	return fighter >= 0 and fighter < duel._setup.fighters.size() and _of(fighter).overtime == duel._round
+
+
 func attack_begins() -> void:
 	_eaten = false
 	_tamer_struck = false
@@ -907,7 +962,7 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 # Vero se la mossa spenderebbe le ultime tacche.
 func _empties(fighter: int, data: DuelMoveData) -> bool:
 	var spent: int = duel._moves.notches_spent(fighter, data, duel._moves.is_opened(fighter, data))
-	return spent > 0 and spent == duel._lines.value(fighter)
+	return spent > 0 and not data.notch_keeps and spent == duel._lines.value(fighter)
 
 
 ## I cartellini da mettere sulle caselle: bersaglio (0 = il domatore) -> parola.

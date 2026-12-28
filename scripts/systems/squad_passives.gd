@@ -58,6 +58,12 @@ var _shots: int = 0
 var _seen: Array[ReactionData] = []
 var _over_for: float = 0.0
 var _is_over: bool = true
+## Sente tremare: anelli già accesi in questa raffica, e chi sta per atterrare da un salto.
+var _felt: Dictionary[int, int] = {}
+var _leaps: Dictionary[int, bool] = {}
+## Straordinari: chi li ha già fatti, e chi può farli adesso.
+var _spent: Dictionary[int, bool] = {}
+var _late_told: PackedInt32Array = PackedInt32Array()
 ## Angelo custode: chi protegge (-1 = il domatore).
 var _guarded: int = -1
 var _guard_told: Array = [-1, -1]
@@ -116,6 +122,7 @@ func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0:
 		return
 	_over_for += sim_delta
+	_rest_from_work()
 	for i: int in _asleep.keys():
 		_asleep[i] -= sim_delta
 		if _asleep[i] <= 0.0 or with(i, Effect.SLEEPER) == null:
@@ -213,6 +220,9 @@ func _relocate(m: int) -> void:
 
 ## Lo scatto del mostro m è finito: se era quello di Ultimo colpo, spara.
 func landed(m: int) -> void:
+	if _leaps.has(m):
+		_leaps.erase(m)
+		trembled(PackedVector2Array([_squad._hold_position[m]]), m)
 	if not _relocating.has(m):
 		return
 	_relocating.erase(m)
@@ -227,6 +237,66 @@ func landed(m: int) -> void:
 		target = _squad.horde.nearest_enemy_position(from, move.attack_range)
 	if target.is_finite():
 		_squad._launch_second(slot, m, from, from + _squad._direction_to(from, target) * move.attack_range, 1.0)
+
+
+# --- La terra che trema: Sente tremare ----------------------------------------
+
+## Il mostro m è partito con un salto: quando atterra la terra trema.
+func leaps(m: int) -> void:
+	_leaps[m] = true
+
+
+## La terra ha tremato in questi punti (un nemico è andato a terra, o by è atterrato): chi lo
+## sente vicino accende un anello, al più count per raffica.
+func trembled(spots: PackedVector2Array, by: int = -1) -> void:
+	for m: int in _squad.monsters.size():
+		var passive: PassiveData = with(m, Effect.FEELS_TREMORS)
+		if passive == null or m == by:
+			continue
+		for spot: Vector2 in spots:
+			if _felt.get(m, 0) < passive.count and spot.distance_to(_squad._world_positions[m]) <= passive.radius:
+				_felt[m] = _felt.get(m, 0) + 1
+				_squad._gauges.felt(m)
+
+
+# --- Straordinari ---------------------------------------------------------------
+
+## Se il mostro m può usare adesso una mossa che è ancora in ricarica: una sola, e poi non più
+## finché non sono tornate tutte.
+func works_late(m: int) -> bool:
+	if with(m, Effect.OVERTIME) == null or _spent.has(m):
+		return false
+	for slot: int in _squad._queue_slots:
+		if _squad._technique_owner[slot] == m and _squad._cooldown_left[slot] > 0.0:
+			return false
+	return true
+
+
+## Ne ha usata una: ricominciano tutte.
+func overworked(m: int) -> void:
+	if with(m, Effect.OVERTIME) == null:
+		return
+	_spent[m] = true
+	for slot: int in _squad._techniques.size():
+		if _squad._technique_owner[slot] == m:
+			_squad._start_cooldown(slot, 1.0)
+
+
+# Chi ha riposato abbastanza può rifarli; chi può farli adesso lo sa anche la lista del Focus.
+func _rest_from_work() -> void:
+	for m: int in _spent.keys():
+		var ready: bool = true
+		for slot: int in _squad._techniques.size():
+			ready = ready and (_squad._technique_owner[slot] != m or _squad._cooldown_left[slot] <= 0.0)
+		if ready:
+			_spent.erase(m)
+	var now: PackedInt32Array = PackedInt32Array()
+	for m: int in _squad.monsters.size():
+		if works_late(m):
+			now.append(m)
+	if now != _late_told:
+		_late_told = now
+		_squad.late_workers_changed.emit(now)
 
 
 ## Idea fissa: la mossa del mostro m resta pronta.
@@ -481,6 +551,7 @@ func settle(m: int) -> void:
 func open_burst() -> void:
 	_launchers.clear()
 	_rebounded.clear()
+	_felt.clear()
 	_shots = 0
 	_seen.clear()
 	_is_over = false

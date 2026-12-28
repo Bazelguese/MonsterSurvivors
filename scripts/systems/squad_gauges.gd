@@ -164,6 +164,11 @@ func walked(distance: float, mounted: bool) -> void:
 			_rise(m, distance / (gauge.steps_each * (2.0 if mounted else 1.0)))
 
 
+## Sente tremare: il mostro m ne accende una.
+func felt(m: int) -> void:
+	_rise(m, 1.0)
+
+
 # I secondi oltre il massimo passano: finiti, quello che c'è in più si perde.
 func _wear_over(m: int, sim_delta: float) -> void:
 	if not _over.has(m):
@@ -300,6 +305,14 @@ func radius_factor(m: int, move: TechniqueData) -> float:
 	return 1.0 + move.gauge_area_bonus * share(m) if of(m) != null and move.effect == TechniqueData.Effect.WARD else 1.0
 
 
+## Quanti colpi dà una mossa SCATTER del mostro m che ha held: quelli scritti, o uno per ogni
+## unità intera che spende.
+func picks_of(m: int, move: TechniqueData, held: float) -> int:
+	if move.effect != TechniqueData.Effect.SCATTER or of(m) == null:
+		return 0
+	return move.pick_count if move.pick_count > 0 else floori(held + 0.001)
+
+
 ## La mossa slot parte: dice al combattimento quanto vale la riserva, la spende e, se la
 ## mossa ne dà, la riempie.
 func spent(m: int, slot: int, move: TechniqueData) -> void:
@@ -361,6 +374,7 @@ func forecast(m: int, move: TechniqueData, held: Dictionary, into: LaunchForecas
 	var full: float = now / usual(m) if usual(m) > 0.0 else 0.0
 	var times: float = worth(m, move, now, over)
 	var paid: float = price(m, move, now, over)
+	into.picks = picks_of(m, move, now)
 	into.is_full = now >= usual(m) - 0.001
 	into.swings = times != 1.0
 	if paid > 0.0:

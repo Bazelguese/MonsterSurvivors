@@ -124,6 +124,8 @@ signal downed_struck(source: int, technique: TechniqueData)
 ## Anche i colpi che volano, se lo chiedono (hit_first_enemy, un nemico per
 ## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
+## Dove sono caduti i colpi di una mossa che ne dà uno a testa (HordePicks).
+signal picks_struck(points: PackedVector2Array, attack: AttackInfo)
 ## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
 ## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
@@ -628,6 +630,9 @@ var _on_screen: int = -1
 
 # L'area mirata dal giocatore: i nemici dentro vengono schiariti e contati.
 var _aim_active: bool = false
+## Un colpo a testa: chi prenderebbe la mossa che si mira (null = tutti quelli nell'area).
+var _aim_picks: HordePicks
+var _aim_picked: Dictionary[int, bool] = {}
 var _aim_needs_repaint: bool = false  # un ultimo giro per rimettere i colori a posto
 var _aim_shape: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
 var _aim_half_angle: float = 0.0
@@ -2945,6 +2950,17 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 	_aim_direction = (b - a) / _aim_length if _aim_length > 0.0001 else Vector2.ZERO
 
 
+## Da collegare al segnale aim_picks_changed della mira: la mossa che dà un colpo a testa
+## (null = una mossa di sempre).
+func on_aim_picks_changed(technique: TechniqueData) -> void:
+	_aim_picks = HordePicks.of(technique)
+
+
+## Se la mira di adesso prende il nemico i.
+func aim_covers(i: int) -> bool:
+	return _aim_picked.has(i) if _aim_picks != null else _inside_area(i, _aim_shape, _aim_a, _aim_direction, _aim_length, _aim_size, _aim_half_angle)
+
+
 ## Da collegare al segnale technique_watched della lista del Focus: la mossa che si sta
 ## guardando (null = nessuna) e dov'è chi la lancia. Risponde reaction_hints_told.
 func on_technique_watched(technique: TechniqueData, at: Vector2) -> void:
@@ -3084,6 +3100,14 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var spreads: bool = can_react and _omens.spreaders.has(attack.source)
 	var spent: Dictionary[int, int] = {}
 	_full_damage = attack.ignores_resistance
+	var picked: Dictionary[int, bool] = {}
+	if attack.picks != null:
+		picked = attack.picks.chosen(self, a)
+	if not picked.is_empty():
+		var spots: PackedVector2Array = PackedVector2Array()
+		for i: int in picked:
+			spots.append(_pos[i])
+		picks_struck.emit(spots, attack)
 	# Doomlight: chi ha il presagio, dovunque sia.
 	var fulfils: bool = attack.omen != null and attack.omen.fulfils
 	for i: int in _count:
@@ -3092,9 +3116,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if only != -1 and i != only and i != second:
 			continue
 		var rel: Vector2 = _pos[i] - a
-		if fulfils and not _omens.has(i):
+		if fulfils and not _omens.has(i) or attack.picks != null and not picked.has(i):
 			continue
-		if only == -1 and not fulfils and not _inside_area(i, shape, a, direction, length, size, half_angle):
+		if only == -1 and not fulfils and attack.picks == null and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
 		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
@@ -4559,6 +4583,8 @@ func _update_enemies(sim_delta: float) -> void:
 		_density_count.fill(0)
 		_density_sum.fill(Vector2.ZERO)
 	var paint: bool = _aim_active or _aim_needs_repaint
+	if _aim_active and _aim_picks != null:
+		_aim_picked = _aim_picks.chosen(self, _aim_a)
 	var defeated_lying: int = 0
 	var aimed: int = 0
 	var aimed_weak: int = 0
@@ -4784,7 +4810,9 @@ func _update_enemies(sim_delta: float) -> void:
 			var inside: bool = false
 			if _aim_active and _hp[i] > 0.0:
 				var rel: Vector2 = p - _aim_a
-				match _aim_shape:
+				match _aim_shape if _aim_picks == null else TechniqueData.Shape.NO_AIM:
+					TechniqueData.Shape.NO_AIM:
+						inside = _aim_picked.has(i)
 					TechniqueData.Shape.LINE:
 						var along: float = rel.dot(_aim_direction)
 						inside = along >= -r and along <= _aim_length + r \

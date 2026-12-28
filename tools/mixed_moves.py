@@ -8,7 +8,7 @@ cambiano nelle tabelle qui sotto e si rilancia
 
 Scrive le mosse in data/moves/, le versioni da duello in data/duel_moves/ e le righe
 delle liste dei mostri. Tiene quello che scrivono gli altri strumenti (disegni, trains,
-apertura). I numeri sono segnaposto.
+apertura). I numeri sono segnaposto. C'è anche Bodyguard, che è solo una Difesa ma si scrive allo stesso modo.
 """
 import re
 import sys
@@ -18,7 +18,7 @@ from common_moves import ROOT, SHEETS, enum_of, kept, kinds_of, value
 LINE, CIRCLE, CONE, NO_AIM = 0, 1, 2, 3
 MULTIPLY, SET = 0, 3
 SHAPE, STRONGER, FINALE, TRAIL, TRADE = 0, 1, 2, 3, 4
-CLAWS, WINGS = 2, 4
+CLAWS, WINGS, SHELL_PART = 2, 4, 6
 PHYSICAL = 1
 # Gesti: servono per l'elenco dei gesti di ogni elemento e per la famiglia nel duello.
 POINT, DASH, LONG_LINE, CONE_GESTURE, RING, SINGLE = 1, 3, 4, 5, 6, 7
@@ -69,6 +69,10 @@ MOVES = {
         damage=16.0, cooldown=7.0, dash_speed=26.0, swaps_out=True, effect="LEAP_AND_BURN"),
         ("boost", TRADE, "chi entra colpisce più forte", "La prima mossa di chi entra vale il 40% in più, ma il cambio si ricarica in una volta e mezza.",
          [("swap_boost", SET, 0.4), ("swap_recharge_times", SET, 1.5)])),
+    "body/bodyguard": ("Bodyguard", "no_element", RING, "helper", dict(
+        body_part=SHELL_PART, shape=NO_AIM, damage=0.0, cooldown=12.0, duration=5.0, guard_share=0.5, guards_in_person=True, leaves_mark=False,
+        effect="SHIELD"),
+        ("shove", TRAIL, "respinge chi colpisce", "Mentre protegge, chi colpisce il domatore viene spinto via.", [("answers_push", SET, 2.0)])),
 }
 # A chi va una mossa per la squadra: chiunque sia in piedi, domatore compreso.
 STANDING = 3
@@ -141,6 +145,9 @@ DUEL = {
                       "tutte le trappole scattano subito", dict(damage=22.0), [("SPRING_TRAPS", {})]),
     "body/hit_and_run": (LIGHT, PUSH, "ASSAULT", "Colpisce ed esce: entra il compagno che scegli, con una sola azione.",
                          "poi esce, ed entra chi scegli", dict(damage=15.0), [("SWAP_OUT", {})]),
+    "body/bodyguard": (LIGHT, PREPARE, "SUPPORT", "Si mette davanti al domatore: il primo attacco diretto a lui lo prende questo mostro, più piccolo.",
+                       "il prossimo attacco al domatore lo prende lui: −{guard}%", dict(), [("STEP_IN", dict(amount=0.6, on_tamer=True))],
+                       (DEFENDS, "Si mette in mezzo e prende lui il colpo: −50%.", [("TAKE", dict(amount=0.5))])),
 }
 # La seconda serie: in fondo, per chi si usa anche in difesa, (etichetta, frase, pezzi).
 DUEL |= {
@@ -207,7 +214,7 @@ def move_file(key, effects):
         refs = refs + [f'[ext_resource type="Resource" path="res://data/vfx/{drawn}.tres" id="vfx_altered"]']
     out = ['[gd_resource type="Resource" script_class="TechniqueData" format=3]', "",
            '[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]',
-           f'[ext_resource type="Resource" path="res://data/types/{element}.tres" id="2"]',
+           f'[ext_resource type="Resource" path="res://data/{"config" if element == "no_element" else "types"}/{element}.tres" id="2"]',
            '[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]',
            '[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]',
            f'[ext_resource type="Resource" path="res://data/duel_moves/{key}.tres" id="duel_version"]',

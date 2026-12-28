@@ -11,7 +11,7 @@ extends RefCounted
 const Kind = DuelMoveEffect.Kind
 const When = DuelMoveBonus.When
 ## Gli effetti che crescono con l'Affinità di chi li fa.
-const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE]
+const LIFTED: PackedInt32Array = [Kind.SHIELD, Kind.HEAL, Kind.HEAL_LATER, Kind.GUARD, Kind.BARRIER, Kind.BOOST, Kind.TAUNT, Kind.STATE, Kind.STUN, Kind.EXPOSED, Kind.SOAK, Kind.CHEER, Kind.WEAKEN, Kind.LATCH, Kind.FEED, Kind.PASS_STATE, Kind.HEAL_THINGS, Kind.DRAIN, Kind.NEXT_MATE, Kind.TAKE_CHARGES, Kind.KINDLE, Kind.STEP_IN]
 ## Lo stato del boss di cui parla una condizione (solo quelli che si consumano).
 const STATE_OF: Dictionary = {
 	When.BURN: TypeData.ElementState.BURN,
@@ -137,6 +137,8 @@ var _discharged: int = 0
 var _discharge_round: int = -1
 # Se il boss era a terra quando la mossa è partita.
 var _was_down: bool = false
+## Chi ha appena preso l'attacco al posto del domatore, finché dura (Bodyguard).
+var stepped: Placed
 var placed: Array[Placed] = []
 ## Le mosse in ritardo: scoppiano all'inizio del turno del giocatore.
 var bursts: Array[Placed] = []
@@ -323,11 +325,13 @@ func _notch_worth(fighter: int, data: DuelMoveData) -> float:
 
 
 # Spende le tacche della mossa appena data, a meno che non le tenga.
-func _spend_notches(fighter: int, launch: Launch) -> void:
+func _spend_notches(fighter: int, data: DuelMoveData, launch: Launch) -> void:
 	if launch.spent <= 0:
 		return
 	if keeps[fighter] > 0:
 		keeps[fighter] -= 1
+		return
+	if data.notch_keeps:
 		return
 	lines.spend(fighter, launch.spent)
 	lines.end_over(fighter)
@@ -347,7 +351,7 @@ func _notches_text(fighter: int, data: DuelMoveData, launch: Launch) -> String:
 	if number <= 0:
 		return "" if data.notch_damage <= 0.0 else "senza %s" % line.display_name
 	var worth: float = _notch_worth(fighter, data)
-	var text: String = "%s %s" % ["usa" if keeps[fighter] > 0 else "spende", line.counted(number)]
+	var text: String = "%s %s" % ["usa" if keeps[fighter] > 0 or data.notch_keeps else "spende", line.counted(number)]
 	if worth > 0.0:
 		text += ": %s" % ClassData.percent(worth * number)
 	return "preparata %s" % text if waits else text
@@ -618,6 +622,8 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			parts.append(_spending_text(bonus, fighter, number, element))
 		elif not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
+	if data.notch_hits:
+		cast.hits = maxi(launch.spent, 1)
 	multiplier *= (1.0 + _notch_worth(fighter, data) * launch.spent) * launch.swing
 	var notches_text: String = _notches_text(fighter, data, launch)
 	if not notches_text.is_empty():
@@ -751,7 +757,7 @@ func _effect_values(data: DuelMoveData, fighter: int, choice: int, affinity: flo
 				out["second"] = roundi(duel._stats.second_share(fighter) * 100.0)
 			Kind.STATE:
 				out["lasts"] = DuelStats.lasting(effect.tick_amount + effect.per_notch * spent, affinity, longest)
-			Kind.GUARD, Kind.TAUNT:
+			Kind.GUARD, Kind.TAUNT, Kind.STEP_IN:
 				out["turns"] = effect.turns + effect.per_notch * spent
 				out["guard"] = roundi(DuelStats.firm(1.0 - effect.amount, affinity) * 100.0)
 	return out
@@ -940,6 +946,8 @@ func wasted_reason(fighter: int, data: DuelMoveData) -> String:
 		return "scudi già attivi" if data.effect_of(Kind.SHIELD) != null or data.effect_of(Kind.SOAK) != null else "tutti già protetti"
 	if data.notch_needs > lines.value(fighter) and lines.line(fighter) != null:
 		return "serve %s" % lines.line(fighter).counted(data.notch_needs)
+	if data.effect_of(Kind.STEP_IN) != null and _of_kind(Kind.STEP_IN).any(func(item: Placed) -> bool: return item.owner == fighter):
+		return "è già davanti al domatore"
 	if data.effect_of(Kind.REWIND) != null and duel.life_lost_total() <= 0.0:
 		return "nessuna vita da riprendere"
 	if data.effect_of(Kind.REPEAT) != null and repeat_ready:
@@ -1059,7 +1067,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 			_apply(effect, fighter, choice, target, launch)
 			if duel.is_over():
 				return
-	_spend_notches(fighter, launch)
+	_spend_notches(fighter, data, launch)
 	duel._interlocks.keep_things(launch.locks, before)
 	duel._interlocks.fan_fire(launch.locks)
 	duel._passives.swallow(fighter)
@@ -1365,6 +1373,9 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			duel.heal_target(target, given, false, fighter)
 		Kind.LATCH:
 			latched[fighter] = DuelStats.firm(effect.amount, power)
+		Kind.STEP_IN:
+			placed = placed.filter(func(item: Placed) -> bool: return item.kind != Kind.STEP_IN or item.owner != fighter)
+			placed.append(_place(effect, fighter, choice))
 		Kind.WEAKEN:
 			next_cut = maxf(next_cut, DuelStats.firm(effect.amount, power))
 		Kind.SHIELD:
@@ -1505,7 +1516,7 @@ func fighter_left(fighter: int) -> void:
 				return item.count != fighter
 			Kind.SOAK:
 				return item.count != fighter + 1
-			Kind.TAMER_RIPOSTE:
+			Kind.TAMER_RIPOSTE, Kind.STEP_IN:
 				return item.owner != fighter
 		return true)
 
@@ -1577,8 +1588,22 @@ func guard_struck(target: int) -> void:
 			item.struck = true
 
 
+## Il boss sta per colpire il domatore: chi gli sta davanti lo prende lui (-1 = nessuno).
+## only_look: senza consumare niente.
+func stands_before(only_look: bool) -> int:
+	for item: Placed in _of_kind(Kind.STEP_IN):
+		if duel._targetable(item.owner):
+			if not only_look:
+				placed.erase(item)
+				stepped = item
+				duel.move_struck.emit(item.move)
+			return item.owner
+	return -1
+
+
 ## L'attacco è finito: le protezioni usate si rompono, e il boss resta com'è scritto lì.
 func attack_over() -> void:
+	stepped = null
 	for item: Placed in _of_kind(Kind.GUARD):
 		if item.struck:
 			placed.erase(item)
@@ -2033,6 +2058,8 @@ func guard_share(fighter: int) -> float:
 	for item: Placed in _of_kind(Kind.GUARD):
 		if item.count == fighter:
 			share = minf(share, item.share)
+	if stepped != null and stepped.owner == fighter:
+		share = minf(share, stepped.share)
 	return share
 
 
@@ -2141,6 +2168,8 @@ func waiting() -> PackedStringArray:
 			Kind.GUARD:
 				if item.effect.one_attack:
 					out.append("%s su %s: prossimo attacco −%d%%" % [title, duel.fighter_title(item.count) if item.count >= 0 else "domatore", roundi((1.0 - item.share) * 100.0)])
+			Kind.STEP_IN when duel._targetable(item.owner):
+				out.append("%s: %s davanti al domatore" % [title, duel.fighter_title(item.owner)])
 			Kind.FLOOD:
 				out.append(("%s: il segno torna ×%d (%d)" % [title, item.count, item.turns]) if item.count > 0 else "%s (%d)" % [title, item.turns])
 			Kind.LINGER, Kind.RETURN, Kind.HEAL_LATER:

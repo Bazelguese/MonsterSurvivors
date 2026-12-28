@@ -43,6 +43,8 @@ var held: float = 0.0
 var is_full: bool = false
 ## Vero se la riserva cambia il danno di questa mossa, anche se la mossa di suo non la usa.
 var swings: bool = false
+## SCATTER: quanti colpi darà (0 = quelli della mossa).
+var picks: int = 0
 ## Secondi di gioco fra un lancio della coda e il successivo.
 var interval: float = 0.0
 
@@ -50,11 +52,12 @@ var interval: float = 0.0
 ## La mossa coi numeri del suo lancio, cresciuta di scale: una copia, o lei
 ## stessa se non cambia niente (copiare costa).
 func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueData:
-	if scale <= 1.0 and area == 1.0:
+	if scale <= 1.0 and area == 1.0 and picks == 0:
 		return move
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
 	copy.launch_growth = scale
+	copy.pick_count = picks if picks > 0 else copy.pick_count
 	if scale > 1.0:
 		LinkRules.grow(copy, outside, scale, config)
 	match copy.shape:

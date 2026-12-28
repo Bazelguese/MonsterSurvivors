@@ -117,7 +117,11 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## massima; un mostro a terra si rialza con quella vita (Lecca ferite).
 ## SHIELD e SQUAD_BOOST con ally_target valgono per l'alleato scelto e basta
 ## (Riparo, Incoraggia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD }
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER }
+
+## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
+## i più lontani da lui.
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -1189,6 +1193,15 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var gauge_gain: float = 0.0
 @export var gauge_over: float = 0.0
 @export var gauge_over_seconds: float = 0.0
+## SCATTER (senza mira): un colpo a testa, sui nemici che dice picks entro radius dal domatore
+## (Buried Bolt, Make a Wish). pick_count = quanti; 0 = uno per ogni unità della riserva che
+## spende, e lo scrive la Squadra al lancio. hit_radius = quanto è grande ogni disegno.
+@export var picks: Picks = Picks.NEAR_TAMER
+@export var pick_count: int = 0
+## SHIELD di persona (Bodyguard): finché dura il mostro resta attaccato al domatore, fra lui e i
+## nemici, e non attacca. answers_push: chi colpisce il domatore viene spinto via di tanto.
+@export var guards_in_person: bool = false
+@export var answers_push: float = 0.0
 ## Un cono senza mira: va dal mostro verso il domatore, cioè dietro di lui (Full Throttle).
 @export var blows_behind: bool = false
 ## Va da sola su chi brucia di più, entro tante unità dal domatore (Heatseeker; 0 = si mira);

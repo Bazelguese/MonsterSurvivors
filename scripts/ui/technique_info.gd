@@ -66,6 +66,12 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("cura %s della vita a chi scegli%s" % [_share(technique.heal_fraction), ", o lo rialza" if technique.takes_charge <= 0.0 else ""])
 			if technique.mend_haste > 0.0:
 				parts.append("chi è curato corre il %d%% più in fretta per %s s" % [roundi(technique.mend_haste * 100.0), _number(technique.mend_haste_seconds)])
+		TechniqueData.Effect.SHIELD when technique.guards_in_person:
+			parts.append("per %s s sta addosso al domatore, che prende il %d%% di danno in meno; intanto non attacca" % [_number(technique.duration), roundi(technique.guard_share * 100.0)])
+			if technique.answers_push > 0.0:
+				parts.append("chi colpisce il domatore viene spinto via")
+		TechniqueData.Effect.SCATTER:
+			parts.append("un colpo a testa sui nemici più %s, entro %s" % ["vicini al domatore" if technique.picks == TechniqueData.Picks.NEAR_TAMER else "lontani dal domatore", _number(technique.radius)])
 		TechniqueData.Effect.SHIELD when technique.answers_state:
 			var who: String = "tutti i mostri" if technique.guards_squad else "chi scegli"
 			if technique.heal_fraction > 0.0:

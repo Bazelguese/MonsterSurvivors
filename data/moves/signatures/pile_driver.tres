@@ -8,14 +8,14 @@
 
 [resource]
 script = ExtResource("1")
+skeletons = 3
 trains = 0
+vfx_sheet = ExtResource("vfx_own")
 display_name = "Pile Driver"
 type = ExtResource("2")
 move_kind = 1
-skeletons = 3
 damage_class = 1
 shape = 1
-vfx_sheet = ExtResource("vfx_own")
 attack_range = 9.0
 radius = 1.8
 damage = 22.0

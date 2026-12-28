@@ -216,6 +216,8 @@ signal reserve_healed(monster: int, share: float)
 ## Idea fissa: il mostro monster adesso può usare solo la mossa move (il file d'origine;
 ## null = tutte).
 signal only_move_changed(monster: int, move: TechniqueData)
+## Straordinari: chi adesso può usare una mossa ancora in ricarica.
+signal late_workers_changed(monsters: PackedInt32Array)
 ## Risparmiatore: la prossima coda ha count posti in più.
 signal spare_places_changed(count: int)
 ## La sfinge monster chiede asks (vuoto = più niente): restano left secondi su total.
@@ -299,6 +301,9 @@ const LATCH_GAP: float = 0.35
 const LATCH_REACH: float = 0.8
 ## Fin dove dal domatore lo scarabeo va a cercare chi brucia, camminando.
 const FIRE_REACH: float = 16.0
+## Bodyguard: quanto vicino al domatore sta il mostro, e quanto in fretta ci arriva.
+const GUARD_GAP: float = 0.45
+const GUARD_SPEED: float = 16.0
 ## Oltre questa distanza in un fotogramma il domatore non ha camminato: l'hanno spostato.
 const STEP_JUMP: float = 2.0
 const GLOW_BEHIND: float = -0.01
@@ -482,6 +487,8 @@ var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì):
 var _latch_left: PackedFloat32Array = PackedFloat32Array()
 ## Quanto il mostro resterà dov'è arrivato, finito lo scatto (stays_seconds).
 var _stay_left: Dictionary[int, float] = {}
+## Bodyguard: secondi di gioco che ogni mostro passa ancora attaccato al domatore.
+var _bodyguard: Dictionary[int, float] = {}
 var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
 # Quanto i corrotti battuti hanno già allungato il potenziamento di ogni mossa.
@@ -1252,6 +1259,8 @@ func _process(delta: float) -> void:
 			# La fame: molto affamato, esce dalla sua zona e insegue i nemici
 			# non corrotti, dovunque (il bersaglio lo dice l'orda).
 			_update_hunt(i, data, sim_delta)
+		elif _bodyguard.has(i):
+			_stand_by_tamer(i, sim_delta)
 		elif _leaving.has(i):
 			_step_aside(i, sim_delta)
 		else:
@@ -2013,7 +2022,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
 	var gems: Array[MoveGemData] = _queue_gems(slot)
-	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster) or _inborn.shuts(monster, _techniques[slot]):
+	if _run_over or _queue_slots.size() >= LinkRules.capacity(gems, config.queue_size) + _quick_place(slot) or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or (_cooldown_left[slot] > 0.0 and not _inborn.works_late(monster)) or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster) or _inborn.is_asleep(monster) or _inborn.shuts(monster, _techniques[slot]):
 		return
 	if _techniques[slot].helps_ally():
 		var ally: int = _ally_near(slot, a)
@@ -3288,6 +3297,13 @@ func _update_guard(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(target, _move_speed(i) * sim_delta)
 
 
+# Bodyguard: attaccato al domatore, dalla parte del nemico più vicino.
+func _stand_by_tamer(i: int, sim_delta: float) -> void:
+	var way: Vector2 = _nearest_enemy - _tamer_pos if _has_enemies else _offsets[i]
+	var spot: Vector2 = (way.normalized() if way.length_squared() > 0.0001 else Vector2.DOWN) * (GUARD_GAP + monsters[i].radius)
+	_offsets[i] = _offsets[i].move_toward(spot, maxf(GUARD_SPEED, _move_speed(i)) * sim_delta)
+
+
 # ZIGZAG: va da un lato all'altro del Campo; a ogni arrivo sceglie un'altezza
 # a caso sul lato opposto. Gira attorno al cerchio dell'Attorno senza entrarci.
 func _update_zigzag(i: int, data: MonsterData, sim_delta: float) -> void:
@@ -3582,6 +3598,12 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # la Portata allunga la distanza a cui cerca e raggiunge il nemico, l'Area
 # allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	if _bodyguard.has(i):
+		# Il corpo gli serve per coprire: finché dura non attacca.
+		_bodyguard[i] -= sim_delta
+		if _bodyguard[i] <= 0.0:
+			_bodyguard.erase(i)
+		return
 	# In formazione: la passiva torna pronta col tempo di gioco.
 	_passive_timer[i] = maxf(_passive_timer[i] - sim_delta, 0.0)
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
@@ -4572,6 +4594,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if not burst_before.has("radius"):
 			burst_before["radius"] = technique.radius
 		technique.radius *= wider
+	if technique.effect == TechniqueData.Effect.SCATTER:
+		burst_before["pick_count"] = technique.pick_count
+		technique.pick_count = _gauges.picks_of(monster, technique, _gauges.value(monster))
 	_start_moving(monster, technique, origin, a, b)
 	_inborn.escort(monster, origin)
 	match technique.effect:
@@ -4616,7 +4641,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Richiamo: partita per ultima, è subito pronta.
 	var gem: MoveGemData = _gem_of(slot)
 	var recalled: bool = gem != null and gem.id == MoveGemData.Id.RECALL and _queue_slots.is_empty()
+	var forced: bool = _cooldown_left[slot] > 0.0
 	_start_cooldown(slot, 0.0 if recalled or _inborn.keeps_ready(monster, technique) else 1.0)
+	if forced:
+		_inborn.overworked(monster)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	state_lent.emit(slot, _inborn.lent_element(monster, _ardor[monster]))
@@ -4683,6 +4711,10 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 		_begin_arc(monster, origin, _dash_target[monster])
 	if technique.stays_seconds > 0.0:
 		_stay_left[monster] = technique.stays_seconds
+	if _leap_height[monster] > 0.0:
+		_inborn.leaps(monster)
+	if technique.guards_in_person:
+		_bodyguard[monster] = technique.duration
 	# Ravage: addosso a chi scappa.
 	if technique.pounce_range > 0.0 and origin.distance_to(a) > ARRIVE_DISTANCE:
 		_start_dash(monster, a, technique.dash_speed, true)
@@ -4735,6 +4767,7 @@ func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = fa
 	_formation[monster] = 0
 	_surface_left[monster] = 0.0
 	_stay_left.erase(monster)
+	_bodyguard.erase(monster)
 	_latch_left[monster] = 0.0
 	_latch_at[monster] = Vector2.INF
 	# Un ostacolo poteva tenerlo lontano dal suo posto: corre da dove si vede, se no
@@ -6519,6 +6552,11 @@ func on_interlock_worked(_state: TypeData.ElementState, _positions: PackedVector
 ## Da collegare al segnale enemies_knocked_down dell'orda.
 func on_enemies_knocked_down(count: int) -> void:
 	_riddles.fell(count)
+
+
+## Da collegare al segnale enemies_fell dell'orda: dove sono andati a terra.
+func on_enemies_fell(positions: PackedVector2Array, _heights: PackedFloat32Array, _seconds: float) -> void:
+	_inborn.trembled(positions)
 
 
 ## Da collegare al segnale burning_told dell'orda: chi brucia.

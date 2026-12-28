@@ -15,7 +15,7 @@ from vfx_duel_far import MUZZLE, Shot, mix, stream
 from vfx_group_one import chip, crown, facet, petal, splash
 from vfx_line_volumes import burst, dust_ring, part, stood
 from vfx_lines import Effect, bolt, capsule, star, zigzag
-from vfx_moves import Lasting, ground_lines, loop_times, span_volume
+from vfx_moves import Lasting, ground_arc, ground_lines, loop_times, span_volume
 from vfx_volume import Emitter, around
 
 
@@ -331,15 +331,376 @@ class FullThrottleHit(Shot):
                     spray(1652, 34, 10, 50, (40, 160), (0, 120), 0.45, side=80, steps=(4, 6, 7), size=(1, 2), life=(0.3, 0.7)))
 
 
+# ---------------------------------------------------------------------------
+# Il lombrico nella partita
+# ---------------------------------------------------------------------------
+
+class GlassSpark(Effect):
+    """Scossetta: una scintilla scocca fra due punte e si rompe in briciole di vetro."""
+
+    RADIUS = 0.5
+    SIZE = (48, 48)
+    ORIGIN = (24, 32)
+    SECONDS = 0.26
+    PREVIEW = "lightning"
+
+    def draw(self, frame):
+        t = self.t
+        gone = clamp01((t - 0.1) / 0.14)
+        tick = int(t * 30)
+        if gone < 1.0:
+            for n in range(3):
+                a = -1.9 + 1.9 * n + 0.5 * math.sin(tick * 2.1 + n)
+                far = 9 + 7 * ease_out(clamp01(t / 0.08))
+                bolt(frame, zigzag(1700 + tick * 3 + n, 0, -8, math.cos(a) * far, -8 + math.sin(a) * far, 3.2, 4), 7, 4, MAIN, 1.0 - gone, 1.3 * (1.0 - gone) + 0.3)
+        if t < 0.1:
+            star(frame, 0, -8, 11 * (1.0 - t / 0.1), 7)
+            frame.disc(0, -8, 3.6 * (1.0 - t / 0.1), 7)
+        for n in range(4):
+            a = -math.pi * (0.15 + 0.23 * n)
+            far = 5 + 13 * ease_out(clamp01(t / 0.2))
+            chip(frame, math.cos(a) * far, -7 + math.sin(a) * far + 18 * gone * gone, 2.2 * (1.0 - 0.6 * gone), t * 20 + n, MAIN, 1.0 - gone * 0.6)
+        frame.glow(0, -8, 13.0, 0.45 * (1.0 - gone))
+
+
+class GlassSpark3D:
+    """Scossetta: la scintilla in piedi e qualche briciola che salta."""
+
+    RADIUS = GlassSpark.RADIUS
+    GROUND = None
+    BODY = "glass_spark3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(1701), SPARK, 8, 8, (40, 110), (0.1, 0.22))
+        return out
+
+
+class BuriedBolt(Effect):
+    """Buried Bolt: il terreno si apre in una stella di crepe accese e da sotto sale di scatto un fulmine, che in cima si apre in tre rami; quando si spegne resta un attimo il tubo di vetro."""
+
+    RADIUS = 1.0
+    SIZE = (60, 92)
+    ORIGIN = (30, 74)
+    SECONDS = 0.62
+    PREVIEW = "lightning"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        crack = ease_out(clamp01(t / 0.07))
+        up = ease_out(clamp01((t - 0.05) / 0.06))
+        gone = clamp01((t - 0.24) / 0.14)
+        end = clamp01((t - 0.36) / 0.24)
+        lines = []
+        for n in range(7):
+            a = math.tau * (n + 0.3 * math.sin(n * 2.7)) / 7
+            far = reach * (0.62 + 0.3 * abs(math.sin(n * 1.9))) * crack
+            bend = a + 0.45 * math.sin(n * 4.1)
+            mid = (math.cos(a) * far * 0.5, math.sin(a) * far * 0.5)
+            lines += [(0, 0, *mid, 7 if t < 0.2 else 4), (*mid, math.cos(bend) * far, math.sin(bend) * far, 5 if t < 0.2 else 2)]
+        ground_lines(frame, lines, MAIN, 1.0 - end)
+        k = clamp01((t - 0.05) / 0.2)
+        if 0.0 < k < 1.0:
+            frame.ring(0, 0, 4 + (reach - 3) * ease_out(k), 2.6 * (1.0 - k) + 0.5, 5, MAIN, 1.0 - k)
+        if up <= 0.0:
+            return
+        # Il tubo di vetro: vuoto, col filo in luce, si sbriciola dall'alto.
+        glass = clamp01((t - 0.14) / 0.08) * (1.0 - end)
+        if glass > 0.05:
+            tall = 30 * (1.0 - 0.7 * end)
+            for y in range(0, int(tall), 5):
+                off = 2.2 * math.sin(y * 0.33)
+                capsule(frame, off, -y, 2.2 * math.sin((y + 5) * 0.33), -y - 5, 3.4, 2, MAIN, glass)
+            for y in range(0, int(tall), 5):
+                off = 2.2 * math.sin(y * 0.33)
+                frame.line(off - 1.6, -y, 2.2 * math.sin((y + 5) * 0.33) - 1.6, -y - 5, 6, MAIN, glass)
+        if gone < 1.0:
+            tick = int(t * 26)
+            top = -44 * up
+            trunk = zigzag(1710 + tick, 0, 0, 2 * math.sin(tick), top, 6.0, 6)
+            for half, step in ((3.0 * (1.0 - gone) + 0.4, 3), (1.7 * (1.0 - gone) + 0.3, 5), (0.7, 7)):
+                for (ax, ay), (bx, by) in zip(trunk, trunk[1:]):
+                    capsule(frame, ax, ay, bx, by, half, step, MAIN, 1.0 - gone * 0.7)
+            for n, (at, side) in enumerate(((2, -1), (3, 1), (5, -1))):
+                x, y = trunk[at]
+                bolt(frame, zigzag(1720 + tick + n, x, y, x + side * (11 + 3 * n) * up, y - 8 - 3 * n, 3.0, 3), 7, 4, MAIN, 1.0 - gone, 1.1)
+            star(frame, 0, -2, 11 * (1.0 - gone), 7)
+            frame.disc(0, -2, 3.4 * (1.0 - gone), 7)
+        frame.glow(0, -20, 26.0, 0.5 * (1.0 - gone))
+
+
+class BuriedBolt3D:
+    """Buried Bolt: il fulmine e il vetro in piedi, le crepe a terra, zolle e scintille che saltano."""
+
+    RADIUS = BuriedBolt.RADIUS
+    GROUND = "buried_bolt3d_ground"
+    BODY = "buried_bolt3d_body"
+    LIGHT = (0.7, 2.2, 0.05, 0.22)
+
+    @staticmethod
+    def particles():
+        r = Rng(1711)
+        out = Emitter()
+        burst(out, r, SPARK, 9, 6, (60, 150), (0.12, 0.3))
+        for _ in range(7):
+            turn, push = around(r), r.range(20, 70)
+            out.add(GRIT, (math.cos(turn) * 4, 4, math.sin(turn) * 4), (math.cos(turn) * push, r.range(80, 170), math.sin(turn) * push), r.range(0.3, 0.5), r.pick([1, 2, 2]), ramp=GREY, step=r.pick([3, 4]), delay=0.05)
+        return out
+
+
+class GlassQuake(Effect):
+    """Glass Quake: il lombrico cade lungo disteso: un'impronta lunga di traverso, e tre onde di terra che corrono fuori una dietro l'altra, coi cerchi spezzati dove il suolo si piega."""
+
+    RADIUS = 3.0
+    SIZE = (124, 124)
+    ORIGIN = (62, 76)
+    SECONDS = 0.95
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        slam = ease_out(clamp01(t / 0.08))
+        gone = clamp01((t - 0.5) / 0.4)
+        # L'impronta: lui ci è caduto sopra.
+        ground_lines(frame, [(-0.42 * reach * slam, dy, 0.42 * reach * slam, dy * 0.6, 1 if abs(dy) < 4 else 3) for dy in range(-5, 6)], MAIN, 0.8 * (1.0 - gone))
+        cracks = []
+        for n in range(11):
+            a = math.tau * (n + 0.35 * math.sin(n * 2.9)) / 11
+            run = ease_out(clamp01((t - 0.02) / 0.3))
+            x, y = math.cos(a) * reach * 0.2, math.sin(a) * reach * 0.2
+            for k in range(1, 5):
+                far = reach * (0.2 + 0.19 * k) * (0.86 + 0.14 * math.sin(n * 1.3))
+                if (k - 1) / 4 > run:
+                    break
+                b = a + 0.16 * math.sin(n * 3.1 + k * 2.3)
+                nx, ny = math.cos(b) * far, math.sin(b) * far
+                cracks.append((x, y, nx, ny, 1 if k < 3 else 2))
+                x, y = nx, ny
+        ground_lines(frame, cracks, MAIN, 1.0 - gone)
+        # Le onde: dossi in luce davanti e in ombra dietro, fatti a pezzi.
+        for wave in range(3):
+            w = clamp01((t - 0.03 - 0.12 * wave) / 0.46)
+            if not 0.0 < w < 1.0:
+                continue
+            far = reach * (0.24 + 0.72 * ease_out(w))
+            lift = (4.0 - 1.0 * wave) * math.sin(math.pi * min(1.0, 0.25 + w * 0.75))
+            turn = np.arctan2(frame.py / GROUND, frame.px)
+            # Dove il dosso si spezza, e dove è più alto.
+            whole = np.sin(turn * 5 + wave * 1.7) + 0.6 * np.sin(turn * 11 + wave) > -0.7 + 1.2 * w
+            bump = lift * (0.72 + 0.28 * np.sin(turn * 7 + wave * 2.1))
+            for up, thick, step in ((-0.5, 1.2, 1), (0.1, 1.4, 2), (0.9, 0.9, 6 - wave)):
+                off = np.abs(np.hypot(frame.px, (frame.py + bump * up) / GROUND) - far)
+                frame.fill(whole & (off <= thick * (1.0 - 0.5 * w)), step, MAIN, 1.0 - w ** 3)
+        if t < 0.12:
+            left = 1.0 - t / 0.12
+            capsule(frame, -reach * 0.4, -3, reach * 0.4, -3, 4.5 * left, 7, MAIN, left)
+        frame.glow(0, -4, 34.0, 0.35 * (1.0 - clamp01(t / 0.25)))
+
+
+class GlassQuake3D:
+    """Glass Quake: onde in piedi, crepe e impronta a terra, polvere bassa e ghiaia che sobbalza."""
+
+    RADIUS = GlassQuake.RADIUS
+    GROUND = "glass_quake3d_ground"
+    BODY = "glass_quake3d_body"
+    LIGHT = (0.4, 2.4, 0.02, 0.2)
+
+    @staticmethod
+    def particles():
+        r = Rng(1731)
+        out = Emitter()
+        dust_ring(out, r, 20, 16, (70, 150), (0.35, 0.65), (3, 5))
+        for n in range(26):
+            turn, far = around(r), r.range(8, 42)
+            out.add(GRIT, (math.cos(turn) * far, 2, math.sin(turn) * far), (math.cos(turn) * 14, r.range(60, 130), math.sin(turn) * 14), r.range(0.3, 0.5), r.pick([1, 2, 2]), step=r.pick([3, 4, 5]), delay=far * 0.008)
+        return out
+
+
+class Bodyguard(Lasting):
+    """Bodyguard: due mezze lune di polvere battuta attorno al domatore, che girano piano: chi lo copre si vede da sé."""
+
+    RADIUS = 1.3
+    SIZE = (64, 56)
+    ORIGIN = (32, 34)
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        t = self.t
+        alpha = clamp01(t / 0.15) * (1.0 - clamp01((t - self.SECONDS + 0.25) / 0.22))
+        turn = loop_turn(self)
+        near = 1.0 + 0.6 * (1.0 - ease_out(clamp01(t / 0.2)))
+        for n in range(2):
+            for thick, step, far in ((3.4, 2, 20.0), (1.8, 6, 19.4)):
+                ground_arc(frame, far * near, turn + math.pi * n - 0.9, 1.8, thick, step, MAIN, alpha * 0.9)
+        for n in range(4):
+            a = turn + math.pi * 0.5 * n
+            frame.disc(math.cos(a) * 24 * near, math.sin(a) * 24 * near * GROUND, 1.3, 5, MAIN, alpha * 0.8)
+
+
+def loop_turn(effect):
+    """Mezzo giro a ogni ripetizione: due mezze lune uguali, quindi il giro si chiude."""
+    return math.pi * ((effect.t - effect.INTRO) / effect.LOOP)
+
+
+class Bodyguard3D:
+    """Bodyguard: tutto a terra, con la polvere di quando arriva."""
+
+    RADIUS = Bodyguard.RADIUS
+    GROUND = "bodyguard3d_ground"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        dust_ring(out, Rng(1741), 10, 12, (30, 70), (0.25, 0.45), (2, 4))
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Il lombrico nel duello, addosso al boss
+# ---------------------------------------------------------------------------
+
+class BuriedBoltHit(Hit):
+    """Buried Bolt: la terra si accende sotto il boss e i fulmini gli salgono addosso dal basso, ognuno da un punto diverso, fino a chiudersi sul petto; ai piedi restano i tubi di vetro."""
+
+    PREVIEW = "lightning"
+    SIZE = (200, 190)
+    ORIGIN = (100, 172)
+    BITE = 0.14
+    SECONDS = 1.15
+    FADE = 0.25
+    BEATS = (0.12, 0.24)
+    ROOTS = ((-46, 0), (38, 1), (-14, 2), (58, 0), (10, 1))
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        lit = clamp01(t / self.BITE)
+        cracks = []
+        for x, _ in self.ROOTS:
+            for n in range(5):
+                a = math.tau * n / 5 + x
+                far = 19 * lit
+                cracks.append((x, 2, x + math.cos(a) * far, 2 + math.sin(a) * far * 0.5, 7 if u < 0.35 else 4))
+        for x0, y0, x1, y1, step in cracks:
+            frame.line(x0, y0, x1, y1, step, MAIN, alpha)
+        oval(frame, 0, 2, 74 * lit, 15 * lit, 2.6, 4, MAIN, alpha * 0.9)
+        for n, (x, beat) in enumerate(self.ROOTS):
+            w = u - 0.12 * beat
+            if w < 0.0:
+                continue
+            # Il vetro che resta piantato.
+            glass = clamp01((w - 0.08) / 0.08) * alpha
+            if glass > 0.05:
+                tall = 34 + 9 * math.sin(n * 2.2)
+                for half, step, off in ((4.4, 1, 0.0), (3.2, 3, 0.0), (1.1, 6, -1.4)):
+                    for y in range(0, int(tall), 6):
+                        capsule(frame, x + 3 * math.sin(y * 0.2 + n) + off, -y, x + 3 * math.sin((y + 6) * 0.2 + n) + off, -y - 6, half * (1.0 - y / tall * 0.4), step, MAIN, glass)
+            left = 1.0 - clamp01((w - 0.16) / 0.16)
+            if left > 0.0:
+                tick = int(t * 26)
+                end = (x * 0.12 + 4 * math.sin(n + tick), CHEST - 14 + 10 * math.sin(n * 1.7))
+                lightning(frame, 1750 + tick * 7 + n, x, 0, *end, 13, 9, 4.4 * left + 0.6, 1.0)
+                side = 1 if x > 0 else -1
+                lightning(frame, 1790 + tick * 5 + n, x * 0.6, end[1] * 0.45, x * 0.6 + side * 34, end[1] * 0.45 - 16, 8, 4, 2.6 * left + 0.4, left)
+                pop(frame, x, -3, w, 18, 40.0, 0.12)
+        for beat in range(3):
+            pop(frame, 0, CHEST - 10, u - 0.12 * beat, 34 - 5 * beat, 66.0, 0.12)
+        # Le scosse che gli restano addosso.
+        if u > 0.34:
+            tick = int(t * 15)
+            for n in range(4):
+                a = tick * 1.9 + n * 1.6
+                x, y = 26 * math.cos(a), CHEST + 34 * math.sin(a * 1.3)
+                lightning(frame, 1830 + tick * 3 + n, x, y, x + 15 * math.cos(a * 2.1), y + 15 * math.sin(a * 1.7), 5, 4, 1.7, alpha)
+        frame.glow(0, CHEST + 20, 74.0, 0.45 * alpha * (1.0 - clamp01((u - 0.2) / 0.4)))
+
+    @staticmethod
+    def particles():
+        return join(spray(1761, 26, -40, 4, (40, 120), (90, 220), 0.14), spray(1762, 26, 38, 4, (40, 120), (90, 220), 0.26),
+                    spray(1763, 30, 0, 90, (60, 200), (-20, 150), 0.2, life=(0.2, 0.5)),
+                    spray(1764, 18, 0, 4, (50, 140), (60, 150), 0.16, kind=GRIT, ramp=GREY, steps=(3, 4), life=(0.4, 0.7), size=(2, 3)))
+
+
+class GlassQuakeHit(Hit):
+    """Glass Quake: la terra ondeggia sotto il boss: tre dossi gli passano fra i piedi, il suolo si spacca e la polvere gli sale lungo le gambe mentre perde l'equilibrio."""
+
+    PREVIEW = "earth"
+    SIZE = (250, 150)
+    ORIGIN = (125, 118)
+    BITE = 0.12
+    SECONDS = 1.3
+    FADE = 0.3
+    BEATS = (0.18, 0.38)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        if u < 0.0:
+            oval(frame, 0, 4, 100 * (1.0 - t / self.BITE) + 10, 18, 2.4, 5, MAIN, t / self.BITE)
+            return
+        # La spaccatura, da una parte all'altra.
+        state = np.random.RandomState(1771)
+        for side in (-1, 1):
+            x, y = 0.0, 6.0
+            for n in range(9):
+                nx, ny = x + side * 12.0, 6.0 + state.uniform(-7, 7)
+                if n / 9.0 < clamp01(u / 0.2):
+                    for half, step in ((5.2 - n * 0.42, 1), (2.2 - n * 0.18, 0)):
+                        capsule(frame, x, y, nx, ny, max(half, 0.5), step, MAIN, alpha)
+                    frame.line(x, y - 4, nx, ny - 4 + n * 0.3, 6, MAIN, alpha)
+                x, y = nx, ny
+        # I dossi: arrivano da sinistra e gli passano sotto.
+        for wave in range(3):
+            w = clamp01((u - 0.19 * wave) / 0.5)
+            if not 0.0 < w < 1.0:
+                continue
+            mid = -104 + 208 * w
+            tall = 30 * math.sin(math.pi * w) ** 0.8 * (1.0 - 0.14 * wave)
+            for row, (deep, step, back) in enumerate(((10, 2, 0.0), (4, 3, 0.4), (-2, 4, 0.7))):
+                points = [(mid + k * 7.5 - 10 * back, k) for k in range(-6, 7)]
+                for (ax, ak), (bx, bk) in zip(points, points[1:]):
+                    a, b = (math.cos(k / 6 * math.pi * 0.5) ** 1.4 for k in (ak, bk))
+                    low = 9 - row
+                    facet(frame, [(ax, low + 4 * a), (bx, low + 4 * b), (bx, low - tall * b * (1.0 - 0.3 * row)), (ax, low - tall * a * (1.0 - 0.3 * row))], step if bk <= 0 else max(step - 1, 1), MAIN, 1.0)
+                    if row == 0:
+                        frame.line(ax, low - tall * a, bx, low - tall * b, 7 if bk <= 0 else 5, MAIN, 1.0)
+        # La polvere che sale.
+        for n in range(14):
+            v = clamp01((u - 0.05 - 0.05 * (n % 7)) / 0.7)
+            if 0.0 < v < 1.0:
+                x = -70 + 10.8 * n
+                frame.disc(x + 6 * math.sin(n + v * 4), 2 - (34 + 14 * (n % 3)) * ease_out(v), (7.5 - (n % 3)) * math.sin(math.pi * min(v + 0.15, 1.0)), 3 + n % 3, GREY if n % 2 else MAIN, 0.8 * (1.0 - v))
+        for n in range(3):
+            w = (u - 0.19 * n) / 0.45
+            if 0.0 < w < 1.0:
+                oval(frame, 0, 6, 30 + 84 * ease_out(w), 7 + 13 * ease_out(w), 4.2 * (1.0 - w) + 0.8, 6 - n, MAIN, 1.0 - w)
+        frame.glow(0, 0, 70.0, 0.3 * (1.0 - clamp01(u / 0.3)))
+
+    @staticmethod
+    def particles():
+        return join(spray(1781, 40, 0, 4, (60, 190), (60, 190), 0.12, kind=GRIT, steps=(3, 4, 5), life=(0.4, 0.8), size=(2, 3)),
+                    spray(1782, 26, 0, 4, (60, 200), (50, 150), 0.32, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.8), size=(1, 2)))
+
+
 TWO_SHEETS = {"headbutt": Headbutt, "headbutt3d_ground": part(Headbutt, "ground"), "headbutt3d_body": part(Headbutt, "body"),
               "pile_driver": PileDriver, "pile_driver3d_ground": part(PileDriver, "ground"), "pile_driver3d_body": part(PileDriver, "body"),
-              "full_throttle": FullThrottle, "full_throttle3d_one": stood(FullThrottle)}
+              "full_throttle": FullThrottle, "full_throttle3d_one": stood(FullThrottle),
+              "glass_spark": GlassSpark, "glass_spark3d_body": part(GlassSpark, "body"),
+              "buried_bolt": BuriedBolt, "buried_bolt3d_ground": part(BuriedBolt, "ground"), "buried_bolt3d_body": part(BuriedBolt, "body"),
+              "glass_quake": GlassQuake, "glass_quake3d_ground": part(GlassQuake, "ground"), "glass_quake3d_body": part(GlassQuake, "body"),
+              "bodyguard": Bodyguard, "bodyguard3d_ground": part(Bodyguard, "ground")}
 TWO_VOLUMES = {"headbutt3d": Headbutt3D, "pile_driver3d": PileDriver3D,
-               "full_throttle3d": span_volume("FullThrottle3D", FullThrottle.__doc__, "full_throttle3d_one", FullThrottle.RADIUS, 11, 14.0, full_throttle_bits)}
-TWO_LINKS = {"signatures/pile_driver": "pile_driver", "signatures/full_throttle": "full_throttle"}
-TWO_EXTRA_LIBRARY = ["headbutt"]
+               "full_throttle3d": span_volume("FullThrottle3D", FullThrottle.__doc__, "full_throttle3d_one", FullThrottle.RADIUS, 11, 14.0, full_throttle_bits),
+               "glass_spark3d": GlassSpark3D, "buried_bolt3d": BuriedBolt3D, "glass_quake3d": GlassQuake3D, "bodyguard3d": Bodyguard3D}
+TWO_LINKS = {"signatures/pile_driver": "pile_driver", "signatures/full_throttle": "full_throttle",
+             "signatures/buried_bolt": "buried_bolt", "signatures/glass_quake": "glass_quake", "body/bodyguard": "bodyguard"}
+TWO_EXTRA_LIBRARY = ["headbutt", "glass_spark"]
 TWO_HITS = {
     "signatures/pile_driver": ("pile_driver_hit", PileDriverHit, "PUSH"),
     "signatures/full_throttle": ("full_throttle_hit", FullThrottleHit, "PUSH"),
+    "signatures/buried_bolt": ("buried_bolt_hit", BuriedBoltHit, "SHOCK"),
+    "signatures/glass_quake": ("glass_quake_hit", GlassQuakeHit, "TRIP"),
 }
 TWO_MOMENTS = {}

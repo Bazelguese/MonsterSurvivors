@@ -1472,7 +1472,7 @@ func _can_act(fighter: int) -> bool:
 
 # Vero se il mostro è in piedi e non ha agito in questo turno.
 func _is_waiting(fighter: int) -> bool:
-	if fighter < 0 or fighter >= _acted.size() or _risen[fighter] == 1 or is_fighter_down(fighter) or _passives.is_stuck(fighter) or _reactions.rests(fighter):
+	if fighter < 0 or fighter >= _acted.size() or _risen[fighter] == 1 or is_fighter_down(fighter) or _passives.is_stuck(fighter) or _reactions.rests(fighter) or _passives.is_worn_out(fighter):
 		return false
 	return _acted[fighter] == 0 or _passives.acts_again(fighter)
 
@@ -1602,7 +1602,7 @@ func _offer() -> void:
 func _emit_who_can_act(current: int) -> void:
 	var can: PackedByteArray = PackedByteArray()
 	for i: int in _acted.size():
-		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) and _acted[i] == 0 else (RISEN if _risen[i] == 1 and not is_fighter_down(i) else (ASLEEP if _passives.sleeps(i) else (SHUT_OUT if _passives.is_shut_out(i) else (TIRED if _reactions.rests(i) and not is_fighter_down(i) else 0))))))
+		can.append(1 if _can_act(i) else (NO_ACTIONS if _is_waiting(i) and _acted[i] == 0 else (RISEN if _risen[i] == 1 and not is_fighter_down(i) else (ASLEEP if _passives.sleeps(i) else (SHUT_OUT if _passives.is_shut_out(i) else (TIRED if (_reactions.rests(i) or _passives.is_worn_out(i)) and not is_fighter_down(i) else 0))))))
 	if config.orders:
 		can.append(1 if _orders.can_speak() else 0)
 	who_can_act_changed.emit(can, current)
@@ -2681,7 +2681,7 @@ func _sweep() -> bool:
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
 			continue
-		var damage: int = _help.absorb(other, _rule.swept_damage(other))
+		var damage: int = _passives.shared_pain(other - 1, _help.absorb(other, _rule.swept_damage(other)), false)
 		fighter_swept.emit(other - 1, damage)
 		_drain(other - 1, damage, false)
 		if is_over():
@@ -2713,7 +2713,7 @@ func _sweep_all(hit: int) -> bool:
 			_break_shield(other)
 			fighter_swept.emit(other - 1, 0)
 			continue
-		damage = _help.absorb(other, damage)
+		damage = _passives.shared_pain(other - 1, _help.absorb(other, damage), _help.plan.holds)
 		_landed = true
 		fighter_swept.emit(other - 1, damage)
 		_drain(other - 1, damage, _help.plan.holds)
@@ -2893,14 +2893,17 @@ func _end_last_stand(on_time: bool) -> void:
 # Il colpo va a segno sul mostro mirato.
 func _hurt_target(hit: int, i: int, damage: int) -> void:
 	_landed = true
+	var stands: bool = _help.plan.holds and (i + 1 == _help.aimed or _blows.shields_all())
+	damage = _passives.shared_pain(i, damage, stands)
 	hit_resolved.emit(hit, Defense.TAKEN, damage)
-	_drain(i, damage, _help.plan.holds and (i + 1 == _help.aimed or _blows.shields_all()))
+	_drain(i, damage, stands)
 
 
 ## Un mostro perde vita fuori dal colpo mirato.
 func hurt_fighter(i: int, damage: int) -> void:
 	if damage <= 0 or is_fighter_down(i):
 		return
+	damage = _passives.shared_pain(i, damage, false)
 	fighter_paid.emit(i, damage)
 	_drain(i, damage, false)
 
@@ -3066,7 +3069,9 @@ func _next_target(only_look: bool) -> int:
 	if not only_look:
 		_boss_attack_count += 1
 	if on_tamer and not _reactions.hides_tamer(only_look):
-		return -1
+		# Una spazzata e i pugni prendono anche lui: nessuno può mettersi davanti.
+		var next: BossAttackData = _rule.coming(_attack_cursor) if only_look else _attack
+		return _moves.stands_before(only_look) if DuelBlows.spread_of(boss, next) == DuelBlows.Spread.ONE else -1
 	var best: int = -1
 	if only_look or _attack_index == 0:
 		for i: int in _dealt_by.size():
@@ -3449,6 +3454,8 @@ func _add_stagger(amount: float = 1.0) -> void:
 	var filled: float = _stagger_part + amount
 	var whole: int = floori(filled + 0.001)
 	_stagger += whole
+	if amount > 0.0 and whole > 0:
+		_passives.trembled(whole)
 	_set_stagger_part(filled - whole if _stagger < _stagger_max else 0.0)
 	if _stagger < _stagger_max:
 		stagger_changed.emit(_stagger, _stagger_max)
@@ -3464,6 +3471,7 @@ func _add_stagger(amount: float = 1.0) -> void:
 		_attacks_left = 0
 	_rule.fell()
 	boss_downed.emit(true)
+	_passives.trembled(_stagger_max, true)
 	_lose_special()
 	_add_focus(config.focus_per_knockdown)
 	_moves.boss_fell()

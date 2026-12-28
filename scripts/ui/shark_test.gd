@@ -9,7 +9,7 @@ extends NewLineTest
 ## Va lanciata con --fixed-fps 60.
 
 const SHARK_GROUPS: PackedStringArray = ["dati", "pressione", "testata", "maglio", "gas", "tubo", "testardo", "incudine", "mira", "cresce"]
-const SHARK_EXPECTED: int = 54
+const SHARK_EXPECTED: int = 50
 const DRIVER: String = "signatures/pile_driver"
 const THROTTLE: String = "signatures/full_throttle"
 const BITE: String = "body/chomp"

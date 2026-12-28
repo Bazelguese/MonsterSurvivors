@@ -91,6 +91,7 @@ var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
+var _late_workers: PackedInt32Array = PackedInt32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _focus: float = 0.0
 # I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
@@ -930,7 +931,7 @@ func _emit_spotlight() -> void:
 func _is_available(slot: int) -> bool:
 	if slot < _owner_slots.size() and (_knocked_out.has(_owner_slots[slot]) or _asleep.has(_owner_slots[slot])):
 		return false
-	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _is_shut(slot) and not _queue_full(slot) \
+	return _is_rested(slot) and not _queue.has(slot) and not _is_shut(slot) and not _queue_full(slot) \
 			and _affords(slot)
 
 
@@ -1012,6 +1013,16 @@ func _queue_place_of(monster: int) -> int:
 	return -1
 
 
+# È pronta, o chi la usa fa gli straordinari.
+func _is_rested(slot: int) -> bool:
+	return _cooldown_of(slot) <= 0.0 or slot < _owner_slots.size() and _late_workers.has(_owner_slots[slot])
+
+
+## Da collegare al segnale late_workers_changed della squadra (Straordinari).
+func on_late_workers_changed(monsters: PackedInt32Array) -> void:
+	_late_workers = monsters
+
+
 func _cooldown_of(slot: int) -> float:
 	return _cooldowns[slot] if slot < _cooldowns.size() else 0.0
 
@@ -1029,7 +1040,7 @@ func _technique_status(slot: int) -> String:
 		return "pensa ad altro"
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
-		return "%.1f s" % left
+		return "%.1f s, o subito" % left if _is_rested(slot) else "%.1f s" % left
 	if _queue_full(slot):
 		return "coda piena"
 	if not _affords(slot):
@@ -1058,7 +1069,7 @@ func _monster_status(monster: int) -> Array:
 	var affords: bool = false
 	var cheapest: float = INF
 	for slot: int in slots:
-		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _is_shut(slot):
+		if _is_rested(slot) and not _queue.has(slot) and not _is_shut(slot):
 			ready_count += 1
 			if not _queue_full(slot):
 				fits = true
