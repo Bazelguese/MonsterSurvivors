@@ -553,6 +553,7 @@ choosing_changed TimeSystem ZonesEventHud on_choosing_changed
 focus_changed TimeSystem ZonesEventHud on_focus_changed
 code_drawn ZonesDraw ZonesOffers on_code_drawn
 first_chosen SquadSelect ZonesOffers on_first_chosen
+level_wanted ZonesOfferScreen Sounds hold
 offered ZonesOffers ZonesOfferScreen on_offered
 moves_asked ZonesOffers ZonesOfferScreen on_moves_asked
 offer_picked ZonesOfferScreen ZonesOffers on_offer_picked
