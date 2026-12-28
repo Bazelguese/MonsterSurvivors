@@ -6495,3 +6495,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
+
+## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
+
+- Rifatta su richiesta di Davide la pagina con tutte le schermate: 47 schermate e 117 foto col gioco di adesso, segnate "Rifatta" o "Nuova" quelle cambiate, con le parti nuove (avvisi, segno sulla mappa, la notte e l'alba, partire da soli). Le sue note restano.
+- Le frasi degli eventi usano l'articolo del luogo ("Assalto dal Cerchio di pietre!", "Batti il guardiano della Torbiera": `after` di `StrongholdData`, da usare per ogni frase nuova che nomina un luogo) e dopo "Premio:" la minuscola. Prove degli eventi, delle zone e della mappa passate.
+- Aperto: nello stile vecchio restano guardaroba e duello, manca la schermata col titolo; Davide deve dire da dove ripartire.
