@@ -6292,3 +6292,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto: con la telecamera girata il cartello di un élite battuto non stava sopra di lui (difetto noto). Nelle prove della brughiera la scena dell'evoluzione ora è spenta: due gruppi (premi, creatura rara) erano rossi da quando è stata unita.
 - Prove: `test_elite_return` (49, in arena, brughiera e canyon), quelle di élite, patto, riserva, guardiani, eventi e prima creatura; l'orda senza élite fa gli stessi conti di prima.
 - Aperto: il giudizio di Davide. `docs/DESIGN.md` dice ancora che gli occhi rossi si spengono solo col patto: da aggiornare col suo sì.
+
+## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
+
+- Chiesto da Davide: pensare insieme all'hub e a molti più ambienti oltre a canyon e brughiera. Si parte dall'hub. Deciso da lui: una conca con la cascata, quasi un paradiso, con in mezzo una cabina nello stile del domatore; dentro la cabina è enorme. Scritto in `docs/IDEE_MONDO.md`, sezione 3.
+- Fatte due tavole nel motore del gioco, fuori dal gioco (`docs/bozze/hub/`): la conca di giorno e di notte, e due interni, il corridoio e il cortile. Nel gioco non è cambiato niente.
+- Scelto da Davide il cortile. La cabina gli sembrava "un modello voxel": rifatta da capo col forno dei modelli (`docs/bozze/hub/sorgenti/cabin_model.py`), come un pezzo strappato da quel cortile; rifatti anche passerella e fiori, che erano a cubetti.
+- La cabina gli piace ("molto molto bello"). Fatto il cortile dentro, "opprimente, quasi da incubo" come le sue immagini: sei modelli dello stesso forno (`yard_model.py`), con la luce cotta nel tessuto. Sempre fuori dal gioco.
+- Davide: "Dentro il cortile non ci sono mostri, al massimo npc simili al domatore, estendi quella zona ad un hub". Tolti i mostri; aggiunte due ali (`wings_model.py`): la via delle botteghe e i bagni, più la portineria nel cortile. Le persone sono i set del guardaroba con altre sciarpe. Tavola nuova `tavola_3_hub.jpg`, rifatta la 2.
+- Davide: "Per ora lo lascio vuoto, non mettere ancora npc, vedrò poi". Tolte le persone di prova, tavole rifatte vuote; banchi e portineria restano.
+- Aperto: il suo giudizio sulle tre ali; poi giorno o notte, gli ambienti nuovi. Le persone sono rimandate da lui. Per il gioco cabina e cortile vanno alleggeriti; gli fps non sono misurati.
