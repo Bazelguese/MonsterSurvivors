@@ -738,7 +738,11 @@ func _film_tour() -> void:
 			await _pause(0.5)
 			_cut(k, 1, cut)
 		elif take[2] in ["boss", "all"]:
-			await _until(func() -> bool: return _count("boss_attack_started") > 0)
+			# Con altri mostri in campo anche loro devono agire, prima che tocchi al boss.
+			while _count("boss_attack_started") == 0:
+				if _duel._state == DuelSystem._State.CHOOSING and not _stage.get("_boss_turn"):
+					_duel.on_action_chosen(0)
+				await get_tree().process_frame
 			cut = Engine.get_frames_drawn()
 			await _until(func() -> bool: return _count("boss_attack_finished") > 0)
 			await _pause(1.0)

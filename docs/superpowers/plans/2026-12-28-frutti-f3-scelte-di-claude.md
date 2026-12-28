@@ -43,3 +43,45 @@
 
 - I fantasmi insieme sono al massimo 40 per tutta la squadra, non per mostro: un attaccante velocissimo può lasciare senza gli altri.
 - Qualche numero delle strade (secondi in guardia, raggio, secondi nascosto) sta nel codice e non nei dati.
+
+## F3b: cosa succede a chi viene colpito (2026-12-28)
+
+**Nell'orda**
+
+- Un frutto che rallenta si somma al rallentare che il colpo ha già (medusa con Languria), mai oltre l'80% — un numero.
+- Paura, stordimento e inchiodato: con due di questi frutti ne arriva uno per volta, a turno, e lo stesso nemico al più una volta ogni 6 secondi. Agli élite metà — un numero.
+- Lo stesso nemico non è spinto dai frutti più di una volta ogni mezzo secondo: con gli attacchi rapidi resterebbe per aria — un numero.
+- Scoppi e fulmini portano gli stati del colpo, ma non fanno altri scoppi, semi, morsi o spinte: niente catene infinite. Al massimo sei scoppi e sei fulmini per attacco; con un raggio ogni mezzo secondo — due numeri.
+- I colpi di un seme non riprendono il nemico che lo portava — nessun costo.
+- Tamarapido: oltre al massimo per attacco c'è un massimo al secondo per mostro (1 secondo, 2 da maturo). Senza, la scia della lumaca ridava quattro secondi di ricarica ogni secondo — un numero.
+- Corazzucca è un muretto dritto, di traverso al colpo: i nemici ci scivolano attorno, il domatore ci passa. Al massimo tre per mostro (il quarto prende il posto del primo). Non conta fra le cose in campo e la passiva Custode non lo tiene, perché ne nascono tanti da soli — un disegno, un numero.
+- Succhiamora: la vita che torna ha un massimo del 2% al secondo (3% da maturo). A mostro pieno va al domatore, con lo stesso massimo — un numero.
+- A un élite la copia di una copia (l'acino di un fantasma, lo scoppio di un acino) fa quanto una copia, non ancora meno. Vale anche per i frutti di F3a, che adesso contro gli élite fanno un po' di più — una riga.
+
+**Nel duello**
+
+- Nocciolo duro e una mossa che toglie già un colpo al boss non si sommano: vale il più forte. Se il boss ha un colpo solo ne fa la metà, attacco speciale compreso — un numero.
+- Inchiodurian tira su di sé anche i Pugni a terra, tutti e quattro. La spazzata prende tutti lo stesso. Una mossa esca passa davanti a lui — nessun costo.
+- Dominespola allunga per primi gli stati che ha appena lasciato quell'attacco, poi gli altri: non c'è niente da scegliere — un ordine.
+- Corazzucca dà lo scudo a chi ha meno vita in proporzione, domatore compreso. Due scudi non si sommano: se chi ha meno vita ce l'ha già, la carta non ne promette un altro — nessun costo.
+- Mangostanco e Tamarapido insieme: chi è stanco resta stanco — nessun costo.
+- Seme, fulmine, chiodi, pozza, spine e fantasma si leggono sulla carta col danno che faranno davvero (forza del mostro, debolezze); "+15 adesso" e "+10 a vita piena" restano il numero del frutto, perché il danno intero è già scritto sulla carta — solo testo.
+
+**Le prove**
+
+- Le terne sono diventate 11480: se ne prova un sesto, diviso fra le tre squadre, lasciando fuori cinque degli otto frutti che lasciano solo uno stato (nel codice sono lo stesso frutto col suo stato, e ognuno è provato da solo e in coppia).
+
+## Corretto dalla revisione di F3b
+
+- La ricarica senza tetto della lumaca con Tamarapido.
+- La carta del duello diceva "seme 12" e ne faceva 18 con un mostro più forte.
+- Dominespola matura prometteva due stati anche se ce n'era uno solo; un carico già al massimo contava come allungabile.
+- I colpi ancora in volo di un mostro sostituito dal patto curavano o ricaricavano chi arrivava al suo posto.
+
+**Trovato provando le combinazioni, era di F3a:** con Avvocado maturo, dopo il primo scatto il colpo si perdeva invece di tornare in guardia.
+
+## Piccolezze rimandate di F3b
+
+- Se il mostro che attira il boss va a terra, l'avviso "attacca solo lui" resta scritto un attimo (il bersaglio è già giusto).
+- Un nemico spinto due volte mentre vola può urtare due volte lo stesso vicino.
+- I due fantasmi di Fantasmango maturo si dividono i sei scoppi e i sei fulmini.
