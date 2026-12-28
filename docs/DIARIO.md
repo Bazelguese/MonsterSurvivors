@@ -6555,3 +6555,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato e corretto per strada**: con Scapegoat in campo la carta di una difesa prometteva un danno sbagliato; Lava Flow con le tre colate a ventaglio diceva nella mira meno nemici di quelli che prendeva; "cura il 8%" ora è "l'8%"; tre prove vecchie aggiornate (`test_moves_start_c`, rossa dalle 28 reazioni, `test_learn_moves`, `test_link_data`).
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
+
+## 2026-12-28 — I frutti che cambiano l'attacco base, passo F1 ("Approvo, costruisci")
+
+- **Fatto**: otto frutti (Doppianana, Cocomerone, Boomerancia, Orbitangerino, Uvalanga, Pomodorosso, Fichiodi, Susinferno) su furetto, medusa e colibrì. Nell'orda cambiano l'attacco che il mostro ha già e si sommano fra loro; nel duello ognuno ha il suo effetto, scritto sulla carta dell'attacco base.
+- **Per provarli**: F5 in partita e nel duello di prova apre un pannello: 1-8 un frutto (due volte = maturo), E il mostro dopo, X svuota.
+- **Da guardare**: `test_fruit_tour` li mette in scena uno per uno e in combinazione, nella partita vera.
+- **Corretto guardando le foto**: col Pomodorosso i colpi che non volano restavano del colore di sempre.
+- **Misurato** (tabella nella spec): gli attacchi base battono già oggi dall'80 al 90% dei nemici; con tre frutti maturi a testa il 99%, e nell'arena il Focus non serve quasi più. Nel duello i frutti accorciano di un terzo di giro. In F1 non si è ritoccato niente.
+- **Verificato**: `test_fruit_attacks` (tutte le combinazioni comprese), `test_duel_fruits` (53), gruppo `fruits` di `test_duel_hud`; senza frutti l'orda dà le stesse impronte di prima.
+- Aperto: il giudizio di Davide ("viene voglia di provarne altri?"). Poi F2, gli altri cinque mostri.

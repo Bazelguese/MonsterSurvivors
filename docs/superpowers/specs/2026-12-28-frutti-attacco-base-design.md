@@ -1,6 +1,6 @@
 # I frutti che cambiano l'attacco base
 
-*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
+*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è costruito (2026-12-28, "Approvo, costruisci") e aspetta il suo giudizio.** Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
 
 ## Perché
 
@@ -223,6 +223,25 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 | **F6** | Prova generale: partite automatiche con e senza frutti, combinazioni troppo forti, quanti nemici arrivano, forza del boss, fluidità | una partita intera |
 
 Se F1 non dà gusto ci si ferma lì, prima di fare modelli e alberi.
+
+### Quanto pesano, misurato con F1
+
+Sei partite automatiche intere nell'arena (furetto, medusa, colibrì, Specialista, raffiche da tre), due per riga. I frutti sono mangiati tutti al primo secondo: nella partita vera arriveranno un po' alla volta, quindi l'ultima riga è il caso estremo.
+
+| Frutti | Battuti dagli attacchi base | Battuti dalle mosse | Danno agli élite dagli attacchi base | Incastri al minuto | Campo vuoto |
+| --- | --- | --- | --- | --- | --- |
+| nessuno | 79% e 92% | 17% e 5% | 50% e 89% | 4,5 e 2,5 | 4% e 2% |
+| due normali a testa | 90% e 93% | 6% e 4% | 98% e 90% | 0,5 e 1,7 | 7% e 6% |
+| tre maturi a testa | 99% e 98% | 0% e 1% | 100% e 100% | 0 e 0,3 | 19% e 21% |
+
+Nel duello (60 duelli per riga, livello 12, tre mostri, chi gioca sceglie bene): si vince sempre; durano 5,8 giri senza frutti, 5,5 con due normali, 5,5 con tre maturi.
+
+Cosa se ne ricava:
+
+- **Gli attacchi base battono già oggi quattro nemici su cinque o più**, prima dei frutti: è la partita automatica dell'arena, dove i nemici sono pochi (in media una trentina).
+- **Con tre frutti maturi a testa il Focus lì non serve quasi più**: è il rischio scritto in cima ("fallisce se il Focus diventa inutile"). In F6 si decide con Davide se far arrivare più nemici e più tosti man mano che i frutti si sommano, o se far lavorare i frutti con le mosse (stati e incastri lasciati apposta per il Focus).
+- `copy_elite_share` (quanto fanno le copie agli élite, 0,35) da solo non basta a tenere gli élite al Focus: il danno viene soprattutto dal colpo vero, che parte sempre.
+- Nel duello i frutti accorciano di un terzo di giro: non c'è niente da ritoccare adesso.
 
 ## Fuori da qui
 
