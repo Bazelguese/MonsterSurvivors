@@ -141,20 +141,27 @@ var _frame_times: PackedFloat32Array = PackedFloat32Array()
 const SLOW_FRAME_MS: float = 16.0
 
 
-# Partendo da soli (scenes/moor_solo.tscn): --only-first chiude al patto con la prima creatura.
+# Partendo da soli (scenes/moor_solo.tscn): si segue la traccia di --creature, o la più vicina; --only-first
+# chiude al patto. --stroll, da filmare: si sta fermi un momento, poi si va a piedi sulle impronte.
 var _first: ZonesFirst
 var _only_first: bool = false
+var _wants_new: bool = false
+var _stroll: bool = false
+const STROLL_STILL: float = 5.0
+const STROLL_TURN: float = 0.9
 var _first_told: float = 0.0
 var _first_downs: int = 0
 var _first_met: float = -1.0
 var _first_fell: float = -1.0
+var _first_taken: bool = false
 
 
 func _enter_tree() -> void:
 	CollectionSandbox.enter()
-	# --creature=<nome del file>: nella collezione manca solo lei, quindi è lei la creatura vicina.
+	# --creature=<nome del file>: nella collezione manca solo lei, quindi è fra le tre, ed è quella che si segue.
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--creature="):
+			_wants_new = true
 			CollectionSandbox.lack(arg.trim_prefix("--creature="), ($Main/SquadSelect as SquadSelect).roster.monsters)
 	($Main/SquadSelect as ZonesSquadSelect).questions_first = false
 	($Main/SquadSelect as ZonesSquadSelect).offers = "--offers" in OS.get_cmdline_user_args()
@@ -185,6 +192,8 @@ func _ready() -> void:
 		_watch_first()
 	get_tree().process_frame.connect(_watch_hud)
 	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--stroll":
+			_stroll = true
 		if arg == "--only-first":
 			_only_first = true
 		elif arg.begins_with("--lair-after="):
@@ -360,9 +369,39 @@ func _ready() -> void:
 	_war.column_departed.connect(func(target: int, size: int) -> void: _log("colonna di %d verso %s a %.0f s" % [size, _place(target).display_name, _run_clock]))
 
 
+# La creatura che si segue (null = nessuna, o è già a terra).
+func _followed() -> ZonesFirst.Track:
+	if _first == null:
+		return null
+	var best: ZonesFirst.Track = null
+	for k: int in _first.tracks().size():
+		var one: ZonesFirst.Track = _first.tracks()[k]
+		if not one.state in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT] or (_first.chosen() >= 0 and k != _first.chosen()):
+			continue
+		if _wants_new and _first.chosen() < 0 and one.is_known:
+			continue
+		if best == null or _tamer_pos.distance_to(one.at) < _tamer_pos.distance_to(best.at):
+			best = one
+	return best
+
+
+# Sulle impronte, poco più avanti di dove si è, con la telecamera che si gira verso di lei.
+func _strolled(one: ZonesFirst.Track, delta: float) -> Vector2:
+	_since_focus = 0.0
+	if _run_clock < STROLL_STILL:
+		return _tamer_pos
+	var drawn: ZonesConfig = _first.config
+	var k: int = _first.tracks().find(one)
+	var ahead: Vector2 = CameraConfig.turn_ground(drawn.first_spots[k] - drawn.start, -_tamer._view_turn)
+	($Main/CameraRig as CameraRig)._look_turn -= rad_to_deg(Vector2.UP.angle_to(ahead)) * minf(delta * STROLL_TURN, 1.0)
+	var along: float = (_tamer_pos - drawn.start).dot(drawn.start.direction_to(drawn.first_spots[k]))
+	return ZonesTracksView.road(maxf(along + 4.0, 5.0), drawn.start, drawn.first_spots[k], k, _first.solo)
+
+
 # Accanto alla prima creatura si resta a piedi: chi porta non combatte.
 func _fights_first() -> bool:
-	return _first != null and _first.state() in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT] and _tamer_pos.distance_to(_first.at()) < MOUNT_FROM
+	var one: ZonesFirst.Track = _followed()
+	return one != null and _tamer_pos.distance_to(one.at) < MOUNT_FROM
 
 
 # Quanto ci si mette a trovarla, a batterla e a fare il patto.
@@ -373,15 +412,21 @@ func _watch_first() -> void:
 				kind.max_hp = arg.trim_prefix("--creature-life=").to_float()
 	$Main/MonsterHealth.monster_knocked_out.connect(func(_monster: int) -> void: _first_downs += 1)
 	_moor_horde.elites_changed.connect(func(_ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, maxes: PackedFloat32Array, _s: PackedInt32Array, _t: PackedInt32Array, _d: PackedByteArray, _h: PackedFloat32Array, _k: PackedByteArray) -> void:
-		if _run_clock > _first_told + 10.0 and _first.state() == ZonesFirst.State.OUT and not hps.is_empty():
+		if _run_clock > _first_told + 10.0 and _first.chosen() >= 0 and _first.tracks()[_first.chosen()].state == ZonesFirst.State.OUT and not hps.is_empty():
 			_first_told = _run_clock
-			_log("prima creatura: vita %.0f/%.0f a %.0f unità, %s" % [hps[-1], maxes[-1], positions[-1].distance_to(_tamer_pos), _first._kind.monster.name_at(0)]))
-	_first.first_changed.connect(func(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> void:
-		if state == ZonesFirst.State.OUT and _first_met < 0.0 and _tamer_pos.distance_to(at) < 14.0:
+			_log("prima creatura: vita %.0f/%.0f a %.0f unità, %s" % [hps[-1], maxes[-1], positions[-1].distance_to(_tamer_pos), _first.tracks()[_first.chosen()].kind.monster.name_at(0)]))
+	_first.tracks_changed.connect(func(tracks: Array[ZonesFirst.Track], chosen: int) -> void:
+		if chosen < 0:
+			return
+		var state: ZonesFirst.State = tracks[chosen].state
+		var kind: EnemyData = tracks[chosen].kind
+		if _first_met < 0.0:
 			_first_met = _run_clock
-		elif state == ZonesFirst.State.DOWN:
+			_log("tracce: %s; si segue %s" % [", ".join(tracks.map(func(one: ZonesFirst.Track) -> String: return one.kind.monster.name_at(0))), kind.monster.name_at(0)])
+		if state == ZonesFirst.State.DOWN and _first_fell < 0.0:
 			_first_fell = _run_clock
-		elif state == ZonesFirst.State.TAKEN:
+		elif state == ZonesFirst.State.TAKEN and not _first_taken:
+			_first_taken = true
 			_log("PRIMA CREATURA: %s, raggiunta a %.0f s, a terra in %.0f s, il mostro a terra %d volte, patto a %.0f s, domatore al %d%%" % [kind.monster.name_at(0), _first_met, _first_fell - _first_met, _first_downs, _run_clock, roundi(_hp_fraction * 100.0)])
 			if _only_first:
 				await _wait(FIRST_AFTER)  # il tempo di vederla arrivare
@@ -426,7 +471,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				goal += goal.direction_to(center) * 5.0
 				if _obstacles.prompt() != "":
 					_tap(KEY_E)
-		elif away > MOUNT_FROM and _ride.mounted() < 0 and not _fights_first():
+		elif away > MOUNT_FROM and _ride.mounted() < 0 and not _fights_first() and not (_stroll and _followed() != null):
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
@@ -506,11 +551,14 @@ func _walk(delta: float, can_move: bool) -> void:
 			goal = _giant_escape()
 		elif _giant.is_open():
 			goal = _tamer_pos
-	if _first != null and _first.state() in [ZonesFirst.State.WAITING, ZonesFirst.State.OUT]:
-		goal = _first.at()
+	var followed: ZonesFirst.Track = _followed()
+	if followed != null:
+		goal = followed.at
 		var gap: float = _tamer_pos.distance_to(goal)
 		if gap < 20.0:
 			goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * (FIRST_CIRCLE if $Main/Squad.monsters[0].base_attack_kind == MonsterData.BaseAttack.GROUND_SLAM else GUARDIAN_CIRCLE)
+		elif _stroll:
+			goal = _strolled(followed, delta)
 		elif gap > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
