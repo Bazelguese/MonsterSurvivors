@@ -84,6 +84,12 @@ func on_pact_accepted(_elite_id: int, kind: EnemyData, _offer: PactOfferData, sl
 	_story.add(step)
 
 
+## Da collegare al segnale line_kept della collezione: una linea nuova, che resta anche se poi si perde.
+func on_line_kept(monster: MonsterData) -> void:
+	if not _over:
+		_story.kept.append(monster)
+
+
 ## Da collegare al segnale evolved dell'evoluzione.
 func on_evolved(monster: int, stage: int, old_name: String, new_name: String, _how: String) -> void:
 	if _over:

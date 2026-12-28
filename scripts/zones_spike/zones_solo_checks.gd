@@ -4,7 +4,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_zones_solo.tscn -- --quit-at-end
 ## Con --shots=<cartella> e lo schermo finto fotografa i momenti e basta.
 
-const EXPECTED: int = 46
+const EXPECTED: int = 48
 const CODES: int = 30
 
 @onready var _tamer: Tamer = $Main/Tamer
@@ -225,10 +225,15 @@ func _pact_checks() -> void:
 	await _frames(5)
 	_check("è in squadra, in campo, allo stadio 1", _squad.monsters.size() == 2 and _squad.monsters[1] == _config.first_kind.monster and _field.has(1), str(_squad.monsters.size()))
 	_check("e non la si cerca più", _first.state() == ZonesFirst.State.TAKEN and not _hud.points() and not _radar.has(down))
+	var kept_name: String = "%s è con te per sempre" % _config.first_kind.monster.name_at(0)
+	_check("resta nella collezione, e lo si legge", _reads(kept_name) and ($Main/StoryKeeper as StoryKeeper).story().kept == [_config.first_kind.monster], _titles())
 	await _seconds(2.0)
 	_check("la partita va avanti", _time.sim_speed == 1.0 and _squad._world_positions[1].distance_to(_at()) < 12.0, "%.1f" % _squad._world_positions[1].distance_to(_at()))
 	($Main/ZonesWar as ZonesWar).stronghold_freed.emit(0)
 	await _frames(3)
+	_pact.pact_accepted.emit(77, _config.first_kind, null, 1)
+	await _frames(3)
+	_check("un secondo patto con la stessa linea non annuncia niente", ($Main/StoryKeeper as StoryKeeper).story().kept.size() == 1)
 	_check("la prima roccaforte non cambia niente per chi l'ha presa", _first.state() == ZonesFirst.State.TAKEN)
 
 

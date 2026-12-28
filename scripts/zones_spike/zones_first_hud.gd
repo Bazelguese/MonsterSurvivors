@@ -63,6 +63,11 @@ func on_first_changed(state: ZonesFirst.State, at: Vector2, kind: EnemyData) -> 
 		message_told.emit(HudMessage.Zone.NOTICE, &"", HudMessage.say("La creatura se n'è andata", "", _color()))
 
 
+## Dalla collezione: una linea nuova, chiunque sia e da dovunque arrivi.
+func on_line_kept(monster: MonsterData) -> void:
+	message_told.emit(HudMessage.Zone.NOTICE, &"", HudMessage.say("%s è con te per sempre" % monster.name_at(0), "Da adesso puoi cominciarci una partita", monster.primary_type.color))
+
+
 func on_tamer_position_changed(at: Vector3) -> void:
 	_tamer = Vector2(at.x, at.z)
 

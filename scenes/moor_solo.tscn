@@ -61,6 +61,8 @@ questions = ExtResource("questions")
 [connection signal="start_over_wanted" from="SquadSelect" to="Collection" method="on_start_over_wanted"]
 [connection signal="squad_chosen" from="SquadSelect" to="Collection" method="on_squad_chosen"]
 [connection signal="pact_accepted" from="PactSystem" to="Collection" method="on_pact_accepted"]
+[connection signal="line_kept" from="Collection" to="ZonesFirstHud" method="on_line_kept"]
+[connection signal="line_kept" from="Collection" to="StoryKeeper" method="on_line_kept"]
 [connection signal="questions_wanted" from="SquadSelect" to="Questions" method="open"]
 [connection signal="opened" from="Questions" to="Sounds" method="stop_music"]
 [connection signal="closed" from="Questions" to="Sounds" method="play_music"]
