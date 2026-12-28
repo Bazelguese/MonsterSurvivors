@@ -11,7 +11,7 @@ Davide (game designer, non programma, scrive in italiano) ha chiesto mostri nuov
 | 37 | Fuoco | Grillo lottatore (mandibole roventi, poi ali a ventaglio in fiamme) | tre stadi fatti |
 | 38 | Acqua | Canocchia (pugno che fa scoppiare l'acqua; blu, clave corallo, occhi ambra) | tre stadi fatti |
 | 39 | Terra | Casuario che torna dinosauro (elmo di cristallo ocra che diventa un ariete a cuneo) | tre stadi fatti; un dubbio aperto, sotto |
-| 40 | Natura | Diavolo spinoso dal fiore (lucertola-cactus, Attorno; la finta testa sulla nuca che allo stadio 3 fiorisce) | tre stadi scelti (da decidere: il verde oliva dello stadio 3) |
+| 40 | Natura | Diavolo spinoso dal fiore (lucertola-cactus, Attorno; la finta testa sulla nuca che allo stadio 3 fiorisce) | fatta, tre stadi scelti |
 | 41 | Aria | da fare: **Campo o Attorno** (il colibrì è Perimetro, cecchino) | |
 | 42 | Fulmine | da fare: **Campo o Perimetro** (il lemure è Attorno, batteria) | |
 | 43 | Metallo | da fare: **Attorno o Perimetro** (la tartaruga è Campo, esca e morso) | |

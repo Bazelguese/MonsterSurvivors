@@ -3324,7 +3324,7 @@ Nessuna delle seconde prove è servita così com'era. Davide ha scelto (la colon
 
 Sprite `art/sprites/diavolo_1..3.png`; il secondo occhio, che spunta di lato alla testa nello stadio 3, è giusto così.
 
-**Da decidere:** il verde. Lo stadio 1 è verde lime acceso, il 2 verde chiaro, il 3 verde oliva spento (misurato sugli sprite: il 3 è il più grigio). Si può rendere il 3 più acceso col file dei ritocchi, senza rifarlo.
+**Il verde (Davide, 2026-12-28: "Ravviva il verde"):** lo stadio 3 era verde oliva spento. Col file dei ritocchi (`diavolo_3` in `tools/sprite_retouch.json`) i verdi prendono la tinta dello stadio 2 e sono più saturi e chiari (tinta 72 → 84, saturazione 0,43 → 0,58, luce 0,50 → 0,57, misurati sullo sprite); spine, ventre e fiore non cambiano.
 
 ---
 
