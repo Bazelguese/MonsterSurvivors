@@ -4,17 +4,17 @@ extends HudPiece
 ## Sta lì perché non copra mai il punto da cui scappare. Uno solo: l'ultimo arrivato. Se il messaggio dice
 ## quanto manca (share), la lastra si svuota.
 
-const AT: Vector2 = Vector2(34.0, 404.0)
+const AT: Vector2 = Vector2(24.0, 352.0)
 const TURN: float = -0.05
-const TITLE_SIZE: int = 92
-const LINE_SIZE: int = 40
-const ROOM: float = 560.0
-const LINE_STEP: float = 40.0
+const TITLE_SIZE: int = 66
+const LINE_SIZE: int = 32
+const ROOM: float = 440.0
+const LINE_STEP: float = 34.0
 const COME_SECONDS: float = 0.14
-const SLIDE: float = 340.0
+const SLIDE: float = 300.0
 ## Batte: un colpetto di lato, tante volte al secondo.
 const BEATS: float = 2.4
-const BEAT: float = 9.0
+const BEAT: float = 8.0
 
 var _said: Dictionary[StringName, HudMessage] = {}
 var _come: float = 0.0
@@ -62,7 +62,7 @@ static func _width(message: HudMessage) -> float:
 	var long: float = Enamel.wide(message.title, Enamel.fit(message.title, TITLE_SIZE, ROOM))
 	for text: String in _rows(message):
 		long = maxf(long, Enamel.wide(text, LINE_SIZE))
-	return long + 90.0
+	return long + 62.0
 
 
 func frame() -> Rect2:
@@ -70,7 +70,7 @@ func frame() -> Rect2:
 	if message == null:
 		return Rect2()
 	var long: float = _width(message)
-	return Rect2(0.0, AT.y - 122.0 + TURN * long, AT.x + long + 54.0, 200.0 - TURN * long + (_rows(message).size() - 1) * LINE_STEP)
+	return Rect2(0.0, AT.y - 66.0 + TURN * long, AT.x + long + 28.0, 82.0 - TURN * long + _rows(message).size() * LINE_STEP)
 
 
 func _signature() -> String:
@@ -83,12 +83,10 @@ func _carve() -> void:
 	if message == null:
 		return
 	var long: float = _width(message)
-	var deep: float = 28.0 + _rows(message).size() * LINE_STEP
 	var place: Transform2D = Transform2D(TURN, AT)
-	_sheet.flat(place * PackedVector2Array([Vector2(-60, -100), Vector2(long * 0.4, -120), Vector2(long + 54.0, -104), Vector2(long + 20.0, -20), Vector2(long - 20.0, deep), Vector2(-60, deep + 6.0)]), Enamel.CONFIG.ink)
 	var share: float = message.share if message.share >= 0.0 else 1.0
-	_sheet.plate(place * PackedVector2Array([Vector2(-60, -84), Vector2(long + 24.0, -84), Vector2(long - 8.0, 14), Vector2(-60, 14)]), Enamel.CONFIG.charge, 15.0,
-			place * Vector2(-50.0, -84.0), place * Vector2(long, -84.0), 98.0, EnamelSheet.FULL if share >= 1.0 else share, 0.0, Enamel.CONFIG.gold, Enamel.dimmed(Enamel.CONFIG.charge))
+	_sheet.plate(place * PackedVector2Array([Vector2(-60, -60), Vector2(long + 14.0, -60), Vector2(long - 6.0, 12), Vector2(-60, 12)]), Enamel.CONFIG.charge, 12.0,
+			place * Vector2(-50.0, -60.0), place * Vector2(long, -60.0), 72.0, EnamelSheet.FULL if share >= 1.0 else share, 0.0, Enamel.CONFIG.gold, Enamel.dimmed(Enamel.CONFIG.charge))
 
 
 func _write() -> void:
@@ -97,7 +95,7 @@ func _write() -> void:
 		return
 	var title: int = Enamel.fit(message.title, TITLE_SIZE, ROOM)
 	var place: Transform2D = Transform2D(TURN, AT)
-	Enamel.write(_ink, place * Vector2(16.0, -34.0 + title * 0.28), message.title, title, Enamel.CONFIG.dark_ink, 0.0, TURN, false)
+	Enamel.write(_ink, place * Vector2(14.0, -24.0 + title * 0.28), message.title, title, Enamel.CONFIG.dark_ink, 0.0, TURN, false)
 	var rows: PackedStringArray = _rows(message)
 	for k: int in rows.size():
-		Enamel.write(_ink, place * Vector2(22.0, 52.0 + k * LINE_STEP), rows[k], LINE_SIZE, Enamel.CONFIG.paper, 0.0, TURN)
+		strip(_ink, place * Vector2(18.0, 44.0 + k * LINE_STEP), rows[k], LINE_SIZE, Enamel.CONFIG.paper, 0.0)

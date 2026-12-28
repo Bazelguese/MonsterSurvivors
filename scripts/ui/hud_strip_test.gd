@@ -135,6 +135,7 @@ func _check_strip() -> void:
 		_check((_card(slot)["pips"] as PackedFloat32Array).size() == _moves_of(slot), "%d: una gemma per mossa (%d)" % [slot + 1, _moves_of(slot)])
 		var said: String = _sheet_text(slot)
 		_check(said.contains("%d  %s" % [slot + 1, _data[slot].name_at(STAGE)]) and said.contains("Liv. 7") and said.contains("Evolve: Liv. 12"), "%d: nella scheda nome, livello ed evoluzione (%s)" % [slot + 1, said])
+	_check(Array(range(MONSTERS.size())).all(func(slot: int) -> bool: return _card(slot)["cooling"] == 0 and not _card(slot)["low"]), "tutto pronto e tutti sani: niente gemme, e nessuno è cresciuto")
 	_check(_card(TALPA)["life"] == "92" and _card(COLIBRI)["life"] == "41", "la vita coi numeri (%s, %s)" % [_card(TALPA)["life"], _card(COLIBRI)["life"]])
 	_check(_sheet_text(COLIBRI).contains("Vita 41/73"), "e nella scheda anche il massimo")
 	_check(is_equal_approx(_card(TALPA)["gauge"], 0.7) and _sheet_text(TALPA).contains("Carica 7/10"), "la carica della talpa: la gemma, e il numero nella scheda")
@@ -151,12 +152,12 @@ func _check_states() -> void:
 	_hud.on_technique_cooldowns_changed(_cooldowns({cooling: 8.0}))
 	_hud.on_technique_cooldowns_changed(_cooldowns({cooling: 3.44}))
 	var pips: PackedFloat32Array = _card(TALPA)["pips"]
-	_check(is_equal_approx(pips[2], 1.0 - 3.44 / 8.0) and pips[0] == 1.0 and _sheet_text(TALPA).contains("3.4 s"), "mossa in ricarica: la gemma si riempie (%.2f), i secondi nella scheda, le altre pronte" % pips[2])
+	_check(_card(TALPA)["cooling"] == 1 and is_equal_approx(pips[2], 1.0 - 3.44 / 8.0) and pips[0] == 1.0 and _sheet_text(TALPA).contains("3.4 s"), "mossa in ricarica: compare la sua gemma e si riempie (%.2f), i secondi nella scheda, le altre pronte" % pips[2])
 	_hud.on_technique_queue_changed(PackedInt32Array([_slot_of(TASSO, 0), _slot_of(COLIBRI, 1)]))
 	_check(_sheet_text(COLIBRI).contains("in coda (2)"), "mossa in coda: il suo posto")
 	_hud.on_technique_queue_changed(PackedInt32Array())
 	_hud.on_technique_cooldowns_changed(_cooldowns({}))
-	_check((_card(TALPA)["pips"] as PackedFloat32Array)[2] == 1.0, "finita la ricarica torna pronta")
+	_check(_card(TALPA)["cooling"] == 0 and (_card(TALPA)["pips"] as PackedFloat32Array)[2] == 1.0, "finita la ricarica torna pronta")
 	# Vita bassa e a terra.
 	_hud.on_monster_life_changed(COLIBRI, 20.0, 73.0)
 	_check(_card(COLIBRI)["life"] == "20" and _card(COLIBRI)["low"] and not _card(TALPA)["low"], "la vita scende, e poca è rossa (%s)" % _card(COLIBRI)["life"])
@@ -200,8 +201,12 @@ func _check_bars() -> void:
 	_check(medal.shown()["life"] == "72" and is_equal_approx(medal.shown()["life_share"], 0.72) and not medal.shown()["low"], "la vita del domatore (%s)" % medal.shown()["life"])
 	_hud.on_tamer_hp_changed(25, 100)
 	_check(medal.shown()["low"], "sotto il 30% diventa tutto rosso")
+	await get_tree().create_timer(0.4).timeout
+	_check(medal.shown()["grown"], "e la vita cresce, col suo numero")
 	_hud.on_tamer_hp_changed(72, 100)
-	_check(medal.shown()["level"] == "livello 3" and is_equal_approx(_hud.xp_share(), 0.38), "il livello della squadra, e il filo dell'esperienza pieno quanto serve (%.2f)" % _hud.xp_share())
+	await get_tree().create_timer(0.4).timeout
+	_check(not medal.shown()["grown"], "rialzata, torna un filo")
+	_check(medal.shown()["level"] == "" and is_equal_approx(_hud.xp_share(), 0.38), "il livello della squadra si legge solo con Tab; il filo dell'esperienza pieno quanto serve (%.2f)" % _hud.xp_share())
 	medal.set_details(true)
 	_check(medal.shown()["life"] == "72/100" and medal.shown()["focus"] == "64/100" and medal.shown()["level"] == "livello 3\n19/50", "con Tab ogni numero ha il suo massimo (%s)" % medal.shown()["level"])
 	medal.set_details(false)
@@ -214,13 +219,24 @@ func _check_bars() -> void:
 	var screen: Rect2 = get_viewport().get_visible_rect()
 	_hud.on_all_out_charge_changed(45.0, 100.0, 1.0)
 	await get_tree().process_frame
-	for many: int in [2, 3, 4]:
+	var rest: float = 0.0
+	for many: int in [2, 3, 4, -4]:
+		# L'ultima: quattro mostri tutti feriti gravi, con l'All-Out pronto.
 		var cards: Array[HudStrip.Card] = []
-		for n: int in many:
+		for n: int in absi(many):
 			cards.append(HudStrip.Card.new())
+			cards[n].life = 10.0 if many < 0 else 100.0
+			cards[n].max_life = 100.0
+			cards[n].tag = "rientra +40%" if many < 0 else ""
+		if many < 0:
+			_hud.on_all_out_charge_changed(100.0, 100.0, 1.0)
+			strip.set_cards([] as Array[HudStrip.Card])
 		strip.set_cards(cards)
 		var squad: Rect2 = strip.frame()
+		rest = maxf(rest, squad.size.y) if many > 0 else rest
 		_check(squad.end.x <= _hud.all_out_badge().frame().position.x and squad.end.y <= screen.end.y - Hud.XP_BACK, "%d mostri non toccano All-Out ed esperienza (%s, %s)" % [many, squad.end, _hud.all_out_badge().frame().position])
+	_hud.on_all_out_charge_changed(45.0, 100.0, 1.0)
+	_check(rest < 140.0, "a riposo la squadra è bassa (%d)" % roundi(rest))
 	_hud.set("_strip_dirty", true)
 	await get_tree().process_frame
 	_check(not (medal.shown()["rect"] as Rect2).intersects(strip.frame()), "il domatore sta in alto, la squadra in basso")

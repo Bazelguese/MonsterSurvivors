@@ -13,6 +13,11 @@ const BOARD_GAP: float = 6.0
 const FARTHEST: float = 6000.0
 const OUTSIDE: float = 40.0
 
+## Quanto è nuovo quello che dice: all'arrivo si legge tutto, poi si ritira.
+var news: HudNews = HudNews.new()
+## Falso mentre le zone sono nascoste: il tempo delle novità sta fermo.
+var running: bool = true
+
 var _sheet: EnamelSheet
 var _ink: Control
 var _look: String = ""
@@ -42,6 +47,16 @@ func _process(_delta: float) -> void:
 	_carve()
 	_sheet.commit()
 	_ink.queue_redraw()
+
+
+# Quanto tempo passa per le novità in questo fotogramma.
+func _news_delta(delta: float) -> float:
+	return delta if running and is_visible_in_tree() else 0.0
+
+
+## Vero finché si tiene premuto Tab: ogni pezzo dice tutto quello che sa.
+static func details_held() -> bool:
+	return InputMap.has_action(Hud.DETAILS_ACTION) and Input.is_action_pressed(Hud.DETAILS_ACTION)
 
 
 ## message null = chi parla non ha più niente da dire.

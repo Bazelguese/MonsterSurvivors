@@ -7,7 +7,7 @@ extends CanvasLayer
 ## si può proporre il patto (cerchio dorato col tasto del patto), il riquadro
 ## di campo che la camera inquadra e il bordo dell'arena, o quello della mappa
 ## se ce n'è una. I luoghi sono gemme: lontani, incastonate nella pietra dalla
-## loro parte. Sotto, il conteggio.
+## loro parte. Con Tab, sotto, quanti nemici ci sono. Senza fondo nero: solo il disco (passo S2b).
 ## Tutto arriva dai segnali: radar_changed, elites_changed,
 ## defeated_elites_changed ed enemy_count_changed dell'orda, position_changed
 ## del domatore. Nessuna domanda all'orda. Numeri in data/config/minimap.tres.
@@ -34,18 +34,17 @@ const BORDER_WIDTH: float = 2.5
 const FOG_COLOR: Color = Color(0.5, 0.58, 0.62)
 ## La pietra: quanti lati ha, quanto è larga, e quanto i suoi angoli escono e rientrano.
 const SIDES: int = 10
-const STONE: float = 21.0
+const STONE: float = 17.0
 const ROUGH: float = 4.0
 const STONE_TONES: PackedColorArray = [Color(0.039, 0.031, 0.055), Color(0.11, 0.098, 0.149), Color(0.11, 0.098, 0.149), Color(0.165, 0.149, 0.22), Color(0.227, 0.204, 0.314)]
 const CONE_COLOR: Color = Color(0.227, 0.204, 0.337)
-## La macchia nera dell'angolo, dal centro del disco.
-const SHARD: PackedVector2Array = [Vector2(-126, -142), Vector2(144, -142), Vector2(144, 142), Vector2(66, 148), Vector2(10, 154), Vector2(-118, 158), Vector2(-122, 118), Vector2(-88, 98), Vector2(-142, -12)]
 const TAMER_SHAPE: PackedVector2Array = [Vector2(0, -15), Vector2(12, 12), Vector2(0, 6), Vector2(-12, 12)]
-const COUNT_AT: Vector2 = Vector2(120.0, 140.0)
+## Il conteggio: quanto sotto il disco.
+const COUNT_DOWN: float = 27.0
 ## Una gemma a grandezza piena, la sua montatura, e quella col tasto del patto.
-const GEM: float = 17.0
+const GEM: float = 15.0
 const GEM_SETTING: float = 5.0
-const PACT_GEM: float = 19.0
+const PACT_GEM: float = 18.0
 const BORDER_DASH: float = 7.0
 const BORDER_INSET: float = 2.0
 ## Quanto deve scendere almeno uno sguardo (parte del suo passo) perché il radar ne segua il punto a terra.
@@ -74,6 +73,7 @@ var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in 
 # una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
 # cambiano la mappa o i numeri del radar.
 var _dashes: PackedVector2Array = PackedVector2Array()
+var _details: bool = false
 
 
 ## I puntini dell'orda: un foglio a parte, ridisegnato solo all'arrivo dei dati.
@@ -124,6 +124,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if config == null:
 		return
+	if HudPiece.details_held() != _details:
+		_details = not _details
+		_redraw_top()
 	# I puntini scorrono col domatore fra un invio e l'altro.
 	_dots.position = _center() + (_dot_center - _tamer) * zoom()
 	var view: PackedVector2Array = _camera_view()
@@ -140,7 +143,7 @@ func on_radar_changed(center: Vector2, positions: PackedVector2Array) -> void:
 	_dot_center = center
 	var factor: float = zoom()
 	# Un po' dentro il bordo, così i puntini non lo coprono.
-	var reach: float = config.radius - config.dot_size / maxf(factor, 0.001)
+	var reach: float = config.radius - config.dot_size * 0.5 / maxf(factor, 0.001)
 	var points: PackedVector2Array = PackedVector2Array()
 	for position: Vector2 in positions:
 		var away: Vector2 = position - center
@@ -214,7 +217,7 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 		_redraw_top()
 
 
-## La scritta sotto il cerchio ("214 nemici · 2 élite"; vuota se non si sa). Per le prove.
+## La scritta di Tab sotto il cerchio ("214 nemici · 2 élite"; vuota se non si sa). Per le prove.
 func count_text() -> String:
 	if _fog:
 		return "nebbia"
@@ -347,7 +350,7 @@ func _camera_view() -> PackedVector2Array:
 	return corners
 
 
-# Il disco di pietra e la macchia nera dell'angolo: non cambiano mai.
+# Il disco di pietra, con la sua ombra: non cambia mai.
 func _carve_stone() -> void:
 	var stone: EnamelSheet = EnamelSheet.new()
 	_back.add_child(stone)
@@ -357,7 +360,7 @@ func _carve_stone() -> void:
 	for k: int in SIDES:
 		disc.append(Vector2.from_angle(TAU * k / SIDES + 0.16) * (rim + (ROUGH if k % 2 == 1 else -ROUGH)))
 	stone.begin()
-	stone.flat(SHARD, Enamel.CONFIG.ink)
+	stone.flat(Enamel.shifted(disc, EnamelSheet.SHADOW_BY), Enamel.CONFIG.shadow)
 	stone.plate(disc, Enamel.CONFIG.off, STONE, Vector2(-rim, 0.0), Vector2(rim, 0.0), config.diameter + 4.0, 0.0, 0.0, null, EnamelTones.of(STONE_TONES), false)
 	stone.commit()
 
@@ -423,7 +426,9 @@ func _draw_top(canvas: Control) -> void:
 	var turn: float = _heading.angle() + PI * 0.5
 	for ink: Array in [[1.35, Enamel.CONFIG.ink], [1.0, config.tamer_color]]:
 		canvas.draw_colored_polygon(Transform2D(turn, Vector2.ONE * float(ink[0]), 0.0, Vector2.ZERO) * TAMER_SHAPE, ink[1])
-	Enamel.write(canvas, COUNT_AT, count_text(), config.count_text_size, Enamel.CONFIG.paper, 1.0)
+	if _details:
+		var rim: float = config.diameter * 0.5
+		HudPiece.strip(canvas, Vector2(rim, rim + COUNT_DOWN), count_text(), config.count_text_size, Enamel.CONFIG.paper, 1.0)
 
 
 # Il bordo della mappa o dell'arena, per la parte che cade dentro il cerchio: una

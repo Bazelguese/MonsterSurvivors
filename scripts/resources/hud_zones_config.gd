@@ -20,3 +20,10 @@ extends Resource
 ## Entro quante unità un élite, o il posto di un evento, prende il centro.
 @export var foe_near: float = 0.0
 @export var event_near: float = 0.0
+## Lo schermo che respira: una frase nuova si legge per open_seconds (e open_more_seconds per ogni riga
+## oltre la prima), poi si ritira; se cambiano solo i suoi numeri resta aperta ancora live_seconds.
+@export var open_seconds: float = 1.0
+@export var open_more_seconds: float = 0.0
+@export var live_seconds: float = 1.0
+## Quanto ci mette un pezzo a crescere e a ritirarsi.
+@export var swell_seconds: float = 0.2

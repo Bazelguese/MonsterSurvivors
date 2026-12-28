@@ -809,7 +809,7 @@ func _watch_hud() -> void:
 		"tasto": _hud.piece(HudMessage.Zone.PROMPT).frame(), "ciò che dura": _hud.piece(HudMessage.Zone.CONDITION).frame(),
 		"All-Out": _hud.all_out_badge().frame(), "domatore": _hud.tamer_medal().shown()["rect"], "squadra": _hud._strip.frame(),
 		"orologio": _hud.clock_frame(), "riserva": (_hud.get_parent().get_node(^"ReserveStrip") as ReserveStrip).shown()["rect"],
-		"radar": Rect2(wide - radar.margin.x - radar.diameter, radar.margin.y, radar.diameter, radar.diameter + 46.0)}
+		"radar": Rect2(wide - radar.margin.x - radar.diameter, radar.margin.y, radar.diameter, radar.diameter + 32.0)}
 	var names: Array[String] = rects.keys()
 	var touching: Array[String] = []
 	for a: int in names.size():

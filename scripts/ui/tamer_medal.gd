@@ -1,38 +1,43 @@
 class_name TamerMedal
 extends Control
-## Il domatore, in alto a sinistra (smalto, passo S1): il suo volto in un medaglione, la vita come una lama
-## rossa e sotto il Focus che si può spendere, coi loro numeri. Quando la vita è poca il medaglione diventa
-## rosso. Dopo un colpo la lama lascia per un attimo la scia chiara di quanto si è perso.
-## Accanto al Focus il livello della squadra. Con details (Tab) ogni numero dice anche il suo massimo.
+## Il domatore, in alto a sinistra (smalto; dal passo S2b lo schermo "respira"): il suo volto in un rombo del
+## colore della sciarpa, la vita e il Focus come due fili, col numero del Focus che si può spendere. Quando la vita è poca il filo
+## cresce in una lama rossa col suo numero, e il rombo diventa rosso. Dopo un colpo la vita lascia per un
+## attimo la scia chiara di quanto si è perso.
+## Con details (Tab) si leggono tutti i numeri coi loro massimi, e il livello della squadra.
 ## Solo disegno: i numeri glieli dà l'HUD. Se la vita non si sa (scene senza domatore) c'è solo il Focus.
 
-const TURN: float = -0.035
-const CENTER: Vector2 = Vector2(122.0, 122.0)
-const REACH: float = 118.0
-const LIFE_AT: Vector2 = Vector2(196.0, 34.0)
-const LIFE_AREA: Vector2 = Vector2(520.0, 56.0)
-const LIFE_TIP: float = 46.0
-const LIFE_NUMBER: Vector2 = Vector2(646.0, 78.0)
-const LIFE_SIZE: int = 86
-const FOCUS_AT: Vector2 = Vector2(204.0, 100.0)
-const FOCUS_AREA: Vector2 = Vector2(372.0, 40.0)
-const FOCUS_TIP: float = 32.0
-const FOCUS_NUMBER: Vector2 = Vector2(520.0, 131.0)
-const FOCUS_SIZE: int = 54
-const LEVEL_AT: Vector2 = Vector2(586.0, 128.0)
+const TURN: float = -0.03
+const CENTER: Vector2 = Vector2(64.0, 68.0)
+const REACH: float = 56.0
+## La vita: il filo, e la lama in cui cresce.
+const LIFE_AT: Vector2 = Vector2(108.0, 40.0)
+const LIFE_AREA: Vector2 = Vector2(250.0, 15.0)
+const LIFE_WIDE_AT: Vector2 = Vector2(98.0, 32.0)
+const LIFE_WIDE: Vector2 = Vector2(330.0, 34.0)
+const LIFE_TIP: float = 26.0
+const LIFE_NUMBER: Vector2 = Vector2(412.0, 64.0)
+const LIFE_SIZE: int = 56
+## Con Tab il numero ha anche il massimo: più piccolo, per stare nella lama.
+const LIFE_FULL_NUMBER: Vector2 = Vector2(408.0, 53.0)
+const LIFE_FULL_SIZE: int = 38
+const FOCUS_AT: Vector2 = Vector2(110.0, 68.0)
+const FOCUS_AREA: Vector2 = Vector2(180.0, 10.0)
+const FOCUS_NUMBER: Vector2 = Vector2(302.0, 76.0)
+const FOCUS_SIZE: int = 34
+## Di quanto scende il Focus quando la vita cresce.
+const FOCUS_DROP: float = 12.0
+const LEVEL_AT: Vector2 = Vector2(450.0, 52.0)
 const LEVEL_SIZE: int = 30
 const LEVEL_STEP: float = 30.0
 ## La riga che nel Focus prende il posto della riserva (a che punto è la classe).
-const NOTE_AT: Vector2 = Vector2(264.0, 184.0)
-const CLOTH_AT: Vector2 = Vector2(44.0, 158.0)
-const CLOTH_AREA: Vector2 = Vector2(42.0, 140.0)
+const NOTE_AT: Vector2 = Vector2(126.0, 128.0)
 ## Del ritratto (256 pixel): il pezzo che si vede, dove va e quanto è largo.
 const FACE: Rect2 = Rect2(20.0, 14.0, 230.0, 204.0)
-const FACE_CENTER: Vector2 = Vector2(126.0, 101.0)
-const FACE_WIDTH: float = 232.0
-const BACK: PackedVector2Array = [Vector2(-10, -10), Vector2(760, -10), Vector2(716, 26), Vector2(728, 96), Vector2(704, 134), Vector2(560, 146), Vector2(470, 160), Vector2(452, 196), Vector2(300, 206), Vector2(230, 190), Vector2(190, 236), Vector2(-10, 214)]
-const DIAMOND: PackedVector2Array = [Vector2(122, 4), Vector2(240, 122), Vector2(122, 240), Vector2(4, 122)]
-const FACE_CLIP: PackedVector2Array = [Vector2(-20, -60), Vector2(290, -60), Vector2(232, 122), Vector2(122, 222), Vector2(14, 122)]
+const FACE_CENTER: Vector2 = Vector2(66.0, 59.0)
+const FACE_WIDTH: float = 110.0
+const DIAMOND: PackedVector2Array = [Vector2(64, 12), Vector2(120, 68), Vector2(64, 124), Vector2(8, 68)]
+const FACE_CLIP: PackedVector2Array = [Vector2(-10, -30), Vector2(144, -30), Vector2(116, 68), Vector2(64, 114), Vector2(12, 68)]
 ## Sotto questa parte della vita massima medaglione e numero diventano rossi.
 const LOW_SHARE: float = 0.3
 ## La scia di un colpo: quanto resta ferma e quanto in fretta si chiude (parti di barra al secondo).
@@ -59,6 +64,8 @@ var _ink: Control
 # Il livello della squadra: si vede solo giocando, il resto anche nel Focus.
 var _level_ink: Control
 var _is_stale: bool = true
+# Quanto è cresciuta la vita, 0-1.
+var _swell: float = 0.0
 
 
 func _init() -> void:
@@ -88,6 +95,10 @@ func _process(delta: float) -> void:
 	if _kick_left > 0.0:
 		_kick_left = maxf(_kick_left - delta, 0.0)
 		position = Vector2(0.0, KICK * sin(_kick_left * 60.0) * _kick_left / KICK_SECONDS)
+	var wanted: float = 1.0 if _low() or (_details and _life >= 0) else 0.0
+	if _swell != wanted:
+		_swell = move_toward(_swell, wanted, delta / HudNews.CONFIG.swell_seconds)
+		_is_stale = true
 	if _is_stale:
 		_is_stale = false
 		_carve()
@@ -140,7 +151,7 @@ func set_note(text: String) -> void:
 	_note = text
 
 
-## Chi è il domatore: il ritratto e la stoffa della sua sciarpa.
+## Chi è il domatore: il suo ritratto e la stoffa della sua sciarpa, di cui è il rombo.
 func set_picture(picture: Texture2D, cloth: EnamelTones) -> void:
 	_picture = picture
 	_cloth = cloth
@@ -155,11 +166,13 @@ func life_share() -> float:
 	return _life / float(_life_max) if _life >= 0 else 0.0
 
 
-## Per le prove: "life", "focus", "level" e "note" come si leggono ("" se non si sa), "life_share" e
-## "focus_share", "low" (poca vita, tutto rosso), "rect" (dove sta sullo schermo) e "face" (il ritratto).
+## Per le prove: "life" (il numero, che si legge solo se è poca o con Tab: "grown"), "focus", "level" (solo con
+## Tab) e "note" come si leggono ("" se non si sa), "life_share" e "focus_share", "low" (poca vita, tutto
+## rosso), "rect" (dove sta sullo schermo) e "face" (il ritratto).
 func shown() -> Dictionary:
-	return {"life": _life_text(), "focus": _focus_text(), "level": _level_text(), "note": _note, "life_share": life_share(),
-			"focus_share": _focus / _focus_max, "low": _low(), "face": _picture, "rect": Rect2(global_position, Vector2(LIFE_AT.x + LIFE_AREA.x, CENTER.y + REACH))}
+	var wide: float = LIFE_WIDE_AT.x + LIFE_WIDE.x if _swell > 0.0 else LIFE_AT.x + LIFE_AREA.x + 10.0
+	return {"life": _life_text(), "focus": _focus_text(), "level": _level_text(), "note": _note, "life_share": life_share(), "grown": _swell >= 1.0,
+			"focus_share": _focus / _focus_max, "low": _low(), "face": _picture, "rect": Rect2(global_position, Vector2(wide, CENTER.y + REACH + 6.0))}
 
 
 func _life_text() -> String:
@@ -173,9 +186,7 @@ func _focus_text() -> String:
 
 
 func _level_text() -> String:
-	if _level <= 0:
-		return ""
-	return "livello %d\n%d/%d" % [_level, int(_xp.x), int(_xp.y)] if _details else "livello %d" % _level
+	return "livello %d\n%d/%d" % [_level, int(_xp.x), int(_xp.y)] if _details and _level > 0 else ""
 
 
 func _low() -> bool:
@@ -185,28 +196,25 @@ func _low() -> bool:
 func _carve() -> void:
 	var colors: EnamelConfig = Enamel.CONFIG
 	_sheet.begin()
-	_sheet.flat(BACK, colors.ink)
-	if _cloth != null:
-		_sheet.cloth(CLOTH_AT, CLOTH_AREA, _cloth, 3.0)
-	if _life >= 0:
-		_bar(LIFE_AT, LIFE_AREA, LIFE_TIP, 12.0, colors.life, life_share(), _trail)
-	_bar(FOCUS_AT, FOCUS_AREA, FOCUS_TIP, 11.0, colors.focus, _focus / _focus_max, 0.0)
-	_sheet.plate(DIAMOND, colors.life if _low() else colors.charge, 21.0, Vector2(4.0, 40.0), Vector2(240.0, 40.0), 180.0)
+	if _life >= 0 and _swell > 0.0:
+		var at: Vector2 = LIFE_AT.lerp(LIFE_WIDE_AT, _swell)
+		var area: Vector2 = LIFE_AREA.lerp(LIFE_WIDE, _swell)
+		_sheet.plate(Enamel.blade(at, area, TURN, LIFE_TIP), colors.life, 7.0, at + Vector2(22.0, 1.0).rotated(TURN), at + Vector2(area.x - 16.0, 1.0).rotated(TURN), area.y - 6.0,
+				EnamelSheet.FULL if life_share() >= 1.0 else life_share(), _trail if _trail > life_share() else 0.0)
+	elif _life >= 0:
+		_sheet.thread(LIFE_AT, LIFE_AREA, colors.life, life_share(), _trail, TURN)
+	_sheet.thread(FOCUS_AT + Vector2(0.0, FOCUS_DROP * _swell), FOCUS_AREA, colors.focus, _focus / _focus_max, 0.0, TURN)
+	_sheet.flat(Enamel.shifted(DIAMOND, Vector2(5.0, 7.0)), colors.shadow)
+	_sheet.rays(DIAMOND, colors.life if _low() else (_cloth if _cloth != null else colors.charge), CENTER, 0.2, REACH)
 	_sheet.commit()
-
-
-func _bar(at: Vector2, area: Vector2, tip: float, frame_width: float, tones: EnamelTones, share: float, trail: float) -> void:
-	# Il pieno comincia dietro il medaglione, dove la lama si vede davvero.
-	var from: Vector2 = at + Vector2(32.0, 2.0).rotated(TURN)
-	var to: Vector2 = at + Vector2(area.x - 24.0, 2.0).rotated(TURN)
-	_sheet.plate(Enamel.blade(at, area, TURN, tip), tones, frame_width, from, to, area.y - 6.0, EnamelSheet.FULL if share >= 1.0 else share, trail if trail > share else 0.0)
 
 
 func _draw_ink() -> void:
 	var colors: EnamelConfig = Enamel.CONFIG
 	Enamel.face(_ink, _picture, FACE, FACE_CENTER, FACE_WIDTH, FACE_CLIP)
-	Enamel.write(_ink, LIFE_NUMBER, _life_text(), LIFE_SIZE, colors.danger if _low() else colors.paper, 1.0, TURN)
-	Enamel.write(_ink, FOCUS_NUMBER, _focus_text(), FOCUS_SIZE, colors.paper, 1.0, TURN)
+	if _swell >= 1.0:
+		Enamel.write(_ink, LIFE_FULL_NUMBER if _details else LIFE_NUMBER, _life_text(), LIFE_FULL_SIZE if _details else LIFE_SIZE, colors.danger if _low() else colors.paper, 1.0, TURN)
+	Enamel.write(_ink, FOCUS_NUMBER + Vector2(0.0, FOCUS_DROP * _swell), _focus_text(), FOCUS_SIZE, colors.paper, 0.0, TURN)
 	Enamel.write(_ink, NOTE_AT, _note, LEVEL_SIZE, colors.bright, 0.0, TURN)
 
 

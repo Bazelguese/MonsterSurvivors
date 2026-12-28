@@ -1,16 +1,16 @@
 class_name HudPrompt
 extends HudPiece
-## Sopra la squadra, al centro: un tasto alla volta, su una gemma, e cosa fa. Fra due vince quello che si
+## Sopra la squadra, al centro: un tasto alla volta, su una gemma, e cosa fa, senza fondo. Fra due vince quello che si
 ## può premere adesso (E), poi l'ultimo arrivato.
 
 ## Quanto sopra il fondo dello schermo sta il centro della gemma, senza righe sotto.
-const UP: float = 320.0
-const GEM: float = 27.0
-const KEY_SIZE: int = 40
-const LONG_KEY_SIZE: int = 30
+const UP: float = 236.0
+const GEM: float = 22.0
+const KEY_SIZE: int = 36
+const LONG_KEY_SIZE: int = 26
 const TEXT_SIZE: int = 38
 const MORE_SIZE: int = 28
-const MORE_STEP: float = 36.0
+const MORE_STEP: float = 34.0
 const WIDEST: float = 1000.0
 const GAP: float = 18.0
 const TURN: float = -0.012
@@ -68,7 +68,7 @@ func frame() -> Rect2:
 		return Rect2()
 	var long: float = _long(message)
 	var middle: Vector2 = _middle(message)
-	return Rect2(middle.x - long * 0.5 - 34.0, middle.y - 38.0, long + 68.0, 72.0 + (MORE_STEP if not message.line.is_empty() else 0.0))
+	return Rect2(middle.x - long * 0.5 - 10.0, middle.y - 34.0, long + 20.0, 66.0 + (MORE_STEP if not message.line.is_empty() else 0.0))
 
 
 static func _long(message: HudMessage) -> float:
@@ -86,14 +86,9 @@ func _signature() -> String:
 
 func _carve() -> void:
 	var message: HudMessage = shown()
-	if message == null:
+	if message == null or message.key.is_empty():
 		return
-	var half: float = _long(message) * 0.5
-	var deep: float = 30.0 + (MORE_STEP if not message.line.is_empty() else 0.0)
-	var place: Transform2D = Transform2D(TURN, _middle(message))
-	_sheet.flat(place * PackedVector2Array([Vector2(-half - 22.0, -26), Vector2(half * 0.2, -34), Vector2(half + 34.0, -28), Vector2(half + 18.0, deep), Vector2(-half * 0.3, deep + 6.0), Vector2(-half - 34.0, deep - 2.0)]), Enamel.CONFIG.ink)
-	if not message.key.is_empty():
-		_sheet.gem(_gem_at(message), _gem_radius(message), Enamel.CONFIG.charge, 1.0, 8.0, true, Enamel.CONFIG.gold)
+	_sheet.gem(_gem_at(message), _gem_radius(message), Enamel.CONFIG.charge, 1.0, 7.0, true, Enamel.CONFIG.gold)
 
 
 func _gem_at(message: HudMessage) -> Vector2:

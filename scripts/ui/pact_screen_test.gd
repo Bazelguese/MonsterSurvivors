@@ -173,7 +173,7 @@ func _check_offers() -> void:
 	_check(_row(cards[1]) == "Livello a cui entra 4 ▶ 1" and _row(cards[2]) == "Scelte di level-up saltate 1", "Patto puro e della rinuncia: %s / %s" % [_row(cards[1]), _row(cards[2])])
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	_check(cards[2].get_global_rect().end.x <= view.x and cards[2].position.x > cards[1].position.x and _screen.click_point(-1).y < view.y - PactScreen.VEIL_ENDS_ABOVE, "le fasce a scalare dentro lo schermo, \"Rifiuta\" sopra la striscia dei mostri")
-	_check(_screen._decline_button.get_global_rect().position.x > (HudStrip.LEFT + 4.0 * HudStrip.STEP_OF_FOUR) * HudStrip.SMALL, "\"Rifiuta\" sta a destra della squadra, anche con quattro mostri")
+	_check(_screen._decline_button.get_global_rect().position.x > (HudStrip.LEFT + 4.0 * (HudStrip.RADIUS.y * 2.0 + HudStrip.GAP + HudStrip.BAR_ROOM)) * HudStrip.SMALL, "\"Rifiuta\" sta a destra della squadra, anche con quattro mostri")
 	# Il ritardo conta da quando il patto si apre: lo si riapre qui, per non
 	# dipendere da quanto ci hanno messo i controlli di prima.
 	_screen.on_pact_changed(true)

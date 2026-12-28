@@ -3,11 +3,12 @@ extends HudPiece
 ## A destra, sotto il radar: gli avvisi, al massimo due insieme. Quelli senza nome stanno in fila e
 ## restano qualche secondo; quelli con un nome (un conto alla rovescia, cosa fare adesso)
 ## restano finché chi li ha mandati non li toglie. Se c'è qualcuno in fila ha sempre il suo posto, anche
-## con due conti alla rovescia aperti. I pericoli non passano di qui: hanno HudAlert.
+## con due conti alla rovescia aperti. I pericoli non passano di qui: hanno HudAlert. Un conto alla rovescia
+## dice cosa fare quando arriva, poi si stringe in una riga (passo S2b); Tab lo riapre.
 ## Il tempo passa solo con run, che l'Hud chiama quando gli avvisi si vedono.
 
-const TOP: float = 304.0
-const GAP: float = 6.0
+const TOP: float = 262.0
+const GAP: float = 10.0
 const MOST: int = 2
 ## Una risposta a un tasto non aspetta: quello che si sta leggendo le lascia il posto.
 const HURRY_SECONDS: float = 0.8
@@ -26,6 +27,8 @@ var _tops: Dictionary[StringName, float] = {}
 var _ages: Dictionary[StringName, float] = {}
 var _cards: Dictionary[StringName, HudNoticeCard] = {}
 var _spare: Array[HudNoticeCard] = []
+# Quanto è aperto ogni avviso, 0-1.
+var _opens: Dictionary[StringName, float] = {}
 
 
 func put(source: StringName, message: HudMessage) -> void:
@@ -130,17 +133,24 @@ func _names() -> Array[StringName]:
 	return names.slice(0, MOST)
 
 
-static func tall(message: HudMessage) -> float:
-	return HudNoticeCard.layout(message).tall
+# Quanto è alto adesso.
+func _tall(who: StringName) -> float:
+	var plan: HudNoticeCard.Layout = HudNoticeCard.layout(_message(who))
+	return plan.tall + plan.more * _opens.get(who, 1.0)
+
+
+## Vero se di quell'avviso si leggono anche le righe. Per le prove.
+func is_open(title: String) -> bool:
+	return _names().any(func(who: StringName) -> bool: return _message(who).title == title and _opens.get(who, 1.0) >= 1.0)
 
 
 func frame() -> Rect2:
 	var whole: Rect2 = Rect2()
 	var top: float = TOP
-	for message: HudMessage in shown():
-		var card: Rect2 = Rect2(size.x - HudNoticeCard.WIDE - 20.0, top, HudNoticeCard.WIDE + 20.0, tall(message))
+	for who: StringName in _names():
+		var card: Rect2 = Rect2(size.x - HudNoticeCard.WIDE - 14.0, top - 8.0, HudNoticeCard.WIDE + 14.0, _tall(who) + 11.0)
 		whole = card if not whole.has_area() else whole.merge(card)
-		top += tall(message) + GAP
+		top += _tall(who) + GAP
 	return whole
 
 
@@ -161,12 +171,18 @@ func _process(delta: float) -> void:
 		if not names.has(who):
 			_tops.erase(who)
 			_ages.erase(who)
+			_opens.erase(who)
 			_put_away(who)
+	for who: StringName in names:
+		# Quello di turno se ne va da sé: finché c'è si legge tutto.
+		var texts: PackedFloat32Array = news.tell_rows(who, _message(who).rows(), _news_delta(delta), details_held() or who == TURN)
+		_opens[who] = Array(texts).max() if not texts.is_empty() else 1.0
+	news.forget()
 	var top: float = TOP
 	for who: StringName in names:
 		_ages[who] = _ages.get(who, 0.0) + delta
 		_tops[who] = lerpf(_tops.get(who, top), top, minf(delta * 14.0, 1.0))
-		top += tall(_message(who)) + GAP
+		top += _tall(who) + GAP
 		_place(who)
 
 
@@ -182,6 +198,7 @@ func _place(who: StringName) -> void:
 	if who == TURN:
 		alpha = minf(alpha, clampf((_limit() - _elapsed) / FADE_SECONDS, 0.0, 1.0))
 	card.message = _message(who)
+	card.opened = _opens[who]
 	card.position = Vector2(size.x - HudNoticeCard.WIDE + slide, _tops[who]).round()
 	card.modulate.a = alpha
 	card.visible = true

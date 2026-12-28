@@ -10,6 +10,7 @@ enum Kind { FLAT, PLATE, GEM, RAYS, CLOTH }
 const PARTS: int = 10
 const MOST_POINTS: int = 12
 const SHADOW_BY: Vector2 = Vector2(6.0, 9.0)
+const THREAD_RIM: float = 4.0
 ## Un riempimento oltre l'uno: pieno fino alla punta.
 const FULL: float = 1.5
 
@@ -51,6 +52,21 @@ func plate(points: PackedVector2Array, tones: EnamelTones, frame_width: float, f
 	_add(points, [Kind.PLATE, points.size(), Enamel.row_of(tones), Enamel.row_of(frame if frame != null else Enamel.CONFIG.iron),
 			Enamel.row_of(back if back != null else Enamel.CONFIG.empty), fill if fill > 0.0 else -1.0, trail, 0.5,
 			from.x, from.y, to.x, to.y, frame_width / Enamel.CONFIG.grid, tall, float(_boxes.size()), 0.0])
+
+
+## Un filo: una barra sottile senza cornice, lunga e alta area, piena fino a fill (0-1). trail = fin dove resta
+## chiara la parte appena persa.
+func thread(at: Vector2, area: Vector2, tones: EnamelTones, fill: float, trail: float = 0.0, turn: float = 0.0) -> void:
+	var cut: float = area.y * 0.5
+	var rim: Vector2 = Vector2.ONE * THREAD_RIM
+	flat(Enamel.blade(at - rim.rotated(turn), area + rim * 2.0, turn, cut, -3.0), Enamel.CONFIG.shadow)
+	flat(Enamel.blade(at, area, turn, cut), Enamel.CONFIG.empty.tones[3])
+	if trail > fill:
+		flat(Enamel.blade(at, Vector2(area.x * minf(trail, 1.0), area.y), turn, cut), tones.tones[4])
+	var long: float = area.x * clampf(fill, 0.0, 1.0)
+	if long >= Enamel.CONFIG.grid:
+		flat(Enamel.blade(at, Vector2(long, area.y), turn, minf(cut, long)), tones.tones[2])
+		flat(Enamel.blade(at, Vector2(long, Enamel.CONFIG.grid), turn, minf(cut, long)), tones.tones[4])
 
 
 ## Una gemma nella sua montatura, piena dal basso fino a fill.

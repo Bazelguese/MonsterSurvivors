@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 29, "game": 30, "texts": 9}
+const EXPECTED: Dictionary[String, int] = {"pieces": 37, "game": 30, "texts": 9}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -149,7 +149,7 @@ func _group_pieces() -> void:
 	# Le scritte sul mondo non finiscono dietro i cartelli.
 	var card: HudMessage = HudMessage.say("Un avviso", "con la sua riga")
 	_tell(HudMessage.Zone.NOTICE, &"card", card)
-	await _frames(3)
+	await _frames(20)
 	var board: Rect2 = _notices.frame()
 	_check(_zones_hud._boards.has(board) and _errand_hud._boards.has(board), "chi scrive sul mondo sa dove sono i cartelli", _zones_hud._boards)
 	var under: Vector2 = HudPiece.below([board, Rect2(board.position.x, board.end.y + 10.0, board.size.x, 30.0)], board.get_center(), 200.0, 26.0, 8.0)
@@ -157,6 +157,7 @@ func _group_pieces() -> void:
 	var clear: Vector2 = Vector2(board.position.x - 140.0, board.get_center().y)
 	_check(HudPiece.below([board], clear, 200.0, 26.0, 8.0) == clear, "un nome di fianco resta dov'è")
 	_tell(HudMessage.Zone.NOTICE, &"card", null)
+	await _breathe()
 	# I fuggiaschi arrivano quasi insieme: dopo il primo, un avviso solo.
 	for k: int in 4:
 		_zones_hud.on_alarm_raised(k, 150)
@@ -200,6 +201,53 @@ func _group_pieces() -> void:
 	_check(_hud.all_out_badge().said() == "prossima mossa x2", "dopo dice quanto vale la prossima mossa", _hud.all_out_badge().said())
 	_hud.on_all_out_charge_changed(0.0, 100.0, 1.0)
 	_check(_hud.tamer_medal().shown()["note"] == "", "giocando niente nome della classe")
+
+
+# Lo schermo respira: una cosa nuova si legge tutta, poi si ritira; Tab la riapre.
+func _breathe() -> void:
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	var place: HudMessage = _ranked("Prova", HudMessage.Rank.PLACE)
+	place.line = "Cosa fare qui"
+	place.label = "nemici"
+	place.value = "300"
+	_tell(HudMessage.Zone.CENTER, &"b", place)
+	var note: HudMessage = _counted("Un conto", 60.0)
+	_tell(HudMessage.Zone.NOTICE, &"b", note)
+	_tell(HudMessage.Zone.CONDITION, &"b", HudMessage.say("Temporale di prova"))
+	await _frames(30)
+	var opened: Array[Rect2] = [_center.frame(), _notices.frame(), _conditions.frame()]
+	_check(_center.open_rows() == PackedStringArray(["Cosa fare qui"]) and _notices.is_open("Un conto") and _conditions.open_titles() == PackedStringArray(["Temporale di prova"]), "una cosa nuova si legge tutta", _center.open_rows())
+	await _frames(int((HudPiece.CONFIG.open_seconds + HudPiece.CONFIG.swell_seconds) * 60.0) + 5)
+	_check(_center.open_rows().is_empty() and not _notices.is_open("Un conto") and _conditions.open_titles().is_empty(), "poi si ritira", _center.open_rows())
+	_check(_center.shown() == place and _titles() == PackedStringArray(["Un conto"]) and _conditions.shown().size() == 1, "ma nome, numero, secondi e gemma restano", _titles())
+	var closed: Array[Rect2] = [_center.frame(), _notices.frame(), _conditions.frame()]
+	_check(range(3).all(func(k: int) -> bool: return closed[k].get_area() < opened[k].get_area() * 0.75), "e occupa meno schermo", [opened, closed])
+	# I suoi numeri cambiano: resta aperta finché cambiano.
+	place.line = "Cosa fare qui: 9"
+	await _frames(30)
+	place.line = "Cosa fare qui: 8"
+	await _frames(int(HudPiece.CONFIG.live_seconds * 60.0) - 20)
+	_check(_center.open_rows().size() == 1, "una riga coi numeri che cambiano resta")
+	place.line = "Cosa fare qui"
+	await _frames(int((HudPiece.CONFIG.open_seconds + HudPiece.CONFIG.swell_seconds) * 60.0) + 5)
+	# Quello che resta da sapere di chi sta dietro si annuncia una volta, anche se i suoi numeri scendono.
+	place.brief = "Prova: 300 nemici"
+	var foe: HudMessage = _ranked("Un nemico forte", HudMessage.Rank.FOE)
+	_tell(HudMessage.Zone.CENTER, &"b2", foe)
+	await _frames(30)
+	_check(_center.open_rows() == PackedStringArray(["Prova: 300 nemici"]), "chi sta dietro si annuncia", _center.open_rows())
+	for n: int in int((HudPiece.CONFIG.open_seconds + HudPiece.CONFIG.swell_seconds) * 60.0) + 5:
+		place.brief = "Prova: %d nemici" % (300 - n / 5)
+		await _frames(1)
+	_check(_center.open_rows().is_empty() and _center.rows(foe).size() == 1, "e poi si ritira anche lui", _center.open_rows())
+	_tell(HudMessage.Zone.CENTER, &"b2", null)
+	await _hold(KEY_TAB, true)
+	await _frames(20)
+	_check(_center.open_rows().size() == 1 and _notices.is_open("Un conto") and _conditions.open_titles().size() == 1, "con Tab si rilegge tutto", _center.open_rows())
+	await _hold(KEY_TAB, false)
+	for zone: HudMessage.Zone in [HudMessage.Zone.CENTER, HudMessage.Zone.NOTICE, HudMessage.Zone.CONDITION]:
+		_tell(zone, &"b", null)
+	_tell(HudMessage.Zone.NOTICE, &"", null)  # quello che il gioco ha annunciato intanto
 
 
 # --- Nella partita vera -----------------------------------------------------------------------
@@ -410,10 +458,10 @@ func _group_texts() -> void:
 		_giant_hud.config = config
 	_giant_hud._phase = ZonesGiant.Phase.HIDDEN
 	_check(small.is_empty(), "quello che dice il gigante si legge, con ogni boss", small)
-	# Tutto acceso insieme: nessuna zona ne tocca un'altra, né radar, orologio, domatore e squadra.
+	# Tutto acceso insieme, appena arrivato (tutto aperto): nessuna zona ne tocca un'altra, né radar, orologio, domatore e squadra.
 	for cards: int in [3, 4]:
 		_fill(cards)
-		await _frames(3)
+		await _frames(20)
 		frames = [_center.plate_frame(), _center.rows_frame(), _hud.alert().frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud.clock_frame(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
 		var names: PackedStringArray = ["centro", "righe", "pericolo", "avvisi", "tasto", "condizioni", "All-Out", "domatore", "radar", "squadra", "orologio", "riserva"]
 		var clash: PackedStringArray = PackedStringArray()
@@ -572,10 +620,10 @@ func _measure(sizes: PackedInt32Array, what: String, small: PackedStringArray) -
 			small.append("%s: %d" % [what, one])
 
 
-# Il cerchio del radar e sotto il conto dei nemici.
+# Il cerchio del radar e sotto, con Tab, il conto dei nemici.
 func _radar() -> Rect2:
 	var numbers: MinimapConfig = ($Main/Minimap as Minimap).config
-	return Rect2(Vector2(get_viewport().get_visible_rect().size.x - numbers.margin.x - numbers.diameter, numbers.margin.y), Vector2(numbers.diameter, numbers.diameter + 46.0))
+	return Rect2(Vector2(get_viewport().get_visible_rect().size.x - numbers.margin.x - numbers.diameter, numbers.margin.y), Vector2(numbers.diameter, numbers.diameter + 32.0))
 
 
 func _tell(zone: HudMessage.Zone, source: StringName, message: HudMessage) -> void:

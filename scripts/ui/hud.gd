@@ -180,8 +180,8 @@ var _slots_tween: Tween = null
 var _camera_busy: bool = false
 
 ## Il filo dell'esperienza lungo il bordo basso: quanto è alto, e quanto lo è il suo fondo.
-const XP_TALL: float = 12.0
-const XP_BACK: float = 18.0
+const XP_TALL: float = 6.0
+const XP_BACK: float = 9.0
 ## L'azione che, tenuta premuta, mostra la scheda completa al posto della striscia.
 const DETAILS_ACTION: StringName = &"hud_details"
 ## Cosa si vede in basso: la striscia, la scheda completa (Tab) o niente (Focus e raffica).
@@ -247,11 +247,11 @@ func _dress() -> void:
 	_clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_clock.offset_left = -CLOCK_RIGHT - CLOCK_WIDE
 	_clock.offset_right = -CLOCK_RIGHT
-	_clock.offset_top = 12.0
-	_clock.offset_bottom = 84.0
+	_clock.offset_top = 8.0
+	_clock.offset_bottom = 64.0
 	_clock.rotation = -0.03
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock.add_theme_font_size_override(&"font_size", 62)
+	_clock.add_theme_font_size_override(&"font_size", 42)
 	_clock.add_theme_color_override(&"font_color", Enamel.CONFIG.paper)
 	for label: Label in [_clock, _reaction_label]:
 		label.add_theme_constant_override(&"shadow_offset_x", 4)
@@ -269,7 +269,6 @@ func _process(delta: float) -> void:
 	if held != _details_held:
 		_details_held = held
 		_medal.set_details(held)
-		_all_out.set_details(held)
 		_clock_total.visible = held and _clock.visible
 		_show_bottom(_wanted_bottom())
 	if _strip_dirty:
@@ -285,9 +284,10 @@ func _process(delta: float) -> void:
 	_strip.scale = Vector2.ONE * small
 	# La scheda di Tab arriva dove sta il tasto: finché si tiene premuto, il tasto le lascia il posto.
 	_prompt.modulate.a = move_toward(_prompt.modulate.a, 0.0 if _details_held else 1.0, step)
-	if _playing() and not _choosing:
+	for zone: HudPiece in [_center, _notices, _conditions]:
+		zone.running = _playing() and not _choosing
+	if _notices.running:
 		_notices.run(delta)
-	_conditions.make_room(_center.plate_frame(), _details_held)
 	_tell_boards()
 	if _wave_next != null:
 		# Il conto alla rovescia segue il tempo di gioco, come l'orologio della run.
@@ -1496,10 +1496,10 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 
 
 ## Dove finiscono il tempo e, con Tab, a sinistra, la durata della partita: accanto al radar.
-const CLOCK_RIGHT: float = 272.0
+const CLOCK_RIGHT: float = 232.0
 const CLOCK_WIDE: float = 140.0
 ## Dove cominciano le cifre dentro il riquadro dell'orologio, e quanto sono alte.
-const CLOCK_DIGITS: Vector2 = Vector2(26.0, 46.0)
+const CLOCK_DIGITS: Vector2 = Vector2(16.0, 34.0)
 
 
 ## Dove stanno le cifre dell'orologio: il riquadro della scritta è più alto di loro.
@@ -1611,8 +1611,8 @@ func _build_labels() -> void:
 	_reaction_label.offset_left = -500.0
 	_reaction_label.offset_right = 500.0
 	# Sotto il centro e le sue due righe.
-	_reaction_label.offset_top = 200.0
-	_reaction_label.offset_bottom = 256.0
+	_reaction_label.offset_top = 176.0
+	_reaction_label.offset_bottom = 232.0
 	_reaction_label.visible = false
 	_play.add_child(_reaction_label)
 	_clock_total = _make_label("", 34, Enamel.CONFIG.bright)
@@ -1621,8 +1621,8 @@ func _build_labels() -> void:
 	# Al posto delle cose che durano, che finché si tiene premuto Tab stanno sotto.
 	_clock_total.offset_left = -CLOCK_RIGHT - CLOCK_WIDE
 	_clock_total.offset_right = -CLOCK_RIGHT
-	_clock_total.offset_top = 76.0
-	_clock_total.offset_bottom = 116.0
+	_clock_total.offset_top = 54.0
+	_clock_total.offset_bottom = 94.0
 	_clock_total.visible = false
 	_play.add_child(_clock_total)
 	_flash = ColorRect.new()

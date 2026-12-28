@@ -1,26 +1,28 @@
 class_name HudNoticeCard
 extends HudPiece
-## Un avviso: una scheggia nera orlata di bianco che entra dal bordo destro. Se parla un mostro della
-## squadra lo dice il suo muso, che esce dalla scheggia; se no, il simbolo di cosa sta succedendo.
-## Dove sta e quanto si vede lo decide HudNotices. L'origine è l'angolo in alto a sinistra della scheggia.
+## Un avviso: un nastro nero sottile che entra dal bordo destro, con una tacca del suo colore, il titolo e i
+## secondi. Quando è nuovo si apre: sotto, cosa succede e cosa fare, e il muso di chi parla (o il simbolo di
+## cosa sta succedendo); poi le righe si ritirano (passo S2b). Dove sta e quanto è aperto lo decide
+## HudNotices. L'origine è l'angolo in alto a sinistra del nastro.
 
-const WIDE: float = 508.0
-const TALL: float = 146.0
-const TITLE_SIZE: int = 42
+const WIDE: float = 420.0
+const TALL: float = 46.0
+const TITLE_SIZE: int = 31
 ## Sotto questa grandezza il titolo va a capo invece di rimpicciolirsi ancora.
-const TITLE_LEAST: int = 34
-const TITLE_STEP: float = 38.0
-const ROW_SIZE: int = 28
-const ROW_STEP: float = 32.0
-const TURN: float = -0.02
-const BASE: float = 72.0
-const RIGHT: float = 22.0
-const TEXT_LEFT: float = 74.0
-const TEXT_FACE: float = 164.0
-const TEXT_SYMBOL: float = 126.0
-const SECONDS_SIZE: int = 40
-const FACE_WIDTH: float = 172.0
-const SYMBOL: float = 46.0
+const TITLE_LEAST: int = 27
+const TITLE_STEP: float = 31.0
+const ROW_SIZE: int = 25
+const ROW_STEP: float = 29.0
+const ROW_END: float = 8.0
+const TURN: float = -0.01
+const BASE: float = 34.0
+const RIGHT: float = 20.0
+const TEXT_LEFT: float = 32.0
+const TEXT_SIGN: float = 74.0
+const SECONDS_SIZE: int = 32
+const FACE_WIDTH: float = 74.0
+const SYMBOL: float = 32.0
+const BAR: float = 7.0
 const MOST_KNOWN: int = 100
 
 
@@ -31,12 +33,16 @@ class Layout:
 	var title_size: int
 	var titles: PackedStringArray
 	var rows: PackedStringArray
+	# Alto solo il titolo, e quanto aggiungono le righe quando è aperto.
 	var tall: float
+	var more: float
 
 
 static var _known: Dictionary[String, Layout] = {}
 
 var message: HudMessage
+## Quanto è aperto, 0-1.
+var opened: float = 1.0
 
 
 ## I messaggi si rifanno a ogni fotogramma, i testi quasi mai: la misura si ricorda.
@@ -51,7 +57,7 @@ static func layout(one: HudMessage) -> Layout:
 
 static func _measured(one: HudMessage) -> Layout:
 	var out: Layout = Layout.new()
-	out.left = TEXT_FACE if one.face != null else (TEXT_SYMBOL if one.symbol.is_valid() else TEXT_LEFT)
+	out.left = TEXT_SIGN if one.face != null or one.symbol.is_valid() else TEXT_LEFT
 	out.room = WIDE - RIGHT - out.left
 	var title_room: float = out.room - (Enamel.wide("000 s", SECONDS_SIZE) if one.seconds >= 0.0 else 0.0)
 	out.title_size = Enamel.fit(one.title, TITLE_SIZE, title_room)
@@ -61,27 +67,29 @@ static func _measured(one: HudMessage) -> Layout:
 		out.titles = Enamel.wrapped(one.title, TITLE_LEAST, title_room)
 	for text: String in one.rows():
 		out.rows.append_array(Enamel.wrapped(text, ROW_SIZE, out.room))
-	out.tall = TALL + (out.titles.size() - 1) * TITLE_STEP + maxi(out.rows.size() - 1, 0) * ROW_STEP
+	out.tall = TALL + (out.titles.size() - 1) * TITLE_STEP
+	out.more = out.rows.size() * ROW_STEP + (ROW_END if not out.rows.is_empty() else 0.0)
 	return out
 
 
 func _signature() -> String:
 	if message == null:
 		return ""
-	return "|".join([message.title, "/".join(message.rows()), message.color.to_html(), ceili(message.seconds), snappedf(message.share, 0.005),
+	return "|".join([message.title, "/".join(message.rows()), message.color.to_html(), ceili(message.seconds), snappedf(message.share, 0.005), "%.2f" % opened,
 			message.face.get_instance_id() if message.face != null else 0, message.symbol.get_method() if message.symbol.is_valid() else "", message.symbol.get_object_id()])
 
 
 func _carve() -> void:
 	if message == null:
 		return
-	var tall: float = layout(message).tall
+	var plan: Layout = layout(message)
+	var deep: float = plan.tall + plan.more * opened
 	var end: float = WIDE + OUTSIDE
-	_sheet.flat(PackedVector2Array([Vector2(18, 26), Vector2(92, 6), Vector2(end, 0), Vector2(end, tall - 6.0), Vector2(136, tall), Vector2(88, tall - 16.0), Vector2(-20, tall - 8.0)]), Enamel.CONFIG.paper)
-	_sheet.flat(PackedVector2Array([Vector2(38, 38), Vector2(100, 18), Vector2(end, 12), Vector2(end, tall - 18.0), Vector2(142, tall - 13.0), Vector2(94, tall - 29.0), Vector2(6, tall - 21.0)]), Enamel.CONFIG.ink)
+	var tones: EnamelTones = Enamel.tinted(message.color)
+	_sheet.flat(PackedVector2Array([Vector2(8, 4), Vector2(end, -4), Vector2(end, deep - 5.0), Vector2(-2, deep)]), Enamel.CONFIG.ink)
+	_sheet.flat(PackedVector2Array([Vector2(6, 0), Vector2(16, 0), Vector2(6, deep + 3.0), Vector2(-4, deep + 3.0)]), tones.tones[2])
 	if message.share >= 0.0:
-		var from: Vector2 = Vector2(110.0, tall - 24.0)
-		_sheet.flat(PackedVector2Array([from, Vector2(lerpf(from.x, WIDE + 4.0, clampf(message.share, 0.0, 1.0)), tall - 28.0), Vector2(lerpf(from.x, WIDE + 4.0, clampf(message.share, 0.0, 1.0)) - 8.0, tall - 16.0), from + Vector2(-4.0, 10.0)]), Enamel.tinted(message.color).tones[2])
+		_sheet.thread(Vector2(plan.left, deep - BAR - 1.0), Vector2(plan.room + 8.0, BAR), tones, message.share, 0.0, TURN)
 
 
 func _write() -> void:
@@ -90,13 +98,14 @@ func _write() -> void:
 	var plan: Layout = layout(message)
 	var tones: EnamelTones = Enamel.tinted(message.color)
 	if message.seconds >= 0.0:
-		Enamel.write(_ink, Vector2(WIDE - RIGHT, BASE - 6.0), "%d s" % ceili(message.seconds), SECONDS_SIZE, Enamel.CONFIG.bright, 1.0, TURN)
+		Enamel.write(_ink, Vector2(WIDE - RIGHT, BASE - 3.0), "%d s" % ceili(message.seconds), SECONDS_SIZE, Enamel.CONFIG.bright, 1.0, TURN)
 	for k: int in plan.titles.size():
 		Enamel.write(_ink, Vector2(plan.left, BASE + k * TITLE_STEP), plan.titles[k], plan.title_size, Enamel.CONFIG.paper, 0.0, TURN)
-	var top: float = BASE + (plan.titles.size() - 1) * TITLE_STEP + 40.0
-	for k: int in plan.rows.size():
-		Enamel.write(_ink, Vector2(plan.left + 2.0, top + k * ROW_STEP), plan.rows[k], ROW_SIZE, tones.tones[3].lerp(Color.WHITE, 0.35), 0.0, TURN)
+	if opened >= 1.0:
+		for k: int in plan.rows.size():
+			Enamel.write(_ink, Vector2(plan.left, BASE + (plan.titles.size() - 1) * TITLE_STEP + (k + 1) * ROW_STEP), plan.rows[k], ROW_SIZE, tones.tones[3].lerp(Color.WHITE, 0.35), 0.0, TURN)
+	# Il muso esce dal nastro.
 	if message.face != null:
-		Enamel.face(_ink, message.face, message.face_rect, Vector2(66.0, plan.tall * 0.5 - 4.0), FACE_WIDTH, PackedVector2Array(), -0.08)
+		Enamel.face(_ink, message.face, message.face_rect, Vector2(34.0, plan.tall * 0.5 - 2.0), FACE_WIDTH, PackedVector2Array(), -0.08)
 	elif message.symbol.is_valid():
-		message.symbol.call(_ink, Vector2(78.0, plan.tall * 0.5), SYMBOL)
+		message.symbol.call(_ink, Vector2(42.0, plan.tall * 0.5), SYMBOL)
