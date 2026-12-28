@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-I primi quattro mostri sono nel gioco, gli altri 24 aspettano
+I primi otto mostri sono nel gioco, gli altri 20 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. I primi quattro ci sono dal 28 dicembre.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi otto ci sono dal 28 dicembre.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84 |
 | Ossa, cioè come si muovono | Ci sono per 16 mostri su 28, i primi quattro gruppi |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le otto del primo gruppo. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi quattro. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
+| Le due firme a testa | Scritte tutte e 56, costruite le sedici dei primi due gruppi. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi otto. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Fatte per i primi quattro: le trovi in il primo gruppo. Quelle del gruppo 2 sono proposte in il secondo gruppo. Mancano agli altri 20 |
+| Le tre passive | Fatte per i primi otto: le trovi in il primo gruppo e il secondo gruppo. Mancano agli altri 20 |
 
 ### In che ordine
 
@@ -40,7 +40,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 - La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
 - Gli altri tre del gruppo, insieme. Fatti, e ti vanno bene.
-- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Adesso tocca al secondo gruppo.
+- Un gruppo alla volta. Prima di ognuno trovi qui una pagina da leggere e correggere, e poi costruisco. Il secondo gruppo è fatto. Poi tocca al terzo.
 
 ### Le regole che valgono per tutti
 
@@ -51,7 +51,7 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | La prima schermata | Se ne vedono otto alla volta, e con A e D la fila scorre |
 | Dove si incontrano | Fra i mostri che ti vengono offerti, come élite e col patto. E nella folla: ci sono tutti, sempre, man mano che entrano. Il posto non è più un problema: l’orda ora regge 127 figure diverse |
 | Quello che già funziona | Quasi ogni mossa che imparano è già nel gioco, con le sue due versioni. Quindi incastri, reazioni e difese valgono subito anche per loro |
-| Mosse che mancano | Cinque di corpo: Bodyguard, Head-On, Shriek, Hoist e Pinpoint. Le hanno solo mostri dal gruppo 2 in poi, e arrivano con loro |
+| Mosse che mancano | Quattro di corpo: Head-On, Shriek, Hoist e Pinpoint. Le hanno solo mostri dal gruppo 3 in poi, e arrivano con loro. Bodyguard c’è |
 
 ---
 
@@ -337,11 +337,11 @@ Con Medusa e Lemure: con i suoi due fanno quattro elementi, quindi tante reazion
 
 ## Il secondo gruppo
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco dal 28 dicembre, nell’orda e nel duello
 
 Coniglio, leone, lombrico e squalo: cosa fanno, con che numeri, e le loro tre passive.
 
-È il secondo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Coniglio, Leone, Lombrico, Squalo. Qui c’è solo quello che mancava. Leggilo, dimmi cosa non va, e poi li costruisco. I numeri sono un punto di partenza.
+È il secondo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Coniglio, Leone, Lombrico, Squalo. Qui c’è quello che mancava, com’è adesso nel gioco. I numeri sono un punto di partenza.
 
 ### In breve
 
@@ -426,7 +426,8 @@ Un soffio sul nemico più vicino a lui, da lontano. Poco danno. Non porta via se
 | Quando germogliano | Dopo 4 secondi, o appena il nemico cade. Fanno un po’ di danno, e lì spunta un dente di leone |
 | Il dente di leone | Resta 8 secondi, poi soffia due semi sui nemici vicini e sparisce. I fiori nati da quei semi non soffiano più. Al massimo 20 fiori sul campo |
 | Nel duello | Fino a 5 tacche, una a ogni giro. Una mossa d’Aria ne spende una e pianta un seme: al giro dopo ferisce il boss e lascia un fiore a terra, al massimo 5 |
-| Il desiderio | Make a Wish a criniera piena ridà al domatore il 10% della vita |
+| Il desiderio | Make a Wish a criniera piena ridà al domatore il 10% della vita. Se apre la raffica partono la metà dei semi in più |
+| Il colpo che fa germogliando | È di Natura, ma non lascia il segno e non fa reazione |
 
 Per le mosse che contano le cose sul campo, tutto il prato vale come una cosa sola. Se no Thorn Volley avrebbe venti spine in più.
 
@@ -531,7 +532,7 @@ Una cosa in più adesso, poi si ferma.
 
 #### Una mossa nuova: Bodyguard
 
-Il lombrico è il primo che la sa fare, quindi la costruisco con lui. Sta addosso al domatore per 5 secondi e gli dimezza il danno. Nel duello, e in difesa, prende lui il colpo al posto di un altro.
+Il lombrico è il primo che la sa fare. Sta addosso al domatore per 5 secondi e gli dimezza il danno. Nel duello, e in difesa, prende lui il colpo al posto di un altro.
 
 #### Una squadra per provarlo
 
@@ -607,13 +608,13 @@ Come per il primo gruppo: una mossa per livello, e al massimo quattro mosse loro
 | Lombrico | Forked Lightning al 3, Jump Start al 6, Rampart al 7, Sinkhole all’8, Quick Charge al 9, Mud Pack al 10. Da obiettivo: Upheaval dopo 60 nemici mandati a terra, Thunderhead dopo 50 reazioni Folgorite, Overclock dopo 10 Buried Bolt con tutti gli anelli accesi |
 | Squalo | Tail Sweep al 2, Sea Spray al 3, Battering Ram al 6, Feast al 7, Shrapnel all’8, Water Jet al 9, Downpour al 12. Da obiettivo: Coup de Grâce dopo 100 nemici battuti con l’armatura rotta, Railshot colpendone 10 con un Pile Driver |
 
-### Cosa cambio rispetto alle schede
+### Cosa è cambiato rispetto alle schede
 
 | | |
 | --- | --- |
 | Mosse d’inizio | Leone e squalo ne avevano cinque. Whiplash al leone arriva al livello 3, Tail Sweep allo squalo al 2. Chomp resta dall’inizio, come avevi deciso |
 | Quanti semi ha il leone | Erano 3, 10 e 20. Venti insieme riempivano lo schermo |
-| Il musetto del coniglio | Per Peekaboo non serve un disegno nuovo. Uso un movimento che ha già: si copre con l’orecchio e poi salta fuori. Se un giorno disegni il musetto, lo mettiamo |
+| Il musetto del coniglio | Per Peekaboo non serve un disegno nuovo. Usa un movimento che aveva già: si copre con l’orecchio e poi salta fuori. Se un giorno disegni il musetto, lo mettiamo |
 | Le passive di prima | “più danno a chi è indebolito”, “dura di più” e simili non ci sono: avevi chiesto regole, non numeri |
 
 #### Da provare giocando

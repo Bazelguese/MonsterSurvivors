@@ -27,7 +27,6 @@ const ACCEPT_DELAY: float = 0.3
 ## I comandi, in fondo a destra: dove finisce l'ultimo, e lo spazio fra uno e l'altro.
 const KEYS_AT: Vector2 = Vector2(1880.0, 986.0)
 const KEYS_GAP: float = 14.0
-const ELEMENT_Y: float = 896.0
 ## Chiusa da tanto, la scena si butta (fra un posto e l'altro della squadra si chiude e si riapre subito).
 const LET_GO_SECONDS: float = 0.4
 const SOUND_SECONDS: float = 1.2
@@ -348,13 +347,11 @@ func _seats(team: Array[MonsterData], places: int) -> Array[ZonesOfferBoard.Seat
 # I comandi in fila, l'ultimo contro il bordo.
 func _place_keys() -> void:
 	var x: float = KEYS_AT.x
-	for key: ChoiceKey in [_back, _reroll, _go]:
+	for key: ChoiceKey in [_back, _reroll, _go, _element]:
 		if key.visible:
 			x -= key.size.x
 			key.position = Vector2(x, KEYS_AT.y)
 			x -= KEYS_GAP
-	# Sulla riga sopra: in fila con gli altri coprirebbe i posti della squadra.
-	_element.position = Vector2(KEYS_AT.x - _element.size.x, ELEMENT_Y)
 
 
 func _signatures(line: MonsterData) -> PackedStringArray:

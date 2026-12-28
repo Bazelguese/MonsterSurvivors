@@ -2587,7 +2587,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Peekaboo
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il coniglio alza la maschera e mostra il suo musetto: i nemici attorno al domatore restano sorpresi e colpiscono più piano. Il sorriso torna a zero. Nessun danno. Si usa anche in difesa.
 
@@ -2693,7 +2693,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Last Laugh
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il sorriso si spalanca. Per qualche secondo la coda col pungiglione colpisce da sola chiunque si avvicini al domatore, e lo lascia corrotto. Poi il sorriso resta al massimo.
 
@@ -2794,7 +2794,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Make a Wish
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il leone soffia via tutta la criniera. I semi volano sul campo, e ognuno si posa su un nemico diverso, che resta confuso e poi germoglia. Si usa anche in difesa.
 
@@ -2903,7 +2903,7 @@ Se la criniera era piena, il desiderio si avvera: il domatore recupera un po’ 
 
 ## Lion’s Tooth
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Tutti i denti di leone sul campo tirano fuori i denti e mordono chi hanno attorno. Più prato c’è, più colpi. Poi i fiori spariscono.
 
@@ -3004,7 +3004,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Buried Bolt
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un fulmine corre sottoterra e spunta sotto i nemici più vicini al domatore: uno per ogni anello acceso. Chi viene preso resta carico.
 
@@ -3106,7 +3106,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Glass Quake
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il lombrico si lascia cadere lungo disteso, e la terra trema. Più anelli ha accesi, più l’area è grande, ma non li spende. Chi viene preso resta sbilanciato. Si usa anche in difesa.
 
@@ -3211,7 +3211,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Pile Driver
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo squalo piomba su un punto e batte la testa a terra come un maglio. Rompe l’armatura a chi prende. Spende la pressione: più ce n’era, più è enorme.
 
@@ -3312,7 +3312,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Full Throttle
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 I motori vanno al massimo e oltre: la pressione sale fino al doppio del normale. Intanto i getti d’acqua rallentano chi resta dietro. Nessun danno. Si usa anche in difesa.
 

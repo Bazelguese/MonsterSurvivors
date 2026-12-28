@@ -449,7 +449,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 ### Gli altri 28 mostri
 
-*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta. Le schede sono in `docs/nuovo_sistema/`.*
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta: il secondo è squalo, lombrico, coniglio e leone ("Sì, costruiscili"). Le schede sono in `docs/nuovo_sistema/`.*
 
 Regole che valgono per tutti:
 
@@ -499,6 +499,46 @@ Regole che valgono per tutti:
 - **Evoluzione:** 5 enigmi risolti, o livello 6; poi altri 10, o livello 12.
 
 **Misurato nel duello** (2026-12-28, 3 mostri, livello 12, scegliendo bene): scarabeo con furetto e falena 85%, barracuda con tartaruga e talpa 100%, sfinge con medusa e lemure 98%, i tre insieme 98%. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
+
+**Lo squalo (Martellotto, Turbomaglio, Incudone; Acqua e Metallo; nel gioco dal 2026-12-28).** Prima l'Acqua per caricarsi, poi il Metallo per schiacciare.
+
+- **Testata**, l'attacco base: un colpo di testa lento e forte sul più vicino. Lascia il segno di Metallo e non spende pressione.
+- **Pressione**, da 0 a 5: una ogni 5 secondi (nel duello una a giro), più due a ogni sua mossa d'Acqua. Le mosse di Metallo ne spendono metà, +15% di danno per ognuna.
+- **Pile Driver** (firma, dallo stadio 1, Metallo): spende tutta la pressione, +25% per ognuna.
+- **Full Throttle** (firma, stadio 3, Acqua): +5 di pressione, fino a 10 per 8 secondi (nel duello fino alla fine del giro dopo); i getti spingono e rallentano chi sta dietro. In difesa porta via il bersaglio: −60%.
+- **Passive:** Stesso tubo (anche l'Acqua dei compagni gli dà pressione), Testardo (la seconda mossa sullo stesso nemico gli toglie quella resistenza, per tutti), Sull'incudine (nascosta: a pressione piena il Metallo manda a terra chi è trattenuto).
+- **Evoluzione:** 80 armature rotte, o livello 6; poi 10 Pile Driver a pressione piena, o livello 12.
+
+**Il lombrico (Lombrillo, Vetrolombro, Folgoverme; Fulmine e Terra; nel gioco dal 2026-12-28).** Si carica coi passi del domatore e scarica quando lui si ferma: il contrario del barracuda.
+
+- **Scossetta**, l'attacco base: una scintilla veloce sul più vicino a lui.
+- **Anelli di vetro**, 2, 5 e 9 secondo lo stadio: uno ogni 2 secondi di corsa del domatore, il doppio della strada se è in sella. Nel duello fino a 5, uno a ogni attacco del boss.
+- **Buried Bolt** (firma, dallo stadio 1, Fulmine): li spende tutti, un fulmine da sotto terra per ognuno, sui più vicini.
+- **Glass Quake** (firma, stadio 3, Terra): più forte e più grande con ogni anello acceso, e non li spegne.
+- **Bodyguard** (mossa di corpo, il primo che la sa fare): sta addosso al domatore e gli dimezza il danno. In difesa prende lui il colpo al posto di un altro.
+- **Passive:** Sente tremare (si accende anche quando un nemico va a terra vicino o un compagno atterra), Mal comune (prende metà del colpo che farebbe cadere un compagno), Straordinari (nascosta: usa una mossa ancora in ricarica, poi ricominciano tutte).
+- **Evoluzione:** 20 anelli accesi, o livello 6; poi 60 nemici lasciati carichi con Buried Bolt, o livello 12.
+
+**Il coniglio (Corteccino, Ghignello, Ghignaspina; Natura e Corruzione; nel gioco dal 2026-12-28).** Difende il domatore, ma la sua maschera sorride sempre di più.
+
+- **Spina**, l'attacco base: sul nemico più vicino al domatore.
+- **Sorriso**, da 0 a 5 denti: uno ogni 6 secondi, ogni 3 se ci sono nemici vicino al domatore (nel duello uno a giro, due se il boss l'ha colpito). Ogni dente: +10% alle sue mosse di Corruzione, −6% a quelle di Natura.
+- **Peekaboo** (firma, dallo stadio 1, Natura): salta fuori davanti al domatore e indebolisce chi ha attorno. Chiude il sorriso: più era largo, più prende largo (nel duello, più dura).
+- **Last Laugh** (firma, stadio 3, Corruzione): il sorriso si apre del tutto e ci resta; per un po' la coda punge chi si avvicina al domatore. Nel duello punge il boss a ogni suo attacco, per due turni.
+- **Passive:** Una faccia sola (fino a 2 denti tutte le sue mosse sono di Natura, da 3 di Corruzione), Contagioso (chi cade passa al più vicino lo stato messo da lui), Anch'io (nascosta: ripete gratis la mossa comune di un compagno, se l'ha anche lui).
+- **Evoluzione:** 4 volte il sorriso al massimo, o livello 6; poi 100 nemici corrotti con almeno 3 denti, o livello 12.
+
+**Il leone (Gemmaleo, Soffileo, Tarassaleone; Aria e Natura; nel gioco dal 2026-12-28).** Semina i nemici lontani, il prato si allarga da solo, poi morde.
+
+- **Folata**, l'attacco base: un soffio sul più vicino a lui, da lontano. Non porta via semi.
+- **Semi**, 4, 10 e 15 secondo lo stadio, uno nuovo ogni 2 secondi: ogni sua mossa d'Aria ne lascia uno su ogni nemico che colpisce. Dopo 4 secondi, o se il nemico cade, germoglia: ferisce un po' e lì spunta un **dente di leone**, che dopo 8 secondi soffia due semi sui vicini e sparisce. I fiori nati da quei semi non soffiano più; al massimo 20. Per le mosse che contano le cose sul campo tutto il prato vale come una. Il germoglio è di Natura, ma non lascia il segno e non fa reazione.
+- **Nel duello** fino a 5 tacche, una a giro: una mossa d'Aria ne spende una e pianta un seme, che al giro dopo ferisce e lascia un fiore (al massimo 5).
+- **Make a Wish** (firma, dallo stadio 2, Aria): soffia via tutti i semi, uno a testa, sui nemici più lontani dal domatore, che restano confusi. A criniera piena il domatore recupera il 10% della vita. Se apre la raffica ne partono la metà in più (il suo carattere è Apripista).
+- **Lion's Tooth** (firma, stadio 3, Natura): ogni dente di leone sul campo morde chi ha attorno (al più 5 morsi a testa), indebolisce e sparisce. Senza fiori non parte. Nel duello un morso solo; se un compagno ha logorato il boss, mordono tutti.
+- **Passive:** Basta un soffio (l'Aria di un compagno, o una mossa che sposta, fa soffiare subito i fiori che tocca), Entrata di scena (appena entra dalla riserva lancia gratis la prima delle sue mosse, come a criniera piena), Collezionista (nascosta: tre stati diversi mandano a terra, una volta per nemico).
+- **Evoluzione:** 60 nemici seminati, o livello 6; poi 50 denti di leone, o livello 12.
+
+@@MISURA@@
 
 **Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 

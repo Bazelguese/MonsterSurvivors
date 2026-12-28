@@ -433,6 +433,8 @@ func _check_covers() -> void:
 	var silent: PackedStringArray = PackedStringArray()
 	for move: TechniqueData in _every_help():
 		_duel._setup.fighters[0].moves = [move] as Array[TechniqueData]
+		# Make a Wish difende solo con un seme da spendere.
+		_duel._lines._values[0] = 1
 		if not _duel._help.needs_cover(_duel._help.plan_of(0, 1)):
 			silent.append(move.display_name)
 	_same(silent, PackedStringArray(), "ogni mossa chiede chi coprire")

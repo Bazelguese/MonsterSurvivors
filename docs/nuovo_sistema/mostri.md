@@ -1157,7 +1157,7 @@ Il sorriso della maschera si allarga da solo. Più è largo, più è forte la Co
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Attacca in fretta, spaventa e corrompe. Il prezzo: zone strette, e arriva solo vicino. Tutti i mostri a confronto.
 
@@ -1246,7 +1246,7 @@ Le sue mosse d’Aria portano via un seme per ogni nemico colpito; il seme germo
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Sparge i semi su tutto il campo, da lontano. Il prezzo: fa poco male ed è lento. Tutti i mostri a confronto.
 
@@ -1334,7 +1334,7 @@ Più il domatore cammina, più anelli si accendono. Le firme li usano.
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Scarica spesso, tutto attorno al domatore. Il prezzo: arriva solo vicino, ed è lento. Tutti i mostri a confronto.
 
@@ -1419,7 +1419,7 @@ Le mosse d’Acqua la caricano, quelle di Metallo la spendono e colpiscono più 
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Piomba addosso e spacca tutto. Il prezzo: attacca piano, e la magia gli fa male. Tutti i mostri a confronto.
 
