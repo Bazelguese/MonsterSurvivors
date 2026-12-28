@@ -128,7 +128,7 @@ func _ask_nearest(horde: HordeLinks, sum: HashingContext) -> void:
 
 
 # Sproutlings e Shadow Brood in mezzo all'orda, dalla nascita a quando spariscono: dove sono le
-# creature e quante, a ogni fotogramma.
+# creature e quante, e quanta vita hanno i nemici, a ogni fotogramma; poi i numeri a caso consumati.
 func _summon(path: String) -> void:
 	seed(21)
 	var main: Node = (load(path) as PackedScene).instantiate()
@@ -161,7 +161,8 @@ func _summon(path: String) -> void:
 		horde._process(FRAME)
 		summons.step(FRAME)
 		most = maxi(most, summons._pos.size())
-		sum.update(var_to_bytes([summons._pos.size(), summons._pos]))
+		sum.update(var_to_bytes([summons._pos.size(), summons._pos, horde._count, horde._hp]))
+	sum.update(var_to_bytes(randi()))
 	print("IMPRONTA evocati senza mappa, %s: %s" % [path.get_file().get_basename(), sum.finish().hex_encode()])
 	print("     al più %d creature insieme, %d alla fine; %d nemici su %d" % [most, summons._pos.size(), horde._count, ENEMIES])
 	main.queue_free()
