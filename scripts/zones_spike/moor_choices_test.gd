@@ -5,7 +5,7 @@ extends Node
 ## sotto i 24 punti e non si copra; poi mouse, tasti e clic. Cosa succede dopo lo provano test_zones_checks e
 ## test_zones_squad.
 ## Scena: scenes/tests/test_moor_choices.tscn. Opzioni dopo "--": --quit-at-end; --only=relics|prizes|offers|lair;
-## --shots=<cartella> (con xvfb-run e --fixed-fps 60).
+## --shots=<cartella> (con xvfb-run e --fixed-fps 60); --tour=1|2 "Chi ti segue?" da filmare (con --write-movie).
 
 const LINES: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "talpa_geode", "colibri_vortice", "tartaruga_cyborg", "lumaca_felce", "lemure", "tasso_occhi"]
 const PRIZES: PackedStringArray = ["evolution", "moves", "place"]
@@ -54,6 +54,11 @@ func _ready() -> void:
 	_lair.left.connect(func() -> void: _got.append(["non ancora"]))
 	_lair.mark_chosen.connect(func(element: TypeData) -> void: _got.append(["segno", element]))
 	await get_tree().process_frame
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--tour="):
+			await _tour(int(arg.trim_prefix("--tour=")))
+			get_tree().quit()
+			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
 	print("Le scelte della brughiera")
@@ -427,6 +432,48 @@ func _check_lair() -> void:
 	await _click(_lair.board().rect_of(1, true).get_center())
 	_check(_got.size() == 2 and _got[0][0] == "segno" and _got[1] == ["entra"], "clic su Entra, poi sul secondo segno: si scende col segno", [str(_got)])
 	_got.clear()
+
+
+# --- Da filmare ---------------------------------------------------------------------------------
+
+# "Chi ti segue?" con --write-movie, in due pezzi: dall'arrivo al secondo compagno, e l'ultimo posto.
+func _tour(part: int) -> void:
+	_offers.on_leader_told(TamerLook.new(), preload("res://data/classes/stratega.tres"))
+	var team: Array[MonsterData] = _squad(0, 1) if part == 1 else _squad(0, 3)
+	var three: Array[MonsterData] = [_squad(7, 1)[0], _squad(1, 1)[0], _squad(5, 1)[0]] if part == 1 else [_squad(3, 1)[0], _squad(6, 1)[0], _squad(4, 1)[0]]
+	await _tour_turn(three, team, 1 if part == 1 else 2)
+	if part == 1:
+		team.append(three[1])
+		_offers._shut()
+		_offer(_squad(2, 3), team)
+		await _seconds(3.6)
+
+
+func _tour_turn(three: Array[MonsterData], team: Array[MonsterData], taken: int) -> void:
+	_offer(three, team)
+	await _seconds(6.0)
+	for k: int in 2:
+		_offers.look_at_choice(k + 1)
+		await _seconds(1.9)
+	if taken == 1:
+		_offers.look_at_choice(1)
+		await _seconds(1.7)
+	_offers.on_moves_asked(three[taken], three[taken].passives[0], team.duplicate(), 4)
+	await _seconds(3.4)
+	for k: int in 2:
+		_offers.look_at_choice(k + 1)
+		await _seconds(0.8)
+
+
+func _offer(three: Array[MonsterData], team: Array[MonsterData]) -> void:
+	var passives: Array[PassiveData] = []
+	for line: MonsterData in three:
+		passives.append(line.passives[0])
+	_offers.on_offered(three, passives, team, 4, true, team.size() == 1)
+
+
+func _seconds(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
 
 
 # --- Attrezzi -----------------------------------------------------------------------------------

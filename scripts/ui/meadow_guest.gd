@@ -24,6 +24,9 @@ var _rises: float = 1.0
 var _sunk: float = 0.0
 var _turn_right: bool = false
 var _cheers: bool = false
+# Viene dal buio: si accende solo quando è arrivata, e fa il balzo che le hanno chiesto nel frattempo.
+var _is_shy: bool = false
+var _then: Vector3 = Vector3.INF
 var _eyes: EyeMap
 
 
@@ -63,6 +66,8 @@ func walk_to(at: Vector2, after: float, seconds: float, looks_right: bool) -> vo
 	_wait = after
 	_seconds = seconds
 	_rises = shown
+	_is_shy = shown < 0.5
+	_then = Vector3.INF
 	_going = Going.WALKS
 
 
@@ -76,6 +81,9 @@ func leave_to(at: Vector2, after: float, seconds: float) -> void:
 
 ## Un balzo fin lì: chi si guarda viene avanti, gli altri tornano in fila.
 func hop_to(at: Vector2) -> void:
+	if _going == Going.WALKS and _is_shy:
+		_then = _ground(at)
+		return
 	home = _ground(at)
 	if _going == Going.STAYS and feet.distance_to(home) > 0.05:
 		hop_home(_numbers.hop, _numbers.hop_seconds)
@@ -110,7 +118,7 @@ func advance(delta: float) -> void:
 		return
 	if body == null and data.is_rig_ready(0):
 		_put_on_bones()
-	_lit = lerpf(_lit, _lit_wanted, 1.0 - exp(-delta * _numbers.light_pace))
+	_lit = lerpf(_lit, 0.0 if _is_shy else _lit_wanted, 1.0 - exp(-delta * _numbers.light_pace))
 	paint(&"lit", _lit)
 	if _going == Going.WALKS or _going == Going.LEAVES:
 		_walk(delta)
@@ -149,6 +157,7 @@ func _walk(delta: float) -> void:
 
 func _arrive() -> void:
 	_going = Going.STAYS
+	_is_shy = false
 	if body == null:
 		return
 	if is_mirrored() != _turn_right:
@@ -157,6 +166,10 @@ func _arrive() -> void:
 	body.play(move_name("stand"), REST_BLEND)
 	if _cheers:
 		_rejoice()
+	elif _then != Vector3.INF:
+		home = _then
+		hop_home(_numbers.hop, _numbers.hop_seconds)
+	_then = Vector3.INF
 
 
 func _rejoice() -> void:
