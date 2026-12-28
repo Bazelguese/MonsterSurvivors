@@ -6275,6 +6275,18 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
 
+## 2026-12-28 — Il corpo base del domatore
+
+- Fatto: guardando il modello base insieme ai 12 set è venuto fuori che sotto i vestiti non c'è un corpo (solo collo e sciarpa), e che ogni set rifà le stesse gambe e spalle. Davide: "Fai il corpo base". Nuova ricetta `tools/tamer_base.py`: maglia a maniche arrotolate, avambracci e mani nudi, pantaloni, stivali, viso intero anche senza sciarpa; stesse ossa e movimenti. Vetrina `scenes/tests/test_tamer_base.tscn`. Corretti nel domatore di oggi e nei set sei difetti: buchi in cima a capelli e cappello, polsino staccato, ciuffi che galleggiavano, tacchi neri, puntini sul viso.
+- Aperto: il corpo aspetta il giudizio di Davide e non è ancora nel gioco. Poi va progettato con lui come l'equipaggiamento ci si mette sopra a pezzi, e cosa fare dei 12 set.
+- Seconda versione, lo stesso giorno. Davide: "avere qualcuno che non sembri ne maschio ne femmina e ovviamente di aver il miglior modello low poly possibile essendo il protagonista". La prima sembrava un uomo (spalle, collo, mascella, mani) e la stoffa era rumore. Rifatti viso, capelli a ciocche, proporzioni, mani, piedi e tutta la pittura, con le pieghe disegnate una a una. Resta solo nella vetrina, in attesa del suo giudizio.
+
+## 2026-12-28 — Il domatore da fermo, posa più composta
+
+- Davide: "Corpo base ok, ammorbidisci anche la posa da fermo". Rifatta la posa di partenza (`GUARD`): peso sulla gamba dietro, piedi vicini, braccia lungo il corpo, guantone un po' avanti. Vale nel gioco per tutti i domatori e i set. Adattati i gesti che partono da lì (ordine, colpito, frenata, chinarsi, voltarsi, la sciarpa sul lago); nel voltarsi adesso i piedi non scivolano più. La guardia del duello non è cambiata.
+- Giudizio di Davide, lo stesso giorno: "Posa ok". Aperto: la bozza dell'equipaggiamento a pezzi sopra il corpo base.
+- Trovato provando la posa: mentre il domatore indica, la falda del Fornaciaio ogni tanto ricade sul ginocchio e la gamba la buca per un fotogramma. C'era già prima (3 volte su 20, secondo il vento) e la prova passava per caso. Il passo di quel gesto ora è 6 centimetri più corto: 0 volte su 40.
+
 ## 2026-12-28 — Camera del duello, K2: accesa nel gioco, con tutte le mosse
 
 - Davide: "Sì, fai K2". **La camera sempre in movimento adesso è nel gioco** (campo `flow` di `duel_stage.tres`): quella di prima si rimette con `--old-camera`, o lasciando vuoto il campo.
