@@ -254,6 +254,9 @@ signal bench_changed(seats: Array[DuelBench.Seat])
 signal swap_incoming(slot: int, comer: DuelFighter, stage: int)
 ## Il cambio è fatto: al posto slot c'è comer. Subito dopo arrivano la sua vita e le sue tacche.
 signal fighter_swapped(slot: int, comer: DuelFighter, stage: int)
+## Regia: chi ha appena agito esce da solo, senza ordine (Hit and Run). Chi entra l'ha detto
+## swap_incoming; fighter_swapped arriva quando la scena finisce.
+signal swap_played
 signal order_given(order: DuelOrderData, target: int, element: TypeData)
 ## La scritta dell'ordine che aspetta la sua mossa ("" = nessuno).
 signal order_active_changed(text: String)
@@ -316,6 +319,8 @@ signal intervention_struck(fighter: int, choice: int, element: TypeData, damage:
 signal soak_changed(target: int, amount: int)
 ## Incoraggia: la prossima mossa che colpisce di fighter farà bonus in più (0 = niente).
 signal cheer_changed(fighter: int, bonus: float)
+## La prossima mossa del mostro non sentirà la resistenza del boss (Whetstone), o non più.
+signal honed_changed(fighter: int, on: bool)
 ## Una trappola che non ferisce è scattata: cosa ha fatto, in parole.
 signal trap_told(text: String)
 ## Un mostro ha perso vita senza che il colpo fosse su di lui (il prezzo di un
@@ -505,6 +510,11 @@ var _pending_order: DuelOrders.Row
 var _bench: DuelBench
 var _entrants: Array[DuelOrders.Row] = []
 var _entrant: int = -1
+# Hit and Run: la voce che aspetta di sapere chi entra, e chi entrerà a fine azione (-1 = nessuno).
+var _swap_choice: int = -1
+var _follower: int = -1
+# Stampede: l'azione di questa mossa torna.
+var _action_back: bool = false
 ## In questo turno ha già agito uno che poi è uscito.
 var _acted_and_left: bool = false
 var _helper: int = -1
@@ -589,6 +599,9 @@ func start(setup: DuelSetup) -> void:
 	_bench = DuelBench.new(self, setup.reserve)
 	_entrants = []
 	_entrant = -1
+	_swap_choice = -1
+	_follower = -1
+	_action_back = false
 	_acted_and_left = false
 	_orders = DuelOrders.new(self, setup.tamer_class)
 	_class = DuelClass.new(self, setup.tamer_class)
@@ -805,6 +818,7 @@ func _can_pick(who: int) -> bool:
 
 
 func _pick(who: int) -> void:
+	_swap_choice = -1
 	if who == _setup.fighters.size():
 		_offer_orders()
 		return
@@ -829,12 +843,29 @@ func on_action_chosen(choice: int) -> void:
 	# Scudi, cure e protezioni aspettano il bersaglio (si paga dopo).
 	var data: DuelMoveData = _version(fighter, choice)
 	var asks: bool = data.needs_target() if data != null else _passives.can_carry(_actor) if _is_dig(fighter, choice) else _choice_family(fighter, choice) == DuelConfig.Family.DEFENSE
+	if asks and data != null and data.strikes():
+		asks = _moves.has_target(data)
+	if _asks_entrant(data):
+		_swap_choice = choice
+		_entrants = _bench.rows(null)
+		_show_orders(_entrants)
+		return
 	if asks:
 		_pending_choice = choice
 		_state = _State.TARGETING
 		_offer_targets(fighter, choice)
 		return
 	_launch(choice, -1)
+
+
+## Vero se chi usa la mossa poi esce dal campo (Hit and Run, con qualcuno che può entrare).
+func leaves_after(data: DuelMoveData) -> bool:
+	return data != null and data.effect_of(DuelMoveEffect.Kind.SWAP_OUT) != null and not _bench.ready().is_empty()
+
+
+# Vero se la mossa manda in riserva chi la usa e può entrare più di un compagno.
+func _asks_entrant(data: DuelMoveData) -> bool:
+	return leaves_after(data) and _bench.ready().size() > 1
 
 
 # La voce parte: si paga, si fa, e si prepara quello che le viene dietro (la
@@ -863,6 +894,8 @@ func _launch(choice: int, target: int) -> void:
 		_rest[Vector2i(_actor, choice)] = _round + _stats.rest_rounds(_actor)
 	_choice = choice
 	_choice_target = target
+	if leaves_after(data) and _follower < 0:
+		_follower = _bench.ready()[0]
 	_repeats = 1 if is_move and _moves.repeat_ready else 0
 	_doubled_share = _moves.repeat_share if _repeats > 0 else 1.0
 	if is_move and _passives.doubles(_actor):
@@ -896,6 +929,8 @@ func _confirm(choice: int, then: Callable, target: int = -1) -> void:
 	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
 	if hits_now and data != null and data.effect_of(DuelMoveEffect.Kind.TICK_NOW) != null:
 		_announce_strikes(_moves.wounds(), wounds_incoming)
+	if hits_now and data != null and data.effect_of(DuelMoveEffect.Kind.SPRING_TRAPS) != null:
+		_announce_strikes(_moves.every_trap(), wounds_incoming)
 	_wait_scene(_act.bind(then))
 
 
@@ -954,11 +989,32 @@ func _next_in_action() -> void:
 		_class.action_done(_actor)
 		_rule.action_done(_actor, _choice)
 		_acted[_actor] = 1
-		spend_action()
+		if _action_back:
+			_action_back = false
+			actions_changed.emit(_actions_left, config.actions_per_round)
+		else:
+			spend_action()
 		var fighter: DuelFighter = _setup.fighters[_actor]
 		_orders.action_done(_choice_element(fighter, _choice), _version(fighter, _choice))
 		_passives.action_done(_actor, _choice, _choice_element(fighter, _choice))
+	if _follower >= 0:
+		_slip_out()
+		return
 	_offer_or_pass()
+
+
+# Hit and Run: chi ha agito esce, e al suo posto entra chi si era scelto.
+func _slip_out() -> void:
+	_state = _State.WAITING
+	_ordering = true
+	_entrant = _follower
+	_follower = -1
+	var seat: DuelBench.Seat = _bench.seats[_entrant]
+	swap_incoming.emit(_actor, seat.fighter, seat.stage)
+	swap_played.emit()
+	_wait_scene(_act.bind(func() -> void:
+		_action_left = config.order_pause
+		swap_fighter(_actor)))
 
 
 # Vero se dopo la mossa in corso il mostro fa anche un attacco base gratis.
@@ -1128,6 +1184,16 @@ func _choose_order(index: int) -> void:
 	if index < 0 or index >= rows.size() or not rows[index].usable:
 		return
 	var row: DuelOrders.Row = rows[index]
+	if _swap_choice >= 0:
+		var choice: int = _swap_choice
+		_swap_choice = -1
+		_entrants = []
+		if row.goes_back:
+			_offer()
+			return
+		_follower = row.entrant
+		_launch(choice, -1)
+		return
 	if row.order == null:
 		_end_player_turn()
 	elif row.order.kind == DuelOrderData.Kind.ALL_OUT:
@@ -1359,6 +1425,11 @@ func spend_action() -> void:
 		actions_changed.emit(_actions_left, config.actions_per_round)
 
 
+## Stampede: l'azione di chi sta agendo non si spende.
+func return_action() -> void:
+	_action_back = true
+
+
 func _refill_actions() -> void:
 	_actions_left = config.actions_per_round if config.counts_actions() else 0
 	actions_changed.emit(_actions_left, _actions_left)
@@ -1429,7 +1500,7 @@ func _offer() -> void:
 		costs.append(_choice_cost(fighter, choice))
 		damages.append(0 if data != null and data.delayed else (cast.damage if cast != null else _choice_damage(fighter, choice)))
 		var matchup: int = _matchup(element) if hits_boss else 0
-		matchups.append(maxi(matchup, 0) if data != null and data.pierces else matchup)
+		matchups.append(maxi(matchup, 0) if data != null and _moves.pierces_now(_actor, data) else matchup)
 		affordable.append(1 if usable else 0)
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
 		var other: ReactionData = _reaction_with(_second_mark, element) if choice > 0 and hits_boss and not _orders.changes_element(data) else null
@@ -2280,6 +2351,7 @@ func _fall_if_empty(i: int) -> void:
 	_fighter_down[i] = 1
 	_help.drop_soak(i + 1)
 	_moves.set_cheer(i, 0.0)
+	_moves.set_honed(i, false)
 	_class.fell(i)
 	fighter_knocked_out.emit(i)
 	if not _fighter_down.has(0):
@@ -3251,6 +3323,7 @@ func _set_stagger_part(part: float) -> void:
 
 func _rise() -> void:
 	_down = false
+	_moves.action_given = false
 	_pit_bonus = 0.0
 	_stagger = 0
 	_set_stagger_part(0.0)

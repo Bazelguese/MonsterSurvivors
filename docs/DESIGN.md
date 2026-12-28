@@ -294,6 +294,25 @@ Incoraggia, Riparo, Spallata, Lecca ferite e Buca non hanno elemento. Scudi, cur
 - **Feast** (morso; Colpo e Cura): un morso largo, il doppio su chi è a terra; mordendo chi è a terra recupera vita chi sta peggio fra chi morde e il domatore. La imparano tartaruga e tasso (livello 8).
 - **Powder Keg nell'orda** si prende il fuoco dei nemici, come faceva già nel duello: chi brucia prende subito quello che gli restava, una volta e mezza, e si spegne.
 
+### Le mosse a due scheletri
+
+*Otto mosse nuove, approvate da Davide il 2026-12-28 ("Sì, costruiscile") e nel gioco dallo stesso giorno. Schede intere in `nuovo_sistema/mosse_a_due_scheletri.md`. Numeri segnaposto.*
+
+Ognuna è un Colpo più un altro scheletro, e le due metà sono più deboli delle mosse pure. La seconda metà ha una condizione: da sola la mossa è un colpo debole, e rende con qualcosa che la squadra ha già preparato. Nessuna si usa in difesa.
+
+| Mossa | Chi la impara | Nell'orda | Nel duello |
+| --- | --- | --- | --- |
+| **Pass the Torch** (Fuoco) | furetto, 5 | La prossima mossa di un altro mostro che ferisce fa anche bruciare | Lo stesso, sul boss |
+| **Whetstone** (Metallo) | tartaruga, 5 | Il compagno più vicino per 8 secondi non sente le resistenze | Un compagno a scelta: alla sua prossima mossa la resistenza del boss non conta |
+| **Stampede** (zampe) | talpa, stadio 2 | Ogni nemico a terra calpestato: squadra e domatore +3% più veloci (al massimo +30%) per 6 secondi | Col boss a terra l'azione spesa torna, una volta per caduta |
+| **Taproot** (Natura) | lumaca, 5 | Ogni nemico sopra una cosa della squadra: +1% di vita a chi sta peggio (al massimo +8%) | +5% per ogni cosa diversa in campo (al massimo +15%) |
+| **Bloodletting** (Corruzione) | tasso, 7 | Ogni corrotto smette di esserlo: +1,5% di vita al domatore (al massimo +12%) | Se il boss è corrotto smette di esserlo, e il domatore recupera il 15% |
+| **Live Wire** (Fulmine) | lemure, 4 | Il filo resta 6 secondi: carica chi lo attraversa, una volta a testa | Per due giri, al primo attacco del suo turno il boss torna carico |
+| **Flotsam** (Acqua) | medusa, 5 | L'onda porta con sé le cose della squadra, fino in fondo. Muri, vortici e creature evocate no | Le trappole in campo scattano subito |
+| **Hit and Run** (zampe e ali) | colibrì, 5; furetto, 7; lemure, 8 | Colpisce, esce, e al suo posto entra un compagno dalla riserva senza pagare il Focus del cambio. Con due in riserva si sceglie con G mentre si mira | Attacco e cambio con una sola azione |
+
+*Misurato: Stampede con lo Stratega fa vincere in 7 giri invece di 8 se il boss comincia a terra, come dopo la tana; se comincia in piedi non cambia quasi niente.*
+
 *Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
 
 ### Le dieci statistiche

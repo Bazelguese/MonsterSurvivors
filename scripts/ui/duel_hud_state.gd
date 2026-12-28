@@ -108,6 +108,8 @@ var help_factors: PackedFloat32Array = PackedFloat32Array()
 var soaks: Dictionary = {}
 ## Incoraggiati: mostro -> quanto farà in più la sua prossima mossa che colpisce.
 var cheers: Dictionary = {}
+## Chi è affilato (Whetstone).
+var honed: Dictionary = {}
 ## Chi riceverà il primo attacco del boss (0 = domatore, i+1; -1 = nessuno).
 var threat: int = -1
 ## L'anello sul domatore: DuelSystem.Ring, -1 = non c'è.

@@ -4,7 +4,7 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 
 - Il riassunto delle regole è in `docs/DESIGN.md`, "Mosse, statistiche e crescita: il sistema nuovo".
 - L'ordine dei lavori, e a che punto siamo, è in `docs/PIANO_NUOVO_SISTEMA.md`.
-- **"Oggi" e "Prima" in questi file vogliono dire il gioco del 26 dicembre 2026**, prima dei lavori. L'ultima copia dalla wiki è del 27 dicembre 2026.
+- **"Oggi" e "Prima" in questi file vogliono dire il gioco del 26 dicembre 2026**, prima dei lavori. L'ultima copia dalla wiki è del 28 dicembre 2026.
 - "Deciso" e "Abbiamo deciso" sono scelte di Davide. "Da provare giocando" sono numeri o forze da trovare nel gioco.
 - Dove un file vecchio (`MOSTRI.md`, `MOSSE.md`, `MOSSE_DUELLO.md`) dice il contrario, vale questo. I file vecchi descrivono il gioco finché il passo del piano non arriva a quella parte.
 - Quando si cambia una decisione, la si cambia qui, in `DESIGN.md` se tocca una regola, e nella wiki.
@@ -21,8 +21,10 @@ Deciso con Davide il 25 e 26 dicembre 2026, una domanda alla volta. Qui c'è tut
 | [Mosse di Fulmine](mosse_di_fulmine.md) | le 8 mosse: Ball Lightning, Static Pulse, Skybolt, Thunderhead, Forked Lightning, Flash Step, Quick Charge, Overclock |
 | [Mosse di Metallo](mosse_di_metallo.md) | le 8 mosse: Can Opener, Railshot, Coup de Grâce, Bayonet Charge, Caltrops, Tripwire, Ironclad, Hedgehog |
 | [Mosse di Corruzione](mosse_di_corruzione.md) | le 7 mosse: Miasma, Contagion, Grave Burst, Wither, Blight, Shadow Brood, Bloodlust |
+| [Mosse a due scheletri](mosse_a_due_scheletri.md) | le otto nate il 28 dicembre 2026, tutte nel gioco: Pass the Torch, Whetstone, Stampede, Taproot, Bloodletting, Live Wire, Flotsam, Hit and Run |
 | [Firme](firme.md) | le due firme di ognuno dei 36 mostri |
 | [Archetipi](archetipi.md) | i dieci modi di giocare, con le squadre per provarli e i quattro pezzi aggiunti (27 dicembre 2026) |
+| [Passive](passive.md) | il parco delle passive: nel gioco ci sono le 24 degli otto mostri (`docs/PIANO_PASSIVE.md`), le altre sono idee per i 28 che arrivano |
 | [Tipi e gruppi](tipi_e_gruppi.md) | che gruppi di mosse esistono e chi può impararle |
 | [Scheletri](scheletri.md) | i sette scheletri |
 | [Parole della scheda](parole_della_scheda.md) | statistiche, valori, crescita, indole, cosa allena ogni mossa, regole uguali per tutte |

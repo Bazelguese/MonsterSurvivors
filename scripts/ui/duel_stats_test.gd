@@ -363,7 +363,7 @@ func _check_every_stat() -> void:
 			_select(0)
 			_duel.on_action_chosen(1)
 			if _duel._state == DuelSystem._State.TARGETING:
-				_duel.on_support_target_chosen(0)
+				_duel.on_support_target_chosen(2 if data.effect_of(Kind.HONE) != null else 0)
 			var first: Array = _all("action_resolved")
 			if first.is_empty() or absi((first[0] as Array)[3] - promised) > 1:
 				wrong.append("%s: carta %d, colpo %s" % [title, promised, first])

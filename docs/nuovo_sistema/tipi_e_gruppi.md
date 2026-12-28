@@ -85,7 +85,7 @@ Rispetto alla mista è più forte, ma ti chiede di rinunciare al resto. Incoragg
 
 ## Mossa mista
 
-Base nuova, approvata. Non è ancora nel gioco
+È nel gioco, nell’orda e nel duello
 
 Una mossa che unisce un Colpo e un altro scheletro, tutti e due più deboli.
 
@@ -101,9 +101,9 @@ Esempio: colpisci un nemico e per un po’ attacchi più in fretta. Il colpo è 
 
 È comoda: non perdi mai del tutto il turno. La pura rende di più, ma solo al momento giusto.
 
-### Per ora non se ne creano
+### Quelle nuove
 
-Deciso: niente mosse miste nuove. Molte mosse di oggi però fanno già due cose, per esempio danno e spinta: si rivedono una alla volta, a partire da ali e coda.
+Otto mosse, una almeno per ognuno degli otto mostri: Le otto nuove. Sono nel gioco dal 28 dicembre.
 
 ### Quelle che restano miste
 

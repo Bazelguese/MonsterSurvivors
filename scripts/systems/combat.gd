@@ -234,6 +234,8 @@ var _owner_slots: PackedInt32Array = PackedInt32Array()
 # La passiva attiva di ogni mostro (uno per slot; vuota = nessuna).
 # Le passive dei mostri, un pezzo del combattimento.
 var _inborn: CombatPassives = CombatPassives.new(self)
+# Le mosse a due scheletri.
+var _mixed: CombatMixed = CombatMixed.new(self)
 # La tecnica che sta per partire più forte (battito, carica, fame, Riposte;
 # -1 = nessuna) e quanto vale il suo danno.
 var _empowered_slot: int = -1
@@ -391,6 +393,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_update_m34(sim_delta)  # Passo M34: prima degli scatti delle aree
 	_inborn.advance(sim_delta)
+	_mixed.advance(sim_delta)
 	_update_burns(sim_delta)
 	_update_brambles(sim_delta)
 	_update_traps(sim_delta)
@@ -489,6 +492,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, damage_scale)
 	_inborn.lend(slot, attack)
+	_mixed.prepare(slot, technique, attack)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
@@ -541,6 +545,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_water_extras(technique, shape, a, b, size, attack, monster)
 				_plan_return(technique, shape, a, b, size, attack, monster)
 				_leave_crack(technique, a, b, size, attack)
+				if technique.carries_things:
+					_mixed.carry(a, b, size, technique.carries_home)
 			# Passo M26: la Scia e il Finale degli scatti e delle linee.
 			_air_extras(technique, shape, start, b, size, attack)
 			# Passo M27: la Scia e il Finale degli scatti del Metallo.
@@ -581,6 +587,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 						tick = WALK_TICK
 						ground.damage = technique.damage_per_second * damage_scale
 						ground.hurts_walkers = true
+					if technique.ground_state_only:
+						# Il filo: guarda spesso chi lo attraversa, e lascia solo lo stato.
+						tick = WALK_TICK
+						ground.damage = 0.0
+						ground.leaves_mark = false
+						ground.can_knock_down = false
 					ground.wind_slow = technique.wind_slow
 					ground.knockback = 0.0
 					if technique.thorns and _grows(monster):
@@ -997,6 +1009,23 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale flame_lent della squadra (Pass the Torch), che arriva appena
+## prima che la mossa slot parta: lascerà anche lo stato di element.
+func on_flame_lent(slot: int, element: TypeData, strength: float) -> void:
+	_mixed.lend_flame(slot, element, strength)
+
+
+## Da collegare al segnale sharpened_changed della squadra (Whetstone): i mostri le cui
+## mosse adesso non sentono le resistenze.
+func on_sharpened_changed(monsters: PackedInt32Array) -> void:
+	_mixed.sharpen(monsters)
+
+
+## Da collegare al segnale reaped dell'orda (Stampede, Taproot, Bloodletting).
+func on_reaped(source: int, reap: AttackInfo.Reap, gain: float) -> void:
+	_mixed.reaped(source, reap, gain)
 
 
 ## Da collegare al segnale technique_empowered della squadra, che arriva
@@ -1573,7 +1602,7 @@ func _count_things() -> int:
 	var zones: Dictionary = {}
 	for burn: Array in _burns:
 		var hit: AttackInfo = burn[3]
-		if hit.technique != null and hit.technique.damage_per_second > 0.0:
+		if hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only):
 			zones[[hit.source, hit.technique]] = true
 	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
 
@@ -1930,6 +1959,7 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.burn_growth_steps = attack.burn_growth_steps
 	copy.focus_back = attack.focus_back
 	copy.fallen_feed = attack.fallen_feed
+	copy.reap = attack.reap
 	copy.eats_burn = attack.eats_burn
 	copy.pierce_growth = attack.pierce_growth
 	copy.pierce_growth_max = attack.pierce_growth_max
@@ -2945,7 +2975,7 @@ func _grow_trap(trap: Array) -> void:
 func _start_lures(technique: TechniqueData, attack: AttackInfo, origin: Vector2, a: Vector2) -> void:
 	var finale: AttackInfo = _state_only(attack, technique) if technique.finale_state_radius > 0.0 else null
 	for point: Vector2 in technique.strike_points(origin, a, technique.radius):
-		_lures.append([_free_spot(point), technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color])
+		_lures.append([_free_spot(point), technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color, technique.vfx_sheet])
 	_update_trap_lures()
 
 

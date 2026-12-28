@@ -41,7 +41,12 @@ const OWN: Dictionary = {
 	"signatures/riposte": Act.ASSAULT, "signatures/undermine": Act.LEAP, "signatures/fault_line": Act.SHOT,
 	"signatures/frond_fan": Act.SHOT, "signatures/third_eye": Act.SHOT, "signatures/transfix": Act.SHOT,
 	"signatures/unfurl": Act.SHOT, "signatures/maelstrom": Act.SKY, "signatures/stormcatcher": Act.SKY,
-	"signatures/wing_frenzy": Act.SUPPORT,
+	"signatures/wing_frenzy": Act.SUPPORT, "body/feast": Act.ASSAULT,
+	# Le comuni non hanno un gesto; Assalto dal file (non in mano a un mostro) tira.
+	"common/assalto": Act.SHOT, "common/stuzzica": Act.SHOT, "common/spallata": Act.ASSAULT, "common/buca": Act.PLACE,
+	"common/incoraggia": Act.SUPPORT, "common/lecca_ferite": Act.SUPPORT, "common/riparo": Act.SUPPORT,
+	# Le mosse a due scheletri che non seguono il loro gesto.
+	"metal/whetstone": Act.ASSAULT, "nature/taproot": Act.SHOT, "corruption/bloodletting": Act.ASSAULT,
 }
 
 var _scene: Node3D
@@ -127,7 +132,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 100", moves.size() == 100, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 108", moves.size() == 108, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -943,7 +948,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono cinque", found == 5, "%d" % found)
+	_check("le trappole sono sei", found == 6, "%d" % found)
 
 
 # --- I colpi del boss volano ---
