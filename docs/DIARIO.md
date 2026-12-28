@@ -906,7 +906,6 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Verificato con Godot 4.7 da riga di comando: "Dati dei mostri: tutto a posto (8 linee)"; la scena, disegnata su uno schermo virtuale, si legge; la scena di gioco e le 31 scene di prova partono senza errori di script.
 - Aperto: da che parte guardano gli sprite delle linee (`sprite_faces_right`) va controllato quando si muoveranno nel gioco; la medusa evolve "risucchiando nemici col Gorgo", che verrà collegato alla sua tecnica.
 
-
 ## 2026-12-03 — Passo 15: le statistiche in azione
 
 - Fatto: la Squadra applica le 6 statistiche di ogni mostro. Potenza: danno dell'attacco base e delle tecniche (anche il danno nel tempo). Velocità d'attacco: l'intervallo dell'attacco base si divide. Ricarica: la ricarica delle tecniche si divide (più alta = tornano prima). Area: raggio, larghezza e apertura dei coni, delle tecniche e degli attacchi base ad area (il raggio del colpo a terra del Golem è un'area). Portata: gittata delle tecniche e distanza a cui l'attacco base cerca e raggiunge il nemico (anche il colpo che vola e i rimbalzi). Velocità di movimento: il movimento nella zona e la velocità degli scatti. Il contrattacco del Golem segue Potenza e Area.
@@ -1250,7 +1249,6 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Verificato: nessun errore di script in `main`, `test_sprites`, `test_knockdown`, `test_gate`, `test_contact`; nessun errore dello shader a schermo.
 - Non verificato: fps sul PC di Davide.
 
-
 ## 2026-12-03 — Prototipo: effetti a volume vero (2.5D)
 
 - Deciso da Davide: il gioco sarà in 2.5D, la camera cambierà (come non è ancora deciso) e gli effetti devono avere volume vero. Piano a passi approvato da lui; questo è il passo 1, il prototipo. Il gioco non cambia: tutto sta in una scena di prova.
@@ -1353,7 +1351,6 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 ## 2026-12-03 — Ricontrollo del passo 26g e prova della medusa resa stabile
 - Ricontrollato il passo 26g: tartaruga (67), lemure (70), colibrì (53), lumaca (60), furetto (46), medusa (55), talpa (76), effetti (39), colpi con l'autore (18), evoluzione (111 e 82), ruota a due livelli (48 e 54), tutte insieme in parallelo: come previsto.
 - La prova della medusa falliva circa una volta su 15 con la macchina carica in "Gorgo: risucchia" (un nemico "rimasto" a 3,91 dal centro, raggio 4). I nemici tenuti nel cerchio stanno al massimo a raggio meno 0,3 (`GORGO_KEEP_INSET`): quello sul bordo era appena entrato da fuori, non ancora tirato. Ora la ricerca dei rimasti si ferma dove stavano i nemici tenuti. 12 passaggi su 12, 6 alla volta.
-
 
 ## 2026-12-03 — Passo 26h: il tasso, stadi 2 e 3 (Demonasso → Tessonasso → Rampasso)
 
@@ -2386,7 +2383,6 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Scelte mie, da confermare con Davide: tutti i numeri (2 gradini, al massimo in 2,4 s, punture x2,5 e larghi x1,4; Unfurl fino a x3 di danno e x1,5 di spinta secondo la crescita **media** dei rovi strappati, non quanti; Frond Fan: rovi dal 30% della gittata, larghi 0,8, 4 s, 3 al secondo, nati a metà crescita; Fiori di spine 8 s, scatta entro 0,7, 15 di danno entro 2,5, al massimo 6; Radici profonde: "sui suoi rovi" = punto dai suoi rovi negli ultimi 0,6 s); l'obiettivo conta una volta per gruppo (lancio o tratto di scia), non per ogni pezzo di scia (sarebbero 6 al secondo): camminando arriva a 20 in meno di un minuto, forse è da alzare; un fiore per gruppo, nel mezzo del rovo arrivato al massimo; i fiori non crescono e non si strappano; i cerchi di Semi non crescono (sono rovi per Radici profonde, ma Unfurl non li strappa); i ciuffi grandi al massimo circa due volte e mezzo quelli appena nati.
 - Aperto: le uccisioni sui rovi nati dal Frond Fan non contano per Linfa vitale, Semi e "morti sui suoi rovi" (il gioco sa solo la tecnica di chi uccide: Frond Fan, che non è un rovo); Flytrap non ha un file (M24); un effetto a schermo per lo strappo (oggi solo l'onda di Unfurl e i ciuffi che appassiscono); nella lista del Focus Unfurl non dice quanto farebbe adesso.
 
-
 ## 2026-12-05 — Passo M18: la medusa, la medusa immortale
 
 - Fatto: la meccanica della medusa, **la medusa immortale**, con le firme più forti con lo stadio, Ritorno veloce e Abbraccio.
@@ -2621,7 +2617,6 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 
 - Unito `6ae3a16` nel lavoro del passo M27, tenendo tutto. In `technique_data.gd` il gruppo "Evocazioni (passo M25)" e poi "Metallo (passo M27)"; in fondo a `tamer.gd` `on_life_cost_requested` (M25) e poi `on_guard_slow_changed` (M27); in `technique_info.gd` le parole delle evocazioni e poi quelle del Metallo; in `combat.gd` (unito da git) il ramo delle evocazioni dopo quello delle barriere e i blocchi in fondo di tutti; in `main.tscn` il nodo `Summons` coi suoi collegamenti e `tamer_slow_changed`. Conti delle prove: `test_alterations` **23** alterazioni del gesto accese mossa per mossa (M27 non ne aggiunge: `dash_trail` era già contata), con le righe di Sproutlings e Shadow Brood e Battering Ram con la Scia (`dash_trail`); `test_monster_data` `CATALOG_EXISTING` **70** (65 + 5).
 - Verificato con Godot 4.7: la scena di gioco e tutte le 85 scene di prova partono senza errori di script (resta il noto "resources still in use at exit"). Passano (5 alla volta): `test_moves_metal` (94), `test_moves_summons` (71), `test_moves_air_lightning` (149), `test_alterations` (619), `test_monster_data` (522), `test_cards` (152), `test_upgrades` (61), `test_learn_moves` (89), `test_tartaruga_hook` (43), `test_camera_turn` (36), `test_elite_attacks` due volte (422, senza più il "a turno" di Fortezzuga), `test_line_tartaruga`, `test_line_tasso`, `test_line_lumaca`, `test_line_techniques` 1-3.
-
 
 ## 2026-12-05 — Passo M28: Corruzione
 
@@ -2938,7 +2933,6 @@ Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali)
 - Le cinque mosse che colpiscono dopo il lancio (Davide: "fai allora", dopo aver controllato che nessun'altra chat stesse toccando `combat.gd`: l'ultima modifica era del 5 dicembre, già unita). In `combat.gd` i colpi che arrivano dopo ora portano il disegno della mossa (`_move_sheet`): atterraggi e riemersioni, cristalli, trappole che scattano, fili. Collegate Flèche (balzo di fuoco) e Undermine (trivella), che avevano già il disegno; fatti i tre che mancavano: un cristallo solo per ogni colpo di Crystal Shower, le fauci di Flytrap, le lame di Tripwire. Al lancio non si vede niente; l'anteprima della mira mostra il colpo dove si mira (per Crystal Shower qualche cristallo sparso nel cerchio).
 - Resta uguale per tutte la trappola posata a terra prima che scatti (anche la pianta di Flytrap e i funghi di Puffball sembrano una tagliola): il segnale `trap_placed` non porta il disegno. Da decidere con Davide.
 - Non verificato: l'anteprima dentro una partita vera col Focus aperto (l'ho filmata in una scena di prova accanto all'effetto vero); fps sul PC di Davide.
-
 
 ## 2026-12-19 — Piano: la veste Elettrico (da approvare)
 
@@ -5485,7 +5479,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: il giudizio di Davide giocando; schermo intero e volumi vanno provati sul suo PC, qui non c'è una finestra vera né si può ascoltare. Il prossimo è I3, la mappa, col suo ok.
 - Corretto anche un errore vecchio della mappa grande: quando il temporale stava tutto fuori dal bordo il disegno falliva.
 
-
 ## 2026-12-26 — Interfaccia, passo I3: la mappa
 
 - Giudizio di Davide su I2: "Va bene, fai I3".
@@ -6126,7 +6119,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Tasti di prova**: Maiusc+P nella partita e P nel duello di prova passano tutti i mostri alla passiva dopo, nascosta compresa.
 - Aperto: il giudizio di Davide giocando; i numeri sono segnaposto. Poi, con lui: mosse a due scheletri, curva dei livelli, gli altri 28 mostri.
 
-
 ## 2026-12-27 — Il Padrone, passo P1: il corpo intero
 
 - Fatto: la faccia adesso è pelle vera strappata (rughe, ciglia, nei, capelli, orecchie), senza sangue; la sciarpa resta, era del suo padrone. Corpo intero in piedi e a quattro zampe, due sculture con le stesse 41 ossa, 5.470 e 5.418 triangoli. Sta fermo respirando: la testa scatta, le mandibole tremano, la faccia appesa dondola. Forno `tools/padrone_model.py`, vetrina `scenes/tests/test_padrone_model.tscn`, video `docs/bozze/padrone/padrone_corpo.mp4`. Gli attrezzi di prova di `docs/bozze/padrone/attrezzi/` sono diventati il forno e sono stati tolti.
@@ -6395,6 +6387,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_duel_acts -- --only=ways` (nuova: 2079 controlli con `DuelCameraWatch`), `test_duel_camera` (18 controlli nuovi), tempi e limiti nuovi nelle altre. Aggiornato anche il numero dei colpi disegnati, 87: la prova ne aspettava 79 da prima delle mosse a due scheletri.
 - Aperto: il giudizio di Davide giocando. **K3** (spazzata, pugni, presa, attacco speciale) e **K4** (ordini, effetti che partono da soli, KO) girano già con la camera nuova e non si rompono, ma le loro riprese sono ancora quelle di prima. Con Il Padrone, che ha il volto più alto, la barra può sfiorargli gli occhi per qualche fotogramma.
 
+## 2026-12-28 — Camera del duello, K3: gli attacchi del boss
+
+- Davide su K2: "Mi piace, fai K3". Adesso la camera si muove anche mentre il boss colpisce, prima stava quasi ferma.
+- **Un colpo, o una raffica**: gira attorno a chi li prende e, se c'è posto, si avvicina. **Spazzata**: segue la mano dal primo all'ultimo. **Pugni a terra**: si sporge su ogni bersaglio insieme al suo pugno. **Presa**: sale fino al volto, gli gira attorno mentre guarda chi ha in mano, e scende con lo schianto. **Attacco speciale**: si avvicina piano al boss che si carica; con l'anello da premere resta ferma, come deve.
+- Il codice è `DuelBlowViews` (nuovo), i numeri nel gruppo "I colpi del boss" di `DuelFlow`. Con `--old-camera` è tutto come prima.
+- Trovati e corretti: alzando lo sguardo per gli occhi del boss, chi prendeva il colpo finiva dietro le caselle in basso (visto nelle foto, non nelle misure: adesso è un controllo); con Il Padrone, fra due inquadrature basse, la camera passava sotto terra (ora ha un'altezza minima); chi sceglieva mentre la camera stava ancora girando la faceva correre un po' troppo (ora il viaggio dura di più).
+- Prove: `test_duel_boss_attacks -- --only=camera` (nuova, in 24 parti: ogni attacco con 2, 3 e 4 mostri), tutta a posto con L'ultimo domatore; con Il Padrone, Lombrico, Squalo e Sfinge provate solo alcune parti, a posto. Ripassate le altre prove del duello che toccano la camera. In `test_duel_help_scenes`, `test_duel_help` e `test_duel_direction` i limiti sono stati allargati: chiedevano una camera quasi ferma durante i colpi.
+- Aperto: il giudizio di Davide giocando; poi **K4** (ordini, effetti che partono da soli, KO, prova generale).
+
 ## 2026-12-28 — L'élite battuto torna piccolo
 
 - Chiesto da Davide: "quando viene battuto l'elite poi torna allo stadio base", appena battuto, senza farne un momento a parte. La prima versione (il viola che si stacca, una sagoma chiara, il piccolo già coi suoi colori) non gli è piaciuta: "un po' banale, il colore deve essere un altro, lui mica viene sanato torna solo al primo stadio".
@@ -6537,6 +6538,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Tavole rifatte, più `set_1_da_vicino.jpg` (prima e adesso, da vicino). Le tavole 1-4 della prima bozza hanno ancora i materiali lisci: sono superate.
 - Il corpo base da solo (`art/tamer/base/`) è ancora quello liscio approvato: quando entra nel gioco (E5) va dato lo stesso materiale. Aperto: il suo giudizio.
 
+## 2026-12-28 — Duello: camera più calma nei colpi del boss, e la schermata se ne va
+
+- Davide, visto il video di K3: "forse così è troppo, è il caso che forse si muova un po' meno e soprattutto durante gli attacchi non serve che appaia l'hud, facciamolo comparire e sparire con stile". Scelte sue: meno movimento solo negli attacchi del boss (la metà: giro, avvicinamento, sporgersi); la schermata via in tutti gli attacchi, suoi e del boss; restano solo i numeri del danno.
+- Tre stili fatti vedere sullo stesso pezzo di duello (lame, taglio in diagonale, morbido). Ha scelto: "normalmente morbido, quando ci si difende lame che scattano". Il taglio è stato tolto.
+- Quando la schermata torna, le barre calano e la casella di chi è stato colpito trema: prima succedeva durante il colpo. Nel colpo che prende tutti i numeri stanno sulle figure.
+- Corretto guardando i filmati: tornando si rileggeva per un attimo "ATTACCA!".
+- La camera dei colpi del boss è provata anche con un mostro solo (duello da soli, arrivato intanto nel ramo principale).
+- Prove: `test_duel_hud` (momenti rifatti), `test_duel_boss_attacks -- --only=camera` 24 parti su 24 con L'ultimo domatore, una parte sola con Il Padrone, Lombrico, Squalo e Sfinge; allarme, interventi, momenti forti, spazzata, pugni, presa.
+- Aperto: il suo giudizio giocando; **K4** (ordini, effetti che partono da soli, KO) col suo ok. Con gli ordini del domatore la schermata per ora resta.
+
 ## 2026-12-28 — Le 28 reazioni ("Passa alle reazioni")
 
 - **Fatto, nel duello**: ogni reazione ha un effetto suo (tabella in `DESIGN.md`, "Le 28 reazioni nel duello"), con la sua scena sul boss. Prima di confermare un foglietto in alto a sinistra dice quale farai, cosa succede e il prezzo.
@@ -6576,3 +6587,30 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Un set intero ora sta fra 5000 e 6300 triangoli: come quelli di oggi col corpo sotto, meno delle versioni bocciate.
 - Controllato in tutti i movimenti (2088 momenti) per i tre set interi: gambe, braccia e schiena non bucano mai cappotto e sciarpa. Sotto i cappotti chiusi la coscia del corpo base è più magra (`slimmer`), se no cadendo in ginocchio li bucava. Di mescolata ne ho provata una sola (giacca del Palombaro sulle falde del Corvo): un contatto di un istante quando cade a terra, da sistemare in E5. Le altre mescolate le ho solo guardate.
 - Tavole nuove `set_1_*.jpg` e un video coi set che si compongono un pezzo alla volta. Aperto: il suo giudizio; poi E2. Nel gioco non è cambiato niente.
+
+## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
+
+- Rifatta su richiesta di Davide la pagina con tutte le schermate: 47 schermate e 117 foto col gioco di adesso, segnate "Rifatta" o "Nuova" quelle cambiate, con le parti nuove (avvisi, segno sulla mappa, la notte e l'alba, partire da soli). Le sue note restano.
+- Le frasi degli eventi usano l'articolo del luogo ("Assalto dal Cerchio di pietre!", "Batti il guardiano della Torbiera": `after` di `StrongholdData`, da usare per ogni frase nuova che nomina un luogo) e dopo "Premio:" la minuscola. Prove degli eventi, delle zone e della mappa passate.
+- Aperto: nello stile vecchio restano guardaroba e duello, manca la schermata col titolo; Davide deve dire da dove ripartire.
+
+## 2026-12-28 — Bozze del guardaroba
+
+- Davide ha chiesto le bozze. Tre strade in `docs/bozze/interfaccia/24_guardaroba/`, ognuna a set intero e con un pezzo solo: A il filo dei panni al tramonto (la vecchia bozza 11, rifatta), B un campo di grano coi set su pali da spaventapasseri, C smalto. I vestiti sono i modelli veri del gioco; cielo, grano e corda sono disegnati per la bozza (sorgenti usa e getta accanto).
+- Nel gioco non è cambiato niente. Aperto: quale sceglie, poi piano e costruzione.
+
+## 2026-12-28 — Il guardaroba in smalto
+
+- Davide: "B è incredibilmente cinematografico ma credo sia il caso di mettere C". Costruita la C nel gioco: il domatore grande sui raggi del colore del set, quattro lame (tutto, testa, mani, vestito) con scritto da dove viene ogni pezzo, i 13 set in fila sotto. W/S la lama, A/D il set, N a caso, il mouse prova e il clic mette. Dopo cinque secondi fermo fa un giro intero, così si vede la schiena.
+- Scelte di Claude: i colori dei set sono più accesi e diversi fra loro (tabella `SHOWN`); la fila in basso parte sempre dagli abiti della classe.
+- La B resta fra le bozze, da riusare: gli è piaciuta molto.
+- Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
+- Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
+
+## 2026-12-28 — Il menù principale e i caricamenti
+
+- Chiesto da Davide: un menù che raccolga le modalità e la partita, con le schermate di caricamento. Progetto approvato ("La brughiera, procedi"). Fatto: il titolo sul tramonto (Parti, Modalità, Opzioni, Esci), una schermata di caricamento sola per tutti i passaggi, "Torna al titolo" in pausa e a fine partita. L'elenco delle prove (P) non c'è più nella scelta del mostro.
+- La brughiera si legge in sottofondo mentre si guarda il titolo. La preparazione dei disegni (`ShaderWarmup`) adesso avviene sotto la schermata di caricamento. La musica del menù continua da una scena all'altra.
+- Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
+- Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
+- Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.

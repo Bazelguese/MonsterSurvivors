@@ -48,6 +48,8 @@ var missing: String = ""
 ## Le prove: [azione, tasto, cosa apre].
 var trials: Array[PackedStringArray] = []
 var trials_open: bool = false
+## Da qui Esc torna al titolo.
+var has_title: bool = false
 
 
 func is_missing(index: int) -> bool:

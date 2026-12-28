@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 85
+const EXPECTED: int = 83
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
 const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
@@ -64,8 +64,13 @@ func _whole_team() -> void:
 	await _open(false)
 	_check(_step() == FirstState.Step.WHO and _says("Chi viene con te?") and _says("0 di 3") and _page.spots(&"figure") == 8, "si apre sugli otto mostri in fila, con nessuno scelto", _page.told().left(60))
 	_check(_select.stage().monsters_shown() == 8 and _roster.monsters.all(func(one: MonsterData) -> bool: return _says(one.name_at(0))), "ognuno ha il suo nome")
+	# Dove porta davvero lo guarda test_start_scene: qui la scena non deve cambiare.
+	var title: String = _select.title_scene
+	_select.title_scene = ""
+	_select._refresh()
 	await _key(KEY_ESCAPE)
-	_check(_step() == FirstState.Step.WHO and _select._open, "Esc qui non fa niente")
+	_check(_step() == FirstState.Step.WHO and _select._open and not _says("torna al titolo") and title.ends_with("title.tscn"), "senza un titolo Esc qui non fa niente")
+	_select.title_scene = title
 	await _key(KEY_Q)
 	_check(_step() == FirstState.Step.WHO and _refused == 1, "senza nessuno in squadra alle mosse non si va")
 	await _key(KEY_ENTER)
@@ -139,14 +144,9 @@ func _classes() -> void:
 	await _key(KEY_1)
 	_check(_step() == FirstState.Step.WHO and _select._selected() == PackedInt32Array([7]), "1: si torna ai mostri; con due posti chi era fuori è uscito davvero", str(_select._selected()))
 	await _key(KEY_P)
-	_check(_page.spots(&"trial") == 5 and _select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V", "H"], "P apre le prove, coi loro tasti")
-	_check(_apart(), "niente si copre, con le prove aperte", _covered())
-	_select.solo_game_scene = "res://scenes/moor_solo.tscn"
-	_select._refresh()
-	_check(_page.spots(&"trial") == 6 and _says("parti da un mostro solo") and _says("visita l'hub") and _apart(), "con O sono sei, e niente si copre", _covered())
-	_select.solo_game_scene = ""
+	_check(_page.spots(&"trial") == 0 and _select.trials().is_empty() and not _says("le prove"), "le modalità stanno nel titolo: P non apre niente")
 	await _key(KEY_ESCAPE)
-	_check(_page.spots(&"trial") == 0 and _select._selected().size() == 1, "Esc le chiude, e basta")
+	_check(_select._selected().is_empty() and _says("torna al titolo") and _apart(), "Esc lascia l'ultimo, poi porta al titolo", _covered())
 
 
 # --- Si legge tutto ------------------------------------------------------------------------
@@ -474,10 +474,6 @@ func _photos() -> void:
 		var from: String = "uno" if single else "squadra"
 		if single:
 			await _shot("%s_1_chi" % from)
-			await _key(KEY_P)
-			await _hover(_page.spot_of(&"figure", 7).get_center())
-			await _shot("%s_1_prove" % from)
-			await _key(KEY_P)
 			await _key(KEY_2)
 		else:
 			await _key(KEY_X)
@@ -514,7 +510,7 @@ func _shot(title: String) -> void:
 
 func _tour() -> void:
 	await _frames(50)
-	for step: Array in [[KEY_D, 34], [KEY_D, 34], [KEY_D, 34], [KEY_A, 14], [KEY_A, 14], [KEY_7, 46], [KEY_6, 50], [KEY_P, 40], [KEY_P, 14], [KEY_ENTER, 60], [KEY_S, 30], [KEY_Q, 26], [KEY_R, 50], [KEY_ENTER, 66], [KEY_D, 60], [KEY_D, 60],
+	for step: Array in [[KEY_D, 34], [KEY_D, 34], [KEY_D, 34], [KEY_A, 14], [KEY_A, 14], [KEY_7, 46], [KEY_6, 50], [KEY_ENTER, 60], [KEY_S, 30], [KEY_Q, 26], [KEY_R, 50], [KEY_ENTER, 66], [KEY_D, 60], [KEY_D, 60],
 			[KEY_G, 50], [KEY_D, 24], [KEY_D, 24], [KEY_D, 30], [KEY_ENTER, 60], [KEY_A, 60], [KEY_ESCAPE, 40], [KEY_ESCAPE, 46]]:
 		await _key(step[0])
 		await _frames(step[1])
@@ -539,13 +535,11 @@ func _open(single: bool) -> void:
 	_select = SCREEN.instantiate() as SquadSelect
 	if single:
 		var kept: Dictionary = {}
-		for property: String in ["roster", "squad_config", "wardrobe", "boss_duel_scene", "map_view_scene", "canyon_game_scene", "hub_scene"]:
+		for property: String in ["roster", "squad_config", "wardrobe", "title_scene"]:
 			kept[property] = _select.get(property)
 		_select.set_script(SINGLE)
 		for property: String in kept:
 			_select.set(property, kept[property])
-		_select.other_game_scene = "res://scenes/main.tscn"
-		_select.other_game_text = "L'arena da 10 minuti"
 		(_select as ZonesSquadSelect).first_chosen.connect(func(monster: MonsterData, _passive: PassiveData, _moves: Array[TechniqueData], _places: int) -> void: _firsts.append(monster))
 	_select.links_config = LINKS
 	var parts: Array = [null, null, null]

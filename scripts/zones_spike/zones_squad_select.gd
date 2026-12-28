@@ -120,24 +120,23 @@ func on_questions_answered(first: MonsterData, scarf: Texture2D) -> void:
 	_refresh(true)
 
 
-## Da QuestionsScreen (V).
+## Da QuestionsScreen (Esc).
 func on_leave_wanted() -> void:
-	_leave_for(other_game_scene)
+	to_title()
 
 
-# La sciarpa delle domande è solo di questa prova: fuori di qui torna quella della classe.
-func _leave_for(scene: String) -> void:
-	if questions_first and not scene.is_empty():
-		_look.own_scarf = null
-		_change_side(false)
-	super._leave_for(scene)
+func to_title() -> void:
+	super.to_title()
+	if not title_scene.is_empty():
+		leave_trial()
 
 
-func _open_boss_duel() -> void:
-	super._open_boss_duel()
-	if questions_first:
-		_look = _look.copy()
-		_look.own_scarf = null
+## Si esce dalla prova "da soli": la sciarpa delle domande è solo sua (fuori torna quella della classe), e
+## così mostri e classe dell'ultima volta.
+static func leave_trial() -> void:
+	_look = _look.copy()
+	_look.own_scarf = null
+	_change_side(false)
 
 
 # --- Chi manca, e i comandi di prova ---------------------------------------------------------
@@ -165,13 +164,13 @@ func status_text() -> String:
 	return super.status_text() if _may_pick(_looked) else "Questa creatura non è ancora con te."
 
 
-func _own_trials() -> Array[PackedStringArray]:
+func _trials() -> Array[PackedStringArray]:
 	if not questions_first:
 		return []
 	return [PackedStringArray(["start_over", "K", "rifai le domande"]), PackedStringArray(["all_monsters", "U", "solo chi hai" if _sees_all else "tutti i mostri"])]
 
 
-func _do_own_trial(action: String) -> void:
+func _do_trial(action: String) -> void:
 	moved.emit()
 	if action == "start_over":
 		_is_sure = true
