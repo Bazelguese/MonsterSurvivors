@@ -6519,3 +6519,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - PR 209 unita (hub visitabile e dieci bozze di mappe). Prima di farne di nuove Davide vuole vedere brughiera e canyon insieme: "devo ancora decidere se fare mappe singole o unioni di biomi".
 - Fatte tre tavole fuori dal gioco (`docs/bozze/ambienti/unione_*.jpg`), ognuna con la pianta dall'alto e le viste di gioco: due terre affiancate, il canyon che spacca la brughiera, la brughiera con due forre. Confronto e costi nel `LEGGIMI.md` lì accanto.
 - Aperto: la scelta di Davide. Finché non sceglie, nessuna mappa nuova parte.
+
+## 2026-12-28 — La mappa a tre zone e la partenza dall'hub: bozze
+
+- Risposta di Davide: "B e A assieme", una mappa con un canyon e due brughiere; dall'hub parte una strada che non si cammina e si sceglie dove cominciare, "tipo falò di dark souls", in accampamenti sicuri.
+- Fatte due tavole fuori dal gioco (`docs/bozze/ambienti/unione_4_tre_zone.jpg` e `partenza_strada.jpg`). Cosa è deciso e cosa è proposta sta nel `LEGGIMI.md` lì accanto.
+- Aperto: se ha capito bene Claude, e come funzionano gli accampamenti.

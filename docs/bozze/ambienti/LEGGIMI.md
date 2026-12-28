@@ -41,9 +41,19 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 **Parere di Claude:** non una regola per tutte. Mappe singole di norma, perché ognuna resta un posto che si riconosce e che si ha voglia di sbloccare; un'unione solo quando i due ambienti insieme fanno un posto nuovo, come B. Altre coppie che reggerebbero: vulcano e foresta bruciata, costa e grotta, neve e cratere.
 
+## La mappa a tre zone e la partenza dall'hub (2026-12-28)
+
+Risposta di Davide alle tre unioni: *"io ti direi B e A assieme, quindi una mappa con un canyon e due zona brughiera"*. E da come ci si arriva: uscendo dall'hub *"uno scenario chiuso, cioè facciamo magari una strada ma che non viene percorsa fisicamente, una volta che ci si avvia si sceglie la zona dove spawnare (tipo falò di dark souls) e spawni lì, diciamo che sarebbero accampamenti sicuri"*.
+
+- `unione_4_tre_zone.jpg`: la pianta (il canyon è largo quanto una zona intera, non più un corridoio; ogni zona ha tre luoghi e un accampamento) e l'accampamento visto giocando.
+- `partenza_strada.jpg`: la strada fuori dall'hub, con la scelta del falò.
+
+**Deciso da Davide:** una mappa con due brughiere e un canyon; la strada si vede e non si cammina; si sceglie da quale accampamento partire; gli accampamenti sono sicuri.
+**Proposte di Claude, da confermare:** la strada finisce su un ciglio da cui si vedono le tre terre e i loro fuochi, e si sceglie guardandole; la seconda brughiera è più secca della prima, per riconoscerle; i drappi ocra della sciarpa segnano dove si è al sicuro (il rosso resta della terra nemica); posti, nomi e numero dei luoghi.
+
 ## Rifare le tavole
 
     xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --fixed-fps 60 --path . --resolution 1920x1080 --script $PWD/docs/bozze/ambienti/sorgenti/mappe.gd -- <cartella>/ lago,palude
     python3 docs/bozze/ambienti/sorgenti/tavole.py <cartella>
 
-I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`), poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
+I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`) e con `viaggio.gd` (`strada`, `campo`), poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
