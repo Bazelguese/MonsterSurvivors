@@ -245,7 +245,10 @@ func _catalog() -> Array[TechniqueData]:
 	for folder: String in ["air", "body", "corruption", "earth", "fire", "lightning", "metal", "nature", "signatures", "water"]:
 		for file: String in ResourceLoader.list_directory("res://data/moves/" + folder):
 			if file.ends_with(".tres") and not BY_CHANCE.has(file.get_basename()):
-				moves.append(load("res://data/moves/%s/%s" % [folder, file]))
+				var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file])
+				# Hit and Run fa uscire dal campo chi la usa: i controlli dopo non troverebbero più il mostro.
+				if not move.swaps_out:
+					moves.append(move)
 	return moves
 
 
@@ -362,7 +365,7 @@ func _check_every_move() -> void:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check(tried == 88 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check(tried == 95 and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.

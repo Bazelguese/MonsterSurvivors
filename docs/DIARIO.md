@@ -6270,5 +6270,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Regole, tasti, frasi e tempi non sono cambiati. Nella coda il costo ora si legge tenendo Tab (scelta di Claude).
 - Il velo blu del Focus sta sotto le bande nere e i colpiti: prima li velava.
 - Prova nuova: `test_focus_look` (37), con tutte le mosse e le gemme del gioco e squadre da 2 a 4. Aggiornate ai nomi nuovi le prove di lista, coda, mira e colpi legati.
-- Trovato per strada: `test_shader_warmup` era rossa per gli shader del Coro e del Padrone, che nella partita non ci sono: ora lo sa. `test_burst_exit` lanciata intera sbaglia 2 controlli su 53 sulla telecamera del Focus riaperto (un centesimo di schermo), identica anche senza S3; il gruppo da solo passa. Da guardare a parte.
+- Trovato per strada: `test_shader_warmup` era rossa per gli shader del Coro e del Padrone, che nella partita non ci sono: ora lo sa. `test_link_focus` era rossa (30 controlli) da quando c'è Hit and Run, che fa uscire il mostro di cui i controlli dopo hanno bisogno: tolta dal suo elenco, passa tutta (74). `test_burst_exit` lanciata intera sbaglia 2 controlli su 53 sulla telecamera del Focus riaperto (un centesimo di schermo), identica anche senza S3; il gruppo da solo passa. Da guardare a parte.
+- Partite automatiche intere coi menu e il duello, in arena e nel canyon il gruppo della mira: senza errori.
 - Aperto: il giudizio di Davide, poi S4 (carte e mossa da imparare). Fps sul suo PC mai misurati con lo smalto.
