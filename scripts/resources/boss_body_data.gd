@@ -12,6 +12,8 @@ extends Resource
 @export var height: float = 6.4
 ## Intero, senza sfondo.
 @export var portrait: Texture2D
+## Dove sta la testa nel ritratto (in parti: 0-1): la conferma della tana fa vedere solo quella.
+@export var portrait_head: Rect2 = Rect2(0.35, 0.0, 0.3, 0.3)
 ## Quanto si schiaccia, si piega e viene spinto rispetto a uno sprite (0 = mai).
 @export_range(0.0, 1.0, 0.05) var give: float = 0.35
 ## Un colpo nuovo lo piega di nuovo solo se dall'ultimo sono passati tanti secondi.

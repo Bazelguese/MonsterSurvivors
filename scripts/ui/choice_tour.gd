@@ -355,16 +355,20 @@ func _see_lair() -> void:
 	await _wait(0.4)
 	await _stand(($Main/ZonesWar as ZonesWar).config.lair)
 	await _key(KEY_E)
-	await _wait(_calm * 1.8)
 	_check("E nella tana chiede conferma", screen.is_open())
+	for n: int in 60:
+		if screen.is_ready_to_pick():
+			break
+		await _wait(0.1)
+	await _wait(_calm * 0.6)
 	_check("la tana: tutto si legge", _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
 	await _shoot("tana_entra")
 	await _key(KEY_D)
 	await _wait(_calm * 1.6)
 	await _shoot("tana_non_ancora")
 	await _key(KEY_ENTER)
-	await _wait(0.8)
-	_check("non ancora: si torna a giocare", not screen.is_open())
+	await _wait(1.0)
+	_check("non ancora: si torna a giocare", not screen.is_open() and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0)
 
 
 func _place_of(k: int) -> StrongholdData:

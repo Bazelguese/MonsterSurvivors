@@ -6859,3 +6859,14 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Corretta la prova delle scelte nella partita vera (`test_choice_tour`): i mostri salgono di livello da soli mentre gira, e la loro evoluzione teneva fermo il tasto E; la prova la dava per un errore. Otto giri di fila a posto. In uno dei giri prima dell'ultima correzione il gioco era rimasto fermo dopo il premio "Mosse" senza che si capisse perché: non è più ricapitato, e adesso, se succede, la prova scrive chi lo tiene fermo.
 
 - 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
+
+## 2026-12-28 — La conferma della tana sulla soglia vera (fatta, da giudicare)
+
+- Davide ha approvato la bozza ("Sì, costruiscila"): nella brughiera, nella prova da soli e nella notte nel Bosco, premuto E davanti alla tana si guarda la soglia vera. Premendo un tasto le scritte compaiono subito, un altro sceglie.
+- Il giro attorno al domatore va dall'altra parte rispetto alla bozza: così la telecamera non passa in mezzo ai mostri. I quattro mostri si vedono tutti, fra lui e l'orda. Dall'alto la nebbia comincia più lontano.
+- Col Seme testardo la telecamera corre fino alla sciarpa piantata nella terra e le gira attorno: dietro, piccolo contro la luna, resta il domatore. Scelto il segno, si butta addosso alla sciarpa.
+- "Non ancora" rimette tutto dov'era, a schermo nero; l'orda non si è mai mossa davvero. Chi era in sella scende, e resta a piedi.
+- Nuova prova `test_lair_threshold` (34 controlli), passata nelle tre tane della brughiera e nelle due del Bosco, con due, tre e quattro mostri: telecamera mai dentro i massi, sotto terra o addosso a qualcuno, e niente fuori posto al ritorno.
+- Corretta anche la prova del viaggio dalla tana al duello (`test_zones_checks -- --only=trip`): si era rotta con "Chi ti segue?", perché premeva i tasti prima che le scritte entrassero.
+- Aperto: il giudizio di Davide; gli fps sul suo PC; suoni (vento, fruscio del giro, buio) scelti da Claude fra quelli che ci sono, da ascoltare.
+

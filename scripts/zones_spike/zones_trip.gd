@@ -42,8 +42,11 @@ func _go() -> void:
 	tamer.position_changed.emit(tamer.global_position)
 	await _frames(5)
 	await _key(KEY_E)
-	await _frames(40)
+	# Prima si guarda la soglia; poi ci si butta dentro.
+	var screen: ZonesLairScreen = game.get_node("ZonesLairScreen")
+	await _until(func() -> bool: return screen.is_ready_to_pick())
 	await _key(KEY_1)
+	await _until(func() -> bool: return not (game.get_node("ZonesThreshold") as ZonesThreshold).is_playing())
 	var giant: ZonesGiant = game.get_node("ZonesGiant")
 	# La scena in cui esce si salta con Invio.
 	await _frames(60)
@@ -138,8 +141,11 @@ func _take_offers() -> void:
 	# Lo Stratega ne prende uno in più.
 	for place: int in (3 if _option("--class=", "") == "0" else 2):
 		for code: Key in OFFER_KEYS:
-			await _frames(OFFER_PAUSE)
+			# Prima si guarda il posto: si sceglie quando ci sono le scritte.
+			var screen: ZonesOfferScreen = get_tree().current_scene.get_node("ZonesOfferScreen")
+			await _until(func() -> bool: return screen.is_ready_to_pick())
 			await _key(code)
+			await _frames(OFFER_PAUSE)
 	await _frames(5)
 
 

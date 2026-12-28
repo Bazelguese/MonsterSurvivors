@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="ZonesThresholdConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zones_threshold_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_shot.gd" id="shot"]
+[ext_resource type="Resource" path="res://data/sounds/lair_wind.tres" id="wind"]
+[ext_resource type="Resource" path="res://data/sounds/lake_swish.tres" id="turn"]
+[ext_resource type="Resource" path="res://data/sounds/lair_dark.tres" id="plunge"]
+
+[sub_resource type="Resource" id="descent"]
+script = ExtResource("shot")
+resource_name = "dall'alto, dov'è il gioco"
+seconds = 3.2
+look_from = Vector3(0, 0.5, 25)
+tilt = Vector2(46, 46)
+heading = Vector2(180, 180)
+distance = Vector2(21, 21)
+lens = 45.0
+mist = Vector4(22, 0.035, 0.5, 0.6)
+
+[sub_resource type="Resource" id="enter"]
+script = ExtResource("shot")
+resource_name = "alle sue spalle: l'orda che aspetta"
+look_from = Vector3(1.45, 1.22, 20.8)
+look_to = Vector3(1.45, 1.22, 20.2)
+tilt = Vector2(1, 0)
+heading = Vector2(182, 183)
+distance = Vector2(8.6, 8.2)
+lens = 39.0
+moon_behind = Vector3(-4, 17, 120)
+moon_size = 0.2
+mist = Vector4(11, 0.035, 0.8, 0.36)
+rim = 0.9
+key_way = Vector3(-0.1, 0.45, 1)
+key_color = Color(0.72, 0.76, 0.74, 1)
+key_power = 0.35
+tamer_to = Vector2(0, 25)
+tamer_move = &"guard"
+tamer_look_spot = Vector3(0, 0.8, 0)
+monsters = PackedVector2Array(4.8, 20.4, 3.3, 22.7, 3.1, 19.4, 5.9, 18.8)
+crowd_hole = 5.0
+crowd_lane = 2.0
+has_scarf = true
+skip_shown = false
+
+[sub_resource type="Resource" id="wait"]
+script = ExtResource("shot")
+resource_name = "di fronte: la brughiera e la luna"
+look_from = Vector3(-1.2, 1.12, 24.8)
+look_to = Vector3(-1.1, 1.14, 24.8)
+tilt = Vector2(-2, -3)
+heading = Vector2(-4, 4)
+distance = Vector2(5.8, 5.4)
+lens = 39.0
+
+[sub_resource type="Resource" id="mark"]
+script = ExtResource("shot")
+resource_name = "la sciarpa nella terra"
+look_from = Vector3(0.9, 0.62, 0)
+look_to = Vector3(0.9, 0.62, 0)
+tilt = Vector2(1, 1)
+heading = Vector2(2, 0)
+distance = Vector2(3.6, 3.4)
+lens = 44.0
+mist = Vector4(9, 0.05, 0.8, 0.32)
+
+[sub_resource type="Resource" id="plunge"]
+script = ExtResource("shot")
+resource_name = "dentro"
+seconds = 1.6
+haste = 2.6
+look_to = Vector3(1, 0.9, 6)
+tilt = Vector2(0, 2)
+heading = Vector2(180, 180)
+distance = Vector2(4, 4)
+lens = 40.0
+
+[sub_resource type="Resource" id="mark_plunge"]
+script = ExtResource("shot")
+resource_name = "addosso alla sciarpa"
+seconds = 1.1
+haste = 2.2
+look_to = Vector3(0, 0.35, 0)
+tilt = Vector2(4, 4)
+heading = Vector2(0, 0)
+distance = Vector2(0.9, 0.9)
+lens = 44.0
+
+[resource]
+script = ExtResource("config")
+descent = SubResource("descent")
+enter = SubResource("enter")
+wait = SubResource("wait")
+mark = SubResource("mark")
+plunge = SubResource("plunge")
+mark_plunge = SubResource("mark_plunge")
+mark_words_after = 2.6
+turn_smooth = 0.5
+mark_smooth = 0.95
+wind_sound = ExtResource("wind")
+turn_sound = ExtResource("turn")
+plunge_sound = ExtResource("plunge")
