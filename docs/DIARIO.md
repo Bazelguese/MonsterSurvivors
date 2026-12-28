@@ -6028,3 +6028,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Linee in bozza: Davide tiene sia il chitone sia la vespa per il Metallo (più linee a un elemento vanno bene); le tre teste della planaria sono volute (l'occhio diventa il corpo principale). La linea d'Aria non è ancora arrivata su GitHub.
 - Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
 - Bozze 40-44: Davide dice che vanno bene così, non si rifanno.
+
+## 2026-12-28 — La collezione: i mostri presi restano (Q3, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: ogni linea presa col patto si salva subito e resta, anche perdendo o chiudendo il gioco. Le domande sul lago si fanno una volta sola. Chi manca è una sagoma nera di cui si sa solo l'elemento.
+- La creatura vicina alla partenza è una che manca, finché ce n'è una che non resiste ai colpi del primo mostro.
+- Misurato con la partita automatica, un mostro solo: le 17 coppie che prima non capitavano finiscono tutte, da 7 a 73 secondi; le più lente sono Gocciolo contro Demonasso (72-73) e Germolo contro Voltino (62).
+- Trovato dalla rilettura e corretto: con "Riparti" (R) la creatura vicina poteva essere una che si aveva già; aprire la prova cambiava il mostro in memoria nella partita di sempre; chi era nuovo tornava in luce ogni volta.
+- Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
+- Giudizio di Davide: "Sì", gli viene voglia di ricominciare col mostro nuovo. PR 179 unita.
+- Aperto: la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.

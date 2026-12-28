@@ -16,6 +16,12 @@ var pointed: int = -1
 var team: PackedInt32Array = PackedInt32Array()
 var places: int = 0
 var left_out: PackedInt32Array = PackedInt32Array()
+## Chi non c'è ancora nella collezione (vuoto = si hanno tutti): di lui si sa solo l'elemento. E l'ultimo
+## preso, con cui non si è ancora partiti (-1 = nessuno).
+var missing_lines: PackedInt32Array = PackedInt32Array()
+var newest: int = -1
+## Una domanda a cui rispondere sì o no prima di tutto il resto ("" = niente).
+var sure: String = ""
 ## Cosa rompe sulla mappa ("" = niente).
 var note: String = ""
 
@@ -42,6 +48,10 @@ var missing: String = ""
 ## Le prove: [azione, tasto, cosa apre].
 var trials: Array[PackedStringArray] = []
 var trials_open: bool = false
+
+
+func is_missing(index: int) -> bool:
+	return missing_lines.has(index)
 
 
 func monster() -> MonsterData:

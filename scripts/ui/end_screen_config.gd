@@ -59,6 +59,9 @@ extends Resource
 @export var sentence_size: int = 0
 ## Fin dove si stringe pur di stare su una riga (o di non lasciarne una con una parola sola).
 @export var sentence_least: int = 0
+## La riga dei mostri che restano nella collezione, sotto la frase: di quanto più in basso.
+@export var kept_line: float = 0.0
+@export var kept_size: int = 0
 @export var numbers_y: float = 0.0
 @export var number_line: float = 0.0
 @export var number_size: int = 0
