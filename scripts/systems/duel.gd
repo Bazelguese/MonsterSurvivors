@@ -47,7 +47,7 @@ enum Ring { LAST_STAND, SPECIAL }
 ## INTERVENING: il boss ha annunciato l'attacco e aspetta chi interviene.
 ## LAST_STAND: il colpo mortale è fermo sul domatore, l'anello si stringe.
 ## ORDERING: come CHOOSING, ma è scelto il domatore e le voci sono gli ordini.
-enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING, INTERVENING, LAST_STAND, ORDERING }
+enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, STARTING, WAITING, INTERVENING, LAST_STAND, ORDERING, COVERING }
 ## Lo stato di un colpo del boss: PENDING = si può ancora giocare; SPENT = il
 ## giocatore ha premuto fuori tempo, all'impatto fa danno; DONE = concluso.
 enum _Hit { PENDING, SPENT, DONE }
@@ -55,6 +55,8 @@ enum _Hit { PENDING, SPENT, DONE }
 ## La nota di una mossa che riposa (l'interfaccia la riconosce).
 ## Nel mirino ci sono tutti: il prossimo attacco è una spazzata, o pugni a caso.
 const THREAT_ALL: int = 100
+## Non si sa: il prossimo attacco arriva al buio.
+const THREAT_UNKNOWN: int = 101
 const REST_NOTE: String = "riposa: torna al prossimo giro"
 const BASE_ATTACK_NAME: String = "Attacco base"
 ## A chi serve una voce (choice_aims_offered), se non è un bersaglio solo.
@@ -148,8 +150,15 @@ signal boss_shaken(notches: int)
 ## null); quando succede qualcosa; un mostro colpito dall'attacco che prende tutti.
 signal boss_rule_changed(notes: PackedStringArray, element: TypeData)
 signal boss_rule_worked(event: int, text: String, element: TypeData)
-## Subito prima, se riguarda un mostro: chi sta per copiare, o con chi ce l'ha.
-signal boss_rule_eyed(fighter: int)
+## Il buio: prima che si spenga la luna guarda ognuno di loro (0 = domatore, i+1 = mostro i), seconds.x
+## secondi a testa e seconds.y chi sta per colpire: è l'unico indizio, e la schermata non deve scrivere chi è.
+signal gaze_told(over: PackedInt32Array, prey: int, seconds: Vector2)
+## È buio: il boss ha puntato qualcuno, e finché si sceglie non si sa chi. Arriva al posto di
+## boss_target_changed, che viene quando la luce torna (false): allora guess dice se chi si è coperto era
+## quello giusto (1), un altro (0), o se non si è coperto nessuno (-1).
+signal darkness_changed(on: bool, guess: int)
+## La seconda scelta al buio: con la mossa choice di fighter, chi si copre? La risposta arriva da on_action_chosen.
+signal covers_offered(fighter: int, choice: int, rows: Array[DuelInterventions.Row])
 signal fighter_swept(fighter: int, damage: int)
 ## Lo stesso colpo parte anche verso questi mostri, e arriva fra seconds secondi.
 signal sweep_launched(fighters: PackedInt32Array, seconds: float)
@@ -276,8 +285,6 @@ signal order_active_changed(text: String)
 ## Per ogni voce che sta per essere offerta (arriva prima di choices_offered):
 ## cosa le dà l'ordine attivo ("" = niente).
 signal choice_boosts_offered(texts: PackedStringArray)
-## Per ogni voce, cosa farà il boss se è l'ultima del giro (la sua regola; "" = niente di suo).
-signal choice_echoes_offered(texts: PackedStringArray)
 ## Prima di choices_offered: per ogni voce lo stato comune che lascia (chi
 ## prepara) o che vuole (chi chiude); null = nessuno.
 signal choice_openings_offered(openings: Array[DuelOpeningData])
@@ -340,7 +347,7 @@ signal trap_told(text: String)
 ## intervento, o la sua parte del colpo).
 signal fighter_paid(fighter: int, damage: int)
 ## Chi riceverà il primo attacco del prossimo turno del boss (0 = domatore, i+1
-## = mostro i, -1 = nessuno: il boss non attaccherà, THREAT_ALL = tutti rischiano).
+## = mostro i, -1 = nessuno: il boss non attaccherà, THREAT_ALL = tutti rischiano, THREAT_UNKNOWN = non si sa).
 signal threat_changed(target: int)
 ## L'attacco speciale arriva in questo giro (true), o non più: è passato, o il
 ## boss l'ha perso andando a terra.
@@ -546,6 +553,9 @@ var _action_back: bool = false
 ## In questo turno ha già agito uno che poi è uscito.
 var _acted_and_left: bool = false
 var _helper: int = -1
+## Al buio: la mossa scelta, e le voci di chi si può coprire.
+var _cover_choice: int = 0
+var _cover_rows: Array[DuelInterventions.Row] = []
 var _attack_index: int = 0
 var _taunter: int = -1
 var _threat: int = -2
@@ -867,6 +877,9 @@ func on_action_chosen(choice: int) -> void:
 	if _state == _State.INTERVENING:
 		_choose_intervention(choice)
 		return
+	if _state == _State.COVERING:
+		_choose_cover(choice)
+		return
 	if _state == _State.ORDERING:
 		_choose_order(choice)
 		return
@@ -1081,7 +1094,6 @@ func _next_in_action() -> void:
 		return
 	if _actor < _acted.size():
 		_class.action_done(_actor)
-		_rule.action_done(_actor, _choice)
 		_acted[_actor] = 1
 		if _action_back:
 			_action_back = false
@@ -1615,7 +1627,6 @@ func _offer() -> void:
 	var closes: PackedByteArray = PackedByteArray()
 	var aims: PackedInt32Array = PackedInt32Array()
 	var boosts: PackedStringArray = PackedStringArray()
-	var echoes: PackedStringArray = PackedStringArray()
 	var cards: Array[PackedStringArray] = []
 	var openings: Array[DuelOpeningData] = []
 	for choice: int in _choice_count(_actor):
@@ -1647,7 +1658,6 @@ func _offer() -> void:
 			if not _is_dig(fighter, choice):
 				texts.append(_riddles.boost_text(_actor, choice, data, element, reaction != null or other != null))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
-		echoes.append(_rule.echo_text(fighter, choice))
 		aims.append(_aim_of(fighter, choice))
 		openings.append(data.opening if data != null and config.preparations else null)
 		closes.append(1 if usable and cast != null and cast.closes else 0)
@@ -1656,7 +1666,6 @@ func _offer() -> void:
 	choice_aims_offered.emit(aims)
 	choice_marks_offered.emit(roles, closes)
 	choice_boosts_offered.emit(boosts)
-	choice_echoes_offered.emit(echoes)
 	choice_reactions_offered.emit(cards)
 	choice_openings_offered.emit(openings)
 	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions, notes)
@@ -2115,7 +2124,7 @@ func _spring_traps(delays: PackedFloat32Array) -> void:
 	_wait_scene(_announce_attack.bind(delays))
 
 
-# La sua regola può volere un momento prima: guarda chi sta per copiare, o con chi ce l'ha.
+# La sua regola può volere un momento prima: guarda tutti, e si spegne la luna.
 func _announce_attack(delays: PackedFloat32Array) -> void:
 	if not _special_now and _rule.announce():
 		_wait_scene(_prepare_attack.bind(delays))
@@ -2133,16 +2142,26 @@ func _prepare_attack(delays: PackedFloat32Array) -> void:
 	else:
 		_attack_cursor += 1
 	_reactions.attack_begins(_special_now, delays.size())
-	_target = _choose_target()
-	_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
+	var hidden: bool = _rule.prey != DuelBossRule.NOBODY and not _special_now
+	if hidden:
+		_target = _rule.prey - 1
+		_taunt_now = null
+		_taunter = -1
+		_blows.hide(_rule.prey, delays.size())
+	else:
+		_target = _choose_target()
+		_target = _blows.aim(_attack, _target, _taunter >= 0 or _moves.is_hooked() or (_attack_index == 0 and _target >= 0 and _target == _passives.provoker()), delays.size())
 	_passives.attack_begins()
 	_spared = false
 	_ring_missed = false
 	_ring_open = false
 	_landed = false
-	boss_target_changed.emit(_target)
+	if hidden:
+		darkness_changed.emit(true, -1)
+	else:
+		boss_target_changed.emit(_target)
 	_rule.attack_begins(_special_now)
-	if _blows.spread != DuelBlows.Spread.ONE:
+	if not _blows.spread in [DuelBlows.Spread.ONE, DuelBlows.Spread.HIDDEN]:
 		blows_told.emit(_blows.spread, _blows.drawn)
 	# Confuso (V10): metà dei colpi di questo attacco, arrotondata per eccesso
 	# (il primo, il terzo...), colpisce lui: anche un attacco da un colpo solo.
@@ -2585,20 +2604,46 @@ func _choose_intervention(choice: int) -> void:
 		_commit_help(DuelInterventions.Plan.new())
 		return
 	var plan: DuelInterventions.Plan = _help.plan_of(_helper, choice)
-	if _help.blocked(plan).is_empty():
-		_commit_help(plan)
+	if not _help.blocked(plan).is_empty():
+		return
+	if _blows.spread == DuelBlows.Spread.HIDDEN and _help.needs_cover(plan):
+		_state = _State.COVERING
+		_cover_choice = choice
+		_cover_rows = _help.covers(_helper, choice)
+		covers_offered.emit(_helper, choice, _cover_rows)
+		return
+	_commit_help(plan)
 
 
-func _commit_help(plan: DuelInterventions.Plan) -> void:
+# Al buio: chi si copre, o indietro.
+func _choose_cover(index: int) -> void:
+	if index < 0 or index >= _cover_rows.size():
+		return
+	var who: int = _cover_rows[index].cover
+	if who == DuelInterventions.Row.GO_BACK:
+		_state = _State.INTERVENING
+		_offer_help()
+		return
+	_help.aimed = who
+	# Coi numeri di chi si copre: sul domatore qualcuno vale diverso.
+	_commit_help(_help.plan_of(_helper, _cover_choice), int(_blows.is_guessed()))
+
+
+# guess = al buio, se chi si copre è quello giusto (-1 = non si copre nessuno).
+func _commit_help(plan: DuelInterventions.Plan, guess: int = -1) -> void:
 	_state = _State.WAITING
 	_helper = -1
+	var hidden: bool = _blows.spread == DuelBlows.Spread.HIDDEN
+	if hidden:
+		darkness_changed.emit(false, guess)
+		boss_target_changed.emit(_target)
 	if plan.fighter >= 0:
 		_relics.intervened()
 	_help.commit(plan)
 	_emit_interveners()
-	intervention_confirmed.emit(plan.fighter, plan.choice, plan.data.style if plan.data != null else -1, plan.element, _target + 1)
+	intervention_confirmed.emit(plan.fighter, plan.choice, plan.data.style if plan.data != null else -1, plan.element, _help.aimed)
 	# Chi si mette in mezzo prende i colpi al posto del bersaglio.
-	var who: int = _help.hit_by(plan)
+	var who: int = _blows.victims(0, _help.hit_by(plan))[-1] if hidden else _help.hit_by(plan)
 	if who != _target + 1:
 		_target = who - 1
 		hits_moved.emit(who)
@@ -3100,9 +3145,22 @@ func _emit_threat() -> void:
 		var next: BossAttackData = _rule.coming(_attack_cursor)
 		if not _special_warned and (target <= 0 or target != _reactions.rooted() + 1) and DuelBlows.spread_of(boss, next) != DuelBlows.Spread.ONE:
 			target = THREAT_ALL
+		if not _special_warned and _rule.darkens():
+			target = THREAT_UNKNOWN
 	if target != _threat:
 		_threat = target
 		threat_changed.emit(target)
+
+
+# Chi si tira addosso il prossimo attacco: provoca, lo tiene d'occhio (Radici), è all'amo (-1 = nessuno).
+func _lure() -> int:
+	if _moves.taunt_by >= 0 and _targetable(_moves.taunt_by):
+		return _moves.taunt_by
+	if _reactions.rooted() >= 0:
+		return _reactions.rooted()
+	if _passives.provoker() >= 0 and (not _help.is_boss_turn() or _attack_index == 0):
+		return _passives.provoker()
+	return _moves.hooked_by if _moves.is_hooked() and _targetable(_moves.hooked_by) else -1
 
 
 # Chi colpisce (-1 = il domatore), con gli interventi: chi provoca, chi lo tiene
@@ -3110,6 +3168,7 @@ func _emit_threat() -> void:
 # primo del turno su chi gli ha fatto più danno, gli altri su chi sta peggio.
 # only_look: senza consumare niente (per "nel mirino").
 func _next_target(only_look: bool) -> int:
+	# Le stesse precedenze di _lure.
 	if _moves.taunt_by >= 0:
 		var taunter: int = _moves.taunt_by
 		if not only_look:
@@ -3125,8 +3184,6 @@ func _next_target(only_look: bool) -> int:
 		return _passives.provoker()
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
 		return _moves.hooked_by
-	if _rule.grudge() >= 0:
-		return _passives.steps_in(_rule.grudge(), only_look)
 	var every: int = config.tamer_target_every
 	var on_tamer: bool = every > 0 and _boss_attack_count % every == every - 1
 	if not only_look:

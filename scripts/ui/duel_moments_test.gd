@@ -690,21 +690,29 @@ func _play_whole(count: int, hurried: bool) -> void:
 	dice.seed = count * 10 + int(hurried)
 	await _open(count, false, func() -> void: _duel.boss.max_hp = 1100)
 	_duel.on_hurry_changed(hurried)
+	var split_long: float = _stage.get("_boss").model().split_seconds()
 	var left: Dictionary = {}
 	var stuck: int = 0
 	var longest: float = 0.0
 	var busy: float = 0.0
+	# A metà vita chi cambia corpo si strappa la faccia, una volta sola: è la scena da guardare, col suo limite.
+	var change: float = 0.0
+	var rages: int = 0
 	var from: float = _clock
 	var heard: int = 0
 	while _count("duel_ended") == 0 and _clock - from < 240.0:
 		# Il finale di un corpo è più lungo: lo guarda la prova della vittoria.
 		if _duel._scene_busy and _count("duel_ending") == 0:
 			busy += get_process_delta_time()
-			longest = maxf(longest, busy)
+			if _count("boss_enraged") > rages:
+				change = maxf(change, busy)
+			else:
+				longest = maxf(longest, busy)
 			if _duel._scene_left < CONFIG_DUEL.scene_grace_seconds * 0.5:
 				stuck += 1
 		else:
 			busy = 0.0
+			rages = _count("boss_enraged")
 		if _duel._state == DuelSystem._State.CHOOSING and _count("choices_offered") > heard:
 			heard = _count("choices_offered")
 			if _duel._charge >= _duel._charge_max():
@@ -730,6 +738,9 @@ func _play_whole(count: int, hurried: bool) -> void:
 	_check("%s: finisce" % title, _count("duel_ended") == 1, "stato %s, %.0f s, %d azioni, %d attacchi" % [DuelSystem._State.keys()[_duel._state], _clock - from, _count("action_confirmed"), _count("boss_attack_started")])
 	_check("%s: nessuna scena bloccata" % title, stuck == 0, "%d fotogrammi oltre il massimo" % stuck)
 	_check("%s: nessuna attesa oltre 4 secondi e mezzo" % title, longest <= 4.5, "%.2f" % longest)
+	# Il corpo che cambia, e quello che c'è attorno: la mossa che lo ha portato lì, la caduta a terra insieme.
+	var most: float = maxf(4.5, split_long + 4.0)
+	_check("%s: la scena di metà vita non dura oltre il corpo che cambia più 4 secondi" % title, change <= most, "%.2f su %.2f" % [change, most])
 	await _pause(1.0)
 	_check("%s: alla fine tutti al loro posto" % title, _settled(), _who_is_out())
 

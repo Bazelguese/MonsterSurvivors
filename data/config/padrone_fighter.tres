@@ -15,7 +15,7 @@ rim_strength = 2.0
 rim_from = 0.35
 eye_boost = Vector3(1.6, 1, 1)
 menace_reach = 0.62
-looping = Array[StringName]([&"idle", &"run", &"loom", &"downed", &"stuck", &"stuckL", &"walk"])
+looping = Array[StringName]([&"idle", &"run", &"loom", &"downed", &"stuck", &"stuckL", &"walk", &"asleep"])
 blend_seconds = 0.2
 blends = Dictionary[StringName, float]({
 &"downed": 0.1,
@@ -28,6 +28,7 @@ blends = Dictionary[StringName, float]({
 &"walk": 0.3
 })
 strike_at = Dictionary[StringName, float]({
+&"again": 0.4333,
 &"cast": 1.0667,
 &"die": 7.1,
 &"fall": 1.0,
@@ -51,6 +52,7 @@ loaded_at = Dictionary[String, float]({
 "sweep": 0.42
 })
 strike_hand = Dictionary[StringName, String]({
+&"again": "cage",
 &"cast": "cage",
 &"poundL": "FL",
 &"poundR": "FR",
@@ -60,6 +62,8 @@ strike_hand = Dictionary[StringName, String]({
 &"snapB": "FL",
 &"snapL": "FL",
 &"snapR": "FR",
+&"stuck": "FR",
+&"stuckL": "FL",
 &"sweepL": "FL",
 &"sweepR": "FR"
 })

@@ -27,6 +27,8 @@ var _aimed: int = NOBODY
 ## Chi prende i colpi: il bersaglio, o chi si è messo in mezzo con una mossa di
 ## prima (Grapple) mentre adesso interviene un altro.
 var _taker: int = NOBODY
+## Al buio si è coperto quello sbagliato: chi prende i colpi davvero (NOBODY = si è coperto giusto).
+var _missed: int = NOBODY
 ## Chi ha lasciato il suo posto per mettersi in mezzo o andare incontro al boss.
 var _away: Array[int] = []
 ## Fino a quando dura l'ultimo disegno della mossa (nell'orologio della scena).
@@ -52,7 +54,8 @@ func rest() -> void:
 
 ## Scelto l'intervento: chi aiuta si carica, da vicino; poi la camera va dove si
 ## vedranno i colpi, e lui parte. aimed = il bersaglio del boss.
-func begin(fighter: int, choice: int, color: Color, aimed: int) -> void:
+## hit = chi prenderà i colpi: un altro, se al buio si è coperto quello sbagliato.
+func begin(fighter: int, choice: int, color: Color, aimed: int, hit: int, there: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var duel: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
 	_helper = fighter
@@ -61,15 +64,22 @@ func begin(fighter: int, choice: int, color: Color, aimed: int) -> void:
 	_color = color
 	_aimed = aimed
 	_taker = aimed
+	_missed = hit if hit != aimed else NOBODY
 	_drawn_until = 0.0
 	_striking = false
 	var figure: DuelFigure = stage.figure_of(fighter)
-	if config.flow != null:
+	if there:
+		# Il boss è già addosso a qualcuno: si va dritti dove colpirà.
+		stage.look(stage.blow_view(_seen_from()), config.help_charge + config.help_move, _seen_from(), fighter)
+	elif config.flow != null:
 		# Se il bersaglio è lontano la camera parte un po' prima di chi aiuta, per non correre.
-		var near: DuelShot = stage.shot_on(config.confirm_shot, fighter)
+		var near: DuelShot = stage.with_face(stage.shot_on(config.confirm_shot, fighter), true)
 		var ends: float = config.help_charge + config.help_move
-		var leaves: float = clampf(ends - config.flow.seconds_for(near, stage.blow_view(aimed)), config.help_charge * 0.4, config.help_charge)
-		stage.travel([near, stage.blow_view(aimed)], PackedFloat32Array([leaves, ends]), aimed, fighter)
+		var needs: float = config.flow.seconds_for(near, stage.blow_view(_seen_from()))
+		var leaves: float = clampf(ends - needs, clampf(config.flow.seconds_for(stage.camera().place(), near), config.help_charge * 0.4, config.help_charge), config.help_charge)
+		# E se non basta (un boss che si guarda più da lontano) finisce di arrivare un po' dopo.
+		ends = clampf(leaves + needs, ends, ends + config.flow.settle)
+		stage.travel([near, stage.blow_view(_seen_from())], PackedFloat32Array([leaves, ends]), _seen_from(), fighter)
 		stage.camera().steer(-1.0)
 	else:
 		stage.look(stage.shot_on(config.confirm_shot, fighter), config.help_charge * 0.8, fighter)
@@ -83,6 +93,7 @@ func begin(fighter: int, choice: int, color: Color, aimed: int) -> void:
 ## Si incassa: nessuna scena.
 func nobody() -> void:
 	_helper = NOBODY
+	_missed = NOBODY
 	_striking = false
 
 
@@ -113,7 +124,7 @@ func _go() -> void:
 	var figure: DuelFigure = stage.figure_of(_helper)
 	if _taker == _aimed or _taker == _helper:
 		# Chi resta al suo posto si fa da parte se copre qualcuno.
-		stage.show_blow(_aimed, _helper if _data.takes() or _runs() else DuelStage.EVERYONE, config.help_move)
+		stage.show_blow(_seen_from(), _helper if _data.takes() or _runs() else DuelStage.EVERYONE, config.help_move)
 	if _data.takes():
 		# Se il colpo prende tutti non c'è davanti a chi mettersi: si pianta dov'è, un passo avanti.
 		_step_in(_helper, _helper if stage.takes_everyone() else _aimed)
@@ -159,6 +170,16 @@ func _runs() -> bool:
 	return _helper != NOBODY and _data.style == Style.ASSISTS and stage.numbers().act_of(_move) in [DuelMoveData.Act.ASSAULT, DuelMoveData.Act.LEAP]
 
 
+## Vero se i colpi passano da un'altra parte: si è coperto quello sbagliato.
+func misses() -> bool:
+	return _missed != NOBODY
+
+
+# Su chi si guardano i colpi: chi li prende davvero.
+func _seen_from() -> int:
+	return _missed if misses() else _aimed
+
+
 # --- I colpi ---
 
 ## Il boss attacca: seconds = quanto manca all'ultimo colpo, wait = quanto si aspetta prima di muoversi
@@ -171,6 +192,9 @@ func attack_starts(seconds: float, wait: float = 0.0) -> void:
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)
+	if misses() and _draws_near():
+		# Il muro si alza davanti a chi non c'entra.
+		_draw_when(seconds, guard_point(_taker) if _data.style == Style.DEFENDS else stage.place_of(_taker))
 	match _data.style:
 		Style.ASSISTS:
 			if _runs():
@@ -200,7 +224,7 @@ func _wear_others(wait: float) -> void:
 ## Il colpo del boss arriva intero addosso a qualcuno: nessuno lo devia, lo incrocia o
 ## ci mette un muro, e la mossa di chi aiuta non si disegna lì.
 func lands_whole() -> bool:
-	return _helper == NOBODY or _data.style == Style.RESCUES or (_data.takes() and _taker == _helper and _data.scene != DuelIntervention.Scene.ON_TARGET)
+	return _helper == NOBODY or misses() or _data.style == Style.RESCUES or (_data.takes() and _taker == _helper and _data.scene != DuelIntervention.Scene.ON_TARGET)
 
 
 ## Dove va a finire un colpo del boss diretto a target: su chi si è messo in mezzo, contro il muro,
@@ -223,8 +247,8 @@ func stops_blow() -> bool:
 	return not lands_whole() and _data.style != Style.DEFLECTS
 
 
-## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce.
-func hit_flies(bolt: int, seconds: float) -> void:
+## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce, hit il suo numero.
+func hit_flies(bolt: int, seconds: float, hit: int = 0) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:
 		return
 	if stage.takes_everyone() and _data.style != Style.ASSISTS:
@@ -255,6 +279,11 @@ func hit_flies(bolt: int, seconds: float) -> void:
 		# Si incontrano dove arriva la mano, quando arriva.
 		meets = maxf(seconds - 0.05, 0.0)
 		stage.later(meets, func() -> void: _meet(stage.hand_point()))
+	elif stage.boss_figure().uses_voice():
+		var voice: DuelVoice = stage.boss_figure().voice()
+		voice.bend(hit, push, along, 0.0 if _data.style == Style.DEFENDS else config.weak_bolt)
+		meets = maxf(seconds - stage.boss_figure().body().voice_seconds * (1.0 - along), 0.0)
+		stage.later(meets, func() -> void: _meet(voice.point_of(hit, along)))
 	else:
 		stage.later(meets, _meet.bind(stage.sparks().point_of(bolt, along)))
 	if _away.has(_helper):
@@ -317,7 +346,7 @@ func _meet(at: Vector3) -> void:
 
 ## Un colpo è arrivato: quello deviato continua oltre il bersaglio.
 func hit_lands(color: Color) -> void:
-	if _helper == NOBODY or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand():
+	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand() or stage.boss_figure().uses_voice():
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)

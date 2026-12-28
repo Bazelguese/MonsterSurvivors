@@ -603,7 +603,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				var group: int = _new_group()
 				# L'area a terra: una, o i cerchi in fila dell'anello (passo M24).
 				var ground_size: float = size * (technique.ground_share if technique.ground_share > 0.0 else 1.0)
-				for spot: Array in _ground_spots(technique, shape, pieces[k], pieces[k + 1], ground_size):
+				for spot: Array in ground_spots(technique, shape, pieces[k], pieces[k + 1], ground_size):
 					var tick: float = BURN_TICK
 					var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
 					if technique.hurts_walkers:
@@ -3127,11 +3127,12 @@ class Grab:
 	var element: TypeData
 
 
-# Dove resta a terra l'area di un colpo che resta (cerchio di centro a o linea
-# da a a b, misura size): lei stessa, oppure, con la Forma di Bramble Patch
-# (ring_hole), i cerchi in fila lungo l'anello, che si toccano senza
-# sovrapporsi (così nessuno è punto due volte). Ogni voce: [a, b, misura].
-static func _ground_spots(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> Array:
+## Dove resta a terra l'area di un colpo che resta (cerchio di centro a o linea
+## da a a b, misura size): lei stessa, oppure, con la Forma di Bramble Patch
+## (ring_hole), i cerchi in fila lungo l'anello, che si toccano senza
+## sovrapporsi (così nessuno è punto due volte). Ogni voce: [a, b, misura].
+## La usa anche l'anteprima della mira (AttackEffects con ghost).
+static func ground_spots(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> Array:
 	if technique.ring_hole <= 0.0 or shape != TechniqueData.Shape.CIRCLE:
 		return [[a, b, size]]
 	var hole: float = size * clampf(technique.ring_hole, 0.0, 0.95)

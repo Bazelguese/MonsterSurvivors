@@ -79,10 +79,28 @@ static func shine(material: ShaderMaterial, look: WildsHourData) -> void:
 		material.set_shader_parameter(name_, look.get(name_))
 
 
+## La notte del Bosco: quello che cambia con l'ora in ogni shader, e sotto che nome lo legge.
+const NIGHT: Array[StringName] = [&"dream", &"mist_color", &"mist_most", &"glow_color", &"moss_low", &"moss_high"]
+const NIGHT_GROUND: Array[StringName] = [&"wood_soil", &"wood_low", &"wood_high", &"litter_low", &"litter_high", &"fallen_low", &"fallen_high", &"trail_low", &"trail_high"]
+
+
+## La notte del Bosco com'è a quest'ora, a uno shader che la sa disegnare.
+static func enchant(material: ShaderMaterial, look: WildsHourData, names: Array[StringName] = []) -> void:
+	material.set_shader_parameter(&"enchanted", 1)
+	for name_: StringName in NIGHT + names:
+		material.set_shader_parameter(name_, look.get(name_))
+
+
 ## Da ZonesWood: la luce di adesso.
 func light(look: WildsHourData) -> void:
 	for material: ShaderMaterial in _materials:
 		shine(material, look)
+	for material: ShaderMaterial in _ground:
+		enchant(material, look, NIGHT_GROUND)
+	enchant(tree_material, look, WildsGrowth.NIGHT_TREES)
+	for material: ShaderMaterial in [grey_material, red_material, black_material]:
+		material.set_shader_parameter(&"mist_color", look.mist_color)
+		material.set_shader_parameter(&"mist_most", look.mist_most)
 	for material: ShaderMaterial in [grey_material, red_material, black_material, water_material, fall_material]:
 		material.set_shader_parameter(&"hour_light", 1.0)
 	for name_: StringName in [&"low", &"mid", &"high", &"cloud", &"stars"]:
@@ -99,6 +117,11 @@ func sick_materials() -> Array[ShaderMaterial]:
 	var all: Array[ShaderMaterial] = _ground.duplicate()
 	all.append(tree_material)
 	return all
+
+
+## Gli anelli del terreno.
+func grounds() -> Array[ShaderMaterial]:
+	return _ground
 
 
 ## Da collegare al segnale sim_speed_changed del Tempo.

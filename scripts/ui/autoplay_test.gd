@@ -124,6 +124,8 @@ extends Node
 ##                                         --shots=<cartella> fotografa anche
 ##   --duel-miss=3                         nel duello il bot lascia passare un
 ##                                         colpo del boss ogni 3 (senza: para tutti)
+##   --boss=padrone                        nel duello c'è lui (senza: quello di
+##                                         sempre)
 ##   --boss-at=240                         a tanti secondi di run preme F7 (va
 ##                                         subito al boss): per i video
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
@@ -1636,6 +1638,8 @@ func _names_of(monsters: PackedInt32Array) -> PackedStringArray:
 # così resta vivo quando la scena cambia.
 func _prepare_duel() -> void:
 	_gate.owner = self
+	if DuelGate.asked_boss() != null:
+		_gate.on_boss_drawn(DuelGate.asked_boss())
 	var bot: DuelAutoplayBot = DuelAutoplayBot.new()
 	bot.name = "DuelAutoplayBot"
 	bot.quit_at_end = _quit_at_end

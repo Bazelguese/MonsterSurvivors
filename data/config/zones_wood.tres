@@ -16,7 +16,7 @@
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="13"]
 [ext_resource type="Resource" path="res://data/wood/map_book.tres" id="map_book"]
-[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss_rampasso"]
+[ext_resource type="Resource" path="res://data/bosses/padrone.tres" id="boss_padrone"]
 [ext_resource type="Resource" path="res://data/bosses/lombrico.tres" id="boss_lombrico"]
 [ext_resource type="Resource" path="res://data/bosses/squalo.tres" id="boss_squalo"]
 [ext_resource type="Resource" path="res://data/bosses/sfinge.tres" id="boss_sfinge"]
@@ -113,12 +113,12 @@ lairs = PackedVector2Array(-215, 338, -484, 226)
 paths = Array[Vector4]([Vector4(-400.0, -120.0, -300.0, -38.0), Vector4(-400.0, -120.0, -238.0, -180.0), Vector4(-400.0, -120.0, -494.0, 76.0), Vector4(-300.0, -38.0, -222.0, 109.0), Vector4(-300.0, -38.0, -122.0, -84.0), Vector4(-300.0, -38.0, -238.0, -180.0), Vector4(-238.0, -180.0, -122.0, -84.0), Vector4(-122.0, -84.0, -124.0, 236.0), Vector4(-222.0, 109.0, -124.0, 236.0), Vector4(-222.0, 109.0, -335.0, 212.0), Vector4(-494.0, 76.0, -335.0, 212.0), Vector4(-494.0, 76.0, -300.0, -38.0), Vector4(-494.0, 76.0, -484.0, 226.0), Vector4(-335.0, 212.0, -484.0, 226.0), Vector4(-335.0, 212.0, -215.0, 338.0), Vector4(-124.0, 236.0, -215.0, 338.0)])
 lair_radius = 22.0
 map_book = ExtResource("map_book")
-bosses = Array[ExtResource("13")]([ExtResource("boss_rampasso"), ExtResource("boss_lombrico"), ExtResource("boss_squalo"), ExtResource("boss_sfinge")])
+bosses = Array[ExtResource("13")]([ExtResource("boss_padrone"), ExtResource("boss_lombrico"), ExtResource("boss_squalo"), ExtResource("boss_sfinge")])
 guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10"), ExtResource("g11"), ExtResource("g12"), ExtResource("g13"), ExtResource("g14"), ExtResource("g15")])
 prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
 relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13"), ExtResource("c14")])
 errand_kinds = Array[ExtResource("5")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4")])
-errand_spots = PackedVector2Array(-217.2, 263, -341.7, 53.8, -159.8, 124, -407.5, 209.3, -271.9, -115.2, -413.4, -53.6, -271.9, 191.7, -183.9, 66.8, -405.2, 14.4, -465.1, 28.7, -463.3, 121.3, -150.4, -148.4, -322.6, 281, -437.5, -107.1, -128.2, 15.7, -356.7, -52.6, -237, 15.7, -533, 131.2, -378, -175.7, -467.6, 279.1, -210.9, -73.9, -307.6, 123.3, -294.8, -184.5, -99.8, 286.1, -384.8, 118.8, -361.8, -111.3, -159.3, 325.1, -271.2, 336.2, -200.7, 191.7, -388.5, 272)
+errand_spots = PackedVector2Array(-217.2, 263, -307.9, 52.1, -159.8, 124, -407.5, 209.3, -385.6, -66.8, -183.9, 66.8, -405.2, 14.4, -465.1, 28.7, -150.4, -148.4, -322.6, 281, -494.4, 146.3, -244.4, -72.8, -437.5, -107.1, -128.2, 15.7, -378, -175.7, -467.6, 279.1, -249.8, 43.2, -544, 96.5, -416.8, 123.2, -290.4, -220.1, -309.6, -123.8, -149, 317.9, -71.9, 247.6, -437.9, -165.4, -151.5, 181.1, -189.9, 386.9, -250.1, 166.6, -265.4, 329.8, -444, -40.6, -252, -16.6)
 passage_kinds = Array[ExtResource("10")]([ExtResource("y0"), ExtResource("y1"), ExtResource("y2")])
 gaits = Array[ExtResource("12")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
 pack_bite = ExtResource("bite")
@@ -127,7 +127,7 @@ event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), Ext
 plains = PackedVector2Array()
 obstacle_kinds = Array[ExtResource("8")]([ExtResource("o0"), ExtResource("o1"), ExtResource("o2"), ExtResource("o3")])
 quarter_kinds = Array[ExtResource("9")]([ExtResource("q0"), ExtResource("q1"), ExtResource("q2"), ExtResource("q3")])
-quarter_areas = Array[Rect2]([])
+quarter_areas = Array[Rect2]([Rect2(-600, -287, 331, 307), Rect2(-600, 20, 331, 388), Rect2(-269, -287, 234, 307), Rect2(-269, 20, 234, 388)])
 hours = Array[ExtResource("11")]([ExtResource("h0"), ExtResource("h1")])
 moon_look = ExtResource("h2")
 middle = Vector2(-300.0, 60.0)
@@ -135,3 +135,4 @@ hour_seconds = 80.0
 fresh_places = 1
 roam = Rect2(-590, -285, 550, 685)
 storm_ends = 380.0
+quarter_edge = Rect2(-600, -287, 565, 695)

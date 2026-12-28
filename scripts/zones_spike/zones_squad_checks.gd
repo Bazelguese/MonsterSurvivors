@@ -107,7 +107,7 @@ func _choose() -> void:
 	_check("se ne sceglie uno solo, l'ultimo premuto", _select._selected() == PackedInt32Array([1]) and _select.can_start(), _select.status_text())
 	await _key(KEY_1)
 	await _three_enters()
-	await _frames(PAUSE)
+	await _pause()
 	var first: Array[MonsterData] = _screen.monsters().duplicate()
 	_check("poi arrivano tre offerte, e la partita aspetta", _screen.page() == ZonesOfferScreen.Page.OFFERS and first.size() == 3 and _starts == 0 and _screen.board().seats().size() == tamer_class.field_monsters)
 	_check("le scritte stanno nelle fasce", _texts_fit(), _misfits())
@@ -123,17 +123,17 @@ func _choose() -> void:
 	await _frames(3)
 	var reopened: bool = _screen.page() == ZonesOfferScreen.Page.CLOSED and _select._open and _select._selected() == PackedInt32Array([0])
 	await _three_enters()
-	await _frames(PAUSE)
+	await _pause()
 	_check("Esc torna al primo mostro; ripreso lui, le stesse tre", reopened and _screen.monsters() == first)
 	await _key(KEY_4)
-	await _frames(PAUSE)
+	await _pause()
 	var second: Array[MonsterData] = _screen.monsters().duplicate()
 	_check("4 le cambia tutte e tre", second.size() == 3 and not second.any(func(one: MonsterData) -> bool: return first.has(one)))
 	await _key(KEY_4)
-	await _frames(PAUSE)
+	await _pause()
 	await _key(KEY_ESCAPE)
 	await _three_enters()
-	await _frames(PAUSE)
+	await _pause()
 	_check("una volta sola, e tornando indietro restano le nuove", _screen.monsters() == second)
 	var team: Array[MonsterData] = [_select.roster.monsters[0]]
 	var wanted: Array = []
@@ -142,17 +142,17 @@ func _choose() -> void:
 			_check("poi un'altra offerta, senza Esc per tornare al primo", _screen.page() == ZonesOfferScreen.Page.OFFERS and not _screen._back.visible and not _screen._can_reroll and not _screen.monsters().any(func(one: MonsterData) -> bool: return team.has(one)))
 		var taken: MonsterData = _screen.monsters()[1]
 		await _key(KEY_2)
-		await _frames(PAUSE)
+		await _pause()
 		if place == 1:
 			_check("poi le sue mosse", _screen.page() == ZonesOfferScreen.Page.MOVES and _screen.picked_moves().size() == 2)
 			_check("le scritte delle mosse stanno nelle fasce", _texts_fit(), _misfits())
-			_check("e il pulsante non copre i posti della squadra", _screen._go.get_global_rect().position.x > ZonesOfferBoard.TEAM_AT.x + ZonesOfferBoard.TEAM_STEP * tamer_class.field_monsters - 40.0, str(_screen._go.get_global_rect()))
+			_check("e dietro c'è solo lei, nel suo habitat", _screen.stage() != null and _screen.stage().home_count() == 1 and _screen.stage().trying() != null)
 			await _shot("mosse")
 			await _key(KEY_ESCAPE)
-			await _frames(PAUSE)
+			await _pause()
 			_check("Esc torna alle stesse tre", _screen.page() == ZonesOfferScreen.Page.OFFERS and _screen.monsters() == second)
 			await _key(KEY_2)
-			await _frames(PAUSE)
+			await _pause()
 			await _key(KEY_Q)
 			await _key(KEY_ENTER)
 			_check("con una mossa in meno non si va avanti", _screen.page() == ZonesOfferScreen.Page.MOVES and _screen.picked_moves().size() == 1)
@@ -162,7 +162,7 @@ func _choose() -> void:
 		if place == 2:
 			await _shot("mosse_2")
 		await _key(KEY_ENTER)
-		await _frames(PAUSE)
+		await _pause()
 	_check("alla fine la partita parte, una volta sola", _starts == 1 and _screen.page() == ZonesOfferScreen.Page.CLOSED and _squad.monsters == team, "%d" % _squad.monsters.size())
 	var moves_right: bool = true
 	for k: int in wanted.size():
@@ -172,6 +172,13 @@ func _choose() -> void:
 	_check("i posti sono quelli della classe", _reserve._field_places == tamer_class.field_monsters and _reserve._places == mini(tamer_class.reserve_monsters, 5 - tamer_class.field_monsters), "%d + %d" % [_reserve._field_places, _reserve._places])
 	var kinds: Array = _war.config.strongholds.map(func(place: StrongholdData) -> int: return place.prize.kind)
 	_check("fra i premi: la Cura e i posti che mancano a sei", kinds.count(ZonesPrizeData.Kind.CURE) == 1 and kinds.count(ZonesPrizeData.Kind.PLACE) == 6 - _reserve._field_places - _reserve._places, "%s" % [kinds])
+
+
+# Un attimo, e poi finché non sono comparse le scritte: mentre la telecamera arriva i tasti non scelgono.
+func _pause() -> void:
+	await _frames(PAUSE)
+	while _screen.page() != ZonesOfferScreen.Page.CLOSED and not _screen.board().is_out():
+		await get_tree().process_frame
 
 
 # --- I posti -------------------------------------------------------------------------------

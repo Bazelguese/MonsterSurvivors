@@ -7,6 +7,8 @@ extends Node3D
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var body_material: ShaderMaterial
+## Da che distanza, e fino a dove, la foschia copre le cose (come fog_span di ZonesMoor).
+@export var fog_span: Vector2 = Vector2(30.0, 66.0)
 @export var light_material: ShaderMaterial
 @export var stone_shape: Mesh
 
@@ -87,6 +89,7 @@ func _build(k: int) -> void:
 	mark.body = MeshInstance3D.new()
 	mark.body.mesh = stone_shape if is_stone else _root_mesh()
 	var paint: ShaderMaterial = body_material.duplicate()
+	paint.set_shader_parameter(&"fog_span", fog_span)
 	paint.set_shader_parameter(&"tint", errand.shade())
 	paint.set_shader_parameter(&"is_stone", 1.0 if is_stone else 0.0)
 	if is_stone:

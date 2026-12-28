@@ -3,7 +3,7 @@
     python3 tools/wilds_models.py [--preview <file.png>]
 
 Scrive art/wilds/*.obj: facce piatte, senza tessuto. Il colore di ogni punto dice di che cosa è fatto
-(rosso: 1 foglia, 0 corteccia, 0,5 pietra), quanto è riparato (verde) e quanto lo muove il vento (blu): i
+(rosso: 1 foglia, 0,75 legno spaccato, 0,5 pietra, 0,25 fungo, 0 corteccia), quanto è riparato (verde) e quanto lo muove il vento (blu): i
 colori veri li mettono gli shader wilds_tree e wilds_rock. Ogni albero ha due versioni: quella da vicino e
 quella da lontano (_far). Poi si importa.
 """
@@ -16,6 +16,7 @@ from model_core import noise
 
 OUT = Path(__file__).resolve().parent.parent / "art/wilds"
 LEAF, BARK, ROCK = 1.0, 0.0, 0.5
+CAP, CUT = 0.25, 0.75     # cappello di fungo, legno spaccato: solo nella notte del Bosco
 
 
 class Shape:
@@ -262,11 +263,92 @@ def outcrop():
     return s
 
 
+# ---------------------------------------------------------------------------- a terra, nella notte del Bosco
+
+def shroom(s, at, tall, wide, seed=0, sides=8):
+    """Un fungo: gambo e cappello a tre giri, più chiaro in cima."""
+    at = np.asarray(at, float)
+    pipe(s, [at, at + [0.03, tall, 0]], [wide * 0.26, wide * 0.2], 5, CUT)
+    a = np.arange(sides) * 2 * np.pi / sides + seed
+    rows = [at + np.column_stack([np.cos(a) * q, np.full(sides, tall + y), np.sin(a) * q]) for q, y in ((wide, -0.10 * wide), (wide * 0.88, wide * 0.24), (wide * 0.5, wide * 0.52))]
+    f = []
+    for i in range(sides):
+        j = (i + 1) % sides
+        for k in (0, sides):
+            f += [(i + k, i + k + sides, j + k), (j + k, i + k + sides, j + k + sides)]
+        f += [(i + 2 * sides, 3 * sides, j + 2 * sides), (i, j, 3 * sides + 1)]
+    p = np.vstack(rows + [[at + [0, tall + wide * 0.62, 0]], [at + [0, tall + wide * 0.12, 0]]])
+    s.add(p, f, CAP, np.r_[np.repeat([0.12, 0.5, 0.85], sides), 1.0, 0.0])
+
+
+def log():
+    """Un tronco caduto, lungo la x: i suoi cerchi per chi cammina sono THING_DISCS di wilds_land_data.gd."""
+    s = Shape()
+    pipe(s, [(-3.4, 0.42, 0.1), (-1.6, 0.46, 0), (0.6, 0.42, 0.12), (2.7, 0.34, 0)], [0.62, 0.56, 0.5, 0.42], 8, knots=0.4, seed=3, low=0.8)
+    a = np.arange(8) * 2 * np.pi / 8
+    for x, r, side in ((-3.4, 0.62, 1), (2.7, 0.42, -1)):
+        ring = np.column_stack([np.full(8, x + side * 0.02), 0.4 + np.sin(a) * r * 0.92, np.cos(a) * r * 0.92])
+        s.add(np.vstack([ring, [[x + side * 0.4, 0.36, 0.1]]]), [(i, (i + 1) % 8, 8) for i in range(8)], CUT, np.r_[np.full(8, 1.0), 0.2])
+    pipe(s, [(0.2, 0.7, 0), (0.5, 1.4, 0.3), (0.4, 1.9, 0.5)], [0.2, 0.13, 0.03], 5)
+    pipe(s, [(1.6, 0.4, 0.2), (2.1, 0.7, 1.0), (2.2, 0.5, 1.8)], [0.17, 0.11, 0.03], 5)
+    for x, z, h, r in ((-2.2, 0.62, 0.42, 0.2), (-1.8, 0.8, 0.3, 0.14), (-0.6, -0.68, 0.38, 0.17)):
+        shroom(s, (x, 0, z), h, r)
+    return s
+
+
+def stump():
+    s = Shape()
+    pipe(s, [(0, -0.3, 0), (0, 0.4, 0), (0.05, 1.0, 0)], [0.95, 0.68, 0.6], 8, knots=0.4, seed=5)
+    roots(s, 5, 0.6, 1.7, 9)
+    a = np.arange(8) * 2 * np.pi / 8 + 0.5; r = np.random.default_rng(3)
+    ring = np.column_stack([np.cos(a) * 0.56 + 0.05, 0.95 + r.uniform(0, 0.3, 8), np.sin(a) * 0.56])
+    s.add(np.vstack([ring, [[0.05, 0.86, 0]]]), [(i, 8, (i + 1) % 8) for i in range(8)], CUT, np.r_[np.full(8, 1.0), 0.3])
+    for k in range(4):
+        shroom(s, (0.8 * np.cos(k * 0.7 + 1), 0, 0.8 * np.sin(k * 0.7 + 1)), 0.3 + 0.1 * (k % 2), 0.17)
+    return s
+
+
+def stones():
+    s = Shape()
+    for k, (x, z, q) in enumerate(((0, 0, 1.2), (1.5, 0.3, 0.75), (-1.0, 0.8, 0.6), (0.9, -0.9, 0.45), (2.1, -0.4, 0.3), (-1.4, -0.4, 0.35))):
+        clump(s, (x, q * 0.22, z), (q, q * 0.72, q * 0.9), 500 + k * 7, 1, 0, 0, ROCK, 0.5)
+    return s
+
+
+def shrooms():
+    s = Shape()
+    r = np.random.default_rng(4)
+    for k in range(7):
+        a, q = k * 2.4, np.sqrt(k) * 0.36
+        h = r.uniform(0.3, 0.9) * (1.15 - q * 0.6)
+        shroom(s, (np.cos(a) * q, -0.05, np.sin(a) * q), h, h * 0.36 + 0.05, k)
+    return s
+
+
+def bramble():
+    """Il cespuglio della notte: rami ad arco e foglie una per una, ci si vede attraverso."""
+    s = Shape()
+    r = np.random.default_rng(8)
+    for k in range(15):
+        a = k * 2.4; d = np.array([np.cos(a), 0, np.sin(a)]); l = r.uniform(1.3, 2.2); h = r.uniform(0.9, 1.9)
+        line = [d * 0.2, d * l * 0.45 + [0, h, 0], d * l * 0.85 + [0, h * 0.8, 0], d * l * 1.15 + [0, h * 0.3, 0]]
+        pipe(s, line, [0.07, 0.055, 0.04, 0.01], 3)
+        for j in range(15):
+            q = (0.25 + 0.75 * j / 15) * 3; i = min(int(q), 2)
+            o = np.array(line[i]) * (1 - q + i) + np.array(line[i + 1]) * (q - i)
+            e = r.normal(size=3); e[1] = abs(e[1]) * 0.8; e /= np.linalg.norm(e)
+            side = np.cross(e, r.normal(size=3)); side /= np.linalg.norm(side)
+            z = r.uniform(0.3, 0.5)
+            s.add([o, o + e * z * 0.5 + side * z * 0.3, o + e * z, o + e * z * 0.5 - side * z * 0.3], [(0, 1, 2), (0, 2, 3)], LEAF, 0.45 + 0.5 * o[1] / 1.9 + r.uniform(-0.1, 0.1), 0.5)
+    return s
+
+
 def all_shapes():
     out = {}
     for name, make in (("column", column), ("oak", oak), ("crooked", crooked), ("pine", pine), ("bush", bush)):
         out[name] = make(False); out[name + "_far"] = make(True)
     out.update(father=father(), tooth=tooth(), arch=arch(), outcrop=outcrop())
+    out.update(log=log(), stump=stump(), stones=stones(), shrooms=shrooms(), bramble=bramble())
     for k in range(3):
         out["boulder_%d" % k] = boulder(k)
     return out

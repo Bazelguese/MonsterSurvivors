@@ -6,8 +6,8 @@ extends Node
 ## Opzioni dopo "--": --quit-at-end (codice 1 se qualcosa non va),
 ## --only=<pezzo> una parte sola (data, sparks, figure, moves, ways, lone, boss, hits, traps);
 ## --who=0..3: chi lancia la mossa fotografata; --only=hits si divide con --part=k/n.
-## --film=<cartella> niente controlli: fotografa le mosse (in volo, all'impatto
-## e poco dopo; vuole lo schermo), con --names=fire/flare,... solo quelle, con
+## --film=<cartella> niente controlli: fotografa le mosse (in volo, all'impatto,
+## poco dopo e quando la camera ha finito di girare; vuole lo schermo), con --names=fire/flare,... solo quelle, con
 ## --part=k/n una fetta dell'elenco e --way=1..3 il modo di riprenderla.
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -23,6 +23,11 @@ const TURN_MAX: float = 150.0
 const CLOSEST: float = 1.6
 ## Per quanti fotogrammi chi corre può sfiorare il bordo dello schermo.
 const GLIMPSE: int = 3
+## E per quanti chi ha appena colpito, tornando indietro, può passare davanti a occhi bassi (Il Padrone a
+## quattro zampe ha il muso alla sua altezza).
+const BLINK: int = 1
+## Gli occhi del boss dietro a chi si carica: almeno a questa parte dello schermo dall'alto.
+const FACE_TOP: float = 0.02
 const FRAME: float = 0.035
 const NEAR: float = 0.03
 ## La tabella della sezione 5.
@@ -395,6 +400,8 @@ func _check_ways() -> void:
 		var hud: DuelHud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 		var watch: DuelCameraWatch = DuelCameraWatch.new(_stage, (hud.part_rects()["boss"] as Rect2).end.y)
 		_play(0 if case[1] == null else 1)
+		# Una mossa di sostegno guarda anche lei da lì.
+		var face: float = _stage.eyes_seen(acts.call("_first_view", _holder), _stage.boss_place(), 0.0).position.y
 		var landed: float = INF
 		var from: float = _clock
 		# Da soli dopo la mossa tocca al boss, e lì la camera deve stare ferma: ci si ferma prima.
@@ -407,12 +414,13 @@ func _check_ways() -> void:
 		var called: String = "%s in %d, il %d, modo %d" % [case[0] if case[0] != "" else "attacco base", seat.x, seat.y + 1, (case[3] as int) % 3 + 1]
 		if tells:
 			print("%s: %s %s" % [called, watch.text(), watch.where])
+		_check("%s: mentre si carica, dietro il boss ha il volto nello schermo" % called, face > FACE_TOP, "%.2f" % face)
 		_check("%s: la camera non corre" % called, watch.fastest <= RUN_MAX, "%.0f %s" % [watch.fastest, watch.where.get(&"fastest")])
 		_check("%s: e non gira di scatto" % called, watch.fastest_turn <= TURN_MAX, "%.0f %s" % [watch.fastest_turn, watch.where.get(&"fastest_turn")])
 		_check("%s: non è mai ferma" % called, watch.still == 0, "%d su %d" % [watch.still, watch.frames])
 		_check("%s: nessuno stacco" % called, watch.cuts == 0, "%d" % watch.cuts)
 		_check("%s: non passa addosso a nessuno" % called, watch.nearest > CLOSEST, "%.1f da %d" % [watch.nearest, watch.nearest_who])
-		_check("%s: dopo il colpo si vedono gli occhi del boss" % called, watch.eyes_out == 0 and watch.eyes_covered == 0, "fuori %d, coperti %d %s" % [watch.eyes_out, watch.eyes_covered, watch.where.get(&"eyes_out")])
+		_check("%s: dopo il colpo si vedono gli occhi del boss" % called, watch.eyes_out == 0 and watch.eyes_covered <= BLINK, "fuori %d, coperti %d %s" % [watch.eyes_out, watch.eyes_covered, watch.where.get(&"eyes_out")])
 		_check("%s: chi agisce resta nello schermo fino al colpo" % called, watch.actor_out <= GLIMPSE, "%d fotogrammi %s" % [watch.actor_out, watch.where.get(&"actor_out")])
 	_holder = 0
 
@@ -566,6 +574,7 @@ func _film(folder: String) -> void:
 			var part: PackedStringArray = option.trim_prefix("--part=").split("/")
 			var all: Array = titles
 			titles = range(part[0].to_int(), all.size(), part[1].to_int()).map(func(k: int) -> String: return all[k])
+	RenderingServer.render_loop_enabled = false
 	for title: String in titles:
 		var move: TechniqueData = all_moves().get(title)
 		await _open(maxi(_holder + 1, 3), move)
@@ -580,14 +589,18 @@ func _film(folder: String) -> void:
 		var from: float = _clock
 		_play(1 if move != null else 0)
 		var strip: Image = null
-		for moment: float in [numbers.charge + numbers.travel * 0.6, numbers.impact() + 0.07, numbers.impact() + 0.32]:
+		for moment: float in [numbers.charge + numbers.travel * 0.6, numbers.impact() + 0.07, numbers.impact() + 0.32, numbers.impact() + 0.95]:
+			# Si disegnano solo gli ultimi fotogrammi prima della foto: così fa in fretta. Vuole
+			# --fixed-fps 60, e va tolto se il gioco avrà particelle fatte dalla scheda video.
 			while _clock - from < moment:
+				RenderingServer.render_loop_enabled = _clock - from > moment - 0.09
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var photo: Image = get_viewport().get_texture().get_image()
+			RenderingServer.render_loop_enabled = false
 			photo.resize(800, 450, Image.INTERPOLATE_BILINEAR)
 			if strip == null:
-				strip = Image.create_empty(2400, 450, false, photo.get_format())
+				strip = Image.create_empty(3200, 450, false, photo.get_format())
 			strip.blit_rect(photo, Rect2i(0, 0, 800, 450), Vector2i(800 * roundi(strip.get_meta(&"count", 0)), 0))
 			strip.set_meta(&"count", (strip.get_meta(&"count", 0) as int) + 1)
 		strip.save_png("%s/%s.png" % [folder, title.replace("/", "-")])

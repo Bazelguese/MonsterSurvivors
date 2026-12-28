@@ -33,6 +33,8 @@ const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.03, 0.4)
 var _marks: Array[MeshInstance3D] = []
 var _boss_marks: Array[GroundMark] = []
 var _place_marks: Array[GroundMark] = []
+# Quelli con un aspetto proprio.
+var _own_marks: Array[GroundMark] = []
 var _plane: PlaneMesh = PlaneMesh.new()
 var _blade: Node3D
 var _blade_at: Vector2 = Vector2.ZERO
@@ -92,6 +94,7 @@ func on_marks_changed(marks: Array) -> void:
 	var plain: int = 0
 	var boss: int = 0
 	var place: int = 0
+	var own: int = 0
 	for mark: ZonesTricks.Mark in marks:
 		if mark.is_echo or mark.shape == ZonesTricks.Shape.SHADOW:
 			if plain == _marks.size():
@@ -101,6 +104,9 @@ func on_marks_changed(marks: Array) -> void:
 			_marks[plain].visible = true
 			_lay(_marks[plain], mark)
 			plain += 1
+		elif mark.look != null:
+			_lay_blow(_own_marks, own, mark.look, mark)
+			own += 1
 		elif mark.is_boss:
 			_lay_blow(_boss_marks, boss, boss_look, mark)
 			boss += 1
@@ -110,6 +116,7 @@ func on_marks_changed(marks: Array) -> void:
 	_hide_from(_marks, plain)
 	_hide_from(_boss_marks, boss)
 	_hide_from(_place_marks, place)
+	_hide_from(_own_marks, own)
 
 
 func on_charge_changed(place: StrongholdData, share: float) -> void:
@@ -139,7 +146,7 @@ func on_echo_shown(from: Vector2, to: Vector2, color: Color) -> void:
 
 ## Quanti segni si vedono adesso (per le prove).
 func shown() -> int:
-	return shown_with(null) + shown_with(boss_look) + shown_with(place_look)
+	return shown_with(null) + shown_with(boss_look) + shown_with(place_look) + _own_marks.filter(func(view: GroundMark) -> bool: return view.visible).size()
 
 
 ## Con quale aspetto (null = ombra ed eco della mira).
@@ -154,6 +161,9 @@ func _lay_blow(views: Array[GroundMark], k: int, look: MarkLook, mark: ZonesTric
 	if k == views.size():
 		views.append(GroundMark.make(look, terrain))
 		add_child(views[k])
+	elif views[k].look != look:
+		views[k].look = look
+		look.teach(views[k].material_override)
 	# La mezza larghezza di una striscia, qui; per GroundMark è quella intera.
 	var size: float = mark.size * 2.0 if mark.shape == ZonesTricks.Shape.STRIP else mark.size
 	views[k].lay(SHAPES[mark.shape], mark.a, mark.b, size, mark.share, mark.harms, _clock, mark.hole, mark.sweep)

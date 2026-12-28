@@ -14,9 +14,9 @@ Progetto: `docs/superpowers/specs/2026-12-28-notte-nel-bosco-design.md`. Davide 
 | **N1** | Il forno: radure, sentieri, forma del solo Bosco (varco chiuso), segni e strade per l'orda coi tronchi | i controlli del forno passano; `test_wilds` pure |
 | **N2** | La scena: sette luoghi, eserciti, guardiani, patto, premi, altari, tana, boss; luna; voce nel titolo | una partita automatica libera le roccaforti e arriva al boss, nessuno dentro un tronco |
 | **N3** | L'aspetto: chiome che si aprono, terra malata che guarisce, tramonto e notte, varco chiuso, Focus fra gli alberi | foto e filmato guardati a 20, 45 e 70 gradi |
-| **N4** | Quello che resta spento in N2: attività, passaggi, eventi, temporale, quarto che cambia, ostacoli | le loro prove passano anche qui |
+| **N4** (fatto il 2026-12-28) | Quello che resta spento in N2: attività, passaggi, eventi, temporale, quarto che cambia, ostacoli | le loro prove passano anche qui |
 | **N5** (fatto il 2026-12-28) | Il libro della mappa del Bosco | si apre e dice il vero |
-| **N6** | Prova generale: tre classi, misure, filmato | partite intere senza errori |
+| **N6** (fatto il 2026-12-28) | Prova generale: tre classi, misure, filmato | partite intere senza errori |
 
 **Dove è facile sbagliare**
 - Un luogo col centro dentro un ostacolo: il guardiano tornerebbe a casa contro il tronco.
