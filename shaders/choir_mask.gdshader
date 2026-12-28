@@ -16,7 +16,7 @@ uniform vec3 eye_boost = vec3(1.0);
 uniform float dyed = 0.9;
 
 varying flat float gaze;
-varying flat vec4 dye;
+varying vec4 dye;
 varying float limb;
 varying vec3 burst;
 
@@ -25,7 +25,8 @@ void vertex() {
 	dye = vec4(COLOR.rgb, step(2.0, COLOR.a) * dyed);
 	limb = step(50.0, UV2.x);
 	if (UV2.x > 150.0) {
-		choir_arm(VERTEX, NORMAL, UV2, INSTANCE_CUSTOM.yzw, mod(COLOR.a, 2.0), MODEL_MATRIX);
+		dye.rgb *= choir_in_dark(UV2.x, INSTANCE_CUSTOM.x);
+		choir_arm(VERTEX, NORMAL, UV2, INSTANCE_CUSTOM.yzw, mod(COLOR.a, 2.0), INSTANCE_CUSTOM.x, MODEL_MATRIX);
 	} else if (limb < 0.5) {
 		VERTEX.xy += UV2 * floor(INSTANCE_CUSTOM.x) / 64.0;
 	}

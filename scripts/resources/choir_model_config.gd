@@ -71,11 +71,9 @@ extends Resource
 @export var rattle: float = 22.0
 ## Quanto è curva la strada di una maschera che vola.
 @export var fly_arc: float = 0.5
-## Tornano al loro posto: quanto è sparpagliata la partenza, e quanto dura il volo. Lo stesso per il volto.
+## Tornano al loro posto: quanto è sparpagliata la partenza, e quanto dura il volo.
 @export var gather_wave: float = 0.7
 @export var gather_seconds: float = 0.75
-@export var assemble_wave: float = 1.1
-@export var assemble_seconds: float = 0.8
 
 @export_group("Le maschere sul corpo")
 @export var mask_size: float = 0.5
@@ -116,9 +114,15 @@ extends Resource
 @export var inward_wide: float = 1.6
 
 @export_group("Le braccia")
-## Ogni maschera è retta da una mano: dove sta il polso (come WRIST in tools/choir_faces.py), quanto è lungo il
-## braccio, quanto il gomito va di lato e all'indietro. In parti della grandezza di una maschera.
-@export var arm_wrist: Vector3 = Vector3(0.05, -0.17, -0.2)
+## Ogni maschera è retta da una mano: dove sta il polso, da che parte continua il braccio a polso dritto e qual è il
+## lato largo del polso, per chi la prende di lato e per chi da sopra la fronte (tools/choir_limbs.py: si cambiano
+## insieme). Poi quanto è lungo il braccio, quanto il gomito va di lato e all'indietro. In parti di una maschera.
+@export var arm_wrist: Vector3 = Vector3(-0.235, -0.195, -0.235)
+@export var arm_wrist_top: Vector3 = Vector3(0.02, -0.245, -0.235)
+@export var arm_way: Vector3 = Vector3(-0.8, -0.3, -0.52)
+@export var arm_way_top: Vector3 = Vector3(0.0, -0.85, -0.53)
+@export var arm_wide: Vector3 = Vector3(-0.351, 0.936, 0.0)
+@export var arm_wide_top: Vector3 = Vector3(1.0, 0.0, 0.0)
 @export var arm_length: float = 1.7
 @export var arm_bend: Vector2 = Vector2(0.5, -0.3)
 ## Sotto la prima altezza (nel mondo) il gomito sta in alto, sopra la seconda pende.
@@ -134,9 +138,10 @@ extends Resource
 ## Le braccia cadono una dopo l'altra (sparse in tanti secondi): quanto penzolano prima di staccarsi.
 @export var limp_wave: float = 0.45
 @export var limp_seconds: float = 0.3
-## Scivolano nella stoffa: quanto sono sparse, e quanto ci mette ognuna. E quanto ci mette a tornare su.
-@export var slide_wave: float = 0.25
-@export var slide_seconds: float = 0.4
+## Si tirano la maschera dentro la stoffa, dalla coda alla cima: quanto sono sparse, e quanto ci mette ognuna. E
+## quanto ci mette un braccio a tornare su da terra.
+@export var slide_wave: float = 0.7
+@export var slide_seconds: float = 0.45
 @export var limb_back_seconds: float = 0.6
 
 @export_group("Dove guardano")
@@ -172,6 +177,10 @@ extends Resource
 ## altrettanto a rigirarsi, già al suo posto nuovo.
 @export var face_wave: float = 0.3
 @export var face_flip: float = 0.09
+## Chi nel volto nuovo ha il posto vicino (al più tante volte la sua grandezza) non si volta: ci scivola, in circa
+## face_glide secondi.
+@export var face_glide_most: float = 1.35
+@export var face_glide: float = 0.055
 ## Di quanto scende la mandibola quando cade del tutto (parte dell'altezza del volto).
 @export var face_jaw: float = 0.05
 ## A riposo: i volti che tiene, uno dopo l'altra, e ogni quanti secondi cambia.
@@ -183,6 +192,32 @@ extends Resource
 @export var pupil_reach: Vector2 = Vector2(0.4, 0.25)
 @export var pupil_ahead: float = 0.035
 
+@export_group("Metà vita")
+## Il cappuccio nasce in cima al collo: quanto è grande appena si vede (alto, largo, profondo; parti di quello finito),
+## e quanto la larghezza resta indietro mentre si apre (è una fessura).
+@export var hood_from: Vector3 = Vector3(0.12, 0.05, 0.2)
+@export var hood_slit: float = 0.45
+## La stoffa del corpo ci finisce dentro dalla coda: quanto la cima resta indietro.
+@export var drain_wave: float = 0.9
+## Le facce affiorano dal buio, dal centro all'orlo: quanto sono sparse, da quanto in fondo (parti dell'altezza del
+## volto), quanto sono piccole all'inizio, e quanto conta il caso rispetto all'ordine.
+@export var surface_wave: float = 2.6
+@export var surface_deep: float = 0.3
+@export var surface_small: float = 0.55
+@export var surface_wild: float = 0.45
+## Agitate: quanto si guardano attorno, quanto in fretta, e quanto aprono la bocca.
+@export var unrest_look: float = 0.42
+@export var unrest_speed: float = 7.0
+@export var unrest_mouth: float = 0.7
+## Le mani che aprono il cappuccio: quanto sono grandi (volte quelle del corpo), quanto sono sparse, da quanto in fondo
+## e da quanto verso il centro vengono (parti dell'altezza e della larghezza del volto), e quanto tremano tirando (gradi).
+@export var hold_size: float = 1.5
+@export var hold_wave: float = 0.8
+@export var hold_deep: float = 0.10
+@export var hold_in: float = 0.42
+@export var hold_tremble: float = 4.0
+## Il primo cambio di volto parte dagli occhi e va in fuori, più piano degli altri (secondi).
+@export var ripple_seconds: float = 0.6
 @export_group("Colori e luce")
 @export var light_from: Vector3 = Vector3(-0.6, 0.75, 0.45)
 @export var tone_dark: Vector3 = Vector3(0.30, 0.27, 0.42)
@@ -202,3 +237,20 @@ extends Resource
 @export var shadow_reach: Vector2 = Vector2(0.4, 0.7)
 @export var shadow_color: Color = Color(0.0, 0.0, 0.02, 0.5)
 @export var shadow_lift: float = 0.03
+
+
+## Il polso di una mano secondo la presa (1 e -1 di lato, 2 da sopra), nel suo spazio.
+func wrist_of(grip: float) -> Vector3:
+	return arm_wrist_top if grip > 1.5 else arm_wrist * Vector3(grip, 1.0, 1.0)
+
+
+## Da che parte continua il suo braccio, a polso dritto.
+func way_of(grip: float) -> Vector3:
+	return (arm_way_top if grip > 1.5 else arm_way * Vector3(grip, 1.0, 1.0)).normalized()
+
+
+## Il lato largo del suo polso, di traverso al braccio (specchiata, guarda dall'altra parte: come nel forno).
+func wide_of(grip: float) -> Vector3:
+	var way: Vector3 = way_of(grip)
+	var wide: Vector3 = arm_wide_top if grip > 1.5 else arm_wide * Vector3(grip, 1.0, 1.0) * grip
+	return (wide - way * wide.dot(way)).normalized()

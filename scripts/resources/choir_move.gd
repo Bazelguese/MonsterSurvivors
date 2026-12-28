@@ -2,8 +2,8 @@ class_name ChoirMove
 extends Resource
 ## Un movimento del Coro: le pose nel tempo e quello che succede in mezzo. Li scrive tools/choir_moves.py.
 
-## Le mani mollano e le maschere cadono; tornano ai loro posti, di schiena; il volto grande si forma; le braccia
-## cadono come quelle di un burattino; le braccia scivolano dentro la stoffa.
+## Le mani mollano e le maschere cadono; tornano ai loro posti, di schiena; in cima al collo si apre il cappuccio del
+## volto grande; le braccia cadono come quelle di un burattino; le braccia si tirano la maschera dentro la stoffa.
 enum Event { DROP, GATHER, ASSEMBLE, LIMP, SLIDE }
 
 @export var id: StringName

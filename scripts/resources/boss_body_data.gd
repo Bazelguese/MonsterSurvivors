@@ -58,6 +58,9 @@ extends Resource
 @export var alarm_tilt_more: float = 0.0
 ## L'inquadratura di metà vita (vuoto = quella del ruggito).
 @export var rage_shot: DuelShot
+## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
+@export var rage_road: Array[DuelShot] = []
+@export var rage_times: PackedFloat32Array = PackedFloat32Array()
 ## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
 @export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.

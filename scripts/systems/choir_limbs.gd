@@ -258,12 +258,12 @@ func _keep_length(i: int, least: float) -> void:
 
 
 func _wrist(i: int) -> Vector3:
-	return _config.arm_wrist * Vector3(_sides[i], 1.0, 1.0)
+	return _config.wrist_of(_sides[i])
 
 
 # La spalla di un braccio steso, nello spazio della mano.
 func _far_end(i: int) -> Vector3:
-	return _wrist(i) + Vector3(0.12 * _sides[i], -0.96, -0.22).normalized() * _config.arm_length * STRETCHED
+	return _wrist(i) + _config.way_of(_sides[i]) * _config.arm_length * STRETCHED
 
 
 # Quanto dà fastidio steso lì: sopra le maschere, le altre braccia o la stoffa, o troppo lontano.
@@ -314,7 +314,7 @@ func _hand_points(hand: Mesh) -> PackedVector3Array:
 
 # Come poggia una mano: il giro in cui sta più bassa, o il secondo.
 func _find_rest(points: PackedVector3Array, side: float, i: int) -> void:
-	var axis: Vector3 = Vector3(0.12 * side, -0.96, -0.22).normalized()
+	var axis: Vector3 = _config.way_of(side)
 	var along: Basis = Basis(Quaternion(axis, Vector3.RIGHT))
 	var found: Array[Vector3] = []
 	for k: int in ROLLS:

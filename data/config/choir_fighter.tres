@@ -24,7 +24,7 @@ strike_at = Dictionary[StringName, float]({
 &"sweepB": 1.2,
 &"sweepL": 1.2,
 &"sweepR": 1.2,
-&"split": 6.4
+&"split": 6.35
 })
 twitch_every = Vector2(6, 12)
 die_from_down = 0.0

@@ -71,8 +71,13 @@ RINGS = [(.93, -.035), (1.03, .100), (1.11, .235), (1.17, .100), (1.20, -.18), (
 INK = hexes("010102 04050a 0a0d15 131924 202a38 324052")
 
 
+# Dove le mani si aggrappano all'orlo mentre si apre, da dentro: a che punto del giro (non in basso: lì è a terra).
+HOLDS = [2, 5, 7, 10, 19, 21, 24, 26, 28, 29, 1, 9]
+
+
 def shroud(looks):
-    """Un cappuccio enorme: il fondo nero dietro le maschere, e la stoffa attorno che scende a terra."""
+    """Un cappuccio enorme: il fondo nero dietro le maschere, e la stoffa attorno che scende a terra. Torna anche i
+    punti dell'orlo a cui ci si aggrappa: la cresta, e la stoffa appena dentro."""
     V, T, R, F = [], [], [], []
 
     def grid(v, uv, root):
@@ -96,7 +101,7 @@ def shroud(looks):
     # Quanto resta piantato a terra quando il volto si butta avanti: il dietro, sempre di più scendendo (così la
     # stoffa tesa è un telo in discesa, senza spigoli); l'orlo mai.
     stay = np.array([(0, 0, 0, .10, .38, .72, .92, 1)[k] * np.clip(.5 - rings[k][:, 1] / 1.1, 0, 1) ** .8 for k in range(len(RINGS))])
-    v = np.array(rings); long = np.r_[0, np.cumsum([.13, .13, .13, .22, .30, .26, .20])]; long = long / long[-1]
+    v = np.array(rings); holds = [(v[2][k], v[1][k] * .5 + v[0][k] * .5) for k in HOLDS]; long = np.r_[0, np.cumsum([.13, .13, .13, .22, .30, .26, .20])]; long = long / long[-1]
     grid(v, np.stack([np.tile(np.arange(AROUND + 1) / AROUND, (len(RINGS), 1)), np.tile((.01 + .86 * long)[:, None], (1, AROUND + 1))], 2), stay)
     V, T, R, F = np.concatenate(V), np.concatenate(T), np.concatenate(R), np.array(F)
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); good = np.linalg.norm(n, axis=1) > 1e-9; F, n = F[good], n[good]
@@ -104,7 +109,7 @@ def shroud(looks):
     for c in range(3):
         np.add.at(soft, key[F[:, c]], n)
     flat = n / np.linalg.norm(n, axis=1, keepdims=True); soft /= np.maximum(np.linalg.norm(soft, axis=1, keepdims=True), 1e-9); N = flat[:, None] * .5 + soft[key[F]] * .5; N /= np.linalg.norm(N, axis=2, keepdims=True)
-    return V[F].reshape(-1, 3), N.reshape(-1, 3), T[F].reshape(-1, 2), np.stack([R[F].reshape(-1), np.zeros(len(F) * 3)], 1)
+    return V[F].reshape(-1, 3), N.reshape(-1, 3), T[F].reshape(-1, 2), np.stack([R[F].reshape(-1), np.zeros(len(F) * 3)], 1), holds
 
 
 def paint_shroud():
@@ -122,13 +127,14 @@ def paint_shroud():
     return out
 
 
-def write_places(path, p, looks):
+def write_places(path, p, looks, holds):
     """Dove sta ognuna, per il gioco (ChoirFaceData)."""
     line = lambda name, kind, a: "%s = %s(%s)" % (name, kind, ", ".join("%.4g" % x for x in np.asarray(a, float).ravel()))
     text = ['[gd_resource type="Resource" script_class="ChoirFaceData" format=3]', "", '[ext_resource type="Script" path="res://scripts/resources/choir_face_data.gd" id="1"]', "", "[resource]", 'script = ExtResource("1")', "size = %.4g" % SIZE, "count = %d" % len(p),
             line("cells", "PackedVector2Array", [l["p"] for l in looks]), line("depths", "PackedFloat32Array", [l["z"] for l in looks]), line("normals", "PackedVector3Array", [l["n"] for l in looks]),
             line("lights", "PackedFloat32Array", [l["light"] for l in looks]), line("shown", "PackedFloat32Array", [l["shown"] for l in looks]),
             line("jaws", "PackedFloat32Array", [l["jaw"] for l in looks]), line("eyes", "PackedVector3Array", [e[:3] for l in looks for e in l["eyes"]]),
+            line("holds", "PackedVector3Array", holds),
             line("eye_halves", "PackedVector2Array", [e[3:5] for l in looks for e in l["eyes"]]), line("pupils", "PackedFloat32Array", [e[5] for l in looks for e in l["eyes"]])]
     with open(path, "w") as f:
         f.write("\n".join(text) + "\n")

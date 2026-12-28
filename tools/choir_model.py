@@ -6,7 +6,7 @@
 
 Due cose: la stoffa, un tubo dritto con le ossa in fila (BONES), e sei maschere (choir_faces.py), calchi
 dello stesso volto con sei espressioni, che il gioco ripete quante volte vuole: ognuna con la mano che
-la regge da dietro e il braccio, che lo shader piega fino alla stoffa da cui esce. Come si dispongono e come si muovono lo decide
+la regge da dietro e il braccio (choir_limbs.py), che lo shader piega fino alla stoffa da cui esce. Come si dispongono e come si muovono lo decide
 ChoirModel, coi numeri di data/config/choir_model.tres.
 Misure a grandezza 1: nel gioco si moltiplicano.
 """
@@ -19,6 +19,7 @@ from PIL import Image
 
 import choir_faces
 import choir_giant
+import choir_limbs
 from model_core import Model, hexes, noise, paint_model, ramp, snapshot, write_glb
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "choir")
@@ -128,16 +129,20 @@ def check(name, m, image, most):
 def main():
     preview = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
     masks, skin = choir_faces.make_faces(), choir_faces.paint_atlas()
+    limbs, flesh = choir_limbs.make()
     cells, looks = choir_giant.build()
-    giant, robe = {"shroud": choir_giant.shroud(looks)}, choir_giant.paint_shroud()
+    *robe_mesh, holds = choir_giant.shroud(looks)
+    giant, robe = {"shroud": tuple(robe_mesh)}, choir_giant.paint_shroud()
     print("volto grande: %d maschere, %d triangoli di stoffa" % (len(cells), len(giant["shroud"][0]) // 3))
     m, painters, glows = make_sheath()
     image = paint_model(m, painters, glows)
-    wrong = choir_faces.check_faces(masks, skin) + check("sheath", m, image, MAX_SHEATH)
+    wrong = choir_faces.check_faces(masks, skin) + choir_limbs.check(limbs) + check("sheath", m, image, MAX_SHEATH)
     if preview:
         os.makedirs(preview, exist_ok=True)
         Image.fromarray(np.hstack([snapshot(m, image, {}, a, b, 460, 460, 9.6, 0) for a, b in [(90, 15), (60, 30)]])).save(os.path.join(preview, "sheath.png"))
         Image.fromarray(skin[..., :3]).save(os.path.join(preview, "masks.png"))
+        Image.fromarray(flesh[..., :3]).save(os.path.join(preview, "limbs.png"))
+        choir_limbs.look(os.path.join(preview, "hands.png"))
     for line in wrong:
         print("[NO]", line)
     if wrong:
@@ -150,9 +155,11 @@ def main():
     write_glb(os.path.join(OUT, "sheath.glb"), m, png_of(image), {}, 24, "Choir", skinned=True)
     Image.fromarray(skin).save(os.path.join(OUT, "masks.png"))
     choir_faces.write(os.path.join(OUT, "masks.glb"), masks, png_of(skin))
+    Image.fromarray(flesh).save(os.path.join(OUT, "limbs.png"))
+    choir_faces.write(os.path.join(OUT, "limbs.glb"), limbs, png_of(flesh))
     Image.fromarray(robe).save(os.path.join(OUT, "shroud.png"))
     choir_faces.write(os.path.join(OUT, "shroud.glb"), giant, png_of(robe))
-    choir_giant.write_places(os.path.join(os.path.dirname(os.path.dirname(OUT)), "data", "config", "choir_face.tres"), cells, looks)
+    choir_giant.write_places(os.path.join(os.path.dirname(os.path.dirname(OUT)), "data", "config", "choir_face.tres"), cells, looks, holds)
     print("Scritto in art/choir/. Ora va importato.")
 
 

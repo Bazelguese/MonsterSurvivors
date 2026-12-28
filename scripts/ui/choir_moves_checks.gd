@@ -228,7 +228,8 @@ func _watch(name: String, seconds: float, on: int) -> void:
 			kinds.clear()
 			if body and _choir._mover.now[ChoirPose.EMPTY] < 0.1:
 				for i: int in count:
-					if _choir.is_loose(i) or not _in_cloth(i, spine):
+					# Chi se la tira dentro ci entra apposta.
+					if _choir.is_loose(i) or _choir.is_limp(i) or not _in_cloth(i, spine):
 						soaked.erase(i)
 						continue
 					soaked[i] = soaked.get(i, 0.0) + EVERY * FRAME

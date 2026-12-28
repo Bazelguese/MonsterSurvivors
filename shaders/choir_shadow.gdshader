@@ -21,7 +21,7 @@ void vertex() {
 		VERTEX = mix(VERTEX, (rooted * vec4(VERTEX, 1.0)).xyz, UV2.x);
 	}
 	if (UV2.x > 150.0) {
-		choir_arm(VERTEX, NORMAL, UV2, INSTANCE_CUSTOM.yzw, mod(COLOR.a, 2.0), MODEL_MATRIX);
+		choir_arm(VERTEX, NORMAL, UV2, INSTANCE_CUSTOM.yzw, mod(COLOR.a, 2.0), INSTANCE_CUSTOM.x, MODEL_MATRIX);
 	}
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world.xz += shadow_reach * max(world.y - ground, 0.0);

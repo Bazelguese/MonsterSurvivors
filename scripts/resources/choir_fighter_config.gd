@@ -34,7 +34,7 @@ extends Resource
 @export_group("Metà vita e fine")
 ## Che pezzi di metà vita vanno più svelti che nella vetrina: da, a (secondi del movimento), quante volte. Il volo
 ## delle maschere e parte dell'attesa; la voltata, gli occhi che si accendono e la bocca no.
-@export var split_spans: PackedVector3Array = PackedVector3Array([Vector3(0.0, 3.2, 1.9), Vector3(3.9, 4.7, 2.0)])
+@export var split_spans: PackedVector3Array = PackedVector3Array([Vector3(0.0, 1.7, 1.25), Vector3(4.3, 5.1, 1.35)])
 ## Quando, nella sua fine, gli occhi si spengono: da - a.
 @export var eyes_out_body: Vector2 = Vector2(5.0, 6.7)
 @export var eyes_out_face: Vector2 = Vector2(5.6, 7.2)

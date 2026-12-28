@@ -9,7 +9,7 @@ enum Frame { BODY, WAY, TARGET }
 ## Come ci si arriva: piano all'inizio e alla fine, partendo piano, arrivando piano, sempre uguale.
 enum Pace { SMOOTH, IN, OUT, EVEN }
 ## L'ordine dei numeri in numbers().
-enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOUTH, EYES, LIT, BULGE_AT, BULGE, ALIVE, EMPTY, PRESS, FACE_SIDE, FACE_UP, FACE_WAY, PITCH, AIMED, GAPE, RAISED, COUNT }
+enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOUTH, EYES, LIT, BULGE_AT, BULGE, ALIVE, EMPTY, PRESS, FACE_SIDE, FACE_UP, FACE_WAY, PITCH, AIMED, GAPE, RAISED, FILLED, UNREST, GRIP, COUNT }
 
 @export var at: float = 0.0
 @export var pace: Pace = Pace.SMOOTH
@@ -43,11 +43,16 @@ enum { INWARD, TURNED, LATE_TURNED, MOUTH_TOP, MOUTH_NECK, MOUTH_COILS, LATE_MOU
 @export var aimed: float = 0.0
 @export var gape: float = 0.0
 @export var raised: float = 1.0
+## Metà vita: quante facce sono già affiorate dal buio (0-1), quanto sono agitate, e quanto le mani si aggrappano
+## all'orlo del cappuccio da dentro.
+@export var filled: float = 1.0
+@export var unrest: float = 0.0
+@export var grip: float = 0.0
 @export var look: int = -1
 
 
 func numbers() -> PackedFloat32Array:
-	return PackedFloat32Array([inward, turned, late_turned, mouths.x, mouths.y, mouths.z, late_mouth, eyes, lit, bulge.x, bulge.y, alive, empty, press, face.x, face.y, face.z, pitch, aimed, gape, raised])
+	return PackedFloat32Array([inward, turned, late_turned, mouths.x, mouths.y, mouths.z, late_mouth, eyes, lit, bulge.x, bulge.y, alive, empty, press, face.x, face.y, face.z, pitch, aimed, gape, raised, filled, unrest, grip])
 
 
 ## Quanta strada ha fatto a una parte u (0-1) del suo tempo.

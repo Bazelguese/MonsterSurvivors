@@ -96,13 +96,18 @@ MOVES = {
     "down": move(1.0, pose(0, FLUNG, eyes=.15, alive=0, empty=1), holds=True),
     "rise": move(3.0, pose(0, FLUNG, eyes=.15, alive=0, empty=1), pose(.9, TALL, eyes=.15, turned=1, empty=0, alive=.4), pose(2.25, eyes=.15, turned=1),
         pose(2.6, TALL, eyes=1, turned=0), pose(3.0), events=[(.45, GATHER)], lag=.1),
-    # Metà vita: la stoffa cade, e dal buio esce il volto, di schiena; poi si volta.
-    # È il volto senza occhi; quando ti ha trovato gli si accendono; poi si apre.
-    "split": move(7.6, pose(0, look=BLIND), pose(.35, TALL, turned=1, raised=0, alive=.3), pose(.55, TALL, turned=1, raised=0, alive=0), pose(1.1, TALL, IN, turned=1, raised=0, empty=1, alive=0),
-        pose(1.15, TALL, turned=1, raised=0, empty=1, eyes=.2), pose(2.6, TALL, turned=1, raised=1, empty=1, eyes=.2), pose(3.35, TALL, turned=1, empty=1, eyes=.2),
-        pose(3.75, TALL, IN, turned=0, empty=1, eyes=.2), pose(4.9, TALL, empty=1, eyes=.2, pitch=2), pose(5.4, TALL, empty=1, eyes=1, pitch=3, look=STARE), pose(6.0, TALL, empty=1, eyes=1, pitch=3),
-        pose(6.4, TALL, IN, empty=1, eyes=1.6, gape=1, mouths=M(1), pitch=9, look=OPEN), pose(7.0, TALL, empty=1, eyes=1.3, gape=1, mouths=M(1), pitch=6), pose(7.6, TALL, empty=1, look=STARE),
-        events=[(.42, SLIDE), (1.12, ASSEMBLE)]),
+    # Metà vita. Si bloccano e ti fissano; le mani tirano le facce dentro la stoffa, dalla coda in su, e quello che
+    # hanno ingoiato sale lungo il collo; in cima si apre una fessura, e le mani, da dentro, la spalancano mentre il
+    # corpo ci finisce dentro; dal buio affiorano le facce, agitate; di scatto ti guardano tutte; gli si aprono gli
+    # occhi; si carica, e urla.
+    "split": move(8.1, pose(0), pose(.35, TALL, OUT_, eyes=1.7, alive=.05), pose(.8, TALL, eyes=1.7, alive=.1, bulge=(.30, .0)), pose(1.25, BACK, IN, eyes=1.7, alive=1, bulge=(.62, .60)),
+        pose(1.72, REAR, OUT_, eyes=1.7, alive=.6, bulge=(.97, .85), raised=0, filled=0, unrest=1, look=BLIND),
+        pose(2.10, REAR, OUT_, alive=.6, bulge=(.99, .5), raised=.20, filled=0, unrest=1), pose(2.45, REAR, alive=.4, raised=.25, filled=0, unrest=1, grip=1), pose(2.62, REAR, alive=.4, raised=.20, filled=0, unrest=1, grip=1),
+        pose(3.10, FLUNG, IN, empty=.8, raised=1, filled=0, unrest=1, grip=1, pitch=-7, alive=.4), pose(3.35, FLUNG, OUT_, empty=1, raised=1, filled=.10, unrest=1, grip=1, pitch=3), pose(3.95, FLUNG, EVEN, empty=1, filled=.72, unrest=1, grip=.0),
+        pose(4.30, FLUNG, EVEN, empty=1, filled=1, unrest=1), pose(4.55, FLUNG, empty=1, unrest=1), pose(4.65, FLUNG, IN, empty=1, unrest=0, pitch=2), pose(5.05, FLUNG, empty=1, pitch=4, eyes=0),
+        pose(5.12, FLUNG, empty=1, pitch=4, eyes=0, look=STARE), pose(5.65, FLUNG, IN, empty=1, pitch=5, eyes=1.5), pose(6.05, FLUNG, empty=1, pitch=-7, eyes=1.2),
+        pose(6.35, FLUNG, IN, empty=1, eyes=1.8, gape=1, mouths=M(1), pitch=13, look=OPEN), pose(7.4, FLUNG, empty=1, eyes=1.4, gape=1, mouths=M(1), pitch=9), pose(8.1, empty=1, look=STARE),
+        events=[(.45, SLIDE), (1.72, ASSEMBLE)]),
     # Vinto: smettono di guardarti una alla volta; resta quella in ritardo; si volta, e cadono tutte.
     "die": move(8.0, pose(0), pose(.7, TALL, alive=.5), pose(3.6, ASK, EVEN, turned=1, late_turned=-1, alive=.35), pose(4.9, ASK, turned=1, late_turned=-1, alive=.1), pose(5.5, ASK, turned=1, eyes=.5, alive=0),
         pose(6.0, ASK, turned=1, eyes=.1, alive=0), pose(6.7, ASK, turned=1, eyes=.02, alive=0), pose(7.6, FLUNG, IN, turned=1, eyes=0, alive=0, empty=1), pose(8.0, FLUNG, turned=1, eyes=0, alive=0, empty=1),
@@ -140,7 +145,7 @@ MOVES = {
         pose(8.2, [], IN, turned=1, eyes=0, raised=.12), pose(8.6, turned=1, eyes=0, raised=.08), events=[(6.5, DROP)], holds=True),
 }
 
-NUMBERS = ("inward", "turned", "late_turned", "late_mouth", "eyes", "lit", "alive", "empty", "press", "pitch", "aimed", "gape", "raised")
+NUMBERS = ("inward", "turned", "late_turned", "late_mouth", "eyes", "lit", "alive", "empty", "press", "pitch", "aimed", "gape", "raised", "filled", "unrest", "grip")
 
 
 def check():

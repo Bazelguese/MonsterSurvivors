@@ -23,3 +23,5 @@ extends Resource
 @export var eyes: PackedVector3Array = PackedVector3Array()
 @export var eye_halves: PackedVector2Array = PackedVector2Array()
 @export var pupils: PackedFloat32Array = PackedFloat32Array()
+## Dove le mani si aggrappano all'orlo del cappuccio, da dentro: a due a due, la cresta e la stoffa appena dentro.
+@export var holds: PackedVector3Array = PackedVector3Array()
