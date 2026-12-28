@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><script src=kit.js></script><script src=parts.js></script><script src=parts2.js></script><script src=parts3.js></script><script>
+start(()=>{bg('f',.05);const mv=(x,y,w,h,t,k,on,r,right)=>{g.save();g.translate(x,y);g.rotate(r);const P=[[0,6],[w,-6],[w-30,h],[14,h-4]];if(on){poly([[-22,-10],[w+26,-24],[w-16,h+20],[-6,h+12]],K);poly([[-8,0],[w+10,-14],[w-24,h+8],[8,h+2]],V.fire);poly([[86,6],[w-10,-6],[w-40,h-2],[78,h-6]],WH);Y(k,44,h-22,68,WH,'Bar','center');Y(t,112,h-20,96,K);Y(right,w-52,h-26,44,V.fire,'Bar','right')}else{poly([[-10,-2],[w+12,-14],[w-22,h+10],[4,h+6]],K);poly(P,mix(V.fire,K,.45));Y(k,40,h-16,44,WH,'Bar','center');Y(t,84,h-15,54,WH);Y(right,w-44,h-18,30,'#ffc9ba','Bar','right')}g.restore()};
+mv(700,300,560,66,'Blaze Trail','E',0,-.05,'pronta');mv(700,520,560,66,'Flame Lance','R',0,.04,'pronta');mv(676,386,790,112,'Riposte','Q',1,-.012,'25');
+poly([[760,612],[1500,600],[1486,706],[770,714]],K);Y('danno 10   scatto   brucia   ricarica 10 s',792,650,36,WH);Y('Spalla: ingrandisce la mossa dopo',792,692,34,YE);
+poly([[296,196],[660,180],[644,276],[312,288]],K);poly([[306,204],[648,190],[634,268],[320,278]],V.fire);Y('SCINTILLO',338,264,76,WH);
+// raffica
+const q=[['Transfix','water','14 presi'],['Riposte','fire','mira!'],['','','']];q.forEach(([t,e,s],i)=>{const x=1420+i*26,y=54+i*98;const P=[[x,y+6],[1930,y-6],[1930,y+78],[x-22,y+82]];poly([[x-14,y-4],[1930,y-16],[1930,y+88],[x-38,y+92]],K);poly(P,e?V[e]:'#2f2938');poly([[x,y+6],[x+64,y+4],[x+44,y+80],[x-22,y+82]],e?WH:'#4a4353');Y(i+1+'',x+20,y+70,66,K,'Bar','center');if(t){Y(t,x+86,y+64,64,WH);Y(s,1900,y+60,34,WH,'Bar','right')}});
+hudD({face:'hat',life:.96,foc:.75,sq:S3,res:[0,0],xp:.1});
+poly([[1560,980],[1930,970],[1930,1044],[1546,1050]],K);Y('SPAZIO',1584,1032,48,YE);Y('lancia',1740,1032,48,WH)},{f:'1_lista_pulita.jpg'})</script>

@@ -2,7 +2,7 @@ class_name TargetMarks
 extends Node3D
 ## Vita dei mostri (passo V4): il segno sopra la testa del mostro che un élite
 ## ha preso di mira, finché il colpo non parte o si perde. È un rombo inclinato
-## rosso-viola (il colore delle aree segnate dagli élite) con un "!", nella
+## rosso (il colore delle aree segnate dagli élite) con un "!", nella
 ## veste Elettrico, su un quad rivolto alla camera che ne segue inclinazione
 ## (tilt_changed) e rotazione (turn_changed), come gli sprite (regola 4).
 ## Tutto arriva dai segnali: monster_targeted di EliteAttacks e
@@ -39,7 +39,7 @@ var _pulse: float = 0.0
 
 ## Il disegno di un segno, dentro il suo SubViewport.
 class MarkCanvas extends Control:
-	var color: Color = Color(0.86, 0.12, 0.42)
+	var color: Color = Color(1.0, 0.14, 0.09)
 	var pulse: float = 0.0
 
 	func _draw() -> void:
@@ -50,8 +50,8 @@ class MarkCanvas extends Control:
 		draw_colored_polygon(rhomb, color.lerp(Color.WHITE, 0.25 * glow))
 		var edge: PackedVector2Array = rhomb.duplicate()
 		edge.append(rhomb[0])
-		draw_polyline(edge, ElectricUi.style().white, 4.0, true)
-		ElectricUi.say(self, center + Vector2(0.0, r * 0.42), "!", int(size.y * 0.5), ElectricUi.style().white, color, 0.5, 1.0)
+		draw_polyline(edge, Enamel.CONFIG.paper, 4.0, true)
+		Enamel.write(self, center + Vector2(-3.0, r * 0.5), "!", int(size.y * 0.62), Enamel.CONFIG.paper, 0.5)
 
 
 func _ready() -> void:

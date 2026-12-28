@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><script src=kit.js></script><script src=parts.js></script><script>start(()=>{bg('f',.12);
+// luce sul mostro scelto
+vig(1500,500,900,620,.5);
+const x=640,y=455;
+strip(x,y-66,-.16,680,18,70,{sz:50,t:'Flame Lance',k:'R',seed:21,pal:DYD,right:'pronta'});
+strip(x,y+70,.13,680,18,70,{sz:50,t:'Blaze Trail',k:'E',seed:33,pal:DYD,right:'pronta'});
+strip(x-6,y,-.02,760,20,92,{t:'Riposte',k:'Q',seed:3,on:1,sz:66,band:1,right:'25 Focus'});
+T('Scintillo',500,250,72,BONE,'center');W([['Fuoco',EL.fire],['   ardore pieno',BONE]],500,286,25,'center');
+// cosa fa: due righe, senza foglio
+vig(1010,745,560,150,.7);W([['Danno ',DIM],['10',BONE],['    4 al secondo    scatto    ',BONE],['brucia',EL.fire],['    ricarica ',DIM],['10 s',BONE]],700,712,28);W([['Spalla: ',OC],['se una mossa la segue, quella diventa molto più grande',BONE]],700,752,26);
+// la raffica: nodi su un filo
+vig(1700,250,420,330,.6);T('La raffica',1850,92,46,BONE,'right');line([[1828,112],[1826,190],[1830,270],[1826,352]],'rgba(6,5,8,.8)',8);line([[1828,112],[1826,190],[1830,270],[1826,352]],'#c76611',3.5);
+[[158,'Transfix','Gocciolo, prende 14',EL.water,1],[238,'Riposte','scegli dove',EL.fire,1],[318,'',' ',DIM,0]].forEach(([yy,t,s,c,f],i)=>{dia(1828,yy,f?14:10,c,f);if(t){T(t,1798,yy+4,34,i==1?'#ffcf8a':BONE,'right');R(s,1798,yy+30,21,DIM,'right')}});
+scarfHud({sq:[{k:'furetto_mascherato1',c:EL.fire,l:1,m:1,cd:[1,1,1]},{k:'medusa_ciclope1',c:EL.water,l:1,m:0,cd:[1,1,1]},{k:'talpa_geode1',c:EL.earth,l:.7,m:0,cd:[1,0,1]}],face:'hat',life:.96,foc:.75,cost:.25,on:0,xp:.1,lv:'Livello 2'});
+W([['Q E R ',OC],['mossa    ',DIM],['1 2 3 ',OC],['mostro    ',DIM],['SPAZIO ',OC],['lancia',DIM]],1872,1030,23,'right')},{f:'1_lista_pulita.jpg'})</script>

@@ -1,12 +1,13 @@
 class_name Minimap
 extends CanvasLayer
-## La minimappa a radar (decisa da Davide il 2026-12-21): un cerchio in alto a
-## sinistra col domatore sempre al centro e il nord sempre in alto (non gira
+## La minimappa a radar (decisa da Davide il 2026-12-21; di pietra dal passo S2 dello
+## smalto, 2026-12-27): un disco scolpito in alto a destra col domatore sempre al centro e il nord sempre in alto (non gira
 ## con la camera del Focus). Mostra l'orda a puntini, gli élite vivi (rombo;
 ## freccia sul bordo se sono più lontani del raggio), gli élite a terra a cui
 ## si può proporre il patto (cerchio dorato col tasto del patto), il riquadro
 ## di campo che la camera inquadra e il bordo dell'arena, o quello della mappa
-## se ce n'è una. Sotto, il conteggio.
+## se ce n'è una. I luoghi sono gemme: lontani, incastonate nella pietra dalla
+## loro parte. Con Tab, sotto, quanti nemici ci sono. Senza fondo nero: solo il disco (passo S2b).
 ## Tutto arriva dai segnali: radar_changed, elites_changed,
 ## defeated_elites_changed ed enemy_count_changed dell'orda, position_changed
 ## del domatore. Nessuna domanda all'orda. Numeri in data/config/minimap.tres.
@@ -30,15 +31,32 @@ extends CanvasLayer
 ## Il bordo sul radar: spessore, trattino (lungo quanto il vuoto dopo) e quanto
 ## resta dentro il cerchio, in pixel.
 const BORDER_WIDTH: float = 2.5
-const FOG_COLOR: Color = Color(0.5, 0.58, 0.62, 0.72)
+const FOG_COLOR: Color = Color(0.5, 0.58, 0.62)
+## La pietra: quanti lati ha, quanto è larga, e quanto i suoi angoli escono e rientrano.
+const SIDES: int = 10
+const STONE: float = 19.0
+const ROUGH: float = 4.0
+const STONE_TONES: PackedColorArray = [Color(0.039, 0.031, 0.055), Color(0.11, 0.098, 0.149), Color(0.11, 0.098, 0.149), Color(0.165, 0.149, 0.22), Color(0.227, 0.204, 0.314)]
+const CONE_COLOR: Color = Color(0.227, 0.204, 0.337)
+const TAMER_SHAPE: PackedVector2Array = [Vector2(0, -15), Vector2(12, 12), Vector2(0, 6), Vector2(-12, 12)]
+## Il conteggio: quanto sotto il disco.
+const COUNT_DOWN: float = 27.0
+## Una gemma a grandezza piena, la sua montatura, e quella col tasto del patto.
+const GEM: float = 17.0
+const GEM_SETTING: float = 5.0
+const PACT_GEM: float = 18.0
 const BORDER_DASH: float = 7.0
 const BORDER_INSET: float = 2.0
 ## Quanto deve scendere almeno uno sguardo (parte del suo passo) perché il radar ne segua il punto a terra.
 const VIEW_FALL: float = 0.1
 
 var _dots: DotCanvas
-var _back: BackCanvas
+var _back: Control
+var _cone: EnamelSheet
+var _gems: EnamelSheet
+var _gem_look: PackedInt32Array = PackedInt32Array()
 var _tamer: Vector2 = Vector2.ZERO
+var _heading: Vector2 = Vector2.UP  # verso dove cammina
 var _dot_center: Vector2 = Vector2.ZERO  # dov'era il domatore quando l'orda ha mandato i puntini
 var _enemy_count: int = -1
 var _elites: PackedVector2Array = PackedVector2Array()
@@ -55,6 +73,7 @@ var _view: PackedVector2Array = PackedVector2Array()  # il campo inquadrato, in 
 # una volta sola, così camminando restano fermi sul terreno; da rifare (vuoti) se
 # cambiano la mappa o i numeri del radar.
 var _dashes: PackedVector2Array = PackedVector2Array()
+var _details: bool = false
 
 
 ## I puntini dell'orda: un foglio a parte, ridisegnato solo all'arrivo dei dati.
@@ -69,16 +88,7 @@ class DotCanvas extends Control:
 			draw_rect(Rect2(point - side * 0.5, side), color)
 
 
-## Sotto i puntini: fondo e griglia.
-class BackCanvas extends Control:
-	var owner_map: Minimap
-
-	func _draw() -> void:
-		owner_map._draw_back(self)
-
-
-## Sopra i puntini: riquadro della camera, bordo dell'arena, bordo del cerchio,
-## élite, corpi, domatore e conteggio.
+## Sopra i puntini: bordo dell'arena, élite, corpi, domatore e conteggio.
 class TopCanvas extends Control:
 	var owner_map: Minimap
 
@@ -92,33 +102,38 @@ var _top: TopCanvas
 func _ready() -> void:
 	add_to_group(HudCurtain.IN_FOCUS)
 	add_to_group(HudCurtain.IN_BURST)
-	_back = BackCanvas.new()
-	_back.owner_map = self
+	_back = Control.new()
 	_dots = DotCanvas.new()
+	_gems = EnamelSheet.new()
 	_top = TopCanvas.new()
 	_top.owner_map = self
-	for canvas: Control in [_back, _dots, _top]:
+	for canvas: Control in [_back, _dots, _gems, _top]:
 		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(canvas)
+	_cone = EnamelSheet.new()
 	if config == null:
 		return
 	_dots.color = config.horde_color
 	_dots.dot = config.dot_size
 	var holder: Vector2 = _center()
-	_back.position = holder
-	_top.position = holder
-	_dots.position = holder
+	for canvas: Control in [_back, _dots, _gems, _top]:
+		canvas.position = holder
+	_carve_stone()
 
 
 func _process(_delta: float) -> void:
 	if config == null:
 		return
+	if HudPiece.details_held() != _details:
+		_details = not _details
+		_redraw_top()
 	# I puntini scorrono col domatore fra un invio e l'altro.
-	_dots.position = _center() + (_dot_center - _tamer) * _scale()
+	_dots.position = _center() + (_dot_center - _tamer) * zoom()
 	var view: PackedVector2Array = _camera_view()
 	if view != _view:
 		_view = view
-		_top.queue_redraw()
+		_carve_cone()
+	_carve_gems()
 
 
 ## Da collegare al segnale radar_changed dell'orda.
@@ -126,14 +141,14 @@ func on_radar_changed(center: Vector2, positions: PackedVector2Array) -> void:
 	if config == null:
 		return
 	_dot_center = center
-	var zoom: float = _scale()
+	var factor: float = zoom()
 	# Un po' dentro il bordo, così i puntini non lo coprono.
-	var reach: float = config.radius - config.dot_size / maxf(zoom, 0.001)
+	var reach: float = config.radius - config.dot_size * 0.5 / maxf(factor, 0.001)
 	var points: PackedVector2Array = PackedVector2Array()
 	for position: Vector2 in positions:
 		var away: Vector2 = position - center
 		if away.length_squared() <= reach * reach:
-			points.append(away * zoom)
+			points.append(away * factor)
 	_dots.points = points
 	_dots.queue_redraw()
 
@@ -159,7 +174,6 @@ func on_landmarks_changed(positions: PackedVector2Array, colors: PackedColorArra
 	_landmarks = positions
 	_landmark_colors = colors
 	_landmark_sizes = sizes
-	_redraw_top()
 
 
 ## Da collegare al segnale mark_moved di ZonesMark: la bandierina, dentro il cerchio al suo posto,
@@ -179,6 +193,7 @@ func shown_mark() -> Vector2:
 func on_fog_changed(active: bool) -> void:
 	_fog = active
 	_dots.visible = not active
+	_carve_cone()
 	_redraw_top()
 
 
@@ -191,20 +206,26 @@ func on_enemy_count_changed(count: int) -> void:
 
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
-	_tamer = Vector2(tamer_position.x, tamer_position.z)
+	var now: Vector2 = Vector2(tamer_position.x, tamer_position.z)
+	if now.distance_squared_to(_tamer) > 0.0004:
+		var way: Vector2 = _tamer.direction_to(now)
+		if absf(way.angle_to(_heading)) > 0.05:
+			_redraw_top()
+		_heading = way
+	_tamer = now
 	if not _elites.is_empty() or not _corpses.is_empty() or _mark != Vector2.INF or _arena_near():
 		_redraw_top()
 
 
-## La scritta sotto il cerchio ("NEMICI 214 · ÉLITE 2"; vuota se non si sa). Per le prove.
+## La scritta di Tab sotto il cerchio ("214 nemici · 2 élite"; vuota se non si sa). Per le prove.
 func count_text() -> String:
 	if _fog:
-		return "NEBBIA"
+		return "nebbia"
 	if _enemy_count < 0:
 		return ""
-	var text: String = "NEMICI  %d" % _enemy_count
+	var text: String = "%d nemici" % _enemy_count if _enemy_count != 1 else "1 nemico"
 	if not _elites.is_empty():
-		text += "  ·  ÉLITE  %d" % _elites.size()
+		text += " · %d élite" % _elites.size()
 	return text
 
 
@@ -216,9 +237,8 @@ func dot_count() -> int:
 ## Dove cade sul radar un punto del campo, in pixel dal centro: dentro il
 ## cerchio al suo posto, altrimenti sul bordo nella sua direzione.
 func mark_at(world: Vector2) -> Vector2:
-	var away: Vector2 = (world - _tamer) * _scale()
-	var rim: float = config.diameter * 0.5
-	return away if away.length() <= rim else away.normalized() * rim
+	var away: Vector2 = (world - _tamer) * zoom()
+	return away.normalized() * config.diameter * 0.5 if is_outside(world) else away
 
 
 ## Vero se quel punto del campo è più lontano del raggio (sul radar è una freccia).
@@ -242,8 +262,8 @@ func shown_border() -> PackedVector2Array:
 	if config == null or not _has_outline():
 		return shown
 	if _dashes.is_empty():
-		_dashes = _dashed(map_shape.stop_line(), BORDER_DASH / _scale())
-	var reach: float = config.radius - BORDER_INSET / _scale()
+		_dashes = _dashed(map_shape.stop_line(), BORDER_DASH / zoom())
+	var reach: float = config.radius - BORDER_INSET / zoom()
 	for k: int in range(0, _dashes.size(), 2):
 		var from: Vector2 = _dashes[k] - _tamer
 		var to: Vector2 = _dashes[k + 1] - _tamer
@@ -262,14 +282,14 @@ func _redraw_top() -> void:
 		_top.queue_redraw()
 
 
-# Pixel per unità di campo.
-func _scale() -> float:
-	return config.diameter * 0.5 / maxf(config.radius, 0.001)
+## Pixel per unità di campo: tutto il raggio sta dentro la pietra.
+func zoom() -> float:
+	return (config.diameter * 0.5 - STONE * 0.8) / maxf(config.radius, 0.001)
 
 
 # Il centro del cerchio sullo schermo.
 func _center() -> Vector2:
-	return config.margin + Vector2(config.diameter, config.diameter) * 0.5
+	return Vector2(get_viewport().get_visible_rect().size.x - config.margin.x - config.diameter * 0.5, config.margin.y + config.diameter * 0.5)
 
 
 # Se la mappa ha una linea su cui ci si ferma: allora il bordo è quella.
@@ -319,80 +339,107 @@ func _camera_view() -> PackedVector2Array:
 		return PackedVector2Array()
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var corners: PackedVector2Array = PackedVector2Array()
-	var zoom: float = _scale()
+	var factor: float = zoom()
 	for corner: Vector2 in [Vector2.ZERO, Vector2(screen.x, 0.0), screen, Vector2(0.0, screen.y)]:
 		var origin: Vector3 = camera.project_ray_origin(corner)
 		var normal: Vector3 = camera.project_ray_normal(corner)
 		normal.y = minf(normal.y, -VIEW_FALL)
 		var ground: Vector2 = TerrainData.seen(terrain, origin, normal)
 		# Al mezzo pixel: la camera trema appena, e il radar non va ridisegnato per quello.
-		corners.append(((ground - _tamer) * zoom).snapped(Vector2(0.5, 0.5)))
+		corners.append(((ground - _tamer) * factor).snapped(Vector2(0.5, 0.5)))
 	return corners
 
 
-# Sotto i puntini: il fondo e la griglia.
-func _draw_back(canvas: Control) -> void:
-	if config == null:
-		return
+# Il disco di pietra, con la sua ombra: non cambia mai.
+func _carve_stone() -> void:
+	var stone: EnamelSheet = EnamelSheet.new()
+	_back.add_child(stone)
+	_back.add_child(_cone)
 	var rim: float = config.diameter * 0.5
-	canvas.draw_circle(Vector2.ZERO, rim, config.back_color)
-	var faint: Color = Color(config.rim_color, 0.16)
-	canvas.draw_arc(Vector2.ZERO, rim * 0.5, 0.0, TAU, 48, Color(config.rim_color, 0.22), 1.0, true)
-	canvas.draw_line(Vector2(-rim, 0.0), Vector2(rim, 0.0), faint, 1.0)
-	canvas.draw_line(Vector2(0.0, -rim), Vector2(0.0, rim), faint, 1.0)
+	var disc: PackedVector2Array = PackedVector2Array()
+	for k: int in SIDES:
+		disc.append(Vector2.from_angle(TAU * k / SIDES + 0.16) * (rim + (ROUGH if k % 2 == 1 else -ROUGH)))
+	stone.begin()
+	stone.flat(Enamel.shifted(disc, EnamelSheet.SHADOW_BY), Enamel.CONFIG.shadow)
+	stone.plate(disc, Enamel.CONFIG.off, STONE, Vector2(-rim, 0.0), Vector2(rim, 0.0), config.diameter + 4.0, 0.0, 0.0, null, EnamelTones.of(STONE_TONES), false)
+	stone.commit()
 
 
-# Sopra i puntini: quello che esce dal cerchio viene coperto, poi il bordo,
-# il riquadro della camera, l'arena, i segni, il domatore e il conteggio.
-func _draw_top(canvas: Control) -> void:
-	if config == null:
-		return
-	var rim: float = config.diameter * 0.5
-	var white: Color = ElectricUi.style().white
-	# Il riquadro inquadrato dalla camera, tagliato sul cerchio.
-	if _view.size() == 4:
+# Il pezzo di campo che la camera inquadra, tagliato sul cerchio; nella nebbia il disco è tutto velato.
+func _carve_cone() -> void:
+	var inner: float = config.diameter * 0.5 - STONE * 0.8
+	_cone.begin()
+	if _fog:
+		var veil: PackedVector2Array = PackedVector2Array()
+		for k: int in SIDES:
+			veil.append(Vector2.from_angle(TAU * k / SIDES + 0.16) * inner)
+		_cone.flat(veil, FOG_COLOR)
+	elif _view.size() == 4:
 		var clipped: PackedVector2Array = PackedVector2Array()
 		for corner: Vector2 in _view:
-			clipped.append(corner.limit_length(rim - 2.0))
+			clipped.append(corner.limit_length(inner))
 		# Se la camera guarda fuori dal radar (nel Focus, un mostro lontano) il
 		# riquadro tagliato si intreccia: allora non si disegna.
 		if not Geometry2D.triangulate_polygon(clipped).is_empty():
-			canvas.draw_colored_polygon(clipped, Color(white, 0.07))
-			ElectricUi.outline(canvas, clipped, Color(white, 0.7), 1.5)
-	if _fog:
-		canvas.draw_circle(Vector2.ZERO, rim, FOG_COLOR)
-	_draw_arena(canvas, rim)
-	# Il bordo, con la luce attorno.
-	canvas.draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, Color(config.rim_color, 0.14), 9.0, true)
-	canvas.draw_arc(Vector2.ZERO, rim, 0.0, TAU, 96, config.rim_color, 2.5, true)
-	var size: float = config.mark_size
+			_cone.flat(clipped, CONE_COLOR)
+	_cone.commit()
+
+
+# Le gemme: i luoghi, del loro colore, e gli élite a terra, d'oro. Si riscolpiscono solo se una si è
+# spostata di un pixel dello smalto.
+func _carve_gems() -> void:
+	var look: PackedInt32Array = PackedInt32Array()
+	var step: Vector2 = Vector2.ONE * Enamel.CONFIG.grid
 	for k: int in _landmarks.size():
-		canvas.draw_circle(mark_at(_landmarks[k]), size * _landmark_sizes[k] + 2.0, Color(0.0, 0.0, 0.0, 0.85))
-		canvas.draw_circle(mark_at(_landmarks[k]), size * _landmark_sizes[k], _landmark_colors[k])
+		var at: Vector2i = Vector2i(mark_at(_landmarks[k]).snapped(step))
+		look.append_array(PackedInt32Array([at.x, at.y, _landmark_colors[k].to_rgba32(), roundi(_landmark_sizes[k] * 100.0)]))
 	for corpse: Vector2 in _corpses:
-		_draw_corpse(canvas, mark_at(corpse), is_outside(corpse), size)
+		var at: Vector2i = Vector2i(mark_at(corpse).snapped(step))
+		look.append_array(PackedInt32Array([at.x, at.y, 0, 0 if is_outside(corpse) else 1]))
+	if look == _gem_look:
+		return
+	_gem_look = look
+	_gems.begin()
+	for k: int in range(0, look.size(), 4):
+		var at: Vector2 = Vector2(look[k], look[k + 1])
+		if look[k + 2] == 0:
+			_gems.gem(at, PACT_GEM if look[k + 3] == 1 else PACT_GEM * 0.6, Enamel.CONFIG.charge, 1.0, GEM_SETTING, false, Enamel.CONFIG.gold)
+		else:
+			_gems.gem(at, GEM * look[k + 3] * 0.01, Enamel.tinted(Color.hex(look[k + 2] & 0xffffffff)), 1.0, GEM_SETTING)
+	_gems.commit()
+
+
+# Sopra i puntini: il bordo dell'arena, gli élite, il domatore e il conteggio.
+func _draw_top(canvas: Control) -> void:
+	if config == null:
+		return
+	_draw_arena(canvas, config.diameter * 0.5 - STONE * 0.8)
+	var size: float = config.mark_size
+	for corpse: Vector2 in _corpses:
+		if not is_outside(corpse):
+			Enamel.write(canvas, mark_at(corpse) + Vector2(-1.0, 9.0), _pact_key_name(), 30, Enamel.CONFIG.dark_ink, 0.5, 0.0, false)
 	for elite: Vector2 in _elites if not _fog else PackedVector2Array():
 		_draw_elite(canvas, mark_at(elite), is_outside(elite), size)
 	if _mark != Vector2.INF:
 		_draw_mark(canvas, mark_at(_mark))
-	canvas.draw_circle(Vector2.ZERO, 5.5, Color(0.0, 0.0, 0.0, 0.9))
-	canvas.draw_circle(Vector2.ZERO, 4.0, config.tamer_color)
-	var text: String = count_text()
-	if text != "":
-		var at: Vector2 = Vector2(0.0, rim + 12.0 + config.count_text_size)
-		ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, config.count_text_size, Color(0.0, 0.0, 0.0, 0.9), 0.6, 0.5, 4)
-		ElectricUi.letters(canvas, ElectricUi.small_font(), at, text, config.count_text_size, white, 0.6, 0.5)
+	# Il domatore: una punta che dice dove va.
+	var turn: float = _heading.angle() + PI * 0.5
+	for ink: Array in [[1.35, Enamel.CONFIG.ink], [1.0, config.tamer_color]]:
+		canvas.draw_colored_polygon(Transform2D(turn, Vector2.ONE * float(ink[0]), 0.0, Vector2.ZERO) * TAMER_SHAPE, ink[1])
+	if _details:
+		var rim: float = config.diameter * 0.5
+		HudPiece.strip(canvas, Vector2(rim, rim + COUNT_DOWN), count_text(), config.count_text_size, Enamel.CONFIG.paper, 1.0)
 
 
 # Il bordo della mappa o dell'arena, per la parte che cade dentro il cerchio: una
 # linea tratteggiata.
 func _draw_arena(canvas: Control, rim: float) -> void:
-	var zoom: float = _scale()
-	var color: Color = Color(ElectricUi.style().white, 0.6)
+	var factor: float = zoom()
+	var color: Color = Color(Enamel.CONFIG.paper, 0.75)
 	if _has_outline():
 		var border: PackedVector2Array = shown_border()
 		for k: int in border.size():
-			border[k] = (border[k] - _tamer) * zoom
+			border[k] = (border[k] - _tamer) * factor
 		if not border.is_empty():
 			canvas.draw_multiline(border, color, BORDER_WIDTH)
 		return
@@ -400,8 +447,8 @@ func _draw_arena(canvas: Control, rim: float) -> void:
 		return
 	var half: float = arena.size * 0.5
 	# Ogni lato: la sua distanza dal domatore lungo un asse (in pixel) e l'asse.
-	for side: Array in [[(half - _tamer.x) * zoom, Vector2.RIGHT], [(-half - _tamer.x) * zoom, Vector2.RIGHT],
-			[(half - _tamer.y) * zoom, Vector2.DOWN], [(-half - _tamer.y) * zoom, Vector2.DOWN]]:
+	for side: Array in [[(half - _tamer.x) * factor, Vector2.RIGHT], [(-half - _tamer.x) * factor, Vector2.RIGHT],
+			[(half - _tamer.y) * factor, Vector2.DOWN], [(-half - _tamer.y) * factor, Vector2.DOWN]]:
 		var distance: float = side[0]
 		if absf(distance) >= rim - BORDER_INSET:
 			continue
@@ -413,7 +460,6 @@ func _draw_arena(canvas: Control, rim: float) -> void:
 
 # Un élite vivo: un rombo; fuori raggio, una freccia sul bordo che punta verso di lui.
 func _draw_elite(canvas: Control, at: Vector2, outside: bool, size: float) -> void:
-	var white: Color = ElectricUi.style().white
 	var points: PackedVector2Array
 	if outside:
 		var out: Vector2 = at.normalized()
@@ -421,17 +467,10 @@ func _draw_elite(canvas: Control, at: Vector2, outside: bool, size: float) -> vo
 		points = PackedVector2Array([at + out * size * 0.7, at - out * size * 0.7 + side * size * 0.75, at - out * size * 0.7 - side * size * 0.75])
 	else:
 		points = PackedVector2Array([at + Vector2(0.0, -size), at + Vector2(size * 0.9, 0.0), at + Vector2(0.0, size), at + Vector2(-size * 0.9, 0.0)])
+	# Un orlo bianco netto: fra i puntini viola si deve trovare subito.
+	for rim: PackedVector2Array in Geometry2D.offset_polygon(points, 4.0, Geometry2D.JOIN_MITER):
+		canvas.draw_colored_polygon(rim, Enamel.CONFIG.paper)
 	canvas.draw_colored_polygon(points, config.elite_color)
-	ElectricUi.outline(canvas, points, white, 2.0)
-
-
-# Un élite a terra: un cerchio dorato col tasto del patto; fuori raggio un cerchietto sul bordo.
-func _draw_corpse(canvas: Control, at: Vector2, outside: bool, size: float) -> void:
-	var radius: float = size * (0.55 if outside else 0.9)
-	canvas.draw_circle(at, radius + 1.5, Color(0.0, 0.0, 0.0, 0.85))
-	canvas.draw_arc(at, radius, 0.0, TAU, 24, config.pact_color, 2.5, true)
-	if not outside:
-		ElectricUi.letters(canvas, ElectricUi.small_font(), at + Vector2(0.0, size * 0.48), _pact_key_name(), int(size * 1.25), config.pact_color, 0.0, 0.5)
 
 
 # La bandierina del segno: il piede sul suo punto, il drappo tagliato a coda di rondine.
@@ -444,7 +483,7 @@ func _draw_mark(canvas: Control, at: Vector2) -> void:
 	canvas.draw_polyline(rim, Color(0.0, 0.0, 0.0, 0.9), 6.0, true)
 	canvas.draw_line(at + Vector2(0.0, 2.0), top, Color(0.0, 0.0, 0.0, 0.9), 6.5, true)
 	canvas.draw_colored_polygon(cloth, config.flag_color)
-	canvas.draw_line(at, top, ElectricUi.style().white, 2.5, true)
+	canvas.draw_line(at, top, Enamel.CONFIG.paper, 2.5, true)
 	canvas.draw_circle(at, 3.5, config.flag_color)
 
 
