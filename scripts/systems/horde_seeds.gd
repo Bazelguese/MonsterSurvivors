@@ -195,7 +195,7 @@ func fanned(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: 
 	if attack.technique == null or attack.launch == 0:
 		return
 	for flower: Flower in flowers:
-		if not flower.blows or not breathers.has(flower.source) or attack.source == flower.source or flower.blown_by == attack.launch:
+		if not flower.blows or not breathers.has(flower.source) or not _manes.has(flower.source) or attack.source == flower.source or flower.blown_by == attack.launch:
 			continue
 		if attack.attack_type != _manes[flower.source].seeds.sowing_element and attack.technique.skeletons & TechniqueData.Skeleton.MOVE == 0:
 			continue

@@ -778,6 +778,7 @@ func _pushes(made: Plan, back: int = 0) -> bool:
 ## Il mostro interviene: prezzi, Focus, scudi messi prima del colpo.
 func commit(made: Plan) -> void:
 	plan = made
+	duel._reactions.help_chosen(made.fighter)
 	if made.fighter < 0:
 		return
 	if done.has(made.fighter):
