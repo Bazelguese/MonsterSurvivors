@@ -25,9 +25,25 @@ Tavole: `tavola_1.jpg` (1-5) e `tavola_2.jpg` (6-10); le venti immagini a piena 
 
 **Da controllare quando si farà davvero:** l'orda viola si stacca bene sui fondi chiari o freddi; in foresta e palude i mostri verdi (e il domatore scuro) si leggono meno.
 
+## Mappe singole o biomi uniti? (2026-12-28, aperto)
+
+Davide, prima di svilupparne di nuove: *"vorrei pensare ad una mappa come brughiera e canyon assieme come potrebbe venire, cioè devo ancora decidere se fare mappe singole o unioni di biomi"*. La sua decisione del 22 dicembre (una mappa per tema, niente ambienti diversi nella stessa mappa) quindi **è riaperta**, finché non sceglie.
+
+Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il campo del canyon di oggi è circa 140). Ogni tavola ha la pianta dall'alto e le viste dal punto in cui i due ambienti si toccano. Piante, posti e nomi sono proposte di Claude.
+
+| | Com'è | Cosa ci si guadagna | Cosa ci si perde | Costo (stima) |
+|---|---|---|---|---|
+| **A** `unione_1_affiancate.jpg` | metà e metà, in piano | due paesaggi in una partita | è solo un cambio di colore: niente che nasca dall'unione, e il canyon senza profondità è terra rossa | basso-medio |
+| **B** `unione_2_spaccatura.jpg` | il canyon è scavato nella brughiera: sopra erba, sotto roccia e torrente, sei discese | un posto che da soli i due non danno; le rampe sono strettoie dove passa l'orda; è il "verticale" chiesto il 24 dicembre | orlo e gradoni fermano tutti: va insegnato all'orda, agli eserciti e alla telecamera su una mappa grande | alto |
+| **C** `unione_3_forre.jpg` | la brughiera di oggi, con due luoghi da conquistare che sono pezzi di canyon | varietà senza rifare la mappa | il canyon diventa una comparsa | medio |
+
+**Cosa manca per farle davvero.** La brughiera oggi non ha ostacoli: chiunque cammina dappertutto. B e C ne hanno bisogno (nessuno deve attraversare un orlo). Gli attrezzi ci sono già nella partita di prova del canyon (passi K3a, K3b e K4a: ostacoli, telecamera sopra le rocce, orda che fa il giro), ma non sono mai stati provati su una mappa da 480 né con gli eserciti della brughiera. Le bozze mostrano solo l'aspetto, non dimostrano che lì si giochi bene.
+
+**Parere di Claude:** non una regola per tutte. Mappe singole di norma, perché ognuna resta un posto che si riconosce e che si ha voglia di sbloccare; un'unione solo quando i due ambienti insieme fanno un posto nuovo, come B. Altre coppie che reggerebbero: vulcano e foresta bruciata, costa e grotta, neve e cratere.
+
 ## Rifare le tavole
 
     xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --fixed-fps 60 --path . --resolution 1920x1080 --script $PWD/docs/bozze/ambienti/sorgenti/mappe.gd -- <cartella>/ lago,palude
     python3 docs/bozze/ambienti/sorgenti/tavole.py <cartella>
 
-I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.
+I nomi sono lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, grano, grotta. Le unioni: lo stesso comando con `unioni.gd` (nomi `fianco`, `orlo`, `fondo`, `forra`), poi `python3 docs/bozze/ambienti/sorgenti/piante_unioni.py <cartella>`. Usa gli attrezzi di `docs/bozze/hub/sorgenti/hub.gd`. Usa e getta: per il gioco si rifà coi forni.

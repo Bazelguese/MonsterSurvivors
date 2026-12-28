@@ -6513,3 +6513,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
+
+## 2026-12-28 — Brughiera e canyon nella stessa mappa: bozze
+
+- PR 209 unita (hub visitabile e dieci bozze di mappe). Prima di farne di nuove Davide vuole vedere brughiera e canyon insieme: "devo ancora decidere se fare mappe singole o unioni di biomi".
+- Fatte tre tavole fuori dal gioco (`docs/bozze/ambienti/unione_*.jpg`), ognuna con la pianta dall'alto e le viste di gioco: due terre affiancate, il canyon che spacca la brughiera, la brughiera con due forre. Confronto e costi nel `LEGGIMI.md` lì accanto.
+- Aperto: la scelta di Davide. Finché non sceglie, nessuna mappa nuova parte.
