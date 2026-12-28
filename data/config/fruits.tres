@@ -3,6 +3,12 @@
 [ext_resource type="Script" path="res://scripts/resources/fruit_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/bolt.tres" id="bolt"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_blade.tres" id="fruit_blade"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_nail.tres" id="fruit_nail"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray.tres" id="fruit_ray"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ring.tres" id="fruit_ring"]
 [ext_resource type="Resource" path="res://data/fruits/doppianana.tres" id="doppianana"]
 [ext_resource type="Resource" path="res://data/fruits/cocomerone.tres" id="cocomerone"]
 [ext_resource type="Resource" path="res://data/fruits/boomerancia.tres" id="boomerancia"]
@@ -16,3 +22,5 @@
 script = ExtResource("1")
 fruits = Array[ExtResource("2")]([ExtResource("doppianana"), ExtResource("cocomerone"), ExtResource("boomerancia"), ExtResource("orbitangerino"), ExtResource("uvalanga"), ExtResource("pomodorosso"), ExtResource("fichiodi"), ExtResource("susinferno")])
 ramps = ExtResource("3")
+nail_sheet = ExtResource("fruit_nail")
+sheets = Array[ExtResource("4")]([ExtResource("bolt"), ExtResource("fruit_blade"), ExtResource("fruit_nail"), ExtResource("fruit_ray"), ExtResource("fruit_ring")])

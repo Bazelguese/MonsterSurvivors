@@ -267,6 +267,24 @@ var chain_source_hit: float = 0.0
 var execute_below: float = 0.0
 var execute_elite_below: float = 0.0
 var weakest_target: bool = false
+## Il colpo di un frutto: chi ha già toccato, e se è del gruppo dei colpi che volano (null = un
+## colpo di sempre). Le copie di with_damage non lo ereditano.
+var trace: Trace
+
+
+## Quello che un colpo dei frutti si ricorda di chi ha toccato. L'orda ci scrive i numeri dei
+## nemici presi (ognuno ne ha uno suo per tutta la vita) e risponde con shot_struck.
+class Trace:
+	var touched: Dictionary[int, bool] = {}
+	## Prende un nemico solo per volta: il più vicino.
+	var single: bool = false
+	## Ha già detto che è andato a segno (ardore, battito: una volta per colpo).
+	var counted: bool = false
+	## Si è già diviso.
+	var split: bool = false
+	## Da chi viene: FruitShots.Volley e, se vola, FruitShots.Shot.
+	var volley: RefCounted
+	var flight: RefCounted
 
 
 ## Quanto Focus torna da un lancio, e quanto ne è già tornato.

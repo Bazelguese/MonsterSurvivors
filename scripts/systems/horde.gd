@@ -124,6 +124,8 @@ signal downed_struck(source: int, technique: TechniqueData)
 ## Anche i colpi che volano, se lo chiedono (hit_first_enemy, un nemico per
 ## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
+## Un colpo dei frutti (attack.trace) ha toccato qualcuno: dove stavano.
+signal shot_struck(attack: AttackInfo, places: PackedVector2Array)
 ## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
 ## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
@@ -818,6 +820,7 @@ func _ready() -> void:
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
 	_mark_twin.resize(config.capacity)
+	_uid.resize(config.capacity)
 	_second_mark.resize(config.capacity)
 	_second_left.resize(config.capacity)
 	_second_shown.resize(config.capacity)
@@ -1300,12 +1303,15 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_mark_twin[i] = 0
+		_births += 1
+		_uid[i] = _births
 		_second_mark[i] = 0
 		_second_shown[i] = 0
 		_pecks[i] = 0
 		_trawled[i] = 0
 		_speed[i] = data.move_speed * speed_multiplier
 		_radius[i] = data.radius
+		_largest_radius = maxf(_largest_radius, data.radius)
 		_attack_damage[i] = data.attack_damage
 		_attack_interval[i] = data.attack_interval
 		_attack_windup[i] = data.attack_windup
@@ -1456,6 +1462,59 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 				j = next[j]
 	if best == -1:
 		return false
+	_land_shot(best, center, attack)
+	# Un colpo che vola e lo chiede (gli aghi del colibrì, per il battito).
+	if attack.counts_struck:
+		enemies_struck.emit(1, attack.source, attack.technique)
+	return true
+
+
+## Da collegare al segnale shot_moved dei colpi dei frutti: il colpo è in at. Prende chi tocca,
+## saltando chi ha già preso e chi sta tutto dentro hollow (il buco di un'onda).
+func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo) -> void:
+	var trace: AttackInfo.Trace = attack.trace
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var span: int = ceili((radius + _largest_radius) / config.grid_cell_size)
+	var middle: int = _grid.cell_of(at)
+	var middle_col: int = middle % cols
+	var middle_row: int = middle / cols
+	var found: PackedInt32Array = PackedInt32Array()
+	var nearest_sq: float = INF
+	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, _grid.rows - 1) + 1):
+		for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
+			var j: int = head[row * cols + col]
+			while j != -1:
+				if j < _count and _hp[j] > 0.0:
+					var dist_sq: float = _pos[j].distance_squared_to(at)
+					var reach: float = radius + _radius[j]
+					var inner: float = hollow - _radius[j]
+					if dist_sq <= reach * reach and (inner <= 0.0 or dist_sq > inner * inner) and not trace.touched.has(_uid[j]):
+						if not trace.single:
+							found.append(j)
+						elif dist_sq < nearest_sq:
+							nearest_sq = dist_sq
+							found = [j]
+				j = next[j]
+	if found.is_empty():
+		return
+	var places: PackedVector2Array = PackedVector2Array()
+	for j: int in found:
+		if _hp[j] <= 0.0:
+			continue  # caduto per una scarica dei primi
+		trace.touched[_uid[j]] = true
+		places.append(_pos[j])
+		_land_shot(j, at, attack)
+	if attack.counts_struck and not trace.counted:
+		trace.counted = true
+		enemies_struck.emit(1, attack.source, attack.technique)
+	shot_struck.emit(attack, places)
+
+
+# Il colpo che vola attack, arrivato in center, si abbatte sul nemico best.
+func _land_shot(best: int, center: Vector2, attack: AttackInfo) -> void:
+	_m34_origin = center  # Passo M34
 	_set_hitter(attack.source, attack.technique)
 	_terrified_now = 0
 	_stunned_now = 0
@@ -1488,10 +1547,6 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		enemies_stunned.emit(_stunned_now, attack.source)
 	_flush_discharges()
 	_report_goal_counts(attack.source, 1 if knocked else 0)
-	# Un colpo che vola e lo chiede (gli aghi del colibrì, per il battito).
-	if attack.counts_struck:
-		enemies_struck.emit(1, attack.source, attack.technique)
-	return true
 
 
 # Il colpo attack sul nemico i (vivo, dentro l'area): il danno coi suoi
@@ -2700,6 +2755,12 @@ var _stubborn: Dictionary[int, PassiveData] = {}
 var _scavengers: Dictionary[int, PassiveData] = {}
 var _rebounders: Dictionary[int, PassiveData] = {}
 var _trawlers: Dictionary[int, PassiveData] = {}
+## Il numero di ogni nemico, suo per tutta la vita: i colpi dei frutti ci ricordano chi hanno
+## preso, perché i posti nell'elenco cambiano. E quanti ne sono nati.
+var _uid: PackedInt32Array = PackedInt32Array()
+var _births: int = 0
+## Il raggio del nemico più grosso nato finora.
+var _largest_radius: float = 0.0
 ## Mangia tutto: gli stati che ogni mostro ha mangiato e deve ancora passare.
 var _leftovers: Dictionary[int, AttackInfo] = {}
 var _trawl_spots: PackedVector2Array = PackedVector2Array()
@@ -2984,6 +3045,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var ferried: Array = _mixed.ferry(shape, a, direction, length, size, half_angle) if attack.twist != null and attack.twist.technique.ferries_states and only == -1 else []
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
+	var touched: PackedVector2Array = PackedVector2Array()
 	_full_damage = attack.ignores_resistance
 	for i: int in _count:
 		if _hp[i] <= 0.0:
@@ -3019,6 +3081,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if not attack.can_react and not _walks_upwind(i):
 				continue
 		struck += 1
+		if attack.trace != null:
+			attack.trace.touched[_uid[i]] = true
+			touched.append(_pos[i])
 		var rooted: bool = _rooted_before(i, attack)
 		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):
 			knocked_down += 1
@@ -3108,6 +3173,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		boulder_rolled.emit(attack, a)
 	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
 	_echo_reactions(reacting, shape, a, b, size, attack)
+	if not touched.is_empty():
+		shot_struck.emit(attack, touched)
 
 
 # Il primo élite sulla linea (-1 = nessuno).
@@ -5006,6 +5073,7 @@ func _remove_dead() -> void:
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
 		_mark_twin[i] = _mark_twin[last]
+		_uid[i] = _uid[last]
 		_second_mark[i] = _second_mark[last]
 		_second_left[i] = _second_left[last]
 		_second_shown[i] = _second_shown[last]

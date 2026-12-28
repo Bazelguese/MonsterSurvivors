@@ -7,6 +7,8 @@ extends Resource
 ## Il disegno del colpo in volo, e quello di un pezzo di raggio.
 @export var sheet: VfxSheet
 @export var beam_sheet: VfxSheet
+## Il raggio per cui il disegno è fatto (un'onda no: ogni fotogramma è una misura).
+@export var drawn_radius: float = 0.4
 ## Raggio del colpo, in unità.
 @export var radius: float = 0.4
 ## Unità al secondo, e fin dove arriva.

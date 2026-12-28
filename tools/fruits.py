@@ -42,12 +42,16 @@ SHOTS = {
         "beam_length": 5, "beam_width": 0.6, "beam_spin": 240},
     "medusa_ciclope": {"radius": 0.8, "speed": 5, "reach": 4, "spreads": True, "orbit_radius": 2.4,
         "beam_length": 4.5, "beam_width": 0.7, "beam_spin": 120, "beam_chases": False},
-    "colibri_vortice": {"radius": 0.2, "speed": 14, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.35,
+    "colibri_vortice": {"radius": 0.2, "drawn_radius": 0.2, "speed": 14, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.35,
         "beam_length": 7, "beam_width": 0.3, "beam_spin": 240},
 }
-# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/). Vuoto = non ancora sfornati.
-SHEETS: dict = {}
-NAIL_SHEET = ""
+# mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py)
+SHEETS = {
+    "furetto_mascherato": ("fruit_blade", "fruit_ray"),
+    "medusa_ciclope": ("fruit_ring", "fruit_ray"),
+    "colibri_vortice": ("bolt", "fruit_ray"),
+}
+NAIL_SHEET = "fruit_nail"
 MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
 
 
@@ -94,13 +98,9 @@ def fruit_file(name: str) -> str:
 def shot_file(name: str) -> str:
     text = '[gd_resource type="Resource" script_class="BaseShotData" format=3]\n\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]\n'
-    sheets = SHEETS.get(name)
-    if sheets:
-        for k, sheet in enumerate(sheets, 2):
-            text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{k}"]\n'
-    text += '\n[resource]\nscript = ExtResource("1")\n'
-    if sheets:
-        text += 'sheet = ExtResource("2")\nbeam_sheet = ExtResource("3")\n'
+    for k, sheet in enumerate(SHEETS[name], 2):
+        text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{k}"]\n'
+    text += '\n[resource]\nscript = ExtResource("1")\nsheet = ExtResource("2")\nbeam_sheet = ExtResource("3")\n'
     return text + rows(ints_kept(SHOTS[name]))
 
 
@@ -109,13 +109,16 @@ def config_file() -> str:
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_config.gd" id="1"]\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/fruit_data.gd" id="2"]\n'
     text += '[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]\n'
-    if NAIL_SHEET:
-        text += f'[ext_resource type="Resource" path="res://data/vfx/{NAIL_SHEET}.tres" id="4"]\n'
+    text += '[ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="4"]\n'
+    sheets = sorted({sheet for pair in SHEETS.values() for sheet in pair} | {NAIL_SHEET})
+    for sheet in sheets:
+        text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{sheet}"]\n'
     for name in FRUITS:
         text += f'[ext_resource type="Resource" path="res://data/fruits/{name}.tres" id="{name}"]\n'
     listed = ", ".join(f'ExtResource("{name}")' for name in FRUITS)
     text += f'\n[resource]\nscript = ExtResource("1")\nfruits = Array[ExtResource("2")]([{listed}])\nramps = ExtResource("3")\n'
-    return text + ('nail_sheet = ExtResource("4")\n' if NAIL_SHEET else "")
+    text += f'nail_sheet = ExtResource("{NAIL_SHEET}")\n'
+    return text + 'sheets = Array[ExtResource("4")]([' + ", ".join(f'ExtResource("{sheet}")' for sheet in sheets) + "])\n"
 
 
 def monster_with(text: str, name: str) -> str:

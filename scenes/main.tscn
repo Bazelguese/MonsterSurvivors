@@ -113,6 +113,7 @@
 [ext_resource type="Script" path="res://scripts/systems/story_keeper.gd" id="story_keeper"]
 [ext_resource type="PackedScene" path="res://scenes/end_screen.tscn" id="end_screen"]
 [ext_resource type="Resource" path="res://data/config/settings.tres" id="settings_data"]
+[ext_resource type="PackedScene" path="res://scenes/fruit_shots.tscn" id="fruit_shots"]
 
 [node name="Main" type="Node3D"]
 
@@ -175,6 +176,9 @@ script = ExtResource("bones_key")
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
 terrain = ExtResource("hills")
 horde = NodePath("../Horde")
+
+[node name="FruitShots" parent="." instance=ExtResource("fruit_shots")]
+terrain = ExtResource("hills")
 
 [node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
 interlocks_config = ExtResource("interlocks")
@@ -1344,3 +1348,10 @@ script = ExtResource("duel_announce")
 [connection signal="staged_changed" from="EvolutionScene" to="EliteReturn" method="on_staged_changed"]
 [connection signal="traveling_changed" from="EliteReturn" to="EvolutionSystem" method="on_traveling_changed"]
 [connection signal="sound_wanted" from="EliteReturn" to="Sounds" method="play"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="FruitShots" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="FruitShots" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="FruitShots" method="on_camera_turn_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="FruitShots" method="on_monster_positions_changed"]
+[connection signal="staged_changed" from="EvolutionScene" to="FruitShots" method="on_staged_changed"]
+[connection signal="shot_moved" from="FruitShots" to="Horde" method="on_shot_moved"]
+[connection signal="shot_struck" from="Horde" to="FruitShots" method="on_shot_struck"]

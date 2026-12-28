@@ -31,6 +31,8 @@ extends Resource
 @export var beam_split_seconds: float = 0.5
 @export var beam_nail_seconds: float = 1.0
 @export_group("Disegno")
+## Tutti i fogli dei colpi in volo.
+@export var sheets: Array[VfxSheet] = []
 @export var ramps: VfxRamps
 @export var brightness: float = 1.0
 ## Altezza da terra dei colpi in piedi.

@@ -41,6 +41,10 @@ map_look = ExtResource("look")
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
 
+[node name="FruitShots" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
 [node name="Pickups" parent="."]
 terrain = ExtResource("canyon")
 map_shape = ExtResource("shape")
