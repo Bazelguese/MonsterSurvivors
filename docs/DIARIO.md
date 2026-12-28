@@ -6291,3 +6291,10 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Duello di prova: tolta la regola "Ti imita" (e il rancore) dal Padrone; oggi non ne ha. Le prove del vecchio codice se la caricano da sé e passano.
 - Scelto da Davide al suo posto "Il buio": progetto in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`, non costruito.
 - Aperto: il suo giudizio sulla tavola e sul progetto del buio.
+
+## 2026-12-28 — La prova degli shader che sbagliava 1 controllo
+
+- Causa: `test_shader_warmup` conta tutti gli shader di `shaders/` tranne i gruppi che la partita non usa (duello, mappe, lago...), e nessuno ci aveva aggiunto il Coro (solo vetrina) e il Padrone (vetrina e duello di prova). Il gioco non aveva niente che non andasse.
+- Corretto nella prova, in `ELSEWHERE` di `shader_warmup_test.gd`: esclusi "choir_" e "padrone_", col motivo scritto lì. Non sono nell'elenco da preparare perché allungherebbero la preparazione per cose che in partita non si vedono.
+- Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
+- Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
