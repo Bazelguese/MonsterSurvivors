@@ -24,6 +24,8 @@ signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
+## source sta per curare who (-1 = il domatore), che è in at: ci sono indeboliti lì vicino?
+signal weak_asked(source: int, who: int, at: Vector2, power: float)
 ## Classe: chi rientra (la sua prossima mossa fa bonus in più, 0.4 = +40%).
 signal returning_changed(monsters: PackedInt32Array, bonus: float)
 ## Classe: per quanto si moltiplica il danno di ogni mossa in coda, nell'ordine.
@@ -222,6 +224,8 @@ const GRAB_TRACK_RADIUS: float = 0.5
 @export var horde: Horde
 ## La mappa: trappole ed esche vanno su un punto libero (vuoto = dove capita, come sempre).
 @export var map_shape: MapShape
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks_config: InterlockConfig
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -234,6 +238,8 @@ var _owner_slots: PackedInt32Array = PackedInt32Array()
 # La passiva attiva di ogni mostro (uno per slot; vuota = nessuna).
 # Le passive dei mostri, un pezzo del combattimento.
 var _inborn: CombatPassives = CombatPassives.new(self)
+# Le mosse a due scheletri.
+var _mixed: CombatMixed = CombatMixed.new(self)
 # La tecnica che sta per partire più forte (battito, carica, fame, Riposte;
 # -1 = nessuna) e quanto vale il suo danno.
 var _empowered_slot: int = -1
@@ -391,6 +397,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_update_m34(sim_delta)  # Passo M34: prima degli scatti delle aree
 	_inborn.advance(sim_delta)
+	_mixed.advance(sim_delta)
 	_update_burns(sim_delta)
 	_update_brambles(sim_delta)
 	_update_traps(sim_delta)
@@ -489,6 +496,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, damage_scale)
 	_inborn.lend(slot, attack)
+	_mixed.prepare(slot, technique, attack)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
@@ -500,6 +508,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Passo M28: il prezzo in vita di Wither (Scambio) e Bloodlust.
 	_corruption_launch(technique)
+	_ask_weak(technique, monster)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			# Lo scatto che spinge da parte chi incontra (Battering Ram).
@@ -541,6 +550,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_water_extras(technique, shape, a, b, size, attack, monster)
 				_plan_return(technique, shape, a, b, size, attack, monster)
 				_leave_crack(technique, a, b, size, attack)
+				if technique.carries_things:
+					_mixed.carry(a, b, size, technique.carries_home)
 			# Passo M26: la Scia e il Finale degli scatti e delle linee.
 			_air_extras(technique, shape, start, b, size, attack)
 			# Passo M27: la Scia e il Finale degli scatti del Metallo.
@@ -581,6 +592,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 						tick = WALK_TICK
 						ground.damage = technique.damage_per_second * damage_scale
 						ground.hurts_walkers = true
+					if technique.ground_state_only:
+						# Il filo: guarda spesso chi lo attraversa, e lascia solo lo stato.
+						tick = WALK_TICK
+						ground.damage = 0.0
+						ground.leaves_mark = false
+						ground.can_knock_down = false
 					ground.wind_slow = technique.wind_slow
 					ground.knockback = 0.0
 					if technique.thorns and _grows(monster):
@@ -997,6 +1014,23 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale flame_lent della squadra (Pass the Torch), che arriva appena
+## prima che la mossa slot parta: lascerà anche lo stato di element.
+func on_flame_lent(slot: int, element: TypeData, strength: float) -> void:
+	_mixed.lend_flame(slot, element, strength)
+
+
+## Da collegare al segnale sharpened_changed della squadra (Whetstone): i mostri le cui
+## mosse adesso non sentono le resistenze.
+func on_sharpened_changed(monsters: PackedInt32Array) -> void:
+	_mixed.sharpen(monsters)
+
+
+## Da collegare al segnale reaped dell'orda (Stampede, Taproot, Bloodletting).
+func on_reaped(source: int, reap: AttackInfo.Reap, gain: float) -> void:
+	_mixed.reaped(source, reap, gain)
 
 
 ## Da collegare al segnale technique_empowered della squadra, che arriva
@@ -1573,7 +1607,7 @@ func _count_things() -> int:
 	var zones: Dictionary = {}
 	for burn: Array in _burns:
 		var hit: AttackInfo = burn[3]
-		if hit.technique != null and hit.technique.damage_per_second > 0.0:
+		if hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only):
 			zones[[hit.source, hit.technique]] = true
 	return _traps.size() + zones.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
 
@@ -1930,6 +1964,7 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.burn_growth_steps = attack.burn_growth_steps
 	copy.focus_back = attack.focus_back
 	copy.fallen_feed = attack.fallen_feed
+	copy.reap = attack.reap
 	copy.eats_burn = attack.eats_burn
 	copy.pierce_growth = attack.pierce_growth
 	copy.pierce_growth_max = attack.pierce_growth_max
@@ -2389,6 +2424,34 @@ func on_fallen_fed(source: int, share: float, both: bool) -> void:
 		tamer_heal_requested.emit(share)
 	if both or own < _tamer_life:
 		monster_heal_requested.emit(source, share)
+	ask_weak(source, TechniqueData.ALLY_TAMER if both or own >= _tamer_life else source, 1.0)
+
+
+# Incastro (indebolito e Cura): una mossa che cura e basta chiede all'orda quanti
+# indeboliti ha vicino chi riceve la cura. Le miste lo chiedono quando curano davvero.
+func _ask_weak(technique: TechniqueData, monster: int) -> void:
+	if not technique.has_skeleton(TechniqueData.Skeleton.HEAL) or technique.has_skeleton(TechniqueData.Skeleton.STRIKE):
+		return
+	var who: int = technique.ally if technique.helps_ally() else TechniqueData.ALLY_TAMER
+	ask_weak(monster, who, technique.affinity * (_repeat_share if _repeat_share > 0.0 else 1.0))
+
+
+func ask_weak(source: int, who: int, power: float) -> void:
+	if who == TechniqueData.ALLY_NONE:
+		return
+	weak_asked.emit(source, who, _monster_positions[who] if who >= 0 and who < _monster_positions.size() else _tamer_pos, power)
+
+
+## Da collegare al segnale weak_found dell'orda: gli indeboliti vicini danno un po' di vita.
+func on_weak_found(source: int, who: int, count: float, power: float) -> void:
+	if interlocks_config == null:
+		return
+	var share: float = interlocks_config.drain_share * count * power
+	_inborn.healed(source, who, share)
+	if who >= 0:
+		monster_heal_requested.emit(who, share)
+	else:
+		tamer_heal_requested.emit(share)
 
 
 ## Da collegare al segnale hp_changed del domatore.
@@ -2859,6 +2922,7 @@ func _close_area(area: LivingArea) -> void:
 # quanto può ancora trascinarlo, a che velocità, fin dove (a che distanza dal
 # mostro si ferma), di chi è e di che elemento.
 class Grab:
+	var technique: TechniqueData
 	var target: Vector2 = Vector2.ZERO
 	var monster: int = -1
 	var home: Vector2 = Vector2.ZERO
@@ -2945,7 +3009,7 @@ func _grow_trap(trap: Array) -> void:
 func _start_lures(technique: TechniqueData, attack: AttackInfo, origin: Vector2, a: Vector2) -> void:
 	var finale: AttackInfo = _state_only(attack, technique) if technique.finale_state_radius > 0.0 else null
 	for point: Vector2 in technique.strike_points(origin, a, technique.radius):
-		_lures.append([_free_spot(point), technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color])
+		_lures.append([_free_spot(point), technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color, technique.vfx_sheet])
 	_update_trap_lures()
 
 
@@ -2974,6 +3038,7 @@ func _start_grabs(technique: TechniqueData, attack: AttackInfo, monster: int, or
 		grab.speed = technique.pull_speed
 		grab.stop = technique.grab_stop
 		grab.element = technique.type
+		grab.technique = technique
 		_grabs.append(grab)
 		grabbed += 1
 	if grabbed == 0:
@@ -3054,6 +3119,7 @@ func _update_grabs(sim_delta: float) -> void:
 			drag.can_react = false
 			drag.single_target = true
 			drag.knockback = step
+			drag.technique = grab.technique
 			var push_from: Vector2 = at - direction * LEAF_PUSH_OFFSET
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, drag)
 		k += 1

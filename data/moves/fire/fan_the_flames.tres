@@ -35,6 +35,7 @@ display_name = "Fan the Flames"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 2
+skeletons = 2
 gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_fan_the_flames_trade")])
 gesture_alterations_ready = PackedInt32Array(1)

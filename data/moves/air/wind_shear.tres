@@ -30,6 +30,7 @@ display_name = "Wind Shear"
 type = ExtResource("2")
 cooldown = 6.0
 move_kind = 2
+skeletons = 1
 gesture = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_wind_shear_finale")])
 gesture_alterations_ready = PackedInt32Array(1)

@@ -25,6 +25,7 @@ changes = Array[ExtResource("alt_change")]([SubResource("change_0")])
 
 [resource]
 script = ExtResource("1")
+skeletons = 32
 trains = 5
 display_name = "Spallata"
 type = ExtResource("2")

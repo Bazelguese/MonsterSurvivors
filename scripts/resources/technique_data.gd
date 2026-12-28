@@ -139,6 +139,9 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## COMMON: comune, la impara qualunque mostro (CommonMovesData): prende l'elemento di
 ## chi la usa (owner_element) o non ne ha (type: data/config/no_element.tres).
 enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY, COMMON }
+## Gli scheletri: che tipo di mossa è (docs/nuovo_sistema/scheletri.md). Sono bit, perché
+## una mossa mista ne ha due.
+enum Skeleton { STRIKE = 1, HARM = 2, BOOST = 4, HEAL = 8, GUARD = 16, MOVE = 32, FIELD = 64 }
 ## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
 ## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
 ## ogni elemento lo dice TypeData.gestures.
@@ -189,9 +192,15 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 @export var gesture: Gesture = Gesture.NONE
 ## La parte del corpo (solo per le mosse del catalogo del corpo).
 @export var body_part: BodyPart = BodyPart.NONE
+## Un'altra parte che basta avere al posto di quella (Hit and Run: zampe o ali).
+@export var other_body_part: BodyPart = BodyPart.NONE
 ## Fisica o magica (vedi DamageClass): conta quando la mossa la usa un élite
 ## o il boss contro un mostro.
 @export var damage_class: DamageClass = DamageClass.AUTO
+## Gli scheletri della mossa (docs/nuovo_sistema/scheletri.md): uno, o due per una mista.
+## Contano per gli incastri con gli stati (data/config/interlocks.tres). Li scrive
+## tools/skeletons.py.
+@export_flags("Colpo", "Disturbo", "Potenziamento", "Cura", "Difesa", "Movimento", "Campo") var skeletons: int = 0
 ## La statistica che la mossa allena: a ogni livello il mostro che la porta la
 ## fa crescere (sistema nuovo, DESIGN.md, "Come cresce un mostro"). La scrive
 ## tools/monster_values.py.
@@ -1062,6 +1071,42 @@ enum Strong { NONE, HELD, CONFUSED, ARMOR_BROKEN, CORRUPTED }
 ## TRAP che si riapre (reopen_seconds): quante volte scatta in tutto (0 = finché dura).
 @export var trap_springs: int = 0
 
+@export_group("Mosse a due scheletri")
+## Pass the Torch: la fiamma che passa. La prossima mossa che ferisce di un altro mostro
+## lascia anche lo stato del suo elemento (la bruciatura), forte flame_share volte;
+## vale per tante mosse (0 = non passa niente).
+@export var flame_uses: int = 0
+@export var flame_share: float = 1.0
+## Whetstone: affila i compagni in piedi più vicini (quanti: 0 = nessuno), o chi la usa
+## con sharpen_self. Per duration secondi i loro colpi fanno danno pieno a chi resiste.
+@export var sharpen_count: int = 0
+@export var sharpen_self: bool = false
+## Raccoglie qualcosa da chi colpisce: chi è già a terra (Stampede), chi sta sopra una
+## cosa della squadra (Taproot), chi è corrotto, che smette di esserlo (Bloodletting).
+## Ognuno vale reap_each, fino a reap_max per lancio.
+enum Reap { NONE, FALLEN, OVER_THINGS, CORRUPTED }
+@export var reaps: Reap = Reap.NONE
+@export var reap_each: float = 0.0
+@export var reap_max: float = 0.0
+## Cosa ne fa. HASTE: tanta corsa e velocità d'attacco in più per duration secondi, a
+## tutti (domatore compreso) o ai mostri. HEAL: tanta vita massima a chi sta peggio, al
+## domatore, o al mostro ferito peggio.
+enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER }
+@export var reap_gift: ReapGift = ReapGift.HASTE_ALL
+## Live Wire: l'area che resta non ferisce e non segna: a chi ci passa lascia lo stato,
+## una volta sola a testa.
+@export var ground_state_only: bool = false
+## Flotsam: le cose della squadra che tocca la seguono e si fermano in fondo; con
+## carries_home tornano dal domatore.
+@export var carries_things: bool = false
+@export var carries_home: bool = false
+## Hit and Run: dopo il colpo chi la usa va in riserva, e al suo posto entra un compagno.
+## swap_boost: la prima mossa di chi entra vale tanto di più (0.4 = +40%);
+## swap_recharge_times: quante volte più lunga è la ricarica del cambio.
+@export var swaps_out: bool = false
+@export var swap_boost: float = 0.0
+@export var swap_recharge_times: float = 1.0
+
 ## L'alleato scelto per il lancio in coda (ALLY_NONE = nessuno): lo mette la
 ## Squadra sulla copia in campo alla conferma. Non si salva.
 var ally: int = ALLY_NONE
@@ -1126,6 +1171,8 @@ func stage_factor(stage: int) -> float:
 func element_in(monster: MonsterData, stage: int) -> TypeData:
 	if move_kind == MoveKind.BODY and monster != null:
 		var part_type: TypeData = monster.body_part_type(stage, body_part)
+		if part_type == null and other_body_part != BodyPart.NONE:
+			part_type = monster.body_part_type(stage, other_body_part)
 		if part_type != null:
 			return part_type
 	if owner_element and monster != null and monster.primary_type != null:
@@ -1152,10 +1199,46 @@ func fitted_to(monster: MonsterData, stage: int) -> TechniqueData:
 	return copy
 
 
+## Se fa danno ai nemici, adesso o dopo (Pass the Torch: solo queste portano la fiamma).
+func hurts() -> bool:
+	return (damage > 0.0 or damage_per_second > 0.0) and effect != Effect.SHIELD
+
+
+## Se affila qualcuno.
+func sharpens() -> bool:
+	return sharpen_self or sharpen_count > 0
+
+
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
 ## farebbe adesso).
 func spends_reserve() -> bool:
 	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
+
+
+func has_skeleton(skeleton: Skeleton) -> bool:
+	return skeletons & skeleton != 0
+
+
+## Se sposta i nemici: li spinge, li tira o li trascina.
+func moves_enemies() -> bool:
+	return knockback_distance > 0.0 or pull_speed > 0.0 or grab_count > 0
+
+
+## Se lascia a terra un'area su cui i nemici camminano.
+func leaves_ground() -> bool:
+	return bramble_seconds > 0.0 or duration > 0.0 and effect in [Effect.DAMAGE_AND_BURN, Effect.DASH_AND_BURN, Effect.DASH_TO_TAMER, Effect.RAIN]
+
+
+## Se lascia uno stato che non sia l'armatura rotta.
+func leaves_other_state() -> bool:
+	var probe: AttackInfo = AttackInfo.new()
+	fill_states(probe)
+	return maxf(maxf(maxf(probe.burn_seconds, probe.slow_seconds), maxf(probe.unbalance_seconds, probe.weaken_seconds)), maxf(maxf(probe.confuse_seconds, probe.charge_seconds), maxf(probe.corrupt_seconds, probe.terror_seconds))) > 0.0
+
+
+## Se potenzia la squadra per un po' di secondi.
+func boosts_for_a_while() -> bool:
+	return duration > 0.0 and (effect in [Effect.STAT_BOOST, Effect.SQUAD_BOOST] and not (is_equal_approx(boost_multiplier, 1.0) and is_equal_approx(recharge_speed, 1.0)) or sharpens())
 
 
 ## Vero se si mira un alleato e non i nemici.

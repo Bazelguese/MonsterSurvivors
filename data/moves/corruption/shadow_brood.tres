@@ -43,6 +43,7 @@ display_name = "Shadow Brood"
 type = ExtResource("2")
 cooldown = 15.0
 move_kind = 2
+skeletons = 64
 gesture = 16
 alterations = Array[ExtResource("alt_data")]([SubResource("own_shadow_brood_trade")])
 gesture_alterations_ready = PackedInt32Array(1, 2)

@@ -31,6 +31,8 @@ var power: float = 1.0
 var leaves_zone: bool = false
 ## Riposte: il domatore è appena stato colpito.
 var avenges: bool = false
+## Le resistenze non contano: per la mossa, o perché il mostro è affilato (Whetstone).
+var full_damage: bool = false
 ## Quello che la passiva del mostro cambia a questa mossa, da leggere ("" = niente).
 var note: String = ""
 ## Secondi di gioco fra un lancio della coda e il successivo.

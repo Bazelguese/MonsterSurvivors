@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/body/hit_and_run.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/closer.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/hit_and_run.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"swap_boost"
+mode = 3
+amount = 0.4
+
+[sub_resource type="Resource" id="change_1"]
+script = ExtResource("alt_change")
+property = &"swap_recharge_times"
+mode = 3
+amount = 1.5
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"hit_and_run_boost"
+family = 4
+short_name = "chi entra colpisce più forte"
+text = "La prima mossa di chi entra vale il 40% in più, ma il cambio si ricarica in una volta e mezza."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0"), SubResource("change_1")])
+
+[resource]
+script = ExtResource("1")
+skeletons = 33
+trains = 5
+display_name = "Hit and Run"
+type = ExtResource("2")
+move_kind = 3
+gesture = 7
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_element_state = false
+body_part = 2
+other_body_part = 4
+shape = 1
+attack_range = 8.0
+radius = 1.5
+single_target = true
+damage = 16.0
+cooldown = 7.0
+dash_speed = 26.0
+swaps_out = true
+effect = 15
+duel = ExtResource("duel_version")
+character = ExtResource("character")

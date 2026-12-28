@@ -29,6 +29,7 @@ display_name = "Dust Devil"
 type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
+skeletons = 64
 gesture = 11
 alterations = Array[ExtResource("alt_data")]([SubResource("own_dust_devil_stronger")])
 gesture_alterations_ready = PackedInt32Array(1)

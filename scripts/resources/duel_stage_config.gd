@@ -140,6 +140,8 @@ const FRAME_SIDE: float = 1.35
 @export var good_shake: float = 0.22
 @export var hurt_shake: float = 0.18
 @export var boss_shake: float = 0.22
+## La sua regola "ti imita": quanto guarda chi ha agito prima di rifare la sua mossa.
+@export var eye_seconds: float = 1.0
 @export var shake_seconds: float = 0.3
 @export var shake_beats: float = 4.0
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
@@ -482,6 +484,11 @@ const FRAME_SIDE: float = 1.35
 ## Gli occhi del boss non salgono mai sopra quest'altezza dello schermo (0 = in
 ## cima): sopra c'è la sua barra della vita. Se serve, si ferma prima.
 @export_range(0.0, 0.5, 0.01) var alarm_eyes_top: float = 0.11
+## Quanto spazio resta fra gli occhi del boss e il mostro che si guarda (parti dello schermo): se no la camera
+## gli gira attorno.
+@export var alarm_eyes_beside: float = 0.02
+## Dove cominciano "CHI LO FERMA?" e il menu (parti dello schermo): gli occhi non ci devono finire sotto.
+@export var alarm_eyes_menu: Vector2 = Vector2(0.645, 0.44)
 ## L'angolo in alto a destra coi foglietti del boss (parti dello schermo: da dove comincia, fin dove
 ## scende): se gli occhi ci finiscono, la camera guarda più in su.
 @export var alarm_eyes_corner: Vector2 = Vector2(0.815, 0.21)
@@ -495,6 +502,8 @@ const FRAME_SIDE: float = 1.35
 ## mostro, al massimo di tanti gradi.
 @export_range(0.0, 0.6, 0.01) var alarm_eyes_left: float = 0.35
 @export var alarm_turn_most: float = 40.0
+## E di quanti dall'altra parte, se gli occhi finissero sotto al menu.
+@export var alarm_turn_back: float = 16.0
 ## Il lampo del primo attacco del turno (trasparente = niente lampo).
 @export var alarm_flash: Color = Color(1.0, 0.1, 0.16, 0.8)
 ## Poi si avvicina sempre più piano: in questi secondi fa due terzi di quello

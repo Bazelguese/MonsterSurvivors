@@ -45,6 +45,8 @@ const STRIDE: int = 16
 const GUST_SECONDS: float = 0.45
 
 @export var config: AttackEffectsConfig
+## Gli incastri: da qui i colori (vuoto = non si vedono).
+@export var interlocks_config: InterlockConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
 @export var camera_config: CameraConfig
 ## Le colline (vuoto = tutto piatto).
@@ -576,6 +578,16 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		_circle(Sheet.BLAST, positions[k], radius, color)
 	for k: int in range(0, links.size() - 1, 2):
 		_line(Sheet.BEAM, links[k], links[k + 1], config.chain_width, color)
+
+
+## Da collegare al segnale interlock_worked di orda e squadra: una stella su chi l'ha fatto
+## scattare, del colore dello stato (i corrotti battuti hanno già il loro sbuffo).
+func on_interlock_worked(state: TypeData.ElementState, positions: PackedVector2Array) -> void:
+	var lock: InterlockData = interlocks_config.of(state) if interlocks_config != null else null
+	if lock == null or state == TypeData.ElementState.CORRUPTED:
+		return
+	for k: int in mini(positions.size(), config.reaction_bursts_max):
+		_circle(Sheet.HIT, positions[k], config.hit_weak_radius, lock.element.color)
 
 
 ## Da collegare al segnale enemies_hit dell'orda: su ogni nemico colpito la

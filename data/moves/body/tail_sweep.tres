@@ -50,6 +50,7 @@ display_name = "Tail Sweep"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 3
+skeletons = 1
 gesture = 6
 body_part = 3
 alterations = Array[ExtResource("alt_data")]([SubResource("own_tail_sweep_stronger"), SubResource("own_tail_sweep_trade")])

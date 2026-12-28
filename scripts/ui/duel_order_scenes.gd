@@ -57,6 +57,14 @@ func expect(slot: int, comer: DuelFighter, comer_stage: int) -> void:
 	_comer_stage = comer_stage
 
 
+## Lo stesso cambio senza il domatore che chiama: chi ha colpito se ne va da sé.
+func slip_out() -> void:
+	var config: DuelStageConfig = stage.numbers()
+	var seconds: float = config.order_seconds_of(Kind.SWAP) - config.order_call
+	_change(seconds)
+	stage.occupy(seconds)
+
+
 ## Il cambio è fatto: se la scena non è arrivata a mostrarlo, chi entra è già al suo posto.
 func arrive() -> void:
 	if _slot < 0:

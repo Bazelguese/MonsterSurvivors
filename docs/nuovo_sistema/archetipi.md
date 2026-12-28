@@ -809,7 +809,7 @@ Anche nell’orda si prende il fuoco dei nemici: chi brucia prende subito quello
 
 ### Le idee lasciate alle passive
 
-Sono vantaggi che un mostro ha sempre, quindi si decidono quando rifacciamo le passive.
+Sono vantaggi che un mostro ha sempre, quindi stanno fra le passive.
 
 | | |
 | --- | --- |

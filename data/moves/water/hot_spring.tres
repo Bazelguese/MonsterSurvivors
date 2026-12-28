@@ -35,6 +35,7 @@ display_name = "Hot Spring"
 type = ExtResource("2")
 cooldown = 18.0
 move_kind = 2
+skeletons = 8
 gesture = 14
 alterations = Array[ExtResource("alt_data")]([SubResource("own_hot_spring_shape")])
 gesture_alterations_ready = PackedInt32Array(1, 2)
