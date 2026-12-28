@@ -379,12 +379,16 @@ def paint_wrap(t):
     return line(WRAP[0], out, turn < .20, .6)
 
 
+SKIN_TOP = .60                                                      # il viso è di un tono solo: più chiari solo naso e cicatrice
+
+
 def paint_face(t):
     """Il viso: pochi toni netti, occhi ambra a mezza palpebra, bocca seria. Un pixel è 0,0036."""
     base = np.array((0, 1.452, -.005))
     x, y, z = ((t["p"] - base) / tm.HEAD_SCALE + base).T
     ax, front = np.abs(x), z > .02
-    v = .44 + t["lit"] * .30
+    # La fronte guarda un po' in su: senza tetto prende il tono dopo, con un taglio dritto sotto i capelli (Davide, 2026-12-28).
+    v = np.minimum(.44 + t["lit"] * .30, SKIN_TOP)
     v -= .26 * np.exp(-((y - 1.606) / .013) ** 2 - ((ax - .035) / .022) ** 2) * front     # le orbite
     v += .12 * np.exp(-(x / .006) ** 2) * (y > 1.553) * (y < 1.612)
     out = ramp(FACE_SKIN, v, t["rows"], t["cols"], 0)

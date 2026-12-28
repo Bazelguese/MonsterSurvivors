@@ -6590,6 +6590,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — Anche il vestito di sempre è diviso in pezzi
+
+- Davide: "Per ora limitiamoci a questo e quello che era il vestito standard, ora dividili in equipaggiamenti". Gli altri nove set sono fermi.
+- Il vestito di sempre fa sette pezzi: cappello e cappuccio (testa), bavero e mantellina (spalle), cappotto, guantone, falde con gli stivali. Con Corvo, Palombaro e Cervo fanno 22 pezzi.
+- Insieme danno i tre domatori di oggi. Cambia quello che c'era di nero: sotto il cappotto maglia e calzoni del corpo base, dentro il cappuccio il viso in ombra con gli occhi ambra ancora accesi (prima solo gli occhi). La mantellina è un po' più larga, perché avvolga le braccia.
+- Guardati uno per uno, interi e mescolati coi tre set; spalle e busto col magenta: niente buca.
+- Davide, a metà lavoro, con un ritaglio della fronte: "la differenza di colore non mi piace". Era un tono più chiaro sotto i capelli con un taglio dritto; ora il viso è di un tono solo (`SKIN_TOP` in `tamer_base.py`). Risfornati corpo base (prova: 0 sbagliati su 4 e su 3) e tutte le tavole.
+- Correndo e ordinando di lato la coscia sfiorava la falda del cappotto di sempre: sotto è più magra. Dopo, prova di tutti i movimenti su Cacciatore e Stratega interi, cappotto solo, falde sole e mantellina con la giacca del Corvo: zero contatti. Resta quello già noto: giacca del Palombaro con le falde del Corvo, un istante mentre cade (si sistema in E5).
+- Aperto: il suo giudizio, poi il passo E5, metterli nel gioco (cosa indossa all'inizio ogni classe, schermata del guardaroba, dove si trovano).
+
 ## 2026-12-28 — Le spalle stanno sempre sopra il busto
 
 - Davide: "Spalle deve coprire busto però"; chiesto cosa intendeva, ha scelto "Sta sempre sopra la giacca" (stessa misura, niente che spunta attraverso).

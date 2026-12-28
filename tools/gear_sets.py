@@ -8,6 +8,7 @@ si dice a che posto va ogni sua parte. Indossati tutti e cinque i pezzi danno il
 pezzo porta con sé quello che gli serve per finire bene (`EXTRA`: l'orlo di una giacca, la fascia di una gonna)."""
 import numpy as np
 
+import tamer_base as tb
 import tamer_model as tm
 import tamer_wardrobe as tw
 import wardrobe_beasts as wb
@@ -21,9 +22,9 @@ TITLES = dict(head="testa", shoulders="spalle", chest="busto", arms="braccia", l
 # La vita: sopra è giacca, sotto è falda. La giacca scende fino ad HEM: quel pezzo è di tutti e due.
 WAIST, HEM = .985, .825
 # I pezzi che sono solo un guscio, aperto da qualche parte: hanno bisogno di un interno.
-HOLLOW = ("bracer", "rubber", "wrap", "hand", "sleeve", "coat", "lapel", "suit", "corselet", "waist", "bootlead", "wide", "boot", "mantle", "feather", "tuft", "leaf", "moss", "socket", "lining", "rim", "quill")
+HOLLOW = ("bracer", "rubber", "wrap", "hand", "sleeve", "coat", "lapel", "suit", "corselet", "waist", "bootlead", "wide", "boot", "mantle", "feather", "tuft", "leaf", "moss", "socket", "lining", "rim", "quill", "gauntlet", "cuff")
 LEGS = ("leg", "boot", "foot", "cap", "wide", "toecap", "belt", "coatback")
-OVER = ("mantle", "corselet")                                      # quello che sta sulle spalle
+OVER = ("mantle", "corselet", "collar")                                      # quello che sta sulle spalle
 LONG = ("coat", "lining", "rim", "suit")                                   # teli che vanno dal petto all'orlo
 
 
@@ -84,7 +85,56 @@ def head_diver(m):
     snake(m, "hose", path, [.024, .024, .023, .023, .023, .023, .026], 7, hang, "hose")
 
 
-HEADS = dict(raven=head_raven, diver=head_diver)
+def head_hood(m):
+    """Il cappuccio di sempre: dentro è stoffa in ombra, non nero, e ci si vede il viso."""
+    first = len(m.parts)
+    tm.hood(m)
+    for q in m.parts[first:]:
+        if q["paint"] == "dark":
+            q["paint"] = "shadow"
+
+
+def head_hat(m):
+    first = len(m.parts)
+    tm.hat(m)
+    for q in m.parts[first:]:
+        if q["paint"] == "dark":
+            q["paint"] = "shadow"
+
+
+HEADS = dict(raven=head_raven, diver=head_diver, hood=head_hood, hat=head_hat)
+# Sotto un cappuccio le ciocche lunghe dietro non ci stanno: restano quelle davanti.
+TUCKED = ("hood",)
+
+
+def under_hat(p):
+    """Dentro la cupola del cappello i capelli stanno schiacciati (p = un punto, prima di `grown`)."""
+    if p[1] < 1.640:
+        return p
+    rx, rz = (np.interp(p[1], (1.640, 1.668, 1.775, 1.800), r) for r in ((.110, .092, .066, .030), (.126, .108, .086, .030)))
+    far = np.hypot(p[0] / rx, (p[2] + .012) / rz)
+    return np.array((p[0], min(p[1], 1.788), p[2] + .012)) / (max(far, 1), 1, max(far, 1)) - (0, 0, .012)
+
+
+def under_hood(p):
+    """Anche sotto il cappuccio: arco per arco, dalla fronte alla nuca."""
+    z = (-.182, -.145, -.075, .010, .096, .128)
+    wide, high, mid = (np.interp(p[2], z, r) for r in ((.02, .050, .086, .096, .092, .080), (.03, .070, .108, .124, .128, .124), (1.585, 1.608, 1.616, 1.612, 1.608, 1.605)))
+    x, y = p[0] / wide, max(p[1] - mid, 0) / high
+    k = max(np.hypot(x, y), 1)
+    return np.array((p[0] / k, mid + (p[1] - mid) / k if p[1] > mid else p[1], max(p[2], -.135)))
+
+
+PRESSED = dict(hat=under_hat, hood=under_hood)
+
+
+def pressed(m, first, name):
+    """I capelli del corpo base stanno dentro quello che si mette in testa."""
+    base = np.array((0, 1.452, -.005))
+    for j, part in enumerate(m.part_of):
+        if part >= first:
+            p = (np.asarray(m.pos[j]) - base) / tm.HEAD_SCALE + base
+            m.pos[j] = tm.grown(PRESSED[name](p))
 # Per ogni set: i suoi pezzi neri che non servono più (nomi dei disegni) e, posto per posto, cosa del corpo base copre.
 # L'avambraccio resta sempre: riempie la manica e il guanto, che se no sembrano vuoti.
 HAND = ("palm", "finger", "wrap")
@@ -92,7 +142,10 @@ COAT = dict(head=(), shoulders=(), chest=("sleeve", "roll"), arms=HAND, legs=("b
 BASE = dict(
     raven=(("crowskin", "shirt", "pants"), COAT),
     diver=(("pants",), dict(COAT, chest=("sleeve", "roll", "shirt", "band"), legs=("belt", "buckle", "boot", "shoe", "leg", "hips"))),
-    stag=(("nape", "shirt", "pants"), COAT))
+    stag=(("nape", "shirt", "pants"), COAT),
+    # Il vestito di sempre: cappotto, guantone e stivali sono uno; cambiano la testa e le spalle delle classi.
+    hat=(("hair", "shirt", "pants"), COAT),
+    hood=(("shirt", "pants"), COAT))
 
 
 def under_scarf(p, start=85):
@@ -107,6 +160,41 @@ PULL, SIDE_A, SIDE_B, SCARF, ROOM = .9, .15, .24, 90, .080
 ELBOW = .335                                                        # fin dove arrivano le penne che vanno col braccio
 
 
+def over_arm(p, y, turn, out=0.0, scarf=SCARF):
+    """Quanto un punto di una mantella va portato in fuori perché ci stia anche il braccio (turn = 1 di lato)."""
+    far = (tm.SHOULDER[1] - y) / -tm.ARM[1]
+    miss = tm.SHOULDER[0] + tm.ARM[0] * np.clip(far, 0, .30) + ROOM + out - abs(p[0])
+    return max(miss, 0) * float(smooth(1.36, 1.26, y)) * float(smooth(.55, .90, turn)) * (1 - under_scarf(p, scarf))
+
+
+def with_arm(p, scarf=SCARF):
+    """Le spalle stanno sempre sopra il busto (Davide, 2026-12-28): il lato di una mantella va col braccio, se no
+    correndo la manica la buca."""
+    pull = PULL * float(smooth(SIDE_A, SIDE_B, abs(p[0]))) * float(smooth(1.42, 1.34, p[1])) * (1 - .75 * under_scarf(p, scarf))
+    return {"chest": 1 - pull, "arm" + ("L" if p[0] > 0 else "R"): pull}
+
+
+def usual_mantle(m):
+    """La mantellina strappata di sempre (tm.mantle), con qualche giro in più: così avvolge le braccia e le segue senza che
+    la manica la buchi fra un punto e l'altro."""
+    n, held = 21, 118                                                  # held = da che grado la sciarpa la tiene ferma
+    levels = [(1.430, .108, .102, -.008), (1.398, .196, .136, -.008), (1.362, .244, .158, -.009), (1.310, .272, .172, -.010), (1.255, .284, .182, -.012), (1.190, .292, .192, -.016), (1.110, .300, .204, -.020)]
+    torn = (.03, .10, .0, .07, .02, .11, .03, .0, .08, .02, .10, .01, .06)
+    drop = .62 * np.interp(np.arange(n) * 12 / (n - 1), range(13), torn)
+    a = np.radians(np.linspace(20, 340, n))
+    rows, tied = [], []
+    for k, (y, rx, rz, cz) in enumerate(levels):
+        wave = 1 + (.05 * np.cos(np.linspace(0, 12, n) * 2.4) if k >= 5 else 0)
+        row = np.stack([rx * wave * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .8, y + (drop if k == len(levels) - 1 else 0 * a), cz + rz * wave * np.cos(a)], 1)
+        for p, deg in zip(row, a):
+            p[0] += np.sign(p[0]) * over_arm(p, p[1], min(1, abs(np.sin(deg)) * 1.18), 0, held)
+        rows.append(row)
+        tied.append([with_arm(p, held) for p in row])
+    rows = np.array(rows)
+    m.sheet("mantle", rows, lambda r, c: tied[r][c], False, False, paint="mantle")
+    m.sheet("mantlein", rows[1:] * (.972, 1, .972), lambda r, c: tied[r + 1][c], False, True, density=.6, paint="lining")
+
+
 def flat_there(make):
     """Una mantella le cui penne, sotto la sciarpa, stanno basse e seguono la schiena, non il braccio che oscilla."""
     def go(m):
@@ -118,9 +206,7 @@ def flat_there(make):
             if self.pull < .4:
                 return p, away
             side = 1 if p[0] > 0 else -1
-            far = (tm.SHOULDER[1] - y) / -tm.ARM[1]
-            miss = tm.SHOULDER[0] + tm.ARM[0] * np.clip(far, 0, .30) + ROOM + out - abs(p[0])
-            p[0] += side * max(miss, 0) * float(smooth(1.36, 1.26, y)) * float(smooth(.55, .90, abs(np.sin(np.radians(degrees))))) * (1 - under_scarf(p, SCARF))
+            p[0] += side * over_arm(p, y, abs(np.sin(np.radians(degrees))), out)
             return p, away
 
         def low(m, name, root, down, out, length, wide, w, paint, lift=0.0, **more):
@@ -137,14 +223,12 @@ def flat_there(make):
         def held(self, p):
             if self.pull < .4:                                       # l'ottone è rigido: sta sul petto
                 return weights(self, p)
-            # Le spalle stanno sempre sopra il busto (Davide, 2026-12-28): il lato di una mantella va col braccio, se
-            # no correndo la manica la buca.
-            pull = PULL * float(smooth(SIDE_A, SIDE_B, abs(p[0]))) * float(smooth(1.42, 1.34, p[1])) * (1 - .75 * under_scarf(p, SCARF))
-            return {"chest": 1 - pull, "arm" + ("L" if p[0] > 0 else "R"): pull}
+            return with_arm(p)
 
-        wb.plate, Shoulders.weights, Shoulders.at = low, held, around
+        mantle = tm.mantle
+        wb.plate, Shoulders.weights, Shoulders.at, tm.mantle = low, held, around, usual_mantle
         make(m)
-        wb.plate, Shoulders.weights, Shoulders.at = plate_, weights, at
+        wb.plate, Shoulders.weights, Shoulders.at, tm.mantle = plate_, weights, at, mantle
     return go
 
 
@@ -152,7 +236,7 @@ def flat_there(make):
 LONG_SLEEVE = [(.475, .058, .062), (.506, .052, .056), (.500, .036, .042)]
 
 
-CUFFS = ("bracer", "rubber", "wrap")
+CUFFS = ("bracer", "rubber", "wrap", "gauntlet")
 
 
 def closed_glove(cuffed, hand):
@@ -167,7 +251,7 @@ def closed_glove(cuffed, hand):
         reach = tm.UPPER + tm.FORE
         bend = [(reach - .035, {"fore" + side: 1}), (reach + .030, {"hand" + side: 1})]
         spots = [(reach - .080, .038, .046), (reach - .035, .036, .045), (reach - .010, .036, .046), (reach + .015, .0355 * k ** .6, .051 * k ** .8), (reach + .042, .034 * k, .0545 * k)]
-        cuffed(m, "handwrist" + side, side, spots, lambda d: tm.blend(bend, d), paint, 1.3)
+        cuffed(m, "handwrist" + side, side, spots, lambda d: tm.blend(bend, d), paint or "glove" + side, 1.3)
     return cuff, whole_hand
 
 
@@ -176,8 +260,8 @@ UNDER = dict(mantle=((-.03, .034), (.015, .052), (.08, .060), (.25, .064), (.30,
 
 
 def over_of(name):
-    """Che cosa mette sulle spalle un set: una mantella o un collare rigido."""
-    return "corselet" if name in WIDE else "mantle"
+    """Che cosa mette sulle spalle un set: una mantella, un collare rigido, o solo un bavero (niente sulla manica)."""
+    return None if name == "hat" else "corselet" if name in WIDE else "mantle"
 
 
 def whole(m, name, long_sleeves=False, over=None):
@@ -278,3 +362,17 @@ def paint_hollow(t):
 
 
 tm.PAINTERS["hollow"] = paint_hollow
+# Dentro il cappuccio e sotto la tesa: la stessa stoffa, in ombra.
+tm.PAINTERS["shaded_face"] = lambda t: shaded_face(t)
+
+
+def shaded_face(t):
+    """Sotto il cappuccio il viso si vede, ma in ombra: gli occhi ambra restano la cosa più accesa."""
+    out = np.asarray(tb.PAINTERS["face"](t), float)
+    iris = (out[:, 0] - out[:, 2] > 70) & (out[:, 0] > 120)
+    out[~iris] *= np.array((.50, .50, .56))
+    out[iris] = tm.EMBER
+    return out
+
+
+tm.PAINTERS["shadow"] = lambda t: tm.shade(t, tm.COAT, .22 + t["lit"] * .34)

@@ -23,8 +23,11 @@ from model_core import Model, smooth, write_glb
 from tamer_moves import bones, learn_soles
 
 PIECES = dict(gear_street.PIECES)
-SETS = ("raven", "diver", "stag")
-PIECES.update({"%s_%s" % (n, slot): ("%s: %s" % (tw.SETS[n][0], gs.TITLES[slot]), slot, None) for n in SETS for slot in gs.SLOTS})
+SETS = ("raven", "diver", "stag", "hat", "hood")
+# Il vestito di sempre: un cappotto, un paio di guanti e un paio di stivali; due teste e due cose sulle spalle.
+USUAL = dict(hat_head="cappello", hat_shoulders="bavero", hood_head="cappuccio", hood_shoulders="mantellina", hat_chest="cappotto", hat_arms="guantone", hat_legs="falde e stivali")
+PIECES.update({"%s_%s" % (n, slot): ("%s: %s" % (tw.SETS[n][0], gs.TITLES[slot]), slot, None) for n in SETS for slot in gs.SLOTS if n not in ("hat", "hood") or "%s_%s" % (n, slot) in USUAL})
+PIECES.update({k: ("Di sempre: " + v, k.split("_")[1], None) for k, v in USUAL.items()})
 STREET = {**gc.PAINTERS, **gear_street.PAINTERS}
 ORDER = ("legs", "chest", "shoulders", "arms", "back", "head")      # dal più vicino al corpo al più esterno
 # Quanto è grosso quello che sta sul busto: cinghie e mantelle gli passano sopra.
@@ -110,9 +113,18 @@ def build(names):
     tb.face(m)
     tb.ears(m)
     if not any(n in gear_street.NO_HAIR for n in street):
+        lock = tb.lock
+        if worn.get("head") in gs.TUCKED:
+            tb.lock = lambda m, path, *rest: lock(m, path, *rest) if abs(path[0][1]) < 30 else None
+        first = len(m.parts)
         tb.hair(m)
+        tb.lock = lock
+        if worn.get("head") in gs.PRESSED:
+            gs.pressed(m, first, worn["head"])
     if worn.get("legs") in tw.CLOSED_BACK:
         slimmer(m)
+    elif worn.get("legs") == "hat":
+        slimmer(m, .90, .76, .62, .74)                              # correndo e ordinando di lato sfiorava la falda dietro
     elif "chest" in worn and "legs" not in taken:
         # Sotto l'orlo di una giacca: solo in cima, dove la coscia che va indietro lo toccherebbe.
         slimmer(m, .88, .76, .68, .79)
@@ -120,7 +132,7 @@ def build(names):
     show = []
     for q in m.parts:
         show.append(not ("hips" if q["name"] == "hips" else "leg" if q["name"].startswith("leg") else q["paint"]) in hidden)
-        q["paint"] = "base_" + q["paint"]
+        q["paint"] = "shaded_face" if q["paint"] == "face" and worn.get("head") in gs.TUCKED else "base_" + q["paint"]
     first = len(m.parts)
     tm.scarf(m)
     gc.OVER[0] = max([THICK.get(n, 0.0) for n in names] + [0.0])
