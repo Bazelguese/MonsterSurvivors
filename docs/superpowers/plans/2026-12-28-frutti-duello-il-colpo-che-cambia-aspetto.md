@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.**
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, anche senza": il colpo disegnato si vede anche senza frutti). Tutto di fila, un controllo indipendente alla fine.**
 
 **Da dove si parte.** Nel duello, oggi, l'attacco base non ha un disegno: qualunque mostro corre dal boss, il boss lampeggia di bianco, esce il numero (foto: `docs/bozze/frutti_duello/oggi.jpg`). Quindi prima serve un colpo, poi i frutti possono cambiarlo.
 
@@ -52,7 +52,7 @@ Con tre frutti si vedono tutti e tre insieme, come nell'orda: per esempio due co
 - **La durata non cambia:** i colpi in più della Doppianana arrivano mentre il mostro torna indietro.
 - **I numeri non cambiano.** È solo quello che si vede.
 
-**L'unica cosa che ti chiedo di decidere:** il colpo disegnato si vede anche **senza frutti**? Io dico di sì. Se no il primo frutto non "cambia" un colpo, lo fa comparire dal nulla, e i mostri a digiuno restano tutti uguali. Il progetto però dice "senza frutti il duello è identico a oggi", quindi non lo decido io: cambierebbe l'aspetto del duello normale (i conti no).
+**Deciso da Davide:** il colpo disegnato si vede anche **senza frutti** (cambia l'aspetto del duello normale, i conti no).
 
 **Non c'è:** gli altri 37 frutti (F3), i modelli, gli alberi.
 
