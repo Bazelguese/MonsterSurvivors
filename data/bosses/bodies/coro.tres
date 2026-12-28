@@ -101,6 +101,7 @@ blow_up = 0.55
 blow_ample = Vector2(1.45, 1.9)
 blow_special = Vector2(1.5, 1.2)
 blow_torn = Vector2(1.23, 1.5)
+blow_torn_ample = Vector2(1.32, 1.5)
 crowns = PackedVector2Array(6.7, 2.2, 9.3, 0)
 lane_more = 1.0
 alarm_room_more = 2.0

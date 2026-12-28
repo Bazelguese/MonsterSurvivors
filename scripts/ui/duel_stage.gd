@@ -1940,15 +1940,17 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 # La vista dei colpi larga e alta quanto piace a questo boss (blow_ample), o quanto si può: ci si arriva in seconds
 # senza correre, e aimed non finisce in fondo allo schermo.
 func _roomier(shot: DuelShot, aimed: int, seconds: float) -> DuelShot:
-	var ample: Vector2 = _boss.body().blow_ample
-	if _numbers.flow == null or ample == Vector2.ZERO or _boss.model().worn_body() > 0 or _is_special(_coming):
+	var torn: bool = _boss.model().worn_body() > 0
+	var ample: Vector2 = _boss.body().blow_torn_ample if torn else _boss.body().blow_ample
+	if _numbers.flow == null or ample == Vector2.ZERO or (_is_special(_coming) and not torn):
 		return shot
+	var least: Vector2 = _boss.body().blow_torn if torn else Vector2(_boss.body().blow_room, _boss.body().blow_up)
 	for k: int in AMPLE_STEPS:
 		var share: float = 1.0 - float(k) / AMPLE_STEPS
 		var wider: DuelShot = shot.duplicate() as DuelShot
 		wider.source = shot.origin()
-		wider.distance *= lerpf(1.0, ample.x / maxf(_boss.body().blow_room, 1.0), share)
-		wider.look_at.y += (ample.y - _boss.body().blow_up) * share
+		wider.distance *= lerpf(1.0, ample.x / maxf(least.x, 1.0), share)
+		wider.look_at.y += (ample.y - least.y) * share
 		if _numbers.flow.seconds_for(_camera.place(), wider) <= seconds and seen_in(wider, aimed).position.y >= 1.0 - 2.0 * _numbers.flow.low_line:
 			return wider
 	return shot

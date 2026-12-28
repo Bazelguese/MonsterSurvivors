@@ -45,6 +45,8 @@ extends Resource
 @export var blow_torn: Vector2 = Vector2.ZERO
 ## Prima di metà vita: larga e alta così, se la camera fa in tempo ad arrivarci senza correre (zero = no).
 @export var blow_ample: Vector2 = Vector2.ZERO
+## Lo stesso dopo metà vita.
+@export var blow_torn_ample: Vector2 = Vector2.ZERO
 ## Lo stesso per l'attacco speciale, prima di metà vita, per chi lì si alza più del solito.
 @export var blow_special: Vector2 = Vector2.ZERO
 ## Dove arriva la cima della testa, per ogni corpo che ha, se è così alta che la camera deve farle posto (guarda
