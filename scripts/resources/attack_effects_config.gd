@@ -168,6 +168,13 @@ extends Resource
 ## secondi veri passano fra uno e l'altro.
 @export var ghost_bolts: int = 5
 @export var ghost_bolt_gap: float = 0.15
+## Fantasma di una catena (Forked Lightning, Contagion): quanti salti si vedono al
+## massimo, quanto sono lontani dal mostro (quota della portata di un salto), di
+## quanti gradi gira ognuno, e quanto rientra uno sì e uno no.
+@export var ghost_chain_jumps: int = 5
+@export_range(0.1, 1.0, 0.05) var ghost_chain_reach: float = 0.6
+@export_range(10.0, 90.0, 1.0, "degrees") var ghost_chain_turn: float = 50.0
+@export_range(0.3, 1.0, 0.05) var ghost_chain_zigzag: float = 0.7
 
 @export_group("Raffica")
 ## Durante la carica di un colpo della raffica il gioco è fermo e gli effetti
