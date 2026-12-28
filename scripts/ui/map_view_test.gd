@@ -133,9 +133,9 @@ const VIEW_NAMES: Array[String] = ["classica", "focus", "rincorsa"]
 @export var free_camera: FreeCameraConfig
 ## Per il tasto T: la velocità del gioco normale e quella del Focus.
 @export var time_config: TimeConfig
-## Dove si torna con Esc guardando a mano: la partita, da cui la vetrina si apre
-## (schermata della squadra, tasto M). Vuoto = Esc non fa niente.
-@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
+## Dove si torna con Esc guardando a mano: il titolo, da cui la vetrina si apre
+## (Modalità, tasto M). Vuoto = Esc non fa niente.
+@export_file("*.tscn") var exit_scene: String = "res://scenes/title.tscn"
 
 @onready var _terrain: MapTerrain = %Map
 @onready var _props: MapProps = %Map.get_node("Props")
@@ -234,7 +234,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if _by_hand and not exit_scene.is_empty():
 				get_viewport().set_input_as_handled()
-				get_tree().change_scene_to_file(exit_scene)
+				LoadingScreen.travel(self, exit_scene)
 				return
 		KEY_1, KEY_2, KEY_3:
 			_terrain.apply_mood(key.physical_keycode - KEY_1)
@@ -254,7 +254,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Le righe in alto a sinistra: cosa si sta guardando e quanto va veloce, e i tasti.
 func _status_line() -> String:
-	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  sagome %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   B sagome   H filtro   T tempo   Esc torna al gioco" % [
+	return "%s  ·  vista %s, verso %s, inclinata %.0f°  ·  %s  ·  sagome %s  ·  %d fps\nWASD muovi   Q E gira   Z X inclina   F vista   1 2 3 atmosfera   G figure   B sagome   H filtro   T tempo   Esc torna al titolo" % [
 			map.look.moods[_mood_shown].label.to_upper(), VIEW_NAMES[_view], heading(_turn),
 			_view_tilt(_view), "tempo lento" if _slow else "tempo normale",
 			"accese" if _figures.silhouettes_shown() else "spente",
