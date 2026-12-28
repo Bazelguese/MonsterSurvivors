@@ -262,6 +262,27 @@ func _see_offers() -> void:
 	_check("squadra fatta, si gioca", screen.page() == ZonesOfferScreen.Page.CLOSED and ($Main/Squad as Squad).monsters.size() == 4)
 
 
+# Le parti prima danno tanti livelli: una mossa da imparare o un'evoluzione può
+# aspettare ancora il suo turno. Si risponde finché non si gioca davvero.
+func _answer_waiting() -> void:
+	var evolution: EvolutionScreen = $Main/EvolutionScreen
+	var calm: int = 0
+	for turn: int in 120:
+		if _learn.shown_page() != "":
+			await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
+			calm = 0
+		elif evolution.shown_page() != "":
+			await _key(KEY_ENTER)
+			calm = 0
+		elif ($Main/EvolutionScene as EvolutionScene).is_playing():
+			calm = 0
+		else:
+			calm += 1
+			if calm >= 4:
+				return
+		await _wait(0.4)
+
+
 # Tre premi accesi, presi con E accanto alla loro colonna di luce.
 func _see_prizes() -> void:
 	var prizes: ZonesPrizes = $Main/ZonesPrizes
@@ -273,9 +294,10 @@ func _see_prizes() -> void:
 		prizes._states[k] = ZonesPrizes.State.DARK
 		prizes.on_guardian_settled(k)
 		await _stand(prizes.spot(k))
+		await _answer_waiting()
 		await _key(KEY_E)
 		await _wait(_calm * 1.4)
-		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0)
+		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0, "%d scelte, velocità %.2f, stadi %s" % [screen.choice_count(), ($Main/TimeSystem as TimeSystem).sim_speed, ($Main/Squad as Squad)._stage])
 		for page: int in 2:
 			for n: int in screen.choice_count():
 				await _key(KEY_S)
