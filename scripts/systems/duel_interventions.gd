@@ -73,10 +73,22 @@ class Outcome:
 	var topples: bool = false
 	## Quanti colpi arrivano davvero.
 	var hits: int = 0
+	## Al buio: come finirebbe per ognuno che può essere puntato, se si copre lui. In losses e falls c'è
+	## il peggio di ognuno.
+	var cases: Dictionary[int, Outcome] = {}
+
+
+	func total() -> int:
+		var out: int = 0
+		for who: int in losses:
+			out += losses[who]
+		return out
 
 
 ## Una voce della scelta: "incassa" o una mossa.
 class Row:
+	const NOT_ASKED: int = -1
+	const GO_BACK: int = -2
 	var title: String = ""
 	var element: TypeData
 	## DuelIntervention.Style, o -1 per "incassa".
@@ -91,6 +103,10 @@ class Row:
 	var halved: bool = false
 	var force: float = 1.0
 	var outcome: Outcome
+	## Al buio, nella seconda scelta: chi si copre (0 = domatore, i+1), GO_BACK = indietro.
+	var cover: int = NOT_ASKED
+	## Al buio: scelta questa, si dice anche chi coprire.
+	var asks: bool = false
 
 
 var duel: DuelSystem
@@ -223,15 +239,25 @@ func of_move(move: TechniqueData) -> DuelIntervention:
 ## Le voci del mostro: "incassa", poi una per mossa (gli stessi numeri del turno
 ## del giocatore).
 func rows(fighter: int) -> Array[Row]:
+	if duel._blows.spread != DuelBlows.Spread.HIDDEN:
+		return _rows_now(fighter)
+	# Le frasi non devono tradire chi sta puntando: si scrivono come se fosse il domatore.
+	return _as_if(0, 0, _rows_now.bind(fighter))
+
+
+func _rows_now(fighter: int) -> Array[Row]:
 	var out: Array[Row] = []
 	var none: Row = Row.new()
 	none.title = "Incassa"
 	none.text = "Nessuno interviene: chi non è ancora intervenuto resta libero per i prossimi attacchi."
-	var grazed: float = duel._stats.graze(aimed)
+	var hidden: bool = duel._blows.spread == DuelBlows.Spread.HIDDEN
+	if hidden:
+		none.text = "Nessuno interviene: il colpo arriva intero, su chiunque sia."
+	var grazed: float = duel._stats.graze(aimed) if not hidden else 0.0
 	if grazed > 0.0:
 		var quick: DuelFighter = duel._setup.fighters[aimed - 1]
 		none.text = "%s è veloce e lo prende di striscio: −%d%%. Nessuno interviene." % [quick.monster.name_at(duel.fighter_stage(aimed - 1) - 1), roundi(grazed * 100.0)]
-	none.outcome = predict(Plan.new())
+	none.outcome = _outcome_of(fighter, 0)
 	out.append(none)
 	var list: Array[TechniqueData] = duel._setup.fighters[fighter].moves
 	for k: int in list.size():
@@ -242,7 +268,7 @@ func rows(fighter: int) -> Array[Row]:
 		if _is_attack_only(list[k]):
 			row.text = "Serve ad attaccare: nel turno del boss non si usa."
 			row.reason = blocked(made)
-			row.outcome = predict(Plan.new())
+			row.outcome = _outcome_of(fighter, 0)
 			row.usable = false
 			out.append(row)
 			continue
@@ -258,10 +284,103 @@ func rows(fighter: int) -> Array[Row]:
 			row.text += " %s." % duel._interlocks.help_text_of(lock)
 		row.reason = blocked(made)
 		row.usable = row.reason.is_empty()
-		row.outcome = predict(made)
+		row.outcome = _outcome_of(fighter, k + 1)
+		row.asks = hidden and needs_cover(made)
 		row.matchup = duel._matchup(made.element) if row.outcome.boss_damage > 0 and made.damage + made.hit_damage + made.gives_back > 0 else 0
 		out.append(row)
 	return out
+
+
+# --- Al buio ---
+
+# Fa un conto come se si coprisse covered e il boss puntasse truth, poi rimette tutto com'era.
+func _as_if(covered: int, truth: int, what: Callable) -> Variant:
+	var was: Array = [aimed, duel._blows.drawn[0]]
+	aimed = covered
+	duel._blows.drawn.fill(truth)
+	var out: Variant = what.call()
+	aimed = was[0]
+	duel._blows.drawn.fill(was[1])
+	return out
+
+
+# Come finirebbe con la mossa choice di fighter (0 = nessuno interviene). Al buio c'è un caso per ognuno
+# che può essere puntato, se si copre quello giusto.
+func _outcome_of(fighter: int, choice: int) -> Outcome:
+	if duel._blows.spread != DuelBlows.Spread.HIDDEN:
+		return predict(plan_of(fighter, choice) if choice > 0 else Plan.new())
+	var out: Outcome = Outcome.new()
+	for who: int in duel._blows.standing():
+		var one: Outcome = guess(fighter, choice, who, who)
+		out.cases[who] = one
+		out.hits = maxi(out.hits, one.hits)
+		out.boss_damage = maxi(out.boss_damage, one.boss_damage)
+		out.topples = out.topples or one.topples
+		for hurt: int in one.losses:
+			out.losses[hurt] = maxi(out.losses.get(hurt, 0), one.losses[hurt])
+		for fallen: int in one.falls:
+			if not out.falls.has(fallen):
+				out.falls.append(fallen)
+	return out
+
+
+## Come finisce se si copre covered e il boss puntava truth.
+func guess(fighter: int, choice: int, covered: int, truth: int) -> Outcome:
+	return _as_if(covered, truth, func() -> Outcome: return predict(plan_of(fighter, choice) if choice > 0 else Plan.new())) as Outcome
+
+
+## Vero se serve dire chi si copre: protegge, cura o rinforza il bersaglio.
+func needs_cover(made: Plan) -> bool:
+	return made.parts.any(func(part: DuelInterventionPart) -> bool:
+		match part.kind:
+			Kind.CUT:
+				return part.span != Span.NEXT
+			Kind.TAKE, Kind.LOSE_HITS, Kind.HOLD, Kind.SPLIT, Kind.SHIELD, Kind.STRONGER, Kind.CHEAPER:
+				return true
+			Kind.HEAL, Kind.TURN_BACK:
+				return part.who == Who.TARGET
+			Kind.EFFECT:
+				return part.effect.kind == DuelMoveEffect.Kind.HEAL_LATER
+		return false)
+
+
+## La seconda scelta al buio: chi coprire con la mossa choice di fighter. L'ultima voce torna indietro.
+func covers(fighter: int, choice: int) -> Array[Row]:
+	var out: Array[Row] = []
+	var made: Plan = plan_of(fighter, choice)
+	var able: PackedInt32Array = duel._blows.standing()
+	for who: int in able:
+		var row: Row = Row.new()
+		row.cover = who
+		if who == 0:
+			row.title = "Domatore"
+		else:
+			var monster: MonsterData = duel._setup.fighters[who - 1].monster
+			row.title = monster.name_at(duel.fighter_stage(who - 1) - 1)
+			row.element = monster.primary_type
+		row.outcome = guess(fighter, choice, who, who)
+		var worst: int = 0
+		for truth: int in able:
+			if truth != who:
+				worst = maxi(worst, guess(fighter, choice, who, truth).total())
+		row.text = "Vale solo se il boss punta %s. Se no va a vuoto, e si perde fino a −%d." % ["il domatore" if who == 0 else row.title, worst]
+		out.append(row)
+	var back: Row = Row.new()
+	back.title = "Indietro"
+	back.text = "Torna a scegliere chi interviene, e come."
+	back.cover = Row.GO_BACK
+	back.outcome = Outcome.new()
+	out.append(back)
+	return out
+
+
+func is_boss_turn() -> bool:
+	return _in_boss_turn
+
+
+## Vero se qualcuno prende tutti gli attacchi che restano nel turno.
+func has_taker() -> bool:
+	return taker >= 0 and not duel.is_fighter_down(taker)
 
 
 # Vero se l'intervento ha qualcosa che la forza di chi lo fa cambia: danno tolto
@@ -435,7 +554,7 @@ func real_hits() -> PackedInt32Array:
 	return out
 
 
-## Quelli che un intervento può fermare: nei pugni a caso solo quelli sul bersaglio.
+## Quelli che un intervento può fermare: nei pugni a caso solo quelli sul bersaglio, al buio solo se è quello coperto.
 func guarded_hits() -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	for hit: int in real_hits():

@@ -4,9 +4,9 @@ extends Node3D
 ## interviene, con 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
 ## mirino", l'attacco speciale, i due anelli sul domatore; un duello intero coi tasti.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
-## --only=read|guard|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
+## --only=read|guard|dark|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|guard2-4|guardfull4|stats3|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
+## Con --moment=help2|help3|help4|guard2-4|guardfull4|stats3|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept|dark2-4|cover2-4 --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -48,7 +48,7 @@ func _ready() -> void:
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["dark", _check_dark], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
 		if only.is_empty() or only == part[0]:
 			await (part[1] as Callable).call()
 	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -154,6 +154,84 @@ func _check_reading() -> void:
 	_reads("scudo del domatore", "scudo 25", "squad")
 	_reads("scudo di un mostro", "scudo 17", "squad")
 	_all_inside("scudi")
+
+
+# Il buio del Padrone: ogni voce dice fra quanto e quanto si perde, le caselle quanto perde ognuno se è
+# lui; poi chi coprire.
+func _to_dark(count: int) -> void:
+	DuelGate.practice_boss = load("res://data/bosses/padrone.tres")
+	await _open(_squad(count))
+	DuelGate.practice_boss = null
+	_duel._round = 2
+	_duel._rule.emit()
+	_duel._emit_threat()
+	await _settle()
+
+
+func _go_dark() -> void:
+	_duel._end_player_turn()
+	await _to_help()
+
+
+func _check_dark() -> void:
+	for count: int in [2, 3, 4]:
+		await _to_dark(count)
+		var who: String = "buio, %d mostri" % count
+		# Prima, nel turno del giocatore: al posto dell'occhio una domanda a testa.
+		var asks: int = 0
+		var tags: int = 0
+		for line: Dictionary in _hud.shown_texts("squad"):
+			asks += int(line["text"] == "?")
+			tags += int(line["text"] == "nel mirino?")
+		_check("%s: nel mirino una domanda a testa" % who, asks == count + 1 and tags == asks and _eye().size.x == 0.0, "%d %d" % [asks, tags])
+		for note: String in _duel._rule.notes():
+			_reads("%s: il foglietto" % who, note, "chips")
+		_all_inside(who)
+		await _go_dark()
+		_check("%s: è buio" % who, _hud.state.dark and not _rows[0].outcome.cases.is_empty())
+		_reads("%s: non si sa su chi" % who, "non si vede su chi", "banner")
+		_reads("%s: la domanda" % who, "CHI LO FERMA?", "call")
+		_reads("%s: il riquadro" % who, "?", "prey")
+		_reads("%s: il riquadro" % who, "su chi?", "prey")
+		for i: int in count:
+			for step: int in _hud.state.names.size():
+				_press(&"move_down")
+				await _settle(12)
+				await _read_dark("%s, tocca al %d, %s" % [who, i + 1, _hud.state.names[_hud.state.cursor]])
+			_press(&"move_right")
+			await _settle(SETTLE * 2)
+		var move: String = _hud.state.names[1]
+		_press(&"pick_2")
+		await _settle()
+		_reads("%s: chi coprire" % who, "CHI COPRI?", "call")
+		_reads("%s: con che mossa" % who, "con %s" % move, "call")
+		_reads("%s: come tornare indietro" % who, "indietro", "meters")
+		_check("%s: e non si cambia mostro" % who, not _seen("A / D"))
+		_check("%s: tutti, e indietro" % who, _hud.state.names.size() == count + 2 and _hud.state.names[-1] == "Indietro", str(_hud.state.names))
+		for step: int in _hud.state.names.size():
+			_press(&"move_down")
+			await _settle(12)
+			await _read_dark("%s, copre %s" % [who, _hud.state.names[_hud.state.cursor]])
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: con Esc si torna alle mosse" % who, not _hud.state.covering and _hud.state.helping and _hud.state.names[1] == move)
+
+
+func _read_dark(label: String) -> void:
+	var state: DuelHudState = _hud.state
+	var row: int = state.cursor
+	_read_card(label, row)
+	_check("%s: la carta avverte se poi si sceglie chi coprire" % label, _seen(DuelFan.ASKS, "fan") == _rows[row].asks)
+	var end: DuelInterventions.Outcome = _rows[row].outcome
+	for target: int in end.losses:
+		if end.losses[target] > 0 and not end.falls.has(target):
+			_reads("%s: la perdita di %s" % [label, state.target_name(target)], ("se punta qui −%d" if not end.cases.is_empty() else "−%d") % end.losses[target], "squad")
+	if not end.cases.is_empty() and state.dark_span(end).y > 0:
+		_reads("%s: il riquadro dice quanto" % label, "−%d" % state.dark_span(end).y, "prey")
+	if _rows[row].cover >= 0:
+		_reads("%s: il riquadro dice chi" % label, "se punta %s" % state.target_name(_rows[row].cover), "prey")
+	_all_inside(label)
+	_check_places(label)
 
 
 # La guardia (docs/PIANO_CLASSI.md, sezione 2): chi ha già agito aiuta a metà, e
@@ -570,6 +648,7 @@ func _open(setup: DuelSetup) -> void:
 		_duel.boss = DuelGate.practice_boss
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
+	_duel.covers_offered.connect(func(_f: int, _c: int, rows: Array[DuelInterventions.Row]) -> void: _rows = rows)
 	_duel.interventions_offered.connect(func(fighter: int, rows: Array[DuelInterventions.Row]) -> void:
 		_helper = fighter
 		_rows = rows)
@@ -691,6 +770,19 @@ func _take_shot(moment: String, file: String) -> void:
 			fighter.values.fill(110.0)
 	# Si disegna solo alla fine: con lo schermo finto ogni fotogramma costa.
 	RenderingServer.render_loop_enabled = false
+	if moment.begins_with("dark") or moment.begins_with("cover"):
+		await _to_dark(moment.right(1).to_int())
+		await _go_dark()
+		if moment.begins_with("cover"):
+			_press(&"pick_2")
+			await _settle(30)
+			_press(&"move_down")
+		await _settle(60)
+		RenderingServer.render_loop_enabled = true
+		for k: int in 3:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(file)
+		return
 	await _open(setup)
 	if moment == "stand":
 		_leave_with(2)

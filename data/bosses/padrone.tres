@@ -12,11 +12,13 @@
 [ext_resource type="Resource" path="res://data/bosses/attacks/fauci.tres" id="11"]
 [ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="12"]
 [ext_resource type="Resource" path="res://data/bosses/bodies/padrone.tres" id="body"]
+[ext_resource type="Resource" path="res://data/bosses/rules/padrone.tres" id="rule"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Il Padrone"
 body = ExtResource("body")
+rule = ExtResource("rule")
 types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
 max_hp = 2000.0
 stagger_hits = 5

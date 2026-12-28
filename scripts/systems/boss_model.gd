@@ -686,11 +686,6 @@ func _light_menace(delta: float) -> void:
 	_menace = move_toward(_menace, 1.0 if on else 0.0, delta / maxf(config.menace_seconds, 0.01))
 
 
-## La mano che minaccia prende questo colore (nero = il suo rosso).
-func tint_hand(color: Color) -> void:
-	paint(&"menace_color", (config.menace_color if color == Color.BLACK else Vector3(color.r, color.g, color.b)) * config.menace_strength)
-
-
 func _news(bone: String) -> Vector3:
 	return _skeleton.get_bone_pose_position(_bones[bone])
 

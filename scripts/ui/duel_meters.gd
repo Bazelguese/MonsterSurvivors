@@ -60,6 +60,8 @@ func _keys() -> Array[Array]:
 		return [["A / D", "chi agisce"], ["INVIO", "scegli l'ordine" if state.is_tamer_picked() else "scegli la mossa"], ["Q", "All-Out quando è carico"], ["ESC", "esci"]]
 	if state.targeting:
 		return [[pick, "oppure"], [numbers, "chi" if state.ordering else "su chi"], ["ESC", "indietro"]]
+	if state.covering:
+		return [[pick, "oppure"], ["1-%d" % (state.names.size() - 1), "chi coprire"], ["ESC", "indietro"]]
 	if state.helping:
 		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
 	var keys: Array[Array] = [[pick, "oppure"], [numbers, ("chi entra" if state.asks_who_enters() else "che ordine") if state.ordering else "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "indietro" if state.asks_who_enters() else "vedi tutti"]]

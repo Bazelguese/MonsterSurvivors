@@ -80,7 +80,7 @@ func _move_cells(delta: float) -> void:
 # batte.
 func _live(delta: float) -> void:
 	_move_cells(delta)
-	if state.helping or shows_eye(0 if state.threat == DuelSystem.THREAT_ALL else state.threat):
+	if state.helping or shows_eye(0 if state.threat >= DuelSystem.THREAT_ALL else state.threat):
 		_blink += delta
 		queue_redraw()
 
@@ -202,14 +202,14 @@ func _add_help_tags(tags: Array[Array], who: int) -> void:
 	if (state.soaks.get(who, 0) as int) > 0:
 		tags.append(["scudo %d" % state.soaks[who], SHIELD])
 	if state.side == DuelSystem.Side.PLAYER and state.is_threatened(who) and not state.ended:
-		tags.append(["nel mirino", TARGET_COLOR])
+		tags.append(["nel mirino?" if state.is_threat_unknown() else "nel mirino", TARGET_COLOR])
 	var end: DuelInterventions.Outcome = state.outcome()
 	if end == null:
 		return
 	if end.falls.has(who):
-		tags.append(["andrebbe KO" if who > 0 else "cadrebbe", TARGET_COLOR])
+		tags.append([("se punta qui: KO" if not end.cases.is_empty() else "andrebbe KO") if who > 0 else ("se punta qui: fine" if not end.cases.is_empty() else "cadrebbe"), TARGET_COLOR])
 	elif _loss(who) > 0.0:
-		tags.append(["−%d" % roundi(_loss(who)), TARGET_COLOR])
+		tags.append(["se punta qui −%d" % roundi(_loss(who)) if not end.cases.is_empty() else "−%d" % roundi(_loss(who)), TARGET_COLOR])
 	if (end.heals.get(who, 0) as int) > 0:
 		tags.append(["+%d" % end.heals[who], LIFE])
 
@@ -238,6 +238,11 @@ func shows_eye(who: int) -> bool:
 func _paint_eye(at: Vector2) -> void:
 	var pulse: float = pow(1.0 - fposmod(_blink * config.eye_beat, 1.0), 3.0)
 	_lay(at + Vector2(30.0, -24.0))
+	if state.is_threat_unknown():
+		# Non si sa chi: al posto dell'occhio c'è la domanda.
+		_title(Vector2(0.0, 14.0), "?", roundi(config.eye_cell_width * (0.85 + 0.12 * pulse)), TARGET_COLOR, 0.5, INK)
+		_lay(Vector2.ZERO)
+		return
 	_eye(config.eye_cell_width * 0.5 * (1.0 + 0.12 * pulse), pulse)
 	_lay(Vector2.ZERO)
 

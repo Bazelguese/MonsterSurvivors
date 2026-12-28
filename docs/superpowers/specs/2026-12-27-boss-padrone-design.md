@@ -55,9 +55,9 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 
 **Le braccia (2026-12-28).** Davide: "non sembra manco essere collegato alla spalla". Ora una scapola accompagna il braccio, il braccio non si avvita più su se stesso, e le mani dietro la schiena stanno più in basso: escono oscillando dalla spalla. Il carattere dei movimenti non cambia.
 
-## La regola nuova: "Il buio" (approvata da Davide il 2026-12-28, da costruire)
+## La regola nuova: "Il buio" (approvata da Davide il 2026-12-28; prima parte costruita)
 
-*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone** (oggi non ha nessuna regola), e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude: non è costruito.
+*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone**, e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude, approvata da lui. Costruita la prima parte, regola e menu; la scena è la seconda.
 
 ### Come funziona
 - **Un giro sì e uno no**, dal secondo, il primo attacco normale del suo turno arriva al buio. La luna si spegne: restano due occhi rossi, il menu e le caselle della squadra.
@@ -76,11 +76,25 @@ Quando la luna torna è già addosso a chi ha scelto, senza un passo, e colpisce
 - **Tutto il turno al buio:** tre scelte di fila senza sapere niente stancano, e la paura si consuma.
 - **Una luce coi colpi di Fuoco o Fulmine:** bello, ma aiuta solo certe squadre. Si può aggiungere dopo.
 
-### Per chi costruisce
-- Oggi l'intervento copre da solo il bersaglio (`aimed` di `DuelInterventions`): serve un bersaglio **creduto**, diverso da quello vero, per previsione e colpi. Chi coprire si sceglie con la lista "su chi?", che c'è già.
-- È un genere nuovo di `BossRuleData`, al posto di `MIMIC`: con lui si toglie il codice di "Ti imita" e del rancore (`DuelBossRule`, `duel.gd`, scena, foglietti, carte, bot, prove). Fino ad allora quel codice resta, ma nessun boss lo usa; le prove se lo caricano da sé.
-- Lo schermo scuro c'è già (`DuelScenery.set_dark`). `threat_changed` e i cerchi rossi non devono svelare il bersaglio.
-- Due parti, dopo ognuna un video e il giudizio di Davide: prima regola e menu, poi la scena. Difficoltà misurata con 2, 3 e 4 mostri, contro Rampasso.
+### Scelte di Claude, costruendo la prima parte (2026-12-28)
+- **Chi punta è a caso** fra chi può essere colpito, domatore compreso: con le regole di sempre (chi ha fatto più danno, chi sta peggio) lo si indovinerebbe senza guardare.
+- **Chi lo provoca o lo tiene all'amo si sa che è il bersaglio:** in quel giro niente buio. È una contromossa del giocatore, e il foglietto accanto al boss lo dice.
+- **Quanto guarda:** 0,6 secondi a testa e 1 chi sta puntando; sotto metà vita 0,42 e 0,68. Sotto chi guarda si accende il cerchio rosso.
+- Chi interviene si carica e si sceglie come sempre; poi "Chi copri?" con la lista di tutti, e Esc torna alle mosse.
+- Se si sbaglia, il muro si alza davanti a chi non c'entrava e il colpo arriva intero sull'altro.
+
+**Quanto è difficile** (`test_duel_balance`, livello 12, 60 duelli ciascuno, giocati da un bot che sceglie bene e capisce chi punta 7 volte su 10; sono misure piccole, qualche punto è rumore):
+
+| Mostri | Rampasso: vinti, KO a duello | Il Padrone: vinti, KO a duello | Volte al buio |
+|---|---|---|---|
+| 2 | 98%, 0,37 | 88%, 0,67 | 4,2 |
+| 3 | 97%, 0,55 | 98%, 0,72 | 2,9 |
+| 4 | 100%, 0,70 | 100%, 0,93 | 2,2 |
+
+Con 2 mostri, se il bot indovina sempre vince il 97%.
+
+### Manca
+La scena vera (seconda parte): primi piani degli occhi mentre guarda, la luna che si spegne, e lui che quando torna la luce è già addosso, senza un passo.
 
 ## P4: gli attacchi e la regola
 

@@ -142,8 +142,11 @@ const FRAME_SIDE: float = 1.35
 @export var good_shake: float = 0.22
 @export var hurt_shake: float = 0.18
 @export var boss_shake: float = 0.22
-## La sua regola "ti imita": quanto guarda chi ha agito prima di rifare la sua mossa.
-@export var eye_seconds: float = 1.0
+## Il buio: quanto ci mette la camera prima che cominci a guardare tutti, quanto ci mette a spegnersi
+## la luna, e quanto a tornare di colpo.
+@export var gaze_lead: float = 0.7
+@export var lights_out_seconds: float = 0.5
+@export var lights_on_seconds: float = 0.12
 @export var shake_seconds: float = 0.3
 @export var shake_beats: float = 4.0
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto
@@ -497,6 +500,10 @@ const FRAME_SIDE: float = 1.35
 ## Per farlo venire più vicino la camera guarda ancora più in su, al massimo di
 ## tanti gradi.
 @export var alarm_tilt_most: float = 6.0
+## Al buio sta dritto: gli occhi si tengono più in basso di così (parte dello schermo), e per riuscirci
+## la camera può guardare più in su di altri gradi.
+@export var dark_eyes_lower: float = 0.04
+@export var dark_tilt: float = 5.0
 ## Quanto può stringere la camera (gradi) perché il boss incomba di più.
 @export var alarm_lens_least: float = 40.0
 ## Il titolo dell'allarme sta in alto a sinistra: gli occhi del boss cominciano più a

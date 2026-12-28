@@ -100,6 +100,9 @@ var with_help: bool = false
 ## Le voci sono i modi di intervenire del mostro fighter.
 var helping: bool = false
 var help_rows: Array[DuelInterventions.Row] = []
+## Il buio: non si sa chi punta il boss; e le voci sono chi coprire (la seconda scelta).
+var dark: bool = false
+var covering: bool = false
 ## Chi è già intervenuto in questo turno del boss (1 = sì).
 var helped: PackedByteArray = PackedByteArray()
 ## A che forza aiuta ogni mostro (1 = piena); vuoto se la guardia è spenta.
@@ -131,8 +134,6 @@ var actions_left: int = 0
 var actions_total: int = 0
 ## Cosa dà l'ordine attivo a ogni voce ("" = niente).
 var boosts: PackedStringArray = PackedStringArray()
-## Per ogni voce, cosa farà il boss se è l'ultima del giro ("" = niente di suo).
-var echoes: PackedStringArray = PackedStringArray()
 
 # --- Preparazioni (docs/PIANO_CLASSI.md, sezione 2) ---
 ## Lo stato comune che ogni voce lascia, o che vuole (null = nessuno).
@@ -473,6 +474,10 @@ func target_name(who: int) -> String:
 func outcome_parts(row: int) -> Array[Array]:
 	var out: Array[Array] = []
 	var end: DuelInterventions.Outcome = help_rows[row].outcome
+	if help_rows[row].cover == DuelInterventions.Row.GO_BACK:
+		return out
+	if not end.cases.is_empty():
+		return _dark_parts(row)
 	# Se ne prende tanti: il totale (quanto a testa lo dicono i musi) e chi cadrebbe.
 	var hurt: Array = end.losses.keys().filter(func(who: int) -> bool: return end.losses[who] > 0)
 	var many: bool = spread != DuelBlows.Spread.ONE and hurt.size() > 1
@@ -508,6 +513,36 @@ func outcome_parts(row: int) -> Array[Array]:
 	if end.topples:
 		out.append(["boss A TERRA", BOSS_COLOR])
 	return out
+
+
+# Al buio: fra quanto e quanto si perde, secondo chi sta puntando (quanto a testa lo dicono le caselle).
+func _dark_parts(row: int) -> Array[Array]:
+	var end: DuelInterventions.Outcome = help_rows[row].outcome
+	var span: Vector2i = dark_span(end)
+	var text: String = "nessun danno" if span.y <= 0 else span_text(span)
+	var out: Array[Array] = [["se indovini %s" % text if help_rows[row].asks else text, LOSS_COLOR if span.y > 0 else GAIN_COLOR]]
+	if not end.falls.is_empty():
+		out.append(["KO possibile", LOSS_COLOR])
+	if end.boss_damage > 0:
+		out.append(["boss −%d" % end.boss_damage, BOSS_COLOR])
+	if end.topples:
+		out.append(["boss A TERRA", BOSS_COLOR])
+	return out
+
+
+## Al buio: il meno e il più che si può perdere con questa voce.
+func dark_span(end: DuelInterventions.Outcome) -> Vector2i:
+	var least: int = -1
+	var most: int = 0
+	for who: int in end.cases:
+		var lost: int = end.cases[who].total()
+		least = lost if least < 0 else mini(least, lost)
+		most = maxi(most, lost)
+	return Vector2i(maxi(least, 0), most)
+
+
+func span_text(span: Vector2i) -> String:
+	return "−%d" % span.y if span.x == span.y else "da −%d a −%d" % [span.x, span.y]
 
 
 ## Come finirà, in una riga corta per le voci non scelte.
@@ -556,6 +591,10 @@ func help_strength_text() -> String:
 
 ## Per chi vale l'aiuto, quando i colpi vanno su più d'uno ("" = non serve dirlo).
 func help_reach() -> String:
+	if covering:
+		return "con %s" % asking
+	if dark:
+		return "non si vede chi punta"
 	match spread:
 		DuelBlows.Spread.ALL:
 			return "chi interviene protegge tutti"
@@ -583,7 +622,12 @@ func aimed_text(who: int) -> String:
 
 ## Vero se who rischia il prossimo attacco del boss.
 func is_threatened(who: int) -> bool:
-	return threat == who or threat == DuelSystem.THREAT_ALL
+	return threat == who or threat == DuelSystem.THREAT_ALL or is_threat_unknown()
+
+
+## Vero se il prossimo attacco arriva al buio.
+func is_threat_unknown() -> bool:
+	return threat == DuelSystem.THREAT_UNKNOWN
 
 
 ## Vero se il mostro è già intervenuto in questo turno del boss.
@@ -593,6 +637,8 @@ func has_helped(index: int) -> bool:
 
 ## "3 colpi su Ciclomeda" ("" se non c'è un attacco in arrivo).
 func attack_line() -> String:
+	if attack_hits > 0 and dark:
+		return "%s: non si vede su chi" % ("un colpo" if attack_hits == 1 else "%d colpi" % attack_hits)
 	if attack_hits <= 0 or target == NO_TARGET:
 		return ""
 	var many: String = "un colpo" if attack_hits == 1 else "%d colpi" % attack_hits
@@ -621,6 +667,11 @@ func row_color(row: int) -> Color:
 ## L'attacco speciale: l'allarme è sul nero invece che sul rosso.
 func alarm_black() -> bool:
 	return attack_special
+
+
+## La scena sotto la schermata è nera, non rossa: l'attacco speciale, o il buio.
+func is_black() -> bool:
+	return attack_special or dark
 
 
 ## Il colore del menu: quello della voce, o rosso durante l'allarme.
@@ -759,11 +810,6 @@ func return_text(index: int) -> String:
 	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended or (actions_total > 0 and actions_left <= 0):
 		return ""
 	return ClassData.return_text(returning[index])
-
-
-## Cosa torna indietro se la voce è l'ultima del giro ("" = niente).
-func echo_text(row: int) -> String:
-	return "" if targeting or helping or ordering or row >= echoes.size() else echoes[row]
 
 
 ## Come il mostro index ha lasciato il boss in questo round (null = non ha preparato).

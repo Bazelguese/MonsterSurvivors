@@ -297,12 +297,6 @@ func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
 ## Prende la mira su chi sta in at, prima di un attacco: indica con la mano piccola dalla parte di quella che colpirà.
 func prepare(at: Vector3, _seconds: float) -> void:
 	if _is_idling() and not _model.is_pinned():
-		single_out(at)
-
-
-## Lo indica comunque, anche mentre finisce altro (la sua regola): non se è a terra o piantato.
-func single_out(at: Vector3) -> void:
-	if not _model.is_down() and not _model.is_dying() and not _model.is_pinned():
 		var side: String = _next_side if _next != null else _model.side_of(at)
 		_model.aim(BossModel.POINT_LEFT if side == "L" else BossModel.POINT, at + Vector3.UP)
 
@@ -319,7 +313,6 @@ func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
 	_next_at = at
 	_next_all = all
 	_next_side = _first_side(attack, at, all) if attack != null else ""
-	_model.tint_hand(attack.type.color if attack != null and attack.tints_hand else Color.BLACK)
 
 
 # Con che mano comincia: quella dalla parte del bersaglio, o la sinistra se la destra è incastrata a
@@ -334,7 +327,7 @@ func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
 
 # Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
 func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
-	return BossAttackData.Gesture.SWEEP if all and not attack.takes_all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
 
 
 # In agguato: il braccio è già carico per il colpo che sta per fare.

@@ -35,6 +35,8 @@ var _way: Vector3 = Vector3.ZERO
 var _most: float = 0.0
 ## Vero se si può muovere (la sua regola può tenerlo piantato).
 var _free: bool = true
+## Al buio: sta dritto al suo posto, e i suoi occhi sono tutto quello che si vede.
+var _hidden: bool = false
 ## A che distanza dal suo posto si raccoglie e colpisce.
 var _ready_at: float = 0.0
 ## Quanto si era spostato all'inizio di questa fase, e dove finirà.
@@ -67,13 +69,15 @@ func pace() -> float:
 	return stage.numbers().alarm_pace if _phase == Phase.CREEP else 1.0
 
 
-## Il giocatore può scegliere chi interviene: il boss parte verso il bersaglio.
-func start(target: int) -> void:
+## Il giocatore può scegliere chi interviene: il boss parte verso il bersaglio. hidden = al buio: resta
+## dov'è, se no si vedrebbe su chi va.
+func start(target: int, hidden: bool = false) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	if not config.alarm:
 		return
 	# Piantato a terra resta dov'è: rallenta solo il mondo.
-	_free = not stage.is_planted()
+	_hidden = hidden
+	_free = not stage.is_planted() and not hidden
 	var boss: DuelFigure = stage.boss_figure()
 	var gap: Vector3 = stage.place_of(target) - boss.home
 	gap.y = 0.0
@@ -151,8 +155,9 @@ func _aimed_at(who: int) -> DuelShot:
 			break
 		around = next
 		shot = turned
-	while more < config.alarm_tilt_most and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
-		more = minf(more + TILT_STEP, config.alarm_tilt_most)
+	var steepest: float = config.alarm_tilt_most + (config.dark_tilt if _hidden else 0.0)
+	while more < steepest and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
+		more = minf(more + TILT_STEP, steepest)
 		shot = _looking_up(who, more, around)
 	return shot
 
@@ -178,7 +183,7 @@ func _eyes(shot: DuelShot, far: float, effort: float) -> Rect2:
 # Vero se in quest'inquadratura, col boss avanti di far, gli occhi stanno sotto la
 # barra della vita. effort = quanto è slanciato.
 func _fits(shot: DuelShot, far: float, effort: float) -> bool:
-	return _eyes(shot, far, effort).position.y >= stage.numbers().alarm_eyes_top
+	return _eyes(shot, far, effort).position.y >= stage.numbers().alarm_eyes_top + (stage.numbers().dark_eyes_lower if _hidden else 0.0)
 
 
 # Vero se, col boss più vicino che può, gli occhi non stanno nell'angolo dei suoi foglietti. Qui
