@@ -6701,3 +6701,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide ha giocato la notte nel Bosco: "incredibile, molto bello anche se sicuramente è da migliorare". Da migliorare: **l'aspetto del bosco**. Ha vinto, ma "il bilanciamento al momento è fittizio, me ne occuperò dopo". Fluidità: "scattava ogni tanto".
 - Scatti: gli shader del Bosco (e del canyon) non erano fra quelli preparati durante il caricamento, quindi la scheda video li preparava alla prima comparsa (qui da 150 ms a un secondo l'uno). Ora `ShaderWarmup` ha anche `place_shaders`, l'elenco del posto. Da confermare sul suo PC.
 - Misurato anche: processore 8,7 ms a fotogramma contro 6,1 della brughiera, disegno circa un quarto in più: niente da correggere.
+- Aspetto del bosco: tre bozze nel motore, da scegliere (A. Antico, B. Luci nella notte, C. Autunno), in `docs/bozze/ambienti/bosco_aspetto/`. Nel gioco non è cambiato niente.
