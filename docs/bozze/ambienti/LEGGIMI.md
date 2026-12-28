@@ -58,7 +58,7 @@ Davide, vista la mappa grande: *"il mondo in questa mappa è incontaminato, il c
 - Fra una regione e l'altra ci sono crinali, gole o pareti, e si passa dai varchi. In ogni regione c'è un falò.
 - Nel canyon si scende solo dalla Torbiera e si esce solo nelle Terre del cratere: per arrivare dall'altra parte si attraversa tutto. Il passo resta l'unico guado.
 - Il boss sta al Dente nero, una guglia di pietra nera sulla punta a est: niente castello, e si vede dall'altra sponda della gola.
-- Strada in sella dal primo falò: circa 3 minuti al passo, 6 al Dente nero (12 a piedi).
+- Strada in sella dal primo falò: circa 3 minuti al passo, 6 al Dente nero (circa 11 e mezzo a piedi).
 
 **Come funziona l'illusione:** la regione dove si è e quelle che la toccano sono vere; le altre sono modelli semplici, solo terra e cose grandi (pareti, cascata, Dente nero, Albero padre), sempre presenti e sfumati dalla foschia. Le orde lontane non esistono: restano numeri, come già fanno oggi gli eserciti. Un limite vero: la telecamera del gioco guarda in basso, e l'orizzonte si vede solo abbassandola col mouse fin quasi a 20 gradi. Perché il mondo lontano si noti servono degli **affacci**, punti in alto dove la telecamera si apre da sola.
 
