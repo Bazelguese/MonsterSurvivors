@@ -120,6 +120,13 @@ func wear_pieces(body_model: PackedScene, scarf: Texture2D, pieces: Array[TamerP
 	_put_on(body_model, TamerOutfit.sew(cloths), pieces)
 
 
+## Lo veste coi pezzi di equipaggiamento sopra il corpo base (docs/superpowers/plans/2026-12-28-equipaggiamento-e5-nel-gioco.md).
+## Per ora lo usa solo il camerino dei pezzi.
+func wear_gear(gear: GearWardrobeData, scarf: Texture2D, pieces: Array[GearPieceData]) -> void:
+	var worn: Array[GearPieceData] = GearOutfit.layers(gear, pieces)
+	_put_on(gear.body.model, GearOutfit.sew(worn, scarf), [], worn)
+
+
 ## Quello che ha scelto nel guardaroba, sopra gli abiti della classe; senza scelta è il domatore di sempre.
 func wear_look(look: TamerLook, tamer_class: ClassData) -> void:
 	if look != null and not look.is_plain():
@@ -128,7 +135,7 @@ func wear_look(look: TamerLook, tamer_class: ClassData) -> void:
 		wear(tamer_class.tamer_model, tamer_class.tamer_cloth)
 
 
-func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData]) -> void:
+func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPieceData], gear: Array[GearPieceData] = []) -> void:
 	if _model != null:
 		_model.queue_free()
 		remove_child(_model)
@@ -138,6 +145,8 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 	_mesh = _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	if not pieces.is_empty():
 		TamerOutfit.dress(_mesh, pieces)
+	if not gear.is_empty():
+		GearOutfit.dress(_mesh, gear)
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	# Il tempo glielo diamo noi, così in Focus rallenta con tutto il resto.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -153,7 +162,8 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 		_upper.append(_skeleton.find_bone(id))
 	_over = &""
 	_cloth = TamerCloth.new()
-	_cloth.setup(_skeleton, config, _mesh, pieces.any(func(piece: TamerPieceData) -> bool: return piece.closed_back))
+	_cloth.setup(_skeleton, config, _mesh, pieces.any(func(piece: TamerPieceData) -> bool: return piece.closed_back)
+			or gear.any(func(piece: GearPieceData) -> bool: return piece != null and piece.closed_back))
 	_cloth.seat(_seated)
 	_wait_glance()
 

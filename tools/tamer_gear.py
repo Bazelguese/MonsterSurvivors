@@ -4,7 +4,8 @@
     python3 tools/tamer_gear.py --list                                 i pezzi che ci sono
 
 Cinque posti: testa, spalle, busto, braccia, gambe. Un pezzo sta sopra il corpo base e va con tutti gli altri.
-Non è ancora nel gioco: per ora i modelli si guardano con docs/bozze/equipaggiamento_a_pezzi/foto.gd.
+Qui si fanno solo i modelli interi, da guardare con docs/bozze/equipaggiamento_a_pezzi/foto.gd: i pezzi che monta il
+gioco li scrive gear_bake.py.
 """
 import io
 import os
@@ -82,6 +83,7 @@ def inside(m):
         return
     new = np.full(len(m.pos), -1)
     new[used] = len(m.pos) + np.arange(len(used))
+    m.twins = used                                                  # di chi è gemello ogni punto nuovo (gear_bake)
     m.tris = np.concatenate([m.tris, new[m.tris[mine]][:, ::-1]])
     m.pos = np.concatenate([m.pos, m.pos[used]])
     m.normal = np.concatenate([m.normal, -m.normal[used]])
@@ -121,8 +123,10 @@ def build(names):
         tb.lock = lock
         if worn.get("head") in gs.PRESSED:
             gs.pressed(m, first, worn["head"])
-    if worn.get("legs") in tw.CLOSED_BACK:
+    if worn.get("legs") in tw.CLOSED_BACK and worn.get("chest", worn["legs"]) == worn["legs"]:
         slimmer(m)
+    elif worn.get("legs") in tw.CLOSED_BACK:
+        slimmer(m, .76, .50)                                        # cadendo la coscia sfiorava l'orlo della giacca di un altro set
     elif worn.get("legs") == "hat":
         slimmer(m, .90, .76, .62, .74)                              # correndo e ordinando di lato sfiorava la falda dietro
     elif "chest" in worn and "legs" not in taken:
@@ -133,8 +137,13 @@ def build(names):
     for q in m.parts:
         show.append(not ("hips" if q["name"] == "hips" else "leg" if q["name"].startswith("leg") else q["paint"]) in hidden)
         q["paint"] = "shaded_face" if q["paint"] == "face" and worn.get("head") in gs.TUCKED else "base_" + q["paint"]
+        # Di chi è, e chi gli fa ombra (gear_bake: il viso sotto un cappello è più scuro).
+        shade = "head" if q["name"].startswith(("face", "neck", "ear", "hair", "lock")) else "legs" if q["name"].startswith(("hips", "leg", "boot", "shoe", "foot", "belt")) else "chest"
+        q["own"], q["sky"] = "body", (shade, worn.get(shade, ""))
     first = len(m.parts)
     tm.scarf(m)
+    for q in m.parts[first:]:
+        q["own"] = "scarf"
     gc.OVER[0] = max([THICK.get(n, 0.0) for n in names] + [0.0])
     for n in sorted(street, key=lambda n: ORDER.index(PIECES[n][1])):
         PIECES[n][2](m)
@@ -147,11 +156,13 @@ def build(names):
         for k, area in gs.whole(m, name, "chest" in mine and "arms" not in taken, worn.get("shoulders") and gs.over_of(worn["shoulders"])).items():
             q = m.parts[k]
             could = gs.places(area, q["name"], np.array([m.pos[j] for j, part in enumerate(m.part_of) if part == k]))
-            show.append(bool(could & mine) and q["paint"].split("_")[0] not in gs.BASE[name][0] and not (under and q["paint"].split("_")[0] in gs.BELTS))
-            if name in gs.ALONE and "chest" in mine and "shoulders" not in mine and q["paint"].endswith("_" + name):
+            show.append(bool(could & mine) and q["paint"].split("_")[0] not in gs.BASE[name][0] and not (under and could == {"legs"} and q["paint"].split("_")[0] in gs.BELTS))
+            if name in gs.ALONE and "chest" in mine and "shoulders" not in mine and "chest" in could and q["paint"].endswith("_" + name):
                 q["paint"] += "_alone"
             if q["name"] == "box" and "shoulders" in worn and gs.over_of(worn["shoulders"]) == "mantle" and all(m.pos[j][1] > 1.1 and m.pos[j][2] < 0 for j, part in enumerate(m.part_of) if part == k):
                 show[-1] = False                                    # il piombo sulla schiena sparirebbe a metà sotto una mantella
+            # Quello che va bene a busto e gambe dello stesso set è del busto.
+            q["own"] = next(iter(could)) if len(could) == 1 else "chest" if "chest" in mine else "legs"
             q["mine"], q["split"] = mine, area == "dress" and q["name"].startswith(gs.LONG) and len(could) > 1
         for slot in sorted(mine):
             for when, near, make in gs.EXTRA.get(name, {}).get(slot, ()):
@@ -159,15 +170,31 @@ def build(names):
                     first = len(m.parts)
                     make(m, worn)
                     show += [True] * (len(m.parts) - first)
+                    for q in m.parts[first:]:
+                        q["own"] = slot
     keep(m, show)
     m.finish()
     # I teli lunghi si tagliano dopo aver fatto le normali: così, rimessi insieme, la luce non mostra la giunta.
     left = np.array([not (q := m.parts[m.part_of[t[0]]]).get("split") or bool(gs.place_of(q["name"], m.pos[t][:, 1].mean()) & q["mine"]) for t in m.tris])
     m.tris = m.tris[left]
+    m.outside, m.twins = len(m.pos), np.array([], int)
     inside(m)
     m.solid = None
     learn_soles(m)
     return m
+
+
+def all_painters():
+    tm.PAINTERS = {**tm.PAINTERS, **base_painters(), **{"street_" + k: v for k, v in STREET.items()}}
+
+
+def lit(texture):
+    """Il quarto canale: quello che brilla da solo."""
+    glow = np.zeros(texture.shape[:2], bool)
+    for color in list(gc.GLOWS) + list(tm.GLOWS):
+        glow |= (texture[:, :, :3] == np.round(color).astype(int)).all(axis=2)
+    texture[glow, 3] = 128
+    return texture
 
 
 def main():
@@ -176,16 +203,12 @@ def main():
             print("%-18s %-10s %s" % (k, slot, title))
         return
     out = sys.argv[1]
-    tm.PAINTERS = {**tm.PAINTERS, **base_painters(), **{"street_" + k: v for k, v in STREET.items()}}
+    all_painters()
     os.makedirs(out, exist_ok=True)
     for arg in sys.argv[2:]:
         names = [n for n in arg.split(",") if n != "corpo"]
         m = build(names)
-        texture = tm.paint(m, 24)
-        glow = np.zeros(texture.shape[:2], bool)
-        for color in list(gc.GLOWS) + list(tm.GLOWS):
-            glow |= (texture[:, :, :3] == np.round(color).astype(int)).all(axis=2)
-        texture[glow, 3] = 128
+        texture = lit(tm.paint(m, 24))
         data = io.BytesIO()
         Image.fromarray(texture).save(data, "PNG")
         stem = os.path.join(out, "_".join(names) or "corpo")

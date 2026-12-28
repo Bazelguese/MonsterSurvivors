@@ -34,7 +34,7 @@ Si fa la terza: il forno trova da solo da quali vicini dipende ogni pezzo e ne s
 
 Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale solo alla fine**, così il gioco non resta mai vestito a metà.
 
-### E5a. Il camerino
+### E5a. Il camerino (fatto il 2026-12-28, aspetta il giudizio di Davide)
 
 - Forno: `tamer_gear.py` scrive in `art/tamer/gear/` e `data/tamer/` corpo e pezzi con le loro versioni.
 - Gioco: `TamerPieceData` coi cinque posti e le versioni (per quali vicini vale ognuna), `TamerOutfit` a sei pezzi.
@@ -42,14 +42,15 @@ Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale sol
 - Da sistemare qui: la giacca del Palombaro che tocca per un istante le falde del Corvo cadendo.
 - **Prove:** la figura montata dal gioco ha gli stessi triangoli di quella fatta intera dal forno, per i vestiti interi e per un campione di mescolati che contenga ogni coppia di pezzi vicini; tutti i movimenti senza stoffa bucata su ogni coppia busto-gambe e spalle-braccia; quanto ci mette a vestirsi.
 - **Lui vede:** un video col domatore che si cambia a caso, fermo e in corsa.
+- **Com'è venuto:** il forno è un file suo, `tools/gear_bake.py`; nel gioco i pezzi sono `GearPieceData` e li monta `GearOutfit`, accanto a quelli del guardaroba di oggi, che così non è stato toccato (in E5b ne resta uno solo). Il foglio di tessuto è 2048 x 1024. Il confronto col forno è su 249 figure, polsi, gomiti e collo su tutte le 1920, la stoffa su 33 figure in cui ogni pezzo incontra ogni pezzo degli altri posti. Al più 10.562 triangoli (oggi 2.700-4.700): gli fps si misurano in E5c.
 
 ### E5b. Il guardaroba e la partita
 
-- **Il guardaroba c'è già e non si rifà** (Davide, 2026-12-28: "C'è già il guardaroba, controlla"): è la sartoria nella via delle botteghe, approvata da lui in un'altra chat (PR 217, ramo `claude/gifted-mendel-setbry`, non ancora unita). Restano luogo, luce, telecamera senza stacchi, bande nere, lame, nome grande, tasti. Si aggiunge solo:
+- **Il guardaroba c'è già e non si rifà** (Davide, 2026-12-28: "C'è già il guardaroba, controlla"): è la sartoria nella via delle botteghe, approvata da lui in un'altra chat (PR 217, unita il 2026-12-28). Restano luogo, luce, telecamera senza stacchi, bande nere, lame, nome grande, tasti. Si aggiunge solo:
   - **due lame:** da "tutto, testa, mani, vestito" a "tutto, testa, spalle, busto, braccia, gambe" (`ROWS` di `WardrobeBoard`; le lame vanno strette o avvicinate, perché sotto c'è il nome);
   - **due inquadrature** in `data/config/wardrobe_stage.tres`: quella delle mani diventa braccia, quella del vestito si divide in busto e gambe, nuova quella delle spalle, da dietro la spalla (sono dati, `WardrobeShot`);
   - **la fila in basso**, con le sole scelte del posto che si guarda (4-6; con "Tutto" i set interi), quindi con i rombi più grandi. Dentro, il ritratto del pezzo e non sempre il volto.
-- **Si comincia solo quando la PR 217 è nel ramo principale**, per non lavorare in due sugli stessi file (`wardrobe_screen.gd`, `wardrobe_board.gd`, `tamer_view.gd`). E5a non li tocca e può partire prima.
+- La PR 217 è nel ramo principale: si può cominciare appena Davide ha giudicato E5a.
 - `TamerLook` passa a cinque posti; vestito di classe, scelto e mescolato diventano la stessa cosa, montata allo stesso modo. Si tolgono i modelli interi delle tre classi, se nessuno li usa più.
 - Partita e sella col modello nuovo, prima schermata, titolo, pausa, bivacco, volto nel medaglione.
 - **Prove:** guardaroba, prima schermata, domatore nella partita, sella con tutte le linee, pausa, bivacco, titolo.

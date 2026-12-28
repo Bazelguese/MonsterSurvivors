@@ -415,6 +415,13 @@ func _expect(right: bool, what: String) -> void:
 	print("%s %s" % ["[ok]" if right else "[NO]", what])
 
 
+# --acts=inizio-fine: solo quei movimenti nella prova della stoffa.
+func _read_acts() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--acts="):
+			_acts = Vector2i(arg.get_slice("=", 1).get_slice("-", 0).to_int(), arg.get_slice("=", 1).get_slice("-", 1).to_int())
+
+
 func _check() -> void:
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
@@ -667,7 +674,12 @@ func _arm(bones: Skeleton3D) -> Vector3:
 
 
 # Il corpo non attraversa mai la stoffa, con nessuna testa e in nessun movimento.
+# Quali movimenti guarda _check_coat (inizio, fine).
+var _acts: Vector2i = Vector2i(0, 999)
+
+
 func _check_coat(look: int) -> void:
+	_read_acts()
 	_tamer.set_process(false)
 	_wear(look)
 	var bones: Skeleton3D = _tamer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -709,10 +721,8 @@ func _check_coat(look: int) -> void:
 	# passi chi corre e ordina a sinistra buca ancora cappotto e sciarpa (--acts=11-13; difetto noto, docs/DIARIO.md).
 	acts.append_array([[&"dodge", 90], [&"pivot", 90]])
 	var usual: TamerModelConfig = _tamer.config
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--acts="):
-			# Solo quei movimenti (inizio-fine), per provare in fretta: il conto dei momenti allora non basta.
-			acts = acts.slice(arg.get_slice("=", 1).get_slice("-", 0).to_int(), arg.get_slice("=", 1).get_slice("-", 1).to_int())
+	# Solo quei movimenti (inizio-fine), per provare in fretta: il conto dei momenti allora non basta.
+	acts = acts.slice(_acts.x, _acts.y)
 	for act: Array in acts:
 		_tamer.config = DUEL_CONFIG if act[0] is StringName and act[0] in [&"guard", &"ready", &"win"] else usual
 		var seated: bool = act[0] is StringName and act[0] in [&"ride", &"saddled"]
