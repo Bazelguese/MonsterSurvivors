@@ -19,7 +19,7 @@ extends Resource
 ## Quando la camera ci arriva di colpo da vicino: per quanti secondi le maschere si sono già sistemate.
 @export var settle_seconds: float = 1.2
 ## Quanto ondeggiano ancora gli occhi mentre minaccia (unità): la camera ne tiene conto.
-@export var eyes_wander: float = 0.15
+@export var eyes_wander: float = 0.22
 ## Arrivato nell'agguato continua a ondeggiare: per quanti secondi la camera impara dove finiscono gli occhi.
 @export var wander_seconds: float = 6.0
 

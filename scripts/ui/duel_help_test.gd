@@ -226,6 +226,8 @@ func _check_guard_alone() -> void:
 		if not await _to_help():
 			_check("%s: il boss attacca" % who, false)
 			continue
+		# Chi si tende col collo ci mette un attimo ad arrivare nell'agguato.
+		await _settle(ceili(_stage.boss_figure().model().config.poise_seconds * 60.0))
 		_check("%s: non si parla di un altro da chiamare" % who, not _seen("A / D", "meters") and _seen("2-", "meters"))
 		_reads(who, "ha già agito: a metà forza" if acts else "è rimasto fermo: a forza piena", "name")
 		_check("%s: la previsione è a quella forza" % who, _rows.any(func(row: DuelInterventions.Row) -> bool: return row.halved) == acts)
