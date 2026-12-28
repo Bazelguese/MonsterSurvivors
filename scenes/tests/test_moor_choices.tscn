@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/moor_choices_test.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_relic_screen.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_screen.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_offer_screen.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_lair_screen.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_reveal.gd" id="6"]
+[ext_resource type="Resource" path="res://data/config/zones_spike.tres" id="zones"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="squad_numbers"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
+[ext_resource type="Resource" path="res://data/config/monster_stats_wide.tres" id="stats"]
+[ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
+
+[node name="TestMoorChoices" type="Node"]
+script = ExtResource("1")
+
+[node name="Back" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Ground" type="ColorRect" parent="Back"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.2, 0.24, 0.2, 1)
+
+[node name="Relics" type="CanvasLayer" parent="."]
+script = ExtResource("2")
+config = ExtResource("zones")
+
+[node name="Prizes" type="CanvasLayer" parent="."]
+script = ExtResource("3")
+config = ExtResource("zones")
+stats_config = ExtResource("stats")
+links_config = ExtResource("links")
+
+[node name="Offers" type="CanvasLayer" parent="."]
+script = ExtResource("4")
+squad_config = ExtResource("squad_numbers")
+links_config = ExtResource("links")
+chart = ExtResource("chart")
+
+[node name="Lair" type="CanvasLayer" parent="."]
+script = ExtResource("5")
+config = ExtResource("zones")
+chart = ExtResource("chart")
+
+[node name="Reveal" type="Node" parent="."]
+script = ExtResource("6")
+config = ExtResource("zones")
+chart = ExtResource("chart")

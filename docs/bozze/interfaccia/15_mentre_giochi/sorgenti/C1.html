@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><script src=kit.js></script><script src=parts.js></script><script>
+start(()=>{bg('f');const BL='#9e2620',IR='#5d7f91';
+const sbar=(x,y,w,h,f,c,o={})=>{g.fillStyle='#050406';g.fillRect(x-3,y-3,w+6,h+6);g.strokeStyle='#8d8069';g.lineWidth=1.5;g.strokeRect(x-3.5,y-3.5,w+7,h+7);if(o.lost){g.fillStyle='#c9a35a';g.fillRect(x+w*f,y,w*o.lost,h)}const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,c);q.addColorStop(1,'#1a0c0c');g.fillStyle=c;g.fillRect(x,y,w*f,h);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x,y,w*f,h/3);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x,y+h*.66,w*f,h*.34);g.fillStyle='#a99a7c';[[x-4],[x+w+4]].forEach(([q])=>{g.beginPath();g.moveTo(q,y-7);g.lineTo(q+6,y+h/2);g.lineTo(q,y+h+7);g.lineTo(q-6,y+h/2);g.fill()})};
+vig(250,120,560,260,.6);spr('bare',86,150,118,{box:[20,30,230,226]});
+sbar(160,54,430,15,.91,BL,{lost:.05});sbar(160,86,300,11,.2,IR);W([['Livello 3',DIM]],160,128,22);sbar(256,117,204,5,.82,'#b08a45');
+// squadra
+vig(180,960,520,230,.62);SQ.forEach((m,i)=>{const y=880+i*62;R((i+1)+'',38,y+8,24,DIM);spr(m.k,100,y+28,60,{flt:'saturate(.8)'});T(m.n,146,y,28,BONE);sbar(148,y+13,190,6,m.l,BL);m.cd.forEach((c,j)=>dia(366+j*20,y+15,6,m.c,c))});
+// bussola
+vig(960,40,560,90,.65);line([[600,46],[1320,46]],'rgba(6,5,8,.8)',5);line([[600,46],[1320,46]],'#8d8069',1.5);for(let i=0;i<=24;i++)line([[600+i*30,i%6?41:36],[600+i*30,i%6?51:56]],'#8d8069',1.5);T('N',960,30,24,BONE,'center');[[676,EL.water],[826,EL.cor],[1010,EL.nature],[1210,EL.earth]].forEach(([x,c])=>dia(x,46,11,c));
+R('19:36',1880,56,30,BONE,'right');
+// barra del luogo
+vig(960,1010,900,150,.72);T('Grande nido',500,984,40,BONE);R('491',1420,984,30,BONE,'right');sbar(500,1004,920,14,.82,BL);
+R('Se lo liberi: due livelli',500,1050,22,DIM);
+T('All-Out',1872,1010,38,BONE,'right');sbar(1722,1030,150,7,.4,'#c98a2c');R('Q',1716,1008,26,DIM,'right');
+T('Ciclomeda è tornato',1872,880,30,BONE,'right');R('ha trovato una mossa scordata',1872,910,22,DIM,'right')},{f:'0024_0_pulita.jpg'})</script>

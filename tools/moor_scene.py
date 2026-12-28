@@ -308,6 +308,7 @@ landmarks_changed ZonesHud Minimap on_landmarks_changed
 message_told ZonesHud Hud on_message_told
 boards_changed Hud ZonesHud on_boards_changed
 boards_changed Hud ZonesErrandHud on_boards_changed
+boards_changed Hud ZonesObstacleHud on_boards_changed
 message_told ZonesErrandHud Hud on_message_told
 message_told ZonesEventHud Hud on_message_told
 message_told ZonesObstacleHud Hud on_message_told

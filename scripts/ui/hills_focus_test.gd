@@ -97,7 +97,7 @@ func _radar() -> void:
 	var k: int = 0
 	for corner: Vector2 in [Vector2.ZERO, Vector2(view.x, 0.0), view, Vector2(0.0, view.y)]:
 		if k < corners.size():
-			var spot: Vector2 = corners[k] / _map._scale() + _map._tamer
+			var spot: Vector2 = corners[k] / _map.zoom() + _map._tamer
 			off = maxf(off, camera.unproject_position(TerrainData.ground(_terrain, spot)).distance_to(corner) / view.y)
 		k += 1
 	_check("il radar mostra il pezzo inquadrato", corners.size() == 4 and off < 0.05, "%d angoli, sbaglia %.3f" % [corners.size(), off])
