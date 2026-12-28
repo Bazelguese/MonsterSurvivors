@@ -461,6 +461,8 @@ func _check_fallen() -> void:
 	await _open(3)
 	await _attack("TPP", 1, func() -> void: _duel._life[1] = 1.0)
 	_check("KO: cade subito, al suo colpo", _when("fighter_knocked_out") < _when("boss_attack_finished") - 0.2 and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
+	# Con la camera sempre in movimento il nome compare quando è quasi su di lui.
+	await _wait_for("title_shown")
 	var title: Array = _args("title_shown")
 	_check("KO: la sua scena dopo l'ultimo colpo, col suo nome", _count("title_shown") == 1 and _when("title_shown") >= _when("boss_attack_finished") and title[0] == _name_of(1), str(title))
 	await _pause(0.6)
@@ -485,6 +487,7 @@ func _check_saved() -> void:
 	await _open(3)
 	await _attack("TPP", 0, func() -> void: _duel._life[0] = 1.0)
 	_check("medusa: cambia forma subito", _count("fighter_saved") == 1 and _when("fighter_saved") < _when("boss_attack_finished") - 0.2)
+	await _wait_for("title_shown")
 	_check("medusa: la sua scena dopo l'ultimo colpo", _count("title_shown") == 1 and _when("title_shown") >= _when("boss_attack_finished") and _args("title_shown")[0] == _name_of(0), str(_args("title_shown")))
 	_events.clear()
 	await _wait_for("boss_preparing")
@@ -969,7 +972,7 @@ func _check_orders() -> void:
 			_check("%s: niente sfere in volo" % title, not _stage.sparks().flying())
 			var focus: float = _duel._focus
 			await _pause(0.3)
-			_check("%s, %d: chiama da vicino" % [title, count], _camera.aim().origin() == CONFIG.order_shot)
+			_check("%s, %d: chiama da vicino" % [title, count], _camera.aim().origin() == CONFIG.order_shot if CONFIG.flow == null else _camera.place().eye().distance_to(CONFIG.order_shot.eye()) < 1.5, "%.1f" % _camera.place().eye().distance_to(CONFIG.order_shot.eye()))
 			_check("%s, %d: nella chiamata nessuno sparisce" % [title, count], _nobody_fades(count))
 			_check("%s: gli effetti arrivano con la scena, non prima" % title, is_equal_approx(focus, _duel._focus) and not _duel._orders.given)
 			await _pause(0.4)
