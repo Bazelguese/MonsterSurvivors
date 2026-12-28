@@ -6781,7 +6781,8 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Prova nuova: `test_duel_boss_attacks -- --only=feet` (12 colpi per forma: un piede appoggiato non scivola di più di 0,6). Nella prova della spazzata, per chi sta piantato la mano può passare a 2,3 unità da ognuno invece di 2: non va più a cercarlo spostando il corpo.
 - Ogni attacco dura circa un secondo in più, perché al suo posto ci torna a passi. L'ultimo domatore non cambia.
 - Giudizio di Davide, 2026-12-28: "molto meglio, colpi ok unisci". PR 188 unita.
-- Aperto: scrivere Il Padrone in `docs/DESIGN.md`, col suo sì; il latrato (colpo da lontano) non rifatto; il passo P4b (due movimenti nuovi, attacco speciale suo).
+- Scritto Il Padrone in `docs/DESIGN.md`, col testo approvato da lui ("Sì, scrivilo").
+- Aperto: il latrato (colpo da lontano) non rifatto; il passo P4b (due movimenti nuovi, attacco speciale suo).
 
 ## 2026-12-28 — Bosco: ostacoli e zona che cambia (fine di N4), prova generale (N6)
 
