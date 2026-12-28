@@ -11,6 +11,8 @@ from rig_worm import flicker
 
 SPLAY = {"l1": -1.0, "l2": -0.7, "l3": -0.2, "l4": -0.4, "l5": 0.7, "l6": 1.0}      # da che parte si apre ogni zampa
 
+SHARE = {"l1": 0.15, "l2": 0.45, "l3": 0.6}
+
 
 def shells(how, late=0.015):
     """Le elitre: + = si alzano, - = si chiudono sulla schiena."""
@@ -31,8 +33,22 @@ def legs(how, lag=0.02, open_=0.0):
     for k, (name, side) in enumerate(SPLAY.items()):
         text = later(how, lag * k) if isinstance(how, str) else (lambda p, d=0.05 * k: how(p - d)) if callable(how) else how
         half = scaled(text, 0.6) if isinstance(text, str) else (lambda p, t=text: 0.6 * t(p - 0.05)) if callable(text) else 0.6 * text
+        if name in SHARE:      # le prime tre hanno la coscia gia' in avanti: vanno indietro con la punta, se no penzolano staccate sotto il petto
+            half, text = scaled(text, 0.8) if isinstance(text, str) else (lambda p, t=text: 0.8 * t(p - 0.05)) if callable(text) else 0.8 * text, scaled(text, SHARE[name]) if isinstance(text, str) else (lambda p, t=text, k=SHARE[name]: k * t(p)) if callable(text) else SHARE[name] * text
         made[f"{name}a"] = [text, scaled(open_, side) if isinstance(open_, str) else open_ * side]
         made[f"{name}b"] = [half, scaled(open_, -0.75 * side) if isinstance(open_, str) else -0.75 * open_ * side]
+    return made
+
+
+FLAT = {"l1": (-14, -78), "l2": (-44, -48), "l3": (-38, -46), "l4": (-58, -28), "l5": (32, 44), "l6": (4, 62)}      # coscia e punta di ogni zampa stesa per terra
+
+
+def fold(much, how):
+    """Le zampe che cedono: much = quanto sono stese ai lati (0-1); how = il dondolio di prima."""
+    made = legs(how, 0.01)
+    for name, (thigh, shin) in FLAT.items():
+        made[f"{name}a"].append(scaled(much, thigh))
+        made[f"{name}b"].append(scaled(much, shin))
     return made
 
 
@@ -87,20 +103,21 @@ def clips(r):
     # Colpito: le elitre si chiudono di colpo, da sole, come uno scudo. TUNG. Oscilla come una campana; poi si riaprono.
     do("colpito", 1.05, x=".07:-9 .26:-5 .7:0", roll=".07:-10 .22:8 .38:-6 .54:3 .7:0", y=".07:-6 .26:-7 .5:0", **shells("^.05:-26 .3:-24 .52:4 .7:0", 0.0), head=".07:8 .3:10 .5:0", **lily("^.06:-1.2 .3:-1.0 .54:.5 .75:0"), crest=".07:-14 .22:10 .4:-6 .6:0", tip=".08:-16 .24:12 .42:0", **legs(".07:-20 .22:16 .38:-10 .54:5 .7:0", 0.01), lid=".04:1 .3:.8 .44:0")
     # Schiva: troppo pesante per saltare: si lascia cadere di fianco e le ali lo riprendono.
-    do("schiva", y=".04:3 .14:-9 .28:-4 .5:0", x=".04:0 .15:-12 .3:-9 .52:0", roll=".05:4 .15:-17 .3:5 .5:0", head=".15:12 .3:-3 .48:0", **shells(".06:10 .15:-14 .28:10 .5:0"), **lily(".14:-.9 .3:.6 .5:0"), crest=".14:26 .28:-8 .48:0", tip=".15:20 .3:-8 .5:0", **legs(".14:-26 .28:14 .5:0", 0.012), lid=".08:.6 .26:.3 .38:0")
-    do("balza", y="0:-8 .12:8 .26:13 .36:4 .44:-8 .54:2 .64:0", squash=".42:0 .46:.06 .56:0", roll="0:5 .14:-7 .3:4 .44:2 .6:0", **shells("0:-10 .12:14 .3:-4 .44:12 .6:0"), **lily("0:-.8 .14:.7 .3:-.3 .45:.9 .62:0"), crest="0:4 .14:-12 .3:4 .45:8 .6:0", **legs("0:0 .14:22 .32:-10 .46:0", 0.012, "0:14 .12:-10 .3:-4 .43:22 .58:0"), lid=".4:0 .45:.8 .54:0")
-    # Cade: le ali tossiscono e si spengono; il peso lo tira giu'; le zampe si aprono sotto; le elitre calano come un coperchio. Il giglio, ultimo, si piega.
-    do("cade", y=".07:5 .16:-2 .22:3 .4:-24 .48:-20 .56:-26 1.0:-26", x=".07:-6 .3:-3 1.0:-3", roll=".07:-10 .16:8 .24:-7 .4:6 .5:-2 .6:0 1.0:0", squash=".39:0 .43:.1 .5:.02 .58:.05 1.0:.05", head=".07:-9 .24:6 .42:12 .5:4 .7:15 1.0:15", **shells(".07:14 .22:8 .4:22 .56:0 .72:-24 .8:-20 1.0:-24"), crest_largo=".1:0 .4:.1 .6:-.1 .9:-.3 1.0:-.3", crest=".07:-8 .24:8 .42:-12 .56:4 .7:0 .94:-44 1.0:-42", tip=".08:-10 .42:-16 .6:6 .94:-30 1.0:-30", **legs(".07:-12 .2:12 .36:-6 .46:0", 0.01, ".3:0 .42:40 .56:46 1.0:46"), lid=".05:1 .14:.2 .3:.4 .42:1 .52:.5 .74:1 1.0:1")
+    do("schiva", y=".04:4 .14:-14 .28:-3 .38:3 .5:0", x=".04:2 .15:-20 .3:-14 .52:0", roll=".05:4 .15:-17 .3:5 .5:0", head=".15:12 .3:-3 .48:0", **shells(".06:10 .15:-14 .28:10 .5:0"), **lily(".14:-.9 .3:.6 .5:0"), crest=".14:26 .28:-8 .48:0", tip=".15:20 .3:-8 .5:0", **legs(".14:-26 .28:14 .5:0", 0.012), lid=".08:.6 .26:.3 .38:0")
+    do("balza", y="0:-10 .12:13 .26:22 .36:8 .44:-10 .54:3 .64:0", squash=".42:0 .46:.06 .56:0", roll="0:5 .14:-7 .3:4 .44:2 .6:0", **shells("0:-10 .12:14 .3:-4 .44:12 .6:0"), **lily("0:-.8 .14:.7 .3:-.3 .45:.9 .62:0"), crest="0:4 .14:-12 .3:4 .45:8 .6:0", **legs("0:0 .14:22 .32:-10 .46:0", 0.012, "0:14 .12:-10 .3:-4 .43:22 .58:0"), lid=".4:0 .45:.8 .54:0")
+    # Cade: le ali tossiscono e si spengono; il peso lo tira giu'; le zampe toccano, cedono, e gli si aprono ai lati: la corazza picchia
+    # per terra di pancia. Le elitre calano come un coperchio. Il giglio, ultimo, si piega.
+    do("cade", y=".07:5 .16:-2 .22:3 .4:-20 .46:-17 .57:-41 .64:-37 .72:-46 1.0:-46", x=".07:-6 .3:-3 1.0:-3", roll=".07:-10 .16:8 .24:-7 .4:6 .5:-4 .58:2 .68:0 1.0:0", squash=".39:0 .43:.06 .5:.0 .58:.13 .66:.02 .74:.05 1.0:.05", head=".07:-9 .24:6 .42:12 .5:0 .6:18 .68:10 .8:15 1.0:14", **shells(".07:14 .22:8 .4:22 .56:12 .62:-10 .72:-16 .8:-11 1.0:-14"), crest_largo=".1:0 .4:.1 .6:-.05 .92:-.42 1.0:-.42", crest_lungo=".5:0 .6:-.1 .7:.04 .92:-.12 1.0:-.12", tip_lungo=".07:-.3 .15:.1 .3:-.4 .5:-.2 .92:-.6 1.0:-.6", crest=".07:-8 .24:8 .42:-12 .58:16 .7:-4 .82:-36 .92:-62 1.0:-58", tip=".08:-10 .42:-16 .6:14 .94:-14 1.0:-12", **fold(".44:0 .56:1 .64:1 .72:1 1.0:1", ".07:-12 .2:12 .36:-6 .46:0"), lid=".05:1 .14:.2 .3:.4 .42:1 .52:.5 .74:1 1.0:1")
     # Si rialza: un battito. Un altro. La brace sale nel gambo e il fiore si raddrizza prima di lui; poi le ali prendono, e lo sollevano a fatica.
     made["si_rialza"] = rise(r, made["cade"], 1.6, (0.7, 1.12), crest=".12:0 .5:34 .64:42 .8:24 1.05:4 1.3:0", tip=".12:0 .55:26 .7:32 .9:14 1.2:0", **lily(".4:0 .7:.4 .92:-.6 1.06:1.6 1.3:.5 1.5:0"), y=".22:0 .26:1.5 .32:0 .5:0 .54:2 .6:0 .8:3 1.0:6 1.14:8 1.32:-2 1.5:0", head=".5:0 .66:-9 .9:-6 1.1:-8 1.35:0", **shells(".5:0 .74:9 .9:4 1.06:26 1.25:4 1.45:0"), roll=".78:0 .92:4 1.08:-7 1.25:3 1.45:0", lid=".24:0 .28:-.4 .36:0 .54:0 .6:-1 .7:-.8 1.1:0")
     # Stanco: basso, il fiore quasi chiuso, il volo che cede e riprende. Impaurito: tutto chiuso, un elmo. Pronto: aperto e rovente.
-    do("stanco", 2.8, loop=True, y="0:-6 .9:-10 1.3:-13 1.55:-4 2.0:-6", roll="0:4 1.3:8 1.6:0 2.1:3", head="0:9 1.3:14 1.6:6 2.1:8", **shells("0:-8 1.3:-14 1.55:2 2.0:-7"), **lily(-0.8), crest=wave(3.0, 0.1, 1, -14.0), tip=-14.0, **legs(wave(4.0, 0.0, 1, 5.0)), lid="0:.5 1.2:.9 1.5:.3 2.0:.5")
+    do("stanco", 2.8, loop=True, y="0:-6 .9:-10 1.3:-13 1.55:1 1.8:-3 2.2:-6", roll="0:6 .9:9 1.3:14 1.6:-3 2.1:4", head="0:11 .9:14 1.3:20 1.6:2 2.1:9", **shells("0:-10 .9:-14 1.3:-22 1.55:10 2.0:-7"), **lily("0:-.8 1.3:-1.3 1.6:-.2 2.1:-.7"), crest="0:-18 1.3:-34 1.62:2 2.1:-14", tip="0:-14 1.3:-26 1.66:8 2.2:-10", **legs("0:4 1.3:-8 1.6:14 2.0:2"), lid="0:.5 1.2:1 1.45:.9 1.58:0 2.0:.4")
     do("teme", 1.0, loop=True, y=-8.0, x=lambda p: -6.0 + 0.6 * np.sin(TAU * 15 * p), roll=-3.0, head=12.0, reach=-3.0, **shells(lambda p: -27.0 + 0.8 * np.sin(TAU * 15 * p)), **lily(-1.4), crest=-4.0, **legs(0.0, 0.0, -14.0), lid="0:.3 .5:.3 .56:1 .64:.3")
     do("pronto", 0.9, loop=True, y=wave(2.5, 0.0, 1, 2.0), x=-3.0, roll=4.0, head=wave(1.5, 0.1, 1, 6.0), **shells(wave(3.0, 0.0, 1, 9.0)), **lily(wave(0.3, 0.0, 1, 0.9)), crest=wave(2.0, 0.3, 1, 4.0), tip=wave(5.0, 0.0, 2), **legs(wave(4.0, 0.0, 1, -6.0), 0.0, 8.0), lid=0.3)
     do("esulta", y=".1:-5 .22:11 .36:7 .5:-2 .62:0", roll=".1:4 .22:-9 .4:3 .56:0", **lily(".1:-1.0 .2:1.7 .32:.7 .42:1.4 .6:0"), **shells(".1:-10 .2:16 .3:4 .4:12 .56:0"), head=".1:7 .22:-9 .4:0", crest=".22:-6 .32:7 .42:-5 .56:0", **legs(".1:-8 .24:14 .5:0"), lid=".18:0 .22:.7 .42:.7 .52:0")
     do("trionfa", y=".1:-7 .28:8 .5:4 .62:20 .84:18 1.04:0", roll=".1:6 .28:-6 .5:3 .62:-15 .84:-12 1.04:0", head=".1:10 .28:-6 .5:8 .62:-14 .84:-12 1.02:0", **lily(".1:-1.2 .24:.8 .48:-1.2 .6:2.4 .84:2.0 1.04:0"), tip_y=".5:0 .64:8 .84:7 1.02:0", **shells(".1:-14 .24:10 .48:-18 .6:20 .84:16 1.04:0"), tip=".6~.84:0:5:.045", **legs(".1:-8 .28:12 .5:-6 .64:18 .9:0", 0.02, ".5:-8 .62:14 .84:12 1.04:0"), lid=".08:.6 .2:0 .44:.6 .54:0")
     do("sussulta", y=".07:6 .22:-3 .4:0", x=".07:-7 .3:-4 .6:0", roll=".07:-7 .22:3 .36:0", **shells("^.05:-20 .16:-16 .28:4 .45:0", 0.0), **lily("^.06:-1.0 .2:-.4 .34:.4 .5:0"), head=".07:-6 .22:4 .4:0", **legs(".07:-16 .22:10 .42:0", 0.01), lid=".06:.9 .16:.9 .24:0")
-    flicker(made, ("crest", "tip"), 0.5, low=0.3)
+    flicker(made, ("crest", "tip"), 0.5, out=())      # nella caduta il giglio si piega da se'
     buzz(made, {"": 1.0, "fermo": wave(0.12, 0.0, 2, 0.9), "corre": 1.15, "galoppa": 1.3, "morde": ".34:.6 .42:1.5 .6:1.2 1.0:1", "piomba": "0:1 .3:1.5 .46:.5 .54:.05 .66:.05 .72:1.3 1.0:1.4 1.4:1", "posa": "0:1 .34:.4 .42:.1 .6:.1 .7:1.5 1.15:1", "cade": "0:1 .08:1.4 .15:.2 .22:1.3 .3:.2 .36:.5 .42:0 1.0:0", "si_rialza": "0:0 .74:0 .82:.8 .88:.2 .98:1.4 1.6:1", "schiva": ".1:.3 .22:1.6 .6:1", "stanco": "0:.7 1.2:.35 1.45:1.3 2.0:.7", "teme": 0.8, "pronto": 1.3, "chiama": ".3:1 .86:1.5 1.2:1"})
     heart(made, {"cammina": 1.4, "corre": 2.5, "galoppa": 4.0, "teme": 3.0, "pronto": 2.2, "stanco": 0.7, "chiama": 1.6, "si_rialza": 1.9, "cade": 2.0})
     afloat(made, 12.0, lost=0.4, found=(0.6, 1.1))

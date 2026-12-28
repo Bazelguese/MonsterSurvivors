@@ -4,8 +4,12 @@ grandi che si aprono e si chiudono alle sue spalle, e sono loro che ti guardano,
 
 import numpy as np
 
+from rig_float import off_ground
 from rig_four import RATE, TAU, book, gait, later, rise, scaled
+from rig_moth_candle import fit_lids
 from rig_moves import wave
+
+LEGS = [("hn1", "hn2", "hn3"), ("hf1", "hf2", "hf3")]
 
 
 def wings(how, late=0.03):
@@ -35,7 +39,7 @@ def dangling(text, g=30.0):
     return {"back": text, "hn_g": scaled(text, g), "hf_g": scaled(text, g + 6), "hf_y": scaled(text, 7), "hf_x": scaled(text, -7), "hn_x": scaled(text, -5)}
 
 
-def clips(r):
+def clips(r, bones):
     made, do = book(r)
     # Fermo: una sagoma. Gli occhi delle ali si chiudono, piano; il buio; e si riaprono, tutti e due, mentre lei gira appena la testa.
     do("fermo", 6.0, loop=True, y=wave(0.8, 0.0, 2), **eyes("0:.1 1.4:.05 2.4:-1.15 3.0:-1.2 3.35:.5 3.8:.3 5.0:.1"), **wings("0:0 1.4:3 2.4:-7 3.0:-8 3.35:9 4.0:4 5.2:0"), head="0:0 2.6:0 3.6:-9 4.9:-10 ^4.96:3 5.2:0", lid="1.0:0 1.05:1 1.13:0 4.92:0 4.97:1 5.06:0", **feelers(wave(4.0, 0.1, 2)), an3=wave(2.0, 0.0, 2), af3=wave(2.0, 0.2, 2), chest=wave(0.5, 0.2, 2))
@@ -61,14 +65,21 @@ def clips(r):
     # Schiva: si chiude nelle ali e scivola indietro, sollevata: per un attimo e' solo una riga scura.
     do("schiva", x="^.1:-14 .28:-15 .5:0", y=".05:-3 .13:11 .28:12 .44:2 .52:0", **dangling(".03:0 .08:1 .38:1 .48:0"), rear=".1:-6 .28:-4 .46:0", **wings("^.09:-26 .28:-20 .4:20 .54:0"), **eyes("^.09:-1.5 .28:-1.5 .38:.7 .54:0"), head=".1:6 .28:4 .44:0", an1=".12:-14 .3:0", af1=".12:-14 .3:0", **feelers(".1:28 .3:10 .48:0"), lid="^.07:.6 .28:.4 .38:0")
     do("balza", y="0:-9 .1:7 .24:17 .36:8 .43:-9 .54:-2 .64:0", **dangling("0:0 .06:0 .1:1 .36:1 .42:0"), rear="0:-4 .12:3 .43:-5 .56:0", head="0:5 .14:-4 .43:7 .56:0", **wings("0:32 .12:-46 .26:4 .36:26 .45:-12 .62:0", 0.02), **eyes("0:-.4 .12:.8 .3:.4 .44:-.4 .6:0"), an1=".14:6 .43:-8 .56:0", af1=".14:6 .43:-8 .56:0", **feelers("0:6 .14:-18 .3:8 .44:-10 .6:0"), lid=".4:0 .44:.8 .52:0")
-    # Cade: le ali perdono il fuoco e si chiudono; in ginocchio, le braccia che pendono; e la testa, per ultima, si china.
-    do("cade", y=".08:5 .3:-34 .35:-43 .42:-39 .5:-43 1.0:-43", x=".08:-8 .36:-2 .5:2 1.0:2", rear=".08:13 .3:2 .42:-7 .54:-5 .76:-20 1.0:-19", chest=".08:-6 .4:4 .54:3 .78:18 1.0:17", head=".08:-18 .24:4 .4:10 .54:2 .8:30 .9:26 1.0:27", hn_x=".08:0 .32:-44 1.0:-44", hf_x=".1:0 .34:-36 1.0:-36", hn_y=".08:0 .2:12 .32:7 1.0:7", hf_y=".1:0 .22:12 .34:7 1.0:7", hn_g=".08:0 .32:44 1.0:44", hf_g=".1:0 .34:44 1.0:44",
-       **wings(".08:44 .22:-10 .34:30 .48:-6 .62:8 .84:-24 1.0:-22", 0.04), **eyes(".08:1.0 .24:-.2 .36:.5 .5:-.3 .6:.1 .86:-1.35 1.0:-1.3"), an1=".08:-26 .3:10 .44:-8 .8:6 1.0:5", af1=".08:-30 .3:10 .44:-8 .8:26 1.0:24", an2=".44:0 .8:-14 1.0:-12", af2=".44:0 .8:-66 1.0:-62", an3=".1:-20 .32:14 .46:-8 .8:-8 1.0:-6", af3=".1:-20 .32:14 .46:-8 .8:-8 1.0:-6", **feelers(".08:-26 .24:14 .38:-12 .54:4 .84:-34 1.0:-30"), lid=".05:1 .16:.1 .34:.6 .46:.2 .7:.4 .86:1 1.0:1")
-    # Si rialza: prima si aprono gli occhi delle ali, da soli, dietro la testa china. Poi lei sale, dritta, senza appoggiarsi: tirata dal buio.
-    made["si_rialza"] = rise(r, made["cade"], 1.6, (0.68, 1.08), **eyes(".16:0 .34:1.5 .5:1.4 .58:.7 .66:1.9 .9:1.0 1.15:1.2 1.45:0"), **wings(".16:0 .36:20 .5:14 .62:36 .74:-30 .9:30 1.04:-20 1.25:8 1.45:0"), lid=".6:0 .65:-1 1.08:-1 1.12:0", head=".6:0 .74:-28 .95:-18 1.15:-5 1.35:0", chest=".66:0 .84:-16 1.05:-4 1.25:0", y=".7:0 .92:8 1.06:14 1.16:12 1.32:-3 1.46:0", hn_y=".72:0 .92:14 1.06:13 1.16:11 1.28:0", hf_y=".72:0 .92:18 1.06:17 1.16:14 1.28:0", hn_g=".84:0 1.02:26 1.16:24 1.28:0", hf_g=".84:0 1.02:30 1.16:28 1.28:0", rear=".8:0 1.0:6 1.2:2 1.35:0", **feelers(".3:0 .5:10 .7:30 .9:14 1.15:18 1.4:0"), an3=".8:0 1.0:12 1.2:-8 1.4:0", af3=".8:0 1.0:12 1.22:-8 1.42:0")
-    # Stanca: le ali mezze chiuse, la testa bassa, ma in piedi. Impaurita: avvolta nelle ali. Pronta: sollevata, tutti gli occhi aperti.
-    do("stanco", 3.4, loop=True, y=wave(1.0, 0.0, 1, -6.0), rear=wave(1.0, 0.1, 1, -6.0), chest=wave(1.5, 0.15, 1, 8.0), head=wave(2.0, 0.2, 1, 15.0), **wings(wave(4.0, 0.1, 1, -20.0)), **eyes("0:-.7 1.2:-1.0 1.6:-1.2 1.9:-.4 2.5:-.6"), an1=-6.0, af1=-6.0, an3=wave(2.0, 0.0, 1), af3=wave(2.0, 0.1, 1), lid="0:.45 1.5:.8 1.9:.9 2.05:.3", **feelers(wave(3.0, 0.1, 1, -24.0)))
-    do("teme", 1.0, loop=True, x=lambda p: -7.0 + 0.6 * np.sin(TAU * 15 * p), rear=7.0, y=-4.0, chest=6.0, head=5.0, **wings(lambda p: -20.0 + 1.0 * np.sin(TAU * 13 * p)), **eyes(-1.35), an1=-16.0, an2=-74.0, an3=-10.0, af1=-22.0, af2=-66.0, af3=-10.0, lid="0:.1 .55:.1 .6:1 .7:.1", **feelers(lambda p: 18.0 + 2.0 * np.sin(TAU * 13 * p)))
+    # Cade: si alza ancora, le ali spalancate... e le ali si spengono. Resta in aria un attimo, dritta, e viene giu' distesa, tutta intera, come un quadro che si stacca. Le ali le scendono addosso come una coperta; i loro occhi si chiudono per ultimi.
+    do("cade", y=".07:4 .28:20 .36:21 .56:-86 .64:-74 .74:-87 .8:-84 .86:-87 1.0:-87", x=".07:-9 .3:-6 .56:4 1.0:4", rear=".07:15 .28:7 .4:0", roll=".36:0 .46:26 .56:84 .64:74 .74:83 1.0:82", back=".03:0 .1:1 1.0:1", tumble=".3:0 .54:1 1.0:1", chest=".07:-8 .28:-4 .46:8 .57:-9 .66:6 .76:0 1.0:0", head=".07:-22 .2:-6 .32:-14 .46:10 .57:-24 .66:4 .76:-12 1.0:-9",
+       hn_g=".05:0 .2:28 .4:22 .56:0 1.0:0", hf_g=".05:0 .2:34 .4:28 .56:0 1.0:0", hf_y=".05:0 .2:8 .4:6 .54:0", hf_x=".05:0 .2:-7 .4:-5 .54:0",
+       wr1=".07:34 .16:-20 .26:24 .36:30 .46:34 .57:10 .66:20 .84:-76 .9:-68 1.0:-72", wr2=".09:28 .19:-26 .29:24 .4:30 .57:34 .68:-20 .84:-8 .93:-26 1.0:-21", wl1=".07:-34 .16:20 .26:-24 .36:-30 .43:0 .53:112 .62:122 1.0:118", wl2=".09:-28 .19:26 .29:-24 .4:-20 .56:12 1.0:14",
+       **eyes(".07:.9 .16:-.6 .28:1.2 .36:.8 .5:-.3 .66:-.2 .86:-.6 .93:-1.0 1.0:-1.05"),
+       an1=".07:-28 .2:14 .34:16 .46:-26 .58:12 .7:-3 1.0:-2", af1=".07:-32 .2:-16 .34:-22 .46:-34 .58:6 .7:0 1.0:0", an2=".4:0 .5:-10 .58:4 .7:0", an3=".1:-20 .3:12 .48:-24 .6:16 .72:0", af3=".1:-20 .3:-12 .48:-24 .6:16 .72:0", **feelers(".07:-28 .2:12 .34:18 .48:26 .58:-34 .68:-10 .8:-26 1.0:-22"), lid=".05:1 .14:0 .36:0 .42:.5 .56:1 1.0:1")
+    # Si rialza: si aprono gli occhi delle ali, da soli, sulla sua schiena. Poi lei torna su tutta dritta, senza piegarsi e senza appoggiarsi, come tirata da un filo; resta sospesa; tocca terra. I suoi occhi, solo allora.
+    made["si_rialza"] = rise(r, made["cade"], 1.7, (0.7, 1.08), **eyes(".16:0 .28:1.0 .44:1.2 .5:.2 .56:1.6 .9:1.2 1.1:1.6 1.45:0"), wr1=".16:0 .3:14 .5:8 .6:40 .74:74 .9:30 1.1:22 1.24:-10 1.4:4 1.55:0", wr2=".16:0 .32:12 .52:6 .64:24 .8:-10 .96:26 1.16:12 1.3:-10 1.46:0", wl1=".7:0 .86:36 .96:66 1.08:74 1.22:-18 1.38:6 1.55:0", wl2=".92:0 1.14:-16 1.28:10 1.46:0",
+                             y=".7:0 .92:10 1.1:21 1.2:18 1.36:-5 1.5:0", hn_g=".9:0 1.08:30 1.22:26 1.36:0", hf_g=".9:0 1.08:36 1.22:32 1.36:0", hf_y=".9:0 1.08:8 1.22:7 1.34:0", hf_x=".9:0 1.08:-7 1.22:-6 1.34:0", back=[".0:0 .7:0 1.08:1 1.24:.9 1.35:0"], head=".7:0 .9:10 1.08:-6 1.34:6 1.5:0", rear="1.0:0 1.12:5 1.36:-4 1.5:0", an1=".74:0 .9:12 1.1:8 1.38:0", af1=".74:0 .9:-12 1.1:-8 1.38:0", an3=".8:0 1.0:14 1.2:-8 1.4:0", af3=".8:0 1.0:14 1.22:-8 1.42:0", lid="1.1:0 1.16:-1 1.4:-1 1.42:0", **feelers(".3:0 .5:12 .72:-8 .95:24 1.2:12 1.45:0"))
+    lie_down = {title: made[title] for title in ("cade", "si_rialza")}
+    off_ground(lie_down, bones, "falena_3", room=2.0, legs=LEGS)
+    # Stanca: le ginocchia cedono, la testa scende, gli occhi delle ali si chiudono... sta per cadere: si riprende di scatto, e ricomincia. Impaurita: avvolta nelle ali. Pronta: sollevata, tutti gli occhi aperti.
+    do("stanco", 3.6, loop=True, y="0:-12 .8:-10 1.5:-14 2.3:-24 2.5:-26 2.64:-5 2.9:-10 3.6:-12", rear="0:-8 .8:-7 2.3:-13 2.5:-14 2.64:2 2.9:-6 3.6:-8", chest="0:9 .8:6 1.5:10 2.5:16 2.66:-3 3.0:6 3.6:9", head="0:16 .8:14 1.5:19 2.3:28 2.5:30 2.66:-8 2.9:6 3.6:16",
+       **wings("0:-22 .8:-16 1.5:-26 2.5:-42 2.66:16 2.9:-8 3.6:-22"), **eyes("0:-.7 .8:-.5 1.5:-.9 2.4:-1.3 2.52:-1.3 2.66:.5 2.9:-.3 3.6:-.7"), an1="0:-4 1.5:-7 2.5:-12 2.68:10 3.0:-2 3.6:-4", af1="0:-4 1.5:-7 2.5:-12 2.68:-10 3.0:-2 3.6:-4", an2=-8.0, af2=-8.0, an3="0:0 .9:4 1.8:-3 2.5:2 2.7:-12 3.0:6 3.6:0", af3="0:2 .9:-2 1.8:4 2.5:0 2.7:-12 3.0:6 3.6:2", lid="0:.5 1.5:.7 2.2:.95 2.45:1 2.56:0 2.9:.25 3.6:.5", **feelers("0:-22 .8:-18 1.6:-24 2.5:-36 2.66:14 2.9:-10 3.6:-22"))
+    do("teme", 1.0, loop=True, x=lambda p: -7.0 + 0.6 * np.sin(TAU * 15 * p), rear=7.0, y=-4.0, chest=6.0, head=5.0, **wings(lambda p: -20.0 + 1.0 * np.sin(TAU * 13 * p)), **eyes(-1.35), an1=-22.0, an2=-112.0, an3=-20.0, af1=-8.0, af2=-120.0, af3=-16.0, lid="0:.1 .55:.1 .6:1 .7:.1", **feelers(lambda p: 18.0 + 2.0 * np.sin(TAU * 13 * p)))
     do("pronto", 1.4, loop=True, y=wave(2.5, 0.0, 1, 13.0), back=1.0, hn_g=32.0, hf_g=38.0, hf_y=7.0, hf_x=-7.0, hn_x=-5.0, rear=-6.0, head=wave(1.0, 0.1, 1, 6.0), **wings(wave(9.0, 0.05, 1, 16.0)), **eyes(wave(0.25, 0.2, 1, 0.9)), an1=8.0, af1=-8.0, an3=wave(6.0, 0.0, 2, -10.0), af3=wave(6.0, 0.2, 2, -10.0), **feelers(wave(2.0, 0.0, 3, 12.0)), lid=0.3)
     # Contenta: gli occhi delle ali fanno l'occhiolino, uno. Vinto: si alza, e le ali restano spalancate dietro di lei.
     do("esulta", wr1_lungo=".1:0 .18:-.5 .3:-.5 .4:.2 .56:0", wr2_lungo=".1:0 .18:-.4 .3:-.4 .4:.2 .56:0", wl1_lungo=".1:0 .2:.2 .4:.2 .56:0", **wings(".12:6 .22:16 .4:12 .58:0"), y=".1:-3 .22:6 .4:4 .56:0", hn_y=".14:0 .22:3 .4:2 .5:0", hf_y=".14:0 .22:3 .4:2 .5:0", hn_g=".14:0 .22:12 .4:10 .5:0", hf_g=".14:0 .22:14 .4:12 .5:0", head=".1:3 .2:-10 .42:-10 .58:0", **feelers(".1:-8 .22:18 .4:10 .58:0"), lid=".14:0 .2:.5 .4:.5 .5:0")
@@ -84,4 +95,4 @@ def clips(r):
             clip["tracks"][f"{bone}.largo"] = 0.06 * live * np.sin(TAU * times * at + shift)
             clip["tracks"][f"{bone}.giro"] = clip["tracks"][f"{bone}.giro"] + 1.6 * live * np.sin(TAU * times * at + shift + 1.0)
     made["corre"]["stride"], made["galoppa"]["stride"] = 230.0, 380.0
-    return made
+    return fit_lids(made)
