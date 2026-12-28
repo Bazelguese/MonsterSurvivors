@@ -6305,7 +6305,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Suoni nuovi: due battiti (il secondo più acuto) e il ringhio del piccolo.
 - Corretto: con la telecamera girata il cartello di un élite battuto non stava sopra di lui (difetto noto). Nelle prove della brughiera la scena dell'evoluzione ora è spenta: due gruppi (premi, creatura rara) erano rossi da quando è stata unita.
 - Prove: `test_elite_return` (49, in arena, brughiera e canyon), quelle di élite, patto, riserva, guardiani, eventi e prima creatura; l'orda senza élite fa gli stessi conti di prima.
-- Aperto: il giudizio di Davide.
+- Giudizio di Davide, 2026-12-28: "Sì, va bene così".
 
 ## 2026-12-28 — L'hub: la conca e la cabina (solo idee e tavole)
 
