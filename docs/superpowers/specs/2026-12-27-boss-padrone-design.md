@@ -79,7 +79,7 @@ Quando la luna torna è già addosso a chi ha scelto, senza un passo, e colpisce
 ### Scelte di Claude, costruendo la prima parte (2026-12-28)
 - **Chi punta è a caso** fra chi può essere colpito, domatore compreso: con le regole di sempre (chi ha fatto più danno, chi sta peggio) lo si indovinerebbe senza guardare.
 - **Chi lo provoca o lo tiene all'amo si sa che è il bersaglio:** in quel giro niente buio. È una contromossa del giocatore, e il foglietto accanto al boss lo dice.
-- **Quanto guarda:** 0,6 secondi a testa e 1 chi sta puntando; sotto metà vita 0,42 e 0,68. Sotto chi guarda si accende il cerchio rosso.
+- **Quanto guarda:** mezzo secondo a testa e 0,9 chi sta puntando; sotto metà vita 0,38 e 0,64. Sotto chi guarda si accende il cerchio rosso.
 - Chi interviene si carica e si sceglie come sempre; poi "Chi copri?" con la lista di tutti, e Esc torna alle mosse.
 - Se si sbaglia, il muro si alza davanti a chi non c'entrava e il colpo arriva intero sull'altro.
 

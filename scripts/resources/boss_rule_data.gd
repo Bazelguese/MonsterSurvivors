@@ -26,5 +26,5 @@ enum Kind {
 
 @export_group("Il buio")
 ## Per quanti secondi guarda ognuno prima che si spenga la luna, e per quanti chi sta puntando. low = sotto metà vita.
-@export var glances: Vector2 = Vector2(0.6, 1.0)
-@export var glances_low: Vector2 = Vector2(0.42, 0.68)
+@export var glances: Vector2 = Vector2(0.5, 0.9)
+@export var glances_low: Vector2 = Vector2(0.38, 0.64)

@@ -833,8 +833,11 @@ func _night_one(count: int, prey: int, right: bool, torn: bool) -> void:
 	var others: Array = dwell.keys().filter(func(who: int) -> bool: return who != prey).map(func(who: int) -> int: return dwell[who])
 	_check("%s: su chi punta si ferma di più, sugli altri uguale" % called, dwell.get(prey, 0) > others.max() * 1.45 and others.max() - others.min() <= 2, str(dwell))
 	_check("%s: e intanto i suoi occhi si vedono" % called, seen_eyes > frames * 0.9, "%d su %d" % [seen_eyes, frames])
+	var flashes: Array[int] = [0]
+	_stage.screen_flashed.connect(func(_c: Color) -> void: flashes[0] += 1)
 	await _until_choosing()
 	await _settle(80)
+	_check("%s: e nessun lampo lo rompe" % called, flashes[0] == 0)
 	_check("%s: è buio" % called, _stage.get("_scenery").dark() == 1.0 and _hud.state.is_black() and _hud.state.dark)
 	_check("%s: niente dice chi punta" % called, _hud.state.target == DuelHudState.NO_TARGET and _hud.state.prey.size() == 1 and _hud.state.prey[0]["who"] == DuelAlarmPrey.UNKNOWN and _lit_marks() == 0 and (_stage.get("_aim") as DuelFront).wanted()[1] == 0.0)
 	_check("%s: lui non si muove" % called, _body().rush.length() < 0.01 and not _model().is_poised(), "%s %s" % [_body().rush, _model().current_movement()])
@@ -876,11 +879,13 @@ func _read_covered(called: String) -> void:
 		if not SCREEN.has_point(on):
 			covered.append("fuori")
 		for name_of: String in parts:
-			if (parts[name_of] as Rect2).has_point(on):
-				covered.append(name_of)
+			if (parts[name_of] as Rect2).grow(EYES_FREE).has_point(on):
+				covered.append("%s %s %s" % [name_of, on, parts[name_of]])
 	_check("%s: i suoi occhi si vedono" % called, covered.is_empty(), str(covered))
 
 
+# Al buio gli occhi sono tutto quello che si vede: quanto stanno staccati dai pezzi della schermata, in pixel.
+const EYES_FREE: float = 14.0
 # Quello che si fa in un giro al buio: [mostri, chi punta, chi si copre, sotto metà vita].
 const DARK_TOUR: Array[Array] = [[3, 2, 2, false], [4, 1, 3, false], [3, 0, 0, true]]
 

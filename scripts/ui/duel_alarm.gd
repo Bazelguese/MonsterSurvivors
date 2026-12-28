@@ -159,6 +159,13 @@ func _aimed_at(who: int) -> DuelShot:
 	while more < steepest and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
 		more = minf(more + TILT_STEP, steepest)
 		shot = _looking_up(who, more, around)
+	# Al buio, chi sta basso va tirato su: gli occhi non devono sfiorare la domanda sopra al menu.
+	while _hidden and more > -config.dark_tilt and not _clears_call(shot):
+		var lower: DuelShot = _looking_up(who, more - TILT_STEP, around)
+		if not _fits(lower, _most, 1.0) or not _clears_chips(lower):
+			break
+		more -= TILT_STEP
+		shot = lower
 	return shot
 
 
@@ -203,7 +210,7 @@ func _clears_title(shot: DuelShot) -> bool:
 
 # Vero se gli occhi non finiscono sotto "CHI LO FERMA?" e il menu.
 func _clears_call(shot: DuelShot) -> bool:
-	var corner: Vector2 = stage.numbers().alarm_eyes_menu
+	var corner: Vector2 = stage.numbers().alarm_eyes_menu - (stage.numbers().dark_eyes_room if _hidden else Vector2.ZERO)
 	var eyes: Rect2 = _eyes(shot, _most, 1.0)
 	return eyes.end.x <= corner.x or eyes.end.y <= corner.y
 

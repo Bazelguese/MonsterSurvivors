@@ -168,9 +168,10 @@ func is_quick() -> bool:
 
 
 ## Vero se il prossimo attacco normale sarà al buio, per come stanno le cose adesso. Chi lo provoca o lo
-## tiene all'amo si sa già che è il bersaglio; e se qualcuno si è messo in mezzo per tutto il turno, il colpo è suo.
+## tiene all'amo si sa già che è il bersaglio; e se qualcuno si è messo in mezzo per tutto il turno, il colpo è suo. E se nessuno può intervenire non c'è niente da indovinare.
 func darkens() -> bool:
-	return is_dark_round() and not _first_done and duel._lure() == NOBODY and not duel._help.has_taker() and duel._blows.standing().size() > 1
+	var able: bool = duel.config.interventions and range(duel._setup.fighters.size()).any(func(i: int) -> bool: return duel._help.can(i))
+	return is_dark_round() and able and not _first_done and duel._lure() == NOBODY and not duel._help.has_taker() and duel._blows.standing().size() > 1
 
 
 ## L'attacco normale che viene adesso, al posto cursor del suo giro. Al buio va su uno solo: chi prende

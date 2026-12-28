@@ -6342,3 +6342,13 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 
 - Unendo il ramo principale: `_fit_views` di `duel_stage.gd` ora parte dai numeri della camera nuova (`_plain`, cioè `played()`), se no rimetteva quella vecchia per ogni boss.
 - Aperto: la camera sempre in movimento (K2) è misurata su L'ultimo domatore. Il Padrone in piedi è più alto e in diverse mosse dopo il colpo i suoi occhi escono dallo schermo: `test_duel_acts -- --only=ways --boss=padrone` ha dato almeno 50 sbagliati prima di fermarsi per tempo. Da sistemare prima che entri nella partita.
+
+## 2026-12-28 — Il Padrone: "Il buio", prima parte (regola e menu)
+
+- Dopo "Ingresso ok, vai avanti" di Davide. Un giro sì e uno no (sotto metà vita sempre) il primo attacco normale arriva al buio: il Padrone guarda tutti, su chi sta per colpire si ferma di più, poi si spegne la luna. Il giocatore sceglie chi interviene e poi **chi coprire**; se indovina la protezione vale, se sbaglia va a vuoto (danno al boss e stati valgono lo stesso).
+- Ogni voce dice fra quanto e quanto si perde, le caselle quanto perde ognuno se è lui; al posto dell'occhio e del muso nel mirino c'è un "?".
+- L'imitazione e il rancore sono tolti del tutto: codice, dati, scena, carte, prove.
+- Scelte mie, da confermare: chi punta è a caso; se qualcuno lo provoca o lo tiene all'amo si sa chi colpisce, e in quel giro niente buio; quanto durano gli sguardi (0,9 secondi contro 0,5).
+- Misurato con 2, 3 e 4 mostri contro Rampasso: poco più difficile, soprattutto con 2 (vinti 88% contro 98%). Tabella nella spec.
+- Prove nuove: `test_duel_boss_rules` (gruppi Buio, Mai, Coperti, Al sicuro), `test_duel_help -- --only=dark`, `test_duel_boss_attacks -- --boss=padrone --only=dark`.
+- Aperto: il giudizio di Davide, poi la seconda parte (la scena: primi piani, e lui che appare già addosso).

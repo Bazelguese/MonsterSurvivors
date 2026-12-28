@@ -144,8 +144,8 @@ const FRAME_SIDE: float = 1.35
 @export var boss_shake: float = 0.22
 ## Il buio: quanto ci mette la camera prima che cominci a guardare tutti, quanto ci mette a spegnersi
 ## la luna, e quanto a tornare di colpo.
-@export var gaze_lead: float = 0.7
-@export var lights_out_seconds: float = 0.5
+@export var gaze_lead: float = 0.5
+@export var lights_out_seconds: float = 0.4
 @export var lights_on_seconds: float = 0.12
 @export var shake_seconds: float = 0.3
 @export var shake_beats: float = 4.0
@@ -503,7 +503,9 @@ const FRAME_SIDE: float = 1.35
 ## Al buio sta dritto: gli occhi si tengono più in basso di così (parte dello schermo), e per riuscirci
 ## la camera può guardare più in su di altri gradi.
 @export var dark_eyes_lower: float = 0.04
-@export var dark_tilt: float = 5.0
+@export var dark_tilt: float = 8.0
+## E stanno più lontani di così dalla domanda sopra al menu.
+@export var dark_eyes_room: Vector2 = Vector2(0.04, 0.07)
 ## Quanto può stringere la camera (gradi) perché il boss incomba di più.
 @export var alarm_lens_least: float = 40.0
 ## Il titolo dell'allarme sta in alto a sinistra: gli occhi del boss cominciano più a

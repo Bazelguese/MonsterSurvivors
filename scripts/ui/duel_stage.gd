@@ -1638,7 +1638,7 @@ func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
 	if _dark:
 		_hidden_attack = attack
 		_boss.choose(null, Vector3.ZERO, false)
-		occupy(_numbers.lights_out_seconds)
+		occupy(_numbers.lights_out_seconds * 0.4)
 		return
 	var view: DuelShot = shot_on(_numbers.defense_shot, _speaker)
 	look(view, _unless_far(view, _numbers.prepare_seconds * 0.7), _speaker)
@@ -1794,7 +1794,7 @@ func _raise_alarm() -> void:
 	_alarmed = true
 	prey_changed.emit(_prey())
 	alarm_changed.emit(true, _first_alarm)
-	if _first_alarm and _numbers.alarm_flash.a > 0.0 and _may_flash():
+	if _first_alarm and not _dark and _numbers.alarm_flash.a > 0.0 and _may_flash():
 		screen_flashed.emit(_numbers.alarm_flash)
 	_first_alarm = false
 

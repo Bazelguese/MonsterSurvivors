@@ -43,6 +43,8 @@ enum On { BOSS, TAMER, TARGET, NOBODY }
 const RULE_POPUP_OFFSET: Vector2 = Vector2(0.0, -0.13)
 ## Tornata la luce: se si è coperto chi puntava davvero.
 const GUESS_POPUP: Vector2 = Vector2(0.4, 0.2)
+## Mentre guarda tutti, prima del buio.
+const GAZE_POPUP: Vector2 = Vector2(0.42, 0.26)
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5", "pick_6"]
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
@@ -701,7 +703,7 @@ func on_covers_offered(fighter: int, choice: int, rows: Array[DuelInterventions.
 ## Da collegare al segnale gaze_told del duello: guarda tutti, e si deve guardare lui.
 func on_gaze_told(_over: PackedInt32Array, _prey: int, _seconds: Vector2) -> void:
 	state.in_scene = true
-	_add_popup("guarda su chi si ferma", WHITE, _boss_popup + RULE_POPUP_OFFSET + Vector2(0.0, 0.075), 34)
+	_add_popup("guarda su chi si ferma", WHITE, GAZE_POPUP, 38, On.NOBODY)
 	_changed()
 
 

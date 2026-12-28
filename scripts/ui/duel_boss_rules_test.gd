@@ -347,6 +347,10 @@ func _check_never_dark() -> void:
 	_to_attack()
 	_same(_events_of(E.DARKENS), 0, "con le regole spente nemmeno")
 	_dark_duel()
+	for fighter: DuelFighter in _duel._setup.fighters:
+		fighter.moves = [load("res://data/moves/fire/hot_breath.tres")] as Array[TechniqueData]
+	_check(not _duel._rule.darkens(), "se nessuno può intervenire nemmeno")
+	_dark_duel()
 	while not _duel._down:
 		_duel._add_stagger()
 	_duel._rule.emit()
