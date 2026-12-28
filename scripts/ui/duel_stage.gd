@@ -64,6 +64,8 @@ signal menu_root_changed(at: Vector2)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
 ## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
 signal target_anchor_changed(at: Vector2)
+## Il colpo che prende tutti è arrivato anche su questo mostro: quanto, e dov'è sullo schermo.
+signal swept_shown(damage: int, at: Vector2)
 ## Interventi: la testa di chi è nel mirino del boss, da 0 a 1 sullo schermo.
 signal threat_anchor_changed(at: Vector2)
 ## Il boss minaccia mentre si sceglie: ringhia, o sbatte la zampa.
@@ -1525,6 +1527,7 @@ func _eye(color: Color) -> void:
 ## Da collegare al segnale fighter_swept del duello: l'attacco che prende tutti.
 func on_fighter_swept(fighter: int, damage: int) -> void:
 	var figure: DuelFigure = _fighters[fighter]
+	swept_shown.emit(damage, _camera.project_at_arrival(figure.home + Vector3.UP * (figure.side * 0.6)))
 	if damage <= 0:
 		_burst(figure.middle(), SHIELD_COLOR, 1.2, 0.0)
 		return

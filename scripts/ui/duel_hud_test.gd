@@ -1459,22 +1459,36 @@ func _check_moments() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for i: int in 3:
 		names.append(_hud.state.fighter_name(i))
-	# Una mossa qualunque: restano vita del boss e squadra, niente bande.
+	# Una mossa qualunque: la schermata se ne va tutta, e intanto la vita persa aspetta.
+	_check("prima della mossa è tutto al suo posto", _hud.is_home())
 	_duel.on_action_chosen(0)
-	await _settle()
+	await _settle(40)
+	_check("mentre la mossa si gioca la schermata è via", _hud.is_away(), str(_hud.state.gone))
 	_check("mentre la mossa si gioca il ventaglio e il nome non ci sono", _hud.shown_texts("fan").is_empty() and _hud.shown_texts("name").is_empty())
 	for part: String in ["chips", "banner"]:
 		_check("mentre la mossa si gioca \"%s\" non c'è" % part, _hud.shown_texts(part).is_empty())
 	_check("mentre la mossa si gioca niente Focus e All-Out", not _seen("Focus") and not _seen("All-Out"))
-	_reads("durante la mossa: vita del boss", "/ %d" % roundi(_duel.boss.max_hp), "boss")
-	for i: int in 3:
-		_reads("durante la mossa: %s" % names[i], names[i], "squad")
-	_reads("durante la mossa: come andare più in fretta", "più veloce", "meters")
-	_check("un colpo qualunque: niente bande", _hud.bands() == 0.0, str(_hud.bands()))
+	for part: String in ["boss", "squad", "meters", "eye"]:
+		_check("mentre la mossa si gioca \"%s\" non si legge" % part, _hud.shown_texts(part).is_empty(), _joined(part))
+	var blades: bool = _hud.config.away == DuelHudConfig.Away.BLADES
+	_check("bande solo con le lame", _hud.bands() == (1.0 if blades else 0.0), str(_hud.bands()))
+	_hud.on_fighter_life_changed(1, 20.0, 90.0)
 	_check("i tasti delle voci, a ventaglio chiuso, non lanciano niente", _picks_nothing())
-	# Tocca al prossimo: torna tutto.
+	# Tocca al prossimo: torna tutto, e solo allora si vede chi ha perso vita.
 	_wait_offer()
+	var strip: DuelSquadStrip = _hud.get("_parts")["squad"]
+	var early: bool = false
+	for k: int in 200:
+		early = early or strip.gone() > 0.0 and strip.get("_shake")[1] > 0.0
+		if _hud.is_home():
+			break
+		await get_tree().process_frame
+	_check("alla scelta dopo la schermata è tornata", _hud.is_home(), str(_hud.state.gone))
+	_check("la casella di chi è stato colpito trema quando è tornata, non prima", strip.get("_shake")[1] > 0.0 and not early)
+	_check("e la vita persa si vede calare", strip.get("_trail")[1] > 20.0 / 90.0 + 0.05, str(strip.get("_trail")))
 	await _settle()
+	for part: String in ["boss", "squad", "meters", "banner"]:
+		_check("poi \"%s\" è dov'era" % part, (_hud.get("_parts")[part] as Control).position == Vector2.ZERO and not _hud.shown_texts(part).is_empty())
 	_reads("poi tornano i nomi", names[1], "roster")
 	await _go_near()
 	_reads("e da vicino il ventaglio", _hud.state.names[0], "fan")

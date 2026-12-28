@@ -140,3 +140,4 @@ alarm_black = PackedColorArray(0.004, 0.002, 0.012, 1, 0.1, 0.085, 0.15, 1, 0.8,
 alarm_black_veil = 0.9
 alarm_special_size = 108
 alarm_special_wide = 560.0
+away_times = Array[Vector3]([Vector3(0.17, 0.3, 0.035), Vector3(0.24, 0.3, 0), Vector3(0.45, 0.55, 0)])

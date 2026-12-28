@@ -55,32 +55,32 @@ const CURVE_STEPS: int = 16
 
 @export_group("I colpi del boss")
 ## Un colpo, o una raffica: mentre arriva la camera gira di tanti gradi e si avvicina di tanta parte.
-@export var blow_turn: float = 16.0
-@export_range(0.0, 0.5, 0.01) var blow_near: float = 0.1
+@export var blow_turn: float = 8.0
+@export_range(0.0, 0.5, 0.01) var blow_near: float = 0.05
 ## Avvicinandosi alza lo sguardo di tante unità: il boss, colpendo, si alza anche lui. Per lo stesso
 ## motivo di fianco sta un po' più lontana (tante volte la distanza).
 @export var blow_up: float = 0.45
 @export var blow_wide: float = 1.08
 ## La spazzata: quanto si sporge verso il primo e poi verso l'ultimo, quanto si avvicina, e da quanti
 ## secondi prima a quanti dopo l'impatto passa dall'uno all'altro.
-@export_range(0.0, 1.0, 0.01) var sweep_lean: float = 0.4
-@export_range(0.0, 0.5, 0.01) var sweep_near: float = 0.14
+@export_range(0.0, 1.0, 0.01) var sweep_lean: float = 0.2
+@export_range(0.0, 0.5, 0.01) var sweep_near: float = 0.07
 @export var sweep_seconds: Vector2 = Vector2(0.45, 0.35)
 ## I pugni a terra: quanto si sporge su ogni bersaglio e quanto si avvicina.
-@export_range(0.0, 1.0, 0.01) var pound_lean: float = 0.45
-@export_range(0.0, 0.5, 0.01) var pound_near: float = 0.18
+@export_range(0.0, 1.0, 0.01) var pound_lean: float = 0.22
+@export_range(0.0, 0.5, 0.01) var pound_near: float = 0.09
 ## Quanto posto in più si lascia sopra gli occhi del boss (parte dello schermo): colpendo si alza.
 @export_range(0.0, 0.2, 0.01) var eyes_room: float = 0.05
 ## I piedi di chi prende il colpo stanno sopra questa parte dello schermo: sotto ci sono le caselle.
 @export_range(0.5, 1.0, 0.01) var low_line: float = 0.83
 ## La presa: attorno al volto, mentre lo guarda, e in quanti secondi torna giù con lui
 ## (di solito, e al massimo se la strada è lunga: poi arriva lo schianto).
-@export var grab_turn: float = 14.0
+@export var grab_turn: float = 7.0
 @export_range(0.0, 0.5, 0.01) var grab_near: float = 0.0
 @export var grab_back: Vector2 = Vector2(0.55, 0.85)
 ## L'attacco speciale: attorno al boss che si carica.
-@export var special_turn: float = 14.0
-@export_range(0.0, 0.5, 0.01) var special_near: float = 0.18
+@export var special_turn: float = 7.0
+@export_range(0.0, 0.5, 0.01) var special_near: float = 0.09
 
 @export_group("Il movimento")
 ## Arrivata, continua a girare piano fino a tanti gradi e ad avvicinarsi fino a tanta

@@ -17,6 +17,7 @@ const OUTLINE: float = 0.22
 ## L'occhio del boss su chi è nel mirino.
 const EYE: Color = Color(1.0, 0.16, 0.24)
 const LID_POINTS: int = 14
+const CUT: Shader = preload("res://shaders/duel_hud_cut.gdshader")
 
 var state: DuelHudState
 var config: DuelHudConfig
@@ -24,6 +25,18 @@ var config: DuelHudConfig
 ## Quanto lo spinge il battito dell'allarme (pixel): si muove tutto insieme, le
 ## scritte restano ferme rispetto al resto.
 var sway: float = 0.0
+## Dove lo spinge il battito adesso.
+var nudge: Vector2 = Vector2.ZERO:
+	set(value):
+		nudge = value
+		position = nudge + leave_offset()
+## Il suo posto nella fila di chi se ne va durante un attacco (-1 = non se ne va: sparisce
+## da solo), e da che parte.
+var leave_slot: int = -1
+var leave_way: Vector2 = Vector2.ZERO
+
+## Quanto era uscito al fotogramma prima.
+var _gone: float = 0.0
 
 ## Quanto è aperto (0-1).
 var _open: float = 0.0
@@ -59,13 +72,58 @@ func wanted() -> bool:
 func _process(delta: float) -> void:
 	if state == null or state.boss == null:
 		return
+	_leave()
 	var goal: float = 1.0 if wanted() and not state.entering else 0.0
+	# Mentre se ne va non svanisce: lo si vede uscire com'era.
+	if state.away and leave_slot >= 0:
+		goal = _open
 	if not is_equal_approx(_open, goal):
 		_open = move_toward(_open, goal, delta / maxf(_open_time(), 0.01))
 		modulate.a = _open
 		_opening()
 		queue_redraw()
 	_live(delta)
+
+
+## Quanto è uscito dallo schermo (0 = è al suo posto, 1 = via del tutto).
+func gone() -> float:
+	return state.gone[leave_slot] if state != null and leave_slot >= 0 and leave_slot < state.gone.size() else 0.0
+
+
+## Quanto è spostato perché esce o rientra.
+func leave_offset() -> Vector2:
+	return leave_way * _leave_share(gone())
+
+
+# Da quanto è uscito a quanta strada ha fatto: le lame scattano e rientrando rimbalzano.
+func _leave_share(share: float) -> float:
+	if share <= 0.0 or config.away == DuelHudConfig.Away.SLASH:
+		return 0.0
+	if config.away == DuelHudConfig.Away.SOFT:
+		return smoothstep(0.0, 1.0, share)
+	return share * share * share if state.away else 1.0 - _spring(1.0 - share, config.back_snap)
+
+
+# Segue la schermata che se ne va o torna.
+func _leave() -> void:
+	var now: float = gone()
+	if now == _gone:
+		return
+	var home: bool = now == 0.0
+	_gone = now
+	nudge = nudge
+	if config.away == DuelHudConfig.Away.SLASH:
+		if material == null:
+			var cut: ShaderMaterial = ShaderMaterial.new()
+			cut.shader = CUT
+			cut.set_shader_parameter(&"slope", config.slash_slope)
+			cut.set_shader_parameter(&"edge", config.slash_edge)
+			material = cut
+		(material as ShaderMaterial).set_shader_parameter(&"cut", now)
+	# Tornato al suo posto: adesso si vede cosa è cambiato.
+	if home:
+		refresh()
+	queue_redraw()
 
 
 func _open_time() -> float:
@@ -99,7 +157,7 @@ func _paint() -> void:
 ## schermo (row = la voce del ventaglio, -1 altrove).
 func shown_texts() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _open <= 0.5 or not wanted():
+	if _open <= 0.5 or not wanted() or gone() > 0.5:
 		return out
 	for line: Dictionary in _texts:
 		var seen: Dictionary = line.duplicate()
