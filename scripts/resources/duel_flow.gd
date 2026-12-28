@@ -71,12 +71,12 @@ const CURVE_STEPS: int = 16
 @export_range(0.0, 0.5, 0.01) var pound_near: float = 0.18
 ## Quanto posto in più si lascia sopra gli occhi del boss (parte dello schermo): colpendo si alza.
 @export_range(0.0, 0.2, 0.01) var eyes_room: float = 0.05
-## Il mezzo di chi prende il colpo sta sopra questa parte dello schermo: sotto ci sono le caselle.
-@export_range(0.5, 1.0, 0.01) var low_line: float = 0.82
+## I piedi di chi prende il colpo stanno sopra questa parte dello schermo: sotto ci sono le caselle.
+@export_range(0.5, 1.0, 0.01) var low_line: float = 0.88
 ## La presa: attorno al volto, mentre lo guarda, e in quanti secondi torna giù con lui
 ## (di solito, e al massimo se la strada è lunga: poi arriva lo schianto).
-@export var grab_turn: float = 16.0
-@export_range(0.0, 0.5, 0.01) var grab_near: float = 0.12
+@export var grab_turn: float = 14.0
+@export_range(0.0, 0.5, 0.01) var grab_near: float = 0.0
 @export var grab_back: Vector2 = Vector2(0.55, 0.85)
 ## L'attacco speciale: attorno al boss che si carica.
 @export var special_turn: float = 14.0
@@ -95,6 +95,9 @@ const CURVE_STEPS: int = 16
 @export var fastest: float = 30.0
 @export var fastest_turn: float = 130.0
 @export_range(1.0, 3.0, 0.05) var longest: float = 2.5
+## Più in basso di così (unità da terra) l'occhio non va: passando fra due inquadrature basse
+## finirebbe sotto il terreno.
+@export var lowest: float = 0.4
 ## Con l'anello da premere si ferma in tanti secondi, senza strappo.
 @export var still_seconds: float = 0.12
 

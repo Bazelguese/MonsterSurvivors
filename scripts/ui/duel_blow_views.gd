@@ -72,7 +72,12 @@ func grab(close: DuelShot, home: DuelShot, arrives: float, leaves: float, who: i
 	arrives = clampf(flow.seconds_for(stage.camera().place(), close), arrives, leaves * 0.6)
 	# Parte senza fermarsi: metà della corsa la fa mentre se ne va da lui.
 	var back: float = leaves + clampf(flow.seconds_for(around, home), flow.grab_back.x, flow.grab_back.y)
-	stage.travel([close, around, home], PackedFloat32Array([arrives, leaves, back]), who)
+	# Mentre schianta si alza anche lui: un po' più da lontano.
+	var last: DuelShot = home.duplicate() as DuelShot
+	last.source = home.origin()
+	last.distance *= flow.blow_wide
+	last.look_at.y += flow.blow_up * 0.5
+	stage.travel([close, around, last], PackedFloat32Array([arrives, leaves, back]), who)
 
 
 # shot girata attorno a quello che guarda e più vicina, finché tutti quelli che contano si vedono.
@@ -130,7 +135,7 @@ func _shows(shot: DuelShot, still: DuelShot, who: PackedInt32Array) -> bool:
 		return false
 	var low: float = 1.0 - 2.0 * config.flow.low_line
 	return Array(who).all(func(one: int) -> bool:
-		return _seen_part(shot, one) >= minf(IN_VIEW, _seen_part(still, one)) and stage.seen_in(shot, one).get_center().y >= minf(low, stage.seen_in(still, one).get_center().y))
+		return _seen_part(shot, one) >= minf(IN_VIEW, _seen_part(still, one)) and stage.seen_in(shot, one).position.y >= minf(low, stage.seen_in(still, one).position.y))
 
 
 # Quanta parte del suo corpo sta nello schermo.

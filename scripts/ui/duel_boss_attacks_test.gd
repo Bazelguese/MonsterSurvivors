@@ -399,8 +399,8 @@ const TURN_MAX: float = 150.0
 const TRAVELS: float = 0.6
 ## Quanti istanti gli occhi possono stare fuori: nella presa la camera gli passa accanto.
 const EYES_OUT: int = 2
-## Fin dove può arrivare in giù il mezzo di chi prende il colpo (parte dello schermo).
-const LOWEST: float = 0.86
+## Fin dove possono arrivare in giù i piedi di chi prende il colpo (parte dello schermo).
+const LOWEST: float = 0.94
 
 
 func _check_camera(part: Vector2i) -> void:
@@ -442,7 +442,7 @@ func _camera_one(file: String, count: int, on: int, pick: int) -> void:
 		var body: Rect2 = hits.body_of(who)
 		if body.intersection(SCREEN).get_area() < body.get_area() * 0.75:
 			lost.append("%d su %d %s" % [hit, who, body])
-		lowest[0] = maxf(lowest[0], body.get_center().y / SCREEN.size.y))
+		lowest[0] = maxf(lowest[0], body.end.y / SCREEN.size.y))
 	_press(StringName("pick_%d" % pick))
 	var from: DuelShot
 	var strays: float = 0.0
@@ -832,6 +832,7 @@ func _reach_mode(file: String, count: int, on: int, mode: String) -> void:
 const TOUR: Array[Array] = [
 	["zampata", 3, 2, 1, ""], ["zampata", 3, 0, 1, ""], ["pugni", 3, 1, 1, ""], ["pinnata", 3, 1, 1, ""],
 	["presa", 3, 0, 1, ""], ["crollo", 3, 0, 1, ""], ["getti", 3, 1, 1, ""], ["presa", 3, 2, 1, ""],
+	["", 3, 0, 1, "special"],
 ]
 
 
@@ -845,6 +846,9 @@ func _tour(part: int, parts: int) -> void:
 		if k % parts != part - 1:
 			continue
 		var act: Array = list[k]
+		if act[4] == "special":
+			await _tour_special(k, act[1])
+			continue
 		RenderingServer.render_loop_enabled = false
 		await _reach_mode(act[0], act[1], act[2], act[4])
 		RenderingServer.render_loop_enabled = true
@@ -856,6 +860,20 @@ func _tour(part: int, parts: int) -> void:
 		await _play_out(seen)
 		await _settle(34)
 		print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
+
+
+# Lo speciale si guarda da quando si carica, un turno prima: poi l'anello, premuto a tempo.
+func _tour_special(k: int, count: int) -> void:
+	await _open(_squad(count))
+	await _settle(20)
+	var from: int = Engine.get_process_frames()
+	await _force_special()
+	await _settle(70)
+	_press(&"pick_1")
+	if await _wait_ring():
+		await _press_at_end(true)
+	await _settle(50)
+	print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
 
 
 func _photo(path: String) -> void:

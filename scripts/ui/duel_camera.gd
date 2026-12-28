@@ -305,6 +305,8 @@ func _flow_on(delta: float) -> void:
 	if _sway_wanted <= 0.0:
 		_state[3] *= 1.0 - _flow.drift_near * _drift_near * gone
 		_state[5] += _drift_way * _flow.drift_turn * gone
+	# Guarda in su quanto basta per restare sopra il terreno.
+	_state[4] = maxf(_state[4], rad_to_deg(asin(clampf((_flow.lowest - _state[1]) / _state[3], -1.0, 1.0))))
 	for i: int in _state.size():
 		_rush[i] = (_state[i] - before[i]) / delta
 	_sway = move_toward(_sway, _sway_wanted, delta / maxf(_config.sway_fade * maxf(_sway_wanted, _sway) * 2.0, 0.1))

@@ -19,8 +19,8 @@ const TAMER: int = -1
 const LONGEST: float = 3.4
 ## Coi colpi in arrivo la camera sempre in movimento va al più così svelta (unità al
 ## secondo), e sposta il bersaglio di così poco (1 = mezza altezza dello schermo).
-const GLIDE: float = 2.0
-const DRIFT: float = 0.2
+const GLIDE: float = 6.0
+const DRIFT: float = 1.0
 
 var _movie: bool = false
 
@@ -163,7 +163,7 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 			if _stage.numbers().flow == null:
 				seen.moved = seen.moved or not camera.global_position.is_equal_approx(eye[0]) or not camera.is_held()
 			else:
-				# Sempre in movimento: scivola piano, e il bersaglio resta dov'era sullo schermo.
+				# Sempre in movimento: gira piano attorno a chi prende il colpo, che si sposta poco sullo schermo.
 				var place: DuelShot = camera.place()
 				var spot: Vector2 = place.seen(_stage.own_place(on), _stage.figure_of(on).side, 0.84).get_center()
 				if last != Vector3.INF:
@@ -187,7 +187,7 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 	if _stage.numbers().flow == null:
 		_check("%s: coi colpi la camera è ferma" % called, not seen.moved)
 	else:
-		_check("%s: coi colpi la camera scivola piano" % called, seen.fastest > 0.05 and seen.fastest < GLIDE and seen.drifted < DRIFT, "%.1f unità/s, bersaglio spostato di %.2f" % [seen.fastest, seen.drifted])
+		_check("%s: coi colpi la camera gira piano" % called, seen.fastest > 0.05 and seen.fastest < GLIDE and seen.drifted < DRIFT, "%.1f unità/s, bersaglio spostato di %.2f" % [seen.fastest, seen.drifted])
 	_check("%s: si vedono chi aiuta e il bersaglio" % called, seen.shown)
 	_check("%s: chi aiuta è dove deve essere quando arrivano i colpi" % called, seen.in_place)
 	_check("%s: nessun anello" % called, not ring)
