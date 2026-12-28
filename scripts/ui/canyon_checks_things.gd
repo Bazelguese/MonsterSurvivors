@@ -6,7 +6,7 @@ class_name CanyonChecksThings
 ## sistemi si fanno avanzare da qui.
 
 ## Quanti sono: li somma expected() di canyon_game_test.gd.
-const CHECKS: int = 21
+const CHECKS: int = 25
 const PUFFBALL: TechniqueData = preload("res://data/moves/nature/puffball.tres")
 const FAIRY_RING: TechniqueData = preload("res://data/moves/nature/fairy_ring.tres")
 const HONEYPOT: TechniqueData = preload("res://data/moves/nature/honeypot.tres")
@@ -45,6 +45,15 @@ const NO_FORD: float = 28.0
 const WIDE: float = 40.0
 ## Quanto può scostarsi dal suo posto chi riposa (le altre la spingono).
 const AT_REST: float = 0.35
+## Le prede che non si raggiungono mentre si torna al proprio posto: quante, ogni quanto si prova un
+## punto, e quanto oltre la zona in cui si cerca.
+const LOST_PREY: int = 24
+const LOST_GAP: float = 2.0
+const LOST_FROM: float = 3.0
+## La vita di chi non fa in tempo a fare il giro (parte di quella che serve), e di chi fa in tempo
+## (secondi in più).
+const LIFE_SHORT: float = 0.85
+const LIFE_MORE: float = 1.0
 ## Il domatore raccoglie da qui (quota del raggio con cui si raccoglie).
 const PICK_FROM: float = 0.9
 const LIMIT: int = 200
@@ -82,6 +91,8 @@ static func run(test: CanyonGameTest) -> void:
 	_no_way_check(test, summons, shape)
 	_rest_check(test, summons, shape)
 	_moved_prey_check(test, summons, shape)
+	_way_back_check(test, summons, shape)
+	_long_way_checks(test, summons, shape)
 	_searches_checks(test, summons, shape)
 	_item_check(test, pickups, shape, places)
 	_flower_check(test, pickups, shape, places)
@@ -569,6 +580,92 @@ static func _moved_prey_check(test: CanyonGameTest, summons: SummonSystem, shape
 	test._horde._count = 0
 	test._check("se la preda passa dall'altra parte la strada si rifà", tries > 0 and arrived == tries and again > 0,
 			"%d arrivate su %d, %d strade rifatte" % [arrived, tries, again])
+
+
+# Il posto di riposo è dietro una roccia, e attorno ci sono tante prede che non si raggiungono (fuori
+# dalla zona in cui si cerca, e nemmeno in vista): si torna lo stesso, senza fermarsi sulla pietra.
+# Girando può comparirne una in vista: allora va bene anche morderla.
+static func _way_back_check(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var tries: int = 0
+	var back: int = 0
+	var bitten: int = 0
+	var far: float = summons.config.path_window * shape.route_cell() + LOST_FROM
+	for pair: PackedVector2Array in _around_pairs(summons, shape):
+		var wall: Vector2 = shape.reached(pair[0], pair[1], false)
+		var crowd := PackedVector2Array()
+		var side: int = floori(WIDE / LOST_GAP)
+		for y: int in range(-side, side + 1):
+			for x: int in range(-side, side + 1):
+				var p: Vector2 = pair[0] + Vector2(x, y) * LOST_GAP
+				var away: float = p.distance_to(pair[0])
+				if crowd.size() < LOST_PREY and away > far and p.distance_to(pair[1]) < WIDE and shape.is_free(p, false) \
+						and shape.reached(pair[0], p, false) != p and shape.reached(wall, p, false) != p:
+					crowd.append(p)
+		if crowd.size() < LOST_PREY:
+			continue
+		tries += 1
+		_call(summons, pair[0])
+		summons._groups[0].home = pair[1]
+		_enemies_at(test._horde, crowd)
+		var still: float = 0.0
+		for frame: int in roundi(HUNT_SECONDS / STEP):
+			var before: Vector2 = summons._pos[0]
+			summons.step(STEP)
+			if summons._groups[0].first_bite_done:
+				bitten += 1
+				break
+			# Da dove vede il suo posto il giro è fatto.
+			if shape.reached(summons._pos[0], pair[1], false) == pair[1]:
+				back += 1
+				break
+			still = still + STEP if before.distance_to(summons._pos[0]) < BROODS[0].summon_speed * STEP * STILL_SHARE else 0.0
+			if still > STILL_SECONDS:
+				break
+	summons.clear()
+	test._horde._count = 0
+	test._check("con tante prede che non si raggiungono tornano al loro posto dietro una roccia", tries > 0 and back > 0 and back + bitten == tries,
+			"%d tornate e %d a mordere una preda comparsa, su %d" % [back, bitten, tries])
+
+
+# Una preda che si raggiunge solo con un giro: chi non vive abbastanza per farlo la lascia e resta
+# al suo posto, chi vive abbastanza la morde; e così chi viveva poco e poi vive di più.
+static func _long_way_checks(test: CanyonGameTest, summons: SummonSystem, shape: MapShape) -> void:
+	var config: SummonsConfig = summons.config
+	var tries: int = 0
+	var left: int = 0
+	var hunted: int = 0
+	var renewed: int = 0
+	for pair: PackedVector2Array in _around_pairs(summons, shape):
+		var long: float = 0.0
+		var at: Vector2 = pair[0]
+		for point: Vector2 in ShortPath.find(shape, pair[0], pair[1], config.path_window, config.path_cells_most):
+			long += at.distance_to(point)
+			at = point
+		var needed: float = long / BROODS[0].summon_speed
+		tries += 1
+		for life: int in 3:
+			_call(summons, pair[0])
+			var group: SummonSystem.SummonGroup = summons._groups[0]
+			group.seconds_left = needed + LIFE_MORE if life == 1 else needed * LIFE_SHORT
+			_enemies_at(test._horde, [pair[1]])
+			var strayed: float = 0.0
+			var grows_at: int = roundi(needed * LIFE_SHORT * 0.5 / STEP)
+			for frame: int in roundi((HUNT_SECONDS * 2.0) / STEP):
+				if life == 2 and frame == grows_at:
+					# Un nemico finito, o il Rigoglio: può aspettare quanto dura il ricordo.
+					group.seconds_left = needed + LIFE_MORE + config.path_keep_seconds
+				summons.step(STEP)
+				if summons._pos.is_empty() or group.first_bite_done:
+					break
+				strayed = maxf(strayed, summons._pos[0].distance_to(pair[0]))
+			left += int(life == 0 and strayed <= AT_REST and not group.first_bite_done)
+			hunted += int(life == 1 and group.first_bite_done)
+			renewed += int(life == 2 and group.first_bite_done)
+	summons.clear()
+	test._horde._count = 0
+	test._check("la preda per cui non basta la vita la lasciano, e restano al loro posto", tries > 0 and left == tries, "%d su %d" % [left, tries])
+	test._check("quella per cui basta la mordono", tries > 0 and hunted == tries, "%d su %d" % [hunted, tries])
+	test._check("e la mordono anche se la vita cresce dopo", tries > 0 and renewed == tries, "%d su %d" % [renewed, tries])
 
 
 # Tante creature e tante prede di là dall'acqua: quante ricerche in un fotogramma, coi numeri veri e

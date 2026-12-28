@@ -107,7 +107,10 @@ class Walk:
 	## I posti che non raggiunge, e fino a quando se lo ricorda.
 	var lost: PackedVector2Array = PackedVector2Array()
 	var lost_until: PackedFloat64Array = PackedFloat64Array()
-	## Quante ricerche può ancora fare per questa scelta, e se aspetta il suo turno per farne una.
+	## Lo stesso per il suo posto di riposo, che non c'entra con le prede.
+	var rest_lost: Vector2 = NO_ENEMY
+	var rest_lost_until: float = 0.0
+	## Quante prede può ancora cercare per questa scelta, e se aspetta il suo turno per farne una.
 	var tries: int = 0
 	var waits: bool = false
 
@@ -407,7 +410,7 @@ func _rest_of(i: int, group: SummonGroup) -> Vector2:
 
 # La preda che la creatura i ha appena scelto, se a piedi ci arriva; se no la prossima, e dopo
 # path_tries che non vanno torna al suo posto. Quelle che si sa già di non raggiungere non
-# contano fra le provate. Se in questo passo non si può più cercare, continua al prossimo.
+# contano fra le provate, e il posto ha la sua ricerca a parte. Se in questo passo non si può più cercare, continua al prossimo.
 func _plan(i: int, group: SummonGroup) -> void:
 	if _walks[i] == null:
 		_walks[i] = Walk.new()
@@ -439,16 +442,16 @@ func _plan(i: int, group: SummonGroup) -> void:
 			from = group.home
 			beyond = 0.0
 		prey = horde.nearest_enemy_position(from, limit, beyond)
-	var goes_back: bool = _finds_way(i, _rest_of(i, group))
+	var goes_back: bool = _finds_way(i, _rest_of(i, group), true)
 	if walk.waits:
 		_retarget[i] = 0.0
 	elif not goes_back:
 		walk.corners.clear()
 
 
-# Vero se la creatura i arriva a piedi in goal: dritta, per la strada che ha già, o per una nuova.
-# Se no se lo ricorda.
-func _finds_way(i: int, goal: Vector2) -> bool:
+# Vero se la creatura i arriva a piedi in goal: dritta, per la strada che ha già, o per una nuova,
+# se vive abbastanza per farla. Se no se lo ricorda. is_rest: è il suo posto, non una preda.
+func _finds_way(i: int, goal: Vector2, is_rest: bool = false) -> bool:
 	var walk: Walk = _walks[i]
 	var is_open: bool = map_shape.is_free(goal, false)
 	if is_open:
@@ -456,28 +459,49 @@ func _finds_way(i: int, goal: Vector2) -> bool:
 			walk.corners.clear()
 			return true
 		# La strada di prima va ancora bene se dal suo ultimo punto la meta si vede.
-		if not walk.corners.is_empty() and map_shape.reached(walk.corners[-1], goal, false) == goal:
+		if not walk.corners.is_empty() and map_shape.reached(walk.corners[-1], goal, false) == goal \
+				and _has_time(i, walk.corners, goal):
 			return true
-	for k: int in walk.lost.size():
-		if walk.lost[k].distance_to(goal) <= map_shape.route_cell():
-			walk.lost[k] = goal  # si è mossa: la si segue
+	if is_rest:
+		if _clock < walk.rest_lost_until and walk.rest_lost.distance_to(goal) <= map_shape.route_cell():
+			walk.rest_lost = goal
 			return false
+	else:
+		for k: int in walk.lost.size():
+			if walk.lost[k].distance_to(goal) <= map_shape.route_cell():
+				walk.lost[k] = goal  # si è mossa: la si segue
+				return false
 	if is_open:
-		if walk.tries <= 0:
+		if not is_rest and walk.tries <= 0:
 			return false
 		if _searches_left <= 0:
 			walk.waits = true
 			return false
-		walk.tries -= 1
+		if not is_rest:
+			walk.tries -= 1
 		_searches_left -= 1
 		_searches += 1
 		var line: PackedVector2Array = ShortPath.find(map_shape, _pos[i], goal, config.path_window, config.path_cells_most)
-		if not line.is_empty():
+		if not line.is_empty() and _has_time(i, line, goal):
 			walk.corners = line.slice(0, -1)
 			return true
-	walk.lost.append(goal)
-	walk.lost_until.append(_clock + config.path_keep_seconds)
+	if is_rest:
+		walk.rest_lost = goal
+		walk.rest_lost_until = _clock + config.path_keep_seconds
+	else:
+		walk.lost.append(goal)
+		walk.lost_until.append(_clock + config.path_keep_seconds)
 	return false
+
+
+# Vero se la creatura i, nei secondi che le restano, fa in tempo a passare da quei punti fino a goal.
+func _has_time(i: int, points: PackedVector2Array, goal: Vector2) -> bool:
+	var long: float = points[-1].distance_to(goal)
+	var at: Vector2 = _pos[i]
+	for point: Vector2 in points:
+		long += at.distance_to(point)
+		at = point
+	return long <= _group[i].speed * _group[i].seconds_left
 
 
 # Vero se la creatura i ha ancora un punto da toccare prima della sua meta. Quello a cui è
