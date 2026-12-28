@@ -117,6 +117,8 @@ func _ready() -> void:
 		material.set_shader_parameter(&"half_side", arena.size * 0.5)
 		material.set_shader_parameter(&"storm", Vector4.ZERO)
 		material.set_shader_parameter(&"sunk", Vector4.ZERO)
+	on_grass_parted(Vector2.ZERO, Vector2.ZERO, 0.0, 0.0)
+	for material: ShaderMaterial in _materials:
 		material.set_shader_parameter(&"storm_flash", 0.0)
 	for material: ShaderMaterial in [ground_material, plant_material]:
 		material.set_shader_parameter(&"quarter_kind", -1)
@@ -234,6 +236,13 @@ func on_surfaced(center: Vector2) -> void:
 	_hollow = center
 	_solids = solids_around(center)
 	solids_built.emit(_solids)
+
+
+## Da collegare al segnale grass_parted della scena dell'evoluzione: erba e canne si aprono davanti a chi evolve.
+func on_grass_parted(at: Vector2, way: Vector2, radius: float, amount: float) -> void:
+	for material: ShaderMaterial in [plant_material, reed_material, banner_material]:
+		material.set_shader_parameter(&"parted", Vector4(at.x, at.y, radius, amount))
+		material.set_shader_parameter(&"parted_way", way)
 
 
 ## Le costruzioni che restano se sbuca qui, più l'anello di massi che si alza (ZonesLairView).

@@ -59,9 +59,6 @@ const LAST_GLANCE: float = 0.04
 ## Fuori dalla tana si guarda dalla parte più libera: quante se ne provano, in quanti punti si guarda la
 ## strada dello sguardo e quanto deve stare sopra la terra, quanto pesano una costruzione in mezzo e un giro intero.
 const WAYS: int = 24
-const LOOKS: int = 7
-const CLEAR: float = 0.5
-const SOLID_WEIGHT: float = 4.0
 const TURN_WEIGHT: float = 0.6
 
 ## La scena che si gioca, e se è la caduta.
@@ -424,16 +421,7 @@ func _clearest(wanted: Vector2, center_of: Callable) -> Vector2:
 func _hidden(shot: ZonesShot) -> float:
 	var look: Vector3 = _spot(shot.look_to)
 	var eye: Vector3 = look + Basis(Vector3.UP, deg_to_rad(_turn_of(shot.heading.y))) * CameraConfig.eye_offset_for(shot.tilt.y, shot.distance.y)
-	var sum: float = 0.0
-	for k: int in LOOKS:
-		var at: Vector3 = eye.lerp(look, float(k) / LOOKS)
-		var flat: Vector2 = Vector2(at.x, at.z)
-		sum += maxf(TerrainData.height(terrain, flat) + CLEAR - at.y, 0.0)
-		for solid: Vector3 in _solids:
-			if flat.distance_squared_to(Vector2(solid.x, solid.y)) < solid.z * solid.z:
-				sum += SOLID_WEIGHT / LOOKS
-				break
-	return sum
+	return SightLine.hidden(eye, look, terrain, null, _solids)
 
 ## Dove sta il boss alla fine della scena.
 func boss_at() -> Vector2:

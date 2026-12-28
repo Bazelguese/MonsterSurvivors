@@ -97,7 +97,7 @@ def build_parts(src):
     parts.append(mane)
 
     # --- Busto: pietra e cristalli.
-    body = new("body", ["body"])
+    body = new("body", ["body", *CRYSTALS])      # piu' di uno: se no weigh non viene chiamata
     body.reach(smooth_shape([(82, 58), (82, 80), (94, 92), (104, 108), (110, 126), (122, 146), (150, 158), (186, 164), (222, 160), (226, 120), (180, 90), (120, 64)]),
                like=lambda c: c[..., 0] - c[..., 2] < 0.13)
     # Sotto la testa le rocce continuano: sono copie di quelle vere del fianco, piu' in ombra.
@@ -132,10 +132,7 @@ def build_parts(src):
 def weigh(part, w):
     x, y = w.x, w.y
     if part.name == "body":
-        back = step(176, 206, x)
-        front = step(140, 108, x)
-        w.put("hips", back).put("chest", front).put("body", np.maximum(1 - back - front, 0.0))
-        # Ogni cristallo gira tutto insieme attorno alla sua base.
+        w.put("body", 1.0)      # il guscio e' rigido: si muovono solo i cristalli
         for name, shape in CRYSTALS.items():
             near = rig_mole.inside(shape, w.p)
             w.w *= (1 - near)[:, None]
