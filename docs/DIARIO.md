@@ -6685,3 +6685,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Provato: 26 controlli sul Bosco e quelli della mappa e della brughiera toccati, 0 sbagliati; tre notti del bot con attività, eventi e ostacoli (4 o 5 roccaforti libere in 11-12 minuti di gioco, mai nessuno dentro un tronco, menu a posto), ognuna con una regola diversa.
 - Altre tre notti fino in fondo, una per classe (fiori, incendio, allagato): tutte vinte, duello in 5, 6 e 5 giri con 4 roccaforti libere, nessun errore e nessuno dentro un tronco. Il piano N1-N6 è finito.
 - Aperto: giudizio di Davide sulla notte nel Bosco, fps sul suo PC (F1), conferma delle due scelte di Claude (grande carica fuori, via passerella e segni).
+- Corretto: le scene dell'evoluzione e del boss che sbuca alle 20:00 non sapevano dei tronchi, e nel Bosco un albero poteva finire davanti alla telecamera. Ora i tronchi li conta `SightLine.around`, uguale per tutte e due.
+- `test_wood` ha `--reel=S`: filma le zone che cambiano e gli ostacoli che si rompono (40 secondi mandati a Davide).

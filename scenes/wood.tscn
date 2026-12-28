@@ -190,6 +190,7 @@ terrain = ExtResource("wood_terrain")
 
 [node name="ZonesEntrance" parent="."]
 terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
 middle = Vector2(-300, 60)
 
 [node name="ZonesEntranceView" parent="."]

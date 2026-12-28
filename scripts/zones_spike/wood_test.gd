@@ -3,7 +3,7 @@ extends Node
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_wood.tscn -- --quit-at-end
 ## Con xvfb-run: --shots=<cartella> [--only=fire,father,...] [--clock=S] [--tilt=20,45,70] [--turn=gradi] [--freed]
 ## [--storm] [--focus] [--break=0|1] (rompe gli ostacoli con quell'elemento) [--quarter=bloom|fire|flood|infested]
-## [--at=x,z] (un punto in più, "at") fotografa.
+## [--at=x,z] (un punto in più, "at") fotografa. Con --reel=S filma S secondi per posto (--fixed-fps 30), girando piano.
 
 const SHAPE: MapShape = preload("res://data/wilds/wood_shape.tres")
 const LAND: WildsLandData = preload("res://data/wilds/land.tres")
@@ -170,6 +170,18 @@ func _check_game() -> void:
 	var materials: Array[ShaderMaterial] = wood._changing()
 	_check(quarter != null and materials.size() > 4 and materials.all(func(one: ShaderMaterial) -> bool: return int(one.get_shader_parameter(&"quarter_kind")) == quarter.kind and one.get_shader_parameter(&"quarter_area") == quarter.sides(wood.arena.size)), "terra, piante e alberi sanno qual è il quarto che cambia", str(materials.size()))
 	_check(not materials.has(wood.land.tree_material), "l'Albero padre non brucia")
+	# La scena dell'evoluzione sa dei tronchi: accanto al primo che ne ha almeno altri tre vicini.
+	var scene: EvolutionScene = game.get_node("EvolutionScene")
+	var trunks: Array[MapObstacle] = SHAPE.obstacles.filter(func(one: MapObstacle) -> bool: return one.points.size() == 1)
+	var known: int = 0
+	var near: int = 0
+	for trunk: MapObstacle in trunks:
+		var beside: Vector2 = trunk.points[0]
+		near = trunks.filter(func(one: MapObstacle) -> bool: return one.points[0].distance_to(beside) < 20.0).size()
+		known = SightLine.around(beside, 20.0, scene._solids, scene.terrain, scene.map_shape).size()
+		if near > 3:
+			break
+	_check(near > 3 and known >= near and (game.get_node("ZonesEntrance") as ZonesEntrance).map_shape == SHAPE, "chi evolve o sbuca fra gli alberi si guarda da dove nessun tronco lo copre", "%d tronchi lì attorno, ne conosce %d" % [near, known])
 	# Un ostacolo rotto cambia la terra sua, e quando il posto è libero guarisce.
 	game.get_node("ZonesObstacles").debug_break(0, 0)
 	for n: int in 90:
@@ -240,6 +252,9 @@ func _shoot() -> void:
 			wood.on_storm_moved(spots[name_], 60.0, 1.0)
 		if _options.has("turn"):
 			camera.on_looked(Vector2(float(_options["turn"]) / camera.free_config.turn_per_pixel, 0))
+		if _options.has("reel"):
+			await _reel(game, name_)
+			continue
 		if _options.has("break"):
 			for k: int in war.config.strongholds.size():
 				if war.config.strongholds[k].depth(spots[name_]) < 0.0:
@@ -259,3 +274,32 @@ func _shoot() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [_options["shots"], name_, tilt])
 			RenderingServer.render_loop_enabled = false
 			print("%s %s: %d chiamate, %d triangoli" % [name_, tilt, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+
+
+# Un filmato: niente livelli in mezzo, nell'incendio si aspetta che il fuoco arrivi, e un ostacolo cade dopo un attimo.
+func _reel(game: Node, name_: String) -> void:
+	var camera: CameraRig = game.get_node("CameraRig")
+	var tamer: Tamer = game.get_node("Tamer")
+	var quarter: ZonesQuarter = game.get_node("ZonesQuarter")
+	var here: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
+	(game.get_node("ProgressionSystem") as ProgressionSystem).on_xp_scaled(0.0)
+	camera.on_looked(Vector2(0, -9999))
+	camera.on_looked(Vector2(float(_options.get("turn", "0")) / camera.free_config.turn_per_pixel, (float(_options.get("tilt", "30")) - camera.free_config.tilt_min) / camera.free_config.tilt_per_pixel))
+	for n: int in 30 * 90:
+		await get_tree().process_frame
+		tamer.on_heal_requested(999.0)
+		here = Vector2(tamer.global_position.x, tamer.global_position.z)
+		if n > 90 and (quarter.fire() == null or name_ != "quarter" or (quarter.fire().distance_to(here) > 9.0 and quarter.fire().distance_to(here) < 14.0)):
+			break
+	RenderingServer.render_loop_enabled = true
+	for n: int in roundi(float(_options["reel"]) * 30.0):
+		if n == 45 and _options.has("break"):
+			var places: Array[StrongholdData] = (game.get_node("ZonesObstacles") as ZonesObstacles).config.strongholds
+			for k: int in places.size():
+				if places[k].depth(here) < 0.0:
+					game.get_node("ZonesObstacles").debug_break(k, int(_options["break"]))
+		camera.on_looked(Vector2(0.22 / camera.free_config.turn_per_pixel, 0.0))
+		tamer.on_heal_requested(999.0)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [_options["shots"], name_, n], 0.93)
+	RenderingServer.render_loop_enabled = false
