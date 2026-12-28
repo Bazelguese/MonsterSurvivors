@@ -456,13 +456,11 @@ func _group_texts() -> void:
 	# Tutti gli eventi, in tutti e due i modi.
 	var small: PackedStringArray = PackedStringArray()
 	var frames: Array[Rect2] = []
-	var places: Array[String] = []
-	for place: StrongholdData in _war.config.places:
-		places.append(place.display_name)
-	places.sort_custom(func(one: String, other: String) -> bool: return one.length() > other.length())
+	var places: Array[StrongholdData] = _war.config.places.duplicate()
+	places.sort_custom(func(one: StrongholdData, other: StrongholdData) -> bool: return one.after("di").length() > other.after("di").length())
 	for kind: int in ZonesEventData.Kind.values():
 		var show: ZonesEvents.Show = _show_of(kind)
-		show.place = places[0]
+		show.home = places[0]
 		show.side = "a sud-ovest"
 		show.rivals = Vector2i(0, 1)
 		show.fielded = Vector2i(450, 380)
@@ -486,7 +484,8 @@ func _group_texts() -> void:
 		_measure(_center.sizes(message), place.display_name, small)
 		_measure(HudNotices.sizes(HudMessage.say("%s è ricaduta!" % place.display_name, "1000 nemici, e il Colosso dentro. Il suo premio resta tuo")), place.display_name, small)
 		_measure(HudNotices.sizes(HudMessage.say("%s ha un altro guardiano" % place.display_name, "Il tempo è scaduto")), place.display_name, small)
-	_measure(HudNotices.sizes(HudMessage.say("4 eserciti in allarme", "+150 nemici ognuno: %s" % ", ".join(places.slice(0, 4)))), "quattro allarmi", small)
+	var four: Array = places.slice(0, 4).map(func(place: StrongholdData) -> String: return place.display_name)
+	_measure(HudNotices.sizes(HudMessage.say("4 eserciti in allarme", "+150 nemici ognuno: %s" % ", ".join(four))), "quattro allarmi", small)
 	_check(small.is_empty(), "gli otto luoghi si leggono", small)
 	small.clear()
 	for file: String in DirAccess.get_files_at(EVENTS_DIR):
@@ -631,12 +630,12 @@ func _fill(cards: int) -> void:
 	event.label = "su 300"
 	event.share = 0.6
 	event.line = "Colpisci chi resta: i due eserciti sono allo stremo, 45 secondi"
-	event.more.append("Premio: Gli eserciti rimasti si dimezzano, e i guardiani restano feriti")
+	event.more.append("Premio: gli eserciti rimasti si dimezzano, e i guardiani restano feriti")
 	_tell(HudMessage.Zone.CENTER, &"t_all", event)
 	for n: int in 2:
 		var note: HudMessage = _counted("Quercia folgorata %d" % n, 41.0)
 		note.line = "Raggiungi il campo a sud-ovest"
-		note.more = ["Premio: Gli eserciti rimasti si dimezzano, tutti quanti", "Se lo lasci: il prossimo guardiano avrà un compagno"]
+		note.more = ["Premio: gli eserciti rimasti si dimezzano, tutti quanti", "Se lo lasci: il prossimo guardiano avrà un compagno"]
 		_tell(HudMessage.Zone.NOTICE, StringName("t_%d" % n), note)
 	var use: HudMessage = HudMessage.say("Vai tu, Scintillo! (15 secondi fuori dal campo)", "Cunicolo stretto: due livelli a chi ci va")
 	use.key = "E"
@@ -675,7 +674,7 @@ func _show_of(kind: int) -> ZonesEvents.Show:
 	show.goal = 300
 	show.size = 300
 	show.reward = show.event.reward
-	show.place = _war.config.strongholds[0].display_name
+	show.home = _war.config.strongholds[0]
 	return show
 
 

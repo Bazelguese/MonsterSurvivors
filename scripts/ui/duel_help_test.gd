@@ -660,12 +660,21 @@ func _press_at_end(on_time: bool) -> void:
 
 # La camera è alle spalle di who, col boss davanti.
 func _behind(who: int) -> bool:
-	return _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.defense_shot, who).eye())
+	return _around(_stage.shot_on(_stage.config.defense_shot, who))
 
 
 # La camera è di fianco: dentro ci sono chi era nel mirino (who), chi aiuta e il boss.
 func _beside(who: int) -> bool:
-	return _stage.camera().aim().origin() == _stage.config.blow_shot and _stage.camera().aim().eye().is_equal_approx(_stage.blow_on(who).eye())
+	return _stage.camera().aim().origin() == _stage.config.blow_shot and _around(_stage.blow_on(who))
+
+
+# La camera è lì, o (quella sempre in movimento, coi colpi in arrivo) gli gira attorno.
+func _around(plain: DuelShot) -> bool:
+	var view: DuelShot = _stage.camera().aim()
+	var flow: DuelFlow = _stage.numbers().flow
+	if flow == null:
+		return view.eye().is_equal_approx(plain.eye())
+	return view.origin() == plain.origin() and absf(view.turn - plain.turn) <= flow.blow_turn + 0.01 and view.look_at.distance_to(plain.look_at) <= flow.blow_up + 0.01
 
 
 func _check_whole() -> void:

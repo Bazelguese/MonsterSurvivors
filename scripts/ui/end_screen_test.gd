@@ -17,7 +17,7 @@ const ROSTER: RosterData = preload("res://data/config/roster.tres")
 const ART: ZonesMapArt = preload("res://data/zones_spike/map_art.tres")
 const PLACES: PackedStringArray = ["stones", "oak", "springs", "tower", "ridge", "mill", "bog", "nest"]
 const VIEW: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
-const EXPECTED: Dictionary[String, int] = {"story": 19, "look": 13, "moor": 18, "arena": 8, "duel": 11}
+const EXPECTED: Dictionary[String, int] = {"story": 19, "look": 14, "moor": 18, "arena": 8, "duel": 11}
 
 var _screen: EndScreen
 var _checks: int = 0
@@ -26,6 +26,7 @@ var _shots: String = ""
 var _errors: ScriptErrors = ScriptErrors.new()
 var _again: int = 0
 var _change: int = 0
+var _title: int = 0
 
 
 func _ready() -> void:
@@ -175,7 +176,8 @@ func _test_look() -> void:
 	_check(_screen.looked() == 1, "S scende")
 	await _key(KEY_W)
 	await _key(KEY_W)
-	_check(_screen.looked() == 1, "W risale, e in giro")
+	_check(_screen.looked() == 2, "W risale, e in giro")
+	await _key(KEY_W)
 	await _key(KEY_ENTER)
 	await _key(KEY_ENTER)
 	_check(_change == 1 and _again == 0, "Invio fa quello che è acceso, una volta sola", "%d %d" % [_again, _change])
@@ -189,9 +191,12 @@ func _test_look() -> void:
 	_open(story)
 	await _frames(45)
 	await _mouse(Vector2(300.0, 300.0), true)
-	await _key(KEY_ESCAPE)
 	await _key(KEY_R)
-	_check(_again == 1 and _change == 2, "un clic altrove ed Esc non fanno niente; R riparte subito")
+	_check(_again == 1 and _change == 2, "un clic altrove non fa niente; R riparte subito")
+	_open(story)
+	await _frames(45)
+	await _key(KEY_ESCAPE)
+	_check(_title == 1 and _again == 1, "Esc: al titolo", str(_title))
 	_drop()
 
 
@@ -277,6 +282,8 @@ func _test_moor() -> void:
 	_check(_page_says(end, "%s è con te per sempre." % ROSTER.monsters[5].name_at(0)), "compreso chi resta, anche se in squadra non c'è")
 	await _shoot("partita_persa")
 	var paused: PauseMenu = game.get_node("PauseMenu")
+	# Esc porta al titolo (test_start_scene): qui la scena deve restare.
+	(game.get_node("SquadSelect") as SquadSelect).title_scene = ""
 	await _key(KEY_ESCAPE)
 	await _key(KEY_M)
 	await _frames(20)
@@ -521,6 +528,7 @@ func _open(story: RunStory) -> void:
 	_screen = SCREEN.instantiate()
 	_screen.again_wanted.connect(func() -> void: _again += 1)
 	_screen.change_wanted.connect(func() -> void: _change += 1)
+	_screen.title_wanted.connect(func() -> void: _title += 1)
 	add_child(_screen)
 	_screen.on_story_told(story)
 

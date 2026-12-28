@@ -11,7 +11,7 @@ const FIGURE: Shader = preload("res://shaders/dusk_figure.gdshader")
 ## Il filo di luce, in parti dell'immagine: più lontano dal sole, più di lato.
 const RIM: Vector2 = Vector2(0.016, 0.022)
 ## Dove finisce la figura del domatore nella sua immagine, in parti dell'altezza.
-const TAMER_FEET: float = 0.955
+const TAMER_FEET: float = TamerView.FEET
 
 
 ## Una figura: dove sta e dove va.

@@ -504,6 +504,8 @@ func _commands() -> void:
 		rows.append(["ESC", "indietro", &"back", 0])
 	elif not _state.single and not _state.team.is_empty():
 		rows.append(["ESC", "lascia l'ultimo", &"back", 0])
+	elif _state.has_title:
+		rows.append(["ESC", "torna al titolo", &"back", 0])
 	if not _state.trials.is_empty():
 		rows.append(["P", "chiudi le prove" if _state.trials_open else "le prove", &"trials", 0])
 	_line(rows, Vector2(config.left, BOTTOM))
