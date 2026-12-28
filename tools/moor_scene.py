@@ -910,6 +910,8 @@ strongholds_changed ZonesStory StoryKeeper on_strongholds_changed
 entrance_wanted ZonesGiant ZonesEntrance on_entrance_wanted
 rise_wanted ZonesGiant ZonesEntrance on_rise_wanted
 solids_built Moor ZonesEntrance on_solids_built
+solids_built Moor EvolutionScene on_solids_built
+grass_parted EvolutionScene Moor on_grass_parted
 position_changed Tamer ZonesEntrance on_tamer_position_changed
 ended ZonesEntrance ZonesGiant on_entrance_ended
 staged_changed ZonesEntrance TimeSystem on_staged_changed
