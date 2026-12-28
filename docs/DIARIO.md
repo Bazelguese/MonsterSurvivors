@@ -6594,7 +6594,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-28 — "Chi ti segue?": un habitat per tipo (bozze, da approvare)
 
 Davide, visto il filmato della conca: "vorrei che fosse la telecamera ad andare dal mostro mentre è nel suo habitat a farsi i fatti suoi, un po' alla persona, le mosse anche dovrebbero seguire una logica simile", e "un habitat per tipo ovviamente, non a testa". Bozze fotografate nel motore in `docs/bozze/interfaccia/25_luoghi/` (6-9, sorgenti in `sorgenti/habitat/`): otto angoli della conca, uno per elemento (è la sua scelta per il rifugio, "un angolo per ogni ambiente"); la telecamera vola dall'uno all'altro senza stacchi; nelle mosse resta lì, gira attorno al mostro e lui prova quella che si guarda.
-Resta aperto: il suo sì; poi angoli nel forno della conca, un gesto di vita per creatura, regia e prove. La versione di adesso (le creature che arrivano) resta nel ramo finché non decide.
+**Giudizio di Davide, 2026-12-28: "Non mi fanno impazzire, costruiscili e contestualizzali meglio, si devono poter muovere nell'habitat, deve anche sembrare che ci vivano quindi una pozza non basta".**
+
+Allora ogni habitat è un posto suo, scolpito intero (forno nuovo `tools/habitat_model.py`: griglia da scolpire, pochi triangoli, ombre nelle pieghe; una ricetta per elemento), con dove si dorme, dove si mangia, cosa si fa, e i segni di chi ci passa ogni giorno. Fatti i primi due, da giudicare in movimento prima degli altri sei: **Terra** (`habitat_earth.py`: sala scavata con gallerie, geode, nido di paglia, dispensa coi tuberi, muro che si sta scavando, sassi belli messi in fila, impronte) e **Acqua** (`habitat_water.py`: grotta allagata col tetto crollato, cascata, tronco cavo col letto di muschio, pietre consumate, gusci vuoti dove si mangia). Shader `habitat` e `habitat_water`. Filmati con `sorgenti/habitat_vivi/film.gd`. **Non sono ancora nel gioco.**
+Resta aperto: il suo giudizio sui due; poi gli altri sei, un gesto di vita per creatura, la schermata e le prove. La versione di adesso (le creature che arrivano) resta nel ramo finché non decide.
 
 ## 2026-12-28 — Bozze: le schermate dentro i luoghi veri
 
