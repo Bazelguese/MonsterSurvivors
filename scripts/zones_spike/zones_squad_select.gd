@@ -8,6 +8,8 @@ extends SquadSelect
 signal questions_wanted
 ## Comando di prova "rifai le domande", già confermato: la collezione si svuota.
 signal start_over_wanted
+## Subito prima del primo mostro: chi parte e com'è vestito (la classe a tutti gli altri si dice a squadra fatta).
+signal leader_told(look: TamerLook, tamer_class: ClassData)
 signal first_chosen(monster: MonsterData, passive: PassiveData, moves: Array[TechniqueData], places: int)
 
 ## Spento: si sceglie tutta la squadra, come nella partita normale (le prove che parlano
@@ -242,6 +244,7 @@ func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 	# La classe si dice a tutti solo quando la squadra è fatta: fin lì si può tornare indietro.
 	_picked_class = picked_class
 	var first: int = picked[0]
+	leader_told.emit(_look, roster.classes[picked_class])
 	first_chosen.emit(roster.monsters[first], _picked_passive(first), moves_for(first), roster.field_size(picked_class))
 
 

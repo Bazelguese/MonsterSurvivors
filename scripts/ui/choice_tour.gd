@@ -238,7 +238,7 @@ func _see_offers() -> void:
 		await _key(key)
 		await _wait(0.1)
 	for turn: int in 3:
-		if not await _until(func() -> bool: return screen.page() == ZonesOfferScreen.Page.OFFERS):
+		if not await _until(func() -> bool: return screen.page() == ZonesOfferScreen.Page.OFFERS and screen.is_ready_to_pick()):
 			break
 		await _wait(_calm * 1.4)
 		for k: int in 2:
@@ -248,6 +248,7 @@ func _see_offers() -> void:
 		await _shoot("offerte_%d" % turn)
 		if turn == 0:
 			await _key(KEY_4)
+			await _until(screen.is_ready_to_pick)
 			await _wait(_calm)
 		await _key(KEY_ENTER)
 		await _wait(_calm * 1.2)

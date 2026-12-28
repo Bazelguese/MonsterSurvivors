@@ -6605,3 +6605,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - `DESIGN.md` corretto come detto a Davide: cupo può essere il luogo, non i pezzi.
 - Prove passate: guardaroba (47), hub, prima schermata, titolo, domatore in partita e nel duello, domande, shader, passaggi fra le scene.
 - Aperto: il suo giudizio e gli fps sul suo PC; poi "Chi ti segue?" nella conca, le scelte in partita, la tana.
+
+## 2026-12-28 — "Chi ti segue?" nella conca di notte
+
+- Davide sul guardaroba nella sartoria: "Va bene, fai la conca".
+- Fatto: la scelta dei compagni non è più lo schermo in tre fette. È la conca della cabina di notte, in una ripresa sola: la telecamera arriva dal lago, il domatore è di spalle con la lanterna, le tre creature escono dal buio con gli occhi accesi. Quella guardata fa un balzo nella luce e la telecamera le va incontro; presa, le altre se ne vanno, lui si china e le tende la mano mentre si scelgono le mosse. Chi è già in squadra gli sta accanto, posto dopo posto.
+- Informazioni: le stesse di prima, nelle due bande nere; i posti della squadra sono passati in alto.
+- Scelte di Claude, da confermare: il gesto della mano (movimento nuovo, `tools/tamer_meadow.py`); la squadra che si vede crescere; vento e cascata piano in sottofondo; mentre la telecamera arriva il primo tasto fa comparire le scritte e non sceglie.
+- Base comune col guardaroba: `HubFilm`.
+- Verificato: scelte della brughiera (offerte 22), squadra offerta con le tre classi (32 con la prima), giro nella partita vera (8), guardaroba 47, titolo e passaggi fra le scene, shader pronti. Costruire la conca costa 26 millesimi di secondo senza contare la scheda grafica.
+- Aperto: il suo giudizio e gli fps sul suo PC; poi le scelte in partita nel luogo dove si gioca, e la conferma della tana con la luna vera.

@@ -1,5 +1,5 @@
 class_name WardrobeStage
-extends TextureRect
+extends HubFilm
 ## Dove ci si veste: la sartoria nella via delle botteghe, dietro la porta della cabina (HubYard), col domatore
 ## davanti (chiesto da Davide il 2026-12-28: "un taglio molto più cinematografico"). Una ripresa sola: la
 ## telecamera arriva dal fondo della via e poi gira attorno a lui, un'inquadratura per lama (WardrobeShot). Un
@@ -7,25 +7,10 @@ extends TextureRect
 ## finché non ci sono è buio. Non decide niente: cosa indossa e quale lama glielo dice WardrobeScreen. Tempo reale.
 
 const CONFIG: WardrobeStageConfig = preload("res://data/config/wardrobe_stage.tres")
-const HUB: HubConfig = preload("res://data/config/hub.tres")
-const FILTER: PackedScene = preload("res://scenes/hd2d_filter.tscn")
-const FILTER_LOOK: Hd2dConfig = preload("res://data/config/hub_hd2d.tres")
-const MODEL: PackedScene = preload("res://scenes/tamer_model.tscn")
-const PICTURE: Shader = preload("res://shaders/wardrobe_scene.gdshader")
-const FRAME: Vector2 = Vector2(1920.0, 1080.0)
-const FAR_AWAY: float = 260.0
-const NEAR: float = 0.06
 ## Oltre questi gradi di spalle non prova più a guardare chi lo guarda.
 const LOOKS_WITHIN: float = 70.0
-const LONGEST_STEP: float = 0.05
 
-var _world: SubViewport = SubViewport.new()
-var _mirror: HubMirror = HubMirror.new()
-var _camera: Camera3D = Camera3D.new()
-var _path: LakeCamera = LakeCamera.new()
-var _tamer: TamerModel
 var _yard: HubYard
-var _picture: ShaderMaterial = ShaderMaterial.new()
 var _is_asked: bool = false
 var _was_seen: bool = false
 var _row: int = 0
@@ -43,42 +28,10 @@ var _worn: TamerLook
 var _class: ClassData
 
 
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_picture.shader = PICTURE
-	_picture.set_shader_parameter(&"shade", CONFIG.shade)
-	material = _picture
-
-
 func _ready() -> void:
-	_world.own_world_3d = true
-	_world.msaa_3d = Viewport.MSAA_4X
-	_world.positional_shadow_atlas_size = 4096
-	_world.size = Vector2i(FRAME)
-	add_child(_world)
-	_tamer = MODEL.instantiate() as TamerModel
-	_world.add_child(_tamer)
-	_tamer.position = _place()
-	_tamer.shade(&"ground_height", 0.03)
-	_tamer.set_feet_light(Color.TRANSPARENT, 0.0, 0.0)
-	_camera.far = FAR_AWAY
-	_camera.near = NEAR
-	_world.add_child(_camera)
-	_camera.current = true
-	_world.add_child(_mirror)
-	_mirror.setup(_world.find_world_3d(), FAR_AWAY)
-	var filter: Hd2dFilter = FILTER.instantiate() as Hd2dFilter
-	filter.config = FILTER_LOOK
-	_world.add_child(filter)
-	texture = _world.get_texture()
+	super()
+	_picture.set_shader_parameter(&"shade", CONFIG.shade)
 	_path.cut_to(CONFIG.arrival)
-	_set_running(false)
-
-
-func _exit_tree() -> void:
-	_set_running(false)
 
 
 ## Comincia a leggere la via in sottofondo: da chiamare appena il guardaroba è a un passo.
@@ -108,10 +61,6 @@ func open(row: int) -> void:
 	_set_running(true)
 
 
-func stop() -> void:
-	_set_running(false)
-
-
 ## La partita comincia: la via non serve più, e la memoria torna libera.
 func forget() -> void:
 	stop()
@@ -125,10 +74,6 @@ func forget() -> void:
 		for file: String in HubYard.files(HubYard.STREET):
 			ResourceLoader.load_threaded_get(file)
 	_is_asked = false
-
-
-func is_running() -> bool:
-	return is_processing()
 
 
 ## La via è pronta e si vede.
@@ -163,8 +108,7 @@ func dress(look: TamerLook, tamer_class: ClassData, tones: EnamelTones) -> void:
 	# Vestito di nuovo comincia da fermo: la posa va richiesta.
 	_tamer.act(&"", 0.0)
 	_tamer.act(CONFIG.shots[_row].pose, 0.0)
-	for pair: Array in [[&"tone_dark", CONFIG.tones.dark], [&"tone_middle", CONFIG.tones.middle], [&"tone_light", CONFIG.tones.light], [&"rim_color", rim], [&"rim_strength", CONFIG.tones.rim_strength], [&"light_from", CONFIG.light_from]]:
-		_tamer.paint(pair[0], pair[1])
+	_light_tamer(CONFIG.tones, rim, CONFIG.light_from)
 	var pieces: Array[TamerPieceData] = look.pieces(tamer_class, _tamer.wardrobe)
 	var head: float = TamerView.top_of(pieces, [TamerPieceData.Slot.HEAD])
 	var back: float = TamerView.top_of(pieces, [TamerPieceData.Slot.DRESS])
@@ -185,7 +129,6 @@ func _process(delta: float) -> void:
 			return
 		_raise()
 		return
-	# Il primo fotogramma prepara i disegni e può durare: il viaggio non deve saltarne un pezzo.
 	delta = minf(delta, LONGEST_STEP)
 	_was_seen = true
 	_light = minf(_light + delta / CONFIG.fade_seconds, 1.0)
@@ -202,14 +145,6 @@ func _process(delta: float) -> void:
 
 # --- Per le prove -------------------------------------------------------------------------------
 
-func model() -> TamerModel:
-	return _tamer
-
-
-func camera() -> Camera3D:
-	return _camera
-
-
 func yard() -> HubYard:
 	return _yard
 
@@ -219,17 +154,8 @@ func spun() -> float:
 	return _spin
 
 
-func is_going() -> bool:
-	return _path.is_going()
-
-
 func worn() -> TamerLook:
 	return _worn
-
-
-## Dove finisce sullo schermo un punto contato dai suoi piedi.
-func seen(point: Vector3) -> Vector2:
-	return _camera.unproject_position(_place() + point) * FRAME / Vector2(_world.size)
 
 
 # --- Dentro -------------------------------------------------------------------------------------
@@ -283,24 +209,6 @@ func _aim() -> void:
 	_camera.position = _place() + _path.eye() + look.z * _hat + Vector3.UP * _hat * CONFIG.hat_lift
 
 
-static func _way(degrees: float) -> Vector2:
-	return Vector2.from_angle(PI * 0.5 - deg_to_rad(degrees))
-
-
 func _hat_wanted() -> float:
 	var shot: WardrobeShot = CONFIG.shots[_row]
 	return (_hat_goal.y if shot.only_head else _hat_goal.x) * shot.hat_room
-
-
-func _sharp_size() -> Vector2i:
-	var window: Vector2 = Vector2(get_window().size)
-	return Vector2i(FRAME * clampf(minf(window.x / FRAME.x, window.y / FRAME.y), 0.5, 1.0))
-
-
-func _set_running(on: bool) -> void:
-	set_process(on)
-	_world.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	for one: SubViewport in [_world, _mirror]:
-		one.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	if is_inside_tree():
-		get_viewport().disable_3d = on

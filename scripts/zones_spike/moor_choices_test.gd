@@ -217,6 +217,7 @@ func _check_offers() -> void:
 	for file: String in LINES:
 		notes[(load("res://data/monsters/%s.tres" % file) as MonsterData).primary_type] = "Rompe la Palude di miasmi: 2 sulla mappa"
 	_offers.on_keys_changed(notes)
+	var piled: PackedStringArray = PackedStringArray()
 	for places: int in range(2, 5):
 		var wrong: PackedStringArray = PackedStringArray()
 		for from: int in LINES.size():
@@ -233,6 +234,7 @@ func _check_offers() -> void:
 					for move: TechniqueData in three[k].start_move_choices() + three[k].signature_moves_at(0):
 						told.append(move.display_name)
 					wrong.append_array(_missing(_offers.board(), told))
+					piled.append_array(_piled(_offers.board().tags(), k))
 				for k: int in 3:
 					_offers.on_moves_asked(three[k], passives[k], _squad(from + 3, places - 1), places)
 					wrong.append_array(_wrong(_offers, _offers.board().texts))
@@ -241,17 +243,19 @@ func _check_offers() -> void:
 						_offers.look_at_choice(j)
 						wrong.append_array(_missing(_offers.board(), [choices[j].display_name, TechniqueInfo.duel_line(choices[j]), TechniqueInfo.character_line(choices[j]), passives[k].full_text()]))
 		_check(wrong.is_empty(), "le offerte e le loro mosse, con %d posti" % places, wrong)
+	_check(piled.is_empty(), "le targhe non si toccano, e ogni creatura sta sotto la sua parte di schermo", piled)
+	await _check_basin()
 	var three: Array[MonsterData] = _squad(1, 3)
 	var passives: Array[PassiveData] = []
 	for line: MonsterData in three:
 		passives.append(line.passives[0])
 	_offers._shut()
 	_offers.on_offered(three, passives, _squad(0, 1), 4, true, true)
-	await _photo("offerte_1")
+	await _photo("offerte_1", 300)
 	await _settle()
 	await _key(KEY_D)
 	await _key(KEY_D)
-	await _photo("offerte_3")
+	await _photo("offerte_3", 120)
 	await _click(_offers.board().rect_of(1, true).get_center())
 	_check(_got == [["offerta", 1]], "clic sulla fetta di mezzo: presa lei", [str(_got)])
 	await _click(_offers.shown_keys()[1].get_global_rect().get_center())
@@ -266,7 +270,7 @@ func _check_offers() -> void:
 	_got.clear()
 	_offers.on_offered(three, passives, _squad(0, 1), 4, false, true)
 	_offers.on_moves_asked(three[1], passives[1], _squad(0, 1), 4)
-	await _photo("offerte_mosse")
+	await _photo("offerte_mosse", 200)
 	await _settle()
 	var choices: Array[TechniqueData] = three[1].start_move_choices()
 	_check(_offers.board().seats().filter(func(seat: ZonesOfferBoard.Seat) -> bool: return seat.picture != null).size() == 2 and _offers.slabs().size() == choices.size(), "la creatura presa è già al suo posto; una lastra per mossa")
@@ -280,6 +284,68 @@ func _check_offers() -> void:
 	var want: Array[TechniqueData] = [choices[1], choices[2]]
 	_check(_got.back() == ["mosse", want] and _offers.page() == ZonesOfferScreen.Page.CLOSED, "clic sulla terza e Invio: entra con %s e %s" % [want[0].display_name, want[1].display_name], [str(_got)])
 	_got.clear()
+
+
+# Le targhe una addosso all'altra o fuori, e le creature che escono dal posto dove le cerca il mouse.
+func _piled(tags: Array[Rect2], watched: int) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for k: int in tags.size():
+		if tags[k].position.x < 14.0 or tags[k].end.x > VIEW.x - 14.0 or k > 0 and tags[k].position.x < tags[k - 1].end.x + 8.0:
+			out.append("targa %d: %s" % [k + 1, tags[k]])
+		var across: float = OfferStage.rest_across(k, watched)
+		if not Rect2(ZonesOfferBoard.BORDERS[k] + 90.0, 0.0, ZonesOfferBoard.BORDERS[k + 1] - ZonesOfferBoard.BORDERS[k] - 180.0, 1.0).has_point(Vector2(across, 0.5)):
+			out.append("la %d sta a %d guardando la %d" % [k + 1, across, watched + 1])
+	return out
+
+
+# La conca: arrivano, chi si guarda viene in luce, presa una le altre se ne vanno, lui si china, lei entra in
+# squadra; la telecamera non fa mai uno scatto; e chiusa la schermata non resta niente.
+func _check_basin() -> void:
+	_offers._shut()
+	await _frames(60)
+	_check(_offers.stage() == null and not get_viewport().disable_3d, "chiusa la schermata la conca si butta, e il gioco dietro si disegna")
+	var three: Array[MonsterData] = _squad(1, 3)
+	var passives: Array[PassiveData] = [three[0].passives[0], three[1].passives[0], three[2].passives[0]]
+	var first: Array[MonsterData] = _squad(0, 1)
+	_offers.on_offered(three, passives, first, 4, true, true)
+	var stage: OfferStage = _offers.stage()
+	_check(stage != null and stage.guests().size() == 4 and stage.guest_of(first[0]).going() == MeadowGuest.Going.STAYS, "la conca c'è: tre in arrivo, e il primo già accanto a lui")
+	_check(not _offers.board().is_out() and _offers.shown_keys().is_empty(), "prima si guarda: niente scritte")
+	await _key(KEY_ENTER)
+	_check(_got.is_empty() and _offers.board().is_out(), "il primo tasto fa solo comparire le scritte", [str(_got)])
+	var watch: Array[float] = [0.0, 0.0]
+	await _ride(stage, 330, watch)
+	_check(three.all(func(one: MonsterData) -> bool: return stage.guest_of(one).going() == MeadowGuest.Going.STAYS and stage.guest_of(one).body != null), "arrivate tutte e tre, con le ossa")
+	_check(stage.guest_of(three[0]).light() > 0.9 and stage.guest_of(three[1]).light() < 0.1, "in luce solo quella che si guarda")
+	await _key(KEY_D)
+	await _key(KEY_D)
+	await _ride(stage, 120, watch)
+	var seen: PackedFloat32Array = stage.across_all()
+	_check(stage.guest_of(three[2]).light() > 0.9 and absf(seen[2] - OfferStage.rest_across(2, 2)) < 40.0, "D due volte: la terza viene avanti, e sta dove dice la sua targa", [str(seen)])
+	_offers.on_moves_asked(three[2], passives[2], first.duplicate(), 4)
+	await _ride(stage, 260, watch)
+	_check(stage.guests().size() == 2 and stage.model().current_movement() == OfferStage.CROUCH, "presa: le altre due sono tornate nel buio, lui è chinato con la mano tesa", [str(stage.guests().size()), str(stage.model().current_movement())])
+	var on_left: PackedFloat32Array = [stage.seen(Vector3.UP).x, stage.camera().unproject_position(stage.guest_of(three[2]).middle()).x * VIEW.x / stage.camera().get_viewport().get_visible_rect().size.x]
+	_check(on_left[0] > 60.0 and on_left[0] < on_left[1] and on_left[1] < 660.0, "lui e lei stanno a sinistra delle mosse", [str(on_left)])
+	var next: Array[MonsterData] = _squad(4, 3)
+	_offers.on_offered(next, [next[0].passives[0], next[1].passives[0], next[2].passives[0]], [first[0], three[2]], 4, false, false)
+	await _ride(stage, 330, watch)
+	var spot: Vector2 = OfferStage.CONFIG.team[1]
+	var feet: Vector3 = stage.guest_of(three[2]).feet
+	_check(stage == _offers.stage() and stage.guests().size() == 5 and Vector2(feet.x, feet.z).distance_to(spot) < 0.05, "è in squadra accanto a lui, e ne sono arrivate altre tre")
+	_check(watch[0] < 0.5 and watch[1] < 4.0, "la telecamera non fa mai uno scatto (al più %.2f unità e %.1f gradi a fotogramma)" % watch)
+	_got.clear()
+
+
+# Lascia andare la scena per tanti fotogrammi e segna quanto la telecamera si è mossa al più da uno all'altro.
+func _ride(stage: OfferStage, frames: int, most: Array[float]) -> void:
+	var camera: Camera3D = stage.camera()
+	for k: int in frames:
+		var old: Transform3D = camera.global_transform
+		await get_tree().process_frame
+		if k > 1:
+			most[0] = maxf(most[0], old.origin.distance_to(camera.global_position))
+			most[1] = maxf(most[1], rad_to_deg(old.basis.z.angle_to(camera.global_basis.z)))
 
 
 # --- La tana ------------------------------------------------------------------------------------
@@ -444,10 +510,10 @@ func _missing(board: EnamelBoard, wanted: Array) -> PackedStringArray:
 	return out
 
 
-func _photo(called: String) -> void:
+func _photo(called: String, frames: int = 40) -> void:
 	if _shots.is_empty():
 		return
-	await _frames(40)
+	await _frames(frames)
 	RenderingServer.render_loop_enabled = true
 	await _frames(2)
 	await RenderingServer.frame_post_draw

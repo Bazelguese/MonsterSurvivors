@@ -1,10 +1,11 @@
 class_name ZonesOfferScreen
 extends CanvasLayer
 ## Chi ti segue nella brughiera: tre creature, se ne prende una; poi le sue mosse d'inizio, come nel patto.
-## Nella veste smalto dal passo S6: lo schermo è tagliato in tre fette, una per creatura (ZonesOfferBoard);
-## presa una, la sua fetta resta a sinistra e a destra ci sono le mosse, una lastra ciascuna. In fondo i posti
-## della squadra. Si guarda col mouse, A/D, W/S o le frecce; clic, numero o Invio prende (nelle mosse Invio
-## conferma). Le regole stanno in ZonesOffers.
+## Dal 2026-12-28 è una scena vera nella conca della cabina, di notte (OfferStage; scelto da Davide: "un taglio molto
+## più cinematografico"), con le scritte sopra (ZonesOfferBoard) e le mosse a destra, una lastra ciascuna. La scena
+## nasce quando serve e si butta appena si gioca. Si guarda col mouse, A/D, W/S o le frecce; clic, numero o Invio
+## prende (nelle mosse Invio conferma). Mentre la telecamera arriva il primo tasto fa solo comparire le scritte. Le
+## regole stanno in ZonesOffers.
 
 signal offer_picked(index: int)
 signal reroll_asked
@@ -12,18 +13,23 @@ signal moves_picked(moves: Array[TechniqueData])
 signal back_asked
 signal choice_changed(added: bool)
 signal choice_refused
+## Il vento e la cascata, da tenere a un livello (SoundSystem.hold).
+signal level_wanted(sound: SoundData, level: float)
 
 enum Page { CLOSED, OFFERS, MOVES }
 
-const MOVES_AT: Vector2 = Vector2(752.0, 158.0)
+const MOVES_AT: Vector2 = Vector2(752.0, 116.0)
 const MOVE_WIDE: float = 1090.0
 const MOVE_TALL: float = 80.0
 const MOVE_GAP: float = 20.0
 const STAGGER: float = 0.05
 const ACCEPT_DELAY: float = 0.3
 ## I comandi, in fondo a destra: dove finisce l'ultimo, e lo spazio fra uno e l'altro.
-const KEYS_AT: Vector2 = Vector2(1880.0, 978.0)
+const KEYS_AT: Vector2 = Vector2(1880.0, 986.0)
 const KEYS_GAP: float = 14.0
+## Chiusa da tanto, la scena si butta (fra un posto e l'altro della squadra si chiude e si riapre subito).
+const LET_GO_SECONDS: float = 0.4
+const SOUND_SECONDS: float = 1.2
 
 @export var chart: TypeChart
 @export var squad_config: SquadConfig
@@ -41,6 +47,11 @@ var _count: int = 0
 var _can_reroll: bool = false
 var _can_leave: bool = false
 
+var _stage: OfferStage
+var _closed_for: float = 0.0
+var _loud: float = 0.0
+var _look: TamerLook = TamerLook.new()
+var _class: ClassData
 var _screen: Control
 var _board: ZonesOfferBoard
 var _list: ChoiceList
@@ -56,6 +67,8 @@ func _ready() -> void:
 	add_child(_screen)
 	_board = ZonesOfferBoard.new()
 	_board.picked.connect(_pick)
+	_board.pointed.connect(_look_at_offer)
+	_board.came_out.connect(func(_on: bool) -> void: _show_parts())
 	_screen.add_child(_board)
 	_list = ChoiceList.new()
 	_list.across = true
@@ -77,8 +90,29 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _page != Page.CLOSED:
+	var is_open: bool = _page != Page.CLOSED
+	_loud = move_toward(_loud, 1.0 if is_open else 0.0, delta / SOUND_SECONDS)
+	if _stage == null and _loud <= 0.0:
+		return
+	level_wanted.emit(OfferStage.CONFIG.wind, OfferStage.CONFIG.wind_level * _loud)
+	level_wanted.emit(OfferStage.CONFIG.fall, OfferStage.CONFIG.fall_level * _loud)
+	if is_open:
 		_open_seconds += delta
+		_closed_for = 0.0
+		if _page == Page.OFFERS:
+			_board.follow(_stage.across_all())
+		return
+	_closed_for += delta
+	if _stage != null and _closed_for > LET_GO_SECONDS:
+		_let_go()
+
+
+## Da ZonesSquadSelect, prima del primo mostro: chi è, e com'è vestito.
+func on_leader_told(look: TamerLook, tamer_class: ClassData) -> void:
+	_look = look.copy()
+	_class = tamer_class
+	if _stage != null:
+		_stage.dress(_look, _class)
 
 
 func _input(event: InputEvent) -> void:
@@ -86,6 +120,9 @@ func _input(event: InputEvent) -> void:
 		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
+	if event.is_pressed() and not event.is_echo() and not _board.is_out():
+		_board.hurry()
+		return
 	if event.is_action_pressed(&"pact_back"):
 		_leave()
 	elif _page == Page.OFFERS:
@@ -121,8 +158,11 @@ func on_offered(monsters: Array[MonsterData], passives: Array[PassiveData], team
 		all.append(_entry(monsters[k], passives[k]))
 	_back.setup("Esc", "Cambia il primo")
 	_reroll.setup("4", "Cambia tutte e tre" if can_reroll else "Già cambiate", can_reroll)
+	_call_stage()
+	_stage.offer(monsters, team)
 	_board.show_offers(all, _seats(team, places), "Chi ti segue?", "Posto %d di %d" % [team.size() + 1, places], opening)
 	_place_keys()
+	_board.wait_for(_stage.words_after())
 
 
 ## Da ZonesDraw: cosa rompe ogni elemento, e quanti ostacoli così ci saranno sulla mappa.
@@ -161,11 +201,19 @@ func on_moves_asked(monster: MonsterData, passive: PassiveData, team: Array[Mons
 	var signatures: PackedStringArray = _signatures(monster)
 	if not signatures.is_empty():
 		one.left.append(["Firma, già sua: %s" % ", ".join(signatures), colors.bright])
+	_call_stage()
+	_stage.take(monster, team)
 	team.append(monster)
 	_back.setup("Esc", "Indietro")
 	_board.show_taken(one, _seats(team, places), "Le mosse di %s" % monster.name_at(0), "Scegline %d" % _count)
 	_refresh(all)
 	_list.fill(all, MOVES_AT, 0, STAGGER)
+	_board.hurry()
+
+
+func _look_at_offer(index: int) -> void:
+	if _page == Page.OFFERS and _stage != null:
+		_stage.look_at_offer(index)
 
 
 # La mossa guardata: cosa fa, carattere e duello, in basso.
@@ -187,6 +235,11 @@ func monsters() -> Array[MonsterData]:
 
 func board() -> ZonesOfferBoard:
 	return _board
+
+
+## La conca dietro (null = non c'è, si sta giocando).
+func stage() -> OfferStage:
+	return _stage
 
 
 func slabs() -> Array[ChoiceSlab]:
@@ -224,7 +277,7 @@ func picked_moves() -> Array[TechniqueData]:
 
 
 func is_ready_to_pick() -> bool:
-	return _page != Page.CLOSED and _open_seconds >= ACCEPT_DELAY
+	return _page != Page.CLOSED and _open_seconds >= ACCEPT_DELAY and _board.is_out()
 
 
 # --- Dentro ---------------------------------------------------------------------------
@@ -233,11 +286,36 @@ func _open(page_now: Page) -> void:
 	_page = page_now
 	_open_seconds = 0.0
 	_list.clear()
-	_list.visible = page_now == Page.MOVES
-	_back.visible = page_now == Page.MOVES or _can_leave
-	_reroll.visible = page_now == Page.OFFERS
-	_go.visible = page_now == Page.MOVES
 	_screen.visible = true
+	_show_parts()
+
+
+# I comandi e le mosse ci sono quando ci sono le scritte.
+func _show_parts() -> void:
+	var is_out: bool = _board.is_out()
+	_list.visible = _page == Page.MOVES
+	_back.visible = is_out and (_page == Page.MOVES or _can_leave)
+	_reroll.visible = is_out and _page == Page.OFFERS
+	_go.visible = is_out and _page == Page.MOVES
+	_place_keys()
+
+
+# La conca, se non c'è già.
+func _call_stage() -> void:
+	_closed_for = 0.0
+	if _stage != null:
+		return
+	_stage = OfferStage.new()
+	_screen.add_child(_stage)
+	_screen.move_child(_stage, 0)
+	_stage.dress(_look, _class)
+
+
+# Si gioca (o si è tornati al primo mostro): la conca non serve più.
+func _let_go() -> void:
+	_stage.stop()
+	_stage.queue_free()
+	_stage = null
 
 
 func _shut() -> void:
@@ -278,7 +356,7 @@ func _entry(line: MonsterData, passive: PassiveData) -> ZonesOfferBoard.Entry:
 	var colors: EnamelConfig = Enamel.CONFIG
 	var one: ZonesOfferBoard.Entry = ZonesOfferBoard.Entry.new()
 	one.name = line.name_at(0)
-	one.about = "%s · %s" % [line.primary_type.display_name, SquadSelect.ZONE_NAMES[line.zone].to_lower()]
+	one.about = "%s, %s" % [line.primary_type.display_name, SquadSelect.ZONE_NAMES[line.zone].to_lower()]
 	one.picture = line.sprite_at(0)
 	one.tones = Enamel.element(line.primary_type)
 	if passive != null:
