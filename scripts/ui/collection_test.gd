@@ -177,10 +177,10 @@ func _screen_checks() -> void:
 		CollectionSandbox.lack("tartaruga_cyborg", order)
 		SquadSelect._ask_again = false
 		await _play(true)
-		var near: MonsterData = (_game.get_node("ZonesFirst") as ZonesFirst)._kind.monster
-		if near != order[6]:
-			wrong.append(near.name_at(0))
-	_check(wrong.is_empty(), "e la creatura vicina è quella che manca", ", ".join(wrong))
+		var near: Array = (_game.get_node("ZonesFirst") as ZonesFirst).tracks().map(func(one: ZonesFirst.Track) -> MonsterData: return one.kind.monster)
+		if not near.has(order[6]):
+			wrong.append(str(near.map(func(one: MonsterData) -> String: return one.name_at(0))))
+	_check(wrong.is_empty(), "e fra le tre vicine c'è quella che manca", ", ".join(wrong))
 	_write(_file, saved_now)
 	SquadSelect._ask_again = true
 	await _play(true)

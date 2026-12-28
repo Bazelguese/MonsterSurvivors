@@ -6198,3 +6198,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Come: `DuelCamera.travel` passa da più inquadrature in un movimento solo e riparte da dov'è con la velocità che ha; arrivata, continua a scivolare piano. Una mossa è un viaggio solo dal mostro che si carica al boss; tre modi di riprenderla, a rotazione (`ways`); colpo buono = mezzo secondo di rallentatore con la camera che gira attorno al boss; stacco solo quando la strada è lunga e non c'è nessuno da seguire, e sotto il taglio del CHIUDE!. Un viaggio che correrebbe troppo dura di più.
 - Misure sullo stesso giro (specialista, 3 mostri): velocità massima da 122 a 49 unità al secondo e da 421 a 146 gradi; tempo a più di 30 unità dal 5,4% all'1,9%; camera del tutto ferma dal 22% all'1%; il giro dura 38,7 secondi invece di 35,7. Il limite di 30 unità del progetto si supera ancora per qualche attimo (gli scossoni dei colpi, e la rincorsa delle mosse da vicino).
 - Aperto: il giudizio di Davide sui video. Con la camera nuova non sono ancora provati: tutte le 108 mosse, All-Out, ordini, momenti forti, trappole, attacco speciale, Il Padrone (passi K2-K4, che non partono senza il suo ok).
+
+## 2026-12-28 — Le tre tracce (Q2, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: appena si parte, dai piedi escono tre file di impronte, del colore dell'elemento e col disegno della loro linea. Se ne segue una; arrivando vicino (o colpendola) si è scelto, si legge chi è, e le altre due scappano. Da lì tutto come prima.
+- Delle tre almeno una manca alla collezione, almeno una aiuta contro una debolezza del primo mostro, nessuna resiste ai suoi colpi. Di chi non si ha si vedono solo sagoma, "???" ed elemento, anche nella barra in alto.
+- Misurato con la partita automatica, un primo mostro alla volta contro creature difficili per lui: a terra in 8-76 secondi (la più lunga Gocciolo contro Demonasso).
+- Corretto guardando le foto: una fila passava in mezzo a un gruppo di nemici; adesso le strade stanno al largo anche dalle attività.
+- La freccia ai piedi si vede solo dove il cartellino non c'è: insieme dicevano la stessa cosa.
+- Trovato dalla rilettura e corretto: perdendo con una creatura in campo partivano errori a ripetizione.
+- Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
+- Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
+- Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
