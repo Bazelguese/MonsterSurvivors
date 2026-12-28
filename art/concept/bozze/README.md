@@ -1,4 +1,4 @@
-# Bozze evolutive 40–46
+# Bozze evolutive 40–48
 
 [Documento di progettazione con le schede 40, 43A, 43B e 44](../../../docs/LINEE_EVOLUTIVE.md)
 
@@ -15,6 +15,9 @@ Immagini di riferimento. **Davide, 2026-12-28: vanno bene così come sono**, non
 | 45B · Fregata | ![Fregata, stadio 1](fregata_1.webp) | ![Fregata, stadio 2](fregata_2.webp) | ![Fregata, stadio 3](fregata_3.webp) |
 | 46A · Ragno palombaro | ![Ragno, stadio 1](ragno_1.webp) | ![Ragno, stadio 2](ragno_2.webp) | ![Ragno, stadio 3](ragno_3.webp) |
 | 46B · Megattera | ![Megattera, stadio 1](megattera_1.webp) | ![Megattera, stadio 2](megattera_2.webp) | ![Megattera, stadio 3](megattera_3.webp) |
+| 47A · Granchio scultore | ![47A · Granchio scultore, stadio 1](granchio_1.webp) | ![47A · Granchio scultore, stadio 2](granchio_2.webp) | ![47A · Granchio scultore, stadio 3](granchio_3.webp) |
+| 47C · Ratto canguro | ![47C · Ratto canguro, stadio 1](ratto_canguro_1.webp) | ![47C · Ratto canguro, stadio 2](ratto_canguro_2.webp) | ![47C · Ratto canguro, stadio 3](ratto_canguro_3.png) |
+| 48A · Serpente delle correnti | ![48A · Serpente delle correnti, stadio 1](serpente_1.webp) | ![48A · Serpente delle correnti, stadio 2](serpente_2.png) | ![48A · Serpente delle correnti, stadio 3](serpente_3.webp) |
 
 [Variante bipede del primo cactus](cactus_1_variante.webp)
 
@@ -83,3 +86,39 @@ Le spirali sulle pinne anticipano le onde della forma finale.
 | Da nero | Ovale con riccioli | Arco aperto | Massa verticale con quattro volute |
 
 Proposta per il Campo. Concentra gruppi di nemici con correnti circolari.
+
+## 47A. Terra — Granchio scultore (bozza)
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Raccolta | Compressione | Orbita |
+| Cosa c'è di nuovo | Spirali ocra sul dorso | Carapace a strati | Chele a mezzaluna con spirali |
+| Cosa si aggiorna | Occhi su peduncoli e dentini avorio | Zampe articolate e chele dentate | Zanne, dorso alto e strati di arenaria |
+| Posa | Accovacciato | Sollevato | Chele sopra la testa |
+| Da nero | Ovale | Arco largo | Due mezzelune rialzate |
+
+Proposta per Attorno. Le sfere di sabbia si formano fra le chele durante l'attacco e orbitano intorno al domatore.
+
+## 47C. Terra — Ratto canguro (bozza)
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Scalciata | Balzo | Tempesta |
+| Cosa c'è di nuovo | Ciuffo a strisce | Coda biforcuta con punte artigliate | Ventagli di pelo alle caviglie |
+| Cosa si aggiorna | Guance crema e frange dorate | Cosce tonde a spirale | Gambe possenti, baffi allungati e doppi pennacchi |
+| Posa | Rasoterra | Raccolto sulle zampe posteriori | In falcata |
+| Da nero | Profilo basso con pennacchio | Due punte sopra la schiena | Arco lungo con due ventagli in basso |
+
+Stadio 3 ritoccato con gambe più grosse e punte ripristinate. Proposta per il Campo. Le scalciate sollevano raffiche di sabbia.
+
+## 48A. Aria — Serpente delle correnti (bozza)
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+|---|---|---|---|
+| Momento | Galleggiamento | Planata | Ciclone |
+| Cosa c'è di nuovo | Perla, baffi e macchie a nuvola | Criniera e pinne laterali | Corna avorio e nuvole in rilievo |
+| Cosa si aggiorna | Coda blu arricciata | Perla luminosa e baffi lunghi | Cresta a ventaglio e motivi a spirale |
+| Posa | Acciambellato | Collo eretto | Corpo allungato in diagonale |
+| Da nero | Ricciolo | S verticale | Grande arco con cresta e corna |
+
+Un solo ricciolo in tutti gli stadi, con la versione corretta al secondo. Proposta per Attorno. Le correnti sollevano i nemici e li trascinano lungo il bordo del ciclone.
