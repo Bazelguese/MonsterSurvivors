@@ -6461,3 +6461,32 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Chiesto da Davide ("Scrivilo in DESIGN"): sezione nuova "Interfaccia: lo smalto", nota nel Sistema Focus, e segnate come superate la striscia bassa, il Manifesto e la veste Elettrico (che resta nel duello e nel guardaroba).
 - Aperto: gli fps sul PC di Davide, il nome nella scena di luce dell'evoluzione, il guardaroba, la schermata del titolo.
+
+## 2026-12-28 — Partire da soli, la prova generale (Q5): il piano
+
+- Scritto il piano (`docs/superpowers/plans/2026-12-28-collezione-q5-prova-generale.md`), da approvare: tocca roccaforti e duello, che Davide aveva fermato.
+- Misurato prima con la partita automatica: la prima roccaforte cade in 53-69 secondi in due e in 116 da soli, contro gli 82-103 della partita di sempre: l'esercito non va alleggerito.
+- Trovato: a circa una prima creatura su otto passa accanto un élite vagante nei primi 90 secondi; il duello con un mostro solo funziona ma si perde sempre (0 su 20).
+- Aperto: Davide sceglie se da soli il boss dev'essere una sfida possibile o una sconfitta annunciata.
+
+## 2026-12-28 — Partire da soli, la prova generale (Q5): fatta
+
+- Davide: "Approvo, sfida dura ma possibile". Solo nella prova del tasto O; la partita di sempre non cambia.
+- Fatto: gli élite vaganti stanno al loro posto finché c'è una delle tre prime creature, e ripartono al più tardi quando cade la prima roccaforte; il duello è provato con un mostro solo in tutte le sue schermate, anche con la camera nuova; contro chi ha un mostro solo in tutto il boss ha meno della metà della vita (x0,6 invece di x1,25) e lo colpisce a metà forza; la conferma della tana avverte che nel duello, se va a terra, è finita.
+- Difetto trovato e corretto, anche della partita di sempre: Whetstone usata senza un compagno in piedi scriveva un errore di script.
+- Misurato, scegliendo bene (30 duelli per casella, sei squadre vere salvate dalla partita automatica, a vita piena): in media 54% vinti, ma quasi tutto dipende dal boss che esce e dalle mosse imparate.
+
+| Da soli, scegliendo bene | Rampasso | Lombrico | Squalo | Sfinge |
+| --- | --- | --- | --- | --- |
+| Fioretto, 2 roccaforti | 100% | 27% | 100% | 100% |
+| Fioretto, 2 roccaforti, altre mosse | 0% | 0% | 0% | 0% |
+| Fioretto, 4 roccaforti | 100% | 87% | 100% | 100% |
+| Scavino, 2 roccaforti | 7% | 0% | 80% | 0% |
+| Drusore, 4 roccaforti | 100% | 33% | 100% | 0% |
+| Ciclomeda, 2 roccaforti | 57% | 100% | 10% | 100% |
+
+- Ciclomeda da sola si cura e vince in 16-32 giri: duelli lunghi. Contro alcuni boss cade il domatore, non il mostro: lì colpire più piano i mostri non serve.
+- Dodici partite automatiche intere fino al duello, nessun errore di script. Facendo i patti (tre classi, due codici): prima creatura presa fra 25 e 83 secondi, secondo mostro entro 126, cinque roccaforti in tutte, 5 duelli vinti su 6. Rifiutando tutto: boss raggiunto fra 11:41 e 17:59, 1 duello vinto su 3. La partita di sempre, accanto: 3 su 3. La prima roccaforte si batte in 59-108 secondi coi patti, 88-209 da soli (il più lento è Gocciolo), 86-144 nella partita di sempre.
+- Restano indietro, senza correzione: se il boss esce da solo alle 20:00 non c'è l'avviso "mostro solo"; la tana scrive la vita del boss senza contare quanti si è (3000 scritto, 1800 nel duello da soli; già prima 3000 contro 3750); le tre creature non si vedono sulla mappa.
+- Falliscono anche sul ramo principale, per la camera nuova del duello: `test_duel_moments -- --only=tools` (4 su 25) e `test_boss_duel -- --check` (2 su 252).
+- Giudizio di Davide, 2026-12-28, visti il video e la tabella: "Va bene, unisci la 196". Il boss da soli resta così.

@@ -154,7 +154,7 @@ func _play_out(seen: Seen) -> void:
 
 func _check_times(part: Vector2i) -> void:
 	var n: int = 0
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for on: int in range(-1, count):
 			for k: int in _attacks().size():
 				# Ogni attacco su quattro bersagli diversi.
@@ -206,7 +206,7 @@ func _time_one(file: String, count: int, on: int) -> void:
 # --- L'allarme ---
 
 func _check_alarm() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _reach_with(_attack_of("zampata"), count, count - 1)
 		var called: String = "%d mostri" % count
 		_check("%s: corre" % called, _model().current_movement() == BossModel.RUN, _model().current_movement())
@@ -220,7 +220,8 @@ func _check_alarm() -> void:
 		_press(&"pick_1")
 		await _play_out(seen)
 		await _settle(6)
-		_check("%s: la mano resta giù un attimo" % called, _model().is_striking() and _boss().rush != Vector3.ZERO, "%s %s" % [_model().current_movement(), _boss().rush])
+		# Il più vicino (chi è solo) lo raggiunge dal suo posto: lì resta giù la mano, non il corpo.
+		_check("%s: la mano resta giù un attimo" % called, _model().is_striking() and (_boss().rush != Vector3.ZERO or count == 1), "%s %s" % [_model().current_movement(), _boss().rush])
 		await _settle(20)
 		_check("%s: poi torna correndo" % called, _model().current_movement() == BossModel.RUN or _boss().rush == Vector3.ZERO, _model().current_movement())
 
@@ -228,7 +229,7 @@ func _check_alarm() -> void:
 # --- Il colpo fermato ---
 
 func _check_stop() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _reach_with(_attack_of("maglio"), count, -1)
 		for pick: int in range(1, _rows.size()):
 			await _reach_with(_attack_of("maglio"), count, -1)
@@ -470,7 +471,7 @@ func _hand_of(arm: String) -> Vector3:
 # --- La spazzata che prende tutti ---
 
 func _check_all() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for pick: int in [1, 2]:
 			await _all_one(count, pick)
 
@@ -530,7 +531,7 @@ func _lit_marks() -> int:
 # --- I pugni a terra ---
 
 func _check_pounds() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for on: int in [-1, count - 1]:
 			for pick: int in [1, 3]:
 				await _pounds_one(count, on, pick)
@@ -543,8 +544,9 @@ func _pounds_one(count: int, on: int, pick: int) -> void:
 		_duel._life[i] = 9000.0
 	await _settle(30)
 	var drawn: PackedInt32Array = _hud.state.drawn.duplicate()
-	_check("%s: i bersagli si sanno prima" % called, drawn.size() == 4 and drawn.count(on + 1) == 2, str(drawn))
-	_check("%s: e si leggono" % called, _hud.state.attack_line().contains("%s 2" % _hud.state.target_name(on + 1)) and _hud.state.help_reach().contains("solo"), "%s | %s" % [_hud.state.attack_line(), _hud.state.help_reach()])
+	var his: int = drawn.count(on + 1)
+	_check("%s: i bersagli si sanno prima" % called, drawn.size() == 4 and (his == 2 or count == 1 and his > 2), str(drawn))
+	_check("%s: e si leggono" % called, _hud.state.attack_line().contains("%s %d" % [_hud.state.target_name(on + 1), his]) and _hud.state.help_reach().contains("solo"), "%s | %s" % [_hud.state.attack_line(), _hud.state.help_reach()])
 	if pick == 1:
 		await _read_screen(called)
 	var many: int = 0
@@ -584,7 +586,7 @@ func _pounds_one(count: int, on: int, pick: int) -> void:
 	_check("%s: gli altri sobbalzano" % called, hopped > 0.2, "%.2f" % hopped)
 	_check("%s: i cerchi si spengono a uno a uno" % called, left[0] == many and left[3] == 0, str(left))
 	if pick > 1 and scenes.stops_blow():
-		_check("%s: chi interviene ferma solo i suoi" % called, Array(stopped).all(func(hit: int) -> bool: return drawn[hit] == on + 1) and stopped.size() == 2, "%s su %s" % [stopped, drawn])
+		_check("%s: chi interviene ferma solo i suoi" % called, Array(stopped).all(func(hit: int) -> bool: return drawn[hit] == on + 1) and stopped.size() == his, "%s su %s" % [stopped, drawn])
 
 
 func _until_helping() -> void:
@@ -825,7 +827,7 @@ func _wait_helping() -> void:
 func _check_mimic(part: Vector2i) -> void:
 	var turn: int = 0
 	for k: int in MIMICS.size():
-		for count: int in [2, 3, 4]:
+		for count: int in [1, 2, 3, 4]:
 			turn += 1
 			if turn % part.y == part.x - 1:
 				await _mimic_one(k, count)
