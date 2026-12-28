@@ -565,6 +565,7 @@ func _check_all() -> void:
 			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
 		if clip != _rig.roles.get("dig", ""):  # lì ci va apposta: nella partita segue mezzo sepolto
 			_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
+	_check_unwinding(body)
 	body.play(_new.move_name("stand"), 0.0)
 	body.move_on(1.0 / 60.0)
 	var began: int = Time.get_ticks_usec()
@@ -600,6 +601,31 @@ func _check_all() -> void:
 			_check("in cammino il piede %s a terra non scivola" % _rig.bone_names[i], slip < 0.6 and grounded > 20, "%.2f pixel a fotogramma" % slip)
 	print("%s con le ossa: %s (%d controlli)" % [CAST[_who]["name"], "tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	get_tree().quit(0 if _failures == 0 else 1)
+
+
+# Chi finisce un movimento dopo un giro intero torna fermo dalla parte più corta, senza srotolarsi.
+func _check_unwinding(body: RigBody) -> void:
+	for role: String in _rig.roles:
+		var clip: StringName = _new.move_name(role)
+		var turned: PackedInt32Array = []
+		var tracks: Dictionary = (_rig.clips[String(clip)] as Dictionary)["tracks"]
+		for track: String in tracks:
+			if track.ends_with(".giro") and absf((tracks[track] as PackedFloat32Array)[-1]) > 180.0:
+				turned.append(_rig.bone_names.find(track.trim_suffix(".giro")))
+		if turned.is_empty():
+			continue
+		body.play(clip, 0.0, INF)
+		body.move_on(1.0 / 60.0)
+		body.play(_new.move_name("stand"), 0.15)
+		var most: float = 0.0
+		for frame: int in 15:
+			var before: Array[Quaternion] = []
+			for bone: int in turned:
+				before.append(body.get_bone_pose_rotation(bone))
+			body.move_on(1.0 / 60.0)
+			for k: int in turned.size():
+				most = maxf(most, rad_to_deg(before[k].angle_to(body.get_bone_pose_rotation(turned[k]))))
+		_check("%s: finito il giro non si srotola" % clip, most < 40.0, "al più %.0f gradi in un fotogramma" % most)
 
 
 # Dove sta ogni osso a ogni fotogramma di ogni movimento: lo legge tools/rig_feel.py, che cerca scatti, strappi e parti ferme.

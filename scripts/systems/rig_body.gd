@@ -49,6 +49,7 @@ var _from_pose: PackedFloat32Array
 ## La posa del solo movimento, prima degli umori: è da lì che si passa al movimento dopo.
 var _bare_pose: PackedFloat32Array
 var _fade_left: float = 0.0
+var _just_started: bool = false  # un movimento nuovo: i giri interi della posa di prima sono da togliere
 var _fade_seconds: float = 0.0
 var _pivots: PackedVector2Array
 var _tips: PackedVector2Array
@@ -115,6 +116,7 @@ func play(named: StringName, fade: float = 0.1, from: float = 0.0) -> void:
 	_from_pose = _bare_pose.duplicate()
 	_fade_seconds = fade
 	_fade_left = fade
+	_just_started = true
 	clip = named
 	_still = false
 	clip_time = minf(from, clip_seconds(named))
@@ -336,11 +338,21 @@ func _read_pose() -> void:
 		var at: float = share * (values.size() - 1)
 		var low: int = mini(int(at), values.size() - 2)
 		_pose[track[0]] = lerpf(values[low], values[low + 1], at - low)
+	if _just_started:
+		_just_started = false
+		_drop_whole_turns()
 	if _fade_left > 0.0:
 		var old: float = smoothstep(0.0, 1.0, _fade_left / _fade_seconds)
 		for i: int in _pose.size():
 			_pose[i] = lerpf(_pose[i], _from_pose[i], old)
 	_bare_pose = _pose.duplicate()
+
+
+# Dopo una capriola la posa di prima è a 360 gradi e quella nuova a 0: è lo stesso posto, e senza
+# togliere il giro intero il corpo si srotolerebbe all'indietro.
+func _drop_whole_turns() -> void:
+	for c: int in range(TURN, _pose.size(), CHANNELS):
+		_from_pose[c] -= 360.0 * roundf((_from_pose[c] - _pose[c]) / 360.0)
 
 
 # Porta la posa verso quella di un altro movimento, di tanto (1 = del tutto).
@@ -400,7 +412,7 @@ func _stand_softly(delta: float) -> void:
 		var parent: int = data.bone_parents[bone]
 		var velocity: Vector2 = (_at[bone] - _last_at[k]) / delta + _carried
 		var push: Vector2 = velocity - _last_velocity[k]
-		var turned: float = _angle[parent] - _last_turn[k]
+		var turned: float = wrapf(_angle[parent] - _last_turn[k], -180.0, 180.0)
 		_last_at[k] = _at[bone]
 		_last_velocity[k] = velocity
 		_last_turn[k] = _angle[parent]

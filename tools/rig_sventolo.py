@@ -119,7 +119,8 @@ def build_parts(src):
     lid = new("lid", ["lid"])
     lid.fill(ellipse(98.5, 84.5, 14.6, 13.6), SKIN)
     lid.fill(ellipse(98.5, 89, 13.4, 8.8), SKIN_DARK)
-    lid.stroke([(98.5 + 12.6 * a, 84.5 + 13.6 * (0.68 - 0.5 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 3.6)
+    # Chiusa e' una riga quasi dritta: ad arco sembrerebbe un sorriso.
+    lid.stroke([(98.5 + 12.6 * a, 84.5 + 13.6 * (0.62 - 0.14 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 3.4)
     return [armf, hf, tail, body, hn, arm, frill] + gusts[:2] + [gusts[3], jaw, head, lid, gusts[2]]
 
 

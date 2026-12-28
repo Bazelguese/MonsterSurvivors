@@ -23,7 +23,8 @@ def weigh(part, w, neck, hips, chest, rump):
 
 
 def lid(part, cx, cy, rx, ry, light, dark, line=2.6):
+    """La palpebra. Chiusa e' una riga quasi dritta: ad arco sembrerebbe un sorriso."""
     part.fill(ellipse(cx, cy, rx, ry), light)
     part.fill(ellipse(cx, cy + ry * 0.35, rx * 0.9, ry * 0.64), dark)
-    part.stroke([(cx + rx * 0.86 * a, cy + ry * (0.82 - 0.5 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], line)
+    part.stroke([(cx + rx * 0.86 * a, cy + ry * (0.7 - 0.14 * a * a)) for a in (-1, -0.6, -0.2, 0.2, 0.6, 1)], line)
     return part
