@@ -56,6 +56,10 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 		beam.split_left = _shots.config.beam_split_seconds
 		beam.nail_left = _shots.config.beam_nail_seconds
 		_beams[monster] = beam
+	else:
+		# La carica che non è ancora uscita passa avanti: con gli attacchi più svelti il raggio si
+		# rinnova prima di aver colpito.
+		volley.burst += beam.volley.burst
 	beam.volley = volley
 	beam.row = _shots.row_of(volley, 0)
 	while beam.hits.size() > volley.recipe.copies:

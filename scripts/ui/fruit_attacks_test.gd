@@ -203,7 +203,6 @@ func _test_volo() -> void:
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
 
 
-# Un nemico cade e un altro nasce al suo posto mentre il colpo gli passa sopra.
 # Ricominciando la partita i colpi ancora in aria non restano in memoria.
 func _test_restart() -> void:
 	var other: FruitShots = (load("res://scenes/fruit_shots.tscn") as PackedScene).instantiate()
@@ -221,6 +220,7 @@ func _test_restart() -> void:
 	_check(flew == 2 and kept.get_ref() == null, "ricominciando non resta niente in volo", [flew, kept.get_ref()])
 
 
+# Un nemico cade e un altro nasce al suo posto mentre il colpo gli passa sopra.
 func _test_replaced() -> void:
 	var first: int = _place(Vector2(3.0, 0.0), 5.0)
 	_fire([], FERRET_SHOT)
@@ -666,9 +666,11 @@ func _test_pannello() -> void:
 	_health.set_process(false)
 	await _key(KEY_X)
 	_check(_squad._fruits.recipe(JELLY) == null, "X lo svuota")
-	panel.on_monster_replaced(JELLY, load("res://data/monsters/talpa_geode.tres"), 1, null)
+	var newcomer: MonsterData = _squad.monsters[JELLY].duplicate()
+	newcomer.base_shot = null
+	panel.on_monster_replaced(JELLY, newcomer, 1, null)
 	await _key(KEY_1)
-	_check(panel.said() == FruitPanel.NOT_YET, "chi non ha ancora il suo colpo: arriva col prossimo passo", panel.said())
+	_check(panel.said() == FruitPanel.NOT_YET, "chi non ha la scheda del suo colpo non mangia, e lo dice", panel.said())
 	panel.on_monster_replaced(JELLY, _squad.monsters[JELLY], 1, null)
 	await _open_focus()
 	_check(not board.visible, "nel Focus sparisce")

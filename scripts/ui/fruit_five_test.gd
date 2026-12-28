@@ -101,6 +101,25 @@ func _test_burrow(there: Vector2) -> void:
 			"susinferno":
 				_check(_lost(0) > _dealt * 2.4 and _lost(0) < _dealt * 4.2, "la cresta la scarica in uno scatto", [_lost(0), _dealt])
 		_squad._set_underground(WHO, false, Vector2.ZERO, true)
+	# Col Bastone del pastore (attacchi più svelti) il raggio va più forte, e la carica non si perde mai.
+	await _attacks(WHO, ["susinferno"], 1.6, there, false)
+	var calm: float = _lost(0)
+	_squad.on_haste_changed(1.4)
+	await _attacks(WHO, ["susinferno"], 1.6, there, false)
+	var hurried: float = _lost(0)
+	_check(hurried > calm * 1.2 and hurried < calm * 1.6, "col bastone il raggio fa circa 1,4 volte il danno", [hurried, calm])
+	var least_lost: float = INF
+	# Raggio e colpi hanno due orologi diversi: si prova la carica in attacchi diversi.
+	for phase: int in 6:
+		await _attacks(WHO, ["susinferno"], 0.5 + phase * 0.8, there, false)
+		var before: float = _lost(0)
+		_squad._burrow_charge[WHO] = full
+		_squad._underground[WHO] = 1
+		await _keep(WHO, 1.6)
+		least_lost = minf(least_lost, _lost(0) - before)
+	_squad.on_haste_changed(1.0)
+	_squad._set_underground(WHO, false, Vector2.ZERO, true)
+	_check(least_lost > hurried + _dealt * 1.5, "e la carica arriva tutta, in qualunque momento", [least_lost, hurried, _dealt])
 	# Nella partita vera, col raggio acceso, sotto terra si sposta ancora.
 	await _attacks(WHO, ["susinferno"], 0.0, there)
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT

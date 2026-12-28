@@ -6626,5 +6626,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Per provarli**: F5 in partita, poi 1-8 un frutto, E il mostro dopo, X svuota. Nel duello di prova uguale.
 - **Corretto guardando le foto**: i raggi del Susinferno erano a pezzi staccati, anche in F1; il raggio del tasso sembrava una stuoia.
 - **Misurato** (tabella nella spec): come in F1, con tre frutti maturi a testa gli attacchi base fanno quasi tutto. Il disegno delle file di spuntoni e rovi è stato alleggerito: caso peggiore 2,7 ms a fotogramma con 256 colpi.
-- **Verificato**: tutte le combinazioni di tre frutti su tutti e otto, `test_fruit_five`, `test_duel_fruits` (131), `test_duel_hud -- --only=fruits`; senza frutti l'orda dà le stesse impronte di prima.
+- **Verificato**: tutte le combinazioni di tre frutti su tutti e otto, `test_fruit_five`, `test_duel_fruits` (131), `test_duel_hud -- --only=fruits`; revisione indipendente (corretto: la talpa col Bastone del pastore perdeva la carica); senza frutti l'orda dà le stesse impronte di prima.
 - Aperto: il giudizio di Davide ("ce n'è uno, dei cinque, che coi frutti non ti dà gusto?"). Poi, a parte, il colpo che cambia aspetto nel duello.

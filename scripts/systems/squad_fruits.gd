@@ -186,7 +186,6 @@ func lay_trail(i: int, from: Vector2, to: Vector2, width: float, sting: float, s
 		hit.trace.volley = volley
 		hit.trace.heading = volley.heading
 		hit.trace.tint = made.tint(k)
-		hit.trace.runs = false
 		var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, made.copies) * made.shot.copy_gap * made.size
 		_squad.trail_dropped.emit(from + side, to + side, width * made.size, hit, sting * made.interval, seconds)
 	return true
@@ -246,7 +245,7 @@ func hold_beam(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> 
 	attack.damage *= made.shot.power
 	var volley: FruitShots.Volley = _volley(i, made, attack, origin, target)
 	volley.whole = attack.damage
-	volley.per_second = attack.damage * made.beam_share / every
+	volley.per_second = attack.damage * made.beam_share / every * _squad._haste
 	# Ogni tanto lo scatto vale come un attacco: carica le meccaniche, suona, e il mostro si muove.
 	if held.count_left <= 0.0:
 		held.count_left = maxf(held.count_left + every, 0.0)

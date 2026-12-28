@@ -191,7 +191,6 @@ func _check_pool() -> void:
 	_same(roundi(_boss_lost()), 35, "e dura due turni")
 
 
-# Contrattacco e All-Out non sono attacchi base.
 # I mostri del passo F2: gli otto frutti valgono anche per loro, e la carta dice il vero.
 func _check_five() -> void:
 	for title: String in [TALPA, LUMACA, "lemure", TARTARUGA, TASSO]:
@@ -233,6 +232,7 @@ func _check_five() -> void:
 	_check(burned > 70 and burned < 130, "e tira il 25%% una volta per attacco (%d su 400)" % burned)
 
 
+# Contrattacco e All-Out non sono attacchi base.
 func _check_untouched() -> void:
 	var lost: Array[int] = []
 	for names: Array in [[], ["doppianana*", "cocomerone*", "pomodorosso*"]]:
