@@ -541,6 +541,7 @@ open("data/config/zones_spike.tres", "w").write(f"""[gd_resource type="Resource"
 [ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="13"]
+[ext_resource type="Resource" path="res://data/zones_spike/map_book.tres" id="map_book"]
 {chr(10).join(f'[ext_resource type="Resource" path="res://data/bosses/{name}.tres" id="boss_{name}"]' for name in BOSSES)}
 {links}
 
@@ -551,6 +552,7 @@ starts = {spots(STARTS)}
 lairs = {spots(LAIRS)}
 paths = Array[Vector4]([{paths}])
 lair_radius = {LAIR_RADIUS}
+map_book = ExtResource("map_book")
 bosses = Array[ExtResource("13")]([{", ".join(f'ExtResource("boss_{name}")' for name in BOSSES)}])
 guardians = Array[ExtResource("3")]([{guards}])
 prizes = Array[ExtResource("4")]([{prizes}])
