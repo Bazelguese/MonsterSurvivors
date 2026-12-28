@@ -1061,6 +1061,432 @@ class LastLaughSting(Shot):
                     spray(1792, 14, 0, 56, (30, 100), (40, 120), 0.22, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.8), size=(2, 3)))
 
 
+# ---------------------------------------------------------------------------
+# Il leone nella partita: semi, denti di leone, foglie coi denti
+# ---------------------------------------------------------------------------
+
+def clock_head(frame, x, y, size, alpha=1.0, full=1.0, lean=0.0):
+    """La testa di un soffione: raggi sottili coi loro ciuffi, attorno a un cuore scuro. full: quanti ne restano."""
+    frame.disc(x, y, size * 1.02, 2, GREY, alpha * 0.85 * full)
+    rays = max(int(size * 1.7), 9)
+    for ring_, step in ((1.0, 5), (0.62, 7)):
+        for n in range(rays):
+            if n / rays > full:
+                break
+            a = math.tau * (n * 0.618 % 1.0) + lean
+            px, py = x + math.cos(a) * size * ring_, y + math.sin(a) * size * ring_
+            if size > 9:
+                capsule(frame, x, y, px, py, 0.5, step - 1, GREY, alpha)
+            frame.disc(px, py, max(size * 0.14, 0.7), 7 if ring_ < 1.0 or n % 2 else 6, GREY, alpha)
+    frame.disc(x, y, max(size * 0.24, 0.9), 2, MAIN, alpha)
+
+
+def parachute(frame, x, y, size, turn=0.0, alpha=1.0):
+    """Un seme col suo paracadute: il ciuffo in alto, il filo, il chicco in fondo."""
+    c, s = math.sin(turn), -math.cos(turn)
+    top = (x + c * size, y + s * size)
+    capsule(frame, x, y, *top, 0.6 if size < 12 else 1.0, 6, GREY, alpha)
+    for n in range(5):
+        a = turn - math.pi / 2 + (n - 2) * 0.5
+        end = (top[0] + math.cos(a) * size * 0.72, top[1] + math.sin(a) * size * 0.72)
+        capsule(frame, *top, *end, 0.55 if size < 12 else 0.95, 7, GREY, alpha)
+        if size > 8:
+            frame.disc(*end, size * 0.09, 7, GREY, alpha)
+    frame.disc(x, y, max(size * 0.17, 0.9), 1, MAIN, alpha)
+    frame.disc(x, y, max(size * 0.1, 0.6), 4, MAIN, alpha)
+
+
+def fang_leaf(frame, x, y, long, wide, turn, alpha=1.0, bright=0, inner=1):
+    """Una foglia di dente di leone: la nervatura curva e, dal lato inner, i denti a punta rivolti indietro."""
+    c, s = math.cos(turn), math.sin(turn)
+
+    def at(u, v):
+        bend = inner * math.sin(math.pi * u * 0.5) ** 2 * long * 0.2
+        return x + c * long * u - s * (v + bend), y + s * long * u + c * (v + bend)
+    teeth = 5
+    for grow, step in ((1.35, 1), (1.0, 3 + bright)):
+        for k in range(teeth):
+            u = (k + 0.4) / (teeth + 0.4)
+            deep = wide * (1.0 - 0.55 * u) * grow
+            for side, share in ((inner, 1.0), (-inner, 0.42)):
+                a, b, d = at(u - 0.11 * grow, 0), at(u + 0.13 * grow, 0), at(u - 0.05, side * deep * share)
+                frame.tri(*a, *b, *d, step, MAIN, alpha)
+        for k in range(12):
+            u = k / 12
+            capsule(frame, *at(u, 0), *at(u + 1 / 12, 0), (wide * 0.2 * (1.0 - u * 0.7) + 0.5) * grow, step + (1 if grow == 1.0 else 0), MAIN, alpha)
+    for k in range(teeth):
+        u = (k + 0.4) / (teeth + 0.4)
+        capsule(frame, *at(u + 0.02, 0), *at(u - 0.03, inner * wide * (1.0 - 0.55 * u) * 0.8), 0.6, 6 + min(bright, 1), MAIN, alpha)
+
+
+def leaf_jaw(frame, x, y, wide, gape, alpha=1.0, bright=0):
+    """Una bocca fatta di due foglie di dente di leone: una sopra coi denti in giù, una sotto coi denti in su. gape: quanto è aperta (0 = chiusa)."""
+    teeth = max(int(wide / 7), 5)
+    band = wide * 0.13 + 1.8
+    for side in (-1, 1):
+        def edge(v, out=0.0):
+            # v da -1 a 1: l'arco si stringe agli angoli.
+            arch = 1.0 - v * v
+            return x + v * wide, y + side * (gape * (0.35 + 0.65 * arch) + arch * band * 0.8 + out)
+        for grow, step in ((1.0, 1), (0.0, 3 + bright)):
+            for k in range(teeth):
+                v = (k + 0.5) / teeth * 2.0 - 1.0
+                half = 1.0 / teeth * (1.0 + 0.25 * grow)
+                deep = band * (2.5 - 1.3 * abs(v)) + 1.4 * grow
+                frame.tri(*edge(v - half), *edge(v + half), *edge(v * 0.97, -deep), step, MAIN, alpha)
+                # Fuori le punte sono corte: è il bordo della foglia.
+                frame.tri(*edge(v - half), *edge(v + half), *edge(v + half * 0.7, band * 0.75 + grow), step, MAIN, alpha)
+            for k in range(22):
+                a, b = k / 22 * 2.0 - 1.0, (k + 1) / 22 * 2.0 - 1.0
+                capsule(frame, *edge(a), *edge(b), band * 0.32 * (1.0 - 0.6 * abs(a)) + 0.5 + grow, step + (0 if grow else 1), MAIN, alpha)
+        for k in range(teeth):
+            v = (k + 0.5) / teeth * 2.0 - 1.0
+            capsule(frame, *edge(v), *edge(v * 0.97, -band * (2.0 - 1.0 * abs(v))), max(wide / 60, 0.5), 6 + min(bright, 1), MAIN, alpha)
+
+
+class LionPuff(Effect):
+    """Folata: una boccata di fiato arriva addosso, si arriccia in due riccioli e si apre."""
+
+    RADIUS = 0.6
+    SIZE = (60, 48)
+    ORIGIN = (30, 34)
+    SECONDS = 0.36
+    PREVIEW = "air"
+
+    def draw(self, frame):
+        t = self.t
+        k = ease_out(clamp01(t / 0.2))
+        gone = clamp01((t - 0.18) / 0.17)
+        for n, (side, size, lift) in enumerate(((1, 10.0, -12), (-1, 8.0, -6), (1, 6.0, -19))):
+            path = []
+            for q in range(20):
+                u = q / 19 * clamp01(k * 1.3 - 0.12 * n)
+                a = -1.2 + u * 4.6
+                r = size * (1.15 - 0.75 * u)
+                path.append((side * (4 + 6 * k + math.cos(a) * r), lift + math.sin(a) * r * 0.8))
+            for thick, step in ((2.9, 2), (1.7, 5), (0.7, 7)):
+                for m, (p, q) in enumerate(zip(path, path[1:])):
+                    capsule(frame, *p, *q, thick * (0.45 + 0.55 * m / 19) * (1.0 - 0.6 * gone), step, MAIN, 1.0 - gone)
+        frame.ring(0, 0, 3 + 8 * k, 2.0 * (1.0 - k) + 0.5, 5, MAIN, 1.0 - gone)
+        frame.glow(0, -10, 13.0, 0.3 * (1.0 - gone))
+
+
+class LionPuff3D:
+    """Folata: i riccioli in piedi, il cerchietto a terra."""
+
+    RADIUS = LionPuff.RADIUS
+    GROUND = "lion_puff3d_ground"
+    BODY = "lion_puff3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(1801), GRIT, 5, 8, (20, 60), (0.18, 0.32), size=1, step=7)
+        return out
+
+
+class Dandelion(Lasting):
+    """Un dente di leone: spunta dal terreno, dondola piano col suo soffione bianco sopra le foglie coi denti."""
+
+    RADIUS = 0.45
+    SIZE = (44, 52)
+    ORIGIN = (22, 44)
+    LOOP = 1.6
+    SECONDS = 2.4
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        show, phase, gone = loop_times(self)
+        up = ease_out(clamp01(self.t / self.INTRO))
+        alpha = 1.0 - gone
+        sway = math.sin(math.tau * phase) * 1.6
+        frame.disc(0, 0, 7 * up, 1, GREY, 0.35 * alpha, GROUND)
+        for side, turn, long in ((-1, -2.75, 12), (1, -0.4, 12), (-1, -2.25, 8), (1, -0.9, 8)):
+            fang_leaf(frame, side * 1.5, -1, long * up, 3.6 * up, turn, alpha, 0, -side)
+        top = (sway, -21 * up)
+        for half, step in ((1.5, 1), (0.8, 5)):
+            capsule(frame, 0, -1, top[0] * 0.4, top[1] * 0.55, half, step, MAIN, alpha)
+            capsule(frame, top[0] * 0.4, top[1] * 0.55, *top, half, step, MAIN, alpha)
+        clock_head(frame, top[0], top[1] - 4 * up, 7.4 * up, alpha, 1.0, sway * 0.05)
+
+
+class Dandelion3D:
+    """Un dente di leone: in piedi al suo posto, l'ombra tonda sotto; ogni tanto un chicco si stacca."""
+
+    RADIUS = Dandelion.RADIUS
+    GROUND = "dandelion3d_ground"
+    BODY = "dandelion3d_body"
+    REPEAT = Dandelion.LOOP
+
+    @staticmethod
+    def particles():
+        r = Rng(1811)
+        out = Emitter()
+        for n in range(2):
+            out.add(GRIT, (r.range(-3, 3), 24, 0), (r.range(-14, 14), r.range(4, 12), r.range(-8, 8)), 0.9, 1, step=7, delay=0.3 + 0.7 * n, bounce=False)
+        return out
+
+
+class DandelionBlow(Effect):
+    """Il soffione si apre: i semi coi loro paracadute se ne vanno in tutte le direzioni."""
+
+    RADIUS = 1.8
+    SIZE = (96, 88)
+    ORIGIN = (48, 56)
+    SECONDS = 0.7
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t
+        k = ease_out(clamp01(t / 0.5))
+        gone = clamp01((t - 0.42) / 0.28)
+        if t < 0.12:
+            clock_head(frame, 0, -24, 8 + 20 * t, 1.0 - t / 0.12, 1.0)
+        for n in range(9):
+            a = math.tau * n / 9 + 0.3
+            far = 7 + (24 + 6 * (n % 3)) * k
+            x, y = math.cos(a) * far, -24 + math.sin(a) * far * 0.62 - 7 * k + 9 * k * k * (n % 2)
+            parachute(frame, x, y, 6.5, math.cos(a) * 0.7 + math.sin(t * 9 + n) * 0.2, 1.0 - gone)
+        c = clamp01(t / 0.3)
+        frame.ring(0, 0, 5 + 18 * ease_out(c), 1.6 * (1.0 - c) + 0.4, 6, MAIN, 1.0 - c)
+
+
+class DandelionBlow3D:
+    """Il soffio: i semi in piedi, l'anello d'aria a terra."""
+
+    RADIUS = DandelionBlow.RADIUS
+    GROUND = "dandelion_blow3d_ground"
+    BODY = "dandelion_blow3d_body"
+
+    @staticmethod
+    def particles():
+        out = Emitter()
+        burst(out, Rng(1821), GRIT, 22, 8, (16, 50), (0.3, 0.6), size=1, step=7)
+        return out
+
+
+class MakeAWish(Effect):
+    """Make a Wish: il seme scende dondolando, si posa sulla testa di chi l'ha preso e si apre in un ciuffo; una stellina fa il giro."""
+
+    RADIUS = 1.0
+    SIZE = (56, 84)
+    ORIGIN = (28, 68)
+    SECONDS = 0.9
+    PREVIEW = "air"
+
+    def draw(self, frame):
+        t = self.t
+        fall = clamp01(t / 0.34)
+        gone = clamp01((t - 0.66) / 0.24)
+        x = math.sin(fall * 6.0) * 7 * (1.0 - fall)
+        y = -20 - 34 * (1.0 - fall ** 1.4)
+        parachute(frame, x, y, 12, math.cos(fall * 6.0) * 0.4 * (1.0 - fall), 1.0 - gone)
+        u = clamp01((t - 0.34) / 0.3)
+        if u > 0.0:
+            frame.ring(0, 0, 5 + 11 * ease_out(u), 2.0 * (1.0 - u) + 0.5, 6, MAIN, 1.0 - u)
+            for n in range(3):
+                a = math.tau * (n / 3 + u * 0.8)
+                star(frame, math.cos(a) * 13, -22 + math.sin(a) * 5, 3.6 * math.sin(math.pi * clamp01(u * 0.9 + 0.1)), 7)
+        frame.glow(0, -20, 15.0, 0.4 * math.sin(math.pi * clamp01((t - 0.25) / 0.5)))
+
+
+class MakeAWish3D:
+    """Make a Wish: il seme in piedi sopra il nemico, l'anello ai suoi piedi, i chicchi che si spargono."""
+
+    RADIUS = MakeAWish.RADIUS
+    GROUND = "make_a_wish3d_ground"
+    BODY = "make_a_wish3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(1831)
+        out = Emitter()
+        for _ in range(6):
+            turn = around(r)
+            out.add(GRIT, (0, 20, 0), (math.cos(turn) * 34, r.range(10, 40), math.sin(turn) * 34), r.range(0.3, 0.5), 1, step=7, delay=0.34)
+        return out
+
+
+class LionsTooth(Effect):
+    """Lion's Tooth: attorno al soffione si apre una bocca di foglie coi denti, sopra e sotto; si chiude di scatto, e il soffione scoppia."""
+
+    RADIUS = 1.4
+    SIZE = (84, 88)
+    ORIGIN = (42, 60)
+    SECONDS = 0.72
+    PREVIEW = "nature"
+    SNAP = 0.18
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        rise = ease_out(clamp01(t / 0.12))
+        shut = clamp01((t - self.SNAP) / 0.05) ** 2
+        gone = clamp01((t - 0.46) / 0.26)
+        frame.ring(0, 0, reach * rise, 1.6, 5, MAIN, 1.0 - clamp01((t - 0.3) / 0.25))
+        k = clamp01((t - self.SNAP - 0.04) / 0.22)
+        if t < self.SNAP + 0.05:
+            for half, step in ((1.5, 1), (0.8, 5)):
+                capsule(frame, 0, 0, 0, -18 * rise, half, step, MAIN)
+            clock_head(frame, 0, -20, 7.5 * rise, 1.0)
+        if 0.0 < k < 1.0:
+            for n in range(8):
+                a = -math.pi * (0.06 + 0.126 * n)
+                parachute(frame, math.cos(a) * (12 + 16 * k), -20 + math.sin(a) * (10 + 16 * k), 4.6, math.cos(a) * 0.6, 1.0 - k)
+        again = 0.18 * math.sin(math.pi * clamp01((t - 0.3) / 0.12))
+        leaf_jaw(frame, 0, -16, 19 * rise, 15 * rise * (1.0 - shut) + 15 * again, 1.0 - gone, 2 if 0.0 < k < 0.35 else 0)
+        if 0.0 < k < 1.0:
+            star(frame, 0, -16, 16 * (1.0 - k), 7)
+        frame.glow(0, -14, 24.0, 0.45 * (1.0 - gone) * shut)
+
+
+class LionsTooth3D:
+    """Lion's Tooth: le foglie coi denti in piedi, il cerchio a terra, pezzetti di foglia e di soffione che saltano."""
+
+    RADIUS = LionsTooth.RADIUS
+    GROUND = "lions_tooth3d_ground"
+    BODY = "lions_tooth3d_body"
+    LIGHT = (0.5, 1.8, 0.2, 0.2)
+
+    @staticmethod
+    def particles():
+        r = Rng(1841)
+        out = Emitter()
+        for _ in range(12):
+            turn, push = around(r), r.range(20, 64)
+            out.add(GRIT, (0, r.range(6, 16), 0), (math.cos(turn) * push, r.range(40, 110), math.sin(turn) * push), r.range(0.3, 0.5), r.pick([1, 2]), step=r.pick([4, 5, 7]), delay=LionsTooth.SNAP + 0.04)
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Il leone nel duello, addosso al boss
+# ---------------------------------------------------------------------------
+
+class MakeAWishHit(Shot):
+    """Make a Wish nel duello: la criniera intera arriva in un soffio, una nuvola di semi coi paracadute che gli gira davanti agli occhi; poi si posano, uno qua e uno là, su spalle e petto."""
+
+    PREVIEW = "air"
+    SIZE = (240, 190)
+    ORIGIN = (120, 172)
+    BITE = 0.3
+    SECONDS = 1.5
+    FADE = 0.3
+    SEEDS = 17
+    SEATS = [((n % 6) / 2.5 - 1.0 + 0.13 * ((n * 7) % 3 - 1), (n // 6) / 3.0 + 0.11 * ((n * 5) % 4)) for n in range(17)]
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        face = CHEST - 34
+        came = clamp01(t / self.BITE)
+        # Il soffio: tre onde d'aria che portano i semi.
+        for n in range(3):
+            path = []
+            for k in range(26):
+                v = k / 25 * ease_out(came)
+                path.append((-112 + 112 * v, face + 44 * (1 - v) + math.sin(v * 7 + n * 2.1 + t * 6) * (15 - 5 * n) + (n - 1) * 12))
+            fade = clamp01((u - 0.02) / 0.26) if u > 0.0 else 0.0
+            for thick, step in ((3.6, 2), (1.9, 6)):
+                for m, (p, q) in enumerate(zip(path, path[1:])):
+                    capsule(frame, *p, *q, thick * (m / 25) ** 0.6 * (1.0 - fade), step, MAIN, (1.0 - fade) * alpha)
+        whirl = ease_out(clamp01(u / 0.62)) if u > 0.0 else 0.0
+        for n in range(self.SEEDS):
+            seat = self.SEATS[n]
+            a = math.tau * (n * 0.618) + t * 5.5
+            if u <= 0.0:
+                v = clamp01(came * 1.25 - 0.25 * (n / self.SEEDS))
+                x, y = -112 + 112 * v + math.cos(a) * 16 * v, face + 44 * (1 - v) + math.sin(a) * 16
+            else:
+                orbit = 48 - 8 * (n % 3)
+                ox, oy = math.cos(a) * orbit, face + math.sin(a) * orbit * 0.42
+                rest = clamp01((whirl - 0.55 - 0.02 * (n % 9)) / 0.28)
+                sx, sy = seat[0] * 54, face + 26 + seat[1] * 60
+                x, y = ox + (sx - ox) * rest, oy + (sy - oy) * rest
+            parachute(frame, x, y, 15 - 2 * (n % 3), math.cos(a) * 0.5, alpha)
+        if u > 0.0:
+            for n in range(3):
+                a = math.tau * (n / 3) - t * 4.0
+                star(frame, math.cos(a) * 46, face - 22 + math.sin(a) * 11, 10 * math.sin(math.pi * clamp01(u / 0.8)), 7)
+        pop(frame, 0, face, u, 24, 56.0, 0.14)
+        frame.glow(0, face, 70.0, 0.35 * alpha * clamp01(u / 0.1))
+
+    @staticmethod
+    def particles():
+        return join(spray(1851, 26, 0, 86, (30, 130), (0, 90), 0.3, kind=GRIT, steps=(6, 7), life=(0.5, 1.1), size=(1, 2)))
+
+
+class LionsToothHit(Hit):
+    """Lion's Tooth nel duello: dai soffioni ai piedi del boss si aprono tre bocche di foglie coi denti, una più grande dell'altra, che lo mordono dal basso in alto; a ogni morso un soffione scoppia."""
+
+    PREVIEW = "nature"
+    SIZE = (236, 196)
+    ORIGIN = (118, 178)
+    BITE = 0.2
+    SECONDS = 1.35
+    FADE = 0.25
+    BEATS = (0.18, 0.36)
+
+    def draw(self, frame):
+        t, u, alpha = self.t, self.after(), self.shown()
+        up = ease_out(clamp01(t / 0.16))
+        for n, (spot, size) in enumerate(((-84, 12), (80, 13), (-52, 9), (54, 9))):
+            burst_ = clamp01((u - 0.09 * n) / 0.3) if u > 0.0 else 0.0
+            if burst_ < 1.0:
+                top = -40 - 10 * (n % 2)
+                capsule(frame, spot, 0, spot, top * up, 1.6, 4, MAIN, alpha * (1.0 - burst_))
+                if burst_ <= 0.0:
+                    clock_head(frame, spot, top * up, size * up, alpha)
+                for k in range(6 if burst_ > 0.0 else 0):
+                    a = -math.pi * (0.1 + 0.16 * k)
+                    parachute(frame, spot + math.cos(a) * 34 * burst_, top + math.sin(a) * 34 * burst_, 10, math.cos(a) * 0.6, alpha * (1.0 - burst_))
+        bites = ((0.0, -26, CHEST + 46, 46), (self.BEATS[0], 26, CHEST + 14, 52), (self.BEATS[1], 0, CHEST - 22, 64))
+        for n, (beat, x, y, wide) in enumerate(bites):
+            v = u - beat
+            shut = clamp01((v + 0.06) / 0.06) ** 2
+            rise = ease_out(clamp01((v + 0.19) / 0.13))
+            gone = clamp01((v - 0.26) / 0.26)
+            if rise > 0.02 and gone < 1.0:
+                leaf_jaw(frame, x, y, wide * rise, 38 * rise * (1.0 - shut), alpha * (1.0 - gone), 2 if 0.0 < v < 0.08 else 0)
+            pop(frame, x, y, v, 20 + 4 * n, 50.0 + 8 * n, 0.12)
+        frame.glow(0, CHEST, 80.0, 0.4 * alpha * clamp01(u / 0.06) * (1.0 - clamp01((u - 0.5) / 0.4)))
+
+    @staticmethod
+    def particles():
+        return join(spray(1861, 26, 0, 40, (50, 170), (10, 150), 0.2, kind=GRIT, steps=(4, 5, 6), life=(0.4, 0.9), size=(2, 3)),
+                    spray(1862, 26, 0, 80, (50, 180), (0, 150), 0.52, kind=GRIT, steps=(5, 6, 7), life=(0.4, 0.9), size=(1, 3)))
+
+
+class SeedSprout(Hit):
+    """I semi germogliano addosso al boss: tre denti di leone gli spuntano di colpo da spalla, petto e fianco, e i soffioni si aprono."""
+
+    PREVIEW = "nature"
+    SIZE = (200, 180)
+    ORIGIN = (100, 166)
+    BITE = 0.12
+    SECONDS = 1.0
+    FADE = 0.25
+    SPOTS = ((-34, 4, -0.5, 0.0), (30, -26, 0.55, 0.05), (4, 34, 0.1, 0.1))
+
+    def draw(self, frame):
+        t, alpha = self.t, self.shown()
+        for x, dy, lean, wait in self.SPOTS:
+            v = t - self.BITE - wait + 0.06
+            if v <= 0.0:
+                continue
+            up = ease_out(clamp01(v / 0.12)) * (1.0 + 0.16 * math.sin(clamp01(v / 0.3) * math.pi))
+            y = CHEST + dy
+            top = (x + math.sin(lean) * 40 * up, y - math.cos(lean) * 40 * up)
+            for side in (-1, 1):
+                fang_leaf(frame, x, y, 26 * up, 9 * up, -math.pi / 2 + lean + side * 1.05, alpha, 0, -side)
+            for half, step in ((3.0, 1), (1.7, 5)):
+                capsule(frame, x, y, *top, half, step, MAIN, alpha)
+            clock_head(frame, *top, 14 * up, alpha, 1.0, v)
+            pop(frame, x, y, v - 0.06, 16, 38.0, 0.12)
+
+    @staticmethod
+    def particles():
+        return join(spray(1871, 30, 0, 66, (40, 150), (10, 130), 0.14, kind=GRIT, steps=(5, 6, 7), life=(0.4, 0.8), size=(1, 3)))
+
+
 TWO_SHEETS = {"headbutt": Headbutt, "headbutt3d_ground": part(Headbutt, "ground"), "headbutt3d_body": part(Headbutt, "body"),
               "pile_driver": PileDriver, "pile_driver3d_ground": part(PileDriver, "ground"), "pile_driver3d_body": part(PileDriver, "body"),
               "full_throttle": FullThrottle, "full_throttle3d_one": stood(FullThrottle),
@@ -1071,20 +1497,32 @@ TWO_SHEETS = {"headbutt": Headbutt, "headbutt3d_ground": part(Headbutt, "ground"
               "ear_thorn": EarThorn, "ear_thorn3d_ground": part(EarThorn, "ground"), "ear_thorn3d_body": part(EarThorn, "body"),
               "peekaboo": Peekaboo, "peekaboo3d_ground": part(Peekaboo, "ground"), "peekaboo3d_body": part(Peekaboo, "body"),
               "last_laugh": LastLaugh, "last_laugh3d_ground": part(LastLaugh, "ground"),
-              "tail_sting": TailSting, "tail_sting3d_ground": part(TailSting, "ground"), "tail_sting3d_body": part(TailSting, "body")}
+              "tail_sting": TailSting, "tail_sting3d_ground": part(TailSting, "ground"), "tail_sting3d_body": part(TailSting, "body"),
+              "lion_puff": LionPuff, "lion_puff3d_ground": part(LionPuff, "ground"), "lion_puff3d_body": part(LionPuff, "body"),
+              "dandelion": Dandelion, "dandelion3d_ground": part(Dandelion, "ground"), "dandelion3d_body": part(Dandelion, "body"),
+              "dandelion_blow": DandelionBlow, "dandelion_blow3d_ground": part(DandelionBlow, "ground"), "dandelion_blow3d_body": part(DandelionBlow, "body"),
+              "make_a_wish": MakeAWish, "make_a_wish3d_ground": part(MakeAWish, "ground"), "make_a_wish3d_body": part(MakeAWish, "body"),
+              "lions_tooth": LionsTooth, "lions_tooth3d_ground": part(LionsTooth, "ground"), "lions_tooth3d_body": part(LionsTooth, "body")}
 TWO_VOLUMES = {"headbutt3d": Headbutt3D, "pile_driver3d": PileDriver3D,
                "full_throttle3d": span_volume("FullThrottle3D", FullThrottle.__doc__, "full_throttle3d_one", FullThrottle.RADIUS, 11, 14.0, full_throttle_bits),
                "glass_spark3d": GlassSpark3D, "buried_bolt3d": BuriedBolt3D, "glass_quake3d": GlassQuake3D, "bodyguard3d": Bodyguard3D,
-               "ear_thorn3d": EarThorn3D, "peekaboo3d": Peekaboo3D, "last_laugh3d": LastLaugh3D, "tail_sting3d": TailSting3D}
+               "ear_thorn3d": EarThorn3D, "peekaboo3d": Peekaboo3D, "last_laugh3d": LastLaugh3D, "tail_sting3d": TailSting3D,
+               "lion_puff3d": LionPuff3D, "dandelion3d": Dandelion3D, "dandelion_blow3d": DandelionBlow3D, "make_a_wish3d": MakeAWish3D, "lions_tooth3d": LionsTooth3D}
 TWO_LINKS = {"signatures/pile_driver": "pile_driver", "signatures/full_throttle": "full_throttle",
              "signatures/buried_bolt": "buried_bolt", "signatures/glass_quake": "glass_quake", "body/bodyguard": "bodyguard",
-             "signatures/peekaboo": "peekaboo", "signatures/last_laugh": "last_laugh"}
-TWO_EXTRA_LIBRARY = ["headbutt", "glass_spark", "ear_thorn", "tail_sting"]
+             "signatures/peekaboo": "peekaboo", "signatures/last_laugh": "last_laugh",
+             "signatures/make_a_wish": "make_a_wish", "signatures/lions_tooth": "lions_tooth"}
+TWO_EXTRA_LIBRARY = ["headbutt", "glass_spark", "ear_thorn", "tail_sting", "lion_puff", "dandelion", "dandelion_blow"]
 TWO_HITS = {
     "signatures/pile_driver": ("pile_driver_hit", PileDriverHit, "PUSH"),
     "signatures/full_throttle": ("full_throttle_hit", FullThrottleHit, "PUSH"),
     "signatures/buried_bolt": ("buried_bolt_hit", BuriedBoltHit, "SHOCK"),
     "signatures/glass_quake": ("glass_quake_hit", GlassQuakeHit, "TRIP"),
     "signatures/peekaboo": ("peekaboo_hit", PeekabooHit, "TWIST"),
+    "signatures/make_a_wish": ("make_a_wish_hit", MakeAWishHit, "TWIST"),
+    "signatures/lions_tooth": ("lions_tooth_hit", LionsToothHit, "SHOCK"),
+    # I semi che germogliano al giro dopo non sono una mossa: la loro versione sta in data/duel/.
+    "../duel/semi_versione": ("seed_sprout", SeedSprout, "PUSH"),
 }
-TWO_MOMENTS = {"trigger_sheet": {"signatures/last_laugh": ("last_laugh_sting", LastLaughSting, None)}}
+TWO_MOMENTS = {"trigger_sheet": {"signatures/last_laugh": ("last_laugh_sting", LastLaughSting, None)},
+               "answer_sheet": {"../duel/semi_versione": ("seed_sprout", SeedSprout, None)}}

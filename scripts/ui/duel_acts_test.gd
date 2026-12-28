@@ -834,6 +834,7 @@ func _check_burst() -> void:
 # lampo bianco che li copre, e il boss incassa ognuno a modo suo.
 ## Le mosse che non fanno danno ma hanno il loro disegno sul boss.
 const MOTH: MonsterData = preload("res://data/monsters/falena.tres")
+const LION: MonsterData = preload("res://data/monsters/leone.tres")
 const NO_DAMAGE: Array[String] = ["signatures/khamsin", "body/wing_buffet", "body/evil_eye", "body/tangle", "body/latch_on", "body/grapple", "common/spallata", "common/stuzzica", "water/sea_spray", "signatures/third_eye", "signatures/transfix", "corruption/shadow_brood", "nature/sproutlings", "nature/fairy_ring", "metal/caltrops"]
 
 
@@ -1334,7 +1335,11 @@ func _open(count: int, move: TechniqueData) -> void:
 	_duel.set("_life_lost", lost)
 	# Doomlight vuole dei presagi e Coil Shot un anello: si prestano quelli della falena.
 	if move != null and (move.fulfils_omens or move.duel != null and move.duel.notch_needs > 0):
-		_duel._lines.hold(_holder, [MOTH.duel_line, 3, 0])
+		_duel._lines.hold(_holder, [LION.duel_line if move.duel.plants_seeds else MOTH.duel_line, 3, 0])
+		_duel._offer()
+	# Lion's Tooth morde coi denti di leone che ci sono.
+	if move != null and move.duel != null and move.duel.flower_hits:
+		_duel._moves._set_flowers(3)
 		_duel._offer()
 	# Fan the Flames fa solo crescere il fuoco che c'è già.
 	if move != null and move.only_grows_burn:

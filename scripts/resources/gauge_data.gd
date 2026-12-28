@@ -19,6 +19,8 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS }
 @export var display_name: String = ""
 @export var unit: String = ""
 @export var fill: Fill = Fill.NEAR_BURNING
+## I semi: le mosse di un elemento ne lasciano sui nemici (leone).
+@export var seeds: SeedData
 ## RIDDLES: cosa può chiedere, e ogni quanto.
 @export var riddles: RiddleConfig
 ## Quanta ne sta, stadio per stadio.

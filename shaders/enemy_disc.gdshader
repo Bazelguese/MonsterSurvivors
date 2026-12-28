@@ -242,6 +242,26 @@ bool omen_eye(vec2 uv, int omens, inout vec3 color) {
 	return true;
 }
 
+// Il seme del leone: un ciuffo bianco di soffione sopra la testa, di lato se c'è già l'occhio.
+bool seed_tuft(vec2 uv, float aside, inout vec3 color) {
+	vec2 c = (uv - vec2(0.5 + aside, 0.10 * icon_scale)) / icon_scale;
+	float far = length(c * vec2(1.0, 1.15));
+	float spoke = abs(fract(atan(c.y, c.x) / 0.7853981) - 0.5);
+	if (far < 0.085 && (far < 0.03 || spoke > 0.24 || far > 0.066)) {
+		color = far < 0.03 ? vec3(0.72, 0.80, 0.55) : vec3(1.0, 1.0, 0.96);
+		return true;
+	}
+	if (abs(c.x) < 0.012 && c.y > 0.0 && c.y < 0.17) {
+		color = vec3(0.55, 0.72, 0.38);
+		return true;
+	}
+	if (far < 0.105) {
+		color = PIP_BORDER;
+		return true;
+	}
+	return false;
+}
+
 // Le tessere degli stati, in fila sotto i piedi e centrate: vero se il punto
 // è dentro una tessera, e il suo colore va in "color".
 bool state_tiles(vec2 uv, int status, float flicker, inout vec3 color) {
@@ -316,6 +336,9 @@ void fragment() {
 	if (omens > 0 && !covered && icons_off < 0.5) {
 		covered = omen_eye(UV, omens, overlay);
 	}
+	if (is_sprite && !covered && icons_off < 0.5 && ((int(ring_color.g * 256.0 + 0.5) >> 15) & 1) == 1) {
+		covered = seed_tuft(UV, omens > 0 ? 0.24 : 0.0, overlay);
+	}
 	if (status != 0 && !covered && icons_off < 0.5) {
 		covered = state_tiles(UV, status, flicker, overlay);
 	}
@@ -348,7 +371,7 @@ void fragment() {
 			body = mix(corrupt, body, purify);
 		}
 		float light = COLOR.r / SPRITE_TINT;
-		if (int(ring_color.g * 256.0 + 0.5) >> 14 > 0) {
+		if (((int(ring_color.g * 256.0 + 0.5) >> 14) & 1) == 1) {
 			body = stone(vec2(u, UV.y), layer, texel);
 			// La pietra resta chiara anche rovesciata a terra.
 			light = max(light, 1.0);

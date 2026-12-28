@@ -60,6 +60,14 @@ extends Resource
 @export var falling_element: TypeData
 @export var falling_damage: float = 0.0
 
+## I semi (leone): una mossa di sowing_element che tocca il boss spende una tacca e ne pianta uno.
+## Al giro dopo germoglia: seed_effect è il colpo (un RETURN), seed_move il suo disegno e il suo
+## nome, e resta un fiore, al più flowers_max.
+@export var sowing_element: TypeData
+@export var seed_move: TechniqueData
+@export var seed_effect: DuelMoveEffect
+@export var flowers_max: int = 0
+
 @export_group("Scava")
 ## La voce in più della lista: va sottoterra e prende queste tacche (0 = non c'è).
 @export var dig_gain: int = 0

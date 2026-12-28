@@ -85,6 +85,8 @@ var _eaten: bool = false
 var _acts: DuelStageConfig
 ## Il colpo che parte adesso l'ha regalato una passiva.
 var is_extra: bool = false
+## Collezionista: i tre stati hanno già contato.
+var _collected: bool = false
 ## Risparmiatore: al giro dopo c'è un'azione in più, e in questo giro c'è già.
 var _saved: bool = false
 var _spare: bool = false
@@ -832,8 +834,49 @@ func left_by(fighter: int, state: int) -> void:
 		_infected.erase(state)
 
 
+# --- Il leone ---
+
+## Basta un soffio: la mossa di fighter è d'Aria o spinge il boss, e i semi di un compagno
+## germogliano subito.
+func fanned(fighter: int, move: TechniqueData, data: DuelMoveData) -> void:
+	for item: DuelMoves.Placed in duel._moves.seeds():
+		var who: int = duel._setup.fighters.find(item.author)
+		if who < 0 or who == fighter or not has(who, Effect.ONE_BREATH):
+			continue
+		var line: DuelLineData = duel._lines.line(who)
+		var airy: bool = line != null and move.type == line.sowing_element and (data.strikes() or data.leaves_mark or data.effect_of(DuelMoveEffect.Kind.STATE) != null)
+		if not airy and data.push <= 0 and data.effect_of(DuelMoveEffect.Kind.SHOVE) == null:
+			continue
+		_tell(who, "i semi germogliano")
+		duel._moves.sprout(item)
+		if duel.is_over():
+			return
+
+
+## Entrata di scena: la voce che il mostro appena entrato fa gratis (0 = nessuna).
+func entrance(fighter: int) -> int:
+	if not has(fighter, Effect.STAGE_ENTRY) or duel._setup.fighters[fighter].moves.is_empty():
+		return 0
+	var data: DuelMoveData = duel._moves.version_of(duel._setup.fighters[fighter].moves[0])
+	return 1 if data != null else 0
+
+
+## Collezionista: il terzo stato diverso avvicina il boss alla caduta, una volta finché non cade.
+func _collect() -> void:
+	if duel._down:
+		_collected = false
+		return
+	var who: int = find(Effect.COLLECTOR)
+	if who < 0 or _collected or duel.is_over() or duel._states.distinct() < of(who).duel_count:
+		return
+	_collected = true
+	_tell(who, "%d stati: verso la caduta" % of(who).duel_count)
+	duel._add_stagger()
+
+
 ## Gli stati che sono finiti lasciano il segno, se il boss non ne ha già uno.
 func settle_states() -> void:
+	_collect()
 	for state: int in _infected.keys():
 		if duel._states.has(state):
 			continue

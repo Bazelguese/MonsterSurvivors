@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/lions_tooth_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 5
+text = "Un dente di leone morde il boss, che resta indebolito. Preparata, mordono tutti quelli a terra, un colpo l’uno, e poi spariscono."
+note = "indebolito"
+damage = 13.0
+flower_hits = true
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.18, 0.36)

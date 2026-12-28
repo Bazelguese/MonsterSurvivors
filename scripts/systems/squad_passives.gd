@@ -802,6 +802,7 @@ func carry(m: int) -> bool:
 # --- Entrare in campo: Atterraggio pesante -----------------------------------
 
 func entered(i: int, at: Vector2) -> void:
+	_make_entrance(i, at)
 	var heavy: PassiveData = with(i, Effect.HEAVY_LANDING)
 	if heavy == null:
 		return
@@ -813,6 +814,25 @@ func entered(i: int, at: Vector2) -> void:
 	blow.unbalance_falls = 1
 	blow.vfx = TechniqueData.Vfx.SHOCKWAVE
 	_squad.base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, at, at, heavy.radius, blow)
+
+
+# Entrata di scena: lancia gratis la prima delle sue mosse, come a riserva piena. Mira da sola: il
+# nemico più vicino a lui.
+func _make_entrance(i: int, at: Vector2) -> void:
+	if with(i, Effect.STAGE_ENTRY) == null:
+		return
+	var slot: int = _squad._technique_owner.find(i)
+	if slot == -1:
+		return
+	var move: TechniqueData = _squad._techniques[slot]
+	if _squad._gauges.refusal(i, move, _squad._gauges.usual(i)) != "":
+		return
+	var near: Vector2 = _squad.horde.nearest_enemy_position(at, INF) if _squad.horde != null else Horde.NO_ENEMY
+	var way: Vector2 = at.direction_to(near) if near.is_finite() and near.distance_squared_to(at) > 0.0001 else (at - _squad._tamer_pos).normalized()
+	var long: bool = move.shape == TechniqueData.Shape.LINE or move.shape == TechniqueData.Shape.CONE
+	var end: Vector2 = at + way * (move.attack_range if long or not near.is_finite() else minf(at.distance_to(near), move.attack_range))
+	move.ally = TechniqueData.ALLY_TAMER
+	_squad._repeat_later(slot, move, i, at if long else end, end, true)
 
 
 # --- Angelo custode ----------------------------------------------------------

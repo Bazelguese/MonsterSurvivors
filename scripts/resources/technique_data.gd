@@ -120,8 +120,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH, MEND, WARD, SCATTER }
 
 ## SCATTER: su chi cade ogni colpo. NEAR_TAMER: i nemici più vicini al domatore. FAR_FROM_TAMER:
-## i più lontani da lui.
-enum Picks { NEAR_TAMER, FAR_FROM_TAMER }
+## i più lontani da lui. AROUND_FLOWERS: chi è entro hit_radius da un dente di leone, un morso per
+## fiore, al più pick_count a testa; poi i fiori spariscono (Lion's Tooth).
+enum Picks { NEAR_TAMER, FAR_FROM_TAMER, AROUND_FLOWERS }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -1202,6 +1203,10 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## spende, e lo scrive la Squadra al lancio. hit_radius = quanto è grande ogni disegno.
 @export var picks: Picks = Picks.NEAR_TAMER
 @export var pick_count: int = 0
+## Ogni nemico che prende riceve un seme di chi la usa, oltre a quelli della criniera; a riserva
+## piena il domatore recupera questa parte di vita (Make a Wish).
+@export var plants_seeds: bool = false
+@export var full_heal: float = 0.0
 ## SHIELD di persona (Bodyguard): finché dura il mostro resta attaccato al domatore, fra lui e i
 ## nemici, e non attacca. answers_push: chi colpisce il domatore viene spinto via di tanto.
 @export var guards_in_person: bool = false

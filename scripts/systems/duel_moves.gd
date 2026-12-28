@@ -67,6 +67,8 @@ class Placed:
 	## Trappole: dopo lo scatto si riapre per il turno dopo (incastro), e quanto vale adesso.
 	var reopens: bool = false
 	var part: float = 1.0
+	## Semi del leone: germogliando lascia dei fiori.
+	var grows: bool = false
 
 
 	## Di quanti gradi è cresciuta finora (0 = non cresce, o non ancora).
@@ -195,6 +197,8 @@ var honed: PackedByteArray = PackedByteArray()
 var torch: Placed
 ## Nectar Theft: la forza che aspetta la mossa di un compagno (null = nessuna).
 var nectar: Placed
+## I denti di leone a terra: tutti insieme sono una cosa sola.
+var flowers: int = 0
 ## Stampede: in questa caduta l'azione è già tornata.
 var action_given: bool = false
 
@@ -345,7 +349,7 @@ func _notches_text(fighter: int, data: DuelMoveData, launch: Launch) -> String:
 	if line != null and launch.swing != 1.0:
 		return "%s: %s" % [line.counted(lines.value(fighter)), ClassData.percent(launch.swing - 1.0)]
 	if line == null or data.notch_spend == 0 and not _spends_by_element(fighter, data):
-		return _fed_text(fighter, data)
+		return "pianta un seme" if seeds_of(fighter, data, launch) > 0 else _fed_text(fighter, data)
 	var waits: bool = waits_companion(data) and not launch.opened
 	var number: int = notches_spent(fighter, data, true) if waits else launch.spent
 	if number <= 0:
@@ -624,6 +628,10 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			parts.append(bonus.text_on.format({"n": number}))
 	if data.notch_hits:
 		cast.hits = maxi(launch.spent, 1)
+	if data.flower_hits:
+		# Un dente di leone solo, se nessuno l'ha preparata: gli altri aspettano.
+		cast.hits = maxi(flowers, 1) if launch.opened else 1
+		parts.append("%s %s" % ["mordono in" if launch.opened and flowers > 1 else "morde", str(flowers) if launch.opened and flowers > 1 else "uno solo"])
 	multiplier *= (1.0 + _notch_worth(fighter, data) * launch.spent) * launch.swing
 	var notches_text: String = _notches_text(fighter, data, launch)
 	if not notches_text.is_empty():
@@ -887,7 +895,7 @@ func things_on_boss() -> int:
 	for item: Placed in placed:
 		if item.kind == Kind.LINGER or item.kind == Kind.TRAP or item.kind == Kind.HIT_TOLL or item.kind == Kind.CREATURES or item.kind == Kind.FLOOD:
 			total += 1
-	return total + _line_ticks().size() + duel._reactions.things.size()
+	return total + int(flowers > 0) + _line_ticks().size() + duel._reactions.things.size()
 
 
 ## Quante cose diverse ha la squadra in campo: due uguali valgono una.
@@ -896,7 +904,7 @@ func distinct_things() -> int:
 	for item: Placed in placed:
 		if item.kind in [Kind.LINGER, Kind.TRAP, Kind.HIT_TOLL, Kind.CREATURES, Kind.BARRIER, Kind.FLOOD]:
 			seen[item.move.display_name] = true
-	return seen.size() + _line_ticks().size() + duel._reactions.things.size()
+	return seen.size() + int(flowers > 0) + _line_ticks().size() + duel._reactions.things.size()
 
 
 ## Quanta vita ridà adesso Taproot.
@@ -946,6 +954,8 @@ func wasted_reason(fighter: int, data: DuelMoveData) -> String:
 		if data.effect_of(Kind.CHEER) != null:
 			return "nessun compagno da incoraggiare"
 		return "scudi già attivi" if data.effect_of(Kind.SHIELD) != null or data.effect_of(Kind.SOAK) != null else "tutti già protetti"
+	if data.flower_hits and flowers == 0:
+		return "nessun dente di leone"
 	if data.notch_needs > lines.value(fighter) and lines.line(fighter) != null:
 		return "serve %s" % lines.line(fighter).counted(data.notch_needs)
 	if data.effect_of(Kind.STEP_IN) != null and _of_kind(Kind.STEP_IN).any(func(item: Placed) -> bool: return item.owner == fighter):
@@ -1070,6 +1080,14 @@ func run(fighter: int, choice: int, target: int) -> void:
 			if duel.is_over():
 				return
 	_spend_notches(fighter, data, launch)
+	if data.flower_hits and launch.opened:
+		_set_flowers(0)
+	if data.full_heal > 0.0 and launch.full:
+		duel.heal_target(0, data.full_heal * launch.heal, false, fighter)
+	_sow(fighter, choice, data, launch)
+	duel._passives.fanned(fighter, move, data)
+	if duel.is_over():
+		return
 	duel._interlocks.keep_things(launch.locks, before)
 	duel._interlocks.fan_fire(launch.locks)
 	duel._passives.swallow(fighter)
@@ -1079,6 +1097,53 @@ func run(fighter: int, choice: int, target: int) -> void:
 	_fed = false
 	duel._passives.shared(fighter, move)
 	emit_waiting()
+
+
+# La mossa pianta i semi del leone: uno, spendendo una tacca, o quelli che ha già speso.
+func _sow(fighter: int, choice: int, data: DuelMoveData, launch: Launch) -> void:
+	var number: int = seeds_of(fighter, data, launch)
+	if number <= 0:
+		return
+	if not data.plants_seeds:
+		lines.spend(fighter, 1)
+	var line: DuelLineData = lines.line(fighter)
+	for item: Placed in _of_kind(Kind.RETURN):
+		if item.grows and item.author == duel._setup.fighters[fighter]:
+			item.count += number
+			return
+	var seed_: Placed = _place(line.seed_effect, fighter, choice)
+	seed_.move = line.seed_move
+	seed_.element = line.seed_move.type
+	seed_.count = number
+	seed_.grows = true
+	placed.append(seed_)
+
+
+## Quanti semi pianterebbe la mossa adesso.
+func seeds_of(fighter: int, data: DuelMoveData, launch: Launch) -> int:
+	var line: DuelLineData = lines.line(fighter)
+	if line == null or line.seed_effect == null:
+		return 0
+	if data.plants_seeds:
+		return launch.spent
+	var touches: bool = data.strikes() or data.leaves_mark or data.effect_of(Kind.STATE) != null
+	return 1 if touches and lines.value(fighter) > 0 and _element_of(fighter, data) == line.sowing_element else 0
+
+
+func _set_flowers(number: int) -> void:
+	flowers = number
+	emit_waiting()
+
+
+## I semi sono germogliati: feriscono, e lasciano i fiori.
+func sprout(item: Placed) -> void:
+	duel.move_struck.emit(item.move)
+	play_return(item)
+
+
+## I semi che aspettano di germogliare.
+func seeds() -> Array[Placed]:
+	return _of_kind(Kind.RETURN).filter(func(item: Placed) -> bool: return item.grows)
 
 
 ## Il colpo di una mossa: danno, scariche, bonus consumati, segno e reazione,
@@ -1683,6 +1748,8 @@ func as_author(item: Placed, then: Callable) -> void:
 ## Un colpo che torna. Vero se si è visto qualcosa (allora serve una pausa).
 func play_return(item: Placed) -> bool:
 	_spend_turn(item)
+	if item.grows and item.author.monster.duel_line != null:
+		flowers = mini(flowers + item.count, item.author.monster.duel_line.flowers_max)
 	var damage: int = _damage_of(item, _returns_with(item), version_of(item.move).pierces) * item.count
 	if damage > 0:
 		duel.hurt_boss(damage, item.owner)
@@ -2176,6 +2243,8 @@ func waiting() -> PackedStringArray:
 				out.append("%s: %s davanti al domatore" % [title, duel.fighter_title(item.owner)])
 			Kind.FLOOD:
 				out.append(("%s: il segno torna ×%d (%d)" % [title, item.count, item.turns]) if item.count > 0 else "%s (%d)" % [title, item.turns])
+			Kind.RETURN when item.grows:
+				out.append("%s ×%d: germogliano al prossimo turno" % [title, item.count])
 			Kind.LINGER, Kind.RETURN, Kind.HEAL_LATER:
 				out.append("%s (%d)" % [title, item.turns])
 			Kind.CREATURES:
@@ -2190,6 +2259,8 @@ func waiting() -> PackedStringArray:
 					out.append("%s (%d)" % [title, item.turns])
 					continue
 				out.append("%s: armata" % title + (" ×%d" % item.count if item.count > 1 else ""))
+	if flowers > 0:
+		out.append("denti di leone ×%d" % flowers)
 	out.append_array(duel._reactions.notes())
 	if torch != null:
 		out.append("%s: la prossima mossa di un compagno lascia %s" % [torch.move.display_name, DuelStates.NAMES[torch.effect.tick_state]])

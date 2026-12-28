@@ -59,6 +59,11 @@ MOVES = {
     "last_laugh": ("Last Laugh", "corruption", "harvest", dict(
         shape=NO_AIM, from_tamer=True, radius=3.6, damage=7.0, cooldown=26.0, duration=6.0, hit_radius=0.7, stings_every=0.4, sting_sheet="tail_sting",
         gauge_gain=5.0, gauge_text="apre il sorriso del tutto, e lo lascia così", effect="WARD")),
+    "make_a_wish": ("Make a Wish", "air", "opener", dict(
+        shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=0.0, cooldown=22.0, confuse_seconds=3.0, picks=1, plants_seeds=True, full_heal=0.1,
+        gauge_spend=ALL, gauge_needs=1, gauge_text="spende tutti i semi", effect="SCATTER")),
+    "lions_tooth": ("Lion’s Tooth", "nature", "blaster", dict(
+        shape=NO_AIM, from_tamer=True, radius=16.0, hit_radius=1.0, damage=13.0, cooldown=20.0, weaken_fraction=0.7, weaken_seconds=5.0, picks=2, pick_count=5, effect="SCATTER")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -101,6 +106,12 @@ DUEL = {
                   [("CUT", dict(amount=0.33, bonus=dict(when="LINE", per_count=0.1))), ("NOTCHES", dict(count=-99))])),
     "last_laugh": (HEAVY, PREPARE, "PLACE", "Il sorriso si apre del tutto e ci resta. Per due turni, a ogni attacco del boss, il pungiglione lo colpisce e lo lascia corrotto.",
                    "+5 denti", dict(), [], [("TRAP", dict(damage=9.0, turns=2, always=True, tick_state=CORRUPTED, note="{sting} a ogni suo attacco, 2 turni"))]),
+    "make_a_wish": (MEDIUM, PREPARE, "SHOT", "Soffia via tutta la criniera: il boss è confuso. Al giro dopo ogni seme lo ferisce e lascia un dente di leone. Con 5 semi cura anche te.",
+                    "confuso", dict(notch_spend=ALL, notch_needs=1, plants_seeds=True, full_heal=0.1), [], [("STATE", dict(tick_amount=1))],
+                    (DEFLECTS, "Gli soffia i semi negli occhi: −45%. Ne spende uno.",
+                     [("CUT", dict(amount=0.45, only_if=True, bonus=dict(when="LINE"))), ("NOTCHES", dict(count=-1))])),
+    "lions_tooth": (HEAVY, CLOSE, "PLACE", "Un dente di leone morde il boss, che resta indebolito. Preparata, mordono tutti quelli a terra, un colpo l’uno, e poi spariscono.",
+                    "indebolito", dict(damage=13.0, flower_hits=True), [], []),
 }
 
 

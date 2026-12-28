@@ -102,6 +102,13 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Danno in più per ogni tacca che spende (0.12 = +12%).
 @export var notch_damage: float = 0.0
 
+## Con tutte le tacche cura il domatore di questa parte di vita (Make a Wish). Ogni tacca che spende
+## pianta un seme, se plants_seeds. flower_hits: un colpo per ogni dente di leone a terra, che poi
+## spariscono (Lion's Tooth); senza fiori non si può usare.
+@export var full_heal: float = 0.0
+@export var plants_seeds: bool = false
+@export var flower_hits: bool = false
+
 @export_group("Stato")
 ## Lascia lo stato del suo elemento (solo se colpisce).
 @export var leaves_state: bool = true

@@ -523,6 +523,9 @@ var _reactions: DuelReactions
 var _puller: int = -1
 ## Anch'io: chi aveva agito, mentre un altro rifà la sua mossa (-1 = nessuno).
 var _mimicked: int = -1
+## Entrata di scena: chi è appena entrato e fa la sua prima mossa (-1 = nessuno), e quante tacche aveva.
+var _entering: int = -1
+var _entry_notches: int = 0
 ## Chi ha appena agito, mentre un compagno lo segue con un attacco base (-1 = nessuno).
 var _leader: int = -1
 ## La classe del domatore: chi rientra, e quanto valgono le sue regole.
@@ -637,6 +640,7 @@ func start(setup: DuelSetup) -> void:
 	_riddles = DuelRiddles.new(self)
 	_reactions = DuelReactions.new(self)
 	_mimicked = -1
+	_entering = -1
 	_puller = -1
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
 	_blows = DuelBlows.new(self)
@@ -1002,6 +1006,8 @@ func _perform(choice: int, target: int) -> void:
 func _next_in_action() -> void:
 	if _ordering:
 		_ordering = false
+		if _entering >= 0 and _make_entrance():
+			return
 		_offer_or_pass(true)
 		return
 	if _repeats > 0:
@@ -1014,6 +1020,16 @@ func _next_in_action() -> void:
 		return
 	_stats.begin_time(1.0)
 	_relics.move_ended()
+	if _entering >= 0:
+		# Entrata di scena: è finita, e il mostro deve ancora agire. La criniera torna com'era.
+		_lines.spend(_entering)
+		_lines.gain(_entering, _entry_notches)
+		_actor = _entering
+		_entering = -1
+		_passives.is_extra = false
+		_passives.settle_states()
+		_offer_or_pass(true)
+		return
 	# Ultimo colpo: finite le tacche parte ancora una mossa, gratis.
 	_passives.is_extra = false
 	var last: int = _passives.last_shot(_actor)
@@ -1079,6 +1095,33 @@ func _next_in_action() -> void:
 		_slip_out()
 		return
 	_offer_or_pass()
+
+
+# Entrata di scena: chi è appena entrato fa la prima delle sue mosse, gratis e come a tacche
+# piene. Falso = non può.
+func _make_entrance() -> bool:
+	var who: int = _entering
+	var choice: int = _passives.entrance(who)
+	_entry_notches = _lines.value(who)
+	_lines.gain(who, _lines.maximum(who))
+	var data: DuelMoveData = _version(_setup.fighters[who], choice) if choice > 0 else null
+	if data == null or _moves.wasted_reason(who, data) != "":
+		_lines.spend(who)
+		_lines.gain(who, _entry_notches)
+		_entering = -1
+		return false
+	_actor = who
+	_choice = choice
+	_choice_target = -1
+	if data.needs_target():
+		for target: int in _setup.fighters.size() + 1:
+			if _moves.target_usable(data, target):
+				_choice_target = target
+				break
+	_passives.is_extra = true
+	_free_attack_open = false
+	_confirm(choice, _perform.bind(choice, _choice_target), _choice_target)
+	return true
 
 
 # Hit and Run: chi ha agito esce, e al suo posto entra chi si era scelto.
@@ -1349,6 +1392,7 @@ func swap_fighter(fighter: int) -> void:
 	bench_changed.emit(_bench.seats)
 	_class.entered(fighter)
 	_passives.entered(fighter)
+	_entering = fighter if _passives.entrance(fighter) > 0 else -1
 
 
 ## Da collegare al segnale parry_pressed dell'interfaccia.

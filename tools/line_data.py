@@ -199,6 +199,37 @@ LINES = {
         enemies=("Coniglio corrotto", ["nature/spore_burst", "corruption/miasma"]),
         eyes=[[(0.21, 0.36, 0.05), (0.375, 0.36, 0.055)], [(0.255, 0.31, 0.03), (0.36, 0.305, 0.036)], [(0.225, 0.33, 0.03), (0.32, 0.325, 0.034)]],
     ),
+    "leone": dict(
+        name="Leone",
+        elements=("air", "nature"),
+        role="Il seminatore",
+        pitch="le sue mosse d'Aria lasciano semi sui nemici: germogliano, e il campo si riempie di denti di leone.",
+        zone="PERIMETER",
+        own=dict(radius=0.5, move_speed=10.0, base_attack_kind="GLANCE", base_damage=3.5, base_attack_interval=1.1, base_attack_range=12.0, base_attack_radius=0.6,
+                 side_check_interval=1.5, replant_interval=7.0,
+                 power=2, attack_speed=2, cooldown=3, area=4, reach=4, movement=2, life=3, defense=2, magic_defense=3, growth_main_a=3, growth_main_b=9),
+        gauge=dict(display_name="Semi", unit="seme", fill="CLOCK", maximums=(4, 10, 15), seconds_each=2.0, seeds="data/config/seeds.tres"),
+        attack_sheet="lion_puff",
+        stages=[
+            dict(name="Gemmaleo", face=(38, 44, 132, 116), size=1.1, saddle=(0.60, 0.62), behavior="PLANT",
+                 parts=[("TAIL", 1)], signatures=[]),
+            dict(name="Soffileo", face=(4, 30, 142, 126), size=1.8, saddle=(0.60, 0.51), behavior="PATROL_EDGE",
+                 parts=[("TAIL", 1), ("CLAWS", 1)], signatures=[("signatures/make_a_wish", "Make a Wish")],
+                 when=dict(evolution="FEAT", evolution_feat="SEEDS_SOWN", evolution_count=60, fallback_level=6)),
+            dict(name="Tarassaleone", face=(4, 62, 130, 116), size=2.3, saddle=(0.56, 0.59), behavior="PATROL_EDGE",
+                 parts=[("TAIL", 1), ("CLAWS", 1), ("BITE", 0)], signatures=[("signatures/lions_tooth", "Lion’s Tooth")],
+                 when=dict(evolution="FEAT", evolution_feat="FLOWERS_GROWN", evolution_count=50, fallback_level=12)),
+        ],
+        start=["nature/thorn_volley", "nature/puffball", "air/wind_shear", "air/needlestorm"],
+        levels=[("body/whiplash", 3), ("air/sirocco", 6), ("nature/taproot", 7), ("nature/fairy_ring", 9), ("air/crosswind", 10), ("air/second_wind", 12)],
+        late=[("body/rend", 2), ("body/stampede", 2), ("body/chomp", 3), ("body/feast", 3)],
+        goals=[("nature/sproutlings", "SEEDS_SOWN", 150, "nemici seminati"),
+               ("nature/bramble_patch", "REACTIONS_MADE", 50, "reazioni Polline", dict(reaction="polline")),
+               ("air/downdraft", "STRUCK_AT_ONCE", 10, "nemici presi con un solo Make a Wish", dict(techniques=["signatures/make_a_wish"]))],
+        duel=dict(display_name="semi", one_name="seme", gain_per_round=1, sowing_element="air", seed_move="data/duel/semi.tres", flowers_max=5, moves=[]),
+        enemies=("Leone corrotto", ["air/wind_shear", "nature/thorn_volley"]),
+        eyes=[[(0.255, 0.40, 0.035), (0.435, 0.425, 0.045)], [(0.13, 0.44, 0.03), (0.275, 0.44, 0.036)], [(0.12, 0.485, 0.024), (0.2, 0.49, 0.026)]],
+    ),
     "squalo": dict(
         name="Squalo",
         elements=("metal", "water"),
@@ -349,8 +380,10 @@ def monster_file(file, line):
         refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
         if "riddles" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["riddles"], "riddles"))
+        if "seeds" in line["gauge"]:
+            refs.append(ext("Resource", line["gauge"]["seeds"], "seeds"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else 'ExtResource("riddles")' if k == 'riddles' else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else f'ExtResource("{k}")' if k in ('riddles', 'seeds') else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
@@ -395,13 +428,19 @@ def duel_file(file, line):
     moves = duel.pop("moves")
     refs = [ext("Script", "scripts/resources/duel_line_data.gd", "1"), ext("Script", "scripts/resources/technique_data.gd", "2")]
     refs += [ext("Resource", f"data/moves/{key}.tres", f"move_{k}") for k, (key, _gain) in enumerate(moves, 1)]
+    subs = ""
+    if "seed_move" in duel:
+        # Il germoglio: un colpo che torna al giro dopo.
+        refs += [ext("Resource", duel["seed_move"], "seed_move"), ext("Script", "scripts/resources/duel_move_effect.gd", "effect")]
+        subs = f'[sub_resource type="Resource" id="seed_effect"]\nscript = ExtResource("effect")\nkind = {enum_of("scripts/resources/duel_move_effect.gd", "Kind").index("RETURN")}\nturns = 1\ncount = 1\ndamage = 6.0\n\n'
+        duel["seed_effect"] = None
     if any(k.endswith("_element") for k in duel):
         refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
-    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else value(v)}" for k, v in duel.items()]
+    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else 'ExtResource("seed_move")' if k == 'seed_move' else 'SubResource("seed_effect")' if k == 'seed_effect' else value(v)}" for k, v in duel.items()]
     out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",
             "move_gains = PackedInt32Array(" + ", ".join(str(gain) for _key, gain in moves) + ")"]
     return ROOT / f"data/duel_lines/{file}.tres", ('[gd_resource type="Resource" script_class="DuelLineData" format=3]\n\n'
-                                                   + "\n".join(refs) + "\n\n" + "\n".join(out) + "\n")
+                                                   + "\n".join(refs) + "\n\n" + subs + "\n".join(out) + "\n")
 
 
 def enemy_color(element):

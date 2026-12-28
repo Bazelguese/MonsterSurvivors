@@ -57,7 +57,7 @@ func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueD
 	var copy: TechniqueData = move.duplicate()
 	copy.origin = move.origin
 	copy.launch_growth = scale
-	copy.pick_count = picks if picks > 0 else copy.pick_count
+	copy.pick_count = more_seeds(move, picks, scale) if picks > 0 else copy.pick_count
 	if scale > 1.0:
 		LinkRules.grow(copy, outside, scale, config)
 	match copy.shape:
@@ -68,6 +68,12 @@ func grown(move: TechniqueData, scale: float, config: LinksConfig) -> TechniqueD
 		_:
 			copy.radius *= area
 	return copy
+
+
+## Make a Wish cresciuta (Apripista) porta più semi di quelli che spende: il suo cerchio è già
+## tutto il campo.
+static func more_seeds(move: TechniqueData, count: int, scale: float) -> int:
+	return roundi(count * maxf(scale, 1.0)) if move.plants_seeds else count
 
 
 ## Dove finisce la mossa cresciuta, mirata da a a b: linee e coni più lunghi

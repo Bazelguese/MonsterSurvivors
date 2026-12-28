@@ -775,6 +775,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			_raise_ward(technique, attack, size)
 		TechniqueData.Effect.SCATTER:
 			attack.picks = HordePicks.of(technique)
+			if technique.heal_fraction > 0.0:
+				# Make a Wish, a criniera piena.
+				_inborn.healed(monster, TechniqueData.ALLY_TAMER, technique.heal_fraction)
+				tamer_heal_requested.emit(technique.heal_fraction)
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, size, attack)
 		TechniqueData.Effect.REWIND:
 			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
@@ -1067,8 +1071,27 @@ func on_knack_lent(slot: int, effect: PassiveData.Effect) -> void:
 ## Da collegare al segnale picks_struck dell'orda: ogni colpo si vede sotto chi l'ha preso.
 func on_picks_struck(points: PackedVector2Array, attack: AttackInfo) -> void:
 	var move: TechniqueData = attack.technique
+	# Un seme è grande quanto un seme, comunque cresca la mossa.
+	var wide: float = move.source_file().hit_radius if move.plants_seeds else move.hit_radius
 	for at: Vector2 in points:
-		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, move.hit_radius, move.type.color, move.vfx, move.vfx_sheet)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, wide, move.type.color, move.vfx, move.vfx_sheet)
+
+
+## Da collegare al segnale flowers_told dell'orda: i denti di leone sono cose che restano sul
+## campo. Tutto il prato conta come una cosa sola.
+func on_flowers_told(points: PackedVector2Array, lasting: PackedFloat32Array, seeds: SeedData) -> void:
+	for at: Vector2 in _meadow:
+		if not points.has(at):
+			ground_area_ended.emit(at)
+	for k: int in points.size():
+		if not _meadow.has(points[k]) and seeds != null:
+			ground_area_started.emit(TechniqueData.Shape.CIRCLE, points[k], points[k], seeds.flower_size, lasting[k], seeds.sprout_element.color, TechniqueData.Vfx.AUTO, seeds.flower_sheet)
+	_meadow = points
+
+
+## Da collegare al segnale flower_blew dell'orda: il soffio.
+func on_flower_blew(at: Vector2, seeds: SeedData) -> void:
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, at, at, seeds.blow_radius * 0.4, seeds.sowing_element.color, TechniqueData.Vfx.AUTO, seeds.blow_sheet)
 
 
 ## Da collegare al segnale appetite_lent della squadra (Goloso), che arriva appena prima che la
@@ -1676,6 +1699,10 @@ func _update_trap_lures() -> void:
 	trap_lures_changed.emit(centers, radii)
 
 
+## I denti di leone sul campo.
+var _meadow: PackedVector2Array = PackedVector2Array()
+
+
 # Quante cose della squadra ci sono sul campo: ogni trappola, ogni zona di una
 # mossa (una volta sola anche se è fatta di più pezzi; le scie degli attacchi
 # base no), ogni esca, ogni muro, ogni creatura evocata.
@@ -1688,7 +1715,7 @@ func _count_things() -> int:
 			zones[burn[0]] = true
 		elif hit.technique != null and (hit.technique.damage_per_second > 0.0 or hit.technique.ground_state_only or hit.technique.refills_mark > 0):
 			zones[[hit.source, hit.technique]] = true
-	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures
+	return _traps.size() + zones.size() + _wards.size() + _living.size() + _lures.size() + _vortices.size() + _barriers.size() + _creatures + int(not _meadow.is_empty())
 
 
 func _tell_things() -> void:

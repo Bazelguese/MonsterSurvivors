@@ -206,6 +206,8 @@ var _open: float = 0.0
 var _aim_age: float = 0.0
 # Chi brucia, e quanto (Heatseeker).
 var _fires: PackedVector2Array = PackedVector2Array()
+## I denti di leone sul campo: si accendono quando si mira Lion's Tooth.
+var _flowers: PackedVector2Array = PackedVector2Array()
 var _heats: PackedFloat32Array = PackedFloat32Array()
 # Quanti nemici hanno il presagio della falena.
 var _omened: int = 0
@@ -727,6 +729,11 @@ func _fire_coming() -> bool:
 	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
 
 
+## Da collegare al segnale flowers_told dell'orda.
+func on_flowers_told(points: PackedVector2Array, _lasting: PackedFloat32Array, _seeds: SeedData) -> void:
+	_flowers = points
+
+
 ## Da collegare al segnale burning_told dell'orda.
 func on_burning_told(positions: PackedVector2Array, heats: PackedFloat32Array) -> void:
 	_fires = positions
@@ -849,7 +856,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 		_draw_ring(camera, monster, ALLY_RING, tones, grow)
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): il cerchio lì.
-		if technique.radius > 0.0:
+		if technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.AROUND_FLOWERS:
+			for spot: Vector2 in _flowers:
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
+		elif technique.radius > 0.0:
 			_draw_ring(camera, _tamer_pos if technique.from_tamer else monster, technique.radius, tones, grow)
 		if technique.strips_brambles:
 			# I rovi che strapperebbe si accendono.

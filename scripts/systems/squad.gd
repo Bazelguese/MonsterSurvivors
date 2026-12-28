@@ -77,6 +77,9 @@ signal hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array)
 signal gauge_changed(monster: int, value: float, maximum: float)
 ## La riserva si è riempita: conta per l'evoluzione.
 signal gauge_filled(monster: int)
+## Quanti semi ha nella criniera il mostro source (seeds vuoto = non ne ha), e quanto valgono il
+## suo danno e la sua Affinità.
+signal seeds_told(source: int, held: int, seeds: SeedData, strength: float, affinity: float)
 ## Lo scarabeo è in campo: l'orda deve dire chi brucia (burning_told).
 signal burning_wanted(wanted: bool)
 ## count nemici sono caduti mentre bruciavano accanto al mostro monster, che si scalda.
@@ -4604,7 +4607,11 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		technique.radius *= wider
 	if technique.effect == TechniqueData.Effect.SCATTER:
 		burst_before["pick_count"] = technique.pick_count
-		technique.pick_count = _gauges.picks_of(monster, technique, _gauges.value(monster))
+		technique.pick_count = LaunchForecast.more_seeds(technique, _gauges.picks_of(monster, technique, _gauges.value(monster)), technique.launch_growth)
+		_last_picks[slot] = technique.pick_count
+		if technique.full_heal > 0.0:
+			burst_before["heal_fraction"] = technique.heal_fraction
+			technique.heal_fraction = technique.full_heal if _gauges.is_full(monster) else 0.0
 	_start_moving(monster, technique, origin, a, b)
 	_inborn.escort(monster, origin)
 	match technique.effect:
@@ -6458,8 +6465,8 @@ func _plan_second(slot: int, technique: TechniqueData, origin: Vector2, a: Vecto
 
 
 # Anch'io: il mostro monster rifà gratis la mossa di un compagno, appena dopo di lui.
-func _repeat_later(slot: int, technique: TechniqueData, monster: int, a: Vector2, b: Vector2) -> void:
-	_seconds_due.append([SECOND_TIME_SECONDS, slot, technique, a, b, 1.0, monster])
+func _repeat_later(slot: int, technique: TechniqueData, monster: int, a: Vector2, b: Vector2, full: bool = false) -> void:
+	_seconds_due.append([SECOND_TIME_SECONDS, slot, technique, a, b, 1.0, monster, full])
 	if not _queue_slots.is_empty():
 		_landing_wait = maxf(_landing_wait, SECOND_TIME_SECONDS)
 		landing_awaited.emit(_landing_wait)
@@ -6477,11 +6484,16 @@ func _update_seconds(sim_delta: float) -> void:
 		# Intanto la mossa può essere cambiata, o il mostro caduto o uscito.
 		if slot >= _techniques.size() or _techniques[slot] != due[2] or _technique_owner[slot] != monster or _is_out(monster) or _is_down(monster):
 			continue
-		_launch_second(slot, monster, due[3], due[4], due[5])
+		_launch_second(slot, monster, due[3], due[4], due[5], due.size() > 7 and due[7])
 
 
-# La seconda volta di Overclock: gratis, senza ricarica né altra carica spesa.
-func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: float) -> void:
+## SCATTER: quanti colpi ha dato l'ultima volta la mossa slot.
+var _last_picks: Dictionary[int, int] = {}
+
+
+# La seconda volta di Overclock: gratis, senza ricarica né altra carica spesa. full = come se la
+# riserva fosse piena (Entrata di scena).
+func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: float, full: bool = false) -> void:
 	var technique: TechniqueData = _techniques[slot]
 	if _held[monster] == 0:
 		_hold_position[monster] = _world_positions[monster]
@@ -6494,11 +6506,17 @@ func _launch_second(slot: int, monster: int, a: Vector2, b: Vector2, share: floa
 	# Cure e scudi non passano dal danno: valgono meno anche loro.
 	var heal: float = technique.heal_fraction
 	var shield: float = technique.shield_share
+	var picks: int = technique.pick_count
+	if technique.effect == TechniqueData.Effect.SCATTER:
+		technique.pick_count = _gauges.picks_of(monster, technique, _gauges.usual(monster)) if full else _last_picks.get(slot, picks)
+		if full:
+			technique.heal_fraction = technique.full_heal
 	technique.heal_fraction *= share
 	technique.shield_share *= share
 	technique_repeated.emit(slot, technique, origin, points[0], points[1], share)
 	technique.heal_fraction = heal
 	technique.shield_share = shield
+	technique.pick_count = picks
 
 
 # --- Passo M34: le reazioni della Corruzione e la regola dei bersagli --------
@@ -6574,6 +6592,16 @@ func on_enemies_knocked_down(count: int) -> void:
 ## Da collegare al segnale enemies_fell dell'orda: dove sono andati a terra.
 func on_enemies_fell(positions: PackedVector2Array, _heights: PackedFloat32Array, _seconds: float) -> void:
 	_inborn.trembled(positions)
+
+
+## Da collegare al segnale seed_sown dell'orda: un seme della criniera è partito.
+func on_seed_sown(source: int) -> void:
+	_gauges.gain(source, -1.0)
+
+
+## Da collegare al segnale flowers_told dell'orda.
+func on_flowers_told(points: PackedVector2Array, _lasting: PackedFloat32Array, _seeds: SeedData) -> void:
+	_gauges.flowers = points
 
 
 ## Da collegare al segnale burning_told dell'orda: chi brucia.

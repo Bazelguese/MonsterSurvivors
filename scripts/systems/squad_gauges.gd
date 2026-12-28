@@ -13,6 +13,8 @@ const REARM_SHARE: float = 0.5
 ## Chi brucia adesso, e quanto (lo dice l'orda, se in campo c'è chi lo vuole sapere).
 var fires: PackedVector2Array = PackedVector2Array()
 var heats: PackedFloat32Array = PackedFloat32Array()
+## Dove sono i denti di leone (lo dice l'orda).
+var flowers: PackedVector2Array = PackedVector2Array()
 var _squad: Squad
 var _values: Dictionary[int, float] = {}
 var _told: Dictionary[int, float] = {}
@@ -42,6 +44,7 @@ func reset(monster: int = -1) -> void:
 			_tell(m)
 		elif had:
 			_squad.gauge_changed.emit(m, 0.0, 0.0)
+			_squad.seeds_told.emit(m, 0, null, 1.0, 1.0)
 
 
 ## La riserva del mostro m (null = non ne ha una).
@@ -113,6 +116,8 @@ func _put(m: int, amount: float) -> void:
 func _tell(m: int) -> void:
 	_told[m] = value(m)
 	_squad.gauge_changed.emit(m, value(m), maximum(m))
+	if of(m).seeds != null:
+		_squad.seeds_told.emit(m, floori(value(m) + 0.001), of(m).seeds, _squad._stat_multiplier(m, MonsterData.Stat.POWER), _squad._stat_multiplier(m, MonsterData.Stat.AFFINITY))
 
 
 # --- Come si riempiono --------------------------------------------------------
@@ -289,6 +294,8 @@ func _fed_by(m: int, move: TechniqueData) -> float:
 
 ## Se il mostro m può lanciarla avendone held; se no perché ("" = può).
 func refusal(m: int, move: TechniqueData, held: float) -> String:
+	if move.effect == TechniqueData.Effect.SCATTER and move.picks == TechniqueData.Picks.AROUND_FLOWERS and flowers.is_empty():
+		return "Nessun dente di leone sul campo"
 	if move.gauge_needs <= 0:
 		return ""
 	var gauge: GaugeData = of(m)
@@ -313,7 +320,7 @@ func radius_factor(m: int, move: TechniqueData) -> float:
 func picks_of(m: int, move: TechniqueData, held: float) -> int:
 	if move.effect != TechniqueData.Effect.SCATTER or of(m) == null:
 		return 0
-	return move.pick_count if move.pick_count > 0 else floori(held + 0.001)
+	return move.pick_count if move.pick_count > 0 or move.picks == TechniqueData.Picks.AROUND_FLOWERS else floori(held + 0.001)
 
 
 ## La mossa slot parte: dice al combattimento quanto vale la riserva, la spende e, se la

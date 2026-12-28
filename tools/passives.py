@@ -157,6 +157,15 @@ PASSIVES = {
     "anch_io": ("Anch'io", "ME_TOO",
         "Se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per raffica.",
         "se un compagno usa una mossa comune che ha anche lui, la ripete gratis. Una volta per giro.", {}),
+    "basta_un_soffio": ("Basta un soffio", "ONE_BREATH",
+        "I fiori toccati da una mossa d'Aria di un compagno, o che sposta, soffiano subito e restano lì.",
+        "se un compagno usa una mossa d'Aria o spinge il boss, i semi germogliano subito.", {}),
+    "entrata_di_scena": ("Entrata di scena", "STAGE_ENTRY",
+        "Appena entra dalla riserva lancia gratis la prima delle sue mosse, come a criniera piena.",
+        "appena entra fa gratis la prima delle sue mosse, come con tutti i semi. Poi può agire.", {}),
+    "collezionista": ("Collezionista", "COLLECTOR",
+        "Un nemico con tre stati diversi addosso va a terra. Una volta sola per nemico.",
+        "il terzo stato diverso avvicina il boss alla caduta. Una volta, finché non cade.", {"duel_count": 3}),
 }
 
 # mostro: normale, normale, nascosta
@@ -176,6 +185,7 @@ WHO = {
     "squalo": ("stesso_tubo", "testardo", "sull_incudine"),
     "lombrico": ("sente_tremare", "mal_comune", "straordinari"),
     "coniglio": ("una_faccia_sola", "contagioso", "anch_io"),
+    "leone": ("basta_un_soffio", "entrata_di_scena", "collezionista"),
 }
 
 
