@@ -33,6 +33,7 @@ display_name = "Rogue Wave"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 33
 gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_rogue_wave_trade")])
 gesture_alterations_ready = PackedInt32Array(1)

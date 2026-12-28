@@ -35,6 +35,7 @@ display_name = "Eye Beam"
 type = ExtResource("2")
 cooldown = 7.0
 move_kind = 3
+skeletons = 1
 gesture = 4
 body_part = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_eye_beam_trade")])

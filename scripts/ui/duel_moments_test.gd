@@ -249,7 +249,8 @@ func _check_closing() -> void:
 	_events.clear()
 	_duel.on_action_chosen(1)
 	await _wait_for("choices_offered")
-	_check("una mossa normale: nessun taglio e nessun rallentatore", _count("cut_shown") == 0 and _slowest() > 0.5 * CONFIG.hit_stop_pace, "%d" % _count("cut_shown"))
+	# Con la camera sempre in movimento rallenta anche il colpo buono (DuelFlow).
+	_check("una mossa normale: nessun taglio e nessun rallentatore", _count("cut_shown") == 0 and (CONFIG.flow != null or _slowest() > 0.5 * CONFIG.hit_stop_pace), "%d" % _count("cut_shown"))
 	for hurried: bool in [false, true]:
 		await _open(3)
 		_mark_closing(1)

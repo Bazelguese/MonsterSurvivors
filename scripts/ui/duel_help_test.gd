@@ -48,7 +48,7 @@ func _ready() -> void:
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
 		if only.is_empty() or only == part[0]:
 			await (part[1] as Callable).call()
 	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -243,8 +243,13 @@ func _check_stats() -> void:
 	CONFIG.set(&"orders", false)
 
 
+# Gli incastri: le stesse carte col boss che ha addosso tutti gli stati.
+func _check_interlocks() -> void:
+	await _read_all(PackedFloat32Array(), "con tutti gli stati", true)
+
+
 # Le carte di tutte le mosse del gioco, lette da un mostro che ha già agito.
-func _read_all(values: PackedFloat32Array, how: String) -> void:
+func _read_all(values: PackedFloat32Array, how: String, laden: bool = false) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
@@ -260,6 +265,9 @@ func _read_all(values: PackedFloat32Array, how: String) -> void:
 		setup.fighters[0].values = values
 		await _open(setup)
 		_duel._acted[0] = 1
+		if laden:
+			for state: int in range(1, 9):
+				_duel._states.apply(state, 2)
 		_duel._end_player_turn()
 		if not await _to_help() or _hud.state.fighter != 0:
 			_check("mosse da %d: si arriva a scegliere col primo mostro" % start, false)

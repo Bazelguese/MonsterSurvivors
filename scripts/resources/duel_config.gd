@@ -221,6 +221,8 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var swaps: bool = true
 ## Le passive dei mostri (docs/PIANO_PASSIVE.md). Spento = nessuna fa effetto.
 @export var passives: bool = true
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks: InterlockConfig
 ## L'ordine gratis di chi ha Angelo custode: scegliere chi protegge.
 @export var protect_order: DuelOrderData
 

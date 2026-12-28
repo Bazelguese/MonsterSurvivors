@@ -35,6 +35,7 @@ display_name = "Bramble Patch"
 type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
+skeletons = 64
 gesture = 8
 alterations = Array[ExtResource("alt_data")]([SubResource("own_bramble_patch_shape")])
 gesture_alterations_ready = PackedInt32Array(1)

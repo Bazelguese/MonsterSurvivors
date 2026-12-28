@@ -53,6 +53,8 @@ extends Resource
 @export_group("Focus freddo e impatti")
 ## In Focus i colori virano verso questo (al posto di tint): il tempo fermo è freddo.
 @export var focus_tint: Color = Color.WHITE
+## Per quanto si moltiplicano i colori quando un mostro è appena evoluto (EvolutionScene).
+@export var dawn_tint: Color = Color(1.28, 1.22, 1.12)
 ## Fotogramma d'impatto a ogni colpo della raffica: quanto dura (secondi veri)
 ## e da che luminosità un pixel diventa del colore dell'elemento.
 @export_range(0.0, 0.5, 0.005) var impact_seconds: float = 0.0

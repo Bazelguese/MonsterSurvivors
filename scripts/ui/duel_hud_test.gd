@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "interlocks": _check_interlocks, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real, "alone": _check_alone}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -406,7 +406,7 @@ func _apart(part: String, who: String = "tutto acceso") -> void:
 
 
 # Le mosse vere, tutte: nome e nota stanno nella carta e si leggono.
-func _check_all_moves() -> void:
+func _check_all_moves(laden: bool = false) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	_check("ci sono tutte le mosse", files.size() >= 90, str(files.size()))
@@ -419,6 +419,8 @@ func _check_all_moves() -> void:
 					some.append(load(files[start + i * 4 + k]) as TechniqueData)
 			setup.fighters[i].moves = some
 		await _open(setup)
+		if laden:
+			_lade()
 		await _go_near()
 		_hud.on_mark_changed(_longest_type())
 		for i: int in 3:
@@ -433,6 +435,40 @@ func _check_all_moves() -> void:
 				var title: String = "%s: " % _hud.state.names[row]
 				var small: Array[Dictionary] = _hud.shown_texts("fan").filter(func(line: Dictionary) -> bool: return (line["size"] as float) < SMALLEST or (line.get("row", -1) == row and not _fan().row_rect(row).grow(6.0).encloses(line["rect"])))
 				_check(title + "si legge intera nella sua carta", small.is_empty() and _has_note(row), str(small) + _hud.state.note_text(row))
+				if laden and row > 0 and row <= setup.fighters[i].moves.size():
+					var move: TechniqueData = setup.fighters[i].moves[row - 1]
+					var locks: Array[InterlockData] = _duel._interlocks.of_move(i, move, move.duel)
+					var told: int = _joined_fan().count("Incastro:")
+					_check(title + "dice i suoi incastri (%d)" % locks.size(), told == locks.size() or not _hud.state.note_text(row).contains("Incastro:"), "%d %s" % [told, _hud.state.note_text(row)])
+
+
+# Il boss ha addosso tutti gli stati, e la scelta è ricominciata.
+func _lade() -> void:
+	for state: int in range(1, 9):
+		_duel._states.apply(state, 2)
+	_duel._emit_states()
+	_duel._offer()
+
+
+# Le scritte del ventaglio, senza spazi e a capo.
+func _joined_fan() -> String:
+	return "".join(_hud.shown_texts("fan").map(func(line: Dictionary) -> String: return str(line["text"]))).replace(" ", "")
+
+
+# Gli incastri: tutte le carte con tutti gli stati sul boss, e la scritta di ognuno.
+func _check_interlocks() -> void:
+	_orders_on(true)
+	await _check_all_moves(true)
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		await _go_near()
+		for lock: InterlockData in _duel.config.interlocks.list:
+			_duel.interlock_worked.emit(lock)
+			await _settle(8)
+			_check("%d mostri: la scritta di \"%s\"" % [count, lock.display_name], _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "INCASTRO: %s" % lock.display_name))
+			for box: Rect2 in _hud.popup_rects():
+				_check("%d mostri: sta nello schermo" % count, SCREEN.encloses(box), str(box))
+			await _settle(90)
 
 
 func _moves_in(folder: String, out: PackedStringArray) -> void:
@@ -1036,7 +1072,7 @@ func _check_passives() -> void:
 		for i: int in count:
 			while _hud.state.targeting and _hud.state.cursor != i + 1:
 				_press(&"move_down")
-			await _settle(12)
+			await _settle(12 if i != 1 else SETTLE)
 			_reads("%s: %d si legge" % [who, i + 1], "scende", "fan")
 			# Come per le cure: la camera va su chi si guarda, quindi si misura sulla talpa.
 			if i == 1:
@@ -1719,6 +1755,27 @@ func _take_shots(moment: String, file: String) -> void:
 		await _settle(60)
 		await _go_near()
 		await _settle(60)
+		await _save(file)
+		return
+	if moment.begins_with("lock"):
+		# lock3: la carta di una mossa con due incastri; lockpop3: la scritta quando scatta.
+		RenderingServer.render_loop_enabled = false
+		_orders_on(true)
+		var locked: DuelSetup = _squad(moment.right(1).to_int())
+		locked.fighters[0].moves = [load("res://data/moves/body/battering_ram.tres"), load("res://data/moves/common/riparo.tres"), load("res://data/moves/nature/spore_burst.tres"), load("res://data/moves/water/hot_spring.tres")] as Array[TechniqueData]
+		await _open(locked)
+		for state: int in [1, 3, 4, 7]:
+			_duel._states.apply(state, 1)
+		_duel._emit_states()
+		_duel._offer()
+		await _go_near()
+		while _hud.state.cursor != 1:
+			_press(&"move_down")
+			await _settle(3)
+		await _settle(60)
+		if moment.begins_with("lockpop"):
+			_duel.interlock_worked.emit(_duel.config.interlocks.list[0])
+			await _settle(14)
 		await _save(file)
 		return
 	if moment.begins_with("pas"):

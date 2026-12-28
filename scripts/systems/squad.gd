@@ -205,6 +205,8 @@ signal technique_empowered(slot: int, damage_multiplier: float)
 ## che era carica per charge (0 = vuota, 1 = piena): più era carica, più è
 ## forte (Blow a Fuse, DISCHARGE). Arriva appena prima di technique_launched.
 signal technique_battery_drained(slot: int, charge: float)
+## Un incastro della Squadra è scattato: i corrotti battuti allungano i potenziamenti.
+signal interlock_worked(state: TypeData.ElementState, positions: PackedVector2Array)
 ## Un potenziamento a tempo (Slancio, Frenesia d'ali, Scintilla a tutti,
 ## Carica condivisa, Occhio della tempesta) è cambiato: la statistica stat del
 ## mostro monster ora vale multiplier volte tanto (1 = finito).
@@ -405,6 +407,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var stats_config: MonsterStatsConfig
 ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
 @export var links_config: LinksConfig
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks_config: InterlockConfig
 
 var _silhouettes_shown: bool = true
 var _views: Array[Node3D] = []
@@ -442,6 +446,8 @@ var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì):
 var _latch_left: PackedFloat32Array = PackedFloat32Array()
 var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
+# Quanto i corrotti battuti hanno già allungato il potenziamento di ogni mossa.
+var _harvested: Dictionary[TechniqueData, float] = {}
 ## Secondi di gioco dall'ultimo colpo preso dal domatore (Riposte).
 var _since_tamer_hit: float = INF
 ## Dove sono i nemici terrorizzati (Ravage).
@@ -1065,6 +1071,9 @@ func _process(delta: float) -> void:
 	if not _scene_spots.is_empty():
 		_play_stage(delta)
 		return
+	if _actor >= 0:
+		_watch_actor(delta)
+		return
 	var sim_delta: float = delta * _sim_speed
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
@@ -1595,6 +1604,135 @@ func _play_stage(delta: float) -> void:
 	_update_dirt(delta)
 	_tamer_before = _tamer_pos
 	monster_positions_changed.emit(_world_positions)
+
+
+# --- La scena dell'evoluzione (EvolutionScene) ---
+
+## Chi evolve lo recita una controfigura: dove stava, da che parte guardava sullo schermo, e se porta il
+## domatore. Parte subito, dentro on_actor_wanted; se il mostro non c'è o non sta in piedi non parte.
+signal actor_told(monster: int, at: Vector2, looks_right: bool, rides: bool)
+
+# Chi sta evolvendo in scena (-1 = nessuno), e da che parte guardavano gli altri.
+var _actor: int = -1
+var _actor_flips: Dictionary[int, bool] = {}
+var _mates_tint: Color = Color.WHITE
+var _actor_room: float = 0.0
+## Quanto è svelto chi gli fa posto (unità al secondo).
+const ROOM_SPEED: float = 7.0
+## Fin quanto dietro o davanti conta come "lì accanto", in volte lo spazio che gli serve.
+const ROOM_DEEP: float = 2.5
+# Da quanti secondi esultano (sotto zero = non ancora). Due saltelli, uno dopo l'altro: quanto durano e quanto
+# si alzano, in altezze del disegno; e di quanto parte dopo ognuno.
+var _cheering: float = -1.0
+const CHEER_HOP: float = 0.38
+const CHEER_LIFT: float = 0.13
+const CHEER_LATER: float = 0.13
+
+
+## Da collegare al segnale actor_wanted: il mostro sparisce, al suo posto c'è la controfigura; gli altri si
+## fermano dove sono, si scuriscono (tint) e lo guardano. Nessuno cambia posto.
+func on_actor_wanted(monster: int, tint: Color, room: float) -> void:
+	if not _is_set_up or _actor >= 0 or monster < 0 or monster >= monsters.size() or not _scene_spots.is_empty():
+		return
+	if _is_out(monster) or _is_down(monster) or _arriving[monster] == 1 or _bones_of(monster) == null:
+		return
+	# La talpa di solito sta arrivando sotto terra: affiora, senza che conti.
+	_set_underground(monster, false, _world_positions[monster], true)
+	if not _views[monster].visible:
+		return
+	_actor = monster
+	_mates_tint = tint
+	_actor_room = room
+	_cheering = -1.0
+	_actor_flips.clear()
+	for i: int in monsters.size():
+		_actor_flips[i] = _view_sprites[i].flip_h
+		(_views[i].get_node("Halo") as Node3D).visible = false
+		(_views[i].get_node("Ring") as Node3D).visible = false
+	_views[monster].visible = false
+	# Il mucchio di terra da cui è affiorata starebbe acceso sotto di lei.
+	(get_node(^"Dirt") as Node3D).visible = false
+	_clods.visible = false
+	if monster == _ridden:
+		saddle_changed.emit(Transform3D.IDENTITY, 0.0)
+	actor_told.emit(monster, _world_positions[monster], _view_sprites[monster].flip_h != _faces_right(monster), monster == _ridden)
+
+
+## Da collegare al segnale mates_tinted: di che colore si vedono gli altri, finché la scena dura.
+func on_mates_tinted(tint: Color) -> void:
+	_mates_tint = tint
+
+
+## Da collegare al segnale mates_cheered: è evoluto, e chi gli sta attorno esulta.
+func on_mates_cheered() -> void:
+	_cheering = 0.0
+
+
+## Da collegare al segnale actor_released: torna il mostro vero, com'è adesso.
+func on_actor_released() -> void:
+	if _actor < 0:
+		return
+	_views[_actor].visible = true
+	_actor = -1
+	(get_node(^"Dirt") as Node3D).visible = true
+	_clods.visible = true
+	for i: int in monsters.size():
+		(_views[i].get_node("Halo") as Node3D).visible = true
+		(_views[i].get_node("Ring") as Node3D).visible = monsters[i].secondary_type != null
+		_view_sprites[i].modulate = Color.WHITE
+		_view_sprites[i].flip_h = _actor_flips.get(i, _view_sprites[i].flip_h)
+
+
+# Il gioco è fermo: gli altri respirano (tempo vero) e guardano chi evolve.
+func _watch_actor(delta: float) -> void:
+	var before: float = _cheering
+	if _cheering >= 0.0:
+		_cheering += delta
+	for i: int in monsters.size():
+		if i == _actor or _is_out(i) or _arriving[i] == 1:
+			continue
+		if _is_down(i):
+			_lay_down(i, 0.0, delta)
+			continue
+		_view_sprites[i].modulate = Color.WHITE
+		if i == _ridden:
+			_carry(i, monsters[i], 0.0)
+		else:
+			var side: float = (_world_positions[_actor] - _world_positions[i]).dot(_screen_right)
+			if absf(side) > FACING_MIN_STEP:
+				_view_sprites[i].flip_h = (side > 0.0) != _faces_right(i)
+			_animate(i, monsters[i], Vector2.ZERO, 0.0 if _underground[i] == 1 else delta)
+			_make_room(i, delta)
+			_cheer(i, before)
+		_view_sprites[i].modulate *= _mates_tint
+		if _bones_of(i) != null:
+			_bones[i].follow(_shadow_look(i))
+
+
+func _cheer(i: int, before: float) -> void:
+	if _cheering < 0.0 or _bones_of(i) == null:
+		return
+	var late: float = CHEER_LATER * (i % 4)
+	if before <= late and _cheering > late:
+		_bones[i].cheer()
+	var hops: float = (_cheering - late) / CHEER_HOP
+	if hops > 0.0 and hops < 2.0:
+		_view_sprites[i].position += _view_sprites[i].basis.y.normalized() * absf(sin(PI * hops)) * CHEER_LIFT * _sprite_size(i) / monsters[i].radius
+
+
+# Chi gli sta addosso, o subito dietro o davanti, si vede farsi da parte di fianco: così non resta coperto. Il suo
+# posto vero non cambia: finita la scena torna lì.
+func _make_room(i: int, delta: float) -> void:
+	var here: Vector2 = Vector2(_views[i].global_position.x, _views[i].global_position.z)
+	var off: Vector2 = here - _world_positions[_actor]
+	var back: Vector2 = Vector2(_screen_right.y, -_screen_right.x)
+	var side: float = off.dot(_screen_right)
+	var deep: float = off.dot(back)
+	var room: float = _actor_room + _sprite_size(i) * 0.3
+	if absf(side) >= room or absf(deep) >= _actor_room * ROOM_DEEP:
+		return
+	var way: float = 1.0 if side > 0.0 or (side == 0.0 and i % 2 == 0) else -1.0
+	_place_view(i, here.move_toward(_world_positions[_actor] + _screen_right * way * room * 1.02 + back * maxf(deep, 0.3), delta * ROOM_SPEED))
 
 
 # --- Cimeli (mappa delle zone, ZonesRelics) ---
@@ -2210,7 +2348,7 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 
 ## Da collegare al segnale enemies_defeated_by dell'orda. La fame (tasso):
 ## ogni nemico che sbrana col suo attacco base la fa calare.
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
 	# Colpo singolo forte, Finale (passo M20): se il colpo di una mossa lanciata
@@ -2224,6 +2362,8 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		if slot != -1 and _cooldown_left[slot] > 0.0:
 			_cooldown_left[slot] *= killer.kill_recharge
 			technique_cooldowns_changed.emit(_cooldown_left)
+	if interlocks_config != null and corrupted.has(1):
+		_harvest(corrupted, kinds, positions)
 	for k: int in sources.size():
 		if sources[k] < 0 or sources[k] >= monsters.size():
 			continue
@@ -2233,6 +2373,46 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		var data: MonsterData = monsters[sources[k]]
 		if data.hunger_max > 0.0 and data.hunger_per_kill > 0.0 and techniques[k] == null and causes[k] == Horde.KILL_HIT:
 			_set_hunger(sources[k], _hunger[sources[k]] - data.hunger_per_kill)
+
+
+# Incastro (corrotto e Potenziamento): ogni corrotto battuto allunga i potenziamenti della
+# squadra, ognuno fino a un massimo per lancio.
+func _harvest(corrupted: PackedByteArray, kinds: Array[EnemyData], positions: PackedVector2Array) -> void:
+	var seconds: float = 0.0
+	var spots: PackedVector2Array = PackedVector2Array()
+	for k: int in corrupted.size():
+		if corrupted[k] == 1:
+			seconds += interlocks_config.harvest_seconds * (0.5 if kinds[k] != null and kinds[k].stagger_hits > 0 else 1.0)
+			spots.append(positions[k])
+	var given: Dictionary[TechniqueData, float] = {}
+	for boost: Array in _boosts:
+		var slot: int = boost[1]
+		if slot >= 0 and slot < _techniques.size() and is_finite(boost[4] as float):
+			boost[4] += _harvest_for(_techniques[slot], seconds, given)
+	for technique: TechniqueData in _techniques:
+		if technique.effect == TechniqueData.Effect.HEARTBEAT_RUSH:
+			for m: int in _heartbeat_hold.size():
+				if _heartbeat_hold[m] > 0.0:
+					_heartbeat_hold[m] += _harvest_for(technique, seconds, given)
+		elif technique.overclock_count > 0 and _overclock_left > 0.0:
+			_overclock_left += _harvest_for(technique, seconds, given)
+		elif technique.sharpens():
+			_mixed.lengthen(_harvest_for(technique, seconds, given))
+	for technique: TechniqueData in given:
+		_harvested[technique] = _harvested.get(technique, 0.0) + given[technique]
+	if not given.is_empty():
+		interlock_worked.emit(TypeData.ElementState.CORRUPTED, spots)
+
+
+# Di quanto si allunga adesso quello che ha dato la mossa: lo stesso per tutti quelli che ce
+# l'hanno (given lo ricorda), e mai oltre il massimo.
+func _harvest_for(technique: TechniqueData, seconds: float, given: Dictionary[TechniqueData, float]) -> float:
+	if not technique.has_skeleton(TechniqueData.Skeleton.BOOST):
+		return 0.0
+	var more: float = clampf(interlocks_config.harvest_max - _harvested.get(technique, 0.0), 0.0, seconds)
+	if more > 0.0:
+		given[technique] = more
+	return more
 
 
 # Incoraggia con la sua alterazione: chi è incoraggiato ha finito un nemico, e la
@@ -4297,6 +4477,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Nella raffica chi lancia si accende del suo contorno per un attimo.
 	if focus_glow != null and monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = focus_glow.launch_seconds
+	_harvested.erase(technique)
 	technique_launched.emit(slot, technique, origin, a, b)
 	if second > 0.0 and _repeats(technique):
 		_plan_second(slot, technique, origin, a, b, second)
@@ -4900,7 +5081,8 @@ func _update_level_labels(delta: float) -> void:
 		var label: Label3D = _level_labels[i]
 		if _is_out(i):
 			_level_label_left[i] = 0.0
-		if _level_label_left[i] <= 0.0:
+		# Durante la scena dell'evoluzione le scritte aspettano.
+		if _level_label_left[i] <= 0.0 or _actor >= 0:
 			label.visible = false
 			continue
 		_level_label_left[i] -= delta

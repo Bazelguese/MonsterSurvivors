@@ -38,6 +38,8 @@ Dal 28 dicembre sono nel gioco, nell’orda e nel duello, ognuna col suo disegno
 | Tartaruga | Whetstone al livello 5 |
 | Tasso | Bloodletting al livello 7 |
 
+Ci sono anche altre otto, per ora solo proposte: fanno parte del progetto su stati, reazioni e difese.
+
 ### Come provarle
 
 - In partita: Maiusc+L dà un livello a tutti i mostri. Premilo quattro volte e ne arrivano sei. Le altre vengono poco dopo, e Stampede quando la talpa evolve.
