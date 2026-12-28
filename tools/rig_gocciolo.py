@@ -7,7 +7,7 @@ import numpy as np
 
 import rig_moods
 
-from rig_core import Part, ellipse, poly_mask, smooth_shape, step, wipe
+from rig_core import Part, creep, ellipse, poly_mask, smooth_shape, step, wipe
 from rig_moves import MOODS, RATE, cycle, keys, paw, wave
 
 NAME = "medusa_ciclope_1"
@@ -61,17 +61,27 @@ LOOSE += [(f"drip{k}", 0.3, 130.0, 10.0) for k in range(1, 6)]
 
 GLOBE = ellipse(149, 120.5, 35.5, 37)
 EYES = [ellipse(155.5, 116.5, 21.5, 21), ellipse(139, 104, 15, 13)]   # la pupilla e il suo riflesso
-LEG = [(115, 208.5), (163, 208.5), (165, 222), (180, 228), (180, 256), (98, 256), (98, 233), (113, 226)]
+LEG = [(122, 210.6), (156, 210.6), (163, 214.5), (165, 222), (180, 228), (180, 256), (98, 256), (98, 233), (113, 226), (116, 214.5)]
+# Il corpo: in alto la sua riga e' solo quella della testa, il nero fra un ciuffo e l'altro resta ai ciuffi.
+DOME = [(71, 50), (76, 41), (82, 37.5), (90, 33), (101, 27), (117, 27), (124, 31), (134, 31), (142, 34), (153, 42), (158, 46), (172, 53), (188, 60), (204, 78), (256, 90), (256, 256), (0, 256), (0, 90), (36, 84), (46, 70), (62, 58)]
+SLATE, RIM, BAND, SIDE_SKIN, SHADOW = (92, 118, 178), (36, 50, 92), (76, 164, 255), (130, 152, 210), (152, 176, 236)
+# La testa sotto i ciuffi davanti: il bordo di fuori, la calotta, la striscia azzurra e la fronte.
+SKULL = [(40, 92), (44, 80), (51, 69), (61, 59), (70, 51), (77, 44), (84, 38), (150, 38), (162, 46), (174, 54), (185, 64), (196, 78), (204, 92)]
+FORE = [(68, 92), (72, 76), (82, 66), (146, 64), (158, 66), (168, 78), (176, 92)]
 
 
 def build_parts(src):
     wipe(src, [(78, 30), (83, 30), (83, 38), (78, 38)])
     # Sotto i vicini un ciuffo continua appena: di piu' lascerebbe un secondo bordo sfrangiato.
     tuft = lambda name, points: Part(name, [f"{name}a", f"{name}b"], BLOCK, INK).reach(ellipse(*TUFTS[name][0][0], 7, 7), line=5.0, grow=3.0).take(src, points)
-    back = [tuft(name, points) for name, (_, points) in BACK.items()]
+    # I due di lato stanno davanti alla testa: alzandosi scoprono la fronte intera, col suo bordo.
+    back = [tuft(name, BACK[name][1]) for name in ("h1", "h2", "h3", "h4")]
+    sides = [tuft(name, BACK[name][1]) for name in ("h6", "h5")]
     leg = Part("leg", ["foot", "stalk"], BLOCK, INK).reach([(122, 190), (158, 190), (154, 214), (126, 214)], line=6.0, grow=10.0)
     leg.take(src, LEG)
+    # L'iride prende anche i puntini scuri del suo bordo: se restassero nel bianco si vedrebbero quando guarda altrove.
     globe, iris = poly_mask(GLOBE) > 0.5, np.maximum(poly_mask(EYES[0]), poly_mask(EYES[1])) > 0.5
+    iris = creep(iris, poly_mask(ellipse(152, 115, 31, 26)) * (src[..., :3].max(-1) < 0.72) > 0.5, 9)
     white = Part("white", ["body"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
     white.fill(ellipse(149, 120.5, 39, 40), SCLERA)
     white.take_mask(src, globe & ~iris)
@@ -80,13 +90,17 @@ def build_parts(src):
     lid = Part("lid", ["lid"], BLOCK, INK)
     lid.fill(ellipse(149, 120.5, 39, 40), SHADE)
     lid.fill(ellipse(149, 112, 38, 34), SKIN)
-    lid.stroke(ellipse(149, 120, 37, 38, 30, 0.05 * np.pi, 0.95 * np.pi), 4.0, NAVY)
+    # La riga dell'occhio chiuso sta un po' piu' su del bordo, se no la copre il corpo e l'occhio sembra vuoto.
+    lid.stroke(ellipse(149, 119, 30, 30, 30, 0.1 * np.pi, 0.9 * np.pi), 4.0, NAVY)
     front = [tuft(name, points) for name, (_, points) in FRONT.items()]
-    body = Part("body", ["body"] + [f"drip{k}" for k in range(1, 6)], BLOCK, INK).reach(line=6.0, grow=12.0, ink_reach=3.0)
-    # In alto solo la fronte: il contorno dei ciuffi resta ai ciuffi.
-    dome = [(82, 40), (100, 36), (145, 36), (154, 46), (180, 66), (256, 90), (256, 256), (0, 256), (0, 90), (52, 78), (72, 56)]
-    body.take_rest(src, dome, back + [leg, white, eye] + front)
-    return back + [leg, white, eye, lid, body] + front
+    body = Part("body", ["body"] + [f"drip{k}" for k in range(1, 6)], BLOCK, INK).reach(line=6.0, grow=0.0, exact=True)
+    body.fill(SKULL, SIDE_SKIN)
+    body.fill(FORE, SHADOW)
+    body.fill([(66, 53), (156, 53), (152, 63), (72, 63)], BAND)
+    body.fill([(70, 52), (80, 38), (150, 38), (155, 52)], SLATE)
+    body.stroke([(74, 51.5), (150, 51.5)], 2.4, RIM)
+    body.take_rest(src, DOME, back + sides + [leg, white, eye] + front)
+    return back + [leg, white, eye, lid, body] + sides + front
 
 
 def weigh(part, w):
@@ -108,9 +122,10 @@ def weigh(part, w):
 # --- I movimenti ---
 # In avanti = verso il muso (che nel gioco e' a sinistra, come per tutti).
 
-def late(values, seconds):
+def late(values, seconds, loop=False):
+    """La stessa curva, un po' dopo. In un movimento in tondo il ritardo prende dalla fine del giro, se no salta."""
     at = np.arange(len(values)) / RATE
-    return np.interp(at - seconds, at, values)
+    return np.interp((at - seconds) % at[-1] if loop else at - seconds, at, values)
 
 
 def act(s, beats, long, lean, up, spread, lid, sweep=None, ahead=None, eye_x=None, eye_y=None, stare=None, shiver=0.0, loop=False):
@@ -133,19 +148,21 @@ def act(s, beats, long, lean, up, spread, lid, sweep=None, ahead=None, eye_x=Non
         # Nel gioco il muso e' a sinistra: un ciuffo a destra nel disegno sta davanti.
         place = (line[2][0] - 112) / 75.0
         hangs = 1.0 if name in BACK else -1.0
+        # I due di lato sono lunghi e stanno davanti alla fronte: oltre un tanto non si piegano, se no coprono l'occhio.
+        most = 17.0 if name in ("h5", "h6") else 90.0
         for bone, share, after in (("a", 0.6, 0.02), ("b", 0.7, 0.06)):
             shake = shiver * share * np.sin(2 * np.pi * (at * 8.0 + i * 0.31))
-            t[f"{name}{bone}.giro"] = share * (hangs * place * late(open_, after + 0.01 * (i % 3)) + hangs * late(forward, after)) + shake * np.minimum(np.abs(late(open_, after)) / 20, 1.0)
+            t[f"{name}{bone}.giro"] = most * np.tanh(share * (hangs * place * late(open_, after + 0.01 * (i % 3), loop) + hangs * late(forward, after, loop)) / most) + shake * np.minimum(np.abs(late(open_, after, loop)) / 20, 1.0)
     for i, way in enumerate((1.0, 0.7, 0.4, -0.8, -1.0)):
         # Schiacciato, i lembi si aprono; lungo, si stringono sotto.
-        t[f"drip{i + 1}.giro"] = -way * 13.0 * late(tall, 0.04) * -1.0
+        t[f"drip{i + 1}.giro"] = -way * 13.0 * late(tall, 0.04, loop) * -1.0
     return {"seconds": s, "loop": loop, "beats": beats, "tracks": t}
 
 
 def afloat(clips):
     """I lembi non vanno sotto terra: se piegandosi ci arriverebbero, il gambo resta piu' lungo."""
     tips = np.array([(256 - x - 118, 208 - y) for x, y in ((45, 200), (61, 217), (91, 233), (194, 222), (217, 179))], float)
-    for clip in clips.values():
+    for title, clip in clips.items():
         t = clip["tracks"]
         n = int(round(clip["seconds"] * RATE)) + 1
         get = lambda name: np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(t[name])), t[name]) if name in t else np.zeros(n)
@@ -154,7 +171,10 @@ def afloat(clips):
         high = 18.0 + get("foot.y") + 26.0 * (1 + get("stalk.lungo")) * np.cos(first) + get("body.y")
         wide, tall = 1 - 0.4 * get("body.lungo") + get("body.largo"), 1 + get("body.lungo")
         low = np.min([-px * wide * np.sin(turn) * -1 + py * tall * np.cos(turn) for px, py in tips], 0) + high
-        need = np.maximum(12.0 - low, 0.0)
+        # Da steso i lembi si aprono e pendono un poco di piu'.
+        part = np.linspace(0, 1, n)
+        lying = {"cade": step(0.2, 0.36, part), "si_rialza": step(0.5, 0.3, part)}.get(title, 0.0)
+        need = np.maximum(12.0 + 2.0 * lying - low, 0.0)
         need = np.max([np.pad(need, 3, mode="edge")[k:k + n] for k in range(7)], 0)
         t["stalk.lungo"] = get("stalk.lungo") + np.convolve(np.pad(need, 3, mode="edge"), np.ones(7) / 7, "valid") / 26.0
     return clips
@@ -183,7 +203,7 @@ def bounce(s=0.62, ground=0.46, stride=34.0, high=26.0):
     t["foot.y"], t["foot.x"] = foot["y"], foot["x"]
     # Il corpo avanza sempre uguale: solo la ventosa resta indietro e torna avanti.
     t["body.x"] = -0.7 * foot["x"]
-    t["foot.giro"] = c([(0, 0), (0.44, 0), (0.56, 14), (0.75, 4), (0.92, -8), (1, 0)])
+    t["foot.giro"] = c([(0, 0), (0.3, 0), (0.54, 10), (0.76, 2), (0.9, -5), (1, 0)])
     clip["stride"] = stride / ground
     del clip["beats"]
     return clip
@@ -252,9 +272,17 @@ def hop():
 
 
 def fall():
-    """Il gambo cede e si affloscia di lato, coi ciuffi giu'. L'ultima posa resta."""
-    clip = act(1.0, (0.35,), [(0, 0), (0.08, 0.8), (0.35, -1.9), (0.45, -1.2), (0.56, -1.75), (1.0, -1.7)], [(0, 0), (0.08, -15), (0.3, 8), (0.42, 17), (0.56, 12), (1.0, 13)], [(0, 0), (1.0, 0)],
-               [(0, 0), (0.1, -14), (0.36, 20), (0.5, 66), (0.66, 54), (1.0, 56)], [(0, 0), (0.05, 0.9), (0.2, 0.4), (0.42, 0.6), (0.66, 1.0), (1.0, 1.0)], ahead=[(0, 0), (0.08, -5), (0.35, 2), (1.0, 2)], eye_x=[(0, 0), (0.06, -6), (0.2, 3), (0.5, 0), (1.0, 0)])
+    """Il gambo cede e lui si scioglie a terra come una pozza, coi ciuffi giu'. L'ultima posa resta."""
+    s = 1.0
+    clip = act(s, (0.35,), [(0, 0), (0.08, 0.8), (0.35, -1.9), (0.45, -1.3), (0.56, -1.85), (0.68, -1.7), (1.0, -1.8)], [(0, 0), (0.08, -15), (0.3, 3), (0.42, 4), (0.56, 1), (0.7, 3), (1.0, 3)], [(0, 0), (1.0, 0)],
+               [(0, 0), (0.1, -14), (0.36, 10), (0.5, 70), (0.64, 46), (0.78, 58), (1.0, 56)], [(0, 0), (0.05, 0.9), (0.2, 0.4), (0.42, 0.6), (0.66, 0.74), (1.0, 0.72)], ahead=[(0, 0), (0.08, -5), (0.35, 2), (1.0, 2)], eye_x=[(0, 0), (0.06, -6), (0.2, 3), (0.5, 0), (1.0, 0)])
+    t = clip["tracks"]
+    melt = keys(s, [(0, 0), (0.14, 0), (0.36, 1.0), (0.46, 0.7), (0.58, 1.08), (0.72, 0.97), (1.0, 1.0)])
+    t["body.lungo"], t["body.largo"] = t["body.lungo"] - 0.24 * melt, t["body.largo"] + 0.04 * melt
+    t["lid.largo"] = t["body.largo"] - 0.4 * t["body.lungo"]
+    # I lembi si allargano a terra attorno a lui.
+    for i, way in enumerate((-1.0, -0.8, -0.3, 0.8, 1.0)):
+        t[f"drip{i + 1}.giro"] = t[f"drip{i + 1}.giro"] + 6.0 * way * melt
     return clip
 
 
@@ -270,5 +298,5 @@ def rise(lying):
 
 def clips():
     lying = fall()
-    return afloat({"fermo": idle(), "saltella": bounce(), "galoppa": bounce(0.32, 0.16, 58.0, 44.0), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
+    return afloat({"fermo": idle(), "saltella": bounce(), "galoppa": bounce(0.4, 0.13, 58.0, 52.0), "testata": butt(), "piomba": flop(), "sguardo": gaze(), "posa": lay(), "chiama": call(), "sboccia": bloom(),
             "colpito": hurt(), "schiva": dodge(), "balza": hop(), "cade": lying, "si_rialza": rise(lying), **rig_moods.polyp(act)})

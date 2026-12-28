@@ -22,6 +22,7 @@ SCLERA = (148, 172, 248)
 
 # Tentacoli, dal piu' lontano: linea di mezzo (attacco, due snodi, punta), mezza grossezza, colore.
 TENTACLES = {
+    "t11": ([(134, 146), (137, 162), (139, 176), (140, 190)], 6.0, MID),
     "t5": ([(112, 140), (112, 168), (113, 198), (118, 224)], 7.0, MID),
     "t4": ([(101, 140), (101, 162), (101, 182), (102, 201)], 8.0, PALE),
     "t9": ([(178, 140), (186, 162), (194, 184), (202, 205)], 9.5, MID),
@@ -51,7 +52,7 @@ LOOSE = [(f"{t}{k}", much, spring, brake) for t in TENTACLES for k, much, spring
 
 BELL = [(6, 127), (6, 108), (18, 94), (27, 78), (38, 62), (52, 42), (64, 32), (80, 21), (97, 14), (132, 14), (152, 22), (170, 34), (188, 50), (202, 70), (208, 86),
         (222, 90), (233, 104), (233, 116), (222, 133), (197, 133), (194, 128), (182, 129), (175.5, 138), (175.5, 160), (170, 170.5), (148, 170.5), (142, 167),
-        (134, 157), (122, 149.5), (99, 149.5), (88, 156), (76, 167), (71, 170.5), (52, 170.5), (50, 166), (49.5, 138), (44, 133.5), (38, 137.5), (24, 137.5)]
+        (134, 157), (122, 149.5), (99, 149.5), (88, 156), (76, 167), (71, 170.5), (52, 170.5), (47, 166), (47, 138), (44, 133.5), (38, 137.5), (24, 137.5)]
 
 
 def build_parts(src):
@@ -72,16 +73,19 @@ def build_parts(src):
         part.stroke(line, wide * 2 - 7.0, DEEP)
         part.stroke(line[1:], wide * 2 - 7.0, NAVY if color == PALE else DEEP)
         part.stroke(line[2:], wide * 2 - 7.0, color)
+        part.exact = name == "t1"   # la riga fra lui e la campana e' della campana
+        if color == MID:
+            part.like = lambda rgb: rgb.max(-1) < 0.72   # quelli lontani sono scuri: niente azzurro dei vicini
         part.take_mask(src, (owner == k) & below)
         parts.append(part)
     # L'occhio sta dietro la campana, che ha un buco: iride e palpebra non escono mai dal bordo.
-    hole = eye_hole(src)
+    hole, iris = rig_jelly.clean_eye(src, eye_hole(src), poly_mask(EYE) > 0.5, 0.7)
     white = Part("white", ["bell"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
     white.fill(ellipse(109, 91, 65, 51), SCLERA)
-    white.take_mask(src, hole & (poly_mask(EYE) <= 0.5))
+    white.take_mask(src, hole & ~iris)
     parts.append(white)
     eye = Part("eye", ["eye"], BLOCK, INK).reach(outlined=False, grow=2.5, keeps=True)
-    eye.take(src, EYE)
+    eye.take_mask(src, iris)
     parts.append(eye)
     lid = Part("lid", ["lid"], BLOCK, INK)
     lid.fill(ellipse(108, 90, 65, 50), LID_DARK)
@@ -125,4 +129,9 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=46.0)
+    made = rig_jelly.clips(sorted(TENTACLES, key=lambda t: TENTACLES[t][0][3][0]), down=46.0, splay=20.0)
+    for title in ("cade", "si_rialza"):
+        # A terra il tentacolo di dietro resta steso: se gira quanto gli altri si arriccia sopra l'orlo.
+        for bone in "abc":
+            made[title]["tracks"][f"t10{bone}.giro"] = 0.45 * np.asarray(made[title]["tracks"][f"t10{bone}.giro"])
+    return made
