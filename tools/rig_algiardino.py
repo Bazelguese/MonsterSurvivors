@@ -81,6 +81,9 @@ def build_parts(src):
     frond("b4", B4, [(134, 212), (134, 196), (150, 190), (162, 198), (158, 214), (144, 218)])
     frond("b2", B2, [(94, 200), (94, 180), (106, 172), (116, 182), (116, 202), (104, 208)])
     frond("arm", ARM, [(146, 176), (148, 158), (164, 152), (178, 162), (172, 182), (156, 186)])
+    for part in parts:
+        # Dove si toccano di striscio non continuano di nascosto: ne uscivano uncini neri staccati dalle foglie.
+        part.grow = 0.0 if part.name in ("arm", "r1") else part.grow
     near = new("crest_near", ["crest_near"]).reach(smooth_shape([(82, 44), (84, 28), (96, 24), (102, 34), (94, 46)]), like=leaf)
     near.take(src, CREST_NEAR)
     parts.append(near)
@@ -91,7 +94,7 @@ def build_parts(src):
     shell = new("shell", ["shell"])
     shell.take(src, ellipse(128, 159.5, 16.5, 15.5))
     shell.exact = True
-    body = new("body", ["trunk", "ring", "body"]).reach(smooth_shape([(80, 96), (78, 78), (90, 66), (102, 74), (102, 92), (92, 102)]), like=leaf, shade=0.9)
+    body = new("body", ["trunk", "ring", "body"]).reach(smooth_shape([(80, 96), (78, 78), (90, 66), (102, 74), (102, 92), (92, 102)]), like=leaf, shade=0.9, grow=3.0)
     body.fill(ellipse(128, 159.5, 18, 17), SHADE)
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], parts + [head, crest, shell])
     lid = new("lid", ["lid"])
