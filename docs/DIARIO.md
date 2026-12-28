@@ -6851,3 +6851,10 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
 
 - 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
+
+## 2026-12-28 — La prova del viaggio (`--only=trip`) di nuovo a posto
+
+- Era la prova a essere vecchia, non il gioco: da quando "Chi ti segue?" è negli habitat il primo tasto fa solo comparire le scritte, e la prova restava indietro di un tasto. Prendeva un compagno in meno, la partita non partiva e il boss restava vuoto (116 errori di script). Ora aspetta che la schermata accetti la scelta.
+- La prova prende gli altri mostri finché la squadra è completa, e controlla che siano quanti ne vuole la classe (prima il numero 3 era scritto fisso: con `--class=0` e `--class=2` non poteva passare). In fondo conta anche gli errori, come le altre.
+- Trovato nel frattempo: senza schermo, ogni tanto, un errore del motore mentre un habitat si costruiva e altri modelli si leggevano in sottofondo (nei sorgenti di Godot l'elenco delle forme senza schermo non è protetto; con la scheda grafica sì). Senza schermo ora si leggono uno alla volta. In partita non cambia niente.
+- Provato: `trip` con le tre classi, 11 controlli, 0 sbagliati (19 lanci da quando è corretta); squadra offerta con le tre classi, `test_moor_choices -- --only=offers`, `test_choice_tour -- --only=offers`, `test_start_scene`.
