@@ -6151,3 +6151,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Padrone ok, prepara P4". Tre scelte sue: prende il posto di **Rampasso** nella brughiera (l'arena resta a L'ultimo domatore); imita **elemento e forma** della tua ultima mossa; dopo metà vita, **il rancore**: il primo attacco va contro l'ultimo mostro che ha agito.
 - Scritto il progetto di P4 in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`, sezione "P4": diviso in P4a (regola e attacchi, coi movimenti che ci sono) e P4b (la presa in bocca e "Bravo"). Aspetta il suo ok: non è stato costruito niente.
 - Corretto un errore del progetto vecchio: "dopo metà vita attacca due volte" non era una novità, perché tutti i boss fanno già 2 attacchi a turno e 3 sotto metà vita.
+
+## 2026-12-28 — Il Padrone, passo P4a: ti imita, poi il rancore
+
+- Fatto (progetto approvato da Davide: "Approvo, fai P4a"): prima di metà vita il primo attacco del turno copia la tua ultima mossa che lo ha colpito (elemento e forma: da vicino o da lontano, uno, tre colpi o tutti); sotto metà vita va contro l'ultimo mostro che ha agito. Prima si gira verso di lui e lo indica. Da vicino colpisce col corpo, con la mano del colore dell'elemento; da lontano sputa e si vede il disegno della tua mossa.
+- Si legge: foglietto sotto la barra del boss, etichetta rossa in fondo alla carta della mossa ("se è l'ultima ti torna: ..."), occhio "nel mirino" aggiornato mentre si sceglie.
+- Attacchi suoi: Manata, Morsi a raffica, Artigliata su tutti (nuova), Latrato da lontano (nuovo). Lo speciale è ancora quello di Rampasso.
+- Scelte di Claude, da confermare: le mosse che non colpiscono subito ma lasciano fuoco, funghi o creature (Lava Flow, Wildfire, Sproutlings...) contano come mosse che colpiscono e si copiano; le trappole no.
+- Misura di massima (livello 12, 60 duelli, gioca bene): vinti 98, 98 e 100% con 2, 3 e 4 mostri; contro Rampasso 95, 97 e 95%.
+- Aperto: il giudizio di Davide; poi P4b (Fra i denti, "Bravo", equilibrio fine).

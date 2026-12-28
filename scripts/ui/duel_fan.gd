@@ -382,6 +382,9 @@ func _paint_card(row: int) -> void:
 	for tag: Array in tags:
 		tag_x += _tag(Vector2(tag_x, top + 134.0), tag[0], tag[1], tag_size) + 9.0
 	_paint_note(state.note_text(row), Vector2(CARD_LEFT - 2.0, top + 102.0), right - CARD_LEFT - 6.0, 2 if not signs.is_empty() else 3)
+	# A cavallo del bordo di sotto: cosa torna indietro.
+	if not state.echo_text(row).is_empty():
+		_tag(Vector2(right + 8.0, top + box.y - 14.0), state.echo_text(row), config.echo_color, config.echo_size, 1.0)
 
 
 # La nota intera, a capo, più grande che si può in tante righe.

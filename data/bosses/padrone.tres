@@ -7,15 +7,16 @@
 [ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="6"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/zampata.tres" id="7"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/morsi.tres" id="8"]
-[ext_resource type="Resource" path="res://data/bosses/attacks/finta.tres" id="9"]
-[ext_resource type="Resource" path="res://data/bosses/attacks/vampata.tres" id="10"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/padrone_artigliata.tres" id="9"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/latrato.tres" id="10"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/fauci.tres" id="11"]
 [ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="12"]
 [ext_resource type="Resource" path="res://data/bosses/bodies/padrone.tres" id="body"]
+[ext_resource type="Resource" path="res://data/bosses/rules/padrone.tres" id="rule"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Il Padrone (prova)"
+display_name = "Il Padrone"
 body = ExtResource("body")
 types = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])
 max_hp = 2000.0
@@ -24,3 +25,4 @@ stagger_growth = 1
 attacks = Array[ExtResource("6")]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 line_move = ExtResource("12")
 special = ExtResource("11")
+rule = ExtResource("rule")

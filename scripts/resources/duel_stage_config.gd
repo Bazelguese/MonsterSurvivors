@@ -140,6 +140,8 @@ const FRAME_SIDE: float = 1.35
 @export var good_shake: float = 0.22
 @export var hurt_shake: float = 0.18
 @export var boss_shake: float = 0.22
+## La sua regola "ti imita": quanto guarda chi ha agito prima di rifare la sua mossa.
+@export var eye_seconds: float = 1.0
 @export var shake_seconds: float = 0.3
 @export var shake_beats: float = 4.0
 ## In quanto la camera torna sulla scelta, e va sull'inquadratura finale; in quanto

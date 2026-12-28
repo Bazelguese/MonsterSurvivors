@@ -3,7 +3,9 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
 ## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
-## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait|gaze: solo quel gruppo. --part=1/4: un pezzo di times, wait o gaze.
+## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait|gaze|mimic: solo quel gruppo. --part=1/4: un pezzo di times, wait, gaze o mimic.
+## mimic: Il Padrone copia l'ultima mossa (una per forma), o se la prende con chi l'ha fatta. Con --film
+## fotografa quelle in --moves=0,3,... da quando la mossa è finita; --tour-mimic=1/4 le filma.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
 ## quando si conferma (vuole xvfb-run; --step=N uno ogni N; --mode=special|stuck|all: lo speciale, da piantato, il colpo su tutti).
 ## --look=N: il domatore ha addosso il set N del guardaroba (3-14).
@@ -41,6 +43,14 @@ func _ready() -> void:
 			_look = TamerLook.new()
 			_look.put_all(WARDROBE.sets[arg.trim_prefix("--look=").to_int()])
 	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--tour-mimic="):
+			await _tour_mimic(arg.trim_prefix("--tour-mimic=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
+			get_tree().quit()
+			return
+		if arg.begins_with("--film=") and only == "mimic":
+			await _film_mimic(arg.trim_prefix("--film="))
+			get_tree().quit()
+			return
 		if arg.begins_with("--tour="):
 			await _tour(arg.trim_prefix("--tour=").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int())
 			get_tree().quit()
@@ -51,7 +61,7 @@ func _ready() -> void:
 			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part)}
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part), "mimic": _check_mimic.bind(part)}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -761,3 +771,166 @@ func _tour(part: int, parts: int) -> void:
 func _photo(path: String) -> void:
 	RenderingServer.force_draw()
 	get_viewport().get_texture().get_image().save_png(path)
+
+
+# --- Il Padrone: ti imita, poi il rancore ---
+
+## Una mossa per forma, e l'ultima sotto metà vita.
+const MIMICS: Array[String] = ["fire/flare", "body/flurry", "body/rend", "earth/boulder_toss", "water/water_jet", "fire/hot_breath", "torn"]
+
+
+# Tutti hanno la mossa k; agisce per ultimo l'ultimo posto. Si ferma quando lui ha finito di agire e
+# il boss comincia a guardarlo.
+func _reach_mimic(k: int, count: int) -> void:
+	var boss: BossData = (load("res://data/bosses/padrone.tres") as BossData).duplicate() as BossData
+	boss.max_hp = 40000.0
+	DuelGate.practice_boss = boss
+	var setup: DuelSetup = _squad(count)
+	for fighter: DuelFighter in setup.fighters:
+		# La seconda serve a intervenire.
+		fighter.moves = [load("res://data/moves/%s.tres" % ("fire/flare" if MIMICS[k] == "torn" else MIMICS[k])), load("res://data/moves/earth/tremor.tres")] as Array[TechniqueData]
+		fighter.power_multiplier = 0.5
+	await _open(setup)
+	for i: int in count:
+		_duel._life[i] = 9000.0
+	if MIMICS[k] == "torn":
+		_duel._boss_hp = 19000
+	var eyed: Array[int] = [-9]
+	_duel.boss_rule_eyed.connect(func(who: int) -> void: eyed[0] = who)
+	for step: int in 6000:
+		if eyed[0] != -9:
+			break
+		if _hud.state.picks_who():
+			_press(&"focus_accept")
+		elif _hud.state.is_choosing():
+			_duel._focus = 100.0
+			_duel._offer()
+			_press(&"pick_2")
+		await get_tree().process_frame
+	_eyed_now = eyed[0]
+
+
+var _eyed_now: int = -9
+
+
+func _wait_helping() -> void:
+	for step: int in 3000:
+		if _hud.state.helping:
+			return
+		await get_tree().process_frame
+
+
+func _check_mimic(part: Vector2i) -> void:
+	var turn: int = 0
+	for k: int in MIMICS.size():
+		for count: int in [2, 3, 4]:
+			turn += 1
+			if turn % part.y == part.x - 1:
+				await _mimic_one(k, count)
+
+
+func _mimic_one(k: int, count: int) -> void:
+	var torn: bool = MIMICS[k] == "torn"
+	var called: String = "%s, %d mostri" % [MIMICS[k], count]
+	await _reach_mimic(k, count)
+	_check("%s: guarda chi ha agito per ultimo" % called, _eyed_now == _duel._rule.last_actor and _eyed_now >= 0, "%d, %d" % [_eyed_now, _duel._rule.last_actor])
+	# Lo indica, coi suoi occhi nello schermo.
+	var points: bool = false
+	var seen_eyes: int = 0
+	var frames: int = 0
+	for step: int in int(_config.eye_seconds * 60.0) - 6:
+		await get_tree().process_frame
+		points = points or String(_model().current_movement()).begins_with("point")
+		frames += 1
+		seen_eyes += int(Array(_model().eyes()).any(func(eye: Vector3) -> bool: return SCREEN.has_point(_stage.camera().unproject_position(eye))))
+	_check("%s: lo indica" % called, points)
+	_check("%s: e i suoi occhi si vedono" % called, seen_eyes > frames * 0.8, "%d su %d" % [seen_eyes, frames])
+	await _wait_helping()
+	var attack: BossAttackData = _duel._attack
+	var shape: int = attack.get_meta(&"shape", -1)
+	_check("%s: poi fa quello che ha detto" % called, (shape == -1 and _duel._target == _eyed_now) if torn else shape == k, "%s, contro %d" % [attack.display_name, _duel._target])
+	var everyone: bool = k in [2, 5]
+	_check("%s: nel riquadro c'è chi lo prende" % called, _hud.state.prey.size() == (count + 1 if everyone else 1), str(_hud.state.prey.size()))
+	var tint: Vector3 = (_model() as PadroneFighter)._beast._paints[0].get_shader_parameter(&"menace_color")
+	if not torn and attack.gesture != Gesture.CAST:
+		var want: Color = attack.type.color
+		var gap: float = tint.normalized().distance_to(Vector3(want.r, want.g, want.b).normalized())
+		_check("%s: la mano ha il colore dell'elemento" % called, gap < 0.01, str(tint))
+	await _settle(60)
+	_read_covered(called)
+	var seen: Seen = _watch()
+	var flying: Array[int] = [0]
+	_press(&"pick_1")
+	for step: int in 900:
+		await get_tree().process_frame
+		flying[0] = maxi(flying[0], (_stage.get("_side_bolts") as Array).size())
+		if seen.over[0]:
+			break
+	var many: int = attack.hit_delays.size()
+	_check("%s: un gesto per colpo" % called, seen.hits.size() == many and seen.lands.size() == many, "%s %s" % [seen.hits, seen.lands])
+	if seen.hits.size() == many and seen.lands.size() == many:
+		var melee: bool = attack.gesture != Gesture.CAST
+		var gaps: Array[float] = []
+		for hit: int in many:
+			gaps.append(seen.hits[hit] - seen.lands[hit] - (0.0 if melee else attack.ring_seconds * 0.5))
+		_check("%s: e arriva in tempo" % called, gaps.all(func(gap: float) -> bool: return absf(gap) <= LATE), str(gaps))
+	_check("%s: una luce a testa, se è per tutti" % called, flying[0] == (count if k == 5 else 0), str(flying[0]))
+	await _settle(40)
+	_check("%s: niente resta in volo" % called, (_stage.get("_side_bolts") as Array).is_empty())
+
+
+# I suoi occhi non finiscono sotto un pezzo della schermata.
+func _read_covered(called: String) -> void:
+	var covered: PackedStringArray = PackedStringArray()
+	var parts: Dictionary = _hud.part_rects()
+	for eye: Vector3 in _model().eyes():
+		var on: Vector2 = _stage.camera().unproject_position(eye)
+		if not SCREEN.has_point(on):
+			covered.append("fuori")
+		for name_of: String in parts:
+			if (parts[name_of] as Rect2).has_point(on):
+				covered.append(name_of)
+	_check("%s: mentre si sceglie i suoi occhi si vedono" % called, covered.is_empty(), str(covered))
+
+
+func _film_mimic(folder: String) -> void:
+	var list: String = "0,1,2,3,4,5,6"
+	var count: int = 3
+	var every: int = 6
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--moves="):
+			list = arg.trim_prefix("--moves=")
+		if arg.begins_with("--count="):
+			count = arg.trim_prefix("--count=").to_int()
+		if arg.begins_with("--step="):
+			every = arg.trim_prefix("--step=").to_int()
+	DirAccess.make_dir_recursive_absolute(folder)
+	RenderingServer.render_loop_enabled = false
+	for k: String in list.split(","):
+		await _reach_mimic(k.to_int(), count)
+		var chosen: int = 0
+		for frame: int in 420:
+			if frame % every == 0:
+				await _photo("%s/m%s_%03d.png" % [folder, k, frame])
+			await get_tree().process_frame
+			if _hud.state.helping:
+				chosen += 1
+				if chosen == 60:
+					_press(&"pick_1")
+
+
+func _tour_mimic(part: int, parts: int) -> void:
+	for k: int in MIMICS.size():
+		if k % parts != part - 1:
+			continue
+		RenderingServer.render_loop_enabled = false
+		await _reach_mimic(k, 3)
+		RenderingServer.render_loop_enabled = true
+		var from: int = Engine.get_process_frames()
+		await _wait_helping()
+		await _settle(120)
+		var seen: Seen = _watch()
+		_press(&"pick_1")
+		await _play_out(seen)
+		await _settle(34)
+		print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])

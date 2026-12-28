@@ -619,6 +619,11 @@ func on_choice_boosts_offered(texts: PackedStringArray) -> void:
 	_paid = ""
 
 
+## Da collegare al segnale choice_echoes_offered del duello.
+func on_choice_echoes_offered(texts: PackedStringArray) -> void:
+	state.echoes = texts
+
+
 ## Da collegare al segnale choice_openings_offered del duello.
 func on_choice_openings_offered(openings: Array[DuelOpeningData]) -> void:
 	state.openings = openings
@@ -1042,7 +1047,7 @@ func on_boss_rule_worked(event: int, text: String, element: TypeData) -> void:
 		_changed()
 	if text.is_empty():
 		return
-	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK]
+	var loud: bool = event in [DuelBossRule.Event.FULL, DuelBossRule.Event.SWEEPS, DuelBossRule.Event.STUCK, DuelBossRule.Event.MIMICS, DuelBossRule.Event.RESENTS]
 	_add_popup(text, _element_color(element) if element != null else WHITE, _boss_popup + RULE_POPUP_OFFSET, 64 if loud else 42)
 
 

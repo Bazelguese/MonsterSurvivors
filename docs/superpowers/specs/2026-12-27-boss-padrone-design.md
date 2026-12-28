@@ -1,6 +1,6 @@
 # Il Padrone: progetto
 
-**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è approvato** ("Movimenti ok"). **P3 è approvato** ("Padrone ok, prepara P4", 2026-12-28). **P4 è progettato qui sotto e aspetta il suo ok.** Video: `docs/bozze/padrone/padrone_duello.mp4` (il duello), `padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
+**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è approvato** ("Movimenti ok"). **P3 è approvato** ("Padrone ok, prepara P4", 2026-12-28). **Il progetto di P4 è approvato** ("Approvo, fai P4a", 2026-12-28); **P4a è fatto il 2026-12-28 e aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_duello.mp4` (il duello), `padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
 
 ## Perché lui
 È l'unico boss che è una creatura domata, in un gioco sulle creature, e la lettura di Davide (`docs/TEMI_BOSS.md`) gli dà una storia che si vede dal corpo. Il Coro resta un candidato valido: ha già il corpo (C1).
@@ -102,7 +102,7 @@ Non copia più. Il primo attacco normale di ogni turno va contro l'ultimo mostro
 Ognuno fa in tutto 14-15 danni, come quelli degli altri boss.
 
 ### Due parti, dopo ognuna il giudizio di Davide
-- **P4a, la regola.** Imitazione, rancore, foglietti e carte, attacchi col movimento che c'è già. Lo speciale è ancora quello di Rampasso. Si gioca col tasto B.
+- **P4a, la regola. Fatto il 2026-12-28.** Imitazione, rancore, foglietti e carte, attacchi col movimento che c'è già. Lo speciale è ancora quello di Rampasso. Si gioca col tasto B.
 - **P4b, i due movimenti nuovi.** "Fra i denti" e "Bravo", in piedi e a quattro zampe, col forno e i suoi controlli. Poi l'equilibrio e il video.
 
 ### L'equilibrio
