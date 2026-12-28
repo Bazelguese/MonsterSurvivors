@@ -8,7 +8,7 @@ import numpy as np
 from padrone_moves import BOTH, CLIPS, FEET_UP, HANDS_DOWN, WALK_DUTY, WALK_SECONDS, WALK_WAY, bump, falling_up, flat, key, more, pace, ring, rising_up, shiver, smoothing, tearing, wave
 from padrone_proportions import PLACES, between
 from padrone_rig import Act, mix, turn
-from padrone_strikes import CAST_AT, LOADED, LURK, SLAM_AT, SNAP_AT, SWEEP_AT
+from padrone_strikes import AGAIN_AT, CAST_AT, LOADED, LURK, SLAM_AT, SNAP_AT, SWEEP_AT
 from sculpt_core import V, unit
 
 REST = {n: V(*at) for n, at in PLACES["up"].items() if len(at) == 3}
@@ -443,29 +443,58 @@ def bite(t):
     return gaze(a, 9 + 3 * bow + 12 * out, 8 * rip, -15 * bow * (1 - out) + 11 * rip)
 
 
+def FLUNG(s):
+    """Le mani mentre abbaia: buttate indietro e in fuori, aperte."""
+    return (s * 1.70, 1.62, -.70), (s, .35, -.7), (s * .35, -.80, -.35), (s * .6, .3, -.6), 6.
+
+
+def howl(a, t, swell, out, gag=0.):
+    """Quanto è gonfio (swell) e quanto sta abbaiando (out). Si alza, il petto pieno; poi si butta in avanti e la faccia di lui si
+    rovescia verso il cielo: è il muso, sotto, che guarda te. Restituisce quanto è piegata la testa."""
+    a.move = a.move + V(0, .10 * swell + .03 * gag, -.22 * swell - .10 * out)
+    a.hips = more(a.hips, (-3 * swell, 0, 0))
+    a.spine, a.chest = more(a.spine, (-9 * swell + 1.5 * gag, 0, 0)), more(a.chest, (-11 * swell + 2 * gag, 0, 0))
+    a.neck1, a.neck2 = more(a.neck1, (8 * swell + 2 * gag, 0, 0)), more(a.neck2, (9 * swell + 2 * gag, 0, 0))
+    beast(a, out, t, .52, .70, .62, 0, 1.25)
+    a.jaw -= 1.0 * swell
+    a.chatter += .9 * shiver(t) * (swell + out)
+    return 14 * swell - 50 * out + 2 * gag + 1.6 * shiver(t) * out
+
+
 def cough(t):
-    """Da lontano: un colpetto di tosse nel pugno, da persona educata. Un altro. Poi gli viene su, e te lo abbaia addosso. 2,1 secondi."""
+    """Il latrato: un colpetto di tosse nel pugno, da persona educata. Un altro. Poi gli viene su: si gonfia, e te lo abbaia addosso.
+    2,1 secondi."""
     a = stand(t)
-    fist = key(t, 0, 0, .36, 1, .84, 1, .96, 0)
+    fist = key(t, 0, 0, .36, 1, .62, 1, .84, 0)
     hem = once(t, .38, .14) + once(t, .54, .16)
     swell = key(t, .55, 0, .92, 1, CAST_AT - .02, 0)
-    out = key(t, .92, 0, CAST_AT, 1, 1.50, .92, 1.98, 0)
+    out = key(t, .94, 0, CAST_AT, 1, 1.44, .88, 1.94, 0)
     gag = np.sin(t * 15) * key(t, .55, 0, .68, 1, .90, 1, .98, 0)
-    a.move = a.move + V(0, -.05 * hem - .10 * swell + .03 * gag, -.16 * swell)
-    a.spine, a.chest = more(a.spine, (5 * fist + 4 * hem - 7 * swell + 1.5 * gag, 0, 0)), more(a.chest, (6 * fist + 5 * hem - 8 * swell + 2 * gag, 0, 0))
-    a.neck1, a.neck2 = more(a.neck1, (3 * hem + 5 * swell + 2 * gag, 0, 0)), more(a.neck2, (4 * hem + 7 * swell + 2 * gag, 0, 0))
-    beast(a, out, t, .70, .45, .80, 0, 1.25)
-    a.jaw += 5 * hem + 3 * swell
+    a.move = a.move + V(0, -.05 * hem, 0)
+    a.spine, a.chest = more(a.spine, (5 * fist + 4 * hem, 0, 0)), more(a.chest, (6 * fist + 5 * hem, 0, 0))
+    a.neck1, a.neck2 = more(a.neck1, (3 * hem, 0, 0)), more(a.neck2, (4 * hem, 0, 0))
+    pitch = howl(a, t, swell, out, gag)
+    a.jaw += 5 * hem
     for q, s in BOTH:
-        wide = (s * 1.75, 1.75, .75), (s, .5, -.6), (s * .2, -.75, .5), (s * .5, .5, -.3), 22.
         if q == "L":
             head, r = place_of(a, "head")
             mouth = head + V(.30, -1.42, 1.72 + .08 * hem)
             fist_ = mouth, (1, -.8, -.1), (-.75, .55, .1), (.35, .25, 1), 58.
-            put(a.hands[q], path(t, 0, BACK(1), .17, SIDE(1), .40, fist_, .84, fist_, CAST_AT, wide, 1.48, wide, 1.78, SIDE(1), 2.08, BACK(1)))
+            put(a.hands[q], path(t, 0, BACK(1), .17, SIDE(1), .40, fist_, .64, fist_, .90, SIDE(1), CAST_AT, FLUNG(1), 1.44, FLUNG(1), 1.78, SIDE(1), 2.08, BACK(1)))
         else:
-            put(a.hands[q], path(t, .66, BACK(-1), .88, SIDE(-1), CAST_AT + .03, wide, 1.48, wide, 1.78, SIDE(-1), 2.08, BACK(-1)))
-    return gaze(a, 10 + 5 * hem - 9 * swell - 13 * out + 2 * gag, 0, 7 * fist)
+            put(a.hands[q], path(t, .60, BACK(-1), .86, SIDE(-1), CAST_AT, FLUNG(-1), 1.44, FLUNG(-1), 1.78, SIDE(-1), 2.08, BACK(-1)))
+    return gaze(a, 10 + 5 * hem + pitch, 0, 7 * fist)
+
+
+def again(t):
+    """Ancora: la testa torna indietro di scatto, e abbaia più forte. Poi si ricompone. 1,5 secondi."""
+    a = stand(t)
+    swell = key(t, .02, 0, .22, .55, .31, .58, AGAIN_AT - .02, 0)
+    out = key(t, 0, 1, .20, .34, .32, .30, AGAIN_AT, 1., .84, .88, 1.36, 0)
+    pitch = howl(a, t + CAST_AT, swell, out)
+    for q, s in BOTH:
+        put(a.hands[q], path(t, 0, FLUNG(s), .86, FLUNG(s), 1.20, SIDE(s), 1.48, BACK(s)))
+    return gaze(a, 10 + pitch)
 
 
 def poised(way, kind):
@@ -492,5 +521,5 @@ for kind, left, long_ in (("slam", slam, 2.), ("snap", bite, 1.9)):
 for q, way in (("R", slap), ("L", mirrored(slap))):
     mine["sweep" + q], mine["ready_sweep" + q] = (way, 1.95, False), (poised(way, "sweep"), LURK, True)
 mine.update(idle=(standing, IDLE, True), walk=(strolling, WALK_SECONDS, True), order=(calling, ORDER, False), smooth=(preening, 5., False), hit=(struck, 1.1, False),
-            fall=(falling, 1.7, False), rise=(rising, 1.8, False), tear=(unmasked, mine["tear"][1], False), cast=(cough, 2.1, False), ready_cast=(poised(cough, "cast"), LURK, True),
+            fall=(falling, 1.7, False), rise=(rising, 1.8, False), tear=(unmasked, mine["tear"][1], False), cast=(cough, 2.1, False), again=(again, 1.5, False), ready_cast=(poised(cough, "cast"), LURK, True),
             loom=(leaning, LURK, True), point=(mirrored(pointing), 1.6, False), pointL=(pointing, 1.6, False))

@@ -6875,6 +6875,16 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Tre notti automatiche intere: nessuno dentro tronchi o sassi, mai fermi contro un ostacolo, 0 errori. Specialista e Stratega vincono (7 e 5 giri), il Cacciatore perde a 8:36 dopo tre roccaforti; il bilanciamento non si tocca.
 - Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).
 
+- 2026-12-28: Registro del domatore: i nove disegni del giro di restyling (terzi stadi di talpa, tartaruga, coniglio, lombrico, cavalluccio, martin pescatore e gipeto; cuculo 2 e 3) prendono il posto di quelli di prima, ritagliati con la pipeline (nomi rs_, senza i ritocchi del disegno vecchio) e col cartellino "Disegno rifatto". Per i cinque con lo scheletro quello stadio resta fermo finché le ossa nuove non entrano in main (ramo claude/jolly-fermi-l86lan). Pubblicato sullo stesso link.
+
+## 2026-12-28 — Il Padrone: il latrato è la sua voce
+
+- Fatto (scelta di Davide: "La sua voce"): niente più pallina bianca. Tossisce due volte, si gonfia con la gola che si accende, abbaia due volte di fila; da ogni latrato parte un'onda d'aria che piega l'erba, alza polvere e brace e sbatte indietro il mostro. In piedi e a quattro zampe, con il suo suono. Vale per tutti gli attacchi da lontano quando il corpo è il suo.
+- La camera gli sta addosso mentre si gonfia e si allarga insieme all'onda. Bolla, scudi e onde dei mostri la fermano o la spostano a vista. Danni e tempi del duello non cambiano.
+- Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
+- Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
+- Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
+
 ## 2026-12-28 — Il legame coi mostri e i colpi di coppia: progetto da approvare
 
 - Chiesto da Davide: un legame che cresce con attività, élite, boss, ogni 1000 nemici e di più con gli élite della stessa linea. Non deve dare numeri ma "robe più speciali", alla ReFantazio o alla Persona. Scelto da lui: solo colpi di coppia fra domatore e mostro, lanciati quando vuole.
