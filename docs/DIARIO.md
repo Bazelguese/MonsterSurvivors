@@ -6883,3 +6883,11 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - Ora la camera passa accanto a chi aiuta, spostata verso i colpi solo di quanto serve, e i colpi la aspettano. Gli interventi durano uguale (aspettare soltanto li avrebbe allungati oltre il limite). Durante i colpi va a 2-3 unità al secondo, 4-5 col Padrone; prima dei colpi mai oltre 30 (era arrivata a 38).
 - Limiti della prova non toccati; controlli in più: quanto corre prima dei colpi, se chi aiuta si vede mentre si carica, e il gruppo nuovo `roads` (chiunque aiuti chiunque).
 - Aperto: scegliendo in un istante un mostro lontano, con la camera che non è ancora arrivata da lui, lo si vede un po' tagliato (almeno il 70% del corpo). Il giudizio di Davide giocando.
+
+## 2026-12-28 — Il Padrone: il latrato è la sua voce
+
+- Fatto (scelta di Davide: "La sua voce"): niente più pallina bianca. Tossisce due volte, si gonfia con la gola che si accende, abbaia due volte di fila; da ogni latrato parte un'onda d'aria che piega l'erba, alza polvere e brace e sbatte indietro il mostro. In piedi e a quattro zampe, con il suo suono. Vale per tutti gli attacchi da lontano quando il corpo è il suo.
+- La camera gli sta addosso mentre si gonfia e si allarga insieme all'onda. Bolla, scudi e onde dei mostri la fermano o la spostano a vista. Danni e tempi del duello non cambiano.
+- Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
+- Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
+- Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.

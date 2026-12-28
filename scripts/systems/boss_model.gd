@@ -26,6 +26,8 @@ const TWITCH: StringName = &"twitch"
 const POINT: StringName = &"point"
 const POINT_LEFT: StringName = &"pointL"
 const CAST: StringName = &"cast"
+## Il colpo da lontano dopo il primo, per chi ce l'ha: riparte da dov'è, senza ricaricarsi.
+const AGAIN: StringName = &"again"
 const RUN: StringName = &"run"
 const LOOM: StringName = &"loom"
 const HIT: StringName = &"hit"
@@ -311,7 +313,8 @@ func hand_of(id: StringName) -> String:
 
 ## Tira da lontano: il colpo lascia la gabbia fra seconds secondi (0 = quando gli viene).
 func cast_at(target: Vector3, seconds: float = 0.0) -> float:
-	return _aim_in(CAST, target, seconds)
+	var again: bool = current_movement() in [CAST, AGAIN] and config.strike_at.has(AGAIN)
+	return _aim_in(AGAIN if again else CAST, target, seconds)
 
 
 func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
