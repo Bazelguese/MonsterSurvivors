@@ -17,7 +17,6 @@ const OUTLINE: float = 0.22
 ## L'occhio del boss su chi è nel mirino.
 const EYE: Color = Color(1.0, 0.16, 0.24)
 const LID_POINTS: int = 14
-const CUT: Shader = preload("res://shaders/duel_hud_cut.gdshader")
 
 var state: DuelHudState
 var config: DuelHudConfig
@@ -97,9 +96,9 @@ func leave_offset() -> Vector2:
 
 # Da quanto è uscito a quanta strada ha fatto: le lame scattano e rientrando rimbalzano.
 func _leave_share(share: float) -> float:
-	if share <= 0.0 or config.away == DuelHudConfig.Away.SLASH:
+	if share <= 0.0:
 		return 0.0
-	if config.away == DuelHudConfig.Away.SOFT:
+	if not state.blades:
 		return smoothstep(0.0, 1.0, share)
 	return share * share * share if state.away else 1.0 - _spring(1.0 - share, config.back_snap)
 
@@ -112,14 +111,6 @@ func _leave() -> void:
 	var home: bool = now == 0.0
 	_gone = now
 	nudge = nudge
-	if config.away == DuelHudConfig.Away.SLASH:
-		if material == null:
-			var cut: ShaderMaterial = ShaderMaterial.new()
-			cut.shader = CUT
-			cut.set_shader_parameter(&"slope", config.slash_slope)
-			cut.set_shader_parameter(&"edge", config.slash_edge)
-			material = cut
-		(material as ShaderMaterial).set_shader_parameter(&"cut", now)
 	# Tornato al suo posto: adesso si vede cosa è cambiato.
 	if home:
 		refresh()

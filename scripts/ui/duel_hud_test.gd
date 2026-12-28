@@ -1470,8 +1470,7 @@ func _check_moments() -> void:
 	_check("mentre la mossa si gioca niente Focus e All-Out", not _seen("Focus") and not _seen("All-Out"))
 	for part: String in ["boss", "squad", "meters", "eye"]:
 		_check("mentre la mossa si gioca \"%s\" non si legge" % part, _hud.shown_texts(part).is_empty(), _joined(part))
-	var blades: bool = _hud.config.away == DuelHudConfig.Away.BLADES
-	_check("bande solo con le lame", _hud.bands() == (1.0 if blades else 0.0), str(_hud.bands()))
+	_check("la mossa di un mostro: morbida, senza bande", not _hud.state.blades and _hud.bands() == 0.0, str(_hud.bands()))
 	_hud.on_fighter_life_changed(1, 20.0, 90.0)
 	_check("i tasti delle voci, a ventaglio chiuso, non lanciano niente", _picks_nothing())
 	# Tocca al prossimo: torna tutto, e solo allora si vede chi ha perso vita.
@@ -1495,13 +1494,16 @@ func _check_moments() -> void:
 	_reads("e il Focus", "Focus", "meters")
 	# Dopo un attacco del boss il titolo dell'allarme non torna.
 	_hud.on_alarm_changed(true, true)
-	_hud._send_away(true)
+	_hud._send_away(true, true)
 	_hud.on_alarm_changed(false, false)
 	var red: DuelBanner = _hud.get("_parts")["banner"]
+	await _settle(40)
+	_check("quando ci si difende: a lame, con le bande", _hud.is_away() and _hud.state.blades and _hud.bands() == 1.0, str(_hud.state.gone))
 	_check("mentre se ne va il titolo resta quello dell'allarme", red.get("_leaves_red"))
 	_hud.on_boss_attack_finished()
 	_check("e al ritorno non c'è più", not red.get("_leaves_red"))
-	await _settle(60)
+	await _settle(80)
+	_check("e torna tutto al suo posto, senza bande", _hud.is_home() and _hud.bands() == 0.0 and _hud.get("_parts").values().all(func(part: DuelHudPart) -> bool: return part.leave_slot < 0 or part.position == Vector2.ZERO), "%s, bande %.1f, %s" % [_hud.state.gone, _hud.bands(), _hud.get("_parts").values().map(func(part: DuelHudPart) -> Vector2: return part.position)])
 	# Una mossa che chiude: le bande, fino alla scelta dopo.
 	_hud.on_choice_marks_offered(PackedInt32Array([-1, 2, 1, 0, 0]), PackedByteArray([0, 1, 0, 0, 0]))
 	_duel.on_action_chosen(1)

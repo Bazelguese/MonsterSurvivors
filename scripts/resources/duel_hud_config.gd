@@ -194,13 +194,13 @@ extends Resource
 @export var last_parry_size: int = 104
 
 @export_group("Via durante gli attacchi")
-## Mentre un attacco si gioca la schermata se ne va: spenta (NONE), a lame che scattano,
-## tagliata via da una diagonale, o morbida.
-enum Away { NONE, BLADES, SLASH, SOFT }
-@export var away: Away = Away.BLADES
-## Per ogni stile: in quanti secondi esce un pezzo, in quanti rientra, e quanto aspetta il
-## pezzo dopo.
-@export var away_times: Array[Vector3] = []
+## Mentre un attacco si gioca la schermata se ne va (spento = resta com'era prima): morbida
+## quando attacca la squadra, a lame che scattano, con le bande nere, quando ci si difende
+## (scelto da Davide il 2026-12-28).
+@export var goes_away: bool = true
+## In quanti secondi esce un pezzo, in quanti rientra, e quanto aspetta il pezzo dopo.
+@export var soft_times: Vector3 = Vector3(0.45, 0.55, 0.0)
+@export var blade_times: Vector3 = Vector3(0.17, 0.3, 0.035)
 ## Prima di rientrare aspetta un attimo: se riparte subito un'altra scena resta via.
 @export var back_wait: float = 0.12
 ## Le lame, rientrando, passano un po' oltre il loro posto.
@@ -208,9 +208,6 @@ enum Away { NONE, BLADES, SLASH, SOFT }
 ## Fin dove scivolano i pezzi: quelli ai lati e quelli in basso (pixel).
 @export var away_side: float = 1080.0
 @export var away_down: float = 230.0
-## Il taglio: quanto pende e quanto è largo il suo bordo acceso (parte dello schermo).
-@export var slash_slope: float = 0.2
-@export var slash_edge: float = 0.02
 
 @export_group("A tutto schermo (DuelCut)")
 ## Il lampo: quanto dura e quanto copre.

@@ -6522,3 +6522,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
+
+## 2026-12-28 — Duello: camera più calma nei colpi del boss, e la schermata se ne va
+
+- Davide, visto il video di K3: "forse così è troppo, è il caso che forse si muova un po' meno e soprattutto durante gli attacchi non serve che appaia l'hud, facciamolo comparire e sparire con stile". Scelte sue: meno movimento solo negli attacchi del boss (la metà: giro, avvicinamento, sporgersi); la schermata via in tutti gli attacchi, suoi e del boss; restano solo i numeri del danno.
+- Tre stili fatti vedere sullo stesso pezzo di duello (lame, taglio in diagonale, morbido). Ha scelto: "normalmente morbido, quando ci si difende lame che scattano". Il taglio è stato tolto.
+- Quando la schermata torna, le barre calano e la casella di chi è stato colpito trema: prima succedeva durante il colpo. Nel colpo che prende tutti i numeri stanno sulle figure.
+- Corretto guardando i filmati: tornando si rileggeva per un attimo "ATTACCA!".
+- La camera dei colpi del boss è provata anche con un mostro solo (duello da soli, arrivato intanto nel ramo principale).
+- Prove: `test_duel_hud` (momenti rifatti), `test_duel_boss_attacks -- --only=camera` 24 parti su 24 con L'ultimo domatore, una parte sola con Il Padrone, Lombrico, Squalo e Sfinge; allarme, interventi, momenti forti, spazzata, pugni, presa.
+- Aperto: il suo giudizio giocando; **K4** (ordini, effetti che partono da soli, KO) col suo ok. Con gli ordini del domatore la schermata per ora resta.

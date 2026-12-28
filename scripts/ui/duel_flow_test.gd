@@ -10,7 +10,7 @@ extends Node3D
 ##   --plan=3:4,2:4  mostro:tasto di ogni azione (contano da 1; vuoto = sceglie il bot)
 ##   --seed=N        un altro caso (i colpi del boss)
 ##   --class=X       cacciatore, specialista o stratega
-##   --away=0-3      come se ne va la schermata durante gli attacchi (DuelHudConfig.Away)
+##   --hud-stays     la schermata non se ne va durante gli attacchi
 ##   --tell          scrive i momenti in cui corre oltre i limiti
 ##   --quit-at-end   si chiude alla fine
 
@@ -82,8 +82,8 @@ func _ready() -> void:
 			_quits = true
 		elif arg.begins_with("--turns="):
 			_turns = int(arg.trim_prefix("--turns="))
-		elif arg.begins_with("--away="):
-			(load("res://data/config/duel_hud.tres") as DuelHudConfig).away = int(arg.trim_prefix("--away=")) as DuelHudConfig.Away
+		elif arg == "--hud-stays":
+			(load("res://data/config/duel_hud.tres") as DuelHudConfig).goes_away = false
 		elif arg.begins_with("--seed="):
 			seed(int(arg.trim_prefix("--seed=")))
 		elif arg.begins_with("--class="):

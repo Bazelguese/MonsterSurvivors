@@ -42,20 +42,20 @@ func cell_offset(index: int) -> Vector2:
 	return out
 
 
-# Le caselle se ne vanno a una a una; tagliate, o morbide, tutte insieme.
+# A lame le caselle se ne vanno a una a una, morbide tutte insieme.
 func leave_offset() -> Vector2:
-	return Vector2.ZERO if config.away == DuelHudConfig.Away.BLADES else super()
+	return Vector2.ZERO if state.blades else super()
 
 
 func _cell_leaves(index: int) -> Vector2:
-	if config.away != DuelHudConfig.Away.BLADES or leave_slot + index >= state.gone.size():
+	if not state.blades or leave_slot + index >= state.gone.size():
 		return Vector2.ZERO
 	return leave_way * _leave_share(state.gone[leave_slot + index])
 
 
 # Finché una casella si muove si ridisegna; tornata l'ultima, si vede chi è stato colpito.
 func gone() -> float:
-	if state == null or state.gone.is_empty() or config.away != DuelHudConfig.Away.BLADES:
+	if state == null or state.gone.is_empty() or not state.blades:
 		return super()
 	var most: float = 0.0
 	for i: int in state.fighter_count() + 1:

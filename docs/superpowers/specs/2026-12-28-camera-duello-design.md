@@ -65,7 +65,7 @@ Il duello si allunga di circa mezzo minuto su quattro (stima, da misurare). Invi
 | --- | --- | --- |
 | **K1** (fatto il 2026-12-28, "Sì, fai K2") | La camera nuova su un giro solo, con 3 mostri: scelta, una mossa da vicino, una da lontano, un colpo buono, un attacco del boss con intervento | guarda lo stesso giro filmato prima e dopo, e decide |
 | **K2** (fatto il 2026-12-28, "Mi piace, fai K3") | Tutte le mosse, i tre modi di riprenderle, squadre da 2, 3 e 4 | gioca |
-| **K3** (fatto il 2026-12-28) | Tutto il turno del boss: spazzata, pugni, presa, attacco speciale; ogni boss | gioca |
+| **K3** (fatto il 2026-12-28; "forse così è troppo": nei colpi del boss la metà, e la schermata se ne va durante gli attacchi) | Tutto il turno del boss: spazzata, pugni, presa, attacco speciale; ogni boss | gioca |
 | **K4** | Ordini, effetti che partono da soli, KO; prova generale con le misure della sezione 2 | gioca |
 
 ## 7. Per chi costruisce

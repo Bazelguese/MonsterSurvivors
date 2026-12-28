@@ -193,11 +193,14 @@ func _set_leaving() -> void:
 		_parts[title].leave_way = way * (config.away_down if title == "squad" else config.away_side)
 
 
-# L'attacco comincia (via) o è finito (torna): i pezzi si danno il cambio.
-func _send_away(on: bool) -> void:
-	on = on and config.away != DuelHudConfig.Away.NONE and not state.ended
+# L'attacco comincia (via) o è finito (torna): i pezzi si danno il cambio. defending = è del boss.
+func _send_away(on: bool, defending: bool = false) -> void:
+	on = on and config.goes_away and not state.ended
 	if state.away == on:
 		return
+	# Torna com'è andata via; se riparte a metà strada non cambia maniera.
+	if on and is_home():
+		state.blades = defending
 	state.away = on
 	if state.gone.is_empty():
 		state.gone.resize(4 + CELLS + 1)
@@ -208,7 +211,7 @@ func _send_away(on: bool) -> void:
 
 
 func _away_times() -> Vector3:
-	return config.away_times[config.away - 1] if config.away > 0 and config.away <= config.away_times.size() else Vector3(0.2, 0.3, 0.0)
+	return config.blade_times if state.blades else config.soft_times
 
 
 func _move_away(delta: float) -> void:
@@ -219,8 +222,6 @@ func _move_away(delta: float) -> void:
 			_leave_wait[slot] -= delta
 		elif state.gone[slot] != goal:
 			state.gone[slot] = move_toward(state.gone[slot], goal, delta / maxf(times.x if state.away else times.y, 0.01))
-			if config.away == DuelHudConfig.Away.SLASH and slot == 0:
-				_top.queue_redraw()
 
 
 ## Vero se la schermata è via del tutto, o del tutto al suo posto (anche per le prove).
@@ -236,7 +237,7 @@ func _process(delta: float) -> void:
 	_watch_hurry()
 	_beat(delta)
 	_move_away(delta)
-	var goal: float = 1.0 if _cinema or state.away and config.away == DuelHudConfig.Away.BLADES else 0.0
+	var goal: float = 1.0 if _cinema or state.away and state.blades else 0.0
 	if _bands != goal:
 		_bands = move_toward(_bands, goal, delta / maxf(config.band_seconds, 0.01))
 		queue_redraw()
@@ -768,7 +769,7 @@ func on_interveners_changed(can: PackedByteArray, done: PackedByteArray, _curren
 
 ## Da collegare al segnale intervention_confirmed del duello: chi e come.
 func on_intervention_confirmed(fighter: int, _choice: int, style: int, _element: TypeData, _aimed: int) -> void:
-	_send_away(true)
+	_send_away(true, true)
 	_helper = fighter
 	_helper_popup = _speaker_popup
 	if style >= 0:
@@ -1192,7 +1193,7 @@ func on_hit_turned(target: int) -> void:
 
 func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	# Con le parate a tempo di prima i tasti servono: lì resta.
-	_send_away(state.with_help)
+	_send_away(state.with_help, true)
 	state.attack_name = attack.display_name
 	_cinema = false
 	_changed()
@@ -1458,21 +1459,7 @@ func _popup_at(popup: Dictionary) -> Vector2:
 	return at
 
 
-# La lama che taglia via la schermata: una riga chiara, più grossa in mezzo.
-func _draw_slash() -> void:
-	var share: float = state.gone[0] if not state.gone.is_empty() else 0.0
-	if config.away != DuelHudConfig.Away.SLASH or share <= 0.0 or share >= 1.0:
-		return
-	var low: float = share * (1.0 + config.slash_slope) * size.x
-	var from: Vector2 = Vector2(low, size.y + 20.0)
-	var to: Vector2 = Vector2(low - config.slash_slope * size.x, -20.0)
-	var middle: Vector2 = from.lerp(to, 0.5)
-	for wide: Vector2 in [Vector2(26.0, 0.25), Vector2(8.0, 1.0)] as Array[Vector2]:
-		_top.draw_colored_polygon(PackedVector2Array([from, middle + Vector2(wide.x, 0.0), to, middle - Vector2(wide.x, 0.0)]), Color(1.0, 0.95, 0.85, wide.y))
-
-
 func _draw_top() -> void:
-	_draw_slash()
 	for popup: Dictionary in _popups:
 		if (popup["age"] as float) < 0.0:
 			continue
