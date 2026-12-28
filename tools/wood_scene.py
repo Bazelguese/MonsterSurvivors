@@ -51,7 +51,7 @@ plant_material = ExtResource("w_plants")
 tree_material = ExtResource("w_trees")
 '''
 parts = []
-for name in list(nodes) + [n for n in {*shaped, *MORE} if n not in nodes]:
+for name in list(nodes) + sorted({*shaped, *MORE} - set(nodes)):
     body = nodes.get(name, "")
     lines = [line.split(" = ")[0] + " = " + SWAP[line.split(" = ", 1)[1]] for line in body.splitlines() if line.split(" = ", 1)[-1] in SWAP]
     own = MORE.get(name, "")

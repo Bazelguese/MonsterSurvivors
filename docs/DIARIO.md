@@ -6349,6 +6349,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
+- Registro del domatore: aggiunte le linee 37-40 del sesto giro e le 12 bozze (sigla come 43A, ritagliate dallo sfondo con la pipeline degli sprite).
+- Registro del domatore ripubblicato (https://claude.ai/artifact/Hwch7rQggfccAJByvctih2): 52 voci, 40 linee e 12 bozze; rifilmate le animazioni, ora 24 linee si muovono con le ossa (prima 20). Lo strumento importa il progetto prima di filmare: coi file nuovi non importati il registratore restava fermo senza dire niente.
 
 ## 2026-12-28 — Canyon: il pixel fuori posto delle sagome, corretto nello shader
 
@@ -6670,3 +6672,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Il libro adesso è un dato di ogni terra: una regione nuova ha il suo con lo stesso forno. Quello della brughiera è uscito identico, pagina e modello.
 - Provato: 120 controlli sul Bosco e 123 sulla brughiera, 0 sbagliati (150 partite per i nomi, 300 strade); foto guardate.
 - Aperto: quarto che cambia, ostacoli da rompere, prova generale; fps e giudizio di Davide.
+
+## 2026-12-28 — Il boss chiama: il collegamento con la scena dell'evoluzione, verificato
+
+- Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
+- Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
