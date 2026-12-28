@@ -19,11 +19,13 @@ import numpy as np
 from PIL import Image
 
 import model_core as mc
+from padrone_paint import HOLE
 import padrone_body as body
 import padrone_bones as bones
 from padrone_proportions import grow
 from padrone_checks import check_body, check_clip, jobs
-from padrone_strikes import CLIPS, make
+from padrone_lair import CLIPS
+from padrone_strikes import make
 from padrone_rig import FPS, Rig
 from padrone_shape import cook, cook_face
 from sculpt_core import V
@@ -146,7 +148,7 @@ def main():
 def whole(pose):
     """La scultura è la parte lenta: finché le sue ricette non cambiano si riprende da una copia messa da parte."""
     here = os.path.dirname(os.path.abspath(__file__))
-    recipe = b"".join(open(os.path.join(here, f), "rb").read() for f in ("sculpt_core.py", "padrone_body.py", "padrone_face.py", "padrone_paint.py", "padrone_shape.py"))
+    recipe = b"".join(open(os.path.join(here, f), "rb").read() for f in ("sculpt_core.py", "padrone_body.py", "padrone_coat.py", "padrone_face.py", "padrone_paint.py", "padrone_shape.py"))
     kept = os.path.join(tempfile.gettempdir(), "padrone_%s_%s.pkl" % (pose, hashlib.sha256(recipe).hexdigest()[:16]))
     if not os.path.exists(kept):
         clays, forms = shapes(pose)
@@ -160,9 +162,9 @@ def whole(pose):
 
 
 def portrait(m, sheet, pose):
-    """Il suo ritratto per mappa e schermate, senza sfondo: in piedi, quando sembra ancora un uomo."""
+    """Il suo ritratto per mappa e schermate, senza sfondo: in piedi e tutto intero, quando sembra ancora un uomo."""
     side, fine, empty = 512, 2, (255, 0, 255)
-    shot = mc.snapshot(m, sheet, pose, -24, 4, side * fine, side * fine, 5.3, 2.5, back=empty, glow=True)
+    shot = mc.snapshot(m, sheet, pose, -24, 4, side * fine, side * fine, 6.3, 3.08, back=empty, glow=True, gone=HOLE)
     seen = (shot != empty).any(2)[:, :, None]
     fold = lambda a: a.reshape(side, fine, side, fine, -1).mean((1, 3))
     cover = fold(seen.astype(float))

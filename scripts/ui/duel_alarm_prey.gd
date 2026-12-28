@@ -5,6 +5,9 @@ extends DuelHudPart
 ## voce del menu che si sta guardando. Se non gli succede niente si calma, e il
 ## fondo da rosso diventa del suo colore. Se l'attacco prende tutti ci sono tutti.
 
+## Al buio c'è una lastra sola con un "?": who è UNKNOWN.
+const UNKNOWN: int = -1
+
 ## Il titolo sotto cui sta.
 var banner: DuelBanner
 
@@ -34,8 +37,9 @@ func refresh() -> void:
 	var losses: PackedInt32Array = PackedInt32Array()
 	var falls: PackedByteArray = PackedByteArray()
 	for one: Dictionary in state.prey:
-		losses.append(end.losses.get(one["who"], 0))
-		falls.append(1 if end.falls.has(one["who"]) else 0)
+		var nobody: bool = one["who"] == UNKNOWN
+		losses.append((state.dark_span(end).y if not end.cases.is_empty() else end.total()) if nobody else end.losses.get(one["who"], 0))
+		falls.append(1 if (not end.falls.is_empty() if nobody else end.falls.has(one["who"])) else 0)
 	if losses != _losses or falls != _falls:
 		_pop = 1.0
 	_losses = losses
@@ -109,6 +113,9 @@ func _paint_one(k: int, count: int) -> void:
 			var uv: Vector2 = (point - center) / side + (one["eyes"] as Vector2)
 			uvs.append(Vector2(1.0 - uv.x, uv.y) if one["mirrored"] else uv)
 		draw_colored_polygon(plate, Color.WHITE, uvs, texture)
+	elif one["who"] == UNKNOWN:
+		var at: Vector2 = Vector2(left + wide * 0.76, tall * 0.5) + shiver(k)
+		_title(at + Vector2(0.0, tall * 0.31), "?", roundi(tall * 0.86), DuelHudState.ALARM_COLOR, 0.5, INK)
 	ElectricUi.outline(self, plate, INK, 9.0)
 	ElectricUi.outline(self, plate, CREAM, 3.5)
 	_paint_words(k, count, left, wide, tall, hurt, falls)
@@ -119,10 +126,15 @@ func _paint_words(k: int, count: int, left: float, wide: float, tall: float, hur
 	var alone: bool = count == 1
 	var x: float = left + (34.0 if alone else 20.0)
 	var room: float = wide * 0.48 if alone else wide - 44.0
-	var title: String = state.target_name(one["who"])
+	var unknown: bool = one["who"] == UNKNOWN
+	var title: String = _guess_title() if unknown else state.target_name(one["who"])
 	var name_size: int = ElectricUi.fit(ElectricUi.title_font(), title, 44 if alone else 28, room, 0.5, 14)
 	_title(Vector2(x, tall - (24.0 if alone else 16.0)), title, name_size, CREAM, 0.0, INK)
 	var number: String = "−%d" % _losses[k] if hurt else "0"
+	var end: DuelInterventions.Outcome = state.outcome()
+	if unknown and hurt and end != null and not end.cases.is_empty():
+		var span: Vector2i = state.dark_span(end)
+		number = "−%d" % span.y if span.x == span.y else "−%d / −%d" % [span.x, span.y]
 	var letters: int = ElectricUi.fit(ElectricUi.title_font(), number, config.prey_number_size if alone else roundi(config.prey_number_size * 0.5), room, 0.5, 20)
 	# Il numero salta attorno al suo posto quando cambia.
 	var at: Vector2 = Vector2(x, tall - (88.0 if alone else 54.0))
@@ -134,8 +146,14 @@ func _paint_words(k: int, count: int, left: float, wide: float, tall: float, hur
 	_at = before
 	draw_set_transform_matrix(_at)
 	if falls:
-		var word: String = "ANDREBBE KO" if one["who"] > 0 else "CADREBBE"
+		var word: String = "KO POSSIBILE" if unknown else ("ANDREBBE KO" if one["who"] > 0 else "CADREBBE")
 		if alone:
 			_tag(Vector2(x - 4.0, 14.0), word, INK, 30)
 		else:
 			_tag(Vector2(x - 6.0, 8.0), "KO", INK, 24)
+
+
+# Al buio: chi si sta per coprire, o la domanda.
+func _guess_title() -> String:
+	var row: DuelInterventions.Row = state.help_row(state.cursor)
+	return "se punta %s" % state.target_name(row.cover) if row != null and row.cover >= 0 else "su chi?"

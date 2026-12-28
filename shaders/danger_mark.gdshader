@@ -84,7 +84,7 @@ float rim_at(vec2 p, float edge, float soft) {
 	float wide = crack_width * whole * (0.6 + 0.8 * vnoise(p * 2.7 + 11.0));
 	float line = smoothstep(wide + soft, max(wide - soft, 0.0), abs(edge + 0.13 + wander)) * step(0.004, wide);
 	// Dove la linea si spezza resta un filo di luce: il limite si legge lo stesso.
-	return max(line, smoothstep(0.6, 0.0, -edge) * 0.3);
+	return max(line, smoothstep(0.6, 0.0, -edge) * (fill == 3 ? 0.55 : 0.3));
 }
 
 void fragment() {
@@ -104,6 +104,12 @@ void fragment() {
 		float full = smoothstep(0.1, -0.1, dot_shape.y - share);
 		color = mix(deep * 0.16, hot * 0.2, full);
 		alpha = mix(0.2, 0.34, full) + step(chance, mix(0.12, 0.34, full)) * 0.24;
+	} else if (fill == 3) {
+		// L'ombra di qualcuno sopra: nera e piena dov'è già arrivata, coi margini che tremano; fuori un velo.
+		float wobble = (vnoise(grid / DOTS * 0.9 + vec2(clock * 0.7, -clock * 0.5)) - 0.5) * 0.22;
+		float cast = smoothstep(0.05, -0.05, dot_shape.y - share * 1.08 - wobble * (1.0 - last));
+		color = vec3(0.004, 0.003, 0.008);
+		alpha = mix(0.3 + step(chance, 0.18) * 0.2, 0.93, cast);
 	} else {
 		// Il buio si addensa vicino al bordo e dove la carica è già passata.
 		float near = smoothstep(-2.6, 0.0, dot_shape.x);

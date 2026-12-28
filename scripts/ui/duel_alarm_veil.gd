@@ -20,7 +20,7 @@ func _init() -> void:
 
 
 func wanted() -> bool:
-	return state.alarm and not state.ended
+	return (state.alarm or state.dark) and not state.ended
 
 
 func _open_time() -> float:
@@ -36,12 +36,12 @@ func _process(delta: float) -> void:
 
 ## Quanto è rossa la scena (0-1).
 func amount() -> float:
-	return _open * (config.alarm_black_veil if state.alarm_black() else config.alarm_veil)
+	return _open * (config.alarm_black_veil if state.is_black() else config.alarm_veil)
 
 
 func _opening() -> void:
 	modulate.a = 1.0
-	var colors: PackedColorArray = config.alarm_black if state.alarm_black() else config.alarm_red
+	var colors: PackedColorArray = config.alarm_black if state.is_black() else config.alarm_red
 	_paint_with.set_shader_parameter(&"deep", colors[0])
 	_paint_with.set_shader_parameter(&"middle", colors[1])
 	_paint_with.set_shader_parameter(&"high", colors[2])

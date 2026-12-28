@@ -136,17 +136,17 @@ func _check_choice() -> void:
 	_check("una voce sul boss: la camera non si muove", _camera.aim() == before)
 	_stage.on_row_watched(1)
 	await _pause(0.5)
-	_check("una voce per il compagno: la camera va da lui", _follows(_camera.aim(), _stage.config.choice_shot, 1) and _only_seen(1), _where())
+	_check("una voce per il compagno: la camera va da lui", _follows(_camera.aim(), _stage.numbers().choice_shot, 1) and _only_seen(1), _where())
 	# Il domatore si guarda sempre con tutti attorno (Davide, 2026-12-23).
 	_stage.on_row_watched(2)
 	await _pause(0.5)
-	_check("una voce per il domatore: la camera va da lui, e si vedono tutti", _camera.aim() == _stage.config.order_shot and _all_seen(), _where())
+	_check("una voce per il domatore: la camera va da lui, e si vedono tutti", _camera.aim().origin() == _stage.config.order_shot and _all_seen(), _where())
 	_stage.on_row_watched(3)
 	await _pause(0.5)
 	_check("una voce per tutti: si allarga", _camera.aim().origin() == _stage.config.wide_shot and _all_seen())
 	_stage.on_row_watched(0)
 	await _pause(0.5)
-	_check("di nuovo sul boss: torna su chi agisce", _follows(_camera.aim(), _stage.config.choice_shot, 0) and _only_seen(0))
+	_check("di nuovo sul boss: torna su chi agisce", _follows(_camera.aim(), _stage.numbers().choice_shot, 0) and _only_seen(0))
 	_duel.on_fighter_selected(1)
 	var moved: float = 0.0
 	for k: int in 60:
@@ -158,9 +158,9 @@ func _check_choice() -> void:
 		_duel.on_fighter_selected(1)
 		await _pause(0.7)
 		var view: DuelShot = _camera.aim()
-		var plain: DuelShot = _stage.config.choice_shot
+		var plain: DuelShot = _stage.numbers().choice_shot
 		_check("tocca al %d: cerchio e filo su di lui" % (who + 1), _stage.speaker() == who and _is_lit(who), _where())
-		_check("tocca al %d: la camera va alle sue spalle" % (who + 1), view.origin() == plain and _follows(view, plain, who))
+		_check("tocca al %d: la camera va alle sue spalle" % (who + 1), view.origin() == plain.origin() and _follows(view, plain, who))
 	_check("cambio: ora è lui quello chiaro", _tint(1) == Color.WHITE and _tint(0) == _stage.config.waiting_tint)
 	# A / D a raffica.
 	for k: int in 7:

@@ -19,6 +19,10 @@ const SAME_SHOT: float = 0.01
 const PEAK: float = 1.875
 ## Di quanto si allunga per volta un viaggio troppo svelto.
 const CALMER: float = 1.08
+## In quanti pezzi si guarda la strada per trovare il punto in cui corre di più.
+const PEAK_STEPS: int = 48
+## Arrivando comincia già a scivolare: la strada da sola deve stare un filo sotto la velocità massima.
+const DRIFTS: float = 0.96
 ## Sotto questa differenza (gradi) l'angolo è lo stesso.
 const SAME_ANGLE: float = 0.001
 
@@ -174,6 +178,11 @@ func aim() -> DuelShot:
 	return _to
 
 
+## Fra quanti secondi ci arriva.
+func time_left() -> float:
+	return maxf(_seconds - _elapsed, 0.0)
+
+
 ## Dove si vedrà un punto (da 0 a 1 sullo schermo) quando sarà arrivata.
 func project_at_arrival(point: Vector3) -> Vector2:
 	var view: Vector2 = get_viewport().get_visible_rect().size
@@ -254,7 +263,7 @@ func _unhurried(shot: DuelShot, seconds: float) -> float:
 func _calm_down(most: float) -> void:
 	if _knots.size() != 2 or _elapsed > 0.0:
 		return
-	while _seconds > 0.0 and _seconds * CALMER <= most and _peak() > _flow.fastest:
+	while _seconds > 0.0 and _seconds * CALMER <= most and _peak() > _flow.fastest * DRIFTS:
 		_knots[1]["at"] *= CALMER
 		_seconds = _knots[1]["at"]
 
@@ -263,9 +272,9 @@ func _calm_down(most: float) -> void:
 func _peak() -> float:
 	var out: float = 0.0
 	var last: Vector3 = _shot_of(_along(0.0)).eye()
-	for k: int in range(1, DuelFlow.CURVE_STEPS + 1):
-		var next: Vector3 = _shot_of(_along(_seconds * k / DuelFlow.CURVE_STEPS)).eye()
-		out = maxf(out, next.distance_to(last) * DuelFlow.CURVE_STEPS / _seconds)
+	for k: int in range(1, PEAK_STEPS + 1):
+		var next: Vector3 = _shot_of(_along(_seconds * k / PEAK_STEPS)).eye()
+		out = maxf(out, next.distance_to(last) * PEAK_STEPS / _seconds)
 		last = next
 	return out
 

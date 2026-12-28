@@ -16,7 +16,7 @@
 [ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="13"]
 [ext_resource type="Resource" path="res://data/wood/map_book.tres" id="map_book"]
-[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss_rampasso"]
+[ext_resource type="Resource" path="res://data/bosses/padrone.tres" id="boss_padrone"]
 [ext_resource type="Resource" path="res://data/bosses/lombrico.tres" id="boss_lombrico"]
 [ext_resource type="Resource" path="res://data/bosses/squalo.tres" id="boss_squalo"]
 [ext_resource type="Resource" path="res://data/bosses/sfinge.tres" id="boss_sfinge"]
@@ -105,7 +105,7 @@ lairs = PackedVector2Array(-215, 338, -484, 226)
 paths = Array[Vector4]([Vector4(-400.0, -120.0, -300.0, -38.0), Vector4(-400.0, -120.0, -238.0, -180.0), Vector4(-400.0, -120.0, -494.0, 76.0), Vector4(-300.0, -38.0, -222.0, 109.0), Vector4(-300.0, -38.0, -122.0, -84.0), Vector4(-300.0, -38.0, -238.0, -180.0), Vector4(-238.0, -180.0, -122.0, -84.0), Vector4(-122.0, -84.0, -124.0, 236.0), Vector4(-222.0, 109.0, -124.0, 236.0), Vector4(-222.0, 109.0, -335.0, 212.0), Vector4(-494.0, 76.0, -335.0, 212.0), Vector4(-494.0, 76.0, -300.0, -38.0), Vector4(-494.0, 76.0, -484.0, 226.0), Vector4(-335.0, 212.0, -484.0, 226.0), Vector4(-335.0, 212.0, -215.0, 338.0), Vector4(-124.0, 236.0, -215.0, 338.0)])
 lair_radius = 22.0
 map_book = ExtResource("map_book")
-bosses = Array[ExtResource("13")]([ExtResource("boss_rampasso"), ExtResource("boss_lombrico"), ExtResource("boss_squalo"), ExtResource("boss_sfinge")])
+bosses = Array[ExtResource("13")]([ExtResource("boss_padrone"), ExtResource("boss_lombrico"), ExtResource("boss_squalo"), ExtResource("boss_sfinge")])
 guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7")])
 prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
 relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13"), ExtResource("c14")])

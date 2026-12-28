@@ -30,6 +30,7 @@ var _shot_pad: float = 0.0
 var _burst: float = 0.0
 var _dark: float = 0.0
 var _dawn: float = 0.0
+var _dimmed: float = 0.0
 # Fotogramma d'impatto: secondi veri che restano e colore del colpo.
 var _impact_left: float = 0.0
 var _impact_color: Color = Color.WHITE
@@ -97,6 +98,12 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 func on_darkened(amount: float, dawn: float) -> void:
 	_dark = amount
 	_dawn = dawn
+
+
+## Da collegare al segnale dimmed del gigante: la luna si spegne su tutto lo schermo (0-1). Restano i rossi accesi:
+## gli occhi, e il bordo del cerchio da cui uscire.
+func on_dimmed(amount: float) -> void:
+	_dimmed = amount
 
 
 func _refresh_target() -> void:
@@ -174,4 +181,5 @@ func _apply(focus: float) -> void:
 	_material.set_shader_parameter(&"spare_red", 1.0 if _dark > 0.0 else 0.0)
 	_material.set_shader_parameter(&"spot_desaturate", config.spot_desaturate * (1.0 - _dawn))
 	_material.set_shader_parameter(&"spot_color", Vector3(config.spot_color.r, config.spot_color.g, config.spot_color.b))
+	_material.set_shader_parameter(&"dimmed", _dimmed)
 	_material.set_shader_parameter(&"spot_warmth", config.spot_warmth)
