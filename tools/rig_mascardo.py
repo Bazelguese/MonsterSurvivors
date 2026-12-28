@@ -4,6 +4,7 @@ Si sforna con python3 tools/rig_bake.py mascardo."""
 
 import numpy as np
 
+import rig_ferret_evolve as evolve
 import rig_moves
 from rig_core import Part, curve, ellipse, poly_mask, step, wipe
 
@@ -52,7 +53,7 @@ BONES = [
     ("hf2", "hf1", (134, 212), (128, 219)),
     ("hf3", "hf2", (128, 219), (118, 225)),
 ]
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "gather": evolve.GATHER, "emerge": evolve.EMERGE}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("tail1", 0.25, 90.0, 9.0), ("tail2", 0.5, 70.0, 7.0), ("tail3", 0.75, 55.0, 6.0), ("tail4", 1.0, 45.0, 5.0),
          ("ear_near", 0.6, 170.0, 13.0), ("flame", 0.35, 130.0, 11.0), ("flame2", 0.8, 90.0, 9.0)]
@@ -175,4 +176,4 @@ GAINS = {"neck.giro": 0.5, "head.giro": 0.8, "body.y": 0.6, "body.giro": 0.7, "c
 
 
 def clips():
-    return rig_moves.tuned(rig_moves.clips(down=16.0, nod=20.0, chin=3.0, rump=1.0), GAINS, STANCE, 0.55)
+    return rig_moves.tuned({**rig_moves.clips(down=16.0, nod=20.0, chin=3.0, rump=1.0), evolve.GATHER: evolve.bow(), evolve.EMERGE: evolve.lunge_out()}, GAINS, STANCE, 0.55)
