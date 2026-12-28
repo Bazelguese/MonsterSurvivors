@@ -3,6 +3,8 @@
 // Un oggetto è un riquadro girato come la camera (lo gira MapProps, mai un
 // billboard), coi piedi sul terreno; il suo disegno è una casella del foglio.
 
+#include "res://shaders/parted.gdshaderinc"
+
 // Il foglio coi disegni, e in quante caselle è diviso (colonne, righe).
 uniform sampler2D sheet : source_color, filter_linear_mipmap, repeat_disable;
 // Le quote del terreno, un punto per ogni altezza della mappa (le mette MapProps).
@@ -42,9 +44,10 @@ float map_ground_at(vec2 spot) {
 // vento. Restituisce il punto a terra sotto di lui (x, z), quanto gli sta sopra
 // lungo il cartoncino, e di quanto il vento lo sposta di lato.
 vec4 prop_point(vec2 uv, vec4 shape, vec4 pose, mat4 model) {
-	float aside = (uv.x - 0.5) * shape.z;
-	float high = (1.0 - uv.y) * shape.w;
 	vec2 feet = model[3].xz;
+	float grown = parted_at(feet);
+	float aside = (uv.x - 0.5) * shape.z * grown;
+	float high = (1.0 - uv.y) * shape.w * grown;
 	float late = dot(feet, sway_wind);
 	float wave = 0.7 * sin(FULL_TURN * (sway_turn * sway_beats.x - late))
 			+ 0.3 * sin(FULL_TURN * (sway_turn * sway_beats.y - late * 2.3));
