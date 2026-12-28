@@ -1,6 +1,6 @@
 # I mostri presi restano (Q3), nella prova del tasto O: piano
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** nella prova "parti da un mostro solo" ogni linea presa col patto resta per sempre, e la partita dopo si comincia con una di quelle.
 
@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: approvato da Davide il 2026-12-28** ("Approvo, costruisci"), scelte di Claude comprese.
+**Stato: approvato da Davide il 2026-12-28** ("Approvo, costruisci"), scelte di Claude comprese. **Costruito il 2026-12-28; aspetta il suo giudizio.** Diverso dal piano: il file è `user://collezione.json` (un `.cfg` rovinato farebbe scrivere un errore al motore); chi è nuovo va in luce da solo la prima volta, poi resta segnato ma in luce c'è l'ultimo usato.
 
 1. **La prima volta** che premi O ci sono le domande sul lago, come adesso. Il mostro che scegli alla fine è il primo della tua collezione. Gli altri due che ti venivano incontro no: quelli vanno presi.
 2. **Fai un patto con una linea nuova:** compare "Voltino è con te per sempre", e si salva in quel momento. Resta anche se perdi, se lo lasci per un altro o se chiudi il gioco.
@@ -71,7 +71,7 @@
 
 Nel file: linee e sciarpa col nome del loro file (`resource_path.get_file().get_basename()`), e `newest`. Si scrive in `<file>.nuovo` e poi si rinomina. Lo stato sta in una variabile statica, letta dal disco una volta sola.
 
-- [ ] **Step 1: Scrivere la prova**, con `CollectionSystem.file = "user://collezione_prova.cfg"`:
+- [x] **Step 1: Scrivere la prova**, con `CollectionSystem.file = "user://collezione_prova.cfg"`:
 
 ```gdscript
 _check(told.scarf == null and told.kept.is_empty(), "senza file: domande da fare")
@@ -88,10 +88,10 @@ _check(kept_signals == [LUMACA] and _reopened().newest == LUMACA, "linea nuova: 
 # rimasto un "<file>.nuovo" a metà: vale il file buono
 ```
 
-- [ ] **Step 2: Lanciarla.** Atteso: errore, `CollectionSystem` non esiste.
-- [ ] **Step 3: Scrivere `collection.gd`.**
-- [ ] **Step 4: Rilanciare.** Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Collezione: il salvataggio".
+- [x] **Step 2: Lanciarla.** Atteso: errore, `CollectionSystem` non esiste.
+- [x] **Step 3: Scrivere `collection.gd`.**
+- [x] **Step 4: Rilanciare.** Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Collezione: il salvataggio".
 
 ### Task 2: Le sagome nere nella prima schermata
 
@@ -102,16 +102,16 @@ _check(kept_signals == [LUMACA] and _reopened().newest == LUMACA, "linea nuova: 
 **Interfaces:**
 - Produces in `FirstState`: `missing_lines: PackedInt32Array` (indici del roster; vuoto = tutti, come oggi), `newest: int = -1`, `func is_missing(index: int) -> bool`, `sure: String = ""` (la domanda di conferma; vuota = niente).
 
-- [ ] **Step 1: Aggiungere i controlli**, dando alla pagina uno stato fatto a mano:
+- [x] **Step 1: Aggiungere i controlli**, dando alla pagina uno stato fatto a mano:
   - chi manca: sotto la fila e davanti "???"; nella colonna solo il suo elemento e "Non è ancora con te." / "Fai un patto con una creatura così, nella brughiera."; `told()` non contiene mai il suo nome, il ruolo, le mosse o la nota degli ostacoli, in nessuno dei casi, per tutti e 8;
   - "3 di 8 sono con te" sotto il titolo; con `missing_lines` vuoto non c'è, e la pagina è quella di prima;
   - `newest`: "nuovo" accanto al nome, davanti e nella fila;
   - `sure`: al posto dei comandi in basso si legge la domanda con "INVIO sì" e "ESC no";
   - niente si copre (`_apart()`), con 1, 3 e 7 linee.
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
-- [ ] **Step 3: Costruire.** Nello shader `uniform float hidden`: colore `hidden_color` (quasi nero) e filo di luce tenue `hidden_rim`, uguali in ombra e davanti, perché si legga la forma e basta. Chi manca respira ma non esulta.
-- [ ] **Step 4: Rilanciare**, poi foto con `xvfb-run` (una linea su otto, quattro, sette; sagoma davanti) e guardarle: la sagoma si deve distinguere dai mostri in ombra che si hanno. Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Collezione: le sagome nere al tramonto".
+- [x] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
+- [x] **Step 3: Costruire.** Nello shader `uniform float hidden`: colore `hidden_color` (quasi nero) e filo di luce tenue `hidden_rim`, uguali in ombra e davanti, perché si legga la forma e basta. Chi manca respira ma non esulta.
+- [x] **Step 4: Rilanciare**, poi foto con `xvfb-run` (una linea su otto, quattro, sette; sagoma davanti) e guardarle: la sagoma si deve distinguere dai mostri in ombra che si hanno. Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Collezione: le sagome nere al tramonto".
 
 ### Task 3: Domande una volta sola, scelta e comandi di prova
 
@@ -125,7 +125,7 @@ _check(kept_signals == [LUMACA] and _reopened().newest == LUMACA, "linea nuova: 
   - `SquadSelect._may_pick(index: int) -> bool` (vero di base), chiesta da `_go`, `_pick`, `_to_step`, `_pick_class`, `can_start`; voci di `TRIALS` `["start_over", "K", "rifai le domande"]` e `["all_monsters", "U", "tutti i mostri"]`, presenti solo se `_own_trials()` le chiede (vuota di base).
   - `ZonesSquadSelect`: `on_collection_told(kept, newest, scarf)`, `signal start_over_wanted`; `static var _sees_all: bool`. `questions_first` accende anche la collezione; spento = tutti i mostri, come nelle prove di oggi. `_is_answered` sparisce: lo dice la collezione.
 
-- [ ] **Step 1: Scrivere i controlli**, con la scena `moor_solo` vera e i tasti veri:
+- [x] **Step 1: Scrivere i controlli**, con la scena `moor_solo` vera e i tasti veri:
   - file vuoto: domande; risposto e scelto, si arriva alla classe; Esc due volte: 1 di 8;
   - ricaricata la scena: niente domande, la fila, il suo mostro in luce, la sua sciarpa addosso (`_look.own_scarf`);
   - punti 4 e 5 della Review Focus, uno per uno;
@@ -134,10 +134,10 @@ _check(kept_signals == [LUMACA] and _reopened().newest == LUMACA, "linea nuova: 
   - K: chiede conferma; Esc non cambia niente; Invio svuota e riporta alle domande; il secondo clic di un doppio clic non conferma;
   - V, B, M, N e ritorno alla partita di sempre: sciarpa della classe, 8 mostri, nessuna voce K o U;
   - **nessuna prova tocca la collezione vera:** ogni script che apre `moor_solo.tscn` (cercato in `scenes/tests/` e `scripts/`) assegna `CollectionSystem.file` prima che la scena sia pronta.
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
-- [ ] **Step 3: Costruire.** Nodo `Collection` in `moor_solo.tscn`, coi collegamenti da `Questions.answered`, `PactSystem.pact_accepted`, `SquadSelect.squad_chosen`, `SquadSelect.start_over_wanted` e verso `SquadSelect.on_collection_told`. Finché la collezione non ha parlato la schermata resta nascosta.
-- [ ] **Step 4: Rilanciare**, più `test_questions`, `test_squad_screen`, `test_start_scene`, `test_zones_solo`, `test_wardrobe_screen`. Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Collezione: si comincia con chi si ha".
+- [x] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
+- [x] **Step 3: Costruire.** Nodo `Collection` in `moor_solo.tscn`, coi collegamenti da `Questions.answered`, `PactSystem.pact_accepted`, `SquadSelect.squad_chosen`, `SquadSelect.start_over_wanted` e verso `SquadSelect.on_collection_told`. Finché la collezione non ha parlato la schermata resta nascosta.
+- [x] **Step 4: Rilanciare**, più `test_questions`, `test_squad_screen`, `test_start_scene`, `test_zones_solo`, `test_wardrobe_screen`. Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Collezione: si comincia con chi si ha".
 
 ### Task 4: L'annuncio e la fine della partita
 
@@ -149,14 +149,14 @@ _check(kept_signals == [LUMACA] and _reopened().newest == LUMACA, "linea nuova: 
 - Consumes: `line_kept(monster)`.
 - Produces: `RunStory.kept: Array[MonsterData]`, `RunStory.kept_line() -> String` (vuota se nessuno); `StoryKeeper.on_line_kept(monster)`; `ZonesFirstHud.on_line_kept(monster)`; `EndScreenConfig.kept_y: float`, `kept_size: int`.
 
-- [ ] **Step 1: Scrivere i controlli:**
+- [x] **Step 1: Scrivere i controlli:**
   - patto con una linea nuova: avviso in fila "Voltino è con te per sempre" / "Da adesso puoi cominciare anche così", col colore dell'elemento, dopo la chiusura della schermata del patto; con una linea che si ha già, niente;
   - `kept_line()`: "Voltino è con te per sempre." · "Voltino e Gocciolo sono con te per sempre." · con otto, sta su una riga o si stringe fino a 16 punti;
   - si legge sia perdendo nella brughiera sia dopo il duello (`StoryKeeper.pending`), anche se quel mostro è stato lasciato per un altro; non copre frase e numeri; senza linee nuove la pagina è quella di prima.
-- [ ] **Step 2: Lanciarle.** Atteso: falliscono i nuovi.
-- [ ] **Step 3: Costruire.**
-- [ ] **Step 4: Rilanciare** `test_zones_solo`, `test_end_screen`, `test_hud_zones`, e guardare le foto della fine persa e vinta. Atteso: 0 sbagliati.
-- [ ] **Step 5: Commit** "Collezione: l'annuncio e la riga alla fine".
+- [x] **Step 2: Lanciarle.** Atteso: falliscono i nuovi.
+- [x] **Step 3: Costruire.**
+- [x] **Step 4: Rilanciare** `test_zones_solo`, `test_end_screen`, `test_hud_zones`, e guardare le foto della fine persa e vinta. Atteso: 0 sbagliati.
+- [x] **Step 5: Commit** "Collezione: l'annuncio e la riga alla fine".
 
 ### Task 5: La creatura vicina è una che manca
 
@@ -169,18 +169,18 @@ _check(kept_signals == [LUMACA] and _reopened().newest == LUMACA, "linea nuova: 
 
 Ordine dei filtri in `_first`: mai una linea che resiste ai colpi del primo; poi una che manca; poi una che copre le sue debolezze. Un filtro che non lascia nessuno si salta, come oggi.
 
-- [ ] **Step 1: Scrivere i controlli**, 8 primi mostri per 30 codici: con 1, 4 e 7 linee prese la creatura manca sempre, se ce n'è una che manca e non resiste; con 8 linee e con la collezione vuota il sorteggio è identico a quello di oggi.
-- [ ] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
-- [ ] **Step 3: Costruire.** **Step 4: Rilanciare**, più `test_zones_checks -- --only=draw`. Atteso: 0 sbagliati.
-- [ ] **Step 5: Misurare** con `test_zones_solo_autoplay -- --pact --only-first` le coppie nuove che prima non uscivano: a terra in meno di 100 secondi, come le più lente di Q1. Se no si riferisce a Davide, non si cambiano i numeri di nascosto.
-- [ ] **Step 6: Commit** "Collezione: la creatura vicina è una che manca".
+- [x] **Step 1: Scrivere i controlli**, 8 primi mostri per 30 codici: con 1, 4 e 7 linee prese la creatura manca sempre, se ce n'è una che manca e non resiste; con 8 linee e con la collezione vuota il sorteggio è identico a quello di oggi.
+- [x] **Step 2: Lanciarla.** Atteso: falliscono i nuovi.
+- [x] **Step 3: Costruire.** **Step 4: Rilanciare**, più `test_zones_checks -- --only=draw`. Atteso: 0 sbagliati.
+- [x] **Step 5: Misurare** con `test_zones_solo_autoplay -- --pact --only-first` le coppie nuove che prima non uscivano: a terra in meno di 100 secondi, come le più lente di Q1. Se no si riferisce a Davide, non si cambiano i numeri di nascosto.
+- [x] **Step 6: Commit** "Collezione: la creatura vicina è una che manca".
 
 ### Task 6: Chiusura e consegna
 
 **Files:**
 - Modify: `CLAUDE.md`, `docs/DIARIO.md`, la spec (stato di Q3), questo piano
 
-- [ ] **Step 1:** La partita di sempre non se ne accorge: `git diff origin/main -- scenes/main.tscn scenes/moor.tscn` vuoto; `test_zones_squad`, `test_pause_menu`, `test_shader_warmup`, `test_zones_checks` nei gruppi `draw`, `errands`, `guard`, `lair`. Atteso: 0 sbagliati.
-- [ ] **Step 2:** Il giro intero coi tasti: domande, partita, patto, sconfitta, C, nuova partita col mostro preso, chiusura e riapertura del gioco. Filmarlo e guardarlo.
-- [ ] **Step 3:** Revisione di un lettore nuovo su tutto il ramo, col piano, la spec e la Review Focus; sistemare quello che trova.
-- [ ] **Step 4:** Documenti, commit, push, PR in bozza, video a Davide con come provarla. **Q2 non comincia senza il suo sì.**
+- [x] **Step 1:** La partita di sempre non se ne accorge: `git diff origin/main -- scenes/main.tscn scenes/moor.tscn` vuoto; `test_zones_squad`, `test_pause_menu`, `test_shader_warmup`, `test_zones_checks` nei gruppi `draw`, `errands`, `guard`, `lair`. Atteso: 0 sbagliati.
+- [x] **Step 2:** Il giro intero coi tasti: domande, partita, patto, sconfitta, C, nuova partita col mostro preso, chiusura e riapertura del gioco. Filmarlo e guardarlo.
+- [x] **Step 3:** Revisione di un lettore nuovo su tutto il ramo, col piano, la spec e la Review Focus; sistemare quello che trova.
+- [x] **Step 4:** Documenti, commit, push, PR in bozza, video a Davide con come provarla. **Q2 non comincia senza il suo sì.**

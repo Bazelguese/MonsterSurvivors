@@ -6025,3 +6025,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
 - Diavolo spinoso: tre stadi scelti da Davide (lo stadio 2 col fiore in coda dalla seconda tornata, lo stadio 3 col fiore grande sulla nuca dalla prima; colonna di saguaro tolta). Sprite importati. Aperto: il 3 è verde oliva, più spento degli altri.
 - Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
+
+## 2026-12-28 — La collezione: i mostri presi restano (Q3, "Approvo, costruisci")
+
+- Fatto, solo nella prova del tasto O: ogni linea presa col patto si salva subito e resta, anche perdendo o chiudendo il gioco. Le domande sul lago si fanno una volta sola. Chi manca è una sagoma nera di cui si sa solo l'elemento.
+- La creatura vicina alla partenza è una che manca, finché ce n'è una che non resiste ai colpi del primo mostro.
+- Misurato con la partita automatica, un mostro solo: le 17 coppie che prima non capitavano finiscono tutte, da 7 a 73 secondi; le più lente sono Gocciolo contro Demonasso (72-73) e Germolo contro Voltino (62).
+- Trovato dalla rilettura e corretto: con "Riparti" (R) la creatura vicina poteva essere una che si aveva già; aprire la prova cambiava il mostro in memoria nella partita di sempre; chi era nuovo tornava in luce ogni volta.
+- Prove nuove: `test_collection` (65) e `test_collection_tour` (13, il giro intero coi tasti veri).
+- Aperto: il giudizio di Davide ("hai voglia di ricominciare col mostro nuovo?"); la collezione si riempie in fretta, un mostro o più a partita; il colore della sciarpa nei menu; Raduno può offrire una linea già presa.
