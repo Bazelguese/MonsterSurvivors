@@ -351,6 +351,11 @@ func watch(_at_point: Vector3) -> void:
 	pass
 
 
+## Che attacco sta per fare (null = nessuno): serve a chi ne ha uno diverso per ognuno.
+func announce(_attack: BossAttackData) -> void:
+	pass
+
+
 ## Il bersaglio del colpo in corso si è spostato.
 func retarget(target: Vector3) -> void:
 	_target = target
@@ -486,6 +491,21 @@ func wear_body(_which: int) -> void:
 ## Le pose in cui può stare sospeso sul bersaglio, per chi deve tenerne gli occhi nello schermo.
 func looming() -> Array[StringName]:
 	return [LOOM]
+
+
+## E quali di quelle può prendere adesso, se sa già che attacco farà.
+func looming_now() -> Array[StringName]:
+	return looming()
+
+
+## Vero se in quelle pose si tende verso il bersaglio: allora gli occhi stanno da quella parte, non dritti davanti.
+func leans_to_target() -> bool:
+	return false
+
+
+## Di quanto gli occhi vanno ancora in giro in quelle pose (unità), per chi non sta mai fermo.
+func eyes_wander() -> float:
+	return 0.0
 
 
 ## Colpisce col muso, non con una mano (chi morde davvero).

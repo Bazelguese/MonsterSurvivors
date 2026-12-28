@@ -151,9 +151,14 @@ func _aimed_at(who: int) -> DuelShot:
 			break
 		around = next
 		shot = turned
-	while more < config.alarm_tilt_most and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
-		more = minf(more + TILT_STEP, config.alarm_tilt_most)
-		shot = _looking_up(who, more, around)
+	var most_up: float = config.alarm_tilt_most + stage.boss_figure().body().alarm_tilt_more
+	while more < most_up and not (_fits(shot, _most, 1.0) and _clears_chips(shot)):
+		var up: DuelShot = _looking_up(who, minf(more + TILT_STEP, most_up), around)
+		# Più su del solito solo se gli occhi uscirebbero in alto, e finché non scendono sotto al menu.
+		if more >= config.alarm_tilt_most and (_fits(shot, _most, 1.0) or (_clears_call(shot) and not _clears_call(up))):
+			break
+		more = minf(more + TILT_STEP, most_up)
+		shot = up
 	return shot
 
 

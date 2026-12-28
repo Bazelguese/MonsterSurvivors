@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ChoirFighterConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/choir_fighter_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/coro_abbraccio.tres" id="abbraccio"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/coro_canone.tres" id="canone"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/coro_voltata.tres" id="voltata"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/coro_sguardo.tres" id="sguardo"]
+[ext_resource type="Resource" path="res://data/bosses/attacks/coro_voce.tres" id="voce"]
+
+[resource]
+script = ExtResource("1")
+attack_moves = Dictionary[ExtResource("2"), StringName]({
+ExtResource("abbraccio"): &"embrace",
+ExtResource("canone"): &"canon",
+ExtResource("voltata"): &"turn",
+ExtResource("sguardo"): &"stare",
+ExtResource("voce"): &"voice"
+})
+gesture_moves = Dictionary[String, StringName]({
+"cast": &"stare",
+"grab": &"embrace",
+"pound": &"canon",
+"slam": &"embrace",
+"snap": &"embrace",
+"sweep": &"turn"
+})

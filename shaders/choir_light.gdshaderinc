@@ -11,6 +11,25 @@ uniform vec3 rim_color = vec3(1.0);
 uniform float rim_strength = 0.0;
 uniform float rim_from = 0.35;
 
+// Le stesse cose che sanno fare le altre figure del duello: tinta, lampo del colpo, sparire a quadretti, la
+// luce degli effetti, gli occhi che brillano di più.
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec3 flash_color = vec3(1.0);
+uniform float flash = 0.0;
+uniform float gone = 0.0;
+uniform float eye_glow = 1.0;
+
+#include "res://shaders/duel_light.gdshaderinc"
+
+bool choir_gone(vec2 pixel) {
+	return gone > 0.0 && fract(52.9829189 * fract(dot(floor(pixel * 0.5), vec2(0.06711056, 0.00583715)))) < gone;
+}
+
+// Il colore finito, con quello che gli succede nel duello. burst = la luce degli effetti lì.
+vec3 choir_shown(vec3 color, vec3 paint, vec3 burst) {
+	return mix((color + burst * (0.25 + paint * 1.4)) * tint.rgb, flash_color, clamp(flash, 0.0, 1.0));
+}
+
 vec3 choir_lit(vec3 paint, vec3 n, vec3 view, mat4 to_view) {
 	float lit = dot(n, normalize(light_from)) * 0.5 + 0.5;
 	vec3 tone = mix(tone_dark, tone_middle, smoothstep(steps.x, steps.y, lit));

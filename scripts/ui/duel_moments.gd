@@ -276,8 +276,9 @@ func enraged(attacks: int, calm: bool = false) -> void:
 	# Se si sta rialzando, prima finisce.
 	var after: float = stage.boss_figure().rising_seconds()
 	_in(after, func() -> void:
-		stage.look(config.roar_shot, config.roar_look_seconds)
-		var strong: float = stage.boss_figure().enrage()
+		var boss: DuelBoss = stage.boss_figure()
+		var strong: float = boss.enrage()
+		stage.look(boss.body().rage_shot if boss.body().rage_shot != null else config.roar_shot, config.roar_look_seconds)
 		_in(strong, func() -> void:
 			stage.flash_screen(config.threat_color)
 			roar("SI INFURIA!", ("ma senza collera: ancora %d attacchi a turno" if calm else "da adesso attacca %d volte a turno") % attacks, config.enraged_seconds))

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BossModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_model_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = 0.8
+strike_at = Dictionary[StringName, float]({
+&"cast": 0.9,
+&"die": 7.2,
+&"fall": 1.0,
+&"grabB": 1.2,
+&"grabL": 1.2,
+&"grabR": 1.2,
+&"poundB": 1.2,
+&"poundL": 1.2,
+&"poundR": 1.2,
+&"slamB": 1.2,
+&"slamL": 1.2,
+&"slamR": 1.2,
+&"snapB": 1.2,
+&"snapL": 1.2,
+&"snapR": 1.2,
+&"sweepB": 1.2,
+&"sweepL": 1.2,
+&"sweepR": 1.2,
+&"split": 6.4
+})
+twitch_every = Vector2(6, 12)
+die_from_down = 0.0

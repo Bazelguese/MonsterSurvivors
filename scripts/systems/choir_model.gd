@@ -67,6 +67,9 @@ const SQUARE: float = 3.0
 const STUFF: int = 46
 const PUSHES: int = 10
 const STEADY: float = 0.02
+## Per metterlo a terra di colpo: a passi di quanto cade, e quanto ancora dopo per stare fermo.
+const LYING_STEP: float = 0.05
+const LYING_SETTLE: float = 0.5
 ## Quante volte si riprova a mettere una maschera fuori dalla stoffa e davanti alle altre.
 const ROUNDS: int = 6
 ## Da dove può uscire un braccio dalla stoffa (volte arm_back più giù della sua maschera): il primo è il solito.
@@ -186,7 +189,7 @@ func _ready() -> void:
 	_sheath.extra_cull_margin = 20.0
 	var one: Node = mask_scene.instantiate()
 	var dress: ShaderMaterial = _dress(mask_shader, mask_cloth)
-	dress.set_shader_parameter(&"tint", config.tint)
+	dress.set_shader_parameter(&"dyed", config.tint)
 	for what: StringName in [&"arm_wrist", &"arm_length", &"arm_bend", &"arm_low"]:
 		dress.set_shader_parameter(what, config.get(what))
 		(dress.next_pass as ShaderMaterial).set_shader_parameter(what, config.get(what))
@@ -243,6 +246,14 @@ func see_from(eye: Vector3) -> void:
 	_eye = to_local(eye)
 
 
+## Chi guarda si è spostato di colpo (uno stacco): sono già voltate da quella parte.
+func face_viewer() -> void:
+	var side: float = atan2(_eye.x, _eye.z)
+	_yaws.fill(side)
+	_face_yaw = side
+	_rise = _eye_rise()
+
+
 ## Guardano questo punto del mondo, tutte insieme tranne una.
 func watch(point: Vector3) -> void:
 	_watched = to_local(point)
@@ -272,6 +283,11 @@ func unmark() -> void:
 ## Fa un movimento (nel volto grande, la sua versione), senza un bersaglio nuovo.
 func play(id: StringName) -> void:
 	_begin(id, config.blend_seconds)
+
+
+## Il punto del mondo contro cui si tende il collo da adesso.
+func reach_for(target: Vector3) -> void:
+	_mover.aim_at(_flat(target))
 
 
 ## In agguato per il colpo id contro target (nel mondo): ci resta finché non colpisce o non si calma.
@@ -332,6 +348,20 @@ func rise() -> void:
 
 func is_down() -> bool:
 	return current_movement() in DOWN
+
+
+## È già a terra, senza la caduta: le facce sono dove sarebbero finite.
+func lie() -> void:
+	_begin(&"fall", 0.0)
+	var left: float = _mover.move.seconds + _mover.move.lag + LYING_SETTLE
+	while left > 0.0:
+		advance(LYING_STEP)
+		left -= LYING_STEP
+
+
+## Fra quanti secondi arriva il prossimo colpo del movimento di adesso (INF = non ne ha più).
+func next_hit_in() -> float:
+	return _mover.next_hit_in()
 
 
 ## Metà vita: la stoffa cade, e le maschere fanno il volto.
@@ -449,15 +479,23 @@ func advance(seconds: float) -> void:
 	_pose(seconds)
 
 
-## Gli occhi del boss, nel mondo: quelli della maschera in cima, o i due grandi del volto.
+## Gli occhi del boss, nel mondo: quelli della maschera in cima, o i due grandi del volto (dove li avrebbe, se
+## adesso è il volto senza occhi).
 func eyes() -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	for side: float in [-1.0, 1.0]:
 		if form == Form.FACE:
-			out.append(to_global(_places[_places.size() - (2 if side < 0.0 else 1)].origin))
+			var i: int = _places.size() - (2 if side < 0.0 else 1)
+			var seen: Vector3 = face.eyes[Look.STARE * 2 + int(side > 0.0)] * config.face_height
+			out.append(to_global(_places[i].origin if _has_eyes(_worn[i]) else _face_frame() * seen))
 		else:
 			out.append(to_global(_places[0] * Vector3(side * 0.152, 0.085, 0.1)))
 	return out
+
+
+## La stoffa del corpo.
+func cloth_view() -> MeshInstance3D:
+	return _sheath
 
 
 ## Quante maschere si vedono adesso.

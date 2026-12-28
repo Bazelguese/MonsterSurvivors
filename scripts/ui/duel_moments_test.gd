@@ -683,6 +683,9 @@ func _play_whole(count: int, hurried: bool) -> void:
 	var left: Dictionary = {}
 	var stuck: int = 0
 	var longest: float = 0.0
+	# Chi a metà vita si trasforma ci mette di più: si rialza, cambia, e c'è il tempo di leggere.
+	var body: BossModel = _stage.boss_figure().model()
+	var most: float = 4.5 if body.body_count() == 1 else body.length_of(BossModel.RISE) + body.split_seconds() + CONFIG.enraged_seconds + 0.1
 	var busy: float = 0.0
 	var from: float = _clock
 	var heard: int = 0
@@ -719,7 +722,7 @@ func _play_whole(count: int, hurried: bool) -> void:
 		await get_tree().process_frame
 	_check("%s: finisce" % title, _count("duel_ended") == 1, "stato %s, %.0f s, %d azioni, %d attacchi" % [DuelSystem._State.keys()[_duel._state], _clock - from, _count("action_confirmed"), _count("boss_attack_started")])
 	_check("%s: nessuna scena bloccata" % title, stuck == 0, "%d fotogrammi oltre il massimo" % stuck)
-	_check("%s: nessuna attesa oltre 4 secondi e mezzo" % title, longest <= 4.5, "%.2f" % longest)
+	_check("%s: nessuna attesa oltre %.1f secondi" % [title, most], longest <= most, "%.2f" % longest)
 	await _pause(1.0)
 	_check("%s: alla fine tutti al loro posto" % title, _settled(), _who_is_out())
 

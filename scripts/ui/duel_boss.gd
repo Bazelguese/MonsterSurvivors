@@ -230,7 +230,6 @@ func eyes_zone(body: Rect2) -> Rect2:
 ## sinistra), coi piedi in at e slanciato di degrees gradi verso la squadra (allarme). Vuoto se
 ## sono dietro la camera. screen = quanto è grande lo schermo.
 func eyes_seen(shot: DuelShot, at: Vector3, degrees: float, screen: Vector2) -> Rect2:
-	var view: Basis = shot.view()
 	# Con la camera che guarda in su gli sprite restano dritti in piedi.
 	var standing: Basis = CameraConfig.sprite_basis(maxf(shot.tilt, 0.0), shot.turn)
 	var out: Rect2 = Rect2()
@@ -240,13 +239,35 @@ func eyes_seen(shot: DuelShot, at: Vector3, degrees: float, screen: Vector2) -> 
 		var depth: float = shot.depth_of(point)
 		if depth <= 0.5:
 			return Rect2()
-		var seen: Vector2 = Vector2((point - shot.eye()).dot(view.x), (point - shot.eye()).dot(view.y)).rotated(-deg_to_rad(shot.roll))
 		var half: float = depth * tan(deg_to_rad(shot.fov) * 0.5)
-		var on: Vector2 = Vector2(0.5 + 0.5 * seen.x / half * screen.y / screen.x, 0.5 - 0.5 * seen.y / half)
+		var on: Vector2 = seen_at(shot, point, screen)
 		var wide: float = 0.5 * eyes[k].w / half
 		var box: Rect2 = Rect2(on, Vector2.ZERO).grow_individual(wide * screen.y / screen.x, wide, wide * screen.y / screen.x, wide)
 		out = box if k == 0 else out.merge(box)
 	return out
+
+
+# Il corpo che ha; mentre lo cambia conta già quello nuovo, così la camera gli fa posto in tempo.
+func _coming_body() -> int:
+	return _model.body_count() - 1 if _model.current_movement() == BossModel.SPLIT else _model.worn_body()
+
+
+## Quanto è alta la cima della sua testa, se la camera le deve fare posto (0 = no).
+func crown() -> float:
+	if _model == null or _model.is_down() or _body.crowns.is_empty():
+		return 0.0
+	return _body.crowns[_coming_body()]
+
+
+## Dove si vedrebbe un punto del mondo in quest'inquadratura (0, 0 = in alto a sinistra); INF = dietro.
+func seen_at(shot: DuelShot, point: Vector3, screen: Vector2) -> Vector2:
+	var depth: float = shot.depth_of(point)
+	if depth <= 0.5:
+		return Vector2.INF
+	var view: Basis = shot.view()
+	var from: Vector3 = point - shot.eye()
+	var seen: Vector2 = Vector2(from.dot(view.x), from.dot(view.y)).rotated(-deg_to_rad(shot.roll)) / (depth * tan(deg_to_rad(shot.fov) * 0.5))
+	return Vector2(0.5 + 0.5 * seen.x * screen.y / screen.x, 0.5 - 0.5 * seen.y)
 
 
 # Ogni occhio rispetto ai piedi (w = quanto è grande), girato come standing.
@@ -255,11 +276,20 @@ func _eye_places(standing: Basis, degrees: float) -> PackedVector4Array:
 	# degrees dice quanto è slanciato nell'allarme: lui non si piega, passa a stare sospeso.
 	var share: float = clampf(degrees / maxf(_config.alarm_lean, 0.01), 0.0, 1.0)
 	var bent: Basis = Basis(standing.z.normalized(), deg_to_rad(lean * _body.give))
-	var rest: PackedVector3Array = _rest_eyes[_model.worn_body()]
-	var loom: PackedVector3Array = _loom_eyes[_model.worn_body()]
-	for k: int in loom.size():
-		var place: Vector3 = bent * rest[k % rest.size()].lerp(loom[k], share)
-		out.append(Vector4(place.x, place.y, place.z, EYE_SIDE))
+	var which: int = _coming_body()
+	var rest: PackedVector3Array = _rest_eyes[which]
+	var loom: PackedVector3Array = _loom_eyes[which]
+	# Per ogni posa ci sono LOOM_LOOKS momenti, con tutti gli occhi.
+	var many: int = LOOM_LOOKS * rest.size()
+	var turned: Basis = Basis.IDENTITY
+	if _next != null and _model.leans_to_target():
+		var way: Vector3 = _next_at - home
+		turned = Basis(Vector3.UP, atan2(way.x, way.z)) * _facing.inverse()
+	for pose: StringName in _model.looming_now():
+		var from: int = _model.looming().find(pose) * many
+		for k: int in range(from, from + many):
+			var place: Vector3 = bent * rest[k % rest.size()].lerp(turned * loom[k], share)
+			out.append(Vector4(place.x, place.y, place.z, EYE_SIDE + _model.eyes_wander() * share))
 	return out
 
 
@@ -315,6 +345,7 @@ func watch(figure: DuelFigure) -> void:
 ## Sa già che attacco farà e su chi (at), prima ancora di scattare: quello che fa da qui in poi lo
 ## annuncia. all = il colpo prende tutti.
 func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
+	_model.announce(attack)
 	_next = attack
 	_next_at = at
 	_next_all = all
@@ -450,6 +481,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	_blow_at = at
 	if attack == null or _model.is_down() or _model.is_dying():
 		return
+	_model.announce(attack)
 	_kind = _gesture_of(attack, all)
 	_model.far_reach = not _spots.is_empty() or not _path.is_empty()
 	_chip_tint = attack.type.color if attack.type != null else Color.WHITE

@@ -1,0 +1,492 @@
+class_name ChoirFighter
+extends BossModel
+## Il Coro nel duello: il suo corpo (ChoirModel) comandato come ogni altro boss, con gli stessi nomi e gli
+## stessi tempi di BossModel. Non ha mani: dove gli altri portano il pugno, lui porta le sue facce. A metà
+## vita la stoffa cade, e da lì è il volto grande fino alla fine.
+## Numeri: data/config/choir_fighter.tres e choir_fighter_own.tres.
+
+@export var fighter: ChoirFighterConfig
+
+## eyes_out quando sono spenti tutti (come in BossModel).
+const EYES_ALL: float = 9.0
+const REST: StringName = &""
+const LOOM_MOVE: StringName = &"loom"
+const DOWN_MOVE: StringName = &"down"
+## I movimenti che per lui sono il collo teso verso qualcuno.
+const REACHING: Array[StringName] = [LOOM, RUN, WALK, STUCK, STUCK_LEFT]
+const FACE: ChoirModel.Form = ChoirModel.Form.FACE
+const BODY: ChoirModel.Form = ChoirModel.Form.BODY
+
+var _choir: ChoirModel
+## Il movimento com'è stato chiesto, col nome di BossModel.
+var _doing: StringName = IDLE
+## L'attacco che sta per fare, e con che movimento (vuoto = lo dice il gesto).
+var _attack_move: StringName = REST
+## Chi guarda quando non attacca.
+var _watched: Vector3 = Vector3.ZERO
+var _watches: bool = false
+## Per quanto ancora guarda chi ha scelto.
+var _pointing: float = 0.0
+## Dove si tende il collo adesso: insegue il bersaglio.
+var _reaching: Vector3 = Vector3.ZERO
+var _last_view: float = INF
+## Un colpo su tre viene da un'altra parte: non sbattono sempre le stesse.
+var _knock_from: int = 0
+
+
+func _ready() -> void:
+	scale = Vector3.ONE * config.size
+	_choir = model_scene.instantiate() as ChoirModel
+	add_child(_choir)
+	# Lo muove lui: il suo tempo viene da qui.
+	_choir.set_process(false)
+	_mesh = _choir.cloth_view()
+	_paint = _mesh.material_override as ShaderMaterial
+	_choir.landed.connect(func(_id: StringName, _beat: int, at: Vector3) -> void: landed.emit(_doing, at))
+	_choir.changed_body.connect(func() -> void: changed_body.emit())
+	reset()
+
+
+func body_count() -> int:
+	return 2
+
+
+func worn_body() -> int:
+	return _choir.form
+
+
+func wear_body(which: int) -> void:
+	_choir.set_form(which as ChoirModel.Form)
+	_doing = IDLE
+	_at = 0.0
+	advance(0.0)
+
+
+func advance(seconds: float) -> void:
+	_look_back(seconds)
+	if _pointing > 0.0:
+		_pointing -= seconds
+	if current_movement() == IDLE:
+		_next_twitch -= seconds
+		if _next_twitch <= 0.0:
+			_perform(TWITCH)
+	if _has_target:
+		_reaching = _reaching.lerp(_target, 1.0 - exp(-seconds / fighter.follow_seconds))
+		if current_movement() != IDLE:
+			_choir.reach_for(_reaching if is_striking() else _near(_reaching))
+	_choir.watch(_target if _is_aiming() else _watched)
+	if current_movement() == SPLIT:
+		for span: Vector3 in fighter.split_spans:
+			if _choir.position_in_movement() >= span.x and _choir.position_in_movement() < span.y:
+				seconds *= span.z
+				break
+	_choir.advance(seconds)
+	_at = _choir.position_in_movement()
+	var id: StringName = current_movement()
+	if not _has_landed and not _has_target and config.strike_at.has(id) and _at >= config.strike_at[id]:
+		_has_landed = true
+		landed.emit(id, global_position)
+
+
+# Le maschere restano dalla parte di chi guarda; dopo uno stacco ci sono già.
+func _look_back(_seconds: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null:
+		return
+	_choir.see_from(camera.global_position)
+	var here: Vector3 = to_local(camera.global_position)
+	var view: float = atan2(here.x, here.z)
+	if absf(angle_difference(_last_view, view)) > deg_to_rad(fighter.cut_degrees) or _last_view == INF:
+		_choir.face_viewer()
+	_last_view = view
+
+
+# Vero se ha nel mirino qualcuno: lo ha scelto, gli sta addosso, lo colpisce.
+func _is_aiming() -> bool:
+	return _has_target and (_pointing > 0.0 or is_poised() or is_striking() or not _watches)
+
+
+# Comincia il movimento id (il nome di BossModel).
+func _perform(id: StringName) -> void:
+	_doing = id
+	_at = 0.0
+	_has_landed = false
+	_pointing = 0.0
+	if id == IDLE:
+		_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
+	if REACHING.has(id):
+		_reaching = _target if _has_target else _watched
+		_choir.reach_for(_near(_reaching))
+		_choir.play(LOOM_MOVE)
+	elif id == HIT:
+		_choir.hit(_struck_from())
+	elif id == TWITCH:
+		_choir.play(TWITCH)
+	elif looming().has(id):
+		_reaching = _watched
+		_choir.reach_for(_near(_reaching))
+		_choir.play(id)
+	else:
+		_choir.play(REST)
+
+
+# Verso target, ma non più lontano di quanto si tende per minacciare.
+func _near(target: Vector3) -> Vector3:
+	var way: Vector3 = target - global_position
+	return global_position + Vector3(way.x, 0.0, way.z).limit_length(fighter.threat_reach)
+
+
+# Da dove arriva il colpo che ha preso: da chi guarda, ogni volta più in alto o più di lato.
+func _struck_from() -> Vector3:
+	_knock_from = (_knock_from + 1) % 3
+	var from: Vector3 = _watched if _watches else global_position + global_basis.z * 5.0
+	return from + Vector3.UP * (2.0 + 2.5 * _knock_from) + global_basis.x * 2.5 * (_knock_from - 1)
+
+
+# --- Quello che gli si chiede ---
+
+func play(id: StringName) -> void:
+	_has_target = false
+	# A terra ci resta, e quello che c'è solo nella tana per ora non ce l'ha.
+	if id == DOWNED:
+		lie()
+	elif id == STIR or (is_down() and id == HIT):
+		return
+	elif id == SPLIT:
+		split()
+	elif id == FALL:
+		fall()
+	elif id == RISE:
+		rise()
+	elif id == DIE:
+		die()
+	else:
+		_poised = &""
+		_perform(id)
+
+
+func cut_to(id: StringName) -> void:
+	play(id)
+	advance(1.0)
+
+
+## Sa già che attacco farà: il movimento lo sceglie da qui.
+func announce(attack: BossAttackData) -> void:
+	_attack_move = fighter.attack_moves.get(attack, REST) if attack != null else REST
+
+
+# Con che movimento fa il colpo kind ("slam", "cast"...).
+func _move_of(kind: String) -> StringName:
+	return _attack_move if _attack_move != REST else fighter.gesture_moves[kind]
+
+
+func _kind_of(id: StringName) -> String:
+	return String(id) if id == CAST else String(id).left(-1)
+
+
+func poise(id: StringName, target: Vector3) -> void:
+	_take_aim(target)
+	_poised = StringName(READY + id)
+	_doing = _poised
+	_choir.poise(_move_of(_kind_of(id)), _near(target))
+
+
+func calm() -> void:
+	var held: bool = is_poised()
+	_poised = &""
+	if held:
+		_choir.calm()
+		_doing = IDLE
+
+
+## Lo sceglie: si voltano tutte verso di lui, e una arriva dopo. Non smettono di fare quello che fanno.
+func aim(id: StringName, target: Vector3) -> void:
+	_take_aim(target)
+	if not id in [POINT, POINT_LEFT]:
+		return
+	_perform(id)
+	_pointing = fighter.point_seconds
+
+
+func _take_aim(target: Vector3) -> void:
+	_pointing = 0.0
+	_target = target
+	_reaching = target
+	_has_target = true
+
+
+func strike(kind: String, target: Vector3, seconds: float = 0.0, side: String = "") -> float:
+	return _hit_with(StringName(kind + (side if not side.is_empty() else side_of(target))), _move_of(kind), target, seconds)
+
+
+func cast_at(target: Vector3, seconds: float = 0.0) -> float:
+	return _hit_with(CAST, _move_of(String(CAST)), target, seconds)
+
+
+func _hit_with(id: StringName, move: StringName, target: Vector3, seconds: float) -> float:
+	var goes_on: bool = seconds > 0.0 and is_striking() and absf(_choir.next_hit_in() - seconds) < fighter.same_run_seconds and _is_doing(move)
+	_doing = id
+	_poised = &""
+	_has_target = true
+	_target = target
+	if goes_on:
+		return seconds
+	_reaching = target
+	return _choir.strike(move, target, seconds)
+
+
+func _is_doing(move: StringName) -> bool:
+	return _real() == move
+
+
+## Fermato: tutta la fila sbatte indietro.
+func rebound() -> void:
+	_choir.hit(_target + Vector3.UP * 2.0)
+	_doing = HIT
+	_has_target = false
+
+
+func watch(at_point: Vector3) -> void:
+	_watched = at_point
+	_watches = true
+
+
+func pin(on: bool) -> void:
+	_pinned = on
+	if not is_down() and not is_dying():
+		play(STUCK if on else IDLE)
+
+
+func hold_down(_side: String, target: Vector3) -> void:
+	_take_aim(target)
+	_perform(STUCK)
+
+
+## Andando si tende verso dove va; indietreggiando ritira il collo.
+func run(speed: float) -> void:
+	_poised = &""
+	_has_target = false
+	_perform(RUN if speed > 0.0 else IDLE)
+
+
+func walk(speed: float) -> void:
+	run(speed)
+
+
+func fall() -> void:
+	_let_all_go(FALL)
+	_choir.fall()
+
+
+func lie() -> void:
+	_let_all_go(FALL)
+	_choir.lie()
+	_has_landed = true
+
+
+func rise() -> void:
+	_let_all_go(RISE)
+	_choir.rise()
+
+
+## La stoffa cade, e le facce fanno il volto. Se è già il volto, si sporge e ti fissa.
+func split() -> void:
+	if _choir.form == FACE:
+		_perform(LOOM)
+		return
+	_let_all_go(SPLIT)
+	_choir.split()
+
+
+func split_seconds() -> float:
+	if _choir.form == FACE:
+		return _choir.length_of(LOOM_MOVE)
+	var left: float = config.strike_at[SPLIT]
+	for span: Vector3 in fighter.split_spans:
+		left -= (span.y - span.x) * (1.0 - 1.0 / span.z)
+	return left
+
+
+func die() -> void:
+	# Se stava ancora cambiando corpo, finisce di colpo.
+	if current_movement() == SPLIT:
+		_choir.set_form(FACE)
+	_let_all_go(DIE)
+	_choir.die()
+
+
+# Comincia qualcosa che conta di più: niente bersaglio, niente agguato.
+func _let_all_go(id: StringName) -> void:
+	_poised = &""
+	_pinned = false
+	_has_target = false
+	_has_landed = false
+	_pointing = 0.0
+	_doing = id
+	_at = 0.0
+
+
+func death_start() -> float:
+	return 0.0
+
+
+func reset() -> void:
+	_let_all_go(IDLE)
+	_attack_move = REST
+	_watches = false
+	_watched = global_position + global_basis.z * 8.0 + Vector3.UP * 1.5
+	_last_view = INF
+	ember = 0.0
+	_look_back(0.0)
+	_choir.watch(_watched)
+	_choir.set_form(BODY)
+	_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
+
+
+# --- Quello che si vuole sapere ---
+
+# Il movimento del Coro adesso, senza dire con quale corpo.
+func _real() -> StringName:
+	return StringName(String(_choir.current_movement()).trim_suffix(ChoirModel.OF_FACE))
+
+
+func current_movement() -> StringName:
+	var real: StringName = _real()
+	if real == REST:
+		return _doing if _pointing > 0.0 else IDLE
+	if real == DOWN_MOVE:
+		return DOWNED
+	return real if real in [FALL, RISE, SPLIT, DIE, TWITCH, HIT] else _doing
+
+
+func position_in_movement() -> float:
+	return _choir.position_in_movement()
+
+
+func movements() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for move: ChoirMove in _choir.moves.moves:
+		out.append(move.id)
+	return out
+
+
+func length_of(id: StringName) -> float:
+	if id == IDLE:
+		return fighter.point_seconds
+	if id in [POINT, POINT_LEFT]:
+		return fighter.point_seconds
+	if id == DOWNED:
+		return _choir.length_of(DOWN_MOVE)
+	if REACHING.has(id):
+		return _choir.length_of(LOOM_MOVE)
+	var plain: String = String(id).trim_prefix(READY)
+	if fighter.gesture_moves.has(_kind_of(StringName(plain))):
+		return _choir.length_of(StringName((READY if String(id).begins_with(READY) else "") + _move_of(_kind_of(StringName(plain)))))
+	return _choir.length_of(id)
+
+
+func is_down() -> bool:
+	return _choir.is_down()
+
+
+func is_dying() -> bool:
+	return _choir.is_dying()
+
+
+func resting() -> StringName:
+	return DOWNED if is_down() else STUCK if _pinned else _poised if is_poised() else IDLE
+
+
+func is_gripping() -> bool:
+	return false
+
+
+func fit_grip(_width: float) -> float:
+	return 1.0
+
+
+func is_face_open() -> bool:
+	return _choir.form == FACE
+
+
+func face_gap() -> float:
+	return 1.0 if is_face_open() else 0.0
+
+
+func eyes() -> PackedVector3Array:
+	return _choir.eyes()
+
+
+## La bocca di chi canta: la faccia in cima, o il volto grande.
+func throat() -> Vector3:
+	var pair: PackedVector3Array = eyes()
+	var middle: Vector3 = pair[0].lerp(pair[1], 0.5)
+	return middle - global_basis.y.normalized() * pair[0].distance_to(pair[1]) * fighter.mouth_low
+
+
+func strike_point() -> Vector3:
+	return throat()
+
+
+func palm(_arm: String) -> Vector3:
+	return throat()
+
+
+func joint(bone: String) -> Vector3:
+	var side: int = EYE_BONES.find(bone)
+	return eyes()[side] if side >= 0 else throat()
+
+
+## Il collo teso, e un agguato diverso per ogni colpo.
+func looming() -> Array[StringName]:
+	return [LOOM, &"ready_embrace", &"ready_canon", &"ready_turn", &"ready_stare", &"ready_voice"]
+
+
+func looming_now() -> Array[StringName]:
+	return looming() if _attack_move == REST else [LOOM, StringName(READY + _attack_move)] as Array[StringName]
+
+
+func leans_to_target() -> bool:
+	return true
+
+
+func eyes_wander() -> float:
+	return fighter.eyes_wander
+
+
+func glow() -> float:
+	return 0.0
+
+
+## Dentro non ha niente che si disfi: a finire sono gli occhi, che smettono di guardare.
+func cage_gone() -> float:
+	return _dimmed()
+
+
+func eyes_out() -> float:
+	return EYES_ALL * _dimmed()
+
+
+func _dimmed() -> float:
+	var span: Vector2 = fighter.eyes_out_face if _choir.form == FACE else fighter.eyes_out_body
+	return smoothstep(span.x, span.y, _at) if is_dying() else 0.0
+
+
+func triangles() -> int:
+	return _choir.triangles()
+
+
+func tint_hand(_color: Color) -> void:
+	pass
+
+
+func paint(what: StringName, value: Variant) -> void:
+	_choir.paint(what, value)
+
+
+func shade(what: StringName, value: Variant) -> void:
+	_choir.shade(what, value)
+
+
+func teach(terrain: TerrainData) -> void:
+	_choir.teach(terrain)

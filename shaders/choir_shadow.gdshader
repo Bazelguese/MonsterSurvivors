@@ -10,6 +10,8 @@ stencil_mode read, write, compare_not_equal, 9;
 uniform vec2 shadow_reach = vec2(0.4, 0.7);
 uniform vec4 shadow_color : source_color = vec4(0.0, 0.0, 0.0, 0.5);
 uniform float ground_height = 0.03;
+// Quanto è sparito chi la fa (0-1).
+uniform float gone = 0.0;
 
 uniform mat4 rooted = mat4(1.0);
 uniform bool is_rooted = false;
@@ -29,5 +31,5 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = shadow_color.rgb;
-	ALPHA = shadow_color.a;
+	ALPHA = shadow_color.a * (1.0 - gone);
 }

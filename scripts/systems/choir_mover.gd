@@ -76,6 +76,17 @@ func target() -> Vector3:
 	return _target
 
 
+## Fra quanti secondi arriva il prossimo colpo (INF = non ce n'è più).
+func next_hit_in() -> float:
+	if move == null:
+		return INF
+	for hit: float in move.hits:
+		if hit >= at:
+			var loading: float = clampf(_loaded_at - at, 0.0, hit - at) if _rate != 1.0 else 0.0
+			return loading / _rate + (hit - at - loading)
+	return INF
+
+
 func advance(seconds: float) -> void:
 	events.clear()
 	hits = 0

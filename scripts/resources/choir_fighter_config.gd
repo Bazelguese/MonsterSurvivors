@@ -1,0 +1,36 @@
+class_name ChoirFighterConfig
+extends Resource
+## Come sta nel duello il Coro (ChoirFighter): quello che ha solo lui, oltre ai numeri di BossModelConfig.
+## Un file: data/config/choir_fighter_own.tres. Dove ci sono due numeri: col corpo, col volto grande.
+
+@export_group("I colpi")
+## Con che movimento del Coro fa ognuno dei suoi attacchi; e, per gli attacchi che non sono qui, ogni gesto
+## (i nomi di BossModel: slam, sweep, snap, grab, pound, cast).
+@export var attack_moves: Dictionary[BossAttackData, StringName] = {}
+@export var gesture_moves: Dictionary[String, StringName] = {}
+## Una raffica è un movimento solo: se il suo prossimo colpo arriva già quando serve (a meno di tanti
+## secondi), non ricomincia.
+@export var same_run_seconds: float = 0.12
+## In quanto il collo segue un bersaglio che si è spostato.
+@export var follow_seconds: float = 0.15
+
+## Mentre minaccia, il collo si tende al massimo verso un punto a tante unità da lui: a farsi sotto è già il corpo.
+@export var threat_reach: float = 5.0
+## Quanto ondeggiano ancora gli occhi mentre minaccia (unità): la camera ne tiene conto.
+@export var eyes_wander: float = 0.3
+
+@export_group("Quando aspetta")
+## Per quanto guardano chi hanno scelto, prima di tornare a guardare chi ha la parola.
+@export var point_seconds: float = 1.6
+## Oltre quanti gradi in un fotogramma un cambio di camera è uno stacco: le maschere sono già voltate.
+@export var cut_degrees: float = 12.0
+## La bocca: quanto sotto gli occhi (volte la distanza fra loro).
+@export var mouth_low: float = 1.1
+
+@export_group("Metà vita e fine")
+## Che pezzi di metà vita vanno più svelti che nella vetrina: da, a (secondi del movimento), quante volte. Il volo
+## delle maschere e parte dell'attesa; la voltata, gli occhi che si accendono e la bocca no.
+@export var split_spans: PackedVector3Array = PackedVector3Array([Vector3(0.0, 3.2, 1.9), Vector3(3.9, 4.7, 2.0)])
+## Quando, nella sua fine, gli occhi si spengono: da - a.
+@export var eyes_out_body: Vector2 = Vector2(5.0, 6.7)
+@export var eyes_out_face: Vector2 = Vector2(5.6, 7.2)

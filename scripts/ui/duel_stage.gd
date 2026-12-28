@@ -84,6 +84,8 @@ signal boss_stomped
 ## I numeri della scena. Senza, si usano quelli del gioco.
 @export var config: DuelStageConfig
 
+## In quanti passi si cerca il posto per la testa di un boss molto alto.
+const ROOM_STEPS: int = 24
 const DEFAULT_CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
 ## Il domatore, dove di solito c'è il numero di un mostro.
 const TAMER: int = -1
@@ -619,6 +621,7 @@ func _frame_choice() -> void:
 		_choice_view = _numbers.leaning(place_of(who) if who != EVERYONE else _numbers.wide_shot.look_at)
 		if not was_near and not _view_of.is_empty():
 			seconds = _numbers.lean_seconds
+	_choice_view = roomy(_choice_view)
 	_view_of = goal
 	_camera.go(_choice_view, seconds, 1.0)
 	var hides: bool = goal[0] and not with_all
@@ -968,6 +971,27 @@ func eyes_seen(shot: DuelShot, feet: Vector3, degrees: float) -> Rect2:
 	return _boss.eyes_seen(shot, feet, degrees, get_viewport().get_visible_rect().size)
 
 
+## La stessa inquadratura, ma con posto per la testa di un boss molto più alto degli altri: la camera guarda più
+## in su e si allarga. Per gli altri, o se lui non c'entra, è quella di prima.
+func roomy(shot: DuelShot) -> DuelShot:
+	var top: float = _boss.crown()
+	if top <= 0.0:
+		return shot
+	var head: Vector3 = _alarm.place() + Vector3.UP * top
+	var seen: Vector2 = _boss.seen_at(shot, head, get_viewport().get_visible_rect().size)
+	if seen == Vector2.INF or seen.x < 0.0 or seen.x > 1.0 or seen.y >= _numbers.tall_top:
+		return shot
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
+	for k: int in range(1, ROOM_STEPS + 1):
+		var share: float = float(k) / ROOM_STEPS
+		out.tilt = shot.tilt - _numbers.tall_tilt_most * share
+		out.fov = shot.fov + _numbers.tall_lens_most * share
+		if _boss.seen_at(out, head, get_viewport().get_visible_rect().size).y >= _numbers.tall_top:
+			break
+	return out
+
+
 ## Quanto è largo lo schermo rispetto a quanto è alto.
 func screen_shape() -> float:
 	return get_viewport().get_visible_rect().size.aspect()
@@ -1005,6 +1029,7 @@ func standing() -> PackedInt32Array:
 ## agli occhi del boss si fa da parte, cioè non si vede (EVERYONE = nessuno in
 ## particolare, si vedono tutti). partner = chi è in scena con lui, e resta.
 func look(shot: DuelShot, seconds: float, star: int = EVERYONE, partner: int = EVERYONE) -> void:
+	shot = roomy(shot)
 	_view_of = []
 	_show_only(EVERYONE, _numbers.show_seconds, _in_the_way(shot, star, partner))
 	_camera.go(shot, seconds)
