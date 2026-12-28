@@ -14,8 +14,6 @@ signal level_wanted(sound: SoundData, level: float)
 signal arrived(inside: bool)
 
 const MODEL: PackedScene = preload("res://scenes/tamer_model.tscn")
-## Lo strato di chi non si vede nel riflesso (l'acqua stessa).
-const NOT_MIRRORED: int = 2
 const FAR_AWAY: float = 260.0
 const DOME: float = 200.0
 const WORDS_SIZE: int = 30
@@ -36,8 +34,7 @@ var _basin: HubBasin
 var _yard: HubYard
 var _camera: HubCamera
 var _tamer: TamerModel
-var _mirror: SubViewport
-var _under: Camera3D
+var _mirror: HubMirror = HubMirror.new()
 var _inside: bool = false
 var _night: bool = false
 var _doll: bool = true
@@ -100,7 +97,8 @@ func _ready() -> void:
 	_camera.near = 0.06
 	add_child(_camera)
 	_camera.current = true
-	_build_mirror()
+	add_child(_mirror)
+	_mirror.setup(get_world_3d(), FAR_AWAY)
 	_tamer = MODEL.instantiate() as TamerModel
 	add_child(_tamer)
 	if LastPlayed.tamer_class != null:
@@ -164,7 +162,7 @@ func _process(delta: float) -> void:
 		_yard.live(delta, _tamer.position)
 	else:
 		_basin.live(delta, _camera.global_position)
-	_look_up_from_water()
+	_mirror.follow(_camera, get_viewport().get_visible_rect().size, config.mirror_share)
 	_sound(delta)
 	_black.color.a = _dark
 	_paper.queue_redraw()
@@ -304,31 +302,6 @@ func _tone(tones: HubTones) -> void:
 		_tamer.paint(pair[0], pair[1])
 	# Il cerchio ai piedi della partita qui non serve: dentro c'è una lanterna vera (HubYard).
 	_tamer.set_feet_light(Color.TRANSPARENT, 0.0, 0.0)
-
-
-# --- Il riflesso -----------------------------------------------------------------------------
-
-func _build_mirror() -> void:
-	_mirror = SubViewport.new()
-	_mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(_mirror)
-	_mirror.world_3d = get_world_3d()
-	_under = Camera3D.new()
-	_mirror.add_child(_under)
-	_under.current = true
-	_under.cull_mask = 1
-	_under.far = FAR_AWAY
-
-
-# La seconda telecamera, capovolta sotto l'acqua.
-func _look_up_from_water() -> void:
-	var wanted: Vector2i = Vector2i(Vector2(get_viewport().get_visible_rect().size) * config.mirror_share)
-	if _mirror.size != wanted:
-		_mirror.size = wanted
-	var o: Transform3D = _camera.global_transform
-	var flip: Vector3 = Vector3(1.0, -1.0, 1.0)
-	_under.fov = _camera.fov
-	_under.transform = Transform3D(Basis(o.basis.x * flip, -(o.basis.y * flip), o.basis.z * flip), o.origin * flip)
 
 
 # --- Suono -----------------------------------------------------------------------------------

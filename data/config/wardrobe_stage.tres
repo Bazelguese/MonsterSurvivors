@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="WardrobeStageConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/wardrobe_stage_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://scripts/resources/wardrobe_shot.gd" id="shot"]
+[ext_resource type="Script" path="res://scripts/resources/hub_light.gd" id="light"]
+[ext_resource type="Script" path="res://scripts/resources/hub_tones.gd" id="tones"]
+
+[sub_resource type="Resource" id="arrival"]
+script = ExtResource("shot")
+eye_from = Vector3(8.6, 2.3, 1.4)
+eye_to = Vector3(8.6, 2.3, 1.4)
+look_from = Vector3(-0.3, 1.7, -0.4)
+look_to = Vector3(-0.3, 1.7, -0.4)
+fov_from = 42.0
+fov_to = 42.0
+turn = 40.0
+
+[sub_resource type="Resource" id="whole"]
+script = ExtResource("shot")
+eye_from = Vector3(1.45, 0.36, 2.0)
+eye_to = Vector3(1.3, 0.42, 1.9)
+look_from = Vector3(0.62, 1.22, -0.9)
+look_to = Vector3(0.6, 1.2, -0.9)
+fov_from = 50.0
+fov_to = 50.0
+seconds = 8.0
+travel = 1.7
+apart = 0.52
+turn = 32.0
+spins = true
+hat_room = 0.9
+
+[sub_resource type="Resource" id="head"]
+script = ExtResource("shot")
+eye_from = Vector3(-0.9, 1.5, -0.62)
+eye_to = Vector3(-0.84, 1.52, -0.58)
+look_from = Vector3(0.8, 1.86, 2.0)
+look_to = Vector3(0.8, 1.86, 2.0)
+fov_from = 38.0
+fov_to = 38.0
+seconds = 8.0
+travel = 1.7
+side = 1
+apart = 0.5
+turn = -128.0
+spins = true
+hat_room = 2.2
+
+[sub_resource type="Resource" id="hands"]
+script = ExtResource("shot")
+eye_from = Vector3(0.82, 1.22, 1.2)
+eye_to = Vector3(0.77, 1.2, 1.14)
+look_from = Vector3(0.09, 0.94, -0.75)
+look_to = Vector3(0.09, 0.94, -0.75)
+fov_from = 36.0
+fov_to = 36.0
+seconds = 8.0
+travel = 1.7
+apart = 0.85
+turn = 28.0
+pose = &"guard"
+hat_room = 0.0
+
+[sub_resource type="Resource" id="dress"]
+script = ExtResource("shot")
+eye_from = Vector3(2.95, 0.32, 0.85)
+eye_to = Vector3(2.8, 0.36, 0.8)
+look_from = Vector3(-0.2, 1.08, -0.92)
+look_to = Vector3(-0.2, 1.08, -0.92)
+fov_from = 46.0
+fov_to = 46.0
+seconds = 8.0
+travel = 1.6
+apart = 0.62
+turn = 74.0
+spins = true
+hat_room = 0.9
+
+[sub_resource type="Resource" id="street"]
+script = ExtResource("light")
+at = Vector3(-10.8, 3.3, 1.2)
+color = Color(1, 0.6588, 0.3137, 1)
+energy = 3.2
+reach = 8.5
+
+[sub_resource type="Resource" id="lantern"]
+script = ExtResource("light")
+at = Vector3(0.25, 1.15, 0.45)
+color = Color(1, 0.72, 0.4, 1)
+energy = 1.1
+reach = 3.2
+
+[sub_resource type="Resource" id="tones"]
+script = ExtResource("tones")
+dark = Color(0.4, 0.29, 0.26, 1)
+middle = Color(1.05, 0.82, 0.62, 1)
+light = Color(1.7, 1.32, 0.92, 1)
+rim = Color(1, 0.62, 0.28, 1)
+rim_strength = 1.7
+
+[resource]
+script = ExtResource("cfg")
+arrival = SubResource("arrival")
+shots = Array[ExtResource("shot")]([SubResource("whole"), SubResource("head"), SubResource("hands"), SubResource("dress")])
+lights = Array[ExtResource("light")]([SubResource("street")])
+lantern = SubResource("lantern")
+tones = SubResource("tones")

@@ -6589,3 +6589,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Principio proposto da Claude: fuori dalla partita si sceglie nella cabina e attorno, in partita nel luogo dove si è; cupo il posto, accesi i pezzi da leggere e da premere. `DESIGN.md` oggi dice "mai toni cupi": se Davide approva va corretto.
 - Nel gioco non è cambiato niente. Aperto: il suo giudizio, da quale schermata cominciare, poi piano e costruzione.
 - La schermata col titolo intanto l'ha costruita un'altra sessione, sul tramonto (voce qui sopra): la bozza 3 è quindi una proposta di cambiarle lo sfondo, non una schermata che manca.
+
+## 2026-12-28 — Il guardaroba nella sartoria
+
+- Davide: "Sì, parti dal guardaroba", e mentre si costruiva: "voglio un taglio molto più cinematografico, se abbiamo dei begli ambienti sfruttiamoli al meglio". Quindi non solo lo sfondo della bozza: una scena. La telecamera parte dal fondo della via con le lanterne e scende davanti alla bottega; testa, mani e vestito hanno la loro inquadratura e ci si va girando attorno al domatore, senza stacchi. Le scritte sono ridotte a due bande nere, quattro linguette e il nome grande.
+- Scelte di Claude: quando si cambia, la lampadina manca un colpo; il filo di luce sul bordo prende il colore del set; "a caso" adesso mescola sempre davvero.
+- `DESIGN.md` corretto come detto a Davide: cupo può essere il luogo, non i pezzi.
+- Prove passate: guardaroba (47), hub, prima schermata, titolo, domatore in partita e nel duello, domande, shader, passaggi fra le scene.
+- Aperto: il suo giudizio e gli fps sul suo PC; poi "Chi ti segue?" nella conca, le scelte in partita, la tana.

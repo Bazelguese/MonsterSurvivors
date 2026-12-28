@@ -2,15 +2,16 @@ class_name WardrobeScreen
 extends Control
 ## Il guardaroba del domatore, aperto dalla scelta della squadra: tiene cosa indossa, tasti e mouse, e riempie
 ## WardrobeBoard che disegna. Si cambia tutto insieme o un pezzo per volta (W / S), il set con A / D; il mouse su
-## un ritratto lo fa provare, il clic lo mette. I tasti glieli passa la schermata della squadra (take).
+## un ritratto lo fa provare, il clic lo mette. Dietro c'è la sartoria (WardrobeStage), che inquadra il pezzo che
+## si sceglie. I tasti glieli passa la schermata della squadra (take).
 ## Gira a tempo reale.
 
 signal look_changed(look: TamerLook)
 signal closed
 signal choice_changed(added: bool)
 
-const KEYS_AT: Vector2 = Vector2(40.0, 1000.0)
-const KEYS_GAP: float = 14.0
+const KEYS_AT: Vector2 = Vector2(1890.0, 984.0)
+const KEYS_GAP: float = 8.0
 const MIXED: String = "Mescolato"
 
 var _wardrobe: TamerWardrobeData
@@ -26,7 +27,7 @@ var _row: int = 0
 var _cursor: int = 0
 
 var _board: WardrobeBoard = WardrobeBoard.new()
-var _view: TamerView
+var _stage: WardrobeStage = WardrobeStage.new()
 var _random: ChoiceKey = ChoiceKey.new()
 var _done: ChoiceKey = ChoiceKey.new()
 
@@ -41,12 +42,14 @@ func setup(wardrobe: TamerWardrobeData) -> void:
 
 
 func _ready() -> void:
-	_view = TamerView.new()
-	add_child(_view)
+	add_child(_stage)
 	add_child(_board)
 	_board.pointed.connect(_try)
 	_board.picked.connect(_pick)
 	_board.row_picked.connect(_pick_row)
+	_board.came_out.connect(func(on: bool) -> void:
+		_random.visible = on
+		_done.visible = on)
 	_board.mouse_exited.connect(_try.bind(-1))
 	_random.setup("N", "a caso")
 	_random.pressed.connect(_shuffle)
@@ -55,8 +58,8 @@ func _ready() -> void:
 	for key: ChoiceKey in [_random, _done] as Array[ChoiceKey]:
 		add_child(key)
 		key.mouse_entered.connect(_try.bind(-1))
-	_random.position = Vector2(1880.0 - _done.size.x - KEYS_GAP - _random.size.x, KEYS_AT.y)
-	_done.position = Vector2(1880.0 - _done.size.x, KEYS_AT.y)
+	_random.position = Vector2(KEYS_AT.x - _done.size.x - KEYS_GAP - _random.size.x, KEYS_AT.y)
+	_done.position = Vector2(KEYS_AT.x - _done.size.x, KEYS_AT.y)
 
 
 ## Si apre con quello che indossa adesso, sopra gli abiti di questa classe.
@@ -68,14 +71,26 @@ func open(look: TamerLook, tamer_class: ClassData) -> void:
 	_row = 0
 	visible = true
 	_find_cursor()
+	_stage.open(_row)
+	_board.wait_for(_stage.words_after())
 	_refresh(true)
+
+
+## Il guardaroba è a un passo: comincia a leggere la via.
+func prepare() -> void:
+	_stage.prepare()
+
+
+## La partita comincia: non serve più.
+func forget() -> void:
+	_stage.forget()
 
 
 func close() -> void:
 	if not visible:
 		return
 	visible = false
-	_view.stop()
+	_stage.stop()
 	closed.emit()
 
 
@@ -85,6 +100,8 @@ func is_open() -> bool:
 
 ## Un tasto, dalla schermata della squadra.
 func take(event: InputEvent) -> void:
+	if event.is_pressed():
+		_board.hurry()
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"open_wardrobe") or (event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus")):
 		close()
 	elif event.is_action_pressed(&"wardrobe_random"):
@@ -108,8 +125,8 @@ func board() -> WardrobeBoard:
 	return _board
 
 
-func view() -> TamerView:
-	return _view
+func stage() -> WardrobeStage:
+	return _stage
 
 
 func keys() -> Array[ChoiceKey]:
@@ -123,6 +140,7 @@ func choices() -> Array[TamerSetData]:
 func _pick_row(row: int) -> void:
 	_row = row
 	_tried = null
+	_stage.look_at_row(row)
 	choice_changed.emit(true)
 	_find_cursor()
 	_refresh()
@@ -139,8 +157,10 @@ func _pick(index: int) -> void:
 
 func _shuffle() -> void:
 	var mixed: TamerLook = _look.copy()
-	for slot: int in mixed.sets.size():
-		mixed.put(slot, _choices.pick_random())
+	# Sempre mescolato davvero: un set intero si sceglie già dalla fila.
+	while mixed.is_same(_look) or mixed.is_whole():
+		for slot: int in mixed.sets.size():
+			mixed.put(slot, _choices.pick_random())
 	_look = mixed
 	_tried = null
 	choice_changed.emit(true)
@@ -184,7 +204,6 @@ func _named(one: TamerSetData) -> String:
 func _refresh(restart: bool = false) -> void:
 	var worn: TamerLook = _tried if _tried != null else _look
 	var index: int = _hover if _tried != null else _cursor
-	_view.show_big(worn, _class)
 	var shown: WardrobeBoard.Look = WardrobeBoard.Look.new()
 	for one: TamerSetData in _choices:
 		var dressed: TamerSetData = one if one != null else _own()
@@ -198,4 +217,5 @@ func _refresh(restart: bool = false) -> void:
 		shown.names[slot + 1] = _named(worn.sets[slot])
 		shown.from[slot + 1] = _choices.find(worn.sets[slot])
 	shown.phrase = (_choices[index] if _choices[index] != null else _own()).phrase
-	_board.fill(shown, index, _view.get_texture(), restart)
+	_stage.dress(worn, _class, shown.tones[index])
+	_board.fill(shown, index, restart)
