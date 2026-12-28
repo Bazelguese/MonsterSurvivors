@@ -504,7 +504,7 @@ def order(t):
                      footL=(.078, .120, 0, 6, 0), armL=(-16, 14, 98, 24, 6), armR=(4, 16, 30, 12, 12))
     # Il braccio segue le spalle: il guantone va avanti perché avanti va la spalla.
     aim = guard.but(hips=(.010, .826, .070), hips_turn=(4, -32, 1), spine=(5, -7, 0), chest=(0, -13, -1), neck=(1, 21, 0), head=(4, 31, 0),
-                    footL=(.100, .285, 0, 4, 0), footR=(-.090, -.080, -14, 28, 0), armL=(84, -14, 4, 10, 0), armR=(-20, 14, 34, 8, 12),
+                    footL=(.150, .285, 0, 6, 0), footR=(-.090, -.080, -14, 28, 0), armL=(84, -14, 4, 10, 0), armR=(-20, 14, 34, 8, 12),
                     hold=(.13, 1.16, 3.0, 1))
     still = aim.plus(hips=(0, .006, -.010), chest=(-1, 1, 0))
     b = through(s, [(0, guard), (.19, draw), (.31, aim), (.42, still), (.80, still.plus(hips=(0, -.004, .004))), (ORDER_SECONDS, guard)])
