@@ -20,6 +20,15 @@ signal base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInfo
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
 signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Frutti: un attacco base che si stacca dal mostro e vola (FruitShots).
+signal volley_fired(volley: FruitShots.Volley)
+## Frutti: un attacco base cambiato è partito. Una volta per attacco, non per copia: è il suo suono.
+signal fruit_attack_fired(attack: AttackInfo)
+## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.
+signal beam_held(monster: int, volley: FruitShots.Volley)
+signal beam_ended(monster: int)
+## Frutti: chi ha mangiato cosa, un elenco di FruitRecipe.Eaten per mostro.
+signal fruits_changed(fruits: Array)
 ## Un mostro con la scia (lumaca) ha posato un pezzo di scia a terra, da a a b,
 ## largo width: resta seconds secondi di gioco e punge con attack chi ci sta
 ## sopra, ogni sting_seconds secondi di gioco.
@@ -393,6 +402,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var config: SquadConfig
 ## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## I frutti dell'attacco base. Vuoto = non se ne possono mangiare.
+@export var fruit_config: FruitConfig
 ## Lo scheletro nella partita, per i mostri che ce l'hanno (bones_on_field). Vuoto = disegni interi.
 @export var bones_config: FieldBonesConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
@@ -543,6 +554,8 @@ var _queue_b: PackedVector2Array = PackedVector2Array()
 var _queue_from: PackedVector2Array = PackedVector2Array()
 # Le passive nella partita, un pezzo della Squadra.
 var _inborn: SquadPassives = SquadPassives.new(self)
+# I frutti che cambiano l'attacco base.
+var _fruits: SquadFruits = SquadFruits.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
 var _focus_active: bool = false
@@ -1083,6 +1096,7 @@ func _process(delta: float) -> void:
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
+	_fruits.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
@@ -2553,6 +2567,7 @@ func set_stage(monster: int, stage: int) -> void:
 	if data.stages.is_empty():
 		return
 	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
+	_fruits.refresh(monster)
 	_apply_sprite(monster)
 	_emit_names()
 	_emit_floats()
@@ -2839,6 +2854,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	monsters[monster] = data
 	_mixed.forget(monster)
 	_reset_monster(monster, level, passive)
+	_fruits.forget(monster)
 	# Un corpo nuovo (nome, colori e sprite del nuovo), con la sua ombra.
 	var old_view: Node3D = _views[monster]
 	if old_view != null:
@@ -3489,6 +3505,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		if _obstacle_leap[i] == 0:
 			_update_trail(i, data, origin)
 		return
+	if horde != null and _fruits.hold_beam(i, data, origin, sim_delta * _haste):
+		return
 	_update_hit_series(i, data, origin, sim_delta)
 	_attack_timer[i] -= sim_delta * _haste
 	# Un attacco a più colpi finisce prima che parta il successivo.
@@ -3505,8 +3523,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			# Il raggio è un'area: lo cambia l'Area, non la Portata.
 			var slam_radius: float = data.base_attack_range * area
-			if horde.nearest_enemy_position(origin, slam_radius).is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, slam_radius, _base_attack(i, data))
+			if horde.nearest_enemy_position(origin, _fruits.sight(i, slam_radius)).is_finite():
+				_fire_base_area(i, data, TechniqueData.Shape.CIRCLE, origin, origin, slam_radius)
 				fired = true
 		MonsterData.BaseAttack.CONE:
 			var cone_target: Vector2 = _base_target(data, origin, attack_range)
@@ -3517,10 +3535,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
-			var jet_target: Vector2 = _base_target(data, origin, attack_range)
+			var jet_target: Vector2 = _base_target(data, origin, _fruits.sight(i, attack_range))
 			if jet_target.is_finite():
 				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area, _base_attack(i, data))
+				_fire_base_area(i, data, TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area)
 				fired = true
 				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
@@ -3552,7 +3570,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				_hits_left[i] = data.base_attack_hits - 1
 				_hit_timer[i] = _hit_gap(i, data)
-				var burst_target: Vector2 = _base_target(data, origin, shot_range)
+				var burst_target: Vector2 = _base_target(data, origin, _fruits.sight(i, shot_range))
 				if burst_target.is_finite():
 					aim = burst_target - origin
 		_:
@@ -3561,11 +3579,26 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 				fired = true
 				aim = target - origin
-	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) * _fruits.wait(i) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
 		_charge_battery(i, data, 1)
+
+
+# Il colpo sul posto di un attacco base: coi frutti lo fa partire SquadFruits.
+func _fire_base_area(i: int, data: MonsterData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if not _fruits.fire_area(i, shape, a, b, size):
+		base_area_attack_fired.emit(shape, a, b, size, _base_attack(i, data))
+
+
+## Il mostro mangia un frutto. Falso = non può: non ha il suo colpo, è pieno, o quel frutto è maturo.
+func eat(monster: int, fruit: FruitData) -> bool:
+	return _fruits.eat(monster, fruit)
+
+
+func empty_fruits(monster: int) -> void:
+	_fruits.forget(monster)
 
 
 # BURST e CLAWS: i colpi dopo il primo, uno ogni _hit_gap secondi di gioco.
@@ -3594,9 +3627,11 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
 	if data.base_attack_kind == MonsterData.BaseAttack.BURST:
 		var shot_range: float = projectile_config.attack_range * reach
-		var shot_target: Vector2 = _base_target(data, origin, shot_range)
+		var shot_target: Vector2 = _base_target(data, origin, _fruits.sight(i, shot_range))
 		if not shot_target.is_finite():
 			return false
+		if _fruits.fire_shot(i, origin, shot_target):
+			return true
 		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _base_damage(i)), false, shot_range, 0, 0.0)
 		return true
 	var claw_target: Vector2 = _base_target(data, origin, data.base_attack_range * reach)

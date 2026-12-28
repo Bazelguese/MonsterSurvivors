@@ -4,11 +4,12 @@ extends CommonMovesTest
 ## i conti del colpo, i colpi che volano, furetto, medusa e colibrì coi loro frutti.
 ## Scena: scenes/tests/test_fruit_attacks.tscn. Dopo "--":
 ##   --quit-at-end   fa i controlli e si chiude (codice 1 se qualcosa non va)
-##   --only=<gruppi> solo alcuni gruppi (vedi KINDS)
+##   --only=<gruppi> solo alcuni gruppi (vedi KINDS); "tutte" (ogni combinazione, da dividere con
+##                   --part=1/4 ... 4/4) e "peso" (quanto costa) si fanno solo chiedendole
 ## Va lanciata con --headless --fixed-fps 60.
 
 const Road := FruitData.Road
-const KINDS: PackedStringArray = ["ricetta", "volo"]
+const KINDS: PackedStringArray = ["ricetta", "volo", "mostri", "tocco", "raggio", "tutte", "peso"]
 const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 const FERRET_SHOT: BaseShotData = preload("res://data/base_shots/furetto_mascherato.tres")
 const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.tres")
@@ -17,6 +18,13 @@ const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
 var _flying: FruitShots
+## Quello che è partito nell'ultima serie di attacchi (_attacks), col secondo in cui è partito.
+var _areas: Array[Dictionary] = []
+var _needles: Array[AttackInfo] = []
+var _volleys: Array[FruitShots.Volley] = []
+var _sounded: int = 0
+var _listening: bool = false
+var _clock: float = 0.0
 
 
 # I conti non hanno bisogno della partita.
@@ -62,8 +70,9 @@ func _start_game() -> void:
 	await _clear()
 
 
+# "tutte" e "peso" sono lunghe: solo se le si chiede.
 func _wants(group: String) -> bool:
-	return _only.is_empty() or _only.split(",").has(group)
+	return (_only.is_empty() and not group in ["tutte", "peso"]) or _only.split(",").has(group)
 
 
 # --- I conti ------------------------------------------------------------------
@@ -274,6 +283,8 @@ func _fire(names: Array, shot: BaseShotData, from: Vector2 = Vector2.ZERO, headi
 	volley.shot = shot
 	volley.attack = AttackInfo.new(10.0, FIRE, false)
 	volley.attack.source = 0
+	for state: Array in volley.recipe.states:
+		volley.attack.lend_burn(state[0], state[1])
 	volley.from = from
 	volley.heading = heading
 	volley.owner = 0
@@ -312,6 +323,401 @@ func _steps(count: int) -> void:
 func _clear_all() -> void:
 	_flying.clear()
 	await _clear()
+
+
+# --- Furetto, medusa e colibrì ------------------------------------------------
+
+# Si segna quello che parte e si ferma la Squadra, coi mostri in (0, 0).
+func _listen() -> void:
+	_squad.process_mode = Node.PROCESS_MODE_DISABLED
+	for monster: int in 3:
+		_squad._world_positions[monster] = Vector2.ZERO
+	_owner_at(Vector2.ZERO)
+	if _listening:
+		return
+	_listening = true
+	_squad.base_area_attack_fired.connect(func(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+		_areas.append({"shape": shape, "a": a, "b": b, "size": size, "attack": attack, "at": _clock}))
+	_squad.base_attack_fired.connect(func(_from: Vector2, _toward: Vector2, attack: AttackInfo, _homing: bool, _far: float, _bounces: int, _bounce: float) -> void: _needles.append(attack))
+	_squad.volley_fired.connect(func(volley: FruitShots.Volley) -> void: _volleys.append(volley))
+	_squad.fruit_attack_fired.connect(func(_attack: AttackInfo) -> void: _sounded += 1)
+
+
+func _test_mostri() -> void:
+	_listen()
+	var speed: float = _squad._stat_multiplier(FERRET, MonsterData.Stat.ATTACK_SPEED)
+	var area: float = _squad._stat_multiplier(FERRET, MonsterData.Stat.AREA)
+	var reach: float = _squad._stat_multiplier(FERRET, MonsterData.Stat.REACH)
+	var broad: float = _squad._stat_multiplier(JELLY, MonsterData.Stat.AREA)
+	# Senza frutti: quello di sempre.
+	var hurt: float = _squad._base_damage(FERRET)
+	await _attacks(FERRET, [], 0.5)
+	_check(_areas.size() == 1 and _areas[0].shape == TechniqueData.Shape.LINE and _near(_areas[0].b.length(), 2.5 * reach, 0.01) and _near(_areas[0].size, 0.7 * area, 0.01) and _near(_areas[0].attack.damage, hurt, 0.01) and _areas[0].attack.trace == null and _volleys.is_empty() and _sounded == 0, "furetto senza frutti: la stoccata di oggi", _areas)
+	await _attacks(JELLY, [], 0.5)
+	_check(_areas.size() == 1 and _areas[0].shape == TechniqueData.Shape.CIRCLE and _near(_areas[0].size, 2.5 * broad, 0.01) and _areas[0].attack.trace == null and _volleys.is_empty(), "medusa senza frutti: l'onda di oggi", _areas)
+	await _attacks(BIRD, [], 0.5)
+	_check(_needles.size() == 3 and _volleys.is_empty() and _areas.is_empty(), "colibrì senza frutti: i tre aghi di oggi", [_needles.size(), _volleys.size()])
+	# Doppianana.
+	await _attacks(FERRET, ["doppianana"], 0.5)
+	_check(_areas.size() == 2 and _near(_areas[0].a.distance_to(_areas[1].a), 0.8, 0.01) and _near(_areas[0].a.x, 0.0, 0.01) and _sounded == 1, "furetto con Doppianana: due stoccate affiancate, un suono solo", [_areas.size(), _sounded])
+	await _attacks(FERRET, ["doppianana*"], 0.5)
+	var lanes: Array = _areas.map(func(one: Dictionary) -> float: return absf(one.a.y))
+	_check(lanes.size() == 4 and _near(lanes[0], 0.4, 0.01) and _near(lanes[1], 0.4, 0.01) and _near(lanes[3], 1.2, 0.01), "matura: quattro, e quella vera è fra le due in mezzo", lanes)
+	_check(_areas.size() == 4 and _areas[0].attack.elite_multiplier == 1.0 and _areas.slice(1).all(func(one: Dictionary) -> bool: return is_equal_approx(one.attack.elite_multiplier, 0.35) and not one.attack.counts_struck), "le copie agli élite fanno 0,35, quella vera tutto", _areas.map(func(one: Dictionary) -> float: return one.attack.elite_multiplier))
+	await _attacks(JELLY, ["doppianana"], 0.6)
+	_check(_areas.size() == 2 and _near(_areas[1].size / _areas[0].size, 1.35, 0.01) and _near(_areas[1].at - _areas[0].at, 0.18, 0.02), "medusa con Doppianana: due onde, la seconda dopo e più larga", _areas)
+	await _attacks(BIRD, ["doppianana"], 0.6)
+	_check(_volleys.size() == 3 and _volleys.all(func(volley: FruitShots.Volley) -> bool: return volley.recipe.copies == 2) and _needles.is_empty(), "colibrì con Doppianana: tre coppie di aghi", _volleys.size())
+	# Cocomerone.
+	await _attacks(FERRET, ["cocomerone"], 2.0)
+	_check(_areas.size() >= 2 and _near(_areas[0].size, 1.4 * area, 0.01) and _near(_areas[0].b.length(), 3.75 * reach, 0.01) and _near(_areas[0].attack.damage, hurt * 2.0, 0.01) and _near(_areas[1].at - _areas[0].at, 1.35 / speed, 0.04), "furetto con Cocomerone: larga 1,4, lunga 3,75, danno doppio, ogni 1,35 secondi", _areas)
+	await _attacks(JELLY, ["cocomerone"], 0.5)
+	_check(_areas.size() == 1 and _near(_areas[0].size, 3.75 * broad, 0.01), "medusa: un'onda larga 3,75", _areas)
+	# Le strade.
+	for monster: int in 3:
+		for road: String in ["boomerancia", "orbitangerino"]:
+			# Appena dentro la portata del suo colpo, molto oltre quella di oggi.
+			var far: float = _squad.monsters[monster].base_shot.reach * _squad._stat_multiplier(monster, MonsterData.Stat.AREA if monster == JELLY else MonsterData.Stat.REACH) - 0.2
+			await _attacks(monster, [road], 0.5, Vector2(far, 0.0))
+			var due: int = 3 if monster == BIRD else 1
+			_check(_volleys.size() == due and _areas.is_empty() and _needles.is_empty() and _sounded == due, "%s con %s: vola, e parte anche a %.1f unità" % [_squad.monsters[monster].display_name, road, far], [_volleys.size(), _areas.size(), _needles.size(), _sounded])
+	# Pomodorosso.
+	for monster: int in 3:
+		await _attacks(monster, ["pomodorosso"], 0.7, Vector2(1.8, 0.0))
+		var burn: float = FIRE.state_amount * _squad._stat_multiplier(monster, MonsterData.Stat.AFFINITY)
+		_check(_horde._status[0] & Horde.STATUS_BURN != 0 and _near(_horde._burn_dps[0], burn, 0.05), "%s con Pomodorosso: chi è colpito brucia" % _squad.monsters[monster].display_name, [_horde._burn_dps[0], burn])
+	await _test_meters()
+	await _test_appetite()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+	await _test_leaving()
+
+
+# Ardore e battito salgono una volta per attacco, non per copia.
+func _test_meters() -> void:
+	for names: Array in [["doppianana*"], ["doppianana*", "boomerancia"], ["orbitangerino"]]:
+		_squad._ardor[FERRET] = 0.0
+		await _attacks(FERRET, names, 0.6, Vector2(1.8, 0.0))
+		_check(_near(_squad._ardor[FERRET], 0.5, 0.01), "l'ardore sale di 0,5 ad attacco (%s)" % ", ".join(names), _squad._ardor[FERRET])
+	for names: Array in [["doppianana*"], ["boomerancia"]]:
+		_squad._heartbeat[BIRD] = 0.0
+		await _attacks(BIRD, names, 0.4, Vector2(1.5, 0.0))
+		_check(_near(_squad._heartbeat[BIRD], 1.5, 0.01), "il battito sale di 0,5 ad ago (%s)" % ", ".join(names), _squad._heartbeat[BIRD])
+
+
+func _test_appetite() -> void:
+	var told: Array[int] = [0]
+	_squad.fruits_changed.connect(func(_fruits: Array) -> void: told[0] += 1)
+	_squad.empty_fruits(FERRET)
+	_squad.set_stage(FERRET, 0)
+	_check(_squad.eat(FERRET, _fruit("doppianana")) and _squad.eat(FERRET, _fruit("pomodorosso")) and not _squad.eat(FERRET, _fruit("cocomerone")), "al primo stadio due frutti, il terzo no")
+	_squad.set_stage(FERRET, 2)
+	_check(_squad.eat(FERRET, _fruit("cocomerone")) and not _squad.eat(FERRET, _fruit("fichiodi")), "cresciuto ne tiene tre")
+	_squad.set_stage(FERRET, 0)
+	var small: FruitRecipe = _squad._fruits.recipe(FERRET)
+	_squad.set_stage(FERRET, 1)
+	_check(is_equal_approx(small.size, 1.0) and small.copies == 2 and is_equal_approx(_squad._fruits.recipe(FERRET).size, 2.0), "se torna piccolo il terzo dorme, poi si risveglia", [small.size, _squad._fruits.recipe(FERRET).size])
+	_check(_squad.eat(FERRET, _fruit("doppianana")) and _squad._fruits.recipe(FERRET).copies == 4 and not _squad.eat(FERRET, _fruit("doppianana")), "lo stesso due volte è maturo, la terza lo rifiuta")
+	_check(told[0] >= 5, "e ogni volta lo dice", told[0])
+	_squad.empty_fruits(FERRET)
+	_check(_squad._fruits.recipe(FERRET) == null, "a digiuno torna quello di sempre")
+	_squad.set_stage(FERRET, 0)
+
+
+# Chi cade, va in riserva o se ne va coi colpi in aria: nessun errore, e i colpi finiscono.
+func _test_leaving() -> void:
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+		_squad.eat(monster, _fruit("doppianana"))
+		_squad.eat(monster, _fruit("boomerancia"))
+	var foe: int = _place(_at(JELLY) + Vector2(2.0, 0.0))
+	_squad._attack_timer[JELLY] = 0.0
+	await _steps(4)
+	_check(_flying.active_count() == 2, "nella partita vera la medusa manda le sue due onde", [_flying.active_count(), _lost(foe)])
+	_squad.on_monster_knocked_out(JELLY)
+	await _landed()
+	_check(_flying.active_count() == 0, "se cade i colpi in aria finiscono")
+	_squad.on_monster_revived(JELLY, false)
+	_squad.on_field_changed(PackedInt32Array([FERRET, BIRD]), PackedInt32Array([JELLY]))
+	await _frames(5)
+	_squad.on_field_changed(PackedInt32Array([FERRET, JELLY, BIRD]), PackedInt32Array())
+	await _frames(5)
+	_check(_squad._fruits.recipe(JELLY).copies == 2, "dalla riserva torna coi suoi frutti")
+	_squad.replace_monster(JELLY, _squad.monsters[JELLY], 1, null)
+	_check(_squad._fruits.recipe(JELLY) == null, "chi arriva col patto è a digiuno")
+	await _clear_all()
+
+
+# --- Acini, chiodi e raggio ---------------------------------------------------
+
+func _test_tocco() -> void:
+	_listen()
+	# In volo.
+	var row: Array[int] = _row([2.0, 3.0])
+	var seen: Array[int] = [0]
+	_fire(["uvalanga"], FERRET_SHOT)
+	await _until(func() -> bool:
+		seen[0] = maxi(seen[0], _flying.active_count())
+		return _flying.active_count() == 0, 900)
+	_check(seen[0] == 4, "un colpo si divide una volta sola, in tre", seen[0])
+	_check(_near(_lost(row[0]), 10.0, 0.01), "un acino non riprende subito il nemico da cui nasce", row.map(_lost))
+	await _clear_all()
+	_place(Vector2(2.0, 0.0))
+	_place(Vector2(3.5, 0.0))
+	_fire(["uvalanga", "boomerancia", "pomodorosso", "fichiodi"], FERRET_SHOT)
+	await _until(func() -> bool: return _flying.active_count() == 4)
+	var pips: Array = _flying._shots.slice(0, 4).filter(func(one: FruitShots.Shot) -> bool: return one.is_copy)
+	_check(pips.size() == 3 and pips.all(func(one: FruitShots.Shot) -> bool: return one.volley.recipe.pips == 0 and one.road._pieces.size() == 2 and one.attack.burn_damage_per_second > 0.0 and is_equal_approx(one.attack.elite_multiplier, 0.35)), "gli acini non si dividono; tornano, bruciano, e agli élite fanno 0,35", pips.size())
+	await _until(func() -> bool: return _flying.active_count() == 0, 900)
+	_check(_flying.nails().count() == 4, "e lasciano chiodi: uno dove finisce ogni colpo", _flying.nails().count())
+	await _clear_all()
+	# Sul posto.
+	await _attacks(FERRET, ["uvalanga"], 0.1, Vector2(1.5, 0.0), false)
+	_check(_flying.active_count() == 3 and _areas.size() == 1, "anche una stoccata sul posto si divide", [_flying.active_count(), _areas.size()])
+	await _attacks(JELLY, ["uvalanga"], 0.1, Vector2(1.5, 0.0), false)
+	var far: Array = _flying._shots.slice(0, _flying.active_count()).map(func(one: FruitShots.Shot) -> float: return one.at.distance_to(Vector2(1.5, 0.0)))
+	_check(far.size() == 3 and far.all(func(one: float) -> bool: return _near(one, 0.9, 0.01)), "medusa: tre onde piccole attorno al punto toccato", far)
+	await _attacks(FERRET, ["fichiodi"], 0.1, Vector2(1.5, 0.0))
+	_check(_flying.nails().count() == 1 and _near(_flying.nails().at(0).x, _areas[0].b.x, 0.01), "sul posto il chiodo resta in punta alla stoccata", _flying.nails().count())
+	await _attacks(JELLY, ["fichiodi"], 0.1, Vector2(1.5, 0.0))
+	_check(_flying.nails().count() == 3 and _near(_flying.nails().at(1).length(), _areas[0].size, 0.01), "medusa: tre sul bordo dell'onda", _flying.nails().count())
+	await _clear_all()
+	# Quanto punge.
+	_fire(["fichiodi"], FERRET_SHOT)
+	await _landed()
+	var on_it: int = _place(_flying.nails().at(0))
+	await _until(func() -> bool: return _flying.nails().count() == 0, 400)
+	_check(_near(_lost(on_it), 10.0 * 0.3 * 8.0, 3.1), "un chiodo punge ogni mezzo secondo per quattro secondi", _lost(on_it))
+	await _clear_all()
+	for n: int in CONFIG.nails_max + 1:
+		_fire(["fichiodi"], FERRET_SHOT, Vector2(0.0, n * 0.1))
+	await _landed()
+	_check(_flying.nails().count() == CONFIG.nails_max and not range(_flying.nails().count()).any(func(k: int) -> bool: return is_zero_approx(_flying.nails().at(k).y)), "al sessantunesimo il primo sparisce", _flying.nails().count())
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _test_raggio() -> void:
+	_listen()
+	var beams: FruitBeams = _flying.beams()
+	for monster: int in 3:
+		var name: String = _squad.monsters[monster].display_name
+		# Medusa: sei onde, e tre passaggi del raggio (uno ogni tre secondi).
+		var seconds: float = 8.5 if monster == JELLY else 9.1
+		await _attacks(monster, [], seconds, Vector2(1.6, 0.0))
+		var usual: float = _lost(0) / seconds
+		_squad._heartbeat[BIRD] = 0.0
+		await _attacks(monster, ["susinferno"], seconds, Vector2(1.6, 0.0), false)
+		_check(beams.is_lit(monster) and _areas.is_empty() and _needles.is_empty() and _volleys.is_empty(), "%s con Susinferno: un raggio al posto dei colpi" % name, [beams.is_lit(monster), _areas.size()])
+		_check(_near(_lost(0) / seconds / usual, 1.25, 0.16), "%s: nello stesso tempo fa 1,25 volte il danno di sempre" % name, _lost(0) / seconds / usual)
+		await _attacks(monster, ["susinferno"], 0.6, Vector2(30.0, 0.0), false)
+		_check(not beams.is_lit(monster), "%s: senza nemici a tiro è spento" % name)
+	await _attacks(FERRET, ["susinferno", "orbitangerino"], 0.4, Vector2(1.8, 0.0), false)
+	var line: PackedVector2Array = beams.lines(FERRET)[0]
+	_check(Array(line).all(func(p: Vector2) -> bool: return _near(p.length(), 1.8, 0.01)) and line[0].distance_to(line[-1]) < 0.1, "con Orbitangerino è un cerchio attorno al mostro", line)
+	await _attacks(FERRET, ["susinferno", "boomerancia"], 0.4, Vector2(3.0, 0.0), false)
+	line = beams.lines(FERRET)[0]
+	_check(line[0].distance_to(line[-1]) < 0.1 and line[line.size() / 2].length() > 3.5, "con Boomerancia finisce dove comincia", line)
+	_squad._ardor[FERRET] = 0.0
+	await _attacks(FERRET, ["susinferno", "boomerancia"], 0.3, Vector2(1.6, 0.0), false)
+	var hit: float = _lost(0)
+	_squad._ardor[FERRET] = 0.0
+	await _attacks(FERRET, ["susinferno"], 0.3, Vector2(1.6, 0.0), false)
+	_check(_near(hit, _lost(0), 0.01), "dove si incrocia prende lo stesso una volta a scatto", [hit, _lost(0)])
+	await _attacks(FERRET, ["susinferno", "doppianana"], 0.4, Vector2(3.0, 0.0), false)
+	var pair: Array = beams.lines(FERRET)
+	_check(pair.size() == 2 and pair[0][3].distance_to(pair[1][3]) > FERRET_SHOT.beam_width, "con Doppianana sono due, affiancati", pair.size())
+	_squad._ardor[FERRET] = 0.0
+	await _attacks(FERRET, ["doppianana"], 3.0, Vector2(1.6, 0.0))
+	var stabs: float = _squad._ardor[FERRET]
+	_squad._ardor[FERRET] = 0.0
+	await _attacks(FERRET, ["susinferno", "doppianana"], 3.0, Vector2(1.6, 0.0), false)
+	_check(_near(_squad._ardor[FERRET], stabs, 0.51), "l'ardore col raggio sale come con le stoccate", [_squad._ardor[FERRET], stabs])
+	# Mangiato a raggio acceso.
+	_squad.empty_fruits(FERRET)
+	_squad.eat(FERRET, _fruit("susinferno"))
+	await _keep(FERRET, 0.5)
+	_squad.eat(FERRET, _fruit("doppianana"))
+	await _keep(FERRET, 0.5)
+	_check(beams.lines(FERRET).size() == 2, "un frutto mangiato a raggio acceso vale da subito", beams.lines(FERRET).size())
+	_squad.on_monster_knocked_out(FERRET)
+	_squad._fruits.advance(1.0 / 60.0)
+	_check(not beams.is_lit(FERRET), "se cade il raggio si spegne subito")
+	_squad.on_monster_revived(FERRET, false)
+	_grown(1)
+	await _attacks(FERRET, ["susinferno", "uvalanga", "fichiodi"], 1.2, Vector2(1.6, 0.0), false)
+	_check(_flying.active_count() >= 3 and _flying.nails().count() >= 1, "il raggio si divide e lascia chiodi in punta", [_flying.active_count(), _flying.nails().count()])
+	_squad.empty_fruits(FERRET)
+	_squad._fruits.advance(1.0 / 60.0)
+	_check(not beams.is_lit(FERRET), "a digiuno il raggio finisce")
+	_grown(0)
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Ogni gruppo da uno a tre frutti, normali e maturi, sui tre mostri in mezzo alla folla.
+func _test_tutte() -> void:
+	_listen()
+	var part: PackedStringArray = "1/1".split("/")
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = arg.trim_prefix("--part=").split("/")
+	_grown(1)
+	var groups: Array[Array] = _groups()
+	var bad: Array[String] = []
+	var most: int = 0
+	for g: int in groups.size():
+		if g % int(part[1]) != int(part[0]) - 1:
+			continue
+		for ripe: String in ["", "*"]:
+			var names: Array = groups[g].map(func(name: String) -> String: return name + ripe)
+			_crowd(60)
+			for monster: int in 3:
+				_squad.empty_fruits(monster)
+				for name: String in names:
+					for n: int in 2 if ripe != "" else 1:
+						_squad.eat(monster, _fruit(name.trim_suffix("*")))
+				_squad._attack_timer[monster] = 0.0
+				_squad._hits_left[monster] = 0
+			_flying.clear()
+			var before: Array = Array(_horde._hp.slice(0, _horde._count))
+			var drawn: PackedInt32Array = [0, 0, 0]
+			for n: int in 90:
+				for monster: int in 3:
+					_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+				_squad._fruits.advance(1.0 / 60.0)
+				_owner_at(Vector2.ZERO)
+				await get_tree().process_frame
+				drawn[0] = maxi(drawn[0], _flying._views.values().reduce(func(sum: int, view: FruitShots.View) -> int: return sum + view.count, 0))
+				most = maxi(most, _flying.active_count())
+			var hurt: int = range(before.size()).filter(func(i: int) -> bool: return _horde._hp[i] < before[i]).size()
+			var flies: bool = names.any(func(name: String) -> bool: return not name.trim_suffix("*") in ["doppianana", "cocomerone", "pomodorosso"])
+			if hurt == 0 or (drawn[0] == 0 and flies):
+				bad.append("%s: colpiti %d, disegnati %d" % [names, hurt, drawn[0]])
+			if _errors.count > 0:
+				bad.append("%s: %s" % [names, _errors.told()])
+				break
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+	_squad._fruits.advance(1.0 / 60.0)
+	var left: int = 0
+	while _flying.active_count() > 0 and left < 1300:
+		left += 1
+		_owner_at(Vector2.ZERO)
+		await get_tree().process_frame
+	_check(bad.is_empty(), "ogni combinazione colpisce qualcuno e si vede (al più %d colpi in volo)" % most, bad.slice(0, 6))
+	_check(left < 1300, "finiti gli attacchi il gruppo si svuota", "" if _flying.active_count() == 0 else [_first().travelled, _first().length, _first().asked, _first().speed, _first().is_over])
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Tutti e tre allo stadio che tiene tre frutti, o di nuovo piccoli.
+func _grown(stage: int) -> void:
+	for monster: int in 3:
+		_squad.set_stage(monster, stage)
+		_squad._world_positions[monster] = Vector2.ZERO
+
+
+func _groups() -> Array[Array]:
+	var names: Array = CONFIG.fruits.map(func(fruit: FruitData) -> String: return fruit.resource_path.get_file().get_basename())
+	var made: Array[Array] = []
+	for a: int in names.size():
+		made.append([names[a]])
+		for b: int in range(a + 1, names.size()):
+			made.append([names[a], names[b]])
+			for c: int in range(b + 1, names.size()):
+				made.append([names[a], names[b], names[c]])
+	# Le due strade valgono nell'ordine in cui si mangiano.
+	for group: Array in made.duplicate():
+		if group.has("boomerancia") and group.has("orbitangerino"):
+			var other: Array = group.duplicate()
+			other.reverse()
+			made.append(other)
+	return made
+
+
+# La folla: count nemici sparsi attorno ai mostri, sempre negli stessi posti.
+func _crowd(count: int) -> void:
+	while _horde._count < count:
+		var n: int = _horde._count
+		_place(Vector2.from_angle(n * 2.4) * (1.2 + 0.35 * sqrt(n) * 1.8), LIFE * 10.0)
+
+
+# Quanto costa: la partita con 300 nemici, prima senza frutti e poi coi peggiori.
+func _test_peso() -> void:
+	_listen()
+	_grown(1)
+	_crowd(300)
+	var sets: Array = [[], ["doppianana*", "uvalanga*", "boomerancia*"], ["susinferno*", "doppianana*", "uvalanga*"], ["doppianana*", "uvalanga*", "fichiodi*"]]
+	var plain: float = 0.0
+	for names: Array in sets:
+		for monster: int in 3:
+			_squad.empty_fruits(monster)
+			for name: String in names:
+				for n: int in 2:
+					_squad.eat(monster, _fruit(name.trim_suffix("*")))
+			_squad._attack_timer[monster] = 0.0
+		_flying.clear()
+		var spent: float = 0.0
+		var most: int = 0
+		for n: int in 600:
+			_owner_at(Vector2.ZERO)
+			var from: int = Time.get_ticks_usec()
+			for monster: int in 3:
+				_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+			_squad._fruits.advance(1.0 / 60.0)
+			_flying._process(1.0 / 60.0)
+			spent += Time.get_ticks_usec() - from
+			most = maxi(most, _flying.active_count())
+			_flying.set_process(false)
+			if n % 4 == 0:
+				await get_tree().process_frame
+		spent /= 600.0 * 1000.0
+		if names.is_empty():
+			plain = spent
+		print("PESO %s: %.2f ms a fotogramma, al più %d colpi" % [", ".join(names) if not names.is_empty() else "senza frutti", spent, most])
+		if not names.is_empty():
+			_check(spent - plain < 3.0, "costa meno di 3 ms (%.2f)" % (spent - plain), names)
+	_flying.set_process(true)
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# Il mostro, fermo in (0, 0) coi frutti names, attacca per tanti secondi chi sta in at; poi si
+# aspetta che i colpi finiscano. L'orda resta com'è finita, per guardarla.
+# wait falso: si guarda subito, coi colpi ancora in aria.
+func _attacks(monster: int, names: Array, seconds: float, at: Vector2 = Vector2(1.0, 0.0), wait: bool = true) -> void:
+	await _clear_all()
+	_squad.empty_fruits(monster)
+	for name: String in names:
+		for n: int in 2 if name.ends_with("*") else 1:
+			_squad.eat(monster, _fruit(name.trim_suffix("*")))
+	_place(at)
+	await _steps(2)
+	_areas.clear()
+	_needles.clear()
+	_volleys.clear()
+	_sounded = 0
+	_squad._hits_left[monster] = 0
+	_squad._attack_timer[monster] = 0.0
+	_squad._fruits._held.clear()
+	await _keep(monster, seconds)
+	while wait and _flying.active_count() > 0:
+		await get_tree().process_frame
+	if wait:
+		await _steps(2)
+
+
+# Tanti secondi di attacchi base del solo mostro monster.
+func _keep(monster: int, seconds: float) -> void:
+	for n: int in roundi(seconds * 60.0):
+		_clock = n / 60.0
+		_squad._world_positions[monster] = Vector2.ZERO
+		_squad._update_base_attack(monster, _squad.monsters[monster], Vector2.ZERO, 1.0 / 60.0)
+		_squad._fruits.advance(1.0 / 60.0)
+		_owner_at(Vector2.ZERO)
+		await get_tree().process_frame
 
 
 # La ricetta coi frutti scritti per nome ("*" in fondo = maturo).

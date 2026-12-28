@@ -25,14 +25,22 @@ extends Resource
 @export var nail_seconds: float = 4.0
 @export var nail_tick: float = 0.5
 @export var nails_max: int = 60
+## Quanti ne lascia un'onda, sul bordo.
+@export var nails_per_wave: int = 3
 @export_group("Raggi")
 @export var beam_tick: float = 0.25
 ## Ogni quanto un raggio si divide, e ogni quanto lascia un chiodo in punta.
 @export var beam_split_seconds: float = 0.5
 @export var beam_nail_seconds: float = 1.0
+## Due raggi affiancati: quanto spazio fra uno e l'altro.
+@export var beam_gap: float = 0.25
+## Quanto è più grande un raggio con una strada matura.
+@export var beam_ripe_road: float = 1.4
 @export_group("Disegno")
 ## Tutti i fogli dei colpi in volo.
 @export var sheets: Array[VfxSheet] = []
+## Quanti disegni di uno stesso foglio si vedono insieme (un raggio ne vuole uno a tratto).
+@export var drawn_max: int = 768
 @export var ramps: VfxRamps
 @export var brightness: float = 1.0
 ## Altezza da terra dei colpi in piedi.

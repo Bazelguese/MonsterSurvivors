@@ -273,7 +273,7 @@ var trace: Trace
 
 
 ## Quello che un colpo dei frutti si ricorda di chi ha toccato. L'orda ci scrive i numeri dei
-## nemici presi (ognuno ne ha uno suo per tutta la vita) e risponde con shot_struck.
+## nemici presi (ognuno ne ha uno suo per tutta la vita) e risponde con fruit_struck.
 class Trace:
 	var touched: Dictionary[int, bool] = {}
 	## Prende un nemico solo per volta: il più vicino.
@@ -282,6 +282,8 @@ class Trace:
 	var counted: bool = false
 	## Si è già diviso.
 	var split: bool = false
+	## Verso dove va, in radianti (chi vola lo dice da sé).
+	var heading: float = 0.0
 	## Da chi viene: FruitShots.Volley e, se vola, FruitShots.Shot.
 	var volley: RefCounted
 	var flight: RefCounted

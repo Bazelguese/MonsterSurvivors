@@ -31,6 +31,15 @@ class Piece:
 
 ## Il centro di un'onda che non sta attorno al mostro (un acino); INF = sta attorno a lui.
 var fixed_at: Vector2 = Vector2.INF
+## Dove si è dopo l'ultimo go: il punto, il raggio dell'onda (0 = non lo è), il giro, il pezzo.
+var now_at: Vector2 = Vector2.ZERO
+var now_swell: float = 0.0
+var now_lap: int = 0
+var now_leg: Leg = Leg.OUT
+## Il pezzo in cui si è, quanta strada c'è prima, e quanti giri: andando avanti non si ricontano.
+var _k: int = 0
+var _k_from: float = 0.0
+var _k_lap: int = 0
 var _pieces: Array[Piece] = []
 var _radius: float = 0.0
 var _spreads: bool = false
@@ -69,11 +78,72 @@ func _add(kind: Leg, length: float, angle: float) -> void:
 	_pieces.append(piece)
 
 
+## Allarga i giri di times.
+func widen(times: float) -> void:
+	_radius *= times
+	for piece: Piece in _pieces:
+		if piece.kind == Leg.RING:
+			piece.length *= times
+
+
+## La strada tutta insieme, un punto ogni step: è un raggio. Ogni giro una volta sola, già aperto.
+## side: quanto sta di lato. open: di quanto si scostano l'andata e il ritorno, perché si veda un cappio.
+func traced(step: float, owner: Vector2, side: float, open: float) -> PackedVector2Array:
+	var line: PackedVector2Array = PackedVector2Array()
+	for k: int in _pieces.size():
+		var piece: Piece = _pieces[k]
+		var long: float = TAU * _radius if piece.kind == Leg.RING else piece.length
+		var count: int = maxi(ceili(long / step), 2)
+		var loops: bool = piece.kind == Leg.HOME or (k + 1 < _pieces.size() and _pieces[k + 1].kind == Leg.HOME)
+		for n: int in count + 1:
+			var share: float = float(n) / count
+			if piece.kind == Leg.RING:
+				line.append(owner + Vector2.from_angle(piece.angle + share * TAU) * (_radius + side))
+				continue
+			var at: Vector2 = _spot(k, share * long, owner)
+			var across: Vector2 = (piece.start.direction_to(owner) if piece.kind == Leg.HOME else Vector2.from_angle(piece.angle)).orthogonal()
+			# Chi torna ha il fianco dall'altra parte: così le due copie non si scambiano di posto.
+			at += across * (side if piece.kind == Leg.OUT else -side)
+			if loops:
+				at += across * open * sin(PI * share)
+			line.append(at)
+	return line
+
+
 func length() -> float:
 	var sum: float = 0.0
 	for piece: Piece in _pieces:
 		sum += piece.length
 	return sum
+
+
+## Va dopo travelled di strada (mai indietro), col mostro in owner: riempie now_*. È quello che usa
+## chi vola; le funzioni qui sotto rispondono lo stesso per un punto qualunque.
+func go(travelled: float, owner: Vector2) -> void:
+	while _k < _pieces.size() - 1 and travelled >= _k_from + _pieces[_k].length:
+		_k_from += _pieces[_k].length
+		_k_lap += _turns(_pieces[_k])
+		_k += 1
+	var piece: Piece = _pieces[_k]
+	var gone: float = travelled - _k_from
+	now_at = _spot(_k, gone, owner)
+	now_leg = piece.kind
+	now_lap = _k_lap
+	now_swell = 0.0
+	if piece.kind == Leg.RING:
+		now_lap += mini(floori(gone / (TAU * _radius)), _turns(piece) - 1)
+	elif _spreads:
+		gone = clampf(gone, 0.0, piece.length)
+		now_swell = (gone if piece.kind == Leg.OUT else piece.length - gone) * _stretch
+
+
+## Se adesso si muove col mostro.
+func follows() -> bool:
+	return _pieces[_k].kind == Leg.RING or (_spreads and not fixed_at.is_finite())
+
+
+func stretch() -> float:
+	return _stretch
 
 
 ## Dov'è il colpo dopo travelled di strada, col mostro in owner.

@@ -3,7 +3,7 @@ extends Node3D
 ## I colpi dell'attacco base cambiati dai frutti, quando si staccano dal mostro e volano: un gruppo
 ## creato all'avvio e riusato, disegnato con un MultiMesh per foglio. Ognuno segue la sua strada
 ## (ShotRoad) e ogni tanto chiede all'orda, a segnali, chi sta toccando.
-## I colpi li chiede la Squadra con volley_fired; chi hanno preso lo dice l'orda con shot_struck.
+## I colpi li chiede la Squadra con volley_fired; chi hanno preso lo dice l'orda con fruit_struck.
 
 ## Il colpo è in at: chi tocca? hollow = il buco di un'onda (0 = pieno).
 signal shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo)
@@ -14,6 +14,8 @@ const STRIDE: int = 16
 const OWNER_JUMP: float = 3.0
 ## Quanto è largo il bordo di un'onda, in parti del raggio del suo colpo.
 const WAVE_BAND: float = 0.6
+## Quanto è largo il raggio dentro il suo disegno, in unità.
+const RIBBON_DRAWN: float = 0.8
 
 @export var config: FruitConfig
 @export var camera_config: CameraConfig
@@ -36,6 +38,12 @@ class Volley:
 	## Le sue statistiche: Portata e Area.
 	var reach: float = 1.0
 	var area: float = 1.0
+	## Raggio: danno al secondo, e quello di un colpo intero (acini e chiodi).
+	var per_second: float = 0.0
+	var whole: float = 0.0
+
+	func whole_damage() -> float:
+		return whole if whole > 0.0 else attack.damage
 
 
 ## Un colpo in volo.
@@ -55,6 +63,12 @@ class Shot:
 	var at: Vector2 = Vector2.ZERO
 	var direction: Vector2 = Vector2.RIGHT
 	var swell: float = 0.0
+	## Il terreno sotto, e quanto sale per unità di strada.
+	var floor_y: float = 0.0
+	var climb: float = 0.0
+	## Dov'era il mostro all'ultima domanda, e se l'onda cresce (1), si chiude (-1) o gira (0).
+	var asked_home: Vector2 = Vector2.ZERO
+	var opening: float = 0.0
 	## Dov'è il mostro, o dov'era quando se n'è andato.
 	var home: Vector2 = Vector2.ZERO
 	var owner_gone: bool = false
@@ -71,6 +85,8 @@ class View:
 	var count: int = 0
 
 
+var _nails: FruitNails = FruitNails.new(self)
+var _beams: FruitBeams = FruitBeams.new(self)
 var _shots: Array[Shot] = []
 var _active: int = 0
 var _positions: PackedVector2Array = PackedVector2Array()
@@ -92,7 +108,7 @@ func _ready() -> void:
 	_view_tilt = camera_config.tilt_degrees
 	_set_view()
 	for sheet: VfxSheet in config.sheets:
-		_add_view(sheet, config.pool_size)
+		_add_view(sheet, config.drawn_max)
 
 
 func _process(delta: float) -> void:
@@ -104,9 +120,12 @@ func _process(delta: float) -> void:
 			var one: Shot = _shots[i]
 			_move(one, sim_delta)
 			if one.is_over:
+				_plant(one)
 				_release(i)  # al posto i arriva un altro colpo: non si avanza
 			else:
 				i += 1
+		_nails.advance(sim_delta)
+		_beams.advance(sim_delta)
 	_draw_all()
 
 
@@ -114,8 +133,23 @@ func active_count() -> int:
 	return _active
 
 
-## Toglie tutti i colpi (prove).
+func nails() -> FruitNails:
+	return _nails
+
+
+func beams() -> FruitBeams:
+	return _beams
+
+
+## Dov'è il mostro; otherwise se non si sa.
+func home_of(monster: int, otherwise: Vector2) -> Vector2:
+	return _positions[monster] if monster >= 0 and monster < _positions.size() else otherwise
+
+
+## Toglie tutto quello che c'è in campo (prove).
 func clear() -> void:
+	_nails.clear()
+	_beams.clear()
 	while _active > 0:
 		_release(_active - 1)
 
@@ -135,9 +169,10 @@ func _move(one: Shot, sim_delta: float) -> void:
 			one.home = now
 		else:
 			one.owner_gone = true
-	var step: float = maxf(one.radius, config.smallest_step)
-	while not one.is_over and one.asked < minf(one.travelled, one.length):
-		one.asked = minf(minf(one.asked + step, one.travelled), one.length)
+	# Una domanda ogni passo, non a ogni fotogramma: in mezzo il disegno va avanti da sé.
+	var step: float = config.smallest_step if one.volley.shot.spreads else maxf(one.radius, config.smallest_step)
+	while not one.is_over and one.asked < one.length and (one.travelled >= one.asked + step or one.travelled >= one.length):
+		one.asked = minf(one.asked + step, one.length)
 		_ask(one)
 	if one.travelled >= one.length:
 		one.is_over = true
@@ -145,15 +180,16 @@ func _move(one: Shot, sim_delta: float) -> void:
 
 # Porta il colpo dove ha fatto one.asked di strada e chiede all'orda chi tocca.
 func _ask(one: Shot) -> void:
-	var lap: int = one.road.lap(one.asked)
-	if lap != one.lap:
-		one.lap = lap
-		one.attack.trace.touched.clear()
-	var next: Vector2 = one.road.place(one.asked, one.home)
-	var swell: float = one.road.swell(one.asked)
-	var turned: bool = one.road.is_returning(one.asked)
-	one.attack.trace.single = not one.volley.shot.pierces and not turned
-	if map_shape != null and swell <= 0.0 and not turned and not one.road.is_circling(one.asked) and one.asked > 0.0:
+	var road: ShotRoad = one.road
+	road.go(one.asked, one.home)
+	var trace: AttackInfo.Trace = one.attack.trace
+	if road.now_lap != one.lap:
+		one.lap = road.now_lap
+		trace.touched.clear()
+	var next: Vector2 = road.now_at
+	var swell: float = road.now_swell
+	trace.single = not one.volley.shot.pierces and road.now_leg != ShotRoad.Leg.HOME
+	if map_shape != null and swell <= 0.0 and road.now_leg == ShotRoad.Leg.OUT:
 		var end: Vector2 = map_shape.shot_end(one.at, next)
 		if not end.is_equal_approx(next):
 			one.at = end
@@ -163,16 +199,27 @@ func _ask(one: Shot) -> void:
 	if next.distance_squared_to(one.at) > 0.000001:
 		one.direction = (next - one.at).normalized()
 	one.at = next
+	_feel_ground(one)
+	one.asked_home = one.home
 	one.swell = swell
 	if swell > 0.0 or one.asked_swell > 0.0:
 		# Un'onda prende chi sta fra dov'era il suo bordo e dov'è adesso.
-		var band: float = one.radius * WAVE_BAND
-		var inner: float = minf(swell, one.asked_swell) - band
+		one.opening = 1.0 if road.now_leg == ShotRoad.Leg.OUT else -1.0
+		var inner: float = minf(swell, one.asked_swell) - one.radius * WAVE_BAND
 		var outer: float = maxf(swell, one.asked_swell)
 		one.asked_swell = swell
 		shot_moved.emit(next, outer, maxf(inner, 0.0), one.attack)
 	else:
+		one.opening = 0.0
 		shot_moved.emit(next, one.radius, 0.0, one.attack)
+
+
+# La pendenza si guarda a ogni domanda: chiederla per ogni colpo a ogni fotogramma costa.
+func _feel_ground(one: Shot) -> void:
+	if terrain == null or one.volley.shot.sheet.flat:
+		return
+	one.floor_y = terrain.height_at(one.at)
+	one.climb = (terrain.height_at(one.at + one.direction * 0.5) - one.floor_y) * 2.0
 
 
 # Torna indietro da dov'è, se sa farlo.
@@ -182,7 +229,8 @@ func _turn(one: Shot) -> bool:
 	one.length = one.road.length()
 	one.travelled = minf(one.travelled, one.asked)
 	# Chi l'ha fermato l'ha già preso: tornando non lo riprende.
-	one.lap = one.road.lap(one.asked + 0.001)
+	one.road.go(one.asked + 0.001, one.home)
+	one.lap = one.road.now_lap
 	return true
 
 
@@ -195,12 +243,8 @@ func on_volley_fired(volley: Volley) -> void:
 
 # Il colpo numero k di copies: il primo è quello del mostro, gli altri sono copie.
 func _launch(volley: Volley, k: int, copies: int) -> void:
-	var one: Shot = _take(k > 0)
-	if one == null:
-		return
 	var recipe: FruitRecipe = volley.recipe
 	var shot: BaseShotData = volley.shot
-	var side: Vector2 = Vector2.from_angle(volley.heading).orthogonal()
 	var from: Vector2 = volley.from
 	var stretch: float = recipe.long * volley.area
 	var wait: float = 0.0
@@ -208,38 +252,101 @@ func _launch(volley: Volley, k: int, copies: int) -> void:
 		wait = config.wave_gap_seconds * k
 		stretch *= pow(config.wave_growth, k)
 	else:
-		from += side * (k - (copies - 1) * 0.5) * shot.copy_gap * recipe.size
-	one.attack = volley.attack if k == 0 else copy_of(volley.attack, config.copy_elite_share)
+		from += Vector2.from_angle(volley.heading).orthogonal() * FruitRecipe.lane(k, copies) * shot.copy_gap * recipe.size
+	var road: ShotRoad = ShotRoad.make(recipe.roads, from, volley.heading, shot, TAU * k / copies, volley.reach, stretch)
+	var one: Shot = _send(volley, nth(volley.attack, k, config.copy_elite_share), road, from, k > 0, k)
+	if one != null:
+		one.travelled = -wait * one.speed
+
+
+# Mette in volo un colpo su road; null se il gruppo è pieno e questo è una copia.
+func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is_copy: bool, k: int) -> Shot:
+	var one: Shot = _take(is_copy)
+	if one == null:
+		return null
+	one.attack = attack
 	one.attack.trace = AttackInfo.Trace.new()
 	one.attack.trace.volley = volley
 	one.attack.trace.flight = one
 	one.volley = volley
-	one.road = ShotRoad.make(recipe.roads, from, volley.heading, shot, TAU * k / copies, volley.reach, stretch)
-	one.length = one.road.length()
-	one.speed = maxf(shot.speed * recipe.pace, 0.001)
-	one.radius = shot.radius * recipe.size * volley.area
-	one.travelled = -wait * one.speed
+	one.road = road
+	one.length = road.length()
+	one.speed = maxf(volley.shot.speed * volley.recipe.pace, 0.001)
+	one.radius = volley.shot.radius * volley.recipe.size * volley.area
+	one.travelled = 0.0
 	one.asked = 0.0
 	one.asked_swell = 0.0
 	one.swell = 0.0
+	one.opening = 0.0
 	one.lap = 0
 	one.at = from
-	one.home = _positions[volley.owner] if volley.owner >= 0 and volley.owner < _positions.size() else volley.from
+	one.home = home_of(volley.owner, volley.from)
+	one.asked_home = one.home
 	one.owner_gone = false
 	one.direction = Vector2.from_angle(volley.heading)
 	one.is_over = false
-	one.row = _row_of(volley, k)
+	one.floor_y = 0.0
+	one.climb = 0.0
+	_feel_ground(one)
+	one.row = row_of(volley, k)
+	return one
 
 
-## Una copia del colpo: tutto uguale, ma agli élite fa meno e non carica le meccaniche del mostro.
-static func copy_of(attack: AttackInfo, elite_share: float) -> AttackInfo:
+# Il colpo ha toccato qualcuno in place e si divide: tante piccole copie con tutto quello che ha
+# lui, a ventaglio; un'onda ne fa altre attorno al punto toccato.
+func _split(volley: Volley, attack: AttackInfo, place: Vector2, heading: float) -> void:
+	var recipe: FruitRecipe = volley.recipe
+	var pips: Volley = Volley.new()
+	pips.recipe = recipe.for_pip()
+	pips.shot = volley.shot
+	pips.owner = volley.owner
+	pips.heading = heading
+	pips.from = place
+	pips.reach = volley.reach * config.pip_reach
+	pips.area = volley.area
+	pips.attack = volley.attack
+	# Quelli di un raggio fanno quanto ha fatto lui da quando si è diviso l'ultima volta.
+	pips.whole = volley.per_second * config.beam_split_seconds if volley.per_second > 0.0 else volley.whole_damage()
+	for n: int in recipe.pips:
+		var hit: AttackInfo = nth(volley.attack, 1, config.copy_elite_share)
+		hit.damage = pips.whole
+		var turn: float = TAU * n / recipe.pips
+		var angle: float = heading + (deg_to_rad(config.pip_fan) * (float(n) / (recipe.pips - 1) - 0.5) if recipe.pips > 1 else 0.0)
+		var from: Vector2 = place
+		if volley.shot.spreads:
+			from += Vector2.from_angle(heading + turn) * config.pip_spread
+		var road: ShotRoad = ShotRoad.make(pips.recipe.roads, from, angle, volley.shot, turn, pips.reach, pips.recipe.long * volley.area)
+		if volley.shot.spreads:
+			road.fixed_at = from
+		var pip: Shot = _send(pips, hit, road, from, true, n)
+		if pip == null:
+			return
+		pip.direction = Vector2.from_angle(angle)
+		pip.attack.trace.touched = attack.trace.touched.duplicate()
+
+
+# Il colpo è finito: se lascia chiodi, restano lì.
+func _plant(one: Shot) -> void:
+	if one.volley.recipe.nail_share <= 0.0:
+		return
+	if one.swell > 0.0:
+		_nails.plant_around(one.volley, one.at, one.swell, one.row)
+	else:
+		_nails.plant(one.volley, one.at, one.row)
+
+
+## Il colpo numero k di un attacco: il primo è quello vero; gli altri sono copie, che agli élite
+## fanno meno e non caricano le meccaniche del mostro.
+static func nth(attack: AttackInfo, k: int, elite_share: float) -> AttackInfo:
+	if k == 0:
+		return attack
 	var copy: AttackInfo = attack.with_damage(attack.damage)
 	copy.elite_multiplier *= elite_share
 	return copy
 
 
-# La riga di colori: quella del mostro, a turno con quelle degli stati che lascia.
-func _row_of(volley: Volley, k: int) -> int:
+## La riga di colori: quella del mostro, a turno con quelle degli stati che lascia.
+func row_of(volley: Volley, k: int) -> int:
 	var states: Array[Array] = volley.recipe.states
 	var turn: int = (_fired + k) % (states.size() + 1)
 	var element: TypeData = volley.attack.attack_type if turn == 0 else states[turn - 1][0]
@@ -288,11 +395,41 @@ func _forget(one: Shot) -> void:
 
 # --- Chi hanno preso --------------------------------------------------------------
 
-## Da collegare al segnale shot_struck dell'orda.
-func on_shot_struck(attack: AttackInfo, _places: PackedVector2Array) -> void:
-	var one: Shot = attack.trace.flight as Shot
-	if one != null and attack.trace.single and not _turn(one):
+## Da collegare al segnale fruit_struck dell'orda.
+func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
+	var trace: AttackInfo.Trace = attack.trace
+	var volley: Volley = trace.volley as Volley
+	if volley == null or places.is_empty():
+		return
+	var one: Shot = trace.flight as Shot
+	if not trace.split and volley.recipe.pips > 0:
+		trace.split = true
+		_split(volley, attack, places[0], one.direction.angle() if one != null else trace.heading)
+	if one != null and trace.single and not _turn(one):
 		one.is_over = true
+
+
+## Da collegare al segnale base_area_attack_fired della Squadra: un colpo sul posto coi frutti è
+## finito, e può lasciare chiodi.
+func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if attack.trace == null:
+		return
+	var volley: Volley = attack.trace.volley as Volley
+	if volley == null or volley.recipe.nail_share <= 0.0:
+		return
+	if shape == TechniqueData.Shape.CIRCLE:
+		_nails.plant_around(volley, a, size, row_of(volley, 0))
+	else:
+		_nails.plant(volley, b, row_of(volley, 0))
+
+
+## Da collegare ai segnali beam_held e beam_ended della Squadra.
+func on_beam_held(monster: int, volley: Volley) -> void:
+	_beams.hold(monster, volley)
+
+
+func on_beam_ended(monster: int) -> void:
+	_beams.douse(monster)
 
 
 # --- Collegamenti ----------------------------------------------------------------
@@ -363,13 +500,22 @@ func _draw_all() -> void:
 		if one.travelled < 0.0:
 			continue
 		var sheet: VfxSheet = one.volley.shot.sheet
-		var frame: float = floorf(_anim_time * sheet.fps) + i * 3.0
+		var ahead: float = one.travelled - one.asked
+		# Chi gira o si allarga attorno al mostro lo segue anche fra una domanda e l'altra.
+		var at: Vector2 = one.at
+		if one.road.follows():
+			at += one.home - one.asked_home
 		if one.volley.shot.spreads:
-			_draw_ring(sheet, one)
-		elif sheet.flat:
-			_draw_flat(sheet, one.at, one.direction, one.radius / one.volley.shot.drawn_radius, frame, one.row)
+			_draw_ring(sheet, one, at + (one.direction * ahead if one.opening == 0.0 else Vector2.ZERO), maxf(one.swell + one.opening * ahead * one.road.stretch(), 0.05) if one.opening != 0.0 else one.radius)
+			continue
+		at += one.direction * ahead
+		var frame: float = floorf(_anim_time * sheet.fps) + i * 3.0
+		if sheet.flat:
+			_draw_flat(sheet, at, one.direction, one.radius / one.volley.shot.drawn_radius, frame, one.row)
 		else:
-			_draw_upright(sheet, one.at, one.direction, one.radius / one.volley.shot.drawn_radius, frame, one.row)
+			_draw_upright(sheet, Vector3(at.x, one.floor_y + one.climb * ahead + config.flight_height, at.y), Vector3(one.direction.x, one.climb, one.direction.y), one.radius / one.volley.shot.drawn_radius, frame, one.row)
+	_nails.draw()
+	_beams.draw()
 	for view: View in _views.values():
 		view.multimesh.visible_instance_count = view.count
 		if view.count > 0:
@@ -378,10 +524,9 @@ func _draw_all() -> void:
 
 # Un'onda o un anello: ogni fotogramma del foglio è l'anello un po' più largo, così il filo resta
 # spesso uguale. Oltre l'ultimo si ingrandisce.
-func _draw_ring(sheet: VfxSheet, one: Shot) -> void:
-	var wide: float = one.swell if one.swell > 0.0 else one.radius
+func _draw_ring(sheet: VfxSheet, one: Shot, at: Vector2, wide: float) -> void:
 	var frame: int = clampi(roundi(wide / sheet.radius) - 1, 0, sheet.frame_count - 1)
-	_draw_flat(sheet, one.at, Vector2.RIGHT, wide / (sheet.radius * (frame + 1)), frame, one.row)
+	_draw_flat(sheet, at, Vector2.RIGHT, wide / (sheet.radius * (frame + 1)), frame, one.row)
 
 
 # Steso a terra e girato verso dove va.
@@ -391,15 +536,38 @@ func _draw_flat(sheet: VfxSheet, at: Vector2, direction: Vector2, grow: float, f
 
 
 # In piedi davanti alla camera, a mezz'aria, girato verso dove vola: sale e scende col pendio.
-func _draw_upright(sheet: VfxSheet, at: Vector2, direction: Vector2, grow: float, frame: float, row: int) -> void:
-	var ground: Vector3 = Vector3(direction.x, 0.0, direction.y)
-	var floor_y: float = 0.0
-	if terrain != null:
-		floor_y = terrain.height_at(at)
-		ground.y = (terrain.height_at(at + direction * 0.5) - floor_y) * 2.0
-	var seen: Vector2 = Vector2(ground.dot(_right), ground.dot(_up))
+func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, frame: float, row: int) -> void:
+	var seen: Vector2 = Vector2(toward.dot(_right), toward.dot(_up))
 	seen = seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT
-	_write(sheet, Vector3(at.x, config.flight_height + floor_y, at.y), _right * seen.x + _up * seen.y, _right * -seen.y + _up * seen.x, _right.cross(_up), grow, frame, row)
+	_write(sheet, at, _right * seen.x + _up * seen.y, _right * -seen.y + _up * seen.x, _right.cross(_up), grow, frame, row)
+
+
+## Un disegno dritto in piedi coi piedi in at, nato age secondi fa: prima spunta, poi si ripete.
+func draw_standing(sheet: VfxSheet, at: Vector2, age: float, row: int) -> void:
+	var frame: float = floorf(age * sheet.fps)
+	if frame >= sheet.intro_frames:
+		frame = sheet.intro_frames + fposmod(frame - sheet.intro_frames, sheet.loop_frames)
+	var foot: Vector3 = TerrainData.ground(terrain, at, GroundShapes.HEIGHT)
+	_write(sheet, foot, _right, _up, _right.cross(_up), 1.0, frame, row)
+
+
+## Un nastro a mezz'aria lungo line, largo width: un pezzo del foglio per ogni tratto.
+func draw_ribbon(sheet: VfxSheet, line: PackedVector2Array, width: float, row: int) -> void:
+	var view: View = _views[sheet]
+	var toward: Vector3 = _right.cross(_up)
+	var tall: float = sheet.frame_size.y / sheet.pixels_per_unit * width / RIBBON_DRAWN
+	var frame: float = fposmod(floorf(_anim_time * sheet.fps), sheet.frame_count)
+	var before: Vector3 = TerrainData.ground(terrain, line[0], config.flight_height)
+	for k: int in range(1, line.size()):
+		var next: Vector3 = TerrainData.ground(terrain, line[k], config.flight_height)
+		var along: Vector3 = next - before
+		var b: int = view.count * STRIDE
+		if b >= view.buffer.size():
+			return
+		if along.length_squared() > 0.000001:
+			view.count += 1
+			_put(view.buffer, b, along, toward.cross(along).normalized() * tall, toward, (before + next) * 0.5, frame, row)
+		before = next
 
 
 func _write(sheet: VfxSheet, at: Vector3, x_axis: Vector3, y_axis: Vector3, z_axis: Vector3, grow: float, frame: float, row: int) -> void:
@@ -412,19 +580,23 @@ func _write(sheet: VfxSheet, at: Vector3, x_axis: Vector3, y_axis: Vector3, z_ax
 	var wide: float = sheet.frame_size.x * unit
 	var tall: float = sheet.frame_size.y * unit
 	var center: Vector3 = at + x_axis * (sheet.frame_size.x * 0.5 - sheet.origin.x) * unit + y_axis * (sheet.origin.y - sheet.frame_size.y * 0.5) * unit
-	view.buffer[b] = x_axis.x * wide
-	view.buffer[b + 1] = y_axis.x * tall
-	view.buffer[b + 2] = z_axis.x
-	view.buffer[b + 3] = center.x
-	view.buffer[b + 4] = x_axis.y * wide
-	view.buffer[b + 5] = y_axis.y * tall
-	view.buffer[b + 6] = z_axis.y
-	view.buffer[b + 7] = center.y
-	view.buffer[b + 8] = x_axis.z * wide
-	view.buffer[b + 9] = y_axis.z * tall
-	view.buffer[b + 10] = z_axis.z
-	view.buffer[b + 11] = center.z
-	view.buffer[b + 12] = fposmod(frame, sheet.frame_count)
-	view.buffer[b + 13] = float(row)
-	view.buffer[b + 14] = 1.0
-	view.buffer[b + 15] = 0.0
+	_put(view.buffer, b, x_axis * wide, y_axis * tall, z_axis, center, fposmod(frame, sheet.frame_count), row)
+
+
+func _put(buffer: PackedFloat32Array, b: int, x: Vector3, y: Vector3, z: Vector3, at: Vector3, frame: float, row: int) -> void:
+	buffer[b] = x.x
+	buffer[b + 1] = y.x
+	buffer[b + 2] = z.x
+	buffer[b + 3] = at.x
+	buffer[b + 4] = x.y
+	buffer[b + 5] = y.y
+	buffer[b + 6] = z.y
+	buffer[b + 7] = at.y
+	buffer[b + 8] = x.z
+	buffer[b + 9] = y.z
+	buffer[b + 10] = z.z
+	buffer[b + 11] = at.z
+	buffer[b + 12] = frame
+	buffer[b + 13] = float(row)
+	buffer[b + 14] = 1.0
+	buffer[b + 15] = 0.0

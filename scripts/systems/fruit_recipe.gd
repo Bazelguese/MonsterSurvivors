@@ -28,6 +28,8 @@ var interval: float = 1.0
 var long: float = 1.0
 ## Le strade, nell'ordine in cui i frutti sono stati mangiati.
 var roads: Array[ShotRoad.Step] = []
+## Ne ha mangiata una due volte (il raggio non la rifà: si allarga).
+var ripe_road: bool = false
 var pips: int = 0
 ## Gli stati che lascia: [elemento, forza].
 var states: Array[Array] = []
@@ -51,6 +53,7 @@ static func make(eaten: Array[Eaten], p_shot: BaseShotData) -> FruitRecipe:
 		recipe.nail_share = maxf(recipe.nail_share, numbers.nail_share)
 		if one.fruit.road != FruitData.Road.NONE:
 			recipe.roads.append(ShotRoad.Step.new(one.fruit.road, numbers.rounds))
+			recipe.ripe_road = recipe.ripe_road or one.ripe
 		if one.fruit.state != null:
 			recipe._leave(one.fruit.state, numbers.state_power)
 		if one.fruit.beam:
@@ -72,6 +75,12 @@ func _leave(element: TypeData, power: float) -> void:
 ## Se si stacca dal mostro e vola, invece di colpire sul posto.
 func in_flight() -> bool:
 	return shot.flies or not roads.is_empty()
+
+
+## Quanto sta di lato il colpo k di count, in passi: il primo, quello vero, è il più al centro.
+static func lane(k: int, count: int) -> float:
+	var side: float = -1.0 if k % 2 == 0 else 1.0
+	return side * (k / 2 + 0.5) if count % 2 == 0 else side * -((k + 1) / 2)
 
 
 ## La ricetta di un acino: tutto quello che ha il colpo, a metà misura, ma non si divide più.

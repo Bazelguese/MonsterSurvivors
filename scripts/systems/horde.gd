@@ -125,7 +125,7 @@ signal downed_struck(source: int, technique: TechniqueData)
 ## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## Un colpo dei frutti (attack.trace) ha toccato qualcuno: dove stavano.
-signal shot_struck(attack: AttackInfo, places: PackedVector2Array)
+signal fruit_struck(attack: AttackInfo, places: PackedVector2Array)
 ## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
 ## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
 ## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
@@ -1482,8 +1482,12 @@ func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo
 	var middle_row: int = middle / cols
 	var found: PackedInt32Array = PackedInt32Array()
 	var nearest_sq: float = INF
+	# Le caselle tutte dentro il buco di un'onda larga non si guardano.
+	var empty: int = floori((hollow - _largest_radius) / (config.grid_cell_size * sqrt(2.0))) - 1
 	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, _grid.rows - 1) + 1):
 		for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
+			if absi(row - middle_row) <= empty and absi(col - middle_col) <= empty:
+				continue
 			var j: int = head[row * cols + col]
 			while j != -1:
 				if j < _count and _hp[j] > 0.0:
@@ -1509,7 +1513,7 @@ func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo
 	if attack.counts_struck and not trace.counted:
 		trace.counted = true
 		enemies_struck.emit(1, attack.source, attack.technique)
-	shot_struck.emit(attack, places)
+	fruit_struck.emit(attack, places)
 
 
 # Il colpo che vola attack, arrivato in center, si abbatte sul nemico best.
@@ -3174,7 +3178,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
 	_echo_reactions(reacting, shape, a, b, size, attack)
 	if not touched.is_empty():
-		shot_struck.emit(attack, touched)
+		fruit_struck.emit(attack, touched)
 
 
 # Il primo élite sulla linea (-1 = nessuno).
