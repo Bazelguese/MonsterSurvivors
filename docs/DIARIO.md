@@ -6881,4 +6881,4 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La camera gli sta addosso mentre si gonfia e si allarga insieme all'onda. Bolla, scudi e onde dei mostri la fermano o la spostano a vista. Danni e tempi del duello non cambiano.
 - Trovato e corretto: nel morso dell'attacco speciale la testa continuava a voltarsi e mancava il domatore di mezzo metro (difetto già sul ramo principale); sotto la voce non parte più il disegno piatto del colpo.
 - Prova: `test_duel_boss_attacks -- --boss=padrone --only=hand|times|camera`, anche con `--boss-torn`.
-- Aperto: il giudizio di Davide. Dopo: un attacco speciale tutto suo, da progettare insieme.
+- Giudizio di Davide, 2026-12-28, visto il video: "Latrato ok, unisci". Dopo: un attacco speciale tutto suo, da progettare insieme.
