@@ -1963,7 +1963,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Heatseeker
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Lo scarabeo sente chi brucia di più e gli piomba addosso con la corazza, dovunque sia. Poi beve il fuoco dei nemici attorno e si scalda. Si usa anche in difesa.
 
@@ -2070,7 +2070,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Fire Lily
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il fiore di fuoco sulla schiena sboccia: un’ondata esce tutto attorno e accende chi tocca. Più la corazza è calda, più è grande. Poi si raffredda.
 
@@ -2171,7 +2171,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Coil Shot
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il barracuda spende un anello e spara una scarica dritta che trapassa tutta la fila. Chi viene preso resta carico. Si usa anche in difesa.
 
@@ -2280,7 +2280,7 @@ Finché ha anelli accesi il barracuda resta fermo: si sposta solo quando li ha f
 
 ## Tide Cannon
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Il barracuda spende tutti gli anelli e spara una palla d’acqua attraverso il campo. Trapassa tutto, e in fondo scoppia. Più anelli, più è enorme.
 
@@ -2381,7 +2381,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Gatekeeper
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La sfinge fissa chi si avvicina: per un po’ ogni nemico che arriva troppo vicino al domatore diventa di pietra e si ferma. Nessun danno. Si usa anche in difesa.
 
@@ -2486,7 +2486,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ## Khamsin
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 Un vento di sabbia si alza attorno al domatore e gira con lui. Spinge via i nemici e li confonde. Spende tutti i sigilli: più ne hai, più è grande. Nessun danno.
 

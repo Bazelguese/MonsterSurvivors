@@ -467,7 +467,40 @@ Regole che valgono per tutti:
 - **Nel duello** i presagi sono tacche, fino a 5: una per ogni attacco base e per ogni Evil Eye, tre con Harbinger. Doomlight le spende tutte se un compagno ha distratto il boss; se no accende uno strato solo e le tacche restano. Senza tacche non si può usare. Harbinger si usa anche in difesa: −45% e una tacca.
 - **Passive:** Presagio contagioso (chi cade lo passa al più vicino che non ce l'ha), Lesto (le sue mosse che non feriscono occupano un posto in meno), Passaparola (nascosta: una reazione passa il presagio attorno).
 - **Evoluzione:** 100 presagi messi, o livello 6; poi il primo élite che compare dal livello 10, o livello 12. Da bozzolo (stadio 2) non si può cavalcare.
-- **Misurato nel duello** (2026-12-28): con un compagno robusto vince quanto gli altri (98-100% scegliendo bene, con 2, 3 e 4 mostri). Con due compagni fragili (furetto e lemure) il 45%, dove il colibrì fa 78% e il tasso 98%: è un mostro che ha bisogno di qualcuno che regga. Numeri segnaposto.
+- **Misurato nel duello** (2026-12-28): con un compagno robusto vince quanto gli altri (98-100% scegliendo bene, con 2, 3 e 4 mostri). Con due compagni fragili (furetto e lemure) il 45%, dove il colibrì fa 78% e il tasso 98%: è un mostro che ha bisogno di qualcuno che regga. Numeri segnaposto. Giudizio di Davide, 2026-12-28: "Si sente, vai avanti".
+
+**Le riserve.** Scarabeo, barracuda e sfinge hanno una riserva loro (calore, anelli, sigilli) che si riempie giocando in un certo modo e che le loro firme spendono. Nel duello sono le tacche della linea.
+
+**Lo scarabeo (Bracolo, Fornacio, Gigliofuso; Fuoco e Metallo; nel gioco dal 2026-12-28).** Corre dove brucia, si scalda, e poi sboccia.
+
+- **Vampa**, l'attacco base: una vampata corta tutto attorno, sempre più larga col calore (il doppio a 10).
+- **Calore**, da 0 a 10: sale di uno al secondo accanto a chi brucia, chiunque l'abbia acceso; lontano scende piano. Nel duello fino a 5 tacche: una per ogni giro in cui il boss brucia; ogni tacca rende più forte il suo attacco base.
+- **Heatseeker** (firma, dallo stadio 1, Metallo): piomba su chi brucia di più entro 20, dovunque si miri, beve il fuoco di chi prende e si scalda di uno per ogni fuoco spento, poi resta lì qualche secondo. Se nessuno brucia non parte e non spende niente. Nel duello rompe l'armatura e, preparata, beve la bruciatura del boss (una tacca a strato, fino a 3); in difesa si prende il colpo (−45%).
+- **Fire Lily** (firma, stadio 3, Fuoco): un fiore di fuoco attorno a lui. Spende tutto il calore: a pieno fa il triplo del danno ed è larga il doppio, e chi è preso comincia già a bruciare forte.
+- **Passive:** Corazza rovente (da caldo scotta chi lo tocca), Ci penso io (si prende i colpi degli élite a cui resiste), Goloso (nascosta: toglie uno stato a chi colpisce e la mossa torna pronta).
+- **Evoluzione:** calore pieno 5 volte, o livello 6; poi 150 nemici caduti mentre bruciano vicino a lui, o livello 12.
+
+**Il barracuda (Bobinotto, Silurago, Rotaiodonte; Acqua e Fulmine; nel gioco dal 2026-12-28).** Sta fermo, carica gli anelli e spara dritto.
+
+- **Dardo d'acqua**, l'attacco base: uno schizzo veloce sul più vicino, da lontano, che lascia il segno d'Acqua.
+- **Anelli**, 2, 4 e 5 secondo lo stadio: se ne accende uno ogni 4 secondi stando fermo; finiti, si sposta dove ne prende di più in fila. Nel duello una tacca a giro, due se resta fermo.
+- **Coil Shot** (firma, dallo stadio 1, Fulmine): spende un anello, trapassa tutta la fila e la lascia carica. In difesa −25% e un po' di danno.
+- **Tide Cannon** (firma, stadio 3, Acqua): spende tutti gli anelli in una cannonata che si allarga e scoppia in fondo; ognuno aggiunge danno.
+- **Passive:** Ultimo colpo (speso l'ultimo anello scatta altrove e parte un Coil Shot gratis), Risparmiatore (una raffica corta dà un posto in più alla prossima; nel duello un'azione avanzata si usa al giro dopo), Idea fissa (nascosta: una mossa sola, che non va mai in ricarica).
+- **Evoluzione:** 150 nemici presi con Coil Shot, o livello 6; poi tutti gli anelli accesi 10 volte, o livello 12.
+
+**La sfinge (Scolpino, Arenigma, Erosfinge; Terra e Aria; nel gioco dal 2026-12-28).** Sta vicino al domatore e gli chiede una cosa: se la squadra la fa, lo difende meglio.
+
+- **Scheggia d'arenaria**, l'attacco base: sul nemico più vicino **al domatore**, non a lei.
+- **L'enigma:** una richiesta ogni 25 secondi, con 15 secondi per farla (fermi nel Focus); nel duello una a ogni giro. Chiede solo cose che la squadra sa fare, mai la stessa due volte di fila. Fatto, dà un **sigillo**, al massimo 3; non fatto, non si perde niente.
+- **Gatekeeper** (firma, dallo stadio 1, Terra): per 4 secondi chi entra nel cerchio attorno al domatore diventa di pietra per 2. I sigilli la fanno durare fino a due volte e mezza. Nel duello il domatore prende metà danno per un turno, più uno per sigillo; in difesa −40%, −80% spendendo un sigillo.
+- **Khamsin** (firma, stadio 3, Aria): un vento di sabbia attorno al domatore, che lo segue, spinge via e confonde. Coi tre sigilli è largo il 60% in più e dura il doppio. Nel duello confonde il boss e lo avvicina alla caduta.
+- **Passive:** Domanda doppia (due richieste insieme, una facile e una difficile da due sigilli), Braccio destro (risponde a chi colpisce il domatore), Curioso (nascosta: due reazioni diverse in una raffica danno un posto in più alla prossima).
+- **Evoluzione:** 5 enigmi risolti, o livello 6; poi altri 10, o livello 12.
+
+**Misurato nel duello** (2026-12-28, 3 mostri, livello 12, scegliendo bene): scarabeo con furetto e falena 85%, barracuda con tartaruga e talpa 100%, sfinge con medusa e lemure 98%, i tre insieme 98%. Numeri segnaposto.
+
+**Chi ha le ali arriva alle sporgenze della brughiera** anche se di solito cammina (la sfinge dallo stadio 2).
 
 ### Il roster di prima (tolto dal gioco il 2026-12-03)
 

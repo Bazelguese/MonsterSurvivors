@@ -6599,4 +6599,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Le prove** con l'elenco degli otto mostri scritto a mano ora leggono il roster (`RosterLines`), così ogni linea nuova viene provata da sola.
 - **Rosse da prima, corrette**: `test_monster_data` non sapeva dei gesti delle otto mosse miste (i gesti di Fuoco, Aria e Metallo ora li comprendono).
 - **Ballano da un lancio all'altro**: "entrati, attaccano" di `test_zones_checks --only=war` (fra 60 e 80, il limite è 60) e Assalto in `test_common_moves`; rilanciate passano.
-- **Aperto**: il giudizio di Davide. Poi scarabeo, barracuda e sfinge insieme.
+- Giudizio di Davide, lo stesso giorno: "Si sente, vai avanti". Poi scarabeo, barracuda e sfinge insieme.
+
+## 2026-12-28 — Scarabeo, barracuda e sfinge: finito il primo gruppo
+
+- **Fatto**: Bracolo, Bobinotto e Scolpino coi loro stadi sono nel gioco dappertutto: squadra, folla, élite, patto, duello, difesa, brughiera, impronte, domande sul lago. Sei firme nuove (Heatseeker, Fire Lily, Coil Shot, Tide Cannon, Gatekeeper, Khamsin: ora le mosse sono 124) e nove passive.
+- **Novità di gioco**: le riserve (calore, anelli, sigilli), che si riempiono giocando in un certo modo e che le firme spendono; gli enigmi della sfinge, nell'orda a tempo e nel duello uno a giro.
+- **Scelto da Claude, da dire a Davide**: i livelli che nelle schede mancavano (Ironclad 9, Static Pulse 11, Ground Pound 9, Second Wind dopo 6 enigmi, Upheaval dopo 60 nemici a terra); il barracuda impara una mossa per livello (Ball Lightning 2, Live Wire 7, Jump Start 10); Khamsin coi tre sigilli è larga il 60% in più e non il doppio, perché copriva tutto lo schermo.
+- **Corretto per strada**: una mossa in coda che non poteva più partire lasciava il mostro bloccato; il Raduno mescolava due linee dello stesso elemento; il posto in sella leggeva una tabella sbagliata; chi ha le ali ma cammina ora arriva alle sporgenze; la prova di Assalto che ballava dipendeva da una passiva.
+- **Corse nuove o ritoccate**: Bracolo, Fornacio, Bobinotto e Scolpino, perché tengano il passo del domatore.
+- **Misurato** nel duello: 85% con lo scarabeo e due compagni fragili, 98-100% gli altri (tabella in `DESIGN.md`).
+- **Rosse da prima, sistemate**: i quattro controlli del rallentatore di `test_duel_moments` leggevano i numeri di prima della camera sempre in movimento.
+- **Aperto**: il giudizio di Davide. Poi il secondo gruppo (coniglio, leone, lombrico, squalo), con prima la sua pagina nella wiki.

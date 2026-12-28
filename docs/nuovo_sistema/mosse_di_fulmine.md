@@ -64,7 +64,7 @@ Allo stadio 3 ha una palla di fulmini in cima alla coda: basta staccarla.
 
 #### Barracuda
 
-Sì, dall’inizio come nella scheda
+Sì, livello 2 nella scheda era dall’inizio
 
 La spara via dagli anelli, senza muoversi.
 
@@ -213,7 +213,7 @@ Il pelo gli si rizza da solo.
 
 #### Barracuda
 
-Sì, livello da decidere la scheda dice no
+Sì, livello 11 la scheda dice no
 
 Gli anelli elettrici li ha già attorno al corpo. La scheda lo escludeva solo perché sta sul bordo, ma è proprio lì che arriva l’orda.
 

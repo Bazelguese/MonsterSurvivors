@@ -221,14 +221,14 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Tartaruga | Bear Trap (stadio 1), Clamp Down (stadio 1) |
 | Tasso | Third Eye (stadio 1), Ravage (stadio 2) |
 | Falena | Doomlight (stadio 1), Harbinger (stadio 3) |
+| Scarabeo | Heatseeker (stadio 1), Fire Lily (stadio 3) |
+| Barracuda | Coil Shot (stadio 1), Tide Cannon (stadio 3) |
+| Sfinge | Gatekeeper (stadio 1), Khamsin (stadio 3) |
 
 #### Scritte, ma non ancora nel gioco
 
 | Mostro | Le sue firme |
 | --- | --- |
-| Scarabeo | Heatseeker (stadio 1), Fire Lily (stadio 3) |
-| Barracuda | Coil Shot (stadio 1), Tide Cannon (stadio 3) |
-| Sfinge | Gatekeeper (stadio 1), Khamsin (stadio 3) |
 | Coniglio | Peekaboo (stadio 1), Last Laugh (stadio 3) |
 | Leone | Make a Wish (stadio 2), Lion’s Tooth (stadio 3) |
 | Lombrico | Buried Bolt (stadio 1), Glass Quake (stadio 3) |

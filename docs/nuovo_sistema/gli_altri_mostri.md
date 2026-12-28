@@ -4,9 +4,9 @@
 
 ## Il piano in una pagina
 
-È una proposta, da decidere insieme. Non è nel gioco
+I primi quattro mostri sono nel gioco, gli altri 24 aspettano
 
-28 mostri da far entrare nel gioco, quattro alla volta. La falena c’è dal 28 dicembre.
+28 mostri da far entrare nel gioco, quattro alla volta. I primi quattro ci sono dal 28 dicembre.
 
 Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali mosse imparano. Qui c’è quello che mancava per costruirli, e in che ordine conviene farlo.
 
@@ -17,10 +17,10 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 | Disegni | Ci sono tutti e 84 |
 | Ossa, cioè come si muovono | Ci sono per 16 mostri su 28, i primi quattro gruppi |
 | Valori, indole, mosse che imparano | Scritti per tutti |
-| Le due firme a testa | Scritte tutte e 56, costruite le due della falena. Ognuna vuole un disegno per l’orda e uno per il duello |
-| La Meccanica | Ha un’idea per tutti e 28. Fatta quella della falena. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
+| Le due firme a testa | Scritte tutte e 56, costruite le otto del primo gruppo. Ognuna vuole un disegno per l’orda e uno per il duello |
+| La Meccanica | Ha un’idea per tutti e 28. Fatte quelle dei primi quattro. Alle altre mancano i numeri e, per molte, cosa fa nel duello |
 | Attacco base | Scritto per 16. Per gli ultimi 12 va ancora deciso |
-| Le tre passive | Mancano a tutti. Per i primi quattro le trovi in il primo gruppo |
+| Le tre passive | Fatte per i primi quattro: le trovi in il primo gruppo. Mancano a tutti gli altri |
 
 ### In che ordine
 
@@ -38,8 +38,8 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 ### Come si lavora
 
-- La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. È fatta: è nel gioco. Ora la giochi, e mi dici se va.
-- Gli altri tre del gruppo, insieme.
+- La falena da sola. È la prima con due elementi, quindi con lei sistemiamo tutto quello che oggi è fatto per otto mostri a un elemento. Fatta.
+- Gli altri tre del gruppo, insieme. Fatti: sono nel gioco. Ora li giochi, e mi dici se vanno.
 - Un gruppo alla volta. Prima di ognuno trovi qui una pagina come questa: la leggi, correggi, e poi costruisco.
 
 ### Le regole che valgono per tutti
@@ -57,11 +57,11 @@ Le loro schede le abbiamo già scritte insieme: valori, indole, firme, e quali m
 
 ## Il primo gruppo
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco dal 28 dicembre, nell’orda e nel duello
 
 Falena, scarabeo, barracuda e sfinge: cosa fanno, con che numeri, e le loro tre passive.
 
-È il primo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Falena, Scarabeo, Barracuda, Sfinge. Qui c’è solo quello che mancava. I numeri sono un punto di partenza, si aggiustano giocando.
+È il primo dei sette gruppi del piano. Quello che era già deciso è nelle schede: Falena, Scarabeo, Barracuda, Sfinge. Qui c’è solo quello che mancava. Sono tutti e quattro nel gioco dal 28 dicembre. I numeri sono un punto di partenza, si aggiustano giocando.
 
 ### In breve
 
@@ -318,6 +318,9 @@ Con Medusa e Lemure: con i suoi due fanno quattro elementi, quindi tante reazion
 
 | | |
 | --- | --- |
+| Khamsin coi tre sigilli | È larga il 60% in più, non il doppio. Al doppio copriva tutto lo schermo |
+| I livelli che mancavano | Ironclad allo scarabeo al livello 9. Static Pulse al barracuda al livello 11. Ground Pound alla sfinge al livello 9. Second Wind dopo 6 enigmi risolti, Upheaval dopo 60 nemici mandati a terra |
+| Livelli spostati al barracuda | Una mossa per livello: Ball Lightning al 2, Live Wire al 7, Jump Start al 10 |
 | La falena da bozzolo | Non si cavalca, perché sta piantata sul bordo |
 | Gli anelli del barracuda | Erano 2, 5 e 7. Ora 2, 4 e 5: così nell’orda e nel duello il massimo è lo stesso numero |
 | Bobine calde, la sua passiva | Non serviva più, da quando non si sposta finché ha anelli. Al suo posto c’è Ultimo colpo |
