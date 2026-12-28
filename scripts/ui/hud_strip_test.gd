@@ -235,9 +235,9 @@ func _check_bars() -> void:
 		strip.set_cards(cards)
 		var squad: Rect2 = strip.frame()
 		rest = maxf(rest, squad.size.y) if many > 0 else rest
-		_check(squad.end.x <= _hud.all_out_badge().frame().position.x and squad.end.y <= screen.end.y - Hud.XP_BACK, "%d mostri non toccano All-Out ed esperienza (%s, %s)" % [many, squad.end, _hud.all_out_badge().frame().position])
+		_check(squad.end.x <= screen.end.x and squad.end.y <= screen.end.y - Hud.XP_BACK and not squad.intersects(_hud.all_out_bar().frame()), "%d mostri stanno nello schermo, sopra l'esperienza (%s)" % [many, squad.end])
 	_hud.on_all_out_charge_changed(45.0, 100.0, 1.0)
-	_check(rest < 140.0, "a riposo la squadra è bassa (%d)" % roundi(rest))
+	_check(rest < 180.0, "a riposo la squadra è bassa (%d)" % roundi(rest))
 	_hud.set("_strip_dirty", true)
 	await get_tree().process_frame
 	_check(not (medal.shown()["rect"] as Rect2).intersects(strip.frame()), "il domatore sta in alto, la squadra in basso")
@@ -268,8 +268,8 @@ func _check_details() -> void:
 	_check(sheet.end.y <= get_viewport().get_visible_rect().end.y - Hud.XP_BACK, "la scheda (alta %d) non copre l'esperienza" % roundi(sheet.size.y))
 	var stats: Label = _hud._values_labels[TALPA]
 	_check(stats.get_line_count() == 5 and stats.text.contains("Potenza 155 · Affinità 145"), "le dieci statistiche stanno in cinque righe (%d)" % stats.get_line_count())
-	_check(sheet.position.y > (_hud.tamer_medal().shown()["rect"] as Rect2).end.y and 4.0 * Hud.PANEL_WIDTH + 3.0 * 14.0 + sheet.position.x <= _hud.all_out_badge().frame().position.x, "né il domatore, né, con quattro mostri, l'All-Out")
-	_check(_hud.tamer_medal().shown()["life"] == "72/100" and _hud.all_out_badge().said() == "45/100", "e intanto domatore e All-Out dicono i massimi")
+	_check(sheet.position.y > (_hud.tamer_medal().shown()["rect"] as Rect2).end.y and 4.0 * Hud.PANEL_WIDTH + 3.0 * 14.0 + sheet.position.x <= get_viewport().get_visible_rect().end.x, "né il domatore, e con quattro mostri ci sta")
+	_check(_hud.tamer_medal().shown()["life"] == "72/100" and _hud.all_out_bar().said() == "45/100", "e intanto domatore e All-Out dicono i massimi")
 	var small: PackedStringArray = PackedStringArray()
 	for label: Node in slots.find_children("*", "Label", true, false):
 		if (label as Label).get_theme_font_size(&"font_size") < Enamel.CONFIG.smallest:

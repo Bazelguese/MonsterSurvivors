@@ -17,4 +17,7 @@ event_near = 45.0
 open_seconds = 5.0
 open_more_seconds = 2.5
 live_seconds = 2.0
+tabs_most = 5
+drawer_past = 4
+remove_seconds = 0.6
 swell_seconds = 0.2

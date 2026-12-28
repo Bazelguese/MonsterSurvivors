@@ -16,7 +16,7 @@ var _tools: EnamelSheet
 var _words: Control
 var _medal: TamerMedal = TamerMedal.new()
 var _strip: HudStrip = HudStrip.new()
-var _badge: AllOutBadge = AllOutBadge.new()
+var _bar: AllOutBar = AllOutBar.new()
 var _checks: int = 0
 var _failed: int = 0
 
@@ -28,7 +28,7 @@ func _ready() -> void:
 	_tools = EnamelSheet.new()
 	_words = Control.new()
 	_words.draw.connect(_draw_words)
-	for part: Control in [_tools, _words, _strip, _medal, _badge]:
+	for part: Control in [_tools, _words, _strip, _medal, _bar]:
 		add_child(part)
 		part.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_carve_tools()
@@ -66,7 +66,7 @@ func _show_all() -> void:
 	_medal.set_life(_life, 100)
 	_medal.set_focus(45.0, 100.0)
 	_medal.set_level(3, 49.0, 60.0)
-	_badge.set_charge(float(_life), 100.0, 1.0)
+	_bar.set_charge(float(_life), 100.0, 1.0)
 	var cards: Array[HudStrip.Card] = []
 	for k: int in _squad:
 		var data: MonsterData = _data[(_from + k) % _data.size()]

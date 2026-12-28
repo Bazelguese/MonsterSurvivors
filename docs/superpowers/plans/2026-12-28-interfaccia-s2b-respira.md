@@ -12,3 +12,5 @@
 - [x] Avvisi, pericolo, tasto, cose che durano
 - [x] Radar largo 190 (nel bozzetto 132, prima 216), senza nero attorno; conto dei nemici con Tab
 - [x] Prove aggiornate e nuove, foto, misura di quanto copre, video, partita automatica
+- [x] Ritocchi di Davide dopo averlo visto: radar 232; domatore e squadra più grandi di un quarto; All-Out come barra gialla sotto il Focus (`AllOutBar` al posto di `AllOutBadge`); pronto, la barra brilla e i musi si caricano di luce (`hud_charge.gdshader`)
+- [x] Notifiche laterali (`HudNotices`): linguette, cassetto con N, tenuto premuto toglie, opzione "Avvisi"

@@ -209,7 +209,7 @@ func _set_options() -> void:
 	for k: int in 4:
 		await _key(KEY_S)
 	await _key(KEY_ENTER)
-	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira"]), "le sei opzioni", _words())
+	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira", "Avvisi"]), "le sette opzioni", _words())
 	await _frames(40)
 	await _photo("6_opzioni")
 	for n: int in 3:
@@ -237,7 +237,7 @@ func _set_options() -> void:
 	await _frames(40)
 	await _photo("7_opzioni_cambiate")
 	var tight: PackedStringArray = PackedStringArray()
-	for k: int in 6:
+	for k: int in _settings.config.settings.size():
 		await _key(KEY_S)
 		await _frames(30)
 		for each: ScarfStrip in _pause.stage().strips():

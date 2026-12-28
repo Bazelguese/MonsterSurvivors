@@ -27,13 +27,13 @@ func tell(who: StringName, text: String, delta: float, held: bool = false, rows:
 	var track: Track = _tracks[who]
 	track.told = true
 	if text != track.text:
-		var words: String = _words(text)
-		if words != track.words:
+		var said: String = words(text)
+		if said != track.words:
 			track.left = CONFIG.open_seconds + maxi(rows - 1, 0) * CONFIG.open_more_seconds
 		else:
 			track.left = maxf(track.left, CONFIG.live_seconds)
 		track.text = text
-		track.words = words
+		track.words = said
 	track.left = maxf(track.left - delta, 0.0)
 	var wanted: float = 1.0 if held or track.left > 0.0 else 0.0
 	track.open = move_toward(track.open, wanted, delta / maxf(CONFIG.swell_seconds, 0.001))
@@ -58,8 +58,8 @@ func forget() -> void:
 			_tracks[who].told = false
 
 
-# La frase senza i suoi numeri.
-static func _words(text: String) -> String:
+## La frase senza numeri né punti cardinali: se cambiano solo quelli non è una novità.
+static func words(text: String) -> String:
 	if _digits == null:
-		_digits = RegEx.create_from_string("[0-9]+")
+		_digits = RegEx.create_from_string("[0-9]+|\\b(nord|sud)(-(est|ovest))?\\b|\\b(est|ovest)\\b")
 	return _digits.sub(text, "", true)

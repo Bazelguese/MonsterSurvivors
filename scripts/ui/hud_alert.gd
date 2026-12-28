@@ -4,7 +4,7 @@ extends HudPiece
 ## Sta lì perché non copra mai il punto da cui scappare. Uno solo: l'ultimo arrivato. Se il messaggio dice
 ## quanto manca (share), la lastra si svuota.
 
-const AT: Vector2 = Vector2(24.0, 352.0)
+const AT: Vector2 = Vector2(24.0, 430.0)
 const TURN: float = -0.05
 const TITLE_SIZE: int = 66
 const LINE_SIZE: int = 32

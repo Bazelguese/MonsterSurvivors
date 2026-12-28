@@ -4,7 +4,7 @@ extends HudPiece
 ## può premere adesso (E), poi l'ultimo arrivato.
 
 ## Quanto sopra il fondo dello schermo sta il centro della gemma, senza righe sotto.
-const UP: float = 236.0
+const UP: float = 286.0
 const GEM: float = 22.0
 const KEY_SIZE: int = 36
 const LONG_KEY_SIZE: int = 26

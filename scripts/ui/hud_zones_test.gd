@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa i momenti (serve uno schermo, anche finto)
 ## Va lanciata con --fixed-fps 60. Un testo nuovo dei dati entra da solo nel gruppo "texts".
 
-const EXPECTED: Dictionary[String, int] = {"pieces": 37, "game": 30, "texts": 9}
+const EXPECTED: Dictionary[String, int] = {"pieces": 49, "game": 31, "texts": 9}
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
 const EVENTS_DIR: String = "res://data/zones_spike/"
 
@@ -71,12 +71,13 @@ func _run() -> void:
 	_prompt = _hud.piece(HudMessage.Zone.PROMPT)
 	_conditions = _hud.piece(HudMessage.Zone.CONDITION)
 	var expected: int = 1
-	if not _shots.is_empty():
-		await _photograph()
 	for group: String in EXPECTED:
 		if _only.is_empty() or _only == group:
 			expected += EXPECTED[group]
 			await call("_group_" + group)
+	# Per ultime: lasciano in campo un élite vero.
+	if not _shots.is_empty():
+		await _photograph()
 	OS.remove_logger(_errors)
 	_check(_errors.count == 0 and _errors.engine == 0, "nessun errore, di script o del motore", "%s %s" % [_errors.first, _errors.first_engine])
 	if _checks != expected:
@@ -122,7 +123,9 @@ func _group_pieces() -> void:
 	_tell(HudMessage.Zone.NOTICE, &"danger", null)
 	_check(_hud.alert().shown() == null, "passato, se ne va")
 	await _frames(250)
-	_check(_titles() == PackedStringArray(["Secondo", "Primo"]), "finito tutto restano i conti alla rovescia", _titles())
+	_check(_titles().is_empty() or _titles() == PackedStringArray(["Secondo", "Primo"]), "finito l'annuncio restano i conti alla rovescia", _titles())
+	await _frames(120)
+	_check(_titles().is_empty() and _notices.tabs() == PackedStringArray(["Secondo", "Primo"]), "poi si richiudono in due linguette", _notices.tabs())
 	_tell(HudMessage.Zone.NOTICE, &"one", null)
 	_tell(HudMessage.Zone.NOTICE, &"two", null)
 	# Risposta a un tasto.
@@ -157,6 +160,7 @@ func _group_pieces() -> void:
 	var clear: Vector2 = Vector2(board.position.x - 140.0, board.get_center().y)
 	_check(HudPiece.below([board], clear, 200.0, 26.0, 8.0) == clear, "un nome di fianco resta dov'è")
 	_tell(HudMessage.Zone.NOTICE, &"card", null)
+	await _drawer()
 	await _breathe()
 	# I fuggiaschi arrivano quasi insieme: dopo il primo, un avviso solo.
 	for k: int in 4:
@@ -194,13 +198,60 @@ func _group_pieces() -> void:
 	_tell(HudMessage.Zone.PROMPT, &"t_ride", null)
 	# L'All-Out.
 	_hud.on_all_out_charge_changed(64.0, 100.0, 1.0)
-	_check(not _hud.all_out_badge().is_ready() and _hud.all_out_badge().said() == "" and is_equal_approx(_hud.all_out_badge().share(), 0.64), "l'All-Out è pieno quanto la sua carica", _hud.all_out_badge().said())
+	_check(not _hud.all_out_bar().is_ready() and _hud.all_out_bar().said() == "" and is_equal_approx(_hud.all_out_bar().share(), 0.64), "l'All-Out è pieno quanto la sua carica", _hud.all_out_bar().said())
 	_hud.on_all_out_charge_changed(100.0, 100.0, 1.0)
-	_check(_hud.all_out_badge().is_ready() and _hud.all_out_badge().share() == 1.0, "pieno si accende", _hud.all_out_badge().said())
+	_check(_hud.all_out_bar().is_ready() and _hud.all_out_bar().share() == 1.0 and _hud._strip.is_charged(), "pieno si accende, e i musi si caricano di luce", _hud.all_out_bar().said())
 	_hud.on_all_out_charge_changed(0.0, 100.0, 2.0)
-	_check(_hud.all_out_badge().said() == "prossima mossa x2", "dopo dice quanto vale la prossima mossa", _hud.all_out_badge().said())
+	_check(_hud.all_out_bar().said() == "prossima mossa x2", "dopo dice quanto vale la prossima mossa", _hud.all_out_bar().said())
 	_hud.on_all_out_charge_changed(0.0, 100.0, 1.0)
 	_check(_hud.tamer_medal().shown()["note"] == "", "giocando niente nome della classe")
+
+
+# Le notifiche: N apre e chiude il cassetto, tenuto premuto toglie quella in cima.
+func _drawer() -> void:
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	for n: int in 6:
+		_tell(HudMessage.Zone.NOTICE, &"", HudMessage.say("Passato %d" % n, "di prova"))
+	for n: int in 6:
+		_notices.run(60.0)
+	await _frames(2)
+	_check(_titles().is_empty() and _notices.tabs().is_empty() and not _notices.frame().has_area(), "letti tutti, sul bordo non resta niente", _notices.tabs())
+	for n: int in 3:
+		_tell(HudMessage.Zone.NOTICE, StringName("d%d" % n), _counted("Conto %d" % n, 90.0))
+	_check(_titles().size() == HudNotices.MOST and _notices.tabs() == PackedStringArray(["Conto 0"]), "tre nuovi insieme: due aperti, il terzo è già una linguetta", [_titles(), _notices.tabs()])
+	await _frames(int((HudPiece.CONFIG.open_seconds + HudPiece.CONFIG.swell_seconds) * 60.0) + 5)
+	var narrow: Rect2 = _notices.frame()
+	_check(_notices.tabs().size() == 3 and narrow.size.x < 160.0, "chiusi, sono tre linguette strette", narrow)
+	await _key(KEY_N)
+	await _frames(20)
+	_check(_notices.is_drawer_open() and _titles() == PackedStringArray(["Conto 2", "Conto 1", "Conto 0", "Passato 5", "Passato 4", "Passato 3", "Passato 2"]), "N apre il cassetto: tutti, e gli ultimi quattro annunci passati", _titles())
+	_check(_notices.hint().contains("togli") and get_viewport().get_visible_rect().encloses(_notices.frame()), "col tasto spiegato, e dentro lo schermo", _notices.frame())
+	await _hold(KEY_N, true)
+	await _frames(int(HudPiece.CONFIG.remove_seconds * 60.0) + 4)
+	await _hold(KEY_N, false)
+	_tell(HudMessage.Zone.NOTICE, &"d2", _counted("Conto 2", 80.0))
+	await _frames(3)
+	_check(_notices.is_drawer_open() and _titles()[0] == "Conto 1" and not _has("Conto 2"), "tenuto premuto toglie quello in cima, che non torna", _titles())
+	await _key(KEY_N)
+	await _frames(20)
+	_check(not _notices.is_drawer_open() and _titles().is_empty() and _notices.tabs() == PackedStringArray(["Conto 1", "Conto 0"]), "N lo richiude", _notices.tabs())
+	_tell(HudMessage.Zone.NOTICE, &"d2", _counted("Un'altra cosa", 80.0))
+	_check(_titles() == PackedStringArray(["Un'altra cosa"]), "se ha altro da dire, si riapre", _titles())
+	_hud.on_notices_open_changed(false)
+	_tell(HudMessage.Zone.NOTICE, &"d3", _counted("Arriva chiuso", 80.0))
+	var moment: HudMessage = HudMessage.say("Un momento")
+	moment.share = 0.5
+	_tell(HudMessage.Zone.NOTICE, &"d4", moment)
+	_check(_titles() == PackedStringArray(["Un momento"]) and _notices.tabs().size() == 4, "con l'opzione \"linguette\" arrivano chiusi, tranne chi misura un momento", [_titles(), _notices.tabs()])
+	_hud.on_notices_open_changed(true)
+	for n: int in 5:
+		_tell(HudMessage.Zone.NOTICE, StringName("d%d" % n), null)
+	_tell(HudMessage.Zone.NOTICE, &"", null)
+	await _key(KEY_N)
+	await _frames(5)
+	_check(_notices.is_drawer_open() and _notices.hint() == HudNotices.EMPTY, "vuoto, lo dice")
+	await _frames(int(HudNotices.EMPTY_SECONDS * 60.0) + 5)
+	_check(not _notices.is_drawer_open(), "e si richiude da solo")
 
 
 # Lo schermo respira: una cosa nuova si legge tutta, poi si ritira; Tab la riapre.
@@ -219,7 +270,9 @@ func _breathe() -> void:
 	_check(_center.open_rows() == PackedStringArray(["Cosa fare qui"]) and _notices.is_open("Un conto") and _conditions.open_titles() == PackedStringArray(["Temporale di prova"]), "una cosa nuova si legge tutta", _center.open_rows())
 	await _frames(int((HudPiece.CONFIG.open_seconds + HudPiece.CONFIG.swell_seconds) * 60.0) + 5)
 	_check(_center.open_rows().is_empty() and not _notices.is_open("Un conto") and _conditions.open_titles().is_empty(), "poi si ritira", _center.open_rows())
-	_check(_center.shown() == place and _titles() == PackedStringArray(["Un conto"]) and _conditions.shown().size() == 1, "ma nome, numero, secondi e gemma restano", _titles())
+	_check(_center.shown() == place and _notices.tabs() == PackedStringArray(["Un conto"]) and _conditions.shown().size() == 1, "ma nome, numero, secondi e gemma restano", _titles())
+	# Una notizia vera arrivata adesso non conta.
+	_tell(HudMessage.Zone.NOTICE, &"", null)
 	var closed: Array[Rect2] = [_center.frame(), _notices.frame(), _conditions.frame()]
 	_check(range(3).all(func(k: int) -> bool: return closed[k].get_area() < opened[k].get_area() * 0.75), "e occupa meno schermo", [opened, closed])
 	# I suoi numeri cambiano: resta aperta finché cambiano.
@@ -300,8 +353,12 @@ func _group_game() -> void:
 	_check(_has(show.event.display_name) and _center.shown().title == place.display_name, "un evento lontano sta fra gli avvisi, il centro resta", _titles())
 	var note: HudMessage = _notice_of(show.event.display_name)
 	_check(note.seconds == show.left and note.rows().size() == 3 and note.rows()[2].begins_with("Se lo lasci"), "coi suoi secondi, e appena arriva anche premio e costo", note.rows())
-	await _frames(int(HudPiece.CONFIG.event_open_seconds * 60.0) + 5)
-	_check(_notice_of(show.event.display_name).rows().size() == 1, "dopo dieci secondi solo cosa fare", _notice_of(show.event.display_name).rows())
+	await _frames(int((HudPiece.CONFIG.open_seconds + HudPiece.CONFIG.open_more_seconds * 2.0) * 60.0) + 5)
+	_check(not _has(show.event.display_name) and _notices.tabs().has(show.event.display_name), "dopo dieci secondi ne resta la linguetta", _notices.tabs())
+	show.at = _at() + Vector2(0.0, 120.0)
+	show.side = "a sud-ovest"
+	await _frames(3)
+	_check(_notices.tabs().has(show.event.display_name), "e non si riapre se cambia solo da che parte è", _titles())
 	show.phase = ZonesEvents.Phase.RUNNING
 	show.at = _at()
 	await _frames(3)
@@ -325,7 +382,7 @@ func _group_game() -> void:
 	_check(told.contains("Se lo lasci"), "e dell'evento lì si rilegge tutto", told)
 	await _key(KEY_M)
 	await _frames(20)
-	_check(_has("Aspetta") and _hud.all_out_badge().is_visible_in_tree() and _notices._elapsed > elapsed, "chiusa, riprendono")
+	_check(_has("Aspetta") and _hud.all_out_bar().is_visible_in_tree() and _notices._elapsed > elapsed, "chiusa, riprendono")
 	_event_hud.on_event_shown(null)
 	_map.on_event_shown(null)
 	# Il Focus: la fila si ferma.
@@ -355,10 +412,10 @@ func _group_game() -> void:
 	# Mentre si sceglie, niente sotto le scritte della scelta.
 	_hud.on_choosing_changed(true)
 	await _frames(20)
-	var gone: Array[float] = [_hud.all_out_badge().modulate.a, _hud._clock.modulate.a, _hud._clock_total.modulate.a]
+	var gone: Array[float] = [_hud.all_out_bar().modulate.a, _hud._clock.modulate.a, _hud._clock_total.modulate.a]
 	_hud.on_choosing_changed(false)
 	await _frames(20)
-	_check(gone.max() == 0.0 and _hud.all_out_badge().modulate.a == 1.0 and _hud._clock.modulate.a == 1.0, "mentre si sceglie se ne vanno anche All-Out e orologio", gone)
+	_check(gone.max() == 0.0 and _hud.all_out_bar().modulate.a == 1.0 and _hud._clock.modulate.a == 1.0, "mentre si sceglie se ne vanno anche All-Out e orologio", gone)
 	# Un élite vicino.
 	var foe: FoeHeadline = $Main/FoeHeadline
 	var kind: EnemyData = place.guardian
@@ -408,7 +465,6 @@ func _group_texts() -> void:
 		_event_hud._show = show
 		for phase: ZonesEvents.Phase in [ZonesEvents.Phase.CALLING, ZonesEvents.Phase.RUNNING]:
 			show.phase = phase
-			_event_hud._open_left = 1.0
 			_measure(HudNotices.sizes(_event_hud._notice_message()), show.event.display_name, small)
 			_measure(_center.sizes(_event_hud._center_message()), show.event.display_name + " (centro)", small)
 	_event_hud._show = null
@@ -462,20 +518,20 @@ func _group_texts() -> void:
 	for cards: int in [3, 4]:
 		_fill(cards)
 		await _frames(20)
-		frames = [_center.plate_frame(), _center.rows_frame(), _hud.alert().frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_badge().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud.clock_frame(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
+		frames = [_center.plate_frame(), _center.rows_frame(), _hud.alert().frame(), _notices.frame(), _prompt.frame(), _conditions.frame(), _hud.all_out_bar().frame(), _hud.tamer_medal().shown()["rect"], _radar(), _hud._strip.frame(), _hud.clock_frame(), ($Main/ReserveStrip as ReserveStrip).shown()["rect"]]
 		var names: PackedStringArray = ["centro", "righe", "pericolo", "avvisi", "tasto", "condizioni", "All-Out", "domatore", "radar", "squadra", "orologio", "riserva"]
 		var clash: PackedStringArray = PackedStringArray()
 		for a: int in frames.size():
 			if not get_viewport().get_visible_rect().encloses(frames[a]):
 				clash.append("%s fuori dallo schermo %s" % [names[a], frames[a]])
 			for b: int in range(a + 1, frames.size()):
-				# La riserva sta sotto il Focus, dentro la macchia del domatore: è un pezzo solo.
-				if frames[a].intersects(frames[b]) and not (names[a] == "domatore" and names[b] == "riserva") and not (names[a] == "centro" and names[b] == "righe"):
+				# Riserva e All-Out stanno sotto il Focus, nel riquadro del domatore: è un pezzo solo.
+				if frames[a].intersects(frames[b]) and not (names[a] == "domatore" and names[b] == "riserva") and not (names[a] == "All-Out" and names[b] == "domatore") and not (names[a] == "centro" and names[b] == "righe"):
 					clash.append("%s su %s: %s %s" % [names[a], names[b], frames[a], frames[b]])
 		_check(clash.is_empty(), "tutto acceso con %d mostri: niente si tocca" % cards, clash)
 	_empty()
 	await _frames(3)
-	_check(_notices.shown().is_empty() and _conditions.shown().is_empty(), "e si spegne tutto", _titles())
+	_check(_notices.shown().is_empty() and _notices.tabs().is_empty() and _conditions.shown().is_empty(), "e si spegne tutto", _titles())
 	# Senza niente al centro le cose che durano salgono: mai sull'orologio, né sul primo avviso.
 	for k: int in 4:
 		_tell(HudMessage.Zone.CONDITION, StringName("t_%d" % k), HudMessage.say("Temporale: esperienza x2"))
@@ -502,9 +558,14 @@ func _photograph() -> void:
 	_event_hud.on_event_shown(show)
 	await _frames(80)
 	await _photo("1_roccaforte_aperto")
-	_event_hud._open_left = 0.0
-	await _frames(2)
+	_notices.toggle()
+	_notices.toggle()
+	await _frames(30)
 	await _photo("2_roccaforte")
+	_notices.toggle()
+	await _frames(30)
+	await _photo("9_cassetto")
+	_notices.toggle()
 	_hud.on_all_out_charge_changed(100.0, 100.0, 1.0)
 	show.phase = ZonesEvents.Phase.RUNNING
 	show.count = 187

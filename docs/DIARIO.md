@@ -6086,6 +6086,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
 - Diavolo spinoso: tre stadi scelti da Davide (lo stadio 2 col fiore in coda dalla seconda tornata, lo stadio 3 col fiore grande sulla nuca dalla prima; colonna di saguaro tolta). Sprite importati. Aperto: il 3 è verde oliva, più spento degli altri.
 - Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
+- Linee in bozza: Davide tiene sia il chitone sia la vespa per il Metallo (più linee a un elemento vanno bene); le tre teste della planaria sono volute (l'occhio diventa il corpo principale). La linea d'Aria non è ancora arrivata su GitHub.
+- Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
+- Bozze 40-44: Davide dice che vanno bene così, non si rifanno.
 
 ## 2026-12-28 — Lo smalto: si riprende, tre proposte per pulire lo schermo
 
@@ -6099,11 +6102,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Davide: "Va bene, costruisci 'Respira' ma aumenta la minimappa". Via il nero dietro ai pezzi; a riposo restano volto con due fili, tre musi sul rombo, nome del luogo, radar (largo 190) e ora, la gemma dell'All-Out. Crescono la vita quando è poca, chi è ferito grave, l'All-Out pronto; premi, istruzioni e nomi si leggono all'arrivo e poi si ritirano. Con Tab c'è tutto.
 - Misurato nel gioco: 6% dello schermo combattendo (prima 30%), 22% nel momento più affollato (prima 56%).
 - La scheda di Tab è più bassa: le dieci statistiche stanno in cinque righe. Corrette due prove (`test_terrain_focus`, e il gruppo `aim` del canyon) che chiamavano una funzione del radar col nome di prima e si fermavano a metà.
+- Ritocco chiesto da Davide lo stesso giorno: "minimappa allargala ancora un poco e aumenta un po' le parti del player e dei mostri, l'all out mettilo come barra gialla sotto il focus del domatore e quando è pronto piuttosto dagli un animazione, fallo brillare o magari carica di luce i disegni dei mostri". Radar 232, domatore e mostri più grandi di un quarto, l'All-Out è una barra gialla sotto il Focus (`AllOutBar`); pronto, una luce la percorre e i musi si caricano di luce. Copre il 7-8% dello schermo combattendo e il 23% nel momento più affollato.
+- Notifiche laterali, chieste da Davide nello stesso giro ("un sistema di notifiche laterale per gli avvisi così da poterli chiudere, aprire, togliere"): un avviso arriva aperto e poi si richiude in una linguetta sul bordo destro, col simbolo e i secondi; N apre il cassetto, coi quattro ultimi annunci passati da rileggere, e tenuto premuto toglie quello in cima; opzione "Avvisi" (aperti o linguette). I pericoli restano fuori. Il tasto N è una scelta di Claude.
 - Aperto: il giudizio di Davide, poi S3 (il Focus). Fps sul suo PC mai misurati con lo smalto.
-
-- Linee in bozza: Davide tiene sia il chitone sia la vespa per il Metallo (più linee a un elemento vanno bene); le tre teste della planaria sono volute (l'occhio diventa il corpo principale). La linea d'Aria non è ancora arrivata su GitHub.
-- Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
-- Bozze 40-44: Davide dice che vanno bene così, non si rifanno.
 
 ## 2026-12-28 — La collezione: i mostri presi restano (Q3, "Approvo, costruisci")
 

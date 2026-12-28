@@ -34,7 +34,7 @@ const BORDER_WIDTH: float = 2.5
 const FOG_COLOR: Color = Color(0.5, 0.58, 0.62)
 ## La pietra: quanti lati ha, quanto è larga, e quanto i suoi angoli escono e rientrano.
 const SIDES: int = 10
-const STONE: float = 17.0
+const STONE: float = 19.0
 const ROUGH: float = 4.0
 const STONE_TONES: PackedColorArray = [Color(0.039, 0.031, 0.055), Color(0.11, 0.098, 0.149), Color(0.11, 0.098, 0.149), Color(0.165, 0.149, 0.22), Color(0.227, 0.204, 0.314)]
 const CONE_COLOR: Color = Color(0.227, 0.204, 0.337)
@@ -42,7 +42,7 @@ const TAMER_SHAPE: PackedVector2Array = [Vector2(0, -15), Vector2(12, 12), Vecto
 ## Il conteggio: quanto sotto il disco.
 const COUNT_DOWN: float = 27.0
 ## Una gemma a grandezza piena, la sua montatura, e quella col tasto del patto.
-const GEM: float = 15.0
+const GEM: float = 17.0
 const GEM_SETTING: float = 5.0
 const PACT_GEM: float = 18.0
 const BORDER_DASH: float = 7.0

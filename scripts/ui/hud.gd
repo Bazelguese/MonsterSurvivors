@@ -22,7 +22,7 @@ extends CanvasLayer
 ## Dal 2026-12-26 (deciso da Davide, bozzetti 1 e 2 di docs/bozze/interfaccia): ogni zona dello
 ## schermo ha un solo compito. Al centro in alto una cosa sola (HudCenter), sotto il radar gli
 ## avvisi (HudNotices), sopra la squadra un tasto (HudPrompt), sotto il domatore quello che dura
-## (HudConditions), in basso a destra l'All-Out (AllOutBadge). Chi ha qualcosa da dire manda un
+## (HudConditions), sotto il Focus la barra dell'All-Out (AllOutBar). Chi ha qualcosa da dire manda un
 ## HudMessage a on_message_told e non sceglie un posto.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
@@ -128,7 +128,7 @@ var _upgrade_boxes: Array[HBoxContainer] = []
 
 # All-Out: la targhetta (solo se nella scena c'è il sistema All-Out) e il lampo quando colpisce.
 const FLASH_SECONDS: float = 0.35
-var _all_out: AllOutBadge
+var _all_out: AllOutBar
 # Le zone dello schermo, e il foglio che le tiene: via mentre si sceglie.
 var _board: Control
 var _center: HudCenter
@@ -540,7 +540,7 @@ func play_shown() -> bool:
 
 
 # Nel Focus, della classe e dell'All-Out, solo quello che conta per scegliere la mossa;
-# giocando niente (la carica e il raddoppio stanno in AllOutBadge).
+# giocando niente (la carica e il raddoppio stanno in AllOutBar).
 func _class_line() -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	if _class_text.contains("·"):
@@ -1051,6 +1051,7 @@ func _refresh() -> void:
 		_clock_total.text = "/ %d:%02d" % [int(_run_duration) / 60, int(_run_duration) % 60]
 	_clock_total.visible = _clock.visible and _details_held  # la durata: con Tab, come gli altri massimi
 	_all_out.set_charge(_all_out_charge, _all_out_max, _all_out_next)
+	_strip.set_charged(_all_out.is_ready())
 	_refresh_xp()
 	_medal.set_note("" if _playing() else _class_line())
 	_refresh_levels()
@@ -1500,7 +1501,7 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 
 
 ## Dove finiscono il tempo e, con Tab, a sinistra, la durata della partita: accanto al radar.
-const CLOCK_RIGHT: float = 232.0
+const CLOCK_RIGHT: float = 274.0
 const CLOCK_WIDE: float = 140.0
 ## Dove cominciano le cifre dentro il riquadro dell'orologio, e quanto sono alte.
 const CLOCK_DIGITS: Vector2 = Vector2(16.0, 34.0)
@@ -1525,7 +1526,7 @@ func _build_zones() -> void:
 	_alert = HudAlert.new()
 	for piece: HudPiece in [_center, _notices, _prompt, _conditions, _alert]:
 		_board.add_child(piece)
-	_all_out = AllOutBadge.new()
+	_all_out = AllOutBar.new()
 	_play.add_child(_all_out)
 
 
@@ -1535,6 +1536,11 @@ func on_message_told(zone: HudMessage.Zone, source: StringName, message: HudMess
 		_tell_notice(source, message)
 	else:
 		piece(zone).put(source, message)
+
+
+## Da collegare al segnale notices_open_changed delle opzioni.
+func on_notices_open_changed(opens: bool) -> void:
+	_notices.opens_alone = opens
 
 
 # Un pericolo ha la sua lastra a sinistra; il resto va fra gli avvisi, col muso se parla un mostro.
@@ -1602,8 +1608,8 @@ func piece(zone: HudMessage.Zone) -> HudPiece:
 	return _conditions
 
 
-## Per le prove: la targhetta dell'All-Out.
-func all_out_badge() -> AllOutBadge:
+## Per le prove: la barra dell'All-Out.
+func all_out_bar() -> AllOutBar:
 	return _all_out
 
 

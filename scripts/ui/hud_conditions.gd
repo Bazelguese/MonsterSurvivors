@@ -5,7 +5,7 @@ extends HudPiece
 ## legge quando arriva, finché cambiano i suoi numeri e con Tab (passo S2b).
 
 ## La gemma della prima riga, dal bordo destro dello schermo.
-const RIGHT: float = 244.0
+const RIGHT: float = 286.0
 const TOP: float = 88.0
 const STEP: float = 33.0
 const GEM: float = 9.0

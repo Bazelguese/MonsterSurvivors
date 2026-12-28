@@ -4,50 +4,58 @@ extends Control
 ## sono il muso su un rombo coi raggi del suo elemento e il filo della vita. Il rombo è acceso dal basso
 ## quanto è piena la sua meccanica (ardore, fame, batteria...). Una mossa in ricarica è una gemma sul bordo
 ## del rombo, che si riempie: nessuna gemma = tutto pronto. Chi è ferito grave o a terra cresce, e compare il
-## numero. L'ordine è quello dei tasti; tasti, nomi, livelli, secondi e numeri stanno nella scheda di Tab.
+## numero. Con l'All-Out pronto i musi si caricano di luce (set_charged). L'ordine è quello dei tasti; tasti, nomi, livelli, secondi e numeri stanno nella scheda di Tab.
 ## Solo disegno: i dati glieli dà l'HUD con set_cards. Tempo reale.
 
 const TURN: float = -0.05
 ## Quanto si rimpicciolisce mentre si sceglie (carte, patto, cimeli).
-const SMALL: float = 0.7
-const LEFT: float = 14.0
-const GAP: float = 16.0
+const SMALL: float = 0.55
+const LEFT: float = 20.0
+const GAP: float = 30.0
 ## Il centro del rombo, dal fondo dello schermo, e il suo raggio: a riposo e cresciuto.
-const UP: Vector2 = Vector2(74.0, 86.0)
-const RADIUS: Vector2 = Vector2(60.0, 78.0)
-const RIM: float = 11.0
-const FACE_WIDTH: Vector2 = Vector2(80.0, 120.0)
+const UP: Vector2 = Vector2(92.0, 104.0)
+const RADIUS: Vector2 = Vector2(75.0, 94.0)
+const RIM: float = 12.0
+const FACE_WIDTH: Vector2 = Vector2(100.0, 144.0)
 ## Quanto può essere alto un muso, in parti della sua larghezza, e quanto il suo fondo sta sotto il centro.
 const FACE_TALLEST: float = 1.2
 ## Di un disegno si vede anche quello che continua attorno al muso, finché riempie il rombo; fuori esce solo
 ## in alto e davanti, di questo tanto.
 const FACE_AROUND: float = 1.6
 const FACE_OUT: float = 24.0
-const FACE_BOTTOM: Vector2 = Vector2(42.0, 46.0)
+const FACE_BOTTOM: Vector2 = Vector2(52.0, 56.0)
 ## Il filo della vita, sotto il rombo.
-const THREAD: Vector2 = Vector2(72.0, 9.0)
-const THREAD_DOWN: float = 54.0
+const THREAD: Vector2 = Vector2(90.0, 11.0)
+const THREAD_DOWN: float = 67.0
 const THREAD_RIM_END: float = 14.0
 ## La lama della vita di chi è cresciuto: dove comincia dal centro, quanto è grande, e il posto in più che vuole.
-const BAR_AT: Vector2 = Vector2(66.0, 24.0)
-const BAR: Vector2 = Vector2(132.0, 28.0)
-const BAR_TIP: float = 22.0
-const BAR_ROOM: float = 108.0
-const NUMBER_AT: Vector2 = Vector2(192.0, 20.0)
-const NUMBER_SIZE: int = 58
-const DOWN_SIZE: int = 40
-const TAG_SIZE: int = 24
+const BAR_AT: Vector2 = Vector2(80.0, 30.0)
+const BAR: Vector2 = Vector2(152.0, 32.0)
+const BAR_TIP: float = 25.0
+const BAR_ROOM: float = 124.0
+const NUMBER_AT: Vector2 = Vector2(222.0, 25.0)
+const NUMBER_SIZE: int = 68
+const DOWN_SIZE: int = 46
+const TAG_SIZE: int = 26
 ## L'etichetta va a capo per non toccare quella del vicino.
-const TAG_ROOM: float = 112.0
-const TAG_STEP: float = 24.0
-const PIP: float = 9.0
-const PIP_SETTING: float = 4.0
-const PIP_STEP: float = 27.0
+const TAG_ROOM: float = 140.0
+const TAG_STEP: float = 26.0
+const PIP: float = 11.0
+const PIP_SETTING: float = 5.0
+const PIP_STEP: float = 33.0
 ## Sotto questa parte della vita massima un mostro cresce e il numero è rosso.
 const LOW_LIFE_SHARE: float = 0.35
 ## La scia della vita persa.
 const TRAIL_WAIT: float = 0.3
 const TRAIL_SPEED: float = 0.9
+## L'All-Out pronto: il bordo di luce attorno ai rombi, quanto batte, e le scintille che salgono da ognuno.
+const CHARGE: Shader = preload("res://shaders/hud_charge.gdshader")
+const HALO: float = 6.0
+const HALO_BEAT: float = 3.0
+const BEATS: float = 1.6
+const SPARKS: int = 7
+const SPARK_UP: float = 66.0
+const FLASH_SECONDS: float = 0.45
 const DOWN_TINT: Color = Color(0.34, 0.34, 0.38)
 
 enum PipState { READY, COOLING, QUEUED, DOWN }
@@ -78,6 +86,11 @@ var _trails: PackedFloat32Array = PackedFloat32Array()
 var _waits: PackedFloat32Array = PackedFloat32Array()
 # Quanto è cresciuto ogni mostro, 0-1.
 var _swells: PackedFloat32Array = PackedFloat32Array()
+# L'All-Out è pronto; quanto sono carichi i musi, e il lampo di quando si è riempito.
+var _charged: bool = false
+var _lit: float = 0.0
+var _flash: float = 0.0
+var _halo: Control
 var _low: EnamelSheet
 var _faces: Control
 var _keys: EnamelSheet
@@ -86,10 +99,15 @@ var _ink: Control
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_halo = _paper(_draw_halo)
 	_low = EnamelSheet.new()
 	add_child(_low)
 	_faces = _paper(_draw_faces)
 	_faces.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var light: ShaderMaterial = ShaderMaterial.new()
+	light.shader = CHARGE
+	light.set_shader_parameter(&"grid", Enamel.CONFIG.grid)
+	_faces.material = light
 	_keys = EnamelSheet.new()
 	add_child(_keys)
 	_ink = _paper(_draw_ink)
@@ -129,7 +147,19 @@ func set_cards(cards: Array[Card]) -> void:
 		_carve()
 
 
+## L'All-Out è pronto: i musi si caricano di luce finché non lo si lancia.
+func set_charged(charged: bool) -> void:
+	if charged and not _charged:
+		_flash = 1.0
+	_charged = charged
+
+
+func is_charged() -> bool:
+	return _charged
+
+
 func _process(delta: float) -> void:
+	_light_up(delta)
 	var moved: bool = false
 	for k: int in _cards.size():
 		var wanted: float = 1.0 if is_low(_cards[k]) else 0.0
@@ -146,6 +176,41 @@ func _process(delta: float) -> void:
 				_trails[k] = 0.0
 	if moved:
 		_carve()
+
+
+func _light_up(delta: float) -> void:
+	if not _charged and _lit <= 0.0:
+		return
+	_lit = move_toward(_lit, 1.0 if _charged else 0.0, delta / HudNews.CONFIG.swell_seconds)
+	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
+	var light: ShaderMaterial = _faces.material as ShaderMaterial
+	light.set_shader_parameter(&"lit", _lit)
+	light.set_shader_parameter(&"flash", _flash)
+	_halo.queue_redraw()
+
+
+# Dietro ai rombi: un bordo d'oro che batte, e quadretti di luce che salgono.
+func _draw_halo() -> void:
+	if _lit <= 0.0:
+		return
+	var colors: EnamelConfig = Enamel.CONFIG
+	var time: float = Time.get_ticks_msec() * 0.001
+	for k: int in _cards.size():
+		if _cards[k].is_down:
+			continue
+		var middle: Vector2 = _middle(k)
+		# Ognuno batte un attimo dopo quello prima.
+		var beat: float = 1.0 if fposmod(time * BEATS - k * 0.12, 1.0) < 0.35 else 0.0
+		var reach: float = _grown(k, RADIUS) + (HALO + HALO_BEAT * beat) * _lit
+		for ring: Array in [[reach + 5.0, colors.charge.tones[1]], [reach, colors.bright]]:
+			_halo.draw_colored_polygon(_placed(middle, [Vector2(0.0, -ring[0]), Vector2(ring[0], 0.0), Vector2(0.0, ring[0]), Vector2(-ring[0], 0.0)]), ring[1])
+		for n: int in SPARKS:
+			var age: float = fposmod(time * (0.7 + 0.11 * (n % 3)) + n * 0.37 + k * 0.21, 1.0)
+			var side: float = (fposmod(n * 0.618 + k * 0.3, 1.0) * 2.0 - 1.0) * 0.85
+			var from: Vector2 = Vector2(side, absf(side) - 1.0) * reach
+			var dot: float = colors.grid * (3.0 if age < 0.4 else 2.0 if age < 0.75 else 1.0)
+			var spot: Vector2 = (middle + from - Vector2(0.0, SPARK_UP * age * _lit)).snapped(Vector2.ONE * colors.grid)
+			_halo.draw_rect(Rect2(spot, Vector2(dot, dot)), colors.paper if n % 3 == 0 else colors.bright)
 
 
 func card_count() -> int:
@@ -202,7 +267,8 @@ func frame() -> Rect2:
 	var whole: Rect2 = Rect2()
 	for k: int in _cards.size():
 		whole = rect_of(k) if k == 0 else whole.merge(rect_of(k))
-	return Rect2(whole.position + position, whole.size)
+	# Mentre si sceglie è rimpicciolita (Hud), da un angolo dello schermo.
+	return Rect2(position + pivot_offset + (whole.position - pivot_offset) * scale, whole.size * scale)
 
 
 # Una misura che cresce col mostro: x a riposo, y cresciuto.
@@ -336,7 +402,7 @@ func _draw_ink() -> void:
 	for k: int in _cards.size():
 		var card: Card = _cards[k]
 		if _swells[k] >= 1.0:
-			Enamel.write(_ink, _number_at(k), life_text(card), DOWN_SIZE if card.is_down else NUMBER_SIZE, colors.danger, 1.0, TURN)
+			Enamel.write(_ink, _number_at(k) - Vector2(0.0, 10.0 if card.is_down else 0.0), life_text(card), DOWN_SIZE if card.is_down else NUMBER_SIZE, colors.danger, 1.0, TURN)
 		var lines: PackedStringArray = _tag_lines(card)
 		for n: int in lines.size():
 			Enamel.write(_ink, _tag_at(k) - Vector2(0.0, TAG_STEP * (lines.size() - 1 - n)), lines[n], TAG_SIZE, colors.dark_ink, 0.5, -0.03, false)

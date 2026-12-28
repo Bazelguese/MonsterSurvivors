@@ -6,16 +6,16 @@ extends CanvasLayer
 ## vuoti (room_changed), e si leggono i nomi, i livelli, la vita e quanto manca al cambio. In Focus
 ## sparisce: le stesse cose le dice la lista. Sa tutto dai segnali.
 
-const FIRST: Vector2 = Vector2(152.0, 126.0)
-const STEP: float = 78.0
-const RADIUS: float = 32.0
-const RIM: float = 7.0
-const FACE_WIDTH: float = 44.0
-const FACE_BOTTOM: float = 21.0
-const FACE_OUT: float = 10.0
+const FIRST: Vector2 = Vector2(184.0, 200.0)
+const STEP: float = 94.0
+const RADIUS: float = 40.0
+const RIM: float = 8.0
+const FACE_WIDTH: float = 56.0
+const FACE_BOTTOM: float = 26.0
+const FACE_OUT: float = 12.0
 const DOWN_TINT: Color = Color(0.34, 0.34, 0.38)
 ## Le righe di Tab, sotto i rombi.
-const ROWS_AT: Vector2 = Vector2(120.0, 194.0)
+const ROWS_AT: Vector2 = Vector2(144.0, 274.0)
 const ROW_STEP: float = 32.0
 const ROW_SIZE: int = 28
 const TURN: float = -0.03

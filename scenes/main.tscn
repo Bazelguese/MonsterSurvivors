@@ -1143,6 +1143,7 @@ script = ExtResource("duel_announce")
 [connection signal="look_speed_changed" from="Settings" to="CameraLook" method="on_look_speed_changed"]
 [connection signal="look_hold_changed" from="Settings" to="CameraLook" method="on_look_hold_changed"]
 [connection signal="look_hold_changed" from="Settings" to="CameraHint" method="on_look_hold_changed"]
+[connection signal="notices_open_changed" from="Settings" to="Hud" method="on_notices_open_changed"]
 [connection signal="style_changed" from="CameraLook" to="Settings" method="on_style_changed"]
 [connection signal="squad_wanted" from="PauseMenu" to="CampMenu" method="on_wanted"]
 [connection signal="back_wanted" from="CampMenu" to="PauseMenu" method="back"]

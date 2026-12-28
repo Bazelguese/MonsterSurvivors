@@ -1,43 +1,44 @@
 class_name TamerMedal
 extends Control
 ## Il domatore, in alto a sinistra (smalto; dal passo S2b lo schermo "respira"): il suo volto in un rombo del
-## colore della sciarpa, la vita e il Focus come due fili, col numero del Focus che si può spendere. Quando la vita è poca il filo
-## cresce in una lama rossa col suo numero, e il rombo diventa rosso. Dopo un colpo la vita lascia per un
+## colore della sciarpa, la vita e il Focus come due fili, col numero
+## del Focus che si può spendere. Quando la vita è poca il filo cresce in una lama rossa col suo numero, e il rombo diventa rosso. Dopo un colpo la vita lascia per un
 ## attimo la scia chiara di quanto si è perso.
 ## Con details (Tab) si leggono tutti i numeri coi loro massimi, e il livello della squadra.
 ## Solo disegno: i numeri glieli dà l'HUD. Se la vita non si sa (scene senza domatore) c'è solo il Focus.
 
 const TURN: float = -0.03
-const CENTER: Vector2 = Vector2(64.0, 68.0)
-const REACH: float = 56.0
+const CENTER: Vector2 = Vector2(80.0, 84.0)
+const REACH: float = 70.0
 ## La vita: il filo, e la lama in cui cresce.
-const LIFE_AT: Vector2 = Vector2(108.0, 40.0)
-const LIFE_AREA: Vector2 = Vector2(250.0, 15.0)
-const LIFE_WIDE_AT: Vector2 = Vector2(98.0, 32.0)
-const LIFE_WIDE: Vector2 = Vector2(330.0, 34.0)
-const LIFE_TIP: float = 26.0
-const LIFE_NUMBER: Vector2 = Vector2(412.0, 64.0)
-const LIFE_SIZE: int = 56
+const LIFE_AT: Vector2 = Vector2(134.0, 46.0)
+const LIFE_AREA: Vector2 = Vector2(310.0, 18.0)
+const LIFE_WIDE_AT: Vector2 = Vector2(122.0, 36.0)
+const LIFE_WIDE: Vector2 = Vector2(400.0, 42.0)
+const LIFE_TIP: float = 32.0
+const LIFE_NUMBER: Vector2 = Vector2(508.0, 76.0)
+const LIFE_SIZE: int = 68
 ## Con Tab il numero ha anche il massimo: più piccolo, per stare nella lama.
-const LIFE_FULL_NUMBER: Vector2 = Vector2(408.0, 53.0)
-const LIFE_FULL_SIZE: int = 38
-const FOCUS_AT: Vector2 = Vector2(110.0, 68.0)
-const FOCUS_AREA: Vector2 = Vector2(180.0, 10.0)
-const FOCUS_NUMBER: Vector2 = Vector2(302.0, 76.0)
-const FOCUS_SIZE: int = 34
+const LIFE_FULL_NUMBER: Vector2 = Vector2(500.0, 62.0)
+const LIFE_FULL_SIZE: int = 46
+## Il Focus; sotto c'è la barra dell'All-Out (AllOutBar).
+const FOCUS_AT: Vector2 = Vector2(137.0, 81.0)
+const FOCUS_AREA: Vector2 = Vector2(225.0, 13.0)
+const FOCUS_NUMBER: Vector2 = Vector2(376.0, 93.0)
+const FOCUS_SIZE: int = 40
 ## Di quanto scende il Focus quando la vita cresce.
-const FOCUS_DROP: float = 12.0
-const LEVEL_AT: Vector2 = Vector2(450.0, 52.0)
+const FOCUS_DROP: float = 8.0
+const LEVEL_AT: Vector2 = Vector2(552.0, 60.0)
 const LEVEL_SIZE: int = 30
 const LEVEL_STEP: float = 30.0
-## La riga che nel Focus prende il posto della riserva (a che punto è la classe).
-const NOTE_AT: Vector2 = Vector2(126.0, 128.0)
+## La riga che nel Focus prende il posto dell'All-Out (a che punto è la classe).
+const NOTE_AT: Vector2 = Vector2(144.0, 134.0)
 ## Del ritratto (256 pixel): il pezzo che si vede, dove va e quanto è largo.
 const FACE: Rect2 = Rect2(20.0, 14.0, 230.0, 204.0)
-const FACE_CENTER: Vector2 = Vector2(66.0, 59.0)
-const FACE_WIDTH: float = 110.0
-const DIAMOND: PackedVector2Array = [Vector2(64, 12), Vector2(120, 68), Vector2(64, 124), Vector2(8, 68)]
-const FACE_CLIP: PackedVector2Array = [Vector2(-10, -30), Vector2(144, -30), Vector2(116, 68), Vector2(64, 114), Vector2(12, 68)]
+const FACE_CENTER: Vector2 = Vector2(82.0, 73.0)
+const FACE_WIDTH: float = 137.0
+const DIAMOND: PackedVector2Array = [Vector2(80, 14), Vector2(150, 84), Vector2(80, 154), Vector2(10, 84)]
+const FACE_CLIP: PackedVector2Array = [Vector2(-10, -30), Vector2(178, -30), Vector2(145, 84), Vector2(80, 142), Vector2(15, 84)]
 ## Sotto questa parte della vita massima medaglione e numero diventano rossi.
 const LOW_SHARE: float = 0.3
 ## La scia di un colpo: quanto resta ferma e quanto in fretta si chiude (parti di barra al secondo).
