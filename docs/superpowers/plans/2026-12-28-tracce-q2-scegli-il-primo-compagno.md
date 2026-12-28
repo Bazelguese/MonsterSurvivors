@@ -31,7 +31,7 @@
 
 **Non c'è:** la prima roccaforte da ritarare e il duello con un mostro solo (avevi detto "limitati al solo ottenimento"); le creature segnate sulla mappa (M); suoni nuovi.
 
-**Controllato prima di scrivere:** per ognuno degli 8 primi mostri ci sono sempre 5 creature adatte; su 120 partite sorteggiate c'è sempre posto per tre direzioni distanti almeno 100 gradi; tutte le 40 coppie possibili sono già state misurate in scontro, la più lunga dura 73 secondi.
+**Controllato prima di scrivere:** per ognuno degli 8 primi mostri ci sono sempre 5 creature adatte; su 120 partite sorteggiate c'è sempre posto per tre direzioni distanti almeno 100 gradi; tutte le 40 coppie possibili sono state misurate con la partita automatica: si va da 7 a 80 secondi (la più lunga è Germolo contro Gocciolo). Le più lente sono quasi tutte con Gocciolo, Germolo e Scintillo come primo mostro.
 
 **La domanda per te, alla fine:** la prima cattura è un bel momento?
 
