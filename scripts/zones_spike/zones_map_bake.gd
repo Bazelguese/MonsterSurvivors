@@ -8,6 +8,10 @@ const TILT: float = -36.0
 const TALL: float = 52.0
 ## Con --part=4 non fotografa: scrive le forme delle costruzioni per il libro (tools/book_model.py).
 const SHAPES: int = 4
+## Il Bosco (tools/moor_map.py --wood): si guarda più da vicino, perché pozze e disegni fini della sua terra da
+## lontano spariscono. L'Albero padre è enorme: si inquadra il tronco, con tre volte più mondo attorno.
+const WOOD_AWAY: float = 60.0
+const FATHER_WIDER: float = 3.0
 
 @onready var _moor: ZonesMoor = $Main/Moor
 
@@ -50,10 +54,19 @@ func _run() -> void:
 	var spots: PackedVector2Array = PackedVector2Array([config.lair])
 	for place: StrongholdData in config.places:
 		spots.append(place.center)
+	var wood: ZonesWood = _moor as ZonesWood
 	for k: int in spots.size():
 		if k % 4 != _part:
 			continue
-		eye.position = Vector3(spots[k].x, 1.0, spots[k].y) + eye.basis.z * 200.0
+		var wider: float = 1.0
+		if wood != null:
+			if k > 0 and config.places[k - 1].landmark == StrongholdData.Landmark.FATHER:
+				spots[k] = wood.numbers.father_at
+				wider = FATHER_WIDER
+			_light_wood(wood, config.places[maxi(k - 1, 0)])
+		eye.size = TALL * wider
+		var foot: float = TerrainData.ground(wood.terrain, spots[k]).y if wood != null else 0.0
+		eye.position = Vector3(spots[k].x, 1.0 + foot, spots[k].y) + eye.basis.z * (WOOD_AWAY * wider if wood != null else 200.0)
 		for is_free: bool in [false, true]:
 			if k == 0 and is_free:
 				continue
@@ -61,6 +74,9 @@ func _run() -> void:
 				_moor._reach[n] = ZonesMoor.WAVE_END if is_free else 0.0
 			_moor._told_at = Vector2.INF
 			_moor.on_tamer_position_changed(Vector3(spots[k].x, 0.0, spots[k].y))
+			if wood != null:
+				wood._tell_places()
+				wood.land.tree_material.set_shader_parameter(&"walker_at", Vector3(0.0, -900.0, 0.0))
 			for part: String in ["ground", "things"]:
 				for shape: GeometryInstance3D in ground:
 					shape.visible = part == "ground"
@@ -82,6 +98,10 @@ func _undress() -> Array[GeometryInstance3D]:
 		if own == null and mesh != null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
 			own = mesh.get_active_material(0) as ShaderMaterial
 		var path: String = own.shader.resource_path if own != null and own.shader != null else ""
+		if path.contains("wilds_ground") or (path.contains("wilds_tree") and shape.get_parent() is WildsLand):
+			if path.contains("ground"):
+				ground.append(shape)
+			continue
 		if not path.contains("moor"):
 			shape.visible = shape.name == &"Arena"
 			if shape.visible:
@@ -92,6 +112,19 @@ func _undress() -> Array[GeometryInstance3D]:
 			ground.append(shape)
 	get_viewport().transparent_bg = true
 	return ground
+
+
+# Di giorno e senza foschia, con la malattia del solo luogo che si fotografa.
+func _light_wood(wood: ZonesWood, place: StrongholdData) -> void:
+	wood.growth.visible = false
+	for material: ShaderMaterial in wood.land._materials:
+		WildsLand.teach(material, wood.numbers, wood.terrain)
+		material.set_shader_parameter(&"haze_most", 0.0)
+		material.set_shader_parameter(&"in_woods", 0.0)
+	for material: ShaderMaterial in _moor._materials:
+		material.set_shader_parameter(&"day_tint", Color.WHITE)
+	var only: Array[StrongholdData] = [place]
+	_moor.config.strongholds = only
 
 
 func _photo(called: String) -> void:
