@@ -6284,7 +6284,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-28 — Il domatore da fermo, posa più composta
 
 - Davide: "Corpo base ok, ammorbidisci anche la posa da fermo". Rifatta la posa di partenza (`GUARD`): peso sulla gamba dietro, piedi vicini, braccia lungo il corpo, guantone un po' avanti. Vale nel gioco per tutti i domatori e i set. Adattati i gesti che partono da lì (ordine, colpito, frenata, chinarsi, voltarsi, la sciarpa sul lago); nel voltarsi adesso i piedi non scivolano più. La guardia del duello non è cambiata.
-- Aperto: il suo giudizio sulla posa; poi la bozza dell'equipaggiamento a pezzi sopra il corpo base.
+- Giudizio di Davide, lo stesso giorno: "Posa ok". Aperto: la bozza dell'equipaggiamento a pezzi sopra il corpo base.
 - Trovato provando la posa: mentre il domatore indica, la falda del Fornaciaio ogni tanto ricade sul ginocchio e la gamba la buca per un fotogramma. C'era già prima (3 volte su 20, secondo il vento) e la prova passava per caso. Il passo di quel gesto ora è 6 centimetri più corto: 0 volte su 40.
 
 ## 2026-12-28 — Camera del duello, K2: accesa nel gioco, con tutte le mosse
