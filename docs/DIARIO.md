@@ -6250,3 +6250,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Braccia, fatte: a terra e alla fine penzolano, si staccano, sbattono e restano sparse; rialzandosi tornano su per prime; a metà vita scivolano dentro la stoffa. Video `docs/bozze/coro/braccia.mp4`. Prove di caduta, rialzo, colpito e fine da quattro lati: 0 sbagliati.
 - Volto grande: sei proposte in `docs/bozze/coro/volti_inquietanti.jpg`, luce dal basso e fronte al buio. Nel gioco non ci sono ancora: ci sono sei smorfie provvisorie, da sostituire.
 - Aperto: la sua scelta dei volti. Con le smorfie provvisorie la prova di metà vita ha 2 controlli sbagliati (una faccia che scatta cambiando smorfia, due che si toccano): si rifanno coi volti scelti, insieme al giro completo delle prove.
+
+## 2026-12-28 — Il Coro: secondo giro di volti
+
+- Davide sui sei volti: "Fisso mi piace, fauci va migliorato, spaccato non mi piace, nemmeno buchi, forse vuoto può essere interessante". Di Gola non ha detto niente.
+- Tre versioni di Fauci (due nate da Fisso) e tre di Vuoto in `docs/bozze/coro/volti_secondo_giro.jpg` (disegnate da `volti_secondo_giro.py`). Nel gioco non è cambiato niente.
+- Aperto: la sua scelta, poi si mettono nel gioco e si rifà il giro completo delle prove.
