@@ -6,7 +6,7 @@ coi getti jf1-jf2 e jn1-jn2, e chi ha le ventole wf e wn."""
 
 import numpy as np
 
-from rig_core import Part, ellipse, smooth_shape, step
+from rig_core import Part, ellipse, poly_mask, step
 
 
 
@@ -17,28 +17,45 @@ def build(src, recipe, shapes, roots, lids, throat, dark, fans=()):
     new = lambda name, bones=None: Part(name, bones or bones_of.get(name, [name]), recipe.BLOCK, recipe.INK)
     skin = lambda c: c.max(-1) > 0.2
     made = {}
+    # Il nero che nel disegno riempie il vuoto fra due pezzi vicini non e' di nessuno: chi se lo portasse via avrebbe uno sbafo attaccato.
+    for area in getattr(recipe, "GAPS", []):
+        src[..., 3][(poly_mask(area) > 0.5) & (src[..., :3].max(-1) < 0.2)] = 0.0
+    # Un avanzo di un pezzo attaccato a un altro diventa contorno.
+    for area in getattr(recipe, "INKED", []):
+        src[..., :3][poly_mask(area) > 0.5] = np.array(recipe.INK) / 255.0
     for name, shape in shapes.items():
         part = new(name)
         if name in roots:
-            part.reach(*roots[name], like=skin)
+            # La mascella finisce sotto la testa e la pinna: li' dietro non ha un bordo suo, se no aprendosi mostra un uncino nero.
+            part.reach(*roots[name], like=skin, outlined=name not in ("jaw", "jet_near", "jet_far"))
+        for area, color in getattr(recipe, "ROOT_COLORS", {}).get(name, []):
+            part.fill(area, color)
         behind = {"turb_far": [], "turb_near": [], "jet_far": ["turb_far", "sail"], "jet_near": ["turb_near"], "head": ["turb_near", "fin", "turb_far"], "jaw": ["head", "fin"], "fin_far": ["jaw", "head"]}.get(name, [])
         holes = [ellipse(*at, r, r) for bone, at, r in fans if name == {"wf": "turb_far", "wn": "turb_near"}[bone]]
         part.take(src, shape, [shapes[other] for other in behind if other in shapes] + holes)
         if holes:
             part.fill(holes[0], dark)
             part.real[..., 3] = np.maximum(part.real[..., 3], 0)
-        if name == "jaw":
-            part.ink_reach = 4.0
+        part.ink_reach = {"jaw": 4.0, "jet_near": 0.5, "jet_far": 0.5, **getattr(recipe, "LINES", {})}.get(name, getattr(recipe, "LINE", None))
         made[name] = part
     body = new("body")
     body.reach(*roots["body"], like=skin)
+    for area, color, *line in getattr(recipe, "HIDDEN", []):  # il muso tondo sotto il martello, coi colori suoi: si vede quando la testa si china
+        body.fill(area, color, *line)
     wheels = []
     for bone, at, r in fans:
         wheel = new(bone)
         wheel.reach(keeps=True, outlined=False, exact=True, grow=0.0)
         wheel.take(src, ellipse(*at, r, r))
         wheels.append(wheel)
-    body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], list(made.values()) + wheels)
+    # Il bordo di sotto di una turbina tocca la testa: gli si dice di chi e', se no se lo porta via lei.
+    rims = []
+    for bone, area in getattr(recipe, "RIMS", []):
+        rim = new("rim_" + bone, [bone]).reach(keeps=True, outlined=False, exact=True, grow=0.0)
+        rim.take(src, area)
+        rims.append(rim)
+        made["turb_far" if bone == "tf" else "turb_near"].rim = rim
+    body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], list(made.values()) + wheels + rims)
     gap = new("throat", ["neck"]).reach(keeps=True, outlined=False)
     gap.fill(throat, dark)
     order = []
@@ -46,10 +63,14 @@ def build(src, recipe, shapes, roots, lids, throat, dark, fans=()):
         part = {"throat": gap, "body": body, **{w.name: w for w in wheels}}.get(name, made.get(name))
         if part is not None:
             order.append(part)
+            if getattr(part, "rim", None):
+                order.append(part.rim)
     for bone, (cx, cy, rx, ry), (low, high) in lids:
         lid = new(bone)
         lid.fill(ellipse(cx, cy, rx, ry), low)
         lid.fill(ellipse(cx, cy - ry * 0.18, rx, ry * 0.8), high)
+        # L'occhio chiuso e' una riga quasi dritta.
+        lid.stroke([(cx - rx * 0.85, cy + 1.0), (cx, cy + 1.6), (cx + rx * 0.85, cy + 1.0)], 2.4, recipe.INK)
         order.append(lid)
     return order
 

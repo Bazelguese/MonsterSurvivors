@@ -9,11 +9,59 @@ import numpy as np
 
 import rig_moods
 
+from rig_core import RES, Part, creep
 from rig_moves import MOODS, RATE, cycle, keys, wave
 
 ROLES = {"stand": "fermo", "go": "nuota", "run": "nuota", "hit": "frusta", "leap": "avvolge", "cast": "sguardo", "place": "posa",
          "call": "chiama", "help": "sboccia", "hurt": "colpito", "dodge": "schiva", "hop": "balza", "fall": "cade", "rise": "si_rialza", **MOODS, "gallop": "guizza"}
 HOVER = 16.0         # quanto sta sospesa da terra, in pixel del disegno
+
+
+def clean_eye(src, globe, iris, dark=0.8):
+    """Il buco dell'occhio e l'iride senza fili degli altri: lo scuro lungo l'orlo del buco e' della campana, e
+    quello attaccato all'iride e' dell'iride. Se restasse al bianco, si vedrebbe appena l'occhio si muove o si chiude."""
+    dim = globe & ~iris & (src[..., 2] < dark)
+    edge = creep(~globe, dim, 10 * RES) & dim
+    # Il filo chiaro appena fuori dal buco invece e' ancora occhio.
+    pale = creep(globe & ~edge, (src[..., 2] > 0.86) & (src[..., 1] > 0.55) & (src[..., 1] < 0.8), 2 * RES)
+    return (globe & ~edge) | pale, creep(iris, dim & ~edge, 4 * RES)
+
+
+def lids(block, ink, shape, middle, line, droop, wide, upper, lower, edge, crease):
+    """Le due palpebre: quella di sopra scende, quella di sotto sale, e si incontrano su una linea quasi dritta coi
+    capi appena in giu'. Con una sola che scendeva, l'orlo tondo sembrava un sorriso.
+    shape = l'occhio, middle = il suo centro, line = a che altezza si chiude, wide = meta' larghezza della linea."""
+    cx, cy = middle
+    at = lambda x: line + droop * np.clip((x - cx) / wide, -1.2, 1.2) ** 2
+    small = [(cx + (x - cx) * 0.9, cy + (y - cy) * 0.88) for x, y in shape]
+    above = lambda points, more=0.0: [(x, min(y, at(x) + more)) for x, y in points]
+    under = lambda points, more=0.0: [(x, max(y, at(x) + more)) for x, y in points]
+    low, top = Part("lid_low", ["lid_low"], block, ink), Part("lid", ["lid"], block, ink)
+    low.fill(under(shape, -7.0), edge)
+    low.fill(under(small, -7.0), lower)
+    top.fill(above(shape), edge)
+    top.fill(above(small), upper)
+    # La piega della palpebra, larga e chiara: dice che li' sotto c'e' un occhio.
+    top.stroke([(cx + u * wide * 0.62, cy - (line - cy) - (cy - min(y for _, y in shape)) * 0.42 + 7.0 * u * u) for u in np.linspace(-1, 1, 15)], 4.0, crease)
+    top.stroke([(cx + u * wide, at(cx + u * wide) - 1.5) for u in np.linspace(-1, 1, 25)], 5.5, ink)
+    return [low, top]
+
+
+def pair(clips, head="bell"):
+    """Quanto si chiude ognuna: quella di sopra per prima, quella di sotto la raggiunge alla fine."""
+    for clip in clips.values():
+        t = clip["tracks"]
+        if "lid.lungo" not in t:
+            continue
+        shut = np.clip(np.asarray(t["lid.lungo"]), 0.0, 1.0)
+        # Le palpebre si schiacciano con la testa che le porta, se no la riga scivola sotto l'orlo dell'occhio.
+        flat = np.minimum(1.0 + np.asarray(t.get(f"{head}.lungo", 0.0)), 1.0)
+        t["lid.lungo"], t["lid_low.lungo"] = flat * (1.0 - (1.0 - shut) ** 1.7), flat * shut ** 1.8
+        if "lid.largo" in t:
+            t["lid_low.largo"] = np.asarray(t["lid.largo"])
+        if "lid.x" in t:
+            t["lid_low.x"] = np.asarray(t["lid.x"])
+    return clips
 
 
 def arms(order, a, b, c):
@@ -66,6 +114,27 @@ def swim(order):
     return {"seconds": s, "loop": True, "stride": 62.0, "tracks": t}
 
 
+def flutter(order):
+    """Il nuoto di chi ha appena imparato: una spinta forte e subito una piccola, e la stella che dondola."""
+    s = 1.0
+
+    def kick(p):
+        if p < 0.28:
+            return np.sin(np.pi * p / 0.28)
+        if p < 0.46:
+            return -0.5 * np.sin(np.pi * (p - 0.28) / 0.18)
+        return 0.55 * np.sin(np.pi * (p - 0.46) / 0.2) if p < 0.66 else -0.35 * np.sin(np.pi * (p - 0.66) / 0.34)
+    go = lambda much, after=0.0, middle=0.0: cycle(s, lambda p: middle + much * kick((p - after) % 1.0))
+    t = {
+        "body.y": go(9, 0.10, 1.0), "body.x": go(4, 0.08), "body.giro": cycle(s, lambda p: 9.0 + 5.0 * kick((p - 0.05) % 1.0) + 4.0 * np.sin(2 * np.pi * (p - 0.2))),
+        "bell.lungo": go(0.10), "bell.largo": go(-0.10), "horn1.giro": go(-13, 0.04), "horn2.giro": go(13, 0.04),
+        "rim1.giro": go(24, 0.04), "rim4.giro": go(-24, 0.04), "rim2.giro": go(20, 0.07), "rim3.giro": go(-20, 0.07),
+        "eye.x": cycle(s, lambda p: 4.0), "eye.y": cycle(s, lambda p: -2.0 + 2.0 * np.sin(2 * np.pi * p)),
+    }
+    t.update(arms(order, lambda i, u: go(10 - 14 * u, 0.10, 14 - 10 * u), lambda i, u: go(14 - 16 * u, 0.17, 12 - 9 * u), lambda i, u: go(17 - 14 * u, 0.25, 8 - 5 * u)))
+    return {"seconds": s, "loop": True, "stride": 62.0, "tracks": t}
+
+
 def dart(order):
     """Il nuoto della partita: tutta inclinata, spinte corte e fitte, i tentacoli stirati dietro."""
     clip = swim(order)
@@ -105,6 +174,19 @@ def lash(order):
         return f
     t.update(arms(order, whip(16, 26, 0.0), whip(24, 24, 0.025), whip(30, 22, 0.05)))
     return {"seconds": s, "loop": False, "beats": (0.44, 0.56, 0.94, 1.28), "tracks": t}
+
+
+def slap(order):
+    """La stella si chiude a pugno, si butta avanti e si spalanca in faccia al bersaglio con tutte le punte; poi un altro schiaffo piu' piccolo."""
+    return act(order, 1.4, (0.44, 0.56, 0.94, 1.28),
+               x=[(0, 0), (0.3, -14), (0.44, -17), (0.56, 15), (0.68, 6), (0.81, 14), (0.98, 6), (1.24, -1), (1.4, 0)],
+               y=[(0, 0), (0.3, 7), (0.44, 9), (0.5, 12), (0.57, 1), (0.69, 8), (0.82, 0), (1.0, 5), (1.24, 0), (1.4, 0)],
+               turn=[(0, 0), (0.3, -20), (0.44, -25), (0.56, 20), (0.69, 2), (0.81, 17), (1.0, 5), (1.22, -3), (1.4, 0)],
+               close=[(0, 0), (0.12, -0.4), (0.32, 1.15), (0.46, 1.35), (0.56, -1.5), (0.7, 0.75), (0.81, -1.1), (1.0, 0.35), (1.2, -0.15), (1.4, 0)],
+               sweep=[(0, 0), (0.32, -22), (0.46, -28), (0.6, 34), (0.72, 4), (0.85, 26), (1.08, -8), (1.4, 0)],
+               flare=[(0, 0), (0.32, -22), (0.46, -26), (0.6, 44), (0.73, -8), (0.85, 32), (1.08, -6), (1.4, 0)],
+               lid=[(0, 0), (0.18, 0.4), (0.44, 0.45), (0.54, 0), (0.64, 0.25), (0.9, 0.2), (1.12, 0), (1.4, 0)],
+               eye_x=[(0, 0), (0.2, 5), (1.0, 5), (1.2, 0), (1.4, 0)], eye_y=[(0, 0), (0.2, -3), (1.0, -3), (1.2, 0), (1.4, 0)])
 
 
 def hurt(order):
@@ -239,6 +321,37 @@ def fall(order, down, splay):
                lid=[(0, 0), (0.05, 0.9), (0.2, 0.4), (0.42, 0.55), (0.66, 1.0), (1.0, 1.0)], eye_x=[(0, 0), (0.06, -9), (0.2, 4), (0.5, 0), (1.0, 0)])
 
 
+def spread_out(lying, bones, ground, since=0.12, until=0.36):
+    """I tentacoli di chi e' a terra, uno per uno: ground dice per dove passano (i tre punti dopo l'attacco, nel
+    disegno). Giri e lunghezze si trovano da soli, contando dove e quanto e' girato il corpo alla fine."""
+    t = lying["tracks"]
+    s = lying["seconds"]
+    root = {name: np.array(at, float) for name, _, at, _ in bones}
+    tip = {name: np.array(to, float) for name, _, _, to in bones}
+    last = lambda track: float(np.asarray(t.get(track, [0.0]))[-1])
+    lean = last("body.giro")
+    turn = lambda v, deg: np.array([v[0] * np.cos(np.radians(deg)) + v[1] * np.sin(np.radians(deg)), v[1] * np.cos(np.radians(deg)) - v[0] * np.sin(np.radians(deg))])
+    heading = lambda v: np.degrees(np.arctan2(-v[1], v[0]))
+    much = keys(s, [(0, 0), (since, 0), (until, 1.04), (until + 0.12, 0.96), (until + 0.26, 1.0), (s, 1.0)])
+    for name, points in ground.items():
+        at = root["body"] + np.array([-last("body.x"), -last("body.y")]) + turn(root[name + "a"] - root["body"], lean)
+        held = lean
+        for bone, to in zip("abc", points):
+            rest, want = tip[name + bone] - root[name + bone], np.array(to, float) - at
+            # Un osso si accorcia per il lungo del disegno: si cerca quanto, poi si gira.
+            tries = np.linspace(-0.72, 0.35, 215)
+            sized = np.stack([rest[0] * (1 - 0.4 * tries), rest[1] * (1 + tries)], 1)
+            short = tries[np.abs(np.hypot(*sized.T) - np.hypot(*want)).argmin()]
+            now = np.array([rest[0] * (1 - 0.4 * short), rest[1] * (1 + short)])
+            bend = (heading(want) - heading(now) - held + 180.0) % 360.0 - 180.0
+            for what, value in (("giro", bend), ("lungo", short)):
+                track = f"{name}{bone}.{what}"
+                t[track] = np.asarray(t.get(track, np.zeros(len(much)))) * (1 - much) + value * much
+            held += bend
+            at = at + turn(now, held)
+    return lying
+
+
 def rise(lying):
     """Si gonfia, si stacca da terra con una spinta e si scrolla."""
     s = 1.1
@@ -249,18 +362,26 @@ def rise(lying):
     return {"seconds": s, "loop": False, "beats": (), "tracks": t}
 
 
-def clips(order, down, splay=36.0, hover=HOVER):
+def clips(order, down, splay=36.0, hover=HOVER, young=False, ground=None, bones=None):
+    """ground = dove si stendono i tentacoli quando cade (spread_out). young = la stella piccola: nuota e colpisce a modo suo, con le punte invece che coi tentacoli."""
     lying = fall(order, down, splay)
-    made = {"fermo": idle(order), "nuota": swim(order), "guizza": dart(order), "frusta": lash(order), "colpito": hurt(order), "avvolge": engulf(order), "sguardo": gaze(order), "posa": lay(order),
+    if ground:
+        spread_out(lying, bones, ground)
+    made = {"fermo": idle(order), "nuota": flutter(order) if young else swim(order), "guizza": dart(order), "frusta": slap(order) if young else lash(order), "colpito": hurt(order), "avvolge": engulf(order), "sguardo": gaze(order), "posa": lay(order),
             "chiama": call(order), "sboccia": bloom(order), "schiva": dodge(order), "balza": hop(order), "cade": lying, "si_rialza": rise(lying), **rig_moods.jellies(act, order)}
     for clip in made.values():
         t = clip["tracks"]
         # La palpebra si stringe e si allarga con la campana, se no sporge.
-        t["lid.largo"] = np.asarray(t["bell.largo"]) - 0.4 * np.asarray(t["bell.lungo"])
+        # Alzata sta dove la campana e' piu' stretta: li' si stringe anche lei.
+        up = 1.0 - np.clip(np.asarray(t.get("lid.lungo", 0.0)), 0, 1)
+        t["lid.largo"] = np.asarray(t["bell.largo"]) - 0.4 * np.asarray(t["bell.lungo"]) - 0.24 * up
+        if young and "lid.lungo" in t:
+            # A mezz'asta il suo bordo passa dove la stella rientra: si tira un po' indietro.
+            t["lid.x"] = np.asarray(t.get("lid.x", 0.0)) - 3.5 * np.sin(np.pi * up)
     # Sta sempre sospesa; a terra solo quando cade.
     for title, clip in made.items():
         y = clip["tracks"]["body.y"]
         part = np.linspace(0, 1, len(y))
         share = {"cade": 1 - np.clip(part / 0.36, 0, 1), "si_rialza": np.clip(part / 0.45, 0, 1)}.get(title, np.ones(len(y)))
         clip["tracks"]["body.y"] = y + hover * share
-    return made
+    return pair(made)
