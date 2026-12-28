@@ -6479,4 +6479,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Dodici partite automatiche intere fino al duello, nessun errore di script. Facendo i patti (tre classi, due codici): prima creatura presa fra 25 e 83 secondi, secondo mostro entro 126, cinque roccaforti in tutte, 5 duelli vinti su 6. Rifiutando tutto: boss raggiunto fra 11:41 e 17:59, 1 duello vinto su 3. La partita di sempre, accanto: 3 su 3. La prima roccaforte si batte in 59-108 secondi coi patti, 88-209 da soli (il più lento è Gocciolo), 86-144 nella partita di sempre.
 - Restano indietro, senza correzione: se il boss esce da solo alle 20:00 non c'è l'avviso "mostro solo"; la tana scrive la vita del boss senza contare quanti si è (3000 scritto, 1800 nel duello da soli; già prima 3000 contro 3750); le tre creature non si vedono sulla mappa.
 - Falliscono anche sul ramo principale, per la camera nuova del duello: `test_duel_moments -- --only=tools` (4 su 25) e `test_boss_duel -- --check` (2 su 252).
-- Aperto: il giudizio di Davide.
+- Giudizio di Davide, 2026-12-28, visti il video e la tabella: "Va bene, unisci la 196". Il boss da soli resta così.
