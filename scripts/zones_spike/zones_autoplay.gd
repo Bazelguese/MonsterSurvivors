@@ -142,10 +142,13 @@ const SLOW_FRAME_MS: float = 16.0
 
 
 # Partendo da soli (scenes/moor_solo.tscn): si segue la traccia di --creature, o la più vicina; --only-first
-# chiude al patto.
+# chiude al patto. --stroll, da filmare: si sta fermi un momento, poi si va a piedi sulle impronte.
 var _first: ZonesFirst
 var _only_first: bool = false
 var _wants_new: bool = false
+var _stroll: bool = false
+const STROLL_STILL: float = 5.0
+const STROLL_TURN: float = 0.9
 var _first_told: float = 0.0
 var _first_downs: int = 0
 var _first_met: float = -1.0
@@ -189,6 +192,8 @@ func _ready() -> void:
 		_watch_first()
 	get_tree().process_frame.connect(_watch_hud)
 	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--stroll":
+			_stroll = true
 		if arg == "--only-first":
 			_only_first = true
 		elif arg.begins_with("--lair-after="):
@@ -380,6 +385,19 @@ func _followed() -> ZonesFirst.Track:
 	return best
 
 
+# Sulle impronte, poco più avanti di dove si è, con la telecamera che si gira verso di lei.
+func _strolled(one: ZonesFirst.Track, delta: float) -> Vector2:
+	_since_focus = 0.0
+	if _run_clock < STROLL_STILL:
+		return _tamer_pos
+	var drawn: ZonesConfig = _first.config
+	var k: int = _first.tracks().find(one)
+	var ahead: Vector2 = CameraConfig.turn_ground(drawn.first_spots[k] - drawn.start, -_tamer._view_turn)
+	($Main/CameraRig as CameraRig)._look_turn -= rad_to_deg(Vector2.UP.angle_to(ahead)) * minf(delta * STROLL_TURN, 1.0)
+	var along: float = (_tamer_pos - drawn.start).dot(drawn.start.direction_to(drawn.first_spots[k]))
+	return ZonesTracksView.road(maxf(along + 4.0, 5.0), drawn.start, drawn.first_spots[k], k, _first.solo)
+
+
 # Accanto alla prima creatura si resta a piedi: chi porta non combatte.
 func _fights_first() -> bool:
 	var one: ZonesFirst.Track = _followed()
@@ -453,7 +471,7 @@ func _walk(delta: float, can_move: bool) -> void:
 				goal += goal.direction_to(center) * 5.0
 				if _obstacles.prompt() != "":
 					_tap(KEY_E)
-		elif away > MOUNT_FROM and _ride.mounted() < 0 and not _fights_first():
+		elif away > MOUNT_FROM and _ride.mounted() < 0 and not _fights_first() and not (_stroll and _followed() != null):
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
 				_mount_wait = MOUNT_EVERY
@@ -539,6 +557,8 @@ func _walk(delta: float, can_move: bool) -> void:
 		var gap: float = _tamer_pos.distance_to(goal)
 		if gap < 20.0:
 			goal += Vector2.from_angle((_tamer_pos - goal).angle() + CIRCLE_STEP) * (FIRST_CIRCLE if $Main/Squad.monsters[0].base_attack_kind == MonsterData.BaseAttack.GROUND_SLAM else GUARDIAN_CIRCLE)
+		elif _stroll:
+			goal = _strolled(followed, delta)
 		elif gap > MOUNT_FROM and _ride.mounted() < 0:
 			_mount_wait -= delta
 			if _mount_wait <= 0.0:
