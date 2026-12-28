@@ -20,6 +20,8 @@ SLOTS = ("head", "shoulders", "chest", "arms", "legs")
 TITLES = dict(head="testa", shoulders="spalle", chest="busto", arms="braccia", legs="gambe")
 # La vita: sopra è giacca, sotto è falda. La giacca scende fino ad HEM: quel pezzo è di tutti e due.
 WAIST, HEM = .985, .825
+# I pezzi che sono solo un guscio, aperto da qualche parte: hanno bisogno di un interno.
+HOLLOW = ("bracer", "rubber", "wrap", "hand", "sleeve", "coat", "lapel", "suit", "corselet", "waist", "bootlead", "wide", "boot", "mantle", "feather", "tuft", "leaf", "moss", "socket", "lining", "rim", "quill")
 LEGS = ("leg", "boot", "foot", "cap", "wide", "toecap", "belt", "coatback")
 OVER = ("mantle", "corselet")                                      # quello che sta sulle spalle
 LONG = ("coat", "lining", "rim", "suit")                                   # teli che vanno dal petto all'orlo
@@ -84,7 +86,8 @@ def head_diver(m):
 
 HEADS = dict(raven=head_raven, diver=head_diver)
 # Per ogni set: i suoi pezzi neri che non servono più (nomi dei disegni) e, posto per posto, cosa del corpo base copre.
-HAND = ("bare", "palm", "finger", "wrap")
+# L'avambraccio resta sempre: riempie la manica e il guanto, che se no sembrano vuoti.
+HAND = ("palm", "finger", "wrap")
 COAT = dict(head=(), shoulders=(), chest=("sleeve", "roll"), arms=HAND, legs=("belt", "buckle", "boot", "shoe"))
 BASE = dict(
     raven=(("crowskin", "shirt", "pants"), COAT),
@@ -118,17 +121,46 @@ def flat_there(make):
     return go
 
 
-def whole(m, name):
+# Una giacca senza i guanti del suo set ha la manica lunga fino al polso, con l'orlo ripiegato in dentro.
+LONG_SLEEVE = [(.475, .058, .062), (.506, .052, .056), (.500, .036, .042)]
+
+
+CUFFS = ("bracer", "rubber", "wrap")
+
+
+def closed_glove(cuffed, hand):
+    """I guanti dei set hanno un bracciale e una mano staccati: qui il bracciale si richiude in fondo, e un polso della
+    stessa pelle della mano li unisce e si piega con lei. Se no fra i due si vedono la pelle nuda e il vuoto."""
+    def cuff(m, part, side, spots, *rest, **more):
+        d = spots[-1][0]
+        return cuffed(m, part, side, spots + [(d - .008, .036, .044)] if part in CUFFS else spots, *rest, **more)
+
+    def whole_hand(m, side, k=1.0, paint=None):
+        hand(m, side, k, paint)
+        reach = tm.UPPER + tm.FORE
+        bend = [(reach - .035, {"fore" + side: 1}), (reach + .030, {"hand" + side: 1})]
+        spots = [(reach - .080, .038, .046), (reach - .035, .036, .045), (reach - .010, .036, .046), (reach + .015, .0355 * k ** .6, .051 * k ** .8), (reach + .042, .034 * k, .0545 * k)]
+        cuffed(m, "handwrist" + side, side, spots, lambda d: tm.blend(bend, d), paint, 1.3)
+    return cuff, whole_hand
+
+
+def whole(m, name, long_sleeves=False):
     """Il set intero nel modello; restituisce le parti nuove con la zona da cui vengono."""
     _title, head, hands, dress, _own = tw.SETS[name]
-    made = {}
+    made, cuffed, hand = {}, tm.cuffed, tm.hand
+    if long_sleeves:
+        tm.cuffed = lambda m, part, side, spots, *rest, **more: cuffed(m, part, side, spots + LONG_SLEEVE if part.startswith("sleeve") else spots, *rest, **more)
     for area, make in (("head", HEADS.get(name, head)), ("hands", hands), ("dress", flat_there(dress))):
-        first = len(m.parts)
+        first, kept = len(m.parts), tm.cuffed
+        if area == "hands":
+            tm.cuffed, tm.hand = closed_glove(cuffed, hand)
         make(m)
+        tm.cuffed, tm.hand = kept, hand
         for k in range(first, len(m.parts)):
             made[k] = area
             if area == "dress" and m.parts[k]["paint"] in tw.WORN and name in tw.DYES:
                 m.parts[k]["paint"] += "_" + name
+    tm.cuffed = cuffed
     return made
 
 

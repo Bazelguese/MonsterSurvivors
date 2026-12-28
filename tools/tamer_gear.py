@@ -30,6 +30,7 @@ ORDER = ("legs", "chest", "shoulders", "arms", "back", "head")      # dal più v
 # Quanto è grosso quello che sta sul busto: cinghie e mantelle gli passano sopra.
 THICK = dict(corazza=.058, gilet=.040)
 # La pelle e i capelli del corpo base restano puliti; i suoi vestiti hanno la sporcizia di tutto il resto.
+UNROLLED = [(.250, .052, .057), (.300, .050, .056), (.350, .050, .055), (.440, .046, .050)]
 SKIN = ("face", "neck", "ear", "palm", "finger", "bare", "hair", "lock")
 
 
@@ -56,15 +57,32 @@ def keep(m, parts):
     m.parts = [q for k, q in enumerate(m.parts) if k in new]
 
 
-def slimmer(m, wide=.80, deep=.66):
+def slimmer(m, wide=.80, deep=.66, low=.54, high=.66):
     """Sotto un cappotto senza spacco la coscia del corpo base è più magra, soprattutto davanti e dietro, come nei set
     di sempre: in ginocchio e a terra lo bucherebbe."""
     for j, part in enumerate(m.part_of):
         if m.parts[part]["name"] in ("legL", "legR"):
             p = m.pos[j]
-            k = float(smooth(.54, .66, p[1]))
+            k = float(smooth(low, high, p[1]))
             axis = np.array((np.sign(p[0]) * np.interp(p[1], (.555, .74, .915), (.105, .091, .070)), p[1], .004))
             m.pos[j] = axis + (p - axis) * (1 - (1 - wide) * k, 1, 1 - (1 - deep) * k)
+
+
+def inside(m):
+    """L'interno di maniche, guanti e giacche: il gioco non disegna il retro delle facce, e dall'apertura si vedrebbe
+    attraverso. Ogni faccia aperta ha la sua gemella girata
+    verso dentro, nello stesso posto: di ognuna si vede solo il suo lato."""
+    names = [m.parts[k]["name"] for k in m.part_of]
+    mine = np.array([names[t[0]].startswith(gs.HOLLOW) and not names[t[0]].endswith(("wrapA", "wrapB")) for t in m.tris])
+    used = np.unique(m.tris[mine])
+    if len(used) == 0:
+        return
+    new = np.full(len(m.pos), -1)
+    new[used] = len(m.pos) + np.arange(len(used))
+    m.tris = np.concatenate([m.tris, new[m.tris[mine]][:, ::-1]])
+    m.pos = np.concatenate([m.pos, m.pos[used]])
+    m.normal = np.concatenate([m.normal, -m.normal[used]])
+    m.uv, m.part_of, m.joints, m.amounts, m.local = (np.concatenate([a, a[used]]) for a in (m.uv, m.part_of, m.joints, m.amounts, m.local))
 
 
 def build(names):
@@ -80,7 +98,13 @@ def build(names):
     tb.legs(m)
     bare = tb.hand
     tb.hand = lambda m, side: None if side in own else bare(m, side)
+    taken = set(worn) | {PIECES[n][1] for n in street}
+    # Coi guanti la manica della maglia è srotolata e ci finisce dentro: il gomito non resta mai scoperto.
+    down, cuffed = "arms" in worn and "chest" not in taken, tm.cuffed
+    if down:
+        tm.cuffed = lambda m, part, side, spots, *rest, **more: None if part.startswith("roll") else cuffed(m, part, side, spots + UNROLLED if part.startswith("sleeve") else spots, *rest, **more)
     tb.arms(m)
+    tm.cuffed = cuffed
     tb.hand = bare
     tb.neck(m)
     tb.face(m)
@@ -89,10 +113,10 @@ def build(names):
         tb.hair(m)
     if worn.get("legs") in tw.CLOSED_BACK:
         slimmer(m)
+    elif "chest" in worn and "legs" not in taken:
+        # Sotto l'orlo di una giacca: solo in cima, dove la coscia che va indietro lo toccherebbe.
+        slimmer(m, .88, .76, .68, .79)
     hidden = {c for slot, who in worn.items() for c in gs.BASE[who][1][slot]}
-    if "chest" not in worn:
-        hidden -= {"bare"}                                          # fra la manica rimboccata e il guanto si vede il braccio
-    taken = set(worn) | {PIECES[n][1] for n in street}
     show = []
     for q in m.parts:
         show.append(not ("hips" if q["name"] == "hips" else "leg" if q["name"].startswith("leg") else q["paint"]) in hidden)
@@ -108,7 +132,7 @@ def build(names):
     for name in sorted(set(worn.values())):
         mine = {slot for slot, who in worn.items() if who == name}
         under = "legs" in mine and worn.get("chest") in gs.WIDE and worn["chest"] != name
-        for k, area in gs.whole(m, name).items():
+        for k, area in gs.whole(m, name, "chest" in mine and "arms" not in taken).items():
             q = m.parts[k]
             could = gs.places(area, q["name"], np.array([m.pos[j] for j, part in enumerate(m.part_of) if part == k]))
             show.append(bool(could & mine) and q["paint"].split("_")[0] not in gs.BASE[name][0] and not (under and q["paint"].split("_")[0] in gs.BELTS))
@@ -126,6 +150,7 @@ def build(names):
     # I teli lunghi si tagliano dopo aver fatto le normali: così, rimessi insieme, la luce non mostra la giunta.
     left = np.array([not (q := m.parts[m.part_of[t[0]]]).get("split") or bool(gs.place_of(q["name"], m.pos[t][:, 1].mean()) & q["mine"]) for t in m.tris])
     m.tris = m.tris[left]
+    inside(m)
     m.solid = None
     learn_soles(m)
     return m

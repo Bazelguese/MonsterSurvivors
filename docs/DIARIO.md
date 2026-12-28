@@ -6579,6 +6579,16 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — I pezzi non sono più vuoti dentro, maniche lunghe fino al polso
+
+- Davide sui set divisi: "Va bene ma sembrano vuoti dentro" (la mano in corsa, staccata dal braccio), e "se un vestito ha le maniche lunghe lasciale lunghe, non voglio spazi vuoti sui gomiti".
+- Il retro delle facce non si disegna: penne, pelo, foglie, maniche e falde viste da dentro sparivano. Ora ogni guscio ha il suo interno; l'ho cercato colorando di magenta tutto ciò che si vedeva da dietro (da oltre 5000 punti nella foto peggiore a circa 100, solo fili di taglio).
+- Fra bracciale e mano dei guanti c'erano pelle nuda e un buco: ora c'è il polso, che si piega con la mano. Il difetto c'è anche nei set di oggi nel gioco: sparirà con E5.
+- Le giacche senza i loro guanti hanno la manica fino al polso; coi guanti da soli la manica della maglia è srotolata e ci entra.
+- Un set intero ora sta fra 7300 e 9400 triangoli (prima 5000-6300): è una figura sola, ma gli fps vanno guardati in E5.
+- Controllati in tutti i movimenti i tre set interi e le tre giacche da sole: niente buca stoffa e sciarpa (correndo la coscia toccava l'orlo della giacca del Corvo: lì sotto adesso è più magra). Le mescolate le ho solo guardate; resta da E5 il contatto di un istante, cadendo, della giacca del Palombaro sulle falde del Corvo.
+- Tavole `set_1_*.jpg` e video rifatti. Aperto: il suo giudizio; poi E2.
+
 ## 2026-12-28 — I set restano quelli, divisi in cinque pezzi (E1, terza versione)
 
 - Davide: "sono ancora troppo cartoon... le versioni set hanno molta personalità, non voglio rinunciarci"; e poi via "i neri riempitivi di buio" dove si può vedere il modello. Avevo capito male io: non andavano ridisegnati, andavano divisi.
