@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/sounds/lair_crush.tres" id="crush"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_parry.tres" id="parry"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_name.tres" id="name"]
+[ext_resource type="Resource" path="res://data/sounds/lair_eyes.tres" id="eyes"]
 
 [sub_resource type="Resource" id="shot1"]
 resource_name = "1, la conca"

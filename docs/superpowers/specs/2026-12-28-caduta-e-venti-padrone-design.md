@@ -1,6 +1,6 @@
 # Il Padrone: la caduta e le 20:00
 
-*2026-12-28. Terzo e quarto pezzo della sua tana, dopo l'ingresso (`2026-12-28-ingresso-padrone-design.md`). Davide: "Camera ok, vai avanti". **Proposta di Claude, con le tavole girate nella brughiera vera: aspetta il suo sì. Niente è costruito.***
+*2026-12-28. Terzo e quarto pezzo della sua tana, dopo l'ingresso (`2026-12-28-ingresso-padrone-design.md`). Davide: "Camera ok, vai avanti". **Tavole approvate ("Tavole ok, costruisci") e scene costruite lo stesso giorno: aspettano il suo giudizio sul video.***
 
 Tavole: `docs/bozze/caduta_e_venti_padrone/caduta.jpg` e `venti.jpg` (in `attrezzi/` i file usa e getta con cui sono fatte).
 
@@ -39,3 +39,8 @@ Oggi usa le due scene de L'ultimo domatore. Nella caduta va quasi bene; alle 20:
 - **Uscire dalla terra:** è l'altro boss.
 - **La figura lontana che si avvicina a ogni buio:** è già il suo ingresso nella tana.
 - **Una mano enorme sulla spalla del domatore:** si capisce subito, ma le dita entrerebbero nei vestiti.
+
+## Com'è stata costruita
+- Inquadrature in `tools/padrone_scene.py`, elenchi `FALL` e `RISE` (13,8 e 15,1 secondi); nel gioco `fall_scene` e `rise_scene` di `BossBodyData`.
+- L'attimo prima delle 20:00: la luna si spegne per un terzo di secondo, e quando torna l'ombra è già sotto i piedi, i massi attorno e le costruzioni sparite. Poi il buio cresce fino a spegnere tutto quando la scena comincia. Restano sempre accesi i rossi: il bordo del cerchio e gli occhi dei corrotti.
+- Nella prova: finché lo si vede non cambia mai posto, e il domatore gli sta sempre a 2 unità.

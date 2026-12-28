@@ -102,6 +102,23 @@ extends Resource
 
 ## La scena in cui entra (vuota = quella di ZonesEntrance).
 @export var entrance_scene: ZonesEntranceConfig
+## Quella in cui cade e si passa al duello (vuota = come sopra).
+@export var fall_scene: ZonesEntranceConfig
+
+@export_group("Alle 20:00")
+## La scena in cui arriva, dovunque sia il domatore (vuota = quella di ZonesEntrance).
+@export var rise_scene: ZonesEntranceConfig
+## Cosa dice l'avviso mentre sta per arrivare: prima dei due punti cosa succede, dopo cosa fare.
+@export var rise_warning: String = "La terra trema: esci dal cerchio!"
+## Che aspetto ha il cerchio (vuoto = quello di ogni suo colpo), e che suono fa (vuoto = la terra che si spacca).
+@export var rise_look: MarkLook
+@export var rise_sound: SoundData
+## Arriva col buio invece che dalla terra: niente tremito. All'inizio la luna si spegne (in quanti secondi, quanto
+## resta spenta, in quanti torna), e intanto costruzioni e massi cambiano di colpo; zero = trema la terra.
+@export var rise_blink: Vector3 = Vector3.ZERO
+## Poi quanto resta buio, dall'inizio alla fine (0-1), e in quanti secondi alla fine si spegne tutto.
+@export var rise_dim: Vector2 = Vector2.ZERO
+@export var rise_blackout: float = 0.2
 
 @export_group("La sua fine")
 ## Quanto dura, da quando comincia a cadere a quando si spengono gli occhi del volto.
@@ -111,6 +128,21 @@ extends Resource
 
 
 var _silhouette: Texture2D
+
+
+## Arriva col buio, non dalla terra.
+func comes_in_dark() -> bool:
+	return rise_blink != Vector3.ZERO
+
+
+## Quanto è buio (0-1) mentre sta per arrivare: at secondi dall'inizio, left alla fine (INF = non si sa ancora).
+func rise_darkness(at: float, left: float, length: float) -> float:
+	if not comes_in_dark():
+		return 0.0
+	var back: float = rise_blink.x + rise_blink.y
+	var blink: float = clampf(at / maxf(rise_blink.x, 0.001), 0.0, 1.0) * (1.0 - smoothstep(back, back + rise_blink.z, at))
+	var dusk: float = lerpf(rise_dim.x, rise_dim.y, clampf(at / length, 0.0, 1.0)) * smoothstep(0.0, back, at)
+	return maxf(maxf(blink, dusk), 1.0 - clampf(left / rise_blackout, 0.0, 1.0))
 
 
 ## Che parte del danno fa una spazzata a ognuno, con tanti mostri.

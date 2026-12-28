@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 21, "fall": 14, "fall_skip": 6, "rise": 18}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 21, "fall": 15, "fall_skip": 6, "rise": 19}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -1718,6 +1718,9 @@ func _fall_checks() -> void:
 	var left: int = 999
 	var seen: float = 0.0
 	var frames: int = 0
+	var scene: ZonesEntranceConfig = _entrance.fall_of()
+	var shuts: bool = scene.shots.any(func(one: ZonesShot) -> bool: return one.eyes_shut != Vector2.ZERO)
+	_check("la scena è la sua", scene == (_config.boss.body.fall_scene if _config.boss.body.fall_scene != null else _entrance.fall_config))
 	Input.action_press(&"move_right")
 	while _entrance.is_playing() and frames < 60 * 20:
 		var shot: int = _entrance.shot_index()
@@ -1729,7 +1732,7 @@ func _fall_checks() -> void:
 		if shot == 1:
 			dark = minf(dark, on_now)
 			left = mini(left, _alive_around())
-		elif shot == 3:
+		elif shot == scene.shots.size() - 1:
 			lit = maxf(lit, on_now)
 			var eyes: PackedVector3Array = model.eyes()
 			for at: Vector3 in eyes:
@@ -1745,12 +1748,12 @@ func _fall_checks() -> void:
 		await _frames(1)
 		frames += 1
 	Input.action_release(&"move_right")
-	_check("quattro inquadrature, in ordine, in circa sette secondi", shots == PackedInt32Array([0, 1, 2, 3]) and frames > 60 * 5 and frames < 60 * 8, "%s, %.1f s" % [shots, frames / 60.0])
+	_check("tutte le inquadrature, in ordine, e dura quanto deve", shots == PackedInt32Array(range(scene.shots.size())) and absf(frames / 60.0 - scene.seconds()) < 1.0, "%s, %.1f s" % [shots, frames / 60.0])
 	_check("la maschera resta chiusa", gap < 0.02, "%.3f" % gap)
 	_check("la telecamera non va mai sotto terra", eye >= CameraRig.SCENE_MARGIN - 0.05, "%.2f" % eye)
 	_check("l'onda li fa volare via tutti", flew >= many - 2, "%d su %d" % [flew, many])
 	_check("poi non c'è più nessuno", left == 0, "%d" % left)
-	_check("i suoi occhi si spengono e si riaccendono", dark < 0.01 and lit > 0.99, "%.1f, %.1f" % [dark, lit])
+	_check("i suoi occhi si spengono e si riaccendono" if shuts else "i suoi occhi non si spengono mai", (dark < 0.01) == shuts and lit > 0.99, "%.1f, %.1f" % [dark, lit])
 	_check("la telecamera gli finisce negli occhi", seen < 0.4, "%.2f" % seen)
 	_check("nessuno si è fatto male, e l'orologio è fermo", _tamer.hp == life[0] and _health._life == life[1] and _run_system._elapsed == life[2])
 	await _fall_end_checks(asked)
@@ -1788,7 +1791,7 @@ func _rise_checks() -> void:
 	var where: Vector2 = Vector2.ZERO
 	var plain: float = 0.0
 	var spots: PackedVector2Array = _rise_spots()
-	_entrance._now = _entrance.rise_config
+	_entrance._now = _entrance.rise_of()
 	var solids: PackedVector3Array = _moor._solids
 	for at: Vector2 in spots:
 		# Quelle dentro l'anello sprofondano, e l'anello si alza.
@@ -1814,9 +1817,9 @@ func _rise_checks() -> void:
 	await _put(spot + Vector2(0.0, _config.giant_rise_radius + 2.0))
 	await _until(func() -> bool: return _entrance.is_playing())
 	var life: Array = [_tamer.hp, _health._life.duplicate()]
-	_check("sbuca lui, e comincia la scena", _giant.phase == ZonesGiant.Phase.ENTERING and _time.sim_speed == 0.0 and _giant_view.visible)
+	_check("sbuca lui, e comincia la scena", _giant.phase == ZonesGiant.Phase.ENTERING and _time.sim_speed == 0.0 and _giant_view.visible == _entrance.rise_of().shots[0].boss_seen)
 	_check("le costruzioni attorno sono sprofondate", _moor._sunk >= 1.0 and ($Main/ZonesObstacleView as Node3D).position.y < -20.0 and _moor.rock_material.get_shader_parameter(&"sunk").w > 20.0)
-	_check("esce dove la terra tremava", _giant_view.body()._stand.distance_to(spot) < 0.1, "%.2f" % _giant_view.body()._stand.distance_to(spot))
+	_check("finirà dov'era il cerchio", _entrance.boss_at().distance_to(spot) < 0.1, "%.2f" % _entrance.boss_at().distance_to(spot))
 	_check("i suoi sono già lì attorno", _alive_around() > 30, "%d" % _alive_around())
 	var model: BossModel = _giant_view.body().model()
 	var shots: PackedInt32Array = PackedInt32Array()
@@ -1824,8 +1827,17 @@ func _rise_checks() -> void:
 	var eye: float = 99.0
 	var named: String = ""
 	var frames: int = 0
+	var scene: ZonesEntranceConfig = _entrance.rise_of()
+	var moved: float = 0.0
+	var apart: float = 99.0
+	var stood: Vector2 = Vector2.INF
 	Input.action_press(&"move_right")
-	while _entrance.is_playing() and frames < 60 * 15:
+	while _entrance.is_playing() and frames < 60 * 20:
+		var stand: Vector2 = _giant_view.body()._stand if _giant_view.visible and scene.shots[_entrance.shot_index()].boss_seen else Vector2.INF
+		if stand != Vector2.INF:
+			moved = maxf(moved, stand.distance_to(stood) if stood != Vector2.INF else 0.0)
+			apart = minf(apart, stand.distance_to(_at()))
+		stood = stand
 		if not _entrance.shot_index() in shots:
 			shots.append(_entrance.shot_index())
 		gap = maxf(gap, model.face_gap())
@@ -1835,17 +1847,18 @@ func _rise_checks() -> void:
 		await _frames(1)
 		frames += 1
 	Input.action_release(&"move_right")
-	_check("tre inquadrature, in circa sette secondi", shots == PackedInt32Array([0, 1, 2]) and frames > 60 * 6 and frames < 60 * 8, "%s, %.1f s" % [shots, frames / 60.0])
+	_check("tutte le inquadrature, e dura quanto deve", shots == PackedInt32Array(range(scene.shots.size())) and absf(frames / 60.0 - scene.seconds()) < 1.0, "%s, %.1f s" % [shots, frames / 60.0])
+	_check("finché lo si vede non cambia mai posto, e il domatore non lo tocca", moved < 0.05 and apart > 1.6 or not _config.boss.body.comes_in_dark(), "%.2f, %.2f" % [moved, apart])
 	_check("la maschera resta chiusa", gap < 0.02, "%.3f" % gap)
 	_check("la telecamera non va mai sotto terra", eye >= CameraRig.SCENE_MARGIN - 0.05, "%.2f" % eye)
 	_check("compare il suo nome", named == _config.boss.title(), named)
 	_check("nessuno si è fatto male", _tamer.hp == life[0] and _health._life == life[1])
 	_check("il domatore resta dentro l'anello di massi", _at().distance_to(_giant._home) < _config.lair_radius, "%.1f" % _at().distance_to(_giant._home))
-	await _entrance_end_checks(_entrance.rise_config)
+	await _entrance_end_checks(_entrance.rise_of())
 	# Anche la caduta, fuori dalla tana, si gira dalla parte libera.
 	_entrance.on_fall_wanted(_giant._home)
 	var hidden: float = 0.0
-	for shot: ZonesShot in _entrance.fall_config.shots:
+	for shot: ZonesShot in _entrance.fall_of().shots:
 		hidden += _entrance._hidden(shot) if not shot.on_eyes else 0.0
 	_check("anche quando cade", _entrance.is_playing() and hidden < 0.6, "%.2f" % hidden)
 
@@ -1853,9 +1866,9 @@ func _rise_checks() -> void:
 # Quanto è coperta la scena corta, se sbuca in at ed è girata così.
 func _covered(at: Vector2, way: Vector2) -> float:
 	_entrance._face(way)
-	_entrance._home = at - _entrance._way * _entrance.rise_config.boss_ahead
+	_entrance._home = at - _entrance._way * _entrance.rise_of().boss_ahead
 	var sum: float = 0.0
-	for shot: ZonesShot in _entrance.rise_config.shots:
+	for shot: ZonesShot in _entrance.rise_of().shots:
 		sum += _entrance._hidden(shot)
 	return sum
 
@@ -1883,13 +1896,13 @@ func _rise_shots() -> void:
 	await _still("sbuca_0_trema")
 	await _put(_giant.spot() + Vector2(0.0, _config.giant_rise_radius + 2.0))
 	await _until(func() -> bool: return _entrance.is_playing())
-	await _stills("sbuca", _entrance.rise_config, int(_option("--frames=", 3.0)))
+	await _stills("sbuca", _entrance.rise_of(), int(_option("--frames=", 3.0)))
 	await _frames(100)
 	await _still("sbuca_9_gioco")
 	_giant._begin(ZonesGiant.Phase.STUCK, 3.0)
 	_giant._begin(ZonesGiant.Phase.SPENT, _config.giant_spent)
 	await _until(func() -> bool: return _entrance.is_playing())
-	await _stills("sbuca_cade", _entrance.fall_config, 2)
+	await _stills("sbuca_cade", _entrance.fall_of(), 2)
 
 
 # Tante foto per inquadratura della scena che si gioca.
@@ -1997,6 +2010,8 @@ func _surface_checks() -> void:
 	_run_system.boss_requested.connect(func(at: float) -> void: asked.append(at))
 	var hurt: Array[float] = []
 	_giant.tamer_struck.connect(func(damage: float) -> void: hurt.append(damage))
+	var dims: Array[float] = [0.0]
+	_giant.dimmed.connect(func(amount: float) -> void: dims.append(amount))
 	var place: StrongholdData = _config.strongholds[1]
 	await _put(place.center + Vector2(4.0, 0.0))
 	await _frames(90)
@@ -2015,7 +2030,7 @@ func _surface_checks() -> void:
 	_run_system._elapsed = 1199.95
 	await _frames(6)
 	_check("a tempo scaduto la terra trema sotto il domatore, niente duello", _giant.phase == ZonesGiant.Phase.RISING and _giant._home.distance_to(_at()) < 1.0 and asked.is_empty(), _giant_hud.shown())
-	_check("lo dice, col cerchio da cui uscire", _giant_hud.shown().contains("trema") and _trick_view.shown() == 1 and _giant.threatens(_at()), _giant_hud.shown())
+	_check("lo dice, col cerchio da cui uscire", _giant_hud.shown().contains(_config.boss.body.rise_warning) and _trick_view.shown() == 1 and _giant.threatens(_at()), _giant_hud.shown())
 	_check("lui ancora non si vede, la tana è spenta", not _giant_view.visible and _lair._over and not $Main/ZonesLairView._pillar.visible)
 	_check("si resta nella battaglia, un anello di massi la chiude", ($Main/ZonesLairView as ZonesLairView)._ring.size() > 20)
 	await _frames(30)
@@ -2028,6 +2043,7 @@ func _surface_checks() -> void:
 	await _until(func() -> bool: return _giant.phase != ZonesGiant.Phase.RISING)
 	await _frames(3)
 	_check("esce dalla terra, e chi si è spostato non si fa niente", _giant.phase == ZonesGiant.Phase.CALM and _giant_view.visible and hurt.is_empty())
+	_check("la luna si spegne solo per chi arriva col buio, e poi si riaccende", (dims.max() > 0.99) == _config.boss.body.comes_in_dark() and dims[-1] == 0.0, "%.2f, %.2f" % [dims.max(), dims[-1]])
 	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
 	await _frames(60 * 4)
 	var elites: int = 0

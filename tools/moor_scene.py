@@ -961,6 +961,7 @@ sank Moor ZonesPassageView set_position
 sank Moor ZonesPrizeView set_position
 sank Moor ZonesAltarView set_position
 fall_wanted ZonesGiant ZonesEntrance on_fall_wanted
+dimmed ZonesGiant Hd2dFilter on_dimmed
 fall_started ZonesEntrance DuelGate on_fall_started
 fall_ended ZonesEntrance ZonesGiant on_fall_ended
 crowd_swept ZonesEntrance Horde on_swept

@@ -1481,6 +1481,7 @@ chart = ExtResource("chart")
 [connection signal="sank" from="Moor" to="ZonesPrizeView" method="set_position"]
 [connection signal="sank" from="Moor" to="ZonesAltarView" method="set_position"]
 [connection signal="fall_wanted" from="ZonesGiant" to="ZonesEntrance" method="on_fall_wanted"]
+[connection signal="dimmed" from="ZonesGiant" to="Hd2dFilter" method="on_dimmed"]
 [connection signal="fall_started" from="ZonesEntrance" to="DuelGate" method="on_fall_started"]
 [connection signal="fall_ended" from="ZonesEntrance" to="ZonesGiant" method="on_fall_ended"]
 [connection signal="crowd_swept" from="ZonesEntrance" to="Horde" method="on_swept"]

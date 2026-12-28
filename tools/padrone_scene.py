@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""La scena in cui il Padrone entra nella tana (docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md): scrive le inquadrature in
-data/config/zones_padrone_entrance.tres. Si cambiano qui. "Non lo vedi mai muoversi": a ogni buio è da un'altra parte.
+"""Le tre scene del Padrone nella brughiera, una riga per inquadratura: l'ingresso nella tana (docs/superpowers/specs/
+2026-12-28-ingresso-padrone-design.md), la caduta e l'arrivo delle 20:00 (2026-12-28-caduta-e-venti-padrone-design.md). Scrive
+data/config/zones_padrone_entrance.tres, _fall.tres e _rise.tres. Si cambiano qui. "Non lo vedi mai muoversi": a ogni buio è da un'altra parte.
 I punti sono contati dal centro della tana (ZonesShot): z verso il varco, x a destra guardando di là; 180 = verso il fondo.
     python3 tools/padrone_scene.py"""
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data/config/zones_padrone_entrance.tres")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data/config/zones_padrone_%s.tres")
 AHEAD, SPOT, BOSS, HAND, TAMER = range(5)
 SOUNDS = dict(wind="lair_wind", heart="lair_heart", dark="padrone_dark", light="padrone_light", sniff="padrone_sniff", breath="padrone_breath", drone="padrone_drone",
-              creak="padrone_creak", fall="lair_fall", crush="lair_crush", parry="padrone_parry", name="padrone_name")
+              creak="padrone_creak", fall="lair_fall", crush="lair_crush", parry="padrone_parry", name="padrone_name", eyes="lair_eyes")
 
 
 def V(*a):
@@ -125,6 +126,70 @@ SHOTS = [
          key_power=.3, rim=1, crowd_stares_at=0, name_at=.35, monsters=spots(-3.0, 3.2, 4.4, 3.0, -5.4, 4.2, 6.4, 4.4)),
 ]
 
+# --- La caduta: dalla tana al duello. Lui è in (0, -2), il domatore davanti. L'unico movimento che si vede è il crollo ---
+DOWN = dict(monsters=spots(-3.4, 6.0, 3.2, 6.6, -5.4, 7.6, 5.2, 8.0), crowd_gone="true")
+LIES = (0, -2)
+
+
+def behind(z, distance, to):
+    """Alle spalle del domatore: la stessa inquadratura prima e dopo il buio."""
+    return cam((.8, 2.0, z), -3, 180, distance, 38, distance_to=to)
+
+
+FALL = [
+    # Campo largo di fianco, contro la luna: le ginocchia mollano, e l'urto fa volare via l'orda.
+    shot("cede", 2.4, DOWN, cam((0, 3.6, 1), -2, 112, 18, 42, distance_to=16.8), CLEAR, tamer(5.4), boss("fall", 0, LIES, light=.45, eyes=2), crowd_gone="false", crowd_hole=8,
+         moon_behind=SIDE_MOON, rim=1, opens_in=.3),
+    # Primissimo piano: non respira. Gli occhi non si spengono: sono aperti, e basta.
+    shot("gli occhi restano aperti", 2.1, DOWN, cam((0, -.35, 0), -2, 150, 3.4, 34, distance_to=3.05), tamer(5.4), boss("downed", 0, LIES, light=.8), FRONT, noise(("drone", 0)),
+         on_eyes="true", mist=V(4, .05, .7, .4), key_power=.5, rim=.8),
+    shot("silenzio", 2.6, DOWN, cam((0, 1.6, 1.5), 14, 200, 27, 40, distance_to=25), CLEAR, tamer(6.6), boss("downed", 0, LIES, light=.3), noise(("wind", 0)), rim=1),
+    # Due passi avanti: è finita. Buio. Stessa inquadratura, stesso corpo: la testa è dritta verso di lui.
+    shot("è finita", 2.1, DOWN, behind(6.6, 3.5, 3.4), CLEAR, tamer(6.6, to=(0, 5.6), tamer_when=V(.1, 1.7)), boss("downed", 0, LIES, light=.35), rim=.9, look_to=V(.8, 2.0, 5.6)),
+    shot("buio", .6, DOWN, DARK, behind(5.6, 3.4, 3.35), tamer(5.6), boss("downed", 0, LIES, light=0, eyes=0), noise(("dark", 0)), monster_light=.02),
+    shot("ti guarda", 1.5, DOWN, behind(5.6, 3.35, 3.2), CLEAR, tamer(5.6), boss("stir", 1.7, LIES, light=.55, eyes=3), noise(("light", 0)), rim=.9),
+    # Il volto del domatore, fermo: il rosso di quegli occhi gli sale in faccia.
+    shot("il rosso", 1.6, DOWN, cam((0, 1.62, 5.6), -2, 14, 2.1, 32, distance_to=1.8), tamer(5.6), FRONT, boss("stir", 2.0, LIES), noise(("heart", 0)), boss_seen="false",
+         mist=V(5, .06, .6, .3), dark=V(.05, .3), key_power=.8, rim=.6, glow=V(.05, .5), glow_reach=11, sway=.12),
+    # Dentro gli occhi: l'ultima inquadratura è quella da cui parte il duello (downed_eyes_shot, eyes_entrance_from di duel_stage.tres).
+    shot("dentro gli occhi", .95, DOWN, cam((0, -.5, 0), -2, 188, 4.6, 42, to=(0, 0, 0), tilt_to=0, heading_to=180, distance_to=1.15), tamer(5.6), boss("stir", 1.4, LIES, light=.95),
+         noise(("eyes", 0)), on_eyes="true", mist=V(5, .05, .8, .6), haste=2.2, eased=0, moon_behind=V(-3.5, 6, -12), moon_size=.17, skip_shown="false"),
+]
+
+# --- Le 20:00: arriva dovunque sia il domatore, che gli dà le spalle. La luna sta dietro, e lui ci compare davanti ---
+BACK_MOON = dict(moon_behind=V(4, 24, 120), moon_size=.24)
+AROUND = dict(BACK_MOON, monsters=spots(-3.2, -2.6, 3.4, -3.0, -5.2, -1.6, 5.4, -1.8), monsters_look=TAMER)
+OVER = (0, -1.5)      # a cavallo del domatore, un passo più indietro: fra i due non si tocca niente
+
+
+def facing(distance, to):
+    """Il domatore di fronte: la stessa inquadratura prima, durante e dopo il buio."""
+    return cam((0, 1.55, -3.5), -7, 5, distance, 40, distance_to=to)
+
+
+def still(facing=180, **more):
+    return tamer(-3.5, facing=facing, tamer_look=AHEAD, **more)
+
+
+RISE = [
+    # Sono tutti fermi, e guardano di qua.
+    shot("tutti fermi", 2.2, AROUND, cam((0, 2.2, -3.5), 6, 14, 15, 44, distance_to=13), CLEAR, still(), noise(("wind", 0)), tamer_look=AHEAD, boss_seen="false", crowd_hole=7, crowd_stares_at=0, rim=1, opens_in=.35),
+    shot("dietro non c'è nessuno", 1.7, AROUND, facing(5.2, 5.1), CLEAR, still(), FRONT, tamer_look=AHEAD, boss_seen="false", rim=1, key_power=.35),
+    shot("buio", .6, AROUND, facing(5.1, 5.08), DARK, still(), noise(("dark", 0)), tamer_look=AHEAD, boss_seen="false", monster_light=.02),
+    # Stessa inquadratura. È in mezzo alle sue gambe.
+    shot("non eri solo", 1.9, AROUND, facing(5.08, 4.95), CLEAR, still(), FRONT, boss("idle", 1, OVER, 180, .35), noise(("light", 0), ("creak", .7)), tamer_look=AHEAD, rim=1, key_power=.35),
+    # Un movimento solo, dalle gambe alla faccia, che sta già guardando giù.
+    shot("era sopra di te", 2.8, AROUND, cam((0, 2.0, -3.2), -12, 4, 6.2, 50, to=(0, 5.7, -2.2), tilt_to=-30, distance_to=7.6), CLEAR, still(tamer_look_then=BOSS, tamer_look_then_at=.9),
+         boss("asleep", 1, OVER, 180, .75, 2), FRONT, noise(("breath", 1.3)), tamer_look=AHEAD, rim=1, key_power=.5),
+    # Coi suoi occhi: il domatore alza la testa e lo guarda.
+    shot("dall'alto", 1.7, AROUND, cam((0, 1.3, -3.3), 52, 176, 4.6, 46, distance_to=3.6), tamer(-3.5, facing=180, facing_to=60, tamer_when=V(0, .7)), FRONT, boss("asleep", 3.8, OVER, 180), noise(("sniff", .3)),
+         key_way=V(-.4, .8, .6), boss_seen="false", mist=V(6, .05, .6, .4), dark=V(.25, .3), glow=V(.6, 1.0), glow_reach=8, key_power=1.1, rim=.8, roll=V(-5, 4), sway=.3, tamer_look=SPOT, tamer_look_spot=V(0, 7, -1.0)),
+    shot("buio ancora", .8, AROUND, cam((.95, 2.9, -3.5), -9, 0, 3.7, 52), DARK, still(0), boss("idle", .5, (.2, 7), 180, 0, 0), noise(("dark", 0)), boss_seen="false", monster_light=.02,
+         crowd_hole=13, monsters=spots(-3.0, -2.2, 4.4, -2.0, -5.4, -3.2, 6.4, -3.4)),
+    shot("il nome", 3.4, AROUND, cam((.95, 2.9, -3.5), -9, 0, 3.7, 52, distance_to=4.6), CLEAR, tamer(-3.5, facing=0), boss("idle", 1.3, (0, 7), 180, .3, 4), FRONT, noise(("name", 0)), monsters_look=BOSS,
+         key_power=.3, rim=1, crowd_stares_at=0, name_at=.35, monsters=spots(-3.0, -2.2, 4.4, -2.0, -5.4, -3.2, 6.4, -3.4)),
+]
+
 HEAD = '''[gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_entrance_config.gd" id="1"]
@@ -133,16 +198,24 @@ HEAD = '''[gd_resource type="Resource" format=3]
 '''
 
 
+SCENES = {
+    "entrance": (SHOTS, "boss_ahead = -7.0\nleaves_heading = 180.0\nboss_facing = 0.0\n"),
+    "fall": (FALL, "boss_ahead = -2.0\nboss_facing = 0.0\nhush_seconds = 0.4\nshake = 1.0\n"),
+    "rise": (RISE, "boss_ahead = 7.0\nhush_seconds = 0.3\n"),
+}
+
+
 def main():
-    out = HEAD + "".join('[ext_resource type="Resource" path="res://data/sounds/%s.tres" id="%s"]\n' % (path, name) for name, path in SOUNDS.items()) + "\n"
-    for i, (name, d) in enumerate(SHOTS, 1):
-        out += '[sub_resource type="Resource" id="shot%d"]\nresource_name = "%d, %s"\nscript = ExtResource("2")\n' % (i, i, name)
-        out += "".join("%s = %s\n" % (k, v if isinstance(v, str) else "%g" % v) for k, v in d.items()) + "\n"
-    out += '[resource]\nscript = ExtResource("1")\nshots = Array[ExtResource("2")]([%s])\n' % ", ".join('SubResource("shot%d")' % i for i in range(1, len(SHOTS) + 1))
-    out += 'boss_ahead = -7.0\nleaves_heading = 180.0\nboss_facing = 0.0\nmusic_at_name = true\nhand_sound = ExtResource("creak")\nplant_sound = ExtResource("crush")\nslam_sound = ExtResource("crush")\nparry_sound = ExtResource("parry")\n'
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(out)
-    print(OUT, "%d inquadrature, %.1f secondi" % (len(SHOTS), sum(d["seconds"] for _, d in SHOTS)))
+    for scene, (shots, numbers) in SCENES.items():
+        out = HEAD + "".join('[ext_resource type="Resource" path="res://data/sounds/%s.tres" id="%s"]\n' % (path, name) for name, path in SOUNDS.items()) + "\n"
+        for i, (name, d) in enumerate(shots, 1):
+            out += '[sub_resource type="Resource" id="shot%d"]\nresource_name = "%d, %s"\nscript = ExtResource("2")\n' % (i, i, name)
+            out += "".join("%s = %s\n" % (k, v if isinstance(v, str) else "%g" % v) for k, v in d.items()) + "\n"
+        out += '[resource]\nscript = ExtResource("1")\nshots = Array[ExtResource("2")]([%s])\n' % ", ".join('SubResource("shot%d")' % i for i in range(1, len(shots) + 1))
+        out += numbers + 'music_at_name = true\nhand_sound = ExtResource("creak")\nplant_sound = ExtResource("crush")\nslam_sound = ExtResource("crush")\nparry_sound = ExtResource("parry")\n'
+        with open(OUT % scene, "w", encoding="utf-8") as f:
+            f.write(out)
+        print(OUT % scene, "%d inquadrature, %.1f secondi" % (len(shots), sum(d["seconds"] for _, d in shots)))
 
 
 if __name__ == "__main__":

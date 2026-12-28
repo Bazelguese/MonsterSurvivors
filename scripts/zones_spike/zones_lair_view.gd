@@ -31,6 +31,9 @@ var _shut: bool = false
 var _ring: Array[MeshInstance3D] = []
 var _ring_center: Vector2 = Vector2.ZERO
 var _ring_share: float = 0.0
+# Chi arriva col buio: i massi compaiono tutti insieme, quando la luna è spenta da tanto.
+var _ring_in: float = 0.0
+var _is_dark: bool = false
 var _is_open: bool = false
 var _share: float = 0.0
 var _clock: float = 0.0
@@ -85,6 +88,9 @@ func on_surfaced(center: Vector2) -> void:
 		rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rock)
 		_ring.append(rock)
+	var body: BossBodyData = config.boss.body if config.boss != null else null
+	_is_dark = body != null and body.comes_in_dark()
+	_ring_in = body.rise_blink.x if _is_dark else 0.0
 	_raise_ring()
 
 
@@ -93,8 +99,10 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _ring.is_empty() and _ring_share < 1.0:
-		_ring_share = move_toward(_ring_share, 1.0, delta * _sim_speed / RING_SECONDS)
+	if _ring_in > 0.0:
+		_ring_in -= delta * _sim_speed
+	elif not _ring.is_empty() and _ring_share < 1.0:
+		_ring_share = 1.0 if _is_dark else move_toward(_ring_share, 1.0, delta * _sim_speed / RING_SECONDS)
 		_raise_ring()
 	if not _is_open:
 		return

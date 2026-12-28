@@ -160,7 +160,7 @@ func on_entrance_wanted(center: Vector2) -> void:
 
 ## Da ZonesGiant: il tempo è scaduto e sbuca qui. La scena è attorno al domatore, che gli sta davanti.
 func on_rise_wanted(at: Vector2) -> void:
-	_now = rise_config
+	_now = rise_of()
 	_falls = false
 	_is_out = true
 	var ahead: float = _now.boss_ahead if _now != null else 0.0
@@ -170,7 +170,7 @@ func on_rise_wanted(at: Vector2) -> void:
 
 ## Da ZonesGiant: le tacche sono piene, adesso cade.
 func on_fall_wanted(center: Vector2) -> void:
-	_now = fall_config
+	_now = fall_of()
 	_falls = true
 	_face(_clearest(_way, func(_to: Vector2) -> Vector2: return center) if _is_out else center.direction_to(Vector2.ZERO))
 	_begin(center)
@@ -248,6 +248,15 @@ func on_boss_requested(_elapsed: float) -> void:
 ## La scena in cui entra chi c'è nella tana: la sua, se ne ha una.
 func entrance_of() -> ZonesEntranceConfig:
 	return _body.entrance_scene if _body != null and _body.entrance_scene != null else config
+
+
+## E quella in cui arriva alle 20:00, e quella in cui cade.
+func rise_of() -> ZonesEntranceConfig:
+	return _body.rise_scene if _body != null and _body.rise_scene != null else rise_config
+
+
+func fall_of() -> ZonesEntranceConfig:
+	return _body.fall_scene if _body != null and _body.fall_scene != null else fall_config
 
 
 # --- La scena ---------------------------------------------------------------------------
