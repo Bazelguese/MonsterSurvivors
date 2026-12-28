@@ -1034,7 +1034,7 @@ func _check_passives() -> void:
 		for i: int in count:
 			while _hud.state.targeting and _hud.state.cursor != i + 1:
 				_press(&"move_down")
-			await _settle(12)
+			await _settle(12 if i != 1 else SETTLE)
 			_reads("%s: %d si legge" % [who, i + 1], "scende", "fan")
 			# Come per le cure: la camera va su chi si guarda, quindi si misura sulla talpa.
 			if i == 1:

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/duel_flow_test.gd" id="test"]
+[ext_resource type="PackedScene" path="res://scenes/boss_duel.tscn" id="duel"]
+
+[node name="TestDuelFlow" type="Node3D"]
+script = ExtResource("test")
+
+[node name="BossDuel" parent="." instance=ExtResource("duel")]
