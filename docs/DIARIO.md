@@ -6591,6 +6591,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
 - **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
 
+## 2026-12-28 — "Chi ti segue?": un habitat per tipo (bozze, da approvare)
+
+Davide, visto il filmato della conca: "vorrei che fosse la telecamera ad andare dal mostro mentre è nel suo habitat a farsi i fatti suoi, un po' alla persona, le mosse anche dovrebbero seguire una logica simile", e "un habitat per tipo ovviamente, non a testa". Bozze fotografate nel motore in `docs/bozze/interfaccia/25_luoghi/` (6-9, sorgenti in `sorgenti/habitat/`): otto angoli della conca, uno per elemento (è la sua scelta per il rifugio, "un angolo per ogni ambiente"); la telecamera vola dall'uno all'altro senza stacchi; nelle mosse resta lì, gira attorno al mostro e lui prova quella che si guarda.
+Resta aperto: il suo sì; poi angoli nel forno della conca, un gesto di vita per creatura, regia e prove. La versione di adesso (le creature che arrivano) resta nel ramo finché non decide.
+
 ## 2026-12-28 — Bozze: le schermate dentro i luoghi veri
 
 - Davide: "sostituire alcuni sfondi con gli elementi di gioco tipo l'interno della cabina", "schermate più dark in tal senso". Cinque bozze in `docs/bozze/interfaccia/25_luoghi/`: il guardaroba nella sartoria del cortile, "Chi ti segue?" nella conca di notte, la schermata col titolo (che manca) davanti alla cabina, le carte del level-up nella brughiera dove si sta giocando, la conferma della tana con la luna e l'orda vere. Gli sfondi sono fotografati nel motore, coi modelli del gioco; i pezzi di smalto sono quelli veri. Sorgenti usa e getta accanto; testi e numeri sono d'esempio.
