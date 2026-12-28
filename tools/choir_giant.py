@@ -109,10 +109,10 @@ INK = hexes("010102 04050a 0a0d15 131924 202a38 324052")
 
 def shroud(looks):
     """Un cappuccio enorme: il fondo nero dietro le maschere, e la stoffa attorno che scende a terra."""
-    V, T, F = [], [], []
+    V, T, R, F = [], [], [], []
 
-    def grid(v, uv, closed):
-        base = sum(len(q) for q in V); h, w = v.shape[:2]; V.append(v.reshape(-1, 3)); T.append(uv.reshape(-1, 2)); s = np.arange(h * w).reshape(h, w) + base
+    def grid(v, uv, root):
+        base = sum(len(q) for q in V); h, w = v.shape[:2]; V.append(v.reshape(-1, 3)); T.append(uv.reshape(-1, 2)); R.append(np.asarray(root, float).reshape(-1)); s = np.arange(h * w).reshape(h, w) + base
         for a in range(h - 1):
             for b in range(w - 1):
                 F.extend([(s[a, b], s[a + 1, b], s[a + 1, b + 1]), (s[a, b], s[a + 1, b + 1], s[a, b + 1])])
@@ -120,7 +120,7 @@ def shroud(looks):
     p = np.array([[(u * float(width(y)), y) for u in us] for y in ys]); flat = p.reshape(-1, 2)
     z = np.min([at(field(f)[2], flat) for _n, f in LOOKS], 0) - .040
     z -= .035 * np.max([dark(flat, f)[0] for _n, f in LOOKS], 0)
-    grid(np.dstack([p, z.reshape(p.shape[:2])]), np.dstack([np.full(p.shape[:2], .02) + (p[..., 0] + .5) * .1, .9 + (p[..., 1] + .5) * .05]), False)
+    grid(np.dstack([p, z.reshape(p.shape[:2])]), np.dstack([np.full(p.shape[:2], .02) + (p[..., 0] + .5) * .1, .9 + (p[..., 1] + .5) * .05]), np.zeros(p.shape[:2]))
     turn = np.pi / 2 - 2 * np.pi * np.arange(AROUND + 1) / AROUND; rng = np.random.default_rng(6)
     wild = rng.normal(0, 1, (len(RINGS), AROUND)); wild = np.c_[wild, wild[:, :1]]
     x0 = np.array([np.sign(np.cos(a)) * min(abs(np.cos(a)) * .42, float(width(np.clip(np.sin(a) * .5, -.5, .5)))) for a in turn]); y0 = np.sin(turn) * .5
@@ -130,15 +130,18 @@ def shroud(looks):
         x = x0 * (wide + w) * (1 + (.10, .10, .16, .40, .46, .40, .30, .0)[k] * low); y = y0 * (wide + w) + (.055 * np.exp(-(x0 / .10) ** 2) * (y0 > 0) if lip and k > 1 else 0) + .05 * (k >= 5) * (y0 > 0) * -1
         ground = ease(-.02, -.34, y0) * (k in (4, 5, 6)); y = np.maximum(y * (1 - ground) - .60 * ground, -.60); z = np.full(len(x), ahead) * (1 + (.5, .5, .5, .5, .45, .32, .22, .0)[k] * low * (k >= 3)) + .10 * low * (k == 3) + wild[k] * .012 * lip
         rings.append(np.stack([x, y, z], 1))
+    # Quanto resta piantato a terra quando il volto si butta avanti: il dietro, sempre di più scendendo (così la
+    # stoffa tesa è un telo in discesa, senza spigoli); l'orlo mai.
+    stay = np.array([(0, 0, 0, .10, .38, .72, .92, 1)[k] * np.clip(.5 - rings[k][:, 1] / 1.1, 0, 1) ** .8 for k in range(len(RINGS))])
     v = np.array(rings); long = np.r_[0, np.cumsum([.13, .13, .13, .22, .30, .26, .20])]; long = long / long[-1]
-    grid(v, np.stack([np.tile(np.arange(AROUND + 1) / AROUND, (len(RINGS), 1)), np.tile((.01 + .86 * long)[:, None], (1, AROUND + 1))], 2), True)
-    V, T, F = np.concatenate(V), np.concatenate(T), np.array(F)
+    grid(v, np.stack([np.tile(np.arange(AROUND + 1) / AROUND, (len(RINGS), 1)), np.tile((.01 + .86 * long)[:, None], (1, AROUND + 1))], 2), stay)
+    V, T, R, F = np.concatenate(V), np.concatenate(T), np.concatenate(R), np.array(F)
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); good = np.linalg.norm(n, axis=1) > 1e-9; F, n = F[good], n[good]
     key = np.unique(np.round(V, 4), axis=0, return_inverse=True)[1].reshape(-1); soft = np.zeros((key.max() + 1, 3))
     for c in range(3):
         np.add.at(soft, key[F[:, c]], n)
     flat = n / np.linalg.norm(n, axis=1, keepdims=True); soft /= np.maximum(np.linalg.norm(soft, axis=1, keepdims=True), 1e-9); N = flat[:, None] * .5 + soft[key[F]] * .5; N /= np.linalg.norm(N, axis=2, keepdims=True)
-    return V[F].reshape(-1, 3), N.reshape(-1, 3), T[F].reshape(-1, 2), np.zeros((len(F) * 3, 2))
+    return V[F].reshape(-1, 3), N.reshape(-1, 3), T[F].reshape(-1, 2), np.stack([R[F].reshape(-1), np.zeros(len(F) * 3)], 1)
 
 
 def paint_shroud():

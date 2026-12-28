@@ -11,7 +11,13 @@ uniform vec2 shadow_reach = vec2(0.4, 0.7);
 uniform vec4 shadow_color : source_color = vec4(0.0, 0.0, 0.0, 0.5);
 uniform float ground_height = 0.03;
 
+uniform mat4 rooted = mat4(1.0);
+uniform bool is_rooted = false;
+
 void vertex() {
+	if (is_rooted) {
+		VERTEX = mix(VERTEX, (rooted * vec4(VERTEX, 1.0)).xyz, UV2.x);
+	}
 	if (UV2.x > 150.0) {
 		choir_arm(VERTEX, NORMAL, UV2, INSTANCE_CUSTOM.yzw, mod(COLOR.a, 2.0), MODEL_MATRIX);
 	}

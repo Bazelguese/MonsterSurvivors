@@ -1,6 +1,6 @@
 # Il Coro, boss in 3D: progetto
 
-**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezioni "Il corpo rifatto" e "Le braccia") e aspetta il suo giudizio. C2 non parte prima.
+**Ripreso il 2026-12-28** ("Parti dal Coro", Davide), dopo essere stato messo da parte il 27. Si è ricominciato dal corpo, C1, perché quello del 27 non reggeva da vicino: è rifatto (sezioni "Il corpo rifatto" e "Le braccia"), approvato lo stesso giorno ("Corpo ok, fai C2"). C2 è fatto e aspetta il suo giudizio (sezione "I movimenti"); C3 non parte prima.
 
 **Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
 
@@ -89,9 +89,21 @@ Le prime maschere erano una forma sola, liscia e bianca: da vicino sembravano uo
 ## Passi
 Uno alla volta. Dopo ognuno guardi e decidi tu.
 
-- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Rifatto il 2026-12-28 con le braccia, da giudicare.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
-- **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video.
+- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Rifatto il 2026-12-28 con le braccia e approvato.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
+- **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video. *Fatto il 2026-12-28, da giudicare.*
 - **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Da qui in poi L'ultimo domatore dev'essere nel ramo principale.*
 - **C4, attacca.** I colpi veri, l'allarme, lo speciale, l'enigma. Equilibrio rimisurato.
 - **C5, nella tana**, e la macchia nera uguale per tutti nelle roccaforti.
 - **C6, i suoni e la prova generale.** Partite automatiche intere col Coro.
+
+## I movimenti (C2, 2026-12-28)
+
+Tutti i momenti e i cinque colpi del progetto, col corpo e col volto. Quello che ho aggiunto o cambiato, da far giudicare a Davide:
+
+- **Si srotola.** La stoffa è lunga sempre uguale: per arrivare lontano il collo tira via le spire, come un serpente.
+- **Le mani restano.** Quando le facce cadono le mani restano fuori dalla stoffa e per un momento le cercano a vuoto; poi la stoffa si svuota e rientrano. Nel progetto cadevano solo le facce.
+- **La cima è uno strappo aperto**, come una manica vuota, non più una punta chiusa: senza facce la punta sembrava un dito.
+- **Nell'Abbraccio** qualche faccia resta all'esterno e guarda il resto della squadra mentre le altre stringono.
+- **Il morso** del volto: il cappuccio si allunga come un telo teso e copre il bersaglio.
+- I tempi dei colpi sono quelli dei movimenti; nel duello (C3) si stirano sui tempi della Sfinge.
+- Non ci sono ancora onde, suoni ed effetti dei colpi da lontano (C4), né la tana (C5).

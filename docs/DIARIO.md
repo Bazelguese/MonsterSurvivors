@@ -6215,3 +6215,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — Il Coro, passo C2: si muove ("Corpo ok, fai C2")
+
+- Fatto, solo nella vetrina: 35 movimenti, col corpo e col volto. Aspetta, sceglie, allarme, un agguato per ogni colpo, i cinque colpi (Abbraccio, Canone, Voltata, Sguardo, La tua voce), colpito, a terra, si rialza, metà vita, fine. Video `docs/bozze/coro/coro_movimenti.mp4`.
+- Il corpo si srotola come un serpente quando si allunga. Le mani sono staccate dalle facce: quando cadono, le cercano a vuoto. Dopo metà vita l'Abbraccio è un morso, e il cappuccio si tende come un telo.
+- Cambiato nel corpo: la cima finisce con uno strappo aperto invece che a punta (senza facce sembrava un dito).
+- Prova nuova, movimento per movimento e contro ogni bersaglio: scatti, incastri, facce nella stoffa o sotto terra, coda che si stacca, vicini investiti, colpi in orario. La prima volta erano sbagliati 52 controlli (facce che saltavano dall'altra parte del corpo in un fotogramma, facce di schiena spinte nella stoffa, stoffa che scattava a fine colpo); corretti guardando da più lati.
+- Aperto: il giudizio di Davide; onde, suoni ed effetti (C4); fps sul suo PC mai misurati.

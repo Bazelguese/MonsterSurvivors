@@ -12,10 +12,12 @@
 [ext_resource type="Resource" path="res://data/config/choir_face.tres" id="10"]
 [ext_resource type="PackedScene" path="res://art/choir/shroud.glb" id="11"]
 [ext_resource type="Texture2D" path="res://art/choir/shroud.png" id="12"]
+[ext_resource type="Resource" path="res://data/config/choir_moves.tres" id="13"]
 
 [node name="ChoirModel" type="Node3D"]
 script = ExtResource("1")
 config = ExtResource("2")
+moves = ExtResource("13")
 sheath_scene = ExtResource("3")
 sheath_cloth = ExtResource("4")
 mask_scene = ExtResource("5")

@@ -7,12 +7,22 @@ extends Node3D
 ## guarda (see_from) e guardano dove si dice (watch): una sola arriva sempre in ritardo.
 ## Il volto grande è la loro stessa faccia, enorme (data/config/choir_face.tres): stanno sul suo rilievo, in
 ## luce o in ombra, davanti a un cappuccio solo; chi si volta lascia il buio, e così cambia espressione.
+## Si muove coi movimenti di data/config/choir_moves.tres (tools/choir_moves.py), che suona ChoirMover; la strada
+## del corpo la fa ChoirPath, le maschere che cadono e tornano ChoirShed.
 ## Va col tempo di chi lo usa (on_sim_speed_changed). Numeri: data/config/choir_model.tres.
+
+## Un colpo arriva (il suo numero: 0 il primo) contro questo punto del mondo.
+signal landed(id: StringName, beat: int, at: Vector3)
+## Le maschere sono cadute tutte insieme.
+signal dropped()
+## Metà vita: da qui è il volto grande.
+signal changed_body()
 
 enum Form { BODY, FACE }
 enum Look { CALM, GAPE, SMILE }
 
 @export var config: ChoirModelConfig
+@export var moves: ChoirMovesData
 @export var sheath_scene: PackedScene
 @export var sheath_cloth: Texture2D
 ## Le sei maschere: near_0..5 per il corpo, far_0..5 (più povere) per il volto grande.
@@ -26,11 +36,19 @@ enum Look { CALM, GAPE, SMILE }
 @export var shadow_shader: Shader
 
 const DYED: int = 3
+## I nomi dei movimenti: quelli del volto grande finiscono così, e gli agguati cominciano così.
+const OF_FACE: String = "_face"
+const READY: String = "ready_"
+const DOWN: Array[StringName] = [&"fall", &"down", &"fall_face", &"down_face"]
+const DYING: Array[StringName] = [&"die", &"die_face"]
 ## Ogni quanti secondi si ricorda dove guardavano: serve a quella in ritardo.
 const MEMORY_STEP: float = 0.05
+# Quanto è larga una maschera del volto rispetto a quanto è alta: come nel forno (stacked), se no si
+# crederebbero sovrapposte anche da ferme.
+const FACE_WIDE: float = 0.72
 ## Mezza larghezza e mezza altezza di una maschera a grandezza 1 (tools/choir_model.py), e in quanti punti
 ## si guarda la stoffa per starne fuori.
-const HALF: Vector2 = Vector2(0.37, 0.5)
+const HALF: Vector2 = Vector2(0.39, 0.5)
 ## Quante espressioni ci sono, e in che ordine si danno (mai due uguali vicine).
 const KINDS: int = 6
 ## L'espressione delle due pupille.
@@ -44,12 +62,16 @@ const GRIPS: Array[float] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
 const ORDER: Array[int] = [0, 1, 4, 2, 5, 0, 3, 4, 1, 0, 2, 5]
 ## Da questo numero in su, nel secondo tessuto, un punto è della mano o del braccio (tools/choir_faces.py).
 const LIMB_FROM: float = 50.0
+## Quanto sotto il centro tocca terra il volto grande (parte della sua altezza): il cappuccio finisce lì.
+const FOOT: float = 0.58
 const SQUARE: float = 3.0
 const STUFF: int = 46
 const PUSHES: int = 10
 const STEADY: float = 0.02
 ## Quante volte si riprova a mettere una maschera fuori dalla stoffa e davanti alle altre.
 const ROUNDS: int = 6
+## Da dove può uscire un braccio dalla stoffa (volte arm_back più giù della sua maschera): il primo è il solito.
+const BACKS: Array[float] = [1.0, -1.5, 3.5, -3.0]
 const RIM: Array[Vector3] = [Vector3(0.36, 0.1, 0.0), Vector3(-0.36, 0.1, 0.0), Vector3(0.33, 0.31, 0.0), Vector3(-0.33, 0.31, 0.0), Vector3(0.25, -0.29, 0.0), Vector3(-0.25, -0.29, 0.0), Vector3(0.0, 0.5, 0.0), Vector3(0.0, -0.5, 0.0)]
 
 var form: Form = Form.BODY
@@ -91,9 +113,23 @@ var _rise: float = 0.0
 var _offs: PackedVector3Array = PackedVector3Array()
 ## Da che parte della stoffa sta ognuna.
 var _outs: PackedVector3Array = PackedVector3Array()
+## Da che parte della stoffa sta ogni maschera, prima dei suoi gradi: ci gira attorno, non ci salta. E dov'era
+## rispetto alla stoffa.
+var _sides: PackedVector3Array = PackedVector3Array()
+## Dove guarda ognuna (se è di schiena, dove guarderebbe).
+var _looks: PackedVector3Array = PackedVector3Array()
+var _kept: PackedVector3Array = PackedVector3Array()
+## Nel volto grande: le vicine che una maschera può arrivare a coprire.
+var _mates: Array[PackedInt32Array] = []
+## E di quanto si è alzata ognuna, mentre l'espressione cambia.
+var _lifts: PackedFloat32Array = PackedFloat32Array()
+var _lifted: bool = false
 ## Dove sta il gomito di ognuna adesso e dove sta andando (radianti), e a chi tocca ripensarci.
 var _swings: PackedFloat32Array = PackedFloat32Array()
 var _swing_goals: PackedFloat32Array = PackedFloat32Array()
+## E da che punto della stoffa esce, in volte arm_back.
+var _backs: PackedFloat32Array = PackedFloat32Array()
+var _back_goals: PackedFloat32Array = PackedFloat32Array()
 var _thinking: int = 0
 ## Quanto mostra la faccia ognuna nel volto grande (0 = schiena, 1 = faccia).
 var _shown: PackedFloat32Array = PackedFloat32Array()
@@ -110,15 +146,38 @@ var _marked: bool = false
 var _seconds: float = 0.0
 var _sim_speed: float = 1.0
 var _way: PackedVector3Array = PackedVector3Array()
+var _mover: ChoirMover
+var _path: ChoirPath
+var _shed: ChoirShed
+## Dove starebbe ogni maschera se la reggesse la sua mano, e quanto la mano c'è (0 = nella stoffa, 1 = la tiene).
+var _held: Array[Transform3D] = []
+var _holding: PackedFloat32Array = PackedFloat32Array()
+var _hands: Array[MultiMesh] = []
+## Quanto ogni mano sta cercando la sua maschera, che è caduta (0-1).
+var _groping: PackedFloat32Array = PackedFloat32Array()
+## In che turno si volta o si accende ognuna (0-1), a caso ma sempre uguale.
+var _turns: PackedFloat32Array = PackedFloat32Array()
+## Quanto erano voltate prima: serve a quella in ritardo.
+var _past_turned: PackedFloat32Array = PackedFloat32Array()
+## Il colpo che ha preso: quanto sbatte ognuna, e da quanto.
+var _knocks: PackedFloat32Array = PackedFloat32Array()
+var _knocked: float = INF
+## Mentre si trasforma la stoffa cade dove starà sotto il volto.
+var _splitting: bool = false
+var _beat: int = 0
 
 
 func _ready() -> void:
 	_lay_out()
+	_mover = ChoirMover.new(config, moves)
+	_path = ChoirPath.new(config)
+	_shed = ChoirShed.new(config, _cells.size())
 	var body: Node3D = sheath_scene.instantiate() as Node3D
 	add_child(body)
 	_bones = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_sheath = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_sheath.material_override = _dress(body_shader, sheath_cloth)
+	(_sheath.material_override as ShaderMaterial).set_shader_parameter(&"inside", config.inside)
 	_sheath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Le ossa la portano lontano da dov'è nata: senza margine sparirebbe ai bordi dello schermo.
 	_sheath.extra_cull_margin = 20.0
@@ -131,27 +190,35 @@ func _ready() -> void:
 	for kind: int in KINDS:
 		_near.append((one.find_child("near_%d" % kind, true, false) as MeshInstance3D).mesh)
 		_far.append((one.find_child("far_%d" % kind, true, false) as MeshInstance3D).mesh)
-		var many: MultiMesh = MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.use_colors = true
-		many.use_custom_data = true
-		many.mesh = _near[kind]
-		many.instance_count = _kinds.count(kind)
-		many.custom_aabb = AABB(Vector3(-6.0, -1.0, -6.0), Vector3(12.0, 7.0, 12.0))
-		_crowds.append(many)
-		var crowd: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		crowd.multimesh = many
-		crowd.material_override = dress
-		crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(crowd)
+		_crowds.append(_crowd(_near[kind], kind, dress))
+		_hands.append(_crowd((one.find_child("hand_%d" % kind, true, false) as MeshInstance3D).mesh, kind, dress))
 	one.free()
 	var back: Node = shroud_scene.instantiate()
 	add_child(back)
 	_shroud = back.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_shroud.material_override = _dress(body_shader, shroud_cloth)
+	for layer: ShaderMaterial in [_shroud.material_override, _shroud.material_override.next_pass]:
+		layer.set_shader_parameter(&"is_rooted", true)
 	_shroud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	scale = Vector3.ONE * config.size
 	set_form(form)
+
+
+# Tante copie di una forma, una per ogni maschera di questa espressione.
+func _crowd(mesh: Mesh, kind: int, dress: ShaderMaterial) -> MultiMesh:
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.use_custom_data = true
+	many.mesh = mesh
+	many.instance_count = _kinds.count(kind)
+	many.custom_aabb = AABB(Vector3(-7.0, -1.0, -7.0), Vector3(14.0, 7.0, 14.0))
+	var crowd: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	crowd.multimesh = many
+	crowd.material_override = dress
+	crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(crowd)
+	return many
 
 
 func _process(delta: float) -> void:
@@ -193,8 +260,121 @@ func unmark() -> void:
 	_marked = false
 
 
+## Fa un movimento (nel volto grande, la sua versione), senza un bersaglio nuovo.
+func play(id: StringName) -> void:
+	_begin(id, config.blend_seconds)
+
+
+## In agguato per il colpo id contro target (nel mondo): ci resta finché non colpisce o non si calma.
+func poise(id: StringName, target: Vector3) -> void:
+	_mover.aim_at(_flat(target))
+	_begin(StringName(READY + id), config.poise_seconds)
+
+
+func is_poised() -> bool:
+	return String(current_movement()).begins_with(READY)
+
+
+func calm() -> void:
+	if is_poised():
+		_begin(&"", config.poise_seconds)
+
+
+## Colpisce target (nel mondo): il primo colpo arriva fra seconds secondi (0 = quando gli viene). Dice tra quanti.
+func strike(id: StringName, target: Vector3, seconds: float = 0.0) -> float:
+	_mover.aim_at(_flat(target))
+	var name_of: StringName = _named(id)
+	var move: ChoirMove = _mover.find(name_of)
+	var hit: float = move.hits[0]
+	# Se era già in agguato è carico: parte da lì, non torna prima a riposo.
+	var loaded: float = move.keys[1].at if current_movement() == StringName(READY + name_of) else 0.0
+	if seconds <= 0.0:
+		_begin(id, config.blend_seconds, loaded)
+		return hit - loaded
+	# L'ultimo tratto va sempre alla sua velocità; il resto si stringe o si allunga.
+	var tail: float = minf(minf(config.strike_tail, seconds * 0.6), (hit - loaded) * 0.6)
+	var rate: float = minf((hit - tail - loaded) / (seconds - tail), config.load_rate_most)
+	_begin(id, minf(config.blend_seconds, seconds * 0.45), maxf(hit - tail - rate * (seconds - tail), loaded), rate, hit - tail)
+	return seconds
+
+
+## Colpito da qualcosa che viene da un punto del mondo: le maschere da quella parte sbattono.
+func hit(from: Vector3) -> void:
+	var way: Vector3 = to_local(from) - _along(_way, 0.75)
+	way.y *= 0.3
+	way = way.normalized()
+	for i: int in _visible:
+		var out: Vector3 = _places[i].origin - (config.face_center if form == Form.FACE else _along(_way, 0.75))
+		var near: float = clampf(1.0 - (out - way * 0.6).length() / (config.knock_reach * (1.6 if form == Form.FACE else 1.0)), 0.0, 1.0)
+		_knocks[i] = near * (1.0 if _turns[i] > 0.5 else -1.0) * lerpf(0.6, 1.0, _turns[i])
+	_knocked = 0.0
+	if not is_down() and not is_dying():
+		_begin(&"hit", 0.05)
+
+
+## Cadono tutte; poi la stoffa, vuota. Resta a terra finché non si rialza.
+func fall() -> void:
+	_begin(&"fall", config.blend_seconds)
+
+
+func rise() -> void:
+	_begin(&"rise", 0.0)
+
+
+func is_down() -> bool:
+	return current_movement() in DOWN
+
+
+## Metà vita: la stoffa cade, e le maschere fanno il volto.
+func split() -> void:
+	_splitting = true
+	_begin(&"split", config.blend_seconds)
+
+
+func die() -> void:
+	_begin(&"die", config.blend_seconds)
+
+
+func is_dying() -> bool:
+	return current_movement() in DYING
+
+
+## Il movimento di adesso (vuoto = a riposo), e a che punto è.
+func current_movement() -> StringName:
+	return _mover.move.id if _mover.move != null else &""
+
+
+func position_in_movement() -> float:
+	return _mover.at
+
+
+func length_of(id: StringName) -> float:
+	return _mover.find(_named(id)).seconds
+
+
+func _named(id: StringName) -> StringName:
+	var own: StringName = StringName(id + OF_FACE)
+	return own if form == Form.FACE and _mover.has(own) else id
+
+
+func _begin(id: StringName, blend: float, from: float = 0.0, rate: float = 1.0, loaded: float = 0.0) -> void:
+	_beat = 0
+	_mover.start(_named(id), blend, from, rate, loaded)
+
+
+func _flat(target: Vector3) -> Vector3:
+	var here: Vector3 = to_local(target)
+	return Vector3(here.x, 0.0, here.z)
+
+
 ## Si rimette fermo, già voltato verso chi guarda.
 func reset() -> void:
+	_splitting = false
+	_mover.settle()
+	_shed.reset()
+	_holding.fill(1.0)
+	_past_turned.fill(0.0)
+	_knocked = INF
 	_aim = _eye if _watches_viewer else _watched
 	_past.fill(_aim)
 	_yaws.fill(atan2(_eye.x, _eye.z))
@@ -206,13 +386,17 @@ func reset() -> void:
 
 ## Cambia forma di colpo: il corpo col collo, o il volto grande con la stoffa vuota sotto.
 func set_form(which: Form) -> void:
+	_wear(which)
+	reset()
+
+
+func _wear(which: Form) -> void:
 	form = which
 	_visible = _cells.size() if form == Form.FACE else _seats.size()
 	for kind: int in KINDS:
 		_crowds[kind].mesh = (_far if form == Form.FACE else _near)[kind]
 		_crowds[kind].visible_instance_count = _kinds.slice(0, _visible).count(kind)
-	_shroud.visible = form == Form.FACE
-	reset()
+		_hands[kind].visible_instance_count = _crowds[kind].visible_instance_count if form == Form.BODY else 0
 
 
 ## Il volto cambia espressione: si voltano solo le maschere che servono.
@@ -225,6 +409,14 @@ func advance(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
 	_seconds += seconds
+	_mover.advance(seconds)
+	_shed.advance(seconds)
+	_knocked += seconds
+	for what: ChoirMove.Event in _mover.events:
+		_happen(what)
+	for k: int in _mover.hits:
+		landed.emit(StringName(String(current_movement()).trim_suffix(OF_FACE)), _beat, to_global(_mover.target()))
+		_beat += 1
 	var goal: Vector3 = _eye if _watches_viewer else _watched
 	_aim = goal + (_aim - goal) * exp(-3.0 * seconds / config.turn_seconds)
 	_memory += seconds
@@ -232,7 +424,9 @@ func advance(seconds: float) -> void:
 		_memory -= MEMORY_STEP
 		for i: int in range(_past.size() - 1, 0, -1):
 			_past[i] = _past[i - 1]
+			_past_turned[i] = _past_turned[i - 1]
 		_past[0] = _aim
+		_past_turned[0] = _mover.now[ChoirPose.TURNED]
 	var side: float = atan2(_eye.x, _eye.z)
 	for i: int in _seats.size():
 		_yaws[i] = lerp_angle(_yaws[i], side, 1.0 - exp(-seconds * lerpf(config.slide_tail, config.slide_top, _seats[i].x)))
@@ -264,9 +458,29 @@ func mask_place(i: int) -> Transform3D:
 	return _places[i]
 
 
-## La forma di una maschera adesso, con mano e braccio.
+## La forma di una maschera adesso; quella della sua mano, dove sta (sul corpo) e quanto c'è.
 func mask_mesh(i: int) -> Mesh:
 	return _crowds[_kinds[i]].mesh
+
+
+func hand_mesh(i: int) -> Mesh:
+	return _hands[_kinds[i]].mesh
+
+
+func hand_place(i: int) -> Transform3D:
+	var u: float = smoothstep(0.0, 1.0, _holding[i])
+	var held: Transform3D = _held[i]
+	var part: float = maxf(_seats[i].x - config.arm_back, 0.0)
+	if _groping[i] > 0.0:
+		var clock: float = _seconds * config.grope_speed + i * 1.9
+		var wild: float = deg_to_rad(config.grope) * _groping[i]
+		held.basis *= Basis.from_euler(Vector3(sin(clock), 0.8 * cos(clock * 0.73), 0.6 * sin(clock * 1.31)) * wild)
+		held.origin += Vector3(cos(clock * 0.9), sin(clock * 1.2), sin(clock * 0.7)) * config.grope_reach * _groping[i]
+	return Transform3D(held.basis.scaled_local(Vector3.ONE * lerpf(0.5, 1.0, u)), (_along(_way, part)).lerp(held.origin, u))
+
+
+func is_loose(i: int) -> bool:
+	return _shed.is_loose(i)
 
 
 func faces_shown(i: int) -> float:
@@ -289,7 +503,7 @@ func girth_at(part: float) -> float:
 ## Quanti triangoli si disegnano, ombra esclusa.
 func triangles() -> int:
 	var out: int = _count(_sheath.mesh) + (_count(_shroud.mesh) if form == Form.FACE else 0)
-	for many: MultiMesh in _crowds:
+	for many: MultiMesh in _crowds + _hands:
 		out += _count(many.mesh) * many.visible_instance_count
 	return out
 
@@ -369,15 +583,46 @@ func _lay_out() -> void:
 	_yaws.resize(_seats.size())
 	_offs.resize(_seats.size())
 	_outs.resize(_seats.size())
+	_sides.resize(_seats.size())
+	_looks.resize(_seats.size())
+	_kept.resize(_seats.size())
 	_swings.resize(_seats.size())
 	_swing_goals.resize(_seats.size())
+	_backs.resize(_seats.size())
+	_back_goals.resize(_seats.size())
+	_backs.fill(BACKS[0])
+	_back_goals.fill(BACKS[0])
 	_shown.resize(_cells.size())
 	_spots.resize(_cells.size())
 	_deep.resize(_cells.size())
+	_lifts.resize(_cells.size())
 	_lit.resize(_cells.size())
 	_skin.resize(_cells.size())
 	_places.resize(_cells.size())
+	_held.resize(_seats.size())
+	_holding.resize(_seats.size())
+	_groping.resize(_seats.size())
+	_knocks.resize(_cells.size())
+	var order: Array[int] = []
+	for i: int in _cells.size():
+		order.append(i)
+		_turns.append(0.0)
+	for i: int in range(order.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var kept: int = order[i]
+		order[i] = order[j]
+		order[j] = kept
+	# Quelle del corpo si dividono fra loro i turni: se no col corpo verrebbero a scossoni.
+	var body: int = 0
+	for i: int in order:
+		if i < _seats.size():
+			_turns[i] = float(body) / (_seats.size() - 1)
+			body += 1
+	for k: int in order.size():
+		if order[k] >= _seats.size():
+			_turns[order[k]] = float(k) / (order.size() - 1)
 	_past.resize(ceili(config.late_seconds / MEMORY_STEP))
+	_past_turned.resize(_past.size())
 
 
 func _swap_cells(a: int, b: int) -> void:
@@ -386,74 +631,181 @@ func _swap_cells(a: int, b: int) -> void:
 	_cells[b] = kept
 
 
+# Quello che succede in mezzo a un movimento.
+func _happen(what: ChoirMove.Event) -> void:
+	match what:
+		ChoirMove.Event.DROP:
+			_shed.drop(_places, _visible, _cloth_down(), is_dying())
+			dropped.emit()
+		ChoirMove.Event.GATHER:
+			for i: int in _visible:
+				_shed.recall(i, _places[i], _turns[i] * config.gather_wave, config.gather_seconds)
+		ChoirMove.Event.ASSEMBLE:
+			var bodies: int = _visible
+			_wear(Form.FACE)
+			_splitting = false
+			_mover.now[ChoirPose.EMPTY] = 1.0
+			for i: int in _visible:
+				# Quelle che c'erano partono da dove sono; le altre escono dalla bocca della stoffa.
+				var from: Transform3D = _places[i]
+				if i >= bodies:
+					var mouth: Vector3 = _along(config.fallen, lerpf(0.72, 0.99, fposmod(i * 0.37, 1.0)))
+					from = Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * 0.04), mouth)
+				_shed.recall(i, from, _turns[i] * config.assemble_wave, config.assemble_seconds)
+			_ease_face(INF)
+			changed_body.emit()
+
+
+# La stoffa per terra, a palle: lì sopra non cade nessuna.
+func _cloth_down() -> PackedVector4Array:
+	var out: PackedVector4Array = PackedVector4Array()
+	var road: PackedVector3Array = _ground()
+	for k: int in STUFF:
+		var part: float = float(k) / (STUFF - 1)
+		var point: Vector3 = _along(road, part)
+		out.append(Vector4(point.x, point.y, point.z, girth_at(part)))
+	return out
+
+
+func _ground() -> PackedVector3Array:
+	return config.fallen if form == Form.FACE or _splitting else config.slump
+
+
 # seconds = quanto è passato: le maschere si scostano piano (INF = subito al loro posto).
 func _pose(seconds: float) -> void:
 	_find_way()
 	_pose_sheath()
+	var now: PackedFloat32Array = _mover.now
 	if form == Form.BODY:
+		# Tutte a terra e la stoffa vuota: nessuna ha bisogno di un posto.
+		var gone: bool = now[ChoirPose.EMPTY] > 0.7
+		if not (gone and _shed.all_fallen(_visible)):
+			for i: int in _seats.size():
+				_places[i] = _on_body(i, _goal_of(i), seconds)
+			_stack(seconds)
+			for i: int in _seats.size():
+				_held[i] = _places[i]
+			_swing_arms(seconds)
 		for i: int in _seats.size():
-			_places[i] = _on_body(i, _goal_of(i))
-		_stack(seconds)
-		_swing_arms(seconds)
+			_holding[i] = 1.0 if seconds == INF else move_toward(_holding[i], 0.0 if gone else 1.0, config.hand_speed * seconds)
+			_groping[i] = 0.0 if seconds == INF else move_toward(_groping[i], float(_shed.is_loose(i)), config.hand_speed * 0.5 * seconds)
 	for i: int in _visible:
 		if form == Form.FACE:
 			_places[i] = _on_face(i, _goal_of(i))
+			if _shed.is_loose(i):
+				_places[i] = _shed.place(i, _places[i])
+		elif _shed.is_loose(i):
+			_places[i] = _shed.place(i, _held[i])
 		# Trasparenza a zero: il colore è solo quanta luce prende.
 		var light: float = lerpf(config.coil_light, 1.0, _seats[i].x) if form == Form.BODY else 1.0
 		var dye: Color = Color(light, light, light, 0.0)
-		var gaze: float = 1.0
+		var gaze: float = lerpf(now[ChoirPose.EYES], 1.95, _wave(now[ChoirPose.LIT], _turns[i], config.lit_wave))
 		if form == Form.FACE and _cells[i] < 0:
 			dye = Color(config.pupil_color, TINTED)
 		elif form == Form.FACE:
 			dye = Color(config.face_shadow.lerp(config.face_light, _lit[i]), 0.0)
-			gaze = config.face_eyes
+			gaze *= config.face_eyes
 		if _marked and i == DYED:
 			dye = Color(_mark, TINTED)
 		# Bocca e occhi stanno in un numero solo: la parte intera è la bocca in 64 passi, il resto gli occhi.
-		var root: Vector3 = _root_of(i) if form == Form.BODY else Vector3.ZERO
-		var many: MultiMesh = _crowds[_kinds[i]]
-		many.set_instance_transform(_ranks[i], _places[i])
+		var told: float = roundf(_mouth_of(i) * 64.0) + 0.5 * gaze
+		_crowds[_kinds[i]].set_instance_transform(_ranks[i], _places[i])
+		_crowds[_kinds[i]].set_instance_color(_ranks[i], dye)
+		_crowds[_kinds[i]].set_instance_custom_data(_ranks[i], Color(told, 0.0, 0.0, 0.0))
 		if form == Form.BODY:
-			dye.a += fposmod(_swings[i] / TAU + 0.5, 1.0)
-		many.set_instance_color(_ranks[i], dye)
-		many.set_instance_custom_data(_ranks[i], Color(roundf(_open * 64.0) + 0.5 * gaze, root.x, root.y, root.z))
-	_shroud.transform = Transform3D(Basis(Vector3.UP, _face_yaw).scaled(Vector3.ONE * config.face_height), config.face_center)
+			var hand: Transform3D = hand_place(i)
+			var root: Vector3 = _root_of(i, hand, _backs[i])
+			if _holding[i] < 0.02:
+				hand = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), hand.origin)
+			_hands[_kinds[i]].set_instance_transform(_ranks[i], hand)
+			_hands[_kinds[i]].set_instance_color(_ranks[i], Color(light, light, light, fposmod(_swings[i] / TAU + 0.5, 1.0)))
+			_hands[_kinds[i]].set_instance_custom_data(_ranks[i], Color(0.5, root.x, root.y, root.z))
+	_shroud.visible = form == Form.FACE and now[ChoirPose.RAISED] > 0.01
+	_shroud.transform = _shroud_place(now[ChoirPose.RAISED])
+	if form == Form.FACE:
+		# Il suo orlo resta dov'è quando il volto sta fermo, girato com'è adesso.
+		var still: Transform3D = Transform3D(Basis(Vector3.UP, _face_turn()).scaled(Vector3.ONE * config.face_height), config.face_center)
+		var root: Transform3D = _shroud.transform.affine_inverse() * still if now[ChoirPose.RAISED] > 0.99 else Transform3D.IDENTITY
+		for layer: ShaderMaterial in [_shroud.material_override, _shroud.material_override.next_pass]:
+			layer.set_shader_parameter(&"rooted", Projection(root))
 	for material: ShaderMaterial in _materials + _shadows:
 		material.set_shader_parameter(&"ground", global_position.y)
 
 
-# La strada del corpo adesso: striscia sul posto e la cima ondeggia. Vuoto, sta fermo.
+# Quanto è avanti in un'onda (0-1) chi ha questo turno: wide = quanto è sparpagliata.
+func _wave(amount: float, turn: float, wide: float) -> float:
+	return smoothstep(0.0, 1.0, clampf(amount * (1.0 + wide) - turn * wide, 0.0, 1.0))
+
+
+# Quanto è di schiena una maschera (0-1): quella in ritardo si volta dopo, o quando glielo dice la posa.
+func turned_of(i: int) -> float:
+	var now: PackedFloat32Array = _mover.now
+	if i == config.late:
+		return smoothstep(0.0, 1.0, clampf(_past_turned[_past_turned.size() - 1] + now[ChoirPose.LATE_TURNED], 0.0, 1.0))
+	var last: bool = now[ChoirPose.LATE_TURNED] < 0.0
+	# Chi smette di guardarti lo fa uno alla volta, e solo lei resta.
+	return _wave(now[ChoirPose.TURNED], _turns[i], config.lit_wave if last or is_dying() else config.turn_wave)
+
+
+func _mouth_of(i: int) -> float:
+	var now: PackedFloat32Array = _mover.now
+	var group: int = i % 3 if form == Form.FACE else (0 if _seats[i].x > 0.8 else (1 if i < config.neck_count else 2))
+	return clampf(maxf(_open, now[ChoirPose.MOUTH_TOP + group]) + (now[ChoirPose.LATE_MOUTH] if i == config.late else 0.0), 0.0, 1.0)
+
+
+# La strada del corpo adesso: il collo va dove dice il movimento, il resto gli va dietro; vuoto, sta a terra.
 func _find_way() -> void:
-	if form == Form.FACE:
-		_way = config.fallen
+	var empty: float = 1.0 if form == Form.FACE else _mover.now[ChoirPose.EMPTY]
+	if empty >= 1.0:
+		_way = ChoirPath.spread(_ground())
 		return
-	_way = config.spine.duplicate()
-	var last: int = _way.size() - 1
-	for i: int in _way.size():
-		_way[i] += Vector3(sin(_seconds * 1.3 - i * 0.9), 0.0, 0.7 * cos(_seconds * 1.1 - i * 0.8)) * config.crawl
-		var high: float = pow(maxf(float(i) / last - 0.6, 0.0) / 0.4, 2.0)
-		_way[i] += Vector3(sin(_seconds * 0.9), 0.16 * cos(_seconds * 0.63), 0.33 * cos(_seconds * 0.63)) * config.sway * high
+	var alive: float = _mover.now[ChoirPose.ALIVE]
+	var last: int = config.spine.size() - 1
+	var coils: PackedVector3Array = config.spine.slice(0, config.neck_root + 1)
+	for i: int in coils.size():
+		coils[i] += _sway(i, last) * alive
+	var neck: PackedVector3Array = _mover.neck.duplicate()
+	for q: int in neck.size():
+		neck[q] += _sway(lerpf(config.neck_root, last, float(q) / (neck.size() - 1)), last) * alive
+	_way = _path.laid(coils, neck)
+	if empty > 0.0:
+		var ground: PackedVector3Array = ChoirPath.spread(_ground())
+		for i: int in _way.size():
+			_way[i] = _way[i].lerp(ground[i], empty)
+
+
+# Striscia sul posto e la cima ondeggia.
+func _sway(i: float, last: int) -> Vector3:
+	var high: float = pow(maxf(i / last - 0.6, 0.0) / 0.4, 2.0)
+	return Vector3(sin(_seconds * 1.3 - i * 0.9), 0.0, 0.7 * cos(_seconds * 1.1 - i * 0.8)) * config.crawl + Vector3(sin(_seconds * 0.9), 0.16 * cos(_seconds * 0.63), 0.33 * cos(_seconds * 0.63)) * config.sway * high
 
 
 func _pose_sheath() -> void:
 	var count: int = _bones.get_bone_count()
 	var across: Vector3 = Vector3.RIGHT
-	var flat: float = config.fallen_flat if form == Form.FACE else 1.0
+	var empty: float = 1.0 if form == Form.FACE else _mover.now[ChoirPose.EMPTY]
+	var flat: float = lerpf(1.0, config.fallen_flat, empty)
 	for i: int in count:
 		var part: float = float(i) / (count - 1)
 		var way: Vector3 = _heading(part)
 		across = (across - way * across.dot(way)).normalized()
-		if form == Form.FACE:
-			across = Vector3.UP.cross(way).normalized()
-		var swell: float = 1.0 + (config.breath * sin(_seconds * config.breath_speed - part * 14.0) if form == Form.BODY else 0.0)
-		var turn: Basis = Basis(across * swell, way.cross(across) * swell * flat, way)
-		_bones.set_bone_pose(i, Transform3D(turn, _along(_way, part)))
+		var turned: Vector3 = across
+		if empty > 0.0:
+			# Vuota si stende: il piatto sta sotto. Dalla parte più vicina a com'era, se no si avvita.
+			var lying: Vector3 = Vector3.UP.cross(way).normalized()
+			turned = across.slerp(lying if lying.dot(across) >= 0.0 else -lying, empty).normalized()
+		var swell: float = _swell_at(part) + config.breath * sin(_seconds * config.breath_speed - part * 14.0) * (1.0 - empty) * _mover.now[ChoirPose.ALIVE]
+		_bones.set_bone_pose(i, Transform3D(Basis(turned * swell, way.cross(turned) * swell * flat, way), _along(_way, part)))
+
+
+# Quanto è più grossa del solito la stoffa a una parte della strada: il gonfiore.
+func _swell_at(part: float) -> float:
+	var off: float = (part - _mover.now[ChoirPose.BULGE_AT]) / config.bulge_long
+	return 1.0 + _mover.now[ChoirPose.BULGE] * exp(-off * off)
 
 
 func _along(keys: PackedVector3Array, part: float) -> Vector3:
-	var x: float = clampf(part, 0.0, 1.0) * (keys.size() - 1)
-	var i: int = mini(int(x), keys.size() - 2)
-	return keys[i].cubic_interpolate(keys[i + 1], keys[maxi(i - 1, 0)], keys[mini(i + 2, keys.size() - 1)], x - i)
+	return ChoirPath.along(keys, part)
 
 
 func _heading(part: float) -> Vector3:
@@ -469,35 +821,73 @@ func _eye_rise() -> float:
 
 
 # Sulla stoffa, dalla parte di chi guarda, e voltata verso goal.
-func _on_body(i: int, goal: Vector3) -> Transform3D:
+func _on_body(i: int, goal: Vector3, seconds: float) -> Transform3D:
 	var seat: Vector2 = _seats[i]
 	var spot: Vector3 = _along(_way, seat.x)
 	var way: Vector3 = _heading(seat.x)
 	var flat: float = sqrt(maxf(1.0 - _rise * _rise, 0.01))
 	var out: Vector3 = Vector3(sin(_yaws[i]) * flat, _rise + 0.12, cos(_yaws[i]) * flat)
-	out = (out - way * out.dot(way)).normalized().rotated(way, deg_to_rad(seat.y))
+	var now: PackedFloat32Array = _mover.now
+	# Attorno al bersaglio stanno dalla sua parte.
+	var close: float = now[ChoirPose.INWARD] * smoothstep(0.62, 0.8, seat.x)
+	# In fila lì in mezzo non ci stanno tutte: una sì e una no resta di fuori, dal lato opposto.
+	var outer: bool = i % (config.neck_degrees.size() * 2) == config.neck_degrees.size()
+	if close > 0.0:
+		out = out.slerp((_mover.target() + Vector3.UP * 0.5 - spot).normalized(), close)
+	out -= way * out.dot(way)
+	var clear: float = out.length()
+	out = out.normalized()
+	if seconds != INF:
+		# Dove la stoffa punta verso chi guarda non c'è un lato giusto: lì resta dal suo.
+		var side: Vector3 = (_sides[i] - way * _sides[i].dot(way)).normalized()
+		var most: float = config.side_most * seconds
+		out = side.rotated(way, clampf(side.signed_angle_to(out, way) * (1.0 - exp(-config.side_speed * clear * seconds)), -most, most))
+	_sides[i] = out
+	# Strette attorno a qualcuno stanno più larghe, se no lì in mezzo non ci starebbero.
+	if outer:
+		out = out.rotated(way, PI * close)
+	out = out.rotated(way, deg_to_rad(seat.y) * lerpf(1.0, config.inward_wide, close))
 	_outs[i] = out
-	var at: Vector3 = spot + out * (girth_at(seat.x) + config.gap * (1.0 + config.gap_wild * sin(i * 2.4)))
+	var away: float = config.gap * (1.0 + config.gap_wild * sin(i * 2.4)) * (1.0 - 0.5 * now[ChoirPose.PRESS])
+	var at: Vector3 = spot + out * (girth_at(seat.x) * _swell_at(seat.x) + away)
 	at.y = maxf(at.y, config.lowest)
-	return Transform3D(_facing(at, goal, _crooked[i] + 0.03 * sin(_seconds * 1.1 + i * 2.0)).scaled_local(Vector3.ONE * config.mask_size), at)
+	if close > 0.0:
+		# Il bersaglio è a un passo: se lo guardassero dritto si inclinerebbero una dentro l'altra.
+		var together: Vector3 = (goal - _along(_way, 0.86)).normalized()
+		# Chi è rimasta di fuori guarda gli altri.
+		goal = at + (goal - at).normalized().lerp(out, close) if outer else at + (goal - at).normalized().lerp(together, config.together * close)
+	_looks[i] = (goal - at).normalized()
+	return Transform3D((_facing(at, goal, _crooked[i] + 0.03 * sin(_seconds * 1.1 + i * 2.0)) * _spun(i)).scaled_local(Vector3.ONE * config.mask_size), at)
 
 
-# Da dove esce il braccio che regge una maschera, nel suo spazio: appena dentro la stoffa, un po' più giù.
-func _root_of(i: int) -> Vector3:
-	var part: float = maxf(_seats[i].x - config.arm_back, 0.0)
-	return _places[i].affine_inverse() * (_along(_way, part) + _outs[i] * girth_at(part) * config.arm_root)
+# Di quanto una maschera è girata su sé stessa: di schiena, o perché ha preso un colpo.
+func _spun(i: int, shown: float = 1.0) -> Basis:
+	var side: float = 1.0 if _turns[i] > 0.5 else -1.0
+	var yaw: float = PI * (1.0 - shown * (1.0 - turned_of(i))) * side
+	var knock: float = 0.0
+	if _knocked < config.knock_seconds:
+		var u: float = _knocked / config.knock_seconds
+		knock = deg_to_rad(config.knock) * _knocks[i] * (1.0 - u) * (0.6 + 0.4 * cos(u * 22.0)) * minf(u * 12.0, 1.0)
+	return Basis(Vector3.UP, yaw + knock) * Basis(Vector3.BACK, knock * 0.5)
+
+
+# Da dove esce il braccio che regge una maschera, nello spazio della sua mano: appena dentro la stoffa, un po'
+# più giù.
+func _root_of(i: int, hand: Transform3D, back: float) -> Vector3:
+	var part: float = clampf(_seats[i].x - config.arm_back * back, 0.0, 1.0)
+	return hand.affine_inverse() * (_along(_way, part) + _outs[i] * girth_at(part) * config.arm_root)
 
 
 ## Il braccio che regge una maschera sul corpo, nello spazio del modello: polso, gomito, spalla. Gli stessi
 ## conti di shaders/choir_arm.gdshaderinc.
 func arm_of(i: int) -> PackedVector3Array:
-	return _arm(i, _swings[i])
+	return _arm(i, _swings[i], _backs[i])
 
 
-func _arm(i: int, swing: float) -> PackedVector3Array:
-	var place: Transform3D = _places[i]
+func _arm(i: int, swing: float, back: float) -> PackedVector3Array:
+	var place: Transform3D = hand_place(i)
 	var side: float = GRIPS[_kinds[i]]
-	var root: Vector3 = _root_of(i)
+	var root: Vector3 = _root_of(i, place, back)
 	var wrist: Vector3 = config.arm_wrist * Vector3(side, 1.0, 1.0)
 	var whole: Vector3 = root - wrist
 	var reach: float = maxf(whole.length(), 0.01)
@@ -514,27 +904,38 @@ func _arm(i: int, swing: float) -> PackedVector3Array:
 # Ogni braccio cerca dove mettere il gomito per girare attorno alle altre facce: pochi per volta, e piano.
 func _swing_arms(seconds: float) -> void:
 	var all: bool = seconds == INF
-	for k: int in (_seats.size() if all else config.arm_thinks):
+	# Mentre si muove cambia tutto più in fretta: ci pensano in di più, e si spostano prima.
+	var hurry: bool = _mover.move != null
+	for k: int in (_seats.size() if all else config.arm_thinks * (3 if hurry else 1)):
 		var i: int = _thinking
 		_thinking = (_thinking + 1) % _seats.size()
 		var best: float = INF
-		for swing: float in SWINGS:
-			# A parità resta dov'è, o dove cadrebbe da solo.
-			var cost: float = _arm_cost(i, swing) + 0.04 * absf(swing) + (0.12 if absf(angle_difference(swing, _swing_goals[i])) > 0.1 and not all else 0.0)
-			if cost < best:
-				best = cost
-				_swing_goals[i] = swing
+		var was: Vector2 = Vector2(_swing_goals[i], _back_goals[i])
+		for back: float in BACKS:
+			# Se spostare il gomito non basta, esce dalla stoffa un po' più su o più giù.
+			if back != BACKS[0] and best < 0.35:
+				break
+			for swing: float in SWINGS:
+				# A parità resta dov'è, o dove cadrebbe da solo.
+				var stays: bool = absf(angle_difference(swing, was.x)) < 0.1 and back == was.y
+				var cost: float = _arm_cost(i, swing, back) + 0.04 * absf(swing) + (0.12 if not stays and not all else 0.0) + (0.0 if back == BACKS[0] else 0.1)
+				if cost < best:
+					best = cost
+					_swing_goals[i] = swing
+					_back_goals[i] = back
 	for i: int in _seats.size():
-		_swings[i] = _swing_goals[i] if all else lerp_angle(_swings[i], _swing_goals[i], 1.0 - exp(-config.arm_speed * seconds))
+		_backs[i] = _back_goals[i] if all else lerpf(_backs[i], _back_goals[i], 1.0 - exp(-config.arm_speed * 2.0 * seconds))
+		_swings[i] = _swing_goals[i] if all else lerp_angle(_swings[i], _swing_goals[i], 1.0 - exp(-config.arm_speed * (3.0 if turned_of(i) > 0.05 or hurry else 1.0) * seconds))
 
 
 # Quanto questo braccio, col gomito lì, passa vicino alle facce delle altre o finisce sotto terra.
-func _arm_cost(i: int, swing: float) -> float:
-	var arm: PackedVector3Array = _arm(i, swing)
+func _arm_cost(i: int, swing: float, back: float) -> float:
+	var arm: PackedVector3Array = _arm(i, swing, back)
 	var clear: float = config.arm_clear * config.mask_size
 	var cost: float = maxf(0.12 - arm[1].y, 0.0) * 20.0
 	for j: int in _seats.size():
-		if j == i:
+		# La sua no, se non è di schiena: allora il braccio ci deve girare attorno.
+		if j == i and turned_of(i) < 0.2:
 			continue
 		if _places[j].origin.distance_squared_to(arm[1]) > 2.2:
 			continue
@@ -555,11 +956,18 @@ func _stack(seconds: float) -> void:
 	for i: int in _seats.size():
 		order.append(i)
 	# A parità sta davanti chi è più in alto sul corpo: così due vicine non si scambiano di continuo.
-	order.sort_custom(func(a: int, b: int) -> bool: return _places[a].origin.dot(way) - a * STEADY < _places[b].origin.dot(way) - b * STEADY)
+	# Chi stringe il bersaglio conta nel verso di lui, che può essere tutt'altro.
+	var tip: Vector3 = _along(_way, 0.86)
+	var inward: Vector3 = (_mover.target() + Vector3.UP * 0.5 - tip).normalized().lerp(way, 1.0 - _mover.now[ChoirPose.INWARD]).normalized()
+	var ranks: PackedFloat32Array = PackedFloat32Array()
+	for i: int in _seats.size():
+		var out: Vector3 = _places[i].origin - tip
+		ranks.append(lerpf(out.dot(way), out.dot(inward), smoothstep(0.62, 0.8, _seats[i].x)) - i * STEADY)
+	order.sort_custom(func(a: int, b: int) -> bool: return ranks[a] < ranks[b])
 	var cloth: PackedVector4Array = PackedVector4Array()
 	for k: int in STUFF:
 		var point: Vector3 = _along(_way, float(k) / (STUFF - 1))
-		cloth.append(Vector4(point.x, point.y, point.z, girth_at(float(k) / (STUFF - 1)) + config.gap * 0.2))
+		cloth.append(Vector4(point.x, point.y, point.z, girth_at(float(k) / (STUFF - 1)) * _swell_at(float(k) / (STUFF - 1)) + config.gap * 0.2))
 	var wide: float = config.mask_size * HALF.x * 2.0
 	var tall: float = config.mask_size * HALF.y * 2.0 * 1.06
 	var blend: float = 1.0 - exp(-config.lift_speed * seconds)
@@ -567,22 +975,34 @@ func _stack(seconds: float) -> void:
 	for i: int in order:
 		# Dove andrebbe: fuori dalla stoffa, poi davanti a chi c'è già, e da capo finché vanno bene tutte e due.
 		var place: Transform3D = _places[i]
+		# Di schiena la mano è dall'altra parte, e sporge.
+		var room: float = wide * (1.0 + 0.3 * turned_of(i))
 		for again: int in ROUNDS:
 			place.origin += _off_cloth(place, cloth)
-			var lift: float = _over_others(place, settled, wide, tall)
+			# Nel verso in cui guarderebbe: chi è di schiena si scosta anche lei in fuori, non nella stoffa.
+			var facing: Vector3 = _looks[i]
+			var lift: float = _over_others(place, facing, settled, room, tall)
 			if lift == 0.0:
 				break
-			place.origin += place.basis.z.normalized() * lift
+			place.origin += facing * lift
 		_offs[i] = _offs[i].lerp((place.origin - _places[i].origin).limit_length(config.most_lift), blend)
 		_places[i].origin += _offs[i]
 		# Mentre si sposta può ancora sfiorare la stoffa: quella non la tocca mai.
 		_places[i].origin += _off_cloth(_places[i], cloth)
+		_places[i].origin.y = maxf(_places[i].origin.y, config.lowest)
+		# Comunque vada, sulla stoffa si scivola: mai un salto.
+		var spot: Vector3 = _along(_way, _seats[i].x)
+		var to: Vector3 = _places[i].origin - spot
+		if seconds != INF:
+			to = _kept[i] + (to - _kept[i]).limit_length(config.shift_most * seconds)
+			_places[i].origin = spot + to
+			_places[i].origin.y = maxf(_places[i].origin.y, config.lowest)
+		_kept[i] = to
 		settled.append(i)
 
 
-# Di quanto si alza, nel verso in cui guarda lei, per stare davanti a quelle già a posto che le stanno sotto.
-func _over_others(place: Transform3D, settled: PackedInt32Array, wide: float, tall: float) -> float:
-	var facing: Vector3 = place.basis.z.normalized()
+# Di quanto si alza, nel verso facing, per stare davanti a quelle già a posto che le stanno sotto.
+func _over_others(place: Transform3D, facing: Vector3, settled: PackedInt32Array, wide: float, tall: float) -> float:
 	var lift: float = 0.0
 	for j: int in settled:
 		var apart: Vector3 = _places[j].origin - place.origin
@@ -624,20 +1044,51 @@ func _off_cloth(place: Transform3D, cloth: PackedVector4Array) -> Vector3:
 	return moved
 
 
+# Verso dove è girato il volto: chi guarda, o il bersaglio.
+func _face_turn() -> float:
+	var to: Vector3 = _mover.target()
+	return lerp_angle(_face_yaw, atan2(to.x, to.z), _mover.now[ChoirPose.AIMED])
+
+
+# Dove sta il volto adesso: gira e si china attorno a dove tocca terra.
+func _face_frame() -> Transform3D:
+	var now: PackedFloat32Array = _mover.now
+	var to: Vector3 = _mover.target()
+	var turn: Basis = Basis(Vector3.UP, _face_turn())
+	var side: Vector3 = Vector3.UP.cross(to.normalized())
+	var foot: Vector3 = config.face_center + Vector3.DOWN * FOOT * config.face_height + side * now[ChoirPose.FACE_SIDE] + Vector3.UP * now[ChoirPose.FACE_UP] + to * now[ChoirPose.FACE_WAY]
+	var lean: Basis = turn * Basis(Vector3.RIGHT, deg_to_rad(now[ChoirPose.PITCH]))
+	return Transform3D(lean, foot + lean * (Vector3.UP * FOOT * config.face_height))
+
+
+# Il cappuccio: col volto, o ancora steso per terra dietro di lui (raised da 0 a 1).
+func _shroud_place(raised: float) -> Transform3D:
+	var frame: Transform3D = _face_frame()
+	var up: Vector3 = Vector3.UP * FOOT * config.face_height
+	var lain: Basis = frame.basis * Basis(Vector3.RIGHT, -deg_to_rad(84.0) * (1.0 - raised))
+	var big: float = config.face_height * lerpf(0.55, 1.0, raised)
+	return Transform3D(lain * Basis.from_scale(Vector3(big, big, big * lerpf(0.16, 1.0, raised))), frame * -up + lain * (Vector3.UP * FOOT * big))
+
+
 # Al suo posto nel volto grande: la faccia verso goal (e un po' come la pelle lì sotto), o voltata.
 func _on_face(i: int, goal: Vector3) -> Transform3D:
-	var turned: Basis = Basis(Vector3.UP, _face_yaw)
-	var spot: Vector2 = _pupil_spot(i) if _cells[i] < 0 else _spots[i]
-	var at: Vector3 = config.face_center + turned * (Vector3(spot.x, spot.y, _deep[i]) * config.face_height)
-	var way: Vector3 = (goal - at).normalized().lerp(turned * _skin[i], 0.0 if _cells[i] < 0 else config.face_follow)
-	var back: float = PI * (1.0 - smoothstep(0.0, 1.0, _shown[i])) * (1.0 if i % 2 == 0 else -1.0)
-	var size: float = face.size * config.face_height * (config.pupil_scale if _cells[i] < 0 else 1.0)
-	return Transform3D((_facing(at, at + way, _crooked[i] * 0.6) * Basis(Vector3.UP, back)).scaled_local(Vector3.ONE * size), at)
+	var frame: Transform3D = _face_frame()
+	var spot: Vector2 = _pupil_spot(i, frame) if _cells[i] < 0 else _spots[i]
+	var at: Vector3 = frame * (Vector3(spot.x, spot.y, _deep[i] + _lifts[i]) * config.face_height)
+	var way: Vector3 = (goal - at).normalized().lerp(frame.basis * _skin[i], 0.0 if _cells[i] < 0 else config.face_follow)
+	# Di lato più di tanto no: entrerebbe nelle vicine.
+	var ahead: Vector3 = frame.basis.z
+	var off: float = way.angle_to(ahead)
+	if off > deg_to_rad(config.face_aside):
+		way = ahead.slerp(way.normalized(), deg_to_rad(config.face_aside) / off)
+	# Di schiena il naso va all'indietro: un filo più piccola, se no tocca chi ha dietro.
+	var size: float = face.size * config.face_height * (config.pupil_scale if _cells[i] < 0 else config.face_scale) * (1.0 - config.face_back * turned_of(i))
+	return Transform3D((_facing(at, at + way, _crooked[i] * 0.6) * _spun(i, smoothstep(0.0, 1.0, _shown[i]))).scaled_local(Vector3.ONE * size), at)
 
 
 # Le pupille vanno, dentro gli occhi, dalla parte di chi guardano.
-func _pupil_spot(i: int) -> Vector2:
-	var to: Vector3 = Basis(Vector3.UP, -_face_yaw) * (_aim - config.face_center)
+func _pupil_spot(i: int, frame: Transform3D) -> Vector2:
+	var to: Vector3 = frame.basis.inverse() * (_aim - frame.origin)
 	var moved: Vector2 = (Vector2(to.x, to.y) * 1.6 / maxf(to.length(), 0.01)).limit_length(1.0) * config.pupil_reach
 	return Vector2(face.eye_at.x * (1.0 if i == _cells.size() - 1 else -1.0), face.eye_at.y) + moved
 
@@ -651,15 +1102,80 @@ func _facing(from: Vector3, to: Vector3, roll: float) -> Basis:
 func _ease_face(seconds: float) -> void:
 	var turn: float = seconds / (config.turn_seconds * 2.0)
 	var blend: float = 1.0 - exp(-3.0 * seconds / config.face_change)
+	var moving: bool = false
 	for i: int in _cells.size():
 		if _cells[i] < 0:
 			_shown[i] = 1.0
 			_deep[i] = face.eye_depth + config.pupil_ahead
 			_skin[i] = Vector3.BACK
 			continue
-		var at: int = expression * face.count + _cells[i]
-		_shown[i] = move_toward(_shown[i], face.shown[at], turn)
-		_spots[i] = _spots[i].lerp(face.cells[at], blend)
-		_deep[i] = lerpf(_deep[i], face.depths[at], blend)
-		_lit[i] = lerpf(_lit[i], face.lights[at], blend)
-		_skin[i] = _skin[i].lerp(face.normals[at], blend)
+		var c: int = _cells[i]
+		var wants: Vector3 = Vector3(0.0, _mover.now[ChoirPose.GAPE], _mover.now[ChoirPose.SMILE])
+		if expression != Look.CALM:
+			wants[expression] = 1.0
+		_shown[i] = move_toward(_shown[i], _told(face.shown, c, wants), turn)
+		var spot: Vector2 = face.cells[c] + (face.cells[c + face.count] - face.cells[c]) * wants.y + (face.cells[c + face.count * 2] - face.cells[c]) * wants.z
+		moving = moving or absf(wants.y - roundf(wants.y)) + absf(wants.z - roundf(wants.z)) > 0.001 or _spots[i].distance_squared_to(spot) > 1e-6
+		_spots[i] = _spots[i].lerp(spot, blend)
+		_deep[i] = lerpf(_deep[i], _told(face.depths, c, wants), blend)
+		_lit[i] = lerpf(_lit[i], _told(face.lights, c, wants), blend)
+		_skin[i] = _skin[i].lerp(face.normals[c] + (face.normals[c + face.count] - face.normals[c]) * wants.y + (face.normals[c + face.count * 2] - face.normals[c]) * wants.z, blend)
+	if moving or _lifted:
+		_stack_face(1.0 if seconds == INF else 1.0 - exp(-config.lift_speed * seconds))
+
+
+# A metà strada fra due espressioni le maschere si coprirebbero: chi è più avanti si alza, come fa il forno per
+# le tre espressioni intere (stacked, tools/choir_giant.py).
+func _stack_face(blend: float) -> void:
+	if _mates.is_empty():
+		_find_mates()
+	var order: PackedVector2Array = PackedVector2Array()
+	for i: int in _cells.size():
+		if _cells[i] >= 0 and _shown[i] >= 0.35:
+			order.append(Vector2(_deep[i] + _spots[i].y * 0.001, i))
+	order.sort()
+	# A che profondità starebbe ognuna (-INF = non ancora vista).
+	var high: PackedFloat32Array = PackedFloat32Array()
+	high.resize(_cells.size())
+	high.fill(-INF)
+	for each: Vector2 in order:
+		var i: int = int(each.y)
+		var deep: float = _deep[i]
+		for j: int in _mates[i]:
+			if high[j] == -INF:
+				continue
+			var apart: Vector2 = (_spots[i] - _spots[j]) / face.size
+			var over: float = 1.04 - Vector2(apart.x / FACE_WIDE, apart.y).length()
+			if over > 0.0:
+				deep = maxf(deep, high[j] + config.face_tile * face.size * sqrt(minf(over * 7.0, 1.0)))
+		high[i] = deep
+	_lifted = false
+	for i: int in _lifts.size():
+		_lifts[i] = lerpf(_lifts[i], clampf(high[i] - _deep[i], 0.0, config.face_lift_most * face.size), blend)
+		_lifted = _lifted or _lifts[i] > 0.0005
+
+
+# Chi può arrivare a coprire chi, in una delle tre espressioni o passando dall'una all'altra.
+func _find_mates() -> void:
+	for i: int in _cells.size():
+		_mates.append(PackedInt32Array())
+		for j: int in _cells.size():
+			if i == j or _cells[i] < 0 or _cells[j] < 0:
+				continue
+			var least: float = INF
+			for way: Vector2 in [Vector2(1.1, 0.0), Vector2(0.0, 1.0), Vector2(1.1, 1.0)]:
+				for k: int in 9:
+					var wants: Vector2 = way * k / 8.0
+					var apart: Vector2 = Vector2.ZERO
+					for sign_of: float in [1.0, -1.0]:
+						var c: int = _cells[i] if sign_of > 0.0 else _cells[j]
+						apart += sign_of * (face.cells[c] + (face.cells[c + face.count] - face.cells[c]) * wants.x + (face.cells[c + face.count * 2] - face.cells[c]) * wants.y)
+					least = minf(least, apart.length())
+			if least < face.size * 1.3:
+				_mates[i].append(j)
+
+
+# Un numero di un posto del volto, con le espressioni mescolate (y = spalancato, z = sorride).
+func _told(numbers: PackedFloat32Array, cell: int, wants: Vector3) -> float:
+	var calm: float = numbers[cell]
+	return calm + (numbers[cell + face.count] - calm) * wants.y + (numbers[cell + face.count * 2] - calm) * wants.z

@@ -1,18 +1,22 @@
 extends Node
-## Vetrina del Coro (passo C1, docs/superpowers/specs/2026-12-27-boss-coro-design.md): il corpo fatto di
+## Vetrina del Coro (passi C1 e C2, docs/superpowers/specs/2026-12-27-boss-coro-design.md): il corpo fatto di
 ## maschere e il suo volto grande, nella radura del duello, con la squadra davanti per la misura.
 ## Si guarda e basta: il gioco non lo usa ancora.
 ## Q/E gli giri attorno; W/S più vicino o più lontano; Z/X più in alto o più in basso; F da vicino;
-## C corpo o volto grande; 1-3 le espressioni del volto; Tab chi guardano; M le bocche; G l'enigma;
-## H le scritte.
+## 1-5 i colpi (la prima volta l'agguato, la seconda il colpo); 0 l'allarme; 6 colpito; 7 a terra e si rialza;
+## 8 metà vita; 9 la fine; R da capo; Tab chi guardano; C corpo o volto grande; V le espressioni; M le bocche;
+## G l'enigma; H le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run, per gli shader; --part=1/2 un pezzo);
-## -- --shots=<cartella> (--only=corpo,volto); -- --tour il giro automatico (--tour=1/4 un pezzo), da registrare con --write-movie.
+## -- --shots=<cartella> (--only=corpo,volto); -- --tour il giro automatico (--tour=1/6 un pezzo), da registrare con --write-movie;
+## -- --check --part=moves --moves=embrace,canon_face i movimenti, uno per uno (ChoirMovesChecks; vuoto = tutti;
+## --from=giro,inclinazione da un altro lato), con --headless --fixed-fps 60;
+## -- --strip=<cartella> --only=embrace,split un movimento a fotogrammi.
 
 const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
 const BODY: PackedScene = preload("res://scenes/choir_model.tscn")
 const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
 const CLASS: ClassData = preload("res://data/classes/specialista.tres")
-const MOST_MASK: int = 560
+const MOST_MASK: int = 230
 const MOST_BODY: int = 20000
 const MOST_FACE: int = 15000
 const MOST_MILLISECONDS: float = 4.0
@@ -29,6 +33,9 @@ const TURN_SPEED: float = 80.0
 ## Le viste di partenza: distanza, inclinazione, giro, a che altezza guarda.
 const WIDE: Vector4 = Vector4(19.0, 4.0, -44.0, 4.2)
 const CLOSE: Vector4 = Vector4(6.5, 0.0, -48.0, 6.6)
+## Di lato, con la squadra dentro; e quasi da dove sta lei.
+const ASIDE: Vector4 = Vector4(24.0, 6.0, 14.0, 3.0)
+const FRONT: Vector4 = Vector4(14.0, -2.0, -60.0, 5.6)
 const FACE: Vector4 = Vector4(20.0, 0.0, -48.0, 5.2)
 const LOOKS: Array[String] = ["calmo", "bocca spalancata", "sorride"]
 ## Gli elementi dell'enigma da far vedere.
@@ -60,6 +67,8 @@ const SHOTS: Array[Array] = [
 var _stage: DuelStage
 var _choir: ChoirModel
 var _view: Vector4 = WIDE
+## Quanto si guarda verso la squadra invece che lui (0-1).
+var _across: float = 0.0
 var _close: bool = false
 var _automatic: bool = false
 var _on: int = -1
@@ -71,6 +80,8 @@ var _checks: int = 0
 var _wrong: int = 0
 var _faces: Dictionary[Mesh, PackedVector3Array] = {}
 var _rims: Dictionary[Mesh, PackedVector3Array] = {}
+## La faccia come albero di triangoli del motore: dice in fretta se un pezzo di retta la attraversa.
+var _trees: Dictionary[Mesh, TriangleMesh] = {}
 var _hands: Dictionary[Mesh, PackedVector3Array] = {}
 var _errors: ScriptErrors = ScriptErrors.new()
 
@@ -110,7 +121,9 @@ func _ready() -> void:
 	_look()
 	_choir.reset()
 	for option: String in OS.get_cmdline_user_args():
-		if option == "--check":
+		if option.begins_with("--strip="):
+			_take_strips.call_deferred(option.get_slice("=", 1))
+		elif option == "--check":
 			_check_all.call_deferred()
 		elif option.begins_with("--shots="):
 			_take_shots.call_deferred(option.get_slice("=", 1))
@@ -147,7 +160,7 @@ func _held(key: Key) -> float:
 
 func _look() -> void:
 	var shot: DuelShot = DuelShot.new()
-	shot.look_at = _stage.config.boss_at + Vector3.UP * _view.w
+	shot.look_at = _stage.config.boss_at.lerp(_stage.figure_of(1).home, _across) + Vector3.UP * _view.w
 	shot.distance = _view.x
 	shot.tilt = _view.y
 	shot.turn = _view.z
@@ -171,8 +184,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F:
 			_close = not _close
 			_reframe()
-		KEY_1, KEY_2, KEY_3:
-			_choir.set_expression((key.physical_keycode - KEY_1) as ChoirModel.Look)
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			# La prima volta mostra il colpo che farà, la seconda lo fa.
+			var id: String = ChoirMovesChecks.STRIKES[key.physical_keycode - KEY_1]
+			var ready: String = ChoirModel.READY + id
+			_start_move(id if String(_choir.current_movement()).trim_suffix(ChoirModel.OF_FACE) == ready else ready)
+		KEY_6:
+			_start_move("hit")
+		KEY_7:
+			if _choir.is_down():
+				_choir.rise()
+			else:
+				_choir.fall()
+		KEY_8:
+			if not _is_face():
+				_choir.split()
+		KEY_9:
+			_choir.die()
+		KEY_0:
+			_start_move("loom")
+		KEY_R:
+			_choir.reset()
+		KEY_V:
+			_choir.set_expression(((_choir.expression + 1) % LOOKS.size()) as ChoirModel.Look)
 		KEY_TAB:
 			_on = _on + 1 if _on < _monsters() else -1
 		KEY_M:
@@ -202,7 +236,7 @@ func _show_riddle() -> void:
 
 
 func _tell() -> void:
-	_help.text = "IL CORO   %d fps   %d maschere, %d triangoli\nQ / E gli giri attorno    W / S più vicino o lontano    Z / X più in alto o in basso    F da vicino\nC corpo o volto grande    1 calmo  2 bocca spalancata  3 sorride    TAB guardano: %s\nM cantano    G l'enigma: una maschera colorata    H scritte" % [
+	_help.text = "IL CORO   %d fps   %d maschere, %d triangoli\nQ / E gli giri attorno    W / S più vicino o lontano    Z / X più in alto o in basso    F da vicino\n1 abbraccio  2 canone  3 voltata  4 sguardo  5 la tua voce (una volta: il colpo che farà; due: lo fa)    0 allarme    6 colpito\n7 a terra, si rialza    8 metà vita    9 fine    R da capo    TAB guardano: %s\nC corpo o volto    V espressione    M cantano    G l'enigma    H scritte" % [
 			Engine.get_frames_per_second(), _choir.masks_shown(), _choir.triangles(), "te" if _on < 0 else ("il domatore" if _on == _monsters() else "un mostro")]
 
 
@@ -246,6 +280,72 @@ func _take_shots(folder: String) -> void:
 	get_tree().quit()
 
 
+# I movimenti a fotogrammi: un foglio per ognuno. --only=embrace,split; --frames=N; --on=N contro chi;
+# --view=distanza,inclinazione,giro,altezza da dove.
+func _take_strips(folder: String) -> void:
+	_automatic = true
+	_help.visible = false
+	DirAccess.make_dir_recursive_absolute(folder)
+	_choir.set_process(false)
+	await get_tree().create_timer(0.5).timeout
+	RenderingServer.render_loop_enabled = false
+	var frames: int = int(_option("--frames=")) if _option("--frames=") != "" else 12
+	var view: PackedFloat64Array = _option("--view=").split_floats(",", false)
+	for id: String in _option("--only=").split(",", false):
+		_view = Vector4(view[0], view[1], view[2], view[3]) if view.size() >= 4 else WIDE
+		_across = view[4] if view.size() == 5 else 0.0
+		_on = int(_option("--on=")) if _option("--on=") != "" else 1
+		_look()
+		_choir.set_form(ChoirModel.Form.FACE if id.ends_with(ChoirModel.OF_FACE) else ChoirModel.Form.BODY)
+		_steps(0.5)
+		_start_move(id.trim_suffix(ChoirModel.OF_FACE))
+		var long: float = _choir._mover.move.seconds + (0.6 if id == "fall" else 0.0)
+		var sheet: Image = null
+		for k: int in frames:
+			_steps(long / frames if k > 0 else 1.0 / 60.0)
+			await get_tree().process_frame
+			RenderingServer.render_loop_enabled = true
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
+			var image: Image = get_viewport().get_texture().get_image()
+			image.resize(640, 360, Image.INTERPOLATE_BILINEAR)
+			image.convert(Image.FORMAT_RGB8)
+			if sheet == null:
+				sheet = Image.create_empty(640 * 4, 360 * ceili(frames / 4.0), false, Image.FORMAT_RGB8)
+			sheet.blit_rect(image, Rect2i(0, 0, 640, 360), Vector2i(k % 4 * 640, k / 4 * 360))
+		sheet.save_jpg(folder.path_join(id + ".jpg"), 0.88)
+	get_tree().quit()
+
+
+# Comincia un movimento contro chi guardano (o il mostro in mezzo).
+func _start_move(id: String) -> void:
+	var target: Vector3 = _stage.figure_of(_on if _on >= 0 else 1).home
+	match id:
+		"fall":
+			_choir.fall()
+		"rise":
+			_choir.fall()
+			_steps(3.0)
+			_choir.rise()
+		"split":
+			_choir.split()
+		"die":
+			_choir.die()
+		"hit":
+			_choir.hit(target + Vector3.UP * 4.0)
+		"twitch":
+			_choir.play(&"twitch")
+		_:
+			if id.begins_with(ChoirModel.READY):
+				_choir.poise(StringName(id.trim_prefix(ChoirModel.READY)), target)
+			elif id == "loom":
+				_choir._mover.aim_at(_choir._flat(target))
+				_choir.play(&"loom")
+			else:
+				_choir.strike(StringName(id), target)
+
+
 func _option(start: String) -> String:
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with(start):
@@ -253,7 +353,7 @@ func _option(start: String) -> String:
 	return ""
 
 
-# Il giro da filmare: attorno al corpo e chi guardano; da vicino, il canto, l'enigma; il volto grande.
+# Il giro da filmare: ogni momento e ogni colpo, col corpo e poi col volto grande. In sei pezzi.
 func _tour(part: String) -> void:
 	_automatic = true
 	_help.add_theme_font_size_override(&"font_size", 38)
@@ -261,58 +361,90 @@ func _tour(part: String) -> void:
 	_view = WIDE
 	_look()
 	_choir.reset()
-	if part in ["", "1/4"]:
-		_help.text = "Gli giri attorno: le facce scivolano sulla stoffa e ti seguono"
-		await _fly(Vector4(16.0, 4.0, 316.0, 4.4), 10.0)
-	if part in ["", "2/4"]:
-		_view = Vector4(20.0, 5.0, 14.0, 4.0)
-		_look()
-		_choir.reset()
-		await _fly(_view, 1.2)
-		_help.text = "Guardano un mostro. Una arriva dopo"
-		_on = 0
-		await _fly(Vector4(18.0, 5.0, 14.0, 4.2), 2.8)
-		_help.text = "Ogni faccia è retta da una mano. Di chi sia non si vede"
-		await _fly(Vector4(9.0, 4.0, 16.0, 5.6), 2.4)
-		await _fly(Vector4(8.0, 3.0, 30.0, 5.0), 3.2)
-		_help.text = "Guardano il domatore"
-		_on = _monsters()
-		await _fly(Vector4(18.0, 5.0, 14.0, 4.2), 2.4)
-		_help.text = "Tornano a guardare te"
-		_on = -1
-		await _fly(Vector4(18.0, 5.0, 14.0, 4.2), 2.0)
-	if part in ["", "3/4"]:
-		_help.text = "Da vicino"
-		_on = -1
-		_view = Vector4(13.0, 2.0, -44.0, 5.4)
-		await _fly(CLOSE, 3.0)
-		await _fly(CLOSE + Vector4(0.0, 0.0, 22.0, 0.0), 3.0)
-		_help.text = "Le bocche si aprono piano"
-		await _fly(Vector4(10.0, 1.0, -44.0, 6.2), 1.2)
-		for k: int in 90:
-			_choir.open_mouths(sin(PI * k / 89.0))
-			await get_tree().process_frame
-		_help.text = "L'enigma: una maschera del colore dell'elemento"
-		_choir.mark(RIDDLES[0])
-		await _fly(Vector4(12.0, 2.0, -40.0, 5.8), 2.6)
-		_choir.unmark()
-	if part in ["", "4/4"]:
-		_on = -1
+	if part in ["", "1/6"]:
+		_help.text = "Aspetta: ti fissano, e una ogni tanto ci ripensa"
+		_cut(Vector4(17.0, 3.0, -52.0, 4.6), -1)
+		_choir.play(&"twitch")
+		await _fly(Vector4(13.0, 1.0, -40.0, 5.6), 3.2)
+		_help.text = "Sceglie il bersaglio: si voltano insieme, una dopo"
+		_cut(Vector4(9.0, 1.0, -34.0, 6.6), -1)
+		await _fly(_view, 0.7)
+		_on = 2
+		await _fly(Vector4(8.5, 1.0, -30.0, 6.6), 2.2)
+		_help.text = "Allarme: il collo si allunga fino a un passo"
+		_cut(ASIDE, 1, 0.45)
+		await _fly(_view, 0.4)
+		_start_move("loom")
+		await _fly(ASIDE + Vector4(-3.0, 0.0, 6.0, 0.0), 2.6)
+	if part in ["", "2/6"]:
+		await _show("Abbraccio: striscia, gli passa dietro e stringe", "embrace", ASIDE, 0.5)
+		await _show("Lo stesso, da dove sta la squadra", "embrace", Vector4(13.0, 12.0, -118.0, 1.8), 0.9)
+		await _show("Canone: tre gruppi, uno dopo l'altro (onde e suono arrivano con C4)", "canon", FRONT + Vector4(1.0, 0.0, 0.0, 0.4), 0.0)
+	if part in ["", "3/6"]:
+		await _show("Voltata: si girano di schiena, poi tutte insieme", "turn", Vector4(15.0, 2.0, -58.0, 4.8), 0.0)
+		await _show("Sguardo: gli occhi si accendono uno alla volta", "stare", Vector4(17.0, -4.0, -62.0, 6.0), 0.0)
+		await _show("La tua voce: tutte mute, poi parla solo quella in ritardo", "voice", Vector4(18.0, -3.0, -56.0, 6.2), 0.0)
+	if part in ["", "4/6"]:
+		_help.text = "Colpito: sbattono da quella parte"
+		_cut(Vector4(12.0, 1.0, -40.0, 6.0), 1)
+		await _fly(_view, 0.6)
+		_start_move("hit")
+		await _fly(_view, 1.6)
+		_help.text = "A terra: cadono le facce, le mani le cercano, la stoffa si svuota"
+		_cut(Vector4(16.0, 7.0, -40.0, 3.6), 1)
+		await _fly(_view, 0.5)
+		_start_move("fall")
+		await _fly(Vector4(14.0, 10.0, -30.0, 2.6), 4.0)
+		_help.text = "Si rialza, prima di schiena"
+		_choir.rise()
+		await _fly(Vector4(16.0, 4.0, -44.0, 4.2), 4.2)
+		_help.text = "Metà vita"
+		_cut(Vector4(21.0, 2.0, -52.0, 4.6), -1)
+		await _fly(_view, 0.6)
+		_choir.split()
+		await _fly(Vector4(19.0, -2.0, -58.0, 5.0), 6.4)
+	if part in ["", "5/6"]:
 		_choir.set_form(ChoirModel.Form.FACE)
-		_view = Vector4(20.0, 0.0, -48.0, 5.2)
-		_help.text = "Il volto di metà vita (fermo: come si forma arriva col passo C2)"
-		await _fly(_view, 2.4)
-		_help.text = "Cambia espressione voltando le maschere"
-		_choir.set_expression(ChoirModel.Look.GAPE)
-		await _fly(_view, 2.0)
-		_choir.set_expression(ChoirModel.Look.CALM)
-		await _fly(_view, 1.2)
-		_choir.set_expression(ChoirModel.Look.SMILE)
-		await _fly(_view, 2.2)
-		_choir.set_expression(ChoirModel.Look.CALM)
-		_help.text = "Anche lui si gira verso di te"
-		await _fly(Vector4(24.0, 6.0, 20.0, 5.0), 4.5)
+		await _show("L'Abbraccio diventa un morso", "embrace", Vector4(26.0, 6.0, 12.0, 4.2), 0.4)
+		await _show("Lo stesso, da chi lo prende", "embrace", Vector4(15.0, -2.0, -60.0, 5.0), 0.0)
+		await _show("Canone, con la bocca grande", "canon", Vector4(19.0, -2.0, -60.0, 5.0), 0.0)
+		await _show("Voltata", "turn", Vector4(19.0, 0.0, -56.0, 5.0), 0.0)
+	if part in ["", "6/6"]:
+		_choir.set_form(ChoirModel.Form.FACE)
+		await _show("Sguardo", "stare", Vector4(18.0, -4.0, -62.0, 5.0), 0.0)
+		_help.text = "A terra, e si rialza"
+		_cut(Vector4(21.0, 5.0, -46.0, 4.0), 1)
+		await _fly(_view, 0.4)
+		_start_move("fall")
+		await _fly(_view, 3.6)
+		_choir.rise()
+		await _fly(_view, 4.4)
+		_help.text = "Vinto: smettono di guardarti una alla volta. Una resta"
+		_cut(Vector4(19.0, 0.0, -56.0, 5.0), -1)
+		await _fly(_view, 0.4)
+		_choir.die()
+		await _fly(Vector4(21.0, 3.0, -50.0, 4.4), 10.0)
 	get_tree().quit()
+
+
+# Un'inquadratura nuova, di colpo: tutti al loro posto, che guardano chi si dice.
+func _cut(view: Vector4, on: int, across: float = 0.0) -> void:
+	_view = view
+	_across = across
+	_on = on
+	_look()
+	_choir.reset()
+
+
+# Un colpo contro il mostro in mezzo: l'agguato, il colpo, e un attimo dopo.
+func _show(text: String, id: String, view: Vector4, across: float) -> void:
+	_help.text = text
+	_cut(view, 1, across)
+	await _fly(_view, 0.4)
+	_start_move(ChoirModel.READY + id)
+	await _fly(_view, 1.5)
+	_start_move(id)
+	await _fly(_view, _choir.length_of(StringName(id)) + 0.3)
 
 
 func _fly(goal: Vector4, seconds: float) -> void:
@@ -336,13 +468,15 @@ func _check_all() -> void:
 	_automatic = true
 	_choir.set_process(false)
 	var part: String = _option("--part=")
-	if part != "2/2":
+	if part == "moves":
+		ChoirMovesChecks.new(self, _choir, _stage).run(_option("--moves=").split(",", false))
+	if part in ["", "1/2"]:
 		_check_weight()
 		_check_gaze()
 		_check_late()
 		_check_time()
 		_check_face()
-	if part != "1/2":
+	if part in ["", "2/2"]:
 		_check_touching()
 	if DisplayServer.get_name() != "headless":
 		for shot: int in [0, 9]:
@@ -370,6 +504,12 @@ func _check_weight() -> void:
 		var spent: float = (Time.get_ticks_usec() - began) / 60000.0
 		_expect(spent < MOST_MILLISECONDS, "%s: i suoi conti costano %.2f millesimi di secondo a fotogramma (al massimo %.0f)" % ["il volto" if face else "il corpo", spent, MOST_MILLISECONDS])
 	_choir.set_form(ChoirModel.Form.BODY)
+	_start_move("embrace")
+	var from: int = Time.get_ticks_usec()
+	_steps(1.5)
+	var moving: float = (Time.get_ticks_usec() - from) / 90000.0
+	_expect(moving < MOST_MILLISECONDS, "mentre colpisce i conti costano %.2f millesimi a fotogramma" % moving)
+	_choir.reset()
 	_expect(_choir._count(_choir.mask_mesh(0)) <= MOST_MASK, "una maschera ha %d triangoli" % _choir._count(_choir.mask_mesh(0)))
 
 
@@ -545,7 +685,6 @@ func _face_of(i: int) -> PackedVector3Array:
 		var moves: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 		var face: PackedVector3Array = PackedVector3Array()
 		var rim: Array[Vector3] = []
-		_hands[mesh] = _hand_edges(points, moves, arrays[Mesh.ARRAY_INDEX])
 		for at: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
 			if moves[at].x > ChoirModel.LIMB_FROM:
 				continue
@@ -554,8 +693,15 @@ func _face_of(i: int) -> PackedVector3Array:
 				rim.append(points[at])
 		rim.sort_custom(func(a: Vector3, b: Vector3) -> bool: return atan2(a.y, a.x) < atan2(b.y, b.x))
 		_faces[mesh] = face
+		_trees[mesh] = TriangleMesh.new()
+		_trees[mesh].create_from_faces(face)
 		_rims[mesh] = PackedVector3Array(rim)
 	return _faces[mesh]
+
+
+func _tree_of(i: int) -> TriangleMesh:
+	_face_of(i)
+	return _trees[_choir.mask_mesh(i)]
 
 
 # I lati dei triangoli della mano di una maschera (due punti l'uno), ognuno una volta sola.
@@ -580,25 +726,25 @@ func _hand_edges(points: PackedVector3Array, moves: PackedVector2Array, order: P
 func _hands_through(crossed: Dictionary[Vector2i, int]) -> void:
 	for i: int in _choir.masks_shown():
 		_face_of(i)
-		var hand: PackedVector3Array = _hands[_choir.mask_mesh(i)]
+		if not _hands.has(_choir.hand_mesh(i)):
+			var arrays: Array = _choir.hand_mesh(i).surface_get_arrays(0)
+			_hands[_choir.hand_mesh(i)] = _hand_edges(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_TEX_UV2], arrays[Mesh.ARRAY_INDEX])
+		var hand: PackedVector3Array = _hands[_choir.hand_mesh(i)]
 		for j: int in _choir.masks_shown():
 			var mine: Transform3D = _choir.mask_place(i)
 			var other: Transform3D = _choir.mask_place(j)
 			if i == j or mine.origin.distance_to(other.origin) > 1.2 * mine.basis.x.length():
 				continue
 			var into: Transform3D = other.affine_inverse() * mine
-			var face: PackedVector3Array = _face_of(j)
+			var face: TriangleMesh = _tree_of(j)
 			var hit: bool = false
 			for k: int in range(0, hand.size(), 2):
 				var a: Vector3 = into * hand[k]
 				var b: Vector3 = into * hand[k + 1]
 				if maxf(a.z, b.z) < 0.0 or minf(a.z, b.z) > 0.42 or minf(absf(a.x), absf(b.x)) > 0.4 or minf(absf(a.y), absf(b.y)) > 0.52:
 					continue
-				for q: int in range(0, face.size(), 3):
-					if Geometry3D.segment_intersects_triangle(a, b, face[q], face[q + 1], face[q + 2]) != null:
-						hit = true
-						break
-				if hit:
+				if not face.intersect_segment(a, b).is_empty():
+					hit = true
 					break
 			if hit:
 				crossed[Vector2i(i, j)] = crossed.get(Vector2i(i, j), 0) + 1
@@ -617,16 +763,14 @@ func _arms_through(crossed: Dictionary[Vector2i, int]) -> void:
 			if i == j:
 				continue
 			var into: Transform3D = _choir.mask_place(j).affine_inverse()
-			var face: PackedVector3Array = _face_of(j)
+			var face: TriangleMesh = _tree_of(j)
 			for bone: int in 2:
 				var a: Vector3 = into * arm[bone]
 				var b: Vector3 = into * arm[bone + 1]
 				if Geometry3D.get_closest_point_to_segment(Vector3(0.0, 0.0, 0.15), a, b).distance_to(Vector3(0.0, 0.0, 0.15)) > 0.7:
 					continue
-				for t: int in range(0, face.size(), 3):
-					if Geometry3D.segment_intersects_triangle(a, b, face[t], face[t + 1], face[t + 2]) != null:
-						crossed[Vector2i(i, j)] = crossed.get(Vector2i(i, j), 0) + 1
-						break
+				if not face.intersect_segment(a, b).is_empty():
+					crossed[Vector2i(i, j)] = crossed.get(Vector2i(i, j), 0) + 1
 
 
 func _touching(pierced: Dictionary[Vector2i, int]) -> void:
@@ -642,18 +786,13 @@ func _touching(pierced: Dictionary[Vector2i, int]) -> void:
 			if i == j or (_is_face() and _choir.faces_shown(j) < 0.5) or mine.origin.distance_to(other.origin) > mine.basis.x.length():
 				continue
 			var into: Transform3D = other.affine_inverse() * mine
-			var face: PackedVector3Array = _face_of(j)
+			var face: TriangleMesh = _tree_of(j)
 			for k: int in rim.size():
 				var a: Vector3 = into * rim[k]
 				var b: Vector3 = into * rim[(k + 1) % rim.size()]
 				# Tutto dietro o tutto davanti alla faccia: non la tocca.
 				if maxf(a.z, b.z) < 0.0 or minf(a.z, b.z) > 0.42:
 					continue
-				var hit: bool = false
-				for t: int in range(0, face.size(), 3):
-					if Geometry3D.segment_intersects_triangle(a, b, face[t], face[t + 1], face[t + 2]) != null:
-						hit = true
-						break
-				if hit:
+				if not face.intersect_segment(a, b).is_empty():
 					pierced[Vector2i(mini(i, j), maxi(i, j))] = pierced.get(Vector2i(mini(i, j), maxi(i, j)), 0) + 1
 					break

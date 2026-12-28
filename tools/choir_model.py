@@ -28,7 +28,7 @@ INK = hexes("020204 07080c 0e1118 191f2a 2a3442 465667")
 # La stoffa: quante ossa, quanto è lunga, quanto è grossa lungo la strada (parte, raggio).
 BONES = 30
 LENGTH = 9.0
-GIRTH = ([0, .10, .3, .55, .8, .93, 1], [.05, .30, .50, .52, .42, .34, .10])
+GIRTH = ([0, .10, .3, .55, .8, .93, 1], [.05, .30, .50, .52, .42, .34, .27])
 RINGS, SIDES, RAGS = 46, 14, 46
 # Le pieghe: quante attorno al corpo, quanto si avvitano lungo la strada, quanto sono profonde.
 FOLDS, TWIST, DEPTH = 4, 1.15, .13
@@ -87,6 +87,8 @@ def make_sheath():
         turn = 2 * np.pi * np.arange(SIDES) / SIDES
         r = girth(s) * (1 + DEPTH * 2 * (fold(np.cos(turn), np.sin(turn), s * LENGTH) - .5) + .05 * (rng.random(SIDES) - .5))
         rows.append(np.stack([np.cos(turn) * r, np.sin(turn) * r, np.full(SIDES, s * LENGTH)], 1))
+    # In cima finisce strappata: pochi strappi, a caso, e i lembi che si piegano in dentro. Dentro è nera (shader).
+    rows[-1][:, 2] += np.convolve(np.r_[(t := rng.uniform(-.16, .10, SIDES))[-1], t, t[0]], [.25, .5, .25], 'valid') - .12 * (np.arange(SIDES) % 5 == 2); rows[-1][:, :2] *= rng.uniform(.72, .92, SIDES)[:, None]
     sheet("sheath", rows, closed=True)
     # Gli stracci: strisce sottili che pendono verso la coda. Lo shader le mostra da tutte e due le parti.
     for _ in range(RAGS):

@@ -136,7 +136,7 @@ STRIP = 840
 # Nel secondo paio di coordinate: di quanto si sposta un punto a bocca spalancata; 100 = la mano, ferma con la
 # maschera; da 200 a 201 = il braccio, dal polso alla spalla (lo piega lo shader), e poi da che parte sta.
 HAND, ARM = 100., 200.
-MOST_NEAR, MOST_FAR = 560, 84
+MOST = dict(near=230, hand=380, far=84)
 # Il polso, dietro la maschera (come arm_wrist in ChoirModelConfig), e da che parte la prende ogni volto: di
 # lato (1 a destra, -1 a sinistra) o da sopra la fronte.
 WRIST = (.05, -.17, -.20)
@@ -452,14 +452,20 @@ def write(path, meshes, png):
 
 
 def make_faces():
-    """Le maschere: near_0..5 sul corpo, coi buchi veri e la mano che le regge; far_0..5 nel volto grande, più povere e senza mano."""
-    return {"%s_%d" % (name, k): mesh_of(k, fine, fine) for name, fine in (("near", True), ("far", False)) for k in range(len(FACES))}
+    """Le maschere: near_0..5 sul corpo, coi buchi veri; hand_0..5 le mani che le reggono, a parte perché le
+    possono mollare; far_0..5 nel volto grande, più povere e senza mano."""
+    out = {}
+    for k in range(len(FACES)):
+        whole = mesh_of(k, True, True); limb = np.repeat(whole[3][:, 0].reshape(-1, 3).min(1) >= 50, 3)
+        out["near_%d" % k] = tuple(a[~limb] for a in whole); out["hand_%d" % k] = tuple(a[limb] for a in whole)
+    out.update({"far_%d" % k: mesh_of(k, False, False) for k in range(len(FACES))})
+    return out
 
 
 def check_faces(meshes, image):
     wrong = []
     for name, (V, N, T, M) in meshes.items():
-        P = V.reshape(-1, 3, 3); front = (M[:, 0] < 50).reshape(-1, 3).all(1) & (T[:, 1].reshape(-1, 3) < STRIP / ATLAS).all(1); most = MOST_NEAR if name.startswith("near") else MOST_FAR
+        P = V.reshape(-1, 3, 3); front = (M[:, 0] < 50).reshape(-1, 3).all(1) & (T[:, 1].reshape(-1, 3) < STRIP / ATLAS).all(1); most = MOST[name[:-2]]
         if len(P) > most:
             wrong.append("%s: %d triangoli, al massimo %d" % (name, len(P), most))
         n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
@@ -472,5 +478,5 @@ def check_faces(meshes, image):
             wrong.append(name + ": punti senza posto")
     if (image[..., 3] == GLOW).sum() < 6 * 300:
         wrong.append("occhi rossi troppo piccoli")
-    print("maschere: da vicino %d triangoli, nel volto grande %d (al massimo %d e %d)" % (max(len(v[0]) for k, v in meshes.items() if k[0] == "n") // 3, max(len(v[0]) for k, v in meshes.items() if k[0] == "f") // 3, MOST_NEAR, MOST_FAR))
+    print("triangoli: " + ", ".join("%s %d (al massimo %d)" % (what, max(len(v[0]) for k, v in meshes.items() if k.startswith(what)) // 3, MOST[what]) for what in MOST))
     return wrong
