@@ -5,8 +5,8 @@ extends Node3D
 ## destra le ossa.
 ## Tasti: frecce destra e sinistra (o Tab) il mostro dopo e quello prima, su e giu' la linea; i numeri i movimenti (uno per momento: ROLES; chi non ce l'ha lo salta); O le ossa, T tempo lento, F da vicino o come nella partita, G il giro da solo.
 ## Gli umori: V stanco, B paura, N pronto, J esulta, K trionfa, L trasale.
-## Opzioni dopo "--": --who=N il mostro (l'ordine e' quello di CAST, tre stadi per linea nel secondo giro) o il nome del suo scheletro (--who=falena_3); --tour il giro da
-## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --moods solo gli umori); --check controlla e si chiude;
+## Opzioni dopo "--": --trace=<cartella> scrive dove sta ogni osso (per tools/rig_feel.py); --frames=N quante pose per foglio; --who=N il mostro (l'ordine e' quello di CAST, tre stadi per linea nel secondo giro) o il nome del suo scheletro (--who=falena_3); --tour il giro da
+## solo (da registrare; --from=N --to=M solo un pezzo; --short il giro corto; --review quello per giudicare, da vicino e da solo; --moods solo gli umori); --check controlla e si chiude;
 ## --sheet=<cartella> i fotogrammi di ogni movimento (--clip=<momento> uno solo; --bones le ossa;
 ## --plain sfondo verde e niente luci, per cercare i buchi; --big sei pose grandi invece di dodici).
 
@@ -119,9 +119,13 @@ const TOUR: Array[Array] = [[Move.STAND, 4.2, false, false], [Move.GO, 6.0, fals
 	[Move.TIRED, 3.6, false, false], [Move.SCARED, 2.8, false, false], [Move.READY, 2.8, false, false], [Move.JOY, 2.6, false, false], [Move.TRIUMPH, 3.4, false, false], [Move.FLINCH, 2.6, false, false]]
 const SHORT: Array[Array] = [[Move.STAND, 1.4, false, false], [Move.GO, 2.2, false, false], [Move.HIT, 2.2, false, false], [Move.LEAP, 2.0, false, false],
 	[Move.CAST, 1.6, false, false], [Move.CALL, 1.7, false, false], [Move.FALL, 2.7, false, false]]
+const REVIEW: Array[Array] = [[Move.STAND, 1.2, false, false], [Move.GO, 1.8, false, false], [Move.HIT, 2.0, false, false], [Move.LEAP, 2.0, false, false], [Move.CAST, 1.7, false, false],
+	[Move.HURT, 1.3, false, false], [Move.DODGE, 1.2, false, false], [Move.HOP, 1.3, false, false], [Move.CALL, 1.7, false, false], [Move.FALL, 3.4, false, false],
+	[Move.TIRED, 1.8, false, false], [Move.JOY, 1.2, false, false], [Move.TRIUMPH, 1.6, false, false]]
 const MOOD_TOUR: Array[Array] = [[Move.STAND, 1.2, false, false], [Move.TIRED, 3.0, false, false], [Move.SCARED, 2.4, false, false], [Move.READY, 2.4, false, false], [Move.JOY, 2.4, false, false], [Move.TRIUMPH, 1.7, false, false], [Move.FLINCH, 1.4, false, false]]
 
 var _who: int = 0
+var _alone: bool = OS.get_cmdline_user_args().has("--review")  # solo quello con le ossa, da vicino
 var _rig: RigData
 var _picture: Texture2D
 var _old: DuelFigure
@@ -185,6 +189,9 @@ func _ready() -> void:
 		elif arg.begins_with("--sheet="):
 			_by_hand = true
 			_shoot_sheets.call_deferred(arg.get_slice("=", 1))
+		elif arg.begins_with("--trace="):
+			_by_hand = true
+			_trace.call_deferred(arg.get_slice("=", 1))
 
 
 # Mette in scena un mostro: quello di oggi e quello con le ossa.
@@ -206,6 +213,7 @@ func _cast(who: int) -> void:
 	# L'ombra parte da ogni zampa, come nel duello.
 	_old.stand_on(Footing.none() if _rig.floats else Footing.of_picture(_picture, not _rig.flipped))
 	_new.root(_picture, not _rig.flipped, _rig.floats)
+	_old.visible = not _alone
 	_look()
 	_start(Move.STAND)
 
@@ -274,7 +282,7 @@ func _start(move: Move) -> void:
 	_old.squash = Vector2.ONE
 	_way = 1.0
 	for target: DuelFigure in _targets:
-		target.visible = _has_target()
+		target.visible = _has_target() and not (_alone and target == _targets[0])
 	_new.body.pace = 1.0
 	_new.lift = 0.0
 	_put()
@@ -310,7 +318,7 @@ func _across() -> Vector3:
 # I due posti: quello di oggi a sinistra, quello con le ossa a destra.
 func _put() -> void:
 	var middle: Vector3 = _middle + _across() * _along
-	var gap: float = APART if _has_target() else APART * 0.75
+	var gap: float = 0.0 if _alone else APART if _has_target() else APART * 0.75
 	_old.feet = middle - _across() * gap - _across() * (1.1 if _has_target() else 0.0)
 	_new.feet = middle + _across() * gap - _across() * (1.1 if _has_target() else 0.0)
 	for figure: DuelFigure in [_old, _new]:
@@ -399,6 +407,9 @@ func _look() -> void:
 	# Nella partita il furetto è alto 1,1 e la camera sta a 18,5: qui è alto il doppio.
 	var away: float = 37.0 if _far_view else (9.8 if _has_target() else 8.4)
 	var at: Vector3 = _middle + _across() * _along + Vector3.UP * (0.5 if _far_view else 1.15)
+	if _alone:
+		away = 6.0 if _has_target() else 5.0
+		at.y += 0.1
 	_camera.global_transform = Transform3D(view, at + view.z * away)
 	_scenery.face(turn)
 	for figure: DuelFigure in [_old, _new, _targets[0], _targets[1]]:
@@ -413,6 +424,7 @@ func _tell() -> void:
 		var figure: DuelFigure = [_old, _new][i]
 		var label: Label = _title.get_parent().get_child(i + 1) as Label
 		var at: Vector2 = _camera.unproject_position(figure.feet)
+		label.visible = not _alone
 		label.position = at + Vector2(-label.size.x * 0.5, 28.0)
 
 
@@ -511,6 +523,8 @@ func _next_in_tour() -> void:
 func _steps() -> Array[Array]:
 	if OS.get_cmdline_user_args().has("--moods"):
 		return MOOD_TOUR
+	if OS.get_cmdline_user_args().has("--review"):
+		return REVIEW
 	return SHORT if OS.get_cmdline_user_args().has("--short") else TOUR
 
 
@@ -562,6 +576,8 @@ func _check_all() -> void:
 			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
 		if clip != _rig.roles.get("dig", ""):  # lì ci va apposta: nella partita segue mezzo sepolto
 			_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
+	_check_unwinding(body)
+	_check_hanging(body)
 	body.play(_new.move_name("stand"), 0.0)
 	body.move_on(1.0 / 60.0)
 	var began: int = Time.get_ticks_usec()
@@ -599,6 +615,82 @@ func _check_all() -> void:
 	get_tree().quit(0 if _failures == 0 else 1)
 
 
+# Chi finisce un movimento dopo un giro intero torna fermo dalla parte più corta, senza srotolarsi.
+func _check_unwinding(body: RigBody) -> void:
+	for role: String in _rig.roles:
+		var clip: StringName = _new.move_name(role)
+		var turned: PackedInt32Array = []
+		var tracks: Dictionary = (_rig.clips[String(clip)] as Dictionary)["tracks"]
+		for track: String in tracks:
+			if track.ends_with(".giro") and absf((tracks[track] as PackedFloat32Array)[-1]) > 180.0:
+				turned.append(_rig.bone_names.find(track.trim_suffix(".giro")))
+		if turned.is_empty():
+			continue
+		body.play(clip, 0.0, INF)
+		body.move_on(1.0 / 60.0)
+		body.play(_new.move_name("stand"), 0.15)
+		var most: float = 0.0
+		for frame: int in 15:
+			var before: Array[Quaternion] = []
+			for bone: int in turned:
+				before.append(body.get_bone_pose_rotation(bone))
+			body.move_on(1.0 / 60.0)
+			for k: int in turned.size():
+				most = maxf(most, rad_to_deg(before[k].angle_to(body.get_bone_pose_rotation(turned[k]))))
+		_check("%s: finito il giro non si srotola" % clip, most < 40.0, "al più %.0f gradi in un fotogramma" % most)
+
+
+# Quello che pende da una zampa (gli sbuffi di Erosfinge) le sta dietro nello stesso fotogramma:
+# se arriva dopo, rifacendo la posa quasi ferma si sposta ancora.
+func _check_hanging(body: RigBody) -> void:
+	var hanging: PackedInt32Array = body.hanging_bones()
+	if hanging.is_empty():
+		return
+	var most: float = 0.0
+	for role: String in ["hit", "gallop", "leap"]:
+		body.play(_new.move_name(role), 0.0)
+		for frame: int in 40:
+			body.move_on(1.0 / 60.0)
+			var before: PackedVector2Array = []
+			for bone: int in hanging:
+				before.append(body.moved(bone))
+			body.move_on(0.00001)
+			for k: int in hanging.size():
+				most = maxf(most, before[k].distance_to(body.moved(hanging[k])))
+	_check("cio' che pende da una zampa la segue subito", most < 0.1, "indietro di %.1f pixel" % most)
+
+
+# Dove sta ogni osso a ogni fotogramma di ogni movimento: lo legge tools/rig_feel.py, che cerca scatti, strappi e parti ferme.
+func _trace(folder: String) -> void:
+	var body: RigBody = _new.body
+	var all: Dictionary = {}
+	for role: String in _rig.roles:
+		var clip: StringName = _new.move_name(role)
+		var loop: bool = _rig.clips[String(clip)]["loop"]
+		# Come nel gioco: ci si rialza da stesi, il resto parte da fermo, e un movimento sfuma nell'altro.
+		body.play(_new.move_name("fall" if role == "rise" else "stand"), 0.0)
+		for frame: int in ceili(body.clip_seconds(body.clip) * 60.0) + 40:
+			body.move_on(1.0 / 60.0)
+		body.play(clip)
+		var many: int = ceili(body.clip_seconds(clip) * 60.0)
+		if loop:
+			for frame: int in many * 2:
+				body.move_on(body.clip_seconds(clip) / many)
+		var frames: Array = []
+		for frame: int in many + 1:
+			var row: Array = []
+			for i: int in _rig.bone_names.size():
+				var line: PackedVector3Array = body.bone_line(i)
+				row.append_array([snappedf(line[0].x, 0.0001), snappedf(line[0].y, 0.0001), snappedf(line[1].x, 0.0001), snappedf(line[1].y, 0.0001)])
+			frames.append(row)
+			body.move_on(body.clip_seconds(clip) / many)
+		all[role] = {"clip": clip, "loop": loop, "seconds": body.clip_seconds(clip), "beats": _rig.clips[String(clip)].get("beats", []), "frames": frames}
+	var file: FileAccess = FileAccess.open("%s/%s.json" % [folder, CAST[_who]["rig"]], FileAccess.WRITE)
+	file.store_string(JSON.stringify({"bones": _rig.bone_names, "moves": all}))
+	file.close()
+	get_tree().quit()
+
+
 # Per ogni movimento, dodici momenti del furetto con le ossa in un foglio solo.
 func _shoot_sheets(folder: String) -> void:
 	var only: String = ""
@@ -629,8 +721,11 @@ func _shoot_sheets(folder: String) -> void:
 			for i: int in 60:
 				_new.body.move_on(seconds / 30.0)
 			_new.body.clip_time = 0.0
+		else:
+			_new.body.move_on(0.0001)
+		_new.pose()
 		var sheet: Image
-		var count: int = 6 if big else 12
+		var count: int = _option("--frames=", 6 if big else 12)
 		var size: Vector2i = Vector2i(900, 720) if big else Vector2i(500, 400)
 		var across: int = 3 if big else 4
 		for i: int in count:
@@ -646,7 +741,7 @@ func _shoot_sheets(folder: String) -> void:
 			shot = shot.get_region(Rect2i((shot.get_width() - wide) / 2, 0, wide, shot.get_height()))
 			shot.resize(size.x, size.y)
 			if sheet == null:
-				sheet = Image.create(size.x * across, size.y * count / across, false, shot.get_format())
+				sheet = Image.create(size.x * across, size.y * ceili(float(count) / across), false, shot.get_format())
 			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(i % across, i / across) * size)
 			for sub: int in 4:
 				_new.body.move_on(seconds / count / 4.0 * 0.999)

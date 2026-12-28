@@ -1,10 +1,11 @@
 """Ricetta di Ramofolgore (cervo, stadio 3): il cervo col palco enorme, muschio che pende e fulmini fra i rami. I fulmini sono
 pezzi a parte: si accendono e si spengono. Si sforna con python3 tools/rig_bake.py ramofolgore."""
 
+import rig_cut
 import rig_deer
 import rig_deer_king
 import rig_moves
-from rig_core import Part, dust, smooth_shape, step
+from rig_core import Part, dust, near_to, smooth_shape, step
 from rig_four import Four
 
 NAME = "cervo_3"
@@ -39,50 +40,56 @@ BONES = [
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", 1), ("hf1", "hf2", "hf3", 1)]
 LOOSE = [("moss0", 0.35, 70.0, 5.0), ("moss1", 0.4, 60.0, 4.5), ("moss2", 0.4, 64.0, 4.5), ("moss3", 0.45, 52.0, 4.0), ("ear_near", 0.2, 170.0, 10.0), ("tail1", 0.25, 150.0, 9.0)]
 
-FAR = [(18, 36), (40, 10), (60, 4), (80, 6), (80, 22), (72, 30), (76, 40), (79, 44), (78, 56), (71, 64), (74, 72), (80, 76), (70, 80), (62, 84), (60, 92), (59, 99), (48, 99), (47, 86), (40, 82), (38, 66), (26, 64), (26, 48), (18, 46)]
+LIGHT, MID, DARK, SUN = (164, 180, 76), (119, 124, 46), (92, 99, 24), (255, 219, 50)
+FAR = [(18, 20), (40, 8), (60, 4), (80, 6), (80, 22), (72, 30), (76, 40), (79, 44), (78, 56), (72, 64), (75, 71), (80, 76), (72, 77), (62, 79), (59, 84), (58, 99), (46, 99), (40, 82), (26, 64), (18, 46)]
 FAR_BOLT = [(18, 36), (40, 10), (60, 8), (63, 26), (66, 34), (66, 74), (56, 74), (18, 50)]
-EAR = [(92, 84), (99, 77), (116, 76), (119, 80), (113, 85), (100, 91), (92, 91)]
-NEAR = [(76, 76), (74, 52), (80, 0), (240, 0), (240, 120), (170, 117), (150, 117), (123, 113.5), (116, 108), (112, 107), (112, 86), (118, 80), (115, 76), (99, 77), (92, 83), (84, 80)]
-HEAD = [(57, 84), (62, 78), (78, 77), (90, 81), (92, 86), (92, 91), (101, 91), (100, 98), (93, 107), (84, 111), (74, 113), (60, 114), (55, 108), (59, 100)]
-FRONT_FAR = [(80, 166), (92, 176), (101, 182), (102, 192), (107, 202), (103, 212), (96, 222), (99, 234), (88, 238), (80, 242), (70, 241), (70, 235), (84, 222), (89, 208), (88, 196), (80, 180)]
-FRONT = [(110, 160), (116, 146), (138, 146), (140, 160), (139, 180), (142, 196), (144, 210), (141, 226), (140, 236), (143, 242), (139, 247), (134, 252), (119, 255), (116, 248), (121, 240), (125, 212), (120, 196), (113, 182), (110, 172)]
-HIND_FAR = [(140, 180), (150, 176), (158, 176), (164, 184), (180, 197), (174, 208), (170, 222), (174, 228), (162, 231), (149, 231), (147, 226), (160, 214), (164, 200), (152, 192)]
-HIND = [(156, 160), (164, 146), (190, 140), (198, 150), (198, 180), (214, 196), (214, 212), (211, 224), (215, 234), (206, 241), (200, 244), (187, 244), (185, 238), (196, 226), (197, 206), (190, 198), (176, 194), (164, 184), (157, 174)]
-TAIL = [(190, 131), (196, 126), (206, 121), (210, 124), (206, 138), (198, 147), (191, 142)]
+EAR = [(95, 77), (116, 77), (119, 80), (114, 87), (102, 92), (95, 90)]
+NEAR = [(75, 78), (74, 52), (80, 0), (256, 0), (256, 120), (170, 118), (150, 112), (116, 110), (113, 104), (113, 90), (117, 84), (117, 76), (95, 76), (95, 81), (82, 80)]
+HEAD = [(48, 100), (58, 92), (59, 84), (62, 79), (72, 77), (82, 80), (95, 80), (95, 90), (101, 91), (100, 97), (92, 106), (84, 110), (79, 112), (76, 118), (48, 118)]
+FRONT_FAR = [(66, 170), (80, 165), (90, 176), (101, 182), (108, 196), (107, 214), (100, 242), (66, 244), (66, 232), (86, 210), (88, 196)]
+FRONT = [(109.5, 157), (116, 146), (138, 146), (141, 158), (140, 180), (143, 200), (145, 215), (142, 232), (145, 244), (134, 256), (112, 256), (117, 240), (123, 214), (122, 200), (112, 182)]
+HIND_FAR = [(142, 182), (158, 177), (180, 196), (180, 234), (144, 234), (146, 222), (160, 206), (162, 197), (150, 192)]
+HIND = [(156.5, 158), (164, 146), (190, 142), (200, 152), (200, 180), (216, 196), (218, 250), (184, 250), (184, 236), (196, 222), (197, 206), (182, 197), (166, 187), (158, 175)]
+TAIL = [(191, 133), (198, 128), (205, 119), (210, 122), (206, 138), (198, 148), (194, 143)]
+CROWN = smooth_shape([(60, 90), (61, 80), (70, 74), (84, 74), (96, 76), (103, 83), (103, 92), (98, 98), (86, 93)])
+NECK = smooth_shape([(78, 122), (78, 109), (82, 100), (90, 95), (97, 96), (101, 105), (102, 118), (90, 126)])
+BELLY = smooth_shape([(73, 150), (75.5, 162), (82, 170), (92, 175), (104, 178.5), (118, 181), (136, 179), (158, 177), (176, 180), (192, 176), (197.5, 162), (197, 144), (180, 138), (150, 148), (110, 150)])
+BELLY_LIGHT = smooth_shape([(108, 146), (114, 164), (124, 171), (138, 170), (158, 168), (178, 170), (189, 164), (192, 146), (180, 136), (150, 140)])
+# Le gambe di la' sono intere anche dove da fermo le copre qualcosa.
+FAR_LEG = smooth_shape([(81, 184), (76, 173), (73.5, 163), (80, 155), (92, 153), (102, 161), (105.5, 178), (104, 192), (95, 197), (87, 191)])
+FAR_THIGH = smooth_shape([(148, 188), (144, 175), (149, 164), (161, 159), (174, 163), (181, 176), (181, 190), (175, 201), (165, 197), (156, 192)])
+# I rami, dove li copre un fulmine: quando si spegne il palco non resta a pezzi.
+NEAR_WOOD = [([(84, 74), (98, 68), (112, 64), (130, 60), (148, 58), (164, 55), (180, 55), (193, 54)], 12), ([(148, 58), (156, 44), (161, 28), (152, 16)], 9), ([(103, 64), (106, 48)], 8), ([(128, 60), (136, 42)], 8), ([(192, 54), (197, 42)], 8)]
+FAR_WOOD = [([(64, 78), (59, 62), (54, 46), (52, 32), (60, 22)], 11), ([(54, 62), (42, 56)], 8), ([(53, 46), (42, 39)], 8), ([(59, 62), (68, 48)], 8), ([(55, 42), (66, 34)], 7)]
 
 
 def build_parts(src):
     dust(src, 12)
-    new = lambda name, bones: Part(name, bones, BLOCK, INK)
-    skin = lambda c: (c[..., 1] > 0.36) & (c[..., 2] < c[..., 1] * 0.62) & (c[..., 0] < 0.74)
-    bolt = lambda c: (c[..., 0] > 0.74) & (c[..., 1] > 0.62) & (c[..., 2] < c[..., 0] * 0.88)
-    glow_far = new("bolt_far", ["bolt_far"]).reach(outlined=False, exact=True, grow=0.0)
-    glow_far.take_mask(src, poly(FAR_BOLT) & bolt(src[..., :3]))
-    glow = new("bolt_near", ["bolt_near"]).reach(outlined=False, exact=True, grow=0.0)
-    glow.take_mask(src, poly([(62, 0), (240, 0), (240, 80), (90, 80), (90, 50), (62, 40)]) & ~poly(FAR_BOLT) & bolt(src[..., :3]))
-    lights = [glow_far, glow]
-    horn_far = new("horn_far", ["horn_far", "moss0"]).reach(smooth_shape([(56, 82), (58, 68), (70, 66), (78, 76), (74, 90), (62, 92)]))
-    horn_far.take_rest(src, FAR, lights)
-    ff = new("front_far", ["ff1", "ff2", "ff3"]).reach(smooth_shape([(82, 186), (80, 164), (92, 154), (106, 162), (106, 186), (94, 194)]), like=skin)
-    ff.take(src, FRONT_FAR)
-    hf = new("hind_far", ["hf1", "hf2", "hf3"]).reach(smooth_shape([(142, 188), (142, 166), (158, 156), (176, 166), (182, 188), (172, 200)]), like=skin)
-    hf.take(src, HIND_FAR)
-    tail = new("tail", ["tail1"]).reach(smooth_shape([(182, 146), (182, 132), (196, 128), (204, 138), (196, 152)]))
-    tail.take(src, TAIL)
-    fn = new("front_near", ["fn1", "fn2", "fn3"]).reach(smooth_shape([(112, 170), (112, 146), (124, 136), (138, 144), (140, 170), (126, 182)]), like=skin, outlined=False)
-    fn.take(src, FRONT)
-    hn = new("hind_near", ["hips", "hn1", "hn2", "hn3"]).reach(smooth_shape([(160, 170), (160, 144), (178, 132), (197, 142), (198, 170), (182, 184)]), like=skin, outlined=False)
-    hn.take(src, HIND)
-    ear = new("ear_near", ["ear_near"]).reach(like=skin, outlined=False)
-    ear.take(src, EAR)
-    head = new("head", ["head"]).reach(smooth_shape([(62, 84), (64, 72), (80, 68), (100, 72), (106, 84), (100, 94), (80, 92)]), like=skin)
-    head.take(src, HEAD)
-    others = [horn_far, ff, hf, tail, fn, hn, ear, head] + lights
-    horn = new("horn_near", ["horn_near", "moss1", "moss2", "moss3"]).reach(smooth_shape([(76, 76), (80, 64), (94, 62), (104, 74), (94, 84)]))
-    horn.take_rest(src, NEAR, others)
-    body = new("body", ["neck", "chest", "body", "hips"]).reach(smooth_shape([(76, 120), (76, 98), (88, 86), (104, 92), (108, 112), (92, 128)]), smooth_shape([(84, 172), (108, 146), (150, 142), (186, 138), (197, 158), (194, 184), (172, 192), (142, 178), (118, 184)]), like=skin)
-    body.take_rest(src, [(68, 112), (96, 96), (103, 108), (116, 108.5), (123, 114), (150, 118), (170, 117), (190, 122), (212, 124), (200, 192), (170, 184), (142, 178), (120, 180), (82, 172), (64, 160)], others + [horn])
-    lid = rig_deer.lid(new("lid", ["lid"]), 82.5, 97.5, 7.6, 7.2, SKIN, SKIN_DARK)
+    new = lambda name, bones: Part(name, bones, BLOCK, INK).reach(outlined=True, line=3.8)
+    gold = lambda c: (c[..., 0] > 0.74) & (c[..., 1] > 0.62) & (c[..., 2] < c[..., 0] * 0.88)
+    halo = lambda c: (c.min(-1) > 0.42) & (c[..., 2] > c[..., 1] * 0.66)      # il chiarore attorno, che spento resterebbe sui rami
+    lit = poly([(0, 0), (256, 0), (256, 80), (90, 80), (66, 76), (0, 76)]) & (src[..., 3] > 0.5)
+    core = lit & gold(src[..., :3])
+    lit = core | (lit & halo(src[..., :3]) & near_to(core, 5.0)) | (lit & (src[..., 0] > src[..., 1] * 1.03) & (src[..., 0] > 0.3) & near_to(core, 2.0))
+    glow_far = Part("bolt_far", ["bolt_far"], BLOCK, INK).reach(outlined=False, exact=True, grow=0.0, keeps=True)
+    glow = Part("bolt_near", ["bolt_near"], BLOCK, INK).reach(outlined=False, exact=True, grow=0.0, keeps=True)
+    glow_far.take_mask(src, lit & poly(FAR_BOLT))
+    glow.take_mask(src, lit & ~poly(FAR_BOLT))
+    horn_far, horn = new("horn_far", ["horn_far", "moss0"]), new("horn_near", ["horn_near", "moss1", "moss2", "moss3"])
+    for part, wood in ((horn_far, FAR_WOOD), (horn, NEAR_WOOD)):
+        for tone, share_of in ((DARK, 1.0), ((147, 163, 52), 0.5)):
+            for points, width in wood:
+                part.stroke(points, width * share_of, tone)
+    horn_far.fill(smooth_shape([(56, 84), (58, 72), (68, 68), (77, 74), (76, 84), (66, 90)]), DARK)
+    horn.fill(smooth_shape([(76, 78), (78, 68), (92, 64), (102, 72), (96, 82), (84, 85)]), DARK)
+    ff, hf = new("front_far", ["ff1", "ff2", "ff3"]).fill(FAR_LEG, MID), new("hind_far", ["hf1", "hf2", "hf3"]).fill(FAR_THIGH, MID)
+    tail = new("tail", ["tail1"]).fill(smooth_shape([(185, 145), (185, 133), (194, 128), (203, 134), (202, 144), (193, 149)]), MID)
+    fn, hn = new("front_near", ["fn1", "fn2", "fn3"]), new("hind_near", ["hips", "hn1", "hn2", "hn3"])
+    ear = new("ear_near", ["ear_near"])
+    head = new("head", ["head"]).fill(CROWN, DARK).fill(smooth_shape([(88, 96), (90, 84), (98, 78), (104, 84), (103, 94), (96, 100)]), LIGHT)
+    body = new("body", ["neck", "chest", "body", "hips"]).fill(NECK, MID).fill(BELLY, MID).fill(BELLY_LIGHT, LIGHT).fill(smooth_shape([(98, 148), (106, 148), (113, 162), (116, 176), (112, 180), (102, 178)]), SUN)
+    rig_cut.share(src, [(ear, EAR), (horn, NEAR), (head, HEAD), (horn_far, FAR), (fn, FRONT), (hn, HIND), (body, None), (tail, TAIL), (hf, HIND_FAR), (ff, FRONT_FAR)], INK_MAX, 4.4, without=lit)
+    lid = rig_deer.lid(new("lid", ["lid"]), 82.5, 97.5, 7.8, 7.4, SKIN, SKIN_DARK)
     return [ff, hf, tail, body, hn, fn, horn_far, glow_far, head, lid, ear, horn, glow]
 
 

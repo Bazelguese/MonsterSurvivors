@@ -4,7 +4,9 @@ sotto il petto e sferzano quando colpisce. Si sforna con python3 tools/rig_bake.
 import numpy as np
 
 import rig_moves
+import rig_bat
 import rig_bat_kite
+import rig_dots
 from rig_core import Part, dust, ellipse, smooth_shape, step
 from rig_float import Float, off_ground
 
@@ -35,35 +37,44 @@ BONES = [
 ]
 LOOSE = [("ear_near", 0.35, 130.0, 9.0), ("ear_far", 0.35, 130.0, 9.0), ("blade_near", 0.3, 90.0, 7.0), ("blade_far", 0.3, 90.0, 7.0), ("tail", 0.3, 110.0, 9.0), ("foot_near", 0.35, 100.0, 8.0), ("foot_far", 0.35, 100.0, 8.0)]
 
-NEAR = [(126, 184), (126, 172), (136, 168), (146, 164), (154, 150), (162, 138), (160, 126), (164, 118), (174, 113), (184, 114), (184, 118), (204, 114), (232, 116), (256, 124), (256, 132), (240, 134), (228, 142), (221, 156), (224, 172), (214, 172), (204, 171), (192, 177), (184, 188), (183, 201), (174, 198), (162, 195), (150, 197), (143, 198), (134, 194), (126, 192)]
-FAR = [(0, 96), (0, 88), (22, 89), (46, 105), (58, 105), (66, 114), (67, 124), (65, 130), (69, 137), (64, 144), (62, 152), (60, 162), (54, 162), (46, 152), (36, 145), (22, 146), (20, 140), (24, 132), (22, 116), (14, 102)]
-HEAD = [(58, 162), (60, 150), (62, 144), (66, 136), (76, 126), (90, 121), (94, 128), (93, 142), (100, 142), (102, 146), (114, 134), (134, 126), (139, 130), (137, 150), (133, 168), (128, 172), (128, 184), (122, 190), (116, 196), (104, 194), (98, 200), (94, 208), (84, 210), (74, 208), (68, 196), (56, 192), (50, 182), (52, 162)]
-BLADE = [(102, 206), (104, 199), (112, 197), (119, 203), (120, 212), (114, 222), (113, 246), (108, 244), (103, 230)]
-BLADE_FAR = [(56, 240), (56, 222), (62, 204), (68, 197), (73, 206), (74, 216), (67, 224), (64, 240)]
-FOOT = [(110, 252), (112, 242), (118, 236), (114, 230), (118, 226), (132, 232), (139, 240), (136, 252), (124, 256), (114, 255)]
-FOOT_FAR = [(72, 246), (73, 238), (78, 231), (84, 230), (90, 226), (99, 234), (99, 240), (90, 247), (82, 249)]
+# I tagli seguono il contorno di ognuno, pixel per pixel: cosi' nessuno si porta via il nero del vicino.
+NEAR = [(133.5, 172), (136, 169), (146, 164), (154, 150), (162, 138), (159, 126), (164, 116), (174, 111), (184, 112), (190, 116), (204, 112), (232, 114), (258, 122), (258, 134), (240, 136), (228, 143), (222, 156), (226, 174), (214, 175), (204, 172), (192, 178), (185, 188), (184, 204), (175, 199), (168, 195.6), (160, 195.6), (152, 197.6), (145, 197.4), (133, 192.6), (126, 190), (127, 183), (131, 178)]
+FAR = [(0, 98), (0, 86), (22, 87), (46, 103), (58, 103), (66, 112), (67, 124), (65.4, 130), (68, 135.6), (64, 143), (60.4, 150), (59, 158), (55, 162.4), (50, 156), (40, 147), (22, 148), (18, 140), (22, 132), (20, 116), (12, 102)]
+HEAD = [(50, 163.4), (55, 162.4), (59, 158), (60.4, 150), (64, 143), (68, 135.6), (76, 126), (88, 121), (93, 121), (92.4, 143.8), (99, 142.6), (101, 146), (114, 133), (137, 126), (139, 140), (137, 154), (131.4, 169.6), (133.5, 172), (131, 178), (127, 183), (126, 190), (122.5, 191), (118, 192), (119.6, 197.6), (110, 197), (103, 197.6), (97.6, 196), (96.4, 200), (95, 204), (89, 208.6), (82, 208), (76, 207.4), (71.6, 204), (71, 199), (64, 200), (58, 195), (50, 186)]
+BLADE = [(100.8, 201), (103, 198), (108, 196.8), (114, 197.4), (118, 200), (120.3, 205), (120.5, 210), (119, 215), (117.2, 221), (115.4, 228), (114, 232), (113.2, 238), (113, 247), (109, 246), (105.5, 239.6), (103.4, 233.4), (102, 226), (101.2, 216), (100.8, 208)]
+BLADE_FAR = [(64.4, 200), (67.5, 198), (71.2, 199), (71.4, 204), (72.5, 209), (76.5, 211), (76, 215), (73.4, 219), (70, 224), (67, 229), (64.6, 237), (62, 240), (56, 239), (56, 222), (60, 210)]
+FOOT = [(114.6, 230), (116, 226), (119.6, 226), (124, 230.6), (130, 233.8), (135, 236), (137, 239), (139, 244), (132, 251), (126, 256), (110, 252), (111, 244), (113.2, 241), (117, 238), (120.6, 237)]
+FOOT_FAR = [(80, 232.4), (84, 229.4), (88, 228.6), (92, 231), (95, 233), (99, 234.4), (100, 240), (95, 243), (86, 249), (70, 247), (72, 239), (76, 233)]
 
 
 def build_parts(src):
     dust(src)
+    rig_bat.clean_rim(src, INK)
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     skin = lambda c: c.max(-1) < 0.35
-    far = new("wing_far", ["fa", "fb", "fc"]).reach(smooth_shape([(56, 156), (60, 138), (74, 140), (88, 160), (80, 178), (62, 172)]), like=skin).take(src, FAR)
-    wing = new("wing", ["na", "nb", "nc", "nd", "ne"]).reach(smooth_shape([(134, 168), (112, 172), (104, 186), (116, 198), (138, 196)]), like=skin).take(src, NEAR)
-    foot_far = new("foot_far", ["foot_far"]).reach(ellipse(88, 224, 10, 10), like=skin).take(src, FOOT_FAR)
-    foot = new("foot", ["foot_near"]).reach(ellipse(124, 226, 12, 10), like=skin).take(src, FOOT)
-    blade_far = new("blade_far", ["blade_far"]).reach(ellipse(69, 200, 6, 8)).take(src, BLADE_FAR)
-    head = new("head", ["head", "ear_near", "ear_far", "jaw"]).take(src, HEAD)
-    blade = new("blade", ["blade_near"]).reach(ellipse(111, 203, 8, 7)).take(src, BLADE)
+    own = {"keeps": True, "grow": 3.0}
+    far = new("wing_far", ["fa", "fb", "fc"]).reach(smooth_shape([(56, 158), (59, 144), (68, 144), (78, 160), (74, 172), (62, 170)]), like=skin, **own).take(src, FAR)
+    wing = new("wing", ["na", "nb", "nc", "nd", "ne"]).reach(smooth_shape([(134, 171), (120, 175), (112, 184), (118, 193), (134, 193)]), like=skin, **own).take(src, NEAR)
+    foot_far = new("foot_far", ["foot_far"]).reach(ellipse(89, 226, 9, 9), like=skin, **own).take(src, FOOT_FAR)
+    foot = new("foot", ["foot_near"]).reach(ellipse(124, 226, 10, 9), like=skin, **own).take(src, FOOT)
+    blade_far = new("blade_far", ["blade_far"]).reach(ellipse(70, 199, 5, 7), **own).take(src, BLADE_FAR)
+    head = new("head", ["head", "ear_near", "ear_far", "jaw"]).reach(keeps=True).take(src, HEAD)
+    blade = new("blade", ["blade_near"]).reach(ellipse(110, 200, 9, 6), **own).take(src, BLADE)
     body = new("body", ["body", "tail"])
-    body.reach(smooth_shape([(66, 196), (68, 166), (96, 156), (124, 162), (134, 184), (136, 214), (118, 228), (92, 228), (74, 216)]), like=skin)
+    body.reach(smooth_shape([(72, 208), (68, 186), (74, 166), (96, 158), (118, 162), (128, 178), (134, 196), (138, 238), (118, 233), (98, 233), (82, 228), (74, 219)]), like=skin, line=3.6, grow=5.0)
+    # Sotto la falce vicina: il petto buio da una parte, la pelliccia dall'altra.
+    body.fill([(99, 196), (112, 196), (116, 214), (113, 234), (99, 234)], (31, 20, 30))
+    body.fill([(110, 196), (124, 196), (124, 224), (117, 222), (114.5, 208)], (68, 68, 75))
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], [far, wing, foot_far, foot, blade_far, head, blade])
     parts = [far, wing, foot_far, foot, blade_far, body, blade, head]
-    for name, (cx, cy, rx, ry) in (("lid_near", (101, 184.5, 8, 9.5)), ("lid_far", (68, 181, 5.6, 7.5))):
+    # Palpebre col colore di sopra e quello di sotto; la riga e' quasi dritta.
+    for name, (cx, cy, rx, ry), up, low in (("lid_near", (101.2, 184.6, 7.4, 7.6), (84, 84, 92), (62, 62, 68)), ("lid_far", (67, 181, 4.8, 7.2), (62, 62, 68), (50, 50, 55))):
         lid = new(name, [name])
-        lid.fill(ellipse(cx, cy, rx, ry), FUR)
-        lid.stroke(ellipse(cx, cy - 1, rx * 0.8, ry * 0.75, 20, 0.14 * np.pi, 0.86 * np.pi), 2.4)
+        lid.fill(ellipse(cx, cy, rx, ry), low)
+        lid.fill([(x, min(y, cy)) for x, y in ellipse(cx, cy, rx, ry)], up)
+        lid.stroke([(cx - 0.85 * rx, cy + 0.6), (cx - 0.3 * rx, cy + 1.8), (cx + 0.3 * rx, cy + 1.8), (cx + 0.85 * rx, cy + 0.6)], 2.8)
         parts.append(lid)
+    rig_dots.sweep(src, parts)
     return parts
 
 
@@ -83,4 +94,7 @@ def weigh(part, w):
 
 def clips():
     made = rig_bat_kite.clips(Float(BONES, hip=(120, 214), shoulder=(84, 196), middle=(104, 188)))
-    return off_ground(made, BONES, PICTURE, room=-4.0)
+    off_ground({name: clip for name, clip in made.items() if name not in ("cade", "si_rialza")}, BONES, PICTURE, room=-8.0)
+    # Chi e' a terra ci sta sdraiato: ali e falci la toccano.
+    off_ground({name: made[name] for name in ("cade", "si_rialza")}, BONES, PICTURE, room=1.0)
+    return rig_bat.open_eyes(made)

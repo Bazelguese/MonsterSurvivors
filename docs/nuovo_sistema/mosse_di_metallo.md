@@ -403,7 +403,7 @@ Gli aculei servono a difendersi: non insegue chi scappa.
 
 ### Effetto
 
-Nell’orda. Tienila per chi sta per cadere. Per esempio un élite è quasi a terra, ma ha ancora un attacco pronto: il Bruco di ferro lo finisce con una falciata prima che colpisca.
+Nell’orda. Tienila per chi sta per cadere. Per esempio un élite è quasi a terra, ma ha ancora un attacco pronto: il Bruco di ferro lo finisce con una falciata prima che colpisca. Se è indebolito lo finisce molto prima: sotto un quarto della vita. E chi gli sta vicino si spaventa.
 
 | | |
 | --- | --- |
@@ -413,7 +413,7 @@ Nell’orda. Tienila per chi sta per cadere. Per esempio un élite è quasi a te
 | Ricarica | lunga |
 | Carattere | Raccolto: se è l’ultima della raffica, ogni nemico che muore ridà Focus |
 
-Nel duello. Un colpo pesante. Se un compagno ha logorato il boss fa molto più male, e se al boss resta meno di un quarto della vita fa più del doppio.
+Nel duello. Un colpo pesante. Se un compagno ha logorato il boss fa molto più male, e se al boss resta meno di un quarto della vita fa più del doppio. Se il boss è indebolito chiude anche da sola, senza che un compagno lo prepari.
 
 | | |
 | --- | --- |

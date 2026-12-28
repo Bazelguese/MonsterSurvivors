@@ -118,7 +118,7 @@ func _pick_riddle() -> TypeData:
 		var fighter: DuelFighter = duel._setup.fighters[i]
 		for choice: int in range(1, fighter.moves.size() + 1):
 			var element: TypeData = duel._choice_element(fighter, choice)
-			if element != null and not found.has(element) and duel._choice_cost(fighter, choice) <= duel._focus and not duel.is_resting(i, choice):
+			if element != null and not found.has(element) and duel._choice_cost(fighter, choice) <= duel.purse() and not duel.is_resting(i, choice):
 				found.append(element)
 	duel._actor = actor
 	if found.size() > 1:

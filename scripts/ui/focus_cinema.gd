@@ -4,18 +4,16 @@ extends CanvasLayer
 ## scena mancava di pathos, nei JRPG questi momenti sono molto enfatizzati).
 ## Sta sopra il mondo e sotto l'HUD, così barra del Focus, ALL-OUT e comandi
 ## restano leggibili sopra le bande. Disegna:
-## - le bande nere cinematografiche, finché la camera non è tornata classica;
-## - l'entrata nel Focus: lampo, onda di luce dal domatore, linee di velocità
-##   e (veste Elettrico, 2026-12-19) la banda diagonale col FOCUS, del colore
-##   del mostro scelto; dello stesso colore la striscia sulle bande nere;
-## - le scritte sui colpi della raffica: DEBOLE!, A TERRA ×n, la reazione,
-##   quanti colpiti (contati nei primi istanti dopo ogni colpo);
+## - le bande nere, un po' storte, finché la camera non è tornata classica;
+## - l'entrata nel Focus: lampo, onda dal domatore, linee di velocità e la
+##   fascia bianca e nera con scritto Focus;
+## - quanti ne ha presi ogni colpo della raffica e cosa gli è successo
+##   (BurstBoard; contati nei primi istanti dopo ogni colpo);
 ## - il lampo bianco del colpo finale.
+## Veste smalto dal passo S3 (2026-12-28).
 ## Gira a tempo reale. Solo disegno. Numeri in data/config/focus_cinema.tres.
 
 @export var config: FocusCinemaConfig
-## Le colline (vuoto = tutto piatto).
-@export var terrain: TerrainData
 ## Gli incastri: da qui i nomi (vuoto = non si scrivono).
 @export var interlocks_config: InterlockConfig
 
@@ -35,12 +33,12 @@ var _monster_colors: Dictionary = {}
 # Colpi della raffica appena partiti, di cui si contano gli effetti: dove
 # (nel mondo), età, colpiti, deboli, a terra, nomi delle reazioni.
 var _shots: Array[Dictionary] = []
-# Scritte a schermo: testo, grandezza, colore, punto nel mondo, ordine nella pila, età.
-var _callouts: Array[Dictionary] = []
+var _board: BurstBoard = BurstBoard.new()
 
 
 func _ready() -> void:
 	_canvas.draw.connect(_draw)
+	_canvas.add_child(_board)
 
 
 func _process(delta: float) -> void:
@@ -64,13 +62,6 @@ func _process(delta: float) -> void:
 			_shots.remove_at(k)
 		else:
 			k += 1
-	k = 0
-	while k < _callouts.size():
-		_callouts[k].age += delta
-		if _callouts[k].age >= config.callout_seconds:
-			_callouts.remove_at(k)
-		else:
-			k += 1
 	_canvas.queue_redraw()
 
 
@@ -89,7 +80,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 	for k: int in mini(owners.size(), owner_slots.size()):
 		var owner: MonsterData = owners[k]
 		if owner != null and owner.primary_type != null and not _monster_colors.has(owner_slots[k]):
-			_monster_colors[owner_slots[k]] = ElectricUi.vivid(owner.primary_type.color)
+			_monster_colors[owner_slots[k]] = Enamel.element(owner.primary_type).tones[2]
 
 
 ## Da collegare al segnale monster_selected della lista del Focus: banda e
@@ -160,6 +151,16 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 		_shots[-1].reactions = names
 
 
+# Finito di contare un colpo: cosa ha fatto.
+func _announce(shot: Dictionary) -> void:
+	_board.show_shot(shot.hits, shot.weak, shot.down, shot.reactions, shot.locks, config.callout_seconds)
+
+
+## Il riquadro dei colpiti. Per le prove.
+func board() -> BurstBoard:
+	return _board
+
+
 ## Da collegare al segnale interlock_worked di orda e squadra.
 func on_interlock_worked(state: TypeData.ElementState, _positions: PackedVector2Array) -> void:
 	if _shots.is_empty() or interlocks_config == null:
@@ -169,24 +170,6 @@ func on_interlock_worked(state: TypeData.ElementState, _positions: PackedVector2
 	if lock != null and not names.has(lock.display_name):
 		names.append(lock.display_name)
 		_shots[-1].locks = names
-
-
-# Finito di contare un colpo: le sue scritte, una sopra l'altra.
-func _announce(shot: Dictionary) -> void:
-	var lines: Array = []  # [testo, grandezza, colore]
-	if shot.weak > 0:
-		lines.append(["DEBOLE!", config.callout_size, config.weak_color])
-	if shot.down > 0:
-		lines.append(["A TERRA ×%d" % shot.down, config.callout_size, config.knockdown_color])
-	for reaction_name: String in shot.reactions:
-		lines.append(["REAZIONE: %s" % reaction_name, config.callout_small_size, config.reaction_color])
-	for lock_name: String in shot.locks:
-		lines.append(["INCASTRO: %s" % lock_name, config.callout_small_size, config.interlock_color])
-	if shot.hits > 0:
-		lines.append(["%d colpiti" % shot.hits, config.callout_small_size, Color.WHITE])
-	# La prima riga (la più importante) sta in cima alla pila.
-	for k: int in lines.size():
-		_callouts.append({"text": lines[k][0], "size": lines[k][1], "color": lines[k][2], "at": shot.at, "row": lines.size() - 1 - k, "age": 0.0})
 
 
 # --- Disegno ------------------------------------------------------------------
@@ -199,16 +182,13 @@ func _draw() -> void:
 		_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 1.0, 1.0, config.finale_flash * fade * fade))
 	if _entry_age >= 0.0 and camera != null:
 		_draw_entry(view, camera)
-	if camera != null:
-		_draw_callouts(camera)
 	if _bands > 0.0:
 		var eased: float = _bands * _bands * (3.0 - 2.0 * _bands)
-		_canvas.draw_rect(Rect2(0.0, 0.0, view.x, config.band_top * eased), Color.BLACK)
+		# Il bordo interno è storto, come tutti i pezzi neri.
+		var top: float = config.band_top * eased
+		_canvas.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(view.x, 0.0), Vector2(view.x, top * 0.66), Vector2(view.x * 0.62, top), Vector2(view.x * 0.3, top * 0.84), Vector2(0.0, top)]), Enamel.CONFIG.ink)
 		var bottom: float = config.band_bottom * eased
-		_canvas.draw_rect(Rect2(0.0, view.y - bottom, view.x, bottom), Color.BLACK)
-		# Sul bordo interno delle bande una striscia che brilla del colore del mostro.
-		ElectricUi.link(_canvas, Vector2(0.0, config.band_top * eased), Vector2(view.x * eased, config.band_top * eased), _accent, 2.0, eased)
-		ElectricUi.link(_canvas, Vector2(view.x * (1.0 - eased), view.y - bottom), Vector2(view.x, view.y - bottom), _accent, 1.5, 0.7 * eased)
+		_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0.0, view.y), Vector2(0.0, view.y - bottom * 0.7), Vector2(view.x * 0.35, view.y - bottom), Vector2(view.x * 0.7, view.y - bottom * 0.8), Vector2(view.x, view.y - bottom), view]), Enamel.CONFIG.ink)
 
 
 # Entrata: lampo, onda di luce che parte dal domatore, linee di velocità verso
@@ -240,44 +220,30 @@ func _draw_entry(view: Vector2, camera: Camera3D) -> void:
 		_draw_entry_band(view, t)
 
 
-# Veste Elettrico: una banda diagonale del colore del mostro entra da sinistra,
-# la scritta FOCUS ci corre dentro, poi esce a destra. Righe veloci attorno.
+# Una fascia nera col bordo bianco taglia lo schermo da sinistra, con la striscia
+# del colore del mostro e la scritta, poi esce a destra. Righe veloci attorno.
 func _draw_entry_band(view: Vector2, t: float) -> void:
 	var length: float = config.entry_band_seconds
 	var sweep: float = 1.0 - pow(1.0 - clampf(t / (length * 0.27), 0.0, 1.0), 3.0)
-	var leave_share: float = clampf((t - length * 0.77) / (length * 0.32), 0.0, 1.0)
-	var leave: float = leave_share * leave_share * (3.0 - 2.0 * leave_share)
-	var alpha: float = 1.0 - leave
-	if alpha <= 0.01:
+	var leave: float = pow(clampf((t - length * 0.72) / (length * 0.28), 0.0, 1.0), 2.0)
+	if leave >= 1.0:
 		return
 	var y: float = view.y * config.entry_band_height_share
-	var x: float = lerpf(-view.x, 0.0, sweep) + view.x * leave
-	var band: Rect2 = Rect2(Vector2(x - 100.0, y - config.entry_band_height * 0.6), Vector2(view.x + 200.0, config.entry_band_height))
-	ElectricUi.panel(_canvas, band, _accent, true, alpha)
+	var tall: float = config.entry_band_height
+	var x: float = lerpf(-view.x * 1.2, 0.0, sweep) + view.x * 1.2 * leave
 	for k: int in config.entry_band_streaks:
 		var n: float = float(k)
-		var line_y: float = y - config.entry_band_height + fposmod(sin(n * 4.1) * 43758.5, 1.0) * config.entry_band_height * 1.6
+		var line_y: float = y - tall + fposmod(sin(n * 4.1) * 43758.5, 1.0) * tall * 2.0
 		var line_x: float = fposmod(fposmod(sin(n * 1.9) * 43758.5, 1.0) * view.x + t * 3200.0, view.x + 600.0) - 300.0
-		_canvas.draw_line(Vector2(line_x, line_y), Vector2(line_x + 260.0, line_y), Color(1.0, 1.0, 1.0, 0.7 * alpha), 2.0)
+		_canvas.draw_line(Vector2(line_x, line_y), Vector2(line_x + 260.0, line_y - 14.0), Color(Enamel.CONFIG.paper, 1.0 - leave), 5.0)
+	for rim: Array in [[18.0, Enamel.CONFIG.paper], [6.0, Enamel.CONFIG.ink]]:
+		_canvas.draw_colored_polygon(_slash(view, x, y, tall * 0.5 + rim[0]), rim[1])
+	_canvas.draw_colored_polygon(_slash(view, x, y + tall * 0.5 - 9.0, 7.0), _accent)
 	var size: int = config.entry_band_text_size
-	ElectricUi.say(_canvas, Vector2(view.x * 0.5 + x * 0.3, y - config.entry_band_height * 0.1 + size * 0.3), "FOCUS", size,
-			ElectricUi.ink_on(_accent), _accent, 0.5, size * 0.12, alpha)
+	Enamel.write(_canvas, Vector2(view.x * 0.5 + x * 0.35, y + size * 0.2), "Focus", size, Enamel.CONFIG.paper, 0.5, -0.05)
 
 
-# Le scritte sui colpi (veste Elettrico, 2026-12-19): in corsivo, col bordo
-# scuro e l'alone del loro colore; saltano fuori ingrandite, salgono piano e
-# svaniscono.
-func _draw_callouts(camera: Camera3D) -> void:
-	var font: Font = ElectricUi.title_font()
-	for callout: Dictionary in _callouts:
-		var share: float = callout.age / config.callout_seconds
-		var pop: float = 1.0 + 0.5 * maxf(1.0 - callout.age / 0.12, 0.0)
-		var alpha: float = 1.0 if share < 0.7 else 1.0 - (share - 0.7) / 0.3
-		var at: Vector2 = camera.unproject_position(TerrainData.ground(terrain, callout.at, 1.5))
-		at.y -= config.callout_rise * share + callout.row * (config.callout_size * 0.95)
-		var size: int = callout.size
-		_canvas.draw_set_transform(at, 0.0, Vector2(pop, pop))
-		var base: Vector2 = Vector2(0.0, size * 0.35)
-		ElectricUi.letters(_canvas, font, base, callout.text, size, Color(0.0, 0.0, 0.0, 0.85 * alpha), 1.5, 0.5, maxi(size / 7, 4))
-		ElectricUi.say(_canvas, base, callout.text, size, Color(callout.color, alpha), callout.color, 0.5, 1.5, alpha, font)
-		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+# Una fascia storta larga quanto lo schermo, alta due volte half.
+func _slash(view: Vector2, x: float, y: float, half: float) -> PackedVector2Array:
+	var lean: float = view.x * 0.026
+	return PackedVector2Array([Vector2(x - 140.0, y - half + lean), Vector2(x + view.x + 140.0, y - half - lean), Vector2(x + view.x + 90.0, y + half - lean), Vector2(x - 190.0, y + half + lean)])

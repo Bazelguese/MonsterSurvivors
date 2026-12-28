@@ -25,6 +25,11 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Lo stato comune: chi prepara lascia il boss così fino a fine round, chi chiude
 ## vuole che ce lo lasci un compagno. La scrive tools/duel_openings.py.
 @export var opening: DuelOpeningData
+## Per una mossa che chiude: con questo stato addosso il boss conta come preparato, anche
+## senza un compagno.
+@export var opened_by: TypeData.ElementState = TypeData.ElementState.NONE
+## Dopo l'uso riposa un giro anche se non è pesante.
+@export var rests: bool = false
 ## La coreografia, se non è quella del gesto (le firme, senza gesto, la dicono sempre).
 @export var act: Act = Act.BY_GESTURE
 ## La frase "Nel duello: ..." che si legge in partita quando si sceglie la mossa.

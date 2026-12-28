@@ -413,6 +413,7 @@ static func _floating_checks(test: CanyonGameTest, attacks: EliteAttacks, shape:
 	var ashore: int = 0
 	var jumps: int = 0
 	var offered: int = 0
+	var small: int = 0
 	var opened: bool = false
 	for kind: EnemyData in horde.enemy_types:
 		if not kind.elite or not kind.is_floating():
@@ -437,6 +438,13 @@ static func _floating_checks(test: CanyonGameTest, attacks: EliteAttacks, shape:
 					last = now
 				var body: Vector2 = horde._lying_center(0)
 				ashore += int(shape.is_free(body, false) and shape.is_free(horde._pos[0], false))
+				# Il patto si apre quando è tornato piccolo, dove stava il corpo: anche lì è a riva.
+				for frame: int in roundi(LIMIT / STEP):
+					if not horde._is_returning(0):
+						break
+					_step(horde, attacks)
+				body = horde._lying_center(0)
+				small += int(shape.is_free(body, false))
 				var tamer: Vector2 = bank
 				for frame: int in roundi(LIMIT / STEP):
 					pact.on_tamer_position_changed(Vector3(tamer.x, 0.0, tamer.y))
@@ -451,7 +459,7 @@ static func _floating_checks(test: CanyonGameTest, attacks: EliteAttacks, shape:
 					pact.on_declined()
 	test._check("un élite che fluttua, battuto sull'acqua, finisce a riva scivolandoci", beaten > 0 and ashore == beaten and jumps == 0,
 			"%d a riva su %d, %d salti di posto" % [ashore, beaten, jumps])
-	test._check("e il patto si fa arrivando a piedi dalla riva più vicina", beaten > 0 and offered == beaten and opened, "%d su %d" % [offered, beaten])
+	test._check("e il patto si fa arrivando a piedi dalla riva più vicina", beaten > 0 and offered == beaten and small == beaten and opened, "%d su %d, %d piccoli a riva" % [offered, beaten, small])
 
 
 # Un nemico normale che fluttua va a terra sopra l'acqua, anche mentre lo respingono: sta a riva

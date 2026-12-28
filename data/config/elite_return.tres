@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EliteReturnConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/elite_return_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/sounds/return_beat_1.tres" id="b1"]
+[ext_resource type="Resource" path="res://data/sounds/return_beat_2.tres" id="b2"]
+[ext_resource type="Resource" path="res://data/sounds/return_growl.tres" id="growl"]
+[ext_resource type="Resource" path="res://data/sounds/return_shed.tres" id="shed"]
+[ext_resource type="Resource" path="res://data/sounds/return_wake.tres" id="wake"]
+
+[resource]
+script = ExtResource("1")
+hold_seconds = 0.12
+change_seconds = 1.35
+two_steps = Vector2(0.27, 0.68)
+crush = 0.85
+smoke_count = 30
+shred_count = 22
+beat_sounds = Array[ExtResource("2")]([ExtResource("b1"), ExtResource("b2")])
+growl_sound = ExtResource("growl")
+shed_sound = ExtResource("shed")
+joy_sound = ExtResource("wake")

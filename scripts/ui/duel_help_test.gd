@@ -1,16 +1,17 @@
 extends Node3D
 ## Prova della schermata e della scena degli interventi (docs/PIANO_INTERVENTI.md,
 ## passo N2), col duello vero: si legge tutto quello che serve per scegliere chi
-## interviene, con 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
+## interviene, con 1, 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
 ## mirino", l'attacco speciale, i due anelli sul domatore; un duello intero coi tasti.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
-## --only=read|guard|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
+## --only=read|guard|defences|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
-## Con --moment=help2|help3|help4|guard2-4|guardfull4|stats3|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
+## Con --moment=help1|help2|help3|help4|guard1-4|guardfull4|stats3|def2-4|deftwice3|defboth4|defopen4|defafter4|defhit3|tamer|many|eye|warn|special|ring|stand|hit|sweep|swept --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
 const CONFIG: DuelConfig = preload("res://data/config/duel.tres")
+const CONFIG_HUD: DuelHudConfig = preload("res://data/config/duel_hud.tres")
 const SCREEN: Rect2 = Rect2(0.0, 0.0, 1920.0, 1080.0)
 const SETTLE: int = 45
 const SMALLEST: float = 14.0
@@ -48,7 +49,7 @@ func _ready() -> void:
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["defences", _check_defences], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
 		if only.is_empty() or only == part[0]:
 			await (part[1] as Callable).call()
 	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -59,24 +60,25 @@ func _ready() -> void:
 # --- Si legge tutto ---
 
 func _check_reading() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		await _open(_squad(count))
 		var who: String = "%d mostri" % count
 		_check("%s: nel tuo turno l'occhio è sopra chi è nel mirino" % who, _eye().size.x > 0.0 and SCREEN.encloses(_eye()), str(_eye()))
 		_check("%s: l'occhio non copre quelli del boss" % who, not _on_boss_eyes(_eye()), "%s %s" % [_eye(), _eyes_now()])
 		_reads("%s: nel mirino" % who, "nel mirino", "squad")
 		var aimed: int = _hud.state.threat - 1
-		# Da vicino a un altro: l'occhio passa nella casella di chi è nel mirino.
-		_press(&"focus_accept")
-		while _hud.state.fighter == aimed:
-			_press(&"move_right")
-		await _settle()
-		var strip: DuelSquadStrip = _hud.get_node(^"Squad") as DuelSquadStrip
-		_check("%s: da vicino a un altro l'occhio non è nella scena" % who, _eye().size.x == 0.0 and not _hud.state.threat_in_view)
-		_check("%s: l'occhio è nella casella giusta" % who, range(count + 1).all(func(i: int) -> bool: return strip.shows_eye(i) == (i == _hud.state.threat)))
-		_press(&"ui_cancel")
-		await _settle()
-		_check("%s: con Esc torna nella scena" % who, _eye().size.x > 0.0 and not strip.shows_eye(_hud.state.threat))
+		if count > 1:
+			# Da vicino a un altro: l'occhio passa nella casella di chi è nel mirino.
+			_press(&"focus_accept")
+			while _hud.state.fighter == aimed:
+				_press(&"move_right")
+			await _settle()
+			var strip: DuelSquadStrip = _hud.get_node(^"Squad") as DuelSquadStrip
+			_check("%s: da vicino a un altro l'occhio non è nella scena" % who, _eye().size.x == 0.0 and not _hud.state.threat_in_view)
+			_check("%s: l'occhio è nella casella giusta" % who, range(count + 1).all(func(i: int) -> bool: return strip.shows_eye(i) == (i == _hud.state.threat)))
+			_press(&"ui_cancel")
+			await _settle()
+			_check("%s: con Esc torna nella scena" % who, _eye().size.x > 0.0 and not strip.shows_eye(_hud.state.threat))
 		# I colpi della squadra possono spostare il mirino: vale l'ultimo che il gioco ha detto.
 		var told: Array[int] = [aimed + 1]
 		_duel.threat_changed.connect(func(at: int) -> void:
@@ -93,7 +95,7 @@ func _check_reading() -> void:
 		_check("%s: niente Focus né All-Out, qui non servono" % who, not _seen("Focus", "meters") and not _seen("All-Out", "meters"))
 		_reads("%s: quanti colpi e su chi" % who, "su %s" % _hud.state.fighter_name(aimed), "banner")
 		_reads("%s: il bersaglio" % who, "bersaglio", "squad")
-		for key: String in ["A / D", "W / S", "INVIO", "2-5", "chi interviene", "incassa"]:
+		for key: String in ["A / D", "W / S", "INVIO", "2-5", "chi interviene", "incassa"].filter(func(told: String) -> bool: return count > 1 or told not in ["A / D", "chi interviene"]):
 			_reads("%s: tasto %s" % [who, key], key, "meters")
 		_check("%s: niente parata né schivata" % who, not _seen("parata") and not _seen("schivata") and not _seen("SPAZIO"))
 		var left: Array[bool] = [false]
@@ -103,7 +105,8 @@ func _check_reading() -> void:
 		for i: int in count:
 			_reads("%s, tocca al %d: il suo nome" % [who, i + 1], _hud.state.fighter_name(_hud.state.fighter), "name")
 			_reads("%s, tocca al %d: la domanda" % [who, i + 1], "interviene?", "name")
-			_reads("%s, tocca al %d: chi altro" % [who, i + 1], "fai intervenire", "name")
+			if count > 1:
+				_reads("%s, tocca al %d: chi altro" % [who, i + 1], "fai intervenire", "name")
 			await _check_rows("%s, tocca al %d" % [who, i + 1])
 			_press(&"move_right")
 			await _settle()
@@ -160,6 +163,7 @@ func _check_reading() -> void:
 # si legge accanto al nome, sulla carta e nelle caselle. Tutto giocato coi tasti.
 func _check_guard() -> void:
 	CONFIG.set(&"orders", true)
+	# La guardia si legge confrontando chi ha agito con chi no: da soli la guarda _check_guard_alone.
 	for count: int in [2, 3, 4]:
 		var who: String = "guardia, %d mostri" % count
 		await _open(_squad(count))
@@ -202,9 +206,31 @@ func _check_guard() -> void:
 		for line: Dictionary in _hud.shown_texts("squad"):
 			full += int((line["text"] as String).contains("forza piena"))
 		_check("%s: le caselle dicono chi aiuta a forza piena" % who, full == count - 1, str(full))
+	await _check_guard_alone()
 	# Le frasi più lunghe, a metà forza.
 	await _read_all(PackedFloat32Array(), "a metà")
 	CONFIG.set(&"orders", false)
+
+
+# Un mostro solo: o agisce, e aiuta a metà forza, o sta fermo e aiuta a forza piena.
+func _check_guard_alone() -> void:
+	for acts: bool in [true, false]:
+		var who: String = "guardia da solo, %s" % ("ha agito" if acts else "è rimasto fermo")
+		await _open(_squad(1))
+		if acts:
+			_press(&"focus_accept")
+			await _settle()
+			_press(&"pick_1")
+		else:
+			_duel._end_player_turn()
+		if not await _to_help():
+			_check("%s: il boss attacca" % who, false)
+			continue
+		_check("%s: non si parla di un altro da chiamare" % who, not _seen("A / D", "meters") and _seen("2-", "meters"))
+		_reads(who, "ha già agito: a metà forza" if acts else "è rimasto fermo: a forza piena", "name")
+		_check("%s: la previsione è a quella forza" % who, _rows.any(func(row: DuelInterventions.Row) -> bool: return row.halved) == acts)
+		_all_inside(who)
+		_check_places(who)
 
 
 # Chi porta le sue statistiche: le stesse frasi coi suoi numeri, e a che forza le fa.
@@ -221,6 +247,135 @@ func _check_stats() -> void:
 # Gli incastri: le stesse carte col boss che ha addosso tutti gli stati.
 func _check_interlocks() -> void:
 	await _read_all(PackedFloat32Array(), "con tutti gli stati", true)
+
+
+# Le difese che preparano: il foglietto sotto le voci, con ogni reazione, con due segni, con
+# l'apertura; poi il boss aperto, nel turno dopo.
+func _check_defences() -> void:
+	CONFIG.set(&"orders", true)
+	for count: int in [2, 3, 4]:
+		await _open(_squad(count))
+		_duel._end_player_turn()
+		await _to_help()
+		var smallest: float = 99.0
+		for data: DuelReactionData in CONFIG.reactions.list:
+			for open: bool in [false, true]:
+				_defend(data, null, open)
+				await _settle(4 if data != CONFIG.reactions.list[0] else 30)
+				var who: String = "%d mostri, difende con %s%s" % [count, data.reaction.display_name, " e apre" if open else ""]
+				_read_slip(who)
+				_reads(who, "REAZIONE: %s" % data.reaction.display_name, "slip")
+				if open:
+					_reads("%s: come resta" % who, "BOSS DISTRATTO", "slip")
+					_check("%s: e chi può chiudere" % who, _slip_text().contains("(+60%)"), _slip_text())
+				for line: Dictionary in _hud.shown_texts("slip"):
+					smallest = minf(smallest, line["size"])
+		print("La scritta più piccola del foglietto: %.0f" % smallest)
+		var longest: DuelReactionData = CONFIG.reactions.list[0]
+		for data: DuelReactionData in CONFIG.reactions.list:
+			if (data.help_text + data.help_price).length() > (longest.help_text + longest.help_price).length():
+				longest = data
+		_defend(longest, longest, true)
+		await _settle(4)
+		_read_slip("%d mostri, due segni" % count)
+		_check("%d mostri, due segni: due reazioni" % count, _hud.shown_texts("slip").filter(func(line: Dictionary) -> bool: return (line["text"] as String).begins_with("REAZIONE")).size() == 2)
+		_defend(null, null, true)
+		await _settle(4)
+		_read_slip("%d mostri, apre e basta" % count)
+		_reads("%d mostri: come resta il boss" % count, "BOSS DISTRATTO", "slip")
+		_reads("%d mostri: anche fra gli esiti" % count, "boss distratto", "fan")
+		_defend(null, null, false)
+		await _settle(4)
+		_check("%d mostri: se non lascia niente, niente foglietto" % count, _hud.shown_texts("slip").is_empty())
+		# Difeso: si legge accanto al boss, e nel turno dopo nella sua casella.
+		_defend(null, null, true)
+		var who_helped: int = _hud.state.fighter
+		# Chi cade difendendo non lascia niente: qui devono reggere.
+		_duel._life.fill(1000.0)
+		_press(&"pick_2")
+		for k: int in 3000:
+			await get_tree().process_frame
+			if _duel._moves.guarded[who_helped] != null:
+				break
+		if await _to_help():
+			_reads("%d mostri: il boss resta così" % count, "distratto, per il tuo turno", "chips")
+			_all_inside("%d mostri, boss aperto" % count)
+			_press(&"pick_1")
+		for k: int in 6000:
+			await get_tree().process_frame
+			if _hud.state.helping:
+				_press(&"pick_1")
+			if _hud.state.picks_who():
+				break
+		await _settle()
+		_reads("%d mostri: nel tuo turno" % count, "distratto, per questo giro", "chips")
+		_reads("%d mostri: e chi l'ha fatto" % count, "l'ha distratto", "squad")
+		_check("%d mostri: che può ancora agire" % count, _hud.state.guarded.has(who_helped) and not _seen("ha agito", "squad"))
+		_all_inside("%d mostri, il tuo turno" % count)
+	CONFIG.set(&"orders", false)
+
+
+# La voce 2 di chi interviene diventa una difesa che fa queste reazioni, e che apre il boss.
+func _defend(first: DuelReactionData, second: DuelReactionData, open: bool) -> void:
+	var who: int = _hud.state.fighter
+	_duel._actor = who
+	_duel._acted[who] = 0 if open else 1
+	_duel._reactions._done.clear()
+	_duel._drop_mark()
+	_duel._second_mark = null
+	# Il compagno ha una chiusura lunga da leggere, che vuole il boss distratto.
+	for i: int in _duel._setup.fighters.size():
+		if i != who:
+			_duel._setup.fighters[i].moves[3] = _long_closer()
+	var move: TechniqueData = load("res://data/moves/signatures/blow_a_fuse.tres").duplicate() as TechniqueData
+	move.duel = move.duel.duplicate() as DuelMoveData
+	move.duel.intervention = move.duel.intervention.duplicate() as DuelIntervention
+	move.duel.intervention.style = DuelIntervention.Style.DEFENDS
+	if first != null:
+		move.type = first.reaction.element_b
+		_duel._set_mark(first.reaction.element_a, 0)
+		if second != null:
+			_duel._second_mark = second.reaction.element_a
+			_hud.on_second_mark_changed(second.reaction.element_a)
+	_duel._setup.fighters[who].moves[0] = move
+	_duel._offer_help()
+	while _hud.state.cursor != 1:
+		_press(&"move_down")
+
+
+func _long_closer() -> TechniqueData:
+	var best: TechniqueData = null
+	var files: PackedStringArray = PackedStringArray()
+	_moves_in("res://data/moves", files)
+	for file: String in files:
+		var move: TechniqueData = load(file)
+		if move.duel != null and move.duel.role == DuelMoveData.Role.CLOSE and move.duel.opening != null and move.duel.opening.display_name == "distratto" and (best == null or move.display_name.length() > best.display_name.length()):
+			best = move
+	return best
+
+
+func _slip_text() -> String:
+	var out: String = ""
+	for line: Dictionary in _hud.shown_texts("slip"):
+		out += (line["text"] as String).replace(" ", "")
+	return out
+
+
+# Il foglietto dice tutto, ci sta, e non copre niente.
+func _read_slip(who: String) -> void:
+	var cards: PackedStringArray = _hud.state.help_cards(_hud.state.cursor)
+	_check("%s: c'è qualcosa da dire" % who, not cards.is_empty())
+	for k: int in cards.size() / 3:
+		_check("%s: dice cosa succede" % who, _slip_text().contains(cards[k * 3 + 1].replace(" ", "")), _slip_text())
+		_check("%s: e il prezzo" % who, cards[k * 3 + 2].is_empty() or _slip_text().contains(("Prezzo: %s." % cards[k * 3 + 2]).replace(" ", "")), _slip_text())
+	var rects: Dictionary[String, Rect2] = _hud.part_rects()
+	_check("%s: il foglietto è nello schermo" % who, SCREEN.encloses(rects["slip"]), str(rects["slip"]))
+	_check("%s: non copre gli occhi del boss" % who, not _on_boss_eyes(rects["slip"]))
+	for part: String in ["fan", "boss", "chips", "banner", "squad", "name", "meters", "prey", "call"]:
+		_check("%s: non tocca \"%s\"" % [who, part], not rects["slip"].intersects(rects[part]), "%s, %s" % [rects["slip"], rects[part]])
+	for line: Dictionary in _hud.shown_texts("slip"):
+		_check("%s: \"%s\" ci sta e si legge" % [who, line["text"]], CONFIG_HUD.help_slip.grow(3.0).encloses(line["rect"]) and (line["size"] as float) >= SMALLEST, "%s a %.0f" % [line["rect"], line["size"]])
+	_all_inside(who)
 
 
 # Le carte di tutte le mosse del gioco, lette da un mostro che ha già agito.
@@ -352,7 +507,7 @@ func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
-	_check("ci sono tutte le mosse", files.size() == 108, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 116, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
 		for i: int in 3:
@@ -505,12 +660,21 @@ func _press_at_end(on_time: bool) -> void:
 
 # La camera è alle spalle di who, col boss davanti.
 func _behind(who: int) -> bool:
-	return _stage.camera().aim().eye().is_equal_approx(_stage.shot_on(_stage.config.defense_shot, who).eye())
+	return _around(_stage.shot_on(_stage.config.defense_shot, who))
 
 
 # La camera è di fianco: dentro ci sono chi era nel mirino (who), chi aiuta e il boss.
 func _beside(who: int) -> bool:
-	return _stage.camera().aim().origin() == _stage.config.blow_shot and _stage.camera().aim().eye().is_equal_approx(_stage.blow_on(who).eye())
+	return _stage.camera().aim().origin() == _stage.config.blow_shot and _around(_stage.blow_on(who))
+
+
+# La camera è lì, o (quella sempre in movimento, coi colpi in arrivo) gli gira attorno.
+func _around(plain: DuelShot) -> bool:
+	var view: DuelShot = _stage.camera().aim()
+	var flow: DuelFlow = _stage.numbers().flow
+	if flow == null:
+		return view.eye().is_equal_approx(plain.eye())
+	return view.origin() == plain.origin() and absf(view.turn - plain.turn) <= flow.blow_turn + 0.01 and view.look_at.distance_to(plain.look_at) <= flow.blow_up + 0.01
 
 
 func _check_whole() -> void:
@@ -683,8 +847,8 @@ func _eyes_now() -> Array[Rect2]:
 
 
 func _take_shot(moment: String, file: String) -> void:
-	var setup: DuelSetup = _squad(clampi(moment.right(1).to_int(), 2, 4) if moment.begins_with("help") or moment.begins_with("guard") else 3)
-	CONFIG.set(&"orders", moment.begins_with("guard") or moment == "stats3")
+	var setup: DuelSetup = _squad(clampi(moment.right(1).to_int(), 1, 4) if moment.begins_with("help") or moment.begins_with("guard") or moment.begins_with("def") else 3)
+	CONFIG.set(&"orders", moment.begins_with("guard") or moment.begins_with("def") or moment == "stats3")
 	if moment == "stats3":
 		for fighter: DuelFighter in setup.fighters:
 			fighter.values.resize(MonsterData.Stat.size())
@@ -695,15 +859,37 @@ func _take_shot(moment: String, file: String) -> void:
 	if moment == "stand":
 		_leave_with(2)
 	match moment:
-		"help2", "help3", "help4":
+		"help1", "help2", "help3", "help4":
 			await _to_help()
 			while _helper != mini(2, setup.fighters.size() - 1):
 				_press(&"move_right")
 			await _settle(60)
-		"guard2", "guard3", "guard4":
+		"guard1", "guard2", "guard3", "guard4":
 			_duel._acted[0] = 1
 			_duel._end_player_turn()
 			await _to_help()
+			await _settle(60)
+		"defhit3":
+			# La reazione di un colpo dato in difesa, col suo disegno.
+			_duel._end_player_turn()
+			await _to_help()
+			_defend(CONFIG.reactions.list[7], null, true)
+			_press(&"pick_2")
+			await _duel.reaction_worked
+			await _settle(40)
+		"def2", "def3", "def4", "deftwice3", "defboth4", "defopen4", "defafter4":
+			_duel._end_player_turn()
+			await _to_help()
+			var first: DuelReactionData = CONFIG.reactions.list[2]
+			_defend(null if moment in ["defopen4", "defafter4"] else first, CONFIG.reactions.list[4] if moment == "deftwice3" else null, moment in ["defboth4", "defopen4", "defafter4"])
+			if moment == "defafter4":
+				_press(&"pick_2")
+				_duel._life.fill(1000.0)
+				await _settle(200)
+				while not _hud.state.picks_who():
+					if _hud.state.helping:
+						_press(&"pick_1")
+					await get_tree().process_frame
 			await _settle(60)
 		"stats3":
 			_duel._acted[0] = 1

@@ -14,16 +14,15 @@ extends Node3D
 ##   segno grigio;
 ## - vicino al mostro, un riquadro con nome, elemento, danno e il conteggio;
 ## - un élite non va a terra con un colpo solo: per lui il riquadro dice a che
-##   punto è lo Squilibrio e cosa farebbe questo colpo ("◆ Squilibrio 1/3 → 2/3"),
-##   e sotto i suoi piedi c'è la fila di rombi, col rombo di questo colpo che
+##   punto è lo Squilibrio e cosa farebbe questo colpo ("Squilibrio 1/3 → 2/3"),
+##   e sotto i suoi piedi c'è la fila di gemme, con quella di questo colpo che
 ##   lampeggia; se la tecnica fa di più sugli élite (Colpo al cuore) lo dice.
 ##
-## Veste Elettrico (passo E4, 2026-12-19, deciso da Davide: "solo il cerchio
-## Elettrico", niente disegno vero della mossa a terra): a terra resta solo un
-## velo del colore dell'elemento; sopra, sullo schermo, il cerchio a tre anelli
-## (o il contorno della linea o del cono) che vola dal mostro al punto mirato,
-## la stella che ci cade dentro, la gittata a puntini e un riquadro inclinato
-## col nome, con sotto un foglietto bianco coi dati e i conteggi.
+## Veste smalto (passo S3, 2026-12-28): a terra resta un velo del colore
+## dell'elemento; sopra, sullo schermo, il contorno netto dell'area che vola dal
+## mostro al punto mirato, le gemme che ci girano attorno, la strada a rombi, la
+## gittata a quadretti; i dati li mostra AimCard, sotto la coda. Dal 2026-12-19
+## (Davide: "solo il cerchio") niente disegno vero della mossa a terra.
 ##
 ## Regole del design:
 ## - CIRCLE: l'area segue il cursore; oltre la gittata si ferma sul bordo.
@@ -78,22 +77,10 @@ const QUEUED_BORDER: float = 0.1
 ## Le icone sopra i nemici: a che altezza (unità) e quanto grandi (pixel).
 const MARK_HEIGHT: float = 1.5
 const MARK_SIZE: float = 16.0
-const WEAK_COLOR: Color = Color(1.0, 0.86, 0.2)
-const RESIST_COLOR: Color = Color(0.7, 0.7, 0.72)
-const REACT_COLOR: Color = Color(1.0, 0.5, 0.85)
-## I rombi dello Squilibrio sotto i piedi degli élite mirati: grandezza e
-## distanza fra uno e l'altro (pixel), colori (tacche prese, quella di questo
-## colpo, quelle che mancano).
+## Le gemme dello Squilibrio sotto i piedi degli élite mirati: grandezza e distanza (pixel).
 const STAGGER_SIZE: float = 11.0
 const STAGGER_GAP: float = 26.0
 const STAGGER_BELOW: float = 22.0
-const STAGGER_TAKEN: Color = Color(1.0, 0.86, 0.2)
-const STAGGER_EMPTY: Color = Color(0.12, 0.12, 0.2, 0.85)
-## Il riquadro dei dati: distanza dal bordo destro e dall'alto, in pixel.
-const CARD_RIGHT: float = 90.0
-const CARD_TOP: float = 360.0
-## Coi colpi legati la coda può avere quattro posti: il riquadro sta più giù.
-const CARD_TOP_LINKS: float = 376.0
 ## Sotto questa distanza la mira non si considera spostata (per il fantasma).
 const MOVE_EPSILON: float = 0.01
 ## Una linea o un cono lunghi al più così non colpiscono nessuno (la stessa
@@ -102,20 +89,23 @@ const NO_LENGTH: float = 0.0001
 ## Il cerchio attorno all'alleato che si sta per aiutare.
 const STRIP_RING: float = 0.55
 const ALLY_RING: float = 0.9
-## Veste Elettrico: quanto ci mette la stella a cadere sul punto mirato, quanto
-## velocemente il cerchio insegue la mira, larghezza del riquadro e del foglietto.
-const FALL_SECONDS: float = 0.4
+## Quanto ci mette la gemma a cadere sul punto mirato, e quanto velocemente l'area
+## insegue la mira.
+const FALL_SECONDS: float = 0.3
 const FLY_SPEED: float = 10.0
-const PLATE_WIDTH: float = 520.0
-const PLATE_HEIGHT: float = 76.0
-const NOTE_INSET: float = 26.0
-## Colori leggibili sul foglietto bianco: deboli (oro scuro), reazioni, resistenze.
-const NOTE_WEAK: Color = Color(0.72, 0.5, 0.0)
-const NOTE_REACT: Color = Color(0.75, 0.2, 0.6)
-const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
+## Il contorno dell'area, e quante gemme ci girano attorno.
+const OUTLINE_WIDTH: float = 7.0
+const RING_GEMS: int = 6
+## La strada dal mostro al punto: un rombo ogni tanti pixel.
+const PATH_STEP: float = 34.0
+const FARTHEST_PATH: float = 3000.0
+## I colori delle righe: quello che conta, le reazioni, quello che non funziona.
+const NOTE_WEAK: Color = Color(1.0, 0.8824, 0.3529)
+const NOTE_REACT: Color = Color(1.0, 0.62, 0.88)
+const NOTE_RESIST: Color = Color(0.72, 0.7, 0.78)
 
 ## Il fantasma dell'effetto vero della mossa dentro l'area. Spento dal
-## 2026-12-19: Davide nella veste Elettrico vuole solo il cerchio.
+## 2026-12-19: Davide vuole solo il cerchio.
 @export var show_ghost: bool = false
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
@@ -161,6 +151,7 @@ var _enemy_count: int = 0
 var _weak_count: int = 0
 var _resist_count: int = 0
 var _reaction_count: int = 0
+var _hints: Array[HordeHints.Hint] = []
 var _weak_marks: PackedVector2Array = PackedVector2Array()
 # I rovi che la mossa strapperebbe, i nemici all'amo sotto la mira, quelli terrorizzati.
 var _strip_spots: PackedVector2Array = PackedVector2Array()
@@ -201,18 +192,21 @@ var _reach: Dictionary = {}
 var _queued: Dictionary = {}
 # La coda, in ordine, come l'ha detta la squadra l'ultima volta.
 var _queue: PackedInt32Array = PackedInt32Array()
-# Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
-# da dove parte la stella che cade (schermo), quanto è caduta (0-1), quanto
+# Dove sta adesso il cerchio che vola verso la mira (mondo),
+# da dove parte la gemma che cade (schermo), quanto è caduta (0-1), quanto
 # è aperto il riquadro (0-1) e da quanto si mira (secondi).
 var _fly: Vector2 = Vector2.ZERO
 var _fall_from: Vector2 = Vector2.ZERO
 var _fall: float = 0.0
 var _open: float = 0.0
 var _aim_age: float = 0.0
+var _card: AimCard = AimCard.new()
 
 
 func _ready() -> void:
 	_shapes.mesh = _mesh
+	_card.visible = false
+	_overlay.add_child(_card)
 	_overlay.draw.connect(_draw_overlay)
 	_mouse_position = get_viewport().get_mouse_position()
 
@@ -252,6 +246,7 @@ func _process(delta: float) -> void:
 	_overlay.queue_redraw()
 	if _chosen == -1:
 		_open = 0.0
+		_card.show_aim("", Enamel.CONFIG.off, [])
 		if _asking:
 			_asking = false
 			_states = PackedInt32Array()
@@ -292,6 +287,8 @@ func _process(delta: float) -> void:
 		_:
 			_set_area(false, technique.shape, a, b, 0.0)
 	_aim_ready = true
+	_card.show_aim(technique.display_name, Enamel.element(technique.type), card_lines())
+	_card.set_open(_open)
 	if show_ghost:
 		_send_ghost(technique, a, b)
 
@@ -720,14 +717,14 @@ func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, b
 			edge = GroundShapes.sector_points(a, (b - a).normalized(), reach, technique.angle_degrees)
 		_:
 			return
-	# L'area mirata: a terra solo il velo; il bordo lo disegna la veste
-	# Elettrico sullo schermo (_draw_electric_area).
+	# L'area mirata: a terra solo il velo; il bordo si disegna sullo schermo
+	# (_draw_aimed_area).
 	if strength >= 1.0:
 		return
 	GroundShapes.band(_mesh, edge, true, border, outline, terrain)
 
 
-# --- Sopra lo schermo: la veste Elettrico, i segni sui nemici, il riquadro ------
+# --- Sopra lo schermo: l'area, i segni sui nemici --------------------------------
 
 func _draw_overlay() -> void:
 	if _chosen == -1:
@@ -735,7 +732,7 @@ func _draw_overlay() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	_draw_electric_area(camera)
+	_draw_aimed_area(camera)
 	# Solo i segni che stanno sullo schermo: per un nemico lontanissimo o
 	# dietro la camera la stella verrebbe enorme e non si potrebbe disegnare.
 	var view: Rect2 = Rect2(Vector2.ZERO, _overlay.size).grow(MARK_SIZE * 4.0)
@@ -754,7 +751,6 @@ func _draw_overlay() -> void:
 		for p: Vector2 in _hooked:
 			if _mark_visible(camera, p, view):
 				_draw_hooked_mark(_mark_on_screen(camera, p), _techniques[_chosen].hooked_damage_multiplier)
-	_draw_card(camera)
 
 
 func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Array:
@@ -764,48 +760,48 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 	return out
 
 
-# La mira nella veste Elettrico: la gittata a puntini, poi per i cerchi i tre
-# anelli che volano dal mostro al punto mirato col filo che li lega, per linee
-# e coni il contorno che brilla e le frecce che corrono; la stella cade sul punto.
-func _draw_electric_area(camera: Camera3D) -> void:
+# La mira: la gittata a quadretti; per i cerchi il contorno che vola dal mostro al
+# punto mirato, con le gemme che ci girano attorno e la strada a rombi; per linee e
+# coni il contorno e le frecce che corrono nel verso del colpo.
+func _draw_aimed_area(camera: Camera3D) -> void:
 	var technique: TechniqueData = drawn_move(_chosen)
 	var drawn: PackedVector2Array = _drawn_points(_chosen, _aim_a, _aim_b)
 	var start: Vector2 = drawn[0] if technique.pounce_range > 0.0 else _aim_a
 	var end: Vector2 = drawn[1]
-	var tint: Color = ElectricUi.vivid(technique.type.color)
+	var tones: EnamelTones = Enamel.element(technique.type)
 	var monster: Vector2 = _aimed_from(_chosen)
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
+	var from: Vector2 = _ground_point(camera, monster)
+	var target: Vector2 = _ground_point(camera, _fly)
 	if technique.helps_ally():
 		if _ally != TechniqueData.ALLY_NONE:
-			ElectricUi.link(_overlay, camera.unproject_position(TerrainData.ground(terrain, monster)), camera.unproject_position(TerrainData.ground(terrain, _fly)), tint, 3.0, 0.9)
-			ElectricUi.ground_rings(_overlay, camera, _fly, ALLY_RING, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+			_draw_path(from, target, tones)
+			_draw_ring(camera, _fly, ALLY_RING, tones, grow)
 		return
 	if _start_of(_chosen).is_finite():
 		# Non parte da dove sta: il punto, e la strada per arrivarci.
-		var home: Vector2 = _monster_positions[_owner_slots[_chosen]]
-		ElectricUi.link(_overlay, camera.unproject_position(TerrainData.ground(terrain, home)), camera.unproject_position(TerrainData.ground(terrain, monster)), tint, 3.0, 0.9)
-		ElectricUi.ground_rings(_overlay, camera, monster, ALLY_RING, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+		_draw_path(_ground_point(camera, _monster_positions[_owner_slots[_chosen]]), from, tones)
+		_draw_ring(camera, monster, ALLY_RING, tones, grow)
 	if technique.shape == TechniqueData.Shape.NO_AIM:
-		# Senza mira ma con un raggio (colpisce attorno al mostro): i tre anelli lì.
+		# Senza mira ma con un raggio (colpisce attorno al mostro): il cerchio lì.
 		if technique.radius > 0.0:
-			ElectricUi.ground_rings(_overlay, camera, monster, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+			_draw_ring(camera, monster, technique.radius, tones, grow)
 		if technique.strips_brambles:
 			# I rovi che strapperebbe si accendono.
 			for spot: Vector2 in _strip_spots:
-				ElectricUi.trace(_overlay, ElectricUi.ground_arc(camera, spot, STRIP_RING, 0.0, grow, terrain), tint.lightened(0.35), 2.5, 0.8)
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, STRIP_RING, 0.0, grow, terrain), tones, 4.0)
 		return
-	var reach: PackedVector2Array = ElectricUi.ground_circle(camera, monster, technique.attack_range, 120, terrain)
-	for k: int in range(0, reach.size(), 3):
-		_overlay.draw_rect(Rect2(reach[k] - Vector2.ONE * 1.5, Vector2(3.0, 3.0)), Color(tint, 0.7 * grow))
-	var from: Vector2 = camera.unproject_position(TerrainData.ground(terrain, monster))
-	var target: Vector2 = camera.unproject_position(TerrainData.ground(terrain, _fly))
+	var reach: PackedVector2Array = ElectricUi.ground_circle(camera, monster, technique.attack_range, 96, terrain)
+	for k: int in range(0, reach.size(), 2):
+		_overlay.draw_rect(Rect2(reach[k] - Vector2.ONE * 4.0, Vector2.ONE * 8.0), Color(Enamel.CONFIG.shadow, grow))
+		_overlay.draw_rect(Rect2(reach[k] - Vector2.ONE * 2.0, Vector2.ONE * 4.0), Color(tones.tones[3], grow))
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
-			ElectricUi.link(_overlay, from, target, tint, 3.0, 0.9)
-			ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
+			_draw_path(from, target, tones)
+			_draw_ring(camera, _fly, technique.radius, tones, grow)
 			if technique.center_bonus > 0.0:
 				# Il mezzo, dove il colpo pesa di più.
-				ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius * technique.center_share, tint, grow, _aim_age * 1.2, 1.0, terrain)
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, _fly, technique.radius * technique.center_share, 0.0, grow, terrain), Enamel.CONFIG.charge, 5.0)
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = (end - start).normalized() if start.distance_to(end) > 0.001 else Vector2.UP
 			var length: float = start.distance_to(end) * grow
@@ -817,24 +813,44 @@ func _draw_electric_area(camera: Camera3D) -> void:
 			var screen: PackedVector2Array = _project(camera, GroundShapes.denser(edge, terrain))
 			if screen.size() > 1:
 				screen.append(screen[0])
-				ElectricUi.trace(_overlay, screen, tint, 3.0)
+				Enamel.trail(_overlay, screen, tones, OUTLINE_WIDTH)
 			# Frecce che corrono dal mostro verso la fine, nel verso del colpo.
 			var side: Vector2 = direction.orthogonal() * minf(technique.width if technique.shape == TechniqueData.Shape.LINE else 1.0, 1.2) * 0.35
 			for n: int in 3:
 				var u: float = fposmod(_aim_age * 0.8 + n / 3.0, 1.0)
 				var tip: Vector2 = start + direction * length * u
 				var back: Vector2 = tip - direction * 0.45
-				var alpha: float = sin(u * PI)
-				var chevron: PackedVector2Array = _project(camera, PackedVector2Array([back + side, tip, back - side]))
-				ElectricUi.trace(_overlay, chevron, ElectricUi.style().white, 2.5, alpha)
-	# La stella che cade sul punto mirato, con una scia breve.
+				if u < 0.92:
+					var arrow: PackedVector2Array = _project(camera, PackedVector2Array([back + side, tip, back - side]))
+					_overlay.draw_polyline(arrow, Enamel.CONFIG.shadow, 11.0)
+					_overlay.draw_polyline(arrow, Enamel.CONFIG.paper, 6.0)
+	# La gemma che cade sul punto mirato.
 	var t: float = _fall * _fall * (3.0 - 2.0 * _fall)
 	var top: Vector2 = (_fall_from + target) * 0.5 + Vector2(0.0, -160.0)
-	if _fall < 1.0:
-		for k: int in 6:
-			var s: float = maxf(t - k * 0.04, 0.0)
-			_overlay.draw_circle(_fall_from.lerp(top, s).lerp(top.lerp(target, s), s), 4.0 - k * 0.5, Color(tint, 0.9 - k * 0.14))
-	ElectricUi.star(_overlay, _fall_from.lerp(top, t).lerp(top.lerp(target, t), t), 7.0, tint, 1.0, true)
+	Enamel.pip(_overlay, _fall_from.lerp(top, t).lerp(top.lerp(target, t), t), 13.0, Enamel.CONFIG.charge)
+
+
+func _ground_point(camera: Camera3D, at: Vector2) -> Vector2:
+	return camera.unproject_position(TerrainData.ground(terrain, at))
+
+
+# Il contorno di un cerchio a terra, con le gemme che ci girano attorno.
+func _draw_ring(camera: Camera3D, center: Vector2, radius: float, tones: EnamelTones, grow: float) -> void:
+	Enamel.trail(_overlay, ElectricUi.ground_arc(camera, center, radius, -PI * 0.5, grow, terrain), tones, OUTLINE_WIDTH)
+	for k: int in RING_GEMS:
+		var angle: float = TAU * k / RING_GEMS + _aim_age * 0.5
+		Enamel.pip(_overlay, _ground_point(camera, center + Vector2.from_angle(angle) * radius * grow), 8.0, tones)
+
+
+# La strada: rombi che camminano da a verso b.
+func _draw_path(a: Vector2, b: Vector2, tones: EnamelTones) -> void:
+	var long: float = a.distance_to(b)
+	if long > FARTHEST_PATH:
+		return
+	var along: float = fposmod(_aim_age * 60.0, PATH_STEP)
+	while along < long - 12.0:
+		Enamel.pip(_overlay, a.move_toward(b, along), 5.0, tones)
+		along += PATH_STEP
 
 
 func _mark_on_screen(camera: Camera3D, p: Vector2) -> Vector2:
@@ -846,38 +862,24 @@ func _mark_visible(camera: Camera3D, p: Vector2, view: Rect2) -> bool:
 	return not camera.is_position_behind(world) and view.has_point(camera.unproject_position(world))
 
 
-# Debole: una stella a quattro punte che brilla d'oro (questa tecnica lo manda a terra).
+# All'amo: quanto di più prende.
 func _draw_hooked_mark(at: Vector2, times: float) -> void:
-	var said: String = "x%s" % _number(times)
-	var width: float = ElectricUi.text_width(ElectricUi.title_font(), said, 30)
-	ElectricUi.say(_overlay, at + Vector2(-width * 0.5, -MARK_SIZE * 1.6), said, 30, ElectricUi.style().white, NOTE_WEAK, 0.0, 2.0)
+	Enamel.write(_overlay, at - Vector2(0.0, MARK_SIZE * 1.6), "x%s" % _number(times), 34, NOTE_WEAK, 0.5)
 
 
+# Debole: una gemma gialla che pulsa (questa tecnica lo manda a terra).
 func _draw_weak_mark(at: Vector2) -> void:
-	# Ogni stella brilla col suo tempo, dato da dove sta.
-	var twinkle: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008 + at.x * 0.05)
-	ElectricUi.star(_overlay, at, MARK_SIZE * 0.5 * twinkle, WEAK_COLOR)
+	# Ognuna col suo tempo, dato da dove sta.
+	Enamel.pip(_overlay, at, MARK_SIZE * (0.62 + 0.12 * sin(Time.get_ticks_msec() * 0.008 + at.x * 0.05)), Enamel.CONFIG.charge)
 
 
-# Lo Squilibrio di un élite mirato: un rombo per colpo che serve, pieni quelli
-# già presi; quello che questo colpo aggiungerebbe lampeggia.
+# Lo Squilibrio di un élite mirato: una gemma per colpo che serve, gialle quelle già
+# prese; quella che questo colpo aggiungerebbe lampeggia.
 func _draw_stagger_row(center: Vector2, taken: int, needed: int, adds: bool) -> void:
-	if needed <= 0:
-		return
-	var blink: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 	var left: float = center.x - STAGGER_GAP * (needed - 1) * 0.5
 	for n: int in needed:
-		var at: Vector2 = Vector2(left + STAGGER_GAP * n, center.y)
-		var fill: Color = STAGGER_EMPTY
-		if n < taken:
-			fill = STAGGER_TAKEN
-		elif n == taken and adds:
-			fill = STAGGER_EMPTY.lerp(Color.WHITE, blink)
-		var s: float = STAGGER_SIZE
-		var rhomb: PackedVector2Array = PackedVector2Array([at + Vector2(0.0, -s), at + Vector2(s, 0.0), at + Vector2(0.0, s), at + Vector2(-s, 0.0)])
-		_overlay.draw_colored_polygon(rhomb, fill)
-		rhomb.append(rhomb[0])
-		_overlay.draw_polyline(rhomb, ElectricUi.style().white, 2.0, true)
+		var is_lit: bool = n < taken or n == taken and adds and fposmod(Time.get_ticks_msec() * 0.003, 1.0) < 0.6
+		Enamel.pip(_overlay, Vector2(left + STAGGER_GAP * n, center.y), STAGGER_SIZE, Enamel.CONFIG.charge if is_lit else Enamel.CONFIG.empty)
 
 
 # Le righe del riquadro sugli élite dentro l'area: [testo, grandezza, colore].
@@ -890,73 +892,61 @@ func _elite_lines() -> Array:
 		var taken: int = _elite_staggers[k]
 		var needed: int = _elite_maxes[k]
 		if _elite_weak[k] == 1 and taken + 1 >= needed:
-			lines.append(["◆ Squilibrio %d/%d → a terra!" % [taken, needed], 24, NOTE_WEAK])
+			lines.append(["Squilibrio %d/%d → a terra!" % [taken, needed], 28, NOTE_WEAK])
 		elif _elite_weak[k] == 1:
-			lines.append(["◆ Squilibrio %d/%d → %d/%d" % [taken, needed, taken + 1, needed], 24, NOTE_WEAK])
+			lines.append(["Squilibrio %d/%d → %d/%d" % [taken, needed, taken + 1, needed], 28, NOTE_WEAK])
 		else:
-			lines.append(["◇ Squilibrio %d/%d: non debole" % [taken, needed], 22, NOTE_RESIST])
+			lines.append(["Squilibrio %d/%d: non debole" % [taken, needed], 26, NOTE_RESIST])
 	if not _elite_positions.is_empty() and not is_equal_approx(technique.elite_damage_multiplier, 1.0):
-		lines.append(["Danno x%s sull'élite" % _number(technique.elite_damage_multiplier), 22, NOTE_WEAK])
+		lines.append(["Danno x%s sull'élite" % _number(technique.elite_damage_multiplier), 26, NOTE_WEAK])
 	return lines
 
 
-# Resiste: cerchietto grigio con una barra.
+# Resiste: una gemma spenta, sbarrata.
 func _draw_resist_mark(at: Vector2) -> void:
-	var s: float = MARK_SIZE * 0.7
-	_overlay.draw_circle(at, s, RESIST_COLOR)
-	_overlay.draw_arc(at, s, 0.0, TAU, 20, Color.BLACK, 2.0, true)
-	_overlay.draw_line(at + Vector2(-s * 0.55, 0.0), at + Vector2(s * 0.55, 0.0), Color.BLACK, 3.0)
+	Enamel.pip(_overlay, at, MARK_SIZE * 0.6, Enamel.CONFIG.off)
+	var side: Vector2 = Vector2(MARK_SIZE * 0.8, 0.0)
+	_overlay.draw_line(at - side, at + side, Enamel.CONFIG.shadow, 8.0)
+	_overlay.draw_line(at - side * 0.8, at + side * 0.8, Enamel.CONFIG.paper, 4.0)
 
 
-## Quanto sta in basso il riquadro della mira.
-func card_top() -> float:
-	return CARD_TOP_LINKS if links_config != null else CARD_TOP
+## Il riquadro della mossa mirata (AimCard). Per le prove.
+func card() -> AimCard:
+	return _card
 
 
-## Le scritte del foglietto sotto il nome: [testo, grandezza, colore].
+## Le scritte sotto il nome: [testo, grandezza, colore]. Prima quello che conta (chi si
+## prende), poi quanto farebbe adesso, e in fondo cosa fa la mossa.
 func card_lines() -> Array:
 	var technique: TechniqueData = _techniques[_chosen]
-	var owner: MonsterData = _owners[_chosen]
-	var tint: Color = ElectricUi.vivid(technique.type.color)
-	var small: Font = ElectricUi.small_font()
-	var note_width: float = PLATE_WIDTH - NOTE_INSET
+	var white: Color = Enamel.CONFIG.paper
 	var lines: Array = []
-	var owner_name: String = _names[_owner_slots[_chosen]] if _owner_slots[_chosen] < _names.size() else owner.display_name
-	lines.append(["%s  ·  %s" % [owner_name.to_upper(), technique.type.display_name.to_upper()], 18, tint.darkened(0.4)])
-	# La riga dei dati va a capo tra un dato e l'altro se non ci sta.
-	var row: String = ""
-	for part: String in _detail_of(technique).split(" · ", false):
-		var longer: String = part if row == "" else row + " · " + part
-		if row != "" and small.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > note_width - 60.0:
-			lines.append([row, 19, ElectricUi.style().black])
-			row = part
-		else:
-			row = longer
-	if row != "":
-		lines.append([row, 19, ElectricUi.style().black])
-	lines.append_array(_now_lines())
-	for text: String in interlock_texts(technique):
-		lines.append(["Incastro: %s" % text, 21, NOTE_REACT])
 	if technique.helps_ally():
-		lines.append(["Nessuno da aiutare" if _ally == TechniqueData.ALLY_NONE else "Per %s" % _ally_name(), 24, NOTE_RESIST if _ally == TechniqueData.ALLY_NONE else ElectricUi.style().black])
+		lines.append(["Nessuno da aiutare", 30, NOTE_RESIST] if _ally == TechniqueData.ALLY_NONE else ["Per %s" % _ally_name(), 36, NOTE_WEAK])
 	elif _area_active and _aims_at_nobody():
-		lines.append(["Niente da colpire qui", 24, NOTE_RESIST])
+		lines.append(["Niente da colpire qui", 30, NOTE_RESIST])
 	elif _area_active:
 		# Coi colpi legati lo stesso numero della coda: anche chi si prende lungo i
 		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
 		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
-		lines.append(["%d colpiti" % taken, 24, ElectricUi.style().black])
+		lines.append(["%d %s" % [taken, "colpito" if taken == 1 else "colpiti"], AimCard.HEAD, white])
 		if taken != _enemy_count:
-			lines.append(["%d nell'area" % _enemy_count, 20, NOTE_RESIST])
+			lines.append(["%d nell'area" % _enemy_count, 26, NOTE_RESIST])
 		if _weak_count > 0:
-			lines.append(["✦ %d a terra (deboli)" % _weak_count, 22, NOTE_WEAK])
+			lines.append(["%d a terra (deboli)" % _weak_count, 30, NOTE_WEAK])
 		lines.append_array(_elite_lines())
 		if _tamer_known and technique.takes_tamer(_tamer_pos, _aim_a, _aim_b):
-			lines.append(["Porta via il domatore", 22, NOTE_WEAK])
+			lines.append(["Porta via il domatore", 26, NOTE_WEAK])
 		if _reaction_count > 0:
-			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 22, NOTE_REACT])
+			lines.append([_reaction_text(), 28, NOTE_REACT])
 		if _resist_count > 0:
-			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 20, NOTE_RESIST])
+			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 26, NOTE_RESIST])
+	lines.append_array(_now_lines())
+	for text: String in interlock_texts(technique):
+		lines.append(["Incastro: %s" % text, 28, NOTE_REACT])
+	var owner: int = _owner_slots[_chosen]
+	lines.append(["%s  ·  %s" % [_names[owner] if owner < _names.size() else _owners[_chosen].display_name, technique.type.display_name], 26, Enamel.element(technique.type).tones[4]])
+	lines.append([_detail_of(technique), 26, white])
 	return lines
 
 
@@ -1002,19 +992,19 @@ func _now_lines() -> Array:
 		return out
 	var technique: TechniqueData = drawn_move(_chosen)
 	if forecast.note != "":
-		out.append([forecast.note, 20, NOTE_WEAK])
+		out.append([forecast.note, 26, NOTE_WEAK])
 	var power: float = forecast.power
 	if technique.strips_brambles:
 		var count: int = _strip_spots.size()
 		power *= 1.0 + technique.strip_damage_bonus * _strip_growth
-		out.append(["Strappa %d %s" % [count, "rovo" if count == 1 else "rovi"], 20, ElectricUi.style().black])
+		out.append(["Strappa %d %s" % [count, "rovo" if count == 1 else "rovi"], 26, Enamel.CONFIG.paper])
 	if technique.spends_reserve():
-		out.append(["Adesso: %d danni (x%s)" % [roundi(technique.damage * power), _number(snappedf(power, 0.1))], 24, NOTE_WEAK if power > 1.0 else ElectricUi.style().black])
+		out.append(["Adesso: %d danni (x%s)" % [roundi(technique.damage * power), _number(snappedf(power, 0.1))], 28, NOTE_WEAK if power > 1.0 else Enamel.CONFIG.paper])
 	elif technique.avenge_bonus > 0.0:
 		var ready: bool = forecast.avenges
-		out.append(["Domatore colpito: x%s" % _number(1.0 + technique.avenge_bonus) if ready else "Domatore non colpito da poco", 22, NOTE_WEAK if ready else NOTE_RESIST])
+		out.append(["Domatore colpito: x%s" % _number(1.0 + technique.avenge_bonus) if ready else "Domatore non colpito da poco", 26, NOTE_WEAK if ready else NOTE_RESIST])
 	if forecast.leaves_zone:
-		out.append(["La fame lo farà uscire dalla sua zona", 20, NOTE_RESIST])
+		out.append(["La fame lo farà uscire dalla sua zona", 26, NOTE_RESIST])
 	return out
 
 
@@ -1030,6 +1020,21 @@ func on_terrified_changed(positions: PackedVector2Array) -> void:
 	_prey = positions
 
 
+## Da collegare al segnale reaction_hints_told dell'orda: quali reazioni, non solo quante.
+func on_reaction_hints_told(hints: Array[HordeHints.Hint]) -> void:
+	_hints = hints
+
+
+# "Reazione: Vapore" o "3 reazioni: Vapore ×2, Incendio".
+func _reaction_text() -> String:
+	var count: String = "%d reazioni" % _reaction_count if _reaction_count > 1 else "Reazione"
+	if _hints.is_empty():
+		return count if _reaction_count > 1 else "1 reazione"
+	if _hints.size() == 1:
+		return "%s: %s" % [count, _hints[0].reaction.display_name]
+	return "%s: %s" % [count, ", ".join(_hints.map(func(hint: HordeHints.Hint) -> String: return ReactionHints.text_of(hint)))]
+
+
 ## Da collegare al segnale aim_hooked_changed dell'orda.
 func on_aim_hooked_changed(positions: PackedVector2Array) -> void:
 	_hooked = positions
@@ -1040,46 +1045,6 @@ func _ally_name() -> String:
 		return "il domatore"
 	var shown: String = _names[_ally] if _ally < _names.size() else "l'alleato"
 	return "sé stesso" if _ally == _owner_slots[_chosen] else shown
-
-
-# Il riquadro a destra, sotto la coda: il nome della
-# tecnica in un riquadro inclinato del suo colore, sotto un foglietto bianco con
-# chi la lancia, cosa fa, quanti nemici prende e gli élite.
-func _draw_card(_camera: Camera3D) -> void:
-	var technique: TechniqueData = _techniques[_chosen]
-	var tint: Color = ElectricUi.vivid(technique.type.color)
-	var small: Font = ElectricUi.small_font()
-	var note_width: float = PLATE_WIDTH - NOTE_INSET
-	var lines: Array = card_lines()
-	for line: Array in lines:
-		line[1] = ElectricUi.fit(small, line[0], line[1], note_width - 60.0, 0.5, 12)
-	var note_height: float = 22.0
-	for line: Array in lines:
-		note_height += (line[1] as int) + 8.0
-	var height: float = PLATE_HEIGHT + 10.0 + note_height
-	# Fermo a destra, sotto la coda: la camera del Focus tiene il mostro a un
-	# terzo dello schermo, quindi lì l'area di solito non arriva, e a sinistra
-	# in sviluppo c'è l'overlay di debug.
-	var view: Vector2 = _overlay.size
-	var x: float = view.x - PLATE_WIDTH - CARD_RIGHT
-	var y: float = minf(card_top(), view.y - height - 130.0)
-	var open: float = 1.0 - pow(1.0 - _open, 3.0)
-	var plate: Rect2 = Rect2(x, y, PLATE_WIDTH * open, PLATE_HEIGHT)
-	ElectricUi.panel(_overlay, plate, tint, true)
-	var note: Rect2 = Rect2(x + NOTE_INSET, y + PLATE_HEIGHT + 10.0, note_width * open, note_height)
-	ElectricUi.note(_overlay, note, tint)
-	if _open < 0.95:
-		return
-	var label: String = technique.display_name.to_upper()
-	var size: int = ElectricUi.fit(ElectricUi.title_font(), label, 64, PLATE_WIDTH - 60.0, 2.0, 24)
-	ElectricUi.say(_overlay, Vector2(x + 30.0, y + PLATE_HEIGHT * 0.5 + size * 0.3), label, size, ElectricUi.ink_on(tint), tint, 0.0, 2.0)
-	var line_y: float = note.position.y + 12.0
-	for line: Array in lines:
-		var line_size: int = line[1]
-		line_y += line_size
-		ElectricUi.write(_overlay, Vector2(note.position.x + 26.0, line_y), line[0], line_size, line[2], 0.0, 0.5)
-		line_y += 8.0
-
 
 
 # Una riga con quello che fa la tecnica (la scrive TechniqueInfo, condivisa

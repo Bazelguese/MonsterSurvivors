@@ -212,36 +212,53 @@ func _clip(body: RigBody, role: String) -> StringName:
 
 
 func _make_body(rig: RigData, side: float, shade: ShaderMaterial) -> RigBody:
-	var skin: ShaderMaterial = ShaderMaterial.new()
-	skin.shader = SKIN
-	skin.set_shader_parameter(&"sprite", rig.atlas)
-	skin.set_shader_parameter(&"top", 1.0 - EvolutionCast.figure_size(rig, 1.0).y)
-	skin.set_shader_parameter(&"cream", config.cream)
-	skin.set_shader_parameter(&"gold", config.gold)
-	var body: RigBody = RigBody.new()
-	body.layer_gap = FieldBones.LAYER_GAP
-	_stand.add_child(body)
-	body.build(rig, skin, shade)
-	body.mesh_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if body.shadow_view != null:
-		body.shadow_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var body: RigBody = add_body(_stand, rig, make_skin(rig, config.cream, config.gold), shade)
 	# Le ossa sono scritte col muso a sinistra.
 	body.scale = Vector3(-side if _cast.looks_right else side, side, side)
 	return body
 
 
 func _make_shade(rig: RigData) -> ShaderMaterial:
-	if shade_config == null:
+	return make_shade(rig, shade_config, terrain, _tilt, _cast.place.y)
+
+
+# --- In comune con chi torna piccolo (ReturnFigure) ---
+
+## La pelle di un corpo che può diventare luce.
+static func make_skin(rig: RigData, cream: Color, gold: Color) -> ShaderMaterial:
+	var skin: ShaderMaterial = ShaderMaterial.new()
+	skin.shader = SKIN
+	skin.set_shader_parameter(&"sprite", rig.atlas)
+	skin.set_shader_parameter(&"top", 1.0 - EvolutionCast.figure_size(rig, 1.0).y)
+	skin.set_shader_parameter(&"cream", cream)
+	skin.set_shader_parameter(&"gold", gold)
+	return skin
+
+
+## La sua ombra (null = senza).
+static func make_shade(rig: RigData, numbers: SpriteShadeConfig, hills: TerrainData, tilt: float, feet: float) -> ShaderMaterial:
+	if numbers == null:
 		return null
 	var shade: ShaderMaterial = ShaderMaterial.new()
 	shade.shader = SHADOW
 	shade.render_priority = -1
-	shade_config.apply_shadow(shade, _tilt)
-	TerrainData.teach(terrain, shade)
-	shade.set_shader_parameter(&"ground_height", shade_config.ground_height + (shade_config.hill_lift if terrain != null else 0.0))
+	numbers.apply_shadow(shade, tilt)
+	TerrainData.teach(hills, shade)
+	shade.set_shader_parameter(&"ground_height", numbers.ground_height + (numbers.hill_lift if hills != null else 0.0))
 	shade.set_shader_parameter(&"sprite", rig.atlas)
-	shade.set_shader_parameter(&"feet_height", _cast.place.y)
+	shade.set_shader_parameter(&"feet_height", feet)
 	return shade
+
+
+static func add_body(parent: Node3D, rig: RigData, skin: ShaderMaterial, shade: ShaderMaterial) -> RigBody:
+	var body: RigBody = RigBody.new()
+	body.layer_gap = FieldBones.LAYER_GAP
+	parent.add_child(body)
+	body.build(rig, skin, shade)
+	body.mesh_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if body.shadow_view != null:
+		body.shadow_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return body
 
 
 func _build_glow() -> void:

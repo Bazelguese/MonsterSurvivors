@@ -36,6 +36,16 @@ var entering: bool = false
 ## da parare adesso.
 var in_scene: bool = false
 var won: bool = false
+## Un attacco si gioca: la schermata è via, si vedono solo la scena e i numeri del danno.
+var away: bool = false
+## Ci si difende: se ne va a lame, non morbida.
+var blades: bool = false
+## Quanto è uscito ogni pezzo (0 = al suo posto, 1 = via), nell'ordine in cui se ne vanno
+## (DuelHudPart.leave_slot).
+var gone: PackedFloat32Array = PackedFloat32Array()
+## I pezzi che restano (stesso ordine), e se resta la barra del Focus: quello che l'ordine tocca.
+var stays: PackedInt32Array = PackedInt32Array()
+var focus_stays: bool = false
 
 # --- L'allarme (docs/PIANO_ALLARME.md) ---
 ## Il boss attacca e si sceglie chi interviene; è il primo attacco del turno?
@@ -133,12 +143,16 @@ var actions_total: int = 0
 var boosts: PackedStringArray = PackedStringArray()
 ## Per ogni voce, cosa farà il boss se è l'ultima del giro ("" = niente di suo).
 var echoes: PackedStringArray = PackedStringArray()
+## Per ogni voce, le reazioni che farebbe: [nome, cosa succede, prezzo], una dopo l'altra.
+var reaction_cards: Array[PackedStringArray] = []
 
 # --- Preparazioni (docs/PIANO_CLASSI.md, sezione 2) ---
 ## Lo stato comune che ogni voce lascia, o che vuole (null = nessuno).
 var openings: Array[DuelOpeningData] = []
 ## Come ogni mostro ha lasciato il boss in questo round (null = non ha preparato).
 var prepared: Array[DuelOpeningData] = []
+## Chi l'ha lasciato così difendendo, nel turno del boss di prima: può ancora agire.
+var guarded: Dictionary[int, bool] = {}
 
 # --- Le classi (docs/PIANO_CLASSI.md, sezione 4) ---
 ## Chi rientra dopo un giro fermo: il danno in più di ogni mostro (0 = niente).
@@ -222,6 +236,8 @@ func idle_reason(index: int) -> String:
 		return "dorme"
 	if index < can_act.size() and can_act[index] == DuelSystem.SHUT_OUT:
 		return "agisce solo un altro"
+	if index < can_act.size() and can_act[index] == DuelSystem.TIRED:
+		return "riposa un giro"
 	return "azioni finite" if index < can_act.size() and can_act[index] == DuelSystem.NO_ACTIONS else "ha agito"
 
 
@@ -347,7 +363,7 @@ func _order_promises() -> Array[Array]:
 
 ## Vero mentre una mossa si gioca: si vedono solo vita del boss e squadra.
 func is_playing() -> bool:
-	return names.is_empty() and (side == DuelSystem.Side.PLAYER or in_scene) and not ended
+	return not away and names.is_empty() and (side == DuelSystem.Side.PLAYER or in_scene) and not ended
 
 
 func is_all_out_ready() -> bool:
@@ -507,6 +523,8 @@ func outcome_parts(row: int) -> Array[Array]:
 		out.append(["boss −%d" % end.boss_damage, BOSS_COLOR])
 	if end.topples:
 		out.append(["boss A TERRA", BOSS_COLOR])
+	if help_rows[row].opening != null:
+		out.append(["boss %s" % help_rows[row].opening.display_name, help_rows[row].opening.color])
 	return out
 
 
@@ -759,6 +777,23 @@ func return_text(index: int) -> String:
 	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended or (actions_total > 0 and actions_left <= 0):
 		return ""
 	return ClassData.return_text(returning[index])
+
+
+## Le reazioni che la voce farebbe, se si può usare (vuoto = nessuna).
+func reaction_card(row: int) -> PackedStringArray:
+	return PackedStringArray() if targeting or helping or ordering or row < 0 or row >= reaction_cards.size() or not is_usable(row) else reaction_cards[row]
+
+
+## Quello che un intervento lascia: le reazioni che farebbe, poi come resta il boss per il turno
+## dopo. [titolo, cosa succede, prezzo] una dopo l'altra, al massimo due.
+func help_cards(row: int) -> PackedStringArray:
+	var help: DuelInterventions.Row = help_row(row)
+	if help == null or not help.usable:
+		return PackedStringArray()
+	var out: PackedStringArray = help.reaction.duplicate()
+	if help.opening != null and out.size() < 6:
+		out.append_array(["BOSS %s" % help.opening.display_name.to_upper(), help.opening_text, ""])
+	return out
 
 
 ## Cosa torna indietro se la voce è l'ultima del giro ("" = niente).

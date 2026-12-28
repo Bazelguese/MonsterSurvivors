@@ -18,7 +18,7 @@ extends Resource
 @export_group("Disegno")
 ## Diametro del cerchio, in pixel.
 @export var diameter: float = 0.0
-## Distanza del cerchio dall'angolo in alto a sinistra dello schermo, in pixel.
+## Distanza del cerchio dall'angolo in alto a destra dello schermo, in pixel.
 @export var margin: Vector2 = Vector2.ZERO
 ## Lato di un puntino dell'orda, in pixel.
 @export var dot_size: float = 0.0
@@ -31,8 +31,6 @@ extends Resource
 @export var flag_size: float = 0.0
 
 @export_group("Colori")
-@export var back_color: Color = Color.BLACK
-@export var rim_color: Color = Color.WHITE
 @export var horde_color: Color = Color.WHITE
 @export var elite_color: Color = Color.WHITE
 @export var pact_color: Color = Color.WHITE

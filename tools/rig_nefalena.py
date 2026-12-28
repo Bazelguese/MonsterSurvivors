@@ -39,6 +39,7 @@ LOOSE = [("ear_near", 0.45, 130.0, 9.0), ("ear_far", 0.45, 130.0, 9.0), ("wr2", 
 
 WING_L = [(0, 50), (22, 50), (32, 66), (28, 56), (50, 58), (50, 80), (64, 88), (60, 98), (56, 112), (64, 122), (68, 132), (68, 142), (84, 144), (86, 168), (72, 174), (40, 174), (20, 152), (6, 120), (0, 100)]
 WING_R = [(106, 140), (112, 132), (124, 140), (124, 118), (128, 108), (142, 96), (156, 78), (172, 66), (184, 66), (188, 78), (192, 58), (212, 48), (224, 52), (220, 74), (234, 76), (236, 64), (256, 58), (256, 74), (250, 100), (242, 134), (212, 148), (196, 164), (168, 176), (140, 178), (124, 172), (108, 158)]
+WING_BIT = [(107, 146), (111, 141), (117, 137), (123, 148), (125, 170), (118, 167), (107, 157)]
 ARM_FAR = [(64, 128), (66, 122), (78, 130), (80, 146), (75, 162), (71, 176), (71, 198), (72, 208), (66, 213), (57, 210), (52, 196), (54, 178), (59, 162), (64, 146)]
 ARM_NEAR = [(110, 114), (122, 108), (132, 122), (139, 132), (140, 148), (146, 151), (145, 162), (142, 178), (139, 192), (149, 198), (153, 206), (148, 215), (136, 215), (128, 204), (125, 188), (122, 168), (121, 150), (114, 132)]
 LEG_FAR = [(79, 156), (94, 160), (97, 180), (92, 192), (90, 204), (97, 210), (94, 230), (98, 238), (92, 246), (74, 248), (72, 240), (82, 233), (82, 206), (78, 190)]
@@ -62,6 +63,10 @@ def build_parts(src):
         wing = new(name, bones).reach(smooth_shape(root), like=lambda c: ~dark(c) & (c.max(-1) > 0.3))
         wing.take_like(src, shape, lambda c: ~dark(c))
         parts.append(wing)
+    # Il pezzetto d'ala che si vede fra il braccio e il fianco e' staccato dal resto: senza un pezzo suo finirebbe attaccato al braccio.
+    bit = new("wing_bit", ["wr1", "wr2"]).reach(outlined=False, grow=4.0, like=lambda c: ~dark(c) & (c.max(-1) > 0.3))
+    bit.take_like(src, WING_BIT, lambda c: ~dark(c))
+    parts.append(bit)
     af = new("arm_far", ["af1", "af2", "af3"]).reach(smooth_shape([(64, 134), (62, 116), (72, 106), (82, 116), (80, 136), (72, 146)]))
     af.take_like(src, ARM_FAR, dark)
     parts.append(af)
@@ -88,11 +93,12 @@ def build_parts(src):
     head = new("head", ["head"])
     head.take(src, HEAD)
     parts.append(head)
-    for name, (cx, cy, rx, ry) in (("lid_far", (70, 80, 6, 13)), ("lid_near", (94, 80, 11, 13.5))):
+    # Chiusi: una riga quasi dritta, che scende un poco verso fuori. Un arco sembrerebbe un sorriso.
+    for name, (cx, cy, rx, ry), line in (("lid_far", (70, 80, 6.5, 14), [(66, 86.5), (74, 85)]), ("lid_near", (94, 80, 12, 14.5), [(86, 85.5), (94, 87), (102, 87.5)])):
         lid = new(name, [name])
         lid.fill(ellipse(cx, cy, rx, ry), SKIN_DARK)
-        lid.fill(ellipse(cx, cy - 2, rx * 0.94, ry * 0.86), SKIN)
-        lid.stroke(ellipse(cx, cy, rx, ry, 20, 0.12 * np.pi, 0.88 * np.pi), 2.0)
+        lid.fill([(x, min(y, cy + 0.5 * ry)) for x, y in ellipse(cx, cy, rx * 0.96, ry * 0.94)], SKIN)
+        lid.stroke(line, 2.4)
         parts.append(lid)
     return parts
 
@@ -113,4 +119,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_moth_omen.clips(Four(BONES, hip=(96, 164), shoulder=(96, 116), middle=(96, 140)))
+    return rig_moth_omen.clips(Four(BONES, hip=(96, 164), shoulder=(96, 116), middle=(96, 140)), BONES)

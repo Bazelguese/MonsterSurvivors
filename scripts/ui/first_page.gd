@@ -15,6 +15,8 @@ const EMBER: Color = Color(0.95, 0.51, 0.25)
 const KEY: Color = Color(0.965, 0.64, 0.22)
 const DUSK: Color = Color(0.78, 0.67, 0.6)
 const BOTTOM: float = 1046.0
+const TRIALS_WIDE: float = 1200.0
+const TRIALS_STEP: float = 46.0
 const KEY_SIZE: int = 24
 const HELP_WIDTH: float = 720.0
 const SHRINK: float = 0.95
@@ -493,6 +495,8 @@ func _commands() -> void:
 		rows.append(["ESC", "indietro", &"back", 0])
 	elif not _state.single and not _state.team.is_empty():
 		rows.append(["ESC", "lascia l'ultimo", &"back", 0])
+	elif _state.has_title:
+		rows.append(["ESC", "torna al titolo", &"back", 0])
 	if not _state.trials.is_empty():
 		rows.append(["P", "chiudi le prove" if _state.trials_open else "le prove", &"trials", 0])
 	_line(rows, Vector2(config.left, BOTTOM))
@@ -509,10 +513,19 @@ func _trials() -> void:
 	var rows: Array[Array] = []
 	for k: int in _state.trials.size():
 		rows.append([_state.trials[k][1], _state.trials[k][2], &"trial", k])
+	# In una riga sola, se non arriva al titolo; se no in due.
+	var each: int = rows.size() if _trials_wide(rows) <= TRIALS_WIDE else ceili(rows.size() / 2.0)
+	var lines: int = ceili(rows.size() / float(maxi(each, 1)))
+	for k: int in lines:
+		var some: Array[Array] = rows.slice(k * each, (k + 1) * each)
+		_line(some, Vector2(config.right - _trials_wide(some), 62.0 + k * TRIALS_STEP))
+
+
+func _trials_wide(rows: Array[Array]) -> float:
 	var wide: float = -34.0
 	for row: Array in rows:
 		wide += _wide(ElectricUi.small_font(), row[0], KEY_SIZE) + 8.0 + _wide(ElectricUi.small_font(), row[1], KEY_SIZE) + 34.0
-	_line(rows, Vector2(config.right - wide, 62.0))
+	return wide
 
 
 func _line(rows: Array[Array], at: Vector2) -> void:

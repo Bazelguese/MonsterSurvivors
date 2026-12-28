@@ -13,7 +13,7 @@ signal level_wanted(sound: SoundData, level: float)
 ## Il buio comincia (la musica del menù tace) e finisce.
 signal opened
 signal closed
-## V: finché è una prova si può tornare alla partita di sempre anche da qui.
+## Esc: si torna al titolo.
 signal leave_wanted
 
 ## Appena comparse le risposte un tasto premuto per sbaglio non conta, e il cursore non decide da solo.
@@ -241,7 +241,7 @@ func _input(event: InputEvent) -> void:
 			_accept(_view.under(click.position))
 	elif event is InputEventKey:
 		get_viewport().set_input_as_handled()
-		if event.is_action_pressed(&"open_other_game"):
+		if event.is_action_pressed(&"pause_menu"):
 			leave_wanted.emit()
 		elif event.is_action_pressed(&"ui_accept"):
 			_accept(_state.looked)

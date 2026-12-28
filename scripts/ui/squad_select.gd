@@ -43,8 +43,6 @@ signal moved
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## La grandezza del titolo nel guardaroba, che si apre da qui.
 const HEADER_SIZE: int = 120
-## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
-const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"]]
 ## Il secondo di un doppio clic non conta.
 const CLICK_WAIT: float = 0.3
 
@@ -52,22 +50,8 @@ const CLICK_WAIT: float = 0.3
 ## I posti delle mosse: quante mosse ha un mostro e quante se ne scelgono dal
 ## gruppo d'inizio (move_slots, start_move_count).
 @export var squad_config: SquadConfig
-## La scena del duello col boss, che si apre da qui col comando o col tasto B
-## (per provarlo: non è ancora la fine della partita). Vuoto = niente comando.
-@export_file("*.tscn") var boss_duel_scene: String = ""
-## La vetrina della mappa (il canyon, solo da guardare finché non entra nella
-## partita), che si apre da qui col comando o col tasto M. Vuoto = niente comando.
-@export_file("*.tscn") var map_view_scene: String = ""
-## La partita di prova sul terreno del canyon (passo K2), che si apre da qui col
-## comando o col tasto N: è un'altra scena, con la sua schermata della squadra.
-## Vuoto = niente comando.
-@export_file("*.tscn") var canyon_game_scene: String = ""
-## L'altra partita, col tasto V: dalla brughiera l'arena da 10 minuti, dall'arena e dal
-## canyon la brughiera. Vuoto = niente comando.
-@export_file("*.tscn") var other_game_scene: String = ""
-@export var other_game_text: String = ""
-## La prova "partire da soli" nella brughiera, col tasto O. Vuoto = niente comando.
-@export_file("*.tscn") var solo_game_scene: String = ""
+## Il titolo: ci si torna con Esc dal primo passo. Vuoto = da qui non si esce.
+@export_file("*.tscn") var title_scene: String = ""
 ## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
 @export var asks_first: bool = false
 
@@ -169,7 +153,7 @@ func _input(event: InputEvent) -> void:
 func _key(event: InputEvent) -> void:
 	for k: int in _trials().size():
 		if event.is_action_pressed(StringName(_trials()[k][0])):
-			_open_trial(k)
+			_do_trial(_trials()[k][0])
 			return
 	for k: int in roster.monsters.size():
 		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
@@ -257,7 +241,7 @@ func _click(click: InputEventMouseButton) -> void:
 		&"trials":
 			_toggle_trials()
 		&"trial":
-			_open_trial(spot.which)
+			_do_trial(_trials()[spot.which][0])
 
 
 # Chi è indietro viene in luce (e in squadra, se c'è posto); chi è già davanti: avanti, o fuori.
@@ -316,6 +300,8 @@ func _back() -> void:
 		_order.remove_at(_order.size() - 1)
 		choice_changed.emit(false)
 		_refresh()
+	else:
+		to_title()
 
 
 func _to_step(step: FirstState.Step) -> void:
@@ -432,6 +418,7 @@ func _start() -> void:
 	var picked: PackedInt32Array = _selected()
 	_remembered = picked
 	_remembered_class = _class
+	_tell_last()
 	_ask_again = false
 	_open = false
 	_screen.visible = false
@@ -439,54 +426,45 @@ func _start() -> void:
 	_emit_choice(picked, _class)
 
 
-# --- Le altre scene ------------------------------------------------------------------------
+# --- Il titolo, e i comandi di prova --------------------------------------------------------
 
-# Le prove che si aprono da qui: [azione, tasto, cosa apre]; quelle senza scena non ci sono.
+# Comandi di prova: [azione, tasto, cosa fa]. Ce li ha solo la prova da soli (ZonesSquadSelect).
 func _trials() -> Array[PackedStringArray]:
-	var found: Array[PackedStringArray] = []
-	for k: int in TRIALS.size():
-		if _trial_scenes()[k] != "":
-			found.append(PackedStringArray([TRIALS[k][0], TRIALS[k][1], TRIALS[k][2] if TRIALS[k][2] != "" else _low(other_game_text)]))
-	return found + _own_trials()
-
-
-# Comandi di prova che non aprono un'altra scena, con la stessa forma.
-func _own_trials() -> Array[PackedStringArray]:
 	return []
 
 
-func _do_own_trial(_action: String) -> void:
+func _do_trial(_action: String) -> void:
 	pass
 
 
-func _trial_scenes() -> PackedStringArray:
-	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene]
-
-
-static func _low(words: String) -> String:
-	return words.left(1).to_lower() + words.substr(1)
-
-
 func _toggle_trials() -> void:
+	if _trials().is_empty():
+		return
 	_trials_open = not _trials_open
 	moved.emit()
 	_refresh()
 
 
-func _open_trial(which: int) -> void:
-	match _trials()[which][0]:
-		"open_boss_duel":
-			_open_boss_duel()
-		"open_map_view":
-			_leave_for(map_view_scene)
-		"open_canyon_game":
-			_leave_for(canyon_game_scene)
-		"open_other_game":
-			_leave_for(other_game_scene)
-		"open_solo_game":
-			_leave_for(solo_game_scene)
-		_:
-			_do_own_trial(_trials()[which][0])
+## Torna al titolo, da qui o da una partita in corso. Da collegare a title_confirmed della pausa e a
+## title_wanted della fine della partita.
+func to_title() -> void:
+	if title_scene.is_empty():
+		return
+	# In partita non si guarda più niente: vale quello detto partendo.
+	if _open:
+		_tell_last()
+	_open = false
+	_ask_again = true
+	LoadingScreen.travel(self, title_scene)
+
+
+# Per chi non ha questa schermata (titolo, duello di prova, hub): la classe, i vestiti, il primo mostro.
+func _tell_last() -> void:
+	LastPlayed.tamer_class = roster.classes[_class] if _class >= 0 else LastPlayed.tamer_class
+	LastPlayed.look = _look.copy()
+	LastPlayed.look.own_scarf = null
+	if not _selected().is_empty():
+		LastPlayed.runner = roster.monsters[_selected()[0]].stages[0].rig
 
 
 ## La prossima partita chiede di nuovo la squadra (per chi torna qui da un'altra scena).
@@ -499,16 +477,6 @@ static func ask_next() -> void:
 func change_squad() -> void:
 	_ask_again = true
 	get_tree().reload_current_scene()
-
-
-# Lascia la partita e apre la scena del duello col boss.
-func _open_boss_duel() -> void:
-	if boss_duel_scene.is_empty():
-		return
-	_open = false
-	DuelGate.practice_class = roster.classes[_class] if _class >= 0 else null
-	DuelGate.practice_look = _look
-	get_tree().change_scene_to_file(boss_duel_scene)
 
 
 # Il guardaroba, sopra questa schermata, con gli abiti della classe scelta (o della prima).
@@ -524,14 +492,6 @@ func _open_wardrobe() -> void:
 func _on_look_changed(look: TamerLook) -> void:
 	_look = look
 
-
-# Dove si arriva (o al ritorno) la squadra si sceglie di nuovo.
-func _leave_for(scene: String) -> void:
-	if scene.is_empty():
-		return
-	_open = false
-	_ask_again = true
-	get_tree().change_scene_to_file(scene)
 
 
 # --- Regole --------------------------------------------------------------------------------
@@ -733,6 +693,7 @@ func _state() -> FirstState:
 	state.missing = status_text() if not can_start() else ""
 	state.go = _enter_text()
 	state.trials = _trials()
+	state.has_title = not title_scene.is_empty()
 	state.trials_open = _trials_open
 	return state
 
@@ -811,6 +772,6 @@ func on_bones_toggled() -> void:
 	_stage.on_bones_toggled()
 
 
-## Le scene che si aprono da qui, coi loro tasti.
+## I comandi di prova, coi loro tasti.
 func trials() -> Array[PackedStringArray]:
 	return _trials()

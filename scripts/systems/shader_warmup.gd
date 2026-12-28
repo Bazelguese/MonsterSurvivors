@@ -7,10 +7,13 @@ extends Node
 ## Finito l'elenco si toglie da solo.
 
 signal warmed(count: int)
+## A che punto è (0-1), per la schermata di caricamento.
+signal progressed(share: float)
 
 @export var config: ShaderWarmupConfig
 
 var _next: int = 0
+var _each: int = 0
 # I puntini accesi e i fotogrammi che restano a ognuno.
 var _dots: Array[Node] = []
 var _left: PackedInt32Array = PackedInt32Array()
@@ -23,10 +26,16 @@ func _ready() -> void:
 		set_process(false)
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_each = config.per_frame
 	_layer = CanvasLayer.new()
 	# Sotto le schermate: il puntino non si vede.
 	_layer.layer = -1
 	add_child(_layer)
+
+
+## Coperti dalla schermata di caricamento se ne possono fare di più insieme.
+func hurry(each: int) -> void:
+	_each = maxi(each, 1)
 
 
 func _process(_delta: float) -> void:
@@ -40,10 +49,11 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	var total: int = config.shaders.size() + config.materials.size()
-	for k: int in config.per_frame:
+	for k: int in _each:
 		if _next < total:
 			_warm(_material(_next), camera)
 			_next += 1
+	progressed.emit(float(_next) / maxi(total, 1))
 	if _next == total:
 		_show_letters_and_figures(camera)
 		_next += 1
@@ -97,6 +107,7 @@ func _show_letters_and_figures(camera: Camera3D) -> void:
 	for on_top: bool in [false, true]:
 		var letter: Label3D = Label3D.new()
 		letter.text = "1"
+		letter.font = Enamel.CONFIG.font
 		letter.no_depth_test = on_top
 		_place(letter, camera)
 	for cut: SpriteBase3D.AlphaCutMode in [SpriteBase3D.ALPHA_CUT_DISABLED, SpriteBase3D.ALPHA_CUT_DISCARD]:

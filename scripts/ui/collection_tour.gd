@@ -79,6 +79,7 @@ func _run() -> void:
 	horde._set_hitter(AttackInfo.SOURCE_SQUAD, null)
 	horde._apply_damage(_creature(), 1000.0, 0, false, 1.0, false)
 	await _beat(50)
+	await _until(func() -> bool: return pact._bodies.has(track.elite))
 	await _put(pact._bodies[track.elite] + Vector2(1.0, 1.0))
 	await _until(func() -> bool: return pact.prompt_id() >= 0)
 	await _beat(20)
@@ -121,27 +122,35 @@ func _run() -> void:
 	_check("fra le tre vicine ce n'è un'altra che manca", (_part("ZonesFirst") as ZonesFirst).tracks().any(func(one: ZonesFirst.Track) -> bool: return one.kind.monster not in [FERRET, made]))
 	if _slow:
 		return
-	# Il gioco chiuso e riaperto: si passa dalla partita di sempre.
+	# Il gioco chiuso e riaperto: si passa dal titolo.
 	CollectionSystem.forget()
 	SquadSelect._remembered = PackedInt32Array([5])
 	ZonesSquadSelect._in_trial = false
 	ZonesSquadSelect._aside = []
 	SquadSelect.ask_next()
 	SquadSelect._look = TamerLook.new()
-	get_tree().change_scene_to_file("res://scenes/moor.tscn")
-	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("moor.tscn") and _select()._open)
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await _until(func() -> bool: return _is_in("title.tscn"))
 	await _press(KEY_O, 5)
 	await _until(func() -> bool: return _now() and _select()._open)
 	_check("riaperto il gioco ci sono tutti e due, con la sciarpa", _says("2 di 8 sono con te") and not _says("nuovo") and SquadSelect._look.own_scarf == QUESTIONS.scarves[0].cloth)
-	await _press(KEY_V, 5)
-	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("moor.tscn") and _select()._open)
+	for k: int in 4:
+		if not LoadingScreen.is_traveling():
+			await _press(KEY_ESCAPE, 5)
+	await _until(func() -> bool: return _is_in("title.tscn"))
+	await _press(KEY_ENTER, 5)
+	await _until(func() -> bool: return _is_in("moor.tscn") and _select()._open)
 	_check("e tornando alla partita di sempre c'è chi si era lasciato lì", _select().current_monster() == 5, str(_select().current_monster()))
 
 
 # --- Attrezzi ------------------------------------------------------------------------------
 
+func _is_in(scene: String) -> bool:
+	return get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with(scene) and not LoadingScreen.is_traveling()
+
+
 func _now() -> bool:
-	return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == SOLO
+	return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == SOLO and not LoadingScreen.is_traveling()
 
 
 func _part(called: String) -> Node:

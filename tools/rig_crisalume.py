@@ -2,7 +2,6 @@
 Non ha zampe: dondola, si piega, salta sulla base, e quando cade si rovescia. Si sforna con python3 tools/rig_bake.py crisalume."""
 
 import rig_post
-import rig_worm
 from rig_core import Part, ellipse, step
 
 NAME = "falena_2"
@@ -34,7 +33,8 @@ EYE_NEAR = [(110, 113), (117, 103), (127, 103), (134, 110), (134, 127), (127, 13
 
 def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
-    flame = new("flame", ["flame1", "flame2"]).reach(outlined=False, grow=9.0)
+    # Sotto, la fiamma finisce stretta sullo stoppino: quando si abbassa o si piega non spunta di fianco alla candela.
+    flame = new("flame", ["flame1", "flame2"]).reach(ellipse(119, 50, 10, 5), outlined=False, grow=0.0)
     flame.take(src, FLAME)
     # Gli occhi si spostano dentro la crepa: sotto resta buio.
     eyes = []
@@ -47,11 +47,12 @@ def build_parts(src):
     body.fill(ellipse(121, 119, 16, 21), (8, 4, 3))
     body.take_rest(src, [(0, 44), (256, 44), (256, 256), (0, 256)], [flame] + eyes)
     parts = [flame, body] + eyes
-    for name, (cx, cy, rx, ry) in (("lid_far", (85, 116.5, 8, 16)), ("lid_near", (121.5, 119.5, 13.5, 17.5))):
+    for name, (cx, cy, rx, ry) in (("lid_far", (85.5, 117, 7.5, 18)), ("lid_near", (121.5, 119.5, 14.5, 19.5))):
         lid = new(name, [name])
         lid.fill(ellipse(cx, cy, rx, ry), (10, 5, 3))
         lid.fill(ellipse(cx, cy - 2, rx * 0.92, ry * 0.86), SILK)
-        lid.fill([(cx - rx * 0.5, cy + 4), (cx + rx * 0.6, cy + 1), (cx + rx * 0.6, cy + 5), (cx - rx * 0.5, cy + 8)], SILK_LIGHT)
+        left = cx - rx * (0.3 if name == "lid_far" else 0.7)      # quello lontano e' sul bordo: la riga non deve uscire dalla sagoma
+        lid.fill([(left, cy + 5), (cx + rx * 0.7, cy + 5), (cx + rx * 0.7, cy + 8), (left, cy + 8)], SILK_LIGHT)
         parts.append(lid)
     return parts
 
@@ -70,12 +71,5 @@ def weigh(part, w):
         w.chain(part.bones, 4.0)
 
 
-def crown(open_, forward, tall):
-    return rig_worm.fire()(0.8 * forward, 0.4 * open_, open_ / 45.0)
-
-
-POST = rig_post.Post(crown, bend=0.75, tall=0.9, half=42.0, high=1.1, topple=-78.0, eyes=0.3, stride=(30.0, 62.0))
-
-
 def clips():
-    return rig_worm.flicker(rig_post.clips(POST))
+    return rig_post.clips()

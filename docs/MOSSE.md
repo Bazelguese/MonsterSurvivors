@@ -718,10 +718,10 @@ Come si sceglie:
 | --- | --- | --- |
 | **Apripista** (9) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Stuzzica, Wing Buffet |
 | **Ancora** (9) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Latch On, Spallata, Thunderhead, Transfix |
-| **Spalla** (17) | se ne ha una dopo | Backlash, Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Pass the Torch, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Whetstone, Wing Frenzy |
-| **Perno** (9) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Live Wire, Maelstrom, Sinkhole |
-| **Valanga** (9) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stampede, Stormcatcher |
-| **Linfa** (9) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Lecca ferite, Taproot, Unfurl, Wither |
+| **Spalla** (20) | se ne ha una dopo | Backdraft, Backlash, Bloodlust, Can Opener, Fan the Flames, Flash Flood, Incoraggia, Nectar Theft, Overclock, Pass the Torch, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Whetstone, Wing Frenzy |
+| **Perno** (11) | se è in mezzo | Bear Trap, Buca, Crosswind, Dust Devil, Grapple, Hedgehog, Honeypot, Live Wire, Maelstrom, Scapegoat, Sinkhole |
+| **Valanga** (10) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Shrapnel, Stampede, Stormcatcher |
+| **Linfa** (11) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Jump Start, Lecca ferite, Mud Pack, Taproot, Unfurl, Wither |
 | **Miccia** (5) | se non è la prima | Contagion, Flurry, Forked Lightning, Whiplash, Wildfire |
 | **Chiusura** (10) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Hit and Run, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
 | **Detonatore** (6) | se è l'ultima | Blow a Fuse, Feather Dart, Grave Burst, Powder Keg, Skybolt, Upheaval |
@@ -742,7 +742,7 @@ La stessa cosa mossa per mossa, un catalogo alla volta:
 | Metallo | Bayonet Charge: Gancio · Caltrops: Ancora · Can Opener: Spalla · Coup de Grâce: Raccolto · Hedgehog: Perno · Ironclad: Linfa · Railshot: Valanga · Tripwire: Chiusura |
 | Corruzione | Blight: Valanga · Bloodlust: Spalla · Contagion: Miccia · Grave Burst: Detonatore · Miasma: Apripista · Shadow Brood: Chiusura · Wither: Linfa |
 | Corpo | Backlash: Spalla · Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feast: Raccolto · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
-| Due scheletri | Bloodletting: Raccolto · Flotsam: Gancio · Hit and Run: Chiusura · Live Wire: Perno · Pass the Torch: Spalla · Stampede: Valanga · Taproot: Linfa · Whetstone: Spalla |
+| Due scheletri | Backdraft: Spalla · Bloodletting: Raccolto · Crosswind: Perno · Flash Flood: Spalla · Flotsam: Gancio · Hit and Run: Chiusura · Jump Start: Linfa · Live Wire: Perno · Mud Pack: Linfa · Nectar Theft: Spalla · Pass the Torch: Spalla · Scapegoat: Perno · Shrapnel: Valanga · Stampede: Valanga · Taproot: Linfa · Whetstone: Spalla |
 | Comuni (N6) | Assalto: Domino · Buca: Perno · Incoraggia: Spalla · Lecca ferite: Linfa · Riparo: Spalla · Spallata: Ancora · Stuzzica: Apripista |
 | Firme | Bear Trap: Perno · Blow a Fuse: Detonatore · Clamp Down: Raccolto · Fault Line: Domino · Flèche: Gancio · Frond Fan: Apripista · Heartpiercer: Chiusura · Maelstrom: Perno · Ravage: Valanga · Riposte: Spalla · Stormcatcher: Valanga · Third Eye: Spalla · Transfix: Ancora · Undermine: Gancio · Unfurl: Linfa · Wing Frenzy: Spalla |
 

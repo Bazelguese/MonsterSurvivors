@@ -82,11 +82,12 @@ TRAINS = {
         "Coup de Grâce", "Grave Burst", "Wither", "Flèche", "Unfurl", "Heartpiercer", "Clamp Down", "Ravage",
         "Tide Cannon", "Lion’s Tooth", "Pile Driver", "Ballast Drop", "Talon Drop", "Shedding Bolt",
         "Hothead", "Rekindle", "Crunch Time", "Deep Dive", "Bolt from the Blue", "Bone to Pick",
-        "Cutting Edge",
+        "Cutting Edge", "Nectar Theft", "Shrapnel",
     ],
     "AFFINITY": [
         "Rend", "Stuzzica", "Hot Breath", "Fan the Flames", "Sea Spray", "Ripple", "Tremor", "Spore Burst",
         "Sirocco", "Ball Lightning", "Can Opener", "Miasma", "Contagion", "Third Eye", "Doomlight",
+        "Backdraft", "Flash Flood", "Mud Pack", "Crosswind", "Jump Start", "Scapegoat",
         "Drifting Garden", "Clay Cast", "Lights Out", "All Wrapped Up",
     ],
     "ATTACK_SPEED": [

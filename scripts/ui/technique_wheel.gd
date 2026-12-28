@@ -2,20 +2,16 @@ class_name TechniqueWheel
 extends CanvasLayer
 ## Il menu del Focus. Era una ruota a due livelli; dal 2026-12-03 (chiesto da
 ## Davide: la ruota era troppo ingombrante) è una lista accanto al mostro
-## inquadrato, con in alto le schede dei mostri, sotto una riga per ogni
-## tecnica del mostro scelto e in fondo i dati della tecnica evidenziata (con
-## i potenziamenti presi, che nella riga sono pallini del colore del tipo:
-## passo M9). Dal 2026-12-19 in veste Elettrico (ElectricUi, passo E3): il nome
-## del mostro grande, le tecniche come stelle in orbita attorno a lui e come
-## riquadri inclinati del colore dell'elemento, la descrizione su un foglietto
-## bianco. In alto a destra la coda ("COSTELLAZIONE"): quello che partirà alla
-## chiusura del Focus. Il nome del file e della classe resta "ruota", così le
-## scene restano collegate. Gira a tempo reale.
+## inquadrato. Dal 2026-12-28 in veste smalto (passo S3): qui ci sono stato,
+## tasti e quello che c'è da dire; lo disegnano la lista delle lame (FocusMoves),
+## la coda in alto a destra (FocusQueue) e la squadra in basso coi comandi
+## (FocusSquad). Il nome del file e della classe resta "ruota", così le scene
+## restano collegate. Gira a tempo reale.
 ##
 ## Comandi (deciso da Davide il 2026-12-03):
 ## - il Focus si apre già sulle tecniche del primo mostro senza tecnica in coda;
 ## - A e D (wheel_previous, wheel_next), i tasti 1-3 (pick_1-3) o il clic su
-##   una scheda cambiano mostro;
+##   un muso cambiano mostro;
 ## - W e S (move_up, move_down) o la rotella scorrono le tecniche; il mouse
 ##   sopra una riga la evidenzia;
 ## - Q, E, R, F (focus_technique_1-4) scelgono subito la prima, seconda, terza
@@ -58,6 +54,8 @@ signal entrant_wanted(slot: int)
 signal aim_refused
 ## Angelo custode: chi deve proteggere la medusa (-1 = il domatore).
 signal guard_requested(who: int)
+## La mossa sotto il cursore, o quella che si sta mirando (null = nessuna), e dov'è chi la lancia.
+signal technique_watched(technique: TechniqueData, at: Vector2)
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
 ## La classe: chi rientra e di quanto, e quanto vale ogni posto della coda.
@@ -65,89 +63,16 @@ var _returning: PackedInt32Array = PackedInt32Array()
 var _return_bonus: float = 0.0
 var _class_factors: PackedFloat32Array = PackedFloat32Array()
 
-const BOOST_SIZE: int = 15
-
-## Le scritte di un posto della coda: nome, chi la lancia, carattere acceso o
-## spento, quanti nemici prende, catena spezzata.
-enum Mark { NAME, WHO, ON, OFF, REACH, BREAKS }
-
-# Misure, in pixel dello schermo di riferimento (1920x1080). Veste Elettrico
-# (passo E3, 2026-12-19): niente pannello scuro, riquadri inclinati colorati.
-const PANEL_WIDTH: float = 470.0
-const PAD: float = 12.0
-const TAB_HEIGHT: float = 52.0
-## Lo spazio del nome grande del mostro, e la sua grandezza.
-const NAME_HEIGHT: float = 72.0
-const NAME_SIZE: int = 64
-const ROW_HEIGHT: float = 62.0
-const ROW_NAME_SIZE: int = 36
-## Quanto spazio al massimo prende lo stato in fondo alla riga (pixel).
-const STATUS_WIDTH: float = 150.0
-const FOOTER_HEIGHT: float = 86.0
-## Coi colpi legati il foglietto in fondo è più alto: carattere e gemma interi
-## (grandezza), poi la descrizione (grandezza e righe).
-const FOOTER_NOTE_SIZE: int = 16
-const FOOTER_TEXT_SIZE: int = 17
-const FOOTER_TEXT_LINES: int = 2
-## Il foglietto è tagliato di sbieco, e più è alto più lo sbieco è largo: il
-## margine del testo a sinistra e a destra, di sempre e coi colpi legati.
-const FOOTER_INSET: Vector2 = Vector2(22.0, 26.0)
-const LINKS_FOOTER_INSET: Vector2 = Vector2(40.0, 28.0)
-## Una riga che non si può scegliere: grigia.
-const UNAVAILABLE: Color = Color(0.55, 0.55, 0.58)
-## La coda, in alto a destra: distanza dal bordo destro e dall'alto, spazio del
-## titolo, misure di un posto e passo fra due posti.
-const QUEUE_RIGHT: float = 70.0
-const QUEUE_TOP: float = 140.0
-const QUEUE_TITLE: float = 12.0
-const QUEUE_WIDTH: float = 400.0
-const QUEUE_HEIGHT: float = 42.0
-const QUEUE_STEP: float = 52.0
-## Colpi legati: i posti sono un po' più alti, con una seconda riga per i
-## caratteri e quanti nemici si prendono; grandezza delle scritte piccole e
-## raggio del pallino acceso o spento.
-const LINK_QUEUE_HEIGHT: float = 47.0
-const LINK_TEXT_SIZE: int = 14
-const LINK_NAME_SIZE: int = 29
-const LINK_DOT: float = 4.0
-const LINK_DOT_ROOM: float = 14.0
-const BREAKS: Color = Color(0.82, 0.05, 0.1)
-## Le tecniche come stelle in orbita attorno al mostro: raggio, schiacciamento,
-## distanza fra due stelle (radianti) e quanto sta sopra i piedi il centro.
-const ORBIT_RADIUS: float = 160.0
-const ORBIT_SQUASH: float = 0.55
-const ORBIT_SPREAD: float = 0.62
-const ORBIT_LIFT: float = 70.0
-## Il pannello sta fermo a destra del punto in cui la camera del Focus mette
-## il mostro inquadrato (a un terzo dello schermo, vedi camera.tres): così non
-## si sposta sotto il mouse mentre lo si usa. Posizione di quel punto (quota
-## dello schermo) e distanza del pannello dai piedi del mostro (pixel).
-const SUBJECT_SCREEN: Vector2 = Vector2(0.3, 0.5)
-const ANCHOR_OFFSET: Vector2 = Vector2(190.0, -250.0)
-## Margini dai bordi dello schermo; in basso lascia libere le bande.
-const SCREEN_MARGIN: float = 20.0
-const TOP_MARGIN: float = 130.0
-const BOTTOM_MARGIN: float = 120.0
-## I nomi troppo lunghi rimpiccioliscono fino a questa grandezza.
-const MIN_FONT_SIZE: int = 16
+## Di quanto deve spostarsi chi lancia perché le reazioni si ricontino da lì.
+const WATCH_STEP: float = 0.3
 ## Le lettere dei tasti delle tecniche, nell'ordine delle righe.
 const TECHNIQUE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 const SWAP_KEY: String = "G"
 const GUARD_KEY: String = "B"
-## La dissolvenza del pannello all'apertura e al cambio di mostro: da quanto
-## si vede (0-1) e in quanti secondi veri arriva pieno.
-const PANEL_FADE_FROM: float = 0.25
-const PANEL_FADE_SECONDS: float = 0.35
-## I pallini dei potenziamenti in fondo a destra di una riga: raggio, distanza
-## fra due pallini e fra due tipi (pixel).
-const UPGRADE_DOT_RADIUS: float = 4.5
-const UPGRADE_DOT_STEP: float = 11.0
-const UPGRADE_GROUP_GAP: float = 8.0
-
+## In quanti secondi veri arriva la lista, all'apertura e al cambio di mostro.
+const PANEL_FADE_SECONDS: float = 0.3
 ## Da qui si legge quanto Focus costa una tecnica.
 @export var time_config: TimeConfig
-## Le colline (vuoto = tutto piatto).
-@export var terrain: TerrainData
 ## Per sapere quante tecniche stanno in coda (queue_size).
 @export var squad_config: SquadConfig
 ## I tipi di potenziamento delle mosse (nomi e colori dei pallini). Vuoto:
@@ -160,7 +85,6 @@ const UPGRADE_GROUP_GAP: float = 8.0
 @export var links_config: LinksConfig
 
 @onready var _canvas: Control = %Canvas
-@onready var _hint: Label = %Hint
 
 var _state: State = State.HIDDEN
 var _techniques: Array[TechniqueData] = []
@@ -208,29 +132,34 @@ var _hover_tab: int = -1
 var _chosen: int = -1  # slot della tecnica in mira
 ## La fiamma di Pass the Torch (chi l'ha passata, -1 = nessuna) e chi è affilato.
 var _flame_giver: int = -1
+var _nectar_giver: int = -1
+var _nectar: float = 0.0
 var _sharp: PackedInt32Array = PackedInt32Array()
 var _paused: bool = false  # si sta scegliendo una carta o un'evoluzione
 # Il pannello appare in dissolvenza quando si apre o si cambia mostro: mentre
 # la camera scivola sul mostro nuovo, il mostro si vede attraverso.
 var _panel_alpha: float = 1.0
-# L'orbita delle stelle gira per portare davanti la riga evidenziata.
-var _turn: float = 0.0
-# Dove sono i mostri nel mondo (per mettere le stelle attorno a quello aperto).
+var _list: FocusMoves = FocusMoves.new()
+var _line: FocusQueue = FocusQueue.new()
+var _faces: FocusSquad = FocusSquad.new()
+# Dove sono i mostri: le reazioni si contano da dove sta chi lancia.
 var _monster_positions: PackedVector2Array = PackedVector2Array()
+var _watched: TechniqueData
+var _watched_at: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
-	_canvas.draw.connect(_draw_menu)
-	ElectricUi.dress_label(_hint, 24, ElectricUi.style().white)
+	for piece: HudPiece in [_list, _line, _faces]:
+		_canvas.add_child(piece)
 	_refresh()
 
 
 func _process(delta: float) -> void:
+	_tell_watched()
 	if _state != State.HIDDEN:
 		_panel_alpha = minf(_panel_alpha + delta / PANEL_FADE_SECONDS, 1.0)
-		_canvas.modulate.a = PANEL_FADE_FROM + (1.0 - PANEL_FADE_FROM) * _panel_alpha
-		_turn = lerpf(_turn, -float(_cursor) * ORBIT_SPREAD, 1.0 - exp(-10.0 * delta))
-		_canvas.queue_redraw()  # le ricariche e lo stato cambiano col tempo
+		_list.set_open(_panel_alpha)
+		_tell()  # le ricariche e lo stato cambiano col tempo
 
 
 func _input(event: InputEvent) -> void:
@@ -242,11 +171,9 @@ func _input(event: InputEvent) -> void:
 		if row != -1 and row != _cursor:
 			_cursor = row
 			cursor_moved.emit()
-			_canvas.queue_redraw()
 		var tab: int = _tab_at(local)
 		if tab != _hover_tab:
 			_hover_tab = tab
-			_canvas.queue_redraw()
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _is_list():
 		var button: MouseButton = (event as InputEventMouseButton).button_index
 		if button == MOUSE_BUTTON_WHEEL_UP or button == MOUSE_BUTTON_WHEEL_DOWN:
@@ -311,7 +238,7 @@ func _on_click(event: InputEvent) -> void:
 	if row != -1:
 		_choose_row(row)
 		get_viewport().set_input_as_handled()
-	elif _panel_rect().has_point(local):
+	elif _list.whole_rect().has_point(local):
 		get_viewport().set_input_as_handled()
 
 
@@ -361,8 +288,6 @@ func on_level_up_changed(active: bool) -> void:
 func on_focus_amount_changed(amount: float, _maximum: float) -> void:
 	_focus = amount
 	_watch_aim()
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
@@ -386,8 +311,6 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 ## pallini dei potenziamenti nelle righe.
 func on_technique_upgrades_changed(upgrades: Array) -> void:
 	_upgrades = upgrades.duplicate(true)
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale technique_gems_changed della squadra: cambiano i
@@ -442,12 +365,26 @@ func tab_note(m: int) -> String:
 		notes.append("AFFILATO")
 	if _flame_giver >= 0 and m != _flame_giver and not _knocked_out.has(m):
 		notes.append("HA LA FIAMMA")
+	if _nectar > 0.0 and m != _nectar_giver and not _knocked_out.has(m):
+		notes.append("NETTARE +%d%%" % roundi(_nectar * 100.0))
 	return "  ·  ".join(notes)
 
 
 ## Da collegare al segnale flame_changed della squadra: chi ha passato la fiamma.
 func on_flame_changed(giver: int, _uses: int) -> void:
 	_flame_giver = giver
+	_refresh()
+
+
+## Da collegare al segnale monster_positions_changed della squadra.
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_monster_positions = positions
+
+
+## Da collegare al segnale nectar_changed della squadra (Nectar Theft).
+func on_nectar_changed(giver: int, bonus: float) -> void:
+	_nectar_giver = giver
+	_nectar = bonus
 	_refresh()
 
 
@@ -486,8 +423,6 @@ func _slot_at(place: int) -> int:
 ## tecniche in coda è quello pagato davvero.
 func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
 	_paid = paid
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale monster_names_changed della squadra: nella lista
@@ -497,14 +432,8 @@ func on_monster_names_changed(names: PackedStringArray) -> void:
 	_refresh()
 
 
-## Da collegare al segnale monster_positions_changed della squadra: le stelle
-## delle tecniche girano attorno al mostro aperto.
-func on_monster_positions_changed(positions: PackedVector2Array) -> void:
-	_monster_positions = positions
-
-
 ## Da collegare al segnale monster_stages_changed della squadra: il ritratto
-## nella striscia della coda è quello dello stadio.
+## nella coda e nella squadra è quello dello stadio.
 func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_stages = stages
 
@@ -514,8 +443,6 @@ func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	while _battery.size() <= monster:
 		_battery.append(Vector2i.ZERO)
 	_battery[monster] = Vector2i(charge, capacity)
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale ardor_changed della squadra (furetto).
@@ -523,8 +450,6 @@ func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
 	while _ardor.size() <= monster:
 		_ardor.append(Vector2.ZERO)
 	_ardor[monster] = Vector2(ardor, maximum)
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale heartbeat_changed della squadra (colibrì).
@@ -532,8 +457,6 @@ func on_heartbeat_changed(monster: int, beat: float, maximum: float) -> void:
 	while _heartbeat.size() <= monster:
 		_heartbeat.append(Vector2.ZERO)
 	_heartbeat[monster] = Vector2(beat, maximum)
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale burrow_charge_changed della squadra (talpa).
@@ -541,8 +464,6 @@ func on_burrow_charge_changed(monster: int, charge: float, maximum: float) -> vo
 	while _burrow.size() <= monster:
 		_burrow.append(Vector2.ZERO)
 	_burrow[monster] = Vector2(charge, maximum)
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale hunger_changed della squadra (tasso).
@@ -550,8 +471,6 @@ func on_hunger_changed(monster: int, hunger: float, maximum: float) -> void:
 	while _hunger.size() <= monster:
 		_hunger.append(Vector2.ZERO)
 	_hunger[monster] = Vector2(hunger, maximum)
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 ## La riga sotto il nome nella scheda del mostro m: la batteria (lemure),
@@ -621,8 +540,6 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 
 func on_technique_cooldowns_changed(remaining: PackedFloat32Array) -> void:
 	_cooldowns = remaining
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 # --- Stato ------------------------------------------------------------------
@@ -823,7 +740,6 @@ func _choose_row(k: int) -> void:
 	var slot: int = _monster_techniques[_current][k]
 	_cursor = k
 	if not _is_available(slot):
-		_canvas.queue_redraw()
 		return
 	_chosen = slot
 	_state = State.CHOSEN
@@ -837,7 +753,6 @@ func _move_cursor(step: int) -> void:
 		return
 	_cursor = posmod(_cursor + step, count)
 	cursor_moved.emit()
-	_canvas.queue_redraw()
 
 
 # Colpi legati: mentre si mira il prezzo può salire e i posti in coda possono
@@ -933,24 +848,25 @@ func _refresh() -> void:
 	if not is_node_ready():
 		return
 	_canvas.visible = _state != State.HIDDEN and not _paused
-	_hint.visible = _state != State.HIDDEN and not _paused
-	var leave: String = "Spazio: esci dal Focus" if _queue.is_empty() else "Spazio: esci e lancia"
-	match _state:
-		State.TECHNIQUES:
-			var keys: String = " ".join(TECHNIQUE_KEYS.slice(0, maxi(_row_count(), 1)))
-			var unqueue: String = "     Clic destro: togli l'ultima" if not _queue.is_empty() else ""
-			_hint.text = "%s o W / S + Invio: tecnica     A / D, 1-%d: mostro%s     %s" % [keys, maxi(_team().size(), 1), unqueue, leave]
-			if _swap_rows() > 0:
-				_hint.text = "%s: cambia     " % SWAP_KEY + _hint.text
-			if _guard_rows() > 0:
-				_hint.text = "%s: chi protegge     " % GUARD_KEY + _hint.text
-		State.SWAP:
-			_hint.text = "%s o W / S + Invio: chi entra     %s o clic destro: torna alle tecniche     %s" % [" ".join(TECHNIQUE_KEYS.slice(0, _reserve.size())), SWAP_KEY, leave]
-		State.CHOSEN:
-			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %s     Clic destro: torna alla lista" % [
-				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), _price_text(_chosen)]
-	_canvas.queue_redraw()
+	_tell()
 	_emit_spotlight()
+
+
+# Dice quale mossa si guarda, quando cambia o quando chi la lancia si è spostato.
+func _tell_watched() -> void:
+	var technique: TechniqueData = null
+	var owner_slot: int = _current
+	if _state == State.CHOSEN and _chosen >= 0 and _chosen < _techniques.size():
+		technique = _techniques[_chosen]
+		owner_slot = _owner_slots[_chosen]
+	elif _state == State.TECHNIQUES and not _paused and _cursor >= 0 and _cursor < _row_count():
+		technique = _techniques[_monster_techniques[_current][_cursor]]
+	var at: Vector2 = _monster_positions[owner_slot] if owner_slot >= 0 and owner_slot < _monster_positions.size() else Vector2.ZERO
+	if technique == _watched and (technique == null or at.distance_squared_to(_watched_at) < WATCH_STEP * WATCH_STEP):
+		return
+	_watched = technique
+	_watched_at = at
+	technique_watched.emit(technique, at)
 
 
 func _emit_spotlight() -> void:
@@ -1118,10 +1034,20 @@ func _name_of_monster(monster: int) -> String:
 	return ""
 
 
-func _color_of_monster(monster: int) -> Color:
-	if monster >= 0 and monster < _monsters.size() and _monsters[monster] != null and _monsters[monster].primary_type != null:
-		return _monsters[monster].primary_type.color
-	return ElectricUi.style().white
+func _tones_of_monster(monster: int) -> EnamelTones:
+	var data: MonsterData = _monsters[monster] if monster >= 0 and monster < _monsters.size() else null
+	return Enamel.element(data.primary_type if data != null else null)
+
+
+# Il disegno di un mostro al suo stadio.
+func _picture_of(monster: int) -> Texture2D:
+	var data: MonsterData = _monsters[monster] if monster < _monsters.size() else null
+	return data.sprite_at(_stages[monster] if monster < _stages.size() else 0) if data != null else null
+
+
+func _face_of(monster: int) -> Rect2:
+	var picture: Texture2D = _picture_of(monster)
+	return _monsters[monster].face_of(picture) if picture != null else Rect2()
 
 
 ## Cosa mostra il menu adesso (serve alle scene di prova): "level" (hidden,
@@ -1166,574 +1092,218 @@ func shown() -> Dictionary:
 ## Il centro della riga k sullo schermo (serve alle scene di prova per
 ## cliccarci sopra). Il nome viene dalla ruota di prima: le righe erano spicchi.
 func sector_center(k: int) -> Vector2:
-	return _canvas.get_global_transform_with_canvas() * _row_rect(k).get_center()
+	return _canvas.get_global_transform_with_canvas() * _list.row_rect(k).get_center()
 
 
-## Il centro della scheda del posto m sullo schermo (per le scene di prova).
+## Il centro del muso del posto m sullo schermo (per le scene di prova).
 func tab_center(m: int) -> Vector2:
-	return _canvas.get_global_transform_with_canvas() * _tab_rect(m).get_center()
+	return _canvas.get_global_transform_with_canvas() * _faces.face_rect(m).get_center()
 
 
-# --- Geometria ----------------------------------------------------------------
-
-# L'angolo in alto a sinistra della lista: a destra del punto in cui la
-# camera del Focus mette il mostro, dentro lo schermo.
-func _origin() -> Vector2:
-	var view: Vector2 = _canvas.size
-	var top_left: Vector2 = view * SUBJECT_SCREEN + ANCHOR_OFFSET
-	top_left.x = clampf(top_left.x, SCREEN_MARGIN, view.x - PANEL_WIDTH - SCREEN_MARGIN - 40.0)
-	top_left.y = clampf(top_left.y, TOP_MARGIN, maxf(view.y - _total_height() - BOTTOM_MARGIN, TOP_MARGIN))
-	return top_left
+## I tre pezzi che disegnano il menu. Per le prove.
+func moves_piece() -> FocusMoves:
+	return _list
 
 
-func _rows_height() -> float:
-	return ROW_HEIGHT * maxi(maxi(_row_count() + _swap_rows() + _guard_rows(), _reserve.size()), 1)
+func queue_piece() -> FocusQueue:
+	return _line
 
 
-func _panel_rect() -> Rect2:
-	return Rect2(_origin() - Vector2(20.0, 0.0), Vector2(PANEL_WIDTH + 70.0, _total_height()))
-
-
-func _total_height() -> float:
-	return TAB_HEIGHT + PAD + NAME_HEIGHT + _rows_height() + PAD + _footer_height()
-
-
-func _tab_rect(m: int) -> Rect2:
-	var count: int = maxi(_team().size(), 1)
-	var width: float = (PANEL_WIDTH - PAD * (count - 1)) / count
-	return Rect2(_origin() + Vector2(m * (width + PAD), 0.0), Vector2(width, TAB_HEIGHT))
-
-
-func _name_top() -> float:
-	return _origin().y + TAB_HEIGHT + PAD
-
-
-func _row_rect(k: int) -> Rect2:
-	var top: float = _name_top() + NAME_HEIGHT + k * ROW_HEIGHT
-	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH, ROW_HEIGHT - 12.0))
-
-
-func _footer_rect() -> Rect2:
-	var top: float = _name_top() + NAME_HEIGHT + _rows_height() + PAD
-	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH + 30.0, _footer_height()))
-
-
-# L'altezza del foglietto: quella di sempre, o quanto serve alla mossa più
-# "lunga" del mostro aperto (così non cambia scorrendo le sue mosse).
-func _footer_height() -> float:
-	var height: float = FOOTER_HEIGHT
-	if links_config == null or _state == State.SWAP or _current >= _monster_techniques.size():
-		return height
-	for slot: int in _monster_techniques[_current]:
-		var note: float = _footer_note_height(slot)
-		if note > 0.0:
-			height = maxf(height, 40.0 + note + 4.0 + ElectricUi.small_font().get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES + 8.0)
-	return ceilf(height)
-
-
-func _footer_inset() -> Vector2:
-	return LINKS_FOOTER_INSET if _footer_height() > FOOTER_HEIGHT else FOOTER_INSET
-
-
-# Quanto sono alti carattere e gemma di una tecnica sul foglietto (0 = niente).
-func _footer_note_height(slot: int) -> float:
-	var line: String = MoveChoice.character_line(_techniques[slot], links_config, _gem_of(slot))
-	if line == "":
-		return 0.0
-	return ElectricUi.small_font().get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, PANEL_WIDTH + 30.0 - LINKS_FOOTER_INSET.x - LINKS_FOOTER_INSET.y, FOOTER_NOTE_SIZE).y
-
-
-## Le frasi del foglietto della tecnica evidenziata, come si disegnano: [testo,
-## carattere, grandezza, riquadro]: coi colpi legati carattere e gemma, poi la
-## descrizione. Per il disegno e le prove.
-func footer_texts() -> Array[Array]:
-	var pieces: Array[Array] = []
-	if _state == State.SWAP or _current >= _monster_techniques.size() or _cursor >= _row_count():
-		return pieces
-	var slot: int = _monster_techniques[_current][_cursor]
-	var technique: TechniqueData = _techniques[slot]
-	var rect: Rect2 = _footer_rect()
-	var small: Font = ElectricUi.small_font()
-	var top: float = rect.position.y + 52.0 - small.get_ascent(FOOTER_TEXT_SIZE)
-	var note: float = _footer_note_height(slot)
-	var inset: Vector2 = _footer_inset()
-	var width: float = rect.size.x - inset.x - inset.y
-	if note > 0.0:
-		pieces.append([MoveChoice.character_line(technique, links_config, _gem_of(slot)), small, FOOTER_NOTE_SIZE, Rect2(rect.position.x + inset.x, top, width, note)])
-		top += note + 4.0
-	var bottom: float = minf(top + small.get_height(FOOTER_TEXT_SIZE) * FOOTER_TEXT_LINES, rect.end.y)
-	pieces.append([TechniqueInfo.describe(technique, null, _gem_of(slot)), small, FOOTER_TEXT_SIZE, Rect2(rect.position.x + inset.x, top, width, bottom - top)])
-	return pieces
-
-
-# La coda, in alto a destra (in alto a sinistra c'è l'overlay di debug): un
-# riquadro per posto, nell'ordine in cui partiranno.
-func _queue_rect(place: int) -> Rect2:
-	var view: Vector2 = _canvas.size
-	return Rect2(Vector2(view.x - QUEUE_WIDTH - QUEUE_RIGHT, QUEUE_TOP + QUEUE_TITLE + place * QUEUE_STEP), Vector2(QUEUE_WIDTH, QUEUE_HEIGHT if links_config == null else LINK_QUEUE_HEIGHT))
+func squad_piece() -> FocusSquad:
+	return _faces
 
 
 func _row_at(point: Vector2) -> int:
-	if not _is_list():
-		return -1
-	for k: int in _line_count():
-		if _row_rect(k).grow_individual(20.0, 6.0, 20.0, 6.0).has_point(point):
-			return k
-	return -1
+	return _list.row_at(point) if _is_list() else -1
 
 
 func _tab_at(point: Vector2) -> int:
-	if not _is_list():
-		return -1
-	for m: int in _team().size():
-		if _tab_rect(m).has_point(point):
-			return m
-	return -1
+	return _faces.face_at(point) if _is_list() else -1
 
 
-# Dove sta il mostro aperto sullo schermo, un po' sopra i piedi (centro delle
-# stelle in orbita); se la squadra non l'ha ancora detto, il punto in cui la
-# camera del Focus mette il mostro.
-func _subject_screen() -> Vector2:
-	var fallback: Vector2 = _canvas.size * SUBJECT_SCREEN + Vector2(0.0, -ORBIT_LIFT)
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or _current >= _monster_positions.size():
-		return fallback
-	var at: Vector2 = _monster_positions[_current]
-	return camera.unproject_position(TerrainData.ground(terrain, at)) + Vector2(0.0, -ORBIT_LIFT)
+# --- Quello che c'è da disegnare (veste smalto, passo S3) -------------------------
 
-
-# --- Disegno (veste Elettrico, passo E3, 2026-12-19) ------------------------------
-
-func _draw_menu() -> void:
-	if _state == State.HIDDEN or _monsters.is_empty():
+# Ogni pezzo si riscolpisce da sé, e solo se è cambiato qualcosa che si vede.
+func _tell() -> void:
+	if _state == State.HIDDEN or _monsters.is_empty() or not is_node_ready():
 		return
+	_list.visible = _is_list()
 	if _is_list():
-		var grow: float = _ease(_panel_alpha)
-		_draw_orbit(grow)
-		for place: int in _team().size():
-			_draw_tab(place)
-		_draw_name(grow)
-		if _state == State.SWAP:
-			for k: int in _reserve.size():
-				_draw_reserve_row(k)
-		else:
-			for k: int in _row_count():
-				_draw_row(k, grow)
-			if _swap_rows() > 0:
-				_draw_swap_row()
-			if _guard_rows() > 0:
-				_draw_line(_row_count() + _swap_rows(), ElectricUi.style().white, GUARD_KEY, "Protegge", _guard_status())
-		_draw_footer(grow)
-	_draw_queue()
+		var rows: Array[FocusMoves.Row] = _reserve_rows() if _state == State.SWAP else _move_rows()
+		_list.show_list(_name_of_monster(_current), rows, _cursor, footer_lines())
+	_line.show_places(_queue_shown())
+	_faces.show_squad(_squad_shown())
+	_faces.show_keys(_keys_shown())
 
 
-static func _ease(x: float) -> float:
-	var c: float = clampf(x, 0.0, 1.0)
-	return 1.0 - pow(1.0 - c, 3.0)
-
-
-# Le tecniche come stelle in orbita attorno al mostro; dalla stella un raggio
-# va al suo riquadro. L'orbita gira per portare davanti la riga evidenziata.
-func _draw_orbit(grow: float) -> void:
-	var center: Vector2 = _subject_screen()
-	var accent: Color = ElectricUi.vivid(_color_of_monster(_current))
-	ElectricUi.trace(_canvas, _ellipse(center, ORBIT_RADIUS * grow), accent, 1.2, 0.35 * grow)
-	for k: int in (0 if _state == State.SWAP else _row_count()):
+func _move_rows() -> Array[FocusMoves.Row]:
+	var rows: Array[FocusMoves.Row] = []
+	for k: int in _row_count():
 		var slot: int = _monster_techniques[_current][k]
-		var tint: Color = ElectricUi.vivid(_techniques[slot].type.color)
-		var selected: bool = k == _cursor
-		var star: Vector2 = _orbit_point(center, (k * ORBIT_SPREAD + _turn) * grow, grow)
-		var rect: Rect2 = _row_rect(k)
-		var target: Vector2 = Vector2(rect.position.x - 22.0, rect.get_center().y)
-		var path: PackedVector2Array = PackedVector2Array([star, Vector2(lerpf(star.x, target.x, 0.5), target.y), target])
-		var share: float = _ease(clampf(_panel_alpha * 1.6 - k * 0.15, 0.0, 1.0) / 0.45)
-		ElectricUi.trace(_canvas, ElectricUi.partial(path, share), tint if selected else ElectricUi.style().white, 3.0 if selected else 1.5, 0.9 if selected else 0.4)
-		var alpha: float = grow * (1.0 if _is_available(slot) else 0.45)
-		ElectricUi.star(_canvas, star, 6.0 if selected else 4.5, tint, alpha, selected)
-		if _queue.has(slot):
-			_canvas.draw_arc(star, 16.0, 0.0, TAU, 24, Color(ElectricUi.style().white, alpha), 1.5, true)
+		var move: TechniqueData = _techniques[slot]
+		var row: FocusMoves.Row = _new_row(TECHNIQUE_KEYS[k] if k < TECHNIQUE_KEYS.size() else "", move.display_name, Enamel.element(move.type))
+		row.is_ready = _is_available(slot)
+		row.cost = int(_cost_of(slot))
+		row.is_alarm = row.is_ready and _focus < _cost_of(slot)
+		# Una mossa pronta si vede dal colore: a destra il suo carattere.
+		row.note = _technique_status(slot)
+		if row.is_ready and not row.is_alarm:
+			row.note = move.character.display_name if links_config != null and move.character != null else ""
+		row.has_gem = _gem_of(slot) != null
+		var taken: Dictionary = _upgrades_of(slot)
+		for id: Variant in taken:
+			var tint: Color = move_upgrades.color_of(id, move, Color.WHITE) if move_upgrades != null else Color.WHITE
+			for n: int in int(taken[id]):
+				row.dots.append([tint, move_upgrades != null and move_upgrades.is_alteration(id, move)])
+		rows.append(row)
+	if _swap_rows() > 0:
+		var swap: FocusMoves.Row = _new_row(SWAP_KEY, "Cambia", Enamel.CONFIG.gold)
+		swap.is_ready = _can_swap()
+		swap.cost = int(_swap_cost())
+		swap.note = "" if swap.is_ready else _swap_status()
+		rows.append(swap)
+	if _guard_rows() > 0:
+		var guard: FocusMoves.Row = _new_row(GUARD_KEY, "Protegge", Enamel.CONFIG.gold)
+		guard.note = _guard_status()
+		rows.append(guard)
+	return rows
 
 
-func _orbit_point(center: Vector2, angle: float, grow: float) -> Vector2:
-	return center + Vector2(cos(angle), sin(angle) * ORBIT_SQUASH) * ORBIT_RADIUS * grow
+func _reserve_rows() -> Array[FocusMoves.Row]:
+	var rows: Array[FocusMoves.Row] = []
+	for k: int in _reserve.size():
+		var row: FocusMoves.Row = _new_row(TECHNIQUE_KEYS[k] if k < TECHNIQUE_KEYS.size() else "", _name_of_monster(_reserve[k]), _tones_of_monster(_reserve[k]))
+		row.note = _reserve_line(_reserve[k])
+		rows.append(row)
+	return rows
 
 
-func _ellipse(center: Vector2, radius: float) -> PackedVector2Array:
-	var points: PackedVector2Array = PackedVector2Array()
-	for k: int in 65:
-		var angle: float = TAU * k / 64.0
-		points.append(center + Vector2(cos(angle), sin(angle) * ORBIT_SQUASH) * radius)
-	return points
-
-
-# La scheda di un mostro: un riquadro inclinato del suo colore, con numero,
-# nome e la riga sotto (batteria, ardore... o lo stato); quella aperta è accesa.
-func _draw_tab(tab: int) -> void:
-	var rect: Rect2 = _tab_rect(tab)
-	var m: int = _team()[tab]
-	var tint: Color = ElectricUi.vivid(_color_of_monster(m))
-	var status: Array = _monster_status(m)
-	var open: bool = m == _current
-	var alpha: float = 1.0 if open or status[1] or tab == _hover_tab else 0.55
-	var fill: Color = tint if open else ElectricUi.dim(tint)
-	if not open and tab == _hover_tab:
-		fill = fill.lightened(0.15)
-	ElectricUi.panel(_canvas, rect, fill, open, alpha)
-	var ink: Color = ElectricUi.ink_on(fill)
-	var inner: float = rect.size.x - 34.0
-	var label: String = "%d  %s" % [tab + 1, _name_of_monster(m).to_upper()]
-	var font: Font = ElectricUi.body_font()
-	var size: int = ElectricUi.fit(font, label, 24, inner, 1.0, MIN_FONT_SIZE)
-	ElectricUi.letters(_canvas, font, rect.position + Vector2(18.0, 22.0), label, size, Color(ink, alpha), 1.0)
-	var line: String = tab_line(m).to_upper()
-	var line_size: int = ElectricUi.fit(ElectricUi.small_font(), line, 14, inner, 1.0, 10)
-	ElectricUi.write(_canvas, rect.position + Vector2(14.0, 42.0), line, line_size, Color(ink, 0.85 * alpha), 0.0, 1.0)
-	if tab_note(m) != "":
-		var note_width: float = ElectricUi.text_width(ElectricUi.small_font(), tab_note(m), BOOST_SIZE, 0.5) + 20.0
-		_boost_note(Rect2(rect.position + Vector2(6.0, -22.0), Vector2(note_width, 21.0)), tab_note(m), tint)
-	var place: int = _queue_place_of(m)
-	if place != -1:
-		_badge(rect.position + Vector2(rect.size.x + 4.0, 2.0), place + 1, tint)
-
-
-# Il nome del mostro aperto, grande, e l'etichetta del suo elemento.
-func _draw_name(grow: float) -> void:
-	var data: MonsterData = _monsters[_current] if _current < _monsters.size() else null
-	var tint: Color = ElectricUi.vivid(_color_of_monster(_current))
-	var white: Color = ElectricUi.style().white
-	var name_text: String = _name_of_monster(_current).to_upper()
-	var shown_text: String = name_text.substr(0, int(ceil(name_text.length() * clampf(_panel_alpha / 0.45, 0.0, 1.0))))
-	var top: float = _name_top()
-	var size: int = ElectricUi.fit(ElectricUi.title_font(), name_text, NAME_SIZE, PANEL_WIDTH - 150.0, 2.0, 24)
-	ElectricUi.say(_canvas, Vector2(_origin().x, top + size * 0.78), shown_text, size, white, tint, 0.0, 2.0)
-	if data == null or data.primary_type == null:
-		return
-	var tag: String = data.primary_type.display_name.to_upper()
-	var tag_w: float = ElectricUi.text_width(ElectricUi.small_font(), tag, 18, 4.0) + 30.0
-	var tag_rect: Rect2 = Rect2(Vector2(_origin().x + PANEL_WIDTH - tag_w, top + 14.0), Vector2(tag_w * _ease(clampf((_panel_alpha - 0.3) / 0.3, 0.0, 1.0)), 28.0))
-	ElectricUi.panel(_canvas, tag_rect, tint)
-	if tag_rect.size.x > tag_w * 0.9:
-		ElectricUi.write(_canvas, tag_rect.position + Vector2(15.0, 20.0), tag, 18, ElectricUi.ink_on(tint), 0.0, 4.0)
-
-
-# Una riga: un riquadro inclinato del colore dell'elemento della tecnica, che
-# entra da sinistra; dentro il tasto, il nome, lo stato e i pallini dei
-# potenziamenti. La riga evidenziata è accesa e sporge un po'.
-func _draw_row(k: int, _grow: float) -> void:
-	var slot: int = _monster_techniques[_current][k]
-	var technique: TechniqueData = _techniques[slot]
-	var tint: Color = ElectricUi.vivid(technique.type.color)
-	var available: bool = _is_available(slot)
-	var selected: bool = k == _cursor
-	var slide: float = _ease(clampf((_panel_alpha * 1.6 - 0.3 - k * 0.15) / 0.5, 0.0, 1.0))
-	if slide <= 0.01:
-		return
-	var base: Rect2 = _row_rect(k)
-	var rect: Rect2 = Rect2(base.position + Vector2(12.0 if selected else 0.0, 0.0), Vector2((base.size.x + (24.0 if selected else 0.0)) * slide, base.size.y))
-	var fill: Color = tint if selected else ElectricUi.dim(tint)
-	if not available and not _queue.has(slot):
-		fill = UNAVAILABLE
-	ElectricUi.panel(_canvas, rect, fill, selected)
-	if slide < 0.95:
-		return
-	var ink: Color = ElectricUi.ink_on(fill)
-	if k < TECHNIQUE_KEYS.size():
-		ElectricUi.key(_canvas, rect.position + Vector2(32.0, rect.size.y * 0.5), TECHNIQUE_KEYS[k], fill, 30.0)
-	for piece: Array in _row_pieces(rect, slot):
-		ElectricUi.letters(_canvas, piece[1], Vector2(piece[3], piece[4]), piece[0], piece[2], ink, piece[5])
-	_draw_upgrade_dots(rect, slot, 1.0)
-
-
-## Le scritte della riga k della lista, come si disegnano: [scritta, carattere,
-## grandezza, sinistra, linea di base, spaziatura]. Per il disegno e le prove.
-func row_texts(k: int) -> Array[Array]:
-	return _row_pieces(_row_rect(k), _monster_techniques[_current][k])
-
-
-# Il nome, lo stato a destra e, coi colpi legati, sotto il nome il carattere e
-# la gemma.
-func _row_pieces(rect: Rect2, slot: int) -> Array[Array]:
-	var small: Font = ElectricUi.small_font()
-	var font: Font = ElectricUi.body_font()
-	var middle: float = rect.position.y + rect.size.y * 0.5
-	var left: float = rect.position.x + 58.0
-	var status: String = _technique_status(slot).to_upper()
-	var status_size: int = ElectricUi.fit(small, status, 17, STATUS_WIDTH, 1.5, 11)
-	var status_width: float = ElectricUi.text_width(small, status, status_size, 1.5)
-	var label: String = _techniques[slot].display_name.to_upper()
-	var room: float = rect.size.x - 66.0 - maxf(status_width, 60.0) - 34.0
-	var pieces: Array[Array] = [[status, small, status_size, rect.end.x - 22.0 - status_width, middle + 2.0, 1.5]]
-	var below: String = _link_line(slot)
-	if below == "":
-		var size: int = ElectricUi.fit(font, label, ROW_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
-		pieces.push_front([label, font, size, left, middle + size * 0.32, 1.5])
-		return pieces
-	var name_size: int = ElectricUi.fit(font, label, LINK_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
-	pieces.push_front([label, font, name_size, left, middle + 3.0, 1.5])
-	# In fondo a destra ci sono i pallini dei potenziamenti.
-	var below_room: float = rect.end.x - 40.0 - _dots_width(slot) - left
-	pieces.append([below, small, ElectricUi.fit(small, below, LINK_TEXT_SIZE, below_room, 1.5, 9), left, middle + 19.0, 1.5])
-	return pieces
-
-
-# Il carattere della mossa e la sua gemma ("" coi colpi legati spenti).
-func _link_line(slot: int) -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	if links_config != null:
-		if _techniques[slot].character != null:
-			parts.append(_techniques[slot].character.display_name)
-		var gem: MoveGemData = _gem_of(slot)
-		if gem != null:
-			parts.append(gem.display_name + (": " + gem.second.display_name if gem.second != null else ""))
-	return "  ·  ".join(parts).to_upper()
-
-
-# Quanto spazio prendono i pallini dei potenziamenti di una tecnica.
-func _dots_width(slot: int) -> float:
-	var width: float = 0.0
-	for times: int in _upgrades_of(slot).values():
-		width += UPGRADE_DOT_STEP * times + UPGRADE_GROUP_GAP
-	return width
-
-
-# La voce "Cambia" sotto le tecniche: bianca, per non sembrare una tecnica.
-func _draw_swap_row() -> void:
-	var white: Color = ElectricUi.style().white
-	var fill: Color = white if _can_swap() else UNAVAILABLE
-	_draw_line(_row_count(), fill, SWAP_KEY, "Cambia", _swap_status())
-
-
-# Un mostro della riserva che può entrare, del colore del suo elemento.
-func _draw_reserve_row(k: int) -> void:
-	var monster: int = _reserve[k]
-	var tint: Color = ElectricUi.vivid(_color_of_monster(monster))
-	_draw_line(k, tint if k == _cursor else ElectricUi.dim(tint), TECHNIQUE_KEYS[k] if k < TECHNIQUE_KEYS.size() else "", _name_of_monster(monster), _reserve_line(monster))
-
-
-# Una riga che non è una tecnica: tasto, scritta e, a destra, lo stato.
-func _draw_line(k: int, fill: Color, key: String, label: String, status: String) -> void:
-	var selected: bool = k == _cursor
-	var base: Rect2 = _row_rect(k)
-	var slide: float = _ease(clampf((_panel_alpha * 1.6 - 0.3 - k * 0.15) / 0.5, 0.0, 1.0))
-	if slide <= 0.01:
-		return
-	var rect: Rect2 = Rect2(base.position + Vector2(12.0 if selected else 0.0, 0.0), Vector2((base.size.x + (24.0 if selected else 0.0)) * slide, base.size.y))
-	ElectricUi.panel(_canvas, rect, fill, selected)
-	if slide < 0.95:
-		return
-	var ink: Color = ElectricUi.ink_on(fill)
-	if key != "":
-		# Su una riga bianca la lettera prende il colore delle altre scritte.
-		ElectricUi.key(_canvas, rect.position + Vector2(32.0, rect.size.y * 0.5), key, ink if ink.get_luminance() < 0.3 else fill, 30.0)
-	var small: Font = ElectricUi.small_font()
-	var right: String = status.to_upper()
-	var right_size: int = ElectricUi.fit(small, right, 17, rect.size.x * 0.45, 1.5, 11)
-	ElectricUi.write(_canvas, Vector2(rect.end.x - 22.0, rect.position.y + rect.size.y * 0.5 + 6.0), right, right_size, ink, 1.0, 1.5)
-	var font: Font = ElectricUi.body_font()
-	var room: float = rect.size.x - 66.0 - ElectricUi.text_width(small, right, right_size, 1.5) - 34.0
-	var size: int = ElectricUi.fit(font, label.to_upper(), ROW_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
-	ElectricUi.letters(_canvas, font, Vector2(rect.position.x + 58.0, rect.position.y + rect.size.y * 0.5 + size * 0.32), label.to_upper(), size, ink, 1.5)
-
-
-# I pallini dei potenziamenti presi, in fondo a destra della riga sotto lo
-# stato: un gruppo per tipo (nell'ordine in cui sono stati presi), un pallino
-# per volta, del colore del tipo, col bordo bianco perché si veda sul riquadro.
-func _draw_upgrade_dots(rect: Rect2, slot: int, alpha: float) -> void:
-	var taken: Dictionary = _upgrades_of(slot)
-	if taken.is_empty():
-		return
-	var ids: Array = taken.keys()
-	var x: float = rect.end.x - 28.0 - UPGRADE_DOT_RADIUS
-	var y: float = rect.end.y - UPGRADE_DOT_RADIUS - 4.0
-	var move: TechniqueData = _techniques[slot] if slot < _techniques.size() else null
-	var white: Color = ElectricUi.style().white
-	for g: int in range(ids.size() - 1, -1, -1):
-		var color: Color = move_upgrades.color_of(ids[g], move, white) if move_upgrades != null else white
-		var diamond: bool = move_upgrades != null and move_upgrades.is_alteration(ids[g], move)
-		for n: int in int(taken[ids[g]]):
-			if diamond:
-				# Un'alterazione (passo M10): un rombo del colore della famiglia.
-				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 2.0), Color(white, alpha))
-				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 0.5), Color(color, alpha))
-			else:
-				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.5, Color(white, alpha))
-				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS, Color(color, alpha))
-			x -= UPGRADE_DOT_STEP
-		x -= UPGRADE_GROUP_GAP
-
-
-# Un rombo di "raggio" radius attorno a center.
-static func _diamond(center: Vector2, radius: float) -> PackedVector2Array:
-	return PackedVector2Array([center + Vector2(0.0, -radius), center + Vector2(radius, 0.0), center + Vector2(0.0, radius), center + Vector2(-radius, 0.0)])
+static func _new_row(key: String, called: String, tones: EnamelTones) -> FocusMoves.Row:
+	var row: FocusMoves.Row = FocusMoves.Row.new()
+	row.key = key
+	row.name = called
+	row.tones = tones
+	return row
 
 
 func _upgrades_of(slot: int) -> Dictionary:
 	return _upgrades[slot] if slot >= 0 and slot < _upgrades.size() else {}
 
 
-# La riga in alto del riquadro in fondo: elemento, costo e potenziamenti
-# della tecnica evidenziata ("" se non c'è una riga evidenziata).
+# Elemento, costo e potenziamenti della tecnica evidenziata ("" se non c'è una
+# riga evidenziata). Per le prove: sullo schermo il costo è la gemma azzurra.
 func _footer_title() -> String:
 	if _state == State.HIDDEN or _state == State.SWAP or _current >= _monster_techniques.size() or _cursor >= _row_count():
 		return ""
 	var slot: int = _monster_techniques[_current][_cursor]
-	var technique: TechniqueData = _techniques[slot]
-	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(_cost_of(slot))]
+	var title: String = "%s  ·  costa %d Focus" % [_techniques[slot].type.display_name, int(_cost_of(slot))]
+	var taken: String = _taken_line(slot)
+	return title if taken == "" else title + "  ·  " + taken
+
+
+func _taken_line(slot: int) -> String:
 	var taken: Dictionary = _upgrades_of(slot)
-	if not taken.is_empty() and move_upgrades != null:
-		title += "  ·  " + move_upgrades.summary(taken, technique)
-	return title
+	return move_upgrades.summary(taken, _techniques[slot]) if not taken.is_empty() and move_upgrades != null else ""
 
 
-# Sotto le righe, un foglietto bianco: elemento, costo e potenziamenti della
-# tecnica evidenziata, coi colpi legati il carattere e la gemma, e le parole che
-# la descrivono.
-func _draw_footer(_grow: float) -> void:
+## Cosa fa la riga evidenziata, una frase per voce: [testo, colore]. Di una
+## tecnica: elemento e potenziamenti, coi colpi legati carattere e gemma, e la
+## descrizione. Per il disegno e le prove.
+func footer_lines() -> Array[Array]:
+	var white: Color = Enamel.CONFIG.paper
+	var out: Array[Array] = []
 	if _state == State.SWAP or _cursor >= _row_count():
-		_draw_swap_footer()
-		return
-	var open: float = _ease(clampf((_panel_alpha - 0.55) / 0.4, 0.0, 1.0))
-	var full: Rect2 = _footer_rect()
-	var rect: Rect2 = Rect2(full.position, Vector2(full.size.x * open, full.size.y))
-	var technique: TechniqueData = _techniques[_monster_techniques[_current][_cursor]]
-	var tint: Color = ElectricUi.vivid(technique.type.color)
-	ElectricUi.note(_canvas, rect, tint)
-	if open < 0.9:
-		return
-	var title: String = _footer_title().to_upper()
-	var small: Font = ElectricUi.small_font()
-	var title_size: int = ElectricUi.fit(small, title, 18, rect.size.x - 44.0, 3.0, 11)
-	ElectricUi.write(_canvas, rect.position + Vector2(_footer_inset().x, 28.0), title, title_size, tint.darkened(0.4), 0.0, 3.0)
-	var texts: Array[Array] = footer_texts()
-	for k: int in texts.size():
-		# L'ultima è la descrizione, in nero e al massimo su due righe; prima di lei
-		# carattere e gemma, interi, del colore della mossa.
-		var description: bool = k == texts.size() - 1
-		var box: Rect2 = texts[k][3]
-		_canvas.draw_multiline_string(texts[k][1], box.position + Vector2(0.0, (texts[k][1] as Font).get_ascent(texts[k][2])), texts[k][0], HORIZONTAL_ALIGNMENT_LEFT, box.size.x, texts[k][2],
-				FOOTER_TEXT_LINES if description else -1, ElectricUi.style().black if description else tint.darkened(0.55))
+		for line: String in _swap_lines():
+			out.append([line, white if out.size() > 0 else Enamel.CONFIG.bright])
+		return out
+	var slot: int = _monster_techniques[_current][_cursor]
+	var technique: TechniqueData = _techniques[slot]
+	var taken: String = _taken_line(slot)
+	out.append([technique.type.display_name + ("  ·  " + taken if taken != "" else ""), Enamel.element(technique.type).tones[4]])
+	out.append([TechniqueInfo.describe(technique, null, _gem_of(slot)), white])
+	var character: String = MoveChoice.character_line(technique, links_config, _gem_of(slot))
+	if character != "":
+		out.append([character, Enamel.CONFIG.bright])
+	return out
 
 
-# Il foglietto per la voce "Cambia" e per chi può entrare: le sue mosse.
-func _draw_swap_footer() -> void:
+# Per la voce "Cambia", per chi può entrare (le sue mosse) e per chi protegge.
+func _swap_lines() -> PackedStringArray:
 	if _cursor >= _line_count():
-		return
-	var title: String = "Cambio con la riserva  ·  costa %d Focus" % int(_swap_cost())
-	var detail: String = "Un mostro della riserva prende il posto di %s, con la vita che aveva. Poi servono %d s per un altro cambio." % [_name_of_monster(_current), int(reserve_config.swap_recharge_seconds) if reserve_config != null else 0]
-	var tint: Color = ElectricUi.vivid(_color_of_monster(_current))
+		return PackedStringArray()
 	if _state == State.SWAP:
 		var monster: int = _reserve[_cursor]
-		tint = ElectricUi.vivid(_color_of_monster(monster))
-		title = "Entra al posto di %s  ·  costa %d Focus" % [_name_of_monster(_current), int(_swap_cost())]
 		var moves: PackedStringArray = PackedStringArray()
 		for slot: int in _monster_techniques[monster] if monster < _monster_techniques.size() else PackedInt32Array():
 			moves.append(_techniques[slot].display_name)
-		detail = "Mosse: %s" % ", ".join(moves)
-	elif _cursor >= _row_count() + _swap_rows():
-		title = "Angelo custode  ·  protegge %s" % _guard_status()
-		detail = "Chi protegge si salva dal colpo che lo stenderebbe, e %s torna piccola. Invio o %s: cambia chi." % [_name_of_monster(_guardian), GUARD_KEY]
-	var rect: Rect2 = _footer_rect()
-	var small: Font = ElectricUi.small_font()
-	ElectricUi.note(_canvas, rect, tint)
-	var size: int = ElectricUi.fit(small, title.to_upper(), 18, rect.size.x - 44.0, 3.0, 11)
-	ElectricUi.write(_canvas, rect.position + Vector2(22.0, 28.0), title.to_upper(), size, tint.darkened(0.4), 0.0, 3.0)
-	_canvas.draw_multiline_string(small, rect.position + Vector2(22.0, 52.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48.0, 17, 2, ElectricUi.style().black)
+		return PackedStringArray(["Entra al posto di %s  ·  costa %d Focus" % [_name_of_monster(_current), int(_swap_cost())], "Mosse: %s" % ", ".join(moves)])
+	if _cursor >= _row_count() + _swap_rows():
+		return PackedStringArray(["Angelo custode  ·  protegge %s" % _guard_status(),
+				"Chi protegge si salva dal colpo che lo stenderebbe, e %s torna piccola. Invio o %s: cambia chi." % [_name_of_monster(_guardian), GUARD_KEY]])
+	return PackedStringArray(["Cambio con la riserva  ·  costa %d Focus" % int(_swap_cost()),
+			"Un mostro della riserva prende il posto di %s, con la vita che aveva. Poi servono %d s per un altro cambio." % [_name_of_monster(_current), int(reserve_config.swap_recharge_seconds) if reserve_config != null else 0]])
 
 
-# La coda, in alto a destra: il titolo e un riquadro per posto, del colore
-# della tecnica, con il numero, la tecnica e chi la lancia; i posti liberi
-# solo col bordo. Si vede anche durante la mira.
-func _draw_queue() -> void:
-	var white: Color = ElectricUi.style().white
-	var first: Rect2 = _queue_rect(0)
-	var accent: Color = ElectricUi.vivid(_color_of_monster(_current))
-	ElectricUi.say(_canvas, Vector2(first.end.x, first.position.y - 14.0), "COSTELLAZIONE", 40, white, accent, 1.0, 2.0)
-	for place: int in queue_places():
-		var rect: Rect2 = _queue_rect(place)
-		if _slot_at(place) == -1:
-			ElectricUi.outline(_canvas, ElectricUi.shape(rect), Color(white, 0.35), 2.0)
-			ElectricUi.write(_canvas, rect.position + Vector2(18.0, rect.size.y * 0.5 + 7.0), "%02d  — —" % (place + 1), 20, Color(white, 0.45), 0.0, 2.0)
-			continue
-		var tint: Color = ElectricUi.vivid(_techniques[_slot_at(place)].type.color)
-		var ink: Color = ElectricUi.ink_on(tint)
-		if place < _queue.size():
-			ElectricUi.panel(_canvas, rect, tint)
-		else:
-			# La mossa che si sta mirando: il suo posto, ancora da confermare.
-			ink = white
-			_canvas.draw_colored_polygon(ElectricUi.shape(rect), Color(ElectricUi.style().black, 0.6))
-			ElectricUi.outline(_canvas, ElectricUi.shape(rect), tint, 2.5)
-		# Il danno in più della classe, fuori dal riquadro: a sinistra c'è il campo.
-		if boost_text(place) != "":
-			_boost_note(Rect2(rect.position + Vector2(-66.0, rect.size.y * 0.5 - 11.0), Vector2(58.0, 22.0)), boost_text(place), tint)
-		for piece: Array in queue_texts(place):
-			var color: Color = ink
-			if piece[6] == Mark.WHO:
-				color = Color(ink, 0.85)
-			elif piece[6] == Mark.OFF:
-				color = Color(ink, 0.6)
-			elif piece[6] == Mark.REACH or piece[6] == Mark.BREAKS:
-				# Quanti ne prende: un foglietto bianco, rosso se la catena si spezza.
-				color = ElectricUi.style().black if piece[6] == Mark.REACH else BREAKS
-				var width: float = ElectricUi.text_width(piece[1], piece[0], piece[2], piece[5])
-				ElectricUi.note(_canvas, Rect2(piece[3] - 9.0, piece[4] - 15.0, width + 18.0, 19.0), color)
-			if piece[6] == Mark.ON or piece[6] == Mark.OFF:
-				var dot: Vector2 = Vector2(piece[3] - LINK_DOT_ROOM + LINK_DOT + 1.0, piece[4] - piece[2] * 0.34)
-				if piece[6] == Mark.ON:
-					_canvas.draw_circle(dot, LINK_DOT + 0.5, color)
-				else:
-					_canvas.draw_arc(dot, LINK_DOT, 0.0, TAU, 16, color, 1.5, true)
-			ElectricUi.letters(_canvas, piece[1], Vector2(piece[3], piece[4]), piece[0], piece[2], color, piece[5])
+func _queue_shown() -> Array[FocusQueue.Place]:
+	var places: Array[FocusQueue.Place] = []
+	for k: int in queue_places():
+		var place: FocusQueue.Place = FocusQueue.Place.new()
+		var slot: int = _slot_at(k)
+		if slot != -1:
+			var owner: int = _owner_slots[slot]
+			place.name = _techniques[slot].display_name
+			place.tones = Enamel.element(_techniques[slot].type)
+			place.picture = _picture_of(owner)
+			place.face = _face_of(owner)
+			place.is_aimed = k >= _queue.size()
+			place.cost = int(_cost_of(slot))
+			place.boost = boost_text(k)
+			var marks: Dictionary = queue_marks(k)
+			if not marks.is_empty():
+				place.reach = marks.text
+				place.is_broken = marks.broken
+				place.characters = marks.characters
+		places.append(place)
+	return places
 
 
-## Le scritte del posto place della coda, come si disegnano: [scritta,
-## carattere, grandezza, sinistra, linea di base, spaziatura, cos'è (Mark)].
-func queue_texts(place: int) -> Array[Array]:
-	var rect: Rect2 = _queue_rect(place)
-	var slot: int = _slot_at(place)
-	var small: Font = ElectricUi.small_font()
-	var linked: bool = links_config != null
-	var label: String = "%02d  %s" % [place + 1, _techniques[slot].display_name.to_upper()]
-	var size: int = ElectricUi.fit(small, label, 20 if linked else 22, rect.size.x * 0.62, 2.0, 12)
-	var who: String = "%s · %d" % [_name_of_monster(_owner_slots[slot]).to_upper(), int(_cost_of(slot))]
-	# Il numero, il nome, chi e quanto costa; più in alto se sotto c'è un'altra riga.
-	var base: float = rect.position.y + (21.0 if linked else rect.size.y * 0.5 + 8.0)
-	var who_size: int = ElectricUi.fit(small, who, 15, rect.size.x * 0.38 - 44.0, 1.0, 9) if linked else 15
-	var pieces: Array[Array] = [[label, small, size, rect.position.x + 18.0, base, 2.0, Mark.NAME],
-			[who, small, who_size, rect.end.x - 20.0 - ElectricUi.text_width(small, who, who_size, 1.0), base - 2.0, 1.0, Mark.WHO]]
-	var marks: Dictionary = queue_marks(place)
-	if marks.is_empty():
-		return pieces
-	base = rect.end.y - 8.0
-	var right: float = rect.end.x - 30.0
-	if marks.text != "":
-		var text: String = (marks.text as String).to_upper()
-		right -= ElectricUi.text_width(small, text, LINK_TEXT_SIZE, 1.0)
-		pieces.append([text, small, LINK_TEXT_SIZE, right, base, 1.0, Mark.BREAKS if marks.broken else Mark.REACH])
-		right -= 20.0
-	# I caratteri, tutti della stessa grandezza: quella che li fa stare in riga.
-	var names: String = "".join(marks.characters.map(func(mark: Array) -> String: return (mark[0] as String).to_upper()))
-	var x: float = rect.position.x + 16.0
-	var gaps: float = (LINK_DOT_ROOM + 12.0) * marks.characters.size()
-	var names_size: int = ElectricUi.fit(small, names, LINK_TEXT_SIZE, right - x - gaps, 1.0, 9)
-	for mark: Array in marks.characters:
-		var text: String = (mark[0] as String).to_upper()
-		x += LINK_DOT_ROOM
-		pieces.append([text, small, names_size, x, base, 1.0, Mark.ON if mark[1] else Mark.OFF])
-		x += ElectricUi.text_width(small, text, names_size, 1.0) + 12.0
-	return pieces
+func _squad_shown() -> Array[FocusSquad.Face]:
+	var faces: Array[FocusSquad.Face] = []
+	var team: PackedInt32Array = _team()
+	for k: int in team.size():
+		var m: int = team[k]
+		var face: FocusSquad.Face = FocusSquad.Face.new()
+		face.name = _name_of_monster(m)
+		face.tones = _tones_of_monster(m)
+		face.picture = _picture_of(m)
+		face.face = _face_of(m)
+		face.line = tab_line(m)
+		face.tag = tab_note(m)
+		face.place = _queue_place_of(m) + 1
+		face.is_open = m == (_owner_slots[_chosen] if _state == State.CHOSEN else _current)
+		face.is_ready = _monster_status(m)[1]
+		face.is_lit = k == _hover_tab
+		face.is_down = _knocked_out.has(m)
+		faces.append(face)
+	return faces
 
 
-# Un foglietto bianco con quello che dà la classe.
-func _boost_note(rect: Rect2, text: String, tint: Color) -> void:
-	ElectricUi.note(_canvas, rect, tint)
-	ElectricUi.write(_canvas, Vector2(rect.get_center().x, rect.end.y - 5.5), text, BOOST_SIZE, ElectricUi.style().black, 0.5, 0.5)
-
-
-# Il numero del posto in coda, in un tassello bianco inclinato.
-func _badge(at: Vector2, number: int, tint: Color) -> void:
-	ElectricUi.key(_canvas, at, str(number), tint, 24.0)
+# I comandi che servono adesso, in basso a destra: [tasto, cosa fa]. I tasti di
+# mosse e mostri si leggono già sulle loro gemme.
+func _keys_shown() -> Array[Array]:
+	var keys: Array[Array] = []
+	match _state:
+		State.TECHNIQUES:
+			keys.append_array([["W S  Invio", "mossa"], ["A D", "mostro"]])
+			if not _queue.is_empty():
+				keys.append(["Clic destro", "togli l'ultima"])
+		State.SWAP:
+			keys.append_array([["W S  Invio", "chi entra"], [SWAP_KEY, "torna alle mosse"]])
+		State.CHOSEN:
+			keys.append_array([["Clic destro", "torna alla lista"], ["Clic", "conferma, %s" % _price_text(_chosen)]])
+			return keys
+	keys.append(["Spazio", "esci" if _queue.is_empty() else "lancia"])
+	return keys
 
 
 # --- Passo M33b: Affilatura -------------------------------------------------------
@@ -1754,8 +1324,6 @@ func on_first_free_changed(active: bool) -> void:
 func on_focus_cost_changed(cost: float) -> void:
 	_focus_cost = cost
 	_watch_aim()
-	if _state != State.HIDDEN and is_node_ready():
-		_canvas.queue_redraw()
 
 
 # Il costo di una tecnica adesso.

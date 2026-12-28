@@ -90,6 +90,8 @@ var _fits: Dictionary[int, bool] = {}
 var _event: bool = false
 var _brawling: bool = false
 var _brawl_show: float = 0.0
+# Partendo da soli: finché c'è una prima creatura gli élite vaganti non si muovono.
+var _roamers_held: bool = false
 # Le pietre del quarto infestato scoppiano ancora: quale, con cosa, e fra quanto.
 var _again: Array[Array] = []
 
@@ -209,6 +211,11 @@ func on_event_changed(active: bool) -> void:
 		_end_call()
 
 
+## Da ZonesFirst.
+func on_roamers_held(held: bool) -> void:
+	_roamers_held = held
+
+
 ## Da ZonesWar.
 func on_guards_alerted(errand: int, active: bool) -> void:
 	_tasks[errand].is_alerted = active
@@ -310,7 +317,7 @@ func _run_pack(k: int, sim_delta: float) -> void:
 func _walk_elites(elites: Array[int], sim_delta: float) -> void:
 	var one: int = -1
 	var other: int = -1
-	var best: float = config.brawl_sees
+	var best: float = config.brawl_sees if not _roamers_held else -1.0
 	for i: int in elites.size():
 		_tasks[elites[i]].rest = maxf(_tasks[elites[i]].rest - sim_delta, 0.0)
 		for j: int in range(i + 1, elites.size()):
@@ -329,12 +336,13 @@ func _walk_elites(elites: Array[int], sim_delta: float) -> void:
 	for k: int in elites:
 		var task: Task = _tasks[k]
 		if not task.is_alerted and not (fights and (k == one or k == other)):
-			var goal: Vector2 = task.errand.stops[task.stop]
-			if k == one or k == other:
-				goal = _tasks[other if k == one else one].center
-			task.center = task.center.move_toward(goal, config.march_speed * sim_delta)
-			if goal == task.errand.stops[task.stop] and task.center.distance_to(goal) < 0.1:
-				_next_stop(task)
+			if not _roamers_held:
+				var goal: Vector2 = task.errand.stops[task.stop]
+				if k == one or k == other:
+					goal = _tasks[other if k == one else one].center
+				task.center = task.center.move_toward(goal, config.march_speed * sim_delta)
+				if goal == task.errand.stops[task.stop] and task.center.distance_to(goal) < 0.1:
+					_next_stop(task)
 			guard_moved.emit(k, task.center)
 		if not task.is_out and _tamer.distance_to(task.center) < config.elite_wake:
 			task.is_out = true

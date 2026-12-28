@@ -540,12 +540,10 @@ func _all_out() -> void:
 
 
 func _click_card(index: int) -> void:
-	var cards: Array[Node] = screen._cards.get_children()
-	if index >= cards.size():
-		_expect(false, "fascia %d non trovata" % index)
+	if index >= screen.slabs().size():
+		_expect(false, "lastra %d non trovata" % index)
 		return
-	var button: Control = cards[index] as Control
-	await _click(button.get_global_rect().get_center())
+	await _click(screen.click_point(index))
 
 
 # --- Segnali ----------------------------------------------------------------------

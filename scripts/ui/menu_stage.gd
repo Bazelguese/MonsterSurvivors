@@ -193,6 +193,7 @@ func _on_screen(place: Vector3) -> Vector2:
 func _aim(at_once: bool) -> void:
 	var angles: PackedFloat32Array = _fan_angles()
 	var thin: float = minf(1.0, _fan_tight() / config.fan_snug)
+	var snug: float = _side_tight()
 	for k: int in _rows.size():
 		var on: bool = k == _chosen
 		var goal: Dictionary[StringName, Variant] = {
@@ -212,13 +213,13 @@ func _aim(at_once: bool) -> void:
 			goal[&"name_at"] = fit.x
 			goal[&"letter"] = fit.y
 		else:
-			goal[&"root"] = config.side_from + Vector3(0.05 * sin(k * 3.0), -config.side_step * k, front * 0.4)
+			goal[&"root"] = config.side_from + Vector3(0.05 * sin(k * 3.0), -config.side_step * snug * k, front * 0.4)
 			goal[&"angle"] = deg_to_rad(config.side_angle)
 			goal[&"length"] = config.side_length_chosen if on else config.side_length
-			goal[&"root_width"] = config.side_width_chosen if on else config.side_width
+			goal[&"root_width"] = (config.side_width_chosen if on else config.side_width) * snug
 			goal[&"width"] = goal[&"root_width"]
 			# Tutte alte uguali: il nome più lungo deve lasciare posto al valore.
-			goal[&"letter"] = config.side_letter
+			goal[&"letter"] = config.side_letter * snug
 			goal[&"name_at"] = config.side_name_at
 			goal[&"value_end"] = config.side_value_end
 		_strips[k].aim(goal, at_once)
@@ -239,6 +240,20 @@ func _fan_angles() -> PackedFloat32Array:
 		angles.append(at - half * tight)
 		at -= half * 2.0 * tight
 	return angles
+
+
+# Quanto si stringono le strisce in fila (1 = ci stanno tutte).
+func _side_tight() -> float:
+	return minf(1.0, config.side_tallest / maxf(config.side_step * (_rows.size() - 1), 0.001))
+
+
+## Fin dove arriva in basso una striscia sullo schermo (per le prove: sotto ci sono le istruzioni).
+func bottom_of(index: int) -> float:
+	var strip: ScarfStrip = _strips[index]
+	var low: float = 0.0
+	for place: Vector3 in strip.spine():
+		low = maxf(low, _on_screen(place - Vector3(0.0, strip.width * 0.5, 0.0)).y)
+	return low
 
 
 # Quanto si stringono gli spicchi (1 = ci stanno tutti).

@@ -86,9 +86,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Da collegare al segnale elite_defeated dell'orda: un élite è a terra, il
 ## patto diventa possibile.
-func on_elite_defeated(id: int, position: Vector2, kind: EnemyData, _source: int, _seconds: float) -> void:
+func on_elite_defeated(id: int, _position: Vector2, kind: EnemyData, _source: int, _seconds: float) -> void:
+	# Dov'è lo dice defeated_elites_changed: finché torna piccolo il patto non si apre.
 	_kinds[id] = kind
-	_bodies[id] = position
 
 
 ## Da collegare al segnale elite_removed dell'orda: l'élite è sparito, il
