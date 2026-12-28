@@ -2,7 +2,7 @@
 
 ## Ritmo di lavoro deciso con Davide il 28 dicembre 2026
 
-Sviluppare una sola creatura alla volta. Finché il tempo di generazione è limitato, iniziare da un solo prompt mirato per stadio. Tenere qui le idee interessanti rimandate, senza avviare altre linee in parallelo. I numeri delle alternative restano quelli originali.
+Sviluppare una sola creatura alla volta. Proporre sempre tre prompt Midjourney A, B e C per lo stesso stadio della stessa creatura, con sagome diverse e una preferenza motivata. Davide sceglie quali provare. Tenere qui le idee interessanti rimandate, senza avviare altre linee in parallelo. I numeri delle alternative restano quelli originali.
 
 ## In lavorazione · 49A, geco elettrostatico
 
