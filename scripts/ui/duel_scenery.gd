@@ -9,6 +9,8 @@ extends Node3D
 ## Quante luci degli effetti prende insieme (come VolumeEffects e gli shader).
 const LIGHTS: int = 4
 
+## Quante voci insieme (come GUSTS di duel_gust.gdshaderinc).
+const GUSTS: int = 4
 const GROUND_SHADER: Shader = preload("res://shaders/duel_ground.gdshader")
 const SKY_SHADER: Shader = preload("res://shaders/duel_sky.gdshader")
 const RIDGE_SHADER: Shader = preload("res://shaders/duel_ridge.gdshader")
@@ -72,6 +74,10 @@ var _sky_materials: Array[ShaderMaterial] = []
 ## Quanto corre la radura (1 = normale): erba, pulviscolo e nebbia vanno con lei.
 var speed: float = 1.0
 var _clock: float = 0.0
+## Le ultime voci passate di qui (duel_gust.gdshaderinc).
+var _gust_from: PackedVector4Array = PackedVector4Array([Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1)])
+var _gust_way: PackedVector4Array = PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+var _gust: int = 0
 ## I materiali che si muovono da soli.
 var _living: Array[ShaderMaterial] = []
 
@@ -138,6 +144,19 @@ func face(turn: float) -> void:
 		material.set_shader_parameter(&"turned", turned)
 	for bank: MeshInstance3D in _banks:
 		bank.basis = CameraConfig.sprite_basis(0.0, turn)
+
+
+## La voce del boss passa da from a to in seconds secondi, e arriva fino a reach (parte della strada):
+## erba, rami e pulviscolo si coricano quando gli arriva addosso.
+func gust(from: Vector3, to: Vector3, seconds: float, reach: float, force: float) -> void:
+	var way: Vector2 = Vector2(to.x - from.x, to.z - from.z)
+	_gust_from[_gust] = Vector4(from.x, from.z, _clock, way.length() / maxf(seconds, 0.01))
+	var ahead: Vector2 = way.normalized()
+	_gust_way[_gust] = Vector4(ahead.x, ahead.y, force, way.length() * reach)
+	_gust = (_gust + 1) % GUSTS
+	for material: ShaderMaterial in _living:
+		material.set_shader_parameter(&"gust_from", _gust_from)
+		material.set_shader_parameter(&"gust_way", _gust_way)
 
 
 ## Il cielo, la luna e le colline diventano rossi (1 = del tutto) in seconds secondi.
@@ -229,6 +248,7 @@ func _build_ground(config: DuelStageConfig) -> void:
 		"corruption_reach": config.corruption_reach,
 	})
 	_lit.append(material)
+	_living.append(material)
 	_add(plane, material, Vector3.ZERO)
 
 

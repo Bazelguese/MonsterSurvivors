@@ -249,6 +249,7 @@ config = ExtResource("settings_data")
 [connection signal="alarm_changed" from="DuelStage" to="Ui/DuelHud" method="on_alarm_changed"]
 [connection signal="boss_growled" from="DuelStage" to="Sounds" method="on_duel_boss_growled"]
 [connection signal="boss_stomped" from="DuelStage" to="Sounds" method="on_duel_boss_stomped"]
+[connection signal="boss_called" from="DuelStage" to="Sounds" method="play"]
 [connection signal="fighter_life_changed" from="DuelSystem" to="DuelStage" method="on_fighter_life_changed"]
 [connection signal="tamer_hp_changed" from="DuelSystem" to="DuelStage" method="on_tamer_hp_changed"]
 [connection signal="skip_requested" from="Ui/DuelHud" to="DuelStage" method="on_skip_requested"]
