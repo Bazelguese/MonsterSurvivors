@@ -77,6 +77,13 @@ terrain = ExtResource("canyon")
 [node name="Sparkles" parent="."]
 terrain = ExtResource("canyon")
 
+[node name="EvolutionScene" parent="."]
+terrain = ExtResource("canyon")
+map_shape = ExtResource("shape")
+
+[node name="EvolutionView" parent="."]
+terrain = ExtResource("canyon")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("canyon")
 
@@ -133,3 +140,4 @@ script = ExtResource("silhouette_key")
 [connection signal="aim_blocked" from="AimPreview" to="Sounds" method="on_swap_refused" unbinds=1]
 [connection signal="silhouettes_toggled" from="SilhouetteKey" to="Squad" method="on_silhouettes_toggled"]
 [connection signal="silhouettes_toggled" from="SilhouetteKey" to="Tamer" method="on_silhouettes_toggled"]
+[connection signal="grass_parted" from="EvolutionScene" to="Map/Props" method="on_grass_parted"]

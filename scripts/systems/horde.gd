@@ -543,6 +543,10 @@ var _quad_basis: Basis = Basis.IDENTITY
 var _view_tilt: float = 0.0
 var _view_turn: float = 0.0
 # La raffica: quanto sono accesi trasparenza e segni ridotti (0-1) e dove si va.
+## Da quanto più avanti del protagonista un nemico lo copre (unità): nella raffica, e nella scena
+## dell'evoluzione, dove vale anche per chi gli sta proprio addosso.
+const FRONT_GAP: float = 0.3
+const STAGE_FRONT_GAP: float = -0.7
 var _burst_amount: float = 0.0
 var _burst_target: float = 0.0
 var _sim_speed: float = 1.0
@@ -2650,6 +2654,20 @@ func on_shot_framed(points: PackedVector2Array, pad: float) -> void:
 	_material.set_shader_parameter(&"clear_radius", pad + config.burst_clear_margin)
 	_material.set_shader_parameter(&"icon_radius", pad + config.burst_icon_margin)
 	_material.set_shader_parameter(&"see_through_share", config.burst_see_through)
+
+
+## Da collegare al segnale shot_framed della scena dell'evoluzione: come nella raffica, ma chi copre il
+## mostro sparisce del tutto e sopra i nemici non resta nessun segno. Vuoto = finita.
+func on_stage_framed(points: PackedVector2Array, pad: float) -> void:
+	on_shot_framed(points, pad)
+	if _material == null:
+		return
+	var plays: bool = not points.is_empty()
+	_material.set_shader_parameter(&"icons_off", 1.0 if plays else 0.0)
+	_material.set_shader_parameter(&"front_gap", STAGE_FRONT_GAP if plays else FRONT_GAP)
+	if plays:
+		_material.set_shader_parameter(&"area_radius", 0.0)
+		_material.set_shader_parameter(&"see_through_share", 1.0)
 
 
 # Trasparenza e segni della raffica si accendono e si spengono piano (tempo vero).

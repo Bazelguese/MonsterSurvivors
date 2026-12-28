@@ -158,6 +158,11 @@ func _put_on(new_model: PackedScene, new_cloth: Texture2D, pieces: Array[TamerPi
 	_wait_glance()
 
 
+## Se è in sella.
+func is_seated() -> bool:
+	return _seated
+
+
 ## Il corpo da disegnare: serve alla sagoma di chi è coperto dalla mappa. Cambia con wear.
 func body() -> MeshInstance3D:
 	return _mesh
