@@ -57,6 +57,7 @@ roster = ExtResource("roster")
 questions = ExtResource("questions")
 
 [connection signal="collection_told" from="Collection" to="SquadSelect" method="on_collection_told"]
+[connection signal="collection_told" from="Collection" to="ZonesDraw" method="on_collection_told"]
 [connection signal="answered" from="Questions" to="Collection" method="on_questions_answered"]
 [connection signal="start_over_wanted" from="SquadSelect" to="Collection" method="on_start_over_wanted"]
 [connection signal="squad_chosen" from="SquadSelect" to="Collection" method="on_squad_chosen"]

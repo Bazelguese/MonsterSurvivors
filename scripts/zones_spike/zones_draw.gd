@@ -68,8 +68,14 @@ static var _last_boss: BossData
 # Il codice già detto, finché la partita non comincia.
 var _next: String = ""
 var _class: ClassData
+var _kept: Array[MonsterData] = []
 # Per misurarlo (--quarter-near): dove sta la prima roccaforte.
 var _quarter_near: bool = false
+
+
+## Dalla collezione: le linee che si hanno già (vuoto = non c'è una collezione).
+func on_collection_told(kept: Array[MonsterData], _newest: MonsterData, _scarf: Texture2D) -> void:
+	_kept = kept
 
 
 func _ready() -> void:
@@ -192,14 +198,15 @@ func draw(called: String, monsters: Array[MonsterData]) -> ZonesConfig:
 
 
 # Partendo da soli: chi aspetta vicino alla partenza, con un caso suo. Mai la linea del primo
-# mostro; se si può una che batte un elemento a cui lui è debole, e che non gli resiste (da
-# solo, contro chi gli resiste, ci vorrebbero minuti).
+# mostro; se si può una che non gli resiste (da solo ci vorrebbero minuti), che manca alla
+# collezione, e che batte un elemento a cui lui è debole. In quest'ordine.
 func _first(drawn: ZonesConfig, first: MonsterData) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (drawn.code + " prima creatura").hash()
 	var others: Array[EnemyData] = config.guardians.filter(func(kind: EnemyData) -> bool: return kind.monster != first)
 	for wanted: Callable in [
 			func(kind: EnemyData) -> bool: return not chart.is_resisted(first.primary_type, kind.monster.elements()),
+			func(kind: EnemyData) -> bool: return not _kept.is_empty() and not _kept.has(kind.monster),
 			func(kind: EnemyData) -> bool: return ZonesOffers.covers(chart, first, kind.monster)]:
 		var good: Array[EnemyData] = others.filter(wanted)
 		if not good.is_empty():

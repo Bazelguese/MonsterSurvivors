@@ -11,6 +11,16 @@ static func enter() -> void:
 	CollectionSystem.forget()
 
 
+## Una collezione a cui manca solo una linea (il nome del suo file).
+static func lack(line: String, monsters: Array[MonsterData]) -> void:
+	var names: Array = monsters.map(func(data: MonsterData) -> String: return data.resource_path.get_file().get_basename())
+	names.erase(line)
+	var out: FileAccess = FileAccess.open(CollectionSystem.file, FileAccess.WRITE)
+	out.store_string(JSON.stringify({CollectionSystem.LINES: names}))
+	out.close()
+	CollectionSystem.forget()
+
+
 static func leave() -> void:
 	_clean()
 
