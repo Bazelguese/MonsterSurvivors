@@ -4,7 +4,7 @@ Scrive art/habitats/<elemento>.glb e <elemento>.json (la strada di chi ci abita 
 import argparse, importlib, json, os, time
 import habitat_core as core
 
-ALL = ("earth", "water")
+ALL = ("fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption")
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("--only", default=",".join(ALL)); a.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "art", "habitats")); o = a.parse_args(); os.makedirs(o.out, exist_ok=True)

@@ -14,14 +14,14 @@ func go():
 		var mesh = m.mesh if m.mesh is ArrayMesh else m.mesh.get_mesh()
 		for i in mesh.get_surface_count():
 			var name = mesh.surface_get_material(i).resource_name; var mat = ShaderMaterial.new(); mat.shader = load("res://shaders/habitat.gdshader")
-			if name in ["crystal","glow","straw","leaf","petal"]: mat.set_shader_parameter("speckle", 0.12)
+			if name in ["crystal","glow","straw","leaf","petal","cap","sprout","shell","cloth"]: mat.set_shader_parameter("speckle", 0.12)
 			m.set_surface_override_material(i, mat)
 	var spots = JSON.parse_string(FileAccess.get_file_as_string(D+"/%s.json" % A[0]))
 	var env = WorldEnvironment.new(); var e = Environment.new(); env.environment = e; e.background_mode = Environment.BG_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; W.add_child(env)
 	var filter = load("res://scenes/hd2d_filter.tscn").instantiate(); filter.config = load("res://data/config/hub_hd2d.tres"); root.add_child(filter)
 	var cam = Camera3D.new(); W.add_child(cam); cam.current = true; cam.far = 120
 	var mirror = null
-	var cfg = load("res://data/config/offer_stage.tres").duplicate(); var L = {"earth":"talpa_geode","water":"medusa_ciclope"}
+	var cfg = load("res://data/config/offer_stage.tres").duplicate(); var L = {"earth":"talpa_geode","water":"medusa_ciclope","fire":"furetto_mascherato","metal":"tartaruga_cyborg","nature":"lumaca_felce","air":"colibri_vortice","lightning":"lemure","corruption":"tasso_occhi"}
 	var g = load("res://scripts/ui/meadow_guest.gd").new(); W.add_child(g)
 	for row in FileAccess.get_file_as_string(A[1]).strip_edges().split("\n"):
 		var r = row.split("|")
@@ -32,6 +32,8 @@ func go():
 			"spot":
 				var l = SpotLight3D.new(); W.add_child(l); l.position = v3(r[1]); l.look_at(v3(r[2]), Vector3(0,0,1)); l.light_color = Color(r[3]); l.light_energy = float(r[4]); l.spot_range = float(r[5]); l.spot_angle = float(r[6]); l.shadow_enabled = true; l.shadow_blur = 0.6; l.shadow_bias = 0.12; l.shadow_normal_bias = 3.0
 			"soft": soft(W, v3(r[1]), Vector2(float(r[2]),float(r[3])), Color(r[4]), int(r[5]), deg_to_rad(float(r[6])))
+			"moon":
+				var mo = MeshInstance3D.new(); var sp = SphereMesh.new(); sp.radius = float(r[2]); sp.height = sp.radius*2; sp.radial_segments = 24; sp.rings = 12; mo.mesh = sp; var sm = StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(r[3]); sm.disable_fog = true; mo.material_override = sm; mo.position = v3(r[1]); W.add_child(mo)
 			"fall":
 				var at = Vector3(float(r[1].split(",")[0]),0,float(r[1].split(",")[1])); var t = SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES)
 				for f in [[9.4,3.3,1.25,1.4,-1.9,-1.3],[3.45,-0.1,1.5,1.9,-0.9,0.35]]:
@@ -88,6 +90,11 @@ func go():
 				var to = spot.call(r[2])
 				if g.body.clip != g.move_name("hop") or gone <= dt*1.5: g.body.play(g.move_name("hop"), 0.1); g.body.pace = g.body.clip_seconds(g.move_name("hop"))/long
 				var a = smoothstep(0.22,0.8,u); at = from.lerp(to,a); at.y += 4*a*(1-a)*float(r[5])
+			"fly":
+				var to = v3(r[2]); var e2 = u*u*(3-2*u); at = from.lerp(to, e2); at.y += float(r[5])*4*u*(1-u) + 0.05*sin(t*3)
+				var fclip = g.move_name("go")
+				if g.body.clip != fclip: g.body.play(fclip, 0.2)
+				g.body.pace = 1.0
 			"swim": var to = v3(r[2]); at = from.lerp(to, u*u*(3-2*u)); at.y += 0.07*sin(t*2.4)
 			"dig":
 				if t > nextdig:

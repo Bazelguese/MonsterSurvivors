@@ -6597,7 +6597,17 @@ Davide, visto il filmato della conca: "vorrei che fosse la telecamera ad andare 
 **Giudizio di Davide, 2026-12-28: "Non mi fanno impazzire, costruiscili e contestualizzali meglio, si devono poter muovere nell'habitat, deve anche sembrare che ci vivano quindi una pozza non basta".**
 
 Allora ogni habitat è un posto suo, scolpito intero (forno nuovo `tools/habitat_model.py`: griglia da scolpire, pochi triangoli, ombre nelle pieghe; una ricetta per elemento), con dove si dorme, dove si mangia, cosa si fa, e i segni di chi ci passa ogni giorno. Fatti i primi due, da giudicare in movimento prima degli altri sei: **Terra** (`habitat_earth.py`: sala scavata con gallerie, geode, nido di paglia, dispensa coi tuberi, muro che si sta scavando, sassi belli messi in fila, impronte) e **Acqua** (`habitat_water.py`: grotta allagata col tetto crollato, cascata, tronco cavo col letto di muschio, pietre consumate, gusci vuoti dove si mangia). Shader `habitat` e `habitat_water`. Filmati con `sorgenti/habitat_vivi/film.gd`. **Non sono ancora nel gioco.**
-Resta aperto: il suo giudizio sui due; poi gli altri sei, un gesto di vita per creatura, la schermata e le prove. La versione di adesso (le creature che arrivano) resta nel ramo finché non decide.
+**Giudizio di Davide sui primi due, 2026-12-28: "Sì, fai gli altri sei".** Fatti gli altri sei, stesso metodo (ricette `tools/habitat_<elemento>.py`, cose comuni in `habitat_props.py`: pezzi torniti, ingranaggi, funghi, nidi, catene, lampadine), ognuno filmato con un giorno del suo mostro: dorme, mangia, fa la sua cosa, si accorge di te.
+
+- **Fuoco** (Scintillo): vecchia fornace crollata; si dorme nel crogiolo rovesciato, castagne sulla pietra calda, braci mai spente, paiolo e catene.
+- **Natura** (Germolo): sottobosco visto dal basso; letto di muschio sotto il fungo più largo, foglia grande già mangiata, la bava della strada di ogni giorno.
+- **Aria** (Piumetea): mensola su una parete a picco, nido grande e nidi vecchi nei buchi, pino piegato dal vento coi nastri trovati, luna e nuvole sotto.
+- **Fulmine** (Voltino): chioma di un albero colpito tante volte, cuore bruciato dove la corrente gira ancora, lampadine raccolte e appese, frutti.
+- **Metallo** (Ferruga): ventre di un relitto; letto in una caldaia, ingranaggi in fila per misura, bulloni a mucchi, oblò.
+- **Corruzione** (Demonasso): tana fra le radici di un albero morto; mucchio di cose rubate, coperte altrui, pentola del miele, funghi con dentro un occhio.
+
+Foto 10-17 in `docs/bozze/interfaccia/25_luoghi/`, luci e giornate in `sorgenti/habitat_vivi/`. Ogni posto ha 28-42 mila triangoli. Non sono ancora nel gioco e non hanno una prova; gli fps vanno misurati sul PC di Davide.
+Resta aperto: il suo giudizio sui sei; poi la schermata (telecamera da un habitat all'altro, mosse provate sul posto), un gesto di vita per creatura, le prove. La versione di adesso (le creature che arrivano) resta nel ramo finché non decide.
 
 ## 2026-12-28 — Bozze: le schermate dentro i luoghi veri
 
