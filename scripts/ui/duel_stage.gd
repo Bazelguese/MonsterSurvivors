@@ -141,6 +141,7 @@ var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
 var _help_scenes: DuelHelpScenes = DuelHelpScenes.new(self)
 var _moods: DuelMoods = DuelMoods.new(self)
 var _alarm: DuelAlarm = DuelAlarm.new(self)
+var _blow_scenes: DuelBlowViews = DuelBlowViews.new(self)
 ## Chi può ancora agire, chi ha agito per ultimo, chi si sta rialzando per un
 ## ordine (EVERYONE = nessuno) e quali voci usano l'ordine attivo.
 var _can_act: PackedInt32Array = PackedInt32Array()
@@ -901,6 +902,10 @@ func moods() -> DuelMoods:
 	return _moods
 
 
+func blow_scenes() -> DuelBlowViews:
+	return _blow_scenes
+
+
 func alarm() -> DuelAlarm:
 	return _alarm
 
@@ -1628,6 +1633,11 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 			seconds = maxf(seconds, attack.ring_seconds * ease)
 		impacts.append(seconds)
 	_boss.set_prey(figure_of(_target))
+	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
+	if attack != null and attack.gesture != BossAttackData.Gesture.GRAB:
+		var passes: Vector2i = _sweep_ends()
+		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos())
+		_emit_anchors()
 	_boss.pass_over(_sweep_path())
 	_boss.scatter(_blow_spots())
 	_boss.attack(attack, _blow_spot(attack), _alarm.way(), impacts, attack.ring_seconds * ease if attack != null else 0.0, _sweeping or takes_everyone())
@@ -1672,8 +1682,18 @@ func _blow_spots() -> PackedVector3Array:
 
 # Da dove a dove passa la mano che prende tutti: i due mostri più lontani fra loro, visti dal boss.
 func _sweep_path() -> PackedVector3Array:
-	if not takes_everyone() or (_attack != null and _attack.takes_all):
-		return PackedVector3Array()
+	var ends: Vector2i = _sweep_ends()
+	return PackedVector3Array([_spot_on(ends.x), _spot_on(ends.y)]) if _sweeps() else PackedVector3Array()
+
+
+func _sweeps() -> bool:
+	return takes_everyone() and not (_attack != null and _attack.takes_all)
+
+
+# Da chi a chi passa quella mano (lo stesso due volte = non passa da nessuna parte).
+func _sweep_ends() -> Vector2i:
+	if not _sweeps():
+		return Vector2i(TAMER, TAMER)
 	var across: Vector3 = (boss_place() - _numbers.tamer_at).cross(Vector3.UP).normalized()
 	var first: int = TAMER
 	var last: int = TAMER
@@ -1681,7 +1701,16 @@ func _sweep_path() -> PackedVector3Array:
 		if who != TAMER and can_move(who):
 			first = who if first == TAMER or place_of(who).dot(across) < place_of(first).dot(across) else first
 			last = who if last == TAMER or place_of(who).dot(across) > place_of(last).dot(across) else last
-	return PackedVector3Array([_spot_on(first), _spot_on(last)])
+	return Vector2i(first, last)
+
+
+# Chi prende ogni pugno a terra: quello sorteggiato, o chi si è messo in mezzo (vuoto = non sono pugni).
+func _drawn_whos() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	if _spread == DuelBlows.Spread.SCATTERED:
+		for hit: int in _drawn.size():
+			out.append(_drawn[hit] - 1 if _is_open(hit) else _guarding)
+	return out
 
 
 ## Dov'è la mano che colpisce.
@@ -1847,6 +1876,8 @@ func blow_views(aimed: int) -> Array[DuelShot]:
 ## piccoli: gli occhi del boss finirebbero sotto i cartellini.
 func blow_on(aimed: int) -> DuelShot:
 	var shot: DuelShot = _numbers.follow(_numbers.blow_shot, own_place(aimed), _numbers.full_side)
+	if _numbers.flow != null:
+		shot.distance *= _numbers.flow.blow_wide
 	# Chi si butta addosso con tutto il corpo ha bisogno di più posto.
 	if _boss.body().blow_room > 1.0:
 		shot.distance *= _boss.body().blow_room

@@ -11,10 +11,14 @@ signal view_changed(tilt: float, turn: float)
 signal cut
 
 const FAR: float = 300.0
+## Per quanto, passata una tappa, le scritte si mettono ancora come se fosse lì.
+const STOP_LASTS: float = 0.08
 ## Entro quante unità e gradi due inquadrature sono la stessa.
 const SAME_SHOT: float = 0.01
 ## La velocità massima di un viaggio, rispetto a quella media.
 const PEAK: float = 1.875
+## Di quanto si allunga per volta un viaggio troppo svelto.
+const CALMER: float = 1.08
 ## Sotto questa differenza (gradi) l'angolo è lo stesso.
 const SAME_ANGLE: float = 0.001
 
@@ -48,6 +52,8 @@ var _flow: DuelFlow
 var _knots: Array[Dictionary] = []
 var _state: PackedFloat32Array = PackedFloat32Array()
 var _rush: PackedFloat32Array = PackedFloat32Array()
+## Le tappe in cui succede qualcosa: {at, shot}.
+var _stops: Array[Dictionary] = []
 var _drift: float = 0.0
 var _drift_way: float = 1.0
 var _rate: float = 1.0
@@ -76,6 +82,7 @@ func setup(config: DuelStageConfig) -> void:
 	_angle = Vector2.INF
 	_rate = 1.0
 	_stills = false
+	_stops = []
 	_cut_to = null
 	if _flow != null:
 		_jump(_to)
@@ -116,6 +123,7 @@ func go(shot: DuelShot, seconds: float, sway: float = 0.0) -> void:
 		return
 	if _flow != null:
 		travel([shot], PackedFloat32Array([_unhurried(shot, seconds)]), sway)
+		_calm_down(seconds * _flow.longest)
 		return
 	_from = _now()
 	_to = shot
@@ -174,24 +182,35 @@ func project_at_arrival(point: Vector3) -> Vector2:
 	# Ci si mette là per un istante: a schermo non si vede.
 	var here: Transform3D = transform
 	var lens: float = fov
-	transform = Transform3D(_to.view(), _to.eye())
-	fov = _to.fov
+	var there: DuelShot = _soon()
+	transform = Transform3D(there.view(), there.eye())
+	fov = there.fov
 	var seen: Vector2 = unproject_position(point) / view
 	transform = here
 	fov = lens
 	return seen
 
 
+# La tappa a cui sta arrivando, o in cui è appena stata.
+func _soon() -> DuelShot:
+	for stop: Dictionary in _stops:
+		if _elapsed <= (stop["at"] as float) + STOP_LASTS:
+			return stop["shot"]
+	return _to
+
+
 # --- Sempre in movimento (DuelFlow) ---
 
 ## Passa da queste inquadrature senza fermarsi, e all'ultima arriva piano. times: a
 ## quanti secondi da adesso è su ognuna (la prima a zero = ci si mette subito).
-## Parte da dov'è, con la velocità che ha.
-func travel(shots: Array[DuelShot], times: PackedFloat32Array, sway: float = 0.0) -> void:
+## Parte da dov'è, con la velocità che ha. stops: a ogni tappa succede qualcosa, e le scritte
+## vanno messe dove si vedrà da lì (project_at_arrival), non da dove finisce il viaggio.
+func travel(shots: Array[DuelShot], times: PackedFloat32Array, sway: float = 0.0, stops: bool = false) -> void:
+	_stops = []
 	var goal: DuelShot = shots[-1]
 	_sway_wanted = sway
-	# Ci sta già andando: continua.
-	if times[-1] > 0.0 and _cut_to == null and not _knots.is_empty() and _is_same(goal, _to):
+	# Ci sta già andando: continua (se non deve prima passare da un'altra parte).
+	if shots.size() == 1 and times[-1] > 0.0 and _cut_to == null and not _knots.is_empty() and _is_same(goal, _to):
 		_to = goal
 		return
 	_to = goal
@@ -213,6 +232,9 @@ func travel(shots: Array[DuelShot], times: PackedFloat32Array, sway: float = 0.0
 			_knots[k]["speed"][i] = (after["values"][i] - before["values"][i]) / (after["at"] - before["at"])
 	_elapsed = 0.0
 	_seconds = _knots[-1]["at"]
+	if stops:
+		for k: int in shots.size():
+			_stops.append({"at": times[k], "shot": shots[k]})
 	_drift = 0.0
 	# Continua a girare dalla parte in cui stava girando.
 	var turned: float = _values(goal)[5] - _state[5]
@@ -225,6 +247,27 @@ func _unhurried(shot: DuelShot, seconds: float) -> float:
 	if seconds <= 0.0:
 		return 0.0
 	return clampf(_flow.seconds_for(_now(), shot), seconds, seconds * _flow.longest)
+
+
+# Chi parte di corsa verso un'altra parte ci mette un po' di più, al massimo most secondi: se no nella
+# svolta correrebbe troppo.
+func _calm_down(most: float) -> void:
+	if _knots.size() != 2 or _elapsed > 0.0:
+		return
+	while _seconds > 0.0 and _seconds * CALMER <= most and _peak() > _flow.fastest:
+		_knots[1]["at"] *= CALMER
+		_seconds = _knots[1]["at"]
+
+
+# Quanto correrà l'occhio nel punto in cui corre di più.
+func _peak() -> float:
+	var out: float = 0.0
+	var last: Vector3 = _shot_of(_along(0.0)).eye()
+	for k: int in range(1, DuelFlow.CURVE_STEPS + 1):
+		var next: Vector3 = _shot_of(_along(_seconds * k / DuelFlow.CURVE_STEPS)).eye()
+		out = maxf(out, next.distance_to(last) * DuelFlow.CURVE_STEPS / _seconds)
+		last = next
+	return out
 
 
 ## Arrivata, scivola da questa parte (1 o -1) senza avvicinarsi.
@@ -308,20 +351,24 @@ static func _values(shot: DuelShot) -> PackedFloat32Array:
 	return PackedFloat32Array([shot.look_at.x, shot.look_at.y, shot.look_at.z, shot.distance, shot.tilt, shot.turn, shot.fov, shot.roll])
 
 
+static func _shot_of(values: PackedFloat32Array) -> DuelShot:
+	var out: DuelShot = DuelShot.new()
+	out.look_at = Vector3(values[0], values[1], values[2])
+	out.distance = values[3]
+	out.tilt = values[4]
+	out.turn = values[5]
+	out.fov = values[6]
+	out.roll = values[7]
+	return out
+
+
 static func _nothing() -> PackedFloat32Array:
 	return PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
 
 func _now() -> DuelShot:
 	if _flow != null:
-		var here: DuelShot = DuelShot.new()
-		here.look_at = Vector3(_state[0], _state[1], _state[2])
-		here.distance = _state[3]
-		here.tilt = _state[4]
-		here.turn = _state[5]
-		here.fov = _state[6]
-		here.roll = _state[7]
-		return here
+		return _shot_of(_state)
 	if _seconds <= 0.0 or _elapsed >= _seconds:
 		return _to
 	return DuelShot.between(_from, _to, smoothstep(0.0, 1.0, sqrt(_elapsed / _seconds)))
