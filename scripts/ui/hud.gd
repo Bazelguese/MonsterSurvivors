@@ -987,14 +987,18 @@ func on_monster_values_changed(monster: int, values: PackedFloat32Array) -> void
 		_values_labels[monster].text = shown_values(monster)
 
 
-## Le statistiche come si leggono nella scheda, dalla prima all'ultima.
+## Le statistiche come si leggono nella scheda, dalla prima all'ultima, due per riga: la scheda resta bassa.
 func shown_values(monster: int) -> String:
-	var parts: PackedStringArray = PackedStringArray()
+	var rows: PackedStringArray = PackedStringArray()
 	if _values.has(monster):
-		for stat: int in MonsterData.STAT_ORDER:
-			# Lo spazio che non va a capo tiene il numero col suo nome.
-			parts.append(("%s %d" % [MonsterData.STAT_NAMES[stat], roundi(_values[monster][stat])]).replace(" ", "\u00a0"))
-	return " · ".join(parts)
+		for k: int in MonsterData.STAT_ORDER.size():
+			var stat: int = MonsterData.STAT_ORDER[k]
+			var text: String = "%s %d" % [MonsterData.STAT_SHORT[stat], roundi(_values[monster][stat])]
+			if k % 2 == 0:
+				rows.append(text)
+			else:
+				rows[-1] += " · " + text
+	return "\n".join(rows)
 
 
 ## Da collegare al segnale leveled_up dei Livelli dei mostri: la scritta del

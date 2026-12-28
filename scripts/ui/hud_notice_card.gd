@@ -19,6 +19,7 @@ const BASE: float = 34.0
 const RIGHT: float = 20.0
 const TEXT_LEFT: float = 32.0
 const TEXT_SIGN: float = 74.0
+const TEXT_FACE: float = 88.0
 const SECONDS_SIZE: int = 32
 const FACE_WIDTH: float = 74.0
 const SYMBOL: float = 32.0
@@ -57,7 +58,7 @@ static func layout(one: HudMessage) -> Layout:
 
 static func _measured(one: HudMessage) -> Layout:
 	var out: Layout = Layout.new()
-	out.left = TEXT_SIGN if one.face != null or one.symbol.is_valid() else TEXT_LEFT
+	out.left = TEXT_FACE if one.face != null else (TEXT_SIGN if one.symbol.is_valid() else TEXT_LEFT)
 	out.room = WIDE - RIGHT - out.left
 	var title_room: float = out.room - (Enamel.wide("000 s", SECONDS_SIZE) if one.seconds >= 0.0 else 0.0)
 	out.title_size = Enamel.fit(one.title, TITLE_SIZE, title_room)

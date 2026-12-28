@@ -80,6 +80,7 @@ func _send_squad() -> void:
 	for slot: int in MONSTERS.size():
 		_hud.on_monster_level_changed(slot, 7, [45.0, 55.0, 30.0][slot], 100.0)
 		_hud.on_evolution_progress_changed(slot, "Evolve: Liv. 12")
+		_hud.on_monster_values_changed(slot, PackedFloat32Array([155.0, 170.0, 150.0, 125.0, 195.0, 170.0, 130.0, 115.0, 145.0, 145.0]))
 	_hud.on_monster_life_changed(TALPA, 92.0, 92.0)
 	_hud.on_monster_life_changed(COLIBRI, 41.0, 73.0)
 	_hud.on_monster_life_changed(TASSO, 119.0, 119.0)
@@ -265,6 +266,8 @@ func _check_details() -> void:
 	_check(not _hud.strip_shown() and is_zero_approx((_hud.get("_strip") as Control).modulate.a), "e la striscia sparisce")
 	var sheet: Rect2 = slots.get_global_rect()
 	_check(sheet.end.y <= get_viewport().get_visible_rect().end.y - Hud.XP_BACK, "la scheda (alta %d) non copre l'esperienza" % roundi(sheet.size.y))
+	var stats: Label = _hud._values_labels[TALPA]
+	_check(stats.get_line_count() == 5 and stats.text.contains("Potenza 155 · Affinità 145"), "le dieci statistiche stanno in cinque righe (%d)" % stats.get_line_count())
 	_check(sheet.position.y > (_hud.tamer_medal().shown()["rect"] as Rect2).end.y and 4.0 * Hud.PANEL_WIDTH + 3.0 * 14.0 + sheet.position.x <= _hud.all_out_badge().frame().position.x, "né il domatore, né, con quattro mostri, l'All-Out")
 	_check(_hud.tamer_medal().shown()["life"] == "72/100" and _hud.all_out_badge().said() == "45/100", "e intanto domatore e All-Out dicono i massimi")
 	var small: PackedStringArray = PackedStringArray()

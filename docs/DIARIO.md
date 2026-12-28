@@ -6093,3 +6093,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Tre bozzetti sulla stessa battaglia vera: più piccola (9%), "respira" (4%: a riposo quasi niente, un pezzo cresce quando gli succede qualcosa; è quella consigliata), addosso al gioco (meno dell'1%). In `docs/bozze/interfaccia/16_schermo_pulito/`, regole in fondo alla spec dello smalto. Niente di costruito.
 - Unito il ramo principale (94 commit). La barretta sotto i mostri mostra lo scudo anche nella veste nuova.
 - Aperto: la scelta di Davide; poi si costruisce quella, poi S3. Da guardare allora: la scheda di Tab ora ha anche le dieci statistiche e fino a sei mosse, quindi è più alta.
+
+## 2026-12-28 — Lo smalto, passo S2b: lo schermo respira
+
+- Davide: "Va bene, costruisci 'Respira' ma aumenta la minimappa". Via il nero dietro ai pezzi; a riposo restano volto con due fili, tre musi sul rombo, nome del luogo, radar (largo 190) e ora, la gemma dell'All-Out. Crescono la vita quando è poca, chi è ferito grave, l'All-Out pronto; premi, istruzioni e nomi si leggono all'arrivo e poi si ritirano. Con Tab c'è tutto.
+- Misurato nel gioco: 6% dello schermo combattendo (prima 30%), 22% nel momento più affollato (prima 56%).
+- La scheda di Tab è più bassa: le dieci statistiche stanno in cinque righe. Corrette due prove (`test_terrain_focus`, e il gruppo `aim` del canyon) che chiamavano una funzione del radar col nome di prima e si fermavano a metà.
+- Aperto: il giudizio di Davide, poi S3 (il Focus). Fps sul suo PC mai misurati con lo smalto.

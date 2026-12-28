@@ -66,7 +66,7 @@ Tre strade considerate:
 
 - **S1. Il basso e il domatore:** gli attrezzi, medaglione, riserva, squadra, All-Out, esperienza. **Fatto e approvato il 2026-12-27** ("Va bene, fai S2").
 - **S2. L'alto:** radar, ora, luogo, avvisi, pericoli, tasti, ciò che dura; gigante, eventi, attività, ostacoli, passaggi. **Fatto il 2026-12-27. Giudizio di Davide: la veste piace, ma lo schermo è troppo pieno ("molto bello ma forse troppo", "troppo pesante per il tipo di gioco, ci serve anche della pulizia a schermo").**
-- **S2b. Lo schermo pulito, prima di S3** (Davide, 2026-12-28: "Vai continua", dopo la pausa chiesta il 2026-12-27). Tre proposte nella sezione qui sotto: **aspettano la sua scelta, non si costruisce prima.**
+- **S2b. Lo schermo pulito, prima di S3. Fatto il 2026-12-28, aspetta il suo giudizio.** Davide ha scelto la 2: "Va bene, costruisci 'Respira' ma aumenta la minimappa". Il radar è largo 190 (nel bozzetto 132, prima 216). Misurato nel gioco: copre il 6% mentre si combatte e il 22% quando arriva tutto insieme e i testi sono ancora aperti (prima 30% e 56%).
 - **S3. Il Focus:** mosse, coda, mira, presentazione, raffica, All-Out.
 - **S4. Le carte e la mossa da imparare.**
 - **S5. Patto ed evoluzione.**
@@ -77,7 +77,7 @@ Fra S1 e S6 convivono pezzi nuovi e vecchi: è previsto. Fino al suo sì si lavo
 
 ## Lo schermo pulito: tre proposte (2026-12-28)
 
-*Di Claude, da far scegliere a Davide. Bozzetti in `docs/bozze/interfaccia/16_schermo_pulito/`, su una battaglia vera del gioco (sorgenti `P_*.html` e `parts7.js` in `15_mentre_giochi/sorgenti/`). La percentuale è quanti pixel dello schermo l'interfaccia copre: per oggi misurata nel gioco (mondo spento, si contano i pixel disegnati), per le proposte sui bozzetti con gli stessi messaggi.*
+*Di Claude; Davide ha scelto la 2 il 2026-12-28, con la minimappa più grande. Bozzetti in `docs/bozze/interfaccia/16_schermo_pulito/`, su una battaglia vera del gioco (sorgenti `P_*.html` e `parts7.js` in `15_mentre_giochi/sorgenti/`). La percentuale è quanti pixel dello schermo l'interfaccia copre: per oggi misurata nel gioco (mondo spento, si contano i pixel disegnati), per le proposte sui bozzetti con gli stessi messaggi.*
 
 | | mentre combatti | quando succede tutto insieme |
 |---|---|---|
