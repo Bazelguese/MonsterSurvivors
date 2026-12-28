@@ -2784,6 +2784,8 @@ Generate da Davide. Concept in `art/concept/rana_1..3.png`, sprite in `art/sprit
 
 ## 35. Corruzione → Terra — Gipeto armato d'ossa (fatta, 2026-12-26)
 
+**Stadio 3 ridisegnato (approvato da Davide il 2026-12-28, vale questo):** avvoltoio massiccio in piedi, piume nere, becco d'osso ricurvo e aperto, cresta di lunghe spine ossee all'indietro, costole chiare sul petto rosa, ala vicina alzata col gomito d'osso, coda di penne lunghe. Originale in `art/concept/bozze/restyling/`. Dove il testo sotto descrive il terzo stadio di prima, vale questa riga.
+
 ### L'idea: il mangiatore d'ossa che si arma di ciò che resta
 
 Davide ha scelto il gipeto fra tre proposte (scartate la cicala col fungo e il basilisco), chiedendo un concetto che leghi bene, "altrimenti è solo un uccello". Idea di Davide (2026-12-26): **armato di ossa**, prima con qualche osso come accessorio, poi con l'armatura completa, e **la testa che sembra una spada**.
