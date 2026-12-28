@@ -15,6 +15,9 @@ uniform float hidden = 0.0;
 uniform vec3 hidden_color : source_color = vec3(0.0);
 uniform vec3 hidden_rim : source_color = vec3(0.0);
 
+// Gli occhi del boss restano accesi anche in ombra (0 = come tutto il resto).
+uniform float embers = 0.0;
+
 varying vec4 tint;
 
 void vertex() {
@@ -35,5 +38,6 @@ void fragment() {
 	color = mix(shade, color, lit);
 	color = mix(color, mix(rim_shade, rim_lit, lit), edge * mix(0.95, 0.85, lit));
 	color = mix(color, mix(hidden_color, hidden_rim, edge), hidden);
+	color = mix(color, own.rgb, embers * smoothstep(0.3, 0.55, own.r - max(own.g, own.b)));
 	COLOR = vec4(color, own.a) * tint;
 }

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="LoadingConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/loading_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+runners = PackedStringArray("res://data/rig/furetto_1.tres", "res://data/rig/talpa_geode_1.tres", "res://data/rig/tartaruga_1.tres", "res://data/rig/tasso_1.tres", "res://data/rig/medusa_ciclope_1.tres", "res://data/rig/colibri_vortice_1.tres", "res://data/rig/lumaca_felce_1.tres", "res://data/rig/lemure_1.tres")
+tips = PackedStringArray("Spazio apre il Focus: il tempo rallenta, e le tecniche dei mostri le scegli e le miri tu.", "Tieni premuto Tab per leggere tutti i numeri: vita, statistiche, ricariche.", "Una tecnica sulla debolezza manda a terra i nemici. Gli attacchi base non lo fanno mai.", "Quando la barra gialla è piena, Q lancia l'All-Out con tutta la squadra.", "Un élite battuto resta a terra per qualche secondo: raggiungilo e premi E per il patto.", "Un mostro a terra si rialza prima se gli stai vicino.", "Se tutti i mostri in campo sono a terra, la partita è persa.", "Con un élite in campo la vita dei mostri non torna da sola.", "Due elementi diversi sullo stesso nemico possono fare una reazione.", "Nel Focus, G cambia un mostro con uno della riserva.", "T cambia come gira la telecamera: sempre, o solo col tasto destro premuto.", "Nella brughiera M apre la mappa: un clic ci pianta una bandierina che ti fa strada.", "Nella brughiera la tana si apre con due roccaforti libere. Prima ci entri, più il boss è debole.", "Ogni roccaforte libera racconta qualcosa del boss che ti aspetta.", "Nel duello, chi ha già agito protegge i compagni a metà forza.", "Nel duello chi prepara il boss non può anche chiudere: servono due mostri.")
+cover_seconds = 0.3
+leave_seconds = 0.45
+late_seconds = 1.2
+least_seconds = 1.0
+words_in = 0.35
+pace = 1.6
+read_share = 0.7
+build_share = 0.78
+read_top = 0.55
+warm_each = 3
+longest_warm = 25.0
+from_x = 170.0
+to_x = 1190.0
+feet = 44.0
+tall = 230.0
+runner_light = 0.4
+scroll = 420.0
+left = 90.0
+line_y = 792.0
+place_y = 912.0
+place_size = 84
+tip_y = 972.0
+tip_size = 30
+tip_wide = 1400.0

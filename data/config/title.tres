@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="TitleConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/title_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/mode_data.gd" id="2"]
+
+[sub_resource type="Resource" id="moor"]
+script = ExtResource("2")
+title = "La brughiera"
+scene = "res://scenes/moor.tscn"
+
+[sub_resource type="Resource" id="arena"]
+script = ExtResource("2")
+title = "Arena da 10 minuti"
+note = "La partita breve: squadra intera, ondate sempre più fitte e un élite ogni tanto. A 10:00 arriva il boss."
+scene = "res://scenes/main.tscn"
+action = &"open_other_game"
+key = "V"
+
+[sub_resource type="Resource" id="canyon"]
+script = ExtResource("2")
+title = "Canyon"
+note = "L'arena in un canyon vero: torrente, pareti e massi fermano te, i mostri e i nemici."
+scene = "res://scenes/tests/test_canyon_game.tscn"
+action = &"open_canyon_game"
+key = "N"
+is_trial = true
+
+[sub_resource type="Resource" id="solo"]
+script = ExtResource("2")
+title = "Da un mostro solo"
+note = "La brughiera, ma all'inizio siete in due: tu e un mostro. Prima le domande sul lago, poi le tracce del primo compagno; chi prendi col patto resta tuo."
+scene = "res://scenes/moor_solo.tscn"
+action = &"open_solo_game"
+key = "O"
+is_trial = true
+
+[sub_resource type="Resource" id="duel"]
+script = ExtResource("2")
+title = "Duello col boss"
+note = "Subito il duello a turni, con una squadra già pronta della tua classe. Tab cambia il boss."
+scene = "res://scenes/tests/test_boss_duel.tscn"
+action = &"open_boss_duel"
+key = "B"
+
+[sub_resource type="Resource" id="hub"]
+script = ExtResource("2")
+title = "Visita l'hub"
+note = "La conca, la cabina e i bagni, da girare a piedi. Per ora è vuoto."
+scene = "res://scenes/hub.tscn"
+action = &"open_hub"
+key = "H"
+is_trial = true
+
+[sub_resource type="Resource" id="view"]
+script = ExtResource("2")
+title = "Guarda il canyon"
+note = "La mappa del canyon da guardare e basta: la telecamera gira libera, senza nemici."
+scene = "res://scenes/tests/test_map_view.tscn"
+action = &"open_map_view"
+key = "M"
+is_trial = true
+
+[resource]
+script = ExtResource("1")
+main_mode = SubResource("moor")
+modes = Array[ExtResource("2")]([SubResource("arena"), SubResource("canyon"), SubResource("solo"), SubResource("duel"), SubResource("hub"), SubResource("view")])
+boss_place = Vector3(1262, 756, 620)
+boss_wide = 1.5
+boss_world = 7.2
+boss_middle = 3.4
+boss_turn = 0.0
+tamer_place = Vector3(905, 900, 350)
+tamer_turn = 180.0
+tamer_light = 0.75
+boss_in = 1.2
+boss_out = 0.45
+words_in = 0.45
+words_out = 0.25
+read_after = 10
+click_wait = 0.3
+left = 90.0
+name_lines = PackedStringArray("Monster", "Survivors")
+name_size = 176
+name_y = 240.0
+name_step = 152.0
+row_size = 64
+row_y = 566.0
+row_step = 88.0
+heading_size = 112
+heading_y = 170.0
+mode_size = 58
+mode_y = 282.0
+mode_step = 80.0
+note_y = 850.0
+note_size = 30
+note_wide = 700.0

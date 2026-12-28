@@ -36,6 +36,13 @@ var entering: bool = false
 ## da parare adesso.
 var in_scene: bool = false
 var won: bool = false
+## Un attacco si gioca: la schermata è via, si vedono solo la scena e i numeri del danno.
+var away: bool = false
+## Ci si difende: se ne va a lame, non morbida.
+var blades: bool = false
+## Quanto è uscito ogni pezzo (0 = al suo posto, 1 = via), nell'ordine in cui se ne vanno
+## (DuelHudPart.leave_slot).
+var gone: PackedFloat32Array = PackedFloat32Array()
 
 # --- L'allarme (docs/PIANO_ALLARME.md) ---
 ## Il boss attacca e si sceglie chi interviene; è il primo attacco del turno?
@@ -353,7 +360,7 @@ func _order_promises() -> Array[Array]:
 
 ## Vero mentre una mossa si gioca: si vedono solo vita del boss e squadra.
 func is_playing() -> bool:
-	return names.is_empty() and (side == DuelSystem.Side.PLAYER or in_scene) and not ended
+	return not away and names.is_empty() and (side == DuelSystem.Side.PLAYER or in_scene) and not ended
 
 
 func is_all_out_ready() -> bool:

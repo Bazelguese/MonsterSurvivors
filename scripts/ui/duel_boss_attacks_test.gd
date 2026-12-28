@@ -3,7 +3,8 @@ extends "res://scripts/ui/duel_alarm_test.gd"
 ## la mano arriva quando arriva il colpo, nelle raffiche le mani si danno il cambio, un colpo fermato
 ## la fa rimbalzare; l'allarme lo fa correre e restare sospeso; piantato ha una mano a terra.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_boss_attacks.tscn -- --quit-at-end
-## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait|gaze|mimic: solo quel gruppo. --part=1/4: un pezzo di times, wait, gaze o mimic.
+## --only=times|alarm|stop|rules|hand|grab|breaks|all|pounds|wait|gaze|mimic|camera: solo quel gruppo. --part=1/4: un pezzo di times, wait, gaze, mimic o camera.
+## camera: come si muove la camera mentre il boss colpisce (DuelBlowViews); --tell scrive le misure.
 ## mimic: Il Padrone copia l'ultima mossa (una per forma), o se la prende con chi l'ha fatta. Con --film
 ## fotografa quelle in --moves=0,3,... da quando la mossa è finita; --tour-mimic=1/4 le filma.
 ## --film=<cartella> --attack=zampata,... --count=N --on=N --pick=N: i fotogrammi di un attacco, da
@@ -61,7 +62,7 @@ func _ready() -> void:
 			return
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part), "mimic": _check_mimic.bind(part)}
+	var groups: Dictionary[String, Callable] = {"times": _check_times.bind(part), "alarm": _check_alarm, "stop": _check_stop, "rules": _check_rules, "hand": _check_hand, "grab": _check_grab, "breaks": _check_breaks, "all": _check_all, "pounds": _check_pounds, "wait": _check_wait.bind(part), "gaze": _check_gaze.bind(part), "mimic": _check_mimic.bind(part), "camera": _check_camera.bind(part)}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -391,6 +392,98 @@ func _grab_one(on: int, pick: int, face_open: bool) -> void:
 	_check("%s: poi torna al suo posto" % called, held != null and held.held_share == 0.0 and held.squeezed.is_equal_approx(Vector2.ONE) and not _stage.get("_grab").is_holding(), str(held.held_share) if held != null else "")
 
 
+# --- La camera mentre colpisce ---
+
+## Quanto può correre e girare mentre arrivano i colpi, e quanto deve spostarsi almeno.
+const RUN_MAX: float = 30.0
+const TURN_MAX: float = 150.0
+const TRAVELS: float = 0.6
+## Quanti istanti gli occhi possono stare fuori: nella presa la camera gli passa accanto.
+const EYES_OUT: int = 2
+## Fin dove possono arrivare in giù i piedi di chi prende il colpo (parte dello schermo).
+const LOWEST: float = 0.94
+
+
+func _check_camera(part: Vector2i) -> void:
+	if _config.played().flow == null:
+		return
+	var n: int = 0
+	var wanted: PackedStringArray = PackedStringArray()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--case="):
+			wanted = arg.trim_prefix("--case=").split(",")
+	# --case=presa,2,-1,2: solo quello (attacco, mostri, su chi, scelta).
+	if not wanted.is_empty():
+		await _camera_one(wanted[0] if wanted[0] != "speciale" else "", int(wanted[1]), int(wanted[2]), int(wanted[3]))
+		return
+	# --count=N: solo con tanti mostri.
+	var counts: Array[int] = [1, 2, 3, 4]
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--count="):
+			counts = [arg.trim_prefix("--count=").to_int()]
+	for count: int in counts:
+		for on: int in range(-1, count):
+			for k: int in _attacks().size() + 1:
+				# Ogni attacco su più bersagli (da soli tutti), e in fondo quello speciale.
+				if count > 1 and k % 3 != (count + on) % 3:
+					continue
+				n += 1
+				if n % part.y == part.x - 1:
+					await _camera_one(_attacks()[k] if k < _attacks().size() else "", count, on, 1 + n % 2)
+
+
+func _camera_one(file: String, count: int, on: int, pick: int) -> void:
+	var special: bool = file.is_empty()
+	var called: String = "camera, %s, %d mostri, su %d, scelta %d" % ["speciale" if special else file, count, on, pick]
+	await _reach_mode(file if not special else "zampata", count, on, "special" if special else "")
+	await _settle(30)
+	var camera: DuelCamera = _stage.camera() as DuelCamera
+	var watch: DuelCameraWatch = DuelCameraWatch.new(_stage, (_hud.part_rects()["boss"] as Rect2).end.y)
+	var hits: DuelCameraWatch = DuelCameraWatch.new(_stage, (_hud.part_rects()["boss"] as Rect2).end.y)
+	var seen: Seen = _watch()
+	var lost: PackedStringArray = PackedStringArray()
+	var lowest: PackedFloat32Array = PackedFloat32Array([0.0])
+	_duel.hit_resolved.connect(func(hit: int, _r: int, _d: int) -> void:
+		var who: int = _stage.get("_target")
+		var body: Rect2 = hits.body_of(who)
+		if body.intersection(SCREEN).get_area() < body.get_area() * 0.75:
+			lost.append("%d su %d %s" % [hit, who, body])
+		lowest[0] = maxf(lowest[0], body.end.y / SCREEN.size.y))
+	_press(StringName("pick_%d" % pick))
+	var from: DuelShot
+	var strays: float = 0.0
+	var hidden: int = 0
+	for k: int in 1200:
+		await get_tree().process_frame
+		if _duel.get("_ring_open"):
+			_press(&"focus_accept")
+		watch.step(1.0 / 60.0, -2, false)
+		if camera.is_held() or _stage.get("_grab").is_holding():
+			if from == null:
+				from = camera.place()
+			hits.step(1.0 / 60.0, -2, false)
+			# Quelli del volto; nella presa la camera gli passa accanto.
+			var plate: Rect2 = _hud.part_rects()["boss"]
+			hidden += int(not _stage.get("_grab").is_holding() and Array(_model().eyes()).any(func(eye: Vector3) -> bool:
+				var seen_at: Vector2 = camera.unproject_position(eye)
+				return not SCREEN.has_point(seen_at) or seen_at.y < plate.end.y))
+			strays = maxf(strays, from.eye().distance_to(camera.place().eye()))
+		if seen.over[0]:
+			break
+	if OS.get_cmdline_user_args().has("--tell"):
+		print("%s: basso %.2f, %.1f unità | tutto %s | colpi %s" % [called, lowest[0], strays, watch.text(), hits.text()])
+	_check("%s: la camera non corre" % called, watch.fastest <= RUN_MAX, "%.0f %s" % [watch.fastest, watch.where.get(&"fastest")])
+	_check("%s: e non gira di scatto" % called, watch.fastest_turn <= TURN_MAX, "%.0f %s" % [watch.fastest_turn, watch.where.get(&"fastest_turn")])
+	# Con l'anello da premere sta ferma apposta.
+	_check("%s: si muove mentre arrivano i colpi" % called, strays >= TRAVELS or special, "%.1f" % strays)
+	_check("%s: non stacca" % called, hits.cuts == 0, str(hits.cuts))
+	_check("%s: gli occhi del boss si vedono" % called, hidden <= EYES_OUT, str(hidden))
+	# Nella presa è a testa in giù sotto la mano: lo guarda --only=grab.
+	_check("%s: chi prende il colpo è nello schermo" % called, lost.is_empty() or file == "presa", str(lost))
+	_check("%s: e non sta dietro le caselle" % called, lowest[0] < LOWEST or file == "presa", "%.2f" % lowest[0])
+	_check("%s: non passa addosso a nessuno" % called, watch.nearest > 1.6 and watch.lowest > 0.25, "%.1f a %d, bassa %.1f" % [watch.nearest, watch.nearest_who, watch.lowest])
+
+
 # --- La posa mentre si sceglie ---
 
 # Quello che si vede mentre si sceglie è il colpo che arriva: stesso gesto, stesso braccio, e parte da lì.
@@ -507,7 +600,7 @@ func _all_one(count: int, pick: int) -> void:
 			for i: int in range(-1, count):
 				var figure: DuelFigure = _stage.figure_of(i)
 				moved[i + 1] = maxf(moved[i + 1], figure.knock.length() + (Vector2.ONE - figure.crush).length())
-		wide = wide or (_model().is_striking() and _stage.camera().aim() == _config.wide_shot)
+		wide = wide or (_model().is_striking() and (_stage.camera() as DuelCamera).aim().origin() == _config.wide_shot)
 		after += int(seen.over[0])
 		if after > 28:
 			break
@@ -746,6 +839,7 @@ func _reach_mode(file: String, count: int, on: int, mode: String) -> void:
 const TOUR: Array[Array] = [
 	["zampata", 3, 2, 1, ""], ["zampata", 3, 0, 1, ""], ["pugni", 3, 1, 1, ""], ["pinnata", 3, 1, 1, ""],
 	["presa", 3, 0, 1, ""], ["crollo", 3, 0, 1, ""], ["getti", 3, 1, 1, ""], ["presa", 3, 2, 1, ""],
+	["", 3, 0, 1, "special"],
 ]
 
 
@@ -759,6 +853,9 @@ func _tour(part: int, parts: int) -> void:
 		if k % parts != part - 1:
 			continue
 		var act: Array = list[k]
+		if act[4] == "special":
+			await _tour_special(k, act[1])
+			continue
 		RenderingServer.render_loop_enabled = false
 		await _reach_mode(act[0], act[1], act[2], act[4])
 		RenderingServer.render_loop_enabled = true
@@ -770,6 +867,20 @@ func _tour(part: int, parts: int) -> void:
 		await _play_out(seen)
 		await _settle(34)
 		print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
+
+
+# Lo speciale si guarda da quando si carica, un turno prima: poi l'anello, premuto a tempo.
+func _tour_special(k: int, count: int) -> void:
+	await _open(_squad(count))
+	await _settle(20)
+	var from: int = Engine.get_process_frames()
+	await _force_special()
+	await _settle(70)
+	_press(&"pick_1")
+	if await _wait_ring():
+		await _press_at_end(true)
+	await _settle(50)
+	print("TAGLIO %d %d %d" % [k, from, Engine.get_process_frames()])
 
 
 func _photo(path: String) -> void:
