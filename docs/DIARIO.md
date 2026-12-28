@@ -6025,3 +6025,6 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
 - Diavolo spinoso: tre stadi scelti da Davide (lo stadio 2 col fiore in coda dalla seconda tornata, lo stadio 3 col fiore grande sulla nuca dalla prima; colonna di saguaro tolta). Sprite importati. Aperto: il 3 è verde oliva, più spento degli altri.
 - Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
+- Linee in bozza: Davide tiene sia il chitone sia la vespa per il Metallo (più linee a un elemento vanno bene); le tre teste della planaria sono volute (l'occhio diventa il corpo principale). La linea d'Aria non è ancora arrivata su GitHub.
+- Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
+- Bozze 40-44: Davide dice che vanno bene così, non si rifanno.
