@@ -1183,6 +1183,14 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 @export var gauge_damage_bonus: float = 0.0
 @export var gauge_area_bonus: float = 0.0
 @export var gauge_seconds_bonus: float = 0.0
+## Quanta ne dà a chi la usa; con gauge_over_seconds per quei secondi può andare oltre il
+## massimo, fino a gauge_over in più, e la prossima mossa che la spende la spende tutta
+## (Full Throttle). Passati i secondi quello che c'è in più si perde.
+@export var gauge_gain: float = 0.0
+@export var gauge_over: float = 0.0
+@export var gauge_over_seconds: float = 0.0
+## Un cono senza mira: va dal mostro verso il domatore, cioè dietro di lui (Full Throttle).
+@export var blows_behind: bool = false
 ## Va da sola su chi brucia di più, entro tante unità dal domatore (Heatseeker; 0 = si mira);
 ## se non brucia nessuno non parte. drinks_burn: spegne chi prende, e ogni nemico spento riempie di tanto la
 ## riserva. stays_seconds: quanto il mostro resta dov'è arrivato.

@@ -441,6 +441,8 @@ func _target_for(slot: int) -> Array:
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
+			if technique.blows_behind:
+				direction = LaunchForecast.behind(monster, _tamer_pos, cursor)
 			var end: Vector2 = monster + direction * technique.attack_range
 			if map_shape != null:
 				end = map_shape.clipped(monster, end)
@@ -1073,7 +1075,7 @@ func _now_lines() -> Array:
 		var count: int = _strip_spots.size()
 		power *= 1.0 + technique.strip_damage_bonus * _strip_growth
 		out.append(["Strappa %d %s" % [count, "rovo" if count == 1 else "rovi"], 26, Enamel.CONFIG.paper])
-	if technique.spends_reserve():
+	if technique.spends_reserve() or forecast.swings and technique.damage > 0.0:
 		out.append(["Adesso: %d danni (x%s)" % [roundi(technique.damage * power), _number(snappedf(power, 0.1))], 28, NOTE_WEAK if power > 1.0 else Enamel.CONFIG.paper])
 	elif technique.avenge_bonus > 0.0:
 		var ready: bool = forecast.avenges

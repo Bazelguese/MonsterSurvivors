@@ -1,14 +1,19 @@
 class_name GaugeData
 extends Resource
 ## La riserva di un mostro delle linee entrate dopo le prime otto: il calore dello scarabeo,
-## gli anelli del barracuda, i sigilli della sfinge. Come si riempie lo dice fill; la
+## gli anelli del barracuda, i sigilli della sfinge, la pressione dello squalo, gli anelli
+## di vetro del lombrico, il sorriso del coniglio, i semi del leone. Come si riempie lo dice fill; la
 ## spendono le mosse (TechniqueData, gruppo "Riserva del mostro"). La tiene SquadGauges.
 ## Sta nel campo gauge di MonsterData; vuoto = non ne ha una.
 
 ## NEAR_BURNING: sale vicino ai nemici che bruciano, chiunque li abbia accesi; lontano scende.
 ## STANDING: ne arriva uno ogni tanto, finché il mostro sta fermo.
 ## RIDDLES: la riempie solo chi risponde agli enigmi.
-enum Fill { NEAR_BURNING, STANDING, RIDDLES }
+## CLOCK: ne arriva uno ogni tanto, sempre (squalo, leone).
+## NEAR_TAMER: come CLOCK, ma ogni seconds_pressed se c'è un nemico entro radius dal domatore (coniglio).
+## STEPS: ne arriva uno ogni tanta strada che fa il domatore (steps_each; in sella il doppio): da
+## fermi niente (lombrico).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -20,12 +25,32 @@ enum Fill { NEAR_BURNING, STANDING, RIDDLES }
 @export var maximums: PackedInt32Array = PackedInt32Array([10])
 ## Secondi di gioco per salire di uno.
 @export var seconds_each: float = 1.0
-## NEAR_BURNING: quanto vicino deve bruciare qualcuno.
+@export var seconds_pressed: float = 0.0
+@export var steps_each: float = 0.0
+## NEAR_BURNING: quanto vicino deve bruciare qualcuno. NEAR_TAMER: quanto vicino al domatore.
 @export var radius: float = 0.0
 ## Quanto scende al secondo quando non sale (0 = non scende mai).
 @export var fade_per_second: float = 0.0
 ## Quanto è più larga l'area dell'attacco base a riserva piena (1 = il doppio), in proporzione.
 @export var base_area_bonus: float = 0.0
+
+@export_group("Con le mosse di un elemento")
+## Ogni mossa del mostro di questo elemento la riempie di tanto (squalo: l'Acqua).
+@export var feeding_element: TypeData
+@export var feeding_gain: float = 0.0
+## Ogni sua mossa di questo elemento che ferisce ne spende questa parte, e fa tanto danno in
+## più per ognuna che spende (squalo: il Metallo). Le firme hanno il loro prezzo.
+@export var spending_element: TypeData
+@export var spending_share: float = 0.0
+@export var spending_damage: float = 0.0
+## Le sue mosse del primo elemento fanno tanto danno in più per ognuna che ha, quelle del
+## secondo tanto in meno (coniglio: Corruzione e Natura).
+@export var rising_element: TypeData
+@export var rising_damage: float = 0.0
+@export var falling_element: TypeData
+@export var falling_damage: float = 0.0
+## Da quante in su la riserva è "alta": conta per l'impresa e per la passiva del coniglio.
+@export var high_from: int = 0
 
 
 func maximum_at(stage: int) -> int:

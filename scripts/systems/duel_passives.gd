@@ -46,6 +46,10 @@ class Memory:
 	var fixed: TechniqueData
 	## Ha già risposto al boss in questo turno (Braccio destro).
 	var answered: bool = false
+	## Le mosse che hanno preso il boss nel duello (Testardo).
+	var blows: int = 0
+	## In questo giro ha già battuto il boss trattenuto (Sull'incudine).
+	var hammered: bool = false
 	## È sottoterra perché ce l'ha portato un altro.
 	var carried: bool = false
 
@@ -81,8 +85,12 @@ var _spare: bool = false
 ## Curioso: le reazioni già viste nel duello, e il giro in cui l'azione è tornata.
 var _reactions_seen: Array[ReactionData] = []
 var _curious_round: int = 0
+## Testardo: gli elementi a cui il boss non resiste più.
+var stripped: Array[TypeData] = []
 ## Il domatore è stato colpito in questo attacco.
 var _tamer_struck: bool = false
+## Il domatore è stato colpito nell'ultimo turno del boss (il sorriso del coniglio).
+var tamer_was_struck: bool = false
 
 
 func _init(system: DuelSystem) -> void:
@@ -163,6 +171,7 @@ func begin_turn() -> void:
 		about.emptied = false
 		about.shot = false
 		about.answered = false
+		about.hammered = false
 	if _spare:
 		_spare = false
 		_tell(find(Effect.SAVER), "un'azione in più")
@@ -184,6 +193,7 @@ func begin_turn() -> void:
 
 ## Il turno del giocatore finisce: chi è rimasto fermo custodisce, o si nasconde.
 func end_turn() -> void:
+	tamer_was_struck = false
 	_next = null
 	_openings.clear()
 	_keeping = false
@@ -543,6 +553,46 @@ func struck(fighter: int, count: int) -> void:
 	_scavenge(fighter)
 
 
+## Testardo: la mossa di element del mostro sta per prendere il boss. Dalla seconda in poi il boss
+## non resiste più a quell'elemento.
+func will_strip(fighter: int, element: TypeData) -> bool:
+	return has(fighter, Effect.HARD_HEADED) and _of(fighter).blows > 0 and element != null and not stripped.has(element) and duel._matchup(element) < 0
+
+
+func hits_again(fighter: int, element: TypeData) -> void:
+	if will_strip(fighter, element):
+		stripped.append(element)
+		_tell(fighter, "il boss non resiste più: %s" % element.display_name)
+
+
+## Una mossa del mostro ha preso il boss: dalla prossima Testardo vale.
+func blow_counted(fighter: int) -> void:
+	_of(fighter).blows += 1
+
+
+## Sull'incudine: una mossa a tacche piene ha preso il boss.
+func hammered(fighter: int, element: TypeData) -> void:
+	if can_hammer(fighter, element) and not duel.is_over():
+		_of(fighter).hammered = true
+		_tell(fighter, "lo avvicina alla caduta")
+		duel._add_stagger()
+
+
+func can_hammer(fighter: int, element: TypeData) -> bool:
+	var line: DuelLineData = duel._lines.line(fighter)
+	return has(fighter, Effect.ANVIL) and line != null and element == line.spending_element and not _of(fighter).hammered and not duel._down \
+			and (duel._states.has(TypeData.ElementState.SLOW) or duel._states.has(DuelStates.STUNNED) or duel._moves.is_hooked())
+
+
+## Stesso tubo: la mossa di fighter riempie anche i compagni che ce l'hanno.
+func shared(fighter: int, move: TechniqueData) -> void:
+	for i: int in duel._setup.fighters.size():
+		var line: DuelLineData = duel._lines.line(i)
+		if i != fighter and has(i, Effect.SAME_PIPE) and line != null and line.feeding_element == move.type and duel._lines.value(i) < duel._lines.maximum(i):
+			duel._lines.gain(i, of(i).duel_count)
+			_tell(i, "+%s" % line.counted(of(i).duel_count))
+
+
 # Puntiglio: tanti colpi nello stesso giro lasciano il boss logorato.
 func _wear_out(fighter: int, count: int) -> void:
 	if not has(fighter, Effect.STUBBORN) or not duel.config.preparations:
@@ -698,6 +748,7 @@ func was_touched(target: int) -> void:
 
 func tamer_struck() -> void:
 	_tamer_struck = true
+	tamer_was_struck = true
 
 
 ## L'attacco è finito, intervento compreso: chi scottava lo lascia bruciare, e chi difende il
@@ -838,6 +889,10 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 		out.append("resta un presagio")
 	if is_move and doubles(fighter):
 		out.append("parte due volte")
+	if is_move and data != null and data.strikes() and not data.delayed and will_strip(fighter, who.moves[choice - 1].type):
+		out.append("il boss non resiste più")
+	if is_move and data != null and data.strikes() and not data.delayed and duel._lines.is_full(fighter) and can_hammer(fighter, who.moves[choice - 1].type):
+		out.append("lo avvicina alla caduta")
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):

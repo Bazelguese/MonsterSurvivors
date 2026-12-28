@@ -1393,7 +1393,7 @@ func _next_at_start() -> void:
 			return
 	_moves.renew_states()
 	if _round > 1:
-		_lines.begin_round(_states.has(TypeData.ElementState.BURN))
+		_lines.begin_round(_states.has(TypeData.ElementState.BURN), _passives.tamer_was_struck)
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
@@ -1997,7 +1997,7 @@ func is_tired(fighter: int) -> bool:
 func _emit_line(fighter: int) -> void:
 	var line: DuelLineData = _lines.line(fighter)
 	if line != null:
-		fighter_line_changed.emit(fighter, line.display_name, _lines.value(fighter), line.maximum)
+		fighter_line_changed.emit(fighter, line.display_name, _lines.value(fighter), _lines.maximum(fighter))
 
 
 func _end(won: bool) -> void:
@@ -2965,6 +2965,7 @@ func _attack_leaves() -> void:
 	_moves.attack_over()
 	_bait_over()
 	_passives.attack_over()
+	_lines.attacked(PackedByteArray(range(_setup.fighters.size()).map(func(i: int) -> int: return 0 if is_fighter_down(i) else 1)))
 
 
 # Chi si era preso l'attacco al posto degli altri è ancora in piedi: il boss resta com'è
@@ -3790,4 +3791,6 @@ func _vulnerable_multiplier() -> float:
 
 
 func _matchup(element: TypeData) -> int:
-	return chart.matchup(element, boss.types, element != null and element == _setup.boss_bare_to)
+	var score: int = chart.matchup(element, boss.types, element != null and element == _setup.boss_bare_to)
+	# Testardo: a furia di battere non resiste più.
+	return maxi(score, 0) if _passives.stripped.has(element) else score

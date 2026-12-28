@@ -166,6 +166,20 @@ func emptied(m: int, before: float, now: float) -> void:
 		_emptied[m] = true
 
 
+## Sull'incudine: la mossa del mostro m parte a riserva piena.
+func lends_full(m: int, slot: int, move: TechniqueData, full: bool) -> void:
+	if full and _on_anvil(m, move):
+		_squad.knack_lent.emit(slot, Effect.ANVIL)
+
+
+func full_note(m: int, move: TechniqueData, full: bool) -> String:
+	return "Pressione piena: chi è trattenuto va a terra" if full and _on_anvil(m, move) else ""
+
+
+func _on_anvil(m: int, move: TechniqueData) -> bool:
+	return with(m, Effect.ANVIL) != null and move.hurts() and move.type == _squad.monsters[m].gauge.spending_element
+
+
 ## Se così il mostro m finisce gli anelli e spara ancora una volta.
 func fires_again(m: int, before: float, now: float) -> bool:
 	return before >= 1.0 and now < 1.0 and with(m, Effect.LAST_RING) != null and _gift_of(m) != -1

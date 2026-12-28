@@ -57,7 +57,20 @@ extends Resource
 ## RIGHT_HAND: Braccio destro (sfinge; interval; duello: duel_amount = quanta parte
 ## dell'attacco base).
 ## CURIOUS: Curioso (sfinge).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS }
+## SAME_PIPE: Stesso tubo (squalo; count = quanta pressione dà la mossa d'Acqua di un compagno).
+## HARD_HEADED: Testardo (squalo).
+## ANVIL: Sull'incudine (squalo).
+## FEELS_TREMORS: Sente tremare (lombrico; radius = quanto vicino cade chi conta, count = quanti
+## anelli al più per raffica).
+## SHARED_PAIN: Mal comune (lombrico; radius, interval; bonus = quanta parte del colpo prende).
+## OVERTIME: Straordinari (lombrico).
+## ONE_FACE: Una faccia sola (coniglio; count = da quanti denti è di Corruzione).
+## CONTAGIOUS: Contagioso (coniglio; radius).
+## ME_TOO: Anch'io (coniglio).
+## ONE_BREATH: Basta un soffio (leone).
+## STAGE_ENTRY: Entrata di scena (leone).
+## COLLECTOR: Collezionista (leone).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS, SAME_PIPE, HARD_HEADED, ANVIL, FEELS_TREMORS, SHARED_PAIN, OVERTIME, ONE_FACE, CONTAGIOUS, ME_TOO, ONE_BREATH, STAGE_ENTRY, COLLECTOR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

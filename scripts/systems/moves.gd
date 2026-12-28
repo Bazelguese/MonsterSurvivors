@@ -96,6 +96,14 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.GAUGE_FILLED,
 	MoveEntry.Goal.BURNED_NEARBY,
 	MoveEntry.Goal.RIDDLES_SOLVED,
+	MoveEntry.Goal.GAUGE_FULL_SECONDS,
+	MoveEntry.Goal.GAUGE_SPENT_FULL,
+	MoveEntry.Goal.KILLS_ARMOR_BROKEN,
+	MoveEntry.Goal.STRUCK_AT_ONCE,
+	MoveEntry.Goal.ENEMIES_WEAKENED,
+	MoveEntry.Goal.KILLS_NEAR_TAMER,
+	MoveEntry.Goal.SEEDS_SOWN,
+	MoveEntry.Goal.REACTIONS_MADE,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -121,6 +129,14 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.GAUGE_FILLED: "Riserva piena",
 	MoveEntry.Goal.BURNED_NEARBY: "Caduti nel fuoco vicino",
 	MoveEntry.Goal.RIDDLES_SOLVED: "Enigmi risolti",
+	MoveEntry.Goal.GAUGE_FULL_SECONDS: "Secondi al massimo",
+	MoveEntry.Goal.GAUGE_SPENT_FULL: "Firma da piena",
+	MoveEntry.Goal.KILLS_ARMOR_BROKEN: "Battuti senza armatura",
+	MoveEntry.Goal.STRUCK_AT_ONCE: "Presi in un colpo",
+	MoveEntry.Goal.ENEMIES_WEAKENED: "Indeboliti",
+	MoveEntry.Goal.KILLS_NEAR_TAMER: "Battuti vicino a te",
+	MoveEntry.Goal.SEEDS_SOWN: "Seminati",
+	MoveEntry.Goal.REACTIONS_MADE: "Reazioni",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -525,6 +541,31 @@ func on_burned_nearby(count: int, monster: int) -> void:
 ## Da collegare al segnale riddle_solved della squadra (sfinge).
 func on_riddle_solved(monster: int, _seals: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.RIDDLES_SOLVED, 1)
+
+
+## Da collegare al segnale deed_done di squadra e orda: quello che non ha un segnale suo. Il
+## nome è quello dell'obiettivo; se non è un obiettivo di nessuno non succede niente.
+func on_deed_done(deed: StringName, count: int, monster: int) -> void:
+	if MoveEntry.Goal.has(String(deed)):
+		_count_goal(monster, MoveEntry.Goal[String(deed)], count)
+
+
+## Da collegare al segnale enemies_struck dell'orda: quanti ne prende un lancio solo.
+func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> void:
+	if technique == null or source < 0 or source >= _squad.size() or _squad[source] == null:
+		return
+	var entry: MoveEntry = _goal_entry(source, MoveEntry.Goal.STRUCK_AT_ONCE)
+	if entry != null and entry.goal_techniques.has(technique.source_file()):
+		_count_goal(source, MoveEntry.Goal.STRUCK_AT_ONCE, count - goal_count(source, MoveEntry.Goal.STRUCK_AT_ONCE))
+
+
+## Da collegare al segnale reactions_triggered dell'orda.
+func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Array, _links: PackedVector2Array, source: int) -> void:
+	if reaction == null or source < 0 or source >= _squad.size() or _squad[source] == null:
+		return
+	var entry: MoveEntry = _goal_entry(source, MoveEntry.Goal.REACTIONS_MADE)
+	if entry != null and entry.goal_reaction == reaction:
+		_count_goal(source, MoveEntry.Goal.REACTIONS_MADE, 1)
 
 
 ## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre

@@ -53,6 +53,7 @@ enum Kind {
 	NEXT_MATE,  ## la prossima mossa di un compagno che colpisce fa amount in più
 	TAKE_CHARGES,  ## cura chi si sceglie: amount, più step per ogni carica che toglie al boss; con count cariche, chi si sceglie non riposa più
 	KINDLE,  ## le tacche di chi la lancia diventano fuoco: preparata le spende tutte, ognuna uno strato di bruciatura; se no uno strato solo, e le tacche restano. Senza tacche la mossa non serve
+	OVERFILL,  ## chi la lancia prende count tacche, e per turns giri (questo compreso) ne tiene fino a maximum oltre il massimo; la prossima mossa che le spende le spende tutte
 }
 
 @export var kind: Kind = Kind.LINGER

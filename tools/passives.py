@@ -129,6 +129,15 @@ PASSIVES = {
     "curioso": ("Curioso", "CURIOUS",
         "Se in una raffica scattano due reazioni diverse, la prossima coda ha un posto in più.",
         "la prima volta che una reazione scatta nel duello ti torna un'azione. Una per giro.", {}),
+    "stesso_tubo": ("Stesso tubo", "SAME_PIPE",
+        "Anche le mosse d'Acqua dei compagni gli danno una pressione.",
+        "anche le mosse d'Acqua dei compagni gli danno una pressione.", {"count": 1, "duel_count": 1}),
+    "testardo": ("Testardo", "HARD_HEADED",
+        "La sua seconda mossa su un nemico gli toglie la resistenza a quell'elemento, per tutti.",
+        "dalla sua seconda mossa il boss non resiste più al suo elemento, fino alla fine.", {}),
+    "sull_incudine": ("Sull'incudine", "ANVIL",
+        "A pressione piena il suo Metallo manda a terra chi è all'amo, inchiodato o stordito.",
+        "a pressione piena il Metallo avvicina alla caduta il boss trattenuto. Una volta per giro.", {}),
 }
 
 # mostro: normale, normale, nascosta
@@ -145,6 +154,7 @@ WHO = {
     "scarabeo": ("corazza_rovente", "ci_penso_io", "goloso"),
     "barracuda": ("ultimo_colpo", "risparmiatore", "idea_fissa"),
     "sfinge": ("domanda_doppia", "braccio_destro", "curioso"),
+    "squalo": ("stesso_tubo", "testardo", "sull_incudine"),
 }
 
 

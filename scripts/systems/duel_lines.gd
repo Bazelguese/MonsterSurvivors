@@ -17,6 +17,8 @@ var stays_full: Callable = Callable()
 var _fed: PackedByteArray = PackedByteArray()
 ## 1 = nel turno del giocatore di prima è rimasto fermo.
 var _rested: PackedByteArray = PackedByteArray()
+## Oltre il massimo (Full Throttle): quante in più ci stanno, e per quanti inizi di giro ancora.
+var _over: Dictionary[int, Vector2i] = {}
 
 
 ## All'inizio del duello: chi ha la meccanica, e con quante tacche entra.
@@ -25,6 +27,7 @@ func start(fighters: Array[DuelFighter], enabled: bool) -> void:
 	_values.clear()
 	_fed.clear()
 	_rested.clear()
+	_over.clear()
 	for fighter: DuelFighter in fighters:
 		var held_line: Array = entry(fighter, enabled)
 		_lines.append(held_line[0])
@@ -48,6 +51,7 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 ## La meccanica del posto fighter, da mettere da parte (il cambio con la riserva), e da
 ## rimettere: come entry.
 func held(fighter: int) -> Array:
+	end_over(fighter)
 	return [_lines[fighter], _values[fighter], _fed[fighter]]
 
 
@@ -56,6 +60,7 @@ func hold(fighter: int, line_held: Array) -> void:
 	_values[fighter] = line_held[1]
 	_fed[fighter] = line_held[2]
 	_rested[fighter] = 0
+	_over.erase(fighter)
 
 
 func line(fighter: int) -> DuelLineData:
@@ -73,12 +78,38 @@ func gain(fighter: int, amount: int) -> void:
 	if amount > 0:
 		_fed[fighter] = 1
 	var before: int = _values[fighter]
-	_values[fighter] = clampi(before + amount, 0, data.maximum)
+	_values[fighter] = clampi(before + amount, 0, maximum(fighter))
 	if data.full_focus > 0.0 and _values[fighter] >= data.maximum and not (stays_full.is_valid() and stays_full.call(fighter)):
 		_values[fighter] = 0
 		overflowed.emit(fighter, data.full_focus)
 	if _values[fighter] != before:
 		changed.emit(fighter)
+
+
+## Quante ce ne stanno adesso.
+func maximum(fighter: int) -> int:
+	var data: DuelLineData = line(fighter)
+	return data.maximum + _over.get(fighter, Vector2i.ZERO).x if data != null else 0
+
+
+## Per rounds giri, questo compreso, ce ne stanno more in più.
+func overfill(fighter: int, more: int, rounds: int) -> void:
+	if line(fighter) != null:
+		_over[fighter] = Vector2i(more, rounds)
+		changed.emit(fighter)
+
+
+func is_over(fighter: int) -> bool:
+	return _over.has(fighter)
+
+
+## Quelle oltre il massimo di sempre si perdono.
+func end_over(fighter: int) -> void:
+	if not _over.has(fighter):
+		return
+	_over.erase(fighter)
+	_values[fighter] = mini(_values[fighter], _lines[fighter].maximum)
+	changed.emit(fighter)
 
 
 ## Toglie tutte le tacche (o al più tante) e dice quante ne ha tolte.
@@ -108,12 +139,24 @@ func base_multiplier(fighter: int) -> float:
 
 
 ## Inizio di un giro (dal secondo). burning = il boss brucia.
-func begin_round(burning: bool = false) -> void:
+## tamer_struck = nel turno prima ha colpito il domatore.
+func begin_round(burning: bool = false, tamer_struck: bool = false) -> void:
 	for i: int in _lines.size():
 		_fed[i] = 0
+		if _over.has(i):
+			_over[i].y -= 1
+			if _over[i].y <= 0:
+				end_over(i)
 		if _lines[i] != null and (_values[i] > 0 or not _lines[i].gain_needs_one):
-			gain(i, _lines[i].gain_per_round + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0))
+			gain(i, _lines[i].gain_per_round + (_lines[i].gain_burning if burning else 0) + (_lines[i].gain_resting if _rested[i] == 1 else 0) + (_lines[i].gain_tamer_struck if tamer_struck else 0))
 			_fed[i] = 0
+
+
+## Il boss ha finito un attacco. up = chi è in piedi (1 = sì).
+func attacked(up: PackedByteArray) -> void:
+	for i: int in _lines.size():
+		if _lines[i] != null and i < up.size() and up[i] == 1:
+			gain(i, _lines[i].gain_per_attack)
 
 
 ## Fine del turno del giocatore: cala chi non è stato alimentato. acted = chi ha agito.

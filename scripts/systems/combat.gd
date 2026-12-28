@@ -273,6 +273,8 @@ var _burst_first_pending: bool = false
 var _repeat_share: float = 0.0
 var _charge_stop: Vector2 = Horde.NO_ENEMY  # dove si è fermato lo scatto di adesso
 var _launch_worth: Dictionary[int, Vector2] = {}
+## Quante mosse sono partite: dà il numero al lancio (AttackInfo.launch).
+var _launches: int = 0
 # La classe del domatore (vuota = nessun bonus di classe).
 var _class: ClassData
 # I conti di classe della raffica: l'ultimo colpo, chi rientra.
@@ -924,6 +926,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	# delle trappole (le copie lo ereditano).
 	attack.source = monster
 	attack.technique = technique
+	_launches += 1
+	attack.launch = _launches
 	# La batteria del lemure si carica coi nemici presi: anche i colpi che non
 	# fanno reagire (i fulmini di Stormcatcher dopo il primo) vanno contati.
 	attack.counts_struck = technique.battery_per_hit > 0
@@ -1049,6 +1053,12 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale knack_lent della squadra: la passiva effect vale per la mossa slot, che
+## parte subito dopo.
+func on_knack_lent(slot: int, effect: PassiveData.Effect) -> void:
+	_inborn.knacks[slot] = effect
 
 
 ## Da collegare al segnale appetite_lent della squadra (Goloso), che arriva appena prima che la

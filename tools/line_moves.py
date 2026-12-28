@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda e sfinge. Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -12,7 +12,7 @@ altri strumenti (disegni, trains, scheletri, apertura). I numeri sono segnaposto
 import sys
 
 from common_moves import ROOT, SHEETS, enum_of, kept, value
-from mixed_moves import CIRCLE, LINE, NO_AIM, PHYSICAL, pieces
+from mixed_moves import CIRCLE, CONE, LINE, NO_AIM, PHYSICAL, pieces
 
 LIGHT, MEDIUM, HEAVY = 0, 1, 2
 PREPARE, PUSH, CLOSE = 0, 1, 2
@@ -41,6 +41,12 @@ MOVES = {
     "khamsin": ("Khamsin", "air", "opener", dict(
         shape=NO_AIM, from_tamer=True, radius=2.4, damage=0.0, cooldown=22.0, duration=3.0, knockback_distance=1.6, confuse_seconds=3.0,
         gauge_spend=ALL, gauge_text="spende tutti i sigilli", gauge_seconds_bonus=1.0, gauge_area_bonus=0.6, effect="WARD")),
+    "pile_driver": ("Pile Driver", "metal", "closer", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=9.0, radius=1.8, damage=22.0, cooldown=8.0, dash_speed=26.0, leap_height=2.6,
+        gauge_spend=ALL, gauge_text="spende tutta la pressione", gauge_damage_bonus=1.25, gauge_area_bonus=0.5, effect="LEAP_AND_BURN")),
+    "full_throttle": ("Full Throttle", "water", "helper", dict(
+        shape=CONE, attack_range=4.5, angle_degrees=60.0, damage=0.0, cooldown=24.0, leaves_mark=False, slow_fraction=0.5, slow_seconds=3.0, blows_behind=True,
+        gauge_gain=5.0, gauge_over=5.0, gauge_over_seconds=8.0, effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -65,6 +71,12 @@ DUEL = {
                     [("CUT", dict(amount=0.4, bonus=dict(when="LINE", multiply=1.0))), ("NOTCHES", dict(count=-1, only_if=True, bonus=dict(when="LINE")))])),
     "khamsin": (HEAVY, PREPARE, "SKY", "Il vento del deserto confonde il boss e lo avvicina alla caduta. Spende tutti i sigilli: ognuno fa durare la confusione un attacco in più.",
                 "confuso, attacchi: {lasts}", dict(notch_spend=ALL), [], [("STATE", dict(tick_amount=1, per_notch=1)), ("SHOVE", dict())]),
+    "pile_driver": (MEDIUM, CLOSE, "LEAP", "Il maglio cade sul boss e gli rompe l'armatura. Preparata, spende tutta la pressione: ogni tacca aggiunge danno.",
+                    "rompe l'armatura", dict(damage=24.0, notch_spend=ALL, notch_damage=0.25), [], []),
+    "full_throttle": (LIGHT, PREPARE, "SUPPORT", "La pressione sale di 5 tacche, anche oltre il massimo, fino alla fine del prossimo giro. I getti spingono il boss e lo rallentano.",
+                      "+5 pressione, fino a 10; rallentato", dict(), [],
+                      [("OVERFILL", dict(count=5, maximum=5, turns=2)), ("SHOVE", dict()), ("STATE", dict(tick_amount=2))],
+                      (RESCUES, "Porta via il bersaglio: −60%. +1 pressione.", [("CUT", dict(amount=0.6)), ("NOTCHES", dict(count=1))])),
 }
 
 

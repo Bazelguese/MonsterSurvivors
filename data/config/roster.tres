@@ -18,9 +18,10 @@
 [ext_resource type="Resource" path="res://data/monsters/scarabeo.tres" id="scarabeo"]
 [ext_resource type="Resource" path="res://data/monsters/barracuda.tres" id="barracuda"]
 [ext_resource type="Resource" path="res://data/monsters/sfinge.tres" id="sfinge"]
+[ext_resource type="Resource" path="res://data/monsters/squalo.tres" id="squalo"]
 
 [resource]
 script = ExtResource("1")
-monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge")])
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo")])
 squad_size = 3
 classes = Array[ExtResource("20")]([ExtResource("21"), ExtResource("22"), ExtResource("23")])

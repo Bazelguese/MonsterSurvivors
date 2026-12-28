@@ -157,6 +157,9 @@ signal burning_told(positions: PackedVector2Array, heats: PackedFloat32Array)
 signal burns_drunk(count: int, source: int, technique: TechniqueData)
 ## Goloso: la mossa technique del mostro source ha tolto uno stato a qualcuno.
 signal state_eaten(source: int, technique: TechniqueData)
+## Il mostro source ha fatto count volte deed: il nome è quello di un'impresa (StageData.Feat)
+## o di un obiettivo (MoveEntry.Goal).
+signal deed_done(deed: StringName, count: int, source: int)
 ## Latch On: il mostro source ha preso un nemico (dov'è e quanto è grosso) e lo tiene
 ## per tanti secondi (la metà se è un élite). Arriva mentre il colpo parte.
 signal latched(source: int, at: Vector2, radius: float, seconds: float)
@@ -470,6 +473,7 @@ var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
 var _omens: HordeOmens  # il presagio della falena
 var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
+var _notes: HordeNotes  # le passive e le imprese del secondo gruppo di mostri nuovi
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -909,6 +913,7 @@ func _ready() -> void:
 	_mixed = HordeMixed.new(self, config.capacity)
 	_omens = HordeOmens.new(self, config.capacity)
 	_heat = HordeHeat.new(self)
+	_notes = HordeNotes.new(self, config.capacity)
 	if interlocks_config != null:
 		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
@@ -1198,6 +1203,7 @@ func _process(delta: float) -> void:
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
 	_heat.tell(delta)
+	_notes.tell()
 	if _hints != null:
 		_hints.tick(delta)
 	if radar != null:
@@ -1325,6 +1331,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 			_locks.born(i)
 		_mixed.born(i)
 		_omens.born(i)
+		_notes.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
 		_wound_time[i] = -INF
@@ -1545,6 +1552,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	_struck_before = _status[i]
 	if attack.twist != null:
 		_mixed.before(i, attack)
+	if attack.topples_held or not _notes.stubborn.is_empty():
+		_notes.before(i, attack, attack_bit)
 	# Passo M28: Wither toglie una parte della vita massima (meno sugli élite).
 	damage += _max_hp_damage(i, attack)
 	# Passo M34: Spolpato, ogni colpo toglie in più una parte della vita massima.
@@ -1633,6 +1642,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_apply_attack_states(i, eaten)
 	if attack.omen != null:
 		_omens.struck(i, attack)
+	if attack.topples_held or not _notes.collectors.is_empty():
+		_notes.after(i, attack)
 	if attack.twist != null:
 		_mixed.after(i, attack)
 	elif _mixed.chews():
@@ -1844,7 +1855,7 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	var resisted: bool = false
 	if weak:
 		damage *= type_chart.weakness_multiplier
-	elif _kind_resist_bits[_type[i]] & attack_bit != 0 and not _full_damage:
+	elif _kind_resist_bits[_type[i]] & attack_bit & ~_notes.stripped[i] != 0 and not _full_damage:
 		# Resistenza: metà danno, e mai a terra (weak è falso).
 		damage *= type_chart.resistance_multiplier
 		resisted = true
@@ -1907,6 +1918,23 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if knocked or elite_knocked:
 		_lay_down(i)
 	return knocked
+
+
+# Il nemico i va a terra senza che il colpo lo chieda da sé: un élite fa un passo verso la
+# caduta. Il merito è di chi sta colpendo adesso.
+func _topple(i: int) -> void:
+	if _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or _is_airborne(i):
+		return
+	var stagger_max: int = _kind_stagger_hits[_type[i]]
+	if stagger_max <= 0:
+		_lay_down(i)
+		_report_knockdowns(1)
+		return
+	_stagger[i] += 1
+	if _stagger[i] >= stagger_max:
+		_stagger[i] = 0
+		elite_knocked_down.emit(_elite_id[i], _pos[i])
+		_lay_down(i)
 
 
 # Il nemico i va a terra.
@@ -2075,6 +2103,7 @@ func _count_kill(i: int) -> void:
 	_kill_positions.append(_pos[i])
 	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
 	_omens.died(i)
+	_notes.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -2541,6 +2570,8 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if attack.weaken_seconds > 0.0 and attack.weaken_fraction > 0.0:
 		var factor: float = clampf(1.0 - attack.weaken_fraction * share, 0.0, 1.0)
 		var weakened: bool = status & STATUS_WEAKENED != 0
+		if not weakened:
+			_notes.count(&"ENEMIES_WEAKENED", _hit_source)
 		_weaken_factor[i] = minf(_weaken_factor[i], factor) if weakened else factor
 		_weaken_left[i] = maxf(_weaken_left[i], attack.weaken_seconds) if weakened else attack.weaken_seconds
 		updated |= STATUS_WEAKENED
@@ -2613,6 +2644,7 @@ func _apply_armor_break(i: int, bonus: float, seconds: float) -> void:
 	_armor_bonus[i] = maxf(_armor_bonus[i], bonus) if already else bonus
 	_armor_left[i] = maxf(_armor_left[i], seconds) if already else seconds
 	if not already:
+		_notes.count(&"ARMOR_BROKEN", _hit_source)
 		_status[i] = status | STATUS_ARMOR_BROKEN
 		_write_look(i)
 
@@ -2701,6 +2733,8 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_trawlers = _with(passives, PassiveData.Effect.TRAWL)
 	_omens.contagious = _with(passives, PassiveData.Effect.OMEN_PASSES)
 	_omens.spreaders = _with(passives, PassiveData.Effect.WORD_OF_MOUTH)
+	_notes.stubborn = _with(passives, PassiveData.Effect.HARD_HEADED)
+	_notes.collectors = _with(passives, PassiveData.Effect.COLLECTOR)
 	for source: int in _leftovers.keys():
 		if not _scavengers.has(source):
 			_leftovers.erase(source)
@@ -4791,7 +4825,7 @@ func _update_enemies(sim_delta: float) -> void:
 					if _elite_id[i] < 0:
 						aimed_weak += 1
 						weak_marks.append(p)
-				elif _kind_resist_bits[kind] & _aim_weak_bit != 0 and not _aim_full_damage:
+				elif _kind_resist_bits[kind] & _aim_weak_bit & ~_notes.stripped[i] != 0 and not _aim_full_damage:
 					# Resiste a questa tecnica: quasi non si accende.
 					aimed_resist += 1
 					highlight = AIM_HIGHLIGHT_RESIST
@@ -5119,6 +5153,7 @@ func _remove_dead() -> void:
 			_locks.copied(i, last)
 		_mixed.copied(i, last)
 		_omens.copied(i, last)
+		_notes.copied(i, last)
 		_wind_left[i] = _wind_left[last]
 		_wind_way[i] = _wind_way[last]
 		_wind_slow[i] = _wind_slow[last]

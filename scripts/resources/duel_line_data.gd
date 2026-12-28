@@ -24,6 +24,10 @@ extends Resource
 @export var gain_burning: int = 0
 ## All'inizio di ogni giro, dal secondo, in più se nel giro prima è rimasto fermo (barracuda).
 @export var gain_resting: int = 0
+## A ogni attacco del boss (lombrico).
+@export var gain_per_attack: int = 0
+## All'inizio di ogni giro, in più se il boss ha colpito il domatore (coniglio).
+@export var gain_tamer_struck: int = 0
 ## Tacche perse in un turno in cui non la si alimenta.
 @export var fade: int = 0
 
@@ -42,6 +46,20 @@ extends Resource
 ## A tacche piene il domatore prende questa parte di danno in più.
 @export var full_tamer_taken: float = 0.0
 
+@export_group("Con le mosse di un elemento")
+## Come GaugeData: una mossa di feeding_element ne dà; una di spending_element che ferisce ne
+## spende una parte (arrotondata in su) e fa più danno per ognuna; quelle di rising_element
+## crescono con le tacche, quelle di falling_element calano.
+@export var feeding_element: TypeData
+@export var feeding_gain: int = 0
+@export var spending_element: TypeData
+@export var spending_share: float = 0.0
+@export var spending_damage: float = 0.0
+@export var rising_element: TypeData
+@export var rising_damage: float = 0.0
+@export var falling_element: TypeData
+@export var falling_damage: float = 0.0
+
 @export_group("Scava")
 ## La voce in più della lista: va sottoterra e prende queste tacche (0 = non c'è).
 @export var dig_gain: int = 0
@@ -53,7 +71,18 @@ func counted(number: int) -> String:
 	return "%d %s" % [number, one_name if number == 1 and not one_name.is_empty() else display_name]
 
 
-## Quanto cambia le tacche questa mossa.
+## Quanto cambia le tacche questa mossa. Quelle dell'elenco hanno il loro numero.
 func gain_of(move: TechniqueData) -> int:
 	var at: int = moves.find(move.source_file())
+	if at < 0 and feeding_element != null and move.type == feeding_element:
+		return feeding_gain
 	return move_gains[at] if at >= 0 and at < move_gains.size() else 0
+
+
+## Quante volte vale il danno di una mossa di element con number tacche.
+func element_multiplier(element: TypeData, number: int) -> float:
+	if rising_element != null and element == rising_element:
+		return 1.0 + rising_damage * number
+	if falling_element != null and element == falling_element:
+		return maxf(1.0 - falling_damage * number, 0.1)
+	return 1.0

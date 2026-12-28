@@ -102,8 +102,10 @@ class Launch:
 	## Gli incastri con gli stati che il boss aveva prima, e quanto valgono le cure.
 	var locks: Array[InterlockData] = []
 	var heal: float = 1.0
-	## Le tacche che spende.
+	## Le tacche che spende; se le aveva tutte; quanto vale il danno per quelle che ha.
 	var spent: int = 0
+	var full: bool = false
+	var swing: float = 1.0
 	## La mossa sta colpendo: le sue parole dicono cosa fa, non cosa potrebbe.
 	var landing: bool = false
 
@@ -285,6 +287,8 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 	launch.nectar = nectar.life if nectar != null and _takes_cheer(data) and nectar.author != duel._setup.fighters[fighter] else 0.0
 	launch.met = data.effects.filter(effect_holds.bind(fighter))
 	launch.spent = notches_spent(fighter, data, launch.opened)
+	launch.full = lines.is_full(fighter)
+	launch.swing = lines.line(fighter).element_multiplier(_element_of(fighter, data), lines.value(fighter)) if lines.line(fighter) != null else 1.0
 	if launch.opened and duel._class.partner_step() > 0.0:
 		launch.partners = duel._class.extra_preparations(fighter)
 	if choice > 0:
@@ -295,9 +299,27 @@ func launch_now(fighter: int, data: DuelMoveData) -> Launch:
 
 ## Quante tacche spenderebbe la mossa: una che chiude, solo se è preparata.
 func notches_spent(fighter: int, data: DuelMoveData, opened: bool) -> int:
-	if data.notch_spend == 0 or (waits_companion(data) and not opened):
+	if waits_companion(data) and not opened:
 		return 0
+	if data.notch_spend == 0:
+		return ceili(lines.value(fighter) * (1.0 if lines.is_over(fighter) else lines.line(fighter).spending_share)) if _spends_by_element(fighter, data) else 0
 	return lines.value(fighter) if data.notch_spend < 0 else mini(data.notch_spend, lines.value(fighter))
+
+
+# Una mossa qualunque dell'elemento che spende le tacche di chi la usa (squalo: il Metallo).
+func _spends_by_element(fighter: int, data: DuelMoveData) -> bool:
+	var line: DuelLineData = lines.line(fighter)
+	return line != null and line.spending_element != null and data.notch_spend == 0 and data.strikes() and _element_of(fighter, data) == line.spending_element
+
+
+func _element_of(fighter: int, data: DuelMoveData) -> TypeData:
+	var choice: int = _choice_of(fighter, data)
+	return duel._setup.fighters[fighter].moves[choice - 1].type if choice > 0 else null
+
+
+# Quanto danno in più dà ogni tacca spesa.
+func _notch_worth(fighter: int, data: DuelMoveData) -> float:
+	return lines.line(fighter).spending_damage if _spends_by_element(fighter, data) else data.notch_damage
 
 
 # Spende le tacche della mossa appena data, a meno che non le tenga.
@@ -308,6 +330,7 @@ func _spend_notches(fighter: int, launch: Launch) -> void:
 		keeps[fighter] -= 1
 		return
 	lines.spend(fighter, launch.spent)
+	lines.end_over(fighter)
 	if lines.value(fighter) == 0:
 		duel._passives.emptied(fighter)
 
@@ -315,16 +338,28 @@ func _spend_notches(fighter: int, launch: Launch) -> void:
 # "spende 3 calore: +36%", o cosa spenderebbe se qualcuno la preparasse.
 func _notches_text(fighter: int, data: DuelMoveData, launch: Launch) -> String:
 	var line: DuelLineData = lines.line(fighter)
-	if line == null or data.notch_spend == 0:
-		return ""
+	if line != null and launch.swing != 1.0:
+		return "%s: %s" % [line.counted(lines.value(fighter)), ClassData.percent(launch.swing - 1.0)]
+	if line == null or data.notch_spend == 0 and not _spends_by_element(fighter, data):
+		return _fed_text(fighter, data)
 	var waits: bool = waits_companion(data) and not launch.opened
 	var number: int = notches_spent(fighter, data, true) if waits else launch.spent
 	if number <= 0:
 		return "" if data.notch_damage <= 0.0 else "senza %s" % line.display_name
+	var worth: float = _notch_worth(fighter, data)
 	var text: String = "%s %s" % ["usa" if keeps[fighter] > 0 else "spende", line.counted(number)]
-	if data.notch_damage > 0.0:
-		text += ": %s" % ClassData.percent(data.notch_damage * number)
+	if worth > 0.0:
+		text += ": %s" % ClassData.percent(worth * number)
 	return "preparata %s" % text if waits else text
+
+
+# "+2 pressione": una mossa dell'elemento che riempie le tacche di chi la usa.
+func _fed_text(fighter: int, data: DuelMoveData) -> String:
+	var line: DuelLineData = lines.line(fighter)
+	if line == null or line.feeding_element == null or _element_of(fighter, data) != line.feeding_element:
+		return ""
+	var more: int = mini(line.gain_of(duel._setup.fighters[fighter].moves[_choice_of(fighter, data) - 1]), lines.maximum(fighter) - lines.value(fighter))
+	return "+%s" % line.counted(more) if more > 0 else ""
 
 
 # Una mossa che toglie una parte fissa della vita non ci guadagna.
@@ -583,7 +618,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 			parts.append(_spending_text(bonus, fighter, number, element))
 		elif not bonus.text_on.is_empty():
 			parts.append(bonus.text_on.format({"n": number}))
-	multiplier *= 1.0 + data.notch_damage * launch.spent
+	multiplier *= (1.0 + _notch_worth(fighter, data) * launch.spent) * launch.swing
 	var notches_text: String = _notches_text(fighter, data, launch)
 	if not notches_text.is_empty():
 		parts.append(notches_text)
@@ -598,7 +633,7 @@ func forecast(fighter: int, choice: int, data: DuelMoveData, launch: Launch = la
 		cast.each = roundi(duel._boss_max_hp * life_share * duel._relics.share() * launch.times * duel._reactions.passes())
 	elif cast.strikes:
 		cast.hits = clampi(cast.hits, 1, maxi(duel.config.hits_max, 1))
-		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * launch.times, element, data.pierces or launch.honed, _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
+		cast.each = damage_now(base * multiplier * duel._relics.share(), power_of(fighter, choice) * (1.0 + launch.returning) * (1.0 + launch.cheer) * (1.0 + launch.nectar) * launch.times, element, data.pierces or launch.honed or duel._passives.will_strip(fighter, element), _uses_exposed(fighter, data), duel._orders.bonus_for(fighter, data) + duel._relics.bonus_for(data), true, launch.reach)
 	else:
 		cast.hits = 0
 	cast.damage = cast.each * cast.hits
@@ -868,7 +903,7 @@ func charges_share(effect: DuelMoveEffect, power: float) -> float:
 
 ## Vero se la mossa del mostro adesso non sente la resistenza del boss.
 func pierces_now(fighter: int, data: DuelMoveData) -> bool:
-	return data.pierces or (honed[fighter] > 0 and _takes_cheer(data))
+	return data.pierces or (honed[fighter] > 0 and _takes_cheer(data)) or data.strikes() and duel._passives.will_strip(fighter, _element_of(fighter, data))
 
 
 ## Le trappole armate in campo.
@@ -1032,6 +1067,7 @@ func run(fighter: int, choice: int, target: int) -> void:
 	# Chomp che ha mangiato lo stato: le tacche le prende e basta.
 	lines.gain(fighter, maxi(gained, 0) if _fed else gained)
 	_fed = false
+	duel._passives.shared(fighter, move)
 	emit_waiting()
 
 
@@ -1041,7 +1077,11 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 	var move: TechniqueData = duel._setup.fighters[fighter].moves[choice - 1]
 	var element: TypeData = duel._orders.element_of(move, data)
 	launch.landing = true
+	if not returned:
+		duel._passives.hits_again(fighter, element)
 	var cast: Cast = forecast(fighter, choice, data, launch)
+	if not returned:
+		duel._passives.blow_counted(fighter)
 	var state: int = element.element_state if element != null else 0
 	var corrupts: bool = state == TypeData.ElementState.CORRUPTED
 	var matchup: int = duel._matchup(element)
@@ -1062,6 +1102,8 @@ func strike(fighter: int, choice: int, data: DuelMoveData, launch: Launch, retur
 		duel.flurry_resolved.emit(cast.hits, cast.each)
 	_announce_close(fighter, choice, cast)
 	duel._passives.struck(fighter, cast.hits)
+	if launch.full:
+		duel._passives.hammered(fighter, element)
 	discharge(cast.hits)
 	duel._reactions.flayed(cast.hits)
 	# Il Focus torna una volta sola per lancio.
@@ -1273,6 +1315,9 @@ func _apply(effect: DuelMoveEffect, fighter: int, choice: int, target: int, laun
 			_shove(fighter)
 		Kind.KEEP_NOTCHES:
 			keeps[fighter] = 1 + _more_moves(launch)
+		Kind.OVERFILL:
+			lines.overfill(fighter, effect.maximum, effect.turns)
+			lines.gain(fighter, effect.count)
 		Kind.FEED:
 			_feed(fighter, minf(effect.amount * power * launch.heal, 1.0))
 		Kind.PASS_STATE:

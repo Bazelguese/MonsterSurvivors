@@ -603,6 +603,10 @@ static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
 		parts.append("spegne chi prende, e ognuno lo scalda")
 	if technique.burn_head_start > 0:
 		parts.append("chi prende brucia già forte")
+	if technique.blows_behind:
+		parts.append("getti all'indietro, verso il domatore")
+	if technique.gauge_over_seconds > 0.0:
+		parts.append("+%s, anche oltre il massimo per %s s; la prossima mossa che la usa la spende tutta" % [_number(technique.gauge_gain), _number(technique.gauge_over_seconds)])
 	if technique.gauge_text != "":
 		var gains: PackedStringArray = PackedStringArray()
 		for gain: Array in [["danno", technique.gauge_damage_bonus], ["area", technique.gauge_area_bonus], ["durata", technique.gauge_seconds_bonus]]:

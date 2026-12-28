@@ -222,6 +222,10 @@ signal spare_places_changed(count: int)
 signal riddles_changed(monster: int, asks: Array[RiddleAsk], left: float, total: float)
 ## La squadra ha risposto all'enigma della sfinge monster: tanti sigilli.
 signal riddle_solved(monster: int, seals: int)
+## Il mostro monster ha fatto count volte deed: come il segnale dell'orda con lo stesso nome.
+signal deed_done(deed: StringName, count: int, monster: int)
+## La mossa slot sta per partire con la passiva effect (Sull'incudine): arriva appena prima.
+signal knack_lent(slot: int, effect: PassiveData.Effect)
 ## Angelo custode: chi può scegliere chi proteggere (-1 = nessuno), chi protegge (-1 = il
 ## domatore) e con quanta vita lo lascia.
 signal guard_changed(guardian: int, guarded: int, share: float)
@@ -292,9 +296,11 @@ signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float,
 ## Latch On: quanto spazio resta fra il mostro e chi tiene, e quanto può spostarsi il
 ## nemico prima che la presa si perda.
 const LATCH_GAP: float = 0.35
+const LATCH_REACH: float = 0.8
 ## Fin dove dal domatore lo scarabeo va a cercare chi brucia, camminando.
 const FIRE_REACH: float = 16.0
-const LATCH_REACH: float = 0.8
+## Oltre questa distanza in un fotogramma il domatore non ha camminato: l'hanno spostato.
+const STEP_JUMP: float = 2.0
 const GLOW_BEHIND: float = -0.01
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -2490,7 +2496,10 @@ func _renew_boosts(monster: int) -> void:
 
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	var before: Vector2 = _tamer_pos
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+	if _is_set_up and _tamer_pos != before and _tamer_pos.distance_to(before) < STEP_JUMP:
+		_gauges.walked(_tamer_pos.distance_to(before), _ridden >= 0)
 
 
 ## Da collegare al segnale layout_changed del sistema delle zone.
@@ -4372,6 +4381,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		var worth: Vector3 = _gauges.forecast(monster, move, gauges, forecast)
 		if _inborn.fires_again(monster, held_before, gauges.get(monster, held_before)):
 			forecast.note = SquadPassives.AGAIN_NOTE if forecast.note == "" else "%s  ·  %s" % [forecast.note, SquadPassives.AGAIN_NOTE]
+		var extra: String = _inborn.full_note(monster, move, forecast.is_full)
+		if extra != "":
+			forecast.note = extra if forecast.note == "" else "%s  ·  %s" % [forecast.note, extra]
+		_gauges.forecast_shared(monster, move, gauges)
 		forecast.power *= worth.x
 		forecast.area *= worth.y
 		move.duration *= worth.z
@@ -4612,6 +4625,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_burrow_charge(monster, slot, technique)
 	_use_hunger(monster, slot, technique)
 	_gauges.spent(monster, slot, technique)
+	_gauges.shared(monster, technique)
 	if _inborn.is_hungry(monster):
 		appetite_lent.emit(slot)
 	_mixed.launched(monster, slot, technique)
@@ -6520,6 +6534,13 @@ func on_burns_drunk(count: int, source: int, technique: TechniqueData) -> void:
 ## Da collegare al segnale burns_ended dell'orda.
 func on_burns_ended(positions: PackedVector2Array, _max_hps: PackedFloat32Array, died: PackedByteArray, _sources: PackedInt32Array, _elites: PackedByteArray) -> void:
 	_gauges.burned(positions, died)
+
+
+## Da collegare al segnale enemies_corrupted dell'orda: corrotti con la riserva alta (coniglio).
+func on_enemies_corrupted(count: int, source: int) -> void:
+	var gauge: GaugeData = _gauges.of(source)
+	if gauge != null and gauge.high_from > 0 and _gauges.value(source) >= gauge.high_from:
+		deed_done.emit(&"CORRUPTED_HIGH", count, source)
 
 
 ## Da collegare al segnale state_eaten dell'orda: il Goloso ha mangiato, la mossa torna pronta.

@@ -12,6 +12,7 @@ const AIMED_SHARE: float = 0.5
 const POUNCE_HALF_ANGLE: float = deg_to_rad(35.0)
 const POUNCE_SHORT: float = 1.2
 const POUNCE_PACK: float = 1.6
+const BEHIND_NEAR: float = 0.6
 
 ## Il posto della mossa nell'elenco della Squadra.
 var slot: int = -1
@@ -37,6 +38,11 @@ var full_damage: bool = false
 var note: String = ""
 ## Perché non può partire, da leggere ("" = può): non ha abbastanza riserva (SquadGauges).
 var why_not: String = ""
+## Quanta riserva avrà quando parte, e se è piena.
+var held: float = 0.0
+var is_full: bool = false
+## Vero se la riserva cambia il danno di questa mossa, anche se la mossa di suo non la usa.
+var swings: bool = false
 ## Secondi di gioco fra un lancio della coda e il successivo.
 var interval: float = 0.0
 
@@ -162,6 +168,13 @@ static func kept(move: TechniqueData, at: Vector2, a: Vector2, b: Vector2, shape
 ## mosse che non colpiscono (Perno).
 static func aimed_point(points: PackedVector2Array) -> Vector2:
 	return points[0].lerp(points[1], AIMED_SHARE)
+
+
+## Un getto che va dietro al mostro (Full Throttle): verso il domatore, che ha alle spalle. Se è
+## lì sopra (in sella), dalla parte opposta al cursore.
+static func behind(at: Vector2, tamer: Vector2, cursor: Vector2) -> Vector2:
+	var way: Vector2 = tamer - at if tamer.distance_to(at) > BEHIND_NEAR else at - cursor
+	return way.normalized() if way.length_squared() > 0.0001 else Vector2.DOWN
 
 
 ## Dove arriva il mostro che ha lanciato la mossa da a a b (at se non lo sposta).

@@ -141,6 +141,8 @@
 [ext_resource type="Resource" path="res://data/vfx/tide_cannon_hit.tres" id="tide_cannon_hit"]
 [ext_resource type="Resource" path="res://data/vfx/khamsin_hit.tres" id="khamsin_hit"]
 [ext_resource type="Resource" path="res://data/vfx/stone_snap.tres" id="stone_snap"]
+[ext_resource type="Resource" path="res://data/vfx/pile_driver_hit.tres" id="pile_driver_hit"]
+[ext_resource type="Resource" path="res://data/vfx/full_throttle_hit.tres" id="full_throttle_hit"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -619,6 +621,8 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("full_throttle_hit"): 0.19,
+ExtResource("pile_driver_hit"): 0.19,
 ExtResource("khamsin_hit"): 0.29,
 ExtResource("tide_cannon_hit"): 0.23,
 ExtResource("coil_shot_hit"): 0.1,

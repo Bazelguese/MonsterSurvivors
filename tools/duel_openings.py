@@ -21,7 +21,7 @@ MOVES = os.path.join(ROOT, "data", "duel_moves")
 LEAVES = {
     # spinto, tirato, senza più la terra sotto i piedi
     "spiazzato": """slipstream wing_buffet lava_flow ball_lightning tangle grapple flytrap maelstrom
-        sea_spray khamsin tremor upheaval bear_trap tripwire bloodlust spallata buca mud_pack""",
+        sea_spray khamsin tremor upheaval bear_trap tripwire bloodlust spallata buca mud_pack full_throttle""",
     # guarda altrove: creature, esche, aiuti alla squadra, cose nei piedi
     "distratto": """sirocco dust_devil wing_frenzy wildfire riposte quick_charge overclock puffball
         honeypot sproutlings transfix bubble_guard sinkhole rampart caltrops ironclad third_eye
@@ -34,7 +34,7 @@ LEAVES = {
 WANTS = {
     "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash tide_cannon",
     "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight fire_lily",
-    "logorato": "chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker",
+    "logorato": "pile_driver chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker",
 }
 # Chiude, ma tiene la sua condizione: toglie una parte fissa di vita.
 ON_THEIR_OWN = {"wither"}

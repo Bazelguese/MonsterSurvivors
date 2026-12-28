@@ -232,6 +232,10 @@ var crowd_growth: float = 0.0
 var crowd_growth_max: float = 0.0
 ## Colpisce due volte chi ha almeno tanti stati diversi (Wind Shear).
 var twice_states: int = 0
+## Che lancio è: tutti i pezzi di una mossa hanno lo stesso numero (0 = un attacco base).
+var launch: int = 0
+## Sull'incudine: manda a terra chi è all'amo, inchiodato o stordito.
+var topples_held: bool = false
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
@@ -446,6 +450,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.lodge_max = lodge_max
 	copy.lodge_seconds = lodge_seconds
 	copy.omen = omen
+	copy.launch = launch
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet

@@ -29,7 +29,13 @@ extends Resource
 ## SATED_AT_MAX: saziare la fame quando è al massimo (tasso).
 ## ENEMIES_CORRUPTED: nemici corrotti.
 ## GAUGE_FILLED, BURNED_NEARBY, RIDDLES_SOLVED: come le imprese di StageData.Feat.
-enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, TAMER_SAVED, ENEMIES_KNOCKED_DOWN, FULL_CHARGE_SURFACING, BRAMBLES_MAXED, BRAMBLE_KILLS, HEARTBEAT_MAX_SECONDS, ENEMIES_CONFUSED, ENEMIES_CHARGED, BATTERY_FULL, TRAP_CATCHES, HOOKED_CLAMP_BITES, SATED_AT_MAX, ENEMIES_CORRUPTED, OMENS_FULFILLED, OMENS_AT_ONCE, GAUGE_FILLED, BURNED_NEARBY, RIDDLES_SOLVED }
+## Da GAUGE_FULL_SECONDS in poi le conta il segnale deed_done, che porta il nome:
+## GAUGE_FULL_SECONDS: secondi a riserva piena (coniglio). GAUGE_SPENT_FULL, SEEDS_SOWN: come le
+## imprese. KILLS_ARMOR_BROKEN: battuti con l'armatura rotta (squalo). STRUCK_AT_ONCE: presi con un
+## lancio solo delle mosse in goal_techniques (squalo, leone). ENEMIES_WEAKENED: indeboliti e
+## KILLS_NEAR_TAMER: battuti vicino al domatore (coniglio). REACTIONS_MADE: volte che ha fatto la
+## reazione goal_reaction (leone, lombrico).
+enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, TAMER_SAVED, ENEMIES_KNOCKED_DOWN, FULL_CHARGE_SURFACING, BRAMBLES_MAXED, BRAMBLE_KILLS, HEARTBEAT_MAX_SECONDS, ENEMIES_CONFUSED, ENEMIES_CHARGED, BATTERY_FULL, TRAP_CATCHES, HOOKED_CLAMP_BITES, SATED_AT_MAX, ENEMIES_CORRUPTED, OMENS_FULFILLED, OMENS_AT_ONCE, GAUGE_FILLED, BURNED_NEARBY, RIDDLES_SOLVED, GAUGE_FULL_SECONDS, GAUGE_SPENT_FULL, KILLS_ARMOR_BROKEN, STRUCK_AT_ONCE, ENEMIES_WEAKENED, KILLS_NEAR_TAMER, SEEDS_SOWN, REACTIONS_MADE }
 
 ## Il file della mossa. Vuoto = la mossa non c'è ancora nel gioco: la riga
 ## resta solo come promemoria (nome in planned_name) e il gioco la salta.
@@ -52,6 +58,8 @@ enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, 
 ## Bramble Patch). HOOKED_CLAMP_BITES: contano solo i colpi di queste mosse
 ## (la tartaruga: Clamp Down).
 @export var goal_techniques: Array[TechniqueData] = []
+## Lista da obiettivo, REACTIONS_MADE: quale reazione.
+@export var goal_reaction: ReactionData
 
 
 ## La mossa c'è nel gioco (il file esiste).

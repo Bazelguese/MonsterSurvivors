@@ -23,7 +23,11 @@ enum Evolution { NONE, LEVEL, FEAT, ITEMS, ALL_OUT_AFTER_LEVEL }
 ## BURNED_NEARBY: nemici caduti mentre bruciano vicino a lui (scarabeo).
 ## TECHNIQUE_STRIKES: nemici presi da feat_technique (barracuda).
 ## RIDDLES_SOLVED: enigmi risolti (sfinge).
-enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS, GAUGE_FILLED, BURNED_NEARBY, TECHNIQUE_STRIKES, RIDDLES_SOLVED }
+## Da qui in poi le conta un segnale solo, deed_done, che porta il nome dell'impresa:
+## GAUGE_GAINED: unità di riserva guadagnate (lombrico). GAUGE_SPENT_FULL: volte che la firma
+## l'ha spesa tutta da piena (squalo). ARMOR_BROKEN: armature rotte (squalo). CORRUPTED_HIGH:
+## corrotti con la riserva alta (coniglio). SEEDS_SOWN, FLOWERS_GROWN: semi e fiori (leone).
+enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS, GAUGE_FILLED, BURNED_NEARBY, TECHNIQUE_STRIKES, RIDDLES_SOLVED, GAUGE_GAINED, GAUGE_SPENT_FULL, ARMOR_BROKEN, CORRUPTED_HIGH, SEEDS_SOWN, FLOWERS_GROWN }
 
 ## Il nome del mostro a questo stadio.
 @export var display_name: String = ""

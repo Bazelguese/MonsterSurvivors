@@ -231,19 +231,11 @@ func bumped(i: int) -> void:
 	var source: int = _horde._hit_source
 	var by: TechniqueData = _horde._hit_technique
 	_horde._set_hitter(_horde._confuse_source[i], null)
-	var stagger_max: int = _horde._kind_stagger_hits[_horde._type[i]]
-	if stagger_max > 0:
+	if _horde._kind_stagger_hits[_horde._type[i]] > 0:
 		# Un élite non cade per così poco: una tacca di Squilibrio.
 		_bump[i] = _config.elite_bump_seconds
 		_bumps = true
-		_horde._stagger[i] += 1
-		if _horde._stagger[i] >= stagger_max:
-			_horde._stagger[i] = 0
-			_horde.elite_knocked_down.emit(_horde._elite_id[i], _horde._pos[i])
-			_horde._lay_down(i)
-	else:
-		_horde._lay_down(i)
-		_horde._report_knockdowns(1)
+	_horde._topple(i)
 	_horde._hit_source = source
 	_horde._hit_technique = by
 

@@ -165,6 +165,39 @@ LINES = {
         eyes=[[(0.275, 0.54, 0.06), (0.10, 0.53, 0.045)], [(0.255, 0.41, 0.038), (0.09, 0.39, 0.026)],
               [(0.17, 0.33, 0.024), (0.065, 0.31, 0.017)]],
     ),
+    "squalo": dict(
+        name="Squalo",
+        elements=("metal", "water"),
+        role="Il maglio",
+        pitch="le mosse d'Acqua gli danno pressione, quelle di Metallo la spendono e colpiscono più forte.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=11.0, base_attack_kind="CLAWS", base_damage=8.0, base_attack_interval=1.8, base_attack_range=2.6, base_attack_radius=0.7,
+                 base_attack_hits=1, lunge_pause=0.5,
+                 power=5, attack_speed=2, cooldown=3, area=3, reach=2, movement=4, life=4, defense=4, magic_defense=1, growth_main_a=0, growth_main_b=5),
+        gauge=dict(display_name="Pressione", unit="pressione", fill="CLOCK", maximums=(5, 5, 5), seconds_each=5.0, feeding_element="water", feeding_gain=2.0,
+                   spending_element="metal", spending_share=0.5, spending_damage=0.15),
+        attack_sheet="headbutt",
+        stages=[
+            dict(name="Martellotto", face=(0, 124, 134, 122), size=1.1, saddle=(0.42, 0.55), behavior="ZIGZAG", floats=True,
+                 parts=[("BITE", 0), ("SHELL", 0), ("TAIL", 0)], signatures=[("signatures/pile_driver", "Pile Driver")]),
+            dict(name="Turbomaglio", face=(0, 122, 124, 112), size=1.8, saddle=(0.36, 0.585), behavior="LUNGE", floats=True,
+                 parts=[("BITE", 0), ("SHELL", 0), ("TAIL", 0)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="ARMOR_BROKEN", evolution_count=80, fallback_level=6)),
+            dict(name="Incudone", face=(0, 126, 124, 112), size=2.4, saddle=(0.34, 0.57), behavior="LUNGE", floats=True,
+                 parts=[("BITE", 0), ("SHELL", 0), ("TAIL", 0)], signatures=[("signatures/full_throttle", "Full Throttle")],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_SPENT_FULL", evolution_count=10, fallback_level=12)),
+        ],
+        start=["body/chomp", "water/rogue_wave", "metal/can_opener", "metal/bayonet_charge"],
+        levels=[("body/tail_sweep", 2), ("water/sea_spray", 3), ("body/battering_ram", 6), ("body/feast", 7), ("metal/shrapnel", 8), ("water/water_jet", 9),
+                ("water/downpour", 12)],
+        late=[("water/flash_flood", 2)],
+        goals=[("metal/coup_de_grace", "KILLS_ARMOR_BROKEN", 100, "nemici battuti con l'armatura rotta"),
+               ("metal/railshot", "STRUCK_AT_ONCE", 10, "nemici presi con un solo Pile Driver", dict(techniques=["signatures/pile_driver"]))],
+        duel=dict(display_name="pressione", gain_per_round=1, feeding_element="water", feeding_gain=2, spending_element="metal", spending_share=0.5,
+                  spending_damage=0.15, moves=[("signatures/full_throttle", 0)]),
+        enemies=("Squalo corrotto", ["water/rogue_wave", "metal/bayonet_charge"]),
+        eyes=[[(0.043, 0.677, 0.02), (0.43, 0.729, 0.022)], [(0.055, 0.715, 0.02), (0.361, 0.77, 0.022)], [(0.053, 0.715, 0.016), (0.33, 0.77, 0.02)]],
+    ),
 }
 
 # Il colore dei nemici di ogni elemento (quello dei nemici a un elemento solo).
@@ -190,6 +223,10 @@ def ext(kind, path, id_):
     return f'[ext_resource type="{kind}" path="res://{path}" id="{id_}"]'
 
 
+def typed(line, element):
+    return f'ExtResource("type_{line["elements"].index(element)}")'
+
+
 def monster_file(file, line):
     refs, subs = [], []
     script = "scripts/resources/"
@@ -209,8 +246,21 @@ def monster_file(file, line):
         if ref not in known:
             known.append(ref)
             refs.append(ext("Resource", f"data/moves/{key}.tres", ref))
+        # Le mosse e la reazione che contano per un obiettivo.
+        links = ""
+        if "techniques" in more:
+            for other in (counted := more.pop("techniques")):
+                if "move_" + other.split("/")[1] not in known:
+                    known.append("move_" + other.split("/")[1])
+                    refs.append(ext("Resource", f"data/moves/{other}.tres", known[-1]))
+            refs.append(ext("Script", script + "technique_data.gd", "technique"))
+            links += 'goal_techniques = Array[ExtResource("technique")]([' + ", ".join(f'ExtResource("move_{other.split("/")[1]}")' for other in counted) + "])\n"
+        if "reaction" in more:
+            reaction = more.pop("reaction")
+            refs.append(ext("Resource", f"data/reactions/{reaction}.tres", f"reaction_{reaction}"))
+            links += f'goal_reaction = ExtResource("reaction_{reaction}")\n'
         subs.append(f'[sub_resource type="Resource" id="{id_}"]\nscript = ExtResource("row")\nmove = ExtResource("{ref}")\n'
-                    f'planned_name = "{title_of(key)}"\n' + "".join(f"{k} = {value(v)}\n" for k, v in more.items()))
+                    f'planned_name = "{title_of(key)}"\n' + "".join(f"{k} = {value(v)}\n" for k, v in more.items()) + links)
         return id_
 
     def many(kind, ids):
@@ -220,20 +270,21 @@ def monster_file(file, line):
     for stage in line["stages"]:
         for part, element in stage["parts"]:
             if (part, element) not in parts:
-                parts[part, element] = f"part_{part.lower()}"
-                subs.append(f'[sub_resource type="Resource" id="part_{part.lower()}"]\nscript = ExtResource("part")\n'
+                # La stessa parte può cambiare elemento crescendo (il corpo del lombrico).
+                parts[part, element] = f"part_{part.lower()}" + ("_2" if any(other == part for other, _ in parts) else "")
+                subs.append(f'[sub_resource type="Resource" id="{parts[part, element]}"]\nscript = ExtResource("part")\n'
                             f'part = {PARTS.index(part)}\ntype = ExtResource("type_{element}")\n')
     starts = [row(f"start_{k}", key) for k, key in enumerate(line["start"], 1)]
     levels = [row(f"level_{k}", key, level=level) for k, (key, level) in enumerate(line["levels"], 1)]
     late = [row(f"late_{k}", key, stage=stage) for k, (key, stage) in enumerate(line["late"], 1)]
-    goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text)
-             for k, (key, goal, count, text) in enumerate(line["goals"], 1)]
+    goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text, **(more[0] if more else {}))
+             for k, (key, goal, count, text, *more) in enumerate(line["goals"], 1)]
     if "gauge" in line:
         refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
         if "riddles" in line["gauge"]:
             refs.append(ext("Resource", line["gauge"]["riddles"], "riddles"))
         subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
-            f"{k} = {FILL.index(v) if k == 'fill' else 'ExtResource("riddles")' if k == 'riddles' else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            f"{k} = {FILL.index(v) if k == 'fill' else 'ExtResource("riddles")' if k == 'riddles' else typed(line, v) if k.endswith('_element') else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
             for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
@@ -278,7 +329,9 @@ def duel_file(file, line):
     moves = duel.pop("moves")
     refs = [ext("Script", "scripts/resources/duel_line_data.gd", "1"), ext("Script", "scripts/resources/technique_data.gd", "2")]
     refs += [ext("Resource", f"data/moves/{key}.tres", f"move_{k}") for k, (key, _gain) in enumerate(moves, 1)]
-    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {value(v)}" for k, v in duel.items()]
+    if any(k.endswith("_element") for k in duel):
+        refs += [ext("Resource", f"data/types/{name}.tres", f"type_{k}") for k, name in enumerate(line["elements"])]
+    out = ["[resource]", 'script = ExtResource("1")'] + [f"{k} = {typed(line, v) if k.endswith('_element') else value(v)}" for k, v in duel.items()]
     out += ['moves = Array[ExtResource("2")]([' + ", ".join(f'ExtResource("move_{k}")' for k in range(1, len(moves) + 1)) + "])",
             "move_gains = PackedInt32Array(" + ", ".join(str(gain) for _key, gain in moves) + ")"]
     return ROOT / f"data/duel_lines/{file}.tres", ('[gd_resource type="Resource" script_class="DuelLineData" format=3]\n\n'

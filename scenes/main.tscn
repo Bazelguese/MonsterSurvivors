@@ -126,6 +126,9 @@
 [ext_resource type="Resource" path="res://data/enemies/sfinge.tres" id="enemy_sfinge"]
 [ext_resource type="Resource" path="res://data/enemies/sfinge_2.tres" id="enemy_sfinge_2"]
 [ext_resource type="Resource" path="res://data/enemies/sfinge_elite.tres" id="enemy_sfinge_elite"]
+[ext_resource type="Resource" path="res://data/enemies/squalo.tres" id="enemy_squalo"]
+[ext_resource type="Resource" path="res://data/enemies/squalo_2.tres" id="enemy_squalo_2"]
+[ext_resource type="Resource" path="res://data/enemies/squalo_elite.tres" id="enemy_squalo_elite"]
 
 [node name="Main" type="Node3D"]
 
@@ -171,7 +174,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite"), ExtResource("enemy_barracuda"), ExtResource("enemy_barracuda_2"), ExtResource("enemy_barracuda_elite"), ExtResource("enemy_sfinge"), ExtResource("enemy_sfinge_2"), ExtResource("enemy_sfinge_elite"), ExtResource("enemy_squalo"), ExtResource("enemy_squalo_2"), ExtResource("enemy_squalo_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -1397,3 +1400,11 @@ script = ExtResource("duel_announce")
 [connection signal="interlock_worked" from="Horde" to="Squad" method="on_interlock_worked"]
 [connection signal="enemies_knocked_down" from="Horde" to="Squad" method="on_enemies_knocked_down"]
 [connection signal="linked_knocked_down" from="Horde" to="Squad" method="on_enemies_knocked_down"]
+[connection signal="deed_done" from="Horde" to="EvolutionSystem" method="on_deed_done"]
+[connection signal="deed_done" from="Horde" to="MovesSystem" method="on_deed_done"]
+[connection signal="deed_done" from="Squad" to="EvolutionSystem" method="on_deed_done"]
+[connection signal="deed_done" from="Squad" to="MovesSystem" method="on_deed_done"]
+[connection signal="enemies_struck" from="Horde" to="MovesSystem" method="on_enemies_struck"]
+[connection signal="reactions_triggered" from="Horde" to="MovesSystem" method="on_reactions_triggered"]
+[connection signal="enemies_corrupted" from="Horde" to="Squad" method="on_enemies_corrupted"]
+[connection signal="knack_lent" from="Squad" to="CombatSystem" method="on_knack_lent"]

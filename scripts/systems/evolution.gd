@@ -70,6 +70,12 @@ const FEAT_WORDS: Dictionary = {
 	StageData.Feat.GAUGE_FILLED: "Riserva piena",
 	StageData.Feat.BURNED_NEARBY: "Caduti nel fuoco vicino",
 	StageData.Feat.RIDDLES_SOLVED: "Enigmi risolti",
+	StageData.Feat.GAUGE_GAINED: "Anelli accesi",
+	StageData.Feat.GAUGE_SPENT_FULL: "Firma da piena",
+	StageData.Feat.ARMOR_BROKEN: "Armature rotte",
+	StageData.Feat.CORRUPTED_HIGH: "Corrotti col sorriso largo",
+	StageData.Feat.SEEDS_SOWN: "Seminati",
+	StageData.Feat.FLOWERS_GROWN: "Denti di leone",
 }
 
 ## Per la mappa delle zone: di quanti livelli un'impresa può anticipare il livello di
@@ -252,6 +258,13 @@ func on_gauge_filled(monster: int) -> void:
 ## Da collegare al segnale burned_nearby della squadra (scarabeo).
 func on_burned_nearby(count: int, monster: int) -> void:
 	_count_feat(monster, StageData.Feat.BURNED_NEARBY, count)
+
+
+## Da collegare al segnale deed_done di squadra e orda: quello che non ha un segnale suo. Il
+## nome è quello dell'impresa.
+func on_deed_done(deed: StringName, count: int, monster: int) -> void:
+	if StageData.Feat.has(String(deed)):
+		_count_feat(monster, StageData.Feat[String(deed)], count)
 
 
 ## Da collegare al segnale riddle_solved della squadra (sfinge).
