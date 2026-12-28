@@ -3229,6 +3229,46 @@ the tip of its tail ending in a cluster of ochre amber crystal shards like a clu
 
 ---
 
+## 40. Natura — Diavolo spinoso dal fiore (idea scelta, 2026-12-28)
+
+### L'idea: la finta testa che fiorisce
+
+Idea nata da Davide ("qualcosa ispirato a un cactus"), dopo tre proposte di Claude scartate (l'insetto foglia spinoso, il millepiedi che fa da anello, il serpente liana). Fra quattro modi di fare un cactus (saguaro con le braccia di cholla, solo saguaro, solo cholla, diavolo spinoso) Davide ha scelto **il diavolo spinoso**, la lucertola che sembra un cactus. Un elemento solo, la Natura. Zona: **Attorno** (scelta di Davide), scudo spinoso vicino al domatore (la lumaca-felce sta nel Campo coi rovi).
+
+**Fatti veri del diavolo spinoso** (*Moloch horridus*, Australia):
+
+- **Beve con la pelle.** Fra le squame ha una rete di solchi sottili che portano l'acqua fino alla bocca per capillarità ([Wikipedia](https://en.wikipedia.org/wiki/Thorny_devil), [Comanns e altri, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5627102)).
+- **La finta testa.** Sulla nuca ha una gobba spinosa di tessuto molle; se minacciato nasconde la testa vera fra le zampe davanti e mostra quella finta ai predatori ([Wikipedia](https://en.wikipedia.org/wiki/Thorny_devil)).
+- **Dal cactus vero** (per il fiore): i fiori del saguaro si aprono di notte e li impollinano anche i pipistrelli ([National Park Service](https://www.nps.gov/sagu/learn/nature/saguaro-growth.htm)).
+
+Da noi è tutto cactus: spine, colori, e allo stadio 3 dalla finta testa **sboccia un grande fiore di cactus**. La posa di difesa vera, testa giù e finta testa in alto, diventa la posa dello stadio 3: la testa vera nascosta, il fiore che attira i nemici lontano dal domatore.
+
+**Le scelte di Davide (2026-12-28):** colori **verde cactus e sabbia** (corpo verde, spine sabbia chiaro, ventre crema); stadio 2 **la finta testa**, stadio 3 **il fiore** che ne sboccia; zona **Attorno**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Momento** | Il piccolo cactus che cammina | La finta testa | Il fiore che inganna |
+| **Cosa c'è di nuovo** | — | **La finta testa** spinosa sulla nuca | **Un grande fiore di cactus** che sboccia dalla finta testa |
+| **Cosa si aggiorna** | — | Corpo più lungo, spine più lunghe, corna sopra gli occhi più grandi | Corpo largo e basso, spine lunghe come aghi di cactus |
+| **Posa** | Basso e tondo, zampette corte | A metà passo, coda alzata | **Testa vera giù fra le zampe**, la finta testa col fiore in alto |
+| **Da nero** | Una palla spinosa bassa | Una lucertola con due "teste" | Un cuscino di spine con un fiore grande in cima |
+
+- **Somiglianze da evitare:** **Cacnea e Cacturne** dei Pokémon (cactus che diventa uno spaventapasseri) e **Maractus** (cactus con le maracas): niente faccia da spaventapasseri, niente braccia, sempre a quattro zampe. Il **clamidosauro** (linea 24) è una lucertola col collare: qui niente collare (`frill` nei `--no`).
+- **Regola 14:** spine, corna sopra gli occhi e colori restano in tutti e tre; la finta testa dello stadio 2 resta allo stadio 3, col fiore.
+- **Come si generano** (regola nata dalla canocchia): stadi 2 e 3 con la posa nuova all'inizio del prompt e lo stadio 1 **solo come `--sref`**, senza immagine di riferimento.
+
+### Prompt
+
+**Stadio 1**
+
+```text
+baby thorny devil nature monster, small round lizard low to the ground covered in short cactus spines, two small horns above its eyes, cactus green body with sand-colored spines, cream belly, short stubby legs, short tail, big round eyes, cute, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, flowers, second head, frill, scarecrow, red, purple, pink, blue, standing upright, arms --sref [LINK_STILE]
+```
+
+**Cosa guardare:** una lucertolina tonda e bassa, verde cactus con le spine sabbia, due cornetti sopra gli occhi, quattro zampette; niente fiori, niente seconda testa, niente faccia da spaventapasseri. Gli stadi 2 e 3 si scrivono dopo, sullo stile dello stadio 1 scelto.
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
