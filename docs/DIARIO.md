@@ -6611,3 +6611,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Scritto il progetto con decisioni sue e proposte di Claude segnate una per una: `docs/superpowers/specs/2026-12-28-terra-intatta-design.md`.
 - Aperto: il suo sì. Poi il passo T1, due regioni senza nemici, per vedere se il mondo a pezzi regge e resta fluido.
 - Correzione di Davide lo stesso giorno: "Stai sempre dando per scontato che uno debba vincere sempre". Il progetto ora parte dalla sconfitta come caso normale: cosa lascia una notte persa, e il giorno che c'è anche senza aver liberato niente. Risposte sue: ogni notte, anche persa, lascia una risorsa da spendere nell'hub; quante notti per regione non si decide ora ("non pianifichiamo così a lungo termine per ora"). Si pianifica solo il passo T1.
+
+## 2026-12-28 — Terra intatta T1: due regioni da attraversare in sella
+
+- Davide: "Sì, fai T1". Costa dei fiori e Bosco vecchio sono una prova a parte: prima schermata, P, poi J; Esc torna. Di giorno, senza nemici. Si parte dal falò della Costa, si sale in sella con 1, 2 o 3, si passa il varco, si arriva al falò del Bosco e, a est, all'affaccio: da fermi lì la telecamera si apre da sola sul canyon, la cascata e il Dente nero. La partita di sempre non è cambiata.
+- Ogni regione è un po' più grande della brughiera (circa 268 mila e 270 mila unità quadrate contro 230 mila). Dal primo falò al secondo ci vuole poco più di un minuto di galoppo.
+- Scelte di Claude: la telecamera parte più bassa che nella partita (13 gradi invece di 45, e scende fino a 7), perché da 45 l'orizzonte non si vede mai; i mostri camminano più vicini al domatore, se no uno finiva davanti all'obiettivo; gli altri varchi sono chiusi da frane, dove un domani si andrà avanti.
+- Limite che si sa: girando la telecamera contro il fianco ripido del varco, per un attimo si vede solo terra (meno dell'1% del viaggio nella prova).
+- Costo misurato qui, senza scheda grafica: come la brughiera ferma alla scelta della squadra, senza orda. Gli fps veri li dice solo il PC di Davide.
+- Prove passate: la nuova (`test_wilds`), prima schermata, partenze e ritorni, shader. Aperto: il suo giudizio e gli fps; poi si decide T2.

@@ -18,6 +18,7 @@ boss_duel_scene = "res://scenes/tests/test_boss_duel.tscn"
 map_view_scene = "res://scenes/tests/test_map_view.tscn"
 canyon_game_scene = "res://scenes/tests/test_canyon_game.tscn"
 hub_scene = "res://scenes/hub.tscn"
+wilds_scene = "res://scenes/wilds.tscn"
 other_game_scene = "res://scenes/moor.tscn"
 other_game_text = "Gioca nella brughiera"
 

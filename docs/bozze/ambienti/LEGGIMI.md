@@ -43,6 +43,8 @@ Tre modi di unirle, tutti sulla misura della brughiera (480 unità per lato; il 
 
 ## Terra intatta: undici regioni (2026-12-28): quella di adesso
 
+Le prime due regioni, Costa dei fiori e Bosco vecchio, si attraversano nel gioco: prima schermata, P, poi J (`scenes/wilds.tscn`, passo T1).
+
 Davide, vista la mappa grande: *"il mondo in questa mappa è incontaminato, il canyon poi lo vorrei più grande e che chiudesse proprio quella parte di mappa, non voglio nemmeno una mappa per forza quadrata, mi va bene di forma irregolare anzi forse è più credibile, poi la gestirei a regione, passi da una e dall'altra e magari ti carica le vicine e lasciamo invece l'illusione che siano visibili anche da lontano come tipo dark souls"*.
 
 - `regioni.jpg`: la mappa coi nomi, lo schema di cosa è caricato, due vedute. `regioni_pianta.jpg`: solo la mappa.

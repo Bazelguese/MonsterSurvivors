@@ -1,0 +1,45 @@
+// La Terra intatta (passo T1): quello che terra, piante, alberi e pietre hanno in comune. Le tabelle le
+// sforna tools/wilds_bake.py, i numeri li mette WildsLand (data/config/wilds.tres).
+#include "res://shaders/terrain.gdshaderinc"
+// ground: strada (0 = in mezzo, 1 = a 16 unità), quanto è canyon (0,5 = l'orlo), terra bruciata.
+uniform sampler2D ground_map : filter_linear_mipmap, repeat_disable;
+// lands: Bosco vecchio, Costa, le terre a est (0,5) e il bosco rosso (1).
+uniform sampler2D lands_map : filter_linear_mipmap, repeat_disable;
+// light: sole, riparo, ombra delle chiome.
+uniform sampler2D light_map : filter_linear_mipmap, repeat_disable;
+uniform sampler2D normal_map : filter_linear_mipmap, repeat_disable;
+uniform float clock = 0.0;
+uniform vec3 sun_way = vec3(-0.66, 0.66, 0.37);
+uniform vec3 sun_color : source_color = vec3(1.0);
+uniform vec3 shade_color : source_color = vec3(0.5);
+// L'aria: colore vicino all'orizzonte e verso il sole, dove comincia, in quanto spazio si riempie, quanto al massimo.
+uniform vec3 haze_color : source_color = vec3(0.7);
+uniform vec3 haze_sun : source_color = vec3(0.9);
+uniform float haze_from = 60.0;
+uniform float haze_span = 900.0;
+uniform float haze_most = 0.9;
+// Nel bosco l'aria è più verde e più vicina.
+uniform vec3 wood_air : source_color = vec3(0.4, 0.5, 0.35);
+uniform float in_woods = 0.0;
+
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoise(p * 4.7 + 1.7) * 0.15; }
+
+vec2 map_uv(vec2 p) { return (clamp((p - terrain_rect.xy) / terrain_rect.zw, 0.0, 1.0) * (terrain_grid - 1.0) + 0.5) / terrain_grid; }
+
+vec3 aired(vec3 c, vec3 world, vec3 eye) {
+	vec3 ray = world - eye;
+	float d = length(ray);
+	ray /= max(d, 0.001);
+	float much = haze_most * (1.0 - exp(-pow(max(d - haze_from, 0.0) / haze_span, 1.15)));
+	vec3 air = mix(haze_color, haze_sun, pow(max(dot(ray, sun_way), 0.0), 3.0));
+	c = mix(c, air, much);
+	float near = in_woods * 0.55 * (1.0 - exp(-max(d - 22.0, 0.0) / 110.0)) * smoothstep(420.0, 90.0, d);
+	return mix(c, wood_air, near);
+}
+// Pieno sole o ombra, con un gradino netto.
+vec3 lit_by(vec3 c, float light) { return c * mix(shade_color, sun_color, light); }

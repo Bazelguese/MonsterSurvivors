@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c40qaj17ks7p3"
+path="res://.godot/imported/father.obj-77684e73ddfa4de3972413003f7fb413.mesh"
+
+[deps]
+
+files=["res://.godot/imported/father.obj-77684e73ddfa4de3972413003f7fb413.mesh"]
+
+source_file="res://art/wilds/father.obj"
+dest_files=["res://.godot/imported/father.obj-77684e73ddfa4de3972413003f7fb413.mesh", "res://.godot/imported/father.obj-77684e73ddfa4de3972413003f7fb413.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

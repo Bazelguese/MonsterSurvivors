@@ -1,6 +1,6 @@
 extends Node
 ## Da dove si parte e dove si torna, coi tasti veri: il gioco si apre sulla brughiera, e
-## da lì si va all'arena, al canyon, alla vetrina, all'hub e al duello di prova, tornando sempre
+## da lì si va all'arena, al canyon, alla vetrina, all'hub, alla Terra intatta e al duello di prova, tornando sempre
 ## alla brughiera (docs/PIANO_PARTITA_VERA.md). Il duello dell'arena torna all'arena.
 ## Sta alla radice, così resta viva quando le scene cambiano.
 ## tools/godot.sh --headless --fixed-fps 60 --path . scenes/tests/test_start_scene.tscn
@@ -13,6 +13,7 @@ const CANYON: String = "res://scenes/tests/test_canyon_game.tscn"
 const SOLO: String = "res://scenes/moor_solo.tscn"
 const MAP_VIEW: String = "res://scenes/tests/test_map_view.tscn"
 const HUB: String = "res://scenes/hub.tscn"
+const WILDS: String = "res://scenes/wilds.tscn"
 const PRACTICE: String = "res://scenes/tests/test_boss_duel.tscn"
 const DUEL: String = "res://scenes/boss_duel_run.tscn"
 ## Classe, tre mostri, si parte.
@@ -50,13 +51,14 @@ func _run() -> void:
 			return
 	await _key(KEY_P)
 	var keys: Array = select.trials().map(func(row: PackedStringArray) -> String: return row[1])
-	_check("P apre le sei prove", keys == ["B", "M", "N", "V", "O", "H"] and select.page().spots(&"trial") == 6 and select.page().told().contains("l'arena da 10 minuti"), ", ".join(keys))
+	_check("P apre le sette prove", keys == ["B", "M", "N", "V", "O", "H", "J"] and select.page().spots(&"trial") == 7 and select.page().told().contains("l'arena da 10 minuti"), ", ".join(keys))
 
 	await _round_trip("V: l'arena da 10 minuti, e da lì V torna", KEY_V, ARENA, KEY_V)
 	await _round_trip("N: il canyon, e da lì V torna", KEY_N, CANYON, KEY_V)
 	await _round_trip("O: da soli, e da lì V torna", KEY_O, SOLO, KEY_V)
 	await _round_trip("M: la vetrina, ed Esc torna", KEY_M, MAP_VIEW, KEY_ESCAPE)
 	await _round_trip("H: l'hub, ed Esc torna", KEY_H, HUB, KEY_ESCAPE)
+	await _round_trip("J: la Terra intatta, ed Esc torna", KEY_J, WILDS, KEY_ESCAPE)
 	await _round_trip("B: il duello di prova, ed Esc torna", KEY_B, PRACTICE, KEY_ESCAPE)
 
 	_check("il duello della brughiera torna nella brughiera", (get_tree().current_scene.get_node("DuelGate") as DuelGate).snapshot().back_scene == MOOR)
@@ -121,7 +123,7 @@ func _check_solo() -> void:
 	await _key(KEY_V)
 	await _arrive(MOOR)
 	moor = _select() as ZonesSquadSelect
-	_check("nella partita di sempre si hanno tutti", moor._state().missing_lines.is_empty() and not moor.questions_first and moor.trials().size() == 6 and get_tree().current_scene.get_node_or_null("Collection") == null)
+	_check("nella partita di sempre si hanno tutti", moor._state().missing_lines.is_empty() and not moor.questions_first and moor.trials().size() == 7 and get_tree().current_scene.get_node_or_null("Collection") == null)
 	_check("la partita di sempre ha ancora la squadra offerta", moor.offers and not moor.solo and not (get_tree().current_scene.get_node("Reserve") as ReserveSystem).places_from_class and not (get_tree().current_scene.get_node("MonsterHealth") as MonsterHealth).lone_gets_up)
 
 
@@ -134,7 +136,7 @@ func _asks() -> bool:
 func _round_trip(what: String, go: Key, there: String, back: Key) -> void:
 	await _key(go)
 	var went: bool = await _arrive(there)
-	if went and there != MAP_VIEW and there != PRACTICE and there != HUB:
+	if went and there != MAP_VIEW and there != PRACTICE and there != HUB and there != WILDS:
 		_check("%s: lì la squadra si sceglie di nuovo" % what.left(1), _select()._open or _asks())
 	await _key(back)
 	var returned: bool = await _arrive(MOOR)

@@ -139,11 +139,11 @@ func _classes() -> void:
 	await _key(KEY_1)
 	_check(_step() == FirstState.Step.WHO and _select._selected() == PackedInt32Array([7]), "1: si torna ai mostri; con due posti chi era fuori è uscito davvero", str(_select._selected()))
 	await _key(KEY_P)
-	_check(_page.spots(&"trial") == 5 and _select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V", "H"], "P apre le prove, coi loro tasti")
+	_check(_page.spots(&"trial") == 6 and _select.trials().map(func(row: PackedStringArray) -> String: return row[1]) == ["B", "M", "N", "V", "H", "J"], "P apre le prove, coi loro tasti")
 	_check(_apart(), "niente si copre, con le prove aperte", _covered())
 	_select.solo_game_scene = "res://scenes/moor_solo.tscn"
 	_select._refresh()
-	_check(_page.spots(&"trial") == 6 and _says("parti da un mostro solo") and _says("visita l'hub") and _apart(), "con O sono sei, e niente si copre", _covered())
+	_check(_page.spots(&"trial") == 7 and _says("parti da un mostro solo") and _says("visita l'hub") and _says("attraversa la Terra intatta") and _apart(), "con O sono sette, e niente si copre", _covered())
 	_select.solo_game_scene = ""
 	await _key(KEY_ESCAPE)
 	_check(_page.spots(&"trial") == 0 and _select._selected().size() == 1, "Esc le chiude, e basta")
@@ -539,7 +539,7 @@ func _open(single: bool) -> void:
 	_select = SCREEN.instantiate() as SquadSelect
 	if single:
 		var kept: Dictionary = {}
-		for property: String in ["roster", "squad_config", "wardrobe", "boss_duel_scene", "map_view_scene", "canyon_game_scene", "hub_scene"]:
+		for property: String in ["roster", "squad_config", "wardrobe", "boss_duel_scene", "map_view_scene", "canyon_game_scene", "hub_scene", "wilds_scene"]:
 			kept[property] = _select.get(property)
 		_select.set_script(SINGLE)
 		for property: String in kept:

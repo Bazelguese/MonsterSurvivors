@@ -44,7 +44,7 @@ const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## La grandezza del titolo nel guardaroba, che si apre da qui.
 const HEADER_SIZE: int = 120
 ## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
-const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"], ["open_hub", "H", "visita l'hub"]]
+const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"], ["open_hub", "H", "visita l'hub"], ["open_wilds", "J", "attraversa la Terra intatta"]]
 ## Il secondo di un doppio clic non conta.
 const CLICK_WAIT: float = 0.3
 
@@ -70,6 +70,8 @@ const CLICK_WAIT: float = 0.3
 @export_file("*.tscn") var solo_game_scene: String = ""
 ## L'hub da visitare (HubVisit). Vuoto = il comando non c'è.
 @export_file("*.tscn") var hub_scene: String = ""
+## Le due regioni da attraversare (tasto J), una prova a parte. Vuoto = niente comando.
+@export_file("*.tscn") var wilds_scene: String = ""
 ## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
 @export var asks_first: bool = false
 
@@ -462,7 +464,7 @@ func _do_own_trial(_action: String) -> void:
 
 
 func _trial_scenes() -> PackedStringArray:
-	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene, hub_scene]
+	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene, hub_scene, wilds_scene]
 
 
 static func _low(words: String) -> String:
@@ -489,6 +491,8 @@ func _open_trial(which: int) -> void:
 			_leave_for(solo_game_scene)
 		"open_hub":
 			_open_hub()
+		"open_wilds":
+			_open_wilds()
 		_:
 			_do_own_trial(_trials()[which][0])
 
@@ -520,6 +524,14 @@ func _open_hub() -> void:
 	HubVisit.tamer_class = roster.classes[_class] if _class >= 0 else null
 	HubVisit.tamer_look = _look
 	_leave_for(hub_scene)
+
+
+# Le due regioni della Terra intatta, coi mostri scelti finora (o quello in luce) e gli abiti di adesso.
+func _open_wilds() -> void:
+	WildsVisit.team.assign(Array(_order if not _order.is_empty() else PackedInt32Array([_looked])).map(func(index: int) -> MonsterData: return roster.monsters[index]))
+	WildsVisit.tamer_class = roster.classes[_class] if _class >= 0 else null
+	WildsVisit.tamer_look = _look
+	_leave_for(wilds_scene)
 
 
 # Il guardaroba, sopra questa schermata, con gli abiti della classe scelta (o della prima).

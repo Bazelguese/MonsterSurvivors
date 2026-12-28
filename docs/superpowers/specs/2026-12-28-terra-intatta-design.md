@@ -109,7 +109,7 @@ Le regioni lontane sono più dure **[D]**. **[P]** La durezza è fissa per regio
 
 | | Cosa | La domanda |
 |---|---|---|
-| **T1** | Costa dei fiori e Bosco vecchio, di giorno, senza nemici: si passa il varco in sella, si vedono canyon e Dente nero, un affaccio | Sembra un mondo? Il passaggio si sente? Quanti fps? |
+| **T1** | Costa dei fiori e Bosco vecchio, di giorno, senza nemici: si passa il varco in sella, si vedono canyon e Dente nero, un affaccio | Sembra un mondo? Il passaggio si sente? Quanti fps? **Fatto il 2026-12-28 (tasto P, poi J), da giudicare** |
 | **T2** | Pareti e gola che fermano tutti, nemici compresi, su quella terra | L'orda gira attorno bene? |
 | **T3** | Le notti alla Costa dei fiori, perse e vinte: cosa resta dopo una sconfitta, l'alba dopo una vittoria, il gioco che se lo ricorda | Persa la notte, hai voglia di rifarla subito? |
 | **T4** | Il giorno: frutti, sacca, un segreto, il falò dove si dorme | Hai voglia di uscire di giorno, o lo salti? |
