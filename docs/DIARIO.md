@@ -6946,3 +6946,15 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - La Terra intatta di giorno (tasto J) non cambia: tutto è acceso solo di notte (`is_night`, `enchanted`).
 - Tre notti automatiche intere: nessuno dentro tronchi o sassi, mai fermi contro un ostacolo, 0 errori. Specialista e Stratega vincono (7 e 5 giri), il Cacciatore perde a 8:36 dopo tre roccaforti; il bilanciamento non si tocca.
 - Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).
+
+## 2026-12-28 — Frutti, passo F3b: diciannove frutti, cosa succede a chi viene colpito ("Tutti ok, fai F3b")
+
+- **Giudizio di Davide su F3a**: "Tutti ok, fai F3b".
+- **Fatto**: Trapera, Melagranata, Lamponembo, Coccolpo, Semelone, Succhiamora, Dominespola, Tamarapido, Corazzucca, sette frutti che lasciano uno stato (Languria, Scivolanana, Fiacco d'India, Cacaos, Albiscossa, Limalimone, Melamarcia) e tre che fermano (Ribrezzo, Nocciolo duro, Inchiodurian). Da normali e da maturi, su tutti e otto i mostri, nell'orda e nel duello. Con quelli di prima sono 42 su 45.
+- **Per provarli**: F5 in partita (o nel duello di prova, tasto B dal titolo), Q volta pagina, 1-9 danno il frutto, E passa al mostro dopo, X svuota. I nuovi sono alle pagine 4, 5 e 6.
+- **Trovato provando le combinazioni**: con Avvocado maturo (F3a) il colpo si perdeva dopo il primo scatto invece di tornare in guardia. Corretto.
+- **Corretto dalla revisione indipendente**: la lumaca con Tamarapido azzerava quasi le ricariche; nel duello la carta diceva "seme 12" e il seme ne faceva 18; Dominespola e Corazzucca promettevano più del vero; i colpi in volo di un mostro sostituito curavano chi arrivava al suo posto.
+- **Misurato** (tabelle nella spec): tre frutti nuovi a testa portano gli attacchi base dal 89 al 96% dei nemici battuti; nel duello non cambia la durata.
+- **Verificato**: senza frutti orda e duello danno gli stessi numeri del ramo principale, cifra per cifra; ogni coppia e un sesto delle terne su tutti e otto i mostri; prove `test_fruit_touch` (128), `test_duel_fruits` (372), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits` e quelle dei giri prima.
+- **Unito** il ramo principale (Bosco di notte, Il Padrone).
+- Aperto: il giudizio di Davide. Poi, col suo sì, F3c (gli ultimi tre: cos'è il colpo).

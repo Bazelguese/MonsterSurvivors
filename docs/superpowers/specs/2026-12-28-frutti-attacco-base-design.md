@@ -248,6 +248,18 @@ Con i mostri di F2 (talpa, lumaca, lemure, tasso, Stratega; una partita per riga
 
 Nel duello, con gli stessi quattro (60 duelli per riga): si vince sempre; 4,9 giri senza frutti, 4,6 con due normali, 4,6 con tre maturi.
 
+Con i frutti di F3b (furetto, medusa, colibrì, Specialista; una partita per riga, 700 secondi, un frutto normale di ognuno a testa):
+
+| Frutti | Battuti dagli attacchi base | Battuti dalle mosse | Danno agli élite dagli attacchi base | Incastri al minuto | Campo vuoto |
+| --- | --- | --- | --- | --- | --- |
+| nessuno | 89% | 8% | 100% | 0,4 | 4% |
+| tre stati (Albiscossa, Cacaos, Melamarcia) | 96% | 2% | 100% | 0,4 | 6% |
+| Melagranata, Lamponembo, Semelone | 96% | 3% | 89% | 0,5 | 6% |
+
+Gli stati lasciati dai frutti non fanno scattare più incastri: chi gioca da solo lancia poche mosse. È da guardare in F6, giocando.
+
+Nel duello (30 duelli per riga, livello 12, tre mostri, chi gioca sceglie bene): 5,7 giri senza frutti, 5,6 con Melagranata, Lamponembo e Semelone, 5,8 con gli stessi maturi, 5,8 con Inchiodurian, Nocciolo duro e Succhiamora; vinti dal 97 al 100%. Sono differenze dentro il caso.
+
 Cosa se ne ricava:
 
 - **Gli attacchi base battono già oggi quattro nemici su cinque o più**, prima dei frutti: è la partita automatica dell'arena, dove i nemici sono pochi (in media una trentina).
