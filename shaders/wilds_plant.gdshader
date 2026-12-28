@@ -67,6 +67,7 @@ void vertex() {
 	size *= smoothstep(reach, reach * 0.72, away) * smoothstep(2.0, 4.5, distance(feet, CAMERA_POSITION_WORLD.xz));
 	float ill = away < 90.0 ? sickness(feet, 5.0).x : 0.0;
 	size *= 1.0 - 0.45 * ill;
+	for (int i = 0; i < 9; i++) { if (distance(feet, pools[i].xy) < pools[i].z + 0.4) { size = 0.0; } }
 	if (kind > 1.5 && kind < 2.5) { size *= 1.35; }
 	if (kind > 3.5 && kind < 4.5) { size *= 1.15; }
 	vec2 q = vec2(UV.x - 0.5, 1.0 - UV.y);

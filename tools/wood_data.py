@@ -5,8 +5,12 @@ posto: luoghi, partenza, tane, sentieri, ore. I posti stanno in tools/wood_place
 se cambiano si rilancia pure quello. Quello che manca ancora (attività, eventi...) è nel piano, passo N4.
 """
 import math
+import random
 import re
 from pathlib import Path
+
+import numpy as np
+from PIL import Image
 
 import wood_places as wood
 
@@ -73,7 +77,7 @@ HOURS = [  # file, nome, da che secondo, ora della brughiera da cui prende le co
     ("dusk", "Tramonto", 0, "rust", (1.12, 0.92, 0.86), (1.2, 0.1),
      dict(fog="945a56", sun_color=(1.08, 0.80, 0.66), shade_color=(0.36, 0.33, 0.52), haze_color=(0.62, 0.34, 0.34), haze_sun=(1.0, 0.55, 0.30), wood_air=(0.33, 0.22, 0.26),
           sky_low=(0.95, 0.50, 0.28), sky_mid=(0.60, 0.28, 0.36), sky_high=(0.22, 0.14, 0.34), sky_cloud=(0.95, 0.58, 0.42)), 0.1),
-    ("night", "Notte", 90, "night", (0.80, 0.90, 1.08), (1.5, 0.25),
+    ("night", "Notte", 90, "night", (1.0, 0.96, 0.92), (1.5, 0.25),
      dict(fog="1b2a42", sun_color=(0.56, 0.74, 1.06), shade_color=(0.20, 0.26, 0.48), haze_color=(0.13, 0.19, 0.34), haze_sun=(0.25, 0.36, 0.58), wood_air=(0.08, 0.15, 0.22),
           sky_low=(0.16, 0.24, 0.40), sky_mid=(0.07, 0.11, 0.25), sky_high=(0.03, 0.04, 0.13), sky_cloud=(0.17, 0.24, 0.42)), 1.0),
     ("moon", "Luna rossa", 90, "moon", (1.15, 0.92, 0.98), (1.3, 0.15),
@@ -122,6 +126,41 @@ def places():
     return names + ["father"]
 
 
+def errand_spots():
+    """I posti delle attività: slarghi fra gli alberi, lontani da luoghi, tane, falò e bordo, vicino ai sentieri. Gli
+    stessi margini della brughiera (moor_data.py); che ci sia spazio lo dicono i segni sfornati."""
+    marks = np.asarray(Image.open(ROOT / "art/wilds/wood_walk.png"))
+    x0, z0, cell = -1320.0, -1060.0, 2.0
+    zs, xs = np.indices(marks.shape)
+    xs, zs = x0 + xs * cell, z0 + zs * cell
+    far = lambda p, q: math.hypot(p[0] - q[0], p[1] - q[1])
+
+    def to_road(p):
+        best = 1e9
+        for a, b in wood.ROADS:
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)))
+            best = min(best, far(p, (a[0] + dx * t, a[1] + dz * t)))
+        return best
+
+    def room(p):
+        j, i = int((p[1] - z0) / cell), int((p[0] - x0) / cell)
+        part = (slice(j - 9, j + 10), slice(i - 9, i + 10))
+        near = np.hypot(xs[part] - p[0], zs[part] - p[1])
+        return not (marks[part][near < 6.5] != 0).any() and not (marks[part][near < 16] == 1).any()
+    rng, found = random.Random(43), []
+    for apart in (56.0, 50.0, 44.0, 38.0):
+        for _ in range(12000):
+            if len(found) == 30:
+                return found
+            p = (rng.uniform(-600, -30), rng.uniform(-300, 410))
+            if (all(far(p, at) > (wood.RIDGE_HALF[0] if name == "ridge" else wood.RADIUS) + 23.0 for name, at in wood.AT.items())
+                    and all(far(p, lair) > wood.LAIR_RADIUS + 24.0 for lair in wood.LAIRS) and far(p, wood.START) > 30.0 and far(p, wood.FATHER) > 34.0
+                    and 5.0 < to_road(p) < 60.0 and all(far(p, q) > apart for q in found) and room(p)):
+                found.append(p)
+    return found
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     names = places()
@@ -150,8 +189,9 @@ def main():
     put("moon_look", 'ExtResource("h%d")' % (len(HOURS) - 1))
     put("hour_seconds", "80.0")
     put("fresh_places", "1")
-    # Attività, campi e quarti hanno i posti della brughiera: arrivano col passo N4.
-    put("errand_spots", "PackedVector2Array()")
+    spots = errand_spots()
+    put("errand_spots", pack(spots))
+    # Campi della carica e quarti hanno i posti della brughiera: arrivano col passo N4.
     put("plains", "PackedVector2Array()")
     put("quarter_areas", "Array[Rect2]([])")
     (ROOT / "data/config/zones_wood.tres").write_text(text)
@@ -166,7 +206,7 @@ size = 2640.0
 edge_margin = 4.0
 shape = ExtResource("2")
 ''')
-    print("Bosco di notte: %d luoghi, %d sentieri, %d ore." % (len(names), len(wood.ROADS), len(HOURS)))
+    print("Bosco di notte: %d luoghi, %d sentieri, %d ore, %d posti per le attività." % (len(names), len(wood.ROADS), len(HOURS), len(spots)))
 
 
 main()

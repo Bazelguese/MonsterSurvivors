@@ -43,6 +43,9 @@ vec3 aired(vec3 c, vec3 world, vec3 eye) {
 	float near = in_woods * 0.55 * (1.0 - exp(-max(d - 22.0, 0.0) / 110.0)) * smoothstep(420.0, 90.0, d);
 	return mix(c, wood_air, near);
 }
+// Le pozze (Fonte calda, Torbiera): x, z, raggio (0 = non c'è), e com'è, come in moor_ground: 0 acqua, sotto zero
+// acqua che bolle, 1 fango, 2 fango secco.
+uniform vec4 pools[9];
 // Le terre malate della notte (ZonesWood): x, z, raggio (0 = non c'è), fin dove è arrivata la guarigione.
 const int SICK = 5;
 uniform vec4 sick[SICK];

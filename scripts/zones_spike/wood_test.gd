@@ -10,6 +10,7 @@ const ZONES: ZonesConfig = preload("res://data/config/zones_wood.tres")
 const GAME: PackedScene = preload("res://scenes/wood.tscn")
 const SAMPLES: int = 20000
 
+var _errors: ScriptErrors = ScriptErrors.new()
 var _checks: int = 0
 var _wrong: int = 0
 var _options: Dictionary[String, String] = {}
@@ -18,12 +19,15 @@ var _options: Dictionary[String, String] = {}
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		_options[arg.trim_prefix("--").get_slice("=", 0)] = arg.get_slice("=", 1) if arg.contains("=") else ""
+	OS.add_logger(_errors)
 	if _options.has("shots"):
 		await _shoot()
 	else:
 		_check_shape()
 		_check_places()
 		await _check_game()
+		OS.remove_logger(_errors)
+		_check(_errors.count == 0, "nessun errore di script in tutta la prova", _errors.told())
 		print("BOSCO DI NOTTE: %d controlli, %d sbagliati" % [_checks, _wrong])
 	if _options.has("quit-at-end"):
 		get_tree().quit(1 if _wrong > 0 else 0)
@@ -94,6 +98,18 @@ func _check_game() -> void:
 	var warm: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
 	_check(warm.distance_to(ZONES.starts[0]) < 1.0, "si parte dal falò", str(warm))
 	_check(game.get_node("DuelGate").back_scene == "res://scenes/wood.tscn", "dal duello si torna qui")
+	var wood: ZonesWood = game.get_node("Moor")
+	var told: Array = wood.land.sick_materials()[0].get_shader_parameter(&"pools")
+	_check(told.size() == wood._pools.size() and told[0] == wood._pools[0] and told[0].z > 0.0, "la terra conosce le pozze da subito")
+	var story: ZonesStory = game.get_node("ZonesStory")
+	var missing: PackedStringArray = PackedStringArray()
+	for place: StrongholdData in ZONES.places:
+		if place.landmark >= story.art.free.size() or not story.art.free[place.landmark].resource_path.contains("wood"):
+			missing.append(place.display_name)
+	_check(missing.is_empty() and story.art.middles.size() == story.art.free.size(), "ogni luogo ha la sua miniatura per la fine della partita", ", ".join(missing))
+	_check(ZONES.errand_spots.size() == 30 and Array(ZONES.errand_spots).all(func(at: Vector2) -> bool: return SHAPE.is_free(at, false)), "trenta posti per le attività, tutti dove si arriva")
+	var errands: ZonesErrands = game.get_node("ZonesErrands")
+	_check(errands.config.errands.size() == 14, "quattordici attività in partita", str(errands.config.errands.size()))
 	game.queue_free()
 
 
@@ -122,7 +138,7 @@ func _shoot() -> void:
 	var game: Node = await _start(GAME)
 	var tamer: Tamer = game.get_node("Tamer")
 	var camera: CameraRig = game.get_node("CameraRig")
-	var spots: Dictionary[String, Vector2] = {"fire": ZONES.starts[0], "road": Vector2(-352, -80), "woods": Vector2(-300, 60)}
+	var spots: Dictionary[String, Vector2] = {"fire": ZONES.starts[0], "road": Vector2(-352, -80), "woods": Vector2(-300, 60), "shut": Vector2(-472, 322)}
 	for place: StrongholdData in ZONES.places:
 		spots[place.resource_path.get_file().get_basename()] = place.center + Vector2(3, 9)
 	for k: int in ZONES.lairs.size():

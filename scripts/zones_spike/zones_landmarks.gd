@@ -67,7 +67,7 @@ func _stones(place: StrongholdData) -> void:
 	for n: int in place.trick.spots.size():
 		var turn: float = place.trick.spots[n].angle()
 		moor.rock(moor.standing_shapes[n % moor.standing_shapes.size()], place.center + place.trick.spots[n], -turn + PI * 0.5 + rng.randf_range(-0.2, 0.2),
-				Vector3(1.5, rng.randf_range(3.0, 4.2), 1.1), true)
+				Vector3(1.5, rng.randf_range(3.0, 4.2), 1.1), moor.is_built)
 	moor.rock(_boulder(0), place.center, 0.3, Vector3(2.2, 1.2, 2.0))
 
 
@@ -209,7 +209,8 @@ func _bog(place: StrongholdData) -> void:
 	for n: int in 7:
 		trees.append([Vector2.from_angle(n * TAU / 7.0 + 0.4) * rng.randf_range(22.0, 26.0), 0, rng.randf_range(6.0, 9.5)])
 	moor.plant(trees, moor.dead_material, place.center)
-	for n: int in 15:
+	# La passerella c'è solo dove qualcuno l'ha costruita.
+	for n: int in 15 if moor.is_built else 0:
 		if n in [5, 6, 11]:
 			continue
 		var at: Vector2 = place.center + Vector2(lerpf(24.0, 5.0, n / 14.0), sin(n * 0.35) * 1.4)

@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_wood.gd" id="s_wood"]
 [ext_resource type="Script" path="res://scripts/systems/wilds_land.gd" id="s_land"]
 [ext_resource type="Script" path="res://scripts/systems/wilds_growth.gd" id="s_growth"]
+[ext_resource type="Resource" path="res://data/wood/map_art.tres" id="map_art"]
 [ext_resource type="Material" path="res://data/wilds/ground.tres" id="w_ground"]
 [ext_resource type="Material" path="res://data/wilds/water.tres" id="w_water"]
 [ext_resource type="Material" path="res://data/wilds/fall.tres" id="w_fall"]
@@ -56,6 +57,7 @@ shape = ExtResource("shape")
 data = ExtResource("data")
 numbers = ExtResource("numbers")
 fog_span = Vector2(90, 420)
+is_built = false
 
 [node name="Arena" parent="."]
 terrain = ExtResource("wood_terrain")
@@ -237,12 +239,15 @@ config = ExtResource("wood_zones")
 [node name="DuelGate" parent="."]
 back_scene = "res://scenes/wood.tscn"
 
+[node name="ZonesStory" parent="."]
+art = ExtResource("map_art")
+outside = "nel Bosco vecchio"
+
 [node name="PauseMenu" parent="."]
 has_map = false
 
 [node name="ZonesDraw" parent="."]
 config = ExtResource("wood_zones")
-with_errands = false
 with_events = false
 with_obstacles = false
 with_storm = false
@@ -325,8 +330,8 @@ terrain = ExtResource("wood_terrain")
 [node name="ZonesMap" parent="."]
 config = ExtResource("wood_zones")
 
-[node name="EliteAttacks" parent="."]
+[node name="CombatSystem" parent="."]
 map_shape = ExtResource("shape")
 
-[node name="CombatSystem" parent="."]
+[node name="EliteAttacks" parent="."]
 map_shape = ExtResource("shape")

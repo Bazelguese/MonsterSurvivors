@@ -14,18 +14,19 @@ MATERIALS = ["ground", "water", "fall", "sky", "trees", "grey", "red", "black", 
 EXT = [("PackedScene", "res://scenes/moor.tscn", "base"), ("Resource", "res://data/config/zones_wood.tres", "wood_zones"), ("Resource", "res://data/wilds/wood_terrain.tres", "wood_terrain"),
        ("Resource", "res://data/config/wood_arena.tres", "wood_arena"), ("Resource", "res://data/wilds/wood_shape.tres", "shape"), ("Resource", "res://data/wilds/land.tres", "data"),
        ("Resource", "res://data/config/wilds.tres", "numbers"), ("Script", "res://scripts/zones_spike/zones_wood.gd", "s_wood"),
-       ("Script", "res://scripts/systems/wilds_land.gd", "s_land"), ("Script", "res://scripts/systems/wilds_growth.gd", "s_growth")]
+       ("Script", "res://scripts/systems/wilds_land.gd", "s_land"), ("Script", "res://scripts/systems/wilds_growth.gd", "s_growth"), ("Resource", "res://data/wood/map_art.tres", "map_art")]
 EXT += [("Material", f"res://data/wilds/{m}.tres", f"w_{m}") for m in MATERIALS]
 MORE = {  # che altro cambia nei nodi della brughiera
     "Moor": 'script = ExtResource("s_wood")\nland = NodePath("../Land")\ngrowth = NodePath("../Growth")\ncamera = NodePath("../CameraRig")\nshape = ExtResource("shape")\ndata = ExtResource("data")\n'
-            'numbers = ExtResource("numbers")\nfog_span = Vector2(90, 420)\n',
+            'numbers = ExtResource("numbers")\nfog_span = Vector2(90, 420)\nis_built = false\n',
     "Arena": "draws_ground = false\n",
+    "ZonesStory": 'art = ExtResource("map_art")\noutside = "nel Bosco vecchio"\n',
     "DuelGate": 'back_scene = "res://scenes/wood.tscn"\n',
     "ZonesEntrance": "middle = Vector2(-300, 60)\n",
     # Con la mappa e quello che ha ancora i posti della brughiera: passi N4 e N5.
     "PauseMenu": "has_map = false\n",
     "ZonesHud": "has_map = false\n",
-    "ZonesDraw": "with_errands = false\nwith_events = false\nwith_obstacles = false\nwith_storm = false\nwith_quarter = false\n",
+    "ZonesDraw": "with_events = false\nwith_obstacles = false\nwith_storm = false\nwith_quarter = false\n",
 }
 LISTS = {"Moor": 'node_paths=PackedStringArray("land", "growth", "camera")'}
 WILD = '''[node name="Land" type="Node3D" parent="." index="0"]
