@@ -66,7 +66,28 @@ Il duello si allunga di circa mezzo minuto su quattro (stima, da misurare). Invi
 | **K1** (fatto il 2026-12-28, "Sì, fai K2") | La camera nuova su un giro solo, con 3 mostri: scelta, una mossa da vicino, una da lontano, un colpo buono, un attacco del boss con intervento | guarda lo stesso giro filmato prima e dopo, e decide |
 | **K2** (fatto il 2026-12-28, "Mi piace, fai K3") | Tutte le mosse, i tre modi di riprenderle, squadre da 2, 3 e 4 | gioca |
 | **K3** (fatto il 2026-12-28; "forse così è troppo": nei colpi del boss la metà, e la schermata se ne va durante gli attacchi) | Tutto il turno del boss: spazzata, pugni, presa, attacco speciale; ogni boss | gioca |
-| **K4** | Ordini, effetti che partono da soli, KO; prova generale con le misure della sezione 2 | gioca |
+| **K4** (fatto il 2026-12-28) | Ordini, effetti che partono da soli, KO; prova generale con le misure della sezione 2 | gioca |
+
+### Le risposte di Davide per K4
+
+- **Ordini:** la schermata "se ne va ma rimane invece le porzioni di hud interessata". Con Soccorri resta la casella di chi si rialza, con Concentrati il Focus, con Punta il debole la barra del boss, e così via.
+- **Effetti che partono da soli a fine turno:** "via finché non hanno finito". Dalla tua ultima mossa alla scelta di chi interviene è una scena sola.
+
+### La prova generale (2026-12-28)
+
+Tre duelli interi giocati dal bot, uno per classe, con la camera di prima e con quella nuova. I duelli non sono identici (6-8 giri con la nuova, 5-7 con la vecchia), quindi la durata si confronta a giro. Il bot sceglie più in fretta di una persona.
+
+| Cosa | Prima | Adesso |
+| --- | --- | --- |
+| Camera ferma | 21-31% del tempo | 0-1% |
+| Velocità massima | 185-189 unità al secondo | 30-39 |
+| Tempo oltre le 30 unità | 3,4-4,9% | 0-0,4% |
+| Giro più veloce | 625-964 gradi al secondo | 133-175 |
+| Inquadrature che durano meno di mezzo secondo | 29-34% | 5-20% |
+| Stacchi netti | 0 | 18-20 a duello, circa 3 a giro |
+| Durata di un giro di duello | 29-37 s | 30-40 s |
+
+I limiti della regola 6 (30 unità e 150 gradi) sono rispettati in tutte le scene provate una per una. Nel duello intero si passano ancora per qualche istante quando il bot sceglie una mossa mentre la camera sta ancora correndo da un'altra parte.
 
 ## 7. Per chi costruisce
 

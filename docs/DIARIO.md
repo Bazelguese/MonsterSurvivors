@@ -6605,6 +6605,22 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove passate: guardaroba (42), prima schermata, domatore in partita e nel duello, domande, shader. I pezzi "Manifesto" (`ChoicePoster`, `ChoiceHeader`, `ChoiceTile`, `ChoiceButton`) non li usa più nessuno: si possono togliere.
 - Giudizio di Davide, lo stesso giorno: "Va bene, unisci". DESIGN.md aggiornato. Aperto: manca la schermata col titolo.
 
+## 2026-12-28 — Il menù principale e i caricamenti
+
+- Chiesto da Davide: un menù che raccolga le modalità e la partita, con le schermate di caricamento. Progetto approvato ("La brughiera, procedi"). Fatto: il titolo sul tramonto (Parti, Modalità, Opzioni, Esci), una schermata di caricamento sola per tutti i passaggi, "Torna al titolo" in pausa e a fine partita. L'elenco delle prove (P) non c'è più nella scelta del mostro.
+- La brughiera si legge in sottofondo mentre si guarda il titolo. La preparazione dei disegni (`ShaderWarmup`) adesso avviene sotto la schermata di caricamento. La musica del menù continua da una scena all'altra.
+- Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
+- Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
+- Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.
+
+## 2026-12-28 — La camera del duello, passo K4: ordini, effetti da soli, KO
+
+- **Fatto**: ordini del domatore, effetti che partono da soli e KO sono movimenti unici della camera, come le mosse. Con un ordine la schermata se ne va e resta solo il pezzo che l'ordine tocca; dalla tua ultima mossa alla scelta di chi interviene non torna più a metà (decisioni di Davide).
+- **Corretto per strada**: un effetto che partiva da solo poteva arrivare mentre il boss era fuori dallo schermo; il nome di chi cadeva gli copriva il corpo; all'ultimo colpo la camera correva in un quarto di secondo; scegliendo in fretta passava di corsa accanto al mostro.
+- **Prova generale**: tre duelli interi, prima e dopo; tabella nel progetto. La camera era ferma il 21-31% del tempo, adesso quasi mai; la velocità massima scende da 189 a 39.
+- **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
+- **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
+
 ## 2026-12-28 — Terra intatta: le regole del mondo, da approvare
 
 - Davide: "Prima di prrogettarla chiariamo bene come va fatta altrimenti buttiamo tempo". Tre giri di domande a scelta: di giorno si esplora quello che è libero (frutti, cimeli, segreti), di notte si libera una regione in circa 20 minuti col suo boss, e alla fine i mostri tornano sempre al livello 1. Resta la collezione, più un dono per regione.
@@ -6614,9 +6630,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 ## 2026-12-28 — Terra intatta T1: due regioni da attraversare in sella
 
-- Davide: "Sì, fai T1". Costa dei fiori e Bosco vecchio sono una prova a parte: prima schermata, P, poi J; Esc torna. Di giorno, senza nemici. Si parte dal falò della Costa, si sale in sella con 1, 2 o 3, si passa il varco, si arriva al falò del Bosco e, a est, all'affaccio: da fermi lì la telecamera si apre da sola sul canyon, la cascata e il Dente nero. La partita di sempre non è cambiata.
+- Davide: "Sì, fai T1". Costa dei fiori e Bosco vecchio sono una prova a parte: dal titolo, Modalità, poi J (o J direttamente); Esc torna al titolo. Di giorno, senza nemici. Si parte dal falò della Costa, si sale in sella con 1, 2 o 3, si passa il varco, si arriva al falò del Bosco e, a est, all'affaccio: da fermi lì la telecamera si apre da sola sul canyon, la cascata e il Dente nero. La partita di sempre non è cambiata.
 - Ogni regione è un po' più grande della brughiera (circa 268 mila e 270 mila unità quadrate contro 230 mila). Dal primo falò al secondo ci vuole poco più di un minuto di galoppo.
 - Scelte di Claude: la telecamera parte più bassa che nella partita (13 gradi invece di 45, e scende fino a 7), perché da 45 l'orizzonte non si vede mai; i mostri camminano più vicini al domatore, se no uno finiva davanti all'obiettivo; gli altri varchi sono chiusi da frane, dove un domani si andrà avanti.
 - Limite che si sa: girando la telecamera contro il fianco ripido del varco, per un attimo si vede solo terra (meno dell'1% del viaggio nella prova).
 - Costo misurato qui, senza scheda grafica: come la brughiera ferma alla scelta della squadra, senza orda. Gli fps veri li dice solo il PC di Davide.
-- Prove passate: la nuova (`test_wilds`), prima schermata, partenze e ritorni, shader. Aperto: il suo giudizio e gli fps; poi si decide T2.
+- Prove passate: la nuova (`test_wilds`), titolo, partenze e ritorni, shader. Aperto: il suo giudizio e gli fps; poi si decide T2.

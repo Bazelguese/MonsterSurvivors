@@ -37,7 +37,7 @@ Una run dura fino a 20 minuti in una mappa grande, la **brughiera**, e finisce c
 | 10 e 15 | Cambia la luce: Ruggine, poi Notte |
 | 20 | Il gigante sbuca dalla terra, poi il duello col boss |
 
-**L'arena da 10 minuti** (tasto V nella schermata della squadra) serve per provare in fretta mostri e mosse: ondate a tipo dominante, un élite ai minuti 3, 5, 7 e 9, a 10:00 il duello. Dove questo documento parla di "minuto 10" parla di lei; nella brughiera il duello arriva dopo il gigante.
+**L'arena da 10 minuti** (dal titolo, in Modalità, o tasto V) serve per provare in fretta mostri e mosse: ondate a tipo dominante, un élite ai minuti 3, 5, 7 e 9, a 10:00 il duello. Dove questo documento parla di "minuto 10" parla di lei; nella brughiera il duello arriva dopo il gigante.
 
 Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knockdown) → Focus → raffica di tecniche in coda → carica e lancio dell'All-Out Attack → di nuovo caos.
 
@@ -1077,7 +1077,8 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 - **I menu e le schermate "luogo"** (pausa, mappa, squadra, cimeli, prima schermata, fine della partita): ognuno è un posto vero, col suo disegno, fatto di stoffa e di scritte gotiche.
 - **Il duello col boss:** resta in veste Elettrico; se cambiarlo si decide dopo.
-- **Il guardaroba** (scelto da Davide fra tre bozze il 2026-12-28): il domatore grande sui raggi del colore del set; quattro lame (tutto, testa, mani, vestito) dicono da dove viene ogni pezzo; i set stanno in fila sotto. La schermata del titolo non c'è ancora.
+- **Il guardaroba** (scelto da Davide fra tre bozze il 2026-12-28): il domatore grande sui raggi del colore del set; quattro lame (tutto, testa, mani, vestito) dicono da dove viene ogni pezzo; i set stanno in fila sotto.
+- **Il titolo e i caricamenti** (approvati da Davide il 2026-12-28, "La brughiera, procedi"): il gioco si apre sul tramonto, con Parti (la brughiera), Modalità (tutte le altre partite e le prove, ognuna con una frase), Opzioni, Esci. Ogni passaggio ha la stessa schermata: uno dei mostri corre verso il sole, e quanto gli manca è quanto manca; sotto, un consiglio. Da ogni posto si torna al titolo. Ricominciare e passare dalla tana al duello restano immediati.
 
 ## Style bible e pipeline AI
 

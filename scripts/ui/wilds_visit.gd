@@ -1,8 +1,8 @@
 class_name WildsVisit
 extends Node3D
 ## La prova T1 della Terra intatta (docs/superpowers/specs/2026-12-28-terra-intatta-design.md): Costa dei fiori e
-## Bosco vecchio di giorno, senza nemici, da attraversare in sella. Si apre dalla prima schermata col tasto J ed
-## Esc torna. Qui stanno solo la partenza (chi viene, dove si è), i nomi delle regioni e i tasti: domatore,
+## Bosco vecchio di giorno, senza nemici, da attraversare in sella. Si apre dal titolo (Modalità, tasto J) ed
+## Esc ci torna. Qui stanno solo la partenza (chi viene, dove si è), i nomi delle regioni e i tasti: domatore,
 ## squadra, telecamera e sella sono quelli della partita. F1 mostra gli fps.
 
 ## Quanto si è nel bosco (0-1), per l'aria e il vento.
@@ -20,17 +20,12 @@ const TEAM: int = 3
 const INSIDE: float = 0.6
 const GOLD: Color = Color(1.0, 0.82, 0.29)
 
-## Chi si è scelto prima di aprirla (vuoti = i primi del roster e lo Stratega di sempre).
-static var team: Array[MonsterData] = []
-static var tamer_class: ClassData
-static var tamer_look: TamerLook
-
 @export var config: WildsConfig
 @export var data: WildsLandData
 @export var shape: MapShape
 @export var roster: RosterData
 @export var name_tones: Array[TypeData] = []
-@export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
+@export_file("*.tscn") var exit_scene: String = "res://scenes/title.tscn"
 
 @onready var _tamer: Tamer = $Tamer
 @onready var _look: CameraLook = $CameraLook
@@ -69,21 +64,18 @@ func _exit_tree() -> void:
 
 
 func _start() -> void:
-	if tamer_class != null:
-		_tamer.on_look_chosen(tamer_look if tamer_look != null else TamerLook.new())
-		_tamer.on_class_chosen(tamer_class)
-	var chosen: Array[MonsterData] = team.slice(0, TEAM)
-	for monster: MonsterData in roster.monsters:
-		if chosen.size() < TEAM and not chosen.has(monster):
-			chosen.append(monster)
-	squad_ready.emit(chosen)
+	# Gli abiti dell'ultima partita; i mostri sono i primi tre del roster.
+	if LastPlayed.tamer_class != null:
+		_tamer.on_look_chosen(LastPlayed.look if LastPlayed.look != null else TamerLook.new())
+		_tamer.on_class_chosen(LastPlayed.tamer_class)
+	squad_ready.emit(roster.monsters.slice(0, TEAM))
 	_look.on_choosing_changed(false)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause_menu"):
 		get_viewport().set_input_as_handled()
-		get_tree().change_scene_to_file(exit_scene)
+		LoadingScreen.travel(self, exit_scene)
 
 
 func _process(delta: float) -> void:
