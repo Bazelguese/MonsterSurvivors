@@ -1,12 +1,16 @@
-# Appunti del bestiario · Settimo giro
+# Appunti del bestiario · Settimo giro completato
 
 ## Ritmo di lavoro deciso con Davide il 28 dicembre 2026
 
 Sviluppare una sola creatura alla volta. Proporre sempre tre prompt Midjourney A, B e C per lo stesso stadio della stessa creatura, con sagome diverse e una preferenza motivata. Davide sceglie quali provare. Tenere qui le idee interessanti rimandate, senza avviare altre linee in parallelo. I numeri delle alternative restano quelli originali.
 
-## In lavorazione · 50A, stella canestro
+## Bozza completa · 50A, stella canestro
 
-Corruzione pura. Davide ha scelto la stella. Proposta per il Perimetro. Cinque braccia morbide si ramificano fino a formare una corona prensile che intercetta i nemici. Conservare il musetto tenero. Primo stadio da scegliere.
+Corruzione pura. [Tre stadi in galleria](../art/concept/bozze/README.md#50a-corruzione--stella-canestro-bozza). I tre riccioli dorsali si allungano in spirali e si aprono in bocche dentate. Restano gli occhi verdi e il sorriso. Proposta per il Perimetro, tre morsi indipendenti.
+
+## Restyling del 28 dicembre 2026
+
+[Sei terzi stadi approvati](../art/concept/bozze/restyling/README.md) per le linee 03, 07, 13, 15, 21 e 30. Conservare le versioni attuali del barracuda (11) e del pipistrello (19).
 
 ## Bozza completa · 49A, geco elettrostatico
 
