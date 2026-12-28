@@ -29,6 +29,8 @@ var _is_base: bool = false
 var _strikes: bool = false
 ## La mossa dell'ultimo impatto, se ha il suo colpo disegnato per il duello.
 var _hit: DuelMoveData
+## Il colpo dell'attacco base in corso (null = la corsa e il lampo bianco).
+var _base_hit: DuelMoveData
 ## Su chi va una mossa di sostegno (-1 = il domatore), e il bersaglio scelto.
 var _receivers: PackedInt32Array = PackedInt32Array()
 var _aimed: int = NOBODY
@@ -145,6 +147,10 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	stage.later(_numbers.charge, _launch.bind(fighter, choice, color))
 	var lead: float = config.lead_of(move)
 	var hit: VfxSheet = DuelStageConfig.hit_sheet_of(move)
+	if _is_base:
+		_base_hit = _base_hit_of(fighter)
+		hit = _base_hit.hit_sheet if _base_hit != null else null
+		lead = config.lead_of_sheet(hit)
 	if hit != null and not DuelMoveData.strikes_later(move):
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_hit.bind(hit, color))
 	elif move != null and DuelMoveData.strikes_later(move) and _lay_of(move) != null:
@@ -153,6 +159,12 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	elif _drawn_early(move) and lead > 0.0:
 		stage.later(maxf(_numbers.impact() - lead, 0.0), stage.show_move.bind(fighter, choice))
 	stage.occupy(_numbers.impact())
+
+
+# Il colpo disegnato del suo attacco base, o null.
+func _base_hit_of(fighter: int) -> DuelMoveData:
+	var shot: BaseShotData = stage.base_shot_of(fighter)
+	return shot.duel_hit() if shot != null else null
 
 
 # Il disegno del lancio di una mossa che scoppia dopo, o null.
@@ -292,6 +304,8 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 	var laid: bool = acting and DuelMoveData.strikes_later(stage.move_of(fighter, choice))
 	var config: DuelStageConfig = stage.numbers()
 	var drawn: DuelMoveData = DuelStageConfig.duel_of(stage.move_of(fighter, choice))
+	if acting and _is_base:
+		drawn = _base_hit
 	_hit = drawn if not laid and drawn != null and drawn.hit_sheet != null else null
 	if _hit != null:
 		# Il disegno è già partito: alla conferma, o in begin_burst.

@@ -266,6 +266,9 @@ const FRAME_SIDE: float = 1.35
 ## quanti secondi battono. Partono prima di altrettanto, così toccano il boss
 ## proprio all'impatto. Sono i light_delay dei loro effetti a volume.
 @export var sheet_leads: Dictionary[VfxSheet, float] = {}
+## L'attacco base ha il suo colpo disegnato (BaseShotData.duel_sheet), e i frutti lo cambiano.
+## Spento = corsa e lampo bianco.
+@export var base_hits: bool = true
 ## I colpi disegnati per il duello (hit_sheet delle versioni da duello): quanto
 ## sono grandi (raggio, parte dell'altezza del boss), quanto stanno davanti a lui
 ## verso la camera, quanto trema tutto, e quanto pesano sul boss una mossa buona

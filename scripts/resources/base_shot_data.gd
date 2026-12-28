@@ -49,3 +49,22 @@ extends Resource
 @export var beam_chains: bool = false
 ## Il suo disegno sta in piedi a terra, un pezzo per tratto (la cresta della talpa).
 @export var beam_stands: bool = false
+@export_group("Nel duello")
+## Il colpo addosso al boss (tools/vfx_duel_base.py) e il raggio di Susinferno.
+@export var duel_sheet: VfxSheet
+@export var duel_beam: VfxSheet
+## Come il boss lo incassa, e dopo quanti secondi dal primo arrivano gli altri colpi.
+@export var duel_reaction: DuelMoveData.Reaction = DuelMoveData.Reaction.PUSH
+@export var duel_beats: PackedFloat32Array = PackedFloat32Array()
+@export var duel_beam_beats: PackedFloat32Array = PackedFloat32Array()
+
+## Per il regista del duello: il colpo (o il raggio) come se fosse quello di una mossa.
+func duel_hit(beam: bool = false) -> DuelMoveData:
+	var sheet: VfxSheet = duel_beam if beam else duel_sheet
+	if sheet == null:
+		return null
+	var made: DuelMoveData = DuelMoveData.new()
+	made.hit_sheet = sheet
+	made.reaction = DuelMoveData.Reaction.SHOCK if beam else duel_reaction
+	made.hit_beats = duel_beam_beats if beam else duel_beats
+	return made

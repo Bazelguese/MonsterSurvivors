@@ -9,6 +9,8 @@ import re
 import sys
 from pathlib import Path
 
+from vfx_duel_base import BASE_HITS, BaseBeam
+
 ROOT = Path(__file__).resolve().parent.parent
 FRUITS_DIR = ROOT / "data/fruits"
 SHOTS_DIR = ROOT / "data/base_shots"
@@ -67,6 +69,8 @@ SHEETS = {
     "tasso_occhi": ("fruit_crescent", "fruit_ray_shadow"),
 }
 NAIL_SHEET = "fruit_nail"
+# Nell'ordine di DuelMoveData.Reaction.
+REACTIONS = ["PUSH", "PULL", "SQUEEZE", "TWIST", "PRESS", "TRIP", "SHOCK"]
 MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
 
 
@@ -124,8 +128,17 @@ def shot_file(name: str) -> str:
     text += '[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]\n'
     for k, sheet in enumerate(SHEETS[name], 2):
         text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{k}"]\n'
+    # Nel duello: il colpo addosso al boss, il raggio, e come lui li incassa (tools/vfx_duel_base.py).
+    (hit, drawn, reaction), (beam, _drawn) = BASE_HITS[name]
+    text += f'[ext_resource type="Resource" path="res://data/vfx/{hit}.tres" id="4"]\n'
+    text += f'[ext_resource type="Resource" path="res://data/vfx/{beam}.tres" id="5"]\n'
     text += '\n[resource]\nscript = ExtResource("1")\nsheet = ExtResource("2")\nbeam_sheet = ExtResource("3")\n'
-    return text + rows(ints_kept(SHOTS[name] | jumps_of(name)))
+    text += rows(ints_kept(SHOTS[name] | jumps_of(name)))
+    text += 'duel_sheet = ExtResource("4")\nduel_beam = ExtResource("5")\n'
+    text += f"duel_reaction = {REACTIONS.index(reaction)}\n"
+    if drawn.BEATS:
+        text += f"duel_beats = PackedFloat32Array({', '.join(map(str, drawn.BEATS))})\n"
+    return text + f"duel_beam_beats = PackedFloat32Array({', '.join(map(str, BaseBeam.BEATS))})\n"
 
 
 def config_file() -> str:

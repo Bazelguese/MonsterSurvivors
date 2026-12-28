@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_blade.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/fruit_ray.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/base_stab_hit.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/base_ray_hit.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +18,7 @@ copy_gap = 0.8
 beam_length = 5.0
 beam_width = 0.6
 beam_spin = 240.0
+duel_sheet = ExtResource("4")
+duel_beam = ExtResource("5")
+duel_reaction = 0
+duel_beam_beats = PackedFloat32Array(0.14, 0.28, 0.42)

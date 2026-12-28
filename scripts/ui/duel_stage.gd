@@ -1026,6 +1026,13 @@ func move_of(fighter: int, choice: int) -> TechniqueData:
 	return _setup.fighters[fighter].moves[choice - 1]
 
 
+## Com'è fatto l'attacco base del mostro (null = non ha un colpo disegnato).
+func base_shot_of(fighter: int) -> BaseShotData:
+	if not _numbers.base_hits or _setup == null or fighter < 0 or fighter >= _setup.fighters.size():
+		return null
+	return _setup.fighters[fighter].monster.base_shot
+
+
 ## Il domatore e i mostri in piedi.
 func standing() -> PackedInt32Array:
 	var all: PackedInt32Array = PackedInt32Array([TAMER])

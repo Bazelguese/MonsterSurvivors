@@ -51,6 +51,7 @@ from vfx_line_volumes import LINE_VOLUME_SHEETS, LINE_VOLUMES
 from vfx_moves import MOVE_SHEETS, MOVE_VOLUMES
 from vfx_common import COMMON_SHEETS, COMMON_VOLUMES
 from vfx_duel import DUEL_HITS, tables
+from vfx_duel_base import base_sheets
 from vfx_duel_far import AGAIN_HITS, FAR_HITS
 from vfx_duel_areas import AREA_HITS
 from vfx_duel_rest import REST_HITS, REST_MOMENTS
@@ -948,7 +949,7 @@ EFFECTS.update(MOVE_SHEETS)
 EFFECTS.update(COMMON_SHEETS)
 EFFECTS.update(MIXED_SHEETS)
 EFFECTS.update(FRUIT_SHEETS)
-HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **FAR_HITS, **AREA_HITS, **REST_HITS, **COMMON_HITS, **MIXED_HITS, **{f"{move} ({field})": hit for field, moves in {"again": AGAIN_HITS, **{key: {**REST_MOMENTS.get(key, {}), **COMMON_MOMENTS.get(key, {}), **MIXED_MOMENTS.get(key, {})} for key in {**REST_MOMENTS, **COMMON_MOMENTS, **MIXED_MOMENTS}}}.items() for move, hit in moves.items()}})
+HIT_SHEETS, HIT_VOLUMES = tables({**DUEL_HITS, **base_sheets(), **FAR_HITS, **AREA_HITS, **REST_HITS, **COMMON_HITS, **MIXED_HITS, **{f"{move} ({field})": hit for field, moves in {"again": AGAIN_HITS, **{key: {**REST_MOMENTS.get(key, {}), **COMMON_MOMENTS.get(key, {}), **MIXED_MOMENTS.get(key, {})} for key in {**REST_MOMENTS, **COMMON_MOMENTS, **MIXED_MOMENTS}}}.items() for move, hit in moves.items()}})
 EFFECTS.update(HIT_SHEETS)
 VOLUMES.update(LINE_VOLUMES)
 VOLUMES.update(MOVE_VOLUMES)
