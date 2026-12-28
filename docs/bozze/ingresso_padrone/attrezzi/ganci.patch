@@ -12,18 +12,18 @@ index c45ea888..79e82feb 100644
  [resource]
  script = ExtResource("1")
 diff --git a/scripts/systems/squad.gd b/scripts/systems/squad.gd
-index 21969cf6..4eb30771 100644
+index e2d9deec..9ca0eed8 100644
 --- a/scripts/systems/squad.gd
 +++ b/scripts/systems/squad.gd
-@@ -396,6 +396,7 @@ const HUNT_STOP_SHARE: float = 0.5
- ## I numeri dei colpi legati (vuoto = spenti: la raffica di sempre).
- @export var links_config: LinksConfig
+@@ -410,6 +410,7 @@ const HUNT_STOP_SHARE: float = 0.5
+ ## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+ @export var interlocks_config: InterlockConfig
  
 +static var bz_lift: float = 0.0
  var _silhouettes_shown: bool = true
  var _views: Array[Node3D] = []
  var _view_sprites: Array[Sprite3D] = []
-@@ -5039,7 +5040,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
+@@ -5278,7 +5279,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
  	if _floats(i):
  		_bob_time[i] = fposmod(_bob_time[i] + sim_delta / anim_config.float_bob_seconds, 1.0)
  		hover = (anim_config.float_height + sin(TAU * _bob_time[i]) * anim_config.float_bob) * size
@@ -32,7 +32,7 @@ index 21969cf6..4eb30771 100644
  	# Piegato verso dove corre o colpisce; da fermo dondola appena.
  	var step_side: float = step.dot(_screen_right)
  	var run_side: float = signf(step_side) if moving and absf(step_side) > FACING_MIN_STEP else 0.0
-@@ -5073,7 +5074,7 @@ func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float)
+@@ -5312,7 +5313,7 @@ func _animate_bones(i: int, data: MonsterData, step: Vector2, sim_delta: float)
  		hover = sin(PI * clampf(1.0 - _hop_left[i] / data.hop_seconds, 0.0, 1.0)) * bones_config.hop_lift * _sprite_size(i)
  	var sprite: Sprite3D = _view_sprites[i]
  	sprite.scale = Vector3.ONE
@@ -42,10 +42,10 @@ index 21969cf6..4eb30771 100644
  	# Mezzo sepolto scende lungo il suo foglio: così entra nella terra proprio dove sta.
  	sprite.position -= sprite.basis.y * _bones[i].buried * bones_config.dig_sink * _sprite_size(i) / data.radius
 diff --git a/scripts/zones_spike/zones_entrance.gd b/scripts/zones_spike/zones_entrance.gd
-index 21ba2391..e27d023b 100644
+index 5c19711d..c4c982b5 100644
 --- a/scripts/zones_spike/zones_entrance.gd
 +++ b/scripts/zones_spike/zones_entrance.gd
-@@ -234,11 +234,17 @@ func _start_shot(index: int) -> void:
+@@ -231,11 +231,17 @@ func _start_shot(index: int) -> void:
  	if shot.crowd_hole > 0.0:
  		crowd_hushed.emit(_home, shot.crowd_hole, _way, shot.crowd_lane, false)
  	if not shot.boss_move.is_empty():

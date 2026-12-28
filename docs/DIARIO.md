@@ -6237,7 +6237,7 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Ora c'è una scapola che accompagna il braccio (due ossa in più, 46), la manica ha l'ascella più alta, il braccio non si avvita e il giro della mano se lo dividono gomito e polso (al più 57 gradi). Mani raccolte dietro in basso; nel «Giù!» il braccio è alzato davvero e cala ad arco; nella carezza il gomito sta giù. Veloci solo i colpi e i momenti della bestia.
 - Il forno ha un controllo in più sulle braccia (`arms` in `tools/padrone_checks.py`), solo per il corpo in piedi. A quattro zampe misurato: i passi vanno bene, non toccato.
 - Prove passate col Padrone: attacchi, attesa, sguardo, copia, allarme, entrata, corpo, misure, regia, schermata, interventi; vetrina 49 su 49.
-- Aperto: il giudizio di Davide sul video nuovo. Poi la tavola dell'ingresso.
+- Giudizio di Davide, 2026-12-28: "Braccia ok, fai tavola".
 
 ## 2026-12-28 — La scena dell'evoluzione: il progetto
 
@@ -6277,3 +6277,9 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
+
+## 2026-12-28 — L'ingresso del Padrone: tavola rifatta
+
+- Non copia più il domatore: lo tratta come il suo cane. Lo chiama («Vieni qui»), non viene, arriva lui, ordina «Giù!»; il domatore risponde coi suoi ordini. Dodici inquadrature rigirate coi movimenti nuovi: `docs/bozze/ingresso_padrone/tavola.jpg`, progetto in `docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md`.
+- Nel gioco non è cambiato niente.
+- Aperto: il giudizio di Davide sulla tavola. Per costruire la scena serve prima il corpo del Padrone nella tana (P5).
