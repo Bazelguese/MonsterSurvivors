@@ -66,6 +66,11 @@ class Shot:
 	## Il terreno sotto, e quanto sale per unità di strada.
 	var floor_y: float = 0.0
 	var climb: float = 0.0
+	## Chi lascia una fila (BaseShotData.wake): dove ha chiesto le ultime volte, ogni quanta strada, e
+	## quanta ne serve ancora, finito il viaggio, perché la fila ricada.
+	var steps: PackedVector3Array = PackedVector3Array()
+	var step: float = 0.0
+	var tail: float = 0.0
 	## Dov'era il mostro all'ultima domanda, e se l'onda cresce (1), si chiude (-1) o gira (0).
 	var asked_home: Vector2 = Vector2.ZERO
 	var opening: float = 0.0
@@ -168,11 +173,18 @@ func _move(one: Shot, sim_delta: float) -> void:
 		else:
 			one.owner_gone = true
 	# Una domanda ogni passo, non a ogni fotogramma: in mezzo il disegno va avanti da sé.
-	var step: float = config.smallest_step if one.volley.shot.spreads else maxf(one.radius, config.smallest_step)
-	while not one.is_over and one.asked < one.length and (one.travelled >= one.asked + step or one.travelled >= one.length):
-		one.asked = minf(one.asked + step, one.length)
+	while not one.is_over and one.asked < one.length and (one.travelled >= one.asked + one.step or one.travelled >= one.length):
+		one.asked = minf(one.asked + one.step, one.length)
 		_ask(one)
-	if one.travelled >= one.length:
+	if one.travelled >= one.length + one.tail:
+		one.is_over = true
+
+
+# Il viaggio finisce qui; una fila prima ricade.
+func _stop(one: Shot) -> void:
+	if one.tail > 0.0:
+		one.length = one.asked
+	else:
 		one.is_over = true
 
 
@@ -192,12 +204,16 @@ func _ask(one: Shot) -> void:
 		if not end.is_equal_approx(next):
 			one.at = end
 			if not _turn(one):
-				one.is_over = true
+				_stop(one)
 			return
 	if next.distance_squared_to(one.at) > 0.000001:
 		one.direction = (next - one.at).normalized()
 	one.at = next
 	_feel_ground(one)
+	if one.tail > 0.0:
+		one.steps.append(Vector3(next.x, one.floor_y, next.y))
+		if one.steps.size() > one.volley.shot.wake + 1:
+			one.steps.remove_at(0)
 	one.asked_home = one.home
 	one.swell = swell
 	if swell > 0.0 or one.asked_swell > 0.0:
@@ -270,6 +286,9 @@ func _send(volley: Volley, attack: AttackInfo, road: ShotRoad, from: Vector2, is
 	one.length = road.length()
 	one.speed = maxf(volley.shot.speed * volley.recipe.pace, 0.001)
 	one.radius = volley.shot.radius * volley.recipe.size * volley.area
+	one.step = config.smallest_step if volley.shot.spreads else maxf(one.radius, config.smallest_step)
+	one.tail = one.step * volley.shot.wake
+	one.steps.clear()
 	one.travelled = 0.0
 	one.asked = 0.0
 	one.asked_swell = 0.0
@@ -403,7 +422,7 @@ func on_fruit_struck(attack: AttackInfo, places: PackedVector2Array) -> void:
 		trace.split = true
 		_split(volley, attack, places[0], one.direction.angle() if one != null else trace.heading)
 	if one != null and trace.single and not _turn(one):
-		one.is_over = true
+		_stop(one)
 
 
 ## Da collegare al segnale base_area_attack_fired della Squadra: un colpo sul posto coi frutti è
@@ -498,6 +517,9 @@ func _draw_all() -> void:
 			continue
 		var sheet: VfxSheet = one.volley.shot.sheet
 		var ahead: float = one.travelled - one.asked
+		if one.tail > 0.0:
+			_draw_wake(sheet, one, ahead / one.step)
+			continue
 		# Chi gira o si allarga attorno al mostro lo segue anche fra una domanda e l'altra.
 		var at: Vector2 = one.at
 		if one.road.follows():
@@ -532,6 +554,17 @@ func _draw_flat(sheet: VfxSheet, at: Vector2, direction: Vector2, grow: float, f
 	_write(sheet, Vector3(at.x, lift, at.y), Vector3(direction.x, 0.0, direction.y), Vector3(direction.y, 0.0, -direction.x), Vector3.UP, grow, frame, row)
 
 
+# La fila: un disegno in piedi a ogni passo fatto, più vecchio quanto più è indietro. ahead: quanti
+# passi sono passati dall'ultimo.
+func _draw_wake(sheet: VfxSheet, one: Shot, ahead: float) -> void:
+	var last: int = one.steps.size() - 1
+	var grow: float = one.radius / one.volley.shot.drawn_radius
+	for k: int in one.steps.size():
+		var old: float = (last - k + ahead) / (one.volley.shot.wake + 1)
+		if old < 1.0:
+			_write(sheet, one.steps[k] + Vector3(0.0, GroundShapes.HEIGHT, 0.0), _right, _up, _right.cross(_up), grow, floorf(old * sheet.frame_count), one.row)
+
+
 # In piedi davanti alla camera, a mezz'aria, girato verso dove vola: sale e scende col pendio.
 func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, frame: float, row: int) -> void:
 	var seen: Vector2 = Vector2(toward.dot(_right), toward.dot(_up))
@@ -540,12 +573,12 @@ func _draw_upright(sheet: VfxSheet, at: Vector3, toward: Vector3, grow: float, f
 
 
 ## Un disegno dritto in piedi coi piedi in at, nato age secondi fa: prima spunta, poi si ripete.
-func draw_standing(sheet: VfxSheet, at: Vector2, age: float, row: int) -> void:
+func draw_standing(sheet: VfxSheet, at: Vector2, age: float, row: int, grow: float = 1.0) -> void:
 	var frame: float = floorf(age * sheet.fps)
 	if frame >= sheet.intro_frames:
 		frame = sheet.intro_frames + fposmod(frame - sheet.intro_frames, sheet.loop_frames)
 	var foot: Vector3 = TerrainData.ground(terrain, at, GroundShapes.HEIGHT)
-	_write(sheet, foot, _right, _up, _right.cross(_up), 1.0, frame, row)
+	_write(sheet, foot, _right, _up, _right.cross(_up), grow, frame, row)
 
 
 ## Un nastro a mezz'aria lungo line, largo width: un pezzo del foglio per ogni tratto.

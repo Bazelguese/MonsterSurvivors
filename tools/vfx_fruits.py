@@ -1,5 +1,6 @@
 """I colpi dell'attacco base cambiati dai frutti (tools/fruits.py), per il forno degli effetti:
-la lama che si stacca dal furetto, l'onda della medusa, i chiodi, il pezzo di raggio che si ripete.
+la lama che si stacca dal furetto, l'onda della medusa, i chiodi, il pezzo di raggio che si ripete;
+spuntoni, rovi, mascelle e mezzelune degli altri mostri, e i loro raggi.
 Li muove e li disegna FruitShots (scripts/systems/fruit_shots.gd), non AttackEffects.
 """
 
@@ -8,7 +9,7 @@ import math
 import numpy as np
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
-from vfx_lines import Effect
+from vfx_lines import Effect, bolt, capsule, crag, zigzag
 
 
 class FruitBlade(Effect):
@@ -111,4 +112,254 @@ class FruitRay(Effect):
         frame.light += np.where(inside, 0.4 * np.exp(-(frame.py / 8.0) ** 2), 0.0)
 
 
-FRUIT_SHEETS = {"fruit_blade": FruitBlade, "fruit_ring": FruitRing, "fruit_nail": FruitNail, "fruit_ray": FruitRay}
+class FruitSpike(Effect):
+    """Uno spuntone della fila che corre: esce di scatto, resta un attimo e ricade nel terreno. Si vede una volta."""
+
+    SIZE = (36, 42)
+    ORIGIN = (18, 34)
+    SECONDS = 0.6
+    FPS = 20
+    RADIUS = 0.7
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        t = self.t / self.SECONDS
+        up = min(t / 0.18, 1.0)
+        down = min(max((t - 0.5) / 0.5, 0.0), 1.0)
+        high = max((0.35 + 0.65 * ease_out(up)) * (1.0 - down ** 1.6), 0.06)
+        frame.disc(0, 0, 8.5, 1, GREY, 0.75 * (1.0 - 0.5 * down), GROUND)
+        frame.disc(0, 0, 6.0, 3, MAIN, 0.8 * (1.0 - 0.5 * down), GROUND)
+        for x, tall, wide, lean, alpha in ((-6, 11, 8, -2, 1.0), (6.5, 9, 7, 2, 1.0), (0, 27, 13, 1.5, 1.0)):
+            crag(frame, x, 1, tall * high, wide, lean, alpha)
+        # Le briciole che saltano mentre esce.
+        for k in range(5):
+            u = t * 1.6 - k * 0.04
+            if 0.0 < u < 1.0:
+                frame.put(-9 + k * 4.5, -4 - 30 * u * (1.0 - u) * (1.0 + 0.2 * k), 5 if k % 2 else 4, MAIN)
+                frame.put(-8 + k * 4.5, -4 - 30 * u * (1.0 - u) * (1.0 + 0.2 * k), 3, MAIN)
+
+
+class FruitCrest(Effect):
+    """Un pezzo della cresta di pietra che resta in piedi: spunta, poi trema appena."""
+
+    SIZE = (36, 44)
+    ORIGIN = (18, 36)
+    INTRO = 0.15
+    LOOP = 0.4
+    SECONDS = 0.55
+    FPS = 20
+    RADIUS = 0.5
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        up = ease_out(min(self.t / self.INTRO, 1.0)) if self.t > 0 else 0.3
+        phase = max(self.t - self.INTRO, 0.0) / self.LOOP * math.tau
+        frame.disc(0, 0, 9.0, 1, GREY, 0.7, GROUND)
+        crag(frame, -6, 1, (17 + 1.5 * math.sin(phase)) * up, 11, -3, 1.0)
+        crag(frame, 6, 1, (14 + 1.5 * math.sin(phase + 2.0)) * up, 10, 3, 1.0)
+        crag(frame, 0, 2, (27 + 2.0 * math.sin(phase + 4.0)) * up, 13, 1.0, 1.0)
+        for k in range(4):
+            u = (phase / math.tau + k * 0.27) % 1.0
+            frame.put(-9 + k * 6, -2 - 22 * u * (1.0 - u), 5, MAIN)
+
+
+class FruitVine(Effect):
+    """Un arco di rovo che striscia: esce da terra, si inarca e ci rientra, poi appassisce. Si vede una volta."""
+
+    SIZE = (34, 32)
+    ORIGIN = (17, 25)
+    SECONDS = 0.7
+    FPS = 20
+    RADIUS = 0.5
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t / self.SECONDS
+        grown = ease_out(min((t + 0.12) / 0.34, 1.0))
+        dry = min(max((t - 0.55) / 0.45, 0.0), 1.0)
+        fade = 1.0 - 0.8 * dry
+        high = 13.0 * (1.0 - 0.75 * dry)
+        for side in (-10, 10 if grown >= 1.0 else -10):
+            frame.disc(side, 0, 4.0, 1, GREY, 0.7 * fade, GROUND)
+        parts = 22
+        spots = []
+        for k in range(int(parts * grown) + 1):
+            v = k / parts
+            spots.append((-10 + 20 * v, 1.0 - high * math.sin(v * math.pi) ** 0.8, v))
+        for half, step in ((2.6, 2), (1.8, 4)):
+            for (x0, y0, _), (x1, y1, _) in zip(spots, spots[1:]):
+                frame_y = 0.0 if step == 2 else -0.5
+                capsule(frame, x0, y0 + frame_y, x1, y1 + frame_y, half, step, MAIN, fade)
+        for (x0, y0, _), (x1, y1, _) in zip(spots, spots[1:]):
+            capsule(frame, x0, y0 - 1.0, x1, y1 - 1.0, 0.5, 6, MAIN, fade)
+        # Le spine, verso fuori; in punta una foglia finché cresce.
+        for k in range(3, len(spots) - 1, 4):
+            x, y, v = spots[k]
+            lean = (v - 0.5) * 5.0
+            frame.tri(x - 1.6, y - 1.0, x + 1.6, y - 1.0, x + lean, y - 6.0, 7, MAIN, fade)
+        if grown < 1.0:
+            x, y, _ = spots[-1]
+            frame.tri(x - 2, y - 2, x + 2, y + 2, x + 5, y - 3, 6, MAIN)
+
+
+class FruitJaw(Effect):
+    """Una mascella che vola verso destra: due file di denti che si aprono e si chiudono. Si ripete."""
+
+    SIZE = (48, 52)
+    ORIGIN = (24, 26)
+    SECONDS = 0.4
+    LOOP = 0.4
+    FPS = 20
+    RADIUS = 1.1
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        phase = self.t / self.SECONDS
+        gap = 9.0 * (0.5 + 0.5 * math.cos(phase * math.tau)) ** 0.7
+        for side in (-1, 1):
+            # La mandibola: spessa dietro, aperta davanti.
+            last = None
+            for k in range(9):
+                v = k / 8.0
+                x = -17 + 33 * v
+                y = side * (4.0 + gap * (0.25 + 0.75 * v) + 6.5 * math.sin(v * math.pi * 0.85))
+                if last is not None:
+                    capsule(frame, last[0], last[1], x, y, 3.6 - 1.6 * v, 2, GREY)
+                    capsule(frame, last[0], last[1], x, y - 0.8, 2.2 - 1.0 * v, 4, MAIN)
+                last = (x, y)
+            for k in range(5):
+                v = 0.2 + k * 0.19
+                x = -17 + 33 * v
+                y = side * (4.0 + gap * (0.25 + 0.75 * v) + 6.5 * math.sin(v * math.pi * 0.85))
+                tall = 6.5 if k % 2 else 5.0
+                frame.tri(x - 3.0, y, x + 3.0, y, x + 1.0, y - side * tall, 5, MAIN)
+                frame.tri(x - 1.2, y, x + 3.0, y, x + 1.0, y - side * tall, 7, MAIN)
+        # Il cardine, e due righe d'aria dietro.
+        frame.disc(-16, 0, 4.4, 2, GREY)
+        frame.disc(-16, 0, 2.6, 5, MAIN)
+        for side in (-1, 1):
+            frame.line(-23, side * 7, -15 - 3 * math.sin(phase * math.tau), side * 7, 4, MAIN, 0.6)
+        if gap < 1.5:
+            frame.line(-4, 0, 17, 0, 7, MAIN)
+            frame.glow(8, 0, 10.0, 0.35)
+
+
+class FruitCrescent(Effect):
+    """Tre unghiate a mezzaluna, una dietro l'altra, che volano verso destra. Si ripete."""
+
+    SIZE = (40, 34)
+    ORIGIN = (26, 17)
+    SECONDS = 0.3
+    LOOP = 0.3
+    FPS = 20
+    RADIUS = 0.55
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        phase = self.t / self.SECONDS * math.tau
+        for n, (back, tall, alpha) in enumerate(((-15.0, 7.0, 0.75), (-7.5, 10.0, 1.0), (0.0, 13.0, 1.0))):
+            last = None
+            for k in range(13):
+                v = k / 12.0 * 2.0 - 1.0
+                x = back + 8.0 * (1.0 - v * v) - 2.0 + 0.7 * math.sin(phase + n * 2.0)
+                y = tall * v
+                thick = 0.3 + 1.7 * (1.0 - v * v)
+                if last is not None:
+                    capsule(frame, last[0], last[1], x, y, thick, 3, MAIN, alpha)
+                    capsule(frame, last[0] + 0.8, last[1], x + 0.8, y, thick * 0.55, 6 if n < 2 else 7, MAIN, alpha)
+                last = (x, y)
+        frame.glow(4, 0, 9.0, 0.25)
+
+
+class RayPiece(Effect):
+    """Un pezzo di raggio lungo un'unità, da ripetere uno dopo l'altro (vedi FruitRay)."""
+
+    SIZE = (16, 24)
+    ORIGIN = (8, 12)
+    SECONDS = 0.4
+    LOOP = 0.4
+    FPS = 20
+    RADIUS = 0.5
+
+    def wave(self, frame, turns, speed=1.0, shift=0.0):
+        """Un'onda che corre verso destra e combacia da un pezzo all'altro."""
+        return np.sin((frame.px / 16.0 * turns - self.t / self.SECONDS * speed) * math.tau + shift)
+
+
+class FruitRayVine(RayPiece):
+    """Il tralcio che frusta: due gambi che si intrecciano, con le spine."""
+
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        inside = np.abs(frame.px) <= 8.0
+        for shift, dark, light in ((math.pi, 2, 4), (0.0, 3, 5)):
+            middle = 3.4 * self.wave(frame, 1, 1.0, shift)
+            far = np.abs(frame.py - middle)
+            frame.fill(inside & (far <= 2.6), dark)
+            frame.fill(inside & (far <= 1.4), light)
+            frame.fill(inside & (np.abs(frame.py - middle + 0.9) <= 0.5), light + 1)
+        for k, side in enumerate((-1, 1, -1, 1)):
+            x = -6 + k * 4.0
+            y = 3.4 * math.sin((x / 16.0 - self.t / self.SECONDS) * math.tau)
+            frame.tri(x - 1.8, y + side * 1.5, x + 1.8, y + side * 1.5, x + 1.0, y + side * 7.5, 7)
+
+
+class FruitRayArc(RayPiece):
+    """L'arco elettrico: una saetta che cambia forma di continuo e passa sempre dal centro ai due capi."""
+
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        shape = int(self.t * self.FPS) // 2
+        points = zigzag(300 + shape, -8, 0, 8, 0, 5.0, 4)
+        for thick, step in ((3.4, 3), (2.0, 5), (0.9, 7)):
+            for a, b in zip(points, points[1:]):
+                capsule(frame, a[0], a[1], b[0], b[1], thick, step, MAIN)
+        way = 1 if shape % 2 else -1
+        bolt(frame, zigzag(40 + shape, points[2][0], points[2][1], points[2][0] + 5, points[2][1] + way * 7, 2.0, 3), 6, 4, MAIN, 0.9, 0.6)
+        frame.glow(0, 0, 9.0, 0.45)
+
+
+class FruitRayTeeth(RayPiece):
+    """La mascella che non smette di masticare: due file di denti che si chiudono a ondate."""
+
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        inside = np.abs(frame.px) <= 8.0
+        gap = 2.6 * (0.5 + 0.5 * math.cos(self.t / self.SECONDS * math.tau))
+        for side in (-1, 1):
+            height = frame.py * side
+            frame.fill(inside & (height >= gap + 5.4) & (height <= gap + 8.8), 2, GREY)
+            frame.fill(inside & (height >= gap + 5.4) & (height <= gap + 7.4), 4)
+            for k in range(3):
+                x = -5.3 + k * 5.3 + (1.3 if side > 0 else -1.3)
+                frame.tri(x - 2.6, side * (gap + 6.0), x + 2.6, side * (gap + 6.0), x, side * gap * 0.4, 5)
+                frame.tri(x - 1.0, side * (gap + 6.0), x + 2.6, side * (gap + 6.0), x, side * gap * 0.4, 7)
+
+
+class FruitRayShadow(RayPiece):
+    """La lama d'ombra: scura in mezzo, accesa solo sui fili, coi graffi che corrono dentro."""
+
+    PREVIEW = "plain"
+
+    def draw(self, frame):
+        inside = np.abs(frame.px) <= 8.0
+        half = 5.8 + 0.7 * self.wave(frame, 1)
+        height = np.abs(frame.py)
+        frame.fill(inside & (height <= half + 1.0), 5)
+        frame.fill(inside & (height <= half), 1)
+        for k in range(3):
+            line = -3.2 + 3.2 * k
+            lit = self.wave(frame, 1, 2.0, k * 2.1) > 0.1
+            frame.fill(inside & (np.abs(frame.py - line) <= 0.6) & lit, 6 if k == 1 else 4)
+        frame.fill(inside & (np.abs(height - half - 0.4) <= 0.6) & (self.wave(frame, 2, 1.0) > 0.0), 7)
+
+
+FRUIT_SHEETS = {
+    "fruit_blade": FruitBlade, "fruit_ring": FruitRing, "fruit_nail": FruitNail, "fruit_ray": FruitRay,
+    "fruit_spike": FruitSpike, "fruit_vine": FruitVine, "fruit_jaw": FruitJaw, "fruit_crescent": FruitCrescent,
+    "fruit_crest": FruitCrest, "fruit_ray_vine": FruitRayVine, "fruit_ray_arc": FruitRayArc,
+    "fruit_ray_teeth": FruitRayTeeth, "fruit_ray_shadow": FruitRayShadow,
+}

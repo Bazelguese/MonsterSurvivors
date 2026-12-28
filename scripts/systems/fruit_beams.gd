@@ -19,6 +19,8 @@ class Beam:
 	var hits: Array[AttackInfo] = []
 	var lines: Array[PackedVector2Array] = []
 	var row: int = 0
+	## Da quanto è acceso.
+	var age: float = 0.0
 
 
 var _shots: FruitShots
@@ -75,6 +77,7 @@ func advance(sim_delta: float) -> void:
 		var beam: Beam = _beams[monster]
 		var shot: BaseShotData = beam.volley.shot
 		var turn: float = deg_to_rad(shot.beam_spin) * sim_delta
+		beam.age += sim_delta
 		if shot.beam_chases:
 			beam.angle = rotate_toward(beam.angle, beam.volley.heading, turn)
 		else:
@@ -204,5 +207,11 @@ func _tip(line: PackedVector2Array, owner: Vector2) -> Vector2:
 
 func draw() -> void:
 	for beam: Beam in _beams.values():
+		var shot: BaseShotData = beam.volley.shot
 		for line: PackedVector2Array in beam.lines:
-			_shots.draw_ribbon(beam.volley.shot.beam_sheet, line, _width(beam.volley), beam.row)
+			if not shot.beam_stands:
+				_shots.draw_ribbon(shot.beam_sheet, line, _width(beam.volley), beam.row)
+				continue
+			# In piedi un pezzo grosso il doppio sarebbe anche alto il doppio: cresce di metà.
+			for k: int in range(1, line.size()):
+				_shots.draw_standing(shot.beam_sheet, line[k], beam.age + k * 0.13, beam.row, lerpf(1.0, _width(beam.volley) / shot.beam_width, 0.5))

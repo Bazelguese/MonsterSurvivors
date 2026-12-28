@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_spike.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_crest.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.7
+drawn_radius = 0.7
+speed = 8.0
+reach = 9.0
+orbit_radius = 2.2
+copy_gap = 1.4
+at_target = true
+wake = 4
+beam_length = 5.0
+beam_width = 1.0
+beam_spin = 120.0
+beam_stands = true

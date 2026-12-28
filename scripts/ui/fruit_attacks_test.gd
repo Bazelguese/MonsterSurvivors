@@ -14,6 +14,7 @@ const CONFIG: FruitConfig = preload("res://data/config/fruits.tres")
 const FERRET_SHOT: BaseShotData = preload("res://data/base_shots/furetto_mascherato.tres")
 const JELLY_SHOT: BaseShotData = preload("res://data/base_shots/medusa_ciclope.tres")
 const BIRD_SHOT: BaseShotData = preload("res://data/base_shots/colibri_vortice.tres")
+const NEW_ONES: PackedStringArray = ["talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const FIRE: TypeData = preload("res://data/types/fire.tres")
 const CANYON: MapShape = preload("res://data/maps/canyon_shape.tres")
 
@@ -99,7 +100,21 @@ func _test_ricetta() -> void:
 	_check(two.states.size() == 1 and two.states[0][0] == _fruit("pomodorosso").state and is_equal_approx(two.states[0][1], 2.0), "lo stesso stato due volte: resta il più forte", two.states)
 	var ray: FruitRecipe = _recipe(["susinferno"])
 	_check(ray.beam and is_equal_approx(ray.beam_share, 1.25), "Susinferno: un raggio", [ray.beam, ray.beam_share])
+	_cards()
 	_roads()
+
+
+# Le schede dei cinque del passo F2 (docs/superpowers/plans/2026-12-28-frutti-f2-*.md).
+func _cards() -> void:
+	for name: String in NEW_ONES:
+		var data: MonsterData = load("res://data/monsters/%s.tres" % name)
+		var shot: BaseShotData = data.base_shot
+		_check(shot != null and shot.sheet != null and shot.beam_sheet != null and CONFIG.sheets.has(shot.sheet) and CONFIG.sheets.has(shot.beam_sheet), "%s ha la sua scheda, col disegno del colpo e del raggio" % data.display_name)
+		if shot == null:
+			continue
+		var still: bool = _recipe([], shot).in_flight()
+		_check(still == (name == "lemure") and _recipe(["boomerancia"], shot).in_flight(), "%s: %s, e una strada lo fa volare" % [data.display_name, "vola già di suo" if name == "lemure" else "di suo colpisce sul posto"], still)
+		_check(shot.jumps == data.base_attack_bounces and (shot.jumps == 0 or shot.jump_range == data.base_attack_range), "%s: salta quanto dicono i suoi dati (%d)" % [data.display_name, data.base_attack_bounces], shot.jumps)
 
 
 func _roads() -> void:

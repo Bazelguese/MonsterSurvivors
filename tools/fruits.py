@@ -44,12 +44,27 @@ SHOTS = {
         "beam_length": 4.5, "beam_width": 0.7, "beam_spin": 120, "beam_chases": False},
     "colibri_vortice": {"radius": 0.2, "drawn_radius": 0.2, "speed": 14, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.35,
         "beam_length": 7, "beam_width": 0.3, "beam_spin": 240},
+    "talpa_geode": {"radius": 0.7, "drawn_radius": 0.7, "speed": 8, "reach": 9, "orbit_radius": 2.2, "copy_gap": 1.4, "at_target": True,
+        "wake": 4, "beam_length": 5, "beam_width": 1.0, "beam_spin": 120, "beam_stands": True},
+    "lumaca_felce": {"radius": 0.5, "drawn_radius": 0.5, "speed": 4, "reach": 6, "orbit_radius": 1.8, "copy_gap": 0.9, "keeps_trail": True,
+        "every": 1.0, "power": 2.5, "wake": 3, "beam_length": 4, "beam_width": 0.6, "beam_spin": 300},
+    "lemure": {"radius": 0.25, "drawn_radius": 0.2, "speed": 12, "reach": 9, "pierces": False, "flies": True, "orbit_radius": 2.0, "copy_gap": 0.5,
+        "beam_length": 5, "beam_width": 0.3, "beam_spin": 240, "beam_chains": True},
+    "tartaruga_cyborg": {"radius": 1.1, "drawn_radius": 1.1, "speed": 7, "reach": 6, "orbit_radius": 2.6, "copy_gap": 1.8,
+        "beam_length": 3, "beam_width": 1.8, "beam_spin": 150},
+    "tasso_occhi": {"radius": 0.55, "drawn_radius": 0.55, "speed": 12, "reach": 6, "orbit_radius": 1.6, "copy_gap": 0.7, "at_target": True,
+        "beam_length": 3.5, "beam_width": 0.7, "beam_spin": 360},
 }
 # mostro: disegno del colpo in volo, disegno del raggio (data/vfx/, tools/vfx_fruits.py)
 SHEETS = {
     "furetto_mascherato": ("fruit_blade", "fruit_ray"),
     "medusa_ciclope": ("fruit_ring", "fruit_ray"),
     "colibri_vortice": ("bolt", "fruit_ray"),
+    "talpa_geode": ("fruit_spike", "fruit_crest"),
+    "lumaca_felce": ("fruit_vine", "fruit_ray_vine"),
+    "lemure": ("bolt", "fruit_ray_arc"),
+    "tartaruga_cyborg": ("fruit_jaw", "fruit_ray_teeth"),
+    "tasso_occhi": ("fruit_crescent", "fruit_ray_shadow"),
 }
 NAIL_SHEET = "fruit_nail"
 MOST_TEXT = 70  # lettere: le frasi stanno in una riga del pannello
@@ -70,7 +85,7 @@ def rows(numbers: dict) -> str:
 
 
 def ints_kept(numbers: dict) -> dict:
-    whole = {"copies", "rounds", "pips", "duel_turns", "duel_count"}
+    whole = {"copies", "rounds", "pips", "duel_turns", "duel_count", "jumps", "wake"}
     return {k: v if k in whole or isinstance(v, bool) else float(v) for k, v in numbers.items()}
 
 
@@ -95,13 +110,22 @@ def fruit_file(name: str) -> str:
     return text + f"duel = {duels[duel]}\n"
 
 
+def jumps_of(name: str) -> dict:
+    """I salti di chi li ha già nei suoi dati (il lemure): non si riscrivono qui."""
+    text = (ROOT / f"data/monsters/{name}.tres").read_text()
+    bounces = re.search(r"^base_attack_bounces = (\d+)", text, re.M)
+    if not bounces or int(bounces.group(1)) == 0:
+        return {}
+    return {"jumps": int(bounces.group(1)), "jump_range": float(re.search(r"^base_attack_range = ([\d.]+)", text, re.M).group(1))}
+
+
 def shot_file(name: str) -> str:
     text = '[gd_resource type="Resource" script_class="BaseShotData" format=3]\n\n'
     text += '[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]\n'
     for k, sheet in enumerate(SHEETS[name], 2):
         text += f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{k}"]\n'
     text += '\n[resource]\nscript = ExtResource("1")\nsheet = ExtResource("2")\nbeam_sheet = ExtResource("3")\n'
-    return text + rows(ints_kept(SHOTS[name]))
+    return text + rows(ints_kept(SHOTS[name] | jumps_of(name)))
 
 
 def config_file() -> str:

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BaseShotData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/base_shot_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_vine.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_ray_vine.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+sheet = ExtResource("2")
+beam_sheet = ExtResource("3")
+radius = 0.5
+drawn_radius = 0.5
+speed = 4.0
+reach = 6.0
+orbit_radius = 1.8
+copy_gap = 0.9
+keeps_trail = true
+every = 1.0
+power = 2.5
+wake = 3
+beam_length = 4.0
+beam_width = 0.6
+beam_spin = 300.0
