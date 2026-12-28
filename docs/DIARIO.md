@@ -6642,3 +6642,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide su T1: "è da definire meglio ma sembra veramente bello, dici che ci sta? nel senso, col tipo di gioco?". Parere di Claude: sì, se il mondo regge l'orda, cosa mai provata. Lui: "Sì, prepara la notte".
 - Bozza col motore (`docs/bozze/ambienti/notte.jpg`): i nemici di notte si leggono bene, ma dall'alto le chiome li coprono. Progetto in `docs/superpowers/specs/2026-12-28-notte-nel-bosco-design.md`: la partita da 10 minuti dentro il Bosco, coi tronchi che fermano tutti e le chiome che si aprono.
 - Nel gioco non è cambiato niente. Aperto: il suo sì al progetto; gli fps di T1 sul suo PC; cosa intende con "da definire meglio".
+
+## 2026-12-28 — Una notte vera nel Bosco vecchio (N1-N3 e metà di N4)
+
+- Davide: "Non mi interessa la partita da 10 minuti, mi interessa iniziare a costruire, male che vada, divideremo ogni regione per mappa". Quindi la partita intera della brughiera dentro il Bosco, dal titolo in Modalità (tasto L).
+- Fatto: sette luoghi (Quercia folgorata, Fonte calda, Cresta di ferro, Torbiera, Grande nido, Cerchio di massi e, nuovo, l'Albero padre), due tane, 16 sentieri; se ne combattono cinque per notte. Tronchi e pareti fermano tutti, l'orda ci gira attorno. La terra delle roccaforti è malata e guarisce quando sono libere; le chiome si aprono dove si combatte. Attività, passaggi, 13 eventi su 14 e temporale. Le miniature della fine della partita sono del Bosco.
+- Provato: il bot ha giocato tre notti, una per classe. Specialista e Stratega sono arrivati al duello e hanno vinto (giro 6 e giro 3); il Cacciatore ha liberato le cinque roccaforti ma nel tempo della prova non è entrato nella tana (perché non si sa ancora). In tutte: nessun nemico, mostro o domatore dentro un tronco in oltre 7 milioni di letture. Le prove della brughiera toccate passano tutte.
+- Difetti trovati e corretti: le pozze non si vedevano finché una non ribolliva; la fine della partita non aveva la miniatura dell'Albero padre.
+- Scelte di Claude, da confermare: la grande carica nel bosco non esce (vuole un campo aperto); via passerella e segni incisi, perché il mondo è intatto; tramonto per il primo minuto e mezzo, poi notte.
+- Aperto: quarto che cambia, ostacoli da rompere, libro della mappa (M non fa niente), prova generale con le tre classi, fps sul PC di Davide, il suo giudizio.
