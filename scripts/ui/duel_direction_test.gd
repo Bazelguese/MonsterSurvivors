@@ -94,6 +94,15 @@ func _follows(view: DuelShot, plain: DuelShot, who: int) -> bool:
 	return view.eye().is_equal_approx(wanted.eye()) and is_equal_approx(view.turn, wanted.turn)
 
 
+# Quella sempre in movimento, coi colpi in arrivo, gli gira attorno (DuelBlowViews).
+func _turns_around(view: DuelShot, who: int) -> bool:
+	var flow: DuelFlow = _stage.numbers().flow
+	if flow == null:
+		return false
+	var plain: DuelShot = _stage.shot_on(_stage.config.defense_shot, who)
+	return absf(view.turn - plain.turn) <= flow.blow_turn + 0.01 and view.look_at.distance_to(plain.look_at) <= flow.blow_up + 0.01
+
+
 # --- La scelta ---
 
 func _check_choice() -> void:
@@ -220,7 +229,7 @@ func _check_boss_turn() -> void:
 		await _wait_for("boss_attack_started", 1)
 		_check("preparazione: al massimo %.1f s" % PREPARE_MAX, _when("boss_attack_started") - _when("boss_preparing") <= PREPARE_MAX + FRAME, "%.2f" % (_when("boss_attack_started") - _when("boss_preparing")))
 		_check("bersaglio %d: ha il cerchio sotto prima del primo anello" % target, _is_lit(target), _where())
-		_check("bersaglio %d: la camera è alle sue spalle" % target, _camera.aim().origin() == _stage.config.defense_shot and _follows(_camera.aim(), _stage.config.defense_shot, target))
+		_check("bersaglio %d: la camera è alle sue spalle" % target, _camera.aim().origin() == _stage.config.defense_shot and (_follows(_camera.aim(), _stage.config.defense_shot, target) or _turns_around(_camera.aim(), target)))
 		_check("bersaglio %d: il boss ha gli occhi accesi" % target, (_stage.get("_boss") as DuelFigure).material_override.get("shader_parameter/eye_glow") > _stage.corruption.eye_glow)
 		# Da qui all'ultimo colpo la camera non si muove di un millimetro, neanche
 		# se i colpi vanno a segno. Quella sempre in movimento ci mette un attimo a fermarsi.

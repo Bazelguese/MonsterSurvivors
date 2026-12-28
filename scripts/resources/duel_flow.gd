@@ -6,7 +6,7 @@ extends Resource
 ## prima. I valori sono in data/config/duel_flow.tres.
 
 ## In quanti pezzi si misura la strada della camera.
-const CURVE_STEPS: int = 8
+const CURVE_STEPS: int = 16
 
 @export_group("Le azioni")
 ## Quante volte più lunghe la carica e il viaggio del colpo: la camera scende sul
@@ -53,6 +53,35 @@ const CURVE_STEPS: int = 8
 @export var help_move: float = 0.5
 @export var help_dash: float = 0.45
 
+@export_group("I colpi del boss")
+## Un colpo, o una raffica: mentre arriva la camera gira di tanti gradi e si avvicina di tanta parte.
+@export var blow_turn: float = 8.0
+@export_range(0.0, 0.5, 0.01) var blow_near: float = 0.05
+## Avvicinandosi alza lo sguardo di tante unità: il boss, colpendo, si alza anche lui. Per lo stesso
+## motivo di fianco sta un po' più lontana (tante volte la distanza).
+@export var blow_up: float = 0.45
+@export var blow_wide: float = 1.08
+## La spazzata: quanto si sporge verso il primo e poi verso l'ultimo, quanto si avvicina, e da quanti
+## secondi prima a quanti dopo l'impatto passa dall'uno all'altro.
+@export_range(0.0, 1.0, 0.01) var sweep_lean: float = 0.2
+@export_range(0.0, 0.5, 0.01) var sweep_near: float = 0.07
+@export var sweep_seconds: Vector2 = Vector2(0.45, 0.35)
+## I pugni a terra: quanto si sporge su ogni bersaglio e quanto si avvicina.
+@export_range(0.0, 1.0, 0.01) var pound_lean: float = 0.22
+@export_range(0.0, 0.5, 0.01) var pound_near: float = 0.09
+## Quanto posto in più si lascia sopra gli occhi del boss (parte dello schermo): colpendo si alza.
+@export_range(0.0, 0.2, 0.01) var eyes_room: float = 0.05
+## I piedi di chi prende il colpo stanno sopra questa parte dello schermo: sotto ci sono le caselle.
+@export_range(0.5, 1.0, 0.01) var low_line: float = 0.83
+## La presa: attorno al volto, mentre lo guarda, e in quanti secondi torna giù con lui
+## (di solito, e al massimo se la strada è lunga: poi arriva lo schianto).
+@export var grab_turn: float = 7.0
+@export_range(0.0, 0.5, 0.01) var grab_near: float = 0.0
+@export var grab_back: Vector2 = Vector2(0.55, 0.85)
+## L'attacco speciale: attorno al boss che si carica.
+@export var special_turn: float = 7.0
+@export_range(0.0, 0.5, 0.01) var special_near: float = 0.09
+
 @export_group("Il movimento")
 ## Arrivata, continua a girare piano fino a tanti gradi e ad avvicinarsi fino a tanta
 ## parte della distanza; in tanti secondi fa due terzi della strada.
@@ -66,6 +95,9 @@ const CURVE_STEPS: int = 8
 @export var fastest: float = 30.0
 @export var fastest_turn: float = 130.0
 @export_range(1.0, 3.0, 0.05) var longest: float = 2.5
+## Più in basso di così (unità da terra) l'occhio non va: passando fra due inquadrature basse
+## finirebbe sotto il terreno.
+@export var lowest: float = 0.4
 ## Con l'anello da premere si ferma in tanti secondi, senza strappo.
 @export var still_seconds: float = 0.12
 
@@ -73,14 +105,15 @@ const CURVE_STEPS: int = 8
 ## Quanti secondi ci vogliono per andare da un'inquadratura all'altra senza correre
 ## troppo. A metà strada la camera va quasi al doppio della velocità media (PEAK).
 func seconds_for(from: DuelShot, to: DuelShot) -> float:
-	# La strada è una curva: girando attorno a qualcuno è più lunga della linea dritta.
-	var long: float = 0.0
+	# La strada è una curva: girando attorno a qualcuno in certi tratti l'occhio corre di più.
+	var most: float = 0.0
 	var last: Vector3 = from.eye()
 	for k: int in range(1, CURVE_STEPS + 1):
-		var next: Vector3 = DuelShot.between(from, to, float(k) / CURVE_STEPS).eye()
-		long += next.distance_to(last)
+		var at: float = float(k) / CURVE_STEPS
+		var next: Vector3 = DuelShot.between(from, to, at * at * at * (10.0 - 15.0 * at + 6.0 * at * at)).eye()
+		most = maxf(most, next.distance_to(last) * CURVE_STEPS)
 		last = next
-	return DuelCamera.PEAK * maxf(long / fastest, absf(to.turn - from.turn) / fastest_turn)
+	return maxf(most / fastest, DuelCamera.PEAK * absf(to.turn - from.turn) / fastest_turn)
 
 
 ## I numeri della scena con questi al posto dei loro.

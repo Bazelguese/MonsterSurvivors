@@ -12,7 +12,7 @@ var _beat: float = 0.0
 
 
 func wanted() -> bool:
-	return state.with_help and state.threat >= 0 and state.side == DuelSystem.Side.PLAYER and not state.ended and not state.in_scene and state.threat_in_view
+	return not state.away and state.with_help and state.threat >= 0 and state.side == DuelSystem.Side.PLAYER and not state.ended and not state.in_scene and state.threat_in_view
 
 
 ## La testa di chi è nel mirino, da 0 a 1 sullo schermo.
