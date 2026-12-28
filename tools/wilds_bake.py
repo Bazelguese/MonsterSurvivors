@@ -379,6 +379,68 @@ def plant_trees(f, h, walk):
     return t[keep]
 
 
+def thing_discs():
+    """I cerchi che fermano chi cammina, per ogni tipo di cosa a terra: gli stessi numeri del gioco."""
+    text = (ROOT / "scripts/resources/wilds_land_data.gd").read_text()
+    rows = re.search(r"THING_DISCS[^=]*= \[\n(.*?)\n\]", text, re.S)[1].splitlines()
+    return [[(float(a), float(b)) for a, b in re.findall(r"Vector2\(([-\d.]+), ([-\d.]+)\)", row)] for row in rows]
+
+
+def on_ground(thing, discs):
+    """I cerchi di una cosa posata, nel mondo."""
+    x, z, size, turn, kind, _ = thing
+    a = -np.radians(turn)
+    return [(x + np.cos(a) * d * size, z + np.sin(a) * d * size, r * size) for d, r in discs[int(kind)]]
+
+
+def patches(x, z):
+    """Dove i funghi crescono fitti: patches(p).y di wilds.gdshaderinc, coi numeri corti della scheda video."""
+    h = lambda px, pz: (lambda a, b: (lambda c: np.float32((a + c) * (b + c)) % np.float32(1))(np.float32(a * (a + np.float32(45.32)) + b * (b + np.float32(45.32)))))(np.float32(px * 123.34) % np.float32(1), np.float32(pz * 456.21) % np.float32(1))
+    px, pz = x * 0.12 + 71.0, z * 0.12 + 71.0
+    i, j = np.floor(px), np.floor(pz); u, v = px - i, pz - j; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v
+
+
+# Quante cose a terra nella notte: tronchi caduti, ceppi, sassi, funghi; e quanto sono grandi.
+LYING = ((0, 120, 0.8, 1.35), (1, 100, 0.8, 1.3), (2, 210, 0.6, 1.35), (3, 420, 0.55, 1.25))
+STEP = 2.9   # quanto spazio resta sempre fra una cosa che ferma e l'altra
+
+
+def lay_things(f, h, trees, night):
+    """Le cose a terra del Bosco di notte: fra gli alberi, mai su strade, radure, falò e tane."""
+    r = np.random.default_rng(31)
+    discs = thing_discs()
+    slope = slope_of(h)
+    low, high = night.min(0) + 3, night.max(0) - 3
+    stops = [(x, z, TRUNK * s) for x, z, s, _, kind, _, _ in trees if kind != 4 and low[0] - 20 < x < high[0] + 20 and low[1] - 20 < z < high[1] + 20]
+    stops = np.array(stops)
+    out = []
+    for kind, count, small, big in LYING:
+        done = tries = 0
+        while done < count and tries < 60000:
+            tries += 1
+            x, z = r.uniform(low, high)
+            size = r.uniform(small, big)
+            j, i = cell_of((x, z))
+            if f["who"][j, i] != WOODS or slope[j, i] > (16 if kind == 0 else 24) or min(f["road"][j, i], f["trails"][j, i]) < (8.5 if kind == 0 else 7.0):
+                continue
+            if any(np.hypot(x - a, z - b) < gap + 6 for a, b, gap in (*wood.glades(), (*wood.FIRE, 14), (*FATHER, 34), (*LOOKOUT, 14))):
+                continue
+            if not within(night, np.array([x]), np.array([z]))[0]:
+                continue
+            if kind == 3 and patches(x, z) < 0.62:
+                continue
+            thing = (round(x, 2), round(z, 2), round(size, 2), round(r.uniform(0, 360), 2), kind, r.random())
+            mine = on_ground(thing, discs) or [(x, z, 0.4)]
+            gap = STEP if kind != 3 else 0.6
+            if any((np.hypot(stops[:, 0] - a, stops[:, 1] - b) - stops[:, 2] - c < gap).any() for a, b, c in mine):
+                continue
+            out.append(thing)
+            stops = np.vstack([stops, mine])
+            done += 1
+    return out
+
+
 CROWN = {0: (13.0, 4.3), 1: (9.5, 6.0), 2: (8.0, 4.0), 3: (10.0, 5.6), 4: (1.4, 2.2)}  # quota della chioma, raggio
 
 
@@ -476,7 +538,7 @@ def clearance(border, bodies, step, corner, shape):
     return room, inside
 
 
-def make_wood(walk, trees):
+def make_wood(walk, trees, f, h):
     """La forma del Bosco di notte: bordo, isole piene, segni e strade per l'orda, tronchi compresi."""
     m = wood_walk(walk)
     rings = [thinner(r, 0.35) for r in contours(m) if len(r) > 12]
@@ -490,6 +552,9 @@ def make_wood(walk, trees):
     low, high = border.min(0) - 4, border.max(0) + 4
     near = (trees[:, 4] != 4) & (trees[:, 0] >= low[0]) & (trees[:, 0] < high[0]) & (trees[:, 1] >= low[1]) & (trees[:, 1] < high[1])
     trunks = [(round(x, 2), round(z, 2), TRUNK * round(size, 2)) for x, z, size in trees[near][:, :3]]
+    things = lay_things(f, h, trees, border)
+    discs_ = thing_discs()
+    trunks += [disc for thing in things for disc in on_ground(thing, discs_)]
     room, inside = clearance(border, solid + trunks, CELL, (X0, Z0), (ROWS, COLUMNS))
     marks = np.where(room <= MARK_REACH, NEAR_ROCK, 0)
     edge, _ = clearance(border, [], CELL, (X0, Z0), (ROWS, COLUMNS))
@@ -497,7 +562,7 @@ def make_wood(walk, trees):
     side = (int((ROWS - 1) * CELL / ROUTE), int((COLUMNS - 1) * CELL / ROUTE))
     room, inside = clearance(border, solid + trunks, ROUTE, (X0 + ROUTE / 2, Z0 + ROUTE / 2), side)
     routes = np.where(inside & (room > 0), 0, 3).astype("u1")
-    return {"walk": m, "border": border, "solid": solid, "trunks": trunks, "marks": marks, "routes": routes}
+    return {"walk": m, "border": border, "solid": solid, "trunks": trunks, "things": things, "marks": marks, "routes": routes}
 
 
 def write_wood(w, low, high, elow, ehigh):
@@ -569,7 +634,7 @@ def check_wood(w, h):
         near, usual = int((w["marks"][full] != 0).sum()), np.percentile(slope_of(h)[full], 90)
         if near or usual > 16 or slope_of(h)[full].max() > 25:
             say("radura", False, "(%d, %d): %d celle con qualcosa vicino, pendenza %.0f, al massimo %.0f" % (x, z, near, usual, slope_of(h)[full].max()))
-    say("segni", (w["marks"] == NEAR_ROCK).sum() < 0.2 * (w["marks"] != OUTSIDE).sum(), "%.1f%% del Bosco è vicino a qualcosa che ferma, %d tronchi" % (100 * (w["marks"] == NEAR_ROCK).sum() / (w["marks"] != OUTSIDE).sum(), len(w["trunks"])))
+    say("segni", (w["marks"] == NEAR_ROCK).sum() < 0.2 * (w["marks"] != OUTSIDE).sum(), "%.1f%% del Bosco è vicino a qualcosa che ferma, %d cerchi, %d cose a terra" % (100 * (w["marks"] == NEAR_ROCK).sum() / (w["marks"] != OUTSIDE).sum(), len(w["trunks"]), len(w["things"])))
     return all(good)
 
 
@@ -657,9 +722,11 @@ shape = ExtResource("2")
 ''')
 
 
-def write_land(t, slides, h):
+def write_land(t, slides, things, h):
     y = height_at(h, t[:, 0], t[:, 1])
     rows = np.column_stack([t[:, 0], y, t[:, 1], t[:, 2], t[:, 3], t[:, 4], t[:, 5], t[:, 6]])
+    a = np.array(things)
+    lying = np.column_stack([a[:, 0], height_at(h, a[:, 0], a[:, 1]), a[:, 1:]])
     (DATA / "land.tres").write_text('''[gd_resource type="Resource" script_class="WildsLandData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/wilds_land_data.gd" id="1"]
@@ -668,7 +735,8 @@ def write_land(t, slides, h):
 script = ExtResource("1")
 trees = PackedFloat32Array(%s)
 slides = PackedFloat32Array(%s)
-''' % (nums(rows), nums(slides)))
+things = PackedFloat32Array(%s)
+''' % (nums(rows), nums(slides), nums(lying)))
 
 
 # ---------------------------------------------------------------------------- i controlli
@@ -769,7 +837,7 @@ def main():
     t = plant_trees(f, h, walk)
     e = eye_floor(h)
     light, shade = sunlight(h), tree_shade(t)
-    night = make_wood(walk, t)
+    night = make_wood(walk, t, f, h)
     if o.preview:
         preview(o.preview, f, h, walk, [*rings, night["border"]], t, light, shade)
     if not checks(f, h, walk, rings, t, e) & check_wood(night, h):
@@ -794,7 +862,7 @@ def main():
     write_shape(rings, low, high, elow, ehigh)
     save("wood_walk", night["marks"]); save("wood_routes", night["routes"])
     write_wood(night, low, high, elow, ehigh)
-    write_land(t, landslides(f, walk, h), h)
+    write_land(t, landslides(f, walk, h), night["things"], h)
     print("Sfornata la Terra intatta: %d alberi, quote da %.0f a %.0f." % (len(t), low, high))
 
 

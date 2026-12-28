@@ -17,6 +17,10 @@ enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
 @export var heading: Vector2 = Vector2.ZERO
 @export var distance: Vector2 = Vector2(10.0, 10.0)
 @export var lens: float = 40.0
+## Alla fine la lente è questa (0 = resta com'è). Se la telecamera si allontana mentre la lente stringe, lo sfondo cresce addosso a chi si guarda.
+@export var lens_to: float = 0.0
+## look_from e look_to si contano dalla mano con cui colpisce.
+@export var on_hand: bool = false
 ## Come corre la spinta: 1 = sempre uguale, di più = parte piano e finisce di slancio.
 @export var haste: float = 1.0
 ## Quanto parte e si ferma morbida (0 = sempre uguale, 1 = del tutto).
@@ -88,6 +92,12 @@ enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
 @export var boss_move: StringName = &""
 @export var boss_from: float = 0.0
 @export var boss_light: float = 0.5
+## Quante volte più accesi sono i suoi occhi: in controluce se no si perdono.
+@export var boss_eyes: float = 1.0
+## In questa inquadratura sta qui, girato così (gradi), invece che al suo posto: ci arriva allo stacco, mai camminando.
+@export var boss_placed: bool = false
+@export var boss_spot: Vector2 = Vector2.ZERO
+@export var boss_facing: float = 0.0
 ## Falso = si guarda coi suoi occhi: il corpo non si vede.
 @export var boss_seen: bool = true
 ## Fra che secondi i suoi occhi si spengono, e si riaccendono (zero = restano come sono).
@@ -98,6 +108,13 @@ enum Look { AHEAD, SPOT, BOSS, HAND, TAMER }
 @export var slam_spot: Vector2 = Vector2.ZERO
 ## In quanto cala (0 = quanto dice la scena).
 @export var slam_takes: float = 0.0
+## Un mostro della squadra gli salta sulla mano mentre cala: il posto del mostro (-1 = nessuno), quando stacca, quando la prende
+## (y), dove (il punto in cui la mano è più o meno in quell'istante: lo controlla la prova) e dove ricade. Da lì la mano finisce in turned_spot invece che in slam_spot.
+@export var parried_by: int = -1
+@export var parry_when: Vector2 = Vector2.ZERO
+@export var parry_at: Vector3 = Vector3.ZERO
+@export var parry_lands: Vector2 = Vector2.ZERO
+@export var turned_spot: Vector2 = Vector2.ZERO
 
 @export_group("Il resto")
 ## La sciarpa nella terra: c'è, e in che secondo sparisce (0 = non sparisce).

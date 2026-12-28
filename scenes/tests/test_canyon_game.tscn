@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://shaders/map_terrain.gdshader" id="sh_map_terrain"]
+[ext_resource type="Shader" path="res://shaders/map_water.gdshader" id="sh_map_water"]
+[ext_resource type="Shader" path="res://shaders/map_prop.gdshader" id="sh_map_prop"]
+[ext_resource type="Shader" path="res://shaders/map_prop_shadow.gdshader" id="sh_map_prop_shadow"]
 [ext_resource type="PackedScene" path="res://scenes/main.tscn" id="main"]
 [ext_resource type="Resource" path="res://data/terrain/canyon.tres" id="canyon"]
 [ext_resource type="Resource" path="res://data/maps/canyon_shape.tres" id="shape"]
@@ -10,6 +14,9 @@
 [ext_resource type="Script" path="res://scripts/ui/silhouette_key.gd" id="silhouette_key"]
 
 [node name="Main" instance=ExtResource("main")]
+
+[node name="ShaderWarmup" parent="."]
+place_shaders = Array[Shader]([ExtResource("sh_map_terrain"), ExtResource("sh_map_water"), ExtResource("sh_map_prop"), ExtResource("sh_map_prop_shadow")])
 
 [node name="Map" parent="." index="0" instance=ExtResource("map_scene")]
 map = ExtResource("map")

@@ -8,6 +8,7 @@ const LOOKS: Dictionary[String, MarkLook] = {
 	"boss": preload("res://data/marks/boss.tres"),
 	"elite": preload("res://data/marks/elite.tres"),
 	"luoghi": preload("res://data/marks/place.tres"),
+	"ombra": preload("res://data/marks/shadow.tres"),
 }
 const TELEGRAPHS: PackedScene = preload("res://scenes/elite_telegraphs.tscn")
 const PIXELS: int = 480

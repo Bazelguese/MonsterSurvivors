@@ -91,6 +91,8 @@ var _shade_paint: ShaderMaterial = ShaderMaterial.new()
 # Dove è sbucato il gigante, e a che punto è quello che sprofonda (0-1).
 var _hollow: Vector2 = Vector2.INF
 var _sunk: float = 0.0
+# Chi arriva col buio: le costruzioni spariscono tutte insieme, quando la luna è spenta da tanto.
+var _sinks_in: float = 0.0
 ## I pezzi delle costruzioni, di lato 1.
 var block: BoxMesh = BoxMesh.new()
 var beam: BoxMesh = BoxMesh.new()
@@ -204,8 +206,10 @@ func _process(delta: float) -> void:
 			widens = true
 	if widens:
 		_tell_roads()
-	if _hollow != Vector2.INF and _sunk < 1.0:
-		_sunk = minf(_sunk + delta * _sim_speed / SINK_SECONDS, 1.0)
+	if _sinks_in > 0.0:
+		_sinks_in -= delta * _sim_speed
+	elif _hollow != Vector2.INF and _sunk < 1.0:
+		_sunk = 1.0 if _is_dark() else minf(_sunk + delta * _sim_speed / SINK_SECONDS, 1.0)
 		var down: float = SINKS * _sunk * _sunk
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"sunk", Vector4(_hollow.x, _hollow.y, config.lair_radius, down))
@@ -239,6 +243,7 @@ func on_gaze_moved(index: int, angle: float) -> void:
 ## ha il campo libero, come nella tana.
 func on_surfaced(center: Vector2) -> void:
 	_hollow = center
+	_sinks_in = config.boss.body.rise_blink.x if _is_dark() else 0.0
 	_solids = solids_around(center)
 	solids_built.emit(_solids)
 
@@ -248,6 +253,10 @@ func on_grass_parted(at: Vector2, way: Vector2, radius: float, amount: float) ->
 	for material: ShaderMaterial in [plant_material, reed_material, banner_material]:
 		material.set_shader_parameter(&"parted", Vector4(at.x, at.y, radius, amount))
 		material.set_shader_parameter(&"parted_way", way)
+
+
+func _is_dark() -> bool:
+	return config.boss != null and config.boss.body != null and config.boss.body.comes_in_dark()
 
 
 ## Le costruzioni che restano se sbuca qui, più l'anello di massi che si alza (ZonesLairView).

@@ -4,6 +4,11 @@
 [ext_resource type="PackedScene" path="res://scenes/duel_padrone_body.tscn" id="2"]
 [ext_resource type="Texture2D" path="res://art/padrone/padrone_portrait.png" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/duel_reaction.gd" id="4"]
+[ext_resource type="Resource" path="res://data/config/zones_padrone_entrance.tres" id="5"]
+[ext_resource type="Resource" path="res://data/config/zones_padrone_fall.tres" id="fall"]
+[ext_resource type="Resource" path="res://data/config/zones_padrone_rise.tres" id="rise"]
+[ext_resource type="Resource" path="res://data/marks/shadow.tres" id="shadow"]
+[ext_resource type="Resource" path="res://data/sounds/padrone_dark.tres" id="dark"]
 
 [sub_resource type="Resource" id="crushed"]
 script = ExtResource("4")
@@ -51,10 +56,34 @@ victims = Array[ExtResource("4")]([SubResource("crushed"), SubResource("swept"),
 blow_heights = PackedFloat32Array(0.3, 1.2, 1.5, 1.8, 0.1, 0.35)
 blow_hold = 0.06
 blow_room = 1.4
-blow_up = 0.85
+blow_up = 1.5
+view_up = 0.45
+view_room = 1.09
+order_up = 0.2
+order_room = 1.2
+impact_up = 0.8
+words_aside = 0.1
+alarm_tilt = 2.0
+choice_tilt = 2.0
+choice_tilt_low = 3.6
+wide_room = 1.12
+wide_up = 0.8
 cast_share = 0.5
-recover_seconds = 0.22
+recover_seconds = 0.42
+back_seconds = 1.2
 charged_glow = 0.7
+lair_stand = Vector2(6.2, 9.0)
+lair_side_degrees = 4.0
+lair_run = 20.0
+lair_sweep_degrees = 6.0
+entrance_scene = ExtResource("5")
+fall_scene = ExtResource("fall")
+rise_scene = ExtResource("rise")
+rise_warning = "Un'ombra sotto di te: esci dal cerchio!"
+rise_look = ExtResource("shadow")
+rise_sound = ExtResource("dark")
+rise_blink = Vector3(0.08, 0.32, 0.3)
+rise_dim = Vector2(0.35, 0.65)
 end_seconds = 9.7
 end_beats = PackedFloat32Array(1.2)
 pips_bone = "chest"

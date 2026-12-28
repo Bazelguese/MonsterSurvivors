@@ -1316,7 +1316,101 @@ def lair_dodge():
     return finish(whip + skid)
 
 
+def padrone_dark():
+    """Il Padrone entra nella tana: la luna si spegne. Uno scatto secco, come un interruttore enorme, e l'aria che manca."""
+    t = seconds(1.0)
+    click = bandpass(noise(t.size, 1101), 700.0, 5200.0) * envelope(t, 0.0004, 0.010)
+    drop = np.tanh(2.0 * sine(glide(t, 74.0, 29.0))) * envelope(t, 0.002, 0.26)
+    air = bandpass(noise(t.size, 1102), 90.0, glide(t, 1400.0, 160.0)) * envelope(t, 0.004, 0.12) * 0.5
+    return finish(room(click * 0.45 + drop + air, size=2.2, mix=0.3, tail=0.8), fade=0.1)
+
+
+def padrone_light():
+    """Il Padrone entra nella tana: la luna si riaccende, e lui è più vicino. Un archetto storto e lontano, brevissimo."""
+    t = seconds(1.6)
+    out = np.interp(t, [0.0, 0.02, 0.35, 1.5], [0.0, 1.0, 0.45, 0.0])
+    bow = np.zeros(t.size)
+    for freq, loud in ((233.1, 1.0), (247.4, 0.9), (349.2, 0.35), (369.9, 0.3)):
+        bow += saw(freq * (1.0 + 0.006 * np.sin(2 * np.pi * 5.3 * t + freq)), harmonics=14) * loud
+    low = sine(np.full(t.size, 43.6)) * 0.8
+    return finish(room(bandpass(bow, 300.0, 2300.0) * out * 0.4 + low * out, size=2.4, mix=0.45, tail=1.0), fade=0.2)
+
+
+def padrone_sniff():
+    """Il Padrone annusa il domatore: tre annusate svelte, due, una lunga. Aria bagnata in un muso lungo. I tempi sono quelli di sniffing()
+    in padrone_lair.py, contati da 5,2."""
+    total = np.zeros(int(seconds(3.0).size))
+    for at, long_, loud in ((0.03, 0.17, 0.7), (0.33, 0.17, 0.85), (0.58, 0.20, 1.0), (1.28, 0.15, 0.7), (1.50, 0.18, 0.8), (1.92, 0.55, 1.0)):
+        part = seconds(long_ + 0.05)
+        pull = np.sin(np.pi * np.clip(part / long_, 0.0, 1.0)) ** 0.7
+        air = bandpass(noise(part.size, 1110 + int(at * 100)), 420.0, glide(part, 1500.0, 3900.0))
+        wet = 0.7 + 0.3 * np.sin(2 * np.pi * 47.0 * part)
+        nose = bandpass(noise(part.size, 1150 + int(at * 100)), 250.0, 520.0) * 0.9
+        total = total + place(3.0, (air + nose) * wet * pull, at) * loud
+    return finish(room(total, size=0.8, mix=0.16, tail=0.3))
+
+
+def padrone_breath():
+    """Il Padrone è a un palmo: un respiro lento dal naso, e sotto un gemito di cane che non esce."""
+    t = seconds(3.2)
+    pull = np.interp(t, [0.0, 0.8, 1.2, 1.5, 2.2, 3.1], [0.0, 0.8, 0.0, 0.0, 1.0, 0.0])
+    air = bandpass(noise(t.size, 1121), 200.0, np.where(t < 1.35, 2100.0, 1000.0))
+    whine = bandpass(saw(glide(t, 410.0, 330.0) * (1.0 + 0.012 * np.sin(2 * np.pi * 6.1 * t)), harmonics=8), 350.0, 1300.0) * np.clip((t - 1.5) / 0.5, 0.0, 1.0) * pull * 0.16
+    under = sine(np.full(t.size, 46.2)) * np.interp(t, [0.0, 0.6, 2.7, 3.2], [0.0, 0.35, 0.35, 0.0])
+    return finish(room(air * pull * (0.8 + 0.2 * np.sin(2 * np.pi * 27.0 * t)) + whine + under, size=1.1, mix=0.2, tail=0.4), fade=0.2)
+
+
+def padrone_drone():
+    """Il Padrone: gli occhi sono accesi e non succede niente. Due note bassissime che si danno fastidio, e salgono appena."""
+    t = seconds(3.6)
+    swell_up = np.interp(t, [0.0, 1.6, 2.9, 3.55], [0.0, 0.8, 1.0, 0.0])
+    tone = saw(glide(t, 38.9, 41.2), harmonics=16) + saw(glide(t, 41.2, 43.9), harmonics=16) + 0.5 * saw(glide(t, 77.8, 87.3), harmonics=10)
+    return finish(room(np.tanh(lowpass(tone, 240.0 + 460.0 * swell_up) * swell_up * 1.2), size=1.9, mix=0.3, tail=0.6), fade=0.15)
+
+
+def padrone_creak():
+    """Il Padrone si muove: niente passi, solo ossa lunghe e cuoio vecchio che si piegano piano."""
+    t = seconds(2.2)
+    going = np.clip(np.minimum(t / 0.3, (2.1 - t) / 0.7), 0.0, 1.0)
+    grip = np.clip(np.sin(2 * np.pi * np.cumsum(glide(t, 17.0, 6.0)) / RATE), 0.0, 1.0) ** 5
+    creak = bandpass(saw(glide(t, 96.0, 63.0)) + 0.7 * saw(glide(t, 143.0, 101.0)), 380.0, 1900.0) * grip * going
+    total = creak * 0.8
+    for at, freq in ((0.42, 260.0), (0.95, 190.0), (1.12, 310.0)):
+        part = seconds(0.35)
+        total = total + place(2.2, bandpass(noise(part.size, 1130 + int(freq)), freq * 2.0, freq * 12.0) * envelope(part, 0.0008, 0.013), at) * 0.6
+    return finish(room(total, size=1.3, mix=0.28, tail=0.6), fade=0.2)
+
+
+def padrone_parry():
+    """Un mostro della squadra prende la mano del Padrone a mezz'aria: osso contro osso, e la mano che parte di lato."""
+    t = seconds(0.9)
+    crack = bandpass(noise(t.size, 1141), 900.0, 8200.0) * envelope(t, 0.0004, 0.018)
+    bone = np.tanh(3.2 * triangle(glide(t, 620.0, 170.0))) * envelope(t, 0.0006, 0.05)
+    thud = sine(glide(t, 150.0, 58.0)) * envelope(t, 0.001, 0.15)
+    whoosh = bandpass(noise(t.size, 1142), 200.0, 2600.0) * np.interp(t, [0.0, 0.06, 0.16, 0.42], [0.0, 0.2, 0.7, 0.0])
+    return finish(room(np.tanh((crack + bone * 0.8 + thud * 1.3) * 1.5) + whoosh * 0.5, size=1.2, mix=0.22, tail=0.4))
+
+
+def padrone_name():
+    """Il Padrone, il nome: la luna torna un'ultima volta. Un colpo largo e una voce sola, bassa, che non chiude mai."""
+    t = seconds(4.4)
+    hit = np.tanh(2.4 * sine(glide(t, 80.0, 27.0))) * envelope(t, 0.003, 0.85)
+    swell_up = np.interp(t, [0.0, 0.3, 1.4, 4.3], [0.0, 0.5, 1.0, 0.0])
+    voices = np.zeros(t.size)
+    for freq, loud in ((58.3, 1.0), (61.7, 0.8), (87.3, 0.6), (116.5, 0.45), (123.5, 0.4), (174.6, 0.16)):
+        voices += saw(freq * (1.0 + 0.005 * np.sin(2 * np.pi * (3.9 + freq * 0.005) * t + freq)), harmonics=16) * loud
+    return finish(room(np.tanh(hit * 1.3 + bandpass(voices, 80.0, 760.0) * swell_up * 0.34), size=2.5, mix=0.4, tail=1.0), fade=0.3)
+
+
 SOUNDS = {
+    "padrone_dark": padrone_dark,
+    "padrone_light": padrone_light,
+    "padrone_sniff": padrone_sniff,
+    "padrone_breath": padrone_breath,
+    "padrone_drone": padrone_drone,
+    "padrone_creak": padrone_creak,
+    "padrone_parry": padrone_parry,
+    "padrone_name": padrone_name,
     "lair_dark": lair_dark,
     "lair_heart": lair_heart,
     "lair_moon": lair_moon,

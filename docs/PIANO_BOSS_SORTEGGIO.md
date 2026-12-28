@@ -27,7 +27,7 @@ Stessi conti e stesso duello. Cambiano gli attacchi, il gigante nella tana e **u
 | **Attacco speciale** | Fulmine fossile | Picchiata d'acciaio | Tempesta del deserto |
 | **Nella tana** | Sbuca da sotto; resta giù la testa. Mossa: Skybolt | Piomba dall'alto; resta giù l'incudine. Mossa: Rogue Wave | Salta e atterra; resta giù la zampa. Mossa: Dust Devil |
 
-Rampasso resta com'è, senza regola: è il più semplice.
+Rampasso resta com'è, senza regola: è il più semplice. *(Dal 2026-12-28 nella brughiera al suo posto c'è Il Padrone, stessi elementi, regola "Il buio": `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`.)*
 
 *Come sono fatte (passo S3; i dettagli e i numeri sono scelte di Claude):*
 

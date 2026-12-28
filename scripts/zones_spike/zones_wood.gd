@@ -12,6 +12,7 @@ const HEALED: float = 999.0
 
 @export var land: WildsLand
 @export var growth: WildsGrowth
+@export var glimmer: WildsGlimmer
 @export var shape: MapShape
 @export var data: WildsLandData
 @export var numbers: WildsConfig
@@ -32,7 +33,7 @@ var _look: ZonesHourData
 
 
 func _enter_tree() -> void:
-	data.plant_in(shape, numbers.trunk_radius)
+	data.plant_in(shape, numbers.trunk_radius, true)
 
 
 func _ready() -> void:
@@ -86,29 +87,34 @@ func on_light_changed(look: ZonesHourData) -> void:
 	if wild != null:
 		land.light(wild)
 		growth.light(wild)
+		glimmer.light(wild)
 
 
 func on_tamer_position_changed(at: Vector3) -> void:
 	super(at)
 	land.on_tamer_position_changed(at)
 	growth.on_tamer_position_changed(at)
+	glimmer.on_tamer_position_changed(at)
 
 
 func on_tilt_changed(tilt_degrees: float) -> void:
 	super(tilt_degrees)
 	growth.on_tilt_changed(tilt_degrees)
+	glimmer.on_tilt_changed(tilt_degrees)
 
 
 func on_turn_changed(turn_degrees: float) -> void:
 	super(turn_degrees)
 	land.on_turn_changed(turn_degrees)
 	growth.on_turn_changed(turn_degrees)
+	glimmer.on_turn_changed(turn_degrees)
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
 	super(sim_speed)
 	land.on_sim_speed_changed(sim_speed)
 	growth.on_sim_speed_changed(sim_speed)
+	glimmer.on_sim_speed_changed(sim_speed)
 
 
 func on_storm_moved(center: Vector2, radius: float, strength: float) -> void:
@@ -124,7 +130,7 @@ func on_flash_changed(light: float) -> void:
 
 # A tutto quello che è della Terra intatta: terra, acqua, pietre, alberi e piante.
 func _tell_wild(name_: StringName, value: Variant) -> void:
-	for material: ShaderMaterial in land.all_materials() + growth.sick_materials():
+	for material: ShaderMaterial in land.all_materials() + growth.sick_materials() + glimmer.materials():
 		material.set_shader_parameter(name_, value)
 
 
@@ -141,7 +147,7 @@ func _tell_places() -> void:
 		var place: StrongholdData = config.strongholds[k]
 		sick.append(Vector4(place.center.x, place.center.y, place.radius, HEALED if _reach[k] >= WAVE_END else _reach[k]))
 	sick.resize(SICK)
-	for material: ShaderMaterial in land.sick_materials() + growth.sick_materials():
+	for material: ShaderMaterial in land.sick_materials() + growth.sick_materials() + glimmer.materials():
 		material.set_shader_parameter(&"sick", sick)
 
 

@@ -26,9 +26,6 @@ extends Resource
 @export var row_size: Vector2 = Vector2(590.0, 38.0)
 @export var row_gap: float = 5.0
 @export var card_size: Vector2 = Vector2(650.0, 172.0)
-## Sulla carta grande, in cima: cosa farà il boss se quella voce è l'ultima del giro.
-@export var echo_size: int = 19
-@export var echo_color: Color = Color(0.86, 0.2, 0.16)
 ## Quanto rientrano la prima e l'ultima striscia, e di quanti gradi gira ognuna.
 @export var fan_curve: float = 34.0
 @export var fan_turn: float = 0.7

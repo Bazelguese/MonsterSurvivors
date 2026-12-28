@@ -1019,11 +1019,13 @@ Un ordine non è un attacco: non carica l'All-Out e non lascia segni. Gli ordini
 | Squalo | Metallo e Acqua | **Resta piantato:** dopo l'attacco speciale, il giro dopo ne fa uno in meno |
 | Sfinge | Terra e Aria | **L'enigma:** se si comincia il giro con l'elemento che chiede, Squilibrio +1 |
 
-  Nell'arena il set è sempre Rampasso. Potranno arrivare altri boss in 3D, ognuno col suo corpo e il suo nome ("potrebbero esserci anche altri boss, mica solo questo"); finché c'è solo lui, è sempre lui.
+  Nell'arena il set è sempre Rampasso. Potranno arrivare altri boss in 3D, ognuno col suo corpo e il suo nome ("potrebbero esserci anche altri boss, mica solo questo"). Il primo è Il Padrone, qui sotto: nella brughiera e nella notte nel Bosco esce lui al posto del set di Rampasso.
 - **Le roccaforti lo svelano: "Lui resta un mistero".** Sulla mappa c'è una sagoma nera e "???". La prima roccaforte libera dice un elemento; la seconda chi è, l'altro elemento e a cosa è debole; la terza la regola e gli attacchi; con la quarta e la quinta comincia il duello con uno e poi due colpi di Squilibrio già presi. Quello che si è scoperto non si dimentica.
 - **Nella tana** è ancora più grande. La tana aperta è vuota, con un lembo di sciarpa che esce dalla terra: entrati, una scena mostra lui che esce (Invio la salta; approvata da Davide il 2026-12-27, con la maschera che nella tana non si apre mai). Poi cammina e corre sulle quattro mani; la mano che cala resta piantata a terra, ed è lì che va colpita. Mano rossa: sta per colpire. Mano verde: è da colpire. A metà barra si infuria. Alle 20:00 sbuca da terra sotto il domatore, con una versione corta della stessa scena; le costruzioni lì attorno sprofondano mentre la terra trema. Quando cade, l'onda spazza via la sua orda, e dai suoi occhi che si riaccendono si passa al duello (scena approvata da Davide il 2026-12-27; Invio la salta).
 - **A metà vita, nel duello,** la faccia gli si apre in due e resta così.
 - **Quando perde: "Esce e svanisce".** Le braccia si spezzano una alla volta, la massa scivola fuori dalla gabbia e si disfa, gli occhi si spengono uno a uno, per ultimi quelli del volto. Resta il corpo vuoto.
+
+**Il Padrone** (Corruzione e Fuoco, al posto di Rampasso nella brughiera; Davide, 2026-12-28). Una bestia che porta addosso la faccia, il cappotto e la sciarpa del suo padrone. All'inizio sta dritto e composto; a metà vita la faccia si strappa e va a quattro zampe. La sua regola è **Il buio**: un giro sì e uno no dal secondo, e sempre sotto metà vita, il primo attacco normale del turno arriva a luce spenta. Prima guarda tutti, e si ferma più a lungo su chi colpirà: scegli chi interviene e chi coprire.
 
 ## Level-up
 
@@ -1054,7 +1056,8 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 - **Gemme** per ciò che si conta o si preme: tasti, posto nella coda, mosse in ricarica.
 - **Un carattere solo**, Grenze nero corsivo, mai sotto i 24 punti. **Bianco** per leggere, **giallo** per ciò che conta, **rosso** per il pericolo.
 - **Parole grandi di smalto solo nei momenti forti:** patto, evoluzione, All-Out. Intere: niente lettere ritagliate né iniziali su una tessera (Davide: "è troppo uguale a persona"; lo smalto l'ha scelto lui fra tre versioni).
-- **Mai** bagliori, sfumature lisce, toni cupi, caselle tutte uguali.
+- **Mai** bagliori, sfumature lisce, toni cupi nei pezzi, caselle tutte uguali.
+- **Dietro, i luoghi veri del gioco** (Davide, 2026-12-28: "voglio delle schermate più dark in tal senso", "se abbiamo dei begli ambienti sfruttiamoli al meglio"). Al posto degli sfondi finti: fuori dalla partita la cabina e quello che le sta attorno, in partita il luogo dove si è. Cupo è il posto, accesi restano i pezzi da leggere e da premere. Taglio da cinema: inquadrature che cambiano con la scelta, telecamera che si muove senza stacchi, pochi pezzi sopra. Si fa una schermata alla volta; la prima è il guardaroba.
 
 **Mentre si gioca lo schermo respira** (Davide, 2026-12-28: la prima versione: "molto bello ma forse troppo"). A riposo quasi niente, e mai un fondo nero dietro. Un pezzo cresce quando gli succede qualcosa, poi si ritira. Tenendo premuto **Tab** si legge tutto.
 
@@ -1077,7 +1080,7 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 - **I menu e le schermate "luogo"** (pausa, mappa, squadra, cimeli, prima schermata, fine della partita): ognuno è un posto vero, col suo disegno, fatto di stoffa e di scritte gotiche.
 - **Il duello col boss:** resta in veste Elettrico; se cambiarlo si decide dopo.
-- **Il guardaroba** (scelto da Davide fra tre bozze il 2026-12-28): il domatore grande sui raggi del colore del set; quattro lame (tutto, testa, mani, vestito) dicono da dove viene ogni pezzo; i set stanno in fila sotto.
+- **Il guardaroba** (Davide, 2026-12-28): è la sartoria nella via delle botteghe, dietro la porta della cabina. Si arriva dal fondo della via; ogni lama ha la sua inquadratura (tutto, testa, mani, vestito) e dice da dove viene il pezzo, se sono mescolati; i set stanno in fila nella banda nera sotto, il nome è scritto grande.
 - **Il titolo e i caricamenti** (approvati da Davide il 2026-12-28, "La brughiera, procedi"): il gioco si apre sul tramonto, con Parti (la brughiera), Modalità (tutte le altre partite e le prove, ognuna con una frase), Opzioni, Esci. Ogni passaggio ha la stessa schermata: uno dei mostri corre verso il sole, e quanto gli manca è quanto manca; sotto, un consiglio. Da ogni posto si torna al titolo. Ricominciare e passare dalla tana al duello restano immediati.
 
 ## Style bible e pipeline AI
@@ -1325,3 +1328,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **I segni a terra dei colpi in arrivo (Davide, 2026-12-28):** scelti fra sei proposte viste in partita. Boss nella tana: buio a puntini, brace che avanza e crepe che si aprono, col bordo a crepa sottile. Élite: solo il buio e la brace, col bordo che è una luce sfumata. Trappole dei luoghi e fulmini: "qualcosa di più sobrio", un velo leggero. Il bordo "deve essere chiaro ma non per forza così marcato". Rosso se colpisce il domatore, verde se no. Misure, tempi e danni non cambiano; mira nel Focus e duello restano com'erano.
 - **Lo smalto è lo stile dell'interfaccia (Davide, 2026-12-28):** provato e approvato un passo alla volta (S1-S7). Cambia due decisioni di prima: il radar passa da sinistra a destra, e la striscia bassa al centro non c'è più. Sue le scelte: la dose "in equilibrio", lo schermo che respira, il radar più grande, l'All-Out come barra gialla sotto il Focus, gli avvisi come notifiche che si possono chiudere, le parole grandi di smalto. Vedi Interfaccia: lo smalto.
 - **I frutti che cambiano l'attacco base (Davide, 2026-12-28):** "tipo le lacrime di Isaac": ogni frutto dà una proprietà all'attacco base che il mostro ha già, e le proprietà si sommano; nel duello ha un altro effetto. Sono un'altra famiglia rispetto ai frutti delle MT: li mangia chiunque, si trovano solo sugli alberi, un mostro ne tiene 2, 3 e 3 secondo lo stadio. Eccezione alla regola degli stati: un frutto può farli dare anche all'attacco base (Pomodorosso, bruciatura). Reazioni e knockdown restano solo alle mosse. Progetto in `docs/superpowers/specs/2026-12-28-frutti-attacco-base-design.md`; nel gioco non c'è ancora niente.
+- **Il Padrone, il secondo boss in 3D (Davide, 2026-12-28):** "Scene ok, mettilo", poi "colpi ok unisci". Prende il posto di Rampasso nel sorteggio della brughiera; nell'arena resta L'ultimo domatore. "Deve solo far paura": non imita il domatore. Regole in Il boss: duello a turni, "Il Padrone".

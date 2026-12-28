@@ -4,8 +4,8 @@ extends Resource
 ## Tre aspetti scelti da Davide il 2026-12-28: data/marks/boss.tres, elite.tres, place.tres.
 
 ## CRACKS: buio a puntini, una fila di brace e dietro le crepe. SHADE: senza crepe.
-## VEIL: un velo leggero che si tinge piano, senza brace.
-enum Fill { CRACKS, SHADE, VEIL }
+## VEIL: un velo leggero che si tinge piano, senza brace. SHADOW: un'ombra nera che si allarga dal centro.
+enum Fill { CRACKS, SHADE, VEIL, SHADOW }
 ## GLOW: una luce che dal limite sfuma in dentro. CRACK: una linea sottile e spezzata.
 enum Rim { GLOW, CRACK }
 

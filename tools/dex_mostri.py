@@ -80,7 +80,9 @@ DRAFTS = [('40B', 'Natura', 'Cactus proliferante', 'cactus', 'Alternativa in boz
           ('46B', 'Acqua', 'Megattera delle maree', 'megattera', '46B. Acqua — Megattera delle maree'),
           ('47A', 'Terra', 'Granchio scultore', 'granchio', '47A. Terra — Granchio scultore'),
           ('47C', 'Terra', 'Ratto canguro', 'ratto_canguro', '47C. Terra — Ratto canguro'),
-          ('48A', 'Aria', 'Serpente delle correnti', 'serpente', '48A. Aria — Serpente delle correnti')]
+          ('48A', 'Aria', 'Serpente delle correnti', 'serpente', '48A. Aria — Serpente delle correnti'),
+          ('49A', 'Fulmine', 'Geco elettrostatico', 'geco', '49A. Fulmine — Geco elettrostatico'),
+          ('50A', 'Corruzione', 'Stella canestro', 'stella_canestro', '50A. Corruzione — Stella canestro')]
 
 
 def section_of(title):
@@ -96,7 +98,7 @@ def idea_of(body):
     """L'idea della bozza: le frasi dei paragrafi di testo, senza le note di lavoro (immagini, ritocchi, scelte)."""
     notes = ('immagin', 'ritocc', 'variante', 'versione', 'bozza', 'davide', 'in chat', 'proposta per', 'proposte',
              'nessuno sprite', 'nessun inserimento', 'da valutare', 'da decidere', 'da controllare', 'da provare',
-             'scelta resta', 'natura pura', 'prima di un')
+             'scelta resta', 'natura pura', 'prima di un', 'corrett')
     out = []
     for p in body.split('\n\n'):
         p = p.strip()
