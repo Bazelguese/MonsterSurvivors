@@ -6349,6 +6349,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto in `burst_exit_test.gd`: si controlla che la telecamera arrivi in tempo sul lemure che gira, poi si ferma la squadra per un secondo e si confronta da fermo. La tolleranza è scesa da 0,01 a 0,001. Il gioco non è cambiato.
 - Verificato: prova intera 53 su 53 e solo `reopen` 17 su 17, quattro lanci ciascuna; rompendo apposta la telecamera (0,05 unità di lato, oppure ritorno alla vista classica) la prova se ne accorge.
 - Aperto: niente.
+- Registro del domatore: aggiunte le linee 37-40 del sesto giro e le 12 bozze (sigla come 43A, ritagliate dallo sfondo con la pipeline degli sprite).
+- Registro del domatore ripubblicato (https://claude.ai/artifact/Hwch7rQggfccAJByvctih2): 52 voci, 40 linee e 12 bozze; rifilmate le animazioni, ora 24 linee si muovono con le ossa (prima 20). Lo strumento importa il progetto prima di filmare: coi file nuovi non importati il registratore restava fermo senza dire niente.
 
 ## 2026-12-28 — Canyon: il pixel fuori posto delle sagome, corretto nello shader
 
@@ -6364,6 +6366,17 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto nella prova, in `ELSEWHERE` di `shader_warmup_test.gd`: esclusi "choir_" e "padrone_", col motivo scritto lì. Non sono nell'elenco da preparare perché allungherebbero la preparazione per cose che in partita non si vedono.
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
+
+## 2026-12-28 — Scheletri: la revisione di tutti e 72 i mostri
+
+- Davide ha trovato righe nere che si muovono da sole e movimenti poco convincenti: si riguardano tutti e 72 i mostri, contorni e 21 movimenti ognuno.
+- Finite e giudicate dai due video le prime 8 linee (furetto, talpa, medusa, lumaca, cervo, clamidosauro, cavalluccio, scoiattolo): "Vanno bene, continua". Rifatti i tagli, i gesti deboli o copiati e quasi tutte le cadute, dove molti restavano accucciati a testa alta.
+- Corretto un difetto comune: finita una capriola il corpo si srotolava di un giro. Vetrina: prova nuova e giro `--review` da vicino.
+- Seconde 8 linee (colibrì, lemure, tartaruga, tasso, falena, scarabeo, barracuda, sfinge) riviste e giudicate da Davide dai due video: "Vanno bene, continua". Ultime 8 (coniglio, leone, lombrico, squalo, montone, scorpione, pipistrello, axolotl): "Vanno bene". La revisione è finita.
+- Corretto un altro difetto comune: ciò che pende da una zampa (gli sbuffi di Erosfinge) restava indietro di un fotogramma; prova nuova nella vetrina.
+- Controlli finali: vetrina 72 su 72; nel duello le 8 linee del gioco (203 controlli ognuna, 205 la medusa) e nella partita i loro 24 stadi, tutti a posto.
+- Davide: "aggiungi anche tutti gli altri che mancano". Sono 16 linee, gruppi 5-8 di `PIANO_SCHELETRI.md`.
+- Aperto: come si vede Lampuro steso nel duello (la coda è lunga); gli fps sul PC di Davide.
 
 ## 2026-12-28 — Il corpo base del domatore
 
@@ -6556,6 +6569,36 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — Brughiera e canyon nella stessa mappa: bozze
+
+- PR 209 unita (hub visitabile e dieci bozze di mappe). Prima di farne di nuove Davide vuole vedere brughiera e canyon insieme: "devo ancora decidere se fare mappe singole o unioni di biomi".
+- Fatte tre tavole fuori dal gioco (`docs/bozze/ambienti/unione_*.jpg`), ognuna con la pianta dall'alto e le viste di gioco: due terre affiancate, il canyon che spacca la brughiera, la brughiera con due forre. Confronto e costi nel `LEGGIMI.md` lì accanto.
+- Aperto: la scelta di Davide. Finché non sceglie, nessuna mappa nuova parte.
+
+## 2026-12-28 — La mappa a tre zone e la partenza dall'hub: bozze
+
+- Risposta di Davide: "B e A assieme", una mappa con un canyon e due brughiere; dall'hub parte una strada che non si cammina e si sceglie dove cominciare, "tipo falò di dark souls", in accampamenti sicuri.
+- Fatte due tavole fuori dal gioco (`docs/bozze/ambienti/unione_4_tre_zone.jpg` e `partenza_strada.jpg`). Cosa è deciso e cosa è proposta sta nel `LEGGIMI.md` lì accanto.
+- Risposte di Davide alle domande a scelta: un falò subito e gli altri si accendono arrivandoci; servono per il viaggio; quello che si libera resta libero nella partita dopo. Sui disegni: "No, intendevo altro".
+- Aperto: cosa non torna nei disegni. Poi il progetto della conquista che dura più partite, che cambia la struttura di oggi.
+
+## 2026-12-28 — Due brughiere, un solo passo: la mappa corretta
+
+- Correzione di Davide: due brughiere grandi, il canyon le spacca a metà e più avanti si apre in una porzione di canyon vera, con l'unico punto per passare dall'altra parte. La tavola a tre zone, sbagliata, è stata tolta.
+- Rifatta la pianta (960 per 720 unità, proposta di Claude) con le viste della gola e del passo: `docs/bozze/ambienti/conquista.jpg`.
+- Aperto: il suo giudizio sulla pianta, sulla strada fuori dall'hub e sull'accampamento. Poi un progetto da approvare: come cambia la partita se la mappa si riconquista in più volte.
+
+## 2026-12-28 — La mappa grande: un plastico di tutto il mondo
+
+- Davide sulla prima pianta: "Tipo sì ma molto, molto più grande e interessante". Rifatta come plastico in 3D: 2400 per 1800 unità (circa 19 volte la brughiera di oggi), venti luoghi, sette accampamenti, tre rami della gola, un'isola che si vede e non si sa come raggiungere, la rocca del boss visibile da lontano (`docs/bozze/ambienti/mondo.jpg`).
+- Aperto: il suo giudizio. Una mappa così va caricata a pezzi, cosa che il gioco non sa fare: va provata prima dei luoghi veri, insieme al progetto della conquista che resta fra le partite.
+
+## 2026-12-28 — Terra intatta: la mappa a regioni
+
+- Davide sulla mappa grande: natura incontaminata, canyon più grande che chiuda quel lato, contorno irregolare, divisa in regioni che si caricano a vicinanza, con le lontane sempre visibili "come tipo dark souls".
+- Rifatta così (`docs/bozze/ambienti/regioni.jpg`): undici regioni circondate dal mare, canyon da costa a costa, due vedute da terra. Ogni regione è grande almeno quanto la brughiera di oggi.
+- Aperto: il suo giudizio; se "incontaminato" vuol dire senza costruzioni ma coi corrotti; il progetto della conquista. Prima cosa da provare: due regioni vicine con un varco.
+
 ## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
 
 - Rifatta su richiesta di Davide la pagina con tutte le schermate: 47 schermate e 117 foto col gioco di adesso, segnate "Rifatta" o "Nuova" quelle cambiate, con le parti nuove (avvisi, segno sulla mappa, la notte e l'alba, partire da soli). Le sue note restano.
@@ -6591,6 +6634,50 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Sistemati** i due controlli di `test_boss_duel` rossi dalla K2: presumevano una camera che si ferma.
 - **Resta**: qualche istante sopra i limiti quando si sceglie molto in fretta. Il piano K1-K4 è finito, manca il giudizio di Davide giocando.
 
+## 2026-12-28 — Terra intatta: le regole del mondo, da approvare
+
+- Davide: "Prima di prrogettarla chiariamo bene come va fatta altrimenti buttiamo tempo". Tre giri di domande a scelta: di giorno si esplora quello che è libero (frutti, cimeli, segreti), di notte si libera una regione in circa 20 minuti col suo boss, e alla fine i mostri tornano sempre al livello 1. Resta la collezione, più un dono per regione.
+- Scritto il progetto con decisioni sue e proposte di Claude segnate una per una: `docs/superpowers/specs/2026-12-28-terra-intatta-design.md`.
+- Aperto: il suo sì. Poi il passo T1, due regioni senza nemici, per vedere se il mondo a pezzi regge e resta fluido.
+- Correzione di Davide lo stesso giorno: "Stai sempre dando per scontato che uno debba vincere sempre". Il progetto ora parte dalla sconfitta come caso normale: cosa lascia una notte persa, e il giorno che c'è anche senza aver liberato niente. Risposte sue: ogni notte, anche persa, lascia una risorsa da spendere nell'hub; quante notti per regione non si decide ora ("non pianifichiamo così a lungo termine per ora"). Si pianifica solo il passo T1.
+
+## 2026-12-28 — Terra intatta T1: due regioni da attraversare in sella
+
+- Davide: "Sì, fai T1". Costa dei fiori e Bosco vecchio sono una prova a parte: dal titolo, Modalità, poi J (o J direttamente); Esc torna al titolo. Di giorno, senza nemici. Si parte dal falò della Costa, si sale in sella con 1, 2 o 3, si passa il varco, si arriva al falò del Bosco e, a nord-est di lì, all'affaccio: da fermi lì la telecamera si apre da sola sul canyon, la cascata e il Dente nero. La partita di sempre non è cambiata.
+- Ogni regione è un po' più grande della brughiera (circa 268 mila e 270 mila unità quadrate contro 230 mila). Dal primo falò al secondo ci vuole poco più di un minuto di galoppo.
+- Scelte di Claude: la telecamera parte più bassa che nella partita (13 gradi invece di 45, e scende fino a 7), perché da 45 l'orizzonte non si vede mai; vengono Scintillo, Ciottolo e Demonasso, che al galoppo tengono il passo (la medusa segue a balzetti e resta indietro), e stanno più vicini del solito; gli altri varchi sono chiusi da frane, dove un domani si andrà avanti.
+- Limite che si sa: girando la telecamera contro il fianco ripido del varco, per un attimo si vede solo terra (meno dell'1% del viaggio nella prova).
+- Costo misurato qui, senza scheda grafica: come la brughiera ferma alla scelta della squadra, senza orda. Gli fps veri li dice solo il PC di Davide.
+- Prove passate: la nuova (`test_wilds`), titolo, partenze e ritorni, shader. Aperto: il suo giudizio e gli fps; poi si decide T2.
+
+## 2026-12-28 — Terra intatta: il progetto di una notte nel Bosco
+
+- Giudizio di Davide su T1: "è da definire meglio ma sembra veramente bello, dici che ci sta? nel senso, col tipo di gioco?". Parere di Claude: sì, se il mondo regge l'orda, cosa mai provata. Lui: "Sì, prepara la notte".
+- Bozza col motore (`docs/bozze/ambienti/notte.jpg`): i nemici di notte si leggono bene, ma dall'alto le chiome li coprono. Progetto in `docs/superpowers/specs/2026-12-28-notte-nel-bosco-design.md`: la partita da 10 minuti dentro il Bosco, coi tronchi che fermano tutti e le chiome che si aprono.
+- Nel gioco non è cambiato niente. Aperto: il suo sì al progetto; gli fps di T1 sul suo PC; cosa intende con "da definire meglio".
+
+## 2026-12-28 — Una notte vera nel Bosco vecchio (N1-N3 e metà di N4)
+
+- Davide: "Non mi interessa la partita da 10 minuti, mi interessa iniziare a costruire, male che vada, divideremo ogni regione per mappa". Quindi la partita intera della brughiera dentro il Bosco, dal titolo in Modalità (tasto L).
+- Fatto: sette luoghi (Quercia folgorata, Fonte calda, Cresta di ferro, Torbiera, Grande nido, Cerchio di massi e, nuovo, l'Albero padre), due tane, 16 sentieri; se ne combattono cinque per notte. Tronchi e pareti fermano tutti, l'orda ci gira attorno. La terra delle roccaforti è malata e guarisce quando sono libere; le chiome si aprono dove si combatte. Attività, passaggi, 13 eventi su 14 e temporale. Le miniature della fine della partita sono del Bosco.
+- Provato: il bot ha giocato notti intere. Specialista e Stratega sono arrivati al duello e hanno vinto (giro 6 e giro 3); il Cacciatore, mandato apposta alla tana con due sole roccaforti libere, ha perso (giro 5). Mai un nemico, mostro o domatore dentro un tronco in oltre 7 milioni di letture. Le prove della brughiera toccate passano tutte.
+- Difetti trovati e corretti: le pozze non si vedevano finché una non ribolliva; la fine della partita non aveva la miniatura dell'Albero padre.
+- Scelte di Claude, da confermare: la grande carica nel bosco non esce (vuole un campo aperto); via passerella e segni incisi, perché il mondo è intatto; tramonto per il primo minuto e mezzo, poi notte.
+- Aperto: quarto che cambia, ostacoli da rompere, libro della mappa (M non fa niente), prova generale con le tre classi, fps sul PC di Davide, il suo giudizio.
+
+## 2026-12-28 — Il libro della mappa del Bosco (N5)
+
+- Davide: "Unisci e fai la mappa". PR 214 unita. Nel Bosco M apre lo stesso libro della brughiera con un'altra pagina: ogni albero è un alberello di carta nel suo posto vero, i sentieri sono quelli che si vedono a terra, l'Albero padre sta in piedi dietro al suo cartoncino, attorno ci sono le pareti a china, i prati, la costa e il canyon col fiume. Il varco è chiuso dalla frana, il falò è acceso.
+- Funziona come nella brughiera: chi c'è, premi, attività, eventi, temporale, boss, segno con la strada. In più la strada costa di più fuori dai sentieri e non attraversa mai una parete.
+- Il libro adesso è un dato di ogni terra: una regione nuova ha il suo con lo stesso forno. Quello della brughiera è uscito identico, pagina e modello.
+- Provato: 120 controlli sul Bosco e 123 sulla brughiera, 0 sbagliati (150 partite per i nomi, 300 strade); foto guardate.
+- Aperto: quarto che cambia, ostacoli da rompere, prova generale; fps e giudizio di Davide.
+
+## 2026-12-28 — Il boss chiama: il collegamento con la scena dell'evoluzione, verificato
+
+- Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
+- Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
+
 ## 2026-12-28 — La falena, il primo dei 28 mostri che mancano ("Sì devono esserci tuttii")
 
 - **Fatto**: Lumarva, Crisalume e Nefalena sono nel gioco: squadra, folla, élite, patto, duello, difesa, brughiera. Con lei le prime due mosse che contano i presagi (Doomlight e Harbinger, ora le mosse sono 118) e tre passive.
@@ -6610,4 +6697,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Corse nuove o ritoccate**: Bracolo, Fornacio, Bobinotto e Scolpino, perché tengano il passo del domatore.
 - **Misurato** nel duello: 85% con lo scarabeo e due compagni fragili, 98-100% gli altri (tabella in `DESIGN.md`).
 - **Rosse da prima, sistemate**: i quattro controlli del rallentatore di `test_duel_moments` leggevano i numeri di prima della camera sempre in movimento.
+- **Unito il ramo principale** con la revisione delle ossa: tenute le sue pose, rimesse sopra le corse che reggono il passo del domatore. Dati della notte nel Bosco rifatti coi mostri nuovi. Sulla mappa due nomi che si incastravano ora si spostano insieme.
 - **Aperto**: il giudizio di Davide. Poi il secondo gruppo (coniglio, leone, lombrico, squalo), con prima la sua pagina nella wiki.

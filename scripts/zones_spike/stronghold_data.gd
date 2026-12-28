@@ -1,14 +1,14 @@
 class_name StrongholdData
 extends Resource
-## Uno degli otto luoghi della brughiera (docs/PIANO_LUOGHI.md): dove sta, che forma ha
+## Un luogo della mappa: gli otto della brughiera (docs/PIANO_LUOGHI.md), o quelli del Bosco di notte (data/wood/): dove sta, che forma ha
 ## e da dove arriva l'orda. I file sono in data/zones_spike/. Esercito, elemento, guardiano
 ## e premio li mette il sorteggio (ZonesDraw), solo nei luoghi che sono roccaforti.
 
 ## Che cosa c'è in mezzo, solo da vedere.
-enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST }
+enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST, FATHER }
 
 @export var display_name: String = ""
-## "il" o "la": per dire il luogo dentro a una frase.
+## "il", "la" o "l'": per dire il luogo dentro a una frase.
 @export var article: String = "il"
 @export var landmark: Landmark = Landmark.STONES
 ## Il centro (x, z) e il raggio, in unità. Con half_width è un ovale: radius è metà della
@@ -42,15 +42,22 @@ enum Landmark { STONES, OAK, SPRINGS, TOWER, RIDGE, MILL, BOG, NEST }
 
 ## "alla Torbiera", "al Mulino spezzato".
 func named_at() -> String:
-	return "%s %s" % ["alla" if article == "la" else "al", display_name]
+	return after("a")
 
 
 ## Il luogo dopo una preposizione: "" "la Torbiera", "a" "alla Torbiera", "di", "da", "su".
 func after(word: String) -> String:
 	if word.is_empty():
-		return "%s %s" % [article, display_name]
+		return ("%s%s" if is_joined() else "%s %s") % [article, display_name]
 	var stem: String = "de" if word == "di" else word
+	if is_joined():
+		return "%sll'%s" % [stem, display_name]
 	return "%s%s %s" % [stem, "lla" if article == "la" else "l", display_name]
+
+
+## L'articolo si attacca al nome: "l'Albero padre", "all'Albero padre" (per ora solo nomi maschili).
+func is_joined() -> bool:
+	return article == "l'"
 
 
 ## Come finisce una parola che parla di lui ("liberato", "liberata").

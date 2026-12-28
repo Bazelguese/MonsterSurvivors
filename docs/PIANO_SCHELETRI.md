@@ -155,8 +155,13 @@ Si va a **gruppi di quattro linee**, cominciando dalle otto a due elementi. Dopo
 | 1 | falena, scarabeo, barracuda, sfinge | **fatto il 2026-12-27** (Davide: "Vai col gruppo 2") |
 | 2 | coniglio, leone, lombrico, squalo | **fatto il 2026-12-27** (Davide: "Vai col gruppo 3") |
 | 3 | montone testa calda, scorpione-calamita, pipistrello, axolotl | **fatto il 2026-12-27**; montoni, Branchiolo ed Eternotl rifatti lo stesso giorno (sotto) |
-| 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4"); aspetta il suo giudizio |
-| 5-7 | le altre dodici | l'ordine si decide strada facendo |
+| 4 | cavalluccio, cervo, scoiattolo, clamidosauro | **fatto il 2026-12-27** (Davide: "Vai col gruppo 4") |
+| 5 | elefante d'argilla, pesce palla, upupa, formica corazzata | in corso dal 2026-12-28 |
+| 6 | cuculo, martin pescatore, istrice, lucciola | |
+| 7 | ghepardo, rana che medita, gipeto, bruco di ferro | |
+| 8 | grillo, canocchia, casuario, diavolo spinoso (il sesto giro, scelte dopo) | |
+
+Davide, il 2026-12-28, giudicata la revisione: "aggiungi anche tutti gli altri che mancano". Quindi 16 linee e non 12: le quattro del gruppo 8 allora non c'erano. Dopo ogni gruppo gli si manda il video, ma si va avanti senza aspettare.
 
 Tipi di corpo nuovi scritti per il gruppo 1, che servono anche ai prossimi:
 
@@ -262,3 +267,21 @@ Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se a
 | Lumarva | i lombrichi | un bruco cammina a gobbe |
 
 **A posto: 24.** I tre furetti (il movimento è nato per loro), Voltino, Lampuro, le tre meduse, le tre lumache, i tre colibrì, Rampasso, Crisalume, i tre lombrichi, i tre montoni, Branchiolo, Eternotl. Le lumache e i lombrichi hanno dei momenti in comune fra loro, ma sono tutti e due corpi che strisciano.
+
+## 13. La revisione di tutti e 72 (chiesta da Davide il 2026-12-28)
+
+Davide, dopo aver rivisto i mostri fatti: "spesso alcuni movimenti si portano via dei bordi che sono di altri e quindi si vedono ste righe nere che si muovono quando non dovrebbero, non tutti i movimenti sono convincenti", "voglio delle animazioni impeccabili". Si riguardano tutte le 24 linee, contorni e 21 movimenti ognuna. Le prime 8 (furetto, talpa, medusa, lumaca, cervo, clamidosauro, cavalluccio, scoiattolo) le ha giudicate dai due video: **"Vanno bene, continua"**. Lo stesso per le seconde 8 (colibrì, lemure, tartaruga, tasso, falena, scarabeo, barracuda, sfinge). Le ultime 8 (coniglio, leone, lombrico, squalo, pipistrello, axolotl, montone, scorpione): **"Vanno bene"**. **La revisione è finita il 2026-12-28.**
+
+**Cosa si controlla, oltre ai controlli automatici.** Valgono per ogni mostro nuovo:
+
+- **I contorni.** Una riga nera appartiene al pezzo di cui è il bordo. Si guarda ingrandendo le pose più estreme, non solo da fermo.
+- **La figura guardata in piccolo.** In colpo, balzo, lancio, colpito, schivata, salto, esulta e trionfa la sagoma deve cambiare davvero: se fra le dodici pose di un foglio non si nota differenza, il gesto è timido.
+- **La caduta.** L'ultima posa, da sola, deve dire "è svenuto": pancia, fianco o schiena a terra, testa posata, occhi chiusi, code, ali e foglie posate. Mai accucciato a testa alta. Il rialzo riparte da lì.
+- **Gli occhi chiusi.** Una linea corta e quasi dritta: un arco a U sembra un sorriso.
+- **I gesti in comune.** Meno di 6 momenti su 21 uguali a quelli di un altro (`rig_twins.py`); i passi possono somigliarsi. Finita la revisione 22 mostri su 72 stanno a 6 o più (i più alti sono medusa e lumache, 15-16: il corpo si muove poco e il gesto lo fanno tentacoli, occhio e guscio, che il conto non guarda): giudicati da Davide dai filmati, restano così.
+
+**Un difetto comune trovato qui.** Finita una capriola il corpo si srotolava all'indietro di un giro intero. Corretto in `rig_body.gd`: cominciando un movimento si tolgono i giri interi dalla posa di partenza. Lo controlla la vetrina ("finito il giro non si srotola").
+
+**Un secondo difetto comune.** Ciò che pende da una zampa (gli sbuffi di Erosfinge) restava indietro di un fotogramma: ora si rimette a posto dopo le zampe (`_hanging` in `rig_body.gd`).
+
+**Piccoli difetti rimasti, che si notano solo da vicino:** la criniera di Falovello rovesciato è un po' sfilacciata, Folgoverme steso ha i bordi leggermente seghettati, Corteccino ha due o tre puntini rosati sul collo, Tarassaleone non chiude mai del tutto la bocca, Lampuro steso è molto lungo.

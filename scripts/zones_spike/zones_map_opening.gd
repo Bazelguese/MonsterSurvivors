@@ -9,7 +9,6 @@ extends Node3D
 enum Phase { SHUT, OPENING, OPEN, CLOSING }
 
 const CONFIG: ZonesMapConfig = preload("res://data/config/zones_map.tres")
-const BOOK: ZonesMapBookData = preload("res://data/zones_spike/map_book.tres")
 ## Dove finiscono le cose, in parti dell'apertura: da quando a quando.
 const FOLD: Vector2 = Vector2(0.06, 0.62)
 const POPS: Vector2 = Vector2(0.52, 0.97)
@@ -219,7 +218,7 @@ func _highest(side: String) -> float:
 				best = n
 		if moves.has(bones[best]):
 			var at: Vector3 = moves[bones[best]] * points[k]
-			if absf(at.x) < BOOK.size.x * 0.5 + 0.5 and absf(at.z) < BOOK.size.y * 0.5 + 0.5:
+			if absf(at.x) < _book.data.size.x * 0.5 + 0.5 and absf(at.z) < _book.data.size.y * 0.5 + 0.5:
 				top = maxf(top, at.y)
 	return top
 
@@ -234,8 +233,8 @@ func _hold_book(shut: float, back: float, gone: float) -> void:
 		var held: Vector3 = Vector3(lerpf(CONFIG.grip.y, CONFIG.grip.x, shut / CONFIG.shut_degrees), CONFIG.grip.z + _lower[side], CONFIG.grip.w)
 		if side == "L":
 			held = held.lerp(CONFIG.left_stays + Vector3.UP * _stays_lower, back)
-		var at: Vector2 = out * held.x + under * (held.y + BOOK.fold)
-		var hand: Vector3 = Vector3(at.x * ARMS[side], at.y + BOOK.fold, -held.z)
+		var at: Vector2 = out * held.x + under * (held.y + _book.data.fold)
+		var hand: Vector3 = Vector3(at.x * ARMS[side], at.y + _book.data.fold, -held.z)
 		if side == "R":
 			hand += Vector3(-CONFIG.right_leaves.x, CONFIG.right_leaves.y, -CONFIG.right_leaves.z) * gone
 		# Il domatore guarda verso -z: nelle sue misure x e z sono al contrario.

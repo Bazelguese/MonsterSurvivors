@@ -4,6 +4,7 @@
     python3 tools/book_model.py            prende le costruzioni dalla brughiera vera e sforna tutto
     python3 tools/book_model.py --again    con le forme prese l'ultima volta (in .godot/moor_map)
     python3 tools/book_model.py --check    solo i controlli
+    ... --wood                             il libro del Bosco vecchio (tools/book_wood.py)
 
 Scrive art/book/ (book.glb: copertina, pagine, luoghi, pezzi di carta; page.png: la terra dipinta;
 oak.png) e data/zones_spike/map_book.tres (altezze, sentieri, misure). Va rilanciato (e poi si
@@ -19,8 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from model_core import noise, smooth
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW, OUT = os.path.join(HOME, ".godot/moor_map"), os.path.join(HOME, "art/book")
-DATA = os.path.join(HOME, "data/zones_spike/map_book.tres")
+RAW = os.path.join(HOME, ".godot/moor_map")
 UNIT = 100.0
 WIDE, DEEP = 5.7, 5.25       # il libro aperto
 PIXELS = 512                 # della pagina, per unità
@@ -31,6 +31,7 @@ MAX_TRIANGLES = 90000
 FOLD = .34                   # attorno a che quota girano le due metà quando il libro si chiude
 # I luoghi nell'ordine di StrongholdData.Landmark: raggio del cartoncino, quanto è ingrandita la costruzione.
 PLACES = [("stones", .47, 2.25), ("oak", .44, 2.25), ("springs", .43, 2.25), ("tower", .46, 2.25), ("ridge", .54, 1.5), ("mill", .46, 2.25), ("bog", .52, 2.25), ("nest", .46, 2.25)]
+KNOWN = [p[0] for p in PLACES] + ["father"]   # tutti i luoghi, nell'ordine di Landmark
 LAIR = (.60, 1.80)
 TALLER = 1.35                # le costruzioni sono anche un po' più alte del vero
 ROOM = 32.0                  # quanto attorno a un luogo è roba sua
@@ -66,15 +67,15 @@ class Sheet:
 
 
 # --- La brughiera ------------------------------------------------------------------------------
-def shapes(again):
+def shapes(again, raw=RAW, scene="moor_map_bake"):
     if not again:
-        os.makedirs(RAW, exist_ok=True)
+        os.makedirs(raw, exist_ok=True)
         run = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 640x360x24", os.path.join(HOME, "tools/godot.sh"), "--path", HOME, "--resolution", "640x360",
-                              "res://scenes/tests/moor_map_bake.tscn", "--", f"--to={RAW}", "--part=4"], capture_output=True, text=True)
+                              f"res://scenes/tests/{scene}.tscn", "--", f"--to={raw}", "--part=4"], capture_output=True, text=True)
         if "forme:" not in run.stdout or "SCRIPT ERROR" in run.stdout + run.stderr:
             sys.exit((run.stdout + run.stderr)[-3000:])
-    told = json.load(open(os.path.join(RAW, "shapes.json")))
-    points = np.fromfile(os.path.join(RAW, "shapes.bin"), np.float32).reshape(-1, 3).astype(float)
+    told = json.load(open(os.path.join(raw, "shapes.json")))
+    points = np.fromfile(os.path.join(raw, "shapes.bin"), np.float32).reshape(-1, 3).astype(float)
     parts, at = [], 0
     for kind, count, x, z in told["parts"]:
         parts.append((kind, points[at:at + count], x, z))
@@ -88,9 +89,21 @@ def hills():
 
 
 class Land:
-    """La terra sulla pagina: dove sta ogni punto, e quanto è alto."""
+    """La terra sulla pagina: dove sta ogni punto, e quanto è alto. Quella del Bosco è in book_wood.py."""
+    unit, mid = UNIT, (0.0, 0.0)       # quante unità della terra fanno una del libro, e quale punto sta in mezzo
+    cards, lair = PLACES, LAIR         # nell'ordine dei luoghi di ZonesConfig
+    grid = (60, 54)                    # le faccette della pagina
+    area = (-236.0, -236.0, 472.0, 472.0)   # dove può stare qualcosa (x, z, larga, alta)
+    out, data = "art/book", "data/zones_spike/map_book.tres"
+    sky = (-240.0, -240.0, 480.0, 480.0)    # fin dove può arrivare il temporale
+    off_road = 1.5                     # quanto pesa lasciare i sentieri, per chi cerca la strada
+    shape = ""                         # la MapShape che dice dove si può andare ("" = in tutto quel rettangolo)
+
     def __init__(self, told):
         self.hills = hills()
+        self.take(told)
+
+    def take(self, told):
         self.places = [(x, z) for x, z, _ in told["places"]]
         self.pools = [p for _, _, p in told["places"]]
         self.lairs = [tuple(v) for v in told["lairs"]]
@@ -113,6 +126,34 @@ class Land:
         inside = smooth(HALF, HALF - 25, np.maximum(abs(x), abs(z)))
         return leaf(X) + self.real(x, z) / UNIT * RELIEF * calm * inside
 
+    def page(self, x, z):
+        """Il posto sulla pagina di un punto della terra."""
+        return (np.asarray(x) - self.mid[0]) / self.unit, (np.asarray(z) - self.mid[1]) / self.unit
+
+    def road(self, k):
+        """Un sentiero, punto per punto, in unità della brughiera: ondeggia appena."""
+        a, b, c, e = self.paths[k]
+        u = np.linspace(0, 1, max(8, int(np.hypot(c - a, e - b) / 5)))
+        out = np.sin(u * np.pi) * np.sin(u * 9 + a) * 4
+        length = np.hypot(c - a, e - b)
+        return np.stack([a + (c - a) * u - (e - b) / length * out, b + (e - b) * u + (c - a) / length * out], 1)
+
+    def spur(self, k):
+        """La tana dove porta questo sentiero (-1 = nessuna)."""
+        for n, (x, z) in enumerate(self.lairs):
+            if min(np.hypot(self.paths[k][0] - x, self.paths[k][1] - z), np.hypot(self.paths[k][2] - x, self.paths[k][3] - z)) < 12:
+                return n
+        return -1
+
+    def painted(self):
+        return painted(self)
+
+    def scatter(self, book, parts):
+        scatter(self, book, parts)
+
+    def open_spots(self):
+        return open_spots(self)
+
     def one(self, X, Z):
         return float(self.height(np.array([X]), np.array([Z]))[0])
 
@@ -123,36 +164,25 @@ def leaf(X):
     return .20 * (1 - np.exp(-a / .10)) + .10 * np.exp(-((a - .55) / .55) ** 2) - .012 * a
 
 
-def road(land, k):
-    """Un sentiero, punto per punto, in unità della brughiera: ondeggia appena."""
-    a, b, c, e = land.paths[k]
-    u = np.linspace(0, 1, max(8, int(np.hypot(c - a, e - b) / 5)))
-    out = np.sin(u * np.pi) * np.sin(u * 9 + a) * 4
-    length = np.hypot(c - a, e - b)
-    return np.stack([a + (c - a) * u - (e - b) / length * out, b + (e - b) * u + (c - a) / length * out], 1)
-
-
-def spur(land, k):
-    """La tana dove porta questo sentiero (-1 = nessuna)."""
-    for n, (x, z) in enumerate(land.lairs):
-        if min(np.hypot(land.paths[k][0] - x, land.paths[k][1] - z), np.hypot(land.paths[k][2] - x, land.paths[k][3] - z)) < 12:
-            return n
-    return -1
-
-
 # --- La pagina dipinta ---------------------------------------------------------------------------
-def painted(land):
+def blank():
+    """La carta: grigia, consumata ai bordi, scura nella piega. Un punto ogni tre: colori, posti, rumore."""
     w, h, s = int(WIDE * PIXELS), int(DEEP * PIXELS), 3
     yy, xx = np.mgrid[0:h // s, 0:w // s]
     X, Z = xx * s / PIXELS - WIDE / 2, yy * s / PIXELS - DEEP / 2
     p = np.stack([X.ravel(), Z.ravel(), 0 * X.ravel()], 1)
     nz = lambda f, seed: noise(p * f + seed * 17.3, seed).reshape(X.shape)
-    # La carta: grigia, consumata ai bordi, scura nella piega.
     grain = nz(60, 1) * .5 + nz(150, 2) * .5
     img = np.array([140, 132, 118.]) * (1.06 - .22 * np.clip((nz(1.3, 3) * .6 + nz(3.7, 4) * .4) * .9 + .12 * (grain - .5), 0, 1)[..., None])
     worn = smooth(.42, 0, np.minimum(WIDE / 2 - abs(X), DEEP / 2 - abs(Z)) + .22 * (nz(6, 5) - .5))[..., None]
     img = img * (1 - .55 * worn) + np.array([78, 72, 64.]) * .6 * worn
     img *= 1 - .5 * np.exp(-(abs(X) / .12) ** 1.2)[..., None]
+    return img, X, Z, nz
+
+
+def painted(land):
+    w, h = int(WIDE * PIXELS), int(DEEP * PIXELS)
+    img, X, Z, nz = blank()
     # La terra: acquerello torbido, più chiaro sulle colline.
     x, z = X * UNIT, Z * UNIT
     out = np.maximum(abs(x), abs(z)) + 9 * (nz(5, 6) - .5)
@@ -171,14 +201,19 @@ def painted(land):
             turn, near = rng.uniform(-.5, 2.2), r * rng.uniform(.45, .95)
             pen.line([px(a + np.cos(turn) * near, b + np.sin(turn) * near), px(a + np.cos(turn) * (near + r * .22), b + np.sin(turn) * (near + r * .22))], fill=(24, 20, 18, 110), width=3)
     for k in range(len(land.paths)):
-        if spur(land, k) < 0:
-            line = [px(*q) for q in road(land, k)]
+        if land.spur(k) < 0:
+            line = [px(*q) for q in land.road(k)]
             pen.line(line, fill=(30, 25, 20, 150), width=26, joint="curve")
             pen.line(line, fill=(166, 158, 140, 240), width=18, joint="curve")
             for a, b in zip(line[:-1], line[1:]):
                 pen.line([a, (a[0] * .45 + b[0] * .55, a[1] * .45 + b[1] * .55)], fill=(98, 82, 62, 200), width=4)
-    # Ai margini: appunti (segni, non parole) e la rosa dei venti.
-    for side in (-1, 1):
+    margins(pen)
+    return page.filter(ImageFilter.GaussianBlur(.6))
+
+
+def margins(pen, sides=(-1, 1)):
+    """Ai margini: appunti (segni, non parole) e la rosa dei venti."""
+    for side in sides:
         for r in range(9):
             y, x0 = (-1.9 if side < 0 else 1.0) + r * .13, side * (WIDE / 2 - .23) - .16
             xs = np.linspace(x0, x0 + rng.uniform(.20, .32), 24)
@@ -190,7 +225,6 @@ def painted(land):
         tip = (cx + np.cos(a) * (98 if k % 2 == 0 else 54), cy + np.sin(a) * (98 if k % 2 == 0 else 54))
         for sign, color in ((1, (34, 27, 24, 230)), (-1, (120, 104, 82, 230))):
             pen.polygon([(cx, cy), (cx + np.cos(a + sign * .39) * 23, cy + np.sin(a + sign * .39) * 23), tip], fill=color, outline=(34, 27, 24, 230))
-    return page.filter(ImageFilter.GaussianBlur(.6))
 
 
 def oak():
@@ -262,11 +296,15 @@ def binding(side):
 
 def pages(land):
     """Le due pagine, piegate a faccette come carta."""
-    gx = np.unique(np.concatenate([np.linspace(-WIDE / 2, WIDE / 2, 60), [-.03, 0, .03, -.09, .09, -.18, .18]]))
-    gz = np.linspace(-DEEP / 2, DEEP / 2, 54)
+    gx = np.linspace(-WIDE / 2, WIDE / 2, land.grid[0])
+    if land.grid[0] > 60:  # con una griglia fitta le colonne finirebbero addosso a quelle della piega
+        gx = gx[abs(gx) > .2]
+    gx = np.unique(np.concatenate([gx, [-.03, 0, .03, -.09, .09, -.18, .18]]))
+    gz = np.linspace(-DEEP / 2, DEEP / 2, land.grid[1])
     A, B = np.meshgrid(gx, gz)
     free = (abs(A) > .2) & (abs(A) < WIDE / 2 - .01) & (abs(B) < DEEP / 2 - .01)
-    A, B = A + free * (rng.rand(*A.shape) - .5) * .06, B + free * (rng.rand(*A.shape) - .5) * .06
+    loose = .06 if land.grid[0] <= 60 else .026
+    A, B = A + free * (rng.rand(*A.shape) - .5) * loose, B + free * (rng.rand(*A.shape) - .5) * loose
     v = np.stack([A, land.height(A, B), B], -1)
     halves = {-1: [], 1: []}
     for i in range(len(gz) - 1):
@@ -393,7 +431,7 @@ def flag(book):
 def on_card(land, book, k, name, radius, size, parts):
     """La costruzione vera di un luogo, in piedi sul suo cartoncino; l'origine è il centro del cartoncino."""
     x, z = land.places[k]
-    s, scale = Sheet(), size / UNIT
+    s, scale = Sheet(), size / land.unit
     for kind, points, a, b in parts:
         if np.hypot(a - x, b - z) < ROOM + (12 if name == "ridge" else 0):
             low = land.real(np.array([a]), np.array([b]))[0]
@@ -416,27 +454,27 @@ def build(land, parts):
         book["cover_" + tail] = binding(side)
     for side, half in pages(land).items():
         book["land_" + ("l" if side < 0 else "r")] = half
-    for k, (name, radius, size) in enumerate(PLACES):
+    for k, (name, radius, size) in enumerate(land.cards):
         book["card_" + name] = card(radius, k)
         on_card(land, book, k, name, radius, size, parts)
     # La tana: una sola, che il gioco mette dov'è stata sorteggiata. Il ferro di cavallo si apre verso il centro della mappa.
     x, z = land.lairs[0]
-    s, scale = Sheet(), LAIR[1] / UNIT
+    s, scale = Sheet(), land.lair[1] / land.unit
     for kind, points, a, b in parts:
         if np.hypot(a - x, b - z) < 36:
             low = land.real(np.array([a]), np.array([b]))[0]
             s.add(np.stack([(points[:, 0] - x) * scale, (points[:, 1] - low) * scale * TALLER, (points[:, 2] - z) * scale], 1), PAINT[kind])
     book["place_lair"] = s
-    book["card_lair"] = card(LAIR[0], 9)
+    book["card_lair"] = card(land.lair[0], 9)
     s = Sheet()
     for radius, color, y, glow in ((.42, (46, 20, 36), .008, 0), (.31, (120, 30, 72), .014, .55), (.17, (232, 70, 140), .02, 1.0)):
         s.add(disc((0, 0, 0), radius, 20, y), color, glow=glow, keep=1)
     book["hole_lair"] = s
     # Il sentiero che porta a ogni tana: se ne vede uno solo.
     for k in range(len(land.paths)):
-        n = spur(land, k)
+        n = land.spur(k)
         if n >= 0:
-            line = road(land, k) / UNIT
+            line = np.stack(land.page(*land.road(k).T), 1)
             way = np.gradient(line, axis=0)
             aside = np.stack([-way[:, 1], way[:, 0]], 1) / np.linalg.norm(way, axis=1, keepdims=True)
             s = Sheet()
@@ -446,7 +484,7 @@ def build(land, parts):
             t = s.tris
             s.tris = [np.where((np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 1] < 0)[:, None, None], q[:, ::-1], q) for q in t]
             book["spur_%d" % n] = s
-    scatter(land, book, parts)
+    land.scatter(book, parts)
     props(book)
     # Il dorso, largo 1: il gioco lo stira fra le due copertine mentre il libro si apre.
     book["spine"] = Sheet().add(box((-.5, -.045, -DEEP / 2 - .12), (.5, .045, DEEP / 2 + .12)), LEATHER)
@@ -469,7 +507,7 @@ def clear(land, x, z, room=6.0):
 def open_spots(land, count=2600):
     """Dove il gioco può spargere cose sulla pagina (il quarto che cambia): fuori da luoghi e sentieri, non troppo vicini fra loro."""
     q, out = np.random.RandomState(12), []
-    lines = np.concatenate([road(land, k) for k in range(len(land.paths)) if spur(land, k) < 0])
+    lines = np.concatenate([land.road(k) for k in range(len(land.paths)) if land.spur(k) < 0])
     middles, rooms = np.array(land.places), np.array([p[1] * UNIT + 5 for p in PLACES])
     for x, z in q.uniform(-234, 234, (count * 8, 2)):
         if len(out) == count:
@@ -527,30 +565,35 @@ def write_glb(path, book):
 def tops(land):
     """A che quota sta il cartoncino di ogni luogo e di ogni tana: sopra la terra che ha sotto."""
     out = []
-    for (x, z), radius in [(p, PLACES[k][1]) for k, p in enumerate(land.places)] + [(p, LAIR[0]) for p in land.lairs]:
+    for (x, z), radius in [(p, land.cards[k][1]) for k, p in enumerate(land.places)] + [(p, land.lair[0]) for p in land.lairs]:
         a, r = np.meshgrid(np.linspace(0, 6.28, 24), (0, radius * .5, radius))
-        out.append(float(land.height(x / UNIT + np.cos(a) * r, z / UNIT + np.sin(a) * r).max()) + .022)
+        x, z = land.page(x, z)
+        out.append(float(land.height(x + np.cos(a) * r, z + np.sin(a) * r).max()) + .022)
     return out
 
 
 def write_data(land, book):
     cols, rows = int(round(WIDE / STEP)) + 1, int(round(DEEP / STEP)) + 1
     A, B = np.meshgrid(np.linspace(-WIDE / 2, WIDE / 2, cols), np.linspace(-DEEP / 2, DEEP / 2, rows))
-    tall = [max(float(np.concatenate(book["place_" + n].tris)[..., 1].max()) if "place_" + n in book else 0, .60 if n == "oak" else 0) for n in [p[0] for p in PLACES] + ["lair"]]
     row = lambda values, digits=3: ", ".join(f"{v:.{digits}f}".rstrip("0").rstrip(".") for v in values)
+    # I luoghi nell'ordine di Landmark, e la tana in fondo; chi in questa terra non c'è resta a zero.
+    at = {p[0]: k for k, p in enumerate(land.cards)}
+    names = KNOWN[:max(KNOWN.index(n) for n in at) + 1]
+    tall = [max(float(np.concatenate(book["place_" + n].tris)[..., 1].max()) if "place_" + n in book else 0, .60 if n == "oak" else 0) for n in names + ["lair"]]
     high = tops(land)
+    radii, high_of = [land.cards[at[n]][1] if n in at else 0 for n in names], [high[at[n]] if n in at else 0 for n in names]
     lines = ['[gd_resource type="Resource" script_class="ZonesMapBookData" format=3]\n',
-             '[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_book_data.gd" id="1"]', '[ext_resource type="PackedScene" path="res://art/book/book.glb" id="2"]',
-             '[ext_resource type="Texture2D" path="res://art/book/page.png" id="3"]', '[ext_resource type="Texture2D" path="res://art/book/oak.png" id="4"]',
-             '\n[resource]', 'script = ExtResource("1")', 'model = ExtResource("2")', 'page = ExtResource("3")', 'oak = ExtResource("4")', f"unit = {UNIT}", f"size = Vector2({WIDE}, {DEEP})", f"fold = {FOLD}",
-             "names = PackedStringArray(" + ", ".join(f'"{n}"' for n in [p[0] for p in PLACES] + ["lair"]) + ")",
-             f"radii = PackedFloat32Array({row([p[1] for p in PLACES] + [LAIR[0]])})", f"talls = PackedFloat32Array({row(tall)})",
-             f"tops = PackedFloat32Array({row(high[:len(PLACES)])})", f"lair_tops = PackedFloat32Array({row(high[len(PLACES):])})",
-             "spurs = PackedInt32Array(" + ", ".join(str(spur(land, k)) for k in range(len(land.paths))) + ")",
-             "roads = Array[PackedVector2Array]([" + ", ".join("PackedVector2Array(" + row(road(land, k).reshape(-1), 1) + ")" for k in range(len(land.paths))) + "])",
-             f"spots = PackedVector2Array({row(open_spots(land).reshape(-1), 1)})",
+             '[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_book_data.gd" id="1"]', f'[ext_resource type="PackedScene" path="res://{land.out}/book.glb" id="2"]',
+             f'[ext_resource type="Texture2D" path="res://{land.out}/page.png" id="3"]', '[ext_resource type="Texture2D" path="res://art/book/oak.png" id="4"]', *([f'[ext_resource type="Resource" path="res://{land.shape}" id="5"]'] if land.shape else []),
+             '\n[resource]', 'script = ExtResource("1")', 'model = ExtResource("2")', 'page = ExtResource("3")', 'oak = ExtResource("4")', f"unit = {land.unit}", f"off_road = {land.off_road}", f"origin = Vector2({land.mid[0]}, {land.mid[1]})", "area = Rect2(%s, %s, %s, %s)" % land.area, "sky = Rect2(%s, %s, %s, %s)" % land.sky, *(['shape = ExtResource("5")'] if land.shape else []), f"size = Vector2({WIDE}, {DEEP})", f"fold = {FOLD}",
+             "names = PackedStringArray(" + ", ".join(f'"{n}"' for n in names + ["lair"]) + ")",
+             f"radii = PackedFloat32Array({row(radii + [land.lair[0]])})", f"talls = PackedFloat32Array({row(tall)})",
+             f"tops = PackedFloat32Array({row(high_of)})", f"lair_tops = PackedFloat32Array({row(high[len(land.cards):])})",
+             "spurs = PackedInt32Array(" + ", ".join(str(land.spur(k)) for k in range(len(land.paths))) + ")",
+             "roads = Array[PackedVector2Array]([" + ", ".join("PackedVector2Array(" + row(land.road(k).reshape(-1), 1) + ")" for k in range(len(land.paths))) + "])",
+             f"spots = PackedVector2Array({row(land.open_spots().reshape(-1), 1)})",
              f"columns = {cols}", f"heights = PackedFloat32Array({row(land.height(A, B).reshape(-1))})"]
-    open(DATA, "w").write("\n".join(lines) + "\n")
+    open(os.path.join(HOME, land.data), "w").write("\n".join(lines) + "\n")
 
 
 def checks(land, book):
@@ -559,9 +602,10 @@ def checks(land, book):
     count = sum(len(np.concatenate(s.tris)) for s in book.values())
     say(count <= MAX_TRIANGLES, f"triangoli: {count} su {MAX_TRIANGLES}")
     say(all(np.isfinite(np.concatenate(s.tris)).all() for s in book.values()), "nessun punto perso")
-    say({"place_" + n for n, _, _ in PLACES if n != "oak"} | {"place_lair", "spur_0", "spur_1", "spur_2", "flag"} <= set(book), "ogni luogo ha la sua costruzione, ogni tana il suo sentiero, il segno la sua bandierina")
-    say(all(abs(x) / UNIT + PLACES[k][1] < WIDE / 2 and abs(z) / UNIT + PLACES[k][1] < DEEP / 2 for k, (x, z) in enumerate(land.places)), "nessun cartoncino esce dalla pagina")
-    close = [(PLACES[a][0], PLACES[b][0]) for a in range(8) for b in range(a) if np.hypot(*(np.array(land.places[a]) - land.places[b])) / UNIT < PLACES[a][1] + PLACES[b][1]]
+    say({"place_" + n for n, _, _ in land.cards if n != "oak"} | {"spur_%d" % n for n in {land.spur(k) for k in range(len(land.paths))} - {-1}} | {"place_lair", "flag"} <= set(book), "ogni luogo ha la sua costruzione, ogni tana il suo sentiero, il segno la sua bandierina")
+    cards = [(n, r, *land.page(*p)) for (n, r, _), p in zip(land.cards, land.places)] + [("tana", land.lair[0], *land.page(*p)) for p in land.lairs]
+    say(all(abs(x) + r < WIDE / 2 and abs(z) + r < DEEP / 2 for _, r, x, z in cards), "nessun cartoncino esce dalla pagina")
+    close = [(a[0], b[0]) for k, a in enumerate(cards) for b in cards[:k] if np.hypot(a[2] - b[2], a[3] - b[3]) < a[1] + b[1]]
     say(not close, f"i cartoncini non si toccano {close}")
     up = [np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 1].min() for t in (np.concatenate(book[n].tris) for n in ("land_l", "land_r"))]
     say(min(up) > 0, "le pagine guardano in su")
@@ -573,21 +617,30 @@ def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("--again", action="store_true")
     ask.add_argument("--check", action="store_true")
+    ask.add_argument("--wood", action="store_true")
     args = ask.parse_args()
-    told, parts = shapes(args.again or args.check)
-    land = Land(told)
-    page = None if args.check else painted(land)
+    old = args.again or args.check
+    if args.wood:
+        from book_wood import WoodLand
+        told, parts = shapes(old, os.path.join(HOME, ".godot/wood_map"), "wood_map_bake")
+        land = WoodLand(told)
+    else:
+        told, parts = shapes(old)
+        land = Land(told)
+    page = None if args.check else land.painted()
     book = build(land, parts)
     if checks(land, book):
         sys.exit("Qualcosa non va: non scrivo niente.")
     if args.check:
         return
-    os.makedirs(OUT, exist_ok=True)
-    page.save(os.path.join(OUT, "page.png"), optimize=True)
-    oak().save(os.path.join(OUT, "oak.png"), optimize=True)
-    write_glb(os.path.join(OUT, "book.glb"), book)
+    out = os.path.join(HOME, land.out)
+    os.makedirs(out, exist_ok=True)
+    page.save(os.path.join(out, "page.png"), optimize=True)
+    if not args.wood:  # la Quercia è la stessa in tutti e due
+        oak().save(os.path.join(out, "oak.png"), optimize=True)
+    write_glb(os.path.join(out, "book.glb"), book)
     write_data(land, book)
-    print("scritti", ", ".join(f"{n} {os.path.getsize(os.path.join(OUT, n)) // 1024} KB" for n in sorted(os.listdir(OUT)) if not n.endswith(".import")))
+    print("scritti", ", ".join(f"{n} {os.path.getsize(os.path.join(out, n)) // 1024} KB" for n in sorted(os.listdir(out)) if not n.endswith(".import")))
 
 
 if __name__ == "__main__":

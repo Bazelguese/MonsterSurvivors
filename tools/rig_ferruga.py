@@ -52,6 +52,8 @@ MOUTH = [(9, 139), (20, 139), (42, 141), (64, 149), (66, 153), (60, 158.5), (45,
 SHELL = [(104, 124), (106, 104), (110, 94), (118, 83), (136, 83), (136, 92), (150, 83), (162, 85), (162, 98), (178, 96), (190, 98), (189, 114), (208, 115), (209, 135), (217, 140), (217, 150), (212, 156), (217, 162), (215, 172), (207, 182), (197, 189), (172, 194.5), (150, 192.5), (130, 185), (118, 175), (108, 165), (106, 150)]
 TAIL = [(211, 158), (220, 154), (256, 154), (256, 200), (234, 215), (218, 215), (217, 204), (214, 191), (204, 184), (214, 172)]
 HIND = [(154, 250), (154, 222), (170, 212), (172, 200), (176, 193), (196, 188), (207, 186), (214, 192), (219, 204), (221, 214), (221, 250)]
+# La quarta zampa e' una copia di questa: solo la zampa, senza il lembo di pancia che le sta davanti.
+HIND_ALONE = [(157, 246), (155, 230), (160, 221), (164, 212), (169, 206), (171, 199), (178, 192), (190, 189), (203, 190), (212, 198), (217, 208), (219, 222), (217, 236), (206, 246)]
 FRONT = [(78, 256), (78, 232), (94, 220), (100, 212), (99, 200), (104, 186), (116, 178), (128, 180), (141, 188), (147, 196), (148, 224), (147, 242), (128, 254)]
 FRONT_FAR = [(12, 242), (12, 220), (28, 210), (31, 190), (38, 182), (48, 184), (60, 196), (72, 211), (76, 220), (70, 242)]
 
@@ -59,37 +61,41 @@ FRONT_FAR = [(12, 242), (12, 220), (28, 210), (31, 190), (38, 182), (48, 184), (
 def build_parts(src):
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     parts = []
-    tail = new("tail", ["tail1", "tail2"]).reach(smooth_shape([(196, 176), (212, 168), (222, 180), (218, 206), (200, 200)]))
+    tail = new("tail", ["tail1", "tail2"]).reach(smooth_shape([(197, 178), (204, 164), (217, 156), (228, 168), (228, 208), (218, 214), (204, 206)]))
+    tail.like = lambda rgb: rgb.max(-1) < 0.27
     tail.take(src, TAIL)
     parts.append(tail)
 
     hf = new("hind_far", ["hf1", "hf2", "hf3"])
-    hf.under = moved(cut(src, HIND), -4, -10, (0.62, 0.62, 0.66))
+    hf.under = moved(cut(src, HIND_ALONE), -4, -10, (0.62, 0.62, 0.66))
     parts.append(hf)
 
-    ff = new("front_far", ["ff1", "ff2", "ff3"]).reach(smooth_shape([(36, 196), (40, 178), (54, 170), (70, 176), (76, 200), (66, 214)]))
+    ff = new("front_far", ["chest", "ff1", "ff2", "ff3"]).reach(smooth_shape([(35, 200), (43, 184), (55, 174), (70, 180), (76, 200), (66, 214)]))
     ff.grow = 1.5      # niente tallone nascosto: da piegata spunterebbe sotto la pancia
     ff.take(src, FRONT_FAR)
     parts.append(ff)
 
     # Collo, petto e pancia: continuano sotto la testa e sotto il guscio.
     belly = new("belly", ["chest", "body", "hips", "head"])
-    belly.reach(smooth_shape([(46, 184), (54, 160), (70, 136), (90, 112), (108, 100), (126, 112), (132, 150), (170, 170), (206, 170), (212, 190), (196, 210), (150, 214), (90, 208)]))
+    belly.reach(smooth_shape([(46, 184), (54, 160), (70, 136), (90, 112), (108, 100), (126, 112), (132, 150), (170, 170), (206, 170), (213, 192), (200, 209), (176, 221), (150, 226), (122, 225), (100, 221), (78, 212)]))
+    belly.like = lambda rgb: rgb.max(-1) < 0.27      # niente riflessi delle unghie
+    belly.grow = 1.5      # di piu', davanti alla zampa ne spunterebbe un pezzetto
     belly.take_rest(src, [(36, 172), (214, 172), (214, 226), (74, 226), (60, 206)], [tail, ff])
     parts.append(belly)
 
-    hn = new("hind_near", ["hn1", "hn2", "hn3"]).reach(smooth_shape([(178, 200), (180, 184), (194, 174), (208, 180), (214, 198), (198, 210)]))
+    hn = new("hind_near", ["hn1", "hn2", "hn3"]).reach(smooth_shape([(178, 200), (180, 184), (194, 174), (208, 180), (214, 198), (198, 210)]), outlined=False)
     hn.take(src, HIND)
     parts.append(hn)
-    fn = new("front_near", ["fn1", "fn2", "fn3"]).reach(smooth_shape([(102, 194), (106, 176), (120, 166), (136, 174), (144, 194), (124, 206)]))
+    fn = new("front_near", ["fn1", "fn2", "fn3"]).reach(smooth_shape([(102, 194), (106, 176), (120, 166), (136, 174), (144, 194), (124, 206)]), outlined=False)      # niente riga nascosta: sulla pancia sembrerebbe un gancio
     fn.take(src, FRONT)
     parts.append(fn)
 
-    shell = new("shell", ["body"])
+    shell = new("shell", ["body"]).reach(smooth_shape([(103, 130), (105, 118), (111, 111), (124, 106), (134, 130), (132, 178), (120, 178), (108, 168), (103, 150)]), grow=4.0)
     shell.take(src, SHELL)
     parts.append(shell)
 
-    mouth = new("mouth", ["head"]).reach(keeps=True)
+    # Il fondo rosso segue la mascella, se no chiudendosi spunterebbe di sotto.
+    mouth = new("mouth", ["head", "jaw"]).reach(keeps=True)
     mouth.fill([(12, 143), (40, 142), (66, 149), (76, 158), (66, 171), (26, 172), (15, 162)], RED, 2.0)
     mouth.take(src, MOUTH)
     parts.append(mouth)
@@ -97,7 +103,7 @@ def build_parts(src):
     jaw.reach(smooth_shape([(66, 156), (76, 150), (88, 156), (90, 168), (76, 174)]))
     jaw.take(src, JAW)
     parts.append(jaw)
-    head = new("head", ["head", "crest"])
+    head = new("head", ["head", "crest", "jaw"])
     head.take(src, HEAD, [JAW, MOUTH])
     parts.append(head)
 
@@ -119,10 +125,20 @@ def weigh(part, w):
         w.chain(part.bones, 3.0)
     elif part.name == "head":
         back = step(94, 112, w.x) * step(128, 112, w.y) * 0.7
-        w.put("crest", back).put("head", 1 - back)
+        # La pelle sotto il mento va dietro alla mascella.
+        chin = step(170, 180, w.y) * step(84, 58, w.x)
+        w.put("crest", back).put("jaw", chin).put("head", 1 - back - chin)
+    elif part.name == "mouth":
+        low = step(151, 160, w.y) * step(74, 62, w.x)
+        w.put("jaw", low).put("head", 1 - low)
     else:
-        w.leg(part.bones, -5.0, 1.0)
+        rig_turtle.pillar(w, part.bones[-3:])
+        if part.name == "front_far":
+            # La spalla resta attaccata al petto: girando con la gamba spunterebbe davanti, sotto il mento.
+            held = step(210, 190, w.y) * 0.9
+            w.w *= (1 - held)[:, None]
+            w.add("chest", held)
 
 
 def clips():
-    return rig_turtle_cub.clips(rig_turtle.Shell(BONES, bite=13.0, wide=0.9, down=16.0, splay=(18.0, 12.0, -8.0, -6.0), whip=(0.5, 0.5)))
+    return rig_turtle_cub.clips(rig_turtle.Shell(BONES, bite=22.0, gape=12.0, wide=1.4, down=16.0, splay=(30.0, 24.0, -24.0, -20.0), whip=(0.5, 0.5)))

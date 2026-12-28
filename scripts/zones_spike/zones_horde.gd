@@ -569,6 +569,13 @@ func _random_spawn_offset() -> Vector2:
 	return spot - _tamer_pos
 
 
+# Chi arriva coi posti già scelti va lì, o nel punto libero più vicino: un tiro solo, se no se ne perderebbero.
+func _birth_point(radius: float, floats: bool) -> Vector2:
+	if map_shape == null or _spots.is_empty():
+		return super(radius, floats)
+	return map_shape.nearest_free(_tamer_pos + _random_spawn_offset(), floats)
+
+
 func _m34_spawn(i: int) -> void:
 	super(i)
 	_band[i] = _spawning
@@ -950,7 +957,7 @@ func on_hushed(center: Vector2, hole: float, way: Vector2, lane: float, stares: 
 			var side: float = at.dot(way.orthogonal())
 			if lane > 0.0 and at.dot(way) > 0.0 and absf(side) < lane:
 				at += way.orthogonal() * (signf(side) if side != 0.0 else 1.0) * lane * 1.6
-			_pos[i] = _kept_inside(center + at, _radius[i])
+			_pos[i] = _kept_free(center + at, _radius[i], _floats(i))
 			_post[i] = _pos[i] - _centers[ZonesGiant.BAND]
 			_lift_left[i] = 0.0
 

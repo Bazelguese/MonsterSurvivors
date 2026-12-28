@@ -95,7 +95,7 @@ func _hit(fighter: int, damage: int) -> void:
 func _on_duel_ended(won: bool) -> void:
 	_story.won = won
 	_story.duel_rounds = _round
-	var lair: ZonesMapArt = ZonesStory.ART
+	var lair: ZonesMapArt = _story.art
 	var step: RunStory.Step = RunStory.Step.of(RunStory.Genre.BOSS, _story.seconds, "%s %s" % [_story.boss_name, "cade" if won else "ti ferma"], lair.lair)
 	step.is_place = true
 	step.foot = Vector2(lair.lair_middle.x, lair.lair_middle.y) / lair.lair.get_size()

@@ -372,7 +372,7 @@ func _storm(drawn: ZonesConfig) -> Vector4:
 	var most: float = -1.0
 	for n: int in STORM_TRIES:
 		var way: Vector2 = Vector2.from_angle(rng.randf() * TAU)
-		var middle: Vector2 = way.orthogonal() * rng.randf_range(-config.storm_aside, config.storm_aside)
+		var middle: Vector2 = config.middle + way.orthogonal() * rng.randf_range(-config.storm_aside, config.storm_aside)
 		var a: Vector2 = middle - way * config.storm_ends
 		var b: Vector2 = middle + way * config.storm_ends
 		var path: Vector4 = Vector4(a.x, a.y, b.x, b.y)

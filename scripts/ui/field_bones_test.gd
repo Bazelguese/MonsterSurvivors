@@ -332,7 +332,7 @@ func _life_checks() -> void:
 	_squad.on_monster_revived(WHO, false)
 	await _frames(2)
 	_check("rialzato, si tira su", bones.body.clip == bones._clip("rise") and (bones._skin.get_shader_parameter(&"tint") as Color).r > 0.95, bones.body.clip)
-	await _frames(90)
+	await _frames(maxi(90, ceili((bones.body.clip_seconds(bones._clip("rise")) + 0.15) / STEP)))
 	_check("e riprende", not bones.is_down() and not bones._acting, "%s %.2f" % [bones.body.clip, bones.body.clip_time])
 
 

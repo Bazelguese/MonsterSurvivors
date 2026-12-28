@@ -1,6 +1,8 @@
 """Ricetta di Algiardino (cavalluccio, stadio 3): il giardino d'alghe in fiore a forma di cavalluccio. Ogni fronda e' un pezzo,
 e il ricciolo in mezzo gira. Si sforna con python3 tools/rig_bake.py algiardino."""
 
+import numpy as np
+
 import rig_moves
 import rig_seahorse_garden
 from rig_core import Part, dust, ellipse, smooth_shape, step
@@ -81,6 +83,9 @@ def build_parts(src):
     frond("b4", B4, [(134, 212), (134, 196), (150, 190), (162, 198), (158, 214), (144, 218)])
     frond("b2", B2, [(94, 200), (94, 180), (106, 172), (116, 182), (116, 202), (104, 208)])
     frond("arm", ARM, [(146, 176), (148, 158), (164, 152), (178, 162), (172, 182), (156, 186)])
+    for part in parts:
+        # Dove si toccano di striscio non continuano di nascosto: ne uscivano uncini neri staccati dalle foglie.
+        part.grow = 0.0 if part.name in ("arm", "r1") else part.grow
     near = new("crest_near", ["crest_near"]).reach(smooth_shape([(82, 44), (84, 28), (96, 24), (102, 34), (94, 46)]), like=leaf)
     near.take(src, CREST_NEAR)
     parts.append(near)
@@ -91,7 +96,7 @@ def build_parts(src):
     shell = new("shell", ["shell"])
     shell.take(src, ellipse(128, 159.5, 16.5, 15.5))
     shell.exact = True
-    body = new("body", ["trunk", "ring", "body"]).reach(smooth_shape([(80, 96), (78, 78), (90, 66), (102, 74), (102, 92), (92, 102)]), like=leaf, shade=0.9)
+    body = new("body", ["trunk", "ring", "body"]).reach(smooth_shape([(80, 96), (78, 78), (90, 66), (102, 74), (102, 92), (92, 102)]), like=leaf, shade=0.9, grow=3.0)
     body.fill(ellipse(128, 159.5, 18, 17), SHADE)
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], parts + [head, crest, shell])
     lid = new("lid", ["lid"])
@@ -105,7 +110,8 @@ def weigh(part, w):
     x, y = w.x, w.y
     if part.name == "body":
         # A sinistra la pancia e il collo, a destra il ricciolo; in basso sta piantato.
-        coil = step(100, 128, x) * step(122, 154, y - 0.35 * (x - 128))
+        # La punta del gambo, tutta a destra, e' del ricciolo anche in alto: se no col collo giu' si stirava come una lama.
+        coil = step(100, 128, x) * np.maximum(step(122, 154, y - 0.35 * (x - 128)), step(148, 164, x))
         low = step(168, 206, y)
         w.put("ring", coil * (1 - 0.5 * low))
         w.put("body", (1 - coil) * low + 0.5 * coil * low)
@@ -116,4 +122,4 @@ def weigh(part, w):
 
 def clips():
     made = rig_seahorse_garden.clips(Float(BONES, hip=(118, 226), shoulder=(118, 226), middle=(118, 150)))
-    return off_ground(made, BONES, PICTURE, room=-2.0, extra=[((178, 246), "b3"), ((196, 238), "b4"), ((56, 238), "b1"), ((90, 230), "b2"), ((22, 182), "f3"), ((48, 213), "f4"), ((56, 95), "head"), ((222, 136), "r1")])
+    return off_ground(made, BONES, PICTURE, room=-2.0, extra=[((178, 246), "b3"), ((196, 238), "b4"), ((56, 238), "b1"), ((90, 230), "b2"), ((22, 182), "f3"), ((48, 213), "f4"), ((56, 95), "head"), ((222, 136), "r1"), ((200, 76), "r1")])

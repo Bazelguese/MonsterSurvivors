@@ -229,7 +229,7 @@ func _check_down() -> void:
 		_check("%s: riaccese le ossa è ancora a terra" % _name(fighter), figure.body.clip == figure.move_name("fall") and figure.body.clip_time > 0.9)
 		figure.rise()
 		_check("%s: si rialza" % _name(fighter), figure.body.clip == figure.move_name("rise"))
-		await _pause(1.5)
+		await _pause(maxf(1.5, figure.body.clip_seconds(figure.body.clip) + 0.15))  # chi è maestoso ci mette di più
 		_check("%s: e torna fermo" % _name(fighter), figure.body.clip == figure.move_name("stand"))
 		var shade: ShaderMaterial = figure.get("_shade")
 		_check("%s: e l'ombra torna quella di prima, sotto di lui" % _name(fighter), (_footing(figure) == Footing.none()) == _monster.stages[fighter].floats
