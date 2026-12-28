@@ -97,6 +97,8 @@ var _errors: ScriptErrors = ScriptErrors.new()
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	# La scena dell'evoluzione ha la sua prova (test_evolution_scene.tscn).
+	($Main/EvolutionScene as EvolutionScene).plays = false
 	# E nella tana c'è sempre Rampasso, o quello di --boss= (lo legge ZonesDraw).
 	($Main/ZonesDraw as ZonesDraw).only_boss = preload("res://data/bosses/rampasso.tres")
 
@@ -145,6 +147,8 @@ func _run() -> void:
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
 	_entrance.plays = _only in ["entrance", "entrance_skip", "fall", "fall_skip", "rise", "film"]
+	# La scena di luce dell'evoluzione la guarda test_evolution_scene.
+	($Main/EvolutionScene as EvolutionScene).plays = false
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
 	if _only == "shots" and (_part >= 61 or (_part >= 24 and _part <= 30)):
 		RenderingServer.render_loop_enabled = false
@@ -670,10 +674,10 @@ func _prize_checks() -> void:
 	# Evoluzione.
 	await _light_up(1)
 	await _key(KEY_E)
-	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.ribbons().size() == count)
+	_check("la scelta ferma il gioco", _screen.page() == ZonesPrizeScreen.Page.WHO and _time.sim_speed == 0.0 and _screen.choice_count() == count)
 	await _frames(25)
 	await _key(KEY_4)
-	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.ribbons()[3].facts.tag == "In riserva", _screen.ribbons()[3].facts.tag)
+	_check("chi è in riserva non si può scegliere", _screen.page() == ZonesPrizeScreen.Page.WHO and _screen.facts()[3].tag == "In riserva", _screen.facts()[3].tag)
 	await _key(KEY_ESCAPE)
 	await _frames(3)
 	_check("Esc: il premio resta e il gioco riparte", _screen.page() == ZonesPrizeScreen.Page.CLOSED and _prizes.state_of(1) == ZonesPrizes.State.LIT and _time.sim_speed == 1.0)
@@ -2687,7 +2691,7 @@ func _relic_choice_checks() -> void:
 	_relics.on_choosing_changed(false)
 	_guard.guardian_settled.emit(0)
 	await _use_altar(0)
-	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.ribbons().size() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	_check("poi si apre la scelta e il gioco è fermo", _relic_screen.is_open() and _relic_screen.choice_count() == 3 and _time.sim_speed == 0.0, "%d" % _relic_screen.choice_count())
 	var facts: Array = _relic_screen.facts()
 	_check("ogni fascia dice cosa fa nella partita e nel duello", facts.all(func(one: ChoiceFacts) -> bool: return not one.sentence.is_empty() and one.duel.begins_with("Nel duello: ")), "")
 	var wanted: RelicData = _relics.offers()[1]
@@ -2935,7 +2939,7 @@ func _event_shots() -> void:
 		await _shot("eventi_2_raduno")
 		await _put(at + Vector2(0.0, 7.0))
 		_lay_down(20)
-		await _frames(12)
+		await _until(func() -> bool: return not _pact._bodies.is_empty())
 		await _put(_pact._bodies.get(_captive(), at) + Vector2(0.0, 1.0))
 		await _frames(30)
 		await _shot("eventi_3_patto")
@@ -3033,7 +3037,7 @@ func _relic_mark_checks() -> void:
 	_lair_screen.on_confirm_offered(1.0, 1.0, 0, 0, 0)
 	_lair_screen._open_seconds = 1.0
 	_lair_screen._pick(0)
-	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen._ribbons.size() == elements.size() and entered.is_empty(), "%d" % _lair_screen._ribbons.size())
+	_check("Seme: prima di scendere si sceglie il segno", _lair_screen.is_marking() and _lair_screen.choice_count() == elements.size() and entered.is_empty(), "%d" % _lair_screen.choice_count())
 	await _key(KEY_ESCAPE)
 	_check("Esc torna alla conferma", _lair_screen.is_open() and not _lair_screen.is_marking(), "")
 	_lair_screen._open_seconds = 1.0
@@ -3174,6 +3178,7 @@ func _rally_checks(told: PackedStringArray) -> void:
 			lying = i
 	_check("uno resta a terra, allo stadio 2", lying >= 0 and _horde._elite_id[lying] == _captive() and _horde.enemy_types[_horde._type[lying]].stage == 2 and _horde.enemy_types[_horde._type[lying]].monster == line.monster and _horde._defeat_left[lying] > 10.0, "")
 	_check("gli altri scappano", _war._host == null, "")
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.get(_captive(), Vector2.ZERO) + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	_check("il patto si può fare", _pact._prompt_id == _captive() and _captive() >= 0, "%s, %s, %s, %.1f, %s" % [_pact._prompt_id, _captive(), _pact._bodies, _pact._sim_speed, _pact._kinds.keys()])
@@ -3641,7 +3646,7 @@ func _events_trader_checks() -> void:
 	_check("da vicino si può parlargli", _events._prompt and _event_hud.lines()[0] == "Premi E per parlargli", "")
 	await _key(KEY_E)
 	await _frames(40)
-	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.ribbons().size() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.ribbons().size())
+	_check("si sceglie quale dare, a gioco fermo", _relic_screen.is_giving() and _relic_screen.choice_count() == 2 and _time.sim_speed == 0.0, "%d" % _relic_screen.choice_count())
 	await _key(KEY_ESCAPE)
 	await _frames(6)
 	_check("Esc: ci si ripensa, e lui resta lì", not _relic_screen.is_open() and _relics.owned.size() == 2 and _events.phase() != ZonesEvents.Phase.IDLE and _time.sim_speed > 0.0, "")
@@ -4143,7 +4148,7 @@ func _events_fog_checks() -> void:
 	await _end_calling()
 	await _frames(30)
 	_check("quando scende chi attaccava ti perde", _war._attacks[0] == 0 and _awake(0) < before / 3, "%d svegli, erano %d" % [_awake(0), before])
-	_check("il radar è cieco", radar.count_text() == "NEBBIA" and not radar._dots.visible, radar.count_text())
+	_check("il radar è cieco", radar.count_text() == "nebbia" and not radar._dots.visible, radar.count_text())
 	_check("sul radar restano tana e roccaforti", radar._landmarks.size() == 1 + _config.strongholds.size(), str(radar._landmarks.size()))
 	# Uno lontano, colpito, viene a cercarti; gli altri no.
 	var far: int = -1
@@ -4297,13 +4302,14 @@ func _events_rare_checks() -> void:
 	_wound(5000.0)
 	await _frames(5)
 	_check("messa a terra è presa", ended == [false, true] and _heard.has("%s è a terra!" % line.name_at(0)) and _events.phase() == ZonesEvents.Phase.IDLE, str(ended))
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	await _key(KEY_E)
 	await _frames(25)
 	_pact_screen._pick(0)
 	await _frames(3)
-	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.shown_ribbons().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.poster().shown_detail().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.slabs().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.board().shown_info().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
 	await _key(KEY_ESCAPE)
 	var back: bool = _pact_screen.shown_page() == "offerte"
 	_pact_screen._pick(0)
@@ -4849,6 +4855,7 @@ func _events_colossus_checks() -> void:
 	await _frames(20)
 	_check("battuto, è di nuovo libera e il premio resta preso", _war.is_free(target) and _gate._freed == freed + 1 and _lair._freed == 2, "")
 	# Il patto: direttamente allo stadio 3.
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	await _key(KEY_E)
@@ -5003,6 +5010,7 @@ func _colossus_shots() -> void:
 	else:
 		_wound(50000.0)
 		await _frames(20)
+		await _until(func() -> bool: return not _pact._bodies.is_empty())
 		await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 		await _until(func() -> bool: return _pact._prompt_id >= 0)
 		await _still("colosso_7_a_terra")
@@ -5043,6 +5051,7 @@ func _rare_shots() -> void:
 		return
 	_wound(5000.0)
 	await _frames(20)
+	await _until(func() -> bool: return not _pact._bodies.is_empty())
 	await _put(_pact._bodies.values()[0] + Vector2(1.0, 0.0))
 	await _until(func() -> bool: return _pact._prompt_id >= 0)
 	await _key(KEY_E)

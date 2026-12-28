@@ -97,6 +97,7 @@ func _show_letters_and_figures(camera: Camera3D) -> void:
 	for on_top: bool in [false, true]:
 		var letter: Label3D = Label3D.new()
 		letter.text = "1"
+		letter.font = Enamel.CONFIG.font
 		letter.no_depth_test = on_top
 		_place(letter, camera)
 	for cut: SpriteBase3D.AlphaCutMode in [SpriteBase3D.ALPHA_CUT_DISABLED, SpriteBase3D.ALPHA_CUT_DISCARD]:

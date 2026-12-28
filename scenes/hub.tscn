@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hub_visit.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/hub.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="3"]
+[ext_resource type="Resource" path="res://data/config/hub_hd2d.tres" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/fps_label.gd" id="6"]
+
+[node name="Hub" type="Node3D"]
+script = ExtResource("1")
+config = ExtResource("2")
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("3")]
+config = ExtResource("4")
+
+[node name="Sounds" parent="." instance=ExtResource("5")]
+music_on_start = false
+
+[node name="Ui" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Paper" type="Control" parent="Ui"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Black" type="ColorRect" parent="Ui"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Fps" type="Label" parent="Ui"]
+offset_left = 24.0
+offset_top = 16.0
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+script = ExtResource("6")
+
+[connection signal="sound_wanted" from="." to="Sounds" method="play"]
+[connection signal="level_wanted" from="." to="Sounds" method="hold"]

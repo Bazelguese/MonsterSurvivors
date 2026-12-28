@@ -34,8 +34,6 @@ var _armies: PackedInt32Array = PackedInt32Array()
 var _tamer: Vector2 = Vector2.ZERO
 var _choosing: bool = false
 var _focus: bool = false
-# Per quanto ancora l'avviso dice anche premio e costo.
-var _open_left: float = 0.0
 var _told_empties: Array[int] = []
 var _trader_near: bool = false
 
@@ -51,9 +49,7 @@ func _ready() -> void:
 	add_child(_sheet)
 
 
-func _process(delta: float) -> void:
-	if visible and not _choosing and not _focus:
-		_open_left = maxf(_open_left - delta, 0.0)
+func _process(_delta: float) -> void:
 	_speak()
 	_sheet.queue_redraw()
 
@@ -65,8 +61,6 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 
 
 func on_event_shown(show: ZonesEvents.Show) -> void:
-	if show != null and (_show == null or _show.event != show.event):
-		_open_left = HudPiece.CONFIG.event_open_seconds
 	_show = show
 
 
@@ -144,8 +138,7 @@ func _notice_message() -> HudMessage:
 	var texts: PackedStringArray = lines()
 	var message: HudMessage = _message(texts[0])
 	message.seconds = _show.left
-	if _open_left > 0.0:
-		message.more = texts.slice(1)
+	message.more = texts.slice(1)
 	return message
 
 
@@ -158,13 +151,16 @@ func _center_message() -> HudMessage:
 	message.share = _show.left / maxf(_show.total, 0.001)
 	var counted: String = ": %d su %d" % [_show.count, _show.goal]
 	var alive: String = " Vita %d%%" % ceili(_show.life * 100.0)
+	# La lama dice la stessa cosa del numero grande; il tempo, allora, sta nella riga.
 	if texts[0].ends_with(counted) or _show.event.kind == ZonesEventData.Kind.CHARGE:
 		message.value = str(_show.count)
 		message.label = "su %d" % _show.goal
+		message.share = clampf(float(_show.count) / maxi(_show.goal, 1), 0.0, 1.0)
 		message.line = "Travolgine %d" % _show.goal if _show.event.kind == ZonesEventData.Kind.CHARGE else texts[0].trim_suffix(counted)
 	elif texts[0].ends_with(alive):
 		message.value = "%d%%" % ceili(_show.life * 100.0)
 		message.label = "vita"
+		message.share = _show.life
 		message.line = texts[0].trim_suffix(alive)
 	else:
 		message.value = "%d s" % ceili(_show.left)

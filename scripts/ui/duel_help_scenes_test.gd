@@ -1,6 +1,6 @@
 extends "res://scripts/ui/duel_help_test.gd"
 ## Prova delle scene degli interventi (docs/PIANO_INTERVENTI.md, passo N3), col
-## duello vero: con tutte e 90 le mosse, su ogni bersaglio e con 2, 3 e 4 mostri,
+## duello vero: con tutte e 90 le mosse, su ogni bersaglio e con 1, 2, 3 e 4 mostri,
 ## chi aiuta si vede e fa la sua parte, la camera è ferma, i numeri arrivano col
 ## colpo e tutti tornano al loro posto; le inquadrature; chi va KO in mezzo;
 ## l'attacco speciale.
@@ -203,7 +203,7 @@ func _play(move: TechniqueData, count: int, who: int, on: int) -> void:
 # --- Le inquadrature: chi è dentro, chi copre chi ---
 
 func _check_views() -> void:
-	for count: int in [2, 3, 4]:
+	for count: int in [1, 2, 3, 4]:
 		for on: int in range(-1, count):
 			for stage: int in [1, 3]:
 				await _view_of(count, on, stage)

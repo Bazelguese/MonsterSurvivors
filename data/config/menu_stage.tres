@@ -34,6 +34,7 @@ fan_name_earliest = 0.85
 fan_tip = 0.3
 side_from = Vector3(-1.58, 2.35, 0)
 side_step = 0.278
+side_tallest = 1.385
 side_angle = -1.5
 side_length = 2.2
 side_length_chosen = 2.35

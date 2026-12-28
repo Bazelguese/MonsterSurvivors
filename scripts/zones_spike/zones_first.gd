@@ -42,6 +42,8 @@ signal creature_declined(elite_id: int, seconds: float)
 signal tracks_changed(tracks: Array[Track], chosen: int)
 ## Le linee che non si sanno ancora: il loro nome non si legge finché non si sceglie.
 signal names_veiled(monsters: Array[MonsterData])
+## Finché ce n'è una, gli élite vaganti stanno al loro posto: nessuno disturba la prima cattura.
+signal roamers_held(held: bool)
 
 @export var config: ZonesConfig
 @export var solo: ZonesSoloConfig
@@ -50,6 +52,9 @@ var _tracks: Array[Track] = []
 var _chosen: int = -1
 var _kept: Array[MonsterData] = []
 var _tamer: Vector2 = Vector2.ZERO
+var _held: bool = false
+# Caduta la prima roccaforte gli élite vaganti non aspettano più nessuno, nemmeno chi è a terra.
+var _is_over: bool = false
 
 
 func _process(_delta: float) -> void:
@@ -79,6 +84,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 		one.at = drawn.first_spots[k]
 		_tracks.append(one)
 	_chosen = -1
+	_is_over = false
 	# Finché la partenza non è detta il domatore è ancora dov'era.
 	_tamer = drawn.start
 	_recall()
@@ -137,6 +143,7 @@ func on_elite_removed(elite_id: int, _position: Vector2) -> void:
 
 ## La prima roccaforte è caduta.
 func on_stronghold_freed(_index: int) -> void:
+	_is_over = true
 	_give_up()
 
 
@@ -220,3 +227,7 @@ func _change(k: int, state_now: State) -> void:
 
 func _tell() -> void:
 	tracks_changed.emit(_tracks, _chosen)
+	var held: bool = not _is_over and _tracks.any(func(one: Track) -> bool: return one.is_there())
+	if held != _held:
+		_held = held
+		roamers_held.emit(held)

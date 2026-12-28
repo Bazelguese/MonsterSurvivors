@@ -44,7 +44,7 @@ const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## La grandezza del titolo nel guardaroba, che si apre da qui.
 const HEADER_SIZE: int = 120
 ## Le azioni delle mosse del gruppo d'inizio (Q, E, R, F) e quelle delle prove, coi loro tasti.
-const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"]]
+const TRIALS: Array[Array] = [["open_boss_duel", "B", "il duello col boss"], ["open_map_view", "M", "guarda il canyon"], ["open_canyon_game", "N", "gioca nel canyon"], ["open_other_game", "V", ""], ["open_solo_game", "O", "parti da un mostro solo"], ["open_hub", "H", "visita l'hub"]]
 ## Il secondo di un doppio clic non conta.
 const CLICK_WAIT: float = 0.3
 
@@ -68,6 +68,8 @@ const CLICK_WAIT: float = 0.3
 @export var other_game_text: String = ""
 ## La prova "partire da soli" nella brughiera, col tasto O. Vuoto = niente comando.
 @export_file("*.tscn") var solo_game_scene: String = ""
+## L'hub da visitare (HubVisit). Vuoto = il comando non c'è.
+@export_file("*.tscn") var hub_scene: String = ""
 ## Se C mentre si gioca chiede prima conferma alla pausa (nella partita vera).
 @export var asks_first: bool = false
 
@@ -460,7 +462,7 @@ func _do_own_trial(_action: String) -> void:
 
 
 func _trial_scenes() -> PackedStringArray:
-	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene]
+	return [boss_duel_scene, map_view_scene, canyon_game_scene, other_game_scene, solo_game_scene, hub_scene]
 
 
 static func _low(words: String) -> String:
@@ -485,6 +487,8 @@ func _open_trial(which: int) -> void:
 			_leave_for(other_game_scene)
 		"open_solo_game":
 			_leave_for(solo_game_scene)
+		"open_hub":
+			_open_hub()
 		_:
 			_do_own_trial(_trials()[which][0])
 
@@ -509,6 +513,13 @@ func _open_boss_duel() -> void:
 	DuelGate.practice_class = roster.classes[_class] if _class >= 0 else null
 	DuelGate.practice_look = _look
 	get_tree().change_scene_to_file(boss_duel_scene)
+
+
+# L'hub da visitare, col domatore vestito com'è adesso.
+func _open_hub() -> void:
+	HubVisit.tamer_class = roster.classes[_class] if _class >= 0 else null
+	HubVisit.tamer_look = _look
+	_leave_for(hub_scene)
 
 
 # Il guardaroba, sopra questa schermata, con gli abiti della classe scelta (o della prima).

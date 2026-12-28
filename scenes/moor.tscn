@@ -194,9 +194,6 @@ terrain = ExtResource("moor")
 terrain = ExtResource("moor")
 arena = ExtResource("arena")
 
-[node name="TechniqueWheel" parent="."]
-terrain = ExtResource("moor")
-
 [node name="HitEffects" parent="."]
 terrain = ExtResource("moor")
 
@@ -224,6 +221,9 @@ terrain = ExtResource("moor")
 [node name="EvolutionView" parent="."]
 terrain = ExtResource("moor")
 
+[node name="EliteReturn" parent="."]
+terrain = ExtResource("moor")
+
 [node name="EliteBars" parent="."]
 terrain = ExtResource("moor")
 
@@ -234,9 +234,6 @@ terrain = ExtResource("moor")
 terrain = ExtResource("moor")
 
 [node name="EliteTelegraphs" parent="."]
-terrain = ExtResource("moor")
-
-[node name="FocusCinema" parent="."]
 terrain = ExtResource("moor")
 
 [node name="BrambleView" parent="."]
@@ -831,6 +828,7 @@ chart = ExtResource("chart")
 [connection signal="message_told" from="ZonesHud" to="Hud" method="on_message_told"]
 [connection signal="boards_changed" from="Hud" to="ZonesHud" method="on_boards_changed"]
 [connection signal="boards_changed" from="Hud" to="ZonesErrandHud" method="on_boards_changed"]
+[connection signal="boards_changed" from="Hud" to="ZonesObstacleHud" method="on_boards_changed"]
 [connection signal="message_told" from="ZonesErrandHud" to="Hud" method="on_message_told"]
 [connection signal="message_told" from="ZonesEventHud" to="Hud" method="on_message_told"]
 [connection signal="message_told" from="ZonesObstacleHud" to="Hud" method="on_message_told"]
@@ -1452,6 +1450,7 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesEntrance" to="BarrierView" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="Summons" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEntrance" to="LinkView" method="on_staged_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="EliteReturn" method="on_staged_changed"]
 [connection signal="framed" from="ZonesEntrance" to="CameraRig" method="on_directed"]
 [connection signal="released" from="ZonesEntrance" to="CameraRig" method="on_released"]
 [connection signal="shaken" from="ZonesEntrance" to="CameraRig" method="on_shaken"]

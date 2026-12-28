@@ -420,6 +420,14 @@ func sprite_at(stage: int) -> Texture2D:
 	return stages[clampi(stage, 0, stages.size() - 1)].sprite
 
 
+## Il muso di un suo disegno (StageData.face_rect; zero = tutto il disegno).
+func face_of(picture: Texture2D) -> Rect2:
+	for stage: StageData in stages:
+		if stage.sprite == picture:
+			return stage.face_rect
+	return Rect2()
+
+
 ## Lo scheletro a quello stadio (null = non ce l'ha).
 func rig_at(stage: int) -> RigData:
 	var path: String = "" if stages.is_empty() else stages[clampi(stage, 0, stages.size() - 1)].rig

@@ -153,7 +153,7 @@ func _elite_falls(kind: EnemyData) -> void:
 			_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[k], _horde._pos[k], 0.3, attack)
 			break
 	await _until(func() -> bool: return _bodies.has(id))
-	await _wait(0.8)
+	await _until(func() -> bool: return _pact._bodies.has(id))
 	# Il colpo fa scivolare il corpo: si va dove si è fermato.
 	await _walk_to((_pact._bodies[id] as Vector2) + Vector2(-1.2, -0.6))
 	await _until(func() -> bool: return _pact.prompt_id() == id)
