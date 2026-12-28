@@ -97,9 +97,15 @@ tamer_from = Vector2(0, -3.5)
 tamer_to = Vector2(0, -3.5)
 tamer_facing = Vector2(180, 180)
 tamer_move = &"guard"
+boss_eyes = 0
+boss_move = &"idle"
+boss_from = 0.4
+boss_placed = true
+boss_spot = Vector2(0, -1.5)
+boss_facing = 180
+boss_light = 0
 sounds = Array[ExtResource("3")]([ExtResource("dark")])
 sounds_at = PackedFloat32Array(0)
-boss_seen = false
 
 [sub_resource type="Resource" id="shot4"]
 resource_name = "4, non eri solo"
@@ -246,12 +252,11 @@ boss_eyes = 0
 boss_move = &"idle"
 boss_from = 0.5
 boss_placed = true
-boss_spot = Vector2(0.2, 7)
+boss_spot = Vector2(0, 7)
 boss_facing = 180
 boss_light = 0
 sounds = Array[ExtResource("3")]([ExtResource("dark")])
 sounds_at = PackedFloat32Array(0)
-boss_seen = false
 monster_light = 0.02
 crowd_hole = 13
 
