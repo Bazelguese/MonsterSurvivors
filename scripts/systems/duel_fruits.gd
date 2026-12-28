@@ -19,10 +19,26 @@ class Left:
 	## Quante volte ancora, e l'ultimo giro in cui vale.
 	var uses: int = 1
 	var until_round: int = 0
+	## Il colore del colpo che l'ha lasciata (chi brucia lascia cose di fuoco), e il suo numero.
+	var element: TypeData
+	var id: int = 0
+
+
+## La stessa cosa, detta a chi la disegna.
+class Mark:
+	## Il posto di chi l'ha lasciata (-1 = è fuori dal campo).
+	var slot: int = -1
+	var fruit: FruitData
+	var shot: BaseShotData
+	var element: TypeData
+	var uses: int = 1
+	## Rifatta è un'altra: cambia numero.
+	var id: int = 0
 
 
 var duel: DuelSystem
 var _left: Array[Left] = []
+var _last_id: int = 0
 ## Chi è stato colpito dall'attacco in corso.
 var _hurt: Array[DuelFighter] = []
 
@@ -119,6 +135,8 @@ func struck(i: int, damage: int) -> void:
 					duel._states.apply(fruit.state.element_state, 1, false, 0, 0.0, duel._stats.affinity(i))
 					duel._emit_states()
 					duel.fruit_worked.emit(i, fruit, "bruciatura")
+	if not _awake(i).is_empty():
+		tell()
 
 
 # Rifarlo lo rinnova: dello stesso mostro e dello stesso frutto ce n'è uno solo.
@@ -130,8 +148,45 @@ func _leave(i: int, fruit: FruitData, amount: float) -> Left:
 	made.fruit = fruit
 	made.amount = amount
 	made.reach = duel._stats.reach(i)
+	var shown: FruitRecipe = look(i)
+	var tint: TypeData = shown.tint(0) if shown != null else null
+	made.element = tint if tint != null else author.monster.primary_type
+	_last_id += 1
+	made.id = _last_id
 	_left.append(made)
 	return made
+
+
+# --- Per chi le disegna ---
+
+## Dice cosa resta sul campo adesso. Va chiamata anche quando qualcuno cambia posto.
+func tell() -> void:
+	duel.fruits_left_changed.emit(_marks(_left))
+
+
+## Quelle di questo frutto stanno per colpire da sole.
+func announce(kind: Duel) -> void:
+	var due: Array[Left] = _of(kind)
+	if not due.is_empty():
+		duel.fruit_incoming.emit(_marks(due))
+
+
+func _marks(left: Array[Left]) -> Array[Mark]:
+	var marks: Array[Mark] = []
+	for one: Left in left:
+		marks.append(_mark(one))
+	return marks
+
+
+func _mark(one: Left) -> Mark:
+	var mark: Mark = Mark.new()
+	mark.slot = duel._setup.fighters.find(one.author)
+	mark.fruit = one.fruit
+	mark.shot = one.author.monster.base_shot
+	mark.element = one.element
+	mark.uses = one.uses
+	mark.id = one.id
+	return mark
 
 
 # --- Quando fanno effetto ---
@@ -144,7 +199,15 @@ func companion_struck(i: int) -> void:
 			_hurt_boss(one)
 
 
-## Il giro comincia: i colpi di Boomerancia tornano. Vero se se n'è visto uno.
+## Il giro nuovo comincia: le spine di quello prima non girano più.
+func turn_began() -> void:
+	var before: int = _left.size()
+	_left = _left.filter(func(one: Left) -> bool: return one.fruit.duel != Duel.THORNS or one.until_round >= duel._round)
+	if _left.size() != before:
+		tell()
+
+
+## I colpi di Boomerancia tornano. Vero se se n'è visto uno.
 func begin_round() -> bool:
 	var backs: Array[Left] = _of(Duel.RETURN)
 	for one: Left in backs:
@@ -198,6 +261,8 @@ func _of(kind: Duel) -> Array[Left]:
 
 
 func _hurt_boss(one: Left, spends: bool = true) -> void:
+	# Chi la disegna deve sapere quale, prima che sparisca.
+	var mark: Mark = _mark(one)
 	if spends:
 		one.uses -= 1
 		if one.uses <= 0:
@@ -205,4 +270,7 @@ func _hurt_boss(one: Left, spends: bool = true) -> void:
 	# Un colpo che torna porta il danno che aveva fatto: debolezze e aperture ci sono già.
 	var damage: int = roundi(one.amount) if one.fruit.duel == Duel.RETURN else duel._damage(one.amount, one.author.power_multiplier, one.author.monster.primary_type, one.reach)
 	duel.hurt_boss(damage, duel._setup.fighters.find(one.author))
+	duel.fruit_struck.emit(mark)
 	duel.boss_state_damage.emit(one.fruit.display_name, damage)
+	if spends:
+		tell()

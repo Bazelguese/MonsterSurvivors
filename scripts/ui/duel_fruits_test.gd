@@ -28,6 +28,7 @@ func _ready() -> void:
 	_group("Riserva", _check_bench)
 	_group("Fine", _check_end)
 	_group("Partita", _check_photo)
+	_group("Segnali", _check_told)
 	_group("Spenti", _check_off_same)
 	OS.remove_logger(errors)
 	_check(errors.count == 0, "nessun errore di script: %s" % errors.told())
@@ -314,3 +315,52 @@ func _check_off_same() -> void:
 		told.append(str(_events.get("boss_hp_changed"), _events.get("fighter_life_changed"), _count("boss_state_damage")))
 	_same(told[1], told[0], "spenti: duello identico")
 	_check(told[2] != told[0], "accesi: no")
+
+
+# Quello che resta sul campo adesso, come lo sa la scena: {nome: usi}, e i posti di chi l'ha lasciato.
+func _on_field() -> Dictionary:
+	var told: Dictionary = {}
+	for mark: DuelFruits.Mark in _last("fruits_left_changed")[0]:
+		told[mark.fruit.display_name] = mark.uses
+	return told
+
+
+func _slots() -> Array:
+	return (_last("fruits_left_changed")[0] as Array).map(func(mark: DuelFruits.Mark) -> int: return mark.slot)
+
+
+func _check_told() -> void:
+	_play([_full(FURETTO, ["uvalanga", "fichiodi", "susinferno"]), _plain(TALPA)], "stratega", [_plain(LEMURE)])
+	_act(0, 0)
+	_same(_on_field(), {"Uvalanga": 3, "Fichiodi": 1, "Susinferno": 2}, "dopo l'attacco dice cosa resta")
+	var first: DuelFruits.Mark = _last("fruits_left_changed")[0][0]
+	_check(first.slot == 0 and first.element == _fire and first.shot == _duel._setup.fighters[0].monster.base_shot, "di chi è, di che colore e con che colpo")
+	_act(1, 0)
+	_same(_on_field()["Uvalanga"], 2, "il colpo di un compagno ne toglie uno")
+	_same(_count("fruit_struck"), 1, "e dice chi ha colpito")
+	_same((_last("fruit_struck")[0] as DuelFruits.Mark).fruit.display_name, "Uvalanga", "l'acino")
+	_pass_round()
+	_same(_on_field(), {"Uvalanga": 2, "Susinferno": 1}, "il turno del boss consuma chiodi e pozza")
+	_check((_events["fruit_incoming"] as Array).size() == 1 and _last("fruit_incoming")[0][0].fruit.display_name == "Susinferno", "la pozza è annunciata")
+	_act(0, 0)
+	_same(_on_field(), {"Uvalanga": 3, "Fichiodi": 1, "Susinferno": 2}, "rinnovare non raddoppia")
+	# Chi esce lascia tutto dov'è.
+	_duel._entrant = 0
+	_duel.swap_fighter(0)
+	_same(_slots(), [-1, -1, -1], "uscito, le sue cose non sono di nessun posto")
+	# Il ritorno: annunciato, e poi arriva.
+	_play([_full(FURETTO, ["boomerancia"]), _plain(TALPA)])
+	_act(0, 0)
+	_same(_on_field(), {"Boomerancia": 1}, "il colpo è in viaggio")
+	_pass_round()
+	_check(_count("fruit_incoming") == 1 and _on_field().is_empty(), "torna annunciato, e non c'è più")
+	# Le spine: fino a fine giro, anche se pungono.
+	_play([_full(FURETTO, ["orbitangerino", "pomodorosso"]), _plain(TALPA)])
+	_one_attack()
+	_act(0, 0)
+	_aim_boss(0)
+	_same(_count("fruit_struck"), 1, "pungono il boss")
+	_check(_on_field().is_empty(), "col giro nuovo non girano più")
+	_play([_full(TALPA, ["orbitangerino", "pomodorosso"]), _plain(FURETTO)])
+	_act(0, 0)
+	_check((_last("fruits_left_changed")[0][0] as DuelFruits.Mark).element == _fire, "chi brucia lascia cose di fuoco")

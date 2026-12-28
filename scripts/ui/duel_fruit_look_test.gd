@@ -1,8 +1,9 @@
 extends "res://scripts/ui/duel_acts_test.gd"
 ## Prova del colpo dell'attacco base nel duello e di come lo cambiano i frutti
 ## (docs/superpowers/plans/2026-12-28-frutti-duello-il-colpo-che-cambia-aspetto.md).
-## -- --only=colpo|frutti|segnali|resta --quit-at-end   (--headless --fixed-fps 60)
+## -- --only=colpo|frutti|resta --quit-at-end   (--headless --fixed-fps 60)
 ## Con xvfb-run: --shots=<cartella> --takes=furetto_mascherato:doppianana+pomodorosso*,lemure  (* = maturo)
+## Con --left in più: quello che resta sul campo (generale, da vicino, il boss che attacca, il giro dopo).
 
 const LOOKS: PackedStringArray = ["furetto_mascherato", "medusa_ciclope", "colibri_vortice", "talpa_geode", "lumaca_felce", "lemure", "tartaruga_cyborg", "tasso_occhi"]
 const LEAD_SLACK: float = 0.04
@@ -25,7 +26,10 @@ func _ready() -> void:
 			_only = option.trim_prefix("--only=")
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--shots="):
-			await _shoot(option.trim_prefix("--shots="))
+			if OS.get_cmdline_user_args().has("--left"):
+				await _shoot_left(option.trim_prefix("--shots="))
+			else:
+				await _shoot(option.trim_prefix("--shots="))
 			get_tree().quit()
 			return
 	if _part("colpo"):
@@ -33,6 +37,8 @@ func _ready() -> void:
 	if _part("frutti"):
 		await _check_fruits()
 		await _check_pairs()
+	if _part("resta"):
+		await _check_left()
 	print("Il colpo dell'attacco base: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -211,6 +217,179 @@ func _check_pairs() -> void:
 				_check("%s con %s e %s: si vede" % [who, fruits[a], fruits[b]], not drawn.is_empty())
 
 
+# --- Quello che resta sul campo ---
+
+const Duel = FruitData.Duel
+
+
+func _view() -> DuelFruitView:
+	return _stage.get("_fruit_view")
+
+
+# La partita coi frutti: il primo di count mostri ha mangiato questi.
+func _open_with(eaten: String, count: int = 3, who: String = "furetto_mascherato") -> void:
+	_crew = [who, "talpa_geode", "lemure", "tasso_occhi"]
+	_eaten = [eaten.split("+", false)]
+	await _open(count, null)
+	for signal_name: String in ["fruits_left_changed", "fruit_incoming", "fruit_struck"]:
+		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
+	_events.clear()
+
+
+# Agisce chi è di turno; aspetta che si possa scegliere di nuovo (o che passi al boss).
+func _one_more() -> void:
+	var turns: int = _count("action_resolved")
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved", turns + 1)
+	await _until(func() -> bool: return _duel._state == DuelSystem._State.CHOOSING or _stage.get("_boss_turn"))
+
+
+func _until(what: Callable, limit: float = 25.0) -> void:
+	var from: float = _clock
+	while not what.call():
+		if _clock - from > limit:
+			_check("succede in %.0f s" % limit, false, str(_events.slice(-4).map(func(one: Array) -> String: return one[0])))
+			return
+		await get_tree().process_frame
+
+
+# Chi deve ancora agire attacca, poi il boss fa il suo turno fino al nostro dopo.
+func _round_over() -> void:
+	var before: int = _duel._round
+	while _duel._round == before:
+		if _duel._state == DuelSystem._State.CHOOSING and not _stage.get("_boss_turn"):
+			_duel.on_action_chosen(0)
+		await get_tree().process_frame
+	await _until(func() -> bool: return _duel._state == DuelSystem._State.CHOOSING)
+
+
+# Sullo schermo quel punto copre gli occhi del boss?
+func _on_eyes(at: Vector3) -> bool:
+	var boss: DuelBoss = _stage.boss_figure()
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	return camera.unproject_position(at).distance_to(camera.unproject_position(boss.eyes_point())) < camera.unproject_position(boss.eyes_point()).distance_to(camera.unproject_position(boss.eyes_point() + _stage.get("_basis").x * 0.45))
+
+
+func _check_left() -> void:
+	for count: int in [1, 2, 3, 4]:
+		await _check_all_five(count)
+	await _check_return()
+	await _check_who_leaves()
+	await _check_boss_moves()
+	await _check_hurried()
+
+
+func _check_all_five(count: int) -> void:
+	await _open_with("uvalanga+fichiodi+susinferno", count)
+	var boss: DuelBoss = _stage.boss_figure()
+	var side: float = boss.side
+	await _one_more()
+	await get_tree().process_frame
+	var pips: PackedVector3Array = _view().places(Duel.PIPS)
+	_check("con %d: tre acini sul petto, sotto gli occhi" % count, pips.size() == 3 and Array(pips).all(func(at: Vector3) -> bool: return Vector2(at.x - boss.home.x, at.z - boss.home.z).length() < side * 0.45 and at.y > side * 0.2 and not _on_eyes(at)), str(pips))
+	if count > 1:
+		var nails: PackedVector3Array = _view().places(Duel.TOLL)
+		var line: Vector3 = _stage.numbers().line()
+		_check("con %d: i chiodi sono a terra davanti al boss" % count, nails.size() == 4 and Array(nails).all(func(at: Vector3) -> bool: return at.y < 0.1 and (boss.home - at).dot(line) > 1.0), str(nails))
+		_check("con %d: la pozza è sotto di lui, non più larga" % count, _view().places(Duel.POOL).size() == 1 and _stage.numbers().fruit_pool_share <= 1.0)
+		await _one_more()
+		_check("con %d: il colpo di un compagno ne fa scoppiare uno" % count, _view().places(Duel.PIPS).size() == 2 and _count("fruit_struck") == 1)
+	# Gli scoppi hanno il loro disegno: niente lampo del regista.
+	_stage.set("_lone_count", 0)
+	var from: float = _clock
+	await _round_over()
+	_check("con %d: la pozza ribolle prima del numero" % count, _count("fruit_incoming") == 1 and absf(_when_fruit("fruit_struck", Duel.POOL) - _when_fruit("fruit_incoming", Duel.POOL) - _stage.numbers().fruit_boil_seconds) <= LEAD_SLACK, "%.2f" % (_when_fruit("fruit_struck", Duel.POOL) - _when_fruit("fruit_incoming", Duel.POOL)))
+	_check("con %d: i chiodi sono finiti, la pozza dura ancora un turno" % count, _view().places(Duel.TOLL).is_empty() and _view().places(Duel.POOL).size() == 1)
+	_check("con %d: nessun lampo sopra" % count, _stage.get("_lone_count") as int == 0)
+	_check("con %d: il giro non si allunga più di tanto" % count, _clock - from < 25.0)
+
+
+func _when_fruit(what: String, kind: Duel) -> float:
+	for event: Array in _events:
+		if event[0] == what:
+			var mark: DuelFruits.Mark = event[2][0] if what == "fruit_struck" else event[2][0][0]
+			if mark.fruit.duel == kind:
+				return event[1]
+	return INF
+
+
+func _check_return() -> void:
+	await _open_with("boomerancia", 1)
+	var line: Vector3 = _stage.numbers().line()
+	var home: Vector3 = _stage.boss_figure().home
+	_duel.on_action_chosen(0)
+	await _wait_for("action_resolved")
+	var flight: DuelFruitView.Flight = _view().get("_flights")[0] if _view().flying() == 1 else null
+	_check("Boomerancia: il colpo passa oltre il boss", flight != null and (flight.to - home).dot(line) > 3.0 and (flight.from - home).dot(line) < 1.0)
+	await _pause(1.0)
+	_check("e sparisce", _view().flying() == 0)
+	await _until(func() -> bool: return _count("fruit_incoming") == 1)
+	flight = _view().get("_flights")[0]
+	_check("al giro dopo torna da dietro", (flight.from - home).dot(line) > 3.0)
+	await _until(func() -> bool: return _count("fruit_struck") == 1)
+	_check("e il numero arriva col colpo", absf(_when("fruit_struck") - _when("fruit_incoming") - _stage.numbers().fruit_back_seconds) <= LEAD_SLACK, "%.2f" % (_when("fruit_struck") - _when("fruit_incoming")))
+	_check("con lo scoppio", _view().popping() > 0)
+	await _pause(0.6)
+	_check("poi non resta niente", _view().popping() == 0 and _view().flying() == 0)
+
+
+# Le spine sono di chi le ha: con lui spariscono, e non girano attorno a chi entra al suo posto.
+func _check_who_leaves() -> void:
+	await _open_with("orbitangerino+uvalanga", 3)
+	await _one_more()
+	var figure: DuelFigure = _stage.figure_of(0)
+	var thorns: PackedVector3Array = _view().places(Duel.THORNS)
+	_check("Orbitangerino: girano attorno al mostro", thorns.size() == 3 and Array(thorns).all(func(at: Vector3) -> bool: return at.distance_to(figure.middle()) < figure.side), str(thorns))
+	var pips: int = _view().places(Duel.PIPS).size()
+	_duel.fighter_knocked_out.emit(0)
+	_check("a terra non girano, gli acini restano", _view().places(Duel.THORNS).is_empty() and _view().places(Duel.PIPS).size() == pips)
+	_duel.fighter_revived.emit(0)
+	_check("rialzato girano ancora", _view().places(Duel.THORNS).size() == 3)
+	figure.shown = 0.0
+	_check("se il mostro non si vede nemmeno loro", _view().places(Duel.THORNS).is_empty())
+	figure.shown = 1.0
+	var left: Array[DuelFruits.Mark] = _duel._fruits._marks(_duel._fruits._left)
+	for mark: DuelFruits.Mark in left:
+		mark.slot = -1
+	_duel.fruits_left_changed.emit(left)
+	_check("uscito dal campo: via le spine, gli acini restano", _view().places(Duel.THORNS).is_empty() and _view().places(Duel.PIPS).size() == pips)
+	_duel._fruits.tell()
+	# Il boss lo colpisce: le spine gli saltano addosso, poi tornano a girare.
+	var mine: DuelFruits.Mark = _duel._fruits._marks(_duel._fruits._left).filter(func(mark: DuelFruits.Mark) -> bool: return mark.fruit.duel == Duel.THORNS)[0]
+	_duel.fruit_struck.emit(mine)
+	_check("colpito: volano sul boss", _view().flying() == 3 and _view().places(Duel.THORNS).is_empty())
+	await _pause(1.0)
+	_check("e poi tornano attorno a lui", _view().flying() == 0 and _view().places(Duel.THORNS).size() == 3)
+	# Rifatte non si sommano.
+	_duel._fruits.struck(0, 10)
+	_check("rifatte non si sommano", _view().places(Duel.THORNS).size() == 3 and _view().places(Duel.PIPS).size() == 3)
+
+
+func _check_boss_moves() -> void:
+	await _open_with("uvalanga+susinferno", 2)
+	await _one_more()
+	await _pause(0.5)
+	var before: PackedVector3Array = _view().places(Duel.PIPS)
+	var boss: DuelBoss = _stage.boss_figure()
+	boss.go_down(true, false)
+	await _pause(2.0)
+	var after: PackedVector3Array = _view().places(Duel.PIPS)
+	_check("il boss cade: gli acini scendono con lui", after[0].y < before[0].y - 0.5 and not _on_eyes(after[0]), "%.1f -> %.1f" % [before[0].y, after[0].y])
+	_stage.on_duel_ending(true)
+	_check("duello finito: non resta niente", _view().places(Duel.PIPS).is_empty() and _view().places(Duel.POOL).is_empty())
+
+
+# Il duello che non aspetta la scena: niente resta appeso.
+func _check_hurried() -> void:
+	await _open_with("boomerancia+orbitangerino+susinferno", 2)
+	_duel.waits_for_scene = false
+	_duel.on_scene_busy_changed(false, 0.0)
+	await _one_more()
+	await _round_over()
+	await _pause(1.5)
+	_check("senza aspettare la scena: niente resta per aria", _view().flying() == 0 and _view().popping() == 0 and _view().places(Duel.THORNS).is_empty())
+
+
 # --- Le foto ---
 
 func _option(what: String, normal: String) -> String:
@@ -244,11 +423,57 @@ func _shoot(folder: String) -> void:
 		_save(photos, "%s/%s.png" % [folder, take.replace(":", "-").replace("*", "X")])
 
 
+func _photo() -> Image:
+	RenderingServer.render_loop_enabled = true
+	for k: int in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var image: Image = get_viewport().get_texture().get_image()
+	RenderingServer.render_loop_enabled = false
+	return image
+
+
+# Cosa si vede dopo l'attacco: la vista generale, da vicino, il turno del boss, il giro dopo.
+func _shoot_left(folder: String) -> void:
+	for take: String in _option("takes", "furetto_mascherato:uvalanga+fichiodi+susinferno").split(","):
+		RenderingServer.render_loop_enabled = false
+		var parts: PackedStringArray = take.split(":")
+		await _open_with(parts[1], _option("count", "3").to_int(), parts[0])
+		_duel._dealt_by[0] += 10000
+		var photos: Array[Image] = []
+		await _one_more()
+		await _pause(1.2)
+		photos.append(await _photo())
+		_stage.on_overview_changed(false)
+		await _pause(1.2)
+		photos.append(await _photo())
+		_stage.on_overview_changed(true)
+		while not _stage.get("_boss_turn"):
+			if _duel._state == DuelSystem._State.CHOOSING:
+				_duel.on_action_chosen(0)
+			await get_tree().process_frame
+		await _until(func() -> bool: return _count("boss_attack_started") > 0)
+		await _pause(0.5)
+		photos.append(await _photo())
+		if parts[1].contains("orbitangerino") or parts[1].contains("fichiodi"):
+			await _until(func() -> bool: return _count("boss_attack_finished") > 0)
+			await _pause(0.02)
+		elif parts[1].contains("boomerancia"):
+			await _until(func() -> bool: return _count("fruit_incoming") > 0 and _when_fruit("fruit_incoming", Duel.RETURN) < INF)
+			await _pause(0.2)
+		else:
+			await _round_over()
+		photos.append(await _photo())
+		_save(photos, "%s/%s.png" % [folder, take.replace(":", "-").replace("*", "X")])
+
+
 # Le foto in fila, a metà grandezza.
 func _save(photos: Array[Image], path: String) -> void:
 	var size: Vector2i = photos[0].get_size() / 2
 	var strip: Image = Image.create_empty(size.x * photos.size(), size.y, false, photos[0].get_format())
 	for k: int in photos.size():
+		if OS.get_cmdline_user_args().has("--big"):
+			photos[k].save_png(path.replace(".png", "_%d.png" % k))
 		photos[k].resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
 		strip.blit_rect(photos[k], Rect2i(Vector2i.ZERO, size), Vector2i(size.x * k, 0))
 	strip.save_png(path)

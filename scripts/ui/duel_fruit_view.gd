@@ -1,0 +1,417 @@
+class_name DuelFruitView
+extends Node3D
+## Quello che gli attacchi base coi frutti lasciano sul campo del duello: acini sul boss, chiodi
+## davanti a lui, la pozza, le spine attorno a chi le ha, il colpo che se ne va e torna. È un pezzo
+## del regista (DuelStage), che gli passa quello che dice il duello; non decide niente.
+## I disegni sono fogli del forno (tools/vfx_fruits.py), in un gruppo pronto per ogni foglio.
+
+const Duel = FruitData.Duel
+const UPRIGHT: Shader = preload("res://shaders/vfx_upright.gdshader")
+## Numeri per disegno nel buffer del MultiMesh: 12 di posizione e forma, 4 di dato extra.
+const STRIDE: int = 16
+## Quanti disegni dello stesso foglio insieme: quattro mostri con tre frutti non ci arrivano.
+const ROOM: int = 48
+## In quanto spunta una cosa appena lasciata.
+const GROWS: float = 0.18
+## Di un'onda che si allarga si usa questo fotogramma: un anello piccolo.
+const RING_FRAME: int = 2
+
+
+## Una cosa sul campo.
+class Thing:
+	var mark: DuelFruits.Mark
+	var age: float = 0.0
+	## Le spine sono sul boss: per quanto ancora non girano attorno al mostro.
+	var away: float = 0.0
+	## La pozza ribolle: per quanto ancora.
+	var boils: float = 0.0
+
+
+## Un disegno che va da un punto a un altro.
+class Flight:
+	var mark: DuelFruits.Mark
+	var from: Vector3 = Vector3.ZERO
+	var to: Vector3 = Vector3.ZERO
+	var arc: float = 0.0
+	var age: float = 0.0
+	var seconds: float = 0.1
+	var size: float = 1.0
+	## Arrivato scoppia, largo così (0 = sparisce e basta).
+	var pops: float = 0.0
+
+
+class Pop:
+	var at: Vector3 = Vector3.ZERO
+	var row: int = 0
+	var age: float = 0.0
+	var size: float = 1.0
+
+
+class View:
+	var multimesh: MultiMesh
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	var count: int = 0
+
+
+var speed: float = 1.0
+
+var _stage: DuelStage
+var _config: DuelStageConfig
+var _things: Array[Thing] = []
+var _flights: Array[Flight] = []
+var _pops: Array[Pop] = []
+var _views: Dictionary[VfxSheet, View] = {}
+var _view: Basis = Basis.IDENTITY
+var _clock: float = 0.0
+## Il petto del boss, che segue la sua testa con calma (INF = non ancora visto).
+var _chest: Vector3 = Vector3.INF
+
+
+func setup(stage: DuelStage, config: DuelStageConfig) -> void:
+	_stage = stage
+	_config = config
+	for sheet: VfxSheet in config.fruit_config.sheets + ([config.fruit_config.nail_sheet, config.fruit_pip_sheet, config.fruit_pop_sheet, config.fruit_pool_sheet] as Array[VfxSheet]):
+		if not _views.has(sheet):
+			_add_view(sheet)
+
+
+## Gli sprite guardano la camera.
+func face(view: Basis) -> void:
+	_view = view
+
+
+func clear() -> void:
+	_things.clear()
+	_flights.clear()
+	_pops.clear()
+
+
+# --- Quello che dice il duello ---
+
+## Cosa resta sul campo adesso.
+func on_left_changed(marks: Array[DuelFruits.Mark]) -> void:
+	var before: Array[Thing] = _things
+	_things = []
+	for mark: DuelFruits.Mark in marks:
+		var thing: Thing = null
+		for one: Thing in before:
+			if one.mark.id == mark.id:
+				thing = one
+		if thing == null:
+			thing = Thing.new()
+			if mark.fruit.duel == Duel.RETURN:
+				_fly_off(mark)
+		thing.mark = mark
+		_things.append(thing)
+
+
+## Queste stanno per colpire da sole. Risponde fra quanto arrivano.
+func incoming(marks: Array[DuelFruits.Mark]) -> float:
+	var arrives: float = 0.0
+	for mark: DuelFruits.Mark in marks:
+		if mark.fruit.duel == Duel.RETURN:
+			_fly(mark, _far_behind(), chest(), _config.fruit_back_seconds, _config.fruit_return_size, _config.fruit_arc)
+			arrives = maxf(arrives, _config.fruit_back_seconds)
+		elif mark.fruit.duel == Duel.POOL:
+			var pool: Thing = _find(mark.id)
+			if pool != null:
+				pool.boils = _config.fruit_boil_seconds
+			arrives = maxf(arrives, _config.fruit_boil_seconds)
+	return arrives
+
+
+## Una di loro ha colpito: il suo scoppio, dove sta.
+func struck(mark: DuelFruits.Mark) -> void:
+	var row: int = _row(mark)
+	match mark.fruit.duel:
+		Duel.PIPS:
+			_pop(_pip_place(mark.id, mark.uses - 1), row, _config.fruit_pop_size)
+		Duel.TOLL:
+			for k: int in _config.fruit_nails:
+				_pop(_nail_place(mark.id, k) + Vector3.UP * 0.4, row, _config.fruit_pop_size * 0.8)
+		Duel.POOL:
+			for k: int in 3:
+				_pop(_pool_place() + _view.x * (k - 1) * _stage.boss_figure().side * 0.22 + Vector3.UP * 0.5, row, _config.fruit_pop_size)
+		Duel.RETURN:
+			_pop(chest(), row, _config.fruit_pop_size * 1.9)
+		Duel.THORNS:
+			var thing: Thing = _find(mark.id)
+			if thing == null or mark.slot < 0:
+				return
+			for k: int in _config.fruit_thorns:
+				_fly(mark, _thorn_place(thing, k), chest() + _around(k) * 0.5, _config.fruit_sting_seconds, _config.fruit_thorn_size, 0.6, _config.fruit_pop_size)
+			thing.away = _config.fruit_sting_seconds + 0.5
+
+
+## Per le prove: dove si vede adesso ogni disegno di questo frutto.
+func places(kind: Duel) -> PackedVector3Array:
+	var spots: PackedVector3Array = PackedVector3Array()
+	for thing: Thing in _things:
+		if thing.mark.fruit.duel != kind:
+			continue
+		match kind:
+			Duel.PIPS:
+				for k: int in thing.mark.uses:
+					spots.append(_pip_place(thing.mark.id, k))
+			Duel.TOLL:
+				for k: int in _config.fruit_nails:
+					spots.append(_nail_place(thing.mark.id, k))
+			Duel.POOL:
+				spots.append(_pool_place())
+			Duel.THORNS:
+				if _spins(thing):
+					for k: int in _config.fruit_thorns:
+						spots.append(_thorn_place(thing, k))
+	return spots
+
+
+## Per le prove: quanti disegni volano, e quanti scoppi si vedono.
+func flying() -> int:
+	return _flights.size()
+
+
+func popping() -> int:
+	return _pops.size()
+
+
+# --- Dove stanno ---
+
+## Il petto del boss, un passo verso la camera: lì si attaccano gli acini e arrivano i colpi.
+func chest() -> Vector3:
+	return (_chest if _chest.is_finite() else _chest_now()) + _toward() * _config.hit_ahead
+
+
+func _chest_now() -> Vector3:
+	return _stage.boss_place().lerp(_stage.boss_figure().eyes_point(), _config.fruit_pip_height)
+
+
+func _toward() -> Vector3:
+	return Vector3(_view.z.x, 0.0, _view.z.z).normalized()
+
+
+func _around(k: int) -> Vector3:
+	var angle: float = 0.5 + k * TAU / 3.0
+	return (_view.x * cos(angle) + _view.y * sin(angle)) * _config.fruit_pip_ring * _stage.boss_figure().side
+
+
+# Se più mostri hanno lasciato la stessa cosa, ognuno ha il suo posto: in mezzo, a destra, a sinistra...
+func _lane(id: int) -> float:
+	var kind: Duel = _find(id).mark.fruit.duel if _find(id) != null else Duel.PIPS
+	var order: int = 0
+	for thing: Thing in _things:
+		if thing.mark.id == id:
+			break
+		if thing.mark.fruit.duel == kind:
+			order += 1
+	return ceilf(order * 0.5) * (1.0 if order % 2 == 1 else -1.0)
+
+
+func _pip_place(id: int, k: int) -> Vector3:
+	return chest() + _around(k) + _view.x * _lane(id) * _config.fruit_lane * _stage.boss_figure().side
+
+
+# I chiodi restano a terra dove sono: il boss ci mette la mano, non se li porta dietro.
+func _nail_place(id: int, k: int) -> Vector3:
+	var line: Vector3 = _config.line()
+	var across: Vector3 = Vector3(-line.z, 0.0, line.x)
+	return _config.boss_at - line * (_config.fruit_nail_before + absf(_lane(id)) * 0.7) + across * ((k - (_config.fruit_nails - 1) * 0.5 + _lane(id) * 0.4) * _config.fruit_nail_step)
+
+
+func _pool_place() -> Vector3:
+	return _config.boss_at
+
+
+func _thorn_place(thing: Thing, k: int) -> Vector3:
+	var figure: DuelFigure = _stage.figure_of(thing.mark.slot)
+	var angle: float = _clock * _config.fruit_spin + k * TAU / _config.fruit_thorns
+	var reach: float = figure.side * _config.fruit_orbit
+	return figure.middle() + Vector3(cos(angle) * reach, 0.15 * figure.side * sin(angle * 2.0), sin(angle) * reach)
+
+
+# Le spine girano solo attorno a chi è in campo, in piedi e si vede.
+func _spins(thing: Thing) -> bool:
+	var slot: int = thing.mark.slot
+	return slot >= 0 and thing.away <= 0.0 and _stage.standing().has(slot) and _stage.figure_of(slot).shown > 0.5
+
+
+func _far_behind() -> Vector3:
+	return _config.boss_at + _config.line() * _config.fruit_far + _view.x * _config.fruit_far * 0.35 + Vector3.UP * _config.fruit_far * 0.4
+
+
+func _find(id: int) -> Thing:
+	for thing: Thing in _things:
+		if thing.mark.id == id:
+			return thing
+	return null
+
+
+# --- Quello che si muove ---
+
+func _fly_off(mark: DuelFruits.Mark) -> void:
+	_fly(mark, chest(), _far_behind(), _config.fruit_back_seconds, _config.fruit_return_size, _config.fruit_arc)
+
+
+func _fly(mark: DuelFruits.Mark, from: Vector3, to: Vector3, seconds: float, size: float, arc: float, pops: float = 0.0) -> void:
+	var flight: Flight = Flight.new()
+	flight.mark = mark
+	flight.from = from
+	flight.to = to
+	flight.seconds = seconds
+	flight.size = size
+	flight.arc = arc
+	flight.pops = pops
+	_flights.append(flight)
+
+
+func _pop(at: Vector3, row: int, size: float) -> void:
+	var pop: Pop = Pop.new()
+	pop.at = at
+	pop.row = row
+	pop.size = size
+	_pops.append(pop)
+
+
+func _row(mark: DuelFruits.Mark) -> int:
+	return _config.fruit_config.ramps.row_of(mark.element.color)
+
+
+func _process(delta: float) -> void:
+	delta *= speed
+	_clock += delta
+	if _stage == null or _stage.boss_figure() == null:
+		return
+	if not _things.is_empty() or not _flights.is_empty():
+		var now: Vector3 = _chest_now()
+		_chest = now if not _chest.is_finite() else _chest.lerp(now, 1.0 - exp(-delta * _config.fruit_follow))
+	else:
+		_chest = Vector3.INF
+	for thing: Thing in _things:
+		thing.age += delta
+		thing.away -= delta
+		thing.boils -= delta
+	for flight: Flight in _flights:
+		flight.age += delta
+		if flight.age >= flight.seconds and flight.pops > 0.0:
+			_pop(flight.to, _row(flight.mark), flight.pops)
+	_flights = _flights.filter(func(flight: Flight) -> bool: return flight.age < flight.seconds)
+	for pop: Pop in _pops:
+		pop.age += delta
+	_pops = _pops.filter(func(pop: Pop) -> bool: return pop.age < _config.fruit_pop_sheet.seconds())
+	_draw_all()
+
+
+# --- Il disegno ---
+
+func _draw_all() -> void:
+	for view: View in _views.values():
+		view.count = 0
+	for thing: Thing in _things:
+		_draw_thing(thing)
+	for flight: Flight in _flights:
+		var share: float = flight.age / flight.seconds
+		_draw_shot(flight.mark, _along(flight, share), _along(flight, share + 0.05) - _along(flight, share), flight.size)
+	for pop: Pop in _pops:
+		_draw(_config.fruit_pop_sheet, pop.at, Vector2.RIGHT, pop.size / _config.fruit_pop_sheet.radius, pop.age * _config.fruit_pop_sheet.fps, pop.row)
+	for view: View in _views.values():
+		view.multimesh.visible_instance_count = view.count
+		if view.count > 0:
+			view.multimesh.buffer = view.buffer
+
+
+func _along(flight: Flight, share: float) -> Vector3:
+	return flight.from.lerp(flight.to, share) + Vector3.UP * flight.arc * 4.0 * share * (1.0 - share)
+
+
+func _draw_thing(thing: Thing) -> void:
+	var grown: float = minf(thing.age / GROWS, 1.0)
+	var row: int = _row(thing.mark)
+	match thing.mark.fruit.duel:
+		Duel.PIPS:
+			for k: int in thing.mark.uses:
+				_draw_looped(_config.fruit_pip_sheet, _pip_place(thing.mark.id, k), grown * _config.fruit_pip_size, _clock + k * 0.27, row)
+		Duel.TOLL:
+			for k: int in _config.fruit_nails:
+				_draw_looped(_config.fruit_config.nail_sheet, _nail_place(thing.mark.id, k), _config.fruit_nail_size, thing.age - k * 0.05, row)
+		Duel.POOL:
+			var wide: float = _config.fruit_pool_share * _stage.boss_figure().side * 0.5 * pow(0.8, absf(_lane(thing.mark.id)))
+			var boils: float = 1.0 + 0.16 * sin(clampf(thing.boils / _config.fruit_boil_seconds, 0.0, 1.0) * PI)
+			_draw_looped(_config.fruit_pool_sheet, _pool_place(), grown * wide * boils, _clock * (3.0 if thing.boils > 0.0 else 1.0), row)
+		Duel.THORNS:
+			if _spins(thing):
+				for k: int in _config.fruit_thorns:
+					var angle: float = _clock * _config.fruit_spin + k * TAU / _config.fruit_thorns
+					_draw_shot(thing.mark, _thorn_place(thing, k), Vector3(-sin(angle), 0.0, cos(angle)), grown * _config.fruit_thorn_size)
+
+
+# Il colpo del mostro, piccolo, girato verso dove va. size: quanto è lungo in tutto.
+func _draw_shot(mark: DuelFruits.Mark, at: Vector3, toward: Vector3, size: float) -> void:
+	var sheet: VfxSheet = mark.shot.sheet
+	if mark.shot.spreads:
+		# Un'onda: un anello che pulsa, non un disegno con una punta.
+		_draw(sheet, at, Vector2.RIGHT, size * (0.32 + 0.04 * sin(_clock * 14.0)) / (sheet.radius * (RING_FRAME + 1)), RING_FRAME, _row(mark))
+		return
+	var seen: Vector2 = Vector2(toward.dot(_view.x), toward.dot(_view.y))
+	var grow: float = size * sheet.pixels_per_unit / maxf(sheet.frame_size.x, sheet.frame_size.y)
+	var frame: float = _clock * sheet.fps
+	if mark.shot.wake > 0:
+		# È uno di una fila: in piedi, fermo nel momento in cui è tutto fuori.
+		seen = Vector2.RIGHT
+		frame = sheet.frame_count * 0.35
+	_draw(sheet, at, seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT, grow, frame, _row(mark))
+
+
+# Un foglio che spunta una volta e poi si ripete. size: il raggio, in unità.
+func _draw_looped(sheet: VfxSheet, at: Vector3, size: float, age: float, row: int) -> void:
+	if age < 0.0:
+		return
+	var frame: float = floorf(age * sheet.fps)
+	if frame >= sheet.intro_frames and sheet.loop_frames > 0:
+		frame = sheet.intro_frames + fposmod(frame - sheet.intro_frames, sheet.loop_frames)
+	_draw(sheet, at, Vector2.RIGHT, size / sheet.radius, frame, row)
+
+
+func _draw(sheet: VfxSheet, at: Vector3, seen: Vector2, grow: float, frame: float, row: int) -> void:
+	var view: View = _views[sheet]
+	var b: int = view.count * STRIDE
+	if b >= view.buffer.size() or grow <= 0.0:
+		return
+	view.count += 1
+	var x: Vector3 = _view.x * seen.x + _view.y * seen.y
+	var y: Vector3 = _view.y * seen.x - _view.x * seen.y
+	# Verso sinistra si specchia, invece di finire a testa in giù.
+	if seen.x < 0.0:
+		y = -y
+	var unit: float = grow / sheet.pixels_per_unit
+	var center: Vector3 = at + x * (sheet.frame_size.x * 0.5 - sheet.origin.x) * unit + y * (sheet.origin.y - sheet.frame_size.y * 0.5) * unit
+	x *= sheet.frame_size.x * unit
+	y *= sheet.frame_size.y * unit
+	var rows: Array[Vector4] = [Vector4(x.x, y.x, _view.z.x, center.x), Vector4(x.y, y.y, _view.z.y, center.y), Vector4(x.z, y.z, _view.z.z, center.z)]
+	for r: int in 3:
+		for c: int in 4:
+			view.buffer[b + r * 4 + c] = rows[r][c]
+	view.buffer[b + 12] = fposmod(floorf(frame), sheet.frame_count)
+	view.buffer[b + 13] = row
+	view.buffer[b + 14] = 1.0
+
+
+func _add_view(sheet: VfxSheet) -> void:
+	var view: View = View.new()
+	view.buffer.resize(ROOM * STRIDE)
+	view.multimesh = MultiMesh.new()
+	view.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	view.multimesh.use_custom_data = true
+	view.multimesh.mesh = QuadMesh.new()
+	view.multimesh.instance_count = ROOM
+	view.multimesh.visible_instance_count = 0
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = view.multimesh
+	# Nel duello la camera è bassa: anche i fogli dell'orda stesi a terra si vedono in piedi.
+	var paint: ShaderMaterial = sheet.material(_config.fruit_config.ramps, _config.fruit_config.brightness)
+	paint.shader = UPRIGHT
+	paint.render_priority = 1
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Il campo del duello è piccolo: non serve chiedersi se si vedono.
+	node.custom_aabb = AABB(Vector3.ONE * -40.0, Vector3.ONE * 80.0)
+	add_child(node)
+	_views[sheet] = view

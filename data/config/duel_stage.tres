@@ -149,6 +149,10 @@
 [ext_resource type="Resource" path="res://data/vfx/base_chew_hit.tres" id="base_chew_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_claws_hit.tres" id="base_claws_hit"]
 [ext_resource type="Resource" path="res://data/vfx/base_frenzy_hit.tres" id="base_frenzy_hit"]
+[ext_resource type="Resource" path="res://data/config/fruits.tres" id="fruit_config"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_pip.tres" id="fruit_pip"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_pop.tres" id="fruit_pop"]
+[ext_resource type="Resource" path="res://data/vfx/fruit_pool.tres" id="fruit_pool"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -925,3 +929,7 @@ ready_step = 0.25
 ready_bend = 8.0
 ready_shape = Vector2(1.07, 0.92)
 ready_tremble = 0.004
+fruit_config = ExtResource("fruit_config")
+fruit_pip_sheet = ExtResource("fruit_pip")
+fruit_pop_sheet = ExtResource("fruit_pop")
+fruit_pool_sheet = ExtResource("fruit_pool")

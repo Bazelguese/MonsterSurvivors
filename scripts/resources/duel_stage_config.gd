@@ -379,6 +379,40 @@ const FRAME_SIDE: float = 1.35
 ## occhi del boss devono tornare a vedersi.
 @export var fruit_size_share: float = 0.5
 @export var fruit_size_max: float = 1.8
+## Quello che resta sul campo (DuelFruitView): i fogli dei colpi, l'acino, lo scoppio, la pozza.
+@export var fruit_config: FruitConfig
+@export var fruit_pip_sheet: VfxSheet
+@export var fruit_pop_sheet: VfxSheet
+@export var fruit_pool_sheet: VfxSheet
+## Acini: a che altezza fra i piedi e gli occhi del boss, quanto distanti fra loro e da quelli di un
+## altro mostro (parti dell'altezza del boss), quanto grandi, e quanto svelti lo seguono.
+@export var fruit_pip_height: float = 0.6
+@export var fruit_pip_ring: float = 0.07
+@export var fruit_lane: float = 0.17
+@export var fruit_pip_size: float = 0.36
+@export var fruit_follow: float = 7.0
+## Lo scoppio di un acino (raggio).
+@export var fruit_pop_size: float = 0.9
+## Chiodi: quanti, quanto davanti al boss, quanto distanti, quanto grandi.
+@export var fruit_nails: int = 4
+@export var fruit_nail_before: float = 2.6
+@export var fruit_nail_step: float = 0.95
+@export var fruit_nail_size: float = 0.75
+## Quanto è larga la pozza (parte dell'altezza del boss), e in quanto ribolle prima di ferirlo.
+@export var fruit_pool_share: float = 0.8
+@export var fruit_boil_seconds: float = 0.35
+## Spine attorno al mostro: quante, quanto lontane (parte della sua altezza), quanto lunghe, quanto
+## corrono (radianti al secondo), in quanto arrivano sul boss.
+@export var fruit_thorns: int = 3
+@export var fruit_orbit: float = 0.56
+@export var fruit_thorn_size: float = 0.9
+@export var fruit_spin: float = 2.6
+@export var fruit_sting_seconds: float = 0.22
+## Il colpo che torna: quanto è lungo, quanto lontano va dietro al boss, in quanto, e quanto si alza.
+@export var fruit_return_size: float = 2.0
+@export var fruit_far: float = 9.0
+@export var fruit_back_seconds: float = 0.42
+@export var fruit_arc: float = 1.2
 
 @export_group("La presa")
 ## La camera, in secondi dall'inizio dell'attacco: quando si avvicina e quanto ci mette, quando torna

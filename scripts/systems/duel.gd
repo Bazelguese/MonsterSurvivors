@@ -253,6 +253,13 @@ signal relic_worked(relic: RelicData, text: String)
 ## L'attacco base di fighter ha lasciato uno stato per via di un frutto (DuelFruits). I danni dei
 ## frutti arrivano con boss_state_damage, col loro nome.
 signal fruit_worked(fighter: int, fruit: FruitData, text: String)
+## Quello che gli attacchi base coi frutti hanno lasciato sul campo, a ogni cambio.
+signal fruits_left_changed(left: Array[DuelFruits.Mark])
+## Queste stanno per colpire da sole (il colpo che torna, le pozze): i numeri arrivano quando la
+## scena ha finito, come con strikes_incoming.
+signal fruit_incoming(marks: Array[DuelFruits.Mark])
+## Una di loro ha colpito: subito prima di boss_state_damage.
+signal fruit_struck(mark: DuelFruits.Mark)
 ## La passiva del mostro fighter ha appena cambiato qualcosa, e cosa (DuelPassives).
 signal passive_worked(fighter: int, passive: PassiveData, text: String)
 ## Per ogni voce, le reazioni che farebbe: [nome, cosa succede, prezzo], una dopo l'altra.
@@ -1309,6 +1316,7 @@ func swap_fighter(fighter: int) -> void:
 		_life_lost[fighter + 1] = 0.0
 	_actor = fighter
 	fighter_swapped.emit(fighter, _setup.fighters[fighter], _stage_now[fighter])
+	_fruits.tell()
 	fighter_life_changed.emit(fighter, _life[fighter], _max_life[fighter])
 	_emit_line(fighter)
 	bench_changed.emit(_bench.seats)
@@ -1352,6 +1360,7 @@ func _begin_player_turn() -> void:
 	_stats.begin_player_turn()
 	_states.note_round()
 	turn_changed.emit(Side.PLAYER, _round)
+	_fruits.turn_began()
 	_passives.begin_turn()
 	_start_queue.append(_play_warning)
 	for burst: DuelMoves.Placed in _moves.bursts:
@@ -1428,10 +1437,18 @@ func _play_returns() -> bool:
 	return true
 
 
-# I colpi di Boomerancia tornano sul boss.
+# I colpi di Boomerancia tornano sul boss: prima si vedono arrivare.
 func _play_fruit_returns() -> bool:
+	_fruits.announce(DuelFruits.Duel.RETURN)
+	_wait_scene(_land_fruit_returns)
+	return true
+
+
+func _land_fruit_returns() -> void:
+	_state = _State.STARTING
+	_action_left = config.event_seconds
 	lone_moment_started.emit()
-	return _fruits.begin_round()
+	_fruits.begin_round()
 
 
 func _land_announced_returns() -> void:
@@ -1631,6 +1648,7 @@ func _open_boss_turn() -> void:
 	_announce_strikes(_moves.boss_turn_strikes())
 	if _relics.bolt() != null:
 		bolt_incoming.emit(_relics.bolt().element)
+	_fruits.announce(DuelFruits.Duel.POOL)
 	_wait_scene(_play_lone_effects)
 
 

@@ -139,6 +139,9 @@ var _camera: DuelCamera
 var _shake_share: float = 1.0
 var _front: DuelFront
 var _sparks: DuelSparks
+var _fruit_view: DuelFruitView
+## Il frutto che ha appena colpito: ha il suo scoppio, il suo danno non fa il lampo.
+var _fruit_struck: String = ""
 var _acts: DuelActs = DuelActs.new(self)
 var _moments: DuelMoments = DuelMoments.new(self)
 var _order_scenes: DuelOrderScenes = DuelOrderScenes.new(self)
@@ -371,6 +374,7 @@ func _refresh_pace() -> void:
 	for mark: DuelFront in _marks:
 		mark.speed = pace
 	_sparks.speed = pace * world
+	_fruit_view.speed = slowed * world
 	_scenery.speed = pace * world
 	for figure: DuelFigure in _fighters + [_tamer, _boss]:
 		figure.speed = slowed
@@ -462,6 +466,11 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_sparks.name = "Sparks"
 	_root.add_child(_sparks)
 	_sparks.setup(_numbers)
+	_fruit_struck = ""
+	_fruit_view = DuelFruitView.new()
+	_fruit_view.name = "Fruits"
+	_root.add_child(_fruit_view)
+	_fruit_view.setup(self, _numbers)
 	_tamer = DuelTamer.new()
 	_tamer.name = "Tamer"
 	_root.add_child(_tamer)
@@ -527,6 +536,7 @@ func _on_view_changed(tilt: float, turn: float) -> void:
 	for figure: DuelFigure in _fighters + [_tamer, _boss] + _mounds.values():
 		figure.face(upright, turn)
 	_sparks.face(_basis)
+	_fruit_view.face(_basis)
 	for ring: MeshInstance3D in _all_rings():
 		_face_ring(ring)
 	_place_rings()
@@ -1289,7 +1299,32 @@ func on_boss_state_damage(kind: String, _damage: int) -> void:
 	if kind == _answered:
 		_answered = ""
 		return
+	if kind == _fruit_struck:
+		_fruit_struck = ""
+		return
 	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
+
+
+## Da collegare al segnale fruits_left_changed del duello: quello che gli attacchi base coi frutti
+## hanno lasciato sul campo.
+func on_fruits_left_changed(left: Array[DuelFruits.Mark]) -> void:
+	_fruit_view.on_left_changed(left)
+
+
+## Da collegare al segnale fruit_incoming del duello: stanno per colpire da sole.
+func on_fruit_incoming(marks: Array[DuelFruits.Mark]) -> void:
+	occupy(_fruit_view.incoming(marks))
+
+
+## Da collegare al segnale fruit_struck del duello: il suo scoppio al posto del lampo.
+func on_fruit_struck(mark: DuelFruits.Mark) -> void:
+	_fruit_struck = mark.fruit.display_name
+	_fruit_view.struck(mark)
+	if mark.fruit.duel == FruitData.Duel.RETURN:
+		# Lo prende alle spalle.
+		_boss.react(_numbers.reactions[DuelMoveData.Reaction.PUSH], -_numbers.line(), _numbers.again_strength, 1.0)
+	else:
+		_boss.shake(_numbers.boss_shake * 0.4, 0.0)
 
 
 ## Da collegare al segnale move_struck del duello: un colpo che torna senza danno,
@@ -2353,6 +2388,7 @@ func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Arr
 ## Da collegare al segnale duel_ending del duello: la scena finale. Quello che
 ## stava per succedere non succede più.
 func on_duel_ending(won: bool) -> void:
+	_fruit_view.clear()
 	_moods.relax()
 	_moods.hush()
 	_camera.release()

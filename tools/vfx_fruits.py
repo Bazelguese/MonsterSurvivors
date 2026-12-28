@@ -359,7 +359,94 @@ class FruitRayShadow(RayPiece):
         frame.light += np.where(inside, 0.15 * np.exp(-(frame.py / 7.0) ** 2), 0.0)
 
 
+# ---------------------------------------------------------------------------
+# Solo nel duello: quello che resta sul campo (scripts/ui/duel_fruit_view.gd)
+# ---------------------------------------------------------------------------
+
+class FruitPip(Effect):
+    """Un acino d'uva attaccato al boss: tondo e lucido, col suo raspo. Pulsa piano."""
+
+    SIZE = (20, 24)
+    ORIGIN = (10, 12)
+    SECONDS = 0.8
+    LOOP = 0.8
+    FPS = 10
+    RADIUS = 0.45
+
+    def draw(self, frame):
+        beat = 0.5 + 0.5 * math.sin(self.t / self.SECONDS * math.tau)
+        size = 5.6 + 0.7 * beat
+        capsule(frame, 0, -size + 1, 2.5, -size - 4, 1.1, 1, GREY)
+        capsule(frame, 0.4, -size, 2.6, -size - 3.6, 0.4, 5, GREY)
+        for grow, shift, step in ((1.25, 0.0, 0), (1.0, 0.0, 2), (0.8, 0.14, 3), (0.5, 0.26, 4)):
+            frame.disc(-size * shift, -size * shift, size * grow, step)
+        frame.disc(-size * 0.36, -size * 0.4, 1.4, 7)
+        frame.glow(0, 0, 9.0, 0.05 + 0.1 * beat)
+
+
+class FruitPop(Effect):
+    """Lo scoppio di un acino, di un chiodo, di una spina: succo che schizza e una goccia per parte."""
+
+    SIZE = (56, 56)
+    ORIGIN = (28, 28)
+    SECONDS = 0.4
+    FPS = 30
+    RADIUS = 1.0
+
+    def draw(self, frame):
+        u = self.t / self.SECONDS
+        out = ease_out(min(u * 1.5, 1.0))
+        left = 1.0 - max(u - 0.25, 0.0) / 0.75
+        if u < 0.3:
+            for size, step in ((11.0, 3), (8.0, 5), (5.0, 7)):
+                frame.disc(0, 0, size * (0.5 + 1.6 * u), step)
+        for k in range(9):
+            turn = math.tau * k / 9 + 0.35 * math.sin(k * 2.7)
+            reach = (13.0 + 8.0 * (k * 0.37 % 1.0)) * out
+            x, y = math.cos(turn) * reach, math.sin(turn) * reach + 9.0 * u * u
+            fat = (2.6 if k % 2 else 3.6) * left
+            capsule(frame, x * 0.72, y * 0.72, x, y, fat * 0.7, 3)
+            frame.disc(x, y, fat, 5)
+            if fat > 1.2:
+                frame.disc(x - 0.8, y - 0.8, fat * 0.45, 7)
+        frame.glow(0, 0, 24.0, 0.7 * max(1.0 - u * 2.0, 0.0))
+
+
+class FruitPool(Effect):
+    """La pozza sotto il boss: un ovale visto di sbieco, col bordo che ondeggia e le bolle che salgono e scoppiano."""
+
+    SIZE = (112, 64)
+    ORIGIN = (56, 46)
+    SECONDS = 1.2
+    LOOP = 1.2
+    FPS = 15
+    RADIUS = 3.0
+
+    def draw(self, frame):
+        turn = self.t / self.SECONDS * math.tau
+        dist, angle = frame.polar(0, 0, 0.27)
+        edge = 45.0 + 2.2 * np.sin(angle * 5 + turn) + 1.6 * np.sin(angle * 3 - turn * 2)
+        for share, step in ((1.0, 1), (0.93, 3), (0.8, 2)):
+            frame.fill(dist <= edge * share, step)
+        frame.fill((np.abs(dist - edge * 0.55 - 3.0 * np.sin(angle * 2 + turn)) <= 1.6) & (np.sin(angle * 3 + turn) > 0.1), 4)
+        for k in range(7):
+            life = (self.t / self.SECONDS + k * 0.37) % 1.0
+            x, y = math.sin(k * 2.4) * 33.0, math.cos(k * 1.7) * 6.0
+            size = (2.0 + 2.6 * (k * 0.61 % 1.0)) * min(life * 3.0, 1.0)
+            if life < 0.8:
+                y -= 15.0 * life ** 1.5
+                frame.disc(x, y, size + 1.0, 2)
+                frame.disc(x, y, size, 5)
+                frame.disc(x - size * 0.3, y - size * 0.3, size * 0.4, 7)
+            else:
+                star = (life - 0.8) / 0.2
+                for way in (-1, 0, 1):
+                    frame.put(x + way * (size + 4 * star), y - 12 - 5 * star + abs(way) * 3, 6)
+        frame.light += 0.22 * np.exp(-(np.maximum(dist - 30.0, 0.0) / 14.0) ** 2)
+
+
 FRUIT_SHEETS = {
+    "fruit_pip": FruitPip, "fruit_pop": FruitPop, "fruit_pool": FruitPool,
     "fruit_blade": FruitBlade, "fruit_ring": FruitRing, "fruit_nail": FruitNail, "fruit_ray": FruitRay,
     "fruit_spike": FruitSpike, "fruit_vine": FruitVine, "fruit_jaw": FruitJaw, "fruit_crescent": FruitCrescent,
     "fruit_crest": FruitCrest, "fruit_ray_vine": FruitRayVine, "fruit_ray_arc": FruitRayArc,
