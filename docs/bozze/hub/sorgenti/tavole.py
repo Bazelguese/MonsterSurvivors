@@ -40,6 +40,10 @@ board("tavola_1_fuori", "La cabina", "un pezzo strappato da un palazzo che non c
     ("destra_notte", "4. L'altro lato, di notte", "In alto la luce calda di una casa. In basso, dietro le sbarre, qualcosa di verde."),
     ("porta_notte", "5. La porta", "I due anelli del legame a gesso, e i graffi: all'altezza di una creatura."),
     ("finestra_notte", "6. Alla finestra", "Di notte c'è qualcuno. Ha la tua sagoma.")], 2)
-board("tavola_2_dentro", "Dietro la porta", "due modi di essere enorme: ogni porta è un mondo", [
-    ("corridoio", "A. Il corridoio", "Non finisce. Il mondo si riconosce da quello che esce da sotto la porta: erba, sabbia, acqua, radici, braci."),
-    ("cortile", "B. Il cortile", "Un pozzo di palazzi. Le porte stanno sui ballatoi e la squadra aspetta in fondo, sotto il lampione.")], 1)
+board("tavola_2_dentro", "Dietro la porta", "da fuori è una cabina; dentro, otto piani", [
+    ("cortile_su", "1. Appena entrati", "Il pozzo si stringe e si avvita salendo. In cima, dietro due reti, un pezzetto di cielo."),
+    ("cortile_gioco", "2. Come lo vedresti giocando", "Il muro davanti sparisce. In basso si cammina: fuoco, tombino, scala, ballatoi."),
+    ("cortile_ovest", "3. Il fondo", "La squadra aspetta al fuoco. Qualcuno ha dipinto una maschera, enorme."),
+    ("cortile_bagno", "4. Una stanza tagliata", "Il bagno verde. Sul muro accanto, giorni contati a gruppi di cinque."),
+    ("cortile_cella", "5. La cella", "Imbottita, vuota. Alla finestra di fianco c'è chi guarda."),
+    ("cortile_cappotti", "6. I cappotti stesi", "Vuoti, ognuno con la sciarpa. Uguali al suo. Sotto e dietro, le porte dei mondi.")], 2)

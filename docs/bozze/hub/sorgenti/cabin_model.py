@@ -40,6 +40,7 @@ PAPER = hexes("2a261c 6b6350 a79c80 cfc5a4 e6dfc3")
 CLOTH = hexes("08090a 131618 22282b 353d40 4f585a")
 OCRA = hexes("1c0f04 4a2a0a 84510f b97a1e dba23c")
 MOSS = hexes("0d140c 1c2a17 33472a 516a3d 748c4f")
+MOSSY = True          # il cortile lo spegne: lì non cresce niente
 BULB = [(236, 255, 176)]
 
 X, Y, Z = np.eye(3)
@@ -654,7 +655,7 @@ def dirty(t, out, a, y, moss=.55):
     soot = np.clip(low * .55 + (noise(p * 2.1, 71) - .52) * .9, 0, .6)
     out = out * (1 - soot[:, None] * np.array([.75, .8, .85]))
     wet = noise(p * 3.1, 72) * .6 + noise(p * 17, 73) * .4
-    green = (wet > moss + .30 * np.clip(p[:, 1] - .35, 0, 1.2)) & (p[:, 1] < 1.7) | ((t["n"][:, 1] > .7) & (wet > moss - .03))
+    green = MOSSY & ((wet > moss + .30 * np.clip(p[:, 1] - .35, 0, 1.2)) & (p[:, 1] < 1.7) | ((t["n"][:, 1] > .7) & (wet > moss - .03)))
     return over(out, green, shade(t, MOSS, .08 + t["lit"] * .62 + (noise(p * 41, 74) - .5) * .5))
 
 
@@ -1013,4 +1014,5 @@ def main():
         Image.fromarray(np.concatenate(shots, 1)).save(os.path.join(OUT, "anteprima.png"))
 
 
-main()
+if __name__ == "__main__":
+    main()

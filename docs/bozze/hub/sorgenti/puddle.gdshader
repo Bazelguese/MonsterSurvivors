@@ -1,0 +1,17 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+// L'acqua ferma attorno al tombino: riflette tutto il pozzo. Una goccia ogni tanto fa i cerchi.
+uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float r = length(wp.xz);
+	if (r < 0.64) discard;
+	vec2 drop = wp.xz - vec2(1.0, 0.9);
+	float d = length(drop);
+	float wave = sin(d * 26.0 - 2.0) * exp(-d * 2.2) * 0.012;
+	vec3 seen = texture(mirror, vec2(SCREEN_UV.x + wave, 1.0 - SCREEN_UV.y - wave)).rgb;
+	float steep = clamp(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(0, 1, 0, 0)).xyz)), 0.0, 1.0);
+	ALBEDO = seen * mix(0.92, 0.45, smoothstep(0.1, 0.8, steep)) + vec3(0.004, 0.007, 0.004);
+	ALPHA = mix(0.92, 0.62, smoothstep(0.2, 0.9, steep));
+}

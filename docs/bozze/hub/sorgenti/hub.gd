@@ -534,88 +534,81 @@ func portal(which: int, side: int, x: float, zc: float, dw: float, dh: float, c:
 				rock(("hot" if k % 3 == 0 else "coal") + c, at + out * (d - 0.2) + Vector3(0, 0.0, rng.randf_range(-0.6, 0.6)), Vector3.ONE * s, k)
 
 # --- Dietro la porta: il cortile -------------------------------------------------------------
+# Una ripresa sola: si entra bassi, ci si ferma, si alzano gli occhi e il pozzo gira. A pezzi (k/n).
+func climb(part: String) -> void:
+	var p := part.split("/"); var k := int(p[0]) - 1; var n := int(p[1]); var many := 288
+	var keys := [ # quando, da dove, cosa guarda, lente, inclinazione
+		[0.0, Vector3(0.1, 0.95, 3.0), Vector3(-0.6, 1.3, -3.6), 66.0, 0.0],
+		[0.30, Vector3(0.55, 0.45, 2.7), Vector3(-0.3, 3.2, -3.6), 84.0, 3.0],
+		[0.62, Vector3(-0.1, 0.55, 1.5), Vector3(0.1, 11.0, -1.6), 94.0, 9.0],
+		[1.0, Vector3(-0.2, 4.6, 0.9), Vector3(0.65, 20.0, 0.1), 92.0, 42.0]]
+	RenderingServer.render_loop_enabled = false
+	for i in 14: await process_frame
+	RenderingServer.render_loop_enabled = true
+	for f in range(many * k / n, many * (k + 1) / n):
+		var t := f / float(many - 1); var a := 0
+		while a < keys.size() - 2 and t > keys[a + 1][0]: a += 1
+		var x := smoothstep(keys[a][0], keys[a + 1][0], t)
+		aim(keys[a][1].lerp(keys[a + 1][1], x), keys[a][2].lerp(keys[a + 1][2], x), lerpf(keys[a][3], keys[a + 1][3], x), lerpf(keys[a][4], keys[a + 1][4], x))
+		for m in mobs: var d: Vector3 = cam.position - m.position; m.rotation.y = atan2(d.x, d.z)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg(OUT + "%04d.jpg" % f, 0.93)
+	print("fatto pezzo ", part)
+
+# Il cortile: i modelli di yard_model.py, con la luce cotta; veri sono solo il lampione e il fuoco.
+var parts: Dictionary = {}
 func courtyard() -> void:
-	await begin(); rng.seed = 11; hills.seed = 9; hills.frequency = 0.05
-	var R := 5.6; var FL := 3.0; var N := 6
-	quad("floor", Vector3(-R, 0, -R), Vector3(R, 0, -R), Vector3(R, 0, R), Vector3(-R, 0, R))
-	var n := 0
-	for w in 4:
-		var B := Basis(Vector3.UP, w * PI / 2)
-		var key := ("brick/%d" if w != 1 else "red/%d")
-		for f in N:
-			var y := f * FL
-			quad(key % (w * 10 + f / 2), B * Vector3(-R, y + FL, -R), B * Vector3(R, y + FL, -R), B * Vector3(R, y, -R), B * Vector3(-R, y, -R))
-			box("slab/%d" % w, B * Vector3(0, y + FL - 0.05, -R + 0.05), Vector3(R * 2, 0.12, 0.12), B)
-			for k in 4:
-				var x := -3.6 + k * 2.4
-				if f == 0 or (f <= 3 and k in [1, 2]): continue
-				var r := rng.randf()
-				var g := "dark"
-				if r < 0.24: g = "glass"
-				elif r < 0.33: g = "glassr"
-				elif r < 0.40: g = "glassw"
-				elif r < 0.44: g = "sick"
-				window(B * Vector3(x, y + 1.55, -R + 0.02), 0.85, 1.35, B, g + "/%d" % w)
-				if g == "glass" and f < 5: omni(B * Vector3(x, y + 1.5, -R + 0.7), Color("ff9b34"), 0.9, 2.6)
-			# Ballatoi con le porte dei mondi
-			if f < 4 and w in [0, 1, 3]:
-				if f > 0:
-					box("tin/%d" % (w * 10 + f), B * Vector3(0, y - 0.03, -R + 0.65), Vector3(R * 2 if w == 0 else R * 2 - 0.0, 0.07, 1.25), B)
-					for q in [0.45, 0.95]: tube("iron/%d" % (w * 10 + f), [B * Vector3(-R + 1.2, y + q, -R + 1.25), B * Vector3(R - 1.2, y + q, -R + 1.25)], 0.028, 4)
-					for q in 9: tube("iron/%d" % (w * 10 + f), [B * Vector3(-R + 1.2 + q * 0.975, y, -R + 1.25), B * Vector3(-R + 1.2 + q * 0.975, y + 0.95, -R + 1.25)], 0.022, 4)
-				for k in 2:
-					var x := -1.2 + k * 2.4
-					var sheet: String = ["moor", "canyon", "lake", "wood2", "fire", "ice"][n % 6]
-					var is_open := n < 6 or n == 9
-					box("iron/%d" % (w * 10 + f), B * Vector3(x, y + 1.13, -R + 0.03), Vector3(1.16, 2.26, 0.1), B)
-					if is_open:
-						box("lit_" + sheet + "/%d" % n, B * Vector3(x + 0.18, y + 1.08, -R + 0.09), Vector3(0.62, 2.08, 0.02), B)
-						box("door/%d" % n, B * Vector3(x - 0.36, y + 1.08, -R + 0.42), Vector3(0.82, 2.06, 0.06), B * Basis(Vector3.UP, 1.05))
-						omni(B * Vector3(x + 0.25, y + 1.1, -R + 0.8), Color(WORLDS[n % 6][1]), 1.4, 3.4)
-					else: box("door/%d" % n, B * Vector3(x, y + 1.08, -R + 0.08), Vector3(0.98, 2.06, 0.06), B)
-					n += 1
-		tube("iron/p%d" % w, [B * Vector3(-R + 0.35, 0, -R + 0.15), B * Vector3(-R + 0.35, N * FL, -R + 0.15)], 0.09, 6)
-		tube("iron/p%d" % w, [B * Vector3(R - 0.7, 0, -R + 0.12), B * Vector3(R - 0.7, N * FL, -R + 0.12)], 0.05, 5)
-	# Scale a pioli da un piano all'altro
-	for f in 3:
-		var x := -3.4 if f % 2 == 0 else 3.4; var y := f * FL
-		for s in [-0.24, 0.24]: tube("wood/l", [Vector3(x + s, y, -R + 1.75), Vector3(x + s, y + FL + 0.7, -R + 1.25)], 0.045, 4)
-		for k in 11: tube("wood/l", [Vector3(x - 0.24, y + 0.25 + k * 0.31, -R + 1.71 - k * 0.045), Vector3(x + 0.24, y + 0.25 + k * 0.31, -R + 1.71 - k * 0.045)], 0.03, 4)
-	# Condizionatori e cavi
-	for k in 9:
-		var B := Basis(Vector3.UP, (k % 4) * PI / 2); var y := 4.6 + k * 1.4
-		box("slab/a", B * Vector3(-2.4 + (k % 3) * 2.4, y, -R + 0.35), Vector3(1.0, 0.62, 0.5), B); box("dark/a", B * Vector3(-2.6 + (k % 3) * 2.4, y, -R + 0.61), Vector3(0.44, 0.44, 0.02), B)
-	for k in 12: cable("iron/c", Vector3(-R, 4.0 + k * 1.35, rng.randf_range(-4, 3)), Vector3(R, 4.6 + k * 1.3 + rng.randf_range(-1, 1.5), rng.randf_range(-4.5, 2)), rng.randf_range(0.4, 1.3), 0.022)
-	# A terra: bancali, casse, il lampione, la porta da cui si è entrati
-	for p in [[-2.9, -2.3, 0.1], [-2.8, -2.2, 0.1], [-1.5, -3.0, -0.2]]:
-		for k in 2:
-			var y := 0.09 + k * 0.2 + (0.4 if p == [-2.8, -2.2, 0.1] else 0.0)
-			for q in 5: box("wood/b", Vector3(p[0], y, p[1] - 0.5 + q * 0.25), Vector3(1.4, 0.05, 0.19), Basis(Vector3.UP, p[2]))
-			for q in 3: box("wood/b", Vector3(p[0] - 0.6 + q * 0.6, y - 0.07, p[1]), Vector3(0.12, 0.09, 1.1), Basis(Vector3.UP, p[2]))
-	for k in 2:
-		box("dark/s", Vector3(3.5, 0.5 + k * 0.85, -3.4), Vector3(0.95 - k * 0.25, 1.0 - k * 0.3, 0.8), Basis(Vector3.UP, -0.3)); 
-		tube("iron/s", [Vector3(3.42, 0.5 + k * 0.85, -3.02), Vector3(3.40, 0.5 + k * 0.85, -2.96)], 0.28 - k * 0.09, 10)
-	tube("iron/l", [Vector3(4.2, 0, -1.6), Vector3(4.2, 4.6, -1.6), Vector3(3.7, 5.0, -1.6), Vector3(2.9, 5.0, -1.6)], 0.07, 6); box("lit/l", Vector3(2.75, 4.92, -1.6), Vector3(0.62, 0.08, 0.26))
-	omni(Vector3(2.7, 4.6, -1.5), Color("ffd98a"), 4.5, 7.5, true)
-	for k in 60:
-		box("glassw/p" if k % 3 else "slab/p", Vector3(rng.randf_range(-4, 4), 0.012, rng.randf_range(-4.4, 3)), Vector3(0.2, 0.01, 0.14), Basis(Vector3.UP, rng.randf_range(0, TAU)))
-	finish(inner_mats())
-	env(Color("86925c"), 0.62, Color("171c0e"), 0.008)
-	# I riflettori verdi dal basso
-	for p in [[-4.4, 7.4, -1.0], [4.4, 10.5, -3.4], [-4.0, 12.5, -4.4], [4.4, 5.2, 0.6]]: omni(Vector3(p[0], p[1], p[2]), Color("8ce02c"), 5.5, 7.0)
-	omni(Vector3(0, 19, 0), Color("d8703c"), 4.0, 9.0)
+	await begin()
+	mobs.clear(); rng.seed = 5
+	for n in ["0", "1", "2", "3", "fondo", "aria"]:
+		var doc := GLTFDocument.new(); var state := GLTFState.new()
+		if doc.append_from_file(DIR + "yard/%s.glb" % n, state) != OK: print("manca ", n); continue
+		var model := doc.generate_scene(state) as Node3D
+		var a := Image.load_from_file(DIR + "yard/%s.png" % n); if n != "aria": a.generate_mipmaps()
+		var b := Image.load_from_file(DIR + "yard/%s_luce.png" % n); b.generate_mipmaps()
+		var m := mat("yard", {"cloth": ImageTexture.create_from_image(a), "lume": ImageTexture.create_from_image(b), "holes": n == "aria"})
+		for q in model.find_children("*", "MeshInstance3D", true, false): (q as MeshInstance3D).material_override = m
+		world.add_child(model); parts[n] = model
+	mirror = SubViewport.new(); mirror.size = SIZE; mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS; world.add_child(mirror)
+	mirror.world_3d = root.find_world_3d()
+	under = Camera3D.new(); mirror.add_child(under); under.current = true; under.cull_mask = 1; under.far = 400.0
+	var w := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(7.9, 7.9); w.mesh = pm; w.layers = 2; w.position.y = -0.030
+	w.material_override = mat("puddle", {"mirror": mirror.get_texture()}); w.cast_shadow = 0; world.add_child(w)
+	env(Color("56603e"), 0.10, Color("090b06"), 0.018)
+	omni(Vector3(1.55, 3.42, -1.75), Color("d4ff9a"), 5.0, 9.0, true)
+	omni(Vector3(-1.75, 1.35, -0.55), Color("ff7a28"), 2.6, 5.5, true)
 	var s := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 200; sp.height = 400; s.mesh = sp; s.cast_shadow = 0
-	s.material_override = mat("sky", {"low": Color("6e3a26"), "mid": Color("7c4630"), "high": Color("8c5236"), "cloud": Color("c98258"), "cover": 0.42}); world.add_child(s)
-	aim(Vector3(0.7, 0.6, 5.3), Vector3(-0.1, 5.6, -4.2), 82, 3.5)
-	var tones := [Color(0.34, 0.36, 0.28), Color(0.72, 0.70, 0.50), Color(1.2, 1.08, 0.76), Color(0.75, 1.0, 0.4), 1.2]
-	tamer(Vector3(1.0, 0.02, 0.4), Vector2(-0.2, -1), tones, &"walk")
-	var tint := Color(0.86, 0.84, 0.66)
-	mob("furetto_mascherato_1", 0.85, Vector3(-0.35, 0.0, 0.5), tint, true)
-	mob("lemure_1", 1.0, Vector3(-2.8, 0.72, -2.0), tint, true)
-	mob("tasso_occhi_1", 0.95, Vector3(-3.3, 0.0, -0.6), tint, true)
-	mob("tartaruga_cyborg_1", 0.9, Vector3(2.6, 0.0, -2.2), tint)
-	mob("colibri_vortice_1", 0.7, Vector3(2.3, 2.6, -1.2), tint)
-	await shot("cortile")
+	s.material_override = mat("sky", {"low": Color("7a3a20"), "mid": Color("a85a34"), "high": Color("eab384"), "cloud": Color("ffe2b8"), "cover": 0.42}); world.add_child(s)
+	var tones := [Color(0.30, 0.34, 0.24), Color(0.66, 0.68, 0.46), Color(1.15, 1.10, 0.74), Color(0.80, 1.0, 0.45), 1.3]
+	tamer(Vector3(0.95, 0.0, 0.40), Vector2(-0.2, -1), tones, &"walk")
+	var tint := Color(0.86, 0.80, 0.62)
+	mob("furetto_mascherato_1", 0.85, Vector3(-0.85, 0.0, 0.25), tint)
+	mob("lemure_1", 1.0, Vector3(-2.45, 0.0, 0.35), tint, true)
+	mob("tasso_occhi_1", 0.90, Vector3(-2.75, 0.0, -1.0), tint, true)
+	mob("tartaruga_cyborg_1", 0.85, Vector3(-1.1, 0.0, -1.75), tint)
+	mob("colibri_vortice_1", 0.7, Vector3(2.0, 2.3, -1.4), tint)
+	if OS.get_cmdline_user_args().size() > 3: await climb(OS.get_cmdline_user_args()[3]); quit(); return
+	var want := OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else ""
+	for v in [
+		["su", Vector3(0.70, 0.40, 2.95), Vector3(-0.05, 5.4, -3.2), 96.0, 4.0],
+		["pozzo", Vector3(-0.5, 0.5, 1.3), Vector3(0.45, 16.0, -0.3), 92.0, -14.0],
+		["gioco", Vector3(0.0, 9.6, 9.4), Vector3(0.0, 0.9, -0.55), 46.0, 0.0],
+		["cella", Vector3(-2.35, 6.8, -1.9), Vector3(-2.75, 6.6, -5.0), 78.0, -3.0],
+		["bagno", Vector3(0.75, 1.45, -1.7), Vector3(1.05, 1.2, -4.8), 66.0, 3.0],
+		["cappotti", Vector3(-0.2, 6.0, 1.3), Vector3(-0.35, 6.35, -4.0), 62.0, -4.0],
+		["cappotti2", Vector3(-2.6, 5.2, 0.9), Vector3(0.6, 6.7, -2.6), 66.0, 6.0],
+		["est", Vector3(-2.9, 1.2, 3.0), Vector3(3.4, 3.5, -1.8), 76.0, 3.0],
+		["ovest", Vector3(2.4, 1.1, 2.75), Vector3(-3.9, 2.1, -0.5), 66.0, -2.0],
+		["giu", Vector3(1.6, 17.0, 1.8), Vector3(-0.1, 0.0, -0.5), 72.0, 20.0]]:
+		if want != "" and not want.split(",").has(v[0]): continue
+		if parts.has("2"): parts["2"].visible = v[0] != "gioco"
+		parts["aria"].visible = v[0] != "gioco"
+		aim(v[1], v[2], v[3], v[4])
+		for m in mobs: var d: Vector3 = cam.position - m.position; m.rotation.y = atan2(d.x, d.z); m.visible = d.length() > 1.9
+		for t in tamers: t.visible = v[0] != "pozzo" and v[0] != "bagno"
+		s.visible = v[0] != "gioco"
+		await shot("cortile_" + v[0], 5)
 	quit()
 
 func go() -> void:
