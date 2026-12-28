@@ -1230,6 +1230,8 @@ script = ExtResource("duel_announce")
 [connection signal="position_changed" from="Tamer" to="EvolutionScene" method="on_tamer_position_changed"]
 [connection signal="monster_positions_changed" from="Squad" to="EvolutionScene" method="on_monster_positions_changed"]
 [connection signal="field_changed" from="Reserve" to="EvolutionScene" method="on_field_changed"]
+[connection signal="learning_changed" from="MovesSystem" to="EvolutionScene" method="on_learning_changed"]
+[connection signal="boss_requested" from="RunSystem" to="EvolutionScene" method="on_boss_requested"]
 [connection signal="actor_wanted" from="EvolutionScene" to="Squad" method="on_actor_wanted"]
 [connection signal="actor_told" from="Squad" to="EvolutionScene" method="on_actor_told"]
 [connection signal="actor_released" from="EvolutionScene" to="Squad" method="on_actor_released"]

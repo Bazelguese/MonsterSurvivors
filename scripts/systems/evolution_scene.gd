@@ -67,6 +67,10 @@ var _cast: EvolutionCast
 var _playing: bool = false
 var _standing: bool = false
 var _told: bool = false
+# Una mossa da imparare a schermo, e la scena che aspetta; il boss ha chiamato.
+var _learning: bool = false
+var _waits: bool = false
+var _boss_called: bool = false
 var _rides: bool = false
 var _clock: float = 0.0
 var _phase: int = -1
@@ -120,21 +124,46 @@ func on_paths_offered(paths: Array[GrowthPathData]) -> void:
 func on_evolution_offered(monster: int, data: MonsterData, from_stage: int, to_stage: int, how: String) -> void:
 	_how = how
 	_cast = _make_cast(monster, data, from_stage, to_stage)
+	# C'è una mossa da imparare, e la sua schermata sta sopra: prima quella, poi la scena.
+	if _cast != null and _learning:
+		_waits = true
+		return
+	_start(monster, data, from_stage, to_stage)
+
+
+# Chiama il mostro in scena, se c'è; altrimenti passa subito tutto.
+func _start(monster: int, data: MonsterData, from_stage: int, to_stage: int) -> void:
 	_told = false
 	if _cast != null:
 		actor_wanted.emit(monster, config.mates_tint)
 	if not _told:
 		_cast = null
-		offered_plain.emit(monster, data, from_stage, to_stage, how)
+		offered_plain.emit(monster, data, from_stage, to_stage, _how)
 		_pass_on(monster, data, from_stage, to_stage)
 		return
 	_begin()
+
+
+## Da collegare al segnale learning_changed di MovesSystem.
+func on_learning_changed(active: bool) -> void:
+	_learning = active
+	if not active and _waits:
+		_waits = false
+		_start(_cast.monster, _cast.data, _cast.from_stage, _cast.to_stage)
+
+
+## Da collegare al segnale boss_requested di RunSystem: il boss chiama, niente più scene.
+func on_boss_requested() -> void:
+	_boss_called = true
+	if _playing:
+		_hand_over()
 
 
 ## Da collegare al segnale evolution_changed: confermato, torna tutto com'era.
 func on_evolution_changed(active: bool) -> void:
 	if active:
 		return
+	_waits = false
 	if _playing:
 		_stop_watching()
 	if not _standing:
@@ -185,7 +214,7 @@ func is_playing() -> bool:
 
 # Gli attori, o null se per questo mostro non c'è scena.
 func _make_cast(monster: int, data: MonsterData, from_stage: int, to_stage: int) -> EvolutionCast:
-	if not plays or config == null or data == null or to_stage <= from_stage or to_stage >= data.stages.size():
+	if not plays or _boss_called or config == null or data == null or to_stage <= from_stage or to_stage >= data.stages.size():
 		return null
 	var cast: EvolutionCast = EvolutionCast.new()
 	cast.shell = config.shell_for(data)

@@ -544,9 +544,8 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 # Sopra cosa sta l'occhio in una scena: il terreno, e nel canyon anche le rocce.
 func _scene_floor(eye: Vector3) -> float:
 	var at: Vector2 = Vector2(eye.x, eye.z)
-	if _stays_above_rocks():
-		return map_shape.eye_floor_at(at) + free_config.ground_margin
-	return terrain.height_at(at) + SCENE_MARGIN if terrain != null else -INF
+	var ground: float = terrain.height_at(at) + SCENE_MARGIN if terrain != null else -INF
+	return maxf(ground, map_shape.eye_floor_at(at) + free_config.ground_margin) if _stays_above_rocks() else ground
 
 
 ## La scena è finita: torna alla vista classica da dov'è (at_once = subito), girata come dice turn.

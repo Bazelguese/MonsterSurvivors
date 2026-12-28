@@ -2,7 +2,7 @@ extends Node
 ## Prova della scena dell'evoluzione (scenes/tests/test_evolution_scene.tscn; progetto in
 ## docs/superpowers/specs/2026-12-28-scena-evoluzione-design.md): la partita vera, col furetto al primo posto.
 ## Dopo --: --quit-at-end; --in=arena|moor|canyon dove (di norma l'arena); --only=<gruppi separati da virgola>
-## fra tempi, salto, tenuto, fila, casi, sella (solo moor), coperto, interrotta, uguale, vista;
+## fra tempi, salto, tenuto, fila, casi, luce, mossa, sella (solo moor), coperto, interrotta, uguale, vista;
 ## con lo schermo finto --shots=<cartella> fotografa ogni momento dei due stadi (--stage=1|2 uno solo,
 ## --few solo sei momenti, --mounted in sella, --hour=2 di notte) e --tour gira il filmato (con --write-movie).
 
@@ -54,7 +54,7 @@ func _run() -> void:
 	elif not _shots.is_empty():
 		await _shoot()
 	else:
-		for group: Array in [["tempi", _timing_checks], ["salto", _skip_checks], ["tenuto", _held_checks], ["fila", _row_checks], ["casi", _case_checks],
+		for group: Array in [["tempi", _timing_checks], ["salto", _skip_checks], ["tenuto", _held_checks], ["fila", _row_checks], ["casi", _case_checks], ["luce", _light_checks], ["mossa", _learn_checks],
 				["sella", _saddle_checks], ["coperto", _cover_checks], ["uguale", _same_checks], ["vista", _view_checks], ["interrotta", _broken_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
@@ -298,6 +298,66 @@ func _case_checks() -> void:
 	_check("coi suoi tempi", absf(passed - _scene.config.third.total()) < 0.12, "%.2f" % passed)
 	await _confirm()
 	_check("e poi si gioca", _squad._stage[WHO] == 2 and _time.sim_speed > 0.0)
+
+
+# Al livello 5 il furetto evolve e impara anche una mossa: prima quella, poi la scena.
+func _learn_checks() -> void:
+	_back_to(0)
+	var learn: LearnMoveScreen = _main.get_node(^"LearnMoveScreen") as LearnMoveScreen
+	var both: int = 0
+	for n: int in 12:
+		if _evolution._current >= 0:
+			break
+		await _level_key()
+		await _frames(4)
+	await _frames(4)
+	_check("al livello 5 si apre la mossa da imparare, e la scena aspetta", learn.shown_page() != "" and _evolution._current >= 0 and not _scene.is_playing() and not _view.has_actor() and _screen.shown_page() == "")
+	var tries: int = 0
+	while learn.shown_page() != "" and tries < 20:
+		tries += 1
+		if _scene.is_playing():
+			both += 1
+		# Rifiuta: coi posti pieni "Impara" è spento.
+		await _key(KEY_3)
+		await _frames(30)
+	_check("chiusa quella, comincia la scena", both == 0 and _scene.is_playing() and learn.shown_page() == "", "%d tasti, %s, %s" % [tries, learn.shown_page(), learn.shown_title()])
+	await _until_screen()
+	_check("poi la scelta della strada", _screen.shown_page() in ["strada", "continua"])
+	await _confirm()
+
+
+# Maiusc+L, il livello di prova a tutti i mostri.
+func _level_key() -> void:
+	var event: InputEventKey = _event(KEY_L)
+	event.shift_pressed = true
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+
+
+# Una luce della partita rimasta accesa, e il boss che chiama a metà scena.
+func _light_checks() -> void:
+	_back_to(0)
+	var volumes: VolumeEffects = _main.get_node(^"VolumeEffects") as VolumeEffects
+	volumes._g_age[0] = 0.0
+	volumes._g_seconds[0] = 5.0
+	volumes._g_strength[0] = 1.0
+	await _frames(2)
+	var told: Array[int] = [0]
+	var tell: Callable = func(_spots: PackedVector3Array, glows: PackedVector3Array) -> void: told[0] += 1 if glows[0] != Vector3.ZERO else 0
+	await _evolve()
+	volumes.lights_changed.connect(tell)
+	await _frames(60)
+	volumes.lights_changed.disconnect(tell)
+	_check("una luce rimasta accesa non copre quella dell'involucro", told[0] == 0, "%d volte" % told[0])
+	_scene.on_boss_requested()
+	_check("il boss chiama: la scena finisce, e si passa alla schermata", not _scene.is_playing())
+	await _confirm()
+	_back_to(0)
+	await _evolve()
+	await _frames(2)
+	_check("e dopo non ne partono altre", _screen.shown_page() != "" and not _view.has_actor())
+	_scene._boss_called = false
+	await _confirm()
 
 
 func _saddle_checks() -> void:
