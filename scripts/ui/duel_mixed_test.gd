@@ -28,6 +28,7 @@ func _ready() -> void:
 	_group("Flotsam", _check_flotsam)
 	_group("Hit and Run", _check_hit_and_run)
 	_group("In difesa", _check_attack_only)
+	_group("Da solo", _check_alone)
 	print("Mosse a due scheletri nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failed == 0 else 1)
@@ -251,3 +252,25 @@ func _check_attack_only() -> void:
 	for path: String in [TORCH, LAMA, HERD, ROOT, BLEED, WIRE, WAVE, RUN]:
 		var move: TechniqueData = load("res://data/moves/%s.tres" % path)
 		_check(move.duel.attack_only and move.duel.strikes(), "%s: colpisce, e in difesa non si usa" % move.display_name)
+
+
+# Un mostro solo può avere qualunque mossa: anche senza un compagno da aiutare si usa e non rompe niente.
+func _check_alone() -> void:
+	var errors: ScriptErrors = ScriptErrors.new()
+	OS.add_logger(errors)
+	var used: int = 0
+	for folder: String in DirAccess.get_directories_at("res://data/moves"):
+		for file: String in DirAccess.get_files_at("res://data/moves/%s" % folder):
+			var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file.trim_suffix(".remap")]) as TechniqueData
+			if move == null or move.duel == null:
+				continue
+			var before: int = errors.count
+			_duel_of([_fighter(TALPA, [move])])
+			_duel._tamer_hp = 40
+			_duel._life[0] *= 0.5
+			_use(0, 1)
+			if errors.count > before:
+				_check(false, "%s da solo: %s" % [file, errors.first])
+			used += 1
+	OS.remove_logger(errors)
+	_check(used >= 108 and errors.count == 0, "da solo si usano tutte le %d mosse senza errori (%d)" % [used, errors.count])

@@ -63,7 +63,9 @@ func _keys() -> Array[Array]:
 	if state.covering:
 		return [[pick, "oppure"], ["1-%d" % (state.names.size() - 1), "chi coprire"], ["ESC", "indietro"]]
 	if state.helping:
-		return [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+		var calls: Array[Array] = [["A / D", "chi interviene"], [pick, "oppure"], ["2-%d" % maxi(state.names.size(), 2), "con cosa"], ["1", "incassa"]]
+		# Un mostro solo: non c'è nessun altro da chiamare.
+		return calls.slice(1) if state.setup.fighters.size() == 1 else calls
 	var keys: Array[Array] = [[pick, "oppure"], [numbers, ("chi entra" if state.asks_who_enters() else "che ordine") if state.ordering else "cosa fa"], ["Q", "All-Out quando è carico"], ["ESC", "indietro" if state.asks_who_enters() else "vedi tutti"]]
 	keys.push_front(["A / D", "un altro"])
 	return keys

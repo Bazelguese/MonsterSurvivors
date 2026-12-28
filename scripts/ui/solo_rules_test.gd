@@ -26,6 +26,7 @@ func _ready() -> void:
 	_check_recruits()
 	_check_lone()
 	_check_company()
+	_check_told()
 	print("PARTIRE DA SOLI, REGOLE: %d controlli, %d sbagliati" % [_checks, _failures])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(1 if _failures > 0 else 0)
@@ -128,6 +129,27 @@ func _check_company() -> void:
 	health.on_field_changed(PackedInt32Array([0]), PackedInt32Array([1]))
 	_fell(health, 0)
 	_check(_ends == 1, "uno in riserva conta: a terra chi è in campo, è finita")
+	health.queue_free()
+
+
+# Chi avvisa davanti alla tana lo sa da qui.
+func _check_told() -> void:
+	var told: Array[bool] = []
+	var health: MonsterHealth = MonsterHealth.new()
+	health.config = HEALTH
+	add_child(health)
+	health.lone_changed.connect(func(alone: bool) -> void: told.append(alone))
+	_arrive(health, 0)
+	health.on_field_changed(PackedInt32Array([0]), PackedInt32Array())
+	_check(told == [true], "con un mostro solo in tutto lo dice, una volta", str(told))
+	_arrive(health, 0)
+	_fell(health, 0)
+	_check(told == [true], "e non lo ripete quando cresce o va a terra", str(told))
+	_arrive(health, 1)
+	health.on_field_changed(PackedInt32Array([0]), PackedInt32Array([1]))
+	_check(told == [true, false], "il secondo in riserva: non si è più soli", str(told))
+	health.on_field_changed(PackedInt32Array([0]), PackedInt32Array())
+	_check(told == [true, false], "e nemmeno se è via per un passaggio", str(told))
 	health.queue_free()
 
 

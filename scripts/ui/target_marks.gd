@@ -50,8 +50,8 @@ class MarkCanvas extends Control:
 		draw_colored_polygon(rhomb, color.lerp(Color.WHITE, 0.25 * glow))
 		var edge: PackedVector2Array = rhomb.duplicate()
 		edge.append(rhomb[0])
-		draw_polyline(edge, ElectricUi.style().white, 4.0, true)
-		ElectricUi.say(self, center + Vector2(0.0, r * 0.42), "!", int(size.y * 0.5), ElectricUi.style().white, color, 0.5, 1.0)
+		draw_polyline(edge, Enamel.CONFIG.paper, 4.0, true)
+		Enamel.write(self, center + Vector2(-3.0, r * 0.5), "!", int(size.y * 0.62), Enamel.CONFIG.paper, 0.5)
 
 
 func _ready() -> void:

@@ -1,16 +1,19 @@
 class_name HudPrompt
 extends HudPiece
-## Sopra le caselle dei mostri: un tasto alla volta e cosa fa. Fra due vince quello che si
+## Sopra la squadra, al centro: un tasto alla volta, su una gemma, e cosa fa, senza fondo. Fra due vince quello che si
 ## può premere adesso (E), poi l'ultimo arrivato.
 
-## Quanto sopra il fondo dello schermo sta il centro della scritta.
-const UP: float = 182.0
-const CAP: float = 34.0
-const TEXT_SIZE: int = 26
-const MORE_SIZE: int = 21
-const WIDEST: float = 1100.0
-const GAP: float = 14.0
-const NOT_NOW: Color = Color(0.85, 0.87, 0.9)
+## Quanto sopra il fondo dello schermo sta il centro della gemma, senza righe sotto.
+const UP: float = 286.0
+const GEM: float = 22.0
+const KEY_SIZE: int = 36
+const LONG_KEY_SIZE: int = 26
+const TEXT_SIZE: int = 38
+const MORE_SIZE: int = 28
+const MORE_STEP: float = 34.0
+const WIDEST: float = 1000.0
+const GAP: float = 18.0
+const TURN: float = -0.012
 
 var _said: Dictionary[StringName, HudMessage] = {}
 
@@ -31,36 +34,78 @@ func shown() -> HudMessage:
 	return best
 
 
-func sizes(message: HudMessage) -> PackedInt32Array:
-	var small: Font = ElectricUi.small_font()
-	return PackedInt32Array([ElectricUi.fit(small, message.title, TEXT_SIZE, WIDEST - 80.0, 0.6), ElectricUi.fit(small, message.line, MORE_SIZE, WIDEST, 0.6)])
+static func sizes(message: HudMessage) -> PackedInt32Array:
+	var all: PackedInt32Array = PackedInt32Array()
+	for one: Array in [[message.title, _title_size(message), WIDEST - _cap(message)], [message.line, _more_size(message), WIDEST]]:
+		all.append(one[1] if Enamel.wide(one[0], one[1]) <= one[2] + 1.0 else 0)
+	return all
+
+
+static func _title_size(message: HudMessage) -> int:
+	return Enamel.fit(message.title, TEXT_SIZE, WIDEST - _cap(message))
+
+
+static func _more_size(message: HudMessage) -> int:
+	return Enamel.fit(message.line, MORE_SIZE, WIDEST)
+
+
+static func _cap(message: HudMessage) -> float:
+	return _gem_radius(message) * 2.0 + GAP if not message.key.is_empty() else 0.0
+
+
+# Un tasto lungo ("1-3") vuole una gemma più grande e lettere più piccole.
+static func _gem_radius(message: HudMessage) -> float:
+	return maxf(GEM, Enamel.wide(message.key, _key_size(message)) * 0.92)
+
+
+static func _key_size(message: HudMessage) -> int:
+	return KEY_SIZE if message.key.length() == 1 else LONG_KEY_SIZE
 
 
 func frame() -> Rect2:
 	var message: HudMessage = shown()
 	if message == null:
 		return Rect2()
-	var fonts: PackedInt32Array = sizes(message)
-	var long: float = maxf(wide(ElectricUi.small_font(), message.title, fonts[0]) + _cap(message), wide(ElectricUi.small_font(), message.line, fonts[1]))
-	var top: float = size.y - UP - (52.0 if not message.line.is_empty() else 22.0)
-	return Rect2((size.x - long) * 0.5 - 8.0, top, long + 16.0, size.y - UP + 22.0 - top)
+	var long: float = _long(message)
+	var middle: Vector2 = _middle(message)
+	return Rect2(middle.x - long * 0.5 - 10.0, middle.y - 34.0, long + 20.0, 66.0 + (MORE_STEP if not message.line.is_empty() else 0.0))
 
 
-func _cap(message: HudMessage) -> float:
-	return key_width(message.key, CAP) + GAP if not message.key.is_empty() else 0.0
+static func _long(message: HudMessage) -> float:
+	return maxf(Enamel.wide(message.title, _title_size(message)) + _cap(message), Enamel.wide(message.line, _more_size(message)))
 
 
-func _draw() -> void:
+func _middle(message: HudMessage) -> Vector2:
+	return Vector2(size.x * 0.5, size.y - UP - (MORE_STEP if not message.line.is_empty() else 0.0))
+
+
+func _signature() -> String:
+	var message: HudMessage = shown()
+	return "|".join([message.key, message.title, message.line, message.line_color.to_html(), size]) if message != null else ""
+
+
+func _carve() -> void:
+	var message: HudMessage = shown()
+	if message == null or message.key.is_empty():
+		return
+	_sheet.gem(_gem_at(message), _gem_radius(message), Enamel.CONFIG.charge, 1.0, 7.0, true, Enamel.CONFIG.gold)
+
+
+func _gem_at(message: HudMessage) -> Vector2:
+	return _middle(message) + Vector2(-_title_wide(message) * 0.5 + _gem_radius(message), 0.0)
+
+
+static func _title_wide(message: HudMessage) -> float:
+	return Enamel.wide(message.title, _title_size(message)) + _cap(message)
+
+
+func _write() -> void:
 	var message: HudMessage = shown()
 	if message == null:
 		return
-	var fonts: PackedInt32Array = sizes(message)
-	var middle: Vector2 = Vector2(size.x * 0.5, size.y - UP)
-	if not message.line.is_empty():
-		ink(self, ElectricUi.small_font(), middle + Vector2(0.0, 12.0), message.line, fonts[1], message.line_color, 0.5)
-		middle.y -= 32.0
-	var cap: float = _cap(message)
-	var x: float = middle.x - (wide(ElectricUi.small_font(), message.title, fonts[0]) + cap) * 0.5
-	if cap > 0.0:
-		key_cap(self, Vector2(x + (cap - GAP) * 0.5, middle.y), message.key, CAP)
-	ink(self, ElectricUi.small_font(), Vector2(x + cap, middle.y + 9.0), message.title, fonts[0], ElectricUi.style().white if cap > 0.0 else NOT_NOW)
+	var colors: EnamelConfig = Enamel.CONFIG
+	var middle: Vector2 = _middle(message)
+	if not message.key.is_empty():
+		Enamel.write(_ink, _gem_at(message) + Vector2(-1.0, _key_size(message) * 0.3), message.key, _key_size(message), colors.dark_ink, 0.5, 0.0, false)
+	Enamel.write(_ink, middle + Vector2(-_title_wide(message) * 0.5 + _cap(message), 12.0), message.title, _title_size(message), colors.paper, 0.0, TURN)
+	Enamel.write(_ink, middle + Vector2(0.0, 12.0 + MORE_STEP), message.line, _more_size(message), colors.bright, 0.5, TURN)

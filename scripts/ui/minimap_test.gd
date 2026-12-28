@@ -143,7 +143,7 @@ func _check_signal() -> void:
 	_check(_last_center.is_equal_approx(center), "e dice dov'è il domatore")
 	await _frames(1)
 	_check(_map.dot_count() == near.size(), "il radar mostra %d puntini" % _map.dot_count())
-	_check(_map.count_text() == "NEMICI  8", "sotto il cerchio il conteggio di tutti (\"%s\")" % _map.count_text())
+	_check(_map.count_text() == "8 nemici", "sotto il cerchio il conteggio di tutti (\"%s\")" % _map.count_text())
 	# Il tempo fra due invii è quello del file (tempo vero).
 	var start: int = Time.get_ticks_msec()
 	await _next_report()
@@ -171,7 +171,7 @@ func _check_thinning() -> void:
 	await _frames(1)
 	_check(_last_positions.size() <= _config.max_points and _last_positions.size() > _config.max_points / 3, "%d nemici nel raggio: il segnale ne porta %d (massimo %d)" % [many + 5, _last_positions.size(), _config.max_points])
 	_check(_map.dot_count() == _last_positions.size(), "e il radar ne mostra altrettanti")
-	_check(_map.count_text() == "NEMICI  %d" % (many + 8), "il conteggio resta quello vero (\"%s\")" % _map.count_text())
+	_check(_map.count_text() == "%d nemici" % (many + 8), "il conteggio resta quello vero (\"%s\")" % _map.count_text())
 
 
 func _check_elites() -> void:
@@ -180,11 +180,11 @@ func _check_elites() -> void:
 	var id: int = await _spawn_elite(center + Vector2(10.0, 0.0))
 	await _next_report()
 	await _frames(1)
-	var zoom: float = _config.diameter * 0.5 / _config.radius
+	var zoom: float = _map.zoom()
 	_check(_map.elite_count() == 1 and not _map.is_outside(center + Vector2(10.0, 0.0)), "un élite vicino: il radar ne mostra uno, dentro il cerchio")
 	_check(_map.mark_at(center + Vector2(10.0, 0.0)).is_equal_approx(Vector2(10.0 * zoom, 0.0)), "al suo posto: a destra del centro, %.0f pixel" % (10.0 * zoom))
 	_check(_last_positions.size() == commons, "l'élite non è fra i puntini dell'orda (%d come prima)" % _last_positions.size())
-	_check(_map.count_text().ends_with("ÉLITE  1"), "il conteggio lo dice (\"%s\")" % _map.count_text())
+	_check(_map.count_text().ends_with("1 élite"), "il conteggio lo dice (\"%s\")" % _map.count_text())
 	# Lontano: una freccia sul bordo, nella sua direzione.
 	var far: Vector2 = center + Vector2(0.0, -_config.radius - 24.0)
 	await _move_elite(id, far)
@@ -195,7 +195,7 @@ func _check_elites() -> void:
 	await _move_elite(id, body)
 	await _kill_at(body)
 	_check(_map.elite_count() == 0 and _map.corpse_count() == 1, "sconfitto: non è più fra i vivi, c'è un corpo a terra (%d, %d)" % [_map.elite_count(), _map.corpse_count()])
-	_check(not _map.count_text().contains("ÉLITE"), "e il conteggio non lo conta più (\"%s\")" % _map.count_text())
+	_check(not _map.count_text().contains("élite"), "e il conteggio non lo conta più (\"%s\")" % _map.count_text())
 
 
 func _check_view() -> void:

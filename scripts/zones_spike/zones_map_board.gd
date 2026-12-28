@@ -319,12 +319,13 @@ func _draw_tag(tag: ZonesMapNames.Tag) -> void:
 				ZonesMapThing.Look.EVENT:
 					paper = PAPER.lerp(_s.event.event.color, 0.55)
 	# Gli angoli tagliati con le forbici, uno diverso dall'altro; non esce mai dal suo rettangolo.
+	# I due tagli di un lato insieme restano sotto la sua altezza: oltre, il foglio si incrocerebbe.
 	var cuts: int = tag.text.hash()
 	var shape: PackedVector2Array = PackedVector2Array()
 	var corners: PackedVector2Array = PackedVector2Array([tag.rect.position, Vector2(tag.rect.end.x, tag.rect.position.y), tag.rect.end, Vector2(tag.rect.position.x, tag.rect.end.y)])
 	for n: int in 4:
 		var inward: Vector2 = (tag.rect.get_center() - corners[n]).sign()
-		var cut: Vector2 = Vector2(3.0 + (cuts >> n * 4 & 7), tag.rect.size.y * (0.18 + 0.05 * (cuts >> (n * 4 + 3) & 7)))
+		var cut: Vector2 = Vector2(3.0 + (cuts >> n * 4 & 7), tag.rect.size.y * (0.18 + 0.04 * (cuts >> (n * 4 + 3) & 7)))
 		var pair: PackedVector2Array = PackedVector2Array([corners[n] + inward * Vector2(0.0, cut.y), corners[n] + inward * Vector2(cut.x, (cuts >> n) & 1)])
 		if n % 2 == 1:
 			pair.reverse()

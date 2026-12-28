@@ -1,15 +1,24 @@
 class_name HudConditions
 extends HudPiece
-## Sotto il radar: le cose che durano (temporale, quarto della mappa, branco con te, chi sta
-## tornando, ondata in corso), una targhetta ciascuna.
+## Sotto l'orologio, accanto al radar: le cose che durano (temporale, quarto della mappa, branco con te, chi
+## sta tornando, ondata in corso), una gemma ciascuna. La gemma si svuota se la cosa ha una fine. Il nome si
+## legge quando arriva, finché cambiano i suoi numeri e con Tab (passo S2b).
 
-const FROM: Vector2 = Vector2(30.0, 312.0)
-const TAG: Vector2 = Vector2(296.0, 36.0)
-const STEP: float = 44.0
-const SKEW: float = 6.0
-const TEXT_SIZE: int = 21
+## La gemma della prima riga, dal bordo destro dello schermo.
+const RIGHT: float = 286.0
+const TOP: float = 88.0
+const STEP: float = 33.0
+const GEM: float = 9.0
+const SETTING: float = 4.0
+const SYMBOL: float = 26.0
+const TEXT_SIZE: int = 28
+const ROOM: float = 300.0
+const GAP: float = 24.0
+## Di quanto si scende quando sotto l'orologio c'è la durata della partita (Tab).
+const TOTAL_ROOM: float = 32.0
 
 var _said: Dictionary[StringName, HudMessage] = {}
+var _opens: PackedFloat32Array = PackedFloat32Array()
 
 
 func put(source: StringName, message: HudMessage) -> void:
@@ -25,34 +34,75 @@ func shown() -> Array[HudMessage]:
 	return all
 
 
+## I nomi che si leggono adesso. Per le prove.
+func open_titles() -> PackedStringArray:
+	var all: PackedStringArray = PackedStringArray()
+	for k: int in mini(_said.size(), _opens.size()):
+		if _opens[k] >= 1.0:
+			all.append(shown()[k].title)
+	return all
+
+
+func _process(delta: float) -> void:
+	position.y = _down()
+	_opens = PackedFloat32Array()
+	for source: StringName in _said:
+		_opens.append(news.tell(source, _said[source].title, _news_delta(delta), details_held()))
+	news.forget()
+	super(delta)
+
+
+func _down() -> float:
+	return TOTAL_ROOM if details_held() else 0.0
+
+
+func _longest() -> float:
+	var long: float = 0.0
+	for k: int in mini(_said.size(), _opens.size()):
+		if _opens[k] > 0.0:
+			long = maxf(long, Enamel.wide(shown()[k].title, _size_of(shown()[k])) + GAP + 10.0)
+	return long
+
+
 func frame() -> Rect2:
 	if _said.is_empty():
 		return Rect2()
-	return Rect2(FROM, Vector2(TAG.x, (_said.size() - 1) * STEP + TAG.y)).grow_individual(SKEW, 0.0, SKEW, 0.0)
+	var long: float = _longest() + GEM + SETTING + 5.0
+	return Rect2(size.x - RIGHT + GEM + SETTING + 5.0 - long - GEM - SETTING, TOP + _down() - 20.0, long + GEM + SETTING, (_said.size() - 1) * STEP + 40.0)
+
+
+static func _size_of(message: HudMessage) -> int:
+	return Enamel.fit(message.title, TEXT_SIZE, ROOM)
 
 
 static func sizes(message: HudMessage) -> PackedInt32Array:
-	return PackedInt32Array([ElectricUi.fit(ElectricUi.small_font(), message.title, TEXT_SIZE, TAG.x - 34.0 - (28.0 if _has_mark(message) else 0.0), 0.6)])
+	var font_size: int = _size_of(message)
+	return PackedInt32Array([font_size if Enamel.wide(message.title, font_size) <= ROOM + 1.0 else 0])
 
 
-static func _has_mark(message: HudMessage) -> bool:
-	return message.symbol.is_valid() or message.share >= 0.0
+func _signature() -> String:
+	var all: PackedStringArray = PackedStringArray([str(size.x)])
+	for k: int in _said.size():
+		var message: HudMessage = shown()[k]
+		all.append("%s|%s|%s|%s|%.1f" % [message.title if _opens[k] > 0.0 else "", message.color.to_html(), snappedf(message.share, 0.02), message.symbol.is_valid(), _opens[k]])
+	return "/".join(all)
 
 
-func _draw() -> void:
-	var top: float = FROM.y
-	for message: HudMessage in shown():
-		var rect: Rect2 = Rect2(Vector2(FROM.x, top), TAG)
-		var tint: Color = ElectricUi.vivid(message.color)
-		plate(self, rect, tint, SKEW, 8.0)
-		if message.danger:
-			draw_colored_polygon(ElectricUi.shape(rect, SKEW), Color(1.0, 0.25, 0.1, 0.25 + 0.25 * sin(Time.get_ticks_msec() * 0.012)))
-		var x: float = rect.position.x + 20.0
-		if message.symbol.is_valid():
-			message.symbol.call(self, Vector2(x + 10.0, top + 17.0), 24.0)
-		elif message.share >= 0.0:
-			draw_arc(Vector2(x + 10.0, top + 17.0), 9.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(message.share, 0.0, 1.0), 24, GOLD, 5.0, true)
-		if _has_mark(message):
-			x += 28.0
-		ink(self, ElectricUi.small_font(), Vector2(x, top + 25.0), message.title, sizes(message)[0], ElectricUi.style().white)
-		top += STEP
+func _spot(k: int) -> Vector2:
+	return Vector2(size.x - RIGHT, TOP + k * STEP)
+
+
+func _carve() -> void:
+	var all: Array[HudMessage] = shown()
+	for k: int in all.size():
+		if not all[k].symbol.is_valid():
+			_sheet.gem(_spot(k), GEM, Enamel.tinted(all[k].color), all[k].share if all[k].share >= 0.0 else 1.0, SETTING, true)
+
+
+func _write() -> void:
+	var all: Array[HudMessage] = shown()
+	for k: int in mini(all.size(), _opens.size()):
+		if all[k].symbol.is_valid():
+			all[k].symbol.call(_ink, _spot(k), SYMBOL)
+		if _opens[k] > 0.0:
+			strip(_ink, _spot(k) + Vector2(-GAP, 9.0), all[k].title, _size_of(all[k]), Color(Enamel.CONFIG.paper, _opens[k]), 1.0)

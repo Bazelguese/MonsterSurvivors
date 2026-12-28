@@ -4,7 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-electric_seconds = 1.8
+show_seconds = 1.8
 dim_alpha = 0.82
-portrait_height = 440.0
 flash_seconds = 0.14
