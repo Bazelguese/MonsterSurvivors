@@ -22,7 +22,7 @@ Davide vuole più ambienti e un mondo che si riconquista: *"il mondo in questa m
 4. **Notte.** Circa 20 minuti, una regione **[D]**. La corruzione cresce e imbestialisce le creature; le tue crescono di livello, cosa che di giorno non possono fare **[D]**. In fondo c'è il boss della regione, in duello **[D]**; la maggior parte delle notti finisce prima di arrivarci.
 5. **Come finisce.**
    - **Vinta:** la regione è libera per sempre **[D]**.
-   - **Persa:** si torna all'hub e la giornata è passata. Le roccaforti si rifanno; resta solo il falò, se era stato acceso, e la volta dopo si parte da lì dentro **[D]**.
+   - **Persa:** si torna all'hub e la giornata è passata. Le roccaforti si rifanno; restano il falò, se era stato acceso, e una risorsa, e la volta dopo si parte da lì dentro **[D]**.
    - **In ogni caso** i mostri tornano al livello 1 e allo stadio base **[D]**.
 
 Il numero dei giorni dà solo il ritmo: nessun limite, nessun contrattacco **[D]**.
@@ -31,6 +31,7 @@ Il numero dei giorni dà solo il ritmo: nessun limite, nessun contrattacco **[D]
 
 È il caso normale, quindi deve lasciare qualcosa ogni volta:
 
+- **Una risorsa da spendere nell'hub per diventare più forti [D]**, ogni notte, vinta o persa. Quale sia e cosa ci si compra si decide più avanti con Davide.
 - **I mostri del patto**, anche se la notte è persa **[D]**.
 - **Il falò**, se è stato acceso **[D]**. **[P]** Attorno a un falò acceso di giorno c'è una **radura libera**, anche in una regione ancora corrotta: si può stare lì, raccogliere i suoi frutti e guardare la regione. Così ogni sconfitta può spostare il confine un po' più in là.
 - **Quello che si è imparato [P]:** il mondo è fisso, quindi roccaforti, guardiani, elementi e boss visti restano segnati sulla mappa. La notte dopo si sceglie la squadra sapendo contro chi si va.
@@ -63,7 +64,7 @@ Le roccaforti prese invece si perdono **[D]**.
 
 **Il primo inizio [P]:** il gioco comincia di sera, alla Costa dei fiori, con un mostro solo, e quella notte di solito si perde. Dalla mattina dopo il giorno c'è sempre, anche senza aver liberato niente: si gira nella radura attorno al falò, dove c'è già un albero.
 
-**Quante notti per regione:** da decidere con Davide. I numeri (vita, danni, orda) si misurano su quello, non sul vincere al primo colpo.
+**Quante notti per regione:** non si decide adesso (Davide: *"non pianifichiamo così a lungo termine per ora"*). Si vede giocando.
 
 ## 5. Cosa ti rende più forte
 
@@ -72,6 +73,7 @@ Il livello 1 resta livello 1. Cresce altro **[D]**:
 - **La collezione:** chi entra col patto resta tuo per sempre e dalla notte dopo si può portare, dal livello 1 **[D]**. La regola e il salvataggio ci sono già nella prova "parti da solo" (tasto O).
 - **Un dono per ogni regione liberata**, che resta **[D]**. **[P]** Undici doni diversi, scelti con Davide quando si fa ogni regione. Esempi da cose che il gioco sa già fare: un posto in riserva, più Focus, una mossa in più all'inizio, un posto nella sacca, un secondo cimelio.
 - **Quello che si trova di giorno [D].**
+- **La risorsa** che ogni notte porta a casa, spesa nell'hub **[D]**.
 
 Le regioni lontane sono più dure **[D]**. **[P]** La durezza è fissa per regione, quindi tornarci con più doni aiuta davvero; non cresce coi giorni.
 
@@ -103,7 +105,7 @@ Le regioni lontane sono più dure **[D]**. **[P]** La durezza è fissa per regio
 
 ## 9. Passi
 
-Uno alla volta; dopo ognuno Davide prova e decide.
+**Si pianifica solo T1** (Davide, 2026-12-28: niente piani a lungo termine per ora). Gli altri sono la direzione, non un impegno: dopo ogni passo Davide prova e si decide il prossimo.
 
 | | Cosa | La domanda |
 |---|---|---|
@@ -120,6 +122,6 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 
 - una regione si prende **in una notte**, non in più spedizioni;
 - la corruzione **non si riprende** le regioni libere;
-- di una notte persa **resta solo il falò**, non le zone prese.
+- di una notte persa restano **il falò, i mostri presi e una risorsa**, non le zone prese.
 
 **Il legame** (una creatura che si rafforza un po' ogni volta che la porti) lì era scelto da Davide. Qui non c'è. **[P]** Si lascia fuori per ora: doni, collezione e cose trovate fanno già lo stesso lavoro, e si può aggiungere dopo.
