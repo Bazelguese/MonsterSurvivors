@@ -262,3 +262,17 @@ Chiesta da Davide ("passa in rassegna quelli che hai già fatto e controlla se a
 | Lumarva | i lombrichi | un bruco cammina a gobbe |
 
 **A posto: 24.** I tre furetti (il movimento è nato per loro), Voltino, Lampuro, le tre meduse, le tre lumache, i tre colibrì, Rampasso, Crisalume, i tre lombrichi, i tre montoni, Branchiolo, Eternotl. Le lumache e i lombrichi hanno dei momenti in comune fra loro, ma sono tutti e due corpi che strisciano.
+
+## 13. La revisione di tutti e 72 (chiesta da Davide il 2026-12-28)
+
+Davide, dopo aver rivisto i mostri fatti: "spesso alcuni movimenti si portano via dei bordi che sono di altri e quindi si vedono ste righe nere che si muovono quando non dovrebbero, non tutti i movimenti sono convincenti", "voglio delle animazioni impeccabili". Si riguardano tutte le 24 linee, contorni e 21 movimenti ognuna. Le prime 8 (furetto, talpa, medusa, lumaca, cervo, clamidosauro, cavalluccio, scoiattolo) le ha giudicate dai due video: **"Vanno bene, continua"**.
+
+**Cosa si controlla, oltre ai controlli automatici.** Valgono per ogni mostro nuovo:
+
+- **I contorni.** Una riga nera appartiene al pezzo di cui è il bordo. Si guarda ingrandendo le pose più estreme, non solo da fermo.
+- **La figura guardata in piccolo.** In colpo, balzo, lancio, colpito, schivata, salto, esulta e trionfa la sagoma deve cambiare davvero: se fra le dodici pose di un foglio non si nota differenza, il gesto è timido.
+- **La caduta.** L'ultima posa, da sola, deve dire "è svenuto": pancia, fianco o schiena a terra, testa posata, occhi chiusi, code, ali e foglie posate. Mai accucciato a testa alta. Il rialzo riparte da lì.
+- **Gli occhi chiusi.** Una linea corta e quasi dritta: un arco a U sembra un sorriso.
+- **I gesti in comune.** Meno di 6 momenti su 21 uguali a quelli di un altro (`rig_twins.py`); i passi possono somigliarsi.
+
+**Un difetto comune trovato qui.** Finita una capriola il corpo si srotolava all'indietro di un giro intero. Corretto in `rig_body.gd`: cominciando un movimento si tolgono i giri interi dalla posa di partenza. Lo controlla la vetrina ("finito il giro non si srotola").

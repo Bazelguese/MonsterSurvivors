@@ -6261,3 +6261,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto nella prova, in `ELSEWHERE` di `shader_warmup_test.gd`: esclusi "choir_" e "padrone_", col motivo scritto lì. Non sono nell'elenco da preparare perché allungherebbero la preparazione per cose che in partita non si vedono.
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
+
+## 2026-12-28 — Scheletri: la revisione, prime 8 linee
+
+- Davide ha trovato righe nere che si muovono da sole e movimenti poco convincenti: si riguardano tutti e 72 i mostri, contorni e 21 movimenti ognuno.
+- Finite e giudicate dai due video le prime 8 linee (furetto, talpa, medusa, lumaca, cervo, clamidosauro, cavalluccio, scoiattolo): "Vanno bene, continua". Rifatti i tagli, i gesti deboli o copiati e quasi tutte le cadute, dove molti restavano accucciati a testa alta.
+- Corretto un difetto comune: finita una capriola il corpo si srotolava di un giro. Vetrina: prova nuova e giro `--review` da vicino.
+- Finite anche colibrì, lemure, falena e scarabeo (Davide non le ha ancora viste). In lavorazione le altre 12.
+- Aperto: come si vede Lampuro steso nel duello (la coda è lunga); gli fps sul PC di Davide.
