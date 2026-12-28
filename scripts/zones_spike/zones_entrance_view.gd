@@ -164,6 +164,11 @@ func on_eyes_moved(at: Vector3) -> void:
 	_paint.set_shader_parameter(&"glow_at", at)
 
 
+## Dov'è la fiamma della lanterna del domatore: il filtro la lascia accesa.
+func on_lantern_moved(at: Vector3) -> void:
+	_paint.set_shader_parameter(&"lamp_at", at)
+
+
 func on_name_shown() -> void:
 	_named = 0.0
 

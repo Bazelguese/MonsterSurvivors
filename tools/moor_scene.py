@@ -308,6 +308,7 @@ steed_changed ZonesBard Squad on_steed_changed
 steed_ready ZonesBard Squad on_steed_ready
 hand_moved Tamer ZonesBard on_hand_moved
 light_tinted ZonesBard Tamer on_light_tinted
+lantern_moved ZonesBard ZonesEntranceView on_lantern_moved
 monster_knocked_out MonsterHealth ZonesBard on_monster_knocked_out
 climb_changed ZonesRide Squad on_climb_changed
 climb_changed ZonesRide ZonesBard on_climb_changed

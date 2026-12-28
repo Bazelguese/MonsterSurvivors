@@ -845,6 +845,7 @@ chart = ExtResource("chart")
 [connection signal="steed_ready" from="ZonesBard" to="Squad" method="on_steed_ready"]
 [connection signal="hand_moved" from="Tamer" to="ZonesBard" method="on_hand_moved"]
 [connection signal="light_tinted" from="ZonesBard" to="Tamer" method="on_light_tinted"]
+[connection signal="lantern_moved" from="ZonesBard" to="ZonesEntranceView" method="on_lantern_moved"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesBard" method="on_monster_knocked_out"]
 [connection signal="climb_changed" from="ZonesRide" to="Squad" method="on_climb_changed"]
 [connection signal="climb_changed" from="ZonesRide" to="ZonesBard" method="on_climb_changed"]

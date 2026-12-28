@@ -29,6 +29,8 @@ signal hoof_fell(at: Vector2)
 ## Se si cavalca lei: allora chi porta il domatore corre a farsi cavalcare.
 signal steed_ready(ready: bool)
 signal sound_wanted(sound: SoundData)
+## Dov'è la fiamma della lanterna (durante una scena).
+signal lantern_moved(at: Vector3)
 ## La luce ai piedi del domatore prende questo colore, tanto così (0 = la sua).
 signal light_tinted(color: Color, share: float)
 
@@ -223,6 +225,8 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 func on_hand_moved(hand: Vector3, body: Vector3, facing: float, step: float) -> void:
 	if _lantern != null and _lantern.visible:
 		_lantern.carry(hand, body, facing, step)
+		if _staged:
+			lantern_moved.emit(_lantern.heart())
 
 
 ## Chi è caduto non ha più luce da dare: se la fiamma era sua resta la brace.

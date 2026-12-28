@@ -518,7 +518,7 @@ func _tour_change() -> void:
 		near.look_at(_tamer.global_position + Vector3(0.0, 0.85, 0.0))
 	get_tree().process_frame.connect(follow)
 	await _put(WHERE)
-	# In tre pezzi, da filmare insieme: --part=0|1 i quattro mostri, --part=2 i casi.
+	# In tre pezzi, da filmare insieme: --part=0|1 i quattro mostri, --part=2 i casi, --part=3 la lanterna.
 	var part: int = 2
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--part="):
@@ -526,6 +526,28 @@ func _tour_change() -> void:
 	($Main/CameraHint as CanvasLayer).visible = false
 	if part < 2:
 		($Main/Hud as CanvasLayer).visible = false
+	if part == 3:
+		# La lanterna: da vicino, coi primi due mostri.
+		get_tree().process_frame.disconnect(follow)
+		var close: Callable = _near()
+		get_tree().process_frame.connect(close)
+		_say("a piedi")
+		await _frames(35)
+		_go(Vector2.RIGHT)
+		await _frames(35)
+		for k: int in 2:
+			_say("sale %d" % k)
+			await _key((KEY_1 + k) as Key)
+			await _frames(45)
+			_say("scende %d" % k)
+			await _key((KEY_1 + k) as Key)
+			await _frames(8)
+			_go(Vector2.ZERO)
+			await _frames(60)
+			_go(Vector2.RIGHT)
+			await _frames(25)
+		_say("fine")
+		return
 	for k: int in ([[0, 1], [2, 3], []] as Array[Array])[part]:
 		_say("sale %d" % k)
 		await _climb(k)
