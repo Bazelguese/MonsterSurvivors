@@ -10,6 +10,9 @@ var _trail: float = 1.0
 
 
 func _live(delta: float) -> void:
+	# Mentre la schermata è via la vita persa aspetta: cala quando la si rivede.
+	if gone() > 0.0:
+		return
 	var share: float = _share()
 	if _trail < share:
 		_trail = share
