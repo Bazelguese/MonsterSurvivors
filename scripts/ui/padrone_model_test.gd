@@ -31,8 +31,8 @@ const CLOSE_ON: Array[String] = ["head", "jawL"]
 const NAMES: Array[String] = ["in piedi", "a quattro zampe"]
 ## Foto: nome, corpo, vista, secondo del movimento e, se non è il centro del corpo, l'osso sopra cui guarda.
 const SHOTS: Array[Array] = [
-	["su_davanti", 0, Vector4(19.0, 2.0, -44.0, 4.7), 0.5], ["su_lato", 0, Vector4(19.0, 2.0, 30.0, 4.7), 0.5], ["su_dietro", 0, Vector4(19.0, 4.0, 136.0, 4.7), 0.5],
-	["su_volto", 0, Vector4(6.0, -3.0, -30.0, 7.3), 0.5, "head"], ["su_testa", 0, Vector4(7.5, -2.0, -40.0, 6.9), 3.4, "head"], ["su_mani", 0, Vector4(7.5, 4.0, -58.0, 2.6), 5.0], ["su_alto", 0, Vector4(24.0, 40.0, -44.0, 4.0), 0.5],
+	["su_davanti", 0, Vector4(23.0, 1.0, -44.0, 5.6), 0.5], ["su_lato", 0, Vector4(23.0, 1.0, 30.0, 5.6), 0.5], ["su_dietro", 0, Vector4(23.0, 3.0, 136.0, 5.4), 0.5],
+	["su_volto", 0, Vector4(8.0, -2.0, -40.0, 8.3), 0.5, "head"], ["su_testa", 0, Vector4(8.0, -2.0, -40.0, 8.3), 3.4, "head"], ["su_mani", 0, Vector4(9.0, 3.0, 146.0, 4.6), 0.5], ["su_alto", 0, Vector4(24.0, 40.0, -44.0, 4.0), 0.5],
 	["giu_davanti", 1, Vector4(17.0, 4.0, -36.0, 3.0), 0.5], ["giu_lato", 1, Vector4(17.0, 4.0, 32.0, 3.0), 0.5], ["giu_dietro", 1, Vector4(17.0, 6.0, 128.0, 3.0), 0.5],
 	["giu_volto", 1, Vector4(5.0, 0.0, -36.0, 3.3), 1.5, "face"], ["giu_testa", 1, Vector4(6.4, 0.0, 0.0, 5.1), 3.6, "jawL"], ["giu_schiena", 1, Vector4(12.0, 34.0, 70.0, 3.4), 0.5], ["giu_alto", 1, Vector4(22.0, 45.0, -44.0, 2.0), 0.5],
 ]

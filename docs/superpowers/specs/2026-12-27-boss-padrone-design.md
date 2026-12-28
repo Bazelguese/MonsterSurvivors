@@ -49,6 +49,10 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 - **P5, la tana.** Compresi i movimenti dell'ingresso (`arise`, `bow`, `leer`, `command`, `crush`, `stir`), che ha solo L'ultimo domatore.
 - **P6, la prova generale.**
 
+## Il carattere in piedi (scelto da Davide il 2026-12-28)
+
+"Deve imitare l'umano che lo teneva ma deve restare mostruoso", e niente copie del domatore ("non mi piace questa cosa di copiare"). In piedi rifà i gesti con cui il suo padrone trattava lui: mani dietro la schiena, «Vieni qui», «Giù!», il manrovescio a braccio teso, il guinzaglio che non c'è. È composto e lento; poi per un attimo gli scappa la bestia, e subito si ricompone. A quattro zampe non finge più. "Sì, rifalli tutti": fatti, aspettano il suo giudizio sul video. Codice in `tools/padrone_master.py`.
+
 ## P4: gli attacchi e la regola
 
 **Deciso da Davide il 2026-12-28:** il posto (Rampasso), quanto imita (elemento e forma), cosa cambia a metà vita (il rancore). Il resto è una proposta di Claude, da approvare.
