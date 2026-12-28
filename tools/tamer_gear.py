@@ -13,45 +13,69 @@ import sys
 import numpy as np
 from PIL import Image
 
-import gear_beasts
 import gear_core as gc
+import gear_sets as gs
 import gear_street
 import tamer_base as tb
 import tamer_model as tm
-from model_core import Model, write_glb
+import tamer_wardrobe as tw
+from model_core import Model, smooth, write_glb
 from tamer_moves import bones, learn_soles
 
-FAMILIES = (gear_street, gear_beasts)
-PIECES = {k: v for f in FAMILIES for k, v in f.PIECES.items()}
-OWN_HANDS = {k: v for f in FAMILIES for k, v in f.OWN_HANDS.items()}
-NO_HAIR = [k for f in FAMILIES for k in f.NO_HAIR]
-SLOTS = ("legs", "chest", "shoulders", "arms", "back", "head")      # dal più vicino al corpo al più esterno
+PIECES = dict(gear_street.PIECES)
+SETS = ("raven", "diver", "stag")
+PIECES.update({"%s_%s" % (n, slot): ("%s: %s" % (tw.SETS[n][0], gs.TITLES[slot]), slot, None) for n in SETS for slot in gs.SLOTS})
+STREET = {**gc.PAINTERS, **gear_street.PAINTERS}
+ORDER = ("legs", "chest", "shoulders", "arms", "back", "head")      # dal più vicino al corpo al più esterno
 # Quanto è grosso quello che sta sul busto: cinghie e mantelle gli passano sopra.
-THICK = dict(corazza=.058, gilet=.040, raven_chest=.022, diver_chest=.012, stag_chest=.026)
-
-
-# I pezzi hanno i pixel grossi del domatore di sempre; viso e capelli li tengono piccoli, se no gli occhi si perdono.
-COARSE = .70
-# I vestiti del corpo base prendono la stessa sporcizia dei pezzi, la sciarpa il disegno di sempre: la pelle no.
+THICK = dict(corazza=.058, gilet=.040)
+# La pelle e i capelli del corpo base restano puliti; i suoi vestiti hanno la sporcizia di tutto il resto.
 SKIN = ("face", "neck", "ear", "palm", "finger", "bare", "hair", "lock")
 
 
-def dirty(painters):
-    """I vestiti del corpo base coi materiali dei pezzi."""
-    def go(paint):
+def base_painters():
+    """I pittori del corpo base, col loro nome (`base_`): non coprono quelli dei set."""
+    def dirty(paint):
         def one(t):
             clean, tb.shade = tb.shade, gc.shade
             out = paint(t)
             tb.shade = clean
             return out
         return one
-    return {k: v if k.startswith(SKIN) else go(v) for k, v in painters.items()}
+    return {"base_" + k: v if k.startswith(SKIN) else dirty(v) for k, v in {**tm.PAINTERS, **tb.PAINTERS}.items() if k in tb.PAINTERS or k == "buckle"}
+
+
+def keep(m, parts):
+    """Toglie dal modello, prima di chiuderlo, le parti che non servono."""
+    new = {k: n for n, k in enumerate(k for k in range(len(m.parts)) if parts[k])}
+    points = [j for j, k in enumerate(m.part_of) if k in new]
+    at = {j: n for n, j in enumerate(points)}
+    m.tris = [tuple(at[j] for j in t) for t in m.tris if t[0] in at]
+    m.pos, m.local, m.weights = ([a[j] for j in points] for a in (m.pos, m.local, m.weights))
+    m.part_of = [new[m.part_of[j]] for j in points]
+    m.parts = [q for k, q in enumerate(m.parts) if k in new]
+
+
+def slimmer(m, wide=.80, deep=.66):
+    """Sotto un cappotto senza spacco la coscia del corpo base è più magra, soprattutto davanti e dietro, come nei set
+    di sempre: in ginocchio e a terra lo bucherebbe."""
+    for j, part in enumerate(m.part_of):
+        if m.parts[part]["name"] in ("legL", "legR"):
+            p = m.pos[j]
+            k = float(smooth(.54, .66, p[1]))
+            axis = np.array((np.sign(p[0]) * np.interp(p[1], (.555, .74, .915), (.105, .091, .070)), p[1], .004))
+            m.pos[j] = axis + (p - axis) * (1 - (1 - wide) * k, 1, 1 - (1 - deep) * k)
 
 
 def build(names):
     tm.LOOK = "bare"
-    m = Model(bones(), tm.DENSITY * COARSE, 1024)
-    own = "".join(OWN_HANDS.get(n, "") for n in names)
+    m = Model(bones(), tm.DENSITY, 1024)
+    worn = {}                                                    # posto: set
+    for n in names:
+        if n.split("_")[0] in SETS:
+            worn[n.split("_")[1]] = n.split("_")[0]
+    street = [n for n in names if n in gear_street.PIECES]
+    own = "".join(gear_street.OWN_HANDS.get(n, "") for n in street)
     tb.torso(m)
     tb.legs(m)
     bare = tb.hand
@@ -59,17 +83,49 @@ def build(names):
     tb.arms(m)
     tb.hand = bare
     tb.neck(m)
-    m.density = tm.DENSITY
-    tm.scarf(m)
     tb.face(m)
     tb.ears(m)
-    if not any(n in NO_HAIR for n in names):
+    if not any(n in gear_street.NO_HAIR for n in street):
         tb.hair(m)
-    m.density = tm.DENSITY * COARSE
+    if worn.get("legs") in tw.CLOSED_BACK:
+        slimmer(m)
+    hidden = {c for slot, who in worn.items() for c in gs.BASE[who][1][slot]}
+    if "chest" not in worn:
+        hidden -= {"bare"}                                          # fra la manica rimboccata e il guanto si vede il braccio
+    taken = set(worn) | {PIECES[n][1] for n in street}
+    show = []
+    for q in m.parts:
+        show.append(not ("hips" if q["name"] == "hips" else "leg" if q["name"].startswith("leg") else q["paint"]) in hidden)
+        q["paint"] = "base_" + q["paint"]
+    first = len(m.parts)
+    tm.scarf(m)
     gc.OVER[0] = max([THICK.get(n, 0.0) for n in names] + [0.0])
-    for n in sorted(names, key=lambda n: SLOTS.index(PIECES[n][1])):
+    for n in sorted(street, key=lambda n: ORDER.index(PIECES[n][1])):
         PIECES[n][2](m)
+    for q in m.parts[first:]:
+        q["paint"] = "street_" + q["paint"] if q["paint"] in STREET else q["paint"]
+    show += [True] * (len(m.parts) - first)
+    for name in sorted(set(worn.values())):
+        mine = {slot for slot, who in worn.items() if who == name}
+        under = "legs" in mine and worn.get("chest") in gs.WIDE and worn["chest"] != name
+        for k, area in gs.whole(m, name).items():
+            q = m.parts[k]
+            could = gs.places(area, q["name"], np.array([m.pos[j] for j, part in enumerate(m.part_of) if part == k]))
+            show.append(bool(could & mine) and q["paint"].split("_")[0] not in gs.BASE[name][0] and not (under and q["paint"].split("_")[0] in gs.BELTS))
+            if name in gs.ALONE and "chest" in mine and "shoulders" not in mine and q["paint"].endswith("_" + name):
+                q["paint"] += "_alone"
+            q["mine"], q["split"] = mine, area == "dress" and q["name"].startswith(gs.LONG) and len(could) > 1
+        for slot in sorted(mine):
+            for when, near, make in gs.EXTRA.get(name, {}).get(slot, ()):
+                if near not in taken if when == "vuoto" else worn.get(near) != name:
+                    first = len(m.parts)
+                    make(m, worn)
+                    show += [True] * (len(m.parts) - first)
+    keep(m, show)
     m.finish()
+    # I teli lunghi si tagliano dopo aver fatto le normali: così, rimessi insieme, la luce non mostra la giunta.
+    left = np.array([not (q := m.parts[m.part_of[t[0]]]).get("split") or bool(gs.place_of(q["name"], m.pos[t][:, 1].mean()) & q["mine"]) for t in m.tris])
+    m.tris = m.tris[left]
     m.solid = None
     learn_soles(m)
     return m
@@ -81,14 +137,14 @@ def main():
             print("%-18s %-10s %s" % (k, slot, title))
         return
     out = sys.argv[1]
-    tm.PAINTERS = {**tm.PAINTERS, **dirty({k: v for k, v in tb.PAINTERS.items() if k not in ("scarf", "tail")}), **gc.PAINTERS, **{k: v for f in FAMILIES for k, v in f.PAINTERS.items()}}
+    tm.PAINTERS = {**tm.PAINTERS, **base_painters(), **{"street_" + k: v for k, v in STREET.items()}}
     os.makedirs(out, exist_ok=True)
     for arg in sys.argv[2:]:
         names = [n for n in arg.split(",") if n != "corpo"]
         m = build(names)
         texture = tm.paint(m, 24)
         glow = np.zeros(texture.shape[:2], bool)
-        for color in gc.GLOWS:
+        for color in list(gc.GLOWS) + list(tm.GLOWS):
             glow |= (texture[:, :, :3] == np.round(color).astype(int)).all(axis=2)
         texture[glow, 3] = 128
         data = io.BytesIO()

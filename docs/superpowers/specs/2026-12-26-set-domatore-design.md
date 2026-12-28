@@ -101,12 +101,15 @@ Passi, dopo ognuno video e giudizio di Davide:
 `[D]` Davide, vista la bozza dei tredici pezzi sul corpo base (`docs/bozze/equipaggiamento_a_pezzi/`): "Ok sono d'accordo con tutto ma voglio che rielabori ora correttamente quelli già presenti, la base già l'abbiamo perché buttarla?". Quindi:
 - `[D]` **Pezzi piccoli sopra il corpo base** (`tools/tamer_base.py`), non più vestiti interi: attorno al pezzo il domatore si vede.
 - `[D]` **Cinque posti:** testa, spalle, busto, braccia, gambe (la cintura sta con le gambe). La schiena resta fuori.
-- `[D]` **I dodici set di oggi si rifanno a pezzi**, cinque ciascuno, invece di tenerli come abiti interi (era la mia proposta) o buttarli. Resta quello che li fa riconoscere, sparisce il cappotto comune.
-- `[P]` I tredici pezzi della bozza restano, sciolti, e vanno con tutti gli altri; zaino e laccio aspettano, perché il posto della schiena non c'è.
-- `[P]` In ogni set il viso si vede, e almeno una parte del corpo resta scoperta. 
-- `[D]` **I materiali sono quelli dei set di sempre**: pixel grossi, retino, sporco e consumo. La prima versione, a tinte piatte, Davide l'ha bocciata il 2026-12-28: "mi sembrano troppo cartonosi, lo stile prima di low poly era voluto". Puliti restano solo viso e pelle.
+- `[D]` **I dodici set di oggi si dividono in cinque pezzi, senza ridisegnarli.** Due versioni ridisegnate da me sono state bocciate lo stesso giorno ("troppo cartonosi, lo stile prima di low poly era voluto"; poi "ancora troppo cartoon... i pezzi devono vestire coerentemente, l'idea è che il set sia molto bello unico ma che in game alla fine sarà possibile raccogliere solo pezzo per pezzo e deve stare bene anche quello, le versioni set hanno molta personalità, non voglio rinunciarci"). I cinque pezzi insieme danno il set di sempre.
+- `[D]` Non serve lasciare sempre pelle scoperta: conta che i pezzi vestano in modo coerente.
+- `[D]` **Niente neri riempitivi:** "sarebbe stato figo evitare dei neri riempitivi di buio nel caso si potesse far vedere il modello". Dietro il becco e il teschio ci sono i capelli e la pelle, nell'elmo il viso dietro una grata, sotto il cappotto aperto maglia e calzoni del corpo base.
+- `[P]` Un cappotto si taglia alla vita: sopra è la giacca (busto), sotto le falde (gambe, con cintura e stivali); il tratto fra vita e anca sta in tutti e due, così la giacca da sola finisce sui fianchi.
+- `[P]` Quando il set non è intero, un pezzo può mostrare qualcosa in più per finire bene: il collo di penne sulla giacca del Corvo, il collo di pelo, le ossa e le foglie su quella del Cervo, la vita alta sui calzoni del Palombaro. Col set intero spariscono.
+- `[P]` I vestiti del corpo base prendono i materiali dei set (pixel grossi, retino, sporco); viso e pelle restano puliti.
+- `[P]` I tredici pezzi della bozza restano da parte: se servono si valutano a set finiti.
 
 Passi, dopo ognuno immagini e giudizio di Davide:
-- **E1. Corvo, Palombaro, Cervo.** Fatto il 2026-12-28, aspetta il giudizio. `tools/gear_beasts.py`.
+- **E1. Corvo, Palombaro, Cervo.** Fatto il 2026-12-28, aspetta il giudizio. `tools/gear_sets.py`, `tools/tamer_gear.py`.
 - **E2.** Fornaciaio, Minatore, Tempestaio. **E3.** Ferrovecchio, Risanato, Apicoltore. **E4.** Spaventapasseri, Campanaro, Erede senza regno.
 - **E5. Nel gioco:** corpo base e cinque posti al posto di testa, mani e vestito, nella partita, nel duello, in sella e nel guardaroba. Da decidere con lui prima: cosa portano di partenza le tre classi, e la schermata del guardaroba con cinque posti.

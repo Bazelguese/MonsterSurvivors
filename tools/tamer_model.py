@@ -173,6 +173,7 @@ def box(m, center, half, weights, paint, turn=0.0, density=1.0):
 # quota, larghezza, profondità, centro in z, apertura davanti (gradi), spacco dietro (gradi).
 COAT_ROWS = [(1.415, .080, .078, -.012, 34, 0), (1.402, .140, .098, -.010, 28, 0), (1.366, .212, .112, -.006, 24, 0), (1.23, .196, .134, -.002, 22, 0),
              (1.09, .162, .120, 0, 24, 0)] + COAT_SKIRT
+EMBLEM = True          # lo stemma del domatore sulla schiena del cappotto
 WAIST = len(COAT_ROWS) - len(COAT_SKIRT)
 COAT_COLUMNS = 9
 # Quanto manca all'orlo, colonna per colonna: strappato, diverso fra destra e sinistra.
@@ -587,7 +588,7 @@ def paint_coat(t):
     for s in (1, -1):
         out = line(BRASS[2], out, (np.hypot(p[:, 0] - .075 * s, y - 1.0) < .013) & (p[:, 2] < 0))
     # Due anelli intrecciati sulla schiena: il legame.
-    back = p[:, 2] < -.02
+    back = (p[:, 2] < -.02) & EMBLEM
     dx, dy = p[:, 0], y - 1.190
     for cx, over in ((-.034, 1), (.034, -1)):
         r = np.hypot(dx - cx, dy)

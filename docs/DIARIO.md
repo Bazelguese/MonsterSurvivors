@@ -6567,3 +6567,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Trovato e corretto per strada**: con Scapegoat in campo la carta di una difesa prometteva un danno sbagliato; Lava Flow con le tre colate a ventaglio diceva nella mira meno nemici di quelli che prendeva; "cura il 8%" ora è "l'8%"; tre prove vecchie aggiornate (`test_moves_start_c`, rossa dalle 28 reazioni, `test_learn_moves`, `test_link_data`).
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
+
+## 2026-12-28 — I set restano quelli, divisi in cinque pezzi (E1, terza versione)
+
+- Davide: "sono ancora troppo cartoon... le versioni set hanno molta personalità, non voglio rinunciarci"; e poi via "i neri riempitivi di buio" dove si può vedere il modello. Avevo capito male io: non andavano ridisegnati, andavano divisi.
+- Ora `tools/tamer_gear.py` costruisce il set originale e tiene le parti dei posti indossati (regole in `tools/gear_sets.py`, al posto di `gear_beasts.py`). Coi cinque pezzi addosso Corvo, Palombaro e Cervo sono quelli del gioco; al posto del nero ci sono capelli, viso, maglia e calzoni.
+- Da soli: la giacca del Corvo ha un collo di penne, quella del Cervo pelo, ossa e foglie, i calzoni del Palombaro la vita alta. Le maniche del Corvo sono nere: correndo spuntavano grigie fra le penne (succede anche nel set che è nel gioco).
+- Un set intero ora sta fra 5000 e 6300 triangoli: come quelli di oggi col corpo sotto, meno delle versioni bocciate.
+- Controllato in tutti i movimenti (2088 momenti) per i tre set interi: gambe, braccia e schiena non bucano mai cappotto e sciarpa. Sotto i cappotti chiusi la coscia del corpo base è più magra (`slimmer`), se no cadendo in ginocchio li bucava. Di mescolata ne ho provata una sola (giacca del Palombaro sulle falde del Corvo): un contatto di un istante quando cade a terra, da sistemare in E5. Le altre mescolate le ho solo guardate.
+- Tavole nuove `set_1_*.jpg` e un video coi set che si compongono un pezzo alla volta. Aperto: il suo giudizio; poi E2. Nel gioco non è cambiato niente.

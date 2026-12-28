@@ -35,6 +35,9 @@ func go() -> void:
 			var pack := PackedScene.new(); pack.pack(made)
 			var img := Image.load_from_file(a[0].path_join(name_ + ".png"))
 			m.wear(pack, ImageTexture.create_from_image(img))
+			if "raven_legs" in name_ or "stag_legs" in name_:      # niente spacco dietro, come dichiarano i set di oggi
+				m._cloth = TamerCloth.new()
+				m._cloth.setup(m._skeleton, m.config, m._mesh, true)
 		m.shade(&"shadow_color", Color.TRANSPARENT)
 		for shot: String in a[k].get_slice(":", 1).split("/"):
 			var parts: PackedStringArray = shot.split("@")
