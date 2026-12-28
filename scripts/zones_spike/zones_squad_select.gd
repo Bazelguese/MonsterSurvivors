@@ -23,6 +23,11 @@ const SURE_TEXT: String = "Cancello i mostri presi e la sciarpa, e torniamo al l
 
 # Comando di prova "tutti i mostri": vale finché il gioco è aperto, la collezione non lo sa.
 static var _sees_all: bool = false
+# Quello nuovo che si è già messo in luce: lo si fa una volta sola, poi in luce torna l'ultimo usato.
+static var _lit: MonsterData
+# Mostri e classe dell'ultima volta: questa prova ha i suoi, la partita di sempre ritrova i propri.
+static var _in_trial: bool = false
+static var _aside: Array = []
 
 var _picked_class: int = -1
 var _keys: Dictionary[TypeData, String] = {}
@@ -32,8 +37,26 @@ var _newest: MonsterData
 var _scarf: Texture2D
 var _is_told: bool = false
 var _is_waiting: bool = false
+# La partita ricominciata con R, finché la collezione non ha parlato: la creatura vicina dipende da lei.
+var _restart: Callable = Callable()
 # Si è chiesto di rifare le domande: si risponde sì o no.
 var _is_sure: bool = false
+
+
+func _ready() -> void:
+	_change_side(questions_first)
+	super._ready()
+
+
+static func _change_side(trial: bool) -> void:
+	if trial == _in_trial:
+		return
+	_in_trial = trial
+	var here: Array = [_remembered, _remembered_class]
+	if not _aside.is_empty():
+		_remembered = _aside[0]
+		_remembered_class = _aside[1]
+	_aside = here
 
 
 ## Da ZonesDraw: cosa rompe ogni elemento, e quanti ostacoli così ci saranno sulla mappa.
@@ -68,7 +91,11 @@ func on_collection_told(kept: Array[MonsterData], newest: MonsterData, scarf: Te
 	_is_told = true
 	if not questions_first:
 		return
-	if _is_waiting or _open and scarf == null:
+	if _restart.is_valid():
+		# Dopo, così la collezione l'hanno sentita tutti.
+		_restart.call_deferred()
+		_restart = Callable()
+	elif _is_waiting or _open and scarf == null:
 		_show_again()
 	elif _open:
 		_refresh()
@@ -76,10 +103,11 @@ func on_collection_told(kept: Array[MonsterData], newest: MonsterData, scarf: Te
 
 # In luce chi è appena arrivato, o quello dell'ultima volta se si ha, o il primo che si ha.
 func _remember_kept() -> void:
-	if _newest != null:
+	if _newest != null and _newest != _lit:
 		_remembered = PackedInt32Array([roster.monsters.find(_newest)])
 	elif _remembered.is_empty() or not _may_pick(_remembered[0]):
 		_remembered = PackedInt32Array([roster.monsters.find(_kept[0])])
+	_lit = _newest
 
 
 ## Da QuestionsScreen: il primo mostro e la sciarpa. Passiva e mosse sono già scelte, quindi si arriva
@@ -101,6 +129,7 @@ func on_leave_wanted() -> void:
 func _leave_for(scene: String) -> void:
 	if questions_first and not scene.is_empty():
 		_look.own_scarf = null
+		_change_side(false)
 	super._leave_for(scene)
 
 
@@ -205,6 +234,9 @@ func _go_text() -> String:
 
 
 func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
+	if questions_first and not _is_told:
+		_restart = _emit_choice.bind(picked, picked_class)
+		return
 	if solo or not offers:
 		super._emit_choice(picked, picked_class)
 		return

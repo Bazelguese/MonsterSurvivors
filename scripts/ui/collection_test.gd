@@ -90,6 +90,12 @@ func _broken_checks() -> void:
 	_write(_file + ".nuovo", "{\"linee\": [\"lum")
 	_open(true)
 	_check(_kept == [SNAIL], "una scrittura lasciata a metà non rovina quella buona")
+	# Chiuso fra il togliere il file vecchio e il mettere il nuovo (su Windows non è un passo solo).
+	DirAccess.remove_absolute(_file)
+	_write(_file + ".nuovo", "{\"linee\": [\"lumaca_felce\"], \"sciarpa\": \"scarf_ochre\"}")
+	_open(true)
+	_check(_kept == [SNAIL], "se è rimasto solo il file nuovo si legge quello")
+	DirAccess.remove_absolute(_file + ".nuovo")
 	# Il disco non si può scrivere.
 	CollectionSystem.file = "user://cartella_che_non_c_e/collezione.json"
 	var one: CollectionSystem = _open(true)
@@ -109,6 +115,7 @@ var _refused: int = 0
 
 func _screen_checks() -> void:
 	var order: Array[MonsterData] = ROSTER.monsters
+	var saved_now: String = ""
 	var ferret: int = order.find(FERRET)
 	var snail: int = order.find(SNAIL)
 	var ochre: Texture2D = QUESTIONS.scarves[0].cloth
@@ -163,9 +170,29 @@ func _screen_checks() -> void:
 	SquadSelect._ask_again = false
 	await _play(true)
 	_check(not _select._open and (_game.get_node("Squad") as Squad).monsters == [FERRET], "R riparte con lo stesso di prima")
+	# Anche ripartendo con R la creatura vicina sa cosa manca: qui solo la tartaruga.
+	saved_now = FileAccess.get_file_as_string(_file)
+	var wrong: PackedStringArray = PackedStringArray()
+	for n: int in 3:
+		CollectionSandbox.lack("tartaruga_cyborg", order)
+		SquadSelect._ask_again = false
+		await _play(true)
+		var near: MonsterData = (_game.get_node("ZonesFirst") as ZonesFirst)._kind.monster
+		if near != order[6]:
+			wrong.append(near.name_at(0))
+	_check(wrong.is_empty(), "e la creatura vicina è quella che manca", ", ".join(wrong))
+	_write(_file, saved_now)
 	SquadSelect._ask_again = true
 	await _play(true)
 	_check(_select.current_monster() == snail and _says("nuovo") and _says("2 di 8 sono con te"), "C: in luce c'è quello nuovo", _told_now())
+	# Se si preferisce un altro, la volta dopo in luce c'è l'altro.
+	await _key(KEYS[ferret])
+	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
+		await _key(code)
+	SquadSelect._ask_again = true
+	await _play(true)
+	_check(_select.current_monster() == ferret and _says("nuovo"), "visto una volta, quello nuovo non torna in luce da solo ma resta segnato", _told_now())
+	await _key(KEYS[snail])
 	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:
 		await _key(code)
 	await _frames(10)
@@ -230,9 +257,12 @@ func _sandbox_checks() -> void:
 				is_careful = is_careful or FileAccess.get_file_as_string("res://" + line.get_slice("res://", 1).get_slice("\"", 0)).contains("CollectionSandbox.enter()")
 		if not is_careful:
 			careless.append(path)
-	for path: String in ["res://scripts/ui/start_scene_test.gd"]:
-		if not FileAccess.get_file_as_string(path).contains("CollectionSandbox.enter()"):
-			careless.append(path)
+	for folder: String in ["res://scripts/ui/", "res://scripts/zones_spike/", "res://scripts/systems/"]:
+		for path: String in DirAccess.get_files_at(folder):
+			var code: String = FileAccess.get_file_as_string(folder + path) if path.ends_with(".gd") else ""
+			var opens: bool = code.contains("change_scene_to_file") or code.contains("load(SOLO)")
+			if opens and code.contains("\"%s\"" % SOLO) and not code.contains("CollectionSandbox.enter()"):
+				careless.append(path)
 	_check(careless.is_empty(), "nessuna prova tocca la collezione vera", ", ".join(careless))
 
 

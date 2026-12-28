@@ -108,11 +108,13 @@ func _load() -> void:
 	_lines = PackedStringArray()
 	_scarf = ""
 	_newest = ""
-	if not FileAccess.file_exists(file):
+	# Se il gioco si è chiuso proprio mentre si cambiava il file, quello nuovo è ancora accanto.
+	var from: String = file if FileAccess.file_exists(file) else file + HALFWAY
+	if not FileAccess.file_exists(from):
 		return
 	# Non con ConfigFile: un file rovinato lì scrive un errore del motore.
 	var reader: JSON = JSON.new()
-	if reader.parse(FileAccess.get_file_as_string(file)) != OK or not reader.data is Dictionary:
+	if reader.parse(FileAccess.get_file_as_string(from)) != OK or not reader.data is Dictionary:
 		return
 	var saved: Dictionary = reader.data
 	if saved.get(LINES) is Array:

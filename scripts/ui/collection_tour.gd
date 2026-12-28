@@ -121,7 +121,9 @@ func _run() -> void:
 		return
 	# Il gioco chiuso e riaperto: si passa dalla partita di sempre.
 	CollectionSystem.forget()
-	SquadSelect._remembered = PackedInt32Array()
+	SquadSelect._remembered = PackedInt32Array([5])
+	ZonesSquadSelect._in_trial = false
+	ZonesSquadSelect._aside = []
 	SquadSelect.ask_next()
 	SquadSelect._look = TamerLook.new()
 	get_tree().change_scene_to_file("res://scenes/moor.tscn")
@@ -129,6 +131,9 @@ func _run() -> void:
 	await _press(KEY_O, 5)
 	await _until(func() -> bool: return _now() and _select()._open)
 	_check("riaperto il gioco ci sono tutti e due, con la sciarpa", _says("2 di 8 sono con te") and not _says("nuovo") and SquadSelect._look.own_scarf == QUESTIONS.scarves[0].cloth)
+	await _press(KEY_V, 5)
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("moor.tscn") and _select()._open)
+	_check("e tornando alla partita di sempre c'è chi si era lasciato lì", _select().current_monster() == 5, str(_select().current_monster()))
 
 
 # --- Attrezzi ------------------------------------------------------------------------------
