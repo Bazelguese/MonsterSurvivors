@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Ferrovecchio"
 phrase = "Pezzi di armature diverse legati con la corda, e spade spezzate nella schiena."
-color = Color(0.612, 0.306, 0.188, 1)
+color = Color(0.784, 0.208, 0.165, 1)
 face = ExtResource("face")
 of_class = false
 head_file = "res://data/tamer/pieces/head_scrap.tres"

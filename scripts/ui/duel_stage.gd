@@ -1217,20 +1217,22 @@ func boss_wakes(from: float) -> void:
 
 ## L'inquadratura del boss a terra e dell'All-Out: più larga se sono in quattro.
 func look_close(seconds: float) -> void:
-	look(with_face(_numbers.crowd_shot if _fighters.size() > 3 else _numbers.close_shot), seconds)
+	look(with_face(_numbers.crowd_shot if _fighters.size() > 3 else _numbers.close_shot, true), seconds)
 
 
 ## La stessa inquadratura, guardata un po' più dal basso se la testa del boss in piedi uscirebbe in alto.
-func with_face(shot: DuelShot) -> DuelShot:
+## bands = ci sono le bande nere.
+func with_face(shot: DuelShot, bands: bool = false) -> DuelShot:
 	if _numbers.flow == null or _boss.model().is_down():
 		return shot
 	var out: DuelShot = shot
+	var top: float = _numbers.flow.face_top + (_numbers.flow.face_bands if bands else 0.0)
 	for lower: int in ceili(_numbers.flow.face_tilt) + 1:
 		if lower > 0:
 			out = shot.duplicate() as DuelShot
 			out.source = shot.origin()
 			out.tilt -= minf(lower, _numbers.flow.face_tilt)
-		if eyes_seen(out, boss_place(), 0.0).position.y >= _numbers.flow.face_top:
+		if eyes_seen(out, boss_place(), 0.0).position.y >= top:
 			break
 	return out
 

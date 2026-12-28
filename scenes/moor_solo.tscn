@@ -24,9 +24,6 @@ shader_parameter/sheet = ExtResource("prints")
 [node name="SquadSelect" parent="."]
 solo = true
 questions_first = true
-solo_game_scene = ""
-other_game_scene = "res://scenes/moor.tscn"
-other_game_text = "La brughiera con la squadra"
 
 [node name="Reserve" parent="."]
 places_from_class = true

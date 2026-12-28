@@ -45,6 +45,14 @@ func named_at() -> String:
 	return "%s %s" % ["alla" if article == "la" else "al", display_name]
 
 
+## Il luogo dopo una preposizione: "" "la Torbiera", "a" "alla Torbiera", "di", "da", "su".
+func after(word: String) -> String:
+	if word.is_empty():
+		return "%s %s" % [article, display_name]
+	var stem: String = "de" if word == "di" else word
+	return "%s%s %s" % [stem, "lla" if article == "la" else "l", display_name]
+
+
 ## Come finisce una parola che parla di lui ("liberato", "liberata").
 func ending() -> String:
 	return "a" if article == "la" else "o"

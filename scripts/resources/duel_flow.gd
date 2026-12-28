@@ -45,6 +45,8 @@ const CURVE_STEPS: int = 16
 ## occhi del boss stanno sotto questa parte dello schermo (se no dietro c'è un corpo senza testa).
 @export_range(0.0, 0.3, 0.01) var face_top: float = 0.07
 @export var face_tilt: float = 11.0
+## Con le bande nere (CHIUDE!, All-Out) ancora più giù: ne coprono tanta parte.
+@export_range(0.0, 0.2, 0.01) var face_bands: float = 0.08
 
 @export_group("La scelta")
 @export var choice_seconds: float = 0.75

@@ -7,7 +7,7 @@
 script = ExtResource("1")
 title = "Di sempre: cappuccio"
 phrase = "Il cappuccio di sempre."
-color = Color(0.490, 0.541, 0.580, 1)
+color = Color(0.490, 0.541, 0.612, 1)
 face = ExtResource("face")
 of_class = true
 head_file = "res://data/tamer/pieces/head_hood.tres"

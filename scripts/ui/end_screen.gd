@@ -6,11 +6,13 @@ extends CanvasLayer
 
 signal again_wanted
 signal change_wanted
+signal title_wanted
 ## Per i suoni.
 signal moved(forward: bool)
 
 const AGAIN: StringName = &"again"
 const CHANGE: StringName = &"change"
+const TITLE: StringName = &"title"
 
 @export var config: EndScreenConfig
 
@@ -66,6 +68,8 @@ func _input(event: InputEvent) -> void:
 		_choose(AGAIN)
 	elif event.is_action_pressed(&"change_squad"):
 		_choose(CHANGE)
+	elif event.is_action_pressed(&"pause_menu"):
+		_choose(TITLE)
 	elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
 		_look(posmod(_looked - 1, _rows.size()))
 	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
@@ -83,7 +87,7 @@ func _input(event: InputEvent) -> void:
 ## Da collegare al segnale story_told di StoryKeeper.
 func on_story_told(told: RunStory) -> void:
 	_story = told
-	_rows = [MenuRow.of(AGAIN, _story.again_text, "R"), MenuRow.of(CHANGE, "Cambia squadra", "C")]
+	_rows = [MenuRow.of(AGAIN, _story.again_text, "R"), MenuRow.of(CHANGE, "Cambia squadra", "C"), MenuRow.of(TITLE, "Torna al titolo", "ESC")]
 	_looked = 0
 	_age = 0.0
 	_chosen = false
@@ -135,8 +139,10 @@ func _choose(id: StringName) -> void:
 	moved.emit(true)
 	if id == AGAIN:
 		again_wanted.emit()
-	else:
+	elif id == CHANGE:
 		change_wanted.emit()
+	else:
+		title_wanted.emit()
 
 
 func _shade(what: StringName, value: Variant) -> void:

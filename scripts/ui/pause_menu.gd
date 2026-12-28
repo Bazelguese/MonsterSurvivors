@@ -19,6 +19,7 @@ signal setting_wanted(id: StringName, value: int)
 signal defaults_wanted
 signal restart_confirmed
 signal change_confirmed
+signal title_confirmed
 ## Per i suoni.
 signal moved
 signal chosen
@@ -38,14 +39,18 @@ const OPTIONS: StringName = &"options"
 const QUIT: StringName = &"quit"
 const RESTART: StringName = &"restart"
 const CHANGE: StringName = &"change"
+const TITLE: StringName = &"title"
 const LEAVE: StringName = &"leave"
 const BACK: StringName = &"back"
 const NAMES: Dictionary[StringName, String] = {
 	RESUME: "Riprendi", MAP: "Mappa", SQUAD: "Squadra", RELICS: "Cimeli", OPTIONS: "Opzioni", QUIT: "Esci",
-	RESTART: "Ricomincia", CHANGE: "Cambia squadra", LEAVE: "Chiudi il gioco", BACK: "Indietro",
+	RESTART: "Ricomincia", CHANGE: "Cambia squadra", TITLE: "Torna al titolo", LEAVE: "Chiudi il gioco", BACK: "Indietro",
 }
 const QUESTIONS: Dictionary[StringName, String] = {
-	RESTART: "Ricominci da capo?", CHANGE: "Cambi squadra?", LEAVE: "Chiudi il gioco?",
+	RESTART: "Ricominci da capo?", CHANGE: "Cambi squadra?", TITLE: "Torni al titolo?", LEAVE: "Chiudi il gioco?",
+}
+const SURE: Dictionary[StringName, String] = {
+	RESTART: "Sì, ricomincia", CHANGE: "Sì, cambia", TITLE: "Sì, al titolo", LEAVE: "Sì, chiudi",
 }
 const LAYER: int = 105
 const BONE: Color = Color(0.918, 0.875, 0.784)
@@ -81,6 +86,8 @@ var _asked: StringName = &""
 var _asked_in_play: bool = false
 ## La mappa è stata aperta giocando, con M: richiusa, si torna a giocare.
 var _map_in_play: bool = false
+## Aperta dal titolo: solo le opzioni, e tornando indietro si chiude.
+var _only_options: bool = false
 var _values: Dictionary[StringName, int] = {}
 var _class_name: String = ""
 var _look: TamerLook
@@ -224,11 +231,20 @@ func question() -> String:
 	return QUESTIONS[_asked] if _page == Page.CONFIRM else ""
 
 
+## Dal titolo: solo la pagina delle opzioni.
+func open_options() -> void:
+	_only_options = true
+	_begin()
+	_show(Page.OPTIONS)
+
+
 ## Torna indietro di una pagina; dalla prima si torna a giocare.
 func back() -> void:
 	went_back.emit()
 	match _page:
 		Page.ROOT:
+			_end()
+		Page.OPTIONS when _only_options:
 			_end()
 		Page.OPTIONS:
 			_show(Page.ROOT, OPTIONS)
@@ -300,12 +316,12 @@ func _show(page_wanted: Page, on: StringName = &"") -> void:
 			_add_row(OPTIONS)
 			_add_row(QUIT)
 		Page.QUIT:
-			for id: StringName in [RESTART, CHANGE, LEAVE, BACK]:
+			for id: StringName in [RESTART, CHANGE, TITLE, LEAVE, BACK]:
 				_add_row(id)
 		Page.CONFIRM:
 			# Parte dal no: un Invio di troppo non butta via la partita.
 			_rows.append(MenuRow.of(BACK, "No, torna a giocare" if _asked_in_play else "No"))
-			_rows.append(MenuRow.of(_asked, "Sì, chiudi" if _asked == LEAVE else "Sì, ricomincia" if _asked == RESTART else "Sì, cambia"))
+			_rows.append(MenuRow.of(_asked, SURE[_asked]))
 		Page.OPTIONS:
 			for setting: SettingData in settings.settings:
 				_rows.append(_setting_row(setting))
@@ -396,6 +412,8 @@ func _confirm(what: StringName) -> void:
 			restart_confirmed.emit()
 		CHANGE:
 			change_confirmed.emit()
+		TITLE:
+			title_confirmed.emit()
 		LEAVE:
 			get_tree().quit()
 

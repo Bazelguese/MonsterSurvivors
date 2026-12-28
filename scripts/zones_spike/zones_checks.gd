@@ -3290,7 +3290,7 @@ func _event_clock_checks(told: PackedStringArray) -> void:
 	_check("dice da che parte e quanti sono", told.size() == 1 and told[0].begins_with("Raduno a "), str(told))
 	_check("le attività intanto non chiamano", _errands.calling() == -1, "")
 	_check("fatto il suo, quell'atto non ne chiama altri", _events.due() == null and _events._acted.has(0) and not _events._acted.has(1), "")
-	_check("si legge cosa fare, il premio e cosa costa", _event_hud.lines() == PackedStringArray(["Mandane a terra 20: 0 su 20", "Premio: Il patto con uno di loro, già allo stadio 2", "Se lo lasci: vanno a ingrossare un esercito"]), str(_event_hud.lines()))
+	_check("si legge cosa fare, il premio e cosa costa", _event_hud.lines() == PackedStringArray(["Mandane a terra 20: 0 su 20", "Premio: il patto con uno di loro, già allo stadio 2", "Se lo lasci: vanno a ingrossare un esercito"]), str(_event_hud.lines()))
 
 
 func _rally_checks(told: PackedStringArray) -> void:
@@ -3378,7 +3378,7 @@ func _events_hunt_checks() -> void:
 	var k: int = _events._target
 	var place: StrongholdData = _config.strongholds[k]
 	_check("la caccia: è il guardiano più vicino", _events.phase() == ZonesEvents.Phase.CALLING and k == _nearest_place(), "%d" % k)
-	_check("si legge chi arriva", _event_hud.lines()[0] == "Arriva il guardiano di %s" % place.display_name, _event_hud.lines()[0])
+	_check("si legge chi arriva", _event_hud.lines()[0] == "Arriva il guardiano %s" % place.after("di"), _event_hud.lines()[0])
 	await _end_calling()
 	var i: int = _guardian()
 	_check("nasce fuori dallo schermo e insegue", i >= 0 and _horde._pos[i].distance_to(_at()) > 28.0 and _guard.state_of(k) == ZonesGuard.State.HUNTING, "")
@@ -3810,7 +3810,7 @@ func _events_trader_checks() -> void:
 		_relics.drop(one)
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.TRADER)
-	_check("senza cimeli il premio è la cura", _event_hud.lines()[1] == "Premio: Non hai cimeli da dare: vi cura tutti", _event_hud.lines()[1])
+	_check("senza cimeli il premio è la cura", _event_hud.lines()[1] == "Premio: non hai cimeli da dare: vi cura tutti", _event_hud.lines()[1])
 	await _put(_events.current().at + Vector2(2.0, 0.0))
 	await _frames(6)
 	_tamer.take_damage(20.0)
@@ -4208,7 +4208,7 @@ func _events_storm_checks() -> void:
 	await _start_event(ZonesEventData.Kind.STORM)
 	var place: int = _events._target
 	var near: float = _config.strongholds.map(func(one: StrongholdData) -> float: return one.center.distance_to(_at())).min()
-	_check("sceglie la roccaforte più vicina", is_equal_approx(_config.strongholds[place].center.distance_to(_at()), near) and _heard.has("Il temporale si ferma"), _events.current().place)
+	_check("sceglie la roccaforte più vicina", is_equal_approx(_config.strongholds[place].center.distance_to(_at()), near) and _heard.has("Il temporale si ferma"), _events.current().home.display_name)
 	_check("e dice dove corrono le nuvole", _event_hud.lines()[0].contains(_config.strongholds[place].display_name), _event_hud.lines()[0])
 	var far: float = _storm.center().distance_to(_config.strongholds[place].center)
 	await _frames(60)
@@ -4278,7 +4278,7 @@ func _events_fog_checks() -> void:
 	await _put(stones.center + Vector2(0.0, stones.radius - 3.0))
 	await _start_event(ZonesEventData.Kind.FOG)
 	await _frames(60)
-	_check("la chiamata dice dove avvicinarsi", _heard.has("Sale la nebbia") and _event_hud.lines()[0] == "Avvicinati a %s" % stones.display_name, _event_hud.lines()[0])
+	_check("la chiamata dice dove avvicinarsi", _heard.has("Sale la nebbia") and _event_hud.lines()[0] == "Avvicinati %s" % stones.after("a"), _event_hud.lines()[0])
 	await _key(KEY_F10)
 	await _frames(5)
 	var skipped: ZonesEvents.Show = _events.current()
@@ -4315,7 +4315,7 @@ func _events_fog_checks() -> void:
 	_check("fino al centro si svegliano in pochi", most < 45, "al massimo %d, su %d in campo" % [most, _war.in_field(0)])
 	await _frames(3)
 	_check("lì il guardiano esce subito, con l'esercito intero", _guard.state_of(0) == ZonesGuard.State.COMING and _war.army(0) > stones.army * 0.8 and _events.current().count == 1, "%d da %d" % [_war.army(0), army])
-	_check("e si legge", _event_hud.lines()[0] == "Batti il guardiano di %s" % stones.display_name, _event_hud.lines()[0])
+	_check("e si legge", _event_hud.lines()[0] == "Batti il guardiano %s" % stones.after("di"), _event_hud.lines()[0])
 	await _frames(int(_config.guardian_seconds * 60.0) + 60)
 	_check("lui ti attacca, gli altri dormono", _guardian() >= 0 and _horde._guided[_guardian()] == 0 and _war._attacks[0] == 0 and not _heard.has("Imboscata!"))
 	_war.debug_set_army(0, 900)
@@ -4572,7 +4572,7 @@ func _events_muster_checks() -> void:
 	var crowd: int = _war.in_field(0)
 	await _start_event(ZonesEventData.Kind.MUSTER)
 	await _frames(30)
-	_check("la chiamata dice dove avvicinarsi, e nessuno si è mosso", _heard.has("L'ultimo schieramento") and _event_hud.lines()[0] == "Avvicinati a %s" % home.display_name and _war._away.count(1) == 0 and crowd > 40, _event_hud.lines()[0])
+	_check("la chiamata dice dove avvicinarsi, e nessuno si è mosso", _heard.has("L'ultimo schieramento") and _event_hud.lines()[0] == "Avvicinati %s" % home.after("a") and _war._away.count(1) == 0 and crowd > 40, _event_hud.lines()[0])
 	var army: int = _war.army(0)
 	await _end_calling()
 	await _frames(10)
@@ -4587,7 +4587,7 @@ func _events_muster_checks() -> void:
 	_check("chi si vede corre via e non fa più male", not gone.is_empty() and _horde.band_alive(gone[0].band) > 30 and fighting == 0 and hurt == 0.0, "%d, %.1f" % [fighting, hurt])
 	_check("il guardiano esce subito, da solo", _guard.state_of(0) == ZonesGuard.State.COMING)
 	await _frames(3)
-	_check("e si legge", _hud.army_text(0) == "vuota" and _event_hud.lines()[0] == "Batti il guardiano di %s" % home.display_name, "%s, %s" % [_hud.army_text(0), _event_hud.lines()[0]])
+	_check("e si legge", _hud.army_text(0) == "vuota" and _event_hud.lines()[0] == "Batti il guardiano %s" % home.after("di"), "%s, %s" % [_hud.army_text(0), _event_hud.lines()[0]])
 	# Abbattuti mentre escono: contano.
 	army = _war.army(0)
 	var slain: int = 0
@@ -4636,7 +4636,7 @@ func _events_muster_checks() -> void:
 		close += 1 if march.center.distance_to(_config.lair) < 60.0 else 0
 	_check("caduto lui è libera: metà si perde, metà scappa, e parte dalla tana", _war.is_free(0) and _runners().size() == 2 and close == 2 and absi(fled - army / 2) <= 2, "%d da %d" % [fled, army])
 	_check("davanti alla tana ne restano due, e l'evento conta", _war._away.count(1) == 2 and _war._ranks_of(0) == null and _events.current() != null and _events.current().count == 1)
-	_check("e manda alla prossima", _events._target != 0 and _event_hud.lines()[0] == "Entra a %s: è vuota" % _config.strongholds[_events._target].display_name, _event_hud.lines()[0])
+	_check("e manda alla prossima", _events._target != 0 and _event_hud.lines()[0] == "Entra %s: è vuot%s" % [_config.strongholds[_events._target].after("a"), _config.strongholds[_events._target].ending()], _event_hud.lines()[0])
 	_guard.on_pact_declined(_horde._guardians.keys()[0])
 	# La tana: le file.
 	for march: ZonesWar.March in _runners():
@@ -4902,7 +4902,7 @@ func _events_colossus_checks() -> void:
 	var place: StrongholdData = _config.strongholds[0]
 	var target: int = _events._target
 	var near: int = 0 if _config.start.distance_to(place.center) < _config.start.distance_to(_config.strongholds[1].center) else 1
-	_check("va alla roccaforte libera più vicina, e lo dice", target == near and _heard.has("Arriva il Colosso!") and _hud._news_more.contains(_config.strongholds[near].display_name) and _event_hud.lines()[0] == "Va a %s: raggiungilo %s" % [show.place, show.side], _event_hud.lines()[0])
+	_check("va alla roccaforte libera più vicina, e lo dice", target == near and _heard.has("Arriva il Colosso!") and _hud._news_more.contains(_config.strongholds[near].display_name) and _event_hud.lines()[0] == "Va %s: raggiungilo %s" % [show.home.after("a"), show.side], _event_hud.lines()[0])
 	# La strada, verso ogni roccaforte.
 	var wrong: int = 0
 	for n: int in _config.places.size():
@@ -4969,7 +4969,7 @@ func _events_colossus_checks() -> void:
 	await _frames(3)
 	var life: float = show.life
 	_check("si legge quanta vita ha", life > 0.4 and life < 0.65 and _event_hud.lines()[0] == "Mettilo a terra! Vita %d%%" % ceili(life * 100.0), _event_hud.lines()[0])
-	_check("e cosa si rischia", _event_hud.lines()[-1] == "Se lo lasci: %s ricade, con 300 nemici" % show.place, _event_hud.lines()[-1])
+	_check("e cosa si rischia", _event_hud.lines()[-1] == "Se lo lasci: %s ricade, con 300 nemici" % show.home.after(""), _event_hud.lines()[-1])
 	# Lontano continua; arriva.
 	await _put(_config.start)
 	await _frames(60)
@@ -5417,7 +5417,7 @@ func _events_charge_checks() -> void:
 	await _frames(20)
 	await _start_event(ZonesEventData.Kind.CHARGE)
 	_check("coi branchi salvi sono 500, e ne servono 300", _pack.fighting() == 18 and _events.current().size == 500 and _events.current().goal == 300, str(_pack.fighting()))
-	_check("si legge dove andare e cosa dà", _event_hud.lines()[0].begins_with("Raggiungi il campo a ") and _event_hud.lines()[1] == "Premio: Gli eserciti rimasti si dimezzano", str(_event_hud.lines()))
+	_check("si legge dove andare e cosa dà", _event_hud.lines()[0].begins_with("Raggiungi il campo a ") and _event_hud.lines()[1] == "Premio: gli eserciti rimasti si dimezzano", str(_event_hud.lines()))
 	var at: Vector2 = _events.current().at
 	await _put(at + Vector2(48.0, 0.0))
 	await _frames(20)
@@ -5467,7 +5467,7 @@ func _events_charge_checks() -> void:
 		_war.debug_set_army(k, 0)
 	await _put(_config.start)
 	await _start_event(ZonesEventData.Kind.CHARGE)
-	_check("con tutte libere il premio cambia", _event_hud.lines()[1] == "Premio: Il gigante parte ferito: 3 tacche su 10" and _event_hud.lines()[2] == "Se lo lasci: niente", str(_event_hud.lines()))
+	_check("con tutte libere il premio cambia", _event_hud.lines()[1] == "Premio: il gigante parte ferito: 3 tacche su 10" and _event_hud.lines()[2] == "Se lo lasci: niente", str(_event_hud.lines()))
 	await _put(_events.current().at + Vector2(33.0, 0.0))
 	await _frames(5)
 	_events.current().count = _events.current().goal
