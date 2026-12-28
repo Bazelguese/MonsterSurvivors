@@ -338,6 +338,26 @@ func on_staged_changed(active: bool) -> void:
 		_model.on_sim_speed_changed(_sim_speed)
 
 
+## Da collegare al segnale watch_wanted della scena dell'evoluzione, a gioco fermo: sta in guardia e guarda
+## quel punto (Vector3.INF = la scena è finita). aside = di quanto si vede farsi da parte: è solo da vedere,
+## la sua posizione resta quella.
+func on_watching(look: Vector3, aside: Vector2) -> void:
+	if _model == null or hp <= 0:
+		return
+	var watching: bool = look.is_finite()
+	var step: Vector3 = Vector3(aside.x, 0.0, aside.y)
+	if terrain != null and watching and aside != Vector2.ZERO:
+		step.y = terrain.height_at(Vector2(global_position.x, global_position.z) + aside) - global_position.y
+	_model.position = step if watching else Vector3.ZERO
+	_model.look_to(look, false)
+	_model.on_sim_speed_changed(1.0 if watching else _sim_speed)
+	if _model.is_seated():
+		return
+	_model.act(TamerModel.GUARD if watching else &"", 0.0)
+	if watching:
+		_model.face(Vector2(look.x, look.z) - Vector2(global_position.x, global_position.z) - aside)
+
+
 ## Dal regista della scena: il punto che guarda (Vector3.INF = dove lo porta il movimento).
 func on_looked(at: Vector3, at_once: bool) -> void:
 	if _model != null:

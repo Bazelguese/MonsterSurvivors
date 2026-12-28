@@ -5,7 +5,9 @@ extends Node3D
 
 const CONFIG: ShaderWarmupConfig = preload("res://data/config/shader_warmup.tres")
 ## Quelli del duello e della vetrina delle mappe non servono alla partita, e nemmeno la polvere in cui si
-## disfa il boss: succede solo nel duello. Il Coro è ancora una prova a parte, il Padrone sta solo nel duello.
+## disfa il boss: succede solo nel duello.
+## Il Coro si vede solo nella sua vetrina, il Padrone lì e nel duello di prova. Quando il Padrone entra nella
+## brughiera "padrone_" va tolto da qui e il suo shader messo nell'elenco, come boss_model.
 const ELSEWHERE: PackedStringArray = ["duel_", "map_", "book_", "boss_dust", "rig_actor", "lake_", "choir_", "padrone_"]
 
 var _checks: int = 0
