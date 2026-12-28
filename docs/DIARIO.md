@@ -6850,6 +6850,8 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
 - Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
 
+- 2026-12-28: Registro del domatore aggiornato: bozze 49A (geco elettrostatico, Fulmine) e 50A (stella canestro, Corruzione), animazioni delle 24 linee con lo scheletro rifilmate dopo la revisione; frase "corretti" tolta dalle idee. Pubblicato sullo stesso link. Aperto: i restyling dei terzi stadi restano fuori finché non entrano nel gioco.
+
 ## 2026-12-28 — Scheletri: gruppo 5 (elefante d'argilla, pesce palla, upupa, formica corazzata)
 
 - **Fatto**: 12 mostri nuovi con ossa e 21 movimenti, solo nella vetrina (`scenes/tests/test_rig.tscn`, in fondo all'elenco: ora sono 84). Nel gioco non cambia niente.

@@ -1,6 +1,6 @@
 # Restyling approvati · 28 dicembre 2026
 
-Sei proposte approvate per il terzo stadio. Dal 28 dicembre 2026 prendono il posto dei vecchi ("Sostituisci tutti e 6"): coniglio, lombrico, cavalluccio e martin pescatore sono già in `art/sprites/`; Drusore e Fortezzuga entrano insieme ai loro scheletri nuovi.
+Sette linee con restyling approvati. Dal 28 dicembre 2026 i sei terzi stadi prendono il posto dei vecchi ("Sostituisci tutti e 6"): coniglio, lombrico, cavalluccio e martin pescatore sono già in `art/sprites/`; Drusore e Fortezzuga entrano insieme ai loro scheletri nuovi. I due stadi del cuculo sono arrivati dopo: gli sprite restano per ora quelli di prima.
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
@@ -13,3 +13,11 @@ Sei proposte approvate per il terzo stadio. Dal 28 dicembre 2026 prendono il pos
 |---|---|---|
 | ![Lombrico](15_lombrico.png) | ![Cavalluccio](21_cavalluccio.webp) | ![Martin pescatore](30_martin_pescatore.png) |
 | Occhi bianchi, corona di fulmini, segmenti percorsi da scariche e zampe rocciose alla base. | Fiore azzurro sul dorso, fronde separate e coda a spirale ben visibile. | Collo allungato, gola bianca e piume d’acciaio blu sovrapposte. |
+
+
+## 29 · Cuculo
+
+| Secondo stadio | Terzo stadio |
+|---|---|
+| ![Cuculo a terra](29_cuculo_2.webp) | ![Cuculo in volo](29_cuculo_3.png) |
+| Becco spalancato e due filamenti fucsia ai lati della gola. | Collare di piume aperto, ala lontana visibile dietro la spalla e coda azzurra a ventaglio. |
