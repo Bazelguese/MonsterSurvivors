@@ -5,7 +5,7 @@ import numpy as np
 
 import rig_barracuda_needle
 import rig_moves
-from rig_core import Part, poly_mask, step, wipe
+from rig_core import RES, SIDE, Part, grid, near_to, over, patches, poly_mask, step, wipe
 from rig_float import Float, off_ground
 
 NAME = "barracuda_2"
@@ -18,6 +18,7 @@ TIDY = True
 FLOATS = True
 STEEL, STEEL_DARK = (108, 120, 160), (72, 84, 120)
 THROAT = (0, 14, 8)
+SKIN = [(108, 120, 160), (138, 150, 186), (204, 206, 232), (128, 132, 160)]    # le fasce del corpo, dal dorso alla pancia
 ROLES = rig_moves.ROLES
 LEGS = []
 
@@ -31,7 +32,16 @@ BONES = [
 ]
 LOOSE = [("tail", 0.3, 120.0, 9.0)]
 
-TRUNK = [(2, 184), (30, 173), (56, 166), (80, 166), (112, 169), (150, 175), (186, 180), (216, 183), (222, 190), (216, 197), (190, 202), (168, 209), (130, 217), (100, 221), (76, 221), (56, 218), (30, 215), (10, 209), (12, 190)]
+# La riga del dorso e quella della pancia: fra le due sta il corpo, anche dove gli anelli lo coprono.
+TOP = [(0, 186), (10, 181), (30, 173), (44, 169.5), (56, 167.5), (70, 166.8), (90, 167), (100, 168.5), (110, 170), (120, 172), (130, 174.5), (140, 176), (150, 177.5), (160, 179), (170, 180), (180, 181), (190, 182), (200, 183), (210, 184), (222, 186)]
+LOW = [(0, 206), (10, 212), (30, 216.5), (50, 219), (70, 220), (92, 220.5), (110, 219.5), (120, 218), (130, 216), (140, 214), (150, 212), (160, 210), (170, 208.5), (180, 207), (190, 205), (200, 202), (210, 199), (222, 197)]
+LINE = 3.6                              # quanto il contorno sta fuori da quelle due righe
+FINS = {
+    "dorso": ([(93, 158), (95, 151), (104, 142), (112, 144), (111, 172), (92, 172)], [(82, 169), (92, 159), (105, 150.5), (107, 169)], (48, 60, 92)),
+    "pancia": ([(84, 218), (101, 218), (101, 242), (88, 236), (82, 229)], [(80, 218), (95, 218), (95.5, 233.5), (88, 228)], (92, 104, 144)),
+    "dorso_dietro": ([(172, 182), (173, 168), (180, 165), (188, 167), (189, 183)], [(172, 183), (175, 175), (182, 170.5), (187, 183)], (48, 60, 92)),
+    "pancia_dietro": ([(174.5, 206), (186.5, 204), (186.5, 226), (174.5, 226)], [(171, 206), (184, 205), (184, 215.5), (176, 212)], (62, 74, 110)),
+}
 RINGS = {
     "r1": [(70, 132), (82, 132), (90, 146), (96, 156), (100, 166), (98, 186), (110, 187), (108, 202), (98, 202), (95, 214), (86, 222), (76, 236), (80, 246), (72, 256), (68, 246), (66, 242), (54, 240), (46, 228), (46, 216), (58, 216), (66, 226), (76, 218), (84, 204), (85, 178), (78, 172), (80, 164), (70, 160), (62, 166), (52, 168), (52, 158), (58, 148), (68, 146)],
     "r2": [(112, 156), (116, 148), (128, 144), (128, 154), (128, 160), (136, 168), (140, 180), (144, 190), (142, 206), (134, 212), (130, 230), (118, 238), (108, 238), (98, 226), (98, 218), (108, 217), (114, 224), (124, 214), (128, 196), (120, 188), (118, 178), (126, 178), (124, 172), (118, 169), (106, 170), (108, 160)],
@@ -45,37 +55,82 @@ BEHIND = {
     "r3": [(150, 168), (144, 171), (139, 180), (137, 192), (140, 205), (146, 213), (152, 218)],
     "r4": [(195, 172), (190, 177), (186, 184), (184, 191), (186, 200), (190, 206), (195, 209)],
 }
-JAW = [(8, 216), (11, 206), (15, 199), (19, 198), (22, 206), (25, 200), (29, 205), (33, 200), (37, 204.5), (46, 206), (54, 203), (62, 206), (66, 214), (60, 222), (40, 220.5), (20, 218)]
-MOUTH = [(12, 184), (20, 185), (38, 191), (52, 200), (55, 205), (46, 208), (14, 208)]
+JAW = [(8, 216), (11, 206), (15, 199), (19, 198), (22, 206), (25, 200), (29, 205), (33, 200), (37, 204.5), (46, 206), (54, 203), (59, 205), (61, 213), (57, 224), (40, 223), (20, 220), (4, 218)]
+MOUTH = [(4, 188), (10, 187), (12, 184), (20, 185), (38, 191), (52, 200), (55, 205), (46, 208), (4, 210)]
+
+
+def under_rings(src, taken, x, y, top, low):
+    """Il corpo sotto gli anelli: ogni buco si riempie specchiando la pelle che ha accanto, alla stessa altezza fra
+    dorso e pancia, cosi' le fasce di colore continuano; poi il contorno, e le pinne intere."""
+    out = np.zeros_like(src)
+    hole = near_to(taken, 0.7)
+    deep = np.clip((y - top) / (low - top), 0, 1)
+    chin = x > np.where(y > 204, 50 + 12 * (np.clip(y - 204, 0, 99) / 16) ** 2, 40)      # dove comincia la mascella finisce il corpo, tondo
+    here = (y > top) & (y < low) & chin & (x < 222)
+    left, right = np.zeros(hole.shape, int), np.zeros(hole.shape, int)
+    for i in range(1, SIDE):
+        left[:, i] = np.where(hole[:, i], left[:, i - 1] + 1, 0)
+        right[:, SIDE - 1 - i] = np.where(hole[:, SIDE - 1 - i], right[:, SIDE - i] + 1, 0)
+    rows, cols = np.nonzero(here)
+    step_ = np.where(left[rows, cols] <= right[rows, cols], -2 * left[rows, cols], 2 * right[rows, cols])
+    cols_from = np.clip(np.where(hole[rows, cols], cols + step_, cols), 0, SIDE - 1)
+    high = np.interp((cols_from + 0.5) / RES, *zip(*TOP)), np.interp((cols_from + 0.5) / RES, *zip(*LOW))
+    rows_from = np.clip(((high[0] + deep[rows, cols] * (high[1] - high[0])) * RES).astype(int), 0, SIDE - 1)
+    skin = src[rows_from, cols_from]
+    # Se anche li' c'e' un anello, o una riga nera, si prende il colore di quella fascia.
+    bad = hole[rows_from, cols_from] | (skin[:, :3].max(-1) < 0.36)
+    d = deep[rows, cols]
+    out[rows, cols, :3] = np.where(bad[:, None], np.stack([np.select([d < 0.3, d < 0.44, d < 0.8], [c[k] for c in SKIN[:3]], SKIN[3][k]) for k in range(3)], -1) / 255.0, skin[:, :3])
+    out[rows, cols, 3] = 1.0
+    line = chin & (x < 222) & (((y > top - LINE) & (y < top + 0.6)) | ((y > low - 0.6) & (y < low + LINE)))
+    out[line] = [0, 26 / 255.0, 26 / 255.0, 1]
+    fins = Part("pinne", [], BLOCK, INK)
+    for _, shape, color in FINS.values():
+        fins.fill(shape, color, 4.5)
+    fins = fins.painted()
+    return over(fins, out)
 
 
 def build_parts(src):
     wipe(src, [(73, 160), (78, 160), (78, 165), (73, 165)], [(112, 152), (116, 152), (116, 158), (112, 158)], [(150, 158), (155, 158), (155, 163), (150, 163)], [(174, 216), (180, 216), (180, 221), (174, 221)])
-    warm = src[..., 0] > src[..., 2] + 0.05
-    trunk = poly_mask(TRUNK) > 0.5
+    warm = (src[..., 0] > src[..., 2] + 0.05) & (src[..., :3].max(-1) > 0.2)
+    x, y = grid()
+    top, low = (np.interp(x, *zip(*line)) for line in (TOP, LOW))
+    trunk = (y > top - LINE) & (y < low + LINE)
+    fins = np.zeros(trunk.shape, bool)
+    for shape, _, _ in FINS.values():
+        fins |= poly_mask(shape) > 0.5
     fish = lambda c: (c[..., 0] < c[..., 2] + 0.02) & (c.max(-1) > 0.2)
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
-    rings, behind = [], []
-    taken = np.zeros(trunk.shape, bool)
-    fins = np.zeros(trunk.shape, bool)
-    for shape in ([(92, 150), (106, 144), (112, 158), (110, 172), (94, 170)], [(172, 176), (174, 168), (188, 166), (190, 184), (172, 182)], [(172, 206), (190, 202), (190, 218), (174, 214)], [(84, 218), (100, 218), (100, 240), (88, 232), (80, 226)]):
-        fins |= poly_mask(shape) > 0.5
-    for name, shape in RINGS.items():
-        ring = new(name, [name]).reach(outlined=False, grow=0.0, keeps=True)
-        inside = poly_mask(shape) > 0.5
-        mask = inside & ~taken & (warm | (~trunk & ~fins))
+    inside = {name: poly_mask(shape) > 0.5 for name, shape in RINGS.items()}
+    owned = trunk | fins
+    # Quello che sta fuori dal corpo e' degli anelli: ogni pixel al piu' vicino. Dentro, solo il giallo.
+    far = np.stack([np.abs(x - c) for c in (74, 120, 156, 196)]).argmin(0)
+    rings, behind, taken = [], [], np.zeros(trunk.shape, bool)
+    fire = near_to(warm & (x > 45), 0.8)
+    for i, (name, shape) in enumerate(RINGS.items()):
+        ring = new(name, [name]).reach(outlined=False, grow=0.0, keeps=True, exact=True)
+        mask = ~taken & (x > 42) & (x < 214) & ((inside[name] & fire) | (fire & (far == i) & ((x > 66) | (y < 171) | (y > 214))) | (~owned & (inside[name] | ((far == i) & ~np.any(list(inside.values()), axis=0)))))
+        # Gli schizzi di contorno staccati dall'anello si tolgono: volerebbero da soli.
+        for patch in patches(mask)[1:]:
+            if patch.sum() < 60 * RES * RES:
+                src[..., 3] *= ~(patch & (src[..., :3].max(-1) < 0.25))
+                mask &= ~patch
         ring.take_mask(src, mask)
         taken |= mask
         rings.append(ring)
         half = new(f"{name}_behind", [name]).reach(outlined=False, grow=0.0, keeps=True)
         behind.append(half.band(BEHIND[name], (17, (0, 32, 24)), (11, (170, 151, 35)), (8, (250, 223, 50))))
-    jaw = new("jaw", ["jaw"]).reach([(44, 209), (56, 206), (66, 208), (66, 218), (50, 217)], like=fish)
+    jaw = new("jaw", ["jaw"]).reach(outlined=False, grow=0.0, keeps=True)
+    jaw.fill([(48, 206), (57, 204.5), (63, 207), (66, 213), (63, 219), (48, 219)], SKIN[3])
+    jaw.fill([(48, 206), (57, 204.5), (63, 207), (64, 209), (48, 209)], SKIN[2])
+    jaw.stroke([(48, 220.6), (58, 221), (63, 219.6)], 3.2)
     jaw.take(src, JAW)
-    mouth = new("mouth", ["head", "jaw"]).reach(keeps=True)
+    mouth = new("mouth", ["head", "jaw"]).reach(outlined=False, grow=2.0, keeps=True)
     mouth.fill([(15, 188), (36, 192), (56, 202), (56, 208), (18, 207)], THROAT)
     mouth.take(src, MOUTH, [JAW])
-    body = new("body", ["head", "body", "s1", "s2", "s3", "tail"])
-    body.reach([(44, 176), (80, 169), (112, 172), (150, 178), (186, 183), (212, 186), (212, 194), (186, 200), (150, 210), (112, 218), (76, 218), (54, 214), (58, 200)], like=fish)
+    body = new("body", ["head", "body", "s1", "s2", "s3", "tail"]).reach(outlined=False, grow=0.0, keeps=True)
+    body.under = under_rings(src, taken, x, y, top, low)
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], rings + [jaw, mouth])
     lid = new("lid", ["lid"])
     lid.fill([(40, 183), (48, 180), (60, 178), (59, 186), (50, 191), (44, 189)], STEEL_DARK)

@@ -1,6 +1,8 @@
 """Ricetta di Rotaiodonte (barracuda, stadio 3): il pesce-drago arrotolato a esse, con la corrente che gli corre sulla
 schiena e la bocca accesa. Il corpo ondeggia dalla testa alla coda. Si sforna con python3 tools/rig_bake.py rotaiodonte."""
 
+import numpy as np
+
 import rig_barracuda_rail
 import rig_moves
 from rig_core import Part, smooth_shape, step
@@ -60,6 +62,10 @@ def build_parts(src):
     glow.take(src, GLOW, [HEAD, JAW])
     body = new("body", ["neck", "body", "c1", "c2", "c3", "c4", "tail"])
     body.reach(smooth_shape([(92, 170), (92, 146), (108, 118), (136, 98), (160, 94), (160, 118), (140, 140), (124, 166), (106, 178)]), like=skin)
+    # Il collo sotto la testa: azzurro, la gola grigia e la branchia intera col suo contorno (specchiato dal vero veniva una macchia).
+    body.fill(smooth_shape([(90, 170), (90, 146), (106, 117), (136, 96), (162, 92), (162, 118), (140, 142), (124, 167), (106, 179)]), (58, 138, 206))
+    body.fill([(90, 158), (106, 153), (126, 150), (124, 168), (106, 180), (92, 172)], (134, 146, 162))
+    body.fill(smooth_shape([(128, 117), (117, 121), (109, 131), (105.6, 143), (107, 152), (115, 152), (124, 147), (125, 132)]), (114, 124, 134), 2.6)
     body.take_rest(src, [(0, 0), (256, 0), (256, 256), (0, 256)], parts + [head, fin, jaw, glow])
     lid = new("lid", ["lid"])
     lid.fill([(73, 170), (80, 162), (86, 158), (86, 168), (80, 174), (74, 174)], BLUE_DARK)
@@ -73,9 +79,11 @@ def weigh(part, w):
         # Lungo la esse: prima verso destra e in giu', poi indietro, poi avanti.
         neck = step(160, 132, x) * step(200, 180, y)
         c1 = step(170, 194, x) * step(178, 160, y)
-        c2 = step(128, 152, y) * step(170, 188, x)
-        back = step(134, 148, x)      # il mento sta in basso anche lui, ma e' della testa
-        c3 = step(166, 184, y) * back
+        # Il mento e il sotto del collo stanno in basso anche loro, ma non sono delle spire.
+        back = np.maximum(step(151, 159, x), step(134, 146, x) * step(172, 186, y))
+        # La gobba della pancia, sotto il gomito della esse, va con le spire: lasciata al corpo si tirava in una punta.
+        c2 = step(122, 158, y) * np.maximum(step(170, 188, x), step(148, 162, y) * back)
+        c3 = step(154, 196, y) * back
         c4 = step(204, 222, y) * back
         tail = step(202, 218, x) * step(176, 190, y)
         rest = 1.0
