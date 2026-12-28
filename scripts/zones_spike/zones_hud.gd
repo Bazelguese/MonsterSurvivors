@@ -12,6 +12,8 @@ signal message_told(zone: HudMessage.Zone, source: StringName, message: HudMessa
 
 @export var config: ZonesConfig
 @export var terrain: TerrainData
+## Falso finché una mappa non ha il suo libro: il suggerimento del tasto M non compare.
+@export var has_map: bool = true
 
 const FREE_COLOR: Color = Color(0.45, 0.92, 0.55)
 const LAIR_COLOR: Color = Color(0.86, 0.16, 0.5)
@@ -546,6 +548,8 @@ func _start_message() -> HudMessage:
 	if _hint_left <= 0.0:
 		return null
 	var riding: bool = _hint_left > HudPiece.CONFIG.start_seconds * 0.5
+	if not riding and not has_map:
+		return null
 	var message: HudMessage = HudMessage.say("Sali su un mostro per correre" if riding else "Mappa")
 	message.key = _seat_keys() if riding else "M"
 	return message

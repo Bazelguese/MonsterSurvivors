@@ -51,6 +51,24 @@ action = &"open_hub"
 key = "H"
 is_trial = true
 
+[sub_resource type="Resource" id="wilds"]
+script = ExtResource("2")
+title = "La Terra intatta"
+note = "Costa e Bosco, di giorno e senza nemici, da attraversare in sella. A nord-est del secondo falò c'è un punto da cui guardare lontano."
+scene = "res://scenes/wilds.tscn"
+action = &"open_wilds"
+key = "J"
+is_trial = true
+
+[sub_resource type="Resource" id="wood"]
+script = ExtResource("2")
+title = "Notte nel Bosco vecchio"
+note = "Una notte intera fra i tronchi: sette luoghi, cinque roccaforti, due tane. In costruzione: manca ancora la mappa."
+scene = "res://scenes/wood.tscn"
+action = &"open_wood"
+key = "L"
+is_trial = true
+
 [sub_resource type="Resource" id="view"]
 script = ExtResource("2")
 title = "Guarda il canyon"
@@ -63,7 +81,7 @@ is_trial = true
 [resource]
 script = ExtResource("1")
 main_mode = SubResource("moor")
-modes = Array[ExtResource("2")]([SubResource("arena"), SubResource("canyon"), SubResource("solo"), SubResource("duel"), SubResource("hub"), SubResource("view")])
+modes = Array[ExtResource("2")]([SubResource("arena"), SubResource("canyon"), SubResource("solo"), SubResource("duel"), SubResource("hub"), SubResource("wilds"), SubResource("wood"), SubResource("view")])
 boss_place = Vector3(1262, 756, 620)
 boss_wide = 1.5
 boss_world = 7.2
@@ -88,9 +106,9 @@ row_y = 566.0
 row_step = 88.0
 heading_size = 112
 heading_y = 170.0
-mode_size = 58
-mode_y = 282.0
-mode_step = 80.0
-note_y = 850.0
+mode_size = 50
+mode_y = 266.0
+mode_step = 61.0
+note_y = 884.0
 note_size = 30
 note_wide = 700.0
