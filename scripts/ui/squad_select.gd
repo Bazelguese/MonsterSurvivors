@@ -297,7 +297,8 @@ func _back() -> void:
 	if _trials_open:
 		_toggle_trials()
 	elif _step != FirstState.Step.WHO:
-		_to_step((_step - 1) as FirstState.Step)
+		# Con nessuno in squadra il passo delle mosse non si apre: si torna ai mostri.
+		_to_step(FirstState.Step.WHO if _selected().is_empty() else (_step - 1) as FirstState.Step)
 	elif not _is_single() and not _order.is_empty():
 		_trim()
 		_look_at(_order[-1])

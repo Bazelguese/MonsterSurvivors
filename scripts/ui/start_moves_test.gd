@@ -28,7 +28,6 @@ extends Node
 const TEAM_FILES: PackedStringArray = ["furetto_mascherato.tres", "medusa_ciclope.tres", "tartaruga_cyborg.tres"]
 ## Il mostro mai toccato che entra dopo C, per i valori di partenza in partita.
 const FRESH_FILE: String = "colibri_vortice.tres"
-const KEYS_MONSTER: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8]
 const KEYS_MOVE: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_T, KEY_Y]
 
 @onready var _main: Node = $Main
@@ -80,13 +79,28 @@ func _run() -> void:
 
 # --- 1. Le 8 linee ------------------------------------------------------------
 
+# Un mostro in luce e in squadra: i primi otto hanno il loro tasto, gli altri si raggiungono scorrendo.
+func _take(index: int) -> void:
+	if index < FirstPage.KEYED:
+		await _key(KEY_1 + index as Key)
+		return
+	for n: int in 3:
+		if _select.step_now() != FirstState.Step.WHO:
+			await _key(KEY_ESCAPE)
+	for n: int in _select.roster.monsters.size():
+		if _select.current_monster() == index:
+			break
+		await _key(KEY_D)
+	await _key(KEY_ENTER)
+
+
 func _check_lines() -> void:
 	var roster: RosterData = _select.roster
 	_check("schermata", "la schermata di scelta è aperta", _select._open and _select._screen.visible, "")
 	for k: int in roster.monsters.size():
 		var data: MonsterData = roster.monsters[k]
 		var who: String = data.name_at(0)
-		await _key(KEYS_MONSTER[k])
+		await _take(k)
 		await _key(KEY_Q)  # da qui porta alle mosse, senza toccarle
 		var shown: bool = _select._selected().has(k) and _select.current_monster() == k and _select.page().spots(&"move") > 0
 		_check(who, "con il tasto %d entra in squadra e compaiono le sue mosse" % (k + 1), shown, "")
@@ -127,7 +141,7 @@ func _check_lines() -> void:
 		var after_q: Array[TechniqueData] = _select.moves_for(k)
 		await _key(KEY_Q)
 		_check(who, "Q lascia e riprende la prima mossa", after_q.size() == 1 and after_q[0] == choices[1] and _select.moves_for(k) == first, _names(after_q))
-		await _key(KEYS_MONSTER[k])
+		await _take(k)
 		_check(who, "con il tasto %d esce dalla squadra" % (k + 1), not _select._selected().has(k) and _select.step_now() == FirstState.Step.WHO, "")
 
 
@@ -147,7 +161,7 @@ func _choose_team() -> void:
 	var medusa_moves: Array[TechniqueData] = roster.monsters[medusa].start_move_choices()
 	var turtle_moves: Array[TechniqueData] = roster.monsters[turtle].start_move_choices()
 	for k: int in team:
-		await _key(KEYS_MONSTER[k])
+		await _take(k)
 	await _key(KEY_ENTER)
 	if _pose == 0:
 		_check("squadra", "tre mostri scelti, si guarda l'ultimo", _select._selected() == team and _select.current_monster() == turtle, "%s, %d" % [_select._selected(), _select.current_monster()])
@@ -283,7 +297,7 @@ func _open_focus_on(monster: int) -> Dictionary:
 	if _wheel.shown()["level"] == "hidden":
 		await _key(KEY_SPACE)
 		await _frames(2)
-	await _key(KEYS_MONSTER[monster])
+	await _take(monster)
 	await _frames(2)
 	return _wheel.shown()
 
@@ -314,8 +328,8 @@ func _after_change_squad() -> void:
 	for k: int in roster.monsters.size():
 		if roster.monsters[k].resource_path.get_file() == FRESH_FILE:
 			fresh = k
-	await _key(KEYS_MONSTER[picked[0]])
-	await _key(KEYS_MONSTER[fresh])
+	await _take(picked[0])
+	await _take(fresh)
 	for n: int in 3:
 		await _key(KEY_ENTER)
 	await _frames(3)

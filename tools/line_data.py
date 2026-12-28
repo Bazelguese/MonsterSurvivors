@@ -243,6 +243,13 @@ def lists():
         texts["data/config/roster.tres"] = joined(texts["data/config/roster.tres"], "monsters", "Resource", f"data/monsters/{file}.tres", file)
         texts["data/waves/fase_2.tres"] = joined(texts["data/waves/fase_2.tres"], "elites", "Resource", f"data/enemies/{file}_elite.tres", f"elite_{file}")
         texts["data/config/eyes.tres"] = eyed(texts["data/config/eyes.tres"], file, line)
+    # Le scene di prova che vogliono un élite per linea.
+    for name in ("test_elite", "test_elite_attacks", "test_pact_recruit"):
+        path = ROOT / f"scenes/tests/{name}.tscn"
+        text = path.read_text(encoding="utf-8")
+        for file in LINES:
+            text = joined(text, "enemy_types", "Resource", f"data/enemies/{file}_elite.tres", f"{file}_elite")
+        paths[path.name], texts[path.name] = path, text
     return [(paths[name], text) for name, text in texts.items()]
 
 

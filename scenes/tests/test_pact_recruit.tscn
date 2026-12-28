@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://data/enemies/lightning_elite.tres" id="lightning_elite"]
 [ext_resource type="Resource" path="res://data/enemies/air_elite.tres" id="air_elite"]
 [ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="corruption_elite"]
+[ext_resource type="Resource" path="res://data/enemies/falena_elite.tres" id="falena_elite"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="arena"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="camera"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="tamer"]
@@ -58,7 +59,7 @@ squad_members = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtR
 [node name="TimeSystem" parent="." instance=ExtResource("time")]
 
 [node name="Horde" parent="." instance=ExtResource("horde")]
-enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("fire_2"), ExtResource("fire_elite"), ExtResource("earth_elite"), ExtResource("metal_elite"), ExtResource("water_elite"), ExtResource("nature_elite"), ExtResource("lightning_elite"), ExtResource("air_elite"), ExtResource("corruption_elite")])
+enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("fire_2"), ExtResource("fire_elite"), ExtResource("earth_elite"), ExtResource("metal_elite"), ExtResource("water_elite"), ExtResource("nature_elite"), ExtResource("lightning_elite"), ExtResource("air_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite")])
 spawn_initial = false
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("squad")]

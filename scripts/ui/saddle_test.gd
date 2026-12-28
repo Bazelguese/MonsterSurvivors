@@ -49,15 +49,25 @@ func _run() -> void:
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_photo).
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	var first: int = KEY_1 + _half * 4
-	for code: int in [KEY_X, first, first + 1, first + 2, first + 3, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code as Key)
+	# Quattro del roster alla volta; se in fondo ne mancano, la squadra si riempie coi primi.
+	var select: SquadSelect = $Main/SquadSelect as SquadSelect
+	var count: int = select.roster.monsters.size()
+	await _key(KEY_X)
+	while select.step_now() != FirstState.Step.WHO:
+		await _key(KEY_ESCAPE)
+	for k: int in 4:
+		var index: int = (_half * 4 + k) % count
+		while select.current_monster() != index:
+			await _key(KEY_D)
+		await _key(KEY_ENTER)
+	for n: int in 3:
+		await _key(KEY_ENTER)
 	await _frames(20)
 	# Nessuno combatte: un livello aprirebbe la scelta delle carte, che ferma il gioco.
 	for fired: Signal in [_squad.base_attack_fired, _squad.base_area_attack_fired] as Array[Signal]:
 		for link: Dictionary in fired.get_connections():
 			fired.disconnect(link["callable"])
-	for monster: int in 4:
+	for monster: int in mini(4, count - _half * 4):
 		if _only.is_empty() or str(monster) in _only:
 			await _try(monster)
 	OS.remove_logger(_errors)
@@ -76,6 +86,12 @@ func _try(monster: int) -> void:
 		var worst: float = 0.0
 		var turned: float = 0.0
 		var sits: bool = true
+		if not _squad.monsters[monster].stages[stage].can_carry:
+			# Un bozzolo: chi preme il suo tasto resta a piedi.
+			_ride._choose(monster)
+			await _frames(4)
+			_check("%s, stadio %d: non si cavalca" % [_squad.monsters[monster].display_name, stage + 1], _tamer.seat_height() == 0.0)
+			continue
 		_ride._mount(monster)
 		for k: int in WAYS.size():
 			_go(WAYS[k])

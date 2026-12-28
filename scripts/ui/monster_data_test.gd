@@ -10,7 +10,7 @@ extends Control
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 const STAT_NAMES: PackedStringArray = ["Potenza", "Vel. d'attacco", "Ricarica", "Area", "Portata", "Vel. di movimento"]
-const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti"]
+const FEAT_NAMES: PackedStringArray = ["", "colpo finale a un élite", "nemici sconfitti con una tecnica", "nemici risucchiati", "batterie piene", "nemici terrorizzati", "nemici corrotti sconfitti", "presagi messi", "élite comparso"]
 const GESTURE_NAMES: PackedStringArray = ["nessuno", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
 const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "coda", "ali", "occhi", "corpo e guscio", "tentacoli e appendici"]
 const PORTRAIT: float = 72.0
@@ -26,6 +26,7 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"lemure.tres": [["Blow a Fuse", 0, "signatures/blow_a_fuse"], ["Stormcatcher", 2, "signatures/stormcatcher"]],
 	"tartaruga_cyborg.tres": [["Bear Trap", 0, "signatures/bear_trap"], ["Clamp Down", 0, "signatures/clamp_down"]],
 	"tasso_occhi.tres": [["Third Eye", 0, "signatures/third_eye"], ["Ravage", 1, "signatures/ravage"]],
+	"falena.tres": [["Doomlight", 0, "signatures/doomlight"], ["Harbinger", 2, "signatures/harbinger"]],
 }
 ## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
 ## elemento nella cartella col nome del suo file in data/types/ (fire/...),
@@ -35,13 +36,13 @@ const SIGNATURES_FOLDER: String = "signatures"
 const BODY_FOLDER: String = "body"
 const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
-## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
-const CATALOG_TOTAL: int = 82
-const CATALOG_EXISTING: int = 82
+## diverse nelle liste delle linee, quante ci sono già nel gioco.
+const CATALOG_TOTAL: int = 90
+const CATALOG_EXISTING: int = 90
 ## Mosse che dal passo N7 nessuna delle 8 linee impara: aspettano i mostri che verranno.
 const WAITING: Array[String] = ["lightning/thunderhead.tres", "metal/bayonet_charge.tres", "metal/coup_de_grace.tres"]
-const SIGNATURE_TOTAL: int = 16
-const SIGNATURE_EXISTING: int = 16
+const SIGNATURE_TOTAL: int = 18
+const SIGNATURE_EXISTING: int = 18
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []
