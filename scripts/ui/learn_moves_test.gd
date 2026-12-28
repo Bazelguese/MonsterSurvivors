@@ -420,13 +420,14 @@ func _test_no_duplicates() -> void:
 	var fan: TechniqueData = _move(_ferret_data, "Fan the Flames")
 	var lava_flow: TechniqueData = _move(_ferret_data, "Lava Flow")
 	var run: TechniqueData = _move(_ferret_data, "Hit and Run")
+	var draft: TechniqueData = _move(_ferret_data, "Backdraft")
 	_levels.add_levels(_ferret, 5)
 	await _frames(3)
-	_check(group, "furetto al livello 11: Hit and Run (7), Lava Flow (9) e Fan the Flames (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [run, lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "furetto al livello 11: Hit and Run (7), Backdraft (8), Lava Flow (9) e Fan the Flames (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [run, draft, lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
 	_levels.remove_levels(_ferret, 8)
 	_levels.add_levels(_ferret, 8)
 	await _frames(3)
-	_check(group, "livelli persi e ripresi: niente di nuovo, ognuna una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [run, lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "livelli persi e ripresi: niente di nuovo, ognuna una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [run, draft, lava_flow, fan]), _names(_moves.pending_moves(_ferret)))
 	_check(group, "la talpa (livello 9) e la tartaruga non hanno niente in attesa", _moves.pending_moves(_mole).is_empty() and _moves.pending_moves(_turtle).is_empty() and _screen.shown_page() == "", "")
 
 
@@ -481,8 +482,12 @@ func _test_pact_and_recruit() -> void:
 	await _key(KEY_E)
 	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
 	await _wait(SETTLE)
-	# Prima Hit and Run (livello 7), poi Lava Flow (livello 9): rifiutate.
+	# Prima Hit and Run (livello 7), poi Backdraft (8) e Lava Flow (9): rifiutate.
 	_check(group, "E apre il patto e sopra la proposta: \"%s può imparare Hit and Run\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Hit and Run" % _ferret_data.name_at(1), _screen.shown_title())
+	await _key(KEY_3)
+	await _until(func() -> bool: return _screen.shown_title().ends_with("Backdraft"))
+	await _wait(SETTLE)
+	_check(group, "rifiutata, poi \"%s può imparare Backdraft\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Backdraft" % _ferret_data.name_at(1), _screen.shown_title())
 	await _key(KEY_3)
 	await _until(func() -> bool: return _screen.shown_title().ends_with("Lava Flow"))
 	await _wait(SETTLE)

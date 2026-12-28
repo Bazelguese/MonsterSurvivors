@@ -1287,6 +1287,11 @@ func has_skeleton(skeleton: Skeleton) -> bool:
 	return skeletons & skeleton != 0
 
 
+## Due scheletri insieme.
+func is_mixed() -> bool:
+	return skeletons & (skeletons - 1) != 0
+
+
 ## Se sposta i nemici: li spinge, li tira o li trascina.
 func moves_enemies() -> bool:
 	return knockback_distance > 0.0 or pull_speed > 0.0 or grab_count > 0

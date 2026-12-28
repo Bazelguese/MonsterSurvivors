@@ -4,7 +4,7 @@
 
 ## Il progetto in una pagina
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco così, nell’orda e nel duello
 
 Gli stati oggi si mettono e basta. Qui diventano la cosa che fa parlare le mosse fra loro.
 
@@ -33,9 +33,9 @@ Il tipo di mossa è lo scheletro, e quello lo hanno già tutte e 108. Quindi con
 | 1. Otto incastri | Uno per stato, uguali per tutti: orda, duello e difesa. Sono nel gioco |
 | 2. 28 reazioni vere | Nel duello ognuna fa la sua cosa, presa da quella dell’orda. Sono nel gioco |
 | 3. Difese che preparano | Difendere usa gli stati, fa reazione e apre il tuo turno dopo. Sono nel gioco |
-| 4. Otto mosse miste | Una per elemento, cinque si usano anche in difesa |
+| 4. Otto mosse miste | Una per elemento, cinque si usano anche in difesa. Sono nel gioco |
 
-In più, cinque mosse di oggi che erano solo un numero.
+In più, cinque mosse che erano solo un numero adesso fanno succedere qualcosa.
 
 ### Un esempio nell’orda
 
@@ -291,7 +291,7 @@ Sotto le voci c’è un foglietto: quale reazione farai e il prezzo, come rester
 
 ### 4. Cinque mosse nuove
 
-Queste arrivano con le mosse miste.
+Sono fra le mosse miste della seconda serie, e sono nel gioco.
 
 | | |
 | --- | --- |
@@ -317,9 +317,9 @@ Per la reazione: quando il boss attacca vai su Fioretto e Flèche, e premi O. A 
 
 ## Gli effetti secondari
 
-È una proposta, da decidere insieme. Non è nel gioco
+È nel gioco così, nell’orda e nel duello
 
-Cosa può fare una mossa oltre al danno, e cinque di oggi da sistemare.
+Cosa può fare una mossa oltre al danno, e le cinque che ho sistemato.
 
 Un effetto secondario è la cosa in più che succede. La regola che seguo: deve far cambiare la mossa dopo. Se fa solo più danno, non conta.
 
@@ -335,14 +335,16 @@ Un effetto secondario è la cosa in più che succede. La regola che seguo: deve 
 
 Con gli incastri ogni mossa ne ha almeno uno possibile, anche le più semplici come Assalto. Quindi non serve aggiungere una riga a tutte.
 
-### Le cinque da sistemare
+### Le cinque sistemate
 
-Queste oggi hanno solo un numero più grande in un certo caso. Il danno resta, ma il caso diventa una cosa che succede.
+Queste avevano solo un numero più grande in un certo caso. Il danno resta, ma adesso il caso è una cosa che succede.
 
-| Mossa | Oggi | Nuova, nell’orda | Nuova, nel duello |
+| Mossa | Prima | Adesso, nell’orda | Adesso, nel duello |
 | --- | --- | --- | --- |
 | Chomp | danno doppio su chi ha il suo stato | Mangia lo stato: lo toglie al nemico, e per 6 secondi lo lascia lui coi suoi attacchi base. | Mangia lo stato: lo toglie, e prende due tacche della sua Meccanica. |
-| Boulder Toss | danno triplo proprio nel mezzo | Se in mezzo c’è uno sbilanciato, il masso rotola avanti e colpisce anche il nemico dopo. | Se il boss è sbilanciato, il masso gli resta davanti: è una cosa in campo, e lui ci inciampa al prossimo attacco. |
+| Boulder Toss | danno triplo proprio nel mezzo | Se in mezzo c’è uno sbilanciato, il masso rotola avanti e colpisce anche il nemico dopo. | Se il boss è sbilanciato, il masso gli resta davanti: è una cosa in campo, e al prossimo attacco ci inciampa: si fa male e torna sbilanciato. |
 | Coup de Grâce | finisce chi ha meno del 15% di vita | Chi è indebolito lo finisce sotto il 25%. Se lo finisce, i vicini si spaventano. | Se il boss è indebolito conta come preparato: chiude anche senza un compagno. |
 | Battering Ram | spinge da parte | Chi è rallentato non si scansa: lo porta con sé fino in fondo e lo lascia lì. | Se il boss è rallentato, il suo prossimo attacco perde anche l’ultimo colpo. |
 | Eye Beam | la resistenza non conta | Il raggio porta gli stati del primo nemico a quello in fondo alla fila. | Se il boss ha due stati, li tiene un giro in più. |
+
+Se Chomp non trova lo stato giusto è un morso come gli altri. Quando invece lo mangia, al Tasso la fame sale di due, invece di scendere di uno.

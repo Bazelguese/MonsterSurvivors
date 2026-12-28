@@ -42,8 +42,9 @@ const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 @export var squad: DuelSetup
 ## La squadra con cui si gioca: mosse che si aprono fra loro, per le tre classi.
 @export var class_squad: DuelSetup
-## La stessa squadra con le mosse comuni: col tasto M si passa dall'una all'altra.
-@export var common_squad: DuelSetup
+## Le altre squadre fra cui si gira col tasto M: mosse comuni, mosse a due scheletri.
+@export var other_squads: Array[DuelSetup] = []
+@export var squad_titles: PackedStringArray = []
 ## I controlli usano "squad", che ha solo mosse da un colpo, così i loro numeri
 ## restano fermi, e questa, con tutte le famiglie di mosse.
 @export var play_squad: DuelSetup
@@ -52,8 +53,8 @@ const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 ## La scena a cui si torna con Esc.
 @export_file("*.tscn") var exit_scene: String = "res://scenes/moor.tscn"
 
-## Si gioca con la squadra delle mosse comuni (tasto M): resta fra un duello e l'altro.
-static var _with_commons: bool = false
+## Quale squadra (tasto M; 0 = quella di sempre): resta fra un duello e l'altro.
+static var _which_squad: int = 0
 ## Quale delle tre passive hanno i mostri: resta anche ricominciando.
 static var _which_mark: int = -1
 var _mark_mini: ChoiceMini
@@ -130,7 +131,7 @@ func _ready() -> void:
 	# Con la classe scelta nella schermata della squadra (null = quella di riserva), e
 	# tanti mostri quanti ne porta in campo.
 	var tamer: ClassData = DuelGate.practice_class if DuelGate.practice_class != null else _duel.config.default_class
-	var chosen: DuelSetup = common_squad if _with_commons and common_squad != null else class_squad
+	var chosen: DuelSetup = other_squads[_which_squad - 1] if _which_squad > 0 and _which_squad <= other_squads.size() else class_squad
 	var played: DuelSetup = (chosen if chosen != null else squad).for_class(tamer).with_passives(_which_passive).grown(_duel.config.wide_stats)
 	played.tamer_look = DuelGate.practice_look
 	_duel.start(played)
@@ -153,7 +154,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _check_mode and event.is_action_pressed(&"hud_details"):
 		get_viewport().set_input_as_handled()
 		change_boss()
-	elif not _check_mode and event.is_action_pressed(&"open_map_view") and common_squad != null:
+	elif not _check_mode and event.is_action_pressed(&"open_map_view") and not other_squads.is_empty():
 		get_viewport().set_input_as_handled()
 		change_squad()
 	elif not _check_mode and event.is_action_pressed(&"open_trials"):
@@ -201,7 +202,7 @@ func change_passives() -> void:
 
 ## Il duello ricomincia con l'altra squadra di prova.
 func change_squad() -> void:
-	_with_commons = not _with_commons
+	_which_squad = (_which_squad + 1) % (other_squads.size() + 1)
 	get_tree().reload_current_scene()
 
 
@@ -239,10 +240,10 @@ func _show_next_boss() -> void:
 	next.position = NEXT_BOSS_AT
 	next.pressed.connect(change_boss)
 	layer.add_child(next)
-	if common_squad != null:
+	if not other_squads.is_empty():
 		var other: ChoiceMini = ChoiceMini.new()
 		other.name = "NextSquad"
-		other.setup("M", "Squadra di sempre" if _with_commons else "Squadra con le mosse comuni")
+		other.setup("M", "Squadra: %s" % (squad_titles[_which_squad] if _which_squad < squad_titles.size() else "di sempre"))
 		other.position = NEXT_SQUAD_AT
 		other.pressed.connect(change_squad)
 		layer.add_child(other)

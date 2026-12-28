@@ -6304,3 +6304,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Misurato**: le vittorie cambiano al massimo di 5 punti; con 4 mostri il duello dura circa un giro in meno. Il limite di una volta per turno non serve.
 - **Verificato**: prova nuova `test_duel_defences` (71, con 90 duelli a caso in cui il boss perde quanto promesso dalla carta) e gruppo `defences` di `test_duel_help`; rilanciate le altre prove del duello.
 - Aperto: il giudizio di Davide. Poi le otto mosse miste nuove, cinque delle quali si usano in difesa, e le cinque mosse da sistemare.
+
+## 2026-12-28 — Otto mosse miste nuove, e cinque sistemate ("Si sente, vai avanti")
+
+- **Fatto**: Backdraft, Flash Flood, Mud Pack, Nectar Theft, Crosswind, Jump Start, Shrapnel, Scapegoat, nell'orda, nel duello e (cinque) in difesa, coi loro disegni. Ognuna la impara uno degli otto mostri. Ora le mosse sono 116. Con questo finiscono i quattro pezzi del progetto su stati, reazioni e difese.
+- **Fatto**: Chomp, Boulder Toss, Coup de Grâce, Battering Ram ed Eye Beam, che avevano solo un numero più grande in un certo caso, adesso fanno succedere una cosa.
+- **Per provarle**: nel duello di prova M gira fra quattro squadre, due con le mosse miste; in partita Ctrl+Maiusc+F9 ne insegna una.
+- **Cambiato rispetto alle schede, costruendo**: qualche livello spostato di uno o due; le schegge nel duello contano fra le trappole; la pozza ridà il segno al massimo tre volte. La wiki dice già così.
+- **Misurato**: le vittorie col boss non cambiano (al massimo 4 punti); numeri in `DESIGN.md`.
+- **Trovato e corretto per strada**: con Scapegoat in campo la carta di una difesa prometteva un danno sbagliato; Lava Flow con le tre colate a ventaglio diceva nella mira meno nemici di quelli che prendeva; "cura il 8%" ora è "l'8%"; tre prove vecchie aggiornate (`test_moves_start_c`, rossa dalle 28 reazioni, `test_learn_moves`, `test_link_data`).
+- **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
+- Aperto: il giudizio di Davide. Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.

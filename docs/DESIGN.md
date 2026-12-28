@@ -316,6 +316,37 @@ Ognuna è un Colpo più un altro scheletro, e le due metà sono più deboli dell
 
 *Letture di Claude, da confermare: Stuzzica e Spallata tengono i fili dei colpi legati anche se non fanno danno; la Buca no. Fino a N7 le altre sei comuni in difesa usano l'intervento di riserva, come ogni mossa che non ne ha uno suo.*
 
+### Le mosse a due scheletri, seconda serie
+
+*Approvate da Davide il 2026-12-28 ("Sì, parti dagli incastri", il progetto intero; "Si sente, vai avanti" sul pezzo) e nel gioco dallo stesso giorno. È l'ultimo dei quattro pezzi. Schede intere in `nuovo_sistema/mosse_miste_seconda_serie.md`. Numeri segnaposto.*
+
+Una per elemento, ognuna attorno al suo stato. La regola si allarga: non serve più un Colpo, vanno bene due scheletri qualsiasi, sempre tutti e due più deboli dei puri. Cinque si usano anche in difesa.
+
+| Mossa | Chi la impara | Nell'orda | Nel duello | In difesa |
+| --- | --- | --- | --- | --- |
+| **Backdraft** (Fuoco; Movimento e Disturbo) | furetto, 8 | Tira a sé chi ha attorno e lo fa bruciare; chi bruciava già accende chi tocca | Uno strato di bruciatura, due se bruciava; il prossimo attacco del boss va su chi la lancia. Logorato | Devia: -40% |
+| **Flash Flood** (Acqua; Colpo e Campo) | medusa, 7 | Una pozza per 6 secondi: chi ci sta sopra ha sempre il segno dell'Acqua, anche dopo una reazione (fino a 3 volte a testa) | Il boss resta allagato fino alla fine del giro dopo: il segno torna, al massimo 3 volte. Poi riposa | no |
+| **Mud Pack** (Terra; Cura e Difesa) | talpa, 10 | +10% di vita a chi si sceglie; per 8 secondi il primo colpo fa la metà e sbilancia chi l'ha dato e i vicini | +10%, il prossimo attacco -40%, e il boss resta sbilanciato. Spiazzato | Soccorre: -25%, +10% di vita, boss sbilanciato |
+| **Nectar Theft** (Natura; Colpo e Potenziamento) | lumaca, 7 | Ogni indebolito: +10% alla prossima mossa di un compagno (al massimo +40%) | Se il boss è indebolito, +30% alla prossima mossa di un compagno. Il boss resta indebolito | no |
+| **Crosswind** (Aria; Difesa e Disturbo) | colibrì, 7 | Per 5 secondi i primi 3 colpi non fanno niente, e chi li dà resta confuso | Il prossimo attacco fa la metà, e il boss resta confuso. Distratto | Devia: -45%, boss confuso |
+| **Jump Start** (Fulmine; Cura e Potenziamento) | lemure, 7 | +8% di vita, e +3% per ogni nemico carico vicino, che torna normale (al massimo +15%); da 3 in su le mosse di chi è curato sono pronte 3 secondi prima | +10%, e +7% per ogni carica tolta al boss; con 3 chi è curato non riposa più | Soccorre: lo stesso, dopo il colpo |
+| **Shrapnel** (Metallo; Colpo e Campo) | tartaruga, 7 | Da ogni armatura rotta cadono schegge (al massimo 5 mucchi) che pungono per 6 secondi | Con l'armatura rotta le schegge restano fino alla fine del giro dopo: pungono a ogni attacco | no |
+| **Scapegoat** (Corruzione; Disturbo e Difesa) | tasso, 5 | Un nemico corrotto per 6 secondi: gli altri attaccano lui, e se cade restano fermi un secondo. Un élite si corrompe e basta | Il prossimo attacco va su un compagno, -40%; se resta in piedi il boss resta corrotto. Distratto | Difende: prende lui il colpo, -35%, boss corrotto |
+
+**Le cinque sistemate.** Avevano solo un numero più grande in un certo caso; adesso quel caso fa succedere una cosa.
+
+| Mossa | Nell'orda | Nel duello |
+| --- | --- | --- |
+| **Chomp** | Mangia lo stato: lo toglie, e per 6 secondi lo lasciano gli attacchi base di chi ha morso | Lo toglie, e chi morde prende due tacche (al tasso la fame sale di 2; se non mangia, scende di 1 come prima) |
+| **Boulder Toss** | Se nel mezzo c'è uno sbilanciato il masso rotola sul nemico dopo | Se il boss è sbilanciato il masso resta lì: al prossimo attacco ci inciampa |
+| **Coup de Grâce** | Un indebolito lo finisce sotto il 25% (élite: 8%) | Se il boss è indebolito chiude anche senza un compagno |
+| **Battering Ram** | Un rallentato lo porta con sé fino in fondo | Se è rallentato, il suo prossimo attacco perde l'ultimo colpo |
+| **Eye Beam** | Gli stati del primo della fila passano anche all'ultimo | Con due stati addosso li tiene un giro in più |
+
+*Misurato (130 duelli a caso per riga, livello 12): con 2, 3 e 4 mostri si vince il 93, 92 e 89% difendendo a caso e il 98, 97 e 100% difendendo bene; prima di queste mosse 93, 88 e 90%, e 98, 98 e 99%. Niente da ritoccare.*
+
+*Letture di Claude, da confermare: nel duello un attacco base di un altro elemento non lava via il segno di un boss allagato; la crosta di Mud Pack resta finché arriva un attacco; le schegge contano fra le trappole; il masso, quando il boss ci inciampa, lo fa tornare sbilanciato; Scapegoat e le protezioni lasciano il loro stato dopo che l'intervento ha fatto i suoi conti, così la carta dice il vero.*
+
 ### Gli incastri fra stati e mosse
 
 *Approvati da Davide il 2026-12-28 ("Sì, parti dagli incastri") e nel gioco dallo stesso giorno. È il primo di quattro pezzi: dopo vengono, uno alla volta e col suo giudizio, le 28 reazioni nel duello, le difese che preparano e otto mosse miste nuove. Numeri segnaposto.*
@@ -1251,3 +1282,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Il tono del gioco (Davide, 2026-12-27):** alla domanda se volesse un gioco horror o un gioco d'azione cupo con boss horror ha scelto "Cupo con boss horror". Non cambia quello che era già deciso su orda, mostri e sfondi (`AMBIENTAZIONE.md`). Proposte di Claude su cosa vuol dire, da confermare: i boss possono spingere sull'orrore quanto serve; i mostri della squadra restano carini, perché è il contrasto a far funzionare i boss; la brughiera è cupa ma leggibile e bella da attraversare, non deve fare paura; il domatore è serio e minaccioso, mai spaventoso; per la pagina Steam, quando sarà il momento, "Dark Fantasy" fra le prime etichette e "Horror" al massimo fra le ultime.
 - **Gli incastri fra stati e mosse (Davide, 2026-12-28):** "è ora di occuparci di tutti quegli effetti secondari, degli stati, delle reazioni, degli interventi". Ogni stato rende più forte un tipo di mossa: otto coppie, nell'orda, nel duello e in difesa. Regole in Mosse, statistiche e crescita, "Gli incastri fra stati e mosse".
 - **Le difese che preparano (Davide, 2026-12-28):** un colpo in difesa fa reazione, e chi è rimasto fermo, difendendo, lascia il boss aperto per il turno dopo. Regole in Il boss: duello a turni, sugli interventi.
+- **Le mosse a due scheletri, seconda serie (Davide, 2026-12-28):** otto mosse nuove, una per elemento, e cinque di oggi che non erano altro che un numero. Regole in Mosse, statistiche e crescita, "Le mosse a due scheletri, seconda serie".

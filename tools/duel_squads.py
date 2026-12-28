@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Le squadre del duello di prova con le mosse a due scheletri (tasto M): scrive
+data/duel/prova_miste_1.tres e prova_miste_2.tres. Accanto a ogni mossa della
+seconda serie c'è chi mette lo stato che lei cerca. Si cambiano qui."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FERRET = ("furetto_mascherato", ["signatures/fleche", "fire/backdraft", "fire/pass_the_torch", "fire/lava_flow"])
+MEDUSA = ("medusa_ciclope", ["signatures/maelstrom", "water/flash_flood", "water/ripple", "water/flotsam"])
+TURTLE = ("tartaruga_cyborg", ["signatures/clamp_down", "metal/can_opener", "metal/shrapnel", "metal/whetstone"])
+LEMUR = ("lemure", ["signatures/blow_a_fuse", "lightning/live_wire", "lightning/jump_start", "lightning/forked_lightning"])
+SNAIL = ("lumaca_felce", ["signatures/unfurl", "nature/spore_burst", "nature/nectar_theft", "nature/taproot"])
+MOLE = ("talpa_geode", ["signatures/undermine", "earth/mud_pack", "earth/boulder_toss", "body/stampede"])
+BIRD = ("colibri_vortice", ["signatures/heartpiercer", "air/sirocco", "air/crosswind", "body/hit_and_run"])
+BADGER = ("tasso_occhi", ["signatures/third_eye", "corruption/scapegoat", "body/chomp", "corruption/bloodletting"])
+SQUADS = {"prova_miste_1": ([FERRET, MEDUSA, TURTLE, LEMUR], [SNAIL, MOLE]), "prova_miste_2": ([SNAIL, MOLE, BIRD, BADGER], [FERRET, MEDUSA])}
+
+
+def write(name, field, bench):
+    refs, subs, names = [], [], []
+    for n, (monster, moves) in enumerate(field + bench):
+        refs.append(f'[ext_resource type="Resource" path="res://data/monsters/{monster}.tres" id="m{n}"]')
+        refs += [f'[ext_resource type="Resource" path="res://data/moves/{move}.tres" id="m{n}_{k}"]' for k, move in enumerate(moves)]
+        subs += [f'[sub_resource type="Resource" id="fighter_{n}"]', 'script = ExtResource("2")', f'monster = ExtResource("m{n}")', "stage = 3",
+                 "power_multiplier = 2.0", 'moves = Array[ExtResource("3")]([%s])' % ", ".join(f'ExtResource("m{n}_{k}")' for k in range(len(moves))), ""]
+        names.append(f'SubResource("fighter_{n}")')
+    out = ['[gd_resource type="Resource" script_class="DuelSetup" format=3]', "",
+           '[ext_resource type="Script" path="res://scripts/resources/duel_setup.gd" id="1"]',
+           '[ext_resource type="Script" path="res://scripts/resources/duel_fighter.gd" id="2"]',
+           '[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="3"]'] + refs + [""] + subs + [
+           "[resource]", 'script = ExtResource("1")',
+           'fighters = Array[ExtResource("2")]([%s])' % ", ".join(names[:len(field)]),
+           'reserve = Array[ExtResource("2")]([%s])' % ", ".join(names[len(field):]),
+           "level = 14", "tamer_hp = 100", "tamer_max_hp = 100", "focus = 100.0", "all_out_charge = 60.0"]
+    (ROOT / f"data/duel/{name}.tres").write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+for name, (field, bench) in SQUADS.items():
+    write(name, field, bench)
+print("Squadre di prova scritte:", ", ".join(SQUADS))

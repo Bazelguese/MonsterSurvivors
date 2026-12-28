@@ -16,7 +16,7 @@ const SECOND: Dictionary = {
 	"metal/shrapnel": ["tartaruga_cyborg"], "corruption/scapegoat": ["tasso_occhi"],
 }
 const SECOND_GROUPS: PackedStringArray = ["dati", "fiamma", "pozza", "fango", "nettare", "vento", "scossa", "schegge", "capro", "morso", "masso", "grazia", "ariete", "raggio"]
-const SECOND_EXPECTED: int = 71
+const SECOND_EXPECTED: int = 77
 const DRAFT: String = "fire/backdraft"
 const FLOOD: String = "water/flash_flood"
 const MUD: String = "earth/mud_pack"

@@ -63,13 +63,13 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		TechniqueData.Effect.DECOY:
 			parts.append("esca per %s s" % _number(technique.duration))
 		TechniqueData.Effect.MEND:
-			parts.append("cura il %d%% della vita a chi scegli%s" % [roundi(technique.heal_fraction * 100.0), ", o lo rialza" if technique.takes_charge <= 0.0 else ""])
+			parts.append("cura %s della vita a chi scegli%s" % [_share(technique.heal_fraction), ", o lo rialza" if technique.takes_charge <= 0.0 else ""])
 			if technique.mend_haste > 0.0:
 				parts.append("chi è curato corre il %d%% più in fretta per %s s" % [roundi(technique.mend_haste * 100.0), _number(technique.mend_haste_seconds)])
 		TechniqueData.Effect.SHIELD when technique.answers_state:
 			var who: String = "tutti i mostri" if technique.guards_squad else "chi scegli"
 			if technique.heal_fraction > 0.0:
-				parts.append("cura il %d%% della vita a %s" % [roundi(technique.heal_fraction * 100.0), who])
+				parts.append("cura %s della vita a %s" % [_share(technique.heal_fraction), who])
 			var hits: String = "il primo colpo" if technique.shield_hits == 1 else "i primi %d colpi" % technique.shield_hits
 			parts.append("per %s s %s a %s %s" % [_number(technique.duration), hits, who, ("non fa niente" if technique.shield_hits == 1 else "non fanno niente") if technique.guard_share >= 1.0 else "fa il %d%% in meno" % roundi(technique.guard_share * 100.0)])
 			parts.append("%s chi l'ha dato%s" % [STATE_WORDS.get(technique.type.element_state, "colpisce"), " e i nemici vicini" if technique.answer_radius > 0.0 else ""])
@@ -503,17 +503,17 @@ static func _two_parts(technique: TechniqueData) -> PackedStringArray:
 	if technique.refills_mark > 0:
 		parts.append("lascia una pozza per %s s: chi ci sta sopra ha sempre il segno %s, anche dopo una reazione (fino a %d a testa)" % [_number(technique.duration), "dell'ultimo elemento che l'ha toccata" if technique.pool_learns else "dell'Acqua", technique.refills_mark])
 	if technique.takes_charge > 0.0:
-		parts.append("prende la carica dei nemici carichi vicini%s: +%s%% di vita l'una (al massimo +%s%%)" % [" e delle batterie dei compagni" if technique.takes_mates else "", _number(technique.takes_charge * 100.0), _number(technique.takes_max * 100.0)])
+		parts.append("prende le cariche vicine%s: +%s%% di vita l'una (fino a +%s%%)" % [" e delle batterie dei compagni" if technique.takes_mates else "", _number(technique.takes_charge * 100.0), _number(technique.takes_max * 100.0)])
 		if technique.quickens > 0.0:
-			parts.append("con almeno %d le sue mosse sono pronte %s s prima" % [technique.quickens_from, _number(technique.quickens)])
+			parts.append("con %d o più le sue mosse sono pronte %s s prima" % [technique.quickens_from, _number(technique.quickens)])
 	if technique.bait_seconds > 0.0:
-		parts.append("%s: per %s s gli altri lo attaccano al posto del domatore, e se cade restano fermi un attimo (un élite resta solo corrotto)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
+		parts.append("%s: per %s s gli altri attaccano lui, e se cade restano fermi un attimo (un élite si corrompe e basta)" % ["segna il nemico più vicino e quello dopo, che si attaccano fra loro" if technique.bait_pair else "segna il nemico più vicino", _number(technique.bait_seconds)])
 	if technique.chews_seconds > 0.0:
 		parts.append("glielo mangia: per %s s lo lasciano i suoi attacchi base" % _number(technique.chews_seconds))
 	if technique.rolls_on > 0.0:
-		parts.append("se nel mezzo c'è uno sbilanciato il masso rotola avanti e prende anche il nemico dopo")
+		parts.append("se chi è nel mezzo è sbilanciato, il masso rotola sul nemico dopo")
 	if technique.drags_slowed:
-		parts.append("chi è rallentato lo porta con sé fino in fondo")
+		parts.append("i rallentati li porta con sé fino in fondo")
 	if technique.ferries_states:
 		parts.append("gli stati del primo passano anche all'ultimo della fila")
 	if technique.carries_things:
@@ -610,6 +610,12 @@ static func notes(technique: TechniqueData, gem: MoveGemData = null) -> String:
 
 static func _character_words(character: MoveCharacterData) -> String:
 	return "%s · %s, %s" % [character.display_name, character.when_text, character.text]
+
+
+# "il 10%", ma "l'8%" e "l'11%".
+static func _share(part: float) -> String:
+	var whole: int = roundi(part * 100.0)
+	return "%s%d%%" % ["l'" if whole == 8 or whole == 11 or (whole >= 80 and whole < 90) else "il ", whole]
 
 
 static func _number(value: float) -> String:
