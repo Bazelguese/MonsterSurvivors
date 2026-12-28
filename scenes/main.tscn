@@ -85,6 +85,7 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
 [ext_resource type="Resource" path="res://data/config/links.tres" id="links"]
+[ext_resource type="Resource" path="res://data/config/interlocks.tres" id="interlocks"]
 [ext_resource type="Resource" path="res://data/config/field_bones.tres" id="field_bones"]
 [ext_resource type="Script" path="res://scripts/ui/bones_key.gd" id="bones_key"]
 [ext_resource type="Script" path="res://scripts/systems/duel_gate.gd" id="duel_gate"]
@@ -146,6 +147,7 @@ model_scene = ExtResource("tamer_model")
 config = ExtResource("zones_round")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
 enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
@@ -153,6 +155,7 @@ spawn_initial = false
 radar = ExtResource("minimap_config")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+interlocks_config = ExtResource("interlocks")
 stats_config = ExtResource("stats_wide")
 links_config = ExtResource("links")
 bones_config = ExtResource("field_bones")
@@ -168,6 +171,7 @@ terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
+interlocks_config = ExtResource("interlocks")
 horde = NodePath("../Horde")
 
 [node name="AllOutSystem" parent="." instance=ExtResource("41")]
@@ -186,6 +190,7 @@ stats_config = ExtResource("stats_wide")
 terrain = ExtResource("hills")
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
+interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
 
@@ -254,6 +259,7 @@ script = ExtResource("warmup")
 config = ExtResource("warmup_data")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+interlocks_config = ExtResource("interlocks")
 terrain = ExtResource("hills")
 
 [node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
@@ -292,6 +298,7 @@ terrain = ExtResource("hills")
 terrain = ExtResource("hills")
 
 [node name="FocusCinema" parent="." instance=ExtResource("cinema")]
+interlocks_config = ExtResource("interlocks")
 terrain = ExtResource("hills")
 
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
@@ -1265,3 +1272,12 @@ script = ExtResource("duel_announce")
 [connection signal="turn_changed" from="CameraRig" to="EvolutionView" method="on_turn_changed"]
 [connection signal="lights_changed" from="EvolutionView" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="EvolutionView" to="Squad" method="on_effect_lights_changed"]
+[connection signal="interlocks_asked" from="AimPreview" to="Horde" method="on_interlocks_asked"]
+[connection signal="aim_states_told" from="Horde" to="AimPreview" method="on_aim_states_told"]
+[connection signal="shield_changed" from="CombatSystem" to="Horde" method="on_tamer_shield_changed"]
+[connection signal="weak_asked" from="CombatSystem" to="Horde" method="on_weak_asked"]
+[connection signal="weak_found" from="Horde" to="CombatSystem" method="on_weak_found"]
+[connection signal="interlock_worked" from="Horde" to="FocusCinema" method="on_interlock_worked"]
+[connection signal="interlock_worked" from="Squad" to="FocusCinema" method="on_interlock_worked"]
+[connection signal="interlock_worked" from="Horde" to="AttackEffects" method="on_interlock_worked"]
+[connection signal="interlock_worked" from="Squad" to="AttackEffects" method="on_interlock_worked"]

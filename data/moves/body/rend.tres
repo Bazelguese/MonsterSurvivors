@@ -30,6 +30,7 @@ display_name = "Rend"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 3
+skeletons = 1
 gesture = 5
 body_part = 2
 alterations = Array[ExtResource("alt_data")]([SubResource("own_rend_stronger")])

@@ -31,6 +31,7 @@ display_name = "Flurry"
 type = ExtResource("2")
 cooldown = 6.0
 move_kind = 3
+skeletons = 1
 gesture = 7
 body_part = 2
 alterations = Array[ExtResource("alt_data")]([SubResource("own_flurry_burst")])

@@ -215,14 +215,14 @@ func _shell_checks() -> void:
 			_check("era sotto terra: affiora e la scena si gioca", _scene.is_playing() and _squad._underground[WHO] == 0)
 		var shell: EvolutionShell = _view._shell
 		var solid: EvolutionSolid = shell as EvolutionSolid
-		var dearest: float = 0.0
+		var costs: Array[float] = []
 		var open: int = 0
 		var gone: bool = true
 		while _scene.is_playing():
 			var phase: int = _scene._phase
 			var began: int = Time.get_ticks_usec()
 			shell.step(phase, _scene._clock - _scene._begins[phase], 0.5, 0.0)
-			dearest = maxf(dearest, (Time.get_ticks_usec() - began) / 1000.0)
+			costs.append((Time.get_ticks_usec() - began) / 1000.0)
 			await get_tree().process_frame
 			if solid != null and _scene._phase == EvolutionTiming.Phase.HUSH:
 				for piece: EvolutionSolid.Piece in solid._pieces:
@@ -233,7 +233,10 @@ func _shell_checks() -> void:
 		if solid != null:
 			_check("stadio %d: nel silenzio il guscio è chiuso, e il corpo di prima non c'è più" % (to_stage + 1), open == 0 and gone, "%d pezzi fuori posto" % open)
 		_check("stadio %d: finita la scena l'involucro non si vede" % (to_stage + 1), not shell.visible)
-		_check("stadio %d: un passo costa meno di 4 millesimi" % (to_stage + 1), dearest < 4.0, "%.2f ms" % dearest)
+		# Il terzo più lento: con la macchina carica un passo ogni tanto aspetta 4 millesimi il suo turno.
+		costs.sort()
+		var dearest: float = costs[-3] if costs.size() > 2 else INF
+		_check("stadio %d: un passo costa meno di 2 millesimi" % (to_stage + 1), dearest < 2.0, "%.2f ms" % dearest)
 		await _confirm()
 
 

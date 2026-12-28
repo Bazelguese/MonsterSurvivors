@@ -35,6 +35,7 @@ display_name = "Ironclad"
 type = ExtResource("2")
 cooldown = 16.0
 move_kind = 2
+skeletons = 16
 gesture = 14
 alterations = Array[ExtResource("alt_data")]([SubResource("own_ironclad_trade")])
 gesture_alterations_ready = PackedInt32Array(1, 2)

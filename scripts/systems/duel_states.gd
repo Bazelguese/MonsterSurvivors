@@ -159,6 +159,27 @@ func act(state: int) -> bool:
 	return true
 
 
+## Agirà una volta di più (il confuso che sbatte contro una protezione).
+func act_again(state: int) -> void:
+	uses[state] = (uses.get(state, 0) as int) + 1
+
+
+## Uno stato appena lasciato entra a fondo: un giro in più, anche se durava già di più.
+func deepen(state: int) -> void:
+	if not has(state):
+		return
+	match state:
+		TypeData.ElementState.BURN:
+			burn_turns += 1
+		TypeData.ElementState.CHARGED:
+			uses[state] = mini(count(state) + 1, maxi(config.charged_max, 1))
+		TypeData.ElementState.UNBALANCED, TypeData.ElementState.SLOW, TypeData.ElementState.CONFUSED:
+			act_again(state)
+		TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED:
+			if not is_endless(state):
+				until[state] = (until[state] as int) + 1
+
+
 ## Un giro in più a uno stato che c'è (una volta sola finché resta; mai allo stordito).
 func extend(state: int) -> void:
 	if state == STUNNED or not has(state) or _extended.has(state):

@@ -12,6 +12,7 @@ display_name = "Maelstrom"
 type = ExtResource("2")
 cooldown = 10.0
 move_kind = 1
+skeletons = 32
 shape = 1
 attack_range = 7.0
 radius = 3.0
