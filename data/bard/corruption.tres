@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_corruption.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_corruption.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+line = &"tasso_occhi"
+title = "Strisce e occhi"
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.1804, 0.02353, 0.09804, 1, 0.5255, 0.05882, 0.2706, 1, 0.8941, 0.1647, 0.4706, 1, 1, 0.502, 0.7059, 1, 1, 0.8863, 0.9333, 1)
+eyes = 1.0
+growth = Vector3(0.62, 0.8, 1)

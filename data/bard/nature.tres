@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_nature.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_nature.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+line = &"lumaca_felce"
+title = "Felce"
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.02745, 0.1294, 0.04706, 1, 0.0902, 0.3765, 0.1647, 1, 0.2471, 0.6471, 0.2275, 1, 0.5725, 0.8667, 0.3451, 1, 0.9255, 1, 0.7216, 1)
+eyes = 1.0
+growth = Vector3(0.62, 0.8, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_water.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_water.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+line = &"medusa_ciclope"
+title = "Cupola e tentacoli"
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.02745, 0.07843, 0.2, 1, 0.06667, 0.2275, 0.5255, 1, 0.1725, 0.4549, 0.8392, 1, 0.4863, 0.7529, 1, 1, 0.902, 0.9843, 1, 1)
+eyes = 0.0
+growth = Vector3(0.62, 0.8, 1)

@@ -26,10 +26,10 @@
 | `scripts/ui/bard_model_test.gd`, `scenes/tests/test_bard_model.tscn` | Vetrina nella brughiera, foto e prova |
 
 ## Compiti
-- [ ] **1. Il forno del corpo.** Controlli: triangoli, ogni pezzo di ferro su un osso solo, facce girate in fuori, zoccoli a quota zero nella posa ferma, la luce mai fuori dai pezzi che la coprono sopra e davanti alla sella, larghezza sotto la sella. Si guarda con `--preview`.
-- [ ] **2. Gli otto segni.** Controlli: solo ossa del segno, triangoli, nessun colore viola o rosso acceso dove ci sono occhi, niente davanti al domatore più alto del suo petto.
-- [ ] **3. La figura nel gioco.** Controlli nella prova: gli otto segni e i tre stadi si vestono; cambiare segno non lascia niente del precedente; la coda dello stadio 3 è più grande dello stadio 1; il domatore sta sulla sella e guarda dove guarda lei, in otto versi; nessun errore di shader o di script.
-- [ ] **4. Foto nella brughiera** da 20, 45 e 70 gradi e a tutte le ore, tavola e video del giro per Davide; diario, CLAUDE.md.
+- [x] **1. Il forno del corpo.** Controlli: triangoli, ogni pezzo di ferro su un osso solo, facce girate in fuori, zoccoli a quota zero nella posa ferma, la luce mai fuori dai pezzi che la coprono sopra e davanti alla sella, larghezza sotto la sella. Si guarda con `--preview`.
+- [x] **2. Gli otto segni.** Controlli: solo ossa del segno, triangoli, nessun colore viola o rosso acceso dove ci sono occhi, niente davanti al domatore più alto del suo petto.
+- [x] **3. La figura nel gioco.** Controlli nella prova: gli otto segni e i tre stadi si vestono; cambiare segno non lascia niente del precedente; la coda dello stadio 3 è più grande dello stadio 1; il domatore sta sulla sella e guarda dove guarda lei, in otto versi; nessun errore di shader o di script.
+- [x] **4. Foto nella brughiera** da 20, 45 e 70 gradi e a tutte le ore, tavola e video del giro per Davide; diario, CLAUDE.md.
 
 ## Da tenere d'occhio
 - Da dietro e dall'alto (la vista di chi gioca) si devono leggere groppa e coda, non il muso.

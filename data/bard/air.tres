@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_air.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_air.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+line = &"colibri_vortice"
+title = "Piume"
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.1098, 0.2353, 0.3059, 1, 0.2941, 0.5255, 0.6431, 1, 0.5765, 0.7961, 0.8941, 1, 0.8275, 0.9451, 0.9843, 1, 1, 1, 1, 1)
+eyes = 1.0
+growth = Vector3(0.62, 0.8, 1)

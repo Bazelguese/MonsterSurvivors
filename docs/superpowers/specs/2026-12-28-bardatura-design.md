@@ -1,6 +1,6 @@
 # La Bardatura: progetto
 
-**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1"). BD1 in corso.** Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28 e aspetta il suo giudizio** (`docs/bozze/bardatura/`). Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
@@ -118,7 +118,7 @@ Fino al sì su BD3 la partita usa la sella di oggi. I mostri nelle altre scene n
 7. Le prove di oggi su sella, andature, carica, cimeli ed evoluzione continuano a passare.
 
 ## Note per chi costruisce
-- **Forno:** `tools/bard_model.py` sugli attrezzi di `model_core.py`, che scrive `art/bard/` e non scrive niente se un controllo non passa. Si parte da `docs/bozze/bestia_da_sella/bestia.py`. Il segno si unisce al corpo in un modello solo, come fa `TamerOutfit`.
+- **Forno:** `tools/bard_model.py` sugli attrezzi di `model_core.py`, che scrive `art/bard/` e non scrive niente se un controllo non passa. Si parte da `docs/bozze/bestia_da_sella/bestia.py`. *(Fatto in BD1 in un altro modo: corpo e segno sono due figure sullo stesso scheletro, così cambiare mostro in corsa è immediato.)*
 - **Le regole restano in `ZonesRide`**; un sistema nuovo, solo segnali, muove la bestia e manda la sella al domatore (`on_seat_changed` di `TamerModel`, che oggi riceve un foglio e un lato: qui il verso è quello vero della bestia, senza il limite di `seated_turn`).
 - **Numeri in un file di dati; vuoto = la sella di oggi.** `saddle_point` dei mostri resta per quel caso.
 - **Il mostro nascosto:** `Squad` lo porta già sotto il domatore (`_carry`); si nascondono corpo, ombra e aloni, e tornano quando `_held` o la raccolta dell'All-Out lo fanno uscire. Attenzione alla scena dell'evoluzione (`actor_told`, `rides`).

@@ -1,0 +1,60 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+// La Bardatura, la bestia da sella: il ferro prende la luce come il domatore (tamer_model), quello che c'è
+// dentro è luce, coi colori del mostro. Nel tessuto l'alfa dice cos'è: 1 = ferro, metà = luce (rosso = quanto è
+// chiara, verde = dove sta lungo la corrente, blu = un po' di caso), un quarto = gli occhi della testiera.
+// Numeri: data/config/bard_model.tres e i segni in data/bard/.
+
+uniform sampler2D cloth : source_color, filter_nearest_mipmap;
+// Lo stesso tessuto letto com'è, per la luce: lì sono numeri, non colori.
+uniform sampler2D told_cloth : filter_nearest_mipmap;
+uniform vec3 light_from = vec3(-0.45, 0.75, 0.5);
+uniform vec3 tone_dark : source_color = vec3(1.0);
+uniform vec3 tone_middle : source_color = vec3(1.0);
+uniform vec3 tone_light : source_color = vec3(1.0);
+uniform float step_low = 0.4;
+uniform float step_high = 0.7;
+uniform float step_soft = 0.02;
+uniform vec3 rim_color : source_color = vec3(1.0);
+uniform float rim_strength = 0.0;
+uniform float rim_from = 0.7;
+uniform vec3 rim_direction = vec3(0.5, 0.8, -0.2);
+// La luce del mostro, dal buio al chiaro.
+uniform vec3 glow_scale[5] : source_color;
+uniform float eyes = 1.0;
+// Il tempo del gioco, mai TIME: così in Focus rallenta.
+uniform float clock = 0.0;
+uniform float flow_speed = 0.5;
+uniform float flow_waves = 3.0;
+uniform float flow_strength = 0.2;
+uniform float glow_rim = 0.2;
+// Quanto è più accesa del solito (il respiro, lo slancio).
+uniform float lift = 0.0;
+
+vec3 glow_at(float x) {
+	float at = clamp(x, 0.0, 1.0) * 4.0;
+	// A gradini, come il resto del tessuto.
+	at = floor(at * 3.0 + 0.5) / 3.0;
+	int k = min(int(at), 3);
+	return mix(glow_scale[k], glow_scale[k + 1], at - float(k));
+}
+
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	vec4 paint = texture(cloth, UV);
+	float edge = 1.0 - min(abs(dot(n, normalize(VIEW))), 1.0);
+	if (paint.a > 0.75) {
+		float lit = dot(n, normalize(light_from)) * 0.5 + 0.5;
+		vec3 tone = mix(tone_dark, tone_middle, smoothstep(step_low - step_soft, step_low + step_soft, lit));
+		tone = mix(tone, tone_light, smoothstep(step_high - step_soft, step_high + step_soft, lit));
+		float from_above = clamp(dot(n, normalize(rim_direction)) * 1.6, 0.0, 1.0);
+		ALBEDO = paint.rgb * tone + rim_color * smoothstep(rim_from, 1.0, edge) * from_above * rim_strength * (0.3 + paint.rgb * 1.4);
+	} else if (paint.a > 0.37) {
+		vec3 told = texture(told_cloth, UV).rgb;
+		float wave = sin((told.g * flow_waves + told.b * 0.5 + clock * flow_speed) * TAU);
+		float x = told.r + lift + flow_strength * wave * wave * wave + glow_rim * (edge * edge - 0.25);
+		ALBEDO = glow_at(x);
+	} else {
+		ALBEDO = mix(vec3(0.004, 0.004, 0.006), glow_scale[4], eyes);
+	}
+}
