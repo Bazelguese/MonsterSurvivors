@@ -366,7 +366,7 @@ func _storm(drawn: ZonesConfig) -> Vector4:
 	var most: float = -1.0
 	for n: int in STORM_TRIES:
 		var way: Vector2 = Vector2.from_angle(rng.randf() * TAU)
-		var middle: Vector2 = way.orthogonal() * rng.randf_range(-config.storm_aside, config.storm_aside)
+		var middle: Vector2 = config.middle + way.orthogonal() * rng.randf_range(-config.storm_aside, config.storm_aside)
 		var a: Vector2 = middle - way * config.storm_ends
 		var b: Vector2 = middle + way * config.storm_ends
 		var path: Vector4 = Vector4(a.x, a.y, b.x, b.y)
@@ -405,6 +405,7 @@ func _quarter(drawn: ZonesConfig, monsters: Array[MonsterData]) -> ZonesQuarterD
 	var quarter: ZonesQuarterData = kinds[0].duplicate()
 	quarter.wind = Vector2.RIGHT.rotated(rng.randi() % 4 * PI * 0.5).round()
 	quarter.chance = rng.randf() * TAU
+	quarter.edge = config.quarter_edge
 	var best: int = -1
 	for area: Rect2 in areas:
 		var one: ZonesQuarterData = quarter.duplicate()

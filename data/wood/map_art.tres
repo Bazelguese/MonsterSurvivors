@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ZonesMapArt" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_map_art.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/wood/map/lair_held.png" id="lair_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/stones_held.png" id="stones_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/oak_held.png" id="oak_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/springs_held.png" id="springs_held"]
+[ext_resource type="Texture2D" path="res://art/moor/map/tower_held.png" id="tower_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/ridge_held.png" id="ridge_held"]
+[ext_resource type="Texture2D" path="res://art/moor/map/mill_held.png" id="mill_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/bog_held.png" id="bog_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/nest_held.png" id="nest_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/father_held.png" id="father_held"]
+[ext_resource type="Texture2D" path="res://art/wood/map/stones_free.png" id="stones_free"]
+[ext_resource type="Texture2D" path="res://art/wood/map/oak_free.png" id="oak_free"]
+[ext_resource type="Texture2D" path="res://art/wood/map/springs_free.png" id="springs_free"]
+[ext_resource type="Texture2D" path="res://art/moor/map/tower_free.png" id="tower_free"]
+[ext_resource type="Texture2D" path="res://art/wood/map/ridge_free.png" id="ridge_free"]
+[ext_resource type="Texture2D" path="res://art/moor/map/mill_free.png" id="mill_free"]
+[ext_resource type="Texture2D" path="res://art/wood/map/bog_free.png" id="bog_free"]
+[ext_resource type="Texture2D" path="res://art/wood/map/nest_free.png" id="nest_free"]
+[ext_resource type="Texture2D" path="res://art/wood/map/father_free.png" id="father_free"]
+
+[resource]
+script = ExtResource("1")
+lair = ExtResource("lair_held")
+held = Array[Texture2D]([ExtResource("stones_held"), ExtResource("oak_held"), ExtResource("springs_held"), ExtResource("tower_held"), ExtResource("ridge_held"), ExtResource("mill_held"), ExtResource("bog_held"), ExtResource("nest_held"), ExtResource("father_held")])
+free = Array[Texture2D]([ExtResource("stones_free"), ExtResource("oak_free"), ExtResource("springs_free"), ExtResource("tower_free"), ExtResource("ridge_free"), ExtResource("mill_free"), ExtResource("bog_free"), ExtResource("nest_free"), ExtResource("father_free")])
+lair_middle = Vector3(303.5, 172.5, 560.8)
+middles = PackedVector3Array(180.5, 223.5, 353.1, 131.0, 150.5, 249.2, 147.0, 89.0, 280.4, 1.0, 1.0, 1.0, 280.5, 222.0, 498.5, 1.0, 1.0, 1.0, 247.5, 258.0, 477.7, 168.5, 210.0, 301.2, 125.5, 184.0, 228.5)

@@ -40,15 +40,15 @@ func show_mark(s: ZonesMapState, now: bool = false) -> void:
 	if s.mark == null:
 		return
 	_foot = foot(s)
-	_line = _dense(ZonesRoute.find(s.config, s.freed, s.tamer.clamp(-Vector2.ONE * ZonesMapBook.EDGE, Vector2.ONE * ZonesMapBook.EDGE), s.mark.at.clamp(-Vector2.ONE * ZonesMapBook.EDGE, Vector2.ONE * ZonesMapBook.EDGE)))
+	_line = _dense(ZonesRoute.find(s.config, s.freed, s.config.map_book.kept(s.tamer), s.config.map_book.kept(s.mark.at)), s.config.map_book)
 	_laid = 1.0 + CONFIG.flag_seconds if now else 0.0
 	_lay()
 
 
 ## I piedi della bandierina.
 static func foot(s: ZonesMapState) -> Vector3:
-	var at: Vector2 = s.mark.at.clamp(-Vector2.ONE * ZonesMapBook.EDGE, Vector2.ONE * ZonesMapBook.EDGE)
-	var spot: Vector3 = ZonesMapBook.BOOK.ground(at)
+	var at: Vector2 = s.config.map_book.kept(s.mark.at)
+	var spot: Vector3 = s.config.map_book.ground(at)
 	spot.y = maxf(spot.y, ZonesMapBook.floor_at(at, s))
 	return spot
 
@@ -82,8 +82,7 @@ func _lay() -> void:
 
 
 # La strada in unità del libro, un punto ogni TWIST, posata sulla pagina.
-func _dense(route: PackedVector2Array) -> PackedVector3Array:
-	var book: ZonesMapBookData = ZonesMapBook.BOOK
+func _dense(route: PackedVector2Array, book: ZonesMapBookData) -> PackedVector3Array:
 	var line_on: PackedVector3Array = PackedVector3Array()
 	var steps: int = maxi(ceili(ZonesRoute.length(route) / book.unit / TWIST), 2)
 	var step: float = ZonesRoute.length(route) / steps

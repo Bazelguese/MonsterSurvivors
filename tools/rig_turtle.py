@@ -5,22 +5,34 @@ aperta del disegno. Che cosa fa ognuna sta in rig_turtle_cub (Ferruga), rig_turt
 import numpy as np
 
 import rig_four
+from rig_core import step
 
 
 class Shell(rig_four.Four):
-    """bite = di quanti gradi gira la mascella per chiudersi; snout = quanto si abbassa intanto il muso; wide = fin dove si puo'
-    aprire oltre il disegno (di piu' e in fondo alla bocca si vede attraverso)."""
+    """bite = di quanti gradi gira la mascella per chiudersi; gape = i gradi per ogni unita' di apertura oltre il disegno
+    (senza, gli stessi di bite); snout = quanto si abbassa intanto il muso; wide = fin dove si puo' aprire oltre il disegno."""
 
-    def __init__(self, bones, bite, snout=0.0, wide=1.0, **how):
+    def __init__(self, bones, bite, snout=0.0, wide=1.0, gape=None, **how):
         super().__init__(bones, **how)
-        self.bite, self.snout, self.wide = bite, snout, wide
+        self.bite, self.snout, self.wide, self.gape = bite, snout, wide, bite if gape is None else gape
+
+
+def pillar(w, names, wide=20.0):
+    """Le zampe a colonna: dietro e davanti alla caviglia il fondo della gamba va col piede. Se girasse con la gamba, il suo
+    spigolo finirebbe piu' in basso del piede: una punta sotto il tallone, o un taglio dritto sopra le unghie."""
+    w.leg(names, -5.0, 1.0)
+    ankle = w.bones[w.index[names[2]]][2]
+    held = step(ankle[0], ankle[0] + wide, w.x) * step(ankle[1] - 32.0, ankle[1] - 7.0, w.y)
+    held = np.maximum(held, step(ankle[0] + 2.0, ankle[0] - 10.0, w.x) * step(ankle[1] - 22.0, ankle[1] - 8.0, w.y))
+    w.w *= (1 - held)[:, None]
+    return w.add(names[2], held)
 
 
 def _mouth(r, s, how, loop):
     shut = how.pop("shut", None)
     if shut is not None:
         much = np.maximum(rig_four.curve(s, shut, loop), -r.wide)
-        how["jaw"] = -r.bite * much
+        how["jaw"] = -np.where(much > 0, r.bite, r.gape) * much
         if r.snout:
             how["snout"] = r.snout * much
     return how

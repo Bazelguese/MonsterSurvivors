@@ -482,7 +482,7 @@ func _downhill(at: Vector2) -> Vector2:
 	for n: int in WAYS:
 		var way: Vector2 = Vector2.from_angle(TAU * n / WAYS)
 		var to: Vector2 = at + way * config.boulder_far
-		if maxf(absf(to.x), absf(to.y)) > arena.size * 0.5 - CLEAR or not _is_clear(at, to):
+		if not arena.holds(to, CLEAR) or not _is_clear(at, to):
 			continue
 		var low: float = terrain.height_at(to) + terrain.height_at(at + way * config.boulder_far * 0.5)
 		if low < least:

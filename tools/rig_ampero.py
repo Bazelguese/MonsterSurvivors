@@ -18,7 +18,8 @@ BLOCK = 1.0
 INK = (16, 10, 10)
 INK_MAX = 0.095
 INK_REACH = 5.0
-SPUR = 6.5
+SPUR = 5.5
+CRUMBS = 6
 TIDY = True
 ROLES = {**rig_moves.ROLES, "hit": "sferza"}
 LEGS = [("fn1", "fn2", "fn3", -1), ("ff1", "ff2", "ff3", -1), ("hn1", "hn2", "hn3", -1), ("hf1", "hf2", "hf3", -1)]
@@ -70,7 +71,7 @@ def build_parts(src):
     head = new("head", ["head", "ear_near", "crest"])
     head.take(src, HEAD)
     body.take_rest(src, [(56, 130), (110, 132), (164, 150), (158, 174), (150, 182), (146, 210), (124, 232), (60, 226), (54, 206)], [tail, hf, ff, hn, fn, head])
-    return [tail, hf, ff, body, hn, fn, head] + rig_lemur.lids(EYES, BLOCK, INK, (74, 78, 100))
+    return [tail, hf, ff, body, hn, fn, head] + rig_lemur.lids(EYES, BLOCK, INK, (58, 62, 84))
 
 
 def weigh(part, w):

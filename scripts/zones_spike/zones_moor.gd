@@ -11,6 +11,8 @@ signal solids_built(solids: PackedVector3Array)
 ## Dove sbuca il gigante sprofonda tutto: di quanto spostare chi disegna il resto (attività, ostacoli, altari).
 signal sank(by: Vector3)
 
+## Falso = terra intatta: niente passerelle né segni incisi sulle pietre (il Bosco vecchio).
+@export var is_built: bool = true
 @export var config: ZonesConfig
 @export var terrain: TerrainData
 @export var arena: ArenaConfig
@@ -33,6 +35,8 @@ signal sank(by: Vector3)
 @export var shade_shader: Shader
 ## Il fondo oltre la mappa: ha il colore della foschia.
 @export var sky: Environment
+## Da che distanza comincia la foschia, e dove è piena.
+@export var fog_span: Vector2 = Vector2(30.0, 66.0)
 
 const SEED: int = 11
 ## Le piante stanno in riquadri che si ripetono: lato, quanti diversi, quante in ognuno.
@@ -40,7 +44,7 @@ const PATCH: float = 40.0
 const PATCH_KINDS: int = 4
 const PATCH_PLANTS: int = 560
 ## Quanto misura il prato battuto in mezzo a ogni luogo, nell'ordine di Landmark.
-const COURTS: PackedFloat32Array = [15.0, 8.0, 13.0, 15.0, 4.0, 15.0, 5.0, 12.0]
+const COURTS: PackedFloat32Array = [15.0, 8.0, 13.0, 15.0, 4.0, 15.0, 5.0, 12.0, 14.0]
 ## Uno stendardo ogni tante unità di bordo.
 const BANNER_STEP: float = 8.3
 const SCATTERED_ROCKS: int = 170
@@ -115,6 +119,7 @@ func _ready() -> void:
 	for material: ShaderMaterial in _materials:
 		TerrainData.teach(terrain, material)
 		material.set_shader_parameter(&"half_side", arena.size * 0.5)
+		material.set_shader_parameter(&"fog_span", fog_span)
 		material.set_shader_parameter(&"storm", Vector4.ZERO)
 		material.set_shader_parameter(&"sunk", Vector4.ZERO)
 	on_grass_parted(Vector2.ZERO, Vector2.ZERO, 0.0, 0.0)
@@ -155,7 +160,7 @@ func _ready() -> void:
 	_lay_rocks()
 	_plant_patches()
 	_pools.resize(POOLS)
-	ground_material.set_shader_parameter(&"pools", _pools)
+	_tell_pools()
 	# I materiali sono gli stessi da una partita all'altra.
 	for material: ShaderMaterial in [ground_material, plant_material]:
 		material.set_shader_parameter(&"arena_wave", Vector3.ZERO)
@@ -222,12 +227,12 @@ func on_ground_changed(index: int, ground: ZonesGroundData, _life_lost: float) -
 ## vedono solo nell'arena disegnata adesso.
 func on_shock_moved(index: int, _from: float, to: float) -> void:
 	if index == _shown_arena:
-		ground_material.set_shader_parameter(&"arena_shock", to)
+		_tell_grounds(&"arena_shock", to)
 
 
 func on_gaze_moved(index: int, angle: float) -> void:
 	if index == _shown_arena:
-		ground_material.set_shader_parameter(&"arena_gaze", Vector2(angle, _grounds[index].gaze_width))
+		_tell_grounds(&"arena_gaze", Vector2(angle, _grounds[index].gaze_width))
 
 
 ## Da ZonesGiant: sbuca qui. Mentre la terra trema, dentro l'anello sprofonda ogni costruzione: la battaglia
@@ -264,11 +269,26 @@ func changed_reach(index: int) -> float:
 
 ## Da collegare al segnale flames_moved di ZonesQuarter (null = niente più fuoco).
 func on_flames_moved(fire: ZonesFire) -> void:
-	for material: ShaderMaterial in [ground_material, plant_material]:
+	for material: ShaderMaterial in _changing():
 		material.set_shader_parameter(&"fire_lines", fire.lines if fire != null else Vector3.ONE * -1000.0)
 		if fire != null:
 			material.set_shader_parameter(&"fire_road", Vector4(fire.way.x, fire.way.y, fire.from, fire.length))
 			material.set_shader_parameter(&"fire_look", Vector2(fire.depth, fire.quarter.chance))
+
+
+# Chi cambia con l'arena di un ostacolo rotto e col quarto: la terra e quello che ci cresce.
+func _changing() -> Array[ShaderMaterial]:
+	return [ground_material, plant_material]
+
+
+# La sola terra.
+func _grounds_shown() -> Array[ShaderMaterial]:
+	return [ground_material]
+
+
+func _tell_grounds(name_: StringName, value: Variant) -> void:
+	for material: ShaderMaterial in _grounds_shown():
+		material.set_shader_parameter(name_, value)
 
 
 # Il quarto che cambia: solo terra e piante.
@@ -276,12 +296,9 @@ func _tell_quarter() -> void:
 	var quarter: ZonesQuarterData = config.quarter
 	if quarter == null:
 		return
-	for material: ShaderMaterial in [ground_material, plant_material]:
+	for material: ShaderMaterial in _changing():
 		material.set_shader_parameter(&"quarter_kind", quarter.kind)
-		# Dove è il bordo della mappa il quarto non finisce.
-		var far: float = arena.size
-		material.set_shader_parameter(&"quarter_area", Vector4(quarter.area.position.x if quarter.area.position.x > -ZonesQuarterData.EDGE else -far, quarter.area.position.y if quarter.area.position.y > -ZonesQuarterData.EDGE else -far,
-				quarter.area.end.x if quarter.area.end.x < ZonesQuarterData.EDGE else far, quarter.area.end.y if quarter.area.end.y < ZonesQuarterData.EDGE else far))
+		material.set_shader_parameter(&"quarter_area", quarter.sides(arena.size))
 		material.set_shader_parameter(&"quarter_soil", quarter.soil)
 		material.set_shader_parameter(&"quarter_low", quarter.low)
 		material.set_shader_parameter(&"quarter_high", quarter.high)
@@ -400,13 +417,17 @@ func on_pool_changed(at: Vector2, state: float) -> void:
 	for k: int in _pools.size():
 		if _pools[k].z > 0.0 and at.distance_to(Vector2(_pools[k].x, _pools[k].y)) < 0.5:
 			_pools[k].w = state
-			ground_material.set_shader_parameter(&"pools", _pools)
+			_tell_pools()
 			return
 
 
 ## Fin dove è arrivato il verde attorno a una roccaforte (per le prove).
 func freed_reach(index: int) -> float:
 	return _reach[index]
+
+
+func _tell_pools() -> void:
+	ground_material.set_shader_parameter(&"pools", _pools)
 
 
 func _tell_view() -> void:
@@ -450,18 +471,18 @@ func _tell_ground() -> void:
 		return
 	if best != _shown_arena:
 		_shown_arena = best
-		ground_material.set_shader_parameter(&"arena_shock", 0.0)
-		ground_material.set_shader_parameter(&"arena_gaze", Vector2.ZERO)
+		_tell_grounds(&"arena_shock", 0.0)
+		_tell_grounds(&"arena_gaze", Vector2.ZERO)
 	var place: StrongholdData = config.strongholds[best]
 	var from: Vector2 = place.obstacle_at()
-	for material: ShaderMaterial in [ground_material, plant_material]:
+	for material: ShaderMaterial in _changing():
 		material.set_shader_parameter(&"arena_shape", Vector4(place.center.x, place.center.y, place.radius, place.half_width if place.half_width > 0.0 else place.radius))
 		material.set_shader_parameter(&"arena_turn", deg_to_rad(place.turn))
 		material.set_shader_parameter(&"arena_wave", Vector3(from.x, from.y, _spread[best]))
 		material.set_shader_parameter(&"arena_dark", _grounds[best].soil_dark)
 		material.set_shader_parameter(&"arena_light", _grounds[best].soil_light)
 		material.set_shader_parameter(&"arena_glow", _grounds[best].glow)
-	ground_material.set_shader_parameter(&"arena_pattern", _grounds[best].pattern)
+	_tell_grounds(&"arena_pattern", _grounds[best].pattern)
 
 
 func _to_road(at: Vector2, road: Vector4) -> float:

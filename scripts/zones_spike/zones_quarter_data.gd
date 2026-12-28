@@ -29,22 +29,20 @@ enum Kind { BLOOM, FIRE, FLOOD, INFESTED }
 ## Per l'incendio: un numero a caso, da cui vengono i varchi fra le fiamme.
 @export var chance: float = 0.0
 
-## Il bordo della mappa: di là non c'è altro, quindi lì il quarto non finisce.
-const EDGE: float = 239.0
+## Fin dove arriva la mappa: dove il suo bordo è anche quello del pezzo, il quarto non finisce.
+@export var edge: Rect2 = Rect2(-240.0, -240.0, 480.0, 480.0)
+
+
+## I suoi lati (x, z da; x, z a): infinitamente lontani dalla parte dove la mappa finisce.
+func sides(far: float = INF) -> Vector4:
+	return Vector4(area.position.x if area.position.x > edge.position.x + 1.0 else -far, area.position.y if area.position.y > edge.position.y + 1.0 else -far,
+			area.end.x if area.end.x < edge.end.x - 1.0 else far, area.end.y if area.end.y < edge.end.y - 1.0 else far)
 
 
 ## Quanto dentro al quarto è un punto (sotto zero = fuori).
 func depth(at: Vector2) -> float:
-	var found: float = INF
-	if area.position.x > -EDGE:
-		found = minf(found, at.x - area.position.x)
-	if area.position.y > -EDGE:
-		found = minf(found, at.y - area.position.y)
-	if area.end.x < EDGE:
-		found = minf(found, area.end.x - at.x)
-	if area.end.y < EDGE:
-		found = minf(found, area.end.y - at.y)
-	return found
+	var lines: Vector4 = sides()
+	return minf(minf(at.x - lines.x, lines.z - at.x), minf(at.y - lines.y, lines.w - at.y))
 
 
 func has(at: Vector2) -> bool:
@@ -53,4 +51,4 @@ func has(at: Vector2) -> bool:
 
 ## "a nord-est", dal centro della mappa.
 func side() -> String:
-	return ZonesErrands.side_of(Vector2.ZERO, Vector2(signf(area.get_center().x), signf(area.get_center().y)))
+	return ZonesErrands.side_of(Vector2.ZERO, (area.get_center() - edge.get_center()).sign())

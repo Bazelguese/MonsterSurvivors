@@ -101,7 +101,7 @@ func on_run_drawn(drawn: ZonesConfig) -> void:
 	config = drawn
 	_scarf.position = TerrainData.ground(terrain, config.lair)
 	# Il vento viene sempre dalla stessa parte rispetto al varco, da dove la si guarda.
-	_scarf.rotation.y = -config.lair.direction_to(Vector2.ZERO).orthogonal().angle()
+	_scarf.rotation.y = -config.lair.direction_to(config.middle).orthogonal().angle()
 
 
 func on_opened() -> void:

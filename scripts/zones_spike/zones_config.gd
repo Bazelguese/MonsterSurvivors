@@ -21,6 +21,10 @@ extends Resource
 ## Solo partendo da soli: le creature che aspettano vicino alla partenza (vuoto = nessuna), e dove.
 @export var first_kinds: Array[EnemyData] = []
 @export var first_spots: PackedVector2Array = PackedVector2Array()
+## Il libro della mappa di questa terra (tools/book_model.py).
+@export var map_book: ZonesMapBookData
+## Il centro della mappa: da quella parte si aprono le tane.
+@export var middle: Vector2 = Vector2.ZERO
 ## Quanto è larga la tana.
 @export var lair_radius: float = 22.0
 ## Il prato battuto da cui si parte.
@@ -376,6 +380,8 @@ extends Resource
 @export var rare_near: Vector2 = Vector2(35.0, 65.0)
 @export var rare_road: Vector2 = Vector2(360.0, 460.0)
 @export var rare_edge: float = 226.0
+## Il rettangolo in cui stanno le loro strade; vuoto = il quadrato di rare_edge attorno al centro.
+@export var roam: Rect2 = Rect2()
 ## Il Colosso: quanto cammina, quanta vita ha rispetto a un élite, quanto è alto e quanto è largo,
 ## quanti colpi reggono prima che vada in Squilibrio, da quanto prima si vede dove pesta, ogni
 ## quanto e con che mossa; se arriva, quanti nemici rimette nella roccaforte.
@@ -476,6 +482,8 @@ extends Resource
 ## tutto da una parte.
 @export var quarter_kinds: Array[ZonesQuarterData] = []
 @export var quarter_areas: Array[Rect2] = []
+## Il rettangolo che li contiene tutti: fin dove arriva la mappa.
+@export var quarter_edge: Rect2 = Rect2(-240.0, -240.0, 480.0, 480.0)
 ## Erica in fiore: ogni quanti a terra spunta un fiore, quanto Focus dà, quanto dura; quanti
 ## nemici in più hanno le roccaforti lì dentro.
 @export var bloom_every: int = 5
@@ -599,3 +607,8 @@ func gait_of(element: TypeData) -> ZonesGaitData:
 ## Quanto è largo un gruppo di fuggiaschi: la nebbia ne fa scappare molti di più.
 func crowd_spread(amount: int) -> float:
 	return fugitive_spread * sqrt(maxf(float(amount) / fugitive_group, 1.0))
+
+
+## Dove possono passare creatura rara e Colosso.
+func roam_area() -> Rect2:
+	return roam if roam.has_area() else Rect2(-rare_edge, -rare_edge, rare_edge * 2.0, rare_edge * 2.0)

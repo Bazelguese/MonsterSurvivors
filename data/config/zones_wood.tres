@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="ZonesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/stronghold_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_prize_data.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_errand_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/resources/relic_data.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_data.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_quarter_data.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_data.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_hour_data.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_gait_data.gd" id="12"]
+[ext_resource type="Resource" path="res://data/zones_spike/pack_bite.tres" id="bite"]
+[ext_resource type="Resource" path="res://data/zones_spike/colossus_stomp.tres" id="stomp"]
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="13"]
+[ext_resource type="Resource" path="res://data/wood/map_book.tres" id="map_book"]
+[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss_rampasso"]
+[ext_resource type="Resource" path="res://data/bosses/lombrico.tres" id="boss_lombrico"]
+[ext_resource type="Resource" path="res://data/bosses/squalo.tres" id="boss_squalo"]
+[ext_resource type="Resource" path="res://data/bosses/sfinge.tres" id="boss_sfinge"]
+[ext_resource type="Resource" path="res://data/enemies/fire_elite.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/enemies/water_elite.tres" id="g1"]
+[ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="g2"]
+[ext_resource type="Resource" path="res://data/enemies/nature_elite.tres" id="g3"]
+[ext_resource type="Resource" path="res://data/enemies/air_elite.tres" id="g4"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_elite.tres" id="g5"]
+[ext_resource type="Resource" path="res://data/enemies/metal_elite.tres" id="g6"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="g7"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_cure.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_evolution.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_moves.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_levels.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_focus.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/zones_spike/prize_place.tres" id="r5"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_pack.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_elite.tres" id="e1"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_vein.tres" id="e2"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_stone.tres" id="e3"]
+[ext_resource type="Resource" path="res://data/zones_spike/errand_passage.tres" id="e4"]
+[ext_resource type="Resource" path="res://data/zones_spike/passage_tunnel.tres" id="y0"]
+[ext_resource type="Resource" path="res://data/zones_spike/passage_boulder.tres" id="y1"]
+[ext_resource type="Resource" path="res://data/zones_spike/passage_ledge.tres" id="y2"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_hourglass.tres" id="c0"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_comet.tres" id="c1"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_strings.tres" id="c2"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_mortar.tres" id="c3"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_glass.tres" id="c4"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_seed.tres" id="c5"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_whistle.tres" id="c6"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_chair.tres" id="c7"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_bell.tres" id="c8"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_saddle.tres" id="c9"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_staff.tres" id="c10"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_boots.tres" id="c11"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_banner.tres" id="c12"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_rod.tres" id="c13"]
+[ext_resource type="Resource" path="res://data/zones_spike/relic_horn.tres" id="c14"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_rally.tres" id="v0"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_storm.tres" id="v1"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_hunt.tres" id="v2"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_trader.tres" id="v3"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_gusher.tres" id="v4"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_rare.tres" id="v5"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_thieves.tres" id="v6"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_assault.tres" id="v7"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_fog.tres" id="v8"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_colossus.tres" id="v9"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_moon.tres" id="v10"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_muster.tres" id="v11"]
+[ext_resource type="Resource" path="res://data/zones_spike/event_war.tres" id="v12"]
+[ext_resource type="Resource" path="res://data/zones_spike/obstacle_brambles.tres" id="o0"]
+[ext_resource type="Resource" path="res://data/zones_spike/obstacle_cliff.tres" id="o1"]
+[ext_resource type="Resource" path="res://data/zones_spike/obstacle_marsh.tres" id="o2"]
+[ext_resource type="Resource" path="res://data/zones_spike/obstacle_eye.tres" id="o3"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_bloom.tres" id="q0"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_fire.tres" id="q1"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_flood.tres" id="q2"]
+[ext_resource type="Resource" path="res://data/zones_spike/quarter_infested.tres" id="q3"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_fire.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_water.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_earth.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_nature.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_air.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_lightning.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_metal.tres" id="a6"]
+[ext_resource type="Resource" path="res://data/zones_spike/gait_corruption.tres" id="a7"]
+[ext_resource type="Resource" path="res://data/wood/oak.tres" id="p0"]
+[ext_resource type="Resource" path="res://data/wood/springs.tres" id="p1"]
+[ext_resource type="Resource" path="res://data/wood/ridge.tres" id="p2"]
+[ext_resource type="Resource" path="res://data/wood/bog.tres" id="p3"]
+[ext_resource type="Resource" path="res://data/wood/nest.tres" id="p4"]
+[ext_resource type="Resource" path="res://data/wood/stones.tres" id="p5"]
+[ext_resource type="Resource" path="res://data/wood/father.tres" id="p6"]
+[ext_resource type="Resource" path="res://data/wood/hour_dusk.tres" id="h0"]
+[ext_resource type="Resource" path="res://data/wood/hour_night.tres" id="h1"]
+[ext_resource type="Resource" path="res://data/wood/hour_moon.tres" id="h2"]
+
+[resource]
+script = ExtResource("1")
+places = Array[ExtResource("2")]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6")])
+starts = PackedVector2Array(-400, -112)
+lairs = PackedVector2Array(-215, 338, -484, 226)
+paths = Array[Vector4]([Vector4(-400.0, -120.0, -300.0, -38.0), Vector4(-400.0, -120.0, -238.0, -180.0), Vector4(-400.0, -120.0, -494.0, 76.0), Vector4(-300.0, -38.0, -222.0, 109.0), Vector4(-300.0, -38.0, -122.0, -84.0), Vector4(-300.0, -38.0, -238.0, -180.0), Vector4(-238.0, -180.0, -122.0, -84.0), Vector4(-122.0, -84.0, -124.0, 236.0), Vector4(-222.0, 109.0, -124.0, 236.0), Vector4(-222.0, 109.0, -335.0, 212.0), Vector4(-494.0, 76.0, -335.0, 212.0), Vector4(-494.0, 76.0, -300.0, -38.0), Vector4(-494.0, 76.0, -484.0, 226.0), Vector4(-335.0, 212.0, -484.0, 226.0), Vector4(-335.0, 212.0, -215.0, 338.0), Vector4(-124.0, 236.0, -215.0, 338.0)])
+lair_radius = 22.0
+map_book = ExtResource("map_book")
+bosses = Array[ExtResource("13")]([ExtResource("boss_rampasso"), ExtResource("boss_lombrico"), ExtResource("boss_squalo"), ExtResource("boss_sfinge")])
+guardians = Array[ExtResource("3")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7")])
+prizes = Array[ExtResource("4")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
+relics = Array[ExtResource("6")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13"), ExtResource("c14")])
+errand_kinds = Array[ExtResource("5")]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4")])
+errand_spots = PackedVector2Array(-217.2, 263, -341.7, 53.8, -159.8, 124, -407.5, 209.3, -271.9, -115.2, -413.4, -53.6, -271.9, 191.7, -183.9, 66.8, -405.2, 14.4, -465.1, 28.7, -463.3, 121.3, -150.4, -148.4, -322.6, 281, -437.5, -107.1, -128.2, 15.7, -356.7, -52.6, -237, 15.7, -533, 131.2, -378, -175.7, -467.6, 279.1, -210.9, -73.9, -307.6, 123.3, -294.8, -184.5, -99.8, 286.1, -384.8, 118.8, -361.8, -111.3, -159.3, 325.1, -271.2, 336.2, -200.7, 191.7, -388.5, 272)
+passage_kinds = Array[ExtResource("10")]([ExtResource("y0"), ExtResource("y1"), ExtResource("y2")])
+gaits = Array[ExtResource("12")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])
+pack_bite = ExtResource("bite")
+colossus_stomp = ExtResource("stomp")
+event_kinds = Array[ExtResource("7")]([ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7"), ExtResource("v8"), ExtResource("v9"), ExtResource("v10"), ExtResource("v11"), ExtResource("v12")])
+plains = PackedVector2Array()
+obstacle_kinds = Array[ExtResource("8")]([ExtResource("o0"), ExtResource("o1"), ExtResource("o2"), ExtResource("o3")])
+quarter_kinds = Array[ExtResource("9")]([ExtResource("q0"), ExtResource("q1"), ExtResource("q2"), ExtResource("q3")])
+quarter_areas = Array[Rect2]([Rect2(-600, -287, 331, 307), Rect2(-600, 20, 331, 388), Rect2(-269, -287, 234, 307), Rect2(-269, 20, 234, 388)])
+hours = Array[ExtResource("11")]([ExtResource("h0"), ExtResource("h1")])
+moon_look = ExtResource("h2")
+middle = Vector2(-300.0, 60.0)
+hour_seconds = 80.0
+fresh_places = 1
+roam = Rect2(-590, -285, 550, 685)
+storm_ends = 380.0
+quarter_edge = Rect2(-600, -287, 565, 695)
