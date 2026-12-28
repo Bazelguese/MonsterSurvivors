@@ -33,6 +33,8 @@ extends Resource
 ## poco prima di arrivare: lì il bersaglio è sotto di lui, e la testa segue la mano.
 @export var gaze_spans: Dictionary[StringName, Vector2] = {}
 @export_group("")
+## In piedi, con che mano dà certi colpi, se non è quella del nome.
+@export var upright_hands: Dictionary[StringName, String] = {}
 ## Quante volte su una, aspettando, si liscia la faccia invece di dare un ordine.
 @export_range(0.0, 1.0, 0.05) var smooth_share: float = 0.6
 ## Quanto gli brucia in gola quello che sta per sputare, in agguato (0-1).

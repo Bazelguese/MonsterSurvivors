@@ -508,7 +508,7 @@ func _path_at(blow: Blow) -> Vector3:
 func _reached_in(figure: DuelFigure) -> float:
 	var across: Vector3 = _path[1] - _path[0]
 	var share: float = clampf((figure.home - _path[0]).dot(across) / maxf(across.length_squared(), 0.01), 0.0, 1.0)
-	return (1.0 - share if _model.striking_arm() == "FR" else share) * _body.sweep_seconds
+	return (1.0 - share if String(_model.current_movement()).ends_with("R") else share) * _body.sweep_seconds
 
 
 ## Prima di attack, se ogni colpo va su un bersaglio diverso: dove cade ognuno. Vuoto = tutti nello

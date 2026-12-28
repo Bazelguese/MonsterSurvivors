@@ -1746,7 +1746,7 @@ func on_intervention_confirmed(fighter: int, choice: int, _style: int, element: 
 
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
-	var shot: DuelShot = _numbers.wide_shot if _is_wide() else blow_views(_target)[-1]
+	var shot: DuelShot = everyone_shot() if _is_wide() else blow_views(_target)[-1]
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)
@@ -1758,7 +1758,7 @@ func _look_at_blow(seconds: float) -> void:
 func show_blow(aimed: int, partner: int, seconds: float) -> void:
 	# Un attacco che ne prende più d'uno si vede con tutti nell'inquadratura.
 	if _is_wide():
-		look(_numbers.wide_shot, seconds)
+		look(everyone_shot(), seconds)
 		return
 	var shot: DuelShot = blow_on(aimed)
 	look(shot, seconds, aimed, partner)
@@ -1770,6 +1770,18 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 		if i != aimed and i != partner and not aside.has(i) and body.has_area() and body.intersection(frame).get_area() < body.get_area() * 0.5:
 			aside.append(i)
 	_show_only(EVERYONE, _numbers.show_seconds, aside)
+
+
+## Un attacco su tutti: la vista larga; più larga e più alta per chi si butta addosso con tutto il corpo, se no la testa
+## resta fuori.
+func everyone_shot() -> DuelShot:
+	if _boss.body().blow_room <= 1.0:
+		return _numbers.wide_shot
+	var shot: DuelShot = _numbers.wide_shot.duplicate() as DuelShot
+	shot.source = _numbers.wide_shot
+	shot.distance *= _boss.body().wide_room
+	shot.look_at.y += _boss.body().wide_up
+	return shot
 
 
 ## Da dove si guarderà un attacco su aimed: di fianco, e (l'ultima) mentre il colpo parte. Chi si butta addosso con

@@ -56,7 +56,7 @@ FAT = dict(
 
 
 # Quello che sta sotto la stoffa è più magro della stoffa, se no muovendosi la buca: {osso: quanto}, per la bestia e per braccia e gambe.
-UNDER = dict(up=dict(beast=dict(neck1=.64, neck2=.64, chest=.76), limbs=dict(hips=.62, thigh=.68, fore=.80)), down=dict(beast=dict(neck1=.80, chest=.85), limbs=dict(hips=.76, spine=.78, chest=.80, thigh=.78, arm=.72, fore=.70)))
+UNDER = dict(up=dict(beast=dict(neck1=.42, neck2=.42, chest=.70), limbs=dict(hips=.62, thigh=.68, fore=.80)), down=dict(beast=dict(neck1=.80, chest=.85), limbs=dict(hips=.76, spine=.78, chest=.80, thigh=.78, arm=.72, fore=.70)))
 
 
 def grow(m, pose):

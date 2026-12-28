@@ -407,7 +407,7 @@ func _wait_one(attack: BossAttackData, on: int) -> void:
 	await _reach_with(attack, 3, on)
 	await _settle(ceili(_config.alarm_seconds * 60.0) + 40)
 	var waits: String = _model().current_movement()
-	var arm: String = _model().config.strike_hand.get(StringName(waits.trim_prefix(BossModel.READY)), "")
+	var arm: String = _model().hand_of(StringName(waits.trim_prefix(BossModel.READY)))
 	_check("%s: è in agguato per un colpo" % called, waits.begins_with(BossModel.READY) and not arm.is_empty(), waits)
 	if arm.is_empty():
 		return
@@ -506,7 +506,7 @@ func _all_one(count: int, pick: int) -> void:
 			for i: int in range(-1, count):
 				var figure: DuelFigure = _stage.figure_of(i)
 				moved[i + 1] = maxf(moved[i + 1], figure.knock.length() + (Vector2.ONE - figure.crush).length())
-		wide = wide or (_model().is_striking() and _stage.camera().aim() == _config.wide_shot)
+		wide = wide or (_model().is_striking() and _stage.camera().aim().origin() == _config.wide_shot)
 		after += int(seen.over[0])
 		if after > 28:
 			break

@@ -280,6 +280,11 @@ func strike(kind: String, target: Vector3, seconds: float = 0.0, side: String = 
 	return _aim_in(id, target, seconds)
 
 
+## Con che mano dà quel colpo ("FL", "FR"...; vuoto = nessuna).
+func hand_of(id: StringName) -> String:
+	return config.strike_hand.get(id, "")
+
+
 ## Tira da lontano: il colpo lascia la gabbia fra seconds secondi (0 = quando gli viene).
 func cast_at(target: Vector3, seconds: float = 0.0) -> float:
 	return _aim_in(CAST, target, seconds)
@@ -343,7 +348,7 @@ func grip() -> Transform3D:
 
 ## La mano che sta colpendo ("FL", "FR", "FB"), vuoto = nessuna.
 func striking_arm() -> String:
-	return config.strike_hand.get(current_movement(), "")
+	return hand_of(current_movement())
 
 
 ## Chi deve guardare quando non sta attaccando nessuno (nel mondo). Chi non sa girare la testa non fa niente.
@@ -552,9 +557,9 @@ func face_gap() -> float:
 ## Dove colpisce la mano adesso, nel mondo: il centro della zampata, non il polso.
 func strike_point() -> Vector3:
 	var id: StringName = current_movement()
-	if not config.strike_hand.has(id) or config.strike_hand[id].begins_with("S"):
+	if hand_of(id).is_empty() or hand_of(id).begins_with("S"):
 		return global_position
-	return palm(config.strike_hand[id])
+	return palm(hand_of(id))
 
 
 ## Il centro di una mano ("FL", "FR"...; "FB" = in mezzo alle due grandi), nel mondo.
@@ -639,8 +644,8 @@ func _finish_pose() -> void:
 			_skeleton.set_bone_pose_rotation(_bones[FACE_BONES[k]], rest.basis.get_rotation_quaternion().slerp(_open_turns[k], share))
 			_skeleton.set_bone_pose_position(_bones[FACE_BONES[k]], rest.origin.lerp(_open_places[k], share))
 	var weight: float = _news(AIM_BONE).y
-	if _has_target and maxf(weight, _news(AIM_BONE).x) > 0.001 and config.strike_hand.has(current_movement()):
-		var arm: String = config.strike_hand[current_movement()]
+	if _has_target and maxf(weight, _news(AIM_BONE).x) > 0.001 and not hand_of(current_movement()).is_empty():
+		var arm: String = hand_of(current_movement())
 		for each: String in ["FL", "FR"] if arm.ends_with(BOTH) else [arm]:
 			_reach(each, weight)
 	paint(&"cage_glow", maxf(maxf(glow(), ember), config.cage_rest * (0.8 + 0.2 * sin(_clock * TAU / config.cage_rest_seconds))) * config.cage_glow)
@@ -667,7 +672,7 @@ func _menace_at(side: String) -> Vector4:
 func _light_menace(delta: float) -> void:
 	var id: String = String(current_movement())
 	var waits: bool = is_poised() and id == String(_poised)
-	var arm: String = config.strike_hand.get(StringName(id.trim_prefix(READY)), "")
+	var arm: String = hand_of(StringName(id.trim_prefix(READY)))
 	var on: bool = arm.begins_with("F") and (waits or (_menace > 0.0 and is_striking() and not _has_landed and not _has_gripped))
 	if open_color != Color.BLACK:
 		var stuck: bool = _has_target and id in [String(STUCK), String(STUCK_LEFT)]

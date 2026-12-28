@@ -32,5 +32,9 @@ gaze_spans = Dictionary[StringName, Vector2]({
 &"sweepR": Vector2(0, 0.46),
 &"tear": Vector2(0, 0)
 })
+upright_hands = Dictionary[StringName, String]({
+&"sweepL": "FR",
+&"sweepR": "FL"
+})
 smooth_share = 0.6
 ready_glow = 0.7

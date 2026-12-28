@@ -41,6 +41,9 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
+## Lo stesso, quando il colpo prende tutti e la vista è quella larga.
+@export var wide_room: float = 1.0
+@export var wide_up: float = 0.0
 ## Da lontano, in che parte del volo (dalla fine) il colpo scatta via.
 @export_range(0.0, 1.0, 0.05) var cast_share: float = 0.5
 ## Per quanto resta con la mano a terra, finito l'attacco, prima di tornare al suo posto.

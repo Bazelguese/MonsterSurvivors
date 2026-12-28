@@ -235,7 +235,7 @@ FLAPS = dict(
     down=dict(flapB=((0, 0, -1), "LR", ("shin", "hock")), flapFL=((1, 0, 0), "L", ("shin", "fore")), flapFR=((-1, 0, 0), "R", ("shin", "fore")), flapSL=((1, 0, 0), "L", ("shin", "hock")), flapSR=((-1, 0, 0), "R", ("shin", "hock"))),
 )
 FLOOR = .05
-ASIDE = .15     # quanto la sciarpa sta scostata di lato
+ASIDE = .32     # quanto la sciarpa sta scostata di lato
 PUSH = 2.2      # quanto una gamba spinge la falda, oltre a quanto si sposta
 
 

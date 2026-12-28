@@ -292,7 +292,12 @@ func _leap_at(id: StringName) -> void:
 
 func strike_point() -> Vector3:
 	var id: StringName = current_movement()
-	return palm(config.strike_hand[id]) if config.strike_hand.has(id) else global_position
+	return palm(hand_of(id)) if not hand_of(id).is_empty() else global_position
+
+
+## In piedi il manrovescio parte dalla spalla opposta: per passare dalla stessa parte lo dà l'altra mano.
+func hand_of(id: StringName) -> String:
+	return fighter.upright_hands.get(id, super(id)) if _beast.form == UPRIGHT else super(id)
 
 
 ## La mano da quella parte; se morde, il muso.
