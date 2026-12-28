@@ -724,6 +724,8 @@ const TABLE: Dictionary = {
 	# Wither: il 6% di 100000.
 	"corruption/wither": [P, CLOSE, 6000], "corruption/grave_burst": [P, CLOSE, 48],
 	"signatures/doomlight": [M, CLOSE, 0], "signatures/harbinger": [P, PREP, 0],
+	"signatures/heatseeker": [M, CLOSE, 26], "signatures/fire_lily": [P, CLOSE, 36], "signatures/coil_shot": [L, PREP, 15],
+	"signatures/tide_cannon": [P, CLOSE, 34], "signatures/gatekeeper": [M, PREP, 0], "signatures/khamsin": [P, PREP, 0],
 	"signatures/third_eye": [L, PREP, 0], "signatures/ravage": [P, CLOSE, 40],
 	"body/whiplash": [L, CLOSE, 16], "body/flurry": [L, PUSH, 20], "body/evil_eye": [L, PREP, 0],
 	"body/wing_buffet": [L, PREP, 0], "body/tangle": [L, PREP, 0], "body/latch_on": [M, PREP, 0], "body/backlash": [M, PUSH, 0], "body/feast": [M, PUSH, 24], "body/chomp": [M, CLOSE, 26],
@@ -746,7 +748,8 @@ const USERS: Dictionary = {"fire": FURETTO, "water": MEDUSA, "earth": TALPA, "na
 const SIGNATURES: Dictionary = {"riposte": FURETTO, "fleche": FURETTO, "transfix": MEDUSA, "maelstrom": MEDUSA,
 	"fault_line": TALPA, "undermine": TALPA, "unfurl": LUMACA, "frond_fan": LUMACA, "wing_frenzy": COLIBRI,
 	"heartpiercer": COLIBRI, "blow_a_fuse": LEMURE, "stormcatcher": LEMURE, "bear_trap": TARTARUGA,
-	"clamp_down": TARTARUGA, "third_eye": TASSO, "ravage": TASSO, "doomlight": "falena", "harbinger": "falena"}
+	"clamp_down": TARTARUGA, "third_eye": TASSO, "ravage": TASSO, "doomlight": "falena", "harbinger": "falena",
+	"heatseeker": "scarabeo", "fire_lily": "scarabeo", "coil_shot": "barracuda", "tide_cannon": "barracuda", "gatekeeper": "sfinge", "khamsin": "sfinge"}
 
 
 func _user_of(path: String) -> String:
@@ -767,13 +770,13 @@ func _held(path: String, user: String) -> TechniqueData:
 
 
 func _check_table() -> void:
-	_same(TABLE.size(), 118, "la tabella ha tutte le mosse")
+	_same(TABLE.size(), 124, "la tabella ha tutte le mosse")
 	var on_disk: int = 0
 	for folder: String in ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "signatures", "common"]:
 		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
 			on_disk += 1
 			_check(TABLE.has(folder + "/" + file.get_basename()), "%s/%s è nella tabella" % [folder, file.get_basename()])
-	_same(on_disk, 118, "e nella cartella ce ne sono altrettante")
+	_same(on_disk, 124, "e nella cartella ce ne sono altrettante")
 	for path: String in TABLE:
 		var want: Array = TABLE[path]
 		var move: TechniqueData = _held(path, _user_of(path))
@@ -788,6 +791,8 @@ func _check_table() -> void:
 			_states().apply(S.BURN)
 		elif path == "signatures/doomlight":
 			_duel._moves.lines.gain(0, 2)
+		elif path == "signatures/coil_shot":
+			_duel._moves.lines.gain(0, 1)
 		_row(0)
 		var ok: bool = move.duel.weight == want[0] and move.duel.role == want[1] and is_equal_approx(_costs[1], CONFIG.weight_costs[want[0]]) and _usable[1] == 1
 		var note: String = _notes[1]

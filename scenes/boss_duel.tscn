@@ -314,6 +314,8 @@ config = ExtResource("settings_data")
 [connection signal="relic_worked" from="DuelSystem" to="Ui/DuelHud" method="on_relic_worked"]
 [connection signal="passive_worked" from="DuelSystem" to="Ui/DuelHud" method="on_passive_worked"]
 [connection signal="interlock_worked" from="DuelSystem" to="Ui/DuelHud" method="on_interlock_worked"]
+[connection signal="riddles_changed" from="DuelSystem" to="Ui/DuelHud" method="on_riddles_changed"]
+[connection signal="riddle_solved" from="DuelSystem" to="Ui/DuelHud" method="on_riddle_solved"]
 [connection signal="passive_tags_changed" from="DuelSystem" to="Ui/DuelHud" method="on_passive_tags_changed"]
 [connection signal="second_mark_changed" from="DuelSystem" to="Ui/DuelHud" method="on_second_mark_changed"]
 [connection signal="order_given" from="DuelSystem" to="Ui/DuelHud" method="on_order_given"]

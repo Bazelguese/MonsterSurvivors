@@ -74,6 +74,8 @@ var skips_turn: bool = false
 var sleepy: bool = false
 ## La regola del boss: come sta, e l'elemento dell'enigma (null = nessuno).
 var rule_notes: PackedStringArray = PackedStringArray()
+## Cosa chiede la sfinge in questo giro: mostro -> Array[RiddleAsk].
+var asks: Dictionary[int, Array] = {}
 var riddle: TypeData
 ## L'attacco in corso colpisce tutti i mostri.
 var sweeping: bool = false

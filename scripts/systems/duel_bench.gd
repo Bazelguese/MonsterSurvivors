@@ -93,6 +93,7 @@ func swap(slot: int, entrant: int) -> void:
 	duel._moves.fighter_left(slot)
 	duel._help.fighter_left(slot)
 	duel._rule.fighter_left(slot)
+	duel._riddles.fighter_left(slot)
 	var coming: Seat = seats[entrant]
 	var gone: Seat = _take(slot)
 	_put(slot, coming)

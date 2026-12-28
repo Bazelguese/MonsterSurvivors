@@ -254,6 +254,10 @@ signal passive_worked(fighter: int, passive: PassiveData, text: String)
 signal choice_reactions_offered(cards: Array[PackedStringArray])
 ## Un incastro fra uno stato del boss e il tipo di una mossa è appena scattato (DuelInterlocks).
 signal interlock_worked(lock: InterlockData)
+## Cosa chiede la sfinge in questo giro (vuoto = niente, o già risolto), e un enigma risolto
+## coi suoi sigilli.
+signal riddles_changed(fighter: int, asks: Array[RiddleAsk])
+signal riddle_solved(fighter: int, seals: int)
 ## I cartellini delle passive: bersaglio (0 = il domatore, i+1 = il mostro i) -> parola.
 signal passive_tags_changed(tags: Dictionary[int, String])
 ## La riserva del duello, com'è adesso (non arriva se è vuota).
@@ -512,6 +516,7 @@ var _relics: DuelRelics
 ## Le passive dei mostri.
 var _passives: DuelPassives
 var _interlocks: DuelInterlocks
+var _riddles: DuelRiddles
 ## Cosa fanno le 28 reazioni.
 var _reactions: DuelReactions
 ## Chi ha la parola mentre la calamita fa colpire i compagni (-1 = nessuno).
@@ -627,6 +632,7 @@ func start(setup: DuelSetup) -> void:
 	_relics.count_notches(setup)
 	_passives = DuelPassives.new(self)
 	_interlocks = DuelInterlocks.new(self)
+	_riddles = DuelRiddles.new(self)
 	_reactions = DuelReactions.new(self)
 	_puller = -1
 	_rule = DuelBossRule.new(self, boss.rule if config.boss_rules else null)
@@ -970,6 +976,7 @@ func _act(action: Callable) -> void:
 # Un'azione, dal colpo agli effetti.
 func _perform(choice: int, target: int) -> void:
 	var fighter: DuelFighter = _setup.fighters[_actor]
+	var combines: bool = choice > 0 and _riddles.combines(_actor, _version(fighter, choice))
 	if choice == 0:
 		_base_attack(false)
 	elif _version(fighter, choice) != null:
@@ -978,6 +985,10 @@ func _perform(choice: int, target: int) -> void:
 		_family_move(fighter, choice, target)
 	if choice > 0 and not is_over():
 		_rule.move_done(_choice_element(fighter, choice))
+		if not _is_dig(fighter, choice):
+			_riddles.move_done(fighter.moves[choice - 1], _choice_element(fighter, choice))
+		if combines:
+			_riddles.combined()
 
 
 # Finita un'azione: la mossa doppia riparte, poi l'attacco base gratis (uno al
@@ -1384,6 +1395,7 @@ func _next_at_start() -> void:
 	_emit_states()
 	_moves.emit_waiting()
 	_rule.begin_turn()
+	_riddles.begin_round()
 	_offer_or_pass()
 
 
@@ -1567,6 +1579,8 @@ func _offer() -> void:
 		texts.append(_passives.boost_text(_actor, choice, data, _choice_cost(fighter, choice)))
 		if choice > 0:
 			texts.append(_rule.boost_text(element))
+			if not _is_dig(fighter, choice):
+				texts.append(_riddles.boost_text(_actor, choice, data, element, reaction != null or other != null))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
 		echoes.append(_rule.echo_text(fighter, choice))
 		aims.append(_aim_of(fighter, choice))
@@ -1606,6 +1620,7 @@ func _end_player_turn() -> void:
 		_drop_mark()
 		refill_mark(false)
 	_lines.end_player_turn(_acted)
+	_riddles.end_player_turn(_acted)
 	_states.expire_marks()
 	# L'ultima azione può aver spostato la rabbia del boss su un altro.
 	_emit_threat()
@@ -2441,6 +2456,7 @@ func _fall_if_empty(i: int) -> void:
 	_moves.set_cheer(i, 0.0)
 	_moves.set_honed(i, false)
 	_class.fell(i)
+	_riddles.drop(i)
 	fighter_knocked_out.emit(i)
 	if not _fighter_down.has(0):
 		_end(false)
@@ -3425,6 +3441,8 @@ func _base_note() -> String:
 func _add_stagger(amount: float = 1.0) -> void:
 	if _down or _stagger_max <= 0 or is_over():
 		return
+	if amount > 0.0:
+		_riddles.staggered()
 	var filled: float = _stagger_part + amount
 	var whole: int = floori(filled + 0.001)
 	_stagger += whole
@@ -3569,6 +3587,7 @@ func reaction_damage(power: float) -> int:
 # La reazione scatta: danno ed effetto.
 func _react(reaction: ReactionData, power: float, who: int) -> void:
 	_passives.reacted(reaction)
+	_riddles.reacted()
 	var damage: int = reaction_damage(power)
 	hurt_boss(damage)
 	if _reactions.is_on():

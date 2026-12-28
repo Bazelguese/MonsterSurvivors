@@ -167,6 +167,8 @@ func _say(lock: InterlockData, text: String) -> String:
 func start(locks: Array[InterlockData]) -> void:
 	for lock: InterlockData in locks:
 		if lock.state == State.UNBALANCED or lock.state == State.CHARGED:
+			# Questi due li raccontano la caduta e la scarica; per l'enigma valgono.
+			duel._riddles.locked()
 			continue
 		_used[lock.state] = duel._states.round
 		if lock.state == State.CONFUSED:
@@ -177,6 +179,7 @@ func start(locks: Array[InterlockData]) -> void:
 
 func _tell(lock: InterlockData) -> void:
 	duel.interlock_worked.emit(lock)
+	duel._riddles.locked()
 
 
 ## Bruciatura e Movimento: uno strato in più, se dopo la mossa brucia ancora.
