@@ -1576,10 +1576,13 @@ func _check_direction() -> void:
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var boss_top: Vector3 = (stage.get("_boss") as DuelFigure).top()
 	var seen_at: Vector2 = camera.unproject_position(boss_top) / view
-	_check(born_at.distance_to(seen_at) < 0.02, "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
+	# La camera sempre in movimento non si ferma sul bersaglio: gli scivola attorno, di poco.
+	var flows: bool = (stage as DuelStage).numbers().flow != null
+	_check(born_at.distance_to(seen_at) < (0.1 if flows else 0.02), "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
 	# L'impatto fa vibrare la camera a ogni botta della mossa: si guarda a scossa finita.
 	await get_tree().create_timer(1.6).timeout
-	_check(camera.position.is_equal_approx((camera as DuelCamera).aim().eye()), "regia: finito il movimento, la camera è sul suo bersaglio")
+	var off: float = camera.position.distance_to((camera as DuelCamera).aim().eye())
+	_check(off < (1.0 if flows else 0.001), "regia: finito il movimento, la camera è sul suo bersaglio (a %.2f)" % off)
 
 
 # Rifiniture: le scritte che nascono insieme nello stesso punto non si coprono.

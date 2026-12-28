@@ -43,6 +43,9 @@ var blades: bool = false
 ## Quanto è uscito ogni pezzo (0 = al suo posto, 1 = via), nell'ordine in cui se ne vanno
 ## (DuelHudPart.leave_slot).
 var gone: PackedFloat32Array = PackedFloat32Array()
+## I pezzi che restano (stesso ordine), e se resta la barra del Focus: quello che l'ordine tocca.
+var stays: PackedInt32Array = PackedInt32Array()
+var focus_stays: bool = false
 
 # --- L'allarme (docs/PIANO_ALLARME.md) ---
 ## Il boss attacca e si sceglie chi interviene; è il primo attacco del turno?
