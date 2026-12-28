@@ -49,7 +49,7 @@ extends Resource
 @export var order_room: float = 1.0
 ## E di quanto guarda più in alto la camera che gli gira attorno dopo un colpo buono.
 @export var impact_up: float = 0.0
-## Col volto più in basso nello schermo, le scritte su di lui stanno più a sinistra, di tanta parte dello schermo.
+## In quella vista le scritte su di lui stanno più a sinistra, di tanta parte dello schermo: se no gli coprono il volto.
 @export var words_aside: float = 0.0
 ## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
 @export var alarm_tilt: float = 0.0

@@ -589,6 +589,7 @@ func _all_one(count: int, pick: int) -> void:
 	moved.resize(count + 1)
 	_press(StringName("pick_%d" % pick))
 	var after: int = 0
+	var put_out: bool = false
 	var wide: bool = false
 	for k: int in 900:
 		await get_tree().process_frame
@@ -602,13 +603,14 @@ func _all_one(count: int, pick: int) -> void:
 				moved[i + 1] = maxf(moved[i + 1], figure.knock.length() + (Vector2.ONE - figure.crush).length())
 		wide = wide or (_model().is_striking() and (_stage.camera() as DuelCamera).aim().origin() == _config.wide_shot)
 		after += int(seen.over[0])
+		# Si guarda subito dopo: poi può già cominciare l'attacco seguente, coi suoi cerchi.
+		put_out = put_out or (after > 0 and _lit_marks() == 0)
 		if after > 28:
 			break
 	_check("%s: la mano passa da ognuno" % called, Array(near).all(func(gap: float) -> bool: return gap < 2.0), str(near))
 	_check("%s: e ognuno la sente" % called, Array(moved).all(func(much: float) -> bool: return much > 0.2), str(moved))
 	_check("%s: si vede tutta la squadra" % called, wide)
-	await _settle(30)
-	_check("%s: poi i cerchi si spengono" % called, _lit_marks() == 0, str(_lit_marks()))
+	_check("%s: poi i cerchi si spengono" % called, put_out, str(_lit_marks()))
 
 
 # La schermata della scelta, con ogni voce sotto il cursore: si legge tutto e niente si copre.

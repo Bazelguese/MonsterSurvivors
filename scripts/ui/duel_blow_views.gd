@@ -111,7 +111,7 @@ func _leaning(who: Array[int], lean: float, near: float) -> DuelShot:
 	var at: Vector3 = stage.place_of(who[0])
 	return _widest(func(share: float) -> DuelShot:
 		var out: DuelShot = wide.duplicate() as DuelShot
-		out.source = wide
+		out.source = wide.origin()
 		out.look_at += Vector3(at.x - wide.look_at.x, 0.0, at.z - wide.look_at.z) * lean * share
 		out.distance *= 1.0 - near * share
 		out.look_at.y += stage.numbers().flow.blow_up * share

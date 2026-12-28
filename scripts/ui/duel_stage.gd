@@ -2627,7 +2627,8 @@ func _emit_anchors() -> void:
 	if _camera == null or _boss == null or not is_inside_tree():
 		return
 	var up: Vector3 = _camera.aim().view().y
-	var aside: float = _boss.body().words_aside if _boss.body() != null and _boss.model().worn_body() == 0 else 0.0
+	# Dopo un colpo buono, per chi ha il volto più in basso nello schermo.
+	var aside: float = _boss.body().words_aside if _numbers != _plain and _camera.aim().origin() == _numbers.impact_shot.origin() else 0.0
 	anchors_changed.emit(_camera.project_at_arrival(_alarm.place() + up * _boss.side) - Vector2(aside, 0.0), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
 	_emit_target_anchor()
 

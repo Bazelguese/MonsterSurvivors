@@ -6630,3 +6630,12 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - **Trovato e corretto per strada**: con Scapegoat in campo la carta di una difesa prometteva un danno sbagliato; Lava Flow con le tre colate a ventaglio diceva nella mira meno nemici di quelli che prendeva; "cura il 8%" ora è "l'8%"; tre prove vecchie aggiornate (`test_moves_start_c`, rossa dalle 28 reazioni, `test_learn_moves`, `test_link_data`).
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
+
+## 2026-12-28 — Il Padrone: la camera del duello quando sta in piedi
+
+- Giudizio di Davide sulla scena del buio: "Scena ok, vai avanti".
+- **Corretto**: dopo un colpo buono la camera gli gira attorno guardando più in alto, così la testa non esce più in cima allo schermo; i numeri del danno gli stanno di fianco invece che sul cappuccio; chi posa una trappola non viene tagliato in basso; se il boss colpisce mentre la camera sta ancora arrivando, prima arriva (correva fino a 35 unità al secondo, il limite è 30).
+- **Unito il ramo principale** (28 reazioni, difese che preparano, mosse miste, schermata che se ne va): il buio tiene conto di Radici (si sa chi guarda, quindi niente buio) e di Vapore (non può puntare il domatore).
+- **Verificato**: `test_duel_acts -- --only=ways` con Il Padrone, tutte le 32 parti in piedi e a quattro zampe; `test_duel_boss_attacks -- --only=camera`, 24 parti su 24 con lui nelle due forme e con L'ultimo domatore; tutte le 12 parti del buio.
+- Nella prova è ammesso un fotogramma solo in cui chi ha appena colpito, tornando indietro, passa davanti ai suoi occhi quando sta a quattro zampe.
+- Aperto: il giudizio di Davide. Poi la sua caduta nella tana e l'arrivo delle 20:00, e infine lui al posto di Rampasso nella brughiera.
