@@ -154,8 +154,17 @@ var _first_fell: float = -1.0
 
 
 func _enter_tree() -> void:
+	CollectionSandbox.enter()
+	# --creature=<nome del file>: nella collezione manca solo lei, quindi è lei la creatura vicina.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--creature="):
+			CollectionSandbox.lack(arg.trim_prefix("--creature="), ($Main/SquadSelect as SquadSelect).roster.monsters)
 	($Main/SquadSelect as ZonesSquadSelect).questions_first = false
 	($Main/SquadSelect as ZonesSquadSelect).offers = "--offers" in OS.get_cmdline_user_args()
+
+
+func _exit_tree() -> void:
+	CollectionSandbox.leave()
 
 
 func _choose_squad() -> void:
