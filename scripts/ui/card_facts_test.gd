@@ -12,7 +12,8 @@ extends Node
 ## Scena: scenes/tests/test_card_facts.tscn. Opzioni dopo "--":
 ## --quit-at-end (si chiude da sola, esce con 1 se qualcosa non torna);
 ## --pose=1 (tre carte di generi diversi, ferme), --pose=2 (testi lunghissimi)
-## e --pose=3 (come la 1, col mouse sulla seconda: il poster con la creatura).
+## --pose=3 (come la 1, col mouse sulla seconda) --pose=4 (tre mosse nuove) e --pose=5 (la carta del domatore);
+## con lo schermo, --shot=<file> salva la foto e chiude.
 
 const SCINTILLO: int = 0
 const CIOTTOLO: int = 2
@@ -351,44 +352,67 @@ func _refuse_learning() -> void:
 		await _frames(4)
 
 
-func _all_fit(card: ChoiceCard) -> bool:
-	for text: Array in card.measured_texts():
-		if float(text[2]) > float(text[3]) + 0.5:
-			print("      NO: \"%s\" a %d è largo %.0f, ha %.0f" % text)
-			return false
-	return true
+# Le scritte della carta com'è adesso, e da aperta.
+func _all_fit(card: ChoiceSlab) -> bool:
+	var bad: PackedStringArray = SlabChecks.wrong(card)
+	for one: String in bad:
+		print("      NO: ", one)
+	return bad.is_empty()
+
+
+# Ogni carta guardata a turno: tutte le scritte al loro posto, niente si tocca, niente sotto la squadra.
+func _all_open(name_text: String) -> void:
+	var fine: bool = true
+	var strip: HudStrip = _hud.get("_strip")
+	for k: int in _screen.shown_cards().size():
+		_screen.list().point(k)
+		var cards: Array[ChoiceSlab] = _screen.shown_cards()
+		for n: int in cards.size():
+			fine = _all_fit(cards[n]) and cards[n].lit == (n == k) and fine
+			if n > 0:
+				fine = fine and cards[n].get_rect().position.y >= cards[n - 1].get_rect().end.y + 20.0
+		if _screen.list().bottom() > LevelUpScreen.CARDS_END:
+			print("      NO: la fila arriva a %.0f" % _screen.list().bottom())
+			fine = false
+		var said: Rect2 = _screen.hero().words_rect()
+		if said.end.x + 52.0 > LevelUpScreen.CARDS_AT.x - ChoiceSlab.RIM_OUT.x or said.intersects(strip.frame()):
+			print("      NO: il nome a sinistra tocca qualcosa: %s, squadra %s" % [said, strip.frame()])
+			fine = false
+	_check(fine, "%s: guardate una per una, ognuna dice tutto e niente si copre (la fila arriva a %.0f)" % [name_text, _screen.list().bottom()])
+	_screen.list().point(0)
 
 
 func _check_screen() -> void:
 	var opened: bool = await _open_level_up()
-	var cards: Array[ChoiceCard] = _screen.shown_cards()
+	var cards: Array[ChoiceSlab] = _screen.shown_cards()
 	var with_facts: int = 0
 	for card: CardData in _offered:
 		if card.facts != null and card.facts.title != "":
 			with_facts += 1
 	_check(opened and cards.size() == 3 and with_facts == 3, "level-up vero: tre schede, ogni carta coi suoi fatti (%d)" % with_facts)
 	_check(_screen.band_text().begins_with("LIVELLO ") and _screen._screen.visible, "la fascia dice \"%s\"" % _screen.band_text())
-	var fit: bool = true
-	for card: ChoiceCard in cards:
-		var ribbon: ChoiceRibbon = card as ChoiceRibbon
-		fit = fit and ribbon != null and _all_fit(card) and card.size.is_equal_approx(Vector2(ChoiceRibbon.WIDTH, ribbon.base_height() + (ribbon.duel_height() if card.facts.duel != "" else 0.0)))
-	_check(fit, "le carte sono fasce larghe uguali (più alte solo con la frase del duello), titoli e righe stanno nel bordo")
-	_check(cards[1].position.x > cards[0].position.x and cards[2].position.x > cards[1].position.x and cards[1].position.y >= cards[0].position.y + cards[0].size.y and cards[2].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x,
-			"le fasce stanno una sotto l'altra, a scalare verso destra, dentro lo schermo")
-	# Il poster mostra a chi va la carta in evidenza: all'apertura la prima.
-	var poster: ChoicePoster = _screen.poster()
-	var first_name: String = _poster_name(cards[0])
-	_check(_screen.highlighted() == 0 and cards[0].lit and not cards[1].lit and poster.shown_name() == first_name and poster.shown_picture() == cards[0].sprite and poster.shown_detail() == cards[0].facts.sentence,
-			"all'apertura è in evidenza la prima carta: il poster dice \"%s\"" % poster.shown_name())
-	await get_tree().create_timer(ChoiceCard.ENTER_SECONDS + LevelUpScreen.CARD_STAGGER * 3.0 + 0.1).timeout
+	# A sinistra si vede chi riceve la carta guardata: all'apertura la prima.
+	var hero: ChoiceHero = _screen.hero()
+	_check(_screen.highlighted() == 0 and cards[0].lit and not cards[1].lit and hero.shown_name() == _poster_name(cards[0]) and _is_pictured(cards[0]), "all'apertura si guarda la prima carta: a sinistra \"%s\"" % hero.shown_name())
+	await _all_open("level-up vero")
+	await get_tree().create_timer(ChoiceSlab.ENTER_SECONDS + LevelUpScreen.CARD_STAGGER * 3.0 + 0.1).timeout
 	_check(cards[0].is_settled() and cards[2].is_settled() and is_equal_approx(cards[2].modulate.a, 1.0), "entrate una dopo l'altra, dopo un attimo sono tutte al loro posto")
-	# La striscia dei mostri resta fuori dal velo.
+	_check(cards[2].get_rect().end.x + ChoiceSlab.RIM_OUT.x <= get_viewport().get_visible_rect().size.x + 1.0, "le lastre stanno dentro lo schermo")
+	# La squadra in basso resta fuori dal velo.
 	var strip: HudStrip = _hud.get("_strip")
 	var view: float = get_viewport().get_visible_rect().size.y
-	_check(strip.frame().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and cards[2].get_global_rect().end.y < strip.frame().position.y, "il velo finisce sopra la striscia dei mostri, le fasce stanno sopra la striscia")
-	# Il mouse sulla terza fascia: va in evidenza lei, e il poster cambia.
-	await _hover(cards[2].get_global_rect().get_center())
-	_check(_screen.highlighted() == 2 and cards[2].lit and not cards[0].lit and poster.shown_name() == _poster_name(cards[2]) and poster.shown_picture() == cards[2].sprite, "mouse sulla terza fascia: in evidenza lei, il poster dice \"%s\"" % poster.shown_name())
+	_check(strip.frame().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and _screen.list().bottom() + ChoiceSlab.RIM_OUT.y < strip.frame().position.y, "il velo e le lastre finiscono sopra la squadra (comincia a %.0f)" % strip.frame().position.y)
+	# Il mouse sulla terza: si apre lei, resta sotto il mouse, e a sinistra cambia chi la riceve.
+	var third: Vector2 = cards[2].get_global_rect().get_center()
+	await _hover(third)
+	_check(_screen.highlighted() == 2 and cards[2].lit and not cards[0].lit and hero.shown_name() == _poster_name(cards[2]) and _is_pictured(cards[2]) and _screen.list().slab_at(third) == 2, "mouse sulla terza: si apre lei, a sinistra \"%s\"" % hero.shown_name())
+	# W, S e le frecce guardano le altre; il giro ricomincia.
+	await _press_key(KEY_S)
+	var round_trip: bool = _screen.highlighted() == 0
+	await _press_key(KEY_DOWN)
+	round_trip = round_trip and _screen.highlighted() == 1
+	await _press_key(KEY_W)
+	_check(round_trip and _screen.highlighted() == 0, "W, S e frecce: si guarda un'altra carta, e dopo l'ultima si ricomincia")
 	# Scelta col tasto 2: lo dice una volta, le schede escono su un piano a parte e poi spariscono.
 	_picked.clear()
 	var ghosts: Control = _screen.get_node("%Ghosts")
@@ -401,7 +425,7 @@ func _check_screen() -> void:
 	await _frames(2)
 	_check(_picked == [1], "tasto 2: scelta la seconda carta (una volta sola)")
 	_check(closed_at_once, "la schermata si chiude subito, le tre schede escono di scena")
-	await get_tree().create_timer(ChoiceCard.PICKED_SECONDS + 0.2).timeout
+	await get_tree().create_timer(ChoiceSlab.PICKED_SECONDS + 0.2).timeout
 	_check(ghosts.get_child_count() == 0, "finita l'uscita non resta niente")
 	await _refuse_learning()
 	# Scelta col clic.
@@ -425,43 +449,19 @@ func _check_screen() -> void:
 	await _open_level_up()
 	# Le schede di prima si riconoscono dal numero: dopo l'uscita non esistono più.
 	var old_ids: Array[int] = []
-	for card: ChoiceCard in _screen.shown_cards():
+	for card: ChoiceSlab in _screen.shown_cards():
 		old_ids.append(card.get_instance_id())
 	_rerolls = 0
 	await _press_key(KEY_4)
-	var fresh: Array[ChoiceCard] = _screen.shown_cards()
+	var fresh: Array[ChoiceSlab] = _screen.shown_cards()
 	var all_new: bool = old_ids.size() == 3
-	for card: ChoiceCard in fresh:
+	for card: ChoiceSlab in fresh:
 		all_new = all_new and not old_ids.has(card.get_instance_id())
 	_check(_rerolls == 1 and fresh.size() == 3 and all_new and _screen._open, "tasto 4: rimescolata, tre schede nuove (rimescolate %d, schede %d, aperta %s, mossa da imparare \"%s\")" % [_rerolls, fresh.size(), _screen._open, _learn.shown_page()])
 	await _press_key(KEY_1)
 	await get_tree().create_timer(0.6).timeout
 	await _refuse_learning()
-	# Testi lunghissimi: niente esce dal bordo.
-	var long_card: ChoiceCard = _long_card()
-	add_child(long_card)
-	await _frames(2)
-	var texts: Array = long_card.measured_texts()
-	_check(_all_fit(long_card) and int(texts[0][1]) == 22 and (texts[0][0] as String).ends_with("…"), "un titolo lunghissimo si rimpicciolisce e poi finisce coi puntini (\"%s\" a %d)" % [texts[0][0], texts[0][1]])
-	var room: Vector2 = Vector2(ChoiceCard.CARD_SIZE.x - 92.0, 60.0)
-	var block: int = ChoiceCard.block_size(ElectricUi.small_font(), long_card.facts.sentence, room, 21, 12)
-	_check(ElectricUi.small_font().get_multiline_string_size(long_card.facts.sentence, HORIZONTAL_ALIGNMENT_LEFT, room.x, block).y <= room.y or block == 12, "una frase lunghissima va a capo e si rimpicciolisce (a %d)" % block)
-	long_card.queue_free()
-	# Lo stesso sulla fascia: titolo coi puntini, righe e frase del duello nel bordo.
-	var long_ribbon: ChoiceRibbon = ChoiceRibbon.new()
-	var long_source: ChoiceCard = _long_card()
-	var long_facts: ChoiceFacts = long_source.facts
-	long_source.free()
-	long_facts.add_row("RICARICA", "12345.6 s", "98765.4 s", "-12%")
-	long_facts.duel = "Nel duello: " + long_facts.sentence
-	long_ribbon.setup("1", Color(1.0, 0.55, 0.25), null, long_facts)
-	add_child(long_ribbon)
-	await _frames(2)
-	var ribbon_texts: Array = long_ribbon.measured_texts()
-	_check(_all_fit(long_ribbon) and (ribbon_texts[1][0] as String).ends_with("…") and is_equal_approx(long_ribbon.size.y, ChoiceRibbon.HEIGHT + ChoiceRibbon.DUEL_HEIGHT), "sulla fascia: titolo coi puntini (\"%s\" a %d), righe e frase del duello nel loro posto" % [ribbon_texts[1][0], ribbon_texts[1][1]])
-	long_ribbon.queue_free()
-	# Tre carte "mossa nuova" insieme (tre frasi del duello): le fasce diventano
-	# basse, e con la rimescolata stanno ancora sopra la striscia dei mostri.
+	# Tre carte "mossa nuova" insieme: tre descrizioni lunghe, e la rimescolata resta dov'è.
 	var three: Array[CardData] = []
 	for slot: int in [SCINTILLO, CIOTTOLO, SCINTILLO]:
 		three.append(_offer(_card("mossa_nuova"), slot))
@@ -469,12 +469,25 @@ func _check_screen() -> void:
 	# Aperte dalla prova, non dalla progressione: che si sta scegliendo lo dice lei all'HUD.
 	_hud.on_choosing_changed(true)
 	await get_tree().create_timer(HudCurtain.FADE_SECONDS + 0.1).timeout
-	var low: Array[ChoiceCard] = _screen.shown_cards()
-	var all_low: bool = low.size() == 3
-	for card: ChoiceCard in low:
-		all_low = all_low and (card as ChoiceRibbon).compact and card.facts.duel != "" and _all_fit(card)
-	var reroll: Control = _screen.get_node("%Reroll")
-	_check(all_low and reroll.get_global_rect().end.y <= strip.frame().position.y, "tre mosse nuove insieme: fasce basse, e la rimescolata resta sopra la striscia dei mostri (finisce a %d, la striscia comincia a %d)" % [reroll.get_global_rect().end.y, strip.frame().position.y])
+	await _all_open("tre mosse nuove")
+	var reroll: ChoiceKey = _screen.reroll_key()
+	_check(reroll.shown() == "4 Rimescola, ne restano 2" and reroll.enabled and reroll.get_global_rect().end.x <= get_viewport().get_visible_rect().size.x and reroll.get_global_rect().position.y > _screen.list().bottom() + ChoiceSlab.RIM_OUT.y, "in basso a destra \"%s\"" % reroll.shown())
+	# Ogni file di carta del gioco, tre alla volta.
+	var files: Array[CardData] = []
+	for name_text: String in DirAccess.get_files_at("res://data/cards"):
+		var card: CardData = _card(name_text.trim_suffix(".tres"))
+		files.append(_offer(card, CIOTTOLO if card.kind in [CardData.Kind.LEVEL, CardData.Kind.EXPERIENCE, CardData.Kind.STAT, CardData.Kind.NEW_MOVE] else -1))
+	var bad: PackedStringArray = PackedStringArray()
+	for k: int in range(0, files.size(), 3):
+		_screen.on_cards_offered(12, files.slice(k, k + 3), PackedStringArray(["", "", ""]), 1)
+		for n: int in _screen.shown_cards().size():
+			_screen.list().point(n)
+			for slab: ChoiceSlab in _screen.shown_cards():
+				for one: String in SlabChecks.wrong(slab):
+					bad.append("%s: %s" % [slab.facts.title, one])
+		if _screen.list().bottom() > LevelUpScreen.CARDS_END:
+			bad.append("%s: la fila arriva a %.0f" % [files[k].display_name, _screen.list().bottom()])
+	_check(bad.is_empty(), "le %d carte del gioco sulle lastre%s" % [files.size(), "" if bad.is_empty() else ": " + " / ".join(bad.slice(0, 6))])
 	# Una carta arrivata senza fatti (dalle altre prove) si legge lo stesso.
 	var bare: CardData = CardData.new()
 	bare.display_name = "Carta di prova"
@@ -497,12 +510,18 @@ func _hover(at: Vector2) -> void:
 
 
 # Il nome che il poster deve dire per una carta: il primo pezzo di "a chi va".
-func _poster_name(card: ChoiceCard) -> String:
+func _poster_name(card: ChoiceSlab) -> String:
 	var pieces: PackedStringArray = card.facts.who.split(" · ", false)
 	return pieces[0] if not pieces.is_empty() else card.facts.title
 
 
-func _long_card() -> ChoiceCard:
+# Se a sinistra c'è chi riceve la carta: il mostro, il domatore, o i due elementi.
+func _is_pictured(card: ChoiceSlab) -> bool:
+	var picture: Texture2D = _screen.hero().shown_picture()
+	return picture == card.sprite if card.sprite != null or card.facts.emblem.size() != 1 else true
+
+
+func _long_facts() -> ChoiceFacts:
 	var facts: ChoiceFacts = ChoiceFacts.new()
 	facts.tag = "ALTERAZIONE · UN GENERE DAL NOME LUNGO"
 	facts.who = "Un mostro dal nome lunghissimo davvero · Liv. 99"
@@ -510,9 +529,7 @@ func _long_card() -> ChoiceCard:
 	facts.subtitle = "Una riga sotto il titolo che non finisce più e continua ancora"
 	facts.sentence = "Una frase molto lunga che spiega per filo e per segno che cosa cambia nella mossa, con tutti i casi particolari, le eccezioni e anche qualche numero: 12, 34 e 56."
 	facts.set_pips("TIPI DELLA MOSSA", 1, 1, 3)
-	var card: ChoiceCard = ChoiceCard.new()
-	card.setup("1", Color(1.0, 0.55, 0.25), null, facts)
-	return card
+	return facts
 
 
 # Per le fotografie: 1 = tre carte di generi diversi; 2 = testi lunghissimi.
@@ -536,13 +553,22 @@ func _pose(pose: int) -> void:
 	else:
 		var bare: CardData = CardData.new()
 		bare.kind = CardData.Kind.UPGRADE
-		bare.facts = _long_card().facts
+		bare.facts = _long_facts()
 		cards.append(bare)
 		cards.append(_offer(_card("mossa_nuova"), SCINTILLO))
 		cards.append(_offer(_card("tempra"), -1))
 	var targets: PackedStringArray = PackedStringArray()
 	targets.resize(cards.size())
+	_hud.on_choosing_changed(true)
 	_screen.on_cards_offered(3, cards, targets, 2)
+	if pose == 5:
+		_screen.list().point(2)
 	if pose == 3:
 		await get_tree().create_timer(0.6).timeout
 		await _hover(_screen.shown_cards()[1].get_global_rect().get_center())
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			await get_tree().create_timer(0.8).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot="))
+			get_tree().quit(0)

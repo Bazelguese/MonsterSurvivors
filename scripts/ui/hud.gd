@@ -28,6 +28,8 @@ extends CanvasLayer
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 ## I riquadri occupati dai cartelli: chi scrive sul mondo ci passa sotto (HudPiece.below).
 signal boards_changed(boards: Array[Rect2])
+## Il volto del domatore com'è vestito, e la stoffa della sua sciarpa: per le carte che riceve lui.
+signal tamer_pictured(face: Texture2D, cloth: EnamelTones)
 
 const PANEL_WIDTH: float = 326.0
 ## La scheda di Tab (smalto): margini dentro la lastra, e le grandezze delle scritte.
@@ -640,6 +642,7 @@ func on_look_chosen(look: TamerLook) -> void:
 func on_class_chosen(tamer_class: ClassData) -> void:
 	var cloth: EnamelTones = Enamel.cloth_of(_look.scarf(tamer_class, wardrobe))
 	_medal.set_picture(tamer_class.tamer_face, cloth)
+	tamer_pictured.emit(tamer_class.tamer_face, cloth)
 	if _look.is_plain():
 		return
 	var view: TamerView = TamerView.new()
@@ -647,6 +650,7 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 	var face: Texture2D = await view.portrait(_look, tamer_class)
 	if face != null:
 		_medal.set_picture(face, cloth)
+		tamer_pictured.emit(face, cloth)
 	view.queue_free()
 
 

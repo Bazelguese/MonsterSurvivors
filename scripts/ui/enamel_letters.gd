@@ -51,3 +51,26 @@ static func write(canvas: CanvasItem, letters: Array[Array]) -> void:
 	for letter: Array in letters:
 		var tint: Color = Enamel.CONFIG.dark_ink if letter[4] == 1 or letter[4] == 3 else Enamel.CONFIG.paper
 		Enamel.write(canvas, (letter[2] as Vector2) + Vector2(0.0, letter[1] * 0.3), letter[0], letter[1], tint, 0.5, letter[3], false)
+
+
+## Il colore della tessera.
+const BONE: Color = Color(0.9, 0.85, 0.75)
+
+
+## Fuori dai momenti forti: solo l'iniziale, su una tessera d'osso. Il titolo comincia in at (linea di base).
+static func carve_initial(sheet: EnamelSheet, at: Vector2, text: String, size_px: int) -> void:
+	var tile: PackedVector2Array = _tile(at, text, size_px)
+	sheet.flat(Enamel.shifted(tile, Vector2(6.0, 8.0)), Enamel.CONFIG.shadow)
+	sheet.flat(tile, BONE)
+
+
+static func write_initial(canvas: CanvasItem, at: Vector2, text: String, size_px: int, turn: float = 0.0) -> void:
+	var first: String = text.left(1)
+	Enamel.write(canvas, at, first, size_px, Enamel.CONFIG.dark_ink, 0.0, turn, false)
+	Enamel.write(canvas, at + Vector2(Enamel.wide(first, size_px) + size_px * 0.1, 0.0).rotated(turn), text.substr(1), size_px, Enamel.CONFIG.paper, 0.0, turn)
+
+
+static func _tile(at: Vector2, text: String, size_px: int) -> PackedVector2Array:
+	var wide: float = Enamel.wide(text.left(1), size_px)
+	var out: float = size_px * 0.08
+	return PackedVector2Array([at + Vector2(-out, -size_px * 0.74), at + Vector2(wide + out * 0.6, -size_px * 0.8), at + Vector2(wide + out, size_px * 0.14), at + Vector2(-out * 0.6, size_px * 0.18)])

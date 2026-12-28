@@ -6296,3 +6296,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — Lo smalto, passo S4: le carte e la mossa da imparare ("Va bene, fai S4")
+
+- Fatto: S3 approvato. Le carte del level-up: a sinistra, su una scheggia di raggi, chi riceve la carta (il mostro, le due gemme di una reazione, il volto del domatore vestito com'è); a destra tre lastre del colore di chi le riceve. Quella guardata si apre e dice tutto, le altre dicono nome, a chi va e il numero che cambia.
+- La mossa da imparare: composizione al contrario, raggi a tutto schermo col mostro a destra e un grande strappo nero da cui esce la mossa nuova come una lama; sotto, le mosse che ha e le tre scelte. "Quale lascia": una lastra per mossa, il prezzo in rosso.
+- Prima i testi lunghi scendevano a 11 punti; ora nessuno sta sotto i 24.
+- Scelta di Claude: in più si guarda con W/S (A/D per le tre scelte in riga) o le frecce, e Invio prende. 1-4, Esc e clic come prima.
+- Prove: `test_card_facts` 44, `test_gem_cards` 54, `test_learn_screen` 46, `test_learn_moves` 91, `test_cards` 154, nuova `test_choice_tour` 21 nella brughiera vera. AUTOPLAY
+- Aperto: giudizio di Davide; gli fps con lo smalto sul suo PC; poi S5 (patto ed evoluzione).
