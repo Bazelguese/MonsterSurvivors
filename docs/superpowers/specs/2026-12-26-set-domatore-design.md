@@ -112,4 +112,4 @@ Passi, dopo ognuno video e giudizio di Davide:
 Passi, dopo ognuno immagini e giudizio di Davide:
 - **E1. Corvo, Palombaro, Cervo.** Fatto il 2026-12-28, aspetta il giudizio. `tools/gear_sets.py`, `tools/tamer_gear.py`.
 - **E2.** Fornaciaio, Minatore, Tempestaio. **E3.** Ferrovecchio, Risanato, Apicoltore. **E4.** Spaventapasseri, Campanaro, Erede senza regno.
-- **E5. Nel gioco:** corpo base e cinque posti al posto di testa, mani e vestito, nella partita, nel duello, in sella e nel guardaroba. Da decidere con lui prima: cosa portano di partenza le tre classi, e la schermata del guardaroba con cinque posti.
+- **E5. Nel gioco:** corpo base e cinque posti al posto di testa, mani e vestito, nella partita, nel duello, in sella e nel guardaroba. Piano: `docs/superpowers/plans/2026-12-28-equipaggiamento-e5-nel-gioco.md`. `[D]` 2026-12-28: ogni classe parte col suo vestito intero; prima i pezzi si indossano soltanto, trovarli in partita viene dopo; i nove set non divisi si nascondono.

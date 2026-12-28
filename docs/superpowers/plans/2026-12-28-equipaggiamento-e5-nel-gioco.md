@@ -1,0 +1,79 @@
+# E5: l'equipaggiamento a pezzi nel gioco
+
+Aspetta l'ok di Davide. Progetto: `docs/superpowers/specs/2026-12-26-set-domatore-design.md`, "L'equipaggiamento a pezzi".
+`[D]` = deciso da Davide, `[P]` = proposta di Claude.
+
+## Cosa cambia per chi gioca
+
+Oggi il domatore si veste con tre pezzi grossi (testa, mani, vestito). Dopo: corpo base, mani e viso nuovi, e cinque posti (testa, spalle, busto, braccia, gambe) con 22 pezzi che si mescolano. Si vedono dappertutto: partita, sella, duello, menu.
+
+## Decisioni
+
+- `[D]` **Ogni classe parte col suo vestito intero**, come oggi: Cacciatore cappello, Specialista capo scoperto, Stratega cappuccio (2026-12-28).
+- `[D]` **Prima i pezzi si indossano soltanto:** tutti e 22 aperti nel guardaroba. Trovarli in partita è un progetto a parte, subito dopo.
+- `[D]` **I nove set non ancora divisi si nascondono** dal guardaroba; restano nel progetto e tornano man mano che si dividono (E2-E4, fermi).
+- `[P]` Ogni posto è sempre pieno; solo la testa può restare scoperta. Quindi nel guardaroba: testa 6 scelte, spalle 5, busto, braccia e gambe 4.
+- `[P]` Anche cappello, cappuccio, bavero e mantellina si danno a qualunque classe. Con chi si gioca lo dice il colore della sciarpa, come già oggi quando la testa non è quella della classe.
+- `[P]` Nessun effetto sulle regole e niente salvataggio su disco: si decidono col progetto di come si trovano.
+
+## Il punto difficile
+
+Un pezzo non è sempre uguale: la manica di una giacca è più magra sotto una mantella, i capelli si schiacciano sotto il cappello, la tuta del Palombaro mostra la vita alta se sopra ha la giacca di un altro. Oggi lo decide il forno, che fa un modello intero per ogni combinazione; le combinazioni sono 1920.
+
+Tre strade:
+
+| Strada | Pro | Contro |
+|---|---|---|
+| Sfornarle tutte | Nel gioco non c'è niente da montare | 1920 modelli coi loro tessuti: troppo spazio, e ogni set nuovo le moltiplica |
+| Pezzi sempre uguali | La più semplice | Tornano i difetti già corretti: capelli che bucano, maniche che spuntano, cinture doppie |
+| **Pezzi con le loro versioni** `[P]` | Il gioco monta quello giusto da pochi file; un set nuovo aggiunge solo i suoi | Va controllato che il montaggio dia la stessa figura del forno |
+
+Si fa la terza: il forno trova da solo da quali vicini dipende ogni pezzo e ne scrive solo le versioni davvero diverse. Il montaggio in una figura sola con un foglio solo c'è già (`TamerOutfit`): si allarga da quattro pezzi a sei.
+
+## Passi
+
+Uno alla volta, dopo ognuno video e giudizio. **Si unisce al ramo principale solo alla fine**, così il gioco non resta mai vestito a metà.
+
+### E5a. Il camerino
+
+- Forno: `tamer_gear.py` scrive in `art/tamer/gear/` e `data/tamer/` corpo e pezzi con le loro versioni.
+- Gioco: `TamerPieceData` coi cinque posti e le versioni (per quali vicini vale ognuna), `TamerOutfit` a sei pezzi.
+- Una scena di prova dove si cambia un posto per volta o tutto a caso. La partita non cambia.
+- Da sistemare qui: la giacca del Palombaro che tocca per un istante le falde del Corvo cadendo.
+- **Prove:** la figura montata dal gioco ha gli stessi triangoli di quella fatta intera dal forno, per i vestiti interi e per un campione di mescolati che contenga ogni coppia di pezzi vicini; tutti i movimenti senza stoffa bucata su ogni coppia busto-gambe e spalle-braccia; quanto ci mette a vestirsi.
+- **Lui vede:** un video col domatore che si cambia a caso, fermo e in corsa.
+
+### E5b. Il guardaroba e la partita
+
+- **Prima un'immagine del guardaroba da approvare**, poi si costruisce. Resta la veste che ha scelto (domatore enorme sui raggi, lame a destra); cambiano due cose:
+
+```
+ [ domatore enorme ]     TUTTO    Corvo
+                         TESTA    Corvo        <- W / S
+                         SPALLE   Mantellina
+                         BUSTO    Cappotto
+                         BRACCIA  Artigli
+                         GAMBE    Palombaro
+ < le scelte di quel posto, viste da vicino addosso >   <- A / D
+```
+
+- Sei lame invece di quattro. In basso solo le scelte di quel posto (4-6, non più 13): più grandi, e mostrano il pezzo, non sempre il volto. Con "Tutto" si mette un set intero.
+- `TamerLook` passa a cinque posti; vestito di classe, scelto e mescolato diventano la stessa cosa, montata allo stesso modo. Si tolgono i modelli interi delle tre classi, se nessuno li usa più.
+- Partita e sella col modello nuovo, prima schermata, titolo, pausa, bivacco, volto nel medaglione.
+- **Prove:** guardaroba, prima schermata, domatore nella partita, sella con tutte le linee, pausa, bivacco, titolo.
+- **Lui vede:** il guardaroba filmato, e una corsa nella brughiera con un domatore mescolato.
+
+### E5c. Il duello, le scene e la prova generale
+
+- Duello: volto nelle caselle, presa del boss (la mano gli gira attorno ai fianchi: si misura con ogni busto e ogni gambe), vittoria, caduta.
+- Ingresso e caduta del boss nella tana, lago delle domande (lì sta senza sciarpa), hub, Terra intatta, Bosco.
+- La mano che fa da cursore sulla mappa: oggi è ricavata dai guanti vecchi, va rifatta su quelli nuovi.
+- Via dal gioco i file vecchi di Corvo, Palombaro e Cervo (le ricette restano: servono ai pezzi).
+- **Prove:** tutte quelle del duello che toccano il domatore, `--look` nella tana, mappa, lago, e una partita intera automatica fino al boss per ogni classe.
+- **Sul PC di Davide:** gli fps con F1 in mezzo all'orda. Il domatore passa da circa 2.800 triangoli a 6.400-10.000. È una figura sola, quindi mi aspetto che non si senta, ma qui senza scheda video non si può misurare. Se pesa, la prima cosa da alleggerire è l'interno dei vestiti, che è fatto di facce doppie.
+
+## Cosa resta fuori
+
+- Come si trovano i pezzi, cosa resta fra una partita e l'altra, le imprese: progetto suo, dopo E5.
+- I nove set da dividere.
+- La mano che si apre o si chiude nei gesti (oggi ha una posa sola).
