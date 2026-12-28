@@ -1,7 +1,7 @@
 extends SceneTree
 # Bozza usa e getta: l'hub, la conca con la cabina e quello che c'è dietro la porta.
 var DIR := (get_script() as Script).resource_path.get_base_dir() + "/"
-const SIZE := Vector2i(1920, 1080)
+var SIZE := Vector2i(1920, 1080)
 var OUT := ""
 var tools: Dictionary = {}
 var world: Node3D
@@ -12,6 +12,7 @@ var night := false
 var rng := RandomNumberGenerator.new()
 var shaders: Dictionary = {}
 var tamers: Array = []
+var mobs: Array = []
 
 func _initialize() -> void: go.call_deferred()
 
@@ -109,7 +110,7 @@ func mob(tex: String, tall: float, at: Vector3, tint: Color, flip := false) -> v
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	s.position = at
-	var way := cam.global_position - at; s.rotation.y = atan2(way.x, way.z)
+	var way := cam.global_position - at; s.rotation.y = atan2(way.x, way.z); mobs.append(s)
 	world.add_child(s)
 
 func tamer(at: Vector3, way: Vector2, tones: Array, act := &"idle", feet := Color(0, 0, 0, 0)) -> Node3D:
@@ -154,7 +155,11 @@ func aim(eye: Vector3, at: Vector3, fov: float, roll := 0.0) -> void:
 		under.fov = fov; under.transform = Transform3D(Basis(o.basis.x * flip, -(o.basis.y * flip), o.basis.z * flip), o.origin * flip)
 
 func shot(name: String, steps := 14) -> void:
+	# Mentre si aspetta non si disegna: si va a passo fisso (--fixed-fps), da togliere se arrivano particelle.
+	RenderingServer.render_loop_enabled = false
 	for i in steps: await process_frame
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OUT + name + ".png")
 	print("fatto ", name)
@@ -177,7 +182,11 @@ func ground(x: float, z: float) -> float:
 func wall_radius(a: float) -> float:
 	return 14.6 + sin(a * 3.0 + 1.0) * 1.3 + sin(a * 7.0) * 0.6
 
+func all_mobs(on: bool) -> void:
+	for m in mobs: m.visible = on
+
 func basin(is_night: bool) -> void:
+	mobs.clear()
 	night = is_night
 	await begin()
 	rng.seed = 7
@@ -222,7 +231,7 @@ func basin(is_night: bool) -> void:
 		var a := rng.randf_range(0, TAU)
 		var near := k < 22
 		var r := shore(a) + rng.randf_range(-0.3, 0.7) if near else wall_radius(a) - rng.randf_range(0.2, 1.4)
-		if absf(wrapf(a - PI / 2, -PI, PI)) < 0.45: continue
+		if absf(wrapf(a - PI / 2, -PI, PI)) < 0.66: continue
 		var s := rng.randf_range(0.25, 0.75) if near else rng.randf_range(0.7, 1.7)
 		var at := Vector3(cos(a) * r, 0, sin(a) * r); at.y = maxf(ground(at.x, at.z), -0.2)
 		rock("rock/r%d" % (k / 8), at, Vector3(s, s * rng.randf_range(0.8, 1.6), s), k)
@@ -256,7 +265,12 @@ func basin(is_night: bool) -> void:
 			tri(key, base - side, tip, base + side); tri(key, base + side, tip, base - side)
 		if clump > 0.05 and k % 4 == 0:
 			var c := at + Vector3(0.05, tall * 1.05, 0.02); var s := 0.055
-			box("flower/%d" % (k % 2), c, Vector3(s, s, s) * 1.5, Basis(Vector3(1, 1, 0).normalized(), 0.8))
+			s *= 1.5
+			var up := Vector3(rng.randf_range(-0.5, 0.5), 1, rng.randf_range(-0.1, 0.7)).normalized(); var e := up.cross(Vector3.RIGHT).normalized(); var g := e.cross(up)
+			for q in 5:
+				var w0 := TAU * q / 5.0; var d0 := e * cos(w0) + g * sin(w0); var l := e * cos(w0 - 0.5) + g * sin(w0 - 0.5); var r0 := e * cos(w0 + 0.5) + g * sin(w0 + 0.5)
+				for pair in [[l, r0], [r0, l]]:
+					tri("flower/%d" % (k % 2), c, c + pair[0] * s * 0.7 + up * s * 0.25, c + pair[1] * s * 0.7 + up * s * 0.25); tri("flower/%d" % (k % 2), c + d0 * s * 1.3 + up * s * 0.45, c + pair[1] * s * 0.7 + up * s * 0.25, c + pair[0] * s * 0.7 + up * s * 0.25)
 	# Canne e ninfee
 	for k in 26:
 		var a := rng.randf_range(0, TAU); var r := shore(a) - rng.randf_range(0.7, 2.4)
@@ -264,7 +278,7 @@ func basin(is_night: bool) -> void:
 		if c.z < -7.0: continue
 		for i in 7: tri("grassb/l", c, c + Vector3(cos(TAU * (i + 1) / 8.0), 0, sin(TAU * (i + 1) / 8.0)) * s, c + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * s)
 		for i in 7: tri("grassb/l", c, c + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * s, c + Vector3(cos(TAU * (i + 1) / 8.0), 0, sin(TAU * (i + 1) / 8.0)) * s)
-	bridge(); cabin()
+	cabin()
 	var dark := 0.42 if night else 1.0
 	finish({"ground": mat("paint", {"kind": 1}), "rock": mat("paint", {"kind": 0}), "fall": mat("fall", {"shine": 0.40 if night else 1.0}),
 		"grass": mat("paint", {"kind": 12, "tint": Color("5f8a34")}), "grassb": mat("paint", {"kind": 12, "tint": Color("3f6d2c")}),
@@ -296,9 +310,9 @@ func basin(is_night: bool) -> void:
 	else:
 		sun.light_color = Color("ffe1a6"); sun.light_energy = 2.5
 		env(Color("9cc4c4"), 0.75, Color("d9dcb4"), 0.007)
-	omni(Vector3(-0.1, 2.5, 2.3), Color("8ff03c"), 3.0 if night else 0.5, 5.5 if night else 2.5, false)
-	omni(Vector3(1.6, 3.6, 0.35), Color("ff9b34"), 5.0 if night else 0.8, 7.0 if night else 3.0)
-	omni(Vector3(0.45, 3.75, 1.7), Color("ff9b34"), 4.0 if night else 0.6, 6.5 if night else 3.0)
+	omni(Vector3(-0.15, 2.45, 1.75), Color("c4f070"), 2.0 if night else 0.3, 4.6 if night else 2.5, false)
+	omni(Vector3(1.9, 4.0, 0.25), Color("ff9b34"), 1.5 if night else 0.8, 7.0 if night else 3.0)
+	omni(Vector3(0.6, 3.9, 1.9), Color("ff9b34"), 1.3 if night else 0.6, 6.5 if night else 3.0)
 	for k in 7: puff(Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(0.3, 2.0), -12.4 + k * 0.2), Vector2(5, 3.2), Color(0.9, 0.97, 0.92, 0.10 if night else 0.26))
 	if not night:
 		for k in 5: puff(Vector3(-7.0 + k * 2.6, 7.5, -7.5 + k * 0.9), Vector2(1.6 + (k % 3) * 0.7, 17), Color(1.0, 0.93, 0.68, 0.13), 1, Basis(Vector3.BACK, -0.62))
@@ -316,51 +330,44 @@ func window(at: Vector3, w: float, t: float, b: Basis, glass: String) -> void:
 	for y in [-0.5, 0.12, 0.5]: box("iron", at + b * Vector3(0, y * t, 0.03), Vector3(w + 0.06, 0.05, 0.05), b)
 	box("slab", at + b * Vector3(0, -t * 0.5 - 0.06, 0.08), Vector3(w + 0.2, 0.07, 0.2), b)
 
+# La cabina vera: modello e tessuto del forno (cabin_model.py)
 func cabin() -> void:
-	var F := Basis.IDENTITY; var R := Basis(Vector3.UP, PI / 2); var L := Basis(Vector3.UP, -PI / 2)
-	box("slab", Vector3(0, 0.22, 0), Vector3(3.0, 0.3, 2.9))
-	box("slab", Vector3(0, 0.30, 1.55), Vector3(1.3, 0.16, 0.6))
-	box("brick", Vector3(0, 1.75, 0), Vector3(2.1, 2.8, 2.0))
-	box("slab", Vector3(0, 3.18, 0), Vector3(2.22, 0.12, 2.12))
-	box("tin", Vector3(0.06, 4.05, -0.02), Vector3(1.98, 1.65, 1.9), Basis(Vector3.BACK, -0.025))
-	# Tetto storto
-	box("tin", Vector3(0.05, 5.02, 0.05), Vector3(2.55, 0.09, 2.6), Basis(Vector3.RIGHT, 0.14) * Basis(Vector3.BACK, -0.05))
-	box("iron", Vector3(-0.45, 5.3, -0.5), Vector3(0.75, 0.65, 0.75))
-	tube("iron", [Vector3(0.75, 4.9, -0.6), Vector3(0.75, 6.4, -0.6)], 0.07); box("tin", Vector3(0.75, 6.42, -0.6), Vector3(0.32, 0.06, 0.32))
-	# Antenna
-	tube("iron", [Vector3(-0.8, 4.9, 0.6), Vector3(-0.82, 7.2, 0.6)], 0.03, 4)
-	for k in 4: tube("iron", [Vector3(-1.2 + k * 0.05, 6.4 + k * 0.22, 0.6), Vector3(-0.42 - k * 0.05, 6.4 + k * 0.22, 0.6)], 0.018, 4)
-	# Porta arancione, con la luce malata sopra
-	box("iron", Vector3(-0.2, 1.42, 1.0), Vector3(1.12, 2.16, 0.1)); box("door", Vector3(-0.2, 1.39, 1.05), Vector3(0.94, 1.98, 0.07))
-	box("dark", Vector3(-0.2, 2.02, 1.09), Vector3(0.44, 0.24, 0.02)); box("lit/k", Vector3(0.14, 1.32, 1.11), Vector3(0.05, 0.12, 0.05))
-	box("iron", Vector3(-0.2, 2.78, 1.12), Vector3(0.9, 0.09, 0.24)); box("lit", Vector3(-0.2, 2.72, 1.16), Vector3(0.74, 0.06, 0.09))
-	# Finestre: una sola calda
-	window(Vector3(0.45, 4.05, 0.95), 0.72, 0.86, F, "glass"); window(Vector3(1.075, 3.95, 0.1), 0.8, 0.9, R, "glass/r")
-	if night: # qualcuno, dietro il vetro
-		var o := Vector3(0.56, 3.62, 0.985); var line := []
-		for q in [[-0.24, 0], [-0.22, 0.17], [-0.15, 0.24], [-0.05, 0.28], [-0.05, 0.31], [-0.095, 0.36], [-0.105, 0.44], [-0.07, 0.52], [0, 0.555], [0.07, 0.52], [0.105, 0.44], [0.095, 0.36], [0.05, 0.31], [0.05, 0.28], [0.15, 0.24], [0.22, 0.17], [0.24, 0]]: line.append(o + Vector3(q[0], q[1], 0))
-		for q in line.size() - 1:
-			var m := o + Vector3(0, clampf((line[q].y + line[q + 1].y) * 0.5 - o.y, 0.0, 0.43), 0)
-			tri("dark/w", m, line[q], line[q + 1]); tri("dark/w", m, line[q + 1], line[q])
-		quad("dark/w", o + Vector3(-0.2, 0.18, 0), o + Vector3(0.2, 0.18, 0), o + Vector3(0.24, 0, 0), o + Vector3(-0.24, 0, 0)); quad("dark/w", o + Vector3(-0.06, 0.45, 0), o + Vector3(0.06, 0.45, 0), o + Vector3(0.08, 0.1, 0), o + Vector3(-0.08, 0.1, 0))
-	window(Vector3(-0.98, 4.0, 0.1), 0.8, 0.9, L, "dark"); window(Vector3(-0.5, 4.05, 0.95), 0.5, 0.86, F, "dark")
-	window(Vector3(1.06, 1.95, -0.3), 0.55, 0.75, R, "sick")
-	# Condizionatore, tubi, scala, cavi
-	box("slab", Vector3(1.32, 2.75, 0.45), Vector3(0.5, 0.56, 0.85)); box("dark", Vector3(1.58, 2.75, 0.45), Vector3(0.02, 0.4, 0.4))
-	tube("iron", [Vector3(-1.14, 0.3, 0.86), Vector3(-1.14, 3.1, 0.86), Vector3(-1.05, 3.4, 0.9), Vector3(-1.05, 4.9, 0.9)], 0.07)
-	tube("iron", [Vector3(0.95, 3.1, 1.1), Vector3(0.95, 2.4, 1.1), Vector3(0.75, 2.3, 1.1), Vector3(0.75, 0.4, 1.1)], 0.035)
-	for x in [-0.22, 0.22]: tube("iron", [Vector3(-1.2, 0.3, -0.45 + x), Vector3(-1.2, 5.2, -0.45 + x)], 0.03, 4)
-	for k in 14: tube("iron", [Vector3(-1.2, 0.6 + k * 0.33, -0.67), Vector3(-1.2, 0.6 + k * 0.33, -0.23)], 0.022, 4)
-	box("iron", Vector3(0.62, 1.55, 1.05), Vector3(0.34, 0.5, 0.12))
-	cable("iron", Vector3(-0.8, 6.9, 0.6), Vector3(-15.5, 9.5, -8.0), 1.7); cable("iron", Vector3(-0.8, 6.6, 0.6), Vector3(-16.0, 8.0, -4.0), 2.0)
-	cable("iron", Vector3(0.9, 5.0, 0.3), Vector3(15.5, 11.5, -9.5), 2.4); cable("iron", Vector3(0.9, 4.9, 0.6), Vector3(16.5, 8.4, -3.0), 1.9)
-	cable("iron", Vector3(0.75, 6.2, -0.6), Vector3(6.5, 12.6, -17.0), 1.3)
+	var doc := GLTFDocument.new(); var state := GLTFState.new()
+	doc.append_from_file(DIR + "cab/cabina.glb", state)
+	var model := doc.generate_scene(state) as Node3D
+	var img := Image.load_from_file(DIR + "cab/cabina.png"); img.generate_mipmaps()
+	var m := mat("cabin", {"cloth": ImageTexture.create_from_image(img), "shine": 1.15 if night else 1.0, "lift": 1.05 if night else 0.98})
+	for q in model.find_children("*", "MeshInstance3D", true, false): (q as MeshInstance3D).material_override = m
+	world.add_child(model); model.position = Vector3(0, 0.10, 0)
+	if night: # qualcuno, dietro il vetro: la stessa sagoma del domatore
+		var ink := [Color(0.03, 0.02, 0.02), Color(0.05, 0.03, 0.02), Color(0.10, 0.05, 0.03), Color(1.0, 0.5, 0.15), 0.8]
+		tamer(Vector3(0.62, 2.62, 0.30), Vector2(-0.15, 1), ink)
+	cable("iron", Vector3(-0.95, 4.95, 1.1), Vector3(-15.5, 9.5, -8.0), 1.7); cable("iron", Vector3(-1.05, 6.7, 0.8), Vector3(-16.0, 8.0, -4.0), 2.0)
+	cable("iron", Vector3(1.28, 4.9, 0.3), Vector3(15.5, 11.5, -9.5), 2.4); cable("iron", Vector3(1.28, 4.8, 0.55), Vector3(16.5, 8.4, -3.0), 1.9)
+	cable("iron", Vector3(-1.05, 7.0, 0.8), Vector3(-5.5, 12.6, -17.0), 1.3)
+
+# Il giro attorno alla cabina, a pezzi (k/n): un fotogramma ogni 1/24 di secondo.
+func orbit(part: String) -> void:
+	var p := part.split("/"); var k := int(p[0]) - 1; var n := int(p[1]); var many := 192
+	RenderingServer.render_loop_enabled = false
+	for i in 14: await process_frame
+	RenderingServer.render_loop_enabled = true
+	for f in range(many * k / n, many * (k + 1) / n):
+		var t := f / float(many); var a := deg_to_rad(20.0) - TAU * t
+		var far := 7.5 - 0.7 * sin(TAU * t)
+		aim(Vector3(sin(a) * far, 2.6 + 0.9 * sin(TAU * t - 0.6), cos(a) * far), Vector3(0, 3.15, 0), 50)
+		for m in mobs:
+			var d: Vector3 = cam.position - m.position; m.rotation.y = atan2(d.x, d.z); m.visible = d.length() > 6.0
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg(OUT + "%04d.jpg" % f, 0.93)
+	print("fatto pezzo ", part)
 
 const DAY := [Color(0.50, 0.55, 0.52), Color(0.95, 0.92, 0.80), Color(1.45, 1.32, 1.05), Color(1.0, 0.88, 0.6), 1.2]
 const DARK := [Color(0.30, 0.40, 0.42), Color(0.55, 0.68, 0.66), Color(0.95, 1.05, 0.85), Color(0.75, 1.0, 0.5), 1.3]
 
 func outside() -> void:
-	for n in ([true] if OS.get_cmdline_user_args().size() > 2 else [false, true]):
+	for n in [OS.get_cmdline_user_args()[2] == "notte"]:
 		await basin(n)
 		var tag := "notte" if n else "giorno"
 		var tint := Color(0.52, 0.62, 0.68) if n else Color(1.0, 0.98, 0.92)
@@ -377,8 +384,18 @@ func outside() -> void:
 		mob("cervo_1", 1.5, g.call(-8.3, -2.8), tint, true)
 		mob("coniglio_1", 0.8, g.call(3.4, 8.3), tint)
 		await shot("conca_" + tag)
-		aim(Vector3(-2.5, 1.25, 8.1), Vector3(0.45, 2.75, 0), 50)
+		if OS.get_cmdline_user_args().size() > 3: await orbit(OS.get_cmdline_user_args()[3]); continue
+		aim(Vector3(-4.6, 1.5, 7.4), Vector3(0.0, 3.05, 0), 48)
 		await shot("cabina_" + tag, 6)
+		all_mobs(false)
+		aim(Vector3(-0.95, 1.75, 3.75), Vector3(-0.22, 1.62, 1.0), 52)
+		await shot("porta_" + tag, 4)
+		aim(Vector3(-4.3, 3.3, 2.2), Vector3(-1.0, 3.2, 0.0), 58)
+		await shot("strappo_" + tag, 4)
+		aim(Vector3(4.6, 3.6, 5.6), Vector3(0.2, 3.5, 0), 50)
+		await shot("destra_" + tag, 4)
+		aim(Vector3(1.55, 2.55, 4.3), Vector3(0.55, 3.95, 0.9), 34)
+		await shot("finestra_" + tag, 4)
 	quit()
 
 # --- Dietro la porta: il corridoio ----------------------------------------------------------
@@ -603,7 +620,7 @@ func courtyard() -> void:
 
 func go() -> void:
 	var args := OS.get_cmdline_user_args()
-	OUT = args[1]
+	OUT = args[1]; if args.size() > 3: SIZE = Vector2i(1280, 720)
 	root.size = SIZE; root.msaa_3d = Viewport.MSAA_4X
 	root.positional_shadow_atlas_size = 4096
 	RenderingServer.directional_shadow_atlas_set_size(4096, true)

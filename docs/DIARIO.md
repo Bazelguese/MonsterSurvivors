@@ -6258,4 +6258,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Chiesto da Davide: pensare insieme all'hub e a molti più ambienti oltre a canyon e brughiera. Si parte dall'hub. Deciso da lui: una conca con la cascata, quasi un paradiso, con in mezzo una cabina nello stile del domatore; dentro la cabina è enorme. Scritto in `docs/IDEE_MONDO.md`, sezione 3.
 - Fatte due tavole nel motore del gioco, fuori dal gioco (`docs/bozze/hub/`): la conca di giorno e di notte, e due interni, il corridoio e il cortile. Nel gioco non è cambiato niente.
-- Aperto: corridoio o cortile; giorno, notte o tutti e due; chi c'è alla finestra; cosa si fa nell'hub. Poi gli ambienti nuovi.
+- Scelto da Davide il cortile. La cabina gli sembrava "un modello voxel": rifatta da capo col forno dei modelli (`docs/bozze/hub/sorgenti/cabin_model.py`), come un pezzo strappato da quel cortile; rifatti anche passerella e fiori, che erano a cubetti.
+- Aperto: il suo giudizio sulla cabina; poi il cortile con la stessa qualità, giorno o notte, cosa si fa nell'hub, gli ambienti nuovi.

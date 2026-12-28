@@ -33,11 +33,13 @@ def board(name, title, line, cells, cols):
         d.text((x, y + h + 10), head, font=font(F + "rajdhani/Rajdhani-Bold.ttf", 36), fill=OCRA)
         d.text((x, y + h + 50), text, font=font(F + "rajdhani/Rajdhani-SemiBold.ttf", 29), fill=BONE)
     im.save(f"{ROOT}/docs/bozze/hub/{name}.jpg", quality=90)
-board("tavola_1_fuori", "La conca", "l'unico posto bello del gioco, con una cosa sbagliata in mezzo", [
-    ("conca_giorno", "1. Di giorno", "Le creature che hai preso vivono qui. La cabina non c'entra niente."),
-    ("conca_notte", "2. Di notte", "Lo stesso posto: l'unica luce è la sua finestra."),
-    ("cabina_giorno", "3. La cabina, da vicino", "Mattoni, lamiera, cavi che escono dalla conca. La porta è arancione."),
-    ("cabina_notte", "4. Alla finestra", "Il domatore è fuori. Allora chi c'è dentro?")], 2)
+board("tavola_1_fuori", "La cabina", "un pezzo strappato da un palazzo che non c'è", [
+    ("conca_giorno", "1. Nella conca", "Tutto attorno è un paradiso. Lei no."),
+    ("cabina_giorno", "2. Da vicino", "Mattoni veri, lamiere, fili. Attorno alla porta, fogli con creature disegnate e nessun nome."),
+    ("strappo_giorno", "3. Il lato strappato", "La stanza accanto non c'è più: restano le piastrelle, il lavandino, la carta e una porta sul vuoto."),
+    ("destra_notte", "4. L'altro lato, di notte", "In alto la luce calda di una casa. In basso, dietro le sbarre, qualcosa di verde."),
+    ("porta_notte", "5. La porta", "I due anelli del legame a gesso, e i graffi: all'altezza di una creatura."),
+    ("finestra_notte", "6. Alla finestra", "Di notte c'è qualcuno. Ha la tua sagoma.")], 2)
 board("tavola_2_dentro", "Dietro la porta", "due modi di essere enorme: ogni porta è un mondo", [
     ("corridoio", "A. Il corridoio", "Non finisce. Il mondo si riconosce da quello che esce da sotto la porta: erba, sabbia, acqua, radici, braci."),
     ("cortile", "B. Il cortile", "Un pozzo di palazzi. Le porte stanno sui ballatoi e la squadra aspetta in fondo, sotto il lampione.")], 1)
