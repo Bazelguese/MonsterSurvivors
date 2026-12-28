@@ -201,7 +201,7 @@ button,input{font:inherit;color:inherit}
 <main class="wrap">
  <div class="device px" role="application" aria-label="Registro del domatore">
   <div class="top">
-   <div class="brand">Registro del domatore<small>40 linee e 12 bozze · tutti gli elementi</small></div>
+   <div class="brand">Registro del domatore<small>40 linee e 14 bozze · tutti gli elementi</small></div>
    <div class="leds" id="leds" aria-label="Elementi del mostro scelto"></div>
   </div>
   <div class="bezel px">
@@ -347,11 +347,13 @@ function renderCard(){
  const {weak,res}=matchup(L.els);
  const boned=L.idle&&L.idle.includes(st)&&!still();
  const hit=L.attack&&L.attack[st]&&!still();
- const status=(L.idle?'<span class="badge bn">Si muove con le ossa</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.sketch?'<span class="badge dr">Bozza: solo disegno</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
+ const fresh=L.restyled&&L.restyled.includes(st);
+ const status=(L.idle&&!fresh?'<span class="badge bn">Si muove con le ossa</span>':'')+(fresh?'<span class="badge dr">Disegno rifatto</span>':'')+(L.game?'<span class="badge gm">Dati del gioco</span>':L.sketch?'<span class="badge dr">Bozza: solo disegno</span>':L.stub?'<span class="badge">Scheda delle mosse da scrivere</span>':L.draft?'<span class="badge dr">Bozza da rivedere</span>':'<span class="badge ok">Decisa</span>');
  const stages=[1,2,3].map(k=>`<button data-stage="${k}" aria-pressed="${k===st}"><img src="sprites/${esc(L.sprite)}_${k}.png" alt="" width="56" height="56"><b>${esc(L.names[k-1]||'Stadio '+k)}</b><span>Stadio ${k}</span></button>`).join('');
  let info=`<h3>In breve</h3><div class="meta">${L.els.map(tag).join('')}${L.zone?`<span class="badge">${esc(L.zone)}</span>`:''}${status}</div>`;
  if(L.stub)info+=`<p class="role">${esc(L.idea)}</p><p class="small">${L.sketch?'Bozza: ci sono il disegno di riferimento e l\'idea; non è ancora nel nostro stile né nel gioco.':'Il disegno è fatto; zona, mosse, passive e statistiche sono ancora da scrivere.'}</p>`;
  else info+=`<p class="role">${esc(L.game?L.game.role:L.role)}${L.mech?` · meccanica: <b>${esc(L.mech)}</b>`:''}</p>`;
+ if(fresh)info+=`<p class="small">Disegno nuovo approvato il 28 dicembre: il gioco usa ancora quello di prima${L.idle?', e le ossa arrivano col disegno nuovo':''}.</p>`;
  info+=`<h3>Se lo incontri corrotto nell'orda</h3><dl class="wr"><dt>Debole a</dt><dd>${weak.map(tag).join('')||'<span class="small">niente</span>'}</dd><dt>Resiste a</dt><dd>${res.map(tag).join('')||'<span class="small">niente</span>'}</dd></dl>
   <p class="small">I mostri della squadra non hanno vita: debolezze e resistenze contano solo sui nemici.</p>`;
  if(L.game)info+=gameInfo(L);

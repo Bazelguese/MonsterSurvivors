@@ -9,12 +9,18 @@ const TREES: String = "res://art/wilds/%s.obj"
 ## I riquadri degli alberi lontani sono grandi tante volte quelli vicini.
 const FAR_TILES: int = 3
 const TALLEST: float = 26.0
+## Di notte il cespuglio è fatto di rami.
+const NIGHT_BUSH: String = "bramble"
+const NIGHT_TREES: Array[StringName] = [&"wood_leaf", &"wood_leaf_high", &"bark_dark", &"bark_light", &"stone_low", &"stone_mid", &"stone_high", &"cap"]
+const NIGHT_PLANTS: Array[StringName] = [&"bell", &"foxglove", &"cap"]
 
 @export var config: WildsConfig
 @export var terrain: TerrainData
 @export var data: WildsLandData
 @export var plant_material: ShaderMaterial
 @export var tree_material: ShaderMaterial
+## La notte del Bosco: più piante, cespugli di rami e le cose a terra (tronchi caduti, ceppi, sassi, funghi).
+@export var is_night: bool = false
 
 var _plants: Array[MultiMeshInstance3D] = []
 var _cells: PackedVector2Array = PackedVector2Array()
@@ -23,6 +29,8 @@ var _near: Array[MultiMeshInstance3D] = []
 var _near_at: PackedVector2Array = PackedVector2Array()
 var _near_material: ShaderMaterial
 var _far_material: ShaderMaterial
+# Le cose a terra: come gli alberi vicini, ma non si aprono mai per far vedere il campo.
+var _thing_material: ShaderMaterial
 var _clock: float = 0.0
 var _walker: Vector2 = Vector2.INF
 var _tilt: float = 45.0
@@ -39,6 +47,7 @@ func _enter_tree() -> void:
 	_near_material.set_shader_parameter(&"swap_at", config.tree_swap)
 	_far_material = tree_material.duplicate() as ShaderMaterial
 	_far_material.set_shader_parameter(&"swap_at", -config.tree_swap)
+	_thing_material = _near_material.duplicate() as ShaderMaterial
 	plant_material.set_shader_parameter(&"reach", config.plant_reach)
 	for material: ShaderMaterial in _materials():
 		WildsLand.teach(material, config, terrain)
@@ -47,16 +56,18 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_build_plants()
 	_build_trees()
+	if is_night:
+		_build_things()
 
 
 func _materials() -> Array[ShaderMaterial]:
-	return [plant_material, _near_material, _far_material]
+	return [plant_material, _near_material, _far_material, _thing_material]
 
 
 func on_tamer_position_changed(at: Vector3) -> void:
 	_walker = Vector2(at.x, at.z)
 	plant_material.set_shader_parameter(&"walker", _walker)
-	for material: ShaderMaterial in [_near_material, _far_material]:
+	for material: ShaderMaterial in [_near_material, _far_material, _thing_material]:
 		material.set_shader_parameter(&"walker_at", at + Vector3.UP * 0.9)
 	_move_plants()
 
@@ -81,6 +92,13 @@ func open_around(opening: Vector2) -> void:
 func light(look: WildsHourData) -> void:
 	for material: ShaderMaterial in _materials():
 		WildsLand.shine(material, look)
+	if not is_night:
+		return
+	for material: ShaderMaterial in [_near_material, _far_material, _thing_material]:
+		WildsLand.enchant(material, look, NIGHT_TREES)
+	WildsLand.enchant(plant_material, look, NIGHT_PLANTS)
+	plant_material.set_shader_parameter(&"wood_low", look.plant_low)
+	plant_material.set_shader_parameter(&"wood_high", look.plant_high)
 
 
 ## Da collegare al segnale sim_speed_changed del Tempo.
@@ -133,8 +151,8 @@ func _build_plants() -> void:
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
 	many.mesh = card
-	many.instance_count = config.plants_per_tile
-	for k: int in config.plants_per_tile:
+	many.instance_count = config.night_plants if is_night else config.plants_per_tile
+	for k: int in many.instance_count:
 		var at: Vector2 = (Vector2(dice.randf(), dice.randf()) - Vector2.ONE * 0.5) * config.plant_tile
 		many.set_instance_transform(k, Transform3D(Basis.IDENTITY, Vector3(at.x, 0.0, at.y)))
 		many.set_instance_custom_data(k, Color(dice.randf(), dice.randf_range(config.plant_size.x, config.plant_size.y), float(dice.randi() % 2), dice.randf()))
@@ -173,10 +191,38 @@ func _build_trees() -> void:
 		_drop(near, Vector3i(cell.x, cell.y, kind), at)
 		_drop(far, Vector3i(floori(float(cell.x) / FAR_TILES), floori(float(cell.y) / FAR_TILES), kind), at)
 	for key: Vector3i in near:
-		_near.append(_plant(near[key], load(TREES % WildsLandData.KINDS[key.z]) as Mesh, _near_material))
+		var kind: String = NIGHT_BUSH if is_night and key.z == WildsLandData.BUSH else WildsLandData.KINDS[key.z]
+		_near.append(_plant(near[key], load(TREES % kind) as Mesh, _near_material))
 		_near_at.append((Vector2(key.x, key.y) + Vector2.ONE * 0.5) * config.tree_tile)
 	for key: Vector3i in far:
 		_plant(far[key], load(TREES % (WildsLandData.KINDS[key.z] + "_far")) as Mesh, _far_material)
+
+
+# Le cose a terra del Bosco: i loro numeri hanno un posto in meno di quelli degli alberi.
+func _build_things() -> void:
+	var tiles: Dictionary[Vector3i, Array] = {}
+	for k: int in data.thing_count():
+		var at: int = k * WildsLandData.THING
+		var place: Vector3 = Vector3(data.things[at], data.things[at + 1] - 0.05, data.things[at + 2])
+		var cell: Vector2i = Vector2i((Vector2(place.x, place.z) / config.tree_tile).floor())
+		var kind: int = roundi(data.things[at + 5])
+		var turned: Basis = Basis(Vector3.UP, deg_to_rad(data.things[at + 4])).scaled(Vector3.ONE * data.things[at + 3])
+		# Il legno brucia e si infesta come gli alberi del Bosco (2); pietra e funghi no.
+		var own: Color = Color(data.things[at + 6], 2.0 if kind < 2 else 0.0, 0.0, 0.0)
+		tiles.get_or_add(Vector3i(cell.x, cell.y, kind), []).append([Transform3D(turned, place), own])
+	for key: Vector3i in tiles:
+		var many: MultiMesh = MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_colors = true
+		many.use_custom_data = true
+		many.mesh = load(TREES % WildsLandData.THINGS[key.z]) as Mesh
+		many.instance_count = tiles[key].size()
+		for k: int in tiles[key].size():
+			many.set_instance_transform(k, tiles[key][k][0])
+			many.set_instance_color(k, Color.WHITE)
+			many.set_instance_custom_data(k, tiles[key][k][1])
+		_near.append(_show(many, _thing_material))
+		_near_at.append((Vector2(key.x, key.y) + Vector2.ONE * 0.5) * config.tree_tile)
 
 
 static func _drop(into: Dictionary[Vector3i, PackedInt32Array], key: Vector3i, at: int) -> void:
@@ -199,6 +245,10 @@ func _plant(list: PackedInt32Array, mesh: Mesh, material: ShaderMaterial) -> Mul
 		many.set_instance_transform(k, Transform3D(turned, Vector3(data.trees[at], data.trees[at + 1], data.trees[at + 2])))
 		many.set_instance_color(k, Color.WHITE)
 		many.set_instance_custom_data(k, Color(data.trees[at + 6], data.trees[at + 7], 0.0, 0.0))
+	return _show(many, material)
+
+
+func _show(many: MultiMesh, material: ShaderMaterial) -> MultiMeshInstance3D:
 	var view: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	view.multimesh = many
 	view.material_override = material

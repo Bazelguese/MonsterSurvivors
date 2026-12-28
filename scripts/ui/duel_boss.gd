@@ -54,6 +54,7 @@ var _prey: DuelFigure
 var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
+var _voice: DuelVoice
 ## Chi guarda quando non sta attaccando.
 var _watched: DuelFigure
 ## Entra a terra ma già col volto su, a questo secondo di STIR (meno di zero = steso e basta).
@@ -108,6 +109,12 @@ func dress(boss: BossData, corruption: CorruptionConfig, config: DuelStageConfig
 	_model.gripped.connect(_on_gripped)
 	_rubble = DuelRubble.new()
 	add_child(_rubble)
+	if _body.voice_seconds > 0.0:
+		_voice = DuelVoice.new()
+		add_child(_voice)
+		_voice.setup(_body)
+		_voice.throat = _model.throat
+		_voice.rubble = _rubble
 
 
 # Dove ha gli occhi col corpo che ha adesso.
@@ -167,6 +174,10 @@ func advance(delta: float) -> void:
 		_model.watch(_watched.feet + Vector3.UP * _watched.side * 0.5)
 	_rubble.speed = speed * drag
 	_rubble.advance(delta)
+	if _voice != null:
+		_voice.speed = speed * drag
+		_voice.view = _view
+		_voice.advance(delta)
 	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
 		_strike(_blows.pop_front())
 	if _passing != null and _model.is_striking():
@@ -479,7 +490,7 @@ func attack(attack: BossAttackData, at: Vector3, _way: Vector3, impacts: PackedF
 	var free_at: float = 0.0
 	for impact: float in impacts:
 		var blow: Blow = Blow.new()
-		blow.lands = impact if STRIKES.has(_kind) else impact - ahead * _body.cast_share
+		blow.lands = impact if STRIKES.has(_kind) else impact - (_body.voice_seconds if uses_voice() else ahead * _body.cast_share)
 		blow.starts = free_at
 		blow.side = side
 		_blows.append(blow)
@@ -579,6 +590,34 @@ func _on_gripped() -> void:
 ## si vede la mano che arriva.
 func hits_by_hand() -> bool:
 	return STRIKES.has(_kind)
+
+
+## Vero se nell'attacco in corso colpisce con la voce: niente luce in volo, si vede l'onda.
+func uses_voice() -> bool:
+	return _voice != null and _kind == BossAttackData.Gesture.CAST
+
+
+## Vero se quell'attacco lo farà con la voce.
+func will_call(attack: BossAttackData, all: bool) -> bool:
+	return _voice != null and attack != null and _gesture_of(attack, all) == BossAttackData.Gesture.CAST
+
+
+## Vero se l'attacco che ha in agguato lo farà con la voce.
+func about_to_call() -> bool:
+	return will_call(_next, _next_all)
+
+
+func voice() -> DuelVoice:
+	return _voice
+
+
+## La sua voce è arrivata addosso a figure: la butta indietro (alive falso = è appena caduta).
+func voice_lands(figure: DuelFigure, alive: bool) -> void:
+	var how: DuelReaction = _body.victims[_kind] if _kind < _body.victims.size() else null
+	var way: Vector3 = (_facing.z + Vector3.UP * 0.25).normalized()
+	if alive and how != null:
+		figure.react(how, way, 1.0, -signf(way.dot(_view.x)) if way.dot(_view.x) != 0.0 else 1.0)
+	_rubble.burst(figure.home, _body.rubble_count, _facing.z * 1.2, _body.rubble_color, _chip_tint)
 
 
 ## Si muove prima di tutti gli altri: chi ha in mano la segue senza restare indietro.

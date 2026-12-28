@@ -11,6 +11,7 @@ from sculpt_core import V
 
 # Quando arriva il colpo, e da che secondo è già carico (lì sta in agguato): stanno anche in data/config/padrone_fighter.tres.
 SLAM_AT, SWEEP_AT, SNAP_AT, CAST_AT = .9667, .8667, .80, 1.0667
+AGAIN_AT = .4333   # il secondo latrato, che parte dal primo
 LOADED = dict(slam=.50, sweep=.42, snap=.36, cast=.42)
 LURK = 3.0      # un giro di agguato
 DASH = .42      # l'ultimo tratto, in cui il gioco lo porta sul bersaglio (leap_seconds)
@@ -349,19 +350,35 @@ def snap_down(q):
     return go
 
 
-def cast_down(t):
-    """Da lontano: la schiena si gonfia, il collo gli si riempie, e lo rigetta. 2,1 secondi."""
-    a = all_fours(rest_down(Act(), t, key(t, 0, .6, .3, 0, 1.6, 0, 2.1, .6)))
-    load = key(t, .0, 0, .42, .75, .85, 1, CAST_AT - .02, 0)
-    out = key(t, .86, 0, CAST_AT, 1, 1.45, .9, 2.0, 0)
-    gag = np.sin(t * 15) * key(t, .3, 0, .5, 1, .85, 1, .95, 0)
-    a.move = a.move + V(0, -.15 * load - .45 * out + .05 * gag, -.45 * load + .25 * out)
-    a.spine, a.chest = more(a.spine, (-3 * load + 1.5 * gag, 0, 0)), more(a.chest, (-4 * load + 4 * out + 2 * gag, 0, 0))
-    a.neck1, a.neck2 = more(a.neck1, (3 * load + 1 * out + 2 * gag, 0, 0)), more(a.neck2, (5 * load - 1 * out + 2.5 * gag, 0, 0))
-    a.head = more(a.head, (2 * load - 6 * out + 1.6 * shiver(t) * out, 0, 3 * gag))
-    a.jaw = 1 + 6 * load + 20 * key(t, .84, 0, CAST_AT, 1, 1.5, .9, 1.9, 0)
-    a.part, a.chatter = 7 * out, 1.8 * shiver(t) * max(load, out)
+def howl_down(a, t, load, out, gag=0.):
+    """Quanto è raccolto (load) e quanto sta abbaiando (out): indietro sulle cosce con la testa fra le spalle; poi tutto in avanti,
+    il collo teso, la gola aperta. Mani e zampe restano dove sono."""
+    hum = shiver(t) * out
+    a.move = a.move + V(0, -.06 * load - .14 * out + .04 * gag, -.26 * load + .48 * out)
+    a.hips = more(a.hips, (-7 * load + 5 * out, 0, 0))
+    a.spine, a.chest = more(a.spine, (-4 * load + 3 * out + 1.2 * gag, 0, 0)), more(a.chest, (-5 * load + 3 * out + 1.6 * gag, 0, 0))
+    a.neck1 = more(a.neck1, (-20 * load + 11 * out + 2 * gag, 0, 0))
+    a.neck2 = more(a.neck2, (-9 * load + 3 * out + 2 * gag + .6 * hum, 0, 0))
+    a.head = more(a.head, (30 * load - 21 * out + 1.6 * hum, 0, 3 * gag + 1.2 * hum))
+    a.jaw = max(a.jaw - 1 * load, 0) + 26 * out
+    a.part, a.chatter = 9 * out, 1.0 * shiver(t) * load + 1.8 * hum
     return a
+
+
+def cast_down(t):
+    """Il latrato: si raccoglie all'indietro a bocca stretta, il ringhio che gli sale; poi si tende tutto in avanti e abbaia. 2,1 secondi."""
+    a = all_fours(rest_down(Act(), t, key(t, 0, .6, .3, 0, 1.6, 0, 2.1, .6)))
+    load = key(t, 0, 0, .42, .72, .92, 1, CAST_AT - .02, 0)
+    out = key(t, .95, 0, CAST_AT, 1, 1.42, .86, 1.98, 0)
+    return howl_down(a, t, load, out, np.sin(t * 15) * key(t, .3, 0, .5, 1, .85, 1, .95, 0))
+
+
+def again_down(t):
+    """Ancora: la testa torna indietro di scatto, e abbaia più forte. 1,5 secondi."""
+    a = all_fours(rest_down(Act(), t, key(t, .9, 0, 1.5, .6)))
+    load = key(t, .02, 0, .22, .62, .31, .66, AGAIN_AT - .02, 0)
+    out = key(t, 0, 1, .20, .12, .32, .10, AGAIN_AT, 1.04, .86, .92, 1.42, 0)
+    return howl_down(a, t + CAST_AT, load, out)
 
 
 # --- L'agguato prima di un colpo: fermo dov'è già carico, e il colpo riparte da lì -------------------
@@ -386,6 +403,8 @@ for pose_, kinds, casts, lurks in (("up", (("slam", slam_up, 2.), ("sweep", swee
         for q_ in "LR":
             mine[kind_ + q_] = way_(q_), long_, False
             mine["ready_" + kind_ + q_] = poised(way_(q_), kind_), LURK, True
+    if pose_ == "down":
+        mine["again"] = again_down, 1.5, False
     mine["cast"], mine["ready_cast"], mine["loom"] = (casts, 2.1, False), (poised(casts, "cast"), LURK, True), (lurks, LURK, True)
 CLIPS["up"].update(point=(point_up("R"), 1.6, False), pointL=(point_up("L"), 1.6, False), run=(rushing, RUSH_SECONDS, True))
 CLIPS["down"].update(point=(point_down("R"), 1.3, False), pointL=(point_down("L"), 1.3, False), twitch=(scratching, 1.9, False))

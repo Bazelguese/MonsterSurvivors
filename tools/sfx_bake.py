@@ -1406,6 +1406,23 @@ def padrone_dark():
     return finish(room(click * 0.45 + drop + air, size=2.2, mix=0.3, tail=0.8), fade=0.1)
 
 
+def padrone_bark():
+    """Il Padrone abbaia: un cane enorme, e dentro la stessa gola un uomo che urla. Parte di schianto, sale un attimo e crolla; sotto la
+    botta d'aria che ti arriva nel petto, e in coda il rantolo che gli resta in gola."""
+    t = seconds(0.95)
+    shape = np.interp(t, [0.0, 0.012, 0.09, 0.20, 0.34, 0.95], [0.0, 1.0, 0.95, 0.55, 0.12, 0.0])
+    rough = 1.0 + 0.09 * np.sin(2 * np.pi * 71.0 * t) + 0.05 * np.sin(2 * np.pi * 113.0 * t)
+    pitch = np.interp(t, [0.0, 0.035, 0.11, 0.30, 0.95], [165.0, 252.0, 205.0, 92.0, 70.0]) * rough
+    dog = np.tanh(2.6 * (saw(pitch) + 0.8 * saw(pitch * 0.502) + 0.5 * saw(pitch * 1.021)))
+    muzzle = bandpass(dog, 260.0, np.interp(t, [0.0, 0.07, 0.30, 0.95], [1500.0, 2900.0, 900.0, 500.0]))
+    voice = np.interp(t, [0.0, 0.05, 0.16, 0.34, 0.95], [310.0, 418.0, 372.0, 190.0, 150.0]) * (1.0 + 0.02 * np.sin(2 * np.pi * 34.0 * t))
+    man = bandpass(saw(voice, harmonics=16), 620.0, 1250.0) + 0.6 * bandpass(saw(voice * 1.012, harmonics=16), 2300.0, 3100.0)
+    air = bandpass(noise(t.size, 1131), 380.0, glide(t, 6800.0, 900.0)) * envelope(t, 0.003, 0.11)
+    chest = np.tanh(2.2 * sine(glide(t, 128.0, 41.0))) * envelope(t, 0.003, 0.15)
+    rattle = bandpass(saw(np.full(t.size, 63.0) * rough), 140.0, 760.0) * np.clip(np.sin(2 * np.pi * 19.0 * t), 0.0, 1.0) * np.interp(t, [0.0, 0.22, 0.34, 0.80], [0.0, 0.0, 0.5, 0.0])
+    return finish(room(np.tanh((muzzle * 1.25 + man * 0.62 + air * 0.55) * 1.7) * shape + chest * 0.95 + rattle * 0.45, size=2.0, mix=0.3, tail=0.8), fade=0.12)
+
+
 def padrone_light():
     """Il Padrone entra nella tana: la luna si riaccende, e lui è più vicino. Un archetto storto e lontano, brevissimo."""
     t = seconds(1.6)
@@ -1485,6 +1502,7 @@ def padrone_name():
 
 SOUNDS = {
     "padrone_dark": padrone_dark,
+    "padrone_bark": padrone_bark,
     "padrone_light": padrone_light,
     "padrone_sniff": padrone_sniff,
     "padrone_breath": padrone_breath,
