@@ -42,25 +42,31 @@ func cell_offset(index: int) -> Vector2:
 	return out
 
 
-# A lame le caselle se ne vanno a una a una, morbide tutte insieme.
+# Ogni casella se ne va per conto suo: a lame una dopo l'altra, e quella che un ordine tocca resta.
 func leave_offset() -> Vector2:
-	return Vector2.ZERO if state.blades else super()
+	return Vector2.ZERO
 
 
 func _cell_leaves(index: int) -> Vector2:
-	if not state.blades or leave_slot + index >= state.gone.size():
-		return Vector2.ZERO
-	return leave_way * _leave_share(state.gone[leave_slot + index])
+	return leave_way * _leave_share(_cell_gone(index))
+
+
+func _cell_gone(index: int) -> float:
+	return state.gone[leave_slot + index] if leave_slot + index < state.gone.size() else 0.0
 
 
 # Finché una casella si muove si ridisegna; tornata l'ultima, si vede chi è stato colpito.
 func gone() -> float:
-	if state == null or state.gone.is_empty() or not state.blades:
-		return super()
+	if state == null or state.setup == null:
+		return 0.0
 	var most: float = 0.0
 	for i: int in state.fighter_count() + 1:
-		most = maxf(most, state.gone[mini(leave_slot + i, state.gone.size() - 1)])
+		most = maxf(most, _cell_gone(i))
 	return most
+
+
+func _is_out() -> bool:
+	return range(state.fighter_count() + 1).all(func(i: int) -> bool: return _cell_gone(i) > 0.5)
 
 
 # Chi ha perso vita da prima: la sua casella trema. Se la schermata è via, quando torna.
