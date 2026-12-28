@@ -49,7 +49,8 @@ const PARTING: float = 0.35
 const PERSON: float = 0.6
 const AT_THE_EDGE: float = 0.6
 ## Quanto il domatore sta più indietro del mostro, quando si fa da parte (unità): così si vede intero.
-const STEP_BACK: float = 1.9
+const STEP_BACK: float = 3.6
+const STEP_SIDE: float = 1.4
 
 @export var config: EvolutionSceneConfig
 @export var terrain: TerrainData
@@ -217,7 +218,7 @@ func _begin() -> void:
 	_turn = _clearest(_from[2])
 	_parted_at = _cast.at
 	_parted_way = CameraConfig.turn_ground(Vector2.DOWN, _turn + _cast.timing.drift * 0.5) * _distance_for(_cast.timing.shares.z) * 1.1
-	_parted_wide = _pad() * 1.15
+	_parted_wide = _pad() * 2.1
 	playing_changed.emit(true)
 	staged_changed.emit(true)
 	music_hushed.emit(true, config.music_out)
@@ -385,10 +386,10 @@ func _step_aside() -> Vector2:
 	var back: Vector2 = CameraConfig.turn_ground(Vector2.UP, _turn)
 	var tail: float = -1.0 if _cast.looks_right else 1.0
 	for side: float in [tail, -tail] as Array[float]:
-		var spot: Vector2 = _cast.at + right * side * (_pad() + config.elbow_room) + back * STEP_BACK
+		var spot: Vector2 = _cast.at + right * side * (_pad() + config.elbow_room) * STEP_SIDE + back * STEP_BACK
 		if _is_open(spot):
 			return spot - _tamer
-	return _cast.at + right * tail * (_pad() + config.elbow_room) + back * STEP_BACK - _tamer
+	return _cast.at + right * tail * (_pad() + config.elbow_room) * STEP_SIDE + back * STEP_BACK - _tamer
 
 
 func _is_open(at: Vector2) -> bool:

@@ -6201,4 +6201,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 ## 2026-12-28 — La scena dell'evoluzione: il progetto
 
 - Davide vuole una sequenza animata per quando i mostri evolvono, e la vuole **sul campo** (scartato: un luogo a parte). Scritto il progetto in `docs/superpowers/specs/2026-12-28-scena-evoluzione-design.md`: un involucro per elemento, 4 secondi per lo stadio 2 e 6 per lo stadio 3, si salta con Invio o un clic. Quattro passi, si comincia dal furetto.
-- Aperto: il suo ok. Non è stato costruito niente.
+- Giudizio di Davide, 2026-12-28: "Approvo".
+
+## 2026-12-28 — La scena dell'evoluzione, EV1: il furetto
+
+- Fatto: quando il furetto evolve la telecamera gli scende addosso, il resto si fa buio, brucia dai piedi in su e resta di cenere, la cenere si rompe e ne esce il corpo nuovo in fiamme, che si raccolgono in coda, mantello e criniera; esulta, il suo nome, poi la scelta della strada di sempre. 4,2 secondi per Mascardo, 6 per Fioretto (due battiti nel silenzio). Invio o un clic la saltano. Vale in brughiera, arena e canyon.
+- I nemici davanti spariscono, erba e cespugli si aprono, la telecamera gira se una costruzione o un compagno copre; chi è in sella scende per la scena e poi è di nuovo su, con lo slancio di prima. Gli altri sette evolvono come prima, e così chi è in riserva o a terra.
+- Scelte di Claude: due movimenti nuovi per il furetto (si raccoglie, esce), tre suoni nuovi più il battito che c'era, i numeri dei tempi.
+- Prove: `test_evolution_scene` nuova; quelle di prima passano (impronte dell'orda identiche). Falliscono come sul ramo principale: `test_shader_warmup` (gli shader dei prototipi Coro e Padrone non sono nell'elenco) e la musica di `test_sounds` senza schermo.
+- Aperto: il giudizio di Davide, poi EV2 (Terra, Natura, Metallo); gli fps sul suo PC.

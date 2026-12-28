@@ -92,7 +92,8 @@ func _open() -> void:
 	_scene.evolution_passed.connect(func(_m: int, _d: MonsterData, _f: int, _t: int, _h: String) -> void: _offers += 1)
 	_scene.offered_plain.connect(func(_m: int, _d: MonsterData, _f: int, _t: int, _h: String) -> void: _plain += 1)
 	_screen.path_picked.connect(func(_index: int) -> void: _picked += 1)
-	RenderingServer.render_loop_enabled = _has("--tour")
+	# Si disegna solo quello che serve; vuole --fixed-fps (e niente particelle del motore).
+	RenderingServer.render_loop_enabled = false
 	await _frames(5)
 	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
 		await _key(code)
@@ -464,14 +465,7 @@ func _mount(ride: ZonesRide) -> void:
 
 func _shoot() -> void:
 	DirAccess.make_dir_recursive_absolute(_shots)
-	var stages: PackedInt32Array = PackedInt32Array([1, 2])
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--stage="):
-			stages = PackedInt32Array([int(arg.get_slice("=", 1))])
-		elif arg.begins_with("--hour="):
-			var day: ZonesDay = _main.get_node(^"ZonesDay") as ZonesDay
-			day._ahead = day.config.hours[int(arg.get_slice("=", 1))].from + day.config.hour_seconds
-	for to_stage: int in stages:
+	for to_stage: int in _stages():
 		_back_to(to_stage - 1)
 		await _frames(20)
 		if _has("--mounted"):
@@ -503,15 +497,38 @@ func _shot(named: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
+# Le righe TAGLIO dicono da che fotogramma a che fotogramma tenere.
 func _film() -> void:
-	for to_stage: int in [1, 2] as Array[int]:
+	for to_stage: int in _stages():
 		_back_to(to_stage - 1)
-		await _frames(50)
+		await _frames(20)
+		if _has("--mounted"):
+			await _mount(_main.get_node(^"ZonesRide") as ZonesRide)
+		RenderingServer.render_loop_enabled = true
+		var from: int = Engine.get_process_frames()
+		if _has("--mounted"):
+			Input.action_press(&"move_right")
+		await _frames(24)
 		await _evolve()
+		Input.action_release(&"move_right")
 		await _until_screen()
-		await _frames(60)
+		await _frames(45)
 		await _confirm()
-		await _frames(50)
+		await _frames(24)
+		print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
+		RenderingServer.render_loop_enabled = false
+
+
+# --stage=1|2: da che stadio; di norma tutti e due. --hour=1|2: con la luce di quell'ora.
+func _stages() -> PackedInt32Array:
+	var stages: PackedInt32Array = PackedInt32Array([1, 2])
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--stage="):
+			stages = PackedInt32Array([int(arg.get_slice("=", 1))])
+		elif arg.begins_with("--hour="):
+			var day: ZonesDay = _main.get_node(^"ZonesDay") as ZonesDay
+			day._ahead = day.config.hours[int(arg.get_slice("=", 1))].from + day.config.hour_seconds
+	return stages
 
 
 # --- Attrezzi ---
