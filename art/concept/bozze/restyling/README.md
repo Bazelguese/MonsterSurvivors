@@ -1,6 +1,8 @@
 # Restyling approvati · 28 dicembre 2026
 
-Otto linee con restyling approvati. Gli sprite in gioco restano invariati.
+Giro concluso con otto linee approvate e nove immagini. Per il cuculo sono inclusi il secondo e il terzo stadio. Per le altre sette linee è incluso il terzo stadio. Gli sprite in gioco restano invariati.
+
+Restano confermati i disegni di tasso, pipistrello, barracuda, lumaca e colibrì.
 
 [Galleria delle linee evolutive](../README.md) · [Tavola prima dei ritocchi](../../../../docs/BESTIARIO_01-40_64px.png)
 
