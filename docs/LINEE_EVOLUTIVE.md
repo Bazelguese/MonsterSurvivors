@@ -3267,19 +3267,47 @@ baby thorny devil nature monster, small round lizard low to the ground covered i
 
 **Stadio 1 scelto (2026-12-28):** `art/concept/diavolo_1.png`, sprite `art/sprites/diavolo_1.png`. Lucertolina tonda verde cactus, spine e cornetti sabbia, ventre crema, a pixel grossi come gli altri stadi 1 del sesto giro; zampette a moncherino con le spine.
 
-**Stadio 2** (la posa in testa al prompt; lo stadio 1 solo come `--sref`, senza immagine di riferimento)
+**Stadio 2, prima prova (superata il 2026-12-28)**
 
 ```text
 thorny devil nature monster walking mid-stride with its tail raised, longer lizard body covered in long cactus spines, a round spiny false head bump growing on the back of its neck, two bigger horns above its eyes, cactus green body with sand-colored spines, cream belly, four short sturdy legs, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round ball body, sitting, flowers, frill, scarecrow, red, purple, pink, blue, standing upright, arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
 ```
 
-**Stadio 3** (il fiore è bianco e giallo pallido come quello del saguaro: niente rosa, che è della Corruzione)
+**Stadio 3, prima prova (superata il 2026-12-28)** (il fiore è bianco e giallo pallido come quello del saguaro: niente rosa, che è della Corruzione)
 
 ```text
 thorny devil nature monster in a defensive pose with its real head tucked down low between its front legs and one big round eye peeking out, a large spiny false head on the back of its neck with a big white and pale yellow cactus flower blooming on top of it, wide low body covered in long needle-like cactus spines, cactus green body with sand-colored spines, cream belly, four sturdy legs on the ground, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, head held high, frill, scarecrow, face on the flower, red, purple, pink, blue, standing upright, arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
 ```
 
 **Cosa guardare:** stadio 2 più lungo, a metà passo, con la gobba spinosa sulla nuca che sembra una seconda testa; stadio 3 con la testa vera giù fra le zampe e il fiore grande in cima alla finta testa, niente faccia sul fiore. Se viene simile allo stadio 1, `--sw 25`.
+
+### Prima prova degli stadi 2 e 3 (Davide, 2026-12-28)
+
+"Nella seconda non si capisce che palla tiene dietro la testa; la terza, per quanto bella, non ha elementi di spicco rispetto alla 2." Analisi di Claude: a questa grandezza la finta testa è solo una gobba, niente la fa leggere come testa; e lo stadio 3 aveva lo stesso corpo lungo con la coda alzata dello stadio 2, cambiava solo il fiore.
+
+**Le scelte di Davide:** allo stadio 2 la gobba diventa un **bocciolo di cactus** chiuso e spinoso sulla nuca (l'idea della finta testa resta nella storia, non nel disegno); allo stadio 3 **la coda si raddrizza in una colonna di saguaro con due braccia**, e il bocciolo sulla nuca è sbocciato nel fiore (scelta di Claude sul posto del fiore: dove c'era il bocciolo, perché si veda che è lui; si può spostare in cima alla colonna). Il saguaro ha pieghe verticali come una fisarmonica che si allargano quando si riempie d'acqua ([National Park Service](https://www.nps.gov/sagu/learn/nature/saguaro.htm)): la colonna ha le pieghe.
+
+| | Stadio 1 (scelto) | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Cosa c'è di nuovo** | — | **Bocciolo** di cactus sulla nuca | **Coda a colonna di saguaro** con due braccia; il bocciolo è sbocciato |
+| **Posa** | Basso e tondo | A metà passo, coda arricciata | Corpo basso, colonna dritta dietro |
+| **Da nero** | Una palla spinosa | Una lucertola col bocciolo | Un corpo basso con un saguaro alto dietro |
+
+Nei `--no` non c'è più `arms` (il saguaro ha le braccia): ci sono `human arms, hands`.
+
+**Stadio 2, seconda prova**
+
+```text
+thorny devil nature monster walking mid-stride with its long tail curled up, a closed spiny green cactus flower bud growing on the back of its neck, longer lizard body covered in long cactus spines, two bigger horns above its eyes, cactus green body with sand-colored spines, cream belly, four short sturdy legs, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round ball body, open flower, petals, second head, frill, scarecrow, red, purple, pink, blue, standing upright, human arms, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Stadio 3, seconda prova**
+
+```text
+thorny devil nature monster whose tail rises straight up into a tall ribbed saguaro cactus column with two upturned cactus arms, a big white and pale yellow cactus flower blooming open on the back of its neck, low wide lizard body covered in long needle-like cactus spines, cactus green body with sand-colored spines, cream belly, four sturdy legs on the ground, big round eyes, low body with a tall cactus column behind, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, curled tail, scarecrow, face on the cactus, human arms, hands, red, purple, pink, blue, standing upright, fine details, soft shading, painterly, thin outline --sref [LINK_DIAVOLO_1]
+```
+
+**Cosa guardare:** il bocciolo si legge come bocciolo (chiuso, a punta, spinoso), non come palla; allo stadio 3 la colonna dritta con le braccia è la cosa che si vede per prima, e da nero lo stadio 3 non somiglia allo stadio 2.
 
 ---
 

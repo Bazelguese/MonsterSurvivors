@@ -6022,3 +6022,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Passaggio di consegne del sesto giro in `docs/PASSAGGIO_SESTO_GIRO.md` (stato delle linee 37-44, metodo, regole dei prompt, importazione), chiesto da Davide per continuare in un'altra chat.
 - PR 183 unita (linee 37-39). Linea 40 (Natura): Davide vuole "qualcosa ispirato a un cactus" e sceglie il diavolo spinoso, verde cactus e sabbia, Attorno; stadio 2 la finta testa, stadio 3 il fiore che ne sboccia. Scheda e prompt dello stadio 1 in `docs/LINEE_EVOLUTIVE.md`.
 - Diavolo spinoso: stadio 1 scelto e importato (`art/sprites/diavolo_1.png`); prompt degli stadi 2 (finta testa) e 3 (fiore, testa vera nascosta) nella scheda.
+- Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
