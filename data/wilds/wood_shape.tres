@@ -1,0 +1,212 @@
+[gd_resource type="Resource" script_class="MapShape" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/map_shape.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/map_obstacle.gd" id="2"]
+[ext_resource type="Texture2D" path="res://art/wilds/height.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/wilds/eye_floor.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/wilds/wood_walk.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/wilds/wood_routes.png" id="6"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2")
+kind = 2
+points = PackedVector2Array(-182.36, -288, -180, -288.81, -174, -288.81, -163.64, -284, -160, -280.36, -158.22, -274, -154, -269, -150.36, -266, -145.62, -264, -136, -257.78, -132, -257, -122, -257.19, -118, -259.15, -112.36, -264, -110, -264.6, -107.64, -264, -103.15, -260, -101.78, -258, -101.4, -256, -102.81, -250, -103.19, -242, -104.81, -236, -104.81, -228, -102.85, -224, -97.78, -218, -96.14, -208, -94, -205.86, -88, -204.22, -86, -202.79, -81.94, -198, -75, -192, -72, -188.36, -70, -183.62, -63.78, -174, -63.19, -170, -63.78, -168, -66.22, -164, -67, -158, -66.22, -154, -62, -148.36, -61.19, -146, -61, -128, -60.22, -124, -57, -120, -52, -115.59, -48, -113.62, -39.64, -112, -37.21, -110, -35.78, -108, -35.19, -106, -34.81, -98, -33.4, -92, -33.78, -90, -36.22, -86, -37.78, -78, -43.21, -70, -46, -67.78, -48, -67.19, -64, -66.81, -72, -64.22, -82, -55.15, -88.94, -50, -92.22, -46, -93, -42, -92.81, -32, -92, -29.64, -87.78, -24, -87.19, -22, -87, -16, -87.78, -12, -92.22, -6, -96.38, 4, -97.78, 10, -102, 15.64, -102.81, 18, -102.81, 22, -101, 30, -100.81, 40, -99.19, 46, -99.19, 48, -99.78, 50, -104, 55.64, -104.81, 58, -105, 90, -104.38, 94, -101.62, 100, -100.81, 108, -100, 110.36, -96, 114.85, -85.44, 122, -81.78, 126, -79.19, 142, -79.78, 144, -82, 146.79, -84, 148.22, -86, 148.6, -92, 147.19, -102, 146.81, -108, 145.19, -114, 145.19, -116, 145.86, -118, 147.8, -119, 152, -118.14, 156, -116, 158.33, -108, 161.78, -104, 164.22, -96, 165.19, -92, 166.57, -87.21, 170, -83.36, 176, -74, 179.62, -69.44, 182, -61.15, 190, -53.59, 200, -43.62, 218, -42.81, 226, -41.4, 232, -41.78, 234, -43, 236, -50.22, 246, -51, 250, -49.62, 256, -49.78, 260, -52, 262.79, -54, 264.22, -56, 264.81, -64, 265.38, -66, 266.75, -66.62, 268, -67.19, 274, -68.81, 280, -69.62, 286, -72.38, 292, -73.78, 298, -76, 300.79, -82, 305.15, -86, 308.85, -88, 310.22, -92, 311, -96, 310.22, -100, 307.78, -102, 307.19, -108, 307, -112, 307.78, -116, 310.22, -124, 313.59, -128, 317, -134.41, 324, -136.81, 330, -137, 336, -134.22, 350, -126, 361.69, -124, 362.68, -118, 363.19, -116, 363.78, -114, 365.21, -111.78, 368, -111.4, 370, -111.78, 372, -116.22, 378, -118.81, 388, -119.19, 396, -119.78, 398, -122, 400.79, -124, 402.22, -130, 403.78, -138, 408.38, -142, 409, -152, 409.19, -158, 410.6, -160, 410.38, -166, 407.62, -172, 406.22, -176, 403.78, -180, 403, -184, 403.78, -190, 408.22, -194, 408.38, -202, 404.41, -208, 399.15, -214.36, 396, -220, 391.59, -234, 385.62, -240, 384.22, -246, 379.15, -250, 377.19, -260, 377.19, -262, 377.62, -272, 382.38, -276, 382.81, -280, 380.85, -286, 375.59, -292, 373.19, -348, 373, -352, 372.22, -354.79, 370, -356.22, 368, -357.62, 360, -359.78, 352, -370, 337.44, -378, 327.21, -380, 325.59, -388, 321.62, -398, 319.19, -408, 318.81, -418, 316.22, -420, 314.79, -422, 312.36, -422.81, 310, -422.81, 308, -422.22, 306, -420, 303.21, -418, 301.59, -414, 299.62, -408, 298.62, -406, 297.25, -405, 294, -406, 289.8, -408, 287.86, -410, 287.19, -420, 287, -424, 287.62, -430.36, 290, -432.79, 292, -434.22, 294, -435, 298, -434.22, 302, -429.78, 308, -429.62, 312, -430.57, 314, -432, 316.56, -435.44, 320, -450, 328.38, -460, 329.19, -466, 330.81, -474, 331.62, -480, 333.62, -490, 338.38, -494, 338.81, -496, 338.22, -501.64, 334, -504, 333.19, -528, 332.81, -530, 332.22, -532, 330.79, -534.22, 328, -534.38, 324, -533, 318, -533, 308, -531.19, 300, -531.19, 294, -531.62, 292, -535.59, 284, -540, 277.44, -546.22, 270, -547, 266, -546.81, 260, -545.19, 254, -545, 242, -543.19, 234, -542.81, 226, -542.22, 224, -540, 221.21, -530, 215.78, -522, 212.41, -515, 206, -511.59, 202, -509.62, 198, -507.19, 188, -507.19, 176, -507.78, 174, -510.22, 170, -512, 163.64, -519.21, 154, -522, 151.78, -526, 151, -538, 151, -542, 151.78, -546, 154.22, -548, 154.6, -550, 154.22, -561.64, 144, -564, 143.19, -572, 142.22, -578, 137.59, -584.56, 134, -588, 130.94, -590.22, 128, -590.81, 126, -590.22, 122, -585.15, 116, -583.19, 112, -583.19, 88, -585.15, 84, -591.06, 78, -594, 75.78, -598.36, 74, -600.79, 72, -602.22, 70, -602.6, 68, -602.22, 66, -599.78, 62, -596.41, 54, -587.59, 44, -581.78, 34, -581.19, 32, -581, -12, -578.22, -26, -576, -28.94, -572.36, -32, -566, -34.38, -562, -34.81, -560, -34.22, -557.21, -32, -555.78, -30, -555.19, -28, -554.81, -12, -551.19, -4, -551, 8, -550.22, 12, -548, 14.94, -544.56, 18, -528, 29, -526, 30.22, -522, 31, -516, 31, -512, 30.38, -507.44, 28, -502, 22.56, -499.62, 18, -498.22, 12, -495, 6, -490.38, -10, -488.41, -14, -483.78, -20, -478, -34.36, -474.36, -38, -468, -41.15, -460, -48.85, -454, -53.15, -449.15, -58, -447.19, -62, -447, -82, -447.62, -86, -449.78, -92, -456, -99.64, -456.6, -102, -456.22, -104, -453.78, -108, -453.19, -110, -453, -122, -453.62, -126, -456.81, -134, -457.62, -144, -459.59, -148, -464, -153.94, -468, -157.21, -470.22, -160, -471.78, -170, -480.22, -180, -480.81, -182, -480.22, -186, -476.94, -190, -474, -192.22, -470, -193, -456, -193.19, -446, -195.62, -442, -197.59, -435.59, -202, -433.86, -204, -430.38, -214, -426.41, -222, -417.15, -232, -415.78, -234, -414, -240.36, -410.94, -244, -408.36, -246, -404, -247, -390, -247.19, -382, -250.81, -378, -250.22, -376, -248.79, -373.78, -246, -373.19, -242, -374, -239.64, -378.22, -234, -379, -230, -378.81, -214, -377.19, -208, -376.81, -202, -376, -199.64, -370, -193, -366, -189.78, -364, -189.19, -356, -189, -352, -188.22, -346, -183.15, -342, -181.19, -330, -181.19, -328, -181.78, -325.06, -184, -322, -187.64, -321.19, -190, -321, -212, -322.81, -220, -323, -226, -322.22, -230, -320.79, -232, -318.36, -234, -314, -235.78, -308, -240.22, -306, -240.81, -298, -241.19, -288, -243.78, -282, -248.85, -278, -250.81, -260, -251.19, -250, -253.78, -243.15, -260, -241.78, -262, -240.22, -268, -238.79, -270, -236, -272.22, -234, -272.6, -232, -272.22, -226.36, -268, -224, -267.19, -210, -267, -206, -267.78, -198, -274.85, -192, -279.15)
+radius = 0.6
+closed = true
+stops_shots = true
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-220.0, 60.0)
+radius = 18.0
+stops_shots = true
+
+[sub_resource type="Resource" id="o2"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-506.0, 296.0)
+radius = 6.11
+stops_shots = true
+
+[sub_resource type="Resource" id="o3"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-502.5, 292.5)
+radius = 2.86
+stops_shots = true
+
+[sub_resource type="Resource" id="o4"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-509.5, 299.5)
+radius = 2.86
+stops_shots = true
+
+[sub_resource type="Resource" id="o5"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-501.0, 295.5)
+radius = 1.94
+stops_shots = true
+
+[sub_resource type="Resource" id="o6"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-507.5, 301.0)
+radius = 1.9
+stops_shots = true
+
+[sub_resource type="Resource" id="o7"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-511.0, 297.5)
+radius = 1.87
+stops_shots = true
+
+[sub_resource type="Resource" id="o8"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-504.5, 291.0)
+radius = 1.87
+stops_shots = true
+
+[sub_resource type="Resource" id="o9"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-501.5, 298.0)
+radius = 1.86
+stops_shots = true
+
+[sub_resource type="Resource" id="o10"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-505.5, 301.0)
+radius = 1.59
+stops_shots = true
+
+[sub_resource type="Resource" id="o11"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-511.0, 296.0)
+radius = 1.58
+stops_shots = true
+
+[sub_resource type="Resource" id="o12"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-506.0, 291.0)
+radius = 1.58
+stops_shots = true
+
+[sub_resource type="Resource" id="o13"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-504.0, 300.5)
+radius = 1.53
+stops_shots = true
+
+[sub_resource type="Resource" id="o14"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-502.5, 299.5)
+radius = 1.48
+stops_shots = true
+
+[sub_resource type="Resource" id="o15"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-508.0, 291.5)
+radius = 1.4
+stops_shots = true
+
+[sub_resource type="Resource" id="o16"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-510.5, 294.0)
+radius = 1.34
+stops_shots = true
+
+[sub_resource type="Resource" id="o17"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-500.5, 294.0)
+radius = 1.31
+stops_shots = true
+
+[sub_resource type="Resource" id="o18"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-509.5, 292.5)
+radius = 1.19
+stops_shots = true
+
+[sub_resource type="Resource" id="o19"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-511.5, 294.5)
+radius = 0.8
+stops_shots = true
+
+[sub_resource type="Resource" id="o20"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-503.0, 290.0)
+radius = 0.8
+stops_shots = true
+
+[sub_resource type="Resource" id="o21"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-512.0, 299.0)
+radius = 0.8
+stops_shots = true
+
+[sub_resource type="Resource" id="o22"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-509.0, 302.0)
+radius = 0.8
+stops_shots = true
+
+[sub_resource type="Resource" id="o23"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-500.0, 293.0)
+radius = 0.72
+stops_shots = true
+
+[sub_resource type="Resource" id="o24"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-500.0, 297.0)
+radius = 0.69
+stops_shots = true
+
+[sub_resource type="Resource" id="o25"]
+script = ExtResource("2")
+kind = 0
+points = PackedVector2Array(-501.0, 299.5)
+radius = 0.61
+stops_shots = true
+
+[resource]
+script = ExtResource("1")
+rect = Rect2(-1320, -1060, 2640, 2060)
+cell = 2.0
+field = Rect2(-602.6, -288.81, 569.2, 699.41)
+start = Vector2(-400, -112)
+height_image = ExtResource("3")
+height_min = -140.000000
+height_max = 165.020841
+roof_image = ExtResource("3")
+roof_min = -140.000000
+roof_max = 165.020841
+eye_floor_image = ExtResource("4")
+eye_floor_min = -85.000000
+eye_floor_max = 165.020841
+walk_image = ExtResource("5")
+route_image = ExtResource("6")
+route_side = 1.0
+obstacles = Array[ExtResource("2")]([SubResource("o0"), SubResource("o1"), SubResource("o2"), SubResource("o3"), SubResource("o4"), SubResource("o5"), SubResource("o6"), SubResource("o7"), SubResource("o8"), SubResource("o9"), SubResource("o10"), SubResource("o11"), SubResource("o12"), SubResource("o13"), SubResource("o14"), SubResource("o15"), SubResource("o16"), SubResource("o17"), SubResource("o18"), SubResource("o19"), SubResource("o20"), SubResource("o21"), SubResource("o22"), SubResource("o23"), SubResource("o24"), SubResource("o25")])
+rock_room = 0.4

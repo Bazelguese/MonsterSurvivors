@@ -146,9 +146,8 @@ extends Resource
 @export var thread_half: float = 0.023
 @export var thread_lift: float = 0.045
 @export var thread_seconds: float = 0.55
-## La strada: quanto pesa camminare nell'erba invece che su un sentiero, quanta strada in più vale passare
-## in mezzo a una roccaforte nemica, ogni quante unità la si cerca di nuovo.
-@export var off_road: float = 1.5
+## La strada: quanta strada in più vale passare in mezzo a una roccaforte nemica, ogni quante unità la si cerca
+## di nuovo. Quanto pesa lasciare i sentieri lo dice il libro di ogni terra (ZonesMapBookData.off_road).
 @export var enemy_toll: float = 90.0
 @export var route_step: float = 3.0
 ## In partita: arrivati a tanto il segno sparisce, quanto può spostarsi una banda fra un avviso e l'altro.
