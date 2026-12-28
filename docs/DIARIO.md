@@ -6636,3 +6636,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Limite che si sa: girando la telecamera contro il fianco ripido del varco, per un attimo si vede solo terra (meno dell'1% del viaggio nella prova).
 - Costo misurato qui, senza scheda grafica: come la brughiera ferma alla scelta della squadra, senza orda. Gli fps veri li dice solo il PC di Davide.
 - Prove passate: la nuova (`test_wilds`), titolo, partenze e ritorni, shader. Aperto: il suo giudizio e gli fps; poi si decide T2.
+
+## 2026-12-28 — Terra intatta: il progetto di una notte nel Bosco
+
+- Giudizio di Davide su T1: "è da definire meglio ma sembra veramente bello, dici che ci sta? nel senso, col tipo di gioco?". Parere di Claude: sì, se il mondo regge l'orda, cosa mai provata. Lui: "Sì, prepara la notte".
+- Bozza col motore (`docs/bozze/ambienti/notte.jpg`): i nemici di notte si leggono bene, ma dall'alto le chiome li coprono. Progetto in `docs/superpowers/specs/2026-12-28-notte-nel-bosco-design.md`: la partita da 10 minuti dentro il Bosco, coi tronchi che fermano tutti e le chiome che si aprono.
+- Nel gioco non è cambiato niente. Aperto: il suo sì al progetto; gli fps di T1 sul suo PC; cosa intende con "da definire meglio".
