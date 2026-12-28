@@ -6304,3 +6304,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Peso: 31 MB in più nel progetto. La luce del cortile è compressa, i disegni no, per tenere i quadretti netti.
 - Verificato: 29 controlli coi tasti veri (si arriva a piedi a ogni bottega e attorno alla vasca, non si attraversa niente, la telecamera non finisce dentro ai muri), partenza e ritorni 26, prima schermata 85, shader 5. Guardate le foto di ogni posto.
 - Aperto: gli fps sul PC di Davide (F1 li mostra), soprattutto dentro, dove l'acqua ridisegna tutto una seconda volta. Le scale non si salgono.
+
+## 2026-12-28 — Dieci ambienti: idee e prime bozze
+
+- Chiesto da Davide: dopo l'hub, gli ambienti, "partiamo da idee, bozze e poi valutiamo".
+- Fatte dieci bozze nel motore del gioco, fuori dal gioco (`docs/bozze/ambienti/`): lago, foresta, vulcano, altopiano, cratere, neve, palude, costa, campo di grano, grotta. In ognuna c'è una cosa fuori posto e un'idea di regola.
+- Aperto: quali gli piacciono. Poi una bozza più curata di quelle scelte, e solo dopo un progetto da approvare.
