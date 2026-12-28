@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BardSignData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/bard/sign_neutral.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art/bard/sign_neutral.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+title = "Neutra"
+model = ExtResource("2")
+cloth = ExtResource("3")
+light = PackedColorArray(0.0902, 0.07451, 0.05882, 1, 0.3569, 0.3137, 0.2667, 1, 0.6627, 0.6157, 0.5333, 1, 0.8784, 0.8471, 0.7686, 1, 1, 0.9882, 0.9412, 1)
+flow_speed = 0.35
+flow_waves = 2.0
+growth = Vector3(0.62, 0.8, 1)

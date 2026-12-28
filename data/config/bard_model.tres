@@ -6,12 +6,11 @@
 [resource]
 script = ExtResource("1")
 light = ExtResource("2")
-flow_speed = 0.55
-flow_waves = 3.0
 flow_strength = 0.18
 breath = 0.06
 breath_seconds = 2.6
 rim = 0.12
+fray_from = 0.4
 full_glow = 0.05
 rider_size = 1.0
 rider_sinks = 0.02

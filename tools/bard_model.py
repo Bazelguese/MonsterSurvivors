@@ -2,10 +2,11 @@
 
   python3 tools/bard_model.py                        scrive art/bard/ e data/bard/ (poi va importato)
   python3 tools/bard_model.py --check                solo i controlli
-  python3 tools/bard_model.py --preview <cartella>   foto veloci, senza Godot (--only=fire,water)
+  python3 tools/bard_model.py --preview <cartella>   foto veloci, senza Godot (--only=neutral,fire)
 
-Il corpo e gli otto segni sono modelli separati con le stesse ossa. Il corpo sta in bard_body.py, i segni in
-bard_signs.py, le pose in bard_moves.py. Se un controllo non passa non scrive niente.
+Il corpo di ferro è uno solo; i segni, uno per elemento più il neutro, sono modelli separati con le stesse ossa.
+Il corpo sta in bard_body.py, i segni in bard_signs.py, le pose in bard_moves.py. Se un controllo non passa non
+scrive niente.
 """
 import colorsys
 import io
@@ -19,7 +20,7 @@ from PIL import Image
 import bard_body as bb
 import bard_moves
 import bard_signs as bs
-from model_core import Texels, snapshot, write_glb
+from model_core import Texels, noise, snapshot, write_glb
 from tamer_wardrobe import HOME, GLB_IMPORT, PNG_IMPORT, write, write_new
 
 ART, DATA = "art/bard", "data/bard"
@@ -32,15 +33,15 @@ SIGN = """[gd_resource type="Resource" script_class="BardSignData" format=3]
 [ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://%(stem)s.glb" id="2"]
 [ext_resource type="Texture2D" path="res://%(stem)s.png" id="3"]
-
+%(ext)s
 [resource]
 script = ExtResource("1")
-line = &"%(line)s"
 title = "%(title)s"
-model = ExtResource("2")
+%(element)smodel = ExtResource("2")
 cloth = ExtResource("3")
 light = PackedColorArray(%(light)s)
-eyes = %(eyes)s
+flow_speed = %(speed)s
+flow_waves = %(waves)s
 growth = Vector3(%(growth)s)
 """
 
@@ -58,17 +59,25 @@ def bake(m, painters):
         t = dict(p=tx.p[rows, cols], n=tx.n[rows, cols], u=tx.u[rows, cols], v=tx.v[rows, cols], ao=tx.ao[rows, cols], rows=rows, cols=cols, w=part["w"], h=part["h"], name=part["name"])
         out = painters[part["paint"]](t)
         img[rows, cols, :3] = out
-        if part["paint"] in bs.LIGHTS:
-            img[rows, cols, 3] = bb.GLOW
-        elif part["paint"] in ("helm", "mask", "stripe"):
+        if part["paint"] in bs.LIGHTS | bs.VEILS:
+            img[rows, cols, 3] = bb.VEIL if part["paint"] in bs.VEILS else bb.GLOW
+        if part["paint"] in ("iron", "helm", "stone"):
+            on, x = bb.cracks_of(t)
+            img[rows[on], cols[on]] = np.stack([x[on] * 255, noise(t["p"][on] * 3, 52) * 255, np.full(on.sum(), 128.), np.full(on.sum(), bb.GLOW)], 1)
+        if part["paint"] == "blade":
+            on = bs.blade_edge(t)
+            img[rows[on], cols[on]] = np.stack([(.62 + .3 * t["v"][on]) * 255, t["v"][on] * 255, np.full(on.sum(), 128.), np.full(on.sum(), bb.GLOW)], 1)
+        if part["paint"] == "helm":
+            on = bb.slits_of(t)
+            img[rows[on], cols[on]] = (215, 128, 128, bb.GLOW)
             on = bb.eyes_of(t)
             img[rows[on], cols[on]] = (255, 128, 128, bb.EYES)
     return np.clip(np.round(img), 0, 255).astype(np.uint8)
 
 
-def make_sign(name):
-    m = bs.build(name)
-    return m, bake(m, bs.painters(name))
+def make(which):
+    m = bb.build() if which == "body" else bs.build(which)
+    return m, bake(m, bb.PAINTERS if which == "body" else bs.painters(which))
 
 
 def lit(image, scale):
@@ -109,15 +118,12 @@ def main():
     args = {a.split("=")[0]: a.split("=")[-1] for a in sys.argv[1:]}
     preview = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
     only = args["--only"].split(",") if "--only" in args else list(bs.SIGNS)
-    body = bb.build()
-    body_image = bake(body, bb.PAINTERS)
-    print("corpo: %d triangoli, tessuto usato fino a %d su %d" % (len(body.tris), body.used, body.atlas))
-    signs = {}
-    # Quattro alla volta: ogni segno fa i suoi conti da solo.
+    # Quattro alla volta: ognuno fa i suoi conti da solo.
     with Pool(4) as pool:
-        done = pool.map(make_sign, only)
-    for name, (m, image) in zip(only, done):
-        signs[name] = (m, image)
+        (body, body_image), *done = pool.map(make, ["body"] + only, 1)
+    print("corpo: %d triangoli, tessuto usato fino a %d su %d" % (len(body.tris), body.used, body.atlas))
+    signs = dict(zip(only, done))
+    for name, (m, _image) in signs.items():
         print("%s: %d triangoli (in tutto %d), tessuto %d su %d" % (name, len(m.tris), len(m.tris) + len(body.tris), m.used, m.atlas))
     if preview:
         os.makedirs(preview, exist_ok=True)
@@ -136,9 +142,10 @@ def main():
     for name, (m, image) in signs.items():
         stem = "%s/sign_%s" % (ART, name)
         save(stem, m, image, {})
-        line, title, _scale, eyes = bs.SIGNS[name]
+        title, element, _scale, speed, waves = bs.SIGNS[name]
         light = ", ".join("%.4g, %.4g, %.4g, 1" % tuple(c / 255) for c in bs.scale(name))
-        write("%s/%s.tres" % (DATA, name), (SIGN % dict(stem=stem, line=line, title=title, light=light, eyes=eyes, growth="%g, %g, %g" % bs.GROWTH)).encode())
+        ext = '[ext_resource type="Resource" path="res://data/types/%s.tres" id="4"]\n' % element if element else ""
+        write("%s/%s.tres" % (DATA, name), (SIGN % dict(stem=stem, ext=ext, title=title, element='element = ExtResource("4")\n' if element else "", light=light, speed=speed, waves=waves, growth="%g, %g, %g" % bs.GROWTH)).encode())
     print("Scritto in %s/ e %s/. Ora va importato." % (ART, DATA))
 
 
@@ -189,16 +196,17 @@ def check_sign(name, m, body):
     say = lambda good, text: None if good else wrong.append("%s: %s" % (name, text))
     say(len(m.tris) + body <= MOST, "%d triangoli in tutto (al massimo %d)" % (len(m.tris) + body, MOST))
     used = {m.names[j] for j in np.unique(m.joints[m.amounts > 1e-6])}
-    fixed = {"head", "FLa", "FRa", "BLa", "BRa"}
+    fixed = {leg + side + k for leg, side, k in (("F", "L", "b"), ("F", "R", "b"), ("F", "L", "c"), ("F", "R", "c"), ("B", "L", "c"), ("B", "R", "c"))}
     say(used <= set(bb.SIGN_BONES) | fixed, "usa ossa non sue: %s" % sorted(used - set(bb.SIGN_BONES) - fixed))
-    say(any(b.startswith("tail") for b in used) and any(b.startswith("mane") for b in used), "manca la coda o la criniera")
     x, y, z = bb.SEAT
     room = (np.abs(m.pos[:, 0]) < .34) & (m.pos[:, 1] > y + .30) & (m.pos[:, 2] > z - .35) & (m.pos[:, 2] < z + .35)
     say(not room.any(), "%d punti dove sta il domatore" % room.sum())
     say(m.pos[:, 1].min() > .25, "tocca terra")
+    # Niente corna: sopra la testiera, davanti, non sporge niente.
+    top = bb.H(0, 2.19, 1.08)
+    say(not ((m.pos[:, 2] > top[2]) & (m.pos[:, 1] > top[1] + .06)).any(), "qualcosa sulla fronte sembra un corno")
     for c in bs.scale(name)[1:]:
-        r, g, b = c / 255
-        hue = colorsys.rgb_to_hsv(r, g, b)
+        hue = colorsys.rgb_to_hsv(*(c / 255))
         say(not (hue[1] > .25 and .70 < hue[0] < .88), "un viola nella luce")
     r, g, b = bs.scale(name)[-1] / 255
     say(min(g, b) > .55, "gli occhi sembrano rossi")

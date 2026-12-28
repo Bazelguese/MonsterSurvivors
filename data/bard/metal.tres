@@ -3,13 +3,15 @@
 [ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://art/bard/sign_metal.glb" id="2"]
 [ext_resource type="Texture2D" path="res://art/bard/sign_metal.png" id="3"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
-line = &"tartaruga_cyborg"
-title = "Guscio e punte"
+title = "Metallo"
+element = ExtResource("4")
 model = ExtResource("2")
 cloth = ExtResource("3")
-light = PackedColorArray(0.07059, 0.08627, 0.102, 1, 0.2392, 0.2745, 0.3059, 1, 0.498, 0.5529, 0.5961, 1, 0.7765, 0.8314, 0.8706, 1, 1, 1, 1, 1)
-eyes = 1.0
+light = PackedColorArray(0.04706, 0.06275, 0.08627, 1, 0.1725, 0.2118, 0.2588, 1, 0.3922, 0.4471, 0.5098, 1, 0.6431, 0.7059, 0.7765, 1, 0.9333, 0.9647, 1, 1)
+flow_speed = 0.22
+flow_waves = 1.5
 growth = Vector3(0.62, 0.8, 1)

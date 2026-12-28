@@ -6615,3 +6615,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Si guarda** in `scenes/tests/test_bard_model.tscn` (nella brughiera). Tavola e video in `docs/bozze/bardatura/`. Nella partita non c'è niente.
 - **Prova**: 37 controlli con lo schermo, 28 senza, tutti giusti; `test_shader_warmup` 6 su 6.
 - **Aperto**: il giudizio di Davide. Le pose sono tre, ferme: i movimenti sono il passo BD2.
+
+## 2026-12-28 — La Bardatura spiritata: un segno per tipo, e la neutra
+
+- **Chiesto da Davide**, a cui il corpo piace molto: "qualcosa per colore, non per mostro", una versione neutra "come una bardatura spiritata", e dettagli diversi per tipo, "tutti simili ma diversi e peculiari".
+- **Fatto**: crepe accese nel ferro, scie dagli occhi, fessure sul muso, fiato che si sfalda in punta; otto segni nuovi fatti del loro elemento e quello neutro. Le forme dei singoli mostri (coda ad anelli, occhio della medusa, mascherina, guscio) non ci sono più. Fra 4122 e 4392 triangoli.
+- **Prova**: `test_bard_model` 50 con lo schermo, 40 senza, tutti giusti; `test_shader_warmup` 6 su 6.
+- **Aperto**: il giudizio di Davide, poi BD2 (i movimenti).

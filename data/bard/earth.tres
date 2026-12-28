@@ -3,13 +3,15 @@
 [ext_resource type="Script" path="res://scripts/resources/bard_sign_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://art/bard/sign_earth.glb" id="2"]
 [ext_resource type="Texture2D" path="res://art/bard/sign_earth.png" id="3"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
-line = &"talpa_geode"
-title = "Cristalli"
+title = "Terra"
+element = ExtResource("4")
 model = ExtResource("2")
 cloth = ExtResource("3")
-light = PackedColorArray(0.1725, 0.08627, 0.01961, 1, 0.4784, 0.2627, 0.04706, 1, 0.7882, 0.4784, 0.102, 1, 0.949, 0.7137, 0.2902, 1, 1, 0.9412, 0.7686, 1)
-eyes = 1.0
+light = PackedColorArray(0.1176, 0.06275, 0.02353, 1, 0.3451, 0.2039, 0.05882, 1, 0.6275, 0.4157, 0.1333, 1, 0.8392, 0.6431, 0.3216, 1, 1, 0.9294, 0.7686, 1)
+flow_speed = 0.18
+flow_waves = 1.5
 growth = Vector3(0.62, 0.8, 1)

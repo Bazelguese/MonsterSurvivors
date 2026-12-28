@@ -1,8 +1,8 @@
 class_name BardModel
 extends Node3D
-## La Bardatura, la bestia da sella (tools/bard_model.py la sforna in art/bard/): finimenti vuoti che un mostro
-## riempie con la sua luce. È un corpo solo; wear mette il segno del mostro (testa, criniera, dorso, coda) sullo
-## stesso scheletro, grande secondo lo stadio. Va col tempo del gioco (on_sim_speed_changed).
+## La Bardatura, la bestia da sella (tools/bard_model.py la sforna in art/bard/): finimenti vuoti e spiritati che un
+## mostro riempie con la sua luce. È un corpo solo; wear mette il segno del suo elemento (criniera, dorso, coda) sullo
+## stesso scheletro, grande secondo lo stadio. Il segno neutro è lei senza nessuno. Va col tempo del gioco (on_sim_speed_changed).
 ## Numeri: data/config/bard_model.tres. Per ora la usa solo la vetrina (passo BD1): ha tre pose ferme.
 
 @export var config: BardModelConfig
@@ -52,7 +52,7 @@ func _ready() -> void:
 	pose(STAND)
 
 
-## Il segno di questo mostro, allo stadio che ha (0-2). Cambiarlo non tocca posa, posto e corsa.
+## Il segno di questo elemento, allo stadio del mostro (0-2). Cambiarlo non tocca posa, posto e corsa.
 func wear(new_sign: BardSignData, new_stage: int) -> void:
 	stage = clampi(new_stage, 0, 2)
 	if new_sign != sign:
@@ -72,7 +72,8 @@ func wear(new_sign: BardSignData, new_stage: int) -> void:
 		_put_on(_sign_mesh, _mark)
 		for paint: ShaderMaterial in [_iron, _mark] as Array[ShaderMaterial]:
 			paint.set_shader_parameter(&"glow_scale", sign.light)
-			paint.set_shader_parameter(&"eyes", sign.eyes)
+			paint.set_shader_parameter(&"flow_speed", sign.flow_speed)
+			paint.set_shader_parameter(&"flow_waves", sign.flow_waves)
 	_grow()
 
 
@@ -152,8 +153,7 @@ func _painted(cloth: Texture2D) -> ShaderMaterial:
 	paint.set_shader_parameter(&"cloth", cloth)
 	paint.set_shader_parameter(&"told_cloth", cloth)
 	config.light.light_up(paint)
-	paint.set_shader_parameter(&"flow_speed", config.flow_speed)
-	paint.set_shader_parameter(&"flow_waves", config.flow_waves)
+	paint.set_shader_parameter(&"fray_from", config.fray_from)
 	paint.set_shader_parameter(&"flow_strength", config.flow_strength)
 	paint.set_shader_parameter(&"glow_rim", config.rim)
 	paint.next_pass = _shadow

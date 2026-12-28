@@ -1,15 +1,15 @@
 extends Node
 ## Vetrina della Bardatura, la bestia da sella (passo BD1, docs/superpowers/specs/2026-12-28-bardatura-design.md),
 ## nella brughiera vera, col domatore in groppa. Si guarda e basta: nella partita non c'è ancora.
-## 1-8 il mostro che la riempie; Tab lo stadio; P la posa; T il domatore sì o no; O l'ora del giorno;
+## 1-8 l'elemento che la riempie, 0 quella neutra; Tab lo stadio; P la posa; T il domatore sì o no; O l'ora del giorno;
 ## Q/E le si gira attorno; W/S più vicino o più lontano; Z/X più in alto o più in basso; H le scritte.
 ## Prove: -- --check --quit-at-end (con xvfb-run e --fixed-fps 60, per gli shader);
-## -- --shots=<cartella> (--only=giro,segni,stadi,gioco,ore); -- --tour=1 … 4 il giro automatico, da registrare con --write-movie.
+## -- --shots=<cartella> (--only=giro,stadi,gioco,ore, --signs=0,1); -- --tour=1 … 3 il giro automatico, da registrare con --write-movie.
 
 const BARD: PackedScene = preload("res://scenes/bard_model.tscn")
 const TAMER: PackedScene = preload("res://scenes/tamer_model.tscn")
 const SIGNS: Array[BardSignData] = [
-	preload("res://data/bard/fire.tres"), preload("res://data/bard/water.tres"), preload("res://data/bard/earth.tres"), preload("res://data/bard/nature.tres"),
+	preload("res://data/bard/neutral.tres"), preload("res://data/bard/fire.tres"), preload("res://data/bard/water.tres"), preload("res://data/bard/earth.tres"), preload("res://data/bard/nature.tres"),
 	preload("res://data/bard/air.tres"), preload("res://data/bard/lightning.tres"), preload("res://data/bard/metal.tres"), preload("res://data/bard/corruption.tres")]
 const POSES: Array[StringName] = [&"stand", &"stretched", &"gathered"]
 const MOST: int = 4500
@@ -139,8 +139,8 @@ func _show() -> void:
 	var ahead: Vector3 = _bard.global_basis.z.normalized()
 	_tamer.on_moved(Vector2(ahead.x, ahead.z) * (0.0 if _pose == 0 else 12.0))
 	_seat()
-	_help.text = "%s  (%d di 8)   stadio %d   posa: %s\n1-8 mostro   Tab stadio   P posa   T domatore   O ora   Q/E gira   W/S vicino   Z/X alto   H scritte" % [
-		SIGNS[_on].title, _on + 1, _stage + 1, ["ferma", "allungata", "raccolta"][_pose]]
+	_help.text = "%s   stadio %d   posa: %s\n1-8 elemento   0 neutra   Tab stadio   P posa   T domatore   O ora   Q/E gira   W/S vicino   Z/X alto   H scritte" % [
+		SIGNS[_on].title, _stage + 1, ["ferma", "allungata", "raccolta"][_pose]]
 
 
 func _seat() -> void:
@@ -171,8 +171,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _bard == null or _automatic or key == null or not key.pressed or key.echo:
 		return
 	var code: Key = key.physical_keycode
-	if code >= KEY_1 and code <= KEY_8:
-		_on = code - KEY_1
+	if code >= KEY_0 and code <= KEY_8:
+		_on = code - KEY_0
 	elif code == KEY_TAB:
 		_stage = (_stage + 1) % 3
 	elif code == KEY_P:
@@ -211,7 +211,7 @@ func _check_all() -> void:
 		var title: String = SIGNS[k].title
 		_check("%s: un segno solo addosso, e il conto dei triangoli" % title, _bard.signs_worn() == 1 and _bard.triangles() <= MOST, "%d" % _bard.triangles())
 		_check("%s: cresce con lo stadio" % title, tails[0] < tails[1] - 0.05 and tails[1] < tails[2] - 0.05, "%.2f %.2f %.2f" % [tails[0], tails[1], tails[2]])
-		_check("%s: è il mostro giusto" % title, ResourceLoader.exists("res://data/monsters/%s.tres" % SIGNS[k].line) and SIGNS[k].light.size() == 5)
+		_check("%s: è l'elemento giusto" % title, SIGNS[k].light.size() == 5 and (SIGNS[k].element == null if k == 0 else SIGNS[k].element != null and SIGNS[k].element.display_name == title))
 	# Il domatore sta sulla sella e guarda dove guarda lei, da ogni parte e in ogni posa.
 	var off: float = 0.0
 	var turned: float = 0.0
@@ -225,6 +225,14 @@ func _check_all() -> void:
 			var bottom: Vector3 = _tamer.position + _tamer._model.global_basis.y.normalized() * _tamer.config.seated_hips * _tamer.config.seated_size
 			off = maxf(off, bottom.distance_to(seat.origin))
 			turned = maxf(turned, absf(rad_to_deg(angle_difference(_tamer.rotation.y, _bard.rotation.y))))
+	# Ogni elemento del gioco ha il suo segno, e uno solo.
+	var elements: int = 0
+	for file: String in DirAccess.get_files_at("res://data/types"):
+		var kind: TypeData = load("res://data/types/" + file.trim_suffix(".remap")) as TypeData
+		if kind != null:
+			elements += 1
+			_check("un segno solo per %s" % kind.display_name, SIGNS.filter(func(one: BardSignData) -> bool: return one.element == kind).size() == 1)
+	_check("e non ce n'è di troppo", elements == SIGNS.size() - 1, "%d elementi" % elements)
 	_check("il domatore sta sulla sella", off < 0.08, "al più a %.3f" % off)
 	_check("e guarda dove guarda lei", turned < 1.0, "%.1f gradi" % turned)
 	_bard.rotation.y = PI
@@ -244,7 +252,7 @@ func _check_all() -> void:
 		get_tree().quit(1 if _wrong > 0 else 0)
 
 
-# Con lo schermo: ogni mostro ha davvero il suo colore, visto da dietro e dall'alto come giocando.
+# Con lo schermo: ogni elemento ha davvero il suo colore, visto da dietro e dall'alto come giocando.
 func _check_light() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -279,7 +287,7 @@ func _check_light() -> void:
 			if gap < closest:
 				closest = gap
 				pair = "%s e %s" % [SIGNS[a].title, SIGNS[b].title]
-	_check("nessuna coppia ha lo stesso colore", closest > 0.10, "%.2f fra %s" % [closest, pair])
+	_check("nessuna coppia ha lo stesso colore", closest > 0.12, "%.2f fra %s" % [closest, pair])
 
 
 func _check(what: String, good: bool, detail: String = "") -> void:
@@ -343,12 +351,12 @@ func _photo(path: String, view: Vector4) -> void:
 	get_viewport().get_texture().get_image().save_png(path)
 
 
-# Due mostri per pezzo: per ognuno un giro intero, crescendo.
+# Tre per pezzo: per ognuno un giro intero, crescendo.
 func _tour(part: int) -> void:
 	_automatic = true
 	_help.position = Vector2(60.0, 50.0)
 	_help.add_theme_font_size_override(&"font_size", 46)
-	for k: int in range((part - 1) * 2, part * 2):
+	for k: int in range((part - 1) * 3, part * 3):
 		_on = k
 		for f: int in 180:
 			var s: float = f / 180.0

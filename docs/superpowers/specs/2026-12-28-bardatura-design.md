@@ -1,11 +1,11 @@
 # La Bardatura: progetto
 
-**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28 e aspetta il suo giudizio** (`docs/bozze/bardatura/`). Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, fai BD1").** **BD1, il corpo, è fatto il 2026-12-28; visto ("mi piace molto"), Davide ha chiesto un segno per tipo e non per mostro, e la versione neutra: rifatto lo stesso giorno, aspetta il suo giudizio** (`docs/bozze/bardatura/tavola.jpg`). Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
 
 ## Perché
 - **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
 - **La sua idea:** una bestia apposta, "tipo Elden Ring", e "un mostro ti dà il suo potere e si trasforma nella bestia cavalcabile".
-- **Riuscito se:** da qualunque parte si guardi la bestia va dove vai tu, si riconosce subito quale mostro è, e viene voglia di risalirci.
+- **Riuscito se:** da qualunque parte si guardi la bestia va dove vai tu, si riconosce subito di che tipo è, e viene voglia di risalirci.
 - **Fallito se:** sembra un cavallo qualunque ricolorato, se salire fa aspettare, o se copre quello che hai davanti.
 
 ## Che cos'è
@@ -28,21 +28,28 @@ Uno solo per tutti, in 3D low-poly come domatore e boss: piani netti, dettagli d
 - **Colori:** la luce ha il colore dell'elemento. Mai viola (è l'orda), mai occhi rossi (sono i nemici): col Fuoco la luce va dall'arancio al giallo e gli occhi sono gialli.
 - **Misure:** in sella il domatore è a grandezza vera; oggi è rimpicciolito al 70%.
 
-## I segni: come si riconosce il mostro
-Criniera, dorso e coda cambiano col mostro. **Crescono con lo stadio**, così un'evoluzione si vede anche qui.
+## I segni: uno per tipo, più la neutra
+**Deciso da Davide il 2026-12-28**, dopo la prima versione che aveva un segno per mostro (`docs/bozze/bardatura/tavola_prima_per_mostro.jpg`): "preferirei che ti attenessi a qualcosa per colore, non per mostro, visto che ci saranno molti più mostri", "crealo in versione neutra, io me lo immagino come una bardatura spiritata", "a seconda del tipo potrebbero cambiare anche altri dettagli, mi piaceva che erano tutti simili ma diversi e peculiari".
 
-| Mostro | Segno |
-|---|---|
-| Furetto (Fuoco) | Criniera e coda di fiamma, la mascherina attorno agli occhi |
-| Medusa (Acqua) | Tentacoli morbidi, un occhio solo in mezzo alla testiera |
-| Talpa (Terra) | Cristalli sul collo e sulla groppa |
-| Lumaca (Natura) | Coda di felce arrotolata, foglie sul collo |
-| Colibrì (Aria) | Piume, due ali chiuse sui fianchi, che non si aprono mai |
-| Lemure (Fulmine) | Coda ad anelli, criniera a saette |
-| Tartaruga (Metallo) | Punte e coda d'acciaio |
-| Tasso (Corruzione) | Occhi rosa accesi sui fianchi, coda sottile |
+**Uguale per tutti, ed è ciò che la fa sembrare spiritata:** il ferro è crepato e dalle crepe esce la luce; dagli occhi della testiera escono due scie; sul muso ci sono fessure accese, come in un elmo; dai nodi delle zampe scappano fili di fiato.
 
-Il segno è della **linea**, non dell'elemento: una linea nuova dovrà avere il suo. Finché non ce l'ha, prende criniera e coda semplici del colore del suo elemento.
+**Criniera, dorso, coda e ciò che le galleggia attorno sono del tipo**, e crescono con lo stadio:
+
+| Tipo | Com'è | Attorno |
+|---|---|---|
+| Neutra | Solo fiato pallido che in punta si sfalda | Schegge di ferro che la seguono senza toccarla |
+| Fuoco | Lingue dritte verso l'alto | Braci |
+| Acqua | Criniera che cade come una cascata, coda a onda | Gocce ferme in aria |
+| Terra | Cristalli dalle fessure, coda di sassi che nessuno tiene insieme | Sassi |
+| Natura | Rovi arricciati pieni di foglie | Foglie |
+| Aria | Nastri di vento, coda a vortice coricato | Due folate sui fianchi |
+| Fulmine | Saette | Scintille che le saltano sulla groppa |
+| Metallo | Lame col filo acceso, coda di vertebre d'acciaio | |
+| Corruzione | Tentacoli | Occhi che si aprono sul ferro |
+
+La luce scorre con un passo suo per ogni tipo (il Fulmine è il più svelto, la Terra la più lenta). Un mostro nuovo non chiede niente; un elemento nuovo chiede il suo segno.
+
+**Proposte di Claude, da decidere con BD3:** la neutra è come si vede la bestia nell'attimo prima che il mostro ci entri e mentre lui è fuori a lanciare una mossa; un mostro a due elementi prende il segno del primo e le crepe del colore del secondo.
 
 ## La trasformazione
 **Salire** (mezzo secondo, come oggi; la corsa non si ferma):
@@ -92,7 +99,7 @@ Quattro, fatti dal forno dei suoni: il mostro che si scioglie, il ferro che si c
 Nella brughiera e nella prova da soli: la sella c'è solo lì. Non tocca duello, menu, arena, canyon.
 
 ## Modi considerati
-- **Un corpo e otto segni montati sopra (scelto):** un solo scheletro e un solo gruppo di movimenti. Un mostro nuovo chiede solo criniera, dorso e coda.
+- **Un corpo e otto segni montati sopra (scelto):** un solo scheletro e un solo gruppo di movimenti. I segni erano per mostro, ora sono per tipo: un mostro nuovo non chiede niente.
 - **Otto bestie diverse:** più varie, ma otto corpi e otto gruppi di movimenti, e ogni linea nuova ne vorrebbe un altro.
 - **Girare il disegno di oggi verso dove si va** (provato): bene sui quadrupedi, male su medusa e colibrì, e il muso resta di profilo.
 - **Il Veltro e la Mole:** le altre due bozze, non scelte.
@@ -100,7 +107,7 @@ Nella brughiera e nella prova da soli: la sella c'è solo lì. Non tocca duello,
 ## I passi
 Uno alla volta. Dopo ognuno un video o una partita, e il giudizio di Davide.
 
-- **BD1, il corpo.** Il modello vero, gli otto segni nei tre stadi, in una vetrina da girare e in foto nella brughiera. *La domanda: è bella, e si capisce chi è?*
+- **BD1, il corpo.** Il modello vero, gli otto segni e la neutra nei tre stadi, in una vetrina da girare e in foto nella brughiera. *La domanda: è bella, e si capisce di che tipo è?*
 - **BD2, i movimenti.** Ferma, trotto, galoppo, curva, frenata, colpita, col domatore sopra. Video. *Corre bene?*
 - **BD3, nella brughiera.** Si cavalca davvero, con tutte le regole e i casi scritti sopra. La trasformazione è ancora semplice: compare e scompare. *Si gioca meglio di prima?*
 - **BD4, la trasformazione e i suoni.** Salire, scendere, cambiare, carica, KO. *Viene voglia di rifarlo?*

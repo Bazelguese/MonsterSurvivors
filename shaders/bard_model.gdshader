@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 // La Bardatura, la bestia da sella: il ferro prende la luce come il domatore (tamer_model), quello che c'è
-// dentro è luce, coi colori del mostro. Nel tessuto l'alfa dice cos'è: 1 = ferro, metà = luce (rosso = quanto è
-// chiara, verde = dove sta lungo la corrente, blu = un po' di caso), un quarto = gli occhi della testiera.
+// dentro è luce, coi colori dell'elemento. Nel tessuto l'alfa dice cos'è: 1 = ferro, metà = luce (rosso = quanto è
+// chiara, verde = dove sta lungo la corrente, blu = un po' di caso), 0,69 = luce che in punta si sfalda a quadretti
+// (verde = quanto è lontana dalla radice), un quarto = gli occhi della testiera.
 // Numeri: data/config/bard_model.tres e i segni in data/bard/.
 
 uniform sampler2D cloth : source_color, filter_nearest_mipmap;
@@ -19,9 +20,11 @@ uniform vec3 rim_color : source_color = vec3(1.0);
 uniform float rim_strength = 0.0;
 uniform float rim_from = 0.7;
 uniform vec3 rim_direction = vec3(0.5, 0.8, -0.2);
-// La luce del mostro, dal buio al chiaro.
+// La luce, dal buio al chiaro.
 uniform vec3 glow_scale[5] : source_color;
-uniform float eyes = 1.0;
+// Da che punto si sfalda, e quanto sono grandi i quadretti (in punti del tessuto).
+uniform float fray_from = 0.4;
+uniform float fray_cell = 3.0;
 // Il tempo del gioco, mai TIME: così in Focus rallenta.
 uniform float clock = 0.0;
 uniform float flow_speed = 0.5;
@@ -51,10 +54,18 @@ void fragment() {
 		ALBEDO = paint.rgb * tone + rim_color * smoothstep(rim_from, 1.0, edge) * from_above * rim_strength * (0.3 + paint.rgb * 1.4);
 	} else if (paint.a > 0.37) {
 		vec3 told = texture(told_cloth, UV).rgb;
+		if (paint.a > 0.6) {
+			vec2 cell = floor(UV * vec2(textureSize(told_cloth, 0)) / fray_cell);
+			float chance = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+			float gone = (told.g - fray_from) / (1.0 - fray_from) * 0.95 + 0.10 * sin(clock * flow_speed * 5.0 + chance * TAU);
+			if (chance < gone) {
+				discard;
+			}
+		}
 		float wave = sin((told.g * flow_waves + told.b * 0.5 + clock * flow_speed) * TAU);
 		float x = told.r + lift + flow_strength * wave * wave * wave + glow_rim * (edge * edge - 0.25);
 		ALBEDO = glow_at(x);
 	} else {
-		ALBEDO = mix(vec3(0.004, 0.004, 0.006), glow_scale[4], eyes);
+		ALBEDO = glow_scale[4];
 	}
 }

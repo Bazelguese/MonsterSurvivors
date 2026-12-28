@@ -4,7 +4,8 @@ tessuto. La usa tools/bard_model.py.
 Finimenti vuoti: ogni pezzo di ferro è rigido e sta su un osso solo. Dentro c'è la luce del mostro
 ("soul"): un corpo magro che si vede fra una piastra e l'altra. La luce non ha un colore: nel tessuto c'è
 quanto è chiara (rosso), dove si trova lungo la corrente (verde) e un po' di caso (blu); il colore lo mette
-lo shader con la scala dell'elemento. Alfa: LIT prende luce, GLOW è luce, EYES sono gli occhi della testiera.
+lo shader con la scala dell'elemento. Alfa: LIT prende luce, GLOW è luce, VEIL è luce che in punta si
+sfalda, EYES sono gli occhi della testiera.
 
 Guarda verso +Z, la sua sinistra è +X, il terreno è a 0. La posa di riposo è in piedi, ferma.
 """
@@ -12,7 +13,7 @@ import numpy as np
 
 from model_core import Model, axis_rot, hexes, noise, ramp, smooth
 
-LIT, GLOW, EYES = 255, 128, 64
+LIT, VEIL, GLOW, EYES = 255, 176, 128, 64
 
 IRON = hexes("07080a 111418 1e2227 31363c 4b5259 727b84 a3adb4")
 LINING = hexes("050506 0a0b0d 121417 1c1f23")
@@ -359,6 +360,36 @@ def eyes_of(t):
     """Dove la testiera è accesa."""
     along, over = eye_place(t["p"])
     return (np.abs(t["p"][:, 0]) > .05) & ((np.abs(along) / .056) ** 1.2 + (np.abs(over) / .014) ** 1.2 < 1)
+
+
+# I punti attorno a cui il ferro si è spaccato: le crepe corrono a metà strada fra due vicini, dritte e a spigoli.
+SPLITS = np.random.default_rng(12).uniform((-.42, -.05, -1.5), (.42, 2.3, 1.75), (1500, 3))
+
+
+def cracks_of(t):
+    """Le crepe del ferro da cui esce la luce. Dà (dove, quanto è chiara)."""
+    p = t["p"]
+    gap, luck = np.empty(len(p)), np.empty(len(p))
+    for a in range(0, len(p), 4000):
+        d = np.sqrt(((p[a:a + 4000, None] - SPLITS[None]) ** 2).sum(axis=2))
+        near = np.argpartition(d, 1, axis=1)[:, :2]
+        two = np.sort(np.take_along_axis(d, near, 1), axis=1)
+        gap[a:a + 4000] = two[:, 1] - two[:, 0]
+        near = np.sort(near, axis=1)
+        luck[a:a + 4000] = np.modf(np.abs(np.sin(near[:, 0] * 12.9898 + near[:, 1] * 78.233)) * 43758.5453)[0]
+    # Larghe in mezzo alla zona rotta, poi si chiudono; un po' più di metà soltanto, se no è una rete.
+    wide = .013 * smooth(.48, .74, noise(p * 3.1, 51)) * (luck < .56)
+    return (gap < wide) & (edge_of(t) > .006) & (t["name"] != "hoof"), .95 - .45 * gap / np.maximum(wide, 1e-6)
+
+
+def slits_of(t):
+    """Le fessure del fiato sul muso della testiera, tre per parte, come in un elmo."""
+    p = (t["p"] - V(*NECK[3])) / HEAD + DRAWN
+    x, z = np.abs(p[:, 0]), p[:, 2]
+    on = np.zeros(len(p), bool)
+    for k in range(3):
+        on |= (np.abs(z - (1.445 + .032 * k) - (x - .06) * .5) < .0058) & (x > .036) & (x < .078 - .006 * k)
+    return on
 
 
 def cloth_paint(scale, base, seed, weave, amount=.3):
