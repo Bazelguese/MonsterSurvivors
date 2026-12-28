@@ -3396,6 +3396,10 @@ Proposta per Attorno al domatore. Le tre teste collegano tre avversari e condivi
 
 **Le tre teste sono volute (Davide, 2026-12-28).** L'occhio nasce come un'appendice sul fianco, allo stadio 2 cresce su un collo suo, e allo stadio 3 **si scambia con il resto del corpo**: diventa lui la creatura principale, e il corpo di prima è solo una delle teste. Non sono teste aggiunte, è il corpo che passa all'occhio. Claude aveva obiettato che "più teste a ogni stadio" è l'idea facile citata da Masuda nello studio, e che l'occhio tocca il tema del tasso degli occhi (linea 8): con questa spiegazione l'evoluzione ha un perché. Da controllare sui disegni che si legga lo scambio (l'occhio al centro e più grande delle teste) e che non somigli a Hydreigon.
 
+## 41. Aria — Calamaro volante (bozza, 2026-12-28)
+
+Scheda e immagini in `art/concept/bozze/README.md`. Fatto vero: i calamari oceanici escono dall'acqua spinti a getto e planano con pinne e braccia aperte, fino a una trentina di metri ([Università di Hokkaido](https://www.global.hokudai.ac.jp/?p=5792), [Marine Biology 2013](https://link.springer.com/doi/10.1007/s00227-013-2169-9)). Parere di Claude: stadio 1 riuscito; stadi 2 e 3 quasi uguali da neri, e simili a Mantine dei Pokémon. **Davide, 2026-12-28: lo stadio 3 va bene così.**
+
 ## Settimo giro — Candidati monoelementali
 
 Ordine di lavoro proposto per questo giro – Fuoco, Acqua, Terra, Aria, Fulmine e Corruzione. Natura e Metallo restano fuori per scelta di Davide, avendo già due design candidati ciascuno.
