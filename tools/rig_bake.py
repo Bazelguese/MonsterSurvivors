@@ -17,7 +17,8 @@ RECIPES = ["furetto", "mascardo", "fioretto", "talpa", "medusa", "lumaca", "ciot
            "batuffoco", "falovello", "pomicorno", "sassorpio", "magnetorpio", "scavatorpio", "pipiferro", "aquilaccio", "facciala", "rosetto", "branchiolo", "eternotl",
            "galoppino", "frondimare", "algiardino", "muschietto", "cervolto", "ramofolgore", "scossetto", "planello", "cumulone", "collarino", "sventolo", "solecorsa",
            "pescepalla_1", "pescepalla_2", "pescepalla_3",
-           "upupa_1", "upupa_2", "upupa_3"]
+           "upupa_1", "upupa_2", "upupa_3",
+           "formica_1", "formica_2", "formica_3"]
 
 
 def main():
