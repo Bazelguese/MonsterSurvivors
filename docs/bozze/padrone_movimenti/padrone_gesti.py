@@ -4,6 +4,7 @@ from padrone_prove import REST, learn, head_of, man, snap
 from padrone_moves import V, key, more, BOTH, FEET_UP, bump, ring, shiver, WALK_SECONDS, WALK_DUTY, WALK_WAY, wave, pace
 from padrone_rig import Act, turn
 from padrone_strikes import CLIPS
+from padrone_proportions import between
 
 def gaze(a, pitch=8., yaw=0., roll=0., k=1.):
     """La faccia guarda sempre te, comunque stia il corpo."""
@@ -124,29 +125,82 @@ def down(t):
     a.feet["R"].lean = 24 * hit
     return a
 
+def shoulder_of(a, q):
+    """Dov'è la spalla in questa posa."""
+    names, R, p = ["root", "hips", "spine", "chest"], np.eye(3), V(0, 0, 0)
+    for d, n in zip(names, names[1:]):
+        p = p + R @ (REST[n] - REST[d] + (a.move if n == "hips" else 0)); R = R @ turn(*getattr(a, n))
+    return p + R @ (REST["arm" + q] - REST["chest"])
+
+def elbow_of(a, q, way):
+    """Da che parte sta il gomito perché la manica non si torca: com'è scolpito, portato lì per la via più corta."""
+    R = np.eye(3)
+    for n in ("hips", "spine", "chest"):
+        R = R @ turn(*getattr(a, n))
+    arm, fore, hand = (REST[n + q] for n in ("arm", "fore", "hand"))
+    return between(R @ (hand - arm), way) @ R @ (fore - (arm + hand) / 2)
+
+def around(az, up):
+    """Un verso: az gira (0 davanti, + verso la sua sinistra), up alza."""
+    z, u = np.radians([az, up])
+    return V(np.sin(z) * np.cos(u), np.sin(u), np.cos(z) * np.cos(u))
+
+HIT = 2.43      # quando la mano passa davanti
+
 def slap(t):
-    """Alza la mano e la tiene lì: chi ha preso botte sa cosa vuol dire. Poi il manrovescio; e si aggiusta la sciarpa. 6,5 secondi."""
+    """Alza la mano e la tiene lì, e trema: si sta trattenendo. Non ci riesce: il braccio si apre tutto e spazza, teso, con tutto il
+    corpo dietro. Poi ti urla addosso. Poi si aggiusta la sciarpa. 6,6 secondi."""
     a = stand(t)
-    load = key(t, .3, 0, 1.0, .55, 1.9, .55, 2.3, 1, 2.45, 1, 2.62, 0)
-    hit = key(t, 2.42, 0, 2.66, 1, 3.4, 1, 4.3, 0)
-    fix = key(t, 4.2, 0, 4.8, 1, 5.5, 1, 6.1, 0)
-    a.move = a.move + V(-.10 * load + .15 * hit, -.10 * load - .45 * hit, .35 * hit)
-    a.hips = more(a.hips, (0, -10 * load + 14 * hit, 0))
-    a.spine = more(a.spine, (4 * load + 12 * hit, -16 * load + 20 * hit, 0)); a.chest = more(a.chest, (4 * load + 14 * hit, -22 * load + 30 * hit, 8 * hit))
-    a.neck1 = more(a.neck1, (-8 * hit, 12 * load - 16 * hit, 0)); a.neck2 = more(a.neck2, (-8 * hit, 12 * load - 18 * hit, 0))
-    a.jaw += 5 * load + 15 * hit * key(t, 3.0, 1, 3.5, 0); a.part = 5 * hit
-    beast(a, hit, t, .75, .35, .55); a.jaw -= 12 * hit
-    a.chatter += 2.5 * shiver(t) * (hit + .5 * key(t, 1.3, 0, 1.7, 1, 2.4, 0))
-    gaze(a, 9 - 14 * hit, 0, snap(t, 0, 0, 1.35, 26, 2.4, -8, 3.6, 0, 4.9, -10, 5.5, 0))
-    sh = .05 * shiver(t) * key(t, 1.1, 0, 1.8, 1, 2.4, 0)
-    ready = ((-.35, 5.75 + sh, 1.55), (1, -.2, .5), (-.55, .8, -.1), (.35, .15, 1), 4.)
-    far = ((-1.25, 5.65, .95), (.6, .3, 1), (-.8, .5, -.35), (0, .3, 1), 2.)
-    mid = ((.6, 2.6, 3.3), (1, .2, .2), (-.35, .1, 1), (.9, 0, .4), 0.)
-    end = ((3.0, 3.0, 1.9), (.4, -.6, -1), (.95, .2, .3), (.2, .3, -1), -4.)
-    scarf = ((.42, 4.55, 1.05), (1, -.5, -.1), (-.6, .55, .2), (.2, .1, 1), 34.)
-    go(a.hands["L"], path(t, .2, BACK(1), 1.0, ready, 1.9, ready, 2.3, far, 2.45, far, 2.54, mid, 2.66, end, 3.4, end, 4.7, scarf, 5.4, scarf, 6.2, BACK(1)))
-    CL = ((-1.5, 1.2, 1.7), (-1, .7, -.4), (-.2, -.6, .8), (-.3, .7, .5), 24.)
-    go(a.hands["R"], path(t, 2.42, BACK(-1), 2.68, CL, 3.4, CL, 4.4, BACK(-1)))
+    held_ = key(t, .3, 0, .95, 1, 2.26, 1, 2.40, 0)
+    rage = np.clip((t - .95) / 1.3, 0, 1) ** 2 * (t < 2.3)          # quanto gli sta salendo
+    wind = key(t, 1.95, 0, 2.26, 1, 2.30, 1, 2.42, 0)
+    hit = float(np.interp(t, [2.28, 2.36, 2.43, 2.50, 3.9, 4.5], [0, .25, .8, 1, 1, 0]))
+    if t > 3.9: hit = key(t, 3.75, 1, 4.5, 0)
+    spin = float(np.interp(t, [2.28, 2.36, 2.43, 2.50, 2.60, 2.85], [-1, -.75, -.05, .75, 1.08, 1])) if t < 3.75 else key(t, 3.75, 1, 4.5, 0)
+    body = spin if t > 2.28 else -(.45 * held_ + .55 * wind)
+    roar = key(t, 2.72, 0, 2.86, 1, 3.55, .95, 3.85, 0)
+    sh = shiver(t * 1.1)
+    a.move = a.move + V(-.10 * held_ + .30 * hit, -.10 * held_ - .30 * wind - .20 * hit, .10 * held_ + .55 * hit + .30 * roar)
+    a.hips = more(a.hips, (0, 26 * body, 0))
+    a.spine = more(a.spine, (6 * held_ + 8 * wind, 20 * body, 0)); a.chest = more(a.chest, (5 * held_ + 7 * wind + 2 * sh * rage, 30 * body, 10 * hit * (1 - roar)))
+    a.neck1 = more(a.neck1, (0, -16 * body, 0)); a.neck2 = more(a.neck2, (-6 * roar, -22 * body, 0))
+    beast(a, hit, t, .42, .10, .42)
+    a.move = a.move + V(-.10, -.30, .35) * roar
+    a.spine, a.chest = more(a.spine, (20 * roar + 1.5 * sh * roar, -8 * roar, 0)), more(a.chest, (22 * roar, -14 * roar, 0))
+    a.neck1, a.neck2 = more(a.neck1, (-14 * roar, 0, 0)), more(a.neck2, (-16 * roar, 0, 0))
+    a.jaw += -20 * hit + 7 * rage + 12 * hit * (1 - roar) + 30 * roar; a.part += -4 * hit + 9 * roar
+    a.chatter += 5 * sh * rage + 3 * sh * roar
+    gaze(a, 10 - 12 * held_ - 10 * hit - 17 * roar + 2.5 * sh * (rage + roar), 0, snap(t, 0, 0, 1.3, 24, 2.3, 0, 2.95, -16, 3.7, 0, 5.0, -10, 5.6, 0) + 2 * shiver(t * 1.3 + 2) * rage)
+    # la mano: chiusa sulla spalla opposta, poi tesa
+    L, sho = a.hands["L"], shoulder_of(a, "L")
+    ready = ((-.95 + .10 * sh * rage, 4.35 + .10 * shiver(t + 1) * rage, 2.45), (1, -.35, .5), (-.55, .82, -.05), (.45, .1, 1), 4 + 30 * rage)
+    deep = ((-1.75, 3.75, 2.05), (.6, -.3, 1), (-.85, .45, -.2), (.2, .2, 1), 24.)
+    scarf = ((.42, 4.55, 1.05), (1, -.5, -.1), (-.6, .55, .2), (.2, .1, 1), 40.)
+    if t < 2.28:
+        go(L, path(t, .2, BACK(1), .95, ready, 1.95, ready, 2.28, deep))
+    elif t < 3.75:
+        T = [2.28, 2.36, 2.43, 2.50, 2.57, 2.68, 2.90]
+        az = float(np.interp(t, T, [-72, -45, 5, 66, 104, 124, 114])); up = float(np.interp(t, T, [8, -8, -22, -16, 2, 14, 8]))
+        lag = float(np.interp(t, T, [-10, -34, -26, 4, 24, 16, 0]))      # la mano frusta: resta indietro, poi passa avanti
+        open_ = float(np.interp(t, [2.28, 2.33, 2.38], [0, .6, 1]))
+        way = around(az + 1.2 * sh * roar, up + 1.5 * shiver(t + 3) * roar)
+        long = np.linalg.norm(REST["foreL"] - REST["armL"]) + np.linalg.norm(REST["handL"] - REST["foreL"])
+        at = V(*deep[0]) * (1 - open_) + (sho + way * long * .992) * open_
+        tan = around(az + lag + 90, 0)
+        bow = elbow_of(a, "L", way)
+        L.reach(1, at, bow / np.linalg.norm(bow) * open_ + V(*deep[1]) * (1 - open_), around(az + lag, up), tan)
+        L.curl = L.tips = 20 * (1 - open_) - 6 * open_ + 22 * roar
+    else:
+        way = around(114, 8); long = 3.6
+        out = (tuple(sho + way * long), tuple(elbow_of(a, "L", way)), tuple(way), tuple(around(204, 0)), 16.)
+        go(L, path(t, 3.75, out, 4.5, scarf, 5.3, scarf, 6.2, BACK(1)))
+        L.at = L.at + V(0, -.12, .05) * bump(np.clip((t - 4.75) / .3, 0, 1), .5, .5)
+    CL = ((-1.7, 1.5, .9), (-1, .5, -.6), (-.3, -.7, .5), (-.5, .6, .3), 26.)
+    go(a.hands["R"], path(t, 2.28, BACK(-1), 2.55, CL, 3.75, CL, 4.6, BACK(-1)))
+    # il passo dentro il colpo
+    st = key(t, 2.22, 0, 2.44, 1, 3.9, 1, 4.5, 0)
+    a.feet["L"].at = a.feet["L"].at + V(.10, 0, 1.05) * st + V(0, .26, 0) * np.sin(np.pi * st)
+    a.feet["R"].lean = 26 * hit; a.feet["R"].at = a.feet["R"].at + V(-.05, 0, -.25 * hit)
     return a
 
 def leash(t):
@@ -164,5 +218,5 @@ def leash(t):
     behind(a.hands["R"], -1)
     return a
 
-GESTI = dict(gFermo=(master, 6.0, False), gChiama=(calling, 8.0, False), gGiu=(down, 7.0, False), gSchiaffo=(slap, 6.5, False), gPasso=(leash, 4.8, False))
+GESTI = dict(gFermo=(master, 6.0, False), gChiama=(calling, 8.0, False), gGiu=(down, 7.0, False), gSchiaffo=(slap, 6.6, False), gPasso=(leash, 4.8, False))
 CLIPS["up"].update(GESTI)
