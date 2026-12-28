@@ -146,6 +146,7 @@ func hold() -> void:
 
 func release() -> void:
 	_held = false
+	_stills = false
 	if not _waiting.is_empty():
 		go(_waiting["shot"], _waiting["seconds"], _waiting["sway"])
 		_waiting.clear()
@@ -153,6 +154,11 @@ func release() -> void:
 
 func is_held() -> bool:
 	return _held
+
+
+## Dov'è adesso, senza scosse né ondeggio.
+func place() -> DuelShot:
+	return _now()
 
 
 ## L'inquadratura dove sta andando.
@@ -214,13 +220,11 @@ func travel(shots: Array[DuelShot], times: PackedFloat32Array, sway: float = 0.0
 		_drift_way = signf(turned)
 
 
-# Quanti secondi ci vogliono per arrivarci senza correre troppo. A metà strada va
-# quasi al doppio della velocità media (PEAK).
+# Quanti secondi ci vogliono per arrivarci senza correre troppo.
 func _unhurried(shot: DuelShot, seconds: float) -> float:
 	if seconds <= 0.0:
 		return 0.0
-	var needs: float = PEAK * maxf(_now().eye().distance_to(shot.eye()) / _flow.fastest, absf(shot.turn - _state[5]) / _flow.fastest_turn)
-	return clampf(needs, seconds, seconds * _flow.longest)
+	return clampf(_flow.seconds_for(_now(), shot), seconds, seconds * _flow.longest)
 
 
 ## Arrivata, scivola da questa parte (1 o -1) senza avvicinarsi.

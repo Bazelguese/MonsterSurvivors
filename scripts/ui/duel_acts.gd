@@ -19,6 +19,8 @@ var stage: DuelStage
 
 ## Chi sta agendo (NOBODY = nessuno), con che coreografia e che tempi.
 var _fighter: int = NOBODY
+## Chi ha dato l'ultimo colpo (DuelStage.EVERYONE = nessuno in particolare).
+var _striker: int = DuelStage.EVERYONE
 var _act: Act = Act.ASSAULT
 var _numbers: DuelAct
 var _good: bool = false
@@ -30,6 +32,9 @@ var _hit: DuelMoveData
 ## Su chi va una mossa di sostegno (-1 = il domatore), e il bersaglio scelto.
 var _receivers: PackedInt32Array = PackedInt32Array()
 var _aimed: int = NOBODY
+## Con DuelFlow: la mossa chiude (c'è il taglio a tutto schermo), e in quale modo la si riprende.
+var _closing: bool = false
+var _way: int = -1
 
 
 func _init(director: DuelStage) -> void:
@@ -55,9 +60,6 @@ func strikes() -> bool:
 ## disegni li ha già attorno, o tutta la squadra).
 func wearer() -> int:
 	return _receivers[0] if _act == Act.SUPPORT and _receivers.size() == 1 else -1
-## Con DuelFlow: la mossa chiude (c'è il taglio a tutto schermo), e in quale modo la si riprende.
-var _closing: bool = false
-var _way: int = -1
 
 
 ## Per le prove: su chi è andata la luce dell'ultima mossa di sostegno.
@@ -107,7 +109,15 @@ func begin(fighter: int, choice: int, color: Color, closing: bool = false) -> vo
 	_closing = closing
 	_way += 1
 	if config.flow != null and not closing:
-		stage.travel([_first_view(fighter), _last_view(fighter)], PackedFloat32Array([_numbers.charge, _numbers.impact() + config.flow.settle]), _star(fighter))
+		# Lascia chi si carica insieme a lui; se la strada è tanto lunga che dovrebbe
+		# correre troppo parte un po' prima, e finisce di arrivare un po' dopo.
+		var ends: float = _numbers.impact() + config.flow.settle
+		var needs: float = config.flow.seconds_for(_first_view(fighter), _last_view(fighter))
+		var leaves: float = clampf(ends - needs, _numbers.charge * config.flow.early, _numbers.charge)
+		ends = clampf(leaves + needs, ends, ends + config.flow.settle)
+		stage.travel([_first_view(fighter), _last_view(fighter)], PackedFloat32Array([leaves, ends]), _star(fighter))
+		if _act == Act.SUPPORT:
+			stage.clear_way(_first_view(fighter), fighter, lerpf(_numbers.charge, ends, 0.6))
 	else:
 		stage.look(stage.shot_on(config.confirm_shot, fighter), _numbers.charge - (config.cut_seconds if closing else 0.0), fighter)
 	match _act:
@@ -184,13 +194,20 @@ func _launch(fighter: int, choice: int, color: Color) -> void:
 func _last_view(fighter: int) -> DuelShot:
 	var config: DuelStageConfig = stage.numbers()
 	var shot: DuelShot = config.holding(_numbers.shot, stage.place_of(fighter)) if _act in [Act.SHOT, Act.SKY, Act.PLACE] else _numbers.shot
-	return config.flow.bent(shot, _way, true) if config.flow != null else shot
+	if config.flow == null:
+		return shot
+	var view: DuelShot = config.flow.bent(shot, _way, true, config.flow.base_turn if _is_base else 1.0)
+	# Chi ha il volto più in alto si guarda un po' più in alto, se no finisce sotto la sua barra.
+	view.look_at.y += stage.boss_figure().body().blow_up * config.flow.tall_up
+	if _act == Act.LEAP:
+		view.look_at.y += config.flow.leap_up
+	return view
 
 
 # Da dove si vede chi si carica, con la camera sempre in movimento.
 func _first_view(fighter: int) -> DuelShot:
 	var config: DuelStageConfig = stage.numbers()
-	return config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false)
+	return config.flow.bent(stage.shot_on(config.confirm_shot, fighter), _way, false, config.flow.base_turn if _is_base else 1.0)
 
 
 # Chi colpisce non ha compagni davanti; chi aiuta li vuole tutti in vista.
@@ -260,6 +277,7 @@ func land(fighter: int, choice: int, color: Color, strikes: bool, matchup: int) 
 		_numbers = stage.numbers().numbers_of(Act.SKY)
 		_is_base = false
 		_good = false
+	_striker = fighter if acting else DuelStage.EVERYONE
 	_fighter = NOBODY
 	_strikes = strikes
 	stage.occupy(_numbers.after)
@@ -308,11 +326,14 @@ func make_good(color: Color) -> void:
 	_good = true
 	var config: DuelStageConfig = stage.numbers()
 	var flow: DuelFlow = config.flow
+	var slows: float = 0.0
 	if flow != null:
 		# Il mondo quasi si ferma e la camera gira attorno al boss.
-		stage.look(flow.orbited(config.impact_shot), flow.orbit_seconds)
-		stage.slow(flow.slow_seconds)
-		stage.occupy(_numbers.after + flow.slow_seconds)
+		slows = flow.slow_seconds * (flow.base_slow if _is_base else 1.0)
+		# I compagni non ricompaiono davanti alla camera mentre gira.
+		stage.look(flow.orbited(config.impact_shot), flow.orbit_seconds, _striker)
+		stage.slow(slows)
+		stage.occupy(_numbers.after + slows)
 	else:
 		stage.look(config.impact_shot, config.impact_seconds)
 	stage.freeze(config.hit_stop_seconds)
@@ -322,7 +343,7 @@ func make_good(color: Color) -> void:
 		stage.sparks().flash(Kind.STAR, stage.hit_point(), Color.WHITE, config.star_size * 1.7, 0.34)
 		stage.sparks().flash(Kind.RING, stage.hit_point(), color, config.star_size * 2.0, 0.45, 0.05)
 	if not _is_base:
-		stage.occupy(_numbers.after + config.good_seconds + (flow.slow_seconds if flow != null else 0.0))
+		stage.occupy(_numbers.after + config.good_seconds + slows)
 
 
 # Su chi va la luce: il bersaglio scelto; sé stesso per le mosse che non hanno

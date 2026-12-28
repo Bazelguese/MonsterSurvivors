@@ -753,6 +753,18 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 	return numbers if numbers != null else DuelAct.new()
 
 
+## I numeri con cui si gioca davvero: con flow la camera è sempre in movimento e i
+## tempi sono i suoi. L'opzione --old-camera rimette la camera di prima, per confronto.
+func played() -> DuelStageConfig:
+	if flow == null:
+		return self
+	if not OS.get_cmdline_user_args().has("--old-camera"):
+		return flow.applied(self)
+	var before: DuelStageConfig = duplicate() as DuelStageConfig
+	before.flow = null
+	return before
+
+
 ## Quanto dura la scena di un ordine di questo genere.
 func order_seconds_of(kind: DuelOrderData.Kind) -> float:
 	return maxf(order_times.get(kind, 1.0) as float, order_call)
@@ -773,4 +785,13 @@ func views() -> Array[DuelShot]:
 				for shot: DuelShot in [choice_shot, alarm_shot, defense_shot, confirm_shot, fallen_shot]:
 					all.append(follow(shot, place, side))
 	all.append(follow(defense_shot, tamer_at, tamer_height))
+	if flow != null:
+		# I modi di riprendere una mossa, sul mostro e sul boss, e il giro attorno al boss.
+		for way: int in flow.ways.size():
+			for shot: DuelShot in [strike_shot, field_shot, squad_shot]:
+				all.append(flow.bent(shot, way, true))
+			for count: int in [2, 3, 4]:
+				for place: Vector3 in places(count):
+					all.append(flow.bent(follow(confirm_shot, place, full_side), way, false))
+		all.append(flow.orbited(impact_shot))
 	return all

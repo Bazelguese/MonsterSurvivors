@@ -10,6 +10,7 @@ extends Node3D
 ##   --plan=3:4,2:4  mostro:tasto di ogni azione (contano da 1; vuoto = sceglie il bot)
 ##   --seed=N        un altro caso (i colpi del boss)
 ##   --class=X       cacciatore, specialista o stratega
+##   --tell          scrive i momenti in cui corre oltre i limiti
 ##   --quit-at-end   si chiude alla fine
 
 ## Una camera più svelta di così è uno stacco, non un viaggio.
@@ -22,6 +23,8 @@ var _turns: int = 2
 var _quits: bool = false
 var _ends_in: float = -1.0
 var _last: Transform3D
+var _drawn: Transform3D
+var _stills: int = 0
 var _seen: bool = false
 var _speeds: PackedFloat32Array = PackedFloat32Array()
 var _spins: PackedFloat32Array = PackedFloat32Array()
@@ -113,26 +116,35 @@ func _process(delta: float) -> void:
 	if _camera == null:
 		return
 	if _seen:
-		var speed: float = _camera.position.distance_to(_last.origin) / delta
-		var spin: float = rad_to_deg(_camera.basis.z.angle_to(_last.basis.z)) / delta
+		var speed: float = _eye().origin.distance_to(_last.origin) / delta
+		var spin: float = rad_to_deg(_eye().basis.z.angle_to(_last.basis.z)) / delta
 		if speed < CUT_SPEED:
 			_speeds.append(speed)
+			_stills += int(_camera.transform.is_equal_approx(_drawn))
 			_spins.append(spin)
 			if speed > (_worst.get("speed", 0.0) as float):
 				_worst = {"speed": speed, "at": _clock}
-	_last = _camera.transform
+			if OS.get_cmdline_user_args().has("--tell") and (speed > 30.0 or spin > 150.0):
+				print("%.2f s: %.0f unità, %.0f gradi, verso %s da %s; parla %d, aiuta %s" % [_clock, speed, spin, _camera.aim().eye(), _eye().origin, _stage.speaker(), _stage.get("_helping")])
+	_last = _eye()
+	_drawn = _camera.transform
 	_seen = true
+
+
+# Dov'è la camera: quella sempre in movimento senza contare le scosse dei colpi.
+func _eye() -> Transform3D:
+	if _stage.numbers().flow == null:
+		return _camera.transform
+	return Transform3D(_camera.place().view(), _camera.place().eye())
 
 
 # Quanto ha corso: il massimo, e quanta parte del tempo è stata ferma o troppo svelta.
 func _tell() -> void:
-	var still: int = 0
 	var fast: int = 0
 	for speed: float in _speeds:
-		still += 1 if speed < 0.02 else 0
 		fast += 1 if speed > 30.0 else 0
 	var spun: float = 0.0
 	for spin: float in _spins:
 		spun = maxf(spun, spin)
 	print("CAMERA: %.1f secondi, %d stacchi; massimo %.0f unità al secondo (a %.1f s) e %.0f gradi; ferma il %.0f%% del tempo, oltre 30 unità il %.1f%%" % [
-			_clock, _cuts, _worst.get("speed", 0.0), _worst.get("at", 0.0), spun, 100.0 * still / _speeds.size(), 100.0 * fast / _speeds.size()])
+			_clock, _cuts, _worst.get("speed", 0.0), _worst.get("at", 0.0), spun, 100.0 * _stills / _speeds.size(), 100.0 * fast / _speeds.size()])

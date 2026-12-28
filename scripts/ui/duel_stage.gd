@@ -428,8 +428,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss_data = boss
 	_boss = null
 	_numbers = config if config != null else DEFAULT_CONFIG
-	if _numbers.flow != null:
-		_numbers = _numbers.flow.applied(_numbers)
+	_numbers = _numbers.played()
 	# --no-bones: le prove si possono rifare anche col disegno intero.
 	_bones = _numbers.bones and not OS.get_cmdline_user_args().has("--no-bones")
 	_scenery = DuelScenery.new()
@@ -1038,6 +1037,21 @@ func travel(shots: Array[DuelShot], times: PackedFloat32Array, star: int = EVERY
 	_show_only(EVERYONE, _numbers.show_seconds, aside)
 	_camera.travel(shots, times)
 	_emit_anchors()
+
+
+## Per tanti secondi non si vede chi starebbe fra la camera e who in quest'inquadratura,
+## o sulla strada che la camera fa per andare dove sta andando: poi ricompare.
+func clear_way(shot: DuelShot, who: int, seconds: float) -> void:
+	var goal: DuelShot = _camera.aim()
+	var aside: Array[int] = _in_the_way(shot, who)
+	for i: int in range(TAMER, _fighters.size()):
+		var body: Vector3 = place_of(i) + Vector3.UP * figure_of(i).side * 0.5
+		if i != who and not aside.has(i) and Geometry3D.get_closest_point_to_segment(body, shot.eye(), goal.eye()).distance_to(body) < _numbers.too_near * 0.5:
+			aside.append(i)
+	_show_only(EVERYONE, _numbers.hide_seconds, aside)
+	later(seconds, func() -> void:
+		if _camera.aim() == goal:
+			_show_only(EVERYONE, _numbers.show_seconds))
 
 
 # Quanto ci mette la camera ad andarci se non c'è nessuno da seguire: niente (uno
@@ -2042,6 +2056,8 @@ func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 	var node: MeshInstance3D = _add_ring(color)
 	node.position = figure_of(_target).middle()
 	node.scale = Vector3(RING_START, 1.0, RING_START)
+	# C'è da premere a tempo.
+	_camera.still(true)
 	# Il colpo parte dal boss e arriva quando l'anello si chiude.
 	var bolt: int = _throw_bolt(seconds, color)
 	_rings.append({"node": node, "bolt": bolt, "hit": hit, "left": seconds, "total": maxf(seconds, 0.01)})

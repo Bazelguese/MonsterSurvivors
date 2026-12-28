@@ -6210,3 +6210,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Prove: `test_zones_solo` da 51 a 98 controlli, `test_collection_tour` 14.
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
+
+## 2026-12-28 — Camera del duello, K2: accesa nel gioco, con tutte le mosse
+
+- Davide: "Sì, fai K2". **La camera sempre in movimento adesso è nel gioco** (campo `flow` di `duel_stage.tres`): quella di prima si rimette con `--old-camera`, o lasciando vuoto il campo.
+- Tutte le 108 mosse sono riprese in un movimento solo, in tre modi che si alternano (basso alle spalle, di fianco, dall'alto), con 2, 3 e 4 mostri. L'attacco base gira di meno e rallenta di meno, perché si usa più spesso.
+- Trovati e corretti guardando e misurando: il terzo e il quarto mostro, che partono da lontano, facevano correre la camera (adesso parte un po' prima e arriva un po' dopo); nelle mosse di aiuto passava addosso al domatore; sul colpo buono i compagni ricomparivano davanti alla camera mentre girava; nella vista generale, guardando l'ultimo mostro, il primo finiva sotto l'elenco dei nomi; in difesa, passando fra mostri lontani, girava troppo in fretta.
+- Tempi: una mossa dura circa 1,6 secondi (prima 1,2), al massimo 2,45 se è buona; l'attacco base 1,1, al massimo 1,4.
+- Misure su quattro duelli di due minuti: mai ferma; al massimo 42 unità e 175 gradi al secondo (prima 100-122 e oltre 400), oltre le 30 unità per meno dell'1% del tempo. Le punte che restano sono negli ordini, nel CHIUDE! e nel passaggio fra interventi. In ogni mossa presa da sola i limiti (30 e 150) sono rispettati.
+- Prove: `test_duel_acts -- --only=ways` (nuova: 2079 controlli con `DuelCameraWatch`), `test_duel_camera` (18 controlli nuovi), tempi e limiti nuovi nelle altre. Aggiornato anche il numero dei colpi disegnati, 87: la prova ne aspettava 79 da prima delle mosse a due scheletri.
+- Aperto: il giudizio di Davide giocando. **K3** (spazzata, pugni, presa, attacco speciale) e **K4** (ordini, effetti che partono da soli, KO) girano già con la camera nuova e non si rompono, ma le loro riprese sono ancora quelle di prima. Con Il Padrone, che ha il volto più alto, la barra può sfiorargli gli occhi per qualche fotogramma.

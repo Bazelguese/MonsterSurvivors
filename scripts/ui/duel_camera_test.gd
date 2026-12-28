@@ -1,9 +1,15 @@
 extends Node3D
-## Prova della camera del duello (docs/PIANO_REGIA_DUELLO.md, passo G2): nella
-## scelta non è mai ferma, coi colpi in arrivo lo è del tutto.
+## Prova della camera del duello: quella sempre in movimento
+## (docs/superpowers/specs/2026-12-28-camera-duello-design.md) non è mai ferma, non
+## scatta e si ferma solo con l'anello da premere; quella di prima, che si può
+## rimettere (docs/PIANO_REGIA_DUELLO.md, passo G2), coi colpi in arrivo è ferma.
+## Quanto corre in ogni mossa lo misura test_duel_acts -- --only=ways.
 ## Opzione dopo "--": --quit-at-end (codice 1 se qualcosa non va).
 
-const CONFIG: DuelStageConfig = preload("res://data/config/duel_stage.tres")
+
+## La camera di prima, e quella sempre in movimento.
+static var CONFIG: DuelStageConfig = _without_flow()
+static var FLOWING: DuelStageConfig = (load("res://data/config/duel_stage.tres") as DuelStageConfig).played()
 
 var _camera: DuelCamera
 var _views: Array[Vector2] = []
@@ -26,9 +32,107 @@ func _ready() -> void:
 	_check_hold()
 	_check_strength()
 	_check_speed()
+	if FLOWING.flow != null:
+		_check_flow()
 	print("La camera del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
+
+
+static func _without_flow() -> DuelStageConfig:
+	var config: DuelStageConfig = (load("res://data/config/duel_stage.tres") as DuelStageConfig).duplicate() as DuelStageConfig
+	config.flow = null
+	return config
+
+
+# --- Sempre in movimento ---
+
+func _check_flow() -> void:
+	var flow: DuelFlow = FLOWING.flow
+	_camera.setup(FLOWING)
+	_camera.go(FLOWING.choice_shot, FLOWING.choice_seconds, 1.0)
+	var trip: Dictionary = _follow(4.0)
+	_check("in movimento: nella scelta non è mai ferma", trip["still"] == 0, "%d" % trip["still"])
+	_check("in movimento: arriva dove deve", _camera.place().eye().distance_to(FLOWING.choice_shot.eye()) < 0.01)
+	# Da un'inquadratura all'altra, anche a metà strada: né scatti né corse.
+	var shots: Array[DuelShot] = [FLOWING.order_shot, FLOWING.wide_shot, FLOWING.close_shot, FLOWING.field_shot, FLOWING.squad_shot, FLOWING.impact_shot]
+	for patience: float in [2.0, 0.3]:
+		var worst: Dictionary = {"speed": 0.0, "turn": 0.0, "jump": 0.0, "still": 0}
+		for from: DuelShot in shots:
+			for to: DuelShot in shots:
+				if from == to:
+					continue
+				_camera.go(from, 0.0)
+				_step(0.5)
+				_camera.go(to, 0.7)
+				var leg: Dictionary = _follow(patience)
+				_camera.go(from, 0.7)
+				var back: Dictionary = _follow(2.0)
+				for what: String in worst:
+					worst[what] = maxf(worst[what], maxf(leg[what], back[what]))
+		var when: String = "in movimento, %s" % ("richiamata a metà strada" if patience < 1.0 else "da un'inquadratura all'altra")
+		_check("%s: non corre" % when, worst["speed"] <= flow.fastest * 1.35, "%.0f" % worst["speed"])
+		_check("%s: non gira di scatto" % when, worst["turn"] <= 150.0, "%.0f" % worst["turn"])
+		_check("%s: non parte di scatto" % when, worst["jump"] <= 6.0, "%.1f" % worst["jump"])
+		_check("%s: non è mai ferma" % when, worst["still"] == 0, "%d" % worst["still"])
+	# Due tappe in un viaggio solo: passa dalla prima senza fermarsi.
+	_camera.go(FLOWING.choice_shot, 0.0)
+	_step(0.5)
+	_camera.travel([FLOWING.confirm_shot, FLOWING.field_shot] as Array[DuelShot], PackedFloat32Array([0.5, 1.1]))
+	_step(0.5)
+	_check("due tappe: passa dalla prima", _camera.place().eye().distance_to(FLOWING.confirm_shot.eye()) < 0.15, "%.2f" % _camera.place().eye().distance_to(FLOWING.confirm_shot.eye()))
+	var before: Vector3 = _camera.place().eye()
+	_step(1.0 / 60.0)
+	_check("due tappe: senza fermarsi", _camera.place().eye().distance_to(before) * 60.0 > 2.0, "%.1f" % (_camera.place().eye().distance_to(before) * 60.0))
+	_step(0.7)
+	_check("due tappe: arriva all'ultima", _camera.place().eye().distance_to(FLOWING.field_shot.eye()) < 1.0, "%.2f" % _camera.place().eye().distance_to(FLOWING.field_shot.eye()))
+	# Uno stacco: si fa al fotogramma dopo, e lo dice.
+	var cuts: Array[int] = [0]
+	_camera.cut.connect(func() -> void: cuts[0] += 1)
+	_camera.go(FLOWING.wide_shot, 0.0)
+	_step(1.0 / 60.0)
+	_check("stacco: è già là, e lo dice", _camera.place().eye().distance_to(FLOWING.wide_shot.eye()) < 0.05 and cuts[0] == 1, "%d" % cuts[0])
+	_camera.go(FLOWING.choice_shot, 0.0)
+	_camera.go(FLOWING.field_shot, 0.7)
+	_step(1.0 / 60.0)
+	_check("stacco e subito un viaggio: parte da dov'è, senza stacco", cuts[0] == 1)
+	# L'anello da premere.
+	_step(0.3)
+	_camera.still(true)
+	_step(flow.still_seconds + 0.02)
+	before = _camera.place().eye()
+	_step(0.5)
+	_check("con l'anello da premere è ferma", _camera.place().eye().is_equal_approx(before))
+	_camera.still(false)
+	_step(0.3)
+	_check("poi riparte", _camera.place().eye().distance_to(before) > 0.05)
+	_camera.still(true)
+	_step(0.5)
+	_camera.setup(FLOWING)
+	_camera.go(FLOWING.choice_shot, 0.7)
+	_check("ricominciare la libera", _follow(1.0)["still"] == 0)
+
+
+# Fa passare seconds secondi e guarda quanto corre, quanto gira, quanto cambia di
+# velocità fra un fotogramma e l'altro, e per quanti fotogrammi è ferma.
+func _follow(seconds: float) -> Dictionary:
+	var out: Dictionary = {"speed": 0.0, "turn": 0.0, "jump": 0.0, "still": 0}
+	var eye: Vector3 = _camera.position
+	var view: Vector3 = _camera.basis.z
+	var rush: Vector3 = Vector3.INF
+	for k: int in roundi(seconds * 60.0):
+		_step(1.0 / 60.0)
+		var now: Vector3 = (_camera.position - eye) * 60.0
+		var turned: float = rad_to_deg(_camera.basis.z.angle_to(view)) * 60.0
+		out["speed"] = maxf(out["speed"], now.length())
+		out["turn"] = maxf(out["turn"], turned)
+		if rush != Vector3.INF:
+			out["jump"] = maxf(out["jump"], now.distance_to(rush))
+		out["still"] = (out["still"] as int) + int(now.length() < 0.02 and turned < 0.02)
+		rush = now
+		eye = _camera.position
+		view = _camera.basis.z
+	return out
 
 
 func _step(seconds: float) -> void:

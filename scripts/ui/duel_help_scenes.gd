@@ -65,7 +65,11 @@ func begin(fighter: int, choice: int, color: Color, aimed: int) -> void:
 	_striking = false
 	var figure: DuelFigure = stage.figure_of(fighter)
 	if config.flow != null:
-		stage.travel([stage.shot_on(config.confirm_shot, fighter), stage.blow_view(aimed)], PackedFloat32Array([config.help_charge, config.help_charge + config.help_move]), aimed, fighter)
+		# Se il bersaglio è lontano la camera parte un po' prima di chi aiuta, per non correre.
+		var near: DuelShot = stage.shot_on(config.confirm_shot, fighter)
+		var ends: float = config.help_charge + config.help_move
+		var leaves: float = clampf(ends - config.flow.seconds_for(near, stage.blow_view(aimed)), config.help_charge * 0.4, config.help_charge)
+		stage.travel([near, stage.blow_view(aimed)], PackedFloat32Array([leaves, ends]), aimed, fighter)
 		stage.camera().steer(-1.0)
 	else:
 		stage.look(stage.shot_on(config.confirm_shot, fighter), config.help_charge * 0.8, fighter)
