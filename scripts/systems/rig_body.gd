@@ -58,6 +58,7 @@ var _at: PackedVector2Array
 var _angle: PackedFloat32Array
 var _size: PackedVector2Array
 var _is_leg: PackedByteArray
+var _hanging: PackedInt32Array = []  # pendono da una zampa: si mettono dopo di lei
 ## Per ogni osso, il suo posto fra le parti morbide (-1 = non lo è).
 var _soft_of: PackedInt32Array
 var _loose_angle: PackedFloat32Array
@@ -90,6 +91,11 @@ func build(rig: RigData, material: Material, shadow: Material) -> void:
 	for k: int in data.legs.size() / 4:
 		for j: int in 3:
 			_is_leg[data.legs[k * 4 + j]] = 1
+	_hanging.clear()
+	for i: int in count:
+		var parent: int = data.bone_parents[i]
+		if _is_leg[i] == 0 and parent >= 0 and (_is_leg[parent] == 1 or _hanging.has(parent)):
+			_hanging.append(i)
 	var soft: int = data.loose.size() / 4
 	_soft_of.resize(count)
 	_soft_of.fill(-1)
@@ -224,6 +230,11 @@ func bone_near(point: Vector2) -> int:
 func carried_point(bone: int, point: Vector2) -> Vector3:
 	var rest: Vector2 = _flip(Vector2(1.0 - point.x if data.flipped else point.x, point.y) * data.picture_size)
 	return _place(_at[bone] + ((rest - _pivots[bone]) * _size[bone]).rotated(deg_to_rad(_angle[bone])))
+
+
+## Le ossa che pendono da una zampa senza farne parte.
+func hanging_bones() -> PackedInt32Array:
+	return _hanging
 
 
 ## I piedi: l'ultimo osso di ogni zampa e i piedini senza gamba (ossa che non dipendono da nessuno).
@@ -461,6 +472,9 @@ func _place_legs() -> void:
 		_at[paw] = goal
 		_angle[paw] = _pose[c + TURN]
 		_size[paw] = Vector2.ONE
+	for i: int in _hanging:
+		var soft: int = _soft_of[i]
+		_stand_bone(i, _loose_angle[soft] * softness if soft >= 0 else 0.0)
 
 
 # Un osso da un punto a un altro: si gira e, se serve, si allunga.

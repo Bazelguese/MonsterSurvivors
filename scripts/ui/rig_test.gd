@@ -577,6 +577,7 @@ func _check_all() -> void:
 		if clip != _rig.roles.get("dig", ""):  # lì ci va apposta: nella partita segue mezzo sepolto
 			_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
 	_check_unwinding(body)
+	_check_hanging(body)
 	body.play(_new.move_name("stand"), 0.0)
 	body.move_on(1.0 / 60.0)
 	var began: int = Time.get_ticks_usec()
@@ -637,6 +638,26 @@ func _check_unwinding(body: RigBody) -> void:
 			for k: int in turned.size():
 				most = maxf(most, rad_to_deg(before[k].angle_to(body.get_bone_pose_rotation(turned[k]))))
 		_check("%s: finito il giro non si srotola" % clip, most < 40.0, "al più %.0f gradi in un fotogramma" % most)
+
+
+# Quello che pende da una zampa (gli sbuffi di Erosfinge) le sta dietro nello stesso fotogramma:
+# se arriva dopo, rifacendo la posa quasi ferma si sposta ancora.
+func _check_hanging(body: RigBody) -> void:
+	var hanging: PackedInt32Array = body.hanging_bones()
+	if hanging.is_empty():
+		return
+	var most: float = 0.0
+	for role: String in ["hit", "gallop", "leap"]:
+		body.play(_new.move_name(role), 0.0)
+		for frame: int in 40:
+			body.move_on(1.0 / 60.0)
+			var before: PackedVector2Array = []
+			for bone: int in hanging:
+				before.append(body.moved(bone))
+			body.move_on(0.00001)
+			for k: int in hanging.size():
+				most = maxf(most, before[k].distance_to(body.moved(hanging[k])))
+	_check("cio' che pende da una zampa la segue subito", most < 0.1, "indietro di %.1f pixel" % most)
 
 
 # Dove sta ogni osso a ogni fotogramma di ogni movimento: lo legge tools/rig_feel.py, che cerca scatti, strappi e parti ferme.
