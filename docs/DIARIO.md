@@ -6025,3 +6025,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Diavolo spinoso, stadi 2 e 3: finta testa illeggibile e stadio 3 uguale al 2. Davide sceglie un bocciolo sulla nuca (stadio 2) e la coda che diventa una colonna di saguaro con le braccia (stadio 3), col fiore sbocciato sulla nuca. Nuovi prompt nella scheda.
 - Diavolo spinoso: tre stadi scelti da Davide (lo stadio 2 col fiore in coda dalla seconda tornata, lo stadio 3 col fiore grande sulla nuca dalla prima; colonna di saguaro tolta). Sprite importati. Aperto: il 3 è verde oliva, più spento degli altri.
 - Diavolo spinoso: verde dello stadio 3 ravvivato col file dei ritocchi (stessa tinta dello stadio 2). Linea 40 chiusa; prossima la 41, Aria.
+
+## 2026-12-28 — Canyon: il piano del passo K4b
+
+- Davide: "Unisci la PR 173" (il canyon a 20-70 è nel ramo principale) e "Vai continua allora" sul piano di K4b.
+- Letto il codice per le sei parti (tre ricerche: sagome, bersagli ed evocati, mucchio e radar). Cose che il piano tiene: solo colibrì, lemure e Needlestorm tirano colpi che le rocce fermano; gli evocati sono due mosse, tutte creature che corrono e mordono; il viola delle sagome è già nei dati della mappa; il radar non ha bisogno di sfornare niente.
+- Le sue risposte alle domande a scelta: tutto in una consegna; occhi rossi anche sulla sagoma; se nessuno è colpibile il mostro spara lo stesso; sì al punto di partenza del colpo in fondo a `nearest_enemy_position`.
+- Scritto `docs/superpowers/plans/2026-12-28-canyon-k4b-orda-sagome.md`: dieci compiti (attrezzi di misura, mucchio, tetto al costo, bersagli, evocati, spigolo, radar, prova del segno, sagome viola, prova generale) e nove proposte da fargli approvare.
+- Aperto: la sua approvazione del piano; il suo giudizio su K4a e sul 20-70 giocati; la riga di `docs/DESIGN.md` che dice ancora "il canyon resta a 35-50".
