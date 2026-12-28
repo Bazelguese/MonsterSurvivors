@@ -6446,3 +6446,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Trovati e corretti: l'opzione "Avvisi" finiva fuori dallo schermo; un avviso si apriva vuoto per un attimo; "Liv. N!" e il nome di chi si è evoluto avevano ancora il carattere di Godot; gli elementi di un ostacolo potevano finire sotto un avviso.
 - Errore mio nelle prove dei passi S2-S6: davo alla partita automatica i numeri al posto dei nomi (`--class=1`), e lei giocava sempre con lo Specialista. Ora un nome sbagliato la ferma.
 - Aperto: il giudizio di Davide sul piano intero; gli fps sul suo PC; se scrivere lo smalto in `docs/DESIGN.md`; il guardaroba e il titolo, ancora nella veste di prima.
+
+## 2026-12-28 — Lo smalto in DESIGN.md
+
+- Chiesto da Davide ("Scrivilo in DESIGN"): sezione nuova "Interfaccia: lo smalto", nota nel Sistema Focus, e segnate come superate la striscia bassa, il Manifesto e la veste Elettrico (che resta nel duello e nel guardaroba).
+- Aperto: gli fps sul PC di Davide, il nome nella scena di luce dell'evoluzione, il guardaroba, la schermata del titolo.
