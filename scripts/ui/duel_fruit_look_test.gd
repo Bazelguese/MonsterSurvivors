@@ -697,14 +697,31 @@ const FILM_F3A: Array[Array] = [
 	["colibri_vortice", "pesca_grossa", ""], ["talpa_geode", "carambolata", ""], ["lumaca_felce", "avvocado", "guard"], ["furetto_mascherato", "fantasmango", "ghost"],
 ]
 
+## Quelle del passo F3b (--set=f3b), tutte al secondo attacco e col mostro un po' ferito. all = il
+## turno del boss, con tre mostri in campo; down = il boss è a terra.
+const FILM_F3B: Array[Array] = [
+	["furetto_mascherato", "melagranata", ""], ["lemure", "lamponembo", ""], ["medusa_ciclope", "languria", ""], ["tasso_occhi", "succhiamora", ""],
+	["talpa_geode", "semelone", "next"], ["colibri_vortice", "nocciolo_duro", "boss"], ["lumaca_felce", "inchiodurian", "all"],
+	["tartaruga_cyborg", "corazzucca", ""], ["furetto_mascherato", "coccolpo", "down"],
+]
+const FILMS: Dictionary[String, Array] = {"": FILM, "f3a": FILM_F3A, "f3b": FILM_F3B}
+
 
 func _film_tour() -> void:
-	var takes: Array[Array] = FILM_F3A if _option("set", "") == "f3a" else FILM
+	var set_of: String = _option("set", "")
+	var takes: Array = FILMS[set_of]
 	var part: PackedStringArray = _option("part", "1/1").split("/")
 	for k: int in range(part[0].to_int() - 1, takes.size(), part[1].to_int()):
 		var take: Array = takes[k]
-		await _open_with(take[1], 3 if take[2] in ["mate", "ghost", "guard"] or take[1] == "ciliegemelle" else 1, take[0])
+		await _open_with(take[1], 3 if take[2] in ["mate", "ghost", "guard", "all"] or take[1] == "ciliegemelle" else 1, take[0])
 		_duel.interventions_offered.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null) -> void: _duel.on_action_chosen.call_deferred(0))
+		if set_of == "f3b":
+			_duel._fruits._tally(0).attacks = 1
+			_duel._life[0] *= 0.6
+			_duel.fighter_life_changed.emit(0, _duel._life[0], _duel._max_life[0])
+			if take[2] == "down":
+				_duel._add_stagger(_duel._stagger_max)
+			_duel._offer()
 		var lines: PackedStringArray = [(load("res://data/monsters/%s.tres" % take[0]) as MonsterData).stages[2].display_name + (": l'attacco base" if take[1] == "" else "")]
 		for fruit: String in (take[1] as String).split("+", false):
 			var data: FruitData = load("res://data/fruits/%s.tres" % fruit.trim_suffix("*"))
@@ -720,14 +737,16 @@ func _film_tour() -> void:
 			await _one_more()
 			await _pause(0.5)
 			_cut(k, 1, cut)
-		elif take[2] == "boss":
+		elif take[2] in ["boss", "all"]:
 			await _until(func() -> bool: return _count("boss_attack_started") > 0)
 			cut = Engine.get_frames_drawn()
 			await _until(func() -> bool: return _count("boss_attack_finished") > 0)
 			await _pause(1.0)
 			_cut(k, 1, cut)
 		elif take[2] == "next":
-			var kind: Duel = Duel.POOL if (take[1] as String).contains("susinferno") else Duel.RETURN
+			var kind: Duel = Duel.RETURN
+			for each: Array in [["susinferno", Duel.POOL], ["semelone", Duel.SEED]]:
+				kind = each[1] if (take[1] as String).contains(each[0]) else kind
 			while _when_fruit("fruit_incoming", kind) == INF:
 				if _duel._state == DuelSystem._State.CHOOSING and not _stage.get("_boss_turn"):
 					_duel.on_action_chosen(0)

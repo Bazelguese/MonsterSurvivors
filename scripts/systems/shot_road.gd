@@ -282,6 +282,8 @@ func _enter(owner: Vector2) -> void:
 	if (piece.kind == Leg.RING or piece.kind == Leg.SPIRAL) and before.kind != Leg.HOME:
 		piece.joins = true
 		piece.start = _spot(_k - 1, before.length, owner)
+	elif piece.kind == Leg.GUARD:
+		piece.start = _spot(_k - 1, before.length, owner)
 	elif before.kind > Leg.RING or before.appears:
 		if not piece.start.is_finite():
 			piece.start = _spot(_k - 1, before.length, owner)

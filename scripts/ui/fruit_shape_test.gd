@@ -504,6 +504,17 @@ func _guards() -> void:
 	_flying.on_fruits_left(0)
 	await _steps(3)
 	_check(_flying.active_count() == 0, "se il mostro lascia il campo finiscono lì", _flying.active_count())
+	# Maturo scatta e poi torna: da dove è arrivato, non dal nulla.
+	await _clear_all()
+	_fire(["avvocado*"], FERRET_SHOT)
+	await _steps(60)
+	_flying._steer._dart(_first(), _first().at * 2.0 - tamer)
+	await _steps(1)
+	var lost: bool = false
+	for n: int in 90:
+		lost = lost or _flying.active_count() == 0 or not _first().at.is_finite()
+		await _steps(1)
+	_check(not lost and _near(_first().at.distance_to(tamer), ShotRoad.GUARD_RADIUS, 0.05), "maturo: dopo lo scatto torna in guardia", _first().at)
 	_owner_at(Vector2.ZERO)
 
 

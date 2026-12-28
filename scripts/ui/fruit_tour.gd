@@ -12,9 +12,9 @@ extends Node
 
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn"}
 const KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_5, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const TOUR: PackedStringArray = ["", "ventananas", "kumquattro", "ciliegemelle", "mirtilotto", "fantasmango", "concedro", "dattilografo", "mangostanco", "pompelmotore", "fragolosa",
-	"pesca_grossa", "trottoliva", "carambolata", "ananascosto", "avvocado",
-	"ventananas*+pesca_grossa", "ciliegemelle*+trottoliva", "kumquattro+carambolata*", "dattilografo*+cocomerone+fantasmango"]
+const TOUR: PackedStringArray = ["", "melagranata", "lamponembo", "coccolpo", "trapera", "semelone", "succhiamora", "dominespola", "tamarapido", "corazzucca",
+	"languria", "scivolanana", "fiacco_india", "cacaos", "albiscossa", "limalimone", "melamarcia", "ribrezzo", "nocciolo_duro", "inchiodurian",
+	"melagranata*+pomodorosso", "semelone*+albiscossa", "lamponembo+coccolpo*", "uvalanga+melamarcia+succhiamora", "ventananas*+trapera+corazzucca"]
 ## Quanti nemici attorno, a che distanza nascono e quanta vita hanno.
 const CROWD: int = 70
 const RING: Vector2 = Vector2(9.0, 15.0)
