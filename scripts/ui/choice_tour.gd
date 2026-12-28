@@ -1,9 +1,10 @@
 extends Node
-## Le carte del level-up e la mossa da imparare nella partita vera (passo S4 dello smalto): un giocatore finto
+## Le scelte nella partita vera (passi S4 e S5 dello smalto), nella brughiera: un giocatore finto
 ## sceglie la squadra, sale di livello coi tasti di prova, guarda le carte, ne prende una del domatore se
-## c'è, e fa imparare una mossa sostituendone un'altra. Scena: scenes/tests/test_choice_tour.tscn.
+## c'è, fa imparare una mossa sostituendone un'altra, fa evolvere un mostro (con la sua scena di luce) e
+## stringe due patti, il secondo a riserva piena. Scena: scenes/tests/test_choice_tour.tscn.
 ##   -- --quit-at-end          i controlli (--headless --fixed-fps 60)
-##   -- --only=cards|moves     solo le carte, o solo la mossa da imparare
+##   -- --only=cards|moves|evolution|pact   una parte sola
 ##   -- --tour                 da filmare (con --write-movie), poi chiude
 ##   -- --shots=<cartella>     le foto (con xvfb-run)
 
@@ -15,7 +16,7 @@ const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KE
 var _checks: int = 0
 var _failed: int = 0
 var _shots: String = ""
-# "cards" o "moves": una sola delle due (--only=).
+# Una parte sola (--only=).
 var _only: String = ""
 # Quanto si aspetta fra un gesto e l'altro: da filmare si guarda con calma.
 var _calm: float = 0.35
@@ -49,10 +50,14 @@ func _run() -> void:
 		await _key(key)
 		await _wait(0.1)
 	await _wait(2.5)
-	if _only != "moves":
+	if _only in ["", "cards"]:
 		await _see_cards()
-	if _only != "cards":
+	if _only in ["", "moves"]:
 		await _see_moves()
+	if _only in ["", "evolution"]:
+		await _see_evolution()
+	if _only in ["", "pact"]:
+		await _see_pact()
 	print("Le scelte nella partita vera: %s (%d controlli, %d sbagliati)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -136,6 +141,75 @@ func _see_moves() -> void:
 		if seen.has("done"):
 			break
 	_check("visto come si lascia una mossa per un'altra", seen.has("done"))
+
+
+# Si danno livelli ai mostri finché uno evolve: la scena di luce, la strada e, coi posti pieni, la firma.
+func _see_evolution() -> void:
+	var evolution: EvolutionScreen = $Main/EvolutionScreen
+	var seen: Dictionary[String, bool] = {}
+	for turn: int in 40:
+		if evolution.shown_page() == "" and _learn.shown_page() == "" and not ($Main/EvolutionScene as EvolutionScene).is_playing():
+			await _key(KEY_L, true)
+		await _wait(0.4)
+		if _learn.shown_page() != "":
+			await _wait(0.4)
+			await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
+			continue
+		if evolution.shown_page() == "":
+			continue
+		await _wait(_calm * 1.6)
+		var page: String = evolution.shown_page()
+		var bad: PackedStringArray = PackedStringArray()
+		for k: int in evolution.slabs().size():
+			for slab: ChoiceSlab in evolution.slabs():
+				bad.append_array(SlabChecks.wrong(slab))
+			if k < evolution.slabs().size() - 1:
+				await _key(KEY_S)
+				await _wait(_calm * 0.8)
+		_check("%s, pagina \"%s\": tutto si legge" % [evolution.board().shown_name(), page], bad.is_empty(), "; ".join(bad))
+		if not seen.has(page):
+			await _shoot("evoluzione_%s" % page)
+		seen[page] = true
+		await _key(KEY_ENTER)
+		await _wait(0.5)
+		if seen.has("firma"):
+			break
+	_check("viste la strada e la firma coi posti pieni", seen.has("strada") and seen.has("firma"), str(seen.keys()))
+	_check("finita l'evoluzione la schermata si chiude", evolution.shown_page() == "")
+
+
+# Tre patti di fila: con posto in riserva finché ce n'è, poi si lascia un mostro.
+func _see_pact() -> void:
+	var pact: PactSystem = $Main/PactSystem
+	var screen: PactScreen = $Main/PactScreen
+	var seen: Dictionary[String, bool] = {}
+	for turn: int in 4:
+		var kind: EnemyData = load("res://data/enemies/%s_elite.tres" % ["air", "metal", "corruption", "water"][turn]) as EnemyData
+		pact.on_elite_defeated(9000 + turn, Vector2.ZERO, kind, -1, 12.0)
+		pact._open(9000 + turn)
+		for step: int in 8:
+			await _wait(_calm * 1.6)
+			var page: String = screen.shown_page()
+			if page == "":
+				break
+			var bad: PackedStringArray = PackedStringArray()
+			for k: int in screen.choice_count():
+				for slab: ChoiceSlab in screen.slabs():
+					bad.append_array(SlabChecks.wrong(slab))
+				if k < screen.choice_count() - 1:
+					await _key(KEY_D)
+					await _wait(_calm * 0.8)
+			_check("%s, pagina \"%s\": tutto si legge" % [screen.shown_creature(), page], bad.is_empty(), "; ".join(bad))
+			if not seen.has(page):
+				await _shoot("patto_%s" % page)
+			seen[page] = true
+			await _key(KEY_ENTER)
+			await _wait(0.5)
+		_check("il patto è stretto e il gioco riparte", screen.shown_page() == "" and not pact.is_open())
+		await _wait(0.8)
+		if seen.has("mostri"):
+			break
+	_check("visto anche chi si lascia, a riserva piena", seen.has("mostri") and seen.has("mosse"), str(seen.keys()))
 
 
 func _all_told() -> bool:

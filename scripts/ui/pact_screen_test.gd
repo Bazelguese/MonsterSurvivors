@@ -191,7 +191,7 @@ func _page_wrong() -> PackedStringArray:
 		var rect: Rect2 = _rect(free[k])
 		if free[k][1] < Enamel.CONFIG.smallest:
 			out.append("\"%s\" piccola (%d)" % [free[k][0], free[k][1]])
-		if not Rect2(0.0, 0.0, VIEW.x, SQUAD_TOP).encloses(rect):
+		if not Rect2(0.0, 0.0, VIEW.x, SQUAD_TOP if rect.position.x < SQUAD_END else VIEW.y - 20.0).encloses(rect):
 			out.append("\"%s\" fuori (%s)" % [free[k][0], rect])
 		for n: int in k:
 			if _rect(free[n]).grow(-3.0).intersects(rect.grow(-3.0)):
@@ -436,14 +436,23 @@ func _shoot(folder: String) -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	move_child(background, 0)
+	for file: String in LINES:
+		_kind = _kind.duplicate()
+		_kind.monster = load("res://data/monsters/%s.tres" % file) as MonsterData
+		await _pose(1)
+		await _picture("%s/offerta_%s.png" % [folder, file])
 	for pose: int in [1, 2, 3, 4, 5]:
 		await _pose(pose)
-		await _frames(60)
-		RenderingServer.render_loop_enabled = true
-		await _frames(2)
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/patto_%d.png" % [folder, pose])
-		RenderingServer.render_loop_enabled = false
+		await _picture("%s/patto_%d.png" % [folder, pose])
+
+
+func _picture(file: String) -> void:
+	await _frames(60)
+	RenderingServer.render_loop_enabled = true
+	await _frames(2)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(file)
+	RenderingServer.render_loop_enabled = false
 
 
 func _pose(pose: int) -> void:

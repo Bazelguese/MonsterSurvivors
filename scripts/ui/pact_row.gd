@@ -27,7 +27,7 @@ const DETAIL_AT: Vector2 = Vector2(68.0, 756.0)
 const DETAIL_ROOM: float = 1330.0
 const LINE: int = 27
 const LINE_STEP: float = 33.0
-const COMES_AT: Vector2 = Vector2(1650.0, 742.0)
+const COMES_AT: Vector2 = Vector2(1650.0, 784.0)
 const DARK: Color = Color(0.5, 0.5, 0.56)
 
 
@@ -185,7 +185,7 @@ func texts() -> Array[Array]:
 			out.append([piece, LINE, Vector2(DETAIL_AT.x, y), row[1]])
 			y += LINE_STEP
 	out.append([_hint, Enamel.fit(_hint, HINT, TITLE_ROOM), TITLE_AT + Vector2(4.0, 44.0), _comes_tones.tones[4]])
-	out.append([_comes_text, Enamel.fit(_comes_text, 34, 400.0), Vector2(COMES_AT.x - 160.0, 936.0), _comes_tones.tones[4]])
+	out.append([_comes_text, Enamel.fit(_comes_text, 34, 400.0), COMES_AT + Vector2(-160.0, 194.0), _comes_tones.tones[4]])
 	return out
 
 
@@ -203,7 +203,9 @@ func labels(k: int) -> Array[Array]:
 # --- Disegno -----------------------------------------------------------------------------------
 
 func _paint() -> void:
-	position.y = -720.0 * pow(1.0 - _enter, 3.0)
+	# Entra dall'alto; il nodo resta fermo, così i clic valgono subito.
+	for part: Control in [_low, _faces, _high, _ink]:
+		part.position.y = -720.0 * pow(1.0 - _enter, 3.0)
 	_carve()
 	_faces.queue_redraw()
 	_ink.queue_redraw()

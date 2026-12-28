@@ -27,6 +27,9 @@ const RIP_SECONDS: float = 0.42
 const RIP_WIDE: float = 8.0
 ## Il posto della creatura, al prezzo e dopo.
 const ROOM: Rect2 = Rect2(742.0, 70.0, 600.0, 520.0)
+## Quanto l'occhio sta dentro la metà corrotta, e fin dove la creatura può andare a sinistra.
+const EYE_ROOM: float = 36.0
+const LEFT_LEAST: float = 560.0
 const ROOM_AFTER: Rect2 = Rect2(1452.0, 44.0, 420.0, 330.0)
 const NAME_AT: Vector2 = Vector2(1890.0, 186.0)
 const NAME: int = 112
@@ -139,7 +142,7 @@ func texts() -> Array[Array]:
 	if _is_offer:
 		var y: float = HINT_AT.y
 		for piece: String in _hint.split("\n"):
-			for row: String in Enamel.wrapped(piece, HINT, HINT_ROOM):
+			for row: String in Enamel.wrapped(piece, HINT, _hint_room()):
 				out.append([row, HINT, Vector2(HINT_AT.x, y), LILAC])
 				y += HINT * 1.2
 		y = INFO_TOP
@@ -160,6 +163,14 @@ func texts() -> Array[Array]:
 			out.append([piece, AFTER_LINE, Vector2(FOOT_AT.x, down), Enamel.CONFIG.paper])
 			down += AFTER_STEP
 	return out
+
+
+# La domanda va a capo prima della creatura.
+func _hint_room() -> float:
+	if _picture == null:
+		return HINT_ROOM
+	var used: Rect2 = ChoiceHero.used_of(_picture)
+	return minf(HINT_ROOM, _left_edge(used, minf(ROOM.size.x / used.size.x, ROOM.size.y / used.size.y)) - HINT_AT.x - 20.0)
 
 
 func title_size() -> int:
@@ -254,14 +265,35 @@ func _last_line() -> float:
 	return y
 
 
+# Dove sta la creatura al prezzo: spostata quanto basta perché il suo occhio più grande resti nella metà
+# corrotta, dove è rosso (x del bordo sinistro del disegno).
+func _left_edge(used: Rect2, zoom: float) -> float:
+	var plain: float = ROOM.get_center().x - used.size.x * zoom * 0.5
+	var biggest: Vector3 = Vector3.ZERO
+	for eye: Vector3 in EYES.eyes_for(_picture):
+		if eye.z > biggest.z:
+			biggest = eye
+	if biggest.z <= 0.0:
+		return plain
+	var high: float = ROOM.end.y - used.size.y * zoom + (biggest.y * _picture.get_height() - used.position.y) * zoom
+	var rip: float = INF
+	for k: int in RIP.size() - 1:
+		var from: Vector2 = Vector2(RIP[k].x, lerpf(TOP, LOW.x, RIP[k].y))
+		var to: Vector2 = Vector2(RIP[k + 1].x, lerpf(TOP, LOW.x, RIP[k + 1].y))
+		if high >= from.y and high <= to.y:
+			rip = remap(high, from.y, to.y, from.x, to.x)
+	var wanted: float = rip - EYE_ROOM - biggest.z * _picture.get_width() * zoom - (biggest.x * _picture.get_width() - used.position.x) * zoom
+	return clampf(minf(plain, wanted), LEFT_LEAST, plain)
+
+
 func _draw_creature(canvas: Control, is_dark: bool) -> void:
 	if _picture == null:
 		return
-	var room: Rect2 = Rect2(ROOM.position.lerp(ROOM_AFTER.position, _free), ROOM.size.lerp(ROOM_AFTER.size, _free))
 	var used: Rect2 = ChoiceHero.used_of(_picture)
-	var zoom: float = minf(room.size.x / used.size.x, room.size.y / used.size.y)
-	var area: Vector2 = used.size * zoom
-	var center: Vector2 = Vector2(room.get_center().x, room.end.y - area.y * 0.5)
+	var first: float = minf(ROOM.size.x / used.size.x, ROOM.size.y / used.size.y)
+	var after: float = minf(ROOM_AFTER.size.x / used.size.x, ROOM_AFTER.size.y / used.size.y)
+	var area: Vector2 = used.size * lerpf(first, after, _free)
+	var center: Vector2 = Vector2(lerpf(_left_edge(used, first) + used.size.x * first * 0.5, ROOM_AFTER.get_center().x, _free), lerpf(ROOM.end.y, ROOM_AFTER.end.y, _free) - area.y * 0.5)
 	var torn: PackedVector2Array = _torn()
 	Enamel.face(canvas, _picture, used, center, area.x, _dark_part(torn) if is_dark else _free_part(torn), 0.0, Color.WHITE, not is_dark)
 
@@ -272,7 +304,7 @@ func _draw_eyes() -> void:
 		return
 	var used: Rect2 = ChoiceHero.used_of(_picture)
 	var zoom: float = minf(ROOM.size.x / used.size.x, ROOM.size.y / used.size.y)
-	var from: Vector2 = Vector2(ROOM.get_center().x - used.size.x * zoom * 0.5, ROOM.end.y - used.size.y * zoom)
+	var from: Vector2 = Vector2(_left_edge(used, zoom), ROOM.end.y - used.size.y * zoom)
 	var dark: PackedVector2Array = _dark_part(_torn())
 	for eye: Vector3 in EYES.eyes_for(_picture):
 		var at: Vector2 = from + (Vector2(eye.x, eye.y) * _picture.get_size() - used.position) * zoom
