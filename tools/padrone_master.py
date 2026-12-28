@@ -158,7 +158,7 @@ def CLAW(s):
 def upright(a, k=1.):
     """Dritto come un uomo, sopra la schiena curva che ha."""
     a.spine, a.chest = more(a.spine, (-27.5 * k, 0, 0)), more(a.chest, (-29.5 * k, 0, 0))
-    a.neck1, a.neck2, a.head = more(a.neck1, (-3 * k, 0, 0)), more(a.neck2, (-8 * k, 0, 0)), more(a.head, (70 * k, 0, 0))
+    a.neck1, a.neck2, a.head = more(a.neck1, (14 * k, 0, 0)), more(a.neck2, (24 * k, 0, 0)), more(a.head, (21 * k, 0, 0))
     for q, _ in BOTH:
         a.hands[q].arm = more(a.hands[q].arm, (50 * k, 0, 0))
     return a
@@ -168,7 +168,7 @@ def stand(t):
     """In piedi, il peso su una gamba, il respiro lento."""
     a, b, sway = Act(), np.sin(2 * STEP * t), np.sin(STEP * t)
     upright(a)
-    a.move = V(.05 * sway, -.06 + .015 * b, 0)
+    a.move = V(.05 * sway, -.46 + .015 * b, 0)
     a.hips, a.spine, a.chest = (0, 0, 2.), more(a.spine, (.6 * b, 0, -2)), more(a.chest, (-.9 * b, 0, -1))
     a.jaw = 1.2 + .5 * b
     for q, s in BOTH:
@@ -181,10 +181,10 @@ def beast(a, k, t, low=1., ahead=.6, bend=1., wide=0., mouth=1.):
     """Smette di fingere: giù, la schiena più alta della testa, il collo che si allunga, la bocca spalancata.
     wide: quanto allarga le zampe (solo se in quel momento stacca da terra)."""
     heave = np.sin(t * 12) * k
-    a.move = a.move + V(0, (-1.20 * low + .025 * heave) * k, ahead * k)
+    a.move = a.move + V(0, (-1.20 * low + .40 + .025 * heave) * k, ahead * k)
     a.hips = more(a.hips, (20 * k, 0, 0))
     a.spine, a.chest = more(a.spine, (33 * k * bend + 1.2 * heave, 0, 0)), more(a.chest, (45 * k * bend - 1.2 * heave, 0, 0))
-    a.neck1, a.neck2 = more(a.neck1, (-20 * k, 0, 0)), a.neck2
+    a.neck1, a.neck2 = more(a.neck1, (-37 * k, 0, 0)), more(a.neck2, (-32 * k, 0, 0))
     a.jaw, a.part, a.chatter = a.jaw + 18 * k * mouth, a.part + 6 * k * mouth, a.chatter + 1.3 * shiver(t) * k
     for q, s in BOTH:
         a.feet[q].at = a.feet[q].at + V(s * wide * k, 0, 0)
@@ -222,7 +222,7 @@ def calling(t):
     a.move = a.move + V(0, -.05 * pat - .16 * bow, .05 * bow)
     a.hips = more(a.hips, (6 * bow, 0, 0))
     a.spine, a.chest = more(a.spine, (3 * pat + 14 * bow, 0, 4 * bow)), more(a.chest, (4 * pat + 16 * bow - 5 * ring(t - 4.98, 14, 6), 0, 3 * bow))
-    a.neck1, a.neck2 = more(a.neck1, (-4 * bow, 0, 0)), more(a.neck2, (4 * bow, 0, 0))
+    a.neck1, a.neck2 = more(a.neck1, (-21 * bow, 0, 0)), more(a.neck2, (-28 * bow, 0, 0))
     beast(a, k, t, 1., .45)
     beck = once(t, 2.3, .5) + once(t, 2.85, .5)
     thigh = (1.22 + .26 * pat, 2.62, .30 + .06 * pat), (1, .1, -.6), (0, -1, .15), (1, 0, .1), 6.
@@ -246,9 +246,9 @@ def leaning(t):
     """In agguato: si china a guardarti, le mani dietro la schiena, come si guarda un cane che ha sbagliato. 3 secondi."""
     a, w = stand(0), 2 * np.pi / LURK
     b = np.sin(2 * w * t)
-    a.move = V(.05 * np.sin(w * t), -.38 + .02 * b, -.05)
+    a.move = V(.05 * np.sin(w * t), -.52 + .02 * b, -.05)
     a.hips, a.spine, a.chest = (12, 0, 0), more(a.spine, (26 + .8 * b, 0, 1.5 * np.sin(w * t))), more(a.chest, (24 - b, 0, 1.5))
-    a.neck1, a.neck2 = more(a.neck1, (-8, 0, 0)), more(a.neck2, (6 + b, 0, 0))
+    a.neck1, a.neck2 = more(a.neck1, (-25, 0, 0)), more(a.neck2, (-26 + b, 0, 0))
     a.jaw, a.chatter = 7 + 2 * b, .8 * np.sin(w * 13 * t)
     for q, s in BOTH:
         a.hands[q].curl += 9 * np.sin(w * 2 * t + s)
@@ -347,14 +347,14 @@ def slam(t):
     up, wind = key(t, 0, 0, .38, 1, .66, 1, .84, 0), key(t, .50, 0, .66, 1, .80, 0)
     hit = key(t, .70, 0, SLAM_AT, 1) ** 1.6 * (1 - key(t, 1.40, 0, 1.86, 1))
     after = ring(t - SLAM_AT, 12, 5.5)
-    a.move = a.move + V(-.06 * up, .05 * wind - .06 * after, -.10 * up - .12 * wind + .10 * hit)
+    a.move = a.move + V(-.06 * up, -.36 * up + .05 * wind - .06 * after, -.10 * up - .12 * wind + .10 * hit)
     a.spine, a.chest = more(a.spine, (-3 * up - 3 * wind, -8 * up, -5 * up)), more(a.chest, (-4 * up - 3 * wind + 2 * after, -14 * up, -8 * up))
-    a.neck1, a.neck2 = more(a.neck1, (5 * up, 6 * up, 0)), more(a.neck2, (6 * up, 6 * up, 3 * up))
+    a.neck1, a.neck2 = more(a.neck1, (-12 * up, 6 * up, 0)), more(a.neck2, (-26 * up, 6 * up, 3 * up))
     a.jaw += 5 * up
     beast(a, hit, t, .98, .55, 1., .20)
     step(a, "R", key(t, .62, 0, SLAM_AT, 1) * (1 - key(t, 1.42, 0, 1.85, 1)), (-.10, 0, .95))
     a.feet["L"].lean = 26 * hit
-    over = (1.75, 6.15 + .15 * wind, .95 - .35 * wind), (1, .1, -.1), (.05, .75, .65), (0, .65, -.75), 2.
+    over = (2.05, 5.10 + .15 * wind, .90 - .25 * wind), (1, .1, -.1), (.05, .75, .65), (0, .65, -.75), 2.
     mid = (1.15, 5.2, 2.9), (1, .5, -.3), (0, .35, 1), (0, 1, -.35), -8.
     floor = (.55, .42, 3.45), (1, .8, -.4), (0, 0, 1), (0, 1, 0), 3.
     rest = (-1.35, .42, 2.05), (-1, .8, -.4), (-.1, 0, 1), (0, 1, 0), 6.
@@ -379,11 +379,11 @@ def slap(t):
     body = -(.45 * held + .55 * wind) if t < SWING else float(np.interp(t, marks, [-1, -.80, -.30, .45, 1.05, 1])) * (1 - off)
     roar = key(t, SWEEP_AT + .16, 0, SWEEP_AT + .30, 1, 1.30, .95, 1.50, 0)
     sh = shiver(t * 1.1)
-    a.move = a.move + V(-.10 * held + .30 * hit - .10 * roar, -.10 * held - .50 * wind - .35 * hit - .28 * roar, .10 * held + .50 * hit + .55 * roar)
+    a.move = a.move + V(-.10 * held + .30 * hit - .10 * roar, -.36 * held - .20 * wind - .35 * hit - .28 * roar, .10 * held + .50 * hit + .55 * roar)
     a.hips = more(a.hips, (0, 24 * body, 0))
-    a.spine = more(a.spine, (6 * held + 7 * wind + 18 * roar, 18 * body - 6 * roar, 0))
-    a.chest = more(a.chest, (5 * held + 6 * wind + 1.5 * sh * rage + 20 * roar, 28 * body - 12 * roar, 9 * hit * (1 - roar)))
-    a.neck1, a.neck2 = more(a.neck1, (-13 * roar, -12 * body, 0)), more(a.neck2, (-12 * roar, -12 * body, 0))
+    a.spine = more(a.spine, (10 * held + 7 * wind + 18 * roar, 18 * body - 6 * roar, 0))
+    a.chest = more(a.chest, (9 * held + 6 * wind + 1.5 * sh * rage + 20 * roar, 28 * body - 12 * roar, 9 * hit * (1 - roar)))
+    a.neck1, a.neck2 = more(a.neck1, (-13 * roar - 17 * held, -12 * body, 0)), more(a.neck2, (-12 * roar - 32 * held, -12 * body, 0))
     beast(a, hit, t, .42, .10, .42, .10, 0)
     a.jaw, a.part = a.jaw + 6 * rage + 11 * hit * (1 - roar) + 24 * roar, 7 * roar
     a.chatter += 1.6 * sh * (rage + roar)
@@ -404,7 +404,7 @@ def slap(t):
     put(a.hands["R"], path(t, SWING - .08, BACK(-1), SWING + .10, SIDE(-1), SWING + .28, claw, 1.38, claw, 1.64, SIDE(-1), 1.94, BACK(-1)))
     step(a, "L", key(t, SWING - .06, 0, SWEEP_AT, 1) * (1 - key(t, 1.42, 0, 1.85, 1)), (.10, 0, 1.0))
     a.feet["R"].lean = 24 * hit
-    return gaze(a, 9 - 12 * held - 10 * hit - 15 * roar + 2 * sh * (rage + roar), 0, 20 * held - 14 * roar)
+    return gaze(a, 9 - 12 * held - 10 * hit - 15 * roar + 2 * sh * (rage + roar), 0, -10 * held - 14 * roar)
 
 
 def bite(t):
@@ -417,7 +417,7 @@ def bite(t):
     a.move = a.move + V(.09 * rip, -.24 * bow, .02 * bow)
     a.hips = more(a.hips, (7 * bow, 2 * rip, 0))
     a.spine, a.chest = more(a.spine, (17 * bow, 3 * rip, 4 * bow)), more(a.chest, (18 * bow, 4 * rip, 3 * bow))
-    a.neck1, a.neck2 = more(a.neck1, (-4 * bow, 5 * rip, 0)), more(a.neck2, (4 * bow, 7 * rip, 3 * rip))
+    a.neck1, a.neck2 = more(a.neck1, (-21 * bow, 5 * rip, 0)), more(a.neck2, (-28 * bow, 7 * rip, 3 * rip))
     beast(a, out, t, .72, .95, .72, .22, 0)
     open_ = key(t, .10, 0, .36, .45, .60, 1.05, SNAP_AT - .03, 1.1, SNAP_AT + .03, -.08, 1.5, 0)
     a.jaw, a.part = 2 + 21 * open_, 5 * np.clip(open_, 0, 1)

@@ -41,6 +41,14 @@ extends Resource
 ## colpi (1 = come per gli altri), e di quanto guarda più in alto.
 @export var blow_room: float = 1.0
 @export var blow_up: float = 0.0
+## Per chi sta su dritto: di quanto guardano più in alto, e quanto stanno più indietro, le viste di tutta la squadra.
+@export var view_up: float = 0.0
+@export var view_room: float = 1.0
+## Lo stesso, per la vista del domatore che dà un ordine.
+@export var order_up: float = 0.0
+@export var order_room: float = 1.0
+## Quanti gradi in più può guardare in su la camera mentre si sceglie chi interviene.
+@export var alarm_tilt: float = 0.0
 ## Lo stesso, quando il colpo prende tutti e la vista è quella larga.
 @export var wide_room: float = 1.0
 @export var wide_up: float = 0.0

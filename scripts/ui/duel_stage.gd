@@ -424,7 +424,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_setup = setup
 	_boss_data = boss
 	_boss = null
-	_numbers = config if config != null else DEFAULT_CONFIG
+	_numbers = (config if config != null else DEFAULT_CONFIG).for_body(boss.body)
 	# --no-bones: le prove si possono rifare anche col disegno intero.
 	_bones = _numbers.bones and not OS.get_cmdline_user_args().has("--no-bones")
 	_scenery = DuelScenery.new()
@@ -1778,7 +1778,7 @@ func everyone_shot() -> DuelShot:
 	if _boss.body().blow_room <= 1.0:
 		return _numbers.wide_shot
 	var shot: DuelShot = _numbers.wide_shot.duplicate() as DuelShot
-	shot.source = _numbers.wide_shot
+	shot.source = _numbers.wide_shot.origin()
 	shot.distance *= _boss.body().wide_room
 	shot.look_at.y += _boss.body().wide_up
 	return shot

@@ -133,7 +133,7 @@ func _check_choice() -> void:
 	# Il domatore si guarda sempre con tutti attorno (Davide, 2026-12-23).
 	_stage.on_row_watched(2)
 	await _pause(0.5)
-	_check("una voce per il domatore: la camera va da lui, e si vedono tutti", _camera.aim() == _stage.config.order_shot and _all_seen(), _where())
+	_check("una voce per il domatore: la camera va da lui, e si vedono tutti", _camera.aim().origin() == _stage.config.order_shot and _all_seen(), _where())
 	_stage.on_row_watched(3)
 	await _pause(0.5)
 	_check("una voce per tutti: si allarga", _camera.aim().origin() == _stage.config.wide_shot and _all_seen())

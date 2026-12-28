@@ -631,12 +631,31 @@ func line() -> Vector3:
 	return (boss_at - tamer_at).normalized()
 
 
+## Le stesse misure, ma con le viste di tutti più alte e più larghe per un boss che sta su dritto (view_up, view_room del corpo).
+func for_body(body: BossBodyData) -> DuelStageConfig:
+	if body == null or (body.view_up == 0.0 and body.view_room == 1.0):
+		return self
+	var out: DuelStageConfig = duplicate() as DuelStageConfig
+	out.wide_shot = _raised(wide_shot, body.view_up, body.view_room)
+	out.order_shot = _raised(order_shot, body.order_up, body.order_room)
+	out.alarm_tilt_most += body.alarm_tilt
+	return out
+
+
+func _raised(shot: DuelShot, up: float, room: float) -> DuelShot:
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot.origin()
+	out.look_at.y += up
+	out.distance *= room
+	return out
+
+
 ## La generale, sporta un po' verso chi sta in place.
 func leaning(place: Vector3) -> DuelShot:
 	var shot: DuelShot = wide_shot.duplicate() as DuelShot
 	shot.look_at += Vector3(place.x - shot.look_at.x, 0.0, place.z - shot.look_at.z) * lean_share
 	shot.distance *= 1.0 - lean_near
-	shot.source = wide_shot
+	shot.source = wide_shot.origin()
 	return shot
 
 

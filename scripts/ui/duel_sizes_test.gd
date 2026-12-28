@@ -242,7 +242,7 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 func _check_wide(count: int) -> void:
 	_stage.call("_show_only", DuelStage.EVERYONE, 0.0)
 	for chosen: int in count:
-		_look(_stage.config.leaning(_stage.place_of(chosen)))
+		_look(_stage.numbers().leaning(_stage.place_of(chosen)))
 		var who: String = "%d mostri, generale sul %d" % [count, chosen + 1]
 		var boss: Rect2 = _boss_body()
 		var eyes: Array[Rect2] = _boss_eyes()
