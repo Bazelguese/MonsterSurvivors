@@ -99,6 +99,9 @@ const CAST: Array[Dictionary] = [
 	{"name": "Formica 1", "rig": "formica_1", "picture": "formica_1", "pace": 1.1, "tall": 1.1},
 	{"name": "Formica 2", "rig": "formica_2", "picture": "formica_2", "pace": 1.1, "tall": 1.6},
 	{"name": "Formica 3", "rig": "formica_3", "picture": "formica_3", "pace": 1.0, "tall": 2.2},
+	{"name": "Elefante 1", "rig": "elefante_1", "picture": "elefante_1", "pace": 1.1, "tall": 1.1},
+	{"name": "Elefante 2", "rig": "elefante_2", "picture": "elefante_2", "pace": 1.1, "tall": 1.6},
+	{"name": "Elefante 3", "rig": "elefante_3", "picture": "elefante_3", "pace": 1.0, "tall": 2.2},
 ]
 const TARGET: Texture2D = preload("res://art/sprites/medusa_ciclope_1.png")
 const ROLES: Array[String] = ["stand", "go", "hit", "hurt", "run", "leap", "cast", "place", "call", "help", "dodge", "hop", "fall", "tired", "scared", "ready", "joy", "triumph", "flinch"]
@@ -116,6 +119,10 @@ const TARGET_AWAY: float = 2.3
 const SLOW: float = 0.2
 ## Di quanti pixel del disegno un pezzo puo' andare sotto terra (il disegno stesso ci arriva a 0-2).
 const UNDER_ROOM: float = 7.0
+## Quando è svenuto: quanto può stare alto il punto più basso (pixel), e quanta parte della sua lunghezza deve stare entro tanti pixel da lì.
+const LYING_ROOM: float = 12.0
+const LYING_BAND: float = 18.0
+const LYING_SHARE: float = 0.15
 ## Ogni quanti secondi si rifa' un gesto (gli altri 1,8).
 const AGAIN: Dictionary = {Move.HIT: 2.2, Move.LEAP: 2.2, Move.HURT: 1.3, Move.DODGE: 1.2, Move.HOP: 1.2, Move.FALL: 1.9, Move.JOY: 1.2, Move.TRIUMPH: 1.7, Move.FLINCH: 1.2}
 ## Nella partita i mostri tengono il passo del domatore, in unita' al secondo.
@@ -539,6 +546,24 @@ func _steps() -> Array[Array]:
 
 # --- Prove ---
 
+# Chi è svenuto poggia a terra: non resta sospeso, e non sta in punta sulla coda o su una pinna.
+func _check_lying(body: RigBody) -> void:
+	var clip: StringName = _new.move_name("fall")
+	body.play(clip, 0.0)
+	for frame: int in floori(body.clip_seconds(clip) * 60.0) - 1:  # non oltre la fine: da li' torna in piedi da solo
+		body.move_on(1.0 / 60.0)
+	var all: PackedVector2Array = body.places()
+	var lowest: float = INF
+	for at: Vector2 in all:
+		lowest = minf(lowest, at.y)
+	var down: Vector2 = Vector2(INF, -INF)
+	for at: Vector2 in all:
+		if at.y < lowest + LYING_BAND:
+			down = Vector2(minf(down.x, at.x), maxf(down.y, at.x))
+	var share: float = (down.y - down.x) / maxf(body.reach().size.x, 1.0)
+	_check("%s: alla fine poggia a terra" % clip, lowest < LYING_ROOM and share > LYING_SHARE, "il punto più basso a %.0f pixel (limite %.0f), appoggiato per il %.0f%% della sua lunghezza (almeno %.0f%%)" % [lowest, LYING_ROOM, share * 100.0, LYING_SHARE * 100.0])
+
+
 func _check(what: String, good: bool, detail: String = "") -> void:
 	_checks += 1
 	if not good:
@@ -585,6 +610,7 @@ func _check_all() -> void:
 			_check("%s: le zampe non si stirano troppo" % clip, longest < 1.5, "al più x%.2f (%s)" % [longest, stretched])
 		if clip != _rig.roles.get("dig", ""):  # lì ci va apposta: nella partita segue mezzo sepolto
 			_check("%s: niente finisce sotto terra" % clip, lowest > -UNDER_ROOM, "il punto più basso a %.0f pixel, a %.2f (limite %.0f)" % [lowest, low_at, -UNDER_ROOM])
+	_check_lying(body)
 	_check_unwinding(body)
 	_check_hanging(body)
 	body.play(_new.move_name("stand"), 0.0)

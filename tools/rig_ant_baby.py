@@ -93,7 +93,7 @@ def clips(r, shell, hull):
         back[f"{foot}_x"] = f"0:{dx} {0.1 + first}:{dx} {0.16 + first:.2f}:{8 * k} {0.22 + first:.2f}:{-8 * k} {0.29 + first:.2f}:{10 * k} {0.36 + first:.2f}:{-10 * k} .52:{9 * k} .6:0"
         back[f"{foot}_y"] = f"0:{dy} {0.1 + first}:{dy} {0.18 + first:.2f}:-2 .6:0"
         back[f"{foot}_g"] = f"0:{turn} {0.1 + first}:{turn} {0.2 + first:.2f}:0"
-    do("cade", roll=".08:-24 .15:-14 .22:-22 .47:-150 .54:-178 .63:-158 .72:-169 .81:-162 1.0:-164", x=".08:-14 .2:-10 .45:-8 1.0:-8", y=".07:5 .14:0 1.0:0", squash=".05:-.05 .13:.08 .22:0 .5:.09 .6:0 1.0:.02", front=".03:0 .1:1 1.0:1", back=".1:0 .24:1 1.0:1", tumble=".05:0 .24:1 1.0:1",
+    do("cade", roll=".08:-24 .15:-14 .22:-22 .47:-150 .54:-178 .63:-158 .72:-169 .81:-162 1.0:-164", x=".08:-14 .2:-10 .45:-8 1.0:-8", y=".07:5 .14:0 .28:0 .37:9 .46:14 .54:0 1.0:0", squash=".05:-.05 .13:.08 .22:0 .5:.09 .6:0 1.0:.02", front=".03:0 .1:1 1.0:1", back=".1:0 .24:1 1.0:1", tumble=".05:0 .24:1 1.0:1",
        head=".06:-18 .15:12 .24:-8 .47:-12 .6:8 .7:-3 .8:3 1.0:3", lid=".04:1 .13:.5 .24:.6 .44:1 1.0:1", *many(legs, near(".09:18 .22:-28 .4:26 .54:-50 .66:-26 .76:-46 1.0:-40"), far(".09:18 .22:-24 .42:22 .56:-40 .7:4 .82:-28 1.0:-22"), jaws(".06:-1.1 .3:-.4 .5:-1 .7:-.35 1.0:-.4"),
        {"hips": ".3:8 .52:-10 .62:6 .74:-3 .84:0 1.0:0", "tail1": ".3:8 .54:-16 .64:9 .76:-4 .86:0 1.0:0"}))
     # Si rialza: una zampa si muove, poi tutte; dondola sulla schiena, una volta, due, e alla terza si ribalta e resta un attimo stordita.
@@ -121,7 +121,8 @@ def clips(r, shell, hull):
     roots = {foot: tuple(r.joints[foot]) for foot in r.feet}
     leash({title: clip for title, clip in made.items() if title in ("morde", "soffia", "posa", "chiama", "incita", "balza", "esulta", "sussulta", "schiva", "teme", "pronto", "stanco")}, roots, 13.0, pivot=tuple(r.pivot))
     # Dove rotola, si siede o crolla poggia davvero per terra; altrove si corregge solo chi ci finirebbe dentro.
-    seated = {"cade": ".16:0 .26:1 1.0:1", "si_rialza": "0:1 .7:1 .8:0", "colpito": ".07:0 .13:1 .48:1 .56:0", "piomba": ".66:0 .69:1 .92:1 .98:0", "trionfa": ".62:0 .68:1 .92:1 1.03:0"}
+    seated = {"cade": ".42:0 .54:1 1.0:1", "si_rialza": "0:1 .3:1 .5:0", "colpito": ".07:0 .13:1 .48:1 .56:0", "piomba": ".66:0 .69:1 .92:1 .98:0", "trionfa": ".62:0 .68:1 .92:1 1.03:0"}
     for title, clip in made.items():
-        droop(shell, touch(shell, clip, hull, seated.get(title)), FEELERS)
+        lying = title in ("cade", "si_rialza")      # le antenne molleggiano oltre: da steso si posano con piu' margine
+        droop(shell, touch(shell, clip, hull, seated.get(title), above=5.0 if lying else None), FEELERS, room=18.0 if lying else 4.0)
     return made

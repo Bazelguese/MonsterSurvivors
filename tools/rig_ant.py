@@ -75,14 +75,15 @@ def soft(values, wide, loop=False):
     return np.convolve(padded, bell / bell.sum(), "valid")
 
 
-def touch(shell, clip, hull, when=None, floor=1.0):
+def touch(shell, clip, hull, when=None, floor=1.0, above=None):
     """Appoggia i gusci per terra. when = una riga di momenti: 1 = il punto piu' basso sta sempre a terra (rotola, e' seduto, e'
-    steso; body.y ci si somma sopra), 0 = si corregge solo se ci finisce sotto."""
+    steso; body.y ci si somma sopra), 0 = si corregge solo se ci finisce sotto. above = quanto sta sopra il terreno mentre e' steso,
+    al posto di body.y: chi e' rovesciato in body.y ha gia' lo spostamento della capriola, e resterebbe sospeso di altrettanto."""
     t = clip["tracks"]
     y = np.asarray(t["body.y"], float)
     stick = np.clip(curve(clip["seconds"], when, clip["loop"]), 0, 1) if when else np.zeros(len(y))
     low = shell.lowest(clip, hull) - floor
-    lift = stick * (y - low) + (1 - stick) * np.maximum(-low, 0.0)
+    lift = stick * ((y if above is None else above) - low) + (1 - stick) * np.maximum(-low, 0.0)
     if when is None or not stick.any():
         lift = np.where(lift > 0, lift, 0.0)
     lift = soft(lift, 1.2, clip["loop"])

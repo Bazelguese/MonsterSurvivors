@@ -9,6 +9,7 @@ import rig_hoopoe_chick
 import rig_moves
 from rig_core import Part, cut, ellipse, poly_mask, smooth_shape, step
 from rig_four import Four
+from rig_float import lay_down
 
 NAME = "upupa_1"
 PICTURE = "upupa_1"
@@ -140,4 +141,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_hoopoe_chick.clips(Four(BONES, middle=(140, 176), shoulder=(122, 190)), BONES, LEGS, PICTURE)
+    return lay_down(rig_hoopoe_chick.clips(Four(BONES, middle=(140, 176), shoulder=(122, 190)), BONES, LEGS, PICTURE), 15.0)
