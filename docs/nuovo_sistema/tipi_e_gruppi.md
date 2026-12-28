@@ -150,7 +150,7 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Third Eye | Tasso | Disturbo | L’occhio sulla fronte si spalanca: i nemici davanti scappano terrorizzati e smettono di attaccare. Al tasso però viene fame. Nessun danno. Si usa anche in difesa. |
 | Ravage | Tasso | Colpo e Disturbo | Una zampata che squarcia il terreno davanti a sé e lascia i nemici corrotti. Più il tasso ha fame, più fa male; poi è sazio. Si usa anche in difesa. |
 | Doomlight | Falena | Disturbo | La fiammella sulla testa si alza, e tutti i nemici col presagio prendono fuoco insieme, dovunque siano. Il presagio si consuma. |
-| Harbinger | Falena | Disturbo | La falena apre le ali, con due occhi enormi disegnati sopra. Per qualche secondo chi le sta davanti prende il presagio e resta corrotto. Nessun danno. Si usa anche in difesa. |
+| Harbinger | Falena | Disturbo | La falena apre le ali, con due occhi enormi disegnati sopra. Per quattro secondi chi le sta davanti prende un presagio, uno solo a testa, e resta corrotto. Nessun danno. Si usa anche in difesa. |
 | Heatseeker | Scarabeo | Colpo e Movimento | Lo scarabeo sente chi brucia di più e gli piomba addosso con la corazza, dovunque sia. Poi beve il fuoco dei nemici attorno e si scalda. Si usa anche in difesa. |
 | Fire Lily | Scarabeo | Colpo e Disturbo | Il fiore di fuoco sulla schiena sboccia: un’ondata esce tutto attorno e accende chi tocca. Più la corazza è calda, più è grande. Poi si raffredda. |
 | Coil Shot | Barracuda | Colpo e Disturbo | Il barracuda spende un anello e spara una scarica dritta che trapassa tutta la fila. Chi viene preso resta carico. Si usa anche in difesa. |
@@ -220,12 +220,12 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Lemure | Blow a Fuse (stadio 1), Stormcatcher (stadio 3) |
 | Tartaruga | Bear Trap (stadio 1), Clamp Down (stadio 1) |
 | Tasso | Third Eye (stadio 1), Ravage (stadio 2) |
+| Falena | Doomlight (stadio 1), Harbinger (stadio 3) |
 
 #### Scritte, ma non ancora nel gioco
 
 | Mostro | Le sue firme |
 | --- | --- |
-| Falena | Doomlight (stadio 1), Harbinger (stadio 3) |
 | Scarabeo | Heatseeker (stadio 1), Fire Lily (stadio 3) |
 | Barracuda | Coil Shot (stadio 1), Tide Cannon (stadio 3) |
 | Sfinge | Gatekeeper (stadio 1), Khamsin (stadio 3) |

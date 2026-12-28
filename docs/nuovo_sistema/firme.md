@@ -1756,7 +1756,7 @@ Se davanti ci sono nemici terrorizzati, il tasso gli salta addosso e colpisce l�
 
 ## Doomlight
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
 La fiammella sulla testa si alza, e tutti i nemici col presagio prendono fuoco insieme, dovunque siano. Il presagio si consuma.
 
@@ -1823,7 +1823,7 @@ Nell’orda. Lasciala guardare, poi accendi. Per esempio dal bordo ha segnato tr
 | Ricarica | media |
 | Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
 
-Nel duello. Il presagio sul boss si conta in tacche, fino a cinque: ogni attacco base della falena ne aggiunge una. Doomlight le spende tutte: il boss prende fuoco, e ogni tacca lo fa bruciare più forte.
+Nel duello. Il presagio sul boss si conta in tacche, fino a cinque: ogni attacco base della falena ne aggiunge una. Doomlight le spende tutte: il boss prende fuoco, e ogni tacca è uno strato di bruciatura. Se nessuno l’ha distratto accende uno strato solo, e le altre tacche restano. Senza tacche non si può usare.
 
 | | |
 | --- | --- |
@@ -1852,7 +1852,7 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ### Deciso
 
-Più volte la falena guarda lo stesso nemico, più forte brucia, fino a un massimo. Vale nell’orda e nel duello.
+Più volte la falena guarda lo stesso nemico, più forte brucia, fino a un massimo: tre su un nemico, cinque su un élite e sul boss.
 
 ### La regola
 
@@ -1862,9 +1862,9 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 ## Harbinger
 
-È scritta nella scheda, ma non è ancora nel gioco. Questa è una proposta
+È nel gioco così, nell’orda e nel duello
 
-La falena apre le ali, con due occhi enormi disegnati sopra. Per qualche secondo chi le sta davanti prende il presagio e resta corrotto. Nessun danno. Si usa anche in difesa.
+La falena apre le ali, con due occhi enormi disegnati sopra. Per quattro secondi chi le sta davanti prende un presagio, uno solo a testa, e resta corrotto. Nessun danno. Si usa anche in difesa.
 
 In italiano: Presagio di sventura. È una Mossa firma: ce l’ha solo la falena, dallo stadio 3. È un Disturbo: peggiora i nemici senza ferirli.
 
@@ -1958,10 +1958,6 @@ Il boss sta per colpire, e all’improvviso si trova davanti due occhi enormi. S
 Le carte possono dare: cono più largo, ali aperte più a lungo, ricarica più breve.
 
 Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
-
-### Dettagli decisi
-
-- Se chi resta davanti per tutto il tempo prende un presagio solo o due. Deciso: uno solo.
 
 ---
 

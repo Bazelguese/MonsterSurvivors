@@ -4,7 +4,7 @@
 
 ## Le passive
 
-Le 24 degli otto mostri sono nel gioco. Le altre sono una proposta
+Le 24 degli otto mostri sono nel gioco. Quelle della falena sono nel “Primo gruppo”. Le altre sono una proposta
 
 65 idee divise per meccanica: ognuna cambia una regola, non un numero.
 

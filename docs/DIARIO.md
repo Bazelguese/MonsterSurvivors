@@ -6582,3 +6582,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Il duello del canyon torna nel canyon (prima alla brughiera). Nelle domande sul lago Esc porta al titolo (prima V, alla brughiera).
 - Prove: `test_title` nuova, `test_start_scene` rifatta su tutti i passaggi. Resta come prima, anche sul ramo principale: `test_boss_duel -- --check`, 2 su 252 per la camera nuova.
 - Giudizio di Davide, 2026-12-28: "Va bene, unisci". Aperto: quanto dura davvero il caricamento sul suo PC. Non c'è un "Continua": una partita a metà non si salva.
+
+## 2026-12-28 — La falena, il primo dei 28 mostri che mancano ("Sì devono esserci tuttii")
+
+- **Fatto**: Lumarva, Crisalume e Nefalena sono nel gioco: squadra, folla, élite, patto, duello, difesa, brughiera. Con lei le prime due mosse che contano i presagi (Doomlight e Harbinger, ora le mosse sono 118) e tre passive.
+- **Fatto, serve a tutti quelli dopo**: l'orda regge 127 figure diverse invece di 31; la scelta del mostro mostra otto creature e scorre; due elementi in difesa, nei testi e nei sorteggi; il tasto J sceglie l'elemento di Assalto e Stuzzica; impronte e domande del lago per la linea nuova. I dati di una linea li scrive `tools/line_data.py`, i disegni `tools/vfx_new_lines.py`.
+- **Cambiato rispetto a prima**: scegliendo la classe senza nessun mostro, Esc non faceva niente; ora torna ai mostri. Il bruco ha una corsa nuova, a molla: strisciando non teneva il passo del domatore.
+- **Le prove** con l'elenco degli otto mostri scritto a mano ora leggono il roster (`RosterLines`), così ogni linea nuova viene provata da sola.
+- **Rosse da prima, corrette**: `test_monster_data` non sapeva dei gesti delle otto mosse miste (i gesti di Fuoco, Aria e Metallo ora li comprendono).
+- **Ballano da un lancio all'altro**: "entrati, attaccano" di `test_zones_checks --only=war` (fra 60 e 80, il limite è 60) e Assalto in `test_common_moves`; rilanciate passano.
+- **Aperto**: il giudizio di Davide. Poi scarabeo, barracuda e sfinge insieme.

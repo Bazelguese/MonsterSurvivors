@@ -141,8 +141,13 @@ func _check_lines() -> void:
 		var after_q: Array[TechniqueData] = _select.moves_for(k)
 		await _key(KEY_Q)
 		_check(who, "Q lascia e riprende la prima mossa", after_q.size() == 1 and after_q[0] == choices[1] and _select.moves_for(k) == first, _names(after_q))
-		await _take(k)
-		_check(who, "con il tasto %d esce dalla squadra" % (k + 1), not _select._selected().has(k) and _select.step_now() == FirstState.Step.WHO, "")
+		if k < FirstPage.KEYED:
+			await _take(k)
+		else:
+			# Senza un tasto suo: Esc torna ai mostri, poi lascia l'ultimo.
+			for n: int in 2:
+				await _key(KEY_ESCAPE)
+		_check(who, "%s esce dalla squadra" % ("con il tasto %d" % (k + 1) if k < FirstPage.KEYED else "con Esc"), not _select._selected().has(k) and _select.step_now() == FirstState.Step.WHO, "")
 
 
 # --- 2. La squadra della prova --------------------------------------------------

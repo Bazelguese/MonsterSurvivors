@@ -824,7 +824,7 @@ Il suo sguardo segna i nemici; le firme fanno avverare il segno su tutti insieme
 
 ### Statistiche di partenza
 
-Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Entrano nel gioco insieme al mostro.
+Da 10 a 100; 50 è la media, e il totale è 500 per tutti. Sono già nel gioco.
 
 Segna i nemici da lontanissimo. Il prezzo: il colpo in sé fa poco male, e cade presto. Tutti i mostri a confronto.
 

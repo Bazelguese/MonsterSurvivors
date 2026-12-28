@@ -447,6 +447,28 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 | Metallo | Tartaruga alligatore cyborg |
 | Corruzione | Tasso degli occhi |
 
+### Gli altri 28 mostri
+
+*Deciso da Davide il 2026-12-28 ("Prima gli altri mostri"). Entrano a gruppi: prima la falena da sola, poi scarabeo, barracuda e sfinge, poi un gruppo di quattro alla volta. Le schede sono in `docs/nuovo_sistema/`.*
+
+Regole che valgono per tutti:
+
+- **Nella folla ci sono tutti** ("Sì devono esserci tuttii"): man mano che entrano, ogni mostro cammina fra i nemici, senza sorteggio. L'orda regge fino a 127 figure diverse (prima 31).
+- **Due elementi.** L'attacco base è sempre del primo. In difesa si sommano tutti e due, con le stesse regole dei nemici. Nelle roccaforti il mostro porta il primo.
+- **Assalto e Stuzzica** prendono l'elemento di chi le usa: chi ne ha due sceglie quale, una volta, quando lo si prende in squadra (tasto J).
+- **Nella scelta del mostro** se ne vedono otto alla volta; con A e D la fila scorre. I primi otto hanno anche il tasto col numero.
+- Due linee possono avere lo stesso primo elemento: due roccaforti della stessa partita non ce l'hanno mai uguale, e nemmeno gli élite vaganti.
+
+**La falena (Lumarva, Crisalume, Nefalena; Corruzione e Fuoco; nel gioco dal 2026-12-28).** Combatte da lontano e quasi non ferisce da sola.
+
+- **Occhiata**, l'attacco base: guarda il nemico che ha guardato di meno e gli lascia un **presagio**, un occhio rosa sopra la testa. Fino a 3 su un nemico, 5 su un élite; non scade. Anche Evil Eye, usata da lei, ne lascia uno.
+- **Doomlight** (firma, dallo stadio 1): chiunque abbia un presagio prende fuoco, dovunque sia sul campo, uno strato di bruciatura per presagio. Da sola non fa danno.
+- **Harbinger** (firma, stadio 3): apre le ali con due occhi enormi; per 4 secondi chi passa nel cono è corrotto e prende un presagio.
+- **Nel duello** i presagi sono tacche, fino a 5: una per ogni attacco base e per ogni Evil Eye, tre con Harbinger. Doomlight le spende tutte se un compagno ha distratto il boss; se no accende uno strato solo e le tacche restano. Senza tacche non si può usare. Harbinger si usa anche in difesa: −45% e una tacca.
+- **Passive:** Presagio contagioso (chi cade lo passa al più vicino che non ce l'ha), Lesto (le sue mosse che non feriscono occupano un posto in meno), Passaparola (nascosta: una reazione passa il presagio attorno).
+- **Evoluzione:** 100 presagi messi, o livello 6; poi il primo élite che compare dal livello 10, o livello 12. Da bozzolo (stadio 2) non si può cavalcare.
+- **Misurato nel duello** (2026-12-28): con un compagno robusto vince quanto gli altri (98-100% scegliendo bene, con 2, 3 e 4 mostri). Con due compagni fragili (furetto e lemure) il 45%, dove il colibrì fa 78% e il tasso 98%: è un mostro che ha bisogno di qualcuno che regga. Numeri segnaposto.
+
 ### Il roster di prima (tolto dal gioco il 2026-12-03)
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
