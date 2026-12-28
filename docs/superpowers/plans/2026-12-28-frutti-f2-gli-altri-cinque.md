@@ -12,7 +12,7 @@
 
 ## In parole semplici (per Davide)
 
-**Stato: da approvare.**
+**Stato: approvato da Davide il 2026-12-28 ("Approvo, costruisci"), compreso il duello come passo a parte subito dopo. Tutto di fila, un controllo indipendente alla fine.**
 
 **Cosa potrai fare.** La stessa cosa di F1, con tutta la squadra che vuoi: in partita **F5**, poi **1-8** danno il frutto, **E** passa al mostro dopo, **X** svuota. Nessuno dirà più "arriva col prossimo passo". Vale anche nel duello di prova (tasto B).
 
