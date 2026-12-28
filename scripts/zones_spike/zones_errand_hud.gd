@@ -20,7 +20,10 @@ const SIGN_HEIGHT: float = 4.4
 const SIGN_SIZE: float = 34.0
 const FULL: Color = Color(1.0, 0.82, 0.29)
 const REFUSED: Color = Color(0.85, 0.87, 0.9)
-const AIM_UP: float = 52.0
+const NAME_SIZE: int = 30
+## La scritta di cosa farebbe la mossa che si sta mirando.
+const AIM_SIZE: int = 42
+const AIM_UP: float = 128.0
 
 
 class Sheet:
@@ -210,15 +213,15 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int, is_near: bool) -> voi
 	var spot: Vector2 = camera.unproject_position(at)
 	if not canvas.get_rect().grow(SIGN_SIZE * 2.0).has_point(spot):
 		return
-	var wide: float = SIGN_SIZE if is_near else ElectricUi.text_width(ElectricUi.small_font(), config.errands[k].title(), 24, 0.6)
+	var wide: float = SIGN_SIZE if is_near else Enamel.wide(config.errands[k].title(), NAME_SIZE)
 	spot = HudPiece.below(_boards, spot, wide, SIGN_SIZE * 0.5, SIGN_SIZE * 0.5 if is_near else SIGN_SIZE + 16.0)
 	config.errands[k].draw_symbol(canvas, spot, SIGN_SIZE)
 	if not is_near:
-		ZonesHud.small(canvas, spot + Vector2(0.0, SIGN_SIZE + 8.0), config.errands[k].title(), 24, config.errands[k].shade().lightened(0.4))
+		ZonesHud.small(canvas, spot + Vector2(0.0, SIGN_SIZE + 8.0), config.errands[k].title(), NAME_SIZE, config.errands[k].shade().lightened(0.4))
 
 
 # Nella banda nera in basso: a destra c'è la costellazione, in mezzo si mira.
 func _draw_aim(canvas: Control) -> void:
 	if _aim.is_empty():
 		return
-	ElectricUi.say(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - AIM_UP), _aim, 36, FULL if _aim_good else REFUSED, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, 1.0)
+	HudPiece.strip(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - AIM_UP), _aim, AIM_SIZE, FULL if _aim_good else REFUSED)

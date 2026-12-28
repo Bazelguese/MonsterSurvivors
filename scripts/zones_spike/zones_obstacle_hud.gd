@@ -16,10 +16,13 @@ const LAYER: int = 52
 ## Giocando i segni passano sotto le zone dello schermo (HUD, 50): mai sopra un cartello.
 const SIGNS: int = 49
 const SIGN_FAR: float = 34.0
+## I nomi dei due elementi: grandezza, e quanto stanno lontani (in parti della grandezza).
+const KEYS_SIZE: int = 30
+const KEYS_GAP: float = 0.9
 const SIGN_HEIGHT: float = 4.9
 const SIGN_SIZE: float = 40.0
 ## Mai sotto quello che sta in alto al centro.
-const TOP_ROOM: float = 220.0
+const TOP_ROOM: float = 300.0
 
 
 class Sheet:
@@ -39,6 +42,7 @@ var _playing: bool = false
 var _choosing: bool = false
 var _focus: bool = false
 var _aim: String = ""
+var _boards: Array[Rect2] = []
 var _aim_good: bool = false
 
 
@@ -102,6 +106,11 @@ func on_focus_changed(active: bool) -> void:
 	layer = LAYER if active else SIGNS
 
 
+## Da collegare al segnale boards_changed dell'Hud: dove le scritte sul mondo non si leggerebbero.
+func on_boards_changed(boards: Array[Rect2]) -> void:
+	_boards = boards
+
+
 # --- Per le prove -------------------------------------------------------------------------
 
 ## Cosa si legge mirando a un ostacolo ("" = niente).
@@ -124,7 +133,7 @@ func _draw_on(canvas: Control) -> void:
 		return
 	if _focus:
 		if not _aim.is_empty():
-			ElectricUi.say(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - ZonesErrandHud.AIM_UP), _aim, 36, ZonesErrandHud.FULL if _aim_good else ZonesErrandHud.REFUSED, ElectricUi.dim(ZonesLair.COLOR), 0.5, 2.0, 1.0)
+			HudPiece.strip(canvas, Vector2(canvas.size.x * 0.5, canvas.size.y - ZonesErrandHud.AIM_UP), _aim, ZonesErrandHud.AIM_SIZE, ZonesErrandHud.FULL if _aim_good else ZonesErrandHud.REFUSED)
 		return
 	if _choosing:
 		return
@@ -146,9 +155,10 @@ func _draw_sign(canvas: Control, camera: Camera3D, k: int, is_here: bool) -> voi
 		if is_here:
 			ZonesHud.arrow(canvas, camera, terrain, _tamer, spot_on_map, obstacle.color)
 		return
-	var spot: Vector2 = _over(camera, spot_on_map)
+	var wide: float = keys_wide(obstacle, KEYS_SIZE) + 30.0
+	var spot: Vector2 = HudPiece.below(_boards, _over(camera, spot_on_map), wide, SIGN_SIZE * 0.5, SIGN_SIZE + 22.0)
 	obstacle.draw_symbol(canvas, spot, SIGN_SIZE)
-	draw_keys(canvas, spot + Vector2(0.0, SIGN_SIZE + 4.0), obstacle, _keys[k], 24)
+	draw_keys(canvas, spot + Vector2(0.0, SIGN_SIZE + 10.0), obstacle, _keys[k], KEYS_SIZE)
 
 
 # Sopra l'ostacolo, senza uscire dallo schermo né finire sotto il cartello.
@@ -161,17 +171,22 @@ func _over(camera: Camera3D, at: Vector2) -> Vector2:
 	return spot
 
 
+## Quanto sono larghi i due nomi insieme.
+static func keys_wide(obstacle: ZonesObstacleData, size: int) -> float:
+	return Enamel.wide(obstacle.elements[0].display_name, size) + size * KEYS_GAP + Enamel.wide(obstacle.elements[1].display_name, size)
+
+
 ## I nomi dei due elementi, uno accanto all'altro: del loro colore quelli che la squadra ha.
 static func draw_keys(canvas: Control, at: Vector2, obstacle: ZonesObstacleData, keys: int, size: int) -> void:
-	var gap: float = size * 0.8
+	var gap: float = size * KEYS_GAP
 	var wide: PackedFloat32Array = PackedFloat32Array()
 	for element: TypeData in obstacle.elements:
-		wide.append(ElectricUi.text_width(ElectricUi.small_font(), element.display_name, size, 0.6))
-	var x: float = at.x - (wide[0] + gap + wide[1]) * 0.5
+		wide.append(Enamel.wide(element.display_name, size))
+	var x: float = at.x - keys_wide(obstacle, size) * 0.5
 	for n: int in 2:
 		var has: bool = keys & (1 << n) != 0
-		var ink: Color = obstacle.elements[n].color.lightened(0.35) if has else Color(0.62, 0.64, 0.68, 0.75)
+		var ink: Color = obstacle.elements[n].color.lightened(0.35) if has else Color(0.72, 0.72, 0.76)
 		ZonesHud.small(canvas, Vector2(x, at.y), obstacle.elements[n].display_name, size, ink, 0.0)
 		if has:
-			canvas.draw_rect(Rect2(Vector2(x, at.y + size * 0.28), Vector2(wide[n], 3.0)), ink)
+			canvas.draw_rect(Rect2(Vector2(x, at.y + size * 0.2), Vector2(wide[n], 4.0)), ink)
 		x += wide[n] + gap

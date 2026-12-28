@@ -439,7 +439,7 @@ func _tilt_test(group: String, id: int) -> void:
 	var points: PackedVector3Array = _telegraphs.drawn_points()
 	var on_ground: bool = not points.is_empty()
 	for p: Vector3 in points:
-		if absf(p.y - GroundShapes.HEIGHT) > TOLERANCE:
+		if absf(p.y - GroundMark.LIFT) > TOLERANCE:
 			on_ground = false
 	var shown: Dictionary = _shown(t["attack"])
 	_check(group, "camera abbassata (%.0f°): l'area resta stesa a terra, allo stesso posto" % low, on_ground and not shown.is_empty() and (shown["a"] as PackedVector2Array) == t["a"], "%d punti" % points.size())

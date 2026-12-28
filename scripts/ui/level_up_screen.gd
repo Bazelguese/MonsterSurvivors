@@ -3,72 +3,68 @@ extends CanvasLayer
 ## La scelta delle carte a ogni livello: il gioco è fermo, si sceglie una
 ## carta con il clic o con i tasti 1, 2, 3; il tasto 4 rimescola.
 ## Finché è aperta ferma tutti i tasti del gioco.
-## Dal 2026-12-22 nello stile "Manifesto" scelto da Davide: a sinistra il
-## poster (ChoicePoster) con la creatura grande della carta in evidenza, il
-## suo nome e la frase intera; a destra le carte come fasce a scalare
-## (ChoiceRibbon) coi numeri "prima ▶ dopo" preparati dalla progressione
-## (CardData.facts); in alto a destra "Livello N". La carta in evidenza è
-## quella sotto il mouse (all'apertura la prima). Le fasce entrano una alla
-## volta; quando si sceglie, quella scelta lampeggia mentre le altre cadono.
-## Il velo si ferma sopra la striscia dei mostri, che resta accesa. Comandi e
-## segnali sono quelli di prima.
+## Dal 2026-12-28 in smalto (passo S4, bozzetto G4): a sinistra, su una scheggia
+## di raggi, chi riceve la carta guardata (ChoiceHero: il mostro, i due elementi
+## della reazione, il domatore); a destra le carte come lastre (ChoiceSlab), e
+## quella guardata si apre e dice tutto. Si guarda col mouse, con W/S o con le
+## frecce; anche Invio la prende. I numeri "prima › dopo" li prepara la
+## progressione (CardData.facts). La squadra in basso resta accesa.
 
 ## Il giocatore ha scelto la carta in questa posizione.
 signal card_picked(index: int)
 ## Il giocatore vuole altre carte.
 signal reroll_requested
 
-## Il colore della carta, per genere (CardData.Kind): potenziamento di un
-## numero preciso (prove), reazione, domatore, livello, esperienza,
-## statistica, mossa nuova, potenziamento di una mossa, gemma.
-const CARD_COLORS: Array[Color] = [Color(1.0, 0.6, 0.2), Color(0.2, 0.75, 1.0), Color(0.15, 0.85, 0.7), Color(1.0, 0.78, 0.15), Color(0.4, 0.9, 0.3), Color(1.0, 0.35, 0.7), Color(0.6, 0.45, 1.0), Color(1.0, 0.55, 0.25), Color(0.95, 0.25, 0.3)]
 ## Ritardo fra l'entrata di una carta e la successiva (secondi).
 const CARD_STAGGER: float = 0.07
-## Il colore del titolo "Livello N".
-const BAND_COLOR: Color = Color(1.0, 0.82, 0.29)
-## Le fasce: dove comincia la prima (pixel dal centro dello schermo, dall'alto),
-## di quanto ogni fascia sta più a destra di quella sopra, lo spazio fra una e l'altra.
-const RIBBONS_AT: Vector2 = Vector2(-200.0, 250.0)
-const RIBBON_STEP: float = 48.0
-const RIBBON_GAP: float = 18.0
-## Il titolo (ChoiceHeader): quanto è grande, e la riga sotto.
-const HEADER_SIZE: int = 170
-const HINT_TEXT: String = "Scegli una carta: a sinistra vedi a chi va · clic o tasti 1, 2, 3"
-## Il pulsante della rimescolata (pixel).
-const REROLL_SIZE: Vector2 = Vector2(440.0, 52.0)
-## Il velo scuro: colore, fin dove è pieno e dove finisce (pixel dal fondo
-## dello schermo): sotto resta accesa la striscia dei mostri.
-const VEIL_COLOR: Color = Color(0.03, 0.04, 0.08, 0.84)
-const VEIL_FULL_ABOVE: float = 330.0
-const VEIL_ENDS_ABOVE: float = 190.0
+## Le lastre: da dove comincia la prima, quanto sono larghe, fin dove possono arrivare.
+const CARDS_AT: Vector2 = Vector2(886.0, 176.0)
+const CARD_WIDE: float = 956.0
+const CARDS_END: float = 950.0
+const TURNS: PackedFloat32Array = [-0.008, 0.007, -0.006]
+const TITLE_AT: Vector2 = Vector2(872.0, 116.0)
+const TITLE_SIZE: int = 116
+const HINT_TEXT: String = "clic, il numero, o W S e Invio"
+const HINT_SIZE: int = 28
+const REROLL_TEXT: String = "Rimescola, ne restano %d"
+## La scheggia dei raggi.
+const SHAPE: PackedVector2Array = [Vector2(-30, 150), Vector2(330, 40), Vector2(640, 110), Vector2(806, 60), Vector2(742, 470), Vector2(800, 800), Vector2(420, 868), Vector2(60, 846), Vector2(-30, 900)]
 
 @onready var _screen: Control = %Screen
-@onready var _veil: Control = %Veil
-@onready var _poster: ChoicePoster = %Poster
-@onready var _header: ChoiceHeader = %Header
-@onready var _cards: Control = %Cards
-@onready var _reroll: Button = %Reroll
 @onready var _ghosts: Control = %Ghosts
 
+var _hero: ChoiceHero = ChoiceHero.new()
+var _head: Control = Control.new()
+var _head_sheet: EnamelSheet = EnamelSheet.new()
+var _head_ink: Control = Control.new()
+var _list: ChoiceList = ChoiceList.new()
+var _reroll: ChoiceKey = ChoiceKey.new()
 var _open: bool = false
 var _count: int = 0
 var _rerolls_left: int = 0
 var _level: int = 0
-var _highlight: int = -1
+# La schermata si apre adesso: il mostro entra da fuori.
+var _is_opening: bool = false
+var _tamer_face: Texture2D
+var _tamer_cloth: EnamelTones
 
 
 func _ready() -> void:
 	_screen.visible = false
+	_hero.shape = SHAPE
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_head_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head_ink.draw.connect(_write_title)
+	_head.add_child(_head_sheet)
+	_head.add_child(_head_ink)
+	_list.turns = TURNS
+	_list.ghosts = _ghosts
+	_list.picked.connect(_pick)
+	_list.pointed.connect(_on_pointed)
 	_reroll.pressed.connect(_ask_reroll)
-	_screen.theme = ElectricUi.theme()
-	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
-		_reroll.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	_reroll.text = ""
-	_reroll.draw.connect(_draw_reroll)
-	_reroll.mouse_entered.connect(_reroll.queue_redraw)
-	_reroll.mouse_exited.connect(_reroll.queue_redraw)
-	_veil.draw.connect(_draw_veil)
-	_cards.resized.connect(_place_cards)
+	for part: Control in [ChoiceVeil.new(), _hero, _head, _list, _reroll]:
+		_screen.add_child(part)
 
 
 func _input(event: InputEvent) -> void:
@@ -79,34 +75,39 @@ func _input(event: InputEvent) -> void:
 			_pick(k)
 	if event.is_action_pressed(&"pick_4"):
 		_ask_reroll()
+	else:
+		_list.press(event)
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
+
+
+## Da collegare al segnale tamer_pictured dell'HUD: il volto del domatore com'è vestito, e la sua sciarpa.
+func on_tamer_pictured(face: Texture2D, cloth: EnamelTones) -> void:
+	_tamer_face = face
+	_tamer_cloth = cloth
 
 
 ## Da collegare al segnale cards_offered della progressione.
 func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringArray, rerolls_left: int) -> void:
 	# Carte rimaste da una proposta di prima (rimescolata fatta da fuori): cadono.
-	_dismiss(-1)
+	_list.dismiss(-1)
 	_count = cards.size()
 	_rerolls_left = rerolls_left
-	var restart: bool = level != _level or not _open
+	_is_opening = level != _level or not _open or not _hero.visible
 	_level = level
-	# Se le fasce alte non stanno sopra la striscia dei mostri (più carte con
-	# la frase del duello), diventano tutte basse.
-	var tall: float = RIBBON_GAP * maxi(cards.size() - 1, 0)
-	for data: CardData in cards:
-		tall += ChoiceRibbon.tall_height(data.facts)
-	var compact: bool = RIBBONS_AT.y + tall > get_viewport().get_visible_rect().size.y - VEIL_ENDS_ABOVE - REROLL_SIZE.y
-	for k: int in cards.size():
-		_cards.add_child(_build_card(k, cards[k], targets[k] if k < targets.size() else "", compact))
-	_place_cards()
-	_reroll.disabled = rerolls_left <= 0
-	_reroll.queue_redraw()
 	_open = true
 	_screen.visible = true
-	_header.announce("Livello %d" % _level, HINT_TEXT, restart, HEADER_SIZE)
-	_highlight = -1
-	_show_highlight(0, restart)
+	_show_all(true)
+	var slabs: Array[ChoiceSlab] = []
+	for k: int in cards.size():
+		slabs.append(_slab(k, cards[k], targets[k] if k < targets.size() else ""))
+	_list.fill(slabs, CARDS_AT, 0, CARD_STAGGER)
+	_is_opening = false
+	_reroll.setup("4", REROLL_TEXT % rerolls_left, rerolls_left > 0)
+	_reroll.position = Vector2(1884.0 - _reroll.size.x, 982.0)
+	_head_sheet.begin()
+	_head_sheet.commit()
+	_head_ink.queue_redraw()
 
 
 ## Da collegare al segnale level_up_changed della progressione.
@@ -114,63 +115,65 @@ func on_level_up_changed(active: bool) -> void:
 	if not active:
 		_open = false
 		_screen.visible = false
-		_dismiss(-1)
+		_list.dismiss(-1)
 
 
-## Le fasce delle carte proposte adesso, nell'ordine. Per le prove.
-func shown_cards() -> Array[ChoiceCard]:
-	var list: Array[ChoiceCard] = []
-	for child: Node in _cards.get_children():
-		if child is ChoiceCard and not child.is_queued_for_deletion():
-			list.append(child as ChoiceCard)
-	return list
+## Le lastre delle carte proposte adesso, nell'ordine. Per le prove.
+func shown_cards() -> Array[ChoiceSlab]:
+	return _list.slabs()
 
 
 ## Il titolo, tutto maiuscolo. Per le prove.
 func band_text() -> String:
-	return "LIVELLO %d" % _level
+	return _title().to_upper()
 
 
-## La carta in evidenza (quella che il poster mostra). Per le prove.
+## La carta guardata. Per le prove.
 func highlighted() -> int:
-	return _highlight
+	return _list.cursor()
 
 
-## Per le prove: il poster.
-func poster() -> ChoicePoster:
-	return _poster
+## Per le prove: chi riceve la carta, e la fila.
+func hero() -> ChoiceHero:
+	return _hero
+
+
+func list() -> ChoiceList:
+	return _list
+
+
+func reroll_key() -> ChoiceKey:
+	return _reroll
+
+
+func _title() -> String:
+	return "Livello %d" % _level
+
+
+# Presa una carta resta solo il velo: può aprirsi la mossa da imparare.
+func _show_all(on: bool) -> void:
+	for part: Control in [_hero, _head, _reroll]:
+		part.visible = on
 
 
 func _pick(index: int) -> void:
 	if not _open or index < 0 or index >= _count:
 		return
-	_dismiss(index)
+	# Niente si prende più finché non arrivano altre carte.
+	_count = 0
+	_rerolls_left = 0
+	_list.dismiss(index)
+	_show_all(false)
 	card_picked.emit(index)
 
 
 func _ask_reroll() -> void:
 	if _open and _rerolls_left > 0:
-		_dismiss(-1)
+		_list.dismiss(-1)
 		reroll_requested.emit()
 
 
-# Le fasce a schermo escono di scena: quella scelta lampeggia, le altre
-# cadono. Passano su un piano a parte, fuori dalla fila, così le carte dopo
-# possono entrare subito e l'uscita si vede anche a schermata chiusa.
-func _dismiss(picked: int) -> void:
-	var index: int = 0
-	for card: ChoiceCard in shown_cards():
-		var at: Vector2 = card.global_position
-		_cards.remove_child(card)
-		_ghosts.add_child(card)
-		card.global_position = at
-		card.leave(index == picked)
-		index += 1
-
-
-func _build_card(index: int, data: CardData, target: String, compact: bool) -> ChoiceRibbon:
-	var card: ChoiceRibbon = ChoiceRibbon.new()
-	card.compact = compact
+func _slab(index: int, data: CardData, target: String) -> ChoiceSlab:
 	var facts: ChoiceFacts = data.facts
 	if facts == null:
 		# Una carta arrivata senza i suoi fatti (dalle prove): titolo, a chi va e frase.
@@ -178,65 +181,48 @@ func _build_card(index: int, data: CardData, target: String, compact: bool) -> C
 		facts.title = data.display_name
 		facts.who = target
 		facts.sentence = data.description
-	card.setup(str(index + 1), CARD_COLORS[data.kind], data.monster_sprite, facts, index * CARD_STAGGER)
-	card.pressed.connect(func() -> void: _pick(index))
-	card.mouse_entered.connect(func() -> void: _show_highlight(index, false))
-	return card
+	var slab: ChoiceSlab = ChoiceSlab.new()
+	slab.key_text = str(index + 1)
+	slab.facts = facts
+	slab.sprite = data.monster_sprite
+	slab.tones = _tones_of(facts)[0]
+	slab.wide = CARD_WIDE
+	# Chiusa: a chi va e che cos'è.
+	var what: String = facts.subtitle if facts.subtitle != "" else ChoiceRibbon.sentence_case(facts.tag)
+	var who: String = _who_of(facts)[0]
+	slab.brief = who if what == "" or what == who else what if who == "" or who == facts.title else "%s  ·  %s" % [who, what]
+	return slab
 
 
-# Mette le fasce una sotto l'altra, ognuna un po' più a destra, e sotto il
-# pulsante della rimescolata.
-func _place_cards() -> void:
-	var middle: float = _cards.size.x * 0.5
-	var y: float = RIBBONS_AT.y
-	var index: int = 0
-	var right: float = middle + ChoiceHeader.RIGHT
-	for card: ChoiceCard in shown_cards():
-		card.position = Vector2(middle + RIBBONS_AT.x + RIBBON_STEP * index, y)
-		y += card.size.y + RIBBON_GAP
-		right = card.position.x + card.size.x
-		index += 1
-	_reroll.position = Vector2(HudCorner.clear_right(_cards.size, right - 40.0, y + 2.0 + REROLL_SIZE.y) - REROLL_SIZE.x, y + 2.0)
-	_reroll.size = REROLL_SIZE
+# I colori di una carta: l'elemento di chi la riceve, i due di una reazione, la sciarpa del domatore.
+func _tones_of(facts: ChoiceFacts) -> Array[EnamelTones]:
+	var out: Array[EnamelTones] = []
+	if facts.element != null:
+		out.append(Enamel.element(facts.element))
+	elif facts.emblem.size() > 1:
+		for color: Color in facts.emblem:
+			out.append(Enamel.tinted(color))
+	else:
+		out.append(_tamer_cloth if _tamer_cloth != null and not facts.emblem.is_empty() else Enamel.CONFIG.charge)
+	return out
 
 
-# Mette in evidenza una carta: la sua fascia resta accesa e il poster mostra
-# a chi va (la creatura, o l'emblema), il suo nome e la frase intera.
-func _show_highlight(index: int, restart: bool) -> void:
-	var cards: Array[ChoiceCard] = shown_cards()
-	if index < 0 or index >= cards.size() or (index == _highlight and not restart):
-		return
-	_highlight = index
-	for k: int in cards.size():
-		cards[k].lit = k == index
-	var card: ChoiceCard = cards[index]
-	var facts: ChoiceFacts = card.facts
+# A chi va: il nome, e il resto ("Liv. 3").
+static func _who_of(facts: ChoiceFacts) -> PackedStringArray:
 	var pieces: PackedStringArray = facts.who.split(" · ", false)
-	var name_text: String = pieces[0] if not pieces.is_empty() else facts.title
-	var news: PackedStringArray = pieces.slice(1)
-	if facts.pips_max > 0:
-		news.append("%s %d di %d" % [ChoiceRibbon.sentence_case(facts.pips_label) if news.is_empty() else facts.pips_label.to_lower(), facts.pips_have + facts.pips_gain, facts.pips_max])
-	_poster.show_choice(card.accent, card.sprite, facts.emblem, name_text, " · ".join(news), facts.sentence, restart)
+	return PackedStringArray([pieces[0] if not pieces.is_empty() else facts.title, "  ·  ".join(pieces.slice(1))])
 
 
-# Il velo: pieno fin sopra la striscia dei mostri, poi sfuma a niente.
-func _draw_veil() -> void:
-	var view: Vector2 = _veil.size
-	var full: float = maxf(view.y - VEIL_FULL_ABOVE, 0.0)
-	var ends: float = maxf(view.y - VEIL_ENDS_ABOVE, full)
-	var clear: Color = Color(VEIL_COLOR, 0.0)
-	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL_COLOR)
-	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
-			PackedColorArray([VEIL_COLOR, VEIL_COLOR, clear, clear]))
+# Si guarda un'altra carta: accanto si vede chi la riceve.
+func _on_pointed(index: int) -> void:
+	var slab: ChoiceSlab = _list.slabs()[index]
+	var facts: ChoiceFacts = slab.facts
+	var who: PackedStringArray = _who_of(facts)
+	var is_tamer: bool = slab.sprite == null and facts.emblem.size() == 1
+	_hero.show_one(_tones_of(facts), _tamer_face if is_tamer else slab.sprite, who[0], who[1], _is_opening, false, is_tamer)
 
 
-# Il pulsante della rimescolata: il tasto in un tassello bianco e la scritta.
-func _draw_reroll() -> void:
-	var white: Color = ElectricUi.style().white
-	var alpha: float = 0.4 if _reroll.disabled else 1.0
-	var text: String = "Rimescola · ne restano %d" % _rerolls_left
-	var width: float = ElectricUi.text_width(ElectricUi.small_font(), text, 24, 0.5)
-	var x: float = _reroll.size.x - width
-	var lit: bool = _reroll.is_hovered() and not _reroll.disabled
-	ElectricUi.write(_reroll, Vector2(x, 36.0), text, 24, Color(BAND_COLOR if lit else white, alpha), 0.0, 0.5)
-	ElectricUi.key(_reroll, Vector2(x - 40.0, 26.0), "4", ElectricUi.style().steel, 46.0, alpha)
+func _write_title() -> void:
+	Enamel.write(_head_ink, TITLE_AT, _title(), TITLE_SIZE, Enamel.CONFIG.paper)
+	# Accanto al titolo: a destra c'è il radar.
+	Enamel.write(_head_ink, TITLE_AT + Vector2(Enamel.wide(_title(), TITLE_SIZE) + 56.0, 0.0), HINT_TEXT, HINT_SIZE, ChoiceSlab.DIM)

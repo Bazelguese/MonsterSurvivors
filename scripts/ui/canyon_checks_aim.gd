@@ -839,7 +839,7 @@ static func _border_wrong(radar: Minimap, shape: MapShape) -> String:
 		if _off(p, shape) > ON_LINE:
 			return "%s non sta sulla linea" % p
 	# Nessun pezzo dimenticato: ogni tratto di linea nel cerchio ha un trattino vicino.
-	var gap: float = Minimap.BORDER_DASH / radar._scale()
+	var gap: float = Minimap.BORDER_DASH / radar.zoom()
 	var line: PackedVector2Array = shape.stop_line()
 	for k: int in line.size() - 1:
 		var along: float = 0.0

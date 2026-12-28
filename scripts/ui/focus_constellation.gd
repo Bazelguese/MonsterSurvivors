@@ -1,34 +1,32 @@
 class_name FocusConstellation
 extends CanvasLayer
-## La costellazione sul campo (veste Elettrico, passo E5, 2026-12-19): ogni
-## tecnica messa in coda nel Focus lascia una stella numerata nel punto mirato
-## e una linea colorata la lega alla stella prima, così la sequenza si vede sul
-## terreno. Una tecnica tolta dalla coda o lanciata toglie la sua stella.
-## Nella raffica (passo E7): mentre il mostro carica, una cometa corre dalla
-## stella del colpo prima a quella del colpo che arriva e in basso a sinistra
-## entra il nome del colpo; quando il colpo si abbatte, anelli e croce di luce
-## sul punto. Gira a tempo reale. Solo disegno; disegna con ElectricUi.
+## La costellazione sul campo: ogni tecnica messa in coda nel Focus lascia una
+## gemma numerata nel punto mirato e un nastro del suo colore la lega a quella
+## prima, così la sequenza si vede sul terreno. Una tecnica tolta dalla coda o
+## lanciata toglie la sua gemma. Nella raffica: mentre il mostro carica, una
+## gemma corre dal colpo prima a quello che arriva e in basso a sinistra entra
+## il nome del colpo (BurstName); quando si abbatte, uno strappo di luce netto
+## sul punto. Veste smalto (passo S3, 2026-12-28). Gira a tempo reale. Solo disegno.
 
-## Quanto in alto sopra il terreno stanno le stelle (unità del mondo).
+## Quanto in alto sopra il terreno stanno le gemme (unità del mondo).
 const STAR_HEIGHT: float = 0.4
-## Grandezza delle stelle, del numero e spessore delle linee (pixel).
-const STAR_RADIUS: float = 6.0
-const NUMBER_SIZE: int = 30
-const LINE_WIDTH: float = 3.0
-## Quanto ci mette una linea a tirarsi verso la stella nuova, e il lampo
-## (un anello che si allarga) quando la stella arriva (secondi).
+## Grandezza delle gemme e del numero, spessore dei nastri (pixel).
+const STAR_RADIUS: float = 24.0
+const NUMBER_SIZE: int = 36
+const LINE_WIDTH: float = 8.0
+## Quanto ci mette un nastro a tirarsi verso la gemma nuova, e il salto che fa
+## la gemma quando arriva (secondi).
 const LINE_SECONDS: float = 0.5
-const FLASH_SECONDS: float = 0.4
-## Raffica: quanto ci mette la cometa ad arrivare, quanto dura la luce del
+const FLASH_SECONDS: float = 0.25
+## Raffica: quanto ci mette la gemma ad arrivare, quanto dura lo strappo del
 ## colpo, quando se ne va il nome dopo il colpo e quanto ci mette (secondi).
 const COMET_SECONDS: float = 0.45
-const IMPACT_SECONDS: float = 0.6
+const IMPACT_SECONDS: float = 0.32
 const NAME_STAYS: float = 0.35
 const NAME_LEAVES: float = 0.35
-## Il nome del colpo in basso a sinistra: posizione e misure (pixel).
-const NAME_LEFT: float = 70.0
-const NAME_FROM_BOTTOM: float = 210.0
-const NAME_PLATE: Vector2 = Vector2(640.0, 92.0)
+## Lo strappo: quante punte, quanto sono lunghe (pixel).
+const SPIKES: int = 9
+const SPIKE_LENGTH: float = 260.0
 
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
@@ -49,7 +47,7 @@ var _strike_age: float = -1.0
 var _comet_from: Vector2 = Vector2.ZERO
 var _target: Dictionary = {}
 # Le stelle, nell'ordine della coda: la tecnica e il suo slot, punto (mondo),
-# colore, età. Solo quelle delle tecniche che la squadra ha davvero in coda.
+# tavolozza, età. Solo quelle delle tecniche che la squadra ha davvero in coda.
 # Si rifanno quando servono (_place_stars), non a ogni segnale: conferma della
 # mira e coda della squadra arrivano nello stesso momento, in un ordine che
 # dipende dai collegamenti, e quando la squadra rinumera le mosse la coda coi
@@ -65,8 +63,18 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _known: Dictionary = {}
 
 
+var _name: BurstName = BurstName.new()
+var _owners: Array[MonsterData] = []
+var _stages: PackedInt32Array = PackedInt32Array()
+var _cut_in: bool = false
+# Quanti colpi ha la raffica di adesso.
+var _total: int = 0
+
+
 func _ready() -> void:
 	_canvas.draw.connect(_draw)
+	_name.visible = false
+	_canvas.add_child(_name)
 
 
 func _process(delta: float) -> void:
@@ -82,12 +90,14 @@ func _process(delta: float) -> void:
 		_windup_age += delta
 		if _strike_age >= 0.0:
 			_strike_age += delta
+	_tell_name()
 	_canvas.queue_redraw()
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
+	_owners = owners
 	_owner_slots = owner_slots
 	_stale = true
 
@@ -95,6 +105,16 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 ## Da collegare al segnale monster_names_changed della squadra (nome del colpo).
 func on_monster_names_changed(names: PackedStringArray) -> void:
 	_names = names
+
+
+## Da collegare al segnale cut_in_changed del Tempo: sotto la presentazione il nome non si deve intravedere.
+func on_cut_in_changed(active: bool) -> void:
+	_cut_in = active
+
+
+## Da collegare al segnale monster_stages_changed della squadra (il muso accanto al nome).
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_stages = stages
 
 
 ## Da collegare al segnale shot_framed della camera: un punto solo = il mostro
@@ -113,6 +133,7 @@ func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
 		if not _burst:
 			_burst = true
 			_shot = 0
+			_total = _stars.size()
 			_comet_from = points[0]
 		elif _target.has("at"):
 			_comet_from = _target.at
@@ -148,7 +169,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	if not _star_of(technique).is_empty():
 		return
 	var at: Vector2 = b if technique.shape == TechniqueData.Shape.LINE or technique.shape == TechniqueData.Shape.CONE else a
-	_known[technique] = {"technique": technique, "slot": slot, "at": at, "color": ElectricUi.vivid(technique.type.color), "age": 0.0}
+	_known[technique] = {"technique": technique, "slot": slot, "at": at, "tones": Enamel.element(technique.type), "age": 0.0}
 	_stale = true
 
 
@@ -206,23 +227,20 @@ func _draw() -> void:
 	if _stars.is_empty():
 		return
 	var points: Array[Vector2] = []
+	var view: Rect2 = Rect2(Vector2.ZERO, _canvas.size).grow(400.0)
 	for star: Dictionary in _stars:
 		var world: Vector3 = TerrainData.ground(terrain, star.at, STAR_HEIGHT)
 		points.append(Vector2(-10000.0, -10000.0) if camera.is_position_behind(world) else camera.unproject_position(world))
 	for k: int in range(1, points.size()):
 		var share: float = 1.0 - pow(1.0 - clampf(_stars[k].age / LINE_SECONDS, 0.0, 1.0), 3.0)
-		ElectricUi.link(_canvas, points[k - 1], points[k - 1].lerp(points[k], share), _stars[k].color, LINE_WIDTH, 0.95)
-	var white: Color = ElectricUi.style().white
-	var view: Rect2 = Rect2(Vector2.ZERO, _canvas.size).grow(200.0)
+		if view.has_point(points[k - 1]) and view.has_point(points[k]):
+			Enamel.trail(_canvas, PackedVector2Array([points[k - 1], points[k - 1].lerp(points[k], share)]), _stars[k].tones, LINE_WIDTH)
 	for k: int in points.size():
 		if not view.has_point(points[k]):
 			continue
-		var star: Dictionary = _stars[k]
-		var flash: float = 1.0 - clampf(star.age / FLASH_SECONDS, 0.0, 1.0)
-		if flash > 0.0:
-			_canvas.draw_arc(points[k], 16.0 + 80.0 * (1.0 - flash), 0.0, TAU, 32, Color(star.color, flash), 4.0, true)
-		ElectricUi.star(_canvas, points[k], STAR_RADIUS + 5.0 * flash, star.color)
-		ElectricUi.say(_canvas, points[k] + Vector2(18.0, -14.0), "%02d" % (k + 1), NUMBER_SIZE, white, star.color, 0.0, 1.0)
+		var pop: float = 1.0 - clampf(_stars[k].age / FLASH_SECONDS, 0.0, 1.0)
+		Enamel.pip(_canvas, points[k], STAR_RADIUS * (1.0 + pop), Enamel.CONFIG.charge)
+		Enamel.write(_canvas, points[k] + Vector2(-1.0, NUMBER_SIZE * 0.32), str(k + 1), NUMBER_SIZE, Enamel.CONFIG.dark_ink, 0.5, 0.0, false)
 
 
 func _screen(camera: Camera3D, world: Vector2) -> Vector2:
@@ -230,61 +248,60 @@ func _screen(camera: Camera3D, world: Vector2) -> Vector2:
 	return Vector2(-10000.0, -10000.0) if camera.is_position_behind(at) else camera.unproject_position(at)
 
 
-# La raffica: la cometa verso la stella del colpo, la luce quando si abbatte,
-# il nome in basso a sinistra.
+# La raffica: la gemma che corre verso il punto del colpo, e lo strappo quando si abbatte.
 func _draw_burst(camera: Camera3D) -> void:
 	if not _target.has("at"):
 		return
-	var tint: Color = _target.color
-	var white: Color = ElectricUi.style().white
+	var tones: EnamelTones = _target.tones
 	var target: Vector2 = _screen(camera, _target.at)
 	var from: Vector2 = _screen(camera, _comet_from)
-	# Un punto fuori dallo schermo (o quasi dietro la camera) si disegna male:
-	# allora solo il nome.
+	# Un punto fuori dallo schermo (o quasi dietro la camera) si disegna male.
 	var view: Rect2 = Rect2(Vector2.ZERO, _canvas.size).grow(400.0)
 	if not view.has_point(target) or not view.has_point(from):
-		_draw_name(tint)
 		return
-	var run: float = clampf(_windup_age / COMET_SECONDS, 0.0, 1.0)
-	run = run * run * (3.0 - 2.0 * run)
 	if _strike_age < 0.0:
+		var run: float = clampf(_windup_age / COMET_SECONDS, 0.0, 1.0)
+		run = run * run * (3.0 - 2.0 * run)
 		var head: Vector2 = from.lerp(target, run)
-		ElectricUi.link(_canvas, from.lerp(target, maxf(run - 0.35, 0.0)), head, tint, 6.0)
-		ElectricUi.star(_canvas, head, 6.0, white)
-		ElectricUi.star(_canvas, target, STAR_RADIUS + 6.0 * run, tint, 1.0, true)
+		if run < 1.0:
+			Enamel.trail(_canvas, PackedVector2Array([from.lerp(target, maxf(run - 0.35, 0.0)), head]), tones, LINE_WIDTH + 2.0)
+		Enamel.pip(_canvas, head, STAR_RADIUS, Enamel.CONFIG.charge)
 	elif _strike_age < IMPACT_SECONDS:
 		var s: float = _strike_age / IMPACT_SECONDS
-		var fade: float = 1.0 - s
-		var grow: float = 1.0 - pow(1.0 - s, 3.0)
-		var flare: float = 300.0 * grow * fade
-		ElectricUi.link(_canvas, target - Vector2(flare, 0.0), target + Vector2(flare, 0.0), tint, 3.0, fade)
-		ElectricUi.link(_canvas, target - Vector2(0.0, flare * 0.6), target + Vector2(0.0, flare * 0.6), tint, 3.0, fade)
-		for w: int in 3:
-			_canvas.draw_arc(target, 30.0 + (160.0 + w * 80.0) * grow, 0.0, TAU, 48, Color(tint.lightened(0.3 * w), fade * 0.9), 4.0 - w, true)
-	_draw_name(tint)
+		var grow: float = sin(minf(s * 1.6 + 0.25, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.45, 1.0, s))
+		_draw_tear(target, grow * 1.12, Enamel.CONFIG.ink)
+		_draw_tear(target, grow, tones.tones[2])
+		_draw_tear(target, grow * 0.62, Enamel.CONFIG.paper)
+
+
+# Una stella di punte lunghe e corte, sempre le stesse.
+func _draw_tear(at: Vector2, grow: float, color: Color) -> void:
+	if grow <= 0.05:
+		return
+	var points: PackedVector2Array = PackedVector2Array()
+	for k: int in SPIKES * 2:
+		var angle: float = TAU * k / (SPIKES * 2) + _shot * 0.7
+		var length: float = SPIKE_LENGTH * (0.24 if k % 2 == 1 else 0.62 + 0.38 * absf(sin(k * 2.7 + _shot)))
+		points.append(at + Vector2(cos(angle), sin(angle) * 0.72) * length * grow)
+	_canvas.draw_colored_polygon(points, color)
 
 
 # Il nome del colpo: entra da sinistra mentre il mostro carica, se ne va poco
 # dopo che il colpo si è abbattuto.
-func _draw_name(tint: Color) -> void:
+func _tell_name() -> void:
+	if not _burst or _cut_in or not _target.has("at"):
+		_name.visible = false
+		return
 	# Il posto si cerca adesso: da quando il colpo è partito può essere cambiato.
 	var technique: TechniqueData = _target.technique
 	var slot: int = _techniques.find(technique)
-	var view: Vector2 = _canvas.size
-	var slide: float = 1.0 - pow(1.0 - clampf(_windup_age / 0.25, 0.0, 1.0), 3.0)
-	var leave: float = clampf((_strike_age - NAME_STAYS) / NAME_LEAVES, 0.0, 1.0) if _strike_age >= 0.0 else 0.0
-	var alpha: float = 1.0 - leave
-	if alpha <= 0.01:
-		return
-	var x: float = lerpf(-NAME_PLATE.x - 60.0, NAME_LEFT, slide)
-	var y: float = view.y - NAME_FROM_BOTTOM
-	var plate: Rect2 = Rect2(Vector2(x - 30.0, y - 40.0), NAME_PLATE)
-	ElectricUi.panel(_canvas, plate, tint, true, alpha)
-	var label: String = technique.display_name.to_upper()
-	var size: int = ElectricUi.fit(ElectricUi.title_font(), label, 72, NAME_PLATE.x - 80.0, 3.0, 24)
-	ElectricUi.say(_canvas, Vector2(x, y + 6.0 + size * 0.3), label, size, ElectricUi.ink_on(tint), tint, 0.0, 3.0, alpha)
-	var tag: Rect2 = Rect2(Vector2(x - 10.0, y - 82.0), Vector2(300.0, 36.0))
-	ElectricUi.note(_canvas, tag, tint, alpha)
 	var monster: int = _owner_slots[slot] if slot >= 0 and slot < _owner_slots.size() else -1
-	var who: String = _names[monster].to_upper() if monster >= 0 and monster < _names.size() else ""
-	ElectricUi.write(_canvas, tag.position + Vector2(18.0, 26.0), "%02d  ·  %s" % [_shot, who], 21, Color(ElectricUi.style().black, alpha), 0.0, 3.0)
+	var who: String = _names[monster] if monster >= 0 and monster < _names.size() else ""
+	var picture: Texture2D = _owners[slot].sprite_at(_stages[monster] if monster < _stages.size() else 0) if monster >= 0 else null
+	_name.show_shot(technique.display_name, who, _target.tones, picture, _shot, _total)
+	_name.set_slide(1.0 - pow(1.0 - clampf(_windup_age / 0.25, 0.0, 1.0), 3.0), clampf((_strike_age - NAME_STAYS) / NAME_LEAVES, 0.0, 1.0) if _strike_age >= 0.0 else 0.0)
+
+
+## Il nome del colpo in basso a sinistra. Per le prove.
+func name_piece() -> BurstName:
+	return _name
