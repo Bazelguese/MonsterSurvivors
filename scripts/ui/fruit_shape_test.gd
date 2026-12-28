@@ -5,7 +5,7 @@ extends FruitAttacksTest
 ## Scena: scenes/tests/test_fruit_shape.tscn. Dopo "--": --quit-at-end, --only=<gruppi>.
 ## Va lanciata con --headless --fixed-fps 60.
 
-const SHAPE: PackedStringArray = ["quanti"]
+const SHAPE: PackedStringArray = ["quanti", "ospiti"]
 const TALPA_SHOT: BaseShotData = preload("res://data/base_shots/talpa_geode.tres")
 
 
@@ -115,3 +115,79 @@ func _fan_beams() -> void:
 	var tip: float = FERRET_SHOT.beam_length * _squad._stat_multiplier(FERRET, MonsterData.Stat.REACH)
 	await _attacks(FERRET, ["susinferno", "ciliegemelle"], 0.6, Vector2(tip - 0.1, 0.0), false)
 	_check(_flying.beams().lines(FERRET).size() == 2 and _lost(0) > 0.0, "con Ciliegemelle: due raggi, e il picciolo prende chi sta fra le punte", [_lost(0), _flying.beams().lines(FERRET).map(func(line: PackedVector2Array) -> Vector2: return line[-1]), _horde._pos[0], _horde._radius[0]])
+
+
+# --- Fantasmi e compagni --------------------------------------------------------
+
+func _test_ospiti() -> void:
+	_listen()
+	await _ghosts()
+	await _mates()
+	for monster: int in 3:
+		_squad.empty_fruits(monster)
+	await _clear_all()
+	_squad.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _damages() -> Array:
+	return _areas.map(func(one: Dictionary) -> float: return snappedf(one.attack.damage, 0.01))
+
+
+# Il furetto attacca una volta in (0, 0) e poi sta altrove: il fantasma no.
+func _once(names: Array, seconds: float) -> void:
+	await _attacks(FERRET, names, 0.05)
+	_squad._world_positions[FERRET] = Vector2(0.0, 8.0)
+	for n: int in roundi(seconds * 60.0):
+		_clock += 1.0 / 60.0
+		_squad._fruits.advance(1.0 / 60.0)
+		await get_tree().process_frame
+
+
+func _ghosts() -> void:
+	var seen: Array[int] = [0]
+	var watch: Callable = func(ghosts: Array[FruitGuests.Echo]) -> void: seen[0] = maxi(seen[0], ghosts.size())
+	_squad.ghosts_changed.connect(watch)
+	await _once(["fantasmango"], 1.0)
+	_check(_areas.size() == 2 and _areas[1].a == _areas[0].a and _areas[1].b == _areas[0].b and _damages()[0] == _damages()[1] and _near(_areas[1].at - _areas[0].at, 0.6, 0.05), "il fantasma ripete la stoccata dopo 0,6 secondi, da dove stava il mostro", _areas)
+	_check(_areas.size() == 2 and _areas[0].attack.counts_struck and not _areas[1].attack.counts_struck and _near(_areas[1].attack.elite_multiplier, 0.35, 0.001), "ma non accende l'ardore, e agli élite fa un terzo", _areas.size())
+	_check(seen[0] == 1, "la sagoma è una", seen)
+	await _once(["fantasmango*"], 1.6)
+	_same(_areas.size(), 3, "maturo: due volte")
+	await _once(["fantasmango", "boomerancia"], 1.0)
+	_same(_volleys.size(), 2, "con una strada ripete il lancio")
+	_check(_volleys.size() == 2 and _volleys[1].recipe.spent.has(FruitRecipe.Maker.GHOST) and _volleys[1].from == Vector2.ZERO, "e il lancio di un fantasma non ha un fantasma", _volleys.size())
+	await _landed()
+	await _once(["fantasmango", "susinferno"], 0.7)
+	_check(_flying.beams().is_lit(FruitGuests.beam_key(FERRET, 0)) and _flying.beams().lines(FruitGuests.beam_key(FERRET, 0))[0][0].length() < 0.01, "col raggio ne tiene acceso uno suo, da dove stava")
+	await _once(["fantasmango"], 0.3)
+	_squad.empty_fruits(FERRET)
+	await _wait_fruits(0.6)
+	_same(_areas.size(), 1, "se il mostro se ne va, o gli si tolgono i frutti, i suoi fantasmi non colpiscono")
+	_squad.ghosts_changed.disconnect(watch)
+
+
+func _wait_fruits(seconds: float) -> void:
+	for n: int in roundi(seconds * 60.0):
+		_squad._fruits.advance(1.0 / 60.0)
+		await get_tree().process_frame
+
+
+func _mates() -> void:
+	_squad.empty_fruits(JELLY)
+	_squad.empty_fruits(BIRD)
+	_squad.eat(BIRD, _fruit("pomodorosso"))
+	_squad.eat(JELLY, _fruit("concedro"))
+	await _attacks(FERRET, ["concedro"], 2.4, Vector2(1.2, 0.0), false)
+	var callers: Array = _volleys.map(func(volley: FruitShots.Volley) -> int: return volley.attack.source)
+	_check(callers.size() >= 2 and callers.size() <= _areas.size() and callers[0] == JELLY and callers[1] == BIRD, "Concedro: a ogni attacco un compagno diverso, a turno", callers)
+	_check(_volleys.size() >= 2 and _volleys[0].shot == JELLY_SHOT and _volleys[1].shot == BIRD_SHOT and _volleys[1].attack.burn_damage_per_second > 0.0 and _volleys[0].from == Vector2.ZERO, "con la sua forma e i suoi frutti, da dov'è chi l'ha chiamato", _volleys.size())
+	_check(_volleys.all(func(volley: FruitShots.Volley) -> bool: return volley.is_copy and volley.recipe.spent.has(FruitRecipe.Maker.MATE)), "chi è chiamato non chiama nessuno")
+	var last: int = callers.size()
+	var team: PackedInt32Array = _squad._team.duplicate()
+	_squad._team = PackedInt32Array([FERRET, BIRD])
+	await _attacks(FERRET, ["concedro"], 2.4, Vector2(1.2, 0.0), false)
+	_check(_volleys.size() >= 2 and _volleys.all(func(volley: FruitShots.Volley) -> bool: return volley.attack.source == BIRD), "chi è in riserva non viene", last)
+	_squad._team = PackedInt32Array([FERRET])
+	await _attacks(FERRET, ["concedro"], 1.2, Vector2(1.2, 0.0), false)
+	_check(_volleys.is_empty() and not _areas.is_empty(), "da solo attacca come sempre", _volleys.size())
+	_squad._team = team

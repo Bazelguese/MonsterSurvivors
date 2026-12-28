@@ -18,6 +18,12 @@ const WAVE_BAND: float = 0.6
 const RIBBON_DRAWN: float = 0.8
 ## Chi salta non torna su chi ha appena preso.
 const JUMP_CLEARANCE: float = 0.7
+## Quante sagome di fantasmi insieme, quanto si vedono, quanto si piegano colpendo, e quanto prima
+## di colpire compaiono (secondi).
+const GHOSTS: int = 10
+const GHOST_TINT: Color = Color(0.82, 0.93, 1.0, 0.5)
+const GHOST_LEAN: float = 0.21
+const GHOST_COMES: float = 0.35
 
 @export var config: FruitConfig
 @export var camera_config: CameraConfig
@@ -52,6 +58,8 @@ class Volley:
 	var whole: float = 0.0
 	## Sono gli acini di un altro attacco.
 	var is_pip: bool = false
+	## Non è l'attacco del mostro: è di un fantasma, o di un compagno chiamato. Non carica niente.
+	var is_copy: bool = false
 	## Come stanno i colpi (vuoto = si decide alla partenza).
 	var copies: Array[FruitRecipe.Copy] = []
 
@@ -155,6 +163,7 @@ var _positions: PackedVector2Array = PackedVector2Array()
 var _sim_speed: float = 1.0
 var _anim_time: float = 0.0
 var _views: Dictionary[VfxSheet, View] = {}
+var _ghosts: Array[Sprite3D] = []
 var _right: Vector3 = Vector3.RIGHT
 var _up: Vector3 = Vector3.UP
 var _view_tilt: float = 0.0
@@ -169,6 +178,14 @@ func _ready() -> void:
 	_set_view()
 	for sheet: VfxSheet in config.sheets:
 		_add_view(sheet, config.drawn_max)
+	for n: int in GHOSTS:
+		var ghost: Sprite3D = Sprite3D.new()
+		ghost.modulate = GHOST_TINT
+		ghost.shaded = false
+		ghost.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		ghost.visible = false
+		add_child(ghost)
+		_ghosts.append(ghost)
 
 
 # I colpi e i loro attacchi si tengono a vicenda: chi è ancora in aria va staccato.
@@ -446,12 +463,12 @@ func _launch(volley: Volley, k: int) -> Shot:
 	var road: ShotRoad = ShotRoad.make(recipe.roads, from, volley.heading + copy.turn, shot, phase - copy.turn, volley.reach, stretch)
 	if shot.spreads:
 		road.beside = wave_start(volley, copy, config)
-	var hit: AttackInfo = nth(volley.attack, k, config.copy_elite_share)
+	var hit: AttackInfo = nth(volley.attack, 1, 1.0) if volley.is_copy else nth(volley.attack, k, config.copy_elite_share)
 	if k == 0 and volley.boost != 1.0:
 		var counts: bool = hit.counts_struck
 		hit = hit.with_damage(hit.damage * volley.boost)
 		hit.counts_struck = counts
-	var one: Shot = _send(volley, hit, road, from, k > 0, k)
+	var one: Shot = _send(volley, hit, road, from, k > 0 or volley.is_copy, k)
 	if one != null:
 		one.travelled = -wait * one.speed
 		if k == 0:
@@ -727,6 +744,32 @@ func on_beam_held(monster: int, volley: Volley) -> void:
 
 func on_beam_ended(monster: int) -> void:
 	_beams.douse(monster)
+
+
+# --- I fantasmi ------------------------------------------------------------------
+
+## Da collegare al segnale ghosts_changed della Squadra: una sagoma chiara dove stava il mostro, che
+## compare poco prima di colpire e si butta in avanti.
+func on_ghosts_changed(echoes: Array[FruitGuests.Echo]) -> void:
+	var used: int = 0
+	var seen: Array[Vector2] = []
+	for echo: FruitGuests.Echo in echoes:
+		if used >= GHOSTS or echo.left > GHOST_COMES or echo.texture == null or seen.any(func(at: Vector2) -> bool: return at.distance_to(echo.at) < 0.3):
+			continue
+		seen.append(echo.at)
+		var ghost: Sprite3D = _ghosts[used]
+		used += 1
+		ghost.visible = true
+		ghost.texture = echo.texture
+		ghost.pixel_size = echo.pixel_size
+		ghost.flip_h = echo.flip
+		ghost.offset = Vector2(0.0, echo.texture.get_height() * 0.5)
+		var struck: float = clampf(-echo.left / FruitGuests.LINGERS, 0.0, 1.0)
+		var lean: float = GHOST_LEAN * (1.0 - struck if echo.left <= 0.0 else 0.0) * (1.0 if echo.flip else -1.0)
+		ghost.modulate.a = GHOST_TINT.a * (1.0 - struck if echo.left <= 0.0 else 1.0 - echo.left / GHOST_COMES)
+		ghost.transform = Transform3D(Basis(_right, _up, _right.cross(_up)).rotated(_right.cross(_up), lean), TerrainData.ground(terrain, echo.at, GroundShapes.HEIGHT))
+	for n: int in range(used, GHOSTS):
+		_ghosts[n].visible = false
 
 
 # --- Collegamenti ----------------------------------------------------------------

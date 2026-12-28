@@ -161,6 +161,16 @@ func _leave(element: TypeData, power: float) -> void:
 	states.append([element, power])
 
 
+## Una copia tutta uguale.
+func clone() -> FruitRecipe:
+	var made: FruitRecipe = FruitRecipe.new()
+	for property: Dictionary in get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			made.set(property.name, get(property.name))
+	made.spent = spent.duplicate()
+	return made
+
+
 ## Se si stacca dal mostro e vola, invece di colpire sul posto.
 func in_flight() -> bool:
 	return shot.flies or not roads.is_empty()

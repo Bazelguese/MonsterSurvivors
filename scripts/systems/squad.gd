@@ -24,6 +24,8 @@ signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 signal volley_fired(volley: FruitShots.Volley)
 ## Frutti: due colpi sul posto legati da un picciolo, che taglia da a a b.
 signal stem_wanted(volley: FruitShots.Volley, a: Vector2, b: Vector2)
+## Frutti: i fantasmi che ripetono un attacco, per chi li disegna.
+signal ghosts_changed(ghosts: Array[FruitGuests.Echo])
 ## Frutti: un attacco base cambiato è partito. Una volta per attacco, non per copia: è il suo suono.
 signal fruit_attack_fired(attack: AttackInfo)
 ## Frutti: il mostro tiene acceso il suo raggio (a ogni scatto), o l'ha spento.
@@ -1078,6 +1080,10 @@ func _setup() -> void:
 			hunger_changed.emit(i, _hunger[i], monsters[i].hunger_max)
 	_inborn.refresh()
 	_emit_rescue()
+
+
+func _exit_tree() -> void:
+	_fruits.close()
 
 
 func _process(delta: float) -> void:

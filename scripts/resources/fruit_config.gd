@@ -24,6 +24,9 @@ extends Resource
 @export var stem_lane: float = 0.9
 @export var stem_width: float = 0.3
 @export var stem_seconds: float = 0.25
+@export_group("Fantasmi e compagni")
+## Quanto dopo il fantasma ripete il gesto.
+@export var ghost_seconds: float = 0.6
 @export_group("Acini")
 ## Apertura del ventaglio, in gradi, e quanta strada fanno rispetto al colpo intero.
 @export var pip_fan: float = 100.0

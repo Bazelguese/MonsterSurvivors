@@ -65,7 +65,7 @@ func hold(monster: int, volley: FruitShots.Volley) -> void:
 	while beam.hits.size() > volley.copies.size():
 		beam.hits.pop_back()
 	for k: int in volley.copies.size():
-		var hit: AttackInfo = volley.attack if k == 0 else FruitShots.nth(volley.attack, k, _shots.config.copy_elite_share)
+		var hit: AttackInfo = volley.attack if k == 0 else FruitShots.nth(volley.attack, k, 1.0 if volley.is_copy else _shots.config.copy_elite_share)
 		hit.trace = beam.hits[k].trace if k < beam.hits.size() else AttackInfo.Trace.new()
 		if k < beam.hits.size():
 			beam.hits[k] = hit
