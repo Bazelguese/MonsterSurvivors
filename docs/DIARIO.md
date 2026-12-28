@@ -6415,11 +6415,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Verificato: 29 controlli coi tasti veri (si arriva a piedi a ogni bottega e attorno alla vasca, non si attraversa niente, la telecamera non finisce dentro ai muri), partenza e ritorni 26, prima schermata 85, shader 5. Guardate le foto di ogni posto.
 - Aperto: gli fps sul PC di Davide (F1 li mostra), soprattutto dentro, dove l'acqua ridisegna tutto una seconda volta. Le scale non si salgono.
 
-## 2026-12-28 — Dieci ambienti: idee e prime bozze
+## 2026-12-28 — Dieci mappe nuove: idee e prime bozze
 
 - Chiesto da Davide: dopo l'hub, gli ambienti, "partiamo da idee, bozze e poi valutiamo".
-- Fatte dieci bozze nel motore del gioco, fuori dal gioco (`docs/bozze/ambienti/`): lago, foresta, vulcano, altopiano, cratere, neve, palude, costa, campo di grano, grotta. In ognuna c'è una cosa fuori posto e un'idea di regola.
-- Aperto: quali gli piacciono. Poi una bozza più curata di quelle scelte, e solo dopo un progetto da approvare.
+- Il primo tentativo di Claude era sbagliato: ambienti con un oggetto fuori posto, come altre stanze dell'hub. Davide: "non dovevano essere elementi alternativi al cortile ma elementi simili a canyon e brughiera, luoghi della mappa di gioco". Tolti e rifatti.
+- Fatte dieci bozze fuori dal gioco (`docs/bozze/ambienti/`), viste con la telecamera della partita e con l'orda vera: lago, palude, foresta, vulcano, altopiano, cratere, neve, costa, campi, grotta. Ognuna è una mappa intera, con luoghi da conquistare e una regola del terreno.
+- Aperto: quali gli piacciono e da quale partire. Poi la pianta di quella mappa, e solo dopo un progetto da approvare.
 
 ## 2026-12-28 — I segni a terra dei colpi in arrivo, rifatti
 
