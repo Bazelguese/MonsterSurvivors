@@ -6360,3 +6360,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Regole, tasti e testi restano; in più si guarda con A/D, W/S o le frecce e Invio.
 - Prove: `test_pact_screen` 54, `test_evolution_screen` 50 (ogni creatura, prezzo, passiva, linea e strada), `test_choice_tour` anche per patto ed evoluzione nella brughiera vera. Corretta una prova della creatura rara che falliva anche sul ramo principale: non sapeva della scena di luce.
 - Aperto: il giudizio di Davide; poi S6 (cimelio, premi, offerte, conferma della tana); gli fps con lo smalto sul suo PC.
+
+## 2026-12-28 — L'interfaccia mentre si gioca, S6: cimelio, premi, squadra offerta, tana
+
+- Giudizio di Davide su S5: "Va bene, fai S6".
+- Il cimelio: medaglioni di pietra in riga, quello guardato gira grande sui raggi del suo colore. I premi: figurine alte, e chi evolve si vede già com'è dopo. "Chi ti segue?": lo schermo tagliato in tre fette. La tana: una bocca coi denti, il boss in mezzo e le due strade ai lati coi numeri di adesso e delle 20:00.
+- Regole, tasti e segnali restano; in più A/D (W/S nelle liste) o le frecce, e Invio.
+- Corretti tre difetti vecchi: la seconda statistica dell'indole cambiava da una volta all'altra a pari valore; "Forte contro ." per Demonasso; dal viandante, con più di tre cimeli, non si leggeva la regola del duello.
+- Prove: nuova `test_moor_choices` (50 controlli su tutto quello che c'è nel gioco); il giro delle scelte nella brughiera vera ha quattro parti in più.
+- Aperto: il giudizio di Davide; poi S7, la prova generale; gli fps con lo smalto sul suo PC.

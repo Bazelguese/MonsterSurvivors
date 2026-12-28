@@ -69,8 +69,8 @@ Tre strade considerate:
 - **S2b. Lo schermo pulito, prima di S3. Fatto e approvato il 2026-12-28 ("Va bene, fai S3").** Davide ha scelto la 2: "Va bene, costruisci 'Respira' ma aumenta la minimappa". Il radar è largo 190 (nel bozzetto 132, prima 216). Misurato nel gioco: copre il 6% mentre si combatte e il 22% quando arriva tutto insieme e i testi sono ancora aperti (prima 30% e 56%). Ritocchi chiesti da lui lo stesso giorno: radar largo 232, domatore e mostri più grandi di un quarto, l'All-Out come barra gialla sotto il Focus, e quando è pronto i musi si caricano di luce (copre il 7-8% dello schermo combattendo e il 23% nel momento più affollato). Gli avvisi sono notifiche laterali che si aprono, si chiudono e si tolgono (tasto N).
 - **S3. Il Focus:** mosse, coda, mira, presentazione, raffica, All-Out. **Fatto e approvato il 2026-12-28 ("Va bene, fai S4")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s3-focus.md`, foto in `docs/bozze/interfaccia/18_focus/`).
 - **S4. Le carte e la mossa da imparare.** **Fatto e approvato il 2026-12-28 ("Va bene, fai S5")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s4-carte.md`, foto in `docs/bozze/interfaccia/19_carte/`).
-- **S5. Patto ed evoluzione.** **Fatto il 2026-12-28, aspetta il suo giudizio** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s5-patto-evoluzione.md`, foto in `docs/bozze/interfaccia/20_patto_evoluzione/`).
-- **S6. Cimelio, premi, conferma della tana.**
+- **S5. Patto ed evoluzione.** **Fatto e approvato il 2026-12-28 ("Va bene, fai S6")** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s5-patto-evoluzione.md`, foto in `docs/bozze/interfaccia/20_patto_evoluzione/`).
+- **S6. Cimelio, premi, squadra offerta, conferma della tana.** **Fatto il 2026-12-28, aspetta il suo giudizio** (piano in `docs/superpowers/plans/2026-12-28-interfaccia-s6-brughiera.md`, foto in `docs/bozze/interfaccia/21_brughiera/`).
 - **S7. Prova generale:** partite automatiche intere in brughiera, arena e canyon, foto di tutto.
 
 Fra S1 e S6 convivono pezzi nuovi e vecchi: è previsto. Fino al suo sì si lavora sul ramo, non nel gioco principale.

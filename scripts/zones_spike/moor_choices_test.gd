@@ -229,7 +229,7 @@ func _check_offers() -> void:
 				wrong.append_array(_wrong(_offers, _offers.board().texts))
 				for k: int in 3:
 					_offers.look_at_choice(k)
-					var told: Array = [three[k].name_at(0), three[k].primary_type.display_name, passives[k].display_name, passives[k].description, "Rompe la Palude", TechniqueInfo.nature_line(three[k]), "Forte contro " if three[k].primary_type.display_name != "Corruzione" else "Nessun elemento è debole ai suoi colpi.", "Debole a", "Posto %d di %d" % [places, places]]
+					var told: Array = [three[k].name_at(0), three[k].primary_type.display_name, passives[k].display_name, passives[k].description, "Rompe la Palude", TechniqueInfo.nature_line(three[k]), "Forte contro " if three[k].primary_type.display_name != "Corruzione" else "Non è forte su nessuno.", "Debole a", "Posto %d di %d" % [places, places]]
 					for move: TechniqueData in three[k].start_move_choices() + three[k].signature_moves_at(0):
 						told.append(move.display_name)
 					wrong.append_array(_missing(_offers.board(), told))

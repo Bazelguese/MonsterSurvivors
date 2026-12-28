@@ -303,7 +303,7 @@ func _matchups(line: MonsterData) -> String:
 		if chart.hits_weakness(element, line.elements()):
 			weak.append(element.display_name)
 	# La Corruzione non batte nessuno.
-	return "%s Debole a %s." % ["Forte contro %s." % ", ".join(strong) if not strong.is_empty() else "Nessun elemento è debole ai suoi colpi.", ", ".join(weak)]
+	return "%s Debole a %s." % ["Forte contro %s." % ", ".join(strong) if not strong.is_empty() else "Non è forte su nessuno.", ", ".join(weak)]
 
 
 func _pick(index: int) -> void:
