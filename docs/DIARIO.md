@@ -6529,3 +6529,10 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
+
+## 2026-12-28 — I pezzi tornano al low poly di prima
+
+- Davide sui tre set a pezzi: "mi sembrano troppo cartonosi, lo stile prima di low poly era voluto". Aveva ragione: li avevo colorati a tinte piatte con righe pulite e toni più chiari, e sembravano plastica.
+- Ora pixel grossi, retino, macchie, verderame e consumo sono quelli dei set di sempre (stessi pittori e stessi colori), anche per i tredici pezzi della bozza e per maglia, pantaloni, stivali e sciarpa sotto. Forme e pesi non sono cambiati, quindi i controlli sugli incastri valgono ancora. Puliti restano viso e pelle.
+- Tavole rifatte, più `set_1_da_vicino.jpg` (prima e adesso, da vicino). Le tavole 1-4 della prima bozza hanno ancora i materiali lisci: sono superate.
+- Il corpo base da solo (`art/tamer/base/`) è ancora quello liscio approvato: quando entra nel gioco (E5) va dato lo stesso materiale. Aperto: il suo giudizio.

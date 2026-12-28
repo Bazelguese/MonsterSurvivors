@@ -30,9 +30,27 @@ SLOTS = ("legs", "chest", "shoulders", "arms", "back", "head")      # dal più v
 THICK = dict(corazza=.058, gilet=.040, raven_chest=.022, diver_chest=.012, stag_chest=.026)
 
 
+# I pezzi hanno i pixel grossi del domatore di sempre; viso e capelli li tengono piccoli, se no gli occhi si perdono.
+COARSE = .70
+# I vestiti del corpo base prendono la stessa sporcizia dei pezzi, la sciarpa il disegno di sempre: la pelle no.
+SKIN = ("face", "neck", "ear", "palm", "finger", "bare", "hair", "lock")
+
+
+def dirty(painters):
+    """I vestiti del corpo base coi materiali dei pezzi."""
+    def go(paint):
+        def one(t):
+            clean, tb.shade = tb.shade, gc.shade
+            out = paint(t)
+            tb.shade = clean
+            return out
+        return one
+    return {k: v if k.startswith(SKIN) else go(v) for k, v in painters.items()}
+
+
 def build(names):
     tm.LOOK = "bare"
-    m = Model(bones(), tm.DENSITY, 1024)
+    m = Model(bones(), tm.DENSITY * COARSE, 1024)
     own = "".join(OWN_HANDS.get(n, "") for n in names)
     tb.torso(m)
     tb.legs(m)
@@ -41,13 +59,13 @@ def build(names):
     tb.arms(m)
     tb.hand = bare
     tb.neck(m)
-    m.density *= 1.5
+    m.density = tm.DENSITY
     tm.scarf(m)
-    m.density /= 1.5
     tb.face(m)
     tb.ears(m)
     if not any(n in NO_HAIR for n in names):
         tb.hair(m)
+    m.density = tm.DENSITY * COARSE
     gc.OVER[0] = max([THICK.get(n, 0.0) for n in names] + [0.0])
     for n in sorted(names, key=lambda n: SLOTS.index(PIECES[n][1])):
         PIECES[n][2](m)
@@ -63,7 +81,7 @@ def main():
             print("%-18s %-10s %s" % (k, slot, title))
         return
     out = sys.argv[1]
-    tm.PAINTERS = {**tm.PAINTERS, **tb.PAINTERS, **gc.PAINTERS, **{k: v for f in FAMILIES for k, v in f.PAINTERS.items()}}
+    tm.PAINTERS = {**tm.PAINTERS, **dirty({k: v for k, v in tb.PAINTERS.items() if k not in ("scarf", "tail")}), **gc.PAINTERS, **{k: v for f in FAMILIES for k, v in f.PAINTERS.items()}}
     os.makedirs(out, exist_ok=True)
     for arg in sys.argv[2:]:
         names = [n for n in arg.split(",") if n != "corpo"]

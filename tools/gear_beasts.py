@@ -5,26 +5,12 @@ corna, pelliccia e radici). Sparisce il cappotto intero che stava sotto tutti: i
 domatore si vedono. Ogni pezzo è una cosa che qualcuno indosserebbe.
 """
 from gear_core import *
+import wardrobe_beasts as wb
 from wardrobe_core import HEAD, Shoulders, hung, mixed, one, plate, puck, skirt_at, slab, snake
 
-CROW = hexes("070708 101113 1a1c1f 2a2d30 45494b")
-FEATHER = hexes("050607 0c0e11 151a1e 242c32 43525c")
-ASH = hexes("11161a 253038 3d505c 607a88 8ba3ae")
-OTTONE = hexes("0d0a07 241b0f 41331b 66522c 947b48")
-VERDE = hexes("0a1210 172822 28433b 40604f 66836f")
-OILSKIN = hexes("080b0a 111917 1c2825 2d3a34 48554b")
-RUBBER = hexes("070808 141616 232626 383c3a 575b56")
-LEAD = hexes("0c0e10 1e2326 353d41 545e62 7d888b")
-BONE = hexes("18130c 3d3425 675a43 928365 b6a786")
-MOSS = hexes("090b06 171d0e 283118 3f4a25 5c663a")
-FUR = hexes("0b0806 1d1610 33271c 503f2d 75604a")
-HIDE = hexes("0b0805 1c140d 302317 493624 68523b")
-LEAF = hexes("100906 27170c 432815 623d20 84582f")
-ROOT = hexes("0f0b07 2a1f14 493724 6d553a 917a58")
-
-
-def front_back(points, side):
-    return np.asarray(points, float) * ((1 if side == "L" else -1), 1, 1)
+# I colori e i disegni sono quelli dei set di sempre (wardrobe_beasts.py): qui cambiano le forme.
+CROW, FEATHER, ASH, OTTONE, VERDE, OILSKIN, RUBBER, LEAD = wb.CROW, wb.FEATHER, wb.ASH, wb.BRASS, wb.VERDE, wb.OILSKIN[:5], wb.RUBBER, wb.LEAD
+BONE, MOSS, FUR, HIDE, LEAF, ROOT = wb.BONE[1:], wb.MOSS, wb.FUR, wb.HIDE, wb.LEAF, wb.ROOT
 
 
 # --- Il Corvo --------------------------------------------------------------------------------------
@@ -472,31 +458,6 @@ def plain(scale, base=.28, light=.60, seed=501, rough=.16, size=7):
     return lambda t: shade(t, scale, base + t["lit"] * light + (noise(t["p"] * size, seed) - .5) * rough, 0)
 
 
-def paint_feather(tip):
-    def go(t):
-        side = np.abs(t["u"] - .5) * 2
-        v = t["v"]
-        out = shade(t, FEATHER, .24 + t["lit"] * .50 + .30 * (one(t, 301) - .5) + .10 * (v > .55), 0)
-        # Due tagli nelle barbe, la costa chiara, la punta più chiara nelle penne grandi.
-        cut = np.abs(np.mod(v * t["h"] / .075 + side * .55, 1) - .5) < .045
-        out = line(FEATHER[0], out, cut & (side > .25), .75)
-        out = line(ASH[2 if tip else 1], out, side < .15, .85)
-        if tip:
-            out = np.where((v > .80)[:, None], shade(t, ASH, .20 + t["lit"] * .45, 0), out)
-        return out
-    return go
-
-
-def paint_felt(t):
-    v = .26 + t["lit"] * .62 + (noise(t["p"] * 6, 321) - .5) * .18
-    out = shade(t, CROW, v, 0)
-    if t["name"].startswith("brim"):
-        edge = (1 - t["v"]) * t["h"]
-        out = line(CROW[0], out, np.abs(edge - .016) < .004, .7)
-        out = line(CROW[4], out, edge < .007, .6)
-    return out
-
-
 def paint_snout(t):
     v = t["v"]
     out = shade(t, CROW, .34 + t["lit"] * .66 + (noise(t["p"] * 16, 315) - .5) * .14, 0)
@@ -559,98 +520,17 @@ def paint_spat(t):
     return line(CROW[4], out, np.abs(d - .024) < .004, .5)
 
 
-def paint_talon(t):
-    return shade(t, STEEL, .30 + t["lit"] * .55 + .30 * t["v"], 0)
-
-
 # Il Palombaro.
-def green(t, out, much=0.0):
-    """Il verderame: poche chiazze grandi, dove l'acqua si ferma, e le colature sotto."""
-    p = t["p"]
-    k = noise(p * 8.5, 341) + much - .10 * t["n"][:, 1]
-    out = np.where((k > .70)[:, None], shade(t, VERDE, .34 + t["lit"] * .52, 0), out)
-    return line(VERDE[0], out, np.abs(k - .70) < .010, .45)
-
-
-def paint_ottone(t):
-    out = green(t, shade(t, OTTONE, .24 + t["lit"] * .70, 0))
-    return out
-
-
-def bolts(t, out, around, high, count, size):
-    """Bulloni in fila: un tondo chiaro nel suo tondo scuro. high = distanza dalla fila, in unità."""
-    x = (np.abs(np.mod(around * count, 1) - .5)) * t["w"] / count
-    r = np.hypot(x, high)
-    out = line(OTTONE[0], out, r < size * 1.55, .8)
-    return line(OTTONE[4], out, r < size)
-
-
-def paint_boltring(t):
-    out = paint_ottone(t)
-    h = t["v"] * t["h"]
-    return bolts(t, out, t["u"], h - t["h"] * .50, 12, .0085)
-
-
 def paint_helmet(t):
+    """L'ottone di sempre coi rattoppi: le lastre saldate, un'ammaccatura, il verderame che cola."""
     p = t["p"] - BALL
-    out = paint_ottone(t)
-    a = np.degrees(np.arctan2(p[:, 0], p[:, 1]))
-    # Le lastre: una costola in mezzo e due ai lati, con le saldature.
+    out = wb.paint_brass(t)
     for x in (0, .092, -.092):
-        out = line(OTTONE[0], out, (np.abs(p[:, 0] - x) < .0045) & (p[:, 1] > -.05), .8)
-        out = line(OTTONE[4], out, (np.abs(p[:, 0] - x - .0085) < .0030) & (p[:, 1] > -.05), .5)
+        out = line(OTTONE[0], out, (np.abs(p[:, 0] - x) < .0055) & (p[:, 1] > -.05), .75)
     dent = np.linalg.norm(p - (-.120, .110, .110), axis=1)
-    out = line(OTTONE[1], out, dent < .032, .8)
-    return line(OTTONE[4], out, (dent > .030) & (dent < .037) & (p[:, 1] < .105), .7)
-
-
-def paint_porthole(t):
-    v = t["v"]
-    out = paint_ottone(t)
-    out = bolts(t, out, t["u"], v * t["h"] - .47 * t["h"], 8, .0070)
-    p = t["p"] - t["p"].mean(axis=0)
-    glass = v > .66
-    out = np.where(glass[:, None], shade(t, VERDE, .10 + .16 * (p[:, 1] > .008), 0), out)
-    # La grata sul vetro.
-    q = p[:, 2] if t["n"][:, 0].__abs__().mean() > .6 else p[:, 0]
-    return line(OTTONE[2], out, glass & ((np.abs(np.abs(q) - .022) < .0045) | (np.abs(p[:, 1]) < .0045)))
-
-
-def paint_gorget(t):
-    out = paint_ottone(t)
-    low = (1 - t["v"]) * t["h"]
-    out = bolts(t, out, t["u"], low - .040, 16, .0100)
-    out = line(OTTONE[0], out, np.abs(low - .070) < .0045, .75)
-    return line(OTTONE[4], out, low < .010, .55)
-
-
-def paint_hose(t):
-    rings = np.mod(t["v"] * t["h"] / .030, 1)
-    return shade(t, RUBBER, .20 + t["lit"] * .55 + .30 * (rings > .55), 0)
-
-
-def paint_rubber(t):
-    out = shade(t, RUBBER, .30 + t["lit"] * .62 + (noise(t["p"] * 9, 361) - .5) * .12, 0)
-    if t["name"].startswith("hand"):
-        out = line(RUBBER[0], out, (t["v"] > .50) & (np.abs(np.mod(t["p"][:, 2] / .030 + .5, 1) - .5) < .11), .75)
-    return out
-
-
-def paint_oilskin(t):
-    """La cerata bagnata: pieghe disegnate, una riga di luce sulla coscia, il sale in basso."""
-    p, y = t["p"], t["p"][:, 1]
-    around = t["u"] * .55
-    lines = [((a, y0), (a + .11, y0 + slope), 1) for a, y0, slope in ((.03, .800, -.05), (.20, .770, .04), (.38, .800, -.05), (.10, .640, -.03), (.30, .610, .03), (.44, .660, -.04), (.04, .520, -.03), (.18, .500, .02), (.34, .520, -.03), (.46, .470, .02), (.10, .430, -.02), (.28, .420, .02))]
-    v = .30 + t["lit"] * .54 + (noise(p * 5, 365) - .5) * .14 + tb.strokes(around, y, lines, .0085)
-    out = shade(t, OILSKIN, v, 0)
-    out = line(OILSKIN[4], out, (np.abs(t["u"] - .13) < .012) & (np.mod(y, .19) < .11) & (y < .86), .6)
-    return line(VERDE[4], out, (np.abs(y - .455 - .010 * np.sin(t["u"] * 31)) < .0038) & (y < .5), .45)
-
-
-def paint_lead(t):
-    out = shade(t, LEAD, .30 + t["lit"] * .58, 0)
-    out = line(LEAD[4], out, scratches(t, 71, 3, .05) > 0, .5)
-    return line(LEAD[0], out, np.abs(t["v"] - .60) < .02, .5)
+    out = np.where((dent < .040)[:, None], tm.shade(t, OTTONE, .10 + t["lit"] * .5), out)
+    drip = (noise(t["p"] * (60, 2, 60), 347) > .66) & (p[:, 1] < -.02)
+    return np.where(drip[:, None], tm.shade(t, VERDE, .20 + t["lit"] * .45), out)
 
 
 # Il Cervo.
@@ -670,41 +550,6 @@ def paint_skull(t):
 def paint_socket(t):
     out = shade(t, BONE, .34 + t["lit"] * .5, 0)
     return np.where((t["v"] > .48)[:, None], np.tile(BONE[0] * .5, (len(out), 1)), out)
-
-
-def paint_antler(t):
-    v = t["v"]
-    out = shade(t, BONE, .22 + t["lit"] * .46 + .30 * v ** 2, 0)
-    groove = np.abs(np.mod(t["u"] * 4 + v * .6, 1) - .5) < .10
-    return line(BONE[0], out, groove & (v < .75), .5)
-
-
-def paint_tuft(scale):
-    def go(t):
-        side = t["u"]
-        hair = np.abs(np.mod(side * 4 + t["v"] * .5, 1) - .5) * 2
-        return shade(t, scale, .22 + t["lit"] * .50 + (hair - .5) * .22 + .24 * t["v"] + .22 * (one(t, 398) - .5), 0)
-    return go
-
-
-def paint_leaf(scale):
-    def go(t):
-        side = np.abs(t["u"] - .5) * 2
-        vein = np.abs(np.mod(t["v"] * 3.2 - side * .6, 1) - .5) < .08
-        out = shade(t, scale, .26 + t["lit"] * .50 + .40 * (one(t, 401) - .5), 0)
-        return line(scale[0], out, (side < .12) | vein, .6)
-    return go
-
-
-def paint_root(t):
-    grain = np.abs(np.mod(t["u"] * 3 + t["v"] * 2.0, 1) - .5) < .12
-    return line(ROOT[0], shade(t, ROOT, .28 + t["lit"] * .60, 0), grain, .5)
-
-
-def paint_bark(t):
-    crack = np.abs(np.mod(t["u"] * 9 + .18 * np.sin(t["v"] * t["h"] * 60), 1) - .5) < .09
-    out = shade(t, ROOT, .16 + t["lit"] * .50 + (noise(t["p"] * 12, 411) - .5) * .18, 0)
-    return line(ROOT[0], out, crack, .75)
 
 
 def paint_hidevest(t):
@@ -732,11 +577,13 @@ def paint_furwrap(t):
     return shade(t, FUR, .26 + t["lit"] * .54 + (hair - .5) * .26, 0)
 
 
-PAINTERS = dict(crowfelt=paint_felt, plume=paint_feather(True), feather=paint_feather(False), feathertip=paint_feather(True), ash=plain(ASH, .26, .58), snout=paint_snout, filter=paint_filter, blackstrap=paint_blackstrap,
-                crowcloth=plain(CROW, .16, .46), crowhide=paint_crowhide, crowlap=paint_crowlap, crowbracer=paint_crowbracer, crowglove=plain(CROW, .30, .62), talon=paint_talon, spat=paint_spat,
-                ottone=paint_ottone, boltring=paint_boltring, helmet=paint_helmet, porthole=paint_porthole, gorget=paint_gorget, hose=paint_hose, rubber=paint_rubber, rubberhand=paint_rubber, oilskin=paint_oilskin, lead=paint_lead,
-                hidecap=plain(HIDE, .26, .60), skull=paint_skull, socket=paint_socket, antler=paint_antler, fur=plain(FUR, .16, .46), tuft=paint_tuft(FUR), tuftmoss=paint_tuft(MOSS), leaf=paint_leaf(LEAF), leafmoss=paint_leaf(MOSS),
-                root=paint_root, bark=paint_bark, hidevest=paint_hidevest, hidekilt=paint_hidekilt, hidestrap=plain(HIDE, .34, .60), furwrap=paint_furwrap)
+OLD = {k: tm.PAINTERS[k] for k in ("feather", "plume", "crowhat", "ashband", "crowglove", "talon", "brass", "helmet", "boltring", "porthole", "corselet", "hose", "rubber", "oilskin", "lead", "antler", "fur", "tuft", "tuftmoss",
+                                   "leaf", "leafmoss", "root", "bark", "crowcloth")}
+PAINTERS = dict(crowfelt=OLD["crowhat"], plume=OLD["plume"], feather=OLD["feather"], feathertip=OLD["plume"], ash=OLD["ashband"], snout=paint_snout, filter=paint_filter, blackstrap=paint_blackstrap,
+                crowcloth=OLD["crowcloth"], crowhide=paint_crowhide, crowlap=paint_crowlap, crowbracer=paint_crowbracer, crowglove=OLD["crowglove"], talon=OLD["talon"], spat=paint_spat,
+                ottone=OLD["brass"], boltring=OLD["boltring"], helmet=paint_helmet, porthole=OLD["porthole"], gorget=OLD["corselet"], hose=OLD["hose"], rubber=OLD["rubber"], rubberhand=OLD["rubber"], oilskin=OLD["oilskin"], lead=OLD["lead"],
+                hidecap=plain(HIDE, .34, .62), skull=paint_skull, socket=paint_socket, antler=OLD["antler"], fur=OLD["fur"], tuft=OLD["tuft"], tuftmoss=OLD["tuftmoss"], leaf=OLD["leaf"], leafmoss=OLD["leafmoss"],
+                root=OLD["root"], bark=OLD["bark"], hidevest=paint_hidevest, hidekilt=paint_hidekilt, hidestrap=plain(HIDE, .40, .60), furwrap=paint_furwrap)
 
 PIECES = dict(raven_head=("Cappello e mezza maschera", "head", raven_head), raven_shoulders=("Mantellina di penne", "shoulders", raven_shoulders), raven_chest=("Corpetto nero", "chest", raven_chest),
               raven_arms=("Guanti con gli artigli", "arms", raven_arms), raven_legs=("Coda di penne e ghette", "legs", raven_legs),

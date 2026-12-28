@@ -2,7 +2,8 @@
 
 Un pezzo sta sopra il corpo base (tamer_base.py) e non lo sostituisce: attorno il corpo si vede. I pezzi stanno
 in un file per famiglia (gear_street.py, gear_beasts.py); li mette insieme tools/tamer_gear.py.
-Materiali a toni pieni, coi segni disegnati uno a uno: mai rumore a macchie.
+I materiali sono quelli di sempre del domatore: pixel grossi, retino, macchie e consumo (`shade` qui sotto).
+A tinte piatte e righe pulite sembrano un cartone animato (Davide, 2026-12-28).
 """
 import numpy as np
 
@@ -10,8 +11,18 @@ import tamer_base as tb
 import tamer_model as tm
 import wardrobe_core as wc
 from model_core import axis_rot, hexes, noise, smooth
-from tamer_model import BODY, INWARD, LEATHER, blend, line, ring, shade, sided
+from tamer_model import BODY, INWARD, LEATHER, blend, line, ring, sided
 from tamer_moves import ARM
+
+
+
+def shade(t, scale, value, dither=None):
+    """La tinta di un materiale: sporca e consumata, col retino fra un tono e l'altro. Quello che le ricette
+    chiedono (dither) non conta: qui niente è liscio, tranne la pelle, che ha il suo pittore."""
+    p = t["p"]
+    grit = (noise(p * 34, 977) - .5) * .26 + (noise(p * 12, 978) - .5) * .24
+    return tm.shade(t, scale, value - .05 - tm.wear(t) * .30 + grit, .60)
+
 
 STEEL = hexes("0a0c0e 1b2023 333a3e 586166 8f9899")
 WAX = hexes("0a0b0a 181a18 292b28 403f39 5e5b50")

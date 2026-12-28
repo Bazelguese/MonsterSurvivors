@@ -103,7 +103,8 @@ Passi, dopo ognuno video e giudizio di Davide:
 - `[D]` **Cinque posti:** testa, spalle, busto, braccia, gambe (la cintura sta con le gambe). La schiena resta fuori.
 - `[D]` **I dodici set di oggi si rifanno a pezzi**, cinque ciascuno, invece di tenerli come abiti interi (era la mia proposta) o buttarli. Resta quello che li fa riconoscere, sparisce il cappotto comune.
 - `[P]` I tredici pezzi della bozza restano, sciolti, e vanno con tutti gli altri; zaino e laccio aspettano, perché il posto della schiena non c'è.
-- `[P]` In ogni set il viso si vede, e almeno una parte del corpo resta scoperta. Materiali a toni pieni coi segni disegnati, come il corpo base: niente retino a macchie.
+- `[P]` In ogni set il viso si vede, e almeno una parte del corpo resta scoperta. 
+- `[D]` **I materiali sono quelli dei set di sempre**: pixel grossi, retino, sporco e consumo. La prima versione, a tinte piatte, Davide l'ha bocciata il 2026-12-28: "mi sembrano troppo cartonosi, lo stile prima di low poly era voluto". Puliti restano solo viso e pelle.
 
 Passi, dopo ognuno immagini e giudizio di Davide:
 - **E1. Corvo, Palombaro, Cervo.** Fatto il 2026-12-28, aspetta il giudizio. `tools/gear_beasts.py`.
