@@ -101,6 +101,11 @@ func sick_materials() -> Array[ShaderMaterial]:
 	return all
 
 
+## Gli anelli del terreno.
+func grounds() -> Array[ShaderMaterial]:
+	return _ground
+
+
 ## Da collegare al segnale sim_speed_changed del Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed

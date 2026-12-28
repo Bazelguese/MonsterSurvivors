@@ -482,6 +482,8 @@ extends Resource
 ## tutto da una parte.
 @export var quarter_kinds: Array[ZonesQuarterData] = []
 @export var quarter_areas: Array[Rect2] = []
+## Il rettangolo che li contiene tutti: fin dove arriva la mappa.
+@export var quarter_edge: Rect2 = Rect2(-240.0, -240.0, 480.0, 480.0)
 ## Erica in fiore: ogni quanti a terra spunta un fiore, quanto Focus dà, quanto dura; quanti
 ## nemici in più hanno le roccaforti lì dentro.
 @export var bloom_every: int = 5

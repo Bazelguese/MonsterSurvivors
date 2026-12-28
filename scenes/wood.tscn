@@ -190,6 +190,7 @@ terrain = ExtResource("wood_terrain")
 
 [node name="ZonesEntrance" parent="."]
 terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
 middle = Vector2(-300, 60)
 
 [node name="ZonesEntranceView" parent="."]
@@ -199,6 +200,7 @@ terrain = ExtResource("wood_terrain")
 [node name="ZonesErrandView" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
+fog_span = Vector2(90, 420)
 
 [node name="ZonesEventView" parent="."]
 config = ExtResource("wood_zones")
@@ -207,6 +209,7 @@ terrain = ExtResource("wood_terrain")
 [node name="ZonesObstacleView" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
+fog_span = Vector2(90, 420)
 
 [node name="ZonesPassageView" parent="."]
 config = ExtResource("wood_zones")
@@ -245,8 +248,6 @@ outside = "nel Bosco vecchio"
 
 [node name="ZonesDraw" parent="."]
 config = ExtResource("wood_zones")
-with_obstacles = false
-with_quarter = false
 
 [node name="ZonesPrizes" parent="."]
 config = ExtResource("wood_zones")

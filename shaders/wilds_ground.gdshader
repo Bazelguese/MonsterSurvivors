@@ -52,6 +52,8 @@ void vertex() {
 	VERTEX.y = here;
 }
 
+#include "res://shaders/moor_new_ground.gdshaderinc"
+
 void fragment() {
 	float away = length(wp - CAMERA_POSITION_WORLD);
 	// Pennellate a quadretti: piccoli vicino, più grandi lontano, dove sparirebbero.
@@ -95,10 +97,24 @@ void fragment() {
 		float who = vnoise(p * 0.07 + 60.0);
 		c = mix(c, who < 0.42 ? petal_a : (who < 0.60 ? petal_b : petal_c), bed * 0.55);
 	}
+	// Il quarto che cambia, solo dove è bosco e la terra non è già guarita.
+	float well = away < 200.0 ? healed(p) : 0.0;
+	float other = quarter_at(p) * wood * (1.0 - well);
+	vec3 burn = vec3(0.0);
+	vec4 strange = vec4(0.0);
+	if (other > 0.0) {
+		burn = flames(p);
+		strange = quarter_ground(p, k, grain, streak, burn);
+		strange.rgb *= mix(quarter_gain, 1.0, strange.w);
+		c = mix(c, strange.rgb, other);
+		strange.w *= other;
+	}
 	// La strada.
 	float road = g.r * 16.0 + (m - 0.5) * 3.4;
 	float bare = smoothstep(4.4, 3.4, road);
-	c = mix(c, mix(path_color, path_color * 0.86, wood * 0.6) * (0.90 + 0.18 * step(0.5, streak) - 0.12 * step(0.9, grain)), bare * 0.94);
+	vec3 worn = mix(path_color, path_color * 0.86, wood * 0.6) * (0.90 + 0.18 * step(0.5, streak) - 0.12 * step(0.9, grain));
+	if (quarter_kind == 2) { worn = mix(worn, mix(worn * 0.6, strange.rgb, step(k, 0.45)), other); }
+	c = mix(c, worn, bare * 0.94 * (1.0 - step(0.02, burn.x) * other));
 	// La terra malata: cenere e spaccature, con un filo viola dentro; dove guarisce corre un orlo di luce.
 	vec2 ill = away < 160.0 ? sickness(p, 5.0) : vec2(0.0);
 	if (ill.x > 0.0) {
@@ -109,6 +125,16 @@ void fragment() {
 		ash = mix(ash, sick_dark * 0.6, smoothstep(0.045, 0.03, crack) * deep);
 		ash = mix(ash, sick_vein, smoothstep(0.013, 0.007, crack) * step(0.75, deep) * 0.8);
 		c = mix(c, ash, step(0.5, ill.x + (grain - 0.5) * 0.5) * 0.94);
+	}
+	// Il fuoco si vede anche sulla terra malata: scotta pure lì.
+	if (quarter_kind == 1) { c = mix(c, strange.rgb, step(0.02, burn.x) * strange.w); }
+	// L'arena di un ostacolo rotto; quando la roccaforte è libera il verde se la riprende.
+	vec2 anew = away < 160.0 ? changed(p) * (1.0 - well) : vec2(0.0);
+	vec4 fresh = vec4(0.0);
+	if (anew.x > 0.0) {
+		fresh = new_ground(p, k, grain);
+		fresh.rgb *= mix(change_gain, 1.0, fresh.w);
+		c = mix(c, fresh.rgb, anew.x * (1.0 - bare * 0.3));
 	}
 	c = mix(c, vec3(1.0, 0.92, 0.62), ill.y * 0.8);
 	c *= 0.94 + 0.12 * grain;
@@ -160,6 +186,8 @@ void fragment() {
 	float sun = light.r * smoothstep(0.30, 0.38, slant + (m - 0.5) * 0.10);
 	float under = light.b + (vnoise(p * 0.75 + 3.0) - 0.5) * 0.75;
 	sun *= 1.0 - 0.92 * smoothstep(0.42, 0.50, under);
-	c = lit_by(c, sun) * mix(0.62, 1.0, light.g) * (0.92 + 0.2 * smoothstep(0.55, 0.9, slant));
+	float shine = max(fresh.w * anew.x, strange.w * (1.0 - anew.x) * (1.0 - bare * step(burn.x, 0.0)));
+	c = mix(lit_by(c, sun) * mix(0.62, 1.0, light.g) * (0.92 + 0.2 * smoothstep(0.55, 0.9, slant)), c * 1.05, shine);
+	c += arena_glow * anew.y * 0.8;
 	ALBEDO = aired(c, wp, CAMERA_POSITION_WORLD);
 }
