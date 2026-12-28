@@ -79,11 +79,11 @@ def build_parts(src):
     near = new("ear_near", ["ear_near", "ear_near2"])
     near.take(src, EAR_NEAR)
     parts.append(near)
-    # La palpebra: copre l'occhio col suo contorno; chiuso e' una riga dritta, storta come il sopracciglio.
+    # La palpebra: copre l'occhio col suo contorno; chiuso e' una riga quasi dritta.
     lid = new("lid_near", ["lid_near"])
     shape = [(68.5, 166), (80, 162), (91, 160), (101, 160), (102.5, 170), (101, 179), (96, 184), (84, 184), (76, 181), (69, 177)]
     lid.fill(shape, METAL)
-    lid.stroke([(75, 179), (88, 176.5), (100, 172)], 3.2)
+    lid.stroke([(74, 176.5), (87, 176), (99, 174.5)], 3.2)
     parts.append(lid)
     return parts
 
