@@ -83,6 +83,8 @@ class Volley:
 	var bolted: int = 0
 	var struck_by_bolts: AttackInfo.Trace
 	var given: float = 0.0
+	## Il mostro è uscito dal campo: i colpi già partiti arrivano, ma non fanno niente per chi prende il suo posto.
+	var is_orphan: bool = false
 	## Chi sparisce: i nemici che le copie hanno già scelto.
 	var taken: PackedVector2Array = PackedVector2Array()
 
@@ -99,11 +101,11 @@ class Volley:
 		trace.shove_share = recipe.shove_share
 		trace.spills = recipe.spills
 		trace.spill_share = recipe.spill_share
-		trace.seeds = recipe.seeds > 0
+		trace.seeds = recipe.seeds > 0 and not is_orphan
 		trace.bite_share = recipe.bite_share
 		trace.leech_share = recipe.leech_share
 		trace.leech_most = recipe.leech_most
-		trace.bites_left = recipe.mouths
+		trace.bites_left = 0 if is_orphan else recipe.mouths
 		hit.trace = trace
 		return trace
 
@@ -305,7 +307,12 @@ func clear() -> void:
 ## attorno al domatore. Quelli già partiti finiscono la loro strada.
 func on_fruits_left(monster: int) -> void:
 	for k: int in range(_active - 1, -1, -1):
-		if _shots[k].attack.source == monster and _shots[k].road.piece().kind == ShotRoad.Leg.GUARD:
+		if _shots[k].attack.source != monster:
+			continue
+		_shots[k].volley.is_orphan = true
+		_shots[k].attack.trace.seeds = false
+		_shots[k].attack.trace.bites_left = 0
+		if _shots[k].road.piece().kind == ShotRoad.Leg.GUARD:
 			_release(k)
 
 
@@ -729,6 +736,7 @@ func split(volley: Volley, maker: FruitRecipe.Maker, count: int, touched: Dictio
 	pips.reach = volley.reach * config.pip_reach
 	pips.area = volley.area
 	pips.attack = volley.attack
+	pips.is_orphan = volley.is_orphan
 	# Quelli di un raggio fanno quanto ha fatto lui da quando si è diviso l'ultima volta.
 	pips.whole = volley.per_second * config.beam_split_seconds if volley.per_second > 0.0 else volley.whole_damage()
 	for n: int in count:
@@ -763,12 +771,14 @@ func _plant(one: Shot) -> void:
 
 
 ## Il colpo numero k di un attacco: il primo è quello vero; gli altri sono copie, che agli élite
-## fanno meno e non caricano le meccaniche del mostro.
+## fanno meno (una volta sola: la copia di una copia vale come lei) e non caricano le meccaniche del
+## mostro.
 static func nth(attack: AttackInfo, k: int, elite_share: float) -> AttackInfo:
 	if k == 0:
 		return attack
 	var copy: AttackInfo = attack.with_damage(attack.damage)
-	copy.elite_multiplier *= elite_share
+	if attack.elite_multiplier >= 1.0:
+		copy.elite_multiplier *= elite_share
 	return copy
 
 

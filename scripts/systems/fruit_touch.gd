@@ -26,6 +26,10 @@ var _kinds: PackedByteArray = PackedByteArray()
 var _places: PackedVector2Array = PackedVector2Array()
 var _ages: PackedFloat32Array = PackedFloat32Array()
 var _rows: PackedInt32Array = PackedInt32Array()
+## Per mostro, quanti secondi di ricarica ha appena ridato: si svuota di un massimo al secondo, se
+## no chi non smette mai di colpire (scia, raggio, tanti acini) ricomincerebbe a ogni pezzo.
+var _refunds: Dictionary[int, float] = {}
+var _refund_rates: Dictionary[int, float] = {}
 
 
 func _init(shots: FruitShots) -> void:
@@ -35,6 +39,7 @@ func _init(shots: FruitShots) -> void:
 func clear() -> void:
 	_flashes.clear()
 	_kinds.clear()
+	_refunds.clear()
 
 
 func flashes() -> Array[Flash]:
@@ -91,10 +96,15 @@ func _bolt(volley: FruitShots.Volley, attack: AttackInfo, places: PackedVector2A
 
 
 func _recharge(volley: FruitShots.Volley, count: int) -> void:
-	var seconds: float = minf(volley.recipe.recharge * count, volley.recipe.recharge_most - volley.given)
-	if seconds > 0.0 and volley.attack.source >= 0:
+	var source: int = volley.attack.source
+	var spent: float = _refunds.get(source, 0.0)
+	var most: float = volley.recipe.recharge_most
+	var seconds: float = minf(volley.recipe.recharge * count, most - maxf(volley.given, spent))
+	if seconds > 0.0 and source >= 0 and not volley.is_orphan:
 		volley.given += seconds
-		_shots.recharge_wanted.emit(volley.attack.source, seconds)
+		_refunds[source] = spent + seconds
+		_refund_rates[source] = most
+		_shots.recharge_wanted.emit(source, seconds)
 
 
 ## Un seme si apre in place: tanti colpi piccoli tutto attorno, che non ne piantano altri.
@@ -164,6 +174,8 @@ func show_clinging(kinds: PackedByteArray, places: PackedVector2Array, ages: Pac
 
 
 func advance(sim_delta: float) -> void:
+	for source: int in _refunds:
+		_refunds[source] = maxf(_refunds[source] - _refund_rates[source] * sim_delta, 0.0)
 	for one: Flash in _flashes:
 		one.age += sim_delta
 	_flashes = _flashes.filter(func(one: Flash) -> bool: return one.age < one.seconds)

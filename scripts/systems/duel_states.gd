@@ -261,6 +261,8 @@ func can_extend() -> int:
 
 
 func _extendable(state: int) -> bool:
+	if state == TypeData.ElementState.CHARGED and count(state) >= maxi(config.charged_max, 1):
+		return false
 	return state != STUNNED and has(state) and not _extended.has(state) and not is_endless(state)
 
 

@@ -99,7 +99,7 @@ func touched(i: int, attack: AttackInfo) -> void:
 		var mouth: Cling = _stick(FruitTouch.MOUTH, i, attack)
 		if mouth != null:
 			trace.bites_left -= 1
-			mouth.bite = FruitShots.nth(attack.with_damage(attack.damage * trace.bite_share), 1, 1.0 if attack.elite_multiplier < 1.0 else _config.copy_elite_share)
+			mouth.bite = FruitShots.nth(attack.with_damage(attack.damage * trace.bite_share), 1, _config.copy_elite_share)
 			mouth.bite.trace = AttackInfo.Trace.new()
 			mouth.bite.trace.runs = false
 			mouth.bites_left = _config.bites
@@ -277,7 +277,7 @@ func _shove(i: int, way: Vector2, attack: AttackInfo) -> void:
 	if attack.trace.shove_share > 0.0 and _flies.size() < _config.clings_most:
 		var fly: Fly = Fly.new()
 		fly.row = i
-		fly.attack = FruitShots.nth(attack.with_damage(attack.damage * attack.trace.shove_share), 1, 1.0 if attack.elite_multiplier < 1.0 else _config.copy_elite_share)
+		fly.attack = FruitShots.nth(attack.with_damage(attack.damage * attack.trace.shove_share), 1, _config.copy_elite_share)
 		fly.attack.trace = AttackInfo.Trace.new()
 		fly.attack.trace.runs = false
 		_flies.append(fly)

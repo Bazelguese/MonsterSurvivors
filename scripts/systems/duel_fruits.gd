@@ -325,6 +325,12 @@ func look(i: int) -> FruitRecipe:
 	return made
 
 
+# Quanto farà amount quando colpirà da solo: lo stesso conto di _hurt_boss.
+func _alone(i: int, amount: float) -> int:
+	var fighter: DuelFighter = duel._setup.fighters[i]
+	return duel._damage(amount, fighter.power_multiplier, fighter.monster.primary_type, duel._stats.reach(i), pierces(i))
+
+
 ## Cosa farà il suo attacco base, per la carta.
 func note(i: int) -> String:
 	var parts: PackedStringArray = PackedStringArray()
@@ -338,7 +344,7 @@ func note(i: int) -> String:
 			Duel.RETURN:
 				parts.append("torna al %d%%" % roundi(numbers.duel_amount * 100.0))
 			Duel.THORNS:
-				parts.append("spine %s" % amount)
+				parts.append("spine %d" % _alone(i, numbers.duel_amount))
 			Duel.PIPS:
 				parts.append("%d acini" % numbers.duel_count)
 			Duel.STATE:
@@ -356,27 +362,30 @@ func note(i: int) -> String:
 			Duel.BURST:
 				parts.append(("+%s adesso" if _is_due(i, numbers) else "+%s al prossimo") % amount)
 			Duel.BOLT:
-				parts.append(("fulmine %s" if _is_due(i, numbers) else "poi fulmine %s") % amount)
+				parts.append(("fulmine %d" if _is_due(i, numbers) else "poi fulmine %d") % _alone(i, numbers.duel_amount))
 			Duel.DOWNED:
 				if duel._down:
 					parts.append("a terra %s" % ClassData.percent(numbers.duel_amount))
 			Duel.SEED:
-				parts.append("seme %s" % amount)
+				parts.append("seme %d" % _alone(i, numbers.duel_amount))
 			Duel.LEECH:
 				var drawn: int = _drawn(i, duel.base_strike(i) + added(i), numbers)
 				if drawn > 0:
 					parts.append("vita +%d" % drawn)
 			Duel.LENGTHEN:
-				if duel._states.can_extend() > 0:
-					parts.append("%s +1 giro" % ("uno stato" if numbers.duel_count == 1 else "%d stati" % numbers.duel_count))
+				var longer: int = mini(numbers.duel_count, duel._states.can_extend())
+				if longer > 0:
+					parts.append("%s +1 giro" % ("uno stato" if longer == 1 else "%d stati" % longer))
 			Duel.READY:
 				parts.append("difende a forza piena" if numbers.duel_amount <= 0.0 else "difende %s" % ClassData.percent(numbers.duel_amount))
 			Duel.SHIELD:
-				parts.append("scudo %s" % amount)
+				# Due scudi non si sommano: a chi ce l'ha già non ne arriva un altro.
+				if _shield_adds(numbers.duel_amount):
+					parts.append("scudo %s" % amount)
 			Duel.TOLL:
-				parts.append("chiodi %s" % amount)
+				parts.append("chiodi %d" % _alone(i, numbers.duel_amount))
 			Duel.POOL:
-				parts.append("pozza %s" % amount)
+				parts.append("pozza %d" % _alone(i, numbers.duel_amount))
 			Duel.HITS:
 				# Un numero solo, quello vero, anche se sono più frutti a moltiplicare.
 				var told: String = "%d colpi" % duel.base_hits_of(i)
@@ -393,7 +402,7 @@ func note(i: int) -> String:
 				elif not parts.has(ALONE):
 					parts.append(ALONE)
 			Duel.GHOST:
-				parts.append("fantasma %s" % amount if _is_due(i, numbers) else "poi fantasma")
+				parts.append("fantasma %d" % _alone(i, numbers.duel_amount) if _is_due(i, numbers) else "poi fantasma")
 			Duel.GAMBLE:
 				parts.append("da %d a %d" % [duel.base_strike(i) + added(i), duel.base_strike(i, 1.0) + added(i)])
 			Duel.TIRED:
@@ -551,18 +560,32 @@ func struck(i: int, damage: int, free: bool) -> void:
 
 # Uno scudo a chi ha meno vita, domatore compreso.
 func _shield(i: int, fruit: FruitData, amount: float) -> void:
-	if not duel.config.interventions:
+	if not _shield_adds(amount):
 		return
+	var weakest: int = _weakest()
+	duel._help.give_soak(weakest, _shield_share(weakest, amount))
+	var mark: Mark = _mark(_made(i, fruit, 0.0))
+	mark.on = weakest
+	duel.fruit_struck.emit(mark)
+
+
+func _shield_adds(amount: float) -> bool:
+	return duel.config.interventions and duel._help._shield_size(_weakest(), _shield_share(_weakest(), amount)) > 0.0
+
+
+func _shield_share(target: int, amount: float) -> float:
+	return amount / (duel._tamer_max_hp if target == 0 else duel._max_life[target - 1])
+
+
+# Chi ha meno vita in proporzione: 0 il domatore, i + 1 il mostro i.
+func _weakest() -> int:
 	var weakest: int = 0
 	var least: float = float(duel._tamer_hp) / duel._tamer_max_hp
 	for j: int in duel._life.size():
 		if duel._fighter_down[j] == 0 and duel._life[j] / duel._max_life[j] < least:
 			weakest = j + 1
 			least = duel._life[j] / duel._max_life[j]
-	duel._help.give_soak(weakest, amount / (duel._tamer_max_hp if weakest == 0 else duel._max_life[weakest - 1]))
-	var mark: Mark = _mark(_made(i, fruit, 0.0))
-	mark.on = weakest
-	duel.fruit_struck.emit(mark)
+	return weakest
 
 
 # Rifarlo lo rinnova: dello stesso mostro e dello stesso frutto ce n'è uno solo.

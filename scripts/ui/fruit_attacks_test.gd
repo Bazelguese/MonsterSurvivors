@@ -319,7 +319,7 @@ func _beside_rock() -> Vector2:
 	return Vector2.ZERO
 
 
-func _fire(names: Array, shot: BaseShotData, from: Vector2 = Vector2.ZERO, heading: float = 0.0) -> void:
+func _fire(names: Array, shot: BaseShotData, from: Vector2 = Vector2.ZERO, heading: float = 0.0, ghost: bool = false) -> void:
 	var volley: FruitShots.Volley = FruitShots.Volley.new()
 	volley.recipe = _recipe(names, shot)
 	volley.shot = shot
@@ -329,6 +329,8 @@ func _fire(names: Array, shot: BaseShotData, from: Vector2 = Vector2.ZERO, headi
 	volley.from = from
 	volley.heading = heading
 	volley.owner = 0
+	if ghost:
+		volley = _squad._fruits._guests.ghostly(volley)
 	_flying.on_volley_fired(volley)
 
 

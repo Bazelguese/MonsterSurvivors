@@ -30,7 +30,7 @@ func _ready() -> void:
 	_group("Partita", _check_photo)
 	_group("Segnali", _check_told)
 	_group("Spenti", _check_off_same)
-	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies], ["Trapera", _check_pierce], ["Ogni due", _check_every_other], ["Coccolpo", _check_downed], ["Semelone", _check_seed], ["Succhiamora", _check_leech], ["Dominespola", _check_lengthen], ["Tamarapido", _check_ready], ["Otto stati", _check_states], ["Ribrezzo", _check_fright], ["Nocciolo", _check_fewer], ["Inchiodurian", _check_lure], ["Corazzucca", _check_shield]]:
+	for group: Array in [["Colpetti", _check_hits], ["Kumquattro", _check_fourth], ["Compagni", _check_mates], ["Fantasmango", _check_ghost], ["Mirtilotto", _check_gamble], ["Mangostanco", _check_tired], ["Fila", _check_streak], ["Riserve", _check_stores], ["Distratto", _check_distract], ["Ananascosto", _check_ambush_fruit], ["Avvocado", _check_guard], ["Contatori", _check_tallies], ["Trapera", _check_pierce], ["Ogni due", _check_every_other], ["Dopo", _check_later], ["Coccolpo", _check_downed], ["Semelone", _check_seed], ["Succhiamora", _check_leech], ["Dominespola", _check_lengthen], ["Tamarapido", _check_ready], ["Otto stati", _check_states], ["Ribrezzo", _check_fright], ["Nocciolo", _check_fewer], ["Inchiodurian", _check_lure], ["Corazzucca", _check_shield]]:
 		_group(group[0], group[1])
 	OS.remove_logger(errors)
 	_check(errors.count == 0, "nessun errore di script: %s" % errors.told())
@@ -645,6 +645,25 @@ func _check_every_other() -> void:
 	_check(_duel._state == State.ENDED and _count("duel_ended") == 1, "se il boss muore col fulmine il duello è vinto")
 
 
+# Quello che colpisce dopo si legge col numero che farà davvero, anche se il mostro è forte o il boss
+# è debole a lui.
+func _check_later() -> void:
+	for name: String in ["semelone", "lamponembo", "susinferno", "fichiodi"]:
+		for tough: bool in [false, true]:
+			_play([_full(FURETTO, [name]), _plain(TALPA)], "stratega", [], Callable(), _tough() if tough else ([] as Array[TypeData]))
+			_duel._setup.fighters[0].power_multiplier = 1.5
+			_duel._fruits._tally(0).attacks = 1
+			_duel._offer()
+			var told: String = _said(0, 0)
+			_act(0, 0)
+			if name != "lamponembo":
+				_pass_round()
+			var dealt: int = 0
+			for event: Array in _events["boss_state_damage"]:
+				dealt = event[1]
+			_check(dealt > 0 and told.contains(" %d" % dealt), "%s%s: fa %d, e la carta diceva \"%s\"" % [name, " (resiste)" if tough else "", dealt, told])
+
+
 func _check_downed() -> void:
 	_same(_hit_with(["coccolpo"]), 10, "Coccolpo: in piedi niente")
 	for ripe: bool in [false, true]:
@@ -703,6 +722,13 @@ func _check_lengthen() -> void:
 	rot = _duel._states.until[S.CORRUPTED]
 	_act(0, 0)
 	_same([_duel._states.until[S.WEAKENED] - weak, _duel._states.until[S.CORRUPTED] - rot], [1, 1], "matura: due stati insieme")
+	_play([_full(FURETTO, ["dominespola*"]), _plain(TALPA)])
+	_duel._states.apply(S.WEAKENED)
+	_check(_said(0, 0).contains("uno stato +1 giro"), "se ce n'è uno solo non ne promette due: %s" % _said(0, 0))
+	_play([_full(FURETTO, ["dominespola"]), _plain(TALPA)])
+	while _duel._states.count(S.CHARGED) < maxi(_duel.config.charged_max, 1):
+		_duel._states.apply(S.CHARGED)
+	_same(_duel._states.can_extend(), 0, "un carico già al massimo non si allunga")
 
 
 func _check_ready() -> void:
@@ -825,6 +851,8 @@ func _check_shield() -> void:
 	_act(0, 0)
 	_same(roundi(_duel._help.soak[2]), 10, "Corazzucca: scudo di 10 a chi ha meno vita")
 	_same(_last("soak_changed"), [2, 10], "e si vede")
+	_duel._offer()
+	_check(not _said(0, 0).contains("scudo 10"), "se ce l'ha già la carta non ne promette un altro: %s" % _said(0, 0))
 	_play([_full(FURETTO, ["corazzucca*"]), _plain(TALPA)])
 	_duel._tamer_hp = 5
 	_act(0, 0)

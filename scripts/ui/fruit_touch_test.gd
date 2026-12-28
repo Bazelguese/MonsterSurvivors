@@ -169,6 +169,7 @@ func _test_tocco() -> void:
 	await _flies()
 	await _spills()
 	await _recharges()
+	await _copies()
 	await _beams_too()
 	await _clear_all()
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
@@ -316,9 +317,67 @@ func _recharges() -> void:
 	_fire(["tamarapido"], JELLY_SHOT)
 	await _landed()
 	_check(_near(given.reduce(func(sum: float, one: Vector2) -> float: return sum + one.y, 0.0), 1.0, 0.001), "al massimo un secondo ad attacco", given)
+	# Chi lascia una scia: un pezzo via l'altro, fra i nemici, e il tetto resta quello.
+	for ripe: bool in [false, true]:
+		await _clear_all()
+		given.clear()
+		_all_at(range(40).map(func(n: int) -> Vector2: return Vector2(n * 0.4, 0.0)))
+		for n: int in 20:
+			_lay(["tamarapido*" if ripe else "tamarapido"], Vector2(n * 0.8, 0.0), Vector2(n * 0.8 + 0.8, 0.0))
+			await _steps(9)
+		var sum: float = given.reduce(func(total: float, one: Vector2) -> float: return total + one.y, 0.0)
+		_check(sum > 1.0 and sum <= (8.05 if ripe else 4.05), "anche a chi non smette mai di colpire: in tre secondi al più tre volte il massimo, oltre al primo", sum)
+	await _clear_all()
+	await _steps(120)
 	_flying.recharge_wanted.disconnect(see)
 	_squad._cooldown_left[slot] = 0.0
 	_squad._cooldown_left[other] = 0.0
+
+
+# Un pezzo di scia che colpisce subito, come quelli della lumaca.
+func _lay(names: Array, from: Vector2, to: Vector2) -> void:
+	var volley: FruitShots.Volley = FruitShots.Volley.new()
+	volley.shot = load("res://data/base_shots/lumaca_felce.tres")
+	volley.recipe = _recipe(names, volley.shot)
+	volley.attack = AttackInfo.new(1.0, FIRE, false)
+	volley.attack.source = 0
+	volley.mark(volley.attack, 0.0)
+	_horde.on_area_damage_requested(TechniqueData.Shape.LINE, from, to, 1.0, volley.attack)
+	volley.attack.trace.volley = null
+
+
+# Agli élite una copia fa meno: una volta sola, anche se nasce da un'altra copia.
+func _copies() -> void:
+	await _clear_all()
+	var made: Array[float] = []
+	var see: Callable = func(_at: Vector2, _radius: float, _swell: float, hit: AttackInfo) -> void:
+		if hit.trace != null and hit.elite_multiplier < 1.0:
+			made.append(hit.elite_multiplier)
+	_flying.shot_moved.connect(see)
+	for name: String in ["melagranata", "uvalanga", "fichiodi", "semelone"]:
+		await _clear_all()
+		made.clear()
+		_place(Vector2(3.0, 0.0))
+		_fire([name], FERRET_SHOT, Vector2.ZERO, 0.0, true)
+		await _steps(200)
+		_check(not made.is_empty() and made.all(func(share: float) -> bool: return _near(share, _flying.config.copy_elite_share, 0.001)), "%s di un fantasma: agli élite la parte di una copia, non meno" % name, made.slice(0, 3))
+	_flying.shot_moved.disconnect(see)
+
+
+# Chi arriva al suo posto non eredita i colpi che erano in volo.
+func _strangers() -> void:
+	await _clear_all()
+	var got: Array = []
+	var see: Callable = func(_monster: int, seconds: float) -> void: got.append(seconds)
+	_flying.recharge_wanted.connect(see)
+	var i: int = _place(Vector2(4.0, 0.0))
+	_fire(["succhiamora", "tamarapido", "uvalanga"], FERRET_SHOT)
+	await _steps(4)
+	_squad.fruits_left.emit(0)
+	await _until(func() -> bool: return _lost(i) > 0.0, 300)
+	await _landed()
+	_check(_lost(i) > 0.0 and got.is_empty() and _clings().is_empty(), "il mostro è andato via: i suoi colpi arrivano, ma non succhiano e non ricaricano per chi viene dopo", [_lost(i), got, _clings().size()])
+	_flying.recharge_wanted.disconnect(see)
 
 
 # Col raggio tutto questo succede ogni mezzo secondo, non a ogni scatto.
@@ -346,6 +405,7 @@ func _test_resta() -> void:
 	_owner_at(Vector2.ZERO)
 	await _seeds()
 	await _mouths()
+	await _strangers()
 	await _walls()
 	await _clear_all()
 	_squad.process_mode = Node.PROCESS_MODE_INHERIT
