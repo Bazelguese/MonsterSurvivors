@@ -6253,8 +6253,7 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Causa: la sagoma si calcolava da sola la posizione sullo schermo, invece di lasciarla a Godot come fa la figura. Il conto è lo stesso, ma la scheda lo fa in un altro ordine e arrotonda diverso. Spostare la figura verso la camera, che sembrava il colpevole, non c'entrava: provato con otto varianti nello stesso punto.
 - Corretto in `figure_silhouette.gdshader`: la posizione la calcola Godot, e il margine (quanto deve stare davanti ciò che copre) si controlla nel pixel.
 - Il 27 dicembre il controllo era stato fatto passare accettando fino a 2 pixel sull'orlo: tolleranza tolta, chiede di nuovo zero.
-- Verificato: quel controllo, 88130 pixel di sagoma e 0 altrove; sagome delle figure di prova 47 su 47; gruppo `silhouette` intero, 66 su 66; vetrina della mappa 50 su 50. Confrontato riga per riga con la versione di prima, migliora anche altrove: domatore dietro la parete da 2 pixel fuori posto a 0, evoluzione e luce degli effetti da 1 a 0, sagoma che mancava accanto a un élite da 19 pixel a 0 e da 6 a 0. Il trattino sull'élite nel posto già noto (2 pixel) resta com'era: è di K4b.
-- Trovato, non di questo lavoro: `test_shader_warmup` sbaglia un controllo su 6 anche senza queste modifiche (mancano dall'elenco gli shader del Coro e del Padrone).
+- Verificato: quel controllo, 88130 pixel di sagoma e 0 altrove; sagome delle figure di prova 47 su 47; gruppo `silhouette` intero, 66 su 66 (anche dopo aver unito il ramo principale); vetrina della mappa 50 su 50. Confrontato riga per riga con la versione di prima, migliora anche altrove: domatore dietro la parete da 2 pixel fuori posto a 0, evoluzione e luce degli effetti da 1 a 0, sagoma che mancava accanto a un élite da 19 pixel a 0 e da 6 a 0. Il trattino sull'élite nel posto già noto (2 pixel) resta com'era: è di K4b.
 
 ## 2026-12-28 — La prova degli shader che sbagliava 1 controllo
 
