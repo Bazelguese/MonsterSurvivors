@@ -27,6 +27,8 @@ uniform float spot_amount = 0.0;
 uniform float spot_dim = 0.0;
 uniform float spot_desaturate = 0.0;
 uniform vec3 spot_color = vec3(1.0);
+// Nella scena dell'evoluzione quello che è già rosso acceso (gli occhi dell'orda) non si scurisce.
+uniform float spare_red = 0.0;
 uniform float spot_warmth = 0.0;
 // Fotogramma d'impatto (2026-12-04): per un istante l'immagine diventa a due
 // toni, nero e il colore dell'elemento del colpo.
@@ -81,6 +83,7 @@ void fragment() {
 	float share = clamp(dot(from_start, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
 	vec2 from_spot = from_start - along * share;
 	float outside = smoothstep(spot_radius, spot_radius * 1.9, length(from_spot)) * spot_amount;
+	outside *= 1.0 - spare_red * smoothstep(0.35, 0.6, color.r - max(color.g, color.b));
 	color = mix(color, vec3(luma(color)), outside * spot_desaturate);
 	color *= 1.0 - outside * spot_dim;
 	color = mix(color, color * spot_color * 1.15, (1.0 - outside) * spot_amount * spot_warmth);

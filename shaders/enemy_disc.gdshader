@@ -116,6 +116,8 @@ uniform float area_radius = 0.0;
 uniform float clear_radius = 0.0;
 uniform float icon_radius = 0.0;
 uniform float see_through_share = 0.0;
+// Da quanto più avanti del protagonista (unità) un nemico lo copre.
+uniform float front_gap = 0.3;
 // Quanto è trasparente questo nemico (0 = per niente) e se mostra i segni.
 varying flat float see_through;
 varying flat float icons_shown;
@@ -166,8 +168,12 @@ void vertex() {
 		float u = clamp(dot(s - sa, sab) / max(dot(sab, sab), 1e-8), 0.0, 1.0);
 		float subject_z = mix(av.z, bv.z, u);
 		float reach = clear_radius / max(-subject_z, 0.01) + quad_side * 0.5 / max(-pv.z, 0.01);
-		bool in_front = pv.z > subject_z + 0.3;
+		bool in_front = pv.z > subject_z + front_gap;
 		if (in_front && ground > area_radius && distance(s, sa + sab * u) < reach) {
+			see_through = burst_amount;
+		}
+		// Nelle scene sparisce anche chi, di lato, finirebbe in primo piano.
+		if (icons_off > 0.5 && pv.z > subject_z * 0.72) {
 			see_through = burst_amount;
 		}
 	}

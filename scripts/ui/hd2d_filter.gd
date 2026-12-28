@@ -28,6 +28,8 @@ var _spot_end: Vector2 = Vector2(0.5, 0.5)
 var _shot_points: PackedVector2Array = PackedVector2Array()
 var _shot_pad: float = 0.0
 var _burst: float = 0.0
+var _dark: float = 0.0
+var _dawn: float = 0.0
 # Fotogramma d'impatto: secondi veri che restano e colore del colpo.
 var _impact_left: float = 0.0
 var _impact_color: Color = Color.WHITE
@@ -90,6 +92,13 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 	_monster_positions = positions
 
 
+## Da collegare al segnale darkened della scena dell'evoluzione: quanto buio in più fuori dalla pozza (0-1).
+## Gli occhi rossi dell'orda restano accesi. dawn = la luce si è aperta: niente buio attorno, e tutto più chiaro.
+func on_darkened(amount: float, dawn: float) -> void:
+	_dark = amount
+	_dawn = dawn
+
+
 func _refresh_target() -> void:
 	_focus_target = 1.0 if _focus_open or _cut_in else 0.0
 
@@ -149,18 +158,20 @@ func _apply(focus: float) -> void:
 	_material.set_shader_parameter(&"bloom_strength", lerpf(config.bloom_strength, config.focus_bloom_strength, focus))
 	_material.set_shader_parameter(&"bloom_pixels", config.bloom_pixels)
 	var tint: Color = config.tint.lerp(config.focus_tint, focus)
+	tint = tint.lerp(tint * config.dawn_tint, _dawn)
 	_material.set_shader_parameter(&"tint", Vector3(tint.r, tint.g, tint.b))
 	_material.set_shader_parameter(&"impact", 1.0 if _impact_left > 0.0 else 0.0)
 	_material.set_shader_parameter(&"impact_color", Vector3(_impact_color.r, _impact_color.g, _impact_color.b))
 	_material.set_shader_parameter(&"impact_threshold", config.impact_threshold)
 	_material.set_shader_parameter(&"saturation", config.saturation)
 	_material.set_shader_parameter(&"contrast", config.contrast)
-	_material.set_shader_parameter(&"vignette", lerpf(config.vignette, config.focus_vignette, focus))
+	_material.set_shader_parameter(&"vignette", lerpf(config.vignette, config.focus_vignette, focus) * (1.0 - 0.5 * _dawn))
 	_material.set_shader_parameter(&"spot_center", _spot_uv)
 	_material.set_shader_parameter(&"spot_end", _spot_end)
 	_material.set_shader_parameter(&"spot_radius", _spot_radius)
 	_material.set_shader_parameter(&"spot_amount", maxf(focus if _spotlight >= 0 or _cut_in else 0.0, _burst))
-	_material.set_shader_parameter(&"spot_dim", config.spot_dim)
-	_material.set_shader_parameter(&"spot_desaturate", config.spot_desaturate)
+	_material.set_shader_parameter(&"spot_dim", maxf(config.spot_dim, _dark) * (1.0 - _dawn))
+	_material.set_shader_parameter(&"spare_red", 1.0 if _dark > 0.0 else 0.0)
+	_material.set_shader_parameter(&"spot_desaturate", config.spot_desaturate * (1.0 - _dawn))
 	_material.set_shader_parameter(&"spot_color", Vector3(config.spot_color.r, config.spot_color.g, config.spot_color.b))
 	_material.set_shader_parameter(&"spot_warmth", config.spot_warmth)
