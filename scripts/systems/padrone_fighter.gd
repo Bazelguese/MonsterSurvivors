@@ -19,9 +19,9 @@ const GAZE_BONES: PackedStringArray = ["neck1", "neck2", "head"]
 const UPRIGHT: PadroneModel.Form = PadroneModel.Form.UPRIGHT
 const CRAWLING: PadroneModel.Form = PadroneModel.Form.CRAWLING
 ## I nomi che il duello chiede e che per lui sono un altro movimento, in piedi e a quattro zampe.
-const SAME: Dictionary[StringName, StringName] = {&"slamB": &"slamR", &"snapB": &"snapL", &"poundL": &"slamL", &"poundR": &"slamR", &"ready_slamB": &"ready_slamR", &"ready_snapB": &"ready_snapL", &"ready_poundL": &"ready_slamL", &"ready_poundR": &"ready_slamR", STUCK: LOOM, STUCK_LEFT: LOOM}
+const SAME: Dictionary[StringName, StringName] = {&"slamB": &"slamR", &"snapB": &"snapL", &"poundL": &"slamL", &"poundR": &"slamR", &"ready_slamB": &"ready_slamR", &"ready_snapB": &"ready_snapL", &"ready_poundL": &"ready_slamL", &"ready_poundR": &"ready_slamR"}
 const SAME_UPRIGHT: Dictionary[StringName, StringName] = {SPLIT: TEAR, TWITCH: SMOOTH}
-const SAME_CRAWLING: Dictionary[StringName, StringName] = {SPLIT: LAND}
+const SAME_CRAWLING: Dictionary[StringName, StringName] = {SPLIT: LAND, STUCK: LOOM, STUCK_LEFT: LOOM}
 
 var _beast: PadroneModel
 ## Dove arriva ogni colpo rispetto a lui (a grandezza 1), per ogni corpo.
@@ -153,7 +153,9 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 
 func _finish_pose() -> void:
 	var id: StringName = current_movement()
-	if _has_target and _planned[_beast.form].has(id):
+	if _is_held(id):
+		_stay_on(id)
+	elif _has_target and _planned[_beast.form].has(id):
 		_leap_at(id)
 	else:
 		var share: float = smoothstep(0.0, fighter.home_seconds, _clock_of_movement())
@@ -269,6 +271,11 @@ func _facing(at: Vector3) -> float:
 func _leap_at(id: StringName) -> void:
 	var there: Vector3 = to_local(_target)
 	var planned: Vector3 = _planned[_beast.form][id]
+	if exact and _at > config.strike_at[id]:
+		# Nella tana il bersaglio può muoversi ancora (la spazzata): conta dove sta la mano adesso.
+		_beast.position = Vector3.ZERO
+		_beast.rotation.y = 0.0
+		planned = to_local(strike_point())
 	var hits: float = config.strike_at[id]
 	var begins: float = maxf(hits - fighter.leap_seconds, 0.0)
 	var share: float = smoothstep(begins, hits, _at)
@@ -288,6 +295,22 @@ func _leap_at(id: StringName) -> void:
 		# Respinto: indietro e su, di colpo, poi ricade.
 		var kick: float = sin(PI * sqrt(_bounced / config.bounce_seconds))
 		_leap += (Vector3.UP * config.bounce.y - Basis(Vector3.UP, turned).z * config.bounce.x) * kick
+
+
+# La mano è rimasta piantata (nella tana): si dimena, ma il palmo non si stacca dal punto.
+func _is_held(id: StringName) -> bool:
+	return _has_target and _beast.form == UPRIGHT and id in [STUCK, STUCK_LEFT]
+
+
+func _stay_on(id: StringName) -> void:
+	var share: float = smoothstep(0.0, fighter.held_seconds, _at)
+	var there: Vector3 = to_local(_target)
+	_turn = lerpf(_turn_from, _facing(there), share)
+	_beast.position = Vector3.ZERO
+	_beast.rotation.y = _turn
+	var goal: Vector3 = there - to_local(palm(hand_of(id)))
+	goal.y = 0.0
+	_leap = _leap_from.lerp(goal.limit_length(fighter.leap_most), share)
 
 
 func strike_point() -> Vector3:

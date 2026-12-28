@@ -14,7 +14,7 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 23, "film": 0, "entrance": 25, "entrance_skip": 10, "fall": 14, "fall_skip": 6, "rise": 18}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 12, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 21, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 25, "events_hunt": 23, "events_charge": 25, "events_trader": 14, "events_gusher": 10, "events_thieves": 17, "events_assault": 14, "events_moon": 14, "events_storm": 14, "events_fog": 20, "events_rare": 24, "events_colossus": 26, "events_muster": 26, "events_war": 28, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "fall": 14, "fall_skip": 6, "rise": 18}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
 const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
@@ -144,7 +144,7 @@ func _run() -> void:
 		_draw.with_errands = true
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
-	_entrance.plays = _only in ["entrance", "entrance_skip", "fall", "fall_skip", "rise", "film"]
+	_entrance.plays = _only in ["entrance", "entrance_skip", "fall", "fall_skip", "rise", "film"] and not OS.get_cmdline_user_args().has("--no-entrance")
 	# Con lo schermo finto disegnare è lento: si disegna solo quando si fotografa (_still).
 	if _only == "shots" and _part >= 61:
 		RenderingServer.render_loop_enabled = false
@@ -1248,6 +1248,12 @@ func _body_checks() -> void:
 	_giant._begin(ZonesGiant.Phase.CALM, 3.0)
 	await _frames(70)
 	_check("poi si richiude", body.crater().standing() == 0, str(body.crater().standing()))
+	_giant._begin(ZonesGiant.Phase.STUCK, 1.0)
+	await _frames(6)
+	_giant._at = body._stand
+	_giant._begin(ZonesGiant.Phase.LIFTING, _config.giant_lift)
+	await _until(func() -> bool: return _giant.phase == ZonesGiant.Phase.CALM)
+	_check("e libera la mano anche se non deve spostarsi", not model.current_movement() in [BossModel.STUCK, BossModel.STUCK_LEFT], model.current_movement())
 	_giant.enraged.emit()
 	_giant._begin(ZonesGiant.Phase.RAGING, _config.giant_rage)
 	await _frames(3)
@@ -1259,7 +1265,7 @@ func _body_checks() -> void:
 
 
 # Un combattimento nella tana da registrare col Movie Maker di Godot (--only=film --part=0..3): quattro
-# pezzi, da montare. Le righe TAGLIO dicono i fotogrammi buoni.
+# pezzi, da montare. Le righe TAGLIO dicono i fotogrammi buoni. Con --no-entrance si comincia già in battaglia.
 func _film_checks() -> void:
 	_disarm()
 	RenderingServer.render_loop_enabled = false

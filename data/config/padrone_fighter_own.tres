@@ -14,6 +14,7 @@ turn_degrees = 50.0
 run_speeds = Vector2(5.625, 7.263)
 walk_speeds = Vector2(1, 1.2778)
 gaze_spans = Dictionary[StringName, Vector2]({
+&"asleep": Vector2(0, 0),
 &"die": Vector2(0, 0),
 &"downed": Vector2(0, 0),
 &"fall": Vector2(0, 0),
@@ -21,6 +22,7 @@ gaze_spans = Dictionary[StringName, Vector2]({
 &"hit": Vector2(0.5, 99),
 &"land": Vector2(1.45, 99),
 &"rise": Vector2(1.1, 99),
+&"roar": Vector2(0, 0),
 &"run_1": Vector2(0, 0),
 &"slamL": Vector2(0, 0.8),
 &"slamL_0": Vector2(0, 0.46),
@@ -33,11 +35,13 @@ gaze_spans = Dictionary[StringName, Vector2]({
 &"snapR": Vector2(0, 0.44),
 &"sweepL": Vector2(0, 0.46),
 &"sweepR": Vector2(0, 0.46),
-&"tear": Vector2(0, 0)
+&"stir": Vector2(0, 0),
+&"tear": Vector2(0, 0),
+&"wake": Vector2(0.9, 99)
 })
 upright_hands = Dictionary[StringName, String]({
 &"sweepL": "FR",
 &"sweepR": "FL"
 })
-smooth_share = 0.6
+smooth_share = 1.0
 ready_glow = 0.7

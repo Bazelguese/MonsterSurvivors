@@ -30,6 +30,8 @@ const JOLT: float = 0.35
 ## A che altezza passa la mano mentre spazza, in parti della grandezza.
 const SWEEP_HEIGHT: float = 0.3
 const HAND_HEIGHT: float = 0.1
+## A che altezza ha gli occhi il domatore: chi sa girare la testa guarda lì.
+const TAMER_EYES: float = 1.6
 ## Dove si apre ancora la terra se il colpo è lungo una riga, in parti della strada fino alla mano.
 const LINE_CRACKS: Array[float] = [0.55, 1.35]
 
@@ -108,7 +110,12 @@ func crater() -> ZonesGiantCrater:
 
 ## Dov'è la mano che colpisce, nel mondo.
 func strikes_at() -> Vector3:
-	return _model.palm("F" + _hand)
+	return _model.palm("F" + _arm())
+
+
+# Con che mano dà quel colpo: chi dà il manrovescio usa quella opposta.
+func _arm() -> String:
+	return _model.hand_of(StringName(_kind + _hand)).right(1)
 
 
 func _process(delta: float) -> void:
@@ -131,6 +138,7 @@ func _process(delta: float) -> void:
 			if _length - _left > HAND_STAYS:
 				_step(_at, _start.distance_to(_at) / maxf(_length - HAND_STAYS, 0.1), sim)
 	_place()
+	_model.watch(TerrainData.ground(terrain, _tamer, TAMER_EYES))
 	# Quando entra gli occhi sono spenti solo perché è buio: si muove lo stesso.
 	_model.advance(sim * (1.0 if _phase == ZonesGiant.Phase.ENTERING else lerpf(SPENT_PACE, 1.0, _lit)))
 	var eyes: PackedVector3Array = _model.eyes()
@@ -195,7 +203,7 @@ func on_phase_timed(phase: ZonesGiant.Phase, seconds: float) -> void:
 		ZonesGiant.Phase.WARNING:
 			_plan()
 		ZonesGiant.Phase.STUCK:
-			_model.hold_down(_hand, _on_ground(_to, HAND_HEIGHT))
+			_model.hold_down(_arm(), _on_ground(_to, HAND_HEIGHT))
 			_crack(_to)
 		ZonesGiant.Phase.LIFTING:
 			if before == ZonesGiant.Phase.WARNING:
@@ -247,6 +255,7 @@ func light_eyes(lit: float) -> void:
 ## Cala la mano su quel punto fra seconds secondi, di cui gone già passati.
 func slam(at: Vector2, seconds: float, hand: String, gone: float = 0.0) -> void:
 	_to = at
+	_kind = BossModel.SLAM
 	_hand = hand
 	# Se ha già il braccio disteso sopra di sé, cade da lì.
 	var high: bool = _model.current_movement() == StringName(BossModel.READY + BossModel.CRUSH + hand)
@@ -410,7 +419,8 @@ func _turn(to: float, sim: float) -> void:
 # Cammina, corre o sta fermo, secondo quanto si sposta. Un gesto che sta finendo (l'urlo, la mano che
 # torna) non si interrompe se il corpo è fermo.
 func _gait(speed: float, moves: bool) -> void:
-	var walking: bool = _model.current_movement() in [BossModel.WALK, BossModel.RUN]
+	# Libera la mano anche se il corpo non deve spostarsi.
+	var walking: bool = _model.current_movement() in [BossModel.WALK, BossModel.RUN, BossModel.STUCK, BossModel.STUCK_LEFT]
 	if moves and absf(speed) >= _data.lair_run_from:
 		_model.run(speed)
 	elif moves:

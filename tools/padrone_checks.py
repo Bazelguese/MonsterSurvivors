@@ -2,7 +2,7 @@
 non scivolano, pelle che non si tira, giri che si chiudono, niente scatti. Li lancia padrone_model.py, divisi fra i processori."""
 import numpy as np
 
-from padrone_master import CLIPS
+from padrone_lair import CLIPS
 from padrone_strikes import GROUNDED, TRIALS, make
 from padrone_rig import FPS, Rig, twist
 from padrone_shape import inside

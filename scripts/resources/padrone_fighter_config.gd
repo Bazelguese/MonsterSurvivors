@@ -11,6 +11,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var leap_keep: float = 0.6
 ## In quanto torna al suo posto, quanto si alza saltando indietro, e di quanti gradi si gira al massimo verso chi ha nel mirino.
 @export var home_seconds: float = 0.6
+## Nella tana, con la mano piantata: in quanto il palmo va proprio sul punto.
+@export var held_seconds: float = 0.1
 @export var home_arc: float = 0.1
 @export var turn_degrees: float = 50.0
 ## A quante unità al secondo va il suo passo com'è scritto (a grandezza 1).
@@ -35,7 +37,7 @@ extends Resource
 @export_group("")
 ## In piedi, con che mano dà certi colpi, se non è quella del nome.
 @export var upright_hands: Dictionary[StringName, String] = {}
-## Quante volte su una, aspettando, si liscia la faccia invece di dare un ordine.
+## Quante volte su una, aspettando, si liscia la faccia invece di dare un ordine (1: ordini non ne dà più, Davide 2026-12-28).
 @export_range(0.0, 1.0, 0.05) var smooth_share: float = 0.6
 ## Quanto gli brucia in gola quello che sta per sputare, in agguato (0-1).
 @export_range(0.0, 1.0, 0.05) var ready_glow: float = 0.7
