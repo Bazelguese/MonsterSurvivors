@@ -222,7 +222,6 @@ func _check_offers() -> void:
 	for file: String in LINES:
 		notes[(load("res://data/monsters/%s.tres" % file) as MonsterData).primary_type] = "Rompe la Palude di miasmi: 2 sulla mappa"
 	_offers.on_keys_changed(notes)
-	var piled: PackedStringArray = PackedStringArray()
 	for places: int in range(2, 5):
 		var wrong: PackedStringArray = PackedStringArray()
 		for from: int in LINES.size():
@@ -239,7 +238,6 @@ func _check_offers() -> void:
 					for move: TechniqueData in three[k].start_move_choices() + three[k].signature_moves_at(0):
 						told.append(move.display_name)
 					wrong.append_array(_missing(_offers.board(), told))
-					piled.append_array(_piled(_offers.board().tags(), k))
 				for k: int in 3:
 					_offers.on_moves_asked(three[k], passives[k], _squad(from + 3, places - 1), places)
 					wrong.append_array(_wrong(_offers, _offers.board().texts))
@@ -248,8 +246,8 @@ func _check_offers() -> void:
 						_offers.look_at_choice(j)
 						wrong.append_array(_missing(_offers.board(), [choices[j].display_name, TechniqueInfo.duel_line(choices[j]), TechniqueInfo.character_line(choices[j]), passives[k].full_text()]))
 		_check(wrong.is_empty(), "le offerte e le loro mosse, con %d posti" % places, wrong)
-	_check(piled.is_empty(), "le targhe non si toccano, e ogni creatura sta sotto la sua parte di schermo", piled)
-	await _check_basin()
+	await _check_places()
+	await _check_visit()
 	var three: Array[MonsterData] = _squad(1, 3)
 	var passives: Array[PassiveData] = []
 	for line: MonsterData in three:
@@ -262,7 +260,7 @@ func _check_offers() -> void:
 	await _key(KEY_D)
 	await _photo("offerte_3", 120)
 	await _click(_offers.board().rect_of(1, true).get_center())
-	_check(_got == [["offerta", 1]], "clic sulla fetta di mezzo: presa lei", [str(_got)])
+	_check(_got == [["offerta", 1]], "clic sul ritratto di mezzo: presa lei", [str(_got)])
 	await _click(_offers.shown_keys()[1].get_global_rect().get_center())
 	await _key(KEY_4)
 	_check(_got.slice(1) == [["altre"], ["altre"]], "clic e tasto 4: altre tre", [str(_got)])
@@ -291,64 +289,145 @@ func _check_offers() -> void:
 	_got.clear()
 
 
-# Le targhe una addosso all'altra o fuori, e le creature che escono dal posto dove le cerca il mouse.
-func _piled(tags: Array[Rect2], watched: int) -> PackedStringArray:
-	var out: PackedStringArray = PackedStringArray()
-	for k: int in tags.size():
-		if tags[k].position.x < 14.0 or tags[k].end.x > VIEW.x - 14.0 or k > 0 and tags[k].position.x < tags[k - 1].end.x + 8.0:
-			out.append("targa %d: %s" % [k + 1, tags[k]])
-		var across: float = OfferStage.rest_across(k, watched)
-		if not Rect2(ZonesOfferBoard.BORDERS[k] + 90.0, 0.0, ZonesOfferBoard.BORDERS[k + 1] - ZonesOfferBoard.BORDERS[k] - 180.0, 1.0).has_point(Vector2(across, 0.5)):
-			out.append("la %d sta a %d guardando la %d" % [k + 1, across, watched + 1])
-	return out
+# Ogni habitat: chi ci vive sta sempre sul terreno, dentro il posto e nello schermo, a sinistra delle scritte, per
+# tutta la giornata; e la giornata finisce dove comincia.
+func _check_places() -> void:
+	var wrong: PackedStringArray = PackedStringArray()
+	var elements: Dictionary[TypeData, bool] = {}
+	for data: HabitatData in HabitatStage.CONFIG.places:
+		elements[data.element] = true
+		var last: Vector3 = data.planted(data.day[-1].to)
+		if last.distance_to(data.planted(data.day[0].to)) > 0.05:
+			wrong.append("%s: la giornata finisce altrove" % data.element.display_name)
+		if data.day.filter(func(step: HabitatStep) -> bool: return step.does == HabitatStep.Does.EAT).is_empty():
+			wrong.append("%s: non mangia mai" % data.element.display_name)
+		if data.sound == null or not ResourceLoader.exists(data.model):
+			wrong.append("%s: manca il suono o il modello" % data.element.display_name)
+	for file: String in LINES:
+		var line: MonsterData = load("res://data/monsters/%s.tres" % file) as MonsterData
+		if not elements.has(line.primary_type):
+			wrong.append("%s non ha un habitat" % line.name_at(0))
+	_check(wrong.is_empty() and elements.size() == HabitatStage.CONFIG.places.size(), "un habitat per ogni elemento, con la sua giornata che gira in tondo", wrong)
+	for from: int in LINES.size():
+		var line: MonsterData = _squad(from, 1)[0]
+		_offers._shut()
+		await _frames(2)
+		_offers.on_offered([line, _squad(from + 1, 1)[0], _squad(from + 2, 1)[0]], [line.passives[0], line.passives[0], line.passives[0]], [], 4, true, true)
+		var stage: HabitatStage = _offers.stage()
+		await _frames(150)
+		var out: PackedStringArray = PackedStringArray()
+		var guest: HabitatGuest = stage.shown_guest()
+		var data: HabitatData = stage.shown_place().data
+		var seen: Dictionary[int, bool] = {}
+		var left: int = int(data.day.reduce(func(sum: float, step: HabitatStep) -> float: return sum + step.seconds, 0.0) * 60.0) + 60
+		# Una giornata intera, a passi: guardo un fotogramma ogni quattro.
+		for k: int in left:
+			await get_tree().process_frame
+			if k % 4 != 0:
+				continue
+			seen[guest.step()] = true
+			var at: Vector2 = stage.guest_on_screen()
+			var spot: Vector3 = guest.spot()
+			if at.x < 0.04 or at.x > 0.47 or at.y < 0.18 or at.y > 0.78:
+				out.append("passo %d: a %.2f, %.2f dello schermo" % [guest.step(), at.x, at.y])
+			if data.day[guest.step()].does != HabitatStep.Does.SWIM and not data.has_water and spot.y < data.ground_at(spot.x, spot.z) - 0.12:
+				out.append("passo %d: sotto terra di %.2f" % [guest.step(), data.ground_at(spot.x, spot.z) - spot.y])
+		if seen.size() != data.day.size():
+			out.append("visti %d passi su %d" % [seen.size(), data.day.size()])
+		_check(out.is_empty(), "%s vive nel suo posto (%s): una giornata di %d passi, sempre sotto gli occhi" % [line.name_at(0), data.element.display_name, data.day.size()], [str(out.size())] + Array(out.slice(0, 5)))
+	_got.clear()
 
 
-# La conca: arrivano, chi si guarda viene in luce, presa una le altre se ne vanno, lui si china, lei entra in
-# squadra; la telecamera non fa mai uno scatto; e chiusa la schermata non resta niente.
-func _check_basin() -> void:
+# La visita: prima si guarda, poi le scritte; si va da una all'altra senza stacchi; presa una, corre davanti e prova
+# le mosse che si guardano; chiusa la schermata non resta niente.
+func _check_visit() -> void:
 	_offers._shut()
 	await _frames(60)
-	_check(_offers.stage() == null and not get_viewport().disable_3d, "chiusa la schermata la conca si butta, e il gioco dietro si disegna")
+	_check(_offers.stage() == null and not get_viewport().disable_3d, "chiusa la schermata gli habitat si buttano, e il gioco dietro si disegna")
 	var three: Array[MonsterData] = _squad(1, 3)
 	var passives: Array[PassiveData] = [three[0].passives[0], three[1].passives[0], three[2].passives[0]]
 	var first: Array[MonsterData] = _squad(0, 1)
 	_offers.on_offered(three, passives, first, 4, true, true)
-	var stage: OfferStage = _offers.stage()
-	_check(stage != null and stage.guests().size() == 4 and stage.guest_of(first[0]).going() == MeadowGuest.Going.STAYS, "la conca c'è: tre in arrivo, e il primo già accanto a lui")
+	var stage: HabitatStage = _offers.stage()
 	_check(not _offers.board().is_out() and _offers.shown_keys().is_empty(), "prima si guarda: niente scritte")
 	await _key(KEY_ENTER)
 	_check(_got.is_empty() and _offers.board().is_out(), "il primo tasto fa solo comparire le scritte", [str(_got)])
 	var watch: Array[float] = [0.0, 0.0]
-	await _ride(stage, 330, watch)
-	_check(three.all(func(one: MonsterData) -> bool: return stage.guest_of(one).going() == MeadowGuest.Going.STAYS and stage.guest_of(one).body != null), "arrivate tutte e tre, con le ossa")
-	_check(stage.guest_of(three[0]).light() > 0.9 and stage.guest_of(three[1]).light() < 0.1, "in luce solo quella che si guarda")
-	await _key(KEY_D)
-	await _key(KEY_D)
 	await _ride(stage, 120, watch)
-	var seen: PackedFloat32Array = stage.across_all()
-	_check(stage.guest_of(three[2]).light() > 0.9 and absf(seen[2] - OfferStage.rest_across(2, 2)) < 40.0, "D due volte: la terza viene avanti, e sta dove dice la sua targa", [str(seen)])
-	_offers.on_moves_asked(three[2], passives[2], first.duplicate(), 4)
-	await _ride(stage, 260, watch)
-	_check(stage.guests().size() == 2 and stage.model().current_movement() == OfferStage.CROUCH, "presa: le altre due sono tornate nel buio, lui è chinato con la mano tesa", [str(stage.guests().size()), str(stage.model().current_movement())])
-	var on_left: PackedFloat32Array = [stage.seen(Vector3.UP).x, stage.camera().unproject_position(stage.guest_of(three[2]).middle()).x * VIEW.x / stage.camera().get_viewport().get_visible_rect().size.x]
-	_check(on_left[0] > 60.0 and on_left[0] < on_left[1] and on_left[1] < 660.0, "lui e lei stanno a sinistra delle mosse", [str(on_left)])
-	var next: Array[MonsterData] = _squad(4, 3)
-	_offers.on_offered(next, [next[0].passives[0], next[1].passives[0], next[2].passives[0]], [first[0], three[2]], 4, false, false)
-	await _ride(stage, 330, watch)
-	var spot: Vector2 = OfferStage.CONFIG.team[1]
-	var feet: Vector3 = stage.guest_of(three[2]).feet
-	_check(stage == _offers.stage() and stage.guests().size() == 5 and Vector2(feet.x, feet.z).distance_to(spot) < 0.05, "è in squadra accanto a lui, e ne sono arrivate altre tre")
-	_check(watch[0] < 0.5 and watch[1] < 4.0, "la telecamera non fa mai uno scatto (al più %.2f unità e %.1f gradi a fotogramma)" % watch)
+	_check(stage.home_count() == 3 and three.all(func(one: MonsterData) -> bool: return stage.guest_of(one) != null and stage.guest_of(one).body != null), "le tre vivono, con le ossa, ognuna nel suo posto")
+	_check(stage.shown_place().data.element == three[0].primary_type, "si comincia dalla prima")
+	await _key(KEY_D)
+	_check(stage.is_whipping(), "D: la telecamera parte")
+	await _key(KEY_D)
+	await _ride(stage, 90, watch)
+	_check(stage.shown_guest() == stage.guest_of(three[2]) and not stage.is_whipping(), "D due volte di fila: si è dalla terza")
+	await _key(KEY_A)
+	await _ride(stage, 20, watch)
+	await _key(KEY_A)
+	await _key(KEY_D)
+	await _ride(stage, 90, watch)
+	_check(stage.shown_guest() == stage.guest_of(three[1]) and [stage.guest_of(three[0]), stage.guest_of(three[2])].all(func(one: HabitatGuest) -> bool: return not one.is_visible_in_tree()), "avanti e indietro in fretta: si finisce da quella guardata, e si vede solo lei")
+	_check(watch[0] < 0.6 and watch[1] < 9.0, "la telecamera non salta mai, nemmeno nella frustata (al più %.2f unità e %.1f gradi a fotogramma)" % watch)
+	_offers.on_moves_asked(three[1], passives[1], first.duplicate(), 4)
+	watch = [0.0, 0.0]
+	await _ride(stage, 150, watch)
+	var guest: HabitatGuest = stage.guest_of(three[1])
+	_check(stage.home_count() == 1 and guest.mode() == HabitatGuest.Mode.TRIES and guest.spot().distance_to(stage.shown_place().data.planted(stage.shown_place().data.stand)) < 0.6, "presa: le altre due non ci sono più, lei è davanti")
+	_check(watch[0] < 0.35 and watch[1] < 3.0, "andandole davanti la telecamera è dolce (al più %.2f unità e %.1f gradi)" % watch)
+	_offers.on_offered(three, passives, first, 4, true, true)
+	_offers.look_at_choice(1)
+	await _frames(90)
+	_check(stage.guest_of(three[1]) == guest and guest.mode() == HabitatGuest.Mode.LIVES and stage.effects_count() == 0, "tornati indietro: riprende la sua giornata")
+	_got.clear()
+	await _check_tries(stage)
+	# Due dello stesso elemento non capitano oggi, ma una linea nuova può averlo: ognuna ha il suo posto.
+	var twin: MonsterData = three[0].duplicate() as MonsterData
+	_offers.on_offered([three[0], twin, three[2]], passives, first, 4, true, true)
+	await _frames(60)
+	_offers.look_at_choice(1)
+	await _frames(60)
+	_check(stage.home_count() == 3 and stage.shown_guest() == stage.guest_of(twin) and stage.guest_of(three[0]) != stage.guest_of(twin), "due dello stesso elemento: due posti, uno per una")
 	_got.clear()
 
 
-# Lascia andare la scena per tanti fotogrammi e segna quanto la telecamera si è mossa al più da uno all'altro.
-func _ride(stage: OfferStage, frames: int, most: Array[float]) -> void:
+# Ogni mossa d'inizio di ogni mostro: guardandola la prova, col suo disegno.
+func _check_tries(stage: HabitatStage) -> void:
+	for from: int in LINES.size():
+		var line: MonsterData = _squad(from, 1)[0]
+		_offers.on_moves_asked(line, line.passives[0], [], 4)
+		await _frames(110)
+		var guest: HabitatGuest = stage.guest_of(line)
+		var still: PackedStringArray = PackedStringArray()
+		var choices: Array[TechniqueData] = line.start_move_choices()
+		for k: int in choices.size():
+			_offers.look_at_choice(k)
+			if k == 0:
+				_offers.look_at_choice(1)
+				_offers.look_at_choice(0)
+			var most: int = 0
+			var has_moved: bool = false
+			var rest: String = guest.move_name("stand")
+			for frame: int in 70:
+				await get_tree().process_frame
+				most = maxi(most, stage.effects_count())
+				var at: float = stage.guest_on_screen().x
+				if frame > 40 and (at < 0.03 or at > 0.51):
+					still.append("%s: a %.2f dello schermo" % [choices[k].display_name, at])
+				has_moved = has_moved or guest.body != null and guest.body.clip != rest
+			if most == 0 or not has_moved:
+				still.append("%s: %d disegni, %s" % [choices[k].display_name, most, "si muove" if has_moved else "ferma"])
+		_check(still.is_empty(), "%s prova davvero le sue %d mosse" % [line.name_at(0), choices.size()], still)
+
+
+# Lascia andare la scena per tanti fotogrammi e segna quanto la telecamera si è mossa al più da uno all'altro (lo
+# scambio del posto, al colmo della frustata, non conta: lì l'immagine è una striscia).
+func _ride(stage: HabitatStage, frames: int, most: Array[float]) -> void:
 	var camera: Camera3D = stage.camera()
 	for k: int in frames:
 		var old: Transform3D = camera.global_transform
+		var place: HabitatPlace = stage.shown_place()
 		await get_tree().process_frame
-		if k > 1:
+		if k > 1 and place == stage.shown_place():
 			most[0] = maxf(most[0], old.origin.distance_to(camera.global_position))
 			most[1] = maxf(most[1], rad_to_deg(old.basis.z.angle_to(camera.global_basis.z)))
 
@@ -438,33 +517,24 @@ func _check_lair() -> void:
 
 # "Chi ti segue?" con --write-movie, in due pezzi: dall'arrivo al secondo compagno, e l'ultimo posto.
 func _tour(part: int) -> void:
-	_offers.on_leader_told(TamerLook.new(), preload("res://data/classes/stratega.tres"))
-	var team: Array[MonsterData] = _squad(0, 1) if part == 1 else _squad(0, 3)
+	var team: Array[MonsterData] = _squad(0, 1) if part == 1 else _squad(2, 2)
 	var three: Array[MonsterData] = []
-	for line: int in ([7, 1, 5] if part == 1 else [3, 6, 4]):
+	for line: int in ([1, 7, 5] if part == 1 else [4, 6, 0]):
 		three.append_array(_squad(line, 1))
-	await _tour_turn(three, team, 1 if part == 1 else 2)
-	if part == 1:
-		team.append(three[1])
-		_offers._shut()
-		_offer(_squad(2, 3), team)
-		await _seconds(3.6)
-
-
-func _tour_turn(three: Array[MonsterData], team: Array[MonsterData], taken: int) -> void:
 	_offer(three, team)
-	await _seconds(6.0)
+	await _seconds(8.0)
 	for k: int in 2:
 		_offers.look_at_choice(k + 1)
-		await _seconds(1.9)
-	if taken == 1:
+		await _seconds(5.0)
+	var taken: int = 2 if part == 1 else 1
+	if part == 2:
 		_offers.look_at_choice(1)
-		await _seconds(1.7)
+		await _seconds(1.5)
 	_offers.on_moves_asked(three[taken], three[taken].passives[0], team.duplicate(), 4)
-	await _seconds(3.4)
-	for k: int in 2:
+	await _seconds(4.6)
+	for k: int in 3:
 		_offers.look_at_choice(k + 1)
-		await _seconds(0.8)
+		await _seconds(2.7)
 
 
 func _offer(three: Array[MonsterData], team: Array[MonsterData]) -> void:

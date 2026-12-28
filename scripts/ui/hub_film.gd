@@ -3,7 +3,8 @@ extends TextureRect
 ## Una scena girata in un posto dell'hub, dietro una schermata (chiesto da Davide il 2026-12-28: "un taglio molto
 ## più cinematografico"): un mondo a parte col domatore, l'acqua che riflette, il filtro, e una ripresa sola
 ## (LakeCamera), che disegna solo mentre la schermata è aperta. La estendono la sartoria del guardaroba
-## (WardrobeStage) e la conca di chi ti segue (OfferStage), che dicono quale posto, quali inquadrature e chi c'è.
+## (WardrobeStage) e gli habitat di chi ti segue (HabitatStage, senza domatore e con una camera sua), che dicono
+## quale posto, quali inquadrature e chi c'è.
 ## Tempo reale.
 
 const HUB: HubConfig = preload("res://data/config/hub.tres")
@@ -39,11 +40,12 @@ func _ready() -> void:
 	_world.positional_shadow_atlas_size = 4096
 	_world.size = Vector2i(FRAME)
 	add_child(_world)
-	_tamer = MODEL.instantiate() as TamerModel
-	_world.add_child(_tamer)
-	_tamer.position = _place()
-	_tamer.shade(&"ground_height", _tamer.position.y + 0.03)
-	_tamer.set_feet_light(Color.TRANSPARENT, 0.0, 0.0)
+	if _has_tamer():
+		_tamer = MODEL.instantiate() as TamerModel
+		_world.add_child(_tamer)
+		_tamer.position = _place()
+		_tamer.shade(&"ground_height", _tamer.position.y + 0.03)
+		_tamer.set_feet_light(Color.TRANSPARENT, 0.0, 0.0)
 	_camera.far = FAR_AWAY
 	_camera.near = NEAR
 	_world.add_child(_camera)
@@ -85,6 +87,11 @@ func is_going() -> bool:
 ## Dove finisce sullo schermo un punto contato dai piedi del domatore.
 func seen(point: Vector3) -> Vector2:
 	return _camera.unproject_position(_place() + point) * FRAME / Vector2(_world.size)
+
+
+## Se nella scena c'è anche lui.
+func _has_tamer() -> bool:
+	return true
 
 
 ## Dove sta il domatore: le inquadrature si contano da lì.

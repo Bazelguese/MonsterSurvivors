@@ -146,7 +146,7 @@ func _choose() -> void:
 		if place == 1:
 			_check("poi le sue mosse", _screen.page() == ZonesOfferScreen.Page.MOVES and _screen.picked_moves().size() == 2)
 			_check("le scritte delle mosse stanno nelle fasce", _texts_fit(), _misfits())
-			_check("e la conca è dietro, con chi c'è in squadra accanto al domatore", _screen.stage() != null and _screen.stage().guest_of(_select.roster.monsters[0]) != null)
+			_check("e dietro c'è solo lei, nel suo habitat", _screen.stage() != null and _screen.stage().home_count() == 1 and _screen.stage().trying() != null)
 			await _shot("mosse")
 			await _key(KEY_ESCAPE)
 			await _pause()
