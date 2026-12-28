@@ -46,12 +46,18 @@ LOOSE = [("ruff", 0.35, 170.0, 12.0), ("cheek", 0.3, 180.0, 12.0), ("beard", 0.4
 HEAD = [(0, 14), (212, 14), (212, 82), (203, 87), (203, 104), (198, 116), (186, 128), (172, 138), (160, 149), (160, 158), (153, 169), (138, 172), (119, 173), (118, 190), (108, 188), (98, 179), (90, 171),
         (70, 170), (54, 171), (50, 179), (34, 182), (28, 174), (27, 160), (0, 160)]
 FRONT = [(106, 256), (106, 232), (118, 224), (120, 211), (114, 199), (113, 184), (124, 175), (146, 171), (166, 172), (170, 184), (170, 204), (165, 222), (161, 246), (140, 256)]
-FRONT_FAR = [(44, 244), (44, 220), (56, 210), (57, 200), (50, 184), (48, 166), (64, 166), (76, 178), (80, 191), (90, 202), (101, 208), (104, 218), (101, 234), (74, 244)]
+FRONT_FAR = [(44, 244), (44, 220), (56, 210), (57, 200), (50, 184), (48, 166), (64, 166), (74, 179), (77, 192), (84, 202), (95, 210), (104, 218), (101, 234), (74, 244)]
 HIND = [(170, 240), (170, 222), (180, 212), (182, 204), (181, 184), (186, 172), (200, 161), (218, 157), (228, 163), (233, 180), (231, 212), (222, 228), (200, 239)]
 TAIL = [(226, 150), (240, 147), (258, 172), (258, 190), (248, 208), (232, 208), (230, 190), (231, 170)]
 
 
+def clean(src):
+    """Toglie i puntini bianchi dello sfondo rimasti fra le zampe e lungo il bordo."""
+    src[..., 3] *= src[..., :3].min(-1) < 0.7
+
+
 def build_parts(src):
+    clean(src)
     new = lambda name, bones: Part(name, bones, BLOCK, INK)
     parts = []
     tail = new("tail", ["tail1", "tail2"]).reach(smooth_shape([(214, 160), (226, 152), (236, 164), (234, 190), (222, 192)]))
@@ -59,14 +65,14 @@ def build_parts(src):
     parts.append(tail)
 
     hf = new("hind_far", ["hf1", "hf2", "hf3"])
-    hf.under = moved(cut(src, HIND), -6, -10, (0.62, 0.62, 0.66))
+    hf.under = moved(cut(src, HIND), 1, -7, (0.62, 0.62, 0.66))
     parts.append(hf)
     ff = new("front_far", ["ff1", "ff2", "ff3"]).reach(smooth_shape([(52, 184), (52, 164), (66, 154), (84, 162), (90, 186), (80, 200)]))
     ff.take(src, FRONT_FAR)
     parts.append(ff)
 
     body = new("body", ["chest", "body", "hips"])
-    body.reach(smooth_shape([(64, 178), (66, 140), (90, 112), (130, 92), (176, 84), (206, 88), (228, 130), (230, 180), (200, 204), (150, 206), (96, 200)]))
+    body.reach(smooth_shape([(64, 178), (66, 140), (90, 112), (130, 92), (176, 84), (206, 88), (228, 130), (230, 180), (206, 205), (184, 211), (150, 214), (112, 214), (92, 209), (74, 196)]))
     body.take_rest(src, [(50, 80), (240, 80), (240, 214), (90, 214), (70, 190)], [tail, ff])
     parts.append(body)
 
@@ -95,7 +101,12 @@ def weigh(part, w):
         beard = step(168, 184, y) * 0.8
         w.put("ruff", ruff).put("cheek", cheek).put("beard", beard).put("head", 1 - ruff - cheek - beard)
     else:
-        w.leg(part.bones, -5.0, 2.0)
+        w.leg(part.bones, -14.0, 4.0)
+        if part.name == "front_near":
+            # Dietro alla caviglia il fondo della gamba va col piede: da accucciato farebbe una punta piu' bassa della zampa.
+            held = step(138, 150, x) * step(180, 203, y)
+            w.w *= (1 - held)[:, None]
+            w.add("fn3", held)
 
 
 def clips():
