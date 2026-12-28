@@ -1546,6 +1546,11 @@ func on_boss_enraged(attacks: int) -> void:
 	_moments.enraged(attacks, _setup.boss_stays_calm)
 
 
+## Da collegare al segnale boss_rule_changed del duello: l'elemento della regola è addosso a lui finché vale.
+func on_boss_rule_changed(_notes: PackedStringArray, element: TypeData) -> void:
+	_boss.bear(element)
+
+
 ## Da collegare al segnale boss_rule_worked del duello: la regola del boss si vede addosso a lui.
 func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 	var color: Color = element.color if element != null else _numbers.threat_color
@@ -1566,9 +1571,10 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 		DuelBossRule.Event.MIMICS, DuelBossRule.Event.RESENTS:
 			_eye(color)
 		_:
-			_sparks.flash(DuelSparks.Kind.RING, _boss.middle(), color, _boss.side * 0.9, 0.45)
 			if event == DuelBossRule.Event.ASKED:
+				_boss.bear(element)
 				_boss.ask()
+			_sparks.flash(DuelSparks.Kind.RING, _boss.sign_point(), color, _boss.side * 0.9, 0.45)
 
 
 ## Da collegare al segnale boss_rule_eyed del duello.
@@ -1984,6 +1990,7 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	_bolts[hit] = _throw_bolt(seconds, color, _numbers.special_bolt if _is_special(_attack) else 1.0)
 	if _boss.hits_by_hand():
 		_sparks.hide_bolt(_bolts[hit])
+	_give_shot(hit, _bolts[hit], color)
 	if takes_everyone() or not _is_open(hit):
 		_help_scenes.hit_flies(_bolts[hit], seconds)
 	_pull_bolts()
@@ -1993,6 +2000,13 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, _target))
 
 
+# Se il boss colpisce da lontano a modo suo, la luce fa la strada senza farsi vedere e lui la segue.
+func _give_shot(beat: int, bolt: int, color: Color) -> void:
+	if _boss.shoots():
+		_sparks.hide_bolt(bolt)
+		_boss.shoot(beat, func(along: float) -> Vector3: return _sparks.point_of(bolt, along), _sparks.progress.bind(bolt), color)
+
+
 ## Da collegare al segnale sweep_launched del duello: il colpo che prende tutti.
 func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
 	if _attack == null or _boss.hits_by_hand():
@@ -2000,7 +2014,8 @@ func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
 	if _attack.takes_all:
 		for i: int in fighters:
 			_side_bolts.append(_throw_bolt(seconds, _attack.type.color, 1.0, i))
-	if _attack.hit_sheet != null and _help_scenes.lands_whole():
+			_give_shot(0, _side_bolts[-1], _attack.type.color)
+	if _attack.hit_sheet != null and not _boss.shoots() and _help_scenes.lands_whole():
 		for i: int in fighters:
 			later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, i))
 
@@ -2019,7 +2034,7 @@ func _pull_bolts() -> void:
 
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
 func _draws_blow() -> bool:
-	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand()
+	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand() and not _boss.shoots()
 
 
 # Il colpo del boss addosso a chi lo prende.
@@ -2231,12 +2246,15 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 				if _bolts.is_empty() and not _boss.strikes_again():
 					freeze(_numbers.hand_freeze)
 				return
-			if not _draws_blow() and not by_hand:
+			var by_shot: bool = _boss.shoots() and _help_scenes.lands_whole()
+			if not _draws_blow() and not by_hand and not by_shot:
 				_burst(figure.middle(), TAKEN_COLOR, 1.0, 0.0)
 			# Coi colpi in arrivo la camera non trema: la scossa arriva alla fine.
 			_shake_waiting = maxf(_shake_waiting, _numbers.hurt_shake)
+			var turned: bool = by_shot and _boss.shot_lands(figure, stands)
 			if stands:
-				figure.flash(0.0, TAKEN_COLOR)
+				if not turned:
+					figure.flash(0.0, TAKEN_COLOR)
 				figure.shake(_numbers.boss_shake, 0.0)
 				figure.recoil(-_numbers.line() * _numbers.recoil_distance)
 

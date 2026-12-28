@@ -124,7 +124,7 @@ Tasto B, poi Tab fino a "Il Coro". Numeri, attacchi e regola dell'enigma sono qu
 - **Allarme:** il corpo si sposta poco, è il collo che si allunga fin sopra al mostro puntato.
 - **Il ritratto** viene dal modello, non è un disegno.
 - **Restano a C4:** onde ed effetti dei colpi da lontano, l'enigma detto dalle facce, lo speciale, l'equilibrio.
-- **Idea di Claude per C4, non decisa:** il giudizio cade sul mostro che ha fatto più danno, cioè su chi si è fatto più notare.
+- **Idea di Claude, non decisa (in C4 non è stata usata, perché cambia una regola):** il giudizio cade sul mostro che ha fatto più danno, cioè su chi si è fatto più notare.
 
 ## Braccia e metà vita rifatte (2026-12-28, dopo il giudizio su C3)
 
@@ -149,3 +149,31 @@ Davide: "devi rifinire la seconda fase, è troppo abbozzata la qualità", "le ma
 - **Quando morde** la telecamera sta un filo più larga e più alta: prima, nel momento del morso, i suoi occhi uscivano dallo schermo (`blow_torn` di `BossBodyData`).
 - **L'urlo:** gli anelli rossi non gli coprono più il volto.
 - **Quanto pesa:** circa 38.000 triangoli in tutto (prima circa 18.000), un solo disegno per espressione. Fps sul PC di Davide non misurati.
+
+Giudizio di Davide: "Volto ok, fai C4".
+
+## Gli attacchi (C4, 2026-12-28)
+
+Quello che si vede lo ha approvato Davide nella tabella dei colpi; come è fatto sono scelte di Claude, da giudicare.
+
+- **Cosa non andava:** Canone, Sguardo e speciale usavano la palla di luce di tutti i boss e un disegno in prestito (un tornado, delle stelle).
+- **Canone:** ogni gruppo, quando apre la bocca, lascia andare l'eco delle proprie facce: urlano, con la pelle che resta indietro, e ti passano attraverso. Sono 4, poi 5, poi 6. Il volto grande le sputa dalla bocca: 4, 6, 8.
+- **Sguardo:** un filo rosso per ogni faccia, uno alla volta, finché ti hanno tutte addosso; poi si accendono insieme e chi è guardato diventa pietra per un attimo e si crepa.
+- **Voltata:** l'aria viene risucchiata nelle maschere cave, poi si rigirano e la buttano fuori addosso a tutta la squadra.
+- **La tua voce:** il turno prima restano tutte a bocca aperta senza un suono. Poi tacciono, e ne parte una sola, quella in ritardo, che cresce fino a essere più alta del domatore.
+- **L'enigma:** una faccia sola ha il colore dell'elemento, e muove le labbra. Il foglietto che lo scrive resta.
+- **Il colpo fermato o deviato** si vede: le facce si disfano contro chi le ferma, o passano di fianco.
+- **La camera** dei colpi sta un filo più larga e più alta: le teste in cima uscivano dallo schermo.
+- **Suoni:** quelli degli altri boss, per ora (C6).
+- **Corretto strada facendo:** passando dall'agguato al colpo la testa faceva uno scatto (fino a 1,6 unità in un fotogramma); adesso il collo raggiunge il bersaglio strada facendo.
+
+**Equilibrio, rimisurato** (mostri veri di livello 12, 60 duelli per casella; duelli vinti senza mai intervenire / intervenendo a caso / scegliendo bene). È duro quanto la Sfinge: nessun numero è cambiato.
+
+| Mostri | Il Coro | La Sfinge |
+| --- | --- | --- |
+| 1 | 33 / 53 / 47% | 35 / 45 / 43% |
+| 2 | 53 / 92 / 98% | 47 / 93 / 95% |
+| 3 | 37 / 88 / 98% | 40 / 75 / 95% |
+| 4 | 43 / 92 / 100% | 50 / 97 / 100% |
+
+Come provarlo: tasto B dal titolo (Modalità), poi Tab fino a "Il Coro".

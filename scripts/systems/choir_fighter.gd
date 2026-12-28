@@ -12,6 +12,9 @@ const EYES_ALL: float = 9.0
 const REST: StringName = &""
 const LOOM_MOVE: StringName = &"loom"
 const DOWN_MOVE: StringName = &"down"
+const TURN_MOVE: StringName = &"turn"
+const VOICE_MOVE: StringName = &"voice"
+const STARE_MOVE: StringName = &"stare"
 ## I movimenti che per lui sono il collo teso verso qualcuno.
 const REACHING: Array[StringName] = [LOOM, RUN, WALK, STUCK, STUCK_LEFT]
 const FACE: ChoirModel.Form = ChoirModel.Form.FACE
@@ -30,6 +33,9 @@ var _pointing: float = 0.0
 ## Dove si tende il collo adesso: insegue il bersaglio.
 var _reaching: Vector3 = Vector3.ZERO
 var _last_view: float = INF
+## Quello che manda addosso da lontano, e quanto restano a bocca aperta mentre si carica.
+var _voices: ChoirVoices
+var _hush: float = 0.0
 ## Un colpo su tre viene da un'altra parte: non sbattono sempre le stesse.
 var _knock_from: int = 0
 
@@ -44,6 +50,9 @@ func _ready() -> void:
 	_paint = _mesh.material_override as ShaderMaterial
 	_choir.landed.connect(func(_id: StringName, _beat: int, at: Vector3) -> void: landed.emit(_doing, at))
 	_choir.changed_body.connect(func() -> void: changed_body.emit())
+	_voices = ChoirVoices.new()
+	add_child(_voices)
+	_voices.setup(self, _choir, fighter.voices)
 	reset()
 
 
@@ -64,6 +73,7 @@ func wear_body(which: int) -> void:
 
 func advance(seconds: float) -> void:
 	_look_back(seconds)
+	_bounced += seconds
 	if _pointing > 0.0:
 		_pointing -= seconds
 	if current_movement() == IDLE:
@@ -80,8 +90,15 @@ func advance(seconds: float) -> void:
 			if _choir.position_in_movement() >= span.x and _choir.position_in_movement() < span.y:
 				seconds *= span.z
 				break
+	_hush = move_toward(_hush, float(ember > 0.0 and not is_down() and not is_dying()), seconds / fighter.voices.hush_seconds)
+	_choir.open_mouths(smoothstep(0.0, 1.0, _hush) * fighter.voices.hush)
+	if _choir.is_marked():
+		_clock += seconds
+		_choir.whisper = fighter.voices.whisper * maxf(sin(_clock * TAU * fighter.voices.whisper_speed) * sin(_clock * 1.3), 0.0)
 	_choir.advance(seconds)
 	_at = _choir.position_in_movement()
+	_voices.blow(_at if _real() == TURN_MOVE and is_striking() else -1.0, _target, seconds)
+	_voices.advance(seconds)
 	var id: StringName = current_movement()
 	if not _has_landed and not _has_target and config.strike_at.has(id) and _at >= config.strike_at[id]:
 		_has_landed = true
@@ -235,6 +252,7 @@ func cast_at(target: Vector3, seconds: float = 0.0) -> float:
 
 
 func _hit_with(id: StringName, move: StringName, target: Vector3, seconds: float) -> float:
+	var poised: bool = is_poised()
 	var goes_on: bool = seconds > 0.0 and is_striking() and absf(_choir.next_hit_in() - seconds) < fighter.same_run_seconds and _is_doing(move)
 	_doing = id
 	_poised = &""
@@ -242,16 +260,69 @@ func _hit_with(id: StringName, move: StringName, target: Vector3, seconds: float
 	_target = target
 	if goes_on:
 		return seconds
-	_reaching = target
-	return _choir.strike(move, target, seconds)
+	# Dall'agguato parte da dove era teso, e il collo lo raggiunge strada facendo: se no farebbe uno scatto.
+	_reaching = _near(target) if poised else target
+	var takes: float = _choir.strike(move, target, seconds)
+	_choir.reach_for(_reaching)
+	return takes
 
 
 func _is_doing(move: StringName) -> bool:
 	return _real() == move
 
 
+## Quello che manda da lontano lo fa con le sue facce: niente luce in volo né disegno del colpo.
+func shoots() -> bool:
+	return true
+
+
+func shoot(beat: int, road: Callable, clock: Callable, color: Color) -> void:
+	var move: StringName = _move_of(String(CAST))
+	_voices.send(ChoirVoices.Kind.OWN if move == VOICE_MOVE else ChoirVoices.Kind.GAZE if move == STARE_MOVE else ChoirVoices.Kind.ECHO, beat, road, clock, color)
+
+
+func stop_shots() -> void:
+	_voices.halt()
+
+
+func voices() -> ChoirVoices:
+	return _voices
+
+
+## Chi si fissa diventa pietra per un attimo.
+func shot_stone() -> Color:
+	return fighter.voices.stone if _move_of(String(CAST)) == STARE_MOVE else Color.TRANSPARENT
+
+
+func shot_chips() -> int:
+	return fighter.voices.stone_chips if _move_of(String(CAST)) == STARE_MOVE else 0
+
+
+func shot_hold() -> float:
+	return fighter.voices.stone_seconds
+
+
+## Dove va a finire quello che manda: sul bersaglio, o contro chi si è messo in mezzo; all'altezza di at.
+func aimed_at(at: Vector3) -> Vector3:
+	return Vector3(_target.x, at.y, _target.z) if _has_target else at
+
+
+## L'enigma: una faccia sola ha il colore dell'elemento, e muove le labbra.
+func mark(color: Color) -> void:
+	_choir.mark(color)
+
+
+func unmark() -> void:
+	_choir.unmark()
+
+
+func marked_point() -> Vector3:
+	return _choir.mask_in_world(_choir.marked_one()).origin if _choir.is_marked() else Vector3.INF
+
+
 ## Fermato: tutta la fila sbatte indietro.
 func rebound() -> void:
+	_bounced = 0.0
 	_choir.hit(_target + Vector3.UP * 2.0)
 	_doing = HIT
 	_has_target = false
@@ -351,6 +422,10 @@ func reset() -> void:
 	_look_back(0.0)
 	_choir.watch(_watched)
 	_choir.set_form(BODY)
+	_choir.unmark()
+	_hush = 0.0
+	_bounced = INF
+	_voices.clear()
 	_next_twitch = randf_range(config.twitch_every.x, config.twitch_every.y)
 
 
@@ -430,6 +505,8 @@ func eyes() -> PackedVector3Array:
 
 ## La bocca di chi canta: la faccia in cima, o il volto grande.
 func throat() -> Vector3:
+	if _choir.form == FACE:
+		return _choir.mouth_of_face()
 	var pair: PackedVector3Array = eyes()
 	var middle: Vector3 = pair[0].lerp(pair[1], 0.5)
 	return middle - global_basis.y.normalized() * pair[0].distance_to(pair[1]) * fighter.mouth_low

@@ -159,6 +159,12 @@ func stop(id: int) -> void:
 		_off(spark)
 
 
+## A che parte del suo tempo è il colpo id, da 0 a 1 (meno di zero = non c'è più).
+func progress(id: int) -> float:
+	var spark: Spark = _find(id)
+	return minf(spark.age / spark.seconds, 1.0) if spark != null else -1.0
+
+
 ## Dov'è la testa di un colpo in volo (INF = non c'è più).
 func where(id: int) -> Vector3:
 	var spark: Spark = _find(id)

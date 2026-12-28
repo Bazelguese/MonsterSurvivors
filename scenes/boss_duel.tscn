@@ -267,6 +267,7 @@ config = ExtResource("settings_data")
 [connection signal="boss_shaken" from="DuelSystem" to="Ui/DuelHud" method="on_boss_shaken"]
 [connection signal="boss_rule_changed" from="DuelSystem" to="Ui/DuelHud" method="on_boss_rule_changed"]
 [connection signal="boss_rule_worked" from="DuelSystem" to="Ui/DuelHud" method="on_boss_rule_worked"]
+[connection signal="boss_rule_changed" from="DuelSystem" to="DuelStage" method="on_boss_rule_changed"]
 [connection signal="boss_rule_worked" from="DuelSystem" to="DuelStage" method="on_boss_rule_worked"]
 [connection signal="boss_rule_eyed" from="DuelSystem" to="DuelStage" method="on_boss_rule_eyed"]
 [connection signal="fighter_swept" from="DuelSystem" to="Ui/DuelHud" method="on_fighter_swept"]

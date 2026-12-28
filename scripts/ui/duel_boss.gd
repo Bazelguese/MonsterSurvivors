@@ -595,6 +595,26 @@ func hits_by_hand() -> bool:
 	return STRIKES.has(_kind)
 
 
+## Vero se l'attacco in corso è da lontano e lo fa a modo suo: anche lì niente luce in volo né disegno.
+func shoots() -> bool:
+	return not hits_by_hand() and _model.shoots()
+
+
+## Parte il colpo beat: passa da road e arriva quando dice clock.
+func shoot(beat: int, road: Callable, clock: Callable, color: Color) -> void:
+	_model.shoot(beat, road, clock, color)
+
+
+## Un colpo da lontano è arrivato addosso a figure: vero se ha fatto lui il lampo.
+func shot_lands(figure: DuelFigure, alive: bool) -> bool:
+	if _model.shot_chips() > 0:
+		_rubble.burst(figure.home, _model.shot_chips(), Vector3.ZERO, _body.rubble_color, _chip_tint)
+	if not alive or _model.shot_stone().a <= 0.0:
+		return false
+	figure.flash(0.0, _model.shot_stone(), _model.shot_hold())
+	return true
+
+
 ## Si muove prima di tutti gli altri: chi ha in mano la segue senza restare indietro.
 func moves_first(on: bool) -> void:
 	_model.process_priority = -1 if on else 0
@@ -669,6 +689,8 @@ func blow_moves(at: Vector3) -> void:
 func blow_stopped() -> void:
 	if STRIKES.has(_kind) and _model.is_striking():
 		_model.rebound()
+	elif shoots():
+		_model.stop_shots()
 
 
 ## Da dove esce la luce del colpo numero hit adesso.
@@ -706,6 +728,20 @@ func plant(on: bool) -> void:
 ## Si sta caricando (attacco speciale in arrivo, "Si carica" piena), o non più.
 func charge(on: bool) -> void:
 	_model.ember = _body.charged_glow if on else 0.0
+
+
+## La regola ha un elemento (null = non più): se sa portarlo addosso, lo porta.
+func bear(element: TypeData) -> void:
+	if element == null:
+		_model.unmark()
+	else:
+		_model.mark(element.color)
+
+
+## Da dove parte il segno della sua regola: da chi porta l'elemento, o dal mezzo del corpo.
+func sign_point() -> Vector3:
+	var at: Vector3 = _model.marked_point()
+	return at if at.is_finite() else middle()
 
 
 ## Chiede il suo enigma.

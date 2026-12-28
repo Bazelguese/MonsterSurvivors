@@ -41,6 +41,8 @@ enum Look { OWN = -1, STARE, OPEN, LOOSE, BLIND }
 @export var shadow_shader: Shader
 
 const DYED: int = 3
+## Dove si cerca, su uno zigomo del volto grande, quella che prende colore: in luce, e che si mostra in ogni volto.
+const DYED_SPOT: Vector2 = Vector2(-0.13, 0.0)
 ## I nomi dei movimenti: quelli del volto grande finiscono così, e gli agguati cominciano così.
 const OF_FACE: String = "_face"
 const READY: String = "ready_"
@@ -162,6 +164,9 @@ var _memory: float = 0.0
 var _open: float = 0.0
 var _mark: Color = Color.WHITE
 var _marked: bool = false
+## Quella che ha colore nel volto grande, e quanto muove le labbra.
+var _dyed_face: int = DYED
+var whisper: float = 0.0
 var _seconds: float = 0.0
 var _sim_speed: float = 1.0
 var _way: PackedVector3Array = PackedVector3Array()
@@ -298,6 +303,16 @@ func mark(color: Color) -> void:
 
 func unmark() -> void:
 	_marked = false
+	whisper = 0.0
+
+
+## Quale maschera prende colore adesso, e se ce l'ha.
+func marked_one() -> int:
+	return _dyed_face if form == Form.FACE else DYED
+
+
+func is_marked() -> bool:
+	return _marked
 
 
 ## Fa un movimento (nel volto grande, la sua versione), senza un bersaglio nuovo.
@@ -528,6 +543,62 @@ func mask_place(i: int) -> Transform3D:
 	return _places[i]
 
 
+## Per chi manda in giro le loro facce (ChoirVoices). Dove sta nel mondo; che espressione ha, e la sua forma;
+## quanto è alta una maschera del corpo.
+func mask_in_world(i: int) -> Transform3D:
+	return global_transform * _places[i]
+
+
+func kind_of(i: int) -> int:
+	return _kinds[i]
+
+
+func kind_mesh(kind: int) -> Mesh:
+	return _near[kind]
+
+
+func mask_tall() -> float:
+	return global_basis.y.length() * config.mask_size
+
+
+## In mezzo alla bocca del volto grande, nel mondo.
+func mouth_of_face() -> Vector3:
+	return to_global(_face_frame() * (config.face_mouth * config.face_height))
+
+
+## Un occhio di questa maschera, nel mondo; e se è una pupilla del volto grande.
+func eye_of(i: int) -> Vector3:
+	return mask_in_world(i) * (Vector3(0.0, 0.0, 0.2) if is_pupil(i) else Vector3(0.152 * (1.0 if i % 2 == 0 else -1.0), 0.085, 0.1))
+
+
+func is_pupil(i: int) -> bool:
+	return form == Form.FACE and _cells[i] < 0
+
+
+## Le facce che cantano al colpo beat di una fila (le alte, il collo, le basse), al più many: prima chi guarda chi guarda.
+func singers(beat: int, many: int) -> PackedInt32Array:
+	return _nearest(range(_seats.size()).filter(func(i: int) -> bool: return _group_of(i) == beat % 3), many)
+
+
+## Chi guarda davvero, nell'ordine in cui gli si accendono gli occhi: tutte, o nel volto grande many e i due occhi.
+func gazers(many: int) -> PackedInt32Array:
+	var all: Array = range(_seats.size())
+	if form == Form.FACE:
+		all = range(_cells.size() - 2).filter(func(i: int) -> bool: return _shown[i] > 0.9 and _cells[i] >= 0)
+		var step: float = maxf(float(all.size()) / many, 1.0)
+		all = range(mini(many, all.size())).map(func(k: int) -> int: return all[int(k * step)])
+	all.sort_custom(func(a: int, b: int) -> bool: return _turns[a] < _turns[b])
+	if form == Form.FACE:
+		all.append_array([_cells.size() - 2, _cells.size() - 1])
+	return PackedInt32Array(all)
+
+
+func _nearest(all: Array, many: int) -> PackedInt32Array:
+	all = all.filter(func(i: int) -> bool: return not _shed.is_loose(i))
+	all.sort_custom(func(a: int, b: int) -> bool: return _places[a].origin.distance_squared_to(_eye) < _places[b].origin.distance_squared_to(_eye))
+	return PackedInt32Array(all.slice(0, many))
+
+
 ## La forma di una maschera adesso; quella della sua mano, dove sta (sul corpo) e quanto c'è.
 func mask_mesh(i: int) -> Mesh:
 	return _crowds[_kinds[i]].mesh
@@ -650,6 +721,15 @@ func _lay_out() -> void:
 		if face.shown[_cells[i]] > 0.5 and face.cells[_cells[i]].length() < face.cells[_cells[middle]].length():
 			middle = i
 	_swap_cells(config.late, middle)
+	var best: float = INF
+	for i: int in _cells.size():
+		var cell: int = _cells[i]
+		var always: bool = i != config.late
+		for look: int in Look.BLIND + 1:
+			always = always and face.shown[look * face.count + cell] > 0.5 and face.lights[look * face.count + cell] <= 1.0
+		if always and face.cells[cell].distance_to(DYED_SPOT) < best:
+			best = face.cells[cell].distance_to(DYED_SPOT)
+			_dyed_face = i
 	_cells.append_array(PackedInt32Array([-1, -1]))
 	for i: int in _cells.size():
 		_crooked.append(deg_to_rad(clampf(rng.randfn(0.0, config.crooked), -2.0 * config.crooked, 2.0 * config.crooked)))
@@ -807,8 +887,8 @@ func _pose(seconds: float) -> void:
 			# Più di uno: è un dente, e il resto è quanto è chiaro.
 			if _lit[i] > 1.0:
 				dye = Color(config.tooth_color * (_lit[i] - 1.0) * out * out, TINTED)
-		if _marked and i == DYED:
-			dye = Color(_mark, TINTED)
+		if _marked and i == marked_one():
+			dye = Color(_mark * (config.mark_light if form == Form.FACE else 1.0), TINTED)
 		# Bocca e occhi stanno in un numero solo: la parte intera è la bocca in 64 passi, il resto gli occhi.
 		var told: float = roundf(_mouth_of(i) * 64.0) + 0.5 * gaze
 		_crowds[_kinds[i]].set_instance_transform(_ranks[i], _places[i])
@@ -853,11 +933,16 @@ func turned_of(i: int) -> float:
 	return _wave(now[ChoirPose.TURNED], _turns[i], config.lit_wave if last or is_dying() else config.turn_wave)
 
 
+# Con chi canta.
+func _group_of(i: int) -> int:
+	return i % 3 if form == Form.FACE else (0 if _seats[i].x > 0.8 else (1 if i < config.neck_count else 2))
+
+
 func _mouth_of(i: int) -> float:
 	var now: PackedFloat32Array = _mover.now
-	var group: int = i % 3 if form == Form.FACE else (0 if _seats[i].x > 0.8 else (1 if i < config.neck_count else 2))
+	var group: int = _group_of(i)
 	var murmur: float = now[ChoirPose.UNREST] * config.unrest_mouth * maxf(sin(_seconds * config.unrest_speed * (1.0 + 0.6 * _turns[i]) + i * 2.1), 0.0) if form == Form.FACE else 0.0
-	return clampf(maxf(maxf(_open, murmur), now[ChoirPose.MOUTH_TOP + group]) + (now[ChoirPose.LATE_MOUTH] if i == config.late else 0.0), 0.0, 1.0)
+	return clampf(maxf(maxf(_open, murmur), now[ChoirPose.MOUTH_TOP + group]) + (now[ChoirPose.LATE_MOUTH] if i == config.late else 0.0) + (whisper if _marked and i == marked_one() else 0.0), 0.0, 1.0)
 
 
 # La strada del corpo adesso: il collo va dove dice il movimento, il resto gli va dietro; vuoto, sta a terra.

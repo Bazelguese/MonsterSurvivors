@@ -23,6 +23,9 @@ extends Resource
 ## Arrivato nell'agguato continua a ondeggiare: per quanti secondi la camera impara dove finiscono gli occhi.
 @export var wander_seconds: float = 6.0
 
+## Quello che manda addosso da lontano, l'enigma e lo speciale in arrivo.
+@export var voices: ChoirVoicesConfig
+
 @export_group("Quando aspetta")
 ## Per quanto guardano chi hanno scelto, prima di tornare a guardare chi ha la parola.
 @export var point_seconds: float = 1.6

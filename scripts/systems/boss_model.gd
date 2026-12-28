@@ -366,6 +366,47 @@ func retarget(target: Vector3) -> void:
 	_target = target
 
 
+## Vero per chi ha un modo suo di colpire da lontano: allora la luce in volo e il disegno del colpo non si
+## vedono, e il duello gli dice con shoot da dove passa ogni colpo (road: una parte della strada, 0-1 -> il
+## punto) e a che parte del suo tempo è (clock; meno di zero = è arrivato). stop_shots = qualcosa li ferma.
+func shoots() -> bool:
+	return false
+
+
+func shoot(_beat: int, _road: Callable, _when: Callable, _color: Color) -> void:
+	pass
+
+
+func stop_shots() -> void:
+	pass
+
+
+## Che colore prende per un attimo chi incassa un suo colpo da lontano (trasparente = nessuno), e quante schegge saltano.
+func shot_stone() -> Color:
+	return Color.TRANSPARENT
+
+
+func shot_chips() -> int:
+	return 0
+
+
+func shot_hold() -> float:
+	return 0.0
+
+
+## La sua regola ha un elemento (l'enigma): chi sa farlo se lo mette addosso. marked_point = dove (INF = da nessuna parte).
+func mark(_color: Color) -> void:
+	pass
+
+
+func unmark() -> void:
+	pass
+
+
+func marked_point() -> Vector3:
+	return Vector3.INF
+
+
 ## La mano è stata fermata: rimbalza indietro.
 func rebound() -> void:
 	_bounced = 0.0

@@ -191,6 +191,10 @@ extends Resource
 ## A riposo: i volti che tiene, uno dopo l'altra, e ogni quanti secondi cambia.
 @export var rest_looks: PackedInt32Array = PackedInt32Array([0, 0, 3])
 @export var rest_look_seconds: float = 6.5
+## Quanto è più chiara, fra tutte le altre, quella che porta il colore dell'enigma.
+@export var mark_light: float = 1.7
+## In mezzo alla sua bocca aperta (volto alto 1): da lì esce quello che canta.
+@export var face_mouth: Vector3 = Vector3(0.0, -0.21, 0.06)
 ## Le pupille: quanto sono più grandi delle altre, quanto si spostano dentro l'occhio (parte della sua mezza
 ## misura) e quanto stanno in fuori.
 @export var pupil_scale: float = 1.7

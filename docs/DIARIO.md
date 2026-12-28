@@ -6754,3 +6754,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
 - Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
+
+## 2026-12-28 — Il Coro: gli attacchi (C4)
+
+- Davide: "Volto ok, fai C4". Il volto grande con 192 facce è approvato.
+- Fatto: via la palla di luce e i disegni in prestito. Canone = l'eco delle facce che cantano ti passa attraverso; Sguardo = un filo rosso per faccia, uno alla volta, poi chi è guardato si crepa come pietra; Voltata = l'aria risucchiata nelle maschere e buttata fuori; La tua voce = una faccia sola che cresce arrivando sul domatore, dopo un turno intero a bocche aperte. L'enigma lo porta una faccia del colore dell'elemento, che muove le labbra. Tutto è in `ChoirVoices`.
+- Trovato e corretto: uno scatto della testa fra l'agguato e il colpo; la telecamera dei colpi tagliava le teste in cima.
+- Le prove degli attacchi non conoscevano un boss senza mani: adesso sì. "Allarme", "stop" e "times", rossi da C3, passano.
+- Equilibrio: 1.440 duelli, il Coro è duro quanto la Sfinge (tabella nel progetto). Nessun numero cambiato.
+- Resta rosso `test_duel_acts -- --only=boss` col volto grande: la scritta CONTRATTACCO! arriva vicino al muso. È la parata di prima, che nel gioco non c'è più.
+- Aperto: il giudizio di Davide; gli fps sul suo PC; se il giudizio debba cadere su chi ha fatto più danno (cambia una regola, non l'ho fatto). Poi C5, la tana.
