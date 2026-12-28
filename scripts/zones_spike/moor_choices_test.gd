@@ -359,7 +359,9 @@ func _check_visit() -> void:
 	await _key(KEY_D)
 	_check(stage.is_whipping(), "D: la telecamera parte")
 	await _key(KEY_D)
-	await _ride(stage, 90, watch)
+	await _ride(stage, 40, watch)
+	var seen_at: float = stage.guest_on_screen().x
+	_check(seen_at > 0.04 and seen_at < 0.45, "arrivati, lei è già a sinistra delle scritte (%.2f)" % seen_at)
 	_check(stage.shown_guest() == stage.guest_of(three[2]) and not stage.is_whipping(), "D due volte di fila: si è dalla terza")
 	await _key(KEY_A)
 	await _ride(stage, 20, watch)
@@ -522,10 +524,10 @@ func _tour(part: int) -> void:
 	for line: int in ([1, 7, 5] if part == 1 else [4, 6, 0]):
 		three.append_array(_squad(line, 1))
 	_offer(three, team)
-	await _seconds(8.0)
+	await _seconds(6.2)
 	for k: int in 2:
 		_offers.look_at_choice(k + 1)
-		await _seconds(5.0)
+		await _seconds(3.7)
 	var taken: int = 2 if part == 1 else 1
 	if part == 2:
 		_offers.look_at_choice(1)

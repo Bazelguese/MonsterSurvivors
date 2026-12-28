@@ -354,6 +354,7 @@ func _whipped() -> Vector2:
 # Da adesso si vede questo.
 func _enter(home: Home) -> void:
 	var old: Home = _shown
+	var is_first: bool = old == null or old.place == null
 	_shown = home
 	if old != null and old != home:
 		if old.place != null:
@@ -370,13 +371,19 @@ func _enter(home: Home) -> void:
 		return
 	home.place.visible = true
 	_arriving = CONFIG.arrive_seconds
-	# La prima volta si vede tutto il posto; dopo una frustata si è già quasi da lei.
-	var near: Array = _wanted()
-	var share: float = 0.0 if old == null or old.place == null else 0.62
-	_eye = home.data.arrive_eye.lerp(near[0], share)
-	_look = home.data.arrive_look.lerp(near[1], share)
-	_lens = lerpf(home.data.arrive_fov, near[2], share)
 	_eye_pace = Vector3.ZERO
+	if is_first:
+		# La prima volta si vede tutto il posto.
+		_eye = home.data.arrive_eye
+		_look = home.data.arrive_look
+		_lens = home.data.arrive_fov
+	else:
+		# Dopo una frustata lei è già dove deve stare, a sinistra delle scritte: ci si avvicina e basta.
+		_pace = Vector3.ZERO
+		var near: Array = _wanted()
+		_look = near[1]
+		_eye = _look + (near[0] - _look) * CONFIG.whip_far
+		_lens = near[2]
 	_look_pace = Vector3.ZERO
 	_lens_pace = 0.0
 	_pace = Vector3.ZERO

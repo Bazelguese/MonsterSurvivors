@@ -6654,7 +6654,7 @@ Resta aperto: il suo giudizio sui sei; poi la schermata (telecamera da un habita
 
 **Giudizio di Davide sui sei, 2026-12-28: "Sì, fai la schermata". Fatta.** "Chi ti segue?" adesso è negli otto habitat, nel gioco: la telecamera va da una creatura all'altra con una frustata e la segue mentre vive (ognuna la si trova a un altro punto della giornata); a destra il nome sul suo colore e tutto quello che se ne sa, in basso i tre ritratti; presa una, corre davanti e prova davvero la mossa che si guarda, col disegno che ha in partita. Ogni posto ha il suo suono di fondo. I posti sono dati (`data/habitats/`, scritti da `tools/habitat_days.py`). Tolta la versione della conca (`OfferStage`, `MeadowGuest`, `tamer_meadow.py`).
 Scelte di Claude: la frustata fra un posto e l'altro; il domatore qui non si vede; se si torna indietro dalle mosse la creatura riprende la sua giornata. Sistemato nell'acqua un ciuffo di canne che copriva Gocciolo.
-Prove: scelte della brughiera 40, squadra offerta 32 / 31 / 30, giro nella partita vera 8, guardaroba 47, hub 29, titolo 34, fluidità 5, schermo pulito 16.
+Prove: scelte della brughiera 78 (41 di questa schermata), squadra offerta 32 / 31 / 30, giro nella partita vera 8, guardaroba 47, hub 29, titolo 34, fluidità 5, schermo pulito 16.
 Resta aperto: il giudizio di Davide; gli fps sul suo PC; i gesti di vita fatti apposta (oggi mangiano col movimento con cui posano una cosa, più le briciole).
 
 ## 2026-12-28 — Bozze: le schermate dentro i luoghi veri

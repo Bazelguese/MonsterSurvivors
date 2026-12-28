@@ -40,6 +40,8 @@ extends Resource
 @export var whip_out: float = 0.15
 @export var whip_in: float = 0.3
 @export var whip_degrees: float = 34.0
+## Arrivando, quanto è più lontana di dove si fermerà (1 = già lì).
+@export var whip_far: float = 1.55
 @export_group("Le mosse")
 ## Una prova ogni tanto; quando parte il disegno; quanto è grande al massimo e al minimo.
 @export var try_seconds: float = 2.7

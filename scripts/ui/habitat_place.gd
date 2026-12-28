@@ -16,6 +16,8 @@ const WATER_WIDE: float = 60.0
 const FALLS: Array[PackedFloat32Array] = [[9.4, 3.3, 1.25, 1.4, -1.9, -1.3], [3.45, -0.1, 1.5, 1.9, -0.9, 0.35]]
 const FALL_CUTS: Vector2i = Vector2i(10, 7)
 const FALL_SHINE: float = 0.55
+## I puntini spariscono più vicini di così.
+const MOTE_NEAR: Vector2 = Vector2(1.8, 2.8)
 
 var data: HabitatData
 var _paints: Array[ShaderMaterial] = []
@@ -116,6 +118,10 @@ func _add_motes(from: HabitatMotes) -> void:
 	node.multimesh = many
 	var paint: StandardMaterial3D = _flat(from.color)
 	paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	# Uno troppo vicino alla telecamera sarebbe un quadratone.
+	paint.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	paint.distance_fade_min_distance = MOTE_NEAR.x
+	paint.distance_fade_max_distance = MOTE_NEAR.y
 	node.material_override = paint
 	add_child(node)
 	_motes.append(many)
