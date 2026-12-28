@@ -110,15 +110,15 @@ func _draw() -> void:
 	_fit_title(_story.title(), config.title_size, room)
 	_draw_title(from, room)
 	_note(NAME_FONT, from + Vector2(0.0, _title_size * 0.74), _story.title(), _title_size)
-	_draw_sentence(from.x, room)
+	_draw_kept(from.x, room, _draw_sentence(from.x, room))
 	_draw_numbers(from.x, room)
 	for k: int in _story.squad.size():
 		_draw_member(k)
 	_draw_options(from.x, room)
 
 
-# Su due righe al massimo; se ne avanza un pezzetto si stringe un po', finché sta su una.
-func _draw_sentence(x: float, room: float) -> void:
+# Torna dov'è l'ultima riga. Su due righe al massimo; se ne avanza un pezzetto si stringe un po', finché sta su una.
+func _draw_sentence(x: float, room: float) -> float:
 	var size_now: int = config.sentence_size
 	var lines: Array[Array] = _wrap([[_story.sentence(), BONE]], size_now, room)
 	while lines.size() > 2 or size_now > config.sentence_least and lines.size() == 2 and _line_width(lines[1], size_now) < room * 0.25:
@@ -129,6 +129,17 @@ func _draw_sentence(x: float, room: float) -> void:
 		_draw_words(Vector2(x, y), line, size_now)
 		_note(ElectricUi.small_font(), Vector2(x, y), " ".join(line.map(func(word: Array) -> String: return word[0])), size_now)
 		y += size_now * 1.26
+	return y - size_now * 1.26
+
+
+func _draw_kept(x: float, room: float, y: float) -> void:
+	var words: String = _story.kept_line()
+	if words.is_empty():
+		return
+	var size_now: int = config.kept_size
+	while _wide(ElectricUi.small_font(), words, size_now) > room:
+		size_now -= 1
+	_say(ElectricUi.small_font(), Vector2(x, y + config.kept_line), words, size_now, OCHRE)
 
 
 func _line_width(words: Array, size_now: int) -> float:

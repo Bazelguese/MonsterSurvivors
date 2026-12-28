@@ -81,7 +81,7 @@ const MAIN_WIRES: Array = [
 	["ProgressionSystem", "level_up_changed", "on_level_up_changed"],
 	["ProgressionSystem", "cards_offered", "on_cards_offered"],
 	["ProgressionSystem", "cards_resolved", "on_cards_resolved"],
-	["EvolutionSystem", "evolution_offered", "on_evolution_offered"],
+	["EvolutionScene", "offered_plain", "on_evolution_offered"],
 	["EvolutionSystem", "evolved", "on_evolved"],
 	["Pickups", "item_collected", "on_item_collected"],
 	["MonsterLevels", "leveled_up", "on_monster_leveled_up"],

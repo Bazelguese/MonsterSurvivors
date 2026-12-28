@@ -14,6 +14,7 @@ display_name = "Stormcatcher"
 type = ExtResource("2")
 cooldown = 16.0
 move_kind = 1
+skeletons = 64
 shape = 3
 radius = 4.0
 vfx_sheet = ExtResource("3")

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="PadroneFighterConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/padrone_fighter_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+leap_seconds = 0.42
+leap_most = 10.0
+leap_arc = 0.03
+leap_keep = 0.6
+home_seconds = 0.62
+home_arc = 0.03
+turn_degrees = 50.0
+run_speeds = Vector2(5.625, 7.263)
+walk_speeds = Vector2(1, 1.2778)
+gaze_spans = Dictionary[StringName, Vector2]({
+&"die": Vector2(0, 0),
+&"downed": Vector2(0, 0),
+&"fall": Vector2(0, 0),
+&"hit": Vector2(0.5, 99),
+&"land": Vector2(1.45, 99),
+&"rise": Vector2(1.1, 99),
+&"run_1": Vector2(0, 0),
+&"slamL": Vector2(0, 0.8),
+&"slamL_1": Vector2(0, 0.66),
+&"slamR": Vector2(0, 0.8),
+&"slamR_1": Vector2(0, 0.66),
+&"smooth": Vector2(0, 0),
+&"snapL": Vector2(0, 0.44),
+&"snapR": Vector2(0, 0.44),
+&"sweepL": Vector2(0, 0.46),
+&"sweepR": Vector2(0, 0.46),
+&"tear": Vector2(0, 0)
+})
+smooth_share = 0.6
+ready_glow = 0.7

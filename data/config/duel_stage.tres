@@ -113,6 +113,15 @@
 [ext_resource type="Resource" path="res://data/vfx/latch_hit.tres" id="latch_hit"]
 [ext_resource type="Resource" path="res://data/vfx/feast_hit.tres" id="feast_hit"]
 [ext_resource type="Resource" path="res://data/vfx/backlash_hit.tres" id="backlash_hit"]
+[ext_resource type="Resource" path="res://data/vfx/torch_hit.tres" id="torch_hit"]
+[ext_resource type="Resource" path="res://data/vfx/whetstone_hit.tres" id="whetstone_hit"]
+[ext_resource type="Resource" path="res://data/vfx/stampede_hit.tres" id="stampede_hit"]
+[ext_resource type="Resource" path="res://data/vfx/taproot_hit.tres" id="taproot_hit"]
+[ext_resource type="Resource" path="res://data/vfx/bloodletting_hit.tres" id="bloodletting_hit"]
+[ext_resource type="Resource" path="res://data/vfx/live_wire_hit.tres" id="live_wire_hit"]
+[ext_resource type="Resource" path="res://data/vfx/flotsam_hit.tres" id="flotsam_hit"]
+[ext_resource type="Resource" path="res://data/vfx/hit_run_hit.tres" id="hit_run_hit"]
+[ext_resource type="Resource" path="res://data/vfx/live_wire_snap.tres" id="live_wire_snap"]
 
 [sub_resource type="Resource" id="threat_lean"]
 script = ExtResource("gesture")
@@ -573,6 +582,7 @@ volleys = 3
 volley_degrees = 24.0
 needle_sheet = ExtResource("needles")
 sheet_leads = Dictionary[ExtResource("vfx_sheet"), float]({
+ExtResource("live_wire_snap"): 0.43,
 ExtResource("pit_snap"): 0.43,
 ExtResource("caltrops_prick_hit"): 0.06,
 ExtResource("keg_lay_hit"): 0.37,
@@ -582,6 +592,14 @@ ExtResource("fleche_again_hit"): 0.13,
 ExtResource("blaze_again_hit"): 0.17,
 ExtResource("lava_again_hit"): 0.23,
 ExtResource("feather_back_hit"): 0.2,
+ExtResource("hit_run_hit"): 0.11,
+ExtResource("flotsam_hit"): 0.19,
+ExtResource("live_wire_hit"): 0.11,
+ExtResource("bloodletting_hit"): 0.13,
+ExtResource("taproot_hit"): 0.19,
+ExtResource("stampede_hit"): 0.11,
+ExtResource("whetstone_hit"): 0.13,
+ExtResource("torch_hit"): 0.13,
 ExtResource("shove_hit"): 0.15,
 ExtResource("tease_hit"): 0.09,
 ExtResource("assault_hit"): 0.13,

@@ -195,6 +195,17 @@ func is_sliding() -> bool:
 	return not _acting and _gait >= 0 and body.data.roles.has("slide") and body.clip == _clip("slide")
 
 
+## Esulta sul posto (un compagno è evoluto).
+func cheer() -> void:
+	if _down:
+		return
+	_acting = true
+	_gait = -1
+	_busy_left = 0.0
+	body.pace = 1.0
+	body.play(_clip("joy"), config.blend_seconds)
+
+
 ## Un colpo preso: trasale, se non sta già facendo altro.
 func hurt() -> void:
 	if _down or _acting or _hurt_rest > 0.0:

@@ -30,6 +30,7 @@ display_name = "Thunderhead"
 type = ExtResource("2")
 cooldown = 18.0
 move_kind = 2
+skeletons = 64
 gesture = 9
 alterations = Array[ExtResource("alt_data")]([SubResource("own_thunderhead_shape")])
 gesture_alterations_ready = PackedInt32Array(1)

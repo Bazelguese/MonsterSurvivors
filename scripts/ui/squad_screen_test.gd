@@ -8,7 +8,7 @@ extends Node
 ##   --shots=<cartella> fotografa (serve uno schermo, anche finto); --only=shots soltanto le foto
 ##   --tour             il giro della schermata, da registrare con --write-movie <file>.avi --fixed-fps 30
 
-const EXPECTED: int = 75
+const EXPECTED: int = 85
 const SCREEN: PackedScene = preload("res://scenes/squad_select.tscn")
 const SINGLE: Script = preload("res://scripts/zones_spike/zones_squad_select.gd")
 const LINKS: LinksConfig = preload("res://data/config/links.tres")
@@ -46,6 +46,7 @@ func _ready() -> void:
 		await _start_and_again()
 		await _one_monster()
 		await _bones()
+		await _missing_ones()
 		_check(_checks == EXPECTED - 2, "i controlli sono tutti", "%d su %d" % [_checks + 2, EXPECTED])
 	if not _shots.is_empty():
 		await _photos()
@@ -335,6 +336,81 @@ func _one_monster() -> void:
 	_check(_select._open and _step() == FirstState.Step.WHO and _select.current_monster() == 1, "\"Cambia il primo\" riapre qui, su chi era stato scelto")
 
 
+# --- Chi manca alla collezione -------------------------------------------------------------
+
+# Lo stato lo fa la prova: chi manca lo decide ZonesSquadSelect (test_collection).
+func _missing_ones() -> void:
+	_forget()
+	await _open(true)
+	var before: String = _page.told()
+	_show_missing([], -1)
+	_check(_page.told() == before and not _says("8 di 8"), "senza nessuno che manca la pagina è quella di prima")
+	var leaks: PackedStringArray = PackedStringArray()
+	var wrong: PackedStringArray = PackedStringArray()
+	for index: int in 8:
+		var others: Array = range(8).filter(func(k: int) -> bool: return k != index)
+		_select._looked = index
+		_show_missing([index], -1)
+		var data: MonsterData = _roster.monsters[index]
+		for secret: String in [data.name_at(0), data.role, data.pitch, FirstPage.ZONE_WORDS[data.zone], LONGEST_NOTE, "Debole contro"] + data.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name):
+			if _says_all(secret):
+				leaks.append("%s: %s" % [data.name_at(0), secret])
+		if not (_says("???") and _says_all(data.primary_type.display_name) and _says_all("Non è ancora con te") and _says_all("Fai un patto con una creatura così, nella brughiera") and _says("7 di 8 sono con te")):
+			leaks.append("%s: %s" % [data.name_at(0), _page.told()])
+		_show_missing(others, index)
+		if _covered() != "":
+			wrong.append(_covered())
+		if not _says("1 di 8 è con te") or not _says("nuovo") or not _says(data.name_at(0)):
+			leaks.append("solo %s: %s" % [data.name_at(0), _page.told()])
+		# Nella fila, visto da un altro.
+		_select._looked = posmod(index + 1, 8)
+		_show_missing(others, index)
+		if _covered() != "" or not _says("nuovo") or not _says(data.name_at(0)):
+			wrong.append("%s nella fila: %s" % [data.name_at(0), _covered()])
+		_show_missing([1, 4, 6].filter(func(k: int) -> bool: return k != index), index)
+		if _covered() != "":
+			wrong.append(_covered())
+	_check(leaks.is_empty(), "di chi manca si sa solo l'elemento, e chi si ha si legge", " | ".join(leaks.slice(0, 3)))
+	_check(wrong.is_empty(), "e niente si copre, con uno, cinque e sette", " | ".join(wrong.slice(0, 3)))
+	_check(_page.items().all(func(item: FirstPage.Item) -> bool: return item.size >= 16), "niente è più piccolo di 16")
+	# La conferma.
+	var state: FirstState = _select._state()
+	state.sure = "Cancello i mostri presi e la sciarpa, e torniamo al lago?"
+	_page.show_state(state)
+	_check(_says(state.sure) and _says("INVIO sì") and _says("ESC no") and not _says("guarda gli altri") and _covered() == "", "la conferma prende il posto dei comandi", _covered())
+	_check(_page.spots(&"yes") == 1 and _page.spots(&"no") == 1 and _page.spots(&"go") == 0, "e si può rispondere col mouse")
+	# In scena: neri, e non esultano.
+	var stage: SunsetStage = _select.stage()
+	_select._looked = 2
+	_show_missing([2, 3], -1)
+	for wait: int in 200:
+		if stage.bones_of(2) != null and stage.bones_of(0) != null:
+			break
+		await _frames(2)
+	_check(range(8).all(func(k: int) -> bool: return (stage._monsters[k].material.get_shader_parameter(&"hidden") == 1.0) == (k in [2, 3])), "sono sagome nere solo loro")
+	var cheered: bool = false
+	for wait: int in 60:
+		await _frames(1)
+		cheered = cheered or stage.bones_of(2).is_gesturing()
+	_check(not cheered and stage.bones_of(2).is_running(), "una sagoma nera respira ma non esulta")
+	_show_missing([3], -1)
+	_check(stage._monsters[2].material.get_shader_parameter(&"hidden") == 0.0, "appena si ha torna com'è")
+	_check(FirstState.new().missing_lines.is_empty() and not FirstState.new().is_missing(0), "di norma non manca nessuno")
+
+
+func _show_missing(missing: Array, newest: int) -> void:
+	var state: FirstState = _select._state()
+	state.note = LONGEST_NOTE
+	state.missing_lines = PackedInt32Array(missing)
+	state.newest = newest
+	if state.is_missing(state.looked):
+		state.go = "non è ancora con te"
+	if missing.is_empty():
+		state.note = _select._state().note
+	_select.stage().show_state(state)
+	_page.show_state(state)
+
+
 # --- Le ossa -------------------------------------------------------------------------------
 
 func _bones() -> void:
@@ -416,6 +492,15 @@ func _photos() -> void:
 		if not single:
 			await _key(KEY_D)
 			await _shot("%s_3_cacciatore" % from)
+
+
+	_forget()
+	await _open(true)
+	var shown: Array = [["collezione_uno", 0, [1, 2, 3, 4, 5, 6, 7], -1], ["collezione_quattro", 3, [1, 4, 6, 7], 3], ["collezione_sagoma", 4, [1, 4, 6], 3], ["collezione_sette", 7, [2], -1]]
+	for one: Array in shown:
+		_select._looked = one[1]
+		_show_missing(one[2], one[3])
+		await _shot(one[0])
 
 
 func _shot(title: String) -> void:

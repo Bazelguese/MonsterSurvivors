@@ -17,8 +17,6 @@ const EYES_ROOM: float = 0.02
 ## A terra: di quanto si abbassa il riquadro (lì finiscono scritte e anelli).
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
 const LOOM_LOOKS: int = 6
-## Quanto dura al massimo la sua fine.
-const LONGEST: float = 6.0
 ## Il colpo che fa ogni gesto (CAST non ha la mano).
 const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND}
 
@@ -29,10 +27,10 @@ var _eyes: Tween
 var _stand: Node3D
 var _model: BossModel
 var _facing: Basis = Basis.IDENTITY
-## Dove sono gli occhi quando sta fermo, rispetto ai piedi.
-var _rest_eyes: PackedVector3Array = PackedVector3Array()
+## Dove sono gli occhi quando sta fermo, rispetto ai piedi, per ogni corpo che ha.
+var _rest_eyes: Array[PackedVector3Array] = []
 ## E quando sta sospeso sul bersaglio (allarme), in LOOM_LOOKS momenti.
-var _loom_eyes: PackedVector3Array = PackedVector3Array()
+var _loom_eyes: Array[PackedVector3Array] = []
 var _eye_light: float = 1.0
 var _since_hit: float = INF
 var _hit_wait: Tween
@@ -56,6 +54,8 @@ var _prey: DuelFigure
 var _tight: float = 1.0
 var _chip_tint: Color = Color.WHITE
 var _rubble: DuelRubble
+## Chi guarda quando non sta attaccando.
+var _watched: DuelFigure
 ## Entra a terra ma già col volto su, a questo secondo di STIR (meno di zero = steso e basta).
 var wakes_from: float = -1.0
 
@@ -96,18 +96,43 @@ func dress(boss: BossData, corruption: CorruptionConfig, config: DuelStageConfig
 	_eye_light = corruption.eye_glow if corruption != null else 1.0
 	paint(&"eye_glow", _eye_light)
 	pose()
-	for eye: Vector3 in _model.eyes():
-		_rest_eyes.append(eye - home)
-	# Sospeso sul bersaglio dondola: si guarda in più momenti.
-	_model.play(BossModel.LOOM)
-	for k: int in LOOM_LOOKS:
-		_model.advance(_model.length_of(BossModel.LOOM) / LOOM_LOOKS)
-		for eye: Vector3 in _model.eyes():
-			_loom_eyes.append(eye - home)
+	for which: int in _model.body_count():
+		_model.wear_body(which)
+		_learn_eyes()
 	_model.reset()
+	# Per le prove: chi cambia corpo a metà vita comincia già col secondo.
+	if OS.get_cmdline_user_args().has("--boss-torn"):
+		_model.wear_body(_model.body_count() - 1)
 	_model.gripped.connect(_on_gripped)
 	_rubble = DuelRubble.new()
 	add_child(_rubble)
+
+
+# Dove ha gli occhi col corpo che ha adesso.
+func _learn_eyes() -> void:
+	var rest: PackedVector3Array = PackedVector3Array()
+	var loom: PackedVector3Array = PackedVector3Array()
+	for eye: Vector3 in _model.eyes():
+		rest.append(eye - home)
+	# Sospeso sul bersaglio dondola: si guarda in più momenti, in ogni posa da cui minaccia.
+	for pose: StringName in _model.looming():
+		_model.play(pose)
+		for k: int in LOOM_LOOKS:
+			_model.advance(_model.length_of(pose) / LOOM_LOOKS)
+			for eye: Vector3 in _model.eyes():
+				loom.append(eye - home)
+	_rest_eyes.append(rest)
+	_loom_eyes.append(loom)
+
+
+## I dati del suo corpo (null finché non è vestito).
+func body() -> BossBodyData:
+	return _body
+
+
+## Quanto dura al massimo la fine di chi ha questo corpo.
+static func longest(body: BossBodyData) -> float:
+	return body.end_seconds + 0.1
 
 
 ## Dove guarda, in piano.
@@ -136,6 +161,8 @@ func advance(delta: float) -> void:
 	_model.on_sim_speed_changed(speed * (1.0 if _raising > 0.0 else drag))
 	_raising -= delta * speed
 	_model.hold_view = _view
+	if _watched != null:
+		_model.watch(_watched.feet + Vector3.UP * _watched.side * 0.5)
 	_rubble.speed = speed * drag
 	_rubble.advance(delta)
 	while not _blows.is_empty() and _attack_time >= _blows[0].starts:
@@ -228,8 +255,10 @@ func _eye_places(standing: Basis, degrees: float) -> PackedVector4Array:
 	# degrees dice quanto è slanciato nell'allarme: lui non si piega, passa a stare sospeso.
 	var share: float = clampf(degrees / maxf(_config.alarm_lean, 0.01), 0.0, 1.0)
 	var bent: Basis = Basis(standing.z.normalized(), deg_to_rad(lean * _body.give))
-	for k: int in _loom_eyes.size():
-		var place: Vector3 = bent * _rest_eyes[k % _rest_eyes.size()].lerp(_loom_eyes[k], share)
+	var rest: PackedVector3Array = _rest_eyes[_model.worn_body()]
+	var loom: PackedVector3Array = _loom_eyes[_model.worn_body()]
+	for k: int in loom.size():
+		var place: Vector3 = bent * rest[k % rest.size()].lerp(loom[k], share)
 		out.append(Vector4(place.x, place.y, place.z, EYE_SIDE))
 	return out
 
@@ -268,8 +297,19 @@ func play(gesture: DuelGesture, way: Vector3, strength: float = 1.0) -> void:
 ## Prende la mira su chi sta in at, prima di un attacco: indica con la mano piccola dalla parte di quella che colpirà.
 func prepare(at: Vector3, _seconds: float) -> void:
 	if _is_idling() and not _model.is_pinned():
+		single_out(at)
+
+
+## Lo indica comunque, anche mentre finisce altro (la sua regola): non se è a terra o piantato.
+func single_out(at: Vector3) -> void:
+	if not _model.is_down() and not _model.is_dying() and not _model.is_pinned():
 		var side: String = _next_side if _next != null else _model.side_of(at)
 		_model.aim(BossModel.POINT_LEFT if side == "L" else BossModel.POINT, at + Vector3.UP)
+
+
+## Da adesso guarda lui, ovunque vada (chi sa girare la testa: BossModel.watch).
+func watch(figure: DuelFigure) -> void:
+	_watched = figure
 
 
 ## Sa già che attacco farà e su chi (at), prima ancora di scattare: quello che fa da qui in poi lo
@@ -279,6 +319,7 @@ func choose(attack: BossAttackData, at: Vector3, all: bool) -> void:
 	_next_at = at
 	_next_all = all
 	_next_side = _first_side(attack, at, all) if attack != null else ""
+	_model.tint_hand(attack.type.color if attack != null and attack.tints_hand else Color.BLACK)
 
 
 # Con che mano comincia: quella dalla parte del bersaglio, o la sinistra se la destra è incastrata a
@@ -293,7 +334,7 @@ func _first_side(attack: BossAttackData, at: Vector3, all: bool) -> String:
 
 # Presa e pugni restano quello che sono anche se prendono tutti: gli altri li butta giù l'urto.
 func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
-	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+	return BossAttackData.Gesture.SWEEP if all and not attack.takes_all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
 
 
 # In agguato: il braccio è già carico per il colpo che sta per fare.
@@ -368,7 +409,7 @@ func rising_seconds() -> float:
 ## Si infuria: dopo quanti secondi arriva il momento forte.
 func enrage() -> float:
 	_model.split()
-	return _model.config.strike_at[BossModel.SPLIT]
+	return _model.split_seconds()
 
 
 ## Quanto dura la sua fine.
@@ -584,7 +625,7 @@ func blow_stopped() -> void:
 
 ## Da dove esce la luce del colpo numero hit adesso.
 func throws_from(hit: int) -> Vector3:
-	return _model.palm("F" + _sides[hit]) if STRIKES.has(_kind) and hit < _sides.size() else _model.joint(BossModel.CAGE_BONE)
+	return _model.palm("F" + _sides[hit]) if STRIKES.has(_kind) and hit < _sides.size() else _model.throat()
 
 
 ## Per quanti secondi, finito l'attacco, resta ancora dov'è.

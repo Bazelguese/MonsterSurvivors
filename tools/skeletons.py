@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Gli scheletri delle mosse (docs/nuovo_sistema/scheletri.md): che tipo di mossa è.
+
+Una mossa ne ha uno; una mista due, e allora sta in due righe. Contano per gli incastri
+con gli stati (data/config/interlocks.tres). La tabella viene dalle schede delle mosse.
+
+    python3 tools/skeletons.py            scrive il campo "skeletons" nelle mosse
+    python3 tools/skeletons.py --check    controlla e basta
+"""
+import os
+import re
+import sys
+from glob import glob
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+MOVES = os.path.join(ROOT, "data", "moves")
+
+# Nello stesso ordine di TechniqueData.skeletons: ogni riga è un bit.
+SKELETONS = {
+    "Colpo": """assalto backlash ball_lightning battering_ram bayonet_charge bloodletting blow_a_fuse
+        boulder_toss can_opener chomp clamp_down contagion coup_de_grace crystal_shower downdraft
+        eye_beam fault_line feast feather_dart flame_lance flare flash_step fleche flotsam flurry
+        forked_lightning frond_fan grave_burst ground_pound heartpiercer hedgehog hit_and_run
+        hot_breath live_wire miasma needlestorm pass_the_torch powder_keg railshot ravage rend
+        riposte ripple rogue_wave sirocco skybolt slipstream spore_burst stampede static_pulse
+        tail_sweep taproot thorn_volley tremor undermine unfurl upheaval water_jet whetstone
+        whiplash wind_shear wither""",
+    "Disturbo": """ball_lightning can_opener contagion evil_eye fan_the_flames hot_breath latch_on miasma
+        ravage sea_spray sirocco spore_burst stuzzica tangle third_eye transfix tremor upheaval""",
+    "Potenziamento": """bloodlust incoraggia overclock pass_the_torch quick_charge second_wind stampede whetstone
+        wing_frenzy""",
+    "Cura": """bloodletting ebb_tide feast hot_spring lecca_ferite taproot""",
+    "Difesa": """backlash bubble_guard hedgehog ironclad rampart riparo""",
+    "Movimento": """battering_ram bayonet_charge flash_step fleche flotsam grapple ground_pound hit_and_run
+        maelstrom riposte rogue_wave slipstream spallata undermine unfurl wing_buffet""",
+    "Campo": """bear_trap blaze_trail blight bramble_patch buca caltrops downpour dust_devil fairy_ring
+        flytrap frond_fan headwind honeypot lava_flow live_wire puffball shadow_brood sinkhole
+        sproutlings stormcatcher thunderhead tripwire wildfire""",
+}
+
+
+def table():
+    out = {}
+    for k, names in enumerate(SKELETONS.values()):
+        for name in names.split():
+            out[name] = out.get(name, 0) | 1 << k
+    return out
+
+
+def main():
+    bits = table()
+    checking = "--check" in sys.argv
+    wrong = []
+    seen = set()
+    for path in sorted(glob(os.path.join(MOVES, "*", "*.tres"))):
+        name = os.path.basename(path)[:-5]
+        with open(path, encoding="utf-8") as file:
+            text = file.read()
+        if not re.search(r"^move_kind = [1-4]$", text, re.M):
+            continue
+        if name not in bits:
+            wrong.append(name + ": manca nella tabella")
+            continue
+        seen.add(name)
+        if bin(bits[name]).count("1") > 2:
+            wrong.append(name + ": più di due scheletri")
+        cut = text.index("[resource]")
+        head, body = text[:cut], text[cut:]
+        row = "skeletons = %d" % bits[name]
+        if re.search(r"^skeletons = ", body, re.M):
+            new = head + re.sub(r"^skeletons = \d+$", row, body, flags=re.M)
+        else:
+            new = head + re.sub(r"^(move_kind = \d+)$", r"\1\n" + row, body, count=1, flags=re.M)
+        if new != text:
+            if checking:
+                wrong.append(name + ": il file non dice quello che dice la tabella")
+            else:
+                with open(path, "w", encoding="utf-8") as file:
+                    file.write(new)
+    wrong += [name + ": nella tabella ma non fra le mosse" for name in sorted(set(bits) - seen)]
+    print("\n".join(wrong) if wrong else "Scheletri: a posto (%d mosse)" % len(seen))
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

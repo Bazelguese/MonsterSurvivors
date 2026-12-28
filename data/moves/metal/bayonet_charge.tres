@@ -51,6 +51,7 @@ display_name = "Bayonet Charge"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 33
 gesture = 3
 replaced_gesture_alterations = PackedInt32Array(1)
 alterations = Array[ExtResource("alt_data")]([SubResource("own_bayonet_charge_trail"), SubResource("own_bayonet_charge_finale")])

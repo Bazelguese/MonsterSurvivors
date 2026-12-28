@@ -66,6 +66,8 @@ extends Node
 ##                                         aggiunge nemici): nel primo minuto di
 ##                                         una run vera i nemici sono pochi
 ##   --mortal                              il domatore può morire
+##   --skip-evolution                      senza la scena dell'evoluzione
+##   --no-interlocks                       senza gli incastri fra stati e mosse
 ##   --no-links                            coi colpi legati spenti (nel gioco sono
 ##                                         accesi), per confrontare
 ##   --burst=3                             nel Focus aspetta di poter pagare
@@ -242,6 +244,8 @@ var _burst: int = 0  # mosse per raffica; 0 = una per mostro
 var _rest: bool = false
 var _hunter_class: ClassData = null  # tenuta qui perché il numero provato non si perda
 var _links: LinkTally
+## Quante volte è scattato ogni incastro, e su quanti nemici.
+var _locked: Dictionary[String, Array] = {}
 var _gems: Array[MoveGemData] = []  # la gemma di ogni mossa (stesso ordine di _techniques)
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
@@ -345,8 +349,13 @@ var _monster_life: Dictionary = {}  # mostro -> [vita, massimo]
 
 # I colpi legati si spengono prima che la scena di gioco si prepari.
 func _enter_tree() -> void:
+	if OS.get_cmdline_user_args().has("--skip-evolution"):
+		($Main/EvolutionScene as EvolutionScene).plays = false
 	if OS.get_cmdline_user_args().has("--no-links"):
 		LinksTest.turn_off($Main)
+	if OS.get_cmdline_user_args().has("--no-interlocks"):
+		for system: String in ["Horde", "Squad", "CombatSystem", "AimPreview", "FocusCinema", "AttackEffects"]:
+			$Main.get_node(system).interlocks_config = null
 
 
 func _ready() -> void:
@@ -395,6 +404,12 @@ func _ready() -> void:
 	_squad.technique_cooldowns_changed.connect(func(left: PackedFloat32Array) -> void: _cooldowns = left)
 	_squad.technique_gems_changed.connect(func(gems: Array[MoveGemData]) -> void: _gems = gems)
 	_links = LinkTally.new(_squad, _horde, _time, _progression)
+	for system: Node in [_horde, _squad]:
+		system.interlock_worked.connect(func(state: TypeData.ElementState, positions: PackedVector2Array) -> void:
+			var title: String = _horde.interlocks_config.of(state).display_name
+			var seen: Array = _locked.get_or_add(title, [0, 0])
+			seen[0] += 1
+			seen[1] += positions.size())
 	_squad.technique_queue_changed.connect(func(slots: PackedInt32Array) -> void: _queue = slots)
 	_squad.monster_positions_changed.connect(func(positions: PackedVector2Array) -> void: _positions = positions)
 	_squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
@@ -1632,6 +1647,7 @@ func _report() -> void:
 	_log("alterazioni prese: %s" % ("; ".join(_alterations_taken) if not _alterations_taken.is_empty() else "nessuna"))
 	_log("strade dell'evoluzione: %s" % ("; ".join(_paths_taken) if not _paths_taken.is_empty() else "nessuna"))
 	_log("mosse in campo: %s" % _moves_now())
+	print("[autoplay] INCASTRI (nome: [volte, nemici presi]): %s" % _locked)
 	for line: String in _links.report():
 		_log(line)
 	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))

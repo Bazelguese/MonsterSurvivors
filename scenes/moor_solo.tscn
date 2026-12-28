@@ -10,6 +10,14 @@
 [ext_resource type="Resource" path="res://data/config/lake.tres" id="lake"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="roster"]
 [ext_resource type="Resource" path="res://data/config/lake_sounds.tres" id="lake_sounds"]
+[ext_resource type="Script" path="res://scripts/systems/collection.gd" id="s_collection"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_tracks_view.gd" id="s_tracks_view"]
+[ext_resource type="Shader" path="res://shaders/moor_prints.gdshader" id="prints_shader"]
+[ext_resource type="Texture2D" path="res://art/moor/prints.png" id="prints"]
+
+[sub_resource type="ShaderMaterial" id="prints_paint"]
+shader = ExtResource("prints_shader")
+shader_parameter/sheet = ExtResource("prints")
 
 [node name="Main" instance=ExtResource("moor")]
 
@@ -37,10 +45,18 @@ solo = ExtResource("solo")
 
 [node name="ZonesFirst" type="Node" parent="."]
 script = ExtResource("s_first")
+solo = ExtResource("solo")
 
 [node name="ZonesFirstHud" type="CanvasLayer" parent="."]
 script = ExtResource("s_first_hud")
+solo = ExtResource("solo")
 terrain = ExtResource("moor_terrain")
+
+[node name="ZonesTracksView" type="Node3D" parent="."]
+script = ExtResource("s_tracks_view")
+solo = ExtResource("solo")
+terrain = ExtResource("moor_terrain")
+material = SubResource("prints_paint")
 
 [node name="Questions" type="CanvasLayer" parent="."]
 layer = 121
@@ -50,6 +66,20 @@ roster = ExtResource("roster")
 lake = ExtResource("lake")
 sounds = ExtResource("lake_sounds")
 
+[node name="Collection" type="Node" parent="."]
+script = ExtResource("s_collection")
+roster = ExtResource("roster")
+questions = ExtResource("questions")
+
+[connection signal="collection_told" from="Collection" to="SquadSelect" method="on_collection_told"]
+[connection signal="collection_told" from="Collection" to="ZonesDraw" method="on_collection_told"]
+[connection signal="collection_told" from="Collection" to="ZonesFirst" method="on_collection_told"]
+[connection signal="answered" from="Questions" to="Collection" method="on_questions_answered"]
+[connection signal="start_over_wanted" from="SquadSelect" to="Collection" method="on_start_over_wanted"]
+[connection signal="squad_chosen" from="SquadSelect" to="Collection" method="on_squad_chosen"]
+[connection signal="pact_accepted" from="PactSystem" to="Collection" method="on_pact_accepted"]
+[connection signal="line_kept" from="Collection" to="ZonesFirstHud" method="on_line_kept"]
+[connection signal="line_kept" from="Collection" to="StoryKeeper" method="on_line_kept"]
 [connection signal="questions_wanted" from="SquadSelect" to="Questions" method="open"]
 [connection signal="opened" from="Questions" to="Sounds" method="stop_music"]
 [connection signal="closed" from="Questions" to="Sounds" method="play_music"]
@@ -74,9 +104,17 @@ sounds = ExtResource("lake_sounds")
 [connection signal="stronghold_freed" from="ZonesWar" to="ZonesFirst" method="on_stronghold_freed"]
 [connection signal="arena_entered" from="ZonesGiant" to="ZonesFirst" method="on_arena_entered"]
 [connection signal="run_ended" from="RunSystem" to="ZonesFirst" method="on_run_ended"]
-[connection signal="first_changed" from="ZonesFirst" to="ZonesHud" method="on_first_changed"]
-[connection signal="first_changed" from="ZonesFirst" to="ZonesFirstHud" method="on_first_changed"]
+[connection signal="tracks_changed" from="ZonesFirst" to="ZonesHud" method="on_tracks_changed"]
+[connection signal="tracks_changed" from="ZonesFirst" to="ZonesFirstHud" method="on_tracks_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesFirstHud" method="on_tamer_position_changed"]
 [connection signal="choosing_changed" from="TimeSystem" to="ZonesFirstHud" method="on_choosing_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="ZonesFirstHud" method="on_focus_changed"]
 [connection signal="message_told" from="ZonesFirstHud" to="Hud" method="on_message_told"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesTracksView" method="on_run_drawn"]
+[connection signal="tracks_changed" from="ZonesFirst" to="ZonesTracksView" method="on_tracks_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesTracksView" method="on_sim_speed_changed"]
+[connection signal="light_changed" from="ZonesDay" to="ZonesTracksView" method="on_light_changed"]
+[connection signal="names_veiled" from="ZonesFirst" to="FoeHeadline" method="on_names_veiled"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesFirstHud" method="on_run_drawn"]
+[connection signal="boards_changed" from="Hud" to="ZonesFirstHud" method="on_boards_changed"]
+[connection signal="staged_changed" from="ZonesEntrance" to="ZonesTracksView" method="on_staged_changed"]

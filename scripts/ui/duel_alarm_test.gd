@@ -316,7 +316,9 @@ func _check_prey() -> void:
 				seen[loss] = true
 				_check("%s: il numero è quello della voce %d" % [who, _hud.state.cursor], _seen("−%d" % loss if loss > 0 else "0", "prey"))
 				_check("%s: trema solo se gli fa male" % who, (prey.shiver(0) != Vector2.ZERO) == (loss > 0))
-			_check("%s: e cambia con la voce" % who, seen.size() > 1, str(seen.keys()))
+			# Se lo manda a terra comunque, perde sempre tutta la vita che ha.
+			var falls: bool = on >= 0 and seen.keys() == [roundi(_duel._life[on])]
+			_check("%s: e cambia con la voce" % who, seen.size() > 1 or falls, str(seen.keys()))
 			numbers.alarm_force = 0.0
 			_check("%s: tremolio a zero, resta fermo" % who, prey.shiver(0) == Vector2.ZERO)
 			numbers.alarm_force = 1.0

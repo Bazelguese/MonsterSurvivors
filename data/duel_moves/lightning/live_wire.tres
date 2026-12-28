@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/live_wire_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/live_wire_snap.tres" id="trigger"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 2
+count = 2
+tick_state = 6
+always = true
+each_turn = true
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+opening = ExtResource("opening")
+act = 3
+text = "Il filo resta due giri: al primo attacco di ogni suo turno il boss lo tocca e torna carico."
+note = "per 2 giri, al suo primo attacco torna carico"
+damage = 10.0
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 6
+trigger_sheet = ExtResource("trigger")

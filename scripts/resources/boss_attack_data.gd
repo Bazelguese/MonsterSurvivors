@@ -35,3 +35,8 @@ enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB, POUND }
 @export var both_hands: bool = false
 ## Ogni colpo su un bersaglio a caso, domatore o mostro in piedi (solo per chi ha un corpo).
 @export var scattered: bool = false
+## Da lontano, su tutti insieme: un colpo a testa (solo per chi ha un corpo). Una spazzata li prende
+## già tutti da sé.
+@export var takes_all: bool = false
+## La mano che minaccia ha il colore dell'elemento, non il rosso di sempre.
+@export var tints_hand: bool = false

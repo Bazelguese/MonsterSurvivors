@@ -12,6 +12,7 @@ display_name = "Riposte"
 type = ExtResource("2")
 cooldown = 10.0
 move_kind = 1
+skeletons = 33
 shape = 3
 radius = 2.5
 effect = 11

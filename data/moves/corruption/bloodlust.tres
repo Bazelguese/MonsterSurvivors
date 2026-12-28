@@ -30,6 +30,7 @@ display_name = "Bloodlust"
 type = ExtResource("2")
 cooldown = 20.0
 move_kind = 2
+skeletons = 4
 gesture = 15
 alterations = Array[ExtResource("alt_data")]([SubResource("own_bloodlust_finale")])
 gesture_alterations_ready = PackedInt32Array(1)

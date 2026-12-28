@@ -108,6 +108,8 @@ var help_factors: PackedFloat32Array = PackedFloat32Array()
 var soaks: Dictionary = {}
 ## Incoraggiati: mostro -> quanto farà in più la sua prossima mossa che colpisce.
 var cheers: Dictionary = {}
+## Chi è affilato (Whetstone).
+var honed: Dictionary = {}
 ## Chi riceverà il primo attacco del boss (0 = domatore, i+1; -1 = nessuno).
 var threat: int = -1
 ## L'anello sul domatore: DuelSystem.Ring, -1 = non c'è.
@@ -129,6 +131,8 @@ var actions_left: int = 0
 var actions_total: int = 0
 ## Cosa dà l'ordine attivo a ogni voce ("" = niente).
 var boosts: PackedStringArray = PackedStringArray()
+## Per ogni voce, cosa farà il boss se è l'ultima del giro ("" = niente di suo).
+var echoes: PackedStringArray = PackedStringArray()
 
 # --- Preparazioni (docs/PIANO_CLASSI.md, sezione 2) ---
 ## Lo stato comune che ogni voce lascia, o che vuole (null = nessuno).
@@ -755,6 +759,11 @@ func return_text(index: int) -> String:
 	if side != DuelSystem.Side.PLAYER or index < 0 or index >= returning.size() or returning[index] <= 0.0 or ended or (actions_total > 0 and actions_left <= 0):
 		return ""
 	return ClassData.return_text(returning[index])
+
+
+## Cosa torna indietro se la voce è l'ultima del giro ("" = niente).
+func echo_text(row: int) -> String:
+	return "" if targeting or helping or ordering or row >= echoes.size() else echoes[row]
 
 
 ## Come il mostro index ha lasciato il boss in questo round (null = non ha preparato).

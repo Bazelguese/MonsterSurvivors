@@ -186,6 +186,16 @@ func on_swap_requested(leaving: int, entering: int) -> void:
 	swap_made.emit(leaving, entering)
 
 
+## Da collegare al segnale slipped_out della Squadra (Hit and Run): chi ha colpito esce da
+## solo, senza spendere Focus; la ricarica del cambio riparte lo stesso.
+func on_slipped_out(leaving: int, entering: int, recharge_times: float) -> void:
+	if not swap(leaving, entering):
+		return
+	_swap_left = config.swap_recharge_seconds * recharge_times
+	swap_recharge_changed.emit(_swap_left, _swap_left)
+	swap_made.emit(leaving, entering)
+
+
 ## Quanti secondi di gioco mancano al prossimo cambio (per le prove).
 func swap_left() -> float:
 	return _swap_left

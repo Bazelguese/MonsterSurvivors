@@ -99,7 +99,7 @@ def build_parts(src):
     mane.under = moved(plain, 12, 8, (0.70, 0.68, 0.68))
     parts.append(mane)
 
-    body = new("body", ["body"])
+    body = new("body", ["body", *CRYSTALS])      # piu' di uno: se no weigh non viene chiamata
     body.reach(smooth_shape([(84, 62), (84, 82), (96, 94), (108, 110), (114, 128), (126, 148), (154, 158), (190, 164), (226, 160), (230, 120), (184, 92), (124, 66)]),
                like=lambda c: (abs(c[..., 0] - c[..., 2]) < 0.24) & (c[..., 1] < c[..., 0] + 0.02) & (c[..., 0] > 0.34))
     stones = cut(src, [(150, 124), (164, 122), (176, 126), (188, 112), (206, 116), (214, 104), (226, 112), (232, 140), (230, 160), (208, 150), (178, 154), (160, 150), (150, 138)])
@@ -140,7 +140,7 @@ def build_parts(src):
 
 def weigh(part, w):
     if part.name == "body":
-        rig_heavy.trunk(w, (182, 212), (142, 110))
+        w.put("body", 1.0)      # il guscio e' rigido: si muovono solo i cristalli
         for name, shape in CRYSTALS.items():
             near = rig_mole.inside(shape, w.p)
             w.w *= (1 - near)[:, None]

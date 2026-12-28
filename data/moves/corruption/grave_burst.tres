@@ -42,6 +42,7 @@ display_name = "Grave Burst"
 type = ExtResource("2")
 cooldown = 14.0
 move_kind = 2
+skeletons = 1
 gesture = 1
 alterations = Array[ExtResource("alt_data")]([SubResource("own_grave_burst_trade")])
 gesture_alterations_ready = PackedInt32Array(1)

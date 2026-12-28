@@ -279,6 +279,8 @@ func _click_figure(index: int) -> void:
 
 # Invio.
 func _go() -> void:
+	if _refuses():
+		return
 	if _step == FirstState.Step.WHO and not _is_single() and not _is_full():
 		if _selected().has(_looked):
 			choice_refused.emit()
@@ -317,7 +319,7 @@ func _back() -> void:
 
 
 func _to_step(step: FirstState.Step) -> void:
-	if step == _step:
+	if step == _step or _refuses():
 		return
 	# Senza nessuno in squadra le mosse sono di chi è in luce: prima bisogna sceglierlo.
 	if step == FirstState.Step.MOVES and _selected().is_empty():
@@ -371,6 +373,9 @@ func _pick(index: int) -> void:
 		_enter(FirstState.Step.WHO)
 	_told = 0 if index != _looked else _told
 	_looked = index
+	if _refuses():
+		_refresh()
+		return
 	if _is_single():
 		choice_changed.emit(true)
 		_refresh()
@@ -390,6 +395,8 @@ func _pick(index: int) -> void:
 
 
 func _pick_class(index: int) -> void:
+	if _refuses():
+		return
 	_class = index
 	choice_changed.emit(true)
 	if _step != FirstState.Step.CLASS:
@@ -440,7 +447,16 @@ func _trials() -> Array[PackedStringArray]:
 	for k: int in TRIALS.size():
 		if _trial_scenes()[k] != "":
 			found.append(PackedStringArray([TRIALS[k][0], TRIALS[k][1], TRIALS[k][2] if TRIALS[k][2] != "" else _low(other_game_text)]))
-	return found
+	return found + _own_trials()
+
+
+# Comandi di prova che non aprono un'altra scena, con la stessa forma.
+func _own_trials() -> Array[PackedStringArray]:
+	return []
+
+
+func _do_own_trial(_action: String) -> void:
+	pass
 
 
 func _trial_scenes() -> PackedStringArray:
@@ -469,6 +485,8 @@ func _open_trial(which: int) -> void:
 			_leave_for(other_game_scene)
 		"open_solo_game":
 			_leave_for(solo_game_scene)
+		_:
+			_do_own_trial(_trials()[which][0])
 
 
 ## La prossima partita chiede di nuovo la squadra (per chi torna qui da un'altra scena).
@@ -495,7 +513,7 @@ func _open_boss_duel() -> void:
 
 # Il guardaroba, sopra questa schermata, con gli abiti della classe scelta (o della prima).
 func _open_wardrobe() -> void:
-	if _wardrobe == null or roster.classes.is_empty():
+	if _wardrobe == null or roster.classes.is_empty() or _refuses():
 		return
 	if _step != FirstState.Step.CLASS:
 		_enter(FirstState.Step.CLASS)
@@ -517,6 +535,19 @@ func _leave_for(scene: String) -> void:
 
 
 # --- Regole --------------------------------------------------------------------------------
+
+# Se il mostro index si può portare: nella collezione può mancare (ZonesSquadSelect).
+func _may_pick(_index: int) -> bool:
+	return true
+
+
+# Chi è in luce non si può portare: da qui non si va avanti.
+func _refuses() -> bool:
+	if _may_pick(_looked):
+		return false
+	choice_refused.emit()
+	return true
+
 
 # Si sceglie un mostro solo, quello in luce (ZonesSquadSelect).
 func _is_single() -> bool:
@@ -743,7 +774,7 @@ func _worn_words() -> String:
 
 ## Se da qui si può partire, e cosa manca.
 func can_start() -> bool:
-	return _is_full() and (_class >= 0 or roster.classes.is_empty()) and _missing_moves(_selected()).is_empty()
+	return _is_full() and _may_pick(_looked) and (_class >= 0 or roster.classes.is_empty()) and _missing_moves(_selected()).is_empty()
 
 
 func status_text() -> String:

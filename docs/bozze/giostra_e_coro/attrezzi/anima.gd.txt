@@ -1,0 +1,431 @@
+extends Node
+## Prova animata (usa e getta) di La Giostra e Il Coro nella radura del duello.
+## Uso: anima.tscn -- giostra|coro da a [fps] [foto a,b,c]  : ogni istante e' una funzione del tempo.
+const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
+const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
+const DIR: String = "/tmp/claude-0/s/012365472080/scratchpad/w/"
+const EMPTY: int = 4
+const RIDER: int = 1
+const PREY: int = 0
+var _scene: Node3D
+var _stage: DuelStage
+var _c: DuelStageConfig
+var _root: Node3D
+var _size: float = 1.0
+var _t: float = 0.0
+var _last: float = 0.0
+var _rig: Dictionary
+var _times: Dictionary
+var _what: String
+var _paints: Array[ShaderMaterial] = []
+var _shot: DuelShot = DuelShot.new()
+var _eye: Vector3           # la camera, nello spazio del boss
+var _feet: Array[Vector3] = []  # i mostri e il domatore (3), nello spazio del boss
+var _bones: Skeleton3D
+var _ids: Dictionary = {}
+var _board: Node3D
+var _masks: Array[MeshInstance3D] = []
+var _mask_mesh: Mesh
+var _seeds: Array[Vector4] = []
+var _cells: Array[Vector2] = []
+var _starts: Array[Transform3D] = []
+
+func _ready() -> void:
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	RenderingServer.render_loop_enabled = false
+	var a: PackedStringArray = OS.get_cmdline_user_args()
+	_what = a[0]
+	_rig = JSON.parse_string(FileAccess.get_file_as_string(DIR + "rig.json"))
+	_times = JSON.parse_string(FileAccess.get_file_as_string(DIR + "times.json"))
+	_scene = DUEL.instantiate() as Node3D
+	add_child(_scene)
+	_stage = _scene.get_node(^"DuelStage") as DuelStage
+	var team: DuelSetup = SQUAD.for_class(load("res://data/classes/specialista.tres")).duplicate()
+	var row: Array = team.fighters.duplicate(); var first: Variant = row[0]; row[0] = row[1]; row[1] = first; team.fighters.assign(row)
+	(_scene.get_node(^"DuelSystem") as DuelSystem).start(team)
+	(_scene.get_node(^"Ui") as CanvasLayer).visible = false
+	await get_tree().create_timer(0.6).timeout
+	_stage.boss_figure().visible = false
+	_c = _stage.config
+	_c.sway_turn = 0.0; _c.sway_tilt = 0.0; _c.sway_roll = 0.0; _c.creep = 0.0
+	_stage._camera.speed = 1.0
+	_size = 2.85 * (0.95 if _what == "coro" else 0.88)
+	_root = Node3D.new()
+	_scene.add_child(_root)
+	var way: Vector3 = -_c.line()
+	_root.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)).scaled(Vector3.ONE * _size), _c.boss_at)
+	for k: int in 4:
+		_feet.append(_root.global_transform.affine_inverse() * (_stage.figure_of(k).home if k < 3 else _c.tamer_at))
+	_shade()
+	if _what == "coro": _make_choir()
+	else: _make_ride()
+	var fps: float = 24.0
+	var moments: PackedFloat64Array = []
+	if a[1] == "foto":
+		moments = a[2].split_floats(",")
+	else:
+		var from: float = a[1].to_float(); var to: float = a[2].to_float()
+		var k: int = roundi(from * fps)
+		while k / fps < to - 0.0001:
+			moments.append(k / fps); k += 1
+	# si parte un po' prima, senza disegnare: cosi' la squadra e' gia' nella posa giusta
+	_t = maxf(moments[0] - 4.0, 0.0); _last = -1.0   # quello che e' gia' successo succede subito
+	var n: int = 0
+	for at: float in moments:
+		while _t < at - 0.0001:
+			_t = minf(_t + 1.0 / 60.0, at)
+			_pose()
+			if _t >= at - 0.0001: break
+			await get_tree().process_frame
+		_pose()
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if n == 0:
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = false
+		n += 1
+		get_viewport().get_texture().get_image().save_jpg(DIR + "an/%s_%05d.jpg" % [_what, roundi(at * fps)], 0.96)
+	get_tree().quit()
+
+# --- attrezzi
+func _k(v: Array) -> float: return _at(_t, v)
+func _at(t: float, v: Array) -> float:
+	var out: float = v[1]
+	for i: int in range(2, v.size(), 2):
+		if t >= v[i - 2]: out = lerpf(v[i - 1], v[i + 1], smoothstep(0.0, 1.0, (t - v[i - 2]) / maxf(v[i] - v[i - 2], 0.0001)))
+	return out
+func _hit(when: float) -> bool: return _last < when and _t >= when
+func _load(name: String) -> Node3D:
+	var doc: GLTFDocument = GLTFDocument.new(); var state: GLTFState = GLTFState.new()
+	doc.append_from_file(DIR + name + ".glb", state)
+	return doc.generate_scene(state) as Node3D
+func _paint(name: String) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://_bozza/pezzi.gdshader")
+	var image: Image = Image.load_from_file(DIR + name + ".png"); image.generate_mipmaps()
+	m.set_shader_parameter(&"cloth", ImageTexture.create_from_image(image)); m.set_shader_parameter(&"moon_direction", _c.moon_direction)
+	_paints.append(m); return m
+func _rigged(name: String) -> void:
+	var body: Node3D = _load(name); _root.add_child(body)
+	(body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).stop()
+	_bones = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for i: int in _bones.get_bone_count(): _ids[_bones.get_bone_name(i)] = i
+	var skin: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	skin.material_override = _paint(name); skin.extra_cull_margin = 50.0
+func _put(bone: String, at: Vector3, turn: Basis = Basis.IDENTITY) -> void:
+	_bones.set_bone_pose(_ids[bone], Transform3D(turn, at))
+func _rest(bone: String) -> Vector3:
+	var p: Array = _rig["bones"][bone]; return Vector3(p[0], p[1], p[2])
+func _facing(from: Vector3, to: Vector3, roll: float = 0.0) -> Basis:
+	var d: Vector3 = (to - from).normalized()
+	return Basis(Vector3.UP, atan2(d.x, d.z)) * Basis(Vector3.RIGHT, -asin(clampf(d.y, -0.9, 0.9))) * Basis(Vector3.BACK, roll)
+func _shade() -> void:
+	var shade: MeshInstance3D = MeshInstance3D.new(); var disc: PlaneMesh = PlaneMesh.new(); disc.size = Vector2(12.0, 11.0); shade.mesh = disc
+	var dark: ShaderMaterial = ShaderMaterial.new(); dark.shader = Shader.new()
+	dark.shader.code = "shader_type spatial; render_mode unshaded, depth_draw_never; void fragment(){ ALBEDO = vec3(0.0,0.0,0.02); ALPHA = 0.62 * smoothstep(0.5, 0.05, length(UV-vec2(0.5))); }"
+	shade.material_override = dark; _scene.add_child(shade); shade.global_position = _c.boss_at + Vector3(0.0, 0.05, 0.0)
+
+# La camera: tappe [quando, x, y, z (dal boss, nel mondo), distanza, inclinazione, giro, fov]; due tappe allo stesso istante = stacco.
+func _look(v: Array) -> void:
+	var a: Array = v[0]; var b: Array = v[0]
+	for i: int in v.size():
+		if _t >= v[i][0]: a = v[i]; b = v[mini(i + 1, v.size() - 1)]
+	var s: float = smoothstep(0.0, 1.0, clampf((_t - a[0]) / maxf(b[0] - a[0], 0.0001), 0.0, 1.0)) if b[0] > a[0] else 0.0
+	var q: Array = []
+	for i: int in range(1, 8): q.append(lerpf(a[i], b[i], s))
+	_shot = DuelShot.new()
+	if _what == "giostra" and _t >= 10.0:
+		var moved: Vector3 = _root.global_transform.basis * _step(_t); moved *= lerpf(1.0 if a[1] > -3.0 else 0.0, 1.0 if b[1] > -3.0 else 0.0, s); q[0] += moved.x; q[2] += moved.z
+	_shot.look_at = _c.boss_at + Vector3(q[0], q[1], q[2]); _shot.distance = q[3]; _shot.tilt = q[4]; _shot.turn = q[5]; _shot.fov = q[6]
+	_stage._camera.go(_shot, 0.0)
+	_eye = _root.global_transform.affine_inverse() * _shot.eye()
+func _shake(amount: float) -> void: _stage._camera.shake(amount)
+func _push() -> Vector3: return -_c.line()
+
+func _pose() -> void:
+	for m: ShaderMaterial in _paints: m.set_shader_parameter(&"clock", _t)
+	if _what == "coro": _choir()
+	else: _ride()
+	_last = _t
+
+# ============================================================ LA GIOSTRA
+func _make_ride() -> void:
+	_rigged("r_ride")
+	_board = Node3D.new(); _root.add_child(_board)
+	var picture: Texture2D = _stage.figure_of(PREY).painted(&"sprite")
+	var marks: PackedVector3Array = (load("res://data/config/eyes.tres") as EyeMap).eyes_for(picture)
+	for i: int in 9:
+		var quad: MeshInstance3D = MeshInstance3D.new(); quad.mesh = QuadMesh.new(); (quad.mesh as QuadMesh).size = Vector2(1.02, 1.02)
+		var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://_bozza/tavoletta.gdshader")
+		var four: Array[Vector3] = []
+		for e: int in 4: four.append(marks[e] if e < marks.size() else Vector3.ZERO)
+		m.set_shader_parameter(&"sprite", picture); m.set_shader_parameter(&"eyes", four); m.set_shader_parameter(&"face", 1.0 if i == 8 else 0.0)
+		quad.material_override = m; quad.position.z = -0.05 + 0.012 * i; _board.add_child(quad)
+
+func _spin(t: float) -> float:
+	var s: Array = _times["spin"]; var x: float = clampf(t * 60.0, 0.0, s.size() - 2.0); return lerpf(s[int(x)], s[int(x) + 1], x - int(x))
+
+func _ride() -> void:
+	_look([[0.0, -2.0, 3.7, 1.5, 6.2, 0, -52, 38], [2.2, -1.6, 3.8, 1.3, 6.6, 0, -50, 38], [5.6, 0, 4.4, 0, 14.6, 1, -44, 38],
+		[5.6, -1.5, 3.6, 0.7, 19.0, 4, -40, 38], [10.0, -2.2, 3.4, 0.9, 18.0, 4, -46, 38],
+		[10.0, -5.0, 2.7, 2.6, 15.4, 3, -24, 42], [15.4, -5.2, 2.7, 2.8, 15.0, 3, -30, 42],
+		[15.4, 0, 5.7, 0, 11.5, -2, -50, 38], [18.2, 0, 5.6, 0, 12.2, -2, -50, 38],
+		[18.2, -6.4, 3.0, 2.4, 19.5, 6, -46, 46], [20.9, -6.4, 3.0, 2.4, 18.5, 6, -48, 46],
+		[20.9, -9.2, 1.5, 5.4, 9.5, 4, -40, 42], [22.1, -9.4, 1.4, 5.4, 9.0, 4, -42, 42],
+		[22.1, 0, 3.7, 0, 11.5, 1, -52, 38], [24.4, -0.6, 3.5, -0.6, 9.2, 0, -51, 37], [26.0, -0.4, 3.3, -0.4, 8.2, 0, -50, 36],
+		[26.0, 0, 4.2, 0, 13.6, 0, -50, 38], [28.0, 0, 4.0, 0, 12.4, 0, -50, 38], [28.7, 0, 4.4, 0, 15.5, -2, -50, 40], [33.6, 0, 4.6, 0, 18.0, -1, -42, 40],
+		[33.6, 0, 4.2, 0, 14.5, 1, -48, 38], [37.4, -0.5, 3.6, 0.4, 9.0, 0, -50, 38], [39.6, -0.5, 3.6, 0.4, 8.4, 0, -51, 38], [43.0, 0, 4.3, 0, 15.0, 2, -52, 38]])
+	var th: float = _spin(_t)
+	var sp: float = _times["speed"][mini(int(_t * 60.0), _times["speed"].size() - 1)]
+	var fly: float = _k([0, 0, 18.4, 0, 19.5, 0.62, 20.4, 0.62, 21.4, 0, 28.8, 0, 30.2, 1.0, 33.6, 1.0, 35.4, 0])
+	# --- passi: tre, da granchio, verso la squadra
+	var here: Vector3 = _step(_t)
+	var walking: float = _k([0, 0, 5.8, 0, 6.3, 1, 9.3, 1, 9.8, 0])
+	var up: float = 0.10 * walking + 0.015 * sin(_t * 1.7) + 0.05 * walking * absf(sin((_t - 6.3) * PI)) - _k([0, 0, 38.4, 0, 40.6, 0.24]) - _k([0, 0, 26.4, 0, 26.7, 0.10, 28.4, 0.10, 28.8, 0]) + _k([0, 0, 28.8, 0, 29.6, 0.12, 33.6, 0.12, 35, 0])
+	var lean: Basis = Basis(Vector3.BACK, 0.05 * walking * sin((_t - 6.3) * TAU * 0.5) + _k([0, 0, 38.4, 0, 40.8, 0.10])) * Basis(Vector3.RIGHT, 0.02 * absf(sp) * sin(_t * 7.0) * 0.3)
+	var hub: Transform3D = Transform3D(lean, here + Vector3.UP * up)
+	_put("base", hub * Vector3.ZERO, lean * Basis(Vector3.UP, th))
+	var lift: float = 0.30 * fly
+	_put("roof", hub * Vector3(0, 2.30 + lift, 0), lean)
+	var lit: Array = [16.2, 17.0, 17.8]
+	for i: int in 3:
+		var on: bool = (_t >= lit[i] and _t < 20.5) or (_t > 28.0 and _t < 33.8)
+		var at: Vector3 = hub * (_rest("on%d" % i) + Vector3.UP * lift)
+		var pop: float = 1.0 + 0.5 * maxf(0.0, 1.0 - absf(_t - lit[i] - 0.06) / 0.12)
+		_put("on%d" % i, at, lean.scaled(Vector3.ONE * (pop if on else 0.001))); _put("off%d" % i, at, lean.scaled(Vector3.ONE * (0.001 if on else 1.0)))
+	var bulbs: float = _k([0, 1, 26.38, 1, 26.42, 0, 27.98, 0, 28.02, 1, 36.0, 1, 40.4, 0.0])
+	_paints[0].set_shader_parameter(&"bulbs", bulbs if _t < 36.0 or fposmod(sin(_t * 31.0) * 7.0, 1.0) < bulbs + 0.15 else 0.0)
+	# --- gli occhi: su di te, poi per un attimo tutti sul posto in mezzo, poi di nuovo su di te
+	for i: int in 8:
+		var a: float = TAU * i / 8.0 + th; var a0: float = TAU * i / 8.0
+		var out: Vector3 = Vector3(sin(a), 0, cos(a)); var yaw: float = a + PI / 2.0
+		var y: float = 1.25 + 0.11 * sin(i * 2.4 + th * 2.0) * (1.0 - fly)
+		var roof: Vector3 = out * lerpf(1.04, 1.30, fly) + Vector3(0, 2.32 + lift, 0)
+		var c: Vector3 = (out * 1.04 + Vector3(0, y, 0)).lerp(out * 2.02 + Vector3(0, 1.72 + 0.16 * sin(i * 2.4 + _t * 3.0), 0), fly)
+		var body: Basis = Basis(Vector3(cos(a), 0, -sin(a)), -deg_to_rad(44) * fly) * Basis(Vector3.UP, yaw)
+		c = hub * c; roof = hub * roof; body = lean * body
+		var post: Basis = _along((roof - c).normalized())
+		if i == RIDER:
+			var go: float = _k([0, 0, 10.9, 0, 12.15, 1, 12.5, 1, 14.5, 0])
+			if go > 0.0:
+				var goal: Vector3 = _feet[PREY] + (Vector3.ZERO - _feet[PREY]).normalized() * 0.62; goal.y = 0.56
+				var bob: float = absf(sin((_t - 10.9) * 9.0)) * 0.26 * sin(PI * clampf(go, 0.0, 1.0))
+				var ahead: Basis = _facing(Vector3.ZERO, Vector3(goal.x, 0, goal.z)) * Basis(Vector3.RIGHT, 0.30 * sin((_t - 10.9) * 9.0) * sin(PI * go) + _k([0, 0, 11.9, 0, 12.12, 0.45, 12.5, 0]))
+				var turn: float = smoothstep(0.0, 0.22, go)
+				c = c.lerp(goal, go) + Vector3.UP * (bob + 0.35 * sin(PI * go))
+				body = Basis(body.get_rotation_quaternion().slerp(ahead.get_rotation_quaternion(), turn))
+				post = Basis(post.get_rotation_quaternion().slerp(ahead.get_rotation_quaternion(), turn)).scaled_local(Vector3(1, lerpf(1.0, 0.62, turn), 1))
+		var rest: Basis = Basis(Vector3.UP, a0 + PI / 2.0)
+		_put("pole%d" % i, c, post)
+		if i == EMPTY:
+			_put("beast%d" % i, c); _put("head%d" % i, c)
+			_board.visible = _t >= 22.2
+			var sway: float = 0.10 * sin(_t * 2.2) * (1.0 - fly)
+			_board.transform = Transform3D(_facing(c, Vector3(_eye.x, c.y, _eye.z), sway), c + Vector3(0, 0.10, 0) + (_eye - c).normalized() * 0.03)
+			continue
+		_put("beast%d" % i, c, body * rest.inverse())
+		var neck: Vector3 = c + body * Vector3(0, 0.40, 0.42)
+		var late: float = 0.05 * ((i * 5) % 8)
+		var gaze: Basis = _facing(neck, _eye, deg_to_rad([4, -6, 2, 7, 0, -4, 5, -3][i]))
+		if i == RIDER and _t > 10.6 and _t < 14.5: gaze = _facing(neck, _feet[PREY] + Vector3(0, 0.35, 0), 0.2)
+		var inward: float = _k([0, 0, 26.75 + late, 0, 26.95 + late, 1, 27.96, 1, 28.04, 0])
+		if inward > 0.0: gaze = Basis(gaze.get_rotation_quaternion().slerp(_facing(neck, hub * Vector3(0, 1.75, 0)).get_rotation_quaternion(), inward))
+		var over: float = _k([0, 0, 39.2 + late * 3.0, 0, 39.9 + late * 3.0, 1])
+		if over > 0.0: gaze = Basis(gaze.get_rotation_quaternion().slerp((body * Basis(Vector3.RIGHT, 0.35)).get_rotation_quaternion(), over))
+		gaze = gaze * Basis(Vector3.BACK, 0.03 * sin(_t * 2.0 + i))
+		_put("head%d" % i, neck, gaze * rest.inverse())
+	# --- le zampe: piedi piantati, ginocchia in fuori
+	for k: int in 10:
+		var l: Array = _rig["leg"][k]; var hip: Vector3 = hub * _v(l[0]); var ft: Vector3 = _foot(k, _v(l[2]))
+		var l1: float = _v(l[0]).distance_to(_v(l[1])); var l2: float = _v(l[1]).distance_to(_v(l[2])); var d: Vector3 = ft - hip; var n: float = minf(d.length(), (l1 + l2) * 0.995); var x: Vector3 = d.normalized()
+		var side: Vector3 = Vector3(_v(l[0]).x, 0.45, _v(l[0]).z); side = (side - x * side.dot(x)).normalized(); var u: float = (l1 * l1 - l2 * l2 + n * n) / (2.0 * n); var knee: Vector3 = hip + x * u + side * sqrt(maxf(l1 * l1 - u * u, 0.0))
+		_put("thigh%d" % k, hip, _swing(_v(l[1]) - _v(l[0]), knee - hip)); _put("shin%d" % k, knee, _swing(_v(l[2]) - _v(l[1]), hip + x * n - knee))
+	# --- la squadra
+	if _hit(12.12): _stage.figure_of(PREY).recoil(_push() * 1.3); _shake(0.5)
+	if _hit(19.35):
+		for k: int in 3: _stage.figure_of(k).recoil(_push(), 0.12 * k)
+		_shake(0.45)
+	if _hit(21.1): _stage.figure_of(PREY).fall()
+	if _hit(28.0): _stage._scenery.set_rage(1.0, 0.3); _shake(0.3)
+	if _hit(34.0): _stage._scenery.set_rage(0.0, 2.0)
+
+func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+func _along(up: Vector3) -> Basis: return Basis(Quaternion(Vector3.UP, up))
+func _swing(from: Vector3, to: Vector3) -> Basis: return Basis(Quaternion(from.normalized(), to.normalized()))
+const WAY: Vector3 = Vector3(-0.34, 0, 0.40)
+func _step(t: float) -> Vector3:
+	var s: float = 0.0
+	for i: int in 3: s += smoothstep(0.0, 1.0, (t - 6.3 - i) / 0.9)
+	return WAY * s
+func _foot(k: int, rest: Vector3) -> Vector3:
+	var s: float = 0.0; var high: float = 0.0
+	for i: int in 3:
+		var u: float = (_t - 6.3 - i - (0.0 if k % 2 == 0 else 0.45)) / 0.45
+		s += smoothstep(0.0, 1.0, u); high = maxf(high, sin(PI * clampf(u, 0.0, 1.0)))
+	return rest + WAY * s + Vector3.UP * 0.30 * high
+
+# ============================================================ IL CORO
+const HUNG: int = 38
+const FREE: float = 21.6      # il corpo cade
+const TURN: float = 26.0      # il volto si accende
+const DIE: float = 34.6
+const CENTER: Vector3 = Vector3(0.0, 2.05, 0.25)
+var _late: int = 0
+func _make_choir() -> void:
+	_rigged("r_sheath")
+	var looks: Array[ShaderMaterial] = []
+	for i: int in 5: looks.append(_paint("r_mask%d" % i))
+	_mask_mesh = (_load("r_mask0").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	# il volto grande: file sfalsate dentro un ovale
+	var row: int = 0; var y: float = -1.86
+	while y < 1.9:
+		var v: float = y / 1.90; var half: float = 1.48 * sqrt(maxf(1.0 - v * v, 0.0)) * (1.0 if v > 0.0 else 1.0 - 0.16 * -v)
+		var x: float = -1.62 + (0.135 if row % 2 else 0.0)
+		while x < 1.7:
+			if absf(x) < half + 0.02 and (half > 0.62 or v < 0.0): _cells.append(Vector2(x, y))
+			x += 0.27
+		y += 0.285; row += 1
+	seed(4); _cells.shuffle()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new(); rng.seed = 11
+	for i: int in _cells.size():
+		var m: MeshInstance3D = MeshInstance3D.new(); m.mesh = _mask_mesh; m.material_override = looks[0]; _root.add_child(m); _masks.append(m)
+		# dove sta sul corpo: punto (0-1), lato (gradi), inclinazione
+		var s: Vector4
+		if i < 14: s = Vector4(0.985 - 0.026 * i, [0, 50, -52][i % 3], 0, 0)
+		elif i < HUNG: s = Vector4(0.60 - 0.0225 * (i - 14), [30, -38, 4][i % 3], 0, 0)
+		else: s = Vector4(rng.randf_range(0.1, 0.9), rng.randf_range(-60, 60), 0, 0)
+		s.z = rng.randfn(0.0, 7.0); s.w = rng.randf(); _seeds.append(s)
+	_late = 5
+	# chi e' in ritardo sta quasi in mezzo al volto grande: e' l'ultima a voltarsi
+	var best: int = 0
+	for i: int in _cells.size():
+		if _cells[i].distance_to(Vector2(0.0, -0.12)) < _cells[best].distance_to(Vector2(0.0, -0.12)): best = i
+	var swap: Vector2 = _cells[_late]; _cells[_late] = _cells[best]; _cells[best] = swap
+	print("maschere: ", _masks.size())
+
+# Il corpo: punti guida, poi una linea morbida.
+func _keys(t: float) -> PackedVector3Array:
+	var b: float = sin(t * 0.9); var c: float = cos(t * 0.63)
+	var p: Array[Vector3] = [Vector3(0.7, 0.10, -2.0), Vector3(-0.6, 0.20, -1.7), Vector3(-1.25, 0.28, -0.7), Vector3(-0.75, 0.30, 0.45), Vector3(0.45, 0.32, 0.60), Vector3(1.12, 0.42, -0.25), Vector3(0.62, 0.85, -0.85), Vector3(-0.05, 1.55, -0.55), Vector3(0.0, 2.45, 0.02), Vector3(0.06, 2.95, 0.30)]
+	for i: int in p.size():   # striscia sul posto
+		var w: float = sin(t * 1.3 - i * 0.9); p[i] += Vector3(0.07 * w, 0.0, 0.05 * cos(t * 1.1 - i * 0.8))
+	p[8] += Vector3(0.16 * b, 0.05 * c, 0.05 * c); p[9] += Vector3(0.30 * b, 0.05 * c, 0.10 * c); p[7] += Vector3(0.06 * b, 0, 0)
+	# si gonfia prima di cantare
+	var sing: float = _at(t, [0, 0, 9.6, 0, 10.3, 1, 13.2, 1, 13.9, 0]); p[8] += Vector3(0, 0.10, -0.25) * sing; p[9] += Vector3(0, 0.12, -0.10) * sing
+	# l'abbraccio: il collo arriva sopra e attorno a lui
+	var hug: float = _at(t, [0, 0, 14.4, 0, 16.3, 1, 18.6, 1, 20.2, 0])
+	if hug > 0.0:
+		var f: Vector3 = _feet[PREY]; var back: Vector3 = f.normalized(); var side: Vector3 = back.cross(Vector3.UP)
+		# un ferro di cavallo: entra di lato, gli passa dietro, si chiude dall'altra parte; davanti resta aperto
+		var q: Array[Vector3] = [Vector3(0.6, 0.1, -1.2), Vector3(-0.5, 0.2, -1.0), Vector3(-0.7, 0.28, 0.2), Vector3(0.3, 0.45, 0.8), f * 0.45 + Vector3(0, 0.95, 0) - side * 0.75, f * 0.78 + Vector3(0, 0.80, 0) - side * 1.20, f - back * 0.35 + Vector3(0, 0.52, 0) - side * 1.0, f - back * 0.98 + Vector3(0, 0.78, 0) - side * 0.2, f - back * 0.72 + side * 0.75 + Vector3(0, 0.95, 0), f - back * 0.05 + side * 1.05 + Vector3(0, 1.10, 0)]
+		for i: int in 10: p[i] = p[i].lerp(q[i], smoothstep(0.0, 1.0, clampf(hug * 1.6 - 0.06 * (9 - i), 0.0, 1.0)))
+	# il corpo cade vuoto
+	var drop: float = clampf((t - FREE) / 0.55, 0.0, 1.0); drop = drop * drop
+	if drop > 0.0:
+		var g: Array[Vector3] = [Vector3(0.7, 0.05, -1.8), Vector3(-0.7, 0.06, -1.5), Vector3(-1.3, 0.07, -0.5), Vector3(-0.7, 0.07, 0.5), Vector3(0.5, 0.08, 0.6), Vector3(1.15, 0.08, -0.1), Vector3(0.75, 0.09, -0.75), Vector3(0.0, 0.10, -0.6), Vector3(-0.25, 0.13, 0.0), Vector3(0.15, 0.13, 0.35)]
+		for i: int in 10: p[i] = p[i].lerp(g[i], drop)
+	return PackedVector3Array(p)
+func _line(keys: PackedVector3Array, s: float) -> Vector3:
+	var x: float = clampf(s, 0.0, 1.0) * (keys.size() - 1); var i: int = mini(int(x), keys.size() - 2)
+	return keys[i].cubic_interpolate(keys[i + 1], keys[maxi(i - 1, 0)], keys[mini(i + 2, keys.size() - 1)], x - i)
+func _girth(s: float) -> float: return _at(s, [0, 0.04, 0.10, 0.24, 0.5, 0.34, 0.8, 0.32, 0.95, 0.25, 1.0, 0.12])
+
+# Chi guardano, tutte insieme: la camera, un mostro, di nuovo la camera.
+func _target(t: float, i: int) -> Vector3:
+	var at: float = t - (0.85 if i == _late else 0.0); var out: Vector3 = _eye
+	for g: Array in [[6.9, 1], [9.4, 0], [13.6, PREY], [20.0, -1], [28.6, PREY], [32.4, -1]]:
+		var to: Vector3 = _eye if g[1] < 0 else _feet[g[1]] + Vector3(0, 0.35, 0)
+		out = out.lerp(to, smoothstep(0.0, 1.0, (at - g[0]) / 0.13))
+	return out
+func _open(i: int) -> float:
+	var s: Vector4 = _seeds[i]; var o: float = 0.0
+	# il canone: in basso, in mezzo, in alto
+	var group: int = 0 if s.x < 0.42 else (1 if s.x < 0.80 else 2)
+	var on: float = [10.4, 11.2, 12.0][group]
+	o = maxf(o, _k([0, 0, on, 0, on + 0.10, 1, 13.1, 1, 13.4, 0]))
+	o = maxf(o, _k([0, 0, 29.6, 0, 29.75, 1, 31.7, 1, 32.0, 0]))
+	return o
+# Il volto grande: chi mostra la faccia e' pelle, chi mostra la schiena vuota e' buio.
+func _pupil(c: Vector2, t: float) -> bool:
+	var look: float = _at(t, [0, 0, 28.5, 0, 28.8, 1, 32.3, 1, 32.6, 0])
+	return Vector2(absf(c.x) - 0.62 + 0.17 * look * signf(c.x), c.y - 0.46 + 0.15 * look).length() < 0.165
+func _bright(c: Vector2, t: float) -> float:
+	var x: float = c.x; var y: float = c.y
+	if Vector2((absf(x) - 0.62) / 0.43, (y - 0.46) / 0.40).length() < 1.0: return 1.0 if _pupil(c, t) else 0.0
+	if t > 32.8: return 0.0 if absf(x) < 0.88 and absf(y + 1.06 - 0.72 * x * x) < 0.16 else 1.0     # sorride
+	var gape: float = _at(t, [0, 0, 29.5, 0, 30.0, 1, 31.9, 1, 32.3, 0])
+	return 0.0 if Vector2(x / 0.56, (y + 0.95) / lerpf(0.15, 0.58, gape)).length() < 1.0 else 1.0
+func _gone(i: int) -> float:   # quando si volta, alla fine
+	return DIE + 4.7 if i == _late else DIE + 2.6 * pow(_seeds[i].w, 0.7)
+
+func _choir() -> void:
+	_look([[0.0, -0.4, 6.4, 0.4, 6.6, 0, -50, 38], [2.2, -0.2, 5.9, 0.2, 8.0, 0, -50, 38], [5.6, 0, 4.4, 0, 15.5, 2, -8, 38],
+		[5.6, 0, 5.7, 0, 9.4, 0, -18, 38], [8.3, 0, 5.7, 0, 8.6, 0, -20, 38],
+		[8.3, -5.0, 3.4, 2.6, 17.0, 5, -46, 42], [9.8, -5.0, 3.5, 2.6, 16.4, 5, -47, 42],
+		[9.8, 0, 4.4, 0, 14.6, 1, -54, 38], [11.9, 0, 4.9, 0, 13.6, 0, -52, 38], [13.6, 0, 4.9, 0, 13.4, 0, -52, 38],
+		[13.6, -5.0, 3.4, 2.6, 17.5, 5, -48, 42], [14.6, -5.0, 3.2, 2.6, 17.5, 5, -48, 42], [16.6, -9.3, 2.2, 5.6, 11.0, 8, -56, 42], [18.5, -9.9, 1.9, 6.0, 8.6, 9, -58, 42], [20.3, -5.0, 3.2, 2.6, 17.0, 5, -48, 42],
+		[20.3, 0, 4.2, 0, 15.2, 1, -50, 38], [24.0, 0, 4.6, 0, 16.6, 0, -50, 38], [25.7, 0, 5.4, 0, 19.0, -2, -50, 38], [28.4, 0, 5.4, 0, 17.6, -2, -50, 38],
+		[28.4, -5.2, 4.6, 2.6, 20.5, 4, -47, 44], [32.2, -5.0, 4.6, 2.5, 19.4, 4, -48, 44],
+		[32.2, 0, 5.5, 0, 17.6, -1, -52, 38], [35.4, 0, 5.5, 0, 16.6, -1, -52, 38], [37.8, 0, 5.4, 0.2, 9.0, 0, -52, 36], [39.2, 0, 5.3, 0.2, 6.0, 0, -52, 36], [39.7, 0, 5.3, 0.2, 6.0, 0, -52, 36], [40.4, 0, 3.8, 0.2, 14.0, 3, -52, 38], [43.0, 0, 2.6, 0.2, 13.4, 4, -52, 38]])
+	var now: PackedVector3Array = _keys(_t); var nb: int = int(_rig["nb"])
+	var flat: float = clampf((_t - FREE) / 0.7, 0.0, 1.0)
+	var n: Vector3 = Vector3.RIGHT; var before: Vector3 = Vector3.ZERO
+	for i: int in nb:
+		var s: float = float(i) / (nb - 1); var at: Vector3 = _line(now, s); var way: Vector3 = (_line(now, minf(s + 0.02, 1.0)) - _line(now, maxf(s - 0.02, 0.0))).normalized()
+		n = (n - way * n.dot(way)).normalized(); if flat > 0.0 and absf(way.y) < 0.95: n = n.slerp(way.cross(Vector3.UP).normalized() * signf(n.dot(way.cross(Vector3.UP)) + 0.0001), flat)
+		var b: Basis = Basis(n, way.cross(n), way); var beat: float = 1.0 + 0.05 * sin(_t * 2.4 - s * 14.0)
+		_put("b%02d" % i, at, b.scaled_local(Vector3(beat * lerpf(1.0, 1.05, flat), beat * lerpf(1.0, 0.24, flat), 1.0)))
+	var slow: PackedVector3Array = _keys(minf(_t, FREE) - 0.20)
+	for i: int in _masks.size():
+		var s: Vector4 = _seeds[i]; var m: MeshInstance3D = _masks[i]; var goal: Vector3 = _target(_t, i)
+		# sul corpo: dalla parte di chi guardano, e scivolano sulla stoffa per restarci
+		var front: Vector3 = _eye.lerp(_feet[PREY] * 4.0, 0.65 * _k([0, 0, 7.0, 0, 7.9, 1, 13.4, 1, 14.3, 0]))
+		var spot: Vector3 = _line(slow, s.x); var way: Vector3 = (_line(slow, s.x + 0.02) - _line(slow, s.x - 0.02)).normalized()
+		var hug: float = _k([0, 0, 15.2, 0, 16.2, 1, 18.6, 1, 19.6, 0]) * smoothstep(0.42, 0.62, s.x)
+		var to: Vector3 = (front - spot).normalized(); to = to.lerp((_feet[PREY] + Vector3(0, 0.4, 0) - spot).normalized(), hug)
+		to = (to - way * to.dot(way) + Vector3(0, 0.12, 0)).normalized(); var off: Vector3 = to.rotated(way, deg_to_rad(s.y))
+		var at: Vector3 = spot + off * (_girth(s.x) + 0.12) + Vector3(0, 0.012 * sin(_t * 1.9 + i), 0)
+		var size: float = 0.50 if i < HUNG else 0.001
+		at.y = maxf(at.y, 0.27)
+		var face: Basis = _facing(at, goal, deg_to_rad(s.z) + 0.03 * sin(_t * 1.1 + i * 2.0))
+		if _t > FREE:
+			# sospese dov'erano; poi vanno al loro posto nel volto, di schiena
+			var cell: Vector2 = _cells[i]; var place: Vector3 = CENTER + Vector3(cell.x, cell.y, -0.16 * cell.x * cell.x)
+			var facing: Basis = Basis(Vector3.UP, atan2(_eye.x, _eye.z)); place = Vector3(CENTER.x, 0, CENTER.z) + facing * Vector3(cell.x, place.y, -0.16 * cell.x * cell.x)
+			var start: float = 22.9 + 1.5 * s.w; var u: float = smoothstep(0.0, 1.0, (_t - start) / 1.1)
+			if i >= HUNG: at.y = lerpf(at.y, 0.15, 1.0); size = 0.36 * smoothstep(0.0, 0.25, u)
+			else: size = lerpf(0.50, 0.36, u)
+			at = at.lerp(place, u) + Vector3(0.5 * (s.w - 0.5), 0.35, 0.5) * sin(PI * u) + Vector3(0, 0.02 * sin(_t * 1.6 + i * 1.7), 0)
+			var gaze: Basis = _facing(at, goal, deg_to_rad(s.z) * 0.6)
+			# quanto e' voltata: media di com'era il volto un attimo fa, cosi' il giro si vede
+			var wave: float = cell.length() * 0.24; var lit: float = 0.0
+			for q: int in 10:
+				var past: float = _t - 0.026 * q; var on: float = 0.0
+				if past > TURN + wave and past < _gone(i): on = _bright(cell, past - 0.05 * s.w)
+				lit += on * 0.1
+			var turned: float = 1.0 - lit
+			if _t < TURN: turned = smoothstep(0.35, 0.95, (_t - start) / 1.1)
+			face = gaze * Basis(Vector3.UP, PI * turned * (1.0 if s.w > 0.5 else -1.0))
+			# alla fine cadono, tutte nello stesso istante
+			var fell: float = _t - (DIE + 5.75) - 0.03 * s.w
+			if fell > 0.0:
+				var low: Vector3 = Vector3(at.x * 1.15, 0.10 + 0.05 * s.w, at.z + 0.9 * (s.w - 0.35)); var h: float = at.y - low.y; var bounce: float = 0.0; var fall: float = 1.9 * fell * fell
+				var lands: float = sqrt(h / 1.9)
+				if fell > lands: fall = h; bounce = 0.16 * maxf(0.0, sin(PI * minf((fell - lands) / 0.32, 1.0)))
+				var k: float = fall / h; at = Vector3(lerpf(at.x, low.x, k), at.y - fall + bounce, lerpf(at.z, low.z, k))
+				face = Basis(face.get_rotation_quaternion().slerp((Basis(Vector3.UP, s.w * 40.0) * Basis(Vector3.RIGHT, PI * 0.5 + 0.25 * sin(i * 3.0))).get_rotation_quaternion(), k))
+		m.transform = Transform3D(face.scaled_local(Vector3.ONE * size), at); m.visible = size > 0.01
+		m.material_override = _paints[1 + clampi(roundi(_open(i) * 4.0), 0, 4)]
+		var red: float = _k([0, 0, TURN + 0.5, 0, TURN + 1.4, 0.85, DIE, 0.85, DIE + 0.3, 0]) if _pupil(_cells[i], _t) else 0.0
+		m.set_instance_shader_parameter(&"tint", Vector4(1.0, 0.10, 0.06, red))
+		if i == 3 and OS.has_environment("ENIGMA"): m.set_instance_shader_parameter(&"tint", Vector4(0.35, 0.85, 1.0, 0.95))
+	if _hit(10.45) or _hit(11.25) or _hit(12.05): _stage.figure_of(0).recoil(_push()); _shake(0.3)
+	if _hit(15.6): _stage.figure_of(PREY).cower(1.0)
+	if _hit(18.5): _stage.figure_of(PREY).recoil(_push() * 0.6); _shake(0.35)
+	if _hit(19.6): _stage.figure_of(PREY).cower(0.0)
+	if _hit(TURN): _stage._scenery.set_rage(1.0, 0.8)
+	if _hit(29.7):
+		for k: int in 3: _stage.figure_of(k).recoil(_push(), 0.1 * k)
+		_shake(0.6)
+	if _hit(DIE): _stage._scenery.set_rage(0.0, 3.0)
