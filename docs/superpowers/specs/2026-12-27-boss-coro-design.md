@@ -73,6 +73,8 @@ Le prime maschere erano una forma sola, liscia e bianca: da vicino sembravano uo
 - **Il volto di metà vita è la loro stessa faccia, enorme.** Le maschere stanno sul rilievo di fronte, naso e zigomi, in luce o in ombra, dentro un cappuccio unico. Cambia espressione voltandone alcune e **spostandone** altre: gli angoli della bocca salgono, la mandibola scende.
 - **Peso:** più del doppio di prima col corpo, sopra il tetto di 5.000 che ci eravamo dati. I conti a fotogramma restano sotto 2 millesimi di secondo qui; gli fps vanno visti sul PC di Davide. Se pesa, le maschere lontane possono usare la forma povera del volto (80 triangoli invece di 224).
 
+**Giudizio di Davide, 2026-12-28:** le facce "sono molto belle"; il tessuto che esce fuori dalle maschere non gli piace, e il corpo ancora non lo convince. Tre bozze da scegliere (`docs/bozze/coro/tre_corpi.jpg`): A il serpente più grosso, con le facce come teste avvolte; B le braccia che reggono ogni faccia da dentro la stoffa (consigliata da Claude); C una figura in piedi coperta di facce.
+
 ## Rischi
 - **La telecamera vicina.** Il volto è largo: potrebbe finire dietro al menu, o coprire un mostro. Si controlla con 2, 3 e 4 mostri.
 - **Si perde la paura se è troppo veloce.** Nel filmato la metà vita dura 5 secondi; nel duello va tenuta corta. Se serve, si taglia il volo, non la voltata.

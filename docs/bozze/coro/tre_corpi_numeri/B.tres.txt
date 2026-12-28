@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ChoirModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/choir_model_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = 2.7
+spine = PackedVector3Array(0.7, 0.1, -2, -0.6, 0.2, -1.7, -1.25, 0.28, -0.7, -0.75, 0.3, 0.45, 0.45, 0.32, 0.6, 1.12, 0.42, -0.25, 0.62, 0.85, -0.85, -0.05, 1.55, -0.55, 0, 2.45, 0.02, 0.06, 2.95, 0.3)
+fallen = PackedVector3Array(2.5, 0.03, 0.5, 2.75, 0.05, -0.4, 2.2, 0.07, -1.2, 1.3, 0.08, -1.0, 0.75, 0.09, -1.5, -0.2, 0.1, -2, -1.3, 0.11, -1.7, -1.5, 0.12, -0.9, -0.8, 0.14, -0.5, 0, 0.2, -0.3)
+neck_count = 14
+coil_count = 18
+neck_step = 0.028
+most_lift = 0.9
+lift_speed = 14.0
+coil_from = 0.59
+coil_step = 0.031
+girth = PackedVector2Array(0, 0.04, 0.1, 0.22, 0.5, 0.3, 0.8, 0.27, 0.95, 0.2, 1, 0.06)
+gap = 0.42
+hood_back = 0.03
+hood_deep = 0.5
+neck_degrees = PackedFloat32Array(0, 62, -60, 24, -30)
+coil_degrees = PackedFloat32Array(48, -18, 24, -42)

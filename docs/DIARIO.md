@@ -6193,3 +6193,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Contro il Padrone: imita Hit and Run e le altre come tutte le mosse; chi esce col colpo non ha il suo rancore, e la carta lo dice ("esce: niente rancore").
 - Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
 - Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
+
+- Il Coro, giudizio di Davide: le facce "molto belle", ma il tessuto che esce attorno alle maschere no, e il corpo non lo convince. Preparate tre bozze di corpo con le stesse facce (serpente più grosso, braccia che le reggono, manto in piedi): aspettano la sua scelta. Il gioco non è cambiato.
