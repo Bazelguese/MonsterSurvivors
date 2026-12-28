@@ -4,9 +4,10 @@ python3 tools/rig_bake.py solecorsa."""
 
 import numpy as np
 
+import rig_cut
 import rig_lizard_sun
 import rig_moves
-from rig_core import Part, around, ellipse, grid, poly_mask, smooth_shape, step
+from rig_core import Part, around, ellipse, grid, near_to, poly_mask, smooth_shape, step
 from rig_four import Four
 
 NAME = "clamidosauro_3"
@@ -37,56 +38,78 @@ BONES = [
 LEGS = [("hf1", "hf2", "hf3", -1), ("hn1", "hn2", "hn3", -1)]
 LOOSE = [("tail3", 0.12, 110.0, 9.0), ("tail4", 0.2, 100.0, 8.0)]
 
-HEAD = [(43, 90), (47, 76), (58, 73), (64, 66), (80, 64), (100, 66), (110, 74), (120, 74), (121, 86), (126, 94), (125, 106), (121, 118), (104, 118), (100, 120), (84, 126), (72, 120), (58, 116), (48, 106), (44, 98)]
-THROAT = [(70, 120), (84, 114), (104, 116), (112, 126), (104, 130), (94, 137), (86, 146), (79, 146), (74, 134)]
+PALE, SHADE, GRAY = (207, 215, 235), (155, 166, 205), (92, 104, 120)
+SLATE, BLUE, TEAL = (68, 82, 94), (50, 102, 146), (38, 84, 120)
+
+# La pelle di ognuno: la riga nera attorno se la dividono da soli (rig_cut), quella grigia di dentro la dice il poligono.
+HEAD = [(46, 92), (47, 82), (49, 76), (57, 75), (62, 69), (68, 69), (74, 67), (90, 67), (104, 69), (108, 75), (118, 75), (119, 85), (123, 94), (124, 99), (122, 109), (120, 119), (104, 118), (100, 120), (90, 122), (84, 127), (79, 122), (72, 120), (58, 114), (49, 106), (46, 100)]
+THROAT = [(72, 124), (78, 121), (84, 127), (90, 122), (100, 119), (107, 126), (103, 131), (92, 137), (87, 143), (84, 145.5), (79, 145), (76, 135)]
 GUST1 = [(24, 100), (28, 88), (41, 79), (43, 92), (47, 107), (54, 117), (40, 115), (28, 108)]
 GUST2 = [(97, 118), (104, 115), (122, 117), (134, 111), (146, 99), (162, 92), (178, 82), (176, 70), (184, 64), (198, 60), (199, 66), (192, 76), (198, 88), (194, 100), (182, 112), (164, 124), (140, 131), (120, 130), (108, 126)]
 RING = [(36, 50), (60, 6), (110, 0), (150, 8), (178, 40), (180, 80), (178, 118), (168, 136), (152, 148), (138, 153), (118, 153), (102, 151), (92, 143), (78, 143), (68, 141), (50, 138), (36, 124), (38, 114), (40, 80), (36, 66)]
-ARM = [(104, 172), (112, 162), (122, 158), (132, 149), (141, 151), (145, 166), (148, 174), (144, 186), (133, 194), (128, 202), (121, 210), (114, 207), (112, 202), (108, 211), (103, 207), (102, 195), (96, 201), (91, 194), (94, 182)]
-FAR_ARM = [(60, 136), (66, 142), (64, 152), (66, 165), (71, 172), (66, 182), (56, 182), (54, 192), (46, 193), (44, 196), (33, 193), (26, 188), (26, 175), (31, 168), (37, 160), (39, 151), (50, 145), (56, 146)]
-LEG = [(141, 184), (148, 168), (160, 164), (170, 172), (176, 192), (182, 202), (182, 214), (187, 227), (189, 236), (182, 243), (172, 245), (162, 242), (160, 231), (150, 229), (141, 218), (136, 204), (136, 194)]
-FAR_LEG = [(80, 177), (86, 182), (90, 192), (104, 206), (100, 213), (109, 218), (107, 232), (106, 251), (80, 256), (55, 247), (59, 236), (77, 231), (76, 222), (62, 215), (58, 204), (66, 186)]
-TAIL = [(150, 150), (168, 156), (184, 152), (197, 138), (205, 118), (209, 90), (206, 60), (200, 36), (206, 28), (214, 32), (223, 50), (230, 80), (232, 110), (227, 140), (219, 165), (205, 189), (184, 202), (178, 204), (174, 184), (164, 166)]
+ARM = [(111, 142), (111.5, 149), (113.5, 156), (115, 163), (110, 169), (106, 175), (98, 181), (93, 187), (93, 195), (97, 198), (100, 194.5), (103.5, 193.5), (104, 206), (107, 209), (110, 205), (113, 200), (117, 200), (117.5, 206), (120, 209), (124, 206), (129, 198), (131, 192), (139, 187), (145, 178), (144.5, 173), (142, 168), (141.5, 158), (137, 150), (134, 142)]
+FAR_ARM = [(56, 136), (62.5, 138), (62, 158), (66, 166), (71, 171), (66, 184), (56, 184), (54, 193), (46, 195), (30, 194), (25, 190), (25, 172), (31, 166), (37, 158), (39, 150), (50, 145)]
+LEG = [(145.5, 179), (147, 174), (152, 167.5), (158, 166), (164, 169.5), (169, 173.5), (172, 177), (172.5, 184), (176, 193), (177, 200), (180, 201), (184, 226), (190, 236), (182, 245), (160, 245), (159, 231), (149, 230), (139, 216), (137, 212), (134, 207), (134, 199), (137.5, 190), (140, 184.5)]
+FAR_LEG = [(76, 178), (84, 179), (91, 187), (97, 198), (104, 206), (103, 212), (110, 217), (107, 250), (80, 256), (55, 250), (56, 236), (76, 231), (75, 224), (60, 216), (57, 204), (63, 188)]
+TAIL = [(170, 152), (184, 146), (197, 134), (204, 118), (207, 90), (206, 60), (199, 36), (206, 26), (218, 32), (226, 50), (232, 80), (234, 110), (230, 140), (221, 168), (206, 191), (184, 204), (177, 200), (173, 184), (172, 174)]
 
 
 def build_parts(src):
-    new = lambda name, bones: Part(name, bones, BLOCK, INK)
+    new = lambda name, bones: Part(name, bones, BLOCK, INK).reach(outlined=True, line=4.5)
     x, y = grid()
-    ice = lambda c: (c[..., 2] > c[..., 0] - 0.02) & (c[..., :3].max(-1) > 0.3)
     warm = src[..., 0] > src[..., 2] + 0.12
-    pale = (src[..., :3].min(-1) > 0.72)
+    white = (src[..., :3].min(-1) > 0.72) & (src[..., 2] < src[..., 0] + 0.012)
     round_ = np.hypot(x - SUN[0], y - SUN[1])
+    # Due sbavature grigie del disegno: una sta nel fuoco, l'altra in cima alla schiena.
+    rig_cut.repaint(src, [(105, 124), (111, 124), (111, 129), (106, 129)], (255, 84, 4), lambda c: c[..., 2] > c[..., 0])
+    rig_cut.repaint(src, [(136, 146), (142, 147), (142, 151), (136, 151)], SHADE, lambda c: (c.min(-1) > 0.3) & (c.max(-1) - c.min(-1) < 0.4))
+    warm = src[..., 0] > src[..., 2] + 0.12
     gust1 = new("gust1", ["gust1"]).reach(outlined=False, exact=True, grow=0.0)
     gust1.take_mask(src, (poly_mask(GUST1) > 0.5) & (src[..., 1] > 0.6))
     gust2 = new("gust2", ["gust2"]).reach(outlined=False, exact=True, grow=0.0)
     gust2.take_mask(src, (poly_mask(GUST2) > 0.5) & (src[..., 1] > 0.6) & (src[..., 2] > 0.55))
-    skin = src.copy()
-    skin[..., 3] *= ~warm
-    skin[..., 3] *= ~((x > 128) & (x < 149) & (y > 141) & (y < 152) & (src[..., 0] > src[..., 2] + 0.01))
-    armf = new("arm_far", ["armf1", "armf2"]).reach(smooth_shape([(52, 160), (54, 142), (68, 136), (80, 150), (78, 168), (64, 176)]), like=ice)
-    armf.take(skin, FAR_ARM)
-    hf = new("hind_far", ["body", "hf1", "hf2", "hf3"]).reach(smooth_shape([(64, 206), (70, 182), (88, 172), (104, 186), (104, 206), (84, 220)]), like=ice, outlined=False)
-    hf.take(skin, FAR_LEG)
-    tail = new("tail", ["body", "tail1", "tail2", "tail3", "tail4"]).reach(smooth_shape([(130, 190), (140, 160), (160, 152), (182, 158), (184, 192), (160, 206)]), like=ice)
-    tail.take(skin, TAIL)
-    hn = new("hind_near", ["body", "hn1", "hn2", "hn3"]).reach(smooth_shape([(136, 206), (142, 178), (158, 162), (174, 176), (180, 204), (156, 220)]), like=ice, outlined=False)
-    hn.take(skin, LEG)
-    arm = new("arm", ["chest", "arm1", "arm2"]).reach(smooth_shape([(112, 170), (117, 159), (130, 153), (141, 158), (143, 172), (126, 178)]), like=ice, outlined=False, grow=1.0)
-    arm.take(skin, ARM)
-    head = new("head", ["head"]).reach(smooth_shape([(84, 108), (112, 106), (119, 110), (117, 119), (104, 123), (84, 124)]), like=ice, grow=0.0)
-    head.take_mask(src, (poly_mask(HEAD) > 0.5) & ~warm & ~(pale & (round_ > 24) & (src[..., 2] < src[..., 0] + 0.012)))
-    throat = new("throat", ["neck"]).reach(smooth_shape([(74, 134), (76, 110), (90, 102), (106, 110), (106, 126), (88, 142)]), like=ice, outlined=False)
-    throat.take_mask(src, (poly_mask(THROAT) > 0.5) & ~warm)
-    front = [gust1, gust2, armf, hf, tail, hn, arm, head, throat]
-    front_mask = np.max([p.real[..., 3] for p in front], 0) > 0.5
-    flame = (poly_mask(RING) > 0.5) & (warm | (pale & (round_ < 84))) & ~front_mask
+    gusts = np.max([gust1.real[..., 3], gust2.real[..., 3]], 0) > 0.5
+    face = rig_cut.area_of([HEAD]) & ~near_to(~rig_cut.area_of([HEAD]), 4.0)
+    # Fuori dalla testa e sopra le spalle e' tutto sole, anche i riccioli bianchi e le scintille staccate.
+    halo = (y < 134) & (x < 184) & (round_ < 106) & ~near_to(rig_cut.area_of([HEAD, THROAT]), 3.5)
+    flame = (poly_mask(RING) > 0.5) & (warm | (white & (round_ < 84)))
+    flame = (flame | halo) & ~gusts & ~face & (src[..., 3] > 0.5) & (src[..., :3].max(-1) > 0.4)
     ring = new("ring", ["sun"]).reach(outlined=False, exact=True, grow=0.0)
+    ring.keeps = True
     ring.take_mask(src, flame)
     # Il sole gira: dietro la testa e le spalle dev'essere intero, fatto delle sue stesse fiamme.
     ring.under = around(src, SUN, flame, (poly_mask(ellipse(SUN[0], SUN[1], 88, 88)) > 0.5) & (src[..., 3] > 0.5) & ~flame)
     ring.under[round_ < 26] = (1.0, 0.86, 0.62, 1.0)
-    body = new("body", ["neck", "chest", "body"]).reach(smooth_shape([(74, 152), (76, 124), (92, 112), (108, 122), (112, 146), (92, 156)]), smooth_shape([(62, 160), (68, 138), (100, 130), (134, 140), (160, 160), (172, 186), (164, 210), (130, 214), (100, 208), (76, 192)]), like=ice)
-    body.take_rest(skin, [(58, 138), (64, 132), (140, 144), (152, 150), (172, 164), (180, 200), (142, 218), (104, 212), (86, 192), (76, 176), (66, 172)], front + [ring])
+    # Il filo sfumato contro testa e vento non gira col sole.
+    edge = flame & near_to(gusts | rig_cut.area_of([HEAD, THROAT]) | (src[..., :3].max(-1) < 0.3), 2.4) & (ring.under[..., 3] < 0.5) & ~near_to(src[..., 3] < 0.5, 3.0)
+    good = flame & ~edge
+    ring.under = around(src, SUN, good, (poly_mask(ellipse(SUN[0], SUN[1], 88, 88)) > 0.5) & (src[..., 3] > 0.5) & ~good)
+    ring.under[round_ < 26] = (1.0, 0.86, 0.62, 1.0)
+    src[edge] = ring.under[edge]
+    # Le parti nascoste, a tinte piatte: cio' che si scopre quando il sole si rimpicciolisce o un braccio si alza.
+    armf = new("arm_far", ["armf1", "armf2"]).fill(smooth_shape([(53, 160), (54, 144), (66, 137), (78, 146), (79, 164), (66, 176)]), PALE)
+    hf = new("hind_far", ["body", "hf1", "hf2", "hf3"])
+    tail = new("tail", ["body", "tail1", "tail2", "tail3", "tail4"]).fill(smooth_shape([(146, 186), (150, 164), (166, 154), (184, 158), (186, 192), (164, 204)]), PALE).fill(smooth_shape([(146, 186), (166, 184), (188, 182), (186, 196), (164, 204)]), SHADE)
+    hn = new("hind_near", ["body", "hn1", "hn2", "hn3"])
+    arm = new("arm", ["chest", "arm1", "arm2"]).reach(outlined=False).fill(ellipse(126, 151, 14.5, 13.5), PALE)
+    arm.stroke([(112, 150), (113, 144), (117, 140), (121, 138)], 2.6, GRAY).stroke([(121, 138), (127, 137.4), (133, 139.5), (138, 144), (140, 150), (141, 154)], 4.6)
+    head = new("head", ["head"]).fill(smooth_shape([(80, 112), (100, 108), (121, 108), (121, 117), (108, 122), (92, 124), (80, 122)]), SLATE)
+    throat = new("throat", ["neck"]).reach(outlined=False).fill(smooth_shape([(76, 128), (76, 112), (90, 104), (106, 110), (107, 124), (92, 134)]), BLUE)
+    body = new("body", ["neck", "chest", "body"]).fill(smooth_shape([(62, 156), (72, 132), (80, 114), (94, 108), (106, 116), (112, 134), (120, 152), (92, 162)]), SHADE)
+    body.fill(smooth_shape([(62, 160), (68, 140), (100, 132), (134, 143), (162, 160), (175, 186), (166, 210), (130, 213), (100, 208), (76, 192)]), SHADE)
+    body.fill(smooth_shape([(98, 134), (134, 144), (162, 161), (172, 176), (152, 174), (120, 160), (104, 150)]), PALE)
+    rig_cut.share(src, [(head, HEAD), (arm, ARM), (throat, THROAT), (hn, LEG), (hf, FAR_LEG), (body, None), (tail, TAIL), (armf, FAR_ARM)], ink_max=0.13, wide=5.5, crumb=12.0, even=1.0, without=flame | gusts)
+    # Le briciole di riga e di fuoco rimaste sui pezzi.
+    dark, hot = (lambda c: c.max(-1) < 0.6), (lambda c: c[..., 0] > c[..., 2] + 0.04)
+    rig_cut.touch_up(src, body, [(113, 166), (146, 158), (146, 203), (113, 203)], SHADE, dark)
+    rig_cut.touch_up(src, body, [(140, 160), (172, 164), (172, 200), (140, 200)], SHADE, dark)
+    rig_cut.touch_up(src, body, [(58, 136), (150, 136), (150, 156), (58, 156)], SHADE, hot)
+    rig_cut.touch_up(src, hn, [(132, 168), (149, 168), (149, 200), (132, 200)], GRAY, lambda c: c.max(-1) < 0.3)
+    rig_cut.touch_up(src, arm, [(105, 138), (142, 138), (142, 158), (105, 158)], PALE, hot)
+    rig_cut.touch_up(src, armf, [(50, 134), (72, 134), (72, 148), (50, 148)], INK, hot)
+    rig_cut.touch_up(src, throat, [(70, 118), (110, 118), (110, 134), (70, 134)], BLUE, lambda c: hot(c) | (c.min(-1) > 0.45))
+    rig_cut.touch_up(src, head, [(96, 114), (124, 114), (124, 122), (96, 122)], SLATE, hot)
+    rig_cut.touch_up(src, head, [(40, 64), (64, 64), (64, 122), (40, 122)], INK, hot)
     return [armf, tail, body, hn, hf, arm, ring, throat, head, gust1, gust2]
 
 
@@ -96,7 +119,13 @@ def weigh(part, w):
         up = step(146, 122, y)
         low = step(150, 190, 0.35 * (x - 60) + 0.8 * y + 8)
         w.put("neck", up).put("chest", (1 - up) * (1 - low)).put("body", (1 - up) * low)
-    elif part.name in ("hind_near", "hind_far"):
+    elif part.name == "hind_near":
+        # Il piede finisce alla caviglia, di sbieco: il ginocchio tondo gli sta accanto e va con la gamba.
+        foot, top = step(-6, 8, (x - 160) + (y - 228)), step(204, 178, y)
+        w.chain(part.bones[1:3], 3.0, 1.0 - foot).add("hn3", foot)
+        w.w *= (1 - top)[:, None]
+        w.put("body", top)
+    elif part.name == "hind_far":
         w.leg(part.bones[1:], -6.0, 3.0)
         top = step(204, 178, y)
         w.w *= (1 - top)[:, None]
