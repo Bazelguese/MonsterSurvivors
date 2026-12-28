@@ -104,6 +104,8 @@ questions = ExtResource("questions")
 [connection signal="stronghold_freed" from="ZonesWar" to="ZonesFirst" method="on_stronghold_freed"]
 [connection signal="arena_entered" from="ZonesGiant" to="ZonesFirst" method="on_arena_entered"]
 [connection signal="run_ended" from="RunSystem" to="ZonesFirst" method="on_run_ended"]
+[connection signal="lone_changed" from="MonsterHealth" to="ZonesLairScreen" method="on_alone_changed"]
+[connection signal="roamers_held" from="ZonesFirst" to="ZonesErrands" method="on_roamers_held"]
 [connection signal="tracks_changed" from="ZonesFirst" to="ZonesHud" method="on_tracks_changed"]
 [connection signal="tracks_changed" from="ZonesFirst" to="ZonesFirstHud" method="on_tracks_changed"]
 [connection signal="position_changed" from="Tamer" to="ZonesFirstHud" method="on_tamer_position_changed"]

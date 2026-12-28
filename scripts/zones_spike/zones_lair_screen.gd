@@ -18,6 +18,8 @@ const ACCEPT_DELAY: float = 0.3
 const BACK_AT: Vector2 = Vector2(1866.0, 978.0)
 ## I numeri che stanno in grande, uno di fronte all'altro; gli altri fatti stanno sotto il boss.
 const BIG_ROWS: PackedStringArray = ["Vita", "Forza dei colpi"]
+## Partendo da soli: quello che nella partita non succede, e nel duello sì.
+const ALONE_TEXT: String = "Hai un mostro solo: nel duello, se va a terra è finita."
 
 var _screen: Control
 var _board: ZonesLairBoard
@@ -34,6 +36,7 @@ var _seeds: Array[TypeData] = []
 var _marking: bool = false
 # I numeri dell'ultima conferma, per tornarci.
 var _asked: Array = []
+var _alone: bool = false
 
 
 func _ready() -> void:
@@ -127,6 +130,11 @@ func on_seed_elements_changed(elements: Array[TypeData]) -> void:
 	_seeds = elements
 
 
+## Da MonsterHealth, nella prova "partire da soli".
+func on_alone_changed(alone: bool) -> void:
+	_alone = alone
+
+
 ## Vero se si sta scegliendo il segno (per le prove).
 func is_marking() -> bool:
 	return is_open() and _marking
@@ -197,6 +205,8 @@ func on_confirm_offered(life: float, damage: float, standing: int, prizes_left: 
 				way.numbers.append(PackedStringArray([row[0], row[2]]))
 		way.lines.append([_facts[k].sentence, colors.paper])
 		way.lines.append([["Prima fallo cadere nella tana, poi comincia il duello, con lui a terra.", "La tana resta aperta: torna quando vuoi."][k], colors.paper])
+		if k == 0 and _alone:
+			way.lines.append([ALONE_TEXT, colors.bright])
 		if k == 0:
 			way.lines.append(["Non si torna indietro.", colors.danger])
 		ways.append(way)
