@@ -6302,9 +6302,9 @@ func _passage_draw_checks() -> void:
 				if passage.fits(one, stage):
 					who.append("%s%d" % [one.resource_path.get_file().left(4), stage + 1])
 		able.append(who)
-	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == 10 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
-	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == 10 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
-	_check("sporgenza: colibrì, e la medusa dallo stadio 2", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3"]) , str(able[2]))
+	_check("cunicolo: stadio 1, e la talpa sempre", able[0].size() == roster.monsters.size() + 2 and able[0].has("talp3") and not able[0].has("tart2"), str(able[0]))
+	_check("masso: stadio 3, e la tartaruga sempre", able[1].size() == roster.monsters.size() + 2 and able[1].has("tart1") and not able[1].has("talp2"), str(able[1]))
+	_check("sporgenza: colibrì, la medusa dallo stadio 2 e la falena con le ali", able[2] == PackedStringArray(["medu2", "medu3", "coli1", "coli2", "coli3", "fale3"]) , str(able[2]))
 
 
 # Gli altri cadono tutti mentre uno del campo è via: torna di corsa, e non si perde.

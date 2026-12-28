@@ -130,7 +130,7 @@ func _screen_checks() -> void:
 	_check(_select.step_now() == FirstState.Step.CLASS and _select.current_monster() == ferret and _look_scarf() == ochre, "poi la classe, col mostro e la sciarpa scelti")
 	await _key(KEY_ESCAPE)
 	await _key(KEY_ESCAPE)
-	_check(_select.step_now() == FirstState.Step.WHO and _says("1 di 8 è con te"), "tornando indietro si vede che si ha solo lui", _told_now())
+	_check(_select.step_now() == FirstState.Step.WHO and _says("1 di %d è con te" % RosterLines.files().size()), "tornando indietro si vede che si ha solo lui", _told_now())
 
 	await _play(true)
 	_check(not _asks() and _select._open and _select.step_now() == FirstState.Step.WHO, "la seconda volta niente domande: si sceglie")
@@ -184,7 +184,7 @@ func _screen_checks() -> void:
 	_write(_file, saved_now)
 	SquadSelect._ask_again = true
 	await _play(true)
-	_check(_select.current_monster() == snail and _says("nuovo") and _says("2 di 8 sono con te"), "C: in luce c'è quello nuovo", _told_now())
+	_check(_select.current_monster() == snail and _says("nuovo") and _says("2 di %d sono con te" % RosterLines.files().size()), "C: in luce c'è quello nuovo", _told_now())
 	# Se si preferisce un altro, la volta dopo in luce c'è l'altro.
 	await _key(KEYS[ferret])
 	for code: Key in [KEY_ENTER, KEY_ENTER, KEY_ENTER]:

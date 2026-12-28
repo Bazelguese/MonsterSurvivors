@@ -463,6 +463,10 @@ func _errands(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[M
 	_shuffle(free, rng)
 	# Gli élite che vagano sono degli elementi che nessuna roccaforte ha.
 	var roamers: Array[EnemyData] = guardians.slice(mini(drawn.strongholds.size(), guardians.size() - 1))
+	# Due linee possono avere lo stesso elemento: chi ne ha uno già in una roccaforte resta fuori, se si può.
+	var others: Array[EnemyData] = roamers.filter(func(kind: EnemyData) -> bool: return drawn.strongholds.all(func(place: StrongholdData) -> bool: return place.element != kind.types[0]))
+	if not others.is_empty():
+		roamers = others
 	var beasts: Array[EnemyData] = config.guardians.duplicate()
 	_shuffle(beasts, rng)
 	var stones: Array[EnemyData] = config.guardians.duplicate()
