@@ -235,7 +235,7 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, element: TypeData
 				Kind.STAGGER:
 					right = not duel._down and _pushes(element, data)
 			if right:
-				return "risponde all'enigma: +%d" % ask.seals
+				return "risponde a %s: +%d" % [duel.fighter_title(i), ask.seals]
 	return ""
 
 

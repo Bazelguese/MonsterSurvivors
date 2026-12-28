@@ -438,6 +438,7 @@ func _check_every_move() -> void:
 		for file: String in ResourceLoader.list_directory("res://data/moves/" + folder):
 			var name: String = "%s/%s" % [folder, file.get_basename()]
 			_with_moves([name])
+			_duel._lines.gain(0, 1)  # Coil Shot vuole un anello.
 			_duel._life[1] = 100.0
 			_duel._tamer_hp = 50
 			_duel._life_lost.resize(4)
@@ -457,7 +458,7 @@ func _check_every_move() -> void:
 				told[lock.state] = told.get(lock.state, 0) + 1
 				if lock.state not in [S.UNBALANCED, S.CHARGED, S.CONFUSED] and _fired(lock.state) != 1:
 					wrong.append("%s:%s" % [name, lock.display_name])
-	_same(done, 118, "le mosse vere partono tutte")
+	_same(done, 124, "le mosse vere partono tutte")
 	_same(wrong, PackedStringArray(), "e ogni incastro promesso scatta")
 	_check(range(1, 9).all(func(state: int) -> bool: return told.has(state)), "ogni stato ne ha qualcuna (%s)" % told)
 
@@ -473,6 +474,7 @@ func _check_every_help() -> void:
 			if (load("res://data/moves/%s.tres" % name) as TechniqueData).duel.attack_only:
 				continue
 			_with_moves([name])
+			_duel._lines.gain(0, 1)
 			_one_attack(null, 2, 10)
 			_duel._life[1] = 500.0
 			for state: int in range(1, 9):

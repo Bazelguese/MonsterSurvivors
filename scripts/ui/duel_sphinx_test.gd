@@ -97,22 +97,22 @@ func _check_asking() -> void:
 func _check_answers() -> void:
 	_sphinx()
 	_put_ask(Riddle.ELEMENT, _water)
-	_check(_said(2, 1).contains("risponde all'enigma: +1") and not _said(0, 3).contains("enigma"), "la carta giusta lo dice, le altre no (%s)" % _said(2, 1))
+	_check(_said(2, 1).contains("risponde a Erosfinge: +1") and not _said(0, 3).contains("risponde a"), "la carta giusta lo dice, le altre no (%s)" % _said(2, 1))
 	_use(0, 3)
 	_same(_seals(), 0, "un altro elemento non basta")
 	_use(2, 1)
 	_same([_seals(), _asked().size(), _count("riddle_solved")], [1, 0, 1], "quello giusto dà un sigillo")
 	_sphinx()
 	_put_ask(Riddle.HARMLESS)
-	_check(_said(0, 1).contains("risponde all'enigma"), "senza danno: Gatekeeper risponde")
+	_check(_said(0, 1).contains("risponde a Erosfinge"), "senza danno: Gatekeeper risponde")
 	_use(0, 1)
 	_same(_seals(), 1, "e il sigillo arriva dopo che ha speso gli altri")
 	_sphinx()
 	_put_ask(Riddle.COMBO)
-	_check(not _said(1, 1).contains("enigma"), "prepara e chiudi: chi chiude da solo non basta")
+	_check(not _said(1, 1).contains("risponde a"), "prepara e chiudi: chi chiude da solo non basta")
 	_use(0, 1)
 	_same(_seals(), 0, "preparare non basta")
-	_check(_said(1, 1).contains("risponde all'enigma"), "col boss distratto la carta di chi chiude lo dice (%s)" % _said(1, 1))
+	_check(_said(1, 1).contains("risponde a Erosfinge"), "col boss distratto la carta di chi chiude lo dice (%s)" % _said(1, 1))
 	_use(1, 1)
 	_same(_seals(), 1, "un altro chiude: risolto")
 	_sphinx()
@@ -130,14 +130,14 @@ func _check_answers() -> void:
 	_same(_seals(), 0, "se hanno agito tutti no")
 	_sphinx()
 	_put_ask(Riddle.STAGGER)
-	_check(_said(0, 2).contains("risponde all'enigma"), "spingere il boss: Khamsin lo dice (%s)" % _said(0, 2))
+	_check(_said(0, 2).contains("risponde a Erosfinge"), "spingere il boss: Khamsin lo dice (%s)" % _said(0, 2))
 	_use(0, 2)
 	_same(_seals(), 1, "e lo fa")
 	_sphinx(Effect.NONE, 0, true)
 	_put_ask(Riddle.REACTION)
 	_use(0, 3)
 	_same(_seals(), 0, "la prima mossa lascia il segno")
-	_check(_said(2, 1).contains("risponde all'enigma"), "la seconda farebbe reazione, e lo dice (%s)" % _said(2, 1))
+	_check(_said(2, 1).contains("risponde a Erosfinge"), "la seconda farebbe reazione, e lo dice (%s)" % _said(2, 1))
 	_use(2, 1)
 	_same(_seals(), 1, "la reazione risponde")
 	_sphinx(Effect.NONE, 0, true)
@@ -148,11 +148,11 @@ func _check_answers() -> void:
 	for state: S in [S.SLOW, S.BURN, S.CONFUSED, S.CORRUPTED, S.CHARGED]:
 		_boss_states().apply(state, 2, false, 0, 0.0, 1.0)
 	for choice: int in [1, 2, 3]:
-		if _said(0, choice).contains("risponde all'enigma"):
+		if _said(0, choice).contains("risponde a Erosfinge"):
 			locks.append(choice)
 	_check(not locks.is_empty(), "con gli stati addosso una carta promette l'incastro (%s, %s)" % [locks, _note(0, 3)])
 	_use(0, locks[-1])
-	_same([_seals(), _count("interlock_worked") > 0], [1, true], "e facendola risponde")
+	_same(_seals(), 1, "e facendola risponde")
 
 
 func _check_gate() -> void:

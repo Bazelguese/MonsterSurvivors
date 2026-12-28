@@ -959,6 +959,8 @@ func _confirm(choice: int, then: Callable, target: int = -1) -> void:
 	var hits_now: bool = _choice_hits_boss(fighter, choice) and not (data != null and data.delayed)
 	if target >= 0:
 		support_aimed.emit(target)
+	elif data != null and data.is_for_tamer():
+		support_aimed.emit(0)
 	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
 	if hits_now and data != null and data.effect_of(DuelMoveEffect.Kind.TICK_NOW) != null:
 		_announce_strikes(_moves.wounds(), wounds_incoming)

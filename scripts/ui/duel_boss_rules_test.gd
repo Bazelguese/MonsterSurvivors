@@ -130,6 +130,7 @@ func _check_promises() -> void:
 		for target: int in [0, 1, 2]:
 			_duel_with("lombrico", [_fighter(TALPA, [path], 3), _fighter(TARTARUGA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])], 2)
 			_duel._rule.charge = 3
+			_duel._lines.gain(0, 1)  # Coil Shot vuole un anello.
 			_to_attack()
 			_aim(target)
 			for i: int in 3:

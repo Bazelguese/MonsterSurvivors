@@ -147,6 +147,11 @@ func closes_with_companion() -> bool:
 	return role == Role.CLOSE and (damage > 0.0 or effect_of(DuelMoveEffect.Kind.KINDLE) != null) and boss_life_share <= 0.0
 
 
+## Vero se aiuta solo il domatore, senza chiederlo.
+func is_for_tamer() -> bool:
+	return not strikes() and effects.any(func(effect: DuelMoveEffect) -> bool: return effect.on_tamer)
+
+
 ## Vero se chiede su chi va (scudo, cura, protezione).
 func needs_target() -> bool:
 	for effect: DuelMoveEffect in effects:

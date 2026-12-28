@@ -308,7 +308,7 @@ func blocked(made: Plan) -> String:
 	for part: DuelInterventionPart in made.parts:
 		if part.kind == Kind.TAMER_COST and duel._tamer_hp <= roundi(duel._tamer_max_hp * part.amount):
 			return "il domatore non può pagare il prezzo"
-		if part.kind == Kind.NOTCHES and moves.lines.value(made.fighter) < -part.count:
+		if part.kind == Kind.NOTCHES and moves.lines.line(made.fighter) != null and moves.lines.value(made.fighter) < -part.count:
 			return "serve %s" % moves.lines.line(made.fighter).counted(-part.count)
 	return ""
 
