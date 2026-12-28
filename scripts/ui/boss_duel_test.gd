@@ -4,7 +4,7 @@ extends Node3D
 ## Senza opzioni si gioca: squadra fissa (data/duel/prova_classi.tres, 2, 3 o 4
 ## mostri secondo la classe) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
-## D o Shift schiva, Tab cambia boss, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
+## D o Shift schiva, Tab cambia boss, I dà tutti gli stati al boss, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
 ## nella schermata della squadra, pulsante o tasto B.
 ## Opzioni (dopo "--"):
 ##   --check         niente partita: i controlli automatici. Nel pannello
@@ -33,6 +33,7 @@ const BOT_THINK_SECONDS: float = 1.1
 const NEXT_BOSS_AT: Vector2 = Vector2(46.0, 100.0)
 const NEXT_SQUAD_AT: Vector2 = Vector2(46.0, 152.0)
 const NEXT_PASSIVE_AT: Vector2 = Vector2(46.0, 204.0)
+const STATES_AT: Vector2 = Vector2(46.0, 256.0)
 const PASSIVE_NAMES: PackedStringArray = ["prima", "seconda", "nascosta"]
 
 @export var squad: DuelSetup
@@ -149,6 +150,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not _check_mode and event.is_action_pressed(&"open_trials"):
 		get_viewport().set_input_as_handled()
 		change_passives()
+	elif not _check_mode and event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_I and event.is_pressed() and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		give_states()
+
+
+## Tutti gli stati al boss, per provare gli incastri fra stati e mosse (tasto I).
+func give_states() -> void:
+	if _duel._states == null:
+		return
+	for state: int in range(TypeData.ElementState.BURN, TypeData.ElementState.size()):
+		_duel._states.apply(state)
+	_duel._emit_states()
 
 
 ## Il duello ricomincia con la passiva dopo di ogni mostro: prima, seconda, nascosta.
@@ -210,6 +223,12 @@ func _show_next_boss() -> void:
 	passive.position = NEXT_PASSIVE_AT
 	passive.pressed.connect(change_passives)
 	layer.add_child(passive)
+	var states: ChoiceMini = ChoiceMini.new()
+	states.name = "GiveStates"
+	states.setup("I", "Tutti gli stati al boss")
+	states.position = STATES_AT
+	states.pressed.connect(give_states)
+	layer.add_child(states)
 
 
 func _on_exit_requested() -> void:
@@ -418,6 +437,16 @@ func _auto_target() -> void:
 
 # --- I controlli ---
 
+# Il tasto I: tutti gli stati al boss.
+func _check_states_key() -> void:
+	give_states()
+	var missing: PackedInt32Array = PackedInt32Array()
+	for state: int in range(TypeData.ElementState.BURN, TypeData.ElementState.size()):
+		if not _duel._states.has(state):
+			missing.append(state)
+	_check(missing.is_empty(), "I: il boss ha tutti gli stati (ne mancano %d)" % missing.size())
+
+
 # Il giro di Tab: ognuno una volta, chi ha il corpo compreso, e poi da capo.
 func _check_next() -> void:
 	var first: BossData = _boss
@@ -447,6 +476,7 @@ func _run_checks() -> void:
 	_check_data()
 	_check_next()
 	_check_player_turn()
+	_check_states_key()
 	_check_boss_turn()
 	_check_stagger()
 	_check_marks_and_reactions()

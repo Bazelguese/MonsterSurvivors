@@ -30,6 +30,7 @@ display_name = "Tripwire"
 type = ExtResource("2")
 cooldown = 8.0
 move_kind = 2
+skeletons = 64
 gesture = 12
 replaced_gesture_alterations = PackedInt32Array(2)
 alterations = Array[ExtResource("alt_data")]([SubResource("own_tripwire_shape")])

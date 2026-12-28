@@ -24,6 +24,8 @@ signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
+## source sta per curare who (-1 = il domatore), che è in at: ci sono indeboliti lì vicino?
+signal weak_asked(source: int, who: int, at: Vector2, power: float)
 ## Classe: chi rientra (la sua prossima mossa fa bonus in più, 0.4 = +40%).
 signal returning_changed(monsters: PackedInt32Array, bonus: float)
 ## Classe: per quanto si moltiplica il danno di ogni mossa in coda, nell'ordine.
@@ -222,6 +224,8 @@ const GRAB_TRACK_RADIUS: float = 0.5
 @export var horde: Horde
 ## La mappa: trappole ed esche vanno su un punto libero (vuoto = dove capita, come sempre).
 @export var map_shape: MapShape
+## Gli incastri fra stati e tipi di mossa (vuoto = spenti).
+@export var interlocks_config: InterlockConfig
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -504,6 +508,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		return
 	# Passo M28: il prezzo in vita di Wither (Scambio) e Bloodlust.
 	_corruption_launch(technique)
+	_ask_weak(technique, monster)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			# Lo scatto che spinge da parte chi incontra (Battering Ram).
@@ -2419,6 +2424,34 @@ func on_fallen_fed(source: int, share: float, both: bool) -> void:
 		tamer_heal_requested.emit(share)
 	if both or own < _tamer_life:
 		monster_heal_requested.emit(source, share)
+	ask_weak(source, TechniqueData.ALLY_TAMER if both or own >= _tamer_life else source, 1.0)
+
+
+# Incastro (indebolito e Cura): una mossa che cura e basta chiede all'orda quanti
+# indeboliti ha vicino chi riceve la cura. Le miste lo chiedono quando curano davvero.
+func _ask_weak(technique: TechniqueData, monster: int) -> void:
+	if not technique.has_skeleton(TechniqueData.Skeleton.HEAL) or technique.has_skeleton(TechniqueData.Skeleton.STRIKE):
+		return
+	var who: int = technique.ally if technique.helps_ally() else TechniqueData.ALLY_TAMER
+	ask_weak(monster, who, technique.affinity * (_repeat_share if _repeat_share > 0.0 else 1.0))
+
+
+func ask_weak(source: int, who: int, power: float) -> void:
+	if who == TechniqueData.ALLY_NONE:
+		return
+	weak_asked.emit(source, who, _monster_positions[who] if who >= 0 and who < _monster_positions.size() else _tamer_pos, power)
+
+
+## Da collegare al segnale weak_found dell'orda: gli indeboliti vicini danno un po' di vita.
+func on_weak_found(source: int, who: int, count: float, power: float) -> void:
+	if interlocks_config == null:
+		return
+	var share: float = interlocks_config.drain_share * count * power
+	_inborn.healed(source, who, share)
+	if who >= 0:
+		monster_heal_requested.emit(who, share)
+	else:
+		tamer_heal_requested.emit(share)
 
 
 ## Da collegare al segnale hp_changed del domatore.
@@ -2889,6 +2922,7 @@ func _close_area(area: LivingArea) -> void:
 # quanto può ancora trascinarlo, a che velocità, fin dove (a che distanza dal
 # mostro si ferma), di chi è e di che elemento.
 class Grab:
+	var technique: TechniqueData
 	var target: Vector2 = Vector2.ZERO
 	var monster: int = -1
 	var home: Vector2 = Vector2.ZERO
@@ -3004,6 +3038,7 @@ func _start_grabs(technique: TechniqueData, attack: AttackInfo, monster: int, or
 		grab.speed = technique.pull_speed
 		grab.stop = technique.grab_stop
 		grab.element = technique.type
+		grab.technique = technique
 		_grabs.append(grab)
 		grabbed += 1
 	if grabbed == 0:
@@ -3084,6 +3119,7 @@ func _update_grabs(sim_delta: float) -> void:
 			drag.can_react = false
 			drag.single_target = true
 			drag.knockback = step
+			drag.technique = grab.technique
 			var push_from: Vector2 = at - direction * LEAF_PUSH_OFFSET
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, drag)
 		k += 1

@@ -29,6 +29,7 @@ display_name = "Lava Flow"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 64
 gesture = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_lava_flow_shape")])
 gesture_alterations_ready = PackedInt32Array(1)

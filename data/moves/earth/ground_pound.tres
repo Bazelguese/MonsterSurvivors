@@ -30,6 +30,7 @@ display_name = "Ground Pound"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 2
+skeletons = 33
 gesture = 2
 alterations = Array[ExtResource("alt_data")]([SubResource("own_ground_pound_burst")])
 gesture_alterations_ready = PackedInt32Array(1)

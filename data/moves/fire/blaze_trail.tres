@@ -51,6 +51,7 @@ display_name = "Blaze Trail"
 type = ExtResource("2")
 cooldown = 7.0
 move_kind = 2
+skeletons = 64
 gesture = 3
 alterations = Array[ExtResource("alt_data")]([SubResource("own_blaze_trail_trade"), SubResource("own_blaze_trail_finale")])
 replaced_gesture_alterations = PackedInt32Array(1)

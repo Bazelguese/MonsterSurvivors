@@ -42,6 +42,7 @@ display_name = "Hot Breath"
 type = ExtResource("2")
 cooldown = 5.0
 move_kind = 2
+skeletons = 3
 gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_hot_breath_trade")])
 gesture_alterations_ready = PackedInt32Array(1)

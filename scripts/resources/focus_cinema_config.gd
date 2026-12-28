@@ -46,6 +46,7 @@ extends Resource
 @export var weak_color: Color = Color(1.0, 0.85, 0.25, 1.0)
 @export var knockdown_color: Color = Color(1.0, 0.55, 0.25, 1.0)
 @export var reaction_color: Color = Color(1.0, 0.55, 0.9, 1.0)
+@export var interlock_color: Color = Color(0.6, 1.0, 0.85, 1.0)
 
 @export_group("Colpo finale")
 ## Il lampo bianco sull'ultimo colpo della raffica: quanto è forte e quanto dura.

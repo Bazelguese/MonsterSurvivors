@@ -16,6 +16,8 @@ extends CanvasLayer
 @export var config: FocusCinemaConfig
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## Gli incastri: da qui i nomi (vuoto = non si scrivono).
+@export var interlocks_config: InterlockConfig
 
 @onready var _canvas: Control = %Canvas
 
@@ -126,7 +128,7 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			at = a
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			at = a.lerp(b, 0.5)
-	_shots.append({"at": at, "age": 0.0, "hits": 0, "weak": 0, "down": 0, "reactions": PackedStringArray()})
+	_shots.append({"at": at, "age": 0.0, "hits": 0, "weak": 0, "down": 0, "reactions": PackedStringArray(), "locks": PackedStringArray()})
 	if _queue_size == 0:
 		_flash_age = 0.0
 
@@ -158,6 +160,17 @@ func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Arr
 		_shots[-1].reactions = names
 
 
+## Da collegare al segnale interlock_worked di orda e squadra.
+func on_interlock_worked(state: TypeData.ElementState, _positions: PackedVector2Array) -> void:
+	if _shots.is_empty() or interlocks_config == null:
+		return
+	var lock: InterlockData = interlocks_config.of(state)
+	var names: PackedStringArray = _shots[-1].locks
+	if lock != null and not names.has(lock.display_name):
+		names.append(lock.display_name)
+		_shots[-1].locks = names
+
+
 # Finito di contare un colpo: le sue scritte, una sopra l'altra.
 func _announce(shot: Dictionary) -> void:
 	var lines: Array = []  # [testo, grandezza, colore]
@@ -167,6 +180,8 @@ func _announce(shot: Dictionary) -> void:
 		lines.append(["A TERRA ×%d" % shot.down, config.callout_size, config.knockdown_color])
 	for reaction_name: String in shot.reactions:
 		lines.append(["REAZIONE: %s" % reaction_name, config.callout_small_size, config.reaction_color])
+	for lock_name: String in shot.locks:
+		lines.append(["INCASTRO: %s" % lock_name, config.callout_small_size, config.interlock_color])
 	if shot.hits > 0:
 		lines.append(["%d colpiti" % shot.hits, config.callout_small_size, Color.WHITE])
 	# La prima riga (la più importante) sta in cima alla pila.

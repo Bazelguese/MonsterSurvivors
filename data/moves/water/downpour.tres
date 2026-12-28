@@ -35,6 +35,7 @@ display_name = "Downpour"
 type = ExtResource("2")
 cooldown = 14.0
 move_kind = 2
+skeletons = 64
 gesture = 9
 alterations = Array[ExtResource("alt_data")]([SubResource("own_downpour_clouds")])
 gesture_alterations_ready = PackedInt32Array(1)
