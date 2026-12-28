@@ -1,6 +1,6 @@
 # I frutti che cambiano l'attacco base
 
-*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è costruito (2026-12-28, "Approvo, costruisci") e aspetta il suo giudizio.** Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
+*Progetto del 2026-12-28, approvato da Davide lo stesso giorno ("Sì, prepara F1"). **F1 è giudicato ("Sì, prepara F2"); F2 è costruito (2026-12-28, "Approvo, costruisci") e aspetta il suo giudizio.** Piano del primo passo: `docs/superpowers/plans/2026-12-28-frutti-f1-il-colpo-che-cambia.md`. Accanto a ogni scelta c'è chi l'ha fatta: **[Davide]** o **[Claude]** (proposta, si può cambiare). Tutti i numeri sono segnaposto.*
 
 ## Perché
 
@@ -224,7 +224,7 @@ Uno alla volta; dopo ognuno Davide prova e decide.
 
 Se F1 non dà gusto ci si ferma lì, prima di fare modelli e alberi.
 
-**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`.
+**F1 è fatto; giudizio di Davide, 2026-12-28: "Sì, prepara F2".** Il piano di F2 è in `docs/superpowers/plans/2026-12-28-frutti-f2-gli-altri-cinque.md`. **F2 è fatto il 2026-12-28.** Subito dopo, a parte e per tutti e otto i mostri: il colpo che cambia aspetto nel duello (approvato con quel piano).
 
 ### Quanto pesano, misurato con F1
 
@@ -237,6 +237,16 @@ Sei partite automatiche intere nell'arena (furetto, medusa, colibrì, Specialist
 | tre maturi a testa | 99% e 98% | 0% e 1% | 100% e 100% | 0 e 0,3 | 19% e 21% |
 
 Nel duello (60 duelli per riga, livello 12, tre mostri, chi gioca sceglie bene): si vince sempre; durano 5,8 giri senza frutti, 5,5 con due normali, 5,5 con tre maturi.
+
+Con i mostri di F2 (talpa, lumaca, lemure, tasso, Stratega; una partita per riga):
+
+| Frutti | Battuti dagli attacchi base | Battuti dalle mosse | Danno agli élite dagli attacchi base | Incastri al minuto | Campo vuoto |
+| --- | --- | --- | --- | --- | --- |
+| nessuno | 92% | 4% | 89% | 0 | 11% |
+| due normali a testa | 94% | 3% | 96% | 0,1 | 12% |
+| tre maturi a testa | 98% | 1% | 100% | 0 | 20% |
+
+Nel duello, con gli stessi quattro (60 duelli per riga): si vince sempre; 4,9 giri senza frutti, 4,6 con due normali, 4,6 con tre maturi.
 
 Cosa se ne ricava:
 
