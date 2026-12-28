@@ -25,6 +25,8 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_tricks.gd" id="s_tricks"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_trick_view.gd" id="s_trick_view"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_mark.tres" id="mark"]
+[ext_resource type="Resource" path="res://data/marks/boss.tres" id="mark_boss"]
+[ext_resource type="Resource" path="res://data/marks/place.tres" id="mark_place"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_giant.gd" id="s_giant"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_giant_view.gd" id="s_giant_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_giant_hud.gd" id="s_giant_hud"]
@@ -302,6 +304,8 @@ script = ExtResource("s_trick_view")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 mark_material = ExtResource("mark")
+boss_look = ExtResource("mark_boss")
+place_look = ExtResource("mark_place")
 light_material = ExtResource("prize")
 oak_material = ExtResource("oak")
 wood_material = ExtResource("wood")
