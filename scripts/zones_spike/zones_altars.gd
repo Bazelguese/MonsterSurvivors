@@ -183,7 +183,7 @@ func _room(spot: Vector2, things: PackedVector3Array, share: float) -> float:
 
 
 func _is_inside(spot: Vector2) -> bool:
-	return maxf(absf(spot.x), absf(spot.y)) <= arena.size * 0.5 - EDGE
+	return arena.holds(spot, EDGE)
 
 
 # Tutto ciò che ha un suo tasto E, o che ci si deve vedere accanto: dove, e quanto posto vuole.

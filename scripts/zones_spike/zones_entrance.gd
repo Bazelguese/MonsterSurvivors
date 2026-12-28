@@ -49,6 +49,8 @@ signal fall_ended
 ## La scena in cui sbuca alle 20:00, dovunque sia.
 @export var rise_config: ZonesEntranceConfig
 @export var terrain: TerrainData
+## Il centro della mappa: la tana si apre da quella parte (come in ZonesConfig).
+@export var middle: Vector2 = Vector2.ZERO
 ## Spento, si passa subito alla fine: per le prove che parlano d'altro.
 @export var plays: bool = true
 
@@ -130,7 +132,7 @@ func shot_index() -> int:
 func on_entrance_wanted(center: Vector2) -> void:
 	_now = config
 	_falls = false
-	_face(center.direction_to(Vector2.ZERO))
+	_face(center.direction_to(middle))
 	_begin(center)
 
 
@@ -148,7 +150,7 @@ func on_rise_wanted(at: Vector2) -> void:
 func on_fall_wanted(center: Vector2) -> void:
 	_now = fall_config
 	_falls = true
-	_face(_clearest(_way, func(_to: Vector2) -> Vector2: return center) if _is_out else center.direction_to(Vector2.ZERO))
+	_face(_clearest(_way, func(_to: Vector2) -> Vector2: return center) if _is_out else center.direction_to(middle))
 	_begin(center)
 
 
