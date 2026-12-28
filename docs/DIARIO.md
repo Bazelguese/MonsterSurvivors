@@ -6687,3 +6687,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Aperto: giudizio di Davide sulla notte nel Bosco, fps sul suo PC (F1), conferma delle due scelte di Claude (grande carica fuori, via passerella e segni).
 - Corretto: le scene dell'evoluzione e del boss che sbuca alle 20:00 non sapevano dei tronchi, e nel Bosco un albero poteva finire davanti alla telecamera. Ora i tronchi li conta `SightLine.around`, uguale per tutte e due.
 - `test_wood` ha `--reel=S`: filma le zone che cambiano e gli ostacoli che si rompono (40 secondi mandati a Davide).
+
+## 2026-12-28 — L'anteprima della mira disegna le mosse giuste (ma nel gioco resta spenta)
+
+- Verificato mirando nel Focus vero e poi lanciando: Bramble Patch, Caltrops e Forked Lightning in anteprima erano uno scoppio di fuoco. Lo stesso errore toccava anche Wildfire, Lava Flow e Contagion. Ora i disegni sono quelli della partita (spuntoni, fuochi, lampo).
+- Trovato e corretto un secondo difetto: coi colpi legati, muovendo il mouse l'animazione ricominciava ogni volta e restava ferma al primo istante, per qualunque mossa.
+- La catena in anteprima è un esempio attorno al mostro: chi colpirà davvero lo sa solo l'orda.
+- **Nel gioco non cambia niente da vedere**: il disegno nella mira è spento dal 2026-12-19 (`show_ghost`, "solo il cerchio"). Prova nuova `test_aim_ghost` (20 controlli).
+- Aperto: Davide decide se riaccenderlo. La schermata "Chi ti segue?" (PR 217) potrà chiedere tutte le mosse al fantasma, senza il suo giro a parte.
