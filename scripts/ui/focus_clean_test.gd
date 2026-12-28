@@ -11,7 +11,7 @@ extends Node
 ## I pezzi dell'interfaccia che nella raffica possono restare: la scena della raffica, i
 ## veli e i filtri, le schermate di scelta (vuote finché non si aprono), i numeri sulla
 ## zampa del gigante. Un CanvasLayer nuovo della partita va qui o nei gruppi di HudCurtain.
-const STAYS_IN_BURST: PackedStringArray = ["Hud", "TechniqueWheel", "FocusConstellation", "LinkView", "Layer", "FocusCinema", "FocusCutIn", "Hd2dFilter", "Sparkles", "DebugOverlay",
+const STAYS_IN_BURST: PackedStringArray = ["Hud", "TechniqueWheel", "FocusConstellation", "LinkView", "Layer", "FocusCinema", "FocusCutIn", "AllOutCut", "VeilLayer", "Hd2dFilter", "Sparkles", "DebugOverlay",
 	"ReserveStrip", "ZonesGiantHud", "SquadSelect", "LevelUpScreen", "EvolutionScreen", "PactScreen", "LearnMoveScreen", "DuelAnnounce",
 	"ZonesPrizeScreen", "ZonesLairScreen", "ZonesRelicScreen", "ZonesOfferScreen", "PlaytestLog", "EndScreen"]
 const EXPECTED: int = 16

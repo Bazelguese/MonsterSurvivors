@@ -15,7 +15,10 @@ health_config = ExtResource("health_config")
 plain_face = ExtResource("plain_face")
 wardrobe = ExtResource("wardrobe")
 
-[node name="FocusVeil" type="ColorRect" parent="."]
+[node name="VeilLayer" type="CanvasLayer" parent="."]
+layer = 44
+
+[node name="FocusVeil" type="ColorRect" parent="VeilLayer"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0

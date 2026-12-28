@@ -22,9 +22,9 @@ extends Resource
 ## Il lampo bianco all'entrata (0 = niente).
 @export_range(0.0, 1.0, 0.01) var entry_flash: float = 0.35
 
-@export_group("Banda dell'entrata (veste Elettrico)")
-## Una banda diagonale del colore del mostro attraversa lo schermo con la scritta
-## FOCUS, insieme all'onda (deciso da Davide il 2026-12-19). Durata (secondi),
+@export_group("Banda dell'entrata")
+## Una fascia storta attraversa lo schermo con la scritta
+## Focus, insieme all'onda (deciso da Davide il 2026-12-19). Durata (secondi),
 ## altezza della banda e grandezza della scritta.
 @export_range(0.1, 3.0, 0.01) var entry_band_seconds: float = 1.1
 @export_range(20.0, 400.0, 1.0) var entry_band_height: float = 130.0
@@ -37,15 +37,8 @@ extends Resource
 @export_group("Scritte sui colpi")
 ## Per quanti secondi dopo un colpo si contano colpiti, nemici a terra e reazioni.
 @export_range(0.05, 2.0, 0.01) var count_window: float = 0.3
-## Quanto restano a schermo e di quanto salgono (pixel).
+## Quanto restano a schermo (secondi).
 @export_range(0.2, 5.0, 0.05) var callout_seconds: float = 1.1
-@export_range(0.0, 300.0, 1.0) var callout_rise: float = 60.0
-## Grandezza delle scritte grandi e piccole.
-@export_range(10, 200, 1) var callout_size: int = 56
-@export_range(10, 200, 1) var callout_small_size: int = 30
-@export var weak_color: Color = Color(1.0, 0.85, 0.25, 1.0)
-@export var knockdown_color: Color = Color(1.0, 0.55, 0.25, 1.0)
-@export var reaction_color: Color = Color(1.0, 0.55, 0.9, 1.0)
 
 @export_group("Colpo finale")
 ## Il lampo bianco sull'ultimo colpo della raffica: quanto è forte e quanto dura.

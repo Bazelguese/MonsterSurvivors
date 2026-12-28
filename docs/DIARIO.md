@@ -6262,3 +6262,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Contro il Padrone: imita Hit and Run e le altre come tutte le mosse; chi esce col colpo non ha il suo rancore, e la carta lo dice ("esce: niente rancore").
 - Trovato per strada: la tabella di `test_duel_acts` non conosceva Feast e le mosse comuni (rossa da prima); la descrizione di Hit and Run era troppo lunga per il bivacco, accorciata.
 - Aperto: il giudizio di Davide su queste otto e sulle passive del giorno prima. Poi, con lui: curva dei livelli, gli altri 28 mostri.
+
+## 2026-12-28 — Lo smalto, passo S3: il Focus ("Va bene, fai S3")
+
+- **Fatto**: tutto il Focus nella veste nuova. Le mosse sono lame accanto al mostro, quella scelta è grande; la coda è in alto a destra coi musi; la mira ha bordi netti e dice in grande quanti ne prende; la presentazione è una scheda per mossa legata da un nastro; nella raffica restano solo il nome del colpo e quanti ne ha presi.
+- **Nuovo**: l'All-Out ha una scena sua, i musi della squadra in una striscia e la scritta a lettere ritagliate. Prima non c'era niente. Dura circa sette decimi, perché non ferma il gioco.
+- Regole, tasti, frasi e tempi non sono cambiati. Nella coda il costo ora si legge tenendo Tab (scelta di Claude).
+- Il velo blu del Focus sta sotto le bande nere e i colpiti: prima li velava.
+- Prova nuova: `test_focus_look` (37), con tutte le mosse e le gemme del gioco e squadre da 2 a 4. Aggiornate ai nomi nuovi le prove di lista, coda, mira e colpi legati.
+- Trovato per strada: `test_shader_warmup` era rossa per gli shader del Coro e del Padrone, che nella partita non ci sono: ora lo sa. `test_burst_exit` lanciata intera sbaglia 2 controlli su 53 sulla telecamera del Focus riaperto (un centesimo di schermo), identica anche senza S3; il gruppo da solo passa. Da guardare a parte.
+- Aperto: il giudizio di Davide, poi S4 (carte e mossa da imparare). Fps sul suo PC mai misurati con lo smalto.

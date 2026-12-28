@@ -9,6 +9,8 @@ const MOST_PALETTES: int = 256
 const MOST_WIDES: int = 400
 ## L'ombra di un muso: quanto è spostata.
 const FACE_SHADOW: Vector2 = Vector2(7.0, 8.0)
+## I toni delle quattro facce di una gemma piccola, dalla punta in alto in senso orario.
+const PIP_FACES: PackedInt32Array = [2, 1, 2, 4]
 
 static var _rows: Dictionary[EnamelTones, int] = {}
 static var _dimmed: Dictionary[EnamelTones, EnamelTones] = {}
@@ -143,7 +145,8 @@ static func wrapped(text: String, size: int, room: float) -> PackedStringArray:
 	var row: String = ""
 	for word: String in text.split(" "):
 		var longer: String = word if row.is_empty() else row + " " + word
-		if not row.is_empty() and wide(longer, size) > room:
+		# I secondi ("7 s") non vanno a capo da soli: qualche punto in più ci sta.
+		if not row.is_empty() and word != "s" and wide(longer, size) > room:
 			rows.append(row)
 			longer = word
 		row = longer
@@ -165,6 +168,35 @@ static func write(canvas: CanvasItem, at: Vector2, text: String, size: int, colo
 		canvas.draw_string(CONFIG.font, from + Vector2(drop * 0.5, drop * 1.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, dark)
 	canvas.draw_string(CONFIG.font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+# --- Segni disegnati a ogni fotogramma ---------------------------------------------------------
+# Per quello che si muove col mondo (la mira, i fili, le stelle): niente foglio da scolpire, solo colori netti.
+
+## Una linea netta: bordo scuro, colore pieno, e un filo chiaro nel mezzo.
+static func trail(canvas: CanvasItem, points: PackedVector2Array, tones: EnamelTones, width: float, alpha: float = 1.0) -> void:
+	if points.size() < 2 or alpha <= 0.01:
+		return
+	canvas.draw_polyline(points, Color(CONFIG.shadow, alpha), width + 5.0)
+	canvas.draw_polyline(points, Color(tones.tones[2], alpha), width)
+	if width >= 5.0:
+		canvas.draw_polyline(points, Color(tones.tones[4], alpha), width * 0.34)
+
+
+## Una gemma piccola a quattro facce, col bordo scuro.
+static func pip(canvas: CanvasItem, at: Vector2, radius: float, tones: EnamelTones, alpha: float = 1.0) -> void:
+	if radius < 1.0 or alpha <= 0.01:
+		return
+	var rim: float = radius + 4.0
+	canvas.draw_colored_polygon(diamond(at, rim), Color(CONFIG.shadow, alpha))
+	var tips: PackedVector2Array = diamond(at, radius)
+	for k: int in 4:
+		canvas.draw_colored_polygon(PackedVector2Array([at, tips[k], tips[(k + 1) % 4]]), Color(tones.tones[PIP_FACES[k]], alpha))
+
+
+## Un rombo: punta in alto, destra, basso, sinistra.
+static func diamond(at: Vector2, radius: float) -> PackedVector2Array:
+	return PackedVector2Array([at + Vector2(0.0, -radius), at + Vector2(radius, 0.0), at + Vector2(0.0, radius), at + Vector2(-radius, 0.0)])
 
 
 # --- Musi --------------------------------------------------------------------------------------

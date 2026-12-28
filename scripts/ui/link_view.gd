@@ -2,10 +2,11 @@ class_name LinkView
 extends CanvasLayer
 ## I colpi legati sullo schermo (passo L6). Nel Focus i fili fra i nemici come
 ## sarebbero dopo la coda e la mossa che si mira; nella raffica i fili veri, il
-## lampo del colpo che li percorre, "N LEGATI" e gli scoppi di Detonatore.
+## lampo del colpo che li percorre, "N legati" e gli scoppi di Detonatore.
 ## È anche chi chiede l'anteprima: alla Squadra come partirebbero le mosse, poi
 ## all'orda chi prenderebbero. La risposta la leggono anche la mira, la lista del
-## Focus e la presentazione. Gira a tempo reale. Solo disegno, con ElectricUi.
+## Focus e la presentazione. Gira a tempo reale. Solo disegno,
+## in veste smalto dal passo S3.
 ## Con links_config vuoto non chiede e non disegna niente.
 
 ## Chiede alla Squadra come partirebbero le mosse in coda, più quella che si
@@ -16,14 +17,13 @@ signal forecast_requested(aimed: int, a: Vector2, b: Vector2)
 ## volta ogni links_config.preview_seconds.
 signal link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array)
 
-## La scritta della raffica: dal bordo destro e parte dell'altezza (in basso a
-## destra non c'è altro: il nome del colpo sta a sinistra, la striscia al centro).
-const POP_RIGHT: float = 80.0
-const POP_HEIGHT: float = 0.82
-const POP_BIG: int = 110
-const POP_SIZE: int = 72
-const POP_EDGE: int = 22
-const POP_IN: float = 0.18
+## La scritta della raffica, in basso a destra (il nome del colpo sta a sinistra):
+## dal bordo destro e dal fondo, grandezza del numero e della parola.
+const POP_RIGHT: float = 84.0
+const POP_UP: float = 150.0
+const POP_NUMBER: int = 130
+const POP_WORD: int = 74
+const POP_IN: float = 0.14
 const POP_OUT: float = 0.3
 ## Fino a quanto fuori dallo schermo si disegna un filo (pixel).
 const OFF_SCREEN: float = 600.0
@@ -176,7 +176,7 @@ func on_links_hit(count: int, point: Vector2) -> void:
 		if shot.ran:
 			_shots.erase(shot)
 			# Chi è preso oltre il massimo dei fili non è legato.
-			_say("%d LEGATI" % mini(count, links_config.max_links), links_config.thread_color)
+			_say(_linked_text(mini(count, links_config.max_links)), links_config.thread_color)
 			_flash_from = point
 			_flash_age = 0.0
 			_flash_web = web(_real)
@@ -185,12 +185,16 @@ func on_links_hit(count: int, point: Vector2) -> void:
 
 ## Da collegare al segnale links_broken dell'orda.
 func on_links_broken() -> void:
-	_say("CATENA SPEZZATA", links_config.broken_color)
+	_say("catena spezzata", links_config.broken_color)
 
 
 ## Da collegare al segnale links_burst dell'orda (Detonatore).
 func on_links_burst(points: PackedVector2Array, radius: float, color: Color) -> void:
-	_blasts.append([points, radius, ElectricUi.vivid(color), 0.0])
+	_blasts.append([points, radius, color, 0.0])
+
+
+static func _linked_text(count: int) -> String:
+	return "%d %s" % [count, "legato" if count == 1 else "legati"]
 
 
 func _say(text: String, color: Color) -> void:
@@ -270,28 +274,39 @@ func _draw() -> void:
 		var share: float = blast[3] / links_config.blast_seconds
 		for point: Vector2 in blast[0]:
 			if _visible(camera, point):
-				ElectricUi.trace(_canvas, ElectricUi.ground_circle(camera, point, blast[1] * sqrt(share), 32, terrain), blast[2], 5.0, 1.0 - share)
+				Enamel.trail(_canvas, ElectricUi.ground_circle(camera, point, blast[1] * sqrt(share), 32, terrain), Enamel.tinted(blast[2]), 8.0 * (1.0 - share))
 	if _pop > 0.0:
-		var age: float = links_config.pop_seconds - _pop
-		var size: int = int(lerpf(POP_BIG, POP_SIZE, minf(age / POP_IN, 1.0)))
-		var alpha: float = minf(_pop / POP_OUT, 1.0)
-		var view: Vector2 = _canvas.size
-		var at: Vector2 = Vector2(view.x - POP_RIGHT, view.y * POP_HEIGHT)
-		# Sotto, un bordo scuro: si legge anche davanti a un effetto o a un mostro chiaro.
-		ElectricUi.letters(_canvas, ElectricUi.title_font(), at, _pop_text, size, Color(ElectricUi.style().black, 0.8 * alpha), 3.0, 1.0, POP_EDGE)
-		ElectricUi.say(_canvas, at, _pop_text, size, ElectricUi.style().white, _pop_color, 1.0, 3.0, alpha)
+		_draw_pop()
+
+
+# "5 legati": il numero grande, la parola; o la catena che si spezza.
+func _draw_pop() -> void:
+	var grow: float = 1.0 + 0.5 * maxf(1.0 - (links_config.pop_seconds - _pop) / POP_IN, 0.0)
+	var alpha: float = minf(_pop / POP_OUT, 1.0)
+	var words: PackedStringArray = _pop_text.split(" ", true, 1)
+	var has_number: bool = words[0].is_valid_int()
+	var word: String = words[1] if has_number else _pop_text
+	var wide: float = Enamel.wide(word, POP_WORD) + (Enamel.wide(words[0], POP_NUMBER) + 14.0 if has_number else 0.0)
+	_canvas.draw_set_transform(_canvas.size - Vector2(POP_RIGHT, POP_UP), -0.03, Vector2.ONE * grow)
+	_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-wide - 34.0, -84.0), Vector2(-wide * 0.4, -106.0), Vector2(130.0, -96.0), Vector2(130.0, 26.0), Vector2(-wide * 0.5, 34.0), Vector2(-wide - 52.0, 22.0)]), Color(Enamel.CONFIG.ink, alpha))
+	# Enamel.write rimette a posto la trasformazione: qui le lettere si scrivono a mano.
+	var x: float = -wide
+	for piece: Array in ([[words[0], POP_NUMBER, EnamelLetters.GOLD], [word, POP_WORD, Enamel.CONFIG.paper]] if has_number else [[word, POP_WORD, _pop_color]]):
+		_canvas.draw_string(Enamel.CONFIG.font, Vector2(x, 0.0), piece[0], HORIZONTAL_ALIGNMENT_LEFT, -1, piece[1], Color(piece[2] as Color, alpha))
+		x += Enamel.wide(piece[0], piece[1]) + 14.0
+	_canvas.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_threads(camera: Camera3D) -> void:
 	var points: PackedVector2Array = threads()
 	var pairs: PackedVector2Array = web(points)
-	var pulse: float = 0.88 + 0.12 * sin(_clock * 8.0)
+	var tones: EnamelTones = Enamel.tinted(links_config.thread_color)
 	for k: int in range(0, pairs.size(), 2):
 		if _visible(camera, pairs[k]) and _visible(camera, pairs[k + 1]):
-			ElectricUi.link(_canvas, _on_screen(camera, pairs[k]), _on_screen(camera, pairs[k + 1]), links_config.thread_color, links_config.thread_width, pulse)
+			Enamel.trail(_canvas, PackedVector2Array([_on_screen(camera, pairs[k]), _on_screen(camera, pairs[k + 1])]), tones, links_config.thread_width)
 	for point: Vector2 in points:
 		if _visible(camera, point):
-			ElectricUi.star(_canvas, _on_screen(camera, point), links_config.thread_star, links_config.thread_color)
+			Enamel.pip(_canvas, _on_screen(camera, point), links_config.thread_star, tones)
 
 
 # La luce del colpo: parte da dove ha colpito e accende ogni filo quando ci
@@ -303,7 +318,7 @@ func _draw_flash(camera: Camera3D) -> void:
 		var b: Vector2 = _flash_web[k + 1]
 		var glow: float = 1.0 - absf(((a + b) * 0.5).distance_to(_flash_from) - front) / FLASH_LENGTH
 		if glow > 0.0 and _visible(camera, a) and _visible(camera, b):
-			ElectricUi.link(_canvas, _on_screen(camera, a), _on_screen(camera, b), ElectricUi.style().white, links_config.thread_width * 2.5, glow)
+			_canvas.draw_line(_on_screen(camera, a), _on_screen(camera, b), Enamel.CONFIG.paper, links_config.thread_width * 2.5 * glow)
 
 
 # Un punto dietro la camera o lontanissimo non si può disegnare.

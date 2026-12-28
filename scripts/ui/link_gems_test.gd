@@ -836,7 +836,7 @@ func _check_shown_numbers() -> void:
 		await _open()
 		_wheel._current = case[0]
 		_wheel._cursor = Array(_wheel._monster_techniques[case[0]]).find(_slot(move))
-		var listed: PackedStringArray = (_wheel.footer_texts().back()[0] as String).split(" · ")
+		var listed: PackedStringArray = " · ".join(_wheel.footer_lines().map(func(row: Array) -> String: return row[0])).split(" · ")
 		await _aim(case[0], move)
 		var aimed: PackedStringArray = " · ".join(_aim_card.card_lines().map(func(line: Array) -> String: return line[0])).split(" · ")
 		_wheel._cancel_choice()
@@ -938,19 +938,17 @@ func _check_footer() -> void:
 	_wheel._current = _squad._technique_owner[_slot(FLARE)]
 	_wheel._cursor = Array(_wheel._monster_techniques[_wheel._current]).find(_slot(FLARE))
 	await _frames(2)
-	var texts: Array[Array] = _wheel.footer_texts()
-	var rect: Rect2 = _wheel._footer_rect()
+	var texts: Array[Array] = _wheel.footer_lines()
+	var list: FocusMoves = _wheel.moves_piece()
 	var line: String = TechniqueInfo.character_line(_wheel._techniques[_slot(FLARE)], gem)
-	_check(line.contains("Chiusura") and line.contains("costa 10 Focus") and texts.size() == 2 and texts[0][0] == line and texts[1][0] == TechniqueInfo.describe(_wheel._techniques[_slot(FLARE)]), "foglietto in fondo: carattere e gemma col prezzo, poi la descrizione", texts.map(func(text: Array) -> String: return text[0]))
-	var inside: bool = true
-	for text: Array in texts:
-		inside = inside and rect.encloses(text[3])
-	var whole: float = (texts[0][1] as Font).get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, (texts[0][3] as Rect2).size.x, texts[0][2]).y
-	_check(inside and whole <= (texts[0][3] as Rect2).size.y + 0.5 and (texts[0][3] as Rect2).end.y <= (texts[1][3] as Rect2).position.y + 0.5 and rect.end.y <= _wheel._canvas.size.y, "tutto dentro il foglietto, il carattere intero, il foglietto dentro lo schermo", [rect, texts.map(func(text: Array) -> Rect2: return text[3])])
+	_check(line.contains("Chiusura") and line.contains("costa 10 Focus") and texts.back()[0] == line and texts[-2][0] == TechniqueInfo.describe(_wheel._techniques[_slot(FLARE)]), "sotto la lista: la descrizione, poi carattere e gemma col prezzo", texts.map(func(text: Array) -> String: return text[0]))
+	var said: String = " ".join(list.foot_rows().map(func(row: Array) -> String: return row[0]))
+	var widest: float = list.foot_rows().map(func(row: Array) -> float: return Enamel.wide(row[0], FocusMoves.FOOT_SIZE)).max()
+	_check(said.contains(line) and widest <= list.foot_rect().size.x - FocusMoves.FOOT_PAD.x * 2.0 + 0.5 and list.foot_rect().end.y <= _wheel._canvas.size.y, "tutto dentro, il carattere intero, e dentro lo schermo", [list.foot_rect(), widest])
 	_wheel.links_config = null
 	await _frames(2)
-	var plain: Array[Array] = _wheel.footer_texts()
-	_check(plain.size() == 1 and plain[0][0] == TechniqueInfo.describe(_wheel._techniques[_slot(FLARE)]) and _wheel._footer_rect().size.y == TechniqueWheel.FOOTER_HEIGHT, "senza colpi legati il foglietto di sempre")
+	var plain: Array[Array] = _wheel.footer_lines()
+	_check(plain.size() == texts.size() - 1 and plain.back()[0] == TechniqueInfo.describe(_wheel._techniques[_slot(FLARE)]), "senza colpi legati niente riga del carattere")
 	_wheel.links_config = CONFIG
 	_squad.set_gem(_slot(FLARE), null)
 	_time._set_focus_active(false)

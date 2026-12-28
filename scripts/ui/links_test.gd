@@ -691,7 +691,7 @@ func _check_cap_shown() -> void:
 	view.clear()
 	view.on_link_shot_started(shot)
 	view.on_links_hit(113, _at(0.0))
-	_check(view.pop_text() == "%d LEGATI" % CONFIG.max_links, "la scritta non dice più legati del massimo", view.pop_text())
+	_check(view.pop_text() == "%d legati" % CONFIG.max_links, "la scritta non dice più legati del massimo", view.pop_text())
 	view.clear()
 
 
