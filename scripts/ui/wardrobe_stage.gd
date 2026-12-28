@@ -32,9 +32,10 @@ var _row: int = 0
 # Il giro su sé stesso: quanto è voltato in più, e da quanto sta fermo.
 var _spin: float = 0.0
 var _still: float = 0.0
-# Quanto la telecamera è tirata indietro per il cappello, e quanto dovrebbe.
+# Quanto la telecamera è tirata indietro per il cappello, e di quanto è più alto del solito
 var _hat: float = 0.0
-var _hat_goal: float = 0.0
+# (con quello che spunta dalla schiena, e solo la testa).
+var _hat_goal: Vector2 = Vector2.ZERO
 var _blink: float = 1.0
 var _since_blink: float = INF
 var _light: float = 0.0
@@ -164,9 +165,12 @@ func dress(look: TamerLook, tamer_class: ClassData, tones: EnamelTones) -> void:
 	_tamer.act(CONFIG.shots[_row].pose, 0.0)
 	for pair: Array in [[&"tone_dark", CONFIG.tones.dark], [&"tone_middle", CONFIG.tones.middle], [&"tone_light", CONFIG.tones.light], [&"rim_color", rim], [&"rim_strength", CONFIG.tones.rim_strength], [&"light_from", CONFIG.light_from]]:
 		_tamer.paint(pair[0], pair[1])
-	_hat_goal = maxf(_top_of(look, tamer_class) - CONFIG.hat_from, 0.0)
+	var pieces: Array[TamerPieceData] = look.pieces(tamer_class, _tamer.wardrobe)
+	var head: float = TamerView.top_of(pieces, [TamerPieceData.Slot.HEAD])
+	var back: float = TamerView.top_of(pieces, [TamerPieceData.Slot.DRESS])
+	_hat_goal = Vector2(maxf(maxf(head, back) - CONFIG.hat_from, 0.0), maxf(head - CONFIG.hat_from, 0.0))
 	if is_first:
-		_hat = _hat_goal
+		_hat = _hat_wanted()
 	_still = 0.0
 	_spin = 0.0
 	if is_running() and _since_blink >= CONFIG.blink_rest:
@@ -190,7 +194,7 @@ func _process(delta: float) -> void:
 	_tell_light()
 	_turn_round(delta)
 	_path.advance(delta)
-	_hat = lerpf(_hat, _hat_goal * CONFIG.shots[_row].hat_room, 1.0 - exp(-delta / CONFIG.hat_seconds))
+	_hat = lerpf(_hat, _hat_wanted(), 1.0 - exp(-delta / CONFIG.hat_seconds))
 	_aim()
 	_yard.live(delta, _tamer.position)
 	_mirror.follow(_camera, Vector2(_world.size), HUB.mirror_share)
@@ -283,9 +287,9 @@ static func _way(degrees: float) -> Vector2:
 	return Vector2.from_angle(PI * 0.5 - deg_to_rad(degrees))
 
 
-# Quanto sono alti testa e vestito, come li ha fatti il forno.
-func _top_of(look: TamerLook, tamer_class: ClassData) -> float:
-	return TamerView.top_of(look.pieces(tamer_class, _tamer.wardrobe), [TamerPieceData.Slot.HEAD, TamerPieceData.Slot.DRESS])
+func _hat_wanted() -> float:
+	var shot: WardrobeShot = CONFIG.shots[_row]
+	return (_hat_goal.y if shot.only_head else _hat_goal.x) * shot.hat_room
 
 
 func _sharp_size() -> Vector2i:

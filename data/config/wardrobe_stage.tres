@@ -41,10 +41,12 @@ fov_to = 38.0
 seconds = 8.0
 travel = 1.7
 side = 1
-apart = 0.5
+rise = 0.55
+apart = 0.62
 turn = -128.0
 spins = true
 hat_room = 2.2
+only_head = true
 
 [sub_resource type="Resource" id="hands"]
 script = ExtResource("shot")
@@ -56,6 +58,7 @@ fov_from = 36.0
 fov_to = 36.0
 seconds = 8.0
 travel = 1.7
+rise = 0.35
 apart = 0.85
 turn = 28.0
 pose = &"guard"
