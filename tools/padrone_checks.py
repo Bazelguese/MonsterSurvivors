@@ -2,10 +2,11 @@
 non scivolano, pelle che non si tira, giri che si chiudono, niente scatti. Li lancia padrone_model.py, divisi fra i processori."""
 import numpy as np
 
-from padrone_strikes import CLIPS, GROUNDED, TRIALS, make
-from padrone_rig import FPS, Rig
+from padrone_lair import CLIPS
+from padrone_strikes import GROUNDED, TRIALS, make
+from padrone_rig import FPS, Rig, twist
 from padrone_shape import inside
-from sculpt_core import V
+from sculpt_core import V, unit
 
 MOST = 6000
 PARTS = ("beast", "face", "cloth", "limbs")
@@ -21,21 +22,24 @@ EVERY = 5
 STRETCH, LONGER = 3.3, .30
 # Dove una cosa è premuta sull'altra apposta, il bordo può affondare in tanti punti: nella fine la faccia sul muso,
 # e le dita che la stringono; nello strappo i capelli che escono dal cappuccio e le mani sulla faccia; nella carezza le dita che
-# strusciano; cadendo la gola contro la sciarpa, e piombando a quattro zampe i capelli contro il bavero, per un fotogramma.
+# strusciano; cadendo e nel manrovescio la gola contro la sciarpa, e piombando a quattro zampe i capelli contro il bavero, per un fotogramma.
 # Una zampa scura che sfiora la stoffa scura: fino a tanti spigoli in un fotogramma non si vede (provato nel motore). Il muso, la
 # faccia e tutto il resto: al più due.
 DARK = {("limbs", "cloth"): 8}
 LEAST = 2
-PRESSED = {("smooth", "limbs", "face"): 4, ("smooth", "limbs", "cloth"): 4, ("tear", "limbs", "face"): 4, ("tear", "limbs", "cloth"): 4, ("fall", "beast", "cloth"): 2,
+PRESSED = {("smooth", "limbs", "face"): 4, ("smooth", "limbs", "cloth"): 4, ("tear", "limbs", "face"): 4, ("tear", "limbs", "cloth"): 4, ("fall", "beast", "cloth"): 2, ("sweepL", "beast", "cloth"): 6, ("sweepR", "beast", "cloth"): 6,
            ("die", "beast", "face"): 16, ("die", "limbs", "face"): 6, ("tear", "face", "cloth"): 2, ("land", "face", "cloth"): 3}
 # Ossa che in una posizione possono non muovere niente: la coda comincia nel bacino, e in piedi i lembi davanti seguono le cosce
 # (a quattro zampe quelli di fianco).
-IDLE_BONES = {"up": ("tail1", "flapFL", "flapFR"), "down": ("tail1", "flapSL", "flapSR")}
+IDLE_BONES = {"up": ("tail1", "flapFL", "flapFR"), "down": ("tail1", "flapSL", "flapSR", "clavL", "clavR")}
 # Quanto può restare corta una zampa che si allunga per aria (chi poggia lo guarda GROUNDED).
 SHORT = .15
 # Quanto può girare un osso in un fotogramma.
 SNAP = 60.
 WHIP = 70.       # un lembo spinto dalla zampa schiocca
+# In piedi, di quanti gradi un braccio può avvitarsi su se stesso: alla spalla quasi niente (se no la manica si strizza e il braccio
+# sembra staccato: Davide, 2026-12-28), al polso quanto un polso vero; e quanto può girare in un fotogramma, anche in un colpo.
+SCREW, WRIST, FLICK = 15., 70., 50.
 # Punti che il gioco legge (occhi, punta del muso): non muovono pelle.
 MARKS = ("eyeL", "eyeR", "muzzle")
 
@@ -212,7 +216,29 @@ def check_clip(pose, m, sheet, name):
             worst = bone, gone.max(), gone.argmax() / FPS
     if worst[1] > SNAP:
         bad.append("%s: %s gira di %.0f gradi in un fotogramma (secondo %.2f)" % (name, *worst))
+    if pose == "up":
+        bad += arms(name, m, poses)
     return ["  %-7s %.1f secondi, al più %.0f gradi a fotogramma (%s)" % (name, (len(poses) - 1) / FPS, worst[1], worst[0])], bad
+
+
+def arms(name, m, poses):
+    """Le braccia restano attaccate alla spalla: vedi SCREW, WRIST e FLICK."""
+    bad = []
+    for q in "LR":
+        arm, fore, hand = (m.index(n + q) for n in ("arm", "fore", "hand"))
+        upper, lower = (unit(m.rest[b] - m.rest[a]) for a, b in ((arm, fore), (fore, hand)))
+        turned = [m.globals_of(p)[0] for p in poses]
+        chest = m.index("chest")
+        for what, most, a, b, axis in (("la spalla", SCREW, chest, arm, upper), ("il polso", WRIST, fore, hand, lower)):
+            much = np.abs([twist(r[a].T @ r[b], axis) for r in turned])
+            if much.max() > most:
+                bad.append("%s, secondo %.2f: %s %s si avvita di %.0f gradi" % (name, much.argmax() / FPS, what, q, much.max()))
+        for k in (arm, fore):
+            one = np.array([r[chest].T @ r[k] for r in turned])
+            gone = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", one[1:], one[:-1]) - 1) / 2, -1, 1)))
+            if len(gone) and gone.max() > FLICK:
+                bad.append("%s, secondo %.2f: %s scatta di %.0f gradi in un fotogramma" % (name, gone.argmax() / FPS, m.names[k], gone.max()))
+    return bad
 
 
 def jobs(pose):

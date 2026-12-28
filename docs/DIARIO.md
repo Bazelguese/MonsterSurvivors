@@ -6218,6 +6218,28 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Calamaro volante (41, Aria): Davide tiene lo stadio 3 così com'è.
 - Bozze 40-44: Davide dice che vanno bene così, non si rifanno.
 
+## 2026-12-28 — L'ingresso del Padrone: tavola da approvare
+
+- Davide vuole "una super cut scene" per Il Padrone, "solo paura". Fatta la tavola delle 12 inquadrature nella tana vera, col suo modello in posa a mano (`docs/bozze/ingresso_padrone/tavola.jpg`), e il progetto (`docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md`). Nel gioco non è cambiato niente.
+- Aperto: il suo giudizio. Poi servono il corpo del Padrone nella tana (richiesta 162, passo P5) e i movimenti nuovi.
+
+## 2026-12-28 — Il Padrone: tre caratteri per i suoi movimenti (prova)
+Davide vuole prima dei movimenti più caratteristici, poi la scena d'ingresso. Tre prove usa e getta filmate nel motore: A la testa non si muove mai e il corpo le va sotto; B un cane ritto sulle zampe di dietro; C sta dritto come un uomo e copia gli ordini del domatore, sempre peggio. Attrezzi in `docs/bozze/padrone_movimenti/` (vanno sopra il ramo della PR 162; nel gioco non è cambiato niente).
+**Scartati da Davide:** "Non mi piace questa cosa di copiare, deve imitare l'umano che lo teneva ma deve restare mostruoso". Seconda prova, da giudicare: rifà i gesti con cui un padrone tratta il suo cane (mani dietro la schiena, "vieni qui", "giù!", schiaffo, passeggio col guinzaglio che non c'è), lento e composto; poi in due fotogrammi gli esce la bestia, e si ricompone come se niente fosse (`padrone_gesti.py`).
+**Giudizio di Davide:** "Mi piace molto ma lo schiaffo è dato male, il braccio rimane piegato", deve esprimere più rabbia. Rifatto: la mano trema davanti alla spalla opposta, il braccio si apre tutto prima di arrivare e spazza teso col corpo che gira dietro, poi gli urla addosso.
+Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti i movimenti, e la tavola dell'ingresso va corretta: le inquadrature 2 e 9 lo mostrano che copia il domatore. Anche la regola del duello "ti imita", proposta nella PR 162, va riguardata con lui.
+
+## 2026-12-28 — Il Padrone in piedi: tutti i movimenti rifatti
+
+- Davide: "Sì, rifalli tutti". Fermo, passeggio, richiamo, faccia lisciata, indicare, agguato, colpito, caduta, rialzata, strappo, e i quattro colpi: «Giù!», il manrovescio, «Vieni qui», il colpo di tosse. Ognuno è composto e umano, poi gli scappa la bestia. A quattro zampe non è cambiato niente: lì non finge più.
+- Passano tutti i controlli del forno (niente mani nel cappotto, piedi che scivolano, denti staccati). Sono nel file nuovo `tools/padrone_master.py`.
+- Sta più dritto e più alto: nel duello le viste della squadra salgono un po', solo per lui, perché gli occhi non finiscano sotto la barra della vita.
+- Le viste più alte valgono solo finché è dritto: a quattro zampe tornano quelle di tutti (`_fit_views` di `DuelStage`).
+- Limite che si sa: sommando lo sguardo ai movimenti (`tools/padrone_gaze.py`), 12 pose su 376 dell'attesa del «Giù!» hanno ancora 3-7 punti di collo che sfiorano l'orlo del cappuccio, vicino alla sciarpa. Ne ho guardate due da quattro lati e non si nota niente; collo più magro e altre pose non l'hanno tolto.
+- Altro difetto di prima: a quattro zampe, da vicino, i suoi occhi finiscono dietro le voci del menu (`test_duel_moods -- --boss=padrone --boss-torn --only=eyes`, 16 su 48, uguale sul ramo di partenza). Non corretto.
+- Difetto che c'era già prima (visto rifacendo la prova sul ramo di partenza): in `test_duel_boss_attacks -- --boss=padrone --only=all` 7 controlli su 946 non passano (la mano che spazza non arriva vicina a tutti, e i cerchi rossi restano accesi un attimo). Non corretto.
+- Aperto: il giudizio di Davide sul video. Poi la tavola dell'ingresso (inquadrature 2 e 9 da rifare). La regola del duello "ti imita" (P4a) va riguardata con lui, visto che non gli piace che copi.
+
 ## 2026-12-28 — Lo smalto: si riprende, tre proposte per pulire lo schermo
 
 - Davide: "Vai continua". Come segnato, prima di S3 si alleggerisce lo schermo mentre si gioca. Misurato quanto copre oggi l'interfaccia: il 30% in una battaglia normale (la squadra da sola il 10%), il 45% quando arriva tutto insieme. Aveva ragione lui: pesa soprattutto il nero dietro ai pezzi.
@@ -6302,6 +6324,15 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Giudizio di Davide, 2026-12-28: "Sì", la prima cattura è un bel momento; PR 190 unita.
 - Aperto: le creature non si vedono sulla mappa (M); suoni nuovi; prima roccaforte e duello con un mostro solo.
 
+## 2026-12-28 — Il Padrone: le braccia attaccate alla spalla
+
+- Davide, sul video dei movimenti: "va bene ma vanno messe apposto ste braccia": sembravano staccate dalla spalla, facevano cose strane, e alcuni scatti confondevano.
+- La causa, misurata: alla spalla il braccio si avvitava su se stesso fino a 146 gradi, e la manica si strizzava. E le mani dietro la schiena stavano troppo in alto: gomiti larghi come ali, e una frustata all'inizio e alla fine di ogni gesto.
+- Ora c'è una scapola che accompagna il braccio (due ossa in più, 46), la manica ha l'ascella più alta, il braccio non si avvita e il giro della mano se lo dividono gomito e polso (al più 57 gradi). Mani raccolte dietro in basso; nel «Giù!» il braccio è alzato davvero e cala ad arco; nella carezza il gomito sta giù. Veloci solo i colpi e i momenti della bestia.
+- Il forno ha un controllo in più sulle braccia (`arms` in `tools/padrone_checks.py`), solo per il corpo in piedi. A quattro zampe misurato: i passi vanno bene, non toccato.
+- Prove passate col Padrone: attacchi, attesa, sguardo, copia, allarme, entrata, corpo, misure, regia, schermata, interventi; vetrina 49 su 49.
+- Giudizio di Davide, 2026-12-28: "Braccia ok, fai tavola".
+
 ## 2026-12-28 — Lo smalto, passo S4: le carte e la mossa da imparare ("Va bene, fai S4")
 
 - Fatto: S3 approvato. Le carte del level-up: a sinistra, su una scheggia di raggi, chi riceve la carta (il mostro, le due gemme di una reazione, il volto del domatore vestito com'è); a destra tre lastre del colore di chi le riceve. Quella guardata si apre e dice tutto, le altre dicono nome, a chi va e il numero che cambia.
@@ -6352,6 +6383,20 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Registro del domatore: aggiunte le linee 37-40 del sesto giro e le 12 bozze (sigla come 43A, ritagliate dallo sfondo con la pipeline degli sprite).
 - Registro del domatore ripubblicato (https://claude.ai/artifact/Hwch7rQggfccAJByvctih2): 52 voci, 40 linee e 12 bozze; rifilmate le animazioni, ora 24 linee si muovono con le ossa (prima 20). Lo strumento importa il progetto prima di filmare: coi file nuovi non importati il registratore restava fermo senza dire niente.
 
+## 2026-12-28 — L'ingresso del Padrone: tavola rifatta
+
+- Non copia più il domatore: lo tratta come il suo cane. Lo chiama («Vieni qui»), non viene, arriva lui, ordina «Giù!»; il domatore risponde coi suoi ordini. Dodici inquadrature rigirate coi movimenti nuovi: `docs/bozze/ingresso_padrone/tavola.jpg`, progetto in `docs/superpowers/specs/2026-12-28-ingresso-padrone-design.md`.
+- Nel gioco non è cambiato niente.
+- Aperto: il giudizio di Davide sulla tavola. Per costruire la scena serve prima il corpo del Padrone nella tana (P5).
+
+## 2026-12-28 — Il Padrone: via l'imitazione, solo paura
+
+- Davide, sulla tavola coi due ordini: "No togliamo sto concept dell'imitazione di te, deve solo far paura, deve essere inquietante".
+- Ingresso: tavola rifatta (terza versione). Non lo si vede mai muoversi: a ogni buio è da un'altra parte, poi sparisce ed è alle spalle.
+- Duello di prova: tolta la regola "Ti imita" (e il rancore) dal Padrone; oggi non ne ha. Le prove del vecchio codice se la caricano da sé e passano.
+- Scelto da Davide al suo posto "Il buio": progetto in `docs/superpowers/specs/2026-12-27-boss-padrone-design.md`, non costruito.
+- Aperto: il suo giudizio sulla tavola e sul progetto del buio.
+
 ## 2026-12-28 — Canyon: il pixel fuori posto delle sagome, corretto nello shader
 
 - Il pixel (1179, 453 sullo schermo) stava sull'orlo del disegno di un mostro coperto: lì la figura è appena trasparente (alfa 0,498) e la sagoma, letta un filo più in là, appena piena (0,501; il taglio è a 0,5).
@@ -6366,6 +6411,14 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto nella prova, in `ELSEWHERE` di `shader_warmup_test.gd`: esclusi "choir_" e "padrone_", col motivo scritto lì. Non sono nell'elenco da preparare perché allungherebbero la preparazione per cose che in partita non si vedono.
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
+
+## 2026-12-28 — Il Padrone entra nella tana: la scena
+
+- Davide sulla tavola: "Il colpo non mi è chiaro, comunque direi che va bene, ricordati sempre di giocare con la telecamera, fare qualcosa di cinematografico, close up, grandi campi".
+- Fatto: 26 inquadrature, 59 secondi (`tools/padrone_scene.py`). Lui non si vede mai muoversi: la luna si spegne e quando torna è più vicino, poi addosso, poi alle spalle. Il colpo ora è in sei stacchi: il domatore gli sta di fronte, un suo mostro gli prende la mano al rallentatore, e la mano si pianta di fianco a lui.
+- Movimento nuovo `sniff`, otto suoni fatti dal codice, attrezzi nuovi per il regista (spenti per L'ultimo domatore, la cui scena non cambia).
+- Aperto: il giudizio di Davide sul video; poi la caduta e le 20:00 per il Padrone, la regola "Il buio" nel duello, e il suo posto nella partita vera.
+- Corretto passando: la scena dell'evoluzione non sentiva l'arrivo del boss (il segnale porta il minuto, la funzione non lo accettava), quindi non si fermava.
 
 ## 2026-12-28 — Scheletri: la revisione di tutti e 72 i mostri
 
@@ -6399,6 +6452,21 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Misure su quattro duelli di due minuti: mai ferma; al massimo 42 unità e 175 gradi al secondo (prima 100-122 e oltre 400), oltre le 30 unità per meno dell'1% del tempo. Le punte che restano sono negli ordini, nel CHIUDE! e nel passaggio fra interventi. In ogni mossa presa da sola i limiti (30 e 150) sono rispettati.
 - Prove: `test_duel_acts -- --only=ways` (nuova: 2079 controlli con `DuelCameraWatch`), `test_duel_camera` (18 controlli nuovi), tempi e limiti nuovi nelle altre. Aggiornato anche il numero dei colpi disegnati, 87: la prova ne aspettava 79 da prima delle mosse a due scheletri.
 - Aperto: il giudizio di Davide giocando. **K3** (spazzata, pugni, presa, attacco speciale) e **K4** (ordini, effetti che partono da soli, KO) girano già con la camera nuova e non si rompono, ma le loro riprese sono ancora quelle di prima. Con Il Padrone, che ha il volto più alto, la barra può sfiorargli gli occhi per qualche fotogramma.
+
+## 2026-12-28 — Il Padrone e la camera nuova del duello (dopo l'unione)
+
+- Unendo il ramo principale: `_fit_views` di `duel_stage.gd` ora parte dai numeri della camera nuova (`_plain`, cioè `played()`), se no rimetteva quella vecchia per ogni boss.
+- Aperto: la camera sempre in movimento (K2) è misurata su L'ultimo domatore. Il Padrone in piedi è più alto e in diverse mosse dopo il colpo i suoi occhi escono dallo schermo: `test_duel_acts -- --only=ways --boss=padrone` ha dato almeno 50 sbagliati prima di fermarsi per tempo. Da sistemare prima che entri nella partita.
+
+## 2026-12-28 — Il Padrone: "Il buio", prima parte (regola e menu)
+
+- Dopo "Ingresso ok, vai avanti" di Davide. Un giro sì e uno no (sotto metà vita sempre) il primo attacco normale arriva al buio: il Padrone guarda tutti, su chi sta per colpire si ferma di più, poi si spegne la luna. Il giocatore sceglie chi interviene e poi **chi coprire**; se indovina la protezione vale, se sbaglia va a vuoto (danno al boss e stati valgono lo stesso).
+- Ogni voce dice fra quanto e quanto si perde, le caselle quanto perde ognuno se è lui; al posto dell'occhio e del muso nel mirino c'è un "?".
+- L'imitazione e il rancore sono tolti del tutto: codice, dati, scena, carte, prove.
+- Scelte mie, da confermare: chi punta è a caso; se qualcuno lo provoca o lo tiene all'amo si sa chi colpisce, e in quel giro niente buio; quanto durano gli sguardi (0,9 secondi contro 0,5).
+- Misurato con 2, 3 e 4 mostri contro Rampasso: poco più difficile, soprattutto con 2 (vinti 88% contro 98%). Tabella nella spec. Con un mostro solo (la prova "partire da soli") vince il 38% contro il 55%.
+- Prove nuove: `test_duel_boss_rules` (gruppi Buio, Mai, Coperti, Al sicuro), `test_duel_help -- --only=dark`, `test_duel_boss_attacks -- --boss=padrone --only=dark`.
+- Aperto: il giudizio di Davide, poi la seconda parte (la scena: primi piani, e lui che appare già addosso).
 
 ## 2026-12-28 — Camera del duello, K3: gli attacchi del boss
 
@@ -6528,6 +6596,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
 
+## 2026-12-28 — Il Padrone: "Il buio", seconda parte, la scena
+
+- Giudizio di Davide sulla prima parte (regola e menu): "Buio ok, fai la scena".
+- Fatto: primissimo piano degli occhi, poi si guarda con i suoi occhi mentre passa da uno all'altro, campo largo e la luna si spegne; dopo la scelta nero secco, e quando torna la luce è già addosso a chi aveva scelto; finito il colpo, un altro nero ed è al suo posto. In piedi e a quattro zampe, con 1, 2, 3 e 4 mostri. Codice in `scripts/ui/duel_dark_scenes.gd`.
+- Verificato da riga di comando: le 12 parti di `--only=dark` (con controlli nuovi: si vede chi è guardato, cambia posto solo a schermo nero, compare vicino senza toccare gli altri), regole, interventi, schermata, allarme, tempi, camera, momenti forti; guardate le immagini di tre giri interi.
+- Aperto: il giudizio di Davide. Poi la camera del duello col Padrone in piedi (occhi fuori schermo in alcune mosse), la caduta e le 20:00, e infine lui al posto di Rampasso nella brughiera.
+
 ## 2026-12-28 — Duello: camera più calma nei colpi del boss, e la schermata se ne va
 
 - Davide, visto il video di K3: "forse così è troppo, è il caso che forse si muova un po' meno e soprattutto durante gli attacchi non serve che appaia l'hud, facciamolo comparire e sparire con stile". Scelte sue: meno movimento solo negli attacchi del boss (la metà: giro, avvicinamento, sporgersi); la schermata via in tutti gli attacchi, suoi e del boss; restano solo i numeri del danno.
@@ -6569,6 +6644,17 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
 - Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.
 
+## 2026-12-28 — Il Padrone: la camera del duello quando sta in piedi
+
+- Giudizio di Davide sulla scena del buio: "Scena ok, vai avanti".
+- **Corretto**: dopo un colpo buono la camera gli gira attorno guardando più in alto, così la testa non esce più in cima allo schermo; i numeri del danno gli stanno di fianco invece che sul cappuccio; chi posa una trappola non viene tagliato in basso; se il boss colpisce mentre la camera sta ancora arrivando, prima arriva (correva fino a 35 unità al secondo, il limite è 30).
+- **Trovato guardando il filmato intero, non dalle prove**: nel primo piano di chi si carica (o interviene) e alla fine dell'All-Out, dietro si vedeva il boss senza testa. Ora la camera si abbassa quanto basta. Vale per tutti i boss: con L'ultimo domatore gli occhi stavano già sul bordo in due riprese su tre. È un controllo nuovo della prova.
+- **Unito il ramo principale** (28 reazioni, difese che preparano, mosse miste, schermata che se ne va): il buio tiene conto di Radici (si sa chi guarda, quindi niente buio) e di Vapore (non può puntare il domatore).
+- **Verificato**: `test_duel_acts -- --only=ways` con Il Padrone, tutte le 32 parti in piedi e a quattro zampe; `test_duel_boss_attacks -- --only=camera`, 24 parti su 24 con lui nelle due forme e con L'ultimo domatore; tutte le 12 parti del buio.
+- Nella prova è ammesso un fotogramma solo in cui chi ha appena colpito, tornando indietro, passa davanti ai suoi occhi quando sta a quattro zampe.
+- Giudizio di Davide, lo stesso giorno: "Camera ok, vai avanti". Poi la sua caduta nella tana e l'arrivo delle 20:00, e infine lui al posto di Rampasso nella brughiera.
+- **Proposta per la caduta e le 20:00**, con due tavole girate nella brughiera vera: `docs/superpowers/specs/2026-12-28-caduta-e-venti-padrone-design.md`. Giudizio di Davide: "Tavole ok, costruisci".
+- **Fatte la caduta e le 20:00 del Padrone** (8 inquadrature l'una, `tools/padrone_scene.py`). Poco prima delle 20:00 la luna si spegne un attimo e sotto i piedi si allarga un'ombra; cerchio, tempo e danno sono quelli di prima. Prove della brughiera passate con lui e con L'ultimo domatore. Aperto: il giudizio di Davide sul video. Poi lui al posto di Rampasso nella brughiera.
 ## 2026-12-28 — Brughiera e canyon nella stessa mappa: bozze
 
 - PR 209 unita (hub visitabile e dieci bozze di mappe). Prima di farne di nuove Davide vuole vedere brughiera e canyon insieme: "devo ancora decidere se fare mappe singole o unioni di biomi".
@@ -6677,6 +6763,25 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Il difetto (visto al commit b70748b0): `boss_requested` della partita manda i secondi, ma `on_boss_requested` della scena dell'evoluzione non prendeva argomenti; il motore scriveva un errore a ogni chiamata del boss e la scena non si fermava. **Era già corretto sul ramo principale** col commit 896749eb (la funzione prende i secondi, la prova la chiama con `0.0`), che però non aveva lasciato traccia qui.
 - Verificato adesso: `test_zones_checks -- --only=giant` 38 controlli, 0 sbagliati; `test_evolution_scene` a pezzi, arena (71) e brughiera (`luce`, `sella`: 15), 0 sbagliati; nei log l'errore del segnale non c'è più. Controprova: tolto l'argomento, la prova del gigante torna a 1 sbagliato con quell'errore. Gli altri sedici collegamenti di `boss_requested` (`main.tscn`, `moor.tscn`) e quelli fatti nel codice vanno tutti a funzioni con un argomento. Niente resta aperto.
+
+## 2026-12-28 — Il Padrone nella brughiera, al posto di Rampasso
+
+- Davide: "Scene ok, mettilo". Nel sorteggio della brughiera (e della notte nel Bosco, che copia lo stesso elenco) adesso ci sono Il Padrone, Lombrico, Squalo e Sfinge; arena e canyon tengono L'ultimo domatore col set di Rampasso.
+- Il suo shader si prepara durante il caricamento, così la prima volta che compare il gioco non scatta.
+- Corretto: la spazzata con 3 o 4 mostri passava lontana da quelli in mezzo (braccio e corpo si sommavano, e la strada era dritta mentre i mostri stanno ad arco); adesso la mano tocca ognuno. Il ritratto era rimasto a una posa vecchia, con la testa tagliata e senza occhi rossi: rifatto intero. A quattro zampe, da vicino, il menu gli copriva gli occhi quando ringhiava: la telecamera guarda un po' più in basso.
+- Misurato con 60 duelli per riga, livello 12, 2-3-4 mostri: scegliendo bene si vince il 98, 93 e 100% (Rampasso 98, 97, 100), intervenendo a caso il 98, 95 e 80% (95, 88, 85). Nessun numero toccato.
+- Provato con partite automatiche: tana, caduta e duello vinto in 6 giri; arrivo delle 20:00 e duello vinto in 8; le 20:00 anche nel Bosco. Nessun errore.
+- La prova delle attese (`test_duel_moments -- --only=whole`, ora anche `--count=N`) misura a parte la scena in cui si strappa la faccia, che dura di più e capita una volta sola.
+- Aperto: due movimenti nuovi e l'attacco speciale suo (oggi è quello di Rampasso), `DESIGN.md` da aggiornare col sì di Davide, 12 pose estreme dello sguardo su 388 in cui testa e corpo si toccano (`tools/padrone_gaze.py`), il giudizio di Davide giocando.
+
+## 2026-12-28 — I colpi del Padrone partono dai piedi
+
+- Davide, vista la spazzata: "si muove lateralmente a caso, i colpi devono essere coerenti". Aveva ragione: per tenere la mano sul bersaglio il corpo scivolava, coi piedi "appoggiati" che strisciavano fino a 9 unità. Le prove passavano perché guardavano la mano, non i piedi.
+- Fatto: ogni colpo in tutte e due le forme. Va addosso a passi col braccio già carico, si pianta, colpisce da fermo, arretra a passi. I passi li fa `PadroneSteps`: un piede a terra resta dov'è e si sposta solo con un passo. La spazzata su tutti la dà da fermo, girando bacino e braccio; a quattro zampe l'artigliata ora passa da parte a parte (prima si fermava a metà). Il morso in piedi scende all'altezza del mostro (prima mordeva l'aria, a 2,6 di altezza; ora 1,2).
+- Prova nuova: `test_duel_boss_attacks -- --only=feet` (12 colpi per forma: un piede appoggiato non scivola di più di 0,6). Nella prova della spazzata, per chi sta piantato la mano può passare a 2,3 unità da ognuno invece di 2: non va più a cercarlo spostando il corpo.
+- Ogni attacco dura circa un secondo in più, perché al suo posto ci torna a passi. L'ultimo domatore non cambia.
+- Giudizio di Davide, 2026-12-28: "molto meglio, colpi ok unisci". PR 188 unita.
+- Aperto: scrivere Il Padrone in `docs/DESIGN.md`, col suo sì; il latrato (colpo da lontano) non rifatto; il passo P4b (due movimenti nuovi, attacco speciale suo).
 
 ## 2026-12-28 — Bosco: ostacoli e zona che cambia (fine di N4), prova generale (N6)
 

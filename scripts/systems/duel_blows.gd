@@ -6,7 +6,8 @@ extends RefCounted
 ## È un pezzo del sistema Duello, come DuelBossRule: lo crea DuelSystem. I bersagli sono 0 = domatore,
 ## i+1 = mostro i. La previsione (DuelInterventions.predict) e i colpi veri chiedono tutti qui.
 
-enum Spread { ONE, ALL, SCATTERED }
+## HIDDEN = al buio: uno solo, ma chi interviene non sa chi. drawn dice chi, DuelInterventions.aimed chi si copre.
+enum Spread { ONE, ALL, SCATTERED, HIDDEN }
 
 var duel: DuelSystem
 var spread: Spread = Spread.ONE
@@ -23,7 +24,7 @@ static func spread_of(boss: BossData, attack: BossAttackData) -> Spread:
 		return Spread.ONE
 	if attack.scattered:
 		return Spread.SCATTERED
-	return Spread.ALL if (attack.takes_all or attack.gesture == BossAttackData.Gesture.SWEEP) and not boss.body.sweep_shares.is_empty() else Spread.ONE
+	return Spread.ALL if attack.gesture == BossAttackData.Gesture.SWEEP and not boss.body.sweep_shares.is_empty() else Spread.ONE
 
 
 ## Comincia un attacco di hits colpi; chosen è il bersaglio che il boss aveva in mente (-1 = il
@@ -40,12 +41,24 @@ func aim(attack: BossAttackData, chosen: int, lured: bool, hits: int) -> int:
 		Spread.ALL:
 			return -1
 		Spread.SCATTERED:
-			var able: PackedInt32Array = _in_sight()
+			var able: PackedInt32Array = in_sight()
 			for hit: int in hits:
 				# Un'esca se ne tira addosso i primi due.
 				drawn.append(chosen + 1 if held or (lured and hit < 2) else able[randi_range(0, able.size() - 1)])
 			return _most_hit() - 1
 	return chosen
+
+
+## L'attacco arriva al buio su who (0 = domatore, i+1).
+func hide(who: int, hits: int) -> void:
+	spread = Spread.HIDDEN
+	drawn.resize(hits)
+	drawn.fill(who)
+
+
+## Vero se al buio si è coperto quello giusto (o se non è buio).
+func is_guessed() -> bool:
+	return spread != Spread.HIDDEN or drawn[0] == duel._help.aimed
 
 
 # Chi prende più colpi; a pari, chi prende il primo.
@@ -66,10 +79,11 @@ func standing() -> PackedInt32Array:
 	return out
 
 
-# Fra chi sorteggia i pugni: il domatore no, se il boss non lo vede (e c'è qualcun altro).
-func _in_sight() -> PackedInt32Array:
+## Chi il boss può puntare, al buio o coi pugni: il domatore no, se non lo vede (Vapore) e c'è qualcun
+## altro. coming = prima che l'attacco cominci.
+func in_sight(coming: bool = false) -> PackedInt32Array:
 	var out: PackedInt32Array = standing()
-	if duel._reactions.hides_tamer() and out.size() > 1:
+	if duel._reactions.hides_tamer(coming) and out.size() > 1:
 		out.remove_at(0)
 	return out
 
@@ -91,7 +105,7 @@ func shields_all() -> bool:
 ## Vero se la riduzione dell'intervento vale per il colpo su who. taker = chi li prende al posto del
 ## bersaglio.
 func covers(who: int, taker: int) -> bool:
-	return spread != Spread.SCATTERED or who == taker
+	return is_guessed() if spread == Spread.HIDDEN else spread != Spread.SCATTERED or who == taker
 
 
 ## Chi prende il colpo hit, in ordine: l'ultimo è quello a cui il colpo è diretto. taker = chi prende
@@ -103,11 +117,11 @@ func victims(hit: int, taker: int) -> PackedInt32Array:
 			out.remove_at(0)
 			out.append(0)
 			return out
-		Spread.SCATTERED:
+		Spread.SCATTERED, Spread.HIDDEN:
 			return PackedInt32Array([taker if drawn[hit] == duel._help.aimed else drawn[hit]])
 	return PackedInt32Array([taker])
 
 
-## I colpi che l'intervento può fermare: nei pugni solo quelli sul bersaglio.
+## I colpi che l'intervento può fermare: nei pugni solo quelli sul bersaglio, al buio solo se si è indovinato.
 func is_guarded(hit: int) -> bool:
-	return spread != Spread.SCATTERED or drawn[hit] == duel._help.aimed
+	return not spread in [Spread.SCATTERED, Spread.HIDDEN] or drawn[hit] == duel._help.aimed

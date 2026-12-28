@@ -11,6 +11,8 @@ FPS = 30
 # Quanto sta sul terreno il polso di una mano di piatto, e quanto sono lunghe le dita.
 PALM, FINGERS = .39, .95
 SIDES = (("L", 1), ("R", -1))
+# Quanto del braccio fa la scapola, e al più quanti gradi; quanto del giro della mano lo fa già il gomito.
+BLADE, BLADE_MOST, SHARED = .34, 34., .5
 
 
 def turn(x, y=0., z=0.):
@@ -177,6 +179,7 @@ class Rig:
     def arm(self, hand, q, s, put, local, turns, places):
         r = self.rest
         arm, fore, wrist = (r[n + q] for n in ("arm", "fore", "hand"))
+        local("clav" + q, (0, 0, 0))
         for name, angles in (("arm", hand.arm), ("fore", hand.fore), ("hand", hand.hand)):
             local(name + q, V(*angles) * V(1, s, s))
         base, _long = palm(self.pose, s)
@@ -198,16 +201,59 @@ class Rig:
             l1, l2 = np.linalg.norm(fore - arm), np.linalg.norm(wrist - fore)
             now, at = mix(held, goal, k), at * (1 - k) + goal_at * k
             at[1] = max(at[1], PALM + max(-(now @ base[:, 2])[1] - .12, 0) * FINGERS)      # le dita non entrano nella terra
+            if self.pose == "up":
+                self.loose_arm(q, at, pole, now, k > .98, put, turns, places)
+                return self.close(hand, q, base, put, turns)
             elbow, at = self.bend(shoulder, at, l1, l2, pole, k > .98)
             n0, n1 = np.cross(fore - arm, wrist - fore), np.cross(elbow - shoulder, at - elbow)
             put("arm" + q, frame(elbow - shoulder, n1) @ frame(fore - arm, n0).T)
             put("fore" + q, frame(at - elbow, n1) @ frame(wrist - fore, n0).T)
             put("hand" + q, now)
+        self.close(hand, q, base, put, turns)
+
+    def loose_arm(self, q, at, pole, held, firm, put, turns, places):
+        """Il braccio di un corpo vero: la scapola lo accompagna, la spalla non si avvita su se stessa, e il giro della mano se lo
+        dividono gomito e polso. held: com'è girata la mano."""
+        r = self.rest
+        clav, arm, fore, wrist = (r[n + q] for n in ("clav", "arm", "fore", "hand"))
+        l1, l2, chest = np.linalg.norm(fore - arm), np.linalg.norm(wrist - fore), turns["chest"]
+        blade, elbow = np.eye(3), None
+        for _ in range(3):      # la scapola segue il gomito, e muovendosi lo sposta: tre giri bastano
+            top = places["chest"] + chest @ (clav - r["chest"] + blade @ (arm - clav))
+            elbow, end = self.bend(top, at, l1, l2, pole, False)
+            blade = partly(between(fore - arm, chest.T @ (elbow - top)), BLADE, BLADE_MOST)
+        elbow, end = self.bend(top, at, l1, l2, pole, firm)
+        upper = chest @ between(fore - arm, chest.T @ (elbow - top))
+        lower = between(upper @ (wrist - fore), end - elbow) @ upper
+        lower = lower @ spin_about(unit(wrist - fore), twist(lower.T @ held, unit(wrist - fore)) * SHARED)
+        put("clav" + q, chest @ blade)
+        put("arm" + q, upper)
+        put("fore" + q, lower)
+        put("hand" + q, held)
+
+    def close(self, hand, q, base, put, turns):
         # le dita si chiudono verso il palmo: attorno al lato della mano
         axis = base[:, 0]
         way = np.sign(np.cross(axis, base[:, 2]) @ -base[:, 1])
         for name, angle in (("fingers", hand.curl), ("tips", hand.tips or hand.curl * .9), ("thumb", hand.thumb)):
             put(name + q, turns[self.dad[name + q]] @ spin_about(axis * way, angle))
+
+
+def twist(turned, axis):
+    """Di quanti gradi una rotazione gira attorno a un asse."""
+    w = 1 + np.trace(turned)
+    side = V(turned[2, 1] - turned[1, 2], turned[0, 2] - turned[2, 0], turned[1, 0] - turned[0, 1]) @ axis
+    angle = np.degrees(2 * np.arctan2(side, w))
+    return (angle + 180) % 360 - 180
+
+
+def partly(turned, share, most):
+    """Una parte di una rotazione, al più di tanti gradi."""
+    angle = np.degrees(np.arccos(np.clip((np.trace(turned) - 1) / 2, -1, 1)))
+    if angle < 1e-3:
+        return np.eye(3)
+    want = most * np.tanh(angle * share / most)
+    return mix(np.eye(3), turned, want / angle)
 
 
 def facing(f, b, base):
@@ -235,7 +281,7 @@ FLAPS = dict(
     down=dict(flapB=((0, 0, -1), "LR", ("shin", "hock")), flapFL=((1, 0, 0), "L", ("shin", "fore")), flapFR=((-1, 0, 0), "R", ("shin", "fore")), flapSL=((1, 0, 0), "L", ("shin", "hock")), flapSR=((-1, 0, 0), "R", ("shin", "hock"))),
 )
 FLOOR = .05
-ASIDE = .15     # quanto la sciarpa sta scostata di lato
+ASIDE = .32     # quanto la sciarpa sta scostata di lato
 PUSH = 2.2      # quanto una gamba spinge la falda, oltre a quanto si sposta
 
 

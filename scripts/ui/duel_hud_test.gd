@@ -971,12 +971,12 @@ func _check_orders() -> void:
 				var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
 				_check("%s: si vede %d" % [label, k], SCREEN.has_point(at) and not rects["roster"].has_point(at), str(at))
 		await _go_near()
-		_check("%s: la camera va dal domatore" % who, _stage.speaker() == DuelStage.TAMER and (_stage.get("_camera") as DuelCamera).aim() == _stage.config.order_shot)
+		_check("%s: la camera va dal domatore" % who, _stage.speaker() == DuelStage.TAMER and (_stage.get("_camera") as DuelCamera).aim().origin() == _stage.config.order_shot)
 		# Nessuno sparisce quando si usa il domatore (Davide, 2026-12-23).
 		var near: Dictionary[String, Rect2] = _hud.part_rects()
 		for k: int in range(-1, count):
 			var at: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.figure_of(k).middle())
-			_check("%s: da vicino si vede %d" % [who, k], _stage.is_seen(k) and SCREEN.has_point(at) and not near["fan"].has_point(at), str(at))
+			_check("%s: da vicino si vede %d" % [who, k], _stage.is_seen(k) and SCREEN.has_point(at) and not near["fan"].has_point(at), "%s, menu %s" % [at, near["fan"]])
 		_check("%s: gli occhi del boss sono liberi" % who, near.values().all(func(rect: Rect2) -> bool: return not _covers_eyes(rect)), str(_head()))
 		for text: String in ["Domatore", "che ordine dà?", "fai agire"]:
 			_reads("%s, da vicino" % who, text, "name")
@@ -1515,42 +1515,23 @@ func _check_relics() -> void:
 	_orders_on(false)
 
 
-# La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
-# Il Padrone: ogni carta dice cosa torna indietro, e i foglietti cosa farà.
-func _check_echo_card(who: String) -> void:
-	await _go_near()
-	for step: int in _hud.state.names.size():
-		if step > 0:
-			_press(&"move_down")
-		await _settle(12)
-		var choice: int = _hud.state.cursor
-		if not _hud.state.echo_text(choice).is_empty():
-			_reads("%s: la carta %d dice cosa torna" % [who, choice], _hud.state.echo_text(choice), "fan")
-		_all_inside("%s: carta %d" % [who, choice])
-	_check("%s: almeno una voce torna indietro" % who, _hud.state.echoes.has(_hud.state.echo_text(0)) and not _hud.state.echo_text(0).is_empty())
-	for choice: int in _duel._setup.fighters[0].moves.size() + 1:
-		var copy: BossAttackData = _duel._rule.echo_of(_duel._setup.fighters[0], choice)
-		if copy != null:
-			_duel._rule.echo = copy
-			_duel._rule.emit()
-			await _settle(12)
-			_reads("%s: il foglietto dice cosa copia" % who, _duel._rule.notes()[0], "chips")
-			_all_inside("%s: copia la voce %d" % [who, choice])
-	_duel._enraged = true
-	_duel._rule.last_actor = 1
+# Il Padrone: i foglietti dicono quando sarà buio (la domanda nel mirino è in test_duel_help).
+func _check_dark(who: String) -> void:
+	_duel._round = 2
 	_duel._rule.emit()
-	_duel._offer()
-	await _settle(12)
-	_reads("%s: il rancore sul foglietto" % who, _duel._rule.notes()[0], "chips")
-	_reads("%s: il rancore sulla carta" % who, "se è l'ultimo, colpisce lui", "fan")
-	_all_inside("%s: rancore" % who)
+	await _settle(60)
+	for note: String in _duel._rule.notes():
+		_reads("%s: il buio sul foglietto" % who, note, "chips")
+	_all_inside("%s: buio" % who)
+	_check_places("%s: buio" % who)
 
 
+# La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
 func _check_rules() -> void:
 	var before: BossData = DuelGate.practice_boss
 	_orders_on(true)
 	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
-		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
+		DuelGate.practice_boss = (load("res://data/bosses/%s.tres" % boss) as BossData).duplicate() as BossData
 		for count: int in [1, 2, 3, 4]:
 			await _open(_squad(count))
 			var who: String = "%s, %d mostri" % [boss, count]
@@ -1587,7 +1568,7 @@ func _check_rules() -> void:
 					_reads("%s: la carta giusta lo dice" % who, "enigma +1", "fan")
 					_all_inside("%s: enigma" % who)
 				"padrone":
-					await _check_echo_card(who)
+					await _check_dark(who)
 			_duel.boss_rule_worked.emit(DuelBossRule.Event.FULL, "prova", null)
 			_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "prova"))
 	_orders_on(false)
@@ -1895,15 +1876,10 @@ func _take_shots(moment: String, file: String) -> void:
 			_duel._offer()
 			await _go_near()
 			_press(&"move_down")
-		if _duel._rule._is(BossRuleData.Kind.MIMIC):
-			# Quello che copierebbe adesso; con --torn il rancore contro il secondo.
-			await _go_near()
-			_duel._rule.echo = _duel._rule.echo_of(_duel._setup.fighters[1], 1)
-			_duel._enraged = "--torn" in OS.get_cmdline_user_args()
-			_duel._rule.last_actor = 1
+		if _duel._rule._is(BossRuleData.Kind.DARK):
+			_duel._round = 2
 			_duel._rule.emit()
-			_duel._offer()
-			_press(&"move_down")
+			_duel._emit_threat()
 		await _settle(60)
 		if moment.begins_with("stuck"):
 			_duel._rule.attack_over(true)

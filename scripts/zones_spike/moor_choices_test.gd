@@ -290,6 +290,8 @@ func _check_lair() -> void:
 		var wrong: PackedStringArray = PackedStringArray()
 		config.boss = load("res://data/bosses/%s.tres" % file) as BossData
 		_lair.on_run_drawn(config)
+		if config.boss.body.portrait.get_image().get_used_rect().position.y < 1:
+			wrong.append("il ritratto ha la testa tagliata")
 		for freed: int in 6:
 			_reveal._most = freed
 			_reveal._open = true
