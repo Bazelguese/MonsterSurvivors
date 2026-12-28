@@ -163,7 +163,7 @@ Quello che si vede lo ha approvato Davide nella tabella dei colpi; come è fatto
 - **La tua voce:** il turno prima restano tutte a bocca aperta senza un suono. Poi tacciono, e ne parte una sola, quella in ritardo, che cresce fino a essere più alta del domatore.
 - **L'enigma:** una faccia sola ha il colore dell'elemento, e muove le labbra. Il foglietto che lo scrive resta.
 - **Il colpo fermato o deviato** si vede: le facce si disfano contro chi le ferma, o passano di fianco.
-- **La camera** dei colpi sta un filo più larga e più alta: le teste in cima uscivano dallo schermo.
+- **La camera** dei colpi si alza e si allarga perché le teste in cima ci stiano, ma solo quanto può senza correre e senza spingere in fondo chi prende il colpo (`blow_ample`): sul mostro più vicino al bordo una testa può ancora toccare la banda nera.
 - **Suoni:** quelli degli altri boss, per ora (C6).
 - **Corretto strada facendo:** passando dall'agguato al colpo la testa faceva uno scatto (fino a 1,6 unità in un fotogramma); adesso il collo raggiunge il bersaglio strada facendo.
 

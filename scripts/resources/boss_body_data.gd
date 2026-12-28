@@ -43,6 +43,10 @@ extends Resource
 @export var blow_up: float = 0.0
 ## Lo stesso dopo metà vita, per chi cambia corpo (larga, alta; zero = come prima).
 @export var blow_torn: Vector2 = Vector2.ZERO
+## Prima di metà vita: larga e alta così, se la camera fa in tempo ad arrivarci senza correre (zero = no).
+@export var blow_ample: Vector2 = Vector2.ZERO
+## Lo stesso per l'attacco speciale, prima di metà vita, per chi lì si alza più del solito.
+@export var blow_special: Vector2 = Vector2.ZERO
 ## Dove arriva la cima della testa, per ogni corpo che ha, se è così alta che la camera deve farle posto (guarda
 ## più in su e si allarga: numeri tall_* di duel_stage.tres): x = altezza, y = quanto sta verso chi guarda
 ## (unità). Zero o vuoto = non serve.

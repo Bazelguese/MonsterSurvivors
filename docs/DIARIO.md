@@ -6759,8 +6759,9 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Davide: "Volto ok, fai C4". Il volto grande con 192 facce è approvato.
 - Fatto: via la palla di luce e i disegni in prestito. Canone = l'eco delle facce che cantano ti passa attraverso; Sguardo = un filo rosso per faccia, uno alla volta, poi chi è guardato si crepa come pietra; Voltata = l'aria risucchiata nelle maschere e buttata fuori; La tua voce = una faccia sola che cresce arrivando sul domatore, dopo un turno intero a bocche aperte. L'enigma lo porta una faccia del colore dell'elemento, che muove le labbra. Tutto è in `ChoirVoices`.
-- Trovato e corretto: uno scatto della testa fra l'agguato e il colpo; la telecamera dei colpi tagliava le teste in cima.
+- Trovato e corretto: uno scatto della testa fra l'agguato e il colpo. La telecamera dei colpi tagliava le teste in cima: adesso si alza e si allarga quanto può senza correre (`blow_ample`, e `blow_special` per La tua voce).
 - Le prove degli attacchi non conoscevano un boss senza mani: adesso sì. "Allarme", "stop" e "times", rossi da C3, passano.
 - Equilibrio: 1.440 duelli, il Coro è duro quanto la Sfinge (tabella nel progetto). Nessun numero cambiato.
+- Già rossi sul ramo principale, non toccati: "Testata" ne L'ultimo domatore (`wait`, 0,60 contro un limite di 0,60) e la spazzata del Padrone (`all`).
 - Resta rosso `test_duel_acts -- --only=boss` col volto grande: la scritta CONTRATTACCO! arriva vicino al muso. È la parata di prima, che nel gioco non c'è più.
 - Aperto: il giudizio di Davide; gli fps sul suo PC; se il giudizio debba cadere su chi ha fatto più danno (cambia una regola, non l'ho fatto). Poi C5, la tana.

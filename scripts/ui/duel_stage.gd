@@ -97,6 +97,8 @@ const TAMER: int = -1
 const ORDER_COLOR: Color = Color(1.0, 0.82, 0.25)
 ## La camera guarda tutti, non uno solo.
 const EVERYONE: int = -2
+## In quanti passi si restringe la vista dei colpi, se la strada è troppa.
+const AMPLE_STEPS: int = 5
 ## L'anello: parte largo così tante volte il bersaglio e si stringe fino a 1.
 const RING_START: float = 3.4
 const RING_RADIUS: float = 1.05
@@ -256,6 +258,8 @@ var _front_seen: Vector2 = Vector2.INF
 var _helping: bool = false
 var _aim: DuelFront
 var _bolts: Dictionary[int, int] = {}
+## L'attacco che sta per fare: si sa da prima di scegliere chi interviene.
+var _coming: BossAttackData
 # Gli altri colpi in volo quando da lontano li prendono tutti.
 var _side_bolts: Array[int] = []
 # Chi guarda il boss per la sua regola.
@@ -1678,6 +1682,7 @@ func on_hit_turned(target: int) -> void:
 ## Da collegare al segnale boss_preparing del duello: il boss si alza e gli
 ## occhi si accendono, mentre la camera si sporge verso il bersaglio.
 func on_boss_preparing(attack: BossAttackData, _index: int) -> void:
+	_coming = attack
 	var view: DuelShot = shot_on(_numbers.defense_shot, _speaker)
 	look(view, _unless_far(view, _numbers.prepare_seconds * 0.7), _speaker)
 	_boss.choose(attack, place_of(_drawn[0] - 1 if _spread == DuelBlows.Spread.SCATTERED and not _drawn.is_empty() else _target), _sweeping or takes_everyone())
@@ -1918,6 +1923,7 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 	if _is_wide():
 		look(shot, seconds)
 		return
+	shot = _roomier(shot, aimed, seconds)
 	look(shot, seconds, aimed, partner)
 	if _numbers.flow != null:
 		_camera.steer(-1.0)
@@ -1929,6 +1935,23 @@ func show_blow(aimed: int, partner: int, seconds: float) -> void:
 		if i != aimed and i != partner and not aside.has(i) and body.has_area() and body.intersection(frame).get_area() < body.get_area() * 0.5:
 			aside.append(i)
 	_show_only(EVERYONE, _numbers.show_seconds, aside)
+
+
+# La vista dei colpi larga e alta quanto piace a questo boss (blow_ample), o quanto si può: ci si arriva in seconds
+# senza correre, e aimed non finisce in fondo allo schermo.
+func _roomier(shot: DuelShot, aimed: int, seconds: float) -> DuelShot:
+	var ample: Vector2 = _boss.body().blow_ample
+	if _numbers.flow == null or ample == Vector2.ZERO or _boss.model().worn_body() > 0 or _is_special(_coming):
+		return shot
+	for k: int in AMPLE_STEPS:
+		var share: float = 1.0 - float(k) / AMPLE_STEPS
+		var wider: DuelShot = shot.duplicate() as DuelShot
+		wider.source = shot.origin()
+		wider.distance *= lerpf(1.0, ample.x / maxf(_boss.body().blow_room, 1.0), share)
+		wider.look_at.y += (ample.y - _boss.body().blow_up) * share
+		if _numbers.flow.seconds_for(_camera.place(), wider) <= seconds and seen_in(wider, aimed).position.y >= 1.0 - 2.0 * _numbers.flow.low_line:
+			return wider
+	return shot
 
 
 ## Da dove si vedono i colpi su aimed quando qualcuno interviene.
@@ -1955,6 +1978,8 @@ func blow_on(aimed: int) -> DuelShot:
 		var room: Vector2 = Vector2(_boss.body().blow_room, _boss.body().blow_up)
 		if _boss.model().worn_body() > 0 and _boss.body().blow_torn != Vector2.ZERO:
 			room = _boss.body().blow_torn
+		elif _is_special(_coming) and _boss.body().blow_special != Vector2.ZERO:
+			room = _boss.body().blow_special
 		shot.distance *= room.x
 		shot.look_at.y += room.y
 	return shot
