@@ -6015,3 +6015,4 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - 2026-12-28. Canocchia chiusa: le clave a C dello stadio 3 restano (Davide). Si passa alla seconda linea di Terra (39).
 - Linea 39 (Terra): Davide ha scelto il casuario (fra fornaio e armadillo), con l'elmo di cristallo che cresce e i colori bruno scuro e ocra. Scheda e prompt dello stadio 1 in `docs/LINEE_EVOLUTIVE.md`; un cristallo solo ocra-ambra, per non somigliare alla corona multicolore della talpa-geode.
 - Casuario: stadio 1 scelto e importato (`art/sprites/casuario_1.png`). Prompt degli stadi 2 e 3 a pixel grossi, con la posa nuova in testa e lo stadio 1 solo come `--sref`.
+- Casuario, stadi 2 e 3: "sempre il solito problema", cresceva e basta. Davide sceglie "A e B": torna dinosauro e l'elmo diventa un ariete (pachicefalosauro). Stadio 2 con coda e braccine ad artiglio, stadio 3 orizzontale a testa bassa con la cupola di cristallo. Nuovi prompt nella scheda.

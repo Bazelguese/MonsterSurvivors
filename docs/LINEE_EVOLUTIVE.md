@@ -3160,19 +3160,48 @@ baby cassowary earth monster, round fluffy chick standing on sturdy thick legs w
 
 **Stadio 1 scelto (2026-12-28):** `art/concept/casuario_1.png`, sprite `art/sprites/casuario_1.png`. Pulcino a righe crema e bruno, zampe ocra a tre dita, punta di cristallo ocra in testa, occhi neri; a pixel grossi come grillo e canocchia. Il collo è già un po' lungo: allo stadio 2 dev'essere molto più lungo e il corpo alto e snello.
 
-**Stadio 2** (la posa in testa al prompt; lo stadio 1 solo come `--sref`, senza immagine di riferimento)
+**Stadio 2, prima prova (superata il 2026-12-28)**
 
 ```text
 cassowary earth monster standing tall and upright mid-stride, very long thin neck stretched high, long powerful legs with big three-toed feet, a tall pointed ochre amber crystal shard growing on top of its head as a casque, dark brown feathers with faint fading cream stripes, sand-colored neck, small terracotta wattles on its throat, big round eyes, tall slim silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, short neck, crouching, bold stripes, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
 ```
 
-**Stadio 3**
+**Stadio 3, prima prova (superata il 2026-12-28)**
 
 ```text
 huge cassowary earth monster leaning forward with one huge leg raised high to kick, a long dagger claw on its inner toe, a large ochre amber crystal casque on its head, its small wings ending in a few stiff ochre crystal quills, massive dark brown shaggy body, sand-colored neck, long terracotta wattles hanging from its throat, big round eyes, fierce, heavy forward-leaning silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, stripes, standing still, blue, purple, pink, green, multicolored crystals, crystals all over the body, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
 ```
 
 **Cosa guardare:** da nero lo stadio 2 è alto e snello col collo in su (non il pulcino ingrandito); lo stadio 3 è piegato in avanti con una zampa alzata, e il cristallo sta solo sull'elmo e sugli aculei delle ali, non su tutto il corpo. Se viene ancora simile allo stadio 1, `--sw 25`.
+
+### Prima prova degli stadi 2 e 3: "sempre il solito problema" (Davide, 2026-12-28)
+
+Le prove erano un casuario vero che cresce: giovane col collo lungo, adulto coi bargigli (sembrava un tacchino); il cristallo era un accessorio sulla testa. Lo stesso difetto del grillo: la creatura diventa solo più grande. Questa volta il problema era l'idea, non il prompt.
+
+**La trasformazione nuova** (Davide, fra tre proposte di Claude: "A e B"): **torna dinosauro** e **l'elmo diventa un ariete**. Il casuario è un "fossile vivente" (gli uccelli discendono dai dinosauri, e ha ancora un artiglio sull'ala); crescendo va indietro nel tempo, e da adulto è un dinosauro piumato a testa bassa con un elmo di cristallo a cupola, come il **pachicefalosauro**, la cui cupola d'osso forse serviva a caricarsi di fronte: il 22% delle cupole studiate ha ferite in cima, come negli arieti, ma altri studiosi ne dubitano ([PLoS ONE 2013](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3712952/), [National Geographic](https://www.nationalgeographic.com/science/article/butting-heads-over-skull-injuries-and-dinosaur-head-butts)). I dinosauri bipedi tenevano la coda lunga orizzontale per bilanciarsi ([PLoS ONE 2013, Pittman e altri](https://pmc.ncbi.nlm.nih.gov/articles/PMC3655181)): la posa da carica viene da sé.
+
+| | Stadio 1 (scelto) | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Momento** | Il pulcino a righe | Il dinosauro si sveglia | Il dinosauro che carica |
+| **Cosa c'è di nuovo** | — | **Coda ossea lunga** e **braccia corte ad artiglio** (dalle ali) | **Elmo a cupola di cristallo** che copre la testa, come un ariete |
+| **Posa** | Tondo, piantato sulle zampe | Ritto, coda dietro | **Orizzontale**, testa bassa, coda tesa indietro |
+| **Da nero** | Una palla su due zampe | Una figura ritta con coda e braccine | Una T coricata: cupola davanti, coda dietro |
+
+- **Somiglianze:** **Archen e Archeops** dei Pokémon (uccelli-dinosauro di Roccia) volano e non hanno elmo; **Cranidos e Rampardos** sono pachicefalosauri: il nostro è piumato, col cristallo ocra al posto della cupola d'osso blu e senza spuntoni. Il **montone** (linea 17) carica a testa bassa, ma è un quadrupede con le corna: nei `--no` "horns, ram horns". Contro il tacchino: "turkey, big wattles".
+
+**Stadio 2, seconda prova**
+
+```text
+cassowary earth monster turning into a small dinosaur, standing upright on long powerful legs, a long bony tail growing out behind it, short clawed arms grown from its small wings, a thick pointed ochre amber crystal casque on its head, dark brown feathers with faint fading cream stripes, sand-colored neck, big round eyes, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, crouching, bold stripes, turkey, big wattles, ostrich, blue, purple, pink, green, multicolored crystals, many crystals, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Stadio 3, seconda prova**
+
+```text
+feathered dinosaur earth monster charging with its head lowered and body held horizontal, a huge rounded ochre amber crystal dome helmet covering the top of its head like a battering ram, a long thick tail stretched straight out behind it for balance, powerful running legs with big three-toed feet and dagger claws, short clawed arms, dark brown shaggy feathers on its body, sand-colored neck, big round eyes, low horizontal silhouette, chunky low-resolution pixel art with big pixels, very thick dark outline, simple flat shading with two tones per color, few colors, GBA-era creature design, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --sw 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, round chick, stripes, standing upright, turkey, big wattles, ostrich, horns, ram horns, blue, purple, pink, green, multicolored crystals, crystals all over the body, wings spread, flying, fine details, soft shading, painterly, thin outline --sref [LINK_CASUARIO_1]
+```
+
+**Cosa guardare:** stadio 2 con la coda lunga e le braccine ad artiglio (non solo un collo più lungo); stadio 3 orizzontale con la cupola di cristallo davanti e la coda tesa dietro, senza bargigli da tacchino. Se Midjourney resta sul casuario vero, si toglie "cassowary" dal prompt dello stadio 3.
 
 ---
 
