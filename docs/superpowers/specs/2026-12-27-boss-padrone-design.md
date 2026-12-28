@@ -1,6 +1,6 @@
 # Il Padrone: progetto
 
-**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è approvato** ("Movimenti ok"). **P3 è approvato** ("Padrone ok, prepara P4", 2026-12-28). **Il progetto di P4 è approvato** ("Approvo, fai P4a", 2026-12-28); **P4a è fatto il 2026-12-28 e aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_duello.mp4` (il duello), `padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
+**Stato: approvato da Davide il 2026-12-27** ("Incredibile bravo, continua pure"). **P1 è approvato** ("Corpo ok, fai P2"). **P2 è approvato** ("Movimenti ok"). **P3 è approvato** ("Padrone ok, prepara P4", 2026-12-28). **Il progetto di P4 è approvato** ("Approvo, fai P4a", 2026-12-28); **P4a è fatto il 2026-12-28 e aspetta il suo giudizio.** Video: `docs/bozze/padrone/padrone_ti_imita.mp4` (la regola, P4a), `padrone_duello.mp4` (il duello), `padrone_movimenti.mp4` (i movimenti) e `padrone_corpo.mp4` (il corpo); la prova della testa di prima: `testa_padrone.mp4`.
 
 ## Perché lui
 È l'unico boss che è una creatura domata, in un gioco sulle creature, e la lettura di Davide (`docs/TEMI_BOSS.md`) gli dà una storia che si vede dal corpo. Il Coro resta un candidato valido: ha già il corpo (C1).
