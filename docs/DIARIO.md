@@ -6640,6 +6640,7 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 - **Verificato**: `test_duel_acts -- --only=ways` con Il Padrone, tutte le 32 parti in piedi e a quattro zampe; `test_duel_boss_attacks -- --only=camera`, 24 parti su 24 con lui nelle due forme e con L'ultimo domatore; tutte le 12 parti del buio.
 - Nella prova è ammesso un fotogramma solo in cui chi ha appena colpito, tornando indietro, passa davanti ai suoi occhi quando sta a quattro zampe.
 - Giudizio di Davide, lo stesso giorno: "Camera ok, vai avanti". Poi la sua caduta nella tana e l'arrivo delle 20:00, e infine lui al posto di Rampasso nella brughiera.
+- **Proposta per la caduta e le 20:00**, con due tavole girate nella brughiera vera: `docs/superpowers/specs/2026-12-28-caduta-e-venti-padrone-design.md`. Niente è costruito: aspetta il suo sì.
 
 ## 2026-12-28 — Pagina "Schermate del gioco" aggiornata, articoli nelle frasi degli eventi
 
