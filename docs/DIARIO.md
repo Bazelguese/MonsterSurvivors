@@ -6865,4 +6865,5 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - 850 cose posate dal forno (120 tronchi caduti, 100 ceppi, 210 sassi, 420 gruppi di funghi). I primi tre fermano chi cammina, orda compresa; mai in radure, strade, falò e tane.
 - Le piante alte stanno sotto gli alberi e si abbassano attorno al domatore e fra lui e la telecamera.
 - La Terra intatta di giorno (tasto J) non cambia: tutto è acceso solo di notte (`is_night`, `enchanted`).
+- Tre notti automatiche intere: nessuno dentro tronchi o sassi, mai fermi contro un ostacolo, 0 errori. Specialista e Stratega vincono (7 e 5 giri), il Cacciatore perde a 8:36 dopo tre roccaforti; il bilanciamento non si tocca.
 - Aperto: il giudizio di Davide giocando e gli fps sul suo PC (qui il disegno pesa circa il 5% in più di prima).
