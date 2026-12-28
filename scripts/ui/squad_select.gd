@@ -317,6 +317,8 @@ func _to_step(step: FirstState.Step) -> void:
 
 func _enter(step: FirstState.Step) -> void:
 	_step = step
+	if step == FirstState.Step.CLASS and _wardrobe != null:
+		_wardrobe.prepare()
 	_pointed = -1
 	_clicked_at = Time.get_ticks_msec()
 	if step == FirstState.Step.CLASS and _class == -1:
@@ -423,6 +425,8 @@ func _start() -> void:
 	_open = false
 	_screen.visible = false
 	_stage.close()
+	if _wardrobe != null:
+		_wardrobe.forget()
 	_emit_choice(picked, _class)
 
 

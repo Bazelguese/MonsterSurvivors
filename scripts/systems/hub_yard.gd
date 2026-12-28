@@ -14,8 +14,10 @@ const SKIN: Shader = preload("res://shaders/hub_yard.gdshader")
 const PUDDLE: Shader = preload("res://shaders/hub_puddle.gdshader")
 const SKY: Shader = preload("res://shaders/hub_sky.gdshader")
 const SOFT: Shader = preload("res://shaders/hub_soft.gdshader")
-## L'acqua: il pozzo, la via, la vasca (posto, larghezza e profondità, 1 = vasca).
-const WATERS: Array[Array] = [[Vector3(0.0, -0.030, 0.0), Vector2(7.9, 7.9), 0.0], [Vector3(-10.8, -0.045, 1.0), Vector2(12.0, 6.0), 0.0], [Vector3(11.5, -0.07, 1.2), Vector2(5.8, 3.1), 1.0]]
+## Solo la via delle botteghe, per chi non ci cammina (il guardaroba).
+const STREET: PackedStringArray = ["vn", "vw", "vs", "ve", "vf", "va"]
+## L'acqua: il pozzo, la via, la vasca (posto, larghezza e profondità, 1 = vasca, il pavimento su cui sta).
+const WATERS: Array[Array] = [[Vector3(0.0, -0.030, 0.0), Vector2(7.9, 7.9), 0.0, "fondo"], [Vector3(-10.8, -0.045, 1.0), Vector2(12.0, 6.0), 0.0, "vf"], [Vector3(11.5, -0.07, 1.2), Vector2(5.8, 3.1), 1.0, "bf"]]
 const STEAM: int = 9
 
 var config: HubConfig
@@ -39,17 +41,18 @@ static func _read(piece: String, what: String) -> Resource:
 
 
 ## Tutti i file che servono, per leggerli in sottofondo mentre si è fuori.
-static func files() -> PackedStringArray:
+static func files(only: PackedStringArray = PIECES) -> PackedStringArray:
 	var all: PackedStringArray = PackedStringArray()
-	for piece: String in PIECES:
+	for piece: String in only:
 		for what: String in [".res", ".webp", "_luce.webp"]:
 			all.append(path_of(piece, what))
 	return all
 
 
-func build(new_config: HubConfig, mirror: Texture2D) -> void:
+## only = quali pezzi: con meno di tutti ci sono solo la loro acqua e il loro vapore.
+func build(new_config: HubConfig, mirror: Texture2D, only: PackedStringArray = PIECES) -> void:
 	config = new_config
-	for piece: String in PIECES:
+	for piece: String in only:
 		var skin: ShaderMaterial = ShaderMaterial.new()
 		skin.shader = SKIN
 		skin.set_shader_parameter(&"cloth", _read(piece, ".webp"))
@@ -57,6 +60,8 @@ func build(new_config: HubConfig, mirror: Texture2D) -> void:
 		skin.set_shader_parameter(&"holes", NETS.has(piece))
 		_pieces[piece] = _view(_read(piece, ".res") as Mesh, skin)
 	for spot: Array in WATERS:
+		if not only.has(spot[3]):
+			continue
 		var plane: PlaneMesh = PlaneMesh.new()
 		plane.size = spot[1]
 		var paint: ShaderMaterial = ShaderMaterial.new()
@@ -65,7 +70,7 @@ func build(new_config: HubConfig, mirror: Texture2D) -> void:
 		paint.set_shader_parameter(&"pool", spot[2])
 		var water: MeshInstance3D = _view(plane, paint)
 		water.position = spot[0]
-		water.layers = HubVisit.NOT_MIRRORED
+		water.layers = HubMirror.NOT_MIRRORED
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for one: HubLight in config.yard_lights:
 		var light: OmniLight3D = OmniLight3D.new()
@@ -91,7 +96,7 @@ func build(new_config: HubConfig, mirror: Texture2D) -> void:
 	sky.shader = SKY
 	HubVisit.paint_sky(sky, config.yard_sky)
 	_dome = HubVisit.dome(self, sky)
-	for k: int in STEAM:
+	for k: int in STEAM if only.has("bf") else 0:
 		var quad: QuadMesh = QuadMesh.new()
 		quad.size = Vector2(2.2, 1.1)
 		var paint: ShaderMaterial = ShaderMaterial.new()

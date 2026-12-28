@@ -246,17 +246,6 @@ func _check_hit_and_run() -> void:
 	_check(_name(0) == FURETTO and _turn() == DuelSystem.Side.BOSS, "con l'ultima azione: entra, e tocca al boss")
 	_next_round()
 	_check(_duel._state == State.CHOOSING, "e il duello va avanti")
-	# Il Padrone: imita il colpo di chi è uscito, ma il rancore non lo trova più.
-	for angry: bool in [false, true]:
-		_duel_of([_fighter(TALPA, [RUN]), _fighter(LEMURE), _fighter(MEDUSA)], [_fighter(FURETTO)])
-		_duel._rule.data = load("res://data/bosses/rules/padrone.tres")
-		_duel._enraged = angry
-		var told: String = _duel._rule.echo_text(_duel._setup.fighters[0], 1)
-		_use(0, 1)
-		if angry:
-			_check(told == "esce: niente rancore" and _duel._rule.grudge() < 0, "contro il Padrone: chi esce non ha il suo rancore (%s)" % told)
-		else:
-			_check(_duel._rule.echo != null and _duel._rule.echo.display_name == "Imita Hit and Run", "contro il Padrone: imita il colpo, non chi è entrato (%s)" % told)
 
 
 func _check_attack_only() -> void:

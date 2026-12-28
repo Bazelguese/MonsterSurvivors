@@ -1,10 +1,11 @@
 class_name ZonesOfferScreen
 extends CanvasLayer
 ## Chi ti segue nella brughiera: tre creature, se ne prende una; poi le sue mosse d'inizio, come nel patto.
-## Nella veste smalto dal passo S6: lo schermo è tagliato in tre fette, una per creatura (ZonesOfferBoard);
-## presa una, la sua fetta resta a sinistra e a destra ci sono le mosse, una lastra ciascuna. In fondo i posti
-## della squadra. Si guarda col mouse, A/D, W/S o le frecce; clic, numero o Invio prende (nelle mosse Invio
-## conferma). Le regole stanno in ZonesOffers.
+## Dal 2026-12-28 la telecamera va a trovarle dove vivono (HabitatStage; chiesto da Davide: "un po' alla Persona"),
+## con le scritte dall'altra parte (ZonesOfferBoard); presa una, le mosse stanno in colonna e quella che si guarda lei
+## la prova lì. La scena nasce quando serve e si butta appena si gioca. Si guarda con A/D, W/S, le frecce o il mouse
+## sui ritratti; clic, numero o Invio prende (nelle mosse Invio conferma). Mentre la telecamera arriva il primo tasto
+## fa solo comparire le scritte. Le regole stanno in ZonesOffers.
 
 signal offer_picked(index: int)
 signal reroll_asked
@@ -12,18 +13,23 @@ signal moves_picked(moves: Array[TechniqueData])
 signal back_asked
 signal choice_changed(added: bool)
 signal choice_refused
+## I suoni del posto dove si è, da tenere a un livello (SoundSystem.hold).
+signal level_wanted(sound: SoundData, level: float)
 
 enum Page { CLOSED, OFFERS, MOVES }
 
-const MOVES_AT: Vector2 = Vector2(752.0, 158.0)
-const MOVE_WIDE: float = 1090.0
+const MOVES_AT: Vector2 = Vector2(1062.0, 122.0)
+const MOVE_WIDE: float = 806.0
 const MOVE_TALL: float = 80.0
 const MOVE_GAP: float = 20.0
 const STAGGER: float = 0.05
 const ACCEPT_DELAY: float = 0.3
 ## I comandi, in fondo a destra: dove finisce l'ultimo, e lo spazio fra uno e l'altro.
-const KEYS_AT: Vector2 = Vector2(1880.0, 978.0)
+const KEYS_AT: Vector2 = Vector2(1880.0, 986.0)
 const KEYS_GAP: float = 14.0
+## Chiusa da tanto, la scena si butta (fra un posto e l'altro della squadra si chiude e si riapre subito).
+const LET_GO_SECONDS: float = 0.4
+const SOUND_SECONDS: float = 1.2
 
 @export var chart: TypeChart
 @export var squad_config: SquadConfig
@@ -41,6 +47,11 @@ var _count: int = 0
 var _can_reroll: bool = false
 var _can_leave: bool = false
 
+var _stage: HabitatStage
+var _closed_for: float = 0.0
+var _loud: float = 0.0
+# Quanto è forte adesso ogni suono di sottofondo.
+var _levels: Dictionary[SoundData, float] = {}
 var _screen: Control
 var _board: ZonesOfferBoard
 var _list: ChoiceList
@@ -56,6 +67,8 @@ func _ready() -> void:
 	add_child(_screen)
 	_board = ZonesOfferBoard.new()
 	_board.picked.connect(_pick)
+	_board.pointed.connect(_look_at_offer)
+	_board.came_out.connect(func(_on: bool) -> void: _show_parts())
 	_screen.add_child(_board)
 	_list = ChoiceList.new()
 	_list.across = true
@@ -77,8 +90,28 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _page != Page.CLOSED:
+	var is_open: bool = _page != Page.CLOSED
+	_loud = move_toward(_loud, 1.0 if is_open else 0.0, delta / SOUND_SECONDS)
+	if _stage == null and _loud <= 0.0:
+		return
+	_sound(delta)
+	if is_open:
 		_open_seconds += delta
+		_closed_for = 0.0
+		return
+	_closed_for += delta
+	if _stage != null and _closed_for > LET_GO_SECONDS:
+		_let_go()
+
+
+# Il suono del posto dove si è sale, quello del posto di prima scende.
+func _sound(delta: float) -> void:
+	if _stage != null:
+		var wanted: Dictionary[SoundData, float] = _stage.loudness()
+		for one: SoundData in wanted:
+			_levels[one] = lerpf(_levels.get(one, 0.0), wanted[one], 1.0 - exp(-delta * 4.0))
+	for one: SoundData in _levels:
+		level_wanted.emit(one, _levels[one] * _loud if _levels[one] > 0.002 else 0.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -86,6 +119,9 @@ func _input(event: InputEvent) -> void:
 		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
+	if event.is_pressed() and not event.is_echo() and not _board.is_out():
+		_board.hurry()
+		return
 	if event.is_action_pressed(&"pact_back"):
 		_leave()
 	elif _page == Page.OFFERS:
@@ -120,9 +156,13 @@ func on_offered(monsters: Array[MonsterData], passives: Array[PassiveData], team
 	for k: int in monsters.size():
 		all.append(_entry(monsters[k], passives[k]))
 	_back.setup("Esc", "Cambia il primo")
+	_go.setup("Invio", "Viene con te")
 	_reroll.setup("4", "Cambia tutte e tre" if can_reroll else "Già cambiate", can_reroll)
+	_call_stage()
+	_stage.offer(monsters)
 	_board.show_offers(all, _seats(team, places), "Chi ti segue?", "Posto %d di %d" % [team.size() + 1, places], opening)
 	_place_keys()
+	_board.wait_for(_stage.words_after())
 
 
 ## Da ZonesDraw: cosa rompe ogni elemento, e quanti ostacoli così ci saranno sulla mappa.
@@ -155,23 +195,32 @@ func on_moves_asked(monster: MonsterData, passive: PassiveData, team: Array[Mons
 		all.append(slab)
 	var one: ZonesOfferBoard.Entry = _entry(monster, passive)
 	var colors: EnamelConfig = Enamel.CONFIG
-	one.left = []
+	one.rows = []
 	if passive != null:
-		one.left.append(["%s: %s" % [passive.display_name, passive.full_text()], colors.paper])
+		one.rows.append(["%s: %s" % [passive.display_name, passive.full_text()], colors.paper])
 	var signatures: PackedStringArray = _signatures(monster)
 	if not signatures.is_empty():
-		one.left.append(["Firma, già sua: %s" % ", ".join(signatures), colors.bright])
+		one.rows.append(["Firma, già sua: %s" % ", ".join(signatures), colors.bright])
+	_call_stage()
+	_stage.take(monster)
 	team.append(monster)
 	_back.setup("Esc", "Indietro")
 	_board.show_taken(one, _seats(team, places), "Le mosse di %s" % monster.name_at(0), "Scegline %d" % _count)
 	_refresh(all)
 	_list.fill(all, MOVES_AT, 0, STAGGER)
+	_board.hurry()
+
+
+func _look_at_offer(index: int) -> void:
+	if _page == Page.OFFERS and _stage != null:
+		_stage.look_at_offer(index)
 
 
 # La mossa guardata: cosa fa, carattere e duello, in basso.
 func _look_at_move(index: int) -> void:
 	if _page != Page.MOVES or index < 0 or index >= _choices.size():
 		return
+	_stage.try_move(_choices[index])
 	_board.set_notes(MoveSlab.told(_choices[index], _choices[index].element_in(_monster, 0), links_config, Enamel.element(_monster.primary_type)))
 
 
@@ -187,6 +236,11 @@ func monsters() -> Array[MonsterData]:
 
 func board() -> ZonesOfferBoard:
 	return _board
+
+
+## Gli habitat dietro (null = non c'è, si sta giocando).
+func stage() -> HabitatStage:
+	return _stage
 
 
 func slabs() -> Array[ChoiceSlab]:
@@ -224,7 +278,7 @@ func picked_moves() -> Array[TechniqueData]:
 
 
 func is_ready_to_pick() -> bool:
-	return _page != Page.CLOSED and _open_seconds >= ACCEPT_DELAY
+	return _page != Page.CLOSED and _open_seconds >= ACCEPT_DELAY and _board.is_out()
 
 
 # --- Dentro ---------------------------------------------------------------------------
@@ -233,11 +287,35 @@ func _open(page_now: Page) -> void:
 	_page = page_now
 	_open_seconds = 0.0
 	_list.clear()
-	_list.visible = page_now == Page.MOVES
-	_back.visible = page_now == Page.MOVES or _can_leave
-	_reroll.visible = page_now == Page.OFFERS
-	_go.visible = page_now == Page.MOVES
 	_screen.visible = true
+	_show_parts()
+
+
+# I comandi e le mosse ci sono quando ci sono le scritte.
+func _show_parts() -> void:
+	var is_out: bool = _board.is_out()
+	_list.visible = _page == Page.MOVES
+	_back.visible = is_out and (_page == Page.MOVES or _can_leave)
+	_reroll.visible = is_out and _page == Page.OFFERS
+	_go.visible = is_out
+	_place_keys()
+
+
+# La scena, se non c'è già.
+func _call_stage() -> void:
+	_closed_for = 0.0
+	if _stage != null:
+		return
+	_stage = HabitatStage.new()
+	_screen.add_child(_stage)
+	_screen.move_child(_stage, 0)
+
+
+# Si gioca (o si è tornati al primo mostro): la scena non serve più.
+func _let_go() -> void:
+	_stage.stop()
+	_stage.queue_free()
+	_stage = null
 
 
 func _shut() -> void:
@@ -272,24 +350,27 @@ func _signatures(line: MonsterData) -> PackedStringArray:
 	return PackedStringArray(line.signature_moves_at(0).map(func(move: TechniqueData) -> String: return move.display_name))
 
 
-# Tutto quello che si sa di una creatura: a sinistra passiva, firma e mosse; a destra contro chi va bene, i
-# segreti della mappa e l'indole.
+# Tutto quello che si sa di una creatura: come combatte, passiva, firma e mosse, contro chi va bene, i segreti
+# della mappa e l'indole.
 func _entry(line: MonsterData, passive: PassiveData) -> ZonesOfferBoard.Entry:
 	var colors: EnamelConfig = Enamel.CONFIG
 	var one: ZonesOfferBoard.Entry = ZonesOfferBoard.Entry.new()
 	one.name = line.name_at(0)
-	one.about = "%s · %s" % [line.primary_type.display_name, SquadSelect.ZONE_NAMES[line.zone].to_lower()]
+	one.about = "%s, %s" % [line.primary_type.display_name, SquadSelect.ZONE_NAMES[line.zone].to_lower()]
 	one.picture = line.sprite_at(0)
+	one.face = line.stages[0].face_rect
 	one.tones = Enamel.element(line.primary_type)
+	if line.pitch != "":
+		one.rows.append(["Combatte così: %s" % line.pitch, colors.paper])
 	if passive != null:
-		one.left.append(["Passiva · %s: %s" % [passive.display_name, passive.description], colors.paper])
+		one.rows.append(["Passiva · %s: %s" % [passive.display_name, passive.description], colors.paper])
+	one.rows.append([_matchups(line), one.tones.tones[4]])
 	if not _signatures(line).is_empty():
-		one.left.append(["Firma: %s" % ", ".join(_signatures(line)), colors.bright])
+		one.rows.append(["Firma: %s" % ", ".join(_signatures(line)), colors.bright])
 	var names: PackedStringArray = PackedStringArray(line.start_move_choices().map(func(move: TechniqueData) -> String: return move.display_name))
-	one.left.append(["Poi scegli %d mosse fra: %s." % [line.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count), ", ".join(names)], colors.paper])
-	one.right.append([_matchups(line), colors.paper])
-	one.right.append([ZonesObstacleData.note_for(_keys, line), colors.bright])
-	one.right.append([TechniqueInfo.nature_line(line), colors.paper])
+	one.rows.append(["Poi scegli %d mosse fra: %s. Le vedi provare qui." % [line.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count), ", ".join(names)], colors.paper])
+	one.rows.append([ZonesObstacleData.note_for(_keys, line), colors.bright])
+	one.rows.append([TechniqueInfo.nature_line(line), colors.paper])
 	return one
 
 
@@ -354,6 +435,9 @@ func _refresh(all: Array[ChoiceSlab]) -> void:
 
 
 func _confirm() -> void:
+	if _page == Page.OFFERS:
+		_pick(_board.cursor())
+		return
 	if _page != Page.MOVES or not is_ready_to_pick():
 		return
 	if _picked.size() < _count:

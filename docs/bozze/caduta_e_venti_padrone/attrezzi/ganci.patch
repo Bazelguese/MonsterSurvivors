@@ -1,0 +1,59 @@
+diff --git a/scripts/zones_spike/zones_checks.gd b/scripts/zones_spike/zones_checks.gd
+index 5be53c6b..164044f3 100644
+--- a/scripts/zones_spike/zones_checks.gd
++++ b/scripts/zones_spike/zones_checks.gd
+@@ -1278,6 +1278,9 @@ func _film_checks() -> void:
+ 	for told: Signal in [_giant.tamer_struck, _giant.monster_struck, _horde.tamer_hit]:
+ 		for link: Dictionary in told.get_connections():
+ 			told.disconnect(link["callable"])
++	if _part == 20:
++		await _board()
++		return
+ 	if _part == 9:
+ 		await _rise_shots()
+ 		return
+@@ -7767,3 +7770,44 @@ func _check(what: String, good: bool, detail: String = "") -> void:
+ 	if not good:
+ 		_failures += 1
+ 	print("%s %s%s" % ["ok  " if good else "NO  ", what, "" if detail.is_empty() else " (%s)" % detail])
++
++
++func _board() -> void:
++	_entrance.plays = false
++	_lair._open_up()
++	_lair.on_entered()
++	await _put(_config.lair + Vector2(0.0, 9.0))
++	await _until(func() -> bool: return _giant.is_fighting())
++	_entrance.plays = true
++	await _frames(30)
++	var posts: PackedVector2Array = PackedVector2Array()
++	for n: int in 110:
++		posts.append(Vector2.from_angle(n * 2.4) * (_config.lair_radius - 3.0 - 6.0 * fposmod(n * 0.618, 1.0)))
++	_giant._call(posts)
++	await _frames(20)
++	var falls: bool = OS.get_cmdline_user_args().has("--which=fall")
++	var scene: ZonesEntranceConfig = _entrance.fall_config if falls else _entrance.rise_config
++	_giant._begin(ZonesGiant.Phase.FALLING if falls else ZonesGiant.Phase.ENTERING, 999.0)
++	_giant.set_process(false)
++	if falls:
++		_entrance.on_fall_wanted(_giant._home)
++	else:
++		_entrance._now = scene
++		_entrance._falls = false
++		_entrance._face(_giant._home.direction_to(Vector2.ZERO))
++		_entrance._begin(_giant._home)
++	var first: int = int(_option("--first=", 1.0)) - 1
++	var last: int = int(_option("--last=", scene.shots.size())) - 1
++	await _frames(3)
++	for past: ZonesShot in scene.shots.slice(0, first):
++		if past.crowd_hole > 0.0:
++			_entrance.crowd_hushed.emit(_entrance._home, past.crowd_hole, _entrance._way, past.crowd_lane, false)
++		if past.crowd_gone:
++			_entrance.crowd_gone.emit()
++	_entrance._at = 0.0
++	_entrance._start_shot(first)
++	var each: int = int(_option("--frames=", 1.0))
++	for index: int in range(first, last + 1):
++		for k: int in each:
++			await _until(func() -> bool: return _entrance.shot_index() > index or _entrance._at >= scene.shots[index].seconds * (k + 0.5) / each and _entrance.shot_index() == index)
++			await _still("%02d_%d" % [index + 1, k])
