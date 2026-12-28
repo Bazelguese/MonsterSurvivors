@@ -166,7 +166,7 @@ func _see_moves() -> void:
 func _see_evolution() -> void:
 	var evolution: EvolutionScreen = $Main/EvolutionScreen
 	var seen: Dictionary[String, bool] = {}
-	for turn: int in 40:
+	for turn: int in 90:
 		if evolution.shown_page() == "" and _learn.shown_page() == "" and not ($Main/EvolutionScene as EvolutionScene).is_playing():
 			await _key(KEY_L, true)
 		await _wait(0.4)
@@ -274,9 +274,13 @@ func _see_prizes() -> void:
 		prizes._states[k] = ZonesPrizes.State.DARK
 		prizes.on_guardian_settled(k)
 		await _stand(prizes.spot(k))
+		for turn: int in 6:
+			await _through_due()
+			if prizes._prompt == k:
+				break
 		await _key(KEY_E)
 		await _wait(_calm * 1.4)
-		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0)
+		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0, _who_waits())
 		for page: int in 2:
 			for n: int in screen.choice_count():
 				await _key(KEY_S)
@@ -289,21 +293,33 @@ func _see_prizes() -> void:
 			await _wait(_calm)
 		await _key(KEY_2 if k == 2 and screen.can_pick(1) else KEY_1)
 		await _wait(0.6)
-		var evolution: EvolutionScreen = $Main/EvolutionScreen
-		for step: int in 40:
-			if ($Main/EvolutionScene as EvolutionScene).is_playing():
-				await _wait(0.3)
-			elif evolution.shown_page() != "":
-				await _wait(0.5)
-				await _key(KEY_1)
-			elif _learn.shown_page() != "":
-				await _wait(0.5)
-				await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
-			else:
-				await _wait(0.1)
-				if step > 12:
-					break
-		_check("preso, si torna a giocare", screen.choice_count() == 0 and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0)
+		await _through_due()
+		_check("preso, si torna a giocare", screen.choice_count() == 0 and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0, _who_waits())
+
+
+# Chi tiene fermo il gioco, se una scelta non si apre.
+func _who_waits() -> String:
+	var prizes: ZonesPrizes = $Main/ZonesPrizes
+	return "suggerito %d, scelta %s, scena %s, patto %s, in corso %s; evoluzione \"%s\", mossa \"%s\", carte %s, fermo %s" % [prizes._prompt, prizes._choosing, prizes._scene, prizes._pact_near, prizes._teaching, ($Main/EvolutionScreen as EvolutionScreen).shown_page(), _learn.shown_page(), ($Main/LevelUpScreen as CanvasLayer).visible if has_node("Main/LevelUpScreen") else "?", ($Main/TimeSystem as TimeSystem).sim_speed]
+
+
+# Le schermate dovute a chi è salito di livello (evoluzione, mossa da imparare) si aprono da sole: si finiscono,
+# se no il tasto E aspetta loro.
+func _through_due() -> void:
+	var evolution: EvolutionScreen = $Main/EvolutionScreen
+	for step: int in 40:
+		if ($Main/EvolutionScene as EvolutionScene).is_playing():
+			await _wait(0.3)
+		elif evolution.shown_page() != "":
+			await _wait(0.5)
+			await _key(KEY_1)
+		elif _learn.shown_page() != "":
+			await _wait(0.5)
+			await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
+		else:
+			await _wait(0.1)
+			if step > 12:
+				break
 
 
 # L'altare di un guardiano.
