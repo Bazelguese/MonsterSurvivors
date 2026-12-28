@@ -111,6 +111,8 @@ var _refused_at_recruit: Array[TechniqueData] = []
 
 
 func _ready() -> void:
+	# Qui si guardano le mosse: la scena dell'evoluzione ha la sua prova.
+	($Main/EvolutionScene as EvolutionScene).plays = false
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--quit-at-end":
 			_quit_at_end = true

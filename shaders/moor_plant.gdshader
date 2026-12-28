@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, world_vertex_coords;
 #include "res://shaders/moor.gdshaderinc"
+#include "res://shaders/parted.gdshaderinc"
 // Le piante: riquadri girati come la camera. Dati di ognuna (INSTANCE_CUSTOM):
 // casella del foglio, grandezza, specchiata, tinta. Gli stessi riquadri si
 // ripetono su tutta la mappa: qui si tolgono da sentieri e prati battuti e si
@@ -54,6 +55,7 @@ void vertex() {
 			if (quarter_kind == 2 && fract(tint * 13.7) > 0.72) { size = 0.0; }
 		}
 	}
+	size *= parted_at(feet);
 	vec2 q = vec2(UV.x - 0.5, 1.0 - UV.y);
 	float wave = sin(clock * 2.1 - feet.x * 0.35 - feet.y * 0.2) * 0.7 + sin(clock * 4.3 + feet.x * 0.9) * 0.3;
 	vec2 away = feet - walker;
