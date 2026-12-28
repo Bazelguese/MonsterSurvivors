@@ -147,6 +147,8 @@ func _paint_monster(i: int) -> void:
 		tags.append([state.return_text(i), GOLD])
 	if (state.cheers.get(i, 0.0) as float) > 0.0 and not knocked:
 		tags.append(["incoraggiato %s" % ClassData.percent(state.cheers[i]), GOLD])
+	if state.honed.get(i, false) and not knocked:
+		tags.append(["affilato", GOLD])
 	if state.passive_tags.has(i + 1) and not knocked:
 		tags.append([state.passive_tags[i + 1], color.lightened(0.25)])
 	if state.helps_fully(i):

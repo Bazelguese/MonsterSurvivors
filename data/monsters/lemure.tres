@@ -26,6 +26,10 @@
 [ext_resource type="Resource" path="res://data/values/lemure.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+
+[ext_resource type="Resource" path="res://data/moves/lightning/live_wire.tres" id="mix_live_wire"]
+
+[ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="mix_hit_and_run"]
 [ext_resource type="Resource" path="res://data/passives/occhio_della_tempesta.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/valigia_pronta.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/dormiglione.tres" id="passive_3"]
@@ -144,6 +148,18 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource
 evolution = 4
 evolution_level = 10
 
+[sub_resource type="Resource" id="row_live_wire"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_live_wire")
+planned_name = "Live Wire"
+level = 4
+
+[sub_resource type="Resource" id="row_hit_and_run"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_hit_and_run")
+planned_name = "Hit and Run"
+level = 8
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -183,7 +199,7 @@ growth_main_a = 1
 growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_live_wire"), SubResource("level_2"), SubResource("row_hit_and_run"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

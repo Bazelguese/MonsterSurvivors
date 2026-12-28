@@ -53,7 +53,7 @@ func _ready() -> void:
 			await _take_shots(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
+	var groups: Dictionary[String, Callable] = {"bars": _check_bars, "roster": _check_roster, "fan": _check_fan, "moves": _check_all_moves, "targets": _check_targets, "orders": _check_orders, "swaps": _check_swaps, "passives": _check_passives, "mixed": _check_mixed, "relics": _check_relics, "rules": _check_rules, "preparations": _check_preparations, "classes": _check_classes, "stats": _check_stats, "moments": _check_moments, "real": _check_real}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -1064,6 +1064,49 @@ func _with_bench(count: int) -> DuelSetup:
 	return setup
 
 
+# Le mosse a due scheletri: chi entra dopo Hit and Run, chi è affilato, la fiamma che aspetta e il filo teso.
+func _check_mixed() -> void:
+	_orders_on(true)
+	for count: int in [2, 3, 4]:
+		var who: String = "due scheletri, %d mostri" % count
+		var setup: DuelSetup = _with_bench(count)
+		var moves: Array[TechniqueData] = []
+		for file: String in ["body/hit_and_run", "metal/whetstone", "fire/pass_the_torch", "lightning/live_wire"]:
+			moves.append(load("res://data/moves/%s.tres" % file) as TechniqueData)
+		for fighter: DuelFighter in setup.fighters:
+			fighter.moves = moves
+		await _open(setup)
+		await _go_near()
+		await _check_rows(who)
+		var both: Array[String] = [setup.reserve[0].monster.name_at(2), setup.reserve[1].monster.name_at(2)]
+		var actor: int = _hud.state.fighter
+		_press(&"pick_2")
+		await _settle()
+		_reads("%s: Hit and Run chiede chi entra" % who, "chi entra?", "name")
+		_check("%s: i due della riserva e Indietro" % who, _hud.state.names == PackedStringArray([both[0], both[1], "Indietro"]), str(_hud.state.names))
+		await _check_order_rows("%s, chi entra" % who)
+		_check_places("%s, chi entra" % who)
+		_press(&"ui_cancel")
+		await _settle()
+		_check("%s: Esc torna alle sue mosse" % who, _hud.state.fighter == actor and not _hud.state.ordering and _hud.state.names.has("Hit and Run"), str(_hud.state.names))
+		_press(&"pick_3")
+		await _settle()
+		_reads("%s: Whetstone chiede su chi" % who, "su chi?", "name")
+		_press(StringName("pick_%d" % ((actor + 1) % count + 2)))
+		_wait_offer()
+		await _settle()
+		_reads("%s: chi è affilato" % who, "affilato", "squad")
+		_apart("squad", "%s, affilato" % who)
+		_reads("%s: la riserva resta scritta" % who, both[0], "bench")
+		await _go_near()
+		_press(&"pick_4")
+		_wait_offer()
+		await _settle()
+		_reads("%s: la fiamma aspetta un compagno" % who, "la prossima mossa di un compagno", "chips")
+		_check_places("%s, fiamma" % who)
+		_apart("chips", "%s, fiamma" % who)
+
+
 # La riserva sta nello schermo, si legge, e non tocca niente: nemmeno i tasti in basso.
 func _check_bench(who: String, bench: Array[String]) -> void:
 	var area: Rect2 = _hud.part_rects()["bench"]
@@ -1256,10 +1299,40 @@ func _check_relics() -> void:
 
 
 # La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
+# Il Padrone: ogni carta dice cosa torna indietro, e i foglietti cosa farà.
+func _check_echo_card(who: String) -> void:
+	await _go_near()
+	for step: int in _hud.state.names.size():
+		if step > 0:
+			_press(&"move_down")
+		await _settle(12)
+		var choice: int = _hud.state.cursor
+		if not _hud.state.echo_text(choice).is_empty():
+			_reads("%s: la carta %d dice cosa torna" % [who, choice], _hud.state.echo_text(choice), "fan")
+		_all_inside("%s: carta %d" % [who, choice])
+	_check("%s: almeno una voce torna indietro" % who, _hud.state.echoes.has(_hud.state.echo_text(0)) and not _hud.state.echo_text(0).is_empty())
+	for choice: int in _duel._setup.fighters[0].moves.size() + 1:
+		var copy: BossAttackData = _duel._rule.echo_of(_duel._setup.fighters[0], choice)
+		if copy != null:
+			_duel._rule.echo = copy
+			_duel._rule.emit()
+			await _settle(12)
+			_reads("%s: il foglietto dice cosa copia" % who, _duel._rule.notes()[0], "chips")
+			_all_inside("%s: copia la voce %d" % [who, choice])
+	_duel._enraged = true
+	_duel._rule.last_actor = 1
+	_duel._rule.emit()
+	_duel._offer()
+	await _settle(12)
+	_reads("%s: il rancore sul foglietto" % who, _duel._rule.notes()[0], "chips")
+	_reads("%s: il rancore sulla carta" % who, "se è l'ultimo, colpisce lui", "fan")
+	_all_inside("%s: rancore" % who)
+
+
 func _check_rules() -> void:
 	var before: BossData = DuelGate.practice_boss
 	_orders_on(true)
-	for boss: String in ["lombrico", "squalo", "sfinge"]:
+	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
 		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
 		for count: int in [2, 3, 4]:
 			await _open(_squad(count))
@@ -1296,6 +1369,8 @@ func _check_rules() -> void:
 					await _settle()
 					_reads("%s: la carta giusta lo dice" % who, "enigma +1", "fan")
 					_all_inside("%s: enigma" % who)
+				"padrone":
+					await _check_echo_card(who)
 			_duel.boss_rule_worked.emit(DuelBossRule.Event.FULL, "prova", null)
 			_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "prova"))
 	_orders_on(false)
@@ -1577,6 +1652,15 @@ func _take_shots(moment: String, file: String) -> void:
 			_duel._rule.emit()
 			_duel._offer()
 			await _go_near()
+			_press(&"move_down")
+		if _duel._rule._is(BossRuleData.Kind.MIMIC):
+			# Quello che copierebbe adesso; con --torn il rancore contro il secondo.
+			await _go_near()
+			_duel._rule.echo = _duel._rule.echo_of(_duel._setup.fighters[1], 1)
+			_duel._enraged = "--torn" in OS.get_cmdline_user_args()
+			_duel._rule.last_actor = 1
+			_duel._rule.emit()
+			_duel._offer()
 			_press(&"move_down")
 		await _settle(60)
 		if moment.begins_with("stuck"):

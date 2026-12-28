@@ -26,6 +26,8 @@
 [ext_resource type="Resource" path="res://data/values/colibri_vortice.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+
+[ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="mix_hit_and_run"]
 [ext_resource type="Resource" path="res://data/passives/in_formazione.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/fuori_tiro.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/puntiglio.tres" id="passive_3"]
@@ -156,6 +158,12 @@ fallback_level = 13
 evolution_feat = 2
 feat_technique = ExtResource("tech_3")
 
+[sub_resource type="Resource" id="row_hit_and_run"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_hit_and_run")
+planned_name = "Hit and Run"
+level = 5
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -197,7 +205,7 @@ heartbeat_halo_size = 1.4
 heartbeat_halo_strength = 0.8
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_hit_and_run"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

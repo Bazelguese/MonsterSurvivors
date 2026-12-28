@@ -26,6 +26,10 @@
 [ext_resource type="Resource" path="res://data/values/furetto_mascherato.tres" id="values"]
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+
+[ext_resource type="Resource" path="res://data/moves/fire/pass_the_torch.tres" id="mix_pass_the_torch"]
+
+[ext_resource type="Resource" path="res://data/moves/body/hit_and_run.tres" id="mix_hit_and_run"]
 [ext_resource type="Resource" path="res://data/passives/lama_rovente.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/battistrada.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/assolo.tres" id="passive_3"]
@@ -160,6 +164,18 @@ evolution_count = 1
 fallback_level = 12
 evolution_feat = 1
 
+[sub_resource type="Resource" id="row_pass_the_torch"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_pass_the_torch")
+planned_name = "Pass the Torch"
+level = 5
+
+[sub_resource type="Resource" id="row_hit_and_run"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_hit_and_run")
+planned_name = "Hit and Run"
+level = 7
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -202,7 +218,7 @@ ardor_glow_size = 0.3
 ardor_glow_strength = 0.9
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_pass_the_torch"), SubResource("level_2"), SubResource("row_hit_and_run"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_3")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

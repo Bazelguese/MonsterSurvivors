@@ -295,6 +295,21 @@ Gli attacchi base gratis (battito, Second Wind) caricano la meccanica del mostro
 | Backlash (guscio) | M | Spinge | Uno scudo del 20% su un alleato, fino alla fine del turno del boss. All'inizio del tuo turno dopo restituisce quello che ha fermato: fino a **34** danni, in proporzione. È un colpo vero: segno e Squilibrio. **In difesa:** lo stesso scudo su chi è nel mirino, e il ritorno arriva subito alla fine dell'attacco |
 | Grapple (tentacoli) | M | Prepara | Niente danno: scoperto e un colpo di Squilibrio. Provoca: il prossimo attacco va su chi l'ha lanciata |
 
+### A due scheletri (2026-12-28)
+
+*Nessuna si usa in difesa. La seconda metà chiede qualcosa: da sola è un colpo debole.*
+
+| Mossa | Peso | Ruolo | Nel duello |
+| --- | --- | --- | --- |
+| Pass the Torch (Fuoco) | L | Spinge | Danno 15. La prossima mossa di un compagno che ferisce il boss lo fa anche bruciare |
+| Whetstone (Metallo) | M | Spinge | Danno 14. Un compagno a scelta: alla sua prossima mossa la resistenza del boss non conta |
+| Stampede (zampe) | M | Spinge | Danno 22. Se il boss è a terra **l'azione torna**, una volta sola per ogni caduta |
+| Taproot (Natura) | M | Spinge | Danno 22. Chi sta peggio recupera il 5% per ogni cosa diversa in campo, al massimo il 15% |
+| Bloodletting (Corruzione) | M | Spinge | Danno 22. Se il boss è corrotto smette di esserlo, e il domatore recupera il 15% |
+| Live Wire (Fulmine) | L | Prepara | Danno 10. Per due giri, al primo attacco del suo turno il boss torna carico. Lascia il boss logorato |
+| Flotsam (Acqua) | M | Spinge | Danno 22. Le trappole in campo scattano subito; di Puffball scatta un fungo solo |
+| Hit and Run (zampe e ali) | L | Spinge | Danno 15, poi esce ed entra il compagno scelto, con una sola azione |
+
 ### Le firme
 
 | Linea | Mossa | Peso | Ruolo | Nel duello |

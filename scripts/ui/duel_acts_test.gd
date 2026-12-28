@@ -41,7 +41,12 @@ const OWN: Dictionary = {
 	"signatures/riposte": Act.ASSAULT, "signatures/undermine": Act.LEAP, "signatures/fault_line": Act.SHOT,
 	"signatures/frond_fan": Act.SHOT, "signatures/third_eye": Act.SHOT, "signatures/transfix": Act.SHOT,
 	"signatures/unfurl": Act.SHOT, "signatures/maelstrom": Act.SKY, "signatures/stormcatcher": Act.SKY,
-	"signatures/wing_frenzy": Act.SUPPORT,
+	"signatures/wing_frenzy": Act.SUPPORT, "body/feast": Act.ASSAULT,
+	# Le comuni non hanno un gesto; Assalto dal file (non in mano a un mostro) tira.
+	"common/assalto": Act.SHOT, "common/stuzzica": Act.SHOT, "common/spallata": Act.ASSAULT, "common/buca": Act.PLACE,
+	"common/incoraggia": Act.SUPPORT, "common/lecca_ferite": Act.SUPPORT, "common/riparo": Act.SUPPORT,
+	# Le mosse a due scheletri che non seguono il loro gesto.
+	"metal/whetstone": Act.ASSAULT, "nature/taproot": Act.SHOT, "corruption/bloodletting": Act.ASSAULT,
 }
 
 var _scene: Node3D
@@ -127,7 +132,7 @@ static func all_moves() -> Dictionary:
 
 func _check_data() -> void:
 	var moves: Dictionary = all_moves()
-	_check("le mosse con una versione da duello sono 100", moves.size() == 100, "%d" % moves.size())
+	_check("le mosse con una versione da duello sono 108", moves.size() == 108, "%d" % moves.size())
 	for title: String in moves:
 		var move: TechniqueData = moves[title]
 		var expected: Act = OWN[title] if OWN.has(title) else TABLE[move.gesture]
@@ -545,7 +550,7 @@ func _check_lone() -> void:
 	await _wait_for("lone_moment_started")
 	began = _clock
 	_check("il boss muore da solo: il risultato aspetta la scena", _count("duel_ended") == 0)
-	await _wait_for("duel_ended")
+	await _wait_for("duel_ended", 1, maxf(12.0, _finale() + 2.0))
 	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
 	await _pause(1.0)
 	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
@@ -564,13 +569,13 @@ func _check_lone() -> void:
 	_duel.set("_boss_hp", 1)
 	await _wait_for("boss_state_damage")
 	began = _clock
-	await _wait_for("duel_ended")
+	await _wait_for("duel_ended", 1, maxf(12.0, _finale() + 2.0))
 	_check("boss finito da una trappola: il risultato aspetta che si veda", _clock - began >= 0.3 and _clock - began <= LONE_MAX + _finale() + FRAME, "%.2f" % (_clock - began))
 
 
 # Quanto dura la scena finale (passo G5).
 func _finale() -> float:
-	return DuelStage.DEFAULT_CONFIG.finale_slow + DuelBoss.LONGEST + DuelStage.DEFAULT_CONFIG.victory_seconds
+	return DuelStage.DEFAULT_CONFIG.finale_slow + DuelBoss.longest(_duel.boss.body) + DuelStage.DEFAULT_CONFIG.victory_seconds
 
 
 # Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.
@@ -789,7 +794,7 @@ func _check_again(moves: Dictionary) -> void:
 	_duel.set("_boss_hp", 1)
 	await _wait_for("linger_ticked")
 	var began: float = _clock
-	await _wait_for("duel_ended")
+	await _wait_for("duel_ended", 1, maxf(12.0, _finale() + 2.0))
 	_check("boss finito da un'area: il risultato aspetta che si veda", _clock - began >= 0.5 and _count("boss_attack_started") == 0, "%.2f" % (_clock - began))
 
 
@@ -943,7 +948,7 @@ func _check_traps() -> void:
 		await _wait_for("boss_target_changed")
 		_check("%s: il morso resta sotto gli occhi, poi si va avanti" % title, _clock - bitten >= CONFIG.trap_after - FRAME and _clock - began <= 2.6, "%.2f" % (_clock - bitten))
 		_check("%s: si vede una volta sola" % title, _count("traps_incoming") == 1)
-	_check("le trappole sono cinque", found == 5, "%d" % found)
+	_check("le trappole sono sei", found == 6, "%d" % found)
 
 
 # --- I colpi del boss volano ---
@@ -1098,6 +1103,8 @@ func _open(count: int, move: TechniqueData) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
+	# La regola del boss ha le sue prove (test_duel_boss_rules, test_duel_boss_attacks): qui i tempi di tutti.
+	_duel.boss.rule = null
 	# Qui si guarda la scena, non le debolezze: "la mossa buona" è scelta per Rampasso.
 	_duel.boss.types = (load("res://data/bosses/rampasso.tres") as BossData).types
 	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "traps_incoming", "strikes_incoming", "wounds_incoming", "move_struck", "duel_ended"]:

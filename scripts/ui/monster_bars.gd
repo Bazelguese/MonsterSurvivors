@@ -30,6 +30,11 @@ const LOW_SHARE: float = 0.35
 const DOWN_COLOR: Color = Color(0.6, 0.6, 0.68)
 ## Lo scudo (Riparo): una striscia chiara sopra la vita.
 const SHIELD_COLOR: Color = Color(1.0, 0.95, 0.8)
+## I segni sotto i piedi: la fiamma da portare (Pass the Torch) e la lama (Whetstone).
+const MARKS_CANVAS: Vector2i = Vector2i(128, 64)
+const MARKS_WORLD_WIDTH: float = 0.95
+const FLAME_COLOR: Color = Color(1.0, 0.55, 0.2)
+const BLADE_COLOR: Color = Color(0.85, 0.92, 1.0)
 const SELF_RING_COLOR: Color = Color(0.85, 0.85, 0.92, 0.75)
 const TAMER_RING_COLOR: Color = Color(0.5, 1.0, 0.55, 0.95)
 
@@ -41,6 +46,11 @@ var _bars: Array[BarCanvas] = []
 var _bar_quads: Array[MeshInstance3D] = []
 var _rings: Array[RingCanvas] = []
 var _ring_quads: Array[MeshInstance3D] = []
+var _marks: Array[MarksCanvas] = []
+var _mark_quads: Array[MeshInstance3D] = []
+## Chi ha passato la fiamma (-1 = nessuno) e chi è affilato.
+var _flame_giver: int = -1
+var _sharp: PackedInt32Array = PackedInt32Array()
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _max: PackedFloat32Array = PackedFloat32Array()
 var _down: PackedByteArray = PackedByteArray()
@@ -111,6 +121,26 @@ class RingCanvas extends Control:
 			draw_arc(center, radius - 12.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(tamer_share, 0.0, 1.0), 64, MonsterBars.TAMER_RING_COLOR, 14.0, true)
 
 
+## Il disegno dei segni: una fiammella, una lama, o tutte e due.
+class MarksCanvas extends Control:
+	var flame: bool = false
+	var blade: bool = false
+
+	func _draw() -> void:
+		var places: float = 32.0 if flame and blade else 0.0
+		if flame:
+			_badge(Vector2(size.x * 0.5 - places, 32.0), MonsterBars.FLAME_COLOR, PackedVector2Array([Vector2(0, -20), Vector2(8, -7), Vector2(12, 4), Vector2(8, 14), Vector2(0, 18), Vector2(-8, 14), Vector2(-12, 4), Vector2(-6, -4), Vector2(-4, 2)]))
+		if blade:
+			_badge(Vector2(size.x * 0.5 + places, 32.0), MonsterBars.BLADE_COLOR, PackedVector2Array([Vector2(15, -18), Vector2(13, -6), Vector2(-3, 10), Vector2(1, 14), Vector2(-3, 17), Vector2(-15, 5), Vector2(-12, 1), Vector2(-8, 5), Vector2(6, -11)]))
+
+	func _badge(at: Vector2, color: Color, points: PackedVector2Array) -> void:
+		draw_circle(at, 28.0, Color(0.0, 0.0, 0.0, 0.7))
+		draw_arc(at, 27.0, 0.0, TAU, 32, color, 2.5, true)
+		for k: int in points.size():
+			points[k] += at
+		draw_colored_polygon(points, color)
+
+
 func _ready() -> void:
 	if camera_config != null:
 		_set_tilt(camera_config.tilt_degrees)
@@ -120,6 +150,9 @@ func _ready() -> void:
 		_bar_quads.append(_quad(bar, BAR_CANVAS, Vector2(BAR_WORLD_WIDTH, BAR_WORLD_WIDTH * BAR_CANVAS.y / BAR_CANVAS.x), true))
 		var ring: RingCanvas = RingCanvas.new()
 		_rings.append(ring)
+		var marks: MarksCanvas = MarksCanvas.new()
+		_marks.append(marks)
+		_mark_quads.append(_quad(marks, MARKS_CANVAS, Vector2(MARKS_WORLD_WIDTH, MARKS_WORLD_WIDTH * MARKS_CANVAS.y / MARKS_CANVAS.x), true))
 		_ring_quads.append(_quad(ring, RING_CANVAS, Vector2.ONE * RING_WORLD_RADIUS * 2.0, false))
 	_life.resize(MAX_MONSTERS)
 	_max.resize(MAX_MONSTERS)
@@ -210,6 +243,23 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 	_refresh(monster)
 
 
+## Da collegare al segnale flame_changed della Squadra: chi non l'ha passata può portarla.
+func on_flame_changed(giver: int, _uses: int) -> void:
+	_flame_giver = giver
+	_refresh_all()
+
+
+## Da collegare al segnale sharpened_changed della Squadra.
+func on_sharpened_changed(monsters: PackedInt32Array) -> void:
+	_sharp = monsters
+	_refresh_all()
+
+
+func _refresh_all() -> void:
+	for k: int in _bar_quads.size():
+		_refresh(k)
+
+
 ## Da collegare al segnale revive_progress_changed di MonsterHealth.
 func on_revive_progress_changed(monster: int, self_share: float, tamer_share: float) -> void:
 	if monster < 0 or monster >= _rings.size():
@@ -221,9 +271,12 @@ func on_revive_progress_changed(monster: int, self_share: float, tamer_share: fl
 
 ## Da collegare al segnale monster_positions_changed della Squadra.
 func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	var more: bool = positions.size() != _positions.size()
 	_positions = positions
+	if more:
+		_refresh_all()
 	for k: int in mini(positions.size(), _bars.size()):
-		if _bar_quads[k].visible or _ring_quads[k].visible:
+		if _bar_quads[k].visible or _ring_quads[k].visible or _mark_quads[k].visible:
 			_place(k)
 
 
@@ -244,7 +297,7 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 func shown() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for k: int in _bars.size():
-		if _bar_quads[k].visible or _ring_quads[k].visible:
+		if _bar_quads[k].visible or _ring_quads[k].visible or _mark_quads[k].visible:
 			list.append({
 				"monster": k,
 				"bar": _bar_quads[k].visible,
@@ -254,6 +307,8 @@ func shown() -> Array[Dictionary]:
 				"ring": _ring_quads[k].visible,
 				"tamer_share": _rings[k].tamer_share,
 				"self_share": _rings[k].self_share,
+				"flame": _marks[k].flame,
+				"blade": _marks[k].blade,
 				"position": _bar_quads[k].global_position,
 				"up": _bar_quads[k].global_basis.y.normalized(),
 				"ring_up": _ring_quads[k].global_basis.z.normalized(),
@@ -267,6 +322,14 @@ func _refresh(k: int) -> void:
 	var out: bool = ReserveSystem.is_out(_field, k)
 	_bar_quads[k].visible = not out and (down or _life[k] < _max[k] - 0.01 or _shield[k] > 0.0)
 	_ring_quads[k].visible = down and not out
+	var here: bool = not out and not down and k < _positions.size()
+	var flame: bool = here and _flame_giver >= 0 and k != _flame_giver
+	var blade: bool = here and _sharp.has(k)
+	if flame != _marks[k].flame or blade != _marks[k].blade:
+		_marks[k].flame = flame
+		_marks[k].blade = blade
+		_marks[k].queue_redraw()
+	_mark_quads[k].visible = flame or blade
 	_place(k)
 
 
@@ -283,6 +346,10 @@ func _place(k: int) -> void:
 	var bar_height: float = (_bar_quads[k].mesh as QuadMesh).size.y
 	# Subito sotto i piedi sullo schermo (si disegna sopra a tutto).
 	_bar_quads[k].transform = Transform3D(_basis, feet - _basis.y * (BAR_BELOW_FEET + bar_height * 0.5))
+	# I segni sotto la barretta, o al suo posto se non c'è.
+	var marks_height: float = (_mark_quads[k].mesh as QuadMesh).size.y
+	var below: float = BAR_BELOW_FEET + marks_height * 0.5 + (bar_height if _bar_quads[k].visible else 0.0)
+	_mark_quads[k].transform = Transform3D(_basis, feet - _basis.y * below)
 	# Il cerchio steso a terra (il quad guarda in su), fermo nel mondo.
 	_ring_quads[k].transform = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).orthonormalized(), feet + Vector3(0.0, 0.03 if terrain == null else 0.03 + RING_HILL_LIFT, 0.0))
 

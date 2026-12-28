@@ -30,6 +30,8 @@
 [ext_resource type="Resource" path="res://data/moves/body/feast.tres" id="a_feast"]
 [ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="n7_beam"]
 [ext_resource type="Resource" path="res://data/moves/body/latch_on.tres" id="n7_latch"]
+
+[ext_resource type="Resource" path="res://data/moves/corruption/bloodletting.tres" id="mix_bloodletting"]
 [ext_resource type="Resource" path="res://data/passives/mangia_tutto.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/rimbalzo.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/debito_di_sangue.tres" id="passive_3"]
@@ -184,6 +186,12 @@ move = ExtResource("n7_latch")
 planned_name = "Latch On"
 stage = 3
 
+[sub_resource type="Resource" id="row_bloodletting"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_bloodletting")
+planned_name = "Bloodletting"
+level = 7
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -228,7 +236,7 @@ hunger_glow_strength = 0.9
 hunger_hunt_pulses = 3.0
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("row_bloodletting"), SubResource("level_6"), SubResource("level_3"), SubResource("level_4")])
 stage_moves = Array[ExtResource("m1_1")]([SubResource("late_1"), SubResource("late_2")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")

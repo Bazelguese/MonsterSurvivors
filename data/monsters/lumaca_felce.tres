@@ -28,6 +28,8 @@
 
 [ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
 [ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="n7_evil_eye"]
+
+[ext_resource type="Resource" path="res://data/moves/nature/taproot.tres" id="mix_taproot"]
 [ext_resource type="Resource" path="res://data/passives/radici_profonde.tres" id="passive_1"]
 [ext_resource type="Resource" path="res://data/passives/custode.tres" id="passive_2"]
 [ext_resource type="Resource" path="res://data/passives/terra_fertile.tres" id="passive_3"]
@@ -159,6 +161,12 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource
 evolution = 1
 evolution_level = 12
 
+[sub_resource type="Resource" id="row_taproot"]
+script = ExtResource("m1_1")
+move = ExtResource("mix_taproot")
+planned_name = "Taproot"
+level = 5
+
 [resource]
 script = ExtResource("1")
 values = ExtResource("values")
@@ -197,7 +205,7 @@ growth_main_a = 3
 growth_main_b = 0
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
-level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("row_taproot"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
 duel_line = ExtResource("duel_line")
 common_moves = ExtResource("common")

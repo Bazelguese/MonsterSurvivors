@@ -125,12 +125,12 @@ Le mosse di un elemento: le possono imparare i mostri che hanno quell'elemento, 
 
 | Gesto | Fuoco | Acqua | Terra | Natura | Aria | Fulmine | Metallo | Corruzione |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Colpo su un punto | ● |  | ● |  |  | ● |  | ● |
+| 1. Colpo su un punto | ● |  | ● | ● |  | ● |  | ● |
 | 2. Salto su un punto | ● |  | ● |  |  |  |  |  |
 | 3. Scatto in linea | ● |  |  |  | ● | ● | ● |  |
-| 4. Linea lunga | ● | ● | ● |  | ● |  | ● |  |
+| 4. Linea lunga | ● | ● | ● |  | ● | ● | ● |  |
 | 5. Cono davanti | ● | ● |  | ● | ● |  |  | ● |
-| 6. Onda attorno a sé |  | ● | ● | ● |  | ● |  |  |
+| 6. Onda attorno a sé |  | ● | ● | ● |  | ● | ● |  |
 | 7. Colpo singolo forte |  |  |  |  | ● |  | ● | ● |
 | 8. Area che resta | ● |  | ● | ● |  |  |  | ● |
 | 9. Pioggia |  | ● | ● |  |  | ● |  |  |
@@ -366,6 +366,21 @@ Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, 
 | Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro; niente danno | Media | nuova |
 
 Le linee del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) potranno portare parti nuove: si aggiungono qui quando arrivano.
+
+### Le mosse a due scheletri (approvate da Davide il 2026-12-28)
+
+Un Colpo più un altro scheletro, tutti e due più deboli. Schede in `nuovo_sistema/mosse_a_due_scheletri.md`; i dati li scrive `tools/mixed_moves.py`. Portano tre gesti nuovi nella tabella di sopra: Metallo attorno a sé (Whetstone), Natura su un punto (Taproot), Fulmine in linea lunga (Live Wire).
+
+| Nome | Italiano | Elemento o parte | Gesto | Cosa fa | Alterazione propria |
+| --- | --- | --- | --- | --- | --- |
+| **Pass the Torch** | Passa la fiaccola | Fuoco | Colpo su un punto | La prossima mossa di un altro mostro che ferisce fa anche bruciare | Passa ai due compagni dopo, ma brucia la metà |
+| **Whetstone** | Pietra per affilare | Metallo | Onda attorno a sé | Il compagno più vicino per 8 secondi non sente le resistenze | Affila chi la usa invece del compagno |
+| **Stampede** | Carica della mandria | Zampe e zoccoli | Scatto in linea | Va e torna; ogni nemico a terra calpestato rende più veloci squadra e domatore | Solo i mostri, ma il doppio |
+| **Taproot** | Radice profonda | Natura | Colpo su un punto | Ogni nemico sopra una cosa della squadra cura chi sta peggio | Cura solo il domatore, una volta e mezza |
+| **Bloodletting** | Salasso | Corruzione | Cono davanti | Toglie il corrotto e cura il domatore | Cura il mostro ferito peggio |
+| **Live Wire** | Filo scoperto | Fulmine | Linea lunga | Il filo resta a terra e carica chi lo attraversa | Un cerchio attorno al mostro |
+| **Flotsam** | Relitti | Acqua | Linea lunga | Porta con sé le cose della squadra | Le riporta vicino al domatore |
+| **Hit and Run** | Mordi e fuggi | Zampe e ali | Colpo singolo forte | Colpisce ed esce: entra un compagno dalla riserva | Chi entra colpisce il 40% più forte, ma il cambio si ricarica in una volta e mezza |
 
 ### Mosse firma
 
@@ -703,15 +718,15 @@ Come si sceglie:
 | --- | --- | --- |
 | **Apripista** (9) | se è la prima | Downpour, Flash Step, Frond Fan, Hot Breath, Miasma, Sirocco, Spore Burst, Stuzzica, Wing Buffet |
 | **Ancora** (9) | se è la prima | Bramble Patch, Caltrops, Crystal Shower, Evil Eye, Headwind, Latch On, Spallata, Thunderhead, Transfix |
-| **Spalla** (15) | se ne ha una dopo | Backlash, Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Wing Frenzy |
-| **Perno** (8) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Maelstrom, Sinkhole |
-| **Valanga** (8) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stormcatcher |
-| **Linfa** (8) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Lecca ferite, Unfurl, Wither |
+| **Spalla** (17) | se ne ha una dopo | Backlash, Bloodlust, Can Opener, Fan the Flames, Incoraggia, Overclock, Pass the Torch, Puffball, Quick Charge, Rampart, Riparo, Riposte, Sea Spray, Second Wind, Third Eye, Whetstone, Wing Frenzy |
+| **Perno** (9) | se è in mezzo | Bear Trap, Buca, Dust Devil, Grapple, Hedgehog, Honeypot, Live Wire, Maelstrom, Sinkhole |
+| **Valanga** (9) | se non è la prima | Ball Lightning, Blaze Trail, Blight, Boulder Toss, Fairy Ring, Railshot, Ravage, Stampede, Stormcatcher |
+| **Linfa** (9) | se non è la prima | Bubble Guard, Chomp, Flytrap, Hot Spring, Ironclad, Lecca ferite, Taproot, Unfurl, Wither |
 | **Miccia** (5) | se non è la prima | Contagion, Flurry, Forked Lightning, Whiplash, Wildfire |
-| **Chiusura** (9) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
+| **Chiusura** (10) | se è l'ultima | Ebb Tide, Eye Beam, Ground Pound, Heartpiercer, Hit and Run, Lava Flow, Needlestorm, Shadow Brood, Sproutlings, Tripwire |
 | **Detonatore** (6) | se è l'ultima | Blow a Fuse, Feather Dart, Grave Burst, Powder Keg, Skybolt, Upheaval |
-| **Raccolto** (7) | se è l'ultima | Clamp Down, Coup de Grâce, Feast, Flare, Ripple, Static Pulse, Wind Shear |
-| **Gancio** (8) | sempre | Battering Ram, Bayonet Charge, Flame Lance, Flèche, Slipstream, Thorn Volley, Undermine, Water Jet |
+| **Raccolto** (8) | se è l'ultima | Bloodletting, Clamp Down, Coup de Grâce, Feast, Flare, Ripple, Static Pulse, Wind Shear |
+| **Gancio** (9) | sempre | Battering Ram, Bayonet Charge, Flame Lance, Flotsam, Flèche, Slipstream, Thorn Volley, Undermine, Water Jet |
 | **Domino** (8) | sempre | Assalto, Downdraft, Fault Line, Rend, Rogue Wave, Tail Sweep, Tangle, Tremor |
 
 La stessa cosa mossa per mossa, un catalogo alla volta:
@@ -727,6 +742,7 @@ La stessa cosa mossa per mossa, un catalogo alla volta:
 | Metallo | Bayonet Charge: Gancio · Caltrops: Ancora · Can Opener: Spalla · Coup de Grâce: Raccolto · Hedgehog: Perno · Ironclad: Linfa · Railshot: Valanga · Tripwire: Chiusura |
 | Corruzione | Blight: Valanga · Bloodlust: Spalla · Contagion: Miccia · Grave Burst: Detonatore · Miasma: Apripista · Shadow Brood: Chiusura · Wither: Linfa |
 | Corpo | Backlash: Spalla · Battering Ram: Gancio · Chomp: Linfa · Evil Eye: Ancora · Eye Beam: Chiusura · Feast: Raccolto · Feather Dart: Detonatore · Flurry: Miccia · Grapple: Perno · Rend: Domino · Tail Sweep: Domino · Tangle: Domino · Whiplash: Miccia · Wing Buffet: Apripista |
+| Due scheletri | Bloodletting: Raccolto · Flotsam: Gancio · Hit and Run: Chiusura · Live Wire: Perno · Pass the Torch: Spalla · Stampede: Valanga · Taproot: Linfa · Whetstone: Spalla |
 | Comuni (N6) | Assalto: Domino · Buca: Perno · Incoraggia: Spalla · Lecca ferite: Linfa · Riparo: Spalla · Spallata: Ancora · Stuzzica: Apripista |
 | Firme | Bear Trap: Perno · Blow a Fuse: Detonatore · Clamp Down: Raccolto · Fault Line: Domino · Flèche: Gancio · Frond Fan: Apripista · Heartpiercer: Chiusura · Maelstrom: Perno · Ravage: Valanga · Riposte: Spalla · Stormcatcher: Valanga · Third Eye: Spalla · Transfix: Ancora · Undermine: Gancio · Unfurl: Linfa · Wing Frenzy: Spalla |
 

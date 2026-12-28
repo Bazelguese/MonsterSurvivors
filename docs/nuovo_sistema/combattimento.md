@@ -235,6 +235,7 @@ Nel duello, a ogni giro, la squadra ha tre azioni in tutto.
 | --- | --- |
 | Far agire un mostro | 1 azione |
 | Dare un ordine del domatore | 1 azione |
+| Cambiare un mostro con la riserva | 1 azione, ed è l’ordine di quel giro (non ancora nel gioco) |
 | L’All-Out, l’attacco di tutta la squadra | Gratis |
 
 ### Le regole
@@ -246,6 +247,61 @@ Nel duello, a ogni giro, la squadra ha tre azioni in tutto.
 ### Cosa cambia per le mosse
 
 Usare una mossa vuol dire non fare qualcos’altro. Una mossa senza danno deve quindi valere un’azione intera. Per questo deve anche aprire la strada a un compagno: vedi preparare e chiudere.
+
+---
+
+## Cambiare mostro nel duello
+
+È nel gioco dal 27 dicembre: costa un’azione
+
+Il domatore richiama un mostro e ne manda in campo uno dalla riserva.
+
+È un ordine del domatore, come Concentrati e Soccorri. Si dà nel tuo turno, quando vuoi.
+
+| | |
+| --- | --- |
+| Quanto costa | Una delle tre azioni. Niente Focus |
+| Quante volte | Una per giro, perché di ordini se ne dà uno solo |
+| Chi entra | Un mostro della riserva che è in piedi |
+| Chi esce | Chi vuoi, anche uno a terra |
+
+### Cosa succede
+
+- Chi entra può agire subito, se resta un’azione. Vale anche se quello uscito aveva già agito.
+- Chi entra difende a forza piena finché non agisce.
+- Chi esce tiene la vita e la sua Meccanica, ferme dov’erano. Potenziamenti e scudo li perde.
+- Quello che ha lasciato in campo resta: rovi, trappole, stati sul boss.
+- Un mostro a terra che esce resta a terra: la riserva non rialza.
+
+### Un esempio
+
+Il boss ha attacchi di Fulmine, e il colibrì è debole al Fulmine. Il colibrì attacca (prima azione). Lo cambi con la talpa, che al Fulmine resiste (seconda). La talpa può ancora agire (terza), oppure stare ferma e difendere a forza piena.
+
+### Perché non è gratis
+
+Con un cambio al giro perdi un’azione su tre e non puoi dare altri ordini. Se fosse gratis, basterebbe girare i mostri per non farli mai cadere.
+
+### Il boss ne tiene conto
+
+Con la riserva la squadra ha più vita da spendere. Per questo il boss colpisce i mostri più forte per ognuno che può entrare: del 30% con due in campo, del 25% con tre, del 5% con quattro. Provato con molti duelli automatici: la difficoltà resta quella di prima.
+
+### Con le tre classi
+
+| | |
+| --- | --- |
+| Cacciatore | Con due soli mostri in campo, è chi ci guadagna di più |
+| Specialista | Chi entra è uno che “rientra”: la sua prima mossa è più forte, come già succede nell’orda |
+| Stratega | Chi entra conta come un compagno in più per l’ultimo colpo, se agisce |
+
+### Quando si perde
+
+Come nell’orda: se sono a terra tutti quelli in campo, anche con la riserva sana. Conviene cambiare prima.
+
+### Cosa hai deciso e cosa no
+
+Deciso da te: nel duello si può cambiare, e costa un’azione. Gli altri dettagli sono proposte mie. La forza del boss andrà rimisurata, perché con la riserva la squadra ha più vita.
+
+Le passive che ci giocano sono in entrare e uscire.
 
 ---
 
