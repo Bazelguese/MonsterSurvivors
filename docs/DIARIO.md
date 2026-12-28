@@ -6196,6 +6196,19 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - `test_common_moves`, gruppo "assalto", ogni tanto fallisce a caso: lo fa anche sul ramo principale senza questo lavoro (4 volte su 8).
 - Aperto: il giudizio di Davide. Poi, uno alla volta: le 28 reazioni nel duello, le difese che preparano, le otto mosse miste nuove.
 
+## 2026-12-28 — La camera del duello: misure e progetto
+
+- **Fatto**: misurati tre duelli interi (la camera cambia una volta al secondo e corre), scritto il progetto in `docs/superpowers/specs/2026-12-28-camera-duello-design.md` con le scelte di Davide: misto, ma di base sempre in movimento; la fase di difesa è la sua preferita ed è il modello. Nel gioco non è cambiato niente.
+- Aperto: l'ok di Davide al progetto; poi il passo K1, un giro filmato prima e dopo.
+
+## 2026-12-28 — La camera del duello, K1: un giro filmato prima e dopo
+
+- Chiesto da Davide: "Vai fammi vedere con qualche video come verrebbe".
+- Fatto: la camera sempre in movimento, costruita accanto a quella di prima. **Nel gioco è spenta**: si accende dando `data/config/duel_flow.tres` al campo `flow` di `duel_stage.tres`; oggi lo fa solo la scena di prova `scenes/tests/test_duel_flow.tscn`, che gioca da sola un giro sempre uguale (`--old` = la camera di prima; `--write-movie` per filmare).
+- Come: `DuelCamera.travel` passa da più inquadrature in un movimento solo e riparte da dov'è con la velocità che ha; arrivata, continua a scivolare piano. Una mossa è un viaggio solo dal mostro che si carica al boss; tre modi di riprenderla, a rotazione (`ways`); colpo buono = mezzo secondo di rallentatore con la camera che gira attorno al boss; stacco solo quando la strada è lunga e non c'è nessuno da seguire, e sotto il taglio del CHIUDE!. Un viaggio che correrebbe troppo dura di più.
+- Misure sullo stesso giro (specialista, 3 mostri): velocità massima da 122 a 49 unità al secondo e da 421 a 146 gradi; tempo a più di 30 unità dal 5,4% all'1,9%; camera del tutto ferma dal 22% all'1%; il giro dura 38,7 secondi invece di 35,7. Il limite di 30 unità del progetto si supera ancora per qualche attimo (gli scossoni dei colpi, e la rincorsa delle mosse da vicino).
+- Aperto: il giudizio di Davide sui video. Con la camera nuova non sono ancora provati: tutte le 108 mosse, All-Out, ordini, momenti forti, trappole, attacco speciale, Il Padrone (passi K2-K4, che non partono senza il suo ok).
+
 ## 2026-12-28 — Le tre tracce (Q2, "Approvo, costruisci")
 
 - Fatto, solo nella prova del tasto O: appena si parte, dai piedi escono tre file di impronte, del colore dell'elemento e col disegno della loro linea. Se ne segue una; arrivando vicino (o colpendola) si è scelto, si legge chi è, e le altre due scappano. Da lì tutto come prima.
@@ -6269,3 +6282,13 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto un difetto comune: finita una capriola il corpo si srotolava di un giro. Vetrina: prova nuova e giro `--review` da vicino.
 - Finite anche colibrì, lemure, falena e scarabeo (Davide non le ha ancora viste). In lavorazione le altre 12.
 - Aperto: come si vede Lampuro steso nel duello (la coda è lunga); gli fps sul PC di Davide.
+
+## 2026-12-28 — Camera del duello, K2: accesa nel gioco, con tutte le mosse
+
+- Davide: "Sì, fai K2". **La camera sempre in movimento adesso è nel gioco** (campo `flow` di `duel_stage.tres`): quella di prima si rimette con `--old-camera`, o lasciando vuoto il campo.
+- Tutte le 108 mosse sono riprese in un movimento solo, in tre modi che si alternano (basso alle spalle, di fianco, dall'alto), con 2, 3 e 4 mostri. L'attacco base gira di meno e rallenta di meno, perché si usa più spesso.
+- Trovati e corretti guardando e misurando: il terzo e il quarto mostro, che partono da lontano, facevano correre la camera (adesso parte un po' prima e arriva un po' dopo); nelle mosse di aiuto passava addosso al domatore; sul colpo buono i compagni ricomparivano davanti alla camera mentre girava; nella vista generale, guardando l'ultimo mostro, il primo finiva sotto l'elenco dei nomi; in difesa, passando fra mostri lontani, girava troppo in fretta.
+- Tempi: una mossa dura circa 1,6 secondi (prima 1,2), al massimo 2,45 se è buona; l'attacco base 1,1, al massimo 1,4.
+- Misure su quattro duelli di due minuti: mai ferma; al massimo 42 unità e 175 gradi al secondo (prima 100-122 e oltre 400), oltre le 30 unità per meno dell'1% del tempo. Le punte che restano sono negli ordini, nel CHIUDE! e nel passaggio fra interventi. In ogni mossa presa da sola i limiti (30 e 150) sono rispettati.
+- Prove: `test_duel_acts -- --only=ways` (nuova: 2079 controlli con `DuelCameraWatch`), `test_duel_camera` (18 controlli nuovi), tempi e limiti nuovi nelle altre. Aggiornato anche il numero dei colpi disegnati, 87: la prova ne aspettava 79 da prima delle mosse a due scheletri.
+- Aperto: il giudizio di Davide giocando. **K3** (spazzata, pugni, presa, attacco speciale) e **K4** (ordini, effetti che partono da soli, KO) girano già con la camera nuova e non si rompono, ma le loro riprese sono ancora quelle di prima. Con Il Padrone, che ha il volto più alto, la barra può sfiorargli gli occhi per qualche fotogramma.
