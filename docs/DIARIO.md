@@ -6550,3 +6550,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Rifatta su richiesta di Davide la pagina con tutte le schermate: 47 schermate e 117 foto col gioco di adesso, segnate "Rifatta" o "Nuova" quelle cambiate, con le parti nuove (avvisi, segno sulla mappa, la notte e l'alba, partire da soli). Le sue note restano.
 - Le frasi degli eventi usano l'articolo del luogo ("Assalto dal Cerchio di pietre!", "Batti il guardiano della Torbiera": `after` di `StrongholdData`, da usare per ogni frase nuova che nomina un luogo) e dopo "Premio:" la minuscola. Prove degli eventi, delle zone e della mappa passate.
 - Aperto: nello stile vecchio restano guardaroba e duello, manca la schermata col titolo; Davide deve dire da dove ripartire.
+
+## 2026-12-28 — Bozze del guardaroba
+
+- Davide ha chiesto le bozze. Tre strade in `docs/bozze/interfaccia/24_guardaroba/`, ognuna a set intero e con un pezzo solo: A il filo dei panni al tramonto (la vecchia bozza 11, rifatta), B un campo di grano coi set su pali da spaventapasseri, C smalto. I vestiti sono i modelli veri del gioco; cielo, grano e corda sono disegnati per la bozza (sorgenti usa e getta accanto).
+- Nel gioco non è cambiato niente. Aperto: quale sceglie, poi piano e costruzione.
