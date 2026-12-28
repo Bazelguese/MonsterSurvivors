@@ -30,6 +30,8 @@ func play(order: DuelOrderData, target: int, element: TypeData, giver: int, can_
 	var seconds: float = config.order_seconds_of(order.kind)
 	var after: float = seconds - config.order_call
 	_call(config.order_call, order.kind != Kind.FOCUS)
+	if stage.quiet_views().on():
+		stage.quiet_views().order(order.kind, _touched(order.kind, target, giver, can_act), config.order_call, seconds)
 	match order.kind:
 		Kind.FOCUS:
 			_breathe(seconds)
@@ -48,6 +50,26 @@ func play(order: DuelOrderData, target: int, element: TypeData, giver: int, can_
 	stage.occupy(seconds)
 
 
+# I mostri che un ordine tocca, nell'ordine in cui rispondono (-1 = il domatore).
+func _touched(kind: Kind, target: int, giver: int, can_act: PackedInt32Array) -> PackedInt32Array:
+	match kind:
+		Kind.RESCUE, Kind.PROTECT:
+			return PackedInt32Array([target - 1])
+		Kind.SWAP:
+			return PackedInt32Array([_slot])
+		Kind.SAME_ELEMENT:
+			if giver >= 0 and stage.standing().has(giver):
+				return PackedInt32Array([giver]) + can_act
+	return can_act
+
+
+# La camera di prima va dove serve a ogni pezzo della scena; quella sempre in movimento ha già
+# la sua strada (DuelQuietViews).
+func _look(shot: DuelShot, seconds: float) -> void:
+	if not stage.quiet_views().on():
+		stage.look(shot, seconds)
+
+
 # --- Il cambio con la riserva ---
 
 ## Sta per arrivare l'ordine "Cambia": al posto slot entra comer.
@@ -61,6 +83,8 @@ func expect(slot: int, comer: DuelFighter, comer_stage: int) -> void:
 func slip_out() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var seconds: float = config.order_seconds_of(Kind.SWAP) - config.order_call
+	if stage.quiet_views().on():
+		stage.quiet_views().slip_out(_slot, seconds)
 	_change(seconds)
 	stage.occupy(seconds)
 
@@ -92,7 +116,7 @@ func _change(seconds: float) -> void:
 	var beside: Vector3 = tamer.home.lerp(place, config.swap_beside)
 	var leave: float = seconds * config.swap_leave_share
 	var enter: float = seconds * config.swap_enter_share
-	stage.look(config.pushed(config.leaning(place), config.rescue_push), config.close_seconds)
+	_look(config.pushed(config.leaning(place), config.rescue_push), config.close_seconds)
 	if stage.can_move(slot):
 		figure.home = beside
 		figure.hop_home(figure.side * 0.18, leave)
@@ -129,7 +153,7 @@ func _call(seconds: float, loud: bool) -> void:
 	var tamer: DuelFigure = stage.figure_of(DuelStage.TAMER)
 	stage.order()
 	tamer.set_tint(Color.WHITE)
-	stage.look(config.pushed(config.order_shot, config.order_push), seconds * 0.6)
+	_look(config.pushed(config.order_shot, config.order_push), seconds * 0.6)
 	if not loud:
 		return
 	tamer.bounce()
@@ -157,7 +181,7 @@ func _breathe(seconds: float) -> void:
 func _reach_out(fighter: int, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var figure: DuelFigure = stage.figure_of(fighter)
-	stage.look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
+	_look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
 	stage.light_floor(fighter, DuelStage.HEAL_COLOR)
 	stage.sparks().flash(Glow.DRAW, figure.home + Vector3.UP * figure.side * 0.25, DuelStage.HEAL_COLOR, figure.side * 1.8, seconds)
 	stage.sparks().flash(Glow.BEAM, figure.home, DuelStage.HEAL_COLOR, config.beam_height, seconds + config.risen_seconds, seconds * 0.5)
@@ -186,7 +210,7 @@ func _shelter(target: int, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var figure: DuelFigure = stage.figure_of(DuelStage.TAMER if target == 0 else target - 1)
 	if target > 0:
-		stage.look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
+		_look(config.pushed(config.leaning(figure.home), config.rescue_push), config.close_seconds)
 		figure.set_tint(Color.WHITE)
 	stage.sparks().flash(Glow.BEAM, figure.home, DuelStage.SHIELD_COLOR, config.beam_height, seconds)
 	stage.sparks().flash(Glow.RING, figure.middle(), DuelStage.SHIELD_COLOR, figure.side * 1.8, seconds * 0.6, seconds * 0.3)
@@ -197,7 +221,7 @@ func _mark_boss(seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var boss: DuelFigure = stage.boss_figure()
 	var shut: float = seconds * 0.4
-	stage.look(config.crowd_shot, config.close_seconds)
+	_look(config.crowd_shot, config.close_seconds)
 	stage.sparks().flash(Glow.TARGET, boss.middle(), CALL_COLOR, boss.side * 1.5, seconds)
 	stage.later(shut, func() -> void:
 		boss.flash(0.0, CALL_COLOR)
@@ -208,7 +232,7 @@ func _mark_boss(seconds: float) -> void:
 # Tutti insieme: saltano uno dopo l'altro, e la luce sale sotto a ognuno.
 func _rally(can_act: PackedInt32Array, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
-	stage.look(config.squad_shot, config.close_seconds)
+	_look(config.squad_shot, config.close_seconds)
 	var gap: float = minf(config.rally_gap, seconds * 0.4 / maxi(can_act.size(), 1))
 	for k: int in can_act.size():
 		stage.later(config.close_seconds + gap * k, _cheer.bind(can_act[k], CALL_COLOR))
@@ -218,7 +242,7 @@ func _rally(can_act: PackedInt32Array, seconds: float) -> void:
 # deve ancora agire.
 func _pass_on(giver: int, can_act: PackedInt32Array, color: Color, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()
-	stage.look(config.squad_shot, config.close_seconds)
+	_look(config.squad_shot, config.close_seconds)
 	if giver >= 0 and stage.standing().has(giver):
 		var from: DuelFigure = stage.figure_of(giver)
 		from.set_tint(Color.WHITE, config.close_seconds)
