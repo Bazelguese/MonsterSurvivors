@@ -83,6 +83,8 @@ signal time_slowed(slow: bool)
 ## face_of; who = 0 il domatore, che ha solo quello, i+1 il mostro i).
 signal prey_changed(faces: Array[Dictionary])
 signal boss_stomped
+## Il boss abbaia: il suono è del suo corpo (BossBodyData.voice_sound).
+signal boss_called(sound: SoundData)
 ## La camera ha fatto uno stacco (solo con DuelFlow).
 signal camera_cut
 
@@ -511,6 +513,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss.name = "Boss"
 	_root.add_child(_boss)
 	_boss.dress(boss, corruption, _numbers)
+	if _boss.voice() != null:
+		_boss.voice().called.connect(_on_boss_called)
 	_fit_views()
 	_boss.model().changed_body.connect(_fit_views)
 	_target_ring = _add_ring(Color.WHITE)
@@ -1692,6 +1696,9 @@ func on_fighter_swept(fighter: int, damage: int) -> void:
 	if _boss.hits_by_hand():
 		_boss.hand_lands(figure, not _knocked_out.has(fighter))
 		return
+	if _boss.uses_voice():
+		_boss.voice_lands(figure, not _knocked_out.has(fighter))
+		return
 	figure.shake(_numbers.boss_shake, 0.0)
 	figure.recoil(-_numbers.line() * _numbers.recoil_distance)
 
@@ -1810,7 +1817,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
 	if attack != null and attack.gesture != BossAttackData.Gesture.GRAB:
 		var passes: Vector2i = _sweep_ends()
-		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos())
+		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos(), _boss.will_call(attack, _sweeping or takes_everyone()))
 		_emit_anchors()
 	_boss.pass_over(_sweep_path())
 	_boss.scatter(_blow_spots())
@@ -2031,6 +2038,8 @@ func _answer(fighter: int, choice: int, element: TypeData, aimed: int) -> void:
 # La camera va alle spalle di chi prenderà i colpi, prima che partano: dopo è ferma.
 func _look_at_blow(seconds: float) -> void:
 	var shot: DuelShot = everyone_shot() if _is_wide() else blow_views(_target)[-1]
+	if not _is_wide() and _numbers.flow != null and _boss.about_to_call():
+		shot = throat_shot(_target)
 	if shot.eye().is_equal_approx(_camera.aim().eye()):
 		return
 	look(shot, seconds, EVERYONE if _is_wide() else _target)
@@ -2102,6 +2111,16 @@ func blow_on(aimed: int) -> DuelShot:
 	return shot
 
 
+## Il boss sta per colpire aimed con la voce: la sua gola da vicino. Quando abbaia la camera torna a
+## blow_on insieme all'onda (DuelBlowViews).
+func throat_shot(aimed: int) -> DuelShot:
+	var shot: DuelShot = blow_on(aimed)
+	shot.look_at = shot.look_at.lerp(_boss.voice().throat.call(), _numbers.flow.voice_lean)
+	shot.look_at.y += _numbers.flow.voice_up
+	shot.distance *= 1.0 - _numbers.flow.voice_near
+	return shot
+
+
 # La parola passa a chi prenderà i colpi.
 func _face_the_blow() -> void:
 	_give_floor(_target)
@@ -2133,10 +2152,12 @@ func refresh_target() -> void:
 ## Da collegare al segnale hit_launched del duello: un colpo in volo, senza anello.
 func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 	_bolts[hit] = _throw_bolt(seconds, color, _numbers.special_bolt if _is_special(_attack) else 1.0)
-	if _boss.hits_by_hand():
+	if _boss.hits_by_hand() or _boss.uses_voice():
 		_sparks.hide_bolt(_bolts[hit])
+	if _boss.uses_voice():
+		_boss.voice().send(hit, seconds - _boss.body().voice_seconds, figure_of(_target).middle(), color)
 	if takes_everyone() or not _is_open(hit):
-		_help_scenes.hit_flies(_bolts[hit], seconds)
+		_help_scenes.hit_flies(_bolts[hit], seconds, hit)
 	_pull_bolts()
 	if _is_special(_attack):
 		_moments.special_flies(_attack, seconds)
@@ -2144,9 +2165,16 @@ func on_hit_launched(hit: int, seconds: float, color: Color) -> void:
 		later(maxf(seconds - _numbers.lead_of_sheet(_attack.hit_sheet), 0.0), _draw_blow.bind(_attack, _target))
 
 
+# Il boss abbaia: la radura si corica dove passa la sua voce.
+func _on_boss_called(from: Vector3, to: Vector3, seconds: float, reach: float) -> void:
+	_scenery.gust(from, to, seconds, reach, _boss.body().voice_force)
+	if _boss.body().voice_sound != null:
+		boss_called.emit(_boss.body().voice_sound)
+
+
 ## Da collegare al segnale sweep_launched del duello: il colpo che prende tutti.
 func on_sweep_launched(fighters: PackedInt32Array, seconds: float) -> void:
-	if _attack == null or _attack.hit_sheet == null or _boss.hits_by_hand():
+	if _attack == null or _attack.hit_sheet == null or _boss.hits_by_hand() or _boss.uses_voice():
 		return
 	if _help_scenes.lands_whole():
 		for i: int in fighters:
@@ -2163,7 +2191,7 @@ func _pull_bolts() -> void:
 
 # Vero se si vede il disegno dell'attacco: ce l'ha, e nessuno lo ferma prima che arrivi.
 func _draws_blow() -> bool:
-	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand()
+	return _attack != null and _attack.hit_sheet != null and _help_scenes.lands_whole() and not _boss.hits_by_hand() and not _boss.uses_voice()
 
 
 # Il colpo del boss addosso a chi lo prende.
@@ -2365,6 +2393,15 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 					figure.flash(0.0, TAKEN_COLOR)
 				_boss.hand_lands(figure, stands)
 				# Mai prima di un altro colpo: la mano resterebbe indietro.
+				if _bolts.is_empty() and not _boss.strikes_again():
+					freeze(_numbers.hand_freeze)
+				return
+			if _boss.uses_voice() and (open or _help_scenes.lands_whole()):
+				# La voce lo butta indietro: niente lampi, si vede lui.
+				_shake_waiting = maxf(_shake_waiting, _numbers.hand_shake)
+				if stands:
+					figure.flash(0.0, TAKEN_COLOR)
+				_boss.voice_lands(figure, stands)
 				if _bolts.is_empty() and not _boss.strikes_again():
 					freeze(_numbers.hand_freeze)
 				return

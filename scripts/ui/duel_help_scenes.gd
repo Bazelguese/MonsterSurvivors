@@ -247,8 +247,8 @@ func stops_blow() -> bool:
 	return not lands_whole() and _data.style != Style.DEFLECTS
 
 
-## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce.
-func hit_flies(bolt: int, seconds: float) -> void:
+## Un colpo del boss è in volo e arriva fra seconds secondi: bolt è la sua luce, hit il suo numero.
+func hit_flies(bolt: int, seconds: float, hit: int = 0) -> void:
 	if _helper == NOBODY or _data.style == Style.RESCUES:
 		return
 	if stage.takes_everyone() and _data.style != Style.ASSISTS:
@@ -279,6 +279,11 @@ func hit_flies(bolt: int, seconds: float) -> void:
 		# Si incontrano dove arriva la mano, quando arriva.
 		meets = maxf(seconds - 0.05, 0.0)
 		stage.later(meets, func() -> void: _meet(stage.hand_point()))
+	elif stage.boss_figure().uses_voice():
+		var voice: DuelVoice = stage.boss_figure().voice()
+		voice.bend(hit, push, along, 0.0 if _data.style == Style.DEFENDS else config.weak_bolt)
+		meets = maxf(seconds - stage.boss_figure().body().voice_seconds * (1.0 - along), 0.0)
+		stage.later(meets, func() -> void: _meet(voice.point_of(hit, along)))
 	else:
 		stage.later(meets, _meet.bind(stage.sparks().point_of(bolt, along)))
 	if _away.has(_helper):
@@ -341,7 +346,7 @@ func _meet(at: Vector3) -> void:
 
 ## Un colpo è arrivato: quello deviato continua oltre il bersaglio.
 func hit_lands(color: Color) -> void:
-	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand():
+	if _helper == NOBODY or misses() or _data.style != Style.DEFLECTS or stage.boss_figure().hits_by_hand() or stage.boss_figure().uses_voice():
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var target: DuelFigure = stage.figure_of(_taker)
