@@ -895,15 +895,16 @@ func _crowd(count: int) -> void:
 func _test_peso() -> void:
 	_listen()
 	_grown(1)
-	_crowd(300)
 	var sets: Array = [[], ["doppianana*", "uvalanga*", "boomerancia*"], ["susinferno*", "doppianana*", "uvalanga*"], ["doppianana*", "uvalanga*", "fichiodi*"],
-		["kumquattro*", "dattilografo*", "uvalanga*"], ["kumquattro*", "pompelmotore*", "uvalanga*"], ["kumquattro*", "trottoliva*", "fantasmango*"], ["pesca_grossa*", "kumquattro*", "uvalanga*"], ["susinferno*", "kumquattro*", "trottoliva*"], ["susinferno*", "kumquattro*", "pesca_grossa*"]]
+		["kumquattro*", "dattilografo*", "uvalanga*"], ["kumquattro*", "pompelmotore*", "uvalanga*"], ["kumquattro*", "trottoliva*", "fantasmango*"], ["pesca_grossa*", "kumquattro*", "uvalanga*"], ["susinferno*", "kumquattro*", "trottoliva*"], ["susinferno*", "kumquattro*", "pesca_grossa*"],
+		["melagranata*", "lamponembo*", "kumquattro*"], ["semelone*", "lamponembo*", "melagranata*"], ["succhiamora*", "uvalanga*", "corazzucca*"], ["susinferno*", "lamponembo*", "semelone*"]]
 	# --half=0|1: solo le prime cinque, o le altre.
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--half="):
 			sets = [[]] + (sets.slice(1, 5) if arg.ends_with("0") else sets.slice(5))
 	var plain: float = 0.0
 	for names: Array in sets:
+		_crowd(300)  # tutta intera ogni volta: chi viene prima la sfoltisce
 		for monster: int in 3:
 			_squad.empty_fruits(monster)
 			for name: String in names:

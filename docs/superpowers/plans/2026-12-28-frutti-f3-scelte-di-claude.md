@@ -85,3 +85,4 @@
 - Se il mostro che attira il boss va a terra, l'avviso "attacca solo lui" resta scritto un attimo (il bersaglio è già giusto).
 - Un nemico spinto due volte mentre vola può urtare due volte lo stesso vicino.
 - I due fantasmi di Fantasmango maturo si dividono i sei scoppi e i sei fulmini.
+- La prova del peso (`--only=peso`, 300 nemici, tutti e tre i mostri con tre frutti maturi, senza scheda grafica): i frutti di F3b costano da 0,2 a 0,8 ms a fotogramma. Le due terne più care sono di F3a (Kumquattro, Dattilografo e Uvalanga; Susinferno, Kumquattro e Trottoliva) e oggi segnano 3,3-3,8 ms, sopra il limite di 3 della prova: col codice di prima di F3b, sulla stessa macchina, la prima fa gli stessi 3,3-3,7. Non è peggiorato, ma i 2,7 scritti in F3a erano ottimisti.

@@ -6956,5 +6956,6 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Corretto dalla revisione indipendente**: la lumaca con Tamarapido azzerava quasi le ricariche; nel duello la carta diceva "seme 12" e il seme ne faceva 18; Dominespola e Corazzucca promettevano più del vero; i colpi in volo di un mostro sostituito curavano chi arrivava al suo posto.
 - **Misurato** (tabelle nella spec): tre frutti nuovi a testa portano gli attacchi base dal 89 al 96% dei nemici battuti; nel duello non cambia la durata.
 - **Verificato**: senza frutti orda e duello danno gli stessi numeri del ramo principale, cifra per cifra; ogni coppia e un sesto delle terne su tutti e otto i mostri; prove `test_fruit_touch` (128), `test_duel_fruits` (372), `test_duel_fruit_look`, `test_duel_hud -- --only=fruits` e quelle dei giri prima.
+- **Costo**: i frutti nuovi sotto 1 ms a fotogramma. Due terne tutte mature di F3a superano il limite della prova (3,3-3,8 ms invece di 3), uguali a prima di F3b: è il caso estremo, da tenere d'occhio con gli fps sul PC di Davide.
 - **Unito** il ramo principale (Bosco di notte, Il Padrone).
 - Aperto: il giudizio di Davide. Poi, col suo sì, F3c (gli ultimi tre: cos'è il colpo).
