@@ -6,6 +6,9 @@ extends RefCounted
 
 ## Chi vola urta chi gli arriva così vicino, oltre ai due corpi.
 const CRASH_REACH: float = 0.1
+## Cosa resta addosso a un nemico.
+const SEED: int = 0
+const MOUTH: int = 1
 
 
 ## Un nemico spinto via che ferisce chi urta.
@@ -17,7 +20,7 @@ class Fly:
 
 ## Un seme o una bocca addosso a un nemico.
 class Cling:
-	var kind: int = FruitTouch.SEED
+	var kind: int = SEED
 	var row: int = -1
 	var age: float = 0.0
 	var volley: RefCounted
@@ -74,7 +77,7 @@ func gone(i: int) -> void:
 		if _clings[k].row == i:
 			var cling: Cling = _clings[k]
 			_clings.remove_at(k)
-			if cling.kind == FruitTouch.SEED:
+			if cling.kind == SEED:
 				_horde.seed_bloomed.emit(cling.volley, _horde._pos[i], _horde._uid[i])
 
 
@@ -93,13 +96,13 @@ func touched(i: int, attack: AttackInfo) -> void:
 		_shove(i, away.normalized() if trace.outward and away.length_squared() > 0.0001 else Vector2.from_angle(trace.heading), attack)
 	if trace == null or trace.quiet or (not trace.seeds and trace.bite_share <= 0.0):
 		return
-	if trace.seeds and _find(i, FruitTouch.SEED, attack.source) == null:
-		_stick(FruitTouch.SEED, i, attack)
-	if trace.bites_left > 0 and _find(i, FruitTouch.MOUTH, attack.source) == null:
-		var mouth: Cling = _stick(FruitTouch.MOUTH, i, attack)
+	if trace.seeds and _find(i, SEED, attack.source) == null:
+		_stick(SEED, i, attack)
+	if trace.bites_left > 0 and _find(i, MOUTH, attack.source) == null:
+		var mouth: Cling = _stick(MOUTH, i, attack)
 		if mouth != null:
 			trace.bites_left -= 1
-			mouth.bite = FruitShots.nth(attack.with_damage(attack.damage * trace.bite_share), 1, _config.copy_elite_share)
+			mouth.bite = attack.as_copy(attack.damage * trace.bite_share, _config.copy_elite_share)
 			mouth.bite.trace = AttackInfo.Trace.new()
 			mouth.bite.trace.runs = false
 			mouth.bites_left = _config.bites
@@ -112,7 +115,7 @@ func felled(i: int, attack: AttackInfo) -> void:
 	var trace: AttackInfo.Trace = attack.trace
 	if trace.spills > 0:
 		_spill(i, attack)
-	if trace.seeds and not trace.quiet and trace.volley != null and _find(i, FruitTouch.SEED, attack.source) == null:
+	if trace.seeds and not trace.quiet and trace.volley != null and _find(i, SEED, attack.source) == null:
 		_horde.seed_bloomed.emit(trace.volley, _horde._pos[i], _horde._uid[i])
 
 
@@ -202,13 +205,13 @@ func advance(sim_delta: float) -> void:
 	for cling: Cling in _clings.duplicate():
 		cling.age += sim_delta
 		if _horde._hp[cling.row] <= 0.0:
-			if cling.kind == FruitTouch.SEED:
+			if cling.kind == SEED:
 				ripe.append(cling)
 			_clings.erase(cling)
-		elif cling.kind == FruitTouch.SEED and cling.age >= _config.seed_seconds:
+		elif cling.kind == SEED and cling.age >= _config.seed_seconds:
 			ripe.append(cling)
 			_clings.erase(cling)
-		elif cling.kind == FruitTouch.MOUTH and cling.age >= (_config.bites - cling.bites_left + 1) * _config.bite_seconds:
+		elif cling.kind == MOUTH and cling.age >= (_config.bites - cling.bites_left + 1) * _config.bite_seconds:
 			_bite(cling)
 			if cling.bites_left <= 0:
 				_clings.erase(cling)
@@ -277,7 +280,7 @@ func _shove(i: int, way: Vector2, attack: AttackInfo) -> void:
 	if attack.trace.shove_share > 0.0 and _flies.size() < _config.clings_most:
 		var fly: Fly = Fly.new()
 		fly.row = i
-		fly.attack = FruitShots.nth(attack.with_damage(attack.damage * attack.trace.shove_share), 1, _config.copy_elite_share)
+		fly.attack = attack.as_copy(attack.damage * attack.trace.shove_share, _config.copy_elite_share)
 		fly.attack.trace = AttackInfo.Trace.new()
 		fly.attack.trace.runs = false
 		_flies.append(fly)

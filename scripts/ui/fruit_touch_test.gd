@@ -456,7 +456,7 @@ func _mouths() -> void:
 	var see: Callable = func(monster: int, amount: float, most: float) -> void: drained.append([monster, amount, most])
 	_horde.fruit_drained.connect(see)
 	var i: int = await _hit(["succhiamora"], LIFE, BIRD_SHOT)
-	_check(_clings().size() == 1 and _clings()[0].kind == FruitTouch.MOUTH, "Succhiamora: resta attaccato")
+	_check(_clings().size() == 1 and _clings()[0].kind == HordeFruits.MOUTH, "Succhiamora: resta attaccato")
 	await _steps(130)
 	_check(drained.size() == 4 and _near(_lost(i), 22.0, 0.01) and _clings().is_empty(), "quattro morsi del 30% in due secondi, poi si stacca", [drained.size(), _lost(i)])
 	_check(drained.all(func(one: Array) -> bool: return one[0] == 0 and _near(one[1], 0.3, 0.001) and one[2] == 0.02), "e il 10% torna al mostro", drained)

@@ -770,16 +770,12 @@ func _plant(one: Shot) -> void:
 		_touch.leave(one.volley, one.at, one.direction.angle(), one.row)
 
 
-## Il colpo numero k di un attacco: il primo è quello vero; gli altri sono copie, che agli élite
-## fanno meno (una volta sola: la copia di una copia vale come lei) e non caricano le meccaniche del
-## mostro.
+## Il colpo numero k di un attacco: il primo è quello vero; gli altri sono copie, che non
+## caricano le meccaniche del mostro.
 static func nth(attack: AttackInfo, k: int, elite_share: float) -> AttackInfo:
 	if k == 0:
 		return attack
-	var copy: AttackInfo = attack.with_damage(attack.damage)
-	if attack.elite_multiplier >= 1.0:
-		copy.elite_multiplier *= elite_share
-	return copy
+	return attack.as_copy(attack.damage, elite_share)
 
 
 ## La riga di colori: dello stato che lascia, o del mostro.

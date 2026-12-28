@@ -4,10 +4,6 @@ extends RefCounted
 ## che lasciano dove finiscono (chiodi, muretti); più i disegni di ciò che l'orda tiene addosso ai
 ## nemici: semi, bocche, danno che passa. È un pezzo di FruitShots: i segnali sono i suoi.
 
-const SEED: int = 0
-const MOUTH: int = 1
-
-
 ## Un disegno che si vede una volta sola.
 class Flash:
 	var sheet: VfxSheet
@@ -188,4 +184,4 @@ func draw() -> void:
 		else:
 			_shots.draw_standing(one.sheet, one.at, one.age, one.row, one.grow)
 	for k: int in _kinds.size():
-		_shots.draw_standing(_shots.config.seed_sheet if _kinds[k] == SEED else _shots.config.mouth_sheet, _places[k], _ages[k], _rows[k], 1.0, _shots.config.cling_height)
+		_shots.draw_standing(_shots.config.seed_sheet if _kinds[k] == HordeFruits.SEED else _shots.config.mouth_sheet, _places[k], _ages[k], _rows[k], 1.0, _shots.config.cling_height)

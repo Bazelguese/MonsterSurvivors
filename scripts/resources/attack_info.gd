@@ -439,6 +439,15 @@ func _new_grip() -> AttackInfo:
 	return grip
 
 
+## Un colpo nato da questo per via di un frutto: agli élite fa meno, una volta sola (la copia di una
+## copia vale come lei).
+func as_copy(new_damage: float, elite_share: float) -> AttackInfo:
+	var copy: AttackInfo = with_damage(new_damage)
+	if elite_multiplier >= 1.0:
+		copy.elite_multiplier *= elite_share
+	return copy
+
+
 ## Una copia con un altro danno: serve agli effetti che colpiscono a scatti.
 func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
