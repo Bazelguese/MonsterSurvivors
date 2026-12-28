@@ -6595,4 +6595,5 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - **Chiesto da Davide**: i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito). Idea sua: una bestia apposta, "un mostro ti dà il suo potere e si trasforma nella bestia cavalcabile".
 - **Fatto, solo bozze** (`docs/bozze/bestia_da_sella/`, niente nel gioco): tre corpi in 3D fotografati nella brughiera col domatore in groppa, Veltro, Mole e Bardatura, e gli otto segni dei mostri. Provata anche la strada veloce, girare il disegno di oggi verso dove si va: aiuta i quadrupedi, non la medusa.
-- **Aperto**: quale corpo sceglie. Poi il progetto a passi, da approvare prima di costruire.
+- **Scelto da Davide**: la Bardatura ("mi piace tantissimo il concept"). Progetto a passi BD1-BD5 in `docs/superpowers/specs/2026-12-28-bardatura-design.md`.
+- **Aperto**: il suo ok al progetto. Fino ad allora non si costruisce niente.

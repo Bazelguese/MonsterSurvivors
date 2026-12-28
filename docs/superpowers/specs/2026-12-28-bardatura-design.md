@@ -1,0 +1,127 @@
+# La Bardatura: progetto
+
+**Stato: da approvare da Davide.** Scelto da lui il 2026-12-28 fra tre bozze (`docs/bozze/bestia_da_sella/tavola.jpg`): "La Bardatura, mi piace tantissimo il concept, prepara il progetto a passi".
+
+## Perché
+- **Il problema** (Davide): i mostri sono disegnati di lato, e cavalcandoli in avanti sembra strano. Disegni nuovi no (Midjourney finito).
+- **La sua idea:** una bestia apposta, "tipo Elden Ring", e "un mostro ti dà il suo potere e si trasforma nella bestia cavalcabile".
+- **Riuscito se:** da qualunque parte si guardi la bestia va dove vai tu, si riconosce subito quale mostro è, e viene voglia di risalirci.
+- **Fallito se:** sembra un cavallo qualunque ricolorato, se salire fa aspettare, o se copre quello che hai davanti.
+
+## Che cos'è
+Finimenti da bestia vuoti: ferro vecchio, cuoio, qualche straccio ocra come la sciarpa. Senza un mostro sono pezzi per terra. Il mostro si scioglie nella luce del suo elemento, ci entra e diventa il corpo che li muove.
+
+È il contrario de L'ultimo domatore: là una creatura è chiusa in una gabbia, qui il mostro entra da solo. Nel gioco non lo si spiega.
+
+## Il corpo
+Uno solo per tutti, in 3D low-poly come domatore e boss: piani netti, dettagli disegnati, colori cupi. Al massimo 4500 triangoli col segno più ricco (la bozza va da 3400 a 3950).
+
+| Parte | Com'è | Rispetto alla bozza |
+|---|---|---|
+| Testa | Una testiera di ferro vuota, da armatura. Gli occhi sono due fori accesi. | Via il muso con la bocca. **Via le corna:** Torrente, il destriero di Elden Ring, le ha. Prendiamo l'idea, non l'aspetto. |
+| Collo e petto | Poche piastre grandi, una sopra l'altra. | Erano troppe e confuse. |
+| Fianchi | Costole di ferro più spesse, con la luce che si vede in mezzo. | Erano fili. |
+| Zampe | Schiniere, vuoto, zoccolo di ferro. | Via i nodi "a palline". |
+| Sella | Cuoio e una coperta logora. Larga quanto serve alla posa del domatore di oggi. | |
+| Luce | Più scura al centro, con vene chiare che scorrono verso la coda. Più viva a slancio pieno. | Era un colore piatto. |
+
+- **Colori:** la luce ha il colore dell'elemento. Mai viola (è l'orda), mai occhi rossi (sono i nemici): col Fuoco la luce va dall'arancio al giallo e gli occhi sono gialli.
+- **Misure:** in sella il domatore è a grandezza vera; oggi è rimpicciolito al 70%.
+
+## I segni: come si riconosce il mostro
+Criniera, dorso e coda cambiano col mostro. **Crescono con lo stadio**, così un'evoluzione si vede anche qui.
+
+| Mostro | Segno |
+|---|---|
+| Furetto (Fuoco) | Criniera e coda di fiamma, la mascherina attorno agli occhi |
+| Medusa (Acqua) | Tentacoli morbidi, un occhio solo in mezzo alla testiera |
+| Talpa (Terra) | Cristalli sul collo e sulla groppa |
+| Lumaca (Natura) | Coda di felce arrotolata, foglie sul collo |
+| Colibrì (Aria) | Piume, due ali chiuse sui fianchi, che non si aprono mai |
+| Lemure (Fulmine) | Coda ad anelli, criniera a saette |
+| Tartaruga (Metallo) | Punte e coda d'acciaio |
+| Tasso (Corruzione) | Occhi rosa accesi sui fianchi, coda sottile |
+
+Il segno è della **linea**, non dell'elemento: una linea nuova dovrà avere il suo. Finché non ce l'ha, prende criniera e coda semplici del colore del suo elemento.
+
+## La trasformazione
+**Salire** (mezzo secondo, come oggi; la corsa non si ferma):
+1. Premi 1-4. Il mostro ti corre incontro e si scioglie in luce. I pezzi di ferro si alzano da terra attorno a te.
+2. I pezzi si chiudono sulla luce, la testiera per ultima. Gli occhi si accendono e sei in sella.
+
+| Quando | Cosa si vede |
+|---|---|
+| Scendi (stesso tasto) | I pezzi cadono, rimbalzano e spariscono in circa un secondo. Il mostro si ricompone di fianco. Tu ti muovi da subito. |
+| Cambi mostro in corsa | Non scendi: la luce cambia colore e il segno cambia con lei. Lo slancio riparte da zero, come oggi. |
+| Entri in una roccaforte a slancio pieno | I pezzi volano in avanti insieme all'onda della carica. |
+| Il mostro va a terra (KO) | La luce si spegne, i pezzi cadono, lui resta steso lì. |
+| Grande carica | Si sale all'istante, come oggi: sei già in sella e i pezzi ti si chiudono sotto. Lo stesso se chi ti porta va a terra e subentra un altro. |
+| Comincia la scena della tana (o le 20:00), o finisce la partita | Niente pezzi che cadono: la bestia non c'è più dal primo stacco. A slancio pieno la carica d'ingresso resta, come oggi. |
+
+**Unica regola nuova:** se ripremi il tasto a metà della salita, si annulla. Oggi ricomincia l'attesa.
+
+## Regole
+**Restano tutte quelle di oggi:** tasti 1-4, solo fuori dalle terre nemiche, slancio, travolgere, carica d'ingresso, le otto andature (scia di fiamme, onda, aratro...), velocità, grande carica. Il mostro che ti porta non attacca. **Mai salti né voli** (brevetto Nintendo, `docs/PIANO_STRADA.md`, sezione 8: la Bardatura non cambia il consiglio di sentire un esperto prima di Steam).
+
+I casi che la trasformazione tocca, decisi così (proposte di Claude):
+- **Il mostro in sella non si vede:** è la bestia. Vita, barretta, ricariche e muso in basso restano.
+- **Gli élite lo colpiscono come oggi.** La bestia trasale e i pezzi tremano.
+- **Mosse e All-Out mentre sei in sella:** il mostro esce dalla bardatura, fa la sua mossa e rientra. La bestia resta sotto di te, con la luce più bassa finché è fuori. Nel Focus, quando lo si sceglie, si vede lui: la bestia diventa trasparente a quadretti e lui sta dov'è oggi, così mira e gittata non cambiano.
+- **Cimelio "Sella di nuvola"** (il mostro cavalcato attacca): il colpo parte dalla bestia.
+- **Se evolve mentre lo cavalchi:** la bestia si scioglie, si guarda la scena di sempre, poi torna col segno più grande. Lo slancio non si perde, come oggi.
+
+## I movimenti
+Pesanti, da ferro che corre. Si muove piano solo da fermo.
+
+| Movimento | Com'è |
+|---|---|
+| Ferma | Respira la luce, un orecchio di ferro che gira, gratta il terreno |
+| Trotto e galoppo | Passano uno nell'altro con la velocità vera; gli zoccoli non pattinano |
+| Curva | La testa gira prima, il corpo la segue e si piega verso l'interno |
+| Frenata | Punta le zampe davanti e abbassa la groppa |
+| Slancio pieno | Collo basso e allungato, luce più viva |
+| Colpita | Uno scarto, i pezzi tremano |
+| Si compone, si disfa | La trasformazione |
+
+Il domatore sta sull'osso della sella: sale, scende e si piega con lei. Sulle colline la bestia segue il pendio.
+
+## Suoni
+Quattro, fatti dal forno dei suoni: il mostro che si scioglie, il ferro che si chiude, il galoppo (zoccoli di ferro, col passo vero), i pezzi che cadono. Li giudica Davide.
+
+## Dove
+Nella brughiera e nella prova da soli: la sella c'è solo lì. Non tocca duello, menu, arena, canyon.
+
+## Modi considerati
+- **Un corpo e otto segni montati sopra (scelto):** un solo scheletro e un solo gruppo di movimenti. Un mostro nuovo chiede solo criniera, dorso e coda.
+- **Otto bestie diverse:** più varie, ma otto corpi e otto gruppi di movimenti, e ogni linea nuova ne vorrebbe un altro.
+- **Girare il disegno di oggi verso dove si va** (provato): bene sui quadrupedi, male su medusa e colibrì, e il muso resta di profilo.
+- **Il Veltro e la Mole:** le altre due bozze, non scelte.
+
+## I passi
+Uno alla volta. Dopo ognuno un video o una partita, e il giudizio di Davide.
+
+- **BD1, il corpo.** Il modello vero, gli otto segni nei tre stadi, in una vetrina da girare e in foto nella brughiera. *La domanda: è bella, e si capisce chi è?*
+- **BD2, i movimenti.** Ferma, trotto, galoppo, curva, frenata, colpita, col domatore sopra. Video. *Corre bene?*
+- **BD3, nella brughiera.** Si cavalca davvero, con tutte le regole e i casi scritti sopra. La trasformazione è ancora semplice: compare e scompare. *Si gioca meglio di prima?*
+- **BD4, la trasformazione e i suoni.** Salire, scendere, cambiare, carica, KO. *Viene voglia di rifarlo?*
+- **BD5, prova generale.** Partite automatiche intere, tutti i set del guardaroba in sella, tutte le ore del giorno, gli fps sul PC di Davide.
+
+Fino al sì su BD3 la partita usa la sella di oggi. I mostri nelle altre scene non cambiano.
+
+## I controlli
+1. Zoccoli che non pattinano (da 8 a 12 unità al secondo) e non vanno sotto terra, anche in salita.
+2. La luce non esce dalle piastre dove non deve e nessun pezzo ne buca un altro, in ogni movimento.
+3. Le gambe e il cappotto del domatore non entrano nella bestia, con tutti e dodici i set e le tre teste.
+4. In ogni direzione di corsa e con la telecamera a 20, 45 e 70 gradi: la bestia guarda dove va, e alla vista normale non copre i nemici che sta per travolgere.
+5. Ogni caso della sezione "Regole" e di "La trasformazione" ha la sua prova: alla fine il mostro è visibile, al suo posto, uno solo.
+6. Annullare, cambiare e ripremere in fretta non lascia mai pezzi, bestie o mostri di troppo.
+7. Le prove di oggi su sella, andature, carica, cimeli ed evoluzione continuano a passare.
+
+## Note per chi costruisce
+- **Forno:** `tools/bard_model.py` sugli attrezzi di `model_core.py`, che scrive `art/bard/` e non scrive niente se un controllo non passa. Si parte da `docs/bozze/bestia_da_sella/bestia.py`. Il segno si unisce al corpo in un modello solo, come fa `TamerOutfit`.
+- **Le regole restano in `ZonesRide`**; un sistema nuovo, solo segnali, muove la bestia e manda la sella al domatore (`on_seat_changed` di `TamerModel`, che oggi riceve un foglio e un lato: qui il verso è quello vero della bestia, senza il limite di `seated_turn`).
+- **Numeri in un file di dati; vuoto = la sella di oggi.** `saddle_point` dei mostri resta per quel caso.
+- **Il mostro nascosto:** `Squad` lo porta già sotto il domatore (`_carry`); si nascondono corpo, ombra e aloni, e tornano quando `_held` o la raccolta dell'All-Out lo fanno uscire. Attenzione alla scena dell'evoluzione (`actor_told`, `rides`).
+- **La posa del domatore in sella non cambia** (`SADDLE` di `tamer_moves.py`): è la schiena della bestia che le si adatta, se no va risfornato tutto il guardaroba.
+- Da ascoltare come gli altri: `staged_changed`, tempo del gioco, `light_changed`, elenco di `shader_warmup.tres`.
+- Da aggiornare alla fine: `docs/PIANO_STRADA.md`, `CLAUDE.md`, `docs/DIARIO.md`; `docs/DESIGN.md` solo col permesso di Davide.
