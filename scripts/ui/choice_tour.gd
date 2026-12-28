@@ -4,7 +4,8 @@ extends Node
 ## c'è, fa imparare una mossa sostituendone un'altra, fa evolvere un mostro (con la sua scena di luce) e
 ## stringe due patti, il secondo a riserva piena. Scena: scenes/tests/test_choice_tour.tscn.
 ##   -- --quit-at-end          i controlli (--headless --fixed-fps 60)
-##   -- --only=cards|moves|evolution|pact   una parte sola
+##   -- --only=cards|moves|evolution|pact|prize|relic|lair|offers   una parte sola (offers, la squadra
+##                             offerta, si vede solo così: viene prima della partita)
 ##   -- --tour                 da filmare (con --write-movie), poi chiude
 ##   -- --shots=<cartella>     le foto (con xvfb-run)
 
@@ -16,6 +17,7 @@ const START_KEYS: Array[Key] = [KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KE
 var _checks: int = 0
 var _failed: int = 0
 var _shots: String = ""
+var _errors: ScriptErrors = ScriptErrors.new()
 # Una parte sola (--only=).
 var _only: String = ""
 # Quanto si aspetta fra un gesto e l'altro: da filmare si guarda con calma.
@@ -23,7 +25,7 @@ var _calm: float = 0.35
 
 
 func _enter_tree() -> void:
-	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	($Main/SquadSelect as ZonesSquadSelect).offers = OS.get_cmdline_user_args().has("--only=offers")
 
 
 func _ready() -> void:
@@ -45,7 +47,12 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(_errors)
 	await _wait(0.6)
+	if _only == "offers":
+		await _see_offers()
+		_finish()
+		return
 	for key: Key in START_KEYS:
 		await _key(key)
 		await _wait(0.1)
@@ -58,6 +65,18 @@ func _run() -> void:
 		await _see_evolution()
 	if _only in ["", "pact"]:
 		await _see_pact()
+	if _only in ["", "prize"]:
+		await _see_prizes()
+	if _only in ["", "relic"]:
+		await _see_relic()
+	if _only in ["", "lair"]:
+		await _see_lair()
+	_finish()
+
+
+func _finish() -> void:
+	OS.remove_logger(_errors)
+	_check("nessun errore di script", _errors.count == 0, _errors.told_all())
 	print("Le scelte nella partita vera: %s (%d controlli, %d sbagliati)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON TORNA", _checks, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -210,6 +229,151 @@ func _see_pact() -> void:
 		if seen.has("mostri"):
 			break
 	_check("visto anche chi si lascia, a riserva piena", seen.has("mostri") and seen.has("mosse"), str(seen.keys()))
+
+
+# La squadra offerta: il primo mostro, poi tre volte "chi ti segue" con le sue mosse.
+func _see_offers() -> void:
+	var screen: ZonesOfferScreen = $Main/ZonesOfferScreen
+	for key: Key in [KEY_X, KEY_1, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
+		await _key(key)
+		await _wait(0.1)
+	for turn: int in 3:
+		if not await _until(func() -> bool: return screen.page() == ZonesOfferScreen.Page.OFFERS):
+			break
+		await _wait(_calm * 1.4)
+		for k: int in 2:
+			await _key(KEY_D)
+			await _wait(_calm)
+		_check("posto %d: chi ti segue, tutto si legge" % (turn + 2), _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
+		await _shoot("offerte_%d" % turn)
+		if turn == 0:
+			await _key(KEY_4)
+			await _wait(_calm)
+		await _key(KEY_ENTER)
+		await _wait(_calm * 1.2)
+		for k: int in 3:
+			await _key(KEY_S)
+			await _wait(_calm * 0.7)
+		_check("le sue mosse, tutto si legge", _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
+		await _shoot("offerte_mosse_%d" % turn)
+		await _key(KEY_ENTER)
+		await _wait(0.2)
+	await _wait(1.0)
+	_check("squadra fatta, si gioca", screen.page() == ZonesOfferScreen.Page.CLOSED and ($Main/Squad as Squad).monsters.size() == 4)
+
+
+# Tre premi accesi, presi con E accanto alla loro colonna di luce.
+func _see_prizes() -> void:
+	var prizes: ZonesPrizes = $Main/ZonesPrizes
+	var screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
+	var kinds: PackedStringArray = ["evolution", "moves", "place"]
+	for k: int in kinds.size():
+		_place_of(k).prize = load("res://data/zones_spike/prize_%s.tres" % kinds[k]) as ZonesPrizeData
+		($Main/ZonesObstacles as ZonesObstacles).on_stronghold_freed(k)
+		prizes._states[k] = ZonesPrizes.State.DARK
+		prizes.on_guardian_settled(k)
+		await _stand(prizes.spot(k))
+		await _key(KEY_E)
+		await _wait(_calm * 1.4)
+		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0)
+		for page: int in 2:
+			for n: int in screen.choice_count():
+				await _key(KEY_S)
+				await _wait(_calm * 0.8)
+			_check("premio %s, pagina %d: tutto si legge" % [kinds[k], page + 1], _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
+			await _shoot("premio_%s_%d" % [kinds[k], page])
+			if k != 1:
+				break
+			await _key(KEY_1)
+			await _wait(_calm)
+		await _key(KEY_2 if k == 2 and screen.can_pick(1) else KEY_1)
+		await _wait(0.6)
+		var evolution: EvolutionScreen = $Main/EvolutionScreen
+		for step: int in 40:
+			if ($Main/EvolutionScene as EvolutionScene).is_playing():
+				await _wait(0.3)
+			elif evolution.shown_page() != "":
+				await _wait(0.5)
+				await _key(KEY_1)
+			elif _learn.shown_page() != "":
+				await _wait(0.5)
+				await _key(KEY_1 if _learn.shown_choices()[0] else KEY_3)
+			else:
+				await _wait(0.1)
+				if step > 12:
+					break
+		_check("preso, si torna a giocare", screen.choice_count() == 0 and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0)
+
+
+# L'altare di un guardiano.
+func _see_relic() -> void:
+	var altars: ZonesAltars = $Main/ZonesAltars
+	var screen: ZonesRelicScreen = $Main/ZonesRelicScreen
+	($Main/ZonesGuard as ZonesGuard).guardian_settled.emit(0)
+	var is_up: bool = await _until(func() -> bool: return not altars.altars().is_empty() and altars.altars()[0].state == ZonesAltars.State.WAITING)
+	_check("battuto il guardiano si alza l'altare", is_up)
+	if not is_up:
+		return
+	await _stand(altars.altars()[0].at + Vector2(1.6, 0.0))
+	await _until(func() -> bool: return altars._prompt == 0)
+	await _key(KEY_E)
+	await _wait(_calm * 1.6)
+	_check("E davanti all'altare: tre cimeli", screen.choice_count() == 3)
+	for n: int in 2:
+		await _key(KEY_D)
+		await _wait(_calm * 1.6)
+	_check("i cimeli: tutto si legge", _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
+	await _shoot("cimelio")
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	_check("preso, si torna a giocare", not screen.is_open())
+
+
+# La tana aperta: si guardano le due strade, poi non ancora.
+func _see_lair() -> void:
+	var war: ZonesWar = $Main/ZonesWar
+	var screen: ZonesLairScreen = $Main/ZonesLairScreen
+	for k: int in 3:
+		war.stronghold_freed.emit(k)
+	await _wait(0.4)
+	await _stand(($Main/ZonesWar as ZonesWar).config.lair)
+	await _key(KEY_E)
+	await _wait(_calm * 1.8)
+	_check("E nella tana chiede conferma", screen.is_open())
+	_check("la tana: tutto si legge", _boards_wrong(screen.board()).is_empty(), "; ".join(_boards_wrong(screen.board())))
+	await _shoot("tana_entra")
+	await _key(KEY_D)
+	await _wait(_calm * 1.6)
+	await _shoot("tana_non_ancora")
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	_check("non ancora: si torna a giocare", not screen.is_open())
+
+
+func _place_of(k: int) -> StrongholdData:
+	return ($Main/ZonesWar as ZonesWar).config.strongholds[k]
+
+
+func _stand(at: Vector2) -> void:
+	var tamer: Tamer = $Main/Tamer
+	tamer.global_position = Vector3(at.x, 0.0, at.y)
+	tamer._stand_on_ground()
+	tamer.position_changed.emit(tamer.global_position)
+	await _wait(0.3)
+
+
+# Scritte piccole, fuori dallo schermo o una sopra l'altra.
+func _boards_wrong(board: EnamelBoard) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var texts: Array[Array] = board.texts()
+	for k: int in texts.size():
+		var rect: Rect2 = EnamelBoard.text_rect(texts[k])
+		if texts[k][1] < Enamel.CONFIG.smallest or not Rect2(10.0, 0.0, 1900.0, 1080.0).encloses(rect):
+			out.append("%s %s" % [texts[k][0], rect])
+		for n: int in k:
+			if EnamelBoard.text_rect(texts[n]).grow(-3.0).intersects(rect.grow(-3.0)):
+				out.append("%s sopra %s" % [texts[k][0], texts[n][0]])
+	return out
 
 
 func _all_told() -> bool:
