@@ -21,3 +21,5 @@
 I pezzi "Manifesto" (`ChoicePoster`, `ChoiceRibbon`…) restano per patto, evoluzione e premi fino a S5 e S6.
 
 **Prove:** `test_card_facts`, `test_gem_cards`, `test_learn_screen`, `test_learn_moves`, `test_cards`, più ogni mossa e gemma del gioco sulle lastre: niente sotto i 24, niente fuori, niente sopra altro. Foto e filmato guardati. Partite automatiche.
+
+**Giudizio di Davide, 2026-12-28:** "Va bene, fai S5".

@@ -14,3 +14,5 @@
 **Pezzi nuovi:** `ChoiceBlock` (una scelta che dice tutto senza aprirsi: titolo, frase, striscia dei numeri), `ChoiceVeil` (il velo), `PactBoard`, `PactRow`, `EvolutionBoard`, `MoveSlab` (la lastra di una mossa da lasciare, comune con la mossa da imparare), shader `enamel_corrupted`. `ChoiceList` impara le colonne.
 
 **Prove:** `test_pact_screen`, `test_evolution_screen`, `test_pact`, `test_pact_recruit`, `test_reserve_pact`, `test_evolution`, `test_learn_moves`, `test_learn_screen`, `test_choice_tour`; più ogni creatura, prezzo, passiva e mossa d'inizio del gioco. Foto, filmato, partite automatiche.
+
+**Scelte di Claude, da giudicare:** la creatura sta sempre con la faccia dalla parte ancora corrotta, così si vede l'occhio rosso; l'evoluzione copre tutto lo schermo e la squadra lì non si vede (prima restava accesa in basso); i nomi delle passive e delle mosse non hanno più il rombo delle firme, lo dice la parola "Firma"; la frase della strada è più corta ("due statistiche in più, per sempre").

@@ -6351,3 +6351,12 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Corretto nella prova, in `ELSEWHERE` di `shader_warmup_test.gd`: esclusi "choir_" e "padrone_", col motivo scritto lì. Non sono nell'elenco da preparare perché allungherebbero la preparazione per cose che in partita non si vedono.
 - Verificato: 6 controlli su 6 con lo schermo finto; con uno shader finto non elencato la prova sbaglia ancora, come deve.
 - Aperto: quando il Padrone entra nella brughiera (dopo P5) il suo shader va messo in `shader_warmup.tres` e tolto dall'esclusione; è scritto anche in `CLAUDE.md`.
+
+## 2026-12-28 — L'interfaccia mentre si gioca, S5: il patto e l'evoluzione
+
+- Giudizio di Davide su S4: "Va bene, fai S5". Unito il ramo principale (la scena di luce dell'evoluzione).
+- Il patto: una fascia strappata in mezzo alla creatura, a sinistra ancora viola con gli occhi rossi, a destra del suo colore; sotto i tre prezzi. Scelto il prezzo il viola se ne va; chi si lascia è una fila di riquadri, e di quello guardato si legge tutto quello che si perde. Mosse d'inizio in due colonne, passive della creatura rara in tre.
+- L'evoluzione: dopo la scena di luce il mostro nuovo riempie lo schermo sui raggi del suo elemento, quello di prima è piccolo accanto, il nome è a lettere ritagliate; a destra di quanto cresce, le tre strade e la firma nuova. Coi posti pieni la pagina della firma ha le quattro mosse, con quello che si perde in rosso.
+- Regole, tasti e testi restano; in più si guarda con A/D, W/S o le frecce e Invio.
+- Prove: `test_pact_screen` 54, `test_evolution_screen` 50 (ogni creatura, prezzo, passiva, linea e strada), `test_choice_tour` anche per patto ed evoluzione nella brughiera vera. Corretta una prova della creatura rara che falliva anche sul ramo principale: non sapeva della scena di luce.
+- Aperto: il giudizio di Davide; poi S6 (cimelio, premi, offerte, conferma della tana); gli fps con lo smalto sul suo PC.
