@@ -6581,3 +6581,10 @@ Aperto: il suo giudizio sullo schiaffo nuovo. Se va bene si rifanno così tutti 
 
 - PR 196 unita: i passi Q1-Q5 sono finiti. Chiesto a Davide se diventano l'inizio del gioco vero: "Resta una prova". Si gioca col tasto O, la partita di sempre non cambia.
 - Aperto, se un giorno diventa il gioco vero: il suo giudizio sui testi delle domande, il menu per cambiare il colore della sciarpa, le regole in `docs/DESIGN.md`, un tasto per tornare alla squadra offerta.
+
+## 2026-12-28 — Il Padrone: "Il buio", seconda parte, la scena
+
+- Giudizio di Davide sulla prima parte (regola e menu): "Buio ok, fai la scena".
+- Fatto: primissimo piano degli occhi, poi si guarda con i suoi occhi mentre passa da uno all'altro, campo largo e la luna si spegne; dopo la scelta nero secco, e quando torna la luce è già addosso a chi aveva scelto; finito il colpo, un altro nero ed è al suo posto. In piedi e a quattro zampe, con 1, 2, 3 e 4 mostri. Codice in `scripts/ui/duel_dark_scenes.gd`.
+- Verificato da riga di comando: le 12 parti di `--only=dark` (con controlli nuovi: si vede chi è guardato, cambia posto solo a schermo nero, compare vicino senza toccare gli altri), regole, interventi, schermata, allarme, tempi, camera, momenti forti; guardate le immagini di tre giri interi.
+- Aperto: il giudizio di Davide. Poi la camera del duello col Padrone in piedi (occhi fuori schermo in alcune mosse), la caduta e le 20:00, e infine lui al posto di Rampasso nella brughiera.

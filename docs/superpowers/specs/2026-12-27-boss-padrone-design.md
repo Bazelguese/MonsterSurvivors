@@ -55,9 +55,9 @@ La regola di combattimento ("ti imita") nasce in `docs/PROGETTI_BOSS_QUARTA_SERI
 
 **Le braccia (2026-12-28).** Davide: "non sembra manco essere collegato alla spalla". Ora una scapola accompagna il braccio, il braccio non si avvita più su se stesso, e le mani dietro la schiena stanno più in basso: escono oscillando dalla spalla. Il carattere dei movimenti non cambia.
 
-## La regola nuova: "Il buio" (approvata da Davide il 2026-12-28; prima parte costruita)
+## La regola nuova: "Il buio" (approvata da Davide il 2026-12-28; costruita)
 
-*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone**, e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude, approvata da lui. Costruita la prima parte, regola e menu; la scena è la seconda.
+*2026-12-28.* Davide: "togliamo sto concept dell'imitazione di te, deve solo far paura". **"Ti imita" e il rancore sono tolti dal Padrone**, e fra le strade proposte ha scelto "Il buio". Quello che segue è una proposta di Claude, approvata da lui. Prima parte, regola e menu: "Buio ok, fai la scena". Seconda parte, la scena: costruita lo stesso giorno, aspetta il suo giudizio.
 
 ### Come funziona
 - **Un giro sì e uno no**, dal secondo, il primo attacco normale del suo turno arriva al buio. La luna si spegne: restano due occhi rossi, il menu e le caselle della squadra.
@@ -94,8 +94,14 @@ Quando la luna torna è già addosso a chi ha scelto, senza un passo, e colpisce
 
 Con 2 mostri, se il bot indovina sempre vince il 97%. Un mostro solo si ha solo nella prova "partire da soli": lì il buio pesa di più, perché chi interviene è sempre lo stesso; da guardare quando il Padrone entra in partita.
 
-### Manca
-La scena vera (seconda parte): primi piani degli occhi mentre guarda, la luna che si spegne, e lui che quando torna la luce è già addosso, senza un passo.
+### La scena (seconda parte, 2026-12-28)
+1. **Gli occhi.** Primissimo piano, la camera gli si stringe addosso (0,8 secondi).
+2. **Con i suoi occhi.** Un battito di palpebre e si guarda da dentro: la squadra vista da lui, uno alla volta in mezzo allo schermo col cerchio rosso sotto. Si avvicina piano a chi guarda, allo stesso passo per tutti: su uno resta di più.
+3. **La luna si spegne.** Campo largo, lui in fondo, gli occhi più accesi; poi il buio, e si sceglie come prima.
+4. **È già lì.** Fatta la scelta, nero secco. Torna la luce e lui è accanto a chi aveva scelto, in agguato, visto da dietro e dal basso. Per 0,7 secondi non si muove nessuno. Poi parte chi interviene, e lui colpisce.
+5. **Non c'è più.** Dopo il colpo resta chino finché la scena non finisce; un altro istante di nero, ed è di nuovo al suo posto.
+
+**Scelte di Claude:** la soggettiva al posto di alternare occhi e squadra (a mezzo secondo l'uno gli stacchi sarebbero stati dieci, e non si sarebbe capito chi guardava); il cerchio rosso resta, perché l'indizio deve leggersi; niente primo piano di chi interviene, perché tagliava la testa al boss.
 
 ## P4: gli attacchi e la regola
 
