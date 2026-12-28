@@ -16,7 +16,8 @@ PRE = ['furetto_mascherato', 'medusa_ciclope', 'talpa_geode', 'lumaca_felce', 'c
        'tartaruga_cyborg', 'tasso_occhi', 'falena', 'scarabeo', 'barracuda', 'sfinge', 'coniglio', 'leone',
        'lombrico', 'squalo', 'agnello', 'scorpione', 'pipistrello', 'axolotl', 'cavalluccio', 'cervo',
        'scoiattolo', 'clamidosauro', 'elefante', 'pescepalla', 'upupa', 'formica', 'cuculo', 'martin', 'istrice',
-       'lucciola', 'ghepardo', 'rana', 'gipeto', 'bruco']
+       'lucciola', 'ghepardo', 'rana', 'gipeto', 'bruco',
+       'grillo', 'canocchia', 'casuario', 'diavolo']  # sesto giro: le linee coi tre stadi scelti
 lev = open(f'{REPO}/docs/LINEE_EVOLUTIVE.md', encoding='utf-8').read()
 EL = {'Fuoco': 'fire', 'Acqua': 'water', 'Terra': 'earth', 'Natura': 'nature', 'Aria': 'air',
       'Fulmine': 'thunder', 'Metallo': 'metal', 'Corruzione': 'corr'}
