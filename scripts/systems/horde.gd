@@ -312,7 +312,7 @@ const FACING_MIN_SPEED: float = 0.1
 const FLASH_STEPS: float = 15.0
 const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
-## I numeri dell'animazione che lo shader delle ombre deve avere uguali a
+## I numeri dell'animazione che gli shader di ombre e sagome devono avere uguali a
 ## quello degli sprite (shaders/enemy_anim.gdshaderinc), più la pila degli sprite.
 const POSE_PARAMETERS: Array[StringName] = [
 	&"attack_pop_amount", &"breath_amount", &"breath_seconds", &"hop_length", &"hop_height", &"hop_stretch",
@@ -332,6 +332,9 @@ const STRIKE_PEAK: float = 0.25
 ## La forma della mappa: l'orda resta dentro la linea su cui ci si ferma e fuori dagli
 ## ostacoli (vuoto = il quadrato dell'arena; senza linea il quadrato, e gli ostacoli valgono).
 @export var map_shape: MapShape
+## L'aspetto della mappa: i nemici che lei copre si vedono come sagoma viola con gli occhi rossi
+## (vuoto = niente sagome). Vuole anche map_shape.
+@export var map_look: MapLook
 ## I proiettili dei mostri: quanto sono grossi, per sapere se un colpo fermato da una roccia tocca
 ## lo stesso il nemico (serve solo con map_shape).
 @export var projectile_config: ProjectileConfig
@@ -761,6 +764,8 @@ var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
 var _material: ShaderMaterial
 var _shadow_material: ShaderMaterial  # le ombre: stesso MultiMesh, altro shader
+var _silhouette_material: ShaderMaterial  # le sagome di chi è coperto dalla mappa; null = niente
+var _silhouettes: MultiMeshInstance3D
 var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
 var _flash_seconds: float = 0.0
 var _pop_seconds: float = 0.0
@@ -1056,6 +1061,7 @@ func _ready() -> void:
 			corruption.apply(material)
 	if shade_config != null:
 		_build_shadows(material)
+	_build_silhouettes(material)
 
 
 # Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
@@ -2676,6 +2682,8 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 	if _shadow_material != null:
 		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
 		_shadow_material.set_shader_parameter(&"view_right", _facing_side)
+	if _silhouette_material != null:
+		_silhouette_material.set_shader_parameter(&"view_right", _facing_side)
 
 
 ## Da collegare al segnale shot_framed della camera: nella raffica il
@@ -2763,6 +2771,30 @@ func _build_shadows(material: ShaderMaterial) -> void:
 	shadows.material_override = _shadow_material
 	shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadows)
+
+
+# Le sagome viola di chi è coperto dalla mappa: un terzo disegno dello stesso MultiMesh, con la
+# stessa posa. Senza l'aspetto della mappa o le sue tabelle non nasce niente.
+func _build_silhouettes(material: ShaderMaterial) -> void:
+	_silhouette_material = FigureSilhouette.make_horde(map_shape, map_look)
+	if _silhouette_material == null:
+		return
+	for parameter: StringName in POSE_PARAMETERS + [&"eye_masks", &"eye_color"]:
+		_silhouette_material.set_shader_parameter(parameter, material.get_shader_parameter(parameter))
+	TerrainData.teach(terrain, _silhouette_material)
+	_silhouettes = MultiMeshInstance3D.new()
+	_silhouettes.name = "Silhouettes"
+	_silhouettes.multimesh = _multimesh
+	_silhouettes.material_override = _silhouette_material
+	_silhouettes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_silhouettes)
+
+
+## Da collegare al segnale silhouettes_toggled di SilhouetteKey (partita nel canyon): spegne o
+## riaccende le sagome dei nemici coperti dalla mappa.
+func on_silhouettes_toggled(shown: bool) -> void:
+	if _silhouettes != null:
+		_silhouettes.visible = shown
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -4381,6 +4413,9 @@ func _update_enemies(sim_delta: float) -> void:
 	if _shadow_material != null:
 		_shadow_material.set_shader_parameter(&"anim_time", _anim_time)
 		_shadow_material.set_shader_parameter(&"tamer_position", target)
+	if _silhouette_material != null:
+		_silhouette_material.set_shader_parameter(&"anim_time", _anim_time)
+		_silhouette_material.set_shader_parameter(&"tamer_position", target)
 	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
 	var pop_scale: float = 1.0 / _pop_seconds if _pop_seconds > 0.0 else 0.0
 	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0

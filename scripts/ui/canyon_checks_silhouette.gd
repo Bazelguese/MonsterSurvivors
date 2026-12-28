@@ -198,10 +198,12 @@ var _known_around: Dictionary[int, PackedVector2Array] = {}
 
 static func run(test: CanyonGameTest) -> void:
 	var checks := CanyonChecksSilhouette.new()
-	await checks._run(test)
+	await checks._run(test, checks._all_checks, checks._player_shots)
 
 
-func _run(test: CanyonGameTest) -> void:
+# Ferma la scena, fa i controlli `checks` e la lascia com'era; `photos`, a scena di nuovo viva, solo
+# con --shots. Lo usa anche chi controlla le sagome dell'orda (canyon_checks_enemy_silhouette.gd).
+func _run(test: CanyonGameTest, checks: Callable, photos: Callable) -> void:
 	_test = test
 	_squad = test._squad
 	_tamer = test._tamer
@@ -246,23 +248,7 @@ func _run(test: CanyonGameTest) -> void:
 		_put_line(i, TEAM[i], 0)
 	await _settle()
 
-	_data_checks()
-	await _settle()
-	for view: View in _views:
-		await _covered_checks(view)
-	for view: View in _views:
-		await _crowd_check(view)
-	await _front_checks()
-	await _pose_checks()
-	await _attached_checks()
-	await _change_checks()
-	await _absent_checks()
-	await _light_check()
-	_facing_check()
-	await _switch_check()
-	await _risen_checks()
-	_squad.on_bones_toggled()
-	await _bones_checks()
+	await checks.call()
 
 	_clear_horde()
 	_horde._anim_time = horde_clock
@@ -288,7 +274,7 @@ func _run(test: CanyonGameTest) -> void:
 		node.process_mode = modes[node]
 	await test._seconds(0.5)
 	if not test._shots_folder.is_empty():
-		await _player_shots()
+		await photos.call()
 		for i: int in before.size():
 			CanyonChecksSquad._put_line(_squad, i, before[i], 0)
 		test._put_tamer(_shape.start)
@@ -298,6 +284,26 @@ func _run(test: CanyonGameTest) -> void:
 
 # ---------------------------------------------------------------------------
 # I controlli
+
+
+func _all_checks() -> void:
+	_data_checks()
+	await _settle()
+	for view: View in _views:
+		await _covered_checks(view)
+	for view: View in _views:
+		await _crowd_check(view)
+	await _front_checks()
+	await _pose_checks()
+	await _attached_checks()
+	await _change_checks()
+	await _absent_checks()
+	await _light_check()
+	_facing_check()
+	await _switch_check()
+	await _risen_checks()
+	_squad.on_bones_toggled()
+	await _bones_checks()
 
 
 func _data_checks() -> void:
@@ -857,6 +863,7 @@ func _switch_check() -> void:
 	await _press_switch()
 	var off: Image = await _grab()
 	var bare: bool = _tamer._body.material_overlay == null and _squad._view_sprites.all(func(other: Sprite3D) -> bool: return other.material_overlay == null)
+	bare = bare and _horde_silhouettes() != null and not _horde_silhouettes().visible
 	var hidden: int = _count_different(before, off)
 	var left: int = await _tinted()
 	await _press_switch()
@@ -1102,6 +1109,13 @@ func _silhouettes(on: bool) -> void:
 	for i: int in _squad._view_sprites.size():
 		if _squad._bones_of(i) != null:
 			FigureSilhouette.teach_view(_silhouette(_squad._bones[i].body.mesh_view), on)
+	if _horde_silhouettes() != null:
+		_horde_silhouettes().visible = on
+
+
+# Le sagome viola dell'orda, un nodo solo per tutti; null se non ce ne sono.
+func _horde_silhouettes() -> MultiMeshInstance3D:
+	return _horde.get_node_or_null(^"Silhouettes")
 
 
 # Un élite vero, chiesto all'orda come fa la partita, coi piedi in un punto.
