@@ -1,0 +1,82 @@
+# Il Coro, boss in 3D: progetto
+
+**Messo da parte da Davide il 2026-12-27** ("Metti da parte quei 3", con Telo e Gregge), non scartato. Il passo C1 è fatto e lui non l'ha ancora giudicato; C2 non parte finché non lo dice.
+
+**Stato: approvato da Davide il 2026-12-27** ("Approvo, fai il corpo"). Prima aveva scelto l'ordine ("Prima il Coro", 2026-12-27). Aspetto e idee vengono da `docs/PROGETTO_GIOSTRA_E_CORO.md` e dal filmato `docs/bozze/giostra_e_coro/coro.mp4`, che ha visto. Il resto lo ha proposto Claude e lui l'ha approvato col documento.
+
+## Perché
+Davide vuole boss inquietanti senza che siano solo sangue. Di questo l'hanno convinto due cose: **le tante facce che fissano** e **la metà vita**. Se durante i lavori bisogna tagliare, quelle due non si toccano.
+
+## Cosa deve riuscire
+- Capisci chi sta per essere colpito **guardando dove guardano le maschere**, prima ancora di leggere la schermata.
+- A metà vita il volto grande si riconosce subito, da ogni inquadratura del duello.
+- Gli attacchi li fa il corpo. Niente disegni in pixel sopra i colpi da vicino, come hai deciso per L'ultimo domatore.
+- Niente si attraversa: maschere, stoffa e mostri.
+
+## Cosa non si fa
+- Nessun numero nuovo: vita, danni, tempi e regola sono quelli di oggi della Sfinge.
+- Niente sangue. Niente voci con parole.
+- La Giostra non si comincia: viene dopo, con un progetto suo.
+
+## Quando si incontra
+Prende **il posto della Sfinge** (Terra e Aria, regola dell'enigma). Quindi nella brughiera esce quando il sorteggio dà la Sfinge; negli altri tre casi c'è L'ultimo domatore. L'arena non cambia.
+
+**Il mistero nelle roccaforti.** Finché il boss era uno solo, la sagoma nera non svelava niente. Con due, la sagoma dice subito chi è. Proposta: fino alla seconda roccaforte si vede **una macchia nera uguale per tutti** con "???", poi il suo ritratto.
+
+## I momenti
+
+| Momento | Cosa si vede |
+|---|---|
+| Aspetta | Ondeggia piano. Le maschere scivolano sulla stoffa per restare dalla tua parte. |
+| Sceglie il bersaglio | Si voltano tutte insieme verso di lui. **Una arriva dopo.** |
+| Allarme | Il collo si allunga verso il bersaglio e resta sospeso, con le facce a un passo. |
+| Mostra il colpo che farà | Dalle bocche e dal collo: abbassato, gonfio, di schiena, o con gli occhi che si accendono. |
+| Colpito | Le maschere dalla parte del colpo sbattono e si girano di lato, poi tornano. |
+| A terra | Cadono tutte nello stesso istante. La stoffa resta su un momento, vuota, poi si affloscia. |
+| Si rialza | Si rimettono in fila di schiena, e si voltano. |
+| Metà vita | La stoffa cade, ne escono altre, si schierano di schiena e si voltano: **il volto**. Resta fino alla fine. |
+| Vinto | Smettono di guardarti una alla volta. Resta quella in ritardo. Si volta, e cadono tutte. |
+| Nella tana | Lo stesso corpo, più grande. **Visto dall'alto, le facce sono girate in su: guardano te.** Pianta a terra "la testa". |
+
+## I colpi
+
+Numeri, elementi e ritmo sono quelli di oggi.
+
+| Colpo | Prima era | Prende | Come lo fa |
+|---|---|---|---|
+| **Abbraccio** (terra, 12) | Artigliata | uno solo, danno pieno | Il collo gli passa dietro, le facce gli stanno attorno, poi stringe |
+| **Canone** (aria, 4,5 x 3) | Raffica di sabbia | uno solo | Tre gruppi aprono la bocca uno dopo l'altro. Il colpo vola dal gruppo che canta |
+| **Voltata** (aria, 12) | Manrovescio | **tutti**, col danno diviso | Si girano di schiena, risucchiano l'aria, si rigirano: la ventata |
+| **Sguardo** (terra, 12) | Sguardo di pietra | uno solo | Silenzio. Gli occhi si accendono uno alla volta, poi tutti insieme |
+| **La tua voce** (speciale, metà vita del domatore) | Tempesta del deserto | il domatore | Tutte le bocche aperte, nessun suono. Poi parla solo quella in ritardo |
+
+- La Voltata prende tutti come le spazzate de L'ultimo domatore: stessa divisione del danno, già misurata. Oggi anche l'Artigliata è una spazzata; l'Abbraccio invece va su uno solo, perché abbraccia uno. **L'equilibrio con 2, 3 e 4 mostri va rimisurato** per questo.
+- Dopo metà vita gli stessi colpi li fa il volto: la bocca grande canta il Canone aprendosi di più a ogni voce, e l'Abbraccio diventa un morso.
+- **L'enigma:** una sola maschera ha il colore dell'elemento con cui cominciare il giro. Il foglietto che lo scrive resta.
+- **Gli occhi del boss** per schermata e telecamera sono due: quelli della maschera in cima al collo, poi i due occhi grandi del volto.
+
+## Come si costruisce (approcci)
+1. **Un corpo di stoffa con le ossa, e le maschere tutte in un disegno solo. Proposto.** Ogni maschera è la stessa forma ripetuta, con posto, bocca, occhi e colore suoi. Muoverne cento costa quasi come muoverne una, e ognuna può guardare dove vuole: è quello che serve al volto.
+2. *Ogni maschera attaccata a un osso del modello*, come le mani de L'ultimo domatore. Riusa il codice com'è, ma sono più di cento ossa, e le maschere non potrebbero scivolare sulla stoffa né cambiare posto a metà vita.
+3. *Il volto grande come modello a parte*, scambiato a metà vita. Più facile, ma si vedrebbe lo scambio, e il volto non cambierebbe espressione voltando le maschere: si perderebbe la parte più forte.
+
+## Com'è fatto
+- **Forno** `tools/choir_model.py`, con gli attrezzi di `model_core.py` (non si cambiano): scrive in `art/choir/` stoffa, maschera e tessuti.
+- **`ChoirModel`** (`scripts/systems/choir_model.gd`): il corpo. Va col tempo di chi lo usa, mai con quello del motore. Numeri in un file di dati.
+- **Nel duello** è un `DuelBoss` suo, accanto a quello de L'ultimo domatore. Oggi la scelta del corpo è fra "sprite" e "L'ultimo domatore": diventa una cosa che dice il file del corpo (`BossBodyData`), senza un `if` sul nome. Lo stesso nella tana.
+- **Peso.** Le maschere si rifanno molto più semplici: circa 80 triangoli invece di 320. In tutto circa **4.500 triangoli** nella prima metà e **10.000** col volto. Il tetto usato finora è 5.000: il volto lo supera, e serve il tuo ok dopo aver visto gli fps sul tuo PC. Se pesa, si tolgono maschere dal volto.
+
+## Rischi
+- **La telecamera vicina.** Il volto è largo: potrebbe finire dietro al menu, o coprire un mostro. Si controlla con 2, 3 e 4 mostri.
+- **Le maschere più semplici** potrebbero sembrare palline da vicino. Si guarda nel primo passo, prima di andare avanti.
+- **Si perde la paura se è troppo veloce.** Nel filmato la metà vita dura 5 secondi; nel duello va tenuta corta. Se serve, si taglia il volo, non la voltata.
+
+## Passi
+Uno alla volta. Dopo ognuno guardi e decidi tu.
+
+- **C1, il corpo.** Stoffa e maschere leggere, il volto fermo, vetrina dove girargli attorno, con le facce che ti seguono. *Fatto il 2026-12-27, da giudicare: 36 maschere e 3.740 triangoli col corpo, 111 e 8.990 col volto.* Il gioco non cambia. **Può partire subito:** sono solo file nuovi, non si incrocia con l'altra chat.
+- **C2, si muove.** Tutti i momenti e i colpi nella vetrina, con un video.
+- **C3, nel duello.** Attesa, colpito, a terra, metà vita, fine, ritratto. *Da qui in poi L'ultimo domatore dev'essere nel ramo principale.*
+- **C4, attacca.** I colpi veri, l'allarme, lo speciale, l'enigma. Equilibrio rimisurato.
+- **C5, nella tana**, e la macchia nera uguale per tutti nelle roccaforti.
+- **C6, i suoni e la prova generale.** Partite automatiche intere col Coro.

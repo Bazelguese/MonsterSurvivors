@@ -1,0 +1,70 @@
+extends Node
+## Riproduce una bozza che si muove: ogni fotogramma e' una forma gia' pronta (moving.py), qui ci sono radura, luce e camera.
+## passi.tscn -- nome resto modulo   (disegna i fotogrammi con numero % modulo == resto); -- nome foto = tutti quelli che ci sono
+const DUEL: PackedScene = preload("res://scenes/boss_duel.tscn")
+const SQUAD: DuelSetup = preload("res://data/duel/prova_classi.tres")
+const DIR: String = "/tmp/claude-0/s/012365472080/scratchpad/w5/out/"
+func _ready() -> void:
+	DuelStage.DEFAULT_CONFIG.set(&"entrance", false)
+	RenderingServer.render_loop_enabled = false
+	var a: PackedStringArray = OS.get_cmdline_user_args()
+	var film: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + a[0] + ".json"))
+	var scene: Node3D = DUEL.instantiate() as Node3D
+	add_child(scene)
+	var stage: DuelStage = scene.get_node(^"DuelStage") as DuelStage
+	(scene.get_node(^"DuelSystem") as DuelSystem).start(SQUAD.for_class(load("res://data/classes/specialista.tres")))
+	(scene.get_node(^"Ui") as CanvasLayer).visible = false
+	await get_tree().create_timer(0.6).timeout
+	stage.boss_figure().visible = false
+	var c: DuelStageConfig = stage.config
+	c.sway_turn = 0.0; c.sway_tilt = 0.0; c.sway_roll = 0.0; c.creep = 0.0
+	stage._camera.speed = 1.0
+	for k: int in 4: stage.figure_of(k).appear(false, 0.05)
+	var root: Node3D = Node3D.new(); scene.add_child(root)
+	var body: MeshInstance3D = MeshInstance3D.new(); root.add_child(body); body.extra_cull_margin = 50.0
+	var shade: MeshInstance3D = MeshInstance3D.new(); var disc: PlaneMesh = PlaneMesh.new(); disc.size = Vector2(4.6, 3.8); shade.mesh = disc
+	var dark: ShaderMaterial = ShaderMaterial.new(); dark.shader = Shader.new()
+	dark.shader.code = "shader_type spatial; render_mode unshaded, depth_draw_never; void fragment(){ ALBEDO = vec3(0.0,0.0,0.02); ALPHA = 0.62 * smoothstep(0.5, 0.05, length(UV-vec2(0.5))); }"
+	shade.material_override = dark; root.add_child(shade)
+	var size: float = 2.85 * float({"capofila": 0.74, "padrone": 0.82, "cercatore": 0.78}[a[0]])
+	var way: Vector3 = -c.line()
+	var kinds: Dictionary = {}
+	var shot: DuelShot = DuelShot.new()
+	var first: bool = true
+	var keys: Array = film.keys()
+	if a[1] != "foto": keys = keys.filter(func(k: String) -> bool: return int(k) >= int(a[1]) and int(k) < int(a[2]))
+	for key: String in keys:
+		var f: Dictionary = film[key]
+		if not kinds.has(f["m"]):
+			var m: ShaderMaterial = ShaderMaterial.new(); m.shader = load("res://_bozza/boss.gdshader")
+			var image: Image = Image.load_from_file(DIR + f["m"] + ".png"); image.generate_mipmaps()
+			m.set_shader_parameter(&"cloth", ImageTexture.create_from_image(image)); m.set_shader_parameter(&"moon_direction", c.moon_direction)
+			kinds[f["m"]] = [m, FileAccess.get_file_as_bytes(DIR + f["m"] + ".uv").to_vector2_array(), _turned(FileAccess.get_file_as_bytes(DIR + f["m"] + ".tri").to_int32_array())]
+		var kind: Array = kinds[f["m"]]
+		var both: PackedVector3Array = FileAccess.get_file_as_bytes(DIR + "%s_%05d.bin" % [a[0], int(key)]).to_vector3_array()
+		var n: int = int(f["n"])
+		var arrays: Array = []; arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = both.slice(0, n); arrays[Mesh.ARRAY_NORMAL] = both.slice(n, n * 2); arrays[Mesh.ARRAY_TEX_UV] = kind[1]; arrays[Mesh.ARRAY_INDEX] = kind[2]
+		var mesh: ArrayMesh = ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		body.mesh = mesh; body.material_override = kind[0]
+		root.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z) + deg_to_rad(float(f["yaw"]))).scaled(Vector3.ONE * size), c.boss_at)
+		var q: Array = f["cam"]
+		shade.position = Vector3(0.0, 0.02, float(f.get("at", q[2])))
+		shot = DuelShot.new()
+		shot.look_at = root.global_transform * Vector3(q[0], q[1], q[2]); shot.distance = q[3]; shot.tilt = q[4]; shot.turn = q[5]; shot.fov = q[6]
+		stage._camera.go(shot, 0.0)
+		if float(f["shake"]) > 0.001: stage._camera.shake(float(f["shake"]))
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if first or a[1] == "foto":
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			first = false
+		RenderingServer.render_loop_enabled = false
+		get_viewport().get_texture().get_image().save_jpg(DIR + "an/%s_%05d.jpg" % [a[0], int(key)], 0.96)
+	get_tree().quit()
+func _turned(t: PackedInt32Array) -> PackedInt32Array:   # Godot gira i triangoli al contrario
+	for i: int in range(0, t.size(), 3):
+		var x: int = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = x
+	return t

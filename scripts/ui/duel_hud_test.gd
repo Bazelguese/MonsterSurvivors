@@ -1256,10 +1256,40 @@ func _check_relics() -> void:
 
 
 # La regola di ogni boss (docs/PIANO_BOSS_SORTEGGIO.md): foglietti, carta, avviso.
+# Il Padrone: ogni carta dice cosa torna indietro, e i foglietti cosa farà.
+func _check_echo_card(who: String) -> void:
+	await _go_near()
+	for step: int in _hud.state.names.size():
+		if step > 0:
+			_press(&"move_down")
+		await _settle(12)
+		var choice: int = _hud.state.cursor
+		if not _hud.state.echo_text(choice).is_empty():
+			_reads("%s: la carta %d dice cosa torna" % [who, choice], _hud.state.echo_text(choice), "fan")
+		_all_inside("%s: carta %d" % [who, choice])
+	_check("%s: almeno una voce torna indietro" % who, _hud.state.echoes.has(_hud.state.echo_text(0)) and not _hud.state.echo_text(0).is_empty())
+	for choice: int in _duel._setup.fighters[0].moves.size() + 1:
+		var copy: BossAttackData = _duel._rule.echo_of(_duel._setup.fighters[0], choice)
+		if copy != null:
+			_duel._rule.echo = copy
+			_duel._rule.emit()
+			await _settle(12)
+			_reads("%s: il foglietto dice cosa copia" % who, _duel._rule.notes()[0], "chips")
+			_all_inside("%s: copia la voce %d" % [who, choice])
+	_duel._enraged = true
+	_duel._rule.last_actor = 1
+	_duel._rule.emit()
+	_duel._offer()
+	await _settle(12)
+	_reads("%s: il rancore sul foglietto" % who, _duel._rule.notes()[0], "chips")
+	_reads("%s: il rancore sulla carta" % who, "se è l'ultimo, colpisce lui", "fan")
+	_all_inside("%s: rancore" % who)
+
+
 func _check_rules() -> void:
 	var before: BossData = DuelGate.practice_boss
 	_orders_on(true)
-	for boss: String in ["lombrico", "squalo", "sfinge"]:
+	for boss: String in ["lombrico", "squalo", "sfinge", "padrone"]:
 		DuelGate.practice_boss = load("res://data/bosses/%s.tres" % boss)
 		for count: int in [2, 3, 4]:
 			await _open(_squad(count))
@@ -1296,6 +1326,8 @@ func _check_rules() -> void:
 					await _settle()
 					_reads("%s: la carta giusta lo dice" % who, "enigma +1", "fan")
 					_all_inside("%s: enigma" % who)
+				"padrone":
+					await _check_echo_card(who)
 			_duel.boss_rule_worked.emit(DuelBossRule.Event.FULL, "prova", null)
 			_check("%s: l'avviso si legge" % who, _hud._popups.any(func(popup: Dictionary) -> bool: return popup["text"] == "prova"))
 	_orders_on(false)
@@ -1577,6 +1609,15 @@ func _take_shots(moment: String, file: String) -> void:
 			_duel._rule.emit()
 			_duel._offer()
 			await _go_near()
+			_press(&"move_down")
+		if _duel._rule._is(BossRuleData.Kind.MIMIC):
+			# Quello che copierebbe adesso; con --torn il rancore contro il secondo.
+			await _go_near()
+			_duel._rule.echo = _duel._rule.echo_of(_duel._setup.fighters[1], 1)
+			_duel._enraged = "--torn" in OS.get_cmdline_user_args()
+			_duel._rule.last_actor = 1
+			_duel._rule.emit()
+			_duel._offer()
 			_press(&"move_down")
 		await _settle(60)
 		if moment.begins_with("stuck"):

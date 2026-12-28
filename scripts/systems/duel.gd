@@ -146,6 +146,8 @@ signal boss_shaken(notches: int)
 ## null); quando succede qualcosa; un mostro colpito dall'attacco che prende tutti.
 signal boss_rule_changed(notes: PackedStringArray, element: TypeData)
 signal boss_rule_worked(event: int, text: String, element: TypeData)
+## Subito prima, se riguarda un mostro: chi sta per copiare, o con chi ce l'ha.
+signal boss_rule_eyed(fighter: int)
 signal fighter_swept(fighter: int, damage: int)
 ## Lo stesso colpo parte anche verso questi mostri, e arriva fra seconds secondi.
 signal sweep_launched(fighters: PackedInt32Array, seconds: float)
@@ -258,6 +260,8 @@ signal order_active_changed(text: String)
 ## Per ogni voce che sta per essere offerta (arriva prima di choices_offered):
 ## cosa le dà l'ordine attivo ("" = niente).
 signal choice_boosts_offered(texts: PackedStringArray)
+## Per ogni voce, cosa farà il boss se è l'ultima del giro (la sua regola; "" = niente di suo).
+signal choice_echoes_offered(texts: PackedStringArray)
 ## Prima di choices_offered: per ogni voce lo stato comune che lascia (chi
 ## prepara) o che vuole (chi chiude); null = nessuno.
 signal choice_openings_offered(openings: Array[DuelOpeningData])
@@ -948,6 +952,7 @@ func _next_in_action() -> void:
 		return
 	if _actor < _acted.size():
 		_class.action_done(_actor)
+		_rule.action_done(_actor, _choice)
 		_acted[_actor] = 1
 		spend_action()
 		var fighter: DuelFighter = _setup.fighters[_actor]
@@ -1411,6 +1416,7 @@ func _offer() -> void:
 	var closes: PackedByteArray = PackedByteArray()
 	var aims: PackedInt32Array = PackedInt32Array()
 	var boosts: PackedStringArray = PackedStringArray()
+	var echoes: PackedStringArray = PackedStringArray()
 	var openings: Array[DuelOpeningData] = []
 	for choice: int in _choice_count(_actor):
 		var element: TypeData = _choice_element(fighter, choice)
@@ -1438,6 +1444,7 @@ func _offer() -> void:
 		if choice > 0:
 			texts.append(_rule.boost_text(element))
 		boosts.append(" · ".join(Array(texts).filter(func(text: String) -> bool: return not text.is_empty())))
+		echoes.append(_rule.echo_text(fighter, choice))
 		aims.append(_aim_of(fighter, choice))
 		openings.append(data.opening if data != null and config.preparations else null)
 		closes.append(1 if usable and cast != null and cast.closes else 0)
@@ -1446,6 +1453,7 @@ func _offer() -> void:
 	choice_aims_offered.emit(aims)
 	choice_marks_offered.emit(roles, closes)
 	choice_boosts_offered.emit(boosts)
+	choice_echoes_offered.emit(echoes)
 	choice_openings_offered.emit(openings)
 	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions, notes)
 
@@ -1849,7 +1857,7 @@ func _begin_attack() -> void:
 		_moves.emit_waiting()
 	# L'attacco speciale prende il posto del primo del turno.
 	_special_now = _special_due()
-	_attack = boss.special if _special_now else boss.attack_list()[_attack_cursor % boss.attack_list().size()]
+	_attack = boss.special if _special_now else _rule.coming(_attack_cursor)
 	_attack_index = _attacks_done
 	_attacks_left -= 1
 	# Il prossimo attacco può aver perso l'ultimo colpo (mai l'unico).
@@ -1859,7 +1867,7 @@ func _begin_attack() -> void:
 	# Le trappole scattano quando si muove: prima la scena mostra il morso.
 	var ready: Array[TechniqueData] = _moves.traps_ready()
 	if ready.is_empty():
-		_prepare_attack(delays)
+		_announce_attack(delays)
 		return
 	_passives.trawled(ready.size())
 	traps_incoming.emit(ready)
@@ -1877,7 +1885,15 @@ func _spring_traps(delays: PackedFloat32Array) -> void:
 		_state = _State.BOSS_GAP
 		_gap_left = config.attack_gap_seconds
 		return
-	_wait_scene(_prepare_attack.bind(delays))
+	_wait_scene(_announce_attack.bind(delays))
+
+
+# La sua regola può volere un momento prima: guarda chi sta per copiare, o con chi ce l'ha.
+func _announce_attack(delays: PackedFloat32Array) -> void:
+	if not _special_now and _rule.announce():
+		_wait_scene(_prepare_attack.bind(delays))
+	else:
+		_prepare_attack(delays)
 
 
 # Sceglie il bersaglio e prepara i colpi.
@@ -2795,7 +2811,7 @@ func _emit_threat() -> void:
 	var target: int = -1
 	if boss_will_attack():
 		target = 0 if _special_warned else _next_target(true) + 1
-		var next: BossAttackData = boss.attack_list()[_attack_cursor % boss.attack_list().size()]
+		var next: BossAttackData = _rule.coming(_attack_cursor)
 		if not _special_warned and DuelBlows.spread_of(boss, next) != DuelBlows.Spread.ONE:
 			target = THREAT_ALL
 	if target != _threat:
@@ -2821,6 +2837,8 @@ func _next_target(only_look: bool) -> int:
 		return _passives.provoker()
 	if _moves.is_hooked() and _targetable(_moves.hooked_by):
 		return _moves.hooked_by
+	if _rule.grudge() >= 0:
+		return _rule.grudge()
 	var every: int = config.tamer_target_every
 	var on_tamer: bool = every > 0 and _boss_attack_count % every == every - 1
 	if not only_look:

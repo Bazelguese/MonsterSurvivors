@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="BossModelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_model_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = 1.18
+light_from = Vector3(-0.6, 0.75, 0.45)
+tone_dark = Vector3(0.3, 0.27, 0.42)
+tone_middle = Vector3(0.72, 0.66, 0.8)
+tone_light = Vector3(1.22, 1.12, 1.08)
+steps = Vector4(0.25, 0.6, 0.55, 0.92)
+rim_color = Vector3(0.62, 0.52, 1)
+rim_strength = 2.0
+rim_from = 0.35
+eye_boost = Vector3(1.6, 1, 1)
+menace_reach = 0.62
+looping = Array[StringName]([&"idle", &"run", &"loom", &"downed", &"stuck", &"stuckL", &"walk"])
+blend_seconds = 0.2
+blends = Dictionary[StringName, float]({
+&"downed": 0.1,
+&"hit": 0.06,
+&"idle": 0.35,
+&"land": 0.0,
+&"loom": 0.3,
+&"run": 0.12,
+&"split": 0.2,
+&"walk": 0.3
+})
+strike_at = Dictionary[StringName, float]({
+&"cast": 1.0667,
+&"die": 7.1,
+&"fall": 1.0,
+&"land": 1.9,
+&"poundL": 0.9667,
+&"poundR": 0.9667,
+&"slamB": 0.9667,
+&"slamL": 0.9667,
+&"slamR": 0.9667,
+&"snapB": 0.8,
+&"snapL": 0.8,
+&"snapR": 0.8,
+&"sweepL": 0.8667,
+&"sweepR": 0.8667
+})
+loaded_at = Dictionary[String, float]({
+"cast": 0.42,
+"pound": 0.5,
+"slam": 0.5,
+"snap": 0.36,
+"sweep": 0.42
+})
+strike_hand = Dictionary[StringName, String]({
+&"cast": "cage",
+&"poundL": "FL",
+&"poundR": "FR",
+&"slamB": "FR",
+&"slamL": "FL",
+&"slamR": "FR",
+&"snapB": "FL",
+&"snapL": "FL",
+&"snapR": "FR",
+&"sweepL": "FL",
+&"sweepR": "FR"
+})
+strike_tail = 0.42
+load_rate_most = 2.2
+bounce = Vector2(0.7, 0.35)
+bounce_seconds = 0.4
+twitch_every = Vector2(5, 10)
+die_from_down = 0.0
+die_blend_seconds = 0.7
