@@ -200,6 +200,9 @@ var _fall_from: Vector2 = Vector2.ZERO
 var _fall: float = 0.0
 var _open: float = 0.0
 var _aim_age: float = 0.0
+# Chi brucia, e quanto (Heatseeker).
+var _fires: PackedVector2Array = PackedVector2Array()
+var _heats: PackedFloat32Array = PackedFloat32Array()
 # Quanti nemici hanno il presagio della falena.
 var _omened: int = 0
 var _card: AimCard = AimCard.new()
@@ -422,6 +425,10 @@ func _target_for(slot: int) -> Array:
 		_ally = AllyAim.nearest(technique.ally_target, _owner_slots[slot], cursor, _tamer_pos, _tamer_known, _monster_positions, _down, _field)
 		var place: Vector2 = monster if _ally == TechniqueData.ALLY_NONE else _tamer_pos if _ally == TechniqueData.ALLY_TAMER else _monster_positions[_ally]
 		return [place, place]
+	if technique.seeks_burning > 0.0:
+		# Sceglie da sola: va su chi brucia di più.
+		var hot: Vector2 = HordeHeat.hottest(_fires, _heats, monster, _tamer_pos, technique.seeks_burning)
+		return Array(_kept(slot, technique, hot, hot)) if hot.is_finite() else [monster, monster]
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
@@ -682,7 +689,32 @@ func _aims_at_nobody() -> bool:
 		return _enemy_count == 0
 	if _techniques[_chosen].fulfils_omens:
 		return _omened == 0 and not _omens_coming()
+	if _techniques[_chosen].seeks_burning > 0.0:
+		return not _finds_fire() and not _fire_coming()
+	if why_not() != "":
+		return true
 	return map_shape != null and _is_a_point(drawn_move(_chosen).shape, _aim_a, _aim_b)
+
+
+## Perché la mossa scelta non può partire, da leggere ("" = può): le manca la riserva.
+func why_not() -> String:
+	var forecast: LaunchForecast = (_planned[_chosen] as TechniqueData).forecast if _planned.has(_chosen) else null
+	return forecast.why_not if forecast != null else ""
+
+
+# Heatseeker: brucia qualcuno, o brucerà per una mossa che parte prima.
+func _finds_fire() -> bool:
+	return HordeHeat.hottest(_fires, _heats, _tamer_pos, _tamer_pos, _techniques[_chosen].seeks_burning).is_finite()
+
+
+func _fire_coming() -> bool:
+	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
+
+
+## Da collegare al segnale burning_told dell'orda.
+func on_burning_told(positions: PackedVector2Array, heats: PackedFloat32Array) -> void:
+	_fires = positions
+	_heats = heats
 
 
 # Se in coda c'è già una mossa che metterà dei presagi prima di questa.
@@ -948,6 +980,10 @@ func card_lines() -> Array:
 			lines.append(["Prima i presagi, poi il fuoco", 30, NOTE_WEAK])
 		else:
 			lines.append(["%d %s fuoco" % [_omened, "prende" if _omened == 1 else "prendono"], AimCard.HEAD, white])
+	elif technique.seeks_burning > 0.0 and not _finds_fire():
+		lines.append(["Prima il fuoco, poi lui", 30, NOTE_WEAK] if _fire_coming() else ["Nessuno brucia", 30, NOTE_RESIST])
+	elif why_not() != "":
+		lines.append([why_not(), 30, NOTE_RESIST])
 	elif _area_active and _aims_at_nobody():
 		lines.append(["Niente da colpire qui", 30, NOTE_RESIST])
 	elif _area_active:
@@ -955,6 +991,12 @@ func card_lines() -> Array:
 		# fili. Quelli nell'area, se sono un altro numero, si scrivono a parte.
 		var taken: int = _reach.get(_chosen, _enemy_count) if links_config != null else _enemy_count
 		lines.append(["%d %s" % [taken, "colpito" if taken == 1 else "colpiti"], AimCard.HEAD, white])
+		if technique.drinks_burn > 0.0:
+			var put_out: int = 0
+			for spot: Vector2 in _fires:
+				put_out += int(spot.distance_to(_aim_a) <= drawn_move(_chosen).radius)
+			if put_out > 0:
+				lines.append(["%d %s e lo %s" % [put_out, "si spegne" if put_out == 1 else "si spengono", "scalda" if put_out == 1 else "scaldano"], 28, NOTE_WEAK])
 		if technique.is_glance and _owners[_chosen].omen_max > 0:
 			lines.append(["Lascia un presagio", 26, NOTE_WEAK])
 		if taken != _enemy_count:

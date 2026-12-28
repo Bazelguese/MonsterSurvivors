@@ -1210,6 +1210,8 @@ def lasting_lines(volume):
         lines.append(f"repeat_seconds = {float(repeat)}")
     if getattr(volume, "BEHIND", False):
         lines.append("body_behind = true")
+    if getattr(volume, "MOST", 0.0):
+        lines.append(f"body_most = {float(volume.MOST)}")
     spots = getattr(volume, "SPOTS", None)
     if spots:
         unit = 1.0 / PPU

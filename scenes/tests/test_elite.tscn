@@ -31,6 +31,7 @@
 [ext_resource type="Resource" path="res://data/enemies/metal_elite.tres" id="metal_elite"]
 [ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="corruption_elite"]
 [ext_resource type="Resource" path="res://data/enemies/falena_elite.tres" id="falena_elite"]
+[ext_resource type="Resource" path="res://data/enemies/scarabeo_elite.tres" id="scarabeo_elite"]
 
 [node name="TestElite" type="Node3D"]
 script = ExtResource("script")
@@ -47,7 +48,7 @@ wave = ExtResource("wave")
 [node name="Tamer" parent="." instance=ExtResource("tamer")]
 
 [node name="Horde" parent="." instance=ExtResource("horde")]
-enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("nature"), ExtResource("earth"), ExtResource("water"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite")])
+enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("nature"), ExtResource("earth"), ExtResource("water"), ExtResource("air"), ExtResource("lightning"), ExtResource("metal"), ExtResource("corruption"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("falena_elite"), ExtResource("scarabeo_elite")])
 spawn_initial = false
 
 [node name="AllOutSystem" parent="." instance=ExtResource("allout")]

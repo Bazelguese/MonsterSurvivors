@@ -265,6 +265,8 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			# Arriva quando gli scudetti del suo disegno stanno per sparire.
 			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true, -config.shield_after_seconds)
 		return
+	if technique.grows_with_gauge() and not ghost:
+		return
 	match technique.effect:
 		TechniqueData.Effect.SQUAD_BOOST:
 			# Scintilla a tutti: la carica sul mostro (il suo foglio, o la

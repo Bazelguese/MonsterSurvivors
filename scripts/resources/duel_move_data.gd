@@ -90,6 +90,14 @@ enum Reaction { PUSH, PULL, SQUEEZE, TWIST, PRESS, TRIP, SHOCK }
 ## Quante reazioni fa scattare il segno che lascia (dalla seconda valgono metà).
 @export var mark_uses: int = 1
 
+@export_group("Le tacche di chi la usa")
+## Quante ne spende (-1 = tutte), e quante gliene servono per usarla. Una mossa che chiude
+## le conta e le spende solo se è preparata.
+@export var notch_spend: int = 0
+@export var notch_needs: int = 0
+## Danno in più per ogni tacca che spende (0.12 = +12%).
+@export var notch_damage: float = 0.0
+
 @export_group("Stato")
 ## Lascia lo stato del suo elemento (solo se colpisce).
 @export var leaves_state: bool = true

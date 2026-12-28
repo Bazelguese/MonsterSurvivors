@@ -326,3 +326,14 @@ NEW_HITS = {
     "signatures/harbinger": ("harbinger_hit", HarbingerHit, "SQUEEZE"),
 }
 NEW_MOMENTS = {}
+
+
+# Lo scarabeo, il barracuda e la sfinge stanno in un file loro.
+from vfx_group_one import ONE_EXTRA_LIBRARY, ONE_HITS, ONE_LINKS, ONE_MOMENTS, ONE_SHEETS, ONE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= ONE_SHEETS
+NEW_VOLUMES |= ONE_VOLUMES
+NEW_LINKS |= ONE_LINKS
+NEW_EXTRA_LIBRARY += ONE_EXTRA_LIBRARY
+NEW_HITS |= ONE_HITS
+NEW_MOMENTS |= ONE_MOMENTS

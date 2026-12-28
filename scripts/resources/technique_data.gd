@@ -1165,6 +1165,26 @@ enum ReapGift { HASTE_ALL, HASTE_MONSTERS, HEAL_WORST, HEAL_TAMER, HEAL_MONSTER,
 ## Eye Beam: gli stati del primo nemico della fila passano anche all'ultimo.
 @export var ferries_states: bool = false
 
+@export_group("Riserva del mostro")
+## La riserva di chi la usa (MonsterData.gauge: calore, anelli, sigilli). gauge_spend: quanto
+## ne spende (0 = niente, -1 = tutta). gauge_needs: senza almeno tanta non si può lanciare.
+## A riserva piena, in proporzione: danno, area e durata in più (1 = il doppio).
+@export var gauge_spend: int = 0
+@export var gauge_needs: int = 0
+## Come si dice, da leggere: "spende tutto il calore".
+@export var gauge_text: String = ""
+@export var gauge_damage_bonus: float = 0.0
+@export var gauge_area_bonus: float = 0.0
+@export var gauge_seconds_bonus: float = 0.0
+## Va da sola su chi brucia di più, entro tante unità dal domatore (Heatseeker; 0 = si mira);
+## se non brucia nessuno non parte. drinks_burn: spegne chi prende, e ogni nemico spento riempie di tanto la
+## riserva. stays_seconds: quanto il mostro resta dov'è arrivato.
+@export var seeks_burning: float = 0.0
+@export var drinks_burn: float = 0.0
+@export var stays_seconds: float = 0.0
+## La bruciatura che mette è già cresciuta di tanti passi (Fire Lily).
+@export var burn_head_start: int = 0
+
 @export_group("Presagio")
 ## Il presagio della falena (HordeOmens). omens: quanti ne lascia su ognuno che prende.
 ## is_glance: conta come un'occhiata, cioè ne lascia uno se la usa chi ha questa meccanica
@@ -1276,10 +1296,16 @@ func sharpens() -> bool:
 	return sharpen_self or sharpen_count > 0
 
 
+## Vero se quanto è grande lo decide la riserva (Fire Lily): il disegno lo manda il
+## combattimento, con la misura di quel lancio.
+func grows_with_gauge() -> bool:
+	return gauge_area_bonus > 0.0 and shape == Shape.NO_AIM and effect == Effect.DAMAGE
+
+
 ## Se il suo danno dipende da quello che il mostro ha da parte (la mira dice quanto
 ## farebbe adesso).
 func spends_reserve() -> bool:
-	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0
+	return spends_ardor or spends_heartbeat or spends_burrow_charge or sates_hunger or strips_brambles or battery_damage_bonus > 0.0 or gauge_damage_bonus > 0.0
 
 
 ## Se quello che lascia dura di più con l'Affinità di chi la lancia.

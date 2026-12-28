@@ -93,6 +93,9 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.SATED_AT_MAX,
 	MoveEntry.Goal.OMENS_FULFILLED,
 	MoveEntry.Goal.OMENS_AT_ONCE,
+	MoveEntry.Goal.GAUGE_FILLED,
+	MoveEntry.Goal.BURNED_NEARBY,
+	MoveEntry.Goal.RIDDLES_SOLVED,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -115,6 +118,9 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.SATED_AT_MAX: "Sazio dal massimo",
 	MoveEntry.Goal.OMENS_FULFILLED: "Presagi avverati",
 	MoveEntry.Goal.OMENS_AT_ONCE: "Doomlight su tanti",
+	MoveEntry.Goal.GAUGE_FILLED: "Riserva piena",
+	MoveEntry.Goal.BURNED_NEARBY: "Caduti nel fuoco vicino",
+	MoveEntry.Goal.RIDDLES_SOLVED: "Enigmi risolti",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -504,6 +510,21 @@ func on_hooked_struck(count: int, source: int, technique: TechniqueData) -> void
 func on_omens_fulfilled(count: int, spots: PackedVector2Array, source: int) -> void:
 	_count_goal(source, MoveEntry.Goal.OMENS_FULFILLED, count)
 	_count_goal(source, MoveEntry.Goal.OMENS_AT_ONCE, spots.size() - goal_count(source, MoveEntry.Goal.OMENS_AT_ONCE))
+
+
+## Da collegare al segnale gauge_filled della squadra (calore, anelli).
+func on_gauge_filled(monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.GAUGE_FILLED, 1)
+
+
+## Da collegare al segnale burned_nearby della squadra (scarabeo).
+func on_burned_nearby(count: int, monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.BURNED_NEARBY, count)
+
+
+## Da collegare al segnale riddle_solved della squadra (sfinge).
+func on_riddle_solved(monster: int, _seals: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.RIDDLES_SOLVED, 1)
 
 
 ## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre

@@ -19,7 +19,11 @@ enum Evolution { NONE, LEVEL, FEAT, ITEMS, ALL_OUT_AFTER_LEVEL }
 ## CORRUPTED_KILLS: sconfiggere nemici corrotti.
 ## OMENS_PLACED: mettere presagi (falena).
 ## ELITE_APPEARS: compare un élite, dal livello evolution_level in su (falena).
-enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS }
+## GAUGE_FILLED: riempire la riserva (calore, anelli).
+## BURNED_NEARBY: nemici caduti mentre bruciano vicino a lui (scarabeo).
+## TECHNIQUE_STRIKES: nemici presi da feat_technique (barracuda).
+## RIDDLES_SOLVED: enigmi risolti (sfinge).
+enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS, OMENS_PLACED, ELITE_APPEARS, GAUGE_FILLED, BURNED_NEARBY, TECHNIQUE_STRIKES, RIDDLES_SOLVED }
 
 ## Il nome del mostro a questo stadio.
 @export var display_name: String = ""
@@ -68,7 +72,7 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var evolution_level: int = 0
 ## FEAT: quale impresa.
 @export var evolution_feat: Feat = Feat.NONE
-## FEAT: la tecnica che conta (TECHNIQUE_KILLS, TECHNIQUE_PULLS).
+## FEAT: la tecnica che conta (TECHNIQUE_KILLS, TECHNIQUE_PULLS, TECHNIQUE_STRIKES).
 @export var feat_technique: TechniqueData
 ## FEAT e ITEMS: quante volte.
 @export var evolution_count: int = 0

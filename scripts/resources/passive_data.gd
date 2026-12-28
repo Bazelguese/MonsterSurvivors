@@ -46,7 +46,18 @@ extends Resource
 ## OMEN_PASSES: Presagio contagioso (falena; duello: Doomlight lascia duel_count tacche).
 ## QUICK: Lesto (falena). La prima mossa senza danno della raffica non occupa un posto.
 ## WORD_OF_MOUTH: Passaparola (falena; radius = fin dove passa il segno consumato).
-enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH }
+## HOT_ARMOR: Corazza rovente (scarabeo; radius = fin dove scotta oltre al corpo, interval =
+## ogni quanto; duello: da duel_count tacche).
+## COVERS: Ci penso io (scarabeo; radius = quanto vicino dev'essere il compagno).
+## DEVOURER: Goloso (scarabeo).
+## LAST_RING: Ultimo colpo (barracuda; speed = quanto corre al posto nuovo).
+## SAVER: Risparmiatore (barracuda).
+## FIXATION: Idea fissa (barracuda).
+## TWO_ANSWERS: Domanda doppia (sfinge).
+## RIGHT_HAND: Braccio destro (sfinge; interval; duello: duel_amount = quanta parte
+## dell'attacco base).
+## CURIOUS: Curioso (sfinge).
+enum Effect { NONE, FORMATION, STORM_EYE, DEEP_ROOTS, HOT_BLADE, FORERUNNER, SOLO, GUARDIAN_ANGEL, NO_WASTE, DOUBLE_MARK, SHARED_BURROW, HEAVY_LANDING, AMBUSH, KEEPER, FERTILE_GROUND, OUT_OF_SIGHT, STUBBORN, PACKED_BAG, SLEEPER, TRAWL, TAUNTER, GLUTTON, SCAVENGER, REBOUND, BLOOD_DEBT, OMEN_PASSES, QUICK, WORD_OF_MOUTH, HOT_ARMOR, COVERS, DEVOURER, LAST_RING, SAVER, FIXATION, TWO_ANSWERS, RIGHT_HAND, CURIOUS }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

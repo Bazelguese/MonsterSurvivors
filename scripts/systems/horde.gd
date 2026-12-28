@@ -150,6 +150,13 @@ signal baits_changed(spots: PackedVector2Array)
 signal omens_placed(count: int, source: int)
 signal omens_fulfilled(count: int, spots: PackedVector2Array, source: int)
 signal omens_changed(enemies: int)
+## Chi brucia adesso, e quanto è cresciuto il suo fuoco (in passi). Solo se qualcuno lo ha
+## chiesto (on_burning_wanted).
+signal burning_told(positions: PackedVector2Array, heats: PackedFloat32Array)
+## Heatseeker: la mossa technique del mostro source ha spento count nemici.
+signal burns_drunk(count: int, source: int, technique: TechniqueData)
+## Goloso: la mossa technique del mostro source ha tolto uno stato a qualcuno.
+signal state_eaten(source: int, technique: TechniqueData)
 ## Latch On: il mostro source ha preso un nemico (dov'è e quanto è grosso) e lo tiene
 ## per tanti secondi (la metà se è un élite). Arriva mentre il colpo parte.
 signal latched(source: int, at: Vector2, radius: float, seconds: float)
@@ -459,6 +466,7 @@ var _state_once: PackedInt32Array = PackedInt32Array()
 var _locks: HordeInterlocks  # gli incastri (null = spenti)
 var _mixed: HordeMixed  # le mosse a due scheletri
 var _omens: HordeOmens  # il presagio della falena
+var _heat: HordeHeat  # il fuoco che cerca e beve lo scarabeo
 var _hints: HordeHints  # le reazioni della mossa guardata (null finché non se ne guarda una)
 # L'ultimo nemico colpito e gli stati che aveva prima del colpo.
 var _struck_last: int = -1
@@ -894,6 +902,7 @@ func _ready() -> void:
 	_grid = _new_grid()
 	_mixed = HordeMixed.new(self, config.capacity)
 	_omens = HordeOmens.new(self, config.capacity)
+	_heat = HordeHeat.new(self)
 	if interlocks_config != null:
 		_locks = HordeInterlocks.new(self, interlocks_config, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
@@ -1182,6 +1191,7 @@ func _process(delta: float) -> void:
 	_update_enemies(delta * _sim_speed)
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
+	_heat.tell(delta)
 	if _hints != null:
 		_hints.tick(delta)
 	if radar != null:
@@ -1573,6 +1583,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_queue_discharge(i)
 	if attack.eats_burn > 0.0 and deals_damage and _hp[i] > 0.0 and _status[i] & STATUS_BURN != 0:
 		_eat_burn(i, attack.eats_burn)
+	if (attack.drinks_burn or attack.eats_state) and deals_damage:
+		_heat.struck(i, attack, _struck_before)
 	if reaped_here and attack.reap.kind == TechniqueData.Reap.CORRUPTED:
 		_spend_weakness(i, TechniqueData.Strong.CORRUPTED)
 	if attack.strong_spends and _is_strong(i, attack):
@@ -1591,6 +1603,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			return knocked
 	var deep: bool = _locks != null and _locks.is_deep(i, attack)
 	_apply_attack_states(i, attack)
+	if attack.burn_head_start > 0:
+		_heat.head_start(i, attack)
 	if deep:
 		_locks.deepen(i, attack)
 	if not _stubborn.is_empty() and deals_damage and _stubborn.has(attack.source):
@@ -2281,6 +2295,7 @@ func _report_burn_end(i: int, died: bool) -> void:
 # appena applicato (reazioni comprese), e riazzera i conti.
 func _report_goal_counts(source: int, knocked_down: int) -> void:
 	_omens.report(source)
+	_heat.report(source)
 	if knocked_down > 0:
 		enemies_knocked_down_by.emit(knocked_down, source)
 	if _slowed_now > 0:
@@ -2673,6 +2688,11 @@ static func _with(passives: Array[PassiveData], effect: PassiveData.Effect) -> D
 		if passives[i] != null and passives[i].effect == effect:
 			found[i] = passives[i]
 	return found
+
+
+## Da collegare al segnale burning_wanted della squadra: qualcuno vuole sapere chi brucia.
+func on_burning_wanted(wanted: bool) -> void:
+	_heat.watched = wanted
 
 
 ## Da collegare al segnale snags_changed del combattimento: dove sono trappole e rovi della

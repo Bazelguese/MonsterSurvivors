@@ -116,6 +116,9 @@
 [ext_resource type="Resource" path="res://data/enemies/falena.tres" id="enemy_falena"]
 [ext_resource type="Resource" path="res://data/enemies/falena_2.tres" id="enemy_falena_2"]
 [ext_resource type="Resource" path="res://data/enemies/falena_elite.tres" id="enemy_falena_elite"]
+[ext_resource type="Resource" path="res://data/enemies/scarabeo.tres" id="enemy_scarabeo"]
+[ext_resource type="Resource" path="res://data/enemies/scarabeo_2.tres" id="enemy_scarabeo_2"]
+[ext_resource type="Resource" path="res://data/enemies/scarabeo_elite.tres" id="enemy_scarabeo_elite"]
 
 [node name="Main" type="Node3D"]
 
@@ -158,7 +161,7 @@ config = ExtResource("zones_round")
 interlocks_config = ExtResource("interlocks")
 links_config = ExtResource("links")
 terrain = ExtResource("hills")
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite"), ExtResource("enemy_falena"), ExtResource("enemy_falena_2"), ExtResource("enemy_falena_elite"), ExtResource("enemy_scarabeo"), ExtResource("enemy_scarabeo_2"), ExtResource("enemy_scarabeo_elite")])
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
@@ -1354,3 +1357,21 @@ script = ExtResource("duel_announce")
 [connection signal="omens_fulfilled" from="Horde" to="MovesSystem" method="on_omens_fulfilled"]
 [connection signal="omens_changed" from="Horde" to="AimPreview" method="on_omens_changed"]
 [connection signal="omens_fulfilled" from="Horde" to="AttackEffects" method="on_omens_fulfilled"]
+[connection signal="gauge_changed" from="Squad" to="Hud" method="on_gauge_changed"]
+[connection signal="gauge_changed" from="Squad" to="TechniqueWheel" method="on_gauge_changed"]
+[connection signal="gauge_changed" from="Squad" to="DuelGate" method="on_line_meter_changed"]
+[connection signal="gauge_filled" from="Squad" to="EvolutionSystem" method="on_gauge_filled"]
+[connection signal="gauge_filled" from="Squad" to="MovesSystem" method="on_gauge_filled"]
+[connection signal="burned_nearby" from="Squad" to="EvolutionSystem" method="on_burned_nearby"]
+[connection signal="burned_nearby" from="Squad" to="MovesSystem" method="on_burned_nearby"]
+[connection signal="burning_wanted" from="Squad" to="Horde" method="on_burning_wanted"]
+[connection signal="burning_told" from="Horde" to="Squad" method="on_burning_told"]
+[connection signal="burning_told" from="Horde" to="AimPreview" method="on_burning_told"]
+[connection signal="burns_drunk" from="Horde" to="Squad" method="on_burns_drunk"]
+[connection signal="burns_ended" from="Horde" to="Squad" method="on_burns_ended"]
+[connection signal="state_eaten" from="Horde" to="Squad" method="on_state_eaten"]
+[connection signal="touch_fired" from="Squad" to="CombatSystem" method="on_base_area_attack_fired"]
+[connection signal="appetite_lent" from="Squad" to="CombatSystem" method="on_appetite_lent"]
+[connection signal="active_passives_changed" from="Squad" to="EliteAttacks" method="on_passives_changed"]
+[connection signal="monster_vitals_changed" from="Squad" to="EliteAttacks" method="on_monster_vitals_changed"]
+[connection signal="enemies_struck" from="Horde" to="EvolutionSystem" method="on_enemies_struck"]

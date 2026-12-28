@@ -113,6 +113,7 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _stages: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (per il ritratto)
 # Batteria (lemure) di ogni mostro: [carica, capienza]; capienza 0 = niente batteria.
 var _battery: Array[Vector2i] = []
+var _gauges: Dictionary = {}  # mostro -> (quanta riserva ha, massimo)
 var _ardor: Array[Vector2] = []  # per mostro: (ardore, massimo); massimo 0 = non ce l'ha
 var _heartbeat: Array[Vector2] = []  # per mostro: (battito, massimo); massimo 0 = non ce l'ha
 var _burrow: Array[Vector2] = []  # per mostro: (carica sotto terra, massimo); massimo 0 = non ce l'ha
@@ -473,6 +474,11 @@ func on_hunger_changed(monster: int, hunger: float, maximum: float) -> void:
 	_hunger[monster] = Vector2(hunger, maximum)
 
 
+## Da collegare al segnale gauge_changed della squadra (calore, anelli, sigilli).
+func on_gauge_changed(monster: int, value: float, maximum: float) -> void:
+	_gauges[monster] = Vector2(value, maximum)
+
+
 ## La riga sotto il nome nella scheda del mostro m: la batteria (lemure),
 ## l'ardore (furetto), il battito (colibrì), la carica sotto terra (talpa,
 ## dallo stadio 2), la fame (tasso), altrimenti se è pronto o in coda. Per le prove.
@@ -487,6 +493,10 @@ func tab_line(m: int) -> String:
 		return "carica %d/%d" % [floori(_burrow[m].x + 0.001), roundi(_burrow[m].y)]
 	if m < _hunger.size() and _hunger[m].y > 0.0:
 		return "fame %d/%d" % [floori(_hunger[m].x + 0.001), roundi(_hunger[m].y)]
+	if _gauges.has(m) and _gauges[m].y > 0.0:
+		for k: int in _owners.size():
+			if _owner_slots[k] == m and _owners[k].gauge != null:
+				return "%s %s" % [_owners[k].gauge.display_name.to_lower(), GaugeData.text(_gauges[m].x, _gauges[m].y)]
 	return _monster_status(m)[0]
 
 

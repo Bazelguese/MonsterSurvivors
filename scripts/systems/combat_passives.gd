@@ -17,6 +17,8 @@ const KEPT_MARGIN: float = 1.0
 var _combat: CombatSystem
 var _passives: Array[PassiveData] = []
 var _lent: Dictionary[int, TypeData] = {}
+## Goloso: la mossa che, partendo, toglie uno stato (-1 = nessuna).
+var appetite: int = -1
 ## Custode: le cose già ricominciate [cosa, secondi che restano da ricordarla].
 var _kept: Array[Array] = []
 ## Niente sprechi: quanto scudo ha già ognuno (-1 = il domatore), e per quanto.
@@ -71,6 +73,9 @@ func on_state_lent(slot: int, element: TypeData) -> void:
 
 
 func lend(slot: int, attack: AttackInfo) -> void:
+	if appetite == slot:
+		appetite = -1
+		attack.eats_state = true
 	if _lent.has(slot):
 		attack.lend_burn(_lent[slot], attack.affinity)
 

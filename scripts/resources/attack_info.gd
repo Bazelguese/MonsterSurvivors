@@ -182,6 +182,12 @@ var strong_spends: bool = false
 ## Chi brucia prende subito tante volte il fuoco che gli restava, e si spegne (Powder
 ## Keg). Solo il colpo: le aree che lascia non lo copiano.
 var eats_burn: float = 0.0
+## Heatseeker: chi brucia si spegne, e si conta (Horde.burns_drunk).
+var drinks_burn: bool = false
+## Goloso: toglie uno stato a chi prende (Horde.state_eaten).
+var eats_state: bool = false
+## Fire Lily: la bruciatura che mette è già cresciuta di tanti passi.
+var burn_head_start: int = 0
 ## La vita che torna colpendo chi è già a terra (Feast; null = no).
 var fallen_feed: FallenFeed
 ## Quello che raccoglie da chi colpisce (Stampede, Taproot, Bloodletting; null = no).

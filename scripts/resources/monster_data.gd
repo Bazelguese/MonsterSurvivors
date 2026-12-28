@@ -31,7 +31,11 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## ferma per lure_seconds e accende l'esca-luce: i nemici entro lure_radius da
 ## lei (non i terrorizzati, che ne scappano) vengono tirati verso di lei a
 ## lure_pull_speed (tartaruga, stadio 3: Luce esca).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT }
+## FOLLOW_FIRE: come WALK_TO_HORDE, ma va dove bruciano più nemici; se non brucia
+## nessuno, verso il gruppo più fitto (scarabeo).
+## CANNON: come PATROL_EDGE, ma finché ha qualcosa nella riserva (gauge) sta fermo nel
+## mondo; finita, va sul lato dove i nemici sono di più e più in fila (barracuda).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT, FOLLOW_FIRE, CANNON }
 ## Le 10 statistiche (DESIGN.md, "I mostri"). Le aggiunte (vita dei mostri,
 ## 2026-12-19; Affinità, 2026-12-26) sono in fondo, così i numeri delle altre
 ## nei file non cambiano.
@@ -72,7 +76,8 @@ const STAT_EFFECTS: PackedStringArray = [
 ## base_trail_seconds e punge chi ci passa sopra (lumaca, scia di rovi).
 ## GLANCE: guarda da lontano un nemico solo, il più vicino fra quelli che hanno meno
 ## presagi, e gliene lascia uno (falena, Occhiata).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE }
+## SENTRY: una scheggia sul nemico più vicino al domatore, dovunque stia il mostro (sfinge).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL, GLANCE, SENTRY }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -240,6 +245,11 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var burrow_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 @export var burrow_glow_size: float = 0.0
 @export var burrow_glow_strength: float = 0.0
+
+@export_group("Riserva")
+## La riserva delle linee entrate dopo le prime otto (calore, anelli, sigilli). Vuoto = non
+## ce l'ha.
+@export var gauge: GaugeData
 
 @export_group("Presagio")
 ## Il presagio (falena): i suoi sguardi lasciano un occhio rosa sopra la testa di chi

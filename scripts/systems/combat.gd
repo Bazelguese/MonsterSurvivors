@@ -507,6 +507,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_end_older(technique, monster)
 	var attack: AttackInfo = _technique_attack(technique, monster, damage_scale)
 	_inborn.lend(slot, attack)
+	if technique.grows_with_gauge():
+		hit_area_shown.emit(shape, a, b, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 	_mixed.prepare(slot, technique, attack, origin)
 	_mixed.teach_pools(technique, shape, a, b, size)
 	_inborn.feed_brambles(monster, technique, shape, a, b, size)
@@ -864,6 +866,8 @@ func _technique_attack(technique: TechniqueData, monster: int, damage_scale: flo
 	attack.strong_bonus = technique.strong_bonus
 	attack.strong_spends = technique.strong_spends
 	attack.eats_burn = technique.eats_burn
+	attack.drinks_burn = technique.drinks_burn > 0.0
+	attack.burn_head_start = technique.burn_head_start
 	attack.crowd_growth = technique.crowd_growth
 	attack.crowd_growth_max = technique.crowd_growth_max
 	attack.twice_states = technique.twice_states
@@ -1040,6 +1044,12 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## che la tecnica parta.
 func on_state_lent(slot: int, element: TypeData) -> void:
 	_inborn.on_state_lent(slot, element)
+
+
+## Da collegare al segnale appetite_lent della squadra (Goloso), che arriva appena prima che la
+## mossa slot parta.
+func on_appetite_lent(slot: int) -> void:
+	_inborn.appetite = slot
 
 
 ## Da collegare al segnale flame_lent della squadra (Pass the Torch), che arriva appena
@@ -2011,6 +2021,9 @@ static func _piece(attack: AttackInfo) -> AttackInfo:
 	copy.reap = attack.reap
 	copy.twist = attack.twist
 	copy.eats_burn = attack.eats_burn
+	copy.drinks_burn = attack.drinks_burn
+	copy.eats_state = attack.eats_state
+	copy.burn_head_start = attack.burn_head_start
 	copy.pierce_growth = attack.pierce_growth
 	copy.pierce_growth_max = attack.pierce_growth_max
 	copy.counts_struck = attack.counts_struck

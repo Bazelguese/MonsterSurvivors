@@ -425,6 +425,8 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
 	# Un'area che resta e si allarga sparge i suoi disegni, non li ingigantisce.
 	var stature: float = _stature(scale, across) if not lasting else minf(_stature(scale, across), config.lasting_body_max)
+	if volume.body_most > 0.0:
+		stature = minf(stature, volume.body_most)
 	if volume.body != null:
 		if volume.body_spots.is_empty():
 			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2.ZERO, across, across, direction, row, seconds, delay, 0.0, flags))

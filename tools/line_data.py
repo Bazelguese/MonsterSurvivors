@@ -33,6 +33,7 @@ def enum_of(script, name):
 MONSTER, STAGE, ENTRY = "scripts/resources/monster_data.gd", "scripts/resources/stage_data.gd", "scripts/resources/move_entry.gd"
 BEHAVIOR, ZONE, ATTACK = enum_of(MONSTER, "Behavior"), enum_of(MONSTER, "Zone"), enum_of(MONSTER, "BaseAttack")
 EVOLUTION, FEAT, GOAL = enum_of(STAGE, "Evolution"), enum_of(STAGE, "Feat"), enum_of(ENTRY, "Goal")
+FILL = enum_of("scripts/resources/gauge_data.gd", "Fill")
 PARTS = enum_of("scripts/resources/technique_data.gd", "BodyPart")
 
 # file: tutto della linea. I numeri di "own" sono campi di MonsterData.
@@ -70,6 +71,38 @@ LINES = {
         # Gli occhi di ogni stadio nel disegno: posto (da sinistra, dall'alto) e raggio, in quote.
         eyes=[[(0.273, 0.735, 0.058), (0.082, 0.735, 0.036)], [(0.47, 0.465, 0.05), (0.328, 0.453, 0.036)],
               [(0.365, 0.31, 0.042), (0.273, 0.31, 0.032)]],
+    ),
+    "scarabeo": dict(
+        name="Scarabeo",
+        elements=("fire", "metal"),
+        role="Il cacciaincendi",
+        pitch="corre dove i nemici bruciano e lì si scalda; poi lascia andare tutto il calore in un colpo solo.",
+        zone="FIELD",
+        own=dict(radius=0.5, move_speed=11.0, base_attack_kind="GROUND_SLAM", base_damage=5.0, base_attack_interval=1.5, base_attack_range=1.7,
+                 power=3, attack_speed=3, cooldown=3, area=4, reach=2, movement=4, life=3, defense=4, magic_defense=2, growth_main_a=3, growth_main_b=7),
+        gauge=dict(display_name="Calore", unit="grado", fill="NEAR_BURNING", maximums=(10, 10, 10), seconds_each=1.0, radius=3.5,
+                   fade_per_second=0.25, base_area_bonus=1.0),
+        attack_sheet="heat_flash",
+        stages=[
+            dict(name="Bracolo", face=(20, 74, 192, 150), size=1.1, saddle=(0.62, 0.31), behavior="FOLLOW_FIRE",
+                 parts=[("SHELL", 1)], signatures=[("signatures/heatseeker", "Heatseeker")]),
+            dict(name="Fornacio", face=(28, 112, 100, 90), size=1.6, saddle=(0.60, 0.42), behavior="FOLLOW_FIRE",
+                 parts=[("SHELL", 1)], signatures=[],
+                 when=dict(evolution="FEAT", evolution_feat="GAUGE_FILLED", evolution_count=5, fallback_level=6)),
+            dict(name="Gigliofuso", face=(42, 104, 92, 84), size=2.3, saddle=(0.40, 0.50), behavior="FOLLOW_FIRE", floats=True,
+                 parts=[("SHELL", 1), ("WINGS", 0)], signatures=[("signatures/fire_lily", "Fire Lily")],
+                 when=dict(evolution="FEAT", evolution_feat="BURNED_NEARBY", evolution_count=150, fallback_level=12)),
+        ],
+        start=["body/battering_ram", "fire/hot_breath", "fire/blaze_trail", "metal/can_opener"],
+        levels=[("fire/lava_flow", 3), ("fire/fan_the_flames", 6), ("metal/ironclad", 9)],
+        late=[("body/backlash", 2), ("fire/flare", 3)],
+        goals=[("fire/powder_keg", "GAUGE_FILLED", 8, "volte rovente"),
+               ("fire/wildfire", "BURNED_NEARBY", 100, "nemici caduti bruciando accanto a lui"),
+               ("metal/coup_de_grace", "ENEMIES_KNOCKED_DOWN", 60, "nemici mandati a terra")],
+        duel=dict(display_name="calore", base_damage_per_notch=0.2, base_keeps=True, gain_burning=1, moves=[]),
+        enemies=("Scarabeo corrotto", ["fire/lava_flow", "body/battering_ram"]),
+        eyes=[[(0.5, 0.59, 0.08), (0.2, 0.55, 0.055)], [(0.345, 0.672, 0.045), (0.178, 0.672, 0.02)],
+              [(0.283, 0.63, 0.028), (0.205, 0.625, 0.016)]],
     ),
 }
 
@@ -134,6 +167,11 @@ def monster_file(file, line):
     late = [row(f"late_{k}", key, stage=stage) for k, (key, stage) in enumerate(line["late"], 1)]
     goals = [row(f"goal_{k}", key, goal=GOAL.index(goal), goal_count=count, goal_text=text)
              for k, (key, goal, count, text) in enumerate(line["goals"], 1)]
+    if "gauge" in line:
+        refs.append(ext("Script", script + "gauge_data.gd", "gauge_script"))
+        subs.append('[sub_resource type="Resource" id="gauge"]\nscript = ExtResource("gauge_script")\n' + "".join(
+            f"{k} = {FILL.index(v) if k == 'fill' else 'PackedInt32Array(' + ', '.join(map(str, v)) + ')' if k == 'maximums' else value(v)}\n"
+            for k, v in line["gauge"].items()))
     for k, stage in enumerate(line["stages"], 1):
         signatures = [row(f"signature_{k}_{n}", key) for n, (key, _name) in enumerate(stage["signatures"], 1)]
         out = [f'[sub_resource type="Resource" id="stage_{k}"]', 'script = ExtResource("2")', f'display_name = "{stage["name"]}"',
@@ -147,6 +185,9 @@ def monster_file(file, line):
         out += [f"behavior = {BEHAVIOR.index(stage['behavior'])}", f"signatures = {many('row', signatures)}",
                 f"body_parts = {many('part', [parts[p] for p in stage['parts']])}"]
         for name, v in stage.get("when", {}).items():
+            if name == "feat_technique":
+                out.append(f'feat_technique = ExtResource("move_{v.split("/")[1]}")')
+                continue
             out.append(f"{name} = {EVOLUTION.index(v) if name == 'evolution' else FEAT.index(v) if name == 'evolution_feat' else v}")
         subs.append("\n".join(out) + "\n")
     first = line["stages"][0]
@@ -160,6 +201,8 @@ def monster_file(file, line):
         out.append(f"{name} = {ATTACK.index(v) if name == 'base_attack_kind' else value(v)}")
     if any('id="attack_sheet"' in ref for ref in refs):
         out.append('base_attack_vfx_sheet = ExtResource("attack_sheet")')
+    if "gauge" in line:
+        out.append('gauge = SubResource("gauge")')
     out += ["stages = " + many("2", ["stage_1", "stage_2", "stage_3"]), "start_moves = " + many("row", starts),
             "level_moves = " + many("row", levels), "stage_moves = " + many("row", late), "goal_moves = " + many("row", goals),
             'duel_line = ExtResource("duel_line")', 'common_moves = ExtResource("common")', "bones_on_field = true"]

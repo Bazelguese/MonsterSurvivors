@@ -72,6 +72,20 @@ signal hunger_sated_at_max(monster: int)
 ## hunt_targets_changed (dove sono i loro bersagli), che si collega a
 ## on_hunt_targets_changed: niente funzioni di domanda nuove (regola 6).
 signal hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array)
+## La riserva del mostro monster (calore, anelli, sigilli: MonsterData.gauge) è cambiata:
+## quanta è e il massimo (0 = non ce l'ha). Mentre sale arriva a piccoli passi.
+signal gauge_changed(monster: int, value: float, maximum: float)
+## La riserva si è riempita: conta per l'evoluzione.
+signal gauge_filled(monster: int)
+## Lo scarabeo è in campo: l'orda deve dire chi brucia (burning_told).
+signal burning_wanted(wanted: bool)
+## count nemici sono caduti mentre bruciavano accanto al mostro monster, che si scalda.
+signal burned_nearby(count: int, monster: int)
+## Corazza rovente: chi tocca il mostro. Il combattimento lo tratta come un attacco base,
+## ma non si disegna.
+signal touch_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Goloso: la mossa slot, che sta per partire, toglie uno stato a chi colpisce.
+signal appetite_lent(slot: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -269,6 +283,8 @@ signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float,
 ## Latch On: quanto spazio resta fra il mostro e chi tiene, e quanto può spostarsi il
 ## nemico prima che la presa si perda.
 const LATCH_GAP: float = 0.35
+## Fin dove dal domatore lo scarabeo va a cercare chi brucia, camminando.
+const FIRE_REACH: float = 16.0
 const LATCH_REACH: float = 0.8
 const GLOW_BEHIND: float = -0.01
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
@@ -449,6 +465,8 @@ var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì):
 ## Wing Frenzy: secondi di gioco in cui il battito resta al massimo.
 ## Latch On: secondi per cui terrà il nemico appena arrivato, e dove lo tiene.
 var _latch_left: PackedFloat32Array = PackedFloat32Array()
+## Quanto il mostro resterà dov'è arrivato, finito lo scatto (stays_seconds).
+var _stay_left: Dictionary[int, float] = {}
 var _latch_at: PackedVector2Array = PackedVector2Array()
 var _heartbeat_hold: PackedFloat32Array = PackedFloat32Array()
 # Quanto i corrotti battuti hanno già allungato il potenziamento di ogni mossa.
@@ -545,6 +563,7 @@ var _queue_from: PackedVector2Array = PackedVector2Array()
 var _inborn: SquadPassives = SquadPassives.new(self)
 # Le mosse a due scheletri.
 var _mixed: SquadMixed = SquadMixed.new(self)
+var _gauges: SquadGauges = SquadGauges.new(self)
 var _focus_active: bool = false
 var _run_over: bool = false
 var _launch_timer: float = 0.0
@@ -1061,6 +1080,7 @@ func _setup() -> void:
 			burrow_charge_changed.emit(i, _burrow_charge[i], _burrow_max(i))
 		if monsters[i].hunger_max > 0.0:
 			hunger_changed.emit(i, _hunger[i], monsters[i].hunger_max)
+	_gauges.reset()
 	_inborn.refresh()
 	_emit_rescue()
 
@@ -1083,6 +1103,7 @@ func _process(delta: float) -> void:
 	_since_tamer_hit += sim_delta
 	_inborn.advance(sim_delta)
 	_mixed.advance(sim_delta)
+	_gauges.advance(sim_delta)
 	_update_cooldowns(sim_delta)
 	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
@@ -1174,6 +1195,11 @@ func _process(delta: float) -> void:
 						_surface_left[i] = data.surface_seconds
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
+					elif _stay_left.get(i, 0.0) > 0.0:
+						# Heatseeker: resta lì, in mezzo a chi bruciava.
+						_surface_left[i] = _stay_left[i]
+						_stay_left.erase(i)
+						_held[i] = 1
 					elif _latch_left[i] > 0.0:
 						_surface_left[i] = _latch_left[i]
 						_latch_left[i] = 0.0
@@ -1227,6 +1253,11 @@ func _process(delta: float) -> void:
 					_update_spiral(i, data, sim_delta)
 				MonsterData.Behavior.WALK_TO_HORDE:
 					_update_walk_to_horde(i, data, sim_delta)
+				MonsterData.Behavior.FOLLOW_FIRE:
+					var hearth: Vector2 = HordeHeat.hearth(_gauges.fires, _tamer_pos, FIRE_REACH)
+					_walk_to(i, data, hearth if hearth.is_finite() else _densest_group, sim_delta)
+				MonsterData.Behavior.CANNON:
+					_update_cannon(i, data, sim_delta)
 				MonsterData.Behavior.LURE_LIGHT:
 					_update_lure_light(i, data, sim_delta)
 				MonsterData.Behavior.HOP_BESIDE:
@@ -1513,7 +1544,7 @@ var _leaving: Dictionary[int, Vector2] = {}
 
 # Senza nemici attorno questi resterebbero dove sono, cioè dentro il domatore: si fanno da parte.
 func _leave_saddle(i: int) -> void:
-	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT]:
+	if i < monsters.size() and _behavior(i) in [MonsterData.Behavior.GUARD, MonsterData.Behavior.LUNGE, MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT, MonsterData.Behavior.FOLLOW_FIRE]:
 		_leaving[i] = Vector2.from_angle(TAU * _place_of(i) / maxi(_field_size(), 1)) * (_around_radius + monsters[i].radius + 1.0)
 
 
@@ -2571,6 +2602,7 @@ func set_stage(monster: int, stage: int) -> void:
 	if data.burrow_charge_max > 0.0:
 		_burrow_charge_shown[monster] = _burrow_charge[monster]
 		burrow_charge_changed.emit(monster, _burrow_charge[monster], _burrow_max(monster))
+	_gauges.grown(monster)
 	if _layout_ready:
 		# Il movimento nuovo parte da dove il mostro è adesso.
 		_start_behavior(monster, false)
@@ -2898,6 +2930,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if data.ardor_max > 0.0 or old.ardor_max > 0.0:
 		_ardor_shown[monster] = _ardor[monster]
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
+	_gauges.reset(monster)
 	if data.heartbeat_max > 0.0 or old.heartbeat_max > 0.0:
 		_heartbeat_shown[monster] = _heartbeat[monster]
 		heartbeat_changed.emit(monster, _heartbeat[monster], data.heartbeat_max)
@@ -3310,6 +3343,23 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
 
 
+# CANNON: sta fermo al suo posto sull'anello del Perimetro finché ha qualcosa nella riserva;
+# quando la finisce va in mezzo al lato con più nemici, e lì ricomincia a caricarsi.
+func _update_cannon(i: int, data: MonsterData, sim_delta: float) -> void:
+	var step: float = _move_speed(i) * sim_delta
+	if _gauges.is_moving(i):
+		_check_timer[i] -= sim_delta
+		if _check_timer[i] <= 0.0:
+			_check_timer[i] = data.side_check_interval
+			_target_side[i] = _busiest_side(_target_side[i])
+		var side: int = _target_side[i]
+		var diff: float = fposmod(_side_start(side) + _side_length(side) * 0.5 - _loop_pos[i] + _loop_length * 0.5, _loop_length) - _loop_length * 0.5
+		_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
+		if absf(diff) <= maxf(step, ARRIVE_DISTANCE):
+			_gauges.moving(i, false)
+	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
+
+
 # ORBIT: gira in tondo attorno al domatore, alla sua distanza e alla sua velocità.
 func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
 	var speed: float = _move_speed(i)
@@ -3363,10 +3413,14 @@ func _spiral_outer(direction: Vector2, inset: float, inner: float) -> float:
 # schermo e si ferma a walk_stop_distance dal suo centro; resta nel Campo e
 # non entra nell'Attorno. Senza nemici resta dov'è.
 func _update_walk_to_horde(i: int, data: MonsterData, sim_delta: float) -> void:
-	if not _densest_group.is_finite():
+	_walk_to(i, data, _densest_group, sim_delta)
+
+
+func _walk_to(i: int, data: MonsterData, goal: Vector2, sim_delta: float) -> void:
+	if not goal.is_finite():
 		return
 	var keep_out: float = _around_radius + data.radius
-	var group: Vector2 = _densest_group - _tamer_pos
+	var group: Vector2 = goal - _tamer_pos
 	var to_group: Vector2 = group - _offsets[i]
 	if to_group.length() <= data.walk_stop_distance:
 		return
@@ -3514,7 +3568,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.GROUND_SLAM:
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			# Il raggio è un'area: lo cambia l'Area, non la Portata.
-			var slam_radius: float = data.base_attack_range * area
+			var slam_radius: float = data.base_attack_range * area * _gauges.base_area(i)
 			if horde.nearest_enemy_position(origin, slam_radius).is_finite():
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, slam_radius, _base_attack(i, data))
 				fired = true
@@ -4107,8 +4161,14 @@ func _update_queue(sim_delta: float) -> void:
 	# A gioco fermo (cut-in, level-up, evoluzione) la coda aspetta.
 	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0 or landing or _launch_held or sim_delta <= 0.0:
 		return
-	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
+	if _gauges.fizzles(_technique_owner[slot], _techniques[slot]):
+		# Non può partire (nessuno brucia, nessun anello acceso): non spende niente.
+		_forget_queued(0)
+		_give_back(0)
+		_tell_queue()
+		return
+	_launch_timer = config.launch_interval
 	# Una tecnica partita senza che il Focus si sia chiuso con lei in coda
 	# (succede nelle scene di prova): la raffica è lei con quelle in coda.
 	if not _burst_slots.has(slot):
@@ -4217,6 +4277,7 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 	var ardors: Dictionary = {}
 	# Carica sotto terra, battito e fame: [quanto resta, per mostro].
 	var stores: Dictionary = {}
+	var gauges: Dictionary = {}
 	var starts: PackedVector2Array = _inborn.starts(aimed if slots.size() > _queue_slots.size() else -1, a, b)
 	# La fiamma e chi è affilato, come saranno quando tocca a ogni mossa.
 	var fire: SquadMixed.Flame = null
@@ -4264,6 +4325,10 @@ func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
 		forecast.avenges = _avenges(move)
 		forecast.leaves_zone = move.hunger_gain > 0.0 and _hunting[monster] == 0 and monsters[monster].hunger_max > 0.0 and _hunger[monster] + move.hunger_gain >= monsters[monster].hunger_max * monsters[monster].hunger_hunt_share
 		forecast.area = _forecast_area(monster, move, charges, ardors)
+		var worth: Vector3 = _gauges.forecast(monster, move, gauges, forecast)
+		forecast.power *= worth.x
+		forecast.area *= worth.y
+		move.duration *= worth.z
 		move.forecast = forecast
 		moves.append(move)
 		gems.append(_gem_of(slot))
@@ -4438,6 +4503,11 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if technique.latches:
 			burst_before["stun_seconds"] = technique.stun_seconds
 			technique.stun_seconds *= 1.0 + second
+	var longer: float = _gauges.seconds_factor(monster, technique)
+	if longer != 1.0:
+		if not burst_before.has("duration"):
+			burst_before["duration"] = technique.duration
+		technique.duration *= longer
 	_start_moving(monster, technique, origin, a, b)
 	_inborn.escort(monster, origin)
 	match technique.effect:
@@ -4490,6 +4560,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_heartbeat(monster, slot, technique)
 	_use_burrow_charge(monster, slot, technique)
 	_use_hunger(monster, slot, technique)
+	_gauges.spent(monster, slot, technique)
+	if _inborn.is_hungry(monster):
+		appetite_lent.emit(slot)
 	_mixed.launched(monster, slot, technique)
 	if anim_config != null:
 		# Scatta verso dove ha mirato; le tecniche senza mira e quelle che
@@ -4542,6 +4615,8 @@ func _start_moving(monster: int, technique: TechniqueData, origin: Vector2, a: V
 		_leap_from[monster] = origin
 		_leap_height[monster] = technique.leap_height
 		_begin_arc(monster, origin, _dash_target[monster])
+	if technique.stays_seconds > 0.0:
+		_stay_left[monster] = technique.stays_seconds
 	# Ravage: addosso a chi scappa.
 	if technique.pounce_range > 0.0 and origin.distance_to(a) > ARRIVE_DISTANCE:
 		_start_dash(monster, a, technique.dash_speed, true)
@@ -4566,6 +4641,11 @@ func _points_from(monster: int, technique: TechniqueData, at: Vector2, a: Vector
 		if technique.ally != TechniqueData.ALLY_NONE:
 			a = _ally_place(technique.ally)
 		return PackedVector2Array([a, a])
+	if technique.seeks_burning > 0.0:
+		# Heatseeker: va da sola su chi brucia di più adesso.
+		var hot: Vector2 = _gauges.hottest(at, technique)
+		a = hot if hot.is_finite() else a
+		b = a
 	var points: PackedVector2Array = LaunchForecast.launch_points(technique, at, _tamer_pos, a, b, horde, _prey)
 	return LaunchForecast.kept(technique, at, points[0], points[1], map_shape, _floats(monster))
 
@@ -4588,6 +4668,7 @@ func _start_dash(monster: int, target: Vector2, speed: float, carried: bool = fa
 	_burrow_dash[monster] = 0
 	_formation[monster] = 0
 	_surface_left[monster] = 0.0
+	_stay_left.erase(monster)
 	_latch_left[monster] = 0.0
 	_latch_at[monster] = Vector2.INF
 	# Un ostacolo poteva tenerlo lontano dal suo posto: corre da dove si vede, se no
@@ -5155,7 +5236,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			if place:
 				_offsets[i] = _random_field_edge_point(false, data.radius)
 			_waypoints[i] = _random_field_edge_point(true, data.radius)
-		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.UNDERGROUND_EDGE, MonsterData.Behavior.PLANT:
+		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.UNDERGROUND_EDGE, MonsterData.Behavior.PLANT, MonsterData.Behavior.CANNON:
 			# PLANT: timer a zero, al primo frame sceglie subito dove piantarsi.
 			_check_timer[i] = 0.0
 			if place:
@@ -5165,6 +5246,7 @@ func _start_behavior(i: int, place: bool) -> void:
 			else:
 				# Cambio di stadio: riparte dal punto dell'anello più vicino a dov'è.
 				_loop_pos[i] = _nearest_loop_distance(_offsets[i])
+			_gauges.moving(i, _behavior(i) == MonsterData.Behavior.CANNON and _gauges.value(i) < 1.0)
 		MonsterData.Behavior.ORBIT:
 			_orbit_angle[i] = 0.0 if place else _offsets[i].angle()
 			if place:
@@ -5185,7 +5267,7 @@ func _start_behavior(i: int, place: bool) -> void:
 				_orbit_angle[i] = _offsets[i].angle()
 				var outer: float = _spiral_outer(Vector2.from_angle(_orbit_angle[i]), data.radius, inner)
 				_spiral_t[i] = clampf(inverse_lerp(inner, outer, _offsets[i].length()), 0.0, 1.0) if outer > inner else 0.0
-		MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT:
+		MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT, MonsterData.Behavior.FOLLOW_FIRE:
 			# LURE_LIGHT: la prima luce dopo lure_interval secondi di cammino.
 			_check_timer[i] = data.lure_interval
 			if place:
@@ -6358,6 +6440,29 @@ func on_sparks_wanted(most: int) -> void:
 		if _battery[m] == 0:
 			_battery_emptied(m)
 	sparks_given.emit(given)
+
+
+## Da collegare al segnale burning_told dell'orda: chi brucia.
+func on_burning_told(positions: PackedVector2Array, heats: PackedFloat32Array) -> void:
+	_gauges.told_fires(positions, heats)
+
+
+## Da collegare al segnale burns_drunk dell'orda (Heatseeker).
+func on_burns_drunk(count: int, source: int, technique: TechniqueData) -> void:
+	_gauges.drank(source, count, technique)
+
+
+## Da collegare al segnale burns_ended dell'orda.
+func on_burns_ended(positions: PackedVector2Array, _max_hps: PackedFloat32Array, died: PackedByteArray, _sources: PackedInt32Array, _elites: PackedByteArray) -> void:
+	_gauges.burned(positions, died)
+
+
+## Da collegare al segnale state_eaten dell'orda: il Goloso ha mangiato, la mossa torna pronta.
+func on_state_eaten(source: int, technique: TechniqueData) -> void:
+	var slot: int = _techniques.find(technique)
+	if slot != -1 and _inborn.ate(source):
+		_cooldown_left[slot] = 0.0
+		technique_cooldowns_changed.emit(_cooldown_left)
 
 
 ## Da collegare al segnale reaped dell'orda: Stampede ha calpestato chi era steso, Nectar

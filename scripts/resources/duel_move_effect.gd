@@ -74,6 +74,8 @@ enum Kind {
 ## Lo stato che lascia quando agisce, e quanto (tick_amount).
 @export var tick_state: TypeData.ElementState = TypeData.ElementState.NONE
 @export var tick_amount: int = 1
+## Per ogni tacca spesa dalla mossa: tanti turni in più (STATE: tanto tick_amount in più).
+@export var per_notch: int = 0
 ## STATE: dura un giro in più (bruciatura e carico: uno strato o una carica in più).
 @export var longer: bool = false
 ## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.

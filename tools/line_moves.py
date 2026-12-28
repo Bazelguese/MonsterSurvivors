@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
+barracuda e sfinge. Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+sotto e si rilancia
+
+    python3 tools/line_moves.py            scrive i file
+    python3 tools/line_moves.py --check    controlla e basta
+
+Scrive data/moves/signatures/ e data/duel_moves/signatures/. Tiene quello che scrivono gli
+altri strumenti (disegni, trains, scheletri, apertura). I numeri sono segnaposto.
+"""
+import sys
+
+from common_moves import ROOT, SHEETS, enum_of, kept, value
+from mixed_moves import CIRCLE, LINE, NO_AIM, PHYSICAL, pieces
+
+LIGHT, MEDIUM, HEAVY = 0, 1, 2
+PREPARE, PUSH, CLOSE = 0, 1, 2
+BURN, SLOW, UNBALANCED, WEAKENED, CONFUSED, CHARGED, ARMOR_BROKEN, CORRUPTED = range(1, 9)
+DEFENDS, ASSISTS, DEFLECTS, RESCUES = range(4)
+WHEN = enum_of("scripts/resources/duel_move_bonus.gd", "When")
+ALL = -1
+
+# File: (nome, elemento, carattere, numeri).
+MOVES = {
+    "heatseeker": ("Heatseeker", "metal", "hook", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=2.6, damage=14.0, cooldown=9.0, dash_speed=30.0, leap_height=1.8,
+        leaves_element_state=False, seeks_burning=20.0, drinks_burn=1.0, stays_seconds=4.0, effect="LEAP_AND_BURN")),
+    "fire_lily": ("Fire Lily", "fire", "snowball", dict(
+        shape=NO_AIM, radius=2.6, damage=16.0, cooldown=13.0, burn_damage_per_second=4.0, burn_seconds=4.0, burn_head_start=3,
+        gauge_spend=ALL, gauge_text="spende tutto il calore", gauge_damage_bonus=2.0, gauge_area_bonus=1.0, effect="DAMAGE")),
+}
+
+# Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
+# effetti e, per chi si usa anche in difesa, (etichetta, frase, pezzi).
+DUEL = {
+    "heatseeker": (MEDIUM, CLOSE, "ASSAULT", "Una testata che rompe l'armatura. Preparata, beve la bruciatura del boss: una tacca di calore per strato, al massimo 3.",
+                   "rompe l'armatura", dict(damage=26.0),
+                   [dict(when="BURN", maximum=3, consumes=True, line_gain=1, gain_each=True, text_on="beve il fuoco: +{n} calore", text_off="se brucia si scalda")], [],
+                   (DEFENDS, "Prende lui il colpo, −45%. Se il boss brucia, +1 calore.",
+                    [("TAKE", dict(amount=0.45)), ("NOTCHES", dict(count=1, only_if=True, bonus=dict(when="BURN")))])),
+    "fire_lily": (HEAVY, CLOSE, "ASSAULT", "Un'ondata di fuoco. Preparata, spende tutto il calore: ogni tacca aggiunge danno. Il boss resta a bruciare forte.",
+                  "bruciatura: +{burning} strati", dict(damage=36.0, state_amount=3, notch_spend=ALL, notch_damage=0.12), [], []),
+}
+
+
+def move_file(key, effects):
+    name, element, character, numbers = MOVES[key]
+    path = ROOT / f"data/moves/signatures/{key}.tres"
+    lines, refs = kept(path, "skeletons", "trains", "vfx", "vfx_sheet")
+    out = ['[gd_resource type="Resource" script_class="TechniqueData" format=3]', "",
+           '[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]',
+           f'[ext_resource type="Resource" path="res://data/types/{element}.tres" id="2"]',
+           f'[ext_resource type="Resource" path="res://data/duel_moves/signatures/{key}.tres" id="duel_version"]',
+           f'[ext_resource type="Resource" path="res://data/characters/{character}.tres" id="character"]'] + refs + [
+           "", "[resource]", 'script = ExtResource("1")'] + lines + [f'display_name = "{name}"', 'type = ExtResource("2")', "move_kind = 1"]
+    for field, v in numbers.items():
+        out.append(f"{field} = {effects.index(v) if field == 'effect' else value(v)}")
+    out += ['duel = ExtResource("duel_version")', 'character = ExtResource("character")']
+    return path, "\n".join(out) + "\n"
+
+
+def told(rows):
+    """Le condizioni scritte per nome (when="BURN") col loro numero."""
+    out = []
+    for kind, fields in rows:
+        out.append((kind, {k: {**v, "when": WHEN.index(v["when"])} if isinstance(v, dict) else v for k, v in fields.items()}))
+    return out
+
+
+def duel_file(key):
+    weight, role, act, text, note, numbers, bonuses, effects, *more = DUEL[key]
+    path = ROOT / f"data/duel_moves/signatures/{key}.tres"
+    lines, refs = kept(path, *SHEETS)
+    script = "scripts/resources/duel_"
+    out = ['[gd_resource type="Resource" script_class="DuelMoveData" format=3]', "",
+           f'[ext_resource type="Script" path="res://{script}move_data.gd" id="1"]', f'[ext_resource type="Script" path="res://{script}move_bonus.gd" id="2"]',
+           f'[ext_resource type="Script" path="res://{script}move_effect.gd" id="3"]']
+    if more:
+        out += [f'[ext_resource type="Script" path="res://{script}intervention.gd" id="iv_i"]', f'[ext_resource type="Script" path="res://{script}intervention_part.gd" id="iv_p"]']
+    out += refs + [""]
+    for k, bonus in enumerate(bonuses, 1):
+        out += [f'[sub_resource type="Resource" id="bonus_{k}"]', 'script = ExtResource("2")']
+        out += [f"{field} = {WHEN.index(v) if field == 'when' else value(v)}" for field, v in bonus.items()] + [""]
+    out += pieces("effect", "3", script + "move_effect.gd", told(effects))
+    if more:
+        style, said, parts = more[0]
+        out += pieces("iv_part", "iv_p", script + "intervention_part.gd", told(parts))
+        out += ['[sub_resource type="Resource" id="iv"]', 'script = ExtResource("iv_i")', f"style = {style}", f'text = "{said}"',
+                'parts = Array[ExtResource("iv_p")]([%s])' % ", ".join(f'SubResource("iv_part_{k + 1}")' for k in range(len(parts))), ""]
+    acts = enum_of(script + "move_data.gd", "Act")
+    out += ["[resource]", 'script = ExtResource("1")', f"weight = {weight}", f"role = {role}"] + [line for line in lines if line.startswith("opening")]
+    out += [f"act = {acts.index(act)}", f'text = "{text}"', f'note = "{note}"'] + [f"{field} = {value(v)}" for field, v in numbers.items()]
+    if not numbers.get("damage"):
+        out.append("leaves_state = false")
+    if bonuses:
+        out.append('bonuses = Array[ExtResource("2")]([%s])' % ", ".join(f'SubResource("bonus_{k + 1}")' for k in range(len(bonuses))))
+    if effects:
+        out.append('effects = Array[ExtResource("3")]([%s])' % ", ".join(f'SubResource("effect_{k + 1}")' for k in range(len(effects))))
+    out.append('intervention = SubResource("iv")' if more else "attack_only = true")
+    return path, "\n".join(out + [line for line in lines if not line.startswith("opening")]) + "\n"
+
+
+def main():
+    check = "--check" in sys.argv
+    effects = enum_of("scripts/resources/technique_data.gd", "Effect")
+    files = [move_file(key, effects) for key in MOVES] + [duel_file(key) for key in DUEL]
+    changed = [(path, text) for path, text in files if not path.exists() or path.read_text(encoding="utf-8") != text]
+    for path, text in changed:
+        print("da cambiare" if check else "scritto", path.relative_to(ROOT))
+        if not check:
+            path.write_text(text, encoding="utf-8")
+    print(f"{len(MOVES)} firme; file da cambiare: {len(changed)}")
+    sys.exit(1 if check and changed else 0)
+
+
+if __name__ == "__main__":
+    main()

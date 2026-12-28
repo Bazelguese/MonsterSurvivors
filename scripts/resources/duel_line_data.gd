@@ -18,14 +18,19 @@ extends Resource
 ## All'inizio di ogni giro, dal secondo; con gain_needs_one solo se ne ha già.
 @export var gain_per_round: int = 0
 @export var gain_needs_one: bool = false
+## All'inizio di ogni giro, dal secondo, se il boss brucia (scarabeo).
+@export var gain_burning: int = 0
+## All'inizio di ogni giro, dal secondo, in più se nel giro prima è rimasto fermo (barracuda).
+@export var gain_resting: int = 0
 ## Tacche perse in un turno in cui non la si alimenta.
 @export var fade: int = 0
 
 @export_group("Cosa dà")
 ## Danno in più delle sue mosse per tacca (0.06 = +6%).
 @export var move_damage_per_notch: float = 0.0
-## Danno in più dell'attacco base per tacca: le spende tutte.
+## Danno in più dell'attacco base per tacca: le spende tutte, a meno di base_keeps.
 @export var base_damage_per_notch: float = 0.0
+@export var base_keeps: bool = false
 ## Danno per tacca all'inizio di ogni turno del boss.
 @export var tick_damage: float = 0.0
 ## Da queste tacche in su, dopo una mossa fa un attacco base gratis (0 = mai).

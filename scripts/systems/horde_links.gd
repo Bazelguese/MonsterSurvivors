@@ -399,6 +399,9 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	# Doomlight lungo i fili accende e basta: il presagio qui non serve.
 	along.omen = attack.omen if attack.omen != null and not attack.omen.fulfils else null
 	along.eats_burn = attack.eats_burn
+	along.drinks_burn = attack.drinks_burn
+	along.eats_state = attack.eats_state
+	along.burn_head_start = attack.burn_head_start
 	# Un attacco base resta un colpo solo per chi li conta (Ardore, Battito).
 	along.counts_struck = attack.counts_struck and attack.technique != null
 	along.max_hp_share = attack.max_hp_share

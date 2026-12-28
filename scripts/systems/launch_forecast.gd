@@ -35,6 +35,8 @@ var avenges: bool = false
 var full_damage: bool = false
 ## Quello che la passiva del mostro cambia a questa mossa, da leggere ("" = niente).
 var note: String = ""
+## Perché non può partire, da leggere ("" = può): non ha abbastanza riserva (SquadGauges).
+var why_not: String = ""
 ## Secondi di gioco fra un lancio della coda e il successivo.
 var interval: float = 0.0
 

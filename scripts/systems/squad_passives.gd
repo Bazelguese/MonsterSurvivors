@@ -100,6 +100,37 @@ func advance(sim_delta: float) -> void:
 	for i: int in _squad.monsters.size():
 		if _squad._is_out(i) and not _squad._is_down(i):
 			_wait_in_reserve(i, sim_delta)
+		elif with(i, Effect.HOT_ARMOR) != null:
+			_scorch(i, sim_delta)
+
+
+# --- Il calore: Corazza rovente, Goloso ---------------------------------------
+
+# Col calore oltre la metà, chi tocca lo scarabeo prende fuoco.
+func _scorch(i: int, sim_delta: float) -> void:
+	var armor: PassiveData = with(i, Effect.HOT_ARMOR)
+	if _squad._gauges.share(i) <= 0.5 or _squad._arriving[i] == 1 or not _ticks(i, sim_delta, armor.interval):
+		return
+	var data: MonsterData = _squad.monsters[i]
+	var touch: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+	touch.source = i
+	touch.leaves_mark = false
+	touch.lend_burn(data.primary_type, _squad._stat_multiplier(i, MonsterData.Stat.AFFINITY))
+	var at: Vector2 = _squad._world_positions[i]
+	_squad.touch_fired.emit(TechniqueData.Shape.CIRCLE, at, at, data.radius + armor.radius, touch)
+
+
+## Goloso: se la prossima mossa del mostro m toglie uno stato a chi prende.
+func is_hungry(m: int) -> bool:
+	return with(m, Effect.DEVOURER) != null and not _rebounded.has(m)
+
+
+## Ha mangiato: vero se la sua mossa torna pronta.
+func ate(m: int) -> bool:
+	if not is_hungry(m):
+		return false
+	_rebounded[m] = true
+	return true
 
 
 # --- La riserva: Fuori tiro, Valigia pronta ----------------------------------
@@ -376,6 +407,8 @@ func note_for(m: int, move: TechniqueData, start: Vector2, ahead: int, ardor: fl
 		return "Arriva con %s e parte da lì" % _squad.monsters[ahead].name_at(_squad._stage[ahead])
 	if lent_element(m, ardor) != null:
 		return "Ardore pieno: lascia la bruciatura"
+	if is_hungry(m) and move.hurts():
+		return "Toglie uno stato: se ci riesce torna pronta"
 	if second_share(m) > 0.0 and Squad._repeats(move):
 		return "Ben riposato: parte due volte"
 	return ""

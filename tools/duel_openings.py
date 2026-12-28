@@ -33,8 +33,8 @@ LEAVES = {
 }
 WANTS = {
     "spiazzato": "heartpiercer fleche blow_a_fuse boulder_toss clamp_down whiplash",
-    "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight",
-    "logorato": "chomp powder_keg rend fault_line railshot coup_de_grace grave_burst",
+    "distratto": "downdraft forked_lightning unfurl eye_beam undermine bayonet_charge ravage doomlight fire_lily",
+    "logorato": "chomp powder_keg rend fault_line railshot coup_de_grace grave_burst heatseeker",
 }
 # Chiude, ma tiene la sua condizione: toglie una parte fissa di vita.
 ON_THEIR_OWN = {"wither"}

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Domanda doppia"
+description = "L'enigma ha due risposte: la facile dà un sigillo, la difficile due. Ne vale una sola."
+duel_text = "l'enigma ha due risposte: la facile dà un sigillo, la difficile due. Ne vale una sola."
+effect = 34

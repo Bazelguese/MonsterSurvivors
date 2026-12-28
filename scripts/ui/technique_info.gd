@@ -208,6 +208,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("sazia la fame: piena, danno x%s" % _number(1.0 + technique.hunger_sate_damage_bonus))
 	if technique.hunger_relief_per_hit > 0.0:
 		parts.append("ogni morso cala la fame")
+	parts.append_array(_gauge_parts(technique))
 	if technique.spends_ardor:
 		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:
@@ -586,6 +587,24 @@ static func trains_line(technique: TechniqueData) -> String:
 ## La stessa cosa in piccolo, da mettere accanto al nome di una mossa.
 static func trains_short(technique: TechniqueData) -> String:
 	return "allena %s" % MonsterData.STAT_SHORT[technique.source_file().trains] if STATS_CONFIG.wide_scale else ""
+
+
+# La riserva del mostro: quanta ne spende e cosa ne ricava, e le regole di Heatseeker.
+static func _gauge_parts(technique: TechniqueData) -> PackedStringArray:
+	var parts: PackedStringArray = PackedStringArray()
+	if technique.seeks_burning > 0.0:
+		parts.append("va da sola su chi brucia di più; se nessuno brucia non parte")
+	if technique.drinks_burn > 0.0:
+		parts.append("spegne chi prende, e ognuno lo scalda")
+	if technique.burn_head_start > 0:
+		parts.append("chi prende brucia già forte")
+	if technique.gauge_text != "":
+		var gains: PackedStringArray = PackedStringArray()
+		for gain: Array in [["danno", technique.gauge_damage_bonus], ["area", technique.gauge_area_bonus], ["durata", technique.gauge_seconds_bonus]]:
+			if gain[1] > 0.0:
+				gains.append("%s x%s" % [gain[0], _number(1.0 + gain[1])])
+		parts.append(technique.gauge_text + (": al massimo " + " e ".join(gains) if not gains.is_empty() else ""))
+	return parts
 
 
 ## Com'è un mostro nel sistema nuovo: la sua indole e le due statistiche più
