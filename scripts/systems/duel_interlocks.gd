@@ -11,13 +11,13 @@ const Skeleton := TechniqueData.Skeleton
 const Kind := DuelMoveEffect.Kind
 const Part := DuelInterventionPart.Kind
 ## Quello che resta in campo per qualche giro, e quello che scatta e si riapre.
-const LASTING: PackedInt32Array = [Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.HEAL_LATER]
+const LASTING: PackedInt32Array = [Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.HEAL_LATER, Kind.FLOOD]
 const TRAPS: PackedInt32Array = [Kind.TRAP, Kind.HIT_TOLL]
-const HEALING: PackedInt32Array = [Kind.HEAL, Kind.HEAL_LATER, Kind.HEAL_THINGS, Kind.FEED, Kind.DRAIN, Kind.REWIND]
-const PROTECTING: PackedInt32Array = [Kind.BARRIER, Kind.SOAK, Kind.GUARD, Kind.SHIELD]
+const HEALING: PackedInt32Array = [Kind.HEAL, Kind.HEAL_LATER, Kind.HEAL_THINGS, Kind.FEED, Kind.DRAIN, Kind.REWIND, Kind.TAKE_CHARGES]
+const PROTECTING: PackedInt32Array = [Kind.BARRIER, Kind.SOAK, Kind.GUARD, Kind.SHIELD, Kind.TAUNT]
 ## I potenziamenti che durano a giri, e quelli che valgono per una mossa.
 const BOOSTS_ROUNDS: PackedInt32Array = [Kind.BOOST, Kind.DISCOUNT, Kind.SECOND_WIND]
-const BOOSTS_MOVES: PackedInt32Array = [Kind.CHEER, Kind.HONE, Kind.PASS_STATE, Kind.KEEP_NOTCHES]
+const BOOSTS_MOVES: PackedInt32Array = [Kind.CHEER, Kind.HONE, Kind.PASS_STATE, Kind.KEEP_NOTCHES, Kind.NEXT_MATE]
 
 var duel: DuelSystem
 var _config: InterlockConfig
@@ -81,7 +81,7 @@ func _serves(state: State, fighter: int, move: TechniqueData, data: DuelMoveData
 
 
 func _leaves(fighter: int, data: DuelMoveData, kinds: PackedInt32Array) -> bool:
-	return data.effects.any(func(effect: DuelMoveEffect) -> bool: return kinds.has(effect.kind) and duel.fighter_stage(fighter) >= effect.from_stage)
+	return data.effects.any(func(effect: DuelMoveEffect) -> bool: return kinds.has(effect.kind) and duel._moves.effect_holds(effect, fighter))
 
 
 func _can_topple() -> bool:
@@ -145,7 +145,7 @@ static func find(locks: Array[InterlockData], state: State) -> bool:
 func text_of(lock: InterlockData, fighter: int, data: DuelMoveData) -> String:
 	var other: bool = false
 	if lock.state == State.SLOW:
-		other = not _leaves(fighter, data, LASTING) and not data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.each_turn)
+		other = not _leaves(fighter, data, LASTING) and not data.effects.any(func(effect: DuelMoveEffect) -> bool: return effect.each_turn or (effect.kind == Kind.TRAP and effect.turns > 0))
 	elif lock.state == State.CORRUPTED:
 		other = not _leaves(fighter, data, BOOSTS_ROUNDS)
 	return _say(lock, lock.duel_other_text if other else lock.duel_text)
@@ -193,7 +193,7 @@ func keep_things(locks: Array[InterlockData], before: Array[DuelMoves.Placed]) -
 	for item: DuelMoves.Placed in duel._moves.placed:
 		if before.has(item):
 			continue
-		if LASTING.has(item.kind):
+		if LASTING.has(item.kind) or (item.kind == Kind.TRAP and item.effect.turns > 0):
 			item.turns += 1
 		elif item.kind == Kind.TRAP and item.effect.each_turn:
 			item.count += 1

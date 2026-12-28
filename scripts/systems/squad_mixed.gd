@@ -27,6 +27,9 @@ class Leaver:
 
 
 var flame: Flame
+## Nectar Theft: quanto varrà in più la prossima mossa di un compagno, e chi l'ha data.
+var nectar: float = 0.0
+var _nectar_giver: int = -1
 var _squad: Squad
 var _sharp: Dictionary[int, float] = {}
 var _leavers: Dictionary[int, Leaver] = {}
@@ -59,6 +62,11 @@ func launched(monster: int, slot: int, technique: TechniqueData) -> void:
 		if technique.effect == TechniqueData.Effect.NEEDLE_STORM:
 			_squad.on_needles_strengthened(slot, 1.0 + _fresh[monster])
 		_fresh.erase(monster)
+	if drinks(monster, technique):
+		_squad.technique_empowered.emit(slot, 1.0 + nectar)
+		if technique.effect == TechniqueData.Effect.NEEDLE_STORM:
+			_squad.on_needles_strengthened(slot, 1.0 + nectar)
+		_pour(-1, 0.0)
 	if takes_flame(monster, technique, flame):
 		_squad.flame_lent.emit(slot, flame.element, flame.strength)
 		_squad.lend_storm(slot, flame.element, flame.strength)
@@ -102,6 +110,23 @@ func _tell_flame() -> void:
 	_squad.flame_changed.emit(flame.giver if flame != null else -1, flame.uses if flame != null else 0)
 
 
+# --- Nectar Theft -------------------------------------------------------------
+
+## Se la mossa del mostro prende la forza bevuta: ci vuole un altro, e una mossa che ferisce.
+func drinks(monster: int, technique: TechniqueData) -> bool:
+	return nectar > 0.0 and monster != _nectar_giver and technique.hurts()
+
+
+func _pour(giver: int, bonus: float) -> void:
+	_nectar_giver = giver
+	nectar = bonus
+	_squad.nectar_changed.emit(giver, bonus)
+
+
+static func nectar_note(bonus: float) -> String:
+	return "Ha bevuto il nettare: +%d%%" % roundi(bonus * 100.0)
+
+
 # --- Whetstone ---------------------------------------------------------------
 
 ## Chi è affilato lo resta di più.
@@ -142,6 +167,8 @@ func _tell_sharp() -> void:
 ## L'orda dice che la mossa del mostro source ha calpestato altri nemici stesi: la
 ## rincorsa vale per quelli presi finora in questo lancio, e riparte da capo.
 func reaped(source: int, reap: AttackInfo.Reap) -> void:
+	if reap.gift == TechniqueData.ReapGift.NEXT_STRONGER and reap.given > 0.0:
+		_pour(source, reap.given)
 	if not reap.hastes() or reap.given <= 0.0:
 		return
 	var slot: int = _squad._techniques.find(reap.technique)

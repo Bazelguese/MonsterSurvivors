@@ -56,5 +56,6 @@ damage = 8.0
 center_share = 0.4
 center_bonus = 2.0
 leaves_element_state = false
+rolls_on = 5.0
 duel = ExtResource("duel_version")
 character = ExtResource("character")

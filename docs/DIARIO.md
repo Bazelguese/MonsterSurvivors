@@ -6536,3 +6536,34 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 - Ora pixel grossi, retino, macchie, verderame e consumo sono quelli dei set di sempre (stessi pittori e stessi colori), anche per i tredici pezzi della bozza e per maglia, pantaloni, stivali e sciarpa sotto. Forme e pesi non sono cambiati, quindi i controlli sugli incastri valgono ancora. Puliti restano viso e pelle.
 - Tavole rifatte, più `set_1_da_vicino.jpg` (prima e adesso, da vicino). Le tavole 1-4 della prima bozza hanno ancora i materiali lisci: sono superate.
 - Il corpo base da solo (`art/tamer/base/`) è ancora quello liscio approvato: quando entra nel gioco (E5) va dato lo stesso materiale. Aperto: il suo giudizio.
+
+## 2026-12-28 — Le 28 reazioni ("Passa alle reazioni")
+
+- **Fatto, nel duello**: ogni reazione ha un effetto suo (tabella in `DESIGN.md`, "Le 28 reazioni nel duello"), con la sua scena sul boss. Prima di confermare un foglietto in alto a sinistra dice quale farai, cosa succede e il prezzo.
+- **Fatto, nell'orda**: il segno di una mossa dura 8 secondi invece di 4; nel Focus, scorrendo le mosse, sopra i nemici c'è il nome della reazione e su quanti.
+- **Tasto di prova**: O nel duello di prova dà al boss un segno, ogni volta dell'elemento dopo.
+- **Trovato e corretto per strada**: nel duello ogni Flare finiva con un lampo a tutto schermo (gli ultimi due fotogrammi del disegno erano pieni); Whetstone e Incoraggia senza compagni in piedi davano un errore; le scritte volanti lunghe uscivano dallo schermo.
+- **Misurato**: con le reazioni si vince tra l'87 e il 92% con 2, 3 e 4 mostri; prima 97, 90 e 83%.
+- **Verificato**: prove nuove `test_duel_reactions` (125) e `test_reaction_hints` (24), gruppo `reactions` di `test_duel_hud` e `test_duel_acts`, e le prove di duello, orda, mosse, colpi legati e passive. Senza segni l'orda dà le stesse impronte di prima.
+- Corretta anche `test_link_focus`, rossa da quando c'è Hit and Run: chi la usava usciva dal campo e restava fuori per tutta la prova. Rimessa a posto, ha trovato un difetto vero degli incastri: un nemico inchiodato da una mossa Ancora si faceva tirare da una mossa Perno. Corretto.
+- Ogni tanto è rossa, anche senza questo lavoro, `test_common_moves` "assalto" (provata sulle due versioni).
+- Aperto: il giudizio di Davide. Poi le difese che preparano e le otto mosse miste nuove.
+
+## 2026-12-28 — Le difese che preparano ("Si sente, vai avanti")
+
+- **Fatto**: un colpo dato in difesa fa reazione; quello che dura poco vale per il turno dopo. Chi è rimasto fermo, difendendo, lascia il boss spiazzato (Devia), distratto (Difende) o logorato (Assiste) per tutto il turno dopo.
+- **Fatto, a schermo**: un foglietto sotto le voci dice la reazione, il prezzo, come resta il boss e chi può chiudere; "boss spiazzato" sta anche fra gli esiti della carta. Dopo si legge accanto al boss e nella casella di chi l'ha fatto.
+- **Misurato**: le vittorie cambiano al massimo di 5 punti; con 4 mostri il duello dura circa un giro in meno. Il limite di una volta per turno non serve.
+- **Verificato**: prova nuova `test_duel_defences` (71, con 90 duelli a caso in cui il boss perde quanto promesso dalla carta) e gruppo `defences` di `test_duel_help`; rilanciate le altre prove del duello.
+- Aperto: il giudizio di Davide. Poi le otto mosse miste nuove, cinque delle quali si usano in difesa, e le cinque mosse da sistemare.
+
+## 2026-12-28 — Otto mosse miste nuove, e cinque sistemate ("Si sente, vai avanti")
+
+- **Fatto**: Backdraft, Flash Flood, Mud Pack, Nectar Theft, Crosswind, Jump Start, Shrapnel, Scapegoat, nell'orda, nel duello e (cinque) in difesa, coi loro disegni. Ognuna la impara uno degli otto mostri. Ora le mosse sono 116. Con questo finiscono i quattro pezzi del progetto su stati, reazioni e difese.
+- **Fatto**: Chomp, Boulder Toss, Coup de Grâce, Battering Ram ed Eye Beam, che avevano solo un numero più grande in un certo caso, adesso fanno succedere una cosa.
+- **Per provarle**: nel duello di prova M gira fra quattro squadre, due con le mosse miste; in partita Ctrl+Maiusc+F9 ne insegna una.
+- **Cambiato rispetto alle schede, costruendo**: qualche livello spostato di uno o due; le schegge nel duello contano fra le trappole; la pozza ridà il segno al massimo tre volte. La wiki dice già così.
+- **Misurato**: le vittorie col boss non cambiano (al massimo 4 punti); numeri in `DESIGN.md`.
+- **Trovato e corretto per strada**: con Scapegoat in campo la carta di una difesa prometteva un danno sbagliato; Lava Flow con le tre colate a ventaglio diceva nella mira meno nemici di quelli che prendeva; "cura il 8%" ora è "l'8%"; tre prove vecchie aggiornate (`test_moves_start_c`, rossa dalle 28 reazioni, `test_learn_moves`, `test_link_data`).
+- **Rosse da prima, non toccate**: due controlli di `test_boss_duel` su dove nasce una scritta e dove si ferma la camera, dalla camera sempre in movimento (K2); con `--old-camera` passano.
+- Giudizio di Davide, lo stesso giorno: "Si sente, unisci". Poi, con lui: curva dei livelli, gli altri 28 mostri, le carte particolari delle schede.

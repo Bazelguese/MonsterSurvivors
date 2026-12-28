@@ -277,10 +277,30 @@ func on_card_applied(card: CardData) -> void:
 
 
 ## Debug (Maiusc+F9): una mossa comune che in campo non ha nessuno, a chi ha più posti
-## liberi, come da una carta. Per provarle tutte senza aspettare le carte.
+## liberi, come da una carta. Per provarle tutte senza aspettare le carte. Con anche
+## Ctrl, una mossa a due scheletri fra quelle che un mostro impara crescendo.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_action_pressed(&"debug_gem") and (event as InputEventKey).shift_pressed and not _run_over and _current.is_empty():
-		_give_debug_common()
+		if (event as InputEventKey).ctrl_pressed:
+			_give_debug_mixed()
+		else:
+			_give_debug_common()
+
+
+func _give_debug_mixed() -> void:
+	var best: int = -1
+	var move: TechniqueData
+	for monster: int in _squad.size():
+		if _squad[monster] == null or ReserveSystem.is_out(_field, monster) or (best != -1 and _free_slots(monster) <= _free_slots(best)):
+			continue
+		# Dal livello più alto: prima quelle della seconda serie.
+		for entry: MoveEntry in _squad[monster].level_move_entries():
+			if entry.move.is_mixed() and not (_moves[monster] as Array).has(entry.move):
+				best = monster
+				move = entry.move
+	if best != -1:
+		print("Ctrl+Maiusc+F9: %s a %s" % [move.display_name, _squad[best].name_at(_stages[best])])
+		_teach(best, move)
 
 
 func _give_debug_common() -> void:

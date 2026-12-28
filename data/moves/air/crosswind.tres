@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/air/crosswind.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/pivot.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/crosswind.tres" id="vfx_own"]
+
+[sub_resource type="Resource" id="change_0"]
+script = ExtResource("alt_change")
+property = &"guards_squad"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="change_1"]
+script = ExtResource("alt_change")
+property = &"ally_target"
+mode = 3
+amount = 0.0
+
+[sub_resource type="Resource" id="change_2"]
+script = ExtResource("alt_change")
+property = &"shield_hits"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own"]
+script = ExtResource("alt_data")
+id = &"crosswind_all"
+family = 4
+short_name = "tutti i mostri, un colpo a testa"
+text = "Protegge tutti i mostri invece di uno, ma ferma un colpo solo a testa."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("change_0"), SubResource("change_1"), SubResource("change_2")])
+
+[resource]
+script = ExtResource("1")
+skeletons = 18
+trains = 9
+display_name = "Crosswind"
+type = ExtResource("2")
+move_kind = 2
+gesture = 6
+replaced_gesture_alterations = PackedInt32Array(1, 2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own")])
+vfx_sheet = ExtResource("vfx_own")
+leaves_element_state = false
+leaves_mark = false
+shape = 3
+ally_target = 3
+cooldown = 14.0
+duration = 5.0
+guard_share = 1.0
+shield_hits = 3
+answers_state = true
+effect = 4
+duel = ExtResource("duel_version")
+character = ExtResource("character")
