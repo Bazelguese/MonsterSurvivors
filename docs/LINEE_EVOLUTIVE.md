@@ -3346,6 +3346,8 @@ Da decidere se mantenere il quarto piccolo sotto il grappolo, quanto ravvivare i
 
 ## 43. Metallo — Due linee in bozza (2026-12-28)
 
+**Decisione di Davide (2026-12-28): si tengono tutte e due**, chitone e vespa, come due linee di Metallo a un elemento: "va bene se abbiamo più monotipo". Parere di Claude, riportato perché resti: il chitone ha lo stadio 1 a ciottolo, senza niente che sporga (il difetto degli stadi 1 visto nello studio), e gli stadi 2 e 3 vicini; la vespa allo stadio 3 (ago lungo e tre punte in basso) va tenuta lontana da Beedrill dei Pokémon, e gli insetti nel roster sono già sei (falena, scarabeo, formica, lucciola, grillo, bruco). Fatti ricontrollati: i denti del chitone sono il biominerale più duro conosciuto ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8202020)); la punta dell'ovopositore della vespa dei fichi *Apocrypta westwoodi* è indurita dallo zinco ([Journal of Experimental Biology, 2014](https://cob.silverchair.com/jeb/article/217/11/1833/12132/Parasitic-fig-wasps-bore-with-zinc-tipped-drill)).
+
 Davide ha chiesto di conservare entrambe le proposte allo stesso livello. La scelta della linea 43 resta aperta. Le tre forme di ciascuna sono state disegnate in chat. Zone, tecniche e ritocchi restano proposte. Nessun inserimento nel gioco.
 
 ### 43A. Chitone di magnetite — Bozza
@@ -3391,6 +3393,8 @@ Tre forme viste in chat. La [scissione delle planarie](https://biology.ucsd.edu/
 | Da nero | Corpo basso con due punte | Curva verticale | Ventaglio a tre bracci |
 
 Proposta per Attorno al domatore. Le tre teste collegano tre avversari e condividono parte dei danni fra loro. Da provare in gioco.
+
+**Le tre teste sono volute (Davide, 2026-12-28).** L'occhio nasce come un'appendice sul fianco, allo stadio 2 cresce su un collo suo, e allo stadio 3 **si scambia con il resto del corpo**: diventa lui la creatura principale, e il corpo di prima è solo una delle teste. Non sono teste aggiunte, è il corpo che passa all'occhio. Claude aveva obiettato che "più teste a ogni stadio" è l'idea facile citata da Masuda nello studio, e che l'occhio tocca il tema del tasso degli occhi (linea 8): con questa spiegazione l'evoluzione ha un perché. Da controllare sui disegni che si legga lo scambio (l'occhio al centro e più grande delle teste) e che non somigli a Hydreigon.
 
 ## Settimo giro — Candidati monoelementali
 
